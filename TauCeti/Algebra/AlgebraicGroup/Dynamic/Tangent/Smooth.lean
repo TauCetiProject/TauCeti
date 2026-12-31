@@ -9,6 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.Center.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 
 /-!
 # Adjoint weights detect the dynamic subgroups of a smooth connected group
@@ -20,17 +26,26 @@ Levi subgroup `Z(λ)`. This file proves that
 * `P(λ) = G` exactly when `λ` has no negative adjoint weights, and
 * `Z(λ) = G`, that is, `λ` is central, exactly when `λ` has no nontrivial adjoint weights.
 
-Both subgroups are smooth because `G` is, their Lie algebras are the sums of the nonnegative
-weight spaces and the zero weight space, and a smooth closed subgroup of a geometrically connected
-group with the full Lie algebra is the whole group. No hypothesis on the characteristic or on the
-field is needed. In characteristic zero every affine group of finite type is smooth by Cartier's
-theorem (`TauCeti.smoothCommHopfAlgProperty_of_charZero`), so there the smoothness hypothesis is
+The subgroup `P(λ)` is smooth because `G` is, its Lie algebra is the sum of the nonnegative weight
+spaces, and a smooth closed subgroup of a geometrically connected group with the full Lie algebra is
+the whole group. The second statement is the case of a cocharacter of the criterion for
+homomorphisms from diagonalizable groups in
+`TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight`, which does not need
+`G` to be smooth. No hypothesis on the characteristic or on the field is needed. In characteristic
+zero every affine group of finite type is smooth by Cartier's theorem
+(`TauCeti.smoothCommHopfAlgProperty_of_charZero`), so there the smoothness hypothesis is
 automatic.
 
 When `λ` is the cocharacter of a homomorphism `ψ` through a diagonalizable subgroup `D(X) → G`,
 for instance a split maximal torus, the two criteria read: `P(λ) = G` exactly when `⟨χ, ψ⟩ ≥ 0` for
 every nontrivial adjoint weight `χ` of `D(X)`, and `Z(λ) = G` exactly when `⟨χ, ψ⟩ = 0` for every
 such `χ`.
+
+If instead `⟨χ, ψ⟩ ≠ 0` for every nontrivial adjoint weight `χ`, then `ψ` is called regular, and the
+Lie algebra of `Z(λ)` is the zero weight space `𝔤_1` of `D(X)`. Hence `Z(λ)` is the centralizer of
+`D(X)`, and it is equal to `D(X)` if `D(X)` is a smooth closed subgroup whose Lie algebra contains
+`𝔤_1`. A split torus has a regular cocharacter, and `Z(λ)` contains every central subgroup of `G`,
+so a split torus whose Lie algebra contains `𝔤_1` contains every central subgroup of `G`.
 
 ## Main declarations
 
@@ -41,6 +56,17 @@ such `χ`.
 * `BialgHom.parabolicDefiningHopfIdeal_cocharacter_eq_bot_iff` and
   `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_bot_iff`: the same criteria for a cocharacter
   of a diagonalizable subgroup, in terms of the pairing with its adjoint weights.
+* `BialgHom.parabolicDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff`: a smooth connected
+  subgroup containing the diagonalizable subgroup lies in the dynamic parabolic subgroup of `ψ` if
+  and only if `ψ` pairs nonnegatively with its adjoint weights.
+* `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the dynamic
+  parabolic subgroups of two cocharacters, in terms of the adjoint weights.
+* `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal`: for regular `ψ`, `Z(λ)` is
+  the centralizer of `D(X)`.
+* `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective`: for regular `ψ`, `Z(λ) = D(X)` if
+  the Lie algebra of `D(X)` contains the zero weight space.
+* `BialgHom.kerOfSurjective_le_of_isCentral`: a split torus whose Lie algebra contains the zero
+  weight space contains every central subgroup.
 
 ## References
 
@@ -56,7 +82,45 @@ namespace BialgHom
 
 universe u w
 
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H]
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+
+/-! ### The dynamic Levi subgroup -/
+
+/-- **A cocharacter of a geometrically connected affine group of finite type over a field
+is central exactly when it acts trivially on the Lie algebra**: its dynamic Levi subgroup is the
+whole group if and only if it has no nontrivial adjoint weights. The field and its characteristic
+are arbitrary, and the group need not be smooth. -/
+theorem leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj)
+    (l : H →ₐc[k] LaurentPolynomial k) :
+    leviDefiningHopfIdeal l = ⊥ ↔ Derivation.nontrivialAdjointWeights
+      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l) = ∅ := by
+  have := hH.connectedSpace
+  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
+    centralizerHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty]
+
+/-- A cocharacter `ψ` of a diagonalizable subgroup `D(X)` of a geometrically connected
+affine group of finite type over a field is central exactly when `ψ` pairs to zero with every
+nontrivial adjoint weight of `D(X)`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_bot_iff {X : Type w} [CommGroup X]
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) (π : H →ₐc[k] MonoidAlgebra k X)
+    (ψ : X →* Multiplicative ℤ) :
+    leviDefiningHopfIdeal (π.cocharacter ψ) = ⊥ ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ = 0 := by
+  rw [leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty hH,
+    Set.eq_empty_iff_forall_notMem]
+  refine ⟨fun h χ hχ ↦ by_contra fun hne ↦ ?_, fun h α hα ↦ ?_⟩
+  · refine h (Multiplicative.ofAdd (DiagonalizableGroup.pairing χ ψ))
+      (Derivation.mem_nontrivialAdjointWeights.mpr ⟨by simpa using hne, fun hbot ↦ ?_⟩)
+    exact (π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hne).mp hbot χ hχ rfl
+  · obtain ⟨hα₁, hα₂⟩ := Derivation.mem_nontrivialAdjointWeights.mp hα
+    have hn : α.toAdd ≠ 0 := fun h0 ↦ hα₁ (by rw [← ofAdd_toAdd α, h0, ofAdd_zero])
+    exact hα₂ ((π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hn).mpr
+      fun χ hχ hpair ↦ hn (hpair ▸ h χ hχ))
+
+/-! ### The dynamic parabolic subgroup -/
+
+variable [Algebra.Smooth k H]
 
 /-- **The dynamic parabolic of a cocharacter of a smooth geometrically connected affine group of
 finite type over a field is the whole group exactly when the cocharacter has no negative adjoint
@@ -69,19 +133,6 @@ theorem parabolicDefiningHopfIdeal_eq_bot_iff_forall_neg_adjointWeightSpace_eq_b
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l)
         (Multiplicative.ofAdd n) = ⊥ := by
   rw [← lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff]
-  exact ⟨fun h ↦ by rw [h, HopfIdeal.lieSubalgebra_bot],
-    HopfIdeal.eq_bot_of_lieSubalgebra_eq_top hH _⟩
-
-/-- **A cocharacter of a smooth geometrically connected affine group of finite type over a field
-is central exactly when it acts trivially on the Lie algebra**: its dynamic Levi subgroup is the
-whole group if and only if it has no nontrivial adjoint weights. The field and its characteristic
-are arbitrary. -/
-theorem leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty
-    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj)
-    (l : H →ₐc[k] LaurentPolynomial k) :
-    leviDefiningHopfIdeal l = ⊥ ↔ Derivation.nontrivialAdjointWeights
-      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp l) = ∅ := by
-  rw [← lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff]
   exact ⟨fun h ↦ by rw [h, HopfIdeal.lieSubalgebra_bot],
     HopfIdeal.eq_bot_of_lieSubalgebra_eq_top hH _⟩
 
@@ -101,23 +152,128 @@ theorem parabolicDefiningHopfIdeal_cocharacter_eq_bot_iff
   · exact (π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hn.ne).mpr
       fun χ hχ hpair ↦ (hpair ▸ h χ hχ).not_gt hn
 
-/-- A cocharacter `ψ` of a diagonalizable subgroup `D(X)` of a smooth geometrically connected
-affine group of finite type over a field is central exactly when `ψ` pairs to zero with every
-nontrivial adjoint weight of `D(X)`. -/
-theorem leviDefiningHopfIdeal_cocharacter_eq_bot_iff
-    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) (π : H →ₐc[k] MonoidAlgebra k X)
-    (ψ : X →* Multiplicative ℤ) :
-    leviDefiningHopfIdeal (π.cocharacter ψ) = ⊥ ↔
-      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ = 0 := by
-  rw [leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty hH,
-    Set.eq_empty_iff_forall_notMem]
-  refine ⟨fun h χ hχ ↦ by_contra fun hne ↦ ?_, fun h α hα ↦ ?_⟩
-  · refine h (Multiplicative.ofAdd (DiagonalizableGroup.pairing χ ψ))
-      (Derivation.mem_nontrivialAdjointWeights.mpr ⟨by simpa using hne, fun hbot ↦ ?_⟩)
-    exact (π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hne).mp hbot χ hχ rfl
-  · obtain ⟨hα₁, hα₂⟩ := Derivation.mem_nontrivialAdjointWeights.mp hα
-    have hn : α.toAdd ≠ 0 := fun h0 ↦ hα₁ (by rw [← ofAdd_toAdd α, h0, ofAdd_zero])
-    exact hα₂ ((π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hn).mpr
-      fun χ hχ hpair ↦ hn (hpair ▸ h χ hχ))
+omit [Algebra.Smooth k H] in
+/-- **A smooth connected subgroup lies in a dynamic parabolic subgroup exactly when the cocharacter
+pairs nonnegatively with its adjoint weights.** Let `B = Spec (H ⧸ I)` be a smooth geometrically
+connected closed subgroup of an affine group `G = Spec H` of finite type over a field, and let `π`
+present a homomorphism `D(X) → B`. Then `B` lies in the dynamic parabolic subgroup of `G` for a
+cocharacter `ψ` of `D(X)` exactly when `⟨χ, ψ⟩ ≥ 0` for every nontrivial weight `χ` of `D(X)` on
+the Lie algebra of `B`. No smoothness or connectedness of `G` is needed. -/
+theorem parabolicDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff (I : HopfIdeal k H)
+    [Algebra.Smooth k (H ⧸ I.toIdeal)]
+    (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H.obj I))
+    (π : H ⧸ I.toIdeal →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ) :
+    parabolicDefiningHopfIdeal
+        ((π.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal)).cocharacter ψ) ≤ I ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 ≤ DiagonalizableGroup.pairing χ ψ := by
+  have hsurj := Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal
+  rw [← parabolicDefiningHopfIdeal_cocharacter_eq_bot_iff
+    (H := FiniteTypeCommHopfAlgCat.quotient H I) hI π ψ,
+    parabolicDefiningHopfIdeal_eq_map_of_surjective _ hsurj, cocharacter_comp]
+  exact (HopfIdeal.map_eq_bot_iff_le_ker _ _ hsurj).trans
+    (by rw [HopfIdeal.kerOfSurjective_mkBialgHom]) |>.symm
+
+/-- **Inclusion of dynamic parabolic subgroups.** Let `ψ` and `ψ'` be cocharacters of a
+diagonalizable group `D(X)` with a homomorphism `D(X) → G`, for a smooth connected affine group `G`
+over a field. The dynamic parabolic subgroup of `ψ` lies in that of `ψ'` exactly when `⟨χ, ψ'⟩ ≥ 0`
+for every nontrivial adjoint weight `χ` with `⟨χ, ψ⟩ ≥ 0`, that is, for every nontrivial weight of
+`D(X)` on the Lie algebra of the dynamic parabolic subgroup of `ψ`. -/
+theorem parabolicDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
+    [ConnectedSpace (PrimeSpectrum H)] (π : H →ₐc[k] MonoidAlgebra k X)
+    (ψ ψ' : X →* Multiplicative ℤ) :
+    parabolicDefiningHopfIdeal (π.cocharacter ψ') ≤ parabolicDefiningHopfIdeal (π.cocharacter ψ) ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 ≤ DiagonalizableGroup.pairing χ ψ →
+        0 ≤ DiagonalizableGroup.pairing χ ψ' := by
+  set I := parabolicDefiningHopfIdeal (π.cocharacter ψ)
+  let πI := Bialgebra.Quotient.liftBialgHom I.toIdeal π
+    (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ)
+  have h := parabolicDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff I
+    (π.cocharacter ψ).geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal
+    πI ψ'
+  rw [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] at h
+  rw [h]
+  simp_rw [πI, I, π.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff ψ,
+    and_imp]
+
+/-! ### Regular cocharacters -/
+
+section Regular
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
+  [ConnectedSpace (PrimeSpectrum H)]
+
+/-- **The centralizer of a regular cocharacter is the centralizer of the diagonalizable group**, for
+a smooth connected affine group over a field: if `⟨χ, ψ⟩ ≠ 0` for every nontrivial adjoint weight
+`χ` of `D(X)`, then the centralizer of the cocharacter of `ψ` is the centralizer of `D(X)`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal {X : Type u} [CommGroup X]
+    {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ}
+    (hψ : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ ≠ 0) :
+    leviDefiningHopfIdeal (π.cocharacter ψ) = centralizerHopfIdeal π := by
+  -- The centralizer of `D(X)` is smooth, that of the cocharacter is connected, and both have the
+  -- trivial weight space as Lie algebra.
+  have hZ : Algebra.Smooth k (H ⧸ (centralizerHopfIdeal π).toIdeal) :=
+    (smoothCommHopfAlgProperty_iff _).mp <|
+      smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal
+        (H := FiniteTypeCommHopfAlgCat.of k H) π
+  have hLie := (lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule_of_pairing_ne_zero π
+    hψ).trans (lieSubalgebra_centralizerHopfIdeal_toSubmodule π).symm
+  refine HopfIdeal.eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
+    (K := _root_.CommHopfAlgCat.of k H)
+    (geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _) ?_
+    (LieSubalgebra.toSubmodule_le_toSubmodule _ _ |>.mp hLie.le)
+  rw [leviDefiningHopfIdeal_eq_centralizerHopfIdeal, toMultiplicativeBialgEquiv_comp_cocharacter]
+  exact centralizerHopfIdeal_comp_le _ _
+
+/-- **The centralizer of a regular cocharacter of a diagonalizable subgroup.** Let `D(X)` be a
+smooth closed subgroup of a smooth connected affine group over a field, and suppose that the zero
+weight space of `D(X)` on the Lie algebra is contained in the Lie algebra of `D(X)`. If
+`⟨χ, ψ⟩ ≠ 0` for every nontrivial adjoint weight `χ` of `D(X)`, then the centralizer of the
+cocharacter of `ψ` is `D(X)`. -/
+theorem leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective {X : Type u} [CommGroup X]
+    {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π)
+    [Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective π hπ).toIdeal)]
+    (h₁ : ∀ x ∈ Derivation.adjointWeightSpace π 1, Derivation.cotangentLinearEquiv (B := k) x ∈
+      (HopfIdeal.kerOfSurjective π hπ).lieSubalgebra (B := k))
+    {ψ : X →* Multiplicative ℤ}
+    (hψ : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ ≠ 0) :
+    leviDefiningHopfIdeal (π.cocharacter ψ) = HopfIdeal.kerOfSurjective π hπ := by
+  refine HopfIdeal.eq_of_le_of_lieSubalgebra_le_of_geometricallyConnected
+    (K := _root_.CommHopfAlgCat.of k H)
+    (π.cocharacter ψ).geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal
+    (fun x hx ↦ (HopfIdeal.mem_kerOfSurjective π hπ).mpr <| mem_ker_toAlgHom_toRingHom.mp <|
+      π.leviDefiningHopfIdeal_cocharacter_le_ker ψ (HopfIdeal.mem_toIdeal.mpr hx)) ?_
+  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
+    lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule_of_pairing_ne_zero π hψ,
+    Submodule.map_le_iff_le_comap]
+  exact h₁
+
+/-- **A split torus containing its infinitesimal centralizer contains every central subgroup.** Let
+`T` be a split torus in a smooth connected affine group over a field. If the zero weight space of
+`T` on the Lie algebra is contained in the Lie algebra of `T`, then `T` contains every central
+closed subgroup, so the Hopf ideal of `T` is contained in that of the central subgroup. -/
+theorem kerOfSurjective_le_of_isCentral {σ : Type u}
+    {π : H →ₐc[k] MonoidAlgebra k (Multiplicative (σ →₀ ℤ))} (hπ : Function.Surjective π)
+    (h₁ : ∀ x ∈ Derivation.adjointWeightSpace π 1, Derivation.cotangentLinearEquiv (B := k) x ∈
+      (HopfIdeal.kerOfSurjective π hπ).lieSubalgebra (B := k))
+    {I : HopfIdeal k H} (hI : I.IsCentral) : HopfIdeal.kerOfSurjective π hπ ≤ I := by
+  -- The torus is a closed subgroup of a group of finite type, so its character group is
+  -- finitely generated.
+  have : Algebra.FiniteType k (MonoidAlgebra k (Multiplicative (σ →₀ ℤ))) :=
+    .of_surjective (π : H →ₐ[k] _) hπ
+  have : AddGroup.FG (σ →₀ ℤ) :=
+    isMulFG_multiplicative_iff.mp (MonoidAlgebra.fg_of_finiteType (R := k))
+  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective π hπ).toIdeal) :=
+    .of_equiv (HopfIdeal.kerLiftBialgEquiv π hπ).toAlgEquiv.symm
+  obtain ⟨ψ, hψ⟩ := π.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
+  rw [← leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective hπ h₁ hψ,
+    leviDefiningHopfIdeal_eq_centralizerHopfIdeal]
+  -- The centralizer of a homomorphism contains the centre, which contains every central subgroup.
+  have h := centralizerHopfIdeal_comp_le (BialgHom.id k H)
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp (π.cocharacter ψ))
+  rw [BialgHom.comp_id,
+    ← _root_.CommHopfAlgCat.centerDefiningIdeal_eq_centralizerHopfIdeal (.of k H)] at h
+  exact h.trans ((CommHopfAlgCat.centerDefiningIdeal_le_iff (.of k H) I).mpr hI)
+
+end Regular
 
 end BialgHom

@@ -30,8 +30,8 @@ import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 Let `A` be a discrete valuation ring with fraction field `K` and uniformizer `π`, and let `L / K`
 be a finite separable extension. This file proves that adjoining an `n`-th root of `π`, where `n`
 is a multiple of every ramification index of `L` over `A`, eliminates tame ramification (Stacks,
-Lemma 15.116.4 (0BRM), finite separable case) and deduces the Kummer characterization of tame
-ramification (Stacks, Lemma 15.116.7 (0EXW)).
+Lemma 15.117.4 (0BRM), finite separable case) and deduces the Kummer characterization of tame
+ramification (Stacks, Lemma 15.117.7 (0EXW)).
 
 The elimination step follows SGA 1, Exposé X, Lemme 3.6 via the local structure of the Abhyankar
 model (`TauCeti.exists_algEquiv_localization_abhyankarModel`). If `L / K` is tamely ramified with
@@ -48,7 +48,7 @@ common tame exponent
 exponent invertible in `κ_A`, and any further tame multiple `d * e₀` works the same way inside a
 separable closure. Together with the converse
 `TauCeti.IsDiscreteValuationRing.isTamelyRamifiedWRT_of_isUnramifiedWRT_of_pow_eq_of_irreducible`,
-this gives the three-way equivalence of Lemma 15.116.7 (`TauCeti.Algebra.isTamelyRamifiedWRT_tfae`).
+this gives the three-way equivalence of Lemma 15.117.7 (`TauCeti.Algebra.isTamelyRamifiedWRT_tfae`).
 
 ## Main results
 
@@ -61,13 +61,13 @@ this gives the three-way equivalence of Lemma 15.116.7 (`TauCeti.Algebra.isTamel
   `TauCeti.Algebra.isTamelyRamifiedWRT_iff_exists_kummer`,
   `TauCeti.Algebra.isTamelyRamifiedWRT_iff_exists_forall_kummer`, and
   `TauCeti.Algebra.isTamelyRamifiedWRT_iff_exists_adjoin_root`: the Kummer characterizations of
-  tame ramification (Stacks, Lemma 15.116.7).
+  tame ramification (Stacks, Lemma 15.117.7).
 
 ## References
 
 * A. Grothendieck, *Revêtements étales et groupe fondamental* (SGA 1), Exposé X, Lemme 3.6.
-* [Stacks Project, Lemma 15.116.4](https://stacks.math.columbia.edu/tag/0BRM).
-* [Stacks Project, Lemma 15.116.7](https://stacks.math.columbia.edu/tag/0EXW).
+* [Stacks Project, Lemma 15.117.4](https://stacks.math.columbia.edu/tag/0BRM).
+* [Stacks Project, Lemma 15.117.7](https://stacks.math.columbia.edu/tag/0EXW).
 -/
 
 public section
@@ -101,7 +101,7 @@ private theorem ramificationIdx_eq_one_and_isSeparable_at_maximal
     [IsScalarTower A L E] [IsScalarTower A₁ C' E] [IsScalarTower C C' E] [IsScalarTower C L E]
     [FaithfulSMul A₁ E] [IsFractionRing C' E]
     {π : A} (hπ : Irreducible π) {α₁ : A₁} (hα₁ : Irreducible α₁)
-    {n : ℕ} (hn : n ≠ 0) (hβ : (algebraMap A₁ E α₁) ^ n = algebraMap A E π)
+    {n : ℕ} (hβ : (algebraMap A₁ E α₁) ^ n = algebraMap A E π)
     (hβ_alg : IsAlgebraic L (algebraMap A₁ E α₁))
     (hgenE : L⟮algebraMap A₁ E α₁⟯ = ⊤)
     (htame : ∀ (P : Ideal C) [P.IsMaximal] [P.LiesOver (maximalIdeal A)],
@@ -147,7 +147,6 @@ private theorem ramificationIdx_eq_one_and_isSeparable_at_maximal
       (by simpa only [map_natCast] using (htame P).2)
   have he_B : IsUnit (P.ramificationIdx A : B_loc) := by simpa using he_A.map (algebraMap A B_loc)
   obtain ⟨d, hd_eq⟩ := hdvd P
-  have hd : d ≠ 0 := right_ne_zero_of_mul (hd_eq ▸ hn)
   have hβ_SE : algebraMap S_loc E (algebraMap A₁ S_loc α₁) = algebraMap A₁ E α₁ :=
     (IsScalarTower.algebraMap_apply A₁ S_loc E α₁).symm
   have hβ_pow : (algebraMap A₁ S_loc α₁) ^ (P.ramificationIdx A * d) =
@@ -162,12 +161,12 @@ private theorem ramificationIdx_eq_one_and_isSeparable_at_maximal
   have hgenS := TauCeti.IntermediateField.exists_multiple_mem_adjoin_of_adjoin_simple_eq_top
     (A := B_loc) (K := L) (hβ_SE ▸ hβ_alg) (hβ_SE ▸ hgenE)
   have hβ_irr : Irreducible (algebraMap A₁ S_loc α₁) :=
-    irreducible_of_pow_eq_unit_mul_pow hϖ u.isUnit he_B hd hβ_pow hgenS
+    irreducible_of_pow_eq_unit_mul_pow hϖ u.isUnit he_B hβ_pow hgenS
   have hmapA₁ : (maximalIdeal A₁).map (algebraMap A₁ S_loc) = maximalIdeal S_loc ^ 1 := by
     rw [pow_one, hα₁.maximalIdeal_eq, Ideal.map_span, Set.image_singleton, hβ_irr.maximalIdeal_eq]
   refine ⟨Ideal.IsDedekindDomain.ramificationIdx_eq_of_map_eq_pow (maximalIdeal A₁) M' 1 hmapA₁, ?_⟩
   have := (htame P).1
-  have := isSeparable_residueField_of_pow_eq_unit_mul_pow hϖ u.isUnit he_B hd hβ_pow hgenS
+  have := isSeparable_residueField_of_pow_eq_unit_mul_pow hϖ u.isUnit he_B hβ_pow hgenS
   have : Algebra.IsSeparable (maximalIdeal A).ResidueField M'.ResidueField :=
     .trans _ P.ResidueField _
   have := Algebra.isSeparable_tower_top_of_isSeparable (maximalIdeal A).ResidueField
@@ -189,7 +188,7 @@ respect to `integralClosure A K₁`.
 
 No invertibility assumption on `n` itself is needed: `n` may be a wild multiple of the tame
 ramification indices. This is the finite separable case of Abhyankar's lemma for discrete valuation
-rings (SGA 1, Exposé X, Lemme 3.6; Stacks, Lemma 15.116.4 (0BRM)). -/
+rings (SGA 1, Exposé X, Lemme 3.6; Stacks, Lemma 15.117.4 (0BRM)). -/
 @[stacks 0BRM "finite separable case, factor field of Kummer base change"]
 theorem IsTamelyRamifiedWRT.isUnramifiedWRT_of_surjective_of_pow_eq_of_irreducible
     (h : IsTamelyRamifiedWRT A L) {π : A} (hπ : Irreducible π) {n : ℕ}
@@ -258,7 +257,7 @@ theorem IsTamelyRamifiedWRT.isUnramifiedWRT_of_surjective_of_pow_eq_of_irreducib
   have : Algebra.IsIntegral C C' := .tower_top A
   exact ⟨hDVR, isUnramifiedWRT_def.mpr fun M' _ _ ↦
     ramificationIdx_eq_one_and_isSeparable_at_maximal (K := K) (L := L) (C := C) (C' := C')
-      hπ hα₁ hn hβ hβ_intL.isAlgebraic hgenE (isTamelyRamifiedWRT_def.mp h) hdvd M',
+      hπ hα₁ hβ hβ_intL.isAlgebraic hgenE (isTamelyRamifiedWRT_def.mp h) hdvd M',
     hfinE, hsepE⟩
 
 variable (K) in
@@ -365,7 +364,7 @@ private theorem exists_kummer_witness_of_dvd {Ω : Type u} [Field Ω] [IsSepClos
     h.isUnramifiedWRT_of_pow_eq_of_irreducible K hπ hdvd hβ (adjoin_adjoinSimple_gen_eq_top α)⟩
 
 variable (K L) in
-/-- **Kummer characterization of tame ramification** (Stacks, Lemma 15.116.7). Let `A` be a
+/-- **Kummer characterization of tame ramification** (Stacks, Lemma 15.117.7). Let `A` be a
 discrete valuation ring with fraction field `K` and uniformizer `π`, and let `L / K` be a finite
 separable extension. The following are equivalent:
 
@@ -415,7 +414,7 @@ theorem isTamelyRamifiedWRT_tfae {π : A} (hπ : Irreducible π) :
   tfae_finish
 
 variable (K) in
-/-- **Kummer characterization of tame ramification, existential form** (Stacks, Lemma 15.116.7,
+/-- **Kummer characterization of tame ramification, existential form** (Stacks, Lemma 15.117.7,
 (1) ⇔ (2)): `L` is tamely ramified with respect to `A` iff it embeds over `K` into a finite
 separable extension of some tame Kummer extension `K(π ^ (1 / e))` that is unramified with respect
 to the discrete valuation ring `A[π ^ (1 / e)]`. -/
@@ -434,7 +433,7 @@ theorem isTamelyRamifiedWRT_iff_exists_kummer {π : A} (hπ : Irreducible π) :
 
 variable (K) in
 /-- **Kummer characterization of tame ramification, universal-multiple form** (Stacks, Lemma
-15.116.7, (1) ⇔ (3)): `L` is tamely ramified with respect to `A` iff there exists `e₀ ≥ 1`
+15.117.7, (1) ⇔ (3)): `L` is tamely ramified with respect to `A` iff there exists `e₀ ≥ 1`
 invertible in `κ_A` admitting an unramified Kummer witness at every tame multiple `d * e₀`. -/
 @[stacks 0EXW "(1) ⇔ (3)"]
 theorem isTamelyRamifiedWRT_iff_exists_forall_kummer {π : A} (hπ : Irreducible π) :

@@ -15,6 +15,7 @@ import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.Coset
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 
 /-!
 # Hecke operators of a representation
@@ -33,10 +34,12 @@ and supported on finitely many cosets, it does not depend on the representatives
 as the Hecke operator of its coset function `g ↦ ∑_{b ∈ g K} a(b)`
 (`Representation.asAlgebraHom_apply_eq_heckeOperator`); in particular the elements of the left
 ideal `𝔍_K` of coset function `0` act by `0`
-(`Representation.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer`). Reindexing along a coset
-equivalence and an endomorphism matching scalar values and action on representatives transfers the
-operator unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`), in particular the
-operator of a left translate of `f` is the translate of the operator
+(`Representation.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer`). The converse can be tested
+on the basis vector of the coset `K` itself in `A[G ⧸ K]`
+(`Subgroup.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero`). Reindexing along
+a coset equivalence and an endomorphism matching scalar values and action on representatives
+transfers the operator unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`).
+In particular the operator of a left translate of `f` is the translate of the operator
 (`Representation.heckeOperator_apply_comp_inv_mul`), operators compose by
 convolution of the functions (`Representation.heckeOperator_heckeOperator`), Hecke operators pulled
 back along homomorphisms with commuting images on supports commute
@@ -60,7 +63,8 @@ there are infinitely many of them
 there are finitely many (`QuotientGroup.finite_support_indicator_doubleCoset`). So an additive map
 that is constant on the `K`-orbit of `ρ(g) v`, for instance a `K`-invariant one, sends `[K g K] v`
 to `[K : K ∩ g K g⁻¹]` times the image of `ρ(g) v`
-(`Representation.map_doubleCosetOperator_apply`).
+(`Representation.map_doubleCosetOperator_apply`), and `[K g K]` acts on `W^K` as `ρ(g)` when `g`
+normalizes `K` (`Representation.doubleCosetOperator_apply_of_mem_normalizer`).
 On `W^K` the operator of the indicator of a subgroup `K' ⊇ K` of finite index is the sum
 `∑_{h ∈ K' / K} ρ(h)` (`Representation.heckeOperator_indicator_apply`). Composing two double coset
 operators is the operator of the convolution of their indicators, read off a coset system of the
@@ -73,6 +77,17 @@ of `[K g K]` with a `ρ`-invariant sesquilinear form is in
 * `Representation.heckeOperator ρ K f`: the Hecke operator, given by Lean's `finsum`
   `∑ᶠ_{g K} f(g) ρ(g)`.
 * `Representation.doubleCosetOperator ρ K g`: the double coset operator `[K g K]`.
+* `Representation.invariantsDoubleCosetOperator ρ K g`: its restriction to the invariants `W^K`,
+  over a commutative ring.
+
+## Main results
+
+* `Subgroup.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero`: membership in
+  `𝔍_K` can be tested on the basis vector of the coset `K` in the permutation representation
+  on `A[G ⧸ K]`.
+* `Subgroup.mem_cosetFunctionKer_iff_forall_apply_eq_zero_on_weightSpace`: membership in `𝔍_K`
+  is equivalent to annihilating the `K`-fixed vectors in all representations over `A` whose
+  carriers have the universe level of `A[G]`.
 
 ## References
 
@@ -255,6 +270,31 @@ theorem asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer {a : MonoidAlgebra A 
   rw [asAlgebraHom_apply_eq_heckeOperator ρ K a v, Subgroup.mem_cosetFunctionKer.mp ha]
   simp [heckeOperator_def]
 
+/-- A group-algebra element has zero coset function exactly when it kills the basis vector of
+the coset `K` in the permutation representation on `A[G ⧸ K]`. -/
+theorem _root_.Subgroup.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero
+    (K : Subgroup G) {a : MonoidAlgebra A G} :
+    a ∈ K.cosetFunctionKer A ↔ (ofMulAction A G (G ⧸ K)).asAlgebraHom a
+      (MonoidAlgebra.single ((1 : G) : G ⧸ K) 1) = 0 := by
+  rw [Subgroup.mem_cosetFunctionKer, ← MonoidAlgebra.coeff_eq_zero,
+    MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one]
+
+universe u v
+
+/-- An element of the group algebra has zero coset function if and only if it annihilates the
+`K`-fixed vectors in every representation over the commutative semiring `A` whose carrier lies in
+the universe of `A[G]`. -/
+theorem _root_.Subgroup.mem_cosetFunctionKer_iff_forall_apply_eq_zero_on_weightSpace
+    {A : Type u} {G : Type v} [CommSemiring A] [Group G] (K : Subgroup G) {a : MonoidAlgebra A G} :
+    a ∈ K.cosetFunctionKer A ↔
+      ∀ (V : Type (max u v)) [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
+        (x : weightSpace (ρ.comp K.subtype) 1), ρ.asAlgebraHom a x = 0 := by
+  refine ⟨fun ha _ _ _ ρ x ↦ ρ.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer ha x, ?_⟩
+  intro h
+  apply K.mem_cosetFunctionKer_iff_asAlgebraHom_ofMulAction_single_one_eq_zero.mpr
+  simpa only [Submodule.coe_mk] using
+    h _ (ofMulAction A G (G ⧸ K)) ⟨_, single_one_mem_weightSpace_ofMulAction A K⟩
+
 /-- **Composition of Hecke operators.** For right `K`-invariant `f` and `f'` supported on finitely
 many cosets and a `K`-invariant `v`, `ρ(f') (ρ(f) v) = ρ(f' * f) v`, where
 `(f' * f)(x) = ∑_{g K} f'(g) f(g⁻¹ x)` is the convolution over the cosets of the support of `f'`. -/
@@ -307,6 +347,19 @@ theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
     exact (((Group.isUnit k).map χ').smul_finsum (fun q : G ⧸ K ↦ f q.out • ρ q.out)).symm
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf hv,
     h_scale, LinearMap.smul_apply]
+
+/-- A Hecke operator `∑ f(q) ρ(q)` keeps every submodule kept by the `ρ(g)` with `f g ≠ 0`. -/
+theorem heckeOperator_apply_mem {p : Submodule A W} {f : G → A}
+    (hp : ∀ g, f g ≠ 0 → ∀ v ∈ p, ρ g v ∈ p) {v : W} (hv : v ∈ p) :
+    ρ.heckeOperator K f v ∈ p := by
+  rw [heckeOperator_def]
+  refine finsum_induction (fun T : Module.End A W ↦ T v ∈ p) p.zero_mem
+    (fun _ _ h₁ h₂ ↦ p.add_mem h₁ h₂) fun q ↦ ?_
+  simp only [LinearMap.smul_apply]
+  by_cases hq : f q.out = 0
+  · rw [hq, zero_smul]
+    exact p.zero_mem
+  · exact p.smul_mem _ (hp _ hq _ hv)
 
 /-- **Hecke operators under semilinear intertwiners.** A `σ`-semilinear map `L` with
 `L ∘ ρ(g) = ρ'(g) ∘ L` for every `g` in the support of `f` carries the Hecke operator `ρ(f)` to
@@ -458,6 +511,18 @@ theorem map_doubleCosetOperator_apply {M : Type*} [AddCommMonoid M] (φ : W →+
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [map_mul, mul_apply_eq_comp, hφ _ q.out.property]
 
+/-- **The double coset operator of an element normalizing `K`** acts on `W^K` as `ρ g`, since then
+`K g K = g K`. This applies to central elements `g`. -/
+theorem doubleCosetOperator_apply_of_mem_normalizer {g : G}
+    (hg : g ∈ Subgroup.normalizer (K : Set G)) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g v = ρ g v := by
+  have hfix : ∀ k ∈ K, ρ k (ρ g v) = ρ g v := fun k hk ↦ by
+    rw [← mul_apply_eq_comp, ← map_mul, show k * g = g * (g⁻¹ * k * g) by group, map_mul,
+      mul_apply_eq_comp, mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv _
+        ((Subgroup.mem_normalizer_iff''.1 hg k).1 hk)]
+  simpa [Subgroup.conjAct_pointwise_smul_iff.mpr hg] using
+    ρ.map_doubleCosetOperator_apply (.id W) (g := g) hfix hv
+
 /-- The double coset operator `[K g K]` preserves `W^K`. -/
 theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
     (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
@@ -472,6 +537,22 @@ theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
     exact DoubleCoset.indicator_doubleCoset_mul_left g x k.property
   rw [doubleCosetOperator_def]
   exact heckeOperator_apply_mem_weightSpace h_right h_left hv
+
+/-- The double coset operator `[K g K]` restricted to the invariants `W^K`. -/
+noncomputable def invariantsDoubleCosetOperator {A G W : Type*} [CommRing A] [Group G]
+    [AddCommGroup W] [Module A W] (ρ : Representation A G W) (K : Subgroup G) (g : G) :
+    Module.End A (invariants (ρ.comp K.subtype)) :=
+  (ρ.doubleCosetOperator K g).restrict fun v hv ↦ by
+    rw [← weightSpace_one] at hv ⊢
+    exact doubleCosetOperator_apply_mem_weightSpace g hv
+
+/-- The underlying value of `Representation.invariantsDoubleCosetOperator`. -/
+@[simp]
+theorem coe_invariantsDoubleCosetOperator_apply {A G W : Type*} [CommRing A] [Group G]
+    [AddCommGroup W] [Module A W] (ρ : Representation A G W) (K : Subgroup G) (g : G)
+    (v : invariants (ρ.comp K.subtype)) :
+    (ρ.invariantsDoubleCosetOperator K g v : W) = ρ.doubleCosetOperator K g v :=
+  (rfl)
 
 /-! ### Hecke operators of subgroups -/
 

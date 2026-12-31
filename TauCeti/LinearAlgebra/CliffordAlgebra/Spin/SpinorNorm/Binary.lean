@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.Range
-public import TauCeti.NumberTheory.HilbertSymbol.NormSubgroup
+public import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 
 /-!

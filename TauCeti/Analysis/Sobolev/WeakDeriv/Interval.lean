@@ -41,7 +41,7 @@ by
 
 Since `v` oscillates by at most `∫ s in (a, b), ‖u' s‖` on `[a, b]`, Hölder's inequality gives the
 Poincaré–Wirtinger inequality `‖u - ⨍ s in (a, b), u s‖_{Lᵖ(a, b)} ≤ (b - a) ‖u'‖_{Lᵖ(a, b)}`
-for `1 ≤ p ≤ ∞` and complete `F`.
+for `1 ≤ p ≤ ∞`.
 
 For values in a real inner product space and `a ≤ b`, a continuous representative `v` on `[a, b]`
 of `u` with integrable weak derivative `u'` on `(a, b)` satisfies
@@ -85,6 +85,8 @@ theorem, turns `∫ φ' t • ∫ s in α..t, u' s` into `-∫ φ s • u' s`. T
   of its weak derivative.
 * `TauCeti.HasWeakLineDerivOn.exists_ae_eq_add_intervalIntegral_left`: the same with the primitive
   taken from the left endpoint, when the weak derivative is integrable.
+* `TauCeti.HasWeakLineDerivOn.exists_eqOn_add_intervalIntegral_left`: if moreover the function is
+  continuous on the open interval, the identity holds at every point of it.
 * `TauCeti.HasWeakLineDerivOn.exists_ae_eq_add_intervalIntegral_top`: the same on the whole line.
 * `TauCeti.HasWeakLineDerivOn.exists_continuousOn_ae_eq`: if the weak derivative is integrable,
   the function has a representative continuous on the closed interval.
@@ -139,15 +141,14 @@ section Primitive
 
 variable [CompleteSpace F]
 
-/-- **The primitive is weakly differentiable.** If `u'` is locally integrable on `Ioo a b` and
-`t₀ ∈ Ioo a b`, then `u'` is the weak derivative of its primitive `t ↦ ∫ s in t₀..t, u' s` on
-`Ioo a b`. -/
+/-- **The primitive is weakly differentiable.** If the Banach-valued `u'` is locally integrable
+on `Ioo a b` and `t₀ ∈ Ioo a b`, then `u'` is the weak derivative of its primitive
+`t ↦ ∫ s in t₀..t, u' s` on `Ioo a b`. -/
 theorem hasWeakLineDerivOn_intervalIntegral (hu' : LocallyIntegrableOn u' (Ioo a b))
     (ht₀ : t₀ ∈ Ioo a b) :
     HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ∫ s in t₀..t, u' s) u' 1 := by
   refine hasWeakLineDerivOn_iff_testFunction.2 ⟨‹_›,
-    (TauCeti.intervalIntegral.continuousOn_primitive_interval_of_locallyIntegrableOn hu'
-      ht₀).locallyIntegrableOn
+    (hu'.continuousOn_primitive_of_ordConnected ordConnected_Ioo t₀).locallyIntegrableOn
       measurableSet_Ioo, hu', fun φ ↦ ?_⟩
   -- Choose `[α, β] ⊆ Ioo a b` whose interior contains `t₀` and the support of `φ`.
   obtain ⟨α, β, hsub, hαβ⟩ := IsCompact.exists_Icc_between (φ.hasCompactSupport.insert t₀)
@@ -186,18 +187,12 @@ theorem hasWeakLineDerivOn_intervalIntegral (hu' : LocallyIntegrableOn u' (Ioo a
       integral_deriv_eq_sub (fun x _ ↦ (hφ.differentiable one_ne_zero) x)
         (hφd.intervalIntegrable _ _)]
     simp [hφ0 α (by simp), hφ0 β (by simp)]
-  calc ∫ t, lineDeriv ℝ (φ : ℝ → ℝ) t 1 • ∫ s in t₀..t, u' s
-      = ∫ t in α..β, deriv (φ : ℝ → ℝ) t • ∫ s in t₀..t, u' s := hL
-    _ = (∫ t in α..β, deriv (φ : ℝ → ℝ) t • ∫ s in α..t, u' s) -
-          ∫ t in α..β, deriv (φ : ℝ → ℝ) t • ∫ s in α..t₀, u' s := by
-        rw [integral_congr hsplit, intervalIntegral.integral_sub ?_ ?_]
-        · exact (hφd.continuousOn.smul (continuousOn_primitive_interval' hint
-            left_mem_uIcc)).intervalIntegrable
-        · exact (hφd.smul continuous_const).intervalIntegrable _ _
-    _ = (φ : ℝ → ℝ) β • (∫ s in α..β, u' s) - ∫ t in α..β, (φ : ℝ → ℝ) t • u' t := by
-        rw [hconst, sub_zero,
-          TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le hle hφ hint]
-    _ = -∫ t, (φ : ℝ → ℝ) t • u' t := by simp [hφ0 β (by simp), hR]
+  rw [hL, hR, integral_congr hsplit, intervalIntegral.integral_sub ?_ ?_]
+  · rw [hconst, sub_zero, TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le
+      hle hφ hint, hφ0 β (by simp), zero_smul, zero_sub]
+  · exact (hφd.continuousOn.smul
+      (continuousOn_primitive_interval' hint left_mem_uIcc)).intervalIntegrable
+  · exact (hφd.smul continuous_const).intervalIntegrable _ _
 
 /-- **The primitive from an endpoint is weakly differentiable.** If `u'` is integrable on
 `Ioo a b`, then `u'` is the weak derivative of its primitive `t ↦ ∫ s in a..t, u' s` on
@@ -333,6 +328,19 @@ theorem HasWeakLineDerivOn.exists_ae_eq_add_intervalIntegral_top
     rw [hc0 n] at h
     exact h
   rwa [hU, Measure.restrict_univ] at hae
+
+/-- If `u` is continuous on `Ioo a b` with an integrable weak derivative `u'` there, then `u` is, at
+every point of `Ioo a b`, a constant plus the primitive `t ↦ ∫ s in a..t, u' s`. -/
+theorem HasWeakLineDerivOn.exists_eqOn_add_intervalIntegral_left
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ u u' 1) (hu' : IntegrableOn u' (Ioo a b))
+    (hu : ContinuousOn u (Ioo a b)) :
+    ∃ c, EqOn u (fun t ↦ c + ∫ s in a..t, u' s) (Ioo a b) := by
+  rcases le_or_gt b a with hba | hab
+  · exact ⟨0, by simp [Ioo_eq_empty_of_le hba]⟩
+  obtain ⟨c, hc⟩ := h.exists_ae_eq_add_intervalIntegral_left hu'
+  exact ⟨c, Measure.eqOn_open_of_ae_eq hc isOpen_Ioo hu (continuousOn_const.add
+    ((TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo hu'
+      (left_mem_Icc.2 hab.le)).mono Ioo_subset_Icc_self))⟩
 
 /-- **A continuous representative.** If `u'` is the weak derivative of `u` on `Ioo a b` and `u'`
 is integrable on `Ioo a b`, then `u` agrees almost everywhere on `Ioo a b` with a function
@@ -677,18 +685,23 @@ theorem HasWeakLineDerivOn.norm_le_setAverage_add_integral
   exact le_of_mul_le_mul_left (by rw [this]; exact key) hpos
 
 /-- **The Poincaré–Wirtinger inequality on an interval.** Let `u'` be the weak derivative of `u`
-on `Ioo a b`, with `u' ∈ Lᵖ(a, b)` for some `1 ≤ p ≤ ∞`. Then the deviation of `u` from its mean
+on `Ioo a b` and let `1 ≤ p ≤ ∞`. Then the deviation of `u` from its mean
 over `(a, b)` is bounded in `Lᵖ(a, b)` by the length of the interval times the `Lᵖ` norm of `u'`:
-`‖u - ⨍ s in (a, b), u s‖_{Lᵖ(a, b)} ≤ (b - a) ‖u'‖_{Lᵖ(a, b)}`. -/
-theorem HasWeakLineDerivOn.eLpNorm_sub_setAverage_le [CompleteSpace F] {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ u u' 1)
-    (hu' : MemLp u' p (volume.restrict (Ioo a b))) :
+`‖u - ⨍ s in (a, b), u s‖_{Lᵖ(a, b)} ≤ (b - a) ‖u'‖_{Lᵖ(a, b)}`. For `a < b` the right-hand side is
+`∞` when `u' ∉ Lᵖ(a, b)`. -/
+theorem HasWeakLineDerivOn.eLpNorm_sub_setAverage_le {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ u u' 1) :
     eLpNorm (fun t ↦ u t - ⨍ s in Ioo a b, u s) p (volume.restrict (Ioo a b)) ≤
       ENNReal.ofReal (b - a) * eLpNorm u' p (volume.restrict (Ioo a b)) := by
   rcases le_or_gt b a with hba | hab
   · simp [Ioo_eq_empty_of_le hba]
+  have := h.completeSpace
   set μ := volume.restrict (Ioo a b)
   have hμ : μ univ = ENNReal.ofReal (b - a) := by simp [μ]
+  rcases eq_or_ne (eLpNorm u' p μ) ∞ with htop | htop
+  · simp [htop, ENNReal.mul_top, hab]
+  have hu' : MemLp u' p μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 htop.lt_top
   have hint : IntegrableOn u' (Ioo a b) := hu'.integrable hp
   obtain ⟨v, hv, hae⟩ := h.exists_continuousOn_ae_eq hint
   set M := ∫ r in Ioo a b, ‖u' r‖

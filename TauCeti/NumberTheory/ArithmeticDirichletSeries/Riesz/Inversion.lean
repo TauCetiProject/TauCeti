@@ -7,12 +7,13 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
+public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Iterated
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.NumberTheory.LSeries.Continuity
+import TauCeti.NumberTheory.LSeries.VerticalIntegral
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -31,11 +32,22 @@ is continuous and absolutely integrable over `t ∈ ℝ` (being
 `((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, perronRieszKernel x c t = if 1 ≤ x then x - 1 else 0`.
 
 For `0 ≤ y` and `c > 1`, summing termwise against an absolutely convergent Dirichlet series
-`LSeriesSummable a (c : ℂ)` via `MeasureTheory.integral_tsum` gives the absolutely convergent
-inversion formula for the first Riesz sum:
+`LSeriesSummable a (c : ℂ)` via `TauCeti.LSeries.integral_vertical_mul_eq_tsum_integral` gives
+the absolutely convergent inversion formula for the first Riesz sum:
 
 `((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, LSeries a (c + i t) * perronRieszKernel y c t =`
 `  TauCeti.rieszSum a y`.
+
+The same termwise integration against `x ^ (s + j) / (s (s + 1) ⋯ (s + j))`, which is `x ^ j`
+times the kernel `x ^ s / (s (s + 1) ⋯ (s + j))` of `TauCeti.integral_cpow_div_ascPochhammer`,
+gives Landau's iterated Perron identity: for `1 ≤ j`,
+`0 ≤ x`, `0 < c` and `LSeriesSummable a (c : ℂ)`, with `s = c + i t`,
+
+`((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, LSeries a s * (x ^ (s + j) / (s (s + 1) ⋯ (s + j))) =`
+`  TauCeti.iteratedPerronSum a j x`,
+
+the `j`-fold iterated integral of the partial sums of `a`, equivalently
+`(1 / j!) ∑_{n ≤ x} a n (x - n) ^ j`.
 
 ## Main definitions
 
@@ -61,6 +73,15 @@ inversion formula for the first Riesz sum:
   `TauCeti.inv_mul_integral_LSeries_mul_perronRieszKernel_eq_rieszSum`:
   absolute integrability along pole-free lines (`0 ≤ y`, `c ≠ 0`, `c ≠ 1`) and the Perron–Riesz
   inversion formula (`0 ≤ y`, `1 < c`).
+* `TauCeti.cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronKernel`,
+  `TauCeti.integrable_cpow_add_natCast_div_ascPochhammer`: the kernel
+  `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's identity on `Re s = c` is
+  `TauCeti.iteratedPerronKernel` on `Re s = c + j`, so it is integrable for `1 ≤ j`, `0 ≤ x` on
+  lines avoiding `0, -1, …, -j`.
+* `TauCeti.integrable_LSeries_mul_cpow_add_natCast_div_ascPochhammer`,
+  `TauCeti.inv_mul_integral_LSeries_mul_cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronSum`:
+  absolute convergence (`1 ≤ j`, `0 ≤ x`, on lines `Re s = c` avoiding `0, -1, …, -j`) and
+  Landau's iterated Perron identity (`1 ≤ j`, `0 ≤ x`, `0 < c`).
 
 ## References
 
@@ -382,53 +403,13 @@ theorem term_mul_perronRieszKernel (y c : ℝ) (a : ℕ → ℂ) (n : ℕ) (t : 
       Complex.ofReal_div, div_ofReal_cpow (Nat.cast_nonneg n), Complex.ofReal_natCast]
     ring
 
-private theorem lintegral_norm_term_mul_perronRieszKernel_ne_top {a : ℕ → ℂ} {y c : ℝ} (hy : 0 ≤ y)
-    (hc0 : c ≠ 0) (hc1 : c ≠ 1) (h : LSeriesSummable a (c : ℂ)) :
-    ∑' n : ℕ, ∫⁻ t : ℝ, ‖LSeries.term a ((c : ℂ) + t * I) n * perronRieszKernel y c t‖ₑ ≠ ⊤ := by
-  have hk := integrable_perronRieszKernel hy hc0 hc1
-  set I0 : ENNReal := ∫⁻ t : ℝ, ‖perronRieszKernel y c t‖ₑ
-  have hI0 : I0 < ⊤ := hk.hasFiniteIntegral
-  have hstep : ∀ n : ℕ, ∫⁻ t : ℝ, ‖LSeries.term a ((c : ℂ) + t * I) n * perronRieszKernel y c t‖ₑ ≤
-      ‖LSeries.term a (c : ℂ) n‖ₑ * I0 := by
-    intro n
-    have hle : ∀ t : ℝ, ‖LSeries.term a ((c : ℂ) + t * I) n * perronRieszKernel y c t‖ₑ ≤
-        ‖LSeries.term a (c : ℂ) n‖ₑ * ‖perronRieszKernel y c t‖ₑ := fun t ↦ by
-      rw [eNorm_mul, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm]
-      refine mul_le_mul_of_nonneg_right (ENNReal.ofReal_le_ofReal ?_) (by positivity)
-      exact LSeries.norm_term_le_of_re_le_re a (by simp) n
-    calc ∫⁻ t : ℝ, ‖LSeries.term a ((c : ℂ) + t * I) n * perronRieszKernel y c t‖ₑ
-        ≤ ∫⁻ t : ℝ, ‖LSeries.term a (c : ℂ) n‖ₑ * ‖perronRieszKernel y c t‖ₑ :=
-          lintegral_mono hle
-      _ = ‖LSeries.term a (c : ℂ) n‖ₑ * I0 :=
-          lintegral_const_mul'' _ hk.aestronglyMeasurable.eNorm
-  refine ne_of_lt (lt_of_le_of_lt (tsum_le_tsum hstep) ?_)
-  rw [ENNReal.tsum_mul_right]
-  refine ENNReal.mul_lt_top ?_ hI0
-  have hfin : ∑' n : ℕ, ‖LSeries.term a (c : ℂ) n‖ₑ =
-      ENNReal.ofReal (∑' n : ℕ, ‖LSeries.term a (c : ℂ) n‖) := by
-    simp_rw [← ofReal_norm]
-    exact (ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) h.norm).symm
-  rw [hfin]
-  exact ENNReal.ofReal_lt_top
-
 /-- **Integrability in Perron–Riesz inversion**: for `0 ≤ y` on any pole-free line `c ≠ 0, c ≠ 1`,
 `t ↦ LSeries a (c + i t) * perronRieszKernel y c t` is integrable on `ℝ` (when `LSeriesSummable`
 fails at `c`, `LSeries` vanishes along the line so the integrand is zero). -/
 theorem integrable_LSeries_mul_perronRieszKernel (a : ℕ → ℂ) {y c : ℝ} (hy : 0 ≤ y)
     (hc0 : c ≠ 0) (hc1 : c ≠ 1) :
-    Integrable fun t : ℝ ↦ LSeries a ((c : ℂ) + t * I) * perronRieszKernel y c t := by
-  by_cases h : LSeriesSummable a (c : ℂ)
-  · exact (integrable_perronRieszKernel hy hc0 hc1).bdd_mul
-      (TauCeti.LSeries.continuous_vertical a (c : ℂ)).aestronglyMeasurable
-      (.of_forall fun t ↦ h.norm_LSeries_le (by simp))
-  · have hzero : (fun t : ℝ ↦ LSeries a ((c : ℂ) + t * I) * perronRieszKernel y c t) = 0 := by
-      ext t
-      have hz : LSeries a ((c : ℂ) + t * I) = 0 :=
-        LSeries.eq_zero_of_not_LSeriesSummable _ _ fun hs ↦
-          h ((LSeriesSummable_iff_of_re_eq_re (by simp)).mp hs)
-      simp [hz]
-    rw [hzero]
-    exact integrable_zero ℝ ℂ volume
+    Integrable fun t : ℝ ↦ LSeries a ((c : ℂ) + t * I) * perronRieszKernel y c t :=
+  LSeries.integrable_vertical_mul a (c : ℂ) (integrable_perronRieszKernel hy hc0 hc1)
 
 /-- **Perron–Riesz inversion formula**: for `1 < c`, `0 ≤ y`, and
 `LSeriesSummable a (c : ℂ)`,
@@ -437,18 +418,8 @@ theorem inv_mul_integral_LSeries_mul_perronRieszKernel_eq_rieszSum {a : ℕ → 
     (hy : 0 ≤ y) (hc : 1 < c) (h : LSeriesSummable a (c : ℂ)) :
     ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, LSeries a ((c : ℂ) + t * I) * perronRieszKernel y c t =
       rieszSum a y := by
-  have hc0 : c ≠ 0 := by linarith
-  have hc1 : c ≠ 1 := by linarith
-  have htsum : ∀ t : ℝ, LSeries a ((c : ℂ) + t * I) * perronRieszKernel y c t =
-      ∑' n : ℕ, LSeries.term a ((c : ℂ) + t * I) n * perronRieszKernel y c t :=
-    fun t ↦ tsum_mul_right.symm
-  have hmeas : ∀ n : ℕ, AEStronglyMeasurable
-      (fun t : ℝ ↦ LSeries.term a ((c : ℂ) + t * I) n * perronRieszKernel y c t) := fun n ↦
-    ((TauCeti.LSeries.continuous_term_vertical a (c : ℂ) n).mul
-      (continuous_perronRieszKernel y hc0 hc1)).aestronglyMeasurable
-  simp_rw [htsum]
-  rw [MeasureTheory.integral_tsum hmeas
-    (lintegral_norm_term_mul_perronRieszKernel_ne_top hy hc0 hc1 h), ← tsum_mul_left]
+  rw [LSeries.integral_vertical_mul_eq_tsum_integral
+    (integrable_perronRieszKernel hy (by linarith) (by linarith)) h, ← tsum_mul_left]
   have hterm : ∀ n : ℕ, ((2 * π : ℝ) : ℂ)⁻¹ *
       ∫ t : ℝ, LSeries.term a ((c : ℂ) + t * I) n * perronRieszKernel y c t =
       if 1 ≤ n ∧ (n : ℝ) ≤ y then a n * ((y : ℂ) / n - 1) else 0 := by
@@ -464,5 +435,130 @@ theorem inv_mul_integral_LSeries_mul_perronRieszKernel_eq_rieszSum {a : ℕ → 
       split_ifs <;> simp [Complex.ofReal_div]
   simp_rw [hterm]
   exact tsum_ite_mul_div_sub_one_eq_rieszSum a y
+
+/-! ### Landau's iterated Perron identity -/
+
+/-- The kernel `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's identity is `x ^ j` times the
+kernel `x ^ s / (s (s + 1) ⋯ (s + j))` of `TauCeti.integral_cpow_div_ascPochhammer`. At the pole
+`s = -j` both sides are `0`, as the denominator vanishes. -/
+private theorem cpow_add_natCast_div_ascPochhammer (j : ℕ) (x : ℝ) (s : ℂ) :
+    (x : ℂ) ^ (s + j) / (ascPochhammer ℂ (j + 1)).eval s =
+      (x : ℂ) ^ j * ((x : ℂ) ^ s / (ascPochhammer ℂ (j + 1)).eval s) := by
+  by_cases hs : s + j = 0
+  · simp [ascPochhammer_succ_eval, hs]
+  rcases eq_or_ne x 0 with rfl | hx
+  · rcases eq_or_ne j 0 with rfl | hj
+    · simp
+    · simp [Complex.zero_cpow hs, zero_pow hj]
+  · rw [Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hx), Complex.cpow_natCast]
+    ring
+
+/-- The kernel `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's identity on the line
+`s = c + i t` is the order-`j` kernel `TauCeti.iteratedPerronKernel` on the shifted line
+`Re s = c + j`. -/
+theorem cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronKernel (j : ℕ) (x c t : ℝ) :
+    (x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I) =
+      iteratedPerronKernel j x (c + j) t := by
+  have hline : (((c + j : ℝ) : ℂ) + t * I) = (c : ℂ) + t * I + j := by push_cast; ring
+  rw [iteratedPerronKernel_def, hline, descPochhammer_eval_eq_ascPochhammer]
+  congr 2
+  push_cast
+  ring
+
+/-- For `1 ≤ j` and `0 ≤ x`, the kernel `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's
+identity is integrable along every line `Re s = c` avoiding its poles `0, -1, …, -j`. -/
+theorem integrable_cpow_add_natCast_div_ascPochhammer {j : ℕ} (hj : 1 ≤ j) {x c : ℝ}
+    (hx : 0 ≤ x) (hc : ∀ k : ℕ, k ≤ j → c ≠ -k) :
+    Integrable fun t : ℝ ↦
+      (x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I) := by
+  simp_rw [cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronKernel]
+  refine integrable_iteratedPerronKernel hj hx fun k hk h ↦ ?_
+  exact hc (j - k) (Nat.sub_le j k) (by rw [Nat.cast_sub hk]; linarith)
+
+/-- **Absolute convergence in Landau's iterated Perron identity**: for `1 ≤ j` and `0 ≤ x`, on
+every line `Re s = c` avoiding the poles `0, -1, …, -j`, the function
+`t ↦ LSeries a s * x ^ (s + j) / (s (s + 1) ⋯ (s + j))` with `s = c + i t` is integrable on `ℝ`
+(when `LSeriesSummable` fails at `c`, `LSeries` vanishes along the line so the integrand is
+zero). -/
+theorem integrable_LSeries_mul_cpow_add_natCast_div_ascPochhammer (a : ℕ → ℂ) {j : ℕ} (hj : 1 ≤ j)
+    {x c : ℝ} (hx : 0 ≤ x) (hc : ∀ k : ℕ, k ≤ j → c ≠ -k) :
+    Integrable fun t : ℝ ↦ LSeries a ((c : ℂ) + t * I) *
+      ((x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) :=
+  LSeries.integrable_vertical_mul a (c : ℂ)
+    (integrable_cpow_add_natCast_div_ascPochhammer hj hx hc)
+
+/-- The `n`-th term of Landau's identity: for `1 ≤ j`, `0 ≤ x` and `0 < c`, the normalized
+integral of `LSeries.term a s n * x ^ (s + j) / (s (s + 1) ⋯ (s + j))` along `Re s = c` is
+`max (x - n) 0 ^ j / j! * a n` for `n ≥ 1`, and `0` for `n = 0`. -/
+private theorem inv_mul_integral_term_mul_cpow_add_natCast_div_ascPochhammer (a : ℕ → ℂ) {j : ℕ}
+    (hj : 1 ≤ j) {x c : ℝ} (hx : 0 ≤ x) (hc : 0 < c) (n : ℕ) :
+    ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, LSeries.term a ((c : ℂ) + t * I) n *
+      ((x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
+      if n = 0 then 0 else ((max (x - n) 0 ^ j / j.factorial : ℝ) : ℂ) * a n := by
+  have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero Real.pi_ne_zero
+  have hcj : 0 < c + j := by positivity
+  have hsj (t : ℝ) : (c : ℂ) + t * I + j ≠ 0 := ne_zero_of_re_pos (by simpa using hcj)
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rcases hx.eq_or_lt with rfl | hxpos
+  · simp [hn, Complex.zero_cpow (hsj _), zero_pow (Nat.one_le_iff_ne_zero.mp hj)]
+  have hnpos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
+  -- Collect `n ^ (-s)` into the ratio `x / n`, leaving the kernel of
+  -- `TauCeti.integral_cpow_div_ascPochhammer`.
+  have hcollect (t : ℝ) : LSeries.term a ((c : ℂ) + t * I) n *
+      ((x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
+      a n * (x : ℂ) ^ j * (((x / n : ℝ) : ℂ) ^ ((c : ℂ) + t * I) /
+        (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) := by
+    rw [LSeries.term_of_ne_zero hn, cpow_add_natCast_div_ascPochhammer j x _,
+      Complex.ofReal_div, div_ofReal_cpow (Nat.cast_nonneg n), Complex.ofReal_natCast]
+    ring
+  simp_rw [hcollect]
+  rw [integral_const_mul, integral_cpow_div_ascPochhammer j hj hc (div_pos hxpos hnpos).le,
+    ite_eq_right (div_pos hxpos hnpos).ne', ite_eq_right hn]
+  have hmax : x * max (1 - (x / n)⁻¹) 0 = max (x - n) 0 := by
+    rw [inv_div, mul_max_of_nonneg _ _ hxpos.le, mul_zero, mul_sub, mul_one,
+      mul_div_cancel₀ _ hxpos.ne']
+  have hpow : (x : ℂ) ^ j * ((max (1 - (x / n)⁻¹) 0 ^ j / j.factorial : ℝ) : ℂ) =
+      ((max (x - n) 0 ^ j / j.factorial : ℝ) : ℂ) := by
+    rw [← hmax, mul_pow]
+    push_cast
+    ring
+  rw [← hpow]
+  field_simp
+
+/-- **Landau's iterated Perron identity**: for `1 ≤ j`, `0 ≤ x`, `0 < c` and
+`LSeriesSummable a (c : ℂ)`,
+`(1 / 2πi) ∫_{(c)} LSeries a s * x ^ (s + j) / (s (s + 1) ⋯ (s + j)) ds` is the `j`-fold
+iterated integral `TauCeti.iteratedPerronSum a j x` of the partial sums of `a`, which is
+`(1 / j!) ∑_{n ≤ x} a n (x - n) ^ j` by `TauCeti.iteratedPerronSum_eq_weighted_sum`. The integral
+converges absolutely by `TauCeti.integrable_LSeries_mul_cpow_add_natCast_div_ascPochhammer`. -/
+theorem inv_mul_integral_LSeries_mul_cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronSum
+    {a : ℕ → ℂ} {j : ℕ} (hj : 1 ≤ j) {x c : ℝ} (hx : 0 ≤ x) (hc : 0 < c)
+    (h : LSeriesSummable a (c : ℂ)) :
+    ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, LSeries a ((c : ℂ) + t * I) *
+      ((x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
+      iteratedPerronSum a j x := by
+  have hK := integrable_cpow_add_natCast_div_ascPochhammer hj hx (c := c) fun k _ ↦ by
+    have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    linarith
+  simp_rw [LSeries.integral_vertical_mul_eq_tsum_integral hK h, ← tsum_mul_left,
+    inv_mul_integral_term_mul_cpow_add_natCast_div_ascPochhammer a hj hx hc,
+    iteratedPerronSum_eq_weighted_sum]
+  rw [tsum_eq_sum (s := Finset.Icc 1 ⌊x⌋₊)]
+  · refine Finset.sum_congr rfl fun n hn ↦ ?_
+    obtain ⟨hn1, hnx⟩ := Finset.mem_Icc.mp hn
+    have hnx' : (n : ℝ) ≤ x := (Nat.le_floor_iff hx).mp hnx
+    rw [ite_eq_right (Nat.one_le_iff_ne_zero.mp hn1), max_eq_left (sub_nonneg.mpr hnx'),
+      Complex.real_smul]
+  · intro n hn
+    rcases eq_or_ne n 0 with rfl | hn0
+    · simp
+    · have hxn : x < n := by
+        by_contra hle
+        exact hn (Finset.mem_Icc.mpr ⟨Nat.one_le_iff_ne_zero.mpr hn0,
+          Nat.le_floor (not_lt.mp hle)⟩)
+      rw [ite_eq_right hn0, max_eq_right (sub_nonpos.mpr hxn.le),
+        zero_pow (Nat.one_le_iff_ne_zero.mp hj)]
+      simp
 
 end TauCeti

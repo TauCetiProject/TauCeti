@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.IntegralClosure.IntegralRestrict
+import TauCeti.RingTheory.Trace.RingHom
 
 /-!
 # The different ideal
@@ -41,8 +42,10 @@ permutation of the invertible fractional ideals,
 `FractionalIdeal.coe_mk0_dual_one_mul_inv` writes the trace dual of `I` as `𝔇⁻¹ I⁻¹` with
 `𝔇⁻¹ = Units.mk0 (dual R K 1) _`,
 `FractionalIdeal.trace_mem_range_of_mem_dual_one` records that an element of the trace dual of one
-has its trace in the base ring, `FractionalIdeal.mul_mem_dual_of_mem_dual_mul` that an element of
-`I` multiplies the trace dual of `I * J` into that of `J`, and
+has its trace in the base ring (`Submodule.trace_mem_range_of_mem_traceDual_one` is the same
+statement for the submodule trace dual, over any commutative base ring),
+`FractionalIdeal.mul_mem_dual_of_mem_dual_mul` that an element of `I` multiplies the
+trace dual of `I * J` into that of `J`, and
 `FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal` that the `v`-adic order of the
 inverse different is minus that of the different.
 
@@ -511,8 +514,8 @@ module.** -/
 theorem mem_traceDual_one_iff_of_equiv (z : L₁) :
     z ∈ Submodule.traceDual A₁ K₁ (1 : Submodule B₁ L₁) ↔
       eL z ∈ Submodule.traceDual A₂ K₂ (1 : Submodule B₂ L₂) := by
-  have htr (u : L₁) : eK (Algebra.trace K₁ L₁ u) = Algebra.trace K₂ L₂ (eL u) := by
-    rw [Algebra.trace_eq_of_equiv_equiv eK eL hKL, RingEquiv.apply_symm_apply]
+  have htr (u : L₁) : eK (Algebra.trace K₁ L₁ u) = Algebra.trace K₂ L₂ (eL u) :=
+    (Algebra.trace_apply_of_equiv_equiv eK eL hKL u).symm
   have hrange (t : K₁) : t ∈ (algebraMap A₁ K₁).range ↔ eK t ∈ (algebraMap A₂ K₂).range :=
     ⟨fun ⟨a, ha⟩ ↦ ⟨eA a, by rw [← ha, hAK]⟩,
       fun ⟨a, ha⟩ ↦ ⟨eA.symm a, eK.injective (by rw [hAK, eA.apply_symm_apply, ha])⟩⟩
@@ -593,6 +596,14 @@ theorem map_differentIdeal_of_equiv :
 
 end RingEquiv
 
+/-- An element of the trace dual of `B` has its trace in the base ring. -/
+theorem Submodule.trace_mem_range_of_mem_traceDual_one {A K L B : Type*} [CommRing A] [Field K]
+    [CommRing B] [Field L] [Algebra A K] [Algebra B L] [Algebra A B] [Algebra K L] [Algebra A L]
+    [IsScalarTower A K L] [IsScalarTower A B L] {y : L}
+    (hy : y ∈ traceDual A K (1 : Submodule B L)) :
+    Algebra.trace K L y ∈ (algebraMap A K).range := by
+  simpa [Algebra.traceForm_apply] using mem_traceDual.1 hy 1 (mem_one.2 ⟨1, map_one _⟩)
+
 namespace FractionalIdeal
 
 variable (R K : Type*) {S L : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
@@ -605,7 +616,8 @@ variable {R K} in
 /-- An element of the trace dual of one (the inverse different) has its trace in the base ring. -/
 theorem trace_mem_range_of_mem_dual_one {x : L} (hx : x ∈ dual R K (1 : FractionalIdeal S⁰ L)) :
     Algebra.trace K L x ∈ (algebraMap R K).range := by
-  simpa using (mem_dual one_ne_zero).1 hx 1 (one_mem_one _)
+  rw [← mem_coeToSubmodule, coeToSubmodule_dual_one] at hx
+  exact Submodule.trace_mem_range_of_mem_traceDual_one hx
 
 variable {R K} in
 /-- Multiplication by an element of `I` maps the trace dual of `I * J` into the trace dual of

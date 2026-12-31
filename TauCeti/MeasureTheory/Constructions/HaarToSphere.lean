@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -56,6 +57,8 @@ Public formalization references:
   the radial variable outermost.
 * `TauCeti.integrable_iff_integrable_prod_toSphere`: a function is integrable if and only if its
   transport to the product of the unit sphere and the positive half-line is integrable.
+* `MeasureTheory.Integrable.ae_toSphere_integrableOn_Ioi_pow_smul`: for an integrable function,
+  the weighted restriction `r ↦ r ^ (d - 1) • f (r • u)` to almost every ray is integrable.
 * `TauCeti.lintegral_volumeIoiPow`, `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: the
   analogues of the first two for nonnegative functions, with no integrability hypothesis.
 * `TauCeti.setIntegral_eq_integral_toSphere_integral_Ioo` and
@@ -88,7 +91,8 @@ Public formalization references:
 * `TauCeti.integrableOn_fun_norm_sub_addHaar`: a function of the distance to a point `c` is
   integrable on a ball about `c` if and only if its radial integrand is integrable.
 * `TauCeti.setIntegral_ball_fun_norm_addHaar`: the integral of a radial function over a ball about
-  the origin in polar coordinates.
+  the origin in polar coordinates; `TauCeti.integral_fun_norm_addHaar_of_forall_lt_eq_zero` is the
+  integral over the whole space of a radial function that vanishes outside such a ball.
 * `MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm`: the profile of a
   locally integrable radial function is locally integrable on `(0, ∞)`.
 * `TauCeti.integrable_iff_integrableOn_Ioi_of_radial`,
@@ -190,6 +194,20 @@ theorem lintegral_eq_lintegral_toSphere_lintegral_Ioi {f : E → ℝ≥0∞} (hf
         refine (lintegral_prod _ (hf.comp hm).aemeasurable).trans (lintegral_congr fun u ↦ ?_)
         exact lintegral_volumeIoiPow _ fun r ↦ f (r • (u : E))
 
+/-- **Integration in polar coordinates against a power weight**, for nonnegative functions: for
+a measurable `f : E → ℝ≥0∞` and a real `a`, the weight `‖x‖ ^ a` combines with the radial
+Jacobian into `r ^ (d - 1 + a)` on each ray. No integrability hypothesis is needed. -/
+theorem lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi {f : E → ℝ≥0∞}
+    (hf : Measurable f) (a : ℝ) :
+    ∫⁻ x, f x * ENNReal.ofReal (‖x‖ ^ a) ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ r in Ioi (0 : ℝ),
+      f (r • (u : E)) * ENNReal.ofReal (r ^ ((Module.finrank ℝ E : ℝ) - 1 + a))) ∂μ.toSphere := by
+  rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi
+    (f := fun x ↦ f x * ENNReal.ofReal (‖x‖ ^ a))
+    (hf.mul (measurable_norm.pow_const a).ennreal_ofReal)]
+  refine lintegral_congr fun u ↦ setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+  rw [norm_smul_of_mem_sphere hr.le u, mul_left_comm, ← Real.rpow_natCast,
+    ← ENNReal.ofReal_rpow_add hr, Nat.cast_sub Module.finrank_pos, Nat.cast_one]
+
 /-- **Integration of a radial function in polar coordinates**, for nonnegative functions: for a
 measurable `f : ℝ → ℝ≥0∞`,
 `∫⁻ x, f ‖x‖ ∂μ = d μ(ball 0 1) ∫⁻ r in (0, ∞), r ^ (d - 1) f r`. This is the lower-integral
@@ -272,6 +290,21 @@ theorem integrable_iff_integrable_prod_toSphere (f : E → F) :
     (homeomorphUnitSphereProd E).measurableEmbedding, hg,
     ← integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl, IntegrableOn,
     restrict_compl_singleton]
+
+omit [Nontrivial E] in
+/-- On a finite-dimensional real normed space of dimension `d` with an additive Haar measure, for an
+integrable function `f`, the weighted restriction `r ↦ r ^ (d - 1) • f (r • u)` to almost every ray
+from the origin is integrable on `(0, ∞)`. -/
+theorem _root_.MeasureTheory.Integrable.ae_toSphere_integrableOn_Ioi_pow_smul {f : E → F}
+    (hf : Integrable f μ) :
+    ∀ᵐ u : sphere (0 : E) 1 ∂μ.toSphere,
+      IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1) • f (r • (u : E))) (Ioi 0) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ae_of_all _ fun u ↦ isEmptyElim u
+  filter_upwards [((integrable_iff_integrable_prod_toSphere f).1 hf).prod_right_ae] with u hu
+  refine (integrable_fun_norm_addHaar μ).1 ((integrable_iff_integrable_prod_toSphere _).2 ?_)
+  refine (hu.comp_snd μ.toSphere).congr (ae_of_all _ fun p ↦ ?_)
+  simp only [norm_smul_of_mem_sphere (le_of_lt p.2.property)]
 
 /-- The polar-coordinate identification of `μ` with the product of `μ.toSphere` and the radial
 measure, for an integrable function: the transported integrand is integrable for the product
@@ -492,6 +525,24 @@ theorem setIntegral_ball_fun_norm_addHaar (f : ℝ → F) (R : ℝ) :
   rw [← integral_indicator measurableSet_ball, hind, integral_fun_norm_addHaar μ]
   simp_rw [← indicator_smul_apply (Iio R) (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1)) f]
   rw [setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio]
+
+/-- **A radial function vanishing outside a ball in polar coordinates.** If `f r = 0` for `r > R`,
+the integral of `x ↦ f ‖x‖` is `d μ(ball 0 1) ∫_0^R r ^ (d - 1) f r dr`. No integrability is
+assumed. -/
+theorem integral_fun_norm_addHaar_of_forall_lt_eq_zero {f : ℝ → F} {R : ℝ}
+    (hf : ∀ r, R < r → f r = 0) :
+    ∫ x, f ‖x‖ ∂μ = Module.finrank ℝ E • μ.real (ball (0 : E) 1) •
+      ∫ r in 0..R, r ^ (Module.finrank ℝ E - 1) • f r := by
+  rw [integral_fun_norm_addHaar μ]
+  congr 2
+  rcases le_total 0 R with hR | hR
+  · rw [intervalIntegral.integral_of_le hR,
+      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self]
+    intro r hr
+    rw [hf r (by simpa [hr.1.out] using hr.2), smul_zero]
+  · rw [intervalIntegral.integral_symm, intervalIntegral.integral_of_le hR,
+      setIntegral_eq_zero_of_forall_eq_zero fun r hr ↦ by rw [hf r (hR.trans_lt hr), smul_zero],
+      setIntegral_eq_zero_of_forall_eq_zero fun r hr ↦ by rw [hf r hr.1, smul_zero], neg_zero]
 
 /-- The profile of a locally integrable radial function is locally integrable on `(0, ∞)`. -/
 theorem _root_.MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm {V : ℝ → F}

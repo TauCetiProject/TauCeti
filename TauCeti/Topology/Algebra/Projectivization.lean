@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.Analysis.RCLike.Lemmas
+public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import Mathlib.Topology.Algebra.Projectivization
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Projectivization.Basic
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # The quotient topology on projective space
@@ -48,10 +50,14 @@ of projective space.
   not vanish form an open set.
 * `Projectivization.continuousOn_normalizedRep`: the representative normalized by a continuous
   linear form depends continuously on the point where the form does not vanish.
+* `LinearMap.normalizedRepHomeomorph`: normalization identifies the chart of a continuous
+  linear form with its level set at one.
 * `Projectivization.isClosed_setOfPred_mem_submodule`: for a T₁ space `V` whose projective space
   is Hausdorff, the incidence relation is closed in `ℙ K V × V`.
 * `ContinuousLinearEquiv.mapProjectivization`: a continuous semilinear equivalence
   `V ≃SL[σ] W` induces a homeomorphism `ℙ K V ≃ₜ ℙ L W`.
+* `Projectivization.reindex`: an equivalence `ι ≃ ι'` induces a homeomorphism
+  `ℙ K (ι → K) ≃ₜ ℙ K (ι' → K)`, by relabelling the homogeneous coordinates.
 * `Projectivization.continuousAt_linearProjection`: the map induced by a linear map depends
   jointly continuously on the linear map and the point, where it is defined.
 * `Projectivization.continuous_map_family`: the maps induced by a jointly continuous family of
@@ -207,6 +213,36 @@ theorem _root_.ContinuousLinearEquiv.mapProjectivization_trans {M U : Type*} [Di
 
 end MapProjectivization
 
+section Reindex
+
+variable (K : Type*) [DivisionRing K] [TopologicalSpace K] {ι ι' : Type*}
+
+/-- The homeomorphism `ℙ K (ι → K) ≃ₜ ℙ K (ι' → K)` that relabels the homogeneous coordinates along
+an equivalence `ι ≃ ι'` of index types. -/
+def reindex (e : ι ≃ ι') : ℙ K (ι → K) ≃ₜ ℙ K (ι' → K) :=
+  (ContinuousLinearEquiv.piCongrLeft K (fun _ ↦ K) e).mapProjectivization
+
+variable {K}
+
+/-- Relabelling the homogeneous coordinates in terms of representatives. -/
+@[simp]
+theorem reindex_mk (e : ι ≃ ι') {v : ι → K} (hv : v ≠ 0) :
+    reindex K e (mk K v hv) =
+      mk K (v ∘ e.symm) (fun h ↦ hv (e.symm.surjective.injective_comp_right h)) := by
+  rw [reindex, ContinuousLinearEquiv.mapProjectivization_mk]
+  congr 1
+  exact funext (ContinuousLinearEquiv.piCongrLeft_const_apply K K e v)
+
+/-- The inverse of the relabelling along `e` is the relabelling along `e.symm`. -/
+@[simp]
+theorem reindex_symm (e : ι ≃ ι') : (reindex K e).symm = reindex K e.symm := by
+  rw [reindex, ContinuousLinearEquiv.mapProjectivization_symm, reindex]
+  congr 1
+  ext v i
+  simp
+
+end Reindex
+
 variable [ContinuousConstSMul Kˣ V]
 
 /-- **The map induced by a linear map depends continuously on the linear map.** For a family of
@@ -276,6 +312,37 @@ theorem continuousOn_normalizedRep {f : V →ₗ[K] K} (hf : Continuous f) :
   refine (((hf.comp continuous_subtypeVal).continuousAt.inv₀ hfv).smul
     continuous_subtypeVal.continuousAt).congr (Filter.Eventually.of_forall fun w ↦ ?_)
   simp [mk'_eq_mk]
+
+/-- The affine chart of a continuous linear form, with coordinates in the hyperplane
+where the form takes value one. For the zero form both spaces are empty. -/
+noncomputable def _root_.LinearMap.normalizedRepHomeomorph (f : V →ₗ[K] K) (hf : Continuous f) :
+    ↥(linearProjectionDomain f) ≃ₜ {v : V // f v = 1} where
+  toFun x := ⟨normalizedRep f x, apply_normalizedRep x.property⟩
+  invFun v := ⟨mk K v.val (by intro h; simpa [h] using v.property), by
+    rw [mk_mem_linearProjectionDomain_iff, v.property]
+    exact one_ne_zero⟩
+  left_inv x := Subtype.ext (mk_normalizedRep x.property)
+  right_inv v := by
+    apply Subtype.ext
+    simp only [normalizedRep_mk, v.property, inv_one, one_smul]
+  continuous_toFun :=
+    (continuousOn_iff_continuous_domRestrict.mp (continuousOn_normalizedRep hf)).subtype_mk _
+  continuous_invFun := by
+    apply Continuous.subtype_mk
+    exact continuous_mk continuous_subtypeVal _
+
+@[simp]
+theorem _root_.LinearMap.coe_normalizedRepHomeomorph_apply (f : V →ₗ[K] K) (hf : Continuous f)
+    (x : linearProjectionDomain f) :
+    (f.normalizedRepHomeomorph hf x).val = normalizedRep f x :=
+  (rfl)
+
+@[simp]
+theorem _root_.LinearMap.coe_normalizedRepHomeomorph_symm_apply (f : V →ₗ[K] K) (hf : Continuous f)
+    (v : {v : V // f v = 1}) :
+    ((f.normalizedRepHomeomorph hf).symm v).val =
+      mk K v.val (by intro h; simpa [h] using v.property) :=
+  (rfl)
 
 end NormalizedRep
 

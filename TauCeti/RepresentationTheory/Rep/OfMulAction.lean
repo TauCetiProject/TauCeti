@@ -13,6 +13,7 @@ public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 public import TauCeti.RepresentationTheory.FreeOfBasis
 import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.RepresentationTheory.OfMulAction
 
@@ -21,7 +22,9 @@ import TauCeti.RepresentationTheory.OfMulAction
 
 `MulActionHom.toRepRes` linearly extends a map equivariant along a monoid homomorphism
 to a morphism of permutation representations with restricted target action. It respects
-identity and composition. `Rep.ofMulAction_hom_ext` tests morphism equality on basis vectors.
+identity and composition, and it is injective, surjective or bijective if the equivariant map is
+(`MulActionHom.toRepRes_bijective`). `Rep.ofMulAction_hom_ext` tests morphism equality on basis
+vectors.
 The permutation representation on an empty set is zero (`Rep.isZero_ofMulAction_of_isEmpty`).
 
 For a monoid `G`, equivariantly equivalent `G`-sets carry equivalent permutation
@@ -209,6 +212,26 @@ theorem toRepRes_hom_single (f : X →ₑ[φ] Y) (x : X) (r : k) :
       MonoidAlgebra.single (f.toFun x) r := by
   simp [toRepRes]
 
+/-- The function underlying the linear extension of `f` is `MonoidAlgebra.mapDomain f`. -/
+theorem coe_toRepRes_hom (f : X →ₑ[φ] Y) :
+    ⇑(f.toRepRes (k := k)).hom = MonoidAlgebra.mapDomain f :=
+  funext (LinearMap.congr_fun f.toRepRes_hom_toLinearMap)
+
+/-- The linear extension of an injective equivariant map is injective. -/
+theorem toRepRes_injective {f : X →ₑ[φ] Y} (hf : Function.Injective f) :
+    Function.Injective (f.toRepRes (k := k)).hom :=
+  (f.coe_toRepRes_hom (k := k)) ▸ MonoidAlgebra.mapDomain_injective hf
+
+/-- The linear extension of a surjective equivariant map is surjective. -/
+theorem toRepRes_surjective {f : X →ₑ[φ] Y} (hf : Function.Surjective f) :
+    Function.Surjective (f.toRepRes (k := k)).hom :=
+  (f.coe_toRepRes_hom (k := k)) ▸ MonoidAlgebra.mapDomain_surjective hf
+
+/-- The linear extension of a bijective equivariant map is bijective. -/
+theorem toRepRes_bijective {f : X →ₑ[φ] Y} (hf : Function.Bijective f) :
+    Function.Bijective (f.toRepRes (k := k)).hom :=
+  ⟨toRepRes_injective hf.injective, toRepRes_surjective hf.surjective⟩
+
 /-- Linear extension of the identity is the identity morphism. -/
 @[simp]
 theorem toRepRes_id :
@@ -264,6 +287,13 @@ theorem ofMulActionEquivCongr_symm_apply_single (e : X ≃ Y)
     (he : ∀ (g : G) (x : X), e (g • x) = g • e x) (y : Y) (r : k) :
     (ofMulActionEquivCongr k e he).symm (MonoidAlgebra.single y r) =
       MonoidAlgebra.single (e.symm y) r := by
+  simp [ofMulActionEquivCongr]
+
+/-- The equivalence of permutation representations induced by `e` is the pullback of coefficients
+along `e.symm`. -/
+theorem coeff_ofMulActionEquivCongr (e : X ≃ Y) (he : ∀ (g : G) (x : X), e (g • x) = g • e x)
+    (a : MonoidAlgebra k X) (y : Y) :
+    (ofMulActionEquivCongr k e he a).coeff y = a.coeff (e.symm y) := by
   simp [ofMulActionEquivCongr]
 
 /-- The permutation representation on a disjoint union of `G`-sets is the product of the

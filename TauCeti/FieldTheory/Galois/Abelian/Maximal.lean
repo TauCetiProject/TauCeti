@@ -60,7 +60,10 @@ separable closure of `K` in `Ω`.
 * `TauCeti.maximalAbelianExtension_eq_fixedField_inf_separableClosure`: for `Ω/K` normal,
   `K^{ab}` is the separable part of the fixed field of that subgroup.
 * `IntermediateField.isAbelianGalois_fixedField_ker`: for `Ω/K` Galois, the fixed field of the
-  closed kernel of a homomorphism from `Gal(Ω/K)` to a commutative group is abelian Galois.
+  kernel of a homomorphism from `Gal(Ω/K)` to a commutative group is abelian Galois.
+* `TopologicalAbelianization.eq_iff_forall_abelianizationRestrictNormal_eq`: for `Ω/K` normal,
+  two classes in `Gal(Ω/K)^{ab}` are equal exactly when their restrictions to every finite abelian
+  Galois subextension agree, since every element of `K^{ab}` generates a finite abelian extension.
 
 ## References
 
@@ -229,16 +232,17 @@ theorem maximalAbelianExtension_eq_fixedField_inf_separableClosure :
   rw [le_fixedField_iff_le_fixingSubgroup, fixingSubgroup_maximalAbelianExtension]
 
 /-- **The field cut out by an abelian character is abelian.** For a Galois extension `Ω/K`, not
-necessarily finite, and a homomorphism `ψ` from `Gal(Ω/K)` to a commutative group whose kernel is
-closed in the Krull topology, the fixed field of the kernel is an abelian Galois extension of `K`.
-It lies in `K^{ab}`, since the kernel contains the closed commutator subgroup. -/
+necessarily finite, and a homomorphism `ψ` from `Gal(Ω/K)` to a commutative group, the fixed field
+of the kernel of `ψ` is an abelian Galois extension of `K`. The kernel need not be closed in the
+Krull topology. -/
 theorem _root_.IntermediateField.isAbelianGalois_fixedField_ker [Algebra.IsSeparable K Ω]
-    {A : Type*} [CommGroup A] (ψ : Gal(Ω/K) →* A) (hψ : IsClosed (ψ.ker : Set Gal(Ω/K))) :
+    {A : Type*} [CommGroup A] (ψ : Gal(Ω/K) →* A) :
     IsAbelianGalois K (fixedField ψ.ker) := by
+  -- the fixed field lies in `K^{ab}`: the kernel contains the commutator subgroup, which has the
+  -- same fixed field as its closure
   rw [← le_maximalAbelianExtension_iff, maximalAbelianExtension_eq_fixedField_inf_separableClosure,
-    (separableClosure.eq_top_iff K Ω).mpr inferInstance, inf_top_eq]
-  exact fixedField_antitone
-    (TopologicalAbelianization.topologicalClosure_commutator_le_ker_of_isClosed ψ hψ)
+    (separableClosure.eq_top_iff K Ω).mpr inferInstance, inf_top_eq, fixedField_topologicalClosure]
+  exact fixedField_antitone (Group.Abelianization.commutator_le_ker ψ)
 
 variable (K Ω) in
 /-- **The Galois group of the maximal abelian extension is the topological abelianization**: for
@@ -273,6 +277,32 @@ theorem _root_.AlgEquiv.topologicalAbelianizationEquivMaximalAbelianExtension_sy
       (σ : TopologicalAbelianization _) := by
   rw [ContinuousMulEquiv.symm_apply_eq,
     AlgEquiv.topologicalAbelianizationEquivMaximalAbelianExtension_mk]
+
+/-- **Classes in `Gal(Ω/K)^ab` are detected on finite abelian subextensions.** For `Ω/K` normal,
+two elements of the topological abelianization of `Gal(Ω/K)` are equal exactly when their
+abelianized restrictions to every finite abelian Galois subextension `E/K` of `Ω/K` agree. -/
+theorem _root_.TopologicalAbelianization.eq_iff_forall_abelianizationRestrictNormal_eq
+    (a b : TopologicalAbelianization Gal(Ω/K)) :
+    a = b ↔ ∀ (E : IntermediateField K Ω) [FiniteDimensional K E] [IsAbelianGalois K E],
+      E.abelianizationRestrictNormal a = E.abelianizationRestrictNormal b := by
+  refine ⟨fun h E _ _ ↦ h ▸ rfl, fun h ↦ ?_⟩
+  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective a
+  obtain ⟨τ, rfl⟩ := QuotientGroup.mk_surjective b
+  -- Compare the restrictions of `σ` and `τ` to `K^{ab}` at each of its elements `y`.
+  refine (topologicalAbelianizationEquivMaximalAbelianExtension K Ω).injective ?_
+  rw [AlgEquiv.topologicalAbelianizationEquivMaximalAbelianExtension_mk,
+    AlgEquiv.topologicalAbelianizationEquivMaximalAbelianExtension_mk]
+  refine AlgEquiv.ext fun y ↦ Subtype.ext ?_
+  rw [AlgEquiv.restrictNormalHom_apply, AlgEquiv.restrictNormalHom_apply]
+  -- `K(y)` is finite, and abelian as a subextension of an abelian extension containing `y`.
+  obtain ⟨E, hE, hyE⟩ := mem_maximalAbelianExtension_iff.1 y.property
+  have : IsAbelianGalois K K⟮(y : Ω)⟯ := .of_algHom (inclusion (adjoin_simple_le_iff.2 hyE))
+  have : FiniteDimensional K K⟮(y : Ω)⟯ :=
+    adjoin.finiteDimensional (Normal.isIntegral inferInstance (y : Ω))
+  have hy := congrArg (fun g : Gal(K⟮(y : Ω)⟯/K) ↦ (g (AdjoinSimple.gen K (y : Ω)) : Ω))
+    (h K⟮(y : Ω)⟯)
+  simpa only [abelianizationRestrictNormal_mk, AlgEquiv.restrictNormalHom_apply,
+    AdjoinSimple.coe_gen] using hy
 
 end Normal
 

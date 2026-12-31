@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fin.Sum
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
@@ -86,8 +87,7 @@ theorem coe_detBlockSucc_eq_prodBlockSucc (B : orthogonalGroup (Fin m) R) :
 
 theorem coe_detBlockSucc (B : orthogonalGroup (Fin m) R) :
     (detBlockSucc R m B : Matrix (Fin (m + 1)) (Fin (m + 1)) R) =
-      reindex (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
-        (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
+      reindex (TauCeti.finOneSumEquivFinSucc m) (TauCeti.finOneSumEquivFinSucc m)
         (fromBlocks (diagonal fun _ ↦ (B : Matrix (Fin m) (Fin m) R).det) 0 0
           (B : Matrix (Fin m) (Fin m) R)) := by
   rw [coe_detBlockSucc_eq_prodBlockSucc, UnitaryGroup.coe_prodBlockSucc,

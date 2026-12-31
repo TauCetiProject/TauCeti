@@ -61,6 +61,18 @@ Without a hypothesis on `R` this fails. Over `𝔽_3` and at precision `4` the m
   power of `(N - 1)!`.
 * `TauCeti.CycloCompletion.taylorSignedAdjugate_mulVec_jet_iota`: `M_N^* γ_N(ι(x))` is `δ_N` times
   the digit vector of `x`.
+* `TauCeti.CycloCompletion.taylorMatrix_mulVec_injective`,
+  `TauCeti.CycloCompletion.taylorMatrix_mulVec_eq_jet_iota_iff`: the digits of `x` are the only
+  solution of `M_N a = γ_N(ι(x))` when `(N - 1)!` is not a zero divisor.
+* `TauCeti.CycloCompletion.jet_iota_eq_jet_iota_iff`: the digits below `N - 1` and the jets at
+  precision `N` determine each other when `(N - 1)!` is not a zero divisor.
+* `TauCeti.CycloCompletion.exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal`: `δ_N` times a Taylor
+  collection is in the image at precision `N`, over every ring `R`.
+* `TauCeti.CycloCompletion.exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal`: for
+  a collection of weight at least `N`, the multiple by `δ_{N+1}` is at precision `N + 1` the image
+  of an element of the factorial ideal of level `N`.
+* `TauCeti.CycloCompletion.exists_mem_factorialIdeal_forall_taylorAbsDet_mul_coeff_eq`: the same for
+  the coefficients of the additive Taylor expansions.
 * `TauCeti.CycloCompletion.mem_range_finiteIota_iff`,
   `TauCeti.CycloCompletion.exists_sub_iota_mem_weightIdeal_iff`: the image at finite precision.
 * `TauCeti.CycloCompletion.mem_range_iota_iff`: the image of the joint Taylor map.
@@ -216,6 +228,99 @@ theorem taylorSignedAdjugate_mulVec_jet_iota (N : ℕ) (x : CycloCompletion R {n
       (taylorAbsDet N : R) • fun c ↦ (x.factorialDigit c.1).coeff c.2 := by
   rw [← taylorMatrix_mulVec_factorialDigit, Matrix.mulVec_mulVec,
     taylorSignedAdjugate_mul_taylorMatrix, Matrix.smul_mulVec, Matrix.one_mulVec]
+
+/-- If `(N - 1)!` is not a zero divisor of `R`, a vector is determined by its image under `M_N`. -/
+theorem taylorMatrix_mulVec_injective {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R)) :
+    Function.Injective (taylorMatrix R N *ᵥ ·) := fun a b h ↦ by
+  have h' := congrArg ((taylorSignedAdjugate N).map Int.cast *ᵥ ·) h
+  simp only [Matrix.mulVec_mulVec, taylorSignedAdjugate_mul_taylorMatrix, Matrix.smul_mulVec,
+    Matrix.one_mulVec] at h'
+  exact funext fun c ↦ isLeftRegular_taylorAbsDet hN (congrFun h' c)
+
+/-- **Digits as the solution of the matrix equation.** If `(N - 1)!` is not a zero divisor of `R`,
+the only solution `a` of `M_N a = γ_N(ι(x))` is the vector of the coefficients of the digits of `x`
+below `N - 1`. -/
+theorem taylorMatrix_mulVec_eq_jet_iota_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
+    {a : (Σ n : Fin (N - 1), Fin (n + 1)) → R} {x : CycloCompletion R {n | 0 < n}} :
+    taylorMatrix R N *ᵥ a = jet N (iota R x) ↔ ∀ c, (x.factorialDigit c.1).coeff c.2 = a c := by
+  rw [← taylorMatrix_mulVec_factorialDigit, (taylorMatrix_mulVec_injective hN).eq_iff, eq_comm,
+    funext_iff]
+
+/-- If `(N - 1)!` is not a zero divisor of `R`, the Taylor collections of two elements have the same
+jet coordinates at precision `N` exactly when the elements have the same digits below `N - 1`. -/
+theorem jet_iota_eq_jet_iota_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
+    {x y : CycloCompletion R {n | 0 < n}} :
+    jet N (iota R x) = jet N (iota R y) ↔
+      ∀ n < N - 1, x.factorialDigit n = y.factorialDigit n := by
+  rw [← sub_eq_zero, ← map_sub, ← map_sub, ← LinearMap.mem_ker, ker_jet,
+    Submodule.restrictScalars_mem, iota_mem_weightIdeal_iff hN,
+    mem_factorialIdeal_iff_factorialDigit_eq_zero]
+  simp only [factorialDigit_sub, sub_eq_zero, Nat.lt_sub_iff_add_lt]
+
+/-- **`δ_N` kills the cokernel at precision `N`.** Over every ring `R`, the multiple `δ_N f` of a
+Taylor collection `f` agrees modulo `P_{R,N}` with the Taylor collection of an element of the
+completion. -/
+theorem exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal (N : ℕ) (f : TaylorProduct R) :
+    ∃ x, taylorAbsDet N * f - iota R x ∈ weightIdeal R N := by
+  obtain ⟨x, hx⟩ := ((quotientFactorialIdealAlgEquiv R N).surjective.comp
+    Ideal.Quotient.mk_surjective) ((factorialDigitBasis R (N - 1)).equivFun.symm
+      ((taylorSignedAdjugate N).map Int.cast *ᵥ jet N f))
+  rw [Function.comp_apply] at hx
+  refine ⟨x, ?_⟩
+  have hdigit : (fun c ↦ (x.factorialDigit c.1).coeff c.2) =
+      (taylorSignedAdjugate N).map Int.cast *ᵥ jet N f := by
+    rw [← funext (factorialDigitBasis_repr_quotientFactorialIdealAlgEquiv_mk N x), hx,
+      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+  have h : jet N (iota R x) = (taylorAbsDet N : R) • jet N f := by
+    rw [← taylorMatrix_mulVec_factorialDigit, hdigit, Matrix.mulVec_mulVec,
+      taylorMatrix_mul_taylorSignedAdjugate, Matrix.smul_mulVec, Matrix.one_mulVec]
+  rw [← Submodule.restrictScalars_mem R, ← ker_jet, LinearMap.mem_ker, map_sub, h]
+  simp [← nsmul_eq_mul, Nat.cast_smul_eq_nsmul]
+
+/-- **`δ_{N+1}` kills the cokernel in weight `N`.** Over every ring `R`, if a Taylor collection `f`
+has weight at least `N`, then `δ_{N+1} f` agrees modulo `P_{R,N+1}` with the Taylor collection of an
+element of the factorial ideal `H_{R,N}`. -/
+theorem exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal {N : ℕ}
+    {f : TaylorProduct R} (hf : f ∈ weightIdeal R N) :
+    ∃ x ∈ factorialIdeal R N, taylorAbsDet (N + 1) * f - iota R x ∈ weightIdeal R (N + 1) := by
+  classical
+  -- Lift `f` to a collection of weight at least `N` over the torsion-free ring `ℤ[R]`.
+  let φ : MvPolynomial R ℤ →+* R := (MvPolynomial.aeval id).toRingHom
+  have hφ (r : R) : φ (.X r) = r := MvPolynomial.aeval_X id r
+  obtain ⟨g, hg⟩ := exists_coord_eq fun (m : ℕ+) (k j : ℕ) ↦
+    if (m : ℕ) * (k + 1) < N then (0 : MvPolynomial R ℤ) else .X (coord m k j f)
+  have hgN : g ∈ weightIdeal _ N :=
+    mem_weightIdeal_iff_coord_eq_zero.2 fun m k j hk hj ↦ by rw [hg m k j hj, ite_eq_left hk]
+  have hgf : TaylorProduct.map φ g = f := ext_coord fun m k j hj ↦ by
+    rw [coord_map, hg m k j hj]
+    split_ifs with hk
+    · rw [map_zero, mem_weightIdeal_iff_coord_eq_zero.1 hf m k j hk hj]
+    · exact hφ _
+  obtain ⟨y, hy⟩ := exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal (N + 1) g
+  -- There the element that is found has weight at least `N`, so it lies in the factorial ideal.
+  have : HasUniqueDiv (MvPolynomial R ℤ) := .of_isTorsionFree ℤ _
+  have hyN : y ∈ factorialIdeal _ N := by
+    refine (iota_mem_weightIdeal_iff
+      (isRegular_natCast_of_ne_zero (N - 1).factorial_ne_zero).left).1 ?_
+    simpa using sub_mem (Ideal.mul_mem_left _ (taylorAbsDet (N + 1) : TaylorProduct _) hgN)
+      (PowerSeries.weightIdeal_antitone N.le_succ hy)
+  refine ⟨CycloCompletion.map φ _ y, ?_, ?_⟩
+  · rw [factorialIdeal_eq_span, Ideal.mem_span_singleton] at hyN ⊢
+    simpa using _root_.map_dvd (CycloCompletion.map φ _) hyN
+  · simpa [iota_map, hgf] using map_mem_weightIdeal φ hy
+
+/-- For a family `f` of weight at least `N`, the coefficients of `δ_{N+1} f` of weight at most `N`
+are those of the Taylor expansions of an element of the factorial ideal of level `N`. -/
+theorem exists_mem_factorialIdeal_forall_taylorAbsDet_mul_coeff_eq {N : ℕ} {f : TaylorProduct R}
+    (hf : f ∈ weightIdeal R N) :
+    ∃ x ∈ factorialIdeal R N, ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N + 1 →
+      taylorAbsDet (N + 1) * PowerSeries.coeff k (f m) =
+        PowerSeries.coeff k (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) := by
+  obtain ⟨x, hx, h⟩ := exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal
+    (multiplicativeCoordinates_mem_weightIdeal_iff.2 hf)
+  rw [← map_natCast (multiplicativeCoordinates R), ← map_mul,
+    multiplicativeCoordinates_sub_iota_mem_weightIdeal_iff] at h
+  exact ⟨x, hx, fun m k hk ↦ by simpa [← nsmul_eq_mul] using h m k hk⟩
 
 /-- **The image criterion in coordinates.** If `(N - 1)!` is not a zero divisor of `R`, a vector `γ`
 of jet coordinates has the form `M_N a` exactly when `δ_N` divides every coordinate of `M_N^* γ`. -/

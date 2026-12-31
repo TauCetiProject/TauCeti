@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.RingTheory.Polynomial.Monic.Roots
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -53,7 +54,7 @@ public section
 
 namespace TauCeti
 
-open Polynomial ComplexConjugate Complex
+open _root_.Polynomial ComplexConjugate Complex
 
 /-- The Frobenius angles of `P ∈ ℤ[X]`: the multiset of the numbers `arg z / π`, where `z` runs
 over the complex roots of `P` with `0 ≤ im z`, counted with multiplicity. A pair of non-real
@@ -120,19 +121,11 @@ theorem frobeniusAngles_X_sq_sub_C_two_mul_X_add_C_two :
     have h3 : (1 + I) * (1 - I) = 2 := by linear_combination -I_sq
     rw [h1, h2, h3]
     simp [map_ofNat]
-  have harg : arg (1 + I) = Real.pi / 4 := by
-    have h : ((Real.sqrt 2 / 2 : ℝ) : ℂ) * (1 + I) =
-        cos ↑(Real.pi / 4) + sin ↑(Real.pi / 4) * I := by
-      rw [← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]
-      push_cast
-      ring
-    rw [← arg_ofReal_mul (r := Real.sqrt 2 / 2) (by positivity), h]
-    exact arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
   have hπ : Real.pi / 4 / Real.pi = 1 / 4 := by field_simp
   rw [frobeniusAngles_def, aroots_def, hfac,
     roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)), roots_X_sub_C,
     roots_X_sub_C]
-  norm_num [harg, hπ, Multiset.filter_singleton]
+  norm_num [arg_one_add_I, hπ, Multiset.filter_singleton]
 
 /-- The Frobenius angles of a nonzero product are the sum, with multiplicity, of the Frobenius
 angles of the factors. -/
@@ -218,16 +211,8 @@ theorem IsWeilPolynomial.aroots_eq_map_frobeniusAngles_add {q : ℕ} {P : ℤ[X]
 theorem IsWeilPolynomial.eq_of_frobeniusAngles_eq {q : ℕ} {P Q : ℤ[X]}
     (hP : IsWeilPolynomial q P) (hQ : IsWeilPolynomial q Q)
     (h : frobeniusAngles P = frobeniusAngles Q) : P = Q := by
-  have hroots : P.aroots ℂ = Q.aroots ℂ := by
-    rw [hP.aroots_eq_map_frobeniusAngles_add, hQ.aroots_eq_map_frobeniusAngles_add, h]
-  have hPm := hP.monic.map (algebraMap ℤ ℂ)
-  have hQm := hQ.monic.map (algebraMap ℤ ℂ)
-  refine map_injective _ (RingHom.injective_int (algebraMap ℤ ℂ)) ?_
-  refine eq_of_monic_of_associated hPm hQm (associated_of_dvd_dvd ?_ ?_)
-  · exact (IsAlgClosed.dvd_iff_roots_le_roots hPm.ne_zero hQm.ne_zero).mpr
-      (by rw [← aroots_def, ← aroots_def, hroots])
-  · exact (IsAlgClosed.dvd_iff_roots_le_roots hQm.ne_zero hPm.ne_zero).mpr
-      (by rw [← aroots_def, ← aroots_def, hroots])
+  refine hP.monic.eq_of_aroots_eq (K := ℂ) hQ.monic (IsAlgClosed.splits _) (IsAlgClosed.splits _) ?_
+  rw [hP.aroots_eq_map_frobeniusAngles_add, hQ.aroots_eq_map_frobeniusAngles_add, h]
 
 /-- A real number has angle `0` or `1`. -/
 private theorem arg_div_pi_eq_zero_or_eq_one {z : ℂ} (hz : z.im = 0) :
@@ -327,8 +312,7 @@ theorem IsWeilPolynomial.exists_arg_div_pi_eq_ratCast_iff {q : ℕ} {P : ℤ[X]}
     (hP : IsWeilPolynomial q P) {z : ℂ} (hz : z ∈ P.aroots ℂ) :
     (∃ r : ℚ, arg z / Real.pi = r) ↔ ∃ m : ℕ, 0 < m ∧ z ^ (2 * m) = (q : ℂ) ^ m := by
   have h (m : ℕ) : (‖z‖ : ℂ) ^ (2 * m) = (q : ℂ) ^ m := by
-    rw [pow_mul, hP.norm_eq_of_mem_aroots hz, ← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg q),
-      ofReal_natCast]
+    rw [pow_mul, ← conj_mul', ← star_def, hP.star_mul_self_of_mem_aroots hz]
   simp only [Complex.exists_arg_div_pi_eq_ratCast_iff, h]
 
 /-- A Weil `q`-polynomial has angle rank zero exactly when there is one positive `m` with

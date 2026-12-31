@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
@@ -48,6 +49,9 @@ underlying real manifold.
   whose left multiplication on the ambient type is a `C^n` action has a `C^n` inclusion.
 * `ContMDiffSMul.mdifferentiableAt_smul_const`: the orbit maps of a `C^n` action, with `n ≠ 0`,
   are differentiable.
+* `MDifferentiableAt.smul_const_of_const_smul`: the orbit map is differentiable at `g` if it is
+  differentiable at the identity and translation by `g` is differentiable at the point.
+  The additive version is `MDifferentiableAt.vadd_const_of_const_vadd`.
 * `ContMDiffConstSMul.mdifferentiable_const_smul`, `ContMDiffSMul.mdifferentiable_const_smul`: the
   translations `y ↦ g • y` of an action by `C^n` maps, with `n ≠ 0`, are differentiable.
 * `MDifferentiableAt.smul_point_of_apply_smul`: differentiability of a map with
@@ -74,6 +78,7 @@ underlying real manifold.
 * `Diffeomorph.constSmul_injective`, `Diffeomorph.infinite_of_faithfulSMul`: for a faithful
   action these diffeomorphisms are distinct, so an infinite group acting faithfully gives
   infinitely many diffeomorphisms.
+* `TauCeti.contMDiff_inv_smul`: for a `C^n` action of a Lie group, `(g, x) ↦ g⁻¹ • x` is `C^n`.
 * `TauCeti.contMDiff_smul_of_mem_zpowers`: if an element of finite order acts by a `C^n` map, so
   does every element of the cyclic group it generates.
 -/
@@ -191,6 +196,25 @@ theorem ContMDiffSMul.mdifferentiableAt_smul_const {𝕜 : Type*} [NontriviallyN
     [ContMDiffSMul I I' n G M] (hn : n ≠ 0) (x : M) (g : G) :
     MDifferentiableAt I I' (fun h : G ↦ h • x) g :=
   (contMDiff_smul_const (n := n) x).mdifferentiableAt hn
+
+/-- For a group with `C¹` multiplication, the orbit map of `x` is differentiable at `g` if it is
+differentiable at the identity and translation by `g` is differentiable at `x`. -/
+@[to_additive /-- For an additive group with `C¹` addition, the orbit map of `x` is differentiable
+at `g` if it is differentiable at zero and translation by `g` is differentiable at `x`. -/]
+theorem MDifferentiableAt.smul_const_of_const_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace H G] [ContMDiffMul I 1 G]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
+    {g : G} {x : M} (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
+    (hsmul : MDifferentiableAt I' I' (fun y : M ↦ g • y) x) :
+    MDifferentiableAt I I' (fun k : G ↦ k • x) g := by
+  have ho : MDifferentiableAt I I' (fun k : G ↦ k • x) (g⁻¹ * g) := by simpa using horbit
+  have ht : MDifferentiableAt I' I' (fun y : M ↦ g • y) ((g⁻¹ * g) • x) := by simpa using hsmul
+  simpa only [Function.comp_def, ← mul_smul, mul_inv_cancel_left] using
+    ht.comp g (ho.comp g mdifferentiableAt_mul_left)
 
 /-- Each translation `y ↦ g • y` of an action by `C^n` maps, with `n ≠ 0`, is differentiable. -/
 @[to_additive /-- Each translation `y ↦ g +ᵥ y` of an additive action by `C^n` maps, with
@@ -450,7 +474,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 variable (I n) in
 /-- The diffeomorphism given by a fixed element of a pointwise `Cⁿ` group action. Its inverse is
 scalar multiplication by the inverse group element. -/
-@[to_additive
+-- The body is exposed: fibre maps `E (g⁻¹ • x) → E x` of a group action on a bundle are only maps
+-- from the fibre at the inverse of this diffeomorphism when its value at `x` reduces to `g⁻¹ • x`.
+@[expose, to_additive
 /-- The diffeomorphism given by a fixed element of a pointwise `Cⁿ` additive group action. Its
 inverse is addition by the negated group element. -/]
 def constSmul : M ≃ₘ^n⟮I, I⟯ M where
@@ -525,6 +551,16 @@ theorem infinite_of_faithfulSMul [Infinite G] [FaithfulSMul G M] : Infinite (M �
 end Diffeomorph
 
 namespace TauCeti
+
+/-- For a `C^n` action of a Lie group, `(g, x) ↦ g⁻¹ • x` is `C^n`. -/
+theorem contMDiff_inv_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] [TopologicalSpace HG]
+    (IG : ModelWithCorners 𝕜 EG HG) {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) {G M : Type*} [Group G]
+    [TopologicalSpace G] [ChartedSpace HG G] [TopologicalSpace M] [ChartedSpace H M]
+    [MulAction G M] [LieGroup IG n G] [ContMDiffSMul IG I n G M] :
+    ContMDiff (IG.prod I) I n fun p : G × M ↦ p.1⁻¹ • p.2 :=
+  ((contMDiff_inv IG n).comp contMDiff_fst).smul contMDiff_snd
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H]

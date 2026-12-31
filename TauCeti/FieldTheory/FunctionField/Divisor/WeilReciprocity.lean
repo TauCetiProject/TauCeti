@@ -26,6 +26,8 @@ product of the normed tame values over all places is `f(div g) / g(div f)`.
 
 ## Main results
 
+* `TauCeti.Divisor.normResidueOrOne_div_eq_eval_inv` expresses a ratio of residue norms
+  as the inverse evaluation of a coordinate on a divisor.
 * `TauCeti.Divisor.eval_principal_comm`: **Weil reciprocity**, `f(div g) = g(div f)` whenever
   `div f` and `div g` have disjoint supports.
 
@@ -75,6 +77,23 @@ theorem eval_principal_comm (hK : IsFunctionField k K) {f g : Kˣ}
   have := Place.finprod_normUnits_tameValue_eq_one_of_disjoint hK h'
   rw [finprod_congr hloc, finprod_div_distrib (hfin _ _) (hfin _ _), div_eq_one] at this
   rwa [eval_eq_finprod, eval_eq_finprod]
+
+variable {F : Type*} [Field F] [Algebra k F] (hF : IsFunctionField k F)
+  {D : Divisor k F} {P Q : Place k F}
+
+/-- The ratio of endpoint values of a trivialization with divisor `-D` is the inverse
+evaluation of the coordinate on `D`. The two places may have higher degree, in which
+case their values are taken with residue norms. -/
+theorem normResidueOrOne_div_eq_eval_inv {t f : Fˣ}
+    (ht : principal hF t = WeilDivisor.ofPoint P - WeilDivisor.ofPoint Q)
+    (hf : principal hF f = -D) (hu : IsUnitAtSupport D t) :
+    P.normResidueOrOne f / Q.normResidueOrOne f = (eval D t)⁻¹ := by
+  have hd : Disjoint (principal hF t).support (principal hF f).support := by
+    rw [hf]
+    exact ((isUnitAtSupport_iff_disjoint hF _ t).mp (isUnitAtSupport_neg_iff.mpr hu)).symm
+  have he := eval_principal_comm hF hd
+  rw [ht, hf, eval_neg, eval_sub, eval_ofPoint, eval_ofPoint] at he
+  exact he.symm
 
 end Divisor
 

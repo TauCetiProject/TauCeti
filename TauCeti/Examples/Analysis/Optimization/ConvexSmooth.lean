@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
@@ -14,12 +15,18 @@ import TauCeti.Analysis.SpecialFunctions.Sigmoid
 /-!
 # Examples of smooth functions and their gradient inequalities
 
-The sine and the logistic loss have the smoothness constants `1` and `1 / 4`. For
+The sine and the logistic loss have the smoothness constants `1` and `1 / 4`; the logistic loss
+is moreover convex, so the sigmoid is cocoercive with constant `4`. For
 `K / 2 * ‖x‖ ^ 2 + c` with `0 ≤ K`, which is convex and `K`-smooth, the gradient inequalities for
 convex smooth functions are equalities. For `-‖x‖ ^ 2 / 2 + c`, which is `1`-smooth and, on a
 nontrivial space, not convex, cocoercivity fails at every pair of distinct points. The strongly
 convex inequality for a quadratic form with moduli `μ` and `K` is an equality along eigenvectors
 with eigenvalue `μ` or `K`.
+
+## References
+
+* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.5
+  (convex smooth functions) and Theorem 2.1.12 (the strongly convex inequality).
 -/
 
 open TauCeti Real
@@ -36,12 +43,25 @@ example : ¬ LipschitzSmoothWith ℝ 0 sin := fun h ↦ by
   have := h.lipschitzWith_gradient.dist_le_mul 0 π
   norm_num [gradient_eq_deriv', Real.deriv_sin, dist_eq_norm] at this
 
-/-- The logistic loss `log (1 + exp x)` is `1 / 4`-smooth. -/
-example : LipschitzSmoothWith ℝ 4⁻¹ fun x ↦ log (1 + exp x) := by
+/-- The logistic loss `log (1 + exp x)` is convex and `1 / 4`-smooth, so by
+`ConvexOn.norm_gradient_sub_sq_le_mul_inner` its derivative, the sigmoid, is cocoercive with
+constant `4`: `4 * (sigmoid x - sigmoid y) ^ 2 ≤ (sigmoid x - sigmoid y) * (x - y)`. -/
+example : ConvexOn ℝ Set.univ (fun x ↦ log (1 + exp x)) ∧
+    LipschitzSmoothWith ℝ 4⁻¹ (fun x ↦ log (1 + exp x)) ∧
+    ∀ x y, 4 * (sigmoid x - sigmoid y) ^ 2 ≤ (sigmoid x - sigmoid y) * (x - y) := by
   have hd := hasDerivAt_log_one_add_exp
-  refine .of_lipschitzWith_gradient (fun x ↦ (hd x).differentiableAt) ?_
-  rw [show ∇ (fun x ↦ log (1 + exp x)) = sigmoid from funext fun x ↦ (hd x).hasGradientAt'.gradient]
-  exact lipschitzWith_sigmoid
+  have hg : ∇ (fun x ↦ log (1 + exp x)) = sigmoid :=
+    funext fun x ↦ (hd x).hasGradientAt'.gradient
+  have hc : ConvexOn ℝ Set.univ (fun x ↦ log (1 + exp x)) :=
+    Monotone.convexOn_univ_of_deriv (fun x ↦ (hd x).differentiableAt)
+      (deriv_log_one_add_exp ▸ sigmoid_strictMono.monotone)
+  have hs : LipschitzSmoothWith ℝ 4⁻¹ (fun x ↦ log (1 + exp x)) :=
+    .of_lipschitzWith_gradient (fun x ↦ (hd x).differentiableAt) (hg ▸ lipschitzWith_sigmoid)
+  refine ⟨hc, hs, fun x y ↦ ?_⟩
+  have h := hc.norm_gradient_sub_sq_le_mul_inner hs x y
+  rw [hg, Real.norm_eq_abs, sq_abs, RCLike.inner_apply', conj_trivial] at h
+  push_cast at h
+  linarith
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 

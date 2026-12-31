@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Poisson.PointProcess
-public import TauCeti.Probability.PointProcess.Stationary.Basic
+public import TauCeti.Probability.PointProcess.Stationary.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Law
-import TauCeti.Probability.PointProcess.Stationary.Intensity
 import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
@@ -29,6 +28,11 @@ the intensity is a constant multiple `γ • ν` of a Haar measure `ν`; on `ℝ
 * `TauCeti.Probability.IsPoissonPointProcess.isStationary_iff`: on a locally compact, second
   countable abelian group, a Poisson process is stationary if and only if its intensity is `γ • ν`
   for some `γ : ℝ≥0`, where `ν` is a Haar measure.
+* `TauCeti.Probability.IsPoissonPointProcess.lawIntensity_map`: the law of a Poisson process with
+  intensity measure `Λ` has intensity `Λ([0, 1)^d)`.
+* `TauCeti.Probability.IsPoissonPointProcess.lawIntensity_map_smul_volume`: the law of the
+  stationary Poisson process with intensity measure `c • volume`, for `c : ℝ≥0∞`, has
+  intensity `c`.
 
 ## References
 
@@ -83,5 +87,20 @@ theorem IsPoissonPointProcess.isStationary_iff [AddCommGroup G] [IsTopologicalAd
   rw [← hint]
   exact hst.intensity_eq_smul h.measurable.aemeasurable ν ⟨0, mem_interior_iff_mem_nhds.2 hK0⟩
     (by rw [hint]; exact hK.measure_lt_top.ne)
+
+variable {d : ℕ}
+  {N : Ω → PointMeasure (EuclideanSpace ℝ (Fin d))} {Λ : Measure (EuclideanSpace ℝ (Fin d))}
+
+/-- The law of a Poisson process with intensity measure `Λ` has intensity `Λ([0, 1)^d)`. -/
+theorem IsPoissonPointProcess.lawIntensity_map (h : IsPoissonPointProcess P N Λ) :
+    lawIntensity (P.map N) = Λ (unitCube d) := by
+  rw [TauCeti.lawIntensity_map h.measurable.aemeasurable, intensityDensity_toLocallyFinite,
+    IsPoissonRandomMeasure.intensity_eq h]
+
+/-- The law of a stationary Poisson process with intensity measure `c • volume` on `ℝ^d` has
+intensity `c`. -/
+theorem IsPoissonPointProcess.lawIntensity_map_smul_volume {c : ℝ≥0∞}
+    (h : IsPoissonPointProcess P N (c • volume)) : lawIntensity (P.map N) = c := by
+  rw [h.lawIntensity_map, smul_apply, volume_unitCube, smul_eq_mul, mul_one]
 
 end TauCeti.Probability

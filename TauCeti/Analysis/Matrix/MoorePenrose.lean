@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
-public import Mathlib.Analysis.Matrix.Normed
+public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
@@ -46,6 +46,9 @@ inverse-Wishart matrix.
 * `Matrix.moorePenroseInverse_eq_conjTranspose_mul_inv` and
   `Matrix.moorePenroseInverse_eq_inv_mul_conjTranspose`: the full-row-rank and full-column-rank
   formulas.
+* `Matrix.mul_moorePenroseInverse_eq_one`: for invertible `A Aᴴ`, `A A⁺ = 1`.
+* `Matrix.mul_moorePenroseInverse_eq_rangeProj`: `A A⁺` is the orthogonal projector onto the
+  column space of `A`.
 * `Matrix.frobenius_norm_moorePenroseInverse_sq`: for invertible `A Aᴴ`,
   `‖A⁺‖_F² = re (tr (A Aᴴ)⁻¹)`.
 
@@ -203,6 +206,13 @@ theorem moorePenroseInverse_eq_conjTranspose_mul_inv {A : Matrix m n 𝕜} (h : 
   · simp only [IsHermitian, conjTranspose_mul, conjTranspose_conjTranspose, hM,
       Matrix.mul_assoc]
 
+/-- **Full row rank.** When `A Aᴴ` is invertible, the Moore–Penrose inverse of `A` is a right
+inverse of `A`. -/
+theorem mul_moorePenroseInverse_eq_one {A : Matrix m n 𝕜} (h : IsUnit (A * Aᴴ)) :
+    A * A.moorePenroseInverse = 1 := by
+  rw [moorePenroseInverse_eq_conjTranspose_mul_inv h, ← Matrix.mul_assoc,
+    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp h)]
+
 /-- **Full column rank.** When `Aᴴ A` is invertible, the Moore–Penrose inverse of `A` is the left
 inverse `(Aᴴ A)⁻¹ Aᴴ`. -/
 theorem moorePenroseInverse_eq_inv_mul_conjTranspose {A : Matrix m n 𝕜} (h : IsUnit (Aᴴ * A)) :
@@ -217,6 +227,30 @@ theorem moorePenroseInverse_eq_inv_mul_conjTranspose {A : Matrix m n 𝕜} (h : 
       Matrix.mul_assoc]
   · rw [hL]
     exact isHermitian_one
+
+/-- Under full column rank, the Moore–Penrose inverse is a left inverse. -/
+theorem moorePenroseInverse_mul_eq_one {A : Matrix m n 𝕜} (h : IsUnit (Aᴴ * A)) :
+    A.moorePenroseInverse * A = 1 := by
+  rw [moorePenroseInverse_eq_inv_mul_conjTranspose h, Matrix.mul_assoc,
+    nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp h)]
+
+/-- The product `A A⁺` is the orthogonal projector `Matrix.rangeProj A` onto the column space of
+`A`. -/
+theorem mul_moorePenroseInverse_eq_rangeProj (A : Matrix m n 𝕜) :
+    A * A.moorePenroseInverse = rangeProj A := by
+  obtain ⟨M, hM⟩ := exists_rangeProj_eq_mul A
+  have h₁ : A * A.moorePenroseInverse * rangeProj A = rangeProj A := by
+    rw [hM, ← Matrix.mul_assoc, mul_moorePenroseInverse_mul_self]
+  have h₂ : rangeProj A * (A * A.moorePenroseInverse) = A * A.moorePenroseInverse := by
+    rw [← Matrix.mul_assoc, rangeProj_mul_self]
+  simpa only [conjTranspose_mul (A * A.moorePenroseInverse), conjTranspose_rangeProj,
+    (isHermitian_mul_moorePenroseInverse A).eq, h₂] using congrArg conjTranspose h₁
+
+/-- The product `A⁺ A` is the orthogonal projector onto the row space of `A`. -/
+theorem moorePenroseInverse_mul_eq_rangeProj_conjTranspose (A : Matrix m n 𝕜) :
+    A.moorePenroseInverse * A = rangeProj Aᴴ := by
+  rw [← mul_moorePenroseInverse_eq_rangeProj, moorePenroseInverse_conjTranspose,
+    ← conjTranspose_mul, (isHermitian_moorePenroseInverse_mul A).eq]
 
 open scoped Matrix.Norms.Frobenius in
 /-- When `A Aᴴ` is invertible, the squared Frobenius norm of the Moore–Penrose inverse of `A` is

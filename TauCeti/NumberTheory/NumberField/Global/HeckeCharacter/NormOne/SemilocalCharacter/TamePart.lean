@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.MulChar.Prod
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
+import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue.Basic
 
 /-!
@@ -33,11 +35,18 @@ particular it is locally constant. Both hypotheses hold for a split tame charact
   part `ψ` on `S`, where `S` contains no place together with its conjugate (so in particular no
   place equal to its own conjugate), the integral character is the character `∏_{v ∈ S} ψ_v` of
   the reduction.
-* `TauCeti.CMType.HasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter`: it is locally
-  constant.
+* `TauCeti.CMType.HasWeightTamePart.inv_piCoprod_piIntegersResidue`: the inverse of the integral
+  character is the inverse of `∏_{v ∈ S} ψ_v` at the reduction.
+* `TauCeti.CMType.HasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter`: the integral
+  character is locally constant.
+* `CMType.HasWeightTamePart.exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive`:
+  for a tame part nontrivial at every place of `S`, uniformizers at `S` generate the kernel of
+  the reduction and the inverse of `∏_{v ∈ S} ψ_v` is primitive.
 * `TauCeti.CMType.HasWeightTamePart.apply_eq_mul_semilocalCharacter`: at a norm-one idele `x` with
   integral finite part, `ν(x)` is the value of the weight character times the semilocal character
   at the components of `x` at `S`.
+* `TauCeti.CMType.HasWeightTamePart.coe_ofNormOneHom_ofFiniteIdele_mul_semilocalCharacter_star`: at
+  an integral unit `ζ`, the base change of `ν` times `χ_S(conj ζ_S)` is `χ_S(ζ_S)`.
 
 ## References
 
@@ -55,6 +64,11 @@ part on `S`, provided `S` contains no place together with its conjugate.
 `New.Exchange.SplitTameChar.character_detFin_eq_of_mem_stdLevel` in
 `src/Lib/ClassField/HeckeCharacter/TameModulus.lean` of the same repository and commit, where the
 character is split tame and the idele is the determinant of an integral unitary matrix.
+
+`TauCeti.CMType.HasWeightTamePart.exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive`
+collects the tame data used in the proof of
+`New.Exchange.exists_lineValue_eq` in `src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of the
+same repository and commit.
 -/
 
 public section
@@ -158,6 +172,44 @@ theorem isLocallyConstant_semilocalIntegerCharacter (h : Φ.HasWeightTamePart e 
   rw [heq]
   exact (isLocallyConstant_piIntegersResidue S.finite_toSet).comp _
 
+/-- On `∏_{v ∈ S} 𝒪_v`, the inverse of the integral character of a character `ν` with tame part
+`ψ` on `S`, where `S` contains no place together with its conjugate, is the inverse of the
+character `∏_{v ∈ S} ψ_v` at the reduction. -/
+theorem inv_piCoprod_piIntegersResidue (h : Φ.HasWeightTamePart e ψ ν)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) (x : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) :
+    (MulChar.piCoprod fun v ↦ Circle.toUnits.comp (ψ v))⁻¹
+        (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) x) =
+      (semilocalIntegerCharacter S.finite_toSet ν)⁻¹ x := by
+  rw [MulChar.inv_apply_eq_inv', MulChar.inv_apply_eq_inv', h.semilocalIntegerCharacter_apply hS]
+
+/-- **The tame reduction of a character with a tame part.** Let `ν` have tame part `ψ` on `S`,
+nontrivial at every place, where `S` contains no place together with its conjugate, and let `ϖ`
+have components of valuation `exp (-1)`. Then `ϖ` is integral and generates the kernel of the
+reduction `𝒪_S → ∏_{v ∈ S} k_v`, the inverse `η` of `∏_{v ∈ S} ψ_v` is primitive on the reduction,
+and `η` at the reduction of a unit is the inverse of the integral character of `ν`. These are the
+hypotheses under which the Gauss sums of the integral character of `ν` are evaluated. -/
+theorem exists_ker_piIntegersResidue_eq_span_and_inv_piCoprod_primitive
+    (h : Φ.HasWeightTamePart e ψ ν)
+    (hψ : ∀ v, ψ v ≠ 1) (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    {ϖ : (∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ}
+    (hϖ : ∀ v, Valued.v (ϖ.val v) = WithZero.exp (-1)) :
+    ∃ hϖ' : (ϖ : ∀ v : (S : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E) ∈
+        piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))),
+      RingHom.ker (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E)))) =
+        Ideal.span {⟨_, hϖ'⟩} ∧
+      (∀ a : ∀ v : S, IsLocalRing.ResidueField (v.val.adicCompletionIntegers E), a ≠ 0 →
+        ∃ c, IsUnit (1 + c * a) ∧
+          (MulChar.piCoprod fun v ↦ Circle.toUnits.comp (ψ v))⁻¹ (1 + c * a) ≠ 1) ∧
+      ∀ x : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))), IsUnit x →
+        (MulChar.piCoprod fun v ↦ Circle.toUnits.comp (ψ v))⁻¹
+            (piIntegersResidue E (S : Set (HeightOneSpectrum (𝓞 E))) x) =
+          (semilocalIntegerCharacter S.finite_toSet ν)⁻¹ x :=
+  ⟨mem_piIntegers_of_valued_eq_exp_neg_one hϖ, ker_piIntegersResidue hϖ,
+    fun _ ↦ MulChar.exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one fun v ↦
+      mt (MonoidHom.comp_eq_one_iff (g := Circle.toUnits)
+        (by exact unitSphereToUnits_injective)).1 (hψ v),
+    fun x _ ↦ h.inv_piCoprod_piIntegersResidue hS x⟩
+
 /-- Let `ν` have weight `e` and tame part `ψ` on `S`, where `S` contains no place together with its
 conjugate. At a norm-one idele `x` with integral finite part, `ν(x)` is the value at `x` of the
 weight character of `e` times `χ_S(x_S)`, for the semilocal character `χ_S(t) = ν(t / conj t)` of
@@ -192,6 +244,33 @@ theorem apply_eq_mul_semilocalCharacter (h : Φ.HasWeightTamePart e ψ ν)
   exact congrArg _ (congrArg (ψ v) (v.val.integralUnitsReduction_eq_map_residue ⟨a, hx⟩ _
     (((congrFun ht v).trans (restrictAt_apply _ _)).symm.trans
       (coe_piIntegersEval_apply v _).symm)))
+
+/-- **The base change at a finite unit idele.** Let `ν` have weight `e` and tame part `ψ` on `S`,
+where `S` contains no place together with its conjugate. At a unit `ζ` of `Ô`, the base change
+`ν_E` is `χ_S(ζ_S) / χ_S(conj ζ_S)`, for the semilocal character `χ_S` of `ν` at `S`. -/
+theorem coe_ofNormOneHom_ofFiniteIdele_mul_semilocalCharacter_star (h : Φ.HasWeightTamePart e ψ ν)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    {ζ : (FiniteAdeleRing (𝓞 E) E)ˣ} (hζ : ζ ∈ integralUnits (𝓞 E) E) :
+    (ofNormOneHom (circleNormOneAutomorphicCharacter ν hν)
+        (IdeleGroup.ofFiniteIdele (𝓞 E) E ζ) : ℂ) *
+      semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E)))
+          ((star ζ : (FiniteAdeleRing (𝓞 E) E)ˣ) : FiniteAdeleRing (𝓞 E) E)) =
+      semilocalCharacter S.finite_toSet ν
+        (restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))) (ζ : FiniteAdeleRing (𝓞 E) E)) := by
+  have hx : IdeleGroup.toFiniteIdele (𝓞 E) E
+      (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E ζ)).val ∈ integralUnits (𝓞 E) E := by
+    rw [coe_ideleDivConj_ofFiniteIdele, IdeleGroup.toFiniteIdele_ofFiniteIdele]
+    exact div_mem hζ (star_mem_integralUnits_iff.2 hζ)
+  rw [ofNormOneHom_apply_mk, coe_circleNormOneAutomorphicCharacter_apply,
+    h.apply_eq_mul_semilocalCharacter hS _ hx,
+    Φ.normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one e fun w ↦ by
+      rw [coe_ideleDivConj_ofFiniteIdele, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele],
+    Circle.coe_one, one_mul, coe_ideleDivConj_ofFiniteIdele,
+    IdeleGroup.toFiniteIdele_ofFiniteIdele, ← map_mul, ← map_mul, ← Units.val_mul,
+    div_mul_cancel]
 
 end HasWeightTamePart
 

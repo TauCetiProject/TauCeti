@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Measure.Real
 
@@ -14,7 +15,8 @@ import TauCeti.MeasureTheory.Measure.Real
 
 Folding the real line by absolute value extends `Lᵖ` functions from the nonnegative half-line
 under a reflection-invariant measure. A finite atom at zero is harmless when the value at zero
-has finite extended norm.
+has finite extended norm. The case `p = 1` gives integrability on the whole line
+from integrability on the positive half-line.
 -/
 
 public section
@@ -55,3 +57,22 @@ theorem MemLp.comp_abs_of_measure_singleton_ne_top {E : Type*}
   simpa only [piecewise_same] using MemLp.piecewise measurableSet_Ioi.nullMeasurableSet hpos hzero
 
 end MeasureTheory
+
+namespace TauCeti.MeasureTheory
+
+open _root_.MeasureTheory
+
+/-- An even function obtained by composing with absolute value is integrable on the whole real
+line whenever the original function is integrable on the positive half-line, for any
+reflection-invariant measure with finite mass at zero, provided the value at zero has finite
+extended norm. -/
+theorem integrable_comp_abs {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
+    {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
+    (hf : IntegrableOn f (Set.Ioi 0) μ)
+    (h0 : μ {0} ≠ ∞ := by exact isCompact_singleton.measure_lt_top.ne)
+    (hf0 : ‖f 0‖ₑ ≠ ∞ := by finiteness) :
+    Integrable (fun x : ℝ => f |x|) μ := by
+  exact memLp_one_iff_integrable.mp
+    ((memLp_one_iff_integrable.mpr hf).comp_abs_of_measure_singleton_ne_top h0 hf0)
+
+end TauCeti.MeasureTheory

@@ -36,7 +36,12 @@ larger classes, and Foundation and Extensionality are those of substructures.
   inherited membership.
 * `ZFClass.subtypeEmbedding`: a class embeds into the universe of sets.
 * `ZFClass.inclusion`: a class embeds into every class including it.
-* `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures.
+* `FirstOrder.Language.Equiv.toMemRelIso`: an isomorphism of structures between two classes, as an
+  isomorphism of their membership relations.
+* `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures, so they
+  satisfy the same sentences (`ZFSet.realize_sentence_coe_iff`).
+* `ZFSet.realize_univ_iff`: realization of a formula in the universe of sets agrees with
+  realization in the universal class `Set.univ`.
 * `ZFClass.IsTransitive.realize_val_comp`, `ZFClass.IsTransitive.formula_realize_val_comp`: `Δ₀`
   formulas are absolute between a transitive class and the universe of sets.
 * `ZFClass.IsTransitive.realize_inclusion_comp`,
@@ -191,6 +196,34 @@ end Absoluteness
 
 end ZFClass
 
+namespace FirstOrder.Language.Equiv
+
+variable {C D : ZFClass.{u}}
+
+/-- An isomorphism of structures for the language of set theory between two classes of sets, as an
+isomorphism between their membership relations. -/
+def toMemRelIso (e : C ≃[Language.set] D) :
+    (fun a b : C ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) ≃r
+      fun a b : D ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}) where
+  toEquiv := EquivLike.toEquiv e
+  map_rel_iff' {a b} := by
+    simpa only [ZFClass.relMap_mem, Function.comp_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, EquivLike.coe_coe] using e.map_rel Language.mem ![a, b]
+
+/-- The isomorphism `FirstOrder.Language.Equiv.toMemRelIso` has the same underlying map. -/
+@[simp]
+theorem toMemRelIso_apply (e : C ≃[Language.set] D) (x : C) : e.toMemRelIso x = e x :=
+  (rfl)
+
+/-- The inverse of `FirstOrder.Language.Equiv.toMemRelIso` is the inverse isomorphism of
+structures. -/
+@[simp]
+theorem toMemRelIso_symm_apply (e : C ≃[Language.set] D) (x : D) :
+    e.toMemRelIso.symm x = e.symm x :=
+  (rfl)
+
+end FirstOrder.Language.Equiv
+
 namespace ZFSet
 
 /-- A set `M` and the class `(M : Set ZFSet)` of its members carry the same structure for the
@@ -212,5 +245,17 @@ element. -/
 theorem coe_coeClassEquiv_symm_apply (M : ZFSet.{u}) (x : (M : Set ZFSet.{u})) :
     ((M.coeClassEquiv.symm x : M) : ZFSet.{u}) = x :=
   (rfl)
+
+/-- The class of the members of a set `M` satisfies the same sentences as `M`. -/
+theorem realize_sentence_coe_iff (M : ZFSet.{u}) (φ : Language.set.Sentence) :
+    (M : Set ZFSet.{u}) ⊨ φ ↔ M ⊨ φ :=
+  (StrongHomClass.realize_sentence M.coeClassEquiv φ).symm
+
+/-- Realization of a formula in the universe of sets is equivalent to realization in the
+universal class `Set.univ`. -/
+theorem realize_univ_iff {α : Type*} {φ : Language.set.Formula α} (v : α → ZFSet.{u}) :
+    φ.Realize v ↔ φ.Realize (fun i ↦ (⟨v i, Set.mem_univ _⟩ : (Set.univ : ZFClass.{u}))) :=
+  (Substructure.realize_formula_top (L := Language.set) (M := ZFSet.{u})
+    (φ := φ) (v := fun i ↦ ⟨v i, Set.mem_univ _⟩)).symm
 
 end ZFSet

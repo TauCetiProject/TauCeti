@@ -25,6 +25,7 @@ continuous map `p : E → B` and a point `y` of a subset `Y` of `B`,
 `ContinuousMap.preimageInclusion` is the inclusion `p⁻¹(y) → p⁻¹(Y)`, which is the fibre inclusion
 of the restriction `p⁻¹(Y) → Y` (`ContinuousMap.preimageInclusion_eq`) and is natural in maps over
 the base (`ContinuousMap.preimageInclusion_comp_ofHom_restrictPreimageMap`,
+`TopCat.Hom.preimageInclusion_comp_preimageMap`,
 `TopCat.Hom.preimageMapOver_comp_preimageInclusion`).
 
 The maps of a diagram of spaces `F` are maps over the apex of any cocone `c` over it. So for a
@@ -153,6 +154,15 @@ lemma coe_preimageIsoOfEqUniv_inv_apply (p : E ⟶ B) {S : Set B} (h : p ⁻¹' 
     (x : E) : ((p.preimageIsoOfEqUniv h).inv x).val = x :=
   (rfl)
 
+/-- If the preimages of `S` are everything, then under the isomorphisms
+`TopCat.Hom.preimageIsoOfEqUniv` the restriction of a map `f` over `B` to them is `f`. -/
+@[reassoc]
+lemma preimageMap_comp_preimageIsoOfEqUniv_hom {E' : TopCat.{u}} (f : E ⟶ E') {p : E ⟶ B}
+    {p' : E' ⟶ B} (hf : f ≫ p' = p) {S : Set B} (h : p ⁻¹' S = Set.univ)
+    (h' : p' ⁻¹' S = Set.univ) :
+    f.preimageMap hf S ≫ (p'.preimageIsoOfEqUniv h').hom = (p.preimageIsoOfEqUniv h).hom ≫ f :=
+  TopCat.ext (f.coe_preimageMap_apply hf S)
+
 /-- The composite of two maps with finite fibres has finite fibres. -/
 theorem finite_fibers_comp {E B X : TopCat.{u}} (p : E ⟶ B) (q : B ⟶ X)
     (hfinp : ∀ b, Finite ↥(p ⁻¹' {b})) (hfinq : ∀ x, Finite ↥(q ⁻¹' {x})) :
@@ -193,28 +203,6 @@ theorem preimageInclusion_comp_ofHom_restrictPreimageMap {E'' : Type u} [Topolog
       TopCat.ofHom (TauCeti.restrictPreimageMap {y} hf) ≫ q.preimageInclusion hy :=
   TopCat.ext fun _ ↦ Subtype.ext <| by simp
 
-/-- The fibre `p⁻¹(y)` is the fibre over `y` of the restriction `p⁻¹(Y) → Y`. -/
-def preimageSingletonHomeomorphFiber (p : C(E', B')) (hy : y ∈ Y) :
-    (p ⁻¹' {y}) ≃ₜ (p.restrictPreimage Y ⁻¹' {⟨y, hy⟩}) where
-  toFun e := ⟨⟨e.val, Set.mem_preimage.2 ((Set.mem_singleton_iff.1 e.property).symm ▸ hy)⟩,
-    Subtype.ext e.property⟩
-  invFun e := ⟨e.val.val, congrArg Subtype.val e.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
-
-@[simp]
-theorem coe_coe_preimageSingletonHomeomorphFiber_apply (p : C(E', B')) (hy : y ∈ Y)
-    (e : p ⁻¹' {y}) : ((p.preimageSingletonHomeomorphFiber hy e).val : E') = e :=
-  (rfl)
-
-@[simp]
-theorem coe_preimageSingletonHomeomorphFiber_symm_apply (p : C(E', B')) (hy : y ∈ Y)
-    (e : p.restrictPreimage Y ⁻¹' {⟨y, hy⟩}) :
-    ((p.preimageSingletonHomeomorphFiber hy).symm e : E') = e.val.val :=
-  (rfl)
-
 /-- The inclusion `p⁻¹(y) → p⁻¹(Y)` is the fibre inclusion of the restriction `p⁻¹(Y) → Y`, up to
 `ContinuousMap.preimageSingletonHomeomorphFiber`. -/
 theorem preimageInclusion_eq (p : C(E', B')) (hy : y ∈ Y) :
@@ -228,6 +216,15 @@ theorem preimageInclusion_eq (p : C(E', B')) (hy : y ∈ Y) :
 end ContinuousMap
 
 namespace TopCat.Hom
+
+/-- The inclusion `p⁻¹(y) → p⁻¹(Y)` is natural in maps over the base: it commutes with the
+restrictions `TopCat.Hom.preimageMap` of a map `f` over `B` to the parts over `{y}` and `Y`. -/
+@[reassoc (attr := simp)]
+lemma preimageInclusion_comp_preimageMap {E E' B : TopCat.{u}} (f : E ⟶ E') {p : E ⟶ B}
+    {p' : E' ⟶ B} (hf : f ≫ p' = p) {Y : Set B} {y : B} (hy : y ∈ Y) :
+    p.hom.preimageInclusion hy ≫ f.preimageMap hf Y =
+      f.preimageMap hf {y} ≫ p'.hom.preimageInclusion hy :=
+  ContinuousMap.preimageInclusion_comp_ofHom_restrictPreimageMap (congrArg TopCat.Hom.hom hf) hy
 
 /-- The restriction of a map `g` over `s` to the parts over `T` and over a point `y ∈ Y`, followed
 by the inclusion `p⁻¹(y) → p⁻¹(Y)`, is the restriction of `g` to the parts over `T` and `Y`. -/

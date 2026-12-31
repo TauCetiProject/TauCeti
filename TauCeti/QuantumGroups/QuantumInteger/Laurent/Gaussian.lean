@@ -85,7 +85,7 @@ theorem signedGaussianBinomial_sq {R : Type*} [CommRing R] (v : Rˣ) (n : ℤ) (
   -- The identity holds for the Laurent variable, because it holds at all units of fields.
   have h : signedGaussianBinomial (LaurentPolynomial.genericUnit ℤ ^ 2) n k =
       LaurentPolynomial.T (k * (n - k)) * signedLaurentQuantumBinomial n k :=
-    eq_of_forall_laurentEval_eq fun K _ u _ ↦ by
+    eq_of_forall_laurentEval_int_eq fun K _ u _ ↦ by
       rw [map_signedGaussianBinomial, map_pow, LaurentPolynomial.map_genericUnit,
         laurentEvalEquiv_symm_laurentEval, signedGaussianBinomial_sq_of_field, map_mul,
         laurentEval_T, Units.val_zpow_eq_zpow_val]

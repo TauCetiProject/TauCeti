@@ -59,6 +59,11 @@ enveloping algebra of an affine Lie algebra at a fixed level.
 * `TauCeti.ModuleTower.denseRange_toLimQuotients`: the canonical map has dense range.
 * `TauCeti.ModuleTower.limπ_limQuotientsMap`, `TauCeti.ModuleTower.eq_limQuotientsMap`: the
   coordinates of the induced map, and its uniqueness among continuous extensions of `f`.
+* `TauCeti.ModuleTower.exists_seq_quotientsπ_eq_limπ`: the coordinates of a point of
+  `lim N ⧸ J'ₙ` lift along a surjection `M → N` to a sequence which is compatible modulo smaller
+  submodules of `M`.
+* `TauCeti.ModuleTower.symm_toLimQuotients`: the inverse of an extension of a bijection to the
+  completions extends the inverse.
 * `TauCeti.ModuleTower.exists_forall_mem_of_continuous`: a map extending to a continuous map of
   the completions carries some `Jₘ` into each `J'ₙ`.
 
@@ -282,6 +287,16 @@ theorem quotientsπ_eq_limπ_of_le {x : (quotients J hJ).lim} {n k : ℕ} (h : n
     quotientsπ J hJ n b = (quotients J hJ).limπ n x := by
   rw [← transitionOfLE_quotientsπ J hJ h, hb, ← LinearMap.comp_apply, transitionOfLE_comp_limπ]
 
+variable {J hJ} in
+/-- If `b` represents the `n`-th coordinate of a point `x` of `lim M ⧸ Jₙ`, then `s • b` represents
+that of `s • x`, for scalars acting on both modules through `R`. -/
+theorem quotientsπ_smul_eq {S : Type*} [SMul S R] [SMul S M] [IsScalarTower S R M]
+    [SMul S (quotients J hJ).lim] [IsScalarTower S R (quotients J hJ).lim]
+    {x : (quotients J hJ).lim} {n : ℕ} {b : M}
+    (hb : quotientsπ J hJ n b = (quotients J hJ).limπ n x) (s : S) :
+    quotientsπ J hJ n (s • b) = (quotients J hJ).limπ n (s • x) := by
+  rw [← smul_one_smul R s b, ← smul_one_smul R s x, map_smul, map_smul, hb]
+
 /-! ### Functoriality -/
 
 section Map
@@ -307,6 +322,34 @@ private theorem quotientsπ_eq_quotientsπ_of_limπ_eq {x : (quotients J hJ).lim
     rw [← map_sub]
     exact hp h
   exact (key hm (le_max_left m m') hb).trans (key hm' (le_max_right m m') hb').symm
+
+/-- **Compatible lifts of the coordinates of a point.** Let `f : M → N` be a surjective semilinear
+map and `Iₙ` submodules of `M` such that `f⁻¹(J'ₙ) ⊆ Iₙ + f⁻¹(J'ₙ₊₁)`. Then the coordinates of a
+point of `lim N ⧸ J'ₙ` are the classes of `f (aₙ)` for a sequence `aₙ` in `M` whose successive
+differences `aₙ₊₁ - aₙ` lie in `Iₙ`, and not only in `f⁻¹(J'ₙ)`. -/
+theorem exists_seq_quotientsπ_eq_limπ (hf : Function.Surjective f) {I : ℕ → Submodule R M}
+    (hI : ∀ n, (J' n).comap f ≤ I n ⊔ (J' (n + 1)).comap f) (y : (quotients J' hJ').lim) :
+    ∃ a : ℕ → M, (∀ n, quotientsπ J' hJ' n (f (a n)) = (quotients J' hJ').limπ n y) ∧
+      ∀ n, a (n + 1) - a n ∈ I n := by
+  have hstep (n : ℕ) (a : {a : M // quotientsπ J' hJ' n (f a) = (quotients J' hJ').limπ n y}) :
+      ∃ a' : {a : M // quotientsπ J' hJ' (n + 1) (f a) = (quotients J' hJ').limπ (n + 1) y},
+        (a' : M) - a ∈ I n := by
+    obtain ⟨b, hb⟩ := quotientsπ_surjective J' hJ' (n + 1) ((quotients J' hJ').limπ (n + 1) y)
+    obtain ⟨b, rfl⟩ := hf b
+    have hba : b - a ∈ (J' n).comap f := by
+      rw [Submodule.mem_comap, map_sub, ← quotientsπ_eq_quotientsπ_iff J' hJ', a.property,
+        quotientsπ_eq_limπ_of_le n.le_succ hb]
+    -- Correct the lift `b` by the part of `b - a` which does not change its class modulo `J'ₙ₊₁`.
+    obtain ⟨i, hi, j, hj, hij⟩ := Submodule.mem_sup.1 (hI n hba)
+    refine ⟨⟨b - j, ?_⟩, by rwa [sub_right_comm, ← hij, add_sub_cancel_right]⟩
+    rw [← hb, quotientsπ_eq_quotientsπ_iff, ← map_sub, sub_sub_cancel_left, map_neg, neg_mem_iff]
+    exact hj
+  obtain ⟨b, hb⟩ := quotientsπ_surjective J' hJ' 0 ((quotients J' hJ').limπ 0 y)
+  obtain ⟨b, rfl⟩ := hf b
+  choose next hnext using hstep
+  let a (n : ℕ) : {a : M // quotientsπ J' hJ' n (f a) = (quotients J' hJ').limπ n y} :=
+    Nat.rec ⟨b, hb⟩ next n
+  exact ⟨fun n ↦ (a n).val, fun n ↦ (a n).property, fun n ↦ hnext n (a n)⟩
 
 variable (hJ hJ')
 
@@ -410,6 +453,14 @@ theorem limQuotientsMap_comp {T : Type*} [Ring T] {τ' : S →+* T} {τ'' : R �
   rw [LinearMap.comp_apply, limπ_limQuotientsMap hJ hJ'' _ hgf (fun c hc ↦ hp (hm hc)) hb,
     limπ_limQuotientsMap hJ' hJ'' g hg hp (limπ_limQuotientsMap hJ hJ' f hf hm hb).symm,
     LinearMap.comp_apply]
+
+variable {hJ hJ'} in
+/-- The inverse of a bijection of completions which extends a bijection `φ : M ≃ N` extends the
+inverse of `φ`. -/
+theorem symm_toLimQuotients {φ : M ≃ N} {ψ : (quotients J hJ).lim ≃ (quotients J' hJ').lim}
+    (hφψ : ∀ x, ψ (toLimQuotients J hJ x) = toLimQuotients J' hJ' (φ x)) (y : N) :
+    ψ.symm (toLimQuotients J' hJ' y) = toLimQuotients J hJ (φ.symm y) := by
+  rw [Equiv.symm_apply_eq, hφψ, Equiv.apply_symm_apply]
 
 variable {hJ hJ'} in
 /-- **A map whose extension to the completions is continuous carries some `Jₘ` into each `J'ₙ`.**

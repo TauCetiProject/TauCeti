@@ -19,6 +19,8 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Tensor
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.FreeShortExact
+-- Proof-only: the body of the full-subcategory lift `determinant` is not exposed.
+import all TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
 
 /-!
 # The determinant of an extension of vector bundles
@@ -58,6 +60,8 @@ locally free sheaves (`exteriorPower_tensor_hom_ext`, `exteriorPower_tensor_tens
   naturality and its associativity for filtrations;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.determinantShortExactIso`: the isomorphism
   `det E ⊗ det G ≅ det F` of invertible sheaves for a vector bundle `F` of rank `n + r`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.determinantShortExactIso_naturality`: it is
+  natural for isomorphisms of short exact sequences;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_determinant_obj_of_shortExact`: the class of
   `det F` in the Picard group is the product of the classes of `det E` and `det G`.
 
@@ -106,7 +110,8 @@ private lemma isBasis_frameOpens (E : FixedRank X n) (G : FixedRank X r) :
   let F : (i : Bool) → FixedRank X (ranks i)
     | true => E
     | false => G
-  obtain ⟨U, hU, hxU, hUW, b⟩ := FixedRank.exists_isAffineOpen_basis_sections_pi F hx
+  obtain ⟨U, hU, hxU, hUW, b⟩ := exists_isAffineOpen_basis_sections_pi (fun i ↦ (F i).obj) hx
+  simp only [FixedRank.rank_apply] at b
   exact ⟨U, ⟨⟨U, hU, b true, b false⟩, rfl⟩, hxU, hUW⟩
 
 /-- The section of `⋀ᵈ A` determined by a wedge of sections of `A`. -/
@@ -342,7 +347,6 @@ theorem exteriorPowerShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁
         (SheafOfModules.exteriorPower X.sheaf r).map φ.τ₃) ≫ (exteriorPowerShortExactIso h₂).hom =
       (exteriorPowerShortExactIso h₁).hom ≫
         (SheafOfModules.exteriorPower X.sheaf (n + r)).map φ.τ₂ := by
-  rw [tensorHom_def]
   refine exteriorPower_tensor_hom_ext (A := E₁.obj.obj) (B := G₁.obj.obj) fun U hU v w ↦ ?_
   obtain ⟨z, rfl⟩ := exists_comp_eq_of_shortExact h₁ hU w
   -- Composites act on sections by definition (`Scheme.Modules.Hom.comp_app`), so the commuting
@@ -354,8 +358,7 @@ theorem exteriorPowerShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁
   -- Composites of morphisms act on sections by definition, so each side is evaluated step by
   -- step. The exterior powers of the morphisms act on wedges factorwise; `h₃₂` exhibits a lift
   -- of the image of the quotient wedge, so that the wedge formula for `γ₂` applies.
-  refine (congrArg (Hom.app _ U).hom ((congrArg (Hom.app _ U).hom
-    (whiskerRight_app_tmulRight _ _ _ _)).trans (whiskerLeft_app_tmulRight _ _ _ _))).trans ?_
+  refine (congrArg (Hom.app _ U).hom (tensorHom_app_tmulRight _ _ _ _ _)).trans ?_
   rw [exteriorPower_map_app_exteriorPowerSections_mk,
     exteriorPower_map_app_exteriorPowerSections_mk]
   -- The sections of the exterior powers of `E₂` and `G₂` are displayed through the projections of
@@ -473,7 +476,53 @@ theorem determinantShortExactIso_hom_hom (h : (ShortComplex.mk f g hz).ShortExac
           (exteriorPowerShortExactIso h).hom ≫ eqToHom (determinant_obj_obj F).symm :=
   (rfl)
 
+/-- The transport of `determinantShortExactIso_hom_hom` through the two tensor factors is the
+identity, since `determinant` is a lift of the exterior power, so that `determinant_obj_obj` holds
+by definition. -/
+private theorem eqToHom_tensorHom_eqToHom_determinant_obj_obj {d e : ℕ} (E : FixedRank X d)
+    (G : FixedRank X e) :
+    (eqToHom (determinant_obj_obj E) ⊗ₘ eqToHom (determinant_obj_obj G)) = 𝟙 _ :=
+  MonoidalCategory.id_tensorHom_id _ _
+
 end Determinant
+
+section DeterminantNaturality
+
+variable {E₁ E₂ : FixedRank X n} {G₁ G₂ : FixedRank X r} {F₁ F₂ : FixedRank X (n + r)}
+  {f₁ : E₁.obj.obj ⟶ F₁.obj.obj} {g₁ : F₁.obj.obj ⟶ G₁.obj.obj} {hz₁ : f₁ ≫ g₁ = 0}
+  {f₂ : E₂.obj.obj ⟶ F₂.obj.obj} {g₂ : F₂.obj.obj ⟶ G₂.obj.obj} {hz₂ : f₂ ≫ g₂ = 0}
+
+/-- **Naturality of the determinant of an extension of vector bundles.** Isomorphisms
+`E₁ ≅ E₂`, `F₁ ≅ F₂` and `G₁ ≅ G₂` of vector bundles of constant ranks `n`, `n + r` and `r` that
+form an isomorphism from the short exact sequence `0 → E₁ → F₁ → G₁ → 0` to the short exact
+sequence `0 → E₂ → F₂ → G₂ → 0` intertwine the isomorphisms `det E₁ ⊗ det G₁ ≅ det F₁` and
+`det E₂ ⊗ det G₂ ≅ det F₂` of invertible sheaves. -/
+@[reassoc]
+theorem determinantShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁ hz₁).ShortExact)
+    (h₂ : (ShortComplex.mk f₂ g₂ hz₂).ShortExact) (eE : E₁ ≅ E₂) (eF : F₁ ≅ F₂) (eG : G₁ ≅ G₂)
+    (h₁₂ : eE.hom.hom.hom ≫ f₂ = f₁ ≫ eF.hom.hom.hom)
+    (h₂₃ : eF.hom.hom.hom ≫ g₂ = g₁ ≫ eG.hom.hom.hom) :
+    (InvertibleSheaf.tensorProductCongrLeft ((determinant X n).mapIso eE)).hom ≫
+        (InvertibleSheaf.tensorProductCongrRight ((determinant X r).mapIso eG)).hom ≫
+          (determinantShortExactIso h₂).hom =
+      (determinantShortExactIso h₁).hom ≫ (determinant X (n + r)).map eF.hom := by
+  apply ObjectProperty.hom_ext
+  -- The transports through the two tensor factors become whiskerings of the monoidal tensor
+  -- product of the underlying sheaves.
+  simp only [ObjectProperty.FullSubcategory.comp_hom, determinantShortExactIso_hom_hom,
+    InvertibleSheaf.tensorProductCongrRight_hom_hom_comp_tensorProductObjIso_hom_assoc,
+    InvertibleSheaf.tensorProductCongrLeft_hom_hom_comp_tensorProductObjIso_hom_assoc,
+    Functor.mapIso_hom, determinant_map_hom, Category.assoc]
+  refine congrArg (_ ≫ ·) ?_
+  rw [eqToHom_tensorHom_eqToHom_determinant_obj_obj, eqToHom_tensorHom_eqToHom_determinant_obj_obj]
+  -- The remaining transports along `determinant_obj_obj` are identities by definition, since
+  -- `determinant` is a lift of the exterior power, so what remains is
+  -- `exteriorPowerShortExactIso_naturality`.
+  exact (tensorHom_def_assoc _ _ _).symm.trans (exteriorPowerShortExactIso_naturality h₁ h₂
+    { τ₁ := eE.hom.hom.hom, τ₂ := eF.hom.hom.hom, τ₃ := eG.hom.hom.hom
+      comm₁₂ := h₁₂, comm₂₃ := h₂₃ })
+
+end DeterminantNaturality
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 

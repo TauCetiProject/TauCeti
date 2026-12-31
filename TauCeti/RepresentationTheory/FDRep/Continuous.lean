@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Algebra.Category.FGModuleCat.Zero
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.Continuous.GFinite.Model
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -409,19 +410,10 @@ the object of a continuous representation on the coordinate space `Fin (finrank 
 theorem exists_iso_ofContRepresentation (X : ContFDRep 𝕜 G) :
     ∃ (σ : ContRepresentation 𝕜 G (Fin (Module.finrank 𝕜 X.obj) → 𝕜)) (hσ : Continuous σ),
       Nonempty (X ≅ ofContRepresentation σ hσ) := by
-  let b := Module.finBasis 𝕜 X.obj
-  let σ : ContRepresentation 𝕜 G (Fin (Module.finrank 𝕜 X.obj) → 𝕜) :=
-    .ofMonoidHom ((Module.End.toContinuousLinearMap _).toMonoidHom.comp
-      (b.equivFun.conjRingEquiv.toMonoidHom.comp X.obj.ρ))
-  -- `σ g` is `X.obj.ρ g` conjugated by `b.equivFun`, by construction.
-  have hσ_apply (g : G) (v) : σ g v = b.equivFun (X.obj.ρ g (b.equivFun.symm v)) := rfl
-  have hσ : Continuous σ := continuous_clm_apply.2 fun v ↦ continuous_pi fun i ↦
-    (X.property (b.coord i) (b.equivFun.symm v)).congr fun g ↦ by
-      simp [hσ_apply, Module.Basis.equivFun_apply]
-  have hb (g : G) (x : X.obj) : σ g (b.equivFun x) = b.equivFun (X.obj.ρ g x) := by
-    rw [hσ_apply, LinearEquiv.symm_apply_apply]
-  let E := (Representation.Equiv.mk (ρ := X.obj.ρ) (σ := σ.toRepresentation) b.equivFun
-    fun g ↦ LinearMap.ext fun x ↦ (hb g x).symm).trans
+  obtain ⟨T, σ, hσ, hT⟩ := Representation.exists_equiv_contRepresentation_of_continuous X.obj.ρ
+    (FDRep.isContinuous_iff.1 X.property)
+  let E := (Representation.Equiv.mk (ρ := X.obj.ρ) (σ := σ.toRepresentation) T
+    fun g ↦ LinearMap.ext fun x ↦ (hT g x).symm).trans
       (FDRep.ofShrinkEquiv σ.toRepresentation).symm
   exact ⟨σ, hσ, ⟨ObjectProperty.isoMk _ <| E.toLinearEquiv.toFDRepIso fun g x ↦
     Representation.IntertwiningMap.isIntertwining _ _ E.toIntertwiningMap g x⟩⟩

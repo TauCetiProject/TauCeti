@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RingTheory.Length
+import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Length
@@ -34,8 +35,10 @@ For endomorphisms that need not be injective, the cokernel length is subadditive
 `length (M ⧸ φψ(M)) ≤ length (M ⧸ φ(M)) + length (M ⧸ ψ(M))`
 (`TauCeti.length_quotient_range_comp_le`), hence at most the sum over the factors of a product
 (`TauCeti.length_quotient_range_list_prod_le`) and `m` times that of `φ` for `φ ^ m`
-(`TauCeti.length_quotient_range_pow_le`). The same holds inside a submodule `N`, with the colength
-of `N ⊓ φ(N)` in `N` in place of the cokernel and no hypothesis `φ(N) ⊆ N`
+(`TauCeti.length_quotient_range_pow_le`). For right multiplication by `a` on `A` the last bound
+reads `length (A ⧸ (a ^ k)) ≤ k * length (A ⧸ (a))` (`TauCeti.length_quotient_span_pow_le`). The
+same holds inside a submodule `N`, with the colength of `N ⊓ φ(N)` in `N` in place of the cokernel
+and no hypothesis `φ(N) ⊆ N`
 (`TauCeti.length_quotient_comap_subtype_map_comp_le`,
 `TauCeti.length_quotient_comap_subtype_map_list_prod_le`,
 `TauCeti.length_quotient_comap_subtype_map_pow_le`). The cokernel forms are the case `N = ⊤` of
@@ -53,7 +56,11 @@ repackaging of Mathlib's `exists_linearIndepOn_smul_mem_span`), on which the cok
 Consequently `length (M ⧸ T) ≤ rank M * ord_A a` for a submodule `T ⊇ aM`
 (`TauCeti.length_quotient_le_finrank_mul_ord`), which over a principal ideal domain with an
 irreducible `ϖ` reads `length (M ⧸ T) ≤ e * rank M` for `T ⊇ ϖ ^ e M`
-(`TauCeti.length_quotient_le_mul_finrank`).
+(`TauCeti.length_quotient_le_mul_finrank`). For a finite torsion-free `A`-algebra `B` it reads
+`length (B ⧸ aB) = rank B * ord_A a`
+(`TauCeti.length_quotient_span_singleton_algebraMap_eq_finrank_mul_ord`), and a finite extension `B`
+of `A` inside its fraction field has rank one, so `length (B ⧸ aB) = ord_A a`
+(`TauCeti.length_quotient_span_singleton_of_isFractionRing`).
 
 An endomorphism `f` whose kernel need not vanish is compared with the endomorphism `g` it induces
 on a quotient `L` of `M` by a submodule of finite length: when `g` is injective,
@@ -173,6 +180,17 @@ theorem length_quotient_range_pow_le (φ : Module.End A M) (m : ℕ) :
   have h := length_quotient_comap_subtype_map_pow_le ⊤ φ m
   rwa [length_quotient_comap_subtype_top, length_quotient_comap_subtype_top, Submodule.map_top,
     Submodule.map_top] at h
+
+/-- The length of the quotient of `A` by the left ideal `(a ^ k)` is at most `k` times the length of
+`A ⧸ (a)`. This is the inequality companion of `TauCeti.length_quotient_span_pow_eq`, with no
+hypothesis on zero divisors, and the case of `TauCeti.length_quotient_range_pow_le` where the
+endomorphism is right multiplication by `a` on `A`. -/
+theorem length_quotient_span_pow_le (a : A) (k : ℕ) :
+    Module.length A (A ⧸ Ideal.span {a ^ k}) ≤ k * Module.length A (A ⧸ Ideal.span {a}) := by
+  have hmul (b : A) : LinearMap.mulRight A b = LinearMap.toSpanSingleton A A b := by ext; simp
+  have h := length_quotient_range_pow_le (LinearMap.mulRight A a) k
+  rwa [LinearMap.pow_mulRight, hmul, hmul, LinearMap.range_toSpanSingleton,
+    LinearMap.range_toSpanSingleton] at h
 
 /-- **Cokernel length is insensitive to finite-length enlargement.** Let `φ` be an injective
 endomorphism of `M` and `N` a submodule with `φ(N) ⊆ N` and `M ⧸ N` of finite length. Then the
@@ -309,6 +327,35 @@ theorem length_quotient_lsmul_eq_finrank_mul_ord [IsNoetherianRing A] [Ring.Krul
   rw [← length_quotient_range_restrict hinj hF hfin, hres,
     length_quotient_lsmul_congr (Module.Basis.span hv).equivFun,
     length_quotient_lsmul_pi (Fin n) a, hrank, Fintype.card_fin]
+
+/-- **Principal quotients of a finite torsion-free algebra.** Let `A` be a Noetherian domain of
+dimension at most one and `B` a finite `A`-algebra that is torsion-free as an `A`-module, such as a
+finite extension domain. For `a ≠ 0` in `A`, the `A`-module `B ⧸ aB` has length
+`rank_A B * ord_A a`. -/
+theorem length_quotient_span_singleton_algebraMap_eq_finrank_mul_ord [IsNoetherianRing A]
+    [Ring.KrullDimLE 1 A] {B : Type*} [CommRing B] [Algebra A B] [Module.IsTorsionFree A B]
+    [Module.Finite A B] {a : A} (ha : a ≠ 0) :
+    Module.length A (B ⧸ Ideal.span {algebraMap A B a}) = Module.finrank A B * Ring.ord A a := by
+  rw [← length_quotient_lsmul_eq_finrank_mul_ord ha]
+  refine (Submodule.quotEquivOfEq
+    ((Ideal.span {algebraMap A B a}).restrictScalars A) _ ?_).length_eq
+  ext x
+  simp [Ideal.mem_span_singleton', Algebra.smul_def, mul_comm]
+
+omit [IsDomain A] in
+/-- **Principal quotients of a finite birational extension.** Let `A` be a Noetherian domain of
+dimension at most one with fraction field `K`, and `B` a finite extension of `A` inside `K`. For
+`a ≠ 0` in `A`, the `A`-module `B ⧸ aB` has length `ord_A a`, the length of `A ⧸ aA`: the module `B`
+has rank one. -/
+theorem length_quotient_span_singleton_of_isFractionRing [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
+    (K : Type*) {B : Type*} [Field K] [Algebra A K] [IsFractionRing A K] [CommRing B] [Algebra A B]
+    [Module.Finite A B] [Algebra B K] [IsFractionRing B K] [IsScalarTower A B K] {a : A}
+    (ha : a ≠ 0) : Module.length A (B ⧸ Ideal.span {algebraMap A B a}) = Ring.ord A a := by
+  have : IsDomain A := .of_faithfulSMul A K
+  have : IsDomain B := .of_faithfulSMul B K
+  have : FaithfulSMul A B := .tower_bot A B K
+  rw [length_quotient_span_singleton_algebraMap_eq_finrank_mul_ord ha,
+    ← IsFractionRing.finrank_eq A K B K, Module.finrank_self, Nat.cast_one, one_mul]
 
 /-- **Colength of a submodule containing `aM`.** Over a Noetherian domain `A` of dimension at most
 one, let `M` be a finitely generated torsion-free module, `a ≠ 0` and `T` a submodule with

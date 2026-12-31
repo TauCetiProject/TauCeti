@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Malliavin.Isonormal
-import Mathlib.MeasureTheory.Constructions.Projective
+public import TauCeti.Probability.Malliavin.Cylinder
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Unique
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
-import TauCeti.Probability.Malliavin.Cylinder
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 
@@ -97,9 +94,8 @@ private theorem map_wVec_eq (hW : IsIsonormal W P) {ρ₁ ρ₂ : Measure Ω} [I
   have hV := hW.measurable_wVec k
   -- Along `wVec W k`, the exponential `exp ⟪u, ·⟫` is `exp (W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin (u : EuclideanSpace ℝ ι) : (fun ω ↦ exp ⟪u, wVec W k ω⟫) =ᵐ[P]
-      fun ω ↦ exp (W (∑ i, u i • k i) ω) := by
-    filter_upwards [hW.ae_eq_sum Finset.univ u k] with ω hω
-    simp [hω, PiLp.inner_apply, mul_comm]
+      fun ω ↦ exp (W (∑ i, u i • k i) ω) :=
+        (hW.isLinearRandomField.inner_wVec_ae_eq k u).fun_comp exp
   refine Measure.ext_of_integral_exp_inner_eq (.of_forall fun u ↦ ?_) (.of_forall fun u ↦ ?_)
   · rw [integrable_map_measure (by fun_prop) hV.aemeasurable]
     simpa only [Function.comp_def] using (hint _).congr (h₁.ae_eq (hlin u)).symm
@@ -200,7 +196,7 @@ theorem ae_eq_zero_of_forall_integral_mul_exp_eq_zero (hW : IsIsonormal W P) {X 
   -- `X` is integrable: `exp (W 0) = 1` almost surely.
   have hXint : Integrable X P := by
     refine (hint 0).congr ?_
-    filter_upwards [hW.ae_eq_zero] with ω hω
+    filter_upwards [hW.isLinearRandomField.apply_zero] with ω hω
     simp [hω]
   exact hW.ae_eq_zero_of_forall_map_wVec_withDensity_eq hX hXint fun I ↦
     hW.map_wVec_withDensity_eq hXint hint hzero _
@@ -221,9 +217,8 @@ theorem ae_eq_zero_of_forall_integral_mul_cexp_eq_zero (hW : IsIsonormal W P) {X
   -- Along the finite vector, `exp (i ⟪·, u⟫)` is `exp (i W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin : (fun ω ↦ Complex.exp (⟪wVec W (fun i : I ↦ (i : H)) ω, u⟫ * Complex.I)) =ᵐ[P]
       fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I) := by
-    filter_upwards [hW.ae_eq_sum Finset.univ u fun i : I ↦ (i : H)] with ω hω
-    rw [hω]
-    simp [PiLp.inner_apply]
+    filter_upwards [hW.isLinearRandomField.inner_wVec_ae_eq (fun i : I ↦ (i : H)) u] with ω hω
+    rw [real_inner_comm, hω]
   set E : Ω → ℂ := fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I)
   have hE : AEStronglyMeasurable E P :=
     (by have := hW.measurable (∑ i, u i • (i : H)); fun_prop : Measurable E).aestronglyMeasurable
@@ -286,16 +281,7 @@ theorem continuous_integral_mul_cexp (hW : IsIsonormal W P) (X : Ω → ℝ) :
     simp [mul_assoc, ← Complex.exp_add]
   refine continuous_iff_seqContinuous.2 fun h h₀ hh ↦ tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   -- Along a subsequence `W (h n)` converges almost surely; conclude by dominated convergence.
-  have hnorm (k : H) : eLpNorm (W k - W h₀) 2 P = ENNReal.ofReal ‖k - h₀‖ := by
-    have hlin : W k - W h₀ =ᵐ[P] W (k - h₀) := by
-      filter_upwards [hW.ae_eq_add 1 (-1) k h₀] with ω hω
-      simpa [sub_eq_add_neg] using hω.symm
-    rw [eLpNorm_congr_ae hlin, hW.eLpNorm_two]
-  have hmeas : TendstoInMeasure P (fun n ↦ W (h (ns n))) atTop (W h₀) := by
-    refine tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero ?_
-    simp_rw [hnorm]
-    simpa using ENNReal.tendsto_ofReal (tendsto_iff_norm_sub_tendsto_zero.1 (hh.comp hns))
-  obtain ⟨ms, -, hms⟩ := hmeas.exists_seq_tendsto_ae
+  obtain ⟨ms, -, hms⟩ := (hW.tendstoInMeasure (hh.comp hns)).exists_seq_tendsto_ae
   refine ⟨ms, tendsto_integral_of_dominated_convergence (fun ω ↦ ‖X ω‖) (fun n ↦ ?_) hX.norm
     (fun n ↦ .of_forall fun ω ↦ ?_) ?_⟩
   · have := hW.measurable (h (ns (ms n)))
@@ -317,7 +303,6 @@ theorem ae_eq_zero_of_forall_integral_mul_pow_eq_zero (hW : IsIsonormal W P) {X 
     (fun h ↦ hX2.integrable_mul (hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top)) fun h ↦ ?_
   -- Dominated convergence along the partial sums `Sₙ` of the exponential series of `W h`,
   -- with `|X Sₙ(W h)| ≤ |X| exp |W h| ≤ |X| (exp (W h) + exp (W (-h)))`.
-  have hneg : W (-h) =ᵐ[P] fun ω ↦ -W h ω := by simpa using hW.ae_eq_add (-1) 0 h h
   have hpow (i : ℕ) : MemLp (fun ω ↦ W h ω ^ i) 2 P := by
     simpa [Function.comp_def] using (hW.hasLaw h).memLp_comp
       (memLp_eval_gaussianReal 0 _ (Polynomial.X ^ i) (p := 2) ENNReal.ofNat_ne_top)
@@ -329,8 +314,8 @@ theorem ae_eq_zero_of_forall_integral_mul_pow_eq_zero (hW : IsIsonormal W P) {X 
     refine tendsto_integral_of_dominated_convergence _ (fun n ↦ ?_) hbound (fun n ↦ ?_) ?_
     · exact hX2.aestronglyMeasurable.mul (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
         ((hpow i).aestronglyMeasurable.mul_const _))
-    · filter_upwards [hneg] with ω hω
-      rw [norm_mul, Real.norm_eq_abs, hω]
+    · filter_upwards [hW.isLinearRandomField.apply_neg h] with ω hω
+      rw [norm_mul, Real.norm_eq_abs, hω, Pi.neg_apply]
       refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
       calc |∑ i ∈ Finset.range n, W h ω ^ i / i.factorial|
           ≤ ∑ i ∈ Finset.range n, |W h ω| ^ i / i.factorial :=
@@ -381,6 +366,44 @@ theorem closure_span_exp (hW : IsIsonormal W P) :
   refine integral_congr_ae ?_
   filter_upwards [MemLp.coeFn_toLp (hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top)] with ω hω
   simp [hω, mul_comm]
+
+/-- **Approximation by finitely many coordinates.** For a square-integrable functional `F` of `W`
+and `ε > 0` there is a finite orthonormal family `k` such that `F` is within `ε` in `L²(P)` of its
+conditional expectation given `(W k₁, …, W kₙ)`. -/
+theorem exists_orthonormal_eLpNorm_sub_condExp_lt (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
+    (hF : F ∈ gaussianL2 W P) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ (n : ℕ) (k : Fin n → H), Orthonormal ℝ k ∧
+      eLpNorm (⇑F - P[F | MeasurableSpace.comap (wVec W k) inferInstance]) 2 P < ε := by
+  have := hW.isProbabilityMeasure
+  rw [← hW.closure_span_exp, ← SetLike.mem_coe, Submodule.topologicalClosure_coe,
+    EMetric.mem_closure_iff] at hF
+  obtain ⟨G, hG, hFG⟩ := hF (ε / 2) (ENNReal.half_pos hε)
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hG
+  obtain ⟨n, k, hk, -, hexpand⟩ :=
+    exists_orthonormal_forall_mem_span_range (𝕜 := ℝ) (fun h : c.support ↦ (h : H))
+  have hV : Measurable[MeasurableSpace.comap (wVec W k) inferInstance] (wVec W k) :=
+    comap_measurable _
+  refine ⟨n, k, hk, ?_⟩
+  have hexp (h : H) (hh : h ∈ c.support) :
+      AEStronglyMeasurable[MeasurableSpace.comap (wVec W k) inferInstance]
+        (fun ω ↦ Real.exp (W h ω)) P := by
+    let u : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun i ↦ ⟪k i, h⟫
+    have hsum : ∑ i, u i • k i = h :=
+      (hexpand h (Submodule.subset_span ⟨⟨h, hh⟩, rfl⟩)).1.symm
+    refine ((by fun_prop : Measurable fun x ↦ Real.exp ⟪u, x⟫).comp
+      hV).aestronglyMeasurable.congr ?_
+    filter_upwards [hW.isLinearRandomField.inner_wVec_ae_eq k u] with ω hω
+    rw [Function.comp_apply, hω, hsum]
+  have hGm : (c.sum fun h a ↦ a • (hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top).toLp _) ∈
+      lpMeas ℝ ℝ (MeasurableSpace.comap (wVec W k) inferInstance) 2 P :=
+    Submodule.sum_mem _ fun h hh ↦ Submodule.smul_mem _ _ <|
+      mem_lpMeas_iff_aestronglyMeasurable.2 <|
+        (hexp h hh).congr (MemLp.coeFn_toLp _).symm
+  refine (MeasureTheory.eLpNorm_sub_le_two_mul_of_ae_eq_condExp (hW.measurable_wVec k).comap_le
+    ((Lp.memLp F).integrable one_le_two) ((Lp.memLp _).integrable one_le_two)
+    (mem_lpMeas_iff_aestronglyMeasurable.1 hGm) .rfl one_le_two).trans_lt ?_
+  rw [Lp.edist_def, ENNReal.lt_div_iff_mul_lt (by simp) (by simp)] at hFG
+  rwa [mul_comm]
 
 end IsIsonormal
 

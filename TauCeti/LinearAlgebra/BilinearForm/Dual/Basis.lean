@@ -29,6 +29,8 @@ No symmetry of `B` is assumed: the dual basis always sits in the first argument 
   dual basis.
 * `LinearMap.BilinForm.apply_flip_dualBasis_of_transpose`: a map `τ` with `B (τ x) y = B y x`
   carries the `B.flip`-dual basis of `b` to its `B`-dual basis.
+* `LinearMap.BilinForm.dualBasis_apply_of_isOrthoᵢ`: the dual basis of a `B`-orthogonal basis is
+  obtained by dividing each `b i` by `B (b i) (b i)`.
 * `LinearMap.BilinForm.sum_apply_dualBasis_smul`, `LinearMap.BilinForm.sum_apply_smul_dualBasis`:
   expansion of a vector in `b` and in its dual basis.
 * `LinearMap.BilinForm.sum_apply_dualBasis_eq_trace`: contraction against the dual basis computes
@@ -65,6 +67,14 @@ theorem apply_flip_dualBasis_of_transpose [Finite ι] {τ : V →ₗ[K] V}
     τ (B.flip.dualBasis hB.flip b i) = B.dualBasis hB b i :=
   congrFun ((B.dualBasis_eq_iff hB b fun i ↦ τ (B.flip.dualBasis hB.flip b i)).2 fun i j ↦ by
     rw [hτ]; exact apply_dualBasis_left (B := B.flip) hB.flip b i j).symm i
+
+/-- The dual basis of a `B`-orthogonal basis `b` is `(B (b i) (b i))⁻¹ • b i`. -/
+theorem dualBasis_apply_of_isOrthoᵢ [Finite ι] (b : Basis ι K V) (hb : B.IsOrthoᵢ b) (i : ι) :
+    B.dualBasis hB b i = (B (b i) (b i))⁻¹ • b i := by
+  refine congrFun ((B.dualBasis_eq_iff hB b fun i ↦ (B (b i) (b i))⁻¹ • b i).2 fun i j ↦ ?_) i
+  rcases eq_or_ne j i with rfl | hij
+  · simp [inv_mul_cancel₀ (hb.not_isOrtho_basis_self_of_separatingLeft hB.1 j)]
+  · simp [LinearMap.isOrthoᵢ_def.1 hb i j hij.symm, hij]
 
 variable [Fintype ι]
 

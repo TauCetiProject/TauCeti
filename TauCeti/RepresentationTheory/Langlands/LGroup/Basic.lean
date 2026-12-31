@@ -1,0 +1,497 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
+public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.GroupTheory.CrossedCocycle.Splitting
+public import TauCeti.Topology.Algebra.Group.Semidirect.Product
+public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Topology.Algebra.Group.LocallyConstant
+
+/-!
+# The L-group of a group action on an affine group, and its finite forms
+
+Let `G = Spec H` be an affine group over `k`, and let a group `W` act on it through a homomorphism
+`σ : W →* Aut H`. This file defines the semidirect product `G(K) ⋊ W` for a `k`-algebra `K`. When
+`G` is the dual group of a reductive group over a local field, `W` is the Weil group of the field
+and `K = ℂ`, this is the Weil form of the L-group. The pinned Galois action enters only through
+`σ`, so the results apply to every affine group with an action.
+
+If `σ` factors as `ρ ∘ η` through a finite group `Q`, for example the Galois group of a finite
+extension that splits the reductive group, then `G ⋊ Q` is an affine group over `k`, the finite form
+of the L-group. The homomorphism `(g, w) ↦ (g, η w)` compares the two. It is built from the
+description `TauCeti.ConstantGroup.semidirectPoint` of the points of `G ⋊ Q`. It is the way in
+which notions of algebraic groups, such as semisimplicity, are carried over to the L-group.
+
+For a topological ring `K` the points of `G` carry the point topology. The action of `W` on `G(K)`
+is jointly continuous as soon as it is trivial on an open subgroup of `W`, and then the L-group is a
+topological group. The projection to `W` is continuous and open and `G(K)` is closed in the L-group
+if `W` is Hausdorff, by the general results on topological semidirect products
+(`SemidirectProduct.isOpenMap_rightHom`, `SemidirectProduct.isClosedEmbedding_inl_iff`). If `W` acts
+trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continuousMulEquivProd` and
+`TauCeti.CommHopfAlgCat.pointsAction_one`.
+
+## Main definitions
+
+* `TauCeti.Langlands.LGroup`: the semidirect product `G(K) ⋊ W`.
+* `TauCeti.Langlands.LGroup.crossedCocycle`: the crossed cocycle `w ↦ (ρ (1, w)).left` of a
+  homomorphism `ρ` of L-groups over `W`.
+* `TauCeti.Langlands.LGroup.map`: the homomorphism of L-groups induced by an equivariant
+  homomorphism of affine groups, and `TauCeti.Langlands.LGroup.mapKer`, its restriction to the
+  kernels `G(K)` of the projections.
+* `TauCeti.Langlands.LGroup.congr`: the isomorphism of L-groups induced by an equivariant
+  isomorphism of affine groups.
+* `TauCeti.Langlands.LGroup.toFiniteForm`: the homomorphism from `G(K) ⋊ W` to the `K`-points of
+  the affine group `G ⋊ Q`.
+* `TauCeti.Langlands.LGroup.representation`: the representation of the group `G(K) ⋊ Q` attached to
+  an algebraic representation of `G ⋊ Q`.
+
+## Main results
+
+* `TauCeti.Langlands.LGroup.conj_inl_left`: conjugation by `G(K)` on the component of `w` is
+  twisted conjugation on `G(K)`.
+* `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
+  subgroup of `W` acts trivially.
+* `TauCeti.Langlands.LGroup.map_injective` and `TauCeti.Langlands.LGroup.isEmbedding_map`: the
+  homomorphism of L-groups is injective, or a topological embedding, if `G(K) → G'(K)` and `W → W'`
+  are.
+* `TauCeti.Langlands.LGroup.exists_map_comp_eq_iff`: the homomorphisms to the L-group of `G'` which
+  factor through the L-group of `G`, if `G(K) → G'(K)` and `W → W'` are injective.
+* `TauCeti.Langlands.LGroup.map_surjective`: the homomorphism of L-groups is surjective if the maps
+  on `K`-points and `W → W'` are surjective.
+* `TauCeti.Langlands.LGroup.map_id_left_surjective`: restriction of the action along a surjection
+  `W → W'` gives a surjection of L-groups.
+* `TauCeti.Langlands.LGroup.ker_map`: for a closed immersion of affine groups, the kernel of the
+  homomorphism of L-groups is the kernel on `W`.
+* `TauCeti.Langlands.LGroup.commute_inl_inr_of_mem_ker`: an element of `W` that acts trivially on
+  the affine group commutes with its points.
+* `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
+  the kernel of `W → Q`.
+* `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
+  a finite form exactly when its set of `G(K)`-coordinates is finite.
+* `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
+  continuous if the kernel of `W → Q` is open.
+
+## References
+
+* A. Borel, *Automorphic L-functions*, §2.
+* T. Kaletha, *Rigid inner forms of real and p-adic groups*, §2.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Opposite WithConv SemidirectProduct TauCeti.CommHopfAlgCat Topology
+
+namespace TauCeti.Langlands
+
+universe u v w
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
+
+/-- **The L-group** `G(K) ⋊ W` of an affine group `G = Spec H` on which a group `W` acts through
+`σ`. For the dual group `G` of a reductive group over a local field, the Weil group `W` of the field
+and `K = ℂ`, this is the Weil form of the L-group. -/
+abbrev LGroup (σ : W →* Aut H) (K : Type w) [CommRing K] [Algebra k K] : Type _ :=
+  WithConv (H →ₐ[k] K) ⋊[pointsAction σ K] W
+
+namespace LGroup
+
+/-- An element of `W` that acts trivially on the affine group commutes with its points. -/
+theorem commute_inl_inr_of_mem_ker {σ : W →* Aut H} {K : Type w} [CommRing K] [Algebra k K] {w : W}
+    (hw : w ∈ σ.ker) (g : WithConv (H →ₐ[k] K)) : Commute (inl g : LGroup σ K) (inr w) :=
+  (commute_inr_inl (by
+    rw [MonoidHom.mem_ker.mp (ker_le_ker_pointsAction σ K hw), MulAut.one_apply])).symm
+
+/-- Conjugation by `g : G(K)` on the component of `w` in the L-group is twisted conjugation
+`x ↦ g x w(g)⁻¹` on `G(K)`. -/
+theorem conj_inl_left {σ : W →* Aut H} {K : Type w} [CommRing K] [Algebra k K] (x : LGroup σ K)
+    (g : WithConv (H →ₐ[k] K)) :
+    (inl g * x * (inl g)⁻¹).left =
+      g * x.left * (BialgHom.mapDomain ((σ x.right)⁻¹).asIso.hom.hom g)⁻¹ := by
+  rw [← MulAut.conj_apply, SemidirectProduct.conj_inl_left, map_inv, pointsAction_apply]
+
+section CrossedCocycle
+
+variable {H' : _root_.CommHopfAlgCat.{u} k} {σ : W →* Aut H} {τ : W →* Aut H'} {K : Type w}
+  [CommRing K] [Algebra k K]
+
+/-- The crossed cocycle `w ↦ (ρ (1, w)).left` of a homomorphism `ρ : G(K) ⋊ W → G'(K) ⋊ W` of
+L-groups over `W`. -/
+def crossedCocycle (ρ : LGroup σ K →* LGroup τ K) (hρ : rightHom.comp ρ = rightHom) :
+    CrossedCocycle (pointsAction τ K) :=
+  (CrossedCocycle.ofSemidirectHom (ρ.comp inr) (η := .id W)
+    (by rw [← MonoidHom.comp_assoc, hρ, rightHom_comp_inr])).comapOfEq (.id W)
+      (by simp only [MonoidHom.comp_id])
+
+@[simp]
+theorem crossedCocycle_apply (ρ : LGroup σ K →* LGroup τ K) (hρ : rightHom.comp ρ = rightHom)
+    (w : W) : crossedCocycle ρ hρ w = (ρ (inr w)).left := by
+  rw [crossedCocycle, CrossedCocycle.comapOfEq_apply, CrossedCocycle.ofSemidirectHom_apply,
+    MonoidHom.id_apply, MonoidHom.comp_apply]
+
+end CrossedCocycle
+
+section Topology
+
+/-- **The L-group is a topological group** if an open subgroup of `W` acts trivially, for example if
+the action of `W` factors through a finite quotient of a Galois group. -/
+theorem isTopologicalGroup {σ : W →* Aut H} [TopologicalSpace W] [IsTopologicalGroup W]
+    (hσ : IsOpen (σ.ker : Set W)) (K : Type w) [CommRing K] [Algebra k K] [TopologicalSpace K]
+    [IsTopologicalSemiring K] : IsTopologicalGroup (LGroup σ K) := by
+  let _ : TopologicalSpace (Aut H) := ⊥
+  have : DiscreteTopology (Aut H) := ⟨rfl⟩
+  have h := isTopologicalGroup_comp_of_discrete (pointsAction (.id (Aut H)) K) σ
+    (σ.isLocallyConstant_of_isOpen_ker hσ).continuous fun e ↦
+      (BialgHom.continuous_mapDomain _).congr fun x ↦ (pointsAction_apply _ e x).symm
+  rwa [← pointsAction_comp, MonoidHom.id_comp] at h
+
+end Topology
+
+section Map
+
+variable {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W'] {σ : W →* Aut H}
+  {σ' : W' →* Aut H'} (φ : H' ⟶ H) (f : W →* W')
+  (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
+  (K : Type w) [CommRing K] [Algebra k K]
+
+/-- **Functoriality of the L-group.** A homomorphism of affine groups `G ⟶ G'`, given by `φ` on
+coordinate rings, that is equivariant along `f : W →* W'` induces the homomorphism
+`(g, w) ↦ (φ g, f w)` of L-groups. For `φ = 𝟙 H` and `f` the inclusion of the Weil group of an
+extension this is the restriction of the L-group to the extension. -/
+def map : LGroup σ K →* LGroup σ' K :=
+  SemidirectProduct.map (BialgHom.mapDomain φ.hom) f fun w ↦
+    MonoidHom.ext (mapDomain_pointsAction φ (h w))
+
+/-- The definition of `map`: it is the homomorphism of semidirect products given by the homomorphism
+on points and `f`. -/
+theorem map_def : map φ f h K = SemidirectProduct.map (BialgHom.mapDomain φ.hom) f
+    (fun w ↦ MonoidHom.ext (mapDomain_pointsAction φ (h w))) :=
+  (rfl)
+
+@[simp]
+theorem map_left (x : LGroup σ K) : (map φ f h K x).left = BialgHom.mapDomain φ.hom x.left :=
+  SemidirectProduct.map_left ..
+
+@[simp]
+theorem map_right (x : LGroup σ K) : (map φ f h K x).right = f x.right :=
+  SemidirectProduct.map_right ..
+
+/-- On `G(K)` the homomorphism of L-groups is the homomorphism of affine groups. -/
+@[simp]
+theorem map_inl (g : WithConv (H →ₐ[k] K)) :
+    map φ f h K (inl g) = inl (BialgHom.mapDomain φ.hom g) :=
+  SemidirectProduct.map_inl ..
+
+/-- On `W` the homomorphism of L-groups is `f`. -/
+@[simp]
+theorem map_inr (w : W) : map φ f h K (inr w) = inr (f w) :=
+  SemidirectProduct.map_inr ..
+
+/-- The homomorphism of L-groups is injective if `f` and the homomorphism `G(K) → G'(K)` are. For a
+closed immersion `G → G'` the latter is `BialgHom.mapDomain_injective_of_surjective`. -/
+theorem map_injective (hφ : Function.Injective (BialgHom.mapDomain (A := K) φ.hom))
+    (hf : Function.Injective f) : Function.Injective (map φ f h K) :=
+  SemidirectProduct.map_injective _ hφ hf
+
+/-- The homomorphism of L-groups is surjective if it is surjective on `W` and on the points of the
+affine group. -/
+theorem map_surjective
+    (hφ : Function.Surjective (BialgHom.mapDomain φ.hom : WithConv (H →ₐ[k] K) →* _))
+    (hf : Function.Surjective f) : Function.Surjective (map φ f h K) :=
+  SemidirectProduct.map_surjective _ hφ hf
+
+/-- If the homomorphism of affine groups is a closed immersion, the kernel of the homomorphism of
+L-groups is the kernel of `f`, as a subgroup of `W`. -/
+theorem ker_map (hφ : Function.Surjective φ.hom) :
+    (map φ f h K).ker = f.ker.map inr :=
+  ker_map_of_injective_left _ _ (BialgHom.mapDomain_injective_of_surjective (A := K) φ.hom hφ)
+
+/-- The identities of `G` and `W` induce the identity of the L-group. -/
+@[simp]
+theorem map_id : map (𝟙 H) (.id W) (fun _ ↦ by simp) K = .id (LGroup σ K) := by
+  ext x : 1
+  exact SemidirectProduct.ext (by simp) (by simp)
+
+/-- If `W` acts through a surjection `f : W → W'`, then the homomorphism `(g, w) ↦ (g, f w)` of
+L-groups is surjective. -/
+theorem map_id_left_surjective {f : W →* W'} {σ' : W' →* Aut H} (hf : Function.Surjective f) :
+    Function.Surjective (map (𝟙 H) f (σ := σ'.comp f) (σ' := σ') (fun _ ↦ by simp) K) :=
+  map_surjective _ _ _ K (fun g ↦ ⟨g, by simp⟩) hf
+
+/-- The homomorphism of L-groups induced by a composite is the composite of the induced
+homomorphisms. -/
+theorem map_comp_map {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W'']
+    {σ'' : W'' →* Aut H''} (φ' : H'' ⟶ H') (f' : W' →* W'')
+    (h' : ∀ w, (σ'' (f' w)).asIso.hom ≫ φ' = φ' ≫ (σ' w).asIso.hom) :
+    (map φ' f' h' K).comp (map φ f h K) = map (φ' ≫ φ) (f'.comp f)
+      (fun w ↦ by simp [reassoc_of% (h' (f w)), h w]) K := by
+  ext x : 1
+  exact SemidirectProduct.ext (by simp [BialgHom.mapDomain_comp]) (by simp)
+
+/-- The homomorphism of L-groups induced by an equivariant homomorphism is continuous. -/
+theorem continuous_map [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpace W']
+    (hf : Continuous f) : Continuous (map φ f h K) :=
+  SemidirectProduct.continuous_map (BialgHom.continuous_mapDomain _) hf
+
+/-- The homomorphism of L-groups is an embedding if `f` and the homomorphism `G(K) → G'(K)` are. For
+a closed immersion `G → G'` the latter is `BialgHom.isEmbedding_mapDomain_of_surjective`. -/
+theorem isEmbedding_map [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpace W']
+    (hφ : IsEmbedding (BialgHom.mapDomain (A := K) φ.hom)) (hf : IsEmbedding f) :
+    IsEmbedding (map φ f h K) :=
+  SemidirectProduct.isEmbedding_map hφ hf
+
+/-- An element of the L-group of `G'` comes from the L-group of `G` exactly when its
+`G'(K)`-coordinate comes from `G(K)` and its `W'`-coordinate comes from `W`. -/
+theorem mem_range_map_iff {y : LGroup σ' K} :
+    y ∈ (map φ f h K).range ↔
+      y.left ∈ (BialgHom.mapDomain (A := K) φ.hom).range ∧ y.right ∈ f.range :=
+  SemidirectProduct.mem_range_map_iff _
+
+/-- Let `G(K) → G'(K)` be injective, for example for a closed subgroup `G` of `G'`, and let `f` be
+injective. A homomorphism to the L-group of `G'` factors through the L-group of `G` exactly when its
+`G'(K)`-coordinates lie in the image of `G(K)` and its `W'`-coordinates lie in the image of `W`. -/
+theorem exists_map_comp_eq_iff {M : Type*} [Monoid M]
+    (hφ : Function.Injective (BialgHom.mapDomain (A := K) φ.hom)) (hf : Function.Injective f)
+    {ρ : M →* LGroup σ' K} :
+    (∃ θ : M →* LGroup σ K, (map φ f h K).comp θ = ρ) ↔
+      ∀ x, (ρ x).left ∈ (BialgHom.mapDomain (A := K) φ.hom).range ∧ (ρ x).right ∈ f.range := by
+  simp_rw [← mem_range_map_iff φ f h K]
+  exact ⟨by rintro ⟨θ, rfl⟩ x; exact ⟨θ x, rfl⟩, fun hρ ↦
+    ((ρ.existsUnique_comp_eq_iff_of_injective _ (map_injective φ f h K hφ hf)).mpr hρ).exists⟩
+
+/-- The homomorphism of L-groups sends the kernel `G(K)` of the projection to `W` to the kernel
+`G'(K)` of the projection to `W'`. This is its restriction to these subgroups. -/
+def mapKer : (rightHom : LGroup σ K →* W).ker →* (rightHom : LGroup σ' K →* W').ker :=
+  (map φ f h K).restrict (M' := (rightHom : LGroup σ K →* W).ker.toSubmonoid)
+    (N' := (rightHom : LGroup σ' K →* W').ker.toSubmonoid) fun x hx ↦ by
+      have hx' : x.right = 1 := by simpa using hx
+      simp [hx']
+
+@[simp]
+theorem coe_mapKer (x : (rightHom : LGroup σ K →* W).ker) :
+    (mapKer φ f h K x : LGroup σ' K) = map φ f h K x :=
+  (rfl)
+
+/-- The identities of `G` and `W` induce the identity of `G(K)`. -/
+@[simp]
+theorem mapKer_id :
+    mapKer (𝟙 H) (.id W) (fun _ ↦ by simp) K = .id (rightHom : LGroup σ K →* W).ker :=
+  MonoidHom.ext fun x ↦ Subtype.ext <| by simp
+
+/-- The homomorphism on kernels induced by a composite is the composite of the induced
+homomorphisms. -/
+@[simp]
+theorem mapKer_mapKer {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W'']
+    {σ'' : W'' →* Aut H''} (φ' : H'' ⟶ H') (f' : W' →* W'')
+    (h' : ∀ w, (σ'' (f' w)).asIso.hom ≫ φ' = φ' ≫ (σ' w).asIso.hom)
+    (x : (rightHom : LGroup σ K →* W).ker) :
+    mapKer φ' f' h' K (mapKer φ f h K x) = mapKer (φ' ≫ φ) (f'.comp f)
+      (fun w ↦ by simp [reassoc_of% (h' (f w)), h w]) K x :=
+  Subtype.ext <| by simpa using DFunLike.congr_fun (map_comp_map φ f h K φ' f' h') (x : LGroup σ K)
+
+end Map
+
+section Congr
+
+variable {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W'] {σ : W →* Aut H}
+  {σ' : W' →* Aut H'} (e : H ≅ H') (f : W ≃* W')
+  (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom)
+  (K : Type w) [CommRing K] [Algebra k K]
+
+/-- **Isomorphic actions have isomorphic L-groups.** Let `e : H ≅ H'` be an isomorphism of
+coordinate rings, so an isomorphism of affine groups `G' ≅ G`, that is equivariant along
+`f : W ≃* W'`. Then its inverse `G ≅ G'` and `f` give the isomorphism `(g, w) ↦ (e⁻¹ g, f w)` of
+L-groups. -/
+def congr : LGroup σ K ≃* LGroup σ' K :=
+  (map e.inv f (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) K).toMulEquiv
+    (map e.hom f.symm (fun w ↦ by simpa using h (f.symm w)) K)
+    (by simp [map_comp_map]) (by simp [map_comp_map])
+
+/-- The isomorphism of L-groups is the homomorphism of L-groups induced by the inverse of `e`. -/
+theorem congr_apply (x : LGroup σ K) :
+    congr e f h K x =
+      map e.inv f (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) K x :=
+  (rfl)
+
+@[simp]
+theorem congr_left (x : LGroup σ K) :
+    (congr e f h K x).left = BialgHom.mapDomain e.inv.hom x.left := by
+  rw [congr_apply, map_left]
+
+@[simp]
+theorem congr_right (x : LGroup σ K) : (congr e f h K x).right = f x.right := by
+  rw [congr_apply, map_right, MonoidHom.coe_ofClass]
+
+/-- On `G(K)` the isomorphism of L-groups is the isomorphism of affine groups given by the inverse
+of `e`. -/
+@[simp]
+theorem congr_inl (g : WithConv (H →ₐ[k] K)) :
+    congr e f h K (inl g) = inl (BialgHom.mapDomain e.inv.hom g) := by
+  rw [congr_apply, map_inl]
+
+/-- On `W` the isomorphism of L-groups is `f`. -/
+@[simp]
+theorem congr_inr (w : W) : congr e f h K (inr w) = inr (f w) := by
+  rw [congr_apply, map_inr, MonoidHom.coe_ofClass]
+
+/-- The inverse of the isomorphism of L-groups is the isomorphism given by the inverses. -/
+@[simp]
+theorem congr_symm : (congr e f h K).symm = congr e.symm f.symm (fun w ↦ by
+    simpa using (CommSq.mk (h (f.symm w)).symm).horiz_inv.w.symm) K :=
+  MulEquiv.ext fun x ↦ (MulEquiv.symm_apply_eq _).mpr <| SemidirectProduct.ext
+    (by ext a; simp)
+    (by simp)
+
+/-- The identities of `G` and `W` induce the identity of the L-group. -/
+@[simp]
+theorem congr_refl : congr (Iso.refl H) (.refl W) (fun _ ↦ by simp) K = .refl (LGroup σ K) :=
+  MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp) (by simp)
+
+/-- The isomorphism of L-groups induced by a composite is the composite of the induced
+isomorphisms. -/
+@[simp]
+theorem congr_trans {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W'']
+    {σ'' : W'' →* Aut H''} (e' : H' ≅ H'') (f' : W' ≃* W'')
+    (h' : ∀ w, (σ' w).asIso.hom ≫ e'.hom = e'.hom ≫ (σ'' (f' w)).asIso.hom) :
+    (congr e f h K).trans (congr e' f' h' K) = congr (e ≪≫ e') (f.trans f')
+      (fun w ↦ by simp [reassoc_of% (h w), h']) K :=
+  MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp [BialgHom.mapDomain_comp]) (by simp)
+
+/-- If `f` is continuous, then the isomorphism of L-groups is continuous. By `congr_symm` its
+inverse is continuous if `f.symm` is. -/
+theorem continuous_congr [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpace W']
+    (hf : Continuous f) : Continuous (congr e f h K) :=
+  (continuous_map e.inv f.toMonoidHom _ K hf).congr fun x ↦ (congr_apply e f h K x).symm
+
+end Congr
+
+section FiniteForm
+
+variable {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q} {σ : W →* Aut H}
+  (h : ρ.comp η = σ) {K : Type u} [CommRing K] [Algebra k K]
+
+/-- **The comparison of the L-group with a finite form.** If the action `σ` of `W` factors as
+`ρ ∘ η` through a finite group `Q`, this is the homomorphism `(g, w) ↦ (g, η w)` from `G(K) ⋊ W` to
+the `K`-points of the affine group `G ⋊ Q`. -/
+def toFiniteForm :
+    LGroup σ K →* WithConv ((ConstantGroup.action ρ).coordinateHopfAlgebra →ₐ[k] K) :=
+  (ConstantGroup.semidirectPoint ρ K).comp <| SemidirectProduct.map (.id _) η fun w ↦ by
+    rw [← h, pointsAction_comp, MonoidHom.id_comp, MonoidHom.comp_id, MonoidHom.comp_apply]
+
+/-- The comparison with a finite form sends `(g, w)` to the point with components `g` and `η w`. -/
+theorem toFiniteForm_apply (x : LGroup σ K) :
+    toFiniteForm h x = ConstantGroup.semidirectPoint ρ K ⟨x.left, η x.right⟩ := by
+  rw [toFiniteForm, MonoidHom.comp_apply]
+  exact congrArg _ (SemidirectProduct.ext (SemidirectProduct.map_left ..)
+    (SemidirectProduct.map_right ..))
+
+-- The next lemmas are not `@[simp]`: `simp` rewrites the carrier of `coordinateHopfAlgebra` in the
+-- type of `toFiniteForm` to a tensor product, so their left sides are not in `simp` normal form.
+/-- On `W` the comparison with a finite form sends `w` to the constant point `η w`. -/
+theorem toFiniteForm_inr (w : W) :
+    toFiniteForm h (inr w : LGroup σ K) = ConstantGroup.semidirectPoint ρ K (inr (η w)) := by
+  rw [toFiniteForm_apply, left_inr, right_inr, mk_eq_inl_mul_inr, map_one, one_mul]
+
+/-- An element of the L-group whose `W`-coordinate is trivial in `Q` goes to its
+`G(K)`-coordinate. -/
+theorem toFiniteForm_of_map_right_eq_one {x : LGroup σ K} (hx : η x.right = 1) :
+    toFiniteForm h x =
+      BialgHom.mapDomain (ConstantGroup.action ρ).coordinateInl.hom x.left := by
+  rw [toFiniteForm_apply, ← ConstantGroup.semidirectPoint_inl]
+  exact congrArg _ (SemidirectProduct.ext rfl hx)
+
+/-- On `G(K)` the comparison with a finite form is the inclusion of the normal factor. -/
+theorem toFiniteForm_inl (g : WithConv (H →ₐ[k] K)) :
+    toFiniteForm h (inl g : LGroup σ K) =
+      BialgHom.mapDomain (ConstantGroup.action ρ).coordinateInl.hom g :=
+  toFiniteForm_of_map_right_eq_one h (by rw [right_inl, map_one])
+
+/-- The kernel of the comparison with a finite form is the kernel of `W → Q`, embedded by the
+section `w ↦ (1, w)`. -/
+theorem ker_toFiniteForm [Nontrivial K] :
+    (toFiniteForm (K := K) h).ker = η.ker.map inr := by
+  rw [toFiniteForm, MonoidHom.ker_comp_of_injective _ _ (ConstantGroup.semidirectPoint_injective ρ),
+    ker_map_id_left]
+
+/-- A set of elements of the L-group has finite image in a finite form exactly when the set of its
+`G(K)`-coordinates is finite. So finiteness of the image does not depend on the finite form. -/
+theorem finite_image_toFiniteForm_iff {S : Set (LGroup σ K)} :
+    (toFiniteForm h '' S).Finite ↔ (SemidirectProduct.left '' S).Finite := by
+  cases subsingleton_or_nontrivial K
+  · -- Over the zero ring every group of points is trivial.
+    exact iff_of_true (Set.toFinite _) (Set.toFinite _)
+  have himage : toFiniteForm h '' S =
+      (ConstantGroup.semidirectPoint ρ K ∘ SemidirectProduct.equivProd.symm) ''
+        ((fun x : LGroup σ K ↦ (x.left, η x.right)) '' S) := by
+    rw [Set.image_image]
+    exact Set.image_congr fun x _ ↦ (toFiniteForm_apply h x).trans <|
+      congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+  rw [himage, Set.finite_image_iff ((ConstantGroup.semidirectPoint_injective ρ).comp
+      SemidirectProduct.equivProd.symm.injective).injOn, ← Set.finite_image_fst_and_snd_iff,
+    and_iff_left (Set.toFinite _), Set.image_image]
+
+/-- The comparison of the L-group with a finite form is continuous if the kernel of `W → Q` is
+open. -/
+theorem continuous_toFiniteForm [TopologicalSpace W] [SeparatelyContinuousMul W]
+    [TopologicalSpace K] [IsTopologicalSemiring K] (hη : IsOpen (η.ker : Set W)) :
+    Continuous (toFiniteForm (K := K) h) := by
+  have hx (x : LGroup σ K) : toFiniteForm h x =
+      BialgHom.mapDomain (ConstantGroup.action ρ).coordinateInl.hom x.left *
+        ConstantGroup.semidirectPoint ρ K (inr (η x.right)) := by
+    rw [toFiniteForm_apply, ← ConstantGroup.semidirectPoint_inl, ← map_mul, ← mk_eq_inl_mul_inr]
+  have hl : Continuous fun x : LGroup σ K ↦
+      BialgHom.mapDomain (ConstantGroup.action ρ).coordinateInl.hom x.left :=
+    (BialgHom.continuous_mapDomain _).comp continuous_left
+  have hr : Continuous fun x : LGroup σ K ↦
+      ConstantGroup.semidirectPoint ρ K (inr (η x.right)) :=
+    ((η.isLocallyConstant_of_isOpen_ker hη).comp
+      fun q ↦ ConstantGroup.semidirectPoint ρ K (inr q)).continuous.comp continuous_right
+  exact (hl.mul hr).congr fun x ↦ (hx x).symm
+
+end FiniteForm
+
+section Representation
+
+open TauCeti.Comodule TauCeti.ConstantGroup
+open scoped TensorProduct
+
+/-- **The representation of an L-group attached to an algebraic representation.** Let a finite group
+`Q` act on `G = Spec H`. An algebraic representation `V` of the affine group `G ⋊ Q` gives a
+representation of the group `G(K) ⋊ Q` on `K ⊗ V`. -/
+def representation {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (K : Type u) [CommRing K]
+    [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
+    [Comodule k (action ρ).coordinateHopfAlgebra V] :
+    Representation K (LGroup ρ K) (K ⊗[k] V) :=
+  (pointsRepresentation (A := K) V : Representation K _ _).comp (semidirectPoint ρ K)
+
+/-- The definition of `representation`: it is the composite of the representation of the points of
+`G ⋊ Q` in `K` with the homomorphism from `G(K) ⋊ Q` to these points. -/
+theorem representation_def {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (K : Type u)
+    [CommRing K] [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
+    [Comodule k (action ρ).coordinateHopfAlgebra V] :
+    representation ρ K V =
+      (pointsRepresentation (A := K) V : Representation K _ _).comp (semidirectPoint ρ K) :=
+  (rfl)
+
+/-- An element of `G(K) ⋊ Q` acts through the corresponding point of `G ⋊ Q`. -/
+@[simp]
+theorem representation_apply {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) {K : Type u}
+    [CommRing K] [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
+    [Comodule k (action ρ).coordinateHopfAlgebra V] (x : LGroup ρ K) :
+    representation ρ K V x = pointsRepresentation V (semidirectPoint ρ K x) :=
+  (rfl)
+
+end Representation
+
+end LGroup
+
+end TauCeti.Langlands

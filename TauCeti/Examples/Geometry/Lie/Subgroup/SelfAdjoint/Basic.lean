@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+import TauCeti.Analysis.Matrix.Exponential.Rotation
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.GeneralLinearGroup
@@ -91,15 +92,12 @@ theorem rotationGenerator_mul_self : rotationGenerator * rotationGenerator = -1 
 theorem exp_smul_rotationGenerator (θ : ℝ) :
     NormedSpace.exp (θ • rotationGenerator) =
       Real.cos θ • (1 : Matrix (Fin 2) (Fin 2) ℝ) + Real.sin θ • rotationGenerator := by
-  let f : ℂ →ₐ[ℝ] Matrix (Fin 2) (Fin 2) ℝ :=
-    Complex.lift ⟨rotationGenerator, rotationGenerator_mul_self⟩
-  have hf (z : ℂ) : f z = z.re • (1 : Matrix (Fin 2) (Fin 2) ℝ) + z.im • rotationGenerator := by
-    simp [f, Complex.liftAux_apply, Algebra.algebraMap_eq_smul_one]
-  have hc : Continuous f := f.toLinearMap.continuous_of_finiteDimensional
-  have h := NormedSpace.map_exp f hc (θ * Complex.I)
-  rw [hf, hf, ← Complex.exp_eq_exp_ℂ, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
-    at h
-  simpa using h.symm
+  have h : θ • rotationGenerator = (-θ) • !![0, 1; -1, 0] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [rotationGenerator]
+  rw [h, SpecialLinearGroup.exp_smul_eq_coe_rotation, SpecialLinearGroup.coe_rotation]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [rotationGenerator]
 
 /-- `X = 2π ((0, -1), (1, 0))` has `exp X = 1`, but it is not in the Lie algebra of the trivial
 group: `exp (X / 4)` is not the identity. So the Lie algebra cannot be tested on `t = 1` alone. -/
@@ -320,7 +318,7 @@ theorem not_isCompl_center_derivedSeries_upperTriangularGroup :
       (LieAlgebra.derivedSeries ℝ (upperTriangularGroup (Fin 2) ℝ).linearLieSubalgebra 1) := by
   set 𝔟 := (upperTriangularGroup (Fin 2) ℝ).linearLieSubalgebra
   have hmem {X : Matrix (Fin 2) (Fin 2) ℝ} : X ∈ 𝔟 ↔ X 1 0 = 0 :=
-    (Subgroup.mem_linearLieSubalgebra_iff (isClosed_upperTriangularGroup _ _)).trans
+    Subgroup.mem_linearLieSubalgebra_iff.trans
       mem_linearLieAlgebra_upperTriangularGroup_iff
   have hlie (X Y : 𝔟) : (⁅X, Y⁆ : 𝔟).val 0 0 = 0 ∧ (⁅X, Y⁆ : 𝔟).val 1 1 = 0 := by
     have hX := hmem.1 X.property

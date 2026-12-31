@@ -31,17 +31,17 @@ countable structure when it is unravelled into a coloured linear order.
 The second part classifies countable dense linear orders without endpoints carrying a strictly
 increasing sequence `c : ℕ → α`. Up to an order isomorphism carrying one sequence to the other,
 there are exactly three cases: `c` is unbounded, `c` is bounded with a least upper bound, or `c` is
-bounded without one. The sequence cuts the order into the open intervals between consecutive
-terms, the terms themselves, the least upper bound if there is one, and the remaining upper
-bounds. Corresponding pieces of two such orders are empty, singletons, or countable dense linear
-orders without endpoints, so they are isomorphic by Cantor's theorem, and the isomorphisms of the
-pieces glue (`OrderIso.ofPreimageEquiv`). This is the order-theoretic content of Ehrenfeucht's
-example of a complete theory with exactly three countable models.
+bounded without one. The sequence cuts the order into the open ray below its first term, the open
+intervals between consecutive terms, the terms themselves, the least upper bound if there is one,
+and the remaining upper bounds. Corresponding pieces of two such orders are empty, singletons, or
+countable dense linear orders without endpoints, so they are isomorphic by Cantor's theorem, and the
+isomorphisms of the pieces glue (`OrderIso.ofPreimageEquiv`). This is the order-theoretic content of
+Ehrenfeucht's example of a complete theory with exactly three countable models.
 
 ## Main results
 
-* `Order.exists_between_finsets_eq`: between two finite sets, one entirely below the other,
-  there is a point of any prescribed dense colour.
+* `Order.exists_between_finsets_eq`: in a densely coloured nonempty order without endpoints, there
+  is a point of any prescribed colour between two finite sets, one entirely below the other.
 * `Order.exists_orderIso_comp_eq_of_dense`: the coloured Cantor isomorphism theorem.
 * `Order.exists_orderIso_comp_eq_of_strictMono` and
   `Order.exists_orderIso_comp_eq_iff_of_strictMono`: countable dense linear orders without
@@ -70,8 +70,8 @@ namespace Order
 
 variable {α β ι : Type*} [LinearOrder α] [LinearOrder β]
 
-/-- If every colour class of `c` is dense in a linear order without endpoints, then between two
-finite sets, the first entirely below the second, there is a point of any prescribed colour. -/
+/-- If every colour class of `c` is dense in a nonempty linear order without endpoints, then between
+two finite sets, the first entirely below the second, there is a point of any prescribed colour. -/
 theorem exists_between_finsets_eq [NoMinOrder α] [NoMaxOrder α] [Nonempty α] {c : α → ι}
     (hc : ∀ i ⦃a b : α⦄, a < b → ∃ x, a < x ∧ x < b ∧ c x = i) (lo hi : Finset α)
     (lo_lt_hi : ∀ x ∈ lo, ∀ y ∈ hi, x < y) (i : ι) :
@@ -85,8 +85,9 @@ theorem exists_between_finsets_eq [NoMinOrder α] [NoMaxOrder α] [Nonempty α] 
 
 namespace PartialIso
 
-/-- A colour-preserving finite partial isomorphism extends to any new point of a densely coloured
-target: the image lies in the gap prescribed by the domain and carries the colour of the point.
+/-- A colour-preserving finite partial isomorphism from `α` to a densely coloured nonempty order `β`
+without endpoints extends to any new point `a` of `α`: some `b` in `β` lies in the gap prescribed by
+the domain and carries the colour of `a`.
 This is the coloured form of `Order.PartialIso.exists_across`. -/
 theorem exists_across_eq [NoMinOrder β] [NoMaxOrder β] [Nonempty β] {c : α → ι}
     {d : β → ι} (hd : ∀ i ⦃a b : β⦄, a < b → ∃ x, a < x ∧ x < b ∧ d x = i)
@@ -139,7 +140,8 @@ colour. -/
 private abbrev ColouredPartialIso (c : α → ι) (d : β → ι) :=
   {f : PartialIso α β // ∀ p ∈ f.val, d p.2 = c p.1}
 
-/-- The colour-preserving finite partial isomorphisms defined at `a`, a cofinal set. -/
+/-- The colour-preserving finite partial isomorphisms defined at `a`, a cofinal set when `β` is
+nonempty, without endpoints and densely coloured. -/
 private def definedAtLeft [NoMinOrder β] [NoMaxOrder β] [Nonempty β] {c : α → ι} {d : β → ι}
     (hd : ∀ i ⦃a b : β⦄, a < b → ∃ x, a < x ∧ x < b ∧ d x = i) (a : α) :
     Cofinal (ColouredPartialIso c d) where
@@ -152,7 +154,8 @@ private def definedAtLeft [NoMinOrder β] [NoMaxOrder β] [Nonempty β] {c : α 
     rcases hp with rfl | hp
     exacts [hb, f.property p hp]
 
-/-- The colour-preserving finite partial isomorphisms with `b` in their image, a cofinal set. -/
+/-- The colour-preserving finite partial isomorphisms with `b` in their image, a cofinal set when
+`α` is nonempty, without endpoints and densely coloured. -/
 private def definedAtRight [NoMinOrder α] [NoMaxOrder α] [Nonempty α] {c : α → ι} {d : β → ι}
     (hc : ∀ i ⦃a b : α⦄, a < b → ∃ x, a < x ∧ x < b ∧ c x = i) (b : β) :
     Cofinal (ColouredPartialIso c d) where
@@ -229,7 +232,9 @@ theorem Set.OrdConnected.nonempty_orderIso {α β : Type*} [LinearOrder α] [Lin
 
 namespace Order
 
-/-! ### Countable dense orders with an increasing sequence -/
+/-! ### Countable dense orders with an increasing sequence
+
+The pieces of the order, the fibres of `seqPos c`, are computed for strictly increasing `c`. -/
 
 section Sequence
 
@@ -261,8 +266,8 @@ private theorem monotone_seqPos : Monotone (seqPos c) := by
     exact fun ⟨b, hb, hba⟩ => ⟨b, hb, hba.trans_le h⟩
 
 open Classical in
-/-- Every point is an upper bound of the sequence or lies below some term, the first one at
-index `n`; `seqPos` records which. -/
+/-- For strictly increasing `c`, every point is an upper bound of the sequence or lies at or below
+some term, the first one at index `n`; `seqPos` records which. -/
 private theorem seqPos_cases (hc : StrictMono c) (a : α) :
     (a ∈ upperBounds (Set.range c) ∧
       seqPos c a = (⊤, decide (∃ b ∈ upperBounds (Set.range c), b < a))) ∨
@@ -275,7 +280,7 @@ private theorem seqPos_cases (hc : StrictMono c) (a : α) :
   · refine .inl ⟨hc.forall_lt_iff_mem_upperBounds_range.1 fun n => not_le.1 fun h => ha ⟨n, h⟩, ?_⟩
     simp only [seqPos, dite_eq_right ha]
 
-/-- An upper bound of the sequence lies above every term. -/
+/-- An upper bound of a strictly increasing sequence lies strictly above every term. -/
 private theorem not_le_of_mem_upperBounds (hc : StrictMono c) {a : α}
     (ha : a ∈ upperBounds (Set.range c)) (n : ℕ) : ¬a ≤ c n :=
   not_le.2 (hc.forall_lt_iff_mem_upperBounds_range.2 ha n)
@@ -355,7 +360,8 @@ private theorem ordConnected_even (n : ℕ) :
     Set.OrdConnected {a | a < c n ∧ ∀ m < n, c m < a} :=
   ⟨fun _ hx _ hy _ hz => ⟨hz.2.trans_lt hy.1, fun m hm => (hx.2 m hm).trans_le hz.1⟩⟩
 
-/-- Above the earlier terms and below a point `a` above them, there is another such point. -/
+/-- In a dense order without least element, for strictly increasing `c`: above the terms before
+`c n` and below a point `a` above them, there is another such point. -/
 private theorem exists_lt_forall_lt [DenselyOrdered α] [NoMinOrder α] (hc : StrictMono c)
     {n : ℕ} {a : α} (ha : ∀ m < n, c m < a) : ∃ b < a, ∀ m < n, c m < b := by
   rcases n with _ | n
@@ -364,7 +370,8 @@ private theorem exists_lt_forall_lt [DenselyOrdered α] [NoMinOrder α] (hc : St
   · obtain ⟨b, h₁, h₂⟩ := exists_between (ha n n.lt_succ_self)
     exact ⟨b, h₂, fun m hm => (hc.monotone (Nat.lt_succ_iff.1 hm)).trans_lt h₁⟩
 
-/-- The interval below `c n` and above the earlier terms has no endpoints and is nonempty. -/
+/-- In a dense order without least element, for strictly increasing `c`, the interval below `c n`
+and above the earlier terms has no least and no greatest element and is nonempty. -/
 private theorem even_noEndpoints [DenselyOrdered α] [NoMinOrder α] (hc : StrictMono c)
     (n : ℕ) : (∀ a ∈ {a | a < c n ∧ ∀ m < n, c m < a},
       (∃ b ∈ {a | a < c n ∧ ∀ m < n, c m < a}, b < a) ∧
@@ -385,8 +392,9 @@ private theorem ordConnected_top_true :
   ⟨fun _ hx _ _ _ hz => ⟨fun _ hd => (hx.1 hd).trans hz.1,
     let ⟨b, hb, hbx⟩ := hx.2; ⟨b, hb, hbx.trans_le hz.1⟩⟩⟩
 
-/-- The upper bounds of the sequence lying above another upper bound have no endpoints, and
-exist exactly when the sequence is bounded above. -/
+/-- In a dense order without greatest element, the upper bounds of the sequence lying above another
+upper bound have no least and no greatest element, and exist exactly when the sequence is bounded
+above. -/
 private theorem top_true_noEndpoints [DenselyOrdered α] [NoMaxOrder α] :
     (∀ a ∈ {a | a ∈ upperBounds (Set.range c) ∧ ∃ b ∈ upperBounds (Set.range c), b < a},
       (∃ b ∈ {a | a ∈ upperBounds (Set.range c) ∧ ∃ b ∈ upperBounds (Set.range c), b < a},
@@ -403,7 +411,8 @@ private theorem top_true_noEndpoints [DenselyOrdered α] [NoMaxOrder α] :
   · obtain ⟨x, hbx⟩ := exists_gt b
     exact ⟨x, fun _ hd => (hb hd).trans hbx.le, b, hb, hbx⟩
 
-/-- The fibres of `seqPos c` and `seqPos d` are isomorphic when the two sequences are both
+/-- For strictly increasing sequences `c` and `d` in countable dense linear orders without
+endpoints, the fibres of `seqPos c` and `seqPos d` are isomorphic when the two sequences are both
 bounded above or both unbounded, and both have a supremum or both do not. -/
 private theorem nonempty_orderIso_preimage_seqPos [Countable α] [DenselyOrdered α]
     [NoMinOrder α] [NoMaxOrder α] [Countable β] [DenselyOrdered β] [NoMinOrder β] [NoMaxOrder β]

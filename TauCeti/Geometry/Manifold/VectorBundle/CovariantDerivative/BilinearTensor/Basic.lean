@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -35,8 +36,12 @@ For the inner product of a Riemannian bundle the tensor is Mathlib's
 * `CovariantDerivative.derivBilinearTensor_apply`: its value on differentiable sections.
 * `CovariantDerivative.derivBilinearTensor_congr`: `∇b` at a point depends only on the connection on
   sections differentiable there.
+* `CovariantDerivative.derivBilinearTensor_congr_of_eventuallyEq`: `∇b` at a point depends only on
+  `b` near that point.
 * `CovariantDerivative.derivBilinearTensor_eq_zero_iff`: `∇b` vanishes exactly when `∇` satisfies
   the product rule `v (b(σ, τ)) = b(∇_v σ, τ) + b(σ, ∇_v τ)`.
+* `CovariantDerivative.preservesPairing_iff_derivBilinearTensor_eq_zero`: `∇b` vanishes exactly when
+  `∇` preserves the pairing `b` (`CovariantDerivative.PreservesPairing`).
 * `CovariantDerivative.derivBilinearTensor_apply_eq_smul_swap`: if `b(v, w) = c b(w, v)` for a
   constant `c`, then `∇b` has the same property. In particular `∇b` is symmetric, respectively
   skew-symmetric, when `b` is (`CovariantDerivative.derivBilinearTensor_apply_comm`,
@@ -62,7 +67,7 @@ For the inner product of a Riemannian bundle the tensor is Mathlib's
 public section
 
 open Bundle FiberBundle
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 noncomputable section
 
@@ -205,6 +210,25 @@ theorem derivBilinearTensor_congr {cov' : CovariantDerivative I F V}
       h (mdifferentiableAt_extend I F σ₀), h (mdifferentiableAt_extend I F τ₀)]
   · rw [cov.derivBilinearTensor_eq_zero_of_not hb, cov'.derivBilinearTensor_eq_zero_of_not hb]
 
+/-- The covariant derivative of a field of bilinear forms at `x` depends only on the field near
+`x`. -/
+theorem derivBilinearTensor_congr_of_eventuallyEq {b' : (x : M) → V x →L[ℝ] V x →L[ℝ] ℝ}
+    (h : ∀ᶠ y in 𝓝 x, b y = b' y) :
+    cov.derivBilinearTensor b x = cov.derivBilinearTensor b' x := by
+  have hpair (σ τ : Π x : M, V x) :
+      (fun y ↦ b y (σ y) (τ y)) =ᶠ[𝓝 x] fun y ↦ b' y (σ y) (τ y) :=
+    h.mono fun y hy ↦ by simp only [hy]
+  by_cases hb : ∀ ⦃σ τ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (fun y ↦ b y (σ y) (τ y)) x
+  · ext σ₀ τ₀ v
+    rw [cov.derivBilinearTensor_apply_eq_extend hb,
+      cov.derivBilinearTensor_apply_eq_extend fun σ τ hσ hτ ↦
+        (hb hσ hτ).congr_of_eventuallyEq (hpair σ τ).symm,
+      (hpair _ _).mvfderiv_eq, h.self_of_nhds]
+  · rw [cov.derivBilinearTensor_eq_zero_of_not hb,
+      cov.derivBilinearTensor_eq_zero_of_not fun hb' ↦ hb fun σ τ hσ hτ ↦
+        (hb' hσ hτ).congr_of_eventuallyEq (hpair σ τ)]
+
 /-- If a field of bilinear forms satisfies `b(v, w) = c b(w, v)` for a constant `c`, so does its
 covariant derivative in its two fibre arguments. -/
 theorem derivBilinearTensor_apply_eq_smul_swap (c : ℝ) (h : ∀ y (v w : V y), b y v w = c * b y w v)
@@ -276,6 +300,18 @@ theorem derivBilinearTensor_eq_zero_iff
     rw [cov.derivBilinearTensor_apply_eq_extend (hb x),
       h (mdifferentiableAt_extend I F σ₀) (mdifferentiableAt_extend I F τ₀) v]
     simp
+
+/-- For a field `b` of continuous bilinear forms that pairs differentiable sections to
+differentiable functions, `∇` preserves the pairing `b` exactly when `∇b = 0`. -/
+theorem preservesPairing_iff_derivBilinearTensor_eq_zero
+    (hb : ∀ x ⦃σ τ : Π x : M, V x⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (fun y ↦ b y (σ y) (τ y)) x) :
+    cov.PreservesPairing (fun x ↦ (b x).toBilinForm) ↔ ∀ x, cov.derivBilinearTensor b x = 0 := by
+  rw [cov.derivBilinearTensor_eq_zero_iff hb]
+  refine ⟨fun h x σ τ hσ hτ v ↦ ?_, fun h ↦ ⟨fun x σ τ hσ hτ ↦ ?_, fun x σ τ hσ hτ v ↦ ?_⟩⟩
+  · simpa only [ContinuousLinearMap.toBilinForm_apply] using h.mvfderiv_eq hσ hτ v
+  · simpa only [ContinuousLinearMap.toBilinForm_apply] using hb x hσ hτ
+  · simpa only [ContinuousLinearMap.toBilinForm_apply] using h hσ hτ v
 
 /-- The pairing `y ↦ (∇_{X y} b)(σ y, τ y)` of the covariant derivative of a `C^(n + 1)` field of
 bilinear forms with `C^(n + 1)` sections and a `C^n` vector field, for a `C^n` connection, is `C^n`.

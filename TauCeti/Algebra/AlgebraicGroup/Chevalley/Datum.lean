@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgeb
 public import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.Algebra.Lie.Sl2.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.RingTheory.Localization.Module.Basis
 
 /-!
 # Chevalley data and their group schemes
@@ -223,13 +224,23 @@ theorem span_range_coordinateWeight_eq_top :
 
 /-! ## The roots in the weight lattice -/
 
+/-- The root lattice is contained in the weight lattice of every Chevalley datum. -/
+theorem rootSpan_le_weightLattice :
+    (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤ D.weightLattice :=
+  rootSpan_le_span_weight ht D.representation D.lattice D.representation_mem_lattice D.basis
+    D.weight D.injective_representation_ι D.span_lattice_eq_top D.isCartanWeightVector_basis
+
 /-- **Every root lies in the weight lattice.** A faithful representation sees every simple root as
 a difference of two of its weights, and the simple roots span the root lattice. -/
 theorem root_mem_weightLattice (γ : Fin t.numRoots) :
     (t.simplyConnectedRootDatum ht).root γ ∈ D.weightLattice :=
-  rootSpan_le_span_weight ht D.representation D.lattice D.representation_mem_lattice D.basis
-    D.weight D.injective_representation_ι D.span_lattice_eq_top D.isCartanWeightVector_basis
-    (Submodule.subset_span ⟨γ, rfl⟩)
+  D.rootSpan_le_weightLattice (Submodule.subset_span ⟨γ, rfl⟩)
+
+/-- If the roots span the full character lattice, every datum has full weight lattice. -/
+theorem weightLattice_eq_top_of_span_range_root_eq_top
+    (h : Submodule.span ℤ (Set.range (t.simplyConnectedRootDatum ht).root) = ⊤) :
+    D.weightLattice = ⊤ :=
+  top_unique (h.ge.trans D.rootSpan_le_weightLattice)
 
 /-- The weights of a faithful Chevalley datum detect the Weyl group, even when they generate
 only a proper sublattice of the full weight lattice. -/
@@ -340,10 +351,7 @@ noncomputable def weightLatticeQuotientEquiv :
         ((t.simplyConnectedRootDatum ht).rootSpan ℤ).comap D.weightLattice.subtype) ≃ₗ[ℤ]
       ((Fin t.rank → ℤ) ⧸ Submodule.span ℤ (Set.range D.coordinateRoot)) :=
   Submodule.Quotient.equiv _ _ D.weightLatticeBasis.equivFun (by
-    have hle : (t.simplyConnectedRootDatum ht).rootSpan ℤ ≤ D.weightLattice := by
-      rw [RootPairing.rootSpan, Submodule.span_le]
-      rintro _ ⟨γ, rfl⟩
-      exact D.root_mem_weightLattice γ
+    have hle := D.rootSpan_le_weightLattice
     have hcomap :
         ((t.simplyConnectedRootDatum ht).rootSpan ℤ).comap D.weightLattice.subtype =
           Submodule.span ℤ
@@ -387,6 +395,24 @@ theorem span_range_basis_eq_top :
   rw [AddMonoidHom.coe_toIntLinearMap, AddSubgroup.coe_subtype, Subtype.range_coe,
     D.span_lattice_eq_top] at h
   exact h.symm
+
+/-- **The weight basis as a rational basis of the representation space.** -/
+noncomputable def rationalBasis : Module.Basis (Fin D.dim) ℚ D.carrier :=
+  D.basis.ofFractionRingOfSpan D.lattice.subtype.toIntLinearMap
+    D.lattice.subtype_injective <| by
+    rw [AddMonoidHom.coe_toIntLinearMap, AddSubgroup.coe_subtype, Subtype.range_coe,
+      D.span_lattice_eq_top]
+
+/-- The vectors of the rational basis are the vectors of the weight basis. -/
+@[simp]
+theorem rationalBasis_apply (j : Fin D.dim) : D.rationalBasis j = (D.basis j : D.carrier) :=
+  D.basis.ofFractionRingOfSpan_apply D.lattice.subtype.toIntLinearMap _ _ j
+
+/-- On the lattice, the rational coordinates are the integral coordinates in the weight basis. -/
+@[simp]
+theorem rationalBasis_repr_coe (m : D.lattice) (j : Fin D.dim) :
+    D.rationalBasis.repr (m : D.carrier) j = (D.basis.repr m j : ℚ) :=
+  D.basis.ofFractionRingOfSpan_repr_apply D.lattice.subtype.toIntLinearMap _ _ m j
 
 /-- **The numbered root generators act nilpotently.** Each of them raises weights by a nonzero
 root, and the representation is spanned by finitely many weight vectors. -/

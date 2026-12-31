@@ -40,6 +40,8 @@ of a local field inside a separable closure along their isomorphism classes.
   separable and `Ω` separably closed, the same product is `[E : K]`.
 * `IntermediateField.setOf_isomorphic_eq_singleton_of_normal`: a normal intermediate field
   is `K`-isomorphic to no other intermediate field.
+* `IntermediateField.exists_superset_subset_existsUnique_algEquiv`: extend a partial choice of
+  representatives within a given set of intermediate fields.
 * `IntermediateField.exists_subset_existsUnique_algEquiv`: every set of intermediate fields has a
   subset containing a unique `K`-isomorphic representative of each of its members.
 * `IntermediateField.eq_bot_of_algEquiv_bot` and `IntermediateField.eq_top_of_algEquiv_top`: an
@@ -152,20 +154,28 @@ theorem mk_algEquivSetoid_eq_iff {M N : IntermediateField K Ω} :
       Nonempty (M ≃ₐ[K] N) :=
   Quotient.eq
 
+/-- A pairwise nonisomorphic subset `S` of `A` extends within `A` to a set containing exactly
+one representative of each `K`-isomorphism class in `A`. -/
+theorem exists_superset_subset_existsUnique_algEquiv {S A : Set (IntermediateField K Ω)}
+    (hS : S ⊆ A) (hpair : ∀ E ∈ S, ∀ F ∈ S, Nonempty (E ≃ₐ[K] F) → E = F) :
+    ∃ R ⊇ S, R ⊆ A ∧ ∀ L ∈ A, ∃! M, M ∈ R ∧ Nonempty (L ≃ₐ[K] M) := by
+  let q := Quotient.mk (algEquivSetoid K Ω)
+  have hinj : Set.InjOn q S := fun E hE F hF he ↦
+    hpair E hE F hF (mk_algEquivSetoid_eq_iff.mp he)
+  obtain ⟨R, hSR, hRA, himage, hR⟩ := hinj.exists_subset_injOn_subset_range_eq hS
+  refine ⟨R, hSR, hRA, fun L hL ↦ ?_⟩
+  have h : q L ∈ q '' R := himage.symm ▸ Set.mem_image_of_mem q hL
+  obtain ⟨M, hM, he⟩ := h
+  refine ⟨M, ⟨hM, mk_algEquivSetoid_eq_iff.mp he.symm⟩, ?_⟩
+  rintro N ⟨hN, hLN⟩
+  exact hR hN hM ((mk_algEquivSetoid_eq_iff.mpr hLN).symm.trans he.symm)
+
 /-- Every set `S` of intermediate fields of `Ω / K` has a subset `R ⊆ S` containing a unique
 `K`-isomorphic representative of each member of `S`. -/
 theorem exists_subset_existsUnique_algEquiv (S : Set (IntermediateField K Ω)) :
     ∃ R ⊆ S, ∀ L ∈ S, ∃! M, M ∈ R ∧ Nonempty (L ≃ₐ[K] M) := by
-  let s : Setoid S := (algEquivSetoid K Ω).comap Subtype.val
-  refine ⟨Set.range fun c : Quotient s ↦ (c.out : IntermediateField K Ω), ?_,
-    fun L hL ↦ ⟨(Quotient.mk s ⟨L, hL⟩).out,
-      ⟨⟨_, rfl⟩, Setoid.symm' s (Quotient.mk_out (s := s) ⟨L, hL⟩)⟩, ?_⟩⟩
-  · rintro _ ⟨c, rfl⟩
-    exact c.out.property
-  · rintro _ ⟨⟨c, rfl⟩, he⟩
-    have hc : c = Quotient.mk s ⟨L, hL⟩ := by
-      rw [← Quotient.out_eq c]
-      exact Quotient.sound (Setoid.symm' s he)
-    rw [hc]
+  obtain ⟨R, _, hR⟩ := exists_superset_subset_existsUnique_algEquiv (Set.empty_subset S)
+    (by simp)
+  exact ⟨R, hR⟩
 
 end IntermediateField

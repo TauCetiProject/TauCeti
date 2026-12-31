@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Twist
 
+import TauCeti.Algebra.Subalgebra.Center.Basic
+
 /-!
 # Coherent twists of strict central-character modules
 
@@ -15,7 +17,8 @@ An action by continuous algebra automorphisms preserving a central character act
 strict discrete module fiber. The action uses restriction through the inverse automorphism.
 Its unit and product comparisons are inherited from native restriction of scalars, not chosen
 independently: both directions have identity underlying maps. In particular, a center-fixing
-action preserves every character fiber.
+action preserves every character fiber. The structure cells of the pseudofunctor classifying the
+action are these same comparisons.
 
 The construction consumes `discreteCentralCharacterModules` and its single-automorphism
 transport theorem. Coherence comes from `MonoidHom.restrictScalarsMonoidalLeftAction` and the
@@ -33,7 +36,7 @@ public section
 
 universe v u
 
-open CategoryTheory MonoidalCategory MonoidalLeftAction
+open CategoryTheory Bicategory MonoidalCategory MonoidalLeftAction
 
 namespace MonoidHom
 
@@ -64,16 +67,9 @@ lemma isStableUnderLeftAction_discreteCentralCharacterModules_of_centerFixed
     (hz : ∀ h (z : Subalgebra.center R A), a h (z : A) = z) :
     letI := restrictScalarsMonoidalLeftAction.{v}
       ((MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A).comp a)
-    (TauCeti.discreteCentralCharacterModules.{v} χ).IsStableUnderLeftAction (Discrete H) := by
-  apply a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha
-  intro h
-  apply AlgHom.ext
-  intro z
-  have hcenter : Subalgebra.centerCongr (a h).symm z = z := by
-    apply Subtype.ext
-    rw [Subalgebra.centerCongr_symm_apply_coe]
-    exact (AlgEquiv.symm_apply_eq (a h)).mpr (hz h z).symm
-  exact congrArg χ hcenter
+    (TauCeti.discreteCentralCharacterModules.{v} χ).IsStableUnderLeftAction (Discrete H) :=
+  a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha fun h ↦
+    Subalgebra.comp_centerCongr_symm_of_forall_apply_eq (hz h) χ
 
 variable (ha : ∀ h, Continuous (a h).symm)
   (hχ : ∀ h, χ.comp (Subalgebra.centerCongr (a h).symm).toAlgHom = χ)
@@ -85,6 +81,18 @@ native action on all modules, so its unit and associator have identity underlyin
 noncomputable def discreteCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete H)
       (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory :=
+  letI := restrictScalarsMonoidalLeftAction.{v}
+    ((MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A).comp a)
+  letI := a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha hχ
+  inferInstance
+
+/-- The coherent twisting action on a strict discrete character fiber preserves the finitely
+generated modules, so it restricts to the full subcategory of finitely generated modules in the
+fiber. -/
+instance isStableUnderLeftAction_isFG_discreteCentralCharacterModules :
+    letI := a.discreteCentralCharacterMonoidalLeftAction.{v} χ ha hχ
+    ((ModuleCat.isFG.{v} A).inverseImage
+      (TauCeti.discreteCentralCharacterModules.{v} χ).ι).IsStableUnderLeftAction (Discrete H) :=
   letI := restrictScalarsMonoidalLeftAction.{v}
     ((MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A).comp a)
   letI := a.isStableUnderLeftAction_discreteCentralCharacterModules χ ha hχ
@@ -135,6 +143,44 @@ lemma discreteCentralCharacterMonoidalLeftAction_assoc (g h : H)
         (a (g * h)).symm.toRingHom
         (by ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj :=
   (rfl)
+
+/-- The twisting action on the strict character fiber of `χ`, as a pseudofunctor on the one-object
+category of `H`: the classifying pseudofunctor of `discreteCentralCharacterMonoidalLeftAction`. -/
+noncomputable abbrev discreteCentralCharacterPseudofunctor : LocallyDiscrete (SingleObj H) ⥤ᵖ Cat :=
+  letI := a.discreteCentralCharacterMonoidalLeftAction.{v} χ ha hχ
+  pseudofunctor H (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory
+
+/-- The unit comparison of the pseudofunctor classifying the action on the fiber is precisely the
+lift of the native unit cell. -/
+lemma discreteCentralCharacterPseudofunctor_mapId_app
+    (x : LocallyDiscrete (SingleObj H))
+    (M : (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory) :
+    (TauCeti.discreteCentralCharacterModules χ).ι.mapIso
+        ((Cat.Hom.toNatIso
+          ((a.discreteCentralCharacterPseudofunctor.{v} χ ha hχ).mapId x)).app M) =
+      ModuleCat.restrictScalarsId'App (a 1).symm.toRingHom
+        (by ext; simp [← AlgEquiv.aut_inv]) M.obj :=
+  letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
+  Iso.ext <| (congrArg (TauCeti.discreteCentralCharacterModules χ).ι.map
+    (pseudofunctor_mapId_hom_toNatTrans_app x M)).trans
+      (congrArg Iso.hom (a.discreteCentralCharacterMonoidalLeftAction_unit χ ha hχ M))
+
+/-- The composition comparison at `g ≫ h`, which is the product `h * g`, of the pseudofunctor
+classifying the action on the fiber is precisely the lift of native scalar-restriction
+composition. -/
+lemma discreteCentralCharacterPseudofunctor_mapComp_app
+    {x y z : LocallyDiscrete (SingleObj H)} (g : x ⟶ y) (h : y ⟶ z)
+    (M : (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory) :
+    (TauCeti.discreteCentralCharacterModules χ).ι.mapIso
+        ((Cat.Hom.toNatIso
+          ((a.discreteCentralCharacterPseudofunctor.{v} χ ha hχ).mapComp g h)).app M) =
+      ModuleCat.restrictScalarsComp'App (a h.as).symm.toRingHom (a g.as).symm.toRingHom
+        (a (h.as * g.as)).symm.toRingHom
+        (by ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj :=
+  letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
+  Iso.ext <| (congrArg (TauCeti.discreteCentralCharacterModules χ).ι.map
+    (pseudofunctor_mapComp_hom_toNatTrans_app g h M)).trans
+      (congrArg Iso.hom (a.discreteCentralCharacterMonoidalLeftAction_assoc χ ha hχ h.as g.as M))
 
 /-- The inclusion of the strict character fiber is equivariant for the fixed twist actions. -/
 noncomputable instance leftLinearInclusionDiscreteCentralCharacterMonoidalLeftAction :

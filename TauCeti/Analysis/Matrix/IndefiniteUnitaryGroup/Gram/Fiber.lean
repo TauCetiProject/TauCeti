@@ -176,13 +176,6 @@ variable {r : ℕ} {A : Matrix (Fin r) (Fin r) ℂ}
   [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)]
 
 omit [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)] in
-/-- The constant `(2 ^ r |det A| ^ (2 r))⁻¹` of the polar formula is finite. -/
-private theorem inv_two_pow_mul_enorm_det_pow_ne_top (hA' : IsUnit A) :
-    (2 ^ r * ‖A.det‖ₑ ^ (2 * r))⁻¹ ≠ ∞ :=
-  ENNReal.inv_ne_top.2 (mul_ne_zero (by simp)
-    (pow_ne_zero _ (eNorm_ne_zero.2 ((isUnit_iff_isUnit_det A).1 hA').ne_zero)))
-
-omit [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)] in
 /-- For an involution `A`, `|det A| = 1`, so the constant of the polar formula is `2 ^ (-r)`. -/
 private theorem inv_two_pow_mul_enorm_det_pow_of_mul_self_eq_one (hAA : A * A = 1) :
     (2 ^ r * ‖A.det‖ₑ ^ (2 * r))⁻¹ = (2 ^ r)⁻¹ := by
@@ -245,7 +238,6 @@ theorem le_smul_cayleyMeasure_of_isLeFiberMeasure (hA : A.IsHermitian) (hA' : Is
   have hemb := isClosedEmbedding_val (R := ℂ) hA'
   have : TopologicalSpace.PseudoMetrizableSpace (unitaryGroupOf A) :=
     hemb.isInducing.pseudoMetrizableSpace
-  have : LocallyCompactSpace (unitaryGroupOf A) := hemb.locallyCompactSpace
   have : SecondCountableTopology (unitaryGroupOf A) := hemb.isEmbedding.secondCountableTopology
   have := isHaarMeasure_cayleyMeasure (skewHermitianLebesgue r) hA hA'
   have hc := inv_two_pow_mul_enorm_det_pow_ne_top hA'

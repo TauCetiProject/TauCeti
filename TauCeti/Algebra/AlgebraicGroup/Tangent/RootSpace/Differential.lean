@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 
 /-!
 # Adjoint weight vectors shift the weights of a representation
@@ -31,6 +34,11 @@ commutative group, and `V` any comodule, of any rank.
 * `Derivation.map_differential_weightSpace_le`: the same statement for the weight submodules.
 * `Derivation.differential_mem_weightSpace_of_mem_adjointWeightSpace_one`: a vector of the
   trivial adjoint weight space preserves every weight space.
+* `Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace` and
+  `Derivation.lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace`: a tangent vector
+  of a diagonalizable group acts on an adjoint weight space through the differential of its weight.
+* `Derivation.exists_forall_lie_eq_apply_smul`: for every additive function `c` on the characters,
+  some vector of `𝔤` acts on the weight space of each character `χ` by the scalar `c χ`.
 
 ## References
 
@@ -89,5 +97,65 @@ theorem differential_mem_weightSpace_of_mem_adjointWeightSpace_one
         (cotangentLinearEquiv (R := R) (A := H) (B := R) x) v ∈
       DiagonalizableGroup.weightSpace V π.toCoalgHom μ := by
   simpa only [mul_one] using differential_mem_weightSpace_mul hx hv
+
+section Bracket
+
+universe u
+
+variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
+variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
+variable {M : Type*} [CommGroup M]
+
+attribute [local instance] adjointComodule
+
+/-- A tangent vector coming from a diagonalizable group brackets with an adjoint weight vector
+through the differential of its weight. -/
+theorem lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace
+    {π : H →ₐc[R] MonoidAlgebra R M}
+    (e : Derivation R (MonoidAlgebra R M) (Bialgebra.CounitAlgebra R (MonoidAlgebra R M) R))
+    {α : M} {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) :
+    ⁅cotangentDualLieEquiv.symm (derivationComp (B := R) π e), x⁆ =
+      Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R M) R
+        (e (MonoidAlgebra.single α 1)) • x := by
+  rw [← differential_adjointComodule]
+  exact DiagonalizableGroup.differential_of_mem_weightSpace _ π e
+    ((adjointWeightSpace_eq_weightSpace π α).le hx)
+
+/-- The bracket formula `[dπ(e), x] = α(e) • x` for an adjoint weight vector `x` of weight `α`, in
+the derivation model of the Lie algebra. -/
+theorem lie_derivationComp_cotangentLinearEquiv_of_mem_adjointWeightSpace
+    {π : H →ₐc[R] MonoidAlgebra R M}
+    (e : Derivation R (MonoidAlgebra R M) (Bialgebra.CounitAlgebra R (MonoidAlgebra R M) R))
+    {α : M} {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α) :
+    ⁅derivationComp (B := R) π e, cotangentLinearEquiv (B := R) x⁆ =
+      Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R M) R
+        (e (MonoidAlgebra.single α 1)) • cotangentLinearEquiv (B := R) x := by
+  have h := congrArg (cotangentDualLieEquiv (R := R) (H := H))
+    (lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx)
+  rw [LieEquiv.map_lie, LieEquiv.apply_symm_apply, cotangentDualLieEquiv_apply,
+    cotangentDualLieEquiv_apply] at h
+  exact h.trans ((cotangentLinearEquiv (R := R) (A := H) (B := R)).map_smul _ x)
+
+/-- **Every additive function on the character group of a diagonalizable group is the action of a
+vector of the Lie algebra.** Let `π` be the coordinate morphism of a homomorphism `D(A) → G`, with
+the character group `A` written additively, and let `c` be a homomorphism from `A` to the additive
+group of `R`. Some vector of the Lie algebra of `G` acts on the adjoint weight space of each
+character `χ` by the scalar `c χ`. -/
+theorem exists_forall_lie_eq_apply_smul {A : Type*} [AddCommGroup A]
+    (π : H →ₐc[R] MonoidAlgebra R (Multiplicative A)) (c : A →+ R) :
+    ∃ h : Module.Dual R (Bialgebra.CotangentSpace R H),
+      ∀ χ, ∀ x ∈ adjointWeightSpace π (Multiplicative.ofAdd χ), ⁅h, x⁆ = c χ • x := by
+  -- The cotangent space of `D(A)` is `R ⊗[ℤ] A`, so `c` extends to a linear functional on it.
+  let f : Module.Dual R (Bialgebra.CotangentSpace R (MonoidAlgebra R (Multiplicative A))) :=
+    c.toMultiplicative.toAdditiveLeft.toIntLinearMap.liftBaseChange R ∘ₗ
+      (DiagonalizableGroup.cotangentSpaceEquiv R (Multiplicative A)).symm.toLinearMap
+  refine ⟨cotangentDualLieEquiv.symm (derivationComp (B := R) π (cotangentLinearEquiv f)),
+    fun χ x hx ↦ ?_⟩
+  rw [lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace _ hx,
+    algEquivSelf_cotangentLinearEquiv_apply]
+  simp [f]
+
+end Bracket
 
 end Derivation

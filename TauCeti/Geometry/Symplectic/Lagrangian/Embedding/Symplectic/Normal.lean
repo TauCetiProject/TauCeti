@@ -398,6 +398,19 @@ theorem symplecticTangentialPart_symplecticNormalRepresentative [FiniteDimension
   apply f.isImmersion.mfderiv_injective hn x
   simp [mfderiv_symplecticTangentialPart f h x hn]
 
+omit [FiniteDimensional ℝ V] in
+/-- The tangential part of a vector `σ`-orthogonal to the tangent space of the submanifold is
+zero. -/
+theorem symplecticTangentialPart_eq_zero (f : SmoothEmbedding I J n M N) {x : M}
+    {v : TangentSpace J (f x)}
+    (hv : ∀ u, SmoothBundleForm.eval₂ σ (f x) (mfderiv I J f x u) v = 0) :
+    symplecticTangentialPart σ f x v = 0 := by
+  -- The pairings `σ(v, df_x ·)`, which the tangential part inverts, vanish.
+  have h : (flat σ (f x) v).comp (mfderiv I J f x) = 0 := ContinuousLinearMap.ext fun u ↦ by
+    simp only [ContinuousLinearMap.comp_apply, flat_apply, SmoothBundleForm.eval₂_swap σ (f x) v,
+      hv, neg_zero, zero_apply]
+  rw [symplecticTangentialPart_apply, h, map_zero]
+
 end Pointwise
 
 /-! ### The normal symplectic form -/

@@ -7,18 +7,19 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Topology.Covering.SimplyConnected
 
 /-!
 # Periodic sections of translation-invariant coverings
 
 Let `V` be a topological group which is simply connected and locally path-connected, such as a
 finite-dimensional real vector space, and let `E ⊆ V × Y` be a set whose projection `E → V` to the
-first factor is a covering map. By the lifting criterion
-(`IsCoveringMap.existsUnique_continuousMap_lifts`), the identity of `V` lifts through every point
-of `E`: every point of `E` lies on the graph of a continuous map `g : V → Y` whose graph is
-contained in `E` (`IsCoveringMap.exists_continuous_forall_prodMk_mem`), and two such maps that
-agree at one point are equal (`IsCoveringMap.eq_of_forall_prodMk_mem`). So `E` is the disjoint
-union of the graphs of these global sections, one through each point of a fibre.
+first factor is a covering map. This covering has a continuous section through every point of `E`
+(`IsCoveringMap.exists_rightInverse_of_simplyConnectedSpace`): every point of `E` lies on the graph
+of a continuous map `g : V → Y` whose graph is contained in `E`
+(`IsCoveringMap.exists_continuous_forall_prodMk_mem`), and two such maps that agree at one point
+are equal (`IsCoveringMap.eq_of_forall_prodMk_mem`). So `E` is the disjoint union of the graphs of
+these global sections, one through each point of a fibre.
 
 Suppose that `E` is moreover invariant under the translations of the base by a subgroup `Λ ≤ V`,
 and that one fibre of `E` is finite. Translating a section by `ω ∈ Λ` gives another section, and
@@ -63,10 +64,9 @@ every point `q ∈ E` lies on the graph of a continuous map `g : V → Y` whose 
 theorem exists_continuous_forall_prodMk_mem [SimplyConnectedSpace V]
     [LocallyPathConnectedSpace V] (hE : IsCoveringMap fun q : E ↦ (q : V × Y).1) {q : V × Y}
     (hq : q ∈ E) : ∃ g : V → Y, Continuous g ∧ (∀ x, (x, g x) ∈ E) ∧ g q.1 = q.2 := by
-  obtain ⟨F, ⟨hF₀, hF⟩, -⟩ :=
-    hE.existsUnique_continuousMap_lifts (ContinuousMap.id V) q.1 ⟨q, hq⟩ rfl
-  -- The lift `F` of the identity is a section, so `F x` is the point of `E` over `x`.
-  have hx (x : V) : (x, ((F x : E) : V × Y).2) = F x := Prod.ext (congrFun hF x).symm rfl
+  obtain ⟨F, hFc, hF, hF₀⟩ := hE.exists_rightInverse_of_simplyConnectedSpace ⟨q, hq⟩
+  -- As `F` is a section, `F x` is the point of `E` over `x`.
+  have hx (x : V) : (x, ((F x : E) : V × Y).2) = F x := Prod.ext (hF x).symm rfl
   refine ⟨fun x ↦ ((F x : E) : V × Y).2, by fun_prop, fun x ↦ hx x ▸ (F x).property, ?_⟩
   simp [hF₀]
 

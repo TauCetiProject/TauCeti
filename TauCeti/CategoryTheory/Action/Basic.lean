@@ -67,7 +67,16 @@ theorem Action.Hom.toMulActionHom_apply {X Y : Action (Type u) G} (f : X ⟶ Y) 
     f.toMulActionHom x = f.hom x :=
   (rfl)
 
+/-- The equivariant map of a composite applies the two underlying maps in order. -/
+theorem Action.Hom.toMulActionHom_comp_apply {X Y Z : Action (Type u) G}
+    (p : X ⟶ Y) (f : Y ⟶ Z) (x : X.V) :
+    (p ≫ f).toMulActionHom x = f.toMulActionHom (p.toMulActionHom x) := by
+  -- Composition in the action category composes the underlying functions.
+  rfl
+
 /-- A `G`-map of underlying sets as a map of `G`-sets. -/
+-- PointDescent uses this conversion on underlying functions by reduction.
+@[expose]
 def Action.Hom.ofMulActionHom {X Y : Action (Type u) G} (φ : X.V →[G] Y.V) : X ⟶ Y where
   hom := TypeCat.ofHom fun x ↦ φ x
   comm g := ConcreteCategory.hom_ext _ _ fun x ↦ φ.map_smul' g x

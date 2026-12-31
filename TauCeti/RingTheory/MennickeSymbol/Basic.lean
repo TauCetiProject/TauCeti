@@ -24,7 +24,9 @@ symbol** on `W(A, I)` with values in a group `C` is a map `(a, b) ↦ [b/a]` sat
 * `[b₁ b₂ / a] = [b₁/a] [b₂/a]` whenever `(a, b₁)` and `(a, b₂)` lie in `W(A, I)`.
 
 The two moves are deliberately asymmetric: the first, which changes `b` by a multiple of `a`,
-only allows coefficients in `I`. The normalization `[0/1] = 1` follows from multiplicativity.
+only allows coefficients in `I`. This is no restriction between two pairs of `W(A, I)`: if `(a, b)`
+and `(a, b')` lie in `W(A, I)` and `b' - b = t a`, then `t ∈ I` because `a ≡ 1` modulo `I`, so
+`[b/a]` depends only on `b` modulo `a`. The normalization `[0/1] = 1` follows from multiplicativity.
 Mennicke symbols are the rank-two shadow of the relative elementary subgroups: Bass, Milnor and
 Serre show that for `n ≥ 3`, sending `(a, b) ∈ W(A, I)` to the class in `SLₙ(A, I) / Eₙ(A, I)` of
 the block sum `[[a, b], [c, d]] ⊕ 1ₙ₋₂`, for any `[[a, b], [c, d]] ∈ SL₂(A, I)` with first row
@@ -50,6 +52,8 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
   the pairs `(a, b + t a)`, `(a + t b, b)` and `(a, b₁ b₂)` entering the Mennicke relations.
 * `Ideal.MennickePair.mulOneSub`: the pair `(a, b (1 - a))` attached to `a ≡ 1` modulo `I` and
   `b` coprime to `a`.
+* `Ideal.MennickePair.ofSpanSingleton`: the pair `(a, i s)` of level `(i)`, for `a ≡ 1` modulo `i`
+  and `s` coprime to `a`.
 * `Ideal.MennickePair.map`: the pair map induced by a ring homomorphism.
 * `Ideal.IsMennickeSymbol`: the Mennicke relations for a map `W(A, I) → C`.
 * `Ideal.MennickeGroup`: the universal Mennicke group `C_I`, with generators
@@ -68,11 +72,18 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
 * `Ideal.IsMennickeSymbol.map_eq_one_of_isUnit_fst`: `[b/a] = 1` when `a` is a unit.
 * `Ideal.IsMennickeSymbol.map_eq_one_of_dvd_fst_sub`,
   `Ideal.IsMennickeSymbol.map_eq_one_of_dvd_snd_sub`: near-unit pairs have trivial symbol.
+* `Ideal.IsMennickeSymbol.map_eq_of_dvd_snd_sub`: `[b'/a] = [b/a]` when `b' ≡ b` modulo `a`.
+* `Ideal.IsMennickeSymbol.map_eq_pow_of_snd_eq_pow`: `[bⁿ/a] = [b/a]ⁿ`.
+* `Ideal.IsMennickeSymbol.pow_eq_one_of_dvd_snd_pow_sub_one`: `[b/a]ⁿ = 1` when `bⁿ ≡ 1`
+  modulo `a`.
 * `Ideal.IsMennickeSymbol.map_mul_map_eq_one`: `[b/a] [c/a] = 1` whenever `a d - b c` is a unit.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_one_sub`: `[b (1 - a) / a] = [b/a]`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_dvd`: `[b c / a] = [b/a]` for `c ∈ I` with
   `a ≡ 1` modulo `c`.
-* `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_neg`: `[-b/a] = [b/a]`.
+* `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_one_sub_eq_mul`: `[b t / a] = [b/a]` when
+  `1 - a = t r` with `r ∈ I`.
+* `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_isUnit`: `[b u / a] = [b/a]` for a unit `u`; in
+  particular `[-b/a] = [b/a]` (`Ideal.IsMennickeSymbol.map_eq_of_snd_eq_neg`).
 * `Ideal.MennickeGroup.subsingleton_iff`: `C_I` is trivial exactly when every generator is.
 * `Ideal.MennickeGroup.subsingleton_bot`: the universal group of the zero ideal is trivial.
 * `Ideal.IsMennickeSymbol.map_eq_one_of_euclideanDomain`,
@@ -195,6 +206,27 @@ theorem mulOneSub_fst {a b : A} (ha : a - 1 ∈ I) (hb : IsCoprime a b) :
 @[simp]
 theorem mulOneSub_snd {a b : A} (ha : a - 1 ∈ I) (hb : IsCoprime a b) :
     (mulOneSub ha hb).snd = b * (1 - a) :=
+  (rfl)
+
+/-- The pair `(a, i s)` of principal level `(i)`, for `a ≡ 1` modulo `i` and `s` coprime to `a`. -/
+def ofSpanSingleton {i a s : A} (ha : a - 1 ∈ span {i}) (hs : IsCoprime a s) :
+    MennickePair (span {i}) where
+  fst := a
+  snd := i * s
+  fst_sub_one_mem := ha
+  snd_mem := Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self i)
+  isCoprime := by
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1 ha
+    exact IsCoprime.mul_right ⟨1, -c, by linear_combination hc⟩ hs
+
+@[simp]
+theorem ofSpanSingleton_fst {i a s : A} (ha : a - 1 ∈ span {i}) (hs : IsCoprime a s) :
+    (ofSpanSingleton ha hs).fst = a :=
+  (rfl)
+
+@[simp]
+theorem ofSpanSingleton_snd {i a s : A} (ha : a - 1 ∈ span {i}) (hs : IsCoprime a s) :
+    (ofSpanSingleton ha hs).snd = i * s :=
   (rfl)
 
 /-- The pair map `W(A, I) → W(B, J)` induced by a ring homomorphism `f : A →+* B` carrying `I`
@@ -322,21 +354,55 @@ theorem map_eq_one_of_dvd_fst_sub (hs : IsMennickeSymbol s) {p : MennickePair I}
   simp only [MennickePair.shiftFst_fst]
   linear_combination hk
 
+/-- **The symbol depends only on `b` modulo `a`**: if `a ∣ b' - b`, then `[b'/a] = [b/a]`. The
+quotient `t` need not lie in `I`, but `t a = b' - b` does and `a ≡ 1` modulo `I`, so `t ∈ I`. -/
+theorem map_eq_of_dvd_snd_sub (hs : IsMennickeSymbol s) {p q : MennickePair I}
+    (hfst : q.fst = p.fst) (hdvd : p.fst ∣ q.snd - p.snd) : s q = s p := by
+  obtain ⟨t, ht⟩ := hdvd
+  refine hs.map_eq_of_snd_eq (t := t) hfst ?_ (by linear_combination ht)
+  convert I.sub_mem (I.sub_mem q.snd_mem p.snd_mem) (I.mul_mem_left t p.fst_sub_one_mem) using 1
+  linear_combination -ht
+
 /-- **Near-unit reduction in the second entry.** If `b` is congruent modulo `a` to a unit of `A`,
 then `[b/a] = 1`. -/
 theorem map_eq_one_of_dvd_snd_sub (hs : IsMennickeSymbol s) {p : MennickePair I} {u : A}
     (hu : IsUnit u) (hdvd : p.fst ∣ p.snd - u) : s p = 1 := by
   obtain ⟨u, rfl⟩ := hu
-  obtain ⟨k, hk⟩ := hdvd
-  -- With `b = u + a k`, the coefficient `-(k + u) = k (a - 1) - b` lies in `I`, and moving by it
-  -- turns `(a, b)` into `(a, u (1 - a))`, for which `a ≡ 1` modulo the second entry.
-  have hmem : -(k + u) ∈ I := by
-    rw [show -(k + u) = k * (p.fst - 1) - p.snd by linear_combination hk]
-    exact I.sub_mem (I.mul_mem_left _ p.fst_sub_one_mem) p.snd_mem
-  rw [← hs.map_shiftSnd p _ hmem]
-  refine hs.map_eq_one_of_dvd_fst_sub isUnit_one ⟨-↑u⁻¹, ?_⟩
-  simp only [MennickePair.shiftSnd_fst, MennickePair.shiftSnd_snd]
-  linear_combination (1 - p.fst) * u.inv_mul + (↑u⁻¹ : A) * hk
+  -- `b` is congruent modulo `a` to `u (1 - a)`, for which `a ≡ 1` modulo the second entry.
+  let r := MennickePair.mulOneSub p.fst_sub_one_mem (b := (u : A)) ⟨0, ↑u⁻¹, by simp⟩
+  have hfst : r.fst = p.fst := MennickePair.mulOneSub_fst _ _
+  have hsnd : r.snd = u * (1 - p.fst) := MennickePair.mulOneSub_snd _ _
+  rw [hs.map_eq_of_dvd_snd_sub hfst.symm]
+  · refine hs.map_eq_one_of_dvd_fst_sub isUnit_one ⟨-↑u⁻¹, ?_⟩
+    linear_combination hfst + (↑u⁻¹ : A) * hsnd + (1 - p.fst) * u.inv_mul
+  · rw [hfst, hsnd]
+    convert hdvd.add (dvd_mul_right p.fst (u : A)) using 1
+    ring
+
+/-- Powers of the second entry: `[bⁿ/a] = [b/a]ⁿ`. For `n = 0` both sides are `1`. -/
+theorem map_eq_pow_of_snd_eq_pow (hs : IsMennickeSymbol s) {p q : MennickePair I} {n : ℕ}
+    (hfst : q.fst = p.fst) (hsnd : q.snd = p.snd ^ n) : s q = s p ^ n := by
+  induction n generalizing q with
+  | zero =>
+    rw [pow_zero] at hsnd ⊢
+    exact hs.map_eq_one_of_dvd_snd_sub isUnit_one (by simp [hsnd])
+  | succ n ih =>
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [zero_add, pow_one, MennickePair.ext hfst (hsnd.trans (pow_one _))]
+    let r : MennickePair I := ⟨p.fst, p.snd ^ n, p.fst_sub_one_mem,
+      I.pow_mem_of_mem p.snd_mem n (Nat.pos_of_ne_zero hn), p.isCoprime.pow_right⟩
+    rw [hs.map_eq_mul_of_snd_eq_mul (p₁ := r) (p₂ := p) hfst.symm hfst.symm
+      (hsnd.trans (pow_succ _ _)), ih (q := r) rfl rfl, pow_succ]
+
+/-- If `bⁿ ≡ 1` modulo `a`, then `[b/a]ⁿ = 1`: a symbol with denominator `a` is killed by the order
+of its numerator in `(A ⧸ a)ˣ`. -/
+theorem pow_eq_one_of_dvd_snd_pow_sub_one (hs : IsMennickeSymbol s) {p : MennickePair I} {n : ℕ}
+    (hdvd : p.fst ∣ p.snd ^ n - 1) : s p ^ n = 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact pow_zero _
+  rw [← hs.map_eq_pow_of_snd_eq_pow (p := p) (q := ⟨p.fst, p.snd ^ n, p.fst_sub_one_mem,
+    I.pow_mem_of_mem p.snd_mem n (Nat.pos_of_ne_zero hn), p.isCoprime.pow_right⟩) rfl rfl]
+  exact hs.map_eq_one_of_dvd_snd_sub isUnit_one hdvd
 
 /-- `[b/a] [c/a] = 1` for admissible pairs `(a, b)` and `(a, c)` such that `a d - b c` is a unit
 for some `d`. -/
@@ -363,13 +429,29 @@ theorem map_eq_of_snd_eq_mul_of_dvd (hs : IsMennickeSymbol s) {p q : MennickePai
   rw [hs.map_eq_mul_of_snd_eq_mul (p₁ := p) (p₂ := r) hfst.symm hfst.symm hsnd,
     hs.map_eq_one_of_dvd_fst_sub (p := r) isUnit_one ⟨k, hk⟩, mul_one]
 
+/-- Multiplying the second entry by an element `t` of `A`, not necessarily in `I`, such that
+`1 - a = t r` for some `r ∈ I` does not change the symbol: `[b t / a] = [b/a]`. -/
+theorem map_eq_of_snd_eq_mul_of_one_sub_eq_mul (hs : IsMennickeSymbol s) {p q : MennickePair I}
+    {t r : A} (hr : r ∈ I) (htr : 1 - p.fst = t * r) (hfst : q.fst = p.fst)
+    (hsnd : q.snd = p.snd * t) : s q = s p := by
+  -- `[b t/a] = [b t r/a] = [b (1 - a)/a] = [b/a]`, since `a ≡ 1` modulo `r`.
+  let m : MennickePair I := .mulOneSub p.fst_sub_one_mem p.isCoprime
+  rw [← hs.map_eq_of_snd_eq_mul_one_sub (p := p) (q := m) (by simp [m]) (by simp [m])]
+  exact (hs.map_eq_of_snd_eq_mul_of_dvd hr ⟨-t, by rw [hfst]; linear_combination -htr⟩
+    (by simp [m, hfst]) (by simp [m, hsnd, htr, mul_assoc])).symm
+
+/-- Multiplying the second entry by a unit of `A` does not change the symbol:
+`[b u / a] = [b/a]`. -/
+theorem map_eq_of_snd_eq_mul_of_isUnit (hs : IsMennickeSymbol s) {p q : MennickePair I} {u : A}
+    (hu : IsUnit u) (hfst : q.fst = p.fst) (hsnd : q.snd = p.snd * u) : s q = s p := by
+  obtain ⟨u, rfl⟩ := hu
+  exact hs.map_eq_of_snd_eq_mul_of_one_sub_eq_mul (r := ↑u⁻¹ * (1 - p.fst))
+    (I.mul_mem_left _ (by simpa using I.neg_mem p.fst_sub_one_mem)) (by simp) hfst hsnd
+
 /-- The sign of the second entry does not matter: `[-b/a] = [b/a]`. -/
 theorem map_eq_of_snd_eq_neg (hs : IsMennickeSymbol s) {p q : MennickePair I}
     (hfst : q.fst = p.fst) (hsnd : q.snd = -p.snd) : s q = s p :=
-  -- `[-b/a] = [-b (1 - a)/a] = [b (a - 1)/a] = [b/a]`, since `a ≡ 1` modulo `a - 1`.
-  (hs.map_eq_of_snd_eq_mul_one_sub (p := q) (q := .mulOneSub q.fst_sub_one_mem q.isCoprime)
-    rfl rfl).symm.trans (hs.map_eq_of_snd_eq_mul_of_dvd p.fst_sub_one_mem dvd_rfl (by simp [hfst])
-      (by simp [hfst, hsnd]; ring))
+  hs.map_eq_of_snd_eq_mul_of_isUnit isUnit_one.neg hfst (by simp [hsnd])
 
 /-- Composing a Mennicke symbol with a group homomorphism gives a Mennicke symbol. -/
 theorem monoidHom_comp (hs : IsMennickeSymbol s) (φ : C →* E) : IsMennickeSymbol (φ ∘ s) where

@@ -54,6 +54,8 @@ complete. For the trivial group all these groups are trivial.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.mapValue_mapAlgHom_mapValue_toAlgHom`: constant loops are natural in the
+  coefficients.
 * `TauCeti.HopfAlgebra.mem_range_positiveLoopToLoop_app_iff`,
   `TauCeti.HopfAlgebra.map_mem_range_positiveLoopToLoop_app_iff`: a loop is positive exactly when
   its values have no polar part, and this can be tested after an injective coefficient map, or a
@@ -125,6 +127,20 @@ lemma positiveLoopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S)
     (positiveLoopGroup k H).map f g = AlgHom.mapValue (PowerSeries.mapAlgHom f.hom) g :=
   (rfl)
 
+/-- **Constant loops are natural in the coefficients**: for `f : R →ₐ[k] S`, the map `LG(f)` carries
+the constant loop of a point `g` of `G(R)` to the constant loop of its image in `G(S)`. -/
+lemma mapValue_mapAlgHom_mapValue_toAlgHom {k H R S : Type*} [CommSemiring k] [Semiring H]
+    [Bialgebra k H] [CommSemiring R] [Algebra k R] [CommSemiring S] [Algebra k S] (f : R →ₐ[k] S)
+    (g : WithConv (H →ₐ[k] R)) :
+    AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) f)
+        (AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) g) =
+      AlgHom.mapValue (IsScalarTower.toAlgHom k S S⸨X⸩) (AlgHom.mapValue f g) := by
+  have hf : (HahnSeries.mapAlgHom (Γ := ℤ) f).comp (IsScalarTower.toAlgHom k R R⸨X⸩) =
+      (IsScalarTower.toAlgHom k S S⸨X⸩).comp f := by
+    ext r : 1
+    simp [HahnSeries.algebraMap_apply]
+  rw [AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue, hf]
+
 /-- The natural homomorphism `L⁺G → LG` induced by the inclusion `R⟦t⟧ → R⸨t⸩`. -/
 noncomputable def positiveLoopToLoop : positiveLoopGroup.{u, v, w} k H ⟶ loopGroup k H :=
   Functor.whiskerRight (CommAlgCat.ofPowerSeries k) (pointsFunctor (H := H))
@@ -161,35 +177,46 @@ theorem positiveLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
 
 variable {k H}
 
+/-- A point over `R⸨t⸩` comes from a point over `R⟦t⟧` exactly when its values have no polar part.
+This is `mem_range_positiveLoopToLoop_app_iff` for unbundled algebras. -/
+theorem mem_range_mapValue_ofPowerSeriesAlg_iff {R : Type w} [CommRing R] [Algebra k R]
+    {g : WithConv (H →ₐ[k] R⸨X⸩)} :
+    g ∈ (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) :
+        WithConv (H →ₐ[k] R⟦X⟧) →* WithConv (H →ₐ[k] R⸨X⸩)).range ↔
+      ∀ h, ∀ n < 0, (g.ofConv h).coeff n = 0 := by
+  have hinj : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
+    rw [HahnSeries.coe_ofPowerSeriesAlg]
+    exact HahnSeries.ofPowerSeries_injective
+  rw [MonoidHom.mem_range, ← MonoidHom.mem_mrange, AlgHom.mem_mrange_mapValue_iff hinj]
+  simp only [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
+    LaurentSeries.mem_range_ofPowerSeries_iff]
+
 /-- A loop is positive exactly when its values have no polar part. -/
 theorem mem_range_positiveLoopToLoop_app_iff {R : CommAlgCat.{w} k}
     {g : WithConv (H →ₐ[k] R⸨X⸩)} :
-    g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔ ∀ h, ∀ n < 0, (g.ofConv h).coeff n = 0 := by
+    g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔ ∀ h, ∀ n < 0, (g.ofConv h).coeff n = 0 :=
   -- `rw` cannot rewrite here: the group `(loopGroup k H).obj R` is the group of points
-  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. The steps below give the types explicitly.
-  have h1 : g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔
-      ∃ p : WithConv (H →ₐ[k] R⟦X⟧), AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g :=
-    MonoidHom.mem_range.trans <| exists_congr fun p ↦
-      iff_of_eq (congrArg (· = g) (DFunLike.congr_fun (positiveLoopToLoop_app_hom k H R) p))
-  have h2 : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
-    rw [HahnSeries.coe_ofPowerSeriesAlg]
-    exact HahnSeries.ofPowerSeries_injective
-  exact h1.trans <| MonoidHom.mem_mrange.symm.trans <|
-    (AlgHom.mem_mrange_mapValue_iff h2).trans <| forall_congr' fun h ↦ by
-      rw [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
-        LaurentSeries.mem_range_ofPowerSeries_iff]
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding.
+  (iff_of_eq (congrArg (g ∈ MonoidHom.range ·) (positiveLoopToLoop_app_hom k H R))).trans
+    mem_range_mapValue_ofPowerSeriesAlg_iff
+
+/-- A morphism `f : R ⟶ S` acts on a loop `g` by applying `f` to the Laurent series `g(h)`
+coefficientwise. -/
+theorem _root_.CommAlgCat.Hom.ofConv_loopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S)
+    (g : WithConv (H →ₐ[k] R⸨X⸩)) (h : H) :
+    WithConv.ofConv (A := H →ₐ[k] S⸨X⸩) ((loopGroup k H).map f g) h =
+      (g.ofConv h).map f.hom :=
+  (congrArg (fun p : WithConv (H →ₐ[k] S⸨X⸩) ↦ p.ofConv h)
+    (loopGroup_map_apply k H f g)).trans <| by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, HahnSeries.mapAlgHom_apply]
 
 /-- A morphism `f : R ⟶ S` acts on a loop `g` by applying `f` to each coefficient of the Laurent
 series `g(h)`. This is not a `simp` lemma, because `simp` unfolds `loopGroup` first. -/
-theorem coeff_loopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S) (g : (loopGroup k H).obj R)
-    (h : H) (n : ℤ) :
-    (((loopGroup k H).map f g).ofConv h).coeff n = f.hom ((g.ofConv h).coeff n) := by
-  have h1 (g : WithConv (H →ₐ[k] R⸨X⸩)) :
-      (AlgHom.mapValue (HahnSeries.mapAlgHom f.hom) g).ofConv h =
-        HahnSeries.mapAlgHom f.hom (g.ofConv h) := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
-  rw [loopGroup_map_apply]
-  exact (congrArg (HahnSeries.coeff · n) (h1 g)).trans (HahnSeries.coeff_mapAlgHom _ _ _)
+theorem _root_.CommAlgCat.Hom.coeff_loopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S)
+    (g : (loopGroup k H).obj R) (h : H) (n : ℤ) :
+    (((loopGroup k H).map f g).ofConv h).coeff n = f.hom ((g.ofConv h).coeff n) :=
+  (congrArg (HahnSeries.coeff · n) (f.ofConv_loopGroup_map_apply g h)).trans
+    (HahnSeries.map_coeff _ _ _)
 
 /-- **Positivity of a loop descends along jointly injective families.** If the maps
 `f i : R ⟶ S i` are jointly injective, then a loop over `R` is positive as soon as its images over
@@ -200,7 +227,7 @@ theorem mem_range_positiveLoopToLoop_app_of_forall_map {ι : Type*} {R : CommAlg
     (hg : ∀ i, (loopGroup k H).map (f i) g ∈ ((positiveLoopToLoop k H).app (S i)).hom.range) :
     g ∈ ((positiveLoopToLoop k H).app R).hom.range :=
   mem_range_positiveLoopToLoop_app_iff.2 fun h n hn ↦ hf _ fun i ↦
-    (coeff_loopGroup_map_apply (f i) g h n).symm.trans
+    ((f i).coeff_loopGroup_map_apply g h n).symm.trans
       (mem_range_positiveLoopToLoop_app_iff.1 (hg i) h n hn)
 
 /-- **Positivity of a loop descends along injective maps.** If `R → S` is injective, then a loop
@@ -212,7 +239,7 @@ theorem map_mem_range_positiveLoopToLoop_app_iff {R S : CommAlgCat.{w} k} {f : R
   refine mem_range_positiveLoopToLoop_app_iff.trans
     (Iff.trans ?_ mem_range_positiveLoopToLoop_app_iff.symm)
   refine forall₃_congr fun h n _ ↦ ?_
-  rw [coeff_loopGroup_map_apply, map_eq_zero_iff f.hom hf]
+  rw [f.coeff_loopGroup_map_apply, map_eq_zero_iff f.hom hf]
 
 end LoopGroups
 
@@ -242,11 +269,8 @@ theorem congruenceSubgroup_span_X_pow_le_comap_mapValue {S : Type*} [CommRing S]
     (f : R →ₐ[k] S) (N : ℕ) :
     congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N}) ≤
       (congruenceSubgroup k H (Ideal.span {(X : S⟦X⟧) ^ N})).comap
-        (AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom f)) := by
-  refine congruenceSubgroup_le_comap_mapValue _ ?_
-  rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, map_pow,
-    PowerSeries.mapAlgHom_apply, map_X]
-  exact Ideal.mem_span_singleton_self _
+        (AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom f)) :=
+  congruenceSubgroup_le_comap_mapValue _ (PowerSeries.span_X_pow_le_comap_mapAlgHom f le_rfl)
 
 variable (k H) in
 /-- The **congruence subgroup functor** `K_N`: the group functor `R ↦ K_N(R)` of positive loops
@@ -259,13 +283,12 @@ congruent to `1` modulo `t ^ N`, on commutative `k`-algebras `R`. -/
         (congruenceSubgroup k H (Ideal.span {(X : S⟦X⟧) ^ N}))
       fun g ↦ congruenceSubgroup_span_X_pow_le_comap_mapValue f.hom N g.property)
   map_id R := GrpCat.ext fun g ↦ Subtype.ext <| WithConv.ext <| AlgHom.ext fun h ↦
-    PowerSeries.ext fun n ↦ by simp [AlgHom.mapValue_apply, PowerSeries.mapAlgHom_apply]
+    PowerSeries.ext fun n ↦ by simp
   map_comp f g := GrpCat.ext fun x ↦ Subtype.ext <| by
     have key : AlgHom.mapValue (H := H) (PowerSeries.mapAlgHom (f ≫ g).hom) =
         (AlgHom.mapValue (PowerSeries.mapAlgHom g.hom)).comp
           (AlgHom.mapValue (PowerSeries.mapAlgHom f.hom)) := by
-      rw [← AlgHom.mapValue_comp]
-      exact congrArg _ (congrArg CommAlgCat.Hom.hom ((CommAlgCat.powerSeries k).map_comp f g))
+      rw [← AlgHom.mapValue_comp, ← PowerSeries.mapAlgHom_comp, CommAlgCat.hom_comp]
     exact DFunLike.congr_fun key x.val
 
 /-- The group `K_N(R)` is the congruence subgroup of `G(R⟦t⟧)` of level `(t ^ N)`. -/
@@ -416,6 +439,20 @@ end TauCeti
 namespace CommHopfAlgCat.Hom
 
 open TauCeti TauCeti.HopfAlgebra
+
+/-- The image of a loop `g` under a homomorphism of affine groups, given by a morphism `φ : H ⟶ K`
+of coordinate Hopf algebras, has the values of `g` on the image of `φ`. -/
+@[simp]
+theorem ofConv_loopGroupFunctor_map_app_apply {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k}
+    (φ : H ⟶ K) (R : CommAlgCat.{w} k) (g : WithConv (K →ₐ[k] R⸨X⸩)) (h : H) :
+    WithConv.ofConv (A := H →ₐ[k] R⸨X⸩)
+        (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g) h =
+      g.ofConv (φ.hom h) :=
+  -- `rw` cannot rewrite here: the group `(loopGroup k H).obj R` is the group of points
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. The function below gives the type explicitly.
+  (congrArg (fun p : WithConv (H →ₐ[k] R⸨X⸩) ↦ p.ofConv h)
+    (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op R g)).trans <|
+    BialgHom.mapDomain_apply_apply _ _ _
 
 /-- A homomorphism of affine groups maps positive loops to positive loops. Here the homomorphism
 is given by a morphism `φ : H ⟶ K` of coordinate Hopf algebras, acting on loops contravariantly

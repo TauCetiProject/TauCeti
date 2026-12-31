@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import Mathlib.Data.ZMod.Units
-import Mathlib.Data.Nat.Totient
-import Mathlib.Data.Nat.Squarefree
 import TauCeti.Data.Int.GCD
+import TauCeti.Data.Nat.GCD
+import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.Divisors
 import TauCeti.Data.ZMod.Units
 
 /-!
@@ -43,6 +44,9 @@ Every cusp is `γ • ∞` for some `γ ∈ SL(2, ℤ)`. For `γ` and `γ'` with
 * `TauCeti.card_cuspOrbit_Gamma0`: the cusp count `ε∞ = ∑_{g ∣ N} φ(gcd(g, N / g))`.
 * `TauCeti.card_cuspOrbit_Gamma0_of_prime`: `Γ₀(p)` has two cusps.
 * `CongruenceSubgroup.gamma0Cusps_eq_card`: the rational closed form is the count `ε∞`.
+* `CongruenceSubgroup.gamma0Cusps_mul`, `CongruenceSubgroup.gamma0Cusps_prime_pow_two_mul_add_one`,
+  `CongruenceSubgroup.gamma0Cusps_prime_pow_two_mul_add_two`: the closed form is multiplicative,
+  with `ε∞(p ^ (2k + 1)) = 2 p ^ k` and `ε∞(p ^ (2k + 2)) = p ^ k (p + 1)` at a prime `p`.
 
 ## References
 
@@ -286,5 +290,49 @@ image in `PSL(2, ℝ)`. -/
 theorem gamma0Cusps_eq_card (N : ℕ) [NeZero N] :
     gamma0Cusps N = Nat.card ((Gamma0 N).map sl2zToPSL2R).CuspOrbit := by
   simp [gamma0Cusps_def, TauCeti.card_cuspOrbit_Gamma0]
+
+open Finset
+
+@[simp]
+theorem gamma0Cusps_zero : gamma0Cusps 0 = 0 := by
+  simp [gamma0Cusps_def]
+
+@[simp]
+theorem gamma0Cusps_one : gamma0Cusps 1 = 1 := by
+  simp [gamma0Cusps_def]
+
+/-- The closed form of the cusp count `ε∞` of `Γ₀(N)` is multiplicative. -/
+theorem gamma0Cusps_mul {m n : ℕ} (h : m.Coprime n) :
+    gamma0Cusps (m * n) = gamma0Cusps m * gamma0Cusps n := by
+  simp only [gamma0Cusps_def]
+  refine h.sum_divisors_mul_eq_mul fun d hd e he ↦ ?_
+  have hd := Nat.dvd_of_mem_divisors hd
+  have he := Nat.dvd_of_mem_divisors he
+  have hgg : (Nat.gcd (m / d) d).Coprime (Nat.gcd (n / e) e) :=
+    ((h.coprime_dvd_left hd).coprime_dvd_right he).gcd_both _ _
+  rw [← Nat.div_mul_div_comm hd he, Nat.gcd_comm, h.gcd_div_mul_div_mul hd he,
+    Nat.totient_mul hgg, Nat.cast_mul, Nat.gcd_comm d, Nat.gcd_comm e]
+
+/-- The cusp count at an odd prime power: `ε∞(p ^ (2k + 1)) = 2 p ^ k`. -/
+theorem gamma0Cusps_prime_pow_two_mul_add_one {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    gamma0Cusps (p ^ (2 * k + 1)) = 2 * (p : ℚ) ^ k := by
+  rw [gamma0Cusps_def, ← Nat.cast_sum, Nat.sum_divisors_prime_pow hp,
+    show 2 * k + 1 + 1 = (k + 1) + (k + 1) by ring, sum_range_add,
+    Nat.sum_range_totient_gcd_prime_pow hp (by omega), show 2 * k + 1 = k + 1 + k by ring,
+    Nat.sum_range_totient_gcd_prime_pow_add hp (by omega)]
+  push_cast
+  ring
+
+/-- The cusp count at an even prime power: `ε∞(p ^ (2k + 2)) = p ^ k (p + 1)`. -/
+theorem gamma0Cusps_prime_pow_two_mul_add_two {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    gamma0Cusps (p ^ (2 * k + 2)) = (p : ℚ) ^ k * (p + 1) := by
+  rw [gamma0Cusps_def, ← Nat.cast_sum, Nat.sum_divisors_prime_pow hp,
+    show 2 * k + 2 + 1 = (k + 2) + (k + 1) by ring, sum_range_add, sum_range_succ,
+    Nat.sum_range_totient_gcd_prime_pow hp (by omega), show 2 * k + 2 = k + 2 + k by ring,
+    Nat.sum_range_totient_gcd_prime_pow_add hp (by omega),
+    Nat.pow_div (by omega) hp.pos, show k + 2 + k - (k + 1) = k + 1 by omega, Nat.gcd_self,
+    Nat.totient_prime_pow_succ hp]
+  push_cast [hp.one_le]
+  ring
 
 end CongruenceSubgroup

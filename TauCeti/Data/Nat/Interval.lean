@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Data.Nat.Cast.Order.Field
 public import Mathlib.Data.Nat.Count
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Intervals
@@ -26,8 +27,11 @@ multiples of `d` in `[a, b)` (`Nat.sub_div_le_Ico_filter_dvd_card`,
 `Nat.Ico_filter_dvd_card_le_sub_div_add_one`).
 This supplies the exact local counts for interval sieves. Complementing Mathlib's
 `Nat.Ioc_filter_dvd_card_eq_div`, the non-multiples of `d` in `(0, n]` combine with `n / d` to
-give `n`, and those in `[1, n)` combine with `(n - 1) / d` to give `n - 1`. A sum over the
-multiples of `p` in `[1, K]` is the sum over `p * k` for `k ∈ [1, K / p]`.
+give `n`, those in `[1, n)` combine with `(n - 1) / d` to give `n - 1`, and those in `[0, n]`
+combine with `n / d` to give `n`, so in an ordered field there are at least `(1 - 1 / d) n` of
+the latter (`Nat.one_sub_one_div_mul_le_card_range_add_one_filter_not_dvd`). The multiples of `p`
+in `[1, K]` are the `p * k` for `k ∈ [1, K / p]` (`Nat.Icc_filter_dvd_eq_image`), so a sum over
+them is the sum over `p * k` (`Nat.sum_Icc_filter_dvd_eq`).
 The counting argument is adapted from [Arend Mellendijk, PNT+, BrunTitchmarsh.lean]
 (https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/7c7892801a0937aa6925e531a5e2c105bd20690b/PrimeNumberTheoremAnd/BrunTitchmarsh.lean).
 
@@ -156,27 +160,53 @@ theorem Ico_filter_not_dvd_card_add_div (n d : ℕ) :
       simpa only [Nat.zero_add] using Finset.Ico_add_one_add_one_eq_Ioc 0 m
     rw [hIco, Nat.add_sub_cancel, Ioc_filter_not_dvd_card_add_div]
 
+/-- Among the naturals in `[0, n]`, those not divisible by `d` together with the `n / d` nonzero
+multiples of `d` account for all `n` nonzero elements, since `0` is a multiple of `d`. -/
+theorem range_add_one_filter_not_dvd_card_add_div (n d : ℕ) :
+    ((Finset.range (n + 1)).filter (¬ d ∣ ·)).card + n / d = n := by
+  have h : (Finset.range (n + 1)).filter (¬ d ∣ ·) = (Finset.Ioc 0 n).filter (¬ d ∣ ·) := by
+    ext k
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    · simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ioc]
+      omega
+  rw [h, Ioc_filter_not_dvd_card_add_div]
+
+/-- At least `(1 - 1 / d) n` of the naturals in `[0, n]` are not divisible by `d`. -/
+theorem one_sub_one_div_mul_le_card_range_add_one_filter_not_dvd {α : Type*} [Field α]
+    [LinearOrder α] [IsStrictOrderedRing α] (n d : ℕ) :
+    (1 - 1 / (d : α)) * n ≤ ((Finset.range (n + 1)).filter (¬ d ∣ ·)).card := by
+  have hcard : (((Finset.range (n + 1)).filter (¬ d ∣ ·)).card : α) + ((n / d : ℕ) : α) = n := by
+    exact_mod_cast range_add_one_filter_not_dvd_card_add_div n d
+  have hle : ((n / d : ℕ) : α) ≤ n / d := cast_div_le
+  have h : (1 - 1 / (d : α)) * n = n - n / d := by ring
+  linarith
+
+/-- The multiples of `p` in `[1, K]` are the `p * k` for `k ∈ [1, K / p]`. Both sides are empty
+for `p = 0`. -/
+theorem Icc_filter_dvd_eq_image (p K : ℕ) :
+    {n ∈ Finset.Icc 1 K | p ∣ n} = (Finset.Icc 1 (K / p)).image (p * ·) := by
+  ext n
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp only [Finset.mem_filter, Finset.mem_Icc, zero_dvd_iff, Nat.div_zero, Finset.mem_image]
+    omega
+  simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_image]
+  constructor
+  · rintro ⟨⟨h1, hK⟩, k, rfl⟩
+    refine ⟨k, ⟨Nat.pos_of_ne_zero (by rintro rfl; simp at h1), ?_⟩, rfl⟩
+    rwa [Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero hp), mul_comm]
+  · rintro ⟨k, ⟨hk1, hkK⟩, rfl⟩
+    rw [Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero hp), mul_comm] at hkK
+    exact ⟨⟨Nat.one_le_iff_ne_zero.mpr (mul_ne_zero hp (by omega)), hkK⟩, dvd_mul_right p k⟩
+
 /-- A sum over the multiples of `p` in `[1, K]` is a sum over `p * k` for `k ∈ [1, K / p]`. Both
 sides vanish for `p = 0`. -/
 theorem sum_Icc_filter_dvd_eq {M : Type*} [AddCommMonoid M] (g : ℕ → M) (p K : ℕ) :
     ∑ n ∈ Finset.Icc 1 K with p ∣ n, g n = ∑ k ∈ Finset.Icc 1 (K / p), g (p * k) := by
+  rw [Icc_filter_dvd_eq_image]
   rcases eq_or_ne p 0 with rfl | hp
-  · simp only [Nat.div_zero, Finset.Icc_eq_empty_of_lt Nat.zero_lt_one, Finset.sum_empty]
-    refine Finset.sum_eq_zero fun n hn ↦ ?_
-    simp only [Finset.mem_filter, Finset.mem_Icc, zero_dvd_iff] at hn
-    omega
-  have hp' : 0 < p := Nat.pos_of_ne_zero hp
-  refine Eq.trans ?_ (Finset.sum_map (Finset.Icc 1 (K / p)) ⟨(p * ·), mul_right_injective₀ hp⟩ g)
-  congr 1
-  ext n
-  simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_map, Function.Embedding.coeFn_mk]
-  constructor
-  · rintro ⟨⟨h1, hK⟩, k, rfl⟩
-    refine ⟨k, ⟨Nat.pos_of_ne_zero (by rintro rfl; simp at h1), ?_⟩, rfl⟩
-    rwa [Nat.le_div_iff_mul_le hp', mul_comm]
-  · rintro ⟨k, ⟨hk1, hkK⟩, rfl⟩
-    rw [Nat.le_div_iff_mul_le hp', mul_comm] at hkK
-    exact ⟨⟨Nat.one_le_iff_ne_zero.mpr (mul_ne_zero hp (by omega)), hkK⟩, dvd_mul_right p k⟩
+  · simp
+  exact Finset.sum_image fun _ _ _ _ h ↦ mul_left_cancel₀ hp h
 
 /-- A window `[lo, a + b)` whose lower end `lo` is at least the truncated difference `a - b` has
 at most `2 * b` elements. The bound is attained by `[a - b, a + b)` when `b ≤ a`. -/
@@ -236,5 +266,29 @@ theorem card_Icc_filter_isSquare (N : ℕ) :
     ((Finset.Icc 1 N).filter IsSquare).card = Nat.sqrt N := by
   rw [Finset.card_eq_sum_ones, sum_Icc_filter_isSquare_eq (fun _ ↦ 1), ← Finset.card_eq_sum_ones,
     Nat.card_Icc, add_tsub_cancel_right]
+
+/-- If every internal index in one unit interval is consecutive to every internal
+index in another, the intervals must lie at opposite ends of $[0,3]$. -/
+theorem eq_three_of_consecutive_internal_pairs {n i j : ℕ}
+    (hl : 3 ≤ n) (hi : i < n) (hj : j < n)
+    (hc : ∀ k, i ≤ k → k ≤ i + 1 → 0 < k → k < n →
+      ∀ l, j ≤ l → l ≤ j + 1 → 0 < l → l < n → k + 1 = l ∨ l + 1 = k) :
+    n = 3 ∧ (i = 0 ∧ j = 2 ∨ i = 2 ∧ j = 0) := by
+  have single {a b : ℕ} (ha : a < n) (hb : b < n)
+      (h : ∀ k, a ≤ k → k ≤ a + 1 → 0 < k → k < n →
+        ∀ l, b ≤ l → l ≤ b + 1 → 0 < l → l < n → k + 1 = l ∨ l + 1 = k) :
+      a = 0 ∨ a + 1 = n := by
+    by_contra! hn
+    have h₁ := h a le_rfl (by omega) (by omega) ha
+    have h₂ := h (a + 1) (by omega) le_rfl (by omega) (by omega)
+    specialize h₁ (max b 1) (by omega) (by omega) (by omega) (by omega)
+    specialize h₂ (max b 1) (by omega) (by omega) (by omega) (by omega)
+    omega
+  have := single hi hj hc
+  have := single hj hi fun l l₁ l₂ l₃ l₄ k k₁ k₂ k₃ k₄ ↦
+    (hc k k₁ k₂ k₃ k₄ l l₁ l₂ l₃ l₄).symm
+  specialize hc (max i 1) (by omega) (by omega) (by omega) (by omega)
+    (max j 1) (by omega) (by omega) (by omega) (by omega)
+  omega
 
 end Nat

@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 public import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
+import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Harder–Narasimhan filtrations in abelian categories
@@ -44,6 +49,10 @@ then the images in `X₂` of the steps of the first, followed by the preimages o
 second, are a Harder–Narasimhan filtration of `X₂`. When `X₁` and `X₃` lie in `P` and
 `φ X₃ < φ X₁`, this gives the filtration `0 ≤ X₁ ≤ X₂` with two factors.
 
+A filtration only depends on `P` and on the order of the phases of objects of `P`: replacing `P` by
+an equivalent class, and `φ` by a function ordering its objects in the same way, gives the same
+filtrations.
+
 Isomorphic objects of `P` have the same phase under the hypotheses for uniqueness. This can also
 hold when filtrations are not unique: for `P` the nonzero finite-dimensional vector spaces and `φ`
 the dimension, a space of dimension `3` has a filtration with one factor, and filtrations with two
@@ -66,9 +75,13 @@ factors, of dimensions `2` and `1`.
   middle object made of a filtration of the first object followed by one of the last object whose
   factors all have smaller phases;
   `CategoryTheory.Abelian.HNFiltration.ofShortExactFactorIsoOfLT` and
-  `CategoryTheory.Abelian.HNFiltration.ofShortExactFactorIsoAdd` identify its factors.
+  `CategoryTheory.Abelian.HNFiltration.ofShortExactFactorIsoAdd` identify its factors, and
+  `CategoryTheory.Abelian.HNFiltration.image_phase_factor_ofShortExact` gives the set of their
+  phases.
 * `CategoryTheory.Abelian.HNFiltration.factorZeroIso`: the isomorphism from the factor of a
   filtration with at most one factor to the object.
+* `CategoryTheory.Abelian.HNFiltration.congr`: the equivalence between the filtrations for
+  equivalent classes of semistable objects and phase functions ordering them in the same way.
 
 ## Main results
 
@@ -179,6 +192,51 @@ variable [LT T]
 /-- The `i`-th factor `Eᵢ₊₁ / Eᵢ` of a Harder–Narasimhan filtration. -/
 noncomputable abbrev factor (F : HNFiltration P φ E) (i : ℕ) : C :=
   cokernel (Subobject.ofLE (F.chain i) (F.chain (i + 1)) (F.monotone_chain i.le_succ))
+
+section Extensions
+
+variable (F : HNFiltration P φ E) (Q : ObjectProperty C) [Q.ContainsZero]
+  [Q.IsClosedUnderExtensions]
+
+/-- An extension-closed property containing zero holds for a step of a Harder–Narasimhan
+filtration if it holds for the factors before that step. -/
+lemma prop_chain_of_forall_factor {k : ℕ}
+    (h : ∀ i < k, Q (F.factor i)) : Q (F.chain k : C) := by
+  induction k with
+  | zero =>
+    have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+    rw [F.chain_zero]
+    exact Q.prop_of_isZero ((isZero_zero C).of_iso Subobject.botCoeIsoZero)
+  | succ k ih =>
+    exact Q.prop_X₂_of_shortExact (TauCeti.cokernelSequence_shortExact
+      (Subobject.ofLE _ _ (F.monotone_chain k.le_succ)))
+      (ih fun i hi ↦ h i (by omega)) (h k k.lt_succ_self)
+
+/-- An extension-closed property containing zero holds for the quotient by a step if it
+holds for the remaining factors, starting with the factor at that step. -/
+lemma prop_cokernel_arrow_of_forall_factor {k : ℕ}
+    (h : ∀ i, k ≤ i → i < F.n → Q (F.factor i)) : Q (cokernel (F.chain k).arrow) := by
+  by_cases hk : F.n ≤ k
+  · have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+    have : IsIso (F.chain k).arrow :=
+      (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ hk)
+    exact Q.prop_of_isZero (isZero_cokernel_of_epi _)
+  · have hQ := Q.prop_X₂_of_shortExact (TauCeti.cokernelCompSequence_shortExact
+      (Subobject.ofLE _ _ (F.monotone_chain k.le_succ)) (F.chain (k + 1)).arrow)
+      (h k le_rfl (not_le.mp hk))
+      (prop_cokernel_arrow_of_forall_factor (k := k + 1) fun i hi ↦ h i (by omega))
+    simpa only [TauCeti.cokernelCompSequence_X₂, Subobject.ofLE_arrow] using hQ
+termination_by F.n - k
+
+/-- An extension-closed property containing zero holds for an object if it holds for every
+factor of its Harder–Narasimhan filtration. -/
+lemma prop_of_forall_factor (h : ∀ i < F.n, Q (F.factor i)) : Q E := by
+  have := Q.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+  have : IsIso (F.chain F.n).arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ le_rfl)
+  exact Q.prop_of_iso (asIso (F.chain F.n).arrow) (F.prop_chain_of_forall_factor Q h)
+
+end Extensions
 
 /-- The first factor embeds into the filtered object, since the initial step is zero. -/
 theorem exists_mono_factor_zero (F : HNFiltration P φ E) :
@@ -362,6 +420,67 @@ theorem n_eq_one_iff [P.IsClosedUnderIsomorphisms] [Subsingleton (HNFiltration P
   refine ⟨fun h => ?_, fun hE => by rw [Subsingleton.elim F (single hE), single_n]⟩
   exact P.prop_of_iso (F.factorZeroIso h.le) (F.isSemistable_factor 0 (by omega))
 
+/-! ### Changing the phase function -/
+
+section Congr
+
+variable {T' : Type*} [LT T'] {Q : ObjectProperty C} {ψ : C → T'}
+
+/-- Harder–Narasimhan filtrations only depend on the class of semistable objects and on the order
+of their phases: if `P` and `Q` have the same objects, and `φ` and `ψ` order them in the same way,
+then the filtrations of `E` for `P` and `φ` are those for `Q` and `ψ`, with the same steps. -/
+def congr (hP : ∀ X, P X ↔ Q X) (hφ : ∀ ⦃X Y : C⦄, P X → P Y → (φ X < φ Y ↔ ψ X < ψ Y)) (E : C) :
+    HNFiltration P φ E ≃ HNFiltration Q ψ E where
+  toFun F := { F with
+    isSemistable_factor := fun i hi ↦ (hP _).1 (F.isSemistable_factor i hi)
+    phase_factor_lt := fun i j hij hj ↦ (hφ (F.isSemistable_factor j hj)
+      (F.isSemistable_factor i (hij.trans hj))).1 (F.phase_factor_lt hij hj) }
+  invFun F := { F with
+    isSemistable_factor := fun i hi ↦ (hP _).2 (F.isSemistable_factor i hi)
+    phase_factor_lt := fun i j hij hj ↦ (hφ ((hP _).2 (F.isSemistable_factor j hj))
+      ((hP _).2 (F.isSemistable_factor i (hij.trans hj)))).2 (F.phase_factor_lt hij hj) }
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+variable (hP : ∀ X, P X ↔ Q X) (hφ : ∀ ⦃X Y : C⦄, P X → P Y → (φ X < φ Y ↔ ψ X < ψ Y))
+
+/-- `congr` preserves the number of factors. -/
+@[simp]
+lemma congr_n (F : HNFiltration P φ E) : (congr hP hφ E F).n = F.n := (rfl)
+
+/-- `congr` preserves the steps of the filtration. -/
+@[simp]
+lemma congr_chain (F : HNFiltration P φ E) : (congr hP hφ E F).chain = F.chain := (rfl)
+
+/-- `congr` preserves the factors of the filtration. -/
+@[simp]
+lemma congr_factor (F : HNFiltration P φ E) (i : ℕ) :
+    (congr hP hφ E F).factor i = F.factor i := (rfl)
+
+/-- The inverse of `congr` preserves the number of factors. -/
+@[simp]
+lemma congr_symm_n (F : HNFiltration Q ψ E) : ((congr hP hφ E).symm F).n = F.n := (rfl)
+
+/-- The inverse of `congr` preserves the steps of the filtration. -/
+@[simp]
+lemma congr_symm_chain (F : HNFiltration Q ψ E) :
+    ((congr hP hφ E).symm F).chain = F.chain := (rfl)
+
+/-- The inverse of `congr` preserves the factors of the filtration. -/
+@[simp]
+lemma congr_symm_factor (F : HNFiltration Q ψ E) (i : ℕ) :
+    ((congr hP hφ E).symm F).factor i = F.factor i := (rfl)
+
+include hP hφ in
+/-- The Harder–Narasimhan property only depends on the class of semistable objects and on the
+order of their phases. -/
+theorem _root_.CategoryTheory.Abelian.hasHNProperty_congr :
+    HasHNProperty P φ ↔ HasHNProperty Q ψ :=
+  ⟨fun h ↦ ⟨fun E ↦ (congr hP hφ E).nonempty_congr.1 (h.nonempty_hnFiltration E)⟩,
+    fun h ↦ ⟨fun E ↦ (congr hP hφ E).nonempty_congr.2 (h.nonempty_hnFiltration E)⟩⟩
+
+end Congr
+
 end LT
 
 section Preorder
@@ -375,9 +494,35 @@ lemma phase_factor_le (F : HNFiltration P φ E) {i j : ℕ} (hij : i ≤ j) (hj 
   · exact (F.phase_factor_lt hij hj).le
   · exact le_rfl
 
+/-- The factors of phase strictly above `b` form an initial segment, as in
+`TauCeti.HNFiltration.exists_castSucc_lt_iff_lt_phase` for slicings. -/
+theorem exists_lt_iff_lt_phase_factor (F : HNFiltration P φ E) (b : T) :
+    ∃ k ≤ F.n, ∀ i < F.n, i < k ↔ b < φ (F.factor i) := by
+  obtain ⟨k, hk⟩ := Fin.exists_forall_iff_val_lt
+    (Q := fun i : Fin F.n ↦ b < φ (F.factor i))
+    fun _ j hij h ↦ h.trans_le (F.phase_factor_le hij j.isLt)
+  exact ⟨k, Nat.lt_succ_iff.mp k.isLt, fun i hi ↦ (hk ⟨i, hi⟩).symm⟩
+
 end Preorder
 
 section LinearOrder
+
+/-- If two extension-closed classes containing zero cover the semistable objects above and
+at or below `b`, respectively, cutting the filtration gives a step in the first class with
+quotient in the second. -/
+theorem exists_chain_of_phase [LinearOrder T] (F : HNFiltration P φ E) (b : T)
+    (Q R : ObjectProperty C) [Q.ContainsZero] [Q.IsClosedUnderExtensions]
+    [R.ContainsZero] [R.IsClosedUnderExtensions]
+    (hQ : ∀ Y, P Y → b < φ Y → Q Y) (hR : ∀ Y, P Y → φ Y ≤ b → R Y) :
+    ∃ k ≤ F.n, Q (F.chain k : C) ∧ R (cokernel (F.chain k).arrow) := by
+  obtain ⟨k, hk, h⟩ := F.exists_lt_iff_lt_phase_factor b
+  refine ⟨k, hk, F.prop_chain_of_forall_factor Q ?_,
+    F.prop_cokernel_arrow_of_forall_factor R ?_⟩
+  · intro i hi
+    have hin := hi.trans_le hk
+    exact hQ _ (F.isSemistable_factor i hin) ((h i hin).mp hi)
+  · intro i hi hin
+    exact hR _ (F.isSemistable_factor i hin) (le_of_not_gt fun hlt ↦ hi.not_gt ((h i hin).mpr hlt))
 
 /-- A nonzero map forces the last phase of the source to be at most the first phase of the
 target. -/
@@ -680,6 +825,18 @@ lemma phase_factor_ofShortExact_add {i j : ℕ} (hi : F.n + j = i) (hj : j < G.n
     φ ((ofShortExact hS F G hφ h).factor i) = φ (G.factor j) :=
   hφ (ofShortExactFactorIsoAdd hS F G hφ h hi)
     (isSemistable_factor _ i (by rw [ofShortExact_n]; omega)) (G.isSemistable_factor j hj)
+
+/-- The phases of the factors of `ofShortExact` are those of the factors of `F` and of `G`. -/
+theorem image_phase_factor_ofShortExact :
+    (fun i ↦ φ ((ofShortExact hS F G hφ h).factor i)) '' Set.Iio (ofShortExact hS F G hφ h).n =
+      (fun i ↦ φ (F.factor i)) '' Set.Iio F.n ∪ (fun j ↦ φ (G.factor j)) '' Set.Iio G.n := by
+  have hn : Set.Iio (F.n + G.n) = Set.Iio F.n ∪ (F.n + ·) '' Set.Iio G.n := by
+    simpa using congrArg ((↑) : Finset ℕ → Set ℕ) (Finset.range_add_eq_union F.n G.n)
+  rw [ofShortExact_n, hn, Set.image_union, Set.image_image]
+  exact congrArg₂ _ (Set.image_congr fun i hi ↦ phase_factor_ofShortExact_of_lt hS F G hφ h
+      (Set.mem_Iio.1 hi))
+    (Set.image_congr fun j hj ↦ phase_factor_ofShortExact_add hS F G hφ h rfl
+      (Set.mem_Iio.1 hj))
 
 end ShortExact
 

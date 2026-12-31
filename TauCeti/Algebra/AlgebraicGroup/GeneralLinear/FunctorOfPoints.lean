@@ -43,11 +43,18 @@ uniformizer `ϖ` does not, although its entries are integral and its determinant
 * `TauCeti.GeneralLinear.generalLinearToPoint`: the point obtained by matrix evaluation;
   `TauCeti.GeneralLinear.map_genericMatrix_generalLinearToPoint` recovers the matrix from it, and
   `TauCeti.GeneralLinear.generalLinearToPoint_one` identifies the identity point.
+* `TauCeti.GeneralLinear.map_genericMatrix_eq_coe_iff`: an algebra map out of the coordinate Hopf
+  algebra is evaluation at the image of the generic matrix.
 * `TauCeti.GeneralLinear.pointsMulEquiv`: the group equivalence between convolution points and
   invertible matrices.
 * `TauCeti.GeneralLinear.pointToGeneralLinear_mapValue` and
   `TauCeti.GeneralLinear.pointsMulEquiv_mapValue`: the point identification and the bundled
-  equivalence are natural in the value algebra.
+  equivalence are natural in the value algebra;
+  `TauCeti.GeneralLinear.generalLinearToPoint_map_apply` is the same statement for the values of
+  coordinate functions.
+* `TauCeti.GeneralLinear.pointsMulEquiv_pointsFunctor_map` and
+  `TauCeti.GeneralLinear.pointsFunctor_map_pointsMulEquiv_symm`: the same naturality for the maps of
+  `HopfAlgebra.pointsFunctor`.
 * `TauCeti.GeneralLinear.coe_inv_pointsMulEquiv_apply`: the entries of the inverse matrix of a
   point are its values on the antipodes of the generic entries.
 * `TauCeti.GeneralLinear.generalLinearToPoint_apply_mem`: a point of `GLₙ` whose matrix and
@@ -216,6 +223,16 @@ theorem generalLinearToPoint_pointToGeneralLinear
   intro i j
   rw [generalLinearToPoint_apply, pointToGeneralLinear_apply]
 
+/-- An algebra map out of the coordinate Hopf algebra sends the generic matrix to `g` exactly when
+it is evaluation at `g`. -/
+theorem map_genericMatrix_eq_coe_iff {φ : coordinateHopfAlgebra R n →ₐ[R] A}
+    {g : Matrix.GeneralLinearGroup (Fin n) A} :
+    (genericMatrix R n).map φ = (g : Matrix (Fin n) (Fin n) A) ↔
+      φ = (generalLinearToPoint n g).ofConv := by
+  refine ⟨fun h => ?_, fun h => by rw [h, map_genericMatrix_generalLinearToPoint]⟩
+  rw [map_genericMatrix_eq_coe_pointToGeneralLinear, Units.val_inj] at h
+  rw [← h, generalLinearToPoint_pointToGeneralLinear, ofConv_toConv]
+
 /-- Reading points as invertible matrices carries convolution to ordinary matrix
 multiplication, with the tensor-factor order unchanged. -/
 @[simp]
@@ -349,6 +366,14 @@ theorem toConv_comp_generalLinearToPoint_ofConv (phi : A →ₐ[R] B)
   simpa only [AlgHom.mapValue_apply, pointsMulEquiv_symm_apply] using
     mapValue_pointsMulEquiv_symm_apply n phi g
 
+/-- The value of a coordinate function at the entrywise image of an invertible matrix is the image
+of its value at the matrix. -/
+theorem generalLinearToPoint_map_apply (phi : A →ₐ[R] B)
+    (g : Matrix.GeneralLinearGroup (Fin n) A) (x : coordinateHopfAlgebra R n) :
+    (generalLinearToPoint n (Matrix.GeneralLinearGroup.map (phi : A →+* B) g)).ofConv x =
+      phi ((generalLinearToPoint n g).ofConv x) := by
+  rw [← toConv_comp_generalLinearToPoint_ofConv, ofConv_toConv, AlgHom.comp_apply]
+
 /-- **A point of `GLₙ` defined over a subalgebra takes its values there.** If the entries of an
 invertible matrix `g` and the inverse of its determinant lie in a subalgebra `S`, then the point
 of `GLₙ` attached to `g` sends every coordinate function into `S`: the matrix comes from an
@@ -404,6 +429,22 @@ theorem diagonal_mem_range_coe_pointsMulEquiv_mapValue_iff {phi : A →ₐ[R] B}
 end Naturality
 
 section Functor
+
+/-- The equivalence of points and invertible matrices is natural for the maps of the functor of
+points. -/
+theorem pointsMulEquiv_pointsFunctor_map {A B : CommAlgCat.{w} R} (phi : A ⟶ B)
+    (f : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
+    pointsMulEquiv n ((HopfAlgebra.pointsFunctor (H := coordinateHopfAlgebra R n)).map phi f) =
+      Matrix.GeneralLinearGroup.map (phi.hom : A →+* B) (pointsMulEquiv n f) := by
+  rw [HopfAlgebra.pointsFunctor_map_eq_mapValue, pointsMulEquiv_mapValue]
+
+/-- The inverse equivalence is natural for the maps of the functor of points. -/
+theorem pointsFunctor_map_pointsMulEquiv_symm {A B : CommAlgCat.{w} R} (phi : A ⟶ B)
+    (g : Matrix.GeneralLinearGroup (Fin n) A) :
+    (HopfAlgebra.pointsFunctor (H := coordinateHopfAlgebra R n)).map phi
+        ((pointsMulEquiv n).symm g) =
+      (pointsMulEquiv n).symm (Matrix.GeneralLinearGroup.map (phi.hom : A →+* B) g) := by
+  rw [HopfAlgebra.pointsFunctor_map_eq_mapValue, mapValue_pointsMulEquiv_symm_apply]
 
 /-- The group-valued functor sending a commutative `R`-algebra to its general linear group, before
 the universe lift used by `generalLinearFunctor`. -/
