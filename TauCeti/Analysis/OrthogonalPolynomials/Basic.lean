@@ -203,6 +203,15 @@ theorem integrable_eval_mul_eval (p q : ℝ[X]) :
   simpa only [eval_mul, id] using
     TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint (p * q)
 
+open scoped ENNReal NNReal in
+/-- With finite moments, the pairing of `μ + M δ_a` is `⟨p, q⟩ + M p(a) q(a)`. -/
+theorem pairing_add_smul_dirac (a : ℝ) (M : ℝ≥0) (p q : ℝ[X]) :
+    pairing (μ + (M : ℝ≥0∞) • Measure.dirac a) p q =
+      pairing μ p q + M * (p.eval a * q.eval a) := by
+  rw [pairing_add_measure (integrable_eval_mul_eval hint p q)
+    (integrable_eval_mul_eval (integrable_pow_smul_dirac M a) p q), pairing_smul_dirac,
+    ENNReal.coe_toReal]
+
 /-- With finite moments, every polynomial lies in `Lᵖ(μ)` for every finite exponent `p`. -/
 theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=
   TauCeti.memLp_eval_of_forall_integrable_pow (g := id) (fun x _ _ => norm_pow x _)

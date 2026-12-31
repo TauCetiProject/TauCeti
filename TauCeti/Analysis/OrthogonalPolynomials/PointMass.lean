@@ -53,11 +53,6 @@ private theorem one_add_mul_cdKernel_self_pos (a : ℝ) (M : ℝ≥0) (μ : Meas
     0 < 1 + (M : ℝ) * cdKernel μ (monic μ) n a a :=
   add_pos_of_pos_of_nonneg one_pos (mul_nonneg M.coe_nonneg (cdKernel_self_nonneg μ _ n a))
 
-/-- The kernel polynomial `K_n(·, a)` of the monic system has degree less than `n + 1`. -/
-private theorem natDegree_kernelPolynomial_monic_lt (a : ℝ) (μ : Measure ℝ) (n : ℕ) :
-    (kernelPolynomial μ (monic μ) a n).natDegree < n + 1 :=
-  Nat.lt_succ_of_le (natDegree_kernelPolynomial_le μ (fun ℓ _ ↦ (natDegree_monic μ ℓ).le) a)
-
 /-- The value at `a` of the right-hand side of Uvarov's formula is
 `p_{n+1}(a) / (1 + M K_n(a, a))`. -/
 private theorem eval_monic_sub_kernelPolynomial (a : ℝ) (M : ℝ≥0) (μ : Measure ℝ) (n : ℕ) :
@@ -73,14 +68,6 @@ section PointMass
 
 variable (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ) (a : ℝ) (M : ℝ≥0)
 include hint
-
-/-- The pairing of `μ + M δ_a` is `⟨p, q⟩ + M p(a) q(a)`. -/
-private theorem pairing_add_smul_dirac (p q : ℝ[X]) :
-    pairing (μ + (M : ℝ≥0∞) • Measure.dirac a) p q =
-      pairing μ p q + M * (p.eval a * q.eval a) := by
-  rw [pairing_add_measure (integrable_eval_mul_eval hint p q)
-    (integrable_eval_mul_eval (integrable_pow_smul_dirac M a) p q), pairing_smul_dirac,
-    ENNReal.coe_toReal]
 
 /-- **Uvarov's formula.** Let `μ` be a measure with finite moments whose support has more than `n`
 points, and let `ν = μ + M δ_a` with `M ≥ 0`. With `p = monic μ (n + 1)` and the Christoffel–Darboux
