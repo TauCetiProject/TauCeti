@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Big.Teichmuller
 public import TauCeti.RingTheory.PowerSeries.Jet.Expand
-public import Mathlib.RingTheory.PowerSeries.Derivative
 
-import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RingTheory.PowerSeries.Derivative
 
