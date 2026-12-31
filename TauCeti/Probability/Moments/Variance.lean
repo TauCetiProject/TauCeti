@@ -484,6 +484,7 @@ theorem measureReal_mul_integral_sq_le_variance {Ω : Type*} [MeasurableSpace Ω
 
 /-- The variance of the constant `c` under a measure of total mass `m` is `c² m (1 - m)²`. It is `0`
 under a probability measure. Under a measure of infinite mass both sides are `0`. -/
+@[simp]
 theorem variance_const {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (c : ℝ) :
     variance (fun _ : Ω => c) μ = c ^ 2 * (μ.real Set.univ * (1 - μ.real Set.univ) ^ 2) := by
   rw [variance_eq_integral aemeasurable_const]
@@ -506,7 +507,7 @@ theorem variance_ne_zero_iff_exists_ne {Ω : Type*} [Finite Ω] [MeasurableSpace
   · obtain ⟨x, hx⟩ : ∃ x, μ {x} ≠ 0 := by
       by_contra! h0
       exact IsProbabilityMeasure.ne_zero μ (Measure.ext_of_singleton fun x => by simp [h0 x])
-    rw [variance_congr (ae_iff_of_countable.2 fun y hy => h y x hy hx), variance_const]
+    rw [variance_congr (ae_iff_of_countable.2 fun y hy => h y x hy hx)]
     simp
 
 /-- On a finite probability space with measurable singletons and no atom of full mass, some real

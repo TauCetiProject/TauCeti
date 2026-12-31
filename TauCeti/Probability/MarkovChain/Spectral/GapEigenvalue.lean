@@ -30,6 +30,11 @@ classes charged by `π` has other solutions with `l = 0`, and its gap is `0`.
 If `π` does not have total mass `1`, the nonzero constants have nonzero variance or `π` is zero, so
 the gap is the degenerate value `0`; the statements below hold in that case as well.
 
+For an irreducible chain on at least two states with stationary law `π`, the same result in terms of
+the spectrum of `P`, that `1 - γ` is its greatest real element other than `1`, is
+`ProbabilityTheory.Kernel.IsReversible.isGreatest_spectrum_diff_one` in
+`TauCeti/Probability/MarkovChain/RelaxationTime.lean`.
+
 ## Main results
 
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_mul_variance_of_sub_mulVec_ae_eq`:
