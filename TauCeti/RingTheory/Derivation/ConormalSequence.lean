@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Kaehler.Basic
+public import TauCeti.RingTheory.Derivation.NormalSequence
+
+/-!
+# The conormal sequence of an ideal of a topological algebra
+
+Let `A` be a topological algebra over a commutative ring `k`, and `I` an ideal of `A`. Let
+`d : A → Ω` be a continuous derivation into a topological `A`-module, for instance the module of
+continuous differentials of `A`. On `I` it induces a continuous linear map from the Hausdorff
+conormal module to the Hausdorff reduction of `Ω` modulo `I`,
+
+`I ⧸ closure (I ^ 2) → Ω ⧸ closure (I Ω)`, `[x] ↦ [dx]`
+
+(`TauCeti.HausdorffConormal.toDifferential`). It is the first map of the conormal sequence
+
+`0 → I ⧸ closure (I ^ 2) → Ω ⧸ closure (I Ω) → Ω[(A ⧸ I)⁄k] → 0`.
+
+The second map `r` sends `[da]` to the differential of the class of `a`. It exists when `d` has a
+universal property for derivations with values in `Ω[(A ⧸ I)⁄k]`; this file takes `r` as given.
+
+Suppose that the projection `A → A ⧸ I` has a section `σ` which is a homomorphism of algebras. The
+section defines a map `Ω[(A ⧸ I)⁄k] → Ω ⧸ closure (I Ω)`, `dx ↦ [d (σ x)]`
+(`TauCeti.HausdorffConormal.kaehlerSection`), which is a section of `r`. It also defines the
+derivation `a ↦ [a - σ (a mod I)]` with values in the conormal module
+(`TauCeti.HausdorffConormal.sectionDerivation`). If this derivation factors through a continuous
+linear map `ρ` on the reduction of `Ω`, then `ρ` is a retraction of the first map. If moreover the
+exact differentials generate `Ω` topologically and the composition of `r` with its section is
+continuous, the sequence is split exact.
+
+This is the topological form of the split conormal sequence of a quotient with a section (Mathlib's
+`KaehlerDifferential.exact_kerCotangentToTensor_mapBaseChange` and
+`retractionKerCotangentToTensorEquivSection`).
+
+## Main definitions
+
+* `TauCeti.HausdorffConormal.toDifferential`: the map `[x] ↦ [dx]`.
+* `TauCeti.HausdorffConormal.kaehlerSection`: the map `dx ↦ [d (σ x)]`.
+
+## Main results
+
+* `TauCeti.HausdorffConormal.toDifferential_add_kaehlerSection`: the splitting of the reduction of
+  `Ω` into the conormal module and the differentials of `A ⧸ I`.
+* `TauCeti.HausdorffConormal.exact_toDifferential`: the conormal sequence is exact in the middle.
+-/
+
+public section
+
+noncomputable section
+
+open Topology
+open scoped KaehlerDifferential
+
+namespace TauCeti.HausdorffConormal
+
+open HausdorffReduction
+
+variable {k A Ω : Type*} [CommRing k] [CommRing A] [Algebra k A] [TopologicalSpace A]
+  [IsTopologicalRing A] {I : Ideal A} [AddCommGroup Ω] [Module k Ω] [Module A Ω]
+  [IsScalarTower k A Ω] [TopologicalSpace Ω] [IsTopologicalAddGroup Ω] [ContinuousConstSMul A Ω]
+  (d : Derivation k A Ω) (hd : Continuous d)
+
+variable (I) in
+/-- **The first map of the conormal sequence**: the map `[x] ↦ [dx]` from the Hausdorff conormal
+module of `I` to the Hausdorff reduction of `Ω` modulo `I`, for a continuous derivation
+`d : A → Ω`. -/
+def toDifferential : HausdorffConormal I →L[A ⧸ I] HausdorffReduction I Ω :=
+  ofDerivation ((mk I : Ω →L[A] _).toLinearMap.compDer d) ((mk I).continuous.comp hd)
+
+/-- The first map of the conormal sequence sends the class of `x` to the class of `dx`. -/
+@[simp]
+theorem toDifferential_mk (x : I) : toDifferential I d hd (mk I x) = mk I (d x) :=
+  ofDerivation_mk _ _ x
+
+/-- The composition of the two maps of the conormal sequence is zero. -/
+theorem apply_toDifferential {r : HausdorffReduction I Ω →ₗ[A ⧸ I] Ω[(A ⧸ I)⁄k]}
+    (hr : ∀ a, r (mk I (d a)) = KaehlerDifferential.D k (A ⧸ I) (Ideal.Quotient.mk I a))
+    (c : HausdorffConormal I) : r (toDifferential I d hd c) = 0 := by
+  obtain ⟨x, rfl⟩ := mk_surjective I c
+  rw [toDifferential_mk, hr, Ideal.Quotient.eq_zero_iff_mem.2 x.property, map_zero]
+
+section Section
+
+variable (σ : A ⧸ I →ₐ[k] A) (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x)
+
+/-- The map `dx ↦ [d (σ x)]` from the differentials of `A ⧸ I` to the Hausdorff reduction of `Ω`
+modulo `I` defined by a section `σ` of the projection `A → A ⧸ I`. -/
+def kaehlerSection : Ω[(A ⧸ I)⁄k] →ₗ[A ⧸ I] HausdorffReduction I Ω :=
+  (((mk I : Ω →L[A] _).toLinearMap.compDer d).compSection σ hσ).liftKaehlerDifferential
+
+omit [TopologicalSpace A] [IsTopologicalRing A] in
+/-- The map defined by a section `σ` sends `dx` to the class of `d (σ x)`. -/
+@[simp]
+theorem kaehlerSection_D (x : A ⧸ I) :
+    kaehlerSection d σ hσ (KaehlerDifferential.D k (A ⧸ I) x) = mk I (d (σ x)) :=
+  (Derivation.liftKaehlerDifferential_comp_D _ x).trans <| Derivation.compSection_apply _ σ hσ x
+
+variable {d σ}
+
+omit [TopologicalSpace A] [IsTopologicalRing A] in
+/-- The map defined by a section `σ` is a section of the second map `r` of the conormal sequence. -/
+theorem apply_kaehlerSection {r : HausdorffReduction I Ω →ₗ[A ⧸ I] Ω[(A ⧸ I)⁄k]}
+    (hr : ∀ a, r (mk I (d a)) = KaehlerDifferential.D k (A ⧸ I) (Ideal.Quotient.mk I a))
+    (η : Ω[(A ⧸ I)⁄k]) : r (kaehlerSection d σ hσ η) = η := by
+  suffices r ∘ₗ kaehlerSection d σ hσ = .id from congr($this η)
+  refine Derivation.liftKaehlerDifferential_unique _ _ <| Derivation.ext fun x ↦ ?_
+  simp [hr, hσ]
+
+variable {ρ : HausdorffReduction I Ω →L[A ⧸ I] HausdorffConormal I}
+  (hρ : ∀ a, ρ (mk I (d a)) = sectionDerivation σ hσ a)
+
+include hρ in
+/-- A map `ρ` through which the derivation `a ↦ [a - σ (a mod I)]` factors is a retraction of the
+first map of the conormal sequence. In particular the first map is then injective. -/
+theorem retraction_toDifferential (c : HausdorffConormal I) :
+    ρ (toDifferential I d hd c) = c := by
+  obtain ⟨x, rfl⟩ := mk_surjective I c
+  rw [toDifferential_mk, hρ, sectionDerivation_coe]
+
+/-- **The splitting of the conormal sequence.** If the exact differentials generate `Ω`
+topologically, every element `ω` of the reduction of `Ω` is the sum of the images of `ρ ω` in the
+conormal module and of `r ω` in the differentials of `A ⧸ I`. -/
+theorem toDifferential_add_kaehlerSection
+    (hdense : Dense (Submodule.span A (Set.range d) : Set Ω))
+    {r : HausdorffReduction I Ω →ₗ[A ⧸ I] Ω[(A ⧸ I)⁄k]}
+    (hr : ∀ a, r (mk I (d a)) = KaehlerDifferential.D k (A ⧸ I) (Ideal.Quotient.mk I a))
+    (hrc : Continuous fun ω ↦ kaehlerSection d σ hσ (r ω))
+    (hρ : ∀ a, ρ (mk I (d a)) = sectionDerivation σ hσ a)
+    (ω : HausdorffReduction I Ω) :
+    toDifferential I d hd (ρ ω) + kaehlerSection d σ hσ (r ω) = ω := by
+  obtain ⟨ξ, rfl⟩ := mk_surjective I ω
+  let F : Ω →ₗ[A] HausdorffReduction I Ω :=
+    (((toDifferential I d hd).toLinearMap ∘ₗ ρ.toLinearMap +
+      kaehlerSection d σ hσ ∘ₗ r).restrictScalars A) ∘ₗ (mk I : Ω →L[A] _).toLinearMap
+  have hF : Continuous F :=
+    (((toDifferential I d hd).continuous.comp ρ.continuous).add hrc).comp (mk I).continuous
+  have h : Set.EqOn F (mk I : Ω →L[A] _).toLinearMap (Submodule.span A (Set.range d)) := by
+    refine LinearMap.eqOn_span ?_
+    rintro _ ⟨a, rfl⟩
+    simp [F, hr, hρ, sectionDerivation_apply]
+  exact congr_fun (hF.ext_on hdense (mk I).continuous h) ξ
+
+/-- **Exactness of the conormal sequence in the middle**, under the hypotheses of the splitting
+`TauCeti.HausdorffConormal.toDifferential_add_kaehlerSection`. -/
+theorem exact_toDifferential (hdense : Dense (Submodule.span A (Set.range d) : Set Ω))
+    {r : HausdorffReduction I Ω →ₗ[A ⧸ I] Ω[(A ⧸ I)⁄k]}
+    (hr : ∀ a, r (mk I (d a)) = KaehlerDifferential.D k (A ⧸ I) (Ideal.Quotient.mk I a))
+    (hrc : Continuous fun ω ↦ kaehlerSection d σ hσ (r ω))
+    (hρ : ∀ a, ρ (mk I (d a)) = sectionDerivation σ hσ a) :
+    Function.Exact (toDifferential I d hd) r := fun ω ↦
+  ⟨fun h ↦ ⟨ρ ω, by simpa [h] using toDifferential_add_kaehlerSection hd hσ hdense hr hrc hρ ω⟩,
+    fun ⟨c, hc⟩ ↦ hc ▸ apply_toDifferential d hd hr c⟩
+
+end Section
+
+end TauCeti.HausdorffConormal
