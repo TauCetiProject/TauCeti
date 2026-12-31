@@ -33,6 +33,8 @@ trace, then `‖A‖` is at least a multiple of `‖L‖²`.
   determinant one and trace at most `n` is the identity.
 * `LinearMap.IsPositive.det_le_trace_div_finrank_pow`: `det A ≤ (tr A / n) ^ n` for a positive
   operator `A` on a real space of dimension `n`.
+* `LinearMap.IsPositive.finrank_le_trace_of_det_eq_one`: a positive operator of determinant one on
+  a real space of dimension `n` has trace at least `n`.
 * `ContinuousLinearMap.IsPositive.det_nonneg`: a positive continuous linear operator on a
   finite-dimensional space has nonnegative determinant.
 * `LinearMap.IsPositive.re_det_mul_norm_sq_le`: `det A * ‖x‖² ≤ ⟪A x, x⟫ * (tr A) ^ (n - 1)`.
@@ -205,3 +207,18 @@ theorem LinearMap.IsPositive.det_le_trace_div_finrank_pow {E : Type*} [NormedAdd
   let b := stdOrthonormalBasis ℝ E
   have h := ((LinearMap.posSemidef_toMatrix_iff b).2 hA).det_le_trace_div_card_pow
   rwa [LinearMap.det_toMatrix, ← LinearMap.trace_eq_matrix_trace, Fintype.card_fin] at h
+
+/-- A positive operator of determinant one on a real inner product space of finite dimension `n` has
+trace at least `n`, by the determinant–trace inequality
+`LinearMap.IsPositive.det_le_trace_div_finrank_pow`. -/
+theorem LinearMap.IsPositive.finrank_le_trace_of_det_eq_one {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : E →ₗ[ℝ] E} (hA : A.IsPositive)
+    (hdet : A.det = 1) : (finrank ℝ E : ℝ) ≤ LinearMap.trace ℝ E A := by
+  rcases (finrank ℝ E).eq_zero_or_pos with hn | hn
+  · rw [hn, Nat.cast_zero]
+    exact hA.trace_nonneg
+  have hn' : (0 : ℝ) < finrank ℝ E := by exact_mod_cast hn
+  have hamgm : 1 ≤ (LinearMap.trace ℝ E A / finrank ℝ E) ^ finrank ℝ E :=
+    hdet ▸ hA.det_le_trace_div_finrank_pow
+  exact (one_le_div hn').1
+    ((one_le_pow_iff_of_nonneg (div_nonneg hA.trace_nonneg hn'.le) hn.ne').1 hamgm)
