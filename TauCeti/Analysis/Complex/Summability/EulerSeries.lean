@@ -277,7 +277,7 @@ theorem isKSumOn_eulerSum {θ : ℝ} (hθ : θ ∈ Ioo (-π) π) :
     (by linarith [hθ.1]) (by linarith [hθ.2]) one_pos
 
 /-- The exact Gevrey orders of the Euler series. In particular, order zero is excluded. -/
-theorem isGevrey_eulerCoeff_iff {s : ℝ} : IsGevrey s eulerCoeff ↔ 1 ≤ s := by
+@[simp] theorem isGevrey_eulerCoeff_iff {s : ℝ} : IsGevrey s eulerCoeff ↔ 1 ≤ s := by
   refine ⟨fun h ↦ le_of_not_gt fun hs ↦ not_isGevrey_eulerCoeff hs h, fun hs ↦ ?_⟩
   have h := isKSumOn_eulerSum (θ := 0) ⟨neg_lt_zero.mpr Real.pi_pos, Real.pi_pos⟩
   exact (h.isGevrey zero_le_one).mono (by simpa using hs)
