@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Group.Subgroup.MulOpposite
+public import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
 # Actions on algebra maps by postcomposition and precomposition
@@ -36,6 +38,8 @@ stabilizer `G_ψ` of a point `ψ` is the subgroup of `G` that acts on the fibre 
 * `AlgHom.op_smul_def`: the right action is precomposition, `op g • φ = φ.comp (g • ·)`.
 * `AlgHom.op_smul_apply`: it evaluates as `φ` after `g`.
 * `AlgHom.op_smul_eq_self_iff`: `g` fixes `φ` exactly when `φ (g • x) = φ x` for every `x`.
+* `AlgHom.stabilizer`: for a group `G`, the stabilizer `G_φ` of `φ` under the right action, as a
+  subgroup of `G`, characterized by `AlgHom.mem_stabilizer_iff`.
 -/
 
 public section
@@ -93,6 +97,31 @@ under it. -/
 theorem op_smul_eq_self_iff {g : G} {φ : L →ₐ[K] M} :
     MulOpposite.op g • φ = φ ↔ ∀ x, φ (g • x) = φ x := by
   simp only [AlgHom.ext_iff, op_smul_apply]
+
+end AlgHom
+
+namespace AlgHom
+
+variable {K L M G : Type*} [CommSemiring K] [Semiring L] [Semiring M] [Algebra K L] [Algebra K M]
+  [Group G] [MulSemiringAction G L] [SMulCommClass G K L]
+
+variable (G) in
+/-- The **stabilizer** `G_φ` of an algebra map `φ : L →ₐ[K] M` under the right action of a group
+`G` by precomposition: the subgroup of those `g` with `φ (g • x) = φ x` for every `x`
+(`AlgHom.mem_stabilizer_iff`). For `M = K` it is the stabilizer of the `K`-point `φ` of `L`. -/
+def stabilizer (φ : L →ₐ[K] M) : Subgroup G :=
+  (MulAction.stabilizer Gᵐᵒᵖ φ).unop
+
+@[simp]
+theorem mem_stabilizer_iff {φ : L →ₐ[K] M} {g : G} :
+    g ∈ φ.stabilizer G ↔ ∀ x, φ (g • x) = φ x :=
+  op_smul_eq_self_iff
+
+/-- An element of the stabilizer of `φ` fixes the values of `φ`. -/
+@[simp]
+theorem apply_stabilizer_smul {φ : L →ₐ[K] M} (g : φ.stabilizer G) (x : L) :
+    φ (g • x) = φ x :=
+  mem_stabilizer_iff.1 g.property x
 
 end AlgHom
 

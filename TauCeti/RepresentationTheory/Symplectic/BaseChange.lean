@@ -33,9 +33,10 @@ determined by its algebra component and its composite with this one.
 The main instance is the *fibre* of a symplectic pair at a point. Let `A` be a finite-dimensional
 commutative `ℚ_p`-algebra with a continuous action of a profinite group `G`, and let
 `ψ : A →ₐ[ℚ_p] ℚ_p` be a point of `Σ_A`, with stabiliser `G_ψ = {g | ψ (g • a) = ψ a for all a}`.
-Make `ℚ_p` an `A`-algebra through `ψ` and let `G_ψ` act trivially on it; the compatibility
-`SMulDistribClass G_ψ A ℚ_p` is then exactly the definition of `G_ψ`. Extending scalars along
-`ψ` the restriction of `(A, V)` to `G_ψ` gives the fibre `V_ψ = ℚ_p ⊗_{A,ψ} V`, a symplectic
+Take for `B` the residue ring `A ⧸ ker ψ`, which `ψ` identifies with `ℚ_p`, with `G_ψ` acting
+trivially on it; the compatibility `SMulDistribClass G_ψ A (A ⧸ ker ψ)` is then exactly the
+definition of `G_ψ`. Extending scalars along `A → A ⧸ ker ψ` the restriction of `(A, V)` to `G_ψ`
+gives the fibre `V_ψ = ℚ_p ⊗_{A,ψ} V` (`TauCeti.EquivariantSymplecticModule.fibre`), a symplectic
 representation of `G_ψ` with similitude line `L_ψ = ℚ_p ⊗_{A,ψ} L`. When `A` is split these
 fibres are the factors into which `V` decomposes.
 
