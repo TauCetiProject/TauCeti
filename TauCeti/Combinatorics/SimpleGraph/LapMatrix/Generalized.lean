@@ -9,9 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Combinatorics.SimpleGraph.Sum
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.ZMatrix
 
@@ -41,11 +39,23 @@ Duval and Reiner), and every term of that sum is nonnegative: it vanishes on the
 nonadjacent pairs and at adjacent pairs where `ψ` has the same strict sign, and otherwise `M_xy < 0`
 and `ψ_x ψ_y ≤ 0`. This is the inequality behind the nodal domain theorems.
 
+The block decomposition for disjoint unions, a construction with one negative diagonal entry,
+and the sign restrictions on kernel vectors give corank bounds for the Colin de Verdière invariant.
+
 ## Main definitions
 
 * `SimpleGraph.IsGeneralizedLaplacian`: generalized Laplacians of `G`.
 
 ## Main results
+
+* `SimpleGraph.isGeneralizedLaplacian_sum_fromBlocks_iff`,
+  `SimpleGraph.IsGeneralizedLaplacian.fromBlocks_toBlocks_eq`: generalized Laplacians of a
+  disjoint union are exactly the block sums of generalized Laplacians of the two graphs.
+* `SimpleGraph.exists_isGeneralizedLaplacian_diag_neg_one`: a generalized Laplacian with one
+  diagonal entry equal to `-1` and positive definite complementary restriction.
+* `SimpleGraph.IsGeneralizedLaplacian.mulVec_posPart_eq_zero`: for a positive semidefinite
+  generalized Laplacian, the kernel is closed under positive parts and no kernel vector has
+  opposite strict signs at adjacent vertices.
 
 * `SimpleGraph.IsGeneralizedLaplacian.adj_iff_apply_neg`: distinct vertices are adjacent exactly
   when the entry of a generalized Laplacian at them is negative.
@@ -248,8 +258,8 @@ theorem IsGeneralizedLaplacian.fromBlocks_toBlocks_eq {H : SimpleGraph W}
 
 variable [Fintype V]
 
-/-- A generalized Laplacian with a prescribed negative diagonal entry and positive definite
-restriction to the complementary coordinate hyperplane. -/
+/-- For every vertex `a` there is a generalized Laplacian of `G` with diagonal entry `-1` at `a`
+whose quadratic form is positive at every nonzero vector vanishing at `a`. -/
 theorem exists_isGeneralizedLaplacian_diag_neg_one (G : SimpleGraph V) (a : V) :
     ∃ N : Matrix V V ℝ, G.IsGeneralizedLaplacian N ∧ N a a = -1 ∧
       ∀ x : V → ℝ, x a = 0 → x ≠ 0 → 0 < x ⬝ᵥ N *ᵥ x := by
@@ -277,19 +287,9 @@ theorem IsGeneralizedLaplacian.mulVec_posPart_eq_zero (hM : G.IsGeneralizedLapla
     by_cases hxy : G.Adj x y
     · exact (hM.neg_of_adj hxy).le
     · exact (hM.eq_zero_of_not_adj hne hxy).le
-  have hle := posPart_mul_entry_mul_negPart_nonpos hoff f
-  have hsum : f⁺ ⬝ᵥ M *ᵥ f⁻ = ∑ x, ∑ y, f⁺ x * (M x y * f⁻ y) := by
-    simp [dotProduct, mulVec, mul_sum]
-  have hle' := posPart_dotProduct_mulVec_negPart_nonpos hoff f
-  have hfeq : f⁺ ⬝ᵥ M *ᵥ f⁺ = f⁺ ⬝ᵥ M *ᵥ f⁻ := by
-    rw [← sub_eq_zero, ← dotProduct_sub, ← mulVec_sub, posPart_sub_negPart, hf, dotProduct_zero]
-  have hnonneg : 0 ≤ f⁺ ⬝ᵥ M *ᵥ f⁺ := by simpa using hpos.dotProduct_mulVec_nonneg f⁺
-  have h0 : ∑ x, ∑ y, f⁺ x * (M x y * f⁻ y) = 0 := by linarith
-  refine ⟨hpos.dotProduct_mulVec_zero_iff.1 (by simpa using hfeq.trans (hsum.trans h0)),
-    fun x y hxy ↦ ?_⟩
-  have h1 := (sum_eq_zero_iff_of_nonpos fun x _ ↦ sum_nonpos fun y _ ↦ hle x y).1 h0 x (mem_univ x)
-  have h2 := (sum_eq_zero_iff_of_nonpos fun y _ ↦ hle x y).1 h1 y (mem_univ y)
-  exact (mul_eq_zero.1 (by linear_combination h2 : M x y * (f⁺ x * f⁻ y) = 0)).resolve_left
-    (hM.neg_of_adj hxy).ne
+  refine ⟨hpos.mulVec_posPart_eq_zero hoff hf, fun x y hxy ↦ ?_⟩
+  have h := hpos.posPart_mul_entry_mul_negPart_eq_zero hoff hf x y
+  rw [mul_left_comm] at h
+  exact (mul_eq_zero.mp h).resolve_left (hM.neg_of_adj hxy).ne
 
 end SimpleGraph

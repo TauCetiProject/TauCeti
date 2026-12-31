@@ -116,7 +116,8 @@ theorem colinDeVerdiere_le_sum_left (G : SimpleGraph V) (H : SimpleGraph W) :
   have hs := (hasStrongArnold_sum_fromBlocks_iff (H := H)).2 ⟨hAs, .of_isUnit hBpos.isUnit,
     .inr fun g hg ↦ mulVec_injective_of_isUnit hBpos.isUnit (hg.trans (mulVec_zero _).symm)⟩
   have := card_sub_rank_le_colinDeVerdiere <| (mem_colinDeVerdiereMatrices_iff hM.isHermitian).2
-    ⟨hM, by rw [hA.isHermitian.card_neg_eigenvalues_fromBlocks hB.isHermitian, hA1, h0], hs⟩
+    ⟨hM, by rw [hA.isHermitian.card_eigenvalues_fromBlocks hB.isHermitian (· < 0), hA1, h0],
+      hs⟩
   rw [rank_fromBlocks_zero₁₂_zero₂₁, hrank, Fintype.card_sum] at this
   omega
 
@@ -157,7 +158,7 @@ theorem colinDeVerdiere_sum_of_nontrivial (G : SimpleGraph V) (H : SimpleGraph W
   obtain ⟨A, B, rfl⟩ : ∃ A B, M = fromBlocks A 0 0 B := ⟨_, _, hM.fromBlocks_toBlocks_eq.symm⟩
   obtain ⟨hA, hB⟩ := isGeneralizedLaplacian_sum_fromBlocks_iff.1 hM
   obtain ⟨hAs, hBs, hker⟩ := hasStrongArnold_sum_fromBlocks_iff.1 hMs
-  rw [hA.isHermitian.card_neg_eigenvalues_fromBlocks hB.isHermitian] at hM1
+  rw [hA.isHermitian.card_eigenvalues_fromBlocks hB.isHermitian (· < 0)] at hM1
   rw [rank_fromBlocks_zero₁₂_zero₂₁, Fintype.card_sum]
   rcases Nat.add_eq_one_iff.1 hM1 with ⟨hA0, hB1⟩ | ⟨hA1, hB0⟩
   · have := card_add_card_sub_rank_add_rank_le

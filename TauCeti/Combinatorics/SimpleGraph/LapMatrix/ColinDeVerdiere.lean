@@ -7,11 +7,8 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Generalized
-import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 

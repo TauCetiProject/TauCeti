@@ -34,6 +34,9 @@ of `W` and `W'` add up to at least the size of `G`, then either `G` is singular 
 
 ## Main results
 
+* `Matrix.IsHermitian.card_eigenvalues_fromBlocks`: eigenvalue counts for any predicate add
+  across diagonal blocks.
+
 * `Matrix.IsHermitian.card_pos_eigenvalues_add_finrank_le`: the number of positive eigenvalues
   plus the dimension of a subspace on which the form is nonpositive is at most the size.
 * `Matrix.IsHermitian.card_neg_eigenvalues_add_finrank_le`: the same for the negative eigenvalues
@@ -365,16 +368,19 @@ theorem card_le_card_pos_eigenvalues_add_one (hG : G.IsHermitian) (v : ι)
     Nat.add_le_add_right hW 1
 
 open Finset in
-/-- The number of negative eigenvalues of a block diagonal matrix. -/
-theorem card_neg_eigenvalues_fromBlocks {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {A : Matrix ι ι ℝ} {B : Matrix κ κ ℝ} (hA : A.IsHermitian) (hB : B.IsHermitian) :
-    #{i | (hA.fromBlocks (B := 0) (C := 0) (by simp) hB).eigenvalues i < 0} =
-      #{i | hA.eigenvalues i < 0} + #{i | hB.eigenvalues i < 0} := by
+/-- The number of eigenvalues satisfying `p` in a block diagonal Hermitian matrix is the sum
+of the corresponding counts for its two blocks. -/
+theorem card_eigenvalues_fromBlocks {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {A : Matrix ι ι 𝕜} {B : Matrix κ κ 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (p : ℝ → Prop) [DecidablePred p] :
+    #{i | p ((hA.fromBlocks (B := 0) (C := 0) (by simp) hB).eigenvalues i)} =
+      #{i | p (hA.eigenvalues i)} + #{i | p (hB.eigenvalues i)} := by
   have hM : (Matrix.fromBlocks A 0 0 B).IsHermitian := .fromBlocks hA (by simp) hB
   have h := congrArg Polynomial.roots (charpoly_fromBlocks_zero₁₂ (M₁₁ := A) (M₂₁ := 0) (M₂₂ := B))
   rw [Polynomial.roots_mul (mul_ne_zero A.charpoly_monic.ne_zero B.charpoly_monic.ne_zero),
     hM.roots_charpoly_eq_eigenvalues, hA.roots_charpoly_eq_eigenvalues,
     hB.roots_charpoly_eq_eigenvalues] at h
-  simpa [Multiset.countP_map, ← filter_val] using congrArg (Multiset.countP (· < 0)) h
+  simpa [Multiset.countP_map, Function.comp_def, ← filter_val] using
+    congrArg (fun s : Multiset 𝕜 ↦ (s.map RCLike.re).countP p) h
 
 end Matrix.IsHermitian

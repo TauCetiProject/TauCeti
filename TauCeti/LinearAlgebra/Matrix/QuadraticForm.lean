@@ -31,7 +31,14 @@ For symmetric `G` over a field with `2 ≠ 0`, the generalized Tikhonov function
 `(y - A v) ⬝ᵥ G *ᵥ (y - A v) / 2 + v ⬝ᵥ D *ᵥ v / 2` has this shape with
 `M = D + Aᵀ G A` and `b = Aᵀ G y`, up to a constant.
 
+Changing one diagonal entry can also produce a singular matrix, as needed to attain a
+positive corank in the definition of the Colin de Verdière invariant.
+
 ## Main results
+
+* `Matrix.IsSymm.exists_add_diagonal_mulVec_eq_zero`: if one diagonal entry is negative and the
+  complementary restriction is positive definite, changing any one diagonal entry can make the
+  matrix singular.
 
 * `Matrix.IsSymm.dotProduct_mulVec_div_two_sub_sub`: completing the square.
 * `Matrix.PosSemidef.forall_dotProduct_mulVec_div_two_sub_le_iff`: the minimizers of a positive
@@ -133,10 +140,11 @@ theorem update_sub_dotProduct_mulVec [CommRing R] [DecidableEq n]
 positive definite on the vectors which vanish at `a`. Then for every `b` the diagonal entry at `b`
 can be changed so that the matrix becomes singular. -/
 theorem exists_add_diagonal_mulVec_eq_zero [DecidableEq n]
-    {N : Matrix n n ℝ} (hN : N.IsSymm)
+    [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {N : Matrix n n R} (hN : N.IsSymm)
     {a : n} (b : n) (hNa : N a a < 0)
-    (hpos : ∀ x : n → ℝ, x a = 0 → x ≠ 0 → 0 < x ⬝ᵥ N *ᵥ x) :
-    ∃ t : ℝ, ∃ f ≠ 0, (N + diagonal (Pi.single b t)) *ᵥ f = 0 := by
+    (hpos : ∀ x : n → R, x a = 0 → x ≠ 0 → 0 < x ⬝ᵥ N *ᵥ x) :
+    ∃ t : R, ∃ f ≠ 0, (N + diagonal (Pi.single b t)) *ᵥ f = 0 := by
   -- a vector `f` for which all entries of `N f` except the one at `b` vanish
   obtain ⟨f, hf0, hf⟩ := exists_mulVec_eq_zero_iff.2
     (det_eq_zero_of_row_eq_zero (A := N.updateRow b 0) b (by simp))
