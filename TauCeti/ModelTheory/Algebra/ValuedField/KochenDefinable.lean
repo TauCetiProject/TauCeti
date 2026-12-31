@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Definability
 public import Mathlib.ModelTheory.Algebra.Ring.FreeCommRing
 public import TauCeti.ModelTheory.Complexity
 public import TauCeti.RingTheory.Valuation.PValuation.FormallyPadic
 
 /-!
-# The valuation ring of an unramified p-valuation is existentially definable
+# The valuation ring of a henselian unramified p-valuation is existentially definable
 
 Let `0 < f` and let `V` be a henselian p-valuation of type `(1, f)` on `K` (so `p` is prime and
 `K` has characteristic `0`). By `TauCeti.range_kochenOperator_eq` the valuation ring `V` is the
@@ -64,10 +63,20 @@ noncomputable def kochenValuationFormula (p f : ℕ) : Language.ring.Formula (Fi
   (Term.equal (termOfFreeCommRing ((p : FreeCommRing _) * x * (y ^ 2 - 1)))
     (termOfFreeCommRing y)).iExs Unit
 
+/-- The defining equation of `kochenValuationFormula p f`: the existential formula
+`∃ h, p * x * ((h ^ q - h) ^ 2 - 1) = h ^ q - h` with `q = p ^ f`, in the free variable `x`. -/
+theorem kochenValuationFormula_def (p f : ℕ) :
+    kochenValuationFormula p f =
+      let x : FreeCommRing (Fin 1 ⊕ Unit) := FreeCommRing.of (Sum.inl 0)
+      let h : FreeCommRing (Fin 1 ⊕ Unit) := FreeCommRing.of (Sum.inr ())
+      let y : FreeCommRing (Fin 1 ⊕ Unit) := h ^ (p ^ f) - h
+      (Term.equal (termOfFreeCommRing ((p : FreeCommRing _) * x * (y ^ 2 - 1)))
+        (termOfFreeCommRing y)).iExs Unit := (rfl)
+
 /-- The formula `kochenValuationFormula p f` is existential. -/
 theorem isExistential_kochenValuationFormula (p f : ℕ) :
     (kochenValuationFormula p f).IsExistential := by
-  unfold kochenValuationFormula
+  rw [kochenValuationFormula_def]
   exact (Formula.isAtomic_equal _ _).isQF.isExistential_iExs
 
 /-- In a commutative ring compatible with `Language.ring`, realization of
@@ -78,7 +87,7 @@ theorem realize_kochenValuationFormula {K : Type*} [CommRing K] [Ring.Compatible
     (p f : ℕ) (v : Fin 1 → K) :
     (kochenValuationFormula p f).Realize v ↔
       ∃ h : K, (p : K) * v 0 * ((h ^ (p ^ f) - h) ^ 2 - 1) = h ^ (p ^ f) - h := by
-  rw [kochenValuationFormula, Formula.realize_iExs]
+  rw [kochenValuationFormula_def, Formula.realize_iExs]
   simp only [Formula.realize_equal, realize_termOfFreeCommRing, Sum.elim_inl, Sum.elim_inr,
     FreeCommRing.lift_of, map_mul, map_sub, map_pow, map_one, map_natCast]
   constructor
@@ -132,12 +141,8 @@ theorem definable₁_of_isPValuationOfType {K : Type*} [Field K]
     (V : ValuationSubring K) [HenselianLocalRing V] (hV : IsPValuationOfType p 1 f V) :
     (∅ : Set K).Definable₁ Language.ring (V.toSubring : Set K) := by
   obtain ⟨d, hd⟩ := hV.exists_isPValuation
-  obtain ⟨f', -, hcard⟩ := hV.exists_dvd_natCard_residueField_eq_pow
-  have hdvd : f' ∣ d := by
-    have hmul := hd.ncard_Ico_mul_eq hcard
-    exact ⟨(Set.Ico (V.valuation p) 1).ncard, by rw [mul_comm, ← hmul]⟩
   have hV' : IsPValuationOfType p 1 d V :=
-    ⟨⟨d, hd⟩, hV.ncard_Ico_le, f', hdvd, hcard⟩
+    ⟨⟨d, hd⟩, hV.ncard_Ico_le, hd.isPValuationOfType.exists_dvd_natCard_residueField_eq_pow⟩
   rw [Set.Definable₁, Set.empty_definable_iff]
   refine ⟨kochenValuationFormula p d, ?_⟩
   ext v

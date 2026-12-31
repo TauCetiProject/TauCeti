@@ -66,10 +66,6 @@ zero divisors, commutative or not, already lie in the ring.
   maximal ideal lifts each solution of its residue equation to a solution over the ring.
 * `TauCeti.HenselianRing.existsUnique_mul_pow_sub_self_eq`: over a ring Henselian at an ideal
   `J`, for `1 < q` and `z ∈ J`, the equation `a * x ^ q - x = z` has a unique solution `x` in `J`.
-* `TauCeti.HenselianLocalRing.existsUnique_pow_sub_self_eq`: its case `a = 1`, with `J` the
-  maximal ideal.
-* `TauCeti.HenselianLocalRing.exists_mul_sq_sub_self_sub`: its case `q = 2`, `z = a`, with `J`
-  the maximal ideal.
 * `TauCeti.HenselianRing.exists_pow_eq_and_sub_one_mem_of_sub_one_mem`: if `n` is invertible,
   `I ≤ J` and `w ≡ 1 mod I`, then `w = a ^ n` for some `a ≡ 1 mod I`.
 * `TauCeti.HenselianRing.exists_le_pow_eq_one_add`: in a local ring Henselian at its maximal
@@ -239,25 +235,6 @@ theorem exists_conic_eq {R : Type*} [CommRing R] [HenselianLocalRing R]
     refine ⟨X', Y₀, ?_, hXX₀, by simp⟩
     linear_combination (by simpa using hX'.eq_zero :
       -(z * X' ^ 3) - a₂ * X' ^ 2 + a₁ * Y₀ * X' + (Y₀ ^ 2 - A) = 0)
-
-/-- In a Henselian local ring, every equation `x ^ q = x + z` with `1 < q` and `z` in the
-maximal ideal has a unique solution `x` in the maximal ideal. -/
-theorem existsUnique_pow_sub_self_eq {R : Type*} [CommRing R] [HenselianLocalRing R]
-    {q : ℕ} (hq : 1 < q) {z : R} (hz : z ∈ maximalIdeal R) :
-    ∃! x : R, x ^ q - x = z ∧ x ∈ maximalIdeal R := by
-  obtain ⟨x, ⟨hx, hxJ⟩, huniq⟩ :=
-    HenselianRing.existsUnique_mul_pow_sub_self_eq (J := maximalIdeal R) (a := 1) hq hz
-  refine ⟨x, ⟨by simpa using hx, hxJ⟩, fun y ⟨hy, hyJ⟩ ↦ huniq y ⟨by simpa using hy, hyJ⟩⟩
-
-/-- In a Henselian local ring, for `a` in the maximal ideal, the quadratic `a * z ^ 2 - z - a`
-has a root `z` in the maximal ideal. -/
-theorem exists_mul_sq_sub_self_sub {R : Type*} [CommRing R] [HenselianLocalRing R]
-    {a : R} (ha : a ∈ maximalIdeal R) :
-    ∃ z : R, z ∈ maximalIdeal R ∧ a * z ^ 2 - z - a = 0 := by
-  obtain ⟨z, ⟨hz, hzJ⟩, -⟩ :=
-    HenselianRing.existsUnique_mul_pow_sub_self_eq (J := maximalIdeal R) (a := a) (q := 2)
-      (by norm_num) ha
-  exact ⟨z, hzJ, by linear_combination hz⟩
 
 end TauCeti.HenselianLocalRing
 
