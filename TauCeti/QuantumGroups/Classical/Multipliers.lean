@@ -416,47 +416,6 @@ end MultiplierInversion
 
 variable [LocallyCompactSpace G] [T2Space G]
 
-omit [InvolutiveInv G] [ContinuousInv G] in
-open CStarTensorProduct MinTensorProduct in
-private theorem extendToMultiplier_compMultiplier_prodMk_eq_diagonalMultiplier_comp
-    (e₁ e₂ : G ≃ₜ G) :
-    let p := e₁.symm.toContinuousMap.prodMk e₂.symm.toContinuousMap
-    p.compMultiplier.extendToMultiplier p.isMultiplierNondegenerate_compMultiplier =
-      (diagonalMultiplier G).comp (DoubleCentralizer.congr
-        ((zeroAtInftyProdCoeffEquiv G G ℂ).symm.trans
-          ((MinTensorProduct.congr (congrLeftStarAlgEquiv ℂ ℂ e₁)
-            (congrLeftStarAlgEquiv ℂ ℂ e₂)).trans
-              (zeroAtInftyProdCoeffEquiv G G ℂ)))).toStarAlgHom := by
-  let p := e₁.symm.toContinuousMap.prodMk e₂.symm.toContinuousMap
-  let coordinates := zeroAtInftyProdCoeffEquiv G G ℂ
-  let tensorCongr :=
-    MinTensorProduct.congr (congrLeftStarAlgEquiv ℂ ℂ e₁) (congrLeftStarAlgEquiv ℂ ℂ e₂)
-  let ψ := (diagonalMultiplier G).comp (DoubleCentralizer.congr
-    (coordinates.symm.trans (tensorCongr.trans coordinates))).toStarAlgHom
-  let q := e₁.symm.toCocompactMap.prodMk e₂.symm.toContinuousMap
-  have hp : q.toContinuousMap = p :=
-    CocompactMap.prodMk_toContinuousMap _ _
-  have h : (diagonalRestriction ℂ ℂ G).comp (coordinates.toNonUnitalStarAlgHom.comp
-        tensorCongr.toNonUnitalStarAlgHom) =
-      (compNonUnitalStarAlgHom ℂ ℂ q).comp coordinates.toNonUnitalStarAlgHom := by
-    apply CStarTensorProduct.starAlgHom_ext (N := minCStarTensorNorm C₀(G, ℂ) C₀(G, ℂ))
-    intro f g
-    ext x
-    simp [coordinates, tensorCongr, q]
-  change p.compMultiplier.extendToMultiplier _ = ψ
-  symm
-  apply StarAlgHom.ext
-  refine congrFun (NonUnitalStarAlgHom.eq_extendToMultiplier_of_apply_coe
-    p.isMultiplierNondegenerate_compMultiplier ψ ?_)
-  intro f
-  obtain ⟨u, rfl⟩ := EquivLike.surjective coordinates f
-  rw [← hp, q.compMultiplier_toContinuousMap]
-  simp only [ψ, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
-    NonUnitalStarAlgHom.comp_apply, DoubleCentralizer.coeHom_apply]
-  rw [DoubleCentralizer.congr_coe, StarAlgEquiv.trans_apply, StarAlgEquiv.symm_apply_apply,
-    StarAlgEquiv.trans_apply, diagonalMultiplier_coe]
-  exact congrArg (DoubleCentralizer.coe ℂ) (DFunLike.congr_fun h u)
-
 open MinTensorProduct in
 /-- The right inverse restriction is the multiplier diagonal after inversion in the second
 tensor factor, transported to product coordinates. -/
