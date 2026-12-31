@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.Units
 public import TauCeti.Algebra.Polynomial.Laurent.Units
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.Connected.Clopen
+import TauCeti.Algebra.Group.Prod
 import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -17,6 +19,10 @@ The coefficients of a Laurent unit define a disjoint open cover of the prime spe
 modulo each prime ideal the unit is a single monomial. Thus each coefficient's nonvanishing
 locus is clopen. Over a ring with connected spectrum, one coefficient is a unit and all the
 others are nilpotent. Unlike the domain case, the other coefficients need not vanish.
+
+If moreover `R` is reduced, the nilpotent coefficients vanish, so every unit of `R[T;T⁻¹]` is a
+unit monomial `C r * T m`. This gives `LaurentPolynomial.unitsMulEquiv : R[T;T⁻¹]ˣ ≃* Rˣ × ℤ`,
+the Laurent case of `AddMonoidAlgebra.unitsEquiv` for rings that may have zero divisors.
 
 This supplies the coefficient argument for finding homogeneous generators of graded free
 modules of rank one.
@@ -88,5 +94,73 @@ theorem exists_isUnit_coeff_of_isUnit [PreconnectedSpace (PrimeSpectrum R)]
       by_contra h
       obtain ⟨j, _, huniq⟩ := f.existsUnique_coeff_notMem_prime_of_isUnit hf q
       exact hi ((huniq i h).trans (huniq n (hall q)).symm)
+
+section Units
+
+variable (R) [IsReduced R] [ConnectedSpace (PrimeSpectrum R)]
+
+private theorem unitsSingle_bijective :
+    Function.Bijective (AddMonoidAlgebra.unitsSingle (R := R) (M := ℤ)) := by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.1 inferInstance
+  refine ⟨AddMonoidAlgebra.unitsSingle_injective, fun u ↦ ?_⟩
+  obtain ⟨m, hm, hnil⟩ := exists_isUnit_coeff_of_isUnit (u : R[T;T⁻¹]) u.isUnit
+  refine ⟨(hm.unit, .ofAdd (toAddUnits m)), Units.ext ?_⟩
+  rw [AddMonoidAlgebra.coe_unitsSingle, IsUnit.unit_spec, toAdd_ofAdd, val_toAddUnits_apply]
+  refine AddMonoidAlgebra.ext (Finsupp.ext fun i ↦ ?_)
+  rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs with h
+  · rw [h]
+  · exact ((hnil i h).eq_zero).symm
+
+/-- **The units of a Laurent polynomial ring over a reduced ring with connected spectrum** are the
+unit monomials: every unit of `R[T;T⁻¹]` is `C r * T m` for exactly one pair of a unit `r` of `R`
+and an exponent `m` (`C_mul_T_unitsMulEquiv`). This is `AddMonoidAlgebra.unitsEquiv` for `ℤ`,
+without assuming that `R` has no zero divisors. -/
+noncomputable def unitsMulEquiv : (R[T;T⁻¹])ˣ ≃* Rˣ × Multiplicative ℤ :=
+  (MulEquiv.ofBijective _ (unitsSingle_bijective R)).symm.trans
+    (MulEquiv.prodCongr (.refl _) (AddEquiv.toMultiplicative toAddUnits.symm))
+
+/-- The unit attached to `(r, m)` is the monomial `C r * T m`. -/
+@[simp]
+theorem val_unitsMulEquiv_symm_apply (x : Rˣ × Multiplicative ℤ) :
+    ((unitsMulEquiv R).symm x : R[T;T⁻¹]) = C (x.1 : R) * T x.2.toAdd := by
+  rw [unitsMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, MulEquiv.ofBijective_apply,
+    AddMonoidAlgebra.coe_unitsSingle]
+  rw [MulEquiv.prodCongr_symm, MulEquiv.prodCongr_apply, MulEquiv.refl_symm, MulEquiv.refl_apply,
+    AddEquiv.toMultiplicative_apply_symm_apply, AddEquiv.symm_symm, toAdd_ofAdd,
+    val_toAddUnits_apply, single_eq_C_mul_T]
+
+/-- The unit attached to `(1, m)` is the `m`-th power of the generic unit `T`. -/
+@[simp]
+theorem unitsMulEquiv_symm_one_ofAdd (m : ℤ) :
+    (unitsMulEquiv R).symm (1, .ofAdd m) = genericUnit R ^ m :=
+  Units.ext (by rw [val_unitsMulEquiv_symm_apply, genericUnit_zpow_val, Units.val_one, map_one,
+    one_mul, toAdd_ofAdd])
+
+/-- A unit equal to the monomial `C r * T m` is attached to the pair `(r, m)`. -/
+theorem unitsMulEquiv_apply_of_val_eq {u : (R[T;T⁻¹])ˣ} {r : Rˣ} {m : ℤ}
+    (h : (u : R[T;T⁻¹]) = C (r : R) * T m) : unitsMulEquiv R u = (r, .ofAdd m) :=
+  (MulEquiv.eq_symm_apply _).1 <| Units.ext <| by
+    rw [h, val_unitsMulEquiv_symm_apply, toAdd_ofAdd]
+
+/-- The generic unit `T` is attached to the pair `(1, 1)`. -/
+@[simp]
+theorem unitsMulEquiv_genericUnit : unitsMulEquiv R (genericUnit R) = (1, .ofAdd 1) :=
+  unitsMulEquiv_apply_of_val_eq R <| by rw [genericUnit_val, Units.val_one, map_one, one_mul]
+
+/-- The constant unit `C r` is attached to the pair `(r, 1)`. -/
+@[simp]
+theorem unitsMulEquiv_map_C (r : Rˣ) :
+    unitsMulEquiv R (Units.map ((C : R →+* R[T;T⁻¹]) : R →* R[T;T⁻¹]) r) = (r, 1) := by
+  rw [unitsMulEquiv_apply_of_val_eq R (m := 0) (by rw [Units.coe_map, MonoidHom.coe_ofClass, T_zero,
+    mul_one]), ofAdd_zero]
+
+/-- A unit of `R[T;T⁻¹]` is the monomial attached to its pair. -/
+@[simp]
+theorem C_mul_T_unitsMulEquiv (u : (R[T;T⁻¹])ˣ) :
+    (C ((unitsMulEquiv R u).1 : R) * T (unitsMulEquiv R u).2.toAdd : R[T;T⁻¹]) = u := by
+  rw [← val_unitsMulEquiv_symm_apply, MulEquiv.symm_apply_apply]
+
+end Units
 
 end LaurentPolynomial
