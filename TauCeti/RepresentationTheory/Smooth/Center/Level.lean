@@ -296,7 +296,7 @@ private theorem levelCenter_ofLimit (c : levelCenterLimit A 𝒦) (K : 𝒦) :
     ext1
     rw [coe_levelCenter, ofLimit, ofCosetFamily_app_apply _ _ _ _ K.property
       (le_stabilizer_ofMulAction_single_one A _)]
-    exact cosetLift_single_one_apply _ _
+    exact cosetLift_single_one_apply _
 
 /-- **Every compatible family comes from the smooth centre**, when `𝒦` consists of compact open
 subgroups of invertible pro-order and every open subgroup contains a member of `𝒦`. -/

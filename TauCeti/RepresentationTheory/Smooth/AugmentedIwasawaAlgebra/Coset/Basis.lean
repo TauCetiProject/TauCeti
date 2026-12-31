@@ -81,14 +81,15 @@ variable {φ : Γ →* G} (hφ : IsOpenEmbedding φ) {S : Set G}
 cosets of the image of `Γ` and `a ∈ A[[Γ]]`. -/
 private theorem restrict_of_inv_mul_of_mul [DecidableEq S]
     (hS : Subgroup.IsComplement S (φ.range : Set G)) (s t : S) (a : completedGroupAlgebra A Γ) :
-    cosetCompletion.restrict hφ (cosetCompletion.of A G (s : G)⁻¹ *
+    cosetCompletion.restrict hφ.isOpenMap hφ.injective (cosetCompletion.of A G (s : G)⁻¹ *
       (cosetCompletion.of A G (t : G) * cosetCompletion.ofCompleted φ hφ.continuous a)) =
       if t = s then a else 0 := by
   rw [← mul_assoc, ← map_mul]
   split_ifs with h
   · rw [h, inv_mul_cancel, map_one, one_mul, cosetCompletion.restrict_ofCompleted]
   · refine ((cosetCompletion.isSupportedOn_of (Set.mem_singleton _)).mul
-      (cosetCompletion.isSupportedOn_ofCompleted φ hφ.continuous a)).restrict_eq_zero hφ ?_
+      (cosetCompletion.isSupportedOn_ofCompleted φ hφ.continuous a)).restrict_eq_zero hφ.isOpenMap
+        hφ.injective ?_
     rw [Set.disjoint_left]
     rintro _ ⟨_, rfl, y, hy, rfl⟩ hmem
     refine h ((Subgroup.isComplement_subgroup_right_iff_bijective.1 hS).1 ?_).symm
@@ -98,7 +99,7 @@ private theorem restrict_of_inv_mul_of_mul [DecidableEq S]
 private theorem restrict_of_inv_mul_sum [DecidableEq S]
     (hS : Subgroup.IsComplement S (φ.range : Set G)) (s : S) (F : Finset S)
     (a : S → completedGroupAlgebra A Γ) :
-    cosetCompletion.restrict hφ (cosetCompletion.of A G (s : G)⁻¹ *
+    cosetCompletion.restrict hφ.isOpenMap hφ.injective (cosetCompletion.of A G (s : G)⁻¹ *
       ((∑ t ∈ F, of A G (t : G) * ofCompleted φ hφ.continuous (a t) :
         augmentedIwasawaAlgebra A G) : cosetCompletion A G)) = if s ∈ F then a s else 0 := by
   simp only [AddSubmonoidClass.coe_finsetSum, MulMemClass.coe_mul, coe_of, coe_ofCompleted,
@@ -143,7 +144,7 @@ theorem basisLeftTransversal_apply (s : S) :
 theorem basisLeftTransversal_repr_apply (x : augmentedIwasawaAlgebra A G) (s : S) :
     letI := rightModule A φ hφ.continuous
     (basisLeftTransversal hφ hS).repr x s =
-      op (cosetCompletion.restrict hφ (cosetCompletion.of A G (s : G)⁻¹ *
+      op (cosetCompletion.restrict hφ.isOpenMap hφ.injective (cosetCompletion.of A G (s : G)⁻¹ *
         (x : cosetCompletion A G))) := by
   classical
   let _ := rightModule A φ hφ.continuous

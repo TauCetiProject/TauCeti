@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain.RightModule
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
-public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Module
-public import Mathlib.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Balanced tensor products over monoid algebras
@@ -17,8 +15,8 @@ public import Mathlib.LinearAlgebra.Finsupp.LSum
 A monoid homomorphism `φ : M → N` makes `k[N]` a right module over `k[M]`
 (`MonoidAlgebra.mapDomainRightModule`), so a left `k[M]`-module `V` induces the balanced tensor
 product `k[N] ⊗_{k[M]} V`. This file shows that it is spanned by the tensors `s ⊗ v` with `s` in a
-subset `S` of `N` that meets every translate of the range of `φ`. For groups, `S` can be a set of
-representatives of the left cosets of the range.
+subset `S` of `N` such that every element of `N` is a product `s * φ m` with `s ∈ S`. For groups,
+`S` can be a set of representatives of the left cosets of the range of `φ`.
 
 When `φ` is injective and `S` is such a set of representatives, `k[N]` is a free right module and
 `Module.Basis.balancedTensorProductEquiv` describes the tensor product completely. The spanning

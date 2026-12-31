@@ -42,8 +42,9 @@ property is a smooth representation of `G`.
 
 * `TauCeti.augmentedIwasawaAlgebra.exists_eq_sum`: every element is a finite sum of products `s * a`
   with `a` in the completed group algebra of a given compact open subgroup.
-* `TauCeti.augmentedIwasawaAlgebra.ofCompleted_mul_of`: moving an element of `A[[Γ]]` past a group
-  element conjugates the homomorphism.
+* `TauCeti.augmentedIwasawaAlgebra.ofCompleted_map_mul_of`,
+  `TauCeti.augmentedIwasawaAlgebra.ofCompleted_mul_of`: moving an element of a completed group
+  algebra past a group element conjugates the homomorphism.
 * `TauCeti.augmentedIwasawaAlgebra.algHom_ext`: a homomorphism out of `A⟨G⟩` is determined on `G`
   and on the completed group algebra of one compact open subgroup.
 * `Representation.IntertwiningMap.map_asAugmentedIwasawaAlgebraHom`: equivariant maps are linear
@@ -136,9 +137,20 @@ theorem ofCompleted_of (γ : Γ) :
     ofCompleted φ hφ (completedGroupAlgebra.of A Γ γ) = of A G (φ γ) :=
   Subtype.ext (by simp)
 
-/-- **Group elements intertwine the maps from completed group algebras.** If `φ` and `ψ` are
-continuous homomorphisms from a compact group to `G` with `φ(γ) g = g ψ(γ)` for all `γ`, then
-`φ_*(x) g = g ψ_*(x)` for all `x ∈ A[[Γ]]`. -/
+/-- **Group elements intertwine the maps from completed group algebras.** Let `φ : Γ → G` and
+`ψ : Δ → G` be continuous homomorphisms from compact groups, and let `α : Ξ → Γ` and `β : Ξ → Δ` be
+continuous homomorphisms with `φ(α(ξ)) g = g ψ(β(ξ))` for all `ξ`. Then
+`φ_*(α_*(x)) g = g ψ_*(β_*(x))` for all `x ∈ A[[Ξ]]`. The group `Ξ` need not be compact. -/
+theorem ofCompleted_map_mul_of {Δ Ξ : Type*} [Group Δ] [TopologicalSpace Δ] [CompactSpace Δ]
+    (ψ : Δ →* G) (hψ : Continuous ψ) [Group Ξ] [TopologicalSpace Ξ] (α : Ξ →* Γ)
+    (hα : Continuous α) (β : Ξ →* Δ) (hβ : Continuous β) {g : G}
+    (h : ∀ ξ, φ (α ξ) * g = g * ψ (β ξ)) (x : completedGroupAlgebra A Ξ) :
+    ofCompleted φ hφ (completedGroupAlgebra.map A α hα x) * of A G g =
+      of A G g * ofCompleted ψ hψ (completedGroupAlgebra.map A β hβ x) :=
+  Subtype.ext (by simpa using cosetCompletion.ofCompleted_map_mul_of φ hφ ψ hψ α hα β hβ h x)
+
+/-- If `φ` and `ψ` are continuous homomorphisms from a compact group to `G` with `φ(γ) g = g ψ(γ)`
+for all `γ`, then `φ_*(x) g = g ψ_*(x)` for all `x ∈ A[[Γ]]`. -/
 theorem ofCompleted_mul_of (ψ : Γ →* G) (hψ : Continuous ψ) {g : G}
     (h : ∀ γ, φ γ * g = g * ψ γ) (x : completedGroupAlgebra A Γ) :
     ofCompleted φ hφ x * of A G g = of A G g * ofCompleted ψ hψ x :=
@@ -188,8 +200,8 @@ theorem exists_eq_sum {S : Set G} (hS : Subgroup.IsComplement S (φ.range : Set 
       x = ∑ s ∈ F, of A G s * ofCompleted φ hφ.continuous (a s) := by
   obtain ⟨C, hC, hx⟩ := mem_iff.1 x.property
   obtain ⟨F, hF⟩ := hx.exists_eq_sum hφ hS hC
-  exact ⟨F, fun s ↦ cosetCompletion.restrict hφ (cosetCompletion.of A G (s : G)⁻¹ * x),
-    Subtype.ext (by simpa using hF)⟩
+  exact ⟨F, fun s ↦ cosetCompletion.restrict hφ.isOpenMap hφ.injective
+    (cosetCompletion.of A G (s : G)⁻¹ * x), Subtype.ext (by simpa using hF)⟩
 
 /-- **Extensionality for algebra homomorphisms**: a homomorphism out of the augmented Iwasawa
 algebra is determined by its values on `G` and on the completed group algebra of one
@@ -210,7 +222,7 @@ noncomputable def completedGroupAlgebraEquiv [CompactSpace G] :
     completedGroupAlgebra A G ≃ₐ[A] augmentedIwasawaAlgebra A G :=
   AlgEquiv.ofBijective (ofCompleted (.id G) continuous_id)
     ⟨ofCompleted_injective (φ := .id G) IsOpenEmbedding.id, fun x ↦
-      ⟨cosetCompletion.restrict (φ := .id G) IsOpenEmbedding.id x, Subtype.ext <|
+      ⟨cosetCompletion.restrict (φ := .id G) IsOpenMap.id Function.injective_id x, Subtype.ext <|
         cosetCompletion.IsSupportedOn.ofCompleted_restrict (φ := .id G) IsOpenEmbedding.id <| by
           obtain ⟨C, -, hx⟩ := mem_iff.1 x.property
           exact hx.mono fun g _ ↦ ⟨g, rfl⟩⟩⟩

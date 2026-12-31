@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Stabilizer
@@ -142,9 +141,8 @@ theorem cosetLift_mapDomain_quotientMapₑ {Γ : Type*} [Group Γ] (φ : Γ →*
       orbitMap (ρ.comp φ) v ∘ Subgroup.quotientMapOfLE hN := by
     funext q
     induction q using QuotientGroup.induction_on with | H γ =>
-    rw [Function.comp_apply, Subgroup.quotientMapₑ_mk, Function.comp_apply,
-      Subgroup.quotientMapOfLE_apply_mk, orbitMap_mk, Function.comp_apply,
-      Subgroup.quotientMapOfLE_apply_mk, orbitMap_mk, MonoidHom.comp_apply]
+    simp only [Function.comp_apply, Subgroup.quotientMapₑ_mk, Subgroup.quotientMapOfLE_apply_mk,
+      orbitMap_mk, MonoidHom.comp_apply]
   simp [cosetLift, Finsupp.linearCombination_mapDomain, hcomp]
 
 /-- **The coset lift does not depend on the subgroup fixing the vector**: for `U ≤ U'` with `U'`
@@ -172,10 +170,9 @@ theorem IntertwiningMap.eq_cosetLift
 
 /-- The coset lift of the basis vector of the coset `U` in `A[G ⧸ U]` is the identity. -/
 @[simp]
-theorem cosetLift_single_one_apply
-    (hU : U ≤ (ofMulAction A G (G ⧸ U)).stabilizer (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1))
-    (x : MonoidAlgebra A (G ⧸ U)) :
-    (ofMulAction A G (G ⧸ U)).cosetLift U (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1) hU x = x :=
+theorem cosetLift_single_one_apply (x : MonoidAlgebra A (G ⧸ U)) :
+    (ofMulAction A G (G ⧸ U)).cosetLift U (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1)
+      (le_stabilizer_ofMulAction_single_one A U) x = x :=
   congr($((IntertwiningMap.id _).eq_cosetLift.symm) x)
 
 end Semiring

@@ -84,8 +84,10 @@ instance finiteIndex_comap_of_compactSpace [CompactSpace G] [SeparatelyContinuou
     (hc : Continuous f) (V : OpenSubgroup N) : (V.comap f hc).toSubgroup.FiniteIndex := by
   have : CompactSpace f.range := isCompact_iff_compactSpace.1 (by simpa using isCompact_range hc)
   have := f.range.toSubmonoid.separatelyContinuousMul
-  exact finiteIndex_comap (V.comap f.range.subtype continuous_subtypeVal) f.rangeRestrict
-    (hc.subtype_mk _)
+  have hs : Continuous f.range.subtype := continuous_subtypeVal
+  have hr : Continuous f.rangeRestrict := hc.subtype_mk _
+  simpa only [toSubgroup_comap, Subgroup.comap_comap, MonoidHom.subtype_comp_rangeRestrict] using
+    finiteIndex_comap (V.comap f.range.subtype hs) f.rangeRestrict hr
 
 /-- **Open normal subgroups are cofinal among preimages**: if the preimage of an open subgroup under
 a continuous homomorphism has finite index, then it contains an open normal subgroup. If the source
@@ -97,14 +99,19 @@ theorem exists_openNormalSubgroup_le_comap [SeparatelyContinuousMul N] (hc : Con
     (V : OpenSubgroup N) [hV : (V.comap f hc).toSubgroup.FiniteIndex] :
     ∃ U : OpenNormalSubgroup G, U.toSubgroup ≤ V.toSubgroup.comap f := by
   have := f.range.toSubmonoid.separatelyContinuousMul
-  have : (V.comap f.range.subtype continuous_subtypeVal).toSubgroup.FiniteIndex :=
+  have hs : Continuous f.range.subtype := continuous_subtypeVal
+  have hr : Continuous f.rangeRestrict := hc.subtype_mk _
+  have : (V.comap f.range.subtype hs).toSubgroup.FiniteIndex :=
     ⟨by
-      rw [← Subgroup.index_comap_of_surjective _ f.rangeRestrict_surjective]
+      rw [← Subgroup.index_comap_of_surjective _ f.rangeRestrict_surjective, toSubgroup_comap,
+        Subgroup.comap_comap, MonoidHom.subtype_comp_rangeRestrict, ← toSubgroup_comap V f hc]
       exact hV.index_ne_zero⟩
   obtain ⟨U, hU, -⟩ :=
-    (V.comap f.range.subtype continuous_subtypeVal).exists_openNormalSubgroup_le
-  exact ⟨{ toOpenSubgroup := U.toOpenSubgroup.comap f.rangeRestrict (hc.subtype_mk _),
-            isNormal' := U.isNormal'.comap _ }, fun _ hg ↦ hU hg⟩
+    (V.comap f.range.subtype hs).exists_openNormalSubgroup_le
+  exact ⟨{ toOpenSubgroup := U.toOpenSubgroup.comap f.rangeRestrict hr,
+            isNormal' := U.isNormal'.comap _ }, by
+    simpa only [toSubgroup_comap, Subgroup.comap_comap, MonoidHom.subtype_comp_rangeRestrict] using
+      Subgroup.comap_mono (f := f.rangeRestrict) hU⟩
 
 /-- **Images of open normal subgroups are cofinal**: an open subgroup whose preimage under a
 continuous open homomorphism has finite index contains the image of an open normal subgroup. If the

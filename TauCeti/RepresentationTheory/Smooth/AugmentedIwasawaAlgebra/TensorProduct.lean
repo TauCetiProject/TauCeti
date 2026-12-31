@@ -168,29 +168,25 @@ variable (A) in
 /-- The ring structure on `A[G] ⊗_{A[Γ]} A[[Γ]]` for which `tensorEquiv` is multiplicative. The
 addition is that of the tensor product. It depends on `φ` and is not an instance. -/
 @[expose, instance_reducible]
-noncomputable def tensorRing : Ring (tensorProduct A φ) where
-  __ := (inferInstance : AddCommGroup (tensorProduct A φ))
-  mul z w := (tensorEquiv hφ).symm (tensorEquiv hφ z * tensorEquiv hφ w)
-  one := (tensorEquiv hφ).symm 1
-  mul_assoc z w t := congrArg (tensorEquiv hφ).symm <|
-    (congrArg (· * tensorEquiv hφ t) ((tensorEquiv hφ).apply_symm_apply _)).trans <|
-      (mul_assoc _ _ _).trans <|
-        congrArg (tensorEquiv hφ z * ·) ((tensorEquiv hφ).apply_symm_apply _).symm
-  one_mul z := (tensorEquiv hφ).symm_apply_eq.2 <|
-    (congrArg (· * tensorEquiv hφ z) ((tensorEquiv hφ).apply_symm_apply 1)).trans (one_mul _)
-  mul_one z := (tensorEquiv hφ).symm_apply_eq.2 <|
-    (congrArg (tensorEquiv hφ z * ·) ((tensorEquiv hφ).apply_symm_apply 1)).trans (mul_one _)
-  left_distrib z w t := (congrArg (tensorEquiv hφ).symm <| by rw [map_add, mul_add]).trans
-    (map_add (tensorEquiv hφ).symm _ _)
-  right_distrib z w t := (congrArg (tensorEquiv hφ).symm <| by rw [map_add, add_mul]).trans
-    (map_add (tensorEquiv hφ).symm _ _)
-  zero_mul z := (tensorEquiv hφ).symm_apply_eq.2 <| by simp only [map_zero, zero_mul]
-  mul_zero z := (tensorEquiv hφ).symm_apply_eq.2 <| by simp only [map_zero, mul_zero]
+noncomputable def tensorRing : Ring (tensorProduct A φ) :=
+  let e := tensorEquiv (A := A) hφ
+  letI := e.toEquiv.monoid
+  { (inferInstance : AddCommGroup (tensorProduct A φ)), e.toEquiv.monoid,
+    e.injective.distrib e e.map_add fun _ _ ↦ e.apply_symm_apply _,
+    e.injective.mulZeroClass e e.map_zero fun _ _ ↦ e.apply_symm_apply _ with }
 
 /-- `tensorEquiv` is multiplicative for `tensorRing`. -/
-private theorem tensorEquiv_mul (z w : tensorProduct A φ) :
+@[simp]
+theorem tensorEquiv_mul (z w : tensorProduct A φ) :
     letI := tensorRing A hφ
     tensorEquiv hφ (z * w) = tensorEquiv hφ z * tensorEquiv hφ w :=
+  (tensorEquiv hφ).apply_symm_apply _
+
+/-- `tensorEquiv` is unital for `tensorRing`. -/
+@[simp]
+theorem tensorEquiv_one :
+    letI := tensorRing A hφ
+    tensorEquiv hφ (1 : tensorProduct A φ) = 1 :=
   (tensorEquiv hφ).apply_symm_apply _
 
 variable (A) in
@@ -218,7 +214,7 @@ noncomputable def tensorAlgEquiv :
   AlgEquiv.ofLinearEquiv (tensorEquiv hφ) (tensorEquiv_mul hφ)
 
 /-- The map underlying `tensorAlgEquiv` is `tensorEquiv`. -/
-@[simp]
+@[simp low]
 theorem tensorAlgEquiv_apply (z : tensorProduct A φ) :
     letI := tensorRing A hφ
     letI := tensorAlgebra A hφ
@@ -234,7 +230,7 @@ noncomputable def tensorIncludeLeft :
   letI := tensorAlgebra A hφ
   (tensorAlgEquiv hφ).symm.toAlgHom.comp (MonoidAlgebra.lift A _ G (of A G))
 
-@[simp]
+@[simp low]
 theorem tensorIncludeLeft_apply (m : MonoidAlgebra A G) :
     letI := tensorRing A hφ
     letI := tensorAlgebra A hφ
@@ -252,7 +248,7 @@ noncomputable def tensorIncludeRight :
   letI := tensorAlgebra A hφ
   (tensorAlgEquiv hφ).symm.toAlgHom.comp (ofCompleted φ hφ.continuous)
 
-@[simp]
+@[simp low]
 theorem tensorIncludeRight_apply (x : completedGroupAlgebra A Γ) :
     letI := tensorRing A hφ
     letI := tensorAlgebra A hφ
@@ -274,7 +270,7 @@ theorem tmul_one_mul_one_tmul (m : MonoidAlgebra A G) (x : completedGroupAlgebra
 section Comparison
 
 variable {Δ Ξ : Type*} [Group Δ] [TopologicalSpace Δ] [CompactSpace Δ] {ψ : Δ →* G}
-  (hψ : IsOpenEmbedding ψ) [Group Ξ] [TopologicalSpace Ξ] [CompactSpace Ξ]
+  (hψ : IsOpenEmbedding ψ) [Group Ξ] [TopologicalSpace Ξ]
 
 /-- **The comparison isomorphism** between the tensor products `A[G] ⊗_{A[Γ]} A[[Γ]]` and
 `A[G] ⊗_{A[Δ]} A[[Δ]]` for two compact open subgroups: both are `A⟨G⟩`. -/
@@ -302,7 +298,7 @@ theorem tensorEquiv_tensorComparison (z : tensorProduct A φ) :
 
 /-- **The cocycle identity** for the comparison isomorphisms of three compact open subgroups. -/
 @[simp]
-theorem tensorComparison_trans {χ : Ξ →* G} (hχ : IsOpenEmbedding χ) :
+theorem tensorComparison_trans [CompactSpace Ξ] {χ : Ξ →* G} (hχ : IsOpenEmbedding χ) :
     letI := tensorRing A hφ
     letI := tensorAlgebra A hφ
     letI := tensorRing A hψ
@@ -322,7 +318,8 @@ theorem tensorComparison_trans {χ : Ξ →* G} (hχ : IsOpenEmbedding χ) :
 
 /-- **Compatibility of the comparison with the maps from the factors.** If `α : Ξ → Γ` and
 `β : Ξ → Δ` have the same composite to `G`, for instance the inclusions of the intersection of two
-compact open subgroups, then the comparison sends `m ⊗ α_*(x)` to `m ⊗ β_*(x)`. -/
+compact open subgroups, then the comparison sends `m ⊗ α_*(x)` to `m ⊗ β_*(x)`. The group `Ξ` need
+not be compact. -/
 theorem tensorComparison_tmul_map (α : Ξ →* Γ) (hα : Continuous α) (β : Ξ →* Δ)
     (hβ : Continuous β) (h : φ.comp α = ψ.comp β) (m : MonoidAlgebra A G)
     (x : completedGroupAlgebra A Ξ) :
@@ -333,7 +330,10 @@ theorem tensorComparison_tmul_map (α : Ξ →* Γ) (hα : Continuous α) (β : 
     tensorComparison hφ hψ (tmul φ m (completedGroupAlgebra.map A α hα x)) =
       tmul ψ m (completedGroupAlgebra.map A β hβ x) :=
   (tensorEquiv hψ).injective <| by
-    simp only [tensorEquiv_tensorComparison, tensorEquiv_tmul, ofCompleted_map, h]
+    have hx := ofCompleted_map_mul_of (A := A) φ hφ.continuous ψ hψ.continuous α hα β hβ (g := 1)
+      (fun ξ ↦ by simpa using DFunLike.congr_fun h ξ) x
+    rw [map_one, mul_one, one_mul] at hx
+    simp only [tensorEquiv_tensorComparison, tensorEquiv_tmul, hx]
 
 /-- The comparison isomorphisms are compatible with the maps from `A[G]`. -/
 @[simp]
@@ -350,10 +350,10 @@ end Comparison
 
 /-! ### The product of pure tensors -/
 
-/-- **The product of pure tensors.** Let `α` and `χ` be homomorphisms from a compact group `Δ` to
-`Γ` with `φ(α(δ)) g = g φ(χ(δ))`, for instance the inclusion of `Γ ∩ gΓg⁻¹` and conjugation by
+/-- **The product of pure tensors.** Let `α` and `χ` be continuous homomorphisms from a group `Δ`
+to `Γ` with `φ(α(δ)) g = g φ(χ(δ))`, for instance the inclusion of `Γ ∩ gΓg⁻¹` and conjugation by
 `g⁻¹`. If `x = ∑ t_i * α_*(x_i)`, then `(h ⊗ x) * (g ⊗ y) = ∑ h φ(t_i) g ⊗ χ_*(x_i) * y`. -/
-theorem tmul_mul_tmul_eq_sum {Δ ι : Type*} [Group Δ] [TopologicalSpace Δ] [CompactSpace Δ]
+theorem tmul_mul_tmul_eq_sum {Δ ι : Type*} [Group Δ] [TopologicalSpace Δ]
     (α : Δ →* Γ) (hα : Continuous α) (χ : Δ →* Γ) (hχ : Continuous χ) {g : G}
     (hg : ∀ δ, φ (α δ) * g = g * φ (χ δ)) (h : G) (s : Finset ι) (t : ι → Γ)
     (a : ι → completedGroupAlgebra A Δ) (y : completedGroupAlgebra A Γ) :
@@ -364,15 +364,13 @@ theorem tmul_mul_tmul_eq_sum {Δ ι : Type*} [Group Δ] [TopologicalSpace Δ] [C
       ∑ i ∈ s, tmul φ (MonoidAlgebra.single (h * φ (t i) * g) 1)
         (completedGroupAlgebra.map A χ hχ (a i) * y) := by
   refine (tensorEquiv hφ).injective ?_
-  have hmove (i : ι) : ofCompleted (φ.comp α) (hφ.continuous.comp hα) (a i) * of A G g =
-      of A G g * ofCompleted (φ.comp χ) (hφ.continuous.comp hχ) (a i) :=
-    ofCompleted_mul_of _ _ _ _ hg (a i)
+  have hmove (i : ι) := ofCompleted_map_mul_of φ hφ.continuous φ hφ.continuous α hα χ hχ hg (a i)
   rw [tensorEquiv_mul, map_sum]
   simp only [tensorEquiv_tmul, MonoidAlgebra.lift_single, one_smul, map_sum, map_mul,
-    ofCompleted_of, ofCompleted_map, Finset.mul_sum, Finset.sum_mul]
+    ofCompleted_of, Finset.mul_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [mul_assoc]
-  rw [← mul_assoc (ofCompleted _ _ (a i)), hmove, mul_assoc]
+  rw [← mul_assoc (ofCompleted _ _ (completedGroupAlgebra.map _ _ _ _)), hmove, mul_assoc]
 
 section Mackey
 
@@ -395,7 +393,6 @@ theorem tmul_mul_tmul_eq_sum_mackeySubgroup {T : Set U} [Fintype T]
             (completedGroupAlgebra.of A U (t : U)⁻¹ * x)) * y) := by
   let W : OpenSubgroup U := ⟨_, U.isOpen_mackeySubgroup_subgroupOf U hU g⟩
   have : ((mackeySubgroup g U U).subgroupOf U).FiniteIndex := W.finiteIndex_toSubgroup
-  have : CompactSpace ((mackeySubgroup g U U).subgroupOf U) := W.compactSpace_toSubgroup
   conv_lhs =>
     rw [← completedGroupAlgebra.sum_of_mul_map_restrict A
       (U.isOpen_mackeySubgroup_subgroupOf U hU g) hT x]
