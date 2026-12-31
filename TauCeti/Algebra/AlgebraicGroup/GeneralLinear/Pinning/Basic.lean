@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Positive
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RootGroups
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
 
@@ -22,7 +23,8 @@ The simple-root trivializations are normalized by the elementary root subgroups:
 the differential of `x_(i,i+1)` sends the unit additive tangent vector to the chosen
 root vector. The matrix-unit computation rules below, together with
 `GeneralLinear.cotangentDual_rootSubgroup_unit`, identify this differential without
-unfolding the assembled pinning.
+unfolding the assembled pinning. The elementary root subgroups form a system of root groups for the
+torus of the pinning, `GeneralLinear.standardPinningRootGroups`.
 
 This assembles `GeneralLinear.splitMaximalTorus`, the upper-triangular Borel,
 `GeneralLinear.diagonalSimpleRootEquiv`, and `GeneralLinear.rootSpaceEquiv`.
@@ -39,7 +41,7 @@ public section
 
 namespace TauCeti.GeneralLinear
 
-universe u
+universe u v
 
 noncomputable section
 
@@ -74,6 +76,29 @@ theorem standardPinning_torus :
 @[simp]
 theorem standardPinning_borel :
     (standardPinning R r).borel = UpperTriangular.definingHopfIdeal R (r + 1) := (rfl)
+
+/-- The transvections `a ↦ 1 + a e_ij`, as root groups for the torus of the standard pinning. -/
+def standardPinningRootGroups (R : Type u) [CommRing R] [Nontrivial R]
+    [ConnectedSpace (PrimeSpectrum R)] (r : ℕ) :
+    (standardPinning R r).torus.RootGroups (diagonalRootDatum.{u} (r + 1)) :=
+  -- The torus of the standard pinning is by definition `splitMaximalTorus R (r + 1)`.
+  rootGroups R (r + 1)
+
+/-- The root groups of the standard pinning are the root groups of `GL_(r+1)`. -/
+@[simp]
+theorem standardPinningRootGroups_rootHom (p : DiagonalRootIndex.{u} (r + 1)) :
+    (standardPinningRootGroups R r).rootHom p = (rootGroups R (r + 1)).rootHom p := (rfl)
+
+/-- On points, the root group of the standard pinning for the root `e_i - e_j` sends `a` to
+`1 + a e_ij`. -/
+@[simp]
+theorem standardPinningRootGroups_rootPoints (p : DiagonalRootIndex.{u} (r + 1)) {A : Type v}
+    [CommRing A] [Algebra R A] (a : A) :
+    (standardPinningRootGroups R r).rootPoints p (.ofAdd a) =
+      rootSubgroupPoints (fun h ↦ p.property (ULift.down_injective h))
+        (AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd a)) := by
+  rw [SplitMaximalTorus.RootGroups.rootPoints_ofAdd, standardPinningRootGroups_rootHom,
+    ← SplitMaximalTorus.RootGroups.rootPoints_ofAdd, rootGroups_rootPoints]
 
 /-- Consecutive numbering of the intrinsic simple roots of the standard pinning. -/
 def standardPinningSimpleRootEquiv :

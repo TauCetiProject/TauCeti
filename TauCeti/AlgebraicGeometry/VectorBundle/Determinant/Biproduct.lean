@@ -61,8 +61,7 @@ theorem mk_det_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocallyFreeShe
     mk (det (⨁ F)) = ∏ j, mk (det (F j)) := by
   let ι := (Scheme.Modules.isFiniteLocallyFree X).ι
   have h := apply_biproduct_eq_sum (fun E ↦ Additive.ofMul (mk (det E)))
-    (fun _ _ e ↦ congrArg Additive.ofMul
-      (mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible X).ι.mapIso (detCongr e)⟩))
+    (fun _ _ e ↦ congrArg Additive.ofMul (mk_det_congr (ι.mapIso e)))
     (fun _ hE ↦ (congrArg Additive.ofMul (mk_det_eq_one_of_isZero (ι.map_isZero hE))).trans
       ofMul_one)
     (fun E F _ ↦ (congrArg Additive.ofMul (mk_det_of_shortExact
@@ -78,8 +77,7 @@ finite locally free sheaves, then `[det E] = ∏ j, [det (F j)]` in the Picard g
 theorem mk_det_of_iso_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocallyFreeSheaf X)
     {E : FiniteLocallyFreeSheaf X} (e : E.obj ≅ ⨁ fun j ↦ (F j).obj) :
     mk (det E) = ∏ j, mk (det (F j)) := by
-  rw [← mk_det_biproduct, mk_eq_mk_iff]
-  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso (detCongr (ObjectProperty.isoMk _
-    (e ≪≫ ((Scheme.Modules.isFiniteLocallyFree X).ι.mapBiproduct F).symm)))⟩
+  rw [← mk_det_biproduct]
+  exact mk_det_congr (e ≪≫ ((Scheme.Modules.isFiniteLocallyFree X).ι.mapBiproduct F).symm)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

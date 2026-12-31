@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.SectionTopology
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Topology
-import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartSectionTopology
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SequentialFamily
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.VectorBundle.Bilinear
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 
 /-!
 # Open conditions on Riemannian metrics
@@ -76,7 +77,7 @@ private theorem isOpen_setOf_exists_inner_eq
   have hs₀ : ∀ x ∈ univ, ∀ w : V x, w ≠ 0 → 0 < (v s₀ x : V x →L[ℝ] V x →L[ℝ] ℝ) w w :=
     fun x _ w hw ↦ hg₀ x ▸ g₀.pos x w hw
   obtain ⟨θ, hθ, hθO, hθs⟩ :=
-    exists_contDiff_timeMap_of_mem_interior (mem_interior_iff_mem_nhds.2 (hO.mem_nhds hs₀))
+    exists_contDiff_forall_mem_eventuallyEq_id (hO.mem_nhds hs₀)
   have hθ' : ContMDiff 𝓘(ℝ) 𝓘(ℝ) 1 θ := hθ.contMDiff.of_le (by simp)
   let g (s : ℝ) : ContMDiffRiemannianMetric I 1 F V :=
     ofPositiveDefiniteSymmetricSection
