@@ -34,7 +34,8 @@ Conversely, the powers of an element algebraic over a domain admit only boundedl
 independent members, so every sufficiently large finite family of its powers satisfies a
 nontrivial linear relation over the base ring. In an algebra without zero divisors, a nontrivial
 linear relation among the powers `f ^ q ^ j`, `j ≤ m`, of a nonzero `f` with `2 ≤ q` makes `f` a
-root of a nonzero polynomial of degree at most `q ^ m - 1`.
+root of a nonzero polynomial of degree at most `q ^ m - 1`. In a ring of rank at most two over `R`,
+the elements `1, x, x ^ 2` are linearly dependent, which gives a quadratic relation for every `x`.
 
 ## Main results
 
@@ -50,12 +51,12 @@ root of a nonzero polynomial of degree at most `q ^ m - 1`.
 * `TauCeti.exists_natDegree_le_aeval_eq_zero_of_sum_smul_pow_pow_eq_zero`: a nontrivial linear
   relation among the powers `f ^ q ^ j`, `j ≤ m`, makes `f ≠ 0` a root of a nonzero polynomial of
   degree at most `q ^ m - 1`.
-* `TauCeti.exists_int_quadratic_eq_zero_of_rank_le_two`: in any ring of `ℤ`-rank at most two,
-  every element is a root of a quadratic polynomial with integer coefficients and nonzero leading
-  coefficient.
-* `TauCeti.exists_int_quadratic_eq_zero`: specialization to a ring that is a finite-dimensional
-  `ℚ`-vector space of dimension at most two (making Hirzebruch–Jung streams of reduced elements in
-  degree-two fields purely periodic).
+* `TauCeti.exists_quadratic_eq_zero_of_rank_le_two`: in a ring of rank at most two over a
+  nontrivial ring `R`, such as a quadratic algebra, every element satisfies a quadratic relation
+  over `R` with nonzero leading coefficient.
+* `TauCeti.exists_int_quadratic_eq_zero`: in a ring of dimension at most two over `ℚ`, every element
+  is a root of a quadratic polynomial with integer coefficients and nonzero leading coefficient.
+  This makes the Hirzebruch–Jung streams of reduced elements of degree-two fields purely periodic.
 -/
 
 public section
@@ -156,40 +157,39 @@ theorem exists_natDegree_le_aeval_eq_zero_of_sum_smul_pow_pow_eq_zero [NoZeroDiv
 
 end Semiring
 
-/-- In a ring of `ℤ`-rank at most two, every element `x` is a root of an integral quadratic
-polynomial with nonzero leading coefficient. -/
-theorem exists_int_quadratic_eq_zero_of_rank_le_two {K : Type*} [Ring K]
-    (hK : Module.rank ℤ K ≤ 2) (x : K) :
-    ∃ A B C : ℤ, A ≠ 0 ∧ (A : K) * x ^ 2 + B * x + C = 0 := by
-  have hdep : ¬LinearIndependent ℤ ![(1 : K), x, x ^ 2] := fun hli ↦ by
-    have hcard : (3 : Cardinal) ≤ 2 := by
-      simpa using hli.cardinal_lift_le_rank.trans (Cardinal.lift_le.2 hK)
-    have hnat : (3 : ℕ) ≤ 2 := by exact_mod_cast hcard
+/-- **Quadratic relations in rank at most two**: if a ring `A` is a left module of rank at most two
+over a nontrivial ring `R`, with `(r • y) * z = r • (y * z)`, then every `x : A` satisfies a
+relation `a • x ^ 2 + b • x + c • 1 = 0` over `R` with `a ≠ 0`. In particular this holds for an
+algebra of rank at most two over a nontrivial commutative ring. -/
+theorem exists_quadratic_eq_zero_of_rank_le_two {R A : Type*} [Ring R] [Nontrivial R] [Ring A]
+    [Module R A] [IsScalarTower R A A] (hA : Module.rank R A ≤ 2) (x : A) :
+    ∃ a b c : R, a ≠ 0 ∧ a • x ^ 2 + b • x + c • (1 : A) = 0 := by
+  have hdep : ¬LinearIndependent R ![1, x, x ^ 2] := fun hli ↦ by
+    have h : (3 : ℕ) ≤ (2 : ℕ) := by exact_mod_cast (Module.le_rank_iff.2 ⟨_, hli⟩).trans hA
     omega
   rw [LinearIndependent.triple_iff] at hdep
   push Not at hdep
   obtain ⟨c, b, a, hrel, hne⟩ := hdep
-  simp only [zsmul_eq_mul, mul_one] at hrel
   rcases ne_or_eq a 0 with ha | rfl
-  · exact ⟨a, b, c, ha, by abel_nf at hrel ⊢; exact hrel⟩
-  simp only [Int.cast_zero, zero_mul, add_zero] at hrel
+  · exact ⟨a, b, c, ha, by rw [← hrel]; abel⟩
+  rw [zero_smul, add_zero] at hrel
+  -- A relation of lower degree is multiplied by `x` or `x ^ 2`.
   rcases ne_or_eq b 0 with hb | rfl
   · refine ⟨b, c, 0, hb, ?_⟩
-    have hmul : ((c : K) + b * x) * x = 0 := by rw [hrel, zero_mul]
-    rw [add_mul, mul_assoc, ← sq, add_comm] at hmul
-    simpa only [Int.cast_zero, add_zero] using hmul
-  · simp only [Int.cast_zero, zero_mul, add_zero] at hrel
-    exact ⟨c, 0, 0, fun hc ↦ hne hc rfl rfl, by simp [hrel]⟩
+    simpa [add_mul, sq, add_comm, smul_mul_assoc] using congrArg (· * x) hrel
+  · rw [zero_smul, add_zero] at hrel
+    refine ⟨c, 0, 0, fun hc ↦ hne hc rfl rfl, ?_⟩
+    rw [zero_smul, zero_smul, add_zero, add_zero, ← one_mul (x ^ 2), ← smul_mul_assoc, hrel,
+      zero_mul]
 
 /-- In a ring that is a `ℚ`-vector space of dimension at most two, every element `x` is a root of
 an integral quadratic polynomial with nonzero leading coefficient. -/
 theorem exists_int_quadratic_eq_zero {K : Type*} [Ring K] [Module ℚ K] [Module.Finite ℚ K]
     (hK : Module.finrank ℚ K ≤ 2) (x : K) :
-    ∃ A B C : ℤ, A ≠ 0 ∧ (A : K) * x ^ 2 + B * x + C = 0 :=
-  exists_int_quadratic_eq_zero_of_rank_le_two
-    (by
-      rw [← IsLocalization.rank_eq ℚ (nonZeroDivisors ℤ) le_rfl, ← Module.finrank_eq_rank]
-      exact_mod_cast hK)
-    x
+    ∃ A B C : ℤ, A ≠ 0 ∧ (A : K) * x ^ 2 + B * x + C = 0 := by
+  have hrank : Module.rank ℤ K ≤ 2 := by
+    rw [← IsLocalization.rank_eq ℚ (nonZeroDivisors ℤ) le_rfl, ← Module.finrank_eq_rank]
+    exact_mod_cast hK
+  simpa using exists_quadratic_eq_zero_of_rank_le_two hrank x
 
 end TauCeti

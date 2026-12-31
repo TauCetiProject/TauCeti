@@ -17,7 +17,6 @@ import Mathlib.Data.Int.Interval
 import Mathlib.Data.Int.Lemmas
 import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.Order.OrderIsoNat
-import Mathlib.RingTheory.SimpleRing.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith

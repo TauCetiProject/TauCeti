@@ -9,7 +9,6 @@ public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Multiplier
 
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.RingTheory.SimpleRing.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity

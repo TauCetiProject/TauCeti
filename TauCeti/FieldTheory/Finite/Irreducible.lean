@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Norm.Basic
+import TauCeti.FieldTheory.Finite.Galois.Group
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
@@ -36,6 +37,8 @@ when reading off cycle types of Galois groups by reduction modulo primes.
   field has a root in every finite field extension whose degree its degree divides.
 * `Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank`: when moreover `p.coeff 0 ≠ 0`,
   the root lies in `Lˣ`.
+* `Polynomial.exists_aeval_eq_zero_of_degree_le_two_of_two_dvd_finrank`: a non-unit polynomial of
+  degree at most `2` over a field has a root in every finite field extension of even degree.
 * `AdjoinRoot.finite_of_ne_zero`: for a nonzero polynomial `p` over a finite field, the quotient
   `AdjoinRoot p` is finite.
 * `Irreducible.dvd_X_pow_sub_C`: over a field with `q` elements, a monic irreducible `f` of
@@ -93,6 +96,16 @@ theorem Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type
     rw [Polynomial.aeval_def, Polynomial.eval₂_at_zero] at hx
     exact h0 ((algebraMap K L).injective (by simpa using hx))
   exact ⟨Units.mk0 x hx0, hx⟩
+
+/-- A non-unit polynomial of degree at most `2` over a field has a root in every finite field
+extension `L` of even degree, since it splits there
+(`Polynomial.splits_map_of_natDegree_le_two_of_two_dvd_finrank`). -/
+theorem Polynomial.exists_aeval_eq_zero_of_degree_le_two_of_two_dvd_finrank {K : Type*} [Field K]
+    {p : K[X]} (hp0 : p.degree ≠ 0) (hp2 : p.degree ≤ 2) {L : Type*} [Field L] [Algebra K L]
+    [Finite L] (hL : 2 ∣ Module.finrank K L) : ∃ x : L, aeval x p = 0 := by
+  obtain ⟨x, hx⟩ := (splits_map_of_natDegree_le_two_of_two_dvd_finrank
+    (natDegree_le_of_degree_le hp2) L hL).exists_eval_eq_zero (by rwa [degree_map])
+  exact ⟨x, by rwa [← eval_map_algebraMap]⟩
 
 /-- For a nonzero polynomial `p` over a finite field `K`, the quotient `K[X] ⧸ (p)` is finite,
 being a finite-dimensional `K`-vector space. -/
