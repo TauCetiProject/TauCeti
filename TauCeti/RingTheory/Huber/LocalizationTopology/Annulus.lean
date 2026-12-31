@@ -31,7 +31,8 @@ of Witt vectors; the subintervals of an interval ring are the case of its elemen
 
 * `TauCeti.Huber.pow_mul_divBy_annulusDenominator_left`,
   `TauCeti.Huber.pow_mul_divBy_annulusDenominator_right`: the two fractions `t / s₀` are
-  `f ^ b / g ^ a` and `g ^ a' / f ^ b'`.
+  `f ^ b / g ^ a` and `g ^ a' / f ^ b'`; `TauCeti.Huber.divBy_annulusDenominator_left_eq` and
+  `TauCeti.Huber.divBy_annulusDenominator_right_eq`: these equations determine them.
 * `TauCeti.Huber.PairOfDefinition.isOpen_span_annulusNumerators`: if `(g, f)` is an open ideal of a
   Huber ring, then the numerators span an open ideal.
 * `TauCeti.Huber.PairOfDefinition.hasDenominatorPower_annulusNumerators`: hence the presentation
@@ -107,6 +108,25 @@ theorem pow_mul_divBy_annulusDenominator_right :
   have h : f ^ b' * g ^ (a + a') = annulusDenominator f g a b' * g ^ a' := by
     rw [annulusDenominator_def]; ring
   rw [← map_pow, ← divBy_mul, h, divBy_mul_cancel_left, map_pow]
+
+variable {S} {x : S}
+
+/-- The first fraction of the presentation is determined by the equation `g ^ a x = f ^ b`. -/
+theorem divBy_annulusDenominator_left_eq (h : algebraMap A S g ^ a * x = algebraMap A S f ^ b) :
+    divBy (f ^ (b + b')) (annulusDenominator f g a b') = x := by
+  have hg : IsUnit (algebraMap A S g ^ a) := by
+    rw [← map_pow]
+    exact IsLocalization.Away.isUnit_of_dvd (annulusDenominator f g a b') (dvd_mul_right _ _)
+  exact hg.mul_left_cancel ((pow_mul_divBy_annulusDenominator_left S).trans h.symm)
+
+/-- The second fraction of the presentation is determined by the equation `f ^ b' x = g ^ a'`. -/
+theorem divBy_annulusDenominator_right_eq
+    (h : algebraMap A S f ^ b' * x = algebraMap A S g ^ a') :
+    divBy (g ^ (a + a')) (annulusDenominator f g a b') = x := by
+  have hf : IsUnit (algebraMap A S f ^ b') := by
+    rw [← map_pow]
+    exact IsLocalization.Away.isUnit_of_dvd (annulusDenominator f g a b') (dvd_mul_left _ _)
+  exact hf.mul_left_cancel ((pow_mul_divBy_annulusDenominator_right S).trans h.symm)
 
 end Fractions
 

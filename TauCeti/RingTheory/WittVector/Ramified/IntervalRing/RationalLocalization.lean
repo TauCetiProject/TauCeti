@@ -402,23 +402,6 @@ theorem hasDenominatorPower_annulusNumerators_intervalRing (P : PairOfDefinition
     (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit]
   exact isOpen_univ
 
-/-- The fraction `[ϖ] ^ b / π ^ a`. -/
-theorem divBy_teichmuller_pow_annulusDenominator (S : Type*) [CommRing S] [Algebra B S]
-    [IsLocalization.Away s₀ S] {u : B} (hu : algebraMap O B π ^ a * u = τ[ϖ] ^ b) :
-    (Localization.divBy (τ[ϖ] ^ (b + b')) s₀ : S) = algebraMap B S u := by
-  have : τ[ϖ] ^ (b + b') = s₀ * u := by
-    rw [annulusDenominator_def, pow_add, ← hu]
-    ring
-  rw [this, Localization.divBy_mul_cancel_left]
-
-/-- The fraction `π ^ a' / [ϖ] ^ b'`. -/
-theorem divBy_algebraMap_pow_annulusDenominator (S : Type*) [CommRing S] [Algebra B S]
-    [IsLocalization.Away s₀ S] {v : B} (hv : τ[ϖ] ^ b' * v = algebraMap O B π ^ a') :
-    (Localization.divBy (algebraMap O B π ^ (a + a')) s₀ : S) = algebraMap B S v := by
-  have : algebraMap O B π ^ (a + a') = s₀ * v := by
-    rw [annulusDenominator_def, pow_add, ← hv, mul_assoc]
-  rw [this, Localization.divBy_mul_cancel_left]
-
 /-- A ring containing the fractions `t / s₀` contains `[ϖ] ^ b / π ^ a` and `π ^ a' / [ϖ] ^ b'`. -/
 private theorem exists_mem_comap (hϖ : IsUnit ϖ) {S : Type*} [CommRing S] [Algebra B S]
     [IsLocalization.Away s₀ S] {D : Subring S}
@@ -429,10 +412,13 @@ private theorem exists_mem_comap (hϖ : IsUnit ϖ) {S : Type*} [CommRing S] [Alg
     ).isUnit.pow a).dvd (a := τ[ϖ] ^ b)
   obtain ⟨v, hv⟩ := ((isUnit_teichmuller_intervalRing hpow hπ hc hr hs hϖ).pow b').dvd
     (a := algebraMap O B π ^ a')
+  have hu' := congrArg (algebraMap B S) hu.symm
+  have hv' := congrArg (algebraMap B S) hv.symm
+  rw [map_mul, map_pow, map_pow] at hu' hv'
   refine ⟨⟨u, ?_, hu.symm⟩, v, ?_, hv.symm⟩
-  · rw [Subring.mem_comap, ← divBy_teichmuller_pow_annulusDenominator (b' := b') S hu.symm]
+  · rw [Subring.mem_comap, ← divBy_annulusDenominator_left_eq (b' := b') hu']
     exact hD _ (mem_annulusNumerators_iff.2 (.inl rfl))
-  · rw [Subring.mem_comap, ← divBy_algebraMap_pow_annulusDenominator (a := a) S hv.symm]
+  · rw [Subring.mem_comap, ← divBy_annulusDenominator_right_eq (a := a) hv']
     exact hD _ (mem_annulusNumerators_iff.2 (.inr rfl))
 
 /-- **The fractions of the presentation have norm at most `1` on the subinterval.** -/
@@ -451,12 +437,12 @@ private theorem exists_eq_divBy_and_norm_le_one
     ← IsScalarTower.algebraMap_apply O Wᵇ B'] at hu' hv'
   simp only [← map_pow (algebraMap Wᵇ B'), ← map_pow (boundedTeichmuller _ _ hπ)] at hu' hv'
   rcases mem_annulusNumerators_iff.1 ht with rfl | rfl
-  · refine ⟨u, (divBy_teichmuller_pow_annulusDenominator S hu).symm,
+  · refine ⟨u, (divBy_annulusDenominator_left_eq (by rw [← map_pow, ← map_mul, hu, map_pow])).symm,
       norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller _ _ _ _ _ h₁₂
         ((Real.rpow_le_rpow (apply_nonneg f _) (map_pow_le_pow' hpow.map_one_le_one ϖ b)
           (hr.trans_le h₁).le).trans_eq ?_) hu'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.lower_eq]
-  · refine ⟨v, (divBy_algebraMap_pow_annulusDenominator S hv).symm,
+  · refine ⟨v, (divBy_annulusDenominator_right_eq (by rw [← map_pow, ← map_mul, hv, map_pow])).symm,
       norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow _ _ _ _ _ h₁₂
         (pow_mul_apply_eq_pow_mul f h.map_mul b') (Eq.ge ?_) hv'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.upper_eq]
