@@ -47,6 +47,8 @@ treated.
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom`: infinitesimal
+  arrows reduce to identities modulo `ε`.
 * `firstOrderTransportIso_transportComp_hom_app`, in the namespace of `InfinitesimalComparison`:
   these isomorphisms are compatible with composition. Compatibility with identities is
   `firstOrderTransportIso_hom_app_comp_transportId`, in the same namespace.
@@ -66,8 +68,8 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory TrivSqZeroExt
-open TauCeti.Deformation TauCeti.ProjectiveGeneralLinear TauCeti.SpecialLinear
+open CategoryTheory MonoidalCategory TrivSqZeroExt Derivation
+open TauCeti.Deformation TauCeti.ProjectiveGeneralLinear TauCeti.SpecialLinear TauCeti.HopfAlgebra
 open scoped DualNumber LaurentSeries TensorProduct ModuleCat.Algebra
 
 -- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
@@ -96,6 +98,71 @@ theorem infinitesimalOperInclusion_obj {K : Type u} [Field K] (p : Infinitesimal
 theorem infinitesimalOperInclusion_map {K : Type u} [Field K] {p q : InfinitesimalOperGroupoid K K}
     (f : p ⟶ q) : (infinitesimalOperInclusion K).map f = f.hom :=
   rfl
+
+/-! ### Reduction of infinitesimal arrows -/
+
+section Arrows
+
+variable {K : Type u} [Field K]
+
+/-- The reduction modulo `ε` of the oper `p` over `K[ε]`, in the groupoid of opers over the residue
+field, is the oper with coordinate `p.reduction`. -/
+theorem artinianOperGroupoid_map_toResidue_obj (p : InfinitesimalOperGroupoid K K) :
+    ((artinianOperGroupoid K).map
+        (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.obj p.obj =
+      artinianOper (R := ArtinLocalAlg.residue K K) p.reduction := by
+  obtain ⟨p, rfl⟩ := (InfinitesimalOperGroupoid.objEquiv K K).surjective p
+  rw [InfinitesimalOperGroupoid.reduction_objEquiv]
+  refine (artinianOperGroupoid_map_obj_artinianOper
+    (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)) p).trans ?_
+  -- The algebras underlying `dualNumbers K K` and `residue K K` are `K[ε]` and `K`, by definition.
+  exact congrArg (fun φ : K[ε] →ₐ[K] K ↦
+    artinianOper (R := ArtinLocalAlg.residue K K) (HahnSeries.mapAlgHom φ p))
+      (ArtinLocalAlg.forget_map_toResidue_dualNumbers_hom K K)
+
+variable {p q : InfinitesimalOperGroupoid K K}
+
+/-- The gauge transformation of an infinitesimal arrow is an isomorphism of families of opers over
+the dual numbers, as coefficients in `TauCeti.Deformation.ArtinLocalAlg`. -/
+-- Instance search does not derive this from `isGroupoid_artinianOperGroupoid_obj`, as the category
+-- of `f.hom` is the value of `artinianOperGroupoid` at `dualNumbers K K` by definition only.
+instance isIso_infinitesimalOperGroupoid_hom (f : p ⟶ q) :
+    IsIso (C := (artinianOperGroupoid K).obj (ArtinLocalAlg.dualNumbers K K)) f.hom :=
+  IsGroupoid.all_isIso f.hom
+
+/-- The source and the target of an infinitesimal arrow have the same reduction modulo `ε`. -/
+theorem artinianOperGroupoid_map_toResidue_obj_eq_of_hom (f : p ⟶ q) :
+    ((artinianOperGroupoid K).map
+        (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.obj q.obj =
+      ((artinianOperGroupoid K).map
+        (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.obj p.obj := by
+  rw [artinianOperGroupoid_map_toResidue_obj, artinianOperGroupoid_map_toResidue_obj,
+    InfinitesimalOperGroupoid.reduction_eq_of_hom f]
+
+/-- The gauge transformation of an infinitesimal arrow reduces to `1` modulo `ε`. -/
+theorem gauge_artinianOperGroupoid_map_toResidue_map_hom (f : p ⟶ q) :
+    IsomonodromyGroupoid.gauge (((artinianOperGroupoid K).map
+      (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.map f.hom) = 1 := by
+  refine (gauge_operTangentIsomonodromyGroupoidFunctor_map _ _).trans
+    ((loopGroup_map_apply ..).trans (Eq.trans ?_
+      (mem_loopTangentKer_iff.1 (InfinitesimalOperGroupoid.gauge_hom_mem f))))
+  -- The algebras underlying `dualNumbers K K` and `residue K K` are `K[ε]` and `K`, by definition.
+  exact congrArg (fun φ : K[ε] →ₐ[K] K ↦ AlgHom.mapValue (HahnSeries.mapAlgHom φ)
+    (IsomonodromyGroupoid.gauge f.hom)) (ArtinLocalAlg.forget_map_toResidue_dualNumbers_hom K K)
+
+/-- **Infinitesimal arrows reduce to identities modulo `ε`**, for the identification
+`TauCeti.CurrentAlgebra.artinianOperGroupoid_map_toResidue_obj_eq_of_hom` of the reductions of the
+source and the target. -/
+theorem artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom (f : p ⟶ q) :
+    ((artinianOperGroupoid K).map
+        (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.map f.hom ≫
+          eqToHom (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) = eqToHom rfl := by
+  refine IsomonodromyGroupoid.hom_ext ((IsomonodromyGroupoid.gauge_comp _ _).trans ?_)
+  rw [gauge_artinianOperGroupoid_map_toResidue_map_hom]
+  exact (mul_one _).trans ((IsomonodromyGroupoid.gauge_eqToHom _).trans
+    (IsomonodromyGroupoid.gauge_eqToHom _).symm)
+
+end Arrows
 
 variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
     (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))}

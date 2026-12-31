@@ -117,6 +117,8 @@ theorem firstOrderTransportReductionIso_inv_app_hom_hom_tmul
         (moduleCatBaseChangeTmul Λ f s m) =
       moduleCatBaseChangeTmul Λ f s
         (N := ((firstOrderTransport.{u} e he hD h).functor.obj M).obj) m :=
+  -- The transport of `M` is the restriction along `1 + e D` of `M`, by definition only, so the
+  -- equations are composed as terms. As an element of it, `m` is `toFirstOrderRestriction he D m`.
   (congrArg (fun φ ↦ φ.hom.hom (moduleCatBaseChangeTmul Λ f s m))
     (firstOrderTransportReductionIso_inv_app he hfe hD h M)).trans <|
       (discreteReductionRestrictionIso_hom_app_hom_hom_apply he hfe hD _ _).trans <|
@@ -164,11 +166,29 @@ variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H] {a : H
 
 /-- **The transports of a first-order cocycle do not change the reductions** along a morphism `f`
 with `f e = 0`. -/
-noncomputable abbrev transportReductionIso {p q : Γ} (g : p ⟶ q) :
+noncomputable def transportReductionIso {p q : Γ} (g : p ⟶ q) :
     (D.transport.{u} g).functor ⋙
         relativeDiscreteCentralCharacterModulesInclusion.{u} (χ q) ⋙ discreteReduction Λ f ≅
       relativeDiscreteCentralCharacterModulesInclusion.{u} (χ p) ⋙ discreteReduction Λ f :=
   firstOrderTransportReductionIso he hfe (D.continuous_derivation g) (D.firstOrderCharacter_eq g)
+
+/-- The isomorphism of the reductions for the transport of a cocycle along `g` is the one for
+first-order transport along the derivation of `g`. -/
+theorem transportReductionIso_eq {p q : Γ} (g : p ⟶ q) :
+    D.transportReductionIso hfe g =
+      firstOrderTransportReductionIso (D := D.derivation g) (χ := χ p) (χ' := χ q) he hfe
+        (D.continuous_derivation g) (D.firstOrderCharacter_eq g) :=
+  (rfl)
+
+/-- The isomorphism of the reductions sends `s ⊗ m` to `s ⊗ m`, where the first `m` is regarded as
+an element of the transport of `M`, which has the same elements as `M`. -/
+theorem transportReductionIso_hom_app_hom_hom_tmul {p q : Γ} (g : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u} (χ p)).FullSubcategory) (s : S)
+    (m : ((D.transport.{u} g).functor.obj M).obj) :
+    ((D.transportReductionIso hfe g).hom.app M).hom.hom (moduleCatBaseChangeTmul Λ f s m) =
+      moduleCatBaseChangeTmul Λ f s (N := M.obj) m := by
+  rw [transportReductionIso_eq]
+  exact firstOrderTransportReductionIso_hom_app_hom_hom_tmul he hfe _ _ M s m
 
 /-- At an identity, the isomorphism of the reductions is the reduction of the unit isomorphism of
 transport. -/
@@ -178,7 +198,9 @@ theorem transportReductionIso_id_hom_app (p : Γ)
       (relativeDiscreteCentralCharacterModulesInclusion.{u} (χ p) ⋙ discreteReduction Λ f).map
         ((D.transportId p).hom.app M) := by
   refine discreteReduction_hom_ext f fun s m ↦ ?_
-  refine (firstOrderTransportReductionIso_hom_app_hom_hom_tmul he hfe _ _ M s m).trans ?_
+  -- Both sides send `s ⊗ m` to `s ⊗ m`. The transport of `M` has the elements of `M` by definition
+  -- only, so the equations are composed as terms.
+  refine (D.transportReductionIso_hom_app_hom_hom_tmul hfe (𝟙 p) M s m).trans ?_
   exact ((discreteReduction_map_hom_hom_tmul f
     ((relativeDiscreteCentralCharacterModulesInclusion.{u} (χ p)).map
       ((D.transportId p).hom.app M)) s m).trans
@@ -196,18 +218,18 @@ theorem transportReductionIso_comp_hom_app {p q r : Γ} (g : p ⟶ q) (g' : q �
       (D.transportReductionIso hfe g').hom.app ((D.transport g).functor.obj M) ≫
         (D.transportReductionIso hfe g).hom.app M := by
   refine discreteReduction_hom_ext f fun s m ↦ ?_
-  -- Both sides send `s ⊗ m` to `s ⊗ m`.
+  -- Both sides send `s ⊗ m` to `s ⊗ m`. The transports of `M` have the elements of `M` by
+  -- definition only, so the equations are composed as terms.
   have h₁ := (discreteReduction_map_hom_hom_tmul f
     ((relativeDiscreteCentralCharacterModulesInclusion.{u} (χ r)).map
       ((D.transportComp g g' gg' hgg').hom.app M)) s m).trans
         (congrArg (moduleCatBaseChangeTmul Λ f s (N := ((D.transport gg').functor.obj M).obj))
           (D.transportComp_hom_app_hom_hom_apply g g' gg' hgg' M m))
-  have h₂ := firstOrderTransportReductionIso_hom_app_hom_hom_tmul he hfe
-    (D.continuous_derivation g') (D.firstOrderCharacter_eq g') ((D.transport g).functor.obj M) s m
+  have h₂ := D.transportReductionIso_hom_app_hom_hom_tmul hfe g' ((D.transport g).functor.obj M) s m
   refine (congrArg ((D.transportReductionIso hfe gg').hom.app M).hom.hom h₁).trans ?_
-  refine (firstOrderTransportReductionIso_hom_app_hom_hom_tmul he hfe _ _ M s m).trans ?_
+  refine (D.transportReductionIso_hom_app_hom_hom_tmul hfe gg' M s m).trans ?_
   refine Eq.symm ((congrArg ((D.transportReductionIso hfe g).hom.app M).hom.hom h₂).trans ?_)
-  exact firstOrderTransportReductionIso_hom_app_hom_hom_tmul he hfe _ _ M s m
+  exact D.transportReductionIso_hom_app_hom_hom_tmul hfe g M s m
 
 end FirstOrderCocycle
 

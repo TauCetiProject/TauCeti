@@ -57,6 +57,13 @@ treated.
 
 ## Main results
 
+In the namespace `TauCeti.CurrentAlgebra.ArtinianLift`:
+
+* `infinitesimalTransportExtClass_eq_deformationClass`: the class of a transported deformation is
+  that of the transport of the family, with the isomorphism of the reductions.
+* `infinitesimalTransportExtClass_id`, `infinitesimalTransportExtClass_comp` and
+  `infinitesimalTransportExtClass_naturality`: identities, composition and naturality.
+
 In the namespace `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`:
 
 * `isCompatibleWithReductionAt_id` and `IsCompatibleWithReductionAt.comp`: compatibility holds at
@@ -67,7 +74,7 @@ In its namespace `IsCompatibleWithReductionAt`:
 * `infinitesimalTransportExtClass_eq_add_extClass`: the sum formula for the derivation `D_f`.
 * `infinitesimalTransportExtClass_eq_add_extClass_of_isInfinitesimalArrowLift`: the sum formula for
   any derivation over `f`.
-* `infinitesimalTransportExtClass_eq_extClass_of_isInfinitesimalArrowLift`: the class of the
+* `infinitesimalTransportExtClass_eq_extClass_of_iso_moduleCatBaseChange`: the class of the
   transport of a constant family.
 
 ## References
@@ -86,7 +93,7 @@ public section
 noncomputable section
 
 open CategoryTheory MonoidalCategory TrivSqZeroExt CommAlgCat Derivation Abelian
-open TauCeti.Deformation TauCeti.ProjectiveGeneralLinear TauCeti.SpecialLinear TauCeti.HopfAlgebra
+open TauCeti.Deformation TauCeti.ProjectiveGeneralLinear TauCeti.SpecialLinear
 open TauCeti.derivationLieAlgebra
 open scoped DualNumber LaurentSeries TensorProduct ModuleCat.Algebra
 
@@ -96,69 +103,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 namespace TauCeti.CurrentAlgebra
 
 universe u
-
-/-! ### Reduction of infinitesimal arrows -/
-
-section Arrows
-
-variable {K : Type u} [Field K]
-
-/-- The reduction modulo `ε` of the oper `p` over `K[ε]`, in the groupoid of opers over the residue
-field, is the oper with coordinate `p.reduction`. -/
-theorem artinianOperGroupoid_map_toResidue_obj (p : InfinitesimalOperGroupoid K K) :
-    ((artinianOperGroupoid K).map
-        (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.obj p.obj =
-      artinianOper (R := ArtinLocalAlg.residue K K) p.reduction := by
-  obtain ⟨p, rfl⟩ := (InfinitesimalOperGroupoid.objEquiv K K).surjective p
-  rw [InfinitesimalOperGroupoid.reduction_objEquiv]
-  refine (artinianOperGroupoid_map_obj_artinianOper
-    (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)) p).trans ?_
-  -- The algebras underlying `dualNumbers K K` and `residue K K` are `K[ε]` and `K`, by definition.
-  exact congrArg (fun φ : K[ε] →ₐ[K] K ↦
-    artinianOper (R := ArtinLocalAlg.residue K K) (HahnSeries.mapAlgHom φ p))
-      (ArtinLocalAlg.forget_map_toResidue_dualNumbers_hom K K)
-
-variable {p q : InfinitesimalOperGroupoid K K}
-
-/-- The gauge transformation of an infinitesimal arrow is an isomorphism of families of opers over
-the dual numbers, as coefficients in `TauCeti.Deformation.ArtinLocalAlg`. -/
-instance isIso_infinitesimalOperGroupoid_hom (f : p ⟶ q) :
-    IsIso (C := (artinianOperGroupoid K).obj (ArtinLocalAlg.dualNumbers K K)) f.hom :=
-  IsGroupoid.all_isIso f.hom
-
-/-- The source and the target of an infinitesimal arrow have the same reduction modulo `ε`. -/
-theorem artinianOperGroupoid_map_toResidue_obj_eq_of_hom (f : p ⟶ q) :
-    ((artinianOperGroupoid K).map
-        (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.obj q.obj =
-      ((artinianOperGroupoid K).map
-        (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.obj p.obj := by
-  rw [artinianOperGroupoid_map_toResidue_obj, artinianOperGroupoid_map_toResidue_obj,
-    InfinitesimalOperGroupoid.reduction_eq_of_hom f]
-
-/-- The gauge transformation of an infinitesimal arrow reduces to `1` modulo `ε`. -/
-theorem gauge_artinianOperGroupoid_map_toResidue_map_hom (f : p ⟶ q) :
-    IsomonodromyGroupoid.gauge (((artinianOperGroupoid K).map
-      (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.map f.hom) = 1 := by
-  refine (gauge_operTangentIsomonodromyGroupoidFunctor_map _ _).trans
-    ((loopGroup_map_apply ..).trans (Eq.trans ?_
-      (mem_loopTangentKer_iff.1 (InfinitesimalOperGroupoid.gauge_hom_mem f))))
-  -- The algebras underlying `dualNumbers K K` and `residue K K` are `K[ε]` and `K`, by definition.
-  exact congrArg (fun φ : K[ε] →ₐ[K] K ↦ AlgHom.mapValue (HahnSeries.mapAlgHom φ)
-    (IsomonodromyGroupoid.gauge f.hom)) (ArtinLocalAlg.forget_map_toResidue_dualNumbers_hom K K)
-
-/-- **Infinitesimal arrows reduce to identities modulo `ε`**, for the identification
-`TauCeti.CurrentAlgebra.artinianOperGroupoid_map_toResidue_obj_eq_of_hom` of the reductions of the
-source and the target. -/
-theorem artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom (f : p ⟶ q) :
-    ((artinianOperGroupoid K).map
-        (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.map f.hom ≫
-          eqToHom (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) = eqToHom rfl := by
-  refine IsomonodromyGroupoid.hom_ext ((IsomonodromyGroupoid.gauge_comp _ _).trans ?_)
-  rw [gauge_artinianOperGroupoid_map_toResidue_map_hom]
-  exact (mul_one _).trans ((IsomonodromyGroupoid.gauge_eqToHom _).trans
-    (IsomonodromyGroupoid.gauge_eqToHom _).symm)
-
-end Arrows
 
 variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
     (Module.Dual K (Bialgebra.CotangentSpace K (coordinateHopfAlgebra K 2)))}
@@ -183,7 +127,7 @@ abbrev infinitesimalOperReduction (p : InfinitesimalOperGroupoid K K) :
 variable (hΦ hΦs h) in
 /-- Restriction of scalars along `1 + ε D_f` does not change the reduction modulo `ε`, by
 `s ⊗ m ↦ s ⊗ m`. -/
-abbrev infinitesimalOperCocycleReductionIso [Invertible (2 : K)]
+def infinitesimalOperCocycleReductionIso [Invertible (2 : K)]
     {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
     ((infinitesimalOperCocycle hΦ hΦs h).transport.{u} f).functor ⋙
         infinitesimalOperReduction hΦ hΦs h q ≅ infinitesimalOperReduction hΦ hΦs h p :=
@@ -192,6 +136,37 @@ abbrev infinitesimalOperCocycleReductionIso [Invertible (2 : K)]
     (f := (ArtinLocalAlg.forget K K).map (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
     (infinitesimalOperCocycle hΦ hΦs h)
     (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).map_eq_zero f
+
+/-- The isomorphism of the reductions is that of the first-order cocycle of the derivations `D_f`,
+for the morphism `K[ε] → K`. -/
+theorem infinitesimalOperCocycleReductionIso_eq [Invertible (2 : K)]
+    {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
+    infinitesimalOperCocycleReductionIso hΦ hΦs h f =
+      FirstOrderCocycle.transportReductionIso
+        (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
+        (f := (ArtinLocalAlg.forget K K).map
+          (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
+        (infinitesimalOperCocycle hΦ hΦs h)
+        (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).map_eq_zero f :=
+  (rfl)
+
+/-- The isomorphism of the reductions is that of first-order transport along the derivation
+`D_f`. -/
+theorem infinitesimalOperCocycleReductionIso_hom_app [Invertible (2 : K)]
+    {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory) :
+    (infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom.app M =
+      (firstOrderTransportReductionIso
+        (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
+        (f := (ArtinLocalAlg.forget K K).map
+          (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))) DualNumber.eps_mul_eps
+        (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).map_eq_zero
+        ((infinitesimalOperCocycle hΦ hΦs h).continuous_derivation f)
+        ((infinitesimalOperCocycle hΦ hΦs h).firstOrderCharacter_eq f)).hom.app M :=
+  congrArg (·.hom.app M) ((infinitesimalOperCocycleReductionIso_eq f).trans
+    (FirstOrderCocycle.transportReductionIso_eq
+      (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K)) _ _ f))
 
 namespace ArtinianLift
 
@@ -235,6 +210,9 @@ theorem infinitesimalTransportReductionIso_id_hom_app (p : InfinitesimalOperGrou
       ((EquivariantGroupoidLift.pullback_transportId_hom_app
         (L.val.twistLift (ArtinLocalAlg.dualNumbers K K)) (infinitesimalOperInclusion K) p
           M).trans (Category.id_comp _))
+  -- The categories over `K[ε]` and those over `dualNumbers K K` agree by definition only, so the
+  -- equations are composed as terms.
+  refine (congrArg (·.hom.app M) (L.infinitesimalTransportReductionIso_eq (𝟙 p))).trans ?_
   exact (L.val.twistTransportReductionIso_id_hom_app (R := ArtinLocalAlg.dualNumbers K K)
     (f := ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)) (p := p.obj) rfl M).trans
       (congrArg (infinitesimalOperReduction hΦ hΦs h p).map h₂.symm)
@@ -258,8 +236,11 @@ theorem infinitesimalTransportReductionIso_comp_hom_app (f : p ⟶ q) (g : q ⟶
         (congrArg (·.hom.app M) (EquivariantGroupoidLift.pullback_transportComp
           (L.val.twistLift (ArtinLocalAlg.dualNumbers K K))
             (infinitesimalOperInclusion K) f g fg hfg))
-  exact (congrArg (fun φ ↦ (infinitesimalOperReduction hΦ hΦs h r).map φ ≫
-    (L.infinitesimalTransportReductionIso fg).hom.app M) h₂).trans
+  rw [infinitesimalTransportReductionIso_eq, infinitesimalTransportReductionIso_eq,
+    infinitesimalTransportReductionIso_eq]
+  -- The restriction of the lift is the pullback of the twisted lift, by definition only, so the
+  -- equations are composed as terms.
+  exact (congrArg (fun φ ↦ (infinitesimalOperReduction hΦ hΦs h r).map φ ≫ _) h₂).trans
       (L.val.twistTransportReductionIso_comp_hom_app (R := ArtinLocalAlg.dualNumbers K K)
         (f := ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)) (p := p.obj) (p' := q.obj)
         (p'' := r.obj) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
@@ -308,6 +289,98 @@ theorem infinitesimalTransportExtClass_def (f : p ⟶ q)
         (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K) hM θ :=
   (rfl)
 
+/-- Transport along an infinitesimal arrow preserves flatness to first order. -/
+theorem isFlatToFirstOrder_infinitesimalRestriction_actionTransport_obj (f : p ⟶ q)
+    {M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory}
+    (hM : IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps M.obj) :
+    IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps
+      ((L.infinitesimalRestriction.actionTransport f).obj M).obj :=
+  -- The restriction is the pullback of the twisted lift over `dualNumbers K K`, by definition.
+  L.val.isFlatToFirstOrder_twistLift_transport_obj_obj (R := ArtinLocalAlg.dualNumbers K K)
+    (p := p.obj) (p' := q.obj) (hL := L.isLinear) (he := DualNumber.eps_mul_eps) f.hom hM
+
+/-- **The class of the transported deformation is the class of the transport of `M`**, as a
+deformation of `N` by the isomorphism of the reductions. -/
+theorem infinitesimalTransportExtClass_eq_deformationClass (f : p ⟶ q)
+    {M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory}
+    (hM : IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps M.obj)
+    {N : (discreteModules.{u} (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory}
+    (θ : (infinitesimalOperReduction hΦ hΦs h p).obj M ≅ N) :
+    L.infinitesimalTransportExtClass f hM θ =
+      (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).deformationClass
+        (Y := (relativeDiscreteCentralCharacterModulesInclusion
+          (infinitesimalOperCharacter hΦ hΦs h q)).obj
+            ((L.infinitesimalRestriction.actionTransport f).obj M))
+        (L.isFlatToFirstOrder_infinitesimalRestriction_actionTransport_obj f hM)
+        ((L.infinitesimalTransportReductionIso f).app M ≪≫ θ) := by
+  rw [infinitesimalTransportReductionIso_eq, infinitesimalTransportExtClass_def]
+  -- The restriction is the pullback of the twisted lift over `dualNumbers K K`, by definition.
+  exact L.val.transportExtClass_eq_deformationClass_twistLift (R := ArtinLocalAlg.dualNumbers K K)
+    (p := p.obj) (p' := q.obj) (hL := L.isLinear) rfl
+    (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
+    (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)
+    (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K) hM θ
+
+/-- Transport along the identity of `p` does not change the class of a deformation. -/
+theorem infinitesimalTransportExtClass_id
+    {M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory}
+    (hM : IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps M.obj)
+    {N : (discreteModules.{u} (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory}
+    (θ : (infinitesimalOperReduction hΦ hΦs h p).obj M ≅ N) :
+    L.infinitesimalTransportExtClass (𝟙 p) hM θ =
+      (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).deformationClass
+        (Y := (relativeDiscreteCentralCharacterModulesInclusion
+          (infinitesimalOperCharacter hΦ hΦs h p)).obj M) hM θ :=
+  (L.infinitesimalTransportExtClass_def (𝟙 p) hM θ).trans
+    (L.val.transportExtClass_id (R := ArtinLocalAlg.dualNumbers K K) (p := p.obj)
+      (hL := L.isLinear) rfl
+      (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K) hM θ)
+
+/-- The class of the transport along a composite of infinitesimal arrows is that of the transport
+along the second arrow of the transport along the first. -/
+theorem infinitesimalTransportExtClass_comp {r : InfinitesimalOperGroupoid K K} (f : p ⟶ q)
+    (g : q ⟶ r) {M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory}
+    (hM : IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps M.obj)
+    {N : (discreteModules.{u} (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory}
+    (θ : (infinitesimalOperReduction hΦ hΦs h p).obj M ≅ N) :
+    L.infinitesimalTransportExtClass (f ≫ g) hM θ =
+      L.infinitesimalTransportExtClass g
+        (L.isFlatToFirstOrder_infinitesimalRestriction_actionTransport_obj f hM)
+        ((L.infinitesimalTransportReductionIso f).app M ≪≫ θ) := by
+  rw [infinitesimalTransportExtClass_eq_deformationClass,
+    infinitesimalTransportExtClass_eq_deformationClass]
+  have hε := ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K
+  refine (hε.deformationClass_eq_of_hom _ _ ((relativeDiscreteCentralCharacterModulesInclusion
+      (infinitesimalOperCharacter hΦ hΦs h r)).map
+        ((L.infinitesimalRestriction.actionTransportComp f g (f ≫ g) rfl).hom.app M)) ?_).symm
+  -- `(iso.app M ≪≫ θ).hom` is `iso.hom.app M ≫ θ.hom`, and the composite functor is evaluated on
+  -- morphisms, by definition.
+  exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ θ.hom)
+    (L.infinitesimalTransportReductionIso_comp_hom_app f g (f ≫ g) rfl M))).trans
+      (Category.assoc _ _ _)
+
+/-- The class of a transported deformation is natural in the deformation. -/
+theorem infinitesimalTransportExtClass_naturality (f : p ⟶ q)
+    {M M' : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory}
+    (hM : IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps M.obj)
+    (hM' : IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps M'.obj)
+    {N N' : (discreteModules.{u} (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory}
+    {θ : (infinitesimalOperReduction hΦ hΦs h p).obj M ≅ N}
+    {θ' : (infinitesimalOperReduction hΦ hΦs h p).obj M' ≅ N'} (φ : M ⟶ M') {α : N ⟶ N'}
+    (hφ : (infinitesimalOperReduction hΦ hΦs h p).map φ ≫ θ'.hom = θ.hom ≫ α) :
+    (L.infinitesimalTransportExtClass f hM θ).comp (Ext.mk₀ α) (add_zero 1) =
+      (Ext.mk₀ α).comp (L.infinitesimalTransportExtClass f hM' θ') (zero_add 1) := by
+  rw [infinitesimalTransportExtClass_def, infinitesimalTransportExtClass_def]
+  exact L.val.transportExtClass_naturality (R := ArtinLocalAlg.dualNumbers K K) (p := p.obj)
+    (p' := q.obj) (hL := L.isLinear) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f)
+    f.hom (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)
+    (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K) hM hM' φ hφ
+
 /-- **Transport which is compared with restriction of scalars along `1 + ε D`.** Let `D` be a
 continuous derivation of `Û` which carries the central character of `p` to that of `q`, and let `j`
 be a morphism from the restriction of scalars of `M` along `1 + ε D` to the transport of `M` along
@@ -340,6 +413,7 @@ theorem infinitesimalTransportExtClass_eq_add_extClass_of_firstOrderTransport (f
         (Y := (relativeDiscreteCentralCharacterModulesInclusion
           (infinitesimalOperCharacter hΦ hΦs h p)).obj M) hM θ : Ext.{u} N N 1) +
         DerivationExtension.extClass.{u, u} hD N :=
+  (L.infinitesimalTransportExtClass_def f hM θ).trans <|
   L.val.transportExtClass_eq_add_extClass_of_firstOrderTransport
     (R := ArtinLocalAlg.dualNumbers K K) (p := p.obj) (p' := q.obj) (hL := L.isLinear)
     (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K) hD rfl
@@ -383,6 +457,7 @@ theorem isCompatibleWithReductionAt_id (p : InfinitesimalOperGroupoid K K) :
   let P := infinitesimalOperReduction hΦ hΦs h p
   have h₁ : (infinitesimalOperCocycleReductionIso hΦ hΦs h (𝟙 p)).hom.app M =
       P.map (((infinitesimalOperCocycle hΦ hΦs h).transportId p).hom.app M) :=
+    (congrArg (·.hom.app M) (infinitesimalOperCocycleReductionIso_eq (𝟙 p))).trans <|
     FirstOrderCocycle.transportReductionIso_id_hom_app
       (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
       (f := (ArtinLocalAlg.forget K K).map
@@ -419,8 +494,9 @@ theorem comp {f : p ⟶ q} {g : q ⟶ r}
         (infinitesimalOperCocycleReductionIso hΦ hΦs h (f ≫ g)).hom.app M =
       (infinitesimalOperCocycleReductionIso hΦ hΦs h g).hom.app
           (((infinitesimalOperCocycle hΦ hΦs h).transport f).functor.obj M) ≫
-        (infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom.app M :=
-    FirstOrderCocycle.transportReductionIso_comp_hom_app
+        (infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom.app M := by
+    simp only [infinitesimalOperCocycleReductionIso_eq]
+    exact FirstOrderCocycle.transportReductionIso_comp_hom_app
       (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
       (f := (ArtinLocalAlg.forget K K).map
         (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
@@ -459,8 +535,8 @@ theorem infinitesimalTransportExtClass_eq_add_extClass
     ((infinitesimalOperCocycle hΦ hΦs h).firstOrderCharacter_eq f)
     ((firstOrderTransportIso φ f).inv.app M) ?_
   refine (congrArg (_ ≫ ·) (φ.isCompatibleWithReductionAt_iff.1 hf M)).symm.trans ?_
-  exact ((infinitesimalOperReduction hΦ hΦs h q).mapIso ((firstOrderTransportIso φ f).app
-    M)).inv_hom_id_assoc _
+  exact (((infinitesimalOperReduction hΦ hΦs h q).mapIso ((firstOrderTransportIso φ f).app
+    M)).inv_hom_id_assoc _).trans (infinitesimalOperCocycleReductionIso_hom_app f M)
 
 /-- **The sum formula, for any derivation over the arrow.** Let the comparison `φ` be compatible
 with reduction at `f`, and let `D` be any continuous derivation of `Û` over the arrow `f`, in the
@@ -502,14 +578,15 @@ theorem infinitesimalTransportExtClass_eq_add_extClass_of_isInfinitesimalArrowLi
     (hD.firstOrderCharacter_objEquiv_symm h _)
     (i.inv.app M ≫ (firstOrderTransportIso φ f).inv.app M) ?_
   refine (congrArg (· ≫ _) (P.map_comp _ _)).trans ((Category.assoc _ _ _).trans ?_)
-  refine (congrArg (P.map (i.inv.app M) ≫ ·) (h₂.trans h₁.symm)).trans ?_
+  refine (congrArg (P.map (i.inv.app M) ≫ ·)
+    (h₂.trans ((infinitesimalOperCocycleReductionIso_hom_app f M).trans h₁.symm))).trans ?_
   exact (P.mapIso (i.app M)).inv_hom_id_assoc _
 
 /-- **Transport of a constant family.** Let the comparison `φ` be compatible with reduction at `f`,
 and let `D` be a continuous derivation of `Û` over `f`. If the deformation `M` of `N` over the
 source of `f` is isomorphic to a constant family `K[ε] ⊗ N₀`, the class of its transport along `f`
 is the class of the self-extension of `N` given by `D`. -/
-theorem infinitesimalTransportExtClass_eq_extClass_of_isInfinitesimalArrowLift
+theorem infinitesimalTransportExtClass_eq_extClass_of_iso_moduleCatBaseChange
     {p p' : K[ε]⸨X⸩}
     {f : InfinitesimalOperGroupoid.objEquiv K K p ⟶ InfinitesimalOperGroupoid.objEquiv K K p'}
     (hf : φ.IsCompatibleWithReductionAt f)

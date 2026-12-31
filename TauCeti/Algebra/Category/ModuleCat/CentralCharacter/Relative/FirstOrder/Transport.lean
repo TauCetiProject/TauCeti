@@ -49,6 +49,8 @@ reductions, the class of `E_g M` is the sum of those of `M` and of the self-exte
   `TauCeti.RelativeEquivariantLift.transportExtClass_id` and
   `TauCeti.RelativeEquivariantLift.transportExtClass_comp`: naturality in the deformation, and
   compatibility with identities and composition in `Γ R`.
+* `TauCeti.RelativeEquivariantLift.transportExtClass_eq_deformationClass_twistLift`: the class is
+  that of the transport for the twisting action.
 * `TauCeti.RelativeEquivariantLift.transportExtClass_sub_extClass_mem_range_mapExtAddHom`: the
   comparison with the class of a derivation, for every linear lift.
 * `TauCeti.RelativeEquivariantLift.transportExtClass_eq_add_extClass`: the sum formula, for a
@@ -111,6 +113,17 @@ theorem isFlatToFirstOrder_transport_obj_obj [hL : L.IsLinear fun R ↦ F.obj R]
   have : E.Linear (F.obj R) := (hL.isLinear_lift R).linear_transport g
   (((isFlatToFirstOrder_map_iff he (relativeDiscreteCentralCharacterModules.{u} (χ R p)).ι).1
     hM).map E).map (relativeDiscreteCentralCharacterModules.{u} (χ R p')).ι
+
+/-- For the twisting action, transport along an isomorphism preserves flatness to first order. -/
+theorem isFlatToFirstOrder_twistLift_transport_obj_obj [hL : L.IsLinear fun R ↦ F.obj R]
+    {e : F.obj R} {he : e * e = 0} (g : p ⟶ p') [IsIso g]
+    {M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory}
+    (hM : IsFlatToFirstOrder he M.obj) :
+    IsFlatToFirstOrder (C := ModuleCat.{u} (F.obj R ⊗[k] Λ)) he
+      (((L.twistLift R).transport g).obj M).obj :=
+  (L.isFlatToFirstOrder_transport_obj_obj (hL := hL) g hM).of_iso
+    ((relativeDiscreteCentralCharacterModules.{u} (χ R p')).ι.mapIso
+      ((L.twistLiftTransportIso g).app M).symm)
 
 variable (h : (Γ.map f).toFunctor.obj p = q) (h' : (Γ.map f).toFunctor.obj p' = q) (g : p ⟶ p')
   (hg : (Γ.map f).toFunctor.map g ≫ eqToHom h' = eqToHom h)
@@ -214,6 +227,7 @@ theorem twistTransportReductionIso_id_hom_app
       (relativeDiscreteCentralCharacterModulesInclusion (χ R p) ⋙
         discreteReduction Λ (F.map f)).map (((L.twistLift R).transportId p).hom.app M) := by
   let P := relativeDiscreteCentralCharacterModulesInclusion (χ R p) ⋙ discreteReduction Λ (F.map f)
+  refine (L.twistTransportReductionIso_hom_app h h (𝟙 p) (by simp) M).trans ?_
   refine (congrArg (P.map ((L.twistLiftTransportIso (𝟙 p)).hom.app M) ≫ ·)
     (L.transportReductionIso_id_hom_app h M)).trans ?_
   exact (P.map_comp _ _).symm.trans
@@ -245,6 +259,11 @@ theorem twistTransportReductionIso_comp_hom_app {p'' : Γ.obj R} (g' : p' ⟶ p'
     refine (congrArg (P.map (((L.lift R).transportComp g g' gg' hgg').hom.app M) ≫ ·)
       (L.transportReductionIso_comp_hom_app h h' g hg h₂ g' gg' hgg' hg' M)).trans ?_
     exact (P.mapIso (((L.lift R).transportComp g g' gg' hgg').app M)).hom_inv_id_assoc _
+  rw [twistTransportReductionIso_hom_app, twistTransportReductionIso_hom_app]
+  -- The transport of `M` in `L.twistLift R` is a family with a strict character by definition only,
+  -- so the third isomorphism is not rewritten.
+  refine Eq.trans ?_ (congrArg (· ≫ _) (L.twistTransportReductionIso_hom_app h₁ h₁' g' hg'
+    (((L.twistLift R).transport g).obj M))).symm
   exact NatTrans.map_app_comp_map_app_comp_app (L.twistLiftTransportIso g).hom
     (L.twistLiftTransportIso g').hom (L.twistLiftTransportIso gg').hom
     ((L.twistLift R).transportComp g g' gg' hgg').hom ((L.lift R).transportComp g g' gg' hgg').hom
@@ -284,6 +303,25 @@ theorem transportExtClass_def (hM : IsFlatToFirstOrder hf.mul_self M.obj)
       (L.isFlatToFirstOrder_transport_obj_obj g hM)
       ((L.transportReductionIso h h' g hg).app M ≪≫ θ) :=
   (rfl)
+
+/-- The class of a transported deformation is also the class of its transport for the twisting
+action, with the isomorphism of the reductions `twistTransportReductionIso`. -/
+theorem transportExtClass_eq_deformationClass_twistLift
+    (hM : IsFlatToFirstOrder hf.mul_self M.obj)
+    (θ : (relativeDiscreteCentralCharacterModulesInclusion (χ R p) ⋙
+      discreteReduction Λ (F.map f)).obj M ≅ N) :
+    L.transportExtClass h h' g hg hf hM θ = hf.deformationClass
+      (Y := (relativeDiscreteCentralCharacterModulesInclusion (χ R p')).obj
+        (((L.twistLift R).transport g).obj M))
+      (L.isFlatToFirstOrder_twistLift_transport_obj_obj g hM)
+      ((L.twistTransportReductionIso h h' g hg).app M ≪≫ θ) := by
+  refine (hf.deformationClass_eq_of_hom _ _
+    ((relativeDiscreteCentralCharacterModulesInclusion (χ R p')).map
+      ((L.twistLiftTransportIso g).hom.app M)) ?_).symm
+  -- `(iso.app M ≪≫ θ).hom` is `iso.hom.app M ≫ θ.hom`, and the composite functor is evaluated on
+  -- morphisms, by definition.
+  exact ((congrArg (· ≫ θ.hom) (L.twistTransportReductionIso_hom_app h h' g hg M)).trans
+    (Category.assoc _ _ _)).symm
 
 /-- The class of a transported deformation is natural in the deformation. -/
 theorem transportExtClass_naturality (hM : IsFlatToFirstOrder hf.mul_self M.obj)
@@ -445,7 +483,8 @@ theorem transportExtClass_eq_add_extClass_of_firstOrderTransport
   refine L.transportExtClass_eq_add_extClass hf hD h h' g hg hM θ
     ((relativeDiscreteCentralCharacterModulesInclusion (χ R p')).map (j ≫ t)) ?_
   have h₁ : P.map (j ≫ t) ≫ ρ = σ.hom.app M :=
-    (congrArg (· ≫ ρ) (P.map_comp j t)).trans ((Category.assoc _ _ _).trans hj)
+    (congrArg (· ≫ ρ) (P.map_comp j t)).trans ((Category.assoc _ _ _).trans
+      ((congrArg (P.map j ≫ ·) (L.twistTransportReductionIso_hom_app h h' g hg M)).symm.trans hj))
   -- `σ.inv` is `discreteReductionRestrictionIso`.
   rw [← derivationLieAlgebra.firstOrderTransportReductionIso_inv_app hf.mul_self hf.map_eq_zero hD
     hD' M]
