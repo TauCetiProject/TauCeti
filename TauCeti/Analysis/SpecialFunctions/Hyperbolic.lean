@@ -115,6 +115,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
+* `Real.pow_two_mul_div_factorial_le_cosh` — `x ^ (2 * m) / (2 * m)! ≤ cosh x`: `Real.cosh` is at
+  least each term of its power series.
 * `Real.sq_div_one_add_sq_le_tanh_sq` — the lower bound `x² / (1 + x²) ≤ tanh² x`.
 * `Real.one_le_sinh_div_self` — `1 ≤ sinh u / u` for `u ≠ 0`.
 * `Real.one_lt_cosh_div_sinh` — `1 < cosh x / sinh x`, the hyperbolic cotangent, for `x > 0`.
@@ -411,6 +413,12 @@ theorem one_add_sq_div_two_le_cosh (x : ℝ) : 1 + x ^ 2 / 2 ≤ cosh x := by
   rw [sq_abs, sq_abs] at hsq
   rw [cosh_eq_one_add_two_mul_sinh_half_sq]
   nlinarith
+
+open scoped Nat in
+/-- The hyperbolic cosine is at least each term of its power series:
+`x ^ (2 * m) / (2 * m)! ≤ cosh x`. -/
+theorem pow_two_mul_div_factorial_le_cosh (x : ℝ) (m : ℕ) : x ^ (2 * m) / (2 * m)! ≤ cosh x :=
+  le_hasSum x.hasSum_cosh m fun n _ ↦ div_nonneg ((even_two_mul n).pow_nonneg x) (by positivity)
 
 /-- The lower bound `x² / (1 + x²) ≤ tanh² x`. -/
 theorem sq_div_one_add_sq_le_tanh_sq (x : ℝ) : x ^ 2 / (1 + x ^ 2) ≤ tanh x ^ 2 := by

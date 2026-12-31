@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 import Mathlib.Algebra.Order.Chebyshev
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Even moments of sub-Gaussian variables and vectors
@@ -40,11 +40,6 @@ open MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal Nat RealInnerProductSpace
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-
-/-- One term of the power series of `cosh`. -/
-private theorem pow_two_mul_div_factorial_le_cosh (x : ℝ) (m : ℕ) :
-    x ^ (2 * m) / (2 * m)! ≤ cosh x :=
-  le_hasSum x.hasSum_cosh m fun n _ ↦ div_nonneg ((even_two_mul n).pow_nonneg x) (by positivity)
 
 /-- **Even moments of a sub-Gaussian variable.** If `X` is sub-Gaussian with variance proxy `c`,
 then `𝔼 X ^ (2m) ≤ m! (e c) ^ m`. -/
