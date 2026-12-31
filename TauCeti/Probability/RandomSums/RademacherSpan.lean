@@ -49,15 +49,25 @@ def rademacherSpanEquiv (q : ℝ≥0∞) (ι E : Type*) [Fintype ι] [NormedAddC
     rademacherMoment_ne_zero
 
 /-- Rademacher synthesis agrees with the coefficient equivalence for the real sign law. -/
-theorem coe_rademacherSpanEquiv (h₀ : eLpNorm id q Probability.rademacherMeasure ≠ 0) :
+theorem coe_rademacherSpanEquiv :
     ⇑(rademacherSpanEquiv q ι E) =
-      finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀ :=
-  coe_finiteCoefficientContinuousLinearEquiv (isUnitLaw_rademacherMeasure.memLp_id q) h₀
+      finiteCoefficientEquiv (isUnitLaw_rademacherMeasure.memLp_id q) (by
+        rw [isUnitLaw_rademacherMeasure.eLpNorm_id (one_pos.trans_le (Fact.out : 1 ≤ q)).ne']
+        exact one_ne_zero) :=
+  coe_finiteCoefficientContinuousLinearEquiv _ rademacherMoment_ne_zero
+
+/-- In the ambient `Lp` space a Rademacher sum is the synthesis along the coordinate signs. -/
+@[simp]
+theorem coe_rademacherSpanEquiv_apply (x : ι → E) :
+    (rademacherSpanEquiv q ι E x : Lp E q (Measure.pi fun _ : ι ↦ Probability.rademacherMeasure)) =
+      synthesisLp (fun i ↦ (isUnitLaw_rademacherMeasure.memLp_id q).comp_measurePreserving
+        (measurePreserving_eval (fun _ : ι ↦ Probability.rademacherMeasure) i)) x := by
+  rw [coe_rademacherSpanEquiv, coe_finiteCoefficientEquiv]
 
 /-- The norm of a synthesized tuple is its Rademacher random-sum norm. -/
 theorem eNorm_rademacherSpanEquiv (x : ι → E) :
     ‖rademacherSpanEquiv q ι E x‖ₑ = lawNorm Probability.rademacherMeasure q x := by
-  rw [coe_rademacherSpanEquiv rademacherMoment_ne_zero, eNorm_finiteCoefficientEquiv]
+  rw [coe_rademacherSpanEquiv, eNorm_finiteCoefficientEquiv]
 
 /-- Projection onto the signs whose assigned time is at least `j`. -/
 def rademacherTailProjection (q : ℝ≥0∞) (E : Type*) [NormedAddCommGroup E]
@@ -71,8 +81,7 @@ def rademacherTailProjection (q : ℝ≥0∞) (E : Type*) [NormedAddCommGroup E]
 theorem rademacherTailProjection_apply (τ : ι → ℤ) (j : ℤ) (x : ι → E) :
     rademacherTailProjection q E τ j (rademacherSpanEquiv q ι E x) =
       rademacherSpanEquiv q ι E ({i | j ≤ τ i}.indicator x) := by
-  rw [coe_rademacherSpanEquiv rademacherMoment_ne_zero, rademacherTailProjection,
-    RBounded.finiteDiagonal_apply]
+  rw [coe_rademacherSpanEquiv, rademacherTailProjection, RBounded.finiteDiagonal_apply]
   congr 1
   funext i
   by_cases hi : j ≤ τ i <;> simp [Set.indicator, hi]
@@ -102,6 +111,6 @@ variable [CompleteSpace E]
 
 /-- The finite Rademacher span of a Banach space is complete in its random-sum norm. -/
 instance : CompleteSpace (rademacherSpan q ι E) :=
-  completeSpace_finiteCoefficientSpace _ rademacherMoment_ne_zero
+  completeSpace_finiteCoefficientSpace _
 
 end TauCeti
