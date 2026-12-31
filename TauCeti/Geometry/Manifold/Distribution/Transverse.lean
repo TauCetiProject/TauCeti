@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Distribution.Graph
 
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.LinearAlgebra.Submodule.Relation.Basic
 
 /-!
 # Distributions transverse to the vertical subspace
@@ -41,6 +42,9 @@ transverse to `0 × F` has an integral manifold through `(x₀, y₀)`, the grap
 * `TauCeti.IsContMDiffDistribution.exists_eventually_eq_graphDistribution`: a `C^n` distribution
   of rank `finrank 𝕜 E` on `E × F`, transverse to `0 × F` at `p₀`, is the graph distribution of a
   family `f` near `p₀`, and `f` is `C^n` near `p₀`.
+* `TauCeti.exists_contDiffOn_eq_graphDistribution`: for finite-dimensional `E`, a family of
+  subspaces of `E × F` with `C^n` local frames of `finrank 𝕜 E` vectors around the points of a set
+  `V`, transverse to `0 × F` on `V`, is on `V` the graph distribution of a family `C^n` on `V`.
 * `TauCeti.IsInvolutiveDistribution.exists_eventually_eq_graph_fderiv`: **the Frobenius theorem
   for transverse distributions.** A `C^(n+1)` involutive distribution of rank `finrank ℝ E` on
   `E × F`, transverse to `0 × F` at `(x₀, y₀)`, is tangent to the graph of a function `u` with
@@ -134,6 +138,40 @@ theorem IsContMDiffDistribution.exists_eventually_eq_graphDistribution {n : ℕ�
       ∀ᶠ p in 𝓝 p₀, ContDiffAt 𝕜 n f p ∧ D p = graphDistribution f p := by
   obtain ⟨U, hU, hp₀U, X, hX⟩ := isContMDiffDistribution_iff.1 hD p₀
   exact hX.exists_eventually_eq_graphDistribution hU hp₀U hp₀
+
+/-- **Transverse distributions with local frames are graph distributions.** Let `D` be a family of
+subspaces of `E × F` which, around every point of a set `V`, has a `C^n` local frame of
+`finrank 𝕜 E` vector fields, and which at every point of `V` meets the vertical subspace `0 × F`,
+the kernel of the first projection, only in `0`. Then, as `E` is finite-dimensional, on `V` it is
+the graph distribution of a family `A : E × F → (E →L[𝕜] F)` that is `C^n` on `V`. -/
+theorem exists_contDiffOn_eq_graphDistribution {n : ℕ∞ω} {D : E × F → Submodule 𝕜 (E × F)}
+    {V : Set (E × F)}
+    (hD : ∀ p ∈ V, ∃ U ∈ 𝓝 p, ∃ X : Fin (finrank 𝕜 E) → Π q : E × F,
+      TangentSpace 𝓘(𝕜, E × F) q, IsDistributionFrameOn 𝓘(𝕜, E × F) n D X U)
+    (hDV : ∀ p ∈ V, Disjoint (D p) (LinearMap.ker (LinearMap.fst 𝕜 E F))) :
+    ∃ A : E × F → E →L[𝕜] F, ContDiffOn 𝕜 n A V ∧ ∀ p ∈ V, D p = graphDistribution A p := by
+  -- A linear map is determined by its graph, so `A q` may be taken to be the linear map whose
+  -- graph is `D q`, when there is one.
+  let G : (E →L[𝕜] F) → Submodule 𝕜 (E × F) := fun g ↦ (g : E →ₗ[𝕜] F).graph
+  have hG : Injective G := fun g g' h ↦ by
+    have h' : (G g : SetRel E F) = G g' := congrArg _ h
+    rw [LinearMap.coe_graph, LinearMap.coe_graph] at h'
+    exact ContinuousLinearMap.coeFn_injective (graph_injective h')
+  let A : E × F → E →L[𝕜] F := invFun G ∘ D
+  have hA {q : E × F} {g : E →L[𝕜] F} (hg : D q = G g) : A q = g := by
+    simp only [A, comp_apply, hg]
+    exact leftInverse_invFun hG g
+  -- Near each point of `V`, `D` is the graph distribution of a family `C^n` there, which agrees
+  -- with `A` by uniqueness.
+  have hloc (p : E × F) (hp : p ∈ V) :
+      ContDiffAt 𝕜 n A p ∧ D p = graphDistribution A p := by
+    obtain ⟨U, hU, X, hX⟩ := hD p hp
+    obtain ⟨g, hg⟩ := (hX.mono interior_subset).exists_eventually_eq_graphDistribution
+      isOpen_interior (mem_interior_iff_mem_nhds.2 hU) (hDV p hp)
+    have hAg : A =ᶠ[𝓝 p] g := hg.mono fun q hq ↦ hA (hq.2.trans (graphDistribution_def g q))
+    refine ⟨hg.self_of_nhds.1.congr_of_eventuallyEq hAg, ?_⟩
+    rw [hg.self_of_nhds.2, graphDistribution_def, graphDistribution_def, hAg.self_of_nhds]
+  exact ⟨A, fun p hp ↦ (hloc p hp).1.contDiffWithinAt, fun p hp ↦ (hloc p hp).2⟩
 
 end Field
 

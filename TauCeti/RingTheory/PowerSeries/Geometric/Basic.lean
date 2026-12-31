@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Polynomial.Derivative
@@ -42,6 +43,9 @@ coefficients of `C`.
 
 * `TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one`:
   `(∑ aⁿ Xⁿ) * (1 - a X) = 1`.
+* `PowerSeries.inv_one_sub_C_mul_X_eq_mk_pow`: over a field, `(1 - a X)⁻¹ = ∑ aⁿ Xⁿ`.
+* `PowerSeries.one_sub_C_mul_X_mul_inv`, `PowerSeries.one_sub_X_mul_inv`: over a field,
+  `(1 - a X) (1 - a X)⁻¹ = 1` and `(1 - X) (1 - X)⁻¹ = 1`.
 * `PowerSeries.X_mul_derivative_one_sub_C_mul_X`: the logarithmic derivative of `1 - x X`,
   `X (1 - x X)' = (1 - x X) ∑_{n ≥ 1} (-xⁿ) Xⁿ`.
 * `TauCeti.powerSeries_prod_mk_pow_mul_prod_one_sub_C_mul_X_eq_one`: over a commutative ring,
@@ -85,6 +89,22 @@ theorem powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one {R : Type*} [Ring R] (a : 
   cases n with
   | zero => simp
   | succ n => simp [pow_succ]
+
+/-- **The geometric series in `a X`** over a field: the inverse of `1 - a X` is `∑ aⁿ Xⁿ`. -/
+theorem _root_.PowerSeries.inv_one_sub_C_mul_X_eq_mk_pow {K : Type*} [Field K] (a : K) :
+    (1 - PowerSeries.C a * PowerSeries.X)⁻¹ = PowerSeries.mk (a ^ ·) :=
+  (PowerSeries.inv_eq_iff_mul_eq_one (by simp)).mpr
+    (powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a)
+
+/-- Over a field, `1 - a X` is invertible: `(1 - a X) (1 - a X)⁻¹ = 1`. -/
+theorem _root_.PowerSeries.one_sub_C_mul_X_mul_inv {K : Type*} [Field K] (a : K) :
+    (1 - PowerSeries.C a * PowerSeries.X) * (1 - PowerSeries.C a * PowerSeries.X)⁻¹ = 1 :=
+  PowerSeries.mul_inv_cancel _ (by simp)
+
+/-- Over a field, `1 - X` is invertible: `(1 - X) (1 - X)⁻¹ = 1`. -/
+theorem _root_.PowerSeries.one_sub_X_mul_inv {K : Type*} [Field K] :
+    (1 - PowerSeries.X : PowerSeries K) * (1 - PowerSeries.X)⁻¹ = 1 :=
+  PowerSeries.mul_inv_cancel _ (by simp)
 
 open PowerSeries in
 /-- The logarithmic derivative of `1 - x X`: `X (1 - x X)' = (1 - x X) ∑_{n ≥ 1} (-xⁿ) Xⁿ`. -/

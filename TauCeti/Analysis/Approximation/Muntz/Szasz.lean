@@ -14,7 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Integrals.Rpow.Sum
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Topology.ContinuousMap.StoneWeierstrass
@@ -32,13 +32,17 @@ isometric automorphism of `C[0, 1]` that fixes `1` and turns `x ^ λ` into `t ^ 
 sufficiency we may assume `λₖ ≥ 1`. Then for `q ≥ 1`
 `|x ^ q - ∑ (q cₖ / λₖ) x ^ λₖ| ≤ q ∫₀¹ |t ^ (q - 1) - ∑ cₖ t ^ (λₖ - 1)| dt`, which is at most `q`
 times the `L²` norm of the integrand; the `L²` theorem for the exponents `λₖ - 1` makes it small,
-and Weierstrass's theorem finishes. For the necessity, uniform approximation gives `L²`
-approximation of a power `x ^ q`, `0 < q < 1`, that is not among the `x ^ λₖ`, by the powers
-`x ^ 0, x ^ λ₀, x ^ λ₁, …`, and the `L²` theorem gives `∑ₖ (2λₖ + 1) / ((2λₖ + 1) ^ 2 + 1) = ∞`,
-hence `∑ₖ 1 / λₖ = ∞`. The necessity needs neither distinct exponents nor the bound `δ`.
+and Weierstrass's theorem finishes. For the necessity, uniform approximation gives `L¹`
+approximation of every power `x ^ q`, `0 < q < 1`, by the powers `x ^ λₖ` alone, since evaluation
+at `0` shows that the constant is small; then
+`TauCeti.not_summable_one_div_of_forall_exists_eLpNorm_rpow_sub_lt`, a consequence of the `L²`
+theorem, gives `∑ₖ 1 / λₖ = ∞`. The necessity needs neither distinct exponents nor the bound `δ`.
 
 ## Main results
 
+* `TauCeti.exists_eLpNorm_sub_sum_lt_of_dense_span_one_rpow`: if the span of `1` and the powers
+  `x ^ λₖ` is dense in `C[0, 1]`, then the powers alone approximate every continuous function
+  vanishing at `0` in `Lᵖ[0, 1]`, for every `p`.
 * `TauCeti.not_summable_one_div_of_dense_span_one_rpow`: if the span of `1` and any family of
   powers `x ^ λₖ` is dense in `C[0, 1]`, then `∑ₖ 1 / λₖ = ∞`.
 * `TauCeti.dense_span_one_rpow_iff`: the Müntz–Szász theorem in `C[0, 1]`, for exponents indexed
@@ -97,19 +101,10 @@ theorem mem_closure_span_rpow_of_toLp_mem_closure_span {p : ℝ≥0∞} [Fact (1
   -- Pointwise, `|g x - v x| = q |∫ h|` over `[0, x]`, which is at most `q ‖h‖₁ ≤ q ‖h‖ₚ`.
   have hpt (x : Icc (0 : ℝ) 1) :
       ‖(g - ∑ k ∈ s, (q * c k / lam k) • f k) x‖ ≤ q * B.toReal := by
-    have hx := x.property
-    have hre : ‖∫ t in (0 : ℝ)..x, h t‖ ≤ B.toReal := by
-      rw [intervalIntegral.integral_of_le hx.1]
-      apply TauCeti.MeasureTheory.norm_integral_le_of_eLpNorm_one_le ENNReal.toReal_nonneg
-      rw [ENNReal.ofReal_toReal hsc.ne_top]
-      refine (eLpNorm_mono_measure h (Measure.restrict_mono
-        (Ioc_subset_Icc_self.trans (Icc_subset_Icc le_rfl hx.2)) le_rfl)).trans ?_
-      exact eLpNorm_le_eLpNorm_of_exponent_le hp
     simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply,
-      smul_apply, hf, hg, smul_eq_mul]
-    rw [← mul_integral_rpow_sub_sum hq0 s (fun k _ ↦ hpos (hlam k)), norm_mul,
-      Real.norm_of_nonneg hq0.le]
-    exact mul_le_mul_of_nonneg_left hre hq0.le
+      smul_apply, hf, hg, smul_eq_mul, Real.norm_eq_abs]
+    exact abs_rpow_sub_sum_le_of_eLpNorm_le hp hq0 (fun k _ ↦ hpos (hlam k)) c
+      ENNReal.toReal_nonneg (ENNReal.ofReal_toReal hsc.ne_top).ge x.property
   refine ⟨∑ k ∈ s, (q * c k / lam k) • f k,
     sum_mem fun k _ ↦ smul_mem _ _ (subset_span ⟨k, rfl⟩), ?_⟩
   rw [dist_eq_norm]
@@ -146,40 +141,51 @@ private theorem dense_span_one_rpow_of_one_le {f : ι → C(Icc (0 : ℝ) 1, ℝ
   rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by linarith)]
   linarith
 
-/-- **Uniform approximation gives `L²` approximation.** If the span of `1` and the powers `x ^ λₖ`
-is dense in `C[0, 1]`, then every power `x ^ q`, `q ≥ 0`, is an `L²[0, 1]` limit of combinations
-of the powers `x ^ λ'ⱼ`, where `λ'` is `λ` extended by the exponent `0` of `1`. -/
-private theorem exists_eLpNorm_rpow_sub_lt_of_dense {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
+/-- **Dropping the constant.** If the span of `1` and the powers `x ^ λₖ` is dense in `C[0, 1]`,
+then every function `G` that is continuous on `[0, 1]` with `G 0 = 0` is a limit in `Lᵖ[0, 1]`, for
+every `p`, of finite combinations of the powers `x ^ λₖ` alone. -/
+theorem exists_eLpNorm_sub_sum_lt_of_dense_span_one_rpow {f : ι → C(Icc (0 : ℝ) 1, ℝ)}
     (hf : ∀ k x, f k x = (x : ℝ) ^ lam k)
-    (hd : Dense (span ℝ (insert 1 (range f)) : Set C(Icc (0 : ℝ) 1, ℝ))) {q : ℝ} (hq : 0 ≤ q)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ s : Finset (ι ⊕ Unit), ∃ c : ι ⊕ Unit → ℝ,
-      eLpNorm (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ Sum.elim lam (fun _ ↦ 0) k) 2
-        (volume.restrict (Icc 0 1)) < ENNReal.ofReal ε := by
-  obtain ⟨g, hg⟩ : ∃ g : C(Icc (0 : ℝ) 1, ℝ), ∀ x, g x = (x : ℝ) ^ q :=
-    ⟨⟨fun x ↦ (x : ℝ) ^ q, (Real.continuous_rpow_const hq).comp continuous_subtypeVal⟩,
-      fun _ ↦ rfl⟩
-  obtain ⟨v, hv, hgv⟩ := hd.exists_dist_lt g hε
-  let F := Sum.elim f (fun _ : Unit ↦ 1)
-  have hF : range F = insert 1 (range f) := by
-    unfold F
-    rw [Set.Sum.elim_range, Set.range_const, Set.union_singleton]
-  rw [← hF] at hv
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hv
-  refine ⟨c.support, c, ?_⟩
-  refine (eLpNorm_le_of_ae_bound (C := dist g (c.sum fun i b ↦ b • F i))
-    (Measurable.aestronglyMeasurable ?_) ?_).trans_lt ?_
-  · fun_prop
-  · refine (ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun x hx ↦ ?_)
-    have hFx (k) : F k ⟨x, hx⟩ = x ^ Sum.elim lam (fun _ ↦ 0) k := by
-      cases k <;> simp [F, hf]
-    have hx' : x ^ q - ∑ k ∈ c.support, c k * x ^ Sum.elim lam (fun _ ↦ 0) k =
-        (g - c.sum fun i b ↦ b • F i) ⟨x, hx⟩ := by
-      simp only [Finsupp.sum, sub_apply, hg, sum_apply, smul_apply, smul_eq_mul, hFx]
-    rw [hx', dist_eq_norm]
-    exact ContinuousMap.norm_coe_le_norm _ _
-  · rw [measure_univ, ENNReal.one_rpow, one_mul]
-    exact (ENNReal.ofReal_lt_ofReal_iff hε).2 hgv
+    (hd : Dense (span ℝ (insert 1 (range f)) : Set C(Icc (0 : ℝ) 1, ℝ))) (p : ℝ≥0∞)
+    {G : ℝ → ℝ} (hG : ContinuousOn G (Icc 0 1)) (hG0 : G 0 = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ s : Finset ι, ∃ c : ι → ℝ,
+      eLpNorm (fun x ↦ G x - ∑ k ∈ s, c k * x ^ lam k) p (volume.restrict (Icc 0 1)) <
+        ENNReal.ofReal ε := by
+  obtain ⟨v, hv, hgv⟩ :=
+    hd.exists_dist_lt ⟨(Set.Icc 0 1).domRestrict G, hG.domRestrict⟩ (half_pos hε)
+  -- If some exponent is `0`, then `1` is one of the powers and no constant is needed.
+  obtain ⟨a, w, hw, rfl, ha0⟩ : ∃ a : ℝ, ∃ w ∈ span ℝ (range f),
+      v = a • 1 + w ∧ (a = 0 ∨ ∀ k, lam k ≠ 0) := by
+    by_cases h : ∃ j, lam j = 0
+    · obtain ⟨j, hj⟩ := h
+      have h1 : 1 ∈ range f := ⟨j, ContinuousMap.ext fun x ↦ by simp [hf, hj]⟩
+      rw [Set.insert_eq_of_mem h1] at hv
+      exact ⟨0, v, hv, by simp, .inl rfl⟩
+    · obtain ⟨a, w, hw, rfl⟩ := mem_span_insert.1 hv
+      exact ⟨a, w, hw, rfl, .inr (not_exists.1 h)⟩
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hw
+  -- Pointwise, `G` is within `ε / 2` of `a + ∑ cₖ x ^ λₖ`.
+  have hpt (x : Icc (0 : ℝ) 1) :
+      |G x - (a + ∑ k ∈ c.support, c k * (x : ℝ) ^ lam k)| < ε / 2 := by
+    have := (ContinuousMap.dist_apply_le_dist x).trans_lt hgv
+    simpa [Finsupp.sum, hf, Real.dist_eq] using this
+  -- If no exponent is `0`, every power vanishes at `0`, so `|a| < ε / 2`.
+  have ha : |a| < ε / 2 := by
+    rcases ha0 with rfl | hlam
+    · simpa using half_pos hε
+    have h0 := hpt ⟨0, left_mem_Icc.2 zero_le_one⟩
+    rwa [Finset.sum_eq_zero fun k _ ↦ by rw [Real.zero_rpow (hlam k), mul_zero], hG0, add_zero,
+      zero_sub, abs_neg] at h0
+  refine ⟨c.support, c, (eLpNorm_le_ofReal_of_ae_norm_le (C := ε / 2 + |a|)
+    ((hG.aestronglyMeasurable measurableSet_Icc).sub (by fun_prop))
+    ((ae_restrict_iff' measurableSet_Icc).2 (.of_forall fun x hx ↦ ?_)) p).trans_lt
+      ((ENNReal.ofReal_lt_ofReal_iff hε).2 (by linarith))⟩
+  have := hpt ⟨x, hx⟩
+  calc ‖G x - ∑ k ∈ c.support, c k * x ^ lam k‖
+      = |(G x - (a + ∑ k ∈ c.support, c k * x ^ lam k)) + a| := by
+        rw [Real.norm_eq_abs]; ring_nf
+    _ ≤ |G x - (a + ∑ k ∈ c.support, c k * x ^ lam k)| + |a| := abs_add_le _ _
+    _ ≤ ε / 2 + |a| := by gcongr
 
 /-- **Necessity in the Müntz–Szász theorem.** If the span of the constant `1` and powers
 `x ^ λₖ` in `C([0, 1], ℝ)` is dense, then `∑ₖ 1 / λₖ = ∞`. The exponents need not be distinct or
@@ -188,54 +194,13 @@ theorem not_summable_one_div_of_dense_span_one_rpow {f : ι → C(Icc (0 : ℝ) 
     (hf : ∀ k x, f k x = (x : ℝ) ^ lam k)
     (hd : Dense (span ℝ (insert 1 (range f)) : Set C(Icc (0 : ℝ) 1, ℝ))) :
     ¬Summable fun k ↦ 1 / lam k := by
-  intro hsum
-  -- Pass to the distinct nonzero exponents `R`, indexed through a section `σ` of `λ`.
-  set R : Set ℝ := range lam \ {0}
-  set σ : R → ι := fun r ↦ rangeSplitting lam ⟨r, r.property.1⟩
-  have hσ r : lam (σ r) = r := apply_rangeSplitting lam _
-  have hσinj : Injective σ := fun r r' h ↦ Subtype.ext (by rw [← hσ r, ← hσ r', h])
-  have hpos (r : R) : 0 < (r : ℝ) := by
-    refine lt_of_le_of_ne ?_ (Ne.symm r.property.2)
-    refine Real.nonneg_of_forall_rpow_le (M := ‖f (σ r)‖) fun δ hδ hδ1 ↦ ?_
-    simpa only [hf, hσ] using (f (σ r)).apply_le_norm ⟨δ, hδ.le, hδ1⟩
-  have hdR : Dense (span ℝ (insert 1 (range (f ∘ σ))) : Set C(Icc (0 : ℝ) 1, ℝ)) := by
-    refine hd.mono (span_le.2 ?_)
-    rintro _ (rfl | ⟨k, rfl⟩)
-    · exact subset_span (mem_insert _ _)
-    refine subset_span ?_
-    rcases eq_or_ne (lam k) 0 with h | h
-    · refine mem_insert_iff.2 (Or.inl (ContinuousMap.ext fun x ↦ ?_))
-      simp only [hf, h, Real.rpow_zero, one_apply]
-    · refine mem_insert_of_mem _ ⟨⟨lam k, ⟨k, rfl⟩, h⟩, ContinuousMap.ext fun x ↦ ?_⟩
-      simp only [comp_apply, hf, hσ]
-  have hsumR : Summable fun r : R ↦ 1 / (r : ℝ) := by
-    simpa only [comp_def, hσ] using hsum.comp_injective hσinj
-  -- A power `x ^ q`, `0 < q < 1`, with `q ∉ R`: only finitely many `r ∈ R` have `r ≤ 1`.
-  have hfin : {r : R | ¬1 / (r : ℝ) < 1}.Finite :=
-    Filter.eventually_cofinite.mp (hsumR.tendsto_cofinite_zero.eventually (gt_mem_nhds one_pos))
-  obtain ⟨q, ⟨hq0, hq1⟩, hqR⟩ := ((Ioo_infinite (zero_lt_one' ℝ)).sdiff (hfin.image (↑))).nonempty
-  have hinj : Injective (Sum.elim ((↑) : R → ℝ) fun _ : Unit ↦ (0 : ℝ)) :=
-    Subtype.val_injective.sumElim (fun _ _ _ ↦ Subsingleton.elim _ _) fun r _ ↦ (hpos r).ne'
-  have hlam' k : -1 / 2 < Sum.elim ((↑) : R → ℝ) (fun _ : Unit ↦ (0 : ℝ)) k := by
-    rcases k with r | _ <;> simp only [Sum.elim_inl, Sum.elim_inr]
-    exacts [by linarith [hpos r], by norm_num]
-  rcases (forall_exists_eLpNorm_rpow_sub_lt_iff (q := q) (by linarith) hlam' hinj).1
-      (fun ε hε ↦ by simpa only [comp_apply, hσ] using
-        exists_eLpNorm_rpow_sub_lt_of_dense (fun r x ↦ hf (σ r) x) hdR hq0.le hε) with
-    ⟨r | _, hr⟩ | hns
-  · simp only [Sum.elim_inl] at hr
-    refine hqR ⟨r, ?_, hr⟩
-    simp only [mem_ofPred_eq, not_lt, hr]
-    rw [le_div_iff₀ hq0]
-    linarith
-  · simp only [Sum.elim_inr] at hr
-    linarith
-  · refine hns (Summable.sum _ ?_ (Summable.of_finite))
-    refine hsumR.of_nonneg_of_le (fun r ↦ ?_) fun r ↦ ?_ <;>
-      simp only [comp_apply, Sum.elim_inl] <;> have := hpos r
-    · positivity
-    rw [div_le_div_iff₀ (by positivity) (hpos r)]
-    nlinarith
+  -- Each power `x ^ q`, `0 < q < 1`, vanishes at `0`, so the powers `x ^ λₖ` alone approximate it.
+  refine not_summable_one_div_of_forall_exists_eLpNorm_rpow_sub_lt le_rfl (fun k ↦ ?_)
+    fun q hq ε hε ↦ exists_eLpNorm_sub_sum_lt_of_dense_span_one_rpow hf hd 1
+      (Real.continuous_rpow_const hq.1.le).continuousOn (Real.zero_rpow hq.1.ne') hε
+  -- `λₖ ≥ 0`, since `x ^ λₖ` is bounded on `(0, 1]`.
+  refine neg_one_lt_zero.trans_le (Real.nonneg_of_forall_rpow_le (M := ‖f k‖) fun δ hδ hδ1 ↦ ?_)
+  simpa only [hf] using (f k).apply_le_norm ⟨δ, hδ.le, hδ1⟩
 
 /-- **The Müntz–Szász theorem in `C[0, 1]`.** For distinct exponents `λₖ ≥ δ > 0`, the span of
 the constant `1` and the powers `x ^ λₖ` is dense in `C([0, 1], ℝ)` exactly when

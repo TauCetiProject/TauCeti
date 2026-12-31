@@ -48,18 +48,8 @@ theorem toFilterGerm_matrix_mul {m n p : Type*} [Fintype n] {x : X} {l : Filter 
     (hG : ∀ i j, toFilterGerm I X x l hl (B i j) = (fun z ↦ G z i j))
     (i : m) (j : p) :
     toFilterGerm I X x l hl ((A * B) i j) = (fun z ↦ (F z * G z) i j) := by
-  rw [Matrix.mul_apply, map_sum]
-  have hsum :
-      (∑ k : n, toFilterGerm I X x l hl (A i k * B k j)) =
-        Germ.coeRingHom l (∑ k : n, fun z ↦ F z i k * G z k j) := by
-    rw [map_sum (Germ.coeRingHom l)]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [map_mul, hF i k, hG k j]
-    -- The product of the germs of two functions is by definition the germ of their product.
-    rfl
-  refine hsum.trans ?_
-  rw [Germ.coe_coeRingHom, Germ.coe_eq]
-  exact .of_forall fun z ↦ by simp [Matrix.mul_apply]
+  simp only [Matrix.mul_apply]
+  exact toFilterGerm_sum_mul hl (fun k _ ↦ hF i k) fun k _ ↦ hG k j
 
 end Manifold
 
