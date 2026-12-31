@@ -7,13 +7,11 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Inflation.FiniteIndex
-public import TauCeti.RepresentationTheory.Smooth.Invariants.Prod.Basic
+public import TauCeti.RepresentationTheory.Smooth.Invariants.Prod.Quotient
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
 import TauCeti.GroupTheory.Index.Pi
-import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 import TauCeti.RepresentationTheory.Smooth.Induction.Exact
-import TauCeti.RepresentationTheory.Smooth.Invariants.Prod.Quotient
 import TauCeti.RepresentationTheory.Smooth.Noetherian.Cohomology
 import TauCeti.RepresentationTheory.Smooth.Noetherian.Object
 import TauCeti.RepresentationTheory.Smooth.Projective
@@ -45,8 +43,9 @@ embed into a finite product of copies of `V^N` (see
 The hypercohomology spectral sequence extends this to bounded below complexes. For a complex the
 condition on the pro-order of `N` is not needed, since `RΓ(N, L)` carries an action of the finite
 group `K ⧸ N`: it comes from a complex `X` of smooth representations of `(K ⧸ N) × J`
-(`TauCeti.SmoothRep.prodQuotientInvariantsFunctor`), and `RΓ(K, L)` is `RΓ(K ⧸ N, X)`. So `K` can be
-replaced by `K ⧸ N` and `N` by the trivial subgroup, whose invariants are exact.
+(`TauCeti.SmoothRep.prodQuotientInvariantsFunctor`), and `RΓ(K, L)` is `RΓ(K ⧸ N, X)`
+(`TauCeti.SmoothRep.rightDerivedFunctorProdInvariantsFunctorIso`). So `K` can be replaced by `K ⧸ N`
+and `N` by the trivial subgroup, whose invariants are exact.
 
 For the class of Noetherian objects, and in combination with the finiteness of compact complexes
 (`TauCeti.SmoothRep.bounded_inf_homologyIn_of_isCompactForCoproducts`), this gives the finite
@@ -61,6 +60,12 @@ order `ℓ`, the trivial groups `N` and `J` and a field `A` of characteristic `�
 product of the shifts `A[n]` over all `n ≥ 0`, with the trivial action. Its cohomology is
 finite-dimensional in each degree, but `H⁰(K, L)` is the product of the one-dimensional spaces
 `Hⁿ(K, A)` for all `n ≥ 0`.
+
+## Main definitions
+
+* `TauCeti.SmoothRep.rightDerivedFunctorProdInvariantsFunctorIso`: derived invariants in two steps,
+  `RΓ(M, L) ≅ RΓ(S, RΓ(ker q, L))` for an open quotient map `q` of an open subgroup of `G` and the
+  preimage `M` of a subgroup `S` under `q`.
 
 ## Main results
 
@@ -86,7 +91,7 @@ open scoped MonoidAlgebra
 
 namespace TauCeti.SmoothRep
 
-universe w₁ w₂ u v
+universe w₁ w₂ w₃ u v
 
 variable {A : Type u} [CommRing A] {G J : Type v} [Group G] [TopologicalSpace G]
   [Group J] [TopologicalSpace J] {K N : Subgroup G}
@@ -132,6 +137,66 @@ private theorem isZero_of_isZero_prodInvariantsFunctor_bot_obj {V : SmoothRep.{m
   exact .of_full_of_faithful_of_isZero (ι A (G × J)) V ((Rep.isZero_iff _).2 h)
 
 variable [SeparatelyContinuousMul G] [SeparatelyContinuousMul J]
+
+section TwoSteps
+
+variable {Γ : Type v} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ] {q : K →ₜ* Γ}
+  (hq : IsOpenQuotientMap q)
+
+/-- For `K` open in `G`, the functor `prodQuotientInvariantsFunctor` preserves K-injective
+complexes, since it is right adjoint to an exact functor. -/
+private theorem isKInjective_prodQuotientInvariantsFunctor (hK : IsOpen (K : Set G))
+    (I : CochainComplex (SmoothRep.{max u v} A (G × J)) ℤ) [I.IsKInjective] :
+    CochainComplex.IsKInjective
+      (((prodQuotientInvariantsFunctor A hq J).mapHomologicalComplex (.up ℤ)).obj I) := by
+  have hKJ : IsOpen (K.prod (⊤ : Subgroup J) : Set (G × J)) := hK.prod isOpen_univ
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, u} (A := A) hKJ
+  have := (cIndFunctor.{u, v, u} A (K.prod (⊤ : Subgroup J)))
+    |>.preservesFiniteLimits_of_preservesHomology
+  exact CochainComplex.isKInjective_map_of_adjunction
+    (resCIndProdQuotientInvariantsAdjunction.{u, u, v, v, v} (A := A) (J := J) hq hK) I
+
+variable [HasDerivedCategory.{w₁} (SmoothRep.{max u v} A (G × J))]
+  [HasDerivedCategory.{w₂} (SmoothRep.{max u v} A J)]
+  [HasDerivedCategory.{w₃} (SmoothRep.{max u v} A (Γ × J))] (S : Subgroup Γ) {M : Subgroup G}
+  (hM : ∀ g, g ∈ M ↔ ∃ h : g ∈ K, q ⟨g, h⟩ ∈ S)
+
+/-- **Derived invariants in two steps.** Let `K` be an open subgroup of `G`, let `q : K → Γ` be an
+open quotient map with kernel `N`, and let `M` be the preimage in `K` of a subgroup `S` of `Γ`. Then
+`RΓ(M, L)` is `RΓ(S, RΓ(N, L))`, naturally in `L`, where `RΓ(N, L)` has the action of `Γ × J`. -/
+noncomputable def rightDerivedFunctorProdInvariantsFunctorIso (hK : IsOpen (K : Set G)) :
+    (prodInvariantsFunctor.{max u v} A M J).rightDerivedFunctor ≅
+      (prodQuotientInvariantsFunctor A hq J).rightDerivedFunctor ⋙
+        (prodInvariantsFunctor A S J).rightDerivedFunctor :=
+  (NatIso.rightDerivedFunctor (prodQuotientInvariantsFunctorCompIso hq S hM)).symm ≪≫
+    (prodQuotientInvariantsFunctor A hq J).rightDerivedFunctorCompIso (prodInvariantsFunctor A S J)
+      fun I _ ↦ isKInjective_prodQuotientInvariantsFunctor hq hK I
+
+/-- On the class of a complex `C`, the isomorphism `RΓ(M, C) ≅ RΓ(S, RΓ(N, C))` is induced by the
+isomorphism `prodQuotientInvariantsFunctorCompIso` of the invariants in two steps, applied termwise:
+it is compatible with the comparisons of the invariants with the derived invariants. -/
+@[reassoc]
+theorem rightDerivedFunctorUnith_app_comp_rightDerivedFunctorProdInvariantsFunctorIso_hom_app
+    (hK : IsOpen (K : Set G)) (C : HomotopyCategory (SmoothRep.{max u v} A (G × J)) (.up ℤ)) :
+    (prodInvariantsFunctor A M J).rightDerivedFunctorUnith.app C ≫
+        (rightDerivedFunctorProdInvariantsFunctorIso hq S hM hK).hom.app (Qh.obj C) =
+      Qh.map ((NatIso.mapHomotopyCategory
+          (prodQuotientInvariantsFunctorCompIso hq S hM) (.up ℤ)).inv.app C ≫
+            ((prodQuotientInvariantsFunctor A hq J).mapHomotopyCategoryCompIso
+              (Iso.refl _) (.up ℤ)).inv.app C) ≫
+        (prodInvariantsFunctor A S J).rightDerivedFunctorUnith.app
+          (((prodQuotientInvariantsFunctor A hq J).mapHomotopyCategory (.up ℤ)).obj C) ≫
+            (prodInvariantsFunctor A S J).rightDerivedFunctor.map
+              ((prodQuotientInvariantsFunctor A hq J).rightDerivedFunctorUnith.app C) := by
+  let e := prodQuotientInvariantsFunctorCompIso.{max u v} (A := A) (J := J) hq S hM
+  have h := (prodQuotientInvariantsFunctor A hq J).comp_rightDerivedFunctorCompIso_hom_app
+    (prodInvariantsFunctor A S J)
+    (fun I _ ↦ isKInjective_prodQuotientInvariantsFunctor hq hK I) C
+  rw [← cancel_epi (Qh.map ((NatIso.mapHomotopyCategory e (.up ℤ)).hom.app C)),
+    ← NatIso.comp_rightDerivedFunctor_hom_app_assoc, rightDerivedFunctorProdInvariantsFunctorIso,
+    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Iso.hom_inv_id_app_assoc, h, ← Functor.map_comp_assoc, Iso.hom_inv_id_app_assoc]
+
+end TwoSteps
 
 /-- **Derived invariants of a smooth representation modulo a Serre class.** Let `N ≤ K` be subgroups
 of `G` with `K` compact and `N` open in `G`, normal in `K` and of invertible pro-order in `A`. If
@@ -223,26 +288,14 @@ theorem homologyIn_rightDerivedFunctor_prodInvariantsFunctor_obj
     convert K.subgroupOf_isOpen N hN using 1
     ext k
     simp [q]
-  let F := prodQuotientInvariantsFunctor.{max u v} A hq J
   let : HasDerivedCategory (SmoothRep.{max u v} A ((K ⧸ N.subgroupOf K) × J)) :=
     HasDerivedCategory.standard _
   -- Let `X` be `RΓ(N, L)` with the action of `K ⧸ N`. Then `RΓ(M, L)` is `RΓ(M ⧸ N, X)`.
-  let X := F.rightDerivedFunctor.obj L
-  have hK : IsOpen (K : Set G) := Subgroup.isOpen_mono hNK hN
-  have hKJ : IsOpen (K.prod (⊤ : Subgroup J) : Set (G × J)) := hK.prod isOpen_univ
-  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, u} (A := A) hKJ
-  have := (cIndFunctor.{u, v, u} A (K.prod (⊤ : Subgroup J)))
-    |>.preservesFiniteLimits_of_preservesHomology
-  -- The functor `F` is right adjoint to the inflation to `K × J` followed by compact induction.
-  let adj := ((resKerInvariantsAdjunction.{max u v} A (K.prodTopMap J q)
-    (K.isOpenQuotientMap_prodTopMap J hq)).comp (cIndResAdjunction.{u, v, u} hKJ)).ofNatIsoRight
-      (eqToIso (prodQuotientInvariantsFunctor_def A hq J).symm)
+  let X := (prodQuotientInvariantsFunctor.{max u v} A hq J).rightDerivedFunctor.obj L
   have e (S : Subgroup (K ⧸ N.subgroupOf K)) {M : Subgroup G}
-      (hM : ∀ g, g ∈ M ↔ ∃ h : g ∈ K, q ⟨g, h⟩ ∈ S) :
-      (prodInvariantsFunctor A M J).rightDerivedFunctor.obj L ≅
-        (prodInvariantsFunctor A S J).rightDerivedFunctor.obj X :=
-    ((NatIso.rightDerivedFunctor (prodQuotientInvariantsFunctorCompIso hq S hM)).symm ≪≫
-      F.rightDerivedFunctorCompIsoOfAdjunction (prodInvariantsFunctor A S J) adj).app L
+      (hM : ∀ g, g ∈ M ↔ ∃ h : g ∈ K, q ⟨g, h⟩ ∈ S) :=
+    (rightDerivedFunctorProdInvariantsFunctorIso.{w₁, w₂} hq S hM
+      (Subgroup.isOpen_mono hNK hN)).app L
   have eN := e ⊥ (M := N) fun g ↦ by
     simpa [q, Subgroup.mem_subgroupOf] using fun h ↦ hNK h
   have eK := e ⊤ (M := K) fun g ↦ by simp

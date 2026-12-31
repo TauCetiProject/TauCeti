@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Prod.Basic
 
 /-!
@@ -23,6 +24,10 @@ representation are the invariants of `V` under the preimage of `S` in `K`
 these are `V^N` and `V^K`. So a statement on `V^N` and `V^K`, and on their derived functors, can be
 deduced from the case of the group `K ⧸ N` and its trivial subgroup.
 
+If `K` is open in `G`, then `V ↦ V^N`, as a functor to smooth representations of `Γ × J`, is right
+adjoint to the inflation from `Γ × J` to `K × J` followed by the compact induction to `G × J`
+(`TauCeti.SmoothRep.resCIndProdQuotientInvariantsAdjunction`).
+
 ## Main definitions
 
 * `TauCeti.SmoothRep.prodQuotientInvariantsFunctor`: the functor `V ↦ V^{ker q}` from smooth
@@ -31,6 +36,8 @@ deduced from the case of the group `K ⧸ N` and its trivial subgroup.
   `ker q × 1` into `V`, as representations of `J`.
 * `TauCeti.SmoothRep.prodQuotientInvariantsLift`: the morphism to the representation of `Γ × J` on
   these vectors given by an equivariant linear map to `V`.
+* `TauCeti.SmoothRep.resCIndProdQuotientInvariantsAdjunction`: for `K` open, inflation followed by
+  compact induction is left adjoint to `prodQuotientInvariantsFunctor`.
 * `TauCeti.SmoothRep.prodQuotientInvariantsFunctorCompIso`: invariants in two steps.
 -/
 
@@ -207,6 +214,48 @@ theorem prodQuotientInvariantsInclusion_app_prodQuotientInvariantsLift_apply
   -- By definition the inclusion is `Subtype.val`.
   coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A (K.prodTopMap J q)
     (K.isOpenQuotientMap_prodTopMap J hq) _ m
+
+section Adjunction
+
+variable [SeparatelyContinuousMul G] [SeparatelyContinuousMul J]
+
+/-- For `K` open in `G`, the inflation from `Γ × J` to `K × J` followed by the compact induction to
+`G × J` is left adjoint to the invariants under `ker q × 1` with the action of `Γ × J`. -/
+noncomputable def resCIndProdQuotientInvariantsAdjunction
+    (hK : IsOpen (K : Set G)) :
+    resFunctor.{max v v' w} A (K.prodTopMap J q) ⋙ cIndFunctor.{u, max v v', w} A (K.prod ⊤) ⊣
+      prodQuotientInvariantsFunctor A hq J :=
+  -- By definition `prodQuotientInvariantsFunctor` is the composite of the two right adjoints.
+  (resKerInvariantsAdjunction A (K.prodTopMap J q) (K.isOpenQuotientMap_prodTopMap J hq)).comp
+    (cIndResAdjunction (hK.prod isOpen_univ))
+
+/-- Under the adjunction, a morphism `f` out of the compact induction of `M` corresponds to its
+composite with the identity-coset embedding of `M`. -/
+@[simp↓]
+theorem prodQuotientInvariantsInclusion_app_resCIndProdQuotientInvariantsAdjunction_homEquiv_apply
+    (hK : IsOpen (K : Set G))
+    {M : SmoothRep.{max v v' w} A (Γ × J)} {V : SmoothRep.{max v v' w} A (G × J)}
+    (f : (cIndFunctor.{u, max v v', w} A (K.prod (⊤ : Subgroup J))).obj
+      ((resFunctor A (K.prodTopMap J q)).obj M) ⟶ V) (m : M.obj) :
+    ((prodQuotientInvariantsInclusion A hq J).app V).hom.hom
+        (((resCIndProdQuotientInvariantsAdjunction hq hK).homEquiv M V f).hom.hom m) =
+      f.hom.hom ((cIndUnit (hK.prod isOpen_univ) ((resFunctor A (K.prodTopMap J q)).obj M)).hom.hom m) := by
+  have h : (resCIndProdQuotientInvariantsAdjunction hq hK).homEquiv M V f =
+      (resKerInvariantsAdjunction A (K.prodTopMap J q)
+        (K.isOpenQuotientMap_prodTopMap J hq)).homEquiv M _
+          ((cIndResAdjunction (hK.prod isOpen_univ)).homEquiv _ V f) :=
+    DFunLike.congr_fun (congrFun (congrFun (Adjunction.comp_homEquiv
+      (resKerInvariantsAdjunction A (K.prodTopMap J q) (K.isOpenQuotientMap_prodTopMap J hq))
+      (cIndResAdjunction.{u, max v v', w} (hK.prod isOpen_univ))) M) V) f
+  -- By definition the inclusion is `Subtype.val`.
+  exact (congrArg (fun g ↦ ((prodQuotientInvariantsInclusion A hq J).app V).hom.hom (g.hom.hom m))
+    h).trans <|
+      (coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A (K.prodTopMap J q)
+        (K.isOpenQuotientMap_prodTopMap J hq) _ m).trans <|
+          congr(($(cIndResAdjunction_homEquiv_apply (hK.prod isOpen_univ) f)).hom.hom m).trans <|
+            (comp_hom_hom_apply _ _ _).trans (resFunctor_map_hom_hom_apply _ f _)
+
+end Adjunction
 
 section Comp
 
