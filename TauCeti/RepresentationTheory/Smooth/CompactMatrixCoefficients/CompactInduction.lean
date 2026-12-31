@@ -8,17 +8,17 @@ module
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Sections
-import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Admissible compactly induced representations are compact modulo the centre
 
 Let `H` be a subgroup of a topological group `G` that is compact modulo the centre of `G`, and `σ` a
-representation of `H`. Suppose that some compact open subgroup of `G` has invertible pro-order in
-the coefficients (`TauCeti.HasUnitProOrder`). This file proves that every admissible
-representation of `G` that embeds into `c-Ind_H^G σ` is compact modulo the centre, and in particular
-`c-Ind_H^G σ` itself if it is admissible. The subgroup `H` need not be open.
+representation of `H`. Suppose that the compact open subgroups of `G` whose pro-order is invertible
+in the coefficients form a neighbourhood basis of `1` (`TauCeti.HasCofinalUnitProOrder`). This file
+proves that every admissible representation of `G` that embeds into `c-Ind_H^G σ` is compact modulo
+the centre, and in particular `c-Ind_H^G σ` itself if it is admissible. The subgroup `H` need not be
+open.
 
 Let `K` be a small compact open subgroup and `e_K` the projector onto the vectors fixed by `K`. By
 admissibility the functions in the representation that are fixed by `K` are supported in one compact
@@ -44,7 +44,7 @@ open TauCeti Function
 
 namespace Representation
 
-variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] {H : Subgroup G}
   {σ : Representation A H V} {π : Representation A G W}
   [CompactSpace (H ⧸ (Subgroup.center G).subgroupOf H)]
@@ -53,19 +53,22 @@ variable {A G V W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopolo
 centre.** Let `H` be a subgroup of `G`, compact modulo the centre of `G`, and `π` an admissible
 representation of `G` with an injective intertwining map to `c-Ind_H^G σ`. Then the matrix
 coefficients of `π` for smooth linear forms are supported in sets that are relatively compact modulo
-the centre of `G`. Some compact open subgroup of `G` is assumed to have pro-order invertible in the
-coefficients. -/
+the centre of `G`. The compact open subgroups of `G` of pro-order invertible in the coefficients are
+assumed to form a neighbourhood basis of `1`. -/
 theorem HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction [IsAdmissible π]
-    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder A U₀)
-    (j : IntertwiningMap π σ.compactInduction.toRepresentation) (hj : Injective j) :
-    HasCompactMatrixCoefficientsModCenter π where
+    (hG : HasCofinalUnitProOrder A G) (j : IntertwiningMap π σ.compactInduction.toRepresentation)
+    (hj : Injective j) : HasCompactMatrixCoefficientsModCenter π where
   isCompact_closure_image_support_matrixCoefficient {l} hl f := by
-    have := hU₀.locallyCompactSpace_of_mem_nhds_of_group U₀.mem_nhds_one
-    -- `l` does not change when its argument is averaged over a suitable compact open subgroup `K`.
-    obtain ⟨K, _, hK, hKl⟩ := π.exists_openSubgroup_comp_smoothAverage_eq hU₀ hA hl
-    have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
+    have := hG.isTopologicalGroup
+    have := hG.locallyCompactSpace
+    -- Let `K` be a compact open subgroup that fixes `l`. Then `l` does not see averages over `K`.
+    obtain ⟨K, hKc, hK, hKl⟩ := hG.exists_openSubgroup_subset
+      ((mem_smoothVectors_iff.1 hl).mem_nhds (Subgroup.one_mem _))
+    have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
     let πK := π.comp (K : Subgroup G).subtype
-    have hl' (w : W) : l (smoothAverage πK hK w) = l w := LinearMap.congr_fun hKl w
+    have hl' (w : W) : l (smoothAverage πK hK w) = l w :=
+      map_smoothAverage_of_forall_apply_eq πK hK l fun k ↦
+        mem_stabilizer_dual_iff.1 (hKl k.property) w
     -- The functions in the image of the vectors fixed by `K` are supported in one compact set.
     obtain ⟨S, hS, hSK⟩ := exists_isCompact_le_compactInductionIn
       ((Module.Finite.iff_fg.1 (IsAdmissible.finite_invariants (ρ := π) K hKc)).map j.toLinearMap)
@@ -105,15 +108,15 @@ theorem HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction [IsA
     group
 
 /-- **An admissible compactly induced representation is compact modulo the centre.** Here `H` is
-compact modulo the centre of `G`, and some compact open subgroup of `G` has pro-order invertible in
-the coefficients. This is the case `π = c-Ind_H^G σ` of
+compact modulo the centre of `G`, and the compact open subgroups of `G` of pro-order invertible in
+the coefficients form a neighbourhood basis of `1`. This is the case `π = c-Ind_H^G σ` of
 `Representation.HasCompactMatrixCoefficientsModCenter.of_injective_compactInduction`. -/
 theorem hasCompactMatrixCoefficientsModCenter_compactInduction
     [IsAdmissible (V := σ.compactInduction.toSubmodule) σ.compactInduction.toRepresentation]
-    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder A U₀) :
+    (hG : HasCofinalUnitProOrder A G) :
     HasCompactMatrixCoefficientsModCenter (V := σ.compactInduction.toSubmodule)
       σ.compactInduction.toRepresentation :=
-  .of_injective_compactInduction (W := σ.compactInduction.toSubmodule) hU₀ hA
+  .of_injective_compactInduction (W := σ.compactInduction.toSubmodule) hG
     (IntertwiningMap.id _) injective_id
 
 end Representation

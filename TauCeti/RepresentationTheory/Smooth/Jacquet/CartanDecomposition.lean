@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
-import TauCeti.Topology.Algebra.Group.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -50,7 +50,7 @@ open scoped Pointwise
 
 namespace Representation
 
-variable {A G V ι : Type*} [CommRing A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {A G V ι : Type*} [CommRing A] [Group G] [TopologicalSpace G] [ContinuousMul G]
   [AddCommGroup V] [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
 
 /-- **Vanishing Jacquet modules and orbits modulo the centre.** Let `K₀` be a compact set and `T` a
@@ -73,7 +73,11 @@ theorem exists_isCompact_forall_apply_mem_coinvariantsKer [Finite ι] {K₀ T : 
   have hfin : ((fun g ↦ ρ g v) '' K₀).Finite :=
     (ρ.isLocallyConstant_orbit v).finite_image_of_isCompact hK₀
   -- Since `K₀` is compact, some neighbourhood `U` of `1` satisfies `k U k⁻¹ ⊆ K` for all `k ∈ K₀`.
-  obtain ⟨U, hU, hUK⟩ := hK₀.exists_nhds_one_conj_subset K.mem_nhds_one
+  -- Here `k u k⁻¹ ∈ K` means `(k u)⁻¹ K = k⁻¹ K`, and `g ↦ g⁻¹ K` is locally constant.
+  have hφ : IsLocallyConstant fun g : G ↦ ((g⁻¹ : G) : G ⧸ K.toSubgroup) :=
+    K.isLocallyConstant_of_forall_mul_eq fun u hu g ↦ by simpa [QuotientGroup.eq] using hu
+  obtain ⟨U, hUo, hU, hUK⟩ :=
+    (hφ.comp_continuous continuous_mul).exists_isOpen_forall_mem_eq hK₀ 1
   -- So one exponent `k` works for all the vectors `ρ(k₂) v` and for all `aᵢ`.
   have hev : ∀ᶠ k : ℕ in atTop, ∀ i, ∀ w ∈ (fun g ↦ ρ g v) '' K₀, ∀ x ∈ K₀ ×ˢ T,
       ρ (x.1 * (x.2 * a i ^ k)) w ∈ Coinvariants.ker (ρ.comp K.toSubgroup.subtype) := by
@@ -81,9 +85,8 @@ theorem exists_isCompact_forall_apply_mem_coinvariantsKer [Finite ι] {K₀ T : 
       eventually_prod_principal_iff.1 (eventually_apply_mem_coinvariantsKer (N := N i)
         (g := fun x : ℕ × G × G ↦ x.2.1 * (x.2.2 * a i ^ x.1))
         (fun n hn ↦ eventually_prod_principal_iff.2 ?_) (hN i ▸ Submodule.mem_top))
-    filter_upwards [haN i n hn _ hU] with k hk x hx
-    simpa only [_root_.mul_inv_rev, mul_assoc, OpenSubgroup.mem_toSubgroup, SetLike.mem_coe] using
-      hUK x.1 hx.1 _ (hk x.2 hx.2)
+    filter_upwards [haN i n hn _ (hUo.mem_nhds hU)] with k hk x hx
+    simpa [QuotientGroup.eq, mul_assoc] using hUK _ (hk x.2 hx.2) x.1 hx.1
   obtain ⟨k, hk⟩ := hev.exists
   obtain ⟨C, hCc, hC⟩ := hC k
   refine ⟨K₀ * C * K₀, (hK₀.mul hCc).mul hK₀, fun g ↦ not_imp_comm.1 fun hg ↦ ?_⟩

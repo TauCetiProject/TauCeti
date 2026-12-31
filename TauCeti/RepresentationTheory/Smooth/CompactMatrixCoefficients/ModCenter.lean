@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.LinearAlgebra.Dual.Nonvanishing
 import TauCeti.RepresentationTheory.Induction.Mackey.Topology
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
-import TauCeti.Topology.Algebra.Group.OpenStabilizer
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Stabilizer
 
 /-!
 # Representations that are compact modulo the centre, in terms of averages

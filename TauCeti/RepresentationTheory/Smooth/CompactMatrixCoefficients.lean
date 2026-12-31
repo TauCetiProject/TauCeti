@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.LinearAlgebra.Dual.Nonvanishing
 import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
-import TauCeti.Topology.Algebra.Group.OpenStabilizer
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Stabilizer
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -53,8 +53,8 @@ admissible if such subgroups `K` form a neighbourhood basis of `1`.
 
 * `Representation.isOpen_stabilizer_support_matrixCoefficient`: the support of the matrix
   coefficient of a smooth linear form is stable under left translation by an open subgroup. So it
-  is closed (`Representation.tsupport_matrixCoefficient_eq_support`), and so is its image modulo the
-  centre (`Representation.isClosed_image_mk_support_matrixCoefficient`).
+  is closed (`Representation.tsupport_matrixCoefficient_eq_support`), and so is its image in the
+  coset space of any subgroup (`Representation.isClosed_image_mk_support_matrixCoefficient`).
 * `Representation.hasCompactMatrixCoefficients_iff_hasCompactSupport_smoothAverage`: the
   description by the functions `g ↦ e_K (ρ(g) v)`.
 * `Representation.HasCompactMatrixCoefficients.finite_range_coinvariantsMk` and
@@ -204,13 +204,13 @@ theorem tsupport_matrixCoefficient_eq_support {l : Dual A V} (hl : l ∈ ρ.dual
     (isOpen_stabilizer_support_matrixCoefficient hl v)).isClosed.closure_eq
 
 variable {ρ} in
-/-- The image of the support of a matrix coefficient in the quotient by a normal subgroup, for
-instance by the centre, is closed if the linear form is smooth. -/
+/-- The image of the support of a matrix coefficient in the coset space of a subgroup, for instance
+of the centre, is closed if the linear form is smooth. -/
 theorem isClosed_image_mk_support_matrixCoefficient {l : Dual A V} (hl : l ∈ ρ.dual.smoothVectors)
-    (v : V) (N : Subgroup G) [N.Normal] :
+    (v : V) (N : Subgroup G) :
     IsClosed ((QuotientGroup.mk : G → G ⧸ N) '' support (ρ.matrixCoefficient l v)) :=
-  (IsClopen.of_isOpen_stabilizer (QuotientGroup.isOpen_stabilizer_image_mk
-    (isOpen_stabilizer_support_matrixCoefficient hl v))).isClosed
+  (QuotientGroup.isClopen_image_mk_of_isOpen_stabilizer N
+    (isOpen_stabilizer_support_matrixCoefficient hl v)).isClosed
 
 /-- A compact representation is compact modulo the centre. -/
 instance HasCompactMatrixCoefficients.hasCompactMatrixCoefficientsModCenter
