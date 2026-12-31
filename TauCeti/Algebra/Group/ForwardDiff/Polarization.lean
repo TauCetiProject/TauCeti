@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Group.ForwardDiff.List
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.CharZero.Defs
 import Mathlib.Tactic.Abel
-import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Algebra.BigOperators.Finset.Powerset.Alternating
 
 /-!
 # Kemperman's identity: mixed differences as combinations of iterated differences

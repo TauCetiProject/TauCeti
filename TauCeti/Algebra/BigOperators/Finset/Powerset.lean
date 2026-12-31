@@ -68,8 +68,6 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
 * `Finset.sum_powerset_insert_neg_one_pow_smul`: a signed sum over the subsets of `insert a s` as a
   signed sum of the differences `f (insert a t) - f t` over the subsets of `s`; with ring
   multiplication in place of integer scalars, `Finset.sum_powerset_insert_neg_one_pow_mul`.
-* `Finset.sum_powerset_neg_one_pow_card_smul_eq_zero`: a signed sum over the subsets of `s` vanishes
-  if the summand does not depend on whether a fixed element of `s` belongs to the subset.
 * `Finset.prod_powersetCard_prod`, `Finset.sum_powersetCard_sum`: double counting, each element
   lying in `(#s - 1).choose (n - 1)` of the `n`-element subsets.
 * `Finset.prod_powersetCard_prod_sdiff`, `Finset.sum_powersetCard_sum_sdiff`: reindexing the pairs
@@ -242,19 +240,6 @@ theorem sum_powerset_insert_neg_one_pow_mul {R : Type*} [Ring R] [DecidableEq α
       ∑ t ∈ s.powerset, (-1 : R) ^ (#s - #t) * (f (insert a t) - f t) := by
   simpa only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one] using
     sum_powerset_insert_neg_one_pow_smul ha f
-
-/-- If `f t` does not depend on whether the element `a ∈ s` belongs to `t`, then the signed sum
-`∑_{t ⊆ s} (-1)^{|t|} f t` vanishes: adding `a` to `t` changes the sign and not the value. -/
-theorem sum_powerset_neg_one_pow_card_smul_eq_zero {M : Type*} [AddCommGroup M] [DecidableEq α]
-    {s : Finset α} {a : α} (ha : a ∈ s) (f : Finset α → M)
-    (hf : ∀ t ⊆ s, a ∉ t → f (insert a t) = f t) :
-    ∑ t ∈ s.powerset, (-1 : ℤ) ^ #t • f t = 0 := by
-  rw [← insert_erase ha, sum_powerset_insert (notMem_erase a s), ← sum_add_distrib]
-  refine sum_eq_zero fun t ht ↦ ?_
-  have hts := mem_powerset.1 ht
-  have hat : a ∉ t := fun h ↦ notMem_erase a s (hts h)
-  rw [card_insert_of_notMem hat, hf t (hts.trans (erase_subset a s)) hat, pow_succ, mul_neg_one,
-    neg_zsmul, add_neg_cancel]
 
 /-- **Double counting over the `n`-element subsets**: for `0 < n`, each element of `s` lies in
 `(#s - 1).choose (n - 1)` of the `n`-element subsets of `s`, so the product over these subsets of

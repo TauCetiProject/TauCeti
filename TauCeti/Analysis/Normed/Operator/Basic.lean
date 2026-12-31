@@ -156,8 +156,7 @@ scalar multiplication by the values of a continuous semilinear map `L` costs at 
 (`ContinuousLinearMap.norm_apply_smul_le_of_support_subset_closedBall`).
 
 The identity operator `1` has operator norm at most one on every seminormed space
-(`ContinuousLinearMap.norm_one_le`), so `‖S‖ ≤ c` implies `‖S ^ n‖ ≤ c ^ n` for every `n`
-(`ContinuousLinearMap.norm_pow_le_pow`), and the affine map `z ↦ A z + v` given by a continuous
+(`ContinuousLinearMap.norm_one_le`), and the affine map `z ↦ A z + v` given by a continuous
 semilinear map `A` is `‖A‖₊`-Lipschitz (`ContinuousLinearMap.lipschitzWith_add_const`).
 Bounded linear endomorphisms of a seminormed space act continuously on it
 (`ContinuousLinearMap.instContinuousSMul`).
@@ -437,13 +436,6 @@ Mathlib's `norm_one` does not apply. -/
 theorem norm_one_le : ‖(1 : X →L[𝕜] X)‖ ≤ 1 := by
   rw [one_def]
   exact norm_id_le
-
-/-- An operator with `‖S‖ ≤ c` satisfies `‖S ^ n‖ ≤ c ^ n` for every `n`, also on the trivial space,
-where Mathlib's `norm_pow_le` does not apply. -/
-theorem norm_pow_le_pow {S : X →L[𝕜] X} {c : ℝ} (hS : ‖S‖ ≤ c) (n : ℕ) : ‖S ^ n‖ ≤ c ^ n := by
-  obtain rfl | hn := n.eq_zero_or_pos
-  · simpa only [pow_zero] using norm_one_le
-  · exact (norm_pow_le' S hn).trans (pow_le_pow_left₀ (norm_nonneg S) hS n)
 
 /-- The a priori estimate attached to a left inverse modulo an error term: since
 `x = S (T x) - (S ∘ T - 1) x`, the norm of `x` is controlled by `‖T x‖` and the error

@@ -10,7 +10,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Ring.GeomSum
 
 /-!
-# Comparing the iterates of two operators along an orbit
+# Bounds for powers of an operator, and for the iterates of two operators along an orbit
 
 Let `c` and `e` be bounded operators on a seminormed space and `x` a vector. If the powers
 `c ^ k`, `k < n`, are bounded by `K` and the one-step error `c y - e y` is at most `δ` at every
@@ -23,6 +23,9 @@ The proof applies each term of the telescoping identity
 enter, not the operator norm of `c - e`. For a time-stepping scheme `c = C τ` approximating the
 exact step `e = S τ` of an evolution, this is the estimate that turns a bound on the local
 (one-step) error into a bound on the global error after `n` steps.
+
+The powers of a single operator with `‖c‖ ≤ K` satisfy `‖c ^ n‖ ≤ K ^ n` for every `n`, also on the
+trivial space (`ContinuousLinearMap.norm_pow_le_pow`).
 
 ## References
 
@@ -37,6 +40,14 @@ namespace ContinuousLinearMap
 open Finset
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- An operator with `‖S‖ ≤ c` satisfies `‖S ^ n‖ ≤ c ^ n` for every `n`, also on the trivial space,
+where Mathlib's `norm_pow_le` does not apply. -/
+theorem norm_pow_le_pow {S : E →L[𝕜] E} {c : ℝ} (hS : ‖S‖ ≤ c) (n : ℕ) : ‖S ^ n‖ ≤ c ^ n := by
+  obtain rfl | hn := n.eq_zero_or_pos
+  · rw [pow_zero, pow_zero, one_def]
+    exact norm_id_le
+  · exact (norm_pow_le' S hn).trans (pow_le_pow_left₀ (norm_nonneg S) hS n)
 
 /-- **Accumulation of one-step errors.** If `‖c ^ k‖ ≤ K` for `k < n` and
 `‖c (e ^ k x) - e (e ^ k x)‖ ≤ δ` for `k < n`, then `‖c ^ n x - e ^ n x‖ ≤ n * (K * δ)`. -/
