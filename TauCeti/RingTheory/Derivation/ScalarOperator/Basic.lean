@@ -44,10 +44,11 @@ solution of the equations of positive index.
 * `Derivation.matrixConnection_eq_zero_iff`: the solutions of the system are the vectors
   `(P₀ f, …, Pₘ f)` with `L f = 0`.
 * `Derivation.coeff_eliminationVector`, `Derivation.coeff_scalarOperator`,
-  `Derivation.natDegree_scalarOperator`, `Derivation.leadingCoeff_scalarOperator`: the
-  coefficients, degree, and leading coefficient of `Pᵢ` and `L`.
+  `Derivation.natDegree_scalarOperator`, `Derivation.leadingCoeff_scalarOperator`: high-degree
+  coefficients of `Pᵢ` and `L`, and the degree and leading coefficient of `L`.
 * `Derivation.coeff_scalarOperator_eq_trace`: the subleading coefficient of `L` is the trace of `A`.
-* `Derivation.scalarOperator_fin_two`: the operator `L` for matrices of order two.
+* `Derivation.scalarOperator_fin_one`, `Derivation.scalarOperator_fin_two`: the operator `L` for
+  matrices of order one and two.
 * `Derivation.map_scalarOperator`: `L` is natural in the coefficient ring.
 
 ## References
@@ -297,6 +298,7 @@ theorem leadingCoeff_scalarOperator (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
 
 /-- Over a nontrivial coefficient ring, the scalar operator of a matrix of order `m + 1` is
 nonzero. -/
+@[simp]
 theorem scalarOperator_ne_zero [Nontrivial B] (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     D.scalarOperator A ≠ 0 := by
   intro h
@@ -337,10 +339,9 @@ theorem coeff_scalarOperator_eq_trace (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B)
   rw [scalarOperator_def, ← C_neg_one_pow, coeff_C_mul, coeff_matrixConnection_eq_trace,
     neg_one_pow_mul_neg_one_pow_mul]
 
-/-- The scalar operator of a system of order one: `y₀' + a y₀ = 0` gives `X + C a`. -/
-@[simp]
-theorem scalarOperator_fin_one (a : B) :
-    D.scalarOperator !![a] = X + C a := by
+/-- The scalar operator of a system of order one: `y₀' + A 0 0 * y₀ = 0` gives `X + C (A 0 0)`. -/
+theorem scalarOperator_fin_one (A : Matrix (Fin 1) (Fin 1) B) :
+    D.scalarOperator A = X + C (A 0 0) := by
   rw [scalarOperator_def, matrixConnection_apply, Fin.sum_univ_one, ← Fin.last_zero,
     eliminationVector_last]
   simp [smul_eq_mul]
