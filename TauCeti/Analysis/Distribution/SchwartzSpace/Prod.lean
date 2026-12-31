@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 import Mathlib.Data.Fintype.Option
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
 
 /-!
 # Tensor products of Schwartz functions
@@ -33,6 +34,7 @@ estimate from `D × E` to `E` by testing it against `ψ ⊗ u` with `ψ` a fixed
 * `SchwartzMap.prodSMul`: the Schwartz function `(t, x) ↦ ψ t • u x`.
 * `SchwartzMap.prodSMulCLM`: `u ↦ ψ ⊗ u` for a fixed `ψ`, as a continuous linear map.
 * `SchwartzMap.prodSMulRightCLM`: `ψ ↦ ψ ⊗ u` for a fixed `u`, as a continuous linear map.
+* `SchwartzMap.continuous_prodSMul`: `(ψ, u) ↦ ψ ⊗ u` is jointly continuous.
 * `SchwartzMap.prodSMul_eq_compCLMOfContinuousLinearEquiv_prodComm`: `ψ ⊗ u` is `u ⊗ ψ` composed
   with the swap `D × E ≃ E × D`.
 * `SchwartzMap.lineDerivOp_prodSMul`: `∂_{(s, a)} (ψ ⊗ u) = (∂_s ψ) ⊗ u + ψ ⊗ ∂_a u`.
@@ -214,6 +216,26 @@ def prodSMulRightCLM (u : 𝓢(E, F)) : 𝓢(D, 𝕜) →L[𝕜] 𝓢(D × E, F)
 theorem prodSMulRightCLM_apply (u : 𝓢(E, F)) (ψ : 𝓢(D, 𝕜)) :
     prodSMulRightCLM u ψ = prodSMul ψ u :=
   (rfl)
+
+/-- **Joint continuity of the tensor product** of Schwartz functions: `(ψ, u) ↦ ψ ⊗ u` is
+continuous on `𝓢(D, 𝕜) × 𝓢(E, F)`, since each seminorm of `ψ ⊗ u` is bounded by a product of
+finitely many seminorms of `ψ` and of `u`. -/
+theorem continuous_prodSMul : Continuous fun p : 𝓢(D, 𝕜) × 𝓢(E, F) ↦ prodSMul p.1 p.2 := by
+  refine (schwartz_withSeminorms 𝕜 D 𝕜).continuous_bilinear_of_seminorm_le
+    (schwartz_withSeminorms 𝕜 E F) (schwartz_withSeminorms 𝕜 (D × E) F)
+    (LinearMap.mk₂ 𝕜 prodSMul add_prodSMul smul_prodSMul prodSMul_add
+      fun c ψ u ↦ prodSMul_smul ψ c u) fun n ↦
+    ⟨Finset.Iic n, Finset.Iic n, 2 ^ (n.2 + 1), fun ψ u ↦ ?_⟩
+  refine seminorm_le_bound 𝕜 n.1 n.2 _ (mul_nonneg (mul_nonneg (by positivity)
+    (Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _)) (Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _))
+    fun z ↦ (norm_pow_mul_norm_iteratedFDeriv_smul_le_sup ψ u n z).trans ?_
+  rw [mul_assoc]
+  gcongr
+  -- A finite supremum of seminorms is at most their sum.
+  all_goals
+    refine Seminorm.finset_sup_apply_le ?_ fun _ hi ↦
+      Finset.single_le_sum (fun _ _ ↦ apply_nonneg _ _) hi
+    exact Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _
 
 section RCLike
 

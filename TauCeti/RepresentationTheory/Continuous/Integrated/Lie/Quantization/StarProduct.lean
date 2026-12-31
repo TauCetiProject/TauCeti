@@ -13,11 +13,14 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
+import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.FiberIntegral
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.LocalMul
 import TauCeti.Geometry.Lie.Exponential.Smoothness
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The cutoff star product and the composition of quantizations
@@ -36,7 +39,8 @@ commutative group, `x ∗ y = x + y` for `x` and `y` near `0`, so if the support
 `𝓕 b` lie in such a neighbourhood and `χ = 1` on them, the double integral factors as
 `𝓕⁻ (𝓕 a) · 𝓕⁻ (𝓕 b) = a b` (`TauCeti.exists_mem_nhds_starProduct_eq_mul`). Since the logarithm
 inverts the exponential only near the identity, the definition has this meaning only for cutoffs
-`χ` supported near `0`.
+`χ` supported near `0`. For such cutoffs the star product is a jointly continuous bilinear map on
+Schwartz symbols (`TauCeti.exists_mem_nhds_continuous_starProduct`).
 
 The main result is the composition law of Nelson–Venkatesh, Lemma 2.1: there is a neighbourhood
 `𝒢` of `0`, depending only on `G`, such that for every strongly continuous representation `π`,
@@ -65,10 +69,16 @@ Since `π` is multiplicative, Fubini's theorem writes `Op(a, χ) Op(b, χ) v` as
 `χ 𝓕 a(x) χ 𝓕 b(y) π(exp x * exp y) v` over `E × E`. Near the origin `exp x * exp y = exp (x ∗ y)`,
 and `(x, y) ↦ x ∗ y` is smooth with surjective derivative, because `0 ∗ y = y`. So the image of the
 smooth compactly supported density `χ 𝓕 a ⊗ χ 𝓕 b` under this submersion has a smooth compactly
-supported density `ρ` (`TestFunction.exists_integral_mul_eq_integral_mul_comp`). Integrating the
+supported density `ρ` (`TestFunction.complexFiberIntegralCLM`). Integrating the
 character `𝐞 ⟪·, η⟫` against `ρ` shows `a ⋆ b = 𝓕⁻ ρ`, hence `𝓕 (a ⋆ b) = ρ` by Fourier inversion,
 and integrating `χ' π(exp ·) v` against `ρ` gives `Op(a ⋆ b, χ') v`. In particular `𝓕 (a ⋆ b)` is
 smooth and compactly supported (`TauCeti.exists_mem_nhds_fourier_starProduct`).
+
+The same factorization `a ⋆ b = 𝓕⁻ (m_♯ ((χ ⊗ χ) (𝓕 a ⊗ 𝓕 b)))`, with `m_♯` integration over the
+fibres of `m (x, y) = x ∗ y` (`TestFunction.complexFiberIntegralCLM`), gives continuity: the tensor
+product of Schwartz functions is jointly continuous (`SchwartzMap.continuous_prodSMul`), and the
+Fourier transforms, the cutoff, fibre integration and the inclusion of test functions into
+Schwartz functions are continuous linear maps.
 
 ## Main definitions
 
@@ -78,12 +88,15 @@ smooth and compactly supported (`TauCeti.exists_mem_nhds_fourier_starProduct`).
 ## Main statements
 
 * `TauCeti.quantize_quantize_eq_integral`: `Op(a, χ) Op(b, χ) v` as a double integral.
-* `TauCeti.fourier_starProduct_eq`: `𝓕 (a ⋆ b)` is the density of the image of `χ 𝓕 a ⊗ χ 𝓕 b`
-  under the local group law.
+* `TauCeti.starProduct_eq_fourierInv`, `TauCeti.fourier_starProduct_eq`: `a ⋆ b = 𝓕⁻ ρ` and
+  `𝓕 (a ⋆ b) = ρ` for the density `ρ` of the image of `χ 𝓕 a ⊗ χ 𝓕 b` under the local group law.
 * `TauCeti.exists_mem_nhds_fourier_starProduct`: for cutoffs supported near `0` and Schwartz
   symbols, `𝓕 (a ⋆ b)` is smooth and compactly supported.
 * `TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_starProduct`: the composition law
   `Op(a, χ) Op(b, χ) = Op(a ⋆ b, χ')`.
+* `TauCeti.starProduct_smul_left`, `TauCeti.starProduct_smul_right`: homogeneity in each factor.
+* `TauCeti.exists_mem_nhds_continuous_starProduct`: for cutoffs supported near `0`, the star
+  product is a jointly continuous bilinear map on Schwartz symbols.
 * `TauCeti.rescaledStarProduct_comp_smul`: the defining identity `(a ⋆_h b)_h = a_h ⋆ b_h`.
 * `TauCeti.rescaledStarProduct_eq_integral`: `a ⋆_h b` as a double integral.
 * `TauCeti.exists_mem_nhds_quantize_quantize_eq_quantize_rescaledStarProduct`: the rescaled
@@ -161,10 +174,10 @@ private theorem exists_density {Ω : Set (E × E)} (hΩ : IsOpen Ω)
     rw [Measure.volume_eq_prod]
     infer_instance
   let U : Opens (E × E) := ⟨Ω, hΩ⟩
-  let φ : 𝓓(U, ℂ) := ⟨F, hF, hFc, hFΩ⟩
-  obtain ⟨ψ, -, hψ⟩ := TestFunction.exists_integral_mul_eq_integral_mul_comp (Ω' := ⊤)
-    volume volume hsmooth (fun _ _ ↦ by simp) hsurj φ
-  exact ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, fun h hh ↦ hψ h hh.continuousOn⟩
+  let ψ := TestFunction.complexFiberIntegralCLM (Ω' := ⊤) volume volume _ hsmooth
+    (fun _ _ ↦ trivial) hsurj (⟨F, hF, hFc, hFΩ⟩ : 𝓓(U, ℂ))
+  exact ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, fun h hh ↦
+    TestFunction.integral_complexFiberIntegralCLM_mul _ _ _ _ _ _ hh.continuousOn⟩
 
 /-- The scalar identity `∫ ρ h = ∫ F (h ∘ ∗)` of `exists_density` extends to vector-valued
 continuous functions, by testing against continuous linear functionals. -/
@@ -194,6 +207,23 @@ private theorem integral_smul_eq_integral_smul_mulInvariantLocalMul {Ω : Set (E
   simp only [map_smul, smul_eq_mul]
   exact hρF _ (L.continuous.comp hg)
 
+/-- **The star product as an inverse Fourier transform.** If `ρ` is a density of the image of
+`χ 𝓕 a ⊗ χ 𝓕 b` under the local group law, in the sense that the two integrate every continuous
+function alike, then the star product is its inverse Fourier transform, `a ⋆ b = 𝓕⁻ ρ`. -/
+theorem starProduct_eq_fourierInv {χ : E → ℝ} {a b ρ : E → ℂ}
+    (hρF : ∀ h : E → ℂ, Continuous h → ∫ z, ρ z * h z =
+      ∫ p, (χ p.1 : ℂ) * 𝓕 a p.1 * ((χ p.2 : ℂ) * 𝓕 b p.2) * h (mulInvariantLocalMul 𝓘(ℝ, E) G p)) :
+    starProduct G χ a b = 𝓕⁻ ρ := by
+  -- Integrating characters against `ρ` identifies the star product with `𝓕⁻ ρ`.
+  ext η
+  rw [starProduct_def, Real.fourierInv_eq]
+  have h := hρF (fun z ↦ (𝐞 ⟪z, η⟫_ℝ : ℂ))
+    (continuous_subtypeVal.comp (Real.continuous_fourierChar_inner_right η))
+  refine Eq.trans ?_ (h.symm.trans (integral_congr_ae (.of_forall fun z ↦ ?_)))
+  · -- The integrand of `starProduct_def` is that of `hρF`.
+    rfl
+  · simp [Circle.smul_def, mul_comm]
+
 /-- **The transform of the star product.** If `ρ` is a smooth compactly supported density of the
 image of `χ 𝓕 a ⊗ χ 𝓕 b` under the local group law, then the star product is the inverse Fourier
 transform of `ρ`, so `𝓕 (a ⋆ b) = ρ`. -/
@@ -202,17 +232,7 @@ theorem fourier_starProduct_eq {χ : E → ℝ} {a b ρ : E → ℂ} (hρ : Cont
     (hρF : ∀ h : E → ℂ, Continuous h → ∫ z, ρ z * h z =
       ∫ p, (χ p.1 : ℂ) * 𝓕 a p.1 * ((χ p.2 : ℂ) * 𝓕 b p.2) * h (mulInvariantLocalMul 𝓘(ℝ, E) G p)) :
     𝓕 (starProduct G χ a b) = ρ := by
-  -- Integrating characters against `ρ` identifies the star product with `𝓕⁻ ρ`.
-  have hstar : starProduct G χ a b = 𝓕⁻ ρ := by
-    ext η
-    rw [starProduct_def, Real.fourierInv_eq]
-    have h := hρF (fun z ↦ (𝐞 ⟪z, η⟫_ℝ : ℂ))
-      (continuous_subtypeVal.comp (Real.continuous_fourierChar_inner_right η))
-    refine Eq.trans ?_ (h.symm.trans (integral_congr_ae (.of_forall fun z ↦ ?_)))
-    · -- The integrand of `starProduct_def` is that of `hρF`.
-      rfl
-    · simp [Circle.smul_def, mul_comm]
-  rw [hstar]
+  rw [starProduct_eq_fourierInv G hρF]
   set S := hρc.toSchwartzMap hρ
   have hS : (S : E → ℂ) = ρ := by ext; simp [S]
   rw [← hS, ← SchwartzMap.fourierInv_coe, ← SchwartzMap.fourier_coe,
@@ -257,6 +277,28 @@ theorem quantize_quantize_eq_integral {V : Type*} [NormedAddCommGroup V]
   ext y
   simp [map_mul, smul_smul]
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The open set `Ω` and the neighbourhood `𝒢` of the star-product calculus: on `Ω ⊆ E × E` the
+local group law is smooth, has surjective derivative and exponentiates to the product of the
+exponentials, and every `χ` supported in `𝒢` is compactly supported with `supp χ × supp χ ⊆ Ω`. -/
+private theorem exists_isOpen_mem_nhds_tsupport_prod_subset :
+    ∃ Ω : Set (E × E), IsOpen Ω ∧ ContDiffOn ℝ ∞ (mulInvariantLocalMul 𝓘(ℝ, E) G) Ω ∧
+      (∀ p ∈ Ω, Function.Surjective (fderiv ℝ (mulInvariantLocalMul 𝓘(ℝ, E) G) p)) ∧
+      (∀ p ∈ Ω, mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) (mulInvariantLocalMul 𝓘(ℝ, E) G p : E) =
+        mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) p.1 *
+          mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) p.2) ∧
+      ∃ 𝒢 ∈ 𝓝 (0 : E), ∀ {χ : E → ℝ}, tsupport χ ⊆ 𝒢 →
+        HasCompactSupport χ ∧ tsupport χ ×ˢ tsupport χ ⊆ Ω := by
+  obtain ⟨Ω, hΩ, h0, hsmooth, hsurj, hexpΩ⟩ :=
+    exists_isOpen_mulInvariantLocalMul (I := 𝓘(ℝ, E)) (G := G)
+  obtain ⟨u, hu, w, hw, huw⟩ := mem_nhds_prod_iff.1 (hΩ.mem_nhds h0)
+  refine ⟨Ω, hΩ, hsmooth, hsurj, hexpΩ, u ∩ w ∩ Metric.closedBall 0 1,
+    inter_mem (inter_mem hu hw) (Metric.closedBall_mem_nhds 0 one_pos), fun {χ} hχ𝒢 ↦
+      ⟨(isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport _)
+        (hχ𝒢.trans inter_subset_right), ?_⟩⟩
+  have hχuw : tsupport χ ⊆ u ∩ w := hχ𝒢.trans inter_subset_left
+  exact (prod_mono (hχuw.trans inter_subset_left) (hχuw.trans inter_subset_right)).trans huw
+
 /-- The neighbourhood `𝒢` of the composition law: a cutoff `χ` supported in `𝒢` is compactly
 supported, the exponential law `exp (x ∗ y) = exp x * exp y` holds on `supp χ × supp χ`, and for
 Schwartz symbols the image of `χ 𝓕 a ⊗ χ 𝓕 b` under the local group law has a smooth compactly
@@ -273,16 +315,10 @@ private theorem exists_mem_nhds_density :
           ∫ z, ρ z • g z =
             ∫ p : E × E, ((χ p.1 : ℂ) * 𝓕 (⇑a) p.1 * ((χ p.2 : ℂ) * 𝓕 (⇑b) p.2)) •
               g (mulInvariantLocalMul 𝓘(ℝ, E) G p) := by
-  obtain ⟨Ω, hΩ, h0, hsmooth, hsurj, hexpΩ⟩ :=
-    exists_isOpen_mulInvariantLocalMul (I := 𝓘(ℝ, E)) (G := G)
-  obtain ⟨u, hu, w, hw, huw⟩ := mem_nhds_prod_iff.1 (hΩ.mem_nhds h0)
-  refine ⟨u ∩ w ∩ Metric.closedBall 0 1, inter_mem (inter_mem hu hw) (Metric.closedBall_mem_nhds 0
-    one_pos), fun {χ} hχ hχ𝒢 ↦ ?_⟩
-  have hχc : HasCompactSupport χ := (isCompact_closedBall 0 1).of_isClosed_subset
-    (isClosed_tsupport _) (hχ𝒢.trans inter_subset_right)
-  have hχuw : tsupport χ ⊆ u ∩ w := hχ𝒢.trans inter_subset_left
-  have hχΩ : tsupport χ ×ˢ tsupport χ ⊆ Ω :=
-    (prod_mono (hχuw.trans inter_subset_left) (hχuw.trans inter_subset_right)).trans huw
+  obtain ⟨Ω, hΩ, hsmooth, hsurj, hexpΩ, 𝒢, h𝒢, H𝒢⟩ :=
+    exists_isOpen_mem_nhds_tsupport_prod_subset (E := E) G
+  refine ⟨𝒢, h𝒢, fun {χ} hχ hχ𝒢 ↦ ?_⟩
+  obtain ⟨hχc, hχΩ⟩ := H𝒢 hχ𝒢
   refine ⟨hχc, fun x hx y hy ↦ hexpΩ (x, y) (hχΩ ⟨hx, hy⟩), fun a b ↦ ?_⟩
   -- The density `F = χ 𝓕 a ⊗ χ 𝓕 b` is smooth and supported in `supp χ × supp χ ⊆ Ω`.
   have hc (c : 𝓢(E, ℂ)) : ContDiff ℝ ∞ fun x ↦ (χ x : ℂ) * 𝓕 (⇑c) x := by
@@ -352,6 +388,90 @@ theorem exists_mem_nhds_quantize_quantize_eq_quantize_starProduct :
     _ = ∫ z, ρ z • ((χ' z : ℂ) • π (mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) z) v) :=
         (hρint hg).symm
     _ = _ := by simp only [smul_smul, mul_comm]
+
+/-! ### Continuity of the star product -/
+
+/-- The star product is homogeneous in its left factor: `(c • a) ⋆ b = c • (a ⋆ b)`. -/
+theorem starProduct_smul_left (χ : E → ℝ) (c : ℂ) (a b : E → ℂ) :
+    starProduct G χ (c • a) b = c • starProduct G χ a b := by
+  ext η
+  simp only [starProduct_def, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
+    ← integral_const_mul]
+  congr 1
+  ext p
+  ring
+
+/-- The star product is homogeneous in its right factor: `a ⋆ (c • b) = c • (a ⋆ b)`. -/
+theorem starProduct_smul_right (χ : E → ℝ) (c : ℂ) (a b : E → ℂ) :
+    starProduct G χ a (c • b) = c • starProduct G χ a b := by
+  ext η
+  simp only [starProduct_def, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
+    ← integral_const_mul]
+  congr 1
+  ext p
+  ring
+
+/-- **Continuity of the star product.** There is a neighbourhood `𝒢` of `0` in the Lie algebra,
+depending only on `G`, such that for every smooth cutoff `χ` supported in `𝒢`, the star product
+`(a, b) ↦ a ⋆ b` is a jointly continuous bilinear map on Schwartz symbols: it is a complex bilinear
+map `B` on `𝓢(E, ℂ)` with `B a b = a ⋆ b`, continuous on `𝓢(E, ℂ) × 𝓢(E, ℂ)`. In particular the
+star product of two Schwartz symbols is a Schwartz symbol.
+
+The map factors as `(a, b) ↦ 𝓕⁻ (m_♯ ((χ ⊗ χ) (𝓕 a ⊗ 𝓕 b)))`, where `m_♯` integrates over the
+fibres of the local group law `m (x, y) = x ∗ y` (`TestFunction.complexFiberIntegralCLM`): the
+tensor product is jointly continuous (`SchwartzMap.continuous_prodSMul`), and every other step is
+a continuous linear map. -/
+theorem exists_mem_nhds_continuous_starProduct :
+    ∃ 𝒢 ∈ 𝓝 (0 : E), ∀ {χ : E → ℝ}, ContDiff ℝ ∞ χ → tsupport χ ⊆ 𝒢 →
+      ∃ B : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ),
+        (∀ a b, ⇑(B a b) = starProduct G χ a b) ∧
+          Continuous fun p : 𝓢(E, ℂ) × 𝓢(E, ℂ) ↦ B p.1 p.2 := by
+  obtain ⟨Ω, hΩ, hsmooth, hsurj, -, 𝒢, h𝒢, H𝒢⟩ :=
+    exists_isOpen_mem_nhds_tsupport_prod_subset (E := E) G
+  refine ⟨𝒢, h𝒢, fun {χ} hχ hχ𝒢 ↦ ?_⟩
+  obtain ⟨hχc, hχΩ⟩ := H𝒢 hχ𝒢
+  have : (volume : Measure (E × E)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  -- The cutoff `χ ⊗ χ`, a real test function on `Ω`.
+  let U : Opens (E × E) := ⟨Ω, hΩ⟩
+  have hψsupp : tsupport (fun p : E × E ↦ χ p.1 * χ p.2) ⊆ tsupport χ ×ˢ tsupport χ := by
+    simpa only [smul_eq_mul, mul_comm] using tsupport_snd_smul_fst_subset χ χ
+  let ψ : 𝓓(U, ℝ) := ⟨fun p ↦ χ p.1 * χ p.2, (hχ.comp contDiff_fst).mul (hχ.comp contDiff_snd),
+    (hχc.isCompact.prod hχc.isCompact).of_isClosed_subset (isClosed_tsupport _) hψsupp,
+    hψsupp.trans hχΩ⟩
+  have hψ (p : E × E) : ψ p = χ p.1 * χ p.2 := rfl
+  -- `S F = 𝓕⁻ (m_♯ ((χ ⊗ χ) F))`, a continuous real-linear map.
+  let S : 𝓢(E × E, ℂ) →L[ℝ] 𝓢(E, ℂ) :=
+    FourierTransform.fourierInvCLM ℝ 𝓢(E, ℂ) ∘L TestFunction.toSchwartzMapCLM ℝ ∘L
+      TestFunction.complexFiberIntegralCLM (Ω' := ⊤) volume volume
+        (mulInvariantLocalMul 𝓘(ℝ, E) G) hsmooth (fun _ _ ↦ trivial) hsurj ∘L
+      TestFunction.smulSchwartzMapCLM ψ
+  have hS (a b : 𝓢(E, ℂ)) :
+      ⇑(S (SchwartzMap.prodSMul (𝓕 a) (𝓕 b))) = starProduct G χ a b := by
+    set ρ := TestFunction.complexFiberIntegralCLM (Ω' := ⊤) volume volume
+      (mulInvariantLocalMul 𝓘(ℝ, E) G) hsmooth (fun _ _ ↦ trivial) hsurj
+      (TestFunction.smulSchwartzMapCLM ψ (SchwartzMap.prodSMul (𝓕 a) (𝓕 b)))
+    have hρ : ⇑(S (SchwartzMap.prodSMul (𝓕 a) (𝓕 b))) = 𝓕⁻ ⇑ρ := by
+      simp only [S, ContinuousLinearMap.comp_apply, FourierTransform.fourierInvCLM_apply,
+        SchwartzMap.fourierInv_coe, TestFunction.coe_toSchwartzMapCLM, ρ]
+    rw [hρ, starProduct_eq_fourierInv G fun h hh ↦ ?_]
+    refine (TestFunction.integral_complexFiberIntegralCLM_mul _ _ _ _ _ _ hh.continuousOn).trans
+      (integral_congr_ae (.of_forall fun p ↦ ?_))
+    simp only [TestFunction.smulSchwartzMapCLM_apply, SchwartzMap.prodSMul_apply,
+      SchwartzMap.fourier_coe, smul_eq_mul, Complex.real_smul, hψ]
+    push_cast
+    ring
+  refine ⟨LinearMap.mk₂ ℂ (fun a b ↦ S (SchwartzMap.prodSMul (𝓕 a) (𝓕 b)))
+    (fun a a' b ↦ by simp [FourierTransform.fourier_add])
+    (fun c a b ↦ DFunLike.coe_injective <| by
+      simp only [hS, FunLike.coe_smul, starProduct_smul_left])
+    (fun a b b' ↦ by simp [FourierTransform.fourier_add])
+    (fun c a b ↦ DFunLike.coe_injective <| by
+      simp only [hS, FunLike.coe_smul, starProduct_smul_right]), hS, ?_⟩
+  have hF := (FourierTransform.fourierCLM ℂ 𝓢(E, ℂ)).continuous
+  exact S.continuous.comp (SchwartzMap.continuous_prodSMul.comp
+    ((hF.comp continuous_fst).prodMk (hF.comp continuous_snd)))
 
 /-! ### The rescaled star product -/
 
