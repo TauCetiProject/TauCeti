@@ -470,17 +470,27 @@ theorem sum_powerset_ite_sum_eq_zero (hX : ∀ a ∈ X, 0 < g a) (ψ : ℕ → �
     omega
   simp [this]
 
-/-- A subset of `X` with fewer than two elements and nonzero total `g` equal to `j` is the
-singleton of a point of `X` where `g` equals `j`. -/
-private theorem mem_map_singleton_filter_of_card_lt_two {j : ℤ} (hj : j ≠ 0) {M : Finset ι}
+/-- A subset of `X` with fewer than two elements and nonzero total `g` equal to `j` is a one-element
+subset of the points of `X` where `g` equals `j`. -/
+private theorem mem_powersetCard_one_filter_of_card_lt_two {j : ℤ} (hj : j ≠ 0) {M : Finset ι}
     (hM : M ⊆ X) (hsum : ∑ a ∈ M, g a = j) (hcard : #M < 2) :
-    M ∈ (X.filter (g · = j)).map ⟨fun a => {a}, singleton_injective⟩ := by
+    M ∈ (X.filter (g · = j)).powersetCard 1 := by
   have hne : M.Nonempty := nonempty_of_sum_ne_zero (by rw [hsum]; exact hj)
   have hone : #M = 1 := by
     have := card_pos.mpr hne
     omega
   obtain ⟨a, rfl⟩ := card_eq_one.mp hone
-  exact mem_map.mpr ⟨a, mem_filter.mpr ⟨singleton_subset_iff.mp hM, by simpa using hsum⟩, rfl⟩
+  exact mem_powersetCard.mpr ⟨singleton_subset_iff.mpr <|
+    mem_filter.mpr ⟨singleton_subset_iff.mp hM, by simpa using hsum⟩, hone⟩
+
+/-- An `n`-element subset of the points of `X` where `g` equals `j` is a subset of `X` with total
+`g` equal to `n * j`. -/
+private theorem subset_and_sum_eq_of_mem_powersetCard_filter {j : ℤ} {n : ℕ} {M : Finset ι}
+    (h : M ∈ (X.filter (g · = j)).powersetCard n) : M ⊆ X ∧ ∑ a ∈ M, g a = n * j := by
+  obtain ⟨hM, hcard⟩ := mem_powersetCard.mp h
+  refine ⟨hM.trans (filter_subset _ _), ?_⟩
+  rw [sum_congr rfl fun a ha => (mem_filter.mp (hM ha)).2]
+  simp [hcard]
 
 /-- The subsets of `X` with total `g` equal to `1` are the singletons of the points where `g`
 equals `1`. -/
@@ -489,18 +499,14 @@ theorem sum_powerset_ite_sum_eq_one (hX : ∀ a ∈ X, 0 < g a) (ψ : ℕ → �
       #{a ∈ X | g a = 1} * ψ 1 := by
   rw [← sum_filter]
   have : X.powerset.filter (fun M => ∑ a ∈ M, g a = 1) =
-      (X.filter (g · = 1)).map ⟨fun a => {a}, singleton_injective⟩ := by
+      (X.filter (g · = 1)).powersetCard 1 := by
     ext M
-    refine ⟨fun h => ?_, fun h => ?_⟩
-    · obtain ⟨hM, hsum⟩ := mem_filter.mp h
-      have := card_le_sum_of_subset hX (mem_powerset.mp hM)
-      rw [hsum] at this
-      exact mem_map_singleton_filter_of_card_lt_two one_ne_zero (mem_powerset.mp hM) hsum
-        (by omega)
-    · obtain ⟨a, ha, rfl⟩ := mem_map.mp h
-      obtain ⟨ha, hga⟩ := mem_filter.mp ha
-      exact mem_filter.mpr ⟨mem_powerset.mpr (singleton_subset_iff.mpr ha), by simpa using hga⟩
-  simp [this, sum_map]
+    rw [mem_filter, mem_powerset]
+    refine ⟨fun ⟨hM, hsum⟩ => ?_, fun h => by
+      simpa using subset_and_sum_eq_of_mem_powersetCard_filter h⟩
+    have := card_le_sum_of_subset hX hM
+    exact mem_powersetCard_one_filter_of_card_lt_two one_ne_zero hM hsum (by omega)
+  rw [this, sum_powersetCard, Nat.choose_one_right, smul_eq_mul]
 
 /-- The subsets of `X` with total `g` equal to `2` are the singletons of the points where `g`
 equals `2` and the pairs of points where `g` equals `1`. -/
@@ -510,14 +516,13 @@ theorem sum_powerset_ite_sum_eq_two (hX : ∀ a ∈ X, 0 < g a) (ψ : ℕ → �
   classical
   rw [← sum_filter]
   have : X.powerset.filter (fun M => ∑ a ∈ M, g a = 2) =
-      (X.filter (g · = 2)).map ⟨fun a => {a}, singleton_injective⟩ ∪
-        (X.filter (g · = 1)).powersetCard 2 := by
+      (X.filter (g · = 2)).powersetCard 1 ∪ (X.filter (g · = 1)).powersetCard 2 := by
     ext M
     rw [mem_union, mem_filter, mem_powerset]
     constructor
     · rintro ⟨hM, hsum⟩
       rcases Nat.lt_or_ge #M 2 with h | h
-      · exact Or.inl (mem_map_singleton_filter_of_card_lt_two two_ne_zero hM hsum h)
+      · exact Or.inl (mem_powersetCard_one_filter_of_card_lt_two two_ne_zero hM hsum h)
       · have := card_le_sum_of_subset hX hM
         obtain ⟨a, b, hab, rfl⟩ : ∃ a b, a ≠ b ∧ M = {a, b} := card_eq_two.mp (by omega)
         have ha := hX a (hM (by simp))
@@ -528,23 +533,9 @@ theorem sum_powerset_ite_sum_eq_two (hX : ∀ a ∈ X, 0 < g a) (ψ : ℕ → �
         rcases hc with rfl | rfl
         · exact mem_filter.mpr ⟨hM (by simp), by omega⟩
         · exact mem_filter.mpr ⟨hM (by simp), by omega⟩
-    · rintro (h | h)
-      · obtain ⟨a, ha, rfl⟩ := mem_map.mp h
-        obtain ⟨ha, hga⟩ := mem_filter.mp ha
-        exact ⟨singleton_subset_iff.mpr ha, by simpa using hga⟩
-      · obtain ⟨hM, hcard⟩ := mem_powersetCard.mp h
-        refine ⟨hM.trans (filter_subset _ _), ?_⟩
-        rw [sum_congr rfl fun a ha => (mem_filter.mp (hM ha)).2]
-        simp [hcard]
-  have hdisj : Disjoint ((X.filter (g · = 2)).map ⟨fun a => {a}, singleton_injective⟩)
-      ((X.filter (g · = 1)).powersetCard 2) := by
-    rw [disjoint_left]
-    intro M hM hM'
-    obtain ⟨a, -, rfl⟩ := mem_map.mp hM
-    simpa using (mem_powersetCard.mp hM').2
-  rw [this, sum_union hdisj, sum_map,
-    sum_congr rfl fun M hM => congrArg ψ (mem_powersetCard.mp hM).2]
-  simp
+    · rintro (h | h) <;> simpa using subset_and_sum_eq_of_mem_powersetCard_filter h
+  rw [this, sum_union (disjoint_powersetCard_of_ne (by decide) _ _), sum_powersetCard,
+    sum_powersetCard, Nat.choose_one_right, smul_eq_mul, smul_eq_mul]
 
 variable {Y : Finset ι} {g' : ι → ℤ}
 
