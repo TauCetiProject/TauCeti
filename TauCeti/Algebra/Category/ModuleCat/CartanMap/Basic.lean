@@ -113,6 +113,9 @@ Artinian ring, in the indecomposable-projective and simple bases.
   its `finiteProjectiveModules` and `_inverse` companions: an equivalence of module categories
   respecting the two object properties restricts to exact equivalences of the two subcategories.
   These are dot notation on the equivalence.
+* `TauCeti.isConflationExact_ιOfLE_finiteModules` and
+  `TauCeti.isConflationExact_ιOfLE_finiteProjectiveResolution`: the inclusions of the finitely
+  generated projectives in the two larger subcategories are conflation-exact.
 * `TauCeti.cartanMap_apply`: the Cartan map factors through the Grothendieck group of the modules
   admitting finite resolutions by finitely generated projectives, by the resolution theorem.
 * `TauCeti.moduleEulerClassOf_eq`: every finite projective resolution computes the module Euler
@@ -509,14 +512,25 @@ theorem exactK0_of_eq_add_of_isCompl (X : (finiteProjectiveModules R).FullSubcat
 
 /-! ### The Cartan map -/
 
+/-- The inclusion of the finitely generated projective modules in the finitely generated modules is
+conflation-exact. -/
+theorem isConflationExact_ιOfLE_finiteModules :
+    (finiteProjectiveModulesExactStructure R).IsConflationExact (finiteModulesExactStructure R)
+      (ObjectProperty.ιOfLE (finiteProjectiveModules_le_finiteModules R)) :=
+  ExactStructure.isConflationExact_ιOfLE _ (isExtensionClosed_finiteModules R) _
+
 /-- **The Cartan map** `c_R : K₀(proj R) ⟶ G₀(mod R)`, induced by the inclusion of the finitely
 generated projective modules into the finitely generated modules. The inclusion is
 conflation-exact because a split short exact sequence of modules is a short exact sequence. -/
 noncomputable def cartanMap :
     ExactK0.{u} (finiteProjectiveModulesExactStructure R) →+
       ExactK0.{u} (finiteModulesExactStructure R) :=
-  ExactK0.map _ (ExactStructure.isConflationExact_ιOfLE _ (isExtensionClosed_finiteModules R)
-    (finiteProjectiveModules_le_finiteModules R))
+  ExactK0.map _ (isConflationExact_ιOfLE_finiteModules R)
+
+/-- The Cartan map is the map of Grothendieck groups induced by the inclusion. -/
+theorem cartanMap_def :
+    cartanMap R = ExactK0.map.{u, u} _ (isConflationExact_ιOfLE_finiteModules R) :=
+  (rfl)
 
 @[simp] theorem cartanMap_of (X : (finiteProjectiveModules R).FullSubcategory) :
     cartanMap R (ExactK0.of X) =
@@ -608,6 +622,8 @@ theorem admitsFiniteResolution_le_finiteModules :
   have : Module.Finite R Q := (finiteProjectiveModules_iff.mp hQ).1
   exact (ModuleCat.isFG_iff X).mpr (Module.Finite.of_surjective p.hom hconf.moduleCat_surjective_g)
 
+-- This is a case of the general instance for `admitsFiniteResolution`, but instance search does not
+-- find it: it tries smallness of the ambient category first and is stuck on a universe constraint.
 instance : ObjectProperty.EssentiallySmall.{u}
     ((ExactStructure.abelian (ModuleCat.{u} R)).admitsFiniteResolution
       (finiteProjectiveModules R)) :=
@@ -639,6 +655,15 @@ the short exact sequences of modules whose three terms admit such resolutions. -
       (finiteProjectiveModules_le_isProjective R)) S).trans
     (ExactStructure.abelian_conflation _)
 
+/-- The inclusion of the finitely generated projective modules in the modules with a finite
+resolution by finitely generated projective modules is conflation-exact. -/
+theorem isConflationExact_ιOfLE_finiteProjectiveResolution :
+    (finiteProjectiveModulesExactStructure R).IsConflationExact
+      (finiteProjectiveResolutionExactStructure R)
+      (ObjectProperty.ιOfLE
+        (ExactStructure.le_admitsFiniteResolution _ (finiteProjectiveModules R))) :=
+  ExactStructure.isConflationExact_ιOfLE _ _ _
+
 /-- **The resolution theorem for modules admitting finite resolutions by finitely generated
 projectives**: their exact `K₀` is the exact `K₀` of the finitely generated projective modules.
 This is `TauCeti.ExactStructure.resolutionEquiv` in `ModuleCat R`; its inverse sends the class of a
@@ -652,6 +677,14 @@ noncomputable def moduleResolutionEquiv :
     moduleResolutionEquiv R (ExactK0.of X) =
       ExactK0.of ⟨X.obj, ExactStructure.le_admitsFiniteResolution _ _ X.obj X.property⟩ :=
   ExactStructure.resolutionEquiv_of.{u, u, u + 1} _ _
+
+/-- The isomorphism `moduleResolutionEquiv` is induced by the inclusion of the finitely generated
+projective modules. -/
+@[simp] theorem exactK0_map_ιOfLE_finiteProjectiveResolution
+    (x : ExactK0.{u} (finiteProjectiveModulesExactStructure R)) :
+    ExactK0.map.{u, u} _ (isConflationExact_ιOfLE_finiteProjectiveResolution R) x =
+      moduleResolutionEquiv R x :=
+  (ExactStructure.resolutionEquiv_apply.{u, u, u + 1} _ x).symm
 
 /-- **The alternating class of a finite projective resolution**, as an element of `K₀(proj R)`:
 `TauCeti.ExactStructure.eulerClassOf` for the finitely generated projective modules. Any finite

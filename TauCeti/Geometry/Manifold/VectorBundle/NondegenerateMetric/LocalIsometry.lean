@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.InducedForm
 
 /-!
 # Local isometries of nondegenerate metrics
@@ -91,8 +92,10 @@ theorem injective_mfderiv_of_apply_mfderiv {k l : ℕ∞ω}
     {g' : ContMDiffNondegenerateMetric (I := J) (M := N) l} {f : M → N} {x : M}
     (h : ∀ v w : TangentSpace I x, g' (f x) (mfderiv I J f x v) (mfderiv I J f x w) = g x v w) :
     Function.Injective (mfderiv I J f x) := by
-  refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ (g.nondegenerate x).1 v fun w ↦ ?_
-  rw [ContinuousLinearMap.toBilinForm_apply, ← h, hv, map_zero, zero_apply]
+  have hg : g'.inducedForm I f x = (g x).toBilinForm := by
+    ext v w
+    rw [inducedForm_apply, h, ContinuousLinearMap.toBilinForm_apply]
+  exact injective_mfderiv_of_nondegenerate_inducedForm (hg ▸ g.nondegenerate x)
 
 /-- A smooth map `f : M → N` is a *local isometry* from the nondegenerate metric `g` on `M` to the
 nondegenerate metric `g'` on `N` if its differential at every point is invertible and pulls `g'`

@@ -127,6 +127,7 @@ theorem taylorMatrix_eq_zero_of_weight_le {N : ℕ} {r : jetIndex N}
       weightIdeal R (c.1 + 1) :=
     iota_mem_weightIdeal (fromPoly_mem_factorialIdeal_iff.2 (by simp))
   rw [taylorMatrix_apply, coord_apply,
-    mem_weightIdeal_iff_coeff_eq_zero.1 hmem _ _ (Nat.lt_succ_of_le h), map_zero, Pi.zero_apply]
+    PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 hmem _ _ (Nat.lt_succ_of_le h), map_zero,
+    Pi.zero_apply]
 
 end TauCeti.CycloCompletion

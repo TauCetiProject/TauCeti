@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import all TauCeti.Analysis.Fourier.Multiplier.TrigonometricSum
 import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 import TauCeti.Analysis.Fourier.Torus.Averaging.Continuous
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Covering.Affine
 
 /-!

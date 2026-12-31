@@ -51,6 +51,8 @@ polynomial be irreducible.
   `d` the degree of its minimal polynomial; stated for `E` merely a domain.
 * `TauCeti.FiniteField.splits_minpoly`: the minimal polynomial splits in any field containing the
   element.
+* `TauCeti.FiniteField.isGalois_of_isAlgebraic`: every algebraic extension of a finite field is
+  Galois.
 * `TauCeti.FiniteField.pow_card_pow_eq_self_iff`: for a root `x` of an irreducible `P`,
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
 * `Irreducible.pow_card_pow_natDegree_sub_one_eq_one`: a root of an irreducible `P` with
@@ -474,6 +476,12 @@ theorem splits_minpoly {x : E} (hx : IsIntegral F x) :
   have h := hgen.map (algebraMap F⟮x⟯ E)
   rwa [Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at h
 
+/-- **Every algebraic extension of a finite field is Galois**, whether or not it is finite. -/
+instance (priority := 100) isGalois_of_isAlgebraic [Algebra.IsAlgebraic F E] : IsGalois F E where
+  to_normal := normal_iff.2 fun x ↦
+    have hx := Algebra.IsIntegral.isIntegral (R := F) x
+    ⟨hx, splits_minpoly F hx⟩
+
 end Finite
 
 /-- Over a finite field with `q` elements, an element of order `q ^ r - 1` in an algebra
@@ -636,6 +644,23 @@ theorem frobeniusOrbit_eq_finite_orbit_toFinset (x : E) :
   simp [orbit_eq_rootSet_minpoly, mem_rootSet_of_ne (minpoly.ne_zero hx), minpoly.ne_zero hx]
 
 end AlgebraicFrobeniusOrbitBridge
+
+variable {k : Type*} [Field k] [Finite k] {G : k[X]}
+
+/-- A sub-multiset of the roots of an irreducible polynomial over a finite field with `q` elements
+consists of the powers `a ^ q ^ i` of one root `a` over a set of exponents `i`. -/
+theorem exists_finset_eq_map_pow_of_le_aroots {B : Type*} [CommRing B] [IsDomain B]
+    [Algebra k B] (hirr : Irreducible G) {a : B} (ha : aeval a G = 0) {S : Multiset B}
+    (hS : S ≤ G.aroots B) :
+    ∃ I ⊆ Finset.range G.natDegree, S = I.val.map fun i ↦ a ^ Nat.card k ^ i := by
+  have := Fintype.ofFinite k
+  have h := Multiset.mem_powersetCard.2 ⟨hS, rfl⟩
+  rw [aroots_eq_map_pow_card_pow hirr ha, Multiset.powersetCard_map] at h
+  obtain ⟨I, hI, hIS⟩ := Multiset.mem_map.1 h
+  replace hI := (Multiset.mem_powersetCard.1 hI).1
+  refine ⟨⟨I, Multiset.nodup_of_le hI (Multiset.nodup_range _)⟩, ?_, ?_⟩
+  · exact fun i hi ↦ Finset.mem_range.2 (Multiset.mem_range.1 (Multiset.mem_of_le hI hi))
+  · simpa [Nat.card_eq_fintype_card] using hIS.symm
 
 end FiniteField
 
