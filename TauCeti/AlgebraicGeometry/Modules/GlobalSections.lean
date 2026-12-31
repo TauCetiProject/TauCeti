@@ -290,6 +290,16 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.baseRingToGlobalSections_eq_appTop
   simp only [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, ConcreteCategory.comp_apply,
     Iso.inv_hom_id_apply]
 
+/-- If the global functions of a scheme `X` act on `X` through the canonical map to their spectrum,
+then the global function by which `z` acts is `z` itself. -/
+@[simp high]
+lemma _root_.AlgebraicGeometry.Scheme.baseRingToGlobalSections_toSpecΓ
+    (X : Scheme.{u}) (z : Γ(X, ⊤)) :
+    letI : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+    baseRingToGlobalSections Γ(X, ⊤) X z = z := by
+  simpa only [Category.id_comp, Scheme.Hom.id_appTop, CommRingCat.id_apply] using!
+    Scheme.Hom.baseRingToGlobalSections_eq_appTop (𝟙 X) z
+
 section Naturality
 
 variable {R X} {S : Type u} [CommRing S] {Y : Scheme.{u}} [Y.Over (Spec (.of S))]

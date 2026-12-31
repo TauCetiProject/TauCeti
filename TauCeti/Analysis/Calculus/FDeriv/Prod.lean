@@ -191,6 +191,7 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   vertical segment pointwise has derivative fixing its direction along it.
 * `TauCeti.fderiv_eq_id_of_forall_apply_mk_eq`: a map of the plane fixing a horizontal line and
   a vertical segment through a point is tangent to the identity there.
+* `DifferentiableAt.deriv_comp_prodMk`: the first-order chain rule along `σ ↦ (x σ, y σ)`.
 * `HasFDerivAt.comp_graph`, `TauCeti.fderiv_comp_graph_apply`: the chain rule along a graph
   `x ↦ f (x, u x)`.
 * `HasFDerivAt.superposition`: the chain rule for a superposition `x ↦ A x (u x)` in terms of the
@@ -528,6 +529,19 @@ theorem _root_.HasDerivAt.hasFDerivAt_comp_fst_sub_comp_snd {u₁ u₂ : 𝕜 �
       (z, w) :=
   (h₁.hasFDerivAt.comp_fst_sub_comp_snd (q := (z, w)) h₂.hasFDerivAt).congr_fderiv (by
     ext <;> simp)
+
+/-- **The chain rule along a curve in `𝕜 × 𝕜`.** The derivative of `σ ↦ f (x σ, y σ)` is
+`x′ ∂₁f + y′ ∂₂f`, with the partial derivatives those of the slices through `(x t, y t)`. -/
+theorem _root_.DifferentiableAt.deriv_comp_prodMk {f : 𝕜 × 𝕜 → G} {x y : 𝕜 → 𝕜}
+    {t : 𝕜} (hf : DifferentiableAt 𝕜 f (x t, y t))
+    (hx : DifferentiableAt 𝕜 x t) (hy : DifferentiableAt 𝕜 y t) :
+    deriv (fun σ ↦ f (x σ, y σ)) t =
+      deriv x t • deriv (fun u ↦ f (u, y t)) (x t) +
+        deriv y t • deriv (fun v ↦ f (x t, v)) (y t) := by
+  have h : HasDerivAt (fun σ ↦ f (x σ, y σ)) (fderiv 𝕜 f (x t, y t) (deriv x t, deriv y t)) t :=
+    hf.hasFDerivAt.comp_hasDerivAt t (HasDerivAt.prodMk hx.hasDerivAt hy.hasDerivAt)
+  rw [h.deriv, fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hf]
+  simp only [fderiv_eq_smul_deriv]
 
 /-- **The chain rule along a graph.** If `f` has derivative `f'` at `(a, u a)` and `u` has
 derivative `u'` at `a`, then `fun x ↦ f (x, u x)` has derivative `f'` composed with the
