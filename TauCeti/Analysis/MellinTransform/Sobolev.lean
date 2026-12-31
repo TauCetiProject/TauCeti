@@ -139,7 +139,7 @@ protected theorem zero (r : ℕ) (c : ℝ) : MemMellinSobolev r c (0 : ℝ → E
     simp [Function.iterate_fixed (mellinDeriv_zero_right c), MellinConvergent]
 
 /-- `W^{r,1}_c` is closed under multiplication by constants. -/
-theorem const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+theorem const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
     [SMulCommClass ℂ 𝕜 E] (hg : MemMellinSobolev r c g) (a : 𝕜) : MemMellinSobolev r c (a • g) where
   contDiffOn := hg.contDiffOn.const_smul a
   locallyAbsolutelyContinuousOn :=
