@@ -225,9 +225,9 @@ end Definition
 /-! ### The case `u = 1` -/
 
 /-- The centralizer of `1` is the whole group. -/
-noncomputable def centralizerOneEquiv (G : Type*) [Group G] : centralizer {(1 : G)} ≃* G :=
-  .ofBijective (centralizer {1}).subtype
-    ⟨subtype_injective _, fun g ↦ ⟨⟨g, mem_centralizer_singleton_iff.2 (Commute.one_right g)⟩, rfl⟩⟩
+def centralizerOneEquiv (G : Type*) [Group G] : centralizer {(1 : G)} ≃* G :=
+  (MulEquiv.subgroupCongr (centralizer_eq_top_iff_subset.2
+    (Set.singleton_subset_iff.2 (one_mem (center G))))).trans topEquiv
 
 @[simp]
 theorem centralizerOneEquiv_apply {G : Type*} [Group G] (c : centralizer {(1 : G)}) :
@@ -235,8 +235,7 @@ theorem centralizerOneEquiv_apply {G : Type*} [Group G] (c : centralizer {(1 : G
 
 @[simp]
 theorem coe_centralizerOneEquiv_symm_apply {G : Type*} [Group G] (g : G) :
-    ((centralizerOneEquiv G).symm g : G) = g :=
-  (centralizerOneEquiv G).apply_symm_apply g
+    ((centralizerOneEquiv G).symm g : G) = g := (rfl)
 
 section One
 
@@ -301,7 +300,6 @@ theorem generalizedDecompositionNumber_one_eq_decompositionMatrix (f : O →+* L
   refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
   rw [Representation.brauerCharacter_comp_of_injective p τ (σ i) e.toMonoidHom e.injective]
   congr 1
-  exact Subtype.ext (coe_centralizerOneEquiv_symm_apply _)
 
 end One
 

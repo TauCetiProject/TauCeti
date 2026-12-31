@@ -198,16 +198,6 @@ variable {k : Type u} {L : Type w} [Field k] [Field L] [CharZero L] [IsAlgClosed
   [NeZero m] [HasEnoughRootsOfUnity k m] (p : ℕ) [Fact p.Prime] [CharP k p]
   (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
 
-/-- Truncation of a function on `G` to the `p`-regular elements, as an additive map. -/
-private noncomputable def truncate (G : Type*) [Monoid G] : (G → L) →+ (G → L) where
-  toFun := Set.indicator {g | p.Coprime (orderOf g)}
-  map_zero' := Set.indicator_zero _ _
-  map_add' f f' := Set.indicator_add _ f f'
-
-omit [CharZero L] [IsAlgClosed L] [Fact p.Prime] in
-private theorem truncate_apply (G : Type*) [Monoid G] (f : G → L) :
-    truncate p G f = Set.indicator {g | p.Coprime (orderOf g)} f := (rfl)
-
 omit [IsAlgClosed L] [CharZero L] [Fact p.Prime] in
 /-- Truncation to the `p`-regular elements commutes with induction. -/
 private theorem indicator_indClassFun {G : Type*} [Group G] [Finite G] (S : Subgroup G)
@@ -245,7 +235,8 @@ private theorem indicator_mem_virtualBrauerCharacters_aux {G : Type w} [Group G]
     ClassFunction.indVirtualCharacters_eq_indCharacterSpanInt
       (fun E _ ↦ isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))] at hf
   refine (ClassFunction.indCharacterSpanInt_le_iff
-    (H := (virtualBrauerCharacters p τ G).comap (truncate p G))).mpr (fun E hE d ρ hρ ↦ ?_) hf
+    (H := (virtualBrauerCharacters p τ G).comap
+      (Set.indicatorHom L {g : G | p.Coprime (orderOf g)}))).mpr (fun E hE d ρ hρ ↦ ?_) hf
   have : Group.IsNilpotent E := hE.isNilpotent
   have : CategoryTheory.Simple (FDRep.of ρ) := FDRep.simple_of_of_isIrreducible ρ
   obtain ⟨D, χ, hχ⟩ := (FDRep.of ρ).exists_character_eq_indClassFun_of_isNilpotent
@@ -257,7 +248,9 @@ private theorem indicator_mem_virtualBrauerCharacters_aux {G : Type w} [Group G]
       G → L) = E.indClassFun (D.indClassFun fun h ↦ (χ h : L)) := by
     rw [← hρχ]
     exact funext (Subgroup.indClassFunction_apply E (ClassFunction.ofCharacter ρ))
-  rw [AddSubgroup.mem_comap, hInd, truncate_apply, indicator_indClassFun, indicator_indClassFun]
+  rw [AddSubgroup.mem_comap, hInd]
+  change Set.indicator {g | p.Coprime (orderOf g)} _ ∈ _
+  rw [indicator_indClassFun, indicator_indClassFun]
   refine indClassFun_mem_virtualBrauerCharacters (k := k) hdvd E
     (indClassFun_mem_virtualBrauerCharacters (k := k) (hsub hdvd E) D ?_)
   -- On the `p`-regular elements the linear character is the lift of one with values in `k`.
