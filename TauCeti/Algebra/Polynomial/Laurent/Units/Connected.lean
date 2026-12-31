@@ -9,6 +9,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Units
 public import TauCeti.Algebra.Polynomial.Laurent.Units
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.Connected.Clopen
+import TauCeti.Algebra.Group.Prod
 import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -125,10 +126,7 @@ theorem val_unitsMulEquiv_symm_apply (x : Rˣ × Multiplicative ℤ) :
     ((unitsMulEquiv R).symm x : R[T;T⁻¹]) = C (x.1 : R) * T x.2.toAdd := by
   rw [unitsMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, MulEquiv.ofBijective_apply,
     AddMonoidAlgebra.coe_unitsSingle]
-  -- `MulEquiv.prodCongr` has no evaluation lemma, so unfold it to `Equiv.prodCongr`.
-  simp only [MulEquiv.prodCongr, MulEquiv.toEquiv_eq_coe, MulEquiv.symm_mk, Equiv.prodCongr_symm,
-    MulEquiv.coe_mk, Equiv.prodCongr_apply, MulEquiv.coe_toEquiv_symm, MulEquiv.refl_symm,
-    MulEquiv.coe_refl, Prod.map_fst, Prod.map_snd, id_eq,
+  rw [MulEquiv.prodCongr_symm, MulEquiv.prodCongr_apply, MulEquiv.refl_symm, MulEquiv.refl_apply,
     AddEquiv.toMultiplicative_apply_symm_apply, AddEquiv.symm_symm, toAdd_ofAdd,
     val_toAddUnits_apply, single_eq_C_mul_T]
 

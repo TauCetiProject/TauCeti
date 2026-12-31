@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.PowerClassGroup.Int
 public import TauCeti.Algebra.Polynomial.Laurent.Units.Connected
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # Power classes of units of Laurent polynomials
@@ -54,8 +55,7 @@ theorem powerClassUnitsMulEquiv_mk_apply (u : (R[T;T⁻¹])ˣ) :
     TauCeti.powerClassCongr_mk, TauCeti.powerClassProdMulEquiv_mk]
   have h := TauCeti.powerClassIntMulEquiv_mk n (unitsMulEquiv R u).2.toAdd
   rw [ofAdd_toAdd] at h
-  -- `MulEquiv.prodCongr` has no evaluation lemma: it acts componentwise by definition.
-  exact Prod.ext rfl h
+  rw [MulEquiv.prodCongr_apply, MulEquiv.refl_apply, h]
 
 /-- The class of the unit `C r * T m` is the pair of the class of `r` and `m mod n`. -/
 @[simp]
