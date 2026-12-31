@@ -311,9 +311,9 @@ theorem translationHom_surjective (hL : L.IsUnimodular) (hE : (E).IsEven) :
       rw [negPairingOnOrthogonalProdWeightedPairing_apply, hw]⟩
   exact ⟨g, hg⟩
 
-/-- The translations fixing every component are those whose translation functional lies in the
-image of `b : R → R^*`, `b(η)(κ) = -(η · κ)`, when `δ` has a partner `e` with `e · δ = 1` and
-`E` is even. -/
+/-- The translation functionals of the translations fixing every component are exactly the image
+of `b : R → R^*`, `b(η)(κ) = -(η · κ)`, when `δ` has a partner `e` with `e · δ = 1` and `E` is
+even. -/
 theorem exists_translationHom_eq_and_rotationHom_eq_one_iff (hS : Nonempty C.Splitting)
     (hE : (E).IsEven) (f : Module.Dual ℤ C.isotropicQuotientOrthogonal) :
     (∃ g : C.translationSubgroup, C.translationHom g = .ofAdd f ∧ C.rotationHom g = 1) ↔
