@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
+import TauCeti.MeasureTheory.Integral.Bochner.Fiberwise
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
@@ -33,8 +34,14 @@ The last integral is the integral of `f` against the orbital measure
 automatically unimodular. One may take `H = G_γ`, with `c = 1`; in the trace formula for a
 reductive group, `H` is the group of adelic points of the identity component of the centralizer.
 
+A sum over all elements of a set of conjugacy classes is grouped into such sums over one class by
+`MeasureTheory.hasSum_integral_tsum_conjugatesOf`.
+
 ## Main results
 
+* `MeasureTheory.hasSum_integral_tsum_conjugatesOf`: an absolutely convergent integral of a sum over
+  the elements of a set of conjugacy classes is the sum over the classes of the integrals of the
+  sums over one class.
 * `MonoidHom.integral_tsum_conjugatesOf_eq_integral_map_centralizer`: unfolding of the sum over a
   conjugacy class of a group embedded in `G` with discrete image.
 * `Subgroup.integral_tsum_conjugatesOf_eq_integral_inf_centralizer`: the case of a discrete subgroup
@@ -52,7 +59,9 @@ The unfolding step `MonoidHom.integral_tsum_conjugatesOf_eq_integral_map_central
 from `New.Space.orbitalIntegral_unfold` in
 `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). The grouping by conjugacy class,
+`MeasureTheory.hasSum_integral_tsum_conjugatesOf`, is adapted from `New.Space.hasSum_classIntegral`
+in the same file.
 -/
 
 public section
@@ -60,6 +69,30 @@ public section
 open MeasureTheory Measure MulAction Set
 
 open scoped ENNReal
+
+/-- **Grouping by conjugacy class.** Let `C` be a set of conjugacy classes of a countable monoid
+`Λ`, with a representative `γ c` of each class `c ∈ C`, and let `F δ`, for `δ` in one of these
+classes, be a.e. strongly measurable functions on a measure space. If the sum of `‖F δ x‖` over the
+elements `δ` of the classes in `C` has finite integral, then the integral of the sum of `F δ x` over
+these `δ` is the unconditionally convergent sum over `c ∈ C` of the integrals of the sums of `F δ x`
+over the conjugates `δ` of `γ c`. -/
+theorem MeasureTheory.hasSum_integral_tsum_conjugatesOf {Λ X E : Type*} [Monoid Λ] [Countable Λ]
+    [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup E] [NormedSpace ℝ E] {F : Λ → X → E}
+    {C : Set (ConjClasses Λ)} {γ : C → Λ} (hγ : ∀ c, ConjClasses.mk (γ c) = c)
+    (hF : ∀ δ, ConjClasses.mk δ ∈ C → AEStronglyMeasurable (F δ) μ)
+    (h_fin : ∫⁻ x, ∑' δ : ConjClasses.mk ⁻¹' C, ‖F δ x‖ₑ ∂μ ≠ ∞) :
+    HasSum (fun c ↦ ∫ x, ∑' δ : conjugatesOf (γ c), F δ x ∂μ)
+      (∫ x, ∑' δ : ConjClasses.mk ⁻¹' C, F δ x ∂μ) := by
+  refine (hasSum_integral_tsum_fiberwise_of_lintegral_tsum_enorm_ne_top
+    (C.restrictPreimage ConjClasses.mk) (fun δ ↦ hF δ δ.property) h_fin).congr_fun fun c ↦ ?_
+  -- the conjugates of `γ c` are the elements of the class `c`
+  have h_class : conjugatesOf (γ c) =
+      Subtype.val '' (C.restrictPreimage ConjClasses.mk ⁻¹' {c}) := by
+    ext δ
+    rw [conjugatesOf, mem_ofPred_eq, ← ConjClasses.mk_eq_mk_iff_isConj, hγ, eq_comm]
+    simp +contextual [Subtype.ext_iff]
+  exact integral_congr_ae <| .of_forall fun x ↦ (tsum_congr_set_coe (F · x) h_class).trans <|
+    tsum_image (F · x) Subtype.val_injective.injOn
 
 /-- **Unfolding over a conjugacy class of an embedded group.** Let `φ : Λ → G` be an injective
 homomorphism with discrete image, and let `γ ∈ Λ` have centralizer `Λ_γ` in `Λ`. If the sum of

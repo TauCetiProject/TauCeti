@@ -16,6 +16,7 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -194,18 +195,13 @@ theorem compactSpace_quotient_subgroupOf_of_le_centralizer [DiscreteTopology Γ]
   refine QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hD
     (eq_univ_of_forall fun h ↦ ?_)
   obtain ⟨δ, hδ, c, hc, hh : δ * c = h⟩ := hΓC.ge (mem_univ (h : G))
-  have hhγ : (h : G) * γ * (h : G)⁻¹ = γ :=
-    mul_inv_eq_of_eq_mul (mem_centralizer_singleton_iff.1 (hHγ h.property))
-  have hconj : δ⁻¹ * γ * δ = c * γ * c⁻¹ := by
-    calc δ⁻¹ * γ * δ = δ⁻¹ * (h * γ * (h : G)⁻¹) * δ := by rw [hhγ]
-      _ = c * γ * c⁻¹ := by rw [← hh]; group
+  have hconj : δ⁻¹ * γ * δ = c * γ * c⁻¹ :=
+    mul_mem_centralizer_singleton_iff.1 (hh ▸ hHγ h.property)
   let z : Z := ⟨δ⁻¹ * γ * δ, ⟨⟨δ, hδ⟩, rfl⟩,
     hconj ▸ mul_mem_mul (mul_mem_mul hc rfl) (inv_mem_inv.2 hc)⟩
-  have hs : r z * δ⁻¹ ∈ S := by
-    refine ⟨Γ.mul_mem (r z).property (Γ.inv_mem hδ), mem_centralizer_singleton_iff.2 ?_⟩
-    have hrz : (r z : G)⁻¹ * γ * r z = δ⁻¹ * γ * δ := hr z
-    calc r z * δ⁻¹ * γ = r z * (δ⁻¹ * γ * δ) * δ⁻¹ := by group
-      _ = γ * (r z * δ⁻¹) := by rw [← hrz]; group
+  have hs : r z * δ⁻¹ ∈ S :=
+    ⟨Γ.mul_mem (r z).property (Γ.inv_mem hδ),
+      mul_mem_centralizer_singleton_iff.2 (by rw [inv_inv]; exact hr z)⟩
   obtain ⟨η, hη⟩ := QuotientGroup.mk_out_eq_mul (H.subgroupOf S) ⟨_, hs⟩
   refine ⟨⟨(η : S), η.property⟩, (η : S).property.1, ⟨(η : S), η.property⟩⁻¹ * h, ?_,
     mul_inv_cancel_left _ _⟩

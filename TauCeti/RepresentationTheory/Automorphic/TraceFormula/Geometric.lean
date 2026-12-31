@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.ConjugacyClass
 public import TauCeti.RepresentationTheory.Automorphic.Kernel
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
-import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
@@ -46,9 +45,9 @@ and grouping the terms by conjugacy class.
 * J. Arthur, *An introduction to the trace formula*, in: Harmonic analysis, the trace formula, and
   Shimura varieties, Clay Math. Proc. 4 (2005), §1, (1.1)–(1.3).
 
-The proofs of finiteness and of the grouping by conjugacy class follow
-`TauCeti.FramedHermitianSpace.lintegral_tsum_enorm_kernelTerm_lt_top` and
-`TauCeti.FramedHermitianSpace.hasSum_orbitalIntegral`, which are adapted from
+The proof of finiteness follows
+`TauCeti.FramedHermitianSpace.lintegral_tsum_enorm_kernelTerm_lt_top`, and the grouping by conjugacy
+class is `MeasureTheory.hasSum_integral_tsum_conjugatesOf`. These are adapted from
 `New.Space.lintegral_tsum_polyTerm_lt_top` and `New.Space.hasSum_classIntegral` in
 `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
@@ -119,17 +118,15 @@ theorem hasSum_orbitalIntegral_integral_automorphicKernel_diag (hf : Continuous 
     rw [← Γ.quotientMeasure_count_eq μ ν,
       integral_quotientMeasure h_cont.aestronglyMeasurable]
     simp only [automorphicKernel_mk]
-  have h_sum : HasSum (fun δ : Γ ↦ ∫ x, f (x⁻¹ * δ * x) ∂Γ.cutoffMeasure μ)
-      (∫ x, Γ.automorphicKernel f x x ∂ν) :=
-    h_diag ▸ hasSum_integral_of_lintegral_tsum_enorm_ne_top
-      (fun δ ↦ Continuous.aestronglyMeasurable (by fun_prop)) h_fin.ne
   -- group the elements of `Γ` by conjugacy class
-  refine ((Equiv.sigmaFiberEquiv ConjClasses.mk).hasSum_iff.2 h_sum).sigma fun c ↦ ?_
-  have h_class : {δ : Γ | ConjClasses.mk δ = c} = conjugatesOf (γ c) := by
-    -- `conjugatesOf a` is by definition the set of `δ` with `IsConj a δ`
-    have h : {δ : Γ | ConjClasses.mk δ = ConjClasses.mk (γ c)} = conjugatesOf (γ c) :=
-      Set.ext fun _ ↦ ConjClasses.mk_eq_mk_iff_isConj.trans isConj_comm
-    rw [← h, hγ c]
+  have h_sum := hasSum_integral_tsum_conjugatesOf (μ := Γ.cutoffMeasure μ) (C := univ)
+    (F := fun (δ : Γ) x ↦ f (x⁻¹ * δ * x)) (γ := fun c ↦ γ c) (fun c ↦ hγ c)
+    (fun δ _ ↦ Continuous.aestronglyMeasurable (by fun_prop))
+    (by simpa only [preimage_univ, fun x ↦ tsum_univ fun δ : Γ ↦ ‖f (x⁻¹ * δ * x)‖ₑ]
+      using h_fin.ne)
+  simp only [preimage_univ, fun x ↦ tsum_univ fun δ : Γ ↦ f (x⁻¹ * δ * x)] at h_sum
+  rw [h_diag]
+  refine ((Equiv.Set.univ _).symm.hasSum_iff.2 h_sum).congr_fun fun c ↦ ?_
   have h_fin_class :
       ∫⁻ x, ∑' δ : conjugatesOf (γ c), ‖f (x⁻¹ * δ * x)‖ₑ ∂Γ.cutoffMeasure μ < ∞ :=
     (lintegral_mono fun x ↦ tsum_comp_le_tsum_of_injective Subtype.val_injective
@@ -139,11 +136,8 @@ theorem hasSum_orbitalIntegral_integral_automorphicKernel_diag (hf : Continuous 
   have := (hH c).isClosedEmbedding_subtypeVal.locallyCompactSpace
   have := Γ.compactSpace_quotient_subgroupOf_of_le_centralizer (γ c).property (hH c) (hHγ c)
   have := (Γ.subgroupOf (H c)).isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := η c)
-  rw [← Γ.integral_tsum_conjugatesOf_eq_smul_integral_orbitalMeasure μ hf.measurable (γ c)
-    h_fin_class (hH c) (hHγ c) (η c), ← h_class]
-  rw [← h_class] at h_fin_class
-  exact hasSum_integral_of_lintegral_tsum_enorm_ne_top
-      (fun δ ↦ Continuous.aestronglyMeasurable (by fun_prop)) h_fin_class.ne
+  exact (Γ.integral_tsum_conjugatesOf_eq_smul_integral_orbitalMeasure μ hf.measurable (γ c)
+    h_fin_class (hH c) (hHγ c) (η c)).symm
 
 /-- **The geometric side, for full centralizers.** The integral of the automorphic kernel of `f`
 over the diagonal of the compact space `Γ \ G` is the unconditionally convergent sum over the

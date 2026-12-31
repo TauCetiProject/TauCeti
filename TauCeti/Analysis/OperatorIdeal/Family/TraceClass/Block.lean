@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Amplification
+public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 import TauCeti.Analysis.InnerProductSpace.HilbertSum
 
@@ -24,9 +25,9 @@ trace-class operators are stable under composition with bounded operators on bot
 (`ContinuousLinearMap.comp_comp_mem_traceClass`).
 
 If `E` is the Hilbert sum of an arbitrary family of Hilbert spaces, the trace of `T` is likewise the
-sum of the traces of the diagonal blocks (`IsHilbertSum.hasSum_trace`). For closed subspaces that
-`T` preserves, these are the traces of the restrictions of `T`
-(`IsHilbertSum.hasSum_trace_restrict`).
+sum of the traces of the diagonal blocks, which are the compressions of `T` to the summands
+(`IsHilbertSum.hasSum_trace`). For closed subspaces that `T` preserves, these are the traces of the
+restrictions of `T` (`IsHilbertSum.hasSum_trace_restrict`).
 
 ## References
 
@@ -36,7 +37,6 @@ sum of the traces of the diagonal blocks (`IsHilbertSum.hasSum_trace`). For clos
 public section
 
 open TauCeti TauCeti.OperatorIdealFamily
-open scoped InnerProduct
 
 namespace ContinuousLinearMap
 
@@ -77,22 +77,23 @@ theorem trace_eq_sum_trace_piLpEntry [DecidableEq ι]
 end ContinuousLinearMap
 
 /-- **The trace along a Hilbert sum.** If `E` is the Hilbert sum of the spaces `F i` along the
-isometries `V i`, the traces of the diagonal blocks `(V i)† T (V i)` of a trace-class operator `T`
-on `E` sum to the trace of `T`. -/
+isometries `V i`, the traces of the compressions `(V i)† T (V i)` of a trace-class operator `T` on
+`E` sum to the trace of `T`. -/
 theorem IsHilbertSum.hasSum_trace {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [CompleteSpace E] {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)]
     [∀ i, InnerProductSpace 𝕜 (F i)] [∀ i, CompleteSpace (F i)] {V : ∀ i, F i →ₗᵢ[𝕜] E}
     (hV : IsHilbertSum 𝕜 F V) {T : E →L[𝕜] E}
     (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule) :
-    HasSum (fun i ↦ ((V i).toContinuousLinearMap† ∘L T ∘L (V i).toContinuousLinearMap).trace)
-      T.trace := by
+    HasSum (fun i ↦ (T.compression (V i).toContinuousLinearMap).trace) T.trace := by
   choose w b _ using fun i ↦ exists_hilbertBasis 𝕜 (F i)
   refine (ContinuousLinearMap.hasSum_inner_apply_trace (hV.collectedHilbertBasis b) hT).sigma
     fun i ↦ ?_
-  have h := ContinuousLinearMap.hasSum_inner_apply_trace (b i)
-    (ContinuousLinearMap.comp_comp_mem_traceClass ((V i).toContinuousLinearMap†) hT
-      (V i).toContinuousLinearMap)
-  simpa [ContinuousLinearMap.adjoint_inner_right] using h
+  have hTi : T.compression (V i).toContinuousLinearMap ∈
+      ((traceClass 𝕜).operatorGauge (F i) (F i)).finiteSubmodule := by
+    rw [ContinuousLinearMap.compression_def]
+    exact ContinuousLinearMap.comp_comp_mem_traceClass _ hT _
+  simpa [ContinuousLinearMap.inner_compression_apply, -ContinuousLinearMap.compression_apply] using
+    ContinuousLinearMap.hasSum_inner_apply_trace (b i) hTi
 
 /-- **The trace along invariant subspaces.** If a Hilbert space is the Hilbert sum of closed
 subspaces `W i` preserved by a trace-class operator `T`, the traces of the restrictions of `T` to
@@ -103,11 +104,10 @@ theorem IsHilbertSum.hasSum_trace_restrict {𝕜 E ι : Type*} [RCLike 𝕜] [No
     (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule)
     (hTW : ∀ i, ∀ x ∈ W i, T x ∈ W i) :
     HasSum (fun i ↦ (T.restrict (hTW i)).trace) T.trace := by
-  have h (i : ι) : (W i).subtypeₗᵢ.toContinuousLinearMap† ∘L T ∘L
-      (W i).subtypeₗᵢ.toContinuousLinearMap = T.restrict (hTW i) := by
-    ext1 w
-    refine ext_inner_left 𝕜 fun v ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right,
-      Submodule.coe_inner]
-    simp
+  have h (i : ι) :
+      T.compression (W i).subtypeₗᵢ.toContinuousLinearMap = T.restrict (hTW i) := by
+    ext w
+    rw [Submodule.subtypeₗᵢ_toContinuousLinearMap,
+      T.coe_compression_subtypeL_apply (W i) w (hTW i w w.property),
+      ContinuousLinearMap.coe_restrict_apply]
   simpa only [h] using hW.hasSum_trace hT
