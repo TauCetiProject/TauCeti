@@ -32,7 +32,8 @@ For each kind of instance the file proves a semantic characterization in terms o
 `satisfies_deltaCAInstance`, `satisfies_sepInstance`, together with `satisfies_setInd` and one
 lemma per basic axiom), so that arguments inside models never unpack de Bruijn formulas by hand.
 It also derives the semantic bounding helper `exists_bound_of_models_boundScheme` and the
-open-formula bounding elimination principle `bounding_of_models_sigma0kBound`.
+open-formula bounding elimination principles `bounding_of_models_sigma0kBound` and
+`bounding_of_models_pi0kBound`.
 Finally it proves the elementary relations between the systems: every model of `RCA₀` satisfies
 `Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd` (and in particular contains the universal coded
 set `codedUniv`), coded sets are closed under intersection (`exists_inter_codedSet`) and bounded
@@ -672,10 +673,12 @@ theorem exists_bound_of_models_boundScheme {Γ : ∀ {n s : ℕ}, BareFormula L2
   simp only [hP] at h
   exact h hz
 
-/-- Bounding principle for arbitrary open `Σ⁰ₖ` formulas, derived from `sigma0kBound k` by
-abstracting the finitely many occurring free number and set variables into leading parameters. -/
-theorem bounding_of_models_sigma0kBound {α β : Type*} {k n s : ℕ} (hBk : M ⊨ sigma0kBound k)
-    {ψ : BoundedFormula L2 α β (n + 2) s} (hψ : ψ.IsSigma0 k)
+/-- Helper: bounding principle for arbitrary open `IsArithLevel b k` formulas, derived from
+`boundScheme (fun φ => φ.IsArithLevel b k)` by abstracting the finitely many occurring free
+number and set variables into leading parameters. -/
+private theorem bounding_of_models_isArithLevel {α β : Type*} {b : Bool} {k n s : ℕ}
+    (hBk : M ⊨ boundScheme (fun φ => φ.IsArithLevel b k))
+    {ψ : BoundedFormula L2 α β (n + 2) s} (hψ : ψ.IsArithLevel b k)
     {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (z : N)
     (hz : ∀ x : N, L2.lt x z → ∃ y : N, ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs) :
     ∃ w : N, ∀ x : N, L2.lt x z →
@@ -687,22 +690,22 @@ theorem bounding_of_models_sigma0kBound {α β : Type*} {k n s : ℕ} (hBk : M �
   let dS : CodedSet M := Classical.choice inferInstance
   let f : α → Fin (ψ.freeVarN.card + 1) := fun a =>
     if h : a ∈ ψ.freeVarN then (eN ⟨a, h⟩).castSucc else Fin.last _
-  let g : β → Fin (ψ.freeVarS.card + 1) := fun b =>
-    if h : b ∈ ψ.freeVarS then (eS ⟨b, h⟩).castSucc else Fin.last _
+  let g : β → Fin (ψ.freeVarS.card + 1) := fun c =>
+    if h : c ∈ ψ.freeVarS then (eS ⟨c, h⟩).castSucc else Fin.last _
   let v₀ : Fin (ψ.freeVarN.card + 1) → N := Fin.snoc (fun i => v (eN.symm i).val) dN
   let V₀ : Fin (ψ.freeVarS.card + 1) → CodedSet M := Fin.snoc (fun i => V (eS.symm i).val) dS
   have hcongr : ∀ ys : Fin (n + 2) → N,
       (ψ.relabel f g).Realize M v₀ ys V₀ Xs ↔ ψ.Realize M v ys V Xs := by
     intro ys
     rw [BoundedFormula.realize_relabel]
-    refine BoundedFormula.realize_congr_freeVars (fun a ha => ?_) (fun b hb => ?_)
+    refine BoundedFormula.realize_congr_freeVars (fun a ha => ?_) (fun c hc => ?_)
     · have ha' : a ∈ ψ.freeVarN := Finset.mem_coe.mp ha
       simp [Function.comp_apply, f, ha', v₀]
-    · have hb' : b ∈ ψ.freeVarS := Finset.mem_coe.mp hb
-      simp [Function.comp_apply, g, hb', V₀]
+    · have hc' : c ∈ ψ.freeVarS := Finset.mem_coe.mp hc
+      simp [Function.comp_apply, g, hc', V₀]
   let ψ₀ : BareFormula L2 ((ψ.freeVarN.card + 1 + n) + 2) (ψ.freeVarS.card + 1 + s) :=
     (ψ.relabel f g).bindFree
-  have hψ₀ : ψ₀.IsSigma0 k := (hψ.relabel f g).bindFree
+  have hψ₀ : ψ₀.IsArithLevel b k := (hψ.relabel f g).bindFree
   have hreal : ∀ x y : N,
       ψ₀.Realize M (Fin.snoc (Fin.snoc (Fin.append v₀ xs) x) y) (Fin.append V₀ Xs) ↔
         ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs := fun x y => by
@@ -713,6 +716,26 @@ theorem bounding_of_models_sigma0kBound {α β : Type*} {k n s : ℕ} (hBk : M �
     exact (BoundedFormula.realize_bindFree (ψ.relabel f g)).trans (hcongr _)
   exact exists_bound_of_models_boundScheme hBk ψ₀ hψ₀
     (Fin.append v₀ xs) (Fin.append V₀ Xs) hreal z hz
+
+/-- Bounding principle for arbitrary open `Σ⁰ₖ` formulas, derived from `sigma0kBound k` by
+abstracting the finitely many occurring free number and set variables into leading parameters. -/
+theorem bounding_of_models_sigma0kBound {α β : Type*} {k n s : ℕ} (hBk : M ⊨ sigma0kBound k)
+    {ψ : BoundedFormula L2 α β (n + 2) s} (hψ : ψ.IsSigma0 k)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (z : N)
+    (hz : ∀ x : N, L2.lt x z → ∃ y : N, ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs) :
+    ∃ w : N, ∀ x : N, L2.lt x z →
+      ∃ y : N, L2.lt y w ∧ ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs :=
+  bounding_of_models_isArithLevel hBk hψ z hz
+
+/-- Bounding principle for arbitrary open `Π⁰ₖ` formulas, derived from `pi0kBound k` by
+abstracting the finitely many occurring free number and set variables into leading parameters. -/
+theorem bounding_of_models_pi0kBound {α β : Type*} {k n s : ℕ} (hBk : M ⊨ pi0kBound k)
+    {ψ : BoundedFormula L2 α β (n + 2) s} (hψ : ψ.IsPi0 k)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (z : N)
+    (hz : ∀ x : N, L2.lt x z → ∃ y : N, ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs) :
+    ∃ w : N, ∀ x : N, L2.lt x z →
+      ∃ y : N, L2.lt y w ∧ ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs :=
+  bounding_of_models_isArithLevel hBk hψ z hz
 
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` induction. -/
 theorem models_sigma0kInd_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kInd 0 :=
