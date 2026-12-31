@@ -27,8 +27,8 @@ horizon, fixed-set evaluations of the finite-horizon Stieltjes vector measure
 have gaps, as in `ℕ`. This supplies finite-variation integrators without assuming that the original
 path is increasing or globally BV. The open initial endpoint excludes an initial atom.
 
-The time index is a second-countable, densely ordered linear order with its order topology, in which
-closed intervals are compact, such as `ℝ` or `ℝ≥0`. Discrete indices such as `ℕ` are excluded.
+The time index is a second-countable linear order with its order topology, in which closed intervals
+are compact, such as `ℕ`, `ℝ` or `ℝ≥0`.
 
 If such an index also has a least element, then for right-continuous real paths of locally bounded
 variation the positive and negative variation parts
