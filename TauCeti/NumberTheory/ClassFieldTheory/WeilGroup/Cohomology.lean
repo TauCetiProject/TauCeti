@@ -153,7 +153,8 @@ projective module over a commutative ring `k` in which the residue characteristi
 let `χ` be the character of `Δ` with `χ F = q` and `χ τ = 1`. Then the dual of `RΓ(W_K⁰ / P, A)` is
 `RΓ(W_K⁰ / P, A^∨(χ))[2]`. -/
 def derivedDualityIsoQuotient [Module.Finite k A] [Module.Projective k A] :
-    (derivedCoefficientDual k).obj (op ((derivedCochainsFunctor k _).obj A)) ≅
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).obj
+        (op ((derivedCochainsFunctor k _).obj A)) ≅
       ((derivedCochainsFunctor k _).obj
         (Rep.twistedDual (χ.comp (quotientToTame P)) A))⟦(2 : ℤ)⟧ :=
   -- The type of the right side has the character of `W_K⁰ / P` that factors through the quotient by
@@ -186,7 +187,8 @@ variable {A} {B : Rep.{u} k (WeilDiscretization Δ ⧸ P.map (ofWild Δ))} (φ :
 @[reassoc]
 theorem derivedDualityIsoQuotient_hom_naturality [Module.Finite k A] [Module.Projective k A]
     [Module.Finite k B] [Module.Projective k B] :
-    (derivedCoefficientDual k).map ((derivedCochainsFunctor k _).map φ).op ≫
+    (derivedDual k ((singleFunctor (ModuleCat k) 0).obj (ModuleCat.of k k))).map
+        ((derivedCochainsFunctor k _).map φ).op ≫
         (derivedDualityIsoQuotient hΔ e hP p hp hF hτ A).hom =
       (derivedDualityIsoQuotient hΔ e hP p hp hF hτ B).hom ≫
         ((derivedCochainsFunctor k _).map
