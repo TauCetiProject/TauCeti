@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Y
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.FractionalBound
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Action
-public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
 public import TauCeti.RingTheory.WittVector.Ramified.Perfect
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
@@ -54,6 +54,8 @@ The last four results and the scaling of windows are for the `(π, [ϖ])`-adic t
 `R` and a bijective `q`-th power map of `R`.
 
 * `TauCeti.FarguesFontaine.isOpen_val_preimage_ramifiedSpaY` : `𝒴` is open in the adic spectrum.
+* `TauCeti.FarguesFontaine.rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow` : a window
+  of `𝒴` is a rational subset of `Spa(W_π(R), W_π(R))`.
 * `TauCeti.FarguesFontaine.iSup_ramifiedSpaYWindow` : the windows `[c ^ (-n), c ^ n]` exhaust `𝒴`,
   for `1 < c`, if `π` and `[ϖ]` are topologically nilpotent.
 * `TauCeti.FarguesFontaine.ramifiedFrobeniusHomeomorph_zpow_apply_mem_ramifiedSpaYWindow_iff` :
@@ -235,6 +237,22 @@ theorem mem_ramifiedSpaYWindow_iff {z : ramifiedSpaY π ϖ} : z ∈ ramifiedSpaY
     z.val ∈ fracPowLE (teichmuller ϖ) (algebraMap O (W R) π) r ∧
       z.val ∈ fracPowGE (teichmuller ϖ) (algebraMap O (W R) π) s :=
   Iff.rfl
+
+/-- **A window of `𝒴` is a rational subset of `Spa(W_π(R), W_π(R))`**: for `r = a / b ≠ 0` and
+`s = a' / b'` in lowest terms, the points of `𝒴` with radius between `r` and `s` form the rational
+subset with numerators `[ϖ] ^ (b + b')`, `π ^ (a + a')` and denominator `π ^ a [ϖ] ^ b'`. -/
+theorem rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow {r : ℚ≥0} (hr : r ≠ 0)
+    (s : ℚ≥0) :
+    rationalSubset (⊤ : Subring (W R))
+        (Huber.annulusNumerators (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num r.den s.num
+          s.den)
+        (Huber.annulusDenominator (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num s.den) =
+      Subtype.val '' (ramifiedSpaYWindow π ϖ r s : Set (ramifiedSpaY π ϖ)) := by
+  rw [rationalSubset_annulusNumerators _ _ _ hr]
+  ext v
+  simp only [Set.mem_ofPred_eq, Set.mem_image, SetLike.mem_coe, mem_ramifiedSpaYWindow_iff,
+    Subtype.exists, exists_and_left, exists_prop, exists_eq_right_right, mem_ramifiedSpaY_iff]
+  tauto
 
 variable (π ϖ) in
 /-- **The windows increase** with the interval of radii. -/

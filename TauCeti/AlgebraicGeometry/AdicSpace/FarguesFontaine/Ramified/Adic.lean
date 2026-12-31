@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Localization.Away.Roots
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PeriodWindow
 
 import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.IntervalRing
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.FractionalBound
 import TauCeti.RingTheory.Huber.TateGauge.Spectral.Away
 import TauCeti.RingTheory.Localization.Defs
 
@@ -60,10 +59,8 @@ affinoid subspaces.
 
 ## Main results
 
-* `TauCeti.FarguesFontaine.rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow`: a window
-  of `𝒴` is a rational subset of `Spa(W_π(R), W_π(R))`.
-* `TauCeti.FarguesFontaine.isSheafyRing_ratLoc_annulusNumerators`: its coordinate ring is a sheafy
-  Huber ring.
+* `TauCeti.FarguesFontaine.isSheafyRing_ratLoc_annulusNumerators`: the coordinate ring of a window
+  of `𝒴` is a sheafy Huber ring.
 * `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaYPreAdicSpace`: `𝒪_𝒴` is a sheaf;
   `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaYPreAdicSpace_of_bijective`: in particular for a
   bijective `q`-th power map.
@@ -98,23 +95,6 @@ variable {O : Type w} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π
   {R : Type v} [CommRing R] [Algebra O R] [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
 
 local notation "W" => RamifiedWittVector π
-
-/-! ### Windows -/
-
-/-- **A window of `𝒴` is a rational subset of `Spa(W_π(R), W_π(R))`**: for `r = a / b ≠ 0` and
-`s = a' / b'` in lowest terms, the points of `𝒴` with radius between `r` and `s` form the rational
-subset with numerators `[ϖ] ^ (b + b')`, `π ^ (a + a')` and denominator `π ^ a [ϖ] ^ b'`. -/
-theorem rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow {r : ℚ≥0} (hr : r ≠ 0)
-    (s : ℚ≥0) :
-    rationalSubset (⊤ : Subring (W R))
-        (annulusNumerators (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num r.den s.num s.den)
-        (annulusDenominator (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num s.den) =
-      Subtype.val '' (ramifiedSpaYWindow π ϖ r s : Set (ramifiedSpaY π ϖ)) := by
-  rw [rationalSubset_annulusNumerators _ _ _ hr]
-  ext v
-  simp only [Set.mem_ofPred_eq, Set.mem_image, SetLike.mem_coe, mem_ramifiedSpaYWindow_iff,
-    Subtype.exists, exists_and_left, exists_prop, exists_eq_right_right, mem_ramifiedSpaY_iff]
-  tauto
 
 variable [IsTopologicalRing (RamifiedWittVector π R)]
   (P : PairOfDefinition (RamifiedWittVector π R))
