@@ -159,7 +159,7 @@ theorem apply_apply_congr
     (T : AdjointableMap C(B, ℂ) (ContinuousSection ℂ F E) (ContinuousSection ℂ F' E'))
     {s t : ContinuousSection ℂ F E} {x : B} (h : s x = t x) : T s x = T t x :=
   sub_eq_zero.1 <| norm_le_zero_iff.1 <| by
-    simpa [ContinuousSection.sub_apply, h] using T.norm_apply_apply_le (s - t) x
+    simpa [sub_apply, h] using T.norm_apply_apply_le (s - t) x
 
 variable [CompletelyRegularSpace B]
   (T : AdjointableMap C(B, ℂ) (ContinuousSection ℂ F E) (ContinuousSection ℂ F' E'))
@@ -173,10 +173,10 @@ def fiberMap (x : B) : E x →L[ℂ] E' x :=
   LinearMap.mkContinuous
     { toFun v := T (ContinuousSection.exists_apply_eq (F := F) ℂ v).choose x
       map_add' v w := by
-        rw [← ContinuousSection.add_apply, ← map_add]
+        rw [← add_apply, ← map_add]
         exact T.apply_apply_congr (by simp [hs])
       map_smul' c v := by
-        rw [RingHom.id_apply, ← ContinuousSection.smul_apply, ← map_smul]
+        rw [RingHom.id_apply, ← smul_apply, ← map_smul]
         exact T.apply_apply_congr (by simp [hs]) } ‖T‖
     fun v ↦ (T.norm_apply_apply_le _ x).trans_eq (by rw [hs])
 

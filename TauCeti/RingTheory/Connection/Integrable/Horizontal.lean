@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.Connection.DeRham
 public import TauCeti.RingTheory.Connection.Quotient
 public import TauCeti.RingTheory.Connection.Submodule
+import Mathlib.LinearAlgebra.ExteriorAlgebra.Grading
 
 /-!
 # Integrability along horizontal maps
 
 Horizontal maps commute with curvature. Hence integrability, the vanishing of the curvature form,
 passes from the source of a surjective horizontal map to its target, and from the target of a
-horizontal map `f : M →ₗ[A] N` to its source if `M ⊗ ⋀Ω → N ⊗ ⋀Ω` is injective, for example if
-`f` is injective and `⋀Ω` is flat. So quotients of an integrable connection are integrable, and so
-are horizontal submodules when `⋀Ω` is flat.
+horizontal map `f : M →ₗ[A] N` to its source if `M ⊗ ⋀²Ω → N ⊗ ⋀²Ω` is injective, for example if
+`f` is injective and `⋀²Ω` is flat. So quotients of an integrable connection are integrable, and so
+are horizontal submodules when `⋀²Ω` is flat.
 
 For `TauCeti.ModuleConnection.IsFlat`, which only tests the curvature on pairs of derivations, the
 statement on surjective maps is `TauCeti.ModuleConnection.IsHorizontal.isFlat_of_surjective`. It
@@ -63,17 +63,39 @@ theorem IsHorizontal.isIntegrable_of_surjective {f : M →ₗ[A] N} (hf : c.IsHo
   obtain ⟨m, rfl⟩ := hs n
   rw [← hf.rTensor_curvature, hc, map_zero]
 
-/-- The source of a horizontal map `f` to an integrable connection is integrable if `f ⊗ ⋀Ω` is
-injective, for example if `f` is the inclusion of a direct summand. -/
+/-- The source of a horizontal map to an integrable connection is integrable if tensoring the map
+with the second exterior power of `Ω` is injective. -/
 theorem IsHorizontal.isIntegrable_of_rTensor_injective {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f)
-    (hi : Function.Injective (f.rTensor (ExteriorAlgebra A Ω))) (hc' : c'.IsIntegrable hD) :
+    (hi : Function.Injective (f.rTensor (⋀[A]^2 Ω))) (hc' : c'.IsIntegrable hD) :
     c.IsIntegrable hD := by
   rw [isIntegrable_iff] at hc' ⊢
-  exact fun m ↦ hi (by rw [hf.rTensor_curvature, hc', map_zero])
+  intro m
+  obtain ⟨y, hy⟩ := c.curvature_mem_range_lTensor_exteriorPower hD m
+  have hfzero : f.rTensor (ExteriorAlgebra A Ω) (((⋀[A]^2 Ω).subtype.lTensor M) y) = 0 := by
+    rw [hy, hf.rTensor_curvature, hc']
+  have hn : (ExteriorAlgebra.toExteriorPower A Ω 2).lTensor N ∘ₗ
+      f.rTensor (ExteriorAlgebra A Ω) ∘ₗ ((⋀[A]^2 Ω).subtype.lTensor M) =
+        f.rTensor (⋀[A]^2 Ω) := by
+    rw [LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
+      ← LinearMap.comp_assoc, ← LinearMap.lTensor_comp]
+    have hp : ExteriorAlgebra.toExteriorPower A Ω 2 ∘ₗ (⋀[A]^2 Ω).subtype = LinearMap.id := by
+      apply LinearMap.ext
+      intro x
+      simpa only [LinearMap.comp_apply, LinearMap.id_coe, id_eq, Submodule.subtype_apply] using
+        (ExteriorAlgebra.toExteriorPower_coe A Ω 2 x)
+    simp [hp, LinearMap.rTensor_def]
+  have hfy : f.rTensor (⋀[A]^2 Ω) y = 0 := by
+    have hproj := congrArg ((ExteriorAlgebra.toExteriorPower A Ω 2).lTensor N) hfzero
+    calc
+      _ = ((ExteriorAlgebra.toExteriorPower A Ω 2).lTensor N ∘ₗ
+          f.rTensor (ExteriorAlgebra A Ω) ∘ₗ ((⋀[A]^2 Ω).subtype.lTensor M)) y := by rw [hn]
+      _ = 0 := by simpa only [LinearMap.comp_apply, map_zero] using hproj
+  have hyzero : y = 0 := hi (by simpa only [map_zero] using hfy)
+  rw [← hy, hyzero, map_zero]
 
 /-- The source of an injective horizontal map to an integrable connection is integrable if the
-exterior algebra of `Ω` is flat, for example if `Ω` is projective. -/
-theorem IsHorizontal.isIntegrable_of_injective [Module.Flat A (ExteriorAlgebra A Ω)]
+second exterior power of `Ω` is flat. -/
+theorem IsHorizontal.isIntegrable_of_injective [Module.Flat A (⋀[A]^2 Ω)]
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (hi : Function.Injective f)
     (hc' : c'.IsIntegrable hD) : c.IsIntegrable hD :=
   hf.isIntegrable_of_rTensor_injective (Module.Flat.rTensor_preserves_injective_linearMap f hi) hc'
@@ -88,17 +110,17 @@ theorem IsIntegrable.quotient (hc : c.IsIntegrable hD) (P : Submodule A M)
     (hP : ∀ m ∈ P, P.mkQ.rTensor Ω (c m) = 0) : (c.quotient P hP).IsIntegrable hD :=
   (c.isHorizontal_mkQ P hP).isIntegrable_of_surjective P.mkQ_surjective hc
 
-/-- A horizontal submodule of an integrable connection is integrable when `P ⊗ ⋀Ω → M ⊗ ⋀Ω` is
-injective. -/
+/-- A horizontal submodule of an integrable connection is integrable when
+`P ⊗ ⋀²Ω → M ⊗ ⋀²Ω` is injective. -/
 theorem IsIntegrable.restrict_of_rTensor_injective (hc : c.IsIntegrable hD) (P : Submodule A M)
     (hP : Function.Injective (P.subtype.rTensor Ω))
     (h : ∀ m ∈ P, c m ∈ LinearMap.range (P.subtype.rTensor Ω))
-    (hPext : Function.Injective (P.subtype.rTensor (ExteriorAlgebra A Ω))) :
+    (hPext : Function.Injective (P.subtype.rTensor (⋀[A]^2 Ω))) :
     (c.restrict P hP h).IsIntegrable hD :=
   (isHorizontal_subtype_restrict hP h).isIntegrable_of_rTensor_injective hPext hc
 
-/-- A horizontal submodule of an integrable connection is integrable when `⋀Ω` is flat. -/
-theorem IsIntegrable.restrict [Module.Flat A (ExteriorAlgebra A Ω)] (hc : c.IsIntegrable hD)
+/-- A horizontal submodule of an integrable connection is integrable when `⋀²Ω` is flat. -/
+theorem IsIntegrable.restrict [Module.Flat A (⋀[A]^2 Ω)] (hc : c.IsIntegrable hD)
     (P : Submodule A M) (hP : Function.Injective (P.subtype.rTensor Ω))
     (h : ∀ m ∈ P, c m ∈ LinearMap.range (P.subtype.rTensor Ω)) :
     (c.restrict P hP h).IsIntegrable hD :=
@@ -106,19 +128,19 @@ theorem IsIntegrable.restrict [Module.Flat A (ExteriorAlgebra A Ω)] (hc : c.IsI
 
 omit [Module R N] [IsScalarTower R A N] in
 /-- The kernel connection of a horizontal map out of an integrable connection is integrable when
-`(ker f) ⊗ ⋀Ω → M ⊗ ⋀Ω` is injective. -/
+`(ker f) ⊗ ⋀²Ω → M ⊗ ⋀²Ω` is injective. -/
 theorem IsIntegrable.kerConnection_of_rTensor_injective (hc : c.IsIntegrable hD) {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f)
     (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
     (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω))
-    (hkext : Function.Injective ((LinearMap.ker f).subtype.rTensor (ExteriorAlgebra A Ω))) :
+    (hkext : Function.Injective ((LinearMap.ker f).subtype.rTensor (⋀[A]^2 Ω))) :
     (hf.kerConnection hr hk).IsIntegrable hD :=
   (hf.isHorizontal_subtype_kerConnection hr hk).isIntegrable_of_rTensor_injective hkext hc
 
 omit [Module R N] [IsScalarTower R A N] in
 /-- The kernel connection of a horizontal map out of an integrable connection is integrable when
-`⋀Ω` is flat. -/
-theorem IsIntegrable.kerConnection [Module.Flat A (ExteriorAlgebra A Ω)] (hc : c.IsIntegrable hD)
+`⋀²Ω` is flat. -/
+theorem IsIntegrable.kerConnection [Module.Flat A (⋀[A]^2 Ω)] (hc : c.IsIntegrable hD)
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f)
     (hr : Function.Injective ((LinearMap.range f).subtype.rTensor Ω))
     (hk : Function.Injective ((LinearMap.ker f).subtype.rTensor Ω)) :

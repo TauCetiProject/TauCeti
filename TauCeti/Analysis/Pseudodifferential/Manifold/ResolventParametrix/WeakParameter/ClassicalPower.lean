@@ -136,8 +136,8 @@ theorem exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_com
                   ((ψ i).contDiff.smul contDiff_const))).comp
                     (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).eval
                       (-(t : ℂ)⁻¹)))
-              (fun i ↦ (hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp (ψ i).contDiff
-                (ψ i).hasCompactSupport _ _).inclusion (by linarith)) s ∘L Q) =
+              (fun i ↦ ((hasCompactSpatialSupport_ofSymbol_ofSpatial_comp (ψ i).contDiff
+                (ψ i).hasCompactSupport _).eval _).inclusion (by linarith)) s ∘L Q) =
           P ∘L (chartSobolevInclusion he φ (by nlinarith : s - m' ≤ s - (0 - d * σ)) ∘L
               chartSobolevQuantization he φ θ φ' (fun i ↦ (c i).toSymbol) hc s -
             chartSobolevInclusion he φ
@@ -186,7 +186,8 @@ theorem exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_com
   have hmd0 : (0 + 0 : ℝ) - d ≤ m' := by linarith
   -- Move the integral through the chart quantization.
   refine (comp_chartSobolevQuantization_balakrishnanIntegral_comp he φ θ φ' hR hσ0 hσ1 hdecay
-    hm0 hmd0 K hBK s P Q).symm.trans ?_
+    hm0 hmd0
+    (fun i ↦ hasCompactSpatialSupport_iff.2 ⟨K i, (K i).isCompact, hBK i⟩) s P Q).symm.trans ?_
   -- In each chart, the Balakrishnan integral of `ψᵢ Bₙ,ᵢ` is `cᵢ - gₙ,ᵢ`.
   congr 3
   exact funext fun i ↦ Symbol.ext (funext fun q ↦ by

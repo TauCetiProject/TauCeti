@@ -44,6 +44,8 @@ determinant, over coefficient rings with nilpotents.
 On a finite projective module, nilpotence of `f` alone makes `det (1 - X f)` a unit polynomial
 (`LinearMap.isUnit_projectiveCharpolyRev_of_isNilpotent`), hence equal to `1` over a reduced ring
 (`LinearMap.projectiveCharpolyRev_eq_one_of_isNilpotent`), without assuming the module free.
+A unipotent endomorphism then has determinant `1`
+(`LinearMap.projectiveDet_eq_one_of_isNilpotent_sub_one`).
 Thus, over a reduced ring, a nilpotent summand contributes nothing to a Fredholm determinant.
 
 Conversely, over any commutative ring, the Cayley–Hamilton theorem turns a characteristic
@@ -157,6 +159,19 @@ theorem det_eq_one_of_isNilpotent_sub_one {R M : Type*} [CommRing R] [IsReduced 
   have := Module.Free.of_det_ne_one hd
   have hn : IsNilpotent (f - (1 : R) • 1) := by simpa using hf
   exact hd ((det_eq_pow_of_isNilpotent_sub_smul f 1 hn).trans (one_pow _))
+
+/-- Over a reduced commutative ring, a unipotent matrix has determinant one. -/
+theorem _root_.Matrix.det_eq_one_of_isNilpotent_sub_one {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] [IsReduced R] {A : Matrix ι ι R} (hA : IsNilpotent (A - 1)) :
+    A.det = 1 := by
+  have hlin : Matrix.toLinAlgEquiv' A = A.mulVecLin := by
+    apply LinearMap.ext
+    intro v
+    simp only [Matrix.toLinAlgEquiv'_apply, Matrix.mulVecLin_apply]
+  have h := hA.map Matrix.toLinAlgEquiv'
+  rw [map_sub, map_one, hlin] at h
+  rw [← Matrix.det_mulVecLin]
+  exact LinearMap.det_eq_one_of_isNilpotent_sub_one h
 
 section Free
 
@@ -272,6 +287,14 @@ theorem projectiveCharpolyRev_eq_one_of_isNilpotent [IsReduced R] {f : Module.En
   · simp
   · simpa [coeff_one] using (hnil (k + 1) k.succ_ne_zero).eq_zero
 
+/-- Over a reduced ring, a unipotent endomorphism of a finite projective module has determinant
+`1`. This is `LinearMap.det_eq_one_of_isNilpotent_sub_one` for `LinearMap.projectiveDet`, which
+also sees modules without a basis. -/
+theorem projectiveDet_eq_one_of_isNilpotent_sub_one [IsReduced R] {f : Module.End R M}
+    (hf : IsNilpotent (f - 1)) : projectiveDet f = 1 := by
+  rw [← sub_sub_cancel 1 f, ← eval_one_projectiveCharpolyRev,
+    projectiveCharpolyRev_eq_one_of_isNilpotent (neg_sub f 1 ▸ hf.neg), eval_one]
+
 /-- **Constant rank from a unit Taylor coefficient.** Let `f - μ • 1` be nilpotent with
 `μ a = 1`. If the Taylor coefficient of order `h` at `a` of `det (1 - X f)` is a unit, then `M`
 has rank `h` at every point of `Spec R`. -/
@@ -348,3 +371,11 @@ theorem projectiveCharpolyRev_eq_pow_of_isNilpotent_sub_smul_of_isUnit (f : Modu
 end CommRing
 
 end LinearMap
+
+/-- Over a reduced commutative ring, a nilpotent matrix has reversed characteristic
+polynomial `1`. -/
+theorem Matrix.charpolyRev_eq_one_of_isNilpotent {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] [IsReduced R] {A : Matrix ι ι R} (hA : IsNilpotent A) : A.charpolyRev = 1 := by
+  simpa only [LinearMap.projectiveCharpolyRev_eq_charpolyRev (Pi.basisFun R ι),
+    LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin] using
+    LinearMap.projectiveCharpolyRev_eq_one_of_isNilpotent (A.isNilpotent_mulVecLin_iff.2 hA)

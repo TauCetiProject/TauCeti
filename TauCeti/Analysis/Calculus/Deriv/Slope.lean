@@ -52,6 +52,9 @@ Comparing the slopes of two curves leaving a common point with the same right de
 that they do not separate linearly: their distance is `o(s - t)` at parameter `s`.
 
 A negative right derivative at `x` forces nearby values to the right to lie strictly below `f x`.
+So an antitone function with negative derivative at `a` takes values close to `f a` only near `a`
+(`Antitone.comap_nhds_le_nhds_of_hasDerivAt_neg`), and likewise for a monotone function with
+positive derivative (`Monotone.comap_nhds_le_nhds_of_hasDerivAt_pos`).
 
 A curve `c : 𝕜 → X` in a topological vector space whose difference quotients converge at `t` is
 continuous at `t`, since `c s - c t = (s - t) • slope c t s` and `s - t → 0`. In a normed space
@@ -311,6 +314,28 @@ theorem HasDerivWithinAt.eventually_lt_of_neg {f : ℝ → ℝ} {a x : ℝ}
     with t ht hxt
   rw [slope_def_field, div_lt_iff₀ (sub_pos.mpr hxt), zero_mul] at ht
   exact sub_neg.mp ht
+
+/-- **An antitone function passes close to a value only at nearby points.** If `g : ℝ → ℝ` is
+antitone and has negative derivative at `a`, then `g x → g a` forces `x → a`. -/
+theorem Antitone.comap_nhds_le_nhds_of_hasDerivAt_neg {g : ℝ → ℝ} {g' a : ℝ} (hg : Antitone g)
+    (hd : HasDerivAt g g' a) (hg' : g' < 0) : comap g (𝓝 (g a)) ≤ 𝓝 a := by
+  intro S hS
+  obtain ⟨c, d, ⟨hca, had⟩, hS⟩ := mem_nhds_iff_exists_Ioo_subset.1 hS
+  obtain ⟨t₁, ht₁, hct₁⟩ :=
+    ((hd.hasDerivWithinAt.eventually_nhdsLT_lt_of_neg hg').and (Ioo_mem_nhdsLT hca)).exists
+  obtain ⟨t₂, ht₂, htd₂⟩ :=
+    ((hd.hasDerivWithinAt.eventually_lt_of_neg hg').and (Ioo_mem_nhdsGT had)).exists
+  -- A value strictly between `g t₂` and `g t₁` is taken only strictly between `t₁` and `t₂`.
+  refine mem_comap.2 ⟨Ioo (g t₂) (g t₁), Ioo_mem_nhds ht₂ ht₁, fun x hx ↦ hS ⟨?_, ?_⟩⟩
+  · exact hct₁.1.trans (lt_of_not_ge fun h ↦ hx.2.not_ge (hg h))
+  · exact (lt_of_not_ge fun h ↦ hx.1.not_ge (hg h)).trans htd₂.2
+
+/-- **A monotone function passes close to a value only at nearby points.** If `g : ℝ → ℝ` is
+monotone and has positive derivative at `a`, then `g x → g a` forces `x → a`. -/
+theorem Monotone.comap_nhds_le_nhds_of_hasDerivAt_pos {g : ℝ → ℝ} {g' a : ℝ} (hg : Monotone g)
+    (hd : HasDerivAt g g' a) (hg' : 0 < g') : comap g (𝓝 (g a)) ≤ 𝓝 a :=
+  ((comap_mono continuous_neg.continuousAt.le_comap).trans_eq comap_comap).trans <|
+    hg.neg.comap_nhds_le_nhds_of_hasDerivAt_neg hd.neg (neg_lt_zero.2 hg')
 
 /-- A function bounded above by a differentiable comparison function to the right of `t`,
 with equality at `t`, eventually has forward slopes below any strict upper bound on the

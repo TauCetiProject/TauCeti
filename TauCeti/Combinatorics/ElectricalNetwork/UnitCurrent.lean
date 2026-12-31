@@ -29,7 +29,7 @@ The proof writes the voltage at `x` as the weight of the forests rooted at `{a, 
 `a` over the weight of the spanning trees
 (`TauCeti.ElectricalNetwork.voltage_eq_sum_rootedForests_div`). The current
 `c(x, y) (v x - v y)` is then the weighted sum of the signed crossings over the spanning trees
-(`TauCeti.ElectricalNetwork.sum_prod_edgeCond_mul_pathCrossing`) over the same total weight.
+(`TauCeti.ElectricalNetwork.sum_forestWeight_edgeCond_mul_pathCrossing`) over the same total weight.
 
 ## Main results
 
@@ -68,7 +68,7 @@ theorem transferCurrent_eq_integral_pathCrossing (a z x y : V) :
   · simp
   rw [transferCurrent_apply, N.voltage_eq_sum_rootedForests_div h,
     N.voltage_eq_sum_rootedForests_div h, ← sub_div, ← mul_div_assoc,
-    ← sum_prod_edgeCond_mul_pathCrossing, integral_ust, sum_div]
+    ← sum_forestWeight_edgeCond_mul_pathCrossing, integral_ust, sum_div]
   exact sum_congr rfl fun T _ => by rw [smul_eq_mul, div_mul_eq_mul_div]
 
 /-- **Kirchhoff's current theorem through probabilities.** The current across `(x, y)` of the unit
@@ -106,6 +106,6 @@ theorem transferCurrent_eq_pathCrossing_of_isTree [DecidableRel N.graph.Adj] (hN
     (a z x y : V) :
     N.transferCurrent (a, z) (x, y) = pathCrossing N.graph.edgeFinset a z x y := by
   rw [transferCurrent_eq_integral_pathCrossing, integral_ust, hN.spanningTrees_eq, sum_singleton,
-    sum_singleton, div_self (N.prod_edgeCond_pos subset_rfl).ne', one_smul]
+    sum_singleton, div_self (N.forestWeight_edgeCond_pos subset_rfl).ne', one_smul]
 
 end TauCeti.ElectricalNetwork

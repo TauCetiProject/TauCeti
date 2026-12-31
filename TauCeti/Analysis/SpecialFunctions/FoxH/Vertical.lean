@@ -72,6 +72,14 @@ theorem verticalExponent_def (σ : ℝ) :
         σ * P.kappa + (((P.aTop ++ P.aBot).length : ℝ) - (P.bTop ++ P.bBot).length) / 2 :=
   (rfl)
 
+/-- The exponent `γ(σ)` is additive under concatenation of parameters. -/
+@[simp]
+theorem verticalExponent_append (Q : FoxHParams) (σ : ℝ) :
+    (P.append Q).verticalExponent σ = P.verticalExponent σ + Q.verticalExponent σ := by
+  simp only [verticalExponent_def, kappa_append, aTop_append, aBot_append, bTop_append,
+    bBot_append, List.map_append, List.sum_append, List.length_append, Nat.cast_add, sub_re, add_re]
+  ring
+
 /-! ### The strip bound -/
 
 /-- `f` is bounded on `S` by `C (1 + |Im s|) ^ K e^{r |Im s|}` for some `C ≥ 0` and `K : ℕ`. -/

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Spectrum.Prime.Point
+import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
+import TauCeti.RingTheory.Ideal.Quotient.Radical
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!
@@ -20,7 +23,14 @@ composition cases. For a subintegral map, `RingHom.IsSubintegral.comp_left_surje
 existence for fields and `RingHom.IsSubintegral.comp_left_injective` gives uniqueness for
 reduced rings.
 
+For a surjection with nil kernel, `RingHom.IsSubintegral.of_surjective_of_ker_le_nilradical`
+gives subintegrality. For a surjective subintegral map and a reduced target,
+`RingHom.IsSubintegral.comp_left_bijective_of_surjective` gives unique lifting.
+`Ideal.Quotient.isSubintegral_mk_nilradical` specializes the criterion to reduction.
+
 ## References
+
+* The Stacks Project, Tag 0EUR, for reduction in seminormalization.
 
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory II*, Lemma 1.4.5.
 * The Stacks Project, Tag 0CND.
@@ -46,12 +56,20 @@ variable {f : R →+* S}
 
 namespace IsSubintegral
 
-/-- A bijective ring map is subintegral. -/
-theorem of_bijective (hf : Function.Bijective f) : f.IsSubintegral where
-  isIntegral := RingHom.isIntegral_of_surjective (f := f) hf.2
-  comap_bijective := (PrimeSpectrum.comapEquiv (RingEquiv.ofBijective f hf)).symm.bijective
+/-- A surjective ring map with nil kernel is subintegral. -/
+theorem of_surjective_of_ker_le_nilradical (hf : Function.Surjective f)
+    (hker : RingHom.ker f ≤ nilradical R) : f.IsSubintegral where
+  isIntegral := RingHom.isIntegral_of_surjective (f := f) hf
+  comap_bijective := (PrimeSpectrum.isHomeomorph_comap f
+    (fun x ↦ ⟨1, one_pos, RingHom.mem_range.mpr (hf (x ^ 1))⟩) hker).bijective
   residueFieldMap_bijective q :=
-    (RingHom.surjectiveOnStalks_of_surjective hf.2).residueFieldMap_bijective _ q.asIdeal rfl
+    (RingHom.surjectiveOnStalks_of_surjective hf).residueFieldMap_bijective _ q.asIdeal rfl
+
+/-- A bijective ring map is subintegral. -/
+theorem of_bijective (hf : Function.Bijective f) : f.IsSubintegral :=
+  of_surjective_of_ker_le_nilradical hf.2 (by
+    rw [(RingHom.injective_iff_ker_eq_bot f).mp hf.1]
+    exact bot_le)
 
 /-- A composite of subintegral maps is subintegral. -/
 theorem comp {g : S →+* T} (hg : g.IsSubintegral) (hf : f.IsSubintegral) :
@@ -65,6 +83,24 @@ theorem comp {g : S →+* T} (hg : g.IsSubintegral) (hf : f.IsSubintegral) :
       (q.asIdeal.comap g) q.asIdeal f g (by rw [Ideal.comap_comap]) rfl]
     exact (hg.residueFieldMap_bijective q).comp (hf.residueFieldMap_bijective
       (PrimeSpectrum.comap g q))
+
+/-- If `g.comp f` is subintegral and `g` induces a surjection on prime spectra,
+then `f` is subintegral. -/
+theorem of_comp {g : S →+* T} (hg : Function.Surjective (PrimeSpectrum.comap g))
+    (hgf : (g.comp f).IsSubintegral) : f.IsSubintegral where
+  isIntegral x := (hgf.isIntegral (g x)).of_map_of_ker_le_nilradical
+    ((PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical g).mp hg.denseRange)
+  comap_bijective := by
+    have h := hgf.comap_bijective
+    rw [PrimeSpectrum.comap_comp] at h
+    exact ⟨h.injective.of_comp_right hg, h.surjective.of_comp⟩
+  residueFieldMap_bijective q := by
+    obtain ⟨r, rfl⟩ := hg q
+    have hr := hgf.residueFieldMap_bijective r
+    rw [← Ideal.ResidueField.map_comp_map _ (r.asIdeal.comap g) r.asIdeal f g
+      (by rw [Ideal.comap_comap]) rfl] at hr
+    exact Function.Bijective.of_comp_left hr
+      (Ideal.ResidueField.map (r.asIdeal.comap g) r.asIdeal g rfl).injective
 
 /-- A field-valued point extends across a subintegral map. -/
 theorem comp_left_surjective (hf : f.IsSubintegral) :
@@ -80,6 +116,23 @@ theorem comp_left_injective (hf : f.IsSubintegral) [IsReduced T] :
   have hs := (hf.residueFieldMap_bijective q).2
   exact ⟨⟨RingHom.isIntegral_of_surjective (f := _) hs⟩, fun x _ ↦ hs x⟩
 
+/-- Every map into a reduced semiring lifts uniquely across a surjective subintegral map. -/
+theorem comp_left_bijective_of_surjective {U : Type*} [Semiring U] [IsReduced U]
+    (hf : f.IsSubintegral) (hs : Function.Surjective f) :
+    Function.Bijective (fun l : S →+* U ↦ l.comp f) :=
+  comp_left_bijective_of_surjective_of_ker_le_nilradical hs
+    ((PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical f).mp hf.comap_bijective.2.denseRange)
+
 end IsSubintegral
 
 end RingHom
+
+namespace Ideal.Quotient
+
+variable {R : Type*} [CommRing R]
+
+/-- The quotient by the nilradical of a commutative ring is subintegral. -/
+theorem isSubintegral_mk_nilradical : (mk (nilradical R)).IsSubintegral :=
+  RingHom.IsSubintegral.of_surjective_of_ker_le_nilradical mk_surjective Ideal.mk_ker.le
+
+end Ideal.Quotient

@@ -14,6 +14,10 @@ The finite regulator is trivial at order one, and replacing the root of unity by
 it, which fixes the sign of the exponent in the root law. Over `ℚ` at order five the symbol `[2]`
 has boundary `2 ∧ (-1)`, which is `2`-torsion and so divisible by `5`. The class of `[2]` in the
 extended pre-Bloch group is killed by `6`, so its finite regulator is trivial.
+
+At order fifteen the finite regulator at `ζ` reduces to those of orders three and five at `ζ ^ 5`
+and `ζ ^ 3`, and it is recovered from them with the exponents `-5` and `6`, which are congruent to
+`(1, 0)` and `(0, 1)` modulo `(3, 5)`.
 -/
 
 public section
@@ -42,6 +46,37 @@ example {n : ℕ} (hn : Odd n) {ζ : L} (hζ : IsPrimitiveRoot ζ n)
   have h := finiteRegulator_pow_eq_nsmul_of_mul_modEq_one hn hζ hF hab z
   simp only [← hinv] at h
   rw [h, eq_neg_iff_add_eq_zero, ← succ_nsmul, ZModModule.char_nsmul_eq_zero]
+
+/-- At order fifteen, the finite regulator reduces to those of orders three and five at `ζ ^ 5` and
+`ζ ^ 3`. -/
+example {ζ : L} (hζ : IsPrimitiveRoot ζ 15) (hF : ∀ a : F, a ^ 15 = 1 → a = 1)
+    (hF₃ : ∀ a : F, a ^ 3 = 1 → a = 1) (hF₅ : ∀ a : F, a ^ 5 = 1 → a = 1)
+    (z : projExteriorBoundaryDvd F 15) :
+    (powerClassReduce (by decide)).toAdditive (finiteRegulator (by decide) hζ hF z) =
+        finiteRegulator (n := 3) (by decide) (hζ.pow (a := 5) (by decide) rfl) hF₃
+          ⟨z, projExteriorBoundaryDvd_le_of_dvd (by decide) z.property⟩ ∧
+      (powerClassReduce (by decide)).toAdditive (finiteRegulator (by decide) hζ hF z) =
+        finiteRegulator (n := 5) (by decide) (hζ.pow (a := 3) (by decide) rfl) hF₅
+          ⟨z, projExteriorBoundaryDvd_le_of_dvd (by decide) z.property⟩ :=
+  ⟨powerClassReduce_finiteRegulator _ _ hζ hF z, powerClassReduce_finiteRegulator _ _ hζ hF z⟩
+
+/-- If the finite regulators of orders three and five at `ζ ^ 5` and `ζ ^ 3` are the classes of `a`
+and `b`, the one of order fifteen at `ζ` is the class of `a ^ (-5) * b ^ 6`. -/
+example {ζ : L} (hζ : IsPrimitiveRoot ζ (3 * 5)) (hF : ∀ a : F, a ^ (3 * 5) = 1 → a = 1)
+    (hF₃ : ∀ a : F, a ^ 3 = 1 → a = 1) (hF₅ : ∀ a : F, a ^ 5 = 1 → a = 1)
+    (z : projExteriorBoundaryDvd F (3 * 5)) {a b : Lˣ}
+    (ha : (finiteRegulator (by decide) (hζ.pow (a := 5) (by decide) rfl) hF₃
+      ⟨z, projExteriorBoundaryDvd_le_of_dvd (Nat.dvd_mul_right 3 5) z.property⟩).toMul =
+        QuotientGroup.mk a)
+    (hb : (finiteRegulator (by decide) (hζ.pow (a := 3) (by decide) rfl) hF₅
+      ⟨z, projExteriorBoundaryDvd_le_of_dvd (Nat.dvd_mul_left 5 3) z.property⟩).toMul =
+        QuotientGroup.mk b) :
+    (finiteRegulator (by decide) hζ hF z).toMul =
+      QuotientGroup.mk (a ^ (-5 : ℤ) * b ^ (6 : ℤ)) := by
+  have h := powerClassMulEquivProd_finiteRegulator (by decide) (by decide) hζ hF z
+  rw [ha, hb] at h
+  exact ((MulEquiv.eq_symm_apply _).2 h).trans
+    (powerClassMulEquivProd_symm_mk (by decide) (u := 2) (v := -1) (by norm_num) a b)
 
 /-- Over `ℚ` at order five, `[2]` is a symbol with boundary divisible by `5`, and its finite
 regulator is zero. -/

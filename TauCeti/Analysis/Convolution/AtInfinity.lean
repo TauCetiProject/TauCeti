@@ -16,11 +16,14 @@ import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 /-!
 # Limits of convolutions at infinity
 
-`MeasureTheory.tendsto_convolution_lsmul_atTop` gives the limit of the convolution of a
-Lebesgue-integrable scalar kernel and an essentially bounded function with a limit at positive
-infinity. The convolution acts by `ContinuousLinearMap.lsmul`, and a kernel of mass one
+`MeasureTheory.tendsto_convolution_atTop` gives the limit of the convolution of a
+Lebesgue-integrable kernel and an essentially bounded function with a limit at positive
+infinity. For scalar multiplication, a kernel of mass one
 preserves the limit. This applies to fixed-bandwidth smoothing, such as the squared-sinc
 smoothing of Delange's model.
+
+`MeasureTheory.tendsto_posConvolution_atTop` is the same limit for the convolution on
+`(0, ∞)`, where only the values of the kernel and of the function on `(0, ∞)` enter.
 
 `MeasureTheory.MemLp.tendsto_convolution_cobounded` says that the convolution of `f ∈ Lᵖ` and
 `g ∈ Lᵠ`, for finite conjugate exponents, tends to zero at infinity. Up to a reflection this
@@ -37,30 +40,49 @@ open scoped Convolution ENNReal Topology
 
 namespace MeasureTheory
 
-/-- Convolving an essentially bounded function with an integrable scalar kernel preserves its
-limit at positive infinity up to multiplication by the kernel's integral. -/
-theorem tendsto_convolution_lsmul_atTop {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {K : ℝ → ℝ} {f : ℝ → E} {c : E} {M : ℝ}
-    (hK : Integrable K) (hf : AEStronglyMeasurable f volume)
+section Limit
+
+variable {A B C : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A] [CompleteSpace A]
+  [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup C] [NormedSpace ℝ C]
+  [CompleteSpace C] (L : A →L[ℝ] B →L[ℝ] C) {K : ℝ → A} {f : ℝ → B} {c : B} {M : ℝ}
+
+/-- The limit of a convolution pairs the integral of the kernel with the limit of the
+essentially bounded input through the continuous bilinear map `L`. -/
+theorem tendsto_convolution_atTop (hK : Integrable K) (hf : AEStronglyMeasurable f volume)
     (hM : ∀ᵐ t ∂volume, ‖f t‖ ≤ M) (hc : Tendsto f atTop (𝓝 c)) :
-    Tendsto (K ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f) atTop (𝓝 ((∫ t, K t) • c)) := by
-  have hlim : ∀ t : ℝ, Tendsto (fun x : ℝ ↦ K t • f (x - t)) atTop (𝓝 (K t • c)) := by
-    intro t
+    Tendsto (K ⋆[L, volume] f) atTop (𝓝 (L (∫ t, K t) c)) := by
+  have hlim (t : ℝ) : Tendsto (fun x : ℝ ↦ L (K t) (f (x - t))) atTop (𝓝 (L (K t) c)) := by
     have hshift : Tendsto (fun x : ℝ ↦ x - t) atTop atTop := by
       simpa only [id_eq, sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-t) tendsto_id
-    exact (hc.comp hshift).const_smul (K t)
+    exact (L (K t)).continuous.continuousAt.tendsto.comp (hc.comp hshift)
   have htranslate (x : ℝ) :=
     (volume.measurePreserving_sub_left x).quasiMeasurePreserving
-  have hmeas (x : ℝ) : AEStronglyMeasurable (fun t : ℝ ↦ K t • f (x - t)) volume :=
-    hK.aestronglyMeasurable.smul (hf.comp_quasiMeasurePreserving (htranslate x))
-  have hbound (x : ℝ) : ∀ᵐ t ∂volume, ‖K t • f (x - t)‖ ≤ ‖K t‖ * M := by
+  have hmeas (x : ℝ) := L.aestronglyMeasurable_comp₂ hK.aestronglyMeasurable
+    (hf.comp_quasiMeasurePreserving (htranslate x))
+  have hbound (x : ℝ) : ∀ᵐ t ∂volume, ‖L (K t) (f (x - t))‖ ≤ ‖L‖ * ‖K t‖ * M := by
     filter_upwards [(htranslate x).ae hM] with t ht
-    rw [norm_smul]
-    exact mul_le_mul_of_nonneg_left ht (norm_nonneg _)
-  have h := tendsto_integral_filter_of_dominated_convergence (fun t ↦ ‖K t‖ * M)
-    (.of_forall hmeas) (.of_forall hbound) (hK.norm.mul_const M) (.of_forall hlim)
-  rw [integral_smul_const] at h
-  exact h.congr fun x ↦ by simp only [convolution_def, ContinuousLinearMap.lsmul_apply]
+    exact (L.le_opNorm₂ _ _).trans (mul_le_mul_of_nonneg_left ht (by positivity))
+  rw [← L.flip_apply _ c, ← (L.flip c).integral_comp_comm hK]
+  exact tendsto_integral_filter_of_dominated_convergence (fun t ↦ ‖L‖ * ‖K t‖ * M)
+    (.of_forall hmeas) (.of_forall hbound) ((hK.norm.const_mul _).mul_const M) (.of_forall hlim)
+
+/-- The half-line convolution limit pairs the integral over `(0, ∞)` with the limit of the
+input, requiring essential boundedness only on that half-line. -/
+theorem tendsto_posConvolution_atTop (hK : IntegrableOn K (Ioi 0))
+    (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0)))
+    (hM : ∀ᵐ t ∂volume.restrict (Ioi 0), ‖f t‖ ≤ M) (hc : Tendsto f atTop (𝓝 c)) :
+    Tendsto (posConvolution K f L) atTop (𝓝 (L (∫ t in Ioi 0, K t) c)) := by
+  rw [posConvolution_eq_convolution_indicator _ _ _ volume, ← integral_indicator measurableSet_Ioi]
+  refine tendsto_convolution_atTop L (M := max M 0)
+    (hK.integrable_indicator measurableSet_Ioi)
+    ((aestronglyMeasurable_indicator_iff measurableSet_Ioi).2 hf) ?_ (hc.congr' ?_)
+  · filter_upwards [(ae_restrict_iff' measurableSet_Ioi).1 hM] with t ht
+    by_cases h : t ∈ Ioi (0 : ℝ)
+    · simpa only [indicator_of_mem h] using (ht h).trans (le_max_left M 0)
+    · simp [indicator_of_notMem h]
+  · filter_upwards [eventually_gt_atTop 0] with t ht using (indicator_of_mem ht f).symm
+
+end Limit
 
 section HolderConjugate
 
