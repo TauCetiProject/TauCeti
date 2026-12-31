@@ -226,9 +226,9 @@ theorem Convex.euclideanHausdorffMeasure_frontier_of_widthFunction_eq (hK : Conv
     rw [widthFunction_closure, hw v hv] at hdiam
     have hsub : (closure K).Subsingleton := fun x hx y hy ↦
       dist_le_zero.1 <| hdiam ▸ dist_le_diam_of_mem hb.closure hx hy
-    have := Measure.nullSingletonClass_hausdorff E one_pos
-    rw [mul_zero, ENNReal.ofReal_zero, Measure.euclideanHausdorffMeasure_one]
-    exact (hsub.anti frontier_subset_closure).measure_zero _
+    rw [mul_zero, ENNReal.ofReal_zero]
+    exact (hsub.anti frontier_subset_closure).countable.euclideanHausdorffMeasure_eq_zero
+      one_ne_zero
   · have hmean : meanWidth K = w := by
       rw [meanWidth_def, integral_congr_ae (.of_forall fun u : sphere (0 : E) 1 ↦ hw u u.property)]
       simp

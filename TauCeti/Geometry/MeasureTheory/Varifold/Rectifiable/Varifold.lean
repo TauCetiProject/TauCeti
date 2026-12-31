@@ -259,23 +259,21 @@ theorem rectifiableVarifold_eq_iff (hS₁ : CountablyRectifiable k S₁)
   · exact h ⟨hx, hxW⟩
   · rw [indicator_of_notMem fun h ↦ hx (.inl h), indicator_of_notMem fun h ↦ hx (.inr h)]
 
-/-- If `S₁` and `S₂` differ by a null set and `θ₁ = θ₂` almost everywhere on `S₁ ∩ S₂`, then
-`v(S₁, θ₁) = v(S₂, θ₂)`. -/
+/-- If `S₁` is countably `k`-rectifiable and null-measurable, `S₂` differs from it by a null set and
+`θ₁ = θ₂` almost everywhere on `S₁ ∩ S₂`, then `v(S₁, θ₁) = v(S₂, θ₂)`. The multiplicities need not
+be measurable. -/
 theorem rectifiableVarifold_congr (hS₁ : CountablyRectifiable k S₁)
-    (hS₁m : NullMeasurableSet S₁ μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S₁))
-    (hS : S₁ =ᵐ[μHE[k]] S₂) (hθ : ∀ᵐ x ∂μHE[k], x ∈ S₁ ∩ S₂ → θ₁ x = θ₂ x) :
+    (hS₁m : NullMeasurableSet S₁ μHE[k]) (hS : S₁ =ᵐ[μHE[k]] S₂)
+    (hθ : ∀ᵐ x ∂μHE[k], x ∈ S₁ ∩ S₂ → θ₁ x = θ₂ x) :
     rectifiableVarifold k W S₁ θ₁ = rectifiableVarifold k W S₂ θ₂ := by
-  have hiff : ∀ᵐ x ∂μHE[k], (x ∈ S₁ ↔ x ∈ S₂) := hS.mem_iff
-  have hS₂m := hS₁m.congr hS
-  have hθ₂ : AEMeasurable θ₂ (μHE[k].restrict S₂) := by
-    rw [← Measure.restrict_congr_set hS]
-    refine hθ₁.congr ((ae_restrict_iff'₀ hS₁m).2 ?_)
-    filter_upwards [hiff, hθ] with x hx hxθ hx₁ using hxθ ⟨hx₁, hx.1 hx₁⟩
-  rw [rectifiableVarifold_eq_iff hS₁ hS₁m hθ₁ (hS₁.congr hS) hS₂m hθ₂]
-  filter_upwards [hiff, hθ] with x hx hxθ _
-  by_cases h : x ∈ S₁
-  · rw [indicator_of_mem h, indicator_of_mem (hx.1 h), hxθ ⟨h, hx.1 h⟩]
-  · rw [indicator_of_notMem h, indicator_of_notMem fun h' ↦ h (hx.2 h')]
+  have hθ' : θ₁ =ᵐ[μHE[k].restrict S₁] θ₂ := (ae_restrict_iff'₀ hS₁m).2 <| by
+    filter_upwards [hθ, hS.mem_iff] with x hx hxS hx₁ using hx ⟨hx₁, hxS.1 hx₁⟩
+  rcases rectifiableVarifold_cases hS₁ hS₁m with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
+  · rw [rectifiableVarifold_eq_graphPlan hS₁ hS₁m hPm hP, rectifiableVarifold_eq_graphPlan
+      (hS₁.congr hS) (hS₁m.congr hS) hPm (hP.mono_ae (hS.mem_iff.mono fun _ h ↦ h.2)),
+      ← Measure.restrict_congr_set hS, withDensity_congr_ae hθ']
+  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S₁ θ₁), Measure.eq_zero_of_isEmpty
+      (rectifiableVarifold k W S₂ θ₂)]
 
 /-! ### Restriction and sums -/
 
@@ -320,24 +318,18 @@ theorem restrictOpens_rectifiableVarifold {W' : Opens E} (h : W' ≤ W)
   · rw [Measure.eq_zero_of_isEmpty (restrictOpens _ h), Measure.eq_zero_of_isEmpty
       (rectifiableVarifold k W' S θ)]
 
-/-- The varifold `v(S, θ)` is additive in the multiplicity. -/
-theorem rectifiableVarifold_add_left (hS : CountablyRectifiable k S)
-    (hSm : NullMeasurableSet S μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S)) :
+/-- The varifold `v(S, θ)` is additive in the multiplicity, if the first summand is almost
+everywhere measurable on `S`. The set `S` need not be rectifiable. -/
+theorem rectifiableVarifold_add_left (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S)) :
     rectifiableVarifold k W S (θ₁ + θ₂) =
       rectifiableVarifold k W S θ₁ + rectifiableVarifold k W S θ₂ := by
-  rcases rectifiableVarifold_cases hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
-  · have hPW (μ : Measure W) : AEMeasurable (P ∘ Subtype.val) μ :=
-      (hPm.comp measurable_subtypeVal).aemeasurable
-    have hadd : (μHE[k].restrict S).withDensity (θ₁ + θ₂) =
-        (μHE[k].restrict S).withDensity θ₁ + (μHE[k].restrict S).withDensity θ₂ := by
-      ext B hB
-      simp only [withDensity_apply _ hB, add_apply, Pi.add_apply]
-      exact lintegral_add_left' hθ₁.restrict _
-    simp only [rectifiableVarifold_eq_graphPlan hS hSm hPm hP]
-    have he : MeasurableEmbedding (Subtype.val : W → E) := .subtypeVal W.isOpen.measurableSet
-    rw [← graphPlan_add (hPW _) (hPW _), hadd, he.comap_add]
-  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S _), Measure.eq_zero_of_isEmpty
-      (_ + _)]
+  have he : MeasurableEmbedding (Subtype.val : W → E) := .subtypeVal W.isOpen.measurableSet
+  simp only [rectifiableVarifold]
+  split_ifs with h
+  · have hP (μ : Measure W) : AEMeasurable (h.choose ∘ Subtype.val) μ :=
+      (h.choose_spec.1.comp measurable_subtypeVal).aemeasurable
+    rw [← graphPlan_add (hP _) (hP _), withDensity_add_left₀ hθ₁, he.comap_add]
+  · rw [add_zero]
 
 /-- **Sum law**: `v(S₁, θ₁) + v(S₂, θ₂) = v(S₁ ∪ S₂, θ₁ + θ₂)`, where the multiplicities are
 extended by zero off `S₁` and off `S₂`. -/
@@ -348,49 +340,49 @@ theorem rectifiableVarifold_add_rectifiableVarifold (hS₁ : CountablyRectifiabl
       rectifiableVarifold k W (S₁ ∪ S₂) (S₁.indicator θ₁ + S₂.indicator θ₂) := by
   have hS := hS₁.union hS₂
   have hSm := hS₁m.union hS₂m
-  rw [rectifiableVarifold_add_left hS hSm (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).restrict),
+  rw [rectifiableVarifold_add_left (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).restrict),
     ← rectifiableVarifold_eq_indicator hS hSm hS₁m subset_union_left,
     ← rectifiableVarifold_eq_indicator hS hSm hS₂m subset_union_right]
 
-/-- If `S₁ ∩ S₂` is a null set then `v(S₁ ∪ S₂, θ) = v(S₁, θ) + v(S₂, θ)`. -/
+/-- If `S₁` and `S₂` are countably `k`-rectifiable and null-measurable and `S₁ ∩ S₂` is a null set,
+then `v(S₁ ∪ S₂, θ) = v(S₁, θ) + v(S₂, θ)`. The multiplicity need not be measurable. -/
 theorem rectifiableVarifold_union (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hS₂ : CountablyRectifiable k S₂)
-    (hS₂m : NullMeasurableSet S₂ μHE[k]) (hθ : AEMeasurable θ (μHE[k].restrict (S₁ ∪ S₂)))
-    (h : μHE[k] (S₁ ∩ S₂) = 0) :
+    (hS₂m : NullMeasurableSet S₂ μHE[k]) (h : μHE[k] (S₁ ∩ S₂) = 0) :
     rectifiableVarifold k W (S₁ ∪ S₂) θ =
       rectifiableVarifold k W S₁ θ + rectifiableVarifold k W S₂ θ := by
-  have hθ₁ : AEMeasurable θ (μHE[k].restrict S₁) :=
-    hθ.mono_measure (Measure.restrict_mono_set _ subset_union_left)
-  rw [rectifiableVarifold_add_rectifiableVarifold hS₁ hS₁m hθ₁ hS₂ hS₂m]
-  refine rectifiableVarifold_congr (hS₁.union hS₂) (hS₁m.union hS₂m) hθ .rfl ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx hxS
-  rcases hxS.1 with hx₁ | hx₂
-  · simp [hx₁, show x ∉ S₂ from fun hx₂ ↦ hx ⟨hx₁, hx₂⟩]
-  · simp [hx₂, show x ∉ S₁ from fun hx₁ ↦ hx ⟨hx₁, hx₂⟩]
+  rcases rectifiableVarifold_cases (hS₁.union hS₂) (hS₁m.union hS₂m) with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
+  · have hPW (μ : Measure W) : AEMeasurable (P ∘ Subtype.val) μ :=
+      (hPm.comp measurable_subtypeVal).aemeasurable
+    have he : MeasurableEmbedding (Subtype.val : W → E) := .subtypeVal W.isOpen.measurableSet
+    rw [rectifiableVarifold_eq_graphPlan (hS₁.union hS₂) (hS₁m.union hS₂m) hPm hP,
+      rectifiableVarifold_eq_graphPlan hS₁ hS₁m hPm (hP.mono subset_union_left),
+      rectifiableVarifold_eq_graphPlan hS₂ hS₂m hPm (hP.mono subset_union_right),
+      ← graphPlan_add (hPW _) (hPW _), Measure.restrict_union₀ h hS₂m, withDensity_add_measure,
+      he.comap_add]
+  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W (S₁ ∪ S₂) θ),
+      Measure.eq_zero_of_isEmpty (_ + _)]
 
-/-- Scaling the multiplicity scales the varifold. -/
-theorem rectifiableVarifold_smul (hS : CountablyRectifiable k S)
-    (hSm : NullMeasurableSet S μHE[k]) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+/-- Scaling the multiplicity by a finite constant scales the varifold. The set `S` need not be
+rectifiable. -/
+theorem rectifiableVarifold_smul {c : ℝ≥0∞} (hc : c ≠ ∞) :
     rectifiableVarifold k W S (c • θ) = c • rectifiableVarifold k W S θ := by
-  rcases rectifiableVarifold_cases hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
-  · simp only [rectifiableVarifold_eq_graphPlan hS hSm hPm hP]
-    rw [withDensity_smul' _ _ hc, Measure.comap_smul,
-      graphPlan_smul _ (hPm.comp measurable_subtypeVal).aemeasurable]
-  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S (c • θ)), Measure.eq_zero_of_isEmpty
-      (c • _)]
+  simp only [rectifiableVarifold]
+  split_ifs with h
+  · rw [withDensity_smul' _ _ hc, Measure.comap_smul,
+      graphPlan_smul _ (h.choose_spec.1.comp measurable_subtypeVal).aemeasurable]
+  · rw [smul_zero]
 
-/-- Scaling an almost everywhere measurable multiplicity by any `c`, finite or not, scales the
-varifold. -/
-theorem rectifiableVarifold_smul_of_aemeasurable (hS : CountablyRectifiable k S)
-    (hSm : NullMeasurableSet S μHE[k]) (hθ : AEMeasurable θ (μHE[k].restrict S)) (c : ℝ≥0∞) :
-    rectifiableVarifold k W S (c • θ) = c • rectifiableVarifold k W S θ := by
-  rcases rectifiableVarifold_cases hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
-  · simp only [rectifiableVarifold_eq_graphPlan hS hSm hPm hP]
-    rw [withDensity_congr_ae (hθ.ae_eq_mk.const_smul c), withDensity_smul c hθ.measurable_mk,
+/-- Scaling a multiplicity that is almost everywhere measurable on `S` by any `c`, finite or not,
+scales the varifold. The set `S` need not be rectifiable. -/
+theorem rectifiableVarifold_smul_of_aemeasurable (hθ : AEMeasurable θ (μHE[k].restrict S))
+    (c : ℝ≥0∞) : rectifiableVarifold k W S (c • θ) = c • rectifiableVarifold k W S θ := by
+  simp only [rectifiableVarifold]
+  split_ifs with h
+  · rw [withDensity_congr_ae (hθ.ae_eq_mk.const_smul c), withDensity_smul c hθ.measurable_mk,
       withDensity_congr_ae hθ.ae_eq_mk.symm, Measure.comap_smul,
-      graphPlan_smul _ (hPm.comp measurable_subtypeVal).aemeasurable]
-  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S (c • θ)), Measure.eq_zero_of_isEmpty
-      (c • _)]
+      graphPlan_smul _ (h.choose_spec.1.comp measurable_subtypeVal).aemeasurable]
+  · rw [smul_zero]
 
 /-! ### Varifolds of immersed pieces -/
 

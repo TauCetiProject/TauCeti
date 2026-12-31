@@ -34,7 +34,8 @@ Lebesgue-null set in `E` is `μH[d]`- and `μHE[d]`-null for `d ≥ finrank ℝ 
 with finite `μHE[d]` measure for `d < finrank ℝ E` has Lebesgue volume zero
 (`TauCeti.volume_eq_zero_of_euclideanHausdorffMeasure_ne_top`). In dimension zero, Hausdorff
 measure is counting measure (`TauCeti.hausdorffMeasure_zero_eq_count`), so `μHE[0]` gives `encard`
-on every set (`TauCeti.euclideanHausdorffMeasure_zero_apply`). In dimension one the
+on every set (`TauCeti.euclideanHausdorffMeasure_zero_apply`), while in positive dimension countable
+sets are null (`Set.Countable.euclideanHausdorffMeasure_eq_zero`). In dimension one the
 normalizing constant is `1`, because `μH[1]` already agrees with Lebesgue measure on `ℝ`. Hence
 `μHE[1] = μH[1]` on every extended metric space, so length statements may be proved with either
 normalization.
@@ -161,6 +162,13 @@ theorem euclideanHausdorffMeasure_eq_zero_iff {d : ℕ} {s : Set X} :
   rw [euclideanHausdorffMeasure_def, smul_apply, ENNReal.smul_def, smul_eq_mul, mul_eq_zero,
     ENNReal.coe_eq_zero,
     or_iff_right (addHaarScalarFactor_volume_hausdorffMeasure_ne_zero d)]
+
+/-- In positive dimension the Euclidean Hausdorff measure of a countable set is zero. -/
+theorem _root_.Set.Countable.euclideanHausdorffMeasure_eq_zero {d : ℕ} {s : Set X}
+    (hs : s.Countable) (hd : d ≠ 0) : μHE[d] s = 0 := by
+  rw [euclideanHausdorffMeasure_eq_zero_iff]
+  have := nullSingletonClass_hausdorff X (d := (d : ℝ)) (by positivity)
+  exact hs.measure_zero _
 
 /-- A set has finite Euclidean Hausdorff measure `μHE[d]` if and only if it has finite raw
 Hausdorff measure `μH[d]`. -/
