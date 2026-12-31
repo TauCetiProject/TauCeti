@@ -28,7 +28,7 @@ open scoped ENNReal NNReal
 namespace MeasureTheory.Measure.IsStandardGaussianLaw
 
 variable {𝕜 ι κ E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
-  [Fintype ι] [Fintype κ] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {g : Measure 𝕜}
+  [Fintype ι] [Fintype κ] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {g : Measure 𝕜}
 
 /-- A scaled Euclidean comparison of every scalar evaluation gives the same comparison
 of the random norms with standard Gaussian coefficients, at every moment, including moments
