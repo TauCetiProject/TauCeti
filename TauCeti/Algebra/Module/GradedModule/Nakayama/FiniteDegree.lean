@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 Let `A` be a graded algebra whose pieces vanish above some degree `e ≥ 0`, and let `M` be a
 graded `A`-module. If every homogeneous piece of `M` above degree `b` lies in the positive-degree
 action `A₊ M`, then `M` vanishes above degree `b + e`
-(`TauCeti.InternalGrading.piece_eq_bot_of_lt_add_of_piece_le_positive_smul_top`). In terms of the
+(`TauCeti.InternalGrading.piece_eq_bot_of_piece_le_positive_smul_top_of_add_lt`). In terms of the
 coinvariants `M / A₊ M`, this says that `deg M ≤ deg (M / A₊ M) + deg A`: it bounds the top degree
 of `M`, and assumes no lower bound on the grading of `M`. The existing
 `TauCeti.InternalGrading.piece_eq_bot_of_piece_le_positive_smul_top` is of a different kind: for a
@@ -53,7 +53,7 @@ variable {k : Type*} [CommSemiring k] {A : Type*} [Semiring A] [Algebra k A]
 vanish above degree `e ≥ 0`, and the pieces of the graded module above degree `b` lie in the
 positive-degree action `A₊ M`, then the module vanishes above degree `b + e`. No lower bound on
 the grading of the module is needed. -/
-theorem piece_eq_bot_of_lt_add_of_piece_le_positive_smul_top {G : InternalGrading k M ℤ}
+theorem piece_eq_bot_of_piece_le_positive_smul_top_of_add_lt {G : InternalGrading k M ℤ}
     [SetLike.GradedSMul 𝒜 G.piece] {e : ℤ} (he : 0 ≤ e) (h𝒜 : ∀ i, e < i → 𝒜 i = ⊥) {b : ℤ}
     (h : ∀ p, b < p → G.piece p ≤ (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M))
     {p : ℤ} (hp : b + e < p) : G.piece p = ⊥ := by
