@@ -43,7 +43,8 @@ instance isClosed_blockTriangularGroup {m α R : Type*} [Fintype m] [DecidableEq
     IsClosed (blockTriangularGroup R b : Set (GL m R)) := by
   convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b j < b i) (0 : Matrix m m R)).preimage
     Units.continuous_val
-  exact Set.ext fun _ ↦ mem_blockTriangularGroup_iff
+  ext g
+  simp [mem_blockTriangularGroup_iff, BlockTriangular]
 
 variable (ι R : Type*) [Fintype ι] [LinearOrder ι] [CommRing R] [TopologicalSpace R] [T1Space R]
 

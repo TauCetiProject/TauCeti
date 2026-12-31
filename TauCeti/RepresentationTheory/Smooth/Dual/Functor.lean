@@ -70,6 +70,13 @@ theorem smoothDualObjMap_hom_hom_apply_val_apply {V W : SmoothRep.{max u w} A G}
     ((smoothDualObjMap f).hom.hom l).val v = l.val (f.hom.hom v) :=
   LinearMap.congr_fun (f.hom.hom.coe_smoothDualMap_apply l) v
 
+/-- The transpose of the identity is the identity. -/
+@[simp]
+theorem smoothDualObjMap_id (V : SmoothRep.{max u w} A G) :
+    smoothDualObjMap (𝟙 V) = 𝟙 (smoothDualObj V) := by
+  ext
+  simp
+
 /-- The transpose of a composition is the composition of the transposes in the opposite order. -/
 @[simp, reassoc]
 theorem smoothDualObjMap_comp {V W X : SmoothRep.{max u w} A G} (f : V ⟶ W) (g : W ⟶ X) :
@@ -84,10 +91,7 @@ variable (A G) in
 abbrev smoothDualFunctor : SmoothRep.{max u w} A G ⥤ (SmoothRep.{max u w} A G)ᵒᵖ where
   obj V := op (smoothDualObj V)
   map f := (smoothDualObjMap f).op
-  map_id V := by
-    apply Quiver.Hom.unop_inj
-    ext
-    simp
+  map_id V := Quiver.Hom.unop_inj (smoothDualObjMap_id V)
   map_comp f g := Quiver.Hom.unop_inj (smoothDualObjMap_comp f g)
 
 /-- The underlying intertwiner of an unopped mapped morphism is its smooth transpose. -/
