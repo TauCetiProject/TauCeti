@@ -51,11 +51,12 @@ noncomputable def homogeneousComoduleBaseChangeIso (d : ℕ) :
         (GeneralLinear.twistedPolynomialComoduleBaseChangeIso R A n d 0) ≪≫
           restrictTwistedPolynomialComoduleIso A n d 0
 
--- The next two lemmas are not `@[simp]`: in their left-hand sides, `simp` rewrites the carriers of
--- the two comodules (`FGComoduleCat.corestrict_obj_coe`).
+-- The next two lemmas are `simp↓` because `simp` would otherwise first rewrite the carriers of the
+-- two comodules in their left-hand sides (`FGComoduleCat.corestrict_obj_coe`).
 
 /-- On elements, `homogeneousComoduleBaseChangeIso` is the comparison of homogeneous polynomials
 `MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv`. -/
+@[simp↓]
 theorem homogeneousComoduleBaseChangeIso_hom_apply (d : ℕ)
     (z : A ⊗[R] (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     (homogeneousComoduleBaseChangeIso R A n d).hom z =
@@ -77,6 +78,7 @@ theorem homogeneousComoduleBaseChangeIso_hom_apply (d : ℕ)
 
 /-- On elements, the inverse of `homogeneousComoduleBaseChangeIso` is the inverse of
 `MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv`. -/
+@[simp↓]
 theorem homogeneousComoduleBaseChangeIso_inv_apply (d : ℕ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra A (Fin n) d).toSubmodule) :
     (homogeneousComoduleBaseChangeIso R A n d).inv p =

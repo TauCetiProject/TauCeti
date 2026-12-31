@@ -68,8 +68,8 @@ theorem exists_isLeftResolution_biproduct_dual_twistedPolynomialComodule
           Nonempty (K.X j ≅
             ⨁ fun x ↦ FGComoduleCat.dual R _ (twistedPolynomialComodule R n (d x) (-k))) := by
   obtain ⟨P, hP, h⟩ :=
-    FGComoduleCat.exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict
-      (Function.Involutive.bijective HopfAlgebra.antipode_antipode) V hV
+    FGComoduleCat.exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict V hV
+      (Function.Involutive.bijective HopfAlgebra.antipode_antipode)
   obtain ⟨N, k, hN⟩ := exists_le_range_coalgHomDesc_twistedPolynomialCoalgHom R n hP
   obtain ⟨K, ε, hε, hK⟩ := h _ (coalgHomDesc_twistedPolynomialCoalgHom_injective R n N (-k)) hN
   -- By definition, `FGComoduleCat.corestrict` keeps the module and changes the coaction to

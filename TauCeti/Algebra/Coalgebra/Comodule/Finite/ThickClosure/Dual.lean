@@ -53,9 +53,9 @@ duals.
   under duals.
 * `TauCeti.FGComoduleCat.tensorThickHull_map_le_inverseImageDual`: closure under duals is preserved
   by suitable monoidal functors, in particular by change of the coefficient ring.
-* `TauCeti.FGComoduleCat.tensorThickHull_map_of_iso_biproduct_dual`: under such a functor, finite
-  direct sums of duals of images of comodules in the hull of `U` lie in the hull of the image
-  of `U`.
+* `CategoryTheory.Functor.tensorThickHull_map_of_iso_biproduct_dual`: under such a functor, if the
+  hull of `U` is closed under duals, finite direct sums of duals of images of comodules in the hull
+  of `U` lie in the hull of the image of `U`.
 * `TauCeti.FGComoduleCat.exists_forall_tensorThickHull_symmetricPower_line`: one finite projective
   comodule generates all twisted symmetric powers of `V` and their duals.
 
@@ -232,7 +232,7 @@ theorem tensorThickHull_map_le_inverseImageDual {A : Type w} [CommRing A] {K : T
 thick tensor hull of `U` be closed under duals. If the comodules `Y i` are the images under `F` of
 finitely many comodules in the thick tensor hull of `U`, then the direct sum of the duals of the
 `Y i` lies in the thick tensor hull of the image of `U`. -/
-theorem tensorThickHull_map_of_iso_biproduct_dual {A : Type w} [CommRing A] {K : Type x}
+theorem _root_.CategoryTheory.Functor.tensorThickHull_map_of_iso_biproduct_dual {A : Type w} [CommRing A] {K : Type x}
     [Semiring K] [HopfAlgebra A K]
     (F : FGComoduleCat.{u, v, u} R H ⥤ FGComoduleCat.{w, x, w} A K) [F.Monoidal]
     (hF : ∀ {X Y Z : FGComoduleCat.{u, v, u} R H} {f : X ⟶ Y} {g : Y ⟶ Z},

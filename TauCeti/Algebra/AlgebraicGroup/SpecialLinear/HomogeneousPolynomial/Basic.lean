@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Restrict
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.PolynomialPresentation
 import TauCeti.Algebra.CharP.Interval
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 import TauCeti.Algebra.Module.Submodule.Finite
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.SubOne
 
 /-!
@@ -72,7 +70,8 @@ noncomputable def homogeneousCoalgHom (d : ℕ) :
 
 /-- The map `homogeneousCoalgHom` regards a polynomial as a function on `GLₙ` and restricts it to
 `SLₙ`. -/
-@[simp]
+-- `simp↓` because `simp` does not apply this lemma after it has visited the subterms.
+@[simp↓]
 theorem homogeneousCoalgHom_apply (d : ℕ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     homogeneousCoalgHom R n d p =
@@ -80,6 +79,8 @@ theorem homogeneousCoalgHom_apply (d : ℕ)
   simp [homogeneousCoalgHom]
 
 /-- The functions `p · det ^ m` and `p` on `GLₙ` have the same restriction to `SLₙ`. -/
+-- `simp↓` because `simp` would otherwise first unfold `coordinateMap` to a quotient map.
+@[simp↓]
 theorem coordinateMap_comp_twistedPolynomialCoalgHom (d : ℕ) (m : ℤ) :
     (coordinateMap R n).hom.toCoalgHom.comp (GeneralLinear.twistedPolynomialCoalgHom R n d m) =
       homogeneousCoalgHom R n d := by
@@ -90,19 +91,10 @@ theorem coordinateMap_comp_twistedPolynomialCoalgHom (d : ℕ) (m : ℤ) :
   refine (map_mul (coordinateMap R n).hom _ _).trans ?_
   rw [h, mul_one]
 
-/-- On a finite family of homogeneous polynomials, the restrictions to `SLₙ` add up to the
-restriction of the sum of the family. -/
-theorem coalgHomDesc_homogeneousCoalgHom_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (d : ι → ℕ)
-    (p : ∀ i, (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) (d i)).toSubmodule) :
-    Pi.coalgHomDesc (fun i ↦ homogeneousCoalgHom R n (d i)) p =
-      (coordinateMap R n).hom (GeneralLinear.polynomialCoordinateBialgHom R n
-        (∑ i, (p i : MatrixMonoid.coordinateBialgebra R (Fin n)))) := by
-  rw [Pi.coalgHomDesc_apply, map_sum, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ homogeneousCoalgHom_apply R n (d i) (p i)
-
 variable {n} in
-/-- Homogeneous polynomials whose degrees are pairwise distinct modulo `n` are linearly independent
-as functions on `SLₙ`: the restriction maps are jointly injective. -/
+/-- For degrees `d i` which are pairwise distinct modulo `n`, the restriction maps from the
+homogeneous polynomials of degree `d i` to functions on `SLₙ` are jointly injective: if a sum of
+homogeneous polynomials of these degrees vanishes on `SLₙ`, then every summand is zero. -/
 theorem coalgHomDesc_homogeneousCoalgHom_injective {ι : Type*} [Fintype ι] [DecidableEq ι]
     {d : ι → ℕ} (hd : Function.Injective fun i ↦ (d i : ZMod n)) :
     Function.Injective (Pi.coalgHomDesc fun i ↦ homogeneousCoalgHom R n (d i)) := by
@@ -110,8 +102,8 @@ theorem coalgHomDesc_homogeneousCoalgHom_injective {ι : Type*} [Fintype ι] [De
   let q (j : ι) := (MatrixMonoid.homogeneousSubcoalgebraEquiv R (Fin n) (d j)).symm (p j)
   have hq (j : ι) : (p j : MatrixMonoid.coordinateBialgebra R (Fin n)) =
       MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n) (q j) := by simp [q]
-  rw [coalgHomDesc_homogeneousCoalgHom_apply, Finset.sum_congr rfl fun j _ ↦ hq j, ← map_sum,
-    coordinateMap_polynomialCoordinateBialgHom_eq_zero_iff] at hp
+  simp only [Pi.coalgHomDesc_apply, homogeneousCoalgHom_apply R n, hq, ← map_sum] at hp
+  rw [coordinateMap_polynomialCoordinateBialgHom_eq_zero_iff] at hp
   suffices h : (q i : MvPolynomial (Fin n × Fin n) R) = 0 by simpa [q] using h
   refine IsHomogeneous.eq_zero_of_sub_one_dvd_sum
     (by simpa using Matrix.isHomogeneous_det_mvPolynomialX (R := R) (n := Fin n))
@@ -119,8 +111,9 @@ theorem coalgHomDesc_homogeneousCoalgHom_injective {ι : Type*} [Fintype ι] [De
   subst hn
   exact Matrix.det_fin_zero
 
-/-- Homogeneous polynomials with degrees in a window `N - n < d ≤ N` of length `n` are linearly
-independent as functions on `SLₙ`. For `n = 0` the window is `d ≤ N`. -/
+/-- The restriction maps from the homogeneous polynomials with degrees `d` in a window
+`N - n < d ≤ N` of length `n` to functions on `SLₙ` are jointly injective. For `n = 0` the window is
+`d ≤ N`. -/
 theorem coalgHomDesc_homogeneousCoalgHom_window_injective (N : ℕ) :
     Function.Injective (Pi.coalgHomDesc
       fun d : {d : Fin (N + 1) // n = 0 ∨ N < d + n} ↦ homogeneousCoalgHom R n d) := by
@@ -145,10 +138,9 @@ theorem range_homogeneousCoalgHom_le (d k : ℕ) :
     simpa using Matrix.isHomogeneous_det_mvPolynomialX (R := R) (n := Fin n)
   refine ⟨MatrixMonoid.homogeneousSubcoalgebraEquiv R (Fin n) (d + n * k)
     ⟨p * D ^ k, hp.mul (hD.pow k)⟩, sub_eq_zero.mp ?_⟩
-  rw [CoalgHom.coe_toLinearMap, CoalgHom.coe_toLinearMap, homogeneousCoalgHom_apply,
-    homogeneousCoalgHom_apply, MatrixMonoid.coe_homogeneousSubcoalgebraEquiv,
-    MatrixMonoid.coe_homogeneousSubcoalgebraEquiv, ← map_sub, ← map_sub, ← map_sub,
-    coordinateMap_polynomialCoordinateBialgHom_eq_zero_iff, ← mul_sub_one]
+  simp only [CoalgHom.coe_toLinearMap, homogeneousCoalgHom_apply R n,
+    MatrixMonoid.coe_homogeneousSubcoalgebraEquiv, ← map_sub]
+  rw [coordinateMap_polynomialCoordinateBialgHom_eq_zero_iff, ← mul_sub_one]
   exact (sub_one_dvd_pow_sub_one D k).mul_left p
 
 /-- Every finitely generated submodule of the coordinate ring of `SLₙ` consists of restrictions of
@@ -204,10 +196,11 @@ noncomputable def restrictTwistedPolynomialComoduleIso (d : ℕ) (m : ℤ) :
     (coordinateMap R n).hom.toCoalgHom
       (coordinateMap_comp_twistedPolynomialCoalgHom R n d m)).app _
 
--- The next two lemmas are not `@[simp]`: in their left-hand sides, `simp` rewrites the carriers of
--- the two comodules (`FGComoduleCat.corestrict_obj_coe`).
+-- The next two lemmas are `simp↓` because `simp` would otherwise first rewrite the carriers of the
+-- two comodules in their left-hand sides (`FGComoduleCat.corestrict_obj_coe`).
 
 /-- On elements, `restrictTwistedPolynomialComoduleIso` is the identity. -/
+@[simp↓]
 theorem restrictTwistedPolynomialComoduleIso_hom_apply (d : ℕ) (m : ℤ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     (restrictTwistedPolynomialComoduleIso R n d m).hom p = p :=
@@ -216,6 +209,7 @@ theorem restrictTwistedPolynomialComoduleIso_hom_apply (d : ℕ) (m : ℤ)
       (.of (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule)) p
 
 /-- On elements, the inverse of `restrictTwistedPolynomialComoduleIso` is the identity. -/
+@[simp↓]
 theorem restrictTwistedPolynomialComoduleIso_inv_apply (d : ℕ) (m : ℤ)
     (p : (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule) :
     (restrictTwistedPolynomialComoduleIso R n d m).inv p = p :=

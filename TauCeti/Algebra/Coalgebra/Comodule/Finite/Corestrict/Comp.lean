@@ -132,8 +132,9 @@ def corestrictCompIsoOfEq (f : C →ₗc[R] D) (g : D →ₗc[R] E) {h : C →�
 theorem corestrictCompIsoOfEq_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
     {h : C →ₗc[R] E} (e : g.comp f = h) (M : FGComoduleCat.{u, v, x} R C) :
     ((f.corestrictCompIsoOfEq g e).hom.app M).hom.toLinearMap = LinearMap.id := by
-  subst e
-  exact f.corestrictCompIso_inv_app_toLinearMap g M
+  simp only [corestrictCompIsoOfEq, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    toLinearMap_comp, corestrictCompIso_inv_app_toLinearMap, corestrictCongr_hom_app_toLinearMap]
+  exact LinearMap.comp_id _
 
 /-- The components of the inverse of `CoalgHom.corestrictCompIsoOfEq` are the identity linear
 map. -/
@@ -141,8 +142,9 @@ map. -/
 theorem corestrictCompIsoOfEq_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
     {h : C →ₗc[R] E} (e : g.comp f = h) (M : FGComoduleCat.{u, v, x} R C) :
     ((f.corestrictCompIsoOfEq g e).inv.app M).hom.toLinearMap = LinearMap.id := by
-  subst e
-  exact f.corestrictCompIso_hom_app_toLinearMap g M
+  simp only [corestrictCompIsoOfEq, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    toLinearMap_comp, corestrictCompIso_hom_app_toLinearMap, corestrictCongr_inv_app_toLinearMap]
+  exact LinearMap.comp_id _
 
 /-- Associativity coherence: the two isomorphisms from three successive corestrictions to
 corestriction along the triple composite agree. -/

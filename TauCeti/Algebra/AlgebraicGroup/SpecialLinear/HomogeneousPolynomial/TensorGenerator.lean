@@ -73,8 +73,8 @@ theorem exists_isLeftResolution_biproduct_dual_homogeneousComodule
         ∀ j, ∃ (ι : Type) (_ : Finite ι) (d : ι → Fin (N + 1)),
           Nonempty (K.X j ≅ ⨁ fun x ↦ dual R _ (homogeneousComodule R n (d x))) := by
   obtain ⟨P, hP, h⟩ :=
-    exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict
-      (Function.Involutive.bijective HopfAlgebra.antipode_antipode) V hV
+    exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict V hV
+      (Function.Involutive.bijective HopfAlgebra.antipode_antipode)
   obtain ⟨N, hN⟩ := exists_le_range_coalgHomDesc_homogeneousCoalgHom R n hP
   obtain ⟨K, ε, hε, hK⟩ := h _ (coalgHomDesc_homogeneousCoalgHom_window_injective R n N) hN
   refine ⟨N, K, ε, hε, fun j ↦ ?_⟩
@@ -121,7 +121,7 @@ theorem exists_forall_exists_isLeftResolution_tensorThickHull :
   obtain ⟨N, K, ε, hε, hK⟩ := exists_isLeftResolution_biproduct_dual_homogeneousComodule A n V hV
   refine ⟨N, K, ε, hε, fun j ↦ ?_, hK⟩
   obtain ⟨ι, _, d, ⟨e⟩⟩ := hK j
-  exact tensorThickHull_map_of_iso_biproduct_dual (extendScalars R A n)
+  exact (extendScalars R A n).tensorThickHull_map_of_iso_biproduct_dual
     (fun h ↦ (h.baseChange A).corestrict _) hUd (fun x ↦ hUP (d x))
       (fun x ↦ homogeneousComoduleBaseChangeIso R A n (d x)) e
 

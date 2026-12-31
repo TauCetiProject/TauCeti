@@ -139,42 +139,23 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R 
 variable {C' : Type v'} [AddCommMonoid C'] [Module A C'] [Coalgebra A C']
   {D' : Type y'} [AddCommMonoid D'] [Module A D'] [Coalgebra A D']
 
-/-- In the situation of `baseChangeCompCorestrictIso`, the two coactions on `A ⊗ M` agree. -/
-private theorem coact_baseChange_corestrict (f : C →ₗc[R] D) (eC : A ⊗[R] C →ₗc[A] C')
-    (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
-    (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
-    (M : FGComoduleCat.{u, v, w} R C) :
-    Comodule.coact (R := A) (C := D')
-        (M := ((baseChange R C A ⋙ corestrict eC) ⋙ corestrict g).obj M) =
-      Comodule.coact (R := A) (C := D')
-        (M := (corestrict f ⋙ baseChange R D A ⋙ corestrict eD).obj M) := by
-  let := Comodule.baseChange (R := R) (H := C) (M := M) A
-  -- By `corestrict_obj_coact`, which holds by definition, the coactions are iterated corestrictions
-  -- on the module `A ⊗[R] M`.
-  exact (Comodule.corestrictCoact_comp (M := A ⊗[R] M) eC g).symm.trans <|
-    (congrArg (Comodule.corestrictCoact (M := A ⊗[R] M)) h).trans <|
-      (Comodule.corestrictCoact_comp (M := A ⊗[R] M) _ eD).trans <|
-        congrArg (fun ρ : Comodule A (A ⊗[R] D) (A ⊗[R] M) ↦
-          letI := ρ
-          Comodule.corestrictCoact (M := A ⊗[R] M) eD) (Comodule.baseChange_corestrict A f).symm
-
 /-- Let `eC : A ⊗ C → C'` and `eD : A ⊗ D → D'` be coalgebra maps, for example identifications of
 the scalar extensions of `C` and `D`, and let `g : C' → D'` be compatible with the scalar extension
 of `f : C → D`. Then scalar extension, as a functor to comodules over `C'` and `D'`, carries
-corestriction along `f` to corestriction along `g`. The components are identity maps. -/
+corestriction along `f` to corestriction along `g`. The components are identity maps. This is the
+restriction of `TauCeti.ComoduleCat.baseChangeCompCorestrictIso` to finite comodules. -/
 noncomputable def baseChangeCompCorestrictIso (f : C →ₗc[R] D) (eC : A ⊗[R] C →ₗc[A] C')
     (eD : A ⊗[R] D →ₗc[A] D') (g : C' →ₗc[A] D')
     (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f)) :
     (baseChange.{u, v, w, x} R C A ⋙ corestrict eC) ⋙ corestrict g ≅
       corestrict f ⋙ baseChange R D A ⋙ corestrict eD :=
-  NatIso.ofComponents (fun M ↦ isoOfLinearEquiv (LinearEquiv.refl A (A ⊗[R] M))
-    (TensorProduct.map_refl_id_comp_of_eq (R₀ := A) (M := A ⊗[R] M)
-      (coact_baseChange_corestrict A f eC eD g h M))) fun i ↦ hom_ext_toLinearMap <| by
-    refine (toLinearMap_comp _ _).trans (.trans ?_ (toLinearMap_comp _ _).symm)
-    -- By definition, the linear maps of the components are the identity, and `corestrict` keeps the
-    -- linear maps of morphisms. So both composites are the scalar extension of `i`.
-    exact (baseChange_map_toLinearMap R C A i).trans
-      (baseChange_map_toLinearMap R D A ((corestrict f).map i)).symm
+  -- Both functors are the restrictions of the functors on all comodules, by `baseChange_obj_obj`,
+  -- `baseChange_map_hom`, `corestrict_obj_obj` and `corestrict_map_hom`, which hold by definition.
+  NatIso.ofComponents
+    (fun M ↦ ObjectProperty.isoMk _
+      ((ComoduleCat.baseChangeCompCorestrictIso A f eC eD g h).app M.obj))
+    fun i ↦ ObjectProperty.hom_ext _
+      ((ComoduleCat.baseChangeCompCorestrictIso A f eC eD g h).hom.naturality i.hom)
 
 /-- The components of `baseChangeCompCorestrictIso` are the identity on the underlying modules. -/
 @[simp]
@@ -183,7 +164,7 @@ theorem baseChangeCompCorestrictIso_hom_app_toLinearMap (f : C →ₗc[R] D)
     (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
     (M : FGComoduleCat.{u, v, w} R C) :
     ((baseChangeCompCorestrictIso A f eC eD g h).hom.app M).hom.toLinearMap = LinearMap.id :=
-  isoOfLinearEquiv_hom_toLinearMap _ _
+  ComoduleCat.baseChangeCompCorestrictIso_hom_app_toLinearMap A f eC eD g h M.obj
 
 /-- The components of the inverse of `baseChangeCompCorestrictIso` are the identity on the
 underlying modules. -/
@@ -193,7 +174,7 @@ theorem baseChangeCompCorestrictIso_inv_app_toLinearMap (f : C →ₗc[R] D)
     (h : g.comp eC = eD.comp (Coalgebra.TensorProduct.map (.id A A) f))
     (M : FGComoduleCat.{u, v, w} R C) :
     ((baseChangeCompCorestrictIso A f eC eD g h).inv.app M).hom.toLinearMap = LinearMap.id :=
-  isoOfLinearEquiv_inv_toLinearMap _ _
+  ComoduleCat.baseChangeCompCorestrictIso_inv_app_toLinearMap A f eC eD g h M.obj
 
 end Corestrict
 

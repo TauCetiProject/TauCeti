@@ -54,28 +54,13 @@ noncomputable abbrev SpecialLinear.extendScalars :
 
 namespace GeneralLinear
 
-/-- Restriction of functions from `GLₙ` to `SLₙ` commutes with extension of scalars, as an identity
-of coalgebra maps out of `A ⊗ O` for the coordinate ring `O` of `GLₙ` over `R`. -/
-private theorem coordinateMap_comp_baseChange :
-    (SpecialLinear.coordinateMap A n).hom.toCoalgHom.comp
-        (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom.toCoalgHom =
-      (SpecialLinear.coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).hom.hom.toCoalgHom.comp
-        (Coalgebra.TensorProduct.map (CoalgHom.id A A)
-          (SpecialLinear.coordinateMap R n).hom.toCoalgHom) := by
-  refine CoalgHom.ext fun (z : A ⊗[R] coordinateHopfAlgebra R n) ↦ ?_
-  induction z with
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | tmul a x =>
-    exact ((SpecialLinear.coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap.{u, u}
-      R A n a x).trans <| congrArg (SpecialLinear.coordinateMap A n).hom
-        (coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv.{u, u} R A n (a ⊗ₜ x))).symm
-
 /-- Extension of scalars commutes with the restriction of representations from `GLₙ` to `SLₙ`. The
 components are the identity maps of `A ⊗ M`. -/
 noncomputable def extendScalarsRestrictSpecialLinearIso :
     extendScalars R A n ⋙ restrictSpecialLinear A n ≅
       restrictSpecialLinear R n ⋙ SpecialLinear.extendScalars R A n :=
-  FGComoduleCat.baseChangeCompCorestrictIso A _ _ _ _ (coordinateMap_comp_baseChange R A n)
+  FGComoduleCat.baseChangeCompCorestrictIso A _ _ _ _
+    (SpecialLinear.coordinateMap_comp_coordinateHopfAlgebraBaseChangeBialgEquiv.{u, u} R A n)
 
 /-- The components of `extendScalarsRestrictSpecialLinearIso` are the identity on the underlying
 modules. -/

@@ -100,7 +100,7 @@ theorem exists_forall_exists_isLeftResolution_tensorThickHull :
     exists_isLeftResolution_biproduct_dual_twistedPolynomialComodule A n V hV
   refine ⟨N, k, K, ε, hε, fun j ↦ ?_, hK⟩
   obtain ⟨ι, _, d, ⟨e⟩⟩ := hK j
-  exact tensorThickHull_map_of_iso_biproduct_dual (extendScalars R A n)
+  exact (extendScalars R A n).tensorThickHull_map_of_iso_biproduct_dual
     (fun h ↦ (h.baseChange A).corestrict _) hUd (fun x ↦ hUP (d x) (-k))
       (fun x ↦ twistedPolynomialComoduleBaseChangeIso R A n (d x) (-k)) e
 

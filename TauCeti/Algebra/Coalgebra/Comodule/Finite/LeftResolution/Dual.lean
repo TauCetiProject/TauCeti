@@ -87,8 +87,8 @@ of maps `i j : E j → H` from finite projective coalgebras induces an injective
 of the `E j`, and `P` lies in the range of that map, then `V` has a left resolution, in general
 infinite, whose terms are finite direct sums of duals of the comodules `E j`. -/
 theorem exists_fg_forall_exists_isLeftResolution_biproduct_dualCorestrict [Module.Flat R H]
-    (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H))
-    (V : FGComoduleCat.{u, w, max u v} R H) (hV : isProjective R H V) :
+    (V : FGComoduleCat.{u, w, max u v} R H) (hV : isProjective R H V)
+    (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)) :
     ∃ P : Submodule R H, P.FG ∧ ∀ {J : Type} [Fintype J] [DecidableEq J] {E : J → Type v}
       [∀ j, AddCommMonoid (E j)] [∀ j, Module R (E j)] [∀ j, Coalgebra R (E j)]
       [∀ j, Module.Finite R (E j)] [∀ j, Module.Projective R (E j)] (i : ∀ j, E j →ₗc[R] H),

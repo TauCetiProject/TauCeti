@@ -10,17 +10,18 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
-# Independence of homogeneous polynomials modulo `F - 1`
+# Sums of homogeneous polynomials modulo `F - 1`
 
 Let `F` be a homogeneous polynomial of degree `n > 0` which is not a zero divisor. Multiplying by
 `F` identifies a homogeneous polynomial of degree `d` with one of degree `d + n` modulo `F - 1`.
-There are no other relations between different degrees: homogeneous polynomials whose degrees are
-pairwise distinct modulo `n` are linearly independent modulo `F - 1`. For `n = 0` this holds if
-`F = 1`.
+There are no other relations between different degrees: if a sum of homogeneous polynomials whose
+degrees are pairwise distinct modulo `n` is divisible by `F - 1`, then every summand vanishes. For
+`n = 0` this holds if `F = 1`.
 
 ## Main results
 
-* `MvPolynomial.IsHomogeneous.eq_zero_of_sub_one_dvd_sum`: the independence modulo `F - 1`.
+* `MvPolynomial.IsHomogeneous.eq_zero_of_sub_one_dvd_sum`: homogeneous polynomials vanish if their
+  degrees are pairwise distinct modulo `n` and `F - 1` divides their sum.
 -/
 
 public section
@@ -47,31 +48,30 @@ theorem IsHomogeneous.eq_zero_of_sub_one_dvd_sum {σ R ι : Type*} [CommRing R] 
       exact hj (hd hm)
   rcases eq_or_ne n 0 with hn | hn
   · have h₀ := hsum (d i) rfl
-    rwa [hq, hF₁ hn, sub_self, zero_mul, map_zero, ite_eq_left rfl, eq_comm] at h₀
+    simpa [hq, hF₁ hn, eq_comm] using h₀
   have hrec (m : ℕ) (hm : (m : ZMod n) = d i) : homogeneousComponent m q =
       (if n ≤ m then homogeneousComponent (m - n) q * F else 0) - if m = d i then p i else 0 := by
-    rw [← hsum m hm, hq, sub_mul, one_mul, map_sub, mul_comm F,
-      hF.homogeneousComponent_mul_right, sub_sub_cancel]
+    have h := hsum m hm
+    rw [hq, sub_one_mul, map_sub, mul_comm F, hF.homogeneousComponent_mul_right] at h
+    exact eq_sub_of_add_eq' (sub_eq_iff_eq_add.mp h).symm
   have hlow (m : ℕ) : (m : ZMod n) = d i → m < d i → homogeneousComponent m q = 0 := by
     induction m using Nat.strong_induction_on with
     | _ m ih =>
       intro hm hlt
-      rw [hrec m hm, ite_eq_right hlt.ne, sub_zero]
-      split_ifs with hnm
-      · rw [ih (m - n) (by omega) (by rw [Nat.cast_sub hnm, ZMod.natCast_self, sub_zero, hm])
-          (by omega), zero_mul]
-      · rfl
+      have h (hnm : n ≤ m) : homogeneousComponent (m - n) q = 0 :=
+        ih (m - n) (by omega) (by simp [Nat.cast_sub hnm, hm]) (by omega)
+      simp +contextual [hrec m hm, hlt.ne, h]
   have hhigh (k : ℕ) : homogeneousComponent (d i + n * k) q = -(p i * F ^ k) := by
     induction k with
     | zero =>
-      rw [mul_zero, add_zero, hrec _ rfl, ite_eq_left rfl, pow_zero, mul_one, ite_eq_right_iff.mpr,
-        zero_sub]
-      intro hle
-      rw [hlow _ (by rw [Nat.cast_sub hle, ZMod.natCast_self, sub_zero]) (by omega), zero_mul]
+      have h (hle : n ≤ d i) : homogeneousComponent (d i - n) q = 0 :=
+        hlow _ (by simp [Nat.cast_sub hle]) (by omega)
+      simp +contextual [hrec (d i) rfl, h]
     | succ k ih =>
-      have hnk : 0 < n * (k + 1) := by positivity
-      rw [hrec _ (by simp), ite_eq_left (by nlinarith), ite_eq_right (by omega), sub_zero,
-        mul_add_one, ← add_assoc, Nat.add_sub_cancel, ih, pow_succ, neg_mul, mul_assoc]
+      have hm : d i + n * (k + 1) = d i + n * k + n := by ring
+      have hne : d i + n * k + n ≠ d i := by omega
+      rw [hm, hrec _ (by simp)]
+      simp [hne, ih, pow_succ, mul_assoc]
   have hz := hhigh (q.totalDegree + 1)
   rw [homogeneousComponent_eq_zero, eq_comm, neg_eq_zero] at hz
   · exact (mem_nonZeroDivisors_iff_right.mp (pow_mem hF₀ _)) _ hz
