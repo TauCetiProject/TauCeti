@@ -49,6 +49,10 @@ the full group-theoretic normalizer. For example, over `𝔽₂` the diagonal to
 trivial, so its normalizer is all of `GL₂` and the displayed rank-one intersection would instead
 be `B`. The intersection with the monomial subgroup needs no such assumption.
 
+## Main definitions
+
+* `Matrix.GeneralLinearGroup.bruhatPerm g`: over a field, the permutation `τ` with `g ∈ B τ B`.
+
 ## Main results
 
 * `TauCeti.gl2WeylElement_eq_permutationGL_swap`: the Bruhat Weyl element is the permutation
@@ -91,6 +95,9 @@ be `B`. The intersection with the monomial subgroup needs no such assumption.
   are disjoint, over every nontrivial commutative ring.
 * `TauCeti.existsUnique_mem_doubleCoset_permutationGL`: over any field, including `𝔽₂`, every
   element of `GLₘ(k)` lies in `B τ B` for exactly one permutation `τ`.
+* `Matrix.GeneralLinearGroup.bruhatPerm_eq_iff`: `bruhatPerm g = τ` if and only if `g ∈ B τ B`.
+* `Matrix.GeneralLinearGroup.bruhatPerm_mul_mul`: `bruhatPerm` is constant on the double cosets
+  of `B`.
 
 ## References
 
@@ -615,3 +622,52 @@ theorem existsUnique_mem_doubleCoset_permutationGL {k : Type*} [Field k] {m : �
   exact ⟨τ, hτ, fun _ h ↦ eq_of_mem_doubleCoset_permutationGL h hτ⟩
 
 end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+open TauCeti
+
+variable {k : Type*} [Field k] {n : ℕ}
+
+/-- The permutation `w` in the Bruhat decomposition of `g`: the only one for which `g` lies in the
+double coset of `P_w` modulo the upper triangular group; see
+`Matrix.GeneralLinearGroup.bruhatPerm_eq_iff`. -/
+noncomputable def bruhatPerm (g : GL (Fin n) k) : Equiv.Perm (Fin n) :=
+  (existsUnique_mem_doubleCoset_permutationGL g).exists.choose
+
+/-- `bruhatPerm g` is the permutation `w` for which `g` lies in the double coset of `P_w` modulo the
+upper triangular group. -/
+theorem bruhatPerm_eq_iff {g : GL (Fin n) k} {w : Equiv.Perm (Fin n)} :
+    bruhatPerm g = w ↔ g ∈ DoubleCoset.doubleCoset (permutationGL (k := k) w)
+      (upperTriangularGroup (Fin n) k) (upperTriangularGroup (Fin n) k) := by
+  have hg := (existsUnique_mem_doubleCoset_permutationGL g).exists.choose_spec
+  exact ⟨fun h ↦ h ▸ hg, fun h ↦ eq_of_mem_doubleCoset_permutationGL hg h⟩
+
+/-- The permutation in the Bruhat decomposition is constant on the double cosets of the group of
+invertible upper triangular matrices. -/
+theorem bruhatPerm_mul_mul {b b' : GL (Fin n) k} (hb : b ∈ upperTriangularGroup (Fin n) k)
+    (hb' : b' ∈ upperTriangularGroup (Fin n) k) (g : GL (Fin n) k) :
+    bruhatPerm (b * g * b') = bruhatPerm g := by
+  obtain ⟨c, hc, c', hc', hg⟩ := DoubleCoset.mem_doubleCoset.1 (bruhatPerm_eq_iff (g := g).1 rfl)
+  exact bruhatPerm_eq_iff.2 (DoubleCoset.mem_doubleCoset.2
+    ⟨b * c, mul_mem hb hc, c' * b', mul_mem hc' hb', by
+      simpa only [mul_assoc] using congrArg (b * · * b') hg⟩)
+
+/-- A permutation matrix `P_w` has the permutation `w` in its Bruhat decomposition. -/
+@[simp]
+theorem bruhatPerm_permutationGL (w : Equiv.Perm (Fin n)) :
+    bruhatPerm (permutationGL (k := k) w) = w :=
+  bruhatPerm_eq_iff.2 (DoubleCoset.mem_doubleCoset_self _ _ _)
+
+/-- If `g = b P_w D b'` with `b` and `b'` upper triangular and `D` diagonal, then `w` is the
+permutation in the Bruhat decomposition of `g`. In particular this holds if `b` and `b'` are upper
+unitriangular. -/
+theorem bruhatPerm_mul_permutationGL_mul_diagGL_mul {b b' : GL (Fin n) k}
+    (hb : b ∈ upperTriangularGroup (Fin n) k) (hb' : b' ∈ upperTriangularGroup (Fin n) k)
+    (w : Equiv.Perm (Fin n)) (d : Fin n → kˣ) :
+    bruhatPerm (b * (permutationGL w * GeneralLinearGroup.diagonal d) * b') = w := by
+  rw [← mul_assoc, mul_assoc _ _ b',
+    bruhatPerm_mul_mul hb (mul_mem (diagGL_mem_upperTriangularGroup d) hb'),
+    bruhatPerm_permutationGL]
+
+end Matrix.GeneralLinearGroup

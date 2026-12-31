@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.ColumnReduction
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
@@ -27,6 +27,8 @@ arguments, because they are lower semicontinuous (`Matrix.lowerSemicontinuous_co
   invertible upper triangular matrices.
 * `TauCeti.low_permutationGL`: the lows of a permutation matrix.
 * `TauCeti.perm_eq_of_cornerRank_eq`: the corner ranks determine the permutation `w`.
+* `Matrix.GeneralLinearGroup.bruhatPerm_eq_of_cornerRank_eq`: over a field, matrices with the same
+  corner ranks have the same permutation `Matrix.GeneralLinearGroup.bruhatPerm`.
 -/
 
 public section
@@ -89,3 +91,18 @@ theorem perm_eq_of_cornerRank_eq [IsDomain k] {w w' : Equiv.Perm (Fin n)}
   exact (WithBot.coe_injective h₁).symm
 
 end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+open TauCeti
+
+/-- The permutation in the Bruhat decomposition depends only on the corner ranks. -/
+theorem bruhatPerm_eq_of_cornerRank_eq {k : Type*} [Field k] {n : ℕ} {g h : GL (Fin n) k}
+    (hgh : ∀ i j : Fin (n + 1), (g : Matrix (Fin n) (Fin n) k).cornerRank i j =
+      (h : Matrix (Fin n) (Fin n) k).cornerRank i j) : bruhatPerm g = bruhatPerm h := by
+  obtain ⟨b, hb, c, hc, hg⟩ := DoubleCoset.mem_doubleCoset.1 (bruhatPerm_eq_iff (g := g).1 rfl)
+  obtain ⟨b', hb', c', hc', hh⟩ := DoubleCoset.mem_doubleCoset.1 (bruhatPerm_eq_iff (g := h).1 rfl)
+  refine perm_eq_of_cornerRank_eq hb hc hb' hc' fun i j ↦ ?_
+  rw [← hg, ← hh, hgh]
+
+end Matrix.GeneralLinearGroup
