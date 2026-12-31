@@ -12,10 +12,11 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product.Map
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # The torus and the root lines in the Lie algebra of a Chevalley group over the integers
@@ -31,9 +32,10 @@ root lines. Here the Lie algebra is the dual of the cotangent space at the ident
   `G_D` at the identity is the product of those of the torus and of the root subgroups.
 * `TauCeti.DynkinType.ChevalleyDatum.free_cotangentSpace_coordinateHopfAlgebra`: the cotangent
   space of `G_D` at the identity is free over `ℤ`.
-* `TauCeti.DynkinType.ChevalleyDatum.finrank_dual_cotangentSpace`: the rank of the Lie algebra of
-  `G_D` over `ℤ` is the rank of `t` plus the number of roots.
-  `TauCeti.DynkinType.ChevalleyDatum.finrank_dual_cotangentSpace_baseChange` says this over every
+* `TauCeti.DynkinType.ChevalleyDatum.finrank_cotangentSpace`: the rank of the cotangent space of
+  `G_D` at the identity over `ℤ` is the rank of `t` plus the number of roots.
+* `TauCeti.DynkinType.ChevalleyDatum.finrank_dual_cotangentSpace`: the Lie algebra of `G_D`
+  over `ℤ` has the same rank. The versions of both with the suffix `_baseChange` are over every
   nontrivial commutative ring.
 * `TauCeti.DynkinType.ChevalleyDatum.range_dualCotangentMap_sup_iSup_range_eq_top`: `Lie G_D` is
   spanned by the images of the Lie algebra of the torus and of those of the root subgroups.
@@ -169,30 +171,48 @@ instance free_cotangentSpace_coordinateHopfAlgebra :
     .of_equiv (LinearEquiv.ofBijective _ D.bijective_cotangentSpaceFamilyMap).symm
   exact Module.free_of_finite_type_torsion_free'
 
-/-- **The rank of the Lie algebra of a Chevalley group over `ℤ`** is the rank of the root
-system plus the number of roots. This is tagged `simp↓` to match before the rank of the dual module
-is rewritten as the rank of the cotangent space. -/
+/-- The cotangent space at the identity of a Chevalley group over `ℤ` has rank the rank of the root
+system plus the number of roots. This is tagged `simp↓` to match before the coordinate algebra is
+unfolded. -/
 @[simp↓]
-theorem finrank_dual_cotangentSpace :
-    Module.finrank ℤ (Module.Dual ℤ (Bialgebra.CotangentSpace ℤ D.coordinateHopfAlgebra)) =
+theorem finrank_cotangentSpace :
+    Module.finrank ℤ (Bialgebra.CotangentSpace ℤ D.coordinateHopfAlgebra) =
       t.rank + t.numRoots := by
   let e := (LinearEquiv.ofBijective _ D.bijective_cotangentSpaceFamilyMap).dualMap.symm.trans
     ((Module.dualProdDualEquivDual ℤ _ _).symm.trans
       ((cotangentLinearEquiv.trans SplitTorus.tangentLinearEquiv).prodCongr
         ((LinearMap.lsum ℤ _ ℤ).symm.trans (LinearEquiv.piCongrRight fun _ ↦
           cotangentLinearEquiv.trans AdditiveGroup.gaTangentLinearEquiv))))
-  rw [e.finrank_eq]
+  rw [← Module.dual_finrank_eq, e.finrank_eq]
   simp
+
+/-- The cotangent space at the identity of a Chevalley group over a nontrivial commutative ring `K`
+has rank the rank of the root system plus the number of roots. This is tagged `simp↓` for the same
+reason as `TauCeti.DynkinType.ChevalleyDatum.finrank_cotangentSpace`. -/
+@[simp↓]
+theorem finrank_cotangentSpace_baseChange (K : Type*) [CommRing K] [Nontrivial K] :
+    Module.finrank K (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)) =
+      t.rank + t.numRoots := by
+  rw [← (Bialgebra.cotangentSpaceBaseChangeEquiv ℤ K D.coordinateHopfAlgebra).finrank_eq,
+    Module.finrank_baseChange, finrank_cotangentSpace]
+
+/-- **The rank of the Lie algebra of a Chevalley group over `ℤ`** is the rank of the root
+system plus the number of roots. This is tagged `simp↓` for the same reason as
+`TauCeti.DynkinType.ChevalleyDatum.finrank_cotangentSpace`. -/
+@[simp↓]
+theorem finrank_dual_cotangentSpace :
+    Module.finrank ℤ (Module.Dual ℤ (Bialgebra.CotangentSpace ℤ D.coordinateHopfAlgebra)) =
+      t.rank + t.numRoots := by
+  rw [Module.dual_finrank_eq, finrank_cotangentSpace]
 
 /-- **The rank of the Lie algebra of a Chevalley group over a nontrivial commutative ring `K`** is
 the rank of the root system plus the number of roots. This is tagged `simp↓` for the same reason as
-`TauCeti.DynkinType.ChevalleyDatum.finrank_dual_cotangentSpace`. -/
+`TauCeti.DynkinType.ChevalleyDatum.finrank_cotangentSpace`. -/
 @[simp↓]
 theorem finrank_dual_cotangentSpace_baseChange (K : Type*) [CommRing K] [Nontrivial K] :
     Module.finrank K (Module.Dual K (Bialgebra.CotangentSpace K
       (K ⊗[ℤ] D.coordinateHopfAlgebra))) = t.rank + t.numRoots := by
-  rw [← (cotangentDualBaseChangeEquiv ℤ K D.coordinateHopfAlgebra).finrank_eq,
-    Module.finrank_baseChange, finrank_dual_cotangentSpace]
+  rw [Module.dual_finrank_eq, finrank_cotangentSpace_baseChange]
 
 end Rank
 

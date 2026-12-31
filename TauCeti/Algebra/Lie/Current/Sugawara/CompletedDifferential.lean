@@ -52,6 +52,8 @@ formula for `b (g, dz)` computes the first-order change `(g · s z - s z) / ℏ 
   `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`.
 * `TauCeti.CurrentAlgebra.MaurerCartanAction.hasSum_completedCorrection_sugawaraOperLift`: the
   formula for `b (g, ξ)`, as a sum of changes of the lifts, on commutators.
+* `summable_sugawaraOperHom_coeff_mul_vectorFieldCorrection`, in the namespace
+  `TauCeti.CurrentAlgebra.MaurerCartanAction`: the series for `b (g, ξ)` converges for every `g`.
 * `isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift`, in the namespace
   `TauCeti.CurrentAlgebra.MaurerCartanAction`: the inner corrections of `D_ξ` for a group which
   fixes the functions `ψ y` on opers.
@@ -221,6 +223,25 @@ theorem hasSum_completedCorrection_sugawaraOperLift {M : Type*} [Group M] (f : M
   -- the two arguments have the same underlying element `(6 / dim L) S_{-j-2}(ℏ)`
   congr 2
 
+/-- **The series for `b (g, ξ)` converges.** For every group element `g` and every continuous
+differential `ξ = ∑ⱼ f_j dq_j` on opers, the series `∑ⱼ ψ (f_j) (6 / dim L) a⁻¹ c_j(g)` converges in
+`Û`, where `c_j(g) = a / 2 · Res(t^{-j-1} Φ(θ g, θ g) dt) - ι(t^{-j-1} θ g)`. The group need not fix
+any central element. -/
+theorem summable_sugawaraOperHom_coeff_mul_vectorFieldCorrection (g : Γ)
+    (ξ : CompletedDifferential Unit K) :
+    Summable fun p : Unit × ℤ ↦ (sugawaraOperHom hΦ hΦs h (CompletedDifferential.coeff p ξ) : Û) *
+      ((6 / Module.finrank K L * a⁻¹ : K) • ρ.vectorFieldCorrection hΦ hΦs a (a / 2)
+        (HahnSeries.single (-p.2 - 1) 1) g) := by
+  have hidx : Tendsto (fun p : Unit × ℤ ↦ -p.2 - 1) (comap Prod.snd atBot) atTop :=
+    (tendsto_atTop_add_const_right _ (-1) tendsto_neg_atBot_atTop).comp tendsto_comap
+  have hm : Tendsto (fun p : Unit × ℤ ↦ (6 / Module.finrank K L * a⁻¹ : K) •
+      ρ.vectorFieldCorrection hΦ hΦs a (a / 2) (HahnSeries.single (-p.2 - 1) 1) g)
+        (comap Prod.snd atBot) (𝓝 0) := by
+    simpa using ((ρ.tendsto_vectorFieldCorrection_single hΦ hΦs a (a / 2) g).comp
+      hidx).const_smul (6 / Module.finrank K L * a⁻¹ : K)
+  exact (CompletedDifferential.hasSum_centerLift _ (continuous_sugawaraOperHom hΦ hΦs h) hm
+    ξ).summable
+
 /-- **Conjugating the derivations of continuous differentials on opers.** At the critical level
 `2 a Φ = κ_L`, let the monoid `M` fix `ψ y` for every function `y` on opers, and let it act on
 currents by automorphisms which commute with multiplication by the powers of `t`. The derivation
@@ -242,19 +263,11 @@ theorem isInnerCorrection_completedLevelDividedDerivation_sugawaraOperLift {M : 
         (sugawaraOperHom hΦ hΦs h (CompletedDifferential.coeff p ξ) : Û) *
           ((6 / Module.finrank K L * a⁻¹ : K) • ρ.vectorFieldCorrection hΦ hΦs a (a / 2)
             (HahnSeries.single (-p.2 - 1) 1) (f g)) := by
-  have hidx : Tendsto (fun p : Unit × ℤ ↦ -p.2 - 1) (comap Prod.snd atBot) atTop :=
-    (tendsto_atTop_add_const_right _ (-1) tendsto_neg_atBot_atTop).comp tendsto_comap
-  have hm (g : M) : Tendsto (fun p : Unit × ℤ ↦ (6 / Module.finrank K L * a⁻¹ : K) •
-      ρ.vectorFieldCorrection hΦ hΦs a (a / 2) (HahnSeries.single (-p.2 - 1) 1) (f g))
-        (comap Prod.snd atBot) (𝓝 0) := by
-    simpa using ((ρ.tendsto_vectorFieldCorrection_single hΦ hΦs a (a / 2) (f g)).comp
-      hidx).const_smul (6 / Module.finrank K L * a⁻¹ : K)
   refine .of_hasSum (δ := fun p : Unit × ℤ ↦ sugawaraOperHom hΦ hΦs h
       (CompletedDifferential.coeff p ξ) • ((6 / Module.finrank K L * a⁻¹ : K) •
         vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a (HahnSeries.single (-p.2 - 1) 1)))
     (fun g ↦ ρ.continuous_completedEnvelopingAut hΦ hΦs a (f g)) (fun p ↦ ?_) (fun y ↦ ?_)
-    fun g ↦ (CompletedDifferential.hasSum_centerLift _ (continuous_sugawaraOperHom hΦ hΦs h) (hm g)
-      ξ).summable.hasSum
+    fun g ↦ (summable_sugawaraOperHom_coeff_mul_vectorFieldCorrection h (f g) ξ).hasSum
   · have hp := isInnerCorrection_vectorFieldCompletedEnvelopingDerivation (hΦ := hΦ) (hΦs := hΦs)
       (two_mul_half_smul_eq_of_smul_eq_killingForm h) f fun g ↦ hf g (-p.2 - 1)
     exact (hp.smul (by simp) _).center_smul _ fun g ↦ by simpa using hfix g _

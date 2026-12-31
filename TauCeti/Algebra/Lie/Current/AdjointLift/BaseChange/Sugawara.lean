@@ -222,8 +222,9 @@ theorem map_baseChangeLoopOperCorrection {T : Type*} [CommRing T] [Algebra K T] 
       hasSum_completedEnvelopingBaseChangeHom_map φ (hasSum_baseChangeLoopOperCorrection S h ξ g)
 
 /-- **The correction at a loop over `K`** is the extension `1 ⊗ β` of the correction
-`β = ∑ⱼ ψ (f_j) (6 / dim 𝔤) a⁻¹ c_j(g)` over `K`. For loops of `SLₙ` that series converges by
-`TauCeti.CurrentAlgebra.hasSum_completedCorrection_sugawaraOperLift_specialLinear`. -/
+`β = ∑ⱼ ψ (f_j) (6 / dim 𝔤) a⁻¹ c_j(g)` over `K`. That series always converges, by
+`summable_sugawaraOperHom_coeff_mul_vectorFieldCorrection` in the namespace
+`TauCeti.CurrentAlgebra.MaurerCartanAction`. -/
 theorem baseChangeLoopOperCorrection_adjointFormStabilizerMap {ξ : CompletedDifferential Unit K}
     {g : Derivation.adjointFormStabilizer K⸨X⸩ Φ} {β : Û}
     (hβ : HasSum (fun p : Unit × ℤ ↦ (ψ (CompletedDifferential.coeff p ξ) : Û) *
