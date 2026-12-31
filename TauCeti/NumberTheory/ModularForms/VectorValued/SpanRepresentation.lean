@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.LinearIndependent.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.NumberTheory.ModularForms.Derivative.ValueSpan
-public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
+public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian.Basic
 
 /-!
 # The representation on a slash-stable span
@@ -332,7 +332,7 @@ theorem modularWronskian_valueSpan_slash {s : ℕ}
       fun τ ↦ (LinearMap.toMatrix b b
         (valueSpanRepresentation X ρ (fun γ τ ↦ ⟨_, hX γ τ⟩) γ)).det *
           modularWronskian k (fun i τ ↦ b.coord i (toValueSpan X τ)) τ :=
-  modularWronskian_slash hhol (isSlashMatrix_valueSpanRepresentation X ρ hX b γ)
+  modularWronskian_slash_eq_det_mul hhol (isSlashMatrix_valueSpanRepresentation X ρ hX b γ)
 
 end ValueSpan
 
