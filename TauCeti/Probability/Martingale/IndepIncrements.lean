@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Martingale.Basic
-import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Independence.CondExp
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Multiplicative martingales of processes with independent increments
@@ -29,28 +29,6 @@ public section
 open MeasureTheory
 
 namespace MeasureTheory
-
-/-- If `U - V` is independent of `V` and `f (x + y) = f x * f y`, then
-`E[f U] = E[f (U - V)] E[f V]`. The subtraction of `E` need not be measurable: `f (U - V)` is the
-quotient `f U / f V` unless `f` vanishes identically. -/
-private theorem _root_.ProbabilityTheory.IndepFun.integral_comp_eq_mul {Ω E 𝕜 : Type*}
-    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [RCLike 𝕜] [AddGroup E] [MeasurableSpace E]
-    {U V : Ω → E}
-    (hUV : ProbabilityTheory.IndepFun (U - V) V μ) (hU : AEMeasurable U μ) (hV : AEMeasurable V μ)
-    {f : E → 𝕜} (hf : Measurable f) (hadd : ∀ x y, f (x + y) = f x * f y) :
-    ∫ ω, f (U ω) ∂μ = (∫ ω, f (U ω - V ω) ∂μ) * ∫ ω, f (V ω) ∂μ := by
-  have hmul (ω : Ω) : f (U ω) = f (U ω - V ω) * f (V ω) := by rw [← hadd, sub_add_cancel]
-  by_cases h0 : ∃ y, f y = 0
-  · obtain ⟨y, hy⟩ := h0
-    have hz (x : E) : f x = 0 := by rw [← sub_add_cancel x y, hadd, hy, mul_zero]
-    simp [hz]
-  have hdiv : (fun ω ↦ f (U ω) / f (V ω)) = fun ω ↦ f (U ω - V ω) :=
-    funext fun ω ↦ (div_eq_iff fun h ↦ h0 ⟨_, h⟩).2 (hmul ω)
-  have hinc : AEStronglyMeasurable (fun ω ↦ f (U ω - V ω)) μ :=
-    hdiv ▸ ((hf.comp_aemeasurable hU).div (hf.comp_aemeasurable hV)).aestronglyMeasurable
-  exact (integral_congr_ae (.of_forall hmul)).trans <|
-    (hUV.comp hf hf).integral_fun_mul_eq_mul_integral hinc
-      (hf.comp_aemeasurable hV).aestronglyMeasurable
 
 /-- The conditional expectation identity of the multiplicative martingale at one pair of times. -/
 private theorem Adapted.condExp_comp_div_eq_of_indep_sub {Ω ι E 𝕜 : Type*}
@@ -73,8 +51,8 @@ private theorem Adapted.condExp_comp_div_eq_of_indep_sub {Ω ι E 𝕜 : Type*}
   have hXY : ProbabilityTheory.IndepFun (X t - X s) (X s) μ := by
     rw [ProbabilityTheory.IndepFun_iff_Indep]
     exact ProbabilityTheory.indep_of_indep_of_le (hindep hst) le_rfl (hX s).comap_le
-  have hct : ct = A * cs := hXY.integral_comp_eq_mul
-    ((hX t).mono (ℱ.le t) le_rfl).aemeasurable ((hX s).mono (ℱ.le s) le_rfl).aemeasurable hf hadd
+  have hct : ct = A * cs :=
+    hXY.integral_comp_eq_mul hf hadd (hfs.mono (ℱ.le s)).aestronglyMeasurable
   have hct_ne : ct ≠ 0 := hne t
   have hA_ne : A ≠ 0 := left_ne_zero_of_mul (hct ▸ hct_ne)
   have hA_int : Integrable (fun ω ↦ f (X t ω - X s ω)) μ :=
