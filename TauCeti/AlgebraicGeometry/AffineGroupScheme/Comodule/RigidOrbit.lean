@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DualNumber
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Eigenspace
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Open
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
+import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
 # Infinitesimally rigid closed orbits
@@ -83,7 +85,7 @@ theorem ComoduleAlgebra.exists_mem_coinvariants_ker_orbitAlgHom_eq_span_of_isClo
   have := faithfullyFlat_range_orbitAlgHom hq hx
   have := smooth_range_orbitAlgHom (H := H) q
   exact (exists_mem_coinvariants_ker_orbitAlgHom_eq_span_iff (IsNoetherian.noetherian _)).mpr
-    (ker_orbitAlgHom_le_ker_sq_of_forall_exists_comp_eq hrig)
+    ((orbitAlgHom H q).ker_le_ker_sq_of_forall_exists_comp_eq hrig)
 
 /-- **At an infinitesimally rigid point with a closed orbit, generalized eigenspaces are
 eigenspaces.** Under the hypotheses of

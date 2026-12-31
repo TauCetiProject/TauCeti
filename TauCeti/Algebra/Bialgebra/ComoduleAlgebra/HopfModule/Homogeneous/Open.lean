@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Homogeneous.Basic
 import Mathlib.RingTheory.Ideal.IdempotentFG
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Submodule
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.Algebra.TensorProduct.Ideal
-import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.RingTheory.Kaehler.Conormal
 
 /-!
@@ -37,7 +35,8 @@ The proof has three steps.
   since `I` is stable.
 
 Over a field, `I ≤ (ker q) ^ 2` holds if `q` is infinitesimally rigid: all `k[ε]`-valued points of
-`X` over `q` are translates of `q` by `k[ε]`-valued points of `G`. If `X` is a space of Langlands
+`X` over `q` are translates of `q` by `k[ε]`-valued points of `G`
+(`AlgHom.ker_le_ker_sq_of_forall_exists_comp_eq`, for the orbit map). If `X` is a space of Langlands
 parameters `σ` of a group `Γ`, on which the dual group acts by conjugation, this is the vanishing of
 the first cohomology of `Γ` in the adjoint representation of `σ`. Lafforgue and Zhu use the
 nondeformability of elliptic parameters in this way, to describe the cohomology of the stacks of
@@ -49,8 +48,6 @@ shtukas near such a `σ`.
 * `TauCeti.ComoduleAlgebra.exists_mem_coinvariants_ker_orbitAlgHom_eq_span_iff`: if `I` is finitely
   generated, a smooth closed orbit is cut out by an invariant idempotent if and only if
   `I ≤ (ker q) ^ 2`.
-* `TauCeti.ComoduleAlgebra.ker_orbitAlgHom_le_ker_sq_of_forall_exists_comp_eq`: over a field,
-  infinitesimal rigidity implies `I ≤ (ker q) ^ 2`.
 
 ## References
 
@@ -60,7 +57,7 @@ shtukas near such a `σ`.
 
 public section
 
-open scoped TensorProduct DualNumber
+open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
 
@@ -140,18 +137,5 @@ theorem exists_mem_coinvariants_ker_orbitAlgHom_eq_span_iff [Module.Flat k H]
       (orbitAlgHom H q).range.val.toLinearMap Subtype.val_injective
     exact ⟨1 - f, (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span hinj (coact_orbitAlgHom q)
       hf.one_sub hI', hf.one_sub, hI'⟩
-
-/-- **Infinitesimal rigidity.** Let `k` be a field. If each `k[ε]`-valued point of `X = Spec A` over
-`q` is the translate of `q` by a `k[ε]`-valued point of `G = Spec H`, then every function that
-vanishes on the orbit of `q` vanishes to second order at `q`. -/
-theorem ker_orbitAlgHom_le_ker_sq_of_forall_exists_comp_eq {k H A : Type*} [Field k]
-    [CommRing H] [Bialgebra k H] [CommRing A] [Algebra k A] [ComoduleAlgebra k H A] {q : A →ₐ[k] k}
-    (hq : ∀ p : A →ₐ[k] k[ε], (TrivSqZeroExt.fstHom k k k).comp p = q →
-      ∃ g : H →ₐ[k] k[ε], g.comp (orbitAlgHom H q) = p) :
-    RingHom.ker (orbitAlgHom H q : A →+* H) ≤ RingHom.ker (q : A →+* k) ^ 2 := fun a ha ↦
-  q.mem_ker_sq_iff_forall_dualNumber.mpr fun p hp ↦ by
-    obtain ⟨g, rfl⟩ := hq p hp
-    have ha' : orbitAlgHom H q a = 0 := RingHom.mem_ker.mp ha
-    rw [AlgHom.comp_apply, ha', map_zero]
 
 end TauCeti.ComoduleAlgebra

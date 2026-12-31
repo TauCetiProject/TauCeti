@@ -14,10 +14,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Smoothness along flat surjections on the source
@@ -55,7 +54,7 @@ public section
 
 open CategoryTheory Limits
 
-universe u
+universe u v w
 
 namespace AlgebraicGeometry
 
@@ -102,24 +101,48 @@ theorem Smooth.of_comp_surjective {X' X S : Scheme.{u}} (u : X' ⟶ X) (f : X �
   exact Smooth.of_comp_surjective_of_field (K := S.residueField s)
     (pullback.snd u (pullback.fst f g)) (pullback.snd f g)
 
+/-- Smoothness descends along a faithfully flat ring homomorphism, for rings in one universe. This is
+`AlgebraicGeometry.Smooth.of_comp_surjective` for affine schemes. -/
+private theorem smooth_of_smooth_comp_of_faithfullyFlat {R A B : Type u} [CommRing R] [CommRing A]
+    [CommRing B] {f : R →+* A} {g : A →+* B} (hf : f.FinitePresentation) (hg : g.FaithfullyFlat)
+    (hgf : (g.comp f).Smooth) : f.Smooth := by
+  have : LocallyOfFinitePresentation (Spec.map (CommRingCat.ofHom f)) :=
+    HasRingHomProperty.Spec_iff.mpr hf
+  have hg' := (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom g)).mpr hg
+  have : Flat (Spec.map (CommRingCat.ofHom g)) := hg'.1
+  have : Surjective (Spec.map (CommRingCat.ofHom g)) := hg'.2
+  have : Smooth (Spec.map (CommRingCat.ofHom g) ≫ Spec.map (CommRingCat.ofHom f)) := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    exact HasRingHomProperty.Spec_iff.mpr hgf
+  exact HasRingHomProperty.Spec_iff.mp <|
+    Smooth.of_comp_surjective (Spec.map (CommRingCat.ofHom g)) (Spec.map (CommRingCat.ofHom f))
+
 /-- **Smoothness descends along a faithfully flat extension of the algebra.** Let `A` be a finitely
 presented `R`-algebra and `B` a faithfully flat `A`-algebra. If `B` is smooth over `R`, then so is
 `A`. Neither smoothness nor finite presentation of `B` over `A` is needed. -/
-theorem _root_.Algebra.Smooth.of_smooth_of_faithfullyFlat (R A B : Type u) [CommRing R] [CommRing A]
-    [CommRing B] [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
-    [Algebra.FinitePresentation R A] [Algebra.Smooth R B] [Module.FaithfullyFlat A B] :
-    Algebra.Smooth R A := by
-  have : LocallyOfFinitePresentation (Spec.algebraMap R A) :=
-    HasRingHomProperty.Spec_iff.mpr (RingHom.finitePresentation_algebraMap.mpr inferInstance)
-  have hsm : Smooth (Spec.algebraMap R B) :=
-    TauCeti.smooth_Spec_algebraMap_iff.mpr inferInstance
-  have hf := (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap A B))).mpr
-    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
-  have : Flat (Spec.algebraMap A B) := hf.1
-  have : Surjective (Spec.algebraMap A B) := hf.2
-  rw [← Spec.algebraMap_comp_algebraMap R A B] at hsm
-  exact TauCeti.smooth_Spec_algebraMap_iff.mp <|
-    Smooth.of_comp_surjective (Spec.algebraMap A B) (Spec.algebraMap R A)
+theorem _root_.Algebra.Smooth.of_smooth_of_faithfullyFlat (R : Type u) (A : Type v) (B : Type w)
+    [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra A B] [Algebra R B]
+    [IsScalarTower R A B] [Algebra.FinitePresentation R A] [Algebra.Smooth R B]
+    [Module.FaithfullyFlat A B] : Algebra.Smooth R A := by
+  -- Schemes need rings in one universe, so the maps are lifted to a common one.
+  let f : ULift.{max v w} R →+* ULift.{max u w} A := (algebraMap R A).ulift
+  let g : ULift.{max u w} A →+* ULift.{max u v} B := (algebraMap A B).ulift
+  have hf : f.FinitePresentation := .comp (.of_bijective ULift.ringEquiv.symm.bijective) <|
+    .comp (RingHom.finitePresentation_algebraMap.mpr inferInstance)
+      (.of_bijective ULift.ringEquiv.bijective)
+  have hg : g.FaithfullyFlat := .comp (.comp (.of_bijective ULift.ringEquiv.bijective)
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance))
+      (.of_bijective ULift.ringEquiv.symm.bijective)
+  have hgf : g.comp f = (algebraMap R B).ulift := by
+    ext x
+    simp [f, g, ← IsScalarTower.algebraMap_apply]
+  have h : (g.comp f).Smooth := hgf ▸ ((RingHom.Smooth.of_bijective
+    ULift.ringEquiv.bijective).comp (RingHom.smooth_algebraMap.mpr inferInstance)).comp
+      (.of_bijective ULift.ringEquiv.symm.bijective)
+  rw [← RingHom.smooth_algebraMap, ← RingHom.comp_ulift_eq (algebraMap R A)]
+  exact ((RingHom.Smooth.of_bijective ULift.ringEquiv.symm.bijective).comp
+    (smooth_of_smooth_comp_of_faithfullyFlat hf hg h)).comp
+      (.of_bijective ULift.ringEquiv.bijective)
 
 /-- A locally finitely presented morphism is smooth of relative dimension `d` if its composite
 with a flat surjective locally quasi-finite morphism is smooth of relative dimension `d`. -/

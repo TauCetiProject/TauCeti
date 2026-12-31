@@ -56,6 +56,8 @@ which keeps `B` an arbitrary semiring, where the ideal-general route through
   space of `ker q` comes from a lift of `q` to the dual numbers.
 * `AlgHom.mem_ker_sq_iff_forall_dualNumber`: for a point `q : A →ₐ[k] k` of an algebra over a field,
   the elements of `(ker q) ^ 2` are those that every lift of `q` to the dual numbers kills.
+* `AlgHom.ker_le_ker_sq_of_forall_exists_comp_eq`: if every lift of `q` to the dual numbers factors
+  through `f`, then `ker f ≤ (ker q) ^ 2`.
 -/
 
 public section
@@ -413,6 +415,21 @@ theorem mem_ker_sq_iff_forall_dualNumber {k A : Type*} [Field k] [CommRing A] [A
     obtain ⟨φ, hφ, hv⟩ := q.exists_dualNumber_eq_inr v
     exact TrivSqZeroExt.inr_injective <|
       (hv ⟨a, ham⟩).symm.trans <| (h φ hφ).trans (TrivSqZeroExt.inr_zero _).symm
+
+/-- **A map that is surjective on tangent vectors at a point.** Let `f : A → B` be a map of algebras
+over a field `k`, and let `q : A → k` be a point. If every homomorphism `A → k[ε]` that lifts `q`
+factors through `f`, then the kernel of `f` lies in `(ker q) ^ 2`. Geometrically, a function that
+vanishes on the image of `Spec B` vanishes to second order at `q`. For the orbit map of `q` under a
+group action, the hypothesis says that `q` is infinitesimally rigid. -/
+theorem ker_le_ker_sq_of_forall_exists_comp_eq {k A B : Type*} [Field k] [CommRing A] [Algebra k A]
+    [Semiring B] [Algebra k B] (f : A →ₐ[k] B) {q : A →ₐ[k] k}
+    (h : ∀ φ : A →ₐ[k] k[ε], (TrivSqZeroExt.fstHom k k k).comp φ = q →
+      ∃ g : B →ₐ[k] k[ε], g.comp f = φ) :
+    RingHom.ker (f : A →+* B) ≤ RingHom.ker (q : A →+* k) ^ 2 := fun a ha ↦
+  q.mem_ker_sq_iff_forall_dualNumber.mpr fun φ hφ ↦ by
+    obtain ⟨g, rfl⟩ := h φ hφ
+    have ha' : f a = 0 := RingHom.mem_ker.mp ha
+    rw [AlgHom.comp_apply, ha', map_zero]
 
 end AlgHom
 
