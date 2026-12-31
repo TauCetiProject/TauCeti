@@ -50,7 +50,7 @@ open InvertibleSheaf (pullbackToFiniteLocallyFree pullbackToFiniteLocallyFreeCom
   pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_naturality_assoc
   pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_unit
   pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_tensor_assoc
-  pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_paste_assoc
+  pullbackToFiniteLocallyFreeCompIsoOfCommSq_horiz_comp_hom_app_assoc
   pullbackTensorIsoOfCommSq tensorProductIsoTensor)
 
 noncomputable section
@@ -148,7 +148,7 @@ theorem pullback_map_pullbackRigidificationIso_hom {g' : R ⟶ P} {X'' : Scheme.
   rw [← pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_unit sq']
   simp only [Functor.comp_obj, Functor.comp_map,
     pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_naturality_assoc]
-  rw [← pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_paste_assoc sq sq' hg hv sq'']
+  rw [← pullbackToFiniteLocallyFreeCompIsoOfCommSq_horiz_comp_hom_app_assoc sq sq' hg hv sq'']
   simp only [← Functor.map_comp_assoc, ← Functor.map_comp, Iso.hom_inv_id_app_assoc]
 
 /-- If `L` is trivialized along `v`, tensoring with `L_Q` does not change the pullback along `g`:
@@ -169,9 +169,7 @@ theorem pullbackTensorIso_hom_comp (L : RigidifiedLineBundle v) (A : FiniteLocal
       Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g) (𝟭 _)
         (L.pullbackRigidificationIso sq).hom b ≫ (λ_ B).hom := by
   rw [pullbackTensorIso, Iso.trans_hom, Functor.tensorObjIso_hom, Iso.refl_hom, Category.assoc,
-    ← leftUnitor_naturality, Functor.tensorObjHom_id_right, Functor.tensorObjHom_id_right,
-    tensorHom_id, tensorHom_def]
-  simp only [Category.assoc]
+    ← leftUnitor_naturality, Functor.tensorObjHom_id_comp_whiskerLeft_assoc, Category.id_comp]
 
 /-- The isomorphism `pullbackTensorIso` in terms of `Functor.tensorObjHom`. -/
 theorem pullbackTensorIso_hom (L : RigidifiedLineBundle v) (A : FiniteLocallyFreeSheaf Q) :
@@ -198,9 +196,8 @@ theorem pullbackTensorIsoOfCommSq_hom_comp (L : RigidifiedLineBundle v)
           η (pullbackToFiniteLocallyFree q') ▷ _ ≫ (λ_ _).hom =
       (L.pullbackTensorIso sq A).hom := by
   rw [pullbackTensorIso_hom, InvertibleSheaf.pullbackTensorIsoOfCommSq_hom,
-    Functor.tensorObjHom_id_right, Functor.tensorObjHom_id_right, tensorHom_id, tensorHom_id,
-    pullbackRigidificationIso_hom]
-  simp only [Category.assoc, comp_whiskerRight]
+    Functor.tensorObjHom_id_comp_whiskerRight_assoc,
+    Functor.tensorObjHom_id_comp_whiskerRight_assoc, pullbackRigidificationIso_hom, Category.assoc]
 
 /-- The isomorphism `pullbackTensorIso` is natural in the vector bundle. -/
 @[reassoc]
@@ -272,7 +269,9 @@ theorem pullback_map_pullbackTensorIso_hom {g' : R ⟶ P} {X'' : Scheme.{u}} {r 
   rw [pullbackTensorIso_hom, pullbackTensorIso_hom,
     Functor.map_tensorObjHom_id_comp_leftUnitor_hom_comp, Functor.app_comp_tensorObjHom_assoc, ← h,
     CategoryTheory.Functor.map_id, Category.comp_id]
-  -- What remains is `𝟙 ≫ f = f`, inside `Functor.tensorObjHom`.
+  -- What remains is `𝟙 ≫ f = f`, inside `Functor.tensorObjHom`. Rewriting with `Category.id_comp`
+  -- fails: `f` starts at `(pullback g ⋙ pullback g').obj A`, but the identity is that of
+  -- `(pullback g').obj ((pullback g).obj A)`, and these agree only by unfolding `Functor.comp_obj`.
   exact congrArg (Functor.tensorObjHom _ _ _ · ≫ _) (Category.id_comp _)
 
 /-- The form of `pullback_map_pullbackTensorIso_hom` with the inverse canonical isomorphisms. -/

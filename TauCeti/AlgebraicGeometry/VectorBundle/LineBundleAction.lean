@@ -485,14 +485,8 @@ theorem pullbackTensorIsoOfCommSq_tensor (L M : InvertibleSheaf X) (A : FiniteLo
     (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom
       (𝟙 ((FiniteLocallyFreeSheaf.pullback g).obj A)) L M
   rw [comp_δ (pullback v) (pullbackToFiniteLocallyFree q'), comp_whiskerRight, Category.assoc] at h
-  have h' : Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g) (𝟭 _)
-      ((pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom.app L)
-        (pullbackTensorIsoOfCommSq sq M A).hom = (pullbackTensorIsoOfCommSq sq L _).hom ≫
-          (pullbackToFiniteLocallyFree q').obj ((pullback v).obj L) ◁
-            (pullbackTensorIsoOfCommSq sq M A).hom := by
-    rw [pullbackTensorIsoOfCommSq_hom sq L, Functor.tensorObjHom_id_right,
-      Functor.tensorObjHom_id_right, tensorHom_id, tensorHom_def, Category.assoc]
-  rw [← h', pullbackTensorIsoOfCommSq_hom, pullbackTensorIsoOfCommSq_hom]
+  rw [pullbackTensorIsoOfCommSq_hom sq L, Functor.tensorObjHom_id_comp_whiskerLeft,
+    Category.id_comp, pullbackTensorIsoOfCommSq_hom, pullbackTensorIsoOfCommSq_hom]
   -- In `h` the values of the composite functors are not unfolded (`Functor.comp_obj`).
   exact h
 
@@ -513,14 +507,16 @@ theorem pullbackTensorIsoOfCommSq_unit (A : FiniteLocallyFreeSheaf Q) :
   -- In `h` the values of the composite functors are not unfolded (`Functor.comp_obj`).
   exact h
 
-/-- Compatibility with a prism, as in `pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_prism`:
-the isomorphism `pullbackTensorIsoOfCommSq` carries the tensor product of `L` with an isomorphism
-`φ : F^* A ≅ B` to the tensor product of `v^* L` with the pullback of `φ`. For the Frobenius
-endomorphisms `F` and `F'` this is what makes the pullback of shtukas equivariant. -/
-theorem pullbackTensorIsoOfCommSq_hom_prism {P₁ Q₁ : Scheme.{u}} {g₁ : P₁ ⟶ Q₁} {q₁' : P₁ ⟶ X'}
-    {q₁ : Q₁ ⟶ X} (sq₁ : CommSq g₁ q₁' q₁ v) {F' : P₁ ⟶ P} {F : Q₁ ⟶ Q} (hF' : F' ≫ q' = q₁')
-    (hF : F ≫ q = q₁) (hg : CommSq F' g₁ g F) (L : InvertibleSheaf X) {A : FiniteLocallyFreeSheaf Q}
-    {B : FiniteLocallyFreeSheaf Q₁} (φ : (FiniteLocallyFreeSheaf.pullback F).obj A ≅ B) :
+/-- Compatibility with a prism, as in
+`pullback_map_pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp`: the isomorphism
+`pullbackTensorIsoOfCommSq` carries the tensor product of `L` with an isomorphism `φ : F^* A ≅ B` to
+the tensor product of `v^* L` with the pullback of `φ`. For the Frobenius endomorphisms `F` and `F'`
+this is what makes the pullback of shtukas equivariant. -/
+theorem pullback_map_pullbackTensorIsoOfCommSq_hom_comp_tensorPullbackIsoOfEq_hom
+    {P₁ Q₁ : Scheme.{u}} {g₁ : P₁ ⟶ Q₁} {q₁' : P₁ ⟶ X'} {q₁ : Q₁ ⟶ X} (sq₁ : CommSq g₁ q₁' q₁ v)
+    {F' : P₁ ⟶ P} {F : Q₁ ⟶ Q} (hF' : F' ≫ q' = q₁') (hF : F ≫ q = q₁) (hg : CommSq F' g₁ g F)
+    (L : InvertibleSheaf X) {A : FiniteLocallyFreeSheaf Q} {B : FiniteLocallyFreeSheaf Q₁}
+    (φ : (FiniteLocallyFreeSheaf.pullback F).obj A ≅ B) :
     (FiniteLocallyFreeSheaf.pullback F').map (pullbackTensorIsoOfCommSq sq L A).hom ≫
         (tensorPullbackIsoOfEq hF' ((pullback v).obj L)
           ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq hg).app A ≪≫
@@ -534,7 +530,7 @@ theorem pullbackTensorIsoOfCommSq_hom_prism {P₁ Q₁ : Scheme.{u}} {g₁ : P�
     Functor.map_tensorObjHom_id_comp_tensorObjHom_id,
     Functor.map_tensorObjHom_id_comp_tensorObjHom_id, Functor.app_comp_tensorObjHom]
   congr 1
-  · exact pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_prism sq sq₁ hF' hF hg L
+  · exact pullback_map_pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp sq sq₁ hF' hF hg L
   · simp
 
 end Tensor

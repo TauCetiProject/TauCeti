@@ -30,7 +30,8 @@ rigidified Picard functor.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.RigidifiedLineBundle.tensorProduct`: the tensor product of two
-  rigidified line bundles, with `RigidifiedLineBundle.tensorProduct_rigidification`;
+  rigidified line bundles, with `RigidifiedLineBundle.tensorProduct_rigidification`, compatible with
+  restriction of the rigidification by `RigidifiedLineBundle.restrict_tensorProduct`;
 * `TauCeti.AlgebraicGeometry.RigidifiedLineBundle.dual`: the dual of a rigidified line bundle,
   with `RigidifiedLineBundle.dual_rigidification`;
 * `RigidifiedLineBundleClass.mk_tensorProduct_comm`,
@@ -109,6 +110,38 @@ lemma rigidificationIso_tensorProduct_hom (P Q : RigidifiedLineBundle s) :
           (P.rigidificationIso.hom ⊗ₘ Q.rigidificationIso.hom) ≫ (λ_ _).hom := by
   apply ObjectProperty.hom_ext
   simp [InvertibleSheaf.pullback_map, ← tensorHom_comp_tensorHom, eqToHom_tensorHom_eqToHom]
+
+/-- The restriction along `g` of the rigidification of a tensor product is the tensor product of the
+restricted rigidifications. -/
+lemma restrictRigidification_tensorProduct_hom {T' : Scheme.{u}} {s' : T' ⟶ Y} (g : T' ⟶ T)
+    (hs : g ≫ s = s') (P Q : RigidifiedLineBundle s) :
+    (restrictRigidification g hs _ (tensorProduct P Q).rigidification).hom =
+      (Scheme.Modules.pullback s').map
+          (InvertibleSheaf.tensorProductObjIso P.lineBundle Q.lineBundle).hom ≫
+        δ (Scheme.Modules.pullback s') _ _ ≫
+          ((restrictRigidification g hs _ P.rigidification).hom ⊗ₘ
+            (restrictRigidification g hs _ Q.rigidification).hom) ≫ (λ_ (𝟙_ T'.Modules)).hom := by
+  subst hs
+  have hn := (Scheme.Modules.pullbackComp g s).inv.naturality
+    (InvertibleSheaf.tensorProductObjIso P.lineBundle Q.lineBundle).hom
+  rw [Functor.comp_map] at hn
+  simp only [restrictRigidification_hom, Scheme.Modules.pullbackCongr_refl, Iso.refl_hom,
+    NatTrans.id_app, Category.id_comp, Iso.trans_hom, Functor.mapIso_hom, asIso_hom,
+    tensorIso_hom, Functor.map_comp, Category.assoc]
+  -- Move the tensor comparisons of `s^*` and `g^*` past `(g ≫ s)^* ≅ g^* s^*`, which then cancels,
+  -- and past the unit of `g^*`.
+  rw [Scheme.Modules.pullback_comp_δ g s, ← reassoc_of% hn]
+  simp only [Category.assoc, tensorHom_comp_tensorHom_assoc, Iso.hom_inv_id_app_assoc]
+  rw [← tensorHom_comp_tensorHom_assoc, δ_natural_assoc, ← Scheme.Modules.pullback_η,
+    δ_comp_η_tensorHom_comp_leftUnitor_hom]
+
+/-- Restricting the rigidification of a tensor product is the tensor product of the restricted
+rigidified line bundles. -/
+lemma restrict_tensorProduct {T' : Scheme.{u}} {s' : T' ⟶ Y} (P Q : RigidifiedLineBundle s)
+    (g : T' ⟶ T) (hs : g ≫ s = s') :
+    (tensorProduct P Q).restrict g hs = tensorProduct (P.restrict g hs) (Q.restrict g hs) :=
+  -- The two sides have the same line bundle, by definition of `restrict` and `tensorProduct`.
+  congrArg (mk _) (Iso.ext (restrictRigidification_tensorProduct_hom g hs P Q))
 
 /-- The dual of a line bundle rigidified along `s`, rigidified so that the canonical isomorphism
 `L ⊗ L^∨ ≅ 𝒪_Y` respects the rigidifications: `s^* L^∨` is identified with
@@ -314,35 +347,14 @@ private lemma pullbackRigidification_tensorProduct (w : s' ≫ h = g ≫ s)
         δ (Scheme.Modules.pullback s') _ _ ≫
         ((pullbackRigidification w _ P.rigidification).hom ⊗ₘ
           (pullbackRigidification w _ Q.rigidification).hom) ≫ (λ_ (𝟙_ T'.Modules)).hom := by
-  -- Expand both sides, then move the tensor comparisons of the pullbacks along `s'`, `h`, `g`
-  -- and `s` past the composition isomorphisms `(s' ≫ h)^* ≅ s'^* h^*`, `(g ≫ s)^* ≅ g^* s^*` and
-  -- the identification `(s' ≫ h)^* ≅ (g ≫ s)^*`, and finally past the unit of `g^*`.
-  simp only [pullbackRigidification_hom, Iso.trans_hom, Functor.mapIso_hom, asIso_hom,
-    tensorIso_hom, Functor.map_comp, Category.assoc]
-  simp only [← tensorHom_comp_tensorHom, Category.assoc]
-  rw [← pullbackComp_hom_app_comp_δ_assoc, ← Scheme.Modules.pullbackCongr_hom_app_comp_δ_assoc,
-    Scheme.Modules.pullback_comp_δ g s]
-  simp only [Category.assoc]
-  -- The composition isomorphisms of pullback along `g ≫ s` cancel on both tensor factors.
-  have hc {Z : T'.Modules} (k : (Scheme.Modules.pullback g).obj ((Scheme.Modules.pullback s).obj
-      P.lineBundle.obj) ⊗ (Scheme.Modules.pullback g).obj ((Scheme.Modules.pullback s).obj
-        Q.lineBundle.obj) ⟶ Z) :
-      ((Scheme.Modules.pullbackComp g s).hom.app P.lineBundle.obj ⊗ₘ
-          (Scheme.Modules.pullbackComp g s).hom.app Q.lineBundle.obj) ≫
-        ((Scheme.Modules.pullbackComp g s).inv.app P.lineBundle.obj ⊗ₘ
-          (Scheme.Modules.pullbackComp g s).inv.app Q.lineBundle.obj) ≫ k = k := by
-    rw [tensorHom_comp_tensorHom_assoc, Iso.hom_inv_id_app, Iso.hom_inv_id_app,
-      id_tensorHom_id, Category.id_comp]
-  rw [hc, δ_natural_assoc, ← Scheme.Modules.pullback_η,
-    δ_comp_η_tensorHom_comp_leftUnitor_hom]
-  have h₁ := (Scheme.Modules.pullbackComp s' h).hom.naturality
+  have hn := (Scheme.Modules.pullbackComp s' h).hom.naturality
     (InvertibleSheaf.tensorProductObjIso P.lineBundle Q.lineBundle).hom
-  have h₂ := (Scheme.Modules.pullbackCongr w).hom.naturality
-    (InvertibleSheaf.tensorProductObjIso P.lineBundle Q.lineBundle).hom
-  have h₃ := (Scheme.Modules.pullbackComp g s).inv.naturality
-    (InvertibleSheaf.tensorProductObjIso P.lineBundle Q.lineBundle).hom
-  simp only [Functor.comp_map] at h₁ h₃
-  rw [reassoc_of% h₁, reassoc_of% h₂, reassoc_of% h₃]
+  rw [Functor.comp_map] at hn
+  rw [pullbackRigidification_hom_eq_restrictRigidification,
+    restrictRigidification_tensorProduct_hom, pullbackRigidification_hom_eq_restrictRigidification,
+    pullbackRigidification_hom_eq_restrictRigidification, ← tensorHom_comp_tensorHom]
+  simp only [Functor.map_comp, Category.assoc]
+  rw [← pullbackComp_hom_app_comp_δ_assoc, reassoc_of% hn]
 
 /-- Pullback along a commutative square carries the tensor product of two rigidified line bundles
 to the tensor product of their pullbacks, up to isomorphism. -/

@@ -76,11 +76,14 @@ private def pullbackActionChainIso (L : InvertibleSheaf X) :
 private theorem pullbackActionChainIso_hom_app_app (L : InvertibleSheaf X)
     (C : ModificationChain n (legsCompl c x)) (j : Fin (m + 1)) :
     ((pullbackActionChainIso h sq L).hom.app C).app j =
-      (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (C.bundle j).obj).hom :=
-  (congrArg₂ (· ≫ ·) (ModificationChain.pullbackActionIso_hom_app_app Φ h _ C j)
-    (ModificationChain.actionHomLeft_app _ _ j)).trans
-      (InvertibleSheaf.pullbackLineBundleTensorIso_hom_comp_pullbackCompIsoOfEq sq L
-        (C.bundle j).obj)
+      (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (C.bundle j).obj).hom := by
+  rw [← InvertibleSheaf.pullbackLineBundleTensorIso_hom_comp_pullbackCompIsoOfEq,
+    pullbackActionChainIso, Iso.trans_hom, NatTrans.comp_app, ModificationChain.comp_app,
+    ModificationChain.pullbackActionIso_hom_app_app, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Functor.mapIso_hom, curriedAction_map_app,
+    ModificationChain.actionHomLeft_app, Iso.trans_hom, Iso.app_hom, Iso.app_hom, Iso.symm_hom]
+  -- The two sides differ in `(Φ^* C).bundle j`, which is the pullback of `C.bundle j` by definition.
+  rfl
 
 /-! The lemmas below are checked on the bundles, where they are lemmas on finite locally free
 sheaves. In the final steps the bundles of `Φ^* E` and `L ⊙ₗ E` are unfolded: they are `Φ^* E_j` and
@@ -97,8 +100,8 @@ def pullbackActionIso (L : InvertibleSheaf X) (E : GlobalShtuka ha c n x) :
     rw [Iso.app_hom, pullbackActionChainIso_hom_app_app, pullbackActionChainIso_hom_app_app,
       pullback_obj_frobeniusIso, actionObj_frobeniusIso, actionObj_frobeniusIso,
       pullback_obj_frobeniusIso]
-    exact (InvertibleSheaf.pullbackTensorIsoOfCommSq_hom_prism sq sq
-      (partialFrobenius_fst (IsPullback.of_hasPullback S'.hom f').flip ha)
+    exact (InvertibleSheaf.pullback_map_pullbackTensorIsoOfCommSq_hom_comp_tensorPullbackIsoOfEq_hom
+      sq sq (partialFrobenius_fst (IsPullback.of_hasPullback S'.hom f').flip ha)
       (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) ⟨hΦ⟩ L E.frobeniusIso).symm
 
 /-- On bundles, `pullbackActionIso` is `InvertibleSheaf.pullbackTensorIsoOfCommSq`. -/

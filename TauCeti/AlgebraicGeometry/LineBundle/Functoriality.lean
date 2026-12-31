@@ -75,7 +75,7 @@ The two combine to `InvertibleSheaf.pullbackToFiniteLocallyFreeCompIsoOfEq`, the
 commutative triangle on the underlying finite locally free sheaves. For a commutative square
 `g ≫ q = q' ≫ v` this gives `InvertibleSheaf.pullbackToFiniteLocallyFreeCompIsoOfCommSq`, the
 comparison `g^* q^* L ≅ q'^* v^* L`. It is compatible with pasting of squares
-(`InvertibleSheaf.pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_paste`).
+(`InvertibleSheaf.pullbackToFiniteLocallyFreeCompIsoOfCommSq_horiz_comp_hom_app`).
 
 These comparisons are coherent (`InvertibleSheaf.pullbackComp_assoc`,
 `InvertibleSheaf.pullbackComp_comp_id` and `InvertibleSheaf.pullbackComp_id_comp`, from the
@@ -970,10 +970,10 @@ theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp_map (sq : CommSq
 over `X'` which form a commutative square with `g₁ : P₁ ⟶ Q₁` and `g : P ⟶ Q`. Then the isomorphisms
 of the squares of `g` and `g₁` are carried to each other by the canonical isomorphisms
 `F'^* (v^* L)_P ≅ (v^* L)_{P₁}` and `F^* L_Q ≅ L_{Q₁}`. -/
-theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_prism {P₁ Q₁ : Scheme.{u}} {g₁ : P₁ ⟶ Q₁}
-    {q₁' : P₁ ⟶ X'} {q₁ : Q₁ ⟶ X} (sq : CommSq g q' q v) (sq₁ : CommSq g₁ q₁' q₁ v) {F' : P₁ ⟶ P}
-    {F : Q₁ ⟶ Q} (hF' : F' ≫ q' = q₁') (hF : F ≫ q = q₁) (hg : CommSq F' g₁ g F)
-    (L : InvertibleSheaf X) :
+theorem pullback_map_pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp {P₁ Q₁ : Scheme.{u}}
+    {g₁ : P₁ ⟶ Q₁} {q₁' : P₁ ⟶ X'} {q₁ : Q₁ ⟶ X} (sq : CommSq g q' q v)
+    (sq₁ : CommSq g₁ q₁' q₁ v) {F' : P₁ ⟶ P} {F : Q₁ ⟶ Q} (hF' : F' ≫ q' = q₁') (hF : F ≫ q = q₁)
+    (hg : CommSq F' g₁ g F) (L : InvertibleSheaf X) :
     (FiniteLocallyFreeSheaf.pullback F').map
         ((pullbackToFiniteLocallyFreeCompIsoOfCommSq sq).hom.app L) ≫
         (pullbackToFiniteLocallyFreeCompIsoOfEq hF').hom.app ((pullback v).obj L) =
@@ -997,7 +997,7 @@ theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_prism {P₁ Q₁ : Sc
 /-- The isomorphisms of two commutative squares next to each other compose to the isomorphism of the
 outer rectangle. -/
 @[reassoc]
-theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_paste {g' : R ⟶ P} {r : R ⟶ X''}
+theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_horiz_comp_hom_app {g' : R ⟶ P} {r : R ⟶ X''}
     {v' : X'' ⟶ X'}
     {gg : R ⟶ Q} {vv : X'' ⟶ X} (sq : CommSq g q' q v) (sq' : CommSq g' r q' v')
     (hg : g' ≫ g = gg) (hv : v' ≫ v = vv) (sq'' : CommSq gg r q vv) (L : InvertibleSheaf X) :

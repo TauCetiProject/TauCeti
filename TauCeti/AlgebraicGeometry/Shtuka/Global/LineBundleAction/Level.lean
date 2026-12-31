@@ -33,7 +33,9 @@ classes form the ray class group `F^× \ 𝔸^× / K_N`, where `K_N` is the cong
   `LevelStructure.mapIso_trans_tensor`: this is an action of the rigidified line bundles.
 * `LevelStructure.tensor_smul`: it commutes with changes of the level structure.
 * `LevelStructure.tensor_mapIso_trans`, `LevelStructure.restrict_tensor`: it is natural in the
-  shtuka and compatible with restriction to a smaller level.
+  shtuka and compatible with restriction to a smaller level. The level structures that
+  `restrict_tensor` produces are simplified by `tensor_restrict_id`, `tensor_restrict_restrict` and
+  `tensor_restrict_trivial`.
 
 ## References
 
@@ -126,9 +128,12 @@ theorem mapIso_trans_tensor {P Q} (e : RigidifiedIso P Q) :
 
 /-- The canonically rigidified structure sheaf acts trivially, through the isomorphism
 `𝒪_X ⊙ₗ E ≅ E`. -/
+-- The source of the isomorphism is written with the line bundle of `trivial i.left`, which is the unit
+-- only by definition, so that the two sides have the same type also for `simp`.
 @[simp]
 theorem tensor_trivial :
-    tensor (.trivial i.left) φ = (restrictLevel i h).mapIso (λₗ[InvertibleSheaf X] E) ≪≫ φ :=
+    tensor (.trivial i.left) φ = (restrictLevel i h).mapIso
+      (X := (RigidifiedLineBundle.trivial i.left).lineBundle ⊙ₗ E) (λₗ[InvertibleSheaf X] E) ≪≫ φ :=
   -- Unfolds `tensor` and `restrictLevel`.
   Iso.ext (congrArg (· ≫ φ.hom) (pullbackRigidifiedActionIso_trivial_hom _ _ E))
 
@@ -143,6 +148,49 @@ theorem tensor_tensorProduct :
   Iso.ext (pullbackRigidifiedActionIso_tensorProduct_hom_assoc
     (hΦ := partialFrobenius_comp_levelMap ha i) _ (levelMap_commSq S i) P Q E φ.hom)
 
+/-! The types of level structures contain the line bundle of `P`. So `simp` cannot rewrite `P` in
+`tensor P φ`, and the next lemmas state the laws of `RigidifiedLineBundle.restrict` for `tensor`.
+They normalize the terms that `restrict_tensor` produces. -/
+
+section Restrict
+
+variable {T T' : Scheme.{u}} {s : T ⟶ X} {s' : T' ⟶ X}
+
+/-- Equal trivializations of a line bundle `L` define the same operation on level structures. -/
+private theorem tensor_mk_congr {L : InvertibleSheaf X}
+    {α β : (Scheme.Modules.pullback i.left).obj L.obj ≅ 𝟙_ N.left.Modules} (e : α = β) :
+    tensor ⟨L, α⟩ φ = tensor ⟨L, β⟩ φ := by
+  subst e
+  rfl
+
+/-- Restricting the trivialization of `P` along the identity does not change `tensor P φ`. -/
+@[simp]
+theorem tensor_restrict_id (hs : 𝟙 N.left ≫ i.left = i.left) :
+    tensor (P.restrict (𝟙 N.left) hs) φ = tensor P φ :=
+  tensor_mk_congr φ (RigidifiedLineBundle.restrictRigidification_id hs _ P.rigidification)
+
+/-- Restricting the trivialization of `P` in two steps gives the same level structure as restricting
+it along the composite. -/
+@[simp]
+theorem tensor_restrict_restrict (P : RigidifiedLineBundle s) (g : T' ⟶ T) (hs : g ≫ s = s')
+    (g' : N.left ⟶ T') (hs' : g' ≫ s' = i.left) :
+    tensor ((P.restrict g hs).restrict g' hs') φ =
+      tensor (P.restrict (g' ≫ g) (by rw [Category.assoc, hs, hs'])) φ :=
+  tensor_mk_congr φ (RigidifiedLineBundle.restrictRigidification_restrictRigidification g hs g' hs'
+    _ P.rigidification)
+
+/-- A restriction of the canonically rigidified structure sheaf acts trivially, as in
+`tensor_trivial`. -/
+@[simp]
+theorem tensor_restrict_trivial (g : N.left ⟶ T) (hs : g ≫ s = i.left) :
+    tensor ((RigidifiedLineBundle.trivial s).restrict g hs) φ = (restrictLevel i h).mapIso
+      (X := (RigidifiedLineBundle.trivial s).lineBundle ⊙ₗ E) (λₗ[InvertibleSheaf X] E) ≪≫ φ :=
+  -- The line bundles of `trivial s` and `trivial i.left` are both the unit, by definition.
+  (tensor_mk_congr φ (β := (RigidifiedLineBundle.trivial i.left).rigidification)
+    (RigidifiedLineBundle.restrictRigidification_pullbackObjUnitIso g hs)).trans (tensor_trivial φ)
+
+end Restrict
+
 /-- Tensoring with `P` is a bijection from the level structures of `E` to those of `P ⊙ₗ E`. -/
 def tensorEquiv : LevelStructure h E ≃ LevelStructure h (P.lineBundle ⊙ₗ E) :=
   (Iso.isoCongrLeft (pullbackRigidifiedActionIso (partialFrobenius_comp_levelMap ha i) _
@@ -151,6 +199,17 @@ def tensorEquiv : LevelStructure h E ≃ LevelStructure h (P.lineBundle ⊙ₗ E
 /-- The bijection `tensorEquiv` is `tensor`. -/
 @[simp]
 theorem tensorEquiv_apply : tensorEquiv P φ = tensor P φ := (rfl)
+
+/-- `(tensorEquiv P).symm` undoes tensoring with `P`. -/
+@[simp]
+theorem tensorEquiv_symm_tensor : (tensorEquiv P).symm (tensor P φ) = φ :=
+  (tensorEquiv P).symm_apply_apply φ
+
+/-- Tensoring with `P` undoes `(tensorEquiv P).symm`. -/
+@[simp]
+theorem tensor_tensorEquiv_symm (ψ : LevelStructure h (P.lineBundle ⊙ₗ E)) :
+    tensor P ((tensorEquiv P).symm ψ) = ψ :=
+  (tensorEquiv P).apply_symm_apply ψ
 
 /-- The inverse of `tensorEquiv` on trivializations: untwist by the trivialization of `P`. -/
 @[simp]
@@ -169,13 +228,14 @@ theorem trivialization_tensorEquiv_symm_inv (ψ : LevelStructure h (P.lineBundle
     (trivialization ((tensorEquiv P).symm ψ) j).inv = (trivialization ψ j).inv ≫
       (P.pullbackTensorIso (levelMap_commSq S i) (E.chain.bundle j).obj).hom := by
   obtain ⟨φ, rfl⟩ := (tensorEquiv P).surjective ψ
-  rw [Equiv.symm_apply_apply, tensorEquiv_apply, trivialization_tensor_inv]
-  -- This is `φ = (φ ≫ e.inv) ≫ e.hom` for the isomorphism `e` given by `P`.
-  exact (Iso.comp_inv_eq _).mp rfl
+  rw [Equiv.symm_apply_apply, tensorEquiv_apply]
+  exact ((Iso.eq_comp_inv _).mp (trivialization_tensor_inv P φ j)).symm
 
 /-- Tensoring level structures commutes with restriction to a smaller level `u : N' ⟶ N`: the
 trivialization of `P` is restricted to `N'` too. -/
-@[simp]
+-- Also `simp↓`: for the trivial bundle, `tensor_trivial` would otherwise rewrite `tensor P φ` first,
+-- and `restrict_mapIso_trans` does not apply to the result, as the unit has to be unfolded there.
+@[simp, simp↓]
 theorem restrict_tensor (u : N' ⟶ N) (hu : u ≫ i = i') (h' : LegsAvoid c x i') :
     (tensor P φ).restrict u hu h' =
       tensor (P.restrict u.left (congrArg Over.Hom.left hu)) (φ.restrict u hu h') := by
