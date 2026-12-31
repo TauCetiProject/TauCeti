@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Statistics.EValue.Duality
 public import TauCeti.Topology.UnitInterval.Quarter
-import TauCeti.Examples.InformationTheory.KullbackLeiblerIntegral
+import TauCeti.Examples.InformationTheory.KullbackLeibler.Integral
 import TauCeti.Examples.Statistics.EffectiveNull
 
 /-!

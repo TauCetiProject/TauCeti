@@ -33,4 +33,8 @@ theorem I_zpow_sub_mul_neg_one_pow (a b : ℕ) :
   rw [← I_sq, ← pow_mul, ← zpow_natCast, ← zpow_add₀ I_ne_zero, he, zpow_add₀ I_ne_zero, zpow_mul]
   simp
 
+/-- Squaring a product with the imaginary unit changes the sign of the square. -/
+theorem I_mul_sq (w : ℂ) : (I * w) ^ 2 = -w ^ 2 := by
+  rw [mul_pow, I_sq, neg_one_mul]
+
 end Complex

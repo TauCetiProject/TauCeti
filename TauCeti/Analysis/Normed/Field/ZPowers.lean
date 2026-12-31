@@ -10,10 +10,12 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import Mathlib.Analysis.Normed.Ring.Lemmas
+import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
@@ -42,7 +44,9 @@ Over an ultrametric field the quotient `Kˣ ⧸ q^ℤ` has infinitely many squar
 is the room needed to move a triple of points of the Tate curve into general position.
 
 The powers of a unit of norm different from one form a discrete subgroup of the units:
-the open annulus between the norms of the unit and its inverse singles out the identity.
+the open annulus between the norms of the unit and its inverse singles out the identity. If the
+division ring is locally compact and the norm of the unit is less than one, the quotient by this
+subgroup is compact (`instCompactSpaceQuotientZPowers`).
 
 A nonzero element whose integer powers have bounded norms has norm one
 (`norm_eq_one_of_forall_norm_zpow_le`). In a proper normed division ring, such as `ℝ`, `ℂ` or
@@ -293,5 +297,12 @@ theorem discreteTopology_zpowers_of_norm_ne_one {K : Type*} [NormedDivisionRing 
 instance instDiscreteTopologyZPowersOfNormLtOne {K : Type*} [NormedDivisionRing K]
     (q : Kˣ) [hq : Fact (‖(q : K)‖ < 1)] : DiscreteTopology (Subgroup.zpowers q) :=
   discreteTopology_zpowers_of_norm_ne_one hq.out.ne
+
+/-- The units of a locally compact normed division ring are compact modulo the powers of a
+contracting unit. For `ℂ` this is the compactness of the multiplicative elliptic quotient. -/
+instance instCompactSpaceQuotientZPowers {K : Type*} [NormedDivisionRing K]
+    [WeaklyLocallyCompactSpace K] (q : Kˣ) [hq : Fact (‖(q : K)‖ < 1)] :
+    CompactSpace (Kˣ ⧸ Subgroup.zpowers q) :=
+  Units.compactSpace_quotient_zpowers (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq.out)
 
 end TauCeti

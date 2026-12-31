@@ -17,6 +17,10 @@ import TauCeti.LinearAlgebra.RootSystem.DualAction.Cocharacter
 A lift of the dual based action to the pinned dual group recovers the original
 action on the weight lattice. More precisely, `PinnedAction.pointsAction_cocharacterPoints`
 computes this action on the points of every cocharacter of the dual torus.
+For an arbitrary root model, `PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm` and
+`PinnedAction.cocharacter_comp_coordinate` express the action on cocharacters by the based action.
+In coordinates, `PinnedAction.coordinateMap_comp_coordinate_inv` describes the restriction
+of a lift to the torus.
 For a trivial based action, `trivialLift` supplies the identity lift.
 An isomorphism of based root data transports a lift, without changing the action
 on the group (`PinnedAction.map`).
@@ -59,6 +63,20 @@ theorem simpleRootVector_eq_rootVector (i : b.support) :
     M.simpleRootVector i =
       p.rootVector ⟨M.characterEquiv (P.root i), (M.isSimpleRoot_root_iff i).mpr i.property⟩ :=
   (rfl)
+
+/-- The simple root vector of a node lies in the root space of its root. -/
+@[simp↓]
+theorem simpleRootVector_mem (i : b.support) :
+    M.simpleRootVector i ∈ Derivation.adjointWeightSpace p.torus.coordinateMap.hom
+      (Multiplicative.ofAdd (M.characterEquiv (P.root i))) := by
+  rw [simpleRootVector_eq_rootVector]
+  exact p.rootVector_mem ⟨M.characterEquiv (P.root i), (M.isSimpleRoot_root_iff i).mpr i.property⟩
+
+/-- The simple root vectors are nonzero. -/
+@[simp]
+theorem simpleRootVector_ne_zero (i : b.support) : M.simpleRootVector i ≠ 0 := by
+  rw [simpleRootVector_eq_rootVector]
+  exact p.rootVector_ne_zero _
 
 /-- A lift of a based action through automorphisms preserving the pinning. -/
 @[ext]
@@ -121,6 +139,71 @@ variable {M} in
 theorem PinnedAction.comp_coordinate {a : Q →* b.basedAut} (L : M.PinnedAction a) {Q' : Type*}
     [Monoid Q'] (f : Q' →* Q) : (L.comp f).coordinate = L.coordinate.comp f :=
   (rfl)
+
+variable {M} in
+/-- A lift moves the points of a cocharacter of the torus by the inverse of the coweight action. -/
+-- Not `@[simp]`: for the dual group, `PinnedAction.pointsAction_cocharacterPoints` below gives the
+-- action on weights instead.
+theorem PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm {a : Q →* b.basedAut}
+    (L : M.PinnedAction a) {R : Type*} [CommRing R] [Algebra k R] (q : Q) (y : Y) (u : Rˣ) :
+    CommHopfAlgCat.pointsAction L.coordinate R q (M.cocharacterPoints y u) =
+      M.cocharacterPoints ((a q : P.Aut).coweightEquiv.symm y) u := by
+  rw [M.cocharacterPoints_apply, M.cocharacterPoints_apply, L.pointsAction_torusPoints]
+  -- A coweight of `P` is a weight of `P.flip`, and the double flip of `P` is `P` by definition.
+  have h := P.flip.dualAction_cocharacterHom (RootPairing.dualGaloisAction b.basedAut.subtype)
+    (a q) y u
+  rw [← RootPairing.weightRepresentation_dualGaloisAction,
+    RootPairing.dualGaloisAction_dualGaloisAction, RootPairing.dualGaloisAction_apply,
+    RootPairing.Equiv.autFlip_smul_coweight] at h
+  exact congrArg M.torusPoints h
+
+open TauCeti.Cocharacter in
+variable {M} in
+/-- A lift of a based action moves the cocharacters of the torus by the action on coweights. -/
+@[simp]
+theorem PinnedAction.cocharacter_comp_coordinate {a : Q →* b.basedAut} (L : M.PinnedAction a)
+    (q : Q) (y : Y) :
+    (M.cocharacter y).comp (L.coordinate q).asIso.hom.hom =
+      M.cocharacter ((a q : P.Aut).coweightEquiv y) := by
+  -- Compare the images of the generic unit of `k[T, T⁻¹]`.
+  refine genericPoint_injective ?_
+  have h := L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm q
+    ((a q : P.Aut).coweightEquiv y) (LaurentPolynomial.genericUnit k)
+  rw [LinearEquiv.symm_apply_apply, ← pointsHom_cocharacter, ← pointsHom_cocharacter,
+    ← genericPoint_eq_pointsHom, ← genericPoint_eq_pointsHom, ← MulEquiv.eq_symm_apply] at h
+  rw [h]
+  ext x
+  simp [BialgHom.genericPoint_self]
+
+variable {M} in
+/-- **The automorphism by which `q` acts restricts to the torus as the based action.** The action on
+points is composition with the inverse of the coordinate automorphism of `q`, and this acts on the
+characters of the torus through the inverse of `a q`. -/
+theorem PinnedAction.coordinateMap_comp_coordinate_inv {a : Q →* b.basedAut}
+    (L : M.PinnedAction a) (q : Q) :
+    p.torus.coordinateMap.hom.comp ((L.coordinate q)⁻¹).asIso.hom.hom =
+      (MonoidAlgebra.mapDomainBialgHom k
+        (M.characterAut (a q : P.Aut)⁻¹).toMonoidHom).comp p.torus.coordinateMap.hom := by
+  -- Compare the two sides on the universal point `t` of the torus.
+  let t := M.torusPointsMulEquiv.symm (.toConv (AlgHom.id k _))
+  have ht (x : X) : (t (.ofAdd x)).val =
+      MonoidAlgebra.single (Multiplicative.ofAdd (M.characterEquiv x)) 1 := by
+    have h := M.pointsMulEquiv_torusPointsMulEquiv t (M.characterEquiv x)
+    rw [MulEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] at h
+    rw [← h]
+    simp
+  have hs : (M.torusPointsMulEquiv ((P.weightRepresentation b.basedAut.subtype).toMulAut.dualAction
+      _ (a q) t)).ofConv = (MonoidAlgebra.mapDomainBialgHom k
+        (M.characterAut (a q : P.Aut)⁻¹).toMonoidHom : _ →ₐ[k] _) := by
+    refine MonoidAlgebra.algHom_ext (fun x ↦ ?_) (by ext)
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    simp [ht]
+  refine BialgHom.ext fun h ↦ ?_
+  have := congr(($(L.pointsAction_torusPoints _ q t)).ofConv h)
+  rw [CommHopfAlgCat.pointsAction_apply_apply, M.torusPoints_apply, M.torusPoints_apply, hs,
+    MulEquiv.apply_symm_apply] at this
+  simpa only [BialgHom.comp_apply, WithConv.ofConv_toConv, AlgHom.id_apply,
+    BialgHom.coe_toAlgHom] using this
 
 /-- Lift a trivial based action by the identity in every component.
 If the original based action is trivial, as for a split original group,
@@ -219,15 +302,8 @@ theorem PinnedAction.pointsAction_cocharacterPoints
     {R : Type*} [CommRing R] [Algebra k R] (q : Q) (x : X) (u : Rˣ) :
     CommHopfAlgCat.pointsAction L.coordinate R q (N.cocharacterPoints x u) =
       N.cocharacterPoints (P.weightRepresentation (b.basedAut.subtype.comp a) q x) u := by
-  rw [N.cocharacterPoints_apply, N.cocharacterPoints_apply,
-    L.pointsAction_torusPoints, RootPairing.weightRepresentation_apply]
-  refine congrArg N.torusPoints ?_
-  refine Eq.trans ?_ (P.dualAction_cocharacterHom b.basedAut.subtype (a q) x u)
-  refine MonoidHom.ext fun y ↦ ?_
-  simp only [MonoidHom.dualAction_apply, Representation.toMulAut_symm_apply,
-    RootPairing.weightRepresentation_apply, RootPairing.dualGaloisRepresentation_apply,
-    RootPairing.Base.dualGaloisAction_apply, RootPairing.dualGaloisAction_apply,
-    ← map_inv, Subgroup.subtype_apply, RootPairing.Base.coe_basedAutFlip_apply]
+  rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm]
+  simp [RootPairing.Equiv.coweightEquiv_autFlip, ← RootPairing.Equiv.weightHom_apply_eq_smul]
 
 end Dual
 

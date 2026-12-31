@@ -28,6 +28,8 @@ real-power moments, mean, variance, and exponential-integrability domain.
   logarithmic observable on random variables;
 * `TauCeti.Probability.logUniformMeasure_eq_withDensity` identifies its density and yields its
   topological support;
+* `TauCeti.Probability.exists_isProbabilityMeasure_integral_inv_smul_eq_log_div_smul` represents
+  logarithmic interval integrals as scaled expectations on the positive half-line;
 * `TauCeti.Probability.cdf_logUniformMeasure_eq` and
   `TauCeti.Probability.quantile_logUniformMeasure` give its cdf and interior quantile;
 * `TauCeti.Probability.integral_rpow_logUniformMeasure` gives every real-power moment;
@@ -253,6 +255,31 @@ theorem logUniformMeasure_eq_withDensity (a b : ℝ) :
       · simp
       · exact fun ha hab _ ↦ (h ⟨ha, hab⟩).elim
     rw [logUniformMeasure_of_not_pos h, hpdf, withDensity_zero]
+
+/-- For `0 < a < b`, the log-uniform law on `(a, b]` gives a probability measure on the
+positive half-line. Integrating against `dr/r` on this interval is taking expectation under
+that measure and multiplying by the mass `log (b / a)`. -/
+theorem exists_isProbabilityMeasure_integral_inv_smul_eq_log_div_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (ha : 0 < a) (hab : a < b) :
+    ∃ ν : Measure (Ioi (0 : ℝ)), IsProbabilityMeasure ν ∧
+      ∀ F : ℝ → E, (∫ r in a..b, r⁻¹ • F r) = log (b / a) • ∫ r, F r ∂ν := by
+  have := isProbabilityMeasure_logUniformMeasure ha hab
+  have hmem := ae_mem_Ioc_logUniformMeasure a b
+  have hpos : ∀ᵐ r ∂logUniformMeasure a b, r ∈ Ioi 0 :=
+    hmem.mono fun _ hr ↦ ha.trans hr.1
+  refine ⟨(logUniformMeasure a b).comap Subtype.val, ?_, fun F ↦ ?_⟩
+  · apply (MeasurableEmbedding.subtypeVal measurableSet_Ioi).isProbabilityMeasure_comap
+    simpa only [Subtype.range_val] using hpos
+  · rw [integral_subtype_comap measurableSet_Ioi F, Measure.restrict_eq_self_of_ae_mem hpos,
+      ← Measure.restrict_eq_self_of_ae_mem hmem, logUniformMeasure_eq_withDensity,
+      setIntegral_withDensity_eq_setIntegral_toReal_smul (measurable_logUniformPDF a b)
+        (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) F measurableSet_Ioc,
+      intervalIntegral.integral_of_le hab.le, ← integral_smul]
+    apply integral_congr_ae
+    filter_upwards [ae_restrict_mem measurableSet_Ioc,
+      ae_restrict_of_ae (volume.ae_ne b)] with r hr hne
+    rw [toReal_logUniformPDF, logUniformPDFReal_of_mem ha hab ⟨hr.1, hr.2.lt_of_ne hne⟩,
+      mul_inv_rev, mul_smul, smul_inv_smul₀ (log_pos ((one_lt_div ha).mpr hab)).ne']
 
 /-- The topological support of a valid log-uniform law is the closed interval `[a, b]`. -/
 @[simp]
