@@ -16,7 +16,6 @@ import TauCeti.Analysis.Calculus.Taylor.UniformOnCompact
 import TauCeti.MeasureTheory.VectorMeasure.Cadlag.Weights
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag.PartitionSum
-import TauCeti.Topology.Order.Cadlag.StoppedSum
 
 /-!
 # Itô's formula along a càdlàg path
@@ -204,24 +203,14 @@ theorem tendsto_sum_smul_deriv [CompleteSpace G] {f f' : X → ℝ} {φ : ℝ �
       refine (Finset.sum_congr rfl fun i hi ↦ ?_).trans_le hk
       rw [min_eq_left (huJ k i (Finset.mem_range.1 hi).le).2,
         min_eq_left (huJ k (i + 1) (Finset.mem_range.1 hi)).2]
-  have hlt {s : X} (hs : s ∈ Ioc a t) (x : X) : x < t ∧ x < s ↔ x < s :=
-    and_iff_right_of_imp fun h ↦ h.trans_le hs.2
   have hφ₂ := hφ.continuous_iteratedDeriv' 2
-  have h := (hf.continuous_comp hφ₂).tendsto_sum_smul_setIntegral
-    (fun s hs ↦ (hφ₂.tendsto _).comp (hf' s hs)) hν
-    (I := fun k ↦ {i ∈ Finset.range (N k) | u k i < t}) (p := u)
-    (m := fun k i ↦ (f (u k (i + 1)) - f (u k i)) ^ 2)
-    (.of_forall fun k i hi ↦ ⟨(huJ k i (Finset.mem_range.1 (Finset.mem_filter.1 hi).1).le).1,
-      (Finset.mem_filter.1 hi).2⟩) (.of_forall fun _ _ _ ↦ sq_nonneg _) fun s hs ↦ by
-        simpa only [Finset.filter_filter, hlt hs] using hf.tendsto_sum_filter_lt (ψ := (· ^ 2))
-          (by fun_prop) (by simp) (left_mem_Icc.2 (hs.1.le.trans hs.2))
-          ⟨Ioc_subset_Icc_self hs, hs.1⟩ hu huJ hfine (hquad s hs)
+  have h := (hf.continuous_comp hφ₂).tendsto_sum_range_smul_setIntegral
+    (fun s hs ↦ (hφ₂.tendsto _).comp (hf' s hs)) hν hf (ψ := (· ^ 2)) (by fun_prop) (by simp)
+    (fun _ ↦ sq_nonneg _) hu hu0 huN hfine hquad
   have h₂ := (hf.tendsto_sum_fderiv_iff hf' hφ hu hu0 huN hfine hC).2 (h.congr fun k ↦ ?_)
   · simp only [TauCeti.fderiv_fderiv_apply_eq_smul_iteratedDeriv, ← sq] at h₂
     simpa only [fderiv_eq_smul_deriv] using h₂
-  · simp only [TauCeti.fderiv_fderiv_apply_eq_smul_iteratedDeriv, ← sq]
-    exact (hu k).sum_filter_lt_eq_sum_range (huN k).le
-      (g := fun x y ↦ (f y - f x) ^ 2 • iteratedDeriv 2 φ (f x)) (by simp)
+  · simp only [TauCeti.fderiv_fderiv_apply_eq_smul_iteratedDeriv, ← sq, Function.comp_apply]
 
 open TauCeti.BilinFormSpace₂ in
 /-- **Itô's formula along a càdlàg path in a normed space.** Let `f` be a càdlàg path with left
@@ -250,32 +239,15 @@ theorem tendsto_sum_fderiv {f f' : X → E} {φ : E → ℝ} (hf : IsCadlag f)
           of E E (fderiv ℝ (fderiv ℝ φ) (f' s)) ∂[ContinuousLinearMap.apply ℝ ℝ; μ]) -
         ∑' s : Ioc a t, (φ (f s) - φ (f' s) - fderiv ℝ φ (f' s) (f s - f' s) -
           (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ φ) (f' s) (f s - f' s) (f s - f' s)))) := by
-  have huJ (k : κ) (i : ℕ) (hi : i ≤ N k) : u k i ∈ Icc a t :=
-    (hu k).mem_Icc_of_map_zero_of_map_last (hu0 k) (huN k) hi
-  have hlt {s : X} (hs : s ∈ Ioc a t) (x : X) : x < t ∧ x < s ↔ x < s :=
-    and_iff_right_of_imp fun h ↦ h.trans_le hs.2
   have hφ₂ : Continuous fun x ↦ of E E (fderiv ℝ (fderiv ℝ φ) x) :=
     (of E E).continuous.comp
       ((hφ.fderiv_right (m := 1) le_rfl).continuous_fderiv one_ne_zero)
-  have h := (hf.continuous_comp hφ₂).tendsto_sum_apply_setIntegral
-    (B := ContinuousLinearMap.apply ℝ ℝ) (fun s hs ↦ (hφ₂.tendsto _).comp (hf' s hs)) hμ
-    (l := l) (I := fun k ↦ {i ∈ Finset.range (N k) | u k i < t}) (p := u)
-    (m := fun k i ↦ evalL (f (u k (i + 1)) - f (u k i)) (f (u k (i + 1)) - f (u k i)))
-    (.of_forall fun k i hi ↦ ⟨(huJ k i (Finset.mem_range.1 (Finset.mem_filter.1 hi).1).le).1,
-      (Finset.mem_filter.1 hi).2⟩) (fun s hs r _ ↦ ?_) (C := C) ?_
-  · refine (hf.tendsto_sum_fderiv_iff hf' hφ hu hu0 huN hfine hC).2 (h.congr fun k ↦ ?_)
-    simp only [Function.comp_apply, ContinuousLinearMap.apply_apply, evalL_apply,
-      LinearIsometryEquiv.symm_apply_apply]
-    exact (hu k).sum_filter_lt_eq_sum_range (huN k).le
-      (g := fun x y ↦ fderiv ℝ (fderiv ℝ φ) (f x) (f y - f x) (f y - f x)) (by simp)
-  · simpa only [Finset.filter_filter, hlt hs, Function.comp_apply,
-      ContinuousLinearMap.apply_apply] using
-      hf.tendsto_sum_filter_lt (ψ := fun v ↦ evalL v v (of E E (fderiv ℝ (fderiv ℝ φ) (f r))))
-        (by simp only [evalL_apply]; fun_prop) (by simp) (left_mem_Icc.2 (hs.1.le.trans hs.2))
-        ⟨Ioc_subset_Icc_self hs, hs.1⟩ hu huJ hfine (hquad s hs _)
-  · filter_upwards [hC] with k hk
-    refine (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
-      fun _ _ _ ↦ norm_nonneg _).trans ?_
-    simpa only [norm_evalL_apply_apply, ← sq] using hk
+  have h := (hf.continuous_comp hφ₂).tendsto_sum_range_apply_setIntegral
+    (B := ContinuousLinearMap.apply ℝ ℝ) (fun s hs ↦ (hφ₂.tendsto _).comp (hf' s hs)) hμ hf
+    (ψ := fun v ↦ evalL v v) (by fun_prop) (by simp) hu hu0 huN hfine
+    (fun s hs r _ ↦ hquad s hs _) (by simpa only [norm_evalL_apply_apply, ← sq] using hC)
+  refine (hf.tendsto_sum_fderiv_iff hf' hφ hu hu0 huN hfine hC).2 (h.congr fun k ↦ ?_)
+  simp only [Function.comp_apply, ContinuousLinearMap.apply_apply, evalL_apply,
+    LinearIsometryEquiv.symm_apply_apply]
 
 end IsCadlag

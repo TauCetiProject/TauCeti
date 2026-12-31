@@ -10,7 +10,9 @@ public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Data.Finset.GridNext
 import TauCeti.MeasureTheory.VectorMeasure.Cadlag.Integrand
 import TauCeti.MeasureTheory.VectorMeasure.RiemannSums
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.Order.Cadlag.StoppedSum
 
 /-!
 # Sums of point masses with càdlàg weights
@@ -33,12 +35,23 @@ endpoint, and it converges to the square of the jump of `f` at `s` if the cell c
 The masses `m k i` are not assumed to be values of `μ`. The convergence of the masses is only
 required after pairing with each value of the weight.
 
+The main case is that of the sums `∑ i, B (w (u i)) (ψ (f (u (i + 1)) - f (u i)))` over the
+increments of a càdlàg path `f` along grids which become fine, for a continuous function `ψ` with
+`ψ 0 = 0`. There the assumption on the masses is that the sums of `ψ` over the increments of `f`
+stopped at `s` converge to `μ (a, s]`. The weight `w` need not be related to `f`. For `ψ v = v ^ 2`
+the measure is the quadratic variation of a real path. For `ψ (x, y) = ⟪x, y⟫`, along a path of
+pairs, it is the covariation.
+
 ## Main results
 
 * `IsCadlag.tendsto_sum_apply_setIntegral`: convergence of the weighted sums, for masses in a normed
   space.
 * `IsCadlag.tendsto_sum_smul_setIntegral`: the case of nonnegative real masses and a positive
   measure, where the masses are automatically bounded.
+* `IsCadlag.tendsto_sum_range_apply_setIntegral`: convergence of the weighted sums of a function of
+  the increments of a càdlàg path, along grids which become fine.
+* `IsCadlag.tendsto_sum_range_smul_setIntegral`: the case of a nonnegative function of the
+  increments and a positive measure.
 
 ## Conventions
 
@@ -205,5 +218,91 @@ theorem tendsto_sum_smul_setIntegral [CompleteSpace E] {w w' : X → E} (hw : Is
   · rw [Measure.toSignedMeasure_apply_measurable measurableSet_Ioc,
       measureReal_restrict_apply measurableSet_Ioc, inter_eq_left.2 (Ioc_subset_Ioc_right hs.2)]
     simpa [← Finset.sum_smul] using (hm s hs).smul_const (w r)
+
+section Increments
+
+variable {H κ : Type*} [AddGroup H] [TopologicalSpace H] [ContinuousSub H] {f : X → H}
+  {l : Filter κ} {u : κ → ℕ → X} {N : κ → ℕ}
+
+omit [CompactIccSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] in
+/-- `IsCadlag.tendsto_sum_filter_lt` for grids from `a` to `t`, when the cells reduced to the point
+`t` are left out. -/
+private theorem tendsto_sum_filter_lt_filter_lt {M : Type*} [AddCommGroup M] [TopologicalSpace M]
+    [IsTopologicalAddGroup M] (hf : IsCadlag f) {ψ : H → M} (hψ : Continuous ψ) (hψ0 : ψ 0 = 0)
+    (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (hu0 : ∀ k, u k 0 = a) (huN : ∀ k, u k (N k) = t)
+    (hfine : ∀ s ∈ Icc a t, ∀ U ∈ 𝓝[Icc a t ∩ Ici s] s,
+      ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U) {s : X} (hs : s ∈ Ioc a t) {L : M}
+    (hL : Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k),
+      ψ (f (min (u k (i + 1)) s) - f (min (u k i) s))) l (𝓝 L)) :
+    Tendsto (fun k ↦ ∑ i ∈ {i ∈ Finset.range (N k) | u k i < t} with u k i < s,
+      ψ (f (u k (i + 1)) - f (u k i))) l (𝓝 L) := by
+  have hlt (x : X) : x < t ∧ x < s ↔ x < s := and_iff_right_of_imp fun h ↦ h.trans_le hs.2
+  simpa only [Finset.filter_filter, hlt] using hf.tendsto_sum_filter_lt hψ hψ0
+    (left_mem_Icc.2 (hs.1.le.trans hs.2)) ⟨Ioc_subset_Icc_self hs, hs.1⟩ hu
+    (fun k _ hi ↦ (hu k).mem_Icc_of_map_zero_of_map_last (hu0 k) (huN k) hi) hfine hL
+
+/-- **Sums over the increments of a càdlàg path with càdlàg weights.** Let `w` be càdlàg with left
+values `w'`, let `f` be a càdlàg path, and let `ψ` be a continuous function of its increments with
+`ψ 0 = 0`. Let the grids `u k` from `a` to `t` become fine, with bounded sums of the norms of `ψ`
+over the increments of `f`. Let `μ` be a vector measure of finite variation on `(a, t]` such that,
+for every `s ∈ (a, t]`, the sums of `ψ` over the increments of `f` stopped at `s` converge to
+`μ (a, s]`, after pairing with each value of `w`. Then the sums
+`∑ i, B (w (uᵢ)) (ψ (f (uᵢ₊₁) - f (uᵢ)))` converge to the integral of `w'` on `(a, t]`. -/
+theorem tendsto_sum_range_apply_setIntegral {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] {w w' : X → E}
+    {μ : VectorMeasure X F} {B : E →L[ℝ] F →L[ℝ] G} (hw : IsCadlag w)
+    (hw' : ∀ s ∈ Ioc a t, Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s)))
+    (hμ : μ.variation (Ioc a t) ≠ ⊤) (hf : IsCadlag f) {ψ : H → F} (hψ : Continuous ψ)
+    (hψ0 : ψ 0 = 0) (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (hu0 : ∀ k, u k 0 = a)
+    (huN : ∀ k, u k (N k) = t)
+    (hfine : ∀ s ∈ Icc a t, ∀ U ∈ 𝓝[Icc a t ∩ Ici s] s,
+      ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U)
+    (hm : ∀ s ∈ Ioc a t, ∀ r ∈ Ico a t, Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k),
+      B (w r) (ψ (f (min (u k (i + 1)) s) - f (min (u k i) s)))) l (𝓝 (B (w r) (μ (Ioc a s)))))
+    {C : ℝ} (hC : ∀ᶠ k in l, ∑ i ∈ Finset.range (N k), ‖ψ (f (u k (i + 1)) - f (u k i))‖ ≤ C) :
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k), B (w (u k i)) (ψ (f (u k (i + 1)) - f (u k i)))) l
+      (𝓝 (∫ᵛ s in Ioc a t, w' s ∂[B; μ])) := by
+  refine (hw.tendsto_sum_apply_setIntegral hw' hμ (B := B)
+    (I := fun k ↦ {i ∈ Finset.range (N k) | u k i < t}) (p := u)
+    (m := fun k i ↦ ψ (f (u k (i + 1)) - f (u k i))) (.of_forall fun k i hi ↦ ?_)
+    (fun s hs r hr ↦ hf.tendsto_sum_filter_lt_filter_lt (ψ := fun v ↦ B (w r) (ψ v))
+      (by fun_prop) (by simp [hψ0]) hu hu0 huN hfine hs (hm s hs r hr))
+    (hC.mono fun k hk ↦ (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+      fun _ _ _ ↦ norm_nonneg _).trans hk)).congr fun k ↦ ?_
+  · obtain ⟨hiN, hit⟩ := Finset.mem_filter.1 hi
+    exact ⟨((hu k).mem_Icc_of_map_zero_of_map_last (hu0 k) (huN k)
+      (Finset.mem_range.1 hiN).le).1, hit⟩
+  · exact (hu k).sum_filter_lt_eq_sum_range (huN k).le
+      (g := fun x y ↦ B (w x) (ψ (f y - f x))) (by simp [hψ0])
+
+/-- **Nonnegative sums over the increments of a càdlàg path with càdlàg weights.** Let `w` be càdlàg
+with left values `w'`, let `f` be a càdlàg path, and let `ψ ≥ 0` be a continuous function of its
+increments with `ψ 0 = 0`. Let the grids `u k` from `a` to `t` become fine, and let `ν` be a measure
+finite on `(a, t]` such that, for every `s ∈ (a, t]`, the sums of `ψ` over the increments of `f`
+stopped at `s` converge to `ν (a, s]`. Then the sums `∑ i, ψ (f (uᵢ₊₁) - f (uᵢ)) • w (uᵢ)` converge
+to the integral of `w'` on `(a, t]`. -/
+theorem tendsto_sum_range_smul_setIntegral [CompleteSpace E] {w w' : X → E} (hw : IsCadlag w)
+    (hw' : ∀ s ∈ Ioc a t, Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s))) {ν : Measure X}
+    (hν : ν (Ioc a t) ≠ ⊤) (hf : IsCadlag f) {ψ : H → ℝ} (hψ : Continuous ψ) (hψ0 : ψ 0 = 0)
+    (hψ_nonneg : ∀ v, 0 ≤ ψ v) (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (hu0 : ∀ k, u k 0 = a)
+    (huN : ∀ k, u k (N k) = t)
+    (hfine : ∀ s ∈ Icc a t, ∀ U ∈ 𝓝[Icc a t ∩ Ici s] s,
+      ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U)
+    (hm : ∀ s ∈ Ioc a t, Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k),
+      ψ (f (min (u k (i + 1)) s) - f (min (u k i) s))) l (𝓝 (ν.real (Ioc a s)))) :
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k), ψ (f (u k (i + 1)) - f (u k i)) • w (u k i)) l
+      (𝓝 (∫ s in Ioc a t, w' s ∂ν)) := by
+  refine (hw.tendsto_sum_smul_setIntegral hw' hν
+    (I := fun k ↦ {i ∈ Finset.range (N k) | u k i < t}) (p := u)
+    (m := fun k i ↦ ψ (f (u k (i + 1)) - f (u k i))) (.of_forall fun k i hi ↦ ?_)
+    (.of_forall fun _ _ _ ↦ hψ_nonneg _) fun s hs ↦
+      hf.tendsto_sum_filter_lt_filter_lt hψ hψ0 hu hu0 huN hfine hs (hm s hs)).congr fun k ↦ ?_
+  · obtain ⟨hiN, hit⟩ := Finset.mem_filter.1 hi
+    exact ⟨((hu k).mem_Icc_of_map_zero_of_map_last (hu0 k) (huN k)
+      (Finset.mem_range.1 hiN).le).1, hit⟩
+  · exact (hu k).sum_filter_lt_eq_sum_range (huN k).le
+      (g := fun x y ↦ ψ (f y - f x) • w x) (by simp [hψ0])
+
+end Increments
 
 end IsCadlag
