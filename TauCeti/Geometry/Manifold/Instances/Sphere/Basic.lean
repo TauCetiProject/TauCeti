@@ -343,7 +343,8 @@ theorem isSmoothEmbedding_coe_sphere {k : ℕ∞ω} :
     omega)
   -- The criterion by the differential needs a positive order, so apply it at order `ω`.
   exact ⟨((contMDiff_coe_sphere (m := ω)).isImmersion_of_injective_mfderiv le_top
-    injective_mvfderiv_subtypeVal_sphere).of_le le_top, Topology.IsEmbedding.subtypeVal⟩
+    fun x ↦ injective_mvfderiv_iff.1 (injective_mvfderiv_subtypeVal_sphere x)).of_le le_top,
+    Topology.IsEmbedding.subtypeVal⟩
 
 /-- Read in the ambient space, the inverse of the stereographic chart `stereographic' n v` is the
 inverse `stereoInvFunAux v` of stereographic projection, precomposed with the linear isometry of

@@ -258,7 +258,7 @@ variable [FiniteDimensional ℝ E'] [IsManifold J 1 N] [T2Space N]
 
 section Comparison
 
-variable [SecondCountableTopology N] [BorelSpace N]
+variable [SecondCountableTopology N] [OpensMeasurableSpace N]
 
 /-- **Comparison of the local classes.** Let `u` be in the local inhomogeneous energy class for `ν`
 and `ν'`. If on every compact subset of `M` the target norms satisfy `ν₂' (u x) ≤ b • ν' (u x)`
@@ -335,7 +335,7 @@ omit [SecondCountableTopology M]
 section Comp
 
 variable [SecondCountableTopology N] [FiniteDimensional ℝ E''] [K.Boundaryless] [IsManifold K 1 P]
-  [T2Space P] [SecondCountableTopology P] [BorelSpace P]
+  [T2Space P] [SecondCountableTopology P] [OpensMeasurableSpace P]
 
 /-- **Composition, local classes.** Let `g : N → P` be a `C¹` map whose differential is bounded for
 the norms `ν'` and `ν''`, along `u` and on every compact subset of `M`. Let also

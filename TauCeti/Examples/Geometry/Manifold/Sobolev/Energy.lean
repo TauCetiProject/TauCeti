@@ -149,6 +149,8 @@ theorem memHomogeneousW1pLocM_jumpMap (p : ℝ≥0∞) :
   have h1 : mfderivNorm (I := 𝓘(ℝ, ℝ)) (J := 𝓘(ℝ, ℝ)) (fun _ ↦ normSeminorm ℝ ℝ)
       (fun _ : puncturedSpace ℝ ↦ normSeminorm ℝ ℝ) jumpMap (fun _ ↦ ContinuousLinearMap.id ℝ ℝ) =
         fun _ ↦ 1 :=
+    -- The tangent spaces of `ℝ` and of `ℝ ∖ {0}` are `ℝ` by definition, so the norms agree by
+    -- `rfl` and `1 : ℝ` is a tangent vector; `rw` does not see through `TangentSpace`.
     funext fun x ↦ mfderivNorm_eq_one (fun _ ↦ rfl)
       ⟨(1 : ℝ), (norm_ne_zero_iff (E := ℝ)).2 one_ne_zero⟩
   rw [h1]

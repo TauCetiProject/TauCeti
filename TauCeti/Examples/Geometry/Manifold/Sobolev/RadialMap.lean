@@ -47,21 +47,12 @@ private noncomputable def radialDeriv (x : E) : E →L[ℝ] E :=
 variable [FiniteDimensional ℝ E] {n : ℕ} [Fact (finrank ℝ E = n + 1)]
 
 omit [Fact (finrank ℝ E = n + 1)] in
-/-- The map `x ↦ x / ‖x‖` is weakly differentiable in dimension at least two. -/
-private theorem hasWeakFDerivOn_norm_inv_smul (hE : 1 < finrank ℝ E) :
-    HasWeakFDerivOn volume (⊤ : Opens E) (fun x ↦ ‖x‖⁻¹ • x) radialDeriv := by
-  have hE' : (1 : ℝ) < finrank ℝ E := by exact_mod_cast hE
-  refine (hasWeakFDerivOn_norm_rpow_smul_self (μ := volume) (p := -1)
-    (neg_lt_neg (lt_max_of_lt_right hE')) ⊤).congr_ae (.of_forall fun x ↦ ?_)
-  simp only [Real.rpow_neg_one]
-
-omit [Fact (finrank ℝ E = n + 1)] in
 /-- The radial map, read in `E`, is weakly differentiable in dimension at least two. -/
 private theorem hasWeakFDerivOn_coe_sphereDirection (hE : 1 < finrank ℝ E)
     (v₀ : sphere (0 : E) 1) :
     HasWeakFDerivOn volume (⊤ : Opens E) (fun x ↦ (sphereDirection v₀ x : E)) radialDeriv := by
   have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  refine (hasWeakFDerivOn_norm_inv_smul hE).congr_ae ?_
+  refine (hasWeakFDerivOn_norm_inv_smul hE ⊤).congr_ae ?_
   have hne : ∀ᵐ x : E, x ≠ 0 := by simp [ae_iff]
   filter_upwards [ae_restrict_of_ae hne] with x hx
   rw [coe_sphereDirection_of_ne_zero v₀ hx, NormedSpace.normalize]
@@ -92,7 +83,7 @@ omit [Fact (finrank ℝ E = n + 1)] in
 private theorem memLpLoc_radialDeriv (hE : 1 < finrank ℝ E) {p : ℝ≥0∞} (hp : p < finrank ℝ E) :
     MemLpLoc p univ (radialDeriv : E → E →L[ℝ] E) :=
   ((memW1pLoc_norm_inv_smul_iff (μ := volume) (Ω := ⊤) hE (Opens.mem_top 0)).2 hp
-    ).memLpLoc_of_hasWeakFDerivOn (hasWeakFDerivOn_norm_inv_smul hE)
+    ).memLpLoc_of_hasWeakFDerivOn (hasWeakFDerivOn_norm_inv_smul hE ⊤)
 
 /-- **The radial map has locally finite energy.** In dimension `n + 1 ≥ 2` and for `p < n + 1`, the
 radial map `E → Sⁿ` is in the local homogeneous energy class, for the norm of `E` on the source and

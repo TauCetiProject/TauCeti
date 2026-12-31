@@ -69,6 +69,9 @@ theorem memLpLocM_mfderivNorm_iff_forall_memLpLoc_chartWeakMFDeriv [SecondCounta
   have hnorm : mfderivNorm (J := 𝓘(ℝ, F)) ν (fun _ ↦ normSeminorm ℝ F) u Du =
       mfderivNorm (J := 𝓘(ℝ, F)) ν (fun _ ↦ normSeminorm ℝ F) (fun _ ↦ (0 : F)) Du := by
     funext x
+    -- The two right-hand sides use the tangent spaces of `F` at `u x` and at `0`. Both are `F` by
+    -- definition, so the equalities are composed as terms; `rw` does not see through
+    -- `TangentSpace`.
     exact (mfderivNorm_apply (I := I) (J := 𝓘(ℝ, F)) (ν := ν) (ν' := fun _ ↦ normSeminorm ℝ F)
       (f := u) (Df := Du) x).trans (mfderivNorm_apply (I := I) (J := 𝓘(ℝ, F)) (ν := ν)
         (ν' := fun _ ↦ normSeminorm ℝ F) (f := fun _ ↦ (0 : F)) (Df := Du) x).symm

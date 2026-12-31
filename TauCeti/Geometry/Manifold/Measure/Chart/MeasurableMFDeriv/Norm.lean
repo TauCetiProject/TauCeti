@@ -86,7 +86,7 @@ along `f`. Then `‖Df‖` is chart almost-everywhere measurable, although `f` n
 continuous. -/
 theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm_of_isChartAEMeasurableMap
     [SecondCountableTopology E] [SecondCountableTopology N] [PseudoMetrizableSpace N]
-    [MeasurableSpace N] [BorelSpace N] (hDf : IsChartMeasurableMFDeriv I J f Df)
+    [MeasurableSpace N] [OpensMeasurableSpace N] (hDf : IsChartMeasurableMFDeriv I J f Df)
     (hf : IsChartAEMeasurableMap I f) (hν : IsContinuousTangentNorm I M ν)
     (hν' : IsContinuousTangentNorm J N ν') :
     IsChartAEMeasurableMap I (mfderivNorm ν ν' f Df) := by

@@ -188,7 +188,7 @@ omit [(volume : Measure E).IsAddHaarMeasure] [J.Boundaryless] in
 /-- **Measurability of the norm of a colocal weak differential.** The norm of a colocal weak
 differential, for compatible continuous tangent norms, is chart almost-everywhere measurable, if `N`
 is Hausdorff and second countable. -/
-theorem HasColocalWeakMFDeriv.isChartAEMeasurableMap_mfderivNorm [BorelSpace N]
+theorem HasColocalWeakMFDeriv.isChartAEMeasurableMap_mfderivNorm [OpensMeasurableSpace N]
     (hDu : HasColocalWeakMFDeriv I J u Du) (hν : IsContinuousTangentNorm I M ν)
     (hν' : IsContinuousTangentNorm J N ν') : IsChartAEMeasurableMap I (mfderivNorm ν ν' u Du) := by
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
@@ -263,7 +263,7 @@ omit [J.Boundaryless] in
 and `ν'`. If on every compact subset of `M` the target norms satisfy `ν₂' (u x) ≤ b • ν' (u x)`
 almost everywhere, for some `b`, then `u` is in the class for `ν₂` and `ν₂'`. No comparison of the
 source norms `ν` and `ν₂` is needed. -/
-theorem MemHomogeneousW1pLocM.of_forall_isCompact_le_smul [BorelSpace N]
+theorem MemHomogeneousW1pLocM.of_forall_isCompact_le_smul [OpensMeasurableSpace N]
     (hu : MemHomogeneousW1pLocM I J p ν ν' u) (hν : IsContinuousTangentNorm I M ν)
     (hν₂ : IsContinuousTangentNorm I M ν₂) (hν' : IsContinuousTangentNorm J N ν')
     (hν₂' : IsContinuousTangentNorm J N ν₂')
@@ -281,7 +281,7 @@ theorem MemHomogeneousW1pLocM.of_forall_isCompact_le_smul [BorelSpace N]
 omit [J.Boundaryless] in
 /-- **Independence of the source norms.** The local homogeneous energy class does not depend on the
 compatible continuous tangent norms of the source. -/
-theorem memHomogeneousW1pLocM_iff_of_isContinuousTangentNorm [BorelSpace N]
+theorem memHomogeneousW1pLocM_iff_of_isContinuousTangentNorm [OpensMeasurableSpace N]
     (hν : IsContinuousTangentNorm I M ν) (hν₂ : IsContinuousTangentNorm I M ν₂)
     (hν' : IsContinuousTangentNorm J N ν') :
     MemHomogeneousW1pLocM I J p ν ν' u ↔ MemHomogeneousW1pLocM I J p ν₂ ν' u := by
@@ -297,8 +297,8 @@ everywhere `ν x ≤ a • ν₂ x` and `ν₂' (u x) ≤ b • ν' (u x)`, then
 and `μ₂`. The corresponding bounds for the `Lᵖ` norms are
 `TauCeti.eLpNorm_mfderivNorm_le_of_le_smul` and
 `TauCeti.rpow_div_mul_eLpNorm_mfderivNorm_le_of_smul_le`. -/
-theorem MemHomogeneousW1pM.of_le_smul [BorelSpace N] [MeasurableSpace M] [BorelSpace M]
-    [LindelofSpace M] {μ μ₂ : Measure M} {a b : ℝ≥0} {C : ℝ≥0∞}
+theorem MemHomogeneousW1pM.of_le_smul [OpensMeasurableSpace N] [MeasurableSpace M]
+    [BorelSpace M] [LindelofSpace M] {μ μ₂ : Measure M} {a b : ℝ≥0} {C : ℝ≥0∞}
     (hu : MemHomogeneousW1pM I J p ν ν' μ u) (hν : IsContinuousTangentNorm I M ν)
     (hν₂ : IsContinuousTangentNorm I M ν₂) (hν' : IsContinuousTangentNorm J N ν')
     (hν₂' : IsContinuousTangentNorm J N ν₂') (hμ₂ : IsPositiveDensityMeasure I μ₂) (hC : C ≠ ∞)
@@ -313,7 +313,7 @@ theorem MemHomogeneousW1pM.of_le_smul [BorelSpace N] [MeasurableSpace M] [BorelS
 section Comp
 
 variable [FiniteDimensional ℝ E''] [K.Boundaryless] [IsManifold K 1 P]
-  [T2Space P] [SecondCountableTopology P] [BorelSpace P] [I.Boundaryless]
+  [T2Space P] [SecondCountableTopology P] [OpensMeasurableSpace P] [I.Boundaryless]
 
 /-- **Composition, local classes.** Let `g : N → P` be a `C¹` map whose differential is bounded for
 the norms `ν'` and `ν''`, along `u` and on every compact subset of `M`. If `u` is in the local

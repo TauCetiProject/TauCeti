@@ -486,16 +486,9 @@ theorem isSobolevMap_iff_exists_hasColocalWeakMFDeriv [BorelSpace N] [SecondCoun
     IsSobolevMap I J p u ↔ ∃ Du : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (u x),
       HasColocalWeakMFDeriv I J u Du ∧ ∀ x : M, MemLpLoc p (chartDomain I J u x)
         (chartTangentHom I J (chartAt H x) (chartAt H' (u x)) u Du) := by
-  refine ⟨fun h ↦ ?_, fun ⟨Du, hDu, hL⟩ ↦ isSobolevMap_iff.2 ⟨hu, fun x ↦ ?_⟩⟩
-  · obtain ⟨Du, hDu⟩ := h.exists_hasWeakMFDerivMap
-    refine ⟨Du, hDu.hasColocalWeakMFDeriv hu, fun x ↦ ?_⟩
-    rw [coe_chartDomain, extChartAt_source]
-    exact h.memLpLoc_chartTangentHom hDu
-      (IsManifold.chart_mem_maximalAtlas x) (IsManifold.chart_mem_maximalAtlas (u x))
-  · have hrep : ContinuousOn (writtenInExtChartAt I J x u) (chartDomain I J u x) :=
-      ((contMDiff_iff.1 (contMDiff_zero_iff.2 hu)).2 x (u x)).continuousOn.mono chartDomain_subset
-    exact hrep.memW1pLoc_iff.2
-      ⟨_, hasWeakMFDerivMap_iff.1 ((hasColocalWeakMFDeriv_iff_hasWeakMFDerivMap hu).1 hDu) x, hL x⟩
+  rw [isSobolevMap_iff_exists_hasWeakMFDerivMap, and_iff_right hu]
+  exact exists_congr fun _ ↦
+    and_congr_left' (hasColocalWeakMFDeriv_iff_hasWeakMFDerivMap hu).symm
 
 omit [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J 1 N] [T2Space N]
   [OpensMeasurableSpace N] in
