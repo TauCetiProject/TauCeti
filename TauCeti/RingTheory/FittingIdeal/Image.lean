@@ -5,12 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.RingTheory.FittingIdeal.Basic
 import Mathlib.LinearAlgebra.Contraction
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Determinant.Cons
+import TauCeti.LinearAlgebra.LinearIndependent.Iterate
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Submodule.Compl
 import TauCeti.RingTheory.FittingIdeal.Generators
+import TauCeti.RingTheory.FittingIdeal.Matrix
 import TauCeti.RingTheory.FittingIdeal.Span
 import TauCeti.RingTheory.Ideal.RegularPrincipal
 import TauCeti.RingTheory.LocalRing.Module
@@ -36,6 +42,14 @@ The condition on `I` is sufficient, but not necessary, and it cannot be omitted.
 `2` on `ℤ/4ℤ` has the image `2ℤ/4ℤ`, which is not flat, and the ideal of its `1 × 1` minors is not
 invertible.
 
+Over a local ring `R` with a local homomorphism `π` to a field `K`, let `M` be a matrix and `r` the
+rank of its reduction `M.map π`. Some `r × r` minor of `M` is then a unit, so the image of `M` is
+free of rank `r` as soon as its `(r + 1) × (r + 1)` minors vanish. This vanishing says exactly that
+the kernel of `M` is a direct summand whose rank is the dimension of the kernel of `M.map π`.
+Clozel–Harris–Taylor impose this on the powers of `ρ(σ) - 1`, for `σ` a generator of tame
+inertia, to define minimally ramified lifts of a representation of a local Galois group; the
+minors formulation makes it a closed condition.
+
 ## Main results
 
 * `Submodule.sum_det_update_smul_eq`: the identity `∑ i, δ i w • v i = Δ • w`.
@@ -49,11 +63,22 @@ invertible.
 * `LinearMap.finite_range_of_invertible_fittingIdeal`,
   `LinearMap.projective_range_of_invertible_fittingIdeal` and
   `LinearMap.nonempty_basis_range_of_fittingIdeal_eq_span_singleton`: the image of a linear map.
+* `Matrix.minorsIdeal_range_rank_map_eq_top`: over a local ring, the minors of `M` of size the
+  residual rank generate the unit ideal.
+* `Matrix.minorsIdeal_range_eq_bot_iff_isComplemented_ker`: over a local ring, the minors of `M`
+  of size one more than the residual rank vanish exactly when the kernel of `M` is a direct summand
+  whose rank is the dimension of the residual kernel.
+* `Matrix.minorsIdeal_range_pow_eq_bot_of_pow_card_eq_zero`: if `N ^ d = 0` and the reduction
+  of `N` is regular nilpotent, then for every `j` the minors of `N ^ j` of size one more than the
+  residual rank vanish.
 
 ## References
 
 * K. S. Kedlaya, J. Pottharst and L. Xiao, *Cohomology of arithmetic families of
   `(φ, Γ)`-modules*, J. Amer. Math. Soc. 27 (2014), Lemma 6.3.5.
+* L. Clozel, M. Harris and R. Taylor, *Automorphy for some `l`-adic lifts of automorphic mod `l`
+  Galois representations*, Publ. Math. IHÉS 108 (2008), §2.4.4, Definition 2.4.14, for the
+  kernel condition.
 -/
 
 public section
@@ -245,3 +270,126 @@ theorem nonempty_basis_range_of_fittingIdeal_eq_span_singleton [IsLocalRing R]
     ((fittingIdeal_quotient_range φ r).symm.trans hr)
 
 end LinearMap
+
+namespace Matrix
+
+open LinearMap
+
+variable {R K m n : Type*} [CommRing R] [Field K] [Finite m] [Fintype n]
+
+/-- Let `π : R → K` be a local homomorphism to a field. The minors of `M` of size the rank of its
+reduction `M.map π` generate the unit ideal. -/
+theorem minorsIdeal_range_rank_map_eq_top (π : R →+* K) [IsLocalHom π] (M : Matrix m n R) :
+    (range M.mulVecLin).minorsIdeal (M.map π).rank = ⊤ := by
+  have := π.domain_isLocalRing
+  -- Some such minor reduces to a nonzero element of `K`, so it is a unit.
+  by_contra hne
+  have hbot : (range (M.map π).mulVecLin).minorsIdeal (M.map π).rank = ⊥ := by
+    rw [minorsIdeal_range_map_mulVecLin, eq_bot_iff, ← IsLocalRing.maximalIdeal_eq_bot (R := K)]
+    exact (Ideal.map_mono (IsLocalRing.le_maximalIdeal hne)).trans
+      (IsLocalRing.map_maximalIdeal_le π)
+  rw [Submodule.minorsIdeal_eq_bot_iff_finrank_lt, finrank_range_mulVecLin] at hbot
+  exact lt_irrefl _ hbot
+
+/-- **Kernels of constant rank.** Let `M` be a matrix over a ring `R`, and `π : R → K` a local
+homomorphism to a field, so that `R` is a local ring whose residue field embeds in `K`. The minors
+of the image of `M` of size one more than the rank of the reduction `M.map π` vanish exactly when
+the kernel of `M` is a direct summand of `n → R` whose rank is the dimension of the kernel of
+`M.map π`. Such a summand is free (`Submodule.finite_free_of_isCompl`). -/
+theorem minorsIdeal_range_eq_bot_iff_isComplemented_ker (π : R →+* K) [IsLocalHom π]
+    (M : Matrix m n R) :
+    (range M.mulVecLin).minorsIdeal ((M.map π).rank + 1) = ⊥ ↔
+      IsComplemented (ker M.mulVecLin) ∧
+        finrank R (ker M.mulVecLin) = finrank K (ker (M.map π).mulVecLin) := by
+  classical
+  have := π.domain_isLocalRing
+  have hK := (M.map π).finrank_ker_mulVecLin
+  have hr := (M.map π).rank_le_card_width
+  have hn : finrank R (n → R) = Fintype.card n := finrank_fintype_fun_eq_card R
+  constructor
+  · intro h
+    -- Some `r × r` minor of `M` is a unit, so the image of `M` is free of rank `r`, and the
+    -- kernel of `M` is a direct summand.
+    obtain ⟨b⟩ := Submodule.nonempty_basis_of_minorsIdeal_eq_span_singleton h (Submonoid.one_mem _)
+      ((minorsIdeal_range_rank_map_eq_top π M).trans Ideal.span_singleton_one.symm)
+    have : Module.Free R (range M.mulVecLin) := .of_basis b
+    obtain ⟨C, hC⟩ := isComplemented_ker_of_surjective M.mulVecLin.rangeRestrict
+      M.mulVecLin.surjective_rangeRestrict
+    rw [ker_rangeRestrict] at hC
+    refine ⟨⟨C, hC⟩, ?_⟩
+    have hC' : finrank R C = (M.map π).rank := by
+      rw [(M.mulVecLin.kerComplementEquivRange hC.symm).finrank_eq, finrank_eq_card_basis b,
+        Fintype.card_fin]
+    have := Submodule.finrank_add_eq_of_isCompl_of_isLocalRing hC
+    omega
+  · rintro ⟨⟨C, hC⟩, hfin⟩
+    obtain ⟨_, _⟩ := C.finite_free_of_isCompl hC.symm
+    have := Submodule.finrank_add_eq_of_isCompl_of_isLocalRing hC
+    -- The image of `M` is the image of the complement `C` of its kernel, free of rank `r`.
+    have hrange : (⊤ : Submodule R C).map (M.mulVecLin ∘ₗ C.subtype) = range M.mulVecLin := by
+      rw [Submodule.map_comp, Submodule.map_subtype_top,
+        Submodule.map_eq_range_iff.2 hC.symm.codisjoint]
+    rw [← hrange, eq_bot_iff]
+    exact (Submodule.minorsIdeal_map_le _ _ _).trans
+      (Submodule.minorsIdeal_top_eq_bot_of_finrank_lt (by omega)).le
+
+omit [Finite m] in
+/-- **Powers of a matrix with regular nilpotent reduction.** Let `π : R → K` be a local
+homomorphism to a field, and `N` a square matrix of size `d` over `R` with `N ^ d = 0` whose
+reduction is regular nilpotent: `(N.map π) ^ (d - 1) ≠ 0`. Then for every `j` the minors of
+`N ^ j` of size one more than the rank of `(N.map π) ^ j` vanish. -/
+theorem minorsIdeal_range_pow_eq_bot_of_pow_card_eq_zero [DecidableEq n] (π : R →+* K)
+    [IsLocalHom π] {N : Matrix n n R} (hN : N ^ Fintype.card n = 0)
+    (hreg : N.map π ^ (Fintype.card n - 1) ≠ 0) (j : ℕ) :
+    (range (N ^ j).mulVecLin).minorsIdeal ((N.map π ^ j).rank + 1) = ⊥ := by
+  have := π.domain_isLocalRing
+  set d := Fintype.card n
+  -- Reduce to the residue field `k` of `R`, through which `π` factors.
+  set ρ := IsLocalRing.residue R
+  have hπ (l : ℕ) : N.map π ^ l = (N.map ρ ^ l).map (IsLocalRing.ResidueField.lift π) := by
+    rw [← RingHom.mapMatrix_apply (IsLocalRing.ResidueField.lift π), map_pow,
+      RingHom.mapMatrix_apply, Matrix.map_map, ← RingHom.coe_comp,
+      IsLocalRing.ResidueField.lift_comp_residue]
+  rw [hπ, rank_map]
+  replace hreg : N.map ρ ^ (d - 1) ≠ 0 := fun h ↦
+    hreg (by rw [hπ, h, Matrix.map_zero _ (map_zero _)])
+  -- A residually cyclic vector `w` is cyclic by Nakayama, so `N ^ j` has image spanned by the
+  -- `d - j` vectors `N ^ i w`, `j ≤ i < d`, whose reductions are independent.
+  have hmap (l : ℕ) : (N ^ l).map ρ = N.map ρ ^ l := map_pow ρ.mapMatrix N l
+  have hNbar : N.map ρ ^ d = 0 := by rw [← hmap, hN, Matrix.map_zero _ (map_zero ρ)]
+  set f := (N.map ρ).mulVecLin
+  have hf (l : ℕ) (x : n → IsLocalRing.ResidueField R) : (f ^ l) x = (N.map ρ ^ l) *ᵥ x := by
+    rw [← mulVecLin_pow, mulVecLin_apply]
+  obtain ⟨wbar, hw⟩ : ∃ wbar : n → IsLocalRing.ResidueField R, (N.map ρ ^ (d - 1)) *ᵥ wbar ≠ 0 := by
+    by_contra! h
+    exact hreg (mulVecLin_injective (by rw [mulVecLin_zero]; exact LinearMap.ext h))
+  obtain ⟨w, rfl⟩ := IsLocalRing.residue_surjective.comp_left wbar
+  have hli := Module.End.linearIndependent_pow_apply_of_pow_apply_eq_zero (f := f)
+    (v := ρ ∘ w) (m := d) (by rw [hf, hNbar, zero_mulVec]) (by rwa [hf])
+  have hspan : Submodule.span R (Set.range fun i : Fin d ↦ (N ^ (i : ℕ)) *ᵥ w) = ⊤ := by
+    refine ρ.span_range_eq_top_of_span_range_comp_eq_top IsLocalRing.residue_surjective ?_
+    convert hli.span_eq_top_of_card_eq_finrank' (by simp [d]) using 3
+    ext x
+    rw [Function.comp_apply, RingHom.map_mulVec, hmap, hf]
+  have hrange : range (N ^ j).mulVecLin ≤
+      Submodule.span R (Set.range fun i : Fin (d - j) ↦ (N ^ (j + i : ℕ)) *ᵥ w) := by
+    rw [range_eq_map, ← hspan, Submodule.map_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    rw [mulVecLin_apply, mulVec_mulVec, ← pow_add]
+    by_cases h : j + (i : ℕ) < d
+    · exact Submodule.subset_span ⟨⟨i, by omega⟩, rfl⟩
+    · rw [pow_eq_zero_of_le (not_lt.1 h) hN, zero_mulVec]
+      exact zero_mem _
+  have hrank : d - j ≤ (N.map ρ ^ j).rank := by
+    rw [← finrank_range_mulVecLin]
+    let u : Fin (d - j) → range (N.map ρ ^ j).mulVecLin := fun i ↦
+      ⟨(f ^ (j + i : ℕ)) (ρ ∘ w), (f ^ (i : ℕ)) (ρ ∘ w), by
+        rw [mulVecLin_apply, hf, hf, mulVec_mulVec, ← pow_add]⟩
+    have hu : LinearIndependent (IsLocalRing.ResidueField R) u := by
+      refine LinearIndependent.of_comp (range _).subtype ?_
+      exact hli.comp (fun i : Fin (d - j) ↦ (⟨j + i, by omega⟩ : Fin d)) fun a b h ↦
+        Fin.ext (by simpa using congrArg Fin.val h)
+    simpa using hu.fintype_card_le_finrank
+  exact Submodule.minorsIdeal_eq_bot_of_le_span_range hrange (by rw [Nat.card_fin]; omega)
+
+end Matrix

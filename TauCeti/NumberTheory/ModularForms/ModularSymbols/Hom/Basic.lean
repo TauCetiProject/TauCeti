@@ -40,6 +40,7 @@ the module of modular symbols of the full modular group with trivial coefficient
 ## Main definitions
 
 * `TauCeti.ModularSymbol.symb ρ`: the `R`-module `Symb_Γ(V)` of `V`-valued modular symbols.
+* `TauCeti.ModularSymbol.mapCoeffs`: postcomposition by an equivariant coefficient map.
 
 ## Main results
 
@@ -174,5 +175,28 @@ theorem symb_trivial_eq_bot (ρ : Representation R (⊤ : Subgroup SL(2, ℤ)) V
   exact addMonoidHom_ext_unimodular fun g ↦ by rw [hconst, hv, zero_apply]
 
 end Symbol
+
+section Map
+
+variable {R A V W : Type*} [Semiring R] [Semiring A] [SMul R A]
+  [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] [Module A W]
+  [IsScalarTower R A W] {Γ : Subgroup SL(2, ℤ)}
+  (ρ : Representation R Γ V) (σ : Representation A Γ W)
+  (f : V →ₗ[R] W) (hf : ∀ γ v, f (ρ γ v) = σ γ (f v))
+
+/-- Apply an equivariant coefficient map to the values of a modular symbol. -/
+noncomputable def mapCoeffs : symb ρ →ₗ[R] symb σ where
+  toFun φ := ⟨f.toAddMonoidHom.comp φ.val, mem_symb_iff.mpr fun γ D ↦ by
+    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
+      apply_degreeZeroRep φ.property, hf]⟩
+  map_add' φ ψ := by ext D; simp
+  map_smul' r φ := by ext D; simp
+
+@[simp]
+theorem mapCoeffs_apply (φ : symb ρ) (D : degreeZero ℤ) :
+    (mapCoeffs ρ σ f hf φ : degreeZero ℤ →+ W) D = f (φ.val D) :=
+  (rfl)
+
+end Map
 
 end TauCeti.ModularSymbol

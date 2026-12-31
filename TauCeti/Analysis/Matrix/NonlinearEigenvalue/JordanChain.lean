@@ -172,7 +172,7 @@ theorem isJordanChain_coeff_taylorSeries_iff
     (AnalyticAt.matrix_mulVec_apply hF hx _).X_pow_dvd_taylorSeries_iff]
 
 /-- The conjugated Taylor coefficients of an analytic row `x` form a left chain of length
-`k` exactly when `k` is positive, `x a` is nonzero and `x F` vanishes to order at least `k`. -/
+`k` exactly when `k` is positive, `x a` is nonzero and `x G` vanishes to order at least `k`. -/
 theorem isLeftJordanChain_coeff_taylorSeries_iff [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜}
     (hG : ∀ r c, AnalyticAt 𝕜 (fun z ↦ G z r c) a) {x : 𝕜 → n → 𝕜}
     (hx : ∀ r, AnalyticAt 𝕜 (fun z ↦ x z r) a) :
@@ -195,6 +195,18 @@ theorem IsJordanChain.le_analyticOrderAt_mul_apply {u : ℕ → n → 𝕜}
     fun i hi ↦ funext fun r ↦ by simp only [hV, coeff_taylorSeries_sum_range a _ hi]).mp h
   simpa only [Matrix.mul_apply, mulVec, dotProduct] using
     ((isJordanChain_coeff_taylorSeries_iff hF hp).mp hch).2.2 r
+
+/-- If row `c` of `W` is the polynomial with conjugated coefficients of a left Jordan chain
+`u` of length `k`, then the entries of row `c` of `W G` vanish to order at least `k` at `a`. -/
+theorem IsLeftJordanChain.le_analyticOrderAt_mul_apply [StarAddMonoid 𝕜]
+    {G : 𝕜 → Matrix n m 𝕜} {u : ℕ → n → 𝕜}
+    (h : IsLeftJordanChain G a k u) (hG : ∀ r c, AnalyticAt 𝕜 (fun z ↦ G z r c) a)
+    {ι : Type*} {W : 𝕜 → Matrix ι n 𝕜} {c : ι}
+    (hW : ∀ z r, W z c r = ∑ i ∈ Finset.range k, (z - a) ^ i * star (u i r)) (r : m) :
+    k ≤ analyticOrderAt (fun z ↦ (W z * G z) c r) a := by
+  simpa only [← transpose_mul, transpose_apply] using
+    (isLeftJordanChain_iff.mp h).le_analyticOrderAt_mul_apply
+      (V := fun z ↦ (W z)ᵀ) (c := c) (fun i j ↦ hG j i) hW r
 
 variable [DecidableEq n] {A : 𝕜 → Matrix n n 𝕜}
 

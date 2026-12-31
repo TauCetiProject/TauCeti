@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 
 /-!
-# Superlevel sets and small values of `Lᵖ` functions
+# Superlevel sets, small values and Chebyshev bounds for `Lᵖ` functions
 
 For `f ∈ Lᵖ` with `0 < p < ∞`, valued in a normed lattice such as `ℝ`, every superlevel set
 `{ε < f}` with `ε > 0` has finite measure (`MeasureTheory.MemLp.measure_gt_lt_top`). This is
@@ -19,6 +20,18 @@ for `p = 1`.
 If `f ∈ Lᵖ` with `0 < p < ∞` takes values in a seminormed additive group and `s` has infinite
 measure, then for every `ε > 0` there is an `x ∈ s` with `‖f x‖ < ε`. The set need not be
 measurable (`MeasureTheory.MemLp.exists_mem_norm_lt_of_measure_eq_top`).
+
+Chebyshev's inequality normalized by the `Lᵖ` norm: if `p ≠ ∞` and `‖f‖_{Lᵖ}` is positive
+and finite, then `μ {x | c ‖f‖_{Lᵖ} ≤ ‖f x‖} ≤ c ^ (-p)` for every `c : ℝ≥0∞`
+(`MeasureTheory.meas_ge_mul_eLpNorm_le_inv_rpow`). Its closed-ball form for seminorms, which only
+needs the `Lᵖ` norm to be finite, is `Seminorm.measure_compl_closedBall_mul_le`.
+
+Two steps of the proof that singular integral operators are of weak type `(1, 1)` hold for any
+measure. If `u = v + w` almost everywhere and `‖w‖ₑ` is a.e. measurable, then `t μ{‖u‖ > t}` is
+at most `t μ{‖v‖ > t / 2} + t μ(Ω) + 2 ∫_{X \ Ω} ‖w‖` for every set `Ω`
+(`Filter.EventuallyEq.mul_measure_lt_enorm_le_of_ae_eq_add`). If `T : L²(μ) → L²(ν)` is bounded
+and `‖g‖₂² ≤ A t I`, then `t ν{‖T g‖ > t / 2} ≤ 4 A ‖T‖² I`
+(`ContinuousLinearMap.mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le`).
 -/
 
 public section
@@ -50,4 +63,156 @@ theorem MemLp.exists_mem_norm_lt_of_measure_eq_top {α E : Type*} [MeasurableSpa
   intro x hx
   simpa only [Set.mem_ofPred_eq, ofReal_norm] using ENNReal.ofReal_le_ofReal (h x hx)
 
+/-- **Chebyshev's inequality, normalized by the `Lᵖ` norm.** If `p ≠ ∞` and the `Lᵖ` norm of `f`
+is positive and finite (which forces `p ≠ 0`), then the set where `‖f‖ₑ` is at least `c` times that
+norm has measure at most `c⁻¹ ^ p`, for every `c : ℝ≥0∞`. -/
+theorem meas_ge_mul_eLpNorm_le_inv_rpow {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
+    [ContinuousENorm ε] (μ : Measure α) {p : ℝ≥0∞} (hp_ne_top : p ≠ ∞) {f : α → ε}
+    (hf0 : eLpNorm f p μ ≠ 0) (hf : eLpNorm f p μ ≠ ∞) (c : ℝ≥0∞) :
+    μ {x | c * eLpNorm f p μ ≤ ‖f x‖ₑ} ≤ c⁻¹ ^ p.toReal := by
+  have hp_ne_zero : p ≠ 0 := by
+    rintro rfl
+    exact hf0 (eLpNorm_exponent_zero (aestronglyMeasurable_of_eLpNorm_ne_top hf))
+  have h := mul_meas_ge_le_pow_eLpNorm' μ hp_ne_zero hp_ne_top (f := f) (c * eLpNorm f p μ)
+  rw [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg, mul_comm (c ^ _), mul_assoc] at h
+  have hσ0 : eLpNorm f p μ ^ p.toReal ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hf0) hf).ne'
+  have hσ : eLpNorm f p μ ^ p.toReal ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hf
+  rw [ENNReal.inv_rpow, ENNReal.le_inv_iff_mul_le, mul_comm]
+  exact (ENNReal.mul_le_mul_iff_right hσ0 hσ).1 (by rwa [mul_one])
+
 end MeasureTheory
+
+namespace Seminorm
+
+open MeasureTheory Set
+
+variable {𝕜 E : Type*} [SeminormedRing 𝕜] [MeasurableSpace E] [AddCommGroup E] [SMul 𝕜 E]
+  {μ : Measure E}
+
+/-- Chebyshev's inequality for a seminorm: for `q ∈ (0, ∞)` and `r > 0`, if the `L^q` norm of `p`
+is finite, then the mass outside the `p`-ball of radius `r` times that norm is at most
+`r ^ (-q)`. -/
+theorem measure_compl_closedBall_mul_le (p : Seminorm 𝕜 E) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hq' : q ≠ ∞) (hσ : eLpNorm p q μ ≠ ∞) {r : ℝ} (hr : 0 < r) :
+    μ (p.closedBall 0 (r * (eLpNorm p q μ).toReal))ᶜ ≤ ENNReal.ofReal (r ^ (-q.toReal)) := by
+  set σ := eLpNorm p q μ
+  rcases eq_or_ne σ 0 with hσ0 | hσ0
+  · -- If the norm vanishes, then `p = 0` almost everywhere, so the complement of the ball is null.
+    refine (measure_mono_null (fun x hx ↦ ?_)
+      (ae_iff.1 ((eLpNorm_eq_zero_iff hq).1 hσ0))).trans_le zero_le
+    simp only [hσ0, ENNReal.toReal_zero, mul_zero, mem_compl_iff, mem_closedBall_zero,
+      not_le] at hx
+    simpa using hx.ne'
+  calc μ (p.closedBall 0 (r * σ.toReal))ᶜ ≤ μ {x | ENNReal.ofReal r * σ ≤ ‖p x‖ₑ} :=
+        measure_mono fun x hx ↦ by
+          simp only [mem_compl_iff, mem_closedBall_zero, not_le] at hx
+          rw [mem_ofPred_eq, Real.eNorm_eq_ofReal (apply_nonneg p x), ← ENNReal.ofReal_toReal hσ,
+            ← ENNReal.ofReal_mul hr.le]
+          exact ENNReal.ofReal_le_ofReal hx.le
+    _ ≤ (ENNReal.ofReal r)⁻¹ ^ q.toReal :=
+        meas_ge_mul_eLpNorm_le_inv_rpow μ hq' hσ0 hσ (ENNReal.ofReal r)
+    _ = ENNReal.ofReal (r ^ (-q.toReal)) := by
+        rw [ENNReal.inv_rpow, ← ENNReal.rpow_neg, ENNReal.ofReal_rpow_of_pos hr]
+
+end Seminorm
+
+namespace Filter.EventuallyEq
+
+open MeasureTheory Set
+
+section Split
+
+variable {X F : Type*} [MeasurableSpace X] {μ : Measure X} [TopologicalSpace F]
+  [ESeminormedAddMonoid F]
+
+/-- **Splitting the weak-type estimate along `u = v + w`.** If `u = v + w` almost everywhere and
+`‖w‖ₑ` is almost everywhere measurable, then for every set `Ω` and every height `t`,
+
+`t μ{‖u‖ > t} ≤ t μ{‖v‖ > t / 2} + t μ(Ω) + 2 ∫_{X \ Ω} ‖w‖`.
+
+At almost every point where `‖u‖ > t`, either `‖v‖ > t / 2`, or the point lies in `Ω`, or
+`‖w‖ > t / 2` off `Ω`; the last set is handled by Chebyshev's inequality. This is the last step
+of the proof of the Calderón–Zygmund theorem, with `v` the image of the good part, `w` that of
+the bad part and `Ω` the union of the enlarged balls about the stopping cubes. -/
+theorem mul_measure_lt_enorm_le_of_ae_eq_add {u v w : X → F} (h : u =ᵐ[μ] v + w)
+    (hw : AEMeasurable (fun x ↦ ‖w x‖ₑ) μ) (Ω : Set X) (t : ℝ≥0∞) :
+    t * μ {x | t < ‖u x‖ₑ} ≤
+      t * μ {x | t / 2 < ‖v x‖ₑ} + t * μ Ω + 2 * ∫⁻ x in Ωᶜ, ‖w x‖ₑ ∂μ := by
+  have hsub : {x | t < ‖u x‖ₑ} ≤ᵐ[μ]
+      {x | t / 2 < ‖v x‖ₑ} ∪ Ω ∪ ({x | t / 2 < ‖w x‖ₑ} ∩ Ωᶜ) := by
+    filter_upwards [h] with x hx hxt
+    by_contra hnot
+    simp only [mem_union, mem_inter_iff, mem_ofPred_eq, mem_compl_iff, not_or, not_and,
+      not_not, not_lt] at hnot hxt
+    obtain ⟨⟨hvx, hxΩ⟩, hwx⟩ := hnot
+    refine (hxt.trans_le ?_).false
+    rw [hx, Pi.add_apply, ← ENNReal.add_halves t]
+    exact (eNorm_add_le _ _).trans (add_le_add hvx (not_lt.1 fun h => hxΩ (hwx h)))
+  -- Chebyshev's inequality off `Ω`, at height `t / 2`.
+  have hcheb : t * μ ({x | t / 2 < ‖w x‖ₑ} ∩ Ωᶜ) ≤ 2 * ∫⁻ x in Ωᶜ, ‖w x‖ₑ ∂μ := by
+    have ht2 : t = 2 * (t / 2) := (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
+    nth_rewrite 1 [ht2]
+    rw [mul_assoc]
+    exact mul_le_mul_right ((mul_le_mul_right ((Measure.le_restrict_apply _ _).trans
+      (measure_mono (ofPred_subset_ofPred.2 fun _ hx => hx.le))) _).trans
+        (mul_meas_ge_le_lintegral₀ hw.restrict _)) _
+  calc t * μ {x | t < ‖u x‖ₑ}
+      ≤ t * μ {x | t / 2 < ‖v x‖ₑ} + t * μ Ω + t * μ ({x | t / 2 < ‖w x‖ₑ} ∩ Ωᶜ) := by
+        rw [← mul_add, ← mul_add]
+        exact mul_le_mul_right ((measure_mono_ae hsub).trans <| (measure_union_le _ _).trans <|
+          add_le_add_left (measure_union_le _ _) _) _
+    _ ≤ _ := add_le_add le_rfl hcheb
+
+end Split
+
+end Filter.EventuallyEq
+
+namespace ContinuousLinearMap
+
+open MeasureTheory Set
+
+section Chebyshev
+
+variable {X Y 𝕜 E F : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X}
+  {ν : Measure Y} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **Chebyshev's inequality for the image of an `L²` function with controlled norm.** If
+`T : L²(μ) → L²(ν)` is bounded and `‖g‖₂² ≤ A t I`, then `t ν{‖T g‖ > t / 2} ≤ 4 A ‖T‖² I`. This
+handles the good part of the Calderón–Zygmund decomposition at height `t`, whose `L²` norm is
+controlled by `t` and `‖f‖₁`. -/
+theorem mul_measure_half_lt_enorm_le_of_sq_eLpNorm_le (T : Lp E 2 μ →L[𝕜] Lp F 2 ν)
+    {g : X → E} (hg : MemLp g 2 μ) {t A I : ℝ≥0∞} (hgt : eLpNorm g 2 μ ^ 2 ≤ A * t * I) :
+    t * ν {y | t / 2 < ‖T (hg.toLp g) y‖ₑ} ≤ 4 * A * ‖T‖ₑ ^ 2 * I := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  rcases eq_or_ne t ∞ with rfl | ht'
+  · simp [ENNReal.top_div_of_ne_top ENNReal.ofNat_ne_top]
+  set u := T (hg.toLp g)
+  set V := ν {y | t / 2 < ‖u y‖ₑ}
+  have hs : t / 2 ≠ 0 := ENNReal.div_ne_zero.2 ⟨ht, ENNReal.ofNat_ne_top⟩
+  have hs' : t / 2 ≠ ∞ := ENNReal.div_ne_top ht' two_ne_zero
+  have hcheb : (t / 2) ^ 2 * V ≤ eLpNorm u 2 ν ^ 2 := by
+    have h := mul_meas_ge_le_pow_eLpNorm' (μ := ν) two_ne_zero ENNReal.ofNat_ne_top
+      (f := u) (t / 2)
+    simp only [ENNReal.toReal_ofNat, ENNReal.rpow_ofNat] at h
+    exact (mul_le_mul_right (measure_mono (ofPred_subset_ofPred.2 fun _ hx => hx.le)) _).trans h
+  have hu : eLpNorm u 2 ν ^ 2 ≤ ‖T‖ₑ ^ 2 * (A * t * I) := by
+    rw [← Lp.eNorm_def]
+    calc ‖u‖ₑ ^ 2 ≤ (‖T‖ₑ * ‖hg.toLp g‖ₑ) ^ 2 := pow_le_pow_left₀ zero_le (T.le_opENorm _) 2
+      _ = ‖T‖ₑ ^ 2 * eLpNorm g 2 μ ^ 2 := by rw [mul_pow, Lp.eNorm_toLp]
+      _ ≤ _ := mul_le_mul_right hgt _
+  -- With `t = 2 s`, the two bounds read `s² V ≤ ‖T‖² A (2 s) I`; cancel one factor of `s`.
+  have ht2 : t = 2 * (t / 2) := (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top).symm
+  rw [← ENNReal.mul_le_mul_iff_right hs hs']
+  calc t / 2 * (t * V) = 2 * ((t / 2) ^ 2 * V) := by
+        nth_rewrite 2 [ht2]
+        ring
+    _ ≤ 2 * (‖T‖ₑ ^ 2 * (A * t * I)) := mul_le_mul_right (hcheb.trans hu) _
+    _ = t / 2 * (4 * A * ‖T‖ₑ ^ 2 * I) := by
+        nth_rewrite 1 [ht2]
+        ring
+
+end Chebyshev
+
+end ContinuousLinearMap

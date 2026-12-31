@@ -8,12 +8,16 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Probability.Decision.Risk.Defs
-public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import Mathlib.Probability.UniformOn
+public import TauCeti.InformationTheory.MutualInformation.Basic
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
-import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
+import TauCeti.InformationTheory.KullbackLeibler.ChainRule
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Kernel.OfFunOfCountable
 import TauCeti.Statistics.Minimax.ReductionToTesting
 
 /-!
@@ -39,9 +43,8 @@ measure `Q` from which every divergence is finite. The proof: with `a j` the pro
 to `Q` rules out the junk values of `klBin` at reference mass `0` or `1`.
 
 The **compensation identity** `M⁻¹ ∑ j, klDiv (P j) Q = I + klDiv Pbar Q`, valid in `ℝ≥0∞` for
-a nonempty family (`M ≥ 1`) of probability measures `P j` and every probability measure `Q`,
-shows that the uniform mixture is the reference law that
-minimizes the average divergence.
+a nonempty family (`M ≥ 1`) of probability measures `P j` and every finite measure `Q`, shows that
+the uniform mixture minimizes the average divergence over the finite reference measures `Q`.
 
 With the reduction of estimation to testing (`TauCeti.Statistics.Minimax.ReductionToTesting`)
 these bounds become lower bounds for the probability that an estimator misses `2 s`-separated
@@ -62,9 +65,11 @@ parameters by at least `s`.
   measures each divergence from the mixture, and hence their average, is finite.
 * `TauCeti.klDiv_uniformMixture_le_ofReal_log`, `TauCeti.mutualInfoUniform_le_ofReal_log`: each
   divergence from the mixture, and hence the mutual information, is at most `log M`.
+* `ProbabilityTheory.Kernel.mutualInfo_uniformOn_univ_compProd`: `TauCeti.mutualInfoUniform` is the
+  mutual information `MeasureTheory.Measure.mutualInfo` of a uniform index and the observation.
 * `TauCeti.inv_mul_sum_klDiv_eq`: the compensation identity, for a nonempty family.
 * `TauCeti.mutualInfoUniform_le`: the mutual information is at most the average divergence from
-  any probability measure.
+  any finite measure.
 * `TauCeti.fano_average_of_klDiv_ne_top`: Fano's inequality for the average error, with a
   reference law.
 * `TauCeti.fano_average`, `TauCeti.fano`: Fano's inequality for the average and for the maximal
@@ -208,6 +213,23 @@ theorem toReal_mutualInfoUniform [∀ j, IsFiniteMeasure (P j)] :
     ENNReal.toReal_sum fun j _ ↦ klDiv_uniformMixture_ne_top P j, ENNReal.toReal_inv,
     ENNReal.toReal_natCast]
 
+/-- The law of an observation drawn from the kernel `κ` at an index uniform on `Fin M` is the
+uniform mixture of the laws `κ j`. -/
+theorem _root_.ProbabilityTheory.Kernel.comp_uniformOn_univ (κ : Kernel (Fin M) X) :
+    κ ∘ₘ uniformOn univ = uniformMixture fun j ↦ κ j := by
+  ext s hs
+  rw [Measure.bind_apply hs κ.aemeasurable, Probability.lintegral_uniformOn_univ, Fintype.card_fin,
+    uniformMixture_apply]
+
+/-- The mutual information between an index uniform on `Fin M` and an observation drawn from the
+kernel `κ` at that index is the average divergence `mutualInfoUniform` of the laws `κ j` from their
+uniform mixture. -/
+theorem _root_.ProbabilityTheory.Kernel.mutualInfo_uniformOn_univ_compProd
+    (κ : Kernel (Fin M) X) [IsMarkovKernel κ] :
+    (uniformOn univ ⊗ₘ κ).mutualInfo = mutualInfoUniform fun j ↦ κ j := by
+  rw [Measure.mutualInfo_compProd_eq_lintegral, κ.comp_uniformOn_univ,
+    Probability.lintegral_uniformOn_univ, Fintype.card_fin, mutualInfoUniform_def]
+
 variable [∀ j, IsProbabilityMeasure (P j)]
 
 /-- Each component of a uniform mixture of `M` probability measures has divergence at most
@@ -238,60 +260,23 @@ theorem mutualInfoUniform_const (μ : Measure X) [SigmaFinite μ] :
   simp [mutualInfoUniform_def]
 
 /-- **Compensation identity.** For a nonempty family (`1 ≤ M`) of probability measures `P j` and
-every probability measure `Q`, the average divergence of the laws from `Q` is the mutual
+every finite measure `Q`, the average divergence of the laws from `Q` is the mutual
 information plus the divergence of the uniform mixture from `Q`. Both sides may be infinite. The
-family must be nonempty: for `M = 0` the left side is `0` but the right side is not. -/
-theorem inv_mul_sum_klDiv_eq (hM : 1 ≤ M) (Q : Measure X) [IsProbabilityMeasure Q] :
+family must be nonempty: for `M = 0` the left side is `0` and the right side is `Q univ`, so the
+identity fails unless `Q = 0`. -/
+theorem inv_mul_sum_klDiv_eq (hM : 1 ≤ M) (Q : Measure X) [IsFiniteMeasure Q] :
     (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) Q = mutualInfoUniform P + klDiv (uniformMixture P) Q := by
   have : NeZero M := ⟨by omega⟩
-  set Pb := uniformMixture P
-  have hM0 : (M : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by omega : M ≠ 0)
-  have hinv0 : (M : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top M)
-  have hPb (j : Fin M) : P j ≪ Pb := absolutelyContinuous_uniformMixture P j
-  have hint (j : Fin M) : Integrable (llr (P j) Pb) (P j) :=
-    (klDiv_ne_top_iff.1 (klDiv_uniformMixture_ne_top P j)).2
-  have htop (h : ∃ j, klDiv (P j) Q = ∞) : (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) Q = ∞ := by
-    obtain ⟨j, hj⟩ := h
-    exact ENNReal.mul_eq_top.2 (.inl ⟨hinv0, ENNReal.sum_eq_top.2 ⟨j, Finset.mem_univ j, hj⟩⟩)
-  by_cases hac : Pb ≪ Q
-  swap
-  · obtain ⟨j, hj⟩ : ∃ j, ¬ P j ≪ Q := by
-      by_contra! h
-      exact hac fun s hs ↦ by simp [Pb, uniformMixture_apply, h _ hs]
-    rw [htop ⟨j, klDiv_of_not_ac hj⟩, klDiv_of_not_ac hac, add_top]
-  have hacj (j : Fin M) : P j ≪ Q := (hPb j).trans hac
-  have hchain (j : Fin M) := llr_add_llr (hPb j) (hacj j)
-  have hiff (j : Fin M) : Integrable (llr (P j) Q) (P j) ↔ Integrable (llr Pb Q) (P j) :=
-    ⟨fun h ↦ (integrable_add_iff_integrable_right' (hint j)).1 ((integrable_congr (hchain j)).2 h),
-      fun h ↦ (integrable_congr (hchain j)).1 ((hint j).add h)⟩
-  have hiffPb : Integrable (llr Pb Q) Pb ↔ ∀ j, Integrable (llr Pb Q) (P j) :=
-    integrable_uniformMixture_iff P
-  by_cases hintPb : Integrable (llr Pb Q) Pb
-  swap
-  · obtain ⟨j, hj⟩ : ∃ j, ¬ Integrable (llr Pb Q) (P j) := by simpa [hiffPb] using hintPb
-    rw [htop ⟨j, klDiv_of_not_integrable (mt (hiff j).1 hj)⟩, klDiv_of_not_integrable hintPb,
-      add_top]
-  have hintj (j : Fin M) := hiffPb.1 hintPb j
-  have hfin (j : Fin M) : klDiv (P j) Q ≠ ∞ := klDiv_ne_top_iff.2 ⟨hacj j, (hiff j).2 (hintj j)⟩
-  have hfinPb : klDiv Pb Q ≠ ∞ := klDiv_ne_top_iff.2 ⟨hac, hintPb⟩
-  have hj (j : Fin M) :
-      (klDiv (P j) Q).toReal = ∫ x, llr (P j) Pb x ∂P j + ∫ x, llr Pb Q x ∂P j := by
-    rw [toReal_klDiv_of_measure_eq (hacj j) (by simp), ← integral_add (hint j) (hintj j)]
-    exact integral_congr_ae (hchain j).symm
-  have hj' (j : Fin M) : (klDiv (P j) (uniformMixture P)).toReal = ∫ x, llr (P j) Pb x ∂P j :=
-    toReal_klDiv_of_measure_eq (hPb j) (by simp)
-  have hQ : (klDiv Pb Q).toReal = (M : ℝ)⁻¹ * ∑ j, ∫ x, llr Pb Q x ∂P j := by
-    rw [toReal_klDiv_of_measure_eq hac (by simp), integral_uniformMixture P hintj, smul_eq_mul]
-  rw [← ENNReal.toReal_eq_toReal_iff' (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hM0)
-    (ENNReal.sum_ne_top.2 fun j _ ↦ hfin j)) (ENNReal.add_ne_top.2 ⟨mutualInfoUniform_ne_top P,
-    hfinPb⟩)]
-  simp [ENNReal.toReal_add (mutualInfoUniform_ne_top P) hfinPb, toReal_mutualInfoUniform,
-    ENNReal.toReal_sum fun j _ ↦ hfin j, hj, hj', hQ, Finset.sum_add_distrib]
-  ring
+  let κ : Kernel (Fin M) X := Kernel.ofFunOfCountable P
+  have : IsMarkovKernel κ := Kernel.isMarkovKernel_ofFunOfCountable inferInstance
+  have h := Measure.klDiv_compProd_prod_eq_mutualInfo_add (uniformOn univ) κ Q
+  rw [κ.mutualInfo_uniformOn_univ_compProd, κ.comp_uniformOn_univ, ← Measure.compProd_const,
+    klDiv_compProd_right, Probability.lintegral_uniformOn_univ, Fintype.card_fin] at h
+  simpa [κ] using h
 
-/-- The mutual information is at most the average divergence of the laws from any probability
+/-- The mutual information is at most the average divergence of the laws from any finite
 measure. -/
-theorem mutualInfoUniform_le (Q : Measure X) [IsProbabilityMeasure Q] :
+theorem mutualInfoUniform_le (Q : Measure X) [IsFiniteMeasure Q] :
     mutualInfoUniform P ≤ (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) Q := by
   rcases Nat.eq_zero_or_pos M with rfl | hM
   · simp [mutualInfoUniform_def]

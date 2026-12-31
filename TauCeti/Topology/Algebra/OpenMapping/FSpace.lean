@@ -9,9 +9,11 @@ public import TauCeti.Topology.Algebra.OpenMapping.Henkel
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Sequences
-import TauCeti.Topology.Algebra.Group.FirstCountable
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+import TauCeti.Topology.Algebra.Module.Graph
+import TauCeti.Topology.Algebra.OpenMapping.Factorization
+import TauCeti.Topology.Algebra.OpenMapping.NonMeagre
 
 /-!
 # The open mapping and closed graph theorems for F-spaces
@@ -38,15 +40,19 @@ and `TauCeti.NormedRing.IsTate.hasZeroSequenceOfUnits` of
 The range equivalence and the closed graph theorem ask for a ring rather than a semiring, so that
 the range and the graph are additive groups.
 
-The open mapping theorem is Henkel's theorem `TauCeti.HasZeroSequenceOfUnits.isOpenMap`, whose
-target is only required to be a Baire space. A complete uniform additive group with countably
-generated neighbourhoods of zero is completely pseudometrizable and hence a Baire space
-(`TauCeti.baireSpace_of_complete_isUniformAddGroup`), so for F-spaces that hypothesis is automatic.
+The open mapping theorem is the surjective case of Banach's theorem
+`ContinuousLinearMap.isOpenMap_of_not_isMeagre_range`, which rests on the results of
+`TauCeti.Topology.Algebra.OpenMapping.Henkel` and only requires that the range is not meagre in the
+target. A complete uniform additive group with countably generated neighbourhoods of
+zero is completely pseudometrizable and hence a Baire space
+(`TauCeti.baireSpace_of_complete_isUniformAddGroup`), so for a surjection between F-spaces that
+hypothesis is automatic.
 Mathlib's own theorems do not cover F-spaces: `ContinuousLinearMap.isOpenMap` is for Banach spaces,
 and `MonoidHom.isOpenMap_of_sigmaCompact` needs a σ-compact source, which an infinite-dimensional
-F-space is not. The closed graph theorem follows by applying the bounded inverse theorem to the
-first projection of the graph, which is itself an F-space. The bounded-inverse, range-equivalence,
-unit and closed-graph packaging follows Mathlib's Banach-space versions
+F-space is not. The closed graph theorem is the case of the identity in Grothendieck's theorem
+`LinearMap.continuous_of_isSeqClosed_graph_of_range_subset`, whose proof applies the open mapping
+theorem to the first projection of the graph, which is itself an F-space. The bounded-inverse,
+range-equivalence, unit and closed-graph packaging follows Mathlib's Banach-space versions
 `LinearEquiv.continuous_symm`, `LinearEquiv.toContinuousLinearEquivOfContinuous`,
 `ContinuousLinearEquiv.ofBijective`, `ContinuousLinearMap.equivRange`,
 `ContinuousLinearMap.isUnit_iff_bijective`, `LinearMap.continuous_of_isClosed_graph`,
@@ -105,8 +111,8 @@ See Rudin, *Functional Analysis*, Theorem 2.11. -/
 theorem isOpenMap_of_hasZeroSequenceOfUnits (f : E →L[R] F) (hf : Surjective f) :
     IsOpenMap f := by
   have : BaireSpace F := TauCeti.baireSpace_of_complete_isUniformAddGroup
-  exact TauCeti.HasZeroSequenceOfUnits.isOpenMap f hf f.continuous.continuousAt
-    fun _ ↦ (continuous_id.smul continuous_const).continuousAt
+  exact f.isOpenMap_of_not_isMeagre_range
+    (hf.range_eq ▸ not_isMeagre_of_isOpen isOpen_univ Set.univ_nonempty)
 
 /-- **Open mapping theorem for F-spaces, quotient form.** Under the hypotheses of
 `ContinuousLinearMap.isOpenMap_of_hasZeroSequenceOfUnits`, a continuous surjective linear map is a
@@ -284,20 +290,8 @@ with countably generated neighbourhoods of zero, with a `T₀` source, whose gra
 continuous, when the scalar ring has a sequence of units tending to zero.
 See Rudin, *Functional Analysis*, Theorem 2.15. -/
 theorem LinearMap.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits (f : E →ₗ[R] F)
-    (hg : IsClosed (f.graph : Set (E × F))) : Continuous f := by
-  -- The graph is a closed subspace of `E × F`, hence again complete and first countable, and
-  -- `x ↦ (x, f x)` is a linear equivalence `φ` from `E` onto it whose inverse is the continuous
-  -- first projection. The bounded inverse theorem makes `φ` continuous, and `f` is `φ` followed
-  -- by `Prod.snd`.
-  have : CompleteSpace f.graph := hg.completeSpace_coe
-  have : (𝓝 (0 : f.graph)).IsCountablyGenerated := by
-    rw [nhds_induced, ZeroMemClass.coe_zero, Prod.zero_eq_mk, nhds_prod_eq]
-    infer_instance
-  let φ : E ≃ₗ[R] f.graph :=
-    (LinearEquiv.ofLeftInverse (fun _ ↦ rfl : LeftInverse Prod.fst (LinearMap.id.prod f))).trans
-      (LinearEquiv.ofEq _ _ f.graph_eq_range_prod.symm)
-  exact (continuous_subtypeVal.comp
-    (φ.symm.continuous_symm_of_hasZeroSequenceOfUnits continuous_subtypeVal.fst)).snd
+    (hg : IsClosed (f.graph : Set (E × F))) : Continuous f :=
+  f.continuous_of_isSeqClosed_graph_of_range_subset hg.isSeqClosed (.id R F) (by simp)
 
 /-- **Sequential closed graph theorem for F-spaces.** A linear map between complete uniform
 additive groups with countably generated neighbourhoods of zero, with a `T₀` source, whose graph
@@ -307,7 +301,7 @@ theorem LinearMap.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits (f : 
     (hg : ∀ (u : ℕ → E) (x : E) (y : F),
       Tendsto u atTop (𝓝 x) → Tendsto (f ∘ u) atTop (𝓝 y) → y = f x) :
     Continuous f := by
-  refine f.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits (IsSeqClosed.isClosed ?_)
+  refine f.continuous_of_isSeqClosed_graph_of_range_subset ?_ (.id R F) (by simp)
   rintro φ ⟨x, y⟩ hφg hφ
   refine hg (Prod.fst ∘ φ) x y ((continuous_fst.tendsto _).comp hφ) ?_
   have hcomp : f ∘ Prod.fst ∘ φ = Prod.snd ∘ φ := by
@@ -324,13 +318,9 @@ its graph is the closed set of pairs `(x, y)` with `g y = f x`. In particular th
 maps between Banach spaces over a nontrivially normed field. -/
 theorem LinearMap.continuous_of_injective_comp_eq {X : Type*} [TopologicalSpace X] [T2Space X]
     (e : E →ₗ[R] F) {f : E → X} {g : F → X} (hf : Continuous f) (hg : Continuous g)
-    (hg_inj : Injective g) (h : ∀ x, g (e x) = f x) : Continuous e := by
-  refine e.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits ?_
-  have : (e.graph : Set (E × F)) = {q | g q.2 = f q.1} := by
-    ext q
-    simp only [SetLike.mem_coe, LinearMap.mem_graph_iff, Set.mem_ofPred_eq, ← h q.1, hg_inj.eq_iff]
-  rw [this]
-  exact isClosed_eq (hg.comp continuous_snd) (hf.comp continuous_fst)
+    (hg_inj : Injective g) (h : ∀ x, g (e x) = f x) : Continuous e :=
+  e.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits <|
+    e.isClosed_graph_of_continuous_comp_of_injective hg hg_inj (hf.congr fun x ↦ (h x).symm)
 
 namespace ContinuousLinearMap
 

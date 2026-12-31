@@ -104,6 +104,44 @@ theorem cobarDifferential_succ_tmul (n : ℕ) (x : hochschildCochains R H M n) (
 
 attribute [local instance] cofree
 
+namespace Cohomology
+
+variable {R : Type u} [CommRing R]
+variable {H : Type v} [AddCommMonoid H] [Module R H] [Coalgebra R H]
+variable {M : Type (max v w)} [AddCommGroup M] [Module R M] [Comodule R H M]
+variable {N : Type (max v w)} [AddCommGroup N] [Module R N] [Comodule R H N]
+
+/-- The map induced by a comodule morphism commutes with the cobar differential. -/
+theorem cobarDifferential_comp_cochainsMap (f : Hom R H M N) (n : ℕ) :
+    cobarDifferential.{u, v, max v w} R H N n ∘ₗ cochainsMap f n =
+      cochainsMap f (n + 1) ∘ₗ cobarDifferential.{u, v, max v w} R H M n := by
+  induction n with
+  | zero =>
+    rw [cobarDifferential_zero, cobarDifferential_zero, cochainsMap_succ, cochainsMap_zero]
+    exact (Hom.map_coact f).symm
+  | succ n ih =>
+    have htensor :
+        (cobarDifferential.{u, v, max v w} R H N n).rTensor H ∘ₗ cochainsMap f (n + 1) =
+          cochainsMap f (n + 2) ∘ₗ (cobarDifferential.{u, v, max v w} R H M n).rTensor H := by
+      simpa only [cochainsMap_succ, LinearMap.rTensor_comp] using congrArg (·.rTensor H) ih
+    have hcoact :
+        cofreeCoact R H (hochschildCochains.{u, v, max v w} R H N n) ∘ₗ cochainsMap f (n + 1) =
+          cochainsMap f (n + 2) ∘ₗ
+            cofreeCoact R H (hochschildCochains.{u, v, max v w} R H M n) := by
+      simpa only [cochainsMap_succ] using
+        (cofreeCoact_comp_rTensor (R := R) (C := H) (cochainsMap f n))
+    rw [cobarDifferential_succ, cobarDifferential_succ, LinearMap.add_comp, LinearMap.comp_add,
+      LinearMap.smul_comp, LinearMap.comp_smul, htensor, hcoact]
+
+/-- The cobar differential commutes with the map on individual cochains. -/
+theorem cobarDifferential_cochainsMap_apply (f : Hom R H M N) (n : ℕ)
+    (x : hochschildCochains.{u, v, max v w} R H M n) :
+    cobarDifferential R H N n (cochainsMap f n x) =
+      cochainsMap f (n + 1) (cobarDifferential R H M n x) :=
+  LinearMap.congr_fun (cobarDifferential_comp_cochainsMap f n) x
+
+end Cohomology
+
 /-- The cobar differential out of degree `n + 1`, as a morphism between the cofree comodules on
 the Hochschild cochains of degrees `n` and `n + 1`. -/
 noncomputable def cobarHom (n : ℕ) :

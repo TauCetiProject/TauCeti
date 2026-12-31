@@ -22,7 +22,9 @@ composition laws, and preserves the degree of zero-cycle classes on proper schem
 On each integral supporting subscheme of a rational equivalence, factor the morphism through
 its scheme-theoretic image. When dimensions agree, the pushed principal cycle is the divisor
 of the norm; when the dimension drops, it is zero. Properness ensures that the image supports
-are closed and locally finite, including when the schemes are not quasi-compact.
+are closed and locally finite, including when the schemes are not quasi-compact. The same
+construction shows that a locally finite sum of pushforwards of cycles rationally equivalent to
+zero is rationally equivalent to zero (`Chow.mem_ratEquiv_of_forall_eq_finsum_map`).
 
 ## References
 
@@ -73,13 +75,8 @@ private noncomputable def imageFamily : RatEquivFamily Y n where
   ι := ImageIndex f F
   W j := (F.i j.val ≫ f).image
   i j := (F.i j.val ≫ f).imageι
-  genericPoint_mem j := by
-    obtain ⟨d, hd, hn⟩ := mem_pointsOfDimension.mp (F.genericPoint_mem j.val)
-    refine mem_pointsOfDimension.mpr ⟨d, ?_, hn⟩
-    have he := j.property
-    rw [← (genericPoint_spec (F.W j.val)).height_eq_topologicalKrullDim, hd,
-      ← (genericPoint_spec (F.i j.val ≫ f).image).height_eq_topologicalKrullDim] at he
-    exact_mod_cast he
+  genericPoint_mem j := genericPoint_mem_pointsOfDimension_of_topologicalKrullDim_eq j.property
+    (F.genericPoint_mem j.val)
   r j := imageNorm f F j.val
   locallyFinite := locallyFinite_image f F
 
@@ -134,12 +131,8 @@ private lemma cycle_imageFamily :
   have hmap := AlgebraicCycle.map_locallyFiniteSum f height height F.component
     F.locallyFinite_support_component
   ext y
-  rw [cycle_apply]
-  have hcycle : F.cycle = Function.locallyFinsupp.locallyFiniteSum F.component
-      F.locallyFinite_support_component := by
-    ext x
-    rw [cycle_apply, Function.locallyFinsupp.locallyFiniteSum_apply]
-  rw [hcycle, hmap, Function.locallyFinsupp.locallyFiniteSum_apply]
+  rw [cycle_apply, F.cycle_eq_locallyFiniteSum, hmap,
+    Function.locallyFinsupp.locallyFiniteSum_apply]
   refine (finsum_congr fun a : ImageIndex f F ↦
     congrArg (fun c : AlgebraicCycle Y ℤ ↦ c y)
       ((dite_eq_left a.property).symm.trans (map_component k f F a.val).symm)).trans ?_
@@ -152,6 +145,17 @@ private lemma cycle_imageFamily :
   · exact (congrArg (fun c : AlgebraicCycle Y ℤ ↦ c y)
       ((map_component k f F j).trans (dite_eq_right hj))).symm
 
+omit [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+    [f.IsOver (Spec (.of k))] in
+include k in
+/-- Over a field, the pushforward of the cycle of a rational equivalence along a proper morphism is
+the cycle of a rational equivalence whose members lie in the image of the morphism. -/
+theorem exists_cycle_eq_map :
+    ∃ G : RatEquivFamily Y n, G.cycle = AlgebraicCycle.map f height height F.cycle ∧
+      ∀ j, Set.range (G.i j) ⊆ Set.range f :=
+  ⟨imageFamily f F, cycle_imageFamily k f F, fun j ↦
+    (range_image f F j.val).subset.trans (Set.image_subset_range _ _)⟩
+
 end RatEquivFamily
 
 variable [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [IsLocallyNoetherian Z]
@@ -162,8 +166,28 @@ lemma cyclesMap_mem_ratEquiv (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsProper f
     {α : cyclesOfDimension X n} (hα : α ∈ RatEquiv X n) :
     cyclesMap k f α ∈ RatEquiv Y n := by
   obtain ⟨F, hF⟩ := mem_ratEquiv_iff.mp hα
-  exact mem_ratEquiv_iff.mpr ⟨RatEquivFamily.imageFamily f F, by
-    rw [RatEquivFamily.cycle_imageFamily k f F, hF, coe_cyclesMap]⟩
+  obtain ⟨G, hG, -⟩ := F.exists_cycle_eq_map k f
+  exact mem_ratEquiv_iff.mpr ⟨G, by rw [hG, hF, coe_cyclesMap]⟩
+
+include k in
+/-- **Locally finite sums of pushed-forward rational equivalences.** Let `f j : V j ⟶ Y` be proper
+morphisms of schemes over a field whose images form a locally finite family. A cycle on `Y` which is
+the sum of the pushforwards `(f j)_* β j` of cycles rationally equivalent to zero is rationally
+equivalent to zero. The family may be infinite, so this does not follow from the additivity of
+`Chow.RatEquiv`. -/
+theorem mem_ratEquiv_of_forall_eq_finsum_map {ι : Type u} {V : ι → Scheme.{u}}
+    [∀ j, IsLocallyNoetherian (V j)] (f : ∀ j, V j ⟶ Y) [∀ j, IsProper (f j)]
+    (hf : LocallyFinite fun j ↦ Set.range (f j)) {n : ℤ} (β : ∀ j, cyclesOfDimension (V j) n)
+    (hβ : ∀ j, β j ∈ RatEquiv (V j) n) {γ : cyclesOfDimension Y n}
+    (hγ : ∀ y, (γ : AlgebraicCycle Y ℤ) y =
+      ∑ᶠ j, AlgebraicCycle.map (f j) height height (β j : AlgebraicCycle (V j) ℤ) y) :
+    γ ∈ RatEquiv Y n := by
+  choose F hF using fun j ↦ mem_ratEquiv_iff.mp (hβ j)
+  choose G hG hGf using fun j ↦ (F j).exists_cycle_eq_map k (f j)
+  refine mem_ratEquiv_iff.mpr ⟨.glue G _ hf hGf, ?_⟩
+  ext y
+  rw [RatEquivFamily.cycle_glue_apply, hγ]
+  exact finsum_congr fun j ↦ by rw [hG, hF]
 
 namespace ChowGroup
 
@@ -180,6 +204,14 @@ lemma properPushforward_cycleClass (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsPr
     (α : cyclesOfDimension X n) :
     properPushforward k f (cycleClass α) = cycleClass (cyclesMap k f α) :=
   lift_cycleClass _ _ α
+
+/-- Proper pushforward commutes with the identification of Chow groups in equal dimensions. -/
+@[simp]
+lemma properPushforward_congr (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsProper f] {n n' : ℤ}
+    (h : n = n') (a : ChowGroup X n) :
+    properPushforward k f (congr h a) = congr h (properPushforward k f a) := by
+  subst h
+  simp
 
 /-- Proper pushforward along the identity is the identity. -/
 @[simp]

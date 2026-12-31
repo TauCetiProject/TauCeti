@@ -55,7 +55,8 @@ germs of analytic and meromorphic functions are compared with the functions them
   `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
   `AnalyticAt.taylorSeries_eval`: on analytic functions, `TauCeti.taylorSeries` preserves
   constants, sums, products, scalar multiples, powers, and polynomial evaluation.
-* `TauCeti.taylorSeries_const_add_const_mul_zero`: the Taylor series at `0` of an affine function.
+* `TauCeti.taylorSeries_const_add_const_mul_zero`, `TauCeti.taylorSeries_aeval_zero`: the Taylor
+  series at `0` of an affine function and of a polynomial function.
 * `TauCeti.taylorSeries_eq_C_add_X_mul`: the constant term and divided-difference tail.
 * `TauCeti.taylorSeries_inj`, `AnalyticOnNhd.eq_of_taylorSeries_eq`: two functions analytic at `a`
   have the same Taylor series at `a` exactly when they agree near `a`, and globally analytic
@@ -535,8 +536,10 @@ theorem exists_analyticAt_inv_pow_mul_eq (x : ℕ → 𝕜) (l : ℕ) {g : 𝕜 
   have split := inv_pow_sub_mul_eq_eval_inv_sub_add (p * g) l hz
   simp only [Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
     Polynomial.eval_pow, Polynomial.eval_X, ← coeff_taylorSeries, inv_pow] at split
-  change p z * _ * g z = _
-  rw [mul_comm (p z), mul_assoc, ← Pi.mul_apply, split]
+  refine Eq.trans (b := ((z - a) ^ l)⁻¹ * (p * g) z) ?_ ?_
+  · simp only [p, Pi.mul_apply]
+    ac_rfl
+  rw [split]
   congr 1
   have hreflect := Finset.sum_Ico_reflect
     (fun k ↦ ((z - a) ^ k)⁻¹ * coeff (l - k) (taylorSeries (p * g) a)) 0
@@ -547,6 +550,17 @@ theorem exists_analyticAt_inv_pow_mul_eq (x : ℕ → 𝕜) (l : ℕ) {g : 𝕜 
   · refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [Nat.sub_sub_self (Finset.mem_range.mp hi).le, mul_comm]
   · exact Finset.sum_congr rfl fun k hk ↦ congrArg (_ * ·) (hcoeff (by grind))
+
+/-- The Taylor series at `0` of the function defined by a polynomial is the polynomial itself, with
+its coefficients mapped to `𝕜`. -/
+@[simp]
+theorem taylorSeries_aeval_zero {K : Type*} [CommSemiring K] [Algebra K 𝕜] (P : Polynomial K) :
+    taylorSeries (fun z : 𝕜 ↦ Polynomial.aeval z P) 0 =
+      (P : PowerSeries K).map (algebraMap K 𝕜) := by
+  have h := (analyticAt_id (𝕜 := 𝕜) (z := 0)).taylorSeries_eval (P.map (algebraMap K 𝕜))
+  rw [Function.id_def, taylorSeries_id] at h
+  simpa [Polynomial.eval_map_algebraMap, Polynomial.aeval_def, PowerSeries.algebraMap_eq,
+    Polynomial.eval₂_C_X_eq_coe, Polynomial.polynomial_map_coe] using h
 
 /-- Formal differentiation of the Taylor series of an analytic function `f : 𝕜 → B` at `a` gives
 the Taylor series of `deriv f` at `a`. -/
@@ -724,7 +738,9 @@ theorem taylorSeries_mulVec [Fintype κ] {F : 𝕜 → Matrix ι κ B} {x : 𝕜
     taylorSeries (fun z ↦ (F z *ᵥ x z) r) a =
       (taylorMatrix F a *ᵥ fun c ↦ taylorSeries (fun z ↦ x z c) a) r := by
   have he : (fun z ↦ (F z *ᵥ x z) r) =
-      ∑ c, (fun z ↦ F z r c) * fun z ↦ x z c := (Finset.sum_fn _ _).symm
+      ∑ c, (fun z ↦ F z r c) * fun z ↦ x z c := by
+    funext z
+    simp only [Matrix.mulVec_apply_eq_sum, Finset.sum_apply, Pi.mul_apply]
   rw [he, taylorSeries_sum _ fun c _ ↦ (hF c).mul (hx c)]
   simp only [mulVec, dotProduct, taylorMatrix_apply, taylorSeries_mul (hF _) (hx _)]
 

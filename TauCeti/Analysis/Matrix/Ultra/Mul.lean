@@ -25,8 +25,9 @@ products:
   matrices (`Matrix.Norms.Elementwise`), `‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖`.
 * `Matrix.instIsUltrametricDist`: the elementwise sup norm is again ultrametric.
 * `Matrix.elementwise_norm_mul_le_of_isUltrametricDist`: in the same norm, `‖M * N‖ ≤ ‖M‖ * ‖N‖`.
-* `Matrix.elementwiseNormedRing`: square matrices over an ultrametric normed ring are a normed ring
-  for the elementwise sup norm.
+* `Matrix.elementwiseSeminormedRing`, `Matrix.elementwiseNormedRing`: square matrices over an
+  ultrametric seminormed or normed ring are a seminormed or normed ring for the elementwise sup
+  norm.
 
 ## Provenance
 
@@ -96,14 +97,22 @@ theorem elementwise_norm_mul_le_of_isUltrametricDist [Fintype l] [Fintype m] [Fi
   exact (norm_le_iff (by positivity)).2 h
 
 -- Reducible, as for the other norms on matrices in Mathlib: a proof installs it as a local
--- instance, and its norm must agree with `Matrix.normedAddCommGroup` by instance unfolding.
+-- instance, and its norm must agree with `Matrix.seminormedAddCommGroup` by instance unfolding.
+/-- Square matrices over an ultrametric seminormed ring are a seminormed ring for the elementwise
+sup norm. Not declared as an instance because there are several natural choices for defining the
+norm of a matrix. -/
+abbrev elementwiseSeminormedRing {R : Type*} [SeminormedRing R] [IsUltrametricDist R] [Fintype n]
+    [DecidableEq n] : SeminormedRing (Matrix n n R) :=
+  { Matrix.seminormedAddCommGroup, (inferInstance : Ring (Matrix n n R)) with
+    norm_mul_le := elementwise_norm_mul_le_of_isUltrametricDist }
+
+-- Reducible for the same reason, here for the norm of `Matrix.normedAddCommGroup`.
 /-- Square matrices over an ultrametric normed ring are a normed ring for the elementwise sup norm.
 Not declared as an instance because there are several natural choices for defining the norm of a
 matrix. -/
 abbrev elementwiseNormedRing {R : Type*} [NormedRing R] [IsUltrametricDist R] [Fintype n]
     [DecidableEq n] : NormedRing (Matrix n n R) :=
-  { Matrix.normedAddCommGroup, (inferInstance : Ring (Matrix n n R)) with
-    norm_mul_le := elementwise_norm_mul_le_of_isUltrametricDist }
+  { Matrix.normedAddCommGroup, elementwiseSeminormedRing with }
 
 end Elementwise
 

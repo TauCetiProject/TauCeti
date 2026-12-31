@@ -37,6 +37,9 @@ local frame.
   field `X` is a linear operator `∇_X` on smooth sections.
 * `CovariantDerivative.smoothCovariantDerivative`: a smooth covariant derivative is a linear
   operator `∇` from smooth sections to smooth `V`-valued one-forms.
+* `CovariantDerivative.apply_sum_smul_eq_zero`, `CovariantDerivative.apply_sub_of_apply_eq_zero`:
+  linear combinations of parallel sections are parallel, and subtracting a parallel section does
+  not change `∇σ`.
 * `CovariantDerivative.apply_smul`: the Leibniz rule `∇(a σ) = a ∇σ + da ⊗ σ` for smooth sections.
 * `CovariantDerivative.apply_smul_smul_sub`: hence the double commutator of `∇` with
   multiplication by two smooth functions vanishes on smooth sections.
@@ -156,6 +159,27 @@ theorem smoothCovariantDerivative_apply (cov : CovariantDerivative I F V)
     [ContMDiffCovariantDerivative cov ∞] (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
     cov.smoothCovariantDerivative σ x = cov σ x :=
   (rfl)
+
+/-- A linear combination of parallel smooth sections is parallel. -/
+theorem apply_sum_smul_eq_zero (cov : CovariantDerivative I F V)
+    [ContMDiffCovariantDerivative cov ∞] {ι : Type*} {S : Finset ι} {e : ι → Cₛ^∞⟮I; F, V⟯}
+    (he : ∀ i ∈ S, cov (e i) = 0) (a : ι → 𝕜) :
+    cov ⇑(∑ i ∈ S, a i • e i) = 0 := by
+  have h : cov.smoothCovariantDerivative (∑ i ∈ S, a i • e i) = 0 := by
+    rw [map_sum]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    have h₀ : cov.smoothCovariantDerivative (e i) = 0 := ContMDiffSection.ext fun x ↦ by
+      rw [smoothCovariantDerivative_apply, he i hi, Pi.zero_apply, ContMDiffSection.coe_zero,
+        Pi.zero_apply]
+    rw [map_smul, h₀, smul_zero]
+  rw [← coe_smoothCovariantDerivative, h, ContMDiffSection.coe_zero]
+
+/-- Subtracting a parallel smooth section does not change the covariant derivative. -/
+theorem apply_sub_of_apply_eq_zero (cov : CovariantDerivative I F V)
+    [ContMDiffCovariantDerivative cov ∞] (σ : Cₛ^∞⟮I; F, V⟯) {ρ : Cₛ^∞⟮I; F, V⟯}
+    (hρ : cov ρ = 0) (x : M) : cov ⇑(σ - ρ) x = cov σ x := by
+  rw [← smoothCovariantDerivative_apply, map_sub, ContMDiffSection.coe_sub, Pi.sub_apply,
+    smoothCovariantDerivative_apply, smoothCovariantDerivative_apply, hρ, Pi.zero_apply, sub_zero]
 
 omit [IsManifold I 1 M] in
 /-- **The Leibniz rule for smooth sections**: `∇(a σ) = a ∇σ + da ⊗ σ` for a smooth function `a`

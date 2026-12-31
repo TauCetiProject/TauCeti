@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
-public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
+public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Smooth
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDescent
 import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
 
@@ -33,6 +33,8 @@ relatively representable, so the theorem is an instance of the universal propert
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.KatzMazurQuotientData.coarseQuotientIso`: the isomorphism
   `M(𝒫)/H ≅ M(𝒫/H)`, for a finite group `H` for which `M(𝒫)` is covered by invariant affine opens.
+* `ModuliProblem.KatzMazurQuotientData.coarseModuliDataOfIsCategoricalQuotient`:
+  a categorical quotient of `M(𝒫)` by `H`, as a coarse moduli scheme of `𝒫/H`.
 
 ## Main results
 
@@ -40,6 +42,9 @@ relatively representable, so the theorem is an instance of the universal propert
   morphism `M(𝒫) ⟶ M(𝒫/H)` is the categorical quotient by `H` in schemes.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.coarseModuli_quotient`: it is also the categorical
   quotient in schemes over `B`.
+* `ModuliProblem.KatzMazurQuotientData.smoothOfRelativeDimension_one_structureMap`:
+  if `H` is finite and `M(𝒫)` is a smooth relative curve over a locally Noetherian base with regular
+  local rings, covered by invariant affine opens, then `M(𝒫/H)` is a smooth relative curve.
 
 ## References
 
@@ -94,6 +99,66 @@ theorem isCategoricalQuotient_overHomMk_map {H : Type w} [Monoid H]
   .of_map (Over.forget B) (fun h ↦ by ext1; simp) <| by
     rw [← MonoidHom.comp_assoc, C.forget_mapAut_comp_mapAutOver]
     exact K.isCategoricalQuotient_map C C'
+
+/-- **A quotient of `M(𝒫)` by `H` is a coarse moduli scheme of `𝒫/H`** (Katz–Mazur 8.1.5): if
+`q : M(𝒫) ⟶ M` is a categorical quotient by `H`, then `M` underlies coarse moduli data for `𝒫'`, for
+which `q` is the morphism induced by `𝒫 ⟶ 𝒫'` (`map_coarseModuliDataOfIsCategoricalQuotient`). They
+are transported from given coarse moduli data `C'` for `𝒫'`. -/
+@[expose]
+noncomputable def coarseModuliDataOfIsCategoricalQuotient {H : Type w} [Monoid H]
+    (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P')
+    {M : Scheme.{u}} {q : C.M ⟶ M}
+    (hq : CategoryTheory.IsCategoricalQuotient (C.mapAut.comp K.act) q) : CoarseModuliData P' :=
+  C'.ofIso <| (K.isCategoricalQuotient_map C C').nonempty_isColimit.some
+    |>.coconePointUniqueUpToIso hq.nonempty_isColimit.some
+
+/-- The morphism of coarse moduli schemes induced by `𝒫 ⟶ 𝒫/H` is the given quotient morphism. -/
+@[simp]
+theorem map_coarseModuliDataOfIsCategoricalQuotient {H : Type w} [Monoid H]
+    (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P')
+    {M : Scheme.{u}} {q : C.M ⟶ M}
+    (hq : CategoryTheory.IsCategoricalQuotient (C.mapAut.comp K.act) q) :
+    C.map (K.coarseModuliDataOfIsCategoricalQuotient C C' hq) K.q = q :=
+  (C.map_ofIso C' _ K.q).trans <| (K.isCategoricalQuotient_map C C').nonempty_isColimit.some
+    |>.comp_coconePointUniqueUpToIso_hom hq.nonempty_isColimit.some (SingleObj.star H)
+
+/-- The given quotient morphism is a morphism over `B`. -/
+@[simp]
+theorem comp_coarseModuliDataOfIsCategoricalQuotient_structureMap {H : Type w} [Monoid H]
+    (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P')
+    {M : Scheme.{u}} {q : C.M ⟶ M}
+    (hq : CategoryTheory.IsCategoricalQuotient (C.mapAut.comp K.act) q) :
+    q ≫ (K.coarseModuliDataOfIsCategoricalQuotient C C' hq).structureMap = C.structureMap :=
+  (congrArg (· ≫ (K.coarseModuliDataOfIsCategoricalQuotient C C' hq).structureMap)
+    (K.map_coarseModuliDataOfIsCategoricalQuotient C C' hq)).symm.trans (C.map_structureMap _ K.q)
+
+/-- The classifying morphism of the `𝒫/H`-structure given by a `𝒫`-structure `α` is that of `α`
+followed by the given quotient morphism. -/
+@[simp]
+theorem coarseModuliDataOfIsCategoricalQuotient_classify {H : Type w} [Monoid H]
+    (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P')
+    {M : Scheme.{u}} {q : C.M ⟶ M}
+    (hq : CategoryTheory.IsCategoricalQuotient (C.mapAut.comp K.act) q) (X : EllObj B)
+    (α : P.obj (op X)) :
+    (K.coarseModuliDataOfIsCategoricalQuotient C C' hq).classify X (K.q.app _ α) =
+      C.classify X α ≫ q :=
+  (C.classify_map _ K.q X α).symm.trans
+    (congrArg (C.classify X α ≫ ·) (K.map_coarseModuliDataOfIsCategoricalQuotient C C' hq))
+
+/-- **Smoothness of the coarse moduli scheme of a quotient problem.** Let `B` be locally Noetherian
+with regular local rings, let `H` be finite, and let `M(𝒫)` be a smooth relative curve over `B`
+which is covered by invariant affine opens, for instance an affine one. Then `M(𝒫/H)` is a smooth
+relative curve over `B`. The order of `H` need not be invertible on `B`. -/
+theorem smoothOfRelativeDimension_one_structureMap {H : Type w} [Group H] [Finite H]
+    (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P')
+    [IsLocallyNoetherian B] [∀ b : B, IsRegularLocalRing (B.presheaf.stalk b)]
+    [SmoothOfRelativeDimension 1 C.structureMap]
+    (hC : InvariantQuotient.HasInvariantAffineCover (C.mapAut.comp K.act)) :
+    SmoothOfRelativeDimension 1 C'.structureMap :=
+  InvariantQuotient.smoothOfRelativeDimension_one_of_isCategoricalQuotient C.structureMap
+    C'.structureMap (C.mapAutOver.comp K.act)
+    (by rwa [← MonoidHom.comp_assoc, C.forget_mapAut_comp_mapAutOver]) _
+    (K.isCategoricalQuotient_overHomMk_map C C')
 
 section Finite
 

@@ -258,8 +258,8 @@ private theorem isLeftJordanChain [StarAddMonoid 𝕜] (J : JordanFactorization 
     rw [diagonal_mul, J.exponent_σ, Matrix.mul_apply] at hrow
     simpa only [mulVec_transpose, vecMul, dotProduct, smul_eq_mul] using hrow
 
-/-- Off `a`, the inverse of `F` is `V D⁻¹ Φ⁻¹`. In each entry the columns that belong to no chain
-contribute an analytic function. -/
+/-- In a punctured neighborhood of `a`, split each entry of `F⁻¹ = V D⁻¹ Φ⁻¹` into the
+contributions from chain columns and the remaining columns. -/
 private theorem eventually_inv_apply_eq (J : JordanFactorization F a l v) :
     ∀ᶠ z in 𝓝[≠] a, ∀ r c, (F z)⁻¹ r c =
       ∑ j, (∑ i ∈ Finset.range (l j), (z - a) ^ i * v j i r) * ((z - a) ^ l j)⁻¹ *
