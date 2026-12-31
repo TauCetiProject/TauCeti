@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
-public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import TauCeti.Analysis.Calculus.DifferentialForm.Along
 import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension

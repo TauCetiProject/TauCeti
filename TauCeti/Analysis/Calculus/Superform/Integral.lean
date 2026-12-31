@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Basis.Fin
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
@@ -67,29 +68,30 @@ open ContinuousAlternatingMap MeasureTheory TauCeti
 
 namespace Module.Basis
 
-variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F] {r n : ℕ}
-
 /-- The coefficient, for a basis `b'` of `E'`, of the pullback of a superform of top degree along an
 affine map `f : E' → E` is the square of the determinant of `f` in the bases `b'` and `b` times the
 coefficient of the superform for the basis `b` of `E`. -/
-theorem superformPullback_apply_interleave (b : Basis (Fin r) ℝ E) (h : r * 2 = n)
-    (b' : Basis (Fin r) ℝ E') (f : E' →ᴬ[ℝ] E) (α : E → (E × E) [⋀^Fin n]→L[ℝ] F) (x : E') :
+theorem superformPullback_apply_interleave {𝕜 E E' F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {r n : ℕ} (b : Basis (Fin r) 𝕜 E) (h : r * 2 = n)
+    (b' : Basis (Fin r) 𝕜 E') (f : E' →ᴬ[𝕜] E) (α : E → (E × E) [⋀^Fin n]→L[𝕜] F) (x : E') :
     f.superformPullback α x (b'.interleave h) =
       b.det (f.contLinear ∘ b') ^ 2 • α (f x) (b.interleave h) := by
-  have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
+  have : FiniteDimensional 𝕜 E := b.finiteDimensional_of_finite
   -- In terms of the map `e : E → E'` with `e ∘ b = b'`, this is a pullback along `f' ∘ e`.
-  let e : E ≃ₗ[ℝ] E' := b.equiv b' (Equiv.refl _)
+  let e : E ≃ₗ[𝕜] E' := b.equiv b' (Equiv.refl _)
   have he : b.map e = b' := by simp [e]
-  let A : E →L[ℝ] E := f.contLinear ∘L (e.toContinuousLinearEquiv : E →L[ℝ] E')
-  have hdet : (A : E →ₗ[ℝ] E).det = b.det (f.contLinear ∘ b') :=
-    (b'.det_comp_basis b (f.contLinear : E' →ₗ[ℝ] E)).symm
-  have key := congrArg (· (b.interleave h))
-    (compContinuousLinearMap_eq_det_smul (b.interleave h) (α (f x)) (A.prodMap A))
+  let A : E →ₗ[𝕜] E := (f.contLinear : E' →ₗ[𝕜] E) ∘ₗ e
+  have hdet : A.det = b.det (f.contLinear ∘ b') :=
+    (b'.det_comp_basis b (f.contLinear : E' →ₗ[𝕜] E)).symm
+  have key := congr($((α (f x)).toAlternatingMap.compLinearMap_eq_det_smul (b.interleave h)
+    (A.prodMap A)) (b.interleave h))
   rw [← hdet, ← he, interleave_map]
   simpa [A, Function.comp_def, Prod.map, sq, LinearMap.det_prodMap] using key
 
-variable [MeasurableSpace E] [BorelSpace E]
+variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F] {r n : ℕ}
+  [MeasurableSpace E] [BorelSpace E]
 
 /-- The integral of a superform of degree `n = r * 2` on a space with a basis `b` of `r` elements:
 the integral, for the Haar measure of `b`, of the coefficient of

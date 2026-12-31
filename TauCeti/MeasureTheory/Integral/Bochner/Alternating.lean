@@ -9,7 +9,6 @@ public import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 public import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.LinearAlgebra.Orientation.Basis
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
