@@ -914,10 +914,7 @@ theorem isOpenQuotientMap_prodTopSnd_comp_subtype (N : Subgroup G) :
   let e := subgroupOfContinuousMulEquivOfLe
     (prod_mono (inf_le_right : N ⊓ K ≤ K) (le_refl (⊤ : Subgroup J)))
   convert ((N ⊓ K).isOpenQuotientMap_prodTopSnd J).comp e.toHomeomorph.isOpenQuotientMap using 1
-  have hι (x) : (⟨(((N ⊓ K).prod (⊤ : Subgroup J)).subgroupOf (K.prod ⊤)).subtype,
-      continuous_subtypeVal⟩ : _ →ₜ* K.prod (⊤ : Subgroup J)) x = x :=
-    TauCeti.ContinuousMonoidHom.subgroupSubtype_apply _ x
-  exact funext fun x ↦ by simp [e, hι]
+  exact funext fun x ↦ by simp [e, TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype]
 
 /-- The kernel of the projection `K × J → J` is `K`: this is `Subgroup.kerSndEquiv` with continuity
 in both directions. -/

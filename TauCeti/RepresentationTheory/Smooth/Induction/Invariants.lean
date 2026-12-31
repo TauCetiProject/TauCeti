@@ -434,9 +434,8 @@ private theorem kerInvariantsFunctor_obj_indFunctor_apply_mul (W : SmoothRep.{ma
       ((resFunctor A ⟨H.subtype, continuous_subtypeVal⟩).obj
         ((indFunctor.{u, v, w} A H).obj W))).obj) (g : G) {m : H} (hm : φ m = 1) :
     f.val.val.val (g * m) = f.val.val.val g :=
-  have hι : (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G) m = m :=
-    TauCeti.ContinuousMonoidHom.subgroupSubtype_apply H m
-  have hm' : (φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →* Q) m = 1 := by simpa [hι] using hm
+  have hm' : (φ.comp ⟨H.subtype, continuous_subtypeVal⟩ : H →* Q) m = 1 := by
+    simpa [TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype] using hm
   (indFunctor_obj_ρ_apply_val_val W (m : G) f.val g).symm.trans <|
     congr(($(resFunctor_obj_obj_ρ_apply ⟨H.subtype, continuous_subtypeVal⟩
       ((indFunctor.{u, v, w} A H).obj W) m) f.val).val.val g).symm.trans

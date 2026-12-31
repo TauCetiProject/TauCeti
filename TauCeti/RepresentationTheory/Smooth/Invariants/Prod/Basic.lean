@@ -228,6 +228,15 @@ theorem prodInvariantsLift_comp_prodInvariantsInclusion_app {M : SmoothRep.{w} A
   hom_ext_apply fun m ↦ (comp_hom_hom_apply _ _ m).trans
     (prodInvariantsInclusion_app_prodInvariantsLift_apply f hf m)
 
+/-- The invariants of the trivial subgroup are all vectors. -/
+instance isIso_prodInvariantsInclusion_bot_app (V : SmoothRep.{w} A (G × J)) :
+    IsIso ((prodInvariantsInclusion A (⊥ : Subgroup G) J).app V) := by
+  refine (isIso_iff_of_reflects_iso _ (ι A J)).1 <| (ConcreteCategory.isIso_iff_bijective _).2
+    ⟨prodInvariantsInclusion_app_hom_hom_injective V, fun v ↦
+      (mem_range_prodInvariantsInclusion_app_iff V v).2 fun k hk ↦ ?_⟩
+  rw [Subgroup.mem_bot.1 hk, ← Prod.one_eq_mk, map_one]
+  exact one_apply_eq_self _
+
 /-- If `K` is compact and has invertible pro-order in `A`, then the invariants under the kernel of
 the projection `K × J → J` are right exact on smooth representations of `K × J`. -/
 theorem preservesFiniteColimits_kerInvariantsFunctor_prodTopSnd [SeparatelyContinuousMul G]

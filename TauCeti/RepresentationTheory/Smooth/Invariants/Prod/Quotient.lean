@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Prod.Basic
-import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 
 /-!
 # Invariants of a subgroup of one factor of a product, with the action of a quotient
@@ -31,8 +29,8 @@ deduced from the case of the group `K ⧸ N` and its trivial subgroup.
   representations of `G × J` to smooth representations of `Γ × J`.
 * `TauCeti.SmoothRep.prodQuotientInvariantsInclusion`: the inclusion of the vectors fixed by
   `ker q × 1` into `V`, as representations of `J`.
-* `TauCeti.SmoothRep.prodQuotientInvariantsAdjunction`: if `K` is open, this functor is right
-  adjoint to inflation from `Γ × J` to `K × J` followed by compact induction to `G × J`.
+* `TauCeti.SmoothRep.prodQuotientInvariantsLift`: the morphism to the representation of `Γ × J` on
+  these vectors given by an equivariant linear map to `V`.
 * `TauCeti.SmoothRep.prodQuotientInvariantsFunctorCompIso`: invariants in two steps.
 -/
 
@@ -76,16 +74,6 @@ instance linear_prodQuotientInvariantsFunctor :
     (prodQuotientInvariantsFunctor.{w} A hq J).Linear A :=
   inferInstanceAs ((_ ⋙ _).Linear A)
 
-/-- If `K` is open, then the invariants with the action of the quotient `Γ` of `K` are right adjoint
-to the inflation from `Γ × J` to `K × J` followed by the compact induction to `G × J`. -/
-noncomputable def prodQuotientInvariantsAdjunction [SeparatelyContinuousMul G]
-    [SeparatelyContinuousMul J] (hK : IsOpen (K : Set G)) :
-    resFunctor.{max v v' w} A (K.prodTopMap J q) ⋙
-        cIndFunctor.{u, max v v', w} A (K.prod (⊤ : Subgroup J)) ⊣
-      prodQuotientInvariantsFunctor A hq J :=
-  (resKerInvariantsAdjunction A _ (K.isOpenQuotientMap_prodTopMap J hq)).comp
-    (cIndResAdjunction (hK.prod isOpen_univ))
-
 variable {A} in
 /-- The element `(q k, j)` of `Γ × J` acts on a vector fixed by `ker q × 1` as `(k, j)`. -/
 private theorem coe_prodQuotientInvariantsFunctor_obj_ρ_apply (V : SmoothRep.{w} A (G × J)) (k : K)
@@ -98,9 +86,9 @@ private theorem coe_prodQuotientInvariantsFunctor_obj_ρ_apply (V : SmoothRep.{w
   let x : K.prod (⊤ : Subgroup J) := ⟨(k, j), ⟨k.property, Subgroup.mem_top j⟩⟩
   (congrArg (fun g ↦ Subtype.val ((Rep.kerInvariants _
     (K.isOpenQuotientMap_prodTopMap J hq).surjective _).ρ g v)) (K.prodTopMap_apply q x).symm).trans
-      ((Rep.coe_kerInvariants_ρ_apply _ (K.isOpenQuotientMap_prodTopMap J hq).surjective _ x v).trans
-        congr($(resFunctor_obj_obj_ρ_apply
-          ⟨(K.prod (⊤ : Subgroup J)).subtype, continuous_subtypeVal⟩ V x) v.val))
+    ((Rep.coe_kerInvariants_ρ_apply _ (K.isOpenQuotientMap_prodTopMap J hq).surjective _ x v).trans
+      congr($(resFunctor_obj_obj_ρ_apply
+        ⟨(K.prod (⊤ : Subgroup J)).subtype, continuous_subtypeVal⟩ V x) v.val))
 
 /-- The inclusion of the vectors fixed by `ker q × 1` into `V`, as a natural transformation of
 functors to smooth representations of `J`. -/
@@ -135,6 +123,18 @@ theorem prodQuotientInvariantsInclusion_app_hom_hom_injective (V : SmoothRep.{w}
     Function.Injective ((prodQuotientInvariantsInclusion A hq J).app V).hom.hom :=
   -- The inclusion is `Subtype.val` by definition.
   Subtype.val_injective
+
+instance mono_prodQuotientInvariantsInclusion_app (V : SmoothRep.{w} A (G × J)) :
+    Mono ((prodQuotientInvariantsInclusion A hq J).app V) :=
+  (mono_iff_injective _).2 (prodQuotientInvariantsInclusion_app_hom_hom_injective hq V)
+
+/-- Morphisms into the vectors of `V` fixed by `ker q × 1` are equal if their values are equal in
+`V`. -/
+theorem prodQuotientInvariantsFunctor_hom_ext {M : SmoothRep.{w} A (Γ × J)}
+    {V : SmoothRep.{w} A (G × J)} {f g : M ⟶ (prodQuotientInvariantsFunctor A hq J).obj V}
+    (h : ∀ m, ((prodQuotientInvariantsInclusion A hq J).app V).hom.hom (f.hom.hom m) =
+      ((prodQuotientInvariantsInclusion A hq J).app V).hom.hom (g.hom.hom m)) : f = g :=
+  hom_ext_apply fun m ↦ prodQuotientInvariantsInclusion_app_hom_hom_injective hq V (h m)
 
 /-- On vectors fixed by `ker q × 1`, the functor applies the underlying map of `f`. -/
 @[simp↓]
@@ -179,6 +179,34 @@ theorem mem_range_prodQuotientInvariantsInclusion_app_iff (V : SmoothRep.{w} A (
       (h ⟨x.val.val.1, x.val.property.1⟩ (by simpa using congrArg Prod.fst hx))
     have hx' : x.val.val = (x.val.val.1, 1) := Prod.ext rfl (by simpa using congrArg Prod.snd hx)
     exact congr(V.obj.ρ $hx' v)
+
+/-- **The universal property of the invariants with the action of a quotient.** A linear map `f`
+from a smooth representation `M` of `Γ × J` to `V` that is equivariant for `K × J` has values fixed
+by `ker q × 1`, and defines a morphism to the representation of `Γ × J` on these vectors. It is
+unique by `TauCeti.SmoothRep.prodQuotientInvariantsFunctor_hom_ext`. -/
+noncomputable def prodQuotientInvariantsLift {M : SmoothRep.{w} A (Γ × J)}
+    {V : SmoothRep.{w} A (G × J)} (f : M.obj →ₗ[A] V.obj)
+    (hf : ∀ (k : K) (j : J) (m : M.obj), f (M.obj.ρ (q k, j) m) = V.obj.ρ (k, j) (f m)) :
+    M ⟶ (prodQuotientInvariantsFunctor A hq J).obj V :=
+  (resKerInvariantsAdjunction A _ (K.isOpenQuotientMap_prodTopMap J hq)).homEquiv M _ <|
+    ObjectProperty.homMk <| Rep.ofHom ⟨f, fun x ↦ LinearMap.ext fun m ↦
+      (congrArg f (congr($(resFunctor_obj_obj_ρ_apply (K.prodTopMap J q) M x) m).trans
+        congr(M.obj.ρ $(K.prodTopMap_apply q x) m))).trans <|
+          (hf ⟨x.val.1, x.property.1⟩ x.val.2 m).trans
+            congr($(resFunctor_obj_obj_ρ_apply
+              ⟨(K.prod (⊤ : Subgroup J)).subtype, continuous_subtypeVal⟩ V x) (f m)).symm⟩
+
+/-- The morphism attached to `f` has the same values as `f`. -/
+@[simp↓]
+theorem prodQuotientInvariantsInclusion_app_prodQuotientInvariantsLift_apply
+    {M : SmoothRep.{w} A (Γ × J)} {V : SmoothRep.{w} A (G × J)} (f : M.obj →ₗ[A] V.obj)
+    (hf : ∀ (k : K) (j : J) (m : M.obj), f (M.obj.ρ (q k, j) m) = V.obj.ρ (k, j) (f m))
+    (m : M.obj) :
+    ((prodQuotientInvariantsInclusion A hq J).app V).hom.hom
+        ((prodQuotientInvariantsLift hq f hf).hom.hom m) = f m :=
+  -- By definition the inclusion is `Subtype.val`.
+  coe_resKerInvariantsAdjunction_homEquiv_apply_hom_hom_apply A (K.prodTopMap J q)
+    (K.isOpenQuotientMap_prodTopMap J hq) _ m
 
 section Comp
 

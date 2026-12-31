@@ -303,6 +303,16 @@ theorem coe_subgroupSubtype (S : Subgroup G) : (subgroupSubtype S : S →* G) = 
 theorem subgroupSubtype_apply (S : Subgroup G) (s : S) : subgroupSubtype S s = (s : G) :=
   (rfl)
 
+/-- The inclusion of a subgroup assembled from `S.subtype` and its continuity is `subgroupSubtype S`.
+Not a simp lemma, since restriction functors are stated for the left side; it is the rewrite to use
+for its values. -/
+@[to_additive _root_.TauCeti.ContinuousAddMonoidHom.mk_subtype_eq_addSubgroupSubtype
+  /-- The inclusion of an additive subgroup assembled from `S.subtype` and its continuity is
+  `addSubgroupSubtype S`. -/]
+theorem mk_subtype_eq_subgroupSubtype (S : Subgroup G) :
+    (⟨S.subtype, continuous_subtypeVal⟩ : S →ₜ* G) = subgroupSubtype S :=
+  (rfl)
+
 /-- The identity coefficient map is compatible with the continuous inclusion of a subgroup. -/
 theorem id_subgroupSubtype_smul (M : Type*) [AddZero M] [SMul G M]
     (S : Subgroup G) (s : S) (m : M) :

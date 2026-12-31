@@ -97,9 +97,8 @@ private theorem prop_kerInvariantsFunctor_obj_res_ind [SeparatelyContinuousMul Q
   have hγ (c : G ⧸ H) : ∃ γ : (φ : G →* Q).ker, ((γ : G) : G ⧸ H) = c := by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective c
     obtain ⟨h, hh⟩ := hφH.surjective (φ g)
-    have hι : (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G) h = h :=
-      TauCeti.ContinuousMonoidHom.subgroupSubtype_apply H h
-    replace hh : φ (h : G) = φ g := by simpa [hι] using hh
+    replace hh : φ (h : G) = φ g := by
+      simpa [TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype] using hh
     exact ⟨⟨g * (h : G)⁻¹, by simp [MonoidHom.mem_ker, hh]⟩, by simp⟩
   choose γ hγ using hγ
   have hγH (c : G ⧸ H) : ∀ h ∈ H, (γ c : G)⁻¹ * h * γ c ∈ H :=
