@@ -88,8 +88,8 @@ functions are integrable (`MeasureTheory.integrable_finset_sup'`,
 `MeasureTheory.integrable_finset_inf'`), as is the maximum of the coordinates of an integrable
 function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
 integrable `f` with values in a real inner product space, the integral of the maximum of finitely
-many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integral of `‖f x‖`
-(`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
+many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ C` is at most `C` times the integral of `‖f x‖`
+(`MeasureTheory.integral_finset_sup'_inner_le_mul_integral_norm`). A function nonzero at an
 atom of infinite mass is not integrable
 (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
 a set containing the support of an integrable function keeps it integrable
@@ -372,16 +372,17 @@ theorem Integrable.sup'_eval_piLp {X ι β : Type*} [MeasurableSpace X] [Fintype
 
 open scoped RealInnerProductSpace in
 /-- For an integrable function `f` with values in a real inner product space, the integral of the
-maximum of `⟪w i, f x⟫` over a nonempty finset of vectors `w i` of norm at most one is at most the
-integral of `‖f x‖`. -/
-theorem integral_finset_sup'_inner_le_integral_norm {X E κ : Type*} [MeasurableSpace X]
+maximum of `⟪w i, f x⟫` over a nonempty finset of vectors `w i` of norm at most `C` is at most
+`C` times the integral of `‖f x‖`. -/
+theorem integral_finset_sup'_inner_le_mul_integral_norm {X E κ : Type*} [MeasurableSpace X]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {μ : Measure X} {f : X → E}
-    (hf : Integrable f μ) {s : Finset κ} (hs : s.Nonempty) {w : κ → E}
-    (hw : ∀ i ∈ s, ‖w i‖ ≤ 1) :
-    ∫ x, s.sup' hs (fun i ↦ ⟪w i, f x⟫) ∂μ ≤ ∫ x, ‖f x‖ ∂μ :=
-  integral_mono (integrable_finset_sup' hs fun i _ ↦ hf.const_inner (w i)) hf.norm fun x ↦
-    Finset.sup'_le _ _ fun i hi ↦ (real_inner_le_norm (w i) (f x)).trans
-      (mul_le_of_le_one_left (norm_nonneg (f x)) (hw i hi))
+    (hf : Integrable f μ) {s : Finset κ} (hs : s.Nonempty) {w : κ → E} {C : ℝ}
+    (hw : ∀ i ∈ s, ‖w i‖ ≤ C) :
+    ∫ x, s.sup' hs (fun i ↦ ⟪w i, f x⟫) ∂μ ≤ C * ∫ x, ‖f x‖ ∂μ := by
+  rw [← integral_const_mul]
+  exact integral_mono (integrable_finset_sup' hs fun i _ ↦ hf.const_inner (w i))
+    (hf.norm.const_mul C) fun x ↦ Finset.sup'_le _ _ fun i hi ↦
+      (real_inner_le_norm (w i) (f x)).trans (mul_le_mul_of_nonneg_right (hw i hi) (norm_nonneg _))
 
 /-- A function that is nonzero at an atom of infinite mass is not integrable. -/
 theorem not_integrable_of_measure_singleton_eq_top {α E : Type*} [MeasurableSpace α]
