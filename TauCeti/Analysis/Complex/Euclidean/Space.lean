@@ -92,8 +92,8 @@ maximum norm. -/
 theorem norm_complexToRealPi_le (z : ι → ℂ) : ‖complexToRealPi ι z‖ ≤ ‖z‖ := by
   refine (pi_norm_le_iff_of_nonneg (norm_nonneg z)).2 fun k ↦ ?_
   rcases k with i | i
-  · exact (Complex.abs_re_le_norm (z i)).trans (norm_le_pi_norm z i)
-  · exact (Complex.abs_im_le_norm (z i)).trans (norm_le_pi_norm z i)
+  · simpa using (Complex.abs_re_le_norm (z i)).trans (norm_le_pi_norm z i)
+  · simpa using (Complex.abs_im_le_norm (z i)).trans (norm_le_pi_norm z i)
 
 /-- The maximum norm of a complex vector is at most `√2` times the maximum norm of its real and
 imaginary coordinates. -/
