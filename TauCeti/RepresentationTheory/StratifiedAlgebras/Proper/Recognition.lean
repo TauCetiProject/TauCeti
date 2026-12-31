@@ -55,9 +55,10 @@ theorem isWeaklyProperlyStratified_of_filteredBy {V W : I → ModuleCat.{v} R}
     intro j hj
     exact ⟨b j, (D.supportedOn_le_supportedOn_iff _ _).mpr (Set.Iio_subset_Iic hj.2) _ (hb j)⟩
   let e (i : I) := standardQuotientIsoOfKerEq D.P i (q i)
-    (ker_eq_standardKernel_of_triangular D q hs hq i)
+    (ker_eq_standardKernel_of_triangular D q i (hs i) (hq i) (fun _ _ ↦ inferInstance))
   have hW (i : I) := (filteredBy W (Set.Icc i i)).prop_of_iso (e i).symm (hf i)
-  have hw := nonempty_iso_properStandard_of_filteredBy D b hb hW
+  have hw (i : I) := nonempty_iso_properStandard_of_filteredBy D i b
+    (fun j _ ↦ hb j) (fun j _ ↦ hW j)
   refine (isWeaklyProperlyStratified_def D).mpr
     ⟨isPrestandardlyStratified_of_hasFiniteFlag_ker D q hs hq, fun i ↦ ?_⟩
   unfold filteredBy
@@ -126,12 +127,11 @@ theorem isWeaklyProperlyStratified_and_isFiniteLength_iff_exists :
       exact ObjectProperty.prop_X₂_of_shortExact _
         (LinearMap.shortExact_shortComplexKer ((ModuleCat.epi_iff_surjective (a i)).mp (h₂ i).1))
         (h₂ i).2 (filteredBy_apply Set.self_mem_Iic)
-    have hs := fun i ↦ (hV i).2
     have hb := fun i ↦ ((D.filteredBy_iff_isFiniteLength_and_supportedOn _ _).mp (h₃ i).2).2
     refine ⟨(isWeaklyProperlyStratified_iff_exists D).mpr ⟨V, W, q, b, h₁, hb, h₄⟩,
       fun i ↦ ?_⟩
     let e := standardQuotientIsoOfKerEq D.P i (q i)
-      (ker_eq_standardKernel_of_triangular D q hs (fun j ↦ (h₁ j).2) i)
+      (ker_eq_standardKernel_of_triangular D q i (hV i).2 (h₁ i).2 (fun j _ ↦ hq j))
     exact (hV i).1.of_injective e.toLinearEquiv.injective
 
 end TauCeti.StratifiedAlgebras

@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Extensions
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
-import TauCeti.Algebra.Category.ModuleCat.Artinian
-import TauCeti.Algebra.Category.ModuleCat.Noetherian
-import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
-import TauCeti.CategoryTheory.Subobject.Simple
 
 /-!
 # Simple flags and support
@@ -55,13 +52,11 @@ theorem filteredBy_iff_isFiniteLength_and_supportedOn (s : Set I) (M : ModuleCat
     refine ⟨?_, (filteredBy_le_iff
       (L := D.L) (Q := D.supportedOn s) (s := s)).mpr
       (fun i hi ↦ (D.supportedOn_simple_iff s i).mpr hi) M h⟩
-    rw [isFiniteLength_iff_isNoetherian_isArtinian, ← ModuleCat.isNoetherianObject_iff,
-      ← ModuleCat.isArtinianObject_iff]
-    exact ⟨isNoetherianObject.is_of_prop <|
-      (filteredBy_le_iff (L := D.L) (Q := isNoetherianObject) (s := s)).mpr
-        (fun i _ ↦ (isNoetherianObject_of_simple (D.L i)).prop) M h,
-      (filteredBy_le_iff (L := D.L) (Q := isArtinianObject) (s := s)).mpr
-        (fun i _ ↦ (isArtinianObject_of_simple (D.L i)).prop) M h⟩
+    refine (ModuleCat.isFiniteLength_iff M).mp
+      ((filteredBy_le_iff (L := D.L) (Q := ModuleCat.isFiniteLength R) (s := s)).mpr
+        (fun i _ ↦ ?_) M h)
+    rw [ModuleCat.isFiniteLength_iff, ← Module.length_ne_top_iff, Module.length_eq_one]
+    exact ENat.one_ne_top
   · rintro ⟨hf, hs⟩
     obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hf
     exact D.prop_of_supportedOn hs _ fun _ hi ↦ filteredBy_apply hi

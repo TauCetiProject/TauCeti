@@ -92,33 +92,39 @@ theorem epi_of_filteredBy_standardQuotient (i : I) (p : ∀ j, W j ⟶ D.L j)
   apply (comp_eq_zero_iff_of_mono e.hom).mp
   rw [← hg, hg0, zero_comp]
 
-/-- Candidates with strictly lower kernels over the simples are the proper standards
-if they filter the standards within each stratum. Neither surjectivity nor a choice of
-quotient from a standard to a candidate is required. -/
-theorem nonempty_iso_properStandard_of_filteredBy
-    (p : ∀ i, W i ⟶ D.L i)
-    (hs : ∀ i, D.supportedOn (Set.Iio i) (ModuleCat.of R (LinearMap.ker (p i).hom)))
-    (hf : ∀ i, filteredBy W (Set.Icc i i) (standardQuotient D.P i)) :
-    ∀ i, Nonempty (properStandard D i ≅ W i) := by
-  have hp := fun i ↦ epi_of_filteredBy_standardQuotient D i p (fun j _ ↦ hs j) (hf i)
-  choose q hq hk using fun i ↦
-    (exists_epi_of_filteredBy_standardQuotient D i le_rfl (hf i)
-      (fun j _ _ _ ↦ ⟨p j, inferInstance⟩)).2
-  intro i
-  have hn : q i ≠ 0 := fun hz ↦ Simple.not_isZero (D.L i)
-    (IsZero.of_epi_eq_zero (q i ≫ p i) (by rw [hz, zero_comp]))
+/-- Recognize the proper standard at `i` using only the candidates in its stratum.
+Their kernels over the simples must have strictly lower support, and they must filter
+the standards in that stratum. No quotient presentations are required. -/
+theorem nonempty_iso_properStandard_of_filteredBy (i : I) (p : ∀ j, W j ⟶ D.L j)
+    (hs : ∀ j ∈ Set.Icc i i, D.supportedOn (Set.Iio j) (ModuleCat.of R (LinearMap.ker (p j).hom)))
+    (hf : ∀ j ∈ Set.Icc i i, filteredBy W (Set.Icc j j) (standardQuotient D.P j)) :
+    Nonempty (properStandard D i ≅ W i) := by
+  have hp (j : I) (hj : j ∈ Set.Icc i i) : Epi (p j) :=
+    epi_of_filteredBy_standardQuotient D j p
+      (fun k hk ↦ hs k (Set.Icc_subset_Icc hj.1 hj.2 hk)) (hf j hj)
+  have hquot (j : I) (hj : j ∈ Set.Icc i i) :=
+    (exists_epi_of_filteredBy_standardQuotient D j le_rfl (hf j hj)
+      (fun k hk _ _ ↦ ⟨p k, hp k (Set.Icc_subset_Icc hj.1 hj.2 hk)⟩)).2
+  have hi : i ∈ Set.Icc i i := ⟨le_rfl, le_rfl⟩
+  have := hp i hi
+  obtain ⟨q, hq, hk⟩ := hquot i hi
+  have hn : q ≠ 0 := fun hz ↦ Simple.not_isZero (D.L i)
+    (IsZero.of_epi_eq_zero (q ≫ p i) (by rw [hz, zero_comp]))
   have hle := IsSemisimpleModule.jacobson_le_ker R R _ _ (p i).hom
   have : Mono (ModuleCat.ofHom (Submodule.inclusion hle)) :=
     (ModuleCat.mono_iff_injective _).mpr (Submodule.inclusion_injective hle)
-  have he : LinearMap.ker (q i).hom = properStandardKernel D i := by
+  have he : LinearMap.ker q.hom = properStandardKernel D i := by
     refine le_antisymm ?_ ?_
-    · exact le_properStandardKernel_of_hasFiniteFlag D i
-        (LinearMap.ker_eq_top.not.mpr fun h ↦ hn (ModuleCat.hom_ext h)) (hk i)
-        (fun _ hj ↦ not_lt_of_ge hj.1) (fun j _ ↦ ⟨standardQuotientπ D.P j ≫ q j, inferInstance⟩)
+    · refine le_properStandardKernel_of_hasFiniteFlag D i
+        (LinearMap.ker_eq_top.not.mpr fun h ↦ hn (ModuleCat.hom_ext h)) hk
+        (fun _ hj ↦ not_lt_of_ge hj.1) ?_
+      intro j hj
+      obtain ⟨qj, _, _⟩ := hquot j hj
+      exact ⟨standardQuotientπ D.P j ≫ qj, inferInstance⟩
     · exact properStandardKernel_le_ker_of_supportedOn_jacobson D i
         ((D.supportedOn (Set.Iio i)).prop_of_mono (ModuleCat.ofHom (Submodule.inclusion hle))
-          (hs i)) (q i)
+          (hs i hi)) q
   exact ⟨((Submodule.quotEquivOfEq _ _ he.symm).trans
-    ((q i).hom.quotKerEquivOfSurjective ((ModuleCat.epi_iff_surjective _).mp (hq i)))).toModuleIso⟩
+    (q.hom.quotKerEquivOfSurjective ((ModuleCat.epi_iff_surjective _).mp hq))).toModuleIso⟩
 
 end TauCeti.StratifiedAlgebras

@@ -39,20 +39,21 @@ variable {R : Type u} [Ring R] {I : Type w} {V : I → ModuleCat.{v} R}
 
 section
 
-variable [Preorder I] (D : LabelledCovers.{u, v} R I)
-  (q : ∀ i, D.P i ⟶ V i) [∀ i, Epi (q i)]
+variable [Preorder I] (D : LabelledCovers.{u, v} R I) (q : ∀ i, D.P i ⟶ V i)
 
-/-- The kernel in any triangular family of lower-supported presentations is
-the trace kernel, so the quotients can be identified label by label. -/
-theorem ker_eq_standardKernel_of_triangular
-    (hs : ∀ i, D.supportedOn (Set.Iic i) (V i))
-    (hk : ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
-      (ModuleCat.of R (LinearMap.ker (q i).hom))) (i : I) :
+/-- Lower support and a triangular kernel flag at `i` identify the trace kernel.
+Only the maps at strictly higher labels need to be epimorphisms. -/
+theorem ker_eq_standardKernel_of_triangular (i : I)
+    (hs : D.supportedOn (Set.Iic i) (V i))
+    (hk : ExactStructure.filteredBy V (Set.Ioi i) (ModuleCat.of R (LinearMap.ker (q i).hom)))
+    (hq : ∀ j ∈ Set.Ioi i, Epi (q j)) :
     LinearMap.ker (q i).hom = standardKernel D.P i :=
   ker_eq_standardKernel_of_hasFiniteFlag D.P i (q i)
-    ((D.supportedOn_iff _ _).mp (hs i)) (s := Set.Ioi i)
-    (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) (hk i)
-    (fun j _ ↦ ⟨q j, inferInstance⟩)
+    ((D.supportedOn_iff _ _).mp hs) (s := Set.Ioi i)
+    (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) hk
+    (fun j hj ↦ ⟨q j, hq j hj⟩)
+
+variable [∀ i, Epi (q i)]
 
 /-- Triangular presentations of lower-supported candidates give a prestandard
 stratification, hence a standard stratification when the order is partial. -/
@@ -61,7 +62,8 @@ theorem isPrestandardlyStratified_of_hasFiniteFlag_ker
     (hk : ∀ i, (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObjOn V (Set.Ioi i))
       (ModuleCat.of R (LinearMap.ker (q i).hom))) :
     IsPrestandardlyStratified D := by
-  have he := ker_eq_standardKernel_of_triangular D q hs hk
+  have he (i : I) := ker_eq_standardKernel_of_triangular D q i (hs i) (hk i)
+    (fun _ _ ↦ inferInstance)
   rw [isPrestandardlyStratified_def]
   intro i
   have hV : standardObjects D.P (Set.Ioi i) = ObjectProperty.ofObjOn V (Set.Ioi i) :=
@@ -85,7 +87,7 @@ theorem isQuasihereditary_of_hasFiniteFlag_ker [PartialOrder I]
     ⟨fun hz ↦ (isZero_standardQuotient_iff D i).mp hz le_rfl, ?_⟩⟩
   intro f hf
   let e := standardQuotientIsoOfKerEq D.P i (q i)
-    (ker_eq_standardKernel_of_triangular D q hs hk i)
+    (ker_eq_standardKernel_of_triangular D q i (hs i) (hk i) (fun _ _ ↦ inferInstance))
   have h := hEnd i (e.inv ≫ f ≫ e.hom)
     (fun hz ↦ hf ((comp_eq_zero_iff_of_mono e.hom).mp ((comp_eq_zero_iff_of_epi e.inv).mp hz)))
   exact (isIso_comp_right_iff _ _).mp ((isIso_comp_left_iff _ _).mp h)
