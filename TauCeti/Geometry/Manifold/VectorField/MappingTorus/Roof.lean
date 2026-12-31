@@ -14,6 +14,7 @@ public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.Flow.Generator.GlobalFlow
 import TauCeti.Dynamics.Flow.Generator.TimeChange
@@ -139,20 +140,9 @@ theorem bump_eq_zero {s : ℝ} (hs : s ∉ Ioo (0 : ℝ) 1) : P.bump s = 0 :=
 theorem eventually_bump_fract_eq_zero (k : ℤ) : ∀ᶠ s in 𝓝 (k : ℝ), P.bump (Int.fract s) = 0 := by
   have hev {a : ℝ} (ha : a ∉ Ioo (0 : ℝ) 1) : ∀ᶠ s in 𝓝 a, P.bump s = 0 :=
     notMem_tsupport_iff_eventuallyEq.1 fun h ↦ ha (P.tsupport_bump_subset h)
-  have h₀ : Tendsto (fun s : ℝ ↦ s - k) (𝓝 k) (𝓝 0) :=
-    (continuous_sub_right (k : ℝ)).tendsto' _ _ (sub_self _)
-  have h₁ : Tendsto (fun s : ℝ ↦ s - k + 1) (𝓝 k) (𝓝 1) := by
-    simpa using h₀.add_const 1
-  filter_upwards [h₀.eventually (hev (by simp)), h₁.eventually (hev (by simp)),
-    Ioo_mem_nhds (sub_one_lt (k : ℝ)) (lt_add_one (k : ℝ))] with s hs₀ hs₁ hs
-  rcases le_or_gt (k : ℝ) s with hks | hks
-  · rwa [Int.fract, Int.floor_eq_iff.2 ⟨hks, hs.2⟩]
-  · have hfl : ⌊s⌋ = k - 1 :=
-      Int.floor_eq_iff.2 ⟨by push_cast; exact hs.1.le, by push_cast; linarith⟩
-    rw [Int.fract, hfl]
-    convert hs₁ using 2
-    push_cast
-    ring
+  rw [← nhdsLT_sup_nhdsGE, eventually_sup]
+  exact ⟨(tendsto_fract_left' k).eventually (hev (by simp)),
+    (tendsto_fract_right' k).eventually (hev (by simp))⟩
 
 end Profile
 
@@ -174,6 +164,7 @@ def slowness : SmoothMappingTorus φ → ℝ :=
     rw [Int.floor_add_one, Int.fract_add_one, zpow_add_one, Diffeomorph.mul_apply]
 
 /-- The slowness at `[s, x]`, for any real height `s`. -/
+@[simp]
 theorem slowness_mk (s : ℝ) (x : M) : P.slowness φ (SmoothMappingTorus.mk φ s x) =
     P.base + (R ((φ ^ ⌊s⌋) x) - P.base) * P.bump (Int.fract s) := by
   rw [slowness, lift_mk]
@@ -182,7 +173,7 @@ theorem slowness_mk (s : ℝ) (x : M) : P.slowness φ (SmoothMappingTorus.mk φ 
 theorem slowness_mk_of_mem_Icc {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (x : M) :
     P.slowness φ (SmoothMappingTorus.mk φ s x) = P.base + (R x - P.base) * P.bump s := by
   rcases hs.2.eq_or_lt with rfl | hs₁
-  · simp [slowness_mk, P.bump_eq_zero]
+  · simp [P.bump_eq_zero]
   · rw [slowness_mk, Int.floor_eq_zero_iff.2 ⟨hs.1, hs₁⟩, Int.fract_eq_self.2 ⟨hs.1, hs₁⟩,
       zpow_zero, Diffeomorph.one_apply]
 
@@ -388,7 +379,7 @@ theorem exists_mem_Ioo_suspensionFlow_mk_zero_eq {n : ℕ} {x : M} {τ : ℝ}
     ((P.contMDiff_uncurry_suspensionFlow φ (n := 1) le_rfl hR).mdifferentiable one_ne_zero)
     (P.contMDiff_speed φ (n := 1) (by simp) hR).continuous (fun y ↦ (P.speed_pos φ y).ne')
     (fun y ↦ by simp) (Nat.cast_nonneg n) (x := SmoothMappingTorus.mk φ 0 x) (τ := τ)
-    (by simpa [intervalIntegral_slowness_mk] using hτ)
+    (by simpa only [inv_speed, flow_mk, zero_add, intervalIntegral_slowness_mk] using hτ)
   simpa using h
 
 /-- **The first return time.** The first positive time at which the orbit of `[0, x]` under the
