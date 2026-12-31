@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Order.Ring.Abs
@@ -24,7 +25,9 @@ a best uniform approximation of `f` from `V` when `‖f - v‖ = Metric.infDist 
 * **Kolmogorov's criterion** (`TauCeti.norm_sub_eq_infDist_iff_forall_exists_mul_nonpos`): `v` is a
   best approximation iff no `w ∈ V` has the sign of `e` at every extremal point, that is, iff
   every `w ∈ V` satisfies `e x * w x ≤ 0` at some extremal point `x`. The underlying perturbation
-  estimate is `TauCeti.exists_pos_norm_sub_smul_lt_norm`.
+  estimate is `TauCeti.exists_pos_norm_sub_smul_lt_norm`, a special case of
+  `TauCeti.exists_pos_norm_sub_smul_lt_norm_of_inner_pos` for continuous functions with values in
+  a real inner product space.
 * **The characterization by extremal points**
   (`TauCeti.norm_sub_eq_infDist_iff_exists_sum_mul_eq_zero`): when `V` is finite-dimensional,
   `v` is a best approximation iff there are at most `dim V + 1` extremal points `x` and positive
@@ -54,33 +57,39 @@ namespace TauCeti
 
 variable {K : Type*} [TopologicalSpace K]
 
-/-- On a nonempty compact space, if `0 < e x * w x` at every point where `|e x|` attains `‖e‖`,
-then for some `c > 0` and `M < ‖e‖`, `|e x| ≤ M` wherever `e x * w x ≤ c / 2`. -/
-private theorem exists_pos_sublevel_bound [CompactSpace K] [Nonempty K] {e w : C(K, ℝ)}
-    (he : 0 < ‖e‖) (hw : ∀ x, |e x| = ‖e‖ → 0 < e x * w x) :
-    ∃ c > 0, ∃ M < ‖e‖, ∀ x, e x * w x ≤ c / 2 → |e x| ≤ M := by
-  have habs (x : K) : |e x| ≤ ‖e‖ := e.abs_apply_le_norm x
-  have hS : IsClosed {x | |e x| = ‖e‖} := isClosed_eq (by fun_prop) continuous_const
+/-- On a nonempty compact space, if the inner product of `e` and `w` is positive wherever
+`‖e x‖` attains `‖e‖`, then outside the region where that inner product exceeds `c / 2`,
+the norm of `e` is at most some `M < ‖e‖`. -/
+private theorem exists_pos_sublevel_bound [CompactSpace K] [Nonempty K] {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] {e w : C(K, F)}
+    (he : 0 < ‖e‖) (hw : ∀ x, ‖e x‖ = ‖e‖ → 0 < inner ℝ (e x) (w x)) :
+    ∃ c > 0, ∃ M < ‖e‖, ∀ x, inner ℝ (e x) (w x) ≤ c / 2 → ‖e x‖ ≤ M := by
+  have habs (x : K) : ‖e x‖ ≤ ‖e‖ := e.norm_coe_le_norm x
+  have hS : IsClosed {x | ‖e x‖ = ‖e‖} := isClosed_eq (by fun_prop) continuous_const
   obtain ⟨x, hx⟩ := e.exists_norm_coe_eq_norm
   obtain ⟨x₀, hx₀, hmin⟩ := hS.isCompact.exists_isMinOn ⟨x, by simpa using hx⟩
-    (f := fun x ↦ e x * w x) (by fun_prop)
-  set c := e x₀ * w x₀
-  have hF : IsClosed {x | e x * w x ≤ c / 2} := isClosed_le (by fun_prop) continuous_const
-  have hlt (x : K) (hxF : e x * w x ≤ c / 2) : |e x| < ‖e‖ := by
+    (f := fun x ↦ inner ℝ (e x) (w x)) (by fun_prop)
+  set c := inner ℝ (e x₀) (w x₀)
+  have hF : IsClosed {x | inner ℝ (e x) (w x) ≤ c / 2} := isClosed_le (by fun_prop) continuous_const
+  have hlt (x : K) (hxF : inner ℝ (e x) (w x) ≤ c / 2) : ‖e x‖ < ‖e‖ := by
     refine (habs x).lt_of_ne fun hxS ↦ ?_
-    have : c ≤ e x * w x := hmin hxS
+    have : c ≤ inner ℝ (e x) (w x) := hmin hxS
     linarith [hw x₀ hx₀]
   refine ⟨c, hw x₀ hx₀, ?_⟩
-  rcases Set.eq_empty_or_nonempty {x | e x * w x ≤ c / 2} with hF₀ | hF₁
+  rcases Set.eq_empty_or_nonempty {x | inner ℝ (e x) (w x) ≤ c / 2} with hF₀ | hF₁
   · exact ⟨0, he, fun x hxF ↦ (hF₀.subset hxF).elim⟩
   · obtain ⟨x₁, hx₁, hmax⟩ := hF.isCompact.exists_isMaxOn hF₁
-      (f := fun x ↦ |e x|) (by fun_prop)
-    exact ⟨|e x₁|, hlt x₁ hx₁, fun x hxF ↦ hmax hxF⟩
+      (f := fun x ↦ ‖e x‖) (by fun_prop)
+    exact ⟨‖e x₁‖, hlt x₁ hx₁, fun x hxF ↦ hmax hxF⟩
 
-/-- If `w` has the sign of `e` at every point where `|e|` attains `‖e‖`, then a small step from `e`
-in the direction of `-w` lowers the uniform norm: `‖e - ε • w‖ < ‖e‖` for some `ε > 0`. -/
-theorem exists_pos_norm_sub_smul_lt_norm [CompactSpace K] {e w : C(K, ℝ)} (he : e ≠ 0)
-    (hw : ∀ x, |e x| = ‖e‖ → 0 < e x * w x) : ∃ ε : ℝ, 0 < ε ∧ ‖e - ε • w‖ < ‖e‖ := by
+/-- On a compact space `K`, let `e` and `w` be continuous functions with values in a real inner
+product space `F`, and let `e` be nonzero. If the inner product of `e x` and `w x` is positive at
+every point where `‖e x‖` attains `‖e‖`, then subtracting a sufficiently small positive multiple
+of `w` strictly decreases the uniform norm of `e`. -/
+theorem exists_pos_norm_sub_smul_lt_norm_of_inner_pos [CompactSpace K] {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (e w : C(K, F)) (he : e ≠ 0)
+    (hw : ∀ x, ‖e x‖ = ‖e‖ → 0 < inner ℝ (e x) (w x)) :
+    ∃ ε : ℝ, 0 < ε ∧ ‖e - ε • w‖ < ‖e‖ := by
   have : Nonempty K := by
     by_contra hK
     exact he (ContinuousMap.ext fun x ↦ (hK ⟨x⟩).elim)
@@ -88,7 +97,7 @@ theorem exists_pos_norm_sub_smul_lt_norm [CompactSpace K] {e w : C(K, ℝ)} (he 
   obtain ⟨c, hc, M, hM, hMb⟩ := exists_pos_sublevel_bound he' hw
   set Q : ℝ := ‖w‖ + 1
   have hQ : 1 ≤ Q := by simp [Q]
-  have hwQ (x : K) : |w x| ≤ Q := by linarith [w.abs_apply_le_norm x]
+  have hwQ (x : K) : ‖w x‖ ≤ Q := by linarith [w.norm_coe_le_norm x]
   set δ : ℝ := min (‖e‖ - M) c
   have hδ : 0 < δ := lt_min (sub_pos.2 hM) hc
   have hQ0 : 0 < Q := by linarith
@@ -99,21 +108,31 @@ theorem exists_pos_norm_sub_smul_lt_norm [CompactSpace K] {e w : C(K, ℝ)} (he 
   have hεQ' : ε * Q ≤ δ / 2 := hεQ ▸ mul_le_mul_of_nonneg_left (by nlinarith) hε.le
   have hδM : δ ≤ ‖e‖ - M := min_le_left _ _
   have hδc : δ ≤ c := min_le_right _ _
-  rw [sub_apply, smul_apply, smul_eq_mul, Real.norm_eq_abs]
-  by_cases hx : e x * w x ≤ c / 2
-  · -- Away from the extremal points, `|e|` stays below `M`, and the step is too short to matter.
-    calc |e x - ε * w x| ≤ |e x| + ε * |w x| := by
-          simpa [abs_mul, abs_of_pos hε] using abs_sub (e x) (ε * w x)
+  rw [sub_apply, smul_apply]
+  by_cases hx : inner ℝ (e x) (w x) ≤ c / 2
+  · -- Away from the extremal points, `‖e‖` stays below `M`, and the step is too short to matter.
+    calc ‖e x - ε • w x‖ ≤ ‖e x‖ + ε * ‖w x‖ := by
+          simpa [norm_smul, abs_of_pos hε] using norm_sub_le (e x) (ε • w x)
       _ ≤ M + ε * Q := add_le_add (hMb x hx) (mul_le_mul_of_nonneg_left (hwQ x) hε.le)
       _ < ‖e‖ := by linarith
   · -- Near the extremal points, `e * w ≥ c / 2` and the step lowers `e ^ 2`.
-    have hex : |e x| ≤ ‖e‖ := e.abs_apply_le_norm x
-    have hwx : w x ^ 2 ≤ Q ^ 2 := sq_le_sq.2 (by rw [abs_of_pos hQ0]; exact hwQ x)
-    have hsq : (e x - ε * w x) ^ 2 < ‖e‖ ^ 2 := by
-      have h1 : ε * (ε * w x ^ 2) ≤ ε * (δ / 2) :=
+    have hex : ‖e x‖ ≤ ‖e‖ := e.norm_coe_le_norm x
+    have hwx : ‖w x‖ ^ 2 ≤ Q ^ 2 := (sq_le_sq₀ (norm_nonneg _) hQ0.le).2 (hwQ x)
+    have hsq : ‖e x - ε • w x‖ ^ 2 < ‖e‖ ^ 2 := by
+      have h1 : ε * (ε * ‖w x‖ ^ 2) ≤ ε * (δ / 2) :=
         mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left hwx hε.le).trans_eq hεQ) hε.le
-      nlinarith [sq_abs (e x), sq_le_sq.2 (by rwa [abs_of_pos he'] : |e x| ≤ |‖e‖|)]
-    exact abs_lt_of_sq_lt_sq hsq he'.le
+      have hsqe : ‖e x‖ ^ 2 ≤ ‖e‖ ^ 2 := (sq_le_sq₀ (norm_nonneg _) he'.le).2 hex
+      rw [norm_sub_sq_real, real_inner_smul_right]
+      nlinarith
+    exact (sq_lt_sq₀ (norm_nonneg _) he'.le).1 hsq
+
+/-- If `w` has the sign of `e` at every point where `|e|` attains `‖e‖`, then a small step from `e`
+in the direction of `-w` lowers the uniform norm: `‖e - ε • w‖ < ‖e‖` for some `ε > 0`. -/
+theorem exists_pos_norm_sub_smul_lt_norm [CompactSpace K] {e w : C(K, ℝ)} (he : e ≠ 0)
+    (hw : ∀ x, |e x| = ‖e‖ → 0 < e x * w x) : ∃ ε : ℝ, 0 < ε ∧ ‖e - ε • w‖ < ‖e‖ := by
+  refine exists_pos_norm_sub_smul_lt_norm_of_inner_pos e w he fun x hx ↦ ?_
+  have h := hw x (by simpa only [Real.norm_eq_abs] using hx)
+  simpa [Real.inner_apply, mul_comm] using h
 
 /-- **Kolmogorov's criterion.** On a nonempty compact space `K`, an element `v` of a subspace `V`
 of `C(K, ℝ)` is a best uniform approximation of `f` iff every `w ∈ V` satisfies
