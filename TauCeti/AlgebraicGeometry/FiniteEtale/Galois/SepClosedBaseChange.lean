@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Homomorphism
 import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.FiniteEtale.Proper
 import TauCeti.AlgebraicGeometry.Geometrically.SepClosed
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
@@ -91,6 +92,14 @@ theorem mapAutFiber_surjective_of_isSepClosed [ConnectedSpace X] (H : IsPullback
   rw [← ContinuousMonoidHom.coe_comp, ← mapAutFiber_comp q g hz h hzy]
   exact mapAutFiber_surjective_of_geometricallyConnected (q ≫ g) hzy
 
+/-- Isomorphic finite étale schemes have the same image in the base. -/
+private theorem range_hom_eq_of_iso {S : Scheme.{u}} {A B : FiniteEtaleScheme S} (e : A ≅ B) :
+    Set.range A.obj.hom = Set.range B.obj.hom := by
+  have h {A B : FiniteEtaleScheme S} (f : A ⟶ B) : Set.range A.obj.hom ⊆ Set.range B.obj.hom := by
+    rintro _ ⟨a, rfl⟩
+    exact ⟨f.hom.left a, by rw [← Scheme.Hom.comp_apply, Over.w]⟩
+  exact (h e.hom).antisymm (h e.inv)
+
 /-- **Connectedness from descent of finite étale covers.** Let `X'` be a nonempty product of two
 schemes `X` and `T` over a field. If every finite étale `X'`-scheme is the base change of a finite
 étale `X`-scheme, then `T` is connected. -/
@@ -108,18 +117,16 @@ theorem connectedSpace_of_essSurj_pullback {k : Type u} [Field k] {T X X' : Sche
     have : IsClosedImmersion U.ι :=
       U.isClosedImmersion_ι_iff.mpr (hD.isClosed.preimage p'.continuous)
     let Y := (pullback g).objPreimage (ofHom U.ι)
-    let e := (pullback g).objObjPreimageIso (ofHom U.ι)
-    let i := ((finiteEtaleSchemeProperty X').ι ⋙ Over.forget X').mapIso e
-    have hi : i.hom ≫ U.ι = ((pullback g).obj Y).obj.hom := Over.w e.hom.hom
+    let e : (pullback g).obj Y ≅ ofHom U.ι := (pullback g).objObjPreimageIso _
     refine ⟨Set.range Y.obj.hom, ?_⟩
-    rw [← Scheme.Pullback.range_snd_of_isPullback (isPullback_pullbackFst g Y), ← hi,
-      Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
-      Set.range_eq_univ.mpr i.hom.surjective, Set.image_univ]
+    rw [← Scheme.Pullback.range_snd_of_isPullback (isPullback_pullbackFst g Y),
+      range_hom_eq_of_iso e, ofHom_obj]
+    -- The structure morphism of `Over.mk U.ι` is `U.ι` by definition.
     exact (Scheme.Opens.range_ι U).symm
   -- Over the point `g x` of `X` there is a point of `X'` over every point of `T`.
   have key (τ : T) : ∃ z : X', g z = g x ∧ p' z = τ :=
     Scheme.exists_preimage_of_isPullback H (g x) τ (Subsingleton.elim _ _)
-  obtain ⟨τ, hτ⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨τ, hτ⟩ := Set.ne_empty_iff_nonempty.mp hne
   obtain ⟨z, hz, rfl⟩ := key τ
   have hx : g x ∈ C := hz ▸ hC.le hτ
   refine Set.eq_univ_of_forall fun τ' ↦ ?_
