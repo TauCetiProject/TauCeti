@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Current.ContinuousDual
 public import TauCeti.Algebra.Lie.Current.MaurerCartan.Lift
-public import TauCeti.Algebra.Lie.Extension.Topology
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.BaseChange.Basic
 
