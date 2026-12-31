@@ -52,8 +52,8 @@ is needed for these statements.
   with the extension of points and tangent vectors to `S ⊗[R] H`.
 * `TauCeti.Comodule.differential_tangentBaseChangeLieEquiv_mapValue`: **differentiating a
   representation commutes with base change.**
-* `Derivation.cotangentDualTowerEquiv`: for an `S`-algebra `A`, the identification of `A ⊗[R] 𝔤`
-  with `A ⊗[S] 𝔤_S`. By `Derivation.endOfPoint_liftEquiv_cotangentDualTowerEquiv` it is equivariant
+* `Derivation.endOfPoint_liftEquiv_cotangentDualTowerEquiv`: for an `S`-algebra `A`, the
+  identification `Derivation.cotangentDualTowerEquiv` of `A ⊗[R] 𝔤` with `A ⊗[S] 𝔤_S` is equivariant
   for the adjoint actions of the `A`-valued points.
 * `Derivation.map_coact_cotangentDualBaseChangeEquiv`: **the identification is colinear for the
   adjoint coactions.**
@@ -157,46 +157,7 @@ variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [Co
 
 section Points
 
-variable (R S H) in
-/-- **The Lie algebra of a base change, with coefficients.** For an `S`-algebra `A`, the scalar
-extension `A ⊗[R] 𝔤` of the Lie algebra of `H` is the scalar extension `A ⊗[S] 𝔤_S` of the Lie
-algebra of `S ⊗[R] H`. -/
-noncomputable def cotangentDualTowerEquiv (A : Type*) [CommRing A] [Algebra S A] [Algebra R A]
-    [IsScalarTower R S A] :
-    A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H) ≃ₗ[A]
-      A ⊗[S] Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)) :=
-  (TensorProduct.AlgebraTensorModule.cancelBaseChange R S A A _).symm.trans
-    ((cotangentDualBaseChangeEquiv R S H).baseChange S A _ _)
-
 variable {A : Type*} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
-
-/-- The comparison sends `a ⊗ x` to `a ⊗ x_S`, where `x_S` is the scalar extension of the tangent
-vector `x`. -/
-@[simp]
-theorem cotangentDualTowerEquiv_tmul (a : A)
-    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    cotangentDualTowerEquiv R S H A (a ⊗ₜ x) =
-      a ⊗ₜ cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x) := by
-  rw [cotangentDualTowerEquiv, LinearEquiv.trans_apply,
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul, LinearEquiv.baseChange_tmul]
-
-/-- The comparison `cotangentDualTowerEquiv` is a homomorphism of Lie algebras. -/
-@[simp]
-theorem cotangentDualTowerEquiv_bracket
-    (y z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    cotangentDualTowerEquiv R S H A ⁅y, z⁆ =
-      ⁅cotangentDualTowerEquiv R S H A y, cotangentDualTowerEquiv R S H A z⁆ := by
-  let e := cotangentDualTowerEquiv R S H A
-  induction y with
-  | add y₁ y₂ h₁ h₂ => rw [add_lie y₁ y₂ z, map_add, h₁, h₂, map_add, add_lie (e y₁) (e y₂) (e z)]
-  | tmul a x =>
-    induction z with
-    | add z₁ z₂ h₁ h₂ =>
-      rw [lie_add (a ⊗ₜ[R] x) z₁ z₂, map_add, h₁, h₂, map_add, lie_add (e _) (e z₁) (e z₂)]
-    | tmul b y =>
-      rw [LieAlgebra.ExtendScalars.bracket_tmul, cotangentDualTowerEquiv_tmul,
-        cotangentDualTowerEquiv_tmul, cotangentDualTowerEquiv_tmul,
-        LieAlgebra.ExtendScalars.bracket_tmul, lie_cotangentDualBaseChangeEquiv_tmul, one_mul]
 
 variable [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
   [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
@@ -297,7 +258,8 @@ theorem map_coact_cotangentDualBaseChangeEquiv :
   rw [LinearEquiv.conjRingEquiv_apply_apply] at h
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ← LinearEquiv.coe_baseChange,
     LinearEquiv.coe_toLinearMap, (LinearEquiv.eq_symm_apply _).mpr h]
-  exact (endOfPoint_liftEquiv_cotangentDualTowerEquiv f z).symm
+  simpa only [cotangentDualTowerEquiv_apply] using
+    (endOfPoint_liftEquiv_cotangentDualTowerEquiv (S := S) f z).symm
 
 end Adjoint
 

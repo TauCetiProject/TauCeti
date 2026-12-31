@@ -97,12 +97,9 @@ private theorem forall_semidirectAdjoint_baseChangeCocycleEquiv_iff
         (weilUnramifiedHom K (residueCardUnit K E Λ) w : Λ) • N := by
   refine forall_congr' fun w ↦ ?_
   have hχ : residueCardUnit K E' Λ = residueCardUnit K E Λ := Units.ext (by simp)
-  have hx : (baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom c).toSemidirectHom w =
-      ⟨AlgHom.baseChangePointsMulEquiv (c.toSemidirectHom w).left, (c.toSemidirectHom w).right⟩ :=
-    SemidirectProduct.ext (by rw [CrossedCocycle.left_toSemidirectHom,
-      CrossedCocycle.left_toSemidirectHom, baseChangeCocycleEquiv_apply]) (by simp)
-  rw [hx, semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv, hχ,
-    ← LinearEquiv.map_smul, EmbeddingLike.apply_eq_iff_eq]
+  rw [toSemidirectHom_baseChangeCocycleEquiv,
+    semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv, hχ, ← _root_.map_smul,
+    EmbeddingLike.apply_eq_iff_eq]
 
 variable (E' ρ η Λ) in
 /-- **Parameters over the base change.** For an `E'`-algebra `Λ`, the parameters for `Spec H` with
@@ -123,7 +120,7 @@ def baseChangeEquiv : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
     have h := (forall_semidirectAdjoint_baseChangeCocycleEquiv_iff (E' := E')
       ((baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom).symm D.cocycle)
       ((cotangentDualTowerEquiv E E' H Λ).symm D.monodromy)).mp
-        (by simpa only [Equiv.apply_symm_apply, LinearEquiv.apply_symm_apply] using
+        (by simpa only [Equiv.apply_symm_apply, LieEquiv.apply_symm_apply] using
           D.apply_monodromy)
     { cocycle := (baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom).symm D.cocycle
       exists_openSubgroup := D.exists_openSubgroup.imp fun _ hU w hw ↦ by
@@ -132,9 +129,9 @@ def baseChangeEquiv : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
       monodromy_mem := mem_nilpotentConePoints_of_forall_apply_eq_smul _ h
       apply_monodromy := h }
   left_inv D := CrossedWeilDeligneParameter.ext (Equiv.symm_apply_apply _ _)
-    (LinearEquiv.symm_apply_apply _ _)
+    (LieEquiv.symm_apply_apply _ _)
   right_inv D := CrossedWeilDeligneParameter.ext (Equiv.apply_symm_apply _ _)
-    (LinearEquiv.apply_symm_apply _ _)
+    (LieEquiv.apply_symm_apply _ _)
 
 variable (E') (D : LocalCrossedWeilDeligneParameter K ρ η Λ)
 
@@ -155,6 +152,22 @@ theorem cocycle_baseChangeEquiv_apply (w : WeilGroup K) :
 @[simp]
 theorem monodromy_baseChangeEquiv :
     (baseChangeEquiv E' ρ η Λ D).monodromy = cotangentDualTowerEquiv E E' H Λ D.monodromy :=
+  (rfl)
+
+/-- The cocycle of the inverse image is the restriction of the cocycle along `H → E' ⊗ H`. -/
+@[simp]
+theorem cocycle_baseChangeEquiv_symm
+    (D : LocalCrossedWeilDeligneParameter K (baseChangeAction E' ρ) η Λ) :
+    ((baseChangeEquiv E' ρ η Λ).symm D).cocycle =
+      (baseChangeCocycleEquiv E' Λ ρ η.toMonoidHom).symm D.cocycle :=
+  (rfl)
+
+/-- The monodromy of the inverse image is the monodromy, as an element of `Λ ⊗ 𝔤`. -/
+@[simp]
+theorem monodromy_baseChangeEquiv_symm
+    (D : LocalCrossedWeilDeligneParameter K (baseChangeAction E' ρ) η Λ) :
+    ((baseChangeEquiv E' ρ η Λ).symm D).monodromy =
+      (cotangentDualTowerEquiv E E' H Λ).symm D.monodromy :=
   (rfl)
 
 omit [Finite Q] in
@@ -221,6 +234,7 @@ theorem baseChange_smul [DiscreteTopology Q] (g : WithConv (H →ₐ[E] E)) :
     MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, baseChange]
 
 /-- Restriction to a group that acts trivially on `Spec H` commutes with scalar extension. -/
+@[simp]
 theorem restrict_baseChange {W' : Type*} [Group W'] [TopologicalSpace W']
     {deg' : W' →* Multiplicative ℤ} {ι : W' →* WeilGroup K} {hι : Continuous ι} {f : ℕ}
     {hf : ∀ w, (weilDegree K (ι w)).toAdd = f * (deg' w).toAdd} (hρ : ∀ w, ρ (η (ι w)) = 1) :
@@ -258,14 +272,15 @@ private def adjointBaseChangeEquiv :
     E' ⊗[E] (E ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H)) ≃ₗ[E']
       E' ⊗[E'] Module.Dual E' (Bialgebra.CotangentSpace E' (E' ⊗[E] H)) :=
   (TensorProduct.AlgebraTensorModule.cancelBaseChange E E E' E'
-    (Module.Dual E (Bialgebra.CotangentSpace E H))).trans (cotangentDualTowerEquiv E E' H E')
+    (Module.Dual E (Bialgebra.CotangentSpace E H))).trans
+      (cotangentDualTowerEquiv E E' H E').toLinearEquiv
 
 omit [CharZero E] [CharZero E'] in
 private theorem adjointBaseChangeEquiv_tmul (a : E')
     (z : E ⊗[E] Module.Dual E (Bialgebra.CotangentSpace E H)) :
     adjointBaseChangeEquiv E H E' (a ⊗ₜ z) =
       a • cotangentDualTowerEquiv E E' H E' ((Algebra.ofId E E').toLinearMap.rTensor _ z) := by
-  rw [← LinearEquiv.map_smul]
+  rw [← _root_.map_smul]
   exact congrArg _ (TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor ..)
 
 variable (E' D) in
@@ -276,25 +291,21 @@ def baseChangeAdjointCompIso :
     WeilDeligneParameter.Iso (D.adjointComp.baseChange E') (D.baseChange E').adjointComp where
   toLinearEquiv := adjointBaseChangeEquiv E H E'
   isIntertwining' w := TensorProduct.AlgebraTensorModule.ext fun a z ↦ by
-    have hx : (D.baseChange E').cocycle.toSemidirectHom w =
-        ⟨AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue (Algebra.ofId E E')
-          (D.cocycle.toSemidirectHom w).left), (D.cocycle.toSemidirectHom w).right⟩ :=
-      SemidirectProduct.ext (by
-        rw [CrossedCocycle.left_toSemidirectHom, CrossedCocycle.left_toSemidirectHom,
-          cocycle_baseChange_apply, AlgHom.pointsBaseChange_def, MonoidHom.comp_apply,
-          MulEquiv.coe_toMonoidHom]) (by simp)
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       WeilDeligneParameter.baseChange_r, Representation.baseChange_apply,
       LinearMap.baseChange_tmul, adjointBaseChangeEquiv_tmul, adjointBaseChangeEquiv_tmul,
       _root_.map_smul, adjointComp_r_apply, adjointComp_r_apply,
-      AlgHom.rTensor_semidirectAdjoint, hx]
-    exact congrArg _ (semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv ρ
-      ⟨AlgHom.mapValue (Algebra.ofId E E') (D.cocycle.toSemidirectHom w).left, _⟩ _).symm
+      AlgHom.rTensor_semidirectAdjoint, baseChange, cocycle_baseChangeEquiv,
+      toSemidirectHom_baseChangeCocycleEquiv,
+      semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv, cocycle_mapAlgHom]
+    exact congrArg (fun x ↦ a • cotangentDualTowerEquiv E E' H E' (semidirectAdjoint ρ E' x _))
+      (SemidirectProduct.ext (by rw [CrossedCocycle.left_toSemidirectHom,
+        CrossedCocycle.left_toSemidirectHom, CrossedCocycle.map_apply]) (by simp))
   comp_N := TensorProduct.AlgebraTensorModule.ext fun a z ↦ by
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       WeilDeligneParameter.baseChange_N, LinearMap.baseChange_tmul, adjointBaseChangeEquiv_tmul,
       adjointBaseChangeEquiv_tmul, _root_.map_smul, adjointComp_N_apply, adjointComp_N_apply,
-      monodromy_baseChange, ← cotangentDualTowerEquiv_bracket]
+      monodromy_baseChange, ← LieEquiv.map_lie]
     -- `LieAlgebra.ExtendScalars.map f LieHom.id` is by definition the map `f ⊗ id`.
     exact congrArg (a • cotangentDualTowerEquiv E E' H E' ·)
       (LieHom.map_lie (LieAlgebra.ExtendScalars.map (Algebra.ofId E E') LieHom.id)

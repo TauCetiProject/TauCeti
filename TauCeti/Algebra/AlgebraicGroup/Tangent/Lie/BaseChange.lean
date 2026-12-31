@@ -16,6 +16,8 @@ public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.RingTheory.Derivation.BaseChange
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Evaluation
+import TauCeti.Algebra.Lie.BaseChange.Cancel
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
@@ -67,6 +69,8 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
 * `Derivation.cotangentDualBaseChangeEquiv_bracket`: the comparison is a homomorphism of Lie
   algebras. `Derivation.lie_cotangentDualBaseChangeEquiv_tmul` computes the bracket of `s ⊗ x` and
   `t ⊗ y`.
+* `Derivation.cotangentDualTowerEquiv`: for an `S`-algebra `A`, the scalar extension to `A` of the
+  Lie algebra of `Spec H` is that of the Lie algebra of `Spec (S ⊗[R] H)`.
 * `Derivation.cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff`: scalar extension along an
   injective map sends nonzero tangent vectors to nonzero tangent vectors.
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap`: its value on the cotangent
@@ -545,6 +549,47 @@ theorem lie_cotangentDualBaseChangeEquiv_tmul (s t : S)
     ⁅cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x), cotangentDualBaseChangeEquiv R S H (t ⊗ₜ y)⁆ =
       cotangentDualBaseChangeEquiv R S H ((s * t) ⊗ₜ ⁅x, y⁆) := by
   rw [← cotangentDualBaseChangeEquiv_bracket, LieAlgebra.ExtendScalars.bracket_tmul]
+
+variable (R S H) in
+/-- **The Lie algebra of a base change, with coefficients.** For an `S`-algebra `A`, the scalar
+extension `A ⊗[R] 𝔤` of the Lie algebra of `Spec H` is the scalar extension `A ⊗[S] 𝔤_S` of the Lie
+algebra of `Spec (S ⊗[R] H)`. -/
+noncomputable def cotangentDualTowerEquiv (A : Type*) [CommRing A] [Algebra S A] [Algebra R A]
+    [IsScalarTower R S A] :
+    A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H) ≃ₗ⁅A⁆
+      A ⊗[S] Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)) :=
+  (LieAlgebra.ExtendScalars.cancelBaseChange R S A _).symm.trans
+    (LieEquiv.baseChange A
+      { cotangentDualBaseChangeEquiv R S H with
+        map_lie' := cotangentDualBaseChangeEquiv_bracket _ _ })
+
+section Tower
+
+variable {A : Type*} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
+
+/-- The underlying map of `cotangentDualTowerEquiv` is the identification of `A ⊗[R] 𝔤` with
+`A ⊗[S] (S ⊗[R] 𝔤)`, followed by the scalar extension of `cotangentDualBaseChangeEquiv`. -/
+theorem cotangentDualTowerEquiv_apply (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    cotangentDualTowerEquiv R S H A z = (cotangentDualBaseChangeEquiv R S H).baseChange S A _ _
+      ((TensorProduct.AlgebraTensorModule.cancelBaseChange R S A A _).symm z) := by
+  have hz : (TensorProduct.AlgebraTensorModule.cancelBaseChange R S A A _).symm z =
+      (LieAlgebra.ExtendScalars.cancelBaseChange R S A _).symm z := by
+    rw [LinearEquiv.symm_apply_eq, ← LieAlgebra.ExtendScalars.cancelBaseChange_apply,
+      LieEquiv.apply_symm_apply]
+  rw [cotangentDualTowerEquiv, LieEquiv.trans_apply, LieEquiv.baseChange_apply, hz]
+  -- The linear map of the Lie equivalence is `cotangentDualBaseChangeEquiv` by definition.
+  rfl
+
+/-- The comparison sends `a ⊗ x` to `a ⊗ x_S`, where `x_S` is the scalar extension of the tangent
+vector `x`. -/
+@[simp]
+theorem cotangentDualTowerEquiv_tmul (a : A) (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    cotangentDualTowerEquiv R S H A (a ⊗ₜ x) =
+      a ⊗ₜ cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x) := by
+  rw [cotangentDualTowerEquiv_apply, TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
+    LinearEquiv.baseChange_tmul]
+
+end Tower
 
 /-- Along an injective scalar map, the scalar extension of a tangent vector vanishes exactly
 when the vector does. -/

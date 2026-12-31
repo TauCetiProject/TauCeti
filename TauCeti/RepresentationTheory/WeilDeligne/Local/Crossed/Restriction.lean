@@ -206,8 +206,9 @@ theorem isPure_iff_isPure_restrict_zpowersHom {Φ : WeilGroup K}
 
 /-- **Purity is tested on one faithful representation of the dual group.** Let `Spec H` be linearly
 reductive and let `V` be a faithful finite-dimensional representation of `Spec H`. It need not
-extend to `Spec H ⋊ Q`. A parameter is pure exactly when the composite with `V` of its restriction
-to a group that acts trivially on `Spec H` is pure of weight `0`. -/
+extend to `Spec H ⋊ Q`. Let `ι : W' → W_K` multiply degrees by `f ≠ 0`, let `W'` act trivially on
+`Spec H` and contain a geometric Frobenius lift. Then a parameter is pure exactly when the composite
+with `V` of its restriction along `ι` is pure of weight `0`. -/
 theorem isPure_iff_of_isFaithful (hH : Coalgebra.IsLinearlyReductive.{u, u, u} E H) {V : Type u}
     [AddCommGroup V] [Module E V] [Comodule E H V] [FiniteDimensional E V]
     (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) (hf0 : f ≠ 0) {Φ' : W'}
