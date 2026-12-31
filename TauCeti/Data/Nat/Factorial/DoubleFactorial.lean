@@ -30,7 +30,8 @@ Gaussian. This file records ten elementary facts about it:
 * `Nat.factorial_le_doubleFactorial_two_mul_sub_one`: `n! ≤ (2n - 1)‼`;
 * `Nat.three_pow_mul_factorial_le_two_pow_mul_doubleFactorial`: `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for
   `n ≥ 5`;
-* `Nat.doubleFactorial_two_mul_sub_one_mul_prod` splits off the largest `m` odd factors;
+* `Nat.doubleFactorial_two_mul_sub_one_mul_prod` splits off the largest `m` odd factors of
+  `(2n - 1)‼` for `m ≤ n`;
 * `Nat.choose_mul_doubleFactorial_succ` is the recurrence for the numbers `C(n, 2j) (2j - 1)‼` of
   involutions of `n` letters with `j` transpositions.
 
@@ -125,7 +126,7 @@ theorem factorial_le_doubleFactorial_two_mul_sub_one (n : ℕ) : n ! ≤ (2 * n 
     rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega, doubleFactorial_add_one, factorial_succ]
     exact Nat.mul_le_mul (by omega) ih
 
-/-- `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for `n ≥ 5`: the factor `2n + 1` of `(2n + 1)‼` exceeds
+/-- `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for `n ≥ 5`: the factor `2n + 1` of `(2n + 1)‼` is at least
 `(3 / 2) (n + 1)` once `n ≥ 1`, and the inequality holds at `n = 5`. It fails at `n = 4`. -/
 theorem three_pow_mul_factorial_le_two_pow_mul_doubleFactorial {n : ℕ} (hn : 5 ≤ n) :
     3 ^ n * n ! ≤ 2 ^ n * (2 * n - 1)‼ := by
@@ -137,7 +138,7 @@ theorem three_pow_mul_factorial_le_two_pow_mul_doubleFactorial {n : ℕ} (hn : 5
       _ ≤ 2 * (2 * n + 1) * (2 ^ n * (2 * n - 1)‼) := Nat.mul_le_mul (by omega) ih
       _ = 2 ^ (n + 1) * ((2 * n + 1) * (2 * n - 1)‼) := by ring
 
-/-- Split the largest `m` odd factors from `(2n - 1)‼` in descending order. -/
+/-- For `m ≤ n`, split the largest `m` odd factors from `(2n - 1)‼` in descending order. -/
 theorem doubleFactorial_two_mul_sub_one_mul_prod {m n : ℕ} (hmn : m ≤ n) :
     (2 * (n - m) - 1)‼ * (∏ i ∈ Finset.range m, (2 * n - 2 * i - 1)) = (2 * n - 1)‼ := by
   induction m with
