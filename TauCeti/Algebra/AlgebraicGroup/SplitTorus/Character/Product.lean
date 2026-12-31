@@ -144,23 +144,56 @@ theorem prodTorusLatticeEquiv_apply (x : ∀ o, ULift.{u} (Fin (prodTorusFactorR
     φ.prodTorusLatticeEquiv x = φ (fun k ↦ x (some k), x none) := by
   simp [prodTorusLatticeEquiv]
 
+/-- The component at `some k` of a character of the product torus is its restriction to `S k`. -/
+@[simp]
+theorem prodTorusLatticeEquiv_symm_apply_some (χ : ULift.{u} (Fin n) →₀ ℤ) (k : κ) :
+    φ.prodTorusLatticeEquiv.symm χ (some k) = (φ.symm χ).1 k := by
+  simp [prodTorusLatticeEquiv]
+
+/-- The component at `none` of a character of the product torus is its restriction to `𝔾ₘᵐ`. -/
+@[simp]
+theorem prodTorusLatticeEquiv_symm_apply_none (χ : ULift.{u} (Fin n) →₀ ℤ) :
+    φ.prodTorusLatticeEquiv.symm χ none = (φ.symm χ).2 := by
+  simp [prodTorusLatticeEquiv]
+
+/-- The character map of the embedding of `S k` in `(∏ k, S k) × 𝔾ₘᵐ`. -/
+@[simp]
+theorem piProjection_prodTorusLatticeEquiv_some (k : κ) :
+    piProjection φ.prodTorusLatticeEquiv (some k) =
+      FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative
+        (((Pi.evalAddMonoidHom (fun k ↦ ULift.{u} (Fin (r k)) →₀ ℤ) k).comp
+          (AddMonoidHom.fst _ _)).comp φ.symm.toAddMonoidHom)) := by
+  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  exact (piProjection_ofAdd φ.prodTorusLatticeEquiv (some k) χ).trans
+    (congrArg Multiplicative.ofAdd (prodTorusLatticeEquiv_symm_apply_some φ χ k))
+
+/-- The character map of the embedding of `𝔾ₘᵐ` in `(∏ k, S k) × 𝔾ₘᵐ`. -/
+@[simp]
+theorem piProjection_prodTorusLatticeEquiv_none :
+    piProjection φ.prodTorusLatticeEquiv none =
+      FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative
+        ((AddMonoidHom.snd _ _).comp φ.symm.toAddMonoidHom)) := by
+  refine FGCommGrpCat.hom_ext (MonoidHom.ext fun χ : Multiplicative (_ →₀ ℤ) ↦ ?_)
+  obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  exact (piProjection_ofAdd φ.prodTorusLatticeEquiv none χ).trans
+    (congrArg Multiplicative.ofAdd (prodTorusLatticeEquiv_symm_apply_none φ χ))
+
 variable [DecidableEq κ]
 
 /-- A character of `S k` as a character of the product torus. This is not a simp lemma:
 `AddEquiv.prodTorusLatticeEquiv_apply` already rewrites its left-hand side. -/
 theorem prodTorusLatticeEquiv_single_some (k : κ) (χ : ULift.{u} (Fin (r k)) →₀ ℤ) :
     φ.prodTorusLatticeEquiv (Pi.single (some k) χ) = φ (Pi.single k χ, 0) := by
-  simpa [prodTorusLatticeEquiv] using congrArg (φ ∘ Prod.swap)
-    (LinearEquiv.piOptionEquivProd_single_some ℤ
-      (M := fun o ↦ ULift.{u} (Fin (prodTorusFactorRank m r o)) →₀ ℤ) k χ)
+  simp [prodTorusLatticeEquiv, LinearEquiv.piOptionEquivProd_single_some,
+    -LinearEquiv.piOptionEquivProd_apply]
 
 /-- A character of `𝔾ₘᵐ` as a character of the product torus. This is not a simp lemma:
 `AddEquiv.prodTorusLatticeEquiv_apply` already rewrites its left-hand side. -/
 theorem prodTorusLatticeEquiv_single_none (χ : ULift.{u} (Fin m) →₀ ℤ) :
     φ.prodTorusLatticeEquiv (Pi.single none χ) = φ (0, χ) := by
-  simpa [prodTorusLatticeEquiv] using congrArg (φ ∘ Prod.swap)
-    (LinearEquiv.piOptionEquivProd_single_none ℤ
-      (M := fun o ↦ ULift.{u} (Fin (prodTorusFactorRank m r o)) →₀ ℤ) χ)
+  simp [prodTorusLatticeEquiv, LinearEquiv.piOptionEquivProd_single_none,
+    -LinearEquiv.piOptionEquivProd_apply]
 
 /-- The character map of the projection of `(∏ k, S k) × 𝔾ₘᵐ` to `S k`. -/
 @[simp]

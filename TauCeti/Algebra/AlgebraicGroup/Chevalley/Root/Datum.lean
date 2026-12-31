@@ -269,9 +269,7 @@ theorem coordinateRootDatumEquiv_coweightMap_apply (hD : D.weightLattice = ⊤)
     (D.coordinateRootDatumEquiv hD).coweightMap y x =
       (t.simplyConnectedRootDatum ht).toLinearMap
         ((D.weightLatticeBasis.reindex Equiv.ulift.symm).repr.symm x : Fin t.rank → ℤ) y := by
-  rw [← coordinateRootDatumEquiv_weightMap_apply D hD, ← RootPairing.Equiv.weightEquiv_apply,
-    RootPairing.Equiv.toLinearMap_weightEquiv, coordinateRootDatum_toLinearMap,
-    Module.Dual.eval_apply, RootPairing.Equiv.coweightEquiv_apply]
+  simpa using ((D.coordinateRootDatumEquiv hD).toLinearMap_weightEquiv x y).symm
 
 /-- The coordinates of a coroot are its values at the chosen basis of `Λ(D)`. -/
 @[simp]

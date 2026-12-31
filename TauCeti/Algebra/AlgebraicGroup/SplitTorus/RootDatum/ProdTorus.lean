@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Product
 public import TauCeti.LinearAlgebra.RootSystem.Empty
 public import TauCeti.LinearAlgebra.RootSystem.ProdTorus
-import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # The root datum of a product with a split torus
