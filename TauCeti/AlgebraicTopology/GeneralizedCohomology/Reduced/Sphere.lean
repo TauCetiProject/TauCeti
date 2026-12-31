@@ -33,8 +33,11 @@ comparison of theories by their coefficients starts.
 
 The same holds for a reduced homology theory `E`: `Eₙ(Sʳ) ≅ Eₙ₋ᵣ(S⁰)`
 (`TauCeti.ReducedHomologyTheory.sphereIso`), naturally in morphisms of theories
-(`TauCeti.ReducedHomologyTheory.Hom.app_sphere_comp_sphereIso_hom`). The identification is the one
-of the opposite cohomology theory `TauCeti.ReducedHomologyTheory.op`.
+(`TauCeti.ReducedHomologyTheory.Hom.app_sphere_comp_sphereIso_hom`). The suspension
+isomorphisms on spheres and these identifications are the opposites of the inverses of those of the
+opposite cohomology theory `TauCeti.ReducedHomologyTheory.op`
+(`TauCeti.ReducedHomologyTheory.op_sphereSuspensionIso`,
+`TauCeti.ReducedHomologyTheory.op_sphereIso`).
 
 ## References
 
@@ -175,6 +178,12 @@ def sphereIso (r : ℕ) {n m : ℤ} (h : m + r = n) :
     (E.E n).obj (sphere r) ≅ (E.E m).obj (sphere 0) :=
   (E.op.sphereIso r h).unop.symm
 
+/-- The identification of the values on spheres of the opposite cohomology theory
+`TauCeti.ReducedHomologyTheory.op` is the opposite of the inverse of that of the homology theory. -/
+lemma op_sphereIso (r : ℕ) {n m : ℤ} (h : m + r = n) :
+    E.op.sphereIso r h = (E.sphereIso r h).symm.op :=
+  (rfl)
+
 /-- On `S⁰` the identification `TauCeti.ReducedHomologyTheory.sphereIso` is the identity. -/
 @[simp]
 lemma sphereIso_zero (n : ℤ) :
@@ -183,11 +192,13 @@ lemma sphereIso_zero (n : ℤ) :
   -- `(Iso.refl (op X)).unop.symm` is `Iso.refl X`: both components are `𝟙 X` by definition.
   rfl
 
-/-- The suspension isomorphism on spheres of the opposite cohomology theory is the inverse of that
-of the homology theory. -/
-private lemma op_sphereSuspensionIso_hom (m : ℤ) (r : ℕ) :
-    (E.op.sphereSuspensionIso m r).hom = (E.sphereSuspensionIso m r).inv.op := by
-  rw [ReducedCohomologyTheory.sphereSuspensionIso_hom, sphereSuspensionIso_inv, op_comp]
+/-- The suspension isomorphism on spheres of the opposite cohomology theory
+`TauCeti.ReducedHomologyTheory.op` is the opposite of the inverse of that of the homology theory. -/
+lemma op_sphereSuspensionIso (m : ℤ) (r : ℕ) :
+    E.op.sphereSuspensionIso m r = (E.sphereSuspensionIso m r).symm.op := by
+  refine Iso.ext ?_
+  rw [Iso.op_hom, Iso.symm_hom, ReducedCohomologyTheory.sphereSuspensionIso_hom,
+    sphereSuspensionIso_inv, op_comp]
   -- By the definition of `op`, the suspension isomorphism of `E.op` is the opposite of the inverse
   -- of that of `E`, followed by an identity.
   exact congrArg (· ≫ _) (Category.comp_id _)
@@ -199,9 +210,9 @@ lemma sphereIso_succ (r : ℕ) (m : ℤ) :
       (E.sphereSuspensionIso (m + r) r).symm ≪≫ E.sphereIso r rfl := by
   rw [sphereIso, ReducedCohomologyTheory.sphereIso_succ]
   -- The forward maps of both sides are composites in `C`, since `unop` reverses a composite in
-  -- `Cᵒᵖ` by definition; they differ by `op_sphereSuspensionIso_hom` in the first factor.
+  -- `Cᵒᵖ` by definition; they differ by `op_sphereSuspensionIso` in the first factor.
   exact Iso.ext (congrArg (·.unop ≫ (E.op.sphereIso r rfl).inv.unop)
-    (E.op_sphereSuspensionIso_hom (m + r) r))
+    (congrArg Iso.hom (E.op_sphereSuspensionIso (m + r) r)))
 
 variable {E} {F : ReducedHomologyTheory.{u} C}
 
