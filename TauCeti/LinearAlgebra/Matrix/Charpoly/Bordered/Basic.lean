@@ -159,9 +159,16 @@ theorem isCoprime_charpoly_toBlocks₁₁_iff_isObservable_and_isControllable
       (replicateCol Unit (Pi.single (Sum.inr ()) 1) : Matrix (ι ⊕ Unit) Unit K).map f := by
     ext i j
     simp [Pi.single_apply, apply_ite f]
-  rw [← isCoprime_map f, ← charpoly_map, ← charpoly_map, ← toBlocks₁₁_map,
-    ← f.isObservable_map_iff, ← f.isControllable_map_iff, ← hrow, ← hcol,
-    isCoprime_charpoly_toBlocks₁₁_iff, isObservable_iff_forall_mulVec_eq_smul,
+  have hcop : IsCoprime x.charpoly x.toBlocks₁₁.charpoly ↔
+      IsCoprime (x.map f).charpoly (x.map f).toBlocks₁₁.charpoly := by
+    rw [toBlocks₁₁_map, charpoly_map, charpoly_map, isCoprime_map]
+  have hobs := f.isObservable_map_iff (A := x) (C := replicateRow Unit (Pi.single (Sum.inr ()) 1))
+  have hctr := f.isControllable_map_iff (A := x) (B := replicateCol Unit (Pi.single (Sum.inr ()) 1))
+  rw [← hrow] at hobs
+  rw [← hcol] at hctr
+  rw [hcop, ← hobs, ← hctr]
+  -- Over the algebraic closure, the criterion is the Hautus test.
+  rw [isCoprime_charpoly_toBlocks₁₁_iff, isObservable_iff_forall_mulVec_eq_smul,
     isControllable_iff_forall_vecMul_eq_smul]
   simp [replicateRow_mulVec_eq_const, mulVec_replicateCol_eq_const, funext_iff]
 

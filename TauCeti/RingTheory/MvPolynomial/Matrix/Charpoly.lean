@@ -7,41 +7,40 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
-import Mathlib.LinearAlgebra.Matrix.MvPolynomial
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 
 /-!
 # Matrices with a given characteristic polynomial form an algebraic set
 
 The coefficients of the characteristic polynomial of a square matrix are polynomials in its entries.
 So the matrices with a given characteristic polynomial are the common zeros of polynomials in the
-entries (`TauCeti.isAlgebraicSet_setOf_charpoly_eq`). Together with the stability of algebraic sets
-under intersections and polynomial preimages this shows that conjugacy classes and other orbits
-which are determined by characteristic polynomials are Zariski closed.
+entries (`Polynomial.isAlgebraicSet_setOf_charpoly_eq`). Together with the stability of algebraic
+sets under intersections and polynomial preimages this shows that conjugacy classes and other
+orbits which are determined by characteristic polynomials are Zariski closed.
 -/
 
 public section
 
-open MvPolynomial
+open TauCeti
 
-namespace TauCeti
+namespace Polynomial
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 /-- The square matrices with a given characteristic polynomial form an algebraic set in the
 coordinates given by the entries. -/
-theorem isAlgebraicSet_setOf_charpoly_eq (p : Polynomial R) :
+theorem isAlgebraicSet_setOf_charpoly_eq (p : R[X]) :
     IsAlgebraicSet (fun (x : Matrix n n R) (ij : n × n) => x ij.1 ij.2)
       {x : Matrix n n R | x.charpoly = p} := by
   have h (x : Matrix n n R) (i : ℕ) :
-      eval (fun ij => x ij.1 ij.2) ((Matrix.mvPolynomialX n n R).charpoly.coeff i) =
-        x.charpoly.coeff i := by
-    rw [← Polynomial.coeff_map, ← Matrix.charpoly_map, ← RingHom.mapMatrix_apply,
-      Matrix.mvPolynomialX_mapMatrix_eval]
+      MvPolynomial.eval (fun ij => x ij.1 ij.2) ((Matrix.charpoly.univ R n).coeff i) =
+        x.charpoly.coeff i :=
+    Matrix.charpoly.univ_coeff_eval₂Hom n (RingHom.id R) (fun ij => x ij.1 ij.2) i
   convert isAlgebraicSet_iInter fun i : ℕ => isAlgebraicSet_setOf_eval_eq_zero
     (fun (x : Matrix n n R) (ij : n × n) => x ij.1 ij.2)
-    ((Matrix.mvPolynomialX n n R).charpoly.coeff i - C (p.coeff i)) using 1
+    ((Matrix.charpoly.univ R n).coeff i - MvPolynomial.C (p.coeff i)) using 1
   ext x
-  simp only [Set.mem_iInter, Set.mem_ofPred_eq, map_sub, h, eval_C, sub_eq_zero]
+  simp only [Set.mem_iInter, Set.mem_ofPred_eq, map_sub, h, MvPolynomial.eval_C, sub_eq_zero]
   exact ⟨fun hx i => by rw [hx], fun hx => by ext i; exact hx i⟩
 
-end TauCeti
+end Polynomial
