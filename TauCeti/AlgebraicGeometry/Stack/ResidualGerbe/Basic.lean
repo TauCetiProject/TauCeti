@@ -81,9 +81,9 @@ variable {X X' Y Y' : StackInGroupoids.{u}}
 namespace Hom
 
 /-- A morphism `f : Y ⟶ X` is a *residual gerbe* of `X` at the point `x` if it is a monomorphism
-from an algebraic stack `Y` which is fppf covered by the spectrum of a field, and `x` is in the image
-of `Y`. The stack `Y` has a single point (`IsFppfCoveredBySpecField.nonempty_unique_pointSet`),
-which maps to `x`. -/
+from an algebraic stack `Y` which is fppf covered by the spectrum of a field, and `x` is in the
+image of `Y`. The stack `Y` has a single point
+(`IsFppfCoveredBySpecField.nonempty_unique_pointSet`), which maps to `x`. -/
 structure IsResidualGerbe (f : Y.Hom X) (x : X.toSchPseudofunctor.pointSet) : Prop where
   /-- The source is an algebraic stack. -/
   isAlgebraicStack : IsAlgebraicStack Y

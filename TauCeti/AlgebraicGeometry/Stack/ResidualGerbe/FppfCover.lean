@@ -153,9 +153,10 @@ theorem eq_top_of_nonempty_support (hY : IsFppfCoveredBySpecField Y.toSchPseudof
   rw [Substack.support_def, Set.range_nonempty_iff_nonempty] at h
   exact Substack.isFiberwiseEquiv_ι_iff.1 (hY.isFiberwiseEquiv hW h)
 
-/-- Let `Y` be a stack which is fppf covered by the spectrum of a field, and let `W` be a substack of
-`X` whose inclusion is a monomorphism. If a morphism `f : Y ⟶ X` sends a point of `Y` into the
-support of `W`, then all the values of `f` belong to `W`. So `f` factors through `W` (`Substack.exists_comp_ι_iso_iff`). -/
+/-- Let `Y` be a stack which is fppf covered by the spectrum of a field, and let `W` be a substack
+of `X` whose inclusion is a monomorphism. If a morphism `f : Y ⟶ X` sends a point of `Y` into the
+support of `W`, then all the values of `f` belong to `W`. So `f` factors through `W`
+(`Substack.exists_comp_ι_iso_iff`). -/
 theorem comap_eq_top (hY : IsFppfCoveredBySpecField Y.toSchPseudofunctor) (f : Y.Hom X)
     {W : Substack X} (hW : W.ι.IsMonomorphism) {y : Y.toSchPseudofunctor.pointSet}
     (hy : pointSetMap f y ∈ W.support) : W.comap f = ⊤ :=
