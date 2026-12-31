@@ -255,18 +255,6 @@ private def heckeToQuotient (hz : algebraMap GenericRing S GenericRing.z = (q : 
     (fun h ↦ by simp only [← map_mul, g_braid (.inl h)])
     (fun h ↦ by simp only [← map_mul, (commute_g_g (.inl h)).eq])
 
-/-- When `z = q - q⁻¹`, the inverse map sends each Hecke generator to the class of the
-corresponding crossing. Here `q ∈
-Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative
-`Λ`-algebra and `n` is the number of strands. The index `i : Fin (n - 1)` runs over the pairs of
-consecutive strands. -/
-@[simp]
-private theorem heckeToQuotient_T (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹)
-    (i : Fin (n - 1)) :
-    heckeToQuotient q hz (TypeAHeckeAlgebra.T q i) =
-      (heckeIdeal S n).ringCon.mkₐ S (g i) :=
-  TypeAHeckeAlgebra.lift_T _ _ _ _ i
-
 /-- When `z = q - q⁻¹`, the Hecke quotient map, descended to the quotient by the ideal of cap-cups.
 Here `q ∈ Sˣ` and
 `hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative `Λ`-algebra
@@ -274,17 +262,6 @@ and `n` is the number of strands. This supplies the forward direction of the iso
 private def quotientToHecke (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     (heckeIdeal S n).ringCon.Quotient →ₐ[S] TypeAHeckeAlgebra S q n :=
   (heckeIdeal S n).ringCon.liftₐ (toHecke q hz) (heckeIdeal_ringCon_le_ker q hz)
-
-/-- When `z = q - q⁻¹`, the descended map sends the class of an element to its image under
-`toHecke`. Here `q ∈ Sˣ` and
-`hz` says that the image in `S` of `GenericRing.z` is `q - q⁻¹`; `S` is a commutative `Λ`-algebra
-and `n` is the number of strands. The element `x` represents its class in the quotient. -/
-@[simp]
-private theorem quotientToHecke_mk (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹)
-    (x : BMWAlgebra S n) :
-    quotientToHecke q hz ((x : BMWAlgebra S n) : (heckeIdeal S n).ringCon.Quotient) =
-      toHecke q hz x :=
-  RingCon.liftₐ_mk _ _ _ x
 
 /-- **When `z = q - q⁻¹`, the quotient of `BW_n(S)` by the ideal of cap-cups is the type-A Hecke
 algebra.** Here `q ∈
@@ -295,14 +272,16 @@ def quotientHeckeIdealEquiv
     (heckeIdeal S n).ringCon.Quotient ≃ₐ[S] TypeAHeckeAlgebra S q n :=
   AlgEquiv.ofAlgHom (quotientToHecke q hz) (heckeToQuotient q hz)
     (TypeAHeckeAlgebra.hom_ext fun i ↦ by
-      simp only [AlgHom.comp_apply, AlgHom.id_apply, RingCon.mkₐ_apply, heckeToQuotient_T,
-        quotientToHecke_mk,
+      simp only [AlgHom.comp_apply, AlgHom.id_apply, RingCon.mkₐ_apply, heckeToQuotient,
+        quotientToHecke, TypeAHeckeAlgebra.lift_T,
+        RingCon.liftₐ_mk,
         toHecke_g])
     (RingCon.Quotient.hom_extₐ <| hom_ext
       (fun i ↦ by
-        simp only [AlgHom.comp_apply, AlgHom.id_apply, RingCon.mkₐ_apply, quotientToHecke_mk,
+        simp only [AlgHom.comp_apply, AlgHom.id_apply, RingCon.mkₐ_apply, quotientToHecke,
+          heckeToQuotient, RingCon.liftₐ_mk,
           toHecke_g,
-          heckeToQuotient_T])
+          TypeAHeckeAlgebra.lift_T])
       fun i ↦ by
         simp only [AlgHom.comp_apply, RingCon.mkₐ_apply, heckeIdeal_mk_e_eq_zero, map_zero])
 
@@ -315,7 +294,7 @@ theorem quotientHeckeIdealEquiv_mk
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) (x : BMWAlgebra S n) :
     quotientHeckeIdealEquiv q hz ((x : BMWAlgebra S n) : (heckeIdeal S n).ringCon.Quotient) =
       toHecke q hz x :=
-  quotientToHecke_mk q hz x
+  RingCon.liftₐ_mk _ _ _ x
 
 /-- When `z = q - q⁻¹`, the inverse isomorphism sends each Hecke generator to the class of the
 corresponding crossing.
@@ -327,7 +306,7 @@ theorem quotientHeckeIdealEquiv_symm_T
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) (i : Fin (n - 1)) :
     (quotientHeckeIdealEquiv (n := n) q hz).symm (TypeAHeckeAlgebra.T q i) =
       (heckeIdeal S n).ringCon.mkₐ S (g i) :=
-  heckeToQuotient_T q hz i
+  TypeAHeckeAlgebra.lift_T _ _ _ _ i
 
 /-- **When `z = q - q⁻¹`, the kernel of the Hecke quotient map is the ideal of cap-cups.** Here `q
 ∈ Sˣ` and `hz` says
