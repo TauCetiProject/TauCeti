@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.Topology.Instances.Real.Lemmas
-public import Mathlib.Topology.Sequences
+public import TauCeti.Topology.Sequences
 
 /-!
 # Adjoining limit points to a space
@@ -33,9 +33,7 @@ that it contains the interiors of its members, then
 * the space is compact if there are finitely many new points and removing from `M` an open member of
   each `N i` always leaves a compact set (`TauCeti.AdjoinPoints.compactSpace`). For
   pseudometrizable `M` this holds if every sequence in `M` has a subsequence that converges in `M`
-  or along one of the `N i` (`TauCeti.AdjoinPoints.compactSpace_of_forall_exists_subseq`), and then
-  the `N i` together are the filter `cocompact` if they are disjoint from the neighbourhood filters
-  of `M` (`TauCeti.AdjoinPoints.iSup_eq_cocompact_of_forall_exists_subseq`);
+  or along one of the `N i` (`TauCeti.AdjoinPoints.compactSpace_of_forall_exists_subseq`);
 * if the space is Hausdorff and `N i` is the filter of the sets containing the end of an injective
   continuous ray `(a, ∞) → M`, the `i`-th new point has a neighbourhood homeomorphic to `[0, 1)`,
   with the new point at `0` (`TauCeti.AdjoinPoints.exists_homeomorph_Ico_of_map_atTop_eq`).
@@ -192,45 +190,15 @@ theorem compactSpace [Finite ι]
       exact mem_biUnion (by simp [Finset.mem_coe.1 hj]) hmj
   · exact mem_biUnion (by simp) (hk i)
 
-section Sequences
-
-variable [TopologicalSpace.PseudoMetrizableSpace M]
-  (hseq : ∀ w : ℕ → M, ∃ φ : ℕ → ℕ, StrictMono φ ∧
-    ((∃ m, Tendsto (w ∘ φ) atTop (𝓝 m)) ∨ ∃ i, Tendsto (w ∘ φ) atTop (N i)))
-include hseq
-
-/-- If every sequence in `M` has a subsequence that converges in `M` or along one of the filters
-`N i`, the complement of an open set that belongs to every `N i` is compact. -/
-private theorem isCompact_compl_of_forall_mem {U : Set M} (hU : IsOpen U) (hUN : ∀ i, U ∈ N i) :
-    IsCompact Uᶜ := by
-  refine IsSeqCompact.isCompact fun w hw ↦ ?_
-  obtain ⟨φ, hφ, ⟨m, hm⟩ | ⟨i, hi⟩⟩ := hseq w
-  · exact ⟨m, hU.isClosed_compl.mem_of_tendsto hm (.of_forall fun n ↦ hw (φ n)), φ, hφ, hm⟩
-  · obtain ⟨n, hn⟩ := (hi.eventually (hUN i)).exists
-    exact absurd hn (hw (φ n))
-
 /-- **Sequential criterion for compactness.** The space is compact if `M` is pseudometrizable, there
 are finitely many new points, and every sequence in `M` has a subsequence that converges in `M` or
 along one of the filters `N i`. -/
-theorem compactSpace_of_forall_exists_subseq [Finite ι] : CompactSpace (AdjoinPoints N) :=
-  compactSpace fun U hUo hU ↦ isCompact_compl_of_forall_mem hseq (isOpen_iUnion hUo)
+theorem compactSpace_of_forall_exists_subseq [TopologicalSpace.PseudoMetrizableSpace M] [Finite ι]
+    (hseq : ∀ w : ℕ → M, ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ((∃ m, Tendsto (w ∘ φ) atTop (𝓝 m)) ∨ ∃ i, Tendsto (w ∘ φ) atTop (N i))) :
+    CompactSpace (AdjoinPoints N) :=
+  compactSpace fun U hUo hU ↦ isCompact_compl_of_forall_exists_subseq hseq (isOpen_iUnion hUo)
     fun i ↦ mem_of_superset (hU i) (subset_iUnion U i)
-
-/-- **The filters `N i` are the ends of `M`.** Let `M` be pseudometrizable, let each `N i` contain
-the interiors of its members and be disjoint from the neighbourhood filters of `M`, and suppose that
-every sequence in `M` has a subsequence that converges in `M` or along one of the `N i`. Then a set
-contains the complement of a compact subset of `M` if and only if it belongs to every `N i`. -/
-theorem iSup_eq_cocompact_of_forall_exists_subseq (hN : ∀ i, ∀ s ∈ N i, interior s ∈ N i)
-    (hnhds : ∀ i m, Disjoint (N i) (𝓝 m)) : ⨆ i, N i = cocompact M := by
-  refine le_antisymm (iSup_le fun i ↦ ?_) fun S hS ↦ mem_cocompact.2 ⟨(interior S)ᶜ,
-    isCompact_compl_of_forall_mem hseq isOpen_interior fun i ↦ hN i S (mem_iSup.1 hS i),
-    by simpa using interior_subset⟩
-  refine fun S hS ↦ ?_
-  obtain ⟨C, hC, hCS⟩ := mem_cocompact.1 hS
-  exact mem_of_superset (disjoint_principal_left.1 ((hC.disjoint_nhdsSet_left.2 fun m _ ↦
-    (hnhds i m).symm).mono_left principal_le_nhdsSet)) hCS
-
-end Sequences
 
 /-- A local model of `M` at `m` is one of the larger space. -/
 theorem exists_nhds_homeomorph_of_chartedSpace {E : Type*} [TopologicalSpace E] [ChartedSpace E M]

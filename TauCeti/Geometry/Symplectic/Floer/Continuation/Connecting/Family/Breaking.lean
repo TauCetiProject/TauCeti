@@ -40,8 +40,11 @@ matrix of the path is a chain homotopy between two continuation maps.
   solution `(p, v)`, solutions `(p_i, w_i)` converge to it if `p_i → p`, and `w_i → v` and
   `w_i(· + (σ_i, 0)) → g` on compact sets for some shifts `σ_i → -∞`
   (`TauCeti.SymplecticForm.tendsto_cylinderFamilyBreakingFilter_inl`). For a trajectory at `+∞` the
-  shifts tend to `∞` (`TauCeti.SymplecticForm.tendsto_cylinderFamilyBreakingFilter_inr`). Its sets
-  are described by `TauCeti.SymplecticForm.mem_cylinderFamilyBreakingFilter_inl_iff` and
+  shifts tend to `∞` (`TauCeti.SymplecticForm.tendsto_cylinderFamilyBreakingFilter_inr`). The
+  filter is described in terms of any representative of the trajectory
+  (`TauCeti.SymplecticForm.cylinderFamilyBreakingFilter_inl`,
+  `TauCeti.SymplecticForm.cylinderFamilyBreakingFilter_inr`), its sets are described by
+  `TauCeti.SymplecticForm.mem_cylinderFamilyBreakingFilter_inl_iff` and
   `TauCeti.SymplecticForm.mem_cylinderFamilyBreakingFilter_inr_iff`, and every once-broken solution
   has one of the two forms (`TauCeti.SymplecticForm.BrokenCylinderFamilySpace.induction`).
 * **Compactness.** Every sequence of solutions from `x` to `z` has a subsequence that converges in
@@ -98,12 +101,36 @@ once-broken solution** `b`. Let `(p, v)` be the solution component of `b` and `g
 of its connecting trajectory. It is the filter `TauCeti.SymplecticForm.onceBrokenFilter` for the
 space `P × C(ℝ × ℝ, V)`: it describes the solutions `(p', w)` with `p'` close to `p`, with `w` close
 to `v` on compact sets, and with a translate of `w` close to `g` there, by a shift near `-∞` if `g`
-is a trajectory of `(H₋, J₋)`, and near `+∞` if it is one of `(H₊, J₊)`. -/
+is a trajectory of `(H₋, J₋)`, and near `+∞` if it is one of `(H₊, J₊)`. The choice of `g` does not
+matter, by `TauCeti.SymplecticForm.cylinderFamilyBreakingFilter_inl` and
+`TauCeti.SymplecticForm.cylinderFamilyBreakingFilter_inr`. -/
 noncomputable def cylinderFamilyBreakingFilter :
     ω.BrokenCylinderFamilySpace J Ks Kt C Jm Jp x z →
       Filter (ω.connectingCylinderFamilySpace J Ks Kt C B x z) :=
   onceBrokenFilter (fun _ _ v ↦ (connectingCylinderFamilySpaceEquiv.symm v).val) Prod.snd
     Subtype.val
+
+/-- The filter of a solution of a family broken at an orbit `y` of `H₋`, in terms of any
+representative `g` of the class of the connecting trajectory. -/
+theorem cylinderFamilyBreakingFilter_inl (y : {y : ω.periodicOrbitsIn Hm B // y ≠ x})
+    (g : ω.connectingTrajectorySpace Hm Jm B x y.val)
+    (v : ω.connectingCylinderFamilySpace J Ks Kt C B y.val z) :
+    cylinderFamilyBreakingFilter (Jp := Jp)
+        (.inl ⟨y, Quotient.mk _ g, connectingCylinderFamilySpaceEquiv v⟩) =
+      comap Subtype.val (𝓝 v.val) ⊓ comap (Prod.snd ∘ Subtype.val)
+        ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atBot g.val) := by
+  rw [cylinderFamilyBreakingFilter, onceBrokenFilter_inl, Equiv.symm_apply_apply]
+
+/-- The filter of a solution of a family broken at an orbit `y` of `H₊`, in terms of any
+representative `g` of the class of the connecting trajectory. -/
+theorem cylinderFamilyBreakingFilter_inr (y : {y : ω.periodicOrbitsIn Hp B // y ≠ z})
+    (v : ω.connectingCylinderFamilySpace J Ks Kt C B x y.val)
+    (g : ω.connectingTrajectorySpace Hp Jp B y.val z) :
+    cylinderFamilyBreakingFilter (Jm := Jm)
+        (.inr ⟨y, connectingCylinderFamilySpaceEquiv v, Quotient.mk _ g⟩) =
+      comap Subtype.val (𝓝 v.val) ⊓ comap (Prod.snd ∘ Subtype.val)
+        ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atTop g.val) := by
+  rw [cylinderFamilyBreakingFilter, onceBrokenFilter_inr, Equiv.symm_apply_apply]
 
 /-- **The solutions close to breaking at `-∞`.** A set of solutions of the family from `x` to `z`
 belongs to the filter of the solution broken into the trajectory `g` of `(H₋, J₋)` and the solution
@@ -266,11 +293,11 @@ theorem disjoint_cylinderFamilyBreakingFilter
   · rintro ⟨⟨y, y'⟩, v⟩ ⟨⟨w, w'⟩, v'⟩ h
     cases prodMk_eq_prodMk_of_val_eq h
     exact congrArg _ (connectingCylinderFamilySpaceEquiv.symm.injective (Subtype.ext h))
-  · exact mk_eq_mk_of_tendsto_passingFilter_atBot (fun u ↦ hcyl _ (hp u))
+  · exact ConnectingModuliSpace.mk_eq_mk_of_tendsto_passingFilter_atBot (fun u ↦ hcyl _ (hp u))
       (fun u ↦ hH.contDiff_slice (hCO (hp u))) (fun u ↦ hJ _ (hp u)) (fun u ↦ hHper _ (hp u)) hB
       (fun u ↦ hJt _ (hp u)) (fun u ↦ hE _ (hp u) (hu u)) (fun _ _ _ ↦ rfl) hy
       (fun u ↦ (mem_connectingCylinderSet.1 (hu u)).2.1) hg hg'
-  · exact mk_eq_mk_of_tendsto_passingFilter_atTop (fun u ↦ hcyl _ (hp u))
+  · exact ConnectingModuliSpace.mk_eq_mk_of_tendsto_passingFilter_atTop (fun u ↦ hcyl _ (hp u))
       (fun u ↦ hH.contDiff_slice (hCO (hp u))) (fun u ↦ hJ _ (hp u)) (fun u ↦ hHper _ (hp u)) hB
       (fun u ↦ hJt _ (hp u)) (fun u ↦ hE _ (hp u) (hu u)) hy
       (fun u ↦ (mem_connectingCylinderSet.1 (hu u)).2.2) hg hg'
@@ -365,18 +392,14 @@ theorem exists_subseq_tendsto_nhds_or_cylinderFamilyBreakingFilter {x : ω.perio
       v' ∈ ω.connectingCylinderFamilySpace J (fun _ _ _ ↦ 0) H C B xm xp :=
     mem_connectingCylinderFamilySpace.2 ⟨hp₀, mem_connectingCylinderSpace.2
       (mem_connectingCylinderSet.2 ⟨⟨E, hv⟩, hm, hp⟩)⟩
-  refine ⟨φ, hφ, ?_⟩
-  obtain ⟨hm, hp, -⟩ | ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, -⟩, hm, hp⟩ |
-    ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, -⟩, hm, hp⟩ := h
-  · exact .inl ⟨⟨v', hmem hm hp⟩, tendsto_subtype_rng.2 hlim'⟩
-  · refine .inr (exists_tendsto_onceBrokenFilter_of_isConnectingTrajectory_atBot hB.isClosed hy
-      (by rintro rfl; linarith) hg hσ hconv hlim' ?_)
-    rintro y rfl
-    exact ⟨connectingCylinderFamilySpaceEquiv ⟨v', hmem hm hp⟩, by rw [Equiv.symm_apply_apply]⟩
-  · refine .inr (exists_tendsto_onceBrokenFilter_of_isConnectingTrajectory_atTop hB.isClosed hy
-      (by rintro rfl; linarith) hg hσ hconv hlim' ?_)
-    rintro y rfl
-    exact ⟨connectingCylinderFamilySpaceEquiv ⟨v', hmem hm hp⟩, by rw [Equiv.symm_apply_apply]⟩
+  refine ⟨φ, hφ, exists_tendsto_nhds_or_onceBrokenFilter hB.isClosed .subtypeVal
+    (fun s ↦ ⟨_, rfl⟩) hlim' (fun y y' hm hp ↦
+      ⟨connectingCylinderFamilySpaceEquiv ⟨v', hmem hm hp⟩, by rw [Equiv.symm_apply_apply]⟩) ?_⟩
+  exact h.imp (fun h ↦ ⟨h.1, h.2.1⟩) <| Or.imp
+    (fun ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, _⟩, hm, hp⟩ ↦
+      ⟨y, hy, by rintro rfl; linarith, ⟨σ, g, hσ, hg, hconv⟩, hm, hp⟩)
+    fun ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, _⟩, hm, hp⟩ ↦
+      ⟨y, hy, by rintro rfl; linarith, ⟨σ, g, hσ, hg, hconv⟩, hm, hp⟩
 
 /-- **The ends of the one-dimensional moduli spaces of a family.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_subseq_tendsto_nhds_or_cylinderFamilyBreakingFilter`, a set of
@@ -388,7 +411,7 @@ theorem iSup_cylinderFamilyBreakingFilter_eq_cocompact {x : ω.periodicOrbitsIn 
     ⨆ b : ω.BrokenCylinderFamilySpace J (fun _ _ _ ↦ 0) H C Jm Jp x z,
         cylinderFamilyBreakingFilter b =
       cocompact (ω.connectingCylinderFamilySpace J (fun _ _ _ ↦ 0) H C B x z) :=
-  AdjoinPoints.iSup_eq_cocompact_of_forall_exists_subseq
+  iSup_eq_cocompact_of_forall_exists_subseq
     (exists_subseq_tendsto_nhds_or_cylinderFamilyBreakingFilter hω hO hC hCO hcyl hH hJ hHper hJper
       hB hJc hLm hLp hndm hndp hreg hregm hregp h)
     (fun _ _ ↦ interior_mem_cylinderFamilyBreakingFilter)

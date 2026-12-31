@@ -275,11 +275,11 @@ theorem disjoint_cylinderBreakingFilter
   · rintro ⟨⟨y, y'⟩, v⟩ ⟨⟨w, w'⟩, v'⟩ h
     cases prodMk_eq_prodMk_of_coe_eq h
     exact congrArg _ (connectingCylinderSpaceEquiv.symm.injective (Subtype.ext h))
-  · exact mk_eq_mk_of_tendsto_passingFilter_atBot (fun _ ↦ hcyl) (fun _ ↦ hH) (fun _ ↦ hJ)
-      (fun _ ↦ hHper) hB (fun _ ↦ hJt) (fun u ↦ hE (hmem u)) (fun _ _ _ ↦ rfl) hy
+  · exact ConnectingModuliSpace.mk_eq_mk_of_tendsto_passingFilter_atBot (fun _ ↦ hcyl) (fun _ ↦ hH)
+      (fun _ ↦ hJ) (fun _ ↦ hHper) hB (fun _ ↦ hJt) (fun u ↦ hE (hmem u)) (fun _ _ _ ↦ rfl) hy
       (fun u ↦ (mem_connectingCylinderSet.1 (hmem u)).2.1) hg hg'
-  · exact mk_eq_mk_of_tendsto_passingFilter_atTop (fun _ ↦ hcyl) (fun _ ↦ hH) (fun _ ↦ hJ)
-      (fun _ ↦ hHper) hB (fun _ ↦ hJt) (fun u ↦ hE (hmem u)) hy
+  · exact ConnectingModuliSpace.mk_eq_mk_of_tendsto_passingFilter_atTop (fun _ ↦ hcyl) (fun _ ↦ hH)
+      (fun _ ↦ hJ) (fun _ ↦ hHper) hB (fun _ ↦ hJt) (fun u ↦ hE (hmem u)) hy
       (fun u ↦ (mem_connectingCylinderSet.1 (hmem u)).2.2) hg hg'
 
 /-- **The compactified space of continuation cylinders is Hausdorff.** Let `H` be a smooth homotopy
@@ -368,18 +368,14 @@ theorem exists_subseq_tendsto_nhds_or_cylinderBreakingFilter {x : ω.periodicOrb
       (hp : TendstoUniformly (fun s t ↦ v (s, t)) xp atTop) :
       v' ∈ ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B xm xp :=
     mem_connectingCylinderSpace.2 (mem_connectingCylinderSet.2 ⟨⟨E, hv⟩, hm, hp⟩)
-  refine ⟨φ, hφ, ?_⟩
-  obtain ⟨hm, hp, -⟩ | ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, -⟩, hm, hp⟩ |
-    ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, -⟩, hm, hp⟩ := h
-  · exact .inl ⟨⟨v', hmem hm hp⟩, tendsto_subtype_rng.2 hlim'⟩
-  · refine .inr (exists_tendsto_onceBrokenFilter_of_isConnectingTrajectory_atBot hB.isClosed hy
-      (by rintro rfl; linarith) hg hσ hconv hlim' ?_)
-    rintro y rfl
-    exact ⟨connectingCylinderSpaceEquiv ⟨v', hmem hm hp⟩, by rw [Equiv.symm_apply_apply]⟩
-  · refine .inr (exists_tendsto_onceBrokenFilter_of_isConnectingTrajectory_atTop hB.isClosed hy
-      (by rintro rfl; linarith) hg hσ hconv hlim' ?_)
-    rintro y rfl
-    exact ⟨connectingCylinderSpaceEquiv ⟨v', hmem hm hp⟩, by rw [Equiv.symm_apply_apply]⟩
+  refine ⟨φ, hφ, exists_tendsto_nhds_or_onceBrokenFilter hB.isClosed .subtypeVal
+    (fun s ↦ ⟨_, rfl⟩) hlim' (fun y y' hm hp ↦ ⟨connectingCylinderSpaceEquiv ⟨v', hmem hm hp⟩,
+      by rw [Equiv.symm_apply_apply]⟩) ?_⟩
+  exact h.imp (fun h ↦ ⟨h.1, h.2.1⟩) <| Or.imp
+    (fun ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, _⟩, hm, hp⟩ ↦
+      ⟨y, hy, by rintro rfl; linarith, ⟨σ, g, hσ, hg, hconv⟩, hm, hp⟩)
+    fun ⟨y, hy, hidx, ⟨σ, g, hσ, hg, hconv, _⟩, hm, hp⟩ ↦
+      ⟨y, hy, by rintro rfl; linarith, ⟨σ, g, hσ, hg, hconv⟩, hm, hp⟩
 
 /-- **The ends of the moduli space of continuation cylinders of index one.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_subseq_tendsto_nhds_or_cylinderBreakingFilter`, a set of Floer
@@ -390,7 +386,7 @@ theorem iSup_cylinderBreakingFilter_eq_cocompact {x : ω.periodicOrbitsIn Hm B}
     {z : ω.periodicOrbitsIn Hp B} (h : floerDegree hHp z = floerDegree hHm x + 1) :
     ⨆ b : ω.BrokenCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z, cylinderBreakingFilter b =
       cocompact (ω.connectingCylinderSpace J (fun _ _ ↦ 0) H B x z) :=
-  AdjoinPoints.iSup_eq_cocompact_of_forall_exists_subseq
+  iSup_eq_cocompact_of_forall_exists_subseq
     (exists_subseq_tendsto_nhds_or_cylinderBreakingFilter hω hcyl hH hJ hHper hJper hB hJc hLm hLp
       hndm hndp hreg hregm hregp h) (fun _ _ ↦ interior_mem_cylinderBreakingFilter)
     fun b u ↦ (disjoint_nhds_cylinderBreakingFilter u b).symm

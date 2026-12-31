@@ -22,8 +22,10 @@ The space `TauCeti.SymplecticForm.connectingCylinderFamilySpace` of these pairs 
 (`TauCeti.SymplecticForm.connectingCylinderFamilySpaceEquiv`). A solution determines its ends
 (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCylinderFamilySpace`).
 
-For a path of data, `P = ℝ` and `C = [0, 1]`, the one-dimensional spaces of solutions show that the
-continuation maps of the data at `0` and at `1` are chain homotopic.
+For a path of data, `P = ℝ` and `C = [0, 1]`, these spaces are expected to be one-manifolds whose
+boundary points are counted in `TauCeti.Geometry.Symplectic.Floer.Continuation.ChainMap.Homotopy`.
+Their evenness, under an a priori bound on `B`, would make the continuation maps of the data at `0`
+and at `1` chain homotopic.
 
 ## References
 
