@@ -513,6 +513,7 @@ theorem range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem {X 
       Q]
     exact (Submodule.Quotient.mk_eq_zero _).2 (hS p q h a b)
   rintro _ ⟨x, rfl⟩
+  -- the value of `Q` at `y` is by definition the class of `y` in the quotient by `S`
   exact (Submodule.Quotient.mk_eq_zero _).1 (ConcreteCategory.congr_hom hQ x)
 
 /-- **Cross products span the homology of a product when the Künneth map is onto**: with

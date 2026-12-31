@@ -613,6 +613,7 @@ theorem eq_top_of_forall_torOneMk_mem [IsDomain R] [IsPrincipalIdealRing R] {T :
   have hker : LinearMap.range ι ≤
       LinearMap.ker ((Projective.kernelShortComplex N).f.hom.lTensor M) := by
     rintro _ ⟨x, rfl⟩
+    rw [LinearMap.mem_ker, ← ModuleCat.hom_whiskerLeft]
     exact ConcreteCategory.congr_hom (show ((hP.torOneIsoKernel M).hom ≫ kernel.ι _) ≫
       (M ◁ (Projective.kernelShortComplex N).f) = 0 by simp) x
   rw [← top_le_iff, ← comap_map_eq_of_injective hι S, ← map_le_iff_le_comap, Submodule.map_top]

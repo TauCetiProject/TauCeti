@@ -363,6 +363,7 @@ theorem eq_top_of_forall_singularHomologyCross_mem_of_forall_singularHomologyBoc
         (q + 1) q rfl y⟩ := Subtype.ext hy.symm
       rw [hu, hv, ← Submodule.smul_mem_iff' _ ((-1 : ℤˣ) ^ p), ← key]
       exact Submodule.mem_map_of_mem (hbock t ht ht' p q h x y)
+    -- the value of `Q` at `y` is by definition the class of `y` in the quotient by `S'`
     exact (Submodule.Quotient.mk_eq_zero _).2 hz
   exact S'.ker_mkQ.symm.trans (LinearMap.ker_eq_top.2 (congrArg ModuleCat.Hom.hom hQ))
 
