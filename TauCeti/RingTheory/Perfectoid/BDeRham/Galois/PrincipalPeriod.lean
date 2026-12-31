@@ -11,30 +11,36 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Invariants
 /-!
 # The untwisted period `t′ = t / π_t` of `B_dR⁺`
 
-Let `K` be a field between `ℚ_p` and `PadicAlgCl p` and let `G_K = Gal(PadicAlgCl p / K)`. The
+Let `K` be a field between `ℚ_p` and `PadicAlgCl p` and let `G_K = Gal(PadicAlgCl p / K)`. Let
+`ε` be a compatible system of `p`-power roots of unity in the tilt, so that `ε.untilt = 1`. The
 period `t = log [ε]` of `B_dR⁺` satisfies `σ(t) = χ(σ) t`, where `χ = ω χ⁽¹⁾` is the cyclotomic
 character with Teichmüller part `ω` and principal part `χ⁽¹⁾`. A cyclotomic correction
 `π = π_t ∈ PadicAlgCl p` (`TauCeti.IsCyclotomicCorrection`), with `σ(π) = ω(σ) π`, removes the
 Teichmüller part: the period `t′ = t / π_t` satisfies
 
-`σ(t′) = χ⁽¹⁾(σ) t′`,
+`σ(t′) = χ⁽¹⁾(σ) t′`.
 
-so the subgroup of `G_K` fixing `t′` is the kernel `G_{K_∞}` of `χ⁽¹⁾`. Since `π_t` is a unit of
+This transformation law needs only `ε.untilt = 1`. When `ε` is moreover a primitive system
+(`PreTilt.IsPrimitiveRootSystem`), so that `t ≠ 0`, the subgroup of `G_K` fixing `t′` is the
+kernel of `χ⁽¹⁾` (`TauCeti.ker_padicAlgClCyclotomicPrincipalCharacter` describes it as the
+subgroup fixing `TauCeti.cyclotomicZpExtension p K (PadicAlgCl p)`), and since `π_t` is a unit of
 `B_dR⁺`, the period `t′` is again a uniformizer of `B_dR⁺` generating the kernel of `θ`.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.smul_bDeRhamLogarithm_mul_inv`: `σ(t / π_t) = χ⁽¹⁾(σ) (t / π_t)`.
-* `TauCeti.PadicComplexInt.smul_bDeRhamLogarithm_mul_inv_eq_iff`: `σ` fixes `t / π_t` if and only
-  if `χ⁽¹⁾(σ) = 1`.
-* `TauCeti.PadicComplexInt.irreducible_bDeRhamLogarithm_mul_inv` and
-  `TauCeti.PadicComplexInt.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm_mul_inv`:
-  `t / π` is a uniformizer of `B_dR⁺` generating `ker θ`, for every nonzero `π ∈ PadicAlgCl p`.
+* `TauCeti.PadicComplexInt.smul_bDeRhamLogarithm_mul_toBDeRhamPlus_inv`:
+  `σ(t / π_t) = χ⁽¹⁾(σ) (t / π_t)`.
+* `TauCeti.PadicComplexInt.smul_bDeRhamLogarithm_mul_toBDeRhamPlus_inv_eq_iff`: for primitive
+  `ε`, `σ` fixes `t / π_t` if and only if `χ⁽¹⁾(σ) = 1`.
+* `TauCeti.PadicComplexInt.irreducible_bDeRhamLogarithm_mul_toBDeRhamPlus_inv` and
+  `PadicComplexInt.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm_mul_toBDeRhamPlus_inv`:
+  for primitive `ε`, `t / π` is a uniformizer of `B_dR⁺` generating `ker θ`, for every nonzero
+  `π ∈ PadicAlgCl p`.
 
 ## References
 
-* J.-M. Fontaine, *Arithmétique des représentations galoisiennes p-adiques*, Astérisque 295
-  (2004), §2.1, p. 296 and §2.3, p. 306.
+* J.-M. Fontaine, *Presque `C_p`-représentations*, Documenta Mathematica, Extra Volume Kato
+  (2003), 285–385, §2.1, p. 296 and §2.3, p. 306.
 -/
 
 public section
@@ -48,7 +54,7 @@ local notation "O" => 𝓞_ℂ_[p]
 /-- **The transformation law of `t′ = t / π_t`.** If `π` is a cyclotomic correction over `K`,
 then `σ ∈ Gal(PadicAlgCl p / K)` multiplies `t / π` by the principal part `χ⁽¹⁾(σ)` of the
 cyclotomic character. -/
-theorem smul_bDeRhamLogarithm_mul_inv {K : Type*} [Field K] [Algebra ℚ_[p] K]
+theorem smul_bDeRhamLogarithm_mul_toBDeRhamPlus_inv {K : Type*} [Field K] [Algebra ℚ_[p] K]
     [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] {π : PadicAlgCl p}
     (hπ : IsCyclotomicCorrection K π) {ε : PreTilt O p} (hε : ε.untilt = 1)
     (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
@@ -63,17 +69,17 @@ theorem smul_bDeRhamLogarithm_mul_inv {K : Type*} [Field K] [Algebra ℚ_[p] K]
     rw [← map_mul, mul_inv_cancel₀ ((map_ne_zero _).2 <| PadicInt.coe_ne_zero.2 (Units.ne_zero _)),
       map_one]
   have hχ := congrArg (fun u : ℤ_[p]ˣ ↦ ((u : ℤ_[p]) : ℚ_[p]))
-    (padicAlgClCyclotomicTeichmullerCharacter_mul_padicAlgClCyclotomicPrincipalCharacter σ)
+    σ.padicAlgClCyclotomicTeichmullerCharacter_mul_padicAlgClCyclotomicPrincipalCharacter
   simp only [Units.val_mul, PadicInt.coe_mul, padicAlgClContinuousCyclotomicCharacter_apply] at hχ
   rw [smul_mul', smul_bDeRhamLogarithm, PadicAlgCl.smul_toBDeRhamPlus, map_inv₀, hπ.apply_eq σ,
     ← hχ, mul_inv, map_mul, map_mul, map_mul]
   linear_combination (T (c (padicAlgClCyclotomicPrincipalCharacter p K σ)) *
     PreTilt.bDeRhamLogarithm ε hε * T π⁻¹) * ha
 
-/-- **The stabilizer of `t′ = t / π_t`.** If `π` is a cyclotomic correction over `K`, then
-`σ ∈ Gal(PadicAlgCl p / K)` fixes `t / π` if and only if `χ⁽¹⁾(σ) = 1`, that is, if and only if
-`σ` lies in the subgroup `G_{K_∞}` fixing the cyclotomic `ℤ_p`-extension of `K`. -/
-theorem smul_bDeRhamLogarithm_mul_inv_eq_iff {K : Type*} [Field K] [Algebra ℚ_[p] K]
+/-- **The stabilizer of `t′ = t / π_t`.** Let `ε` be a primitive compatible system of `p`-power
+roots of unity and let `π` be a cyclotomic correction over `K`. Then `σ ∈ Gal(PadicAlgCl p / K)`
+fixes `t / π` if and only if `χ⁽¹⁾(σ) = 1`. -/
+theorem smul_bDeRhamLogarithm_mul_toBDeRhamPlus_inv_eq_iff {K : Type*} [Field K] [Algebra ℚ_[p] K]
     [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] {π : PadicAlgCl p}
     (hπ : IsCyclotomicCorrection K π) {ε : PreTilt O p} (hε : ε.IsPrimitiveRootSystem)
     (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
@@ -83,21 +89,23 @@ theorem smul_bDeRhamLogarithm_mul_inv_eq_iff {K : Type*} [Field K] [Algebra ℚ_
   have h0 : PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one * PadicAlgCl.toBDeRhamPlus p π⁻¹ ≠ 0 :=
     mul_ne_zero (irreducible_bDeRhamLogarithm hε).ne_zero
       ((map_ne_zero _).2 (inv_ne_zero hπ.ne_zero))
-  rw [smul_bDeRhamLogarithm_mul_inv hπ, mul_eq_right₀ h0, map_eq_one_iff _ (RingHom.injective _),
+  rw [smul_bDeRhamLogarithm_mul_toBDeRhamPlus_inv hπ, mul_eq_right₀ h0,
+    map_eq_one_iff _ (RingHom.injective _),
     map_eq_one_iff _ (algebraMap ℚ_[p] (PadicAlgCl p)).injective]
   rw [← PadicInt.coe_one, PadicInt.coe_inj, Units.val_eq_one]
 
-/-- For every nonzero `π ∈ PadicAlgCl p`, the period `t / π` is irreducible in `B_dR⁺`. -/
-theorem irreducible_bDeRhamLogarithm_mul_inv {ε : PreTilt O p} (hε : ε.IsPrimitiveRootSystem)
-    {π : PadicAlgCl p} (hπ : π ≠ 0) :
+/-- For a primitive compatible system `ε` of `p`-power roots of unity and every nonzero
+`π ∈ PadicAlgCl p`, the period `t / π` is irreducible in `B_dR⁺`. -/
+theorem irreducible_bDeRhamLogarithm_mul_toBDeRhamPlus_inv {ε : PreTilt O p}
+    (hε : ε.IsPrimitiveRootSystem) {π : PadicAlgCl p} (hπ : π ≠ 0) :
     Irreducible (PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one * PadicAlgCl.toBDeRhamPlus p π⁻¹) :=
   (irreducible_mul_isUnit ((isUnit_iff_ne_zero.2 (inv_ne_zero hπ)).map _)).2
     (irreducible_bDeRhamLogarithm hε)
 
-/-- For every nonzero `π ∈ PadicAlgCl p`, the period `t / π` generates the kernel of
-`θ : B_dR⁺ → ℂ_p`. -/
-theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm_mul_inv {ε : PreTilt O p}
-    (hε : ε.IsPrimitiveRootSystem) {π : PadicAlgCl p} (hπ : π ≠ 0) :
+/-- For a primitive compatible system `ε` of `p`-power roots of unity and every nonzero
+`π ∈ PadicAlgCl p`, the period `t / π` generates the kernel of `θ : B_dR⁺ → ℂ_p`. -/
+theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm_mul_toBDeRhamPlus_inv
+    {ε : PreTilt O p} (hε : ε.IsPrimitiveRootSystem) {π : PadicAlgCl p} (hπ : π ≠ 0) :
     RingHom.ker (fontaineThetaBDeRhamPlus O p) =
       Ideal.span {PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one *
         PadicAlgCl.toBDeRhamPlus p π⁻¹} := by

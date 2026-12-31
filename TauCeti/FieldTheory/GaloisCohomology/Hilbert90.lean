@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuot
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Pi
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 
@@ -236,12 +237,14 @@ theorem exists_ne_zero_forall_apply_eq_algebraMap_mul_of_isLocallyConstant {K L 
     [Field K] [Field L] [Algebra K L] [IsGalois K L] (ψ : Gal(L/K) →* Kˣ)
     (hψ : IsLocallyConstant ψ) :
     ∃ x : L, x ≠ 0 ∧ ∀ σ : Gal(L/K), σ x = algebraMap K L (ψ σ) * x := by
-  let f : Gal(L/K) →* Lˣ := (Units.map (algebraMap K L).toMonoidHom).comp ψ
+  let f : Gal(L/K) →* Lˣ := (Units.map (algebraMap K L : K →* L)).comp ψ
   have hf : IsMulCocycle₁ f := fun σ τ ↦ by
-    rw [show σ • f τ = f τ from Units.ext (σ.commutes _), map_mul, mul_comm]
+    simp only [f, MonoidHom.comp_apply, σ.smul_units_map_algebraMap, map_mul]
+    exact mul_comm _ _
   obtain ⟨x, hx⟩ := isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant hf
-    (hψ.comp (Units.map (algebraMap K L).toMonoidHom))
-  exact ⟨x, x.ne_zero, fun σ ↦ congrArg Units.val (eq_mul_of_div_eq (hx σ))⟩
+    (hψ.comp (Units.map (algebraMap K L : K →* L)))
+  refine ⟨x, x.ne_zero, fun σ ↦ ?_⟩
+  simpa [f, AlgEquiv.smul_units_def] using congrArg Units.val (eq_mul_of_div_eq (hx σ))
 
 variable (K : Type*) [Field K]
 
