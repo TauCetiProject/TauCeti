@@ -37,19 +37,23 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
 theorem integrable_exp_mul_markedShotNoise (h : IsPoissonRandomMeasure P N (r • volume.prod ν))
     (hg : Integrable g (volume.prod ν)) (hC : ∀ᵐ p ∂volume.prod ν, |g p| ≤ C) (t θ : ℝ) :
     Integrable (fun ω ↦ exp (θ * markedShotNoise g N t ω)) P := by
-  obtain ⟨hf, hb⟩ := hg.integrable_and_ae_abs_le_sub_left_mark hC r t
+  have hT := measurePreserving_sub_left_mark ν t
   rw [markedShotNoise_def]
-  exact h.integrable_exp_mul_integral hf hb θ
+  exact h.integrable_exp_mul_integral (hT.integrable_comp_of_integrable hg).smul_measure_nnreal
+    (Measure.ae_smul_measure (hT.quasiMeasurePreserving.ae hC) r) θ
 
 /-- The cumulant generating function of marked Poisson shot noise at time `t`. -/
 theorem cgf_markedShotNoise (h : IsPoissonRandomMeasure P N (r • volume.prod ν))
     (hg : Integrable g (volume.prod ν)) (hC : ∀ᵐ p ∂volume.prod ν, |g p| ≤ C) (t θ : ℝ) :
     cgf (markedShotNoise g N t) P θ =
       r * ∫ p, (exp (θ * g p) - 1) ∂(volume.prod ν) := by
-  obtain ⟨hf, hb⟩ := hg.integrable_and_ae_abs_le_sub_left_mark hC r t
+  have hT := measurePreserving_sub_left_mark ν t
+  have hf := (hT.integrable_comp_of_integrable hg).smul_measure_nnreal (c := r)
+  have hb := Measure.ae_smul_measure (hT.quasiMeasurePreserving.ae hC) r
+  rw [Function.comp_def] at hf
   rw [markedShotNoise_def, h.cgf_integral hf hb, integral_smul_nnreal_measure,
     NNReal.smul_def, smul_eq_mul]
-  exact congrArg ((r : ℝ) * ·) ((measurePreserving_sub_left_mark ν t).hasLaw.integral_comp
+  exact congrArg ((r : ℝ) * ·) (hT.hasLaw.integral_comp
     ((by fun_prop : Continuous fun y : ℝ ↦ exp (θ * y) - 1).comp_aestronglyMeasurable hg.1))
 
 /-- Positive-order derivatives of the shot-noise cumulant generating function are
@@ -59,10 +63,13 @@ theorem iteratedDeriv_cgf_markedShotNoise (h : IsPoissonRandomMeasure P N (r •
     (t : ℝ) {n : ℕ} (hn : n ≠ 0) (θ : ℝ) :
     iteratedDeriv n (cgf (markedShotNoise g N t) P) θ =
       r * ∫ p, g p ^ n * exp (θ * g p) ∂(volume.prod ν) := by
-  obtain ⟨hf, hb⟩ := hg.integrable_and_ae_abs_le_sub_left_mark hC r t
+  have hT := measurePreserving_sub_left_mark ν t
+  have hf := (hT.integrable_comp_of_integrable hg).smul_measure_nnreal (c := r)
+  have hb := Measure.ae_smul_measure (hT.quasiMeasurePreserving.ae hC) r
+  rw [Function.comp_def] at hf
   rw [markedShotNoise_def, h.iteratedDeriv_cgf_integral hf hb hn,
     integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
-  exact congrArg ((r : ℝ) * ·) ((measurePreserving_sub_left_mark ν t).hasLaw.integral_comp
+  exact congrArg ((r : ℝ) * ·) (hT.hasLaw.integral_comp
     ((by fun_prop : Continuous fun y : ℝ ↦ y ^ n * exp (θ * y)).comp_aestronglyMeasurable hg.1))
 
 /-- Campbell's formula for the cumulant of any positive order of marked Poisson shot noise. -/
