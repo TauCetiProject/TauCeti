@@ -188,8 +188,7 @@ private theorem exists_forall_commute_conj_or_natCard_eq (hV : finrank k V = 2)
     (Matrix.ProjGenLinGroup.map_injective (algebraMap k K).injective).comp e.injective
   have hφf (a : GeneralLinearGroup k V) :
       φ (QuotientGroup.mk' _ a) = Matrix.ProjGenLinGroup.mk (f a) := by simp [φ, e, f]
-  have hcard : Nat.card (P.map φ) = Nat.card P :=
-    Nat.card_congr (P.equivMapOfInjective φ hφ).symm.toEquiv
+  have hcard : Nat.card (P.map φ) = Nat.card P := card_map_of_injective hφ
   have hcardK : (Nat.card (P.map φ) : K) ≠ 0 := by
     rw [hcard, ← map_natCast (algebraMap k K)]
     exact (map_ne_zero _).mpr hH

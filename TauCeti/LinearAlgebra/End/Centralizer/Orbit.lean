@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.Topology.Separation.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Projectivization
 public import TauCeti.LinearAlgebra.End.CyclicVector
-import Mathlib.LinearAlgebra.Center
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Group.Submonoid.MulAction
