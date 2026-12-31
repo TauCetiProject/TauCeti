@@ -81,6 +81,6 @@ theorem indecomposable_and_isFinDim_iff {M : QuiverRep k (LineQuiver n)} :
   refine ⟨fun ⟨hM, hfd⟩ ↦ exists_iso_intervalRep hM hfd, ?_⟩
   rintro ⟨a, b, hab, ⟨e⟩⟩
   exact ⟨(indecomposable_intervalRep hab).of_iso e.symm,
-    (isFinDim_intervalRep k a b).of_iso e.symm⟩
+    (IsFinDim k (LineQuiver n)).prop_of_iso e.symm (isFinDim_intervalRep k a b)⟩
 
 end TauCeti.LineQuiver

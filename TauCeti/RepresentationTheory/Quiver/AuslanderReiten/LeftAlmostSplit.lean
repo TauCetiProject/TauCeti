@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Basic
 public import TauCeti.RepresentationTheory.Quiver.FiniteRepType.Basic
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts.Retract
 import TauCeti.CategoryTheory.Preadditive.Radical.Approximation
 import TauCeti.RepresentationTheory.Quiver.AuslanderReiten.Quiver
 import TauCeti.RepresentationTheory.Quiver.Representation.KrullSchmidt
@@ -63,7 +64,7 @@ theorem exists_isLeftAlmostSplit (h : IsFiniteRepType.{u, v, w, t} k Q)
     exists_jacobsonRadical_biproduct_left_factorization (k := k) Y.obj X
   let Z (j : Σ i, Fin (n i)) := X j.1
   let E : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q) :=
-    ⟨⨁ Z, isFinDim_biproduct Z (fun j ↦ hX j.1)⟩
+    ⟨⨁ Z, (IsFinDim k Q).prop_biproduct_iff.mpr fun j ↦ hX j.1⟩
   let F : Y ⟶ E := ObjectProperty.homMk f
   let I := ObjectProperty.ι (IsFinDim.{u, v, w, t} k Q)
   refine ⟨E, F, isLeftAlmostSplit_iff.mpr ⟨?_, fun W g hg ↦ ?_⟩⟩
