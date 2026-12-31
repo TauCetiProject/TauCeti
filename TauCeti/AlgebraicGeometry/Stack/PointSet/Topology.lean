@@ -58,9 +58,9 @@ quotient maps `V → |X|`, `U → |Y|` transfers the topological properties of `
 * `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct`,
   `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct_ofScheme`: étale
   charts of base changes to schemes, with points over given points of the two factors.
-* `TauCeti.AlgebraicGeometry.SchPseudofunctor.exists_isEtaleSpace_twoFiberProduct`: every point of
-  the source of a morphism representable by algebraic spaces lies on an étale chart of a base
-  change to a scheme.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct_of_point`: every
+  point of the source of a morphism representable by algebraic spaces lies on an étale chart of a
+  base change to a scheme.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isOpenQuotientMap`: a smooth atlas induces an open
   quotient map on points.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.topologicalSpace_eq_coinduced`: the topology of `|X|` is
@@ -391,7 +391,9 @@ theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_tw
     ((congrArg (pointSetOfHom · w) e.symm).trans hr₁), hr₂⟩
 
 /-- Every point of `X` lies on an étale chart of a base change of `f`. -/
-theorem exists_isEtaleSpace_twoFiberProduct (hf : IsRepresentableBySpaces f) (p : X.pointSet) :
+theorem
+    _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.exists_chart_twoFiberProduct_of_point
+    {f : X ⟶ Y} (hf : IsRepresentableBySpaces f) (p : X.pointSet) :
     ∃ (T : Scheme.{u}) (y : (ofScheme T).toSchPseudofunctor ⟶ Y) (W : Scheme.{u}) (h : W ⟶ T)
       (ψ : (ofScheme W).toSchPseudofunctor ⟶ TauCeti.Stack.twoFiberProduct.{u + 1, u} y f) (w : W),
       RepresentableProperty Spaces.IsEtaleSpace ψ ∧

@@ -361,7 +361,7 @@ theorem relDimAt_fst (hf : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace
       relDimAt f (pointSetMap (twoFiberProduct.snd.{u + 1, u} g f) r) := by
   have hf' := hf.baseChange g
   obtain ⟨T, z, W, h, ψ, w, hψ, e, rfl⟩ :=
-    exists_isEtaleSpace_twoFiberProduct hf'.isRepresentableBySpaces r
+    hf'.isRepresentableBySpaces.exists_chart_twoFiberProduct_of_point r
   -- `T ×_{Y'} (Y' ×_Y X)` is `T ×_Y X`.
   let Q := twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g f z
   have hQ : (ψ ≫ Q) ≫ twoFiberProduct.fst.{u + 1, u} (z ≫ g) f =
@@ -382,7 +382,7 @@ theorem relDimAt_fst (hf : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace
 theorem relDimAt_eq_zero_of_isEtaleSpace (hf : RepresentableProperty Spaces.IsEtaleSpace f)
     (p : X.pointSet) : relDimAt f p = 0 := by
   obtain ⟨T, y, W, h, ψ, w, hψ, e, rfl⟩ :=
-    exists_isEtaleSpace_twoFiberProduct hf.isRepresentableBySpaces p
+    hf.isRepresentableBySpaces.exists_chart_twoFiberProduct_of_point p
   have : Etale h := Spaces.IsEtaleSpace.yoneda_map_iff.1 (hf.prop_of_isEtaleSpace le_rfl hψ e)
   have h₁ := fiberDimAt_eq_relDimAt (hf.of_le fun _ _ _ h ↦ h.locallyOfFiniteTypeSpace) hψ e w
   rw [Scheme.Hom.fiberDimAt_eq_zero_of_locallyQuasiFinite] at h₁
@@ -443,7 +443,7 @@ theorem relDimAt_comp (hf : RepresentableProperty Spaces.SmoothSpace f) {g : Y �
     hf.locallyOfFiniteTypeSpace_of_smoothSpace
   -- A chart `V` of `T ×_Z Y` at the image of `p`, and a chart `W` of `V ×_Y X` at `p`.
   obtain ⟨T, z, V, h, ψ, v, hψ, e, hv⟩ :=
-    exists_isEtaleSpace_twoFiberProduct hg.isRepresentableBySpaces (pointSetMap f p)
+    hg.isRepresentableBySpaces.exists_chart_twoFiberProduct_of_point (pointSetMap f p)
   let ψ₁ := ψ ≫ twoFiberProduct.swap.{u + 1, u} z g
   have hψ₁ : RepresentableProperty Spaces.IsEtaleSpace ψ₁ := hψ.comp_of_isEquivalence _
   let q := twoFiberProduct.fst.{u + 1, u} g z
