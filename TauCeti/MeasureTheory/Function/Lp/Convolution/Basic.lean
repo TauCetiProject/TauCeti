@@ -442,19 +442,12 @@ theorem adjoint_convolutionLp {H : Type*} [NormedAddCommGroup H] [InnerProductSp
     [CompleteSpace H] (k : E → ℝ) :
     adjoint (convolutionLp (F := H) (p := 2) ENNReal.ofNat_ne_top k μ) =
       convolutionLp (p := 2) ENNReal.ofNat_ne_top (fun y ↦ k (-y)) μ := by
-  by_cases hk : Integrable k μ
-  swap
-  · rw [convolutionLp_of_not_integrable _ hk,
-      convolutionLp_of_not_integrable _ fun h ↦ hk (by simpa using h.comp_neg), map_zero]
   refine ((eq_adjoint_iff _ _).2 fun f g ↦ ?_).symm
-  rw [convolutionLp_apply _ hk, convolutionLp_apply _ hk.comp_neg, real_inner_comm,
-    ← integral_inner (integrable_smul_translateLp ENNReal.ofNat_ne_top hk.comp_neg f),
-    ← integral_inner (integrable_smul_translateLp ENNReal.ofNat_ne_top hk g),
-    ← integral_neg_eq_self]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  rw [convolutionLp_eq_kernelAverageL, convolutionLp_eq_kernelAverageL]
   -- The adjoint of translation by `y` is translation by `-y`.
-  simp only [neg_neg, real_inner_smul_right]
-  rw [real_inner_comm, ← Measure.translateLp_symm, LinearIsometryEquiv.inner_map_eq_flip]
+  simpa only [neg_neg] using inner_kernelAverageL_left (fun y ↦ k (-y)) μ _
+    (fun f ↦ (Measure.continuous_translateLp ENNReal.ofNat_ne_top f).comp continuous_neg)
+    (fun y f g ↦ by rw [LinearIsometryEquiv.inner_map_eq_flip, Measure.translateLp_symm]) f g
 
 /-- On a set `s` of finite measure, the convolution integrand `(x, y) ↦ k(y) • f(x - y)` of an
 integrable kernel `k` and an `Lᵖ` function `f` is integrable: `∫_s ‖f(x - y)‖ dx` is bounded

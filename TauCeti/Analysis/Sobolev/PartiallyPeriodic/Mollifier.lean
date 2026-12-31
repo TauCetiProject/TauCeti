@@ -297,9 +297,11 @@ theorem exists_norm_mollify_sub_le :
 
 /-- **Symmetry of the mollifiers**: for an even kernel, `⟪J_ε x, y⟫ = ⟪x, J_ε y⟫` in `Hᵏ_Λ`. -/
 theorem inner_mollify_left (hφ : ∀ y, φ (-y) = φ y) (ε : ℝ) (x y : sobolevSpace Λ k) :
-    ⟪mollify φ ε x, y⟫_ℝ = ⟪x, mollify φ ε y⟫_ℝ :=
-  inner_kernelAverageL_left hφ volume _ _ (fun t u v ↦ by
-    rw [LinearIsometryEquiv.inner_map_eq_flip, translate_symm, smul_neg, neg_neg]) x y
+    ⟪mollify φ ε x, y⟫_ℝ = ⟪x, mollify φ ε y⟫_ℝ := by
+  simpa only [mollify_eq_kernelAverageL, hφ] using inner_kernelAverageL_left φ volume
+    (fun y ↦ (translate (-(ε • y)) : sobolevSpace Λ k ≃ₗᵢ[ℝ] sobolevSpace Λ k))
+    (fun x ↦ (continuous_translate x).comp (continuous_const_smul ε).neg) (fun t u v ↦ by
+      rw [LinearIsometryEquiv.inner_map_eq_flip, translate_symm, smul_neg, neg_neg]) x y
 
 /-- For an even kernel the mollifier is self-adjoint on `Hᵏ_Λ`. -/
 theorem isSelfAdjoint_mollify (hφ : ∀ y, φ (-y) = φ y) (ε : ℝ) :

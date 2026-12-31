@@ -17,9 +17,10 @@ This file defines the average of a strongly continuous family `T` of `𝕜`-line
 normed space against a real kernel `φ`, indexed by a finite-dimensional real normed space: the
 `𝕜`-linear operator `f ↦ ∫ φ(t) • T t f dμ`. For an integrable kernel its norm is at most
 `∫ |φ|`; it commutes with continuous linear maps that intertwine the isometry families; when the
-family is rescaled to `T (c • ·)` it converges strongly to `(∫ φ) • T 0` as `c → 0`; and for an
-even kernel and a family whose adjoints are `T t† = T (-t)` it is symmetric. The family may be
-given in any type of bundled linear isometries, such as linear isometry equivalences.
+family is rescaled to `T (c • ·)` it converges strongly to `(∫ φ) • T 0` as `c → 0`; and for a
+family whose adjoints are `T t† = T (-t)` its adjoint is the average against the reflected kernel
+`φ(-·)`, so it is symmetric when `φ` is even. The family may be given in any type of bundled linear
+isometries, such as linear isometry equivalences.
 
 Averaging against a normalized smooth bump is the special case `φ = phi.normed μ` and
 `T (-·)`: it is a contraction and converges strongly to the value of the family at zero as the bump
@@ -38,8 +39,8 @@ radius shrinks to zero.
   averages.
 * `TauCeti.tendsto_kernelAverageL_comp_smul`: kernel averages of the rescaled families
   `T (c • ·)` converge strongly to `(∫ φ) • T 0` as `c → 0`.
-* `TauCeti.inner_kernelAverageL_left`: kernel averages with even kernels of families with
-  `T t† = T (-t)` are symmetric.
+* `TauCeti.inner_kernelAverageL_left`: for families with `T t† = T (-t)`, the adjoint of a kernel
+  average is the average against the reflected kernel `φ(-·)`.
 * `TauCeti.normedBumpAverageL`: normalized-bump averaging for a strongly continuous family of
   linear isometries on a normed space, the kernel average against the normalized bump
   (`TauCeti.normedBumpAverageL_eq_kernelAverageL`).
@@ -205,28 +206,33 @@ theorem tendsto_kernelAverageL_comp_smul [CompleteSpace F] (φ : E → ℝ) (μ 
   · simp only [kernelAverageL_of_not_integrable hφ, integral_undef hφ,
       zero_apply, zero_smul, tendsto_const_nhds]
 
-/-- **Symmetry of kernel averages**: for an even kernel, a reflection-invariant measure and a
-family of linear isometries of a real inner product space whose adjoints are `T t† = T (-t)`,
-`⟪K f, g⟫ = ⟪f, K g⟫` for the kernel average `K`. -/
+/-- **The adjoint of a kernel average**: for a reflection-invariant measure and a family of linear
+isometries of a real inner product space whose adjoints are `T t† = T (-t)`, the kernel averages
+`K` against `φ` and `K'` against the reflected kernel `φ(-·)` satisfy `⟪K f, g⟫ = ⟪f, K' g⟫`. In
+particular, the kernel average against an even kernel is symmetric. -/
 theorem inner_kernelAverageL_left {H 𝓗 : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    [FunLike 𝓗 H H] [LinearIsometryClass 𝓗 ℝ H H] {φ : E → ℝ}
-    (hφ : ∀ t, φ (-t) = φ t) (μ : Measure E) [μ.IsNegInvariant] (T : E → 𝓗)
+    [FunLike 𝓗 H H] [LinearIsometryClass 𝓗 ℝ H H]
+    (φ : E → ℝ) (μ : Measure E) [μ.IsNegInvariant] (T : E → 𝓗)
     (hT : ∀ f, Continuous fun t ↦ T t f) (hTadj : ∀ t f g, ⟪T t f, g⟫_ℝ = ⟪f, T (-t) g⟫_ℝ)
-    (f g : H) : ⟪kernelAverageL φ μ T hT f, g⟫_ℝ = ⟪f, kernelAverageL φ μ T hT g⟫_ℝ := by
+    (f g : H) :
+    ⟪kernelAverageL φ μ T hT f, g⟫_ℝ = ⟪f, kernelAverageL (fun t ↦ φ (-t)) μ T hT g⟫_ℝ := by
   by_cases hi : Integrable φ μ
   swap
-  · simp only [kernelAverageL_of_not_integrable hi, zero_apply, inner_zero_left, inner_zero_right]
+  · rw [kernelAverageL_of_not_integrable hi,
+      kernelAverageL_of_not_integrable fun h ↦ hi (by simpa using h.comp_neg), zero_apply,
+      zero_apply, inner_zero_left, inner_zero_right]
   -- Over an incomplete space both Bochner integrals vanish.
   by_cases hH : CompleteSpace H
   swap
-  · simp only [kernelAverageL_apply hi, integral_of_not_completeSpace hH, inner_zero_left,
-      inner_zero_right]
-  rw [real_inner_comm, kernelAverageL_apply hi, kernelAverageL_apply hi,
+  · simp only [kernelAverageL_apply hi, kernelAverageL_apply hi.comp_neg,
+      integral_of_not_completeSpace hH, inner_zero_left, inner_zero_right]
+  rw [real_inner_comm, kernelAverageL_apply hi, kernelAverageL_apply hi.comp_neg,
     ← integral_inner (integrable_kernelAverageL_integrand ℝ hi T hT f),
-    ← integral_inner (integrable_kernelAverageL_integrand ℝ hi T hT g), ← integral_neg_eq_self]
+    ← integral_inner (integrable_kernelAverageL_integrand ℝ hi.comp_neg T hT g),
+    ← integral_neg_eq_self]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
   dsimp only
-  rw [real_inner_smul_right, real_inner_smul_right, hφ, real_inner_comm, hTadj, neg_neg]
+  rw [real_inner_smul_right, real_inner_smul_right, real_inner_comm, hTadj, neg_neg]
 
 end KernelAverage
 
