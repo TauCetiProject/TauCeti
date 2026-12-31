@@ -123,6 +123,20 @@ theorem map_inl_transfer [Finite G] {A : Type*} [CommGroup A] (ψ : E →* A) (e
   ext x
   simp [MonoidHom.apply_ofInjective_symm]
 
+/-- Restricting an extension to the whole quotient does not change the transfer. -/
+theorem transfer_restrict_of_eq_top [Finite G] {H : Subgroup G} (hH : H = ⊤)
+    (x : H.comap S.rightHom) : (S.restrict H).transfer x = S.transfer x := by
+  have := Fintype.ofFinite G
+  let σ := S.surjInvRightHom
+  choose m hm using fun g : G ↦ S.exists_eq_inl_mul_of_rightHom_eq
+    (e := σ g * x) (e' := σ (g * S.rightHom x)) (by simp [σ])
+  rw [σ.transfer_eq_prod hm]
+  refine transfer_eq_prod_of_bijective (S := S.restrict H) (fun g : G ↦ ⟨σ g, by simp [hH]⟩)
+    ⟨fun g h hgh ↦ ?_, fun h ↦ ⟨h, Subtype.ext ?_⟩⟩ (· * S.rightHom x) fun g ↦ Subtype.ext ?_
+  · simpa [σ] using congrArg Subtype.val hgh
+  · simp [σ]
+  · simpa using hm g
+
 /-- **Transitivity of the transfer.** For `q : G →* Q` and `r : Q →* R`, let `σ k ∈ E` be
 representatives of the elements `k` of `ker r`. If `x` lies over `ker (r ∘ q)` and
 `σ k * x = z k * σ (k * y)`, where `z k` lies over `ker q`, then the transfer of `x` over

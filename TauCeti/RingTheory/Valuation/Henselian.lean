@@ -37,7 +37,8 @@ extension `L / K`: the unique valuation subring whose pullback to `K` is `A` is 
 integral closure of `A` in `L`. Uniqueness means equality of valuation subrings, independent
 of value groups or normalizations. This applies in particular to complete discrete valuation
 rings. For a valuative relation on `L` extending one on `K` whose valuation subring is henselian,
-the prolongation is the valuation subring of `L` (`TauCeti.eq_valuationSubring_of_comap_eq`).
+the prolongation is the valuation subring of `L` (`TauCeti.eq_valuationSubring_of_comap_eq`), and
+it is again henselian (`TauCeti.henselianLocalRing_integer_of_isAlgebraic`).
 In a finite extension, the trace maps the prolongation into `A`
 (`ValuationSubring.trace_mem_of_comap_eq`). Every `K`-automorphism of `L` preserves the
 prolongation, so the decomposition group for its ramification action is the full group. When
@@ -359,5 +360,19 @@ theorem eq_valuationSubring_of_comap_eq [HenselianLocalRing (valuation K).valuat
     B = (valuation L).valuationSubring :=
   (ValuationSubring.existsUnique_comap_eq_of_henselianRing (L := L)
     (valuation K).valuationSubring).unique hB (ValuativeExtension.comap_valuationSubring K L)
+
+variable (K L) in
+/-- **The valuation ring of an algebraic extension of a henselian valued field is henselian.** Let
+`L` be an algebraic extension of `K`, with a valuative relation extending that of `K`, and suppose
+the valuation subring of `K` is henselian. Then the ring of integers of `L` is a henselian local
+ring. -/
+theorem henselianLocalRing_integer_of_isAlgebraic
+    [HenselianLocalRing (valuation K).valuationSubring] [Algebra.IsAlgebraic K L] :
+    HenselianLocalRing (valuation L).integer := by
+  have : HenselianLocalRing (valuation L).valuationSubring :=
+    ValuationSubring.henselianLocalRing_of_comap_eq (ValuativeExtension.comap_valuationSubring K L)
+  -- Mathlib defines `Valuation.valuationSubring` by extending `Valuation.integer`, so both
+  -- presentations have the same ring structure on the same subtype.
+  exact inferInstanceAs (HenselianLocalRing (valuation L).valuationSubring)
 
 end TauCeti
