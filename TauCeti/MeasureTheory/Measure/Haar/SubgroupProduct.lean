@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Haar measure on a product `G = P K` with `K` compact
@@ -78,11 +79,10 @@ theorem exists_haar_eq_smul_map_prod (P K : Subgroup G) [LocallyCompactSpace ↥
   have hπm := hπ.continuous.measurable
   set μ := (μP.prod μK).map fun x : ↥P × ↥K ↦ (x.1 : G) * x.2
   -- `P × K` acts on `G` by `(p, k) • g = p * g * k⁻¹`, transitively because `G = P K`.
-  let _ : SMul (↥P × ↥K) G := ⟨fun x g ↦ x.1 * g * (x.2 : G)⁻¹⟩
-  have hsmul (x : ↥P × ↥K) (g : G) : x • g = x.1 * g * (x.2 : G)⁻¹ := rfl
+  let _ := MulAction.prodOfSMulCommClass G Gᵐᵒᵖ G
   let _ : MulAction (↥P × ↥K) G :=
-    { one_smul g := by simp [hsmul]
-      mul_smul x y g := by simp [hsmul, mul_assoc] }
+    MulAction.compHom G (P.subtype.prodMap ((MulEquiv.inv' G).toMonoidHom.comp K.subtype))
+  have hsmul (x : ↥P × ↥K) (g : G) : x • g = x.1 * g * (x.2 : G)⁻¹ := (mul_assoc _ _ _).symm
   have : ContinuousSMul (↥P × ↥K) G := ⟨by simp only [hsmul]; fun_prop⟩
   have horbit : MulAction.orbit (↥P × ↥K) (1 : G) = univ := eq_univ_of_forall fun g ↦ by
     obtain ⟨p, hp, k, hk, rfl⟩ := Set.mem_mul.mp (hPK ▸ mem_univ g)
@@ -92,7 +92,7 @@ theorem exists_haar_eq_smul_map_prod (P K : Subgroup G) [LocallyCompactSpace ↥
     have hk : MeasurePreserving (· * (x.2 : G)⁻¹) μG μG := ⟨measurable_mul_const _, by
       rw [Measure.map_right_mul_eq_modularCharacter_smul_of_regular,
         TauCeti.modularCharacter_eq_one_of_mem_of_isCompact hK (K.inv_mem x.2.property), one_smul]⟩
-    exact (hk.comp (measurePreserving_mul_left μG (x.1 : G))).measure_preimage hs.nullMeasurableSet⟩
+    exact ((measurePreserving_mul_left μG (x.1 : G)).comp hk).measure_preimage hs.nullMeasurableSet⟩
   -- The product measure is invariant under `(p, k) ↦ (q * p, k * l⁻¹)`.
   have : SMulInvariantMeasure (↥P × ↥K) G μ := ⟨fun x s hs ↦ by
     have hx := (measurePreserving_mul_left μP x.1).prod (measurePreserving_mul_right μK x.2⁻¹)
@@ -122,8 +122,7 @@ theorem exists_integral_eq_smul_integral_integral_mul {E : Type*} [NormedAddComm
     exact (integrable_smul_measure (ENNReal.coe_ne_zero.mpr hc.ne') ENNReal.coe_ne_top).mp hf
   have hprod : Integrable (fun x : ↥P × ↥K ↦ f ((x.1 : G) * x.2)) (μP.prod μK) :=
     (integrable_map_measure hmap_int.aestronglyMeasurable hπ.aemeasurable).mp hmap_int
-  conv_lhs => rw [hmap]
-  rw [integral_smul_nnreal_measure, NNReal.smul_def,
+  rw [hmap, integral_smul_nnreal_measure, NNReal.smul_def,
     integral_map hπ.aemeasurable hmap_int.aestronglyMeasurable,
     integral_prod_symm (fun x : ↥P × ↥K ↦ f ((x.1 : G) * x.2)) hprod]
 
@@ -146,7 +145,7 @@ private theorem integral_mul_equivariant {E : Type*} [NormedAddCommGroup E] [Nor
   rw [integral_smul_const,
     TauCeti.integral_mul_right_eq_modularCharacter_smul_of_regular
       (μ := (haar : Measure ↥P)) (fun p : ↥P ↦ F p * (modularCharacter p : ℝ)) ⟨q, hq⟩,
-    hφP ⟨q, hq⟩ k₀, smul_eq_mul, mul_smul, smul_comm]
+    hφP ⟨q, hq⟩ k₀, smul_assoc, smul_comm]
 
 omit [T2Space G] [SecondCountableTopology G] in
 private theorem exists_integral_mul_eq_of_equivariant {E : Type*} [NormedAddCommGroup E]
@@ -159,12 +158,10 @@ private theorem exists_integral_mul_eq_of_equivariant {E : Type*} [NormedAddComm
   have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.mpr inferInstance
   have : LocallyCompactSpace G := hP.locallyCompactSpace_of_mul_eq_univ hK hPK
   have hmk := QuotientGroup.isProperMap_mk_of_isCompact hK
-  have : LocallyCompactSpace (G ⧸ K) := QuotientGroup.isOpenQuotientMap_mk.locallyCompactSpace
   obtain ⟨f, hfs, hf0, hf1⟩ := exists_continuous_nonneg_pos ((1 : G) : G ⧸ K)
   set F : G → ℝ := fun g ↦ f (g : G ⧸ K)
   have hFc : Continuous F := f.continuous.comp hmk.continuous
-  have hFs : HasCompactSupport F :=
-    .of_support_subset_isCompact (hmk.isCompact_preimage hfs) fun _ hx ↦ subset_tsupport f hx
+  have hFs : HasCompactSupport F := HasCompactSupport.comp_isProperMap hfs hmk
   have hm : 0 < ∫ p : ↥P, F p * (modularCharacter p : ℝ) ∂(haar : Measure ↥P) :=
     Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (x := 1)
       ((hFc.comp continuous_subtypeVal).mul

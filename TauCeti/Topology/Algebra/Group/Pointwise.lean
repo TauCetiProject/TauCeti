@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Pointwise
+import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
@@ -199,14 +200,8 @@ theorem IsClosed.isProperMap_mul_of_isCompact {G : Type*} [TopologicalSpace G] [
     IsProperMap fun x : s × t ↦ (x.1 : G) * x.2 := by
   have : CompactSpace t := isCompact_iff_compactSpace.mp ht
   -- The shear `(g, k) ↦ (g * k, k)` turns multiplication into the first projection.
-  let e : G × t ≃ₜ G × t :=
-    { toFun x := (x.1 * x.2, x.2)
-      invFun x := (x.1 * (x.2 : G)⁻¹, x.2)
-      left_inv x := by simp
-      right_inv x := by simp
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-  exact (isProperMap_fst_of_compactSpace.comp e.isProperMap).comp
+  exact (isProperMap_fst_of_compactSpace.comp
+    (ProperSMul.isProperMap_smul_pair_set (G := G) (X := G) (t := t))).comp
     (hs.isProperMap_subtypeVal.prodMap isProperMap_id)
 
 /-- A topological group which is the product of a closed, locally compact set and a compact set is
