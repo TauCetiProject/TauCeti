@@ -17,9 +17,10 @@ import TauCeti.Algebra.Group.Pointwise.Set.Pow
 /-!
 # Criteria for and examples of Freiman isomorphisms
 
-A map `f` is a Freiman isomorphism of order `n ≠ 0` from a set `A` onto its image as soon as it
-preserves and reflects equality of products of `n` elements of `A`
-(`isMulFreimanIso_image_iff`, `isAddFreimanIso_image_iff`): injectivity on `A` is automatic. For a
+A map `f` from a cancellative commutative monoid to a commutative monoid is a Freiman isomorphism
+of order `n ≠ 0` from a set `A` onto its image as soon as it preserves and reflects equality of
+products of `n` elements of `A` (`TauCeti.isMulFreimanIso_image_iff`,
+`TauCeti.isAddFreimanIso_image_iff`): by cancellation, injectivity on `A` is automatic. For a
 homomorphism of commutative groups this says that the kernel meets `A ^ n / A ^ n` only in `1`
 (`MonoidHom.isMulFreimanIso_image_iff`, `AddMonoidHom.isAddFreimanIso_image_iff`).
 
@@ -41,10 +42,14 @@ public section
 
 open scoped Pointwise
 
-/-- A map is a Freiman isomorphism of order `n ≠ 0` from `A` onto its image if and only if
-products of `n` elements of `A` are equal exactly when the products of their images are. -/
-@[to_additive /-- A map is a Freiman isomorphism of order `n ≠ 0` from `A` onto its image if and
-only if sums of `n` elements of `A` are equal exactly when the sums of their images are. -/]
+namespace TauCeti
+
+/-- A map from a cancellative commutative monoid to a commutative monoid is a Freiman isomorphism
+of order `n ≠ 0` from `A` onto its image if and only if products of `n` elements of `A` are equal
+exactly when the products of their images are. -/
+@[to_additive /-- A map from an additive cancellative commutative monoid to an additive commutative
+monoid is a Freiman isomorphism of order `n ≠ 0` from `A` onto its image if and only if sums of `n`
+elements of `A` are equal exactly when the sums of their images are. -/]
 theorem isMulFreimanIso_image_iff {α β : Type*} [CancelCommMonoid α] [CommMonoid β] {f : α → β}
     {A : Set α} {n : ℕ} (hn : n ≠ 0) :
     IsMulFreimanIso n A (f '' A) f ↔ ∀ ⦃s t : Multiset α⦄, (∀ ⦃x⦄, x ∈ s → x ∈ A) →
@@ -58,6 +63,8 @@ theorem isMulFreimanIso_image_iff {α β : Type*} [CancelCommMonoid α] [CommMon
     (by simp +contextual [ha, hb, Multiset.mem_replicate]) (by simp) (by simp)
   simpa [hab] using this
 
+end TauCeti
+
 /-- A homomorphism of commutative groups is a Freiman isomorphism of order `n ≠ 0` from `A` onto
 its image if and only if its kernel meets `A ^ n / A ^ n` only in `1`. -/
 @[to_additive /-- A homomorphism of additive commutative groups is a Freiman isomorphism of order
@@ -65,7 +72,7 @@ its image if and only if its kernel meets `A ^ n / A ^ n` only in `1`. -/
 theorem MonoidHom.isMulFreimanIso_image_iff {G H : Type*} [CommGroup G] [CommGroup H] (f : G →* H)
     {A : Set G} {n : ℕ} (hn : n ≠ 0) :
     IsMulFreimanIso n A (f '' A) f ↔ ∀ x ∈ A ^ n / A ^ n, f x = 1 → x = 1 := by
-  rw [_root_.isMulFreimanIso_image_iff hn]
+  rw [TauCeti.isMulFreimanIso_image_iff hn]
   simp only [← map_multiset_prod, Set.mem_div, Set.mem_pow_iff_exists_multiset]
   constructor
   · rintro h _ ⟨_, ⟨s, hs, hsA, rfl⟩, _, ⟨t, ht, htA, rfl⟩, rfl⟩ hx

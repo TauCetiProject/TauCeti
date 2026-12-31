@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Combinatorics.Additive.FreimanHom
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Combinatorics.Pigeonhole
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -32,8 +34,8 @@ groups.
 * `Finset.exists_isAddFreimanIso_mkQ`: if `V` is a vector space over a finite field `K` and
   `k ≠ 0`, then all of `A` is Freiman isomorphic of order `k` to its image in a finite quotient of
   `V` with at most `(#K - 1) * (#(k • A - k • A) - 1) + 1` elements.
-  `Finset.exists_isAddFreimanIso_mkQ_zmod` is the form over `ZMod p` with the simpler bound
-  `p * #(k • A - k • A)`.
+  `Finset.exists_isAddFreimanIso_mkQ_of_nonempty` is the form for nonempty `A` with the simpler
+  bound `#K * #(k • A - k • A)`, which is `p * #(k • A - k • A)` for `K = ZMod p`.
 
 These lemmas reduce questions on sets of small doubling, such as the Freiman–Ruzsa theorem, to
 dense subsets of finite groups, where Fourier analysis applies.
@@ -167,7 +169,7 @@ private theorem exists_isAddFreimanIso_zmod_of_int (A : Finset ℤ) {k : ℕ} (h
     (b := (#A / k : ℚ)) hr (by simpa) (by simp [mul_div_cancel₀, hk])
   rw [div_le_iff₀' (by positivity)] at hi
   refine ⟨_, Finset.filter_subset _ _, fun a ↦ (r a : ZMod q), mod_cast hi,
-    (isAddFreimanIso_image_iff hk).2 fun s t hs ht hsk htk ↦ ?_⟩
+    (TauCeti.isAddFreimanIso_image_iff hk).2 fun s t hs ht hsk htk ↦ ?_⟩
   have hmem {u : Multiset ℤ} (hu : ∀ ⦃x⦄, x ∈ u → x ∈ (({a ∈ A | k * r a / P = i} : Finset ℤ) :
       Set ℤ)) (huk : Multiset.card u = k) : u.sum ∈ k • A := by
     rw [← Finset.mem_coe, Finset.coe_nsmul, Set.mem_nsmul_iff_exists_multiset]
@@ -240,9 +242,11 @@ theorem exists_isAddFreimanIso_zmod {G : Type*} [AddCommGroup G] [IsAddTorsionFr
   refine ⟨A₁.image H.subtype, (image_subset_image (filter_subset _ _)).trans_eq hA₀, _, ?_,
     hiso.bijOn.image_eq ▸ hiso⟩
   have hB₁ : A₁.image f = B := by exact_mod_cast hf₁.bijOn.image_eq
-  rwa [← hA₀, card_image_of_injective _ H.subtype_injective, card_image_of_injective _
-    H.subtype_injective, ← card_image_of_injOn hfiso.bijOn.injOn,
-    ← card_image_of_injOn hf₁.bijOn.injOn, hB₁]
+  calc #A = #A₀ := by rw [← hA₀, card_image_of_injective _ H.subtype_injective]
+    _ = #(A₀.image f) := (card_image_of_injOn hfiso.bijOn.injOn).symm
+    _ ≤ k * #B := hB
+    _ = k * #A₁ := by rw [← hB₁, card_image_of_injOn hf₁.bijOn.injOn]
+    _ = k * #(A₁.image H.subtype) := by rw [card_image_of_injective _ H.subtype_injective]
 
 /-! ### Vector spaces over finite fields -/
 
@@ -255,7 +259,7 @@ theorem exists_isAddFreimanIso_mkQ (K : Type*) {V : Type*} [DivisionRing K] [Fin
       Nat.card (V ⧸ W) ≤ (Nat.card K - 1) * (#(k • A - k • A) - 1) + 1 ∧
       IsAddFreimanIso k (A : Set V) (W.mkQ '' A) W.mkQ := by
   obtain ⟨W, hW, hfin, hcard⟩ :=
-    Submodule.exists_finite_quotient_forall_mem_eq_zero (K := K) (k • A - k • A)
+    (k • A - k • A).exists_submodule_finite_quotient_forall_mem_eq_zero (K := K)
   refine ⟨W, hfin, hcard.trans ?_,
     (W.mkQ.toAddMonoidHom.isAddFreimanIso_image_iff hk).2 fun x hx hxW ↦ hW x ?_ ?_⟩
   · rcases A.eq_empty_or_nonempty with rfl | hA
@@ -267,20 +271,21 @@ theorem exists_isAddFreimanIso_mkQ (K : Type*) {V : Type*} [DivisionRing K] [Fin
     exact hx
   · simpa using hxW
 
-/-- **Ruzsa's modelling lemma** for vector spaces over `𝔽_p`: if `k ≠ 0`, then a nonempty finite
-set `A` is Freiman isomorphic of order `k` to its image in a finite quotient space with at most
-`p * #(k • A - k • A)` elements. -/
-theorem exists_isAddFreimanIso_mkQ_zmod {p : ℕ} [Fact p.Prime] {V : Type*} [AddCommGroup V]
-    [Module (ZMod p) V] [DecidableEq V] {A : Finset V} (hA : A.Nonempty) {k : ℕ} (hk : k ≠ 0) :
-    ∃ W : Submodule (ZMod p) V, Finite (V ⧸ W) ∧
-      Nat.card (V ⧸ W) ≤ p * #(k • A - k • A) ∧
+/-- **Ruzsa's modelling lemma** for vector spaces over a finite field `K`, with a simpler bound: if
+`k ≠ 0`, then a nonempty finite set `A` is Freiman isomorphic of order `k` to its image in a finite
+quotient space with at most `#K * #(k • A - k • A)` elements. -/
+theorem exists_isAddFreimanIso_mkQ_of_nonempty (K : Type*) {V : Type*} [DivisionRing K] [Finite K]
+    [AddCommGroup V] [Module K V] [DecidableEq V] (A : Finset V) (hA : A.Nonempty) {k : ℕ}
+    (hk : k ≠ 0) :
+    ∃ W : Submodule K V, Finite (V ⧸ W) ∧
+      Nat.card (V ⧸ W) ≤ Nat.card K * #(k • A - k • A) ∧
       IsAddFreimanIso k (A : Set V) (W.mkQ '' A) W.mkQ := by
-  obtain ⟨W, hfin, hcard, hiso⟩ := exists_isAddFreimanIso_mkQ (ZMod p) A hk
+  obtain ⟨W, hfin, hcard, hiso⟩ := exists_isAddFreimanIso_mkQ K A hk
   refine ⟨W, hfin, hcard.trans ?_, hiso⟩
   have hD : 0 < #(k • A - k • A) := card_pos.2 (hA.nsmul.sub hA.nsmul)
-  have hp := (Fact.out : p.Prime).pos
-  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero hD.ne'
-  rw [Nat.card_zmod, hn, Nat.succ_sub_one, Nat.mul_succ]
-  exact Nat.add_le_add (Nat.mul_le_mul_right n (Nat.sub_le p 1)) hp
+  have hK : 0 < Nat.card K := Nat.card_pos
+  calc (Nat.card K - 1) * (#(k • A - k • A) - 1) + 1
+      ≤ Nat.card K * (#(k • A - k • A) - 1) + Nat.card K := by gcongr <;> lia
+    _ = Nat.card K * #(k • A - k • A) := by rw [← Nat.mul_add_one, Nat.sub_add_cancel hD]
 
 end Finset
