@@ -10,15 +10,19 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Tactic.TypeStar
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Boundary.Invariance.Embedding
-import TauCeti.Topology.Closure
+import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Topology.Frontier.DenseImage
 
 /-!
 # Frontiers of images of manifold interiors
 
-A continuous injection between equal-dimensional charted spaces over `ℝ` or `ℂ` maps the
-intrinsic interior to an open set. Density of the intrinsic interior makes the closure of this open
-set equal to the closure of the range. The intersection of the frontier with the range is the
-image of the intrinsic boundary. The frontier equals that image exactly when the range is closed.
+Throughout, the target model is finite-dimensional over `ℝ` or `ℂ` and the model finranks agree.
+A continuous injection from a nonempty source then forces the source model to be finite-dimensional.
+
+A continuous injection maps the intrinsic interior to an open set with the same closure as the
+range of the map. The intersection of the frontier with the range is
+the image of the intrinsic boundary.
+The frontier equals that image exactly when the range is closed.
 
 If an embedding sends the intrinsic boundary into the ambient intrinsic interior, its range has
 interior equal to the image of the intrinsic interior. For a closed embedding, the frontier of the
@@ -50,7 +54,7 @@ public section
 open Set Module Topology
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E H E' H' : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  {E H E' H' : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
   [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
@@ -59,78 +63,82 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 variable [IsRCLikeNormedField 𝕜]
 
-private theorem isOpen_image_manifoldInterior (I : ModelWithCorners 𝕜 E H)
-    (I' : ModelWithCorners 𝕜 E' H') (hEE' : finrank 𝕜 E = finrank 𝕜 E')
-    (hf : ContinuousOn f (I.interior M)) (hinj : InjOn f (I.interior M)) :
-    IsOpen (f '' I.interior M) := by
-  refine isOpen_iff_mem_nhds.2 ?_
-  rintro _ ⟨x, hx, rfl⟩
-  exact hf.image_mem_nhds_of_injOn I' hEE'
-    ((I.isOpen_interior_of_finiteDimensional M).mem_nhds hx) hinj hx
+private theorem Continuous.finiteDimensional_source_of_finrank_eq [Nonempty M]
+    (hf : Continuous f) (I : ModelWithCorners 𝕜 E H) (I' : ModelWithCorners 𝕜 E' H')
+    (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hinj : Function.Injective f) :
+    FiniteDimensional 𝕜 E := by
+  by_contra hE
+  have : Subsingleton E' := Module.finrank_zero_iff.1
+    (hEE' ▸ Module.finrank_of_not_finite hE)
+  have : DiscreteTopology N := I'.discreteTopology N
+  let : DiscreteTopology M := .of_continuous_injective hf hinj
+  let := IsRCLikeNormedField.rclike 𝕜
+  exact hE (FiniteDimensional.of_locallyCompact_manifold M I)
+
+private theorem Continuous.dense_manifoldInterior_and_isOpen_image
+    (hf : Continuous f) (I : ModelWithCorners 𝕜 E H) (I' : ModelWithCorners 𝕜 E' H')
+    (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hinj : Function.Injective f) :
+    Dense (I.interior M) ∧ IsOpen (f '' I.interior M) := by
+  refine ⟨?_, hf.continuousOn.isOpen_image_manifoldInterior I' hEE' hinj.injOn⟩
+  intro x
+  let : Nonempty M := ⟨x⟩
+  let := hf.finiteDimensional_source_of_finrank_eq I I' hEE' hinj
+  exact I.dense_interior_of_finiteDimensional x
 
 namespace Continuous
 
 variable (I)
 
-/-- For a continuous injection between charted spaces of the same finite dimension over `ℝ` or
-`ℂ`, the preimage of the frontier of the image of the intrinsic interior is the intrinsic
-boundary. -/
+/-- For a continuous injection with equal model finranks and finite-dimensional target model,
+the preimage of the frontier of the intrinsic interior image is the intrinsic boundary. -/
 theorem preimage_frontier_image_interior (hf : Continuous f)
     (I' : ModelWithCorners 𝕜 E' H') (hEE' : finrank 𝕜 E = finrank 𝕜 E')
     (hinj : Function.Injective f) :
     f ⁻¹' frontier (f '' I.interior M) = I.boundary M := by
-  have hopen := isOpen_image_manifoldInterior I I' hEE' hf.continuousOn hinj.injOn
-  rw [hopen.frontier_eq, preimage_sdiff,
-    hf.closure_image_of_dense (I.dense_interior_of_finiteDimensional (M := M)),
-    preimage_eq_univ_iff.2 (subset_closure : range f ⊆ closure (range f)),
-    preimage_image_eq _ hinj, ← compl_eq_univ_sdiff, I.compl_interior]
+  obtain ⟨hdense, hopen⟩ := hf.dense_manifoldInterior_and_isOpen_image I I' hEE' hinj
+  rw [hf.preimage_frontier_image_of_dense hinj hdense hopen, I.compl_interior]
 
-/-- For a continuous injection between charted spaces of the same finite dimension over `ℝ` or
-`ℂ`, the image of the intrinsic boundary is the frontier of the image of the intrinsic interior
-intersected with the range. -/
+/-- For a continuous injection with equal model finranks and finite-dimensional target model,
+the image of the intrinsic boundary is where the frontier of the intrinsic interior image
+meets the range. -/
 theorem image_boundary_eq_frontier_image_interior_inter_range (hf : Continuous f)
     (I' : ModelWithCorners 𝕜 E' H') (hEE' : finrank 𝕜 E = finrank 𝕜 E')
     (hinj : Function.Injective f) :
     f '' I.boundary M = frontier (f '' I.interior M) ∩ range f := by
-  rw [← hf.preimage_frontier_image_interior I I' hEE' hinj, image_preimage_eq_inter_range]
+  obtain ⟨hdense, hopen⟩ := hf.dense_manifoldInterior_and_isOpen_image I I' hEE' hinj
+  rw [← I.compl_interior, hf.image_compl_eq_frontier_image_inter_range_of_dense hinj hdense hopen]
 
-/-- For a continuous injection between charted spaces of the same finite dimension over `ℝ` or
-`ℂ`, the frontier of the image of the intrinsic interior equals the image of the intrinsic
-boundary exactly when the range is closed. -/
+/-- For a continuous injection with equal model finranks and finite-dimensional target model,
+the frontier of the intrinsic interior image equals the image of the intrinsic boundary exactly
+when the range is closed. -/
 theorem frontier_image_interior_eq_image_boundary_iff_isClosed_range (hf : Continuous f)
     (I' : ModelWithCorners 𝕜 E' H') (hEE' : finrank 𝕜 E = finrank 𝕜 E')
     (hinj : Function.Injective f) :
     frontier (f '' I.interior M) = f '' I.boundary M ↔ IsClosed (range f) := by
-  constructor
-  · intro h
-    rw [← closure_eq_iff_isClosed,
-      ← hf.closure_image_of_dense (I.dense_interior_of_finiteDimensional (M := M)),
-      closure_eq_self_union_frontier, h, ← image_union, I.interior_union_boundary_eq_univ,
-      image_univ]
-  · intro h
-    rw [hf.image_boundary_eq_frontier_image_interior_inter_range I I' hEE' hinj,
-      inter_eq_left.2 (frontier_subset_closure.trans
-        (h.closure_subset_iff.2 (image_subset_range f (I.interior M))))]
+  obtain ⟨hdense, hopen⟩ := hf.dense_manifoldInterior_and_isOpen_image I I' hEE' hinj
+  rw [← I.compl_interior, hf.frontier_image_eq_image_compl_iff_isClosed_range hinj hdense hopen]
 
 end Continuous
 
-/-- For an embedding of charted spaces of the same finite dimension over `ℝ` or `ℂ` sending the
-source's intrinsic boundary into the ambient intrinsic interior, the interior of the range is
-the image of the source's intrinsic interior. -/
+/-- If an embedding with equal model finranks and finite-dimensional target model sends the
+source's intrinsic boundary into the ambient intrinsic interior, then the interior of the
+range is the image of the source's intrinsic interior. -/
 theorem Topology.IsEmbedding.interior_range_eq_image_interior (hf : IsEmbedding f)
     (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hboundary : MapsTo f (I.boundary M) (I'.interior N)) :
     interior (range f) = f '' I.interior M := by
-  have hopen :=
-    isOpen_image_manifoldInterior I I' hEE' hf.continuous.continuousOn hf.injective.injOn
+  have hopen : IsOpen (f '' I.interior M) :=
+    hf.continuous.continuousOn.isOpen_image_manifoldInterior I' hEE' hf.injective.injOn
   refine Subset.antisymm ?_ (hopen.subset_interior_iff.2 (image_subset_range f _))
   intro y hy
   obtain ⟨x, rfl⟩ := interior_subset hy
+  let : Nonempty M := ⟨x⟩
+  let := hf.continuous.finiteDimensional_source_of_finrank_eq I I' hEE' hf.injective
   refine mem_image_of_mem f ((I.isInteriorPoint_iff_not_isBoundaryPoint x).2 fun hx ↦ ?_)
   exact hf.notMem_interior_range_of_isBoundaryPoint hx (hboundary hx) hy
 
-/-- For a closed embedding of charted spaces of the same finite dimension over `ℝ` or `ℂ` sending
-the source's intrinsic boundary into the ambient intrinsic interior, the frontier of the range
-is the image of the source's intrinsic boundary. -/
+/-- If a closed embedding with equal model finranks and finite-dimensional target model sends
+the source's intrinsic boundary into the ambient intrinsic interior, then the frontier of the
+range is the image of the source's intrinsic boundary. -/
 theorem Topology.IsClosedEmbedding.frontier_range_eq_image_boundary (hf : IsClosedEmbedding f)
     (hEE' : finrank 𝕜 E = finrank 𝕜 E') (hboundary : MapsTo f (I.boundary M) (I'.interior N)) :
     frontier (range f) = f '' I.boundary M := by
