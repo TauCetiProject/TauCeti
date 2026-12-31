@@ -402,16 +402,6 @@ theorem isOrientationPreservingAt_id_roundedOrientation {z : M × N}
     (((isLocalDiffeomorphAt_id_roundedChartedSpace c d hz).of_le hk).mdifferentiableAt
       one_ne_zero)
 
-omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N]
-  [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N] in
-/-- The interior points `M° × N°` lie off the corner `∂M × ∂N`. -/
-private theorem notMem_boundary_prod_of_mem_interior_prod {z : M × N}
-    (hz : z ∈ (𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N) :
-    z ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := fun h ↦ by
-  have h₁ := hz.1
-  rw [← ModelWithCorners.compl_boundary] at h₁
-  exact h₁ h.1
-
 include hk in
 /-- **The rounded orientation is characterized by the interior**: an orientation of the rounded
 product is the rounded orientation exactly when the identity preserves orientation from it to the
@@ -429,7 +419,7 @@ theorem eq_roundedOrientation_iff :
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro rfl z hz
     exact isOrientationPreservingAt_id_roundedOrientation c d hk o₁ o₂
-      (notMem_boundary_prod_of_mem_interior_prod hz)
+      ((ModelWithCorners.disjoint_interior_boundary.set_prod_left _ _).notMem_of_mem_left hz)
   ext z
   -- The interior points are dense, and there the identity preserves orientation from `o` to the
   -- rounded orientation, since both are carried to the product orientation.
@@ -440,7 +430,8 @@ theorem eq_roundedOrientation_iff :
     (Manifold.Orientation.isOrientationPreservingAt_of_mem_closure (hd z) contMDiffAt_id
       ⟨ContinuousLinearEquiv.refl ℝ _, mfderiv_id.symm⟩ fun w hw ↦ ?_)
   exact (isOrientationPreservingAt_id_roundedOrientation c d hk o₁ o₂
-    (notMem_boundary_prod_of_mem_interior_prod hw)).of_comp (h w hw) mdifferentiableAt_id
+    ((ModelWithCorners.disjoint_interior_boundary.set_prod_left _ _).notMem_of_mem_left hw)).of_comp
+      (h w hw) mdifferentiableAt_id
 
 include hk in
 /-- **Orientations between rounded products.** A positive-order diffeomorphism `F` between rounded
@@ -482,10 +473,11 @@ theorem isOrientationPreservingAt_roundedOrientation_of_interior {M' N' : Type*}
       rwa [← interior_roundedChartedSpace c' d', ← mem_preimage, F.preimage_interior hm0,
         interior_roundedChartedSpace c d]
     have h' := (isOrientationPreservingAt_id_roundedOrientation c' d' hk o₁' o₂'
-      (notMem_boundary_prod_of_mem_interior_prod hFw)).comp
+      ((ModelWithCorners.disjoint_interior_boundary.set_prod_left _ _).notMem_of_mem_left hFw)).comp
         (isOrientationPreservingAt_pullback _ hF₁ hdF (by simp) w)
     exact (hF w hw).of_comp h' (((isLocalDiffeomorphAt_id_roundedChartedSpace c d
-      (notMem_boundary_prod_of_mem_interior_prod hw)).of_le hk).mdifferentiableAt one_ne_zero)
+      ((ModelWithCorners.disjoint_interior_boundary.set_prod_left _ _).notMem_of_mem_left
+        hw)).of_le hk).mdifferentiableAt one_ne_zero)
   rw [← h, ho]
   exact isOrientationPreservingAt_pullback _ _ _ _ z
 
