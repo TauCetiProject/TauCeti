@@ -167,8 +167,7 @@ private theorem conjLinearEquiv_mem_isometryGroup {g : V ≃ₗ[K] V}
     (hg : g ∈ H.form.isometryGroup) : c.conjLinearEquiv g ∈ H.form.isometryGroup :=
   LinearMap.mem_isometryGroup_iff.2 fun x y ↦ by
     rw [conjLinearEquiv_apply, conjLinearEquiv_apply, c.map_app,
-      LinearMap.mem_isometryGroup_iff.1 hg, c.map_app, ← c.map_app, ← c.map_app, c.apply_apply,
-      c.apply_apply]
+      LinearMap.mem_isometryGroup_iff.1 hg, ← c.map_app, c.apply_apply, c.apply_apply]
 
 /-- **The conjugate of an isometry.** Conjugating by `c` is the automorphism `g ↦ c g c` of the
 unitary group of `(V, k)`. -/

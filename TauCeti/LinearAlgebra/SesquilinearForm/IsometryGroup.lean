@@ -569,21 +569,17 @@ theorem exists_normOneSubgroupToIsometryGroup_eq_of_finrank_eq_one {R M N : Type
     have : Subsingleton M := Module.subsingleton R M
     exact ⟨1, Subtype.ext <| LinearEquiv.ext fun _ ↦ Subsingleton.elim _ _⟩
   obtain ⟨u, hu⟩ := LinearEquiv.exists_eq_smulOfUnit_of_finrank_eq_one hM (g : M ≃ₗ[R] M)
-  set a : R := (u : R)
-  have hg (w : M) : (g : M ≃ₗ[R] M) w = a • w := by rw [hu]; rfl
-  obtain ⟨e⟩ := Module.nonempty_linearEquiv_of_finrank_eq_one hM
-  have he (w : M) : e.symm w • e 1 = w := by
-    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
-  have hnorm : σ a * a = 1 := by
-    have h := mem_isometryGroup_iff.1 g.property (e 1) (e 1)
-    simp only [hg, map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply] at h
-    have h0 : (σ a * a - 1) • e 1 = 0 := hB _ fun x ↦ by
-      rw [← he x, map_smulₛₗ, map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply,
-        smul_comm (σ a * a - 1), sub_smul, mul_smul, smul_comm (σ a) a, h, one_smul, sub_self,
-        smul_zero]
-    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.map_eq_zero_iff] at h0
-    exact sub_eq_zero.1 h0
-  exact ⟨⟨u, TauCeti.mem_normOneSubgroup.2 hnorm⟩, Subtype.ext hu.symm⟩
+  have hg (w : M) : (g : M ≃ₗ[R] M) w = (u : R) • w := by
+    rw [hu, LinearEquiv.smulOfUnit_apply]
+  -- Scalars act faithfully on `M`, and `B` separates `(σ u * u) • y` from `y` unless they agree.
+  have hnorm : σ u * u = 1 :=
+    (LinearEquiv.smul_id_of_finrank_eq_one hM).injective <| LinearMap.ext fun y ↦ by
+      refine sub_eq_zero.1 <| hB _ fun x ↦ ?_
+      have h := mem_isometryGroup_iff.1 g.property x y
+      rw [hg, hg, map_smulₛₗ₂, map_smul, smul_smul] at h
+      simp [h]
+  exact ⟨⟨u, TauCeti.mem_normOneSubgroup.2 hnorm⟩, Subtype.ext <| LinearEquiv.ext fun w ↦ by
+    rw [coe_normOneSubgroupToIsometryGroup_apply, hg]⟩
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
 
