@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.AlgebraRepresentation.Basic
 public import TauCeti.RingTheory.Semisimple.DoubleCentralizer
 public import TauCeti.RingTheory.Semisimple.Schur
 public import TauCeti.RingTheory.SimpleModule.Isotypic
+import TauCeti.Algebra.DirectSum.End.Pi
 
 /-!
 # Burnside's theorem for several simple modules
@@ -51,6 +52,7 @@ the action of one element of `A`.
 public section
 
 open Module TauCeti
+open scoped DirectSum
 
 namespace IsSemisimpleModule
 
@@ -68,26 +70,28 @@ theorem exists_forall_mem_smul_eq (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[
     ∃ r : R, ∀ i, ∀ x ∈ s i, r • x = f i x := by
   classical
   cases nonempty_fintype ι
-  -- An endomorphism of `∏ i, T i` is diagonal, since there are no nonzero maps `T j → T i`.
-  have hdiag (φ : Module.End R (∀ i, T i)) (x : ∀ i, T i) (i : ι) :
-      φ x i = (LinearMap.proj i ∘ₗ φ ∘ₗ LinearMap.single R T i) (x i) := by
-    conv_lhs => rw [← Finset.univ_sum_single x, map_sum, Finset.sum_apply]
-    refine Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hji => ?_
-    exact LinearMap.congr_fun (hom_eq_zero_of_isEmpty_linearEquiv (hT hji)
-      (LinearMap.proj i ∘ₗ φ ∘ₗ LinearMap.single R T j)) (x j)
-  -- So the product of the `f i` commutes with all endomorphisms.
-  let F : Module.End (Module.End R (∀ i, T i)) (∀ i, T i) :=
-    { toFun x i := f i (x i)
-      map_add' x y := funext fun i => map_add (f i) _ _
-      map_smul' φ x := funext fun i => by
-        simp only [Module.End.smul_def, RingHom.id_apply]
-        rw [hdiag φ x, hdiag φ fun i => f i (x i)]
-        exact map_smul (f i) (LinearMap.proj i ∘ₗ φ ∘ₗ LinearMap.single R T i) (x i) }
-  obtain ⟨r, hr⟩ := jacobson_density F (Finset.univ.biUnion fun i => (s i).image (Pi.single i))
+  -- An endomorphism of `⨁ i, T i` acts componentwise, as there are no nonzero maps `T i → T j`. So
+  -- the family of the `f i` commutes with all endomorphisms.
+  have h : Pairwise fun i j => Subsingleton (T i →ₗ[R] T j) :=
+    hT.mono fun _ _ => subsingleton_linearMap_of_isEmpty_linearEquiv
+  let F : Module.End (Module.End R (⨁ i, T i)) (⨁ i, T i) :=
+    { toFun := DFinsupp.mapRange (fun i => f i) fun i => map_zero (f i)
+      map_add' := DFinsupp.mapRange_add _ _ fun i => map_add (f i)
+      map_smul' φ x := by
+        obtain ⟨g, rfl⟩ := (DirectSum.endRingEquivPi h).symm.surjective φ
+        refine DFinsupp.ext fun i => ?_
+        rw [DirectSum.endRingEquivPi_symm_apply]
+        simpa [DirectSum.lmap_apply] using map_smul (f i) (g i) (x i) }
+  have hF (x : ⨁ i, T i) (i : ι) : F x i = f i (x i) :=
+    DFinsupp.mapRange_apply _ (fun i => map_zero (f i)) x i
+  have : IsSemisimpleModule R (⨁ i, T i) := inferInstanceAs (IsSemisimpleModule R (Π₀ i, T i))
+  obtain ⟨r, hr⟩ := jacobson_density F
+    (Finset.univ.biUnion fun i => (s i).image (DirectSum.lof R ι T i))
   refine ⟨r, fun i x hx => ?_⟩
-  have := congrFun (hr (Pi.single i x) (Finset.mem_biUnion.mpr
+  have := DFunLike.congr_fun (hr (DirectSum.lof R ι T i x) (Finset.mem_biUnion.mpr
     ⟨i, Finset.mem_univ i, Finset.mem_image_of_mem _ hx⟩)) i
-  simpa [F] using this.symm
+  rw [hF, ← map_smul, DirectSum.lof_apply, DirectSum.lof_apply] at this
+  exact this.symm
 
 end Density
 
