@@ -49,8 +49,14 @@ positions of lattices, and shows that it is locally closed in the affine flag va
 * `TauCeti.ADLV.smul_standardChain_mem_wittIwahoriLocus_iff`: on perfect field points, `g L` lies in
   `X_w(b)` if and only if the coset of `g` is an affine Deligne–Lusztig point
   `g⁻¹ b σ(g) ∈ I m_w I`, comparing with `TauCeti.ADLV.affineDeligneLusztigPoints`.
-  In particular it does if `g⁻¹ b σ(g) = m_w`
-  (`TauCeti.ADLV.smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq`).
+  In particular it does if `g⁻¹ b σ(g) ∈ I m_w`
+  (`TauCeti.ADLV.smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq_mul`).
+* `TauCeti.ADLV.wittIwahoriLocus_toFunctor_map_smul_standardChain`: the base change of the point
+  `g L` of `X_w(b)`.
+* `TauCeti.ADLV.mapsTo_wittFrobeniusGL_iwahori` and `TauCeti.ADLV.mapsTo_wittMapGL_iwahori`:
+  Frobenius and base change preserve the Iwahori subgroups;
+  `TauCeti.ADLV.mapsTo_wittMapGL_leviSubgroup_inf_iwahori` is the version for the intersection with
+  a Levi subgroup.
 * `TauCeti.ADLV.exists_ideals_map_mem_wittIwahoriLocus_iff`: `X_w(b)` is locally closed in the
   affine flag variety: membership of the base change of a flag along `S → T` is cut out by the
   vanishing of an ideal of `S` and the non-vanishing of another one.
@@ -187,6 +193,40 @@ theorem mapsTo_wittFrobeniusGL_iwahori {K : Type*} [Field K] [CharP K p] [Perfec
     rw [wittFrobeniusGL_apply, GeneralLinearGroup.map_apply]
   rw [hσ]
   exact h.le (Subgroup.mem_map_of_mem _ hx)
+
+/-- Base change along an extension `K → N` of perfect fields maps the Iwahori subgroup of
+`GL_ι(W(K))` into that of `GL_ι(W(N))`. -/
+theorem mapsTo_wittMapGL_iwahori {K : Type*} (N : Type*) [Field K] [CharP K p] [PerfectRing K p]
+    [Field N] [CharP N p] [PerfectRing N p] [Algebra K N] :
+    Set.MapsTo (wittMapGL (p := p) (ι := ι) (k := K) N)
+      ((iwahori ι (𝕎 K)).map
+        (GeneralLinearGroup.map (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))))
+      ((iwahori ι (𝕎 N)).map
+        (GeneralLinearGroup.map (algebraMap (𝕎 N) (Localization.Away (p : 𝕎 N))))) := by
+  rintro _ ⟨g, hg, rfl⟩
+  refine ⟨GeneralLinearGroup.map (WittVector.map (algebraMap K N)) g, ?_, ?_⟩
+  · refine mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦ ?_
+    have := mem_upperTriangularCongruenceSubgroup_iff.1 hg hij
+    rw [(WittVector.irreducible p).maximalIdeal_eq, Ideal.mem_span_singleton] at this ⊢
+    simpa using map_dvd (WittVector.map (algebraMap K N)) this
+  · ext i j
+    simp
+
+/-- Base change along an extension `K → N` of perfect fields maps the intersection of the Iwahori
+subgroup of `GL_ι(W(K))` with the Levi subgroup of a labelling `ν` of the indices into the same
+intersection over `N`. -/
+theorem mapsTo_wittMapGL_leviSubgroup_inf_iwahori {α K : Type*} (N : Type*) [Field K] [CharP K p]
+    [PerfectRing K p] [Field N] [CharP N p] [PerfectRing N p] [Algebra K N] (ν : ι → α) :
+    Set.MapsTo (wittMapGL (p := p) (ι := ι) (k := K) N)
+      (leviSubgroup ν (Localization.Away (p : 𝕎 K)) ⊓ (iwahori ι (𝕎 K)).map
+        (GeneralLinearGroup.map (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))) :
+          Subgroup (GL ι (Localization.Away (p : 𝕎 K))))
+      (leviSubgroup ν (Localization.Away (p : 𝕎 N)) ⊓ (iwahori ι (𝕎 N)).map
+        (GeneralLinearGroup.map (algebraMap (𝕎 N) (Localization.Away (p : 𝕎 N)))) :
+          Subgroup (GL ι (Localization.Away (p : 𝕎 N)))) := fun g hg ↦ by
+  refine Subgroup.mem_inf.2 ⟨?_, mapsTo_wittMapGL_iwahori N hg.2⟩
+  rw [wittMapGL_def]
+  exact map_mem_leviSubgroup _ hg.1
 
 end Twist
 
@@ -330,6 +370,21 @@ theorem mem_wittIwahoriLocus_iff_of_isField (hS : IsField S.obj) :
   rw [wittIwahoriLocus, mem_wittChainPositionLocus_iff_of_isField hS, NatTrans.id_app,
     ConcreteCategory.id_apply, piMap_wittFrobeniusTwistHom_app_apply]
 
+/-- **Base change of the points `g L` of `X_w(b)`.** Let `L` be the standard chain of lattices, and
+let `φ : S ⟶ T` be a map of perfect `k`-algebras which is the structure map of an `S`-algebra `T`.
+Then `φ` sends the point `g L` over `S` to the point `g L` over `T`. -/
+theorem wittIwahoriLocus_toFunctor_map_smul_standardChain
+    {T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory} [Algebra S.obj T.obj]
+    {φ : S ⟶ T} (hφ : (φ.hom.hom : S.obj →+* T.obj) = algebraMap S.obj T.obj)
+    {g : GL (Fin n) (Localization.Away (p : 𝕎 S.obj))}
+    (hg : (fun i ↦ g • standardChain (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 S.obj)) (p : 𝕎 S.obj)) i) ∈
+      (wittIwahoriLocus r b w).obj S) :
+    ((wittIwahoriLocus.{w} r b w).toFunctor.map φ ⟨_, hg⟩).val =
+      fun i ↦ wittMapGL T.obj g • standardChain (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 T.obj)) (p : 𝕎 T.obj)) i := by
+  rw [Subfunctor.toFunctor_map_val, pi_map_smul_standardChain, hφ, ← wittMapGL_def]
+
 section Field
 
 variable {K : Type w} [Field K] [Algebra k K]
@@ -371,6 +426,23 @@ theorem smul_standardChain_mem_wittIwahoriLocus_iff [CharP K p] [PerfectRing K p
   simp only [wittFrobeniusTwist_smul, awayNatCastBaseChange_standardChain _ _
     (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))]
 
+/-- Let `L` be the standard chain of lattices over a perfect field, `I` the Iwahori subgroup, and
+`m_w` the monomial lift of an element `w` of the Iwahori–Weyl group. If `g⁻¹ b σ(g) = l m_w` for
+an element `l` of `I`, then the flag `g L` lies in `X_w(b)`. -/
+theorem smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq_mul
+    [CharP K p] [PerfectRing K p] {g l : GL (Fin n) (Localization.Away (p : 𝕎 K))}
+    (hl : l ∈ (iwahori (Fin n) (𝕎 K)).map
+      (GeneralLinearGroup.map (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))))
+    (hg : (wittFrobeniusGL p _ r K).twistedConjugate (wittMapGL K b) g =
+      l * iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit w) :
+    (fun i ↦ g • standardChain (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)) i) ∈
+      (wittIwahoriLocus r b w).obj ⟨.of k K, hK⟩ := by
+  rw [smul_standardChain_mem_wittIwahoriLocus_iff, mk_mem_affineDeligneLusztigPoints_iff _
+    (mapsTo_wittFrobeniusGL_iwahori r), hg]
+  exact DoubleCoset.mem_doubleCoset.2 ⟨l, hl, 1, one_mem _, (mul_one _).symm⟩
+
 /-- Let `L` be the standard chain of lattices over a perfect field and `m_w` the monomial lift of an
 element `w` of the Iwahori–Weyl group. If `g⁻¹ b σ(g) = m_w`, then the flag `g L` lies in
 `X_w(b)`. -/
@@ -384,9 +456,8 @@ theorem smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq
       (wittIwahoriLocus r b w).obj ⟨.of k K, hK⟩ := by
   have := hK.perfectRing
   have : CharP K p := hK.charP_of_nontrivial
-  rw [smul_standardChain_mem_wittIwahoriLocus_iff, mk_mem_affineDeligneLusztigPoints_iff _
-    (mapsTo_wittFrobeniusGL_iwahori r), hg]
-  exact DoubleCoset.mem_doubleCoset_self _ _ _
+  exact smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq_mul (one_mem _)
+    (hg.trans (one_mul _).symm)
 
 end Field
 
