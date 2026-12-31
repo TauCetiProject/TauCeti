@@ -88,6 +88,8 @@ variable {ha : Nat.card k = p ^ a} {f : X ⟶ Spec (.of k)} {S : Over (Spec (.of
 variable (ha f S) in
 /-- The family of the inverse images `S × Dᵢ` of closed subschemes `Dᵢ` of `X`. They are fixed by
 Frobenius. -/
+-- The body is exposed because the statements about `pullbackIwahoriBundle` below, whose values are
+-- Iwahori bundles along these divisors, typecheck only by unfolding it.
 @[expose, simps]
 def ofDivisors (D : σ → X.IdealSheafData) : FrobeniusDivisors ha f S σ where
   divisor i := (D i).comap (pullback.snd S.hom f)
@@ -100,7 +102,6 @@ def ofDivisors (D : σ → X.IdealSheafData) : FrobeniusDivisors ha f S σ where
 variable (ha) in
 /-- The family of the graphs of points `y i : S ⟶ X` of a separated scheme `X` which are permuted by
 the Frobenius of `S`: the composite of `Frob_S` with `y (ψ i)` is `y i`. -/
-@[expose, simps]
 def ofPoints [IsSeparated f] (y : σ → (S ⟶ Over.mk f)) (ψ : σ → σ)
     (hy : ∀ i, qPowerFrobeniusOver k a ha S ≫ y (ψ i) = y i) : FrobeniusDivisors ha f S σ where
   divisor i := (graphSection (y i)).ker
@@ -112,6 +113,20 @@ def ofPoints [IsSeparated f] (y : σ → (S ⟶ Over.mk f)) (ψ : σ → σ)
     infer_instance
   comap_divisor i := by
     rw [partialFrobenius_eq_baseChangeMap, ← ker_graphSection_comp, hy]
+
+/-- The divisors of `ofPoints` are the graphs of the points. -/
+@[simp]
+theorem ofPoints_divisor [IsSeparated f] (y : σ → (S ⟶ Over.mk f)) (ψ : σ → σ)
+    (hy : ∀ i, qPowerFrobeniusOver k a ha S ≫ y (ψ i) = y i) (i : σ) :
+    (ofPoints ha y ψ hy).divisor i = (graphSection (y i)).ker :=
+  (rfl)
+
+/-- Frobenius permutes the divisors of `ofPoints` by the given map `ψ`. -/
+@[simp]
+theorem ofPoints_index [IsSeparated f] (y : σ → (S ⟶ Over.mk f)) (ψ : σ → σ)
+    (hy : ∀ i, qPowerFrobeniusOver k a ha S ≫ y (ψ i) = y i) (i : σ) :
+    (ofPoints ha y ψ hy).index i = ψ i :=
+  (rfl)
 
 variable (ha) in
 /-- The graphs of the points `Frob_S^i ≫ y`, for `i` modulo `N`, where `y : S ⟶ X` is a point with

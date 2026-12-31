@@ -202,6 +202,9 @@ isomorphism is the canonical one. -/
 @[expose]
 def ofBundle [IsEmpty I] (D : σ → X.IdealSheafData) :
     IwahoriBundle D n ⥤ TwistedShtuka (.ofDivisors ha f S D) c n x μ 0 :=
+  -- Every bundle of a constant chain is the given Iwahori bundle, by definition
+  -- (`IwahoriHeckeChain.bundleFunctor_obj_const_obj`, `bundleFunctor_map_const_map`). So the
+  -- isomorphism below is one between the first and the last bundle of the constant chain.
   Inserter.IsoInserter.lift
     (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D ⋙ IwahoriHeckeChain.const _ n _ c _ μ)
     (Functor.isoWhiskerLeft (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D ⋙
@@ -286,6 +289,10 @@ those for `δ'`. For `ψ_* v = v` the coefficients do not change. -/
 def rotate : TwistedShtuka 𝔇 c n x μ δ ⥤ TwistedShtuka 𝔇 c n x μ δ' :=
   Inserter.IsoInserter.lift
     (Inserter.IsoInserter.forget _ _ ⋙ shiftFunctor (Chain 𝔇 c n x μ) (v.mapDomain 𝔇.index))
+    -- The bundles of a twisted chain are the twists of its bundles, by definition
+    -- (`IwahoriHeckeChain.bundleFunctor_obj_shiftFunctor_obj` and, for morphisms,
+    -- `IwahoriHeckeChain.bundleFunctor_map_shiftFunctor_map`), so
+    -- `rotateFrobeniusIso` is an isomorphism between bundles of the twisted chain.
     (NatIso.ofComponents (fun E ↦ E.rotateFrobeniusIso h) fun {E F} φ ↦ by
       ext d : 3
       have h₁ := congrArg (Scheme.Modules.pullback

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Finite
 import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Degree
 import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Map
+import Mathlib.Algebra.AddConstMap.Basic
 
 /-!
 # Degrees of the members of an Iwahori bundle
@@ -107,13 +108,9 @@ theorem fiberDegree_toFixedRank_obj {g : X ⟶ S} [IsProper g] (E : IwahoriBundl
       FixedRank.fiberDegree g ((toFixedRank D n (d + Finsupp.single i a)).obj E) s =
         FixedRank.fiberDegree g ((toFixedRank D n d).obj E) s +
           a * ((D i).subschemeι ≫ g).finrank s := by
-    induction a with
-    | zero => simp
-    | succ a ih => rw [Finsupp.single_add, ← add_assoc, step, ih]; ring
-    | pred a ih =>
-      have := step i (d + Finsupp.single i (-a - 1 : ℤ))
-      rw [add_assoc, ← Finsupp.single_add, sub_add_cancel, ih] at this
-      linarith
+    let φ : AddConstMap (σ →₀ ℤ) ℤ (Finsupp.single i 1) (((D i).subschemeι ≫ g).finrank s : ℤ) :=
+      ⟨fun d ↦ FixedRank.fiberDegree g ((toFixedRank D n d).obj E) s, step i⟩
+    simpa [φ] using AddConstMapClass.map_add_zsmul φ d a
   induction d' using Finsupp.induction generalizing d with
   | zero => simp
   | single_add i a f hi ha ih =>
