@@ -44,11 +44,13 @@ constant group factors uniquely through `Γ_R`.
   actions of the elements of `Γ` with the idempotents of the fibres.
 * `TauCeti.ConstantGroup.mapValue_locallyConstantAction` and
   `TauCeti.ConstantGroup.semidirectPointsEquivLocallyConstant_mapValue`: naturality in `A`.
+* `TauCeti.ConstantGroup.semidirectPoint_mk_left_of_right_eq_const`: a point with a constant map to
+  `Γ` comes from `H(A) ⋊ Γ`.
 * `TauCeti.ConstantGroup.mem_range_semidirectPoint_iff`: the points in the image of `H(A) ⋊ Γ`.
 * `TauCeti.ConstantGroup.semidirectPoint_injective_iff`,
   `TauCeti.ConstantGroup.semidirectPoint_surjective_iff` and
   `TauCeti.ConstantGroup.semidirectPoint_bijective_iff`: when `H(A) ⋊ Γ` is all of `J(A)`.
-* `TauCeti.ConstantGroup.comp_coordinateRightHom_bijective`: the component group.
+* `TauCeti.ConstantGroup.coordinateRightHom_comp_bijective`: the component group.
 
 ## References
 
@@ -261,22 +263,28 @@ theorem semidirectPointsEquivLocallyConstant_semidirectPoint
   · rw [semidirectPointsEquivLocallyConstant_right, mapDomain_coordinateRightHom_semidirectPoint,
       pointsEquivLocallyConstant_const]
 
+/-- A point whose locally constant map is the constant `γ` comes from the pair of its component in
+`H(A)` and `γ`. -/
+theorem semidirectPoint_mk_left_of_right_eq_const
+    {p : WithConv ((action ρ).coordinateHopfAlgebra →ₐ[R] A)} {γ : Γ}
+    (h : (semidirectPointsEquivLocallyConstant ρ A p).right = .const _ γ) :
+    semidirectPoint ρ A ⟨(semidirectPointsEquivLocallyConstant ρ A p).left, γ⟩ = p := by
+  apply (semidirectPointsEquivLocallyConstant ρ A).injective
+  rw [semidirectPointsEquivLocallyConstant_semidirectPoint]
+  exact SemidirectProduct.ext rfl h.symm
+
 /-- A point of the semidirect product comes from `H(A) ⋊ Γ` exactly when its image in `Γ_R` is a
 constant map from `Spec A` to `Γ`. -/
 theorem mem_range_semidirectPoint_iff {p : WithConv ((action ρ).coordinateHopfAlgebra →ₐ[R] A)} :
     p ∈ (semidirectPoint ρ A).range ↔
       ∃ γ, pointsEquivLocallyConstant (BialgHom.mapDomain (action ρ).coordinateRightHom.hom p) =
         .const _ γ := by
+  rw [← semidirectPointsEquivLocallyConstant_right]
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨x.right, by rw [mapDomain_coordinateRightHom_semidirectPoint,
-      pointsEquivLocallyConstant_const]⟩
+    exact ⟨x.right, by rw [semidirectPointsEquivLocallyConstant_semidirectPoint]⟩
   · rintro ⟨γ, hγ⟩
-    refine ⟨⟨(semidirectPointsEquivLocallyConstant ρ A p).left, γ⟩,
-      (semidirectPointsEquivLocallyConstant ρ A).injective ?_⟩
-    rw [semidirectPointsEquivLocallyConstant_semidirectPoint]
-    exact SemidirectProduct.ext rfl
-      (hγ.symm.trans (semidirectPointsEquivLocallyConstant_right ρ p).symm)
+    exact ⟨_, semidirectPoint_mk_left_of_right_eq_const ρ hγ⟩
 
 /-- The homomorphism from `H(A) ⋊ Γ` to the points of `Spec H ⋊ Γ_R` in `A` is injective exactly
 when `A` is nonzero or `Γ` is trivial. -/
@@ -319,7 +327,7 @@ theorem semidirectPoint_bijective_iff :
 /-- **The component group of the semidirect product.** Let `0` be the only idempotent of `H` with
 counit `0`, for example let `Spec H` be connected. Then every homomorphism from `Spec H ⋊ Γ_R` to a
 finite constant group factors uniquely through the projection to `Γ_R`. -/
-theorem comp_coordinateRightHom_bijective
+theorem coordinateRightHom_comp_bijective
     (hH : ∀ e : H, IsIdempotentElem e → Coalgebra.counit (R := R) e = 0 → e = 0)
     (Δ : Type*) [Monoid Δ] [Finite Δ] :
     Function.Bijective fun ψ : coordinateRing R Δ →ₐc[R] coordinateRing R Γ ↦

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # The augmentation point of a commutative bialgebra
@@ -15,11 +16,16 @@ The counit of a commutative bialgebra over an integral domain defines a point of
 spectrum. For a Hopf algebra over a field, this is the identity point of the represented affine
 group.
 
+Over any commutative ring, if the spectrum of the bialgebra is connected, then an idempotent on
+which the counit is zero is itself zero.
+
 ## Main declarations
 
 * `TauCeti.Bialgebra.augmentationPoint`: the point of the affine spectrum defined by the counit.
 * `BialgHom.comap_augmentationPoint`: a morphism of commutative bialgebras pulls the augmentation
   point of its target back to that of its source.
+* `IsIdempotentElem.eq_zero_of_counit_eq_zero`: in a bialgebra with connected spectrum, `0` is the
+  only idempotent with counit zero.
 -/
 
 public section
@@ -56,3 +62,12 @@ theorem comap_augmentationPoint (f : H →ₐc[k] K) :
     (congrArg AlgHom.kernelPoint (counitAlgHom_comp f))
 
 end BialgHom
+
+/-- If the spectrum of a bialgebra is connected or empty, then `0` is its only idempotent with
+counit `0`. -/
+theorem IsIdempotentElem.eq_zero_of_counit_eq_zero {k H : Type*} [CommRing k] [CommRing H]
+    [Bialgebra k H] [PreconnectedSpace (PrimeSpectrum H)] {e : H} (he : IsIdempotentElem e)
+    (h0 : Coalgebra.counit (R := k) e = 0) : e = 0 := by
+  rcases he.eq_zero_or_eq_one_of_preconnectedSpace with h | rfl
+  · exact h
+  · rw [← map_one (algebraMap k H), ← Bialgebra.counit_one (R := k) (A := H), h0, map_zero]

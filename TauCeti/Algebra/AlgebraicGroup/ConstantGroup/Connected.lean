@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.Bialgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.Hom.Basic
-import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Morphisms from connected affine groups to finite constant groups
@@ -40,10 +40,8 @@ closure.
 
 ## Main declarations
 
-* `IsIdempotentElem.eq_zero_of_counit_eq_zero`: in a bialgebra with connected spectrum, `0` is the
-  only idempotent with counit zero.
-* `TauCeti.ConstantGroup.bialgHom_eq_unit_comp_counit`: if this holds in `H`, then every morphism
-  from `Spec H` to a finite constant group is trivial.
+* `TauCeti.ConstantGroup.bialgHom_eq_unit_comp_counit`: if `0` is the only idempotent of `H` with
+  counit zero, then every morphism from `Spec H` to a finite constant group is trivial.
 * `TauCeti.ConstantGroup.bialgHom_eq_unit_comp_counit_of_connected`: a morphism from
   a connected affine group to a finite constant group is trivial in Hopf coordinates.
 * `TauCeti.ConstantGroup.point_comp_eq_one_of_connected`: the induced map on
@@ -68,14 +66,6 @@ noncomputable section
 variable {k : Type u} [CommRing k]
 variable {H : Type v} [CommRing H] [Bialgebra k H]
 variable (G : Type w) [Monoid G] [Finite G]
-
-/-- If the spectrum of a bialgebra is connected or empty, then `0` is its only idempotent with
-counit `0`. -/
-theorem _root_.IsIdempotentElem.eq_zero_of_counit_eq_zero [PreconnectedSpace (PrimeSpectrum H)]
-    {e : H} (he : IsIdempotentElem e) (h0 : Coalgebra.counit (R := k) e = 0) : e = 0 := by
-  rcases he.eq_zero_or_eq_one_of_preconnectedSpace with h | rfl
-  · exact h
-  · rw [← map_one (algebraMap k H), ← Bialgebra.counit_one (R := k) (A := H), h0, map_zero]
 
 /-- **Homomorphisms to a finite constant group.** If `0` is the only idempotent of `H` with counit
 `0`, then every homomorphism from `Spec H` to a finite constant group is trivial. This does not need

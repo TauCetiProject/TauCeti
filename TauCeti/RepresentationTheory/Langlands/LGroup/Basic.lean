@@ -246,10 +246,9 @@ theorem mem_range_toFiniteForm_iff
     exact ⟨x.right, by
       rw [toFiniteForm_apply, ConstantGroup.semidirectPointsEquivLocallyConstant_semidirectPoint]⟩
   · rintro ⟨w, hw⟩
-    refine ⟨⟨(ConstantGroup.semidirectPointsEquivLocallyConstant ρ K p).left, w⟩,
-      (ConstantGroup.semidirectPointsEquivLocallyConstant ρ K).injective ?_⟩
-    rw [toFiniteForm_apply, ConstantGroup.semidirectPointsEquivLocallyConstant_semidirectPoint]
-    exact SemidirectProduct.ext rfl hw.symm
+    exact ⟨⟨(ConstantGroup.semidirectPointsEquivLocallyConstant ρ K p).left, w⟩,
+      (toFiniteForm_apply h _).trans
+        (ConstantGroup.semidirectPoint_mk_left_of_right_eq_const ρ hw)⟩
 
 /-- A set of elements of the L-group has finite image in a finite form exactly when the set of its
 `G(K)`-coordinates is finite. So finiteness of the image does not depend on the finite form. -/

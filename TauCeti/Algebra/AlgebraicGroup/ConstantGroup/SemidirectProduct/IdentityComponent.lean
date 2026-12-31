@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Poi
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Connected
+import TauCeti.Algebra.Bialgebra.Augmentation
 
 /-!
 # The identity component of a finite semidirect product

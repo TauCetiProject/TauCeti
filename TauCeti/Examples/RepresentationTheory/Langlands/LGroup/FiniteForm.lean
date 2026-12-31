@@ -62,7 +62,7 @@ theorem card_points_zmodTwo : Nat.card (Points k (ZMod 2)) = 2 := by
   rw [← Nat.card_congr (semidirectPointsMulEquiv (inversion k) (ZMod 2)).toEquiv, card_lGroup]
 
 /-- Over `𝔽₂ × 𝔽₂` the group scheme has four points: a point is a pair of points over `𝔽₂`. -/
-theorem card_points_prod : Nat.card (Points k (Fin 2 → ZMod 2)) = 4 := by
+theorem card_points_pi : Nat.card (Points k (Fin 2 → ZMod 2)) = 4 := by
   rw [Nat.card_congr AlgHom.piValueMulEquiv.toEquiv, Nat.card_pi]
   simp only [card_points_zmodTwo, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   norm_num
@@ -80,7 +80,7 @@ example : ¬ Function.Surjective (semidirectPoint (inversion k) (Fin 2 → ZMod 
   have : Finite (LGroup (inversion k) (Fin 2 → ZMod 2)) :=
     Nat.finite_of_card_ne_zero (by rw [card_lGroup]; decide)
   have hle := Nat.card_le_card_of_surjective _ h
-  rw [card_points_prod, card_lGroup] at hle
+  rw [card_points_pi, card_lGroup] at hle
   omega
 
 /-- Over the zero ring the group scheme has one point. -/
