@@ -11,7 +11,7 @@ import TauCeti.Analysis.CStarAlgebra.State.Spectrum
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
-# Separation of points by states
+# Separation of points by states and positivity of unital contractions
 
 Using spectral and norm attainment from `TauCeti.Analysis.CStarAlgebra.State.Spectrum`, states of a
 possibly nonunital C⋆-algebra `A` separate points without assuming `[Nontrivial A]`:
@@ -21,6 +21,9 @@ possibly nonunital C⋆-algebra `A` separate points without assuming `[Nontrivia
   `TauCeti.forall_mem_stateSpace_apply_eq_zero_iff`,
   `TauCeti.eq_of_forall_mem_stateSpace_apply_eq`, and `TauCeti.forall_mem_stateSpace_apply_eq_iff`:
   states separate all elements of `A`.
+
+States also detect positivity of maps, since a functional `f` is positive when `‖f‖ = f 1`:
+
 * `LinearMap.map_nonneg_of_norm_map_le_of_map_one`: a unital linear contraction between unital
   C⋆-algebras is positive.
 
@@ -28,6 +31,8 @@ possibly nonunital C⋆-algebra `A` separate points without assuming `[Nontrivia
 
 * J. Peterson, *Notes on von Neumann algebras* (2013), Proposition 4.1.5, p. 56.
 * G. J. Murphy, *C⋆-Algebras and Operator Theory*, Academic Press, 1990, Theorem 3.3.6.
+* V. Paulsen, *Completely Bounded Maps and Operator Algebras*, Chapter 2, for the positivity of
+  unital contractions.
 -/
 
 public section

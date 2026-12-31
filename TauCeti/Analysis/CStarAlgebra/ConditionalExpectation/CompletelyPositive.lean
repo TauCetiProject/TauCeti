@@ -13,7 +13,7 @@ import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 Let `ι : B →⋆ₙₐ[ℂ] A` be a star homomorphism of possibly nonunital C⋆-algebras. A positive linear
 map `P : A → B` with `P (a * ι b) = P a * b`, and hence also `P (ι b * a) = b * P a`, is completely
 positive: the quadratic form of the matrix `P (M i j)` at a vector `x` over `B` is the value of `P`
-at the quadratic form of `M` at `ι ∘ x` (`LinearMap.cstarMatrix_map_nonneg_of_map_mul`).
+at the quadratic form of `M` at `ι ∘ x` (`LinearMap.map_cstarMatrix_nonneg_of_map_mul_right`).
 
 In particular every `CStarConditionalExpectation` `E : A → B` onto `ι : B →⋆ₐ[ℂ] A` is completely
 positive (`CompletelyPositiveMapClass (CStarConditionalExpectation ι) A B`), hence preserves
@@ -25,7 +25,7 @@ open scoped CStarAlgebra
 /-- A positive linear map `P : A → B` of C⋆-algebras which is a right `B`-module map along a star
 homomorphism `ι : B → A` preserves positivity of matrices of every finite size. Being positive, `P`
 commutes with the star operation, so it is also a left module map. -/
-theorem LinearMap.cstarMatrix_map_nonneg_of_map_mul {A B n : Type*} [NonUnitalCStarAlgebra A]
+theorem LinearMap.map_cstarMatrix_nonneg_of_map_mul_right {A B n : Type*} [NonUnitalCStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A] [NonUnitalCStarAlgebra B] [PartialOrder B]
     [StarOrderedRing B] [Fintype n] (P : A →ₗ[ℂ] B) (ι : B →⋆ₙₐ[ℂ] A)
     (hpos : ∀ a, 0 ≤ a → 0 ≤ P a) (hmul : ∀ a b, P (a * ι b) = P a * b) {M : CStarMatrix n n A}
@@ -45,6 +45,6 @@ variable {A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 instance instCompletelyPositiveMapClass :
     CompletelyPositiveMapClass (CStarConditionalExpectation ι) A B where
   map_cstarMatrix_nonneg' E _ _ hM :=
-    (E : A →ₗ[ℂ] B).cstarMatrix_map_nonneg_of_map_mul ι.toNonUnitalStarAlgHom
+    (E : A →ₗ[ℂ] B).map_cstarMatrix_nonneg_of_map_mul_right ι.toNonUnitalStarAlgHom
       (fun _ ha ↦ map_nonneg E ha) E.map_mul_right hM
 end TauCeti.CStarConditionalExpectation

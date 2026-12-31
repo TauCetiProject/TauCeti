@@ -10,10 +10,11 @@ public import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.Basic
 import Mathlib.Algebra.Order.Star.Unitization
 import Mathlib.Analysis.CStarAlgebra.SpecialFunctions.PosPart
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Algebra.Algebra.Unitization
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.CompletelyPositive
-import TauCeti.Analysis.CStarAlgebra.Module.Self
 import TauCeti.Analysis.CStarAlgebra.State.Separation
 
 /-!
@@ -22,8 +23,8 @@ import TauCeti.Analysis.CStarAlgebra.State.Separation
 Let `A` be a C⋆-algebra, `S` a star subalgebra and `P : A → A` a bounded linear map with range in
 `S` that fixes every element of `S`. If `‖P‖ ≤ 1`, then `P` is positive, `P (a x b) = a (P x) b` for
 `a, b ∈ S`, and `P` is completely positive (`TauCeti.tomiyama`). Neither `A` nor `S` is assumed to
-have a unit, and `S` is automatically norm closed
-(`TauCeti.isClosed_of_forall_mem_of_forall_mem_eq`).
+have a unit, and `S` is automatically norm closed, being the set of fixed points of `P`
+(`isClosed_fixedPoints`).
 
 As for `TauCeti.CStarConditionalExpectation`, the results are proved for a contractive linear map
 `P : A → B` that retracts a star homomorphism `ι : B → A` of C⋆-algebras, `P (ι b) = b`:
@@ -64,34 +65,6 @@ open scoped CStarAlgebra ComplexOrder
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-section Orthogonal
-
-/-- Elements with `star x * y = 0` satisfy the Pythagorean inequality. -/
-private theorem norm_add_sq_le_of_star_mul_eq_zero {x y : A} (h : star x * y = 0) :
-    ‖x + y‖ ^ 2 ≤ ‖x‖ ^ 2 + ‖y‖ ^ 2 := by
-  let := CStarAlgebra.spectralOrder A
-  have := CStarAlgebra.spectralOrderedRing A
-  exact CStarModule.norm_add_sq_le_of_inner_eq_zero (A := Aᵐᵒᵖ)
-    (by rw [CStarModule.inner_mulOpposite, h, MulOpposite.op_zero])
-
-/-- If the elements `d k` have norm at most `C` and `star (d j) * d k = 0` for `j < k`, then
-`‖∑ k < n, d k‖² ≤ n C²`. -/
-private theorem norm_sum_range_sq_le {d : ℕ → A} {C : ℝ} (hC : ∀ k, ‖d k‖ ≤ C)
-    (hd : ∀ j k, j < k → star (d j) * d k = 0) (n : ℕ) :
-    ‖∑ k ∈ Finset.range n, d k‖ ^ 2 ≤ n * C ^ 2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ]
-    refine (norm_add_sq_le_of_star_mul_eq_zero ?_).trans ?_
-    · rw [star_sum, Finset.sum_mul]
-      exact Finset.sum_eq_zero fun j hj ↦ hd j n (Finset.mem_range.1 hj)
-    · have := pow_le_pow_left₀ (norm_nonneg _) (hC n) 2
-      push_cast
-      linarith
-
-end Orthogonal
-
 namespace LinearMap
 
 section Annihilator
@@ -112,7 +85,7 @@ private theorem one_add_mul_norm_mul_le [PartialOrder B] [StarOrderedRing B] {g 
   let f : ℝ → ℝ := fun s ↦ (1 + t) * s ^ 2 / (1 + t * s)
   have hf : ContinuousOn f (quasispectrum ℝ g) := by
     refine ContinuousOn.div (by fun_prop) (by fun_prop) hne
-  have _hf0 : f 0 = 0 := by simp [f]
+  have hf0 : f 0 = 0 := by simp [f]
   have hk : ‖cfcₙ f g‖ ≤ 1 := norm_cfcₙ_le fun x hx ↦ by
     obtain ⟨h0, h1⟩ := hσ x hx
     have hx1 : 0 < 1 + t * x := by positivity
@@ -122,7 +95,10 @@ private theorem one_add_mul_norm_mul_le [PartialOrder B] [StarOrderedRing B] {g 
   have hmul : cfcₙ f g + t • (cfcₙ f g * g) = (1 + t) • (g * g) := by
     calc cfcₙ f g + t • (cfcₙ f g * g)
         = cfcₙ (fun s ↦ f s + t • (f s * s)) g := by
-          rw [cfcₙ_add .., cfcₙ_smul .., cfcₙ_mul f (fun s ↦ s) g, cfcₙ_id' ℝ g]
+          have hfs : ContinuousOn (fun s ↦ f s * s) (quasispectrum ℝ g) := hf.mul continuousOn_id
+          rw [cfcₙ_add f (fun s ↦ t • (f s * s)) g hf hf0 (hfs.const_smul t) (by simp),
+            cfcₙ_smul t (fun s ↦ f s * s) g hfs (by simp),
+            cfcₙ_mul f (fun s ↦ s) g hf hf0 continuousOn_id rfl, cfcₙ_id' ℝ g]
       _ = cfcₙ (fun s ↦ (1 + t) • (s * s)) g := cfcₙ_congr fun x hx ↦ by
           have := hne x hx
           simp only [f, smul_eq_mul]
@@ -177,7 +153,8 @@ private theorem mul_map_eq_zero_of_nonneg [PartialOrder B] [StarOrderedRing B]
           gcongr
           rw [← hgg]
           exact (one_add_mul_norm_mul_le hg0 hg1 ht y).trans (hPz ▸ hP _)
-      _ ≤ ‖u‖ ^ 2 + ‖t • ι (g * y)‖ ^ 2 := norm_add_sq_le_of_star_mul_eq_zero horth
+      _ ≤ ‖u‖ ^ 2 + ‖t • ι (g * y)‖ ^ 2 :=
+          CStarRing.norm_add_sq_le_of_star_mul_eq_zero horth
       _ ≤ ‖u‖ ^ 2 + t ^ 2 * L ^ 2 := by
           rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
           gcongr
@@ -260,7 +237,14 @@ private theorem norm_sum_range_map_mul_sub_le (hP : ∀ x, ‖P x‖ ≤ ‖x‖
       ‖∑ k ∈ Finset.range m, d' k‖ ≤ √m * (2 * ‖x‖) := by
     refine le_of_sq_le_sq ?_ (by positivity)
     rw [mul_pow, Real.sq_sqrt m.cast_nonneg]
-    exact norm_sum_range_sq_le h1 h2 m
+    have h2' : Pairwise fun j k ↦ star (d' j) * d' k = 0 := fun j k hjk ↦ by
+      rcases hjk.lt_or_gt with h | h
+      · exact h2 j k h
+      · simpa using congrArg star (h2 k j h)
+    calc ‖∑ k ∈ Finset.range m, d' k‖ ^ 2 ≤ ∑ k ∈ Finset.range m, ‖d' k‖ ^ 2 :=
+          CStarRing.norm_sum_sq_le_of_pairwise_star_mul_eq_zero (h2'.set_pairwise _)
+      _ ≤ ∑ _k ∈ Finset.range m, (2 * ‖x‖) ^ 2 := by gcongr; exact h1 _
+      _ = m * (2 * ‖x‖) ^ 2 := by simp
   rw [hsum]
   refine (norm_add_le _ _).trans ?_
   linarith [hbound (fun k ↦ d (2 * k)) (fun k ↦ hnorm _) fun j k h ↦ horth _ _ (by lia),
@@ -335,18 +319,16 @@ theorem map_mul_left_of_norm_map_le_of_leftInverse (hP : ∀ a, ‖P a‖ ≤ �
     have key (m : ℕ) (hm : 0 < m) : ‖P (ι b * a) - b * P a‖ ≤ 2 * ‖a‖ * (√m)⁻¹ := by
       obtain ⟨e, hsa, he1, he, hsum⟩ := exists_sum_range_eq_smul hb0 hb1 (2 * m)
       have h := norm_sum_range_map_mul_sub_le hP hι hsa he1 he a m
-      rw [Finset.sum_sub_distrib, ← map_sum, ← Finset.sum_mul, ← Finset.sum_mul, ← map_sum, hsum,
-        map_nsmul, smul_mul_assoc, smul_mul_assoc, map_nsmul, ← smul_sub,
-        ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, Real.norm_of_nonneg (Nat.cast_nonneg _)] at h
+      have hdefect : ∑ k ∈ Finset.range (2 * m), (P (ι (e k) * a) - e k * P a) =
+          (2 * m) • (P (ι b * a) - b * P a) := by
+        simp only [Finset.sum_sub_distrib, ← map_sum, ← Finset.sum_mul, hsum, map_nsmul,
+          smul_mul_assoc, smul_sub]
+      rw [hdefect, RCLike.norm_nsmul ℂ, nsmul_eq_mul, Nat.cast_mul, Nat.cast_two] at h
       have hm' : (0 : ℝ) < √m := Real.sqrt_pos.2 (by exact_mod_cast hm)
       have hsq : √(m : ℝ) * √m = m := Real.mul_self_sqrt m.cast_nonneg
       rw [← div_eq_mul_inv, le_div_iff₀ hm']
-      refine le_of_mul_le_mul_left ?_ (mul_pos two_pos hm')
-      push_cast at h
-      calc 2 * √(m : ℝ) * (‖P (ι b * a) - b * P a‖ * √m)
-          = 2 * (√(m : ℝ) * √m) * ‖P (ι b * a) - b * P a‖ := by ring
-        _ ≤ 4 * √m * ‖a‖ := by rwa [hsq]
-        _ = 2 * √m * (2 * ‖a‖) := by ring
+      refine le_of_mul_le_mul_left ?_ hm'
+      linear_combination h / 2 + ‖P (ι b * a) - b * P a‖ * hsq
     have hlim : Filter.Tendsto (fun m : ℕ ↦ 2 * ‖a‖ * (√(m : ℝ))⁻¹) .atTop (nhds (2 * ‖a‖ * 0)) :=
       ((Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).inv_tendsto_atTop).const_mul _
     rw [mul_zero] at hlim
@@ -400,7 +382,7 @@ increase norms and retracts a star homomorphism `ι : B → A` is completely pos
 def CompletelyPositiveMap.ofLeftInverse (P : A →ₗ[ℂ] B) (ι : B →⋆ₙₐ[ℂ] A)
     (hP : ∀ a, ‖P a‖ ≤ ‖a‖) (hι : Function.LeftInverse P ι) : A →CP B where
   toLinearMap := P
-  map_cstarMatrix_nonneg' _ _ hM := P.cstarMatrix_map_nonneg_of_map_mul ι
+  map_cstarMatrix_nonneg' _ _ hM := P.map_cstarMatrix_nonneg_of_map_mul_right ι
     (fun _ ↦ P.map_nonneg_of_norm_map_le_of_leftInverse hP hι)
     (P.map_mul_right_of_norm_map_le_of_leftInverse hP hι) hM
 
@@ -422,14 +404,6 @@ namespace TauCeti
 
 section Subalgebra
 
-/-- The range of a continuous projection is closed: if `P : A → A` is a continuous linear map with
-range in `S` that fixes every element of `S`, then `S = {x | P x = x}` is closed. -/
-theorem isClosed_of_forall_mem_of_forall_mem_eq {S : NonUnitalStarSubalgebra ℂ A} {P : A →L[ℂ] A}
-    (hrange : ∀ x, P x ∈ S) (hfix : ∀ x ∈ S, P x = x) : IsClosed (S : Set A) := by
-  have : (S : Set A) = {x | P x = x} :=
-    Set.ext fun x ↦ ⟨hfix x, fun hx ↦ hx ▸ hrange x⟩
-  exact this ▸ isClosed_eq P.continuous continuous_id
-
 /-- **Tomiyama's theorem.** Let `P` be a bounded linear map on a possibly nonunital C⋆-algebra `A`
 with range in a star subalgebra `S`, fixing every element of `S`, with `‖P‖ ≤ 1`. Then `P` is
 positive, `P (a * x * b) = a * P x * b` for `a, b ∈ S`, and `P` is completely positive.
@@ -440,7 +414,9 @@ theorem tomiyama [PartialOrder A] [StarOrderedRing A] (S : NonUnitalStarSubalgeb
     (∀ x, 0 ≤ x → 0 ≤ P x) ∧
       (∀ a ∈ S, ∀ b ∈ S, ∀ x, P (a * x * b) = a * P x * b) ∧
       ∃ Φ : CompletelyPositiveMap A A, Φ.toLinearMap = P.toLinearMap := by
-  have : IsClosed (S : Set A) := isClosed_of_forall_mem_of_forall_mem_eq hrange hfix
+  have hS : (S : Set A) = Function.fixedPoints P :=
+    Set.ext fun x ↦ ⟨hfix x, fun hx ↦ hx ▸ hrange x⟩
+  have : IsClosed (S : Set A) := hS ▸ isClosed_fixedPoints P.continuous
   let := CStarAlgebra.spectralOrder S
   have := CStarAlgebra.spectralOrderedRing S
   let ι : S →⋆ₙₐ[ℂ] A := NonUnitalStarSubalgebraClass.subtype S

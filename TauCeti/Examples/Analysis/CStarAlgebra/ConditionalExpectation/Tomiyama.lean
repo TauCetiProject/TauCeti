@@ -32,33 +32,21 @@ namespace TauCeti.TomiyamaExample
 
 /-! ### The diagonal expectation -/
 
-/-- The linear map taking a matrix to the vector of its diagonal entries. -/
-def diagonalMap (n : Type*) : CStarMatrix n n ℂ →ₗ[ℂ] (n → ℂ) where
-  toFun x i := x i i
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem diagonalMap_apply {n : Type*} (x : CStarMatrix n n ℂ) (i : n) :
-    diagonalMap n x i = x i i :=
-  (rfl)
-
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 variable (n) in
 /-- The conditional expectation of `M_n(ℂ)` onto its diagonal subalgebra: taking the diagonal does
 not increase the norm. -/
 def diagonalExpectation : CStarConditionalExpectation (diagonalStarAlgHom ℂ n ℂ) :=
-  .ofLeftInverse (diagonalMap n) _
-    (fun x ↦ (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun i ↦ by
-      rw [diagonalMap_apply]
-      exact norm_entry_le_norm)
-    fun d ↦ funext fun i ↦ by simp
+  .ofLeftInverse (Matrix.diagLinearMap n ℂ ℂ ∘ₗ (ofMatrixₗ (R := ℂ)).symm.toLinearMap) _
+    (fun x ↦ (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun i ↦
+      norm_entry_le_norm (M := x) (i := i) (j := i))
+    fun d ↦ funext fun i ↦ (diagonalStarAlgHom_apply d i i).trans (by simp)
 
 @[simp]
 theorem diagonalExpectation_apply (x : CStarMatrix n n ℂ) (i : n) :
-    diagonalExpectation n x i = x i i := by
-  simp [diagonalExpectation]
+    diagonalExpectation n x i = x i i :=
+  congrFun (congrFun (CStarConditionalExpectation.coe_ofLeftInverse ..) x) i
 
 /-- For `a = diag(2, 3)`, `b = diag(5, 7)` and `x = [[1, 2], [3, 4]]`, the expectation of `a x b` is
 `diag(10, 84)`. -/
