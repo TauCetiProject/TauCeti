@@ -785,7 +785,8 @@ private theorem extChartAt_invFunOn_sideBoundary_eq
   obtain ⟨q, hq, -⟩ := exists_of_mem_collarChart_source hb hC y hz
   have hq0 : q.2.val 0 = 0 := by
     have hbnd := (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff hz).mp z.property
-    rwa [← hq, collarChart_apply_collarPiece, EuclideanHalfSpace.collarDiffeomorph_apply_zero] at hbnd
+    rwa [← hq, collarChart_apply_collarPiece,
+      EuclideanHalfSpace.collarDiffeomorph_apply_zero] at hbnd
   have hqp : q = (q.1, 0) :=
     Prod.ext rfl (by
       rw [← EuclideanHalfSpace.normalRay_normalCoord q.2, hq0, EuclideanHalfSpace.normalRay_zero])
@@ -886,7 +887,8 @@ theorem apply_sideBoundaryDiffeomorph
     (hb : IsBicollar f b)
     (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hCo : IsOpen (C \ range f)) :
     letI := hb.sideChartedSpace (n := n) hC hCo
-    ∀ x : (𝓡∂ (n + 1)).boundary C, f (hb.sideBoundaryDiffeomorph (n := n) (k := k) hC hCo x) = (x : M) := by
+    ∀ x : (𝓡∂ (n + 1)).boundary C,
+      f (hb.sideBoundaryDiffeomorph (n := n) (k := k) hC hCo x) = (x : M) := by
   let := hb.sideChartedSpace (n := n) hC hCo
   intro x
   rw [← hb.coe_sideBoundaryDiffeomorph_symm_apply (n := n) (k := k) hC hCo]
