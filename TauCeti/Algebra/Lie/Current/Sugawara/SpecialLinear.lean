@@ -149,6 +149,7 @@ theorem slCriticalTraceMode_two (r : ℤ) :
       Subalgebra.coe_smul, coe_criticalSugawaraMode, ← vacuumMode_sugawaraVacuum, sub_add_cancel]
 
 /-- **The coordinate change `t ↦ u t`** multiplies `Sₖ[r]` by `u ^ (r + 1 - k)`. -/
+@[simp]
 theorem centerCongr_homothety_slCriticalTraceMode (u : Kˣ) (k : ℕ) (r : ℤ) :
     Subalgebra.centerCongr (coordinateCompletedEnvelopingAut Φ hΦ hΦs a
         (FormalCoordinate.homothety u).substAlgEquiv) (slCriticalTraceMode hΦ hΦs h k r) =
@@ -161,6 +162,7 @@ theorem centerCongr_homothety_slCriticalTraceMode (u : Kˣ) (k : ℕ) (r : ℤ) 
       map_smul, smul_smul, ← zpow_add₀ u.ne_zero, sub_eq_add_neg]
 
 /-- The inverse of the coordinate change `t ↦ u t` multiplies `Sₖ[r]` by `u ^ (k - r - 1)`. -/
+@[simp]
 theorem centerCongr_homothety_symm_slCriticalTraceMode (u : Kˣ) (k : ℕ) (r : ℤ) :
     Subalgebra.centerCongr (coordinateCompletedEnvelopingAut Φ hΦ hΦs a
         (FormalCoordinate.homothety u).substAlgEquiv).symm (slCriticalTraceMode hΦ hΦs h k r) =
@@ -262,9 +264,7 @@ theorem eq_slCriticalCenterEquiv {ψ : Z →A[K] LaurentCoordinateAlgebra (Fin m
     (hψ : ∀ (i : Fin m) (r : ℤ), ψ (slCriticalTraceMode hΦ hΦs h (i + 2) r) =
       LaurentCoordinateAlgebra.coord i (-r - 1)) :
     ψ = slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h := by
-  refine DFunLike.coe_injective <| ψ.continuous.ext_on (dense_adjoin_range_slCriticalTraceMode h)
-    (slCriticalCenterEquiv h).continuous <| (AlgHom.eqOn_adjoin_iff (φ := ψ.toAlgHom)
-      (ψ := (slCriticalCenterEquiv h).toAlgEquiv.toAlgHom)).2 ?_
+  refine ContinuousAlgHom.ext_on (dense_adjoin_range_slCriticalTraceMode h) ?_
   rintro _ ⟨⟨i, r⟩, rfl⟩
   exact (hψ i r).trans (slCriticalCenterEquiv_slCriticalTraceMode h i r).symm
 
@@ -378,8 +378,9 @@ theorem eq_slCentralCharacter [TopologicalSpace R] [T2Space R] {χ : Z →ₐ[K]
     {q : Fin m → R⸨X⸩} (h' : ∀ (i : Fin m) (r : ℤ),
       χ (slCriticalTraceMode hΦ hΦs h (i + 2) r) = (q i).coeff (-r - 1)) :
     χ = slCentralCharacter h q := by
-  refine DFunLike.coe_injective <| hχ.ext_on (dense_adjoin_range_slCriticalTraceMode h)
-    (continuous_slCentralCharacter h q) <| AlgHom.eqOn_adjoin_iff.2 ?_
+  refine congrArg ContinuousAlgHom.toAlgHom <| ContinuousAlgHom.ext_on (f := ⟨χ, hχ⟩)
+    (g := ⟨slCentralCharacter h q, continuous_slCentralCharacter h q⟩)
+    (dense_adjoin_range_slCriticalTraceMode h) ?_
   rintro _ ⟨⟨i, r⟩, rfl⟩
   exact (h' i r).trans (slCentralCharacter_slCriticalTraceMode h q i r).symm
 
@@ -396,18 +397,19 @@ end Character
 
 /-! ### Coordinate changes -/
 
-/-- **The central characters under the coordinate change `t ↦ u t`**: the character
-`χ_q ∘ a_u⁻¹`, for the automorphism `a_u` of `Û` substituting `u t` for `t`, is attached to the
-tuple of the series `u ^ (i + 2) (q i)(u t)`. -/
-theorem slCentralCharacter_homothety (u : Kˣ) (q : Fin m → K⸨X⸩) :
-    slCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h
-        (fun i ↦ (u : K) ^ (i + 2 : ℕ) • LaurentSeries.rescale u (q i)) =
+/-- **The central characters under the coordinate change `t ↦ u t`**, with values in a commutative
+`K`-algebra `R`: the character `χ_q ∘ a_u⁻¹`, for the automorphism `a_u` of `Û` substituting `u t`
+for `t`, is attached to the tuple of the series `u ^ (i + 2) (q i)(u t)`. -/
+theorem slCentralCharacter_homothety {R : Type*} [CommRing R] [Algebra K R] (u : Kˣ)
+    (q : Fin m → R⸨X⸩) :
+    slCentralCharacter (hΦ := hΦ) (hΦs := hΦs) h (fun i ↦ (u : K) ^ (i + 2 : ℕ) •
+        LaurentSeries.rescale (Units.map (algebraMap K R : K →* R) u) (q i)) =
       (slCentralCharacter h q).comp (Subalgebra.centerCongr (coordinateCompletedEnvelopingAut
         Φ hΦ hΦs a (FormalCoordinate.homothety u).substAlgEquiv).symm).toAlgHom := by
-  -- The statement does not involve a topology on `K`. The discrete one serves for the
+  -- The statement does not involve a topology on `R`. The discrete one serves for the
   -- characterization of the central characters by their values on the modes.
-  let _ : TopologicalSpace K := ⊥
-  have : DiscreteTopology K := ⟨rfl⟩
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
   refine (eq_slCentralCharacter h (continuous_comp_centerCongr_coordinateCompletedEnvelopingAut_symm
     (continuous_slCentralCharacter h q) _) fun i r ↦ ?_).symm
   have hu : (u : K) ^ ((i + 2 : ℕ) - r - 1 : ℤ) = (u : K) ^ (i + 2 : ℕ) * (u : K) ^ (-r - 1) := by
@@ -417,8 +419,8 @@ theorem slCentralCharacter_homothety (u : Kˣ) (q : Fin m → K⸨X⸩) :
   refine (congrArg (slCentralCharacter h q)
     (centerCongr_homothety_symm_slCriticalTraceMode h u _ r)).trans ?_
   rw [AlgHom.map_smul_of_tower, slCentralCharacter_slCriticalTraceMode, HahnSeries.coeff_smul,
-    LaurentSeries.coeff_rescale, Units.val_zpow_eq_zpow_val, hu, smul_eq_mul, smul_eq_mul,
-    mul_assoc]
+    LaurentSeries.coeff_rescale, hu, mul_smul, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass,
+    Units.val_zpow_eq_zpow_val, ← Algebra.smul_def]
 
 variable [NeZero m]
 

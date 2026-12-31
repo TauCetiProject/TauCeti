@@ -331,6 +331,7 @@ for `t` sends the mode `v₍ₘ₎` to `uᵐ⁺¹ (u · v)₍ₘ₎`, where `u �
 coordinate change on the vacuum module. For a state `v` of conformal weight `d` this is
 `uᵐ⁺¹⁻ᵈ v₍ₘ₎`, see
 `TauCeti.CurrentAlgebra.vacuumCoordinateAction_homothety_of_mem_vacuumDegreePiece`. -/
+@[simp]
 theorem coordinateCompletedEnvelopingAut_homothety_vacuumMode (m : ℤ)
     (v : VacuumModule Φ hΦ hΦs a) :
     Aᵤ (vacuumMode m v) = (u : K) ^ (m + 1) • vacuumMode m (Dᵤ v) := by
