@@ -42,7 +42,7 @@ noncomputable section
 namespace TauCeti
 
 open Function WeierstrassCurve WeierstrassCurve.Affine
-open scoped AddSubgroup
+open scoped _root_.AddSubgroup
 
 variable {K : Type*} [NormedField K] [CompleteSpace K] [IsUltrametricDist K]
   {L : Type*} [NormedField L] [NormedAlgebra K L] [CompleteSpace L]

@@ -62,6 +62,8 @@ invariants of `ℂ_p` are the span of `M` over the completion of `ℚ_p^{ur}`, a
   completion of `M` in `B_dR⁺` is the ring of `G_M`-invariants.
 * `TauCeti.PadicComplexInt.mem_range_algebraMap_fixedPoints_bDeRham_iff`: the image of the
   completion of `M` in `B_dR` is the ring of `G_M`-invariants.
+* `TauCeti.PadicComplexInt.exists_sub_algebraMap_fixedPoints_mem_ideal`: `G_M`-invariant classes of
+  `B_dR⁺` modulo an ideal come from the completion of `M`.
 
 ## References
 
@@ -306,20 +308,32 @@ instance smulCommClass_fixedPoints_bDeRhamPlus :
     rw [Algebra.smul_def, Algebra.smul_def, smul_mul',
       mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff.mp ⟨y, rfl⟩ σ]
 
+section
+
+variable [Semiring B] [Algebra (BDeRhamPlus 𝓞_ℂ_[p] p) B]
+  [Algebra (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) B]
+  [IsScalarTower (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p])
+    (BDeRhamPlus 𝓞_ℂ_[p] p) B]
+  [MulSemiringAction (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) B]
+  [SMulDistribClass (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) (BDeRhamPlus 𝓞_ℂ_[p] p) B]
+
 /-- `G_M` acts linearly over the completion of `M` on every `B_dR⁺`-algebra with a compatible
 action, for example on `B_dR`, the fraction field of `B_dR⁺`. -/
-instance smulCommClass_fixedPoints_bDeRham [Semiring B] [Algebra (BDeRhamPlus 𝓞_ℂ_[p] p) B]
-    [Algebra (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) B]
-    [IsScalarTower (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p])
-      (BDeRhamPlus 𝓞_ℂ_[p] p) B]
-    [MulSemiringAction (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) B]
-    [SMulDistribClass (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) (BDeRhamPlus 𝓞_ℂ_[p] p) B] :
-    SMulCommClass (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p])
-      (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) B :=
-  have := MulSemiringAction.smulCommClass_of_smulDistribClass
+instance smulCommClass_fixedPoints_bDeRham :
+    SMulCommClass (PadicAlgCl p ≃ₐ[M] PadicAlgCl p)
+      (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) B :=
+  MulSemiringAction.smulCommClass_of_smulDistribClass
     (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) (BDeRhamPlus O p)
     (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) B
+
+/-- The completion of `M` acts `G_M`-equivariantly on every `B_dR⁺`-algebra with a compatible
+action, for example on `B_dR`, the fraction field of `B_dR⁺`. -/
+instance smulCommClass_fixedPoints_galois_bDeRham :
+    SMulCommClass (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p])
+      (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) B :=
   .symm _ _ _
+
+end
 
 /-- **The invariants of `B_dR`.** The image of the completion of `M` in `B_dR` is the ring of
 `G_M`-invariants. -/
@@ -331,12 +345,20 @@ theorem mem_range_algebraMap_fixedPoints_bDeRham_iff {x : BDeRham 𝓞_ℂ_[p] p
     rw [IsScalarTower.algebraMap_apply _ (BDeRhamPlus O p) (BDeRham O p),
       BDeRham.smul_algebraMap_eq_algebraMap_smul,
       mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff.mp ⟨y, rfl⟩ σ]
-  · let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
-    have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
-    obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_of_fixedPoints_subset_range
+  · obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_of_fixedPoints_subset_range
       (fun _ ↦ mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff.mpr) ⊥ x
       fun σ ↦ (Submodule.mem_bot _).mpr (sub_eq_zero.mpr (hx σ))
     exact ⟨y, (sub_eq_zero.mp ((Submodule.mem_bot _).mp hy)).symm⟩
+
+/-- Modulo every ideal of `B_dR⁺`, each `G_M`-invariant class comes from the completion of `M`. -/
+theorem exists_sub_algebraMap_fixedPoints_mem_ideal (I : Ideal (BDeRhamPlus 𝓞_ℂ_[p] p))
+    (a : BDeRhamPlus 𝓞_ℂ_[p] p) (ha : ∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • a - a ∈ I) :
+    ∃ c : FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p],
+      a - algebraMap _ (BDeRhamPlus 𝓞_ℂ_[p] p) c ∈ I := by
+  exact MulSemiringAction.exists_sub_algebraMap_mem_ideal_of_forall_submodule
+    (IsFractionRing.injective (BDeRhamPlus O p) (BDeRham O p))
+    (exists_sub_algebraMap_mem_of_fixedPoints_subset_range fun _ ↦
+      mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff.mpr) I a ha
 
 end CompletionAlgebra
 

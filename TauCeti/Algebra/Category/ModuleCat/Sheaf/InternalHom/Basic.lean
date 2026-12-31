@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Presheaf.InternalHom.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Presheaf.InternalHom
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Hom
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Over
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
@@ -402,17 +402,9 @@ theorem _root_.SheafOfModules.ihomObjEquiv_add_app (U : C)
     (M.ihomObjEquiv N U (s + t)).val.app (op (Over.mk g)) m =
       (M.ihomObjEquiv N U s).val.app (op (Over.mk g)) m +
         (M.ihomObjEquiv N U t).val.app (op (Over.mk g)) m := by
-  let P : PresheafOfModulesOfCommRing.{u} R.obj := (ihom M.val).obj N.val
-  let a : ((ihom M).obj N).val.obj (op U) →ₗ[R.obj.obj (op U)] P.obj (op U) :=
-    (((ihomCompForgetIso M).hom.app N).app (op U)).hom
-  -- The sheaf component .val.app is the presheaf component .app' by definition.
-  -- The map a views the comparison as linear over the original commutative ring.
-  simp only [SheafOfModules.ihomObjEquiv_apply]
-  refine (congrArg (fun x : P.obj (op U) ↦
-    (PresheafOfModules.ihomObjEquiv (R := R.obj) U M.val N.val x).app' (op (Over.mk g)) m)
-    (map_add a s t)).trans ?_
-  exact PresheafOfModules.ihomObjEquiv_add_app (R := R.obj) U M.val N.val
-    (a s) (a t) g m
+  simp only [ihomObjEquiv_apply_app]
+  erw [map_add, map_add, TensorProduct.tmul_add, map_add]
+  rfl
 
 /-- Evaluation of a scalar multiple of a local morphism multiplies its value by the restricted
 scalar. -/
@@ -422,17 +414,17 @@ theorem _root_.SheafOfModules.ihomObjEquiv_smul_app (U : C)
     (M.ihomObjEquiv N U (r • s)).val.app (op (Over.mk g)) m =
       R.obj.map g.op r •
         ((M.ihomObjEquiv N U s).val.app (op (Over.mk g)) m : N.val.obj (op V)) := by
+  simp only [ihomObjEquiv_apply_app]
+  -- Write the presheaf carriers over the original commutative rings, so semilinear
+  -- composition retains the scalar structure across the forgetful sheaf comparison.
   let P : PresheafOfModulesOfCommRing.{u} R.obj := (ihom M.val).obj N.val
+  let Q : PresheafOfModulesOfCommRing.{u} R.obj := M.val
   let a : ((ihom M).obj N).val.obj (op U) →ₗ[R.obj.obj (op U)] P.obj (op U) :=
     (((ihomCompForgetIso M).hom.app N).app (op U)).hom
-  -- The sheaf component .val.app is the presheaf component .app' by definition.
-  -- The map a views the comparison as linear over the original commutative ring.
-  simp only [SheafOfModules.ihomObjEquiv_apply]
-  refine (congrArg (fun x : P.obj (op U) ↦
-    (PresheafOfModules.ihomObjEquiv (R := R.obj) U M.val N.val x).app' (op (Over.mk g)) m)
-    (map_smul a r s)).trans ?_
-  exact PresheafOfModules.ihomObjEquiv_smul_app (R := R.obj) U M.val N.val
-    r (a s) g m
+  let e : P.obj (op V) →ₗ[R.obj.obj (op V)] N.val.obj (op V) :=
+    (((ihom.ev M.val).app N.val).app' (op V)).hom.comp
+      (TensorProduct.mk (R.obj.obj (op V)) (Q.obj (op V)) (P.obj (op V)) m)
+  exact (e.comp ((P.restrictₛₗ g.op).comp a)).map_smulₛₗ r s
 
 end SheafOfModules
 

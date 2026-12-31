@@ -48,7 +48,7 @@ the diagonal row estimate the squared rows sum to at most `9 / 4`.
 ## References
 
 * H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London Math. Soc. (2) **8**
-  (1974), 73–82, §3 and §4, and Corollary 1.
+  (1974), 73–82, §3 and §4, and Corollary 2.
 * E. Preissmann, *Sur une inégalité de Montgomery-Vaughan*, Enseign. Math. (2) **30** (1984),
   95–113, for the arrangement of the Cauchy–Schwarz step; see also W. Yangjit, *On the
   Montgomery–Vaughan weighted generalization of Hilbert's inequality*, arXiv:2203.14950,
@@ -430,8 +430,8 @@ square of `∑ cᵢ exp (i νᵢ t)` differs from `(b - a) ∑ ‖cᵢ‖²` by 
 bound independent of the length of the interval. The integral is oriented, so `b < a` is
 allowed.
 
-This is Corollary 1 of H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London
-Math. Soc. (2) **8** (1974), 73–82, in the weighted form given by their (1.7). -/
+This is Corollary 2 of H. L. Montgomery and R. C. Vaughan, *Hilbert's inequality*, J. London
+Math. Soc. (2) **8** (1974), 73–82, in the weighted form (1.9). -/
 theorem abs_intervalIntegral_norm_sum_mul_exp_sq_sub_le (s : Finset ι) (c : ι → ℂ)
     {ν δ : ι → ℝ} (hδ : ∀ i ∈ s, 0 < δ i)
     (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ i ≤ |ν i - ν j|) (a b : ℝ) :

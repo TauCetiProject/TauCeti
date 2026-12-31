@@ -14,18 +14,82 @@ import Mathlib.RingTheory.Norm.Basic
 
 An algebra isomorphism preserves the norm group of units (`AlgEquiv.normGroup_eq`).
 More generally, compatible ring isomorphisms of the base rings and the algebras identify
-their norm groups (`RingEquiv.normGroup_eq_comap_of_equiv_equiv`).
+their norm groups (`RingEquiv.normGroup_eq_comap_of_equiv_equiv`). If an `R`-algebra `S` is
+isomorphic to `R` itself, that isomorphism is the norm, on elements (`AlgEquiv.norm_eq_apply`)
+and on units (`AlgEquiv.normUnits_eq_map`).
 
 For a tower `L/F/K` with `F/K` normal, the norm `N_{L/F}` is equivariant for `Aut(L/K)`: the
 norm of `σ x` is the restriction of `σ` to `F` applied to the norm of `x`, on elements and on
 units. Dually, for a tower `M/L/K` with `M/K` normal, the norm `N_{M/L}` carries the lift to `M`
 of an automorphism of `L/K` to that automorphism, again on elements and on units. The proofs use
 Mathlib's `Algebra.norm_eq_of_equiv_equiv`.
+
+Compatible isomorphisms also intertwine the norms on units (`RingEquiv.normUnits_unitsMap`,
+`AlgEquiv.normUnits_unitsMap`). So the composite of the norm with a homomorphism `o` on the units of
+the base ring is invariant under an automorphism of the algebra that extends one of the base ring
+preserving `o` (`RingEquiv.comp_normUnits_comp_unitsMap`), in particular under every automorphism
+over the base ring (`AlgEquiv.comp_normUnits_comp_unitsMap`). The norm to the trivial intermediate
+field `⊥` is surjective exactly when the norm to the base field is
+(`TauCeti.norm_bot_surjective_iff`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- **The norm on units under compatible ring isomorphisms.** If ring isomorphisms `e₁ : K₁ ≃+* K₂`
+and `e₂ : L₁ ≃+* L₂` intertwine the algebra maps, they intertwine the norms on units. -/
+theorem _root_.RingEquiv.normUnits_unitsMap {K₁ L₁ K₂ L₂ : Type*} [CommRing K₁] [Ring L₁]
+    [CommRing K₂] [Ring L₂] [Algebra K₁ L₁] [Algebra K₂ L₂] (e₁ : K₁ ≃+* K₂) (e₂ : L₁ ≃+* L₂)
+    (he : (algebraMap K₂ L₂).comp (e₁ : K₁ →+* K₂) = (e₂ : L₁ →+* L₂).comp (algebraMap K₁ L₁))
+    (x : L₁ˣ) :
+    Algebra.normUnits K₂ (Units.map (e₂ : L₁ →* L₂) x) =
+      Units.map (e₁ : K₁ →* K₂) (Algebra.normUnits K₁ x) :=
+  Units.ext (by simp [Algebra.norm_eq_of_equiv_equiv e₁ e₂ he])
+
+/-- An isomorphism of algebras preserves the norm on units. -/
+@[simp]
+theorem _root_.AlgEquiv.normUnits_unitsMap {K L M : Type*} [CommRing K] [Ring L] [Ring M]
+    [Algebra K L] [Algebra K M] (e : L ≃ₐ[K] M) (x : Lˣ) :
+    Algebra.normUnits K (Units.map (e : L →* M) x) = Algebra.normUnits K x :=
+  Units.ext (by simp [Algebra.norm_eq_of_algEquiv])
+
+/-- **Homomorphisms composed with the norm under compatible ring isomorphisms.** Let the ring
+isomorphisms `e₁ : K₁ ≃+* K₂` and `e₂ : L₁ ≃+* L₂` intertwine the algebra maps, and let `o₁` and
+`o₂` be homomorphisms on `K₁ˣ` and `K₂ˣ` with `o₂ ∘ e₁ = o₁`. Then `(o₂ ∘ N) ∘ e₂ = o₁ ∘ N`, where
+`N` is the norm. For `K₁ = K₂`, `L₁ = L₂` and `o₁ = o₂ = o` this says that `o ∘ N` is invariant
+under `e₂` if `o` is invariant under `e₁`. -/
+theorem _root_.RingEquiv.comp_normUnits_comp_unitsMap {K₁ L₁ K₂ L₂ P : Type*} [CommRing K₁]
+    [Ring L₁] [CommRing K₂] [Ring L₂] [Algebra K₁ L₁] [Algebra K₂ L₂] [MulOneClass P]
+    (e₁ : K₁ ≃+* K₂) (e₂ : L₁ ≃+* L₂)
+    (he : (algebraMap K₂ L₂).comp (e₁ : K₁ →+* K₂) = (e₂ : L₁ →+* L₂).comp (algebraMap K₁ L₁))
+    {o₁ : K₁ˣ →* P} {o₂ : K₂ˣ →* P} (ho : o₂.comp (Units.map (e₁ : K₁ →* K₂)) = o₁) :
+    (o₂.comp (Algebra.normUnits K₂)).comp (Units.map (e₂ : L₁ →* L₂)) =
+      o₁.comp (Algebra.normUnits K₁) :=
+  MonoidHom.ext fun x ↦ by
+    simp only [← ho, MonoidHom.comp_apply, RingEquiv.normUnits_unitsMap e₁ e₂ he]
+
+/-- The composite of the norm with a homomorphism on the units of the base ring does not change
+under an isomorphism of algebras. In particular it is invariant under the automorphisms of an
+algebra. -/
+theorem _root_.AlgEquiv.comp_normUnits_comp_unitsMap {K L M P : Type*} [CommRing K] [Ring L]
+    [Ring M] [Algebra K L] [Algebra K M] [MulOneClass P] (e : L ≃ₐ[K] M) (o : Kˣ →* P) :
+    (o.comp (Algebra.normUnits K)).comp (Units.map (e : L →* M)) = o.comp (Algebra.normUnits K) :=
+  MonoidHom.ext fun x ↦ by
+    simp only [MonoidHom.comp_apply, AlgEquiv.normUnits_unitsMap]
+
+/-- The norm from `L` to the trivial intermediate field `K` of `L / K` is surjective exactly when
+the norm from `L` to `K` is. -/
+theorem norm_bot_surjective_iff {K L : Type*} [Field K] [Field L]
+    [Algebra K L] :
+    Function.Surjective (Algebra.norm (⊥ : IntermediateField K L) :
+      L → (⊥ : IntermediateField K L)) ↔ Function.Surjective (Algebra.norm K : L → K) := by
+  have h : (Algebra.norm K : L → K) =
+      IntermediateField.botEquiv K L ∘ Algebra.norm (⊥ : IntermediateField K L) :=
+    -- The algebra map from `⊥` to `K` is by definition `botEquiv`.
+    funext fun x ↦ (Algebra.norm_eq_of_ringEquiv (IntermediateField.botEquiv K L).toRingEquiv
+      (IsScalarTower.algebraMap_eq (⊥ : IntermediateField K L) K L).symm x).symm
+  rw [h, EquivLike.comp_surjective]
 
 /-- **Norm groups under compatible ring isomorphisms.** If ring isomorphisms `e₁ : K₁ ≃+* K₂` and
 `e₂ : L₁ ≃+* L₂` intertwine the algebra maps, then `a ∈ K₁ˣ` is a norm from `L₁` exactly when
@@ -55,6 +119,17 @@ theorem _root_.AlgEquiv.normGroup_eq {K L M : Type*} [CommRing K] [Ring L] [Ring
     (RingHom.ext fun x ↦ (e.commutes x).symm)]
   ext a
   simp
+
+/-- The norm of an `R`-algebra isomorphic to `R` is that isomorphism. -/
+theorem _root_.AlgEquiv.norm_eq_apply {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
+    (e : S ≃ₐ[R] R) (x : S) : Algebra.norm R x = e x := by
+  rw [← Algebra.norm_eq_of_algEquiv e, Algebra.norm_self, MonoidHom.id_apply]
+
+/-- The norm on units of an `R`-algebra isomorphic to `R` is the map on units induced by that
+isomorphism. -/
+theorem _root_.AlgEquiv.normUnits_eq_map {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
+    (e : S ≃ₐ[R] R) (u : Sˣ) : Algebra.normUnits R u = Units.map (e : S →* R) u :=
+  Units.ext (by rw [Algebra.coe_normUnits, e.norm_eq_apply, Units.coe_map, MonoidHom.coe_ofClass])
 
 /-- **The norm is Galois-equivariant.** For a tower `L/F/K` with `F/K` normal and an automorphism
 `σ` of `L/K`, the restriction of `σ` to `F` carries the norm `N_{L/F}(x)` to `N_{L/F}(σ x)`. -/

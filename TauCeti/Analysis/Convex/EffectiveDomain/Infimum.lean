@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Data.EReal.Basic
+import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Intrinsic
 
@@ -17,9 +18,12 @@ Let `f : E → EReal` have convex real epigraph on a Hausdorff real topological 
 effective domain `D = {x | f x ≠ ⊤}` of finite-dimensional affine span. Then the infimum of `f`
 over an open set `G` is already the infimum over `G ∩ intrinsicInterior ℝ D`
 (`Convex.biInf_inter_intrinsicInterior_eq_of_convex_epigraph`). Every point `x` of `G ∩ D` is the
-limit of the points `s • x₀ + (1 - s) • x`, `s ↓ 0`, of the open segment towards a point `x₀` of
+limit of the points `(1 - s) • x + s • x₀`, `s ↓ 0`, of the open segment towards a point `x₀` of
 the relative interior. These points lie in the relative interior, eventually in `G`, and by
-convexity `f` there is at most `s` times a value at `x₀` plus `(1 - s)` times a value at `x`.
+convexity `f` is eventually less than any `c > f x` there
+(`Convex.eventually_apply_lt_of_convex_epigraph`). For the same reason the infimum of `f` over the
+open segment from `x` to a point of `D` is at most `f x`
+(`Convex.biInf_openSegment_le_of_convex_epigraph`), on every real vector space.
 
 This is how a lower bound proved only at the relative interior points of the domain of a convex
 rate function, such as the Gärtner–Ellis lower bound over exposed points, becomes a lower bound
@@ -40,6 +44,34 @@ open Filter Set Topology
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] [T2Space E] {f : E → EReal}
 
+omit [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] in
+/-- Let `f` have convex real epigraph and be less than `c` at `x`, and let `f y ≠ ⊤`. Then `f` is
+less than `c` at the points `(1 - s) • x + s • y` of the segment for all small `s > 0`. -/
+theorem _root_.Convex.eventually_apply_lt_of_convex_epigraph
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x y : E} (hy : f y ≠ ⊤) {c : EReal} (hc : f x < c) :
+    ∀ᶠ s : ℝ in 𝓝[>] 0, f ((1 - s) • x + s • y) < c := by
+  obtain ⟨b, hxb, hbc⟩ := EReal.lt_iff_exists_real_btwn.1 hc
+  -- By convexity the values are at most `(1 - s) b + s f(y)`, which tends to `b < c`.
+  have hval : Tendsto (fun s : ℝ ↦ (((1 - s) * b + s * (f y).toReal : ℝ) : EReal)) (𝓝 0) (𝓝 b) := by
+    have h : Continuous fun s : ℝ ↦ (((1 - s) * b + s * (f y).toReal : ℝ) : EReal) :=
+      continuous_coe_real_ereal.comp (by fun_prop)
+    simpa using h.tendsto 0
+  filter_upwards [(hval.eventually_lt_const hbc).filter_mono nhdsWithin_le_nhds,
+    Ioo_mem_nhdsGT one_pos] with s hs hs01
+  exact (convex_epigraph_iff.1 hf hxb.le (EReal.le_coe_toReal hy) (sub_nonneg.2 hs01.2.le)
+    hs01.1.le (by ring)).trans_lt hs
+
+omit [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] in
+/-- If `f` has convex real epigraph and `f y ≠ ⊤`, then the infimum of `f` over the open segment
+from `x` to `y` is at most `f x`. -/
+theorem _root_.Convex.biInf_openSegment_le_of_convex_epigraph
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x y : E} (hy : f y ≠ ⊤) :
+    ⨅ z ∈ openSegment ℝ x y, f z ≤ f x := by
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
+  obtain ⟨s, hs, hs₀, hs₁⟩ := ((hf.eventually_apply_lt_of_convex_epigraph hy hc).and
+    (Ioo_mem_nhdsGT one_pos)).exists
+  exact (iInf₂_le ((1 - s) • x + s • y) ⟨1 - s, s, sub_pos.2 hs₁, hs₀, by ring, rfl⟩).trans hs.le
+
 /-- **Infima over open sets can be computed on the relative interior.** For `f : E → EReal` with
 convex real epigraph on a Hausdorff real topological vector space, whose effective domain
 `{x | f x ≠ ⊤}` has finite-dimensional affine span, and an open set `G`, the infimum of `f` over
@@ -54,27 +86,17 @@ theorem _root_.Convex.biInf_inter_intrinsicInterior_eq_of_convex_epigraph
   -- A point `x₀` of the relative interior of the domain.
   obtain ⟨x₀, hx₀⟩ := (convex_setOf_ne_top hf).intrinsicInterior_nonempty.2 ⟨x, hx⟩
   have hx₀D : f x₀ ≠ ⊤ := intrinsicInterior_subset hx₀
-  refine EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
-  obtain ⟨b, hxb, hbc⟩ := EReal.lt_iff_exists_real_btwn.1 hc
-  rw [EReal.coe_lt_coe_iff] at hbc
-  -- The points `s • x₀ + (1 - s) • x` tend to `x` and their convexity bounds tend to `b < c`.
-  have hpt : Tendsto (fun s : ℝ ↦ s • x₀ + (1 - s) • x) (𝓝 0) (𝓝 x) := by
-    have : Continuous fun s : ℝ ↦ s • x₀ + (1 - s) • x := by fun_prop
+  refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
+  -- The points `(1 - s) • x + s • x₀` tend to `x`, and `f` is less than `c` there for small `s`.
+  have hpt : Tendsto (fun s : ℝ ↦ (1 - s) • x + s • x₀) (𝓝 0) (𝓝 x) := by
+    have : Continuous fun s : ℝ ↦ (1 - s) • x + s • x₀ := by fun_prop
     simpa using this.tendsto 0
-  have hval : Tendsto (fun s : ℝ ↦ s * (f x₀).toReal + (1 - s) * b) (𝓝 0) (𝓝 b) := by
-    have : Continuous fun s : ℝ ↦ s * (f x₀).toReal + (1 - s) * b := by fun_prop
-    simpa using this.tendsto 0
-  obtain ⟨s, ⟨hsG, hsc⟩, hs0, hs1⟩ := ((((hpt.eventually (hG.mem_nhds hxG)).and
-    (hval.eventually (gt_mem_nhds hbc))).filter_mono nhdsWithin_le_nhds).and
-    (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
-  have hseg : s • x₀ + (1 - s) • x ∈ intrinsicInterior ℝ {x | f x ≠ ⊤} :=
+  obtain ⟨s, ⟨hsG, hsc⟩, hs₀, hs₁⟩ := ((((hpt.eventually (hG.mem_nhds hxG)).filter_mono
+    nhdsWithin_le_nhds).and (hf.eventually_apply_lt_of_convex_epigraph hx₀D hc)).and
+      (Ioo_mem_nhdsGT one_pos)).exists
+  have hseg : (1 - s) • x + s • x₀ ∈ intrinsicInterior ℝ {x | f x ≠ ⊤} :=
     (convex_setOf_ne_top hf).openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior
-      hx₀ (subset_intrinsicClosure hx) ⟨s, 1 - s, hs0, by linarith, by ring, rfl⟩
-  calc ⨅ y ∈ G ∩ intrinsicInterior ℝ {x | f x ≠ ⊤}, f y ≤ f (s • x₀ + (1 - s) • x) :=
-        biInf_le _ ⟨hsG, hseg⟩
-    _ ≤ ((s * (f x₀).toReal + (1 - s) * b : ℝ) : EReal) :=
-        convex_epigraph_iff.1 hf (EReal.le_coe_toReal hx₀D) hxb.le hs0.le (by linarith)
-          (by ring)
-    _ ≤ c := EReal.coe_le_coe_iff.2 hsc.le
+      hx₀ (subset_intrinsicClosure hx) ⟨s, 1 - s, hs₀, sub_pos.2 hs₁, by ring, add_comm _ _⟩
+  exact (iInf₂_le ((1 - s) • x + s • x₀) ⟨hsG, hseg⟩).trans hsc.le
 
 end TauCeti

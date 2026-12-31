@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -34,6 +38,10 @@ is `∑ₖ (−1)ᵏ C(n, k) (b − a)ₖ (b + k)ₙ₋ₖ / (n! Γ(b + n))`. Th
 * `Complex.regularizedHGFun_singleton_eq_exp_mul`: DLMF 13.2.39.
 * `Complex.regularizedHGFun_singleton_self`: its case `a = b`, `𝐌(a, a, z) = e^z / Γ(a)`
   (DLMF 13.6.1).
+* For singleton parameters,
+  `Complex.hasSum_ordinaryHypergeometric_neg_natCast_mul_pow`: the Taylor coefficients of
+  `e^z 𝐌(a, b, −xz)` are terminating Gauss sums,
+  `e^z 𝐌(a, b, −xz) = ∑ₙ F(−n, a; b; x) zⁿ / (n! Γ(b))`, for `b` not a pole of `Γ`.
 
 ## References
 
@@ -82,22 +90,10 @@ complex `a`, `b`, `z`. -/
 theorem regularizedHGFun_singleton_eq_exp_mul (a b z : ℂ) :
     regularizedHGFun {a} {b} z = exp z * regularizedHGFun {b - a} {b} (-z) := by
   have hcard : ({b - a} : Multiset ℂ).card ≤ ({b} : Multiset ℂ).card := by simp
-  have hM := hasSum_regularizedHGFun hcard (-z)
-  have hE := NormedSpace.expSeries_div_hasSum_exp z
-  have h := hasSum_sum_range_mul_of_summable_norm
-    (summable_norm_regularizedHGFun hcard (-z)) (NormedSpace.norm_expSeries_div_summable z)
-  rw [hM.tsum_eq, hE.tsum_eq, ← exp_eq_exp_ℂ] at h
-  have hsum (n : ℕ) : ∑ k ∈ Finset.range (n + 1),
-      regularizedHGFunCoeff {b - a} {b} k * (-z) ^ k * (z ^ (n - k) / (n - k)!) =
-        regularizedHGFunCoeff {a} {b} n * z ^ n := by
-    rw [← sum_regularizedHGFunCoeff_singleton_mul_neg_one_pow, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun k hk_mem => ?_
-    have hk : k ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk_mem)
-    rw [neg_pow, ← pow_mul_pow_sub z hk]
-    ring
-  simp only [hsum] at h
-  rw [mul_comm]
-  exact (hasSum_regularizedHGFun (by simp) z).unique h
+  apply (hasSum_regularizedHGFun (by simp) z).unique
+  simpa only [← sum_regularizedHGFunCoeff_mul_neg_pow_mul_inv_factorial,
+    sum_regularizedHGFunCoeff_singleton_mul_neg_one_pow, neg_one_mul] using
+    hasSum_regularizedHGFun_neg_natCast_cons_mul_pow hcard 1 z
 
 /-- **DLMF 13.6.1** in regularized form: `𝐌(a, a, z) = e^z / Γ(a)` for all complex `a` and `z`,
 including the poles of `Γ`, where both sides vanish. -/
@@ -107,5 +103,17 @@ theorem regularizedHGFun_singleton_self (a z : ℂ) :
   rw [regularizedHGFun_singleton_eq_exp_mul, sub_self,
     regularizedHGFun_of_zero_mem (Multiset.mem_singleton_self 0)]
   simp [div_eq_mul_inv]
+
+/-- **The Taylor series of `e^z 𝐌(a, b, −xz)`**: for `b` not a pole of `Γ` and all complex `a`,
+`x`, `z`, `e^z 𝐌(a, b, −xz) = ∑ₙ F(−n, a; b; x) zⁿ / (n! Γ(b))`, with the terminating Gauss sums
+`F(−n, a; b; x)`. -/
+theorem hasSum_ordinaryHypergeometric_neg_natCast_mul_pow (a : ℂ) {b : ℂ}
+    (hb : ∀ m : ℕ, b ≠ -m) (x z : ℂ) :
+    HasSum (fun n : ℕ ↦ ₂F₁ (-(n : ℂ)) a b x / (n ! * Gamma b) * z ^ n)
+      (exp z * regularizedHGFun {a} {b} (-x * z)) := by
+  have hcard : ({a} : Multiset ℂ).card ≤ ({b} : Multiset ℂ).card := by simp
+  refine (hasSum_regularizedHGFun_neg_natCast_cons_mul_pow hcard x z).congr_fun fun n ↦ ?_
+  rw [mul_comm (n ! : ℂ), ← div_div, ordinaryHypergeometric_div_Gamma_eq hb,
+    regularizedGaussHGFun_eq_regularizedHGFun, Multiset.insert_eq_cons]
 
 end Complex

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+import Mathlib.RingTheory.AlgebraTower
 import TauCeti.Algebra.Polynomial.Card.BoundedCoeff
 import TauCeti.FieldTheory.Minpoly.SumAlgHom
 import TauCeti.NumberTheory.NumberField.Minpoly
@@ -36,6 +37,7 @@ polynomial is the image of `θ` under exactly `[K : ℚ(θ)]` embeddings.
 
 * `Polynomial.complexT2 P`: the `T₂` norm of `P : ℂ[X]`.
 * `Polynomial.t2 P`: the `T₂` norm of `P : ℤ[X]`, that of its image in `ℂ[X]`.
+* `Polynomial.relT2 P` sums the `T₂` norms over all complex embeddings of the base field.
 * `TauCeti.NumberField.candidates n B`: the monic integer polynomials of degree `n` with
   `T₂ ≤ B`.
 
@@ -51,6 +53,9 @@ polynomial is the image of `θ` under exactly `[K : ℚ(θ)]` embeddings.
   given degree and bounded `T₂`.
 * `NumberField.RingOfIntegers.sum_norm_sq_embeddings_eq_finrank_div_mul_t2`: for `θ ∈ 𝓞 K`,
   `∑_σ ‖σ θ‖ ^ 2 = ([K : ℚ] / deg (minpoly ℤ θ)) * T₂ (minpoly ℤ θ)`.
+* `NumberField.RingOfIntegers.sum_norm_sq_embeddings_eq_finrank_mul_relT2` gives the relative
+  formula for `θ ∈ 𝓞 K` in a number field extension `K/F`
+  `∑_σ ‖σ θ‖ ^ 2 = [K : F(θ)] * relT2 (minpoly (𝓞 F) θ)`.
 
 ## References
 
@@ -264,6 +269,61 @@ theorem natDegree_le_t2 {P : ℤ[X]} (h : |P.leadingCoeff| ≤ |P.coeff 0|) :
     exact_mod_cast h)
   rwa [natDegree_map_eq_of_injective (RingHom.injective_int _), complexT2_map_intCast] at this
 
+open NumberField
+
+variable {F : Type*} [Field F] [NumberField F]
+
+/-- The relative `T₂` norm of `P` over `𝓞 F` is the sum of the `T₂` norms of its images under
+all embeddings `τ : F →+* ℂ`. Each image contributes the sum of `‖α‖ ^ 2` over its complex roots
+`α`, counted with multiplicity. -/
+noncomputable def relT2 (P : (𝓞 F)[X]) : ℝ :=
+  ∑ τ : F →+* ℂ, complexT2 (P.map (τ.comp (algebraMap (𝓞 F) F)))
+
+theorem relT2_def (P : (𝓞 F)[X]) :
+    P.relT2 = ∑ τ : F →+* ℂ, complexT2 (P.map (τ.comp (algebraMap (𝓞 F) F))) :=
+  (rfl)
+
+theorem relT2_nonneg (P : (𝓞 F)[X]) : 0 ≤ P.relT2 :=
+  Finset.sum_nonneg fun _ _ ↦ complexT2_nonneg _
+
+theorem complexT2_map_le_relT2 (P : (𝓞 F)[X]) (τ : F →+* ℂ) :
+    complexT2 (P.map (τ.comp (algebraMap (𝓞 F) F))) ≤ P.relT2 := by
+  rw [relT2_def]
+  exact Finset.single_le_sum (f := fun σ : F →+* ℂ ↦
+    complexT2 (P.map (σ.comp (algebraMap (𝓞 F) F)))) (fun _ _ ↦ complexT2_nonneg _)
+    (Finset.mem_univ τ)
+
+@[simp]
+theorem relT2_C (a : 𝓞 F) : (C a).relT2 = 0 := by simp [relT2_def]
+
+@[simp]
+theorem relT2_zero : (0 : (𝓞 F)[X]).relT2 = 0 := by simp [relT2_def]
+
+@[simp]
+theorem relT2_one : (1 : (𝓞 F)[X]).relT2 = 0 := by simp [relT2_def]
+
+@[simp]
+theorem relT2_X : (X : (𝓞 F)[X]).relT2 = 0 := by simp [relT2_def]
+
+/-- Relative `T₂` norms add under multiplication of nonzero polynomials. -/
+theorem relT2_mul {P Q : (𝓞 F)[X]} (hP : P ≠ 0) (hQ : Q ≠ 0) :
+    (P * Q).relT2 = P.relT2 + Q.relT2 := by
+  simp only [relT2_def, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun τ _ ↦ ?_
+  have hi := τ.injective.comp (IsFractionRing.injective (𝓞 F) F)
+  rw [Polynomial.map_mul]
+  exact complexT2_mul ((Polynomial.map_ne_zero_iff hi).mpr hP)
+    ((Polynomial.map_ne_zero_iff hi).mpr hQ)
+
+/-- Over `ℚ`, the relative `T₂` norm equals the `T₂` norm of the associated integer polynomial. -/
+theorem relT2_rat (P : (𝓞 ℚ)[X]) :
+    P.relT2 = (P.map Rat.ringOfIntegersEquiv.toRingHom).t2 := by
+  rw [relT2_def, Fintype.sum_subsingleton _ (algebraMap ℚ ℂ),
+    ← complexT2_map_intCast, Polynomial.map_map]
+  congr 2
+  ext a
+  simp [← Rat.ringOfIntegersEquiv_apply_coe]
+
 end Polynomial
 
 namespace TauCeti.NumberField
@@ -351,5 +411,29 @@ theorem sum_norm_sq_embeddings_eq_finrank_div_mul_t2 (θ : 𝓞 K) :
   have hpos : (0 : ℝ) < finrank ℚ ℚ⟮(θ : K)⟯ := mod_cast finrank_pos
   rw [sum_norm_sq_embeddings_eq_finrank_mul_t2, ← hdeg,
     ← finrank_mul_finrank ℚ ℚ⟮(θ : K)⟯ K, Nat.cast_mul, mul_div_cancel_left₀ _ hpos.ne']
+
+/-- The sum of squared norms of the images of `θ` is the relative `T₂` norm of its minimal
+polynomial multiplied by `[K : F(θ)]`. For a generator this factor is one. -/
+theorem sum_norm_sq_embeddings_eq_finrank_mul_relT2 (θ : 𝓞 K) (F : Type*)
+    [Field F] [NumberField F] [Algebra F K] :
+    ∑ σ : K →+* ℂ, ‖σ θ‖ ^ 2 =
+      finrank F⟮(θ : K)⟯ K * (minpoly (𝓞 F) θ).relT2 := by
+  have hm : minpoly F (θ : K) = (minpoly (𝓞 F) θ).map (algebraMap (𝓞 F) F) :=
+    minpoly.isIntegrallyClosed_eq_field_fractions F K (θ.isIntegral.tower_top (A := 𝓞 F))
+  -- Group embeddings by restriction to F. The second projection of algHomEquivSigma
+  -- is the original homomorphism with scalars extended, so its value on θ is unchanged.
+  rw [Fintype.sum_equiv (RingHom.equivRatAlgHom K ℂ) (fun σ ↦ ‖σ (θ : K)‖ ^ 2)
+    (fun σ ↦ ‖σ (θ : K)‖ ^ 2) (fun _ ↦ by simp [RingHom.equivRatAlgHom_apply])]
+  rw [Fintype.sum_equiv (algHomEquivSigma (B := F)) (fun σ : K →ₐ[ℚ] ℂ ↦ ‖σ (θ : K)‖ ^ 2)
+    (fun p ↦ ‖p.2 (θ : K)‖ ^ 2) (fun _ ↦ rfl), Fintype.sum_sigma]
+  rw [relT2_def, Finset.mul_sum]
+  refine Fintype.sum_equiv (RingHom.equivRatAlgHom F ℂ).symm _ _ fun τ ↦ ?_
+  -- In this fibre the algebra map F → ℂ is precisely τ.
+  let : Algebra F ℂ := τ.toRingHom.toAlgebra
+  rw [TauCeti.sum_algHom_apply_eq_finrank_nsmul_sum_map_aroots (fun z : ℂ ↦ ‖z‖ ^ 2),
+    nsmul_eq_mul, hm, aroots_def, Polynomial.map_map, complexT2_def]
+  rw [τ.toRingHom.algebraMap_toAlgebra]
+  -- The inverse of equivRatAlgHom forgets the rational algebra structure via toRingHom.
+  rfl
 
 end NumberField.RingOfIntegers

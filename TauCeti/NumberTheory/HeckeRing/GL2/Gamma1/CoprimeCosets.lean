@@ -224,6 +224,18 @@ lemma coe_primeRep_none (hp : 0 < p) :
     Matrix.mul_fin_two]
   congrm !![?_, ?_; ?_, ?_] <;> ring1
 
+/-- Each of the `p + 1` representatives has determinant `p`. -/
+lemma val_det_primeRep (hp : 0 < p) (σ : SL(2, ℤ)) (o : Option (Fin p)) :
+    ((primeRep σ p o).det : ℚ) = p := by
+  cases o with
+  | none =>
+    rw [primeRep_none, map_mul, Units.val_mul, det_mapGL, Units.val_one, one_mul,
+      GeneralLinearGroup.val_det_apply, coe_scaleRep p hp, det_fin_two_of]
+    ring
+  | some b =>
+    rw [primeRep_some, GeneralLinearGroup.val_det_apply, coe_upperTriRep, det_fin_two_of]
+    ring
+
 -- Kept separate so that the rational matrix computation of its one caller,
 -- `exists_mem_Gamma1_natDiagGL_mul_primeRep_none_of_dvd`, runs on entrywise atoms.
 private lemma natDiagGL_mul_mapGL_eq_mapGL_mul_primeRep_none_of_entries (hp : 0 < p)

@@ -16,7 +16,8 @@ Give `NHₙ ⊗ NHₘ` the unsigned total grading, with dots in degree `2` and c
 `-2` in both blocks. The outer tensor product `Polₙ/Λₙ⁺Polₙ ⊗ Polₘ/Λₘ⁺Polₘ` of the two graded
 coinvariant modules, with the external action and the total grading, is the graded module
 `TauCeti.NilHeckeAlgebra.outerCoinvariantModule`. Shifting each factor down by `r(r-1)/2` gives
-the outer tensor product `L(n) ⊠ L(m)` of the normalised simple modules of Khovanov and Lauda;
+the outer tensor product `L(n) ⊠ L(m)` of the normalised simple modules
+`TauCeti.NilHeckeAlgebra.normalizedCoinvariantModule`;
 so the outer coinvariant module is `L(n) ⊠ L(m)` shifted up by `n(n-1)/2 + m(m-1)/2`.
 
 Over a field, every simple object of the category of graded `NHₙ ⊗ NHₘ`-modules is isomorphic to
@@ -352,8 +353,8 @@ variable {K : Type u} [Field K]
 /-- **Every graded simple module over two nilHecke blocks is a shift of the outer coinvariant
 module.** Over a field, a simple object of the category of graded `NHₙ ⊗ NHₘ`-modules is
 isomorphic to a shift of `Polₙ/Λₙ⁺Polₙ ⊗ Polₘ/Λₘ⁺Polₘ`; equivalently, to a shift of the outer
-tensor product `L(n) ⊠ L(m)` of the normalised simple modules of Khovanov and Lauda. No finiteness
-assumption is needed. -/
+tensor product `L(n) ⊠ L(m)` of the normalised simple modules
+`TauCeti.NilHeckeAlgebra.normalizedCoinvariantModule`. No finiteness assumption is needed. -/
 theorem exists_iso_shiftObj_outerCoinvariantModule
     (M : GradedModuleCat.{u} (tensorProductGrading K n m).piece) [Simple M] :
     ∃ e : ℤ, Nonempty (M ≅ (outerCoinvariantModule K n m).shiftObj e) := by

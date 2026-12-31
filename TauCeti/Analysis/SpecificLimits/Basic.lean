@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
 
 /-!
@@ -28,9 +29,10 @@ limit under the correction `d / (n + 1)`, with the equality of the averaged limi
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
 from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
 all `n`, with the affine bound `u n ≤ c n + C` for a sequence with `u n / n → L < c`, with the
-invariance of a sublevel set `u < r` under a contraction that holds only on it, and with the
-comparison, for large `s`, of a finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with
-`N (s + 1) ^ n`.
+divergence of `A r` when `a ⌈A r⌉₊ / r` has a nonzero limit, with the invariance of a sublevel set
+`u < r` under a contraction that holds only on it, and with the comparison, for large `s`, of a
+finite sum of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`. If `a → ∞` and
+`c ^ 2 / a` converges, then `c / a → 0`.
 
 ## Main results
 
@@ -56,6 +58,8 @@ comparison, for large `s`, of a finite sum of powers `(c + d_j s + 1) ^ n` of na
   `MulActionWithZero ℝ M` action (given `[Zero M]`, `[MulActionWithZero ℝ M]`,
   `[TopologicalSpace M]`, and `[ContinuousSMul ℝ M]`), if `(n : ℝ)⁻¹ • u n → c`, then
   `(n : ℝ)⁻¹ • u (n / m) → (m : ℝ)⁻¹ • c` for every `m : ℕ`.
+* `Filter.Tendsto.div_zero_of_tendsto_sq_div`: if `a → ∞` and `c ^ 2 / a` converges, then
+  `c / a → 0`.
 * `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
   and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
   arbitrarily large `i`.
@@ -70,10 +74,14 @@ comparison, for large `s`, of a finite sum of powers `(c + d_j s + 1) ^ n` of na
   `(u - b) / a → z`.
 * `Filter.Tendsto.exists_int_forall_tendsto_add_mul_add_sub_div`: the lattices `c + δℤ` contain
   points `p` with `(p + x - b) / a → z` for every fixed `x`.
+* `Filter.Tendsto.tendsto_atTop_of_natCeil_div`: if `a ⌈A r⌉₊ / r` has a nonzero limit as `r → ∞`,
+  then `A r → ∞`.
 * `TauCeti.le_of_forall_le_max_pow`: if `0 ≤ M`, `0 ≤ r < 1` and `y ≤ max M (r ^ n)` for all `n`,
   then `y ≤ M`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
+* `TauCeti.tendsto_mul_pow_nhdsGT_zero`: a geometric sequence `c * ρ ^ k` with `0 < c` and
+  `0 < ρ < 1` tends to `0⁺`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
   the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
@@ -310,6 +318,14 @@ theorem tendsto_inv_natCast_add_one_pow_atTop_nhds_zero {𝕜 : Type*} [Semifiel
   tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop hk).comp
     (tendsto_atTop_mono (fun _ ↦ le_add_of_nonneg_right zero_le_one) tendsto_natCast_atTop_atTop))
 
+/-- If `a → ∞` and `c ^ 2 / a` converges, then `c / a → 0`. -/
+theorem _root_.Filter.Tendsto.div_zero_of_tendsto_sq_div {α : Type*} {l : Filter α} {a c : α → ℝ}
+    {s : ℝ} (ha : Tendsto a l atTop) (hc : Tendsto (fun x ↦ c x ^ 2 / a x) l (nhds s)) :
+    Tendsto (fun x ↦ c x / a x) l (nhds 0) := by
+  rw [tendsto_zero_iff_abs_tendsto_zero, ← Real.sqrt_zero]
+  refine (hc.div_atTop ha).sqrt.congr fun x ↦ ?_
+  rw [Function.comp_apply, ← Real.sqrt_sq_eq_abs, div_pow, div_div, sq (a x)]
+
 /-- A sequence keeps its limit after the correction `d / (n + 1)` is added. -/
 theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSemiring 𝕜]
     [CharZero 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜] [ContinuousMul 𝕜] [ContinuousAdd 𝕜]
@@ -432,6 +448,18 @@ theorem _root_.Filter.Tendsto.exists_int_forall_tendsto_add_mul_add_sub_div {ι 
   obtain ⟨h₁, h₂⟩ := hm i
   exact abs_le.2 ⟨by linarith [neg_abs_le x, abs_nonneg δ], by linarith [le_abs_self x]⟩
 
+/-- If `a ⌈A r⌉₊ / r` has a nonzero limit, then `A r → ∞`. -/
+theorem _root_.Filter.Tendsto.tendsto_atTop_of_natCeil_div {a A : ℕ → ℝ} {c : ℝ}
+    (hA : Tendsto (fun r : ℕ ↦ a ⌈A r⌉₊ / r) atTop (nhds c)) (hc : c ≠ 0) :
+    Tendsto A atTop atTop := by
+  have h1 : Tendsto (fun r : ℕ ↦ |a ⌈A r⌉₊|) atTop atTop :=
+    tendsto_natCast_atTop_atTop.num (abs_pos.2 hc) (by simpa [abs_div] using hA.abs)
+  have h2 : Tendsto (fun r ↦ ⌈A r⌉₊) atTop atTop :=
+    (h1.mono_right atTop_le_cofinite).of_tendsto_comp (g := fun k ↦ |a k|)
+      ((comap_cofinite_le _).trans_eq Nat.cofinite_eq_atTop)
+  exact tendsto_atTop.2 fun b ↦ (h2.eventually_gt_atTop ⌈b⌉₊).mono fun r hr ↦
+    (Nat.ceil_mono.reflect_lt hr).le
+
 /-- Let `S` be a finite set and let `d j`, `c`, `n` and `N` be natural numbers. If
 `∑ j ∈ S, d j ^ n < N`, then `∑ j ∈ S, (c + d j * s + 1) ^ n < N * (s + 1) ^ n` for all
 sufficiently large natural numbers `s`. -/
@@ -452,5 +480,17 @@ theorem le_of_forall_le_max_pow {y M r : ℝ} (hM : 0 ≤ M) (hr : 0 ≤ r) (hr1
     (h : ∀ n : ℕ, y ≤ max M (r ^ n)) : y ≤ M := by
   have := ge_of_tendsto' (tendsto_const_nhds.max (tendsto_pow_atTop_nhds_zero_of_lt_one hr hr1)) h
   rwa [max_eq_left hM] at this
+
+open Topology in
+/-- A geometric sequence `c * ρ ^ k` with `0 < c` and `0 < ρ < 1` tends to `0⁺`. -/
+theorem tendsto_mul_pow_nhdsGT_zero {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [ExistsAddOfLE 𝕜] [Archimedean 𝕜] [TopologicalSpace 𝕜]
+    [OrderTopology 𝕜] {c ρ : 𝕜} (hc : 0 < c) (hρ₀ : 0 < ρ) (hρ₁ : ρ < 1) :
+    Tendsto (fun k : ℕ => c * ρ ^ k) atTop (𝓝[>] 0) := by
+  rw [(nhdsGT_basis_of_exists_gt ⟨c, hc⟩).tendsto_right_iff]
+  intro b hb
+  filter_upwards [(tendsto_pow_atTop_nhdsWithin_zero_of_lt_one hρ₀ hρ₁).eventually
+    (Ioo_mem_nhdsGT (div_pos hb hc))] with k ⟨_, hk⟩
+  exact ⟨mul_pos hc (pow_pos hρ₀ k), (lt_div_iff₀' hc).1 hk⟩
 
 end TauCeti

@@ -14,9 +14,11 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 /-!
 # The robust nullspace property and stable sparse recovery
 
-A matrix `A` has the `ℓ²`-robust nullspace property of order `s` with constants `ρ` and `τ` when
-`‖v_S‖ ≤ ρ ‖v_{Sᶜ}‖₁ / √s + τ ‖A v‖` for every vector `v` and every set `S` of at most `s`
-coordinates (Foucart–Rauhut, Def 4.21). Under this property of order `s > 0` with `0 ≤ ρ < 1` and
+A real matrix `A` has the `ℓ²`-robust nullspace property of order `s` with constants `ρ` and `τ`
+when
+`‖v_S‖ ≤ ρ ‖v_{Sᶜ}‖₁ / √s + τ ‖A v‖` for every real vector `v` and every set `S` of at most `s`
+coordinates (Foucart–Rauhut, Def 4.21, for real or complex matrices; here only the real case is
+treated). Under this property of order `s > 0` with `0 ≤ ρ < 1` and
 `τ ≥ 0`, every feasible `ℓ¹` minimizer `β♯` on the set `{b | ‖A b - y‖ ≤ η}` recovers every `β` with
 `‖A β - y‖ ≤ η` up to `‖β♯ - β‖₁ ≤ C σₛ(β)₁ + D √s η` and `‖β♯ - β‖ ≤ C σₛ(β)₁ / √s + D η`,
 with `C = 2 (1 + ρ)² / (1 - ρ)` and `D = 2 (3 + ρ) τ / (1 - ρ)` (Foucart–Rauhut, Thm 4.22 with
@@ -50,19 +52,20 @@ bound on `‖v_{B₀}‖`.
 * `Matrix.hasRobustNullspace_of_rip`: for `δ < 4/√41` the constants can be chosen with
   `0 < ρ < 1` and `τ > 0`, depending only on `δ`.
 * `Matrix.HasRobustNullspace.restrictedL1Norm_sub_le`: the `ℓ¹` error bound implied by the robust
-  nullspace property.
-* `Matrix.HasRobustNullspace.lpNorm_le`: for `1 ≤ p ≤ 2`,
+  nullspace property of order `s > 0` with `-1 ≤ ρ < 1`.
+* `Matrix.HasRobustNullspace.lpNorm_le`: for `s > 0`, `ρ ≥ 0` and `1 ≤ p ≤ 2`,
   `‖v‖_p ≤ (1 + ρ) s^{1/p - 1} ‖v‖₁ + τ s^{1/p - 1/2} ‖A v‖`; its case `p = 2` is
   `Matrix.HasRobustNullspace.norm_le`.
-* `Matrix.lpNorm_sub_le_of_hasRobustNullspace`: the `ℓᵖ` comparison inequality, `1 ≤ p ≤ 2`.
+* `Matrix.lpNorm_sub_le_of_hasRobustNullspace`: the `ℓᵖ` comparison inequality, `1 ≤ p ≤ 2`, for
+  `s ≥ 1` and `0 ≤ ρ < 1`.
 * `Matrix.lpNorm_sub_le_of_isMinOn`: robustness of quadratically constrained basis pursuit in
   `ℓᵖ`, `1 ≤ p ≤ 2`, interpolating between the `ℓ¹` and `ℓ²` bounds.
 * `Matrix.stable_recovery`: stable recovery under the robust nullspace property; its `ℓ²` bound is
   the case `p = 2` of `Matrix.lpNorm_sub_le_of_isMinOn`.
-* `Matrix.stable_recovery_of_rip`: stable recovery under restricted isometry of order `2s` with
-  constant `δ < 4/√41`.
-* `Matrix.HasRIP.stable_recovery_of_lt`: explicit error bounds for a fixed RIP bound
-  `0 ≤ δ < 4/√41`, with `C = 2` and `D = 6` at `δ = 0`.
+* `Matrix.stable_recovery_of_rip`: stable recovery under restricted isometry of order `2s`, `s > 0`,
+  with constant `δ < 4/√41`.
+* `Matrix.HasRIP.stable_recovery_of_lt`: explicit error bounds for `s > 0` and a fixed RIP bound
+  `0 ≤ δ < 4/√41` of order `2s`, with `C = 2` and `D = 6` at `δ = 0`.
 * `Matrix.isBasisPursuitSolution_iff_of_restrictedIsometryConstant_lt`: unique recovery
   of every `s`-sparse signal below the threshold, including `s = 0`.
 
@@ -233,7 +236,7 @@ theorem hasRobustNullspace_of_restrictedIsometryConstant_lt {A : Matrix m ι ℝ
     (A.restrictedIsometryConstant_nonneg _) hδ
 
 /-- **Foucart–Rauhut, Thm 6.13.** For `δ < 4/√41` there are constants `0 < ρ < 1` and `τ > 0`,
-depending only on `δ`, such that every matrix with the restricted isometry property of order
+depending only on `δ`, such that every real matrix with the restricted isometry property of order
 `2s` and constant `δ` has the `ℓ²`-robust nullspace property of order `s` with
 constants `ρ` and `τ`. -/
 theorem hasRobustNullspace_of_rip {δ : ℝ} (hδ : δ < 4 / √41) :
@@ -453,8 +456,8 @@ theorem stable_recovery {s : ℕ} (hs : 0 < s) {A : Matrix m ι ℝ} {ρ τ : �
       mul_one, div_mul_eq_mul_div] at h
 
 /-- **Foucart–Rauhut, Thm 6.12.** For `δ < 4/√41` there are constants `C, D > 0`, depending only
-on `δ`, such that for every matrix with the restricted isometry property of order `2s` and
-constant `δ`, `s > 0`, the two bounds of `Matrix.stable_recovery` hold. -/
+on `δ`, such that for every real matrix with the restricted isometry property of order `2s` and
+constant `δ`, `s > 0`, the two bounds of `Matrix.stable_recovery` hold with `C` and `D`. -/
 theorem stable_recovery_of_rip {δ : ℝ} (hδ : δ < 4 / √41) :
     ∃ C D : ℝ, 0 < C ∧ 0 < D ∧
       ∀ (n p s : ℕ) (A : Matrix (Fin n) (Fin p) ℝ), 0 < s → HasRIP A (2 * s) δ →
@@ -474,7 +477,8 @@ theorem stable_recovery_of_rip {δ : ℝ} (hδ : δ < 4 / √41) :
 variable {A : Matrix m ι ℝ} {s : ℕ}
 
 /-- Explicit ℓ¹ and Euclidean error bounds for every feasible ℓ¹ minimizer at noise radius
-`η`, uniform over matrices with the same restricted isometry bound of order `2s`. -/
+`η`, uniform over matrices with the same restricted isometry bound `0 ≤ δ < 4/√41` of order `2s`,
+`s > 0`. -/
 theorem HasRIP.stable_recovery_of_lt {δ : ℝ} (hA : A.HasRIP (2 * s) δ)
     (h0 : 0 ≤ δ) (hδ : δ < 4 / √41) (hs : 0 < s)
     (x : EuclideanSpace ℝ ι) (y : EuclideanSpace ℝ m) {η : ℝ} (hx : ‖toEuclideanLin A x - y‖ ≤ η)

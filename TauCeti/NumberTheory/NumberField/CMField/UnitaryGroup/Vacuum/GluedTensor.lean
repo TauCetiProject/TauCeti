@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.PiTensorProduct.Pairs
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.DoubleLiftGluing
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Translations
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 
 /-!
 # Plain and glued tensors of a chain of double lifts
@@ -37,6 +38,7 @@ translations, the *plain tensor* and the *glued tensor* are `∑_x Ψ(x) • pla
   tensor of a finitely supported coefficient function on translations.
 * `TauCeti.WeilData.chainGluing`, `TauCeti.WeilData.gluedVacuum`, `TauCeti.WeilData.gluedTensor`:
   the chain gluing operator, the glued vacuum of a translation, and the glued tensor.
+* `TauCeti.WeilData.ChainTranslation.gluingShift`: the residue shifts of the translations.
 
 ## Main results
 
@@ -46,8 +48,21 @@ translations, the *plain tensor* and the *glued tensor* are `∑_x Ψ(x) • pla
   `TauCeti.WeilData.gluedTensor_eq_chainGluing_comp_plainTensor`: the glued vacuum and glued
   tensor are the images of the plain vacuum and plain tensor under `chainGluing`.
 * `TauCeti.WeilData.gluedVacuum_eq_sum`: expanding the glued vacuum over tuples of residue classes.
+* `TauCeti.WeilData.ChainTranslation.gluingShift_def`,
+  `TauCeti.WeilData.ChainTranslation.gluingShift_two_mul`,
+  `TauCeti.WeilData.ChainTranslation.gluingShift_two_mul_add_one`,
+  `TauCeti.WeilData.ChainTranslation.gluingShift_of_ge`: the residue shift interleaves pole
+  columns and rows within the chain and vanishes beyond it.
+* `TauCeti.WeilData.ChainTranslation.isSupportedOn_gluingShift`: the residue shift is supported
+  at the gluing places and their conjugates.
+* `TauCeti.WeilData.gluedVacuum_eq_sum_plainVacuum`: the glued vacuum is a residue sum of shifted
+  plain vacua when the original translation pairs integrally with each shift at each step.
+* `TauCeti.WeilData.gluedTensor_eq_sum_plainVacuum`: the same expansion for a coefficient function
+  supported on translations that vanish at the gluing places and their conjugates in the chain.
 * `TauCeti.WeilData.gluedVacuum_empty`: with no places to glue at, the glued vacuum is the plain
   vacuum.
+* `TauCeti.WeilData.isBoundedCombination_tprod_gluedVacuum`: a pure tensor of double-lift data
+  as a bounded combination of glued vacua from factor-wise glued-vacuum combinations.
 
 ## Provenance
 
@@ -58,12 +73,18 @@ grh-lean (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a
 Apache 2.0, Copyright 2026 Anthropic, PBC). There the chain and the scale are fields of a fixed
 datum, and tensors are built on a custom `TensorChain` of finite parts; here they are parameters,
 and the tensor space is Mathlib's `PiTensorProduct` of pairs of full data spaces.
+
+## References
+
+* The residue-shift identity follows `New.Data.IsChainDatum.gluedTensor_eq_sum_translates` in
+  `grh/src/New/UpperBound/Divisibility/ChainDatumExpansion.lean` of
+  [grh-lean](https://github.com/lsernau/grh-lean) at `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsDedekindDomain.FiniteAdeleRing
-open NumberField
+open Matrix NumberField
 open scoped NumberField.AdeleRing TensorProduct
 
 namespace TauCeti
@@ -71,6 +92,67 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
 
 namespace WeilData
+
+namespace ChainTranslation
+
+variable {X : ℕ → Type*} [∀ i : ℕ, DecidableEq (X (2 * i))]
+  (P : Finset (HeightOneSpectrum (𝓞 E))) (N : ℕ)
+
+/-- The shift attached to the residue choices of the double lifts. The even steps use the pole
+columns and the odd steps use pole rows with conjugated residues. -/
+noncomputable def gluingShift (last : ∀ i, X (2 * i)) {p : ℕ}
+    (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) : ChainTranslation E X :=
+  ofPairs fun i ↦
+    (poleColumn P N (last i) (y i),
+      poleRow (c := X (2 * ((i : ℕ) + 1))) P N (last ((i : ℕ) + 1)) (y i))
+
+/-- The residue shift is the chain translation formed by interleaving its pole columns and rows. -/
+theorem gluingShift_def (last : ∀ i, X (2 * i)) {p : ℕ}
+    (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) : gluingShift P N last y =
+      ofPairs fun i ↦
+        (poleColumn P N (last i) (y i),
+          poleRow (c := X (2 * ((i : ℕ) + 1))) P N (last ((i : ℕ) + 1)) (y i)) :=
+  (rfl)
+
+/-- The residue shift at the even step of a double lift is its pole column. -/
+@[simp]
+theorem gluingShift_two_mul (last : ∀ i, X (2 * i)) {p : ℕ}
+    (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) (i : Fin p) :
+    gluingShift P N last y (2 * (i : ℕ)) = poleColumn P N (last i) (y i) := by
+  simp only [gluingShift_def, ofPairs_two_mul]
+
+/-- The residue shift at the odd step of a double lift is its pole row. -/
+@[simp]
+theorem gluingShift_two_mul_add_one (last : ∀ i, X (2 * i)) {p : ℕ}
+    (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) (i : Fin p) :
+    gluingShift P N last y (2 * (i : ℕ) + 1) =
+      poleRow P N (last ((i : ℕ) + 1)) (y i) := by
+  simp only [gluingShift_def, ofPairs_two_mul_add_one]
+
+/-- The residue shift vanishes at every step from position `2 * p` onward. -/
+@[simp]
+theorem gluingShift_of_ge (last : ∀ i, X (2 * i)) {p : ℕ}
+    (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) {j : ℕ} (hj : 2 * p ≤ j) :
+    gluingShift P N last y j = 0 := by
+  simp only [gluingShift_def, ofPairs_of_ge _ hj]
+
+/-- The residue shift is supported at the gluing places and their conjugates. -/
+theorem isSupportedOn_gluingShift (last : ∀ i, X (2 * i)) {p : ℕ}
+    (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) :
+    IsSupportedOn ((P : Set _) ∪ conjPlace ⁻¹' (P : Set _)) (gluingShift P N last y) := by
+  refine isSupportedOn_iff_forall.2 fun j a v hv ↦ ?_
+  by_cases hj : 2 * p ≤ j
+  · rw [gluingShift_of_ge P N last y hj, Pi.zero_apply, FiniteAdeleRing.zero_apply]
+  obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' j
+  · let i' : Fin p := ⟨i, by omega⟩
+    rw [gluingShift_two_mul P N last y i']
+    exact poleColumn_apply_of_notMem (last i') (y i') a (fun h ↦ hv (Or.inl h))
+  · let i' : Fin p := ⟨i, by omega⟩
+    rw [gluingShift_two_mul_add_one P N last y i']
+    exact poleRow_apply_of_notMem (c := X (2 * ((i' : ℕ) + 1)))
+      (last ((i' : ℕ) + 1)) (y i') a (fun h ↦ hv (Or.inr h))
+
+end ChainTranslation
 
 variable {X : ℕ → Type*} [∀ j, Fintype (X j)] [∀ j, DecidableEq (X j)]
 
@@ -221,6 +303,31 @@ theorem gluedVacuum_eq_sum (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (la
   rw [MultilinearMap.map_sum_finset]
   simp only [Fintype.piFinset_univ]
 
+open scoped Classical in
+/-- If `x` pairs integrally with each residue shift at every step of the chain, the glued vacuum
+is the sum of the plain vacua at `x` plus those shifts. -/
+theorem gluedVacuum_eq_sum_plainVacuum (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ)
+    (last : ∀ i, X (2 * i)) (p : ℕ) (x : ChainTranslation E X)
+    (hpair : ∀ (y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N) j, j < 2 * p →
+      star (x j) ⬝ᵥ ChainTranslation.gluingShift P N last y j ∈ integralAdeles (𝓞 E) E) :
+    W.gluedVacuum P N c s last p x =
+      ∑ y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N,
+        W.plainVacuum c s p (x + ChainTranslation.gluingShift P N last y) := by
+  rw [gluedVacuum_eq_sum]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  let z := ChainTranslation.gluingShift P N last y
+  have htranslate (j : ℕ) (hj : j < 2 * p) :
+      W.finHeisenbergOp (s j) (z j) (W.chainTranslate c s x j) =
+        W.chainTranslate c s (x + z) j := by
+    rw [chainTranslate_def, chainTranslate_def, Pi.add_apply, add_comm (x j)]
+    simpa only [z] using
+      W.finHeisenbergOp_finHeisenbergOp_of_star_dotProduct_mem (s j) (hpair y j hj) _
+  rw [plainVacuum_def]
+  congr 1
+  funext i
+  rw [← htranslate (2 * (i : ℕ)) (by omega), ← htranslate (2 * (i : ℕ) + 1) (by omega)]
+  simp only [z, ChainTranslation.gluingShift_two_mul, ChainTranslation.gluingShift_two_mul_add_one]
+
 /-- With no places to glue at, the glued vacuum of a translation is its plain vacuum. -/
 @[simp]
 theorem gluedVacuum_empty (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (last : ∀ i, X (2 * i))
@@ -251,6 +358,32 @@ theorem gluedTensor_apply (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (las
     W.gluedTensor P N c s last p Ψ = Ψ.sum fun x a ↦ a • W.gluedVacuum P N c s last p x :=
   Finsupp.linearCombination_apply _ _
 
+open scoped Classical in
+/-- If each translation in the support of `Ψ` vanishes at the gluing places and their conjugates
+in the chain, the glued tensor is the coefficient-weighted sum of the plain vacua shifted by the
+middle residue vectors. -/
+theorem gluedTensor_eq_sum_plainVacuum (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ)
+    (last : ∀ i, X (2 * i)) (p : ℕ) (Ψ : ChainTranslation E X →₀ ℂ)
+    (hΨ : ∀ x ∈ Ψ.support, ∀ j < 2 * p,
+      projectPlaces ((P : Set _) ∪ conjPlace ⁻¹' (P : Set _)) (x j) = 0) :
+    W.gluedTensor P N c s last p Ψ =
+      Ψ.sum fun x a ↦ a • ∑ y : ∀ i : Fin p, X (2 * (i : ℕ) + 1) → P → ZMod N,
+        W.plainVacuum c s p (x + ChainTranslation.gluingShift P N last y) := by
+  simp only [gluedTensor_apply, Finsupp.sum]
+  refine Finset.sum_congr rfl fun x hx ↦ congrArg (Ψ x • ·) ?_
+  refine W.gluedVacuum_eq_sum_plainVacuum P N c s last p x fun y j hj ↦ ?_
+  let T : Set (HeightOneSpectrum (𝓞 E)) := (P : Set _) ∪ conjPlace ⁻¹' (P : Set _)
+  let z := ChainTranslation.gluingShift P N last y
+  have hcompl : projectPlaces Tᶜ (z j) = 0 := by
+    simpa only [T, z] using
+      ChainTranslation.isSupportedOn_iff.1 (ChainTranslation.isSupportedOn_gluingShift P N last y) j
+  have hproj : projectPlaces T (z j) = z j := by
+    simpa only [hcompl, add_zero] using projectPlaces_add_projectPlaces_compl T (z j)
+  have hmem : star (x j) ⬝ᵥ z j ∈ integralAdeles (𝓞 E) E := by
+    rw [← hproj]
+    simp only [T, star_dotProduct_projectPlaces, hΨ x hx j hj, star_zero, zero_dotProduct, zero_mem]
+  simpa only [z] using hmem
+
 /-- The glued tensor of a single coefficient `a` at `x` is `a • gluedVacuum(x)`. -/
 @[simp]
 theorem gluedTensor_single (c : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (last : ∀ i, X (2 * i))
@@ -271,6 +404,42 @@ theorem gluedTensor_eq_chainGluing_plainTensor (c : ℂ) (s : ∀ j, X (j + 1) �
     W.gluedTensor P N c s last p Ψ = W.chainGluing P N s last p (W.plainTensor c s p Ψ) :=
   LinearMap.congr_fun (W.gluedTensor_eq_chainGluing_comp_plainTensor P N c s last p) Ψ
 
+/-- **Factor-wise glued-vacuum expansion of a pure tensor.** If each double-lift datum `f i` is a
+bounded combination of scaled glued double-lift vacua with scalar `C i`, denominator `d i` and
+bound `B i`, then `PiTensorProduct.tprod ℂ f` is a bounded combination of
+`(∏ i, C i) • W.gluedVacuum P N c_vac s last p x` over
+`ChainTranslation.ofPairs '' Set.univ.pi A_pair`, with denominator `∏ i, d i` and bound
+`∏ i, B i`. -/
+theorem isBoundedCombination_tprod_gluedVacuum
+    (c_vac : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (last : ∀ i, X (2 * i)) (p : ℕ)
+    {κ : Type*} (R : Subring ℂ) (τ : κ → ℂ ≃+* ℂ)
+    (f : ∀ i : Fin p, W.spaceOfData (s (2 * i)) ⊗[ℂ] W.spaceOfData (s (2 * i + 1)))
+    (C d : Fin p → ℂ) (B : Fin p → ℝ)
+    (A_pair : ∀ i : Fin p,
+      Set ((X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
+        (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E])))
+    (hf : ∀ i : Fin p,
+      IsBoundedCombination R (Complex.autSeminorm ∘ τ)
+        (fun z : (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
+            (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E]) ↦
+          C i • W.doubleLiftGluing P N (s (2 * i)) (s (2 * i + 1)) (last i) (last ((i : ℕ) + 1))
+            (W.finHeisenbergOp (s (2 * i)) z.1 (W.integralVacuum c_vac (s (2 * i))) ⊗ₜ[ℂ]
+              W.finHeisenbergOp (s (2 * i + 1)) z.2 (W.integralVacuum c_vac (s (2 * i + 1)))))
+        (A_pair i) (d i) (B i) (f i)) :
+    IsBoundedCombination R (Complex.autSeminorm ∘ τ)
+      (fun x : ChainTranslation E X ↦
+        (∏ i : Fin p, C i) • W.gluedVacuum P N c_vac s last p x)
+      (ChainTranslation.ofPairs '' Set.univ.pi A_pair) (∏ i, d i) (∏ i, B i)
+      (PiTensorProduct.tprod ℂ f) := by
+  have h1 : ∀ k : κ, (Complex.autSeminorm ∘ τ) k 1 ≤ 1 := fun k ↦ by simp
+  have hmul := (PiTensorProduct.tprod ℂ).isBoundedCombination h1 hf
+  refine hmul.of_eq_smul fun z hz ↦ ⟨1, R.one_mem, h1, ChainTranslation.ofPairs z, ⟨z, hz, rfl⟩, ?_⟩
+  rw [one_smul, MultilinearMap.map_smul_univ, gluedVacuum_def]
+  congr 1
+  congr 1
+  ext i
+  simp only [chainTranslate_def, ChainTranslation.ofPairs_two_mul,
+    ChainTranslation.ofPairs_two_mul_add_one]
 
 end WeilData
 

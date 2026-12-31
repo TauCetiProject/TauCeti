@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.CategoryTheory.Functor.ProZero
+public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.CategoryTheory.Functor.InverseSystem
 
@@ -41,6 +42,8 @@ products is needed for this.
 * `CategoryTheory.Functor.map_towerDifference_comp_piComparison`: an additive functor carries the
   product–difference map of a tower to the one of the image tower, through the comparison of the
   products.
+* `CategoryTheory.Functor.isIso_towerDifference_of_map`: invertibility passes to any tower
+  isomorphic to the image under an additive functor preserving the product.
 * `CategoryTheory.Functor.coneOfTowerDifference`: a morphism into the product killed by the
   product–difference map is a cone over the tower.
 * `CategoryTheory.Functor.isLimitConeOfTowerDifference`,
@@ -202,19 +205,18 @@ lemma towerDifference_naturality {F G : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ
       Limits.Pi.map (fun n ↦ α.app (op n)) ≫ G.towerDifference :=
   Pi.hom_ext _ _ fun n ↦ by simp [Preadditive.sub_comp, Preadditive.comp_sub]
 
+attribute [local instance] Limits.hasProduct_comp
+
 /-- An additive functor `H` carries the product–difference map of a tower `F` to the one of the
 tower `F ⋙ H`, through the comparison morphism `H (∏ₙ Fₙ) ⟶ ∏ₙ H Fₙ`. -/
 @[reassoc]
 lemma map_towerDifference_comp_piComparison {D : Type*} [Category* D] [Preadditive D] (H : C ⥤ D)
     [H.Additive] (F : ℕᵒᵖ ⥤ C) [HasProduct fun n : ℕ ↦ F.obj (op n)]
     [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))] :
-    haveI : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
-      inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
     H.map F.towerDifference ≫ piComparison H (fun n : ℕ ↦ F.obj (op n)) =
       piComparison H (fun n : ℕ ↦ F.obj (op n)) ≫ (F ⋙ H).towerDifference := by
-  have : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
-    inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
-  -- the terms `(F ⋙ H).obj (op n)` of the image tower are `H.obj (F.obj (op n))` by definition
+  -- By definition `(F ⋙ H).obj (op n)` is `H.obj (F.obj (op n))`. Use a map `e` into the
+  -- product of the composite family so that the projection lemmas match its target syntactically.
   suffices h : ∀ e : H.obj (∏ᶜ fun n : ℕ ↦ F.obj (op n)) ⟶ ∏ᶜ fun n : ℕ ↦ (F ⋙ H).obj (op n),
       (∀ n, e ≫ Pi.π _ n = H.map (Pi.π _ n)) →
         H.map F.towerDifference ≫ e = e ≫ (F ⋙ H).towerDifference from
@@ -226,6 +228,26 @@ lemma map_towerDifference_comp_piComparison {D : Type*} [Category* D] [Preadditi
     rw [Category.assoc, towerDifference_π, Preadditive.comp_sub, he, ← Category.assoc, he]
   rw [hr, Category.assoc, he, ← H.map_comp, towerDifference_π]
   simp only [H.map_sub, H.map_comp, comp_map]
+
+/-- An additive functor preserving the product of a tower carries invertibility of its
+product–difference map to any tower isomorphic to the image tower. -/
+theorem isIso_towerDifference_of_map {D : Type*} [Category* D] [Preadditive D]
+    (H : C ⥤ D) [H.Additive] {F : ℕᵒᵖ ⥤ C} {G : ℕᵒᵖ ⥤ D}
+    [HasProduct fun n : ℕ ↦ F.obj (op n)] [HasProduct fun n : ℕ ↦ H.obj (F.obj (op n))]
+    [HasProduct fun n : ℕ ↦ G.obj (op n)]
+    [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H]
+    (α : F ⋙ H ⟶ G) [IsIso α] (h : IsIso F.towerDifference) : IsIso G.towerDifference := by
+  have : IsIso (F ⋙ H).towerDifference := by
+    refine (isIso_comp_left_iff (piComparison H (fun n : ℕ ↦ F.obj (op n))) _).mp ?_
+    rw [← map_towerDifference_comp_piComparison]
+    infer_instance
+  -- Pi.map_isIso assumes all products of this shape. Here only the two products exist.
+  have : IsIso (Limits.Pi.map (fun n : ℕ ↦ α.app (op n))) := by
+    unfold Limits.Pi.map
+    apply isIso_limMap
+  refine (isIso_comp_left_iff (Limits.Pi.map (fun n : ℕ ↦ α.app (op n))) _).mp ?_
+  rw [← towerDifference_naturality]
+  infer_instance
 
 /-- Let `H` be a functor that preserves the product of the terms of a tower `F`, and let `c` be a
 cone over `F` whose image under `H` is a limit. Let `φ` be a factorization, through a morphism `f`

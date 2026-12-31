@@ -32,7 +32,8 @@ measures on the circle factors.
   `H^{s,2}(𝕋ᵈ)` is the weighted `ℓ²` space of the `c` with
   `∑ₙ ((1 + ‖n‖²)^{s/2})² ‖c(n)‖² < ∞`, this sum being `‖J^s c‖₂²`.
 
-The inclusions `B^s_{p,1}(𝕋ᵈ) ⊆ H^{s,p}(𝕋ᵈ) ⊆ B^s_{p,∞}(𝕋ᵈ)` and their consequences are in
+The Banach space of these series is in `TauCeti.Analysis.Sobolev.Torus.BesselPotentialSpace`. The
+inclusions `B^s_{p,1}(𝕋ᵈ) ⊆ H^{s,p}(𝕋ᵈ) ⊆ B^s_{p,∞}(𝕋ᵈ)` and their consequences are in
 `TauCeti.Analysis.Sobolev.Torus.Besov`.
 
 ## References

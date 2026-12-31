@@ -25,7 +25,7 @@ A morphism `ψ` out of the tensor product restricts to the map sending a section
 a pure tensor `m ⊗ g` to the value of the component of `φ` at `g` on `m`. The correspondence is
 natural in both arguments. Combined with the tensor--Hom adjunction it computes the sections of
 the internal Hom of presheaves of modules, in
-`TauCeti.Algebra.Category.ModuleCat.Presheaf.InternalHom.Basic`.
+`TauCeti.Algebra.Category.ModuleCat.Presheaf.InternalHom`.
 
 ## Main declarations
 

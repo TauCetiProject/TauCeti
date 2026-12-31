@@ -64,6 +64,8 @@ closed Schubert bound `Gr_{≤μ}` of the Witt vector affine Grassmannian of `GL
   field, it is the bound `Submodule.IsTypeLE` on the elementary divisors of the pair `(R^ι, Λ)`.
 * `TauCeti.ProjectiveLattice.hasQuotientType_iff_exists_demazureFiltration`: `Λ` has quotient type
   `μ` exactly when the `𝔪`-adic filtration of the quotient is a Demazure filtration of type `μ`.
+* `TauCeti.ProjectiveLattice.hasQuotientTypeLE_iff_hasQuotientType_of_forall_le_one`: if all parts
+  of `μ` are at most one, quotient type at most `μ` means quotient type `μ`.
 * `TauCeti.ProjectiveLattice.HasQuotientTypeLE.not_hasQuotientType_iff`: a lattice of quotient type
   at most `μ` which does not have quotient type `μ` has quotient type at most some `ν` strictly
   below `μ`.
@@ -368,6 +370,15 @@ theorem hasQuotientType_iff_exists_demazureFiltration :
 /-- A lattice of quotient type `μ` has quotient type at most `μ`. -/
 theorem HasQuotientType.hasQuotientTypeLE (h : Λ.HasQuotientType μ) : Λ.HasQuotientTypeLE μ :=
   ⟨h.1, μ, h.2, rfl, fun _ ↦ le_rfl⟩
+
+/-- If all parts of `μ` are at most one, a lattice has quotient type at most `μ` exactly when it has
+quotient type `μ`: the type `μ` is minimal in the dominance order. -/
+theorem hasQuotientTypeLE_iff_hasQuotientType_of_forall_le_one (hμ : ∀ i, μ i ≤ 1) :
+    Λ.HasQuotientTypeLE μ ↔ Λ.HasQuotientType μ := by
+  refine ⟨fun h ↦ ?_, HasQuotientType.hasQuotientTypeLE⟩
+  obtain ⟨hΛ, ⟨F⟩⟩ := hasQuotientTypeLE_iff_nonempty_demazureFiltration.1 h
+  exact hasQuotientType_iff_exists_demazureFiltration.2
+    ⟨hΛ, F, F.N_eq_pow_smul_top_of_forall_le_one hμ⟩
 
 /-- The standard lattice is the only lattice of quotient type zero. -/
 @[simp]

@@ -35,6 +35,8 @@ the conjugate of `A` is `f'_* A₀ - π^* a`. Its curvature is `F_{A'} = -F_A`.
   existence and uniqueness of the conjugate connection, which uses that a connection form is
   determined by its pullback along a map of fibres
   (`TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mpullback_fiberwiseMap_eq`).
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_proj_circleCurvature_eq_mextDerivₗ`: the
+  curvature two-form pulled back along a map of fibres `f` is `d` of the real weight of `f^* A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature_eq_neg_of_mpullback_eq_neg`:
   conjugation negates the curvature.
 
@@ -124,6 +126,23 @@ theorem existsUnique_isConnectionForm_mpullback_eq_neg [IB.Boundaryless] [Finite
   exact ⟨_, ⟨hA₀', hpull⟩, fun A'' ⟨hA'', h''⟩ ↦
     hA''.eq_of_mpullback_fiberwiseMap_eq hA₀' hf' (h''.trans hpull.symm)⟩
 
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [∀ b, MulAction Circleᵐᵒᵖ (Q' b)]
+  [PrincipalBundle Circle Q'] in
+variable (hf) in
+/-- **The curvature of a circle connection pulled back along a map of fibres.** For a smooth map of
+fibres `f : P → Q` from a principal `G`-bundle to a circle bundle and a connection form `A` on `Q`,
+the pullback of the curvature two-form `F` of `A` to the total space of `P` is the exterior
+derivative of the real weight of `f^* A`, since `F_A = i F`. -/
+theorem mpullback_proj_circleCurvature_eq_mextDerivₗ [IB.Boundaryless] (hA : IsConnectionForm A) :
+    SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG)
+        hA.circleCurvature =
+      mextDerivₗ (IB.prod IG) 1 (SmoothForm.mapCoeff
+        ((ContinuousMonoidHom.id Circle).groupLieAlgebraWeight (𝓡 1))
+        (SmoothForm.mpullback _ hf A)) := by
+  rw [← mpullback_fiberwiseMap_mpullback_proj (hf := hf), circleCurvature_def,
+    mpullback_proj_curvaturePairing_eq_mextDerivₗ, ← SmoothForm.mextDerivₗ_mpullback,
+    SmoothForm.mpullback_mapCoeff]
+
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- **Conjugation negates the curvature.** If `f'^* A' = -f^* A` for maps of fibres from one bundle
 `P` to the circle bundles of `A` and `A'`, then `F_{A'} = -F_A`, as real two-forms on the base. -/
@@ -134,12 +153,8 @@ theorem circleCurvature_eq_neg_of_mpullback_eq_neg [IB.Boundaryless]
   have hsub := ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG
   refine SmoothForm.mpullback_injective_of_surjective hsub.contMDiff
     (ManifoldTotalSpace.proj_surjective G P) (hsub.surjective_mfderiv (by simp)) ?_
-  rw [map_neg, ← mpullback_fiberwiseMap_mpullback_proj (hf := hf) hA.circleCurvature,
-    ← mpullback_fiberwiseMap_mpullback_proj (hf := hf') hA'.circleCurvature,
-    circleCurvature_def, circleCurvature_def,
-    mpullback_proj_curvaturePairing_eq_mextDerivₗ, mpullback_proj_curvaturePairing_eq_mextDerivₗ,
-    ← SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mextDerivₗ_mpullback,
-    SmoothForm.mpullback_mapCoeff, SmoothForm.mpullback_mapCoeff, h, map_neg, map_neg]
+  rw [map_neg, hA.mpullback_proj_circleCurvature_eq_mextDerivₗ hf,
+    hA'.mpullback_proj_circleCurvature_eq_mextDerivₗ hf', h, map_neg, map_neg]
 
 end IsConnectionForm
 

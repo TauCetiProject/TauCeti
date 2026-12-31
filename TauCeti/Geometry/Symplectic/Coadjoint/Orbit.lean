@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Coadjoint.LieGroup
 public import TauCeti.Geometry.Symplectic.Manifold.Descent
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
-import TauCeti.Geometry.Symplectic.Coadjoint
+import TauCeti.Algebra.Lie.Coadjoint.Parity
 import TauCeti.Geometry.Lie.RightInvariantVectorField
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 

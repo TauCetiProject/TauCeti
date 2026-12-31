@@ -131,11 +131,7 @@ theorem weakEquivalence_nerveMap_of_contractibleSpace_structuredArrow
       have := (opHomeomorph (StructuredArrow d.unop F)).contractibleSpace
       (structuredArrowOpEquivalence F d.unop).symm.classifyingSpaceHomotopyEquiv.contractibleSpace
   rw [weakEquivalence_iff] at hop ⊢
-  have h : F.classifyingSpaceMap.hom = (opHomeomorph D).toContinuousMap.comp
-      (F.op.classifyingSpaceMap.hom.comp (opHomeomorph C).symm.toContinuousMap) := by
-    ext p
-    simpa using (opHomeomorph_classifyingSpaceMap_op F ((opHomeomorph C).symm p)).symm
-  exact h ▸ (Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff _ _ _).2 hop
+  exact F.isWeakHomotopyEquivalence_classifyingSpaceMap_op_iff.1 hop
 
 /-- **Quillen's Theorem A for prefibred functors**: if every arrow `d ⟶ F c` of `D` has a cartesian
 lift, and the classifying spaces of the strict fibres of `F` are contractible, then `F` induces a

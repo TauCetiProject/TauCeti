@@ -367,9 +367,9 @@ theorem linearIndependent_modifiedCoroot {L : ℕ} (hL : 0 < L) :
 
 /-! ### Reflexivity and the modified `CartanDatum` -/
 
-/-- Whenever the weight lattice `X` is finitely generated over `ℤ` (covering every finite-rank root
-datum, including `CartanDatum.simplyConnected` and `CartanDatum.rankOne`), the modified weight
-lattice `X*` is reflexive over `ℤ`. -/
+/-- Whenever the weight lattice `X` is finitely generated over `ℤ` (for instance for
+`CartanDatum.simplyConnected`, and for `CartanDatum.rankOne` when `Y` is finitely generated), the
+modified weight lattice `X*` is reflexive over `ℤ`. -/
 instance isReflexive_modifiedWeightLattice [Module.Finite ℤ X] (L : ℕ) :
     IsReflexive ℤ (D.modifiedWeightLattice L) := by
   have : IsReflexive ℤ X := .of_isPerfPair D.pairing
@@ -457,6 +457,17 @@ theorem cartan_modifiedDatum (L : ℕ) (hL : 0 < L) :
 theorem toSymmetrizableDatum_modifiedDatum (L : ℕ) (hL : 0 < L) :
     (D.modifiedDatum L hL).toSymmetrizableDatum = D.toSymmetrizableDatum.modifiedDatum L hL := by
   ext <;> simp
+
+/-- A weight `λ ∈ X*` is dominant for the modified datum `D*` if and only if it is dominant for `D`,
+since `⟨λ, hᵢ⟩ = ℓᵢ ⟨λ, hᵢ*⟩` with `ℓᵢ > 0`. -/
+@[simp]
+theorem isDominant_modifiedDatum_iff (L : ℕ) (hL : 0 < L) {lam : D.modifiedWeightLattice L} :
+    (D.modifiedDatum L hL).IsDominant lam ↔ D.IsDominant (lam : X) := by
+  rw [isDominant_iff, isDominant_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [coweight_def, coweight_def, modifiedDatum_pairing, modifiedDatum_coroot, Dual.eval_apply,
+    modifiedCoroot_apply]
+  exact Int.ediv_nonneg_iff_of_pos (Int.natCast_pos.2 (D.frobeniusOrder_pos hL i))
 
 /-- If `ζ^(2 L) = 1` in a ring without zero divisors, `L ≥ 1`, then every `ζᵢ* = ζ^(dᵢ ℓᵢ²)` is a
 sign `σᵢ`. -/

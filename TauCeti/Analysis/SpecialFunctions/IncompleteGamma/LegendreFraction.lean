@@ -8,18 +8,16 @@ module
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
-public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Asymptotics.Sum.Divergence
 import TauCeti.Analysis.Asymptotics.Sum.Telescoping
-import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.SpecialValues
-import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -50,8 +48,8 @@ for `Γ(1 - a)` make the pairs asymptotic to the forward differences of a multip
 `e^{4√(kz)}`. A discrete Stolz–Cesàro argument (`TauCeti.isLittleO_sum_range_sub`) then shows
 that both the odd and the even partial sums grow like `e^{4√(kz)}`. The reduction-of-order
 criterion `TauCeti.tendsto_convs_contFrac_of_tendsto_norm_sum` gives convergence of the continued
-fraction to `-f₁ / f₀ = K(0, a - 1; z)`, which the identity theorem identifies with
-`z^{-a} e^z Γ(a, z)` on the slit plane (DLMF 8.9.2).
+fraction to `-f₁ / f₀ = K(0, a - 1; z)`, which is `z^{-a} e^z Γ(a, z)` on the slit plane by
+`Complex.kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma` (DLMF 8.9.2).
 
 At a positive integer `a = m + 1` the partial numerator `a_{2m+2}` vanishes and the fraction
 terminates. The Pochhammer factor `(1 - a)_k = (-m)_k` then makes `f` vanish from index `2m + 2`
@@ -61,8 +59,8 @@ on, so that the Casoratian of `f` against the denominators gives `B_{2m+1} = 1`,
 (DLMF 8.4.8). Both continuants are holomorphic in `z ≠ 0`, so these identities extend from the
 slit plane to every `z ≠ 0`, and at `z = 0` both sides degenerate to `B = 1`, `A = 0`. By the
 termination clause `TauCeti.contFrac_convs_stable_of_partNum_eq_zero`, every later convergent
-with nonzero denominator has the same value. For real `x > 0` the later denominators are real
-and at least `1`, so Legendre's fraction converges to `x^{-a} e^x Γ(a, x)` for every `a`.
+with nonzero denominator has the same value. On the slit plane the scaled ratios
+`√z B_{n+1}/B_n` have positive real part for `n ≥ 2m + 1`, so all later denominators are nonzero.
 
 ## Main definitions
 
@@ -85,10 +83,8 @@ and at least `1`, so Legendre's fraction converges to `x^{-a} e^x Γ(a, x)` for 
 * `Complex.tendsto_norm_sum_upperIncompleteGammaContFracSolution_atTop`: for `z ∈ slitPlane` and
   `a ∉ {1, 2, …}`, the reduction-of-order partial sums of the solution tend to infinity in norm,
   so the solution is minimal.
-* `Complex.kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma`: on `slitPlane`,
-  `K(0, a - 1; z) = z^{-a} e^z Γ(a, z)`.
 * `Complex.tendsto_convs_upperIncompleteGamma`: DLMF 8.9.2: for `z ∈ slitPlane` and
-  `a ∉ {1, 2, …}`, the continued fraction has eventually nonzero denominators and its convergents
+  every `a`, the continued fraction has eventually nonzero denominators and its convergents
   tend to `z^{-a} e^z Γ(a, z)`.
 * `Complex.upperIncompleteGammaContFracSolution_natCast_add_one_eq_zero` — at `a = m + 1` the
   solution vanishes from index `2m + 2` on.
@@ -102,8 +98,8 @@ and at least `1`, so Legendre's fraction converges to `x^{-a} e^x Γ(a, x)` for 
   `Complex.tendsto_convs_upperIncompleteGamma_natCast_add_one` — at `a = m + 1`, every
   convergent of index `n ≥ 2m + 1` with nonzero denominator has that value, so the convergents
   tend to it whenever the denominators are eventually nonzero.
-* `Complex.tendsto_convs_upperIncompleteGamma_ofReal` — DLMF 8.9.2 at real `x > 0`, for every
-  `a`.
+* `Complex.contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one_ne_zero` — on
+  the slit plane all denominators from index `2m + 1` onwards are nonzero at `a = m + 1`.
 
 ## References
 
@@ -748,56 +744,6 @@ theorem tendsto_norm_sum_upperIncompleteGammaContFracSolution_atTop {a : ℂ}
 
 end Minimality
 
-/-! ### Convergence of DLMF 8.9.2 -/
-
-/-- On `slitPlane`, the Kummer-Laplace integral `K(0, a - 1; z)` is the normalized upper
-incomplete Gamma function `z^{-a} e^z Γ(a, z)`. -/
-theorem kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma (a : ℂ) {z : ℂ}
-    (hz : z ∈ slitPlane) :
-    kummerLaplace 0 (a - 1) z = z ^ (-a) * cexp z * upperIncompleteGamma a z := by
-  have hexp (w : ℂ) : cexp w * upperIncompleteGamma a w =
-      ∫ t in Set.Ioi (0 : ℝ), cexp (-(t : ℂ)) * ((t : ℂ) + w) ^ (a - 1) := by
-    rw [upperIncompleteGamma_def, ← mul_assoc, ← Complex.exp_add, add_neg_cancel,
-      Complex.exp_zero, one_mul]
-    congr 1
-    ext t
-    rw [mul_comm, add_comm]
-  have hint : MeasureTheory.IntegrableOn
-      (fun t : ℝ => cexp (-(t : ℂ)) * ((t : ℂ) + 1) ^ (a - 1)) (Set.Ioi 0) := by
-    refine MeasureTheory.IntegrableOn.congr_fun
-      ((integrableOn_upperIncompleteGamma_integrand a one_mem_slitPlane).const_mul (cexp 1))
-      (fun t _ => ?_) measurableSet_Ioi
-    rw [neg_add, Complex.exp_add, Complex.exp_neg 1, add_comm (1 : ℂ)]
-    field_simp
-  have hI := TauCeti.differentiableOn_integral_mul_ofReal_add_cpow one_mem_slitPlane hint
-  have hg : AnalyticOnNhd ℂ (fun w => w ^ (-a) *
-      ∫ t in Set.Ioi (0 : ℝ), cexp (-(t : ℂ)) * ((t : ℂ) + w) ^ (a - 1)) slitPlane :=
-    DifferentiableOn.analyticOnNhd (fun w hw => ((differentiableAt_id.cpow_const hw).mul
-      ((hI w hw).differentiableAt (isOpen_slitPlane.mem_nhds hw))).differentiableWithinAt)
-      isOpen_slitPlane
-  have heq := ((differentiableOn_kummerLaplace 0 (a - 1)).analyticOnNhd
-    isOpen_slitPlane).eqOn_slitPlane_of_ofReal_pos_eq hg (fun x hx => ?_) hz
-  · simpa only [mul_assoc, hexp] using heq
-  · rw [kummerLaplace_zero_ofReal_eq_cpow_neg_mul_exp_mul_integral a hx, ← hexp,
-      upperIncompleteGamma_ofReal, mul_assoc]
-
-/-- **DLMF 8.9.2**: for `z ∈ slitPlane` and `a ∉ {1, 2, …}`, Legendre's continued fraction
-`z⁻¹ / (1 + (1 - a) z⁻¹ / (1 + z⁻¹ / (1 + (2 - a) z⁻¹ / (1 + 2 z⁻¹ / (1 + ⋯)))))` has eventually
-nonzero denominators, and its convergents tend to `z^{-a} e^z Γ(a, z)`. -/
-theorem tendsto_convs_upperIncompleteGamma {a : ℂ} (ha : ∀ m : ℕ, a ≠ m + 1) {z : ℂ}
-    (hz : z ∈ slitPlane) :
-    (∀ᶠ n in atTop,
-        (TauCeti.contFrac (upperIncompleteGammaContFracPartNum a z) fun _ => 1).dens n ≠ 0) ∧
-      Tendsto (TauCeti.contFrac (upperIncompleteGammaContFracPartNum a z) fun _ => 1).convs atTop
-        (𝓝 (z ^ (-a) * cexp z * upperIncompleteGamma a z)) := by
-  have h := TauCeti.tendsto_convs_contFrac_of_tendsto_norm_sum
-    (isRecurrenceSolution_upperIncompleteGammaContFracSolution a hz) (by simp)
-    (eventually_upperIncompleteGammaContFracSolution_ne_zero ha hz)
-    (tendsto_norm_sum_upperIncompleteGammaContFracSolution_atTop ha hz 0)
-  rwa [upperIncompleteGammaContFracSolution_zero, div_one,
-    upperIncompleteGammaContFracSolution_one, neg_neg,
-    kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma a hz] at h
-
 /-! ### The terminating case `a ∈ {1, 2, …}` -/
 
 section Terminating
@@ -807,7 +753,7 @@ open scoped Nat
 
 /-- Each partial numerator of Legendre's continued fraction is a multiple of `z⁻¹` whose
 coefficient does not depend on `z`. -/
-private theorem upperIncompleteGammaContFracPartNum_eq_mul_inv (a z : ℂ) (n : ℕ) :
+theorem upperIncompleteGammaContFracPartNum_eq_mul_inv (a z : ℂ) (n : ℕ) :
     upperIncompleteGammaContFracPartNum a z n =
       upperIncompleteGammaContFracPartNum a 1 n * z⁻¹ := by
   simp only [upperIncompleteGammaContFracPartNum_def]
@@ -990,73 +936,88 @@ theorem tendsto_convs_upperIncompleteGamma_natCast_add_one (m : ℕ) (z : ℂ)
     exact (contFrac_convs_upperIncompleteGammaContFracPartNum_natCast_add_one_of_le m z hn
       hBn).symm
 
-/-- For real `x > 0` and `a = m + 1`, the partial numerators of Legendre's continued fraction of
-index `n ≥ 2m + 2` are nonnegative reals. -/
-private theorem exists_upperIncompleteGammaContFracPartNum_natCast_add_one_ofReal (m : ℕ)
-    {x : ℝ} (hx : 0 < x) {n : ℕ} (hn : 2 * m + 2 ≤ n) :
-    ∃ r : ℝ, 0 ≤ r ∧ upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) x n = r := by
+/-- After termination each partial numerator is a nonnegative real multiple of `z⁻¹`. -/
+private theorem exists_upperIncompleteGammaContFracPartNum_natCast_add_one (m : ℕ) (z : ℂ)
+    {n : ℕ} (hn : 2 * m + 2 ≤ n) :
+    ∃ r : ℝ, 0 ≤ r ∧ upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) z n = r * z⁻¹ := by
   obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 2 * k + 2 ∨ n = 2 * k + 3 := ⟨(n - 2) / 2, by omega⟩
-  · refine ⟨((k : ℝ) - m) * x⁻¹, mul_nonneg (sub_nonneg.2 (by exact_mod_cast (by omega : m ≤ k)))
-      (inv_nonneg.2 hx.le), ?_⟩
+  · refine ⟨(k : ℝ) - m, sub_nonneg.2 (by exact_mod_cast (by omega : m ≤ k)), ?_⟩
     rw [upperIncompleteGammaContFracPartNum_two_mul_add_two]
     push_cast
     ring
-  · refine ⟨((k : ℝ) + 1) * x⁻¹, by positivity, ?_⟩
-    rw [upperIncompleteGammaContFracPartNum_two_mul_add_three]
-    push_cast
-    ring
-
-/-- For real `x > 0` and `a = m + 1`, the denominators `Bₙ` of Legendre's continued fraction of
-index `n ≥ 2m + 1` are reals `≥ 1`, stated for the pairs `(B_{2m+1+j}, B_{2m+2+j})`. -/
-private theorem exists_contFrac_contsAux_b_natCast_add_one_ofReal (m : ℕ) {x : ℝ} (hx : 0 < x)
-    (j : ℕ) : ∃ r s : ℝ, 1 ≤ r ∧ 1 ≤ s ∧
-      ((TauCeti.contFrac (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) x)
-        fun _ => 1).contsAux (2 * m + 2 + j)).b = r ∧
-      ((TauCeti.contFrac (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) x)
-        fun _ => 1).contsAux (2 * m + 2 + j + 1)).b = s := by
-  -- From `B_{2m+1} = B_{2m+2} = 1`, the recurrence `B_{n+1} = Bₙ + aₙ B_{n-1}` has nonnegative
-  -- coefficients `aₙ` (`n ≥ 2m + 2`).
-  have hB := TauCeti.contFrac_contsAux_b_recurrence
-    (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) x) fun _ => 1
-  induction j with
-  | zero =>
-    have h1 := contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one m (x : ℂ)
-    rw [TauCeti.contFrac_dens_eq, show 2 * m + 1 + 1 = 2 * m + 2 from rfl] at h1
-    refine ⟨1, 1, le_rfl, le_rfl, by simpa using h1, ?_⟩
-    rw [add_zero, hB.eq (by omega), show 2 * m + 2 - 1 = 2 * m + 1 by omega, h1,
-      upperIncompleteGammaContFracPartNum_two_mul_add_two]
+  · refine ⟨(k : ℝ) + 1, by positivity, ?_⟩
     simp
-  | succ j ih =>
-    obtain ⟨r, s, hr, hs, hBr, hBs⟩ := ih
-    obtain ⟨α, hα, hαeq⟩ := exists_upperIncompleteGammaContFracPartNum_natCast_add_one_ofReal m hx
-      (n := 2 * m + 2 + j + 1) (by omega)
-    refine ⟨s, s + α * r, hs, by nlinarith, by rw [← add_assoc, hBs], ?_⟩
-    rw [← add_assoc, hB.eq (by omega), Nat.add_sub_cancel, hBs, hBr, hαeq]
-    push_cast
-    ring
 
-/-- **DLMF 8.9.2 at a positive real argument.** For real `x > 0` and every `a : ℂ`, Legendre's
-continued fraction has eventually nonzero denominators and its convergents tend to
-`x^{-a} e^x Γ(a, x)`. -/
-theorem tendsto_convs_upperIncompleteGamma_ofReal (a : ℂ) {x : ℝ} (hx : 0 < x) :
-    (∀ᶠ n in atTop,
-        (TauCeti.contFrac (upperIncompleteGammaContFracPartNum a x) fun _ => 1).dens n ≠ 0) ∧
-      Tendsto (TauCeti.contFrac (upperIncompleteGammaContFracPartNum a x) fun _ => 1).convs atTop
-        (𝓝 ((x : ℂ) ^ (-a) * cexp x * upperIncompleteGamma a x)) := by
-  by_cases ha : ∀ m : ℕ, a ≠ m + 1
-  · exact tendsto_convs_upperIncompleteGamma ha (ofReal_mem_slitPlane.2 hx)
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, a = m + 1 := by simpa using ha
-  have hdens : ∀ᶠ n in atTop,
-      (TauCeti.contFrac (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) x) fun _ => 1).dens n ≠
-        0 := by
-    filter_upwards [eventually_ge_atTop (2 * m + 1)] with n hn
-    obtain ⟨r, -, hr, -, hBr, -⟩ :=
-      exists_contFrac_contsAux_b_natCast_add_one_ofReal m hx (n + 1 - (2 * m + 2))
-    rw [TauCeti.contFrac_dens_eq, show n + 1 = 2 * m + 2 + (n + 1 - (2 * m + 2)) by omega, hBr]
-    exact ofReal_ne_zero.2 (by linarith)
-  exact ⟨hdens, tendsto_convs_upperIncompleteGamma_natCast_add_one m x hdens⟩
+/-- On the slit plane the denominators of Legendre's fraction at `a = m + 1` are nonzero
+from the terminating convergent of index `2m + 1` onwards. -/
+theorem contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one_ne_zero (m : ℕ)
+    {z : ℂ} (hz : z ∈ slitPlane) {n : ℕ} (hn : 2 * m + 1 ≤ n) :
+    (TauCeti.contFrac (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) z)
+      fun _ => 1).dens n ≠ 0 := by
+  let B := fun k => ((TauCeti.contFrac (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) z)
+    fun _ => 1).contsAux k).b
+  have hB : TauCeti.IsRecurrenceSolution (upperIncompleteGammaContFracPartNum
+      ((m : ℂ) + 1) z) (fun _ => 1) B := TauCeti.contFrac_contsAux_b_recurrence
+    (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) z) fun _ => 1
+  have hdens (k : ℕ) :
+      (TauCeti.contFrac (upperIncompleteGammaContFracPartNum ((m : ℂ) + 1) z)
+        fun _ => 1).dens k = B (k + 1) := TauCeti.contFrac_dens_eq _ _ k
+  have hw := (sqrt_re_pos_iff z).2 hz
+  -- The scaled ratio starts at √z and the step R ↦ √z + r/R preserves Re R > 0.
+  have hratio (k : ℕ) (hk : 2 * m + 2 ≤ k) : 0 < (sqrt z * B (k + 1) / B k).re := by
+    induction k, hk using Nat.le_induction with
+    | base =>
+      have h1 : B (2 * m + 2) = 1 := (hdens (2 * m + 1)).symm.trans
+        (contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one m z)
+      have h2 : B (2 * m + 2 + 1) = 1 := by
+        rw [show B (2 * m + 2 + 1) = _ from hB.eq (by omega), h1,
+          upperIncompleteGammaContFracPartNum_two_mul_add_two]
+        simp
+      rwa [h2, h1, mul_one, div_one]
+    | succ k hk ih =>
+      obtain ⟨r, hr, he⟩ := exists_upperIncompleteGammaContFracPartNum_natCast_add_one m z
+        (n := k + 1) (by omega)
+      have hnext : B (k + 1 + 1) = B (k + 1) + r * z⁻¹ * B k := by
+        simpa only [one_mul, he, Nat.add_sub_cancel] using hB.eq (n := k + 1) (by omega)
+      have hb : B (k + 1) ≠ 0 := fun h => by simp [h] at ih
+      have hs := ne_zero_of_re_pos hw
+      have step : sqrt z * B (k + 1 + 1) / B (k + 1) =
+          sqrt z + r * (sqrt z * B (k + 1) / B k)⁻¹ := by
+        rw [hnext, inv_div, show z⁻¹ = (sqrt z ^ 2)⁻¹ by rw [sq_sqrt]]
+        field_simp
+      rw [step, add_re, mul_re, ofReal_re, ofReal_im, zero_mul, sub_zero]
+      exact add_pos_of_pos_of_nonneg hw (mul_nonneg hr (inv_re_nonneg.2 ih.le))
+  rw [hdens]
+  intro h
+  have hpos := hratio (n + 1) (by omega)
+  simp [h] at hpos
 
 end Terminating
+
+/-! ### Convergence of DLMF 8.9.2 -/
+
+/-- **DLMF 8.9.2**: for `z ∈ slitPlane` and every `a : ℂ`, Legendre's continued fraction
+`z⁻¹ / (1 + (1 - a) z⁻¹ / (1 + z⁻¹ / (1 + (2 - a) z⁻¹ / (1 + 2 z⁻¹ / (1 + ⋯)))))` has eventually
+nonzero denominators, and its convergents tend to `z^{-a} e^z Γ(a, z)`. -/
+theorem tendsto_convs_upperIncompleteGamma (a : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    (∀ᶠ n in atTop,
+        (TauCeti.contFrac (upperIncompleteGammaContFracPartNum a z) fun _ => 1).dens n ≠ 0) ∧
+      Tendsto (TauCeti.contFrac (upperIncompleteGammaContFracPartNum a z) fun _ => 1).convs atTop
+        (𝓝 (z ^ (-a) * cexp z * upperIncompleteGamma a z)) := by
+  by_cases ha : ∃ m : ℕ, a = m + 1
+  · obtain ⟨m, rfl⟩ := ha
+    have hdens := (eventually_ge_atTop (2 * m + 1)).mono fun _ hn =>
+      contFrac_dens_upperIncompleteGammaContFracPartNum_natCast_add_one_ne_zero m hz hn
+    exact ⟨hdens, tendsto_convs_upperIncompleteGamma_natCast_add_one m z hdens⟩
+  push Not at ha
+  have h := TauCeti.tendsto_convs_contFrac_of_tendsto_norm_sum
+    (isRecurrenceSolution_upperIncompleteGammaContFracSolution a hz) (by simp)
+    (eventually_upperIncompleteGammaContFracSolution_ne_zero ha hz)
+    (tendsto_norm_sum_upperIncompleteGammaContFracSolution_atTop ha hz 0)
+  rwa [upperIncompleteGammaContFracSolution_zero, div_one,
+    upperIncompleteGammaContFracSolution_one, neg_neg,
+    kummerLaplace_zero_eq_cpow_neg_mul_exp_mul_upperIncompleteGamma a hz] at h
 
 end Complex
 

@@ -57,6 +57,39 @@ primes above `p` that split completely in the fixed field of a totally odd chara
 
 public section
 
+namespace MonoidHom
+
+open Representation MonoidAlgebra
+
+variable {k G : Type*} [CommRing k] [Group G] (χ : G →* kˣ)
+
+/-- The character sum of the identity basis vector generates the corresponding eigensubmodule
+of the regular representation, even when the group order is a zero divisor. -/
+theorem charEigenspace_leftRegular [Fintype G] :
+    (leftRegular k G).charEigenspace χ =
+      Submodule.span k {(leftRegular k G).charSum χ (single 1 1)} := by
+  refine le_antisymm (fun x hx ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    (charSum_apply_mem _ _ _))
+  rw [charEigenspace_eq_invariants_charTwist] at hx
+  have h := (TauCeti.mem_invariants_charTwist_ofMulAction_iff χ⁻¹).1 hx
+  refine Submodule.mem_span_singleton.mpr ⟨x.coeff 1, ?_⟩
+  ext g
+  classical
+  simpa [charSum_apply, Finsupp.single_apply, mul_comm] using (h g 1).symm
+
+/-- For an infinite group, the regular representation has no nonzero character eigenvectors. -/
+theorem charEigenspace_leftRegular_eq_bot [Infinite G] :
+    (leftRegular k G).charEigenspace χ = ⊥ := by
+  refine eq_bot_iff.mpr fun x hx ↦ ?_
+  rw [charEigenspace_eq_invariants_charTwist] at hx
+  have h := (TauCeti.mem_invariants_charTwist_ofMulAction_iff χ⁻¹).1 hx
+  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset x.coeff.support
+  rw [Submodule.mem_bot]
+  ext g
+  simpa [smul_eq_mul, Finsupp.notMem_support_iff.mp ha] using h (g * a⁻¹) a
+
+end MonoidHom
+
 namespace TauCeti
 
 open Representation MonoidAlgebra

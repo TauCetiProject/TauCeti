@@ -17,8 +17,11 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.Order.Filter.TendstoCofinite
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Group.Pointwise.Set.Card
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Multiset.Fintype
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
@@ -70,6 +73,12 @@ passes from a subgroup to any subgroup relative to which it has finite index.
   `MulAction.finite_orbit_subgroup_iff_of_le` and
   `MulAction.finite_orbit_subgroup_iff_of_finiteIndex` the resulting equivalences.
 * `MulAction.finiteIndex_stabilizer`: the stabilizer of a point with finite orbit has finite index.
+
+* `MulAction.ncard_setOf_exists_smul_eq_and_smul_eq`: in a transitive action, the pairs in the orbit
+  of `(x, y)` with a given second coordinate are as many as the points of the orbit of `x` under the
+  stabilizer of `y`.
+* `MulAction.ncard_orbit_stabilizer_comm`: in a transitive action on a finite set, the orbit of `y`
+  under the stabilizer of `x` is as long as the orbit of `x` under the stabilizer of `y`.
 
 * `MulAction.orbitRel.Quotient.card_orbit_ne_zero`: a finite orbit has nonzero natural cardinality.
 * `MulAction.orbitRel.Quotient.card_filter_quotient_mk`: the fiber of the orbit quotient
@@ -293,6 +302,50 @@ instance finiteIndex_stabilizer (x : X) [Finite (orbit G x)] :
 
 end OrbitFiniteness
 
+section PairedOrbits
+
+variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
+
+/-- In a transitive action, the points `a` for which `(a, b)` lies in the orbit of the pair `(x, y)`
+are as many as the points of the orbit of `x` under the stabilizer of `y`, whatever the point `b`:
+they form a translate of that orbit. The point `x` may belong to another action of the group. -/
+@[to_additive /-- In a transitive additive action, the points `a` for which `(a, b)` lies in the
+orbit of the pair `(x, y)` are as many as the points of the orbit of `x` under the stabilizer of
+`y`, whatever the point `b`: they form a translate of that orbit. The point `x` may belong to
+another action of the group. -/]
+theorem ncard_setOf_exists_smul_eq_and_smul_eq [IsPretransitive G Y] (x : X) (y b : Y) :
+    {a | ∃ g : G, g • x = a ∧ g • y = b}.ncard = (orbit (stabilizer G y) x).ncard := by
+  obtain ⟨g, rfl⟩ := exists_smul_eq G y b
+  rw [← Set.ncard_smul_set g (orbit _ x)]
+  congr 1
+  ext a
+  obtain ⟨c, rfl⟩ := MulAction.surjective g a
+  rw [Set.mem_ofPred_eq, exists_smul_eq_smul_and_smul_eq_smul, Set.smul_mem_smul_set_iff]
+  exact ⟨fun ⟨k, hc, hk⟩ ↦ ⟨⟨k, hk⟩, hc⟩, fun ⟨k, hc⟩ ↦ ⟨k, hc, k.property⟩⟩
+
+/-- **Paired suborbits have the same length.** If `G` acts transitively on a finite set, the orbit
+of `y` under the stabilizer of `x` has as many points as the orbit of `x` under the stabilizer
+of `y`. -/
+@[to_additive /-- **Paired suborbits have the same length.** If an additive group `G` acts
+transitively on a finite set, the orbit of `y` under the stabilizer of `x` has as many points as the
+orbit of `x` under the stabilizer of `y`. -/]
+theorem ncard_orbit_stabilizer_comm [Finite X] [IsPretransitive G X] (x y : X) :
+    (orbit (stabilizer G x) y).ncard = (orbit (stabilizer G y) x).ncard := by
+  classical
+  have := Fintype.ofFinite X
+  -- Both count, divided by the number of points, the pairs in the orbit of `(x, y)`.
+  have h := Finset.card_mul_eq_card_mul (s := Finset.univ) (t := Finset.univ)
+    (fun a b : X ↦ ∃ g : G, g • x = a ∧ g • y = b)
+    (m := (orbit (stabilizer G x) y).ncard) (n := (orbit (stabilizer G y) x).ncard)
+    (fun a _ ↦ ?_) fun b _ ↦ ?_
+  · exact Nat.eq_of_mul_eq_mul_left (Fintype.card_pos_iff.2 ⟨x⟩) h
+  · rw [← Set.ncard_coe_finset, Finset.coe_bipartiteAbove]
+    simpa [and_comm] using ncard_setOf_exists_smul_eq_and_smul_eq (G := G) y x a
+  · rw [← Set.ncard_coe_finset, Finset.coe_bipartiteBelow]
+    simpa using ncard_setOf_exists_smul_eq_and_smul_eq (G := G) x y b
+
+end PairedOrbits
+
 end MulAction
 
 namespace MulAction.orbitRel.Quotient
@@ -382,3 +435,24 @@ theorem map_card_orbit_eq_of_orbit_eq {G G' X : Type*} [Group G] [Group G'] [Mul
     rw [Equiv.coe_refl, Set.image_id, h, id_eq]
 
 end TauCeti
+
+/-- An invariant multiset supported on the orbit of `x` has cardinality equal to the
+orbit size times the multiplicity at `x`. -/
+theorem Multiset.card_eq_ncard_orbit_mul_count {G X : Type*} [Group G] [MulAction G X]
+    [DecidableEq X] (s : Multiset X) (x : X) (hinv : ∀ g : G, s.map (g • ·) = s)
+    (h : ∀ y ∈ s, y ∈ MulAction.orbit G x) :
+    s.card = (MulAction.orbit G x).ncard * s.count x := by
+  calc
+    _ = ∑ᶠ y, s.count y := by
+      simpa only [Nat.cast_id] using (Multiset.finsum_count_eq_card (R := ℕ) s).symm
+    _ = ∑ᶠ y ∈ MulAction.orbit G x, s.count y := by
+      rw [← finsum_mem_univ]
+      apply finsum_mem_inter_support_eq'
+      exact fun y hy ↦ iff_of_true (Set.mem_univ y) (h y (Multiset.count_ne_zero.mp hy))
+    _ = ∑ᶠ _y ∈ MulAction.orbit G x, s.count x := by
+      apply finsum_mem_congr rfl
+      intro y hy
+      obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp hy
+      exact (congrArg (Multiset.count (g • x)) (hinv g).symm).trans
+        (Multiset.count_map_eq_count' _ _ (MulAction.injective g) x)
+    _ = _ := by rw [Set.finsum_mem_const, smul_eq_mul]
