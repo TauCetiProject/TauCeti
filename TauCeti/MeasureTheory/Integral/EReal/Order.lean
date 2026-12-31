@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Data.EReal.PosNegPart
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 /-!
@@ -21,10 +22,10 @@ strictly smaller if `f ≠ g` on a set of positive measure and the integrals are
 with a common upper bound and for the limit inferior of a family with a common lower bound.
 
 The bound `g` in Fatou's lemma is needed only eventually along the filter, and it need not be
-integrable: for the limit superior only its positive
-part must have finite lower integral, and for the limit inferior only its negative part. The
-functions of the family may have integral `⊥`, respectively `⊤`. Measurability is assumed of the
-functions that are compared and of the members of the family, but not of the bound `g`.
+integrable: for the limit superior only its positive part must have finite lower integral, and for
+the limit inferior only its negative part. The functions of the family may have integral `⊥`,
+respectively `⊤`. Measurability is assumed of the functions that are compared and of the members of
+the family, but not of the bound `g`.
 
 ## Main statements
 
@@ -82,10 +83,9 @@ theorem ae_eq_of_ae_le_of_erealIntegral_le (hf : AEMeasurable f μ) (hg : AEMeas
     ((ENNReal.toReal_le_toReal hgp hfp).1 (by linarith))
   have hneg_eq := ae_eq_of_ae_le_of_lintegral_le hneg hgn hf.neg.ereal_toENNReal
     ((ENNReal.toReal_le_toReal hfn hgn).1 (by linarith))
-  have hsub (a : EReal) : a = a.toENNReal - (-a).toENNReal := by
-    rcases le_total a 0 with ha | ha <;> simp [ha]
   filter_upwards [hpos_eq, hneg_eq] with x hx hx'
-  rw [hsub (f x), hsub (g x), hx, hx']
+  rw [← EReal.coe_toENNReal_sub_coe_toENNReal_neg (f x),
+    ← EReal.coe_toENNReal_sub_coe_toENNReal_neg (g x), hx, hx']
 
 /-- **Strict monotonicity of the integral.** Let `f` and `g` be almost everywhere measurable. If
 `f ≤ g` almost everywhere and `f ≠ g` on a set of positive measure, then the integral of `f` is
@@ -154,14 +154,14 @@ theorem erealIntegral_liminf_le {ι : Type*} {u : Filter ι} [u.IsCountablyGener
   by_cases hbot : erealIntegral μ (fun x ↦ liminf (fun i ↦ f i x) u) = ⊥
   · exact hbot ▸ bot_le
   have hneg : ∀ᶠ i in u, erealIntegral μ (-f i) = -erealIntegral μ (f i) :=
-    hgf.mono fun _ hi ↦ erealIntegral_neg (ne_bot_of_le_ne_bot (erealIntegral_eq_bot_iff.not.2 hg)
-      (erealIntegral_mono_ae hi))
+    hgf.mono fun _ hi ↦ erealIntegral_neg (.inr (ne_top_of_le_ne_top hg (lintegral_mono_ae
+      (hi.mono fun _ hx ↦ EReal.toENNReal_le_toENNReal (EReal.neg_le_neg_iff.2 hx)))))
   -- Apply the lemma for the limit superior to `-f i`, which is eventually bounded above by `-g`.
   have h := limsup_erealIntegral_le (u := u) (f := fun i ↦ -f i) (g := -g) (fun i ↦ (hf i).neg)
     (hgf.mono fun _ hi ↦ hi.mono fun _ hx ↦ EReal.neg_le_neg_iff.2 hx) hg
   have hlim : (fun x ↦ limsup (fun i ↦ (-f i) x) u) = -fun x ↦ liminf (fun i ↦ f i x) u :=
     funext fun _ ↦ EReal.limsup_neg
-  rw [limsup_congr hneg, hlim, erealIntegral_neg hbot] at h
+  rw [limsup_congr hneg, hlim, erealIntegral_neg (.inr (erealIntegral_eq_bot_iff.not.1 hbot))] at h
   exact EReal.neg_le_neg_iff.1 (EReal.limsup_neg.symm.trans_le h)
 
 end MeasureTheory
