@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Morphisms.SmoothLocal
+import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
 
 /-!
 # Smooth-local properties of representable morphisms of stacks
@@ -16,7 +17,8 @@ readings of a property `P` of morphisms of schemes: `SmoothLocal P f`, tested on
 morphism of algebraic spaces `T ×_Y X ⟶ T` has `P` étale locally. They agree if `Y` has a smooth
 atlas and `P` is stable under base change, smooth local on the source and on the target, and
 satisfies the étale-local conditions under which `Spaces.EtaleLocal P` does not depend on the étale
-charts. In particular, for a morphism of algebraic spaces, `SmoothLocal P` is `Spaces.EtaleLocal P`.
+charts. For a morphism of algebraic spaces, `SmoothLocal P` is `Spaces.EtaleLocal P`, and there
+stability under base change is not needed.
 
 ## Main results
 
@@ -96,16 +98,31 @@ theorem smoothLocal_iff_representableProperty [P.IsStableUnderBaseChange] {f : X
 
 /-- **Agreement with algebraic spaces.** A morphism of algebraic spaces has `P` as a morphism of
 stacks exactly when it has `P` étale locally. -/
-theorem smoothLocal_ofSheafMap_iff [P.IsStableUnderBaseChange]
+theorem smoothLocal_ofSheafMap_iff
     {F G : Sheaf Scheme.fppfTopology.{u} (Type u)} (hF : Spaces.IsAlgebraicSpace F.obj)
     (hG : Spaces.IsAlgebraicSpace G.obj) (α : F ⟶ G) :
     SmoothLocal P (X := (ofSheaf F).toSchPseudofunctor) (Y := (ofSheaf G).toSchPseudofunctor)
       (ofSheafMap α) ↔ Spaces.EtaleLocal P α.hom := by
+  -- Let `b : V ⟶ G` and `w : W ⟶ F ×_G V` be étale atlases. Both sides are tested on `W ⟶ V`.
   obtain ⟨V, b, hb⟩ := hG.exists_etaleAtlas
   let b' : Scheme.fppfTopology.yoneda.obj V ⟶ G := ⟨b⟩
-  exact (smoothLocal_iff_representableProperty (.ofSheafMap hF hG α)
-    ⟨V, _, Spaces.EtaleAtlas.smoothAtlas (a := b') hb⟩).trans
-      (StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF hG α)
+  have sq := IsPullback.of_hasPullback α b'
+  -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition.
+  have sq' : IsPullback (pullback.fst α b').hom (pullback.snd α b').hom α.hom b :=
+    sq.map (sheafToPresheaf Scheme.fppfTopology (Type u))
+  obtain ⟨W, w, hw⟩ := (Spaces.isAlgebraicSpace_of_isPullback sq' hF (.yoneda_obj V) hG.isSheaf
+    hG.representableDiagonal).exists_etaleAtlas
+  let w' : Scheme.fppfTopology.yoneda.obj W ⟶ pullback α b' := ⟨w⟩
+  obtain ⟨g, hg⟩ := yoneda.map_surjective (w ≫ (pullback.snd α b').hom)
+  have hg' : w' ≫ pullback.snd α b' = Scheme.fppfTopology.yoneda.map g := Sheaf.hom_ext hg.symm
+  obtain ⟨φ, _, -, hφ⟩ := StackInGroupoids.exists_isEquivalence_twoFiberProduct_ofSheafMap sq
+  refine ((Spaces.EtaleAtlas.smoothAtlas (a := b') hb).smoothLocal_iff_of_comp_eq
+    ((Spaces.EtaleAtlas.smoothAtlas (a := w') hw).comp_of_isEquivalence φ) ?_).trans
+      (Spaces.EtaleLocal.iff_of_etaleAtlas (h := g)
+        (hw.comp_of_isPullback hb.etale hb.surjective sq'.flip) hb.etale ?_).symm
+  · exact eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫ whiskerLeftIso _ (eqToIso hφ) ≪≫
+      (StackInGroupoids.ofSheafMapComp w' _).symm ≪≫ eqToIso (congrArg ofSheafMap hg'))
+  · rw [Category.assoc, sq'.w, hg, Category.assoc]
 
 end Representable
 
