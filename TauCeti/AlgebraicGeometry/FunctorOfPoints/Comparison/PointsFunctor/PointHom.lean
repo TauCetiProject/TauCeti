@@ -22,6 +22,9 @@ points of `X` whose underlying morphism factors through `g` are the restrictions
   morphism underlying the restriction of a point, and underlying its image in another scheme.
 * `TauCeti.CommAlgCat.mem_range_pointsFunctor_map_iff`: a point of `X` comes from a point of `Y`
   along `f : Y ⟶ X` iff its scheme map factors through `f`.
+* `TauCeti.CommAlgCat.algebraOfHom`, `TauCeti.CommAlgCat.SpecMap_algebraMap_algebraOfHom`: the
+  `R`-algebra structure on `B` given by a morphism of schemes `g : Spec B ⟶ X`, and its structure
+  morphism.
 * `TauCeti.CommAlgCat.pointOfHom`: a morphism of schemes `g : Spec B ⟶ X` as a point of `X`, for the
   `R`-algebra structure on `B` given by `g`.
 * `TauCeti.CommAlgCat.exists_map_pointOfHom_eq`: a point of `X` whose scheme map factors through `g`
@@ -85,6 +88,14 @@ theorem mem_range_pointsFunctor_map_iff {Y : Over (Spec (CommRingCat.of R))} (f 
 noncomputable abbrev algebraOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) : Algebra R B :=
   (Spec.preimage (g ≫ X.hom)).hom.toAlgebra
 
+/-- The structure morphism `Spec B ⟶ Spec R` of the `R`-algebra `B` given by `g : Spec B ⟶ X` is the
+composite `Spec B ⟶ X ⟶ Spec R`. -/
+theorem SpecMap_algebraMap_algebraOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) :
+    letI := algebraOfHom g
+    Spec.map (CommRingCat.ofHom (algebraMap R B)) = g ≫ X.hom :=
+  -- By definition of `algebraOfHom`, the structure map of `B` is the preimage of `g ≫ X.hom`.
+  Spec.map_preimage _
+
 /-- The source ring `B` of a morphism `g : Spec B ⟶ X`, as an `R`-algebra. -/
 noncomputable abbrev algOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) : CommAlgCat.{u} R :=
   letI := algebraOfHom g
@@ -94,7 +105,7 @@ noncomputable abbrev algOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) : Co
 `Spec B ⟶ X ⟶ Spec R`. -/
 noncomputable def pointOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) :
     ((pointsFunctor R).obj X).obj (op (op (algOfHom g))) :=
-  Over.homMk g (Spec.map_preimage _).symm
+  Over.homMk g (SpecMap_algebraMap_algebraOfHom g).symm
 
 @[simp]
 theorem pointHom_pointOfHom {B : CommRingCat.{u}} (g : Spec B ⟶ X.left) :
@@ -109,11 +120,9 @@ theorem exists_map_pointOfHom_eq {B : CommRingCat.{u}} (g : Spec B ⟶ X.left)
     ∃ φ : algOfHom g ⟶ A, (∀ b : B, φ.hom b = ψ.hom b) ∧
       ((pointsFunctor R).obj X).map φ.op.op (pointOfHom g) = y := by
   let _ := algebraOfHom g
-  -- By definition of `algebraOfHom`, the structure map of `B` is the preimage of `g ≫ X.hom`.
-  have halg : Spec.map (CommRingCat.ofHom (algebraMap R B)) = g ≫ X.hom := Spec.map_preimage _
   have hR : CommRingCat.ofHom (algebraMap R B) ≫ ψ =
       CommRingCat.ofHom (algebraMap R A) := Spec.map_injective <| by
-    rw [Spec.map_comp, halg, reassoc_of% hψ]
+    rw [Spec.map_comp, SpecMap_algebraMap_algebraOfHom, reassoc_of% hψ]
     exact (Over.w y).trans (algSpec_obj_hom _)
   let φ : algOfHom g ⟶ A := ofHom { ψ.hom with commutes' := fun r ↦ congr($(hR).hom r) }
   have hφ (b : B) : φ.hom b = ψ.hom b := by simp [φ]
