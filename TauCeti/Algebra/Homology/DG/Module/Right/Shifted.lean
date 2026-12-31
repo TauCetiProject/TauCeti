@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
-public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.Algebra.Homology.DG.Module.Right.Hom.Cohomology
 
 /-!
