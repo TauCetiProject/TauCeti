@@ -31,4 +31,4 @@ example (f : C(ℂ, Circle)) : ∃ g : C(ℂ, ℝ), ∀ z, Circle.exp (g z) = f 
 example : ¬ UnicoherentSpace Circle ∧
     ¬ ∃ g : C(Circle, ℝ), ∀ z, Circle.exp (g z) = ContinuousMap.id Circle z :=
   ⟨not_unicoherentSpace_circle, fun ⟨g, hg⟩ ↦
-    Circle.not_exists_continuous_exp_eq ⟨g, g.continuous, hg⟩⟩
+    not_exists_continuous_circleExp_eq ⟨g, g.continuous, hg⟩⟩

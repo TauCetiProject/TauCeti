@@ -27,10 +27,10 @@ topological group `A` which agree modulo a totally disconnected subgroup `H`, th
 lifts to `A` of one map to `A ⧸ H`.
 
 Unicoherence is needed: the identity map of the circle has no continuous logarithm
-(`Circle.not_exists_continuous_exp_eq`). Local connectedness is needed. The inverse limit of circles
-along the maps `z ↦ z ^ 3` is a compact connected space which is not the union of two proper closed
-connected subsets, so it is unicoherent. A continuous logarithm of its projection to one of the
-circles would be bounded, but along a path component, which is a line wrapped around that circle
+(`TauCeti.not_exists_continuous_circleExp_eq`). Local connectedness is needed. The inverse limit of
+circles along the maps `z ↦ z ^ 3` is a compact connected space which is not the union of two proper
+closed connected subsets, so it is unicoherent. A continuous logarithm of its projection to one of
+the circles would be bounded, but along a path component, which is a line wrapped around that circle
 infinitely often, every logarithm is unbounded.
 
 For the equivalence, normality is needed too. Let `X` have four points `a`, `b`, `c`, `d`, with the

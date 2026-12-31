@@ -71,8 +71,8 @@ The same angle for an unbundled map `w : I → Circle` is `Circle.sweptAngle w`,
 * `Circle.degree_map_pow`: the pointwise `n`-th power of a loop has `n` times its degree.
 * `Circle.expLoop`, `Circle.degree_expLoop`: the loop `t ↦ exp(2πit)`, going once
   counterclockwise around the circle, has degree `1`.
-* `Circle.not_exists_continuous_exp_eq`: the identity map of the circle has no continuous lift
-  through `Circle.exp`.
+* `TauCeti.not_exists_continuous_circleExp_eq`: the identity map of the circle has no continuous
+  lift through `Circle.exp`.
 * `Circle.degree_eq_of_forall_eq_pow`: for `a`, `b` of the same sign the loop `t ↦ (z / ‖z‖)ⁿ`,
   `z = a cos 2πt + i b sin 2πt`, has degree `n`.
 * `Circle.degree_inv`: the pointwise inverse of a loop has the opposite degree.
@@ -571,7 +571,8 @@ theorem degree_expLoop : degree expLoop = 1 :=
 
 /-- **The circle has no continuous logarithm**: no continuous real function `g` satisfies
 `exp (g z) = z` for every point `z` of the circle. -/
-theorem not_exists_continuous_exp_eq : ¬ ∃ g : Circle → ℝ, Continuous g ∧ ∀ z, exp (g z) = z := by
+theorem _root_.TauCeti.not_exists_continuous_circleExp_eq :
+    ¬ ∃ g : Circle → ℝ, Continuous g ∧ ∀ z, exp (g z) = z := by
   rintro ⟨g, hg, hexp⟩
   have h := degree_eq_of_sub_eq expLoop (hg.comp expLoop.continuous) (fun t ↦ hexp (expLoop t))
     (n := 0) (by simp)
