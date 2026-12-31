@@ -41,7 +41,7 @@ cancel.
   the Riemann sphere.
 * `TauCeti.Polylog.blochWigner_crossRatio_fiveTerm`: its restriction to five points of `ℂ`, with
   the finite cross-ratio `TauCeti.crossRatio`.
-* `TauCeti.Polylog.blochWigner_one_sub_crossRatioSphere_cyclic`: the cyclic form
+* `TauCeti.Polylog.blochWigner_one_sub_crossRatioSphere_fiveTerm_cyclic`: the cyclic form
   `∑_{i ∈ ℤ/5} D([sᵢ, sᵢ₊₁, sᵢ₊₂, sᵢ₊₃]) = 0` in the Goncharov–Rudenko bracket
   `[a, b, c, d] = 1 - r(a, b, c, d)`.
 
@@ -204,20 +204,32 @@ theorem blochWigner_crossRatioSphere_fiveTerm (s : Fin 5 → OnePoint ℂ) :
   wlog hlt : i < j generalizing i j
   · exact this j i hij.symm hne.symm (hne.symm.lt_of_le (not_lt.mp hlt))
   -- Replace `s j` by `s i`: the three quadruples containing both vanish, and the two others are
-  -- related by a cyclic permutation of the points strictly between positions `i` and `j`.
+  -- related by a cyclic permutation of the points strictly between positions `i` and `j`. This
+  -- closes the four adjacent cases `j = i + 1`, where the two others coincide.
   fin_cases i <;> fin_cases j <;>
     simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.reduceLT, Fin.isValue] at hij hlt <;>
-    rw [← hij] <;> simp
-  · linarith [blochWigner_crossRatioSphere_swap_first_second (s 0) (s 1) (s 3) (s 4)]
-  · linarith [blochWigner_crossRatioSphere_swap_first_third (s 0) (s 2) (s 1) (s 4),
+    rw [← hij] <;>
+    simp only [Fin.isValue, blochWigner_crossRatioSphere_self_first_second,
+      blochWigner_crossRatioSphere_self_third_fourth, crossRatioSphere_self_first_third,
+      crossRatioSphere_self_first_fourth, crossRatioSphere_self_second_third,
+      crossRatioSphere_self_second_fourth, Complex.zero_im, blochWigner_eq_zero_of_im_eq_zero,
+      sub_self, sub_zero, zero_sub, add_zero, zero_add, neg_add_cancel]
+  · -- `s 2 = s 0`
+    linarith [blochWigner_crossRatioSphere_swap_first_second (s 0) (s 1) (s 3) (s 4)]
+  · -- `s 3 = s 0`
+    linarith [blochWigner_crossRatioSphere_swap_first_third (s 0) (s 2) (s 1) (s 4),
       blochWigner_crossRatioSphere_swap_second_third (s 0) (s 1) (s 2) (s 4)]
-  · linarith [blochWigner_crossRatioSphere_swap_first_fourth (s 0) (s 2) (s 3) (s 1),
+  · -- `s 4 = s 0`
+    linarith [blochWigner_crossRatioSphere_swap_first_fourth (s 0) (s 2) (s 3) (s 1),
       blochWigner_crossRatioSphere_swap_second_third (s 0) (s 3) (s 2) (s 1),
       blochWigner_crossRatioSphere_swap_second_fourth (s 0) (s 1) (s 2) (s 3)]
-  · linarith [blochWigner_crossRatioSphere_swap_second_third (s 0) (s 1) (s 2) (s 4)]
-  · linarith [blochWigner_crossRatioSphere_swap_second_fourth (s 0) (s 1) (s 2) (s 3),
+  · -- `s 3 = s 1`
+    linarith [blochWigner_crossRatioSphere_swap_second_third (s 0) (s 1) (s 2) (s 4)]
+  · -- `s 4 = s 1`
+    linarith [blochWigner_crossRatioSphere_swap_second_fourth (s 0) (s 1) (s 2) (s 3),
       blochWigner_crossRatioSphere_swap_second_third (s 0) (s 3) (s 2) (s 1)]
-  · linarith [blochWigner_crossRatioSphere_swap_third_fourth (s 0) (s 1) (s 2) (s 3)]
+  · -- `s 4 = s 2`
+    linarith [blochWigner_crossRatioSphere_swap_third_fourth (s 0) (s 1) (s 2) (s 3)]
 
 /-- **The five-term relation for the Bloch–Wigner function at finite cross-ratios.** For every
 five complex numbers `s₀, …, s₄`, `D(r₀) - D(r₁) + D(r₂) - D(r₃) + D(r₄) = 0`, where `rⱼ` is the
@@ -234,7 +246,7 @@ theorem blochWigner_crossRatio_fiveTerm (s : Fin 5 → ℂ) :
 /-- **The cyclic five-term relation for the Bloch–Wigner function**, in the Goncharov–Rudenko
 bracket `[a, b, c, d] = 1 - r(a, b, c, d)`, normalized by `[∞, 1, 0, x] = x`: for every five points
 of the Riemann sphere, `∑_{i ∈ ℤ/5} D([sᵢ, sᵢ₊₁, sᵢ₊₂, sᵢ₊₃]) = 0`. -/
-theorem blochWigner_one_sub_crossRatioSphere_cyclic (s : Fin 5 → OnePoint ℂ) :
+theorem blochWigner_one_sub_crossRatioSphere_fiveTerm_cyclic (s : Fin 5 → OnePoint ℂ) :
     ∑ i : Fin 5, blochWigner (1 - crossRatioSphere (s i) (s (i + 1)) (s (i + 2)) (s (i + 3))) =
       0 := by
   -- Moving the last point of a quadruple to the front negates `D` at its cross-ratio.
