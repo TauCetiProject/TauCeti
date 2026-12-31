@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.Data.Fintype.EquivFin
 
 /-!
-# Sums of pairings over a finite product
+# Pairings of products
 
 Let `ι` be a finite type and let `e i : M i →+ N i →+ P` be biadditive pairings into a common
 additive commutative monoid `P`. Their sum
@@ -22,11 +22,37 @@ is a biadditive pairing of the products `∀ i, M i` and `∀ i, N i`. If every 
 (`AddMonoidHom.piPairing_bijective`): an additive map out of a finite product is the sum of its
 restrictions to the coordinates. This is how local duality at finitely many places assembles into
 duality for the product of the local cohomology groups.
+
+For an index type `I` that need not be finite, a biadditive pairing `t : N →+ M →+ T` and an
+additive map `χ` out of `I → T` induce the biadditive pairing `(n, m) ↦ χ (k ↦ t (n k) m)` of
+`I → N` with `M` (`AddMonoidHom.piCompPairing`).
 -/
 
 public section
 
 namespace AddMonoidHom
+
+section PiCompPairing
+
+variable {N M P T I : Type*} [AddZeroClass N] [AddZeroClass M] [AddCommMonoid P] [AddCommMonoid T]
+
+/-- The biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on `N^I × M` induced by an additive map `χ` out
+of `T^I` and a biadditive map `t : N × M → T`. -/
+def piCompPairing (χ : (I → T) →+ P) (t : N →+ M →+ T) : (I → N) →+ M →+ P :=
+  AddMonoidHom.flip
+    { toFun := fun m ↦ χ.comp ((t.flip m).compLeft I)
+      map_zero' := AddMonoidHom.ext fun n ↦ (congrArg χ (funext fun k ↦ (t (n k)).map_zero)).trans
+        χ.map_zero
+      map_add' := fun m m' ↦ AddMonoidHom.ext fun n ↦
+        (congrArg χ (funext fun k ↦ (t (n k)).map_add m m')).trans (χ.map_add _ _) }
+
+@[simp]
+theorem piCompPairing_apply (χ : (I → T) →+ P) (t : N →+ M →+ T) (n : I → N) (m : M) :
+    χ.piCompPairing t n m = χ fun k ↦ t (n k) m := (rfl)
+
+end PiCompPairing
+
+section PiPairing
 
 variable {ι : Type*} [Fintype ι] {M N : ι → Type*} [∀ i, AddCommMonoid (M i)]
   [∀ i, AddCommMonoid (N i)] {P : Type*} [AddCommMonoid P] (e : ∀ i, M i →+ N i →+ P)
@@ -65,5 +91,7 @@ theorem piPairing_bijective (he : ∀ i, Function.Bijective (e i)) :
   · choose x hx using fun i ↦ (he i).2 (χ.comp (AddMonoidHom.single N i))
     refine ⟨x, AddMonoidHom.functions_ext' P _ _ fun i ↦ AddMonoidHom.ext fun y ↦ ?_⟩
     rw [AddMonoidHom.comp_apply, AddMonoidHom.single_apply, piPairing_apply_single, hx]
+
+end PiPairing
 
 end AddMonoidHom

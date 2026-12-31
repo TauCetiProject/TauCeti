@@ -61,12 +61,13 @@ namespace Module
 /-- **Vanishing criterion for tensors with a flat right module.** If `N` is flat, then
 `∑ j, x j ⊗ m j = 0` in `N ⊗_A M` if and only if `x j = ∑ i, z i · b i j` for some `z i ∈ N` and
 coefficients with `∑ j, b i j • m j = 0`. The `m j` need not generate `M`. -/
-theorem BalancedFlat.sum_tmul_eq_zero_iff {k : Type*} [CommRing k] [Algebra k A] [Module k N]
+theorem BalancedFlat.sum_tmul_eq_zero_iff {k : Type*} [CommRing k] [SMul k A] [Module k N]
     [IsScalarTower k Aᵐᵒᵖ N] [BalancedFlat Aᵐᵒᵖ N] {M : Type*} [AddCommGroup M] [Module k M]
     [Module A M] [IsScalarTower k A M] {ι : Type*} [Fintype ι] {m : ι → M} {x : ι → N} :
     ∑ j, tmul k A (x j) (m j) = 0 ↔ ∃ (r : ℕ) (b : Fin r → ι → A) (z : Fin r → N),
       (∀ j, x j = ∑ i, op (b i j) • z i) ∧ ∀ i, ∑ j, b i j • m j = 0 :=
-  sum_tmul_eq_zero_iff_of_injective_lTensor
+  -- Over the ground ring `ℤ`, `A` is an algebra, so tensoring with `N` preserves injections.
+  sum_tmul_eq_zero_iff_int.trans <| sum_tmul_eq_zero_iff_of_injective_lTensor
     (lTensor_injective_of_flat (Submodule.injective_subtype _))
 
 /-- Let `N` be a right `R`-module which is flat over `A`, for a ring homomorphism `i : A →+* R`, and
@@ -119,7 +120,7 @@ between finitely many elements of `M` are finitely generated. Then the map
 zero. The condition on `M` holds if `M` is coherent, and for every `M` if `A` is left noetherian
 (`TauCeti.BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero`). -/
 theorem BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero_of_fg_ker
-    {k : Type*} [CommRing k] [Algebra k A] {ι : Type*} {N : ι → Type v} [∀ i, AddCommGroup (N i)]
+    {k : Type*} [CommRing k] [SMul k A] {ι : Type*} {N : ι → Type v} [∀ i, AddCommGroup (N i)]
     [∀ i, Module k (N i)] [∀ i, Module Aᵐᵒᵖ (N i)] [∀ i, IsScalarTower k Aᵐᵒᵖ (N i)]
     [∀ i, Module.BalancedFlat Aᵐᵒᵖ (N i)] {M : Type*} [AddCommGroup M] [Module k M] [Module A M]
     [IsScalarTower k A M] (hM : ∀ (n : ℕ) (f : (Fin n → A) →ₗ[A] M), (LinearMap.ker f).FG)
@@ -144,7 +145,7 @@ theorem BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero_of_fg_ker
 `M`, the map `(∏ i, N i) ⊗_A M → ∏ i, (N i ⊗_A M)` is injective: an element all of whose components
 vanish is zero. -/
 theorem BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero [IsNoetherianRing A]
-    {k : Type*} [CommRing k] [Algebra k A] {ι : Type*} {N : ι → Type v} [∀ i, AddCommGroup (N i)]
+    {k : Type*} [CommRing k] [SMul k A] {ι : Type*} {N : ι → Type v} [∀ i, AddCommGroup (N i)]
     [∀ i, Module k (N i)] [∀ i, Module Aᵐᵒᵖ (N i)] [∀ i, IsScalarTower k Aᵐᵒᵖ (N i)]
     [∀ i, Module.BalancedFlat Aᵐᵒᵖ (N i)] {M : Type*} [AddCommGroup M] [Module k M] [Module A M]
     [IsScalarTower k A M] {z : BalancedTensorProduct k A (∀ i, N i) M}

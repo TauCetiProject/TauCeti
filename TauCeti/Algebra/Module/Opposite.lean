@@ -83,6 +83,7 @@ attribute [local instance] opOpModule RingHomInvPair.of_ringEquiv
 
 /-- An element of the double opposite `Aᵐᵒᵖᵐᵒᵖ` acts on a left `A`-module as the underlying element
 of `A`. -/
+@[simp]
 theorem _root_.MulOpposite.opOpModule_smul {A N : Type*} [Semiring A] [AddCommMonoid N]
     [Module A N] (a : Aᵐᵒᵖᵐᵒᵖ) (n : N) : a • n = a.unop.unop • n :=
   rfl

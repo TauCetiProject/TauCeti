@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Exact
 
 /-!
@@ -26,7 +25,9 @@ criterion holds as soon as `N ⊗_A -` preserves the inclusion of their span
 The rows `b i` may be replaced by any finite family of rows whose span contains them
 (`TauCeti.exists_forall_eq_sum_op_smul_of_mem_span`).
 
-The proof applies right exactness of `N ⊗_A -` to the presentation of `M` with generators `m j`.
+Whether such a sum vanishes does not depend on the ground ring
+(`TauCeti.BalancedTensorProduct.sum_tmul_eq_zero_iff_int`), so the proof may work over `ℤ`. It
+applies right exactness of `N ⊗_A -` to the presentation of `M` with generators `m j`.
 
 ## References
 
@@ -62,6 +63,15 @@ variable {k A M N : Type*} [CommRing k] [Ring A] [AddCommGroup M] [Module k M] [
   [AddCommGroup N] [Module k N] [Module Aᵐᵒᵖ N] [SMul k A] [IsScalarTower k Aᵐᵒᵖ N]
   [IsScalarTower k A M] {ι : Type*} [Fintype ι] {m : ι → M} {x : ι → N}
 
+/-- Vanishing of a sum of pure tensors in `N ⊗_A M` does not depend on the ground ring. -/
+theorem sum_tmul_eq_zero_iff_int :
+    ∑ j, tmul k A (x j) (m j) = 0 ↔ ∑ j, tmul ℤ A (x j) (m j) = 0 := by
+  let φ : BalancedTensorProduct k A N M →+ BalancedTensorProduct ℤ A N M :=
+    liftAddHom (curryAddHom (.id _)) fun a n y ↦ by simp [balance]
+  let ψ : BalancedTensorProduct ℤ A N M →+ BalancedTensorProduct k A N M :=
+    liftAddHom (curryAddHom (.id _)) fun a n y ↦ by simp [balance]
+  exact ⟨fun h ↦ by simpa [φ] using congrArg φ h, fun h ↦ by simpa [ψ] using congrArg ψ h⟩
+
 /-- **Vanishing criterion for balanced tensors.** If the `m j` generate the left module `M`, then
 `∑ j, x j ⊗ m j = 0` in `N ⊗_A M` if and only if `x j = ∑ i, z i · b i j` for some `z i ∈ N` and
 coefficients with `∑ j, b i j • m j = 0` for every `i`. -/
@@ -71,9 +81,7 @@ theorem sum_tmul_eq_zero_iff (hm : Submodule.span A (Set.range m) = ⊤) :
   classical
   refine ⟨fun h ↦ ?_, fun ⟨_, _, _, hx, hb⟩ ↦ sum_tmul_eq_zero_of_eq_sum hx hb⟩
   -- The sum also vanishes over the ground ring `ℤ`, over which `A` is an algebra.
-  let φ : BalancedTensorProduct k A N M →+ BalancedTensorProduct ℤ A N M :=
-    liftAddHom (curryAddHom (.id _)) fun a n y ↦ by simp [balance]
-  have hℤ : ∑ j, tmul ℤ A (x j) (m j) = 0 := by simpa [φ] using congrArg φ h
+  have hℤ := sum_tmul_eq_zero_iff_int.mp h
   -- Tensor the presentation `ker g → A ^ ι → M` of `M` with `N`.
   let g := Fintype.linearCombination A m
   have hg : Function.Surjective g :=

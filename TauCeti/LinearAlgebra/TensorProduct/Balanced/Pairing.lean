@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
+public import TauCeti.Algebra.Group.Pi.Pairing
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 
 /-!
@@ -21,8 +22,8 @@ Balanced maps are closed under sums and differences, under composition with addi
 their target and with `R`-linear maps into `M`, and under restriction of the ring along which they
 are balanced.
 
-* `AddMonoidHom.piCompPairing`: the biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on `N^I × M` induced
-  by a biadditive map `t : N × M → T` and an additive map `χ` out of `T^I`.
+* `AddMonoidHom.IsBalancedAlong.piCompPairing`: the biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on
+  `N^I × M` (`AddMonoidHom.piCompPairing`) is balanced if `t` is.
 * `TauCeti.BalancedTensorProduct.isBalancedAlong_curryAddHom`: the biadditive map given by an
   additive map out of `N ⊗_A M` is balanced.
 -/
@@ -30,26 +31,6 @@ are balanced.
 public section
 
 namespace AddMonoidHom
-
-section PiCompPairing
-
-variable {N M P T I : Type*} [AddZeroClass N] [AddZeroClass M] [AddCommMonoid P] [AddCommMonoid T]
-
-/-- The biadditive map `(n, m) ↦ χ (k ↦ t (n k) m)` on `N^I × M` induced by an additive map `χ` out
-of `T^I` and a biadditive map `t : N × M → T`. -/
-def piCompPairing (χ : (I → T) →+ P) (t : N →+ M →+ T) : (I → N) →+ M →+ P :=
-  AddMonoidHom.flip
-    { toFun := fun m ↦ χ.comp ((t.flip m).compLeft I)
-      map_zero' := AddMonoidHom.ext fun n ↦ (congrArg χ (funext fun k ↦ (t (n k)).map_zero)).trans
-        χ.map_zero
-      map_add' := fun m m' ↦ AddMonoidHom.ext fun n ↦
-        (congrArg χ (funext fun k ↦ (t (n k)).map_add m m')).trans (χ.map_add _ _) }
-
-@[simp]
-theorem piCompPairing_apply (χ : (I → T) →+ P) (t : N →+ M →+ T) (n : I → N) (m : M) :
-    χ.piCompPairing t n m = χ fun k ↦ t (n k) m := (rfl)
-
-end PiCompPairing
 
 section IsBalancedAlong
 
