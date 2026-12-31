@@ -31,13 +31,6 @@ Exactness and the adjunction show that the smooth dual of a projective object is
 
 public section
 
-namespace Representation
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-
-
-end Representation
-
 open CategoryTheory
 
 universe w u v
@@ -93,15 +86,6 @@ theorem preservesFiniteLimits_smoothDualFunctor {U₀ : OpenSubgroup G} (hU₀ :
     Limits.PreservesFiniteLimits (smoothDualFunctor.{w} k G) :=
   have := preservesHomology_smoothDualFunctor.{w} hU₀ hA
   (smoothDualFunctor.{w} k G).preservesFiniteLimits_of_preservesHomology
-
-/-- Over a field, the smooth dual functor preserves finite limits when the compact open subgroups of
-invertible pro-order form a neighbourhood basis of `1`. A definition that uses this form depends on
-a proposition only, not on the choice of a compact open subgroup. -/
-theorem _root_.TauCeti.HasCofinalUnitProOrder.preservesFiniteLimits_smoothDualFunctor
-    (hG : HasCofinalUnitProOrder k G) :
-    Limits.PreservesFiniteLimits (smoothDualFunctor.{w} k G) :=
-  have ⟨_, hU₀, hA, _⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
-  SmoothRep.preservesFiniteLimits_smoothDualFunctor hU₀ hA
 
 /-- Over a field, the smooth dual of a projective object is injective when some compact open
 subgroup has invertible pro-order. -/
