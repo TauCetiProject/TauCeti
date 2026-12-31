@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Mass.Basic
-public import TauCeti.Geometry.Manifold.Current.ChartPullback
+public import TauCeti.Geometry.Manifold.Current.Chart.Pullback
 public import TauCeti.Geometry.Manifold.Current.Measure
+import TauCeti.Analysis.Distribution.Mass.VariableComass
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
+import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
 # Riemannian mass in a current chart
@@ -15,6 +18,9 @@ public import TauCeti.Geometry.Manifold.Current.Measure
 The coordinate current is obtained by pulling back Euclidean tests through a preferred
 extended chart and extending them by zero. The dual mass with the comass of the
 pulled-back Riemannian metric agrees with the native current mass on the chart source.
+The chart metrics are locally comparable with the norm of the model space, so a current whose
+expressions in all preferred charts have locally finite mass for that norm has locally finite mass
+(`TauCeti.Current.hasLocallyFiniteMass_of_forall_toChart`).
 For locally finite mass, the coordinate measure is characterized by those dual masses on open
 sets.
 
@@ -26,7 +32,7 @@ sets.
 
 public noncomputable section
 
-open Bundle MeasureTheory Set TopologicalSpace
+open Bundle Filter MeasureTheory Set TopologicalSpace
 open scoped ContDiff Distributions ENNReal Manifold Topology
 
 namespace TauCeti
@@ -110,6 +116,67 @@ theorem localMassWithComass_toChart (T : Current I M k) {U : Set E}
     · intro z hz
       rw [chartComass_apply_test x φ (hU hz)]
       exact hn _
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+/-- At a point of the chart target where the inverse trivialization of the tangent bundle is bounded
+by `C`, the norm of a covector is at most `C ^ k` times its chart comass. -/
+private theorem norm_le_pow_mul_chartComass (p : M) {z : E} (hz : z ∈ (extChartAt I p).target)
+    {C : ℝ} (hC : ‖((trivializationAt E (TangentSpace I : M → Type _) p).symmL ℝ
+      ((extChartAt I p).symm z) : E →L[ℝ] TangentSpace I ((extChartAt I p).symm z))‖ ≤ C) (α : A) :
+    ‖α‖ ≤ C ^ k * chartComass (I := I) p z α := by
+  have hq := (extChartAt I p).map_target hz
+  rw [extChartAt_source] at hq
+  let q := (extChartAt I p).symm z
+  let D : E →L[ℝ] TangentSpace I q :=
+    (trivializationAt E (TangentSpace I : M → Type _) p).symmL ℝ q
+  -- The derivative of the chart is the trivialization, which `D` inverts.
+  have hval : α = (α.compContinuousLinearMap
+      (mfderiv I 𝓘(ℝ, E) (extChartAt I p) q)).compContinuousLinearMap D := by
+    have hD : (mfderiv I 𝓘(ℝ, E) (extChartAt I p) q).comp D = ContinuousLinearMap.id ℝ E := by
+      ext v
+      rw [← TangentBundle.continuousLinearMapAt_trivializationAt hq]
+      exact Trivialization.continuousLinearMapAt_symmL _
+        (by rwa [TangentBundle.trivializationAt_baseSet]) v
+    -- The tangent space of `E` is `E` only by unfolding, which prevents rewriting with the lemmas.
+    exact ((α.compContinuousLinearMap_compContinuousLinearMap _ D).trans
+      ((congrArg α.compContinuousLinearMap hD).trans α.compContinuousLinearMap_id)).symm
+  rw [chartComass_apply, mul_comm]
+  refine (congrArg norm hval).trans_le
+    ((ContinuousAlternatingMap.norm_compContinuousLinearMap_le _ D).trans ?_)
+  rw [Fintype.card_fin]
+  gcongr
+
+/-- If the expression of a current in every preferred chart has locally finite mass for the norm of
+the model space, the current has locally finite mass for any continuous Riemannian metric. -/
+theorem hasLocallyFiniteMass_of_forall_toChart
+    [IsContinuousRiemannianBundle E (fun y : M ↦ TangentSpace I y)] {T : Current I M k}
+    (hT : ∀ x : M, Distribution.HasLocallyFiniteMass (Current.toChart x T)) :
+    HasLocallyFiniteMass T := by
+  refine hasLocallyFiniteMass_iff_exists_open_localMass_ne_top.2 fun p ↦ ?_
+  obtain ⟨C, hC0, hC⟩ :=
+    eventually_norm_symmL_trivializationAt_lt E (fun x : M ↦ TangentSpace I x) p
+  -- `W` is a relatively compact neighbourhood of `p` in the chart on which the inverse
+  -- trivialization of the tangent bundle is bounded by `C`.
+  obtain ⟨O, hO, hOo, hpO⟩ := mem_nhds_iff.1 hC
+  have hWo : IsOpen ((extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O) :=
+    isOpen_extChartAt_target_inter_preimage hOo p
+  have hpW : extChartAt I p p ∈ (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O :=
+    ⟨mem_extChartAt_target p, by rwa [mem_preimage, extChartAt_to_inv]⟩
+  obtain ⟨W, hW, hpW', hWO, hWc⟩ := exists_open_between_and_isCompact_closure
+    (isCompact_singleton (x := extChartAt I p p)) hWo (singleton_subset_iff.2 hpW)
+  have hWt : W ⊆ (extChartAt I p).target := fun z hz ↦ (hWO (subset_closure hz)).1
+  refine ⟨(extChartAt I p).symm '' W, ?_, ⟨_, singleton_subset_iff.1 hpW', extChartAt_to_inv p⟩, ?_⟩
+  · rw [(extChartAt I p).symm_image_eq_source_inter_preimage hWt]
+    exact isOpen_extChartAt_preimage' p hW
+  have hfin : Distribution.localMass (Current.toChart p T) W ≠ ⊤ :=
+    ne_top_of_le_ne_top ((Distribution.hasLocallyFiniteMass_iff_localMass_ne_top _).1 (hT p) _ hWc
+      fun z hz ↦ mem_extChartTargetOpens.2 (hWO hz).1) (Distribution.localMass_mono subset_closure)
+  rw [← localMassWithComass_toChart p T fun z hz ↦ mem_extChartTargetOpens.2 (hWt hz)]
+  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := ⟨C ^ k, by positivity⟩))
+    hfin) ?_
+  rw [← Distribution.localMassWithComass_normSeminorm]
+  exact Distribution.localMassWithComass_le_mul (pow_pos hC0 k) _ fun z hz ↦
+    norm_le_pow_mul_chartComass p (hWt hz) (hO (hWO (subset_closure hz)).2).le
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace M] [BorelSpace M]
 

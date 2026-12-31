@@ -42,6 +42,7 @@ used to push forward currents whose support is compact, see
 * `TestFunction.tsupport_pullbackCLM_subset`: `supp Φ^* ω ⊆ Ω ∩ Φ ⁻¹' supp ω`.
 * `TestFunction.pullbackCLM_id`, `TestFunction.pullbackCLM_comp`: functoriality; the identity
   map pulls back by extension by zero.
+* `TestFunction.pullbackCLM_comp_monoCLM`: the pullback is local on the target.
 * `TestFunction.extDerivCLM_pullbackCLM`: `d (Φ^* ω) = Φ^* (d ω)`.
 * `ContinuousLinearMap.comp_pullbackCLM_comp_extDerivCLM`: `∂ (Φ_# T) = Φ_# (∂ T)`.
 * `Distribution.mass_comp_pullbackCLM_le`: `M(Φ_# T) ≤ L ^ k M(T)` when `‖DΦ‖ ≤ L` on `Ω`.
@@ -311,6 +312,29 @@ theorem pullbackCLM_comp {Ψ : E' → E''} (hΨ : ContDiffOn ℝ (⊤ : ℕ∞) 
     ext v
     simp [Function.comp_def]
   · simp [hx]
+
+/-- **Pullback is local on the target.** If the points of `Ω` over `Ω₁' ⊆ Ω'` lie in `Ω₁ ⊆ Ω`,
+then on forms supported in `Ω₁'` the pullback from `Ω'` to `Ω` is the pullback from `Ω₁'` to `Ω₁`,
+extended by zero. -/
+theorem pullbackCLM_comp_monoCLM {Ω₁ : Opens E} {Ω₁' : Opens E'} (h : Ω₁ ≤ Ω) (h' : Ω₁' ≤ Ω')
+    (hΩ₁ : (Ω : Set E) ∩ Φ ⁻¹' Ω₁' ⊆ Ω₁)
+    (hp : ∀ K : Set E', IsCompact K → K ⊆ Ω₁' → IsCompact ((Ω₁ : Set E) ∩ Φ ⁻¹' K)) :
+    (pullbackCLM Φ hΦ hΦp : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] _) ∘L
+        (monoCLM ℝ : 𝓓(Ω₁', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] _) =
+      (monoCLM ℝ : 𝓓(Ω₁, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] _) ∘L pullbackCLM Φ (hΦ.mono h) hp := by
+  ext ω x : 2
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, coe_monoCLM_of_le le_rfl h]
+  by_cases hx : x ∈ Ω₁
+  · rw [pullbackCLM_apply_of_mem _ (h hx), pullbackCLM_apply_of_mem _ hx,
+      coe_monoCLM_of_le le_rfl h']
+  · rw [pullbackCLM_apply_of_notMem _ hx]
+    by_cases hxΩ : x ∈ Ω
+    · have h0 : ω (Φ x) = 0 := image_eq_zero_of_notMem_tsupport fun hω ↦
+        hx (hΩ₁ ⟨hxΩ, ω.tsupport_subset hω⟩)
+      rw [pullbackCLM_apply_of_mem _ hxΩ, coe_monoCLM_of_le le_rfl h', h0]
+      ext v
+      rw [compContinuousLinearMap_apply, zero_apply, zero_apply]
+    · rw [pullbackCLM_apply_of_notMem _ hxΩ]
 
 /-- **Naturality of the exterior derivative**: `d (Φ^* ω) = Φ^* (d ω)`. -/
 theorem extDerivCLM_pullbackCLM (ω : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F)) :

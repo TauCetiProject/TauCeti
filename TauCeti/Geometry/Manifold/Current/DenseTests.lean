@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import TauCeti.Geometry.Manifold.Current.TestForm
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Data.Finsupp.Encodable
-import TauCeti.Geometry.Manifold.Current.ChartPullback
+import TauCeti.Geometry.Manifold.Current.Chart.Pullback
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
