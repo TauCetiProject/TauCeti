@@ -95,31 +95,26 @@ private theorem jacobiSpectralCoordEquiv_symm_update (n : ℕ) (lam : Fin (n + 1
       match i with
       | .inl k => (Function.update lam k t, q')
       | .inr j => (lam, Function.update q' j t) := by
-  cases i with
-  | inl k =>
-    apply Prod.ext
-    · funext j
-      rw [jacobiSpectralCoordEquiv_symm_fst, ← jacobiSpectralCoordIndexEquiv_inl]
-      simp only [Function.update_apply, (jacobiSpectralCoordIndexEquiv n).injective.eq_iff,
-        Sum.inl.injEq]
-      simp only [jacobiSpectralCoordIndexEquiv_inl, jacobiSpectralCoordEquiv_apply_left]
-    · funext j
-      rw [jacobiSpectralCoordEquiv_symm_snd, ← jacobiSpectralCoordIndexEquiv_inr]
-      simp only [Function.update_apply, (jacobiSpectralCoordIndexEquiv n).injective.eq_iff,
-        Sum.inr_ne_inl, ↓reduceIte]
-      simp only [jacobiSpectralCoordIndexEquiv_inr, jacobiSpectralCoordEquiv_apply_right]
-  | inr j =>
+  let e := jacobiSpectralCoordIndexEquiv n
+  let y := jacobiSpectralCoordEquiv n (lam, q')
+  have hcoords (z : Fin (2 * n + 1) → ℝ) :
+      (jacobiSpectralCoordEquiv n).symm z =
+        ((z ∘ e) ∘ Sum.inl, (z ∘ e) ∘ Sum.inr) := by
     apply Prod.ext
     · funext k
-      rw [jacobiSpectralCoordEquiv_symm_fst, ← jacobiSpectralCoordIndexEquiv_inl]
-      simp only [Function.update_apply, (jacobiSpectralCoordIndexEquiv n).injective.eq_iff,
-        Sum.inl_ne_inr, ↓reduceIte]
-      simp only [jacobiSpectralCoordIndexEquiv_inl, jacobiSpectralCoordEquiv_apply_left]
+      simp [e, Function.comp_def]
     · funext k
-      rw [jacobiSpectralCoordEquiv_symm_snd, ← jacobiSpectralCoordIndexEquiv_inr]
-      simp only [Function.update_apply, (jacobiSpectralCoordIndexEquiv n).injective.eq_iff,
-        Sum.inr.injEq]
-      simp only [jacobiSpectralCoordIndexEquiv_inr, jacobiSpectralCoordEquiv_apply_right]
+      simp [e, Function.comp_def]
+  have hbase := (jacobiSpectralCoordEquiv n).symm_apply_apply (lam, q')
+  change (jacobiSpectralCoordEquiv n).symm y = (lam, q') at hbase
+  rw [hcoords] at hbase
+  have hleft : (y ∘ e) ∘ Sum.inl = lam := congrArg Prod.fst hbase
+  have hright : (y ∘ e) ∘ Sum.inr = q' := congrArg Prod.snd hbase
+  change (jacobiSpectralCoordEquiv n).symm (Function.update y (e i) t) = _
+  rw [hcoords]
+  simp only [Function.update_comp_equiv, Equiv.symm_apply_apply]
+  cases i <;> simp only [Sum.update_inl_comp_inl, Sum.update_inl_comp_inr,
+    Sum.update_inr_comp_inl, Sum.update_inr_comp_inr, hleft, hright]
 
 /-- Partial derivative of `jacobiSpectralMomentMap n` with respect to an eigenvalue coordinate. -/
 private theorem deriv_jacobiSpectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
@@ -588,6 +583,72 @@ private theorem jacobiSpectralChart_lintegrand_eq (n : ℕ)
     ← ENNReal.ofReal_div_of_pos (hGpos _ hys),
     jacobiSpectralChart_jacobian_ratio n p hp]
 
+/-- Transport a restricted integral through a measure-preserving equivalence. -/
+private theorem setLIntegral_image_symm {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} (e : α ≃ᵐ β) (he : MeasurePreserving e μ ν)
+    (s : Set α) (f : α → ℝ≥0∞) :
+    ∫⁻ y in e '' s, f (e.symm y) ∂ν = ∫⁻ x in s, f x ∂μ := by
+  rw [← he.setLIntegral_comp_emb e.measurableEmbedding (fun y => f (e.symm y)) s]
+  simp
+
+/-- Transport the spectral moment-map integral to spectral coordinates. -/
+private theorem lintegral_jacobiSpectralMomentMap_eq (n : ℕ)
+    (h : (Fin (n + 1) → ℝ) × ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) → ℝ≥0∞)
+    (g : (Fin (2 * n + 1) → ℝ) → ℝ≥0∞)
+    (hgG : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
+      g (jacobiSpectralMomentMap n y) = h ((jacobiSpectralCoordEquiv n).symm y) /
+        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|)
+    (hGpos : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
+      0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|) :
+    ∫⁻ y in jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
+      ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| *
+        g (jacobiSpectralMomentMap n y) =
+      ∫⁻ s in jacobiSpectralDomain n, h s ∂(volume.prod volume) := by
+  have hUS := (jacobiSpectralCoordEquiv n).measurableEmbedding.measurableSet_image.mpr
+    (measurableSet_jacobiSpectralDomain n)
+  calc
+    _ = ∫⁻ y in jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
+        h ((jacobiSpectralCoordEquiv n).symm y) := by
+      refine setLIntegral_congr_fun hUS fun y hy => ?_
+      rw [hgG y hy]
+      exact ENNReal.mul_div_cancel (ENNReal.ofReal_pos.mpr (hGpos y hy)).ne'
+        ENNReal.ofReal_ne_top
+    _ = _ := setLIntegral_image_symm (jacobiSpectralCoordEquiv n)
+      (measurePreserving_jacobiSpectralCoordEquiv n) (jacobiSpectralDomain n) h
+
+/-- Transport the Jacobi moment-map integral to Jacobi coordinates. -/
+private theorem lintegral_jacobiMomentMap_eq (n : ℕ)
+    (h : (Fin (n + 1) → ℝ) × ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) → ℝ≥0∞)
+    (g : (Fin (2 * n + 1) → ℝ) → ℝ≥0∞)
+    (hgG : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
+      g (jacobiSpectralMomentMap n y) = h ((jacobiSpectralCoordEquiv n).symm y) /
+        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|)
+    (hGpos : ∀ y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n,
+      0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|) :
+    ∫⁻ y in jacobiCoordEquiv n '' jacobiDomain n,
+      ENNReal.ofReal |(fderiv ℝ (jacobiMomentMap n) y).det| *
+        g (jacobiMomentMap n y) =
+      ∫⁻ p in jacobiDomain n,
+        ENNReal.ofReal (2 ^ n * (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) /
+          ∏ j : Fin n, p.2 j) * h (jacobiSpectralChart n p) ∂(volume.prod volume) := by
+  have hUJ := (jacobiCoordEquiv n).measurableEmbedding.measurableSet_image.mpr
+    (measurableSet_jacobiDomain n)
+  calc
+    _ = ∫⁻ y in jacobiCoordEquiv n '' jacobiDomain n,
+        ENNReal.ofReal (2 ^ n *
+          (∏ k : Fin (n + 1), jacobiSpectralWeight ((jacobiCoordEquiv n).symm y).1
+            ((jacobiCoordEquiv n).symm y).2 k) /
+          ∏ j : Fin n, ((jacobiCoordEquiv n).symm y).2 j) *
+          h (jacobiSpectralChart n ((jacobiCoordEquiv n).symm y)) := by
+      refine setLIntegral_congr_fun hUJ fun y hy => ?_
+      rcases hy with ⟨p, hp, rfl⟩
+      simpa using jacobiSpectralChart_lintegrand_eq n h g hgG hGpos p hp
+    _ = _ := setLIntegral_image_symm (jacobiCoordEquiv n)
+      (measurePreserving_jacobiCoordEquiv n) (jacobiDomain n) (fun p =>
+        ENNReal.ofReal (2 ^ n *
+          (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) /
+            ∏ j : Fin n, p.2 j) * h (jacobiSpectralChart n p))
+
 /-- **Lebesgue integral change of variables between Jacobi and spectral chart coordinates**:
 for any `ℝ≥0∞`-valued function `h` on spectral chart coordinates, its integral over
 `jacobiSpectralDomain n` equals the weighted integral of `h ∘ jacobiSpectralChart n` over
@@ -620,43 +681,8 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_jacobiSpectralDomain (n : ℕ)
       rw [(injOn_jacobiSpectralMomentMap n).leftInvOn_invFunOn hy]
   have hGpos : ∀ y ∈ US, 0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| :=
     jacobiSpectralMomentMap_abs_det_pos n
-  have hRHS : ∫⁻ y in US,
-      ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| *
-        g (jacobiSpectralMomentMap n y) =
-      ∫⁻ s in jacobiSpectralDomain n, h s ∂(volume.prod volume) := by
-    calc
-      _ = ∫⁻ y in US, h (eS.symm y) := by
-        refine setLIntegral_congr_fun hUS fun y hy => ?_
-        rw [hgG y hy]
-        exact ENNReal.mul_div_cancel (ENNReal.ofReal_pos.mpr (hGpos y hy)).ne'
-          ENNReal.ofReal_ne_top
-      _ = _ := by
-        rw [← (measurePreserving_jacobiSpectralCoordEquiv n).setLIntegral_comp_emb
-          eS.measurableEmbedding (fun y => h (eS.symm y)) (jacobiSpectralDomain n)]
-        simp [eS]
-  have hLHS : ∫⁻ y in UJ,
-      ENNReal.ofReal |(fderiv ℝ (jacobiMomentMap n) y).det| *
-        g (jacobiMomentMap n y) =
-      ∫⁻ p in jacobiDomain n,
-        ENNReal.ofReal (2 ^ n * (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) /
-          ∏ j : Fin n, p.2 j) * h (jacobiSpectralChart n p) ∂(volume.prod volume) := by
-    calc
-      _ = ∫⁻ y in UJ,
-          ENNReal.ofReal (2 ^ n *
-            (∏ k : Fin (n + 1), jacobiSpectralWeight (eJ.symm y).1 (eJ.symm y).2 k) /
-              ∏ j : Fin n, (eJ.symm y).2 j) *
-            h (jacobiSpectralChart n (eJ.symm y)) := by
-        refine setLIntegral_congr_fun hUJ fun y hy => ?_
-        rcases hy with ⟨p, hp, rfl⟩
-        simpa [eJ] using jacobiSpectralChart_lintegrand_eq n h g hgG hGpos p hp
-      _ = _ := by
-        rw [← (measurePreserving_jacobiCoordEquiv n).setLIntegral_comp_emb
-          eJ.measurableEmbedding (fun y =>
-            ENNReal.ofReal (2 ^ n *
-              (∏ k : Fin (n + 1), jacobiSpectralWeight (eJ.symm y).1 (eJ.symm y).2 k) /
-                ∏ j : Fin n, (eJ.symm y).2 j) *
-              h (jacobiSpectralChart n (eJ.symm y))) (jacobiDomain n)]
-        simp [eJ]
+  have hRHS := lintegral_jacobiSpectralMomentMap_eq n h g hgG hGpos
+  have hLHS := lintegral_jacobiMomentMap_eq n h g hgG hGpos
   have himage : jacobiMomentMap n '' UJ = jacobiSpectralMomentMap n '' US := by
     simpa [UJ, US, eJ, eS] using image_jacobiMomentMap_eq_image_jacobiSpectralMomentMap n
   have hBetween := lintegral_abs_det_fderiv_mul_eq_of_image_eq volume

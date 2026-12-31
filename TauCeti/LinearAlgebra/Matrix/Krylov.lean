@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.PowerBasis
 
 /-!
@@ -334,6 +335,28 @@ theorem linearIndependent_pow_mulVec_iff {k : ℕ} :
       k ≤ finrank K (krylov A r (Fintype.card ι)) := by
   rw [linearIndependent_iff_card_eq_finrank_span, Fintype.card_fin, Set.finrank, ← krylov_def,
     finrank_krylov, eq_comm, min_eq_left_iff]
+
+/-- A diagonal matrix with distinct diagonal entries has full Krylov rank at a vector
+whose coordinates are all nonzero. -/
+theorem finrank_krylov_diagonal {n : ℕ} (lam v : Fin n → K)
+    (hlam : Function.Injective lam) (hv : ∀ i, v i ≠ 0) :
+    finrank K (krylov (diagonal lam) v n) = n := by
+  let V : Matrix (Fin n) (Fin n) K := diagonal v * vandermonde lam
+  have hdet : V.det ≠ 0 := by
+    rw [Matrix.det_mul, Matrix.det_diagonal]
+    exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ => hv i)
+      (Matrix.det_vandermonde_ne_zero_iff.mpr hlam)
+  have hseq : (fun i : Fin n => (diagonal lam ^ i.val) *ᵥ v) = V.col := by
+    funext i
+    ext j
+    simp [V, Matrix.diagonal_mul, Matrix.vandermonde_apply, Matrix.diagonal_pow,
+      Matrix.mulVec_diagonal, mul_comm]
+  have hli : LinearIndependent K (fun i : Fin n => (diagonal lam ^ i.val) *ᵥ v) := by
+    rw [hseq]
+    exact Matrix.linearIndependent_cols_of_det_ne_zero hdet
+  have h := (Matrix.linearIndependent_pow_mulVec_iff (diagonal lam) v).mp hli
+  rw [Fintype.card_fin] at h
+  exact le_antisymm (Matrix.finrank_krylov_le (diagonal lam) v n) h
 
 variable {A r} in
 /-- If `k` is at most the grade of `r`, the only polynomial `p` of degree less than `k` with

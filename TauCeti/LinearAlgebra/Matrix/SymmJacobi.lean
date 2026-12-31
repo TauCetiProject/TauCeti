@@ -80,18 +80,14 @@ theorem symmJacobi_apply (a : Fin (n + 1) → R) (b : Fin n → R)
       · simp only [ite_eq_right (Ne.symm h₁), ite_eq_right (Ne.symm h₂), dite_eq_right h₁,
           dite_eq_right h₂]
 
-/-- The finite symmetric construction is a specialization of the sequence-indexed Jacobi matrix. -/
-theorem symmJacobi_eq_jacobiMatrix {S : Type*} [Zero S] (a b : ℕ → S) :
-    symmJacobi (fun i : Fin (n + 1) => a i) (fun i : Fin n => b i) =
-      jacobiMatrix b a (fun k => b (k - 1)) (n + 1) := by
+/-- A finite symmetric Jacobi matrix uses the zero-padded coefficient sequences. -/
+theorem symmJacobi_eq_jacobiMatrix (a : Fin (n + 1) → R) (b : Fin n → R) :
+    symmJacobi a b =
+      jacobiMatrix (fun k => if h : k < n then b ⟨k, h⟩ else 0)
+        (fun k => if h : k < n + 1 then a ⟨k, h⟩ else 0)
+        (fun k => if h : k - 1 < n then b ⟨k - 1, h⟩ else 0) (n + 1) := by
   unfold symmJacobi
-  apply jacobiMatrix_congr
-  · intro k hk
-    simp [show k < n by omega]
-  · intro k hk
-    simp [hk]
-  · intro k _ hk
-    simp [show k - 1 < n by omega]
+  rfl
 
 /-- The `(i, i)` diagonal entry of `symmJacobi a b` is `a i`. -/
 @[simp]
@@ -131,8 +127,8 @@ theorem symmJacobi_apply_eq_zero_of_add_one_lt_right (a : Fin (n + 1) → R) (b 
   exact jacobiMatrix_apply_eq_zero _ _ _ (Or.inl h)
 
 /-- A symmetric tridiagonal matrix is determined by its diagonal and subdiagonal. -/
-theorem eq_symmJacobi_of_isSymm_of_isTridiagonal
-    (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (hsymm : Mᵀ = M)
+theorem _root_.Matrix.eq_symmJacobi_of_isSymm_of_isTridiagonal
+    (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (hsymm : M.IsSymm)
     (htri : M.IsTridiagonal) :
     M = symmJacobi (fun i => M i i) (fun k => M k.succ k.castSucc) := by
   have hzero := Matrix.isTridiagonal_fin_iff.mp htri
@@ -146,7 +142,7 @@ theorem eq_symmJacobi_of_isSymm_of_isTridiagonal
       have hi : i = k.castSucc := Fin.ext rfl
       have hj : j = k.succ := Fin.ext (by simp [k, h1])
       rw [hi, hj, symmJacobi_apply_castSucc_succ]
-      have heq := congrFun (congrFun hsymm k.succ) k.castSucc
+      have heq := congrFun (congrFun hsymm.eq k.succ) k.castSucc
       exact heq.symm
     · by_cases h2 : i.val = j.val + 1
       · let k : Fin n := ⟨j.val, by omega⟩
@@ -317,23 +313,18 @@ section Eigenvectors
 
 variable {n : ℕ}
 
-/-- A finite symmetric Jacobi matrix is a sequence-indexed Jacobi matrix with the same
-nonzero subdiagonal. -/
-theorem exists_symmJacobi_eq_jacobiMatrix {K : Type*} [Zero K]
-    {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) :
-    ∃ a' b' : ℕ → K, (∀ k < n, b' k ≠ 0) ∧
-      symmJacobi a b = jacobiMatrix b' a' (fun k ↦ b' (k - 1)) (n + 1) := by
-  let a' : ℕ → K := fun k ↦ if h : k < n + 1 then a ⟨k, h⟩ else 0
-  let b' : ℕ → K := fun k ↦ if h : k < n then b ⟨k, h⟩ else 0
-  exact ⟨a', b', (fun k hk ↦ by simpa [b', hk] using hb ⟨k, hk⟩), rfl⟩
-
 /-- Any eigenvector of a Jacobi matrix with nonzero subdiagonal entries whose first coordinate
 vanishes is the zero vector. -/
 theorem eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero {K : Type*} [CommRing K] [IsDomain K]
     {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) {μ : K}
     {v : Fin (n + 1) → K} (hv : symmJacobi a b *ᵥ v = μ • v) (h0 : v 0 = 0) :
     v = 0 := by
-  obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix (a := a) hb
+  let a' : ℕ → K := fun k => if h : k < n + 1 then a ⟨k, h⟩ else 0
+  let b' : ℕ → K := fun k => if h : k < n then b ⟨k, h⟩ else 0
+  have hb' : ∀ k < n, b' k ≠ 0 := fun k hk => by simpa [b', hk] using hb ⟨k, hk⟩
+  have hmatrix : symmJacobi a b =
+      jacobiMatrix b' a' (fun k => b' (k - 1)) (n + 1) := by
+    simpa [a', b'] using symmJacobi_eq_jacobiMatrix a b
   refine eq_zero_of_jacobiMatrix_mulVec_eq_smul b' a' (fun k ↦ b' (k - 1))
     (θ := μ) ?_ ?_ h0
   · intro i hi x hx

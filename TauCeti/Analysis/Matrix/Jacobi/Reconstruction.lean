@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Jacobi.Basic
-import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Matrix.EuclideanLin.OrthonormalColumns
 import TauCeti.LinearAlgebra.Matrix.Arnoldi
 
@@ -52,52 +51,6 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-- The weighted Vandermonde vectors `w m k = √(q k) * lam k ^ m`. -/
-private def spectralVandermondeVec (lam q : Fin (n + 1) → ℝ) (m : Fin (n + 1)) :
-    EuclideanSpace ℝ (Fin (n + 1)) :=
-  WithLp.toLp 2 fun k => Real.sqrt (q k) * lam k ^ m.val
-
-private theorem linearIndependent_spectralVandermondeVec {lam q : Fin (n + 1) → ℝ}
-    (hlam : Function.Injective lam) (hq : ∀ k, 0 < q k) :
-    LinearIndependent ℝ (spectralVandermondeVec lam q) := by
-  let M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
-    Matrix.diagonal (fun k => Real.sqrt (q k)) * Matrix.vandermonde lam
-  have hMdet : M.det ≠ 0 := by
-    rw [Matrix.det_mul, Matrix.det_diagonal]
-    exact mul_ne_zero
-      (Finset.prod_ne_zero_iff.mpr fun k _ => (Real.sqrt_pos.mpr (hq k)).ne')
-      (Matrix.det_vandermonde_ne_zero_iff.mpr hlam)
-  have hCols := Matrix.linearIndependent_cols_of_det_ne_zero hMdet
-  have hcolumns :
-      (WithLp.linearEquiv 2 ℝ (Fin (n + 1) → ℝ)).symm.toLinearMap ∘ M.col =
-        spectralVandermondeVec lam q := by
-    funext m
-    ext k
-    simp [spectralVandermondeVec, M, Matrix.diagonal_mul, Matrix.vandermonde_apply]
-  rw [← hcolumns]
-  exact hCols.map' _ (by simp)
-
-private theorem finrank_krylov_diagonal_sqrt {lam q : Fin (n + 1) → ℝ}
-    (hlam : Function.Injective lam) (hq : ∀ k, 0 < q k) :
-    Module.finrank ℝ (Matrix.krylov (Matrix.diagonal lam) (fun k => Real.sqrt (q k))
-      (n + 1)) = n + 1 := by
-  let w := spectralVandermondeVec lam q
-  have hw_li : LinearIndependent ℝ w := linearIndependent_spectralVandermondeVec hlam hq
-  let A := Matrix.diagonal lam
-  let v : Fin (n + 1) → ℝ := fun k => Real.sqrt (q k)
-  have hseq : (fun i : Fin (n + 1) => (A ^ i.val) *ᵥ v) =
-      fun i => (w i).ofLp := by
-    funext i
-    ext j
-    simp [A, v, w, spectralVandermondeVec, Matrix.diagonal_pow,
-      Matrix.mulVec_diagonal, mul_comm]
-  have hkrylov_li : LinearIndependent ℝ (fun i : Fin (n + 1) => (A ^ i.val) *ᵥ v) := by
-    rw [hseq]
-    exact hw_li.map' (WithLp.linearEquiv 2 ℝ (Fin (n + 1) → ℝ)).toLinearMap (by simp)
-  have h := (Matrix.linearIndependent_pow_mulVec_iff A v).mp hkrylov_li
-  rw [Fintype.card_fin] at h
-  exact le_antisymm (Matrix.finrank_krylov_le A v (n + 1)) h
-
 private theorem spectralWeight_eq_of_orthogonal_conjugation
     {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} {lam q : Fin (n + 1) → ℝ}
     (hb : ∀ k, b k ≠ 0) (hlam : jacobiEigenvalues a b = lam)
@@ -128,7 +81,8 @@ private theorem spectralWeight_eq_of_orthogonal_conjugation
     ext i
     simp [vk, mulVec, dotProduct, Pi.single_apply, mul_comm]
   rw [jacobiSpectralWeight_eq_sq_eigenvector hb k hvk_norm hvk_eig]
-  change (Q k 0) ^ 2 = q k
+  have hvk0 : vk 0 = Q k 0 := by simp [vk]
+  rw [hvk0]
   rw [hQzero, Real.sq_sqrt (hq k)]
 
 /-- **Spectral reconstruction for Jacobi matrices**: every strictly decreasing tuple of eigenvalues
@@ -144,7 +98,7 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
   let A := Matrix.diagonal lam
   let v : Fin (n + 1) → ℝ := fun k => Real.sqrt (q k)
   have hrank : Module.finrank ℝ (Matrix.krylov A v (n + 1)) = n + 1 :=
-    finrank_krylov_diagonal_sqrt hlam.injective hq
+    Matrix.finrank_krylov_diagonal lam v hlam.injective fun k => (Real.sqrt_pos.mpr (hq k)).ne'
   let H := Matrix.lanczosMatrix A v (n + 1)
   let Q := Matrix.arnoldiBasis A v (n + 1)
   let a : Fin (n + 1) → ℝ := fun i => H i i
@@ -170,7 +124,7 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
   have htri := hHerm.isTridiagonal_of_isUpperHessenberg
     (Matrix.lanczosMatrix_isUpperHessenberg A v _)
   have hJ : symmJacobi a b = H :=
-    (eq_symmJacobi_of_isSymm_of_isTridiagonal H hsymm htri).symm
+    (H.eq_symmJacobi_of_isSymm_of_isTridiagonal hsymm htri).symm
   have hJeq : symmJacobi a b = Qᵀ * Matrix.diagonal lam * Q := by
     simpa only [A] using hJ.trans hH
   have hv : ‖(WithLp.toLp 2 v : EuclideanSpace ℝ (Fin (n + 1)))‖ = 1 := by

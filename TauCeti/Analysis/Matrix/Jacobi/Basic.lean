@@ -176,7 +176,12 @@ theorem exists_mulVec_eq_smul_jacobiEigenvalues (a : Fin (n + 1) → ℝ)
 /-- A real Jacobi matrix with nonzero subdiagonal entries has strictly decreasing eigenvalues. -/
 theorem jacobiEigenvalues_strictAnti {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ k, b k ≠ 0) :
     StrictAnti (jacobiEigenvalues a b) := by
-  obtain ⟨a', b', hb', hmatrix⟩ := exists_symmJacobi_eq_jacobiMatrix hb
+  let a' : ℕ → ℝ := fun k => if h : k < n + 1 then a ⟨k, h⟩ else 0
+  let b' : ℕ → ℝ := fun k => if h : k < n then b ⟨k, h⟩ else 0
+  have hb' : ∀ k < n, b' k ≠ 0 := fun k hk => by simpa [b', hk] using hb ⟨k, hk⟩
+  have hmatrix : symmJacobi a b =
+      jacobiMatrix b' a' (fun k => b' (k - 1)) (n + 1) := by
+    simpa [a', b'] using symmJacobi_eq_jacobiMatrix a b
   -- Generalize the matrix before substituting because the Hermitian proof depends on it.
   have hstrict (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
       (hM : M = jacobiMatrix b' a' (fun k ↦ b' (k - 1)) (n + 1))

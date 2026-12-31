@@ -123,8 +123,8 @@ def jacobiSpectralCoordEquiv (n : ℕ) :
   have hindex : finSuccSumFinInterleaveEquiv n (.inl k) = ⟨2 * k.val, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inl k)
   rw [← hindex]
-  simp [jacobiCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.piCongrLeft,
-    MeasurableEquiv.sumPiEquivProdPi]
+  simp [jacobiCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm]
 
 /-- Odd coordinates of `jacobiCoordEquiv n (a, b)` recover the subdiagonal entries `b`. -/
 @[simp] theorem jacobiCoordEquiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
@@ -133,8 +133,8 @@ def jacobiSpectralCoordEquiv (n : ℕ) :
   have hindex : finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
   rw [← hindex]
-  simp [jacobiCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.piCongrLeft,
-    MeasurableEquiv.sumPiEquivProdPi]
+  simp [jacobiCoordEquiv, MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm]
 
 /-- The diagonal component of `(jacobiCoordEquiv n).symm x` reads the even entries of `x`. -/
 @[simp] theorem jacobiCoordEquiv_symm_fst (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (k : Fin (n + 1)) :

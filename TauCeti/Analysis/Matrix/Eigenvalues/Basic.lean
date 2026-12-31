@@ -367,7 +367,7 @@ theorem IsHermitian.charpoly_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
   exact hA.prod_comp_eigenvalues fun x ↦ X - C (x : 𝕜)
 
 open Polynomial in
-/-- Nonnegative scaling preserves the order of the eigenvalues of a Hermitian matrix. -/
+/-- For `0 ≤ c`, the decreasingly ordered eigenvalues of `c • A` are `c` times those of `A`. -/
 theorem IsHermitian.eigenvalues₀_smul (hA : A.IsHermitian) {c : ℝ} (hc : 0 ≤ c)
     (hcA : (c • A).IsHermitian) : hcA.eigenvalues₀ = c • hA.eigenvalues₀ := by
   refine hcA.eigenvalues₀_eq_of_charpoly_eq
