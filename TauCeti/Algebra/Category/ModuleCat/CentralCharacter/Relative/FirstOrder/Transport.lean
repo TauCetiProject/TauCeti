@@ -379,6 +379,32 @@ theorem transportExtClass_comp {p'' : Γ.obj R} (h'' : (Γ.map f).toFunctor.obj 
   -- The two sides differ by the composite functor to discrete modules, evaluated by definition.
   rfl
 
+/-- For the twisting action, transport along a composite of isomorphisms, on the classes of
+deformations, is the composite of the transports. The arrow `g'` comes with its own identifications
+of the images of its ends, with an object `q'` which need not be written as `q`. -/
+theorem transportExtClass_comp_twistLift {p'' : Γ.obj R} (g' : p' ⟶ p'') [IsIso g'] (gg' : p ⟶ p'')
+    [IsIso gg'] (hgg' : g ≫ g' = gg') {q' : Γ.obj S} (h₁ : (Γ.map f).toFunctor.obj p' = q')
+    (h₁' : (Γ.map f).toFunctor.obj p'' = q')
+    (hg' : (Γ.map f).toFunctor.map g' ≫ eqToHom h₁' = eqToHom h₁)
+    (h₂ : (Γ.map f).toFunctor.obj p'' = q)
+    (hgg : (Γ.map f).toFunctor.map gg' ≫ eqToHom h₂ = eqToHom h)
+    (hM : IsFlatToFirstOrder hf.mul_self M.obj)
+    (θ : (relativeDiscreteCentralCharacterModulesInclusion (χ R p) ⋙
+      discreteReduction Λ (F.map f)).obj M ≅ N) :
+    L.transportExtClass h h₂ gg' hgg hf hM θ =
+      L.transportExtClass h₁ h₁' g' hg' hf (L.isFlatToFirstOrder_twistLift_transport_obj_obj g hM)
+        ((L.twistTransportReductionIso h h' g hg).app M ≪≫ θ) := by
+  refine (L.transportExtClass_eq_deformationClass_twistLift h h₂ gg' hgg hf hM θ).trans
+    (Eq.trans ?_ (L.transportExtClass_eq_deformationClass_twistLift h₁ h₁' g' hg' hf _ _).symm)
+  refine (hf.deformationClass_eq_of_hom _ _
+    ((relativeDiscreteCentralCharacterModulesInclusion (χ R p'')).map
+      (((L.twistLift R).transportComp g g' gg' hgg').hom.app M)) ?_).symm
+  -- `(iso.app M ≪≫ θ).hom` is `iso.hom.app M ≫ θ.hom`, and the composite functor is evaluated on
+  -- morphisms, by definition.
+  exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ θ.hom)
+    (L.twistTransportReductionIso_comp_hom_app h h' g hg g' gg' hgg' h₁ h₁' hg' h₂ hgg M))).trans
+      (Category.assoc _ _ _)
+
 end Reduction
 
 section Derivation

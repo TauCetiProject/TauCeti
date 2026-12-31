@@ -351,17 +351,18 @@ theorem infinitesimalTransportExtClass_comp {r : InfinitesimalOperGroupoid K K} 
       L.infinitesimalTransportExtClass g
         (L.isFlatToFirstOrder_infinitesimalRestriction_actionTransport_obj f hM)
         ((L.infinitesimalTransportReductionIso f).app M ≪≫ θ) := by
-  rw [infinitesimalTransportExtClass_eq_deformationClass,
-    infinitesimalTransportExtClass_eq_deformationClass]
-  have hε := ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K
-  refine (hε.deformationClass_eq_of_hom _ _ ((relativeDiscreteCentralCharacterModulesInclusion
-      (infinitesimalOperCharacter hΦ hΦs h r)).map
-        ((L.infinitesimalRestriction.actionTransportComp f g (f ≫ g) rfl).hom.app M)) ?_).symm
-  -- `(iso.app M ≪≫ θ).hom` is `iso.hom.app M ≫ θ.hom`, and the composite functor is evaluated on
-  -- morphisms, by definition.
-  exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ θ.hom)
-    (L.infinitesimalTransportReductionIso_comp_hom_app f g (f ≫ g) rfl M))).trans
-      (Category.assoc _ _ _)
+  rw [infinitesimalTransportReductionIso_eq, infinitesimalTransportExtClass_def,
+    infinitesimalTransportExtClass_def]
+  -- The restriction is the pullback of the twisted lift over `dualNumbers K K`, by definition.
+  exact L.val.transportExtClass_comp_twistLift (R := ArtinLocalAlg.dualNumbers K K) (p := p.obj)
+    (p' := q.obj) (p'' := r.obj) (hL := L.isLinear) rfl
+    (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
+    (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)
+    (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K)
+    g.hom (f ≫ g).hom rfl rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom g)
+    (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom g)
+    (artinianOperGroupoid_map_toResidue_obj_eq_of_hom (f ≫ g))
+    (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom (f ≫ g)) hM θ
 
 /-- The class of a transported deformation is natural in the deformation. -/
 theorem infinitesimalTransportExtClass_naturality (f : p ⟶ q)
@@ -517,30 +518,7 @@ theorem comp {f : p ⟶ q} {g : q ⟶ r}
     M)).cancel_iso_hom_left _ _ |>.1 ?_
   exact key.trans (L.infinitesimalTransportReductionIso_comp_hom_app f g (f ≫ g) rfl M).symm
 
-/-- **The sum formula.** Let the comparison `φ` be compatible with reduction at `f`. For a
-first-order deformation `M` of `N` over `p`, transport along `f` adds the class of the
-self-extension of `N` given by the derivation `D_f` to the class of `M` in `Ext¹(N, N)`. -/
-theorem infinitesimalTransportExtClass_eq_add_extClass
-    {f : p ⟶ q} (hf : φ.IsCompatibleWithReductionAt f)
-    {M : (relativeDiscreteCentralCharacterModules.{u}
-      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory}
-    (hM : IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps M.obj)
-    {N : (discreteModules.{u} (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory}
-    (θ : (infinitesimalOperReduction hΦ hΦs h p).obj M ≅ N) :
-    L.infinitesimalTransportExtClass f hM θ =
-      ((ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).deformationClass
-        (Y := (relativeDiscreteCentralCharacterModulesInclusion
-          (infinitesimalOperCharacter hΦ hΦs h p)).obj M) hM θ : Ext.{u} N N 1) +
-        DerivationExtension.extClass.{u, u}
-          ((infinitesimalOperCocycle hΦ hΦs h).continuous_derivation f) N := by
-  refine L.infinitesimalTransportExtClass_eq_add_extClass_of_firstOrderTransport f hM θ _
-    ((infinitesimalOperCocycle hΦ hΦs h).firstOrderCharacter_eq f)
-    ((firstOrderTransportIso φ f).inv.app M) ?_
-  refine (congrArg (_ ≫ ·) (φ.isCompatibleWithReductionAt_iff.1 hf M)).symm.trans ?_
-  exact (((infinitesimalOperReduction hΦ hΦs h q).mapIso ((firstOrderTransportIso φ f).app
-    M)).inv_hom_id_assoc _).trans (infinitesimalOperCocycleReductionIso_hom_app f M)
-
-/-- **The sum formula, for any derivation over the arrow.** Let the comparison `φ` be compatible
+/-- **The sum formula.** Let the comparison `φ` be compatible
 with reduction at `f`, and let `D` be any continuous derivation of `Û` over the arrow `f`, in the
 sense of `TauCeti.CurrentAlgebra.IsInfinitesimalArrowLift`. For a first-order deformation `M` of `N`
 over the source of `f`, transport along `f` adds the class of the self-extension of `N` given by `D`
@@ -583,6 +561,28 @@ theorem infinitesimalTransportExtClass_eq_add_extClass_of_isInfinitesimalArrowLi
   refine (congrArg (P.map (i.inv.app M) ≫ ·)
     (h₂.trans ((infinitesimalOperCocycleReductionIso_hom_app f M).trans h₁.symm))).trans ?_
   exact (P.mapIso (i.app M)).inv_hom_id_assoc _
+
+/-- **The sum formula for the derivation `D_f`.** Let the comparison `φ` be compatible with reduction at `f`. For a
+first-order deformation `M` of `N` over `p`, transport along `f` adds the class of the
+self-extension of `N` given by the derivation `D_f` to the class of `M` in `Ext¹(N, N)`. -/
+theorem infinitesimalTransportExtClass_eq_add_extClass
+    {f : p ⟶ q} (hf : φ.IsCompatibleWithReductionAt f)
+    {M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory}
+    (hM : IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps M.obj)
+    {N : (discreteModules.{u} (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory}
+    (θ : (infinitesimalOperReduction hΦ hΦs h p).obj M ≅ N) :
+    L.infinitesimalTransportExtClass f hM θ =
+      ((ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).deformationClass
+        (Y := (relativeDiscreteCentralCharacterModulesInclusion
+          (infinitesimalOperCharacter hΦ hΦs h p)).obj M) hM θ : Ext.{u} N N 1) +
+        DerivationExtension.extClass.{u, u}
+          ((infinitesimalOperCocycle hΦ hΦs h).continuous_derivation f) N := by
+  obtain ⟨p, rfl⟩ := (InfinitesimalOperGroupoid.objEquiv K K).surjective p
+  obtain ⟨q, rfl⟩ := (InfinitesimalOperGroupoid.objEquiv K K).surjective q
+  simpa only [infinitesimalOperCocycle_derivation] using
+    hf.infinitesimalTransportExtClass_eq_add_extClass_of_isInfinitesimalArrowLift
+      (isInfinitesimalArrowLift_infinitesimalArrowDerivation hΦ hΦs h f) hM θ
 
 /-- **Transport of a constant family.** Let the comparison `φ` be compatible with reduction at `f`,
 and let `D` be a continuous derivation of `Û` over `f`. If the deformation `M` of `N` over the
