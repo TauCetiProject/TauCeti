@@ -166,8 +166,6 @@ theorem TauCeti.hasSum_iteratedDeriv_of_hasSum_pow_smul
     rw [← iteratedDeriv_succ] at h
     refine h.congr_fun fun n ↦ ?_
     rw [smul_smul ((n : K) + 1), show n + (m + 1) = n + 1 + m by omega, Nat.descFactorial_succ,
-      Nat.add_sub_cancel]
-    push_cast
-    rfl
+      Nat.add_sub_cancel, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
 
 end

@@ -19,16 +19,12 @@ these points. If at each `ζ` the function `f` has a finite expansion in the sta
 the coefficient `aₙ` is the sum of the contributions of all these expansions, up to an error
 `O(ρ ^ (-n) * n ^ (A - 1) * log n ^ B)`. The same holds with `o` in place of `O`.
 
-The underlying transfer theorem is stated for an error scale `U` that is measurable and regularly
-varying at `∞`, of any real index, as in `TauCeti.Analysis.Complex.SingularityAnalysis.Transfer`: if
+The finite-set transfer theorems in `TauCeti.Analysis.Complex.SingularityAnalysis.Transfer`
+apply to any measurable scale `U` regularly varying at `∞` with arbitrary real index. If
 near each `ζ` the function `f` differs by `O(U(1/|1 - z/ζ|))` from a function analytic at `ζ`, then
 `aₙ = O(ρ ^ (-n) * U(n) / n)`. The analytic functions are needed even if they are not visible in the
 expansions: after subtraction of all the expansions, what remains near `ζ` is the error at `ζ` minus
 the expansions at the other points, which are analytic at `ζ` but need not be small there.
-
-The remainder construction generalizes the original one-point proofs of
-`coeff_sub_isBigO_of_singularExpansion` and `coeff_sub_isLittleO_of_singularExpansion` in
-`TauCeti.Analysis.Complex.SingularityAnalysis.Expansion`.
 
 ## Proof
 
@@ -47,10 +43,6 @@ it.
 
 ## Main results
 
-* `TauCeti.exists_pos_eventually_norm_coeff_le_of_forall_mem_finset`: the quantitative transfer
-  theorem at finitely many points, with a constant independent of the function.
-* `TauCeti.coeff_isBigO_of_forall_mem_finset`, `TauCeti.coeff_isLittleO_of_forall_mem_finset`: its
-  forms with `O` and `o`.
 * `TauCeti.coeff_sub_isBigO_of_singularExpansions`,
   `TauCeti.coeff_sub_isLittleO_of_singularExpansions`: transfer of singular expansions.
 
@@ -59,6 +51,10 @@ it.
 * P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
   Theorem VI.4, p. 393, and Theorem VI.5, p. 398. The proof there integrates over a composite
   Hankel contour.
+* The remainder argument adapts the proofs of `coeff_sub_isBigO_of_singularExpansion` and
+  `coeff_sub_isLittleO_of_singularExpansion` in
+  `TauCeti.Analysis.Complex.SingularityAnalysis.Expansion` at revision `400c973755de`.
+  That module now derives both results from the several-point theorems here.
 -/
 
 public section
@@ -152,7 +148,7 @@ theorem coeff_sub_isBigO_of_singularExpansions (hφ : φ < π / 2) (hR : 1 < R) 
       =O[atTop] fun n ↦ ρ⁻¹ ^ n * (n : ℝ) ^ (A - 1) * Real.log n ^ B := by
   obtain ⟨r, hr, g, Z, hZ, hsub, hg, hgs, hw⟩ :=
     exists_singularExpansions_remainder s c α β hφ hR hρ hζ hinj hf ha
-  refine (coeff_isBigO_of_forall_mem_finset (U := fun x ↦ x ^ A * Real.log x ^ B)
+  refine (coeff_isBigO_of_isRegularlyVarying_finset (U := fun x ↦ x ^ A * Real.log x ^ B)
     (max_lt hφ Real.pi_div_two_pos) hr (isRegularlyVarying_rpow_mul_log_rpow A B)
     (by fun_prop) hρ hZ hg hgs ?_).trans_eventuallyEq (pow_mul_rpow_mul_log_div_eventuallyEq ρ A B)
   intro x hx
@@ -174,7 +170,7 @@ theorem coeff_sub_isLittleO_of_singularExpansions (hφ : φ < π / 2) (hR : 1 < 
       =o[atTop] fun n ↦ ρ⁻¹ ^ n * (n : ℝ) ^ (A - 1) * Real.log n ^ B := by
   obtain ⟨r, hr, g, Z, hZ, hsub, hg, hgs, hw⟩ :=
     exists_singularExpansions_remainder s c α β hφ hR hρ hζ hinj hf ha
-  refine (coeff_isLittleO_of_forall_mem_finset (U := fun x ↦ x ^ A * Real.log x ^ B)
+  refine (coeff_isLittleO_of_isRegularlyVarying_finset (U := fun x ↦ x ^ A * Real.log x ^ B)
     (max_lt hφ Real.pi_div_two_pos) hr (isRegularlyVarying_rpow_mul_log_rpow A B)
     (by fun_prop) hρ hZ hg hgs ?_).trans_eventuallyEq (pow_mul_rpow_mul_log_div_eventuallyEq ρ A B)
   intro x hx

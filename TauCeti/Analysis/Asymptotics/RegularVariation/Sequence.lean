@@ -423,7 +423,7 @@ theorem eventually_norm_le_of_descFactorial {E : Type*} [SeminormedAddGroup E] {
   simp only [Function.comp_apply] at hnD hU1
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
   have hnm' : (m : ℝ) ≤ n := by exact_mod_cast (by omega : m ≤ n)
-  have hN : ((n + m : ℕ) : ℝ) = n + m := by push_cast; rfl
+  have hN : ((n + m : ℕ) : ℝ) = n + m := Nat.cast_add n m
   have hUn : U n ≤ D * U (n + m : ℕ) := by
     have h := hnD (n / (n + m)) ⟨(div_le_div_iff₀ two_pos (by positivity)).2 (by linarith),
       (div_le_one (by positivity)).2 (by linarith [Nat.cast_nonneg (α := ℝ) m])⟩

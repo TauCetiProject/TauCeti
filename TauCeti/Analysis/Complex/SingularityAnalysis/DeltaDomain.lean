@@ -436,7 +436,7 @@ open Filter
 
 /-- Near a point `ζ` on the circle, the intersection of the Δ-domains agrees with the one at
 `ζ`. -/
-theorem nhdsWithin_iInter_deltaDomainAt {Z : Finset ℂ} (hφ : φ ≤ π / 2)
+theorem nhdsWithin_biInter_deltaDomainAt {Z : Finset ℂ} (hφ : φ ≤ π / 2)
     {ρ : ℝ} (hZ : ∀ ζ ∈ Z, ‖ζ‖ = ρ) {ζ : ℂ} (hζ : ζ ∈ Z) :
     𝓝[⋂ ζ' ∈ Z, deltaDomainAt ζ' φ R] ζ = 𝓝[deltaDomainAt ζ φ R] ζ := by
   refine le_antisymm (nhdsWithin_mono _ (biInter_subset_of_mem hζ)) ?_

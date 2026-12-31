@@ -40,6 +40,12 @@ The scale `x ^ α * log x ^ β` enters only through regular variation: if `U` is
 regularly varying at `∞`, of any real index, then `f z = O(U(1 / |1 - z|))` implies
 `aₙ = O(U(n) / n)`, and likewise for `o`. Iterated logarithms, for instance, are covered as well.
 
+More generally, let `f z = ∑ zⁿ • aₙ` for `‖z‖ < ρ`, with `ρ > 0`, and suppose that `f` extends
+holomorphically to the intersection of the Δ-domains at finitely many points on `‖z‖ = ρ`.
+If at each such point `ζ` there is an analytic part `w` near `ζ` such that
+`f z - w z = O(U(1/|1 - z/ζ|))` as `z → ζ` in the intersection, then
+`aₙ = O(ρ ^ (-n) * U(n) / n)`. The same holds with `o` in place of `O`.
+
 Neither condition on the domain can be dropped. The lacunary series `∑ k⁻² z ^ (2 ^ k)` is bounded
 on the unit disc, but its coefficients are not `O(1 / n)`; and `exp (-1 / (1 - z))` is bounded on
 the half-plane `re z < 1`, while `n` times its `n`-th coefficient is unbounded.
@@ -59,6 +65,10 @@ which are asymptotic to `n ^ (α - 1) / Γ(α)`.
 
 ## Main results
 
+* `TauCeti.exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_finset` gives the
+  quantitative estimate at finitely many points with a constant independent of the function.
+* `TauCeti.coeff_isBigO_of_isRegularlyVarying_finset` and
+  `TauCeti.coeff_isLittleO_of_isRegularlyVarying_finset` give its `O` and `o` forms.
 * `TauCeti.exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying`: the quantitative transfer
   theorem, with a constant independent of the function.
 * `TauCeti.coeff_isBigO_of_isRegularlyVarying`, `TauCeti.coeff_isLittleO_of_isRegularlyVarying`:
@@ -92,7 +102,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {φ R : ℝ} {f 
 
 /-- A regularly varying scale is eventually positive at `1 / |1 - z/ζ|` as `z → ζ` in the
 Δ-domains. -/
-private theorem eventually_pos_iInter_deltaDomainAt {α : ℝ} {U : ℝ → ℝ}
+private theorem eventually_pos_biInter_deltaDomainAt {α : ℝ} {U : ℝ → ℝ}
     (hU : IsRegularlyVarying α U) {Z : Finset ℂ} {ζ : ℂ} (hζ : ζ ∈ Z) (hζ0 : ζ ≠ 0) :
     ∀ᶠ z in 𝓝[⋂ ζ ∈ Z, deltaDomainAt ζ φ R] ζ, 0 < U ‖1 - z / ζ‖⁻¹ :=
   have h := ((tendsto_inv_norm_one_sub_nhdsWithin_deltaDomain_atTop φ R).comp
@@ -196,7 +206,7 @@ private theorem exists_pos_eventually_norm_coeff_le_unitCircle_of_nonempty [Comp
           exact this.not_gt hη
     exact ⟨K', fun z hz hzη ↦ hK' z ⟨ball_subset_closedBall hz, hzη⟩⟩
   · obtain ⟨w, hw, hfw⟩ := hbound ζ hζ
-    have hnhds := nhdsWithin_iInter_deltaDomainAt (R := R) hφ.le hZ hζ
+    have hnhds := nhdsWithin_biInter_deltaDomainAt (R := R) hφ.le hZ hζ
     rw [hO, hnhds] at hfw
     refine (eventually_norm_iteratedDeriv_le hφ₁.le hV hUm (by linarith) (hZ ζ hζ) hB hKd ?_ hw
       hfw).filter_mono (nhdsWithin_mono _ ?_)
@@ -223,7 +233,7 @@ private theorem exists_pos_eventually_norm_coeff_le_unitCircle [CompleteSpace E]
     have hf' : Differentiable ℂ f := by simpa [differentiableOn_univ] using hf
     refine h f a B hB hf'.differentiableOn ha fun ζ hζ ↦ ⟨f, hf'.analyticAt ζ, ?_⟩
     have hζ0 : ζ ≠ 0 := by simp [Finset.mem_singleton.1 hζ]
-    filter_upwards [eventually_pos_iInter_deltaDomainAt hU hζ hζ0] with z hz
+    filter_upwards [eventually_pos_biInter_deltaDomainAt hU hζ hζ0] with z hz
     rw [sub_self, norm_zero]
     positivity
   · exact exists_pos_eventually_norm_coeff_le_unitCircle_of_nonempty hφ hR hU hUm hZ hZ0
@@ -235,7 +245,7 @@ holomorphic on the intersection of the Δ-domains at the points of `Z`, `f z = �
 `‖z‖ < ρ`, and for every `ζ ∈ Z` there is a function `w` analytic at `ζ` with
 `‖f z - w z‖ ≤ B U(1/|1 - z/ζ|)` as `z → ζ` in the domain, for some `B > 0`, then
 `‖aₙ‖ ≤ C B ρ ^ (-n) U(n) / n` for all large `n`. The constant does not depend on `f` or `B`. -/
-theorem exists_pos_eventually_norm_coeff_le_of_forall_mem_finset {α ρ : ℝ} {U : ℝ → ℝ}
+theorem exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_finset {α ρ : ℝ} {U : ℝ → ℝ}
     (hφ : φ < π / 2) (hR : 1 < R) (hU : IsRegularlyVarying α U) (hUm : Measurable U) (hρ : 0 < ρ)
     {Z : Finset ℂ} (hZ : ∀ ζ ∈ Z, ‖ζ‖ = ρ) :
     ∃ C > 0, ∀ (f : ℂ → E) (a : ℕ → E) (B : ℝ), 0 < B →
@@ -291,7 +301,8 @@ at infinity. Let `f` be
 holomorphic on the intersection of the Δ-domains at finitely many points `ζ` with `‖ζ‖ = ρ`, with
 coefficients `aₙ` on the disc `‖z‖ < ρ`. If `f` differs near each `ζ` by `O(U(1/|1 - z/ζ|))` from a
 function analytic at `ζ`, then `aₙ = O(ρ ^ (-n) U(n) / n)`. -/
-theorem coeff_isBigO_of_forall_mem_finset {α ρ : ℝ} {U : ℝ → ℝ} (hφ : φ < π / 2) (hR : 1 < R)
+theorem coeff_isBigO_of_isRegularlyVarying_finset {α ρ : ℝ} {U : ℝ → ℝ}
+    (hφ : φ < π / 2) (hR : 1 < R)
     (hU : IsRegularlyVarying α U) (hUm : Measurable U) (hρ : 0 < ρ) {Z : Finset ℂ}
     (hZ : ∀ ζ ∈ Z, ‖ζ‖ = ρ) (hf : DifferentiableOn ℂ f (⋂ ζ ∈ Z, deltaDomainAt ζ φ R))
     (ha : ∀ z ∈ ball (0 : ℂ) ρ, HasSum (fun n ↦ z ^ n • a n) (f z))
@@ -299,7 +310,7 @@ theorem coeff_isBigO_of_forall_mem_finset {α ρ : ℝ} {U : ℝ → ℝ} (hφ :
       (fun z ↦ f z - w z) =O[𝓝[⋂ ζ ∈ Z, deltaDomainAt ζ φ R] ζ] fun z ↦ U ‖1 - z / ζ‖⁻¹) :
     a =O[atTop] fun n ↦ ρ⁻¹ ^ n * (U n / n) := by
   obtain ⟨C, -, h⟩ :=
-    exists_pos_eventually_norm_coeff_le_of_forall_mem_finset (E := E) hφ hR hU hUm hρ hZ
+    exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_finset (E := E) hφ hR hU hUm hρ hZ
   have hB : ∀ᶠ B : ℝ in atTop, ∀ ζ ∈ Z, ∃ w : ℂ → E, AnalyticAt ℂ w ζ ∧
       ∀ᶠ z in 𝓝[⋂ ζ ∈ Z, deltaDomainAt ζ φ R] ζ, ‖f z - w z‖ ≤ B * U ‖1 - z / ζ‖⁻¹ := by
     refine (Finset.eventually_all Z).2 fun ζ hζ ↦ ?_
@@ -308,7 +319,7 @@ theorem coeff_isBigO_of_forall_mem_finset {α ρ : ℝ} {U : ℝ → ℝ} (hφ :
     obtain ⟨K, hK⟩ := hfw.bound
     filter_upwards [eventually_ge_atTop K] with B hB
     refine ⟨w, hw, ?_⟩
-    filter_upwards [hK, eventually_pos_iInter_deltaDomainAt hU hζ hζ0] with z hz hzU
+    filter_upwards [hK, eventually_pos_biInter_deltaDomainAt hU hζ hζ0] with z hz hzU
     rw [Real.norm_of_nonneg hzU.le] at hz
     exact hz.trans (by gcongr)
   obtain ⟨B, hBf, hB0⟩ := (hB.and (eventually_gt_atTop 0)).exists
@@ -322,7 +333,8 @@ at infinity. Let `f` be
 holomorphic on the intersection of the Δ-domains at finitely many points `ζ` with `‖ζ‖ = ρ`, with
 coefficients `aₙ` on the disc `‖z‖ < ρ`. If `f` differs near each `ζ` by `o(U(1/|1 - z/ζ|))` from a
 function analytic at `ζ`, then `aₙ = o(ρ ^ (-n) U(n) / n)`. -/
-theorem coeff_isLittleO_of_forall_mem_finset {α ρ : ℝ} {U : ℝ → ℝ} (hφ : φ < π / 2) (hR : 1 < R)
+theorem coeff_isLittleO_of_isRegularlyVarying_finset {α ρ : ℝ} {U : ℝ → ℝ}
+    (hφ : φ < π / 2) (hR : 1 < R)
     (hU : IsRegularlyVarying α U) (hUm : Measurable U) (hρ : 0 < ρ) {Z : Finset ℂ}
     (hZ : ∀ ζ ∈ Z, ‖ζ‖ = ρ) (hf : DifferentiableOn ℂ f (⋂ ζ ∈ Z, deltaDomainAt ζ φ R))
     (ha : ∀ z ∈ ball (0 : ℂ) ρ, HasSum (fun n ↦ z ^ n • a n) (f z))
@@ -330,13 +342,13 @@ theorem coeff_isLittleO_of_forall_mem_finset {α ρ : ℝ} {U : ℝ → ℝ} (h�
       (fun z ↦ f z - w z) =o[𝓝[⋂ ζ ∈ Z, deltaDomainAt ζ φ R] ζ] fun z ↦ U ‖1 - z / ζ‖⁻¹) :
     a =o[atTop] fun n ↦ ρ⁻¹ ^ n * (U n / n) := by
   obtain ⟨C, hC, h⟩ :=
-    exists_pos_eventually_norm_coeff_le_of_forall_mem_finset (E := E) hφ hR hU hUm hρ hZ
+    exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_finset (E := E) hφ hR hU hUm hρ hZ
   refine IsLittleO.of_bound fun ε hε ↦ ?_
   filter_upwards [h f a (ε / C) (by positivity) hf ha fun ζ hζ ↦ by
       obtain ⟨w, hw, hfw⟩ := ho ζ hζ
       have hζ0 : ζ ≠ 0 := norm_ne_zero_iff.1 (by rw [hZ ζ hζ]; exact hρ.ne')
       refine ⟨w, hw, ?_⟩
-      filter_upwards [hfw.bound (div_pos hε hC), eventually_pos_iInter_deltaDomainAt hU hζ hζ0]
+      filter_upwards [hfw.bound (div_pos hε hC), eventually_pos_biInter_deltaDomainAt hU hζ hζ0]
         with z hz hzU
       rwa [Real.norm_of_nonneg hzU.le] at hz,
     tendsto_natCast_atTop_atTop.eventually hU.eventually_pos] with n hn hUn
@@ -355,7 +367,7 @@ theorem exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying {α : ℝ} {U 
       (∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (f z)) →
       (∀ᶠ z in 𝓝[deltaDomain φ R] 1, ‖f z‖ ≤ B * U ‖1 - z‖⁻¹) →
       ∀ᶠ n : ℕ in atTop, ‖a n‖ ≤ C * B * (U n / n) := by
-  obtain ⟨C, hC, h⟩ := exists_pos_eventually_norm_coeff_le_of_forall_mem_finset
+  obtain ⟨C, hC, h⟩ := exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_finset
     (E := E) (Z := {1}) hφ hR hU hUm one_pos (by simp)
   refine ⟨C, hC, fun f a B hB hf ha hbound ↦ ?_⟩
   simpa using h f a B hB (by simpa [deltaDomainAt_one] using hf) ha (by
@@ -371,7 +383,7 @@ theorem coeff_isBigO_of_isRegularlyVarying {α : ℝ} {U : ℝ → ℝ} (hφ : �
     (ha : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (f z))
     (hO : f =O[𝓝[deltaDomain φ R] 1] fun z ↦ U ‖1 - z‖⁻¹) :
     a =O[atTop] fun n ↦ U n / n := by
-  simpa using coeff_isBigO_of_forall_mem_finset (Z := {1}) hφ hR hU hUm one_pos
+  simpa using coeff_isBigO_of_isRegularlyVarying_finset (Z := {1}) hφ hR hU hUm one_pos
     (by simp) (f := f) (by simpa [deltaDomainAt_one] using hf) ha (by
       simp only [Finset.mem_singleton, forall_eq, iInter_iInter_eq_left, deltaDomainAt_one]
       exact ⟨fun _ ↦ 0, analyticAt_const, by simpa using hO⟩)
@@ -385,7 +397,7 @@ theorem coeff_isLittleO_of_isRegularlyVarying {α : ℝ} {U : ℝ → ℝ} (hφ 
     (ha : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (f z))
     (ho : f =o[𝓝[deltaDomain φ R] 1] fun z ↦ U ‖1 - z‖⁻¹) :
     a =o[atTop] fun n ↦ U n / n := by
-  simpa using coeff_isLittleO_of_forall_mem_finset (Z := {1}) hφ hR hU hUm one_pos
+  simpa using coeff_isLittleO_of_isRegularlyVarying_finset (Z := {1}) hφ hR hU hUm one_pos
     (by simp) (f := f) (by simpa [deltaDomainAt_one] using hf) ha (by
       simp only [Finset.mem_singleton, forall_eq, iInter_iInter_eq_left, deltaDomainAt_one]
       exact ⟨fun _ ↦ 0, analyticAt_const, by simpa using ho⟩)

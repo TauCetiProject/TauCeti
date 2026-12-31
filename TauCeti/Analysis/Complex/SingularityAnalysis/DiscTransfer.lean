@@ -23,7 +23,7 @@ import TauCeti.Topology.Algebra.Polynomial.HasSum
 import TauCeti.Topology.Circle.Metric
 
 /-!
-# Coefficients of functions with a large singularity at `1`, without continuation
+# Coefficients of functions with large singularities on the unit circle, without continuation
 
 The transfer theorems of singularity analysis bound the Taylor coefficients `aₙ` of a function `f`
 that is holomorphic in a Δ-domain, beyond the unit disc, from its size near `1`. When the
@@ -52,6 +52,13 @@ independent of `f` and `B`
 (`TauCeti.exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_on_ball`). Here the explicit
 bound `TauCeti.norm_coeff_le_of_norm_le_on_ball` is applied to the dilate `z ↦ f (r z)`,
 `r = 1 - 1 / (2 n)`, for which Potter's bounds compare `U` with a power of exponent in `(1, α)`.
+
+`TauCeti.exists_pos_eventually_norm_coeff_le_of_isRegularlyVarying_on_ball_finset` gives the
+same estimate when `f` is bounded away from a nonempty finite set of points `ζ` on the unit
+circle and satisfies `‖f z‖ ≤ B U(1/|1 - z/ζ|)` near each of them in the disc.
+By `Finset.Nonempty.exists_sum_eq_one_forall_pow_dvd`, there are polynomials `p_ζ` summing to
+`1` such that each `p_ζ` vanishes to high order at every other point. Applying the one-point
+estimate to each `p_ζ • f` and adding the bounds gives the result.
 
 ## References
 
