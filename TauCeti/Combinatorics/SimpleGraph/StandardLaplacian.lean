@@ -18,12 +18,18 @@ import TauCeti.LinearAlgebra.Dimension.Pi
 /-!
 # The standard Laplacian on a metric graph
 
-An orientation gives a coordinate on each edge, increasing from its tail to its head.
+When all edge lengths are positive, each oriented edge `e` of the metric graph has a
+coordinate increasing from `0` at its tail to its length `ℓ e` at its head.
 The standard Laplacian acts by the negative second derivative on each interval, with
 continuity and Kirchhoff conditions at the vertices. We describe its eigenspaces directly
 in terms of real edge functions. Extending each function by zero outside its interval
 keeps the ambient space independent of the lengths without introducing extra degrees
 of freedom. All derivatives, including those at the endpoints, are within the interval.
+
+The definitions extend formally to arbitrary real lengths. If `ℓ e < 0`, the interval is
+empty, so both endpoint values vanish for every parameter `μ`. If `ℓ e = 0`, the interval
+is a singleton and the second derivative within it is zero, so both endpoint values
+vanish when `μ ≠ 0`.
 
 Each eigenspace has dimension at most twice the number of edges. There are no negative
 eigenvalues. For nonnegative lengths the zero modes are the functions constant on each
@@ -43,9 +49,13 @@ namespace SimpleGraph
 variable {V : Type*} [DecidableEq V] (G : SimpleGraph V) (O : DoubledQuiver.Orientation G)
   [Fintype O.carrier] (ℓ : O.carrier → ℝ) (μ : ℝ)
 
-/-- A solution of the standard Laplacian eigenvalue equation, allowing the zero solution.
+/-- When every edge `e` has positive length `ℓ e`, this describes solutions of the standard
+Laplacian eigenvalue equation on the metric graph, including the zero solution.
 The outgoing derivative at the head of a dart has the opposite sign to its coordinate
-derivative. The vertex values witness agreement of all incident endpoints. -/
+derivative. The vertex values witness agreement of all incident endpoints.
+
+The formal extension to nonpositive lengths forces both endpoint values to vanish
+for every `μ` if `ℓ e < 0`, and for `μ ≠ 0` if `ℓ e = 0`. -/
 structure IsStandardEigenfunction (u : O.carrier → ℝ → ℝ) : Prop where
   contDiffOn : ∀ e, ContDiffOn ℝ 2 (u e) (Icc 0 (ℓ e))
   eigen : ∀ e, ∀ t ∈ Icc 0 (ℓ e),
@@ -125,7 +135,8 @@ theorem smul (hu : G.IsStandardEigenfunction O ℓ μ u) (a : ℝ) :
 
 end IsStandardEigenfunction
 
-/-- The real eigenspace of the standard Laplacian at parameter `μ`. -/
+/-- The real space of solutions of `IsStandardEigenfunction` at parameter `μ`.
+For positive edge lengths this is the eigenspace of the standard Laplacian. -/
 def standardEigenspace : Submodule ℝ (O.carrier → ℝ → ℝ) where
   carrier := {u | G.IsStandardEigenfunction O ℓ μ u}
   zero_mem' := IsStandardEigenfunction.zero G O ℓ μ
@@ -136,7 +147,8 @@ def standardEigenspace : Submodule ℝ (O.carrier → ℝ → ℝ) where
 theorem mem_standardEigenspace_iff {u : O.carrier → ℝ → ℝ} :
     u ∈ G.standardEigenspace O ℓ μ ↔ G.IsStandardEigenfunction O ℓ μ u := Iff.rfl
 
-/-- The multiplicity of `μ` for the standard Laplacian. -/
+/-- The dimension of `standardEigenspace` at `μ`. For positive edge lengths this is the
+multiplicity of `μ` for the standard Laplacian. -/
 def standardMultiplicity : ℕ := Module.finrank ℝ (G.standardEigenspace O ℓ μ)
 
 /-- Multiplicity is the dimension of the corresponding real eigenspace. -/
@@ -154,7 +166,7 @@ theorem hasDerivWithinAt_derivWithin (hu : G.IsStandardEigenfunction O ℓ μ u)
   rw [← hu.eigen e t ht, neg_neg]
   exact (hu.differentiableOn_derivWithin e t ht).hasDerivWithinAt
 
-/-- Kirchhoff's condition cancels the boundary terms in the energy identity. -/
+/-- The sum over all edges of the change in `u u'` from tail to head is zero. -/
 theorem sum_boundary_eq_zero (hu : G.IsStandardEigenfunction O ℓ μ u) :
     ∑ e : O.carrier, (u e (ℓ e) * derivWithin (u e) (Icc 0 (ℓ e)) (ℓ e) -
       u e 0 * derivWithin (u e) (Icc 0 (ℓ e)) 0) = 0 := by
@@ -182,11 +194,11 @@ private theorem hasDerivWithinAt_boundary (hu : G.IsStandardEigenfunction O ℓ 
   convert hd.mul (hu.hasDerivWithinAt_derivWithin e ht) using 1
   ring
 
-/-- At a nonpositive spectral parameter, the edge derivative vanishes everywhere.
-Indeed, `u u'` is increasing on each edge, and its total increase is zero. -/
+/-- At a nonpositive spectral parameter, the derivative vanishes on each edge interval. -/
 theorem derivWithin_eq_zero_of_nonpos (hu : G.IsStandardEigenfunction O ℓ μ u)
     (hμ : μ ≤ 0) (e : O.carrier) {t : ℝ} (ht : t ∈ Icc 0 (ℓ e)) :
     derivWithin (u e) (Icc 0 (ℓ e)) t = 0 := by
+  -- On each edge, u u' is nondecreasing, and its total increase over all edges is zero.
   let b (d : O.carrier) (s : ℝ) := u d s * derivWithin (u d) (Icc 0 (ℓ d)) s
   have mono (d : O.carrier) : MonotoneOn (b d) (Icc 0 (ℓ d)) := by
     refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _)
@@ -339,7 +351,8 @@ theorem componentExtension_apply (c : {C : G.ConnectedComponent // C.supp.Nontri
 
 variable {G O ℓ}
 
-/-- Each component value is recovered at an endpoint of one of its edges. -/
+/-- For nonnegative lengths, the constant extension to the edges determines the function
+on nontrivial components uniquely. -/
 theorem componentExtension_injective (hℓ : ∀ e, 0 ≤ ℓ e) :
     Function.Injective (componentExtension G O ℓ) := by
   intro c d h
