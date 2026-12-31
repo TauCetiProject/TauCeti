@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.Adic
+public import TauCeti.RingTheory.Huber.LocalizationTopology.Annulus
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Plus
 public import TauCeti.RingTheory.WittVector.Window.Subring
 import TauCeti.Topology.Algebra.UniformRing
@@ -108,25 +109,36 @@ variable (p ϖ) in
 `q = a / b` and `q' = a' / b'` in lowest terms. Over `windowDenominator p ϖ q q' = p ^ a [ϖ] ^ b'`
 they give the fractions `[ϖ] ^ b / p ^ a` and `p ^ a' / [ϖ] ^ b'`. -/
 noncomputable def windowNumerators (q q' : ℚ≥0) : Finset (𝕎 O) :=
-  open scoped Classical in {teichmuller p ϖ ^ (q.den + q'.den), (p : 𝕎 O) ^ (q.num + q'.num)}
+  annulusNumerators (teichmuller p ϖ) (p : 𝕎 O) q.num q.den q'.num q'.den
+
+/-- The numerators of a window are those of the annulus for `[ϖ]` and `p`. -/
+theorem windowNumerators_eq_annulusNumerators :
+    windowNumerators p ϖ q q' =
+      annulusNumerators (teichmuller p ϖ) (p : 𝕎 O) q.num q.den q'.num q'.den :=
+  (rfl)
 
 /-- The numerators of a window are `[ϖ] ^ (b + b')` and `p ^ (a + a')`. -/
 @[simp]
 theorem mem_windowNumerators_iff {t : 𝕎 O} :
     t ∈ windowNumerators p ϖ q q' ↔
-      t = teichmuller p ϖ ^ (q.den + q'.den) ∨ t = (p : 𝕎 O) ^ (q.num + q'.num) := by
-  simp [windowNumerators]
+      t = teichmuller p ϖ ^ (q.den + q'.den) ∨ t = (p : 𝕎 O) ^ (q.num + q'.num) :=
+  mem_annulusNumerators_iff
 
 variable (p ϖ) in
 /-- **The denominator `p ^ a [ϖ] ^ b'` of the window `{q ≤ κ ≤ q'}`**, for `q = a / b` and
 `q' = a' / b'` in lowest terms. -/
 noncomputable def windowDenominator (q q' : ℚ≥0) : 𝕎 O :=
-  (p : 𝕎 O) ^ q.num * teichmuller p ϖ ^ q'.den
+  annulusDenominator (teichmuller p ϖ) (p : 𝕎 O) q.num q'.den
+
+/-- The denominator of a window is that of the annulus for `[ϖ]` and `p`. -/
+theorem windowDenominator_eq_annulusDenominator :
+    windowDenominator p ϖ q q' = annulusDenominator (teichmuller p ϖ) (p : 𝕎 O) q.num q'.den :=
+  (rfl)
 
 /-- The denominator of a window is `p ^ a [ϖ] ^ b'`. -/
 theorem windowDenominator_def :
     windowDenominator p ϖ q q' = (p : 𝕎 O) ^ q.num * teichmuller p ϖ ^ q'.den :=
-  (rfl)
+  annulusDenominator_def
 
 variable {B : Type*} [CommRing B] [Algebra (_root_.WittVector p O) B]
   [IsLocalization.Away ((p : _root_.WittVector p O) * teichmuller p ϖ) B]
@@ -226,8 +238,7 @@ powers of `[ϖ]` and `p`. -/
 theorem isOpen_span_windowNumerators [TopologicalSpace (𝕎 O)]
     (hI : IsAdic (Ideal.span {(p : 𝕎 O), teichmuller p ϖ})) :
     IsOpen (Ideal.span (windowNumerators p ϖ q q' : Set (𝕎 O)) : Set (𝕎 O)) :=
-  hI.isOpen_of_pow_mem_of_pow_mem (Ideal.subset_span (mem_windowNumerators_iff.mpr (.inr rfl)))
-    (Ideal.subset_span (mem_windowNumerators_iff.mpr (.inl rfl)))
+  isOpen_span_annulusNumerators hI
 
 omit [IsLocalization.Away ((p : _root_.WittVector p O) * teichmuller p ϖ) B] in
 /-- **The window presentation satisfies the standing hypothesis** of the localisation topology,

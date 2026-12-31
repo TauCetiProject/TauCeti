@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Huber.LocalizationTopology.Annulus
 public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
@@ -380,13 +381,12 @@ variable (hpow hπ hc hr hs ϖ a b a' b')
 rational subset. Over `subintervalDenominator`, which is `π ^ a [ϖ] ^ b'`, they give the fractions
 `[ϖ] ^ b / π ^ a` and `π ^ a' / [ϖ] ^ b'`. -/
 noncomputable def subintervalNumerators : Finset B :=
-  open scoped Classical in
-  {τ[ϖ] ^ (b + b'), algebraMap O B π ^ (a + a')}
+  annulusNumerators τ[ϖ] (algebraMap O B π) a b a' b'
 
 /-- **The denominator `π ^ a [ϖ] ^ b'`** of the presentation of a subinterval as a rational
 subset. -/
 noncomputable def subintervalDenominator : B :=
-  algebraMap O B π ^ a * τ[ϖ] ^ b'
+  annulusDenominator τ[ϖ] (algebraMap O B π) a b'
 
 local notation "T" => subintervalNumerators hpow hπ hc hr hs ϖ a b a' b'
 local notation "s₀" => subintervalDenominator hpow hπ hc hr hs ϖ a b'
@@ -395,16 +395,17 @@ variable {hpow hπ hc hr hs ϖ a b a' b'}
 
 @[simp]
 theorem mem_subintervalNumerators_iff {t : B} :
-    t ∈ T ↔ t = τ[ϖ] ^ (b + b') ∨ t = algebraMap O B π ^ (a + a') := by
-  simp [subintervalNumerators]
+    t ∈ T ↔ t = τ[ϖ] ^ (b + b') ∨ t = algebraMap O B π ^ (a + a') :=
+  mem_annulusNumerators_iff
 
 /-- The denominator is `π ^ a [ϖ] ^ b'`. -/
 theorem subintervalDenominator_def : s₀ = algebraMap O B π ^ a * τ[ϖ] ^ b' :=
-  (rfl)
+  annulusDenominator_def
 
 /-- The denominator is already a unit of `B_[r,s]`. -/
-theorem isUnit_subintervalDenominator (hϖ : IsUnit ϖ) : IsUnit s₀ :=
-  ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow a).mul
+theorem isUnit_subintervalDenominator (hϖ : IsUnit ϖ) : IsUnit s₀ := by
+  rw [subintervalDenominator_def]
+  exact ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow a).mul
     ((isUnit_teichmuller_intervalRing hpow hπ hc hr hs hϖ).pow b')
 
 /-- The numerators generate the unit ideal, which is open. So the presentation satisfies the
