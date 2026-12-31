@@ -186,7 +186,7 @@ private theorem stdWord_append_cons_cons_swap (p q : List β) {a b : β} (hab : 
     refine ext_getElem (by simp [hlen']) fun k hk hk' => ?_
     rw [List.getElem_ofFn, Function.comp_apply, ← getD_eq_getElem w' a hk]
     exact (getD_append_swap p q a b a (i := i) (j := j) rfl rfl
-      ⟨k, hlen' ▸ hk⟩).trans (getD_eq_get _)
+      ⟨k, hlen' ▸ hk⟩).trans (getD_eq_get (l := w) a _)
   let s := w.stdWord
   have hs : s.length = w.length := length_stdWord w
   have h₀ : p.length < s.length := by omega
@@ -268,8 +268,6 @@ theorem knuthEquiv_stdWord {u v : List β} (h : KnuthEquiv u v) :
     simpa only [append_assoc, cons_append, nil_append] using
       (KnuthMove.xzy P Q' hXY hYZ).knuthEquiv
   | @yxz p q x y z hxy hyz =>
-    have e₁ : p ++ [y, x, z] ++ q = (p ++ [y]) ++ x :: z :: q := by simp
-    have e₂ : p ++ [y, z, x] ++ q = (p ++ [y]) ++ z :: x :: q := by simp
     obtain ⟨P, Q, X, Z, hP, h₁, h₂⟩ :=
       stdWord_append_cons_cons_swap (p ++ [y]) q (hxy.trans_le hyz).ne
     -- The prefix of the exchanged pair ends with the rank of the first letter.
