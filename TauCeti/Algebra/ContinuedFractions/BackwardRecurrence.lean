@@ -251,7 +251,7 @@ theorem tendsto_convs_contFrac_of_backward_of_tendsto_div
   have key {y : ℕ → K} {d : K}
       (hy : ∀ n, y (n + 1) * g (n + 1) + a (n + 2) * y n * g (n + 2) = d) :
       Tendsto (fun n => y n * g n) atTop (𝓝 d) := by
-    refine tendsto_of_tendsto_add_smul hr (tendsto_const_nhds.congr' (hne.mono fun n hn => ?_))
+    refine hr.tendsto_of_tendsto_add_smul (tendsto_const_nhds.congr' (hne.mono fun n hn => ?_))
     simp only [smul_eq_mul]
     rw [← hy n]
     field_simp

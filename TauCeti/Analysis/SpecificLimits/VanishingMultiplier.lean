@@ -16,7 +16,7 @@ converges to `c`, whatever its initial value. The point is that `x` is not assum
 
 ## Main results
 
-* `TauCeti.tendsto_of_tendsto_add_smul`: the convergence of `x`.
+* `Filter.Tendsto.tendsto_of_tendsto_add_smul`: the convergence of `x`.
 -/
 
 public section
@@ -24,7 +24,7 @@ public section
 open Filter
 open scoped Topology
 
-namespace TauCeti
+namespace Filter.Tendsto
 
 /-- If `x (n + 1) + r n • x n` tends to `c` and `r n` tends to `0`, then `x n` tends to `c`. -/
 theorem tendsto_of_tendsto_add_smul {R E : Type*} [PseudoMetricSpace R] [Zero R]
@@ -52,4 +52,4 @@ theorem tendsto_of_tendsto_add_smul {R E : Type*} [PseudoMetricSpace R] [Zero R]
       (hnorm n).trans (mul_le_mul_of_nonneg_left (hbound n hn) dist_nonneg)⟩
   · simpa using (hr.dist (tendsto_const_nhds (x := 0))).mul_const (max ‖x N‖ (2 * (‖c‖ + 1)))
 
-end TauCeti
+end Filter.Tendsto
