@@ -24,7 +24,7 @@ mapped to the basepoint (`TauCeti.BasedTopologicalSpace.toTopPair`). Relative in
 pair, such as the relative groups of a homology theory, are the reduced invariants of `X`.
 A map of pairs `(X, *) ⟶ (Y, *)` is the same as a based map
 (`TauCeti.BasedTopologicalSpace.fullyFaithfulToTopPair`), and homotopies relative to the basepoint
-give homotopies of pairs (`TauCeti.BasedTopologicalSpace.homotopic_toTopPair_map`).
+give homotopies of pairs (`ContinuousMap.HomotopicRel.toTopPair_map`).
 
 Adding a disjoint basepoint to a space `X` gives the based space `X₊ = * ⊔ X`
 (`TauCeti.BasedTopologicalSpace.addBasepoint`), the coproduct of the point and `X`
