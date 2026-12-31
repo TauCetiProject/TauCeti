@@ -48,7 +48,8 @@ inclusion of a point, in which case `π'` is the projection of a fibre `π⁻¹(
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer
-  (1993), §9.3 (connections on fibred manifolds) and §9.6 (related connections).
+  (1993), §9.3 (connections on fibre bundles) and §9.5 (pullback of fibre bundles and their
+  connections).
 -/
 
 public section
