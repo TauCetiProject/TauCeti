@@ -23,8 +23,9 @@ on `E` may differ from the `ℓ^p` norm, so it is a mixed condition number.
 
 Its residual form (`ContinuousLinearMap.exists_norm_sub_mul_norm_le_cond_mul_norm_apply_sub_smul`)
 says that, for nonempty `ι`, for every vector `u` and scalar `μ` some `lam i` satisfies
-`‖lam i - μ‖ ‖u‖ ≤ ‖V‖ ‖V⁻¹‖ ‖A u - μ u‖`: for `u ≠ 0`, a residual which is small relative to `‖u‖`
-and to the condition number `‖V‖ ‖V⁻¹‖` places `μ` near an eigenvalue of `A`.
+`‖lam i - μ‖ ‖u‖ ≤ ‖V‖ ‖V⁻¹‖ ‖A u - μ u‖`: for `u ≠ 0`, some `lam i` lies within
+`‖V‖ ‖V⁻¹‖ ‖A u - μ u‖ / ‖u‖` of `μ`, so `μ` is near an eigenvalue of `A` when the relative
+residual `‖A u - μ u‖ / ‖u‖` is small compared with `(‖V‖ ‖V⁻¹‖)⁻¹`.
 Both follow from one observation. In the coordinates `c = V⁻¹ u`, the vector `V⁻¹ (A u - μ u)`
 has coordinates `(lam i - μ) c i`, so its `ℓ^p` norm is at least `minᵢ ‖lam i - μ‖ ‖c‖`. The
 only property of the `ℓ^p` norm used is its monotonicity in the moduli of the coordinates.

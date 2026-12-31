@@ -63,7 +63,7 @@ of integrals `∫₀^∞ f(t) h(xt) dt` (DLMF §2.5(ii)) and of the distribution
 
 * `TauCeti.mellinContAtZero_indicator_Ioc`, `TauCeti.mellinContAtTop_indicator_Ioi`: the
   continuations of the truncations `(Ioc 0 1).indicator f` and `(Ioi 1).indicator f` are those of
-  `f` with the complementary Mellin integral removed (DLMF 2.5.25, 2.5.27).
+  `f` with the complementary Mellin integral removed (rearrangements of DLMF 2.5.26, 2.5.28).
 * `TauCeti.mellinContAtZero_zero_eq_mellin`, `TauCeti.mellinContAtTop_zero_eq_mellin`: with no
   terms subtracted, each continuation is the Mellin integral split at `1`.
 * `TauCeti.mellinContAtZero_eq_mellin`, `TauCeti.mellinContAtTop_eq_mellin`: the continuations
@@ -141,8 +141,9 @@ theorem mellinContAtZero_def (f : ℝ → E) (a : ℕ → E) (α : ℕ → ℂ) 
         ∑ k ∈ Finset.range n, (z + α k)⁻¹ • a k + ∫ t : ℝ in Ioi 1, (t : ℂ) ^ (z - 1) • f t :=
   (rfl)
 
-/-- **DLMF 2.5.25.** The continuation of `𝓜f₁` through an expansion at `0+`, for the truncation
-`f₁ = (Ioc 0 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(1, ∞)` removed:
+/-- A rearrangement of DLMF 2.5.26: the continuation of `𝓜f₁` through an expansion at `0+`, for the
+truncation `f₁ = (Ioc 0 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(1, ∞)`
+removed:
 `∫₀¹ t^{z-1} (f(t) - ∑_{k<n} a_k t^{α_k}) dt + ∑_{k<n} a_k/(z + α_k)`. -/
 theorem mellinContAtZero_indicator_Ioc (f : ℝ → E) (a : ℕ → E) (α : ℕ → ℂ) (n : ℕ) (z : ℂ) :
     mellinContAtZero ((Ioc 0 1).indicator f) a α n z =
@@ -471,8 +472,9 @@ theorem mellinContAtTop_def (f : ℝ → E) (b : ℕ → E) (β : ℕ → ℂ) (
         ∑ k ∈ Finset.range n, (z - β k)⁻¹ • b k :=
   (rfl)
 
-/-- **DLMF 2.5.27.** The continuation of `𝓜f₂` through an expansion at `+∞`, for the truncation
-`f₂ = (Ioi 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(0, 1]` removed:
+/-- A rearrangement of DLMF 2.5.28: the continuation of `𝓜f₂` through an expansion at `+∞`, for the
+truncation `f₂ = (Ioi 1).indicator f`, is that of `𝓜f` with the Mellin integral over `(0, 1]`
+removed:
 `∫₁^∞ t^{z-1} (f(t) - ∑_{k<n} b_k t^{-β_k}) dt - ∑_{k<n} b_k/(z - β_k)`. -/
 theorem mellinContAtTop_indicator_Ioi (f : ℝ → E) (b : ℕ → E) (β : ℕ → ℂ) (n : ℕ) (z : ℂ) :
     mellinContAtTop ((Ioi 1).indicator f) b β n z =

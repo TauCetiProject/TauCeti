@@ -43,15 +43,15 @@ condition, the dimension of `WithLp p (M × M')` is the sum of the dimensions of
 Finally, it bundles the componentwise action of two continuous linear maps `f` and `g` on
 `WithLp p (α × β)` as a continuous linear map `f.withLpProdMap p g`, the continuous counterpart of
 Mathlib's `LinearIsometry.withLpProdMap`. For `p = 2` and inner product spaces this is the
-orthogonal block sum `f ⊕ g`. It is compatible with the algebraic operations on the pair
-`(f, g)` and continuous in it, its rank is the sum of the ranks of `f` and `g`, it is invertible
-exactly when `f` and `g` are, with the block sum of the inverses as its inverse, so the spectrum
-of a block sum of endomorphisms is the union of their spectra, it is compact when `f` and `g`
-are, and its operator norm is the larger of the two operator norms. The
-projections onto the factors and the inclusions of the factors are contractions, and fixing one
-coordinate embeds the other factor isometrically into `WithLp p (α × β)`, and as a closed subset
-when the fixed coordinate's factor is `T1`. The diagonal `{(x, x)}` of
-`WithLp p (M × M)` is a submodule, isomorphic to `M` through `x ↦ (x, x)`. A kernel on
+orthogonal block sum `f ⊕ g`. It is compatible with the algebraic operations on the pair `(f, g)`
+and continuous in it, its rank is the sum of the ranks of `f` and `g` when their ranges are free
+over a semiring satisfying the strong rank condition, it is invertible exactly when `f` and `g` are,
+with the block sum of the inverses as its inverse, so the spectrum of a block sum of endomorphisms
+is the union of their spectra, it is compact when `f` and `g` are, and its operator norm is the
+larger of the two operator norms. The projections onto the factors and the inclusions of the factors
+are contractions, and fixing one coordinate embeds the other factor isometrically into
+`WithLp p (α × β)`, and as a closed subset when the fixed coordinate's factor is `T1`. The diagonal
+`{(x, x)}` of `WithLp p (M × M)` is a submodule, isomorphic to `M` through `x ↦ (x, x)`. A kernel on
 `WithLp p (X × Y)` consisting of the pairs whose components lie in the ranges of two injective
 linear maps is identified with the product of their sources.
 
@@ -80,8 +80,8 @@ linear maps is identified with the product of their sources.
 * `WithLp.finrank_prod` — for finite free modules over a ring satisfying the strong rank condition,
   `WithLp p (M × M')` has dimension `finrank M + finrank M'`, hence at least two when both factors
   are nontrivial (`WithLp.two_le_finrank_prod`).
-* `ContinuousLinearMap.rank_withLpProdMap` — `rank (f ⊕ g) = rank f + rank g` when the ranges of `f`
-  and `g` are free.
+* `ContinuousLinearMap.rank_withLpProdMap` — `rank (f ⊕ g) = rank f + rank g` over a semiring
+  satisfying the strong rank condition, when the ranges of `f` and `g` are free.
 * `ContinuousLinearMap.halfOneAdd_withLpProdMap` — `(1 + f ⊕ g) / 2` is the block sum of the
   `(1 + f) / 2` and `(1 + g) / 2`.
 * `ContinuousLinearMap.finrank_range_withLpProdMap`,
@@ -488,7 +488,8 @@ theorem withLpProdMap_sub (f f' : α →L[𝕜] α') (g g' : β →L[𝕜] β') 
 
 end SeminormedRing
 
-/-- The rank of a block sum with free ranges is the sum of the ranks of the blocks. -/
+/-- Over a semiring satisfying the strong rank condition, the rank of a block sum with free ranges
+is the sum of the ranks of the blocks. -/
 theorem rank_withLpProdMap {p : ℝ≥0∞} {𝕜 α β : Type*} {α' : Type u} {β' : Type v}
     [Semiring 𝕜] [StrongRankCondition 𝕜] [TopologicalSpace α] [AddCommGroup α] [Module 𝕜 α]
     [TopologicalSpace β] [AddCommGroup β] [Module 𝕜 β]
