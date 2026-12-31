@@ -270,8 +270,8 @@ theorem exists_forall_mem_mul_rpow_le {K : Set G} (hK : IsCompact K) (N : ℝ) :
   · rw [abs_of_nonneg hN, ← Real.mul_rpow hC.le (H.nonneg x)]
     exact Real.rpow_le_rpow (H.nonneg _) hle hN
   · calc H (k * x) ^ N = C ^ (-N) * (C * H (k * x)) ^ N := by
-          rw [Real.mul_rpow hC.le (H.nonneg _), ← mul_assoc, ← Real.rpow_add hC, neg_add_cancel,
-            Real.rpow_zero, one_mul]
+          rw [Real.mul_rpow hC.le (H.nonneg _), ← mul_assoc, ← Real.rpow_add hC]
+          simp
       _ ≤ C ^ |N| * H x ^ N := by
           rw [abs_of_nonpos hN]
           gcongr ?_ * ?_

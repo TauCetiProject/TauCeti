@@ -407,8 +407,9 @@ theorem heckeOperator_eq_zero_of_infinite_support [IsCancelMulZero A] [Module.Is
   · exact Subsingleton.elim _ _
   obtain ⟨v, hv⟩ := exists_ne (0 : W)
   rw [heckeOperator_def]
-  refine finsum_of_infinite_support (hf.mono fun q hq h ↦ ρ.apply_ne_zero q.out hv ?_)
-  exact (smul_eq_zero_iff_right (mem_support.1 hq)).1 (LinearMap.congr_fun h v)
+  refine finsum_of_infinite_support (hf.mono fun q hq ↦ mem_support.2 fun h ↦ ?_)
+  have h' : f q.out • ρ q.out v = 0 := by simpa using LinearMap.congr_fun h v
+  exact ρ.apply_ne_zero q.out hv ((smul_eq_zero_iff_right (mem_support.1 hq)).1 h')
 
 /-- **The indicator of a set meeting infinitely many cosets.** If `S` is a union of left cosets
 of `K` (`S K ⊆ S`) meeting infinitely many of them, the Hecke operator of its indicator is `0`,

@@ -95,7 +95,8 @@ theorem cuspidal_le_of_cuspidalFunctions_le {κ : Type*} {N' : κ → Subgroup (
     [∀ i, DiscreteTopology (Γ.subgroupOf (N' i))] [∀ i, CompactSpace (N' i ⧸ Γ.subgroupOf (N' i))]
     (h : cuspidalFunctions I Γ N ≤ cuspidalFunctions I Γ N') :
     cuspidal I H Γ J r N ≤ cuspidal I H Γ J r N' :=
-  Submodule.comap_mono h
+  fun _ hf ↦ toLeftInvariant_mem_cuspidalFunctions_iff.1
+    (h (toLeftInvariant_mem_cuspidalFunctions_iff.2 hf))
 
 variable (I H Γ J r N) in
 /-- **The cuspidal functions form a closed subspace** of the functions of uniform moderate growth of

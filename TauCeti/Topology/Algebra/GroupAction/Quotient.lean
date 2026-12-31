@@ -678,11 +678,10 @@ theorem _root_.Subgroup.exists_isCompact_forall_exists_apply_mul_eq.{w} [Topolog
     (Γ := Γ.subgroupOf N)).mp inferInstance
   refine ⟨(↑) '' C, Subtype.coe_image_subset _ C, hC.image continuous_subtypeVal,
     fun {_ f} hinv n hn g ↦ ?_⟩
-  obtain ⟨γ, hγ, k, hk, hγk⟩ : (⟨n, hn⟩ : N) ∈ (Γ.subgroupOf N : Set N) * C := hΓC.ge (mem_univ _)
+  obtain ⟨γ, hγ, k, hk, hγk⟩ := mem_mul.1 (hΓC.ge (mem_univ (⟨n, hn⟩ : N)))
+  have hn' : (γ * k : G) = n := by rw [← Subgroup.coe_mul, hγk]
   refine ⟨k, mem_image_of_mem _ hk, ?_⟩
-  rw [← hinv γ ⟨Subgroup.mem_subgroupOf.mp hγ, γ.property⟩ (k * g), ← mul_assoc,
-    ← Subgroup.coe_mul]
-  exact congrArg (fun m : N ↦ f (m * g)) hγk.symm
+  rw [← hn', mul_assoc, hinv γ ⟨Subgroup.mem_subgroupOf.mp hγ, γ.property⟩]
 
 end QuotientGroup
 
