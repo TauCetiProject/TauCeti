@@ -103,18 +103,18 @@ theorem filteredBy.exists_epi (h : filteredBy V s M) (hm : ¬ IsZero M) :
   let e := hs.fIsKernel.conePointUniqueUpToIso (kernelIsKernel q)
   exact ⟨j, hj, hn, q, hs.epi_g, (filteredBy V s).prop_of_iso e hK⟩
 
-/-- The final nonzero factor has label `i` if, for every other possible label `j`,
-the nonzero factor `V j` maps nontrivially to a test object `L j` receiving only the zero
-map from the source. -/
+/-- The final nonzero factor has label `i` if each nonzero factor at another label `j`
+maps nontrivially to a test object `L j` receiving only the zero map from the source.
+Neither test is needed at zero factors. -/
 theorem filteredBy.exists_epi_of_hom_eq_zero (h : filteredBy V s M) (hm : ¬ IsZero M)
-    (i : I) {L : I → A} (hz : ∀ j ∈ s, i ≠ j → ∀ f : M ⟶ L j, f = 0)
+    (i : I) {L : I → A} (hz : ∀ j ∈ s, i ≠ j → ¬ IsZero (V j) → ∀ f : M ⟶ L j, f = 0)
     (hp : ∀ j ∈ s, i ≠ j → ¬ IsZero (V j) → ∃ p : V j ⟶ L j, p ≠ 0) :
     i ∈ s ∧ ¬ IsZero (V i) ∧ ∃ q : M ⟶ V i, Epi q ∧ filteredBy V s (kernel q) := by
   obtain ⟨j, hj, hn, q, hq, hk⟩ := h.exists_epi hm
   have hij : i = j := by
     by_contra hne
     obtain ⟨p, hp⟩ := hp j hj hne hn
-    exact hp ((comp_eq_zero_iff_of_epi q).mp (hz j hj hne (q ≫ p)))
+    exact hp ((comp_eq_zero_iff_of_epi q).mp (hz j hj hne hn (q ≫ p)))
   subst j
   exact ⟨hj, hn, q, hq, hk⟩
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Extensions
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
 /-!
 # Simple flags and support
@@ -16,11 +17,15 @@ The support condition tested by labelled projectives makes sense without a lengt
 bound. A finite flag by the allowed simples imposes precisely the additional
 condition of finite length. This lets one pass between support and presentations
 specified by simple flags.
+
+When the factors map to their labelled simples, a nonzero map from a covering
+projective detects a surjection onto the corresponding simple if its label is
+absent from the kernels.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti.LabelledCovers
 
@@ -42,6 +47,27 @@ theorem filteredBy_le_supportedOn_of_ker {W : I → ModuleCat.{v} R} {s t : Set 
   apply (D.supportedOn t).prop_X₂_of_exact (ShortComplex.exact_kernel b)
   · exact (D.supportedOn t).prop_of_iso (ModuleCat.kernelIsoKer b).symm hb
   · exact (D.supportedOn_simple_iff t j).mpr (hst hj)
+
+/-- If the kernels over the labelled simples exclude `i`, a nonzero map from `D.P i`
+to a filtered module forces the factor at `i` to surject onto its simple. -/
+theorem epi_of_filteredBy_of_ne_zero {W : I → ModuleCat.{v} R} {s : Set I}
+    {M : ModuleCat.{v} R} {i : I} (p : ∀ j, W j ⟶ D.L j)
+    (hs : ∀ j ∈ s, D.supportedOn {i}ᶜ (ModuleCat.of R (LinearMap.ker (p j).hom)))
+    (hf : filteredBy W s M) (u : D.P i ⟶ M) (hu : u ≠ 0) : Epi (p i) := by
+  apply epi_of_ne_zero_to_simple
+  intro hp
+  refine hu (hf.hom_eq_zero_of_tgt ?_ u)
+  intro X hX f
+  obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff W).mp hX
+  have hz : (f ≫ e.hom) ≫ p j = 0 := by
+    by_cases h : i = j
+    · subst j
+      rw [hp, comp_zero]
+    exact (D.supportedOn_iff {j} _).mp ((D.supportedOn_simple_iff {j} j).mpr rfl) i h _
+  obtain ⟨g, hg⟩ := KernelFork.IsLimit.lift' (ModuleCat.kernelIsLimit (p j)) (f ≫ e.hom) hz
+  have hg0 : g = 0 := (D.supportedOn_iff _ _).mp (hs j hj) i (by simp) g
+  apply (comp_eq_zero_iff_of_mono e.hom).mp
+  rw [← hg, hg0, zero_comp]
 
 /-- A finite flag by the simples labelled in `s` is equivalent to finite length
 and support on `s`. -/

@@ -86,13 +86,11 @@ theorem hom_eq_zero_of_hasFiniteFlag_quotients (i : I) {V : I → ModuleCat.{v} 
     (hs : ∀ j ∈ s, ¬ j ≤ i) (hp : ∀ j ∈ s, Projective (P j))
     (hq : ∀ j ∈ s, ∃ q : P j ⟶ V j, Epi q)
     (f : M ⟶ standardQuotient P i) : f = 0 := by
-  refine hM.hom_eq_zero ?_ f
-  intro Z hZ g
-  obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff V).mp hZ
-  obtain ⟨q, hq⟩ := hq j hj
+  refine hM.hom_eq_zero_of_quotients hq ?_ f
+  intro j hj
   have := hp j hj
-  exact (comp_eq_zero_iff_of_epi (q ≫ e.inv)).mp
-    (hom_standardQuotient_eq_zero P i j (hs j hj) _)
+  exact hom_standardQuotient_eq_zero P i j (hs j hj)
+
 /-- A flag by standards from `s` has no maps to a standard whose label lies
 above none of the labels in `s`. -/
 theorem hom_eq_zero_of_hasFiniteFlag_standardObjects {s : Set I} {M : ModuleCat.{v} R}

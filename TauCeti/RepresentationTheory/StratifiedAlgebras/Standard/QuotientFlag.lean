@@ -42,7 +42,7 @@ theorem exists_epi_of_filteredBy_standardQuotient (i : I) (hi : i ≤ i)
   have hn : ¬ IsZero (standardQuotient D.P i) :=
     fun hz ↦ (isZero_standardQuotient_iff D i).mp hz hi
   obtain ⟨hi, -, q, hq, hk⟩ := h.exists_epi_of_hom_eq_zero hn i (L := D.L)
-    (fun _ _ hne ↦ hom_standardQuotient_simple_eq_zero D i hne) (by
+    (fun _ _ hne _ ↦ hom_standardQuotient_simple_eq_zero D i hne) (by
       intro j hj hne hV
       obtain ⟨p, hp⟩ := hp j hj hne hV
       exact ⟨p, fun hz ↦ Simple.not_isZero _ (IsZero.of_epi_eq_zero p hz)⟩)

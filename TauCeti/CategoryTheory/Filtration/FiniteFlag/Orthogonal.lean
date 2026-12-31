@@ -40,6 +40,18 @@ lemma hasFiniteFlag.hom_eq_zero (hX : E.hasFiniteFlag P X)
   have hf := ih (S.f ≫ g)
   rw [← pair.g_desc g hf, h h₃ (pair.desc g hf), comp_zero]
 
+/-- If each allowed factor `W j` is a quotient of `P j`, it suffices to test vanishing
+of maps into `Y` on the objects `P j`. -/
+lemma hasFiniteFlag.hom_eq_zero_of_quotients {I : Type*} {P W : I → C} {s : Set I}
+    (hX : E.hasFiniteFlag (ObjectProperty.ofObjOn W s) X)
+    (hq : ∀ j ∈ s, ∃ q : P j ⟶ W j, Epi q)
+    (h : ∀ j ∈ s, ∀ f : P j ⟶ Y, f = 0) (f : X ⟶ Y) : f = 0 := by
+  refine hX.hom_eq_zero ?_ f
+  intro Z hZ g
+  obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff W).mp hZ
+  obtain ⟨q, hq⟩ := hq j hj
+  exact (comp_eq_zero_iff_of_epi (q ≫ e.inv)).mp (h j hj _)
+
 /-- If every morphism from `X` to an allowed factor vanishes, so does every morphism from `X` to an
 object admitting a flag by those factors. -/
 lemma hasFiniteFlag.hom_eq_zero_of_tgt (hY : E.hasFiniteFlag P Y)

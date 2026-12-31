@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Head
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.QuotientFlag
+import TauCeti.Algebra.Module.ProjectiveCover.Filtration
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
 /-!
@@ -58,39 +59,12 @@ theorem le_properStandardKernel_of_hasFiniteFlag (i : I)
     (k ≫ properStandardπ D i) hz
   have hr := supportedOn_jacobson_properStandard D i
   rw [← ker_properStandardHead] at hr
-  have hg0 : g = 0 := by
-    refine hk.hom_eq_zero ?_ g
-    intro X hX f
-    obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff W).mp hX
-    obtain ⟨q, hq⟩ := hq j hj
-    apply (comp_eq_zero_iff_of_epi (q ≫ e.inv)).mp
-    exact (D.supportedOn_iff _ _).mp hr j (hs j hj) _
+  have hg0 : g = 0 := hk.hom_eq_zero_of_quotients hq
+    (fun j hj ↦ (D.supportedOn_iff _ _).mp hr j (hs j hj)) g
   rw [← ker_properStandardπ, LinearMap.le_ker_iff_comp_subtype_eq_zero]
   have hzero : k ≫ properStandardπ D i = 0 := by rw [← hg, hg0, zero_comp]
   simpa only [ModuleCat.hom_comp, ModuleCat.hom_zero, k, ModuleCat.hom_ofHom] using
     congrArg ModuleCat.Hom.hom hzero
-
-/-- A flag within a stratum forces the candidate at the given label to map onto
-its simple, provided the kernels have strictly lower support. -/
-theorem epi_of_filteredBy_standardQuotient (i : I) (p : ∀ j, W j ⟶ D.L j)
-    (hs : ∀ j ∈ Set.Icc i i,
-      D.supportedOn (Set.Iio j) (ModuleCat.of R (LinearMap.ker (p j).hom)))
-    (hf : filteredBy W (Set.Icc i i) (standardQuotient D.P i)) : Epi (p i) := by
-  apply epi_of_ne_zero_to_simple
-  intro hp
-  obtain ⟨u, hu⟩ := D.exists_ne_zero_of_epi (standardHead D i le_rfl)
-  refine hu (hf.hom_eq_zero_of_tgt ?_ u)
-  intro X hX f
-  obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff W).mp hX
-  have hz : (f ≫ e.hom) ≫ p j = 0 := by
-    by_cases h : i = j
-    · subst j
-      rw [hp, comp_zero]
-    exact (D.supportedOn_iff {j} _).mp ((D.supportedOn_simple_iff {j} j).mpr rfl) i h _
-  obtain ⟨g, hg⟩ := KernelFork.IsLimit.lift' (ModuleCat.kernelIsLimit (p j)) (f ≫ e.hom) hz
-  have hg0 : g = 0 := (D.supportedOn_iff _ _).mp (hs j hj) i (not_lt_of_ge hj.2) _
-  apply (comp_eq_zero_iff_of_mono e.hom).mp
-  rw [← hg, hg0, zero_comp]
 
 /-- Recognize the proper standard at `i` using only the candidates in its stratum.
 Their kernels over the simples must have strictly lower support, and they must filter
@@ -99,9 +73,12 @@ theorem nonempty_iso_properStandard_of_filteredBy (i : I) (p : ∀ j, W j ⟶ D.
     (hs : ∀ j ∈ Set.Icc i i, D.supportedOn (Set.Iio j) (ModuleCat.of R (LinearMap.ker (p j).hom)))
     (hf : ∀ j ∈ Set.Icc i i, filteredBy W (Set.Icc j j) (standardQuotient D.P j)) :
     Nonempty (properStandard D i ≅ W i) := by
-  have hp (j : I) (hj : j ∈ Set.Icc i i) : Epi (p j) :=
-    epi_of_filteredBy_standardQuotient D j p
-      (fun k hk ↦ hs k (Set.Icc_subset_Icc hj.1 hj.2 hk)) (hf j hj)
+  have hp (j : I) (hj : j ∈ Set.Icc i i) : Epi (p j) := by
+    obtain ⟨u, hu⟩ := D.exists_ne_zero_of_epi (standardHead D j le_rfl)
+    refine D.epi_of_filteredBy_of_ne_zero p ?_ (hf j hj) u hu
+    intro k hk
+    exact (D.supportedOn_le_supportedOn_iff (Set.Iio k) _).mpr
+      (fun _ hl ↦ (lt_of_lt_of_le hl hk.2).ne) _ (hs k (Set.Icc_subset_Icc hj.1 hj.2 hk))
   have hquot (j : I) (hj : j ∈ Set.Icc i i) :=
     (exists_epi_of_filteredBy_standardQuotient D j le_rfl (hf j hj)
       (fun k hk _ _ ↦ ⟨p k, hp k (Set.Icc_subset_Icc hj.1 hj.2 hk)⟩)).2
