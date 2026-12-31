@@ -26,11 +26,11 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 # Finiteness of the derived invariants of a subgroup of one factor of a product
 
 Let `G` and `J` be topological groups, let `K` be a compact open subgroup of `G`, and let `N ≤ K` be
-an open subgroup that is normal in `K`. Then `K ⧸ N` is finite. This file shows that every finiteness condition that defines
-a Serre class of smooth representations of `J` passes from the derived `N`-invariants to the derived
-`K`-invariants of a complex `L` of smooth representations of `G × J`, if `RΓ(N, L)` is bounded
-below. For instance, if the cohomology representations of `RΓ(N, L)` are Noetherian as
-representations of `J`, then so are those of `RΓ(K, L)`.
+an open subgroup that is normal in `K`. Then `K ⧸ N` is finite. This file shows that every
+finiteness condition that defines a Serre class of smooth representations of `J` passes from the
+derived `N`-invariants to the derived `K`-invariants of a complex `L` of smooth representations of
+`G × J`, if `RΓ(N, L)` is bounded below. For instance, if the cohomology representations of
+`RΓ(N, L)` are Noetherian as representations of `J`, then so are those of `RΓ(K, L)`.
 
 The starting point is one smooth representation `V` of `G × J` and a subgroup `N` whose pro-order is
 invertible in the coefficient ring `A`; for a `p`-adic group and `p` invertible in `A`, every
@@ -117,7 +117,8 @@ private noncomputable def kerInvariantsFunctorSubgroupOfIso (hNK : N ≤ K) :
     -- The element `y` of `N × J` and its image `x` are the same element of `G × J`.
     let y : N.prod (⊤ : Subgroup J) := ⟨x.val.val, x.property⟩
     have hy : (N.prodTopSnd J : N.prod (⊤ : Subgroup J) →* J) y = 1 := by
-      simpa [y, TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype] using MonoidHom.mem_ker.1 hx
+      simpa [y, TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype] using
+        MonoidHom.mem_ker.1 hx
     exact ⟨y, MonoidHom.mem_ker.2 hy,
       Subtype.ext (Subtype.ext (coe_prodTopToSubgroupOf_apply hNK y))⟩
   asIso (kerInvariantsFunctorToRes.{max u v} A _ _ _ _ _)
@@ -193,10 +194,11 @@ private theorem homologyIn_rightDerivedFunctor_prodInvariantsFunctor_obj_of_hasU
     (prodInvariantsFunctor A N J)) _
     (fun n V hV ↦ prop_rightDerived_prodInvariantsFunctor_obj hNK hN hU P V hV n) a
     ((homologyIn_iff L).2 fun n ↦ P.prop_of_iso
-      ((prodInvariantsFunctor A N J).rightDerivedFunctorCompHomologyFunctorIso n |>.app L) ((homologyIn_iff _).1 hL n))
+      ((prodInvariantsFunctor A N J).rightDerivedFunctorCompHomologyFunctorIso n |>.app L)
+      ((homologyIn_iff _).1 hL n))
 
-/-- **Derived invariants of a complex modulo a Serre class.** Let `N ≤ K` be subgroups of `G`
-with `N` open in `G` and normal of finite index in `K`, and let `L` be a complex of smooth
+/-- **Derived invariants of a complex modulo a Serre class.** Let `N ≤ K` be subgroups of `G` with
+`N` open in `G` and normal of finite index in `K`, and let `L` be a complex of smooth
 representations of `G × J` for which `RΓ(N, L)` is bounded below. If the cohomology of `RΓ(N, L)` is
 in a Serre class `P` of smooth representations of `J`, then so is the cohomology of `RΓ(K, L)`.
 
@@ -257,12 +259,12 @@ theorem homologyIn_rightDerivedFunctor_prodInvariantsFunctor_obj
     homologyIn_rightDerivedFunctor_prodInvariantsFunctor_obj_of_hasUnitProOrder bot_le h1 hU P a
       ((homologyIn P).prop_of_iso eN hL)
 
-/-- **Finiteness of derived invariants at one level.** Let `N ≤ K` be open subgroups of `G` with
-`N` normal of finite index in `K`, and let `L` be a complex of smooth representations of `G × J`. Suppose that
-every open subgroup of `J` contains a member of a family `𝒦` of compact open subgroups of invertible
-pro-order in `A`, and that the permutation representations `A[J ⧸ U]` on the cosets of the members
-`U` of `𝒦` are Noetherian. If `RΓ(N, L)` is a compact object of the derived category of smooth
-representations of `J`, then every cohomology representation of `RΓ(K, L)` is a Noetherian
+/-- **Finiteness of derived invariants at one level.** Let `N ≤ K` be open subgroups of `G` with `N`
+normal of finite index in `K`, and let `L` be a complex of smooth representations of `G × J`.
+Suppose that every open subgroup of `J` contains a member of a family `𝒦` of compact open subgroups
+of invertible pro-order in `A`, and that the permutation representations `A[J ⧸ U]` on the cosets of
+the members `U` of `𝒦` are Noetherian. If `RΓ(N, L)` is a compact object of the derived category of
+smooth representations of `J`, then every cohomology representation of `RΓ(K, L)` is a Noetherian
 `A[J]`-module, and in particular finitely generated. -/
 theorem isNoetherian_homology_rightDerivedFunctor_prodInvariantsFunctor_obj_of_le
     [HasDerivedCategory.{w₁} (SmoothRep.{max u v} A (G × J))]
