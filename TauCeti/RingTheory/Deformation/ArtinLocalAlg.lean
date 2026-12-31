@@ -356,6 +356,8 @@ variable (Λ k) in
 /-- The algebra map underlying the augmentation morphism of the dual numbers is `a + bε ↦ a`. -/
 theorem forget_map_toResidue_dualNumbers_hom :
     ((forget Λ k).map (toResidue (dualNumbers Λ k))).hom = fstHom Λ k k :=
+  -- The first step is `forget_map`, by definition. After rewriting with it, the source and target
+  -- of the map are those in `toResidue_hom_left_hom` by definition only, so `rw` does not apply.
   (toResidue_hom_left_hom _).trans augmentation_dualNumbers
 
 variable (Λ k) in
@@ -364,8 +366,9 @@ variable (Λ k) in
 theorem isFirstOrderThickening_toResidue_dualNumbers :
     CommAlgCat.IsFirstOrderThickening ((forget Λ k).map (toResidue (dualNumbers Λ k)))
       (ε : k[ε]) where
+  -- The algebra underlying `dualNumbers Λ k` is `k[ε]`, and the map underlying a morphism is its
+  -- image under `forget Λ k`, by definition.
   surjective := toResidue_surjective _
-  -- The algebra underlying `dualNumbers Λ k` is `k[ε]`, by definition.
   map_eq_zero_iff r := (Eq.congr_left (AlgHom.congr_fun
     (forget_map_toResidue_dualNumbers_hom Λ k) r)).trans fst_eq_zero_iff_eps_dvd
   mul_self := eps_mul_eps

@@ -122,6 +122,7 @@ theorem isFlatToFirstOrder_twistLift_transport_obj_obj [hL : L.IsLinear fun R �
     (hM : IsFlatToFirstOrder he M.obj) :
     IsFlatToFirstOrder (C := ModuleCat.{u} (F.obj R ⊗[k] Λ)) he
       (((L.twistLift R).transport g).obj M).obj :=
+  -- The prescribed fibers over `R` are the strict character fibers, by definition.
   (L.isFlatToFirstOrder_transport_obj_obj (hL := hL) g hM).of_iso
     ((relativeDiscreteCentralCharacterModules.{u} (χ R p')).ι.mapIso
       ((L.twistLiftTransportIso g).app M).symm)
@@ -259,6 +260,8 @@ theorem twistTransportReductionIso_comp_hom_app {p'' : Γ.obj R} (g' : p' ⟶ p'
       (L.transportReductionIso h h₂ gg' hgg).hom.app M =
         (L.transportReductionIso h₁ h₁' g' hg').hom.app (((L.lift R).transport g).obj M) ≫
           (L.transportReductionIso h h' g hg).hom.app M := by
+    -- The prescribed fibers over `R` are the strict character fibers by definition only, so the
+    -- equations are composed as terms.
     refine (congrArg (P.map (((L.lift R).transportComp g g' gg' hgg').hom.app M) ≫ ·)
       (L.transportReductionIso_comp_hom_app h h' g hg h₂ g' gg' hgg' hg' M)).trans ?_
     exact (P.mapIso (((L.lift R).transportComp g g' gg' hgg').app M)).hom_inv_id_assoc _

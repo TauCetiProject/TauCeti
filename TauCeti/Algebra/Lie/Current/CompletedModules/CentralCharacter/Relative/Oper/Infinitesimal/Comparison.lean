@@ -143,6 +143,8 @@ theorem artinianOperGroupoid_map_toResidue_obj_eq_of_hom (f : p ⟶ q) :
 theorem gauge_artinianOperGroupoid_map_toResidue_map_hom (f : p ⟶ q) :
     IsomonodromyGroupoid.gauge (((artinianOperGroupoid K).map
       (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.map f.hom) = 1 := by
+  -- The values and maps of `artinianOperGroupoid` are those of the isomonodromy groupoids of opers,
+  -- by definition only, so the equations are composed as terms.
   refine (gauge_operTangentIsomonodromyGroupoidFunctor_map _ _).trans
     ((loopGroup_map_apply ..).trans (Eq.trans ?_
       (mem_loopTangentKer_iff.1 (InfinitesimalOperGroupoid.gauge_hom_mem f))))
@@ -157,6 +159,8 @@ theorem artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom (f : p ⟶ q) :
     ((artinianOperGroupoid K).map
         (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K))).toFunctor.map f.hom ≫
           eqToHom (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) = eqToHom rfl := by
+  -- The values of `artinianOperGroupoid` are the isomonodromy groupoids of opers, by definition
+  -- only, so the lemmas on gauge transformations are composed as terms.
   refine IsomonodromyGroupoid.hom_ext ((IsomonodromyGroupoid.gauge_comp _ _).trans ?_)
   rw [gauge_artinianOperGroupoid_map_toResidue_map_hom]
   exact (mul_one _).trans ((IsomonodromyGroupoid.gauge_eqToHom _).trans

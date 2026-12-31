@@ -250,6 +250,8 @@ theorem discreteReduction_hom_ext (f : R ⟶ S)
     (h : ∀ (s : S) (y : Y.obj), φ.hom.hom (moduleCatBaseChangeTmul Λ f s y) =
       ψ.hom.hom (moduleCatBaseChangeTmul Λ f s y)) : φ = ψ := by
   refine InducedCategory.hom_ext (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
+  -- By `discreteReduction_obj_obj` the reduction is the base change, regarded as a `Λ`-module. This
+  -- does not change the elements or their addition, by definition.
   exact moduleCatBaseChange_obj_inductionOn Λ f (N := Y.obj) x h fun x y hx hy ↦
     (map_add φ.hom.hom x y).trans ((congrArg₂ (· + ·) hx hy).trans (map_add ψ.hom.hom x y).symm)
 

@@ -177,6 +177,50 @@ theorem infinitesimalOperCocycleReductionIso_hom_app [Invertible (2 : K)]
     (FirstOrderCocycle.transportReductionIso_eq
       (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K)) _ _ f))
 
+/-- The isomorphism of the reductions sends `s ⊗ m` to `s ⊗ m`, where the first `m` is regarded as
+an element of the transport of `M`, which has the same elements as `M`. -/
+theorem infinitesimalOperCocycleReductionIso_hom_app_hom_hom_tmul [Invertible (2 : K)]
+    {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory)
+    (s : (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.residue K K))
+    (m : (((infinitesimalOperCocycle hΦ hΦs h).transport.{u} f).functor.obj M).obj) :
+    ((infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom.app M).hom.hom
+        (moduleCatBaseChangeTmul (R := (ArtinLocalAlg.forget K K).obj
+          (ArtinLocalAlg.dualNumbers K K)) (CompletedEnveloping Φ hΦ hΦs a)
+          ((ArtinLocalAlg.forget K K).map (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
+          s m) =
+      moduleCatBaseChangeTmul (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
+        (CompletedEnveloping Φ hΦ hΦs a)
+        ((ArtinLocalAlg.forget K K).map (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
+        s (N := M.obj) m := by
+  rw [infinitesimalOperCocycleReductionIso_eq]
+  -- This uses the identification of the coefficients.
+  exact FirstOrderCocycle.transportReductionIso_hom_app_hom_hom_tmul
+    (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
+    (infinitesimalOperCocycle hΦ hΦs h) _ f M s m
+
+/-- The inverse of the isomorphism of the reductions sends `s ⊗ m` to `s ⊗ m`. -/
+theorem infinitesimalOperCocycleReductionIso_inv_app_hom_hom_tmul [Invertible (2 : K)]
+    {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u}
+      (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory)
+    (s : (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.residue K K)) (m : M.obj) :
+    ((infinitesimalOperCocycleReductionIso hΦ hΦs h f).inv.app M).hom.hom
+        (moduleCatBaseChangeTmul (R := (ArtinLocalAlg.forget K K).obj
+          (ArtinLocalAlg.dualNumbers K K)) (CompletedEnveloping Φ hΦ hΦs a)
+          ((ArtinLocalAlg.forget K K).map (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
+          s (N := M.obj) m) =
+      moduleCatBaseChangeTmul (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
+        (CompletedEnveloping Φ hΦ hΦs a)
+        ((ArtinLocalAlg.forget K K).map (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
+        s (N := (((infinitesimalOperCocycle hΦ hΦs h).transport.{u} f).functor.obj M).obj) m := by
+  rw [infinitesimalOperCocycleReductionIso_eq]
+  -- This uses the identification of the coefficients.
+  exact FirstOrderCocycle.transportReductionIso_inv_app_hom_hom_tmul
+    (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
+    (infinitesimalOperCocycle hΦ hΦs h) _ f M s m
+
 namespace ArtinianLift
 
 /-! ### Transport along infinitesimal arrows and reduction -/
@@ -213,14 +257,15 @@ theorem infinitesimalTransportReductionIso_id_hom_app (p : InfinitesimalOperGrou
     (L.infinitesimalTransportReductionIso (𝟙 p)).hom.app M =
       (infinitesimalOperReduction hΦ hΦs h p).map
         ((L.infinitesimalRestriction.actionTransportId p).hom.app M) := by
+  -- The restriction of the lift is the pullback of the twisted lift over `dualNumbers K K`, and the
+  -- categories over `K[ε]` are those over `dualNumbers K K`, by definition only. So the equations
+  -- are composed as terms.
   have h₂ : (L.infinitesimalRestriction.actionTransportId p).hom.app M =
       ((L.val.twistLift (ArtinLocalAlg.dualNumbers K K)).transportId p.obj).hom.app M :=
     (congrArg (·.hom.app M) (L.infinitesimalRestriction.actionTransportId_eq_transportId p)).trans
       ((EquivariantGroupoidLift.pullback_transportId_hom_app
         (L.val.twistLift (ArtinLocalAlg.dualNumbers K K)) (infinitesimalOperInclusion K) p
           M).trans (Category.id_comp _))
-  -- The categories over `K[ε]` and those over `dualNumbers K K` agree by definition only, so the
-  -- equations are composed as terms.
   refine (congrArg (·.hom.app M) (L.infinitesimalTransportReductionIso_eq (𝟙 p))).trans ?_
   exact (L.val.twistTransportReductionIso_id_hom_app (R := ArtinLocalAlg.dualNumbers K K)
     (f := ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)) (p := p.obj) rfl M).trans
@@ -237,6 +282,8 @@ theorem infinitesimalTransportReductionIso_comp_hom_app (f : p ⟶ q) (g : q ⟶
       (L.infinitesimalTransportReductionIso g).hom.app
           ((L.infinitesimalRestriction.actionTransport f).obj M) ≫
         (L.infinitesimalTransportReductionIso f).hom.app M := by
+  -- The restriction of the lift is the pullback of the twisted lift, by definition only, so the
+  -- equations are composed as terms.
   have h₂ : (L.infinitesimalRestriction.actionTransportComp f g fg hfg).hom.app M =
       ((L.val.twistLift (ArtinLocalAlg.dualNumbers K K)).transportComp (p := p.obj) (q := q.obj)
         (r := r.obj) f.hom g.hom fg.hom (congrArg (·.hom) hfg)).hom.app M :=
@@ -247,8 +294,6 @@ theorem infinitesimalTransportReductionIso_comp_hom_app (f : p ⟶ q) (g : q ⟶
             (infinitesimalOperInclusion K) f g fg hfg))
   rw [infinitesimalTransportReductionIso_eq, infinitesimalTransportReductionIso_eq,
     infinitesimalTransportReductionIso_eq]
-  -- The restriction of the lift is the pullback of the twisted lift, by definition only, so the
-  -- equations are composed as terms.
   exact (congrArg (fun φ ↦ (infinitesimalOperReduction hΦ hΦs h r).map φ ≫ _) h₂).trans
       (L.val.twistTransportReductionIso_comp_hom_app (R := ArtinLocalAlg.dualNumbers K K)
         (f := ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)) (p := p.obj) (p' := q.obj)
@@ -462,8 +507,10 @@ theorem isCompatibleWithReductionAt_iff {f : p ⟶ q} : φ.IsCompatibleWithReduc
         (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory,
       (infinitesimalOperReduction hΦ hΦs h q).map ((firstOrderTransportIso φ f).hom.app M) ≫
           (infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom.app M =
-        (L.infinitesimalTransportReductionIso f).hom.app M :=
-  ⟨fun H M ↦ congrArg (·.hom.app M) H, fun H ↦ Iso.ext (NatTrans.ext (funext H))⟩
+        (L.infinitesimalTransportReductionIso f).hom.app M := by
+  rw [IsCompatibleWithReductionAt, Iso.ext_iff, NatTrans.ext_iff, funext_iff]
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app]
 
 /-- Every comparison is compatible with reduction at the identities. -/
 theorem isCompatibleWithReductionAt_id (p : InfinitesimalOperGroupoid K K) :
@@ -528,8 +575,8 @@ theorem comp {f : p ⟶ q} {g : q ⟶ r}
     (infinitesimalOperCocycleReductionIso hΦ hΦs h (f ≫ g)).hom M
     (firstOrderTransportIso_transportComp_hom_app φ f g (f ≫ g) rfl M) hc
   rw [φ.isCompatibleWithReductionAt_iff.1 hf M, φ.isCompatibleWithReductionAt_iff.1 hg _] at key
-  refine (P.mapIso ((L.infinitesimalRestriction.actionTransportComp f g (f ≫ g) rfl).app
-    M)).cancel_iso_hom_left _ _ |>.1 ?_
+  refine (cancel_epi (P.map
+    ((L.infinitesimalRestriction.actionTransportComp f g (f ≫ g) rfl).hom.app M))).1 ?_
   exact key.trans (L.infinitesimalTransportReductionIso_comp_hom_app f g (f ≫ g) rfl M).symm
 
 /-- **The sum formula.** Let the comparison `φ` be compatible with reduction at `f`, and let `D` be
@@ -632,6 +679,7 @@ theorem infinitesimalTransportExtClass_eq_extClass_of_iso_moduleCatBaseChange
     exact (ArtinLocalAlg.forget K K).map_id _
   refine (hf.infinitesimalTransportExtClass_eq_add_extClass_of_isInfinitesimalArrowLift
     hD hM θ).trans ?_
+  -- This uses the identification of the coefficients.
   exact (congrArg (· + _) ((ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K
     ).deformationClass_eq_zero_of_iso_moduleCatBaseChange hs hM θ i)).trans (zero_add _)
 
@@ -653,6 +701,7 @@ over all Artinian coefficients, with a first-order comparison which is compatibl
 modulo `ε`. The restriction to coefficients of jets and the value at the point are those of the
 underlying lift, `TauCeti.CurrentAlgebra.ArtinianLift.toJetLift` and
 `TauCeti.CurrentAlgebra.ArtinianLift.toPointLift`. No second-order data are included. -/
+@[ext]
 structure ArtinianOperFirstOrderRefinement where
   /-- The underlying relative lift. -/
   lift : ArtinianOperLift hΦ hΦs h

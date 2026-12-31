@@ -190,6 +190,14 @@ theorem transportReductionIso_hom_app_hom_hom_tmul {p q : Γ} (g : p ⟶ q)
   rw [transportReductionIso_eq]
   exact firstOrderTransportReductionIso_hom_app_hom_hom_tmul he hfe _ _ M s m
 
+/-- The inverse of the isomorphism of the reductions sends `s ⊗ m` to `s ⊗ m`. -/
+theorem transportReductionIso_inv_app_hom_hom_tmul {p q : Γ} (g : p ⟶ q)
+    (M : (relativeDiscreteCentralCharacterModules.{u} (χ p)).FullSubcategory) (s : S) (m : M.obj) :
+    ((D.transportReductionIso hfe g).inv.app M).hom.hom (moduleCatBaseChangeTmul Λ f s m) =
+      moduleCatBaseChangeTmul Λ f s (N := ((D.transport.{u} g).functor.obj M).obj) m := by
+  rw [transportReductionIso_eq]
+  exact firstOrderTransportReductionIso_inv_app_hom_hom_tmul he hfe _ _ M s m
+
 /-- At an identity, the isomorphism of the reductions is the reduction of the unit isomorphism of
 transport. -/
 theorem transportReductionIso_id_hom_app (p : Γ)
