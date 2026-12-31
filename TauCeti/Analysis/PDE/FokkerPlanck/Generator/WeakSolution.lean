@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.MemLpLoc.Convolution
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Weak solutions of the resolvent equation of overdamped Langevin dynamics
@@ -369,13 +370,11 @@ theorem ae_eq_zero_of_forall_integral_sub_mul_gibbsGenerator_eq_zero
     refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity) (hg2.const_mul _)
       (.of_forall fun x ↦ ?_)
     exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (hψd k x) 2) (sq_nonneg _)
-  have hlhs : Tendsto (fun k ↦ ∫ x, ψ k x ^ 2 * g x ^ 2 ∂ν) atTop (𝓝 (∫ x, g x ^ 2 ∂ν)) := by
-    refine tendsto_integral_of_dominated_convergence (fun x ↦ g x ^ 2)
-      (fun k ↦ ((hψ k).continuous.pow 2).aestronglyMeasurable.mul hg2.aestronglyMeasurable) hg2
-      (fun k ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)
-    · rw [Real.norm_of_nonneg (by positivity)]
-      exact mul_le_of_le_one_left (sq_nonneg _) (pow_le_one₀ (hψ01 k x).1 (hψ01 k x).2)
-    · exact tendsto_const_nhds.congr' ((hψ1 x).mono fun k hk ↦ by simp [hk])
+  have hlhs : Tendsto (fun k ↦ ∫ x, ψ k x ^ 2 * g x ^ 2 ∂ν) atTop (𝓝 (∫ x, g x ^ 2 ∂ν)) :=
+    tendsto_integral_mul_of_bounded_cutoff hg2
+      (fun k ↦ ((hψ k).continuous.pow 2).aestronglyMeasurable)
+      (fun k x ↦ (abs_of_nonneg (sq_nonneg _)).trans_le (pow_le_one₀ (hψ01 k x).1 (hψ01 k x).2))
+      fun x ↦ tendsto_const_nhds.congr' ((hψ1 x).mono fun k hk ↦ by simp [hk])
   have hrhs : Tendsto (fun k : ℕ ↦ 2 * t * ((c / (k + 1)) ^ 2 * ∫ x, g x ^ 2 ∂ν)) atTop (𝓝 0) := by
     have h0 : Tendsto (fun k : ℕ ↦ c / ((k : ℝ) + 1)) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)

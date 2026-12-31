@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.PDE.FokkerPlanck.Generator.WeakSolution
 import TauCeti.MeasureTheory.Function.L2Space.Dense
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
 import TauCeti.Topology.Algebra.Support.Prod
@@ -138,17 +139,13 @@ private theorem integral_mul_integral_eq_zero_of_forall_integral_eq_zero
   obtain ⟨ψ, _, -, hψ, hψ1⟩ := exists_expanding_cutoff (E := F)
   have hlim1 : Tendsto (fun k ↦ ∫ z, v z.1 * ψ k z.2 * g z ∂π.prod ρ) atTop
       (𝓝 (∫ z, v z.1 * g z ∂π.prod ρ)) := by
-    refine tendsto_integral_of_dominated_convergence (fun z ↦ ‖v z.1 * g z‖) (fun k ↦ ?_)
-      hvg.norm (fun k ↦ .of_forall fun z ↦ ?_) (.of_forall fun z ↦ ?_)
-    · exact ((hv.continuous.comp continuous_fst).mul
-        ((hψ k).1.continuous.comp continuous_snd)).aestronglyMeasurable.mul hg.aestronglyMeasurable
-    · rw [mul_right_comm, norm_mul]
-      exact mul_le_of_le_one_right (norm_nonneg _) ((hψ k).2.2 z.2).1
-    · simpa using ((hψ1 z.2).const_mul (v z.1)).mul_const (g z)
+    simpa only [mul_assoc, mul_left_comm] using tendsto_integral_mul_of_bounded_cutoff
+      (χ := fun k z ↦ ψ k z.2) hvg
+      (fun k ↦ ((hψ k).1.continuous.comp continuous_snd).aestronglyMeasurable)
+      (fun k z ↦ ((hψ k).2.2 z.2).1) fun z ↦ hψ1 z.2
   have hlim2 : Tendsto (fun k ↦ ∫ y, ψ k y ∂ρ) atTop (𝓝 (ρ.real univ)) := by
-    simpa using tendsto_integral_of_dominated_convergence (μ := ρ) (f := fun _ ↦ (1 : ℝ))
-      (fun _ ↦ 1) (fun k ↦ (hψ k).1.continuous.aestronglyMeasurable) (integrable_const _)
-      (fun k ↦ .of_forall fun y ↦ ((hψ k).2.2 y).1) (.of_forall hψ1)
+    simpa using tendsto_integral_mul_of_bounded_cutoff (integrable_const (μ := ρ) (1 : ℝ))
+      (fun k ↦ (hψ k).1.continuous.aestronglyMeasurable) (fun k y ↦ ((hψ k).2.2 y).1) hψ1
   have hlim := tendsto_nhds_unique hlim1 (((hlim2.const_mul t).mul_const _).congr fun k ↦
     (integral_mul_mul_eq_of_forall_integral_eq_zero hV hg h hv hvc (hψ k).1 (hψ k).2.1).symm)
   have hG := hg.integral_prod_left one_le_two
