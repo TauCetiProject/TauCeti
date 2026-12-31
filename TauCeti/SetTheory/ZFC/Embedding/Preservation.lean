@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.SetTheory.LevyHierarchy.Elementary
 public import TauCeti.ModelTheory.SetTheory.Function
 import TauCeti.ModelTheory.SetTheory.Absolute
+import TauCeti.SetTheory.ZFC.Ordinal
 
 /-!
 # Preservation by Σ₀-elementary maps of transitive classes
@@ -32,14 +33,7 @@ open BoundedFormula ZFSet
 variable {M N : ZFClass.{u}} {j : M → N} {n : ℕ}
     (hj : IsSigmaElementary n j) (hM : M.IsTransitive) (hN : N.IsTransitive)
 
-include hj
-
-/-- Membership between images is equivalent to membership between the original sets. -/
-theorem mem_iff (x y : M) : (j x : ZFSet) ∈ (j y : ZFSet) ↔ (x : ZFSet) ∈ (y : ZFSet) := by
-  simpa only [ZFClass.relMap_mem, Matrix.cons_val_zero, Matrix.cons_val_one] using
-    hj.relMap_mem_iff x y
-
-include hM hN
+include hj hM hN
 
 /-- The empty set is fixed. -/
 theorem eq_empty_iff (x : M) :
@@ -169,11 +163,11 @@ theorem toZFSet_mapOrdinal (a : {a : Ordinal.{u} // a.toZFSet ∈ M}) :
   exact congrArg Subtype.val (Ordinal.toZFSetIso.apply_symm_apply b)
 
 /-- The action on ordinals is strictly increasing. -/
-theorem strictMono_mapOrdinal : StrictMono (hj.mapOrdinal hM hN) := by
+theorem mapOrdinal_strictMono : StrictMono (hj.mapOrdinal hM hN) := by
   intro a b hab
   rw [← Ordinal.toZFSet_mem_toZFSet_iff, hj.toZFSet_mapOrdinal hM hN,
     hj.toZFSet_mapOrdinal hM hN, hj.mem_iff]
-  exact Ordinal.toZFSet_mem_toZFSet_iff.2 hab
+  exact Ordinal.toZFSet_mem_toZFSet_iff.2 (Subtype.coe_lt_coe.mpr hab)
 
 /-- No ordinal moves down. -/
 theorem le_mapOrdinal (a : {a : Ordinal.{u} // a.toZFSet ∈ M}) :
@@ -183,7 +177,8 @@ theorem le_mapOrdinal (a : {a : Ordinal.{u} // a.toZFSet ∈ M}) :
     by_contra! h
     let b : {a : Ordinal.{u} // a.toZFSet ∈ M} :=
       ⟨hj.mapOrdinal hM hN a, hM.isLowerSet_ordinals h.le a.prop⟩
-    exact (hj.strictMono_mapOrdinal hM hN (show b < a from h)).not_ge (ih b h)
+    have hba : b < a := Subtype.coe_lt_coe.mp h
+    exact (hj.mapOrdinal_strictMono hM hN hba).not_ge (ih b hba)
 
 /-- Every natural number in the source is fixed, even if ω is absent. -/
 theorem map_natCast (k : ℕ) (hk : (k : Ordinal.{u}).toZFSet ∈ M) :
@@ -200,6 +195,22 @@ theorem map_natCast (k : ℕ) (hk : (k : Ordinal.{u}).toZFSet ∈ M) :
     exact ((hj.eq_insert_self_iff hM hN ⟨_, hk'⟩ ⟨_, hk⟩).2 hs).trans
       (by rw [ih hk', hs])
 
+/-- The ordinal action fixes each natural number belonging to the source. -/
+@[simp]
+theorem mapOrdinal_natCast (k : ℕ) (hk : (k : Ordinal.{u}).toZFSet ∈ M) :
+    hj.mapOrdinal hM hN ⟨k, hk⟩ = k := by
+  apply Ordinal.toZFSet_injective
+  rw [hj.toZFSet_mapOrdinal hM hN, hj.map_natCast hM hN k hk]
+
+/-- The ordinal action fixes ω when it belongs to the source. -/
+@[simp]
+theorem mapOrdinal_omega0 (hω : Ordinal.omega0.{u}.toZFSet ∈ M) :
+    hj.mapOrdinal hM hN ⟨Ordinal.omega0, hω⟩ = Ordinal.omega0 := by
+  apply Ordinal.toZFSet_injective
+  rw [hj.toZFSet_mapOrdinal hM hN]
+  exact ((hj.eq_omega_iff hM hN ⟨_, hω⟩).2 Ordinal.toZFSet_omega0).trans
+    Ordinal.toZFSet_omega0.symm
+
 omit hM in
 /-- For a finite set, the members of its image are exactly the images of its members in M. -/
 theorem mem_iff_of_finite (x : M) (hx : ((x : ZFSet) : Set ZFSet).Finite) (z : ZFSet.{u}) :
@@ -208,17 +219,15 @@ theorem mem_iff_of_finite (x : M) (hx : ((x : ZFSet) : Set ZFSet).Finite) (z : Z
   -- Name all members by free variables, avoiding any assumption that M contains sublists.
   let s := (hx.preimage (f := (Subtype.val : M → ZFSet)) Subtype.val_injective.injOn).toFinset
   let atom : M → Language.set.BoundedFormula M 1 := fun y ↦ &0 =' var (Sum.inl y)
-  let φ := ((s.toList.map atom).foldr (· ⊔ ·) ⊥).allMem (var (Sum.inl x))
+  let φ := (BoundedFormula.iSup fun y : s ↦ atom y.val).allMem (var (Sum.inl x))
   have hφ : φ.IsDeltaZero := by
     apply IsDeltaZero.allMem
-    induction s.toList with
-    | nil => exact isDeltaZero_bot
-    | cons y l ih => exact (isDeltaZero_equal _ _).sup ih
+    exact (IsQF.iSup fun _ ↦ (IsAtomic.equal _ _).isQF).isDeltaZero
   have meaning {C : ZFClass.{u}} (v : M → C) :
       Formula.Realize φ v ↔ ∀ a : C, (a : ZFSet) ∈ (v x : ZFSet) →
         ∃ y : M, (y : ZFSet) ∈ (x : ZFSet) ∧ a = v y := by
     simp [Formula.Realize, φ, realize_allMem, ZFClass.relMap_mem,
-      realize_foldr_sup, atom, s, Fin.snoc]
+      realize_iSup, atom, s, Fin.snoc]
   constructor
   · intro hz
     have h := (hj.mono n.zero_le).realize_iff (v := id) (.zero hφ)
