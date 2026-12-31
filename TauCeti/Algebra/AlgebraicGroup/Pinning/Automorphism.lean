@@ -42,6 +42,8 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
   roots.
 * `TauCeti.Pinning.dualCotangentMap_rootVector`: the differential of a pinned automorphism
   permutes the simple root vectors.
+* `TauCeti.Pinning.characterAction_injective_of_comapOfIso_injective`: the action on characters is
+  faithful if automorphisms are determined by the pinning to which they transport `P`.
 * `TauCeti.Pinning.characterAction_injective`: over a domain of characteristic zero, a pinned
   automorphism is determined by its action on characters.
 
@@ -158,13 +160,21 @@ theorem dualCotangentMap_rootVector (σ : P.pinnedAut)
       (by rw [AddEquiv.apply_symm_apply]; exact β.property))
   rwa [comapOfIso_rootVector, reindex_rootVector] at h
 
+/-- If an automorphism is determined by the pinning to which it transports `P`, then a pinned
+automorphism is determined by its action on the characters of the split maximal torus. -/
+theorem characterAction_injective_of_comapOfIso_injective {H : CommHopfAlgCat.{u} R}
+    [Algebra.Smooth R H] (P : Pinning R H r)
+    (hP : Function.Injective fun e : H ≅ H ↦ P.comapOfIso e) :
+    Function.Injective P.characterAction := by
+  intro σ τ h
+  refine Subtype.ext (Aut.isoEquiv.injective (hP ?_))
+  exact (P.comapOfIso_eq_reindex_characterAction σ).trans
+    (h ▸ (P.comapOfIso_eq_reindex_characterAction τ).symm)
+
 /-- **A pinned automorphism is determined by its action on the characters of the split maximal
 torus**, over a domain of characteristic zero. -/
 theorem characterAction_injective [IsDomain R] [CharZero R] :
-    Function.Injective P.characterAction := by
-  intro σ τ h
-  refine Subtype.ext (Aut.isoEquiv.injective (P.comapOfIso_injective ?_))
-  exact (P.comapOfIso_eq_reindex_characterAction σ).trans
-    (h ▸ (P.comapOfIso_eq_reindex_characterAction τ).symm)
+    Function.Injective P.characterAction :=
+  P.characterAction_injective_of_comapOfIso_injective P.comapOfIso_injective
 
 end TauCeti.Pinning

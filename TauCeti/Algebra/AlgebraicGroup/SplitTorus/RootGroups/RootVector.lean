@@ -29,6 +29,10 @@ expresses `H_i` through root vectors and one conjugate of a root vector.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootVector`: the root vector `X_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.coe_rootSpaceEquiv_apply`: the equivalence `rootSpaceEquiv`
   in terms of `X_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_mem`:
+  the root vector `X_i` belongs to the root space of `α_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.cotangentLinearEquiv_symm_rootVector_apply_cotangentMap`:
+  the value of `X_i` at a function on `G` is the linear coefficient of its restriction along `x_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
 * `TauCeti.SplitMaximalTorus.RootGroups.adDerivation_opposite_rootPoints_rootVector`: the adjoint
@@ -104,6 +108,15 @@ theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : 
     (h : ∀ x ∈ B, (D.rootHom i).hom x = 0) : D.rootVector i ∈ B.lieSubalgebra :=
   HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero h _
 
+/-- The linear coefficient of a function at `x_i` is the value of the root vector `X_i` at it. -/
+@[simp]
+theorem cotangentLinearEquiv_symm_rootVector_apply_cotangentMap (i : ι) (a : H) :
+    Derivation.cotangentLinearEquiv.symm (D.rootVector i) (Bialgebra.cotangentMap R H a) =
+      coeff R 1 ((D.rootHom i).hom a) := by
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+    rootVector_def, algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
+    smul_eq_mul, mul_one, BialgHom.coe_toAlgHom]
+
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
 /-- The trivialization `rootSpaceEquiv` of the root space of `α_i` sends `c` to `c X_i`. The
@@ -117,6 +130,15 @@ theorem coe_rootSpaceEquiv_apply (i : ι) (c : R) :
   rw [← h, Submodule.coe_smul, coe_rootSpaceEquiv_apply_eq_dualCotangentMap, rootVector_def,
     Derivation.dualCotangentMap_cotangentLinearEquiv_symm]
 
+/-- The root vector `X_i` belongs to the root space of `α_i`. The attribute is `simp↓` as for
+`coe_rootSpaceEquiv_apply`. -/
+@[simp↓]
+theorem cotangentLinearEquiv_symm_rootVector_mem (i : ι) :
+    Derivation.cotangentLinearEquiv.symm (D.rootVector i) ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)) := by
+  have h := (D.rootSpaceEquiv i 1).property
+  rwa [coe_rootSpaceEquiv_apply, one_smul] at h
+
 /-- **The root space of `α_i` lies in `Lie B` exactly when `X_i` does.** -/
 theorem forall_mem_lieSubalgebra_iff (B : HopfIdeal R H) (i : ι) :
     (∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)),
@@ -124,8 +146,8 @@ theorem forall_mem_lieSubalgebra_iff (B : HopfIdeal R H) (i : ι) :
       D.rootVector i ∈ B.lieSubalgebra := by
   constructor
   · intro h
-    have h1 := h _ (D.rootSpaceEquiv i 1).property
-    rwa [coe_rootSpaceEquiv_apply, one_smul, LinearEquiv.apply_symm_apply] at h1
+    simpa only [LinearEquiv.apply_symm_apply] using
+      h _ (D.cotangentLinearEquiv_symm_rootVector_mem i)
   · intro h x hx
     obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨x, hx⟩
     have hx' : x = c • Derivation.cotangentLinearEquiv.symm (D.rootVector i) :=
