@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.DetRatio
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.BilinearForm
 
 /-!
@@ -60,8 +61,10 @@ This comparison allows arbitrary, independent choices of the two orientations.
   compatibility with chart volume densities.
 * `Bundle.ContMDiffRiemannianMetric.riemannianVolume_eq_map_withDensity_relativeVolumeDensity`
   and its integral counterpart: `dV_{g'} = J dV_g`.
+* `Bundle.ContMDiffRiemannianMetric.riemannianVolume_eq_setLIntegral_relativeVolumeDensity`: the
+  volume of any set for `g'` is the integral of `J` over that set for `g`.
 * `Bundle.ContMDiffRiemannianMetric.riemannianVolume_real_eq_setIntegral_relativeVolumeDensity`:
-  the real volume of a measurable set for `g'` is the integral of `J` over that set for `g`.
+  the real volume of a set for `g'` is the integral of `J` over that set for `g`.
 * `Bundle.ContMDiffRiemannianMetric.riemannianTotalVolume_eq_integral_relativeVolumeDensity`:
   on a compact manifold,
   `Vol(g') = ∫ J dV_g`.
@@ -539,42 +542,62 @@ theorem integral_riemannianVolume_eq_integral_relativeVolumeDensity_smul {F : Ty
   simp only [ENNReal.toReal_ofReal (relativeVolumeDensity_nonneg g g' _)]
 
 variable (g g') in
-/-- The real volume of a measurable set for the metric `g'` is the integral of its relative
+/-- Integration over a set against the volume of `g'` equals integration over that set against
+the volume of `g`, with the integrand scaled by the relative volume density. -/
+theorem setIntegral_riemannianVolume_eq_setIntegral_relativeVolumeDensity_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (S : Set M) (φ : M → F) :
+    ∫ x in WithMetric.ofWithMetric ⁻¹' S, φ x.ofWithMetric ∂riemannianVolume I (WithMetric g') =
+      ∫ x in WithMetric.ofWithMetric ⁻¹' S,
+        relativeVolumeDensity g g' x.ofWithMetric • φ x.ofWithMetric
+        ∂riemannianVolume I (WithMetric g) := by
+  have : SecondCountableTopology H := I.isClosedEmbedding.isEmbedding.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof H (WithMetric g)
+  let e := WithMetric.measurableEmbedding_toWithMetric_ofWithMetric g g'
+  rw [riemannianVolume_eq_map_withDensity_relativeVolumeDensity g g', e.restrict_map,
+    e.integral_map, restrict_withDensity',
+    integral_withDensity_eq_integral_toReal_smul measurable_ofReal_relativeVolumeDensity
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [preimage_preimage, ENNReal.toReal_ofReal (relativeVolumeDensity_nonneg g g' _)]
+
+variable (g g') in
+/-- The volume of a set, measurable or not, for the metric `g'` is the integral of its relative
 volume density over the set for the reference metric `g`. -/
-theorem riemannianVolume_real_eq_setIntegral_relativeVolumeDensity
-    [MeasurableSpace M] [BorelSpace M] {S : Set M}
-    (hS : MeasurableSet S) :
+theorem riemannianVolume_eq_setLIntegral_relativeVolumeDensity (S : Set M) :
+    riemannianVolume I (WithMetric g') (WithMetric.ofWithMetric ⁻¹' S) =
+      ∫⁻ x in WithMetric.ofWithMetric ⁻¹' S,
+        ENNReal.ofReal (relativeVolumeDensity g g' x.ofWithMetric)
+          ∂riemannianVolume I (WithMetric g) := by
+  -- The volume of `g` is σ-finite, so the density formula holds for sets that are not measurable.
+  have : SecondCountableTopology H := I.isClosedEmbedding.isEmbedding.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof H (WithMetric g)
+  rw [riemannianVolume_eq_map_withDensity_relativeVolumeDensity g g',
+    (WithMetric.measurableEmbedding_toWithMetric_ofWithMetric g g').map_apply, withDensity_apply',
+    preimage_preimage]
+
+variable (g g') in
+/-- Metrics with the same pointwise inner products induce the same volume measure on `M`. -/
+theorem map_riemannianVolume_eq_of_inner_eq [MeasurableSpace M] [BorelSpace M]
+    (h : ∀ x, g.inner x = g'.inner x) :
+    (riemannianVolume I (WithMetric g)).map WithMetric.ofWithMetric =
+      (riemannianVolume I (WithMetric g')).map WithMetric.ofWithMetric := by
+  ext A hA
+  have hJ (x : M) : g'.relativeVolumeDensity g x = 1 :=
+    (g'.relativeVolumeDensity_congr g rfl (h x)).trans (g'.relativeVolumeDensity_self x)
+  rw [Measure.map_apply WithMetric.continuous_ofWithMetric.measurable hA,
+    Measure.map_apply WithMetric.continuous_ofWithMetric.measurable hA,
+    g'.riemannianVolume_eq_setLIntegral_relativeVolumeDensity g A]
+  simp only [hJ, ENNReal.ofReal_one, lintegral_const, Measure.restrict_apply_univ, one_mul]
+
+variable (g g') in
+/-- The real volume of any set for the metric `g'` is the integral of its relative volume density
+over the set for the reference metric `g`. -/
+theorem riemannianVolume_real_eq_setIntegral_relativeVolumeDensity (S : Set M) :
     (riemannianVolume I (WithMetric g')).real (WithMetric.ofWithMetric ⁻¹' S) =
       ∫ x in WithMetric.ofWithMetric ⁻¹' S, relativeVolumeDensity g g' x.ofWithMetric
         ∂riemannianVolume I (WithMetric g) := by
-  have hS₀ := hS.preimage (WithMetric.measurableEmbedding_ofWithMetric g).measurable
-  have hS₁ := hS.preimage (WithMetric.measurableEmbedding_ofWithMetric g').measurable
-  have hind₁ (x : WithMetric g') :
-      (WithMetric.ofWithMetric ⁻¹' S).indicator (fun _ ↦ (1 : ℝ)) x =
-        S.indicator (fun _ ↦ (1 : ℝ)) x.ofWithMetric :=
-    Set.indicator_comp_right (s := S) (WithMetric.ofWithMetric : WithMetric g' → M)
-      (g := fun _ ↦ (1 : ℝ)) (x := x)
-  have hmul (x : WithMetric g) :
-      relativeVolumeDensity g g' x.ofWithMetric • S.indicator (fun _ ↦ (1 : ℝ)) x.ofWithMetric =
-        (WithMetric.ofWithMetric ⁻¹' S).indicator
-          (fun y ↦ relativeVolumeDensity g g' y.ofWithMetric) x := by
-    have hind₀ : (WithMetric.ofWithMetric ⁻¹' S).indicator (fun _ ↦ (1 : ℝ)) x =
-        S.indicator (fun _ ↦ (1 : ℝ)) x.ofWithMetric :=
-      Set.indicator_comp_right (s := S) (WithMetric.ofWithMetric : WithMetric g → M)
-        (g := fun _ ↦ (1 : ℝ)) (x := x)
-    rw [← hind₀, ← Set.indicator_smul_apply _
-      (fun y : WithMetric g ↦ relativeVolumeDensity g g' y.ofWithMetric) (fun _ ↦ (1 : ℝ)) x]
-    simp only [smul_eq_mul, mul_one]
-  rw [← integral_indicator hS₀]
-  calc
-    _ = ∫ x : WithMetric g', S.indicator (fun _ ↦ (1 : ℝ)) x.ofWithMetric
-        ∂riemannianVolume I (WithMetric g') := by
-      simpa only [hind₁, smul_eq_mul, mul_one] using
-        (integral_indicator_const (μ := riemannianVolume I (WithMetric g')) (1 : ℝ) hS₁).symm
-    _ = _ := by
-      simpa only [hmul] using
-        integral_riemannianVolume_eq_integral_relativeVolumeDensity_smul g g'
-          (S.indicator (fun _ ↦ (1 : ℝ)))
+  simpa only [integral_const, measureReal_def, Measure.restrict_apply_univ, smul_eq_mul, mul_one]
+    using setIntegral_riemannianVolume_eq_setIntegral_relativeVolumeDensity_smul g g' S
+      (fun _ ↦ (1 : ℝ))
 
 variable (g g') in
 /-- Integrability under a change of metric is integrability after multiplying by its density. -/

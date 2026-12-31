@@ -79,6 +79,16 @@ theorem familyVariationField_def :
   (rfl)
 
 omit [TopologicalSpace M] in
+/-- The variation field at a point depends only on the germ of its time curve. -/
+theorem familyVariationField_eq_of_eventuallyEq {Ψ : ℝ → M → N} {y : M}
+    (h : (fun t ↦ Ψ t y) =ᶠ[𝓝 t₀] fun t ↦ Φ t y) :
+    familyVariationField J Ψ t₀ y =
+      tangentSpaceCast J (Φ t₀ y) (Ψ t₀ y) (familyVariationField J Φ t₀ y) := by
+  simp only [familyVariationField_apply]
+  -- The cast is the identity on the common model space of the two tangent spaces.
+  exact h.curveVelocity_eq (I := J)
+
+omit [TopologicalSpace M] in
 /-- At a point which the maps of the family near `t₀` all send to the same image, the variation
 field vanishes. -/
 @[simp]
