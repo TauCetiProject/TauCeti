@@ -24,13 +24,18 @@ If `X` is proper, flat and locally of finite presentation over `B`, then the non
 open in `Bun_n(X/B)`. Suppose moreover that the fibres of `X` over `B` have dimension at most one,
 and let `P` be a line bundle on `X` ample relatively to `B`. Then the nonspecial substacks of the
 twists `V ⊗ P^m` exhaust `Bun_n(X/B)`: a family over a quasi-compact base `T` lies in the substack
-of `V ⊗ P^m` for all large `m`. The vector bundles in one of these substacks are bounded below: on a
-curve over a field, vanishing of `H¹` after a twist amounts to a lower bound for Harder–Narasimhan
-slopes, up to changing the bound; see
-`forall_le_slope_hnType_of_subsingleton_cohomology_one_tensorObj` in the namespace
-`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf` and the result which follows it.
+of `V ⊗ P^m` for all large `m`.
 
-The substacks are not shown to be of finite type here. For this one also has to fix the degree.
+If `X` is a curve over a field and `V` is a line bundle, the vector bundles on `X` which lie in one
+of these substacks are bounded below: vanishing of `H¹` after a twist by a line bundle gives a lower
+bound for the Harder–Narasimhan slopes. Conversely, for each `μ` and all large `m`, `H¹` of the
+twist by `P^m` vanishes for all vector bundles with slopes at least `μ`. See
+`forall_le_slope_hnType_of_subsingleton_cohomology_one_tensorObj` in the namespace
+`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf` and the result which follows it. For general `V`
+there need not be a lower bound: if `V = 0`, then the nonspecial substack is all of `Bun_n(X/B)`.
+
+The substacks are not shown to be of finite type here. This needs further conditions, such as `V`
+being a line bundle and the degree being fixed.
 
 ## Main definitions
 
