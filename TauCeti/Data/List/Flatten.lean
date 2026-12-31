@@ -52,9 +52,9 @@ theorem take_drop_flatten_of_length_eq {L : List (List α)} {j : ℕ}
   have h := drop_take_succ_flatten_eq_getElem L i hi
   have hmap : L.map length = replicate L.length j := by
     rw [map_congr_left (g := fun _ => j) hL, map_const']
-  rw [hmap, take_replicate, take_replicate, Nat.min_eq_left hi, Nat.min_eq_left hi.le,
-    sum_replicate_nat, sum_replicate_nat, drop_take, Nat.succ_mul, Nat.add_sub_cancel_left] at h
-  exact h
+  simp only [hmap, take_replicate, Nat.min_eq_left hi, Nat.min_eq_left hi.le,
+    sum_replicate_nat] at h
+  rwa [drop_take, Nat.succ_mul, Nat.add_sub_cancel_left] at h
 
 /-- In `(List.range n).flatMap f` where every block `f r` (`r < n`) has length `j`, the `i`-th
 fixed-width block is `f i`. -/

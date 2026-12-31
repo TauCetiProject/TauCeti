@@ -133,7 +133,6 @@ private theorem committed_mono {Φ Ψ : Code} {j M M' N N' : ℕ}
 private theorem weihrauchInv_extend {Φ Ψ : Code} {j k M N : ℕ} {S : Finset (Fin j)}
     {c c' : ℕ → ℕ} {x : Fin j → ℕ} {A : Fin j → Set ℕ} {B : Fin j → ℕ}
     {D' : Set ℕ} {dstar : Fin j} {E : Set ℕ}
-    (hc'k : ∀ n, c' n < k)
     (hC'eq : ∀ p < N, p ∈ singletonColoring c' ↔ p ∈ singletonColoring c)
     (hS : ∀ d ∈ S, Committed Φ Ψ j c M N x A B d)
     (hD'inst : IsColoringSet 1 j D')
@@ -142,12 +141,15 @@ private theorem weihrauchInv_extend {Φ Ψ : Code} {j k M N : ℕ} {S : Finset (
       ∃ H ∈ (Problem.rt 1 k).solutions (singletonColoring c'),
         ComputesCharFun ((singletonColoring c').join H').oracle Ψ H)
     (hEinf : E.Infinite)
-    (hEsub : ∀ y ∈ E, Nat.pair (Encodable.encode [y]) dstar.val ∈ D')
-    (hmem : dstar ∉ S) : WeihrauchInv Φ Ψ j k (insert dstar S) := by
+    (hEsub : ∀ y ∈ E, Nat.pair (Encodable.encode [y]) dstar.val ∈ D') :
+    WeihrauchInv Φ Ψ j k (insert dstar S) := by
   classical
   have hEsol : E ∈ (Problem.rt 1 j).solutions D' :=
     Problem.mem_solutions_rt.2 ⟨hD'inst, isHomogeneousFor_one_iff.2 ⟨hEinf, dstar.val, hEsub⟩⟩
   obtain ⟨H, hHsol, hΨ⟩ := hback E hEsol
+  have hc'k : ∀ n, c' n < k := fun n =>
+    (isColoringSet_encodeColoring_iff.1 (Problem.mem_solutions_rt.1 hHsol).1).2 [n]
+      (isIncreasingTuple_singleton n)
   obtain ⟨xstar, hxstar⟩ := (Problem.mem_solutions_rt.1 hHsol).2.infinite.nonempty
   obtain ⟨fuel₁, d₁, heval₁, hout₁⟩ := hΨ.mem_iff_exists_evaln_setAnswers.1 hxstar
   let I : Finset ℕ := (Finset.range d₁.use).filter (· ∈ E)
@@ -163,25 +165,29 @@ private theorem weihrauchInv_extend {Φ Ψ : Code} {j k M N : ℕ} {S : Finset (
   let M' := max (max M (xstar + 1)) N'
   refine ⟨c', M', N', Function.update x dstar xstar, Function.update A dstar E,
     Function.update B dstar d₁.use, hc'k, le_max_right _ _, fun d hd => ?_⟩
-  rcases Finset.mem_insert.1 hd with rfl | hdS
-  · refine ⟨by simp only [Function.update_self]; omega, fun y hy hyE => ?_,
+  by_cases hdeq : d = dstar
+  · subst hdeq
+    refine ⟨by simp only [Function.update_self]; omega, fun y hy hyE => ?_,
       fuel₁, d₁, by simpa using heval₁, hout₁, by simp only [Function.update_self]; omega⟩
     have hyI : y ∈ I := Finset.mem_filter.2 ⟨Finset.mem_range.2 (by simpa using hy),
       by simpa using hyE⟩
     exact ⟨s, ⟨1, u y⟩, (Code.evalStage_eq_some_iff.1 (hstage y hyI)).2.1, rfl,
       (Code.evalStage_use_le (hstage y hyI)).trans (by omega)⟩
-  · have hne : d ≠ dstar := fun h => hmem (h ▸ hdS)
+  · have hdS : d ∈ S := (Finset.mem_insert.1 hd).resolve_left hdeq
     have hupd := committed_mono (N' := N') hC'eq (by omega : M ≤ M') (le_max_left _ _) (hS d hdS)
-    simpa [Committed, Function.update_of_ne hne] using hupd
+    simpa [Committed, Function.update_of_ne hdeq] using hupd
 
-private theorem weihrauchInv_step {Φ Ψ : Code} {j k : ℕ} (hjk : j < k)
-    (hred : ∀ C ∈ (Problem.rt 1 k).instances, ∃ D ∈ (Problem.rt 1 j).instances,
-      ComputesCharFun C.oracle Φ D ∧
-      ∀ H' ∈ (Problem.rt 1 j).solutions D, ∃ H ∈ (Problem.rt 1 k).solutions C,
-        ComputesCharFun (C.join H').oracle Ψ H)
-    {S : Finset (Fin j)} (hinv : WeihrauchInv Φ Ψ j k S) :
-    ∃ d : Fin j, d ∉ S ∧ WeihrauchInv Φ Ψ j k (insert d S) := by
-  obtain ⟨c, M, N, x, A, B, hck, hNM, hS⟩ := hinv.exists_state
+/-- `RT¹_k` is not Weihrauch reducible to `RT¹_j` for `j < k`
+(Dzhafarov–Mummert, Proposition 4.3.7). -/
+theorem rt1_not_weihrauchReducible_of_lt {j k : ℕ} (hjk : j < k) :
+    ¬ (Problem.rt 1 k ≤_W Problem.rt 1 j) := by
+  intro hW
+  obtain ⟨Φ, Ψ, hred⟩ := weihrauchReducible_iff.1 hW
+  let 𝒜 : Set (Finset (Fin j)) := {S | WeihrauchInv Φ Ψ j k S}
+  have h0 : ∅ ∈ 𝒜 := ⟨fun _ => 0, 0, 0, fun _ => 0, fun _ => ∅, fun _ => 0,
+    fun _ => by dsimp only; omega, le_rfl, by simp⟩
+  obtain ⟨S, hSinv, hmax⟩ := (Set.toFinite 𝒜).exists_maximal ⟨∅, h0⟩
+  obtain ⟨c, M, N, x, A, B, hck, hNM, hS⟩ := hSinv.exists_state
   obtain ⟨cstar, hcstar_ne⟩ := Fintype.exists_forall_ne_of_card_lt
     (fun d : Fin j => (⟨c (x d), hck _⟩ : Fin k)) (by simpa using hjk)
   let c' : ℕ → ℕ := fun n => if n < M then c n else cstar.val
@@ -201,21 +207,9 @@ private theorem weihrauchInv_step {Φ Ψ : Code} {j k : ℕ} (hjk : j < k)
     have hcontra := color_eq_of_committed (cstar := cstar.val) hD'inst hΦ hback hC'eq
       (fun n hn => by simp [c', hn]) (fun n hn => by simp [c', Nat.not_lt.2 hn])
       hEinf (fun _ h => h) hxM hA_ok heval hout huse
-    exact False.elim (hcstar_ne dstar (Fin.ext hcontra.symm))
-  · exact ⟨dstar, hmem, weihrauchInv_extend hc'k hC'eq hS hD'inst hΦ hback hEinf
-      (fun _ h => h) hmem⟩
-
-/-- `RT¹_k` is not Weihrauch reducible to `RT¹_j` for `j < k`
-(Dzhafarov–Mummert, Proposition 4.3.7). -/
-theorem rt1_not_weihrauchReducible_of_lt {j k : ℕ} (hjk : j < k) :
-    ¬ (Problem.rt 1 k ≤_W Problem.rt 1 j) := by
-  intro hW
-  obtain ⟨Φ, Ψ, hred⟩ := weihrauchReducible_iff.1 hW
-  let 𝒜 : Set (Finset (Fin j)) := {S | WeihrauchInv Φ Ψ j k S}
-  have h0 : ∅ ∈ 𝒜 := ⟨fun _ => 0, 0, 0, fun _ => 0, fun _ => ∅, fun _ => 0,
-    fun _ => by dsimp only; omega, le_rfl, by simp⟩
-  obtain ⟨S, hSinv, hmax⟩ := (Set.toFinite 𝒜).exists_maximal ⟨∅, h0⟩
-  obtain ⟨d, hd, hinv'⟩ := weihrauchInv_step hjk hred hSinv
-  exact hd (hmax hinv' (Finset.subset_insert d S) (Finset.mem_insert_self d S))
+    exact hcstar_ne dstar (Fin.ext hcontra.symm)
+  · have hinv' := weihrauchInv_extend (dstar := dstar) hC'eq hS hD'inst hΦ hback hEinf
+      (fun _ h => h)
+    exact hmem (hmax hinv' (Finset.subset_insert dstar S) (Finset.mem_insert_self dstar S))
 
 end TauCeti.ReverseMathematics

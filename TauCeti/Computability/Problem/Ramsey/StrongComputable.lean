@@ -260,34 +260,48 @@ private theorem forcingCond_shrink_extends {j : ℕ} {𝒮 : Set (Set ℕ)} (h�
 private theorem exists_extend_one {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsTuringIdeal 𝒮)
     {X₀ : Set ℕ} {S : Finset (Fin j)} {D : ℕ → Fin j}
     (hmiracle : ∀ X ⊆ X₀, X ∈ 𝒮 → X.Infinite → ∀ d ∈ S, (X ∩ {y | D y = d}).Infinite)
-    (cond : ForcingCond 𝒮 X₀ S D) (d : Fin j) (hdS : d ∈ S) (m : ℕ) :
+    (cond : ForcingCond 𝒮 X₀ S D) (d : Fin j) (m : ℕ) :
     ∃ cond' : ForcingCond 𝒮 X₀ S D, cond.Extends cond' ∧
       ∃ y ≥ m, y < (cond'.τ d).length ∧ (cond'.τ d).getD y false = true := by
-  have hinf := hmiracle cond.X cond.X_sub cond.X_mem cond.X_inf d hdS
-  obtain ⟨y, ⟨hyX, hDy⟩, hym⟩ := (hinf.sdiff (Set.finite_lt_nat m)).nonempty
-  have hy_ge : m ≤ y := Nat.le_of_not_lt hym
-  have hlen_le : (cond.τ d).length ≤ y := cond.len_le d hdS y hyX
-  let n := y - (cond.τ d).length
-  let τ' := cond.τ d ++ List.oneHot (n + 1) n
-  have hlen' : τ'.length = y + 1 := by simp [τ', n]; omega
-  have hpref : cond.τ d <+: τ' := List.prefix_append _ _
-  have hget_y : τ'.getD y false = true := by
-    rw [List.getD_eq_getElem _ _ (by omega : y < τ'.length)]
-    simp [τ', List.getElem_append_right hlen_le, n]
-  have hnew : ∀ z < τ'.length, (cond.τ d).length ≤ z → τ'.getD z false = true →
-      z ∈ cond.X ∧ D z = d := fun z hz1 hz2 hz3 => by
-    rw [List.getD_eq_getElem _ _ hz1] at hz3
-    simp only [τ', List.getElem_append_right hz2, List.getElem_oneHot, decide_eq_true_eq] at hz3
-    have hzy : z = y := by omega
-    exact hzy ▸ ⟨hyX, hDy⟩
-  refine ⟨forcingCond_shrink h𝒮 cond d τ' hpref hnew,
-    forcingCond_shrink_extends h𝒮 cond d τ' hpref hnew,
-    y, hy_ge, by simp [forcingCond_shrink, hlen'], by simpa [forcingCond_shrink] using hget_y⟩
+  by_cases hdS : d ∈ S
+  · have hinf := hmiracle cond.X cond.X_sub cond.X_mem cond.X_inf d hdS
+    obtain ⟨y, ⟨hyX, hDy⟩, hym⟩ := (hinf.sdiff (Set.finite_lt_nat m)).nonempty
+    have hy_ge : m ≤ y := Nat.le_of_not_lt hym
+    have hlen_le : (cond.τ d).length ≤ y := cond.len_le d hdS y hyX
+    let n := y - (cond.τ d).length
+    let τ' := cond.τ d ++ List.oneHot (n + 1) n
+    have hlen' : τ'.length = y + 1 := by simp [τ', n]; omega
+    have hpref : cond.τ d <+: τ' := List.prefix_append _ _
+    have hget_y : τ'.getD y false = true := by
+      rw [List.getD_eq_getElem _ _ (by omega : y < τ'.length)]
+      simp [τ', List.getElem_append_right hlen_le, n]
+    have hnew : ∀ z < τ'.length, (cond.τ d).length ≤ z → τ'.getD z false = true →
+        z ∈ cond.X ∧ D z = d := fun z hz1 hz2 hz3 => by
+      rw [List.getD_eq_getElem _ _ hz1] at hz3
+      simp only [τ', List.getElem_append_right hz2, List.getElem_oneHot, decide_eq_true_eq] at hz3
+      have hzy : z = y := by omega
+      exact hzy ▸ ⟨hyX, hDy⟩
+    refine ⟨forcingCond_shrink h𝒮 cond d τ' hpref hnew,
+      forcingCond_shrink_extends h𝒮 cond d τ' hpref hnew,
+      y, hy_ge, by simp [forcingCond_shrink, hlen'], by simpa [forcingCond_shrink] using hget_y⟩
+  · have hne : ∀ d' ∈ S, d' ≠ d := fun d' hd' h => hdS (h ▸ hd')
+    let cond' : ForcingCond 𝒮 X₀ S D :=
+      { cond with
+        τ := Function.update cond.τ d (List.replicate (m + 1) true)
+        one_mem := fun d' hd' => by
+          simpa [Function.update_of_ne (hne d' hd')] using cond.one_mem d' hd'
+        len_le := fun d' hd' => by
+          simpa [Function.update_of_ne (hne d' hd')] using cond.len_le d' hd' }
+    refine ⟨cond', ⟨Set.Subset.rfl,
+      fun d' hd' => by simp [cond', Function.update_of_ne (hne d' hd')],
+      fun d' hd' y hy1 hy2 => by
+        simp only [cond', Function.update_of_ne (hne d' hd')] at hy1
+        omega⟩,
+      m, le_rfl, by simp [cond'], by simp [cond']⟩
 
 private theorem exists_extends_forall {j : ℕ} {𝒮 : Set (Set ℕ)} {X₀ : Set ℕ}
     {S : Finset (Fin j)} {D : ℕ → Fin j} (cond : ForcingCond 𝒮 X₀ S D)
     {P : Fin j → List Bool → Prop}
-    (hmono : ∀ d ∈ S, ∀ {τ₁ τ₂}, τ₁ <+: τ₂ → P d τ₁ → P d τ₂)
     (hstep : ∀ c₁ : ForcingCond 𝒮 X₀ S D, cond.Extends c₁ →
       ∀ d ∈ S, ∃ c₂ : ForcingCond 𝒮 X₀ S D, c₁.Extends c₂ ∧ P d (c₂.τ d)) :
     ∃ cond' : ForcingCond 𝒮 X₀ S D, cond.Extends cond' ∧ ∀ d ∈ S, P d (cond'.τ d) := by
@@ -296,15 +310,42 @@ private theorem exists_extends_forall {j : ℕ} {𝒮 : Set (Set ℕ)} {X₀ : S
     intro s
     induction s using Finset.induction with
     | empty => exact fun _ => ⟨cond, .refl _, by simp⟩
-    | insert d s _ ih =>
+    | insert d s hds ih =>
       intro hsub
       obtain ⟨c₁, h1, hdone⟩ := ih (fun x hx => hsub (Finset.mem_insert_of_mem hx))
       obtain ⟨c₂, h2, hPd⟩ := hstep c₁ h1 d (hsub (Finset.mem_insert_self d s))
-      refine ⟨c₂, h1.trans h2, fun d' hd' => ?_⟩
-      rcases Finset.mem_insert.1 hd' with rfl | hd's
-      · exact hPd
-      · have hd'S := hsub (Finset.mem_insert_of_mem hd's)
-        exact hmono d' hd'S (h2.2.1 d' hd'S) (hdone d' hd's)
+      have h12 := h1.trans h2
+      let c₃ : ForcingCond 𝒮 X₀ S D :=
+        { X := c₂.X
+          X_sub := c₂.X_sub
+          X_mem := c₂.X_mem
+          X_inf := c₂.X_inf
+          τ := Function.update c₁.τ d (c₂.τ d)
+          one_mem := fun d' hd' => by
+            by_cases h : d' = d
+            · subst h; simpa using c₂.one_mem d' hd'
+            · simp only [Function.update_of_ne h]; exact c₁.one_mem d' hd'
+          len_le := fun d' hd' y hy => by
+            by_cases h : d' = d
+            · subst h; simpa using c₂.len_le d' hd' y hy
+            · simp only [Function.update_of_ne h]; exact c₁.len_le d' hd' y (h2.1 hy) }
+      refine ⟨c₃, ⟨h12.1,
+        fun d' hd' => by
+          by_cases h : d' = d
+          · subst h; simpa [c₃] using h12.2.1 d' hd'
+          · simpa [c₃, Function.update_of_ne h] using h1.2.1 d' hd',
+        fun d' hd' y hy1 hy2 hy3 => by
+          by_cases h : d' = d
+          · subst h
+            simp only [c₃, Function.update_self] at hy1 hy3
+            exact h12.2.2 d' hd' y hy1 hy2 hy3
+          · simp only [c₃, Function.update_of_ne h] at hy1 hy3
+            exact h1.2.2 d' hd' y hy1 hy2 hy3⟩,
+        fun d' hd' => by
+          rcases Finset.mem_insert.1 hd' with rfl | hd's
+          · simpa [c₃] using hPd
+          · have hne : d' ≠ d := fun h => hds (h ▸ hd's)
+            simpa [c₃, Function.update_of_ne hne] using hdone d' hd's⟩
   exact hfold S Finset.Subset.rfl
 
 private theorem exists_extend_all {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsTuringIdeal 𝒮)
@@ -315,11 +356,7 @@ private theorem exists_extend_all {j : ℕ} {𝒮 : Set (Set ℕ)} (h𝒮 : IsTu
       ∀ d ∈ S, ∃ y ≥ m, y < (cond'.τ d).length ∧ (cond'.τ d).getD y false = true :=
   exists_extends_forall cond
     (P := fun _ τ => ∃ y ≥ m, y < τ.length ∧ τ.getD y false = true)
-    (fun _ _ _ _ hp ⟨y, hy, hyl, hyt⟩ =>
-      ⟨y, hy, hyl.trans_le hp.length_le, by
-        rw [List.getD_eq_getElem _ _ (hyl.trans_le hp.length_le), ← hp.getElem hyl,
-          ← List.getD_eq_getElem _ _ hyl]; exact hyt⟩)
-    (fun c₁ _ d hdS => exists_extend_one h𝒮 hmiracle c₁ d hdS m)
+    (fun c₁ _ d _ => exists_extend_one h𝒮 hmiracle c₁ d m)
 
 private def CanForceOne {j : ℕ} {𝒮 : Set (Set ℕ)} {X₀ : Set ℕ} {S : Finset (Fin j)}
     {D : ℕ → Fin j} (cond : ForcingCond 𝒮 X₀ S D) (d : Fin j) (ψ : Code) (P : ℕ → Prop) : Prop :=
@@ -357,8 +394,6 @@ private theorem exists_force_none_or_force_all_one {j : ℕ} {𝒮 : Set (Set �
   · push Not at hfail
     refine Or.inr (exists_extends_forall cond
       (P := fun d τ => ∃ fuel x, Code.AgreesAt (Code.bitAnswers τ) fuel (Ψ d) (fun _ => 1) x)
-      (fun _ _ _ _ hp ⟨fuel, x, hag⟩ =>
-        ⟨fuel, x, Code.agreesAt_bitAnswers_of_prefix_of_le hp le_rfl hag⟩)
       fun c₁ h1 d hdS => ?_)
     obtain ⟨τ', hpref, hnew, fuel, x, -, hag⟩ := hfail c₁ h1 d hdS
     exact ⟨forcingCond_shrink h𝒮 c₁ d τ' hpref hnew,
@@ -560,14 +595,25 @@ private theorem not_forall_turingReducible_of_forcingChain {j k : ℕ} (hjk : j 
   exact forcingChain_contradiction hjk enum hpref_le hdS hcomp
     (Problem.mem_solutions_rt.1 (hpick d hdS).choose_spec.1).2 hcase'
 
-private theorem forcingChain_defeats {j k : ℕ} (hjk : j < k)
-    {𝒮 : Set (Set ℕ)} (h𝒮 : IsScottSet 𝒮)
-    (enum : ℕ → Query j k 𝒮) (henum : Function.Surjective enum)
-    {g : List ℕ → ℕ} (hg : ∀ s : List ℕ, IsIncreasingTuple 1 s → g s < j) :
-    ∃ H' ∈ (Problem.rt 1 j).solutions (encodeColoring 1 g),
-      ∀ H ∈ (Problem.rt 1 k).solutions
-          (encodeColoring 1 fun t => diagColor hjk enum (t.headD 0)),
-        ¬ TuringReducible H.oracle H'.oracle := by
+/-- Strong separation of `RT¹_k` and `RT¹_j` (`j < k`): there exists a single `k`-coloring
+`C` of `ℕ` such that for *every* `j`-coloring `D` of `ℕ`, some infinite `D`-homogeneous set
+computes no infinite `C`-homogeneous set (Dzhafarov–Patey–Solomon–Westrick; Dzhafarov–Mummert,
+Proposition 4.4.6). -/
+theorem exists_coloring_forall_exists_hom_not_turingReducible {j k : ℕ} (hjk : j < k) :
+    ∃ C ∈ (Problem.rt 1 k).instances,
+      ∀ D ∈ (Problem.rt 1 j).instances,
+        ∃ H' ∈ (Problem.rt 1 j).solutions D,
+          ∀ H ∈ (Problem.rt 1 k).solutions C, ¬ TuringReducible H.oracle H'.oracle := by
+  obtain ⟨𝒮, h𝒮, h𝒮_cnt, -, -⟩ := exists_low_scottSet_mem Set.low_empty
+  have : Countable (Query j k 𝒮) := countable_query h𝒮_cnt
+  have : Nonempty (Query j k 𝒮) := nonempty_query (by omega) h𝒮.toIsTuringIdeal
+  obtain ⟨enum, henum⟩ := exists_surjective_nat (Query j k 𝒮)
+  refine ⟨encodeColoring 1 fun t => diagColor hjk enum (t.headD 0),
+    Problem.mem_instances_rt.2
+      (isColoringSet_encodeColoring_iff.2 ⟨le_rfl, fun s _ => diagColor_lt hjk enum _⟩),
+    fun D hDinst => ?_⟩
+  rw [Problem.mem_instances_rt] at hDinst
+  obtain ⟨g, hg, rfl⟩ := hDinst.exists_eq_encodeColoring
   let Df : ℕ → Fin j := fun y => ⟨g [y], hg [y] (isIncreasingTuple_singleton y)⟩
   obtain ⟨X₀, S, hX₀𝒮, hX₀inf, -, hX₀S, hmiracle⟩ :=
     h𝒮.toIsTuringIdeal.exists_infinite_subset_forall_infinite_fiber Df
@@ -595,27 +641,6 @@ private theorem forcingChain_defeats {j k : ℕ} (hjk : j < k)
   push Not at hall
   exact not_forall_turingReducible_of_forcingChain hjk enum enumPsi henumPsi
     (fun s => (hmem s).2) hpref_le hH'_sol hall
-
-/-- Strong separation of `RT¹_k` and `RT¹_j` (`j < k`): there exists a single `k`-coloring
-`C` of `ℕ` such that for *every* `j`-coloring `D` of `ℕ`, some infinite `D`-homogeneous set
-computes no infinite `C`-homogeneous set (Dzhafarov–Patey–Solomon–Westrick; Dzhafarov–Mummert,
-Proposition 4.4.6). -/
-theorem exists_coloring_forall_exists_hom_not_turingReducible {j k : ℕ} (hjk : j < k) :
-    ∃ C ∈ (Problem.rt 1 k).instances,
-      ∀ D ∈ (Problem.rt 1 j).instances,
-        ∃ H' ∈ (Problem.rt 1 j).solutions D,
-          ∀ H ∈ (Problem.rt 1 k).solutions C, ¬ TuringReducible H.oracle H'.oracle := by
-  obtain ⟨𝒮, h𝒮, h𝒮_cnt, -, -⟩ := exists_low_scottSet_mem Set.low_empty
-  have : Countable (Query j k 𝒮) := countable_query h𝒮_cnt
-  have : Nonempty (Query j k 𝒮) := nonempty_query (by omega) h𝒮.toIsTuringIdeal
-  obtain ⟨enum, henum⟩ := exists_surjective_nat (Query j k 𝒮)
-  refine ⟨encodeColoring 1 fun t => diagColor hjk enum (t.headD 0),
-    Problem.mem_instances_rt.2
-      (isColoringSet_encodeColoring_iff.2 ⟨le_rfl, fun s _ => diagColor_lt hjk enum _⟩),
-    fun D hDinst => ?_⟩
-  rw [Problem.mem_instances_rt] at hDinst
-  obtain ⟨g, hg, rfl⟩ := hDinst.exists_eq_encodeColoring
-  exact forcingChain_defeats hjk h𝒮 enum henum hg
 
 /-- `RT¹_k` is not strongly computably reducible to `RT¹_j` for `j < k`
 (Dzhafarov–Mummert, Proposition 4.4.6). -/
