@@ -69,8 +69,8 @@ over the factors, so matrix splittings of a tensor product assemble over such a 
 
 Two facts read off the matrix units of the blocks:
 
-* `Matrix.forall_pi_mul_comm_iff_forall_subsingleton`: a product of matrix algebras over a nontrivial
-  commutative semiring is commutative exactly when every block has size at most one;
+* `Matrix.forall_pi_mul_comm_iff_forall_subsingleton`: a product of matrix algebras over a
+  nontrivial commutative semiring is commutative exactly when every block has size at most one;
 * `Matrix.sum_card_le_card_of_injective`: if a finite product of matrix algebras embeds in the
   `n × n` matrices over a field, then the block sizes add up to at most `n`.
 
