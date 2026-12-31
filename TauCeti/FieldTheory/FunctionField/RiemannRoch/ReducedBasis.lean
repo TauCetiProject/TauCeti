@@ -377,8 +377,8 @@ theorem card_eq_finrank [Fintype ι] : Fintype.card ι = Module.finrank (RatFunc
       rb.finiteBasis.span_range_coe]
   rw [← finrank_span_eq_card rb.linearIndependent_finiteBasis, hspan, finrank_top]
 
-/-- The coordinates of `u` in the `k`-basis `x ^ j • v i` of the `k[x]`-lattice are the
-coefficients of the coordinates of `u` in the `k[x]`-basis `v`. -/
+/-- Every monomial `x ^ j` occurring in the `i`-th `k[x]`-coordinate of `u` satisfies
+`j ≤ d i + r`, for all `i`, exactly when every nonzero coordinate has degree at most `d i + r`. -/
 private theorem support_subset_iff (r : ℤ) (u : Divisor.finiteLattice D) :
     (∀ i j, (rb.finiteBasis.repr u i).coeff j ≠ 0 → (j : ℤ) ≤ rb.exponent i + r) ↔
       ∀ i, rb.finiteBasis.repr u i ≠ 0 →
