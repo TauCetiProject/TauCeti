@@ -388,6 +388,13 @@ lemma weightedDegree_ofPoint (w : X → ℤ) (x : X) :
     weightedDegree w (ofPoint x) = w x := by
   simp [weightedDegree, ofPoint, Finsupp.weight_single]
 
+/-- The weighted degree of the divisor supported at one point is the coefficient times the
+weight of the point. -/
+@[simp]
+lemma weightedDegree_single (w : X → ℤ) (x : X) (n : ℤ) :
+    weightedDegree w (Finsupp.single x n) = n * w x := by
+  simp [weightedDegree, Finsupp.weight_single]
+
 @[simp]
 lemma weightedDegree_pushforward (wY : Y → ℤ) (f : X → Y) (D : WeilDivisor X) :
     weightedDegree wY (pushforward f D) = weightedDegree (wY ∘ f) D := by
