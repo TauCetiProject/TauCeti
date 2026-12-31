@@ -21,7 +21,7 @@ point in `M23`.
 
 In each case an explicit bijection numbers the other points, and two words in the generators of the
 larger group act on them as the generators of the smaller group. The stabilizer has the same order
-as the smaller group, so the two are isomorphic by `MulAction.mulEquivStabilizerOfClosure`. The
+as the smaller group, so the two are isomorphic by `Equiv.mulEquivStabilizerOfClosure`. The
 words were found by a computer search through short words, and they determine the bijection. The
 proof does not depend on the search: the kernel evaluates the words at every point.
 
@@ -36,7 +36,6 @@ proof does not depend on the search: the kernel evaluates the words at every poi
 * `TauCeti.Sporadic.M23.mulEquivStabilizerM24_smul_pointEquivM24`,
   `TauCeti.Sporadic.M22.mulEquivStabilizerM23_smul_pointEquivM23`: the isomorphisms are compatible
   with the actions.
-* `TauCeti.Sporadic.card_stabilizer_M23`: the order of the point stabilizers in `M23`.
 
 ## References
 
@@ -56,15 +55,20 @@ namespace M23
 
 /-- The point of `M24` that corresponds to each of the `23` points of `M23`. The remaining point
 is `10`. -/
-@[expose] def pointM24 : Fin 23 → Fin 24 :=
+def pointM24 : Fin 23 → Fin 24 :=
   ![0, 20, 7, 16, 23, 13, 2, 14, 3, 11, 15, 19, 9, 5, 6, 12, 22, 17, 1, 4, 8, 18, 21]
+
+/-- The table of `M23.pointM24`. -/
+theorem pointM24_def :
+    pointM24 =
+      ![0, 20, 7, 16, 23, 13, 2, 14, 3, 11, 15, 19, 9, 5, 6, 12, 22, 17, 1, 4, 8, 18, 21] :=
+  (rfl)
 
 /-- The `23` points of `M23` as the points of `M24` other than `10`. -/
 noncomputable def pointEquivM24 : Fin 23 ≃ ofStabilizer M24 (10 : Fin 24) :=
-  .ofBijective (fun i ↦ ⟨pointM24 i, (by decide : ∀ i, pointM24 i ≠ 10) i⟩)
-    ⟨fun _ _ h ↦ (by decide : Function.Injective pointM24) congr(($h : Fin 24)),
-      fun y ↦ ((by decide : ∀ y, y ≠ 10 → ∃ i, pointM24 i = y) y y.property).imp
-        fun _ ↦ Subtype.ext⟩
+  .ofBijective (Subtype.coind pointM24 (by decide : ∀ i, pointM24 i ≠ 10))
+    ((Subtype.coind_injective _ (by decide)).bijective_of_nat_card_le
+      (by rw [nat_card_ofStabilizer_eq, Nat.card_fin, Nat.card_fin]))
 
 @[simp]
 theorem coe_pointEquivM24 (i : Fin 23) : (pointEquivM24 i : Fin 24) = pointM24 i :=
@@ -73,7 +77,7 @@ theorem coe_pointEquivM24 (i : Fin 23) : (pointEquivM24 i : Fin 24) = pointM24 i
 /-- **`M₂₃` is the stabilizer of a point in `M₂₄`.** The isomorphism is compatible with the actions
 by `M23.mulEquivStabilizerM24_smul_pointEquivM24`. -/
 noncomputable def mulEquivStabilizerM24 : M23 ≃* stabilizer M24 (10 : Fin 24) :=
-  mulEquivStabilizerOfClosure pointEquivM24 closure_pair_eq_top
+  pointEquivM24.mulEquivStabilizerOfClosure closure_pair_eq_top
     (by
       let s : M24 := ⟨M24.a, M24.a_mem⟩ * ⟨M24.b, M24.b_mem⟩
       let t : M24 := ⟨M24.a, M24.a_mem⟩ * ⟨M24.b, M24.b_mem⟩⁻¹
@@ -91,31 +95,29 @@ points and the action of the stabilizer on the other points. -/
 @[simp]
 theorem mulEquivStabilizerM24_smul_pointEquivM24 (g : M23) (i : Fin 23) :
     mulEquivStabilizerM24 g • pointEquivM24 i = pointEquivM24 (g • i) :=
-  mulEquivStabilizerOfClosure_smul _ _ _ _ g i
+  Equiv.mulEquivStabilizerOfClosure_smul _ _ _ _ g i
 
 end M23
 
 /-! ### `M₂₂` in `M₂₃` -/
 
-/-- The stabilizer of any point in the permutation model `M23` has order `443520`. -/
-theorem card_stabilizer_M23 (x : Fin 23) : Nat.card (stabilizer M23 x) = 443520 := by
-  have h := (stabilizer M23 x).index_mul_card
-  rw [index_stabilizer_of_transitive, Nat.card_fin, card_M23] at h
-  omega
-
 namespace M22
 
 /-- The point of `M23` that corresponds to each of the `22` points of `M22`. The remaining point
 is `16`. -/
-@[expose] def pointM23 : Fin 22 → Fin 23 :=
+def pointM23 : Fin 22 → Fin 23 :=
   ![20, 9, 7, 12, 5, 3, 1, 8, 19, 18, 15, 13, 21, 14, 22, 6, 0, 17, 10, 11, 4, 2]
+
+/-- The table of `M22.pointM23`. -/
+theorem pointM23_def :
+    pointM23 = ![20, 9, 7, 12, 5, 3, 1, 8, 19, 18, 15, 13, 21, 14, 22, 6, 0, 17, 10, 11, 4, 2] :=
+  (rfl)
 
 /-- The `22` points of `M22` as the points of `M23` other than `16`. -/
 noncomputable def pointEquivM23 : Fin 22 ≃ ofStabilizer M23 (16 : Fin 23) :=
-  .ofBijective (fun i ↦ ⟨pointM23 i, (by decide : ∀ i, pointM23 i ≠ 16) i⟩)
-    ⟨fun _ _ h ↦ (by decide : Function.Injective pointM23) congr(($h : Fin 23)),
-      fun y ↦ ((by decide : ∀ y, y ≠ 16 → ∃ i, pointM23 i = y) y y.property).imp
-        fun _ ↦ Subtype.ext⟩
+  .ofBijective (Subtype.coind pointM23 (by decide : ∀ i, pointM23 i ≠ 16))
+    ((Subtype.coind_injective _ (by decide)).bijective_of_nat_card_le
+      (by rw [nat_card_ofStabilizer_eq, Nat.card_fin, Nat.card_fin]))
 
 @[simp]
 theorem coe_pointEquivM23 (i : Fin 22) : (pointEquivM23 i : Fin 23) = pointM23 i :=
@@ -124,7 +126,7 @@ theorem coe_pointEquivM23 (i : Fin 22) : (pointEquivM23 i : Fin 23) = pointM23 i
 /-- **`M₂₂` is the stabilizer of a point in `M₂₃`.** The isomorphism is compatible with the actions
 by `M22.mulEquivStabilizerM23_smul_pointEquivM23`. -/
 noncomputable def mulEquivStabilizerM23 : M22 ≃* stabilizer M23 (16 : Fin 23) :=
-  mulEquivStabilizerOfClosure pointEquivM23
+  pointEquivM23.mulEquivStabilizerOfClosure
     (Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem M22_def)
     (by
       let a' : M23 := ⟨M23.a, M23.a_mem⟩
@@ -143,7 +145,7 @@ points and the action of the stabilizer on the other points. -/
 @[simp]
 theorem mulEquivStabilizerM23_smul_pointEquivM23 (g : M22) (i : Fin 22) :
     mulEquivStabilizerM23 g • pointEquivM23 i = pointEquivM23 (g • i) :=
-  mulEquivStabilizerOfClosure_smul _ _ _ _ g i
+  Equiv.mulEquivStabilizerOfClosure_smul _ _ _ _ g i
 
 end M22
 
