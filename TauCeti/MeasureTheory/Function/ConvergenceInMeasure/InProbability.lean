@@ -51,11 +51,11 @@ All sets are measured by the outer measure.
   `s < t`, the events that `X i` and `Y i` lie on opposite sides of it have vanishing measure,
   then `X i - Y i` tends to `0` in probability
   (Ghosh's crossing argument).
-* `ContinuousLinearMap.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul` and
+* `TauCeti.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul` and
   `ContinuousLinearEquiv.tendstoInProbability_add_symm_of_inv_one_add_norm_smul` solve a linearized
-  equation for finite measures. If `V` is bounded below, `G` is bounded in probability and
+  equation for finite measures. If `‖x‖ ≤ K₀ * ‖V x‖` for all `x`, `G` is bounded in probability and
   `(1 + ‖u‖)⁻¹ (V u + G) → 0` in probability, then `u` is bounded in probability.
-  If `V` is invertible, then also `u + V⁻¹ G → 0` in probability.
+  If `V` is a continuous linear equivalence, then also `u + V⁻¹ G → 0` in probability.
 * `TauCeti.tendstoInProbability_pi_iff`, `TauCeti.tendstoInProbability_piLp_iff`: in a finite
   product, and in `PiLp` such as `EuclideanSpace ℝ (Fin k)`, convergence in probability is
   coordinatewise.
@@ -404,14 +404,14 @@ section Linearization
 open scoped NNReal
 
 variable [∀ i, IsFiniteMeasure (μ i)]
-  {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+  {E F : Type*} [SeminormedAddCommGroup E]
   [SeminormedAddCommGroup F] [NormedSpace ℝ F]
   {u : ∀ i, Ω i → E} {G : ∀ i, Ω i → F}
 
-/-- If `V u + G = o_P(1 + ‖u‖)` with `V` bounded below and `G` bounded in probability, then
-`u` is bounded in probability. -/
-theorem _root_.ContinuousLinearMap.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul
-    (V : E →L[ℝ] F) {K₀ : ℝ≥0} (hV : AntilipschitzWith K₀ V)
+/-- If `V u + G = o_P(1 + ‖u‖)` with `‖x‖ ≤ K₀ * ‖V x‖` for all `x` and `G` bounded
+in probability, then `u` is bounded in probability. -/
+theorem isBoundedInProbabilityAlong_of_inv_one_add_norm_smul
+    (V : E → F) {K₀ : ℝ≥0} (hV : ∀ x, ‖x‖ ≤ K₀ * ‖V x‖)
     (hG : IsBoundedInProbabilityAlong μ G l)
     (h : TendstoInProbability μ (fun i ω ↦ (1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) l 0) :
     IsBoundedInProbabilityAlong μ u l := by
@@ -435,7 +435,7 @@ theorem _root_.ContinuousLinearMap.isBoundedInProbabilityAlong_of_inv_one_add_no
         rw [Real.norm_of_nonneg hpos.le, inv_mul_lt_iff₀ hpos, ← div_eq_mul_inv,
           lt_div_iff₀ (by positivity)] at hs
         have hu : ‖u i ω‖ ≤ K * (‖V (u i ω) + G i ω‖ + ‖G i ω‖) := by
-          refine (V.bound_of_antilipschitz hV (u i ω)).trans ?_
+          refine (hV (u i ω)).trans ?_
           gcongr
           · exact le_add_of_nonneg_right zero_le_one
           · exact norm_le_add_norm_add _ _
@@ -443,6 +443,8 @@ theorem _root_.ContinuousLinearMap.isBoundedInProbabilityAlong_of_inv_one_add_no
     _ ≤ ε / 2 + ε / 2 := (measureReal_union_le _ _).trans
         (add_le_add h₁ (ENNReal.toReal_le_of_le_ofReal (half_pos hε).le h₂))
     _ = ε := add_halves ε
+
+variable [NormedSpace ℝ E]
 
 /-- **Solving a linearized equation.** Let `V` be an invertible continuous linear map and let `G` be
 bounded in probability. If `(1 + ‖u‖)⁻¹ (V u + G) → 0` in probability, then `u + V⁻¹ G → 0` in
@@ -452,8 +454,9 @@ theorem _root_.ContinuousLinearEquiv.tendstoInProbability_add_symm_of_inv_one_ad
     (hG : IsBoundedInProbabilityAlong μ G l)
     (h : TendstoInProbability μ (fun i ω ↦ (1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) l 0) :
     TendstoInProbability μ (fun i ω ↦ u i ω + V.symm (G i ω)) l 0 := by
-  have hu := (V : E →L[ℝ] F).isBoundedInProbabilityAlong_of_inv_one_add_norm_smul
-    (V.symm.lipschitzWith.to_rightInverse V.left_inv) hG h
+  have hu := isBoundedInProbabilityAlong_of_inv_one_add_norm_smul V
+    ((V : E →L[ℝ] F).bound_of_antilipschitz
+      (V.symm.lipschitzWith.to_rightInverse V.left_inv)) hG h
   have hu' : IsBoundedInProbabilityAlong μ (fun i ω ↦ 1 + ‖u i ω‖) l :=
     (isBoundedInProbabilityAlong_of_norm_le (C := 1) (.of_forall fun _ ↦ .of_forall fun _ ↦
       norm_one.le)).add (hu.mono (.of_forall fun _ ↦ .of_forall fun _ ↦ (norm_norm _).le))
