@@ -63,28 +63,26 @@ omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 theorem openEquiv_symm_apply (x : U) (μ : TauCeti.DensityBundle I M (x : M)) :
     (openEquiv x).symm μ = μ := by rfl
 
-/-- The open density comparison preserves preferred tangent-frame evaluations locally. -/
-private theorem eventually_openEquiv_apply_trivializationAt_symm_eq (x : U) :
-    ∀ᶠ y in nhds x, ∀ μ : TauCeti.DensityBundle I U y,
-      (openEquiv (I := I) y μ)
+/-- Over the chart domain, the open density comparison preserves the evaluations on the preferred
+tangent frames. -/
+private theorem openEquiv_apply_trivializationAt_symm_eq (x : U) {y : U}
+    (hy : (y : M) ∈ (chartAt H (x : M)).source) (μ : TauCeti.DensityBundle I U y) :
+    (openEquiv (I := I) y μ)
         (fun i ↦ (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symm
           (y : M) (Module.finBasis ℝ E i)) =
       μ (fun i ↦ (trivializationAt E (TangentSpace I : U → Type _) x).symm
         y (Module.finBasis ℝ E i)) := by
-  filter_upwards [TauCeti.Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
-    (I := I) x,
-    (trivializationAt E (TangentSpace I : U → Type _) x).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt E (TangentSpace I : U → Type _) x),
-    continuousAt_subtypeVal.eventually
-      ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M)))]
-      with y hy hyU hyM
-  intro μ
+  have hyM : (y : M) ∈ (trivializationAt E (TangentSpace I : M → Type _) (x : M)).baseSet := by
+    simpa using hy
+  have hyU : y ∈ (trivializationAt E (TangentSpace I : U → Type _) x).baseSet := by
+    simpa [Opens.chartAt_eq] using hy
   apply congrArg μ
   funext i
   simpa only [Trivialization.symmL_apply (trivializationAt E (TangentSpace I : U → Type _) x) hyU,
     Trivialization.symmL_apply (trivializationAt E (TangentSpace I : M → Type _) (x : M)) hyM,
-    TauCeti.Manifold.tangentSpaceOpenEquiv_apply] using (hy (Module.finBasis ℝ E i)).symm
+    TauCeti.Manifold.tangentSpaceOpenEquiv_apply] using
+      (TauCeti.Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt (I := I) x y
+        (Module.finBasis ℝ E i)).symm
 
 private theorem contMDiff_openEquiv_subtypeVal :
     ContMDiff (I.prod 𝓘(ℝ)) (I.prod 𝓘(ℝ)) ∞
@@ -95,8 +93,10 @@ private theorem contMDiff_openEquiv_subtypeVal :
     (contMDiff_subtypeVal.comp (contMDiff_proj _)) contMDiff_id fun p ↦ ?_
   filter_upwards [(FiberBundle.continuous_proj ℝ
     (TauCeti.DensityBundle I U)).continuousAt.eventually
-    (eventually_openEquiv_apply_trivializationAt_symm_eq (I := I) p.proj)] with q hq
-  simpa only [id, TauCeti.Density.trivializationAt_eq, Trivialization.density_apply] using hq q.snd
+    (continuousAt_subtypeVal.eventually
+      ((chartAt H (p.proj : M)).open_source.mem_nhds (mem_chart_source H (p.proj : M))))] with q hq
+  simpa only [id, TauCeti.Density.trivializationAt_eq, Trivialization.density_apply] using
+    openEquiv_apply_trivializationAt_symm_eq (I := I) p.proj hq q.snd
 
 /-- The ambient density line pulled back to an open subset. -/
 abbrev pullbackAmbientDensity :=
@@ -170,25 +170,21 @@ theorem openHomEquiv_symm_apply (x : U)
     (openHomEquiv x).symm ℓ = ℓ := by
   rfl
 
-/-- Near each point of the open subset, the open dual-density comparison does not change
-coordinates in the preferred intrinsic and ambient Hom trivializations. -/
-theorem eventually_openHomEquiv_trivializationAt_eq (x : U) :
-    ∀ᶠ y in 𝓝 x, ∀ ℓ : openHomBundle (I := I) (V := V) (U := U) y,
-      (trivializationAt (F →L[ℝ] ℝ) (ambientHomBundle (I := I) (V := V)) (x : M)
+/-- Over the domains of the preferred chart and of the preferred trivialization of `V`, the open
+dual-density comparison does not change coordinates in the preferred intrinsic and ambient Hom
+trivializations. -/
+theorem openHomEquiv_trivializationAt_eq (x : U) {y : U}
+    (hy : (y : M) ∈ (chartAt H (x : M)).source)
+    (hyV : (y : M) ∈ (trivializationAt F V (x : M)).baseSet)
+    (ℓ : openHomBundle (I := I) (V := V) (U := U) y) :
+    (trivializationAt (F →L[ℝ] ℝ) (ambientHomBundle (I := I) (V := V)) (x : M)
         ⟨(y : M), openHomEquiv y ℓ⟩).2 =
       (trivializationAt (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U)) x ⟨y, ℓ⟩).2 := by
   let c : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
-  filter_upwards [eventually_openEquiv_apply_trivializationAt_symm_eq (I := I) x,
-    continuousAt_subtypeVal.eventually
-      ((trivializationAt F V (x : M)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt F V (x : M))),
-    (trivializationAt ℝ (TauCeti.DensityBundle I U) x).open_baseSet.mem_nhds
-      (mem_baseSet_trivializationAt ℝ (TauCeti.DensityBundle I U) x),
-    continuousAt_subtypeVal.eventually
-      ((trivializationAt ℝ (TauCeti.DensityBundle I M) (x : M)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt ℝ (TauCeti.DensityBundle I M) (x : M)))]
-      with y hframe hyV hyDU hyDM
-  intro ℓ
+  have hyDM : (y : M) ∈ (trivializationAt ℝ (TauCeti.DensityBundle I M) (x : M)).baseSet := by
+    simpa using hy
+  have hyDU : y ∈ (trivializationAt ℝ (TauCeti.DensityBundle I U) x).baseSet := by
+    simpa [Opens.chartAt_eq] using hy
   rw [hom_trivializationAt_apply, hom_trivializationAt_apply]
   apply ContinuousLinearMap.ext
   intro v
@@ -200,11 +196,7 @@ theorem eventually_openHomEquiv_trivializationAt_eq (x : U) :
     exact Trivialization.symm_pullback (trivializationAt F V (x : M)) c hyV v
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     Trivialization.continuousLinearMapAt_apply, Trivialization.linearMapAt_apply,
-    ite_eq_left hyDU]
-  -- `filter_upwards` states `hyDM` through the density pretrivialization; restate it on the
-  -- trivialization's base set as it appears in the goal.
-  have hyDM' : (y : M) ∈ (trivializationAt ℝ (TauCeti.DensityBundle I M) (x : M)).baseSet := hyDM
-  rw [ite_eq_left hyDM']
+    ite_eq_left hyDU, ite_eq_left hyDM]
   -- Express the Hom coordinate in the density trivialization after fibre evaluation.
   change ((trivializationAt ℝ (TauCeti.DensityBundle I M) (x : M))
     ⟨(y : M), openEquiv y (ℓ ((trivializationAt F V (x : M)).symmL ℝ (y : M) v))⟩).2 =
@@ -212,7 +204,22 @@ theorem eventually_openHomEquiv_trivializationAt_eq (x : U) :
       ⟨y, ℓ ((trivializationAt F (c *ᵖ V) x).symmL ℝ y v)⟩).2
   rw [hsymm]
   simpa only [TauCeti.Density.trivializationAt_eq, Trivialization.density_apply] using
-    hframe (ℓ ((trivializationAt F V (x : M)).symmL ℝ (y : M) v))
+    openEquiv_apply_trivializationAt_symm_eq (I := I) x hy
+      (ℓ ((trivializationAt F V (x : M)).symmL ℝ (y : M) v))
+
+/-- Near each point of the open subset, the open dual-density comparison does not change
+coordinates in the preferred intrinsic and ambient Hom trivializations. -/
+theorem eventually_openHomEquiv_trivializationAt_eq (x : U) :
+    ∀ᶠ y in 𝓝 x, ∀ ℓ : openHomBundle (I := I) (V := V) (U := U) y,
+      (trivializationAt (F →L[ℝ] ℝ) (ambientHomBundle (I := I) (V := V)) (x : M)
+        ⟨(y : M), openHomEquiv y ℓ⟩).2 =
+      (trivializationAt (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U)) x ⟨y, ℓ⟩).2 := by
+  filter_upwards [continuousAt_subtypeVal.eventually
+      ((chartAt H (x : M)).open_source.mem_nhds (mem_chart_source H (x : M))),
+    continuousAt_subtypeVal.eventually
+      ((trivializationAt F V (x : M)).open_baseSet.mem_nhds
+        (mem_baseSet_trivializationAt F V (x : M)))] with y hy hyV
+  exact openHomEquiv_trivializationAt_eq x hy hyV
 
 /-- Real bundle-dual densities of the restricted bundle valued in the pulled-back ambient
 densities. -/

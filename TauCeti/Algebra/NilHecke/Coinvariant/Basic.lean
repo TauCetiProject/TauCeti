@@ -9,7 +9,9 @@ public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
 public import TauCeti.Algebra.NilHecke.Endomorphisms
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # The nilHecke action on polynomial coinvariants
@@ -57,7 +59,7 @@ noncomputable section
 
 namespace TauCeti.NilHeckeAlgebra
 
-open MvPolynomial Module PolynomialCoinvariant
+open MvPolynomial _root_.Module PolynomialCoinvariant
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -221,15 +223,8 @@ theorem coinvariant_lsmul_surjective (n : ℕ) :
 coinvariants through all of their linear endomorphisms, so the only invariant subspaces are
 zero and everything. -/
 instance instIsSimpleModulePolynomialCoinvariant {K : Type*} [Field K] :
-    IsSimpleModule (NilHeckeAlgebra K n) (PolynomialCoinvariant K (Fin n)) := by
-  have : RingHomSurjective (coinvariantRepresentation K n).toRingHom :=
-    ⟨coinvariantRepresentation_surjective⟩
-  let l : PolynomialCoinvariant K (Fin n) →ₛₗ[(coinvariantRepresentation K n).toRingHom]
-      PolynomialCoinvariant K (Fin n) :=
-    { toFun := id
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun a q ↦ by simp [Module.End.smul_def] }
-  exact (l.isSimpleModule_iff_of_bijective Function.bijective_id).2 inferInstance
+    IsSimpleModule (NilHeckeAlgebra K n) (PolynomialCoinvariant K (Fin n)) :=
+  IsSimpleModule.of_lsmul_surjective (coinvariant_lsmul_surjective n)
 
 /-! ### Maps out of the polynomial and coinvariant modules -/
 
@@ -244,20 +239,19 @@ polynomial representation. -/
 private theorem polynomialMap_smul_smul {m : M} (hm : ∀ r : Fin (n - 1), d (R := R) r • m = 0)
     (a : NilHeckeAlgebra R n) (p : MvPolynomial (Fin n) R) :
     polynomialMap R n (a • p) • m = a • polynomialMap R n p • m := by
-  have ha : a ∈ Algebra.adjoin R (Set.range (x (R := R) (n := n)) ∪ Set.range d) := by
-    rw [adjoin_range_x_union_range_d]
-    trivial
-  induction ha using Algebra.adjoin_induction generalizing p with
-  | mem a ha =>
-    rcases ha with ⟨i, rfl⟩ | ⟨r, rfl⟩
-    · simp [mul_smul]
+  let f : MvPolynomial (Fin n) R →+ M :=
+    ((smulAddHom (NilHeckeAlgebra R n) M).flip m).comp (polynomialMap R n : _ →+ _)
+  have hf (p : MvPolynomial (Fin n) R) : f p = polynomialMap R n p • m := by simp [f]
+  simp only [← hf]
+  refine f.map_smul_of_adjoin_eq_top adjoin_range_x_union_range_d (fun c p ↦ ?_)
+    (fun a ha p ↦ ?_) a p
+  · simp [hf, Algebra.algebraMap_eq_smul_one, ← mul_smul]
+  · rcases ha with ⟨i, rfl⟩ | ⟨r, rfl⟩
+    · simp [hf, mul_smul]
     · have hs : strand r = (⟨r, by omega⟩ : Fin n) := Fin.ext (val_strand r)
       have ht : strandSucc r = (⟨r + 1, by omega⟩ : Fin n) := Fin.ext (val_strandSucc r)
-      rw [← mul_smul, d_mul_polynomialMap, add_smul, mul_smul, hm, smul_zero, zero_add]
+      rw [hf, hf, ← mul_smul, d_mul_polynomialMap, add_smul, mul_smul, hm, smul_zero, zero_add]
       simp [demazureSymmetric_apply, hs, ht]
-  | algebraMap c => simp [Algebra.algebraMap_eq_smul_one, ← mul_smul]
-  | add a b _ _ ha hb => rw [add_smul, map_add, add_smul, ha, hb, add_smul]
-  | mul a b _ _ ha hb => rw [mul_smul, ha, hb, mul_smul]
 
 variable (n) in
 /-- **A vector killed by the crossings gives a map out of the polynomial module.** A vector `m`

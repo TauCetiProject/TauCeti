@@ -15,8 +15,9 @@ import TauCeti.Data.Set.Finite
 
 For a càdlàg path `x`, `TauCeti.Cadlag.maxJump x T` is the largest jump size on `[0, T]`. This
 module characterizes that supremum, proves that it is attained, and shows that it is nonnegative,
-zero at the initial horizon, nondecreasing and right-continuous in the horizon. It is continuous
-in its horizon at every continuity time of `x`.
+zero exactly when `x` is continuous at every time up to the horizon
+(`TauCeti.Cadlag.maxJump_eq_zero_iff`), nondecreasing and right-continuous in the horizon. It is
+continuous in its horizon at every continuity time of `x`.
 
 A time order isomorphism transports the largest jump (`TauCeti.Cadlag.maxJump_timeChange`), and
 a uniform path-distance bound on `[0, T]` controls the distance between largest jumps, with a
@@ -88,6 +89,13 @@ theorem le_maxJump (x : Cadlag E) {T t : ℝ≥0} (ht : t ≤ T) : x.jumpSize t 
 /-- The largest jump is nonnegative. -/
 @[simp] theorem maxJump_nonneg (x : Cadlag E) (T : ℝ≥0) : 0 ≤ x.maxJump T := by
   simpa only [jumpSize_zero] using le_maxJump x (T := T) (t := 0) zero_le
+
+/-- The largest jump up to `T` is zero exactly when the path is continuous at every time up to
+`T`. -/
+@[simp] theorem maxJump_eq_zero_iff {x : Cadlag E} {T : ℝ≥0} :
+    x.maxJump T = 0 ↔ ∀ t ≤ T, ContinuousAt x t := by
+  simp only [← jumpSize_eq_zero_iff, ← (x.maxJump_nonneg T).ge_iff_eq', maxJump_le_iff,
+    ← (x.jumpSize_nonneg _).ge_iff_eq']
 
 /-- There are no jumps at horizon zero. -/
 @[simp] theorem maxJump_zero (x : Cadlag E) : x.maxJump 0 = 0 := by

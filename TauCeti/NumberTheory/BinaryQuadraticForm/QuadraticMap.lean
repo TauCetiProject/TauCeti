@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Basic
+import TauCeti.LinearAlgebra.Basis.Expansion
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -103,8 +104,6 @@ determinant one is the matrix in `e` of an isometry of `Q` exactly when it fixes
 theorem toLin_equiv_mem_orthogonalGroup_iff (γ : SL(2, R)) :
     (SpecialLinearGroup.toLin_equiv e γ : M ≃ₗ[R] M) ∈ TauCeti.QuadraticMap.orthogonalGroup Q ↔
       γ ∈ stabilizer SL(2, R) (Q.toBinaryQuadraticForm e) := by
-  have hv (v : M) : v = e.repr v 0 • e 0 + e.repr v 1 • e 1 := by
-    simpa only [Fin.sum_univ_two] using (e.sum_repr v).symm
   rw [TauCeti.QuadraticMap.mem_orthogonalGroup_iff, mem_stabilizer_iff]
   constructor
   · -- Both sides of `γ • f = f` evaluate `Q` at the same vector, the image under `γ⁻¹`.
@@ -125,7 +124,8 @@ theorem toLin_equiv_mem_orthogonalGroup_iff (γ : SL(2, R)) :
     rw [TauCeti.BinaryQuadraticForm.eval_smul, eval_toBinaryQuadraticForm,
       eval_toBinaryQuadraticForm, hw, ← h, hu]
   · intro h v
-    obtain ⟨x, y, rfl⟩ : ∃ x y : R, x • e 0 + y • e 1 = v := ⟨_, _, (hv v).symm⟩
+    obtain ⟨x, y, rfl⟩ : ∃ x y : R, x • e 0 + y • e 1 = v :=
+      ⟨_, _, e.repr_smul_add_repr_smul zero_ne_one v⟩
     rw [← LinearEquiv.coe_toLinearMap, SpecialLinearGroup.toLin_equiv.toLinearMap_eq,
       Matrix.toLin_apply_fin_two, ← eval_toBinaryQuadraticForm,
       ← eval_toBinaryQuadraticForm,

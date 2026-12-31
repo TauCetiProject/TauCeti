@@ -74,7 +74,7 @@ local notation "X₀" => FramedHermitianSpace.standard (P.hostField (22 * D.e)) 
 /-- The **integral source forms**: the `𝒪`-module of the source forms of gauge at most `1` at the
 base point `1`. -/
 noncomputable abbrev integralSourceForms : Submodule 𝒪 D.sourceForms :=
-  (Φ).integralFormsOfLevel D.sourceWeightDiagram 0 p j D.sourceLevel
+  (Φ).integralFormsOfLevel D.sourceWeightDiagram 0 p j D.sourceLevel 1
 
 /-- A source form is integral exactly when its values at representatives `c q` of the classes have
 coordinates in `𝒪`, if the representatives are integral at the primes induced by `j` and the
@@ -98,7 +98,7 @@ source forms. -/
 instance isFullLattice_integralSourceForms :
     Submodule.IsFullLattice (V := D.sourceForms) ℂ (D.integralSourceForms p j) :=
   (Φ).isFullLattice_integralFormsOfLevel D.sourceWeightDiagram 0 p j
-    D.isUnitaryLevel_sourceLevel.isOpen
+    D.isUnitaryLevel_sourceLevel.isOpen 1
 
 /-- The integral source forms are a finitely generated `𝒪`-module. -/
 instance finite_integralSourceForms : Module.Finite 𝒪 (D.integralSourceForms p j) :=

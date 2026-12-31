@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Data.Finset.Powerset
+public import Mathlib.Order.Monotone.Monovary
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Fintype.Fin
+import Mathlib.Order.Monotone.MonovaryOrder
 import TauCeti.Data.Finset.Max
 
 /-!
@@ -46,6 +48,8 @@ the convex functions `t ↦ max (t - c) 0` detect it.
   direction only needs an ordered additive monoid.
 * `TauCeti.maxSubsetSum_mono`, `TauCeti.maxSubsetSum_add_le`: in an ordered additive monoid,
   `maxSubsetSum i` is monotone and subadditive.
+* `TauCeti.maxSubsetSum_add_const`: in an ordered additive monoid, adding `c` to every coordinate
+  adds `i • c`.
 * `TauCeti.nsmul_sum_le_card_nsmul_maxSubsetSum`: in an ordered additive monoid,
   `i • ∑ j, a j ≤ card ι • maxSubsetSum i a`.
 * `TauCeti.sum_max_sub_eq_of_le`: at a level `c` below every summand, the stop-loss sum
@@ -59,6 +63,8 @@ the convex functions `t ↦ max (t - c) 0` detect it.
 * `Antitone.maxSubsetSum_eq_prefixSum`, `TauCeti.maxSubsetSum_eq_prefixSum_sortDesc`: in an
   ordered additive monoid, on `Fin n`, the largest sum of `i` coordinates is a prefix sum of the
   decreasing rearrangement.
+* `Monovary.maxSubsetSum_add`: in an ordered additive monoid, `maxSubsetSum i` is additive on two
+  vectors ordered the same way.
 
 ## References
 
@@ -223,6 +229,14 @@ theorem maxSubsetSum_add_le (i : Fin (Fintype.card ι)) (a b : ι → M) :
     simpa only [Pi.add_apply, sum_add_distrib] using
       add_le_add (sum_le_maxSubsetSum hs) (sum_le_maxSubsetSum hs)
 
+/-- Adding a constant `c` to every coordinate adds `i • c` to the largest sum of `i` coordinates. -/
+theorem maxSubsetSum_add_const (i : Fin (Fintype.card ι)) (a : ι → M) (c : M) :
+    maxSubsetSum i (fun j ↦ a j + c) = maxSubsetSum i a + (i : ℕ) • c := by
+  refine le_antisymm ((maxSubsetSum_add_le i a fun _ ↦ c).trans_eq (by rw [maxSubsetSum_const])) ?_
+  obtain ⟨s, hs, h⟩ := exists_sum_eq_maxSubsetSum i a
+  rw [← h, ← hs, ← sum_const, ← sum_add_distrib]
+  exact sum_le_maxSubsetSum hs
+
 /-- The largest sum of `i` coordinates is at least `i / card ι` times the total:
 `i • ∑ j, a j ≤ card ι • maxSubsetSum i a`. -/
 theorem nsmul_sum_le_card_nsmul_maxSubsetSum (i : Fin (Fintype.card ι)) (a : ι → M) :
@@ -347,6 +361,22 @@ coordinates of its decreasing rearrangement. -/
 theorem maxSubsetSum_eq_prefixSum_sortDesc (x : Fin n → M) (i : Fin (Fintype.card (Fin n))) :
     maxSubsetSum i x = prefixSum i (x ∘ Tuple.sortDesc x) := by
   rw [← (Tuple.antitone_sortDesc x).maxSubsetSum_eq_prefixSum, maxSubsetSum_comp_perm]
+
+/-- For two vectors ordered the same way, the largest sum of `i` coordinates of their sum is the
+sum of their largest sums of `i` coordinates: one set of `i` indices attains all three. -/
+theorem _root_.Monovary.maxSubsetSum_add {a b : ι → M} (hab : Monovary a b)
+    (i : Fin (Fintype.card ι)) :
+    maxSubsetSum i (a + b) = maxSubsetSum i a + maxSubsetSum i b := by
+  -- List `ι` so that both vectors decrease; the first `i` indices then attain all three.
+  obtain ⟨_, ha, hb⟩ := hab.exists_antitone
+  let e := Fintype.orderIsoFinOfCardEq ι rfl
+  have ha' : Antitone (a ∘ e.toEquiv) := ha.comp_monotone e.monotone
+  have hb' : Antitone (b ∘ e.toEquiv) := hb.comp_monotone e.monotone
+  have hab' : Antitone (a ∘ e.toEquiv + b ∘ e.toEquiv) := ha'.add hb'
+  rw [← maxSubsetSum_comp_equiv e.toEquiv i a, ← maxSubsetSum_comp_equiv e.toEquiv i b,
+    ← maxSubsetSum_comp_equiv e.toEquiv i (a + b), Pi.add_comp,
+    hab'.maxSubsetSum_eq_prefixSum, ha'.maxSubsetSum_eq_prefixSum,
+    hb'.maxSubsetSum_eq_prefixSum, prefixSum_add]
 
 end Sorted
 

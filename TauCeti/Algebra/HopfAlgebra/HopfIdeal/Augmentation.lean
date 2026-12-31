@@ -32,6 +32,8 @@ induced morphism of affine group schemes (`TauCeti.CommHopfAlgCat.kernelHopfIdea
   the quotient by each of its positive powers is nonzero.
 * `AlgHom.apply_eq_counit_of_augmentation_le_ker`: an algebra morphism that kills the
   augmentation ideal is evaluation by the counit, followed by the target's scalar map.
+* `AlgHom.subsingleton_withConv_of_augmentation_eq_bot`: a Hopf algebra with zero augmentation
+  ideal has at most one point with values in any algebra.
 * `TauCeti.HopfIdeal.comapOfSurjective_augmentation`: the augmentation ideal is preserved by
   pullback along a surjective bialgebra morphism.
 * `TauCeti.HopfIdeal.counitBialgEquivOfAugmentationEqBot`: a Hopf algebra with zero
@@ -108,15 +110,22 @@ theorem apply_eq_counit_of_augmentation_le_ker
 /-- Any two algebra homomorphisms from a Hopf algebra with zero augmentation ideal agree. -/
 theorem ext_of_augmentation_eq_bot
     {k : Type u} {A : Type v} {B : Type w}
-    [CommRing k] [Ring A] [Ring B] [HopfAlgebra k A] [Algebra k B]
+    [CommRing k] [Ring A] [Semiring B] [HopfAlgebra k A] [Algebra k B]
     (f g : A →ₐ[k] B) (h : TauCeti.HopfIdeal.augmentation k A = ⊥) : f = g := by
-  have hker (p : A →ₐ[k] B) :
-      (TauCeti.HopfIdeal.augmentation k A).toIdeal ≤ RingHom.ker (p : A →+* B) := by
-    rw [h, TauCeti.HopfIdeal.bot_toIdeal]
-    exact bot_le
   ext x
-  rw [f.apply_eq_counit_of_augmentation_le_ker (hker f),
-    g.apply_eq_counit_of_augmentation_le_ker (hker g)]
+  have hx : x = algebraMap k A (Coalgebra.counit x) := by
+    rw [← sub_eq_zero, ← TauCeti.HopfIdeal.mem_bot (R := k), ← h,
+      TauCeti.HopfIdeal.mem_augmentation]
+    simp
+  rw [hx, f.commutes, g.commutes]
+
+/-- **The points of the trivial group.** A Hopf algebra with zero augmentation ideal has at most one
+point with values in any algebra. -/
+theorem subsingleton_withConv_of_augmentation_eq_bot
+    {k : Type u} {A : Type v} {B : Type w}
+    [CommRing k] [Ring A] [Semiring B] [HopfAlgebra k A] [Algebra k B]
+    (h : TauCeti.HopfIdeal.augmentation k A = ⊥) : Subsingleton (WithConv (A →ₐ[k] B)) :=
+  ⟨fun f g ↦ WithConv.ext (f.ofConv.ext_of_augmentation_eq_bot g.ofConv h)⟩
 
 end AlgHom
 

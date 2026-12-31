@@ -26,6 +26,7 @@ of differential forms, and `π_n` intertwines the map induced on chains with `f^
 * `TauCeti.normalizedHochschildChains.homologyMap_hkrAntisymmetrization`: naturality of `ε_n`.
 * `TauCeti.normalizedHochschildChains.hkrProjection_map`,
   `TauCeti.normalizedHochschildChains.hkrHomologyProjection_homologyMap`: naturality of `π_n`.
+* `TauCeti.normalizedHochschildChains.hkrZeroEquiv_homologyMap`: naturality of `HH₀(A/R) ≃ A`.
 -/
 
 public section
@@ -90,7 +91,6 @@ theorem homologyMap_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω[A⁄R])) 
     homologyMap f n (hkrAntisymmetrization R A n ω) =
       hkrAntisymmetrization R A' n (TauCeti.DeRham.pullback f n ω) := by
   induction ω using TauCeti.DeRham.induction_elementary with
-  | zero => rw [map_zero, map_zero, map_zero, map_zero]
   | add ω η hω hη => rw [map_add, map_add, hω, hη, map_add, map_add]
   | elem a₀ a =>
     rw [TauCeti.DeRham.pullback_elementary, TauCeti.DeRham.elementary_def,
@@ -105,6 +105,14 @@ theorem hkrHomologyProjection_homologyMap (n : ℕ) (h : (chainComplex R A).homo
   obtain ⟨z, rfl⟩ := (chainComplex R A).moduleCat_homologyπ_surjective n h
   rw [homologyMap_homologyπ, hkrHomologyProjection_homologyπ, hkrHomologyProjection_homologyπ,
     iCycles_cyclesMap_chainMap, hkrProjection_map]
+
+/-- Under `HH₀(A/R) ≃ A`, the map induced by `f` is `f`. -/
+@[simp]
+theorem hkrZeroEquiv_homologyMap (x : (chainComplex R A).homology 0) :
+    hkrZeroEquiv R A' (homologyMap f 0 x) = f (hkrZeroEquiv R A x) := by
+  obtain ⟨a, rfl⟩ := (hkrZeroEquiv R A).symm.surjective x
+  rw [LinearEquiv.apply_symm_apply, hkrZeroEquiv_symm_apply, homologyMap_antisymmetrizedClass,
+    hkrZeroEquiv_antisymmetrizedClass]
 
 end Complex
 

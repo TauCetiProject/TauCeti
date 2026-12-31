@@ -73,6 +73,7 @@ at `y`.
 * `TauCeti.mtangentConeAt`: the tangent cone of a subset of a manifold, read in the preferred
   chart.
 * `TauCeti.mtangentConeAt_inter_nhds`: the tangent cone only depends on the set near the point.
+* `TauCeti.mtangentConeAt_congr`: so sets which agree near the point have the same tangent cone.
 * `TauCeti.mtangentConeAt_nonempty_of_properSpace`: at an accumulation point of the set, the
   tangent cone contains a nonzero vector.
 * `TauCeti.mtangentConeAt_subset_zero`: at a point that is not an accumulation point of the set,
@@ -84,6 +85,9 @@ at `y`.
 * `HasMFDerivWithinAt.mapsTo_mtangentConeAt`: the derivative of a map within a set maps the
   tangent cone of the set into the tangent cone of its image, and so its span into the span
   (`HasMFDerivWithinAt.map_span_mtangentConeAt_le`).
+* `HasMFDerivAt.range_le_span_mtangentConeAt`: on a manifold without boundary, the range of the
+  derivative of a map into a set is tangent to that set. For `mfderiv` this needs no
+  differentiability (`TauCeti.range_mfderiv_le_span_mtangentConeAt`).
 * `HasMFDerivAt.range_le_span_mtangentConeAt_range`: on a manifold without boundary, the range of
   the derivative of a map lies in the tangent space of its range.
 * `HasMFDerivAt.span_mtangentConeAt_image_sup_eq_top`: a map with surjective derivative carries
@@ -169,6 +173,15 @@ theorem mtangentConeAt_inter_nhds {s t : Set M} {y : M} (ht : t ∈ 𝓝 y) :
     (extChartAt_preimage_mem_nhdsWithin (I := I) (s := s) (mem_nhdsWithin_of_mem_nhds ht))
   rw [mtangentConeAt_def, mtangentConeAt_def, ← tangentConeAt_congr h, preimage_inter,
     inter_right_comm]
+
+/-- Two sets which agree near `y` have the same tangent cone at `y`. -/
+theorem mtangentConeAt_congr {s t : Set M} {y : M} (h : s =ᶠ[𝓝 y] t) :
+    mtangentConeAt I s y = mtangentConeAt I t y := by
+  obtain ⟨u, hu, hst⟩ := (eventuallyEqSet_iff.1 h).exists_mem
+  rw [← mtangentConeAt_inter_nhds hu, ← mtangentConeAt_inter_nhds (s := t) hu]
+  congr 1
+  ext z
+  exact and_congr_left (hst z)
 
 /-- For a normed space modelled on itself, the tangent cone of a subset is its tangent cone in the
 usual sense. -/
@@ -306,6 +319,46 @@ theorem HasMFDerivWithinAt.map_span_mtangentConeAt_le {𝕜 E H M E' H' M' : Typ
   refine Submodule.map_le_iff_le_comap.2 (Submodule.span_le.2 fun v hv ↦ ?_)
   exact Submodule.subset_span (R := 𝕜) (M := E') (h.mapsTo_mtangentConeAt hv)
 
+/-- **The differential of a map into a set is tangent to it.** If `f` sends the points near `x`,
+a point of a manifold without boundary, into `s`, then the range of its derivative `f'` at `x` lies
+in the tangent space of `s` at `f x`, the span of the tangent cone. -/
+theorem HasMFDerivAt.range_le_span_mtangentConeAt {𝕜 E H M E' H' M' : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+    {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] {f : M → M'}
+    {x : M} {s : Set M'} {f' : TangentSpace I x →L[𝕜] TangentSpace I' (f x)}
+    (h : HasMFDerivAt I I' f x f') (hs : ∀ᶠ z in 𝓝 x, f z ∈ s) :
+    LinearMap.range (f'.toLinearMap : E →ₗ[𝕜] E') ≤
+      Submodule.span 𝕜 (TauCeti.mtangentConeAt I' s (f x)) := by
+  rintro _ ⟨v, rfl⟩
+  replace hs : f ⁻¹' s ∈ 𝓝 x := hs
+  -- Every vector is tangent to the neighbourhood `f ⁻¹' s` of `x`.
+  have hv : v ∈ TauCeti.mtangentConeAt I (f ⁻¹' s) x := by
+    rw [TauCeti.mtangentConeAt_eq_univ_of_mem_nhds hs]
+    exact mem_univ v
+  exact Submodule.subset_span (R := 𝕜) (M := E') <|
+    TauCeti.mtangentConeAt_mono (image_preimage_subset f s) (f x)
+      (h.hasMFDerivWithinAt.mapsTo_mtangentConeAt hv)
+
+/-- **The range of `mfderiv` of a map into a set is tangent to it.** If `f` sends the points near
+`x`, a point of a manifold without boundary, into `s`, then the range of `mfderiv I I' f x` lies in
+the tangent space of `s` at `f x`. This holds also where `f` is not differentiable, since `mfderiv`
+is zero there. -/
+theorem TauCeti.range_mfderiv_le_span_mtangentConeAt {𝕜 E H M E' H' M' : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+    {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+    {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] {f : M → M'}
+    {x : M} {s : Set M'} (hs : ∀ᶠ z in 𝓝 x, f z ∈ s) :
+    LinearMap.range ((mfderiv I I' f x).toLinearMap : E →ₗ[𝕜] E') ≤
+      Submodule.span 𝕜 (TauCeti.mtangentConeAt I' s (f x)) := by
+  by_cases hf : MDifferentiableAt I I' f x
+  · exact hf.hasMFDerivAt.range_le_span_mtangentConeAt hs
+  · rw [mfderiv_zero_of_not_mdifferentiableAt hf]
+    exact (LinearMap.range_zero (R := 𝕜) (M := E) (M₂ := E')).le.trans
+      (bot_le (α := Submodule 𝕜 E'))
+
 /-- **The differential is tangent to the range.** If `f` has derivative `f'` at a point `x` of a
 manifold without boundary, then the range of `f'` lies in the span of the tangent cone of the
 range of `f` at `f x`. -/
@@ -316,15 +369,8 @@ theorem HasMFDerivAt.range_le_span_mtangentConeAt_range {𝕜 E H M E' H' M' : T
     {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] {f : M → M'}
     {x : M} {f' : TangentSpace I x →L[𝕜] TangentSpace I' (f x)} (h : HasMFDerivAt I I' f x f') :
     LinearMap.range (f'.toLinearMap : E →ₗ[𝕜] E') ≤
-      Submodule.span 𝕜 (TauCeti.mtangentConeAt I' (range f) (f x)) := by
-  rintro _ ⟨v, rfl⟩
-  -- Every vector is tangent to the whole manifold, since it has no boundary.
-  have hv : v ∈ TauCeti.mtangentConeAt I univ x := by
-    rw [TauCeti.mtangentConeAt_eq_univ_of_mem_nhds univ_mem]
-    exact mem_univ v
-  rw [← image_univ]
-  exact Submodule.subset_span (R := 𝕜) (M := E')
-    ((h.hasMFDerivWithinAt (s := univ)).mapsTo_mtangentConeAt hv)
+      Submodule.span 𝕜 (TauCeti.mtangentConeAt I' (range f) (f x)) :=
+  h.range_le_span_mtangentConeAt (.of_forall mem_range_self)
 
 /-- **Surjective differentials carry transverse sets to transverse sets.** If `f` has a surjective
 derivative `f'` at `x`, and the tangent cones of `s` and `t` at `x` span the tangent space, then

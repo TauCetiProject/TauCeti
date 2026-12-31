@@ -76,6 +76,15 @@ theorem sectionFunction_smul (s : ∀ b, AssociatedBundle G P F b) {b : B} (p : 
   apply (mk_bijective (G := G) (F := F) (op g • p)).1
   simp only [mk_sectionFunction, mk_smul, smul_inv_smul]
 
+/-- The representing function of a constant scalar multiple of a section is the scalar multiple of
+the representing function, for every scalar action on `F` commuting with the action of `G`. -/
+@[simp]
+theorem sectionFunction_const_smul {M : Type*} [SMul M F] [SMulCommClass G M F] (c : M)
+    (s : ∀ b, AssociatedBundle G P F b) (p : TotalSpace G P) :
+    sectionFunction (c • s) p = c • sectionFunction s p := by
+  obtain ⟨b, p⟩ := p
+  rw [sectionFunction_eq_iff, ← smul_mk, mk_sectionFunction, Pi.smul_apply]
+
 /-- The representing function in a local chart is the section coordinate acted on by the
 inverse principal coordinate. -/
 theorem sectionFunction_eq_inv_smul (s : ∀ b, AssociatedBundle G P F b) {b₀ b : B}
@@ -194,23 +203,35 @@ theorem eventually_trivializationAt_fixedPointSection_snd (v : MulAction.fixedPo
 
 variable [ContinuousInv G]
 
+/-- **The coordinates of a continuous family of points in a continuous family of frames are
+continuous.** If the frames `p y` and the points `e y = [p y, v y]` of the associated bundle depend
+continuously on `y`, then so do the vectors `v y`. -/
+theorem continuous_of_mk_eq {Y : Type*} [TopologicalSpace Y] {p : Y → TotalSpace G P}
+    (hp : Continuous p) {e : ∀ y, AssociatedBundle G P F (p y).proj}
+    (he : Continuous fun y ↦ (⟨(p y).proj, e y⟩ : TotalSpace F (AssociatedBundle G P F)))
+    {v : Y → F} (h : ∀ y, mk G (p y).snd (v y) = e y) : Continuous v := by
+  refine continuous_iff_continuousAt.2 fun y₀ ↦ ?_
+  have hb := mem_baseSet_trivializationAt G P (p y₀).proj
+  have hπ := (FiberBundle.continuous_proj G P).comp hp
+  have hp' := ((trivializationAt G P (p y₀).proj).continuousAt
+    ((trivializationAt G P (p y₀).proj).mem_source.2 hb)).comp hp.continuousAt
+  have he' := ((trivializationAt F (AssociatedBundle G P F) (p y₀).proj).continuousAt
+    ((trivializationAt F (AssociatedBundle G P F) (p y₀).proj).mem_source.2
+      (by simpa using hb))).comp (f := fun y ↦
+        (⟨(p y).proj, e y⟩ : TotalSpace F (AssociatedBundle G P F))) he.continuousAt
+  refine (hp'.snd.inv.smul he'.snd).congr_of_eventuallyEq ?_
+  filter_upwards [hπ.continuousAt ((trivializationAt G P (p y₀).proj).open_baseSet.mem_nhds hb)]
+    with y hy
+  have hv := trivializationAt_mk_snd hy (p y).snd (v y)
+  rw [h y] at hv
+  exact eq_inv_smul_iff.2 hv.symm
+
 /-- A continuous section has a continuous representing function on frames. -/
 theorem continuous_sectionFunction (s : ∀ b, AssociatedBundle G P F b)
     (hs : Continuous fun b ↦ (⟨b, s b⟩ : TotalSpace F (AssociatedBundle G P F))) :
-    Continuous (sectionFunction s) := by
-  apply continuous_iff_continuousAt.2
-  intro p
-  have hb := mem_baseSet_trivializationAt G P p.proj
-  have hπ := FiberBundle.continuous_proj G P
-  have hp := (trivializationAt G P p.proj).continuousAt
-    ((trivializationAt G P p.proj).mem_source.2 hb)
-  have hs' := ((trivializationAt F (AssociatedBundle G P F) p.proj).continuousAt
-    ((trivializationAt F (AssociatedBundle G P F) p.proj).mem_source.2
-      (by simpa using hb))).comp (hs.continuousAt.comp hπ.continuousAt)
-  refine (hp.snd.inv.smul hs'.snd).congr_of_eventuallyEq ?_
-  filter_upwards [hπ.continuousAt ((trivializationAt G P p.proj).open_baseSet.mem_nhds hb)]
-    with q hq
-  exact sectionFunction_eq_inv_smul s hq q.snd
+    Continuous (sectionFunction s) :=
+  continuous_of_mk_eq continuous_id (hs.comp (FiberBundle.continuous_proj G P))
+    fun p ↦ mk_sectionFunction s p.snd
 
 /-- Continuity of a section is equivalent to continuity of its representing function. -/
 theorem continuous_sectionFunction_iff (s : ∀ b, AssociatedBundle G P F b) :

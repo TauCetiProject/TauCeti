@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
+public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Module.Bases.WeaklyNull
 import TauCeti.Analysis.Normed.Module.BoundedCoefficients
@@ -95,7 +95,6 @@ every series in it with uniformly bounded finite subsums converges unconditional
 theorem forall_summable_of_bounded_subsums_iff_forall_not_antilipschitzWith [CompleteSpace X] :
     (∀ x : ℕ → X, (∃ C, ∀ s : Finset ℕ, ‖∑ n ∈ s, x n‖ ≤ C) → Summable x) ↔
       ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T := by
-  classical
   refine ⟨fun h T K hK ↦ ?_, fun hX x hx ↦ summable_of_forall_not_antilipschitzWith hX hx⟩
   -- The images of the coordinate vectors have bounded subsums, so they tend to zero.
   have hsum := h (fun n ↦ T (ZeroAtInftyContinuousMap.single n 1))

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.AlgebraicGeometry.Rigidity.Relative
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 
@@ -49,28 +50,32 @@ structures over `Spec K`.
 * `TauCeti.AlgebraicGeometry.isMonHom_of_one_hom_of_flat`: pointed morphisms out of a proper, flat,
   geometrically integral monoid scheme `A` over `S` with `A.hom_* 𝒪_A = 𝒪_S` into a separated
   group scheme `B` over `S` are homomorphisms.
+* `TauCeti.AlgebraicGeometry.existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat`: for such
+  `A` and `B`, every morphism `f : A ⟶ B` over `S` is a unique homomorphism followed by translation
+  by the section `f(1)`.
 * `TauCeti.AlgebraicGeometry.monObj_eq_of_one_eq_of_flat` and
-  `TauCeti.AlgebraicGeometry.grpObj_eq_of_one_eq_of_flat`: uniqueness of monoid and group structures
-  with a prescribed identity section over `S`.
+  `TauCeti.AlgebraicGeometry.grpObj_eq_of_one_eq_of_flat`: on a proper, flat, geometrically integral
+  `G` over `S` with `G.hom_* 𝒪_G = 𝒪_S`, a group structure is unique for a prescribed identity
+  section, and a monoid structure with the same identity section as a group structure equals it.
 * `TauCeti.AlgebraicGeometry.isCommMonObj_of_isProper_of_flat`: every proper, flat, geometrically
   integral group scheme `G` over `S` with `G.hom_* 𝒪_G = 𝒪_S` is commutative.
 * `TauCeti.AlgebraicGeometry.commGrpHomOfOneHom` and
-  `TauCeti.AlgebraicGeometry.commGrpHomEquivPointed`: homomorphisms in `CommGrp (Over S)` are
-  equivalent to identity-preserving morphisms in `Over S`.
+  `TauCeti.AlgebraicGeometry.commGrpHomEquivPointed`: from such an `A` to a separated `B`,
+  homomorphisms in `CommGrp (Over S)` are equivalent to identity-preserving morphisms in `Over S`.
 * `TauCeti.AlgebraicGeometry.isMonHom_of_one_hom`,
   `TauCeti.AlgebraicGeometry.monObj_eq_of_one_eq`, and
-  `TauCeti.AlgebraicGeometry.grpObj_eq_of_one_eq`: specializations over a field `K`.
+  `TauCeti.AlgebraicGeometry.grpObj_eq_of_one_eq`: specializations over a field `K`, for proper and
+  geometrically integral schemes.
 
 ## References
 
 * D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, Proposition 6.1 and Corollary
   6.4.
 * D. Mumford, *Abelian Varieties*, Section 4, Corollaries 1–2 to the rigidity lemma.
-* S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Section 8.1, Lemma 2.
 * J. S. Milne, *Abelian Varieties*, Corollary 1.2.
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Theorem 2.5.1.
-* [The Stacks Project, Tag 0BF6](https://stacks.math.columbia.edu/tag/0BF6) and
-  [Tag 0BFD](https://stacks.math.columbia.edu/tag/0BFD).
+* [The Stacks Project, Lemma 39.9.5 (0BFD)](https://stacks.math.columbia.edu/tag/0BFD): an abelian
+  variety is commutative.
 -/
 
 public section
@@ -117,6 +122,24 @@ theorem isMonHom_of_one_hom_of_flat {A B : Over S} [mA : MonObj A] [gB : GrpObj 
   refine ⟨hf, ?_⟩
   rw [← lift_fst_comp_snd_comp, ← Hom.mul_def]
   exact div_eq_one.mp H
+
+/-- **Morphisms out of proper flat geometrically integral monoid schemes are translated
+homomorphisms.** Under the hypotheses of `isMonHom_of_one_hom_of_flat`, every morphism
+`f : A ⟶ B` over `S` is the composite of a unique homomorphism `h` with the translation of `B`
+by the section `η ≫ f`, so that `f x = f 1 * h x`. Over a field and for abelian varieties this
+is `TauCeti.AlgebraicGeometry.AbelianVariety.translationMulEquiv`. -/
+theorem existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat {A B : Over S} [MonObj A]
+    [GrpObj B] [IsProper A.hom] [Flat A.hom] [GeometricallyIntegral A.hom]
+    (hA : ∀ V : S.affineOpens, IsIso (A.hom.app V))
+    [IsSeparated B.hom] (f : A ⟶ B) :
+    ∃! h : A ⟶ B, IsMonHom h ∧ h ≫ (leftTranslation (η[A] ≫ f)).hom = f := by
+  refine ⟨(toUnit A ≫ η[A] ≫ f)⁻¹ * f, ⟨isMonHom_of_one_hom_of_flat hA _ ?_, ?_⟩, ?_⟩
+  · simp only [comp_mul, GrpObj.comp_inv, comp_toUnit_assoc, toUnit_unit, Category.id_comp,
+      inv_mul_cancel, Hom.one_def]
+  · rw [comp_leftTranslation_hom, mul_inv_cancel_left]
+  · rintro h ⟨-, hf⟩
+    rw [comp_leftTranslation_hom] at hf
+    exact eq_inv_mul_of_mul_eq hf
 
 /-- **Uniqueness of the monoid structure for a given identity section.** Let `G` be a proper, flat,
 geometrically integral scheme over `S` with `G.hom_* 𝒪_G = 𝒪_S`. If `m` is a monoid-object
@@ -213,7 +236,7 @@ section Field
 
 variable {K : Type u} [Field K]
 
-/-- A morphism of monoid schemes over a field `K` from a proper geometrically integral source to a
+/-- Over a field `K`, a morphism of schemes from a proper geometrically integral monoid scheme to a
 group scheme is a homomorphism if it preserves the identity. -/
 theorem isMonHom_of_one_hom {A B : Over (Spec (.of K))} [MonObj A] [GrpObj B]
     [IsProper A.hom] [GeometricallyIntegral A.hom]

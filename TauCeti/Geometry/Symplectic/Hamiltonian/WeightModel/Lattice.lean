@@ -73,7 +73,10 @@ weights are determined, up to relabelling, by their kernel and their moment imag
 * `TauCeti.exists_basis_iff_forall_weightRotation_eq_id_iff`: at most `dim 𝔱` weights are dual to
   a lattice basis exactly when the torus `𝔱 / 2π i(N)` acts effectively.
 * `TauCeti.exists_equiv_apply_eq_of_range_weightMomentMap_eq`: weights forming a basis of `𝔱*` are
-  determined up to relabelling by the elements of `𝔱` acting trivially and by the moment image.
+  determined up to relabelling by the elements of `𝔱` acting trivially and by the moment image;
+  for faithful characters of a group read through a common exponential, the moment image alone
+  determines the characters
+  (`TauCeti.exists_equiv_apply_eq_of_faithful_of_range_weightMomentMap_eq`).
 
 ## References
 
@@ -286,21 +289,11 @@ of the moment map is the cone `{ν | ν(i(b_k)) ≤ 0 for all k}` cut out by the
 `ν(i(b_k)) = 0`. -/
 theorem range_weightMomentMap_of_basis :
     Set.range (weightMomentMap α) = {ν | ∀ k, ν (i (b k)) ≤ 0} := by
-  ext ν
-  constructor
-  · rintro ⟨x, rfl⟩ k
-    rw [weightMomentMap_apply_basis b hα]
-    nlinarith [sq_nonneg (x.1 k), sq_nonneg (x.2 k)]
-  · intro hν
-    refine ⟨(WithLp.toLp 2 fun k ↦ √(-2 * ν (i (b k))), 0), ?_⟩
-    -- Both functionals agree on the real basis `i(b_k)` of `𝔱`.
-    refine ContinuousLinearMap.ext fun ξ ↦ ?_
-    rw [← sum_apply_smul_of_basis h b hα ξ, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [map_smul, map_smul, weightMomentMap_apply_basis b hα]
-    simp only [PiLp.zero_apply]
-    rw [Real.sq_sqrt (by linarith [hν k])]
-    ring
+  have hb (k : ι) : h.isBaseChange.basis b k = i (b k) := by simp [IsBaseChange.basis_apply]
+  have hcoord (k : ι) : (h.isBaseChange.basis b).coord k = (α k).toLinearMap :=
+    (h.realCharacter_coord b k).symm.trans (h.eq_realCharacter (hα k)).symm
+  simpa only [hb] using (h.isBaseChange.basis b).range_weightMomentMap_of_repr fun ξ k ↦
+    LinearMap.congr_fun (hcoord k) ξ
 
 include h in
 /-- **The moment cone as a facet polyhedron.** For weights dual to a lattice basis `b`, the image
@@ -445,6 +438,28 @@ theorem exists_equiv_apply_eq_of_range_weightMomentMap_eq {ι' : Type*} [Fintype
   rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ← hij, hα', hb']
   conv_lhs => rw [← he j]
   simp [Finsupp.single_apply, e.injective.eq_iff]
+
+/-- **Faithful characters are determined by the cone of their weights.** Let two families of
+characters `χ` and `χ'` of a group `S` separate its elements, and let them be read on `𝔱` through
+the same surjective map `exp : 𝔱 → S` with weights `α` and `α'`: `χₖ (exp ξ) = e^{i αₖ(ξ)}`. If the
+weights `α` are a basis of `𝔱*`, there are at most `dim 𝔱` weights `α'`, and the two moment images
+agree, then the characters agree up to relabelling. For a torus `S`, `exp` is its exponential. -/
+theorem exists_equiv_apply_eq_of_faithful_of_range_weightMomentMap_eq {ι' S : Type*}
+    [Fintype ι'] [Group S] {χ : ι → S →* Circle} {χ' : ι' → S →* Circle}
+    {α : ι → StrongDual ℝ 𝔱} {α' : ι' → StrongDual ℝ 𝔱} {exp : 𝔱 → S}
+    (hexp : Function.Surjective exp) (hχ : ∀ k ξ, χ k (exp ξ) = Circle.exp (α k ξ))
+    (hχ' : ∀ k ξ, χ' k (exp ξ) = Circle.exp (α' k ξ))
+    (hfaith : ∀ g, (∀ k, χ k g = 1) → g = 1) (hfaith' : ∀ g, (∀ k, χ' k g = 1) → g = 1)
+    (hα : Function.Bijective (LinearMap.pi fun k ↦ (α k : 𝔱 →ₗ[ℝ] ℝ)))
+    (hcard : Fintype.card ι' ≤ Module.finrank ℝ 𝔱)
+    (hrange : Set.range (weightMomentMap α) = Set.range (weightMomentMap α')) :
+    ∃ e : ι ≃ ι', ∀ k g, χ' (e k) g = χ k g := by
+  obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_range_weightMomentMap_eq hα hcard
+    (fun ξ ↦ (weightRotation_eq_id_iff_of_faithful hχ hfaith ξ).trans
+      (weightRotation_eq_id_iff_of_faithful hχ' hfaith' ξ).symm) hrange
+  refine ⟨e, fun k g ↦ ?_⟩
+  obtain ⟨ξ, rfl⟩ := hexp g
+  rw [hχ, hχ', he]
 
 end Effective
 

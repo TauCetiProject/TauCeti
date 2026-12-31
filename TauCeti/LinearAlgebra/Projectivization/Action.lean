@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Action
 public import TauCeti.LinearAlgebra.Projectivization.Basic
+public import TauCeti.RepresentationTheory.LinearCharacter.Extension
 import Mathlib.LinearAlgebra.Center
 
 /-!
@@ -26,10 +27,17 @@ finite-dimensionality assumption.
 The argument generalizes the scalarity step in Mathlib's `Projectivization.SL_mulAction_ker`,
 using `LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent`.
 
+Over a field, the stabilizer of the point `[w]` is the subgroup of the elements that have `w` as an
+eigenvector (`Projectivization.stabilizer_mk_eq_eigenSubgroup`).
+
 Moving a line by a group element and then by a semilinear equivalence `f` is moving it by the
 composite of the linear action of that element with `f` (`LinearEquiv.mapProjectivization_smul`),
 and likewise for the map induced by an injective semilinear map
 (`Projectivization.map_smul_eq_map_comp`).
+
+A matrix of determinant one moves a point of `ℙ K (ι → K)` in the same way whether it is regarded
+as an element of `SL(ι, K)` or of `GL(ι, K)`
+(`Matrix.SpecialLinearGroup.toGL_smul_projectivization`).
 -/
 
 public section
@@ -65,6 +73,17 @@ theorem map_smul_eq_map_comp (f : V →ₛₗ[σ] W) (hf : Function.Injective f)
     map f hf (g • x) = map (f.comp (DistribMulAction.toLinearEquiv K V g).toLinearMap)
       (hf.comp (DistribMulAction.toLinearEquiv K V g).injective) x := by
   induction x using ind with | h v hv => simp [smul_mk, map_mk]
+
+/-- The stabilizer of the line through `w` consists of the elements that have `w` as an
+eigenvector. -/
+theorem stabilizer_mk_eq_eigenSubgroup {F U : Type*} [Field F] [AddCommGroup U] [Module F U]
+    [DistribMulAction G U] [SMulCommClass G F U] {w : U} (hw : w ≠ 0) :
+    MulAction.stabilizer G (mk F w hw) =
+      (Representation.ofDistribMulAction F G U).eigenSubgroup w := by
+  ext g
+  rw [MulAction.mem_stabilizer_iff, smul_mk, mk_eq_mk_iff',
+    Representation.mem_eigenSubgroup_iff_exists_smul]
+  simp only [Representation.ofDistribMulAction_apply_apply, eq_comm]
 
 end Projectivization
 
@@ -109,3 +128,18 @@ theorem forall_smul_eq_iff_exists_smul (g : G) :
     exact ⟨c, (hc v).symm⟩
 
 end TauCeti.Projectivization
+
+namespace Matrix.SpecialLinearGroup
+
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K]
+
+/-- An element of `SL(ι, K)` moves the points of `ℙ K (ι → K)` as its image in `GL(ι, K)` does. -/
+@[simp]
+theorem toGL_smul_projectivization (g : SpecialLinearGroup ι K) (x : ℙ K (ι → K)) :
+    toGL g • x = g • x := by
+  induction x using Projectivization.ind with
+  | h v hv =>
+    rw [smul_mk, smul_mk]
+    exact mk_eq_mk_of_eq (by rw [Units.smul_def, SpecialLinearGroup.smul_def, coe_GL_coe_matrix])
+
+end Matrix.SpecialLinearGroup

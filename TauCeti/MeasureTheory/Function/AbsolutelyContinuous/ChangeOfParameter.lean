@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.LusinN.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousSubstitution.Basic
+import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -43,8 +47,11 @@ whose inverse is not Lipschitz near `0`.
   `TauCeti.IsOrientedChangeOfParameter.of_leftInvOn`: composition, restriction and inverse.
 * `TauCeti.IsOrientedChangeOfParameter.ae_comp_iff`: a property holds at almost every point of `t`
   iff it holds at `φ x` for almost every `x ∈ s`.
+* `TauCeti.IsOrientedChangeOfParameter.setIntegral_deriv_smul_comp`: change of variables in
+  integrals.
 * `TauCeti.IsOrientedChangeOfParameter.of_contDiffOn` and
-  `TauCeti.IsOrientedChangeOfParameter.of_locallyLipschitzOn`: the `C¹` and bi-Lipschitz cases.
+  `TauCeti.IsOrientedChangeOfParameter.of_locallyLipschitzOn`: the `C¹` and bi-Lipschitz cases,
+  with `TauCeti.IsIncreasingBiLipschitzOn.isOrientedChangeOfParameter` for compact intervals.
 
 ## References
 
@@ -194,6 +201,44 @@ theorem ae_comp_iff {p : ℝ → Prop} :
   obtain ⟨x, hx, rfl⟩ := h.image_eq ▸ hyt
   exact ⟨x, Classical.not_imp.2 ⟨hx, hpy⟩, rfl⟩
 
+/-- The points of the domain where an oriented change of parameter is differentiable form a
+measurable set, almost all of the domain, and its image is almost all of the target. -/
+private theorem ae_eq_inter_differentiableAt :
+    MeasurableSet (s ∩ {x | DifferentiableAt ℝ φ x}) ∧
+      (s ∩ {x | DifferentiableAt ℝ φ x} : Set ℝ) =ᵐ[volume] s ∧
+      (φ '' (s ∩ {x | DifferentiableAt ℝ φ x}) : Set ℝ) =ᵐ[volume] t := by
+  refine ⟨h.ordConnected.measurableSet.inter (measurableSet_of_differentiableAt ℝ φ), ?_, ?_⟩
+  · filter_upwards [h.ae_hasDerivAt] with x hx
+    exact ⟨fun hxs ↦ hxs.1, fun hxs ↦ ⟨hxs, (hx hxs).1.differentiableAt⟩⟩
+  · have hφ : ∀ᵐ x, x ∈ s → φ x ∈ φ '' (s ∩ {x | DifferentiableAt ℝ φ x}) := by
+      filter_upwards [h.ae_hasDerivAt] with x hx hxs
+      exact mem_image_of_mem φ ⟨hxs, (hx hxs).1.differentiableAt⟩
+    filter_upwards [(h.ae_comp_iff (p := (· ∈ φ '' (s ∩ {x | DifferentiableAt ℝ φ x})))).1 hφ]
+      with y hy
+    exact ⟨fun hy' ↦ h.image_eq ▸ image_mono inter_subset_left hy', hy⟩
+
+/-- **Change of variables**: a function `f` is integrable on the target of an oriented change of
+parameter `φ` iff `φ' • (f ∘ φ)` is integrable on the domain. -/
+theorem integrableOn_deriv_smul_comp_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : ℝ → F) :
+    IntegrableOn (fun x ↦ deriv φ x • f (φ x)) s ↔ IntegrableOn f t := by
+  obtain ⟨hm, hs, ht⟩ := h.ae_eq_inter_differentiableAt
+  rw [← integrableOn_congr_set_ae hs, ← integrableOn_congr_set_ae ht]
+  exact (integrableOn_image_iff_integrableOn_deriv_smul_of_monotoneOn hm
+    (fun _ hx ↦ hx.2.hasDerivAt.hasDerivWithinAt)
+    (h.strictMonoOn.monotoneOn.mono inter_subset_left) f).symm
+
+/-- **Change of variables** for an oriented change of parameter `φ`: the integral of
+`φ' • (f ∘ φ)` over the domain is the integral of `f` over the target. The function `f` is
+arbitrary; if it is not integrable, both sides are `0`. -/
+theorem setIntegral_deriv_smul_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : ℝ → F) : ∫ x in s, deriv φ x • f (φ x) = ∫ y in t, f y := by
+  obtain ⟨hm, hs, ht⟩ := h.ae_eq_inter_differentiableAt
+  rw [← setIntegral_congr_set hs, ← setIntegral_congr_set ht]
+  exact (integral_image_eq_integral_deriv_smul_of_monotoneOn hm
+    (fun _ hx ↦ hx.2.hasDerivAt.hasDerivWithinAt)
+    (h.strictMonoOn.monotoneOn.mono inter_subset_left) f).symm
+
 omit h in
 /-- **Composition** of oriented changes of parameter. -/
 theorem comp (hψ : IsOrientedChangeOfParameter ψ t u) (hφ : IsOrientedChangeOfParameter φ s t) :
@@ -300,12 +345,21 @@ theorem of_locallyLipschitzOn (hs : s.OrdConnected) (hmono : StrictMonoOn φ s)
   refine ⟨hs, hmono, rfl, hφ.locallyAbsolutelyContinuousOn, ?_⟩
   filter_upwards [hφ.ae_differentiableWithinAt_of_mem, hs.convex.ae_mem_interior] with x hx hxi hxs
   have hnhds : s ∈ 𝓝 x := mem_interior_iff_mem_nhds.1 (hxi hxs)
-  have hnn : 0 ≤ deriv φ x := by
-    rw [← derivWithin_of_mem_nhds hnhds]
-    exact hmono.monotoneOn.derivWithin_nonneg
-  exact hnn.lt_of_ne' (deriv_ne_zero_of_leftInvOn hnhds hψ (mapsTo_image φ s) hinv
-    ((hx hxs).differentiableAt hnhds))
+  exact deriv_pos_of_leftInvOn hnhds hmono.monotoneOn hψ (mapsTo_image φ s) hinv
+    ((hx hxs).differentiableAt hnhds)
 
 end IsOrientedChangeOfParameter
+
+/-- An increasing bi-Lipschitz change of parameter on `[c, d]` is an oriented change of parameter
+from `[c, d]` onto `[φ c, φ d]`. -/
+theorem IsIncreasingBiLipschitzOn.isOrientedChangeOfParameter {c d : ℝ}
+    (h : IsIncreasingBiLipschitzOn φ c d) :
+    IsOrientedChangeOfParameter φ (Icc c d) (Icc (φ c) (φ d)) where
+  ordConnected := ordConnected_Icc
+  strictMonoOn := h.strictMonoOn
+  image_eq := h.bijOn.image_eq
+  locallyAbsolutelyContinuousOn := h.exists_lipschitzOnWith.elim fun _ hK ↦
+    hK.locallyLipschitzOn.locallyAbsolutelyContinuousOn
+  ae_deriv_pos := (ae_restrict_iff' measurableSet_Icc).1 (h.ae_hasDerivAt.mono fun _ ht ↦ ht.2)
 
 end TauCeti

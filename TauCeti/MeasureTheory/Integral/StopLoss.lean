@@ -9,8 +9,11 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Probability.CDF
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
@@ -18,24 +21,41 @@ import TauCeti.MeasureTheory.Integral.LayerCake
 
 The stop-loss transform of a law `μ` on `ℝ` is `t ↦ ∫ (x - t)⁺ dμ`. This file shows what ordered
 stop-loss transforms, `∫ (x - t)⁺ dμ ≤ ∫ (x - t)⁺ dν` for every `t`, say about the expectations
-of other functions. It makes no reference to a particular stochastic order, so that both the
-increasing convex order and the convex order can use it.
+of other functions, and that the stop-loss transform determines the law. Summed over finitely
+many random variables, stop-loss transforms also bound an expected maximum. The file makes no
+reference to a particular stochastic order, so that both the increasing convex order and the
+convex order can use it.
 
 For the comparison of convex functions, a convex `φ` is the pointwise limit of the maxima of its
 tangent lines at the points of finer and finer grids. If the grid points are `t₀ < ⋯ < t_K` with
 tangent lines `ℓ₀, …, ℓ_K`, the maximum of the `ℓ_k` is `ℓ₀ + ∑ (ℓ_{k+1} - ℓ_k)⁺`, and each
 `ℓ_{k+1} - ℓ_k` is affine with nonnegative slope, so its positive part is a nonnegative multiple of
 a stop-loss function or a constant. The ordered stop-loss transforms then compare the
-approximants, and dominated convergence passes to the limit.
+approximants, and dominated convergence passes to the limit; Fatou's lemma applied to the same
+approximants gives integrability under the smaller law.
 
 ## Main results
 
 * `TauCeti.tendsto_integral_max_sub_zero_atBot`: the put transform `t ↦ ∫ (t - x)⁺ dν` of a
   measure with finite first moment vanishes at `-∞`.
+* `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_id_sub_add`: put–call parity.
+* `MeasureTheory.Integrable.integrable_max_sub_zero_and_integral_le_of_forall_measure_Ioi_le` and
+  `MeasureTheory.Integrable.integrable_max_sub_zero_and_integral_le_of_forall_measure_Iic_le`:
+  ordered tails transfer integrability and compare stop-loss and put transforms, respectively.
 * `TauCeti.integral_id_le_of_integral_max_sub_zero_le`: ordered stop-loss transforms of
   probability measures with finite first moment order the means.
 * `ConvexOn.integral_le_integral_of_integral_max_sub_zero_le`: ordered stop-loss transforms order
   the expectations of a convex function whose tangent lines have ordered expectations.
+* `ConvexOn.integrable_of_integral_max_sub_zero_le`: under the same hypotheses, a convex function
+  integrable under the larger law is integrable under the smaller one.
+* `TauCeti.tendsto_integral_max_sub_zero_sub_div`: the stop-loss transform has right derivative
+  `-ρ (t, ∞)`.
+* `TauCeti.eq_of_integral_max_sub_zero_eq`: the stop-loss transform determines a probability
+  measure with finite first moment.
+* `TauCeti.integral_abs_sub_eq`: the absolute deviation `∫ |x - t| dρ` in terms of the stop-loss
+  transform and the mean.
+* `TauCeti.integral_sup'_le_add_sum_integral_max_sub_zero`: the expected maximum of finitely many
+  integrable random variables is at most `t` plus the sum of their stop-loss transforms at `t`.
 
 ## References
 
@@ -44,7 +64,7 @@ approximants, and dominated convergence passes to the limit.
 
 public section
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory ProbabilityTheory Set Filter Topology
 
 namespace TauCeti
 
@@ -69,6 +89,51 @@ theorem tendsto_integral_max_sub_zero_atBot (hν : Integrable id ν) :
       ((continuous_const.sub continuous_id).max continuous_const).aestronglyMeasurable)
     hbound hν.abs hpt
 
+/-- **Put–call parity.** For a probability measure with finite first moment, the stop-loss
+transform is the mean minus `t` plus the put transform:
+`∫ (x - t)⁺ dμ = ∫ x dμ - t + ∫ (t - x)⁺ dμ`. -/
+theorem _root_.MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_id_sub_add
+    [IsProbabilityMeasure μ] (hμ : Integrable id μ) (t : ℝ) :
+    ∫ x, max (x - t) 0 ∂μ = ∫ x, x ∂μ - t + ∫ x, max (t - x) 0 ∂μ := by
+  have h := integral_eq_integral_pos_part_sub_integral_neg_part (f := fun x ↦ x - t)
+    (hμ.sub (integrable_const t))
+  rw [integral_sub (f := fun x ↦ x) hμ (integrable_const t), integral_const, probReal_univ,
+    one_smul] at h
+  simp_rw [Real.coe_toNNReal', neg_sub] at h
+  exact (eq_sub_iff_add_eq.mp h).symm
+
+/-- Ordered upper tails above `t` transfer integrability of `(x - t)⁺` from `ν` to `μ` and
+order the stop-loss transforms at `t`. -/
+theorem
+    _root_.MeasureTheory.Integrable.integrable_max_sub_zero_and_integral_le_of_forall_measure_Ioi_le
+    {t : ℝ} (hν : Integrable (fun x ↦ max (x - t) 0) ν)
+    (h : ∀ u, t < u → μ (Ioi u) ≤ ν (Ioi u)) :
+    Integrable (fun x ↦ max (x - t) 0) μ ∧
+      ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν := by
+  refine hν.integrable_and_integral_le_of_forall_measure_superlevel_le (by fun_prop)
+    (ae_of_all _ fun _ ↦ le_max_right _ _) (ae_of_all _ fun _ ↦ le_max_right _ _) fun s hs ↦ ?_
+  refine le_trans ?_ (measure_mono (ofPred_subset_ofPred_of_imp fun _ ↦ le_of_lt))
+  rw [setOf_lt_max_sub_zero hs.le]
+  exact h _ (lt_add_of_pos_right t hs)
+
+/-- Ordered distribution functions below `t` transfer integrability of `(t - x)⁺` from `ν` to
+`μ` and order the put transforms at `t`. -/
+theorem
+    _root_.MeasureTheory.Integrable.integrable_max_sub_zero_and_integral_le_of_forall_measure_Iic_le
+    {t : ℝ} (hν : Integrable (fun x ↦ max (t - x) 0) ν)
+    (h : ∀ u < t, μ (Iic u) ≤ ν (Iic u)) :
+    Integrable (fun x ↦ max (t - x) 0) μ ∧
+      ∫ x, max (t - x) 0 ∂μ ≤ ∫ x, max (t - x) 0 ∂ν := by
+  refine hν.integrable_and_integral_le_of_forall_measure_superlevel_le (by fun_prop)
+    (ae_of_all _ fun _ ↦ le_max_right _ _) (ae_of_all _ fun _ ↦ le_max_right _ _) fun s hs ↦ ?_
+  refine le_trans (measure_mono (ofPred_subset_ofPred_of_imp fun _ ↦ le_of_lt)) ?_
+  have heq : {x | s ≤ max (t - x) 0} = Iic (t - s) := by
+    ext x
+    simp only [mem_ofPred_eq, mem_Iic, le_max_iff, not_le.2 hs, or_false]
+    exact le_sub_comm
+  rw [heq]
+  exact h _ (sub_lt_self t hs)
+
 /-- If the stop-loss transforms of two probability measures with finite first moment are ordered,
 `∫ (x - t)⁺ dμ ≤ ∫ (x - t)⁺ dν` for every `t`, then so are their means. -/
 theorem integral_id_le_of_integral_max_sub_zero_le [IsProbabilityMeasure μ]
@@ -76,22 +141,11 @@ theorem integral_id_le_of_integral_max_sub_zero_le [IsProbabilityMeasure μ]
     (hstop : ∀ t, ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν) :
     ∫ x, x ∂μ ≤ ∫ x, x ∂ν := by
   -- For every `t`, `E_μ X - t ≤ E_μ (X - t)⁺ ≤ E_ν (X - t)⁺ = E_ν X - t + E_ν (t - X)⁺`.
-  have hsub {m : Measure ℝ} [IsProbabilityMeasure m] (hm : Integrable id m) (t : ℝ) :
-      ∫ x, (x - t) ∂m = ∫ x, x ∂m - t := by
-    rw [integral_sub (f := fun x ↦ x) hm (integrable_const t), integral_const, probReal_univ,
-      one_smul]
-  have hput (t : ℝ) : Integrable (fun x ↦ max (t - x) 0) ν := ((integrable_const t).sub hν).pos_part
   have hle (t : ℝ) : ∫ x, x ∂μ ≤ ∫ x, x ∂ν + ∫ x, max (t - x) 0 ∂ν := by
     have hμt : ∫ x, x ∂μ - t ≤ ∫ x, max (x - t) 0 ∂μ := by
-      rw [← hsub hμ]
-      exact integral_mono (hμ.sub (integrable_const t))
-        (hμ.max_sub_zero (measure_ne_top _ _)) fun x ↦ le_max_left _ _
-    have hνt : ∫ x, max (x - t) 0 ∂ν = ∫ x, x ∂ν - t + ∫ x, max (t - x) 0 ∂ν := by
-      have hpt (x : ℝ) : max (x - t) 0 = (x - t) + max (t - x) 0 := by
-        rw [show t - x = 0 - (x - t) by ring, add_max_sub_zero_eq_max]
-      simp_rw [hpt]
-      rw [integral_add (f := fun x ↦ x - t) (hν.sub (integrable_const t)) (hput t), hsub hν]
-    linarith [hstop t]
+      rw [hμ.integral_max_sub_zero_eq_integral_id_sub_add]
+      exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ le_max_right _ _)
+    linarith [hstop t, hν.integral_max_sub_zero_eq_integral_id_sub_add t]
   -- The put transform `E_ν (t - X)⁺` vanishes as `t → -∞`.
   have := (tendsto_integral_max_sub_zero_atBot hν).const_add (∫ x, x ∂ν)
   rw [add_zero] at this
@@ -110,6 +164,84 @@ private theorem integral_max_mul_add_zero_le [IsProbabilityMeasure μ] [IsProbab
     ring_nf
   rw [hpt, integral_const_mul, integral_const_mul]
   exact mul_le_mul_of_nonneg_left (hstop _) hc.le
+
+/-- **The right derivative of the stop-loss transform.** For a finite measure `ρ` on `ℝ` with
+finite first moment, the difference quotients `(∫ (x - t)⁺ dρ - ∫ (x - (t + ε))⁺ dρ) / ε` tend to
+the tail `ρ (t, ∞)` as `ε → 0⁺`: the stop-loss transform has right derivative `-ρ (t, ∞)`. -/
+theorem tendsto_integral_max_sub_zero_sub_div {ρ : Measure ℝ} [IsFiniteMeasure ρ]
+    (hρ : Integrable id ρ) (t : ℝ) :
+    Tendsto (fun ε ↦ (∫ x, max (x - t) 0 ∂ρ - ∫ x, max (x - (t + ε)) 0 ∂ρ) / ε) (𝓝[>] 0)
+      (𝓝 (ρ.real (Ioi t))) := by
+  have hint (s : ℝ) : Integrable (fun x ↦ max (x - s) 0) ρ := hρ.max_sub_zero (measure_ne_top _ _)
+  have heq : ∀ ε, (∫ x, max (x - t) 0 ∂ρ - ∫ x, max (x - (t + ε)) 0 ∂ρ) / ε =
+      ∫ x, (max (x - t) 0 - max (x - (t + ε)) 0) / ε ∂ρ := fun ε ↦ by
+    rw [integral_div, integral_sub (hint t) (hint (t + ε))]
+  simp_rw [heq]
+  rw [← integral_indicator_one measurableSet_Ioi]
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ 1)
+    (Eventually.of_forall fun ε ↦ (((hint t).sub (hint (t + ε))).div_const ε).aestronglyMeasurable)
+    ?_ (integrable_const 1) (ae_of_all _ fun x ↦ ?_)
+  · -- The positive part is 1-Lipschitz, so the difference quotients are bounded by `1`.
+    filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+    refine ae_of_all _ fun x ↦ ?_
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos hε, div_le_one hε]
+    refine (abs_max_sub_max_le_abs (x - t) (x - (t + ε)) 0).trans_eq ?_
+    rw [show x - t - (x - (t + ε)) = ε by ring, abs_of_pos hε]
+  · refine tendsto_const_nhds.congr' ?_
+    by_cases hx : x ∈ Ioi t
+    · filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 (mem_Ioi.1 hx))] with ε hε
+      rw [indicator_of_mem hx, max_eq_left (by linarith [mem_Ioi.1 hx]),
+        max_eq_left (by linarith [hε.2]), Pi.one_apply]
+      field_simp [hε.1.ne']
+      ring
+    · filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+      have hx' : x ≤ t := not_lt.1 hx
+      rw [indicator_of_notMem hx, max_eq_right (by linarith), max_eq_right (by linarith)]
+      simp
+
+/-- **The stop-loss transform determines the law.** Two probability measures on `ℝ` with finite
+first moment and the same stop-loss transforms, `∫ (x - t)⁺ dμ = ∫ (x - t)⁺ dν` for every `t`,
+are equal. -/
+theorem eq_of_integral_max_sub_zero_eq [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ : Integrable id μ) (hν : Integrable id ν)
+    (h : ∀ t, ∫ x, max (x - t) 0 ∂μ = ∫ x, max (x - t) 0 ∂ν) : μ = ν := by
+  refine Measure.eq_of_cdf μ ν ?_
+  ext t
+  have := tendsto_nhds_unique (tendsto_integral_max_sub_zero_sub_div hμ t)
+    (by simpa only [h] using tendsto_integral_max_sub_zero_sub_div hν t)
+  rw [cdf_eq_real, cdf_eq_real, ← compl_Ioi, probReal_compl_eq_one_sub measurableSet_Ioi,
+    probReal_compl_eq_one_sub measurableSet_Ioi, this]
+
+/-- The absolute deviation `∫ |x - t| dρ` of a probability measure with finite first moment is
+`2 ∫ (x - t)⁺ dρ - (∫ x dρ - t)`, by Mathlib's
+`integral_abs_eq_two_mul_integral_posPart_sub_integral` applied to `x ↦ x - t`. -/
+theorem integral_abs_sub_eq {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ : Integrable id ρ)
+    (t : ℝ) : ∫ x, |x - t| ∂ρ = 2 * ∫ x, max (x - t) 0 ∂ρ - (∫ x, x ∂ρ - t) := by
+  rw [integral_abs_eq_two_mul_integral_posPart_sub_integral (f := fun x ↦ x - t)
+    (hρ.sub (integrable_const t)), integral_sub (f := fun x ↦ x) hρ (integrable_const t),
+    integral_const, probReal_univ, one_smul]
+  simp only [posPart_def]
+
+/-- **Expected maximum through stop-loss transforms.** For finitely many integrable real random
+variables `Xᵢ` on a probability space and every level `t`,
+`E maxᵢ Xᵢ ≤ t + ∑ᵢ E (Xᵢ - t)⁺`. No independence is assumed. -/
+theorem integral_sup'_le_add_sum_integral_max_sub_zero {Ω ι : Type*} {m : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] {s : Finset ι} (hs : s.Nonempty)
+    {X : ι → Ω → ℝ} (hX : ∀ i ∈ s, Integrable (X i) P) (t : ℝ) :
+    ∫ ω, s.sup' hs (fun i ↦ X i ω) ∂P ≤ t + ∑ i ∈ s, ∫ ω, max (X i ω - t) 0 ∂P := by
+  have hpos (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ max (X i ω - t) 0) P :=
+    ((hX i hi).sub (integrable_const t)).pos_part
+  have hsum := integrable_finsetSum s hpos
+  calc ∫ ω, s.sup' hs (fun i ↦ X i ω) ∂P
+      ≤ ∫ ω, (t + ∑ i ∈ s, max (X i ω - t) 0) ∂P := by
+        refine integral_mono (integrable_finset_sup' hs hX) ((integrable_const t).add hsum)
+          fun ω ↦ Finset.sup'_le hs _ fun i hi ↦ ?_
+        have := Finset.single_le_sum (f := fun j ↦ max (X j ω - t) 0)
+          (fun j _ ↦ le_max_right _ _) hi
+        linarith [le_max_left (X i ω - t) 0]
+    _ = t + ∑ i ∈ s, ∫ ω, max (X i ω - t) 0 ∂P := by
+        rw [integral_add (integrable_const t) hsum, integral_finsetSum s hpos, integral_const,
+          probReal_univ, one_smul]
 
 end TauCeti
 
@@ -248,6 +380,14 @@ private theorem grid_mul_add_one (N : ℕ) : grid N (N * (N + 1)) = 0 := by
   push_cast
   rw [mul_div_assoc, div_self (by positivity), mul_one, sub_self]
 
+/-- The tangent line at `0`, a point of every grid, lies below the maxima of the tangent lines at
+the grid points. -/
+private theorem tangent_zero_le_approx_grid (hφ : ConvexOn ℝ univ φ) (N : ℕ) (y : ℝ) :
+    tangent φ 0 y ≤ approx φ (grid N) (2 * N * (N + 1)) y := by
+  have h := (approx_spec hφ (monotone_grid N) y (2 * N * (N + 1))).1 (N * (N + 1))
+    (Nat.mul_le_mul_right (N + 1) (by omega))
+  rwa [grid_mul_add_one] at h
+
 /-- For `|y| ≤ N`, the grid point of index `⌊(y + N) (N + 1)⌋₊ ≤ 2 N (N + 1)` lies in
 `(y - 1 / (N + 1), y]`. -/
 private theorem grid_floor_spec {y : ℝ} {N : ℕ} (hyN : |y| ≤ N) :
@@ -329,9 +469,8 @@ theorem integral_le_integral_of_integral_max_sub_zero_le [IsProbabilityMeasure �
   -- The approximants lie between `φ` and its tangent line at `0`, a point of every grid.
   have hbound (N : ℕ) (y : ℝ) :
       ‖approx φ (grid N) (2 * N * (N + 1)) y‖ ≤ |φ y| + |tangent φ 0 y| := by
-    obtain ⟨h₁, h₂, -⟩ := approx_spec hφ (monotone_grid N) y (2 * N * (N + 1))
-    have h₀ := h₁ (N * (N + 1)) (Nat.mul_le_mul_right (N + 1) (by omega))
-    rw [grid_mul_add_one] at h₀
+    have h₀ := tangent_zero_le_approx_grid hφ N y
+    have h₂ := (approx_spec hφ (monotone_grid N) y (2 * N * (N + 1))).2.1
     rw [Real.norm_eq_abs, abs_le]
     constructor <;> linarith [neg_abs_le (tangent φ 0 y), le_abs_self (φ y),
       abs_nonneg (φ y), abs_nonneg (tangent φ 0 y)]
@@ -345,5 +484,33 @@ theorem integral_le_integral_of_integral_max_sub_zero_le [IsProbabilityMeasure �
       (ae_of_all _ (tendsto_approx_grid hφ))
   exact le_of_tendsto_of_tendsto' (hlim hμ hφμ) (hlim hν hφν) fun N ↦
     integral_approx_le hφ hμ hν hstop hmean (monotone_grid N) _
+
+/-- **Integrability from ordered stop-loss transforms.** Under the hypotheses of
+`ConvexOn.integral_le_integral_of_integral_max_sub_zero_le`, a convex function integrable under
+the larger law `ν` is integrable under `μ`. -/
+theorem integrable_of_integral_max_sub_zero_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hφ : ConvexOn ℝ univ φ) (hμ : Integrable id μ) (hν : Integrable id ν)
+    (hstop : ∀ t, ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν)
+    (hmean : ∀ t, derivWithin φ (Ioi t) t * ∫ x, x ∂μ ≤ derivWithin φ (Ioi t) t * ∫ x, x ∂ν)
+    (hφν : Integrable φ ν) : Integrable φ μ := by
+  -- The approximants minus the tangent line `ℓ` at `0` are nonnegative, lie below `φ - ℓ` and
+  -- converge to it; their `μ`-integrals are bounded, so by Fatou's lemma `φ - ℓ` is integrable.
+  set g : ℕ → ℝ → ℝ := fun N y ↦ approx φ (grid N) (2 * N * (N + 1)) y - tangent φ 0 y
+  have hg₀ (N : ℕ) (y : ℝ) : 0 ≤ g N y := sub_nonneg.2 (tangent_zero_le_approx_grid hφ N y)
+  have hgint (N : ℕ) : Integrable (g N) μ :=
+    (integrable_approx hμ _ _).sub (integrable_tangent hμ φ 0)
+  have hgle (N : ℕ) : ∫ y, g N y ∂μ ≤ ∫ y, φ y ∂ν - ∫ y, tangent φ 0 y ∂μ := by
+    rw [integral_sub (integrable_approx hμ _ _) (integrable_tangent hμ φ 0)]
+    gcongr
+    refine (integral_approx_le hφ hμ hν hstop hmean (monotone_grid N) _).trans ?_
+    exact integral_mono (integrable_approx hν _ _) hφν fun y ↦
+      (approx_spec hφ (monotone_grid N) y _).2.1
+  have hdiff : Integrable (fun y ↦ φ y - tangent φ 0 y) μ :=
+    integrable_of_tendsto_of_integral_le (l := atTop) (F := g)
+      (D := ∫ y, φ y ∂ν - ∫ y, tangent φ 0 y ∂μ) (.of_forall hgint)
+      (.of_forall fun N ↦ ae_of_all _ (hg₀ N))
+      (ae_of_all _ fun y ↦ (tendsto_approx_grid hφ y).sub_const _) (.of_forall hgle)
+  exact (hdiff.add (integrable_tangent hμ φ 0)).congr
+    (ae_of_all _ fun y ↦ by simp only [Pi.add_apply, sub_add_cancel])
 
 end ConvexOn

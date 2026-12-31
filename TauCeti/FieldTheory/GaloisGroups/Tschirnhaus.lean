@@ -116,7 +116,7 @@ noncomputable def restrictTschirnhaus (f T : F[X]) :
     f.Gal →* (f.tschirnhausPolynomial T).Gal := by
   letI : Fact (((f.tschirnhausPolynomial T).map
       (algebraMap F f.SplittingField)).Splits) :=
-    ⟨splits_map_tschirnhausPolynomial_field (SplittingField.splits f) T⟩
+    ⟨splits_map_tschirnhausPolynomial (SplittingField.splits f) T⟩
   exact restrict (f.tschirnhausPolynomial T) f.SplittingField
 
 /-- The Galois group of a Tschirnhaus transform is a quotient of the Galois group of the
@@ -125,7 +125,7 @@ theorem restrictTschirnhaus_surjective (f T : F[X]) :
     Function.Surjective (restrictTschirnhaus f T) := by
   let _ : Fact (((f.tschirnhausPolynomial T).map
       (algebraMap F f.SplittingField)).Splits) :=
-    ⟨splits_map_tschirnhausPolynomial_field (SplittingField.splits f) T⟩
+    ⟨splits_map_tschirnhausPolynomial (SplittingField.splits f) T⟩
   let _ : Normal F f.SplittingField := Normal.of_isSplittingField f
   rw [restrictTschirnhaus]
   exact restrict_surjective (f.tschirnhausPolynomial T) f.SplittingField
@@ -136,7 +136,7 @@ noncomputable def tschirnhausActionHom (f T : F[X]) :
     f.Gal →* Equiv.Perm ((f.tschirnhausPolynomial T).rootSet f.SplittingField) := by
   letI : Fact (((f.tschirnhausPolynomial T).map
       (algebraMap F f.SplittingField)).Splits) :=
-    ⟨splits_map_tschirnhausPolynomial_field (SplittingField.splits f) T⟩
+    ⟨splits_map_tschirnhausPolynomial (SplittingField.splits f) T⟩
   exact (galActionHom (f.tschirnhausPolynomial T) f.SplittingField).comp
     (restrictTschirnhaus f T)
 
@@ -148,7 +148,7 @@ theorem coe_tschirnhausActionHom_apply (f T : F[X]) (g : f.Gal)
     ↑(tschirnhausActionHom f T g y) = g y := by
   let _ : Fact (((f.tschirnhausPolynomial T).map
       (algebraMap F f.SplittingField)).Splits) :=
-    ⟨splits_map_tschirnhausPolynomial_field (SplittingField.splits f) T⟩
+    ⟨splits_map_tschirnhausPolynomial (SplittingField.splits f) T⟩
   rw [tschirnhausActionHom, MonoidHom.comp_apply, restrictTschirnhaus]
   exact galActionHom_restrict (f.tschirnhausPolynomial T) f.SplittingField g y
 
@@ -174,7 +174,7 @@ theorem TschirnhausAdmissible.isSplittingField {L : Type*} [Field L] [Algebra F 
   have hsp : (f.map (algebraMap F L)).Splits := IsSplittingField.splits L f
   let _ : FiniteDimensional F L := IsSplittingField.finiteDimensional L f
   have : IsGalois F L := IsGalois.of_separable_splitting_field hsep
-  have hTsp := splits_map_tschirnhausPolynomial_field hsp T
+  have hTsp := splits_map_tschirnhausPolynomial hsp T
   refine ⟨hTsp, ?_⟩
   rw [← IntermediateField.adjoin_eq_top_iff]
   set M := IntermediateField.adjoin F ((f.tschirnhausPolynomial T).rootSet L) with hM
@@ -207,7 +207,7 @@ theorem TschirnhausAdmissible.nonempty_mulEquiv_gal (h : TschirnhausAdmissible f
   have hsp : (f.map (algebraMap F f.SplittingField)).Splits := SplittingField.splits f
   let _ : Fact (((f.tschirnhausPolynomial T).map
       (algebraMap F f.SplittingField)).Splits) :=
-    ⟨splits_map_tschirnhausPolynomial_field hsp T⟩
+    ⟨splits_map_tschirnhausPolynomial hsp T⟩
   let _ : Normal F f.SplittingField := Normal.of_isSplittingField f
   refine ⟨(MulEquiv.ofBijective (Gal.restrict (f.tschirnhausPolynomial T) f.SplittingField)
     ⟨?_, Gal.restrict_surjective (f.tschirnhausPolynomial T) f.SplittingField⟩).symm⟩

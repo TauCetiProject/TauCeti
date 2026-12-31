@@ -59,7 +59,8 @@ that instance search finds `ω.reconstructionEquivalence.IsMonoidal`.
   `CategoryTheory.Functor.markedMonoidal_ε` and `CategoryTheory.Functor.markedMonoidal_η`, which
   identify the maps of the lift with the marked comparisons.
 * The instance `ω.reconstructionFiberIso.hom.IsMonoidal`: the comparison of fibre functors is
-  monoidal.
+  monoidal. `CategoryTheory.Functor.reconstructionFiberIso_hom_isMonoidal` is the same instance
+  with the source read through the functor of `ω.reconstructionEquivalence`.
 
 ## References
 
@@ -273,6 +274,17 @@ theorem reconstructionCoalgebra_mul'_unique
 structure. -/
 noncomputable instance : ω.reconstructionEquivalence.functor.Braided :=
   markedBraided _ _ _ ω.markedTensorColinear_toReconstructionComodule
+
+/-- The comparison of fibre functors `ω.reconstructionFiberIso` is monoidal, with its source read
+as the functor of `ω.reconstructionEquivalence` followed by the forgetful functor. -/
+instance reconstructionFiberIso_hom_isMonoidal :
+    NatTrans.IsMonoidal
+      (F₁ := ω.reconstructionEquivalence.functor ⋙
+        forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (SemimoduleCat.{u} K))
+      ω.reconstructionFiberIso.hom :=
+  -- `ω.reconstructionEquivalence.functor` unfolds to `ω.toReconstructionComodule`, for which the
+  -- instance is given above.
+  inferInstanceAs ω.reconstructionFiberIso.hom.IsMonoidal
 
 /-- The strong monoidal structure on the inverse of the reconstruction equivalence: the one
 induced by the monoidal structure of its functor (`Equivalence.markedInverseMonoidal`), for which

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.SelfDualSplitting
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Kahler
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Module.Pairing
@@ -75,6 +77,14 @@ multiplication of a complex covector on `β₀` sees only its `∂`-components,
 and the Clifford map sends `u₀` to `u₀`, `-i β₀` and `β₀` along `e₀ ∧ e₁`, `e₀ ∧ e₂` and
 `e₀ ∧ e₃`.
 
+On a manifold the canonical line is a real bundle of its own, which enters through an isometric
+inclusion into the Clifford module bundle and the adjoint projection. In a fibre this is a real
+inner product space `Y` with maps `i : Y → X` and `q : X → Y`, `q i = 1`, where `X` is a real inner
+product space identified with `W` by a real isometry `κ` that carries an endomorphism `J` of `X` to
+multiplication by `i`, and `i q` corresponds to the projection `P_α`. Then `q J i` is an orthogonal
+complex structure on `Y`, the projection `i q` is complex linear, and `Y` has real rank two when
+`W⁺` has complex rank two.
+
 ## Main results
 
 The formulas for Clifford multiplication on any eigenvector of `c₂(ω)`, in particular
@@ -115,6 +125,10 @@ The formulas for Clifford multiplication on any eigenvector of `c₂(ω)`, in pa
   `cliffordRestriction_ιMulti_zero_three_apply_of_cliffordProjection_apply_eq_self` (all in
   `TauCeti.SeibergWitten`): the Clifford map along `e₀ ∧ e₁`, `e₀ ∧ e₂`, `e₀ ∧ e₃` on the frame
   `(u₀, β₀)`.
+* `TauCeti.SeibergWitten.canonicalLine_apply_apply_eq_neg` and
+  `TauCeti.SeibergWitten.canonicalLine_projection_comp_comm`: `q J i` has square `-1`, and `i q`
+  commutes with `J`.
+* `TauCeti.SeibergWitten.finrank_canonicalLine_eq_two`: the canonical line has real rank two.
 
 ## References
 
@@ -508,5 +522,74 @@ end Canonical
 end Hermitian
 
 end PairedSpinor
+
+/-! ### The canonical line as a direct summand -/
+
+section Summand
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+  [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
+  {J : X →L[ℝ] X} {i : Y →L[ℝ] X} {q : X →L[ℝ] Y} {κ : X ≃ₗᵢ[ℝ] W} {Ω : ⋀[ℝ]^2 V}
+  (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (hqi : ∀ a, q (i a) = a)
+  (hadj : ∀ a b, ⟪i a, b⟫_ℝ = ⟪a, q b⟫_ℝ) (hiκ : ∀ a, κ (i a) ∈ positiveHalfSpinors o ρ)
+  (hPκ : ∀ (s : X) (ψ : positiveHalfSpinors o ρ), κ s = ψ →
+    κ (i (q s)) = cliffordProjection o ρ Ω ψ)
+
+include hqi hPκ in
+/-- The image of the canonical line consists of eigenvectors of the Clifford projection. -/
+theorem cliffordProjection_canonicalLine_apply_eq_self (a : Y) :
+    cliffordProjection o ρ Ω ⟨κ (i a), hiκ a⟩ = ⟨κ (i a), hiκ a⟩ :=
+  Subtype.ext (by rw [← hPκ (i a) ⟨κ (i a), hiκ a⟩ rfl, hqi])
+
+include hκJ hqi hiκ hPκ in
+/-- The image of the canonical line is a complex subspace of the spinors: the projection `i q`
+fixes `J (i a)`. -/
+theorem canonicalLine_projection_apply_eq_self (a : Y) : i (q (J (i a))) = J (i a) := by
+  apply κ.injective
+  rw [hPκ (J (i a)) (Complex.I • ⟨κ (i a), hiκ a⟩) (by rw [hκJ, Submodule.coe_smul]), map_smul,
+    cliffordProjection_canonicalLine_apply_eq_self hqi hiκ hPκ, hκJ, Submodule.coe_smul]
+
+include hκJ hqi hadj hiκ hPκ in
+/-- The projection to the canonical line is complex linear. -/
+theorem canonicalLine_projection_comp_comm : (i.comp q).comp J = J.comp (i.comp q) := by
+  have hadj' := ContinuousLinearMap.inner_apply_apply_eq_of_adjoint hadj
+  have hJ := inner_apply_eq_neg_inner_apply_of_isometry κ.toLinearIsometry hκJ
+  refine ContinuousLinearMap.ext fun s ↦ ext_inner_right ℝ fun t ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply]
+  rw [hadj', hJ, ← canonicalLine_projection_apply_eq_self hκJ hqi hiκ hPκ (q t), ← hadj' s, ← hJ,
+    ← hadj' (J (i (q s))) t, canonicalLine_projection_apply_eq_self hκJ hqi hiκ hPκ (q s)]
+
+include hκJ hqi hiκ hPκ in
+/-- Multiplication by `i` on the canonical line squares to `-1`. -/
+theorem canonicalLine_apply_apply_eq_neg (a : Y) : q (J (i (q (J (i a))))) = -a := by
+  rw [canonicalLine_projection_apply_eq_self hκJ hqi hiκ hPκ,
+    apply_apply_eq_neg_of_isometry κ.toLinearIsometry hκJ, map_neg, hqi]
+
+include hqi hiκ hPκ in
+/-- **The canonical line has real rank two** when `W⁺` has complex dimension two and `Ω` is
+self-dual of norm `√2`. -/
+theorem finrank_canonicalLine_eq_two (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (hΩ : o.hodgeStar (Fact.out : finrank ℝ V = 4).symm Ω = Ω) (hΩ₂ : ‖Ω‖ ^ 2 = 2) :
+    finrank ℝ Y = 2 := by
+  obtain ⟨ψ, hψ₀, hψ, hspan⟩ := exists_ne_zero_cliffordProjection_apply_eq_self_forall_eq_smul o ρ
+    hQ _ hΩ hΩ₂ h₂
+  -- The line is the preimage of the eigenline of the Clifford projection.
+  let f : ℂ →ₗ[ℝ] Y := q.toLinearMap ∘ₗ κ.symm.toLinearEquiv.toLinearMap ∘ₗ
+    (LinearMap.toSpanSingleton ℂ W (ψ : W)).restrictScalars ℝ
+  have hf (z : ℂ) : κ (i (f z)) = z • (ψ : W) :=
+    (hPκ _ (z • ψ) (κ.apply_symm_apply _)).trans (by rw [map_smul, hψ, Submodule.coe_smul])
+  have hinj : Function.Injective f := fun z w h ↦
+    smul_left_injective ℂ (fun h ↦ hψ₀ (Subtype.ext h) : (ψ : W) ≠ 0) (by
+      simpa only [hf] using congrArg (fun a ↦ κ (i a)) h)
+  have hsurj : Function.Surjective f := fun a ↦ by
+    obtain ⟨z, hz⟩ := hspan _ (cliffordProjection_canonicalLine_apply_eq_self hqi hiκ hPκ a)
+    have h : i (f z) = i a := κ.injective ((hf z).trans (congrArg Subtype.val hz).symm)
+    exact ⟨z, by rw [← hqi (f z), h, hqi]⟩
+  rw [← (LinearEquiv.ofBijective f ⟨hinj, hsurj⟩).finrank_eq, Complex.finrank_real_complex]
+
+end Summand
 
 end TauCeti.SeibergWitten

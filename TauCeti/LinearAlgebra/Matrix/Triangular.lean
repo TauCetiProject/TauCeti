@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
-public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Order.Extension.Linear
@@ -76,6 +75,9 @@ business importing Lie-algebra theory.
   matrix with nonnegative diagonal is the identity.
 * `Matrix.IsUpperTriangular.submatrix_swap` — permuting rows and columns by an adjacent
   transposition `a ⋖ b` preserves upper triangularity when the `(a, b)` entry vanishes.
+* `Matrix.IsUpperTriangular.reindex_of_forall_lt`, `Matrix.IsLowerTriangular.reindex_of_forall_lt`
+  — renumbering rows and columns by a bijection preserves triangularity when the bijection keeps
+  the order of the row and column of every nonzero entry off the diagonal.
 * `Matrix.IsLowerTriangular.eq_of_mul_transpose_self_eq` — lower-triangular matrices with positive
   diagonal are determined by their product with their transpose.
 * `Matrix.IsLowerTriangular.submatrix_mul` — the rows of `L * U` indexed by a lower set only see
@@ -116,7 +118,8 @@ business importing Lie-algebra theory.
   homomorphism is upper triangular with unit diagonal has a unit determinant.
 * `Matrix.exists_isUpperUnitriangular_mul_apply` — subtracting a combination of later rows
   from each row is left multiplication by an upper-unitriangular matrix.
-* `Matrix.IsUpperUnitriangular.det_eq_one` — an upper-unitriangular matrix has determinant one.
+* `Matrix.IsUpperUnitriangular.det_eq_one` and `Matrix.IsUpperUnitriangular.isUnit_det` — an
+  upper-unitriangular matrix has determinant one, in particular a unit.
 * `Matrix.isLowerTriangular_iff` — a matrix is lower triangular when its entries above the
   diagonal vanish.
 * `Matrix.IsLowerTriangular.det_eq_one` — a lower-triangular matrix with diagonal one has
@@ -128,20 +131,27 @@ business importing Lie-algebra theory.
   `2^(M−1−i)`.
 * `Matrix.IsUpperUnitriangular.diagonal_mul_mul_diagonal` — conjugation by an invertible diagonal
   matrix preserves upper-unitriangular matrices.
-* `Matrix.IsUpperUnitriangular.mul` and `Matrix.IsUpperUnitriangular.pow` — upper-unitriangular
-  matrices are closed under products and natural powers.
+* `Matrix.IsUpperUnitriangular.mul`, `Matrix.IsUpperUnitriangular.pow` and
+  `Matrix.IsUpperUnitriangular.inv` — upper-unitriangular matrices are closed under products,
+  natural powers and, over a commutative ring, inverses.
 * `Matrix.IsUpperUnitriangular.mul_single_of_isBot`,
   `Matrix.IsUpperUnitriangular.single_mul_of_isTop` — upper-unitriangular factors absorb a matrix
   unit `Eᵢⱼ` whose row is the least index, respectively whose column is the greatest, and
   `Matrix.IsUpperUnitriangular.eq_one_add_single` — an upper-unitriangular matrix vanishing away
   from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
+* `Matrix.isNilpotent_of_weight_lt`: a strict increase of weights implies nilpotency.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
-* `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` — strict upper triangularity implies
-  nilpotence.
-* `Matrix.BlockTriangular.isIdempotentElem_blockDiagonalPart` — the block-diagonal part of a
-  block triangular idempotent is idempotent. The projection `Matrix.blockDiagonalPart` is defined
-  in `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`.
+* `Matrix.StrictBlockTriangular.mul_eq_zero` — the product of two strictly block triangular
+  matrices for the same partition of the indices into two blocks vanishes.
+* `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` and
+  `Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero` — a strictly upper-triangular
+  matrix is nilpotent: its power at the cardinality of the index type vanishes.
+* `Matrix.IsUpperUnitriangular.isNilpotent_sub_one` — subtracting the identity from an
+  upper-unitriangular matrix gives a nilpotent matrix.
+* `Matrix.exists_ne_zero_forall_mulVec_eq_zero_of_invariant_submodule` — a nonzero submodule
+  invariant under a family of strictly upper-triangular matrices contains a nonzero vector
+  annihilated by the whole family.
 * `Matrix.updateCol_mul_updateCol_apply_of_lt` — replacing the same column of both factors of a
   product with an upper-triangular right factor leaves the earlier columns of the product
   unchanged.
@@ -399,6 +409,35 @@ theorem IsUpperTriangular.submatrix_swap [LinearOrder m] [Zero R] {a b : m} (hab
     simpa using hM0
   · exact hM (Equiv.swap_apply_lt_swap_apply hab hji h)
 
+/-- Renumbering rows and columns by the same bijection `e` keeps an upper-triangular matrix upper
+triangular when `e` increases from the row to the column of every nonzero entry above the
+diagonal. -/
+theorem IsUpperTriangular.reindex_of_forall_lt {n : Type*} [LinearOrder m] [Preorder n] [Zero R]
+    {M : Matrix m m R} (hM : M.IsUpperTriangular) {e : m ≃ n}
+    (he : ∀ i j, i < j → M i j ≠ 0 → e i < e j) : (reindex e e M).IsUpperTriangular := by
+  intro a b hba
+  rw [reindex_apply, submatrix_apply]
+  by_contra h
+  rcases lt_trichotomy (e.symm a) (e.symm b) with hab | hab | hab
+  · exact (he _ _ hab h).asymm (by simpa using hba)
+  · exact hba.ne (e.symm.injective hab).symm
+  · exact h (hM hab)
+
+/-- Renumbering rows and columns by the same bijection `e` keeps a lower-triangular matrix lower
+triangular when `e` increases from the column to the row of every nonzero entry below the
+diagonal. -/
+theorem IsLowerTriangular.reindex_of_forall_lt {n : Type*} [LinearOrder m] [Preorder n] [Zero R]
+    {M : Matrix m m R} (hM : M.IsLowerTriangular) {e : m ≃ n}
+    (he : ∀ i j, j < i → M i j ≠ 0 → e j < e i) : (reindex e e M).IsLowerTriangular := by
+  intro a b hab
+  rw [OrderDual.toDual_lt_toDual] at hab
+  rw [reindex_apply, submatrix_apply]
+  by_contra h
+  rcases lt_trichotomy (e.symm a) (e.symm b) with hab' | hab' | hab'
+  · exact h (hM (OrderDual.toDual_lt_toDual.2 hab'))
+  · exact hab.ne (e.symm.injective hab')
+  · exact (he _ _ hab' h).asymm (by simpa using hab)
+
 /-- Selecting the same strictly increasing family of rows and columns preserves upper
 unitriangularity. In particular, this applies to principal submatrices and order-preserving
 reindexing. -/
@@ -522,6 +561,27 @@ theorem isNilpotent_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m] {α : Typ
     _root_.IsNilpotent M :=
   ⟨Fintype.card m, pow_card_eq_zero_of_apply_eq_zero_of_le hM⟩
 
+/-- A matrix is nilpotent if its nonzero entries strictly increase a weight in a preorder. -/
+theorem isNilpotent_of_weight_lt [Fintype m] [DecidableEq m] {A : Type*} [Preorder A]
+    {X : Matrix m m S} (f : m → A) (hf : ∀ i j, X i j ≠ 0 → f i < f j) :
+    IsNilpotent X := by
+  obtain ⟨r, _, hr⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
+  refine isNilpotent_of_apply_eq_zero_of_le (b := r) fun i j hij ↦ ?_
+  exact not_not.mp fun h ↦ (hr i j (hf i j h)).not_ge hij
+
+/-- The product of two strictly block triangular matrices for the same partition of the indices
+into two blocks, given by a ranking `b : m → Bool`, vanishes. In particular a matrix supported on
+the strictly upper off-diagonal block of a two-block partition squares to zero. -/
+theorem StrictBlockTriangular.mul_eq_zero [Fintype m] {T : Type*} [NonUnitalNonAssocSemiring T]
+    {b : m → Bool} {M N : Matrix m m T} (hM : M.StrictBlockTriangular b)
+    (hN : N.StrictBlockTriangular b) : M * N = 0 := by
+  ext i j
+  rw [Matrix.mul_apply, Matrix.zero_apply]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  cases hk : b k with
+  | false => rw [hM (hk ▸ Bool.false_le _), zero_mul]
+  | true => rw [hN (hk ▸ Bool.le_true _), mul_zero]
+
 /-- A strictly upper-triangular matrix has power equal to zero at the cardinality of its index
 type. -/
 theorem pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero [Fintype m] [LinearOrder m]
@@ -539,50 +599,6 @@ theorem isNilpotent_of_isUpperTriangular_of_diag_eq_zero [Fintype m] [LinearOrde
   ⟨Fintype.card m, pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero htri hdiag⟩
 
 end Nilpotence
-
-section BlockDiagonalPart
-
-variable {S α : Type*} {b : m → α}
-
-variable [LinearOrder α]
-
-theorem blockTriangular_blockDiagonalPart [Zero S] (M : Matrix m m S) :
-    (M.blockDiagonalPart b).BlockTriangular b :=
-  fun _ _ h ↦ by simp [h.ne']
-
-/-- For a block triangular matrix, the difference from its block-diagonal part vanishes wherever
-the ranking does not strictly increase from row to column. -/
-theorem BlockTriangular.sub_blockDiagonalPart_apply_eq_zero_of_le [AddGroup S] {M : Matrix m m S}
-    (hM : M.BlockTriangular b) ⦃i j : m⦄ (hij : b j ≤ b i) :
-    (M - M.blockDiagonalPart b) i j = 0 := by
-  rcases hij.lt_or_eq with h | h
-  · simp [hM h, h.ne']
-  · simp [h]
-
-/-- The block-diagonal part of a block triangular idempotent matrix is idempotent. -/
-theorem BlockTriangular.isIdempotentElem_blockDiagonalPart [NonUnitalNonAssocSemiring S] [Fintype m]
-    {M : Matrix m m S}
-    (hM : M.BlockTriangular b) (hMM : IsIdempotentElem M) :
-    IsIdempotentElem (M.blockDiagonalPart b) := by
-  rw [IsIdempotentElem]
-  ext i j
-  rw [Matrix.mul_apply, blockDiagonalPart_apply]
-  split_ifs with hij
-  · -- Only the indices `l` of the rank of `i` and `j` contribute to `(M * M) i j`.
-    conv_rhs => rw [← hMM.eq, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [blockDiagonalPart_apply, blockDiagonalPart_apply]
-    by_cases hl : b i = b l
-    · rw [ite_eq_left hl, ite_eq_left (hl ▸ hij)]
-    · rw [ite_eq_right hl, zero_mul]
-      rcases lt_or_gt_of_ne hl with h | h
-      · rw [hM (show b j < b l from hij ▸ h), mul_zero]
-      · rw [hM h, zero_mul]
-  · refine Finset.sum_eq_zero fun l _ ↦ ?_
-    rw [blockDiagonalPart_apply, blockDiagonalPart_apply]
-    split_ifs with h1 h2 <;> simp_all
-
-end BlockDiagonalPart
 
 variable [NonUnitalNonAssocSemiring R] {n : Type*} [Fintype n] [LinearOrder n]
   {A B : Matrix n n R}

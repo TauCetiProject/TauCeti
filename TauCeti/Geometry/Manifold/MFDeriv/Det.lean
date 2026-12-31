@@ -54,6 +54,28 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {n : Type*} [Fintype n] [DecidableEq n]
 
 open scoped Matrix.Norms.Operator in
+/-- The determinant is manifold-differentiable at a point if all its entries are. -/
+theorem _root_.MDifferentiableAt.matrix_det {A : M → Matrix n n 𝕜} {x : M}
+    (hA : ∀ i j, MDifferentiableAt I 𝓘(𝕜) (fun y ↦ A y i j) x) :
+    MDifferentiableAt I 𝓘(𝕜) (fun y ↦ (A y).det) x := by
+  have hentries : MDifferentiableAt I 𝓘(𝕜, n → n → 𝕜) (fun y i j ↦ A y i j) x :=
+    mdifferentiableAt_pi_space.2 fun i ↦ mdifferentiableAt_pi_space.2 (hA i)
+  have hmatrix := (Matrix.ofContinuousLinearEquiv 𝕜).differentiable.comp_mdifferentiableAt hentries
+  rw [Matrix.coe_ofContinuousLinearEquiv] at hmatrix
+  have hof (y : M) : Matrix.of (fun i j ↦ A y i j) = A y := by
+    ext i j
+    simp only [Matrix.of_apply]
+  simpa only [Function.comp_def, hof] using
+    Matrix.differentiable_det.comp_mdifferentiableAt hmatrix
+
+/-- The determinant of a matrix of manifold-differentiable scalar functions is
+manifold-differentiable. -/
+theorem _root_.MDifferentiable.matrix_det {A : M → Matrix n n 𝕜}
+    (hA : ∀ i j, MDifferentiable I 𝓘(𝕜) (fun x ↦ A x i j)) :
+    MDifferentiable I 𝓘(𝕜) (fun x ↦ (A x).det) :=
+  fun x ↦ MDifferentiableAt.matrix_det fun i j ↦ hA i j x
+
+open scoped Matrix.Norms.Operator in
 /-- **Jacobi's formula on a manifold.** If the entries of a matrix-valued function `A` are
 differentiable at `x` and `A x` has invertible determinant, then along a tangent vector `v` the
 derivative of `det A` is `det (A x) * trace ((A x)⁻¹ * dA (v))`, where `dA (v)` is the matrix of
@@ -108,9 +130,10 @@ theorem mvfderiv_det_one (v : TangentSpace 𝓘(𝕜, Matrix n n 𝕜) (1 : Matr
     mvfderiv 𝓘(𝕜, Matrix n n 𝕜) (det : Matrix n n 𝕜 → 𝕜) 1 v =
       trace (NormedSpace.fromTangentSpace (1 : Matrix n n 𝕜) v) := by
   rw [mvfderiv_eq_fderiv]
-  exact congrArg (fun L : Matrix n n 𝕜 →L[𝕜] 𝕜 ↦
+  exact (congrArg (fun L : Matrix n n 𝕜 →L[𝕜] 𝕜 ↦
     L (NormedSpace.fromTangentSpace (1 : Matrix n n 𝕜) v))
-    (hasFDerivAt_det_one (n := n) (𝕜 := 𝕜)).fderiv
+    (hasFDerivAt_det_one (n := n) (𝕜 := 𝕜)).fderiv).trans
+      (traceCLM_apply 𝕜 (NormedSpace.fromTangentSpace (1 : Matrix n n 𝕜) v))
 
 /-- Every nonzero scalar is a regular value of the determinant for a nonempty matrix index. -/
 theorem isRegularValue_det [Nonempty n] {c : 𝕜} (hc : c ≠ 0) :

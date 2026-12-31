@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 
 /-!
@@ -58,8 +58,13 @@ criterion that every finite-dimensional module of a semisimple Lie algebra is se
 * `RootPairing.semidirectProductMulEquiv_symm_neg`: the factors of `-1` are `w₀` and `δ`.
 * `RootPairing.eq_oppositionAut_iff_neg_mul_mem_weylGroup`: `δ` is the only based automorphism
   whose negative is in the Weyl group.
+* `RootPairing.autFlip_oppositionAut`: the dual of `δ` is the opposition automorphism of the dual
+  root pairing.
 * `RootPairing.oppositionAut_map`, `RootPairing.oppositionAut_map_eq_mul_mul_inv`,
   `RootPairing.opposition_map`: change of base.
+* `RootPairing.commute_oppositionAut_of_mem_basedAut` and
+  `RootPairing.commute_longestElement_of_mem_basedAut`: `δ` and `w₀` commute with the based
+  automorphisms.
 * `RootPairing.oppositionAut_eq_one_iff`,
   `RootPairing.oppositionAut_eq_one_iff_forall_longestElement_smul_eq_neg` and
   `RootPairing.oppositionAut_eq_one_iff_forall_opposition_eq`: `δ = 1` exactly when `w₀ = -1`,
@@ -220,6 +225,16 @@ theorem eq_oppositionAut_iff_neg_mul_mem_weylGroup {g : P.Aut} (hg : g ∈ b.bas
   exact (inv_mul_eq_one.mp
     (Subgroup.disjoint_def.mp (Base.isComplement'_weylGroup_basedAut b).disjoint hW hB)).symm
 
+/-- **The opposition automorphism of the dual root pairing** is the dual of the opposition
+automorphism. -/
+@[simp]
+theorem autFlip_oppositionAut [P.flip.IsReduced] :
+    Equiv.autFlip P (oppositionAut P b) = oppositionAut P.flip b.flip := by
+  refine (eq_oppositionAut_iff_neg_mul_mem_weylGroup P.flip b.flip
+    (Base.autFlip_mem_basedAut_flip_iff.mpr (oppositionAut_mem_basedAut P b))).mpr ?_
+  rw [← Equiv.autFlip_neg, ← map_mul, neg_mul_oppositionAut, Equiv.autFlip_mem_weylGroup_iff]
+  exact (longestElement P b).property
+
 section Map
 
 variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
@@ -248,9 +263,23 @@ end Map
 conjugate `g δ g⁻¹` of that of `b`. -/
 theorem oppositionAut_map_eq_mul_mul_inv (g : P.Aut) :
     oppositionAut P (b.map g) = g * oppositionAut P b * g⁻¹ := by
-  rw [oppositionAut_map, Equiv.autCongr_apply, mul_assoc, Equiv.mul_eq_comp, Equiv.mul_eq_comp]
-  -- The inverse in `P.Aut` is `RootPairing.Equiv.symm` by definition of Mathlib's group structure.
-  rfl
+  rw [oppositionAut_map, Equiv.autCongr_eq_mul_mul_inv]
+
+variable {P b} in
+/-- **The opposition automorphism commutes with the based automorphisms.** -/
+theorem commute_oppositionAut_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut) :
+    Commute (oppositionAut P b) g := by
+  have h := oppositionAut_map_eq_mul_mul_inv P b g
+  rw [Base.map_eq_of_mem_basedAut hg] at h
+  exact eq_mul_inv_iff_mul_eq.mp h
+
+variable {P b} in
+/-- **The longest element commutes with the based automorphisms**: it is the product of the
+central automorphism `-1` with the opposition automorphism. -/
+theorem commute_longestElement_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut) :
+    Commute (longestElement P b : P.Aut) g := by
+  rw [← neg_mul_oppositionAut]
+  exact (Equiv.commute_neg g).mul_left (commute_oppositionAut_of_mem_basedAut hg)
 
 /-! ### When the opposition automorphism is trivial -/
 

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Opens
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -63,13 +64,12 @@ theorem fderiv_metric_opens_apply {ι : Type*} [Fintype ι]
       |>.mdifferentiableAt (e.open_baseSet.mem_nhds hb)
   have hloc (a c : E) : (fun y ↦ inner ℝ (e.symm y a) (e.symm y c)) =ᶠ[𝓝 p]
       (fun y : U ↦ G y.val a c) := by
-    filter_upwards [eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := IP) p,
-      e.open_baseSet.mem_nhds hb] with y hy hyb
+    filter_upwards [e.open_baseSet.mem_nhds hb] with y hyb
     rw [hmetric, ← e.symmL_apply (R := ℝ) hyb, ← e.symmL_apply (R := ℝ) hyb,
-      hy a, hy c]
-    simp only [TangentBundle.symmL_model_space]
-    -- The model-space tangent identification and identity linear map both reduce to identity.
-    rfl
+      trivializationAt_opens_model_space_symmL, trivializationAt_opens_model_space_symmL]
+    -- `NormedSpace.fromTangentSpace` is the identity of the model space.
+    exact congrArg₂ (fun s t ↦ G y.val s t) (tangentSpaceOpenEquiv_apply (I := IP) y a)
+      (tangentSpaceOpenEquiv_apply (I := IP) y c)
   have hd : DifferentiableAt ℝ G p.val := by
     refine TauCeti.differentiableAt_clm_apply₂.mpr fun a b ↦ ?_
     have h := (mdifferentiableAt_inner (hV a) (hV b)).congr_of_eventuallyEq (hloc a b).symm

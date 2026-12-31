@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import TauCeti.MeasureTheory.Function.AreaFormula.Circle
+import TauCeti.Analysis.Complex.Inner
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
@@ -121,6 +122,25 @@ on the unit circle. -/
 theorem weight_circleVarifold : weight circleVarifold = μHE[1].restrict (sphere (0 : ℂ) 1) := by
   rw [weight_circleVarifold_eq_map]
   simpa using TauCeti.smul_map_volume_restrict_circleMap 0 1 0
+
+/-- For almost every `(y, P)`, the circle varifold has `|y| = 1` and the radius vector `y` is normal
+to the plane of `P`. -/
+theorem ae_norm_eq_one_and_apply_eq_zero_circleVarifold :
+    ∀ᵐ p ∂circleVarifold, ‖(p.1 : ℂ)‖ = 1 ∧ (p.2 : ℂ →L[ℝ] ℂ) p.1 = 0 := by
+  have hy : Continuous fun p : (⊤ : Opens ℂ) × grassmannian ℝ ℂ 1 ↦ (p.1 : ℂ) :=
+    continuous_subtypeVal.comp continuous_fst
+  have hP : Continuous fun p : (⊤ : Opens ℂ) × grassmannian ℝ ℂ 1 ↦ (p.2 : ℂ →L[ℝ] ℂ) p.1 :=
+    (continuous_subtypeVal.comp continuous_snd).clm_apply hy
+  rw [circleVarifold]
+  refine (ae_map_iff continuous_circleVarifoldParam.aemeasurable
+    ((isClosed_eq hy.norm continuous_const).inter
+      (isClosed_eq hP continuous_const)).measurableSet).2 (Filter.Eventually.of_forall fun θ ↦ ?_)
+  refine ⟨by simp [circleVarifoldParam], ?_⟩
+  have h0 : ⟪circleTangent θ, circleMap 0 1 θ⟫ = 0 := by
+    rw [circleTangent, mul_comm, Complex.real_inner_mul_self_left, I_re, zero_mul]
+  simp only [circleVarifoldParam, mem_ofPred_eq]
+  rw [circleTangentLine, grassmannian.coe_spanLine_of_norm_eq_one _ (norm_circleTangent θ),
+    InnerProductSpace.rankOne_apply, coe_circlePoint, h0, zero_smul]
 
 /-- The derivative of `g(θ) = ⟪X(γ(θ)), τ(θ)⟫`. -/
 private theorem hasDerivAt_inner_circleTangent {X : ℂ → ℂ} (hX : Differentiable ℝ X) (θ : ℝ) :

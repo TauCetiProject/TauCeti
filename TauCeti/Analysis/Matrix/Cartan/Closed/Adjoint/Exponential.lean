@@ -145,7 +145,7 @@ the matrix of `ad X` is symmetric and its exponential line `exp (t ad X) = Ad(ex
 theorem adMatrix_mem_hermitianLieSubmodule {X : sp l ℝ}
     (hX : (X : Matrix (l ⊕ l) (l ⊕ l) ℝ)ᵀ = X) :
     adMatrix l X ∈ (adjointMatrix l).range.hermitianLieSubmodule := by
-  rw [Subgroup.mem_hermitianLieSubmodule_iff isClosed_range_adjointMatrix]
+  rw [Subgroup.mem_hermitianLieSubmodule_iff]
   refine ⟨?_, fun t ↦ ⟨adjointMatrix l (expOfMemSp _ (t • X).property), ⟨_, rfl⟩, ?_⟩⟩
   · rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, transpose_adMatrix_of_transpose_eq hX]
   · rw [coe_adjointMatrix_eq_exp_adMatrix (coe_expOfMemSp _ (t • X).property), map_smul]

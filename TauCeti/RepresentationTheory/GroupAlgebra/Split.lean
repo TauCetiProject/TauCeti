@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.AsModule
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Split
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.RingTheory.Semisimple.CentralCharacter
@@ -35,8 +36,10 @@ algebra (`TauCeti.finrank_end_eq_one_of_scalarSchur`, with converse
 `TauCeti.scalarSchur_of_finrank_end_eq_one`), and of any quotient algebra of it
 (`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`); so the centre of `k[G]` acts on an
 irreducible representation through a `k`-algebra homomorphism `Z(k[G]) → k`
-(`Representation.IsIrreducible.exists_algHom_asAlgebraHom_eq_algebraMap`). In particular it still
-presents `k[G] / rad k[G]` as a product of full matrix algebras over `k`
+(`Representation.IsIrreducible.exists_algHom_asAlgebraHom_eq_algebraMap`), and every irreducible
+representation is absolutely irreducible
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSchur`). In particular scalar Schur
+still presents `k[G] / rad k[G]` as a product of full matrix algebras over `k`
 (`TauCeti.nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur`).
 
 ## References
@@ -91,6 +94,21 @@ theorem scalarSchur_of_finrank_end_eq_one
       ((FDRep.simple_iff_isIrreducible V).1 inferInstance)
   rw [FDRep.finrank_end_eq_finrank_moduleEnd]
   exact h _
+
+variable {k G} in
+/-- **Irreducible representations over a splitting field are absolutely irreducible.** If every
+simple finite-dimensional representation of `G` over `k` has a one-dimensional endomorphism space,
+then every irreducible representation of `G` over `k` is absolutely irreducible. No
+finite-dimensionality hypothesis is needed. -/
+theorem _root_.Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSchur
+    (hk : ∀ V : FDRep k G, Simple V → Module.finrank k (V ⟶ V) = 1) {V : Type*} [AddCommGroup V]
+    [Module k V] {ρ : _root_.Representation k G V} (hρ : ρ.IsIrreducible) :
+    ρ.IsAbsolutelyIrreducible := by
+  have : IsSimpleModule k[G] ρ.asModule :=
+    (Representation.irreducible_iff_isSimpleModule_asModule ρ).mp hρ
+  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
+  exact hρ.isAbsolutelyIrreducible_of_finrank_end_eq_one
+    (finrank_end_eq_one_of_scalarSchur hk ρ.asModule)
 
 variable {k G} in
 /-- **The central character over a splitting field.** If every simple finite-dimensional

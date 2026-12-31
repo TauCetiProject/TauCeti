@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
-import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 
 /-!
 # Cyclotomic completions of polynomial rings
@@ -62,6 +62,9 @@ factor uniquely, `F` divides `g`, and as `F` is monic it divides `g` over `R`.
 * `TauCeti.CycloCompletion.fromPoly_injective_iff`: the polynomial map is injective exactly when
   `S` contains a positive order or `R` is the zero ring. It is injective whenever the completion is
   nontrivial (`TauCeti.CycloCompletion.fromPoly_injective_of_nontrivial`).
+* `TauCeti.CycloCompletion.algebraMap_injective_of_nontrivial`,
+  `TauCeti.CycloCompletion.isDomain_of_isDomain_cycloCompletion`: if `R[q]^S` is nontrivial, then
+  `R` embeds in it, and if `R[q]^S` is a domain, so is `R`.
 * `TauCeti.CycloCompletion.subsingleton_iff`: the completion is the zero ring exactly when `R` is
   or `S` contains no positive order.
 * `TauCeti.CycloCompletion.isUnit_fromPoly_iff`,
@@ -140,7 +143,7 @@ theorem exists_proj_cycloChainIndex_eq_mk {p : ℕ → R[X]}
       simpa only [sub_sub_sub_cancel_left] using dvd_sub hdN hdM
     exact sub_eq_zero.mp (by rw [← map_sub]; exact AdjoinRoot.mk_eq_zero.mpr hdMN)
   choose MOf hMOf using fun f : cycloIndex R S ↦ exists_dvd_cycloChain f.property
-  refine ⟨⟨fun f ↦ AdjoinRoot.mk (f : R[X]) (p (MOf f)), mem_polyFamilyCompat.mpr fun f g h ↦ ?_⟩,
+  refine ⟨mk (fun f ↦ AdjoinRoot.mk (f : R[X]) (p (MOf f))) fun f g h ↦ ?_,
     fun N ↦ ?_⟩
   · rw [AdjoinRoot.algHomOfDvd_mk]
     exact hp_mk_eq f (h.trans (hMOf g)) (hMOf f)
@@ -283,6 +286,16 @@ theorem fromPoly_injective_of_nontrivial [Nontrivial (CycloCompletion R S)] :
   exact not_subsingleton (CycloCompletion R S)
     (subsingleton_of_subset_zero fun n hn ↦ Nat.le_zero.mp (hS n hn))
 
+/-- If `R[q]^S` is nontrivial, for instance a domain, then `R` embeds in it. -/
+theorem algebraMap_injective_of_nontrivial [Nontrivial (CycloCompletion R S)] :
+    Function.Injective (algebraMap R (CycloCompletion R S)) := fun a b hab ↦
+  C_injective <| fromPoly_injective_of_nontrivial (S := S) <| by rw [fromPoly_C, fromPoly_C, hab]
+
+/-- If `R[q]^S` is a domain, so is `R`, which embeds in it. -/
+theorem isDomain_of_isDomain_cycloCompletion (S : Set ℕ) [IsDomain (CycloCompletion R S)] :
+    IsDomain R :=
+  (algebraMap_injective_of_nontrivial (S := S)).isDomain _
+
 /-! ### The finite quotient theorem -/
 
 /-- For `f ∣ g` in the index monoid, a polynomial representing the coordinate at `g` also represents
@@ -325,15 +338,14 @@ theorem ker_proj (f : cycloIndex R S) :
       exact ⟨b, hp.symm⟩
     choose b hb using hb
     -- The residues of the `b g` form a compatible family, the quotient `x / f`.
-    have hc :
-        (fun g : cycloIndex R S ↦ AdjoinRoot.mk (g : R[X]) (b g)) ∈
-          polyFamilyCompat fun f : cycloIndex R S ↦ (f : R[X]) := by
-      refine mem_polyFamilyCompat.mpr fun g g' h ↦ ?_
+    have hc (g g' : cycloIndex R S) (h : (g : R[X]) ∣ g') :
+        AdjoinRoot.algHomOfDvd R (g' : R[X]) g h (AdjoinRoot.mk (g' : R[X]) (b g')) =
+          AdjoinRoot.mk (g : R[X]) (b g) := by
       rw [AdjoinRoot.algHomOfDvd_mk, AdjoinRoot.mk_eq_mk]
       have hfg := proj_eq_mk_of_dvd (f := f * g) (g := f * g') (mul_dvd_mul_left _ h) (hb g')
       rw [hb g, eq_comm, AdjoinRoot.mk_eq_mk, Submonoid.coe_mul, ← mul_sub] at hfg
       exact (monic_of_mem_cycloIndex f.property).isRegular.left.dvd_cancel_left.mp hfg
-    refine Ideal.mem_span_singleton'.mpr ⟨⟨_, hc⟩, ext fun g ↦ ?_⟩
+    refine Ideal.mem_span_singleton'.mpr ⟨mk _ hc, ext fun g ↦ ?_⟩
     rw [map_mul, proj_fromPoly, proj_mk, ← map_mul, mul_comm,
       proj_eq_mk_of_dvd (dvd_mul_left (g : R[X]) f) (hb g)]
   · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe,
@@ -497,12 +509,8 @@ noncomputable def quotientSpanXSubOneAlgEquiv (h1 : 1 ∈ S) :
   let f1 : cycloIndex R S := ⟨cyclotomic 1 R, cyclotomic_mem_cycloIndex h1⟩
   have hf1 : Ideal.span {fromPoly R S (X - 1)} = Ideal.span {fromPoly R S (f1 : R[X])} := by
     simp [f1, cyclotomic_one]
-  have hspan : Ideal.span {(f1 : R[X])} = Ideal.span ({X - C (1 : R)} : Set R[X]) := by
-    simp [f1, cyclotomic_one]
   (Ideal.quotientEquivAlgOfEq R hf1).trans <|
-    (quotientSpanAlgEquiv f1).trans <|
-      (Polynomial.quotientSpanAlgEquivAdjoinRoot (f1 : R[X])).symm.trans <|
-        (Ideal.quotientEquivAlgOfEq R hspan).trans (Polynomial.quotientSpanXSubCAlgEquiv 1)
+    (quotientSpanAlgEquiv f1).trans (adjoinRootCyclotomicOneEquiv R (n := 1) rfl)
 
 @[simp]
 theorem quotientSpanXSubOneAlgEquiv_mk_fromPoly (h1 : 1 ∈ S) (p : R[X]) :
@@ -540,17 +548,18 @@ end CycloCompletion
 example : Subsingleton (CycloCompletion ℤ ∅) := inferInstance
 
 /-- The residues `0` modulo `q - 1` and `1` modulo `(q - 1) ^ 2` do not form a compatible family,
-so `polyFamilyCompat` is a proper subalgebra of the product. -/
-example : (fun f : cycloIndex ℤ {1} ↦
-    if (f : ℤ[X]) = X - 1 then (0 : AdjoinRoot (f : ℤ[X])) else 1) ∉
-    polyFamilyCompat fun f : cycloIndex ℤ {1} ↦ (f : ℤ[X]) := by
+so they are not the coordinates of an element of the completion. -/
+example : ¬ ∃ x : CycloCompletion ℤ {1}, ∀ f : cycloIndex ℤ {1},
+    PolyFamilyLimit.proj f x = if (f : ℤ[X]) = X - 1 then 0 else 1 := by
   have h1 : X - 1 ∈ cycloIndex ℤ {1} := by
     simpa using cyclotomic_mem_cycloIndex (R := ℤ) (Set.mem_singleton 1)
   have hd : (X - 1 : ℤ[X]).natDegree = 1 := by simpa using natDegree_X_sub_C (1 : ℤ)
   have hne : ((X - 1) ^ 2 : ℤ[X]) ≠ X - 1 := fun h ↦ by
     simpa [natDegree_pow, hd] using congrArg natDegree h
-  intro hx
-  have h := mem_polyFamilyCompat.mp hx ⟨X - 1, h1⟩ ⟨_, pow_mem h1 2⟩ (dvd_pow_self _ two_ne_zero)
+  rintro ⟨x, hx⟩
+  have h := PolyFamilyLimit.algHomOfDvd_proj (i := (⟨X - 1, h1⟩ : cycloIndex ℤ {1}))
+    (j := ⟨_, pow_mem h1 2⟩) (dvd_pow_self _ two_ne_zero) x
+  rw [hx, hx] at h
   simp only [hne, ite_false, ite_true, map_one] at h
   rw [← map_one (AdjoinRoot.mk _), AdjoinRoot.mk_eq_zero] at h
   simpa [hd] using natDegree_le_of_dvd h one_ne_zero

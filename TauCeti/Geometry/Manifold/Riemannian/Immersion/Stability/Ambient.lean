@@ -155,6 +155,16 @@ theorem ambientTestSecondFundamentalEnergy_def (f : M → N) (μ : Measure M) (�
       ∫⁻ x, ENNReal.ofReal (immersionSecondFundamentalFormNormSq (I := I) cov f x *
         ζ (f x) ^ 2) ∂μ := by unfold ambientTestSecondFundamentalEnergy; rfl
 
+omit [T2Space N] [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] in
+/-- The curvature term of the stability inequality vanishes when the second fundamental form
+does, that is for totally geodesic maps. -/
+theorem ambientTestSecondFundamentalEnergy_eq_zero {f : M → N} {μ : Measure M}
+    (hB : ∀ x, immersionSecondFundamentalFormAt (I := I) cov f x = 0) (ζ : N → ℝ) :
+    ambientTestSecondFundamentalEnergy (I := I) cov f μ ζ = 0 := by
+  rw [ambientTestSecondFundamentalEnergy_def]
+  simp only [immersionSecondFundamentalFormNormSq_eq_zero_iff.2 (hB _), zero_mul,
+    ENNReal.ofReal_zero, lintegral_zero]
+
 /-- Evaluation of the finite terms of the ambient stability inequality. -/
 theorem ambientTestDirichletSubRicci_def (f : M → N) (μ : Measure M) (ζ : N → ℝ) :
     ambientTestDirichletSubRicci (I := I) cov f μ ζ =

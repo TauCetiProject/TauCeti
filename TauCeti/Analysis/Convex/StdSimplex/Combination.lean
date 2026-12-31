@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Geometry.Convex.ConvexSpace.Module
 
-import Mathlib.Geometry.Convex.Set
+import TauCeti.Geometry.Convex.ConvexSpace.Module
 
 /-!
 # Convex combinations in a module with weights in the standard simplex
@@ -30,11 +30,15 @@ are on the index type of a family, as needed for the tails of a sequence.
 * `Convex.sum_weights_smul_mem`: a convex set contains the convex combinations of its points.
 * `TauCeti.mem_convexHull_image_iff_exists_stdSimplex`: the convex hull of `x '' s` is the set of
   the combinations of `x` with weights supported in `s`.
+* `TauCeti.exists_sum_smul_eq_of_mem_smul_convexHull`: for a finite family and `0 ≤ c`, the points
+  of the dilate `c • convexHull R t`, where `t` consists of points of the family, are combinations
+  with nonnegative weights of total `c`.
 -/
 
 public section
 
 open Convexity Set
+open scoped Pointwise
 
 variable {R ι E : Type*} [DivisionSemiring R] [LinearOrder R] [IsStrictOrderedRing R]
   [AddCommMonoid E] [Module R E] {x : ι → E}
@@ -44,9 +48,7 @@ weight `0` need not be in the set. -/
 theorem Convex.sum_weights_smul_mem {s : Set E} (hs : Convex R s) {w : StdSimplex R ι}
     (hx : ∀ i, w.weights i ≠ 0 → x i ∈ s) : (w.weights.sum fun i c ↦ c • x i) ∈ s := by
   let : ConvexSpace R E := .ofModule
-  have hs' : IsConvexSet R s := .of_convexCombPair_mem fun a b ha hb hab y hy z hz ↦ by
-    simpa only [convexCombPair_eq_sum] using hs hy hz ha hb hab
-  simpa only [iConvexComb_eq_sum] using hs'.iConvexComb_mem hx
+  simpa only [iConvexComb_eq_sum] using hs.isConvexSet.iConvexComb_mem hx
 
 /-- The convex hull of the image `x '' s` is the set of the convex combinations of `x` whose
 weights vanish outside `s`. -/
@@ -74,3 +76,17 @@ theorem TauCeti.mem_convexHull_image_iff_exists_stdSimplex {s : Set ι} {y : E} 
   · rintro ⟨w, hw, rfl⟩
     exact (convex_convexHull R _).sum_weights_smul_mem fun i hi ↦
       subset_convexHull R _ (mem_image_of_mem x (hw i hi))
+
+/-- Let `t` be a set of points of a finite family `x`. For `0 ≤ c`, every point of the dilate
+`c • convexHull R t` is a combination of the family with nonnegative weights of total `c` that
+vanish at the points outside `t`. -/
+theorem TauCeti.exists_sum_smul_eq_of_mem_smul_convexHull [Fintype ι] {c : R} (hc : 0 ≤ c)
+    {t : Set E} (ht : t ⊆ Set.range x) {y : E} (hy : y ∈ c • convexHull R t) :
+    ∃ w : ι → R, 0 ≤ w ∧ ∑ i, w i = c ∧ (∀ i, w i ≠ 0 → x i ∈ t) ∧ ∑ i, w i • x i = y := by
+  obtain ⟨q, hq, rfl⟩ := hy
+  rw [← image_preimage_eq_of_subset ht, mem_convexHull_image_iff_exists_stdSimplex] at hq
+  obtain ⟨μ, hμ, rfl⟩ := hq
+  refine ⟨fun i ↦ c * μ.weights i, fun i ↦ mul_nonneg hc (μ.nonneg i), ?_,
+    fun i hi ↦ hμ i (right_ne_zero_of_mul hi), ?_⟩
+  · simp [← Finset.mul_sum]
+  · simp [Finsupp.sum_fintype, Finset.smul_sum, mul_smul]

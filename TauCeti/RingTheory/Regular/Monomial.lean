@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.RingTheory.QuotSMulTop
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # The monomial property of regular sequences
@@ -47,6 +48,8 @@ is weakly regular on `M ⧸ xⁿ M`, and this gives `m ∈ (x, ys) M`.
 * `RingTheory.Sequence.isWeaklyRegular_of_exact`: weak regularity is closed under extensions.
 * `RingTheory.Sequence.IsWeaklyRegular.pow_cons`: raising the first element of a weakly regular
   sequence to a positive power keeps it weakly regular.
+* `RingTheory.Sequence.IsWeaklyRegular.zipWith_pow`: raising the elements of a weakly regular
+  sequence to arbitrary powers keeps it weakly regular.
 * `RingTheory.Sequence.IsWeaklyRegular.mem_smul_top_sup_of_pow_smul_mem`: if `ys` is weakly
   regular on `M ⧸ xᵏ M` and `x` is `M`-regular, then `((xᵏ⁺¹, ys) M : xᵏ) ⊆ (x, ys) M`.
 * `RingTheory.Sequence.IsWeaklyRegular.mem_ofList_smul_top_of_prod_pow_smul_mem`: the monomial
@@ -85,9 +88,7 @@ theorem isWeaklyRegular_of_exact {f : M →ₗ[R] M'} {g : M' →ₗ[R] M''} (hf
     rw [isWeaklyRegular_cons_iff] at h h'' ⊢
     refine ⟨isSMulRegular_of_range_eq_ker hf hfg.linearMap_ker_eq.symm h.1 h''.1, ?_⟩
     -- Reducing modulo `r` keeps the sequence short exact, since `r` is regular on `M''`.
-    have hex := QuotSMulTop.map_first_exact_on_four_term_exact_of_isSMulRegular_last
-      (f₁ := (0 : PUnit.{1} →ₗ[R] M)) ((LinearMap.exact_zero_iff_injective _ f).2 hf) hfg h''.1
-    rw [LinearMap.map_zero, LinearMap.exact_zero_iff_injective] at hex
+    have hex := TauCeti.injective_quotSMulTop_map_of_isSMulRegular hfg hf h''.1
     exact ih hex (QuotSMulTop.map_exact r hfg hg) (QuotSMulTop.map_surjective r hg) h.2 h''.2
 
 /-- Raising the first element of a weakly regular sequence to a positive power keeps it weakly
@@ -105,6 +106,25 @@ theorem IsWeaklyRegular.pow_cons {x : R} {ys : List R} (h : IsWeaklyRegular M (x
   | succ j ih =>
     exact isWeaklyRegular_of_exact (QuotSMulTop.mulPow_injective h.1 (j + 1))
       (QuotSMulTop.exact_mulPow x (j + 1)) (factor_surjective _) h.2 (ih (Nat.succ_ne_zero j))
+
+/-- **Powers of a weakly regular sequence form a weakly regular sequence.** If `x₁, …, x_d` is
+weakly regular on `M`, so is `x₁^k₁, …, x_d^k_d` for all exponents `k₁, …, k_d`. This is Matsumura,
+Theorem 16.1; no finiteness of `M` is needed. If there are fewer exponents than elements, the
+remaining elements are dropped. -/
+theorem IsWeaklyRegular.zipWith_pow {xs : List R} (h : IsWeaklyRegular M xs) (ks : List ℕ) :
+    IsWeaklyRegular M (xs.zipWith (· ^ ·) ks) := by
+  induction xs generalizing M ks with
+  | nil => exact IsWeaklyRegular.nil R M
+  | cons x xs ih =>
+    cases ks with
+    | nil => exact IsWeaklyRegular.nil R M
+    | cons k ks =>
+      rw [List.zipWith_cons_cons]
+      rcases eq_or_ne k 0 with rfl | hk
+      · rw [pow_zero]
+        exact isWeaklyRegular_cons_of_isUnit M isUnit_one _
+      · have h' := (isWeaklyRegular_cons_iff M _ _).1 (h.pow_cons hk)
+        exact (isWeaklyRegular_cons_iff M _ _).2 ⟨h'.1, ih h'.2 ks⟩
 
 /-- **A colon-ideal inclusion.** If `ys` is weakly regular on `M ⧸ xᵏ M` and `x` is `M`-regular,
 then `((xᵏ⁺¹, ys) M : xᵏ) ⊆ (x, ys) M`: `xᵏ m ∈ (xᵏ⁺¹, ys) M` implies `m ∈ (x, ys) M`. -/

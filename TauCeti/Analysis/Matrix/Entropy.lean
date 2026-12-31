@@ -13,10 +13,13 @@ public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import Mathlib.Data.EReal.BigOperators
 import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Matrix.Trace.Gram
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
+import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Entropy and relative entropy of finite matrices
@@ -64,9 +67,15 @@ spin systems.
 
 ## Main results
 
+* `Matrix.vonNeumannEntropy_transpose`, `Matrix.vonNeumannEntropy_reindex` — invariance under
+  transposition and under reindexing along an equivalence;
+* `Matrix.vonNeumannEntropy_conjTranspose_mul_self` — the two Gram matrices `Aᴴ * A` and `A * Aᴴ`
+  of a rectangular matrix have the same entropy;
 * `Matrix.continuousOn_vonNeumannEntropy` — the entropy is continuous on the Hermitian matrices;
 * `Matrix.PosSemidef.tendsto_vonNeumannEntropy_add_smul_one` — the entropy is continuous along
   the regularization `ρ + t • 1`, `t → 0⁺`, after any continuous positivity-preserving map;
+* `Matrix.relativeEntropy_diagonal_ofReal` — for real `p` and `q` with `p i = 0` whenever
+  `q i = 0`, `D(diagonal p ‖ diagonal q) = ∑ i, p i log (p i / q i)`;
 * `Matrix.relativeEntropy_blockDiagonal` and `Matrix.IsHermitian.relativeEntropy_smul_smul` —
   the relative entropy is additive over the blocks of block-diagonal matrices, and
   `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for `c > 0`, when the references are positive definite;
@@ -140,6 +149,25 @@ theorem vonNeumannEntropy_zero : (0 : Matrix n n 𝕜).vonNeumannEntropy = 0 := 
 theorem vonNeumannEntropy_one : (1 : Matrix n n 𝕜).vonNeumannEntropy = 0 := by
   simp [vonNeumannEntropy_def, cfc_apply_one]
 
+/-- The von Neumann entropy is invariant under transposition. -/
+@[simp]
+theorem vonNeumannEntropy_transpose (ρ : Matrix n n 𝕜) :
+    ρᵀ.vonNeumannEntropy = ρ.vonNeumannEntropy := by
+  simp [vonNeumannEntropy_def]
+
+/-- The von Neumann entropy is invariant under reindexing rows and columns along one
+equivalence. -/
+theorem vonNeumannEntropy_reindex {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
+    (ρ : Matrix n n 𝕜) : (reindex e e ρ).vonNeumannEntropy = ρ.vonNeumannEntropy := by
+  rw [vonNeumannEntropy_def, cfc_reindex, trace_reindex_self, vonNeumannEntropy_def]
+
+/-- The Gram matrices `Aᴴ * A` and `A * Aᴴ` of a rectangular matrix have the same von Neumann
+entropy. -/
+theorem vonNeumannEntropy_conjTranspose_mul_self {m : Type*} [Fintype m] [DecidableEq m]
+    (A : Matrix m n 𝕜) : (Aᴴ * A).vonNeumannEntropy = (A * Aᴴ).vonNeumannEntropy := by
+  rw [vonNeumannEntropy_def, trace_cfc_conjTranspose_mul_self A Real.negMulLog_zero,
+    vonNeumannEntropy_def]
+
 /-- The von Neumann entropy is continuous on the Hermitian matrices. -/
 theorem continuousOn_vonNeumannEntropy :
     ContinuousOn (vonNeumannEntropy : Matrix n n 𝕜 → ℝ) {A | A.IsHermitian} := by
@@ -167,6 +195,12 @@ variable {ρ σ : Matrix n n 𝕜}
 theorem IsHermitian.vonNeumannEntropy_eq_sum_negMulLog (hρ : ρ.IsHermitian) :
     ρ.vonNeumannEntropy = ∑ i, Real.negMulLog (hρ.eigenvalues i) := by
   simp only [vonNeumannEntropy, hρ.trace_cfc, map_sum, RCLike.ofReal_re]
+
+/-- The von Neumann entropy of a Hermitian matrix is `∑ᵢ -λᵢ log λᵢ` over its eigenvalues in
+decreasing order. -/
+theorem IsHermitian.vonNeumannEntropy_eq_sum_negMulLog_eigenvalues₀ (hρ : ρ.IsHermitian) :
+    ρ.vonNeumannEntropy = ∑ i, Real.negMulLog (hρ.eigenvalues₀ i) := by
+  simp only [vonNeumannEntropy, hρ.trace_cfc_eq_sum_eigenvalues₀, map_sum, RCLike.ofReal_re]
 
 /-- The von Neumann entropy of a Hermitian matrix is `-Tr (ρ log ρ)`. -/
 theorem IsHermitian.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log (hρ : ρ.IsHermitian) :
@@ -266,6 +300,21 @@ theorem IsHermitian.relativeEntropy_smul_one (hρ : ρ.IsHermitian) {c : ℝ} (h
   rw [hρ.relativeEntropy_eq_neg_vonNeumannEntropy_sub hker, ← Algebra.algebraMap_eq_smul_one,
     cfc_algebraMap, Algebra.algebraMap_eq_smul_one]
   simp [RCLike.smul_re]
+
+/-- The relative entropy of real diagonal matrices `diagonal p` and `diagonal q`, where `p i = 0`
+whenever `q i = 0`, is `∑ i, p i log (p i / q i)`. The entries may be negative; `Real.log` is then
+the logarithm of the absolute value. -/
+theorem relativeEntropy_diagonal_ofReal {p q : n → ℝ} (h : ∀ i, q i = 0 → p i = 0) :
+    relativeEntropy (diagonal fun i ↦ (p i : 𝕜)) (diagonal fun i ↦ (q i : 𝕜)) =
+      ((∑ i, p i * Real.log (p i / q i) : ℝ) : EReal) := by
+  have hker (i : n) (hi : (q i : 𝕜) = 0) (k : n) : diagonal (fun j ↦ (p j : 𝕜)) k i = 0 := by
+    obtain rfl | hk := eq_or_ne k i
+    · simp [h k (by simpa using hi)]
+    · exact diagonal_apply_ne _ hk
+  rw [relativeEntropy_of_ker_le (ker_mulVecLin_diagonal_le_iff.2 hker)]
+  simp only [cfc_diagonal_ofReal, diagonal_sub, diagonal_mul_diagonal, trace_diagonal,
+    ← RCLike.ofReal_sub, ← RCLike.ofReal_mul, ← RCLike.ofReal_sum, RCLike.ofReal_re, mul_sub,
+    Real.mul_log_div_of_zero_imp _ _ (h _)]
 
 /-- The relative entropy is **additive over blocks**: for Hermitian `ρ k` and positive definite
 `σ k`, `D(blockDiagonal ρ ‖ blockDiagonal σ) = ∑ k, D(ρ k ‖ σ k)`. -/

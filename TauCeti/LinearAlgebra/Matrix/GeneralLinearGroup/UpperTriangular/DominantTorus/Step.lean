@@ -9,6 +9,7 @@ public import Mathlib.Data.Int.WithZero
 public import Mathlib.Order.Cover
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
+import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Algebra.Notation.Indicator
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -29,6 +30,10 @@ for `a ⋖ b`, `stepTorus u j b / stepTorus u j a` is `u⁻¹` when `b = j` and 
 every `t ∈ dominantTorus m v` factors across `i ⋖ j` as `t = t' * stepTorus ϖ j ^ k` with
 `t' ∈ dominantTorus m v` and `v (t' i) = v (t' j)`
 (`Valuation.exists_eq_mul_stepTorus_pow_of_covBy`).
+
+On a finite partially ordered index type, the dominant tuples generate `m → Rˣ` as a group
+(`Valuation.closure_dominantTorus_eq_top`): for `v u ≤ 1`, `Pi.mulSingle i u` is the indicator of
+`Set.Iic i` with value `u` divided by `stepTorus u i`.
 
 ## References
 
@@ -215,5 +220,46 @@ theorem exists_eq_mul_stepTorus_pow_of_covBy [LinearOrder m]
     v.map_div_stepTorus_pow_apply_eq_of_lt hij.lt _ heq⟩
 
 end DominantTorus
+
+section Closure
+
+variable {m R Γ₀ : Type*} [Finite m] [PartialOrder m] [Ring R]
+  [LinearOrderedCommMonoidWithZero Γ₀]
+
+/-- For any valuation `v` and any finite partially ordered index type `m`, the dominant tuples
+generate the whole diagonal torus `m → Rˣ` as a group. -/
+theorem closure_dominantTorus_eq_top (v : Valuation R Γ₀) :
+    Subgroup.closure (dominantTorus m v : Set (m → Rˣ)) = ⊤ := by
+  classical
+  -- For `v u ≤ 1`, `Pi.mulSingle i u` is the dominant indicator of `Set.Iic i` with value `u`
+  -- divided by the dominant step tuple `stepTorus u i`.
+  have hsingle (i : m) {u : Rˣ} (hu : v (u : R) ≤ 1) :
+      Pi.mulSingle i u ∈ Subgroup.closure (dominantTorus m v : Set (m → Rˣ)) := by
+    have hIic : (Set.Iic i).mulIndicator (Function.const m u) ∈ dominantTorus m v :=
+      (mem_dominantTorus_iff m v).2 fun j j' hjj' ↦ by
+        by_cases hj' : j' ≤ i
+        · simp [hj', hjj'.trans hj']
+        · by_cases hj : j ≤ i <;> simp [hj, hj', hu]
+    have heq : Pi.mulSingle i u =
+        (Set.Iic i).mulIndicator (Function.const m u) * (stepTorus u i)⁻¹ := by
+      funext j
+      by_cases hji : j = i
+      · subst hji
+        simp
+      · by_cases hj : j ≤ i
+        · simp [hji, hj, lt_of_le_of_ne hj hji]
+        · simp [hji, hj, stepTorus_of_not_lt u fun h : j < i ↦ hj h.le]
+    rw [heq]
+    exact mul_mem (Subgroup.subset_closure hIic)
+      (inv_mem (Subgroup.subset_closure (v.stepTorus_mem_dominantTorus hu i)))
+  refine (Subgroup.eq_top_iff' _).2 fun t ↦ Subgroup.pi_mem_of_mulSingle_mem t fun i ↦ ?_
+  rcases le_total (v (t i : R)) 1 with h | h
+  · exact hsingle i h
+  · -- Otherwise `(t i)⁻¹` has valuation at most `1`.
+    have hinv : v (((t i)⁻¹ : Rˣ) : R) ≤ 1 :=
+      (le_mul_of_one_le_left' h).trans (map_mul_eq_one v (Units.mul_inv _)).le
+    simpa [Pi.mulSingle_inv] using inv_mem (hsingle i hinv)
+
+end Closure
 
 end Valuation

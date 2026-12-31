@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fintype.Pigeonhole
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import TauCeti.Dynamics.FirstExit
 
 /-!
 # The trace of an equivalence of sums
@@ -46,6 +46,8 @@ entirely inside the glued region.
 -/
 
 public section
+
+open Set
 
 namespace Equiv
 
@@ -93,40 +95,21 @@ theorem exists_iterate_symm_traceStep {n : ℕ} {c : A ⊕ U} {b : B}
       exact ⟨m + 1, by rw [Function.iterate_succ_apply', hm, traceStep_inr, ← hc,
         symm_apply_apply]⟩
 
-/-- A walk from `a` that stays in `U` never returns to a point it has already visited. -/
-private theorem iterate_traceStep_ne_of_forall {a : A} {f : ℕ → U}
-    (hf : ∀ n, φ.traceStep^[n] (φ (Sum.inl a)) = Sum.inr (f n)) (i d : ℕ) :
-    f i ≠ f (i + d + 1) := by
-  have hsucc : ∀ n, φ (Sum.inr (f n)) = Sum.inr (f (n + 1)) := fun n ↦ by
-    rw [← hf (n + 1), Function.iterate_succ_apply', hf n, traceStep_inr]
-  induction i with
-  | zero =>
-    intro h
-    have h₁ := hf 0
-    rw [Function.iterate_zero_apply, h, Nat.zero_add, ← hsucc d] at h₁
-    exact Sum.inl_ne_inr (φ.injective h₁)
-  | succ i ih =>
-    intro h
-    apply ih
-    rw [Nat.add_right_comm i 1 d] at h
-    have h₁ := (hsucc i).trans ((congrArg Sum.inr h).trans (hsucc (i + d + 1)).symm)
-    exact Sum.inr_injective (φ.injective h₁)
-
 /-- The walk from a point of `A` leaves through `B` after finitely many steps. -/
 theorem exists_iterate_traceStep_eq_inl [Finite U] (a : A) :
     ∃ b, ∃ n, φ.traceStep^[n] (φ (Sum.inl a)) = Sum.inl b := by
-  by_contra h
-  have hU : ∀ n, ∃ u, φ.traceStep^[n] (φ (Sum.inl a)) = Sum.inr u := fun n ↦ by
-    rcases hx : φ.traceStep^[n] (φ (Sum.inl a)) with b | u
-    · exact (h ⟨b, n, hx⟩).elim
-    · exact ⟨u, rfl⟩
-  choose f hf using hU
-  obtain ⟨i, j, hij, hfij⟩ := Finite.exists_ne_map_eq_of_infinite f
-  rcases Nat.lt_or_gt_of_ne hij with hlt | hlt
-  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hlt
-    exact φ.iterate_traceStep_ne_of_forall hf i d hfij
-  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hlt
-    exact φ.iterate_traceStep_ne_of_forall hf j d hfij.symm
+  have hS : univ \ range (Sum.inl : B → B ⊕ U) = range Sum.inr := by
+    rw [← compl_eq_univ_sdiff, compl_range_inl]
+  have hmaps : MapsTo φ.traceStep (univ \ range Sum.inl) (univ \ range (φ ∘ Sum.inl)) := by
+    rw [hS]
+    rintro _ ⟨u, rfl⟩
+    simp
+  have hinj : InjOn φ.traceStep (univ \ range Sum.inl) := by
+    rw [hS]
+    rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩ h
+    simpa using h
+  obtain ⟨n, b, hb⟩ := hmaps.exists_iterate_mem hinj (subset_univ _) (hS ▸ finite_range _) ⟨a, rfl⟩
+  exact ⟨b, n, hb.symm⟩
 
 /-- The exit point of the walk from `a : A`. -/
 private noncomputable def traceFun [Finite U] (a : A) : B :=

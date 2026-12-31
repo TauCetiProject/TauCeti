@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.SacksSplitting.Low
 public import TauCeti.Computability.Split
 public import Mathlib.Order.Comparable
+import TauCeti.Computability.Partrec.Code
 
 /-!
 # Uniform c.e. codes for Sacks splitting
@@ -141,27 +142,17 @@ private theorem partrec_splitCodeSearch : Partrec splitCodeSearch := by
       (Primrec.snd.comp Primrec.fst)
   exact Partrec.rfind hmem.to_comp.partrec₂
 
-/-- A fixed ordinary code implementing `splitCodeSearch` on encoded tuples. -/
-private noncomputable def splitCodeSearchCode : Nat.Partrec.Code :=
-  (Nat.Partrec.Code.exists_code.1 partrec_splitCodeSearch).choose
-
-private theorem eval_splitCodeSearchCode (n : ℕ) :
-    splitCodeSearchCode.eval n =
-      Part.bind (decode (α := (Bool × Nat.Partrec.Code × Nat.Partrec.Code) × ℕ) n)
-        fun q => (splitCodeSearch q).map encode :=
-  congrFun (Nat.Partrec.Code.exists_code.1 partrec_splitCodeSearch).choose_spec n
-
 /-- **Uniform output code of Sacks splitting.** Given a side `b` and ordinary program codes `c₀`
 and `c₁`, `splitCode b c₀ c₁` searches for the least stage `s` at which its input enters
 `halfStage c₀.domStage c₁.domStage b s`. Its domain is `splitHalf c₀.domStage c₁.domStage b` for
 every pair `(c₀, c₁)`. -/
 noncomputable def splitCode (b : Bool) (c₀ c₁ : Nat.Partrec.Code) : Nat.Partrec.Code :=
-  Nat.Partrec.Code.curry splitCodeSearchCode (encode (b, c₀, c₁))
+  partrec_splitCodeSearch.to₂.specialize (b, c₀, c₁)
 
 /-- `splitCode` is primitive recursive uniformly in `(b, c₀, c₁)`. -/
 theorem primrec_splitCode :
     Primrec fun p : Bool × Nat.Partrec.Code × Nat.Partrec.Code => splitCode p.1 p.2.1 p.2.2 :=
-  Nat.Partrec.Code.primrec₂_curry.comp (Primrec.const splitCodeSearchCode) Primrec.encode
+  partrec_splitCodeSearch.to₂.primrec_specialize
 
 /-- For each side `b`, `splitCode b` is a primitive recursive binary code operator. -/
 theorem primrec₂_splitCode (b : Bool) : Primrec₂ (splitCode b) :=
@@ -171,8 +162,8 @@ theorem primrec₂_splitCode (b : Bool) : Primrec₂ (splitCode b) :=
 Sacks splitting of `c₀` against `c₁`. No hypothesis on `c₀` or `c₁` is needed. -/
 theorem dom_eval_splitCode {b : Bool} {c₀ c₁ : Nat.Partrec.Code} {x : ℕ} :
     ((splitCode b c₀ c₁).eval x).Dom ↔ x ∈ splitHalf c₀.domStage c₁.domStage b := by
-  have henc : Nat.pair (encode (b, c₀, c₁)) x = encode ((b, c₀, c₁), x) := by simp
-  rw [splitCode, Nat.Partrec.Code.eval_curry, henc, eval_splitCodeSearchCode, encodek]
+  conv_lhs =>
+    rw [splitCode, ← Encodable.encode_nat x, partrec_splitCodeSearch.to₂.eval_specialize_nat]
   simpa [splitCodeSearch] using
     Nat.rfind_dom (p := fun s => Part.some (decide (x ∈ halfStage c₀.domStage c₁.domStage b s)))
 

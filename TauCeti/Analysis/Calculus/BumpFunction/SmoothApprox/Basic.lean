@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 public import TauCeti.Topology.MetricSpace.Lipschitz.Extension
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Geometry.Manifold.SmoothApprox
 
 /-!
 # Smooth approximation retaining Lipschitz constants
@@ -22,9 +25,15 @@ For finite-dimensional values, data which are Lipschitz only on a neighbourhood 
 have smooth approximations, uniformly close on the compact set, whose derivatives are bounded at
 its points by the same Lipschitz constant, and by the smaller Lipschitz constants near each point
 (`LipschitzOnWith.exists_contDiff_dist_lt_norm_fderiv_le_ball`,
-`LipschitzOnWith.exists_seq_contDiff_tendstoUniformlyOn`).
+`LipschitzOnWith.exists_seq_contDiff_tendstoUniformlyOn`). The local version
+`IsCompact.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith` only needs a bound for the
+Lipschitz constants near each point of the compact set.
 `LipschitzWith.exists_seq_contDiff_lipschitzWith_tendsto` gives a pointwise approximation sequence
 of bounded smooth real functions with the same Lipschitz constant and a common bound `|f| + 1`.
+`Metric.exists_contDiff_lipschitzWith_sub_le_of_le_dist` separates two sets at distance at least `d`
+by a smooth `1`-Lipschitz function: it is at least `d - ε` on one and at most `ε` on the other.
+A curve which is only continuous on a compact interval is uniformly close there to a Lipschitz curve
+(`ContinuousOn.exists_lipschitzOnWith_norm_sub_le_Icc`).
 
 The construction combines Mathlib's McShane extension and normalized smooth bumps with
 `LipschitzWith.normed_convolution`. Derivative bounds follow directly from Mathlib's
@@ -170,6 +179,32 @@ theorem LipschitzOnWith.exists_contDiff_lipschitzWith_mem_Icc_dist_lt {f : E →
     rw [heq hx]
     exact herr x
 
+/-- Two sets `s` and `t` at distance at least `d` are separated by a smooth `1`-Lipschitz function
+with values in `[0, max d 0]` that is at least `d - ε` on `s` and at most `ε` on `t`. -/
+theorem Metric.exists_contDiff_lipschitzWith_sub_le_of_le_dist {s t : Set E} {d : ℝ}
+    (hst : ∀ x ∈ s, ∀ y ∈ t, d ≤ dist x y) {ε : ℝ} (hε : 0 < ε) :
+    ∃ φ : E → ℝ, ContDiff ℝ ∞ φ ∧ LipschitzWith 1 φ ∧ (∀ x, φ x ∈ Icc 0 (max d 0)) ∧
+      (∀ x ∈ s, d - ε ≤ φ x) ∧ ∀ x ∈ t, φ x ≤ ε := by
+  rcases t.eq_empty_or_nonempty with rfl | ht
+  · exact ⟨fun _ ↦ max d 0, contDiff_const, LipschitzWith.const' _,
+      fun _ ↦ right_mem_Icc.2 (le_max_right d 0), fun _ _ ↦ by linarith [le_max_left d 0],
+      fun _ hx ↦ absurd hx (notMem_empty _)⟩
+  -- Approximate the truncated distance `min (max d 0) (infDist · t)`.
+  obtain ⟨φ, hφ, hφL, hφI, hφε⟩ :=
+    (((lipschitz_infDist_pt t).const_min (max d 0)).lipschitzOnWith
+      (s := univ)).exists_contDiff_lipschitzWith_mem_Icc_dist_lt (le_max_right d 0)
+      (fun x _ ↦ ⟨le_min (le_max_right d 0) infDist_nonneg, min_le_left _ _⟩) hε
+  simp only [mem_univ, Real.dist_eq, abs_lt, forall_const] at hφε
+  refine ⟨φ, hφ, hφL, hφI, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · have hd : max d 0 ≤ infDist x t :=
+      (le_infDist ht).2 fun y hy ↦ max_le (hst x hx y hy) dist_nonneg
+    have := (hφε x).1
+    rw [min_eq_left hd] at this
+    linarith [le_max_left d 0]
+  · have := (hφε x).2
+    rw [infDist_zero_of_mem hx, min_eq_right (le_max_right d 0)] at this
+    linarith
+
 /-- A `K`-Lipschitz function is the pointwise limit of smooth functions `g n` with values in
 `[-n, n]`, Lipschitz constant `K`, and `|g n| ≤ |f| + 1`. -/
 theorem LipschitzWith.exists_seq_contDiff_lipschitzWith_tendsto {f : E → ℝ}
@@ -273,3 +308,40 @@ theorem LipschitzOnWith.exists_seq_contDiff_tendstoUniformlyOn [FiniteDimensiona
     filter_upwards [(tendsto_order.1 tendsto_one_div_add_atTop_nhds_zero_nat).2 δ hδ] with j hj
     exact hgL j x hx L (hL.mono
       ((ball_subset_ball ((min_le_right _ _).trans hj.le)).trans hδV))
+
+/-- **Smooth approximation with local Lipschitz constants**: let `s` be compact, and let `ρ` be such
+that, for every `x ∈ s`, every `L > ρ x` is a Lipschitz constant of `f` near `x`. Then `f` is the
+uniform limit on `s` of smooth maps `g j` within any given `δ > 0` of `f` on `s`, whose derivatives
+are uniformly bounded on `s`, and at each `x ∈ s` are bounded by any given `L > ρ x` for large `j`.
+-/
+theorem IsCompact.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith [FiniteDimensional ℝ F]
+    {s : Set E} (hs : IsCompact s) {ρ : E → ℝ≥0}
+    (hf : ∀ x ∈ s, ∀ L : ℝ≥0, ρ x < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f V) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (M : ℝ≥0) (g : ℕ → E → F), (∀ j, ContDiff ℝ ∞ (g j)) ∧ TendstoUniformlyOn g f atTop s ∧
+      (∀ j, ∀ x ∈ s, ‖fderiv ℝ (g j) x‖ ≤ M) ∧ (∀ j, ∀ x ∈ s, ‖g j x - f x‖ ≤ δ) ∧
+      ∀ x ∈ s, ∀ L : ℝ≥0, ρ x < L → ∀ᶠ j in atTop, ‖fderiv ℝ (g j) x‖ ≤ L := by
+  obtain ⟨M, U, hU, hfU⟩ := hs.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
+    ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩
+  obtain ⟨g, hg, hgf, hgM, hgρ⟩ := hfU.exists_seq_contDiff_tendstoUniformlyOn hs hU
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hgf δ hδ)
+  refine ⟨M, fun j ↦ g (j + N), fun j ↦ hg _, Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦
+      (tendsto_add_atTop_nat N).eventually (Metric.tendstoUniformlyOn_iff.1 hgf ε hε),
+    fun j ↦ hgM _, fun j x hx ↦ ?_, fun x hx L hL ↦ ?_⟩
+  · rw [← dist_eq_norm, dist_comm]
+    exact (hN _ (Nat.le_add_left N j) x hx).le
+  · obtain ⟨V, hV, hfV⟩ := hf x hx L hL
+    exact (tendsto_add_atTop_nat N).eventually (hgρ x hx L V hV hfV)
+
+omit [CompleteSpace F] in
+/-- A curve which is continuous on a compact interval is uniformly close, on this interval, to a
+curve which is Lipschitz there. -/
+theorem ContinuousOn.exists_lipschitzOnWith_norm_sub_le_Icc {B : ℝ → F} {a b : ℝ}
+    (hB : ContinuousOn B (Icc a b)) {η : ℝ} (hη : 0 < η) :
+    ∃ A : ℝ → F, ∃ q : ℝ≥0, LipschitzOnWith q A (Icc a b) ∧ ∀ t ∈ Icc a b, ‖A t - B t‖ ≤ η := by
+  rcases lt_or_ge b a with hab | hab
+  · exact ⟨B, 0, by simp [Icc_eq_empty_of_lt hab]⟩
+  have hc : Continuous fun t ↦ B (projIcc a b hab t) := hB.domRestrict.comp continuous_projIcc
+  obtain ⟨A, hA, hAB, -⟩ := hc.exists_contDiff_approx 1 continuous_const fun _ ↦ hη
+  obtain ⟨q, hq⟩ := hA.contDiffOn.exists_lipschitzOnWith (by simp) (convex_Icc a b) isCompact_Icc
+  refine ⟨A, q, hq, fun t ht ↦ ?_⟩
+  simpa only [projIcc_of_mem hab ht, dist_eq_norm] using (hAB t).le

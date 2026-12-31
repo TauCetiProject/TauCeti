@@ -15,7 +15,7 @@ public import TauCeti.Topology.Instances.AddCircle.Cover
 public import TauCeti.Topology.Instances.AddCircle.Loops
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
-import TauCeti.Topology.MappingSpace.FreeLoop
+import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 
 /-!
 # The integral class of a positive circuit of an additive circle
@@ -34,7 +34,9 @@ For `p > 0` the circuit class generates `H₁(ℝ / pℤ; ℤ) ≅ ℤ`: the Hur
 number of loops give an equivalence `AddCircle.firstHomologyAddEquiv p` sending the circuit class to
 `1`, so every class is its winding number times the circuit class
 (`AddCircle.eq_firstHomologyAddEquiv_zsmul_fundamentalClass`), and every surjective additive map
-`H₁(ℝ / pℤ; ℤ) → ℤ` sends it to `±1` (`AddCircle.isUnit_apply_fundamentalClass`). Conversely, every
+`H₁(ℝ / pℤ; ℤ) → ℤ` sends it to `±1` (`AddCircle.isUnit_apply_fundamentalClass`). Hence the image
+of a first homology class of the circle under a map `f` to a space is a multiple of the class of the
+closed curve `f` (`ContinuousMap.singularHomologyMap_mem_zmultiples`). Conversely, every
 class of `H₁(Y; ℤ)` of a path-connected space `Y` is the image `γ_*[ℝ / ℤ]` of the circuit class
 under a loop `γ : ℝ / ℤ → Y` (`TauCeti.exists_singularHomologyMap_fundamentalClass_eq`): by the
 Hurewicz theorem it is the class of a based loop, which closes up to a map out of the circle, and
@@ -321,6 +323,16 @@ theorem isUnit_apply_fundamentalClass {F : Type*}
   obtain ⟨c, hc⟩ := hf 1
   rw [eq_firstHomologyAddEquiv_zsmul_fundamentalClass p c, map_zsmul, smul_eq_mul] at hc
   exact IsUnit.of_mul_eq_one_right _ hc
+
+variable {p} in
+/-- **The first homology carried by a closed curve.** The image in `H₁(X; ℤ)` of a first homology
+class of a circle under a map `f` is a multiple of the class of the closed curve `f`. -/
+theorem _root_.ContinuousMap.singularHomologyMap_mem_zmultiples {X : Type} [TopologicalSpace X]
+    (f : C(AddCircle p, X)) (c : ((singularChains ℤ).obj (TopCat.of (AddCircle p))).homology 1) :
+    ContinuousMap.singularHomologyMap ℤ 1 f c ∈
+      AddSubgroup.zmultiples (ContinuousMap.singularHomologyMap ℤ 1 f (fundamentalClass p)) := by
+  rw [eq_firstHomologyAddEquiv_zsmul_fundamentalClass p c, map_zsmul]
+  exact AddSubgroup.zsmul_mem_zmultiples _ _
 
 end WindingNumber
 

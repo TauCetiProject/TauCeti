@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Internal
 public import TauCeti.Algebra.Coalgebra.MonoidAlgebra
+import TauCeti.LinearAlgebra.TensorProduct.Colinear
 
 /-!
 # Comodules over an additive monoid algebra are gradings
@@ -30,6 +31,7 @@ are obtained by corestricting along this isomorphism from the multiplicative wei
 
 ## Main definitions
 
+* `TauCeti.Comodule.addMonoidCoeff R ι i`: the coefficient at `i`, as a linear functional on `R[ι]`.
 * `TauCeti.Comodule.addWeightSpace R ι V i`: the weight submodule of the vectors coacting as
   `v ↦ v ⊗ single i 1`.
 * `DirectSum.IsInternal.addMonoidAlgebraComodule`: the comodule structure of an internal direct
@@ -41,6 +43,8 @@ are obtained by corestricting along this isomorphism from the multiplicative wei
 
 * `TauCeti.Comodule.isInternal_addWeightSpace`: **a comodule over `R[ι]` is the internal direct
   sum of its weight submodules.**
+* `LinearMap.map_id_comp_coact_eq_iff_forall_mem_addWeightSpace`: a linear map of comodules
+  over `R[ι]` is colinear exactly when it preserves the weight submodules.
 * `DirectSum.IsInternal.addWeightSpace_addMonoidAlgebraComodule`: the weight submodules of the
   comodule of a decomposition are its summands.
 * `DirectSum.IsInternal.addMonoidAlgebraComodule_unique`: a coaction is determined by its values
@@ -60,6 +64,15 @@ open scoped TensorProduct
 namespace TauCeti.Comodule
 
 variable (R : Type*) (ι : Type*) (V : Type*) [CommSemiring R] [AddCommMonoid V] [Module R V]
+
+/-- The coefficient functional at an element of an additive monoid algebra. -/
+noncomputable def addMonoidCoeff (i : ι) : AddMonoidAlgebra R ι →ₗ[R] R :=
+  FunLike.evalLinearMap R (ι →₀ R) i ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap
+
+@[simp]
+theorem addMonoidCoeff_apply (i : ι) (x : AddMonoidAlgebra R ι) :
+    addMonoidCoeff R ι i x = x.coeff i := by
+  simp [addMonoidCoeff]
 
 section WeightSpace
 
@@ -143,6 +156,53 @@ theorem isInternal_addWeightSpace [DecidableEq ι] :
 theorem iSup_addWeightSpace_eq_top : ⨆ i : ι, addWeightSpace R ι V i = ⊤ := by
   classical
   exact (isInternal_addWeightSpace R ι V).submodule_iSup_eq_top
+
+variable {R ι V} {W : Type*} [AddCommMonoid W] [Module R W] [Comodule R (AddMonoidAlgebra R ι) W]
+
+/-- A morphism of comodules over `R[ι]` preserves the weight submodules. -/
+theorem Hom.map_mem_addWeightSpace (f : Hom R (AddMonoidAlgebra R ι) V W) {i : ι} {v : V}
+    (hv : v ∈ addWeightSpace R ι V i) : f v ∈ addWeightSpace R ι W i := by
+  let e := (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toCoalgHom
+  let : Comodule R (MonoidAlgebra R ι) V := Corestrict e
+  let : Comodule R (MonoidAlgebra R ι) W := Corestrict e
+  rw [← weightSpace_corestrict_coalgEquivMonoidAlgebra] at hv ⊢
+  exact (corestrictHom e f).map_mem_weightSpace hv
+
+/-- A linear map between comodules over `R[ι]` that preserves the weight submodules is a morphism
+of comodules. -/
+noncomputable def _root_.LinearMap.toComoduleHomOfMapAddWeightSpace (f : V →ₗ[R] W)
+    (hf : ∀ (i : ι) {v : V}, v ∈ addWeightSpace R ι V i → f v ∈ addWeightSpace R ι W i) :
+    Hom R (AddMonoidAlgebra R ι) V W where
+  toLinearMap := f
+  map_coact := by
+    let e := (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toCoalgHom
+    let : Comodule R (MonoidAlgebra R ι) V := Corestrict e
+    let : Comodule R (MonoidAlgebra R ι) W := Corestrict e
+    have h := (Hom.ofMapWeightSpace (R := R) (G := ι) f fun i v hv ↦ by
+      rw [weightSpace_corestrict_coalgEquivMonoidAlgebra] at hv ⊢
+      exact hf i hv).map_coact
+    have he : Function.Injective (e.toLinearMap.lTensor W) := by
+      rw [LinearMap.lTensor_def, map_id_coalgEquivMonoidAlgebra]
+      exact LinearEquiv.injective _
+    rw [Hom.ofMapWeightSpace_toLinearMap, corestrict_coact, corestrict_coact,
+      corestrictCoact_eq_lTensor, corestrictCoact_eq_lTensor, ← LinearMap.rTensor_def] at h
+    rw [← LinearMap.rTensor_def]
+    exact ((LinearMap.lTensor_comp_comp_eq_rTensor_comp_iff he).mp h.symm).symm
+
+@[simp]
+theorem _root_.LinearMap.toComoduleHomOfMapAddWeightSpace_toLinearMap (f : V →ₗ[R] W)
+    (hf : ∀ (i : ι) {v : V}, v ∈ addWeightSpace R ι V i → f v ∈ addWeightSpace R ι W i) :
+    (f.toComoduleHomOfMapAddWeightSpace hf).toLinearMap = f :=
+  (rfl)
+
+/-- **A linear map between comodules over `R[ι]` is colinear exactly when it preserves the weight
+submodules.** -/
+theorem _root_.LinearMap.map_id_comp_coact_eq_iff_forall_mem_addWeightSpace (f : V →ₗ[R] W) :
+    TensorProduct.map f LinearMap.id ∘ₗ coact (R := R) (C := AddMonoidAlgebra R ι) (M := V) =
+        coact (R := R) (C := AddMonoidAlgebra R ι) (M := W) ∘ₗ f ↔
+      ∀ i, ∀ v ∈ addWeightSpace R ι V i, f v ∈ addWeightSpace R ι W i :=
+  ⟨fun h _ _ hv ↦ Hom.map_mem_addWeightSpace ⟨f, h⟩ hv,
+    fun h ↦ (f.toComoduleHomOfMapAddWeightSpace fun i _ hv ↦ h i _ hv).map_coact⟩
 
 end WeightSpace
 
