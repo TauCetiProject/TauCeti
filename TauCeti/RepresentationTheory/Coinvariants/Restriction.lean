@@ -250,21 +250,13 @@ theorem eventually_apply_mem_coinvariantsKer {k G V α : Type*} [CommRing k] [Gr
     {N K : Subgroup G} (hg : ∀ n ∈ N, ∀ᶠ x in l, g x * n * (g x)⁻¹ ∈ K) {v : V}
     (hv : v ∈ Coinvariants.ker (ρ.comp N.subtype)) :
     ∀ᶠ x in l, ρ (g x) v ∈ Coinvariants.ker (ρ.comp K.subtype) := by
-  rw [Coinvariants.ker] at hv
-  induction hv using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨⟨n, w⟩, rfl⟩ := h
-    filter_upwards [hg n n.property] with x hx
+  rw [← augmentationSpan_top] at hv
+  refine augmentationSpan_induction hv (fun n w _ ↦ ?_) fun v w hv hw ↦ ?_
+  · filter_upwards [hg n n.property] with x hx
     have h := Coinvariants.sub_mem_ker (ρ := ρ.comp K.subtype) ⟨_, hx⟩ (ρ (g x) w)
     simpa [← mul_apply_eq_comp, ← map_mul] using h
-  | zero => simp
-  | add v w _ _ hv hw =>
-    filter_upwards [hv, hw] with x h₁ h₂
+  · filter_upwards [hv, hw] with x h₁ h₂
     rw [map_add]
     exact add_mem h₁ h₂
-  | smul r v _ hv =>
-    filter_upwards [hv] with x h
-    rw [map_smul]
-    exact Submodule.smul_mem _ r h
 
 end Representation

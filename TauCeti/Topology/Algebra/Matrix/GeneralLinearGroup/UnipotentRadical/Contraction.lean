@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -95,13 +96,12 @@ theorem tendsto_diagonal_zpow_mul_mul_inv_of_mem_unitriangularSubgroup
     Tendsto (fun x ↦ GeneralLinearGroup.diagonal (fun i ↦ π ^ e x i) * u *
       (GeneralLinearGroup.diagonal fun i ↦ π ^ e x i)⁻¹) l (𝓝 1) := by
   refine tendsto_diagonal_mul_mul_inv_of_mem_unitriangularSubgroup (fun i j hij ↦ ?_) hu
-  have h : Tendsto (fun x ↦ (e x i - e x j).toNat) l atTop := tendsto_atTop.2 fun m ↦
-    ((he hij).eventually_ge_atTop (m : ℤ)).mono fun x hx ↦ by omega
-  -- By definition `hπ` says that the powers of `π` tend to `0`.
-  refine (hπ.comp h).congr' ?_
-  filter_upwards [(he hij).eventually_ge_atTop 0] with x hx
-  rw [Function.comp_apply, ← Units.val_pow_eq_pow_val, ← zpow_natCast,
-    Int.toNat_of_nonneg hx, _root_.zpow_sub]
+  -- By definition `hπ` says that the powers of `π` with natural exponents tend to `0`.
+  have h : Tendsto (fun n : ℤ ↦ ((π ^ n : Rˣ) : R)) atTop (𝓝 0) :=
+    (tendsto_natCast_add_atTop_iff 0).1 <| by
+      simpa only [add_zero, zpow_natCast, Units.val_pow_eq_pow_val, IsTopologicallyNilpotent]
+        using hπ
+  simpa only [Function.comp_def, _root_.zpow_sub] using h.comp (he hij)
 
 /-- Let `π` be a topologically nilpotent unit, `b` a ranking of the indices by a linear order `β`,
 and `ω` the fundamental cocharacter with exponent `1` at the ranks before `i` and `0` from `i` on.

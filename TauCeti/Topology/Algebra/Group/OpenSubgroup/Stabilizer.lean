@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Cosets
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Subsets of a group with open translation stabilizer
@@ -84,17 +86,16 @@ theorem IsCompact.inv_of_isOpen_stabilizer (hS : IsCompact S)
     refine (Homeomorph.mulRight x).isCompact_image.1 <| hS.of_isClosed_subset
       ((Homeomorph.mulRight x).isClosed_image.2 K.isClosed) (image_subset_iff.2 fun k hk ↦ ?_)
     exact (MulAction.mem_stabilizer_set.1 hk x).2 hx
-  -- `S` is the union of finitely many cosets `K x`, so `S⁻¹` is the union of the sets `x⁻¹ K`.
-  obtain ⟨t, ht, hSt⟩ := hS.elim_nhds_subcover (fun x ↦ (· * x⁻¹) ⁻¹' (K : Set G)) fun x _ ↦
-    (K.isOpen.preimage (continuous_mul_const _)).mem_nhds (by simp)
-  convert t.isCompact_biUnion fun x hx ↦ (hK x (ht x hx)).smul x⁻¹ using 1
-  ext g
-  simp only [mem_inv, mem_iUnion, mem_smul_set_iff_inv_smul_mem, inv_inv, exists_prop,
-    smul_eq_mul, SetLike.mem_coe]
-  refine ⟨fun hg ↦ ?_, fun ⟨x, hx, hxg⟩ ↦ ?_⟩
-  · obtain ⟨x, hx, hxg⟩ := mem_iUnion₂.1 (hSt hg)
-    exact ⟨x, hx, by simpa using K.inv_mem hxg⟩
-  · simpa using (MulAction.mem_stabilizer_set.1 (K.inv_mem hxg) x).2 (ht x hx)
+  -- `S⁻¹` is a union of left cosets `x⁻¹ K` with `x ∈ S`. They are finitely many, since `S` is
+  -- compact and `x ↦ x⁻¹ K` is locally constant.
+  have hc := (K.isLocallyConstant_mk_inv.finite_image_of_isCompact hS).isCompact_biUnion
+    (f := fun y ↦ (QuotientGroup.mk : G → G ⧸ K.toSubgroup) ⁻¹' {y}) <| forall_mem_image.2
+      fun x hx ↦ by
+        rw [← image_singleton, QuotientGroup.preimage_image_mk_eq_mul, singleton_mul]
+        exact (hK x hx).smul x⁻¹
+  rwa [biUnion_preimage_singleton, ← image_image, image_inv_eq_inv,
+    QuotientGroup.preimage_image_mk_eq_mul, ← inv_coe_set, ← mul_inv_rev,
+    MulAction.stabilizer_mul_self] at hc
 
 /-- If the left translation stabilizer of a subset of `G` is open, then the image of the subset in
 the coset space `G ⧸ N` is clopen, for every subgroup `N`. -/

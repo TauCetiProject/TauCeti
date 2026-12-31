@@ -56,33 +56,28 @@ theorem isCompact_closure_image_mk_support_of_forall_dual {N : Subgroup G}
     (h : ∀ l : Dual k W,
       IsCompact (closure ((QuotientGroup.mk : G → G ⧸ N) '' support fun g ↦ l (φ g)))) :
     IsCompact (closure ((QuotientGroup.mk : G → G ⧸ N) '' support φ)) := by
-  -- Choose a point `r D` in each double coset `D = K g N`, in the support of `φ` if possible.
-  have hex (D : DoubleCoset.Quotient (K.toSubgroup : Set G) (N : Set G)) :
-      ∃ g, DoubleCoset.mk K.toSubgroup N g = D ∧
-        ∀ a, DoubleCoset.mk K.toSubgroup N a = D → φ a ≠ 0 → φ g ≠ 0 := by
-    by_cases h : ∃ a, DoubleCoset.mk K.toSubgroup N a = D ∧ φ a ≠ 0
-    · obtain ⟨a, ha, h0⟩ := h
-      exact ⟨a, ha, fun _ _ _ ↦ h0⟩
-    · exact ⟨D.out, DoubleCoset.out_eq' D, fun a ha h0 ↦ (h ⟨a, ha, h0⟩).elim⟩
-  choose r hr hrφ using hex
+  -- Choose a point `r D` of the support of `φ` in each double coset `D = K g N` that meets it.
+  let r := invFunOn (DoubleCoset.mk K.toSubgroup N) (support φ)
+  have hr0 (D : DoubleCoset.mk K.toSubgroup N '' support φ) : φ (r D) ≠ 0 := invFunOn_mem D.property
+  have hr (D : DoubleCoset.mk K.toSubgroup N '' support φ) :
+      DoubleCoset.mk K.toSubgroup N (r D) = D := invFunOn_eq D.property
   -- For every linear form `l`, the function `l ∘ φ` is nonzero at only finitely many of these
-  -- points, so `φ` is.
-  have : Finite {D // φ (r D) ≠ 0} :=
-    Dual.finite_of_forall_finite_setOf_apply_ne_zero (k := k) Subtype.property fun l ↦
-      ((DoubleCoset.finite_image_mk_preimage_mk N K.isOpen (h l)).preimage
-        Subtype.val_injective.injOn).subset fun D hD ↦
-          ⟨r D, subset_closure (mem_image_of_mem _ (mem_support.2 hD)), hr D⟩
+  -- points, so there are finitely many of them.
+  have := Dual.finite_of_forall_finite_setOf_apply_ne_zero (k := k) hr0 fun l ↦
+    ((DoubleCoset.finite_image_mk_preimage_mk N K.isOpen (h l)).preimage
+      Subtype.val_injective.injOn).subset fun D hD ↦
+        ⟨r D, subset_closure (mem_image_of_mem _ (mem_support.2 hD)), hr D⟩
   -- Choose linear forms `l D` with `l D (φ (r D)) ≠ 0`. As `φ` is invariant under `K`, the image of
   -- the double coset `D` in `G ⧸ N` lies in that of the support of `l D ∘ φ`.
-  choose l hl using fun D : {D // φ (r D) ≠ 0} ↦ Projective.exists_dual_ne_zero k D.property
+  choose l hl using fun D ↦ Projective.exists_dual_ne_zero k (hr0 D)
   refine (isCompact_iUnion fun D ↦ h (l D)).of_isClosed_subset isClosed_closure <|
     closure_minimal ?_ (isClosed_iUnion_of_finite fun _ ↦ isClosed_closure)
   rintro _ ⟨a, ha, rfl⟩
-  obtain ⟨u, hu, z, hz, haz⟩ := DoubleCoset.eq.1 (hr (DoubleCoset.mk _ _ a))
-  refine mem_iUnion.2 ⟨⟨_, hrφ _ a rfl (mem_support.1 ha)⟩, subset_closure
-    ⟨u * r (DoubleCoset.mk _ _ a), mem_support.2 ?_, ?_⟩⟩
+  let D : DoubleCoset.mk K.toSubgroup N '' support φ := ⟨_, mem_image_of_mem _ ha⟩
+  obtain ⟨u, hu, z, hz, haz⟩ := DoubleCoset.eq.1 (hr D)
+  refine mem_iUnion.2 ⟨D, subset_closure ⟨u * r D, mem_support.2 ?_, ?_⟩⟩
   · rw [hφ u hu]
-    exact hl _
+    exact hl D
   · exact ((congrArg QuotientGroup.mk haz).trans (QuotientGroup.mk_mul_of_mem _ hz)).symm
 
 /-- Let `φ` be a function from `G` to a vector space that is invariant under left multiplication by

@@ -407,11 +407,9 @@ subgroup `K` of invertible pro-order, there are only finitely many vectors `e_K 
 theorem finite_range_smoothAverage [HasCompactMatrixCoefficients ρ] (K : OpenSubgroup G)
     [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K) (v : V) :
     (range fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v)).Finite := by
-  simp_rw [← coe_coinvariantsEquivInvariants_mk]
-  refine ((finite_range_coinvariantsMk K v).image fun x ↦
-    (coinvariantsEquivInvariants (ρ.comp (K : Subgroup G).subtype) hK x : V)).subset ?_
-  rintro _ ⟨g, rfl⟩
-  exact mem_image_of_mem _ (mem_range_self g)
+  simpa only [← range_comp, comp_def, coe_coinvariantsEquivInvariants_mk] using
+    (finite_range_coinvariantsMk K v).image fun x ↦
+      (coinvariantsEquivInvariants (ρ.comp (K : Subgroup G).subtype) hK x : V)
 
 /-- **The averaged orbit of a vector of a compact representation spans a finite-dimensional
 space.** For a compact open subgroup `K` of invertible pro-order, the vectors `e_K (ρ(g) v)`,

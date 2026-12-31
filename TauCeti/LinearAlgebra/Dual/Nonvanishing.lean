@@ -56,13 +56,9 @@ theorem finite_of_forall_finite_setOf_apply_ne_zero {k V ι : Type*} [DivisionRi
   let c := finBasis k (Submodule.span k (range w))
   choose m hm using fun j ↦ (c.coord j).exists_extend
   refine finite_univ_iff.1 ((finite_iUnion fun j ↦ h (m j)).subset fun i _ ↦ ?_)
-  by_contra hi
-  refine hw i (congrArg Subtype.val (c.ext_elem
-    (x := ⟨w i, Submodule.subset_span (mem_range_self i)⟩) (y := 0) fun j ↦ ?_))
-  have h0 : m j (w i) = 0 := by
-    by_contra h
-    exact hi (mem_iUnion.2 ⟨j, mem_ofPred.2 h⟩)
-  rw [map_zero, zero_apply, ← c.coord_apply, ← hm j, LinearMap.comp_apply, Submodule.subtype_apply,
-    h0]
+  obtain ⟨j, hj⟩ := not_forall.1 <| mt (c.forall_coord_eq_zero_iff
+    (x := ⟨w i, Submodule.subset_span (mem_range_self i)⟩)).1 (Subtype.coe_ne_coe.1 (hw i))
+  rw [← hm j] at hj
+  exact mem_iUnion.2 ⟨j, hj⟩
 
 end Module.Dual
