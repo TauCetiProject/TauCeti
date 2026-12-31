@@ -69,14 +69,14 @@ parameters `F` is the `q`-th power twisted by a relabelling of finite order, so 
 * `TauCeti.DynkinType.exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff`:
   for `F = γ_σ ∘ G(φ)`, over any nontrivial commutative ring, the Weyl group elements with a fixed
   representative are the invariant ones.
+* `TauCeti.DynkinType.exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff`: the
+  same for the graph–Frobenius map `F = γ_σ ∘ Frob_q` over a field.
 * `TauCeti.DynkinType.chevalleyGraphAut_frobenius_mem_normalizer_range_torusPoints_iff`: over a
   perfect ring the graph–Frobenius map preserves the normalizer of `T` in the whole point group.
 * `TauCeti.DynkinType.exists_torusPoints_div_chevalleyGraphAut_frobenius_eq`: Lang's theorem for
   the torus and the graph–Frobenius map.
 * `TauCeti.DynkinType.exists_chevalleyGraphAut_frobenius_torusPoints_inv_mul_eq`: the torus
   correction of a point `g` with `g / F g ∈ T` to a fixed point.
-* `TauCeti.DynkinType.exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff`: the
-  same for the graph–Frobenius map over a field.
 
 ## References
 

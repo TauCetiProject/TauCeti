@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.GraphAutomorphism
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.GroupTheory.FixedSubgroup.Lang
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.GraphField
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.Lang
@@ -97,61 +96,6 @@ local notation "Φ[" A ", " φ "]" => MonoidHom.comp
   (GeneralLinear.IntegralPointsPresentation.map (ChevalleyDatum.pointsPresentation
     (scChevalleyDatum t ht) A) (ChevalleyDatum.pointsPresentation (scChevalleyDatum t ht) A) φ)
 
-/-! ### Subgroups preserved by a graph–Frobenius map -/
-
-section Stable
-
-variable {A : Type v} [CommRing A] (φ : A →+* A)
-
-/-- The map `F = γ_σ ∘ 𝒢(φ)` carries `U(A)` into itself. -/
-theorem positivePoints_le_comap_chevalleyGraphAut_comp_map :
-    (t.scChevalleyDatum ht).positivePoints A ≤
-      ((t.scChevalleyDatum ht).positivePoints A).comap Φ[A, φ] := by
-  rw [ChevalleyDatum.positivePoints_def]
-  exact t.subsystemPoints_le_comap_chevalleyGraphAut_comp_map ht hσ φ fun γ hγ ↦
-    (diagramRootPerm_mem_posRoots_iff ht hσ).mpr hγ
-
-/-- The map `F = γ_σ ∘ 𝒢(φ)` carries `U⁻(A)` into itself. -/
-theorem negativePoints_le_comap_chevalleyGraphAut_comp_map :
-    (t.scChevalleyDatum ht).negativePoints A ≤
-      ((t.scChevalleyDatum ht).negativePoints A).comap Φ[A, φ] := by
-  rw [ChevalleyDatum.negativePoints_def]
-  refine t.subsystemPoints_le_comap_chevalleyGraphAut_comp_map ht hσ φ fun γ hγ ↦ ?_
-  rw [← not_mem_posRoots_iff_mem_negRoots] at hγ ⊢
-  rwa [diagramRootPerm_mem_posRoots_iff ht hσ]
-
-/-- The map `F = γ_σ ∘ 𝒢(φ)` carries `B(A)` into itself. -/
-theorem borelSubgroup_le_comap_chevalleyGraphAut_comp_map :
-    (t.scChevalleyDatum ht).borelSubgroup A ≤
-      ((t.scChevalleyDatum ht).borelSubgroup A).comap Φ[A, φ] := by
-  conv_lhs => rw [ChevalleyDatum.borelSubgroup_def]
-  refine sup_le ((t.positivePoints_le_comap_chevalleyGraphAut_comp_map ht hσ φ).trans
-    (Subgroup.comap_mono (ChevalleyDatum.positivePoints_le_borelSubgroup _ A))) ?_
-  rintro _ ⟨s, rfl⟩
-  rw [Subgroup.mem_comap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    chevalleyGraphAut_map_torusPoints]
-  exact ChevalleyDatum.range_torusPoints_le_borelSubgroup _ A ⟨_, rfl⟩
-
-/-- If `F = γ_σ ∘ 𝒢(φ)` fixes a point `v T(s) u` of the big cell over a field, with `v ∈ U⁻(K)` and
-`u ∈ U(K)`, then it fixes `v` and `u`. -/
-theorem mem_fixedSubgroup_of_negativePoints_mul_torusPoints_mul_positivePoints_mem
-    {K : Type v} [Field K] (φ : K →+* K) {v u : (t.scChevalleyDatum ht).points K}
-    {s : Fin t.rank → Kˣ} (hv : v ∈ (t.scChevalleyDatum ht).negativePoints K)
-    (hu : u ∈ (t.scChevalleyDatum ht).positivePoints K)
-    (h : v * (t.scChevalleyDatum ht).torusPoints K s * u ∈ fixedSubgroup Φ[K, φ]) :
-    v ∈ fixedSubgroup Φ[K, φ] ∧ u ∈ fixedSubgroup Φ[K, φ] := by
-  rw [mem_fixedSubgroup, map_mul, map_mul] at h
-  obtain ⟨s', hs'⟩ : ∃ s', (t.scChevalleyDatum ht).torusPoints K s' =
-      Φ[K, φ] ((t.scChevalleyDatum ht).torusPoints K s) :=
-    ⟨_, (t.chevalleyGraphAut_map_torusPoints ht hσ φ s).symm⟩
-  rw [← hs'] at h
-  have h' := (t.scChevalleyDatum ht).eq_of_negativePoints_mul_torusPoints_mul_positivePoints_eq
-    (t.negativePoints_le_comap_chevalleyGraphAut_comp_map ht hσ φ hv) hv
-    (t.positivePoints_le_comap_chevalleyGraphAut_comp_map ht hσ φ hu) hu h
-  exact ⟨h'.1, h'.2.2⟩
-
-end Stable
-
 variable {O : Type w} {K : Type v} [CommRing O] [Field K] [Algebra O K]
 
 /-- The map `𝒢(O) → 𝒢(K)`. -/
@@ -162,21 +106,10 @@ local notation "ι" => GeneralLinear.IntegralPointsPresentation.map
 variable {φ : O →+* O} {φK : K →+* K} (hφ : ∀ x, φK (algebraMap O K x) = algebraMap O K (φ x))
 include hφ
 
-/-- The map `𝒢(O) → 𝒢(K)` intertwines the maps `F = γ_σ ∘ 𝒢(φ)` on both sides. -/
-theorem chevalleyGraphAut_comp_map_algebraMap (g : (t.scChevalleyDatum ht).points O) :
-    ι (Φ[O, φ] g) = Φ[K, φK] (ι g) := by
-  have h : (algebraMap O K).comp φ = φK.comp (algebraMap O K) := RingHom.ext fun x ↦ (hφ x).symm
-  refine (t.map_chevalleyGraphAut ht hσ _ _).trans (congrArg (t.chevalleyGraphAut ht hσ K) ?_)
-  rw [← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
-    ← GeneralLinear.IntegralPointsPresentation.map_comp,
-    ← GeneralLinear.IntegralPointsPresentation.map_comp, h]
-
 /-- The map `𝒢(O) → 𝒢(K)` carries `𝒢(O)^F` into `𝒢(K)^F`. -/
 theorem map_fixedSubgroup_chevalleyGraphAut_comp_map_le :
     (fixedSubgroup Φ[O, φ]).map ι ≤ fixedSubgroup Φ[K, φK] := by
-  rintro _ ⟨k, hk, rfl⟩
-  rw [mem_fixedSubgroup, ← t.chevalleyGraphAut_comp_map_algebraMap ht hσ hφ]
-  exact congrArg _ hk
+  exact map_fixedSubgroup_le _ (MonoidHom.ext (t.map_chevalleyGraphAut_comp_map ht hσ hφ))
 
 /-! ### The Iwasawa decomposition -/
 
@@ -207,7 +140,7 @@ theorem exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_eq
         ChevalleyDatum.borelSubgroup_inf_range_map _ (IsFractionRing.injective O K)]
   rw [← hcomap] at hB
   exact MonoidHom.exists_fixed_mul_map_eq_of_surjOn_commutatorMap ι Φ[O, φ] Φ[K, φK]
-    (t.chevalleyGraphAut_comp_map_algebraMap ht hσ hφ)
+    (t.map_chevalleyGraphAut_comp_map ht hσ hφ)
     (t.borelSubgroup_le_comap_chevalleyGraphAut_comp_map ht hσ φK) hB hb hg
 
 /-- **The Iwasawa decomposition of the fixed points for the opposite unipotent subgroup.** Under
@@ -236,7 +169,7 @@ theorem exists_mem_negativePoints_mul_torusPoints_mul_map_eq_of_chevalleyGraphAu
   have hconj := (t.scChevalleyDatum ht).map_positivePoints_conj_eq_negativePoints K m (by
     rw [hmw, inversions_longestElement])
   have hmF : Φ[K, φK] (ι n) = ι n := by
-    rw [← t.chevalleyGraphAut_comp_map_algebraMap ht hσ hφ]
+    rw [← t.map_chevalleyGraphAut_comp_map ht hσ hφ]
     exact congrArg _ hnF
   obtain ⟨b, hb, k, hk, h⟩ := t.exists_mem_borelSubgroup_mul_map_eq_of_chevalleyGraphAut_map_eq ht
     hσ hφ hn hadd hmul (g := (ι n)⁻¹ * g) (by rw [map_mul, map_inv, hmF, hg])
@@ -257,49 +190,8 @@ end Iwasawa
 
 section Torus
 
-omit [Algebra O K] hφ in
-/-- The map `F = γ_σ ∘ 𝒢(φ)` fixes `T(s)` exactly when `φ (s i) = s (σ i)` for every node `i`. -/
-theorem chevalleyGraphAut_map_torusPoints_eq_iff {A : Type*} [CommRing A] (φ : A →+* A)
-    (s : Fin t.rank → Aˣ) :
-    Φ[A, φ] ((t.scChevalleyDatum ht).torusPoints A s) = (t.scChevalleyDatum ht).torusPoints A s ↔
-      ∀ i, Units.map (φ : A →* A) (s i) = s (σ i) := by
-  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, chevalleyGraphAut_map_torusPoints,
-    (ChevalleyDatum.torusPoints_injective _ A).eq_iff, funext_iff, ← σ.forall_congr_right]
-  simp
-
 variable [FaithfulSMul O K] {p : O} (hpu : ¬IsUnit p) (hφp : φ p = p)
   {π : Kˣ} (hπ : (π : K) = algebraMap O K p)
-
-omit hφ in
-include hpu hπ in
-/-- A product of a power of `π` and a unit of `O` determines the exponent and the unit. -/
-private theorem zpow_mul_map_eq_zpow_mul_map_iff {a b : ℤ} {u v : Oˣ} :
-    π ^ a * Units.map (algebraMap O K : O →* K) u = π ^ b * Units.map (algebraMap O K : O →* K) v ↔
-      a = b ∧ u = v := by
-  have hinj := Units.map_injective (f := (algebraMap O K : O →* K))
-    (FaithfulSMul.algebraMap_injective O K)
-  have hp : p ≠ 0 := by
-    rintro rfl
-    exact π.ne_zero (hπ.trans (map_zero _))
-  have key {a b : ℤ} {u v : Oˣ} (h : π ^ a * Units.map (algebraMap O K : O →* K) u =
-      π ^ b * Units.map (algebraMap O K : O →* K) v) : b ≤ a := by
-    rw [← sub_nonneg, ← Submodule.algebraMap_zpow_mem_one_iff (E := K) hp hpu, ← hπ,
-      Submodule.mem_one]
-    refine ⟨(v * u⁻¹ : Oˣ), ?_⟩
-    have h' : π ^ (a - b) = Units.map (algebraMap O K : O →* K) (v * u⁻¹) := by
-      rw [zpow_sub, map_mul, map_inv, ← div_eq_mul_inv, ← div_eq_mul_inv, div_eq_div_iff_mul_eq_mul,
-        h, mul_comm]
-    rw [← Units.val_zpow_eq_zpow_val, h']
-    rfl
-  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
-  obtain rfl := le_antisymm (key h.symm) (key h)
-  exact ⟨rfl, hinj (mul_left_cancel h)⟩
-
-omit [FaithfulSMul O K] in
-include hφp hπ in
-/-- The extension of `φ` to `K` fixes the image `π` of an element of `O` fixed by `φ`. -/
-private theorem map_uniformizer : Units.map (φK : K →* K) π = π :=
-  Units.ext <| by simp [hπ, hφ, hφp]
 
 include hpu hφp hπ in
 /-- Let `O → K` be injective, and let `p` be a nonunit of `O` fixed by `φ` whose image `π` in `K` is
@@ -309,12 +201,16 @@ theorem chevalleyGraphAut_map_torusPoints_zpow_eq_iff (l : Fin t.rank → ℤ) :
     Φ[K, φK] ((t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ l i) =
         (t.scChevalleyDatum ht).torusPoints K (fun i ↦ π ^ l i) ↔
       ∀ i, l (σ i) = l i := by
+  have hp : p ≠ 0 := by
+    rintro rfl
+    exact π.ne_zero (hπ.trans (map_zero _))
   rw [chevalleyGraphAut_map_torusPoints_eq_iff]
   refine forall_congr' fun i ↦ ?_
-  have h := zpow_mul_map_eq_zpow_mul_map_iff (K := K) hpu hπ (a := l i) (b := l (σ i))
-    (u := 1) (v := 1)
-  simp only [map_one, mul_one, and_true] at h
-  rw [map_zpow, map_uniformizer hφ hφp hπ, h, eq_comm]
+  have h := Submodule.algebraMap_zpow_mul_algebraMap_eq_iff (E := K) hp hpu (m := l i)
+    (n := l (σ i)) (u := 1) (v := 1)
+  simp only [Units.val_one, map_one, mul_one, and_true] at h
+  rw [eq_comm (a := l (σ i)), ← h, Units.ext_iff]
+  simp [hπ, hφ, hφp]
 
 end Torus
 
@@ -357,11 +253,11 @@ private theorem exists_conj_torusPoints_zpow_eq_of_weylSubgroup [Nontrivial O]
       (fun i ↦ c ^ m i)
     have hT : torusPointMap X (fun i ↦ c ^ m i) = fun i ↦ c ^ (m ⬝ᵥ X (Pi.single i 1)) :=
       funext fun i ↦ by rw [torusPointMap_apply, torusCharacter_zpow, dotProduct]
-    rw [hT, MonoidHom.coe_ofClass, MulAut.conj_apply, inv_inv, mul_assoc] at h
+    rw [hT, MonoidHom.coe_ofClass, MulAut.conj_apply, inv_inv] at h
+    have hconj (w y m : (t.scChevalleyDatum ht).points K) :
+        (w * y)⁻¹ * m * (w * y) = y⁻¹ * (w⁻¹ * m * w) * y := by group
     rw [hr, map_mul, ChevalleyDatum.map_list_prod_weylElement, ChevalleyDatum.map_torusPoints,
-      mul_inv_rev, mul_assoc, mul_assoc, ← mul_assoc _ _ ((t.scChevalleyDatum ht).torusPoints K _),
-      ← mul_assoc _ _ ((t.scChevalleyDatum ht).torusPoints K _), h, ← map_mul, ← map_inv, ← map_mul]
-    simp [mul_comm]
+      hconj, h, ← map_inv, ← map_mul, ← map_mul, inv_mul_cancel_comm]
   · rw [← ha, ← hX]
     have h := LinearMap.pi_apply_eq_sum_univ (dotProductEquiv ℤ (Fin t.rank) m ∘ₗ X)
       ((t.scChevalleyDatum ht).coordinateRoot γ)
@@ -421,11 +317,10 @@ private theorem exists_eq_zpow_mul_of_chevalleyGraphAut_map_torusPoints_eq {s : 
     exact ⟨n, u, Units.ext (by simp [hu, hπ, Units.smul_def, Algebra.smul_def, mul_comm])⟩
   choose m r hr using hs'
   have h (i : Fin t.rank) : m i = m (σ i) ∧ Units.map (φ : O →* O) (r i) = r (σ i) := by
-    rw [← zpow_mul_map_eq_zpow_mul_map_iff (K := K) hp.not_isUnit hπ, ← hr (σ i),
-      ← (chevalleyGraphAut_map_torusPoints_eq_iff ht hσ φK s).mp hs i, hr i, map_mul, map_zpow,
-      map_uniformizer hφ hφp hπ]
-    congr 1
-    exact Units.ext (by simp [hφ])
+    have h := (chevalleyGraphAut_map_torusPoints_eq_iff ht hσ φK s).mp hs i
+    rw [hr i, hr (σ i), Units.ext_iff] at h
+    rw [← Submodule.algebraMap_zpow_mul_algebraMap_eq_iff (E := K) hp.ne_zero hp.not_isUnit]
+    simpa [hπ, hφ, hφp] using h
   refine ⟨m, fun i ↦ (h i).1.symm, (t.scChevalleyDatum ht).torusPoints O r,
     (chevalleyGraphAut_map_torusPoints_eq_iff ht hσ φ r).mpr fun i ↦ (h i).2, ?_⟩
   rw [ChevalleyDatum.map_torusPoints, ← map_mul]
@@ -450,7 +345,7 @@ theorem exists_eq_map_mul_torusPoints_zpow_mul_map_of_chevalleyGraphAut_map_eq
     (IsFractionRing.injective O K)
   have hι (k : (t.scChevalleyDatum ht).points O) :
       ι k ∈ fixedSubgroup Φ[K, φK] ↔ Φ[O, φ] k = k := by
-    rw [mem_fixedSubgroup, ← t.chevalleyGraphAut_comp_map_algebraMap ht hσ hφ,
+    rw [mem_fixedSubgroup, ← t.map_chevalleyGraphAut_comp_map ht hσ hφ,
       hinj.eq_iff]
   -- Over a subgroup with Iwasawa decompositions, the Cartan decomposition holds up to the torus.
   obtain ⟨s, k, k', hk, hk', rfl⟩ :=

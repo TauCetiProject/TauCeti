@@ -50,9 +50,9 @@ theorem surjective_commutatorMap_compLeft_comp_arrowCongr {T : Type*} [CommGroup
       (MulEquiv.arrowCongr σ (MulEquiv.refl T)).toMonoidHom)) := by
   apply surjective_commutatorMap_of_iterate _ n
   have hcomm : Function.Commute (f.compLeft ι) (MulEquiv.arrowCongr σ (MulEquiv.refl T)) :=
-    fun _ ↦ rfl
+    fun _ ↦ funext fun _ ↦ by simp
   have hpi (m : ℕ) (s : ι → T) (i : ι) : (f.compLeft ι)^[m] s i = f^[m] (s i) :=
-    Function.Semiconj.iterate_right (f := fun s : ι → T ↦ s i) (fun _ ↦ rfl) m s
+    Function.Semiconj.iterate_right (f := fun s : ι → T ↦ s i) (fun _ ↦ by simp) m s
   intro s
   choose r hr using fun i ↦ hf (s i)
   refine ⟨r, funext fun i ↦ ?_⟩

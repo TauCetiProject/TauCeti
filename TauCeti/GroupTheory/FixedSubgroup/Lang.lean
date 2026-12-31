@@ -212,7 +212,7 @@ theorem surjOn_commutatorMap_closure (F : G →* G) {N : Subgroup G} {X : Set G}
   set S := closure X
   let f : S →* S := (F.comp S.subtype).codRestrict S fun x ↦
     (closure_le (S.comap F)).mpr hFX x.property
-  have hf (x : S) : (f x : G) = F x := rfl
+  have hf (x : S) : (f x : G) = F x := congrArg Subtype.val (codRestrict_apply ..)
   have hf' (n : ℕ) (x : S) : ((f^[n] x : S) : G) = F^[n] x :=
     Function.Semiconj.iterate_right (f := ((↑) : S → G)) hf n x
   let q : S →* Group.Abelianization S := Group.Abelianization.of
@@ -239,7 +239,8 @@ theorem surjOn_commutatorMap_closure (F : G →* G) {N : Subgroup G} {X : Set G}
   obtain ⟨y, rfl⟩ := Group.Abelianization.surjective_of S y
   refine ⟨y, y.property, hcomm ?_⟩
   have hya : y⁻¹ * a * f y ∈ commutator S := by
-    have hy' : q y / q (f y) = q a := hy
+    have hy' : q y / q (f y) = q a := by
+      rwa [_root_.div_apply, MonoidHom.id_apply, hq] at hy
     rw [← Group.Abelianization.ker_of, MonoidHom.mem_ker, map_mul, map_mul, map_inv]
     refine Eq.trans ?_ (inv_mul_cancel (q y))
     rw [mul_assoc, ← eq_div_iff_mul_eq'.mp hy'.symm]
