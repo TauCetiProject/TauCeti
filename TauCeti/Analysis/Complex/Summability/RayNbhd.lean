@@ -36,8 +36,10 @@ functions holomorphic there a holomorphic function there.
 * `TauCeti.isOpen_rayNbhd`: the sector is open, for every `δ`.
 * `TauCeti.rayNbhd_mono`, `TauCeti.mul_cexp_mem_rayNbhd_iff`: the sector grows with `δ`, and
   rotating by `φ` moves the sector about `θ` to the sector about `θ + φ`.
-* `TauCeti.ofReal_mul_mem_rayNbhd_iff`, `TauCeti.ofReal_mul_cexp_mem_rayNbhd`: the sector is a
-  cone, and for `δ > 0` it contains the open ray of argument `θ`.
+* `TauCeti.ofReal_mul_mem_rayNbhd_iff`: the sector is a cone.
+* `TauCeti.ofReal_mul_cexp_mem_rayNbhd`, `TauCeti.ofReal_mul_cexp_mem_rayNbhd_iff`: the sector
+  contains the open ray of every argument within `δ` of `θ`, and for arguments within `π` of `θ`
+  no other open ray.
 * `TauCeti.starConvex_ball_union_rayNbhd`: the union of a disc about `0` with the sector is
   star-shaped about `0`.
 
@@ -100,6 +102,7 @@ theorem rayNbhd_mono (θ : ℝ) : Monotone (rayNbhd θ) :=
 
 /-- Rotating by the angle `φ` maps the sector about the ray of argument `θ` onto the sector of the
 same half-opening about the ray of argument `θ + φ`. -/
+@[simp]
 theorem mul_cexp_mem_rayNbhd_iff {θ φ δ : ℝ} {ξ : ℂ} :
     ξ * cexp (φ * I) ∈ rayNbhd (θ + φ) δ ↔ ξ ∈ rayNbhd θ δ := by
   have h : ξ * cexp (φ * I) * cexp (-((θ + φ : ℝ) * I)) = ξ * cexp (-(θ * I)) := by
@@ -110,16 +113,32 @@ theorem mul_cexp_mem_rayNbhd_iff {θ φ δ : ℝ} {ξ : ℂ} :
   simp only [mem_rayNbhd, h, ne_eq, mul_eq_zero, exp_ne_zero, or_false]
 
 /-- The sector `rayNbhd θ δ` is a cone: multiplying by a positive real keeps the argument. -/
+@[simp]
 theorem ofReal_mul_mem_rayNbhd_iff {θ δ r : ℝ} (hr : 0 < r) {ξ : ℂ} :
     (r : ℂ) * ξ ∈ rayNbhd θ δ ↔ ξ ∈ rayNbhd θ δ := by
   simp only [mem_rayNbhd, mul_assoc, arg_ofReal_mul hr, ne_eq, mul_eq_zero, ofReal_eq_zero,
     hr.ne', false_or]
 
-/-- For `δ > 0` the sector `rayNbhd θ δ` contains the open ray `r e^{iθ}`, `r > 0`. -/
-theorem ofReal_mul_cexp_mem_rayNbhd {θ δ r : ℝ} (hr : 0 < r) (hδ : 0 < δ) :
-    (r : ℂ) * cexp (θ * I) ∈ rayNbhd θ δ := by
-  refine (ofReal_mul_mem_rayNbhd_iff hr).2 ⟨exp_ne_zero _, ?_⟩
-  rwa [← exp_add, add_neg_cancel, exp_zero, arg_one, abs_zero]
+/-- For `|α - θ| ≤ π`, the point `r e^{iα}` with `r > 0` lies in the sector `rayNbhd θ δ` exactly
+when its argument `α` is within `δ` of `θ`. -/
+theorem ofReal_mul_cexp_mem_rayNbhd_iff {θ α δ r : ℝ} (hr : 0 < r) (hα : |α - θ| ≤ π) :
+    (r : ℂ) * cexp (α * I) ∈ rayNbhd θ δ ↔ |α - θ| < δ := by
+  have h : (r : ℂ) * cexp (α * I) * cexp (-(θ * I)) = r * cexp ((α - θ : ℝ) * I) := by
+    rw [mul_assoc, ← exp_add]
+    congr 2
+    push_cast
+    ring
+  simp only [mem_rayNbhd, h, abs_arg_ofReal_mul_exp_mul_I hr hα, ne_eq, mul_eq_zero,
+    ofReal_eq_zero, hr.ne', exp_ne_zero, or_self, not_false_eq_true, true_and]
+
+/-- The sector `rayNbhd θ δ` contains the open ray `r e^{iα}`, `r > 0`, of every argument `α`
+within `δ` of `θ`; in particular, for `δ > 0`, the open ray of argument `θ`. -/
+theorem ofReal_mul_cexp_mem_rayNbhd {θ α δ r : ℝ} (hr : 0 < r) (hα : |α - θ| < δ) :
+    (r : ℂ) * cexp (α * I) ∈ rayNbhd θ δ := by
+  rcases le_or_gt |α - θ| π with hπ | hπ
+  · exact (ofReal_mul_cexp_mem_rayNbhd_iff hr hπ).2 hα
+  · rw [rayNbhd_eq_compl_singleton_of_pi_lt (hπ.trans hα)]
+    exact mul_ne_zero (ofReal_ne_zero.2 hr.ne') (exp_ne_zero _)
 
 /-- The union of a disc about `0` with a sector `rayNbhd θ δ` is star-shaped about `0`: the
 disc is, and the sector is a cone. -/

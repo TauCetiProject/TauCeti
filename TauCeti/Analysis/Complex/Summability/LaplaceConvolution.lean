@@ -8,12 +8,9 @@ module
 public import TauCeti.Analysis.Complex.Summability.Convolution
 public import TauCeti.Analysis.Complex.Summability.RayNbhd
 public import TauCeti.Analysis.LaplaceTransform.Ray
-import Mathlib.Analysis.Analytic.Constructions
-import Mathlib.Topology.Order.ProjIcc
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.LaplaceTransform.Convolution
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
 # The Borel convolution along a ray and its Laplace integral
@@ -27,7 +24,8 @@ holomorphic on a disc `|ξ| < R` and on the sector `rayNbhd θ δ` about the ray
 `‖ϕ(ξ)‖ ≤ K₁ exp (A |ξ|)` and `‖ψ(ξ)‖ ≤ K₂ exp (A |ξ|)` on the sector, then
 
 * `borelConv ϕ ψ` is holomorphic on the same set, because that set is star-shaped about `0`
-  and the convolution only evaluates `ϕ` and `ψ` on the segment `[0, ξ]`;
+  and the convolution only evaluates `ϕ` and `ψ` on the segment `[0, ξ]`
+  (`DifferentiableOn.borelConv`);
 * `‖borelConv ϕ ψ ξ‖ ≤ K₁ K₂ |ξ| exp (A |ξ|) ≤ K' exp (A' |ξ|)` on the sector, for every
   `A' > A`;
 * `rayLaplace (borelConv ϕ ψ) θ z = rayLaplace ϕ θ z * rayLaplace ψ θ z` whenever
@@ -40,13 +38,11 @@ one-sided Laplace transforms, `TauCeti.HasLaplace.posConvolution`.
 
 ## Main results
 
-* `DifferentiableOn.borelConv`: the convolution of two functions holomorphic on an open set
-  star-shaped about `0` is holomorphic there, by the compact-parameter theorem
-  `TauCeti.analyticAt_integral_smul`.
 * `TauCeti.exists_norm_borelConv_le_of_mem_rayNbhd`: exponential growth of every rate `A' > A`
   on the sector, from the bound `TauCeti.norm_borelConv_le`.
-* `TauCeti.rayLaplace_borelConv_of_integrableOn`: the product formula wherever the two Laplace
-  integrals along the ray converge absolutely.
+* `TauCeti.integrableOn_cexp_neg_mul_smul_ray_borelConv`,
+  `TauCeti.rayLaplace_borelConv_of_integrableOn`: wherever the two Laplace integrals along the
+  ray converge absolutely, so does that of the convolution, and it is their product.
 * `TauCeti.rayLaplace_borelConv`: the three statements together under the hypotheses of the
   Borel–Laplace method.
 
@@ -62,39 +58,6 @@ one-sided Laplace transforms, `TauCeti.HasLaplace.posConvolution`.
 public section
 
 open Complex MeasureTheory Metric Set
-
-/-- **Holomorphy of the Borel convolution.** If `ϕ` and `ψ` are holomorphic on an open set `U`
-that is star-shaped about `0`, then so is `borelConv ϕ ψ`: for `ξ ∈ U` the convolution only
-evaluates `ϕ` and `ψ` on the segment `[0, ξ] ⊆ U`. -/
-theorem DifferentiableOn.borelConv {ϕ ψ : ℂ → ℂ} {U : Set ℂ} (hϕ : DifferentiableOn ℂ ϕ U)
-    (hψ : DifferentiableOn ℂ ψ U) (hU : IsOpen U) (hU₀ : StarConvex ℝ 0 U) :
-    DifferentiableOn ℂ (TauCeti.borelConv ϕ ψ) U := by
-  intro ξ₀ hξ₀
-  -- Clamp the integration variable to `[0, 1]`, which does not change the integral, so that the
-  -- compact-parameter theorem applies with the compact set `[0, 1] ⊆ ℂ`.
-  let φ : ℝ → ℂ := fun t ↦ ((projIcc 0 1 zero_le_one t : ℝ) : ℂ)
-  have hφ : Continuous φ := continuous_ofReal.comp (continuous_subtypeVal.comp continuous_projIcc)
-  have hφK (t : ℝ) : φ t ∈ ofReal '' Icc (0 : ℝ) 1 :=
-    ⟨_, (projIcc 0 1 zero_le_one t).property, rfl⟩
-  -- The segment from `0` to `ξ₀` stays in `U`, where `ϕ` and `ψ` are analytic.
-  have hseg : ∀ t ∈ Icc (0 : ℝ) 1, (t : ℂ) * ξ₀ ∈ U := fun t ht ↦ by
-    simpa [real_smul] using hU₀.smul_mem hξ₀ ht.1 ht.2
-  have hkernel : ∀ y ∈ ofReal '' Icc (0 : ℝ) 1, AnalyticAt ℂ
-      (fun q : ℂ × ℂ ↦ q.1 * (ϕ (q.2 * q.1) * ψ ((1 - q.2) * q.1))) (ξ₀, y) := by
-    rintro _ ⟨t, ht, rfl⟩
-    have h1 : (1 - (t : ℂ)) * ξ₀ ∈ U := by
-      simpa using hseg (1 - t) ⟨sub_nonneg.2 ht.2, by linarith [ht.1]⟩
-    exact analyticAt_fst.mul
-      ((((hϕ.analyticOnNhd hU) _ (hseg t ht)).comp_of_eq (analyticAt_snd.mul analyticAt_fst)
-        rfl).mul (((hψ.analyticOnNhd hU) _ h1).comp_of_eq
-          ((analyticAt_const.sub analyticAt_snd).mul analyticAt_fst) rfl))
-  have h := TauCeti.analyticAt_integral_smul (μ := volume.restrict (Ioc (0 : ℝ) 1)) (g := 1)
-    (isCompact_Icc.image continuous_ofReal) hφ hφK hkernel (integrable_const _)
-  refine (h.differentiableAt.congr_of_eventuallyEq (.of_forall fun ξ ↦ ?_)).differentiableWithinAt
-  rw [TauCeti.borelConv_def, intervalIntegral.integral_of_le zero_le_one]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-  simp only [φ, projIcc_of_mem zero_le_one (Ioc_subset_Icc_self ht), Pi.one_apply, one_smul]
 
 namespace TauCeti
 
@@ -124,6 +87,43 @@ theorem exists_norm_borelConv_le_of_mem_rayNbhd {ϕ ψ : ℂ → ℂ} {θ δ K�
         ring
     _ = K₁ * K₂ / (A' - A) * Real.exp (A' * ‖ξ‖) := by ring_nf
 
+/-- On the ray of argument `θ`, the Laplace integrand of `borelConv ϕ ψ` is `e^{iθ}` times the
+Laplace integrand of the Laplace convolution of the restrictions of `ϕ` and `ψ` to the ray. -/
+private theorem cexp_neg_mul_smul_borelConv_ray (ϕ ψ : ℂ → ℂ) (θ : ℝ) (w : ℂ) {r : ℝ}
+    (hr : r ∈ Ioi 0) :
+    cexp (-(w * r)) • borelConv ϕ ψ (r * cexp (θ * I)) =
+      cexp (θ * I) * (cexp (-w * r) • posConvolution (fun r : ℝ ↦ ϕ (r * cexp (θ * I)))
+        (fun r : ℝ ↦ ψ (r * cexp (θ * I)))
+          ((ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ ℝ) volume r) := by
+  simp only [posConvolution, indicator_of_mem hr, borelConv_ofReal_mul,
+    ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
+    ContinuousLinearMap.mul_apply', smul_eq_mul, neg_mul]
+  ring
+
+/-- The Laplace transforms at `w = e^{z + iθ}` of the restrictions of `ϕ` and `ψ` to the ray of
+argument `θ`, given absolute convergence of their Laplace integrals along the ray at `z`. -/
+private theorem hasLaplace_ray {ϕ : ℂ → ℂ} {θ : ℝ} {z : ℂ}
+    (hϕ : IntegrableOn
+      (fun r : ℝ ↦ cexp (-(cexp (z + θ * I) * r)) • ϕ (r * cexp (θ * I))) (Ioi 0)) :
+    HasLaplace (fun r : ℝ ↦ ϕ (r * cexp (θ * I))) (cexp (z + θ * I))
+      (∫ r in Ioi (0 : ℝ), cexp (-(cexp (z + θ * I) * r)) * ϕ (r * cexp (θ * I))) :=
+  .intro (by simpa only [neg_mul, smul_eq_mul] using hϕ.integrable)
+    (by simp only [neg_mul, smul_eq_mul])
+
+/-- **Convergence of the Laplace integral of a Borel convolution.** If the Laplace integrals of
+`ϕ` and `ψ` along the ray of argument `θ` converge absolutely at `z`, then so does that of
+`borelConv ϕ ψ`. -/
+theorem integrableOn_cexp_neg_mul_smul_ray_borelConv {ϕ ψ : ℂ → ℂ} {θ : ℝ} {z : ℂ}
+    (hϕ : IntegrableOn
+      (fun r : ℝ ↦ cexp (-(cexp (z + θ * I) * r)) • ϕ (r * cexp (θ * I))) (Ioi 0))
+    (hψ : IntegrableOn
+      (fun r : ℝ ↦ cexp (-(cexp (z + θ * I) * r)) • ψ (r * cexp (θ * I))) (Ioi 0)) :
+    IntegrableOn
+      (fun r : ℝ ↦ cexp (-(cexp (z + θ * I) * r)) • borelConv ϕ ψ (r * cexp (θ * I))) (Ioi 0) :=
+  IntegrableOn.congr_fun (μ := volume) (((hasLaplace_ray hϕ).posConvolution (hasLaplace_ray hψ)
+    (ContinuousLinearMap.mul ℂ ℂ)).integrable.const_mul (cexp (θ * I)))
+      (fun _ hr ↦ (cexp_neg_mul_smul_borelConv_ray ϕ ψ θ _ hr).symm) measurableSet_Ioi
+
 /-- **The Laplace integral of a Borel convolution.** If the Laplace integrals of `ϕ` and `ψ`
 along the ray of argument `θ` converge absolutely at `z`, then the Laplace integral of
 `borelConv ϕ ψ` along that ray at `z` is their product. This is the convolution theorem for
@@ -134,29 +134,13 @@ theorem rayLaplace_borelConv_of_integrableOn {ϕ ψ : ℂ → ℂ} {θ : ℝ} {z
     (hψ : IntegrableOn
       (fun r : ℝ ↦ cexp (-(cexp (z + θ * I) * r)) • ψ (r * cexp (θ * I))) (Ioi 0)) :
     rayLaplace (borelConv ϕ ψ) θ z = rayLaplace ϕ θ z * rayLaplace ψ θ z := by
-  set w := cexp (z + θ * I)
-  set e := cexp (θ * I)
-  have hf : HasLaplace (fun r : ℝ ↦ ϕ (r * e)) w
-      (∫ r in Ioi (0 : ℝ), cexp (-(w * r)) * ϕ (r * e)) :=
-    .intro (by simpa only [neg_mul, smul_eq_mul] using hϕ.integrable)
-      (by simp only [neg_mul, smul_eq_mul])
-  have hg : HasLaplace (fun r : ℝ ↦ ψ (r * e)) w
-      (∫ r in Ioi (0 : ℝ), cexp (-(w * r)) * ψ (r * e)) :=
-    .intro (by simpa only [neg_mul, smul_eq_mul] using hψ.integrable)
-      (by simp only [neg_mul, smul_eq_mul])
-  have hconv := (hf.posConvolution hg (ContinuousLinearMap.mul ℂ ℂ)).integral_eq
+  have hconv := ((hasLaplace_ray hϕ).posConvolution (hasLaplace_ray hψ)
+    (ContinuousLinearMap.mul ℂ ℂ)).integral_eq
   simp only [ContinuousLinearMap.mul_apply', smul_eq_mul] at hconv
-  -- On the ray, the Borel convolution is `e` times the Laplace convolution.
-  have hray : ∫ r in Ioi (0 : ℝ), cexp (-(w * r)) • borelConv ϕ ψ (r * e) =
-      e * ∫ r in Ioi (0 : ℝ), cexp (-w * r) • posConvolution (fun r : ℝ ↦ ϕ (r * e))
-        (fun r : ℝ ↦ ψ (r * e)) ((ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ ℝ)
-          volume r := by
-    rw [← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
-    simp only [posConvolution, indicator_of_mem hr, borelConv_ofReal_mul,
-      ContinuousLinearMap.bilinearRestrictScalars_apply, ContinuousLinearMap.coe_restrictScalars',
-      ContinuousLinearMap.mul_apply', smul_eq_mul, neg_mul]
-    ring
+  -- On the ray, the Borel convolution is `e^{iθ}` times the Laplace convolution.
+  have hray := setIntegral_congr_fun (μ := volume) measurableSet_Ioi
+    fun _ hr ↦ cexp_neg_mul_smul_borelConv_ray ϕ ψ θ (cexp (z + θ * I)) hr
+  rw [integral_const_mul] at hray
   simp only [rayLaplace_def, smul_eq_mul] at hray ⊢
   rw [hray, hconv]
   ring
@@ -179,26 +163,21 @@ theorem rayLaplace_borelConv {θ δ R K₁ K₂ A : ℝ} {ϕ ψ : ℂ → ℂ} (
   refine ⟨hϕ.borelConv hψ (isOpen_ball.union (isOpen_rayNbhd θ δ))
     (starConvex_ball_union_rayNbhd hR θ δ),
     fun A' hA' ↦ exists_norm_borelConv_le_of_mem_rayNbhd hϕg hψg hA', fun z hz ↦ ?_⟩
-  set w := cexp (z + θ * I)
+  have hθ : |θ - θ| < δ := by rwa [sub_self, abs_zero]
   have hray : MapsTo (fun r : ℝ ↦ (r : ℂ) * cexp (θ * I)) (Ioi 0) (ball 0 R ∪ rayNbhd θ δ) :=
-    fun r hr ↦ Or.inr (ofReal_mul_cexp_mem_rayNbhd hr hδ)
-  -- Along the ray, the integrands are continuous and bounded by `K exp (-(Re w - A) r)`.
+    fun r hr ↦ Or.inr (ofReal_mul_cexp_mem_rayNbhd hr hθ)
+  -- Along the ray, the integrands are continuous and bounded by `K exp (A r)`.
   have hint : ∀ {χ : ℂ → ℂ} {K : ℝ}, DifferentiableOn ℂ χ (ball 0 R ∪ rayNbhd θ δ) →
       (∀ ξ ∈ rayNbhd θ δ, ‖χ ξ‖ ≤ K * Real.exp (A * ‖ξ‖)) →
-      IntegrableOn (fun r : ℝ ↦ cexp (-(w * r)) • χ (r * cexp (θ * I))) (Ioi 0) := by
+      IntegrableOn (fun r : ℝ ↦ cexp (-(cexp (z + θ * I) * r)) • χ (r * cexp (θ * I)))
+        (Ioi 0) := by
     intro χ K hχ hχg
-    refine integrableOn_Ioi_of_norm_le_mul_exp_neg_mul (C := K) (sub_pos.2 hz)
-      (((by fun_prop : Continuous fun r : ℝ ↦ cexp (-(w * r))).continuousOn.smul
-        (hχ.continuousOn.comp (by fun_prop) hray)).aestronglyMeasurable measurableSet_Ioi)
-      fun r (hr : 0 < r) ↦ ?_
-    have h := hχg _ (ofReal_mul_cexp_mem_rayNbhd hr hδ)
-    rw [norm_ofReal_mul_exp_mul_I hr.le] at h
-    rw [norm_smul, norm_exp, neg_re, re_mul_ofReal]
-    calc Real.exp (-(w.re * r)) * ‖χ (r * cexp (θ * I))‖
-        ≤ Real.exp (-(w.re * r)) * (K * Real.exp (A * r)) := by gcongr
-      _ = K * Real.exp (-((w.re - A) * r)) := by
-        rw [show -((w.re - A) * r) = -(w.re * r) + A * r by ring, Real.exp_add]
-        ring
+    simpa only [neg_mul, IntegrableOn] using integrable_cexp_neg_mul_smul_of_norm_le_mul_exp
+      (f := fun r : ℝ ↦ χ (r * cexp (θ * I)))
+      ((hχ.continuousOn.comp (by fun_prop) hray).aestronglyMeasurable measurableSet_Ioi)
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun r (hr : 0 < r) ↦ by
+        simpa only [norm_ofReal_mul_exp_mul_I hr.le] using
+          hχg _ (ofReal_mul_cexp_mem_rayNbhd hr hθ)) hz
   exact rayLaplace_borelConv_of_integrableOn (hint hϕ hϕg) (hint hψ hψg)
 
 end TauCeti

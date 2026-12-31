@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Convex.Star
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Algebra.Order.Antidiag.Prod
+import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.Topology.Order.ProjIcc
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 
 /-!
@@ -45,6 +50,9 @@ there to `a₀ ψ + b₀ ϕ + ϕ ∗ ψ`.
   segment `(0, ξ)`.
 * `TauCeti.borelConv_ofReal_mul`: along a line `ℝ c`, the convolution is `c` times the
   convolution of the restrictions of `ϕ` and `ψ` to the line.
+* `DifferentiableOn.borelConv`: the convolution of two functions holomorphic on an open set
+  star-shaped about `0` is holomorphic there, by the compact-parameter theorem
+  `TauCeti.analyticAt_integral_smul`.
 
 ## References
 
@@ -284,3 +292,38 @@ theorem hasSum_minor_mul {a b : ℕ → ℂ} {ϕ ψ : ℂ → ℂ} {R : ℝ}
     ring
 
 end TauCeti
+
+/-- **Holomorphy of the Borel convolution.** If `ϕ` and `ψ` are holomorphic on an open set `U`
+that is star-shaped about `0`, then so is `borelConv ϕ ψ`: for `ξ ∈ U` the convolution only
+evaluates `ϕ` and `ψ` on the segment `[0, ξ] ⊆ U`. -/
+theorem DifferentiableOn.borelConv {ϕ ψ : ℂ → ℂ} {U : Set ℂ} (hϕ : DifferentiableOn ℂ ϕ U)
+    (hψ : DifferentiableOn ℂ ψ U) (hU : IsOpen U) (hU₀ : StarConvex ℝ 0 U) :
+    DifferentiableOn ℂ (TauCeti.borelConv ϕ ψ) U := by
+  intro ξ₀ hξ₀
+  -- Clamp the integration variable to `[0, 1]`, which does not change the integral, so that the
+  -- compact-parameter theorem applies with the compact set `[0, 1] ⊆ ℂ`.
+  let clamp : ℝ → ℂ := fun t ↦ ((Set.projIcc 0 1 zero_le_one t : ℝ) : ℂ)
+  have hclamp : Continuous clamp :=
+    continuous_ofReal.comp (continuous_subtypeVal.comp continuous_projIcc)
+  have hclampK (t : ℝ) : clamp t ∈ ofReal '' Set.Icc (0 : ℝ) 1 :=
+    ⟨_, (Set.projIcc 0 1 zero_le_one t).property, rfl⟩
+  -- The segment from `0` to `ξ₀` stays in `U`, where `ϕ` and `ψ` are analytic.
+  have hseg : ∀ t ∈ Set.Icc (0 : ℝ) 1, (t : ℂ) * ξ₀ ∈ U := fun t ht ↦ by
+    simpa [real_smul] using hU₀.smul_mem hξ₀ ht.1 ht.2
+  have hkernel : ∀ y ∈ ofReal '' Set.Icc (0 : ℝ) 1, AnalyticAt ℂ
+      (fun q : ℂ × ℂ ↦ q.1 * (ϕ (q.2 * q.1) * ψ ((1 - q.2) * q.1))) (ξ₀, y) := by
+    rintro _ ⟨t, ht, rfl⟩
+    have h1 : (1 - (t : ℂ)) * ξ₀ ∈ U := by
+      simpa using hseg (1 - t) ⟨sub_nonneg.2 ht.2, by linarith [ht.1]⟩
+    exact analyticAt_fst.mul
+      ((((hϕ.analyticOnNhd hU) _ (hseg t ht)).comp_of_eq (analyticAt_snd.mul analyticAt_fst)
+        rfl).mul (((hψ.analyticOnNhd hU) _ h1).comp_of_eq
+          ((analyticAt_const.sub analyticAt_snd).mul analyticAt_fst) rfl))
+  have h := TauCeti.analyticAt_integral_smul (μ := volume.restrict (Set.Ioc (0 : ℝ) 1)) (g := 1)
+    (isCompact_Icc.image continuous_ofReal) hclamp hclampK hkernel (integrable_const _)
+  refine (h.differentiableAt.congr_of_eventuallyEq (.of_forall fun ξ ↦ ?_)).differentiableWithinAt
+  rw [TauCeti.borelConv_def, intervalIntegral.integral_of_le zero_le_one]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+  simp only [clamp, Set.projIcc_of_mem zero_le_one (Set.Ioc_subset_Icc_self ht), Pi.one_apply,
+    one_smul]
