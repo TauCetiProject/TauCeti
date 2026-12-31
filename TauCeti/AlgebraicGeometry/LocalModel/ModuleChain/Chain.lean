@@ -30,6 +30,7 @@ maps are usually not injective, for example when a uniformizer of `O` vanishes i
 * `TauCeti.ELDatum.ModuleChain D R`: chains of modules of type `𝓛` over `R`.
 * `TauCeti.ELDatum.ModuleChain.standard`, `TauCeti.ELDatum.ModuleChain.baseChange`: the standard
   chain, and extension of scalars of chains.
+* `TauCeti.ELDatum.ModuleChain.isoSetoid D R`: the relation of being isomorphic on chains.
 
 ## Main results
 
@@ -96,6 +97,12 @@ instance (Λ : D.Lattice) [Module.FinitePresentation O Λ.toSubmodule] :
 instance (Λ : D.Lattice) [Module.Projective O Λ.toSubmodule] :
     Module.Projective O (D.latticeSystem.obj Λ) :=
   inferInstanceAs (Module.Projective O Λ.toSubmodule)
+
+/-- The lattices of an EL datum are finitely generated over `O`. The modules `R ⊗ Λ` of the standard
+system are then finitely generated over `R`, by `PeriodicSystem.finite_baseChange_obj`. -/
+instance finite_latticeSystem_obj (Λ : D.Lattice) : Module.Finite O (D.latticeSystem.obj Λ) :=
+  -- The module of `D.latticeSystem` at `Λ` is `Λ.toSubmodule` by definition.
+  Submodule.IsLattice.finite K Λ.toSubmodule
 
 @[simp]
 theorem coe_latticeSystem_action (Λ : D.Lattice) (a : D.order) (v : Λ.toSubmodule) :
@@ -269,13 +276,26 @@ noncomputable def standardBaseChangeIso (S : Type v) [CommRing S] [Algebra O S] 
     ((standard D R).baseChange S).toPeriodicSystem.Iso (standard D S).toPeriodicSystem :=
   D.latticeSystem.baseChangeTowerIso R S
 
-/-- The comparison of standard chains is the isomorphism `S ⊗ (R ⊗ Λ) ≃ S ⊗ Λ`. -/
+/-- The comparison of standard chains is the isomorphism `S ⊗ (R ⊗ Λ) ≃ S ⊗ Λ` for the tower
+`O → R → S`. -/
 @[simp]
 theorem standardBaseChangeIso_equiv (S : Type v) [CommRing S] [Algebra O S] [Algebra R S]
     [IsScalarTower O R S] (Λ : D.Lattice) :
     (standardBaseChangeIso D R S).equiv Λ =
-      Representation.baseChangeTowerEquiv (D.latticeSystem.rep Λ) :=
-  D.latticeSystem.baseChangeTowerIso_equiv R S Λ
+      (D.latticeSystem.baseChangeTowerIso R S).equiv Λ :=
+  (rfl)
+
+variable (D R) in
+/-- The relation of being isomorphic on chains of modules over `R`. -/
+def isoSetoid : Setoid (ModuleChain.{u, w} D R) where
+  r M M' := Nonempty (M.toPeriodicSystem.Iso M'.toPeriodicSystem)
+  iseqv := ⟨fun _ ↦ ⟨.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩
+
+/-- Two chains of modules are related by `isoSetoid` exactly when they are isomorphic. -/
+@[simp]
+theorem isoSetoid_r {M M' : ModuleChain.{u, w} D R} :
+    (isoSetoid D R).r M M' ↔ Nonempty (M.toPeriodicSystem.Iso M'.toPeriodicSystem) :=
+  Iff.rfl
 
 end ModuleChain
 

@@ -27,6 +27,8 @@ conically contractible posets, those with an element `x₀` and a monotone map `
   homology.
 * `CategoryTheory.Limits.IsTerminal.isIso_homologyMap_terminal_nerve`: the case of a category with
   a terminal object.
+* `CategoryTheory.nerve.isIso_homologyMap_terminal_of_forall_le`: the case of a conically
+  contractible preorder.
 
 ## References
 
@@ -78,5 +80,15 @@ theorem Limits.IsTerminal.isIso_homologyMap_terminal_nerve {t : C} (ht : IsTermi
     (n : ℕ) : IsIso (SSet.homologyMap (terminal.from (nerve C)) R n) :=
   Zigzag.isIso_homologyMap_terminal_nerve (c := t)
     (Zigzag.of_hom ((Functor.isTerminalConst C ht).from (𝟭 C))) R n
+
+omit [HasCoproducts.{max u v} A] in
+/-- The nerve of a conically contractible preorder has the homology of a point: here `g` is a
+monotone map with `x ≤ g x` for all `x`, and `c` is an element with `c ≤ g x` for all `x`. -/
+theorem nerve.isIso_homologyMap_terminal_of_forall_le {P : Type u} [Preorder P]
+    [HasCoproducts.{u} A] (g : P →o P) (c : P) (hg : ∀ x, x ≤ g x) (hc : ∀ x, c ≤ g x) (R : A)
+    (n : ℕ) : IsIso (SSet.homologyMap (terminal.from (nerve P)) R n) :=
+  have h₁ : 𝟭 P ⟶ g.monotone.functor := { app x := homOfLE (hg x) }
+  have h₂ : (Functor.const P).obj c ⟶ g.monotone.functor := { app x := homOfLE (hc x) }
+  ((Zigzag.of_hom h₁).trans (Zigzag.of_inv h₂)).isIso_homologyMap_terminal_nerve R n
 
 end CategoryTheory

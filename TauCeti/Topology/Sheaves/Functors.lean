@@ -69,7 +69,14 @@ preadditive category is the constant sheaf with value a zero object.
   identity is the identity, and inverse images compose.
 * `TopCat.Sheaf.pullbackIdIso_eq`, `TopCat.Sheaf.pullbackCompIsoOfEq_eq`: these are
   `CategoryTheory.Functor.sheafPullbackId'` and `CategoryTheory.Functor.sheafPullbackComp'`.
+* `TopCat.Sheaf.pullbackIdIso_hom_app_eq_counit_app`,
+  `TopCat.Sheaf.pullbackCompIsoOfEq_inv_app_comp_counit_app`: these identifications in terms of the
+  counits of the adjunctions between inverse and direct image.
+* `TopCat.Sheaf.preservesFiniteLimits_pullback`, `TopCat.Sheaf.pullback_additive`: the inverse image
+  is left exact and additive.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
+* `TopCat.Sheaf.pullback_map_eq_of_forall_app_eq`: morphisms of sheaves which agree over an open set
+  have equal inverse images along maps into this open set.
 * `TopCat.Sheaf.pushforwardSpecializes`: for `f y ⤳ g (p y)` for every `y`, the restriction map
   `f_* G ⟶ g_* p_* G`.
 * `TopCat.Sheaf.pullbackToPushforwardOfSpecializes`: its mate `g⁻¹ F ⟶ p_* f⁻¹ F`, natural in `F`,
@@ -87,6 +94,8 @@ preadditive category is the constant sheaf with value a zero object.
   `TopCat.Sheaf.pullbackToPushforwardOfCompEq_comp`.
 * `Topology.IsOpenEmbedding.sheafPullback_obj_obj_map`: the restriction maps of the restriction of
   a sheaf along an open embedding.
+* `Topology.IsOpenEmbedding.toPushforwardSheafPullback`: the morphism from a sheaf to the direct
+  image of its restriction along an open embedding.
 * `TopCat.Hom.preservesFiniteLimits_sheafPullback`: the inverse image of sheaves along a
   continuous map is left exact.
 * `TopCat.Hom.final_opensMap`: `Opens.map f` is final, so that the inverse image of a constant
@@ -231,6 +240,23 @@ variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
 variable [PreservesFilteredColimits (CategoryTheory.forget A)]
 variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
 
+/-- The inverse image of sheaves along a continuous map is left exact. -/
+instance preservesFiniteLimits_pullback (f : X ⟶ Y) : PreservesFiniteLimits (pullback A f) :=
+  -- Mathlib's instance for `Functor.sheafPullback`, named because the search for it times out
+  Functor.SmallCategories.instPreservesFiniteLimitsSheafSheafPullbackOfRepresentablyFlat
+    (Opens.map f) A _ _
+
+/-- Direct image along a bundled continuous map has a left adjoint. Instance search does not find
+Mathlib's instance for a general morphism of `TopCat` here, since the carrier of `TopCat.of X` is
+unfolded. -/
+instance isRightAdjoint_pushforward_ofHom {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y]
+    (f : C(X, Y)) : (pushforward A (TopCat.ofHom f)).IsRightAdjoint :=
+  (pullbackPushforwardAdjunction A _).isRightAdjoint
+
+/-- The inverse image of sheaves with values in a preadditive category is additive. -/
+instance pullback_additive [Preadditive A] (f : X ⟶ Y) : (pullback A f).Additive :=
+  inferInstanceAs ((Opens.map f).sheafPullback A _ _).Additive
+
 /-- The inverse image of sheaves along the identity is the identity functor. -/
 noncomputable def pullbackIdIso (X : TopCat.{w}) : pullback A (𝟙 X) ≅ 𝟭 (X.Sheaf A) :=
   Functor.sheafPullbackId' (Opens.mapId X) A _
@@ -253,6 +279,51 @@ theorem pullbackCompIsoOfEq_eq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : 
       Functor.sheafPullbackComp' ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _ :=
   (rfl)
 
+/-- The identification `(𝟙 X)⁻¹ ≅ 𝟭` of `TopCat.Sheaf.pullbackIdIso` is the counit of
+`(𝟙 X)⁻¹ ⊣ (𝟙 X)_*`. The direct image `(𝟙 X)_* F` is `F` by definition
+(`TopCat.Sheaf.pushforward_obj_of_eq_id`). -/
+theorem pullbackIdIso_hom_app_eq_counit_app (F : X.Sheaf A) :
+    (pullbackIdIso A X).hom.app F = (pullbackPushforwardAdjunction A (𝟙 X)).counit.app F := by
+  let adj := pullbackPushforwardAdjunction A (𝟙 X)
+  -- `(𝟙 X)⁻¹ ≅ 𝟭` is conjugate to `(𝟙 X)_* ≅ 𝟭`, the identity on sections.
+  have h : (conjugateEquiv .id adj (pullbackIdIso A X).hom).app F = 𝟙 F := by
+    rw [pullbackIdIso_eq]
+    refine (congrArg (·.app F)
+      (Functor.conjugateEquiv_sheafPullbackId'_hom (Opens.mapId X) A _)).trans ?_
+    ext U : 3
+    exact (Functor.sheafPushforwardContinuousId'_inv_app_hom_app _ _ _ F U).trans (F.obj.map_id U)
+  refine ((conjugateEquiv_counit .id adj _ F).trans (Category.comp_id _)).symm.trans ?_
+  refine (congrArg (fun a ↦ (pullback A (𝟙 X)).map a ≫ adj.counit.app F) h).trans ?_
+  exact (congrArg (· ≫ adj.counit.app F) (CategoryTheory.Functor.map_id _ _)).trans
+    (Category.id_comp _)
+
+/-- The counit of `(f ≫ g)⁻¹ ⊣ (f ≫ g)_*` is, after the identification `f⁻¹ g⁻¹ ≅ (f ≫ g)⁻¹` of
+`TopCat.Sheaf.pullbackCompIsoOfEq`, the counit of the composite of `g⁻¹ ⊣ g_*` and `f⁻¹ ⊣ f_*`. The
+direct image `(f ≫ g)_* F` is `g_* f_* F` by definition
+(`TopCat.Sheaf.pushforward_obj_of_eq_comp`). -/
+theorem pullbackCompIsoOfEq_inv_app_comp_counit_app (f : X ⟶ Y) (g : Y ⟶ Z) (F : X.Sheaf A) :
+    (pullbackCompIsoOfEq A (Eq.refl (f ≫ g))).inv.app ((pushforward A (f ≫ g)).obj F) ≫
+        ((pullbackPushforwardAdjunction A g).comp
+          (pullbackPushforwardAdjunction A f)).counit.app F =
+      (pullbackPushforwardAdjunction A (f ≫ g)).counit.app F := by
+  let adjf := pullbackPushforwardAdjunction A f
+  let adjg := pullbackPushforwardAdjunction A g
+  let adj := pullbackPushforwardAdjunction A (f ≫ g)
+  -- `f⁻¹ g⁻¹ ≅ (f ≫ g)⁻¹` is conjugate to `(f ≫ g)_* ≅ g_* f_*`, the identity on sections.
+  have h : (conjugateEquiv (adjg.comp adjf) adj
+      (pullbackCompIsoOfEq A (Eq.refl (f ≫ g))).inv).app F =
+      𝟙 ((pushforward A (f ≫ g)).obj F) := by
+    rw [pullbackCompIsoOfEq_eq]
+    refine (congrArg (·.app F) (Functor.conjugateEquiv_sheafPullbackComp'_inv
+      ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ rfl) A (Opens.grothendieckTopology Z)
+      (Opens.grothendieckTopology Y) (Opens.grothendieckTopology X))).trans ?_
+    ext U : 3
+    exact (Functor.sheafPushforwardContinuousComp'_hom_app_hom_app ..).trans (F.obj.map_id _)
+  refine (conjugateEquiv_counit (adjg.comp adjf) adj _ F).symm.trans ?_
+  refine (congrArg (fun a ↦ (pullback A (f ≫ g)).map a ≫ adj.counit.app F) h).trans ?_
+  exact (congrArg (· ≫ adj.counit.app F) (CategoryTheory.Functor.map_id _ _)).trans
+    (Category.id_comp _)
+
 variable {A} (π : X ⟶ Y) (F : Y.Sheaf A)
 
 /-- Morphisms out of an inverse image `π^* F` are determined by their composites with the unit
@@ -266,6 +337,33 @@ theorem pullback_hom_ext {G : X.Sheaf A} {φ₁ φ₂ : (pullback A π).obj F �
   ((pullbackPushforwardAdjunction A π).homEquiv _ _).injective <| by
     rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
     exact ObjectProperty.hom_ext _ h
+
+open Opposite in
+/-- Two morphisms of sheaves which agree over an open set `W` have equal inverse images along any
+map with values in `W`. -/
+theorem pullback_map_eq_of_forall_app_eq {F G : Y.Sheaf A} {f g : F ⟶ G} (W : Opens Y)
+    (hW : ∀ x, π x ∈ W) (h : ∀ V ≤ W, f.hom.app (op V) = g.hom.app (op V)) :
+    (pullback A π).map f = (pullback A π).map g := by
+  let adj := pullbackPushforwardAdjunction A π
+  suffices H : f ≫ adj.unit.app G = g ≫ adj.unit.app G by
+    apply (adj.homEquiv _ _).injective
+    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, adj.unit_naturality,
+      adj.unit_naturality]
+    exact H
+  refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun U ↦ ?_))
+  let i : U.unop ⊓ W ⟶ U.unop := homOfLE inf_le_left
+  -- `U ⊓ W` and `U` have the same preimage, so the restriction between them is invertible
+  have : IsIso ((Opens.map π).map i) :=
+    ⟨homOfLE fun x hx ↦ ⟨hx, hW x⟩, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  -- Restriction in the direct image is by definition restriction along (Opens.map π).map i.
+  have : IsIso (((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op) :=
+    inferInstanceAs (IsIso (((pullback A π).obj G).obj.map ((Opens.map π).map i).op))
+  have key (c : F ⟶ G) : (c ≫ adj.unit.app G).hom.app U ≫
+        ((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op =
+      F.obj.map i.op ≫ c.hom.app (op (U.unop ⊓ W)) ≫ (adj.unit.app G).hom.app _ :=
+    ((c ≫ adj.unit.app G).hom.naturality i.op).symm
+  rw [← cancel_mono (((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op)]
+  exact (key f).trans ((congr(F.obj.map i.op ≫ $(h _ inf_le_right) ≫ _)).trans (key g).symm)
 
 variable {W : TopCat.{w}}
 
@@ -441,6 +539,33 @@ theorem sheafPullback_obj_obj_map {C : Type u} [Category.{w} C] {X Y : TopCat.{w
     (hf : IsOpenEmbedding f) (F : Sheaf C X) {U V : (Opens Y)ᵒᵖ} (i : U ⟶ V) :
     ((hf.sheafPullback C).obj F).obj.map i = F.obj.map (hf.functor.map i.unop).op :=
   rfl
+
+section ToPushforward
+
+variable {C : Type u} [Category.{w} C] {X Y : TopCat.{w}} {f : Y ⟶ X} (hf : IsOpenEmbedding f)
+
+/-- The morphism from a sheaf `F` to the direct image of its restriction along the open embedding
+`f`, given over `V` by the restriction map `F(V) ⟶ F(f(f⁻¹ V))`. -/
+def toPushforwardSheafPullback (F : Sheaf C X) :
+    F ⟶ ((Opens.map f).sheafPushforwardContinuous C (Opens.grothendieckTopology X)
+      (Opens.grothendieckTopology Y)).obj ((hf.sheafPullback C).obj F) where
+  hom := Functor.whiskerRight (NatTrans.op hf.isOpenMap.adjunction.counit) F.obj
+
+@[simp]
+theorem toPushforwardSheafPullback_hom_app (F : Sheaf C X) (V : (Opens X)ᵒᵖ) :
+    (hf.toPushforwardSheafPullback F).hom.app V =
+      F.obj.map (hf.isOpenMap.adjunction.counit.app V.unop).op :=
+  (rfl)
+
+/-- The morphism `toPushforwardSheafPullback` is natural in the sheaf. -/
+@[reassoc]
+theorem toPushforwardSheafPullback_naturality {F G : Sheaf C X} (α : F ⟶ G) :
+    α ≫ hf.toPushforwardSheafPullback G = hf.toPushforwardSheafPullback F ≫
+      ((Opens.map f).sheafPushforwardContinuous C _ _).map ((hf.sheafPullback C).map α) := by
+  ext V : 3
+  exact (α.hom.naturality _).symm
+
+end ToPushforward
 
 end Topology.IsOpenEmbedding
 

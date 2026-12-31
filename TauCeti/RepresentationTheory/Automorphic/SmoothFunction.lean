@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
+public import TauCeti.Geometry.Manifold.GroupAction.SmoothFunctions
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
@@ -261,6 +262,12 @@ theorem mem_level_iff_le_stabilizer {J : Subgroup D} {f : adelicSmoothFunctions 
   · intro h t u hu
     rw [← slice_finiteRightTranslate, Representation.mem_stabilizer.mp (h hu)]
 
+/-- A function of level `J` is fixed by the right translations by `J`. -/
+theorem finiteRightTranslate_eq_self_of_mem_level {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} (hf : f.val ∈ level I G J) {u : D} (hu : u ∈ J) :
+    finiteRightTranslate I G D u f = f :=
+  Representation.mem_stabilizer.mp (mem_level_iff_le_stabilizer.mp hf hu)
+
 omit [ContinuousConstSMul (ConjAct D) D] in
 /-- The right action of `D`, given on a product group by `t ↦ (1, t)`,
 has open vector stabilizers. -/
@@ -394,6 +401,13 @@ theorem rightTranslate_apply (y : G × D) (f : adelicSmoothFunctions I G D) (p :
     (rightTranslate I G D y f).val p = f.val (p.1 * y.1, p.2 * y.2) := by
   exact Representation.rightRegular_apply (k := ℂ) y f.val p
 
+/-- Right translation fixes the constant function one. -/
+@[simp]
+theorem rightTranslate_one (y : G × D) :
+    rightTranslate I G D y (1 : adelicSmoothFunctions I G D) = 1 := by
+  refine Subtype.ext (funext fun p ↦ ?_)
+  simp
+
 /-- Right translation by `y` carries level `J` to level `y.2 J y.2⁻¹`. -/
 theorem rightTranslate_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D}
     (hf : f.val ∈ level I G J) (y : G × D) :
@@ -413,6 +427,17 @@ theorem rightTranslate_one_mk (t : D) :
     rightTranslate I G D (1, t) = finiteRightTranslate I G D t := by
   refine LinearMap.ext fun f ↦ Subtype.ext (funext fun p ↦ ?_)
   simp only [rightTranslate_apply, mul_one, finiteRightTranslate_apply]
+
+/-- Translating twice is translating by the product. -/
+theorem rightTranslate_rightTranslate (y z : G × D) (f : adelicSmoothFunctions I G D) :
+    rightTranslate I G D y (rightTranslate I G D z f) = rightTranslate I G D (y * z) f := by
+  rw [map_mul, mul_apply_eq_comp]
+
+/-- Right translations in the finite and in the archimedean variable commute. -/
+theorem finiteRightTranslate_rightTranslate (t : D) (g : G) (f : adelicSmoothFunctions I G D) :
+    finiteRightTranslate I G D t (rightTranslate I G D (g, 1) f) =
+      rightTranslate I G D (g, 1) (finiteRightTranslate I G D t f) :=
+  Subtype.ext <| funext fun p ↦ by simp
 
 end Translation
 
@@ -437,10 +462,40 @@ theorem mem_leftInvariant_iff {Γ : Subgroup (G × D)} {f : adelicSmoothFunction
     Subalgebra.coe_val]
   exact ⟨fun h γ hγ ↦ h ⟨γ, hγ⟩, fun h γ ↦ h γ γ.property⟩
 
+/-- A function which is left invariant under `Γ` is left invariant under every subgroup of `Γ`. -/
+theorem leftInvariant_antitone :
+    Antitone (leftInvariant I : Subgroup (G × D) → Submodule ℂ (adelicSmoothFunctions I G D)) :=
+  fun _ _ hΓ _ hf ↦ mem_leftInvariant_iff.2 fun γ hγ ↦ mem_leftInvariant_iff.1 hf γ (hΓ hγ)
+
 @[simp]
 theorem algebraMap_mem_leftInvariant (Γ : Subgroup (G × D)) (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ leftInvariant I Γ :=
   mem_leftInvariant_iff.mpr fun _ _ _ ↦ rfl
+
+variable (I) in
+/-- The left `Γ`-invariant smooth functions of level `J`. For the rational points `Γ` these are the
+smooth functions of level `J` on the automorphic quotient. -/
+def leftInvariantLevel (Γ : Subgroup (G × D)) (J : Subgroup D) :
+    Submodule ℂ (adelicSmoothFunctions I G D) :=
+  leftInvariant I Γ ⊓ (level I G J).toSubmodule.comap (adelicSmoothFunctions I G D).val.toLinearMap
+
+theorem mem_leftInvariantLevel_iff {Γ : Subgroup (G × D)} {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} :
+    f ∈ leftInvariantLevel I Γ J ↔ f ∈ leftInvariant I Γ ∧ f.val ∈ level I G J :=
+  Iff.rfl
+
+/-- Shrinking the group `Γ` or the level enlarges the space of functions. -/
+theorem leftInvariantLevel_anti {Γ Γ' : Subgroup (G × D)} {J J' : Subgroup D} (hΓ : Γ' ≤ Γ)
+    (hJ : J' ≤ J) : leftInvariantLevel I Γ J ≤ leftInvariantLevel I Γ' J' := fun _ hf ↦
+  ⟨leftInvariant_antitone hΓ hf.1, level_antitone hJ hf.2⟩
+
+/-- The value at `γ * (x, d * u)` is the value at `(x, d)`. -/
+theorem apply_mul_mul_of_mem {Γ : Subgroup (G × D)} {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D}
+    (hf : f ∈ leftInvariantLevel I Γ J) {γ : G × D} (hγ : γ ∈ Γ) (x : G) (d : D) {u : D}
+    (hu : u ∈ J) : f.val (γ * (x, d * u)) = f.val (x, d) :=
+  (mem_leftInvariant_iff.mp hf.1 γ hγ _).trans <|
+    mem_rightTranslationStabilizer.mp ((mem_level_iff.mp hf.2).2 x hu) d
 
 variable [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
 
@@ -455,6 +510,35 @@ theorem rightTranslate_mem_leftInvariant {Γ : Subgroup (G × D)}
   convert h using 1
   funext p
   rw [rightTranslate_apply, Representation.coe_coind_apply, Prod.mul_def]
+
+/-- The slices of a right translate are right translates of slices. In particular restriction to a
+slice commutes with right translation by the archimedean group. -/
+@[simp]
+theorem slice_rightTranslate (d : D) (y : G × D) (f : adelicSmoothFunctions I G D) :
+    slice I G d (rightTranslate I G D y f) =
+      smoothRightTranslate I G y.1 (slice I G (d * y.2) f) := by
+  ext x
+  simp
+
+omit [ContinuousConstSMul (ConjAct D) D] in
+/-- Left invariance in terms of slices: the slice at `γ.2 * t` is the left translate by `γ.1` of the
+slice at `t`. -/
+theorem mem_leftInvariant_iff_slice {Γ : Subgroup (G × D)} {f : adelicSmoothFunctions I G D} :
+    f ∈ leftInvariant I Γ ↔ ∀ γ ∈ Γ, ∀ t,
+      slice I G (γ.2 * t) f = smoothLeftTranslate I G γ.1 (slice I G t f) := by
+  simp only [mem_leftInvariant_iff, Prod.forall, ContMDiffMap.ext_iff, slice_apply,
+    smoothLeftTranslate_apply]
+  refine ⟨fun h a b hγ t x ↦ ?_, fun h a b hγ x t ↦ ?_⟩
+  · simpa using h a b hγ (a⁻¹ * x) t
+  · simpa using h a b hγ t (a * x)
+
+/-- Right translation by `y` preserves left invariance and carries level `J` to level
+`y.2 J y.2⁻¹`. -/
+theorem rightTranslate_mem_leftInvariantLevel {Γ : Subgroup (G × D)} {J : Subgroup D}
+    {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariantLevel I Γ J) (y : G × D) :
+    rightTranslate I G D y f ∈ leftInvariantLevel I Γ (MulAut.conj y.2 • J) := by
+  rw [mem_leftInvariantLevel_iff] at hf ⊢
+  exact ⟨rightTranslate_mem_leftInvariant hf.1 y, rightTranslate_mem_level hf.2 y⟩
 
 variable (I) in
 /-- The action by right translation on the left-invariant submodule. -/

@@ -107,7 +107,7 @@ theorem norm_le_exp_circleAverage (hθ : θ ∈ Ioo 0 1) {u : C.ComplexMethodSpa
   -- The three-lines bound for the product: `exp (-⨍ φ) ‖u‖_θ ≤ exp η`.
   have hle : Real.exp (-Real.circleAverage φ 0 1) * ‖u‖ ≤ Real.exp η := by
     rw [← hmθ, ← norm_smul]
-    refine (norm_le_of_isBoundedStripFunction ⟨hθ.1.le, hθ.2.le⟩ hG
+    refine (norm_le_of_isBoundedStripFunction hG
       (by rw [map_smul, hu])).trans (max_le ?_ ?_)
     · exact BoundedContinuousFunction.norm_ofNormedAddCommGroup_le hc₀ (Real.exp_pos η).le hB₀
     · exact BoundedContinuousFunction.norm_ofNormedAddCommGroup_le hc₁ (Real.exp_pos η).le hB₁

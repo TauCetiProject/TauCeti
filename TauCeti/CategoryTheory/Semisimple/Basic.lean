@@ -14,6 +14,8 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Iso
 public import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 public import TauCeti.CategoryTheory.Simple.Basic
+import TauCeti.CategoryTheory.IrreducibleMorphism
+import TauCeti.CategoryTheory.Simple.Biproduct
 
 /-!
 # Semisimple objects and finite semisimple categories
@@ -247,12 +249,9 @@ theorem isSplitMono_of_nonzero_from_simple (hZ : IsSemisimpleObject Z) {f : S �
   obtain ⟨ι, _, g, _, _, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp hZ
   -- Some component of `f` in a decomposition of `Z` into simple objects is nonzero, hence an
   -- isomorphism by Schur's lemma.
-  obtain ⟨i, hi⟩ : ∃ i, f ≫ e.hom ≫ biproduct.π g i ≠ 0 := by
-    by_contra! h
-    exact hf <| (cancel_mono e.hom).1 <| biproduct.hom_ext _ _ fun i ↦ by simpa using h i
-  have := isIso_of_hom_simple hi
-  exact IsSplitMono.mk' ⟨e.hom ≫ biproduct.π g i ≫ inv (f ≫ e.hom ≫ biproduct.π g i), by
-    simpa only [Category.assoc] using IsIso.hom_inv_id (f ≫ e.hom ≫ biproduct.π g i)⟩
+  obtain ⟨i, _⟩ := exists_isIso_comp_π_of_ne_zero (f := f ≫ e.hom) (by simpa using hf)
+  have := isSplitMono_of_isSplitMono_comp (f ≫ e.hom) (biproduct.π g i)
+  exact isSplitMono_of_isSplitMono_comp f e.hom
 
 /-- A nonzero morphism from a semisimple object to a simple object is a split epimorphism. -/
 theorem isSplitEpi_of_nonzero_to_simple (hY : IsSemisimpleObject Y) {g : Y ⟶ S} (hg : g ≠ 0) :

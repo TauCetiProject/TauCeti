@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Algebra.Module.Submodule.Pointwise
+public import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 public import TauCeti.Algebra.Star.Projection.Family
 public import TauCeti.LinearAlgebra.Dimension.DirectSum
 public import TauCeti.LinearAlgebra.Pi.Decomposition
@@ -67,14 +68,14 @@ hypothesis in the intended applications.
   `e • M →ₗ[S] e • N`.
 * `IsIdempotentElem.smulTopSubmoduleEquiv`: for an idempotent `e` of a ring `A`, the
   corner of an `A`-submodule containing `eM` is `eM`.
-* `TauCeti.smulTopRetraction e`: multiplication by `e` as a map `M → e • M`; for an idempotent
-  `e` it retracts `M` onto the piece `e • M` (`IsIdempotentElem.smulTopRetraction_comp_subtype`).
 
 ## Main results
 
 * `CompleteOrthogonalIdempotents.isPiDecomposition_smulTopRetraction`: for a finite complete
   orthogonal family, the inclusions of the pieces `eᵢ • M` and the retractions onto them form a
   `LinearMap.IsPiDecomposition`.
+* `IsIdempotentElem.smulTopRetraction_comp_subtype`: for an idempotent `e`, multiplication by `e`
+  as a map `M → e • M` (`TauCeti.smulTopRetraction`) retracts `M` onto the piece `e • M`.
 * `IsIdempotentElem.mem_smul_top_iff_smul_eq_self`: for an idempotent `e`, membership in
   `e • M` is the fixed-point condition `e • x = x`. The scalar `e` needs only a distributive
   monoid action on `M`.
@@ -88,15 +89,19 @@ hypothesis in the intended applications.
   sum. This is what makes the sum direct.
 * `IsIdempotentElem.isCompl_smul_top_one_sub_smul_top`: a single idempotent splits `M` as
   `e • M ⊕ (1 - e) • M`.
-* `IsIdempotentElem.projective_smul_top`, `IsIdempotentElem.flat_smul_top`,
-  `TauCeti.finite_smul_top`: the piece `e • M` is a direct summand, so it inherits projectivity,
-  flatness and finiteness from `M`.
+* `IsIdempotentElem.projective_smul_top`, `IsIdempotentElem.flat_smul_top`: the piece `e • M` is
+  a direct summand, so it inherits projectivity and flatness from `M`. Finiteness holds for any
+  scalar `e` (`Submodule.finite_smul_top`).
 * `TauCeti.finrank_eq_sum_finrank_smul_top`: for a module finite-dimensional over a division
   ring `S`, the dimensions of the pieces add up to the dimension of the module.
 * `IsIdempotentElem.instModuleCornerSmulTop`: for a single idempotent `e`, the piece `e • M` is a
   module over the corner ring `eAe` (`IsIdempotentElem.Corner`), which acts by restricting the
   action of `A`, as recorded by `IsIdempotentElem.Corner.coe_smul`. This is the module structure the
   corner functor `M ↦ eM` of Morita theory is built on.
+* `IsIdempotentElem.finite_corner_smul_top`: the piece `e • M` is finitely generated over `eAe` when
+  `M` is finitely generated over `A` and `A` is a finite algebra over a commutative semiring. Some
+  finiteness of `A` is needed: over an arbitrary ring, `eA` need not be finitely generated as a left
+  module over `eAe`.
 * `TauCeti.isIdempotentElem_of_smul_eq_self`: an element `e ∈ A` that fixes `S` pointwise and
   annihilates the kernel of `Algebra.lsmul` is automatically idempotent.
 * `TauCeti.IsIndecomposableModule.forall_smul_eq_zero_or_forall_smul_eq_self`: a central
@@ -513,6 +518,24 @@ theorem coe_algebraMap_corner_smul {R : Type*} [CommSemiring R] [Algebra R A] (r
   rw [Corner.coe_smul, Corner.val_algebraMap, Algebra.smul_def, mul_smul,
     he.smul_eq_self_of_mem_smul_top x.property]
 
+/-- **The corner of a finitely generated module over a finite algebra is finitely generated** over
+the corner ring. -/
+theorem finite_corner_smul_top (R : Type*) [CommSemiring R] [Algebra R A] [Module.Finite R A]
+    [Module.Finite A M] : Module.Finite he.Corner ↥(e • (⊤ : Submodule S M)) := by
+  let : Module R M := Module.compHom M (algebraMap R A)
+  have : IsScalarTower R A M := .of_compHom R A M
+  have : Module.Finite R M := .trans A M
+  have : Module.Finite R ↥(e • (⊤ : Submodule R M)) := Submodule.finite_smul_top e
+  have : Module.Finite he.Corner ↥(e • (⊤ : Submodule R M)) := .of_restrictScalars_finite R _ _
+  -- the pieces formed with `R`-submodules and with `S`-submodules have the same elements
+  let f : ↥(e • (⊤ : Submodule R M)) →ₗ[he.Corner] ↥(e • (⊤ : Submodule S M)) :=
+    { toFun := fun x ↦ ⟨x.val, he.mem_smul_top_iff_smul_eq_self.2
+        (he.smul_eq_self_of_mem_smul_top x.property)⟩
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  exact .of_surjective f fun x ↦ ⟨⟨x.val, he.mem_smul_top_iff_smul_eq_self.2
+    (he.smul_eq_self_of_mem_smul_top x.property)⟩, rfl⟩
+
 section Semiring
 
 variable {R' : Type*} [Semiring R'] {e' f' : R'}
@@ -653,31 +676,6 @@ end IsIdempotentElem
 
 /-! ### The piece `e • M` as a direct summand -/
 
-namespace TauCeti
-
-variable {S M A : Type*} [Semiring S] [Monoid A] [AddCommMonoid M] [Module S M]
-  [DistribMulAction A M] [SMulCommClass A S M]
-
-/-- The piece `e • M` of a finite module is finite: it is the image of `M` under multiplication
-by `e`. -/
-instance finite_smul_top [Module.Finite S M] (e : A) :
-    Module.Finite S ↥(e • (⊤ : Submodule S M)) := by
-  rw [Submodule.pointwise_smul_def, Submodule.map_top]
-  infer_instance
-
-/-- Multiplication by `e`, as a map from `M` onto the piece `e • M`. For an idempotent `e` it
-retracts `M` onto `e • M` (`IsIdempotentElem.smulTopRetraction_comp_subtype`). -/
-def smulTopRetraction (e : A) : M →ₗ[S] ↥(e • (⊤ : Submodule S M)) :=
-  (DistribSMul.toLinearMap S M e).codRestrict _
-    fun x ↦ Submodule.smul_mem_pointwise_smul x e ⊤ trivial
-
-@[simp]
-theorem coe_smulTopRetraction_apply (e : A) (x : M) :
-    (smulTopRetraction (S := S) e x : M) = e • x :=
-  (rfl)
-
-end TauCeti
-
 namespace IsIdempotentElem
 
 section Summand
@@ -688,7 +686,8 @@ variable {S M A : Type*} [Semiring S] [Monoid A] [AddCommMonoid M] [Module S M]
 /-- Multiplication by an idempotent `e` restricts to the identity of the piece `e • M`. -/
 theorem smulTopRetraction_comp_subtype (he : IsIdempotentElem e) :
     TauCeti.smulTopRetraction e ∘ₗ (e • (⊤ : Submodule S M)).subtype = LinearMap.id :=
-  LinearMap.ext fun x ↦ Subtype.ext (he.smul_eq_self_of_mem_smul_top x.property)
+  LinearMap.ext fun x ↦ Subtype.ext <| (TauCeti.coe_smulTopRetraction_apply e (x : M)).trans
+    (he.smul_eq_self_of_mem_smul_top x.property)
 
 /-- **The piece `e • M` of a projective module is projective**: multiplication by the idempotent
 `e` retracts `M` onto it. -/
@@ -787,8 +786,9 @@ theorem isPiDecomposition_smulTopRetraction :
     LinearMap.IsPiDecomposition (fun i ↦ (e i • (⊤ : Submodule S M)).subtype)
       (fun i ↦ smulTopRetraction (e i)) where
   comp_self i := (he.idem i).smulTopRetraction_comp_subtype
-  comp_of_ne _ _ h := LinearMap.ext fun x ↦ Subtype.ext
-    (smul_eq_zero_of_ne_of_mem_smul_top he.toOrthogonalIdempotents h x.property)
+  comp_of_ne _ _ h := LinearMap.ext fun x ↦ Subtype.ext <|
+    (coe_smulTopRetraction_apply _ (x : M)).trans
+      (smul_eq_zero_of_ne_of_mem_smul_top he.toOrthogonalIdempotents h x.property)
   sum_comp := LinearMap.ext fun x ↦ by
     simpa [LinearMap.sum_apply] using sum_smul_eq_self_of_sum_eq_one he.complete x
 

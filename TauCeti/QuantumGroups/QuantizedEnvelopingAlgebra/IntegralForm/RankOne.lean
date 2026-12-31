@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerIndependence
+import TauCeti.QuantumGroups.QuantumInteger.Span
 
 /-!
 # The halves of the integral form in rank one
@@ -55,31 +56,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
 /-! ### The positive half -/
 
 omit [FaithfulSMul ℤ[T;T⁻¹] K] in
-/-- If `i` is the only simple root and the image of `v` in `K` is not a root of unity, the elements
-of `U_A⁺` are linear combinations of the `Eᵢ^(n)` over `A`. -/
-private theorem mem_span_quantumDividedPower_e [Subsingleton ι]
-    (hv : IsGenericQuantumParameter (laurentParameter K)) (i : ι)
-    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormPositive D K) :
-    x ∈ Submodule.span ℤ[T;T⁻¹] (Set.range fun n : ℕ => quantumDividedPower
-      (laurentParameter K ^ D.symmetrizer i) (e D (laurentParameter K) i) n) := by
-  have hi := hv.pow (D.symmetrizer_pos i)
-  refine integralFormPositive_induction (fun j n => ?_) (fun a => ?_) (fun x y => add_mem)
-    (fun x y hx hy => ?_) hx
-  · obtain rfl := Subsingleton.elim i j
-    exact Submodule.subset_span ⟨n, rfl⟩
-  · rw [Algebra.algebraMap_eq_smul_one]
-    exact Submodule.smul_mem _ a (Submodule.subset_span ⟨0, by simp⟩)
-  · have hxy := Submodule.mul_mem_mul hx hy
-    rw [Submodule.span_mul_span] at hxy
-    refine Submodule.span_le.2 ?_ hxy
-    rintro _ ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩
-    refine Set.mem_of_eq_of_mem (?_ : _ = laurentQuantumBinomialAt D i (a + b) a •
-      quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (e D (laurentParameter K) i)
-        (a + b)) (Submodule.smul_mem _ _ (Submodule.subset_span ⟨a + b, rfl⟩))
-    rw [← algebraMap_smul K, algebraMap_laurentQuantumBinomialAt]
-    exact quantumDividedPower_mul_quantumDividedPower _ (quantumFactorial_ne_zero hi _)
-
-omit [FaithfulSMul ℤ[T;T⁻¹] K] in
 /-- If `i` is the only simple root and the image of `v` in `K` is not a root of unity, `U_A⁺` is
 spanned over `A` by the `Eᵢ^(n)`. -/
 theorem span_quantumDividedPower_e_of_subsingleton [Subsingleton ι]
@@ -89,10 +65,16 @@ theorem span_quantumDividedPower_e_of_subsingleton [Subsingleton ι]
         ⊤ := by
   refine (Submodule.span_range_subtype_eq_top_iff
     (Subalgebra.toSubmodule (integralFormPositive D K))
-    (quantumDividedPower_e_mem_integralFormPositive i)).mpr
-      (le_antisymm ?_ fun x hx => mem_span_quantumDividedPower_e hv i hx)
-  rw [Submodule.span_le, Set.range_subset_iff]
-  exact quantumDividedPower_e_mem_integralFormPositive i
+    (quantumDividedPower_e_mem_integralFormPositive i)).mpr ?_
+  rw [← toSubmodule_adjoin_range_quantumDividedPower
+    (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)))
+    fun n r => ⟨laurentQuantumBinomialAt D i n r, algebraMap_laurentQuantumBinomialAt D K i n r⟩,
+    integralFormPositive_def]
+  refine congrArg (fun s => Subalgebra.toSubmodule (Algebra.adjoin ℤ[T;T⁻¹] s))
+    (Set.ext fun x => ?_)
+  simp only [Set.mem_range, Prod.exists]
+  refine ⟨fun ⟨n, hn⟩ => ⟨i, n, hn⟩, fun ⟨j, n, hn⟩ => ⟨n, ?_⟩⟩
+  rwa [Subsingleton.elim i j]
 
 variable (D K) in
 /-- The basis `Eᵢ^(n)`, `n ≥ 0`, of `U_A⁺` over `A`, if `i` is the only simple root and `A` embeds

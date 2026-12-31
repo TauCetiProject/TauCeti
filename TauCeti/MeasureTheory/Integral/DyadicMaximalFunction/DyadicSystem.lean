@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Covering.DyadicCubes.Doubling
 public import TauCeti.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 import Mathlib.MeasureTheory.Function.Piecewise
+import TauCeti.MeasureTheory.Covering.DyadicCubes.Average
 
 /-!
 # The dyadic maximal function of a dyadic system and the uncentred maximal function
@@ -42,12 +43,15 @@ system need.
   `TauCeti.DyadicSystem.dyadicMaximalFunction_const`: `M_𝒟 c ≤ ‖c‖ₑ` for a constant `c`, with
   equality at every point of a cube of finite positive measure, and hence everywhere for an open
   positive, locally finite measure.
+* `TauCeti.DyadicSystem.ae_enorm_le_dyadicMaximalFunction` bounds `‖f‖ₑ` by `M_𝒟 f` almost
+  everywhere for a locally finite doubling measure and an a.e. measurable extended norm.
 * `TauCeti.DyadicSystem.dyadicMaximalFunction_le_mul_uncenteredMaximalFunction`: if `ν` is
   doubling with constant `D`, then `M_𝒟 f x` is at most
   `D (C₀ / c₀) ^ (log₂ D) * M_u f x`, at every `x`.
 
 ## References
 
+* Euclidean lower bound: `TauCeti.ae_enorm_le_dyadicMaximalFunction`.
 * M. Christ, *A `T(b)` theorem with remarks on analytic capacity and the Cauchy integral*,
   Colloq. Math. 60/61 (1990), 601–628.
 -/
@@ -248,6 +252,31 @@ theorem dyadicMaximalFunction_add_le {G : Type*} [TopologicalSpace G] [ESeminorm
   𝒟.dyadicMaximalFunction_le ν fun _ _ hx ↦ (laverage_enorm_add_le hf.restrict).trans <|
     add_le_add (𝒟.setLAverage_le_dyadicMaximalFunction ν f hx)
       (𝒟.setLAverage_le_dyadicMaximalFunction ν g hx)
+
+/-- Almost everywhere a function is dominated in extended norm by its dyadic maximal
+function. Only the extended norm needs to be measurable. -/
+theorem ae_enorm_le_dyadicMaximalFunction (𝒟 : DyadicSystem X μ) {D : ℝ≥0}
+    [BorelSpace X] [IsLocallyFiniteMeasure ν]
+    (hD : IsDoubling ν D) {f : X → F} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) ν) :
+    ∀ᵐ x ∂ν, ‖f x‖ₑ ≤ 𝒟.dyadicMaximalFunction ν f x := by
+  have hk (k : ℕ) : ∀ᵐ x ∂ν, min ‖f x‖ₑ k ≤ 𝒟.dyadicMaximalFunction ν f x := by
+    let u := fun y ↦ (min ‖f y‖ₑ (k : ℝ≥0∞)).toReal
+    have hu (y : X) : ‖u y‖ₑ = min ‖f y‖ₑ k :=
+      (Real.eNorm_of_nonneg ENNReal.toReal_nonneg).trans
+        (ENNReal.ofReal_toReal (ne_top_of_le_ne_top (ENNReal.natCast_ne_top k) (min_le_right _ _)))
+    have hi : LocallyIntegrable u ν := by
+      refine (locallyIntegrable_const (k : ℝ)).mono_eNorm
+        (hf.min aemeasurable_const).ennreal_toReal.aestronglyMeasurable ?_
+      exact .of_forall fun y ↦ by simp [hu]
+    filter_upwards [𝒟.ae_tendsto_setAverage_cube hD hi] with x hx
+    rw [← hu]
+    refine le_of_tendsto' hx.eNorm fun j ↦ (enorm_setAverage_le_setLAverage _ _ _).trans ?_
+    exact (setLAverage_mono_ae _ (.of_forall fun y ↦ (hu y).trans_le (min_le_left _ _))).trans
+      (𝒟.setLAverage_le_dyadicMaximalFunction ν f (𝒟.mem_cube_centerOf j x))
+  filter_upwards [ae_all_iff.2 hk] with x hx
+  by_contra! hlt
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
+  exact (lt_min hlt hk).not_ge (hx k)
 
 /-- **Comparison with the uncentred maximal function.** Let `𝒟` be a dyadic system on a
 pseudometric measurable space and `ν` a measure that is doubling with constant `D`. Then at every

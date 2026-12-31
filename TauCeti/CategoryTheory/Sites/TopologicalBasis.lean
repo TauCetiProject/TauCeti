@@ -164,3 +164,21 @@ end TopologicalSpace.Opens
 end
 
 end TauCeti
+
+public section
+
+open CategoryTheory
+
+namespace TopologicalSpace.Opens
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- The members of a basis cover every open set. -/
+theorem IsBasis.generate_mem {B : Set (Opens X)} (hB : Opens.IsBasis B)
+    (U : Opens X) :
+    Sieve.generate (fun V (_ : V ⟶ U) ↦ V ∈ B) ∈ Opens.grothendieckTopology X U := by
+  intro x hx
+  obtain ⟨V, hV, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.1 hB hx
+  exact ⟨V, homOfLE hVU, Sieve.le_generate _ V (homOfLE hVU) hV, hxV⟩
+
+end TopologicalSpace.Opens

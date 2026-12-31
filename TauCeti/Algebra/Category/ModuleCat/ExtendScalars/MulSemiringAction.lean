@@ -121,17 +121,17 @@ omit [MulSemiringAction G S] in
 /-- If `G` fixes the image of `g : S →+* T`, its action on `T ⊗_{R,g ∘ f} M` fixes the image of
 `S ⊗_{R,f} M`. -/
 @[simp]
-theorem ExtendScalars.smulLeft_coeffMap {T : Type*} [CommRing T] [MulSemiringAction G T]
+theorem ExtendScalars.smulLeft_mapRingHom {T : Type*} [CommRing T] [MulSemiringAction G T]
     {g : S →+* T} (hG : ∀ (γ : G) (s : S), γ • g s = g s) (γ : G)
     (y : (extendScalars f).obj M) :
     ExtendScalars.smulLeft (f := g.comp f) (fun γ r ↦ hG γ (f r)) γ M
-        (ExtendScalars.coeffMap f g M y) =
-      ExtendScalars.coeffMap f g M y := by
+        (ExtendScalars.mapRingHom (f := f) M g rfl y) =
+      ExtendScalars.mapRingHom (f := f) M g rfl y := by
   have : RingHomCompTriple g (MulSemiringAction.toRingHom G T γ) g := ⟨RingHom.ext (hG γ)⟩
   have h : (ExtendScalars.smulLeft (f := g.comp f) (fun γ r ↦ hG γ (f r)) γ M).comp
-      (ExtendScalars.coeffMap f g M) = ExtendScalars.coeffMap f g M :=
+      (ExtendScalars.mapRingHom (f := f) M g rfl) = ExtendScalars.mapRingHom (f := f) M g rfl :=
     LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f M) fun m ↦ by
-      rw [LinearMap.comp_apply, ExtendScalars.coeffMap_oneTmul, ExtendScalars.smulLeft_oneTmul]
+      rw [LinearMap.comp_apply, ExtendScalars.mapRingHom_oneTmul, ExtendScalars.smulLeft_oneTmul]
   exact LinearMap.congr_fun h y
 
 end SMulLeft

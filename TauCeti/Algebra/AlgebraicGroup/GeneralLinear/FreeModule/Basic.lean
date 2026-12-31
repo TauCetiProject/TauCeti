@@ -15,7 +15,7 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
 public import TauCeti.LinearAlgebra.Basis.MatrixLinearEquiv
 public import TauCeti.LinearAlgebra.FreeModule.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.LinearAlgebra.End.ScalarExtension.Equiv
 
 /-!

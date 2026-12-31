@@ -26,12 +26,13 @@ across that equation — the openness, the complementary closedness, and the top
 nilpotence of the elements of `I` — so that a ring satisfying `IsAdic I` may be used directly.
 
 Closedness is the form these are wanted in: an infinite sum all of whose terms lie in `I ^ n`
-again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how a power
-series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
-`TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
+again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how the value of a
+power series at arguments of `I ^ n` is confined to `I ^ n`, provided the coefficient map sends its
+constant coefficient into `I ^ n`, in `TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
 
 ## Main results
 
+* `WithIdeal.isAdic` : the topology of a ring with a registered ideal is the adic one.
 * `IsAdic.comap` : an adic topology transports along an inducing ring equivalence, without
   separate assumptions that either ring has continuous operations.
 * `IsAdic.isOpen_pow` : in a ring whose topology is `I`-adic, every power of `I` is open.
@@ -92,6 +93,10 @@ no. 6.
 -/
 
 public section
+
+/-- The topology which `WithIdeal` puts on a ring is the adic topology of the registered ideal. -/
+theorem WithIdeal.isAdic (R : Type*) [CommRing R] [WithIdeal R] : IsAdic (WithIdeal.i : Ideal R) :=
+  rfl
 
 namespace IsAdic
 
@@ -224,6 +229,20 @@ theorem isAdic_iff_isOpen_and_exists_pow_le {J : Ideal R} (hI : IsAdic I) :
       refine ⟨k * n, subset_trans ?_ hn⟩
       rw [pow_mul]
       exact Ideal.pow_right_mono hk n
+
+/-- If the extension to the target ring of one ideal of definition defines the target topology,
+the extension to the target ring of every ideal of definition does. The two source ideals
+contain powers of each other. -/
+theorem map_of_isAdic_map {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal R}
+    (hI : IsAdic I) (hJ : IsAdic J) {g : R →+* S} (hg : IsAdic (J.map g)) :
+    IsAdic (I.map g) := by
+  have : IsTopologicalRing S := hg ▸ (J.map g).nonarchimedean.toIsTopologicalRing
+  obtain ⟨-, m, hm⟩ := hI.isAdic_iff_isOpen_and_exists_pow_le.mp hJ
+  obtain ⟨-, n, hn⟩ := hJ.isAdic_iff_isOpen_and_exists_pow_le.mp hI
+  refine hg.isAdic_iff_isOpen_and_exists_pow_le.mpr
+    ⟨Ideal.isOpen_of_isOpen_subideal ?_ (hg.isOpen_pow m), n, ?_⟩
+  · exact (Ideal.map_pow _ _ m).symm.trans_le (Ideal.map_mono hm)
+  · exact (Ideal.map_pow _ _ n).symm.trans_le (Ideal.map_mono hn)
 
 /-- Some positive power of an ideal of definition lies in any open ideal. -/
 theorem exists_pow_succ_le {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R)) :

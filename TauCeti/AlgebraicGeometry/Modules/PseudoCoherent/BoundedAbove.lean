@@ -7,10 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Complex
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-import Mathlib.Algebra.Homology.HomotopyCategory.KProjective
-import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution
 import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution.LocalizationSpan
+import TauCeti.Algebra.Homology.ModuleCat.PseudoCoherent
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 
@@ -170,15 +169,12 @@ private theorem exists_quasiIso_localizedModule (g : A) (M : CochainComplex (Mod
         (NatIso.mapHomologicalComplex (tildeFunctorCompRestrictFunctorAwayIso g) _).app M ≪≫
         ((Functor.mapHomologicalComplexCompIso (Iso.refl _) _).app M).symm) ≪≫
       ((tilde.functor B).mapDerivedCategoryFactors.app _).symm
-  have (i : ℤ) : Projective (L.X i) := have := (hL i).1; inferInstance
-  have : L.IsKProjective := CochainComplex.isKProjective_of_projective L b
-  obtain ⟨ψ, hψ⟩ := CochainComplex.IsKProjective.Q_map_surjective L _
-    ((fullyFaithfulMapDerivedCategoryTildeFunctor B).preimageIso e').hom
-  refine ⟨L, b, ψ, inferInstance, ?_, fun i ↦ ⟨?_, (hL i).2⟩⟩
-  · rw [← isIso_Q_map_iff_quasiIso, hψ]
-    infer_instance
-  · have := (hL i).1
-    infer_instance
+  have h := (DerivedCategory.isPseudoCoherent_iff _).2
+    ⟨L, b, inferInstance, hL, ⟨(fullyFaithfulMapDerivedCategoryTildeFunctor B).preimageIso e'⟩⟩
+  obtain ⟨L', b', ψ, hbound, hterms, hψ⟩ := h.exists_quasiIso
+  refine ⟨L', b', ψ, hbound, hψ, fun i ↦ ⟨?_, (hterms i).2⟩⟩
+  have := (hterms i).1
+  infer_instance
 
 variable [HasDerivedCategory.{w} (Spec A).Modules]
 

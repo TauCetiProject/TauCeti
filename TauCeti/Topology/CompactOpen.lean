@@ -34,6 +34,8 @@ Postcomposition with a closed embedding `g` is a closed embedding
 closed range of `g`, a condition closed under pointwise limits. Dually, when `X` is compact,
 postcomposition with an open embedding is an open embedding
 (`ContinuousMap.isOpenEmbedding_postcomp`): having values in an open set is an open condition.
+Postcomposition with `f`, as a bundled continuous map, is `ContinuousMap.compLeftContinuousMap`,
+the counterpart of Mathlib's `ContinuousMap.compRightContinuousMap` for precomposition.
 
 Convergence in the compact-open topology is tested pointwise on neighbourhoods: if every
 neighbourhood of each value `g y` eventually contains the values of the maps `f a` on a
@@ -60,8 +62,12 @@ is Mathlib's `ContinuousMap.continuous_comp'`. When `f` only runs through a cont
 `F : A × X → Y` over a locally compact parameter space `A`, for instance a homotopy, no hypothesis
 on `X`, `Y` or `Z` is needed (`ContinuousMap.continuous_comp_curry`).
 
-Exchanging the two variables of a map `X → C(Y, Z)` gives a map `Y → C(X, Z)`, continuous when `Y`
-is locally compact (`ContinuousMap.flip`).
+Exchanging the two variables of a continuous map `X → C(Y, Z)` gives a map `Y → C(X, Z)`, which is
+continuous when `Y` is locally compact (`ContinuousMap.flip`).
+
+On maps with values in a compact set `Q`, the compact-open topology is induced by postcomposition
+with any continuous map into a Hausdorff space that is injective on `Q`
+(`ContinuousMap.isInducing_postcomp_of_injOn`).
 -/
 
 public section
@@ -106,6 +112,28 @@ theorem isEmbedding_const [Nonempty X] : Topology.IsEmbedding (const X : Y → C
 
 variable {Z : Type*} [TopologicalSpace Z]
 
+variable (X) in
+/-- Postcomposition with a continuous map, as a continuous map between spaces of continuous maps. -/
+def compLeftContinuousMap (g : C(Y, Z)) : C(C(X, Y), C(X, Z)) where
+  toFun f := g.comp f
+  continuous_toFun := g.continuous_postcomp
+
+@[simp]
+theorem compLeftContinuousMap_apply (g : C(Y, Z)) (f : C(X, Y)) :
+    g.compLeftContinuousMap X f = g.comp f :=
+  (rfl)
+
+/-- Postcomposition with the identity is the identity. -/
+@[simp]
+theorem compLeftContinuousMap_id : (ContinuousMap.id Y).compLeftContinuousMap X = .id C(X, Y) :=
+  ext fun f ↦ id_comp f
+
+/-- Postcomposition with a composite is the composite of the postcompositions. -/
+theorem compLeftContinuousMap_comp {W : Type*} [TopologicalSpace W] (h : C(Z, W)) (g : C(Y, Z)) :
+    (h.comp g).compLeftContinuousMap X =
+      (h.compLeftContinuousMap X).comp (g.compLeftContinuousMap X) :=
+  ext fun f ↦ comp_assoc h g f
+
 /-- The maps obtained by postcomposition with a topology inducing map `g` are exactly the maps
 with values in the range of `g`. -/
 theorem range_postcomp (g : C(Y, Z)) (hg : Topology.IsInducing g) :
@@ -149,8 +177,9 @@ theorem continuous_comp_curry {A : Type*} [TopologicalSpace A] [LocallyCompactSp
     with q hq x hx
   exact hq.2 ⟨(q.1, x), ⟨hq.1, hx⟩, rfl⟩
 
-/-- **The exchange of the two variables** of a map `f : X → C(Y, Z)`: the map `Y → C(X, Z)` sending
-`y` to `x ↦ f x y`. It is continuous for the compact-open topology when `Y` is locally compact. -/
+/-- **The exchange of the two variables** of a continuous map `f : C(X, C(Y, Z))`: the map
+`Y → C(X, Z)` sending `y` to `x ↦ f x y`. It is continuous for the compact-open topology when `Y` is
+locally compact. -/
 @[expose]
 def flip [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) : C(Y, C(X, Z)) :=
   (f.uncurry.comp prodSwap).curry
@@ -218,12 +247,31 @@ theorem eventually_forall_apply_ne [T2Space X] {F₀ : C(X, X)} {K : Set X} (hK 
     (P := fun F (y : K) ↦ F y ≠ y) fun y _ ↦ hopen.mem_nhds (h y y.property)).mono
       fun F hF x hx ↦ hF ⟨x, hx⟩ (Set.mem_univ _)
 
-/-- The continuous maps whose graph over a compact set `K` lies in an open subset `W` of `X × Y`
-form an open set for the compact-open topology. -/
+/-- If `X` is locally compact, or more generally if `(X, Y)` is a locally compact pair, the
+continuous maps whose graph over a compact set `K` lies in an open subset `W` of `X × Y` form an
+open set for the compact-open topology. -/
 theorem isOpen_setOfPred_forall_prodMk_mem [LocallyCompactPair X Y] {K : Set X} (hK : IsCompact K)
     {W : Set (X × Y)} (hW : IsOpen W) : IsOpen {f : C(X, Y) | ∀ x ∈ K, (x, f x) ∈ W} :=
   isOpen_iff_eventually.2 fun f hf ↦ hK.eventually_forall_of_forall_eventually fun x hx ↦
     ((by fun_prop : Continuous fun q : C(X, Y) × X ↦ (q.2, q.1 q.2)).tendsto (f, x)).eventually
       (hW.mem_nhds (hf x hx))
+
+/-- On maps with values in a compact set `Q`, the compact-open topology can be tested after a
+continuous map `e` into a Hausdorff space that is injective on `Q`. -/
+theorem isInducing_postcomp_of_injOn {M F : Type*} [TopologicalSpace M] [TopologicalSpace F]
+    [T2Space F] {Q : Set M} (hQ : IsCompact Q) {e : C(M, F)} (he_inj : Set.InjOn e Q)
+    {S : Set C(X, M)} (hS : ∀ u ∈ S, ∀ x, u x ∈ Q) :
+    Topology.IsInducing fun u : S ↦ e.comp u.val := by
+  have := isCompact_iff_compactSpace.1 hQ
+  let i : C(Q, M) := ⟨Subtype.val, continuous_subtypeVal⟩
+  let c (u : S) : C(X, Q) := ⟨fun x ↦ ⟨u.val x, hS u u.property x⟩, by fun_prop⟩
+  -- Both the inclusion of `Q` and the restriction of `e` to `Q` are embeddings.
+  have hc : Topology.IsInducing c := by
+    have h := isInducing_postcomp (X := X) i Topology.IsInducing.subtypeVal
+    exact .of_comp (h.continuous_iff.2 continuous_subtypeVal) h.continuous
+      Topology.IsInducing.subtypeVal
+  have he : Topology.IsInducing (e.comp i) :=
+    ((e.comp i).continuous.isClosedEmbedding (Set.injOn_iff_injective.1 he_inj)).isInducing
+  exact (isInducing_postcomp (X := X) (e.comp i) he).comp hc
 
 end ContinuousMap

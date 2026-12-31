@@ -18,7 +18,9 @@ This identifies module sequences obtained by restriction of scalars with sequenc
 of direct-image sheaves, for example the normalization sequence of an affine curve.
 
 The comparison uses Mathlib's `Scheme.Modules.fromTildeΓ` and the global-sections
-comparison `pushforwardCompModuleSpecΓFunctorIso`.
+comparison `pushforwardCompModuleSpecΓFunctorIso`. It is natural in the module
+(`TauCeti.AlgebraicGeometry.tildeRestrictScalarsNatIsoPushforward`), which identifies total direct
+image along `Spec φ` with derived restriction of scalars.
 
 An `R`-linear map `g : M → N` from an `R`-module to an `S`-module therefore induces a morphism
 `M~ ⟶ (Spec φ)_* N~` (`TauCeti.AlgebraicGeometry.tildeToPushforward`), sending the section of `m`
@@ -32,6 +34,10 @@ transition maps along which associated sheaves on the affine charts of a glued s
 The morphisms `M~ ⟶ (Spec φ)_* N~` compose, and are compatible with commutative squares of rings
 and linear maps (`TauCeti.AlgebraicGeometry.tildeToPushforward_comp_map_of_comm`), in the form used
 to compare sheaves glued on two schemes along a morphism.
+
+Let `j : Spec Γ(X, U) ⟶ X` be the chart of an affine open `U` of a scheme `X`. If a morphism
+`E ⟶ j_* M~` is bijective on sections over `U`, then it identifies the sections of `E` over `U` with
+`M` (`AlgebraicGeometry.IsAffineOpen.sectionsEquivOfTilde`).
 
 ## References
 
@@ -83,6 +89,36 @@ theorem tildeRestrictScalarsIsoPushforward_hom_toOpen (m : M) :
     Scheme.Modules.fromTildeΓ_val_app_toOpen_top (R := R)]
   exact pushforwardCompModuleSpecΓFunctorIso_inv_app_apply φ (tilde M)
     (((ModuleCat.restrictScalars φ.hom).map ((tilde.toTildeΓNatIso (R := S)).hom.app M)) m)
+
+/-- Associated sheaves turn restriction of scalars into direct image along a morphism of affine
+schemes, naturally in the module: `(M_R)~ ≅ (Spec φ)_* M~`, with components
+`TauCeti.AlgebraicGeometry.tildeRestrictScalarsIsoPushforward`. -/
+def tildeRestrictScalarsNatIsoPushforward :
+    ModuleCat.restrictScalars φ.hom ⋙ tilde.functor R ≅
+      tilde.functor S ⋙ Scheme.Modules.pushforward (Spec.map φ) :=
+  haveI : IsIso (Functor.whiskerLeft (tilde.functor S ⋙ Scheme.Modules.pushforward (Spec.map φ))
+      (Scheme.Modules.fromTildeΓNatTrans (R := R))) :=
+    @NatIso.isIso_of_isIso_app _ _ _ _ _ _ _ fun M ↦ isIso_fromTildeΓ_pushforward φ (tilde M)
+  (Functor.isoWhiskerRight (Functor.isoWhiskerRight (tilde.toTildeΓNatIso (R := S))
+      (ModuleCat.restrictScalars φ.hom)) (tilde.functor R) :
+      ModuleCat.restrictScalars φ.hom ⋙ tilde.functor R ≅ _) ≪≫
+    Functor.isoWhiskerRight (Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft (tilde.functor S) (pushforwardCompModuleSpecΓFunctorIso φ).symm ≪≫
+      (Functor.associator _ _ _).symm) (tilde.functor R) ≪≫
+    Functor.associator _ _ _ ≪≫
+    asIso (Functor.whiskerLeft (tilde.functor S ⋙ Scheme.Modules.pushforward (Spec.map φ))
+      (Scheme.Modules.fromTildeΓNatTrans (R := R)))
+
+/-- The components of `TauCeti.AlgebraicGeometry.tildeRestrictScalarsNatIsoPushforward` are
+`TauCeti.AlgebraicGeometry.tildeRestrictScalarsIsoPushforward`. -/
+@[simp]
+theorem tildeRestrictScalarsNatIsoPushforward_app :
+    (tildeRestrictScalarsNatIsoPushforward φ).app M = tildeRestrictScalarsIsoPushforward φ M := by
+  ext1
+  simp [tildeRestrictScalarsNatIsoPushforward]
+  -- The two sides agree up to the identity components of the associators, and up to writing
+  -- `tilde` for `(tilde.functor R).obj`, which blocks `simp` from unfolding the right-hand side.
+  rfl
 
 section ToPushforward
 
@@ -338,3 +374,52 @@ end Square
 end Composition
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.IsAffineOpen
+
+universe u
+
+variable {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) {M : ModuleCat.{u} Γ(X, U)}
+
+/-- Let `j : Spec Γ(X, U) ⟶ X` be the chart of an affine open `U`. The elements of a
+`Γ(X, U)`-module `M` are the sections of `M~` over `j⁻¹ U`, which is all of `Spec Γ(X, U)`. -/
+theorem bijective_toOpen_fromSpec_preimage_self :
+    Function.Bijective (tilde.toOpen M (hU.fromSpec ⁻¹ᵁ U)) := by
+  rw [hU.fromSpec_preimage_self]
+  exact ConcreteCategory.bijective_of_isIso (tilde.toOpen M ⊤)
+
+variable {E : X.Modules} (π : E ⟶ (Scheme.Modules.pushforward hU.fromSpec).obj (tilde M))
+  (hπ : Function.Bijective (π.app U))
+
+/-- Let `j : Spec Γ(X, U) ⟶ X` be the chart of an affine open `U`. If a morphism `π : E ⟶ j_* M~` is
+bijective on sections over `U`, then the sections of `E` over `U` are `M`. -/
+def sectionsEquivOfTilde : Γ(E, U) ≃ₗ[Γ(X, U)] M :=
+  letI e := AddEquiv.ofBijective (tilde.toOpen M (hU.fromSpec ⁻¹ᵁ U)).hom.toAddMonoidHom
+    hU.bijective_toOpen_fromSpec_preimage_self
+  { (AddEquiv.ofBijective (π.app U).hom hπ).trans e.symm with
+    map_smul' r s := by
+      refine e.symm_apply_eq.2 ?_
+      refine Eq.trans ?_ ((tilde.toOpen M (hU.fromSpec ⁻¹ᵁ U)).hom.map_smul r _).symm
+      refine Eq.trans ?_ (congrArg (r • ·) (e.apply_symm_apply (π.app U s))).symm
+      refine (π.app_smul r s).trans ?_
+      rw [TauCeti.AlgebraicGeometry.pushforward_obj_smul, hU.fromSpec_app_self]
+      -- By definition (`Scheme.Modules.smul_Spec_def`), `r` acts on sections of `M~` over an open
+      -- of `Spec Γ(X, U)` through the function on this open which `r` defines.
+      rfl }
+
+/-- The element of `M` attached to a section `s` of `E` over `U` by `sectionsEquivOfTilde` defines
+the section `π s` of `M~`. -/
+@[simp]
+theorem toOpen_sectionsEquivOfTilde (s : Γ(E, U)) :
+    tilde.toOpen M (hU.fromSpec ⁻¹ᵁ U) (hU.sectionsEquivOfTilde π hπ s) = π.app U s :=
+  (AddEquiv.ofBijective (tilde.toOpen M (hU.fromSpec ⁻¹ᵁ U)).hom.toAddMonoidHom
+    hU.bijective_toOpen_fromSpec_preimage_self).apply_symm_apply _
+
+/-- `sectionsEquivOfTilde` sends a section `s` of `E` over `U` to the element `m` of `M` if and only
+if `π s` is the section of `M~` defined by `m`. -/
+theorem sectionsEquivOfTilde_eq_iff {s : Γ(E, U)} {m : M} :
+    hU.sectionsEquivOfTilde π hπ s = m ↔ π.app U s = tilde.toOpen M (hU.fromSpec ⁻¹ᵁ U) m :=
+  hU.bijective_toOpen_fromSpec_preimage_self.injective.eq_iff.symm.trans
+    (Eq.congr_left (hU.toOpen_sectionsEquivOfTilde π hπ s))
+
+end AlgebraicGeometry.IsAffineOpen

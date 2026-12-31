@@ -213,6 +213,14 @@ theorem chartι_toSpec (x : Fin k → M) :
       Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x))) :=
   Multicoequalizer.π_desc _ _ _ _ _
 
+/-- If the ranks `k` and `k'` are equal, the identification of `G(k, M)` with `G(k', M)` lies over
+`Spec R`. -/
+@[reassoc (attr := simp)]
+theorem eqToHom_comp_toSpec {k' : ℕ} (hk : k = k') :
+    eqToHom (congrArg (scheme R M) hk) ≫ toSpec R M k' = toSpec R M k := by
+  subst hk
+  simp
+
 /-- The morphism to the Grassmannian from a quotient of an affine chart is over the base. -/
 @[reassoc]
 theorem specMap_quotient_mk_chartι_toSpec {x : Fin k → M} (I : Ideal (ChartAlgebra R x)) :

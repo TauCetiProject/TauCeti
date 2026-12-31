@@ -111,9 +111,9 @@ theorem tangentialDivergence_comp_norm_sub_div_mul_smul_sub {P : E →L[ℝ] E}
   have hr : ‖y - x‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hyx)
   have hPs := ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.1
     (grassmannian.isStarProjection hP)
-  have hsq := hPs.norm_sq_eq_add_norm_sq (y - x)
+  have hsq := hPs.norm_sq_eq_add_norm_sub_apply_sq (y - x)
   have hin := hPs.inner_self_apply_eq_norm_sq (y - x)
-  simp only [LinearMap.sub_apply, one_apply_eq_self, ContinuousLinearMap.coe_coe,
+  simp only [ContinuousLinearMap.coe_coe,
     RCLike.ofReal_real_eq_id, id_eq] at hsq hin
   simp only [add_apply, smul_apply, innerSL_apply_apply, smul_eq_mul, hin,
     eq_sub_of_add_eq' hsq.symm]

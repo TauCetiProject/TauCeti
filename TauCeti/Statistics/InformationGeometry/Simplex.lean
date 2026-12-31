@@ -281,6 +281,20 @@ theorem continuousOn_amariChentsov (u v w : ι → ℝ) :
     continuousOn_const.div ((continuous_apply i).pow 2).continuousOn
       fun p hp ↦ pow_ne_zero 2 ((mem_openStdSimplex_iff.1 hp).2 i).ne'
 
+/-- With at least three coordinates the Amari–Chentsov tensor is nonzero on the tangent
+space whenever the base point is nonzero. -/
+theorem exists_amariChentsov_ne_zero {p : ι → ℝ} (hp : p ≠ 0)
+    (h : 2 < Fintype.card ι) :
+    ∃ u ∈ singleParityCheckCode ℝ ι, ∃ v ∈ singleParityCheckCode ℝ ι,
+      ∃ w ∈ singleParityCheckCode ℝ ι, amariChentsov p u v w ≠ 0 := by
+  classical
+  obtain ⟨a, ha⟩ := Function.ne_iff.mp hp
+  obtain ⟨u, hu, v, hv, w, hw, he⟩ := exists_mem_singleParityCheckCode_mul_mul_eq_single ℝ ι h a
+  refine ⟨u, hu, v, hv, w, hw, ?_⟩
+  rw [amariChentsov_def, Fintype.sum_eq_single a fun i hi ↦ by simp [he, hi], he,
+    Pi.single_eq_same]
+  exact div_ne_zero one_ne_zero (pow_ne_zero _ ha)
+
 end Forms
 
 /-! ### Congruent embeddings -/

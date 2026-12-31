@@ -10,6 +10,8 @@ public import TauCeti.Topology.MetricSpace.Lipschitz.Extension
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Geometry.Manifold.SmoothApprox
 
 /-!
 # Smooth approximation retaining Lipschitz constants
@@ -30,6 +32,8 @@ Lipschitz constants near each point of the compact set.
 of bounded smooth real functions with the same Lipschitz constant and a common bound `|f| + 1`.
 `Metric.exists_contDiff_lipschitzWith_sub_le_of_le_dist` separates two sets at distance at least `d`
 by a smooth `1`-Lipschitz function: it is at least `d - ε` on one and at most `ε` on the other.
+A curve which is only continuous on a compact interval is uniformly close there to a Lipschitz curve
+(`ContinuousOn.exists_lipschitzOnWith_norm_sub_le_Icc`).
 
 The construction combines Mathlib's McShane extension and normalized smooth bumps with
 `LipschitzWith.normed_convolution`. Derivative bounds follow directly from Mathlib's
@@ -327,3 +331,17 @@ theorem IsCompact.exists_seq_contDiff_tendstoUniformlyOn_of_lipschitzOnWith [Fin
     exact (hN _ (Nat.le_add_left N j) x hx).le
   · obtain ⟨V, hV, hfV⟩ := hf x hx L hL
     exact (tendsto_add_atTop_nat N).eventually (hgρ x hx L V hV hfV)
+
+omit [CompleteSpace F] in
+/-- A curve which is continuous on a compact interval is uniformly close, on this interval, to a
+curve which is Lipschitz there. -/
+theorem ContinuousOn.exists_lipschitzOnWith_norm_sub_le_Icc {B : ℝ → F} {a b : ℝ}
+    (hB : ContinuousOn B (Icc a b)) {η : ℝ} (hη : 0 < η) :
+    ∃ A : ℝ → F, ∃ q : ℝ≥0, LipschitzOnWith q A (Icc a b) ∧ ∀ t ∈ Icc a b, ‖A t - B t‖ ≤ η := by
+  rcases lt_or_ge b a with hab | hab
+  · exact ⟨B, 0, by simp [Icc_eq_empty_of_lt hab]⟩
+  have hc : Continuous fun t ↦ B (projIcc a b hab t) := hB.domRestrict.comp continuous_projIcc
+  obtain ⟨A, hA, hAB, -⟩ := hc.exists_contDiff_approx 1 continuous_const fun _ ↦ hη
+  obtain ⟨q, hq⟩ := hA.contDiffOn.exists_lipschitzOnWith (by simp) (convex_Icc a b) isCompact_Icc
+  refine ⟨A, q, hq, fun t ht ↦ ?_⟩
+  simpa only [projIcc_of_mem hab ht, dist_eq_norm] using (hAB t).le

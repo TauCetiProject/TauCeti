@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
+import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
@@ -35,6 +36,8 @@ scheme as soon as it is open and its fibre square over `S` is connected
   factorization of morphisms and of homomorphisms.
 * `CategoryTheory.Grp.isOpenSubgroup_of_eq_connectedComponent`: the connected component of the unit
   section.
+* `CategoryTheory.Grp.isIso_of_isOpenImmersion_of_surjective`: a surjective homomorphism that is an
+  open immersion is an isomorphism.
 
 ## References
 
@@ -168,6 +171,14 @@ theorem openSubgroupLiftOfRange_openSubgroupι {T : Over S} (a : T ⟶ G.X)
     G.openSubgroupLiftOfRange hU a ha ≫ (G.openSubgroupι hU).hom.hom = a :=
   G.openOverLift_openOverι a ha
 
+/-- A morphism to `G` factors through the open subgroup scheme `U` if and only if its image lies in
+`U`. -/
+theorem exists_comp_openSubgroupι_iff {T : Over S} (a : T ⟶ G.X) :
+    (∃ b, b ≫ (G.openSubgroupι hU).hom.hom = a) ↔ Set.range a.left ⊆ U := by
+  refine ⟨?_, fun ha ↦ ⟨_, G.openSubgroupLiftOfRange_openSubgroupι hU a ha⟩⟩
+  rintro ⟨b, rfl⟩
+  exact G.range_comp_openOverι_subset b
+
 /-- A homomorphism of group schemes whose image lies in `U` factors through the open subgroup scheme
 `U`. Uniqueness follows by cancelling the monomorphism `openSubgroupι`. -/
 def openSubgroupLift {H : Grp (Over S)} (f : H ⟶ G) (hf : Set.range f.hom.hom.left ⊆ U) :
@@ -230,6 +241,18 @@ theorem isOpenSubgroup_of_eq_connectedComponent [PreconnectedSpace S] {U : G.X.l
     rw [GrpObj.comp_inv, h1ι, MonObj.one_eq_one, inv_one]
 
 end Connected
+
+/-- A homomorphism of group schemes whose underlying morphism of schemes is a surjective open
+immersion is an isomorphism. -/
+theorem isIso_of_isOpenImmersion_of_surjective {G H : Grp (Over S)} (f : H ⟶ G)
+    [IsOpenImmersion f.hom.hom.left] [Surjective f.hom.hom.left] : IsIso f := by
+  have : IsIso f.hom.hom.left :=
+    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
+  -- The forgetful functor `Grp ⥤ Mon ⥤ Over ⥤ Scheme` reflects isomorphisms, and its value on `f`
+  -- is by definition `f.hom.hom.left`.
+  have : IsIso ((Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _).map f) :=
+    inferInstanceAs (IsIso f.hom.hom.left)
+  exact isIso_of_reflects_iso _ (Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _)
 
 end
 

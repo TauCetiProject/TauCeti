@@ -129,8 +129,9 @@ private theorem range_unitsLog_eq_span :
     LinearMap.range (unitsLog K L k).toLinearMap =
       Submodule.span k (Set.range fun i ↦ logVector L k (Additive.ofMul (fundSystem L i))) := by
   have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℝ k).injective
-  rw [LinearMap.range_eq_map, ← span_range_one_tmul_fundSystem L k, Submodule.map_span,
-    ← Set.range_comp]
+  rw [LinearMap.range_eq_map,
+    ← span_range_one_tmul_fundSystem L k (Nat.cast_ne_zero.2 (torsionOrder_ne_zero L)).isUnit,
+    Submodule.map_span, ← Set.range_comp]
   congr 2
   ext i
   simp [unitsLog_tmul]

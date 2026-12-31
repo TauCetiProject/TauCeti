@@ -96,7 +96,7 @@ theorem ust_eq_map_basisMeasure (O : DoubledQuiver.Orientation N.graph) (z : V) 
   have hweight (s : Set.powersetCard O.carrier (Fintype.card {x // x ≠ z})) :
       (A.submatrix id (fun d : s.val => d.val) * (A.submatrix id (fun d : s.val => d.val))ᵀ).det =
         if s.val.image (fun d => d.val.edge) ∈ N.graph.spanningTrees then
-          ∏ e ∈ s.val.image (fun d => d.val.edge), N.edgeCond e else 0 := by
+          forestWeight N.edgeCond (s.val.image fun d => d.val.edge) else 0 := by
     rw [← plucker_groundedIncMatrix_sq N O z r s, plucker_sq_eq_det_mul_transpose]
   rw [basisMeasure_eq_sum, Measure.map_finset_sum (measurable_of_finite _).aemeasurable, ust_eq_sum,
     ← rootedForests_singleton z, ← sum_powersetCard_ite_mem_rootedForests O _ hk,
@@ -121,7 +121,7 @@ private theorem integral_ust_prod_add_eq_det_dart (hN : N.graph.Connected)
   have hx (i : ι) : Function.extend f t 0 (f i) = t i := hf.extend_apply t 0 i
   have hA : LinearIndependent ℝ (N.groundedIncMatrix O z).row := by
     rw [← det_mul_transpose_pos_iff, det_groundedIncMatrix_mul_transpose]
-    exact N.sum_prod_edgeCond_pos_iff.2 hN
+    exact N.sum_forestWeight_edgeCond_pos_iff.2 hN
   have h := integral_basisMeasure_prod_add_eq_det hA (univ.map ⟨f, hf⟩) (Function.extend f t 0)
   rw [N.det_submatrix_transpose_groundedIncMatrix_mul_inv_mul_add_diagonal O z] at h
   simp only [prod_map, Function.Embedding.coeFn_mk, hx] at h
@@ -279,7 +279,7 @@ theorem ust_real_mem (e : V × V) :
     N.ust.real {T | s(e.1, e.2) ∈ T} = N.transferCurrent e e := by
   classical
   simp only [ust_real_apply, Set.mem_ofPred_eq, transferCurrent_self,
-    ← sum_prod_edgeCond_mem_div]
+    ← sum_forestWeight_edgeCond_mem_div]
 
 /-- On a connected network, the weighted uniform spanning tree avoids an ordered pair `e` with
 probability `1 - Y(e, e)`. -/

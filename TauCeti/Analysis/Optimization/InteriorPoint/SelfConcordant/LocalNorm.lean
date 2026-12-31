@@ -10,7 +10,7 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Convex.SquareRootSeminorm
 import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.LinearAlgebra.BilinearForm.TrilinearBound
+import TauCeti.LinearAlgebra.BilinearForm.Trilinear.Bound
 import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!

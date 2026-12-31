@@ -43,6 +43,8 @@ a pro-set, to the constant system `L`; the pro-object form is
   sections, the projections from the sections are eventually injective.
 * `CategoryTheory.Functor.exists_eval_section_apply_map_eq_map`: a lift through an injective
   projection is compatible with the transition maps.
+* `CategoryTheory.Functor.IsMittagLeffler.of_iso`: the Mittag-Leffler condition is invariant under
+  isomorphism of functors.
 
 ## References
 
@@ -59,6 +61,18 @@ open Set Function
 namespace CategoryTheory.Functor
 
 variable {J : Type u} [Category.{w} J] (F : J ⥤ Type v)
+
+/-- The Mittag-Leffler condition is invariant under isomorphism of functors. -/
+theorem IsMittagLeffler.of_iso {F G : J ⥤ Type v} (e : F ≅ G) (h : F.IsMittagLeffler) :
+    G.IsMittagLeffler := by
+  intro j
+  obtain ⟨i, f, hf⟩ := h j
+  refine ⟨i, f, fun k g ↦ ?_⟩
+  rintro _ ⟨y, rfl⟩
+  obtain ⟨z, hz⟩ := hf g ⟨e.inv.app i y, rfl⟩
+  refine ⟨e.hom.app k z, ?_⟩
+  rw [← NatTrans.naturality_apply, hz, NatTrans.naturality_apply]
+  simp
 
 section FiniteStages
 

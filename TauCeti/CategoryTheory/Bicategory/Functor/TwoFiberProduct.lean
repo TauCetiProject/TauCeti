@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
@@ -738,16 +739,12 @@ lemma whiskerLeft_lift_iso_hom :
     lift α β a b e ◁ (iso α β).hom =
       (α_ _ _ _).inv ≫ (liftCompFst α β a b e).hom ▷ α ≫ e.hom ≫
         (liftCompSnd α β a b e).inv ▷ β ≫ (α_ _ _ _).hom := by
-  ext X k
-  -- As in `liftCompFst`, the components of `liftCompFst` and `liftCompSnd` are identities between
-  -- `1`-morphisms that agree only definitionally. `simp only` with `whiskerLeft_as_app`,
-  -- `homCategory_comp_as_app`, `whiskerRight_as_app`, `associator_hom_as_app`, `Cat.Hom₂.comp_app`
-  -- and `iso_hom_as_app_toNatTrans_app` stops at `(isoMk _ _).hom.as.app X ▷ α.app X`, which
-  -- `isoMk_hom_as_app` does not rewrite. So `change` states the goal with the components
-  -- evaluated. The left side is the structure isomorphism `liftIso` of `lift a b e` at `k`. The
-  -- right side is `e` at `k` between the images of identities and the associators of `Cat`.
-  change (liftIso α β a b e X k).hom = 𝟙 _ ≫ (α.app X).toFunctor.map (𝟙 _) ≫
-    (liftIso α β a b e X k).hom ≫ (β.app X).toFunctor.map (𝟙 _) ≫ 𝟙 _
+  refine (Pseudofunctor.StrongTrans.whiskerLeft_eq_iff _ _ _ _ _).mpr fun X k ↦ ?_
+  -- The components of `liftCompFst` and `liftCompSnd` are identities between `1`-morphisms that
+  -- agree only definitionally. The left side is the structure isomorphism `liftIso` of
+  -- `lift a b e` at `k`, and the right side is `e` at `k` between the images of identities.
+  change (liftIso α β a b e X k).hom = (α.app X).toFunctor.map (𝟙 _) ≫
+    (liftIso α β a b e X k).hom ≫ (β.app X).toFunctor.map (𝟙 _)
   simp
 
 end lift
@@ -810,21 +807,8 @@ private lemma homMk_w (m₁ : φ ≫ fst α β ⟶ ψ ≫ fst α β) (m₂ : φ 
         ((ψ.app X).toFunctor.obj k).iso.hom =
       ((φ.app X).toFunctor.obj k).iso.hom ≫
         (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) := by
-  have h := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) w
-  simp only [Pseudofunctor.StrongTrans.homCategory_comp_as_app,
-    Pseudofunctor.StrongTrans.whiskerLeft_as_app, Pseudofunctor.StrongTrans.whiskerRight_as_app,
-    Pseudofunctor.StrongTrans.associator_hom_as_app,
-    Pseudofunctor.StrongTrans.associator_inv_as_app] at h
-  -- The associators of `Cat` have identity components.
-  have h' : (α.app X).toFunctor.map ((m₁.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
-      ((ψ.app X).toFunctor.obj k).iso.hom ≫ 𝟙 _ =
-        𝟙 _ ≫ ((φ.app X).toFunctor.obj k).iso.hom ≫ 𝟙 _ ≫
-          (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) := h
-  simp only [Category.id_comp] at h'
-  -- The remaining identity lives over `(β.app X).obj (ψ k).snd`, whose fiber is only
-  -- definitionally that of the structure isomorphism.
-  erw [Category.comp_id] at h'
-  exact h'
+  have h := (Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff _ _ _).mp w X k
+  rwa [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app] at h
 
 /-- A modification `φ ⟶ ψ` between strong transformations into the 2-fiber product, from
 modifications `m₁ : φ ≫ fst ⟶ ψ ≫ fst` and `m₂ : φ ≫ snd ⟶ ψ ≫ snd` compatible with `iso`. -/
@@ -888,11 +872,8 @@ def isoMk (e₁ : φ ≫ fst α β ≅ ψ ≫ fst α β) (e₂ : φ ≫ snd α �
     (w : e₁.hom ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ (iso α β).hom ≫ (α_ _ _ _).inv =
       (α_ _ _ _).hom ≫ φ ◁ (iso α β).hom ≫ (α_ _ _ _).inv ≫ e₂.hom ▷ β) : φ ≅ ψ where
   hom := homMk α β e₁.hom e₂.hom w
-  inv := homMk α β e₁.inv e₂.inv (by
-    rw [← cancel_epi (e₁.hom ▷ α), ← cancel_mono (e₂.hom ▷ β)]
-    simp only [Category.assoc, hom_inv_whiskerRight_assoc, inv_hom_whiskerRight,
-      Category.comp_id]
-    exact w.symm)
+  inv := homMk α β e₁.inv e₂.inv
+    (whiskerRight_inv_comp_eq_of_whiskerRight_hom_comp_eq _ _ _ w)
   hom_inv_id := hom_ext α β (by simp) (by simp)
   inv_hom_id := hom_ext α β (by simp) (by simp)
 
@@ -925,6 +906,18 @@ instance full_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Full] 
 instance faithful_snd_app (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Faithful] :
     ((snd α β).app X).toFunctor.Faithful :=
   inferInstanceAs (π₂ (α.app X).toFunctor (β.app X).toFunctor).Faithful
+
+/-- A faithful component of `β` makes the fiber of the 2-fiber product thin whenever
+the corresponding fiber of `F` is thin. -/
+instance isThin_obj (X : LocallyDiscrete Cᵒᵖ) [(β.app X).toFunctor.Faithful]
+    [Quiver.IsThin (F.obj X)] : Quiver.IsThin ((twoFiberProduct α β).obj X) :=
+  fun _ _ ↦ ⟨fun _ _ ↦ ((fst α β).app X).toFunctor.map_injective (Subsingleton.elim _ _)⟩
+
+/-- A faithful component of `α` makes the fiber of the 2-fiber product thin whenever
+the corresponding fiber of `G` is thin. -/
+instance isThin_obj_of_isThin_right (X : LocallyDiscrete Cᵒᵖ) [(α.app X).toFunctor.Faithful]
+    [Quiver.IsThin (G.obj X)] : Quiver.IsThin ((twoFiberProduct α β).obj X) :=
+  fun _ _ ↦ ⟨fun _ _ ↦ ((snd α β).app X).toFunctor.map_injective (Subsingleton.elim _ _)⟩
 
 /-! ### Pasting
 
@@ -966,6 +959,12 @@ for 2-fiber products, induced by the pasted `2`-cell `pullbackRightPullbackFstSq
 components are equivalences (`isEquivalence_pullbackRightPullbackFst_app`). -/
 def pullbackRightPullbackFst : twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β :=
   lift (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
+
+/-- The first projection after the pasting comparison `pullbackRightPullbackFst` is the first
+projection `twoFiberProduct γ (fst α β) ⟶ K`. -/
+def pullbackRightPullbackFstCompFst :
+    pullbackRightPullbackFst α β γ ≫ fst (γ ≫ α) β ≅ fst γ (fst α β) :=
+  liftCompFst (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)
 
 /-- The second projection after the pasting comparison `pullbackRightPullbackFst` is the composite
 of the second projections `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct α β ⟶ G`. -/
