@@ -29,8 +29,9 @@ The decay of `V` cannot be dropped: the constant potential `c` gives the essenti
 `[c, ∞)` (`TauCeti.essentialSpectrum_schrodingerOperator_const`).
 
 The operator `H_V` is also the closure of `-Δ + V` on smooth functions of compact support, and
-`TauCeti.schrodinger_isSelfAdjoint_closure` states its self-adjointness, domain, lower bound and
-essential spectrum for that closure, without reference to `TauCeti.schrodingerOperator`.
+`TauCeti.isSelfAdjoint_closure_neg_laplacian_add_potential_of_memLp_top` states its
+self-adjointness, domain, lower bound and essential spectrum for that closure, without reference to
+`TauCeti.schrodingerOperator`.
 
 ## Main results
 
@@ -38,9 +39,10 @@ essential spectrum for that closure, without reference to `TauCeti.schrodingerOp
 * `TauCeti.discreteSpectrum_schrodingerOperator_subset_Ico`: the discrete spectrum lies in
   `[ess inf V, 0)`.
 * `TauCeti.spectrum_schrodingerOperator_of_ae_nonneg`: for `V ≥ 0` the spectrum is `[0, ∞)`.
-* `TauCeti.schrodinger_isSelfAdjoint_closure`: for a bounded potential, the closure of `-Δ + V` on
-  smooth functions of compact support is self-adjoint with domain `H²(E; F)`, is bounded below by
-  `ess inf V`, and has essential spectrum `[0, ∞)` if `V` vanishes at infinity.
+* `TauCeti.isSelfAdjoint_closure_neg_laplacian_add_potential_of_memLp_top`: for a bounded
+  potential, the closure of `-Δ + V` on smooth functions of compact support is self-adjoint with
+  domain `H²(E; F)`, is bounded below by `ess inf V`, and has essential spectrum `[0, ∞)` if `V`
+  vanishes at infinity.
 
 ## References
 
@@ -111,7 +113,8 @@ potential, and let `T` be `-Δ + V` on the smooth functions of compact support. 
 essentially self-adjoint, the domain of its closure is the Sobolev space `H²(E; F)`, the closure is
 bounded below by `ess inf V`, and if `V` vanishes at infinity then the essential spectrum of the
 closure is `[0, ∞)`. -/
-theorem schrodinger_isSelfAdjoint_closure (hV : MemLp V ∞ volume)
+theorem isSelfAdjoint_closure_neg_laplacian_add_potential_of_memLp_top
+    (hV : MemLp V ∞ volume)
     {T : Lp F 2 (volume : Measure E) →ₗ.[ℂ] Lp F 2 (volume : Measure E)}
     (hdom : ∀ u, u ∈ T.domain ↔
       ∃ f : E → F, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ u =ᵐ[volume] f)

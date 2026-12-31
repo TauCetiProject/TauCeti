@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.EssentialSpectrum
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.SeriesBounds
 
 /-!
 # Schrödinger operators with a square barrier and a square well
@@ -47,9 +48,11 @@ theorem spectrum_schrodingerOperator_indicator_ball {E : Type*} [NormedAddCommGr
 /-- The square well: the potential on the line equal to `-1` on `[-1, 1]` and to `0` elsewhere. -/
 def squareWell : ℝ → ℝ := (Icc (-1) 1).indicator fun _ ↦ -1
 
+@[simp]
 theorem squareWell_of_mem {x : ℝ} (hx : x ∈ Icc (-1) 1) : squareWell x = -1 :=
   indicator_of_mem hx _
 
+@[simp]
 theorem squareWell_of_notMem {x : ℝ} (hx : x ∉ Icc (-1) 1) : squareWell x = 0 :=
   indicator_of_notMem hx _
 
@@ -80,55 +83,45 @@ theorem essentialSpectrum_squareWell :
 
 For `k > 0`, the equations `k tan k = κ` and `k² + κ² = 1` say that `cos k = k` and `κ = sin k`. -/
 
-/-- The projection of the line onto `[-1, 1]`. -/
-private def clamp (x : ℝ) : ℝ := max (-1) (min 1 x)
-
-private theorem clamp_of_le {x : ℝ} (hx : x ≤ -1) : clamp x = -1 := by
-  rw [clamp, min_eq_right (by linarith), max_eq_left hx]
-
-private theorem clamp_of_ge {x : ℝ} (hx : 1 ≤ x) : clamp x = 1 := by
-  rw [clamp, min_eq_left hx, max_eq_right (by norm_num)]
-
-private theorem clamp_of_mem {x : ℝ} (hx : x ∈ Icc (-1) 1) : clamp x = x := by
-  rw [clamp, min_eq_right hx.2, max_eq_right hx.1]
-
-private theorem continuous_clamp : Continuous clamp :=
-  continuous_const.max (continuous_const.min continuous_id)
-
 /-- The even function that is `cos (k x)` on `[-1, 1]` and `cos k exp (-sin k (|x| - 1))`
 outside. -/
 private def boundState (k x : ℝ) : ℝ :=
-  Real.cos (k * clamp x) * Real.exp (-(Real.sin k * |x - clamp x|))
+  Real.cos (k * projIcc (-1) 1 (by norm_num) x) *
+    Real.exp (-(Real.sin k * |x - projIcc (-1) 1 (by norm_num) x|))
 
 /-- The derivative of `boundState k` when `cos k = k`. -/
 private def boundStateDeriv (k x : ℝ) : ℝ :=
-  -(k * Real.sin (k * clamp x)) * Real.exp (-(Real.sin k * |x - clamp x|))
+  -(k * Real.sin (k * projIcc (-1) 1 (by norm_num) x)) *
+    Real.exp (-(Real.sin k * |x - projIcc (-1) 1 (by norm_num) x|))
 
 private theorem continuous_boundState (k : ℝ) : Continuous (boundState k) := by
-  have := continuous_clamp
+  have := continuous_projIcc (a := (-1 : ℝ)) (b := 1) (h := by norm_num)
   unfold boundState
   fun_prop
 
 private theorem continuous_boundStateDeriv (k : ℝ) : Continuous (boundStateDeriv k) := by
-  have := continuous_clamp
+  have := continuous_projIcc (a := (-1 : ℝ)) (b := 1) (h := by norm_num)
   unfold boundStateDeriv
   fun_prop
 
-/-- Near a point other than `±1`, `clamp` is one of the constants `±1` or the identity. -/
-private theorem eventually_clamp {x : ℝ} (hx : x ∉ ({-1, 1} : Set ℝ)) :
-    (x ∉ Icc (-1) 1 ∧ ∃ ε : ℝ, (ε = 1 ∨ ε = -1) ∧ ∀ᶠ y in 𝓝 x, clamp y = ε ∧ |y - ε| = ε * y - 1) ∨
-      (x ∈ Icc (-1) 1 ∧ ∀ᶠ y in 𝓝 x, clamp y = y) := by
+/-- Near a point other than `±1`, the projection onto `[-1, 1]` is one of the constants `±1` or the
+identity. -/
+private theorem eventually_projIcc {x : ℝ} (hx : x ∉ ({-1, 1} : Set ℝ)) :
+    (x ∉ Icc (-1) 1 ∧ ∃ ε : ℝ, (ε = 1 ∨ ε = -1) ∧ ∀ᶠ y in 𝓝 x,
+      (projIcc (-1) 1 (by norm_num) y : ℝ) = ε ∧ |y - ε| = ε * y - 1) ∨
+      (x ∈ Icc (-1) 1 ∧ ∀ᶠ y in 𝓝 x, (projIcc (-1) 1 (by norm_num) y : ℝ) = y) := by
   simp only [mem_insert_iff, mem_singleton_iff, not_or] at hx
   rcases lt_or_gt_of_ne hx.1 with h | h
   · refine .inl ⟨fun h' ↦ h.not_ge h'.1, -1, .inr rfl, ?_⟩
     filter_upwards [Iio_mem_nhds h] with y (hy : y < -1)
-    exact ⟨clamp_of_le hy.le, by rw [abs_of_neg (by linarith)]; ring⟩
+    exact ⟨congrArg _ (projIcc_of_le_left _ hy.le), by rw [abs_of_neg (by linarith)]; ring⟩
   rcases lt_or_gt_of_ne hx.2 with h' | h'
   · exact .inr ⟨⟨h.le, h'.le⟩, by
-      filter_upwards [Ioo_mem_nhds h h'] with y hy using clamp_of_mem (Ioo_subset_Icc_self hy)⟩
+      filter_upwards [Ioo_mem_nhds h h'] with y hy
+      exact congrArg _ (projIcc_of_mem _ (Ioo_subset_Icc_self hy))⟩
   · refine .inl ⟨fun h ↦ h'.not_ge h.2, 1, .inl rfl, ?_⟩
     filter_upwards [Ioi_mem_nhds h'] with y (hy : 1 < y)
-    exact ⟨clamp_of_ge hy.le, by rw [abs_of_pos (by linarith), one_mul]⟩
+    exact ⟨congrArg _ (projIcc_of_right_le _ hy.le), by rw [abs_of_pos (by linarith), one_mul]⟩
 
 /-- On either side of the well, a multiple of `exp (-κ (ε x - 1))` is differentiated by
 multiplication by `-ε κ`. -/
@@ -148,7 +141,7 @@ private theorem sin_pos_of_cos_eq_self (hk : Real.cos k = k) : 0 < Real.sin k :=
 
 private theorem hasDerivAt_boundState (hk : Real.cos k = k) {x : ℝ}
     (hx : x ∉ ({-1, 1} : Set ℝ)) : HasDerivAt (boundState k) (boundStateDeriv k x) x := by
-  rcases eventually_clamp hx with ⟨-, ε, hε, h⟩ | ⟨-, h⟩
+  rcases eventually_projIcc hx with ⟨-, ε, hε, h⟩ | ⟨-, h⟩
   · refine ((hasDerivAt_mul_exp (Real.cos (k * ε)) (Real.sin k) ε x).congr_of_eventuallyEq
       (h.mono fun y hy ↦ by rw [boundState, hy.1, hy.2])).congr_deriv ?_
     rw [boundStateDeriv, h.self_of_nhds.1, h.self_of_nhds.2]
@@ -162,7 +155,7 @@ private theorem hasDerivAt_boundState (hk : Real.cos k = k) {x : ℝ}
 private theorem hasDerivAt_boundStateDeriv (hk : Real.cos k = k) {x : ℝ}
     (hx : x ∉ ({-1, 1} : Set ℝ)) :
     HasDerivAt (boundStateDeriv k) ((squareWell x + Real.sin k ^ 2) * boundState k x) x := by
-  rcases eventually_clamp hx with ⟨hx', ε, hε, h⟩ | ⟨hx', h⟩
+  rcases eventually_projIcc hx with ⟨hx', ε, hε, h⟩ | ⟨hx', h⟩
   · refine ((hasDerivAt_mul_exp (-(k * Real.sin (k * ε))) (Real.sin k) ε x).congr_of_eventuallyEq
       (h.mono fun y hy ↦ by rw [boundStateDeriv, hy.1, hy.2])).congr_deriv ?_
     rw [boundState, h.self_of_nhds.1, h.self_of_nhds.2, squareWell_of_notMem hx']
@@ -176,22 +169,15 @@ private theorem hasDerivAt_boundStateDeriv (hk : Real.cos k = k) {x : ℝ}
 /-- The function `boundState k` decays exponentially. -/
 private theorem abs_boundState_le (hκ : 0 < Real.sin k) (x : ℝ) :
     |boundState k x| ≤ Real.exp (Real.sin k) * Real.exp (-(Real.sin k * |x|)) := by
-  have hc : |clamp x| ≤ 1 := abs_le.2 ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
+  have hc := abs_le.2 (projIcc (-1 : ℝ) 1 (by norm_num) x).property
   rw [boundState, abs_mul, Real.abs_exp, ← Real.exp_add]
   refine (mul_le_of_le_one_left (Real.exp_pos _).le (Real.abs_cos_le_one _)).trans
     (Real.exp_le_exp.2 ?_)
-  nlinarith [abs_sub_abs_le_abs_sub x (clamp x)]
+  nlinarith [abs_sub_abs_le_abs_sub x (projIcc (-1) 1 (by norm_num) x)]
 
 private theorem memLp_boundState (hκ : 0 < Real.sin k) :
     MemLp (fun x ↦ (boundState k x : ℂ)) 2 volume := by
-  have hc : Continuous fun x ↦ Real.exp (-(Real.sin k * |x|)) := by fun_prop
-  have h : MemLp (fun x ↦ Real.exp (-(Real.sin k * |x|))) 2 volume := by
-    refine (memLp_two_iff_integrable_sq hc.aestronglyMeasurable).2 ?_
-    refine (integrable_exp_neg_mul_abs (mul_pos two_pos hκ)).congr (.of_forall fun x ↦ ?_)
-    simp only [← Real.exp_natCast_mul]
-    push_cast
-    ring_nf
-  refine (h.const_mul (Real.exp (Real.sin k))).mono
+  refine ((memLp_exp_neg_mul_abs hκ 2 two_ne_zero).const_mul (Real.exp (Real.sin k))).mono
     (Complex.continuous_ofReal.comp (continuous_boundState k)).aestronglyMeasurable
     (.of_forall fun x ↦ ?_)
   rw [Complex.norm_real, Real.norm_eq_abs]
@@ -227,7 +213,7 @@ private theorem neg_sin_sq_mem_pointSpectrum (hk : Real.cos k = k) :
     hu.coeFn_toLp.symm.trans (Lp.eq_zero_iff_ae_eq_zero.1 hu0)
   have h1 := congrFun ((Complex.continuous_ofReal.comp
     (continuous_boundState k)).ae_eq_iff_eq volume continuous_const |>.1 h) 0
-  simp [boundState, clamp_of_mem (show (0 : ℝ) ∈ Icc (-1) 1 by norm_num)] at h1
+  simp [boundState, projIcc_of_mem _ (show (0 : ℝ) ∈ Icc (-1) 1 by norm_num)] at h1
 
 /-- **A bound state of the square well.** If `k tan k = κ` and `k² + κ² = 1`, then `-κ²` is an
 isolated eigenvalue of finite multiplicity of `-d²/dx² - 1_{[-1, 1]}`. The equations force `κ > 0`,
@@ -256,18 +242,10 @@ theorem neg_sq_mem_discreteSpectrum_squareWell {κ : ℝ} (h : k * Real.tan k = 
 
 /-- The equation `cos k = k` has a solution between `0.73` and `0.74`. -/
 private theorem exists_cos_eq_self : ∃ k ∈ Ioo (0.73 : ℝ) 0.74, Real.cos k = k := by
-  have h₁ : 0.73 < Real.cos 0.73 := by
-    have h := Real.one_sub_sq_div_two_le_cos (x := 0.73 / 2)
-    have h' := Real.cos_sq (0.73 / 2)
-    rw [show (2 : ℝ) * (0.73 / 2) = 0.73 by norm_num] at h'
-    nlinarith
-  have h₂ : Real.cos 0.74 < 0.74 := by
-    have h := (abs_le.1 (Real.cos_bound (x := 0.74 / 2) (by norm_num [abs_le]))).2
-    have h' := Real.cos_sq (0.74 / 2)
-    have h₀ : 0 < Real.cos (0.74 / 2) := Real.cos_pos_of_le_one (by norm_num [abs_le])
-    rw [show (2 : ℝ) * (0.74 / 2) = 0.74 by norm_num] at h'
-    rw [abs_of_pos (by norm_num)] at h
-    nlinarith
+  have h₁ : 0.73 < Real.cos 0.73 :=
+    lt_of_lt_of_le (by norm_num) Real.one_sub_sq_div_two_le_cos
+  have h₂ : Real.cos 0.74 < 0.74 :=
+    (Real.cos_le_one_sub_sq_div_two_add_pow_four 0.74).trans_lt (by norm_num)
   obtain ⟨k, hk, hk'⟩ := intermediate_value_Ioo' (f := fun x ↦ Real.cos x - x) (by norm_num)
     (by fun_prop) (show (0 : ℝ) ∈ Ioo _ _ from ⟨sub_neg.2 h₂, sub_pos.2 h₁⟩)
   exact ⟨k, hk, sub_eq_zero.1 hk'⟩
