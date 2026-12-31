@@ -24,11 +24,12 @@ Let `K` be a field and `O` a valuation subring of `AlgebraicClosure K` whose tra
 henselian discrete valuation ring with perfect residue field (for instance, the valuation ring of a
 field complete for a discrete valuation with perfect residue field). Let `L` be a field with an
 embedding `L → Kᵃˡᵍ` over `K` and an embedding `ι : Kᵃˡᵍ → Lᵃˡᵍ` over `L`, and let `O'` be a
-valuation subring of `Lᵃˡᵍ` with `ι⁻¹(O') = O`. Then `L / K` is finite and the image of
+valuation subring of `Lᵃˡᵍ` with `ι⁻¹(O') = O`. Suppose the image of `L` lies in a finite Galois
+level `M` of `Kᵃˡᵍ / K`. Then `L / K` is finite and the image of
 `Field.absoluteGaloisGroup.mapOfAlgebra K L : G_L → G_K` is the open subgroup of `G_K` fixing `L`.
 This file proves that the absolute upper filtration of `G_L` is the one induced from `G_K`,
-reindexed by the transition function `ψ_{L/K} = φ_H ∘ ψ_D`, computed at any finite Galois level
-`M ⊇ L`, where `D` is the decomposition group of `O ∩ M` and `H ≤ D` the subgroup fixing `L`.
+reindexed by the transition function `ψ_{L/K} = φ_H ∘ ψ_D`, computed at any such level `M`,
+where `D` is the decomposition group of `O ∩ M` and `H ≤ D` the subgroup fixing `L`.
 
 The proof compares the two filtrations level by level. The images `ι(M')` of the finite Galois
 levels `M' ⊇ M` are cofinal among the finite Galois levels of `Lᵃˡᵍ / L`
