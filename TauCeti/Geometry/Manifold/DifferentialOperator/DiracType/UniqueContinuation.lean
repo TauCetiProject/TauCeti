@@ -12,7 +12,6 @@ import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
 import TauCeti.Analysis.PDE.DiracType.UniqueContinuation
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Jet
 import TauCeti.Geometry.Manifold.DifferentialOperator.ConnectionExpansion
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
