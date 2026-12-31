@@ -35,8 +35,8 @@ component is contained in the intersection of the clopen sets containing it, and
 * `Set.Separates.separates_or_separates`: if a set separates `p` from `q`, it separates every point
   outside it from `p` or from `q`.
 * `Set.Separates.preimage`: separation pulls back along continuous maps.
-* `IsClosedMap.separates_of_preimage`: separation descends along closed maps with preconnected
-  fibres.
+* `IsClosedMap.separates_of_preimage`: separation descends along surjective closed maps with
+  preconnected fibres; only the fibres over the points outside the separating set matter.
 * `Set.Separates.inter_nonempty`: a preconnected set containing two points meets every set that
   separates them.
 * `IsPreconnected.setOf_separates_subset`: a preconnected set containing two points contains every
@@ -234,10 +234,11 @@ theorem IsPreconnected.subset_left_of_subset_union_of_disjoint_closure {u v : Se
   obtain ⟨x, hxs, hx⟩ := h.inter_nonempty hs hps hq
   exact hx (hsuv hxs)
 
-/-- Separation descends along a closed map `f` with preconnected fibres: if `f ⁻¹' t` separates `p`
-and `q`, then `t` separates `f p` and `f q`. It is enough that the fibres over the points outside
-`t` are preconnected and nonempty. No continuity is needed; for continuous maps
-`Set.Separates.preimage` is the converse. -/
+/-- Separation descends along a surjective closed map `f` with preconnected fibres: if `f ⁻¹' t`
+separates `p` and `q`, then `t` separates `f p` and `f q`. Instead of surjectivity and preconnected
+fibres everywhere, it is enough that the fibres over the points outside `t` are nonempty and
+preconnected. No continuity is needed; for continuous maps `Set.Separates.preimage` is the
+converse. -/
 theorem IsClosedMap.separates_of_preimage {f : X → Y} {t : Set Y} (hf : IsClosedMap f)
     (hfib : ∀ y ∉ t, IsPreconnected (f ⁻¹' {y})) (ht : tᶜ ⊆ range f)
     (h : (f ⁻¹' t).Separates p q) : t.Separates (f p) (f q) := by
