@@ -131,7 +131,7 @@ theorem hom_comp_torus_coordinateMap (σ : P.pinnedAut) :
     (σ : Aut H).asIso.hom ≫ P.torus.coordinateMap =
       P.torus.coordinateMap ≫
         (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom :=
-  hom_comp_coordinateMap_of_comapOfIso_eq_reindex (P.comapOfIso_eq_reindex_characterAction σ)
+  P.torus.hom_comp_coordinateMap (Subgroup.inclusion P.pinnedAut_le_stabilizerAut σ)
 
 /-- **A pinned automorphism preserves the Borel subgroup of the pinning.** -/
 @[simp]

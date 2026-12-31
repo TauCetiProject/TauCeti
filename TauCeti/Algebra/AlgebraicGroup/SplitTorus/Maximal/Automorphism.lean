@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
@@ -38,14 +39,16 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
 * `TauCeti.SplitMaximalTorus.characterAction`: their action on the character lattice, over a base
   with connected spectrum, determined by
   `TauCeti.SplitMaximalTorus.comapOfIso_eq_reindex_characterAction`.
+* `TauCeti.SplitMaximalTorus.hom_comp_coordinateMap`: the restriction to `T` of an automorphism
+  which preserves `T` is given by its action on the characters.
 * `TauCeti.SplitMaximalTorus.fixingAut`: the subgroup of the automorphisms which are the identity on
   `T`, with `TauCeti.SplitMaximalTorus.ker_characterAction`.
 * `TauCeti.SplitMaximalTorus.comapOfIso_eq_comapOfIso_iff`: two isomorphisms have the same
   restriction to `T` exactly when they differ by such an automorphism.
 * `TauCeti.SplitMaximalTorus.innerAut_mem_stabilizerAut_iff`: conjugation by a point preserves `T`
   exactly when the point normalizes `T`.
-* `TauCeti.SplitMaximalTorus.comapOfIso_innerConjugationIso_inv_eq_reindex`: the action on the
-  characters of conjugation by a point which normalizes `T`.
+* `TauCeti.SplitMaximalTorus.characterAction_innerAut`: the action on the characters of conjugation
+  by a point which normalizes `T`.
 
 ## References
 
@@ -165,6 +168,15 @@ theorem toAdd_characterAction_eq_iff {σ : T.stabilizerAut} {φ : AddAut (ULift.
   have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
   rw [comapOfIso_eq_reindex_characterAction, reindex_inj]
 
+/-- **The restriction to `T` of an automorphism which preserves `T`** is the automorphism of the
+torus given by its action on the characters. -/
+@[reassoc (attr := simp)]
+theorem hom_comp_coordinateMap (σ : T.stabilizerAut) :
+    (σ : Aut H).asIso.hom ≫ T.coordinateMap =
+      T.coordinateMap ≫
+        (SplitTorus.characterCoordinateRingIso R (T.characterAction σ).toAdd).hom := by
+  rw [← comapOfIso_coordinateMap, comapOfIso_eq_reindex_characterAction, reindex_coordinateMap]
+
 /-- **The kernel of the action on the characters** consists of the automorphisms which are the
 identity on `T`. -/
 theorem ker_characterAction :
@@ -206,8 +218,21 @@ theorem comapOfIso_innerConjugationIso_inv_eq_reindex [ConnectedSpace (PrimeSpec
   rw [comapOfIso_coordinateMap, reindex_coordinateMap, CommHopfAlgCat.hom_comp,
     CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, BialgHom.comp_toAlgHom,
     CommHopfAlgCat.innerConjugationIso_hom_toAlgHom, SplitTorus.hom_characterCoordinateRingIso_hom,
-    Equiv.apply_symm_apply]
+    Equiv.apply_symm_apply, MonoidAlgebra.domCongrBialgEquiv_toAlgHom]
   exact BialgHom.normalizerCharacterHom_comp _ _ g
+
+/-- **The action on the characters of the inner automorphism of a point `g` which normalizes `T`**
+is the value at `g` of `BialgHom.normalizerCharacterHom`. -/
+@[simp]
+theorem characterAction_innerAut [ConnectedSpace (PrimeSpectrum R)]
+    (g : BialgHom.normalizerPoints (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
+      T.coordinateMap.hom T.surjective) :
+    T.characterAction ⟨H.innerAut g, T.innerAut_mem_stabilizerAut_iff.mpr g.property⟩ =
+      .ofAdd (AddEquiv.toMultiplicative.symm (BialgHom.normalizerCharacterHom
+        (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) T.coordinateMap.hom T.surjective g)) := by
+  refine Multiplicative.toAdd.injective (T.toAdd_characterAction_eq_iff.mpr ?_)
+  rw [Subgroup.coe_mk, CommHopfAlgCat.innerAut_asIso, toAdd_ofAdd]
+  exact T.comapOfIso_innerConjugationIso_inv_eq_reindex g
 
 end Inner
 

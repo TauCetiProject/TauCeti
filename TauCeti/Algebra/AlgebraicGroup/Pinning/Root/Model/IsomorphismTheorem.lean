@@ -71,7 +71,7 @@ matches the Weyl groups of the tori.
   (`TauCeti.SplitMaximalTorus.RootModel.exists_equiv_map_eq_of_comapOfIso_eq_reindex`).
 * `TauCeti.SplitMaximalTorus.RootModel.exists_equiv_map_eq_of_pinning_comapOfIso_eq_reindex`: an
   isomorphism of pinned groups induces an isomorphism of based root data.
-* `TauCeti.SplitMaximalTorus.RootModel.exists_comapOfIso_innerConjugationIso_eq_reindex`: every
+* `TauCeti.SplitMaximalTorus.RootModel.exists_stabilizerAutHom_innerAut_eq`: every
   element of the Weyl group comes from an inner automorphism of the group.
 * `TauCeti.SplitMaximalTorus.RootModel.pinnedAutHom_injective`: over a domain of characteristic zero
   a pinned automorphism is determined by its based automorphism.
@@ -421,11 +421,15 @@ theorem ker_stabilizerAutHom : M.stabilizerAutHom.ker = T.fixingAut.subgroupOf T
 /-- **Every element of the Weyl group comes from an inner automorphism of the group** which
 preserves the split maximal torus, over any base ring with connected spectrum, if the cotangent
 space of the group at the identity is projective. -/
-theorem exists_comapOfIso_innerConjugationIso_eq_reindex (w : P.weylGroup) :
-    ∃ g, T.comapOfIso (H.innerConjugationIso g) = T.reindex (M.characterCongr M (w : P.Aut)) := by
+theorem exists_stabilizerAutHom_innerAut_eq (w : P.weylGroup) :
+    ∃ g : BialgHom.normalizerPoints (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
+        T.coordinateMap.hom T.surjective,
+      M.stabilizerAutHom ⟨H.innerAut g, T.innerAut_mem_stabilizerAut_iff.mpr g.property⟩ = w := by
   obtain ⟨g, hg⟩ := (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ T.surjective).mp
     (M.weylGroupEquiv.symm w).property
-  refine ⟨_, (T.comapOfIso_innerConjugationIso_inv_eq_reindex g).trans (congrArg T.reindex ?_)⟩
+  refine ⟨g, M.stabilizerAutHom_eq_iff.mpr ?_⟩
+  rw [Subgroup.coe_mk, CommHopfAlgCat.innerAut_asIso]
+  refine (T.comapOfIso_innerConjugationIso_inv_eq_reindex g).trans (congrArg T.reindex ?_)
   refine (M.eq_characterCongr_iff M).mpr fun x ↦ ?_
   have hw := M.weylGroupEquiv_apply (M.weylGroupEquiv.symm w) x
   rw [MulEquiv.apply_symm_apply, Subgroup.smul_def, ← RootPairing.Equiv.weightHom_apply_eq_smul,

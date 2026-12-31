@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.FixingAut
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsomorphismTheorem
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.AbsoluteRootData
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 
 /-!
@@ -32,8 +31,8 @@ where `Aut(G, T)` is the group of automorphisms of `G` which preserve `T`
 
 Two such groups are isomorphic exactly when their root data are, even if the isomorphism does not
 match the tori. For the root data do not change when the base field is extended to its algebraic
-closure, over which all maximal tori are conjugate. This part holds over every field and does not
-need Borel subgroups.
+closure, over which all maximal tori are conjugate
+(`TauCeti.SplitMaximalTorus.RootModel.nonempty_equiv_of_baseChange_iso`).
 
 As in `TauCeti.SplitMaximalTorus.comapOfIso`, isomorphisms are written on coordinate Hopf algebras.
 
@@ -52,8 +51,6 @@ composite, and the element of the Weyl group lifts to an inner automorphism.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.nonempty_equiv_of_baseChange_iso`: reductive groups which are
-  isomorphic over the algebraic closure have isomorphic root data, over any field.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_comapOfIso_eq_reindex`: every isomorphism of root data
   lifts to an isomorphism of the groups.
 * `TauCeti.SplitMaximalTorus.RootModel.comapOfIso_eq_reindex_iff_existsUnique`: the lift is unique
@@ -81,45 +78,9 @@ universe u
 
 variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
   [AddCommGroup Y'] {P : RootDatum ι X Y} {b : P.Base} {Q : RootDatum ι' X' Y'} {c : Q.Base}
-  {k : Type u} [Field k] {H L : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
-  [Algebra.FiniteType k L] {r r' : ℕ} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
-  {B' : HopfIdeal k L}
-
-/-- A root model determines an absolute root datum of the group. -/
-private theorem exists_absoluteRootData (M : T.RootModel B b)
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
-    ∃ D : AbsoluteRootData (FiniteTypeCommHopfAlgCat.of k H) ι (ULift.{u} (Fin r) →₀ ℤ)
-      (Module.Dual ℤ (ULift.{u} (Fin r) →₀ ℤ)),
-        D.rootDatum = P.mapDual (.refl ι) M.characterEquiv := by
-  refine ⟨.ofSplit hH T _ (b.map (P.equivMapDual (.refl ι) M.characterEquiv)) ?_ fun i _ ↦
-    ⟨_, (M.weylGroupEquiv.symm (RootPairing.weylGroup.ofIdx P i)).property, fun x ↦ ?_⟩,
-    AbsoluteRootData.rootDatum_ofSplit ..⟩
-  · simpa only [RootPairing.mapDual_root_apply, Equiv.refl_symm, Equiv.refl_apply] using
-      M.range_root_eq
-  · obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
-    have hx := RootPairing.Equiv.weightEquiv_reflection
-      (P.equivMapDual (.refl ι) M.characterEquiv) i x
-    rw [RootPairing.equivMapDual_weightEquiv, RootPairing.equivMapDual_indexEquiv, Equiv.refl_apply,
-      ← RootPairing.Equiv.reflection_smul P, ← RootPairing.weylGroup.ofIdx_smul] at hx
-    exact (M.weylGroupEquiv_symm_apply _ x).trans (congrArg Multiplicative.ofAdd hx)
-
-/-- **The root datum of a reductive group does not depend on the split maximal torus**: if two
-reductive groups over a field with split maximal tori are isomorphic over the algebraic closure,
-then their root data are isomorphic. -/
-theorem nonempty_equiv_of_baseChange_iso {T' : SplitMaximalTorus k L r'} (M : T.RootModel B b)
-    (N : T'.RootModel B' c)
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (hL : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k L))
-    (e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H ≅
-      CommHopfAlgCat.baseChange (K := AlgebraicClosure k) L) : Nonempty (P.Equiv Q) := by
-  obtain ⟨D, hD⟩ := M.exists_absoluteRootData hH
-  obtain ⟨D', hD'⟩ := N.exists_absoluteRootData hL
-  obtain ⟨f, -⟩ := D.exists_isConjugation D' e.symm
-  rw [hD, hD'] at f
-  exact ⟨.comp (Q.equivMapDual (.refl ι') N.characterEquiv).symm
-    (.comp f (P.equivMapDual (.refl ι) M.characterEquiv))⟩
-
-variable [CharZero k]
+  {k : Type u} [Field k] [CharZero k] {H L : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.FiniteType k L] {r r' : ℕ} {T : SplitMaximalTorus k H r}
+  {B : HopfIdeal k H} {B' : HopfIdeal k L}
 
 section Iso
 
@@ -150,7 +111,8 @@ theorem exists_comapOfIso_eq_reindex (e : P.Equiv Q) :
   replace hf : q.torus.comapOfIso f =
       p.torus.reindex (M.characterCongr N (RootPairing.Equiv.comp (w : Q.Aut) e)) := by
     rw [← Pinning.comapOfIso_torus, hf, Pinning.reindex_torus]
-  obtain ⟨g, hg⟩ := N.exists_comapOfIso_innerConjugationIso_eq_reindex w⁻¹
+  obtain ⟨g, hg⟩ := N.exists_stabilizerAutHom_innerAut_eq w⁻¹
+  rw [stabilizerAutHom_eq_iff] at hg
   refine ⟨_, (comapOfIso_trans_eq_reindex hg hf).trans (congrArg p.torus.reindex ?_)⟩
   rw [characterCongr_trans, eq_characterCongr_iff]
   intro x
