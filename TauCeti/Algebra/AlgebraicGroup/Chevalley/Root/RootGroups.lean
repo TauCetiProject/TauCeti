@@ -74,15 +74,6 @@ private theorem hasConjugationWeight_splitMaximalTorus (γ : Fin t.numRoots) :
   rw [← hπ, MulEquiv.coe_toMonoidHom, hα] at h
   exact h
 
-/-- Lifting the coordinates of the torus does not change the image of its Lie algebra. -/
-private theorem range_dualCotangentMap_splitMaximalTorus :
-    LinearMap.range (Derivation.dualCotangentMap D.splitMaximalTorus.coordinateMap.hom) =
-      LinearMap.range (Derivation.dualCotangentMap (R := ℤ) D.torusCoordinateMap.hom) := by
-  rw [splitMaximalTorus_coordinateMap, CommHopfAlgCat.hom_comp, Derivation.dualCotangentMap_comp]
-  refine LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr ?_)
-  exact (BialgEquiv.dualCotangentMap_bijective (CommHopfAlgCat.ofIso
-    (SplitTorus.uliftCoordinateRingIso ℤ t.rank))).2
-
 /-- **The system of root groups of a Chevalley group scheme over `ℤ`**: the root subgroups of `D`,
 for the split maximal torus and the root datum of `D`. -/
 noncomputable def rootGroups : D.splitMaximalTorus.RootGroups D.coordinateRootDatum where
@@ -90,7 +81,8 @@ noncomputable def rootGroups : D.splitMaximalTorus.RootGroups D.coordinateRootDa
   rootHom_surjective := D.rootSubgroupCoordinateMap_surjective
   hasConjugationWeight := D.hasConjugationWeight_splitMaximalTorus
   range_sup_iSup_range_eq_top := by
-    rw [range_dualCotangentMap_splitMaximalTorus]
+    rw [splitMaximalTorus_coordinateMap, CommHopfAlgCat.hom_comp, ← CommHopfAlgCat.coe_ofIso,
+      BialgHom.range_dualCotangentMap_bialgEquiv_comp]
     exact D.range_dualCotangentMap_sup_iSup_range_eq_top
   mapDomain_mul_opposite γ A _ _ a b c hc := by
     apply ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).injective

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.RepresentationTheory.GFinite
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.RepresentationTheory.Continuous.GFinite.Model
 import TauCeti.RepresentationTheory.FDRep.Continuous
 
@@ -36,6 +37,8 @@ normed representations. For a compact group `G` such a representation is then se
 
 * `Representation.IsContinuousGFinite.of_continuous_apply`: a locally finite representation on a
   Hausdorff topological vector space with continuous orbit maps is continuous and locally finite.
+* `Representation.IsContinuousGFinite.of_separating`: continuity may be checked on functionals which
+  separate the vectors.
 * `Representation.IsContinuousGFinite.subrepresentation`: a subrepresentation of a continuous
   locally finite representation is one.
 * `Representation.IsContinuousGFinite.exists_model`: every vector comes from a continuous
@@ -80,6 +83,24 @@ theorem of_continuous_apply [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] 
       Subrepresentation.coe_toRepresentation_apply] using
         W.continuous_dual_apply_toRepresentation_of_finiteDimensional hρ
           (f ∘ₗ W.toSubmodule.subtype) ⟨v, hvW⟩
+
+/-- For a locally finite representation, the continuity of the matrix coefficients may be checked on
+a family of functionals which separates the vectors. -/
+theorem of_separating [Field 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
+    [ContinuousConstSMul 𝕜 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V} (hfin : ∀ v, ρ.IsGFinite v)
+    {S : Set (Module.Dual 𝕜 V)} (hS : ∀ v ≠ 0, ∃ f ∈ S, f v ≠ 0)
+    (hcont : ∀ f ∈ S, ∀ v, Continuous fun g ↦ f (ρ g v)) : ρ.IsContinuousGFinite where
+  isGFinite := hfin
+  continuous_dual_apply f v := by
+    have := (ρ.isGFinite_iff v).1 (hfin v)
+    obtain ⟨f', hf', h⟩ := f.exists_mem_span_eqOn hS (Submodule.span 𝕜 (Set.range fun g ↦ ρ g v))
+    simp only [← h (Submodule.subset_span (Set.mem_range_self _))]
+    clear h
+    induction hf' using Submodule.span_induction with
+    | mem f hf => exact hcont f hf v
+    | zero => exact continuous_const
+    | add f₁ f₂ _ _ h₁ h₂ => exact h₁.add h₂
+    | smul c f _ h => exact h.const_smul c
 
 /-- A subrepresentation of a continuous locally finite representation is one. -/
 theorem subrepresentation [Field 𝕜] [TopologicalSpace 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V}

@@ -54,6 +54,12 @@ instance preservesFiniteLimits_pushforward : PreservesFiniteLimits (pushforward.
 instance preservesFiniteLimits_overFunctor (U : C) : PreservesFiniteLimits (overFunctor.{v} R U) :=
   inferInstanceAs (PreservesFiniteLimits (pushforward.{v} (F := Over.forget U) (𝟙 (R.over U))))
 
+/-- Restriction along a map of site objects preserves finite limits. -/
+instance preservesFiniteLimits_overMap {X Y : C} (f : X ⟶ Y) :
+    PreservesFiniteLimits (overMap.{v} R f) :=
+  inferInstanceAs (PreservesFiniteLimits (pushforward.{v} (F := Over.map f)
+    (Sheaf.pushforwardOverMapIso R f).inv))
+
 variable [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
 /-- If `G` is also cocontinuous, the direct image of sheaves of modules preserves finite colimits,

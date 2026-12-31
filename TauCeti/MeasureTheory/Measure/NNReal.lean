@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 
 /-!
 # Lebesgue measure on the nonnegative half-line
@@ -16,6 +17,9 @@ under the inclusion into `ℝ` is Lebesgue measure restricted to `[0,∞)`. It i
 finite and atomless; in particular, counting `(0,t]` or `[0,t]` gives the same length.
 Pushing any measure finite on compact subsets of the half-line to `ℝ` gives finite mass to
 every closed initial interval (`MeasureTheory.Measure.map_coe_nnreal_Iic_ne_top`).
+A measure on `ℝ` carried by `[0,∞)` is recovered from its pushforward to `ℝ≥0` under
+`Real.toNNReal` (`MeasureTheory.Measure.map_coe_map_toNNReal_of_ae_nonneg`), so integrals against
+the two measures agree (`MeasureTheory.integral_map_toNNReal_of_ae_nonneg`).
 
 This explicit reference measure is useful for intensities of temporal random measures,
 without installing a global `MeasureSpace ℝ≥0` instance. More generally, pulling any measure on
@@ -31,8 +35,10 @@ coordinate over that rectangle gives `t - s` times its integral over `A`
 
 Translations preserve the measure of every set (`TauCeti.nnvolume_image_const_add`).
 Translation by `s` maps `TauCeti.nnvolume` to its restriction to `[s, ∞)`
-(`TauCeti.map_const_add_nnvolume`), so `∫ f (u - s) du` over `(s, t]` is `∫ f r dr` over
-`(0, t - s]` (`TauCeti.setLIntegral_Ioc_comp_sub_right_nnvolume`).
+(`TauCeti.map_const_add_nnvolume`), so a property holds at `s + r` for almost every `r` exactly when
+it holds at almost every time of `[s, ∞)` (`TauCeti.ae_nnvolume_const_add_iff`), and
+`∫ f (u - s) du` over `(s, t]` is `∫ f r dr` over `(0, t - s]`
+(`TauCeti.setLIntegral_Ioc_comp_sub_right_nnvolume`).
 -/
 
 public section
@@ -52,6 +58,13 @@ theorem map_coe_nnreal_Iic_ne_top (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompa
   intro p hp
   exact ⟨bot_le, by exact_mod_cast hp.trans (Real.le_coe_toNNReal r)⟩
 
+/-- A measure on `ℝ` carried by `[0, ∞)` is unchanged by pushing it forward to `ℝ≥0` along
+`Real.toNNReal` and then back to `ℝ` along the inclusion. -/
+theorem map_coe_map_toNNReal_of_ae_nonneg {ν : Measure ℝ} (hν : ∀ᵐ x ∂ν, 0 ≤ x) :
+    (ν.map Real.toNNReal).map ((↑) : ℝ≥0 → ℝ) = ν := by
+  have h : ((↑) : ℝ≥0 → ℝ) ∘ Real.toNNReal =ᵐ[ν] id := hν.mono fun x hx ↦ Real.coe_toNNReal x hx
+  rw [map_map measurable_coe_nnreal_real measurable_real_toNNReal, map_congr h, map_id]
+
 /-- Pulling a measure on `ℝ` restricted to `(a, b]` back to `ℝ≥0` is the restriction of its
 pullback to `(a, b]`. -/
 theorem comap_coe_nnreal_restrict_Ioc (μ : Measure ℝ) (a b : ℝ≥0) :
@@ -62,6 +75,13 @@ theorem comap_coe_nnreal_restrict_Ioc (μ : Measure ℝ) (a b : ℝ≥0) :
   congr 1
 
 end MeasureTheory.Measure
+
+/-- For a measure carried by `Ici 0`, integrating a function on `ℝ` is unchanged by pushing
+the measure forward along `Real.toNNReal` and restricting the function to `ℝ≥0`. -/
+theorem MeasureTheory.integral_map_toNNReal_of_ae_nonneg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ν : Measure ℝ} (hν : ∀ᵐ x ∂ν, 0 ≤ x) (f : ℝ → E) :
+    ∫ x : ℝ≥0, f x ∂(ν.map Real.toNNReal) = ∫ x, f x ∂ν := by
+  rw [← NNReal.isClosedEmbedding_coe.integral_map f, Measure.map_coe_map_toNNReal_of_ae_nonneg hν]
 
 namespace TauCeti
 
@@ -166,12 +186,19 @@ theorem map_const_add_nnvolume (s : ℝ≥0) :
     refine ⟨(y - s : ℝ≥0), ?_, by rw [NNReal.coe_sub hsy, hyx, add_sub_cancel_left]⟩
     rwa [mem_preimage, add_tsub_cancel_of_le (mem_Ici.1 hsy)]
 
+/-- Translating the variable: a property holds at `s + r` for almost every `r` exactly when it holds
+at almost every time from `s` on. -/
+theorem ae_nnvolume_const_add_iff (s : ℝ≥0) {p : ℝ≥0 → Prop} :
+    (∀ᵐ r ∂nnvolume, p (s + r)) ↔ ∀ᵐ t ∂nnvolume, s ≤ t → p t := by
+  rw [← (NNReal.measurableEmbedding_const_add s).ae_map_iff, map_const_add_nnvolume,
+    ae_restrict_iff' measurableSet_Ici]
+  simp only [mem_Ici]
+
 /-- Translating the variable: the integral of `u ↦ f (u - s)` over `(s, t]` is that of `f` over
 `(0, t - s]`. For `t ≤ s` both integrals are `0`. -/
 theorem setLIntegral_Ioc_comp_sub_right_nnvolume (f : ℝ≥0 → ℝ≥0∞) (s t : ℝ≥0) :
     ∫⁻ u in Ioc s t, f (u - s) ∂nnvolume = ∫⁻ r in Ioc 0 (t - s), f r ∂nnvolume := by
-  have he : MeasurableEmbedding (s + ·) :=
-    (Isometry.of_dist_eq fun a b ↦ by simp [NNReal.dist_eq]).isClosedEmbedding.measurableEmbedding
+  have he := NNReal.measurableEmbedding_const_add s
   have hpre : (s + ·) ⁻¹' Ioc s t = Ioc 0 (t - s) := by
     ext r
     simp only [mem_preimage, mem_Ioc, lt_add_iff_pos_right]

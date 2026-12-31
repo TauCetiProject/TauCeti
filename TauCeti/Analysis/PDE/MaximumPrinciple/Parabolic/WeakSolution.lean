@@ -18,10 +18,13 @@ Let `Ω ⊆ ℝⁿ` be open and let
 
 `L(t) u = -∂ᵢ(aⁱʲ(t, ·) ∂ⱼu) + bⁱ(t, ·) ∂ᵢu + c(t, ·) u`
 
-have bounded measurable coefficients, uniformly elliptic for almost every `t`, under the standing
-hypotheses of the parabolic Dirichlet problem
-(`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`). A function
-`u ∈ L²(t₀, t₁; H¹₀(Ω))` whose image in `H⁻¹(Ω)` has a weak time derivative
+have, for almost every `t`, coefficients measurable on `Ω` with `a(t, ·)` uniformly elliptic in the
+almost-everywhere inverse-coercive sense (`TauCeti.PDE.IsUniformlyEllipticAE`) and `b(t, ·)`,
+`c(t, ·)` bounded almost everywhere on `Ω`, as in the uniqueness theorem for the parabolic
+Dirichlet problem (`TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`). No bound at
+every point of `Ω` is needed, so the coefficients may be any representatives of their classes in
+`L^∞`, and joint measurability in `(t, x)`, which existence of solutions uses, is not needed. A
+function `u ∈ L²(t₀, t₁; H¹₀(Ω))` whose image in `H⁻¹(Ω)` has a weak time derivative
 `u' ∈ L²(t₀, t₁; H⁻¹(Ω))` is a **weak subsolution** of `∂ₜu + L(t) u = f`, `u = 0` on
 `(t₀, t₁) × ∂Ω`, when
 
@@ -141,18 +144,13 @@ private theorem subtypeL_orthogonalProjectionOnto_posPartAbove_of_le {k : ℝ} (
 section StandingHypotheses
 
 variable [DecidableEq ι]
-  (ha : AEStronglyMeasurable (Function.uncurry a)
-    ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
-  (hb : AEStronglyMeasurable (Function.uncurry b)
-    ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
-  (hc : AEStronglyMeasurable (Function.uncurry c)
-    ((volume.restrict (Ioo t₀ t₁)).prod (mu.restrict Omega)))
+  (ha : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (a t) (mu.restrict Omega))
+  (hb : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (b t) (mu.restrict Omega))
+  (hc : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), AEStronglyMeasurable (c t) (mu.restrict Omega))
   (hell : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-    UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
-  (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-    ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b t x‖ ≤ beta)
-  (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁),
-    ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c t x‖ ≤ gamma)
+    IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) (a t) lam Lam)
+  (hb_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖b t x‖ ≤ beta)
+  (hc_bound : ∀ᵐ t ∂volume.restrict (Ioo t₀ t₁), ∀ᵐ x ∂mu.restrict Omega, ‖c t x‖ ≤ gamma)
 
 include ha hb hc hell hb_bound hc_bound
 
@@ -170,10 +168,10 @@ private theorem exists_ae_neg_mul_le_energyFormH1_posPart (ht : t₀ < t₁) :
             ‖W1p0.valueL (W1p0.posPart (by norm_num) v)‖ ^ 2 ≤
           A t v (W1p0.posPart (by norm_num) v) := by
   -- `have` then `obtain`: destructuring the application directly times out in elaboration.
-  have hA := exists_ae_apply_eq_energyFormH1_of_lt ht ha hb hc hell hb_bound hc_bound
+  have hA := exists_ae_apply_eq_energyFormH1_of_lt ht hell hb_bound hc_bound ha hb hc
   obtain ⟨hlam, -, A, hA_apply⟩ := hA
   refine ⟨A, hA_apply, ?_⟩
-  filter_upwards [hA_apply, ae_garding_energyFormH1 hb hc hell hb_bound hc_bound ha.prodMk_left]
+  filter_upwards [hA_apply, ae_garding_energyFormH1 hell hb_bound hc_bound ha hb hc]
     with t hAt hgt v
   -- `a_t(v, v⁺) = a_t(v⁺, v⁺)`, which Gårding's inequality bounds below.
   have hg := hgt (W1p0.posPart (by norm_num) v)
@@ -184,7 +182,7 @@ private theorem exists_ae_neg_mul_le_energyFormH1_posPart (ht : t₀ < t₁) :
   linarith
 
 /-- **The weak maximum principle for the parabolic Dirichlet problem.** Under the standing
-hypotheses on the coefficients of `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`,
+hypotheses on the coefficients of `TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`,
 let `u ∈ L²(t₀, t₁; H¹₀(Ω))` have weak time derivative `u' ∈ L²(t₀, t₁; H⁻¹(Ω))` and be a weak
 subsolution of `∂ₜu + L(t) u = 0`: `u'(t)(v) + a_t(u(t), v) ≤ 0` for every `v ∈ H¹₀(Ω)` with
 `v ≥ 0`, for almost every `t`. If the continuous `L²(Ω)`-valued representative `w` of `u` satisfies
@@ -214,7 +212,7 @@ theorem nonpos_of_hasWeakLineDerivOn_gelfandDual_energyFormH1 {u : ℝ → W1p0 
   exact hsubr v hv
 
 /-- **The weak comparison principle for the parabolic Dirichlet problem.** Under the standing
-hypotheses on the coefficients of `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`,
+hypotheses on the coefficients of `TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`,
 let `u₁, u₂ ∈ L²(t₀, t₁; H¹₀(Ω))` have weak time derivatives `u₁', u₂' ∈ L²(t₀, t₁; H⁻¹(Ω))`, with
 `u₁` a weak subsolution and `u₂` a weak supersolution of `∂ₜu + L(t) u = f`: for almost every `t`
 and every `v ∈ H¹₀(Ω)` with `v ≥ 0`,
@@ -285,16 +283,15 @@ private theorem ae_neg_mul_le_energyFormH1_posPartAbove
         energyFormH1 (a t) (b t) (c t) v
           ((w1p0Submodule mu Omega 2).toSubmodule.orthogonalProjectionOnto
             (W1p.posPartAbove (by norm_num) hk v) : W1p mu Omega 2) := by
-  filter_upwards [ha.prodMk_left, hb.prodMk_left, hc.prodMk_left, hell, hb_bound, hc_bound,
-    ae_memLp_energyIntegrand hb hc hell hb_bound hc_bound ha.prodMk_left, hc_nonneg]
+  filter_upwards [ha, hb, hc, hell, hb_bound, hc_bound,
+    ae_memLp_energyIntegrand_of_isUniformlyEllipticAE hell hb_bound hc_bound ha hb hc, hc_nonneg]
     with t hat hbt hct hellt hbt' hct' hint hcnt v hv
   rw [Submodule.subtypeL_apply] at hv
   rw [hv]
   -- `a_t((v - k)⁺, (v - k)⁺) ≤ a_t(v, (v - k)⁺)` since `c ≥ 0` and `k ≥ 0`, and Gårding's
   -- inequality on `H¹(Ω)` bounds the left side below.
   have hg := hellt.garding_energyFormH1_self_norm_of_norm_le hat hbt hct hbt'
-    (fun x hx => (hct' x hx).trans (le_abs_self _)) (W1p.posPartAbove (by norm_num) hk v)
-  simp only [Function.uncurry_apply_pair] at hg
+    (hct'.mono fun x hx => hx.trans (le_abs_self _)) (W1p.posPartAbove (by norm_num) hk v)
   have hle := energyFormH1_posPartAbove_self_le hint hcnt hk v
   have : 0 ≤ lam / 2 *
       ‖W1p.posPartAbove (mu := mu) (Omega := Omega) (p := 2) (by norm_num) hk v‖ ^ 2 :=
@@ -303,7 +300,7 @@ private theorem ae_neg_mul_le_energyFormH1_posPartAbove
 
 /-- **The weak maximum principle at a level `k ≥ 0` with nonzero lateral boundary values.** Under
 the standing hypotheses on the coefficients of
-`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover that `c ≥ 0`.
+`TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover that `c ≥ 0`.
 Let `u ∈ L²(t₀, t₁; H¹(Ω))` be such that its image in `H⁻¹(Ω)` has a weak time derivative
 `u' ∈ L²(t₀, t₁; H⁻¹(Ω))`, and let `u` be a weak subsolution of `∂ₜu + L(t) u = 0`:
 `u'(t)(v) + a_t(u(t), v) ≤ 0` for every `v ∈ H¹₀(Ω)` with `v ≥ 0`, for almost every `t`. Suppose
@@ -344,7 +341,7 @@ theorem ae_le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_posPartAbove_mem
 
 /-- **The weak minimum principle at a level `-k ≤ 0` with nonzero lateral boundary values.** Under
 the standing hypotheses on the coefficients of
-`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover that `c ≥ 0`.
+`TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover that `c ≥ 0`.
 Let `u ∈ L²(t₀, t₁; H¹(Ω))` be such that its image in `H⁻¹(Ω)` has a weak time derivative
 `u' ∈ L²(t₀, t₁; H⁻¹(Ω))`, and let `u` be a weak supersolution of `∂ₜu + L(t) u = 0`:
 `0 ≤ u'(t)(v) + a_t(u(t), v)` for every `v ∈ H¹₀(Ω)` with `v ≥ 0`, for almost every `t`. Suppose
@@ -387,7 +384,7 @@ theorem ae_neg_le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1_of_posPartAbove
 
 /-- **The weak maximum principle for the parabolic Dirichlet problem at a level `k ≥ 0`.** Under
 the standing hypotheses on the coefficients of
-`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover that `c ≥ 0`.
+`TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover that `c ≥ 0`.
 Let `u ∈ L²(t₀, t₁; H¹₀(Ω))` have weak time derivative `u' ∈ L²(t₀, t₁; H⁻¹(Ω))` and be a weak
 subsolution of `∂ₜu + L(t) u = 0`: `u'(t)(v) + a_t(u(t), v) ≤ 0` for every `v ∈ H¹₀(Ω)` with
 `v ≥ 0`, for almost every `t`. If the continuous `L²(Ω)`-valued representative `w` of `u` satisfies
@@ -419,7 +416,7 @@ theorem ae_le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
 
 /-- **The weak minimum principle for the parabolic Dirichlet problem at a level `-k ≤ 0`.** Under
 the standing hypotheses on the coefficients of
-`TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover that `c ≥ 0`.
+`TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover that `c ≥ 0`.
 Let `u ∈ L²(t₀, t₁; H¹₀(Ω))` have weak time derivative `u' ∈ L²(t₀, t₁; H⁻¹(Ω))` and be a weak
 supersolution of `∂ₜu + L(t) u = 0`: `0 ≤ u'(t)(v) + a_t(u(t), v)` for every `v ∈ H¹₀(Ω)` with
 `v ≥ 0`, for almost every `t`. If the continuous `L²(Ω)`-valued representative `w` of `u` satisfies
@@ -450,7 +447,7 @@ theorem ae_neg_le_of_hasWeakLineDerivOn_gelfandDual_energyFormH1
     (by simpa only [W1p0.valueL_apply] using hae) h₀ ht
 
 /-- **The `L^∞` bound for the parabolic Dirichlet problem.** Under the standing hypotheses on the
-coefficients of `TauCeti.PDE.exists_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover
+coefficients of `TauCeti.PDE.eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1`, suppose moreover
 that `c ≥ 0`. Let `u ∈ L²(t₀, t₁; H¹₀(Ω))` have weak time derivative
 `u' ∈ L²(t₀, t₁; H⁻¹(Ω))` and be a weak solution of `∂ₜu + L(t) u = 0`. If the continuous
 `L²(Ω)`-valued representative `w` of `u` satisfies `|w(t₀)| ≤ k` almost everywhere in `Ω`, then
