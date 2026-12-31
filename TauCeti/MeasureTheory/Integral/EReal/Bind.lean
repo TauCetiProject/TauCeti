@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Data.EReal.Operations
-import TauCeti.Data.EReal.PosNegPart
 
 /-!
 # Integrals of extended-real functions against a mixture of measures
@@ -81,7 +80,8 @@ theorem erealIntegral_bind_le_of_ae_le (hm : AEMeasurable m μ) (hf : AEMeasurab
       rw [erealIntegral_def] at ha
       refine (EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff
         (.inl (ne_top_of_le_ne_top hfin.ne hneg))).1 (ha.trans ?_)
-      rw [EReal.coe_toENNReal_sub_coe_toENNReal_neg]
+      -- `g a` is the integral of the constant `g a` against a point mass.
+      simpa [erealIntegral_def] using (erealIntegral_const (μ := Measure.dirac a) (g a)).ge
     _ = ∫⁻ a, (g a).toENNReal ∂μ + ∫⁻ a, ∫⁻ b, (-f b).toENNReal ∂m a ∂μ :=
       lintegral_add_right' _ hq
 
