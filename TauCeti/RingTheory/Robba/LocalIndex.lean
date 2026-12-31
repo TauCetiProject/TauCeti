@@ -262,16 +262,21 @@ variable (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I)
 /-- In the inverse coordinate the logarithm can be any `δ - L`. The constant contributes
 opposite terms to the two slots of the index. -/
 @[simp]
-theorem logIndex_logPullback_invert (δ : R) (F G : LaurentOn R I × R) :
-    logIndex R J (logPullback (invert h) (algebraMap R _ δ, -1) F)
-      (logPullback (invert h) (algebraMap R _ δ, -1) G) = -logIndex R I F G := by
-  rw [logIndex_logPullback_of_residue (D := monomial (-2) (-1)) _ _ (c := -1) _, neg_one_mul]
-  · intro f
+theorem logIndex_invert_add_const (δ : R) (f g : LaurentOn R I) (a b : R) :
+    logIndex R J (invert h f + algebraMap R _ a * algebraMap R _ δ, -a)
+        (invert h g + algebraMap R _ b * algebraMap R _ δ, -b) =
+      -logIndex R I (f, a) (g, b) := by
+  have hφ (w : LaurentOn R I) :
+      derivative R J (invert h w) = invert h (derivative R I w) * monomial (-2) (-1) := by
     rw [derivative_invert, mul_comm]
-  · rw [invert_monomial, IsConvolutionRing.monomial_mul_monomial]
+  have hΛ : logLaurentDerivative R J (algebraMap R _ δ, -1) =
+      invert h (monomial (-1) 1) * monomial (-2) (-1) := by
+    rw [invert_monomial, IsConvolutionRing.monomial_mul_monomial]
     simp [logLaurentDerivative_apply]
-  · intro w
+  have hres (w : LaurentOn R I) :
+      residue R J (invert h w * monomial (-2) (-1)) = -1 * residue R I w := by
     rw [mul_comm, residue_monomial_neg_two_mul_invert]
+  simpa using logIndex_logPullback_of_residue hφ hΛ hres (f, a) (g, b)
 
 /-- **The local index changes sign with the orientation**: under the inversion `t ↦ t⁻¹`, which
 reverses the orientation of the annulus and sends `f + a L` to `f(t⁻¹) - a L`, the local index is
@@ -279,7 +284,7 @@ negated. -/
 @[simp]
 theorem logIndex_invert (f g : LaurentOn R I) (a b : R) :
     logIndex R J (invert h f, -a) (invert h g, -b) = -logIndex R I (f, a) (g, b) := by
-  simpa [logPullback_apply] using logIndex_logPullback_invert h 0 (f, a) (g, b)
+  simpa using logIndex_invert_add_const h 0 f g a b
 
 end Ring
 

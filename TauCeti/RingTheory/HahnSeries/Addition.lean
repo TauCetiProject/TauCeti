@@ -40,6 +40,13 @@ theorem TauCeti.hahnSeries_single_smul {Γ R V : Type*} [PartialOrder Γ] [Zero 
 
 namespace HahnSeries
 
+/-- Evaluate the additive monomial map, in particular after simplifying
+`HahnSeries.single.linearMap`. -/
+@[simp]
+theorem single.addMonoidHom_apply {Γ R : Type*} [PartialOrder Γ] [AddMonoid R] (a : Γ) (r : R) :
+    single.addMonoidHom a r = single a r := by
+  simp [single.addMonoidHom]
+
 /-- Truncating below `c` leaves a monomial of exponent less than `c` unchanged. -/
 theorem truncLT_single_of_lt {Γ R : Type*} [PartialOrder Γ] [DecidableLT Γ] [Zero R] {c i : Γ}
     (h : i < c) (r : R) : truncLT c (single i r) = single i r := by
