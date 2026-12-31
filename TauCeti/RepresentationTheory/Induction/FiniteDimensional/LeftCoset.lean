@@ -29,7 +29,8 @@ left-coset coordinates `Representation.coindVEquivPi : coindV S.subtype ρ ≃�
 coinduction, with no finiteness assumption on `S`. In them `g` permutes the cosets by
 `q ↦ g⁻¹ • q` and acts blockwise by the right-coset factors
 (`Representation.coindVEquivPi_conj_coind`). An element of the normal core of `S` fixes every coset,
-so it acts diagonally (`Representation.coindVEquivPi_conj_coind_of_mem_normalCore`).
+so it acts diagonally (`Representation.coindVEquivPi_conj_coind_of_mem_normalCore`). The rank of the
+coinduced module is read off from these coordinates (`Representation.finrank_coindV`).
 
 ## References
 
@@ -167,6 +168,26 @@ moved by the right-coset factor of `x`. -/
 theorem coindVEquivPi_symm_apply (u : G ⧸ S → V) (x : G) :
     ((coindVEquivPi S ρ).symm u).val x = ρ (rightCosetFactor x) (u ((x⁻¹ : G) : G ⧸ S)) :=
   coindSubtypeEquivPi_symm_apply (Rep.of ρ) _ x
+
+/-- **The rank of a coinduced representation** on a free module is the index of the subgroup times
+the rank of the representation. Both sides are `0` when the index is infinite. -/
+@[simp]
+theorem finrank_coindV [Nontrivial k] [Module.Free k V] :
+    Module.finrank k (coindV S.subtype ρ) = S.index * Module.finrank k V := by
+  rw [(coindVEquivPi S ρ).finrank_eq, Subgroup.index_eq_card]
+  cases finite_or_infinite (G ⧸ S)
+  · have := Fintype.ofFinite (G ⧸ S)
+    simp [Module.finrank]
+  · rw [Nat.card_eq_zero_of_infinite, zero_mul]
+    cases subsingleton_or_nontrivial V
+    · exact Module.finrank_zero_of_subsingleton
+    -- The functions of finite support already have infinite rank.
+    refine Cardinal.toNat_apply_of_aleph0_le (le_trans ?_
+      (LinearMap.rank_le_of_injective (Finsupp.lcoeFun (R := k) (M := V)) DFunLike.coe_injective))
+    rw [rank_finsupp]
+    refine (Cardinal.aleph0_le_lift.2 (Cardinal.aleph0_le_mk (G ⧸ S))).trans
+      (Cardinal.le_mul_right ?_)
+    simpa using (Module.rank_pos_of_free (R := k) (M := V)).ne'
 
 /-- **Coinduction in coset coordinates.** In the coordinates `Representation.coindVEquivPi`, `g`
 permutes the cosets by `q ↦ g⁻¹ • q` and then acts on the coordinate at `q` by the right-coset

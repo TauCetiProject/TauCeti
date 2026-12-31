@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced
-import TauCeti.RepresentationTheory.FiniteIndex
+public import TauCeti.RepresentationTheory.FiniteIndex
 import TauCeti.RepresentationTheory.Induction.Basic
 
 /-!
@@ -43,6 +43,9 @@ map from `σ` to the restriction of `τ` arises in this way.
 * `Representation.IntertwiningMap.coindEvalOne_comp_coindLift` and
   `Representation.IntertwiningMap.coindLift_coindEvalOne_comp`: composition with evaluation at `1`
   is inverse to the lift.
+* `Representation.coindResEquiv_apply`,
+  `Representation.coindResEquiv_symm_apply_indCoindEquiv_mk`: the two directions of
+  `Representation.coindResEquiv` on the functions supported on one right coset of `S`.
 * `Representation.IntertwiningMap.ker_coindLift_le`: the kernel of the lift lies in the kernel
   of `f`.
 -/
@@ -170,27 +173,47 @@ noncomputable def coindResEquiv (ρ : Representation k S V) (τ : Representation
       right_inv f := IntertwiningMap.ext <| LinearMap.ext fun v ↦
         (IndV.lift_mk S.subtype _ _ 1 v).trans (by simp) }
 
+section Generators
+
+variable [DecidableRel (QuotientGroup.rightRel S)]
+
+/-- The map corresponding to `F` takes at `v` the value of `F` at the function supported on `S` with
+the value `v` at `1`, which is the image `indCoindEquiv ρ ⟦1 ⊗ v⟧` of a generator of the induced
+representation (`Representation.indCoindEquiv_mk_apply_of_mem`,
+`Representation.indCoindEquiv_mk_apply_of_notMem`). -/
+theorem coindResEquiv_apply (ρ : Representation k S V) (τ : Representation k G W)
+    (F : IntertwiningMap (ρ.coind S.subtype) τ) (v : V) :
+    coindResEquiv ρ τ F v = F (indCoindEquiv ρ (IndV.mk S.subtype ρ 1 v)) := by
+  cases Subsingleton.elim ‹DecidableRel (QuotientGroup.rightRel S)› (Classical.decRel _)
+  let _ := Classical.decRel (QuotientGroup.rightRel S)
+  exact Equiv.intertwiningMapCongr_apply (indCoindEquiv ρ).symm (Equiv.refl τ) F _
+
+/-- The map out of the coinduced representation corresponding to `f` sends the function
+`indCoindEquiv ρ ⟦g ⊗ v⟧`, which is supported on `S g` with the value `v` at `g`, to
+`τ g⁻¹ (f v)`. -/
+theorem coindResEquiv_symm_apply_indCoindEquiv_mk (ρ : Representation k S V)
+    (τ : Representation k G W) (f : IntertwiningMap ρ (τ.comp S.subtype)) (g : G) (v : V) :
+    (coindResEquiv ρ τ).symm f (indCoindEquiv ρ (IndV.mk S.subtype ρ g v)) = τ g⁻¹ (f v) := by
+  obtain ⟨F, rfl⟩ := (coindResEquiv ρ τ).surjective f
+  have h := (indCoindEquiv ρ).toIntertwiningMap.isIntertwining _ _ g⁻¹ (IndV.mk S.subtype ρ 1 v)
+  rw [ind_mk, one_mul, inv_inv] at h
+  rw [LinearEquiv.symm_apply_apply, coindResEquiv_apply, ← F.isIntertwining]
+  exact congrArg F h
+
+end Generators
+
 /-- The map corresponding to `F` takes at `f 1` the value `F f`, for a function `f` supported
 on `S`. -/
 theorem coindResEquiv_apply_eq (ρ : Representation k S V) (τ : Representation k G W)
     (F : IntertwiningMap (ρ.coind S.subtype) τ) {f : ρ.coindV S.subtype}
     (hf : ∀ x ∉ S, f.val x = 0) : coindResEquiv ρ τ F (f.val 1) = F f := by
   let _ := Classical.decRel (QuotientGroup.rightRel S)
-  -- Both sides are `F` at the image of the generator `⟦1 ⊗ f 1⟧` of the tensor model, the function
-  -- supported on `S` with the value `f 1` at `1`.
-  have hF : coindResEquiv ρ τ F (f.val 1) =
-      F (indCoindEquiv ρ (IndV.mk S.subtype ρ 1 (f.val 1))) :=
-    Equiv.intertwiningMapCongr_apply (indCoindEquiv ρ).symm (Equiv.refl τ) F _
-  rw [hF, indCoindEquiv_apply]
+  rw [coindResEquiv_apply]
   refine congrArg F (Subtype.ext (funext fun x ↦ ?_))
-  refine (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) (1 : G) (f.val 1)) x).trans ?_
   by_cases hx : x ∈ S
-  · have h := _root_.Rep.indToCoindAux_mul_snd (A := _root_.Rep.of ρ) (1 : G) 1 (f.val 1) ⟨x, hx⟩
-    rw [_root_.Rep.indToCoindAux_self, mul_one] at h
-    exact h.trans (by simpa using (f.property ⟨x, hx⟩ 1).symm)
-  · rw [hf x hx]
-    refine _root_.Rep.indToCoindAux_of_not_rel _ _ _ fun h ↦ hx ?_
-    simpa using QuotientGroup.rightRel_apply.1 h
+  · rw [indCoindEquiv_mk_apply_of_mem ρ (g := 1) (x := x) _ (by simpa using hx)]
+    simpa using (f.property ⟨x, hx⟩ 1).symm
+  · rw [indCoindEquiv_mk_apply_of_notMem ρ (g := 1) (x := x) _ (by simpa using hx), hf x hx]
 
 end FiniteIndex
 

@@ -61,6 +61,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
   subrepresentation.
 * `Representation.nonempty_equiv_ofLinearCharacter_iff`: the lines of two linear characters are
   equivalent exactly when the characters are equal.
+* `Representation.exists_equiv_ofLinearCharacter_of_finrank_eq_one`: a representation on a free
+  module of rank one is the line of a linear character.
 * `Representation.algebraMap_intertwiningMap_ofLinearCharacter_bijective`: the endomorphisms of
   the line of a linear character are the scalars.
 * `Representation.IsIrreducible.exists_linearCharacter_of_commute`: over an algebraically closed
@@ -257,6 +259,22 @@ theorem nonempty_equiv_ofLinearCharacter_iff [CommSemiring k] [Monoid G] (χ ψ 
   apply EquivLike.injective f
   rw [hlin (χ g : k), hlin (ψ g : k)]
   simpa [hlin (χ g : k)] using IntertwiningMap.isIntertwining _ _ f.toIntertwiningMap g 1
+
+/-- **A representation of a group on a free module of rank one is the line of a linear
+character.** -/
+theorem exists_equiv_ofLinearCharacter_of_finrank_eq_one [CommSemiring k]
+    [StrongRankCondition k] [Group G] {V : Type*} [AddCommMonoid V] [Module k V] [Module.Free k V]
+    (ρ : Representation k G V) (h : Module.finrank k V = 1) :
+    ∃ χ : G →* kˣ, Nonempty (ρ.Equiv (ofLinearCharacter χ)) := by
+  obtain ⟨e⟩ := Module.nonempty_linearEquiv_of_finrank_eq_one h
+  choose c hc using fun g ↦ (LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one h (ρ g)).exists
+  have hc1 (g : G) : e.symm (ρ g (e 1)) = c g := by simp [hc g]
+  let χ : G →* k :=
+    { toFun := c
+      map_one' := by simp [← hc1]
+      map_mul' g g' := by rw [← hc1, map_mul, hc g, hc g']; simp [mul_comm] }
+  exact ⟨χ.toHomUnits, ⟨.mk e.symm fun g ↦ LinearMap.ext fun a ↦ by
+    simp [hc g, χ]⟩⟩
 
 /-- The line of a character has scalar endomorphisms. -/
 theorem algebraMap_intertwiningMap_ofLinearCharacter_bijective [CommSemiring k] [Monoid G]

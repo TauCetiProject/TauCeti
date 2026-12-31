@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
-import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.SecondInequality
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange.Range
 import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Splitting
-import TauCeti.Topology.Algebra.Group.CharacterExtension
 
 /-!
 # Hilbert 90 for idele classes and Galois-invariant Hecke characters
@@ -20,17 +17,15 @@ Let `L/K` be a cyclic extension of number fields and `σ` a generator of its Gal
 `H¹(Gal(L/K), C_L) = 0`, an idele class of `L` has norm `1` in `C_K` exactly when it is `d / σ d`
 for an idele class `d` of `L`.
 
-For Hecke characters this describes the image of base change. The norm `C_L → C_K` of any finite
-extension is a closed map with open image, and `ℂˣ` is divisible, so a Hecke character `θ` of `L` is
-of the form `χ ∘ N_{L/K}` exactly when it is trivial on the idele classes of norm `1`. If `L/K` is
-cyclic, this says that `θ` is invariant under the Galois group.
+For Hecke characters this describes the image of base change. A Hecke character `θ` of `L` is of the
+form `χ ∘ N_{L/K}` exactly when it is trivial on the idele classes of norm `1`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_baseChange_iff`), and since `L/K` is cyclic
+this says that `θ` is invariant under the Galois group.
 
 ## Main results
 
 * `TauCeti.GlobalNumberFields.ideleClassNormMap_eq_one_iff_exists_div_smul`: Hilbert 90 for the
   idele classes of a cyclic extension.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_baseChange_iff`: a Hecke character is a base
-  change exactly when it is trivial on the kernel of the norm.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.mem_range_baseChange_iff_forall_apply_smul_eq`: for a
   cyclic extension, a Hecke character is a base change exactly when it is Galois-invariant.
 
@@ -64,18 +59,6 @@ theorem ideleClassNormMap_eq_one_iff_exists_div_smul [IsGalois K L] {σ : Gal(L/
     map_eq_one_iff _ (ideleClassExtension_injective K L)]
 
 namespace HeckeCharacter
-
-/-- **The image of base change of Hecke characters.** For an extension `L/K` of number fields, a
-Hecke character of `L` is of the form `χ ∘ N_{L/K}` exactly when it is trivial on the idele classes
-of norm `1`. -/
-theorem mem_range_baseChange_iff {θ : HeckeCharacter L} :
-    θ ∈ (baseChange L : HeckeCharacter K →* HeckeCharacter L).range ↔
-      ∀ c, ideleClassNormMap K L c = 1 → θ c = 1 := by
-  refine Iff.trans ?_ (ContinuousMonoidHom.exists_comp_eq_iff_ker_le_ker_of_isClosedMap
-    (H := IdeleClassGroup (𝓞 L) L) (G := IdeleClassGroup (𝓞 K) K) (ideleClassNormMap K L)
-    (isProperMap_ideleClassNormMap K L).isClosedMap (isOpen_range_ideleClassNormMap K L) θ)
-  exact MonoidHom.mem_range.trans <| exists_congr fun χ ↦ Eq.congr_left <|
-    ContinuousMonoidHom.ext fun c ↦ baseChange_apply χ c
 
 /-- **Descent of Galois-invariant Hecke characters.** For a cyclic extension `L/K` of number fields
 with generator `σ`, a Hecke character `θ` of `L` is of the form `χ ∘ N_{L/K}` exactly when

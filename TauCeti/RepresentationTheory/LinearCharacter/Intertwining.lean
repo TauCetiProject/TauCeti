@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace
-import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Intertwining maps between tensor products of lines
@@ -62,10 +61,6 @@ of `ρ`.
   `Representation.IntertwiningMap.apply_tmul_eq_zero_of_apply_eq_self` is its form on `v ⊗ w`.
 * `Representation.nontrivial_intertwiningMap_ofLinearCharacter_iff`: over a domain, there is a
   nonzero intertwining map between two lines exactly when their characters agree.
-* `Representation.exists_equiv_ofLinearCharacter_of_finrank_eq_one`: a representation on a free
-  module of rank one is the line of a linear character.
-* `Representation.isIrreducible_iff_of_finrank_le_three`: a representation of dimension `2` or `3`
-  is irreducible exactly when it has no nonzero intertwining map from or to a line.
 
 ## References
 
@@ -261,62 +256,5 @@ theorem nontrivial_intertwiningMap_ofLinearCharacter_iff [CommSemiring k] [IsCan
   rw [(intertwiningMapOfLinearCharacterEquiv χ (ofLinearCharacter ψ)).toEquiv.nontrivial_congr,
     Submodule.nontrivial_iff_ne_bot, ne_eq, weightSpace_ofLinearCharacter_eq_bot_iff, not_not,
     eq_comm]
-
-/-- **A representation of a group on a free module of rank one is the line of a linear
-character.** -/
-theorem exists_equiv_ofLinearCharacter_of_finrank_eq_one {k G V : Type*} [CommSemiring k]
-    [StrongRankCondition k] [Group G] [AddCommMonoid V] [Module k V] [Module.Free k V]
-    (ρ : Representation k G V) (h : finrank k V = 1) :
-    ∃ χ : G →* kˣ, Nonempty (ρ.Equiv (ofLinearCharacter χ)) := by
-  obtain ⟨e⟩ := nonempty_linearEquiv_of_finrank_eq_one h
-  choose c hc using fun g ↦ (LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one h (ρ g)).exists
-  have hc1 (g : G) : e.symm (ρ g (e 1)) = c g := by simp [hc g]
-  let χ : G →* k :=
-    { toFun := c
-      map_one' := by simp [← hc1]
-      map_mul' g g' := by rw [← hc1, map_mul, hc g, hc g']; simp [mul_comm] }
-  exact ⟨χ.toHomUnits, ⟨.mk e.symm fun g ↦ LinearMap.ext fun a ↦ by
-    simp [hc g, χ]⟩⟩
-
-section Field
-
-variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
-  {ρ : Representation k G V}
-
-/-- **Irreducibility in dimensions two and three.** A representation of dimension `2` or `3` is
-irreducible exactly when it has no nonzero intertwining map from a line and none to a line. Indeed a
-proper nonzero invariant subspace is then a line or has codimension one. -/
-theorem isIrreducible_iff_of_finrank_le_three (h1 : 1 < finrank k V) (h3 : finrank k V ≤ 3) :
-    ρ.IsIrreducible ↔ ∀ ψ : G →* kˣ, Subsingleton (IntertwiningMap (ofLinearCharacter ψ) ρ) ∧
-      Subsingleton (IntertwiningMap ρ (ofLinearCharacter ψ)) := by
-  have : Module.Finite k V := Module.finite_of_finrank_pos (by lia)
-  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := k) (by lia)
-  refine ⟨fun h ψ ↦ ⟨subsingleton_of_forall_eq 0 fun f ↦ of_not_not fun hf ↦ ?_,
-    subsingleton_of_forall_eq 0 fun f ↦ of_not_not fun hf ↦ ?_⟩, fun h ↦ ?_⟩
-  · obtain ⟨e⟩ := IsIrreducible.nonempty_equiv_of_ne_zero f hf
-    simp [← e.toLinearEquiv.finrank_eq] at h1
-  · obtain ⟨e⟩ := IsIrreducible.nonempty_equiv_of_ne_zero f hf
-    simp [e.toLinearEquiv.finrank_eq] at h1
-  refine ⟨fun σ ↦ or_iff_not_imp_left.2 fun hbot ↦ of_not_not fun htop ↦ ?_⟩
-  -- A proper nonzero invariant subspace of a space of dimension at most three is a line or has
-  -- codimension one.
-  have hpos : finrank k σ.toSubmodule ≠ 0 := fun h0 ↦
-    hbot (Subrepresentation.toSubmodule_injective (Submodule.finrank_eq_zero.1 h0))
-  have hlt : finrank k σ.toSubmodule < finrank k V := Submodule.finrank_lt fun h ↦
-    htop (Subrepresentation.toSubmodule_injective h)
-  have hadd := σ.toSubmodule.finrank_quotient_add_finrank
-  obtain h' | h' : finrank k σ.toSubmodule = 1 ∨ finrank k (V ⧸ σ.toSubmodule) = 1 := by lia
-  · obtain ⟨ψ, ⟨e⟩⟩ := exists_equiv_ofLinearCharacter_of_finrank_eq_one σ.toRepresentation h'
-    have := (h ψ).1
-    have h0 := DFunLike.congr_fun
-      (Subsingleton.elim (σ.subtype.comp e.symm.toIntertwiningMap) 0) 1
-    simp at h0
-  · obtain ⟨ψ, ⟨e⟩⟩ := exists_equiv_ofLinearCharacter_of_finrank_eq_one σ.quotient h'
-    have := (h ψ).2
-    obtain ⟨v, hv⟩ := (e.surjective.comp σ.mkQ_surjective) 1
-    have h0 := DFunLike.congr_fun (Subsingleton.elim (e.toIntertwiningMap.comp σ.mkQ) 0) v
-    exact one_ne_zero (α := k) (hv.symm.trans (by simpa using h0))
-
-end Field
 
 end Representation

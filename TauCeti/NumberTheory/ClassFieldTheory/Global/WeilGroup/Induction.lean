@@ -266,18 +266,31 @@ theorem transfer_relativeGlobalWeilSubgroupEquiv_symm (w : RelativeGlobalWeilGro
       (relativeGlobalWeilSubgroupEquiv K L).symm.toMulEquiv.toMonoidHom) w =
       ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w) := by
   refine ideleClassExtension_injective E L ?_
-  have h := DFunLike.congr_fun (GroupExtension.transfer_transfer_comp_symm
-    (M := IdeleClassGroup (𝓞 L) L) (S := relativeGlobalWeilExtension K L)
-    (T := relativeGlobalWeilExtension E L) (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv fun c ↦
-      (coe_relativeGlobalWeilSubgroupEquiv K L _).trans
-        (relativeGlobalWeilInclusion_inl K E L c)) w
-  rw [← ideleClassExtension_relativeGlobalWeilToIdeleClass] at h
-  refine (DFunLike.congr_fun (MonoidHom.transfer_comp (H := relativeGlobalWeilSubgroup K E L)
-    (A := IdeleClassGroup (𝓞 E) E) (B := IdeleClassGroup (𝓞 L) L) _
-      (ideleClassExtension E L)) w).symm.trans
-    (Eq.trans ?_ (h.trans (DFunLike.congr_fun (ideleClassExtension_comp K E L) _).symm))
-  refine congrArg (fun f ↦ MonoidHom.transfer f w) (MonoidHom.ext fun x ↦ ?_)
-  exact ideleClassExtension_relativeGlobalWeilToIdeleClass _
+  -- In `C_L`, the class of an element of `W_{L/E}` is its transfer.
+  have hcomp : (ideleClassExtension E L).comp
+        ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
+          (relativeGlobalWeilSubgroupEquiv K L).symm.toMulEquiv.toMonoidHom) =
+      ((relativeGlobalWeilExtension E L).transfer (M := IdeleClassGroup (𝓞 L) L)).comp
+        (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom :=
+    MonoidHom.ext fun x ↦ ideleClassExtension_relativeGlobalWeilToIdeleClass _
+  have hinl (c : IdeleClassGroup (𝓞 L) L) :
+      (relativeGlobalWeilSubgroupEquiv K L ((relativeGlobalWeilExtension E L).inl c) :
+        RelativeGlobalWeilGroup K L) = (relativeGlobalWeilExtension K L).inl c :=
+    (coe_relativeGlobalWeilSubgroupEquiv K L _).trans (relativeGlobalWeilInclusion_inl K E L c)
+  calc ideleClassExtension E L (MonoidHom.transfer _ w)
+      = MonoidHom.transfer ((ideleClassExtension E L).comp _) w :=
+        (DFunLike.congr_fun (MonoidHom.transfer_comp (A := IdeleClassGroup (𝓞 E) E)
+          (B := IdeleClassGroup (𝓞 L) L) _ (ideleClassExtension E L)) w).symm
+    _ = MonoidHom.transfer (((relativeGlobalWeilExtension E L).transfer
+          (M := IdeleClassGroup (𝓞 L) L)).comp
+            (relativeGlobalWeilSubgroupEquiv K L).toMulEquiv.symm.toMonoidHom) w := by rw [hcomp]
+    _ = (relativeGlobalWeilExtension K L).transfer (M := IdeleClassGroup (𝓞 L) L) w :=
+        DFunLike.congr_fun (GroupExtension.transfer_transfer_comp_symm _ hinl) w
+    _ = ideleClassExtension K L (relativeGlobalWeilToIdeleClass K L w) :=
+        (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm
+    _ = ideleClassExtension E L
+          (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) :=
+        (DFunLike.congr_fun (ideleClassExtension_comp K E L) _).symm
 
 /-- **The determinant of an induced representation.** At `w ∈ W_{L/K}` with idele class `c ∈ C_K`,
 the determinant of `Ind(θ)` is the sign of the permutation of `W_{L/K} ⧸ W_{L/E}` given by `w`,
@@ -289,14 +302,21 @@ theorem det_relativeGlobalWeilInd_apply (θ : IdeleClassGroup (𝓞 E) E →ₜ*
           ((relativeGlobalWeilSubgroup K E L).quotientSign w) *
         θ (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) := by
   nontriviality A
+  have h : MonoidHom.transfer
+        (relativeGlobalWeilSubgroupCharacter K L θ : relativeGlobalWeilSubgroup K E L →* Aˣ) w =
+      θ (ideleClassExtension K E (relativeGlobalWeilToIdeleClass K L w)) :=
+    calc _ = MonoidHom.transfer (θ.toMonoidHom.comp
+            ((relativeGlobalWeilToIdeleClass E L).toMonoidHom.comp
+              (relativeGlobalWeilSubgroupEquiv K L).symm.toMulEquiv.toMonoidHom)) w :=
+          congrArg (MonoidHom.transfer · w) <|
+            MonoidHom.ext fun x ↦ relativeGlobalWeilHomEquiv_apply θ _
+      _ = θ (MonoidHom.transfer _ w) :=
+          DFunLike.congr_fun
+            (MonoidHom.transfer_comp (A := IdeleClassGroup (𝓞 E) E) _ θ.toMonoidHom) w
+      _ = _ := congrArg θ (transfer_relativeGlobalWeilSubgroupEquiv_symm w)
   rw [relativeGlobalWeilInd, ContinuousRep.det_ind _ (isOpen_relativeGlobalWeilSubgroup K E L),
-    finrank_self, ContinuousRep.det_ofCharacter, ← transfer_relativeGlobalWeilSubgroupEquiv_symm]
-  simp only [mul_apply, pow_apply, pow_one]
-  refine congrArg (_ * ·) (Eq.trans (congrArg (fun φ ↦ MonoidHom.transfer φ w)
-    (MonoidHom.ext fun x ↦ ?_)) (DFunLike.congr_fun (MonoidHom.transfer_comp
-      (H := relativeGlobalWeilSubgroup K E L) (A := IdeleClassGroup (𝓞 E) E) (B := Aˣ) _
-      θ.toMonoidHom) w))
-  exact relativeGlobalWeilHomEquiv_apply θ _
+    finrank_self, ContinuousRep.det_ofCharacter, mul_apply, h, pow_apply, pow_one,
+    MonoidHom.comp_apply]
 
 end Induction
 

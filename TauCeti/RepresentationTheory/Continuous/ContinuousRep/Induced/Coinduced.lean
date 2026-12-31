@@ -109,6 +109,13 @@ theorem indEquivCoind_apply_val (σ : ContinuousRep H A U) (hH : IsOpen (H : Set
     (f : indV H σ) (x : Γ) : (indEquivCoind σ hH f).val x = (f : C(Γ, U)) x :=
   indVLinearEquivCoindV_apply_coe σ hH f x
 
+/-- The inverse of `TauCeti.ContinuousRep.indEquivCoind` keeps the function. -/
+@[simp]
+theorem indEquivCoind_symm_apply_coe (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+    (f : Representation.coindV H.subtype σ.toRepresentation) (x : Γ) :
+    (((indEquivCoind σ hH).symm f : indV H σ) : C(Γ, U)) x = f.val x :=
+  indVLinearEquivCoindV_symm_apply_coe σ hH f x
+
 section Character
 
 variable {k : Type*} [Field k] [TopologicalSpace k] [IsTopologicalRing k]

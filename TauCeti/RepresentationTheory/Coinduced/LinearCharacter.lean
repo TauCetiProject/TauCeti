@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Coinduced
 import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
+import TauCeti.RepresentationTheory.Irreducible.LowDimension
 import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 
 /-!
@@ -45,39 +46,25 @@ open Module
 
 namespace Representation
 
-section CommRing
-
-variable {k G H : Type*} [CommRing k]
-
 /-- **Lines in a coinduced line.** There is a nonzero intertwining map from the line of `ψ` to the
 representation coinduced along `φ` from the line of `χ` exactly when `ψ ∘ φ = χ`. -/
-theorem nontrivial_intertwiningMap_ofLinearCharacter_coind_iff [IsDomain k] [Monoid G] [Monoid H]
-    {φ : H →* G} {χ : H →* kˣ} {ψ : G →* kˣ} :
+theorem nontrivial_intertwiningMap_ofLinearCharacter_coind_iff {k G H : Type*} [CommSemiring k]
+    [IsCancelMulZero k] [Nontrivial k] [Monoid G] [Monoid H] {φ : H →* G} {χ : H →* kˣ}
+    {ψ : G →* kˣ} :
     Nontrivial (IntertwiningMap (ofLinearCharacter ψ) ((ofLinearCharacter χ).coind φ)) ↔
       ψ.comp φ = χ := by
   rw [← (coindLiftEquiv φ (ofLinearCharacter ψ) (ofLinearCharacter χ)).toEquiv.nontrivial_congr,
     ofLinearCharacter_comp, nontrivial_intertwiningMap_ofLinearCharacter_iff]
 
-variable [Group G] {S : Subgroup G} [S.FiniteIndex] {χ : S →* kˣ}
-
 /-- **Lines that are quotients of a coinduced line.** For a subgroup `S` of finite index, there is a
 nonzero intertwining map from the representation coinduced from the line of `χ` to the line of `ψ`
 exactly when `ψ` restricts to `χ` on `S`. -/
-theorem nontrivial_intertwiningMap_coind_ofLinearCharacter_iff [IsDomain k] {ψ : G →* kˣ} :
+theorem nontrivial_intertwiningMap_coind_ofLinearCharacter_iff {k G : Type*} [CommRing k]
+    [IsDomain k] [Group G] {S : Subgroup G} [S.FiniteIndex] {χ : S →* kˣ} {ψ : G →* kˣ} :
     Nontrivial (IntertwiningMap ((ofLinearCharacter χ).coind S.subtype) (ofLinearCharacter ψ)) ↔
       ψ.comp S.subtype = χ := by
   rw [(coindResEquiv (ofLinearCharacter χ) (ofLinearCharacter ψ)).toEquiv.nontrivial_congr,
     ofLinearCharacter_comp, nontrivial_intertwiningMap_ofLinearCharacter_iff, eq_comm]
-
-variable (χ) in
-/-- The representation coinduced from a line of a subgroup of finite index has rank the index. -/
-theorem finrank_coindV_ofLinearCharacter [Nontrivial k] :
-    finrank k ((ofLinearCharacter χ).coindV S.subtype) = S.index := by
-  have := S.fintypeQuotientOfFiniteIndex
-  rw [(coindVEquivPi S (ofLinearCharacter χ)).finrank_eq]
-  simp [Subgroup.index_eq_card, Nat.card_eq_fintype_card]
-
-end CommRing
 
 /-- **Irreducibility of a representation induced from a character of a subgroup of index two or
 three.** It is irreducible exactly when the character does not extend to the whole group. The
@@ -87,8 +74,8 @@ theorem isIrreducible_coind_ofLinearCharacter_iff {k G : Type*} [Field k] [Group
     ((ofLinearCharacter χ).coind S.subtype).IsIrreducible ↔
       ∀ ψ : G →* kˣ, ψ.comp S.subtype ≠ χ := by
   have : S.FiniteIndex := ⟨by lia⟩
-  rw [isIrreducible_iff_of_finrank_le_three (by rw [finrank_coindV_ofLinearCharacter χ]; lia)
-    (by rw [finrank_coindV_ofLinearCharacter χ]; lia)]
+  rw [isIrreducible_iff_of_finrank_le_three (by rw [finrank_coindV, finrank_self]; lia)
+    (by rw [finrank_coindV, finrank_self]; lia)]
   simp only [← not_nontrivial_iff_subsingleton,
     nontrivial_intertwiningMap_ofLinearCharacter_coind_iff,
     nontrivial_intertwiningMap_coind_ofLinearCharacter_iff, and_self, ne_eq]

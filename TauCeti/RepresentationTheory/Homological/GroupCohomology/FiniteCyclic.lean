@@ -979,7 +979,9 @@ namespace Rep.FiniteCyclicGroup
 
 /-- **Hilbert 90 for a cyclic group with vanishing `H¹`.** Let a finite cyclic group `G` with
 generator `g` act on a commutative group `M` with `H¹(G, M) = 0`. The product of the conjugates of
-`x : M` is `1` exactly when `x = y / g • y` for some `y`. -/
+`x : M` is `1` exactly when `x = y / g • y` for some `y`. The proof generalises that of Mathlib's
+`groupCohomology.Hilbert90.exists_div_of_norm_eq_one`, which is the case of the units of a cyclic
+extension of fields. -/
 theorem prod_smul_eq_one_iff_exists_div_smul {G M : Type} [Group G] [Fintype G] [CommGroup M]
     [MulDistribMulAction G M] [Subsingleton (groupCohomology (Rep.ofMulDistribMulAction G M) 1)]
     {g : G} (hg : ∀ h, h ∈ Subgroup.zpowers g) {x : M} :
@@ -988,18 +990,28 @@ theorem prod_smul_eq_one_iff_exists_div_smul {G M : Type} [Group G] [Fintype G] 
   refine ⟨fun hx ↦ ?_, ?_⟩
   · let : IsCyclic G := ⟨⟨g, hg⟩⟩
     let := IsCyclic.commGroup (α := G)
-    let A := Rep.ofMulDistribMulAction G M
-    let a : A := Rep.toAdditive.symm (Additive.ofMul x)
-    have ha : A.norm.asHom.hom a = 0 := by
-      rw [Rep.norm_apply]
-      exact (Representation.norm_ofMulDistribMulAction_eq (Additive.ofMul x)).trans hx
-    obtain ⟨b, hb⟩ :=
-      (groupCohomologyπOdd_eq_zero_iff A g hg 1 odd_one ⟨a, ha⟩).mp (Subsingleton.elim _ _)
-    -- Read the additive coboundary `g b - b` in the multiplicative group `M`.
-    have hb' : A.ρ g b - b = a := hb
+    let a : Rep.ofMulDistribMulAction G M := Rep.toAdditive.symm (Additive.ofMul x)
+    -- `Rep.toAdditive` reads the additive module of the representation in the group `M`.
+    have hact (h : G) (c : Rep.ofMulDistribMulAction G M) :
+        (Rep.toAdditive ((Rep.ofMulDistribMulAction G M).ρ h c)).toMul =
+          h • (Rep.toAdditive c).toMul :=
+      congrArg Additive.toMul (Rep.ofMulDistribMulAction_ρ_apply_apply h (Rep.toAdditive c))
+    have ha : (Rep.ofMulDistribMulAction G M).norm.asHom.hom a = 0 := by
+      apply Rep.toAdditive.injective
+      apply Additive.toMul.injective
+      rw [Rep.norm_apply, Representation.norm, LinearMap.sum_apply, map_sum, toMul_sum, map_zero,
+        toMul_zero]
+      simpa only [hact, a, AddEquiv.apply_symm_apply, toMul_ofMul] using hx
+    obtain ⟨b, hb⟩ := (groupCohomologyπOdd_eq_zero_iff (Rep.ofMulDistribMulAction G M) g hg 1
+      odd_one ⟨a, ha⟩).mp (Subsingleton.elim _ _)
+    have hb' : (Rep.ofMulDistribMulAction G M).ρ g b - b = a := by
+      simpa only [Rep.sub_hom, Rep.hom_id, Representation.IntertwiningMap.sub_toLinearMap,
+        Representation.IntertwiningMap.toLinearMap_id, LinearMap.sub_apply,
+        Representation.IntertwiningMap.coe_toLinearMap, Rep.applyAsHom_apply,
+        LinearMap.id_coe, id_eq] using hb
     refine ⟨(Rep.toAdditive b).toMul⁻¹, ?_⟩
-    rw [smul_inv', inv_div_inv]
-    exact congrArg (fun c : A ↦ (Rep.toAdditive c).toMul) hb'
+    rw [smul_inv', inv_div_inv, ← hact, ← toMul_sub, ← map_sub, hb', AddEquiv.apply_symm_apply,
+      toMul_ofMul]
   · rintro ⟨y, rfl⟩
     simp only [smul_div', Finset.prod_div_distrib, smul_smul]
     rw [div_eq_one]
