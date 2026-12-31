@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Rotation
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Stabilizer
-public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Translation
+public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Translation.Basic
 
 /-!
 # The translation group of a square-zero cycle
@@ -15,17 +15,18 @@ public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Translation
 Let `C : SquareZeroCycle L n` have components `D_i`, null class `δ = ∑ i, D_i`, cycle lattice
 `M = ∑ ℤ D_i`, cycle orthogonal `K = M^⊥`, isotropic quotient `E = δ^⊥ / ℤδ`, projected cycle
 `Mbar = M / ℤδ ⊆ E`, and `R = K / ℤδ ⊆ E`. The translation group `𝒯` consists of the
-isometries rotating the components that act trivially on `R`, that is, move every vector
-of `K` by a multiple of `δ`. When `L` is nondegenerate, each `g ∈ 𝒯` has a translation
-functional `Λ(g) ∈ R^*` with `g(κ) = κ + Λ(g)(κbar) δ` on `K`.
+isometries rotating the components that move every vector of `K` by a multiple of `δ`. When
+`L` is nondegenerate, these are the rotations acting trivially on `R`, and each `g ∈ 𝒯` has a
+translation functional `Λ(g) ∈ R^*` with `g(κ) = κ + Λ(g)(κbar) δ` on `K`.
 
 The pair `(Λ(g), rot(g))` determines `g`. When `δ` has a partner `e` with `e · δ = 1` and `E`
 is even, the possible pairs are exactly the values of `w ↦ (-(w · -)|_R, c(w))` on `E`, where
 `c` is the weighted pairing. Since the kernel of this map is `Mbar`, the translation group is
 isomorphic to `E / Mbar ≅ δ^⊥ / M`. It is abelian, and every functional on `R` is a translation
-functional when `L` is unimodular. The translations fixing every component have functionals
-exactly `b(R)`, where `b(η)(κ) = -(η · κ)`. The isometries acting trivially on `K` are the
-translations with `Λ(g) = 0`, so they form a cyclic group of order the saturation index `s`.
+functional when `L` is unimodular and `E` is even. The translations fixing every component
+have functionals exactly `b(R)`, where `b(η)(κ) = -(η · κ)`. The isometries acting trivially
+on `K` are the translations with `Λ(g) = 0`, so they form a cyclic group of order the
+saturation index `s`.
 
 These are the lattice statements behind the translations `a ↦ a · φ(δ)^λ`, `λ ∈ R^*`, of the
 periods of a cycle pair with `D² = 0`: by
@@ -34,7 +35,8 @@ periods of a cycle pair with `D² = 0`: by
 
 ## Main definitions
 
-* `SquareZeroCycle.translationSubgroup`: the subgroup `𝒯` of rotations acting trivially on `R`.
+* `SquareZeroCycle.translationSubgroup`: the subgroup `𝒯` of rotations moving every vector of
+  `K` by a multiple of `δ`; for nondegenerate `L`, the rotations acting trivially on `R`.
 * `SquareZeroCycle.translationHom`: the translation functional `Λ : 𝒯 → R^*`.
 * `SquareZeroCycle.translationSubgroupEquiv`: the isomorphism `𝒯 ≅ δ^⊥ / M`, sending `g` to the
   class of the displacement `g(e) - e` of any vector with `e · δ = 1`.
@@ -45,7 +47,7 @@ periods of a cycle pair with `D² = 0`: by
   injective, so `𝒯` is abelian.
 * `SquareZeroCycle.exists_translationHom_eq_and_rotationHom_eq_iff`: its image is the image of
   `E` under `w ↦ (-(w · -)|_R, c(w))`.
-* `SquareZeroCycle.translationHom_surjective`: `Λ(𝒯) = R^*` for unimodular `L`.
+* `SquareZeroCycle.translationHom_surjective`: `Λ(𝒯) = R^*` for unimodular `L` with `E` even.
 * `SquareZeroCycle.exists_translationHom_eq_and_rotationHom_eq_one_iff`: the translations fixing
   every component have functionals `b(R)`.
 * `SquareZeroCycle.natCard_ker_cycleOrthogonalRestrictHom`: the isometries rotating the
@@ -73,7 +75,8 @@ local notation "P" => L.integralForm.orthogonal (ℤ ∙ C.nullClass)
 
 /-- The translation group `𝒯`: isometries rotating the components that move every vector of
 the cycle orthogonal `K` by a multiple of the null class. For nondegenerate `L` these are the
-rotations acting trivially on `R = K / ℤδ`, by `mem_translationSubgroup_iff_forall_proj_eq`. -/
+rotations acting trivially on `R = K / ℤδ`, by
+`mem_translationSubgroup_iff_forall_cycleOrthogonalProj_eq`. -/
 def translationSubgroup : Subgroup C.rotationStabilizer where
   carrier := {g | ∀ x ∈ C.cycleOrthogonal, g.val.carrierEquiv x - x ∈ ℤ ∙ C.nullClass}
   one_mem' x _ := by
@@ -145,22 +148,14 @@ private theorem ker_cycleOrthogonalProj_le_ker_displacementCoeff (g : C.translat
 /-- The translation functional before bundling. -/
 private noncomputable def translationFun (g : C.translationSubgroup) :
     Module.Dual ℤ C.isotropicQuotientOrthogonal :=
-  (LinearMap.ker C.cycleOrthogonalProj).liftQ (C.displacementCoeff g)
-      (C.ker_cycleOrthogonalProj_le_ker_displacementCoeff g) ∘ₗ
-    (C.cycleOrthogonalProj.quotKerEquivOfSurjective
-      C.cycleOrthogonalProj_surjective).symm.toLinearMap
-
-private theorem translationFun_apply (g : C.translationSubgroup) (x : C.cycleOrthogonal) :
-    C.translationFun g (C.cycleOrthogonalProj x) = C.displacementCoeff g x := by
-  unfold translationFun
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearMap.quotKerEquivOfSurjective_symm_apply]
-  exact liftQ_apply _ _ x
+  C.cycleOrthogonalProj.liftOfSurjective C.cycleOrthogonalProj_surjective
+    ⟨C.displacementCoeff g, C.ker_cycleOrthogonalProj_le_ker_displacementCoeff g⟩
 
 private theorem carrierEquiv_eq_add_translationFun_smul (g : C.translationSubgroup)
     (x : C.cycleOrthogonal) :
     g.val.val.carrierEquiv x = x + C.translationFun g (C.cycleOrthogonalProj x) • C.nullClass := by
-  rw [C.translationFun_apply, C.displacementCoeff_smul, add_sub_cancel]
+  unfold translationFun
+  rw [LinearMap.equivOfSurjective_apply, C.displacementCoeff_smul, add_sub_cancel]
 
 /-- The translation functional `Λ : 𝒯 → R^*`, defined by `g(κ) = κ + Λ(g)(κbar) δ` on `K`. -/
 noncomputable def translationHom :
@@ -207,7 +202,7 @@ theorem translationHom_eq_ofAdd_iff (g : C.translationSubgroup)
 
 /-- For nondegenerate `L`, the translations are the rotations acting trivially on
 `R = K / ℤδ`. -/
-theorem mem_translationSubgroup_iff_forall_proj_eq (g : C.rotationStabilizer) :
+theorem mem_translationSubgroup_iff_forall_cycleOrthogonalProj_eq (g : C.rotationStabilizer) :
     g ∈ C.translationSubgroup ↔ ∀ x : C.cycleOrthogonal,
       C.cycleOrthogonalProj
           ⟨g.val.carrierEquiv x, C.carrierEquiv_mem_cycleOrthogonal g x.property⟩ =
