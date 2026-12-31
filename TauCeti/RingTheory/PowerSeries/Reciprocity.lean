@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
@@ -28,9 +28,10 @@ proves the form with denominators cleared, over every ring: if `Q * F` is the po
 the product of the reflection `x ^ d Q(1/x)` and `G` is the negative of the reflection
 `x ^ d P(1/x)`. The reflection of a polynomial at `d` is `Polynomial.reflect d`.
 
-For `Q = (1 - X) ^ (p + 1)` the recurrence says that the forward difference of order `p + 1` of `f`
-vanishes. This holds for the values of a polynomial of degree at most `p`, and the reciprocity
-computes the generating function of its values at the negative integers.
+For `Q = (1 - X ^ N) ^ k` the recurrence says that the forward difference with step `N` of order `k`
+of `f` vanishes. For `N = 1` and `k = p + 1` this holds for the values of a polynomial of degree at
+most `p`, and the reciprocity computes the generating function of its values at the negative
+integers.
 
 ## Main definitions
 
@@ -41,8 +42,9 @@ computes the generating function of its values at the negative integers.
 * `TauCeti.coe_reflect_mul_negSeries`: Popoviciu's reciprocity, with denominators cleared.
   `TauCeti.exists_coe_mul_mk_eq_and_coe_reflect_mul_negSeries_eq`: the polynomial `P` exists, with
   degree less than `d`.
-* `TauCeti.one_sub_X_pow_mul_negSeries`: the case of functions on `ℤ` with vanishing forward
-  difference of order `p + 1`.
+* `TauCeti.one_sub_X_pow_pow_mul_negSeries`: the case of functions on `ℤ` with vanishing forward
+  difference with step `N` of order `k`; `TauCeti.one_sub_X_pow_mul_negSeries` is the form for step
+  `1` and order `p + 1`.
 * `TauCeti.one_sub_X_pow_mul_negSeries_eval`: the case of polynomials.
 
 ## References
@@ -199,26 +201,39 @@ theorem exists_coe_mul_mk_eq_and_coe_reflect_mul_negSeries_eq {Q : R[X]} {d : �
   exact ⟨P, hPd, hP, coe_reflect_mul_negSeries hQ hf hP⟩
 
 /-- **Reciprocity for vanishing differences**. Let `f` be a function on `ℤ` whose forward difference
-of order `p + 1` vanishes. If `(1 - X) ^ (p + 1) * ∑_{n ≥ 0} f(n) Xⁿ` is the polynomial `P`, then
-`(1 - X) ^ (p + 1) * ∑_{n ≥ 1} f(-n) Xⁿ` is `(-1) ^ p * X` times the reflection
+of order `k` with step `N` vanishes. If `(1 - X ^ N) ^ k * ∑_{n ≥ 0} f(n) Xⁿ` is the polynomial `P`,
+then `(1 - X ^ N) ^ k * ∑_{n ≥ 1} f(-n) Xⁿ` is `(-1) ^ (k + 1)` times the reflection
+`x ^ (N * k) P(1/x)`. -/
+theorem one_sub_X_pow_pow_mul_negSeries {N k : ℕ} {f : ℤ → R} (hf : Δ_[(N : ℤ)]^[k] f = 0)
+    {P : R[X]} (hP : (1 - X ^ N : R⟦X⟧) ^ k * mk (fun n : ℕ ↦ f n) = P) :
+    (1 - X ^ N : R⟦X⟧) ^ k * negSeries f = (-1) ^ (k + 1) * (P.reflect (N * k) : R⟦X⟧) := by
+  have hreflect : (((1 - Polynomial.X ^ N : R[X]) ^ k).reflect (N * k) : R⟦X⟧) =
+      (-1) ^ k * (1 - X ^ N) ^ k := by
+    rw [Polynomial.reflect_one_sub_X_pow_pow, ← neg_sub, neg_pow, Polynomial.coe_mul,
+      Polynomial.coe_one_sub_X_pow_pow]
+    simp [← Polynomial.coeToPowerSeries.ringHom_apply]
+  have key := coe_reflect_mul_negSeries (Q := (1 - Polynomial.X ^ N) ^ k) (P := P) (f := f)
+    (d := N * k) (Polynomial.natDegree_one_sub_X_pow_pow_le N k)
+    (fun n ↦ by rw [sum_coeff_one_sub_X_pow_pow_mul_eq_fwdDiff_iter_int, hf, Pi.zero_apply])
+    (by rw [Polynomial.coe_one_sub_X_pow_pow, hP])
+  rw [hreflect] at key
+  obtain h | h := neg_one_pow_eq_or R⟦X⟧ k <;> simpa [pow_succ (-1 : R⟦X⟧), h] using key
+
+/-- **Reciprocity for vanishing differences** with step `1`. Let `f` be a function on `ℤ` whose
+forward difference of order `p + 1` vanishes. If `(1 - X) ^ (p + 1) * ∑_{n ≥ 0} f(n) Xⁿ` is the
+polynomial `P`, then `(1 - X) ^ (p + 1) * ∑_{n ≥ 1} f(-n) Xⁿ` is `(-1) ^ p * X` times the reflection
 `x ^ p P(1/x)`. -/
 theorem one_sub_X_pow_mul_negSeries {p : ℕ} {f : ℤ → R} (hf : Δ_[1]^[p + 1] f = 0) {P : R[X]}
     (hP : (1 - X : R⟦X⟧) ^ (p + 1) * mk (fun n : ℕ ↦ f n) = P) :
     (1 - X : R⟦X⟧) ^ (p + 1) * negSeries f = (-1) ^ p * X * (P.reflect p : R⟦X⟧) := by
   have hPp : P.natDegree ≤ p := (natDegree_le_iff_of_one_sub_X_pow_mul_mk_eq hP).2 fun n ↦ by
-    simpa [hf] using fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom ℤ) f 1 (p + 1) n
-  have hQ : (((1 - Polynomial.X : R[X]) ^ (p + 1)).reflect (p + 1) : R⟦X⟧) =
-      (-1) ^ (p + 1) * (1 - X) ^ (p + 1) := by
-    rw [Polynomial.reflect_one_sub_X_pow, ← neg_sub, neg_pow, Polynomial.coe_mul,
-      Polynomial.coe_one_sub_X_pow]
-    simp [← Polynomial.coeToPowerSeries.ringHom_apply]
-  have key := coe_reflect_mul_negSeries (Q := (1 - Polynomial.X) ^ (p + 1)) (P := P) (f := f)
-    (d := p + 1) (by compute_degree)
-    (fun n ↦ by rw [sum_coeff_one_sub_X_pow_mul_eq_fwdDiff_iter_int, hf, Pi.zero_apply])
-    (by rw [Polynomial.coe_one_sub_X_pow, hP])
-  rw [hQ, Polynomial.reflect_add_eq_mul_X_pow hPp, pow_one,
-    Polynomial.coe_mul, Polynomial.coe_X, ← X_mul] at key
-  obtain h | h := neg_one_pow_eq_or R⟦X⟧ p <;> simpa [pow_succ (-1 : R⟦X⟧), h] using key
+    simpa [hf] using fwdDiff_iter_comp_natCast f 1 (p + 1) n
+  have key := one_sub_X_pow_pow_mul_negSeries (N := 1) (k := p + 1) (by simpa using hf)
+    (by rwa [pow_one])
+  have hreflect : (P.reflect (p + 1) : R⟦X⟧) = X * (P.reflect p : R⟦X⟧) := by
+    rw [Polynomial.reflect_add_eq_mul_X_pow hPp, pow_one, Polynomial.coe_mul, Polynomial.coe_X,
+      X_mul]
+  simpa [hreflect, pow_succ, mul_assoc] using key
 
 /-- **Polynomial reciprocity**. Let `f` be a polynomial of degree at most `p`. If
 `(1 - X) ^ (p + 1) * ∑_{n ≥ 0} f(n) Xⁿ` is the polynomial `P`, then

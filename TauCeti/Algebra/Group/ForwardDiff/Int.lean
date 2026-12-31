@@ -30,7 +30,7 @@ function on `ℤ`.
 
 * `TauCeti.fwdDiff_ringChoose`: `Δ (r choose (k + 1)) = (r choose k)` in every binomial ring.
 * `TauCeti.eq_of_fwdDiff_iter_eq_zero_of_forall_natCast`: functions on `ℤ` that are annihilated by
-  iterated differences are determined by their values on `ℕ`.
+  iterated differences with a common nonzero step are determined by their values on `ℕ`.
 * `TauCeti.fwdDiff_eq_zero_iff_exists_const` and
   `TauCeti.fwdDiff_iter_succ_eq_zero_iff_exists_const`: `Δ f = 0` if and only if `f` is constant,
   and `Δ^(d + 1) f = 0` if and only if `Δ^d f` is constant.
@@ -94,11 +94,11 @@ variable {G : Type*} [AddCommGroup G]
 
 /-! ### Functions on the integers annihilated by an iterated difference -/
 
-/-- Two functions on `ℤ` that are annihilated by iterated differences and agree at every natural
-number are equal. -/
-theorem eq_of_fwdDiff_iter_eq_zero_of_forall_natCast {f g : ℤ → G} {m n : ℕ}
-    (hf : Δ_[1]^[m] f = 0) (hg : Δ_[1]^[n] g = 0) (h : ∀ k : ℕ, f k = g k) : f = g := by
-  refine sub_eq_zero.1 (eq_zero_of_fwdDiff_iter_eq_zero_of_forall_natCast (n := max m n) ?_
+/-- Two functions on `ℤ` that are annihilated by iterated differences with the same nonzero step
+and agree at every natural number are equal. -/
+theorem eq_of_fwdDiff_iter_eq_zero_of_forall_natCast {f g : ℤ → G} {s : ℤ} {m n : ℕ} (hs : s ≠ 0)
+    (hf : Δ_[s]^[m] f = 0) (hg : Δ_[s]^[n] g = 0) (h : ∀ k : ℕ, f k = g k) : f = g := by
+  refine sub_eq_zero.1 (eq_zero_of_fwdDiff_iter_eq_zero_of_forall_natCast (n := max m n) hs ?_
     fun k ↦ sub_eq_zero.2 (h k))
   rw [sub_eq_add_neg, ← neg_one_zsmul]
   simp only [fwdDiff_iter_add, fwdDiff_iter_const_smul, smul_zero, add_zero,
@@ -133,8 +133,8 @@ theorem fwdDiff_iter_eq_zero_iff_newton (f : ℤ → G) (d : ℕ) :
     rw [fwdDiff_iter_smul_const, fwdDiff_iter_ringChoose_eq_zero_of_lt (mem_range.1 hj)]
     simp only [Pi.zero_apply, zero_smul, Pi.zero_def]
   rw [Finset.sum_fn] at hnewton
-  refine ⟨fun hf ↦ congrFun <| eq_of_fwdDiff_iter_eq_zero_of_forall_natCast hf hnewton fun m ↦ ?_,
-    fun h ↦ by rwa [← funext h] at hnewton⟩
+  refine ⟨fun hf ↦ congrFun <| eq_of_fwdDiff_iter_eq_zero_of_forall_natCast one_ne_zero hf hnewton
+    fun m ↦ ?_, fun h ↦ by rwa [← funext h] at hnewton⟩
   -- at a natural number the expansion is the Gregory–Newton formula
   simpa [Ring.choose_natCast] using shift_eq_sum_fwdDiff_iter_of_fwdDiff_iter_eq_zero hf m 0
 
@@ -155,10 +155,9 @@ theorem exists_polynomial_iff_fwdDiff_int_of_isUnit_factorial (f : ℤ → R) (d
     fwdDiff_iter_eval_intCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp)
   refine ⟨fun ⟨p, hp, hfp⟩ ↦ funext hfp ▸ hpoly hp, fun hf ↦ ?_⟩
   obtain ⟨p, hp, hfp⟩ := exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero (f := fun n : ℕ ↦ f n) hd <|
-    funext fun n ↦ by
-      simpa [hf] using fwdDiff_iter_comp_addMonoidHom (Nat.castAddMonoidHom ℤ) f 1 (d + 1) n
-  exact ⟨p, hp, congrFun <| eq_of_fwdDiff_iter_eq_zero_of_forall_natCast hf (hpoly hp) <| by
-    simpa using hfp⟩
+    funext fun n ↦ by simpa [hf] using fwdDiff_iter_comp_natCast f 1 (d + 1) n
+  exact ⟨p, hp, congrFun <| eq_of_fwdDiff_iter_eq_zero_of_forall_natCast one_ne_zero hf (hpoly hp)
+    (by simpa using hfp)⟩
 
 /-- **Polynomial functions on `ℤ`**: over a `ℚ`-algebra, a function `f` on `ℤ` is given on all of
 `ℤ` by a polynomial of degree at most `d` if and only if `Δ^(d + 1) f = 0`. -/
