@@ -32,8 +32,8 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   sends `(s, t)` to the norm `2 exp (-2πs)`, so the part `s ≥ -ρ` lies in the disc
   `‖w‖ ≤ 2 exp (2πρ)` (`TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_inf_le`); its signed
   longitudinal coordinate is `-s` (`TauCeti.Floer.endSign_mul_re_endCoord_endChart_inf`).
-* `TauCeti.Floer.positiveEndChart_inf_add_half`: half a period along `φ'_∞` is the half turn
-  `w ↦ -w` of the plane.
+* `TauCeti.Floer.positiveEndChart_inf_add_half`, `TauCeti.Floer.endChart_inf_add_half`: half a
+  period along `φ'_∞` or `φ_∞` is the half turn `w ↦ -w` of the plane.
 * `TauCeti.Floer.mem_image_positiveEndChart_inf_of_two_lt_norm`: off the disc `‖w‖ ≤ 2` the plane
   lies in the image of the band `(0, ∞) × [0, 1)` under `φ'_∞`.
 * `TauCeti.Floer.exists_positiveEndChart_inf_eq_add`: a point beyond the height `T + 1` of `φ'_∞`
@@ -248,6 +248,16 @@ theorem positiveEndChart_inf_add_half (s t : ℝ) :
   rw [hz] at h
   rw [positiveEndChart_inf, positiveEndChart_inf, endChart_apply, endChart_apply, h, map_neg,
     neg_neg]
+
+/-- Half a period along the output end, in the chart `φ_∞`, is the half turn `w ↦ -w` of the
+plane. -/
+theorem endChart_inf_add_half (s t : ℝ) :
+    endChart inf (s, t + 1 / 2) = -endChart inf (s, t) := by
+  have h := positiveEndChart_inf_add_half (-s) (-t - 1)
+  simp only [positiveEndChart_inf, neg_neg] at h
+  rw [show -(-t - 1 + 1 / 2) = t + 1 / 2 by ring, show -(-t - 1) = t + 1 by ring,
+    endChart_add_one] at h
+  exact h
 
 /-- A point beyond the height `0` of the output end, translated by `c` with `|c| ≤ 1`, lies on
 the pair of pants `S`: the point `w = φ'_∞(ζ)` has `|w| > 2`, so `w + c` is neither `0` nor `1`. -/

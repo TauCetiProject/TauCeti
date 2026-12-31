@@ -58,9 +58,13 @@ and blocks `1, …, j` of `D.chainTamePart` on the diagonal block determinants. 
   `TauCeti.OneSidedBound.AdmissibleData.lowerChainAtLevel`: the full lower chain read as algebraic
   modular forms on `Y_m`, and restricted to the level `D.chainLevel` and character
   `D.chainLevelChar`.
+* `TauCeti.OneSidedBound.AdmissibleData.firstBlockLift`: a chosen integral point on `Y_m`
+  reducing to `diag(s, 1)` at the auxiliary places and to `1` at the twist places.
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.relIndex_lowerChainStepLevel`: the relative index of
+  `D.lowerChainStepLevel ξ j` as a product of `GL` orders over the auxiliary and twist places.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChainLift_of_isArrow`: for an arrow, `lowerChainLift`
   is `[K₀ : J_ξ(Y_j)]` times `IsArrow.formLift`.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChain_eq_iff`: for the lower chain with Weil data,
@@ -74,14 +78,21 @@ and blocks `1, …, j` of `D.chainTamePart` on the diagonal block determinants. 
   triangular integral points on the lower chain.
 * `TauCeti.OneSidedBound.AdmissibleData.lowerChain_mem_algebraicModularFormsOfLevel`: the lower
   chain lands in level `D.chainLevel` with character `D.chainLevelChar`.
-* `TauCeti.OneSidedBound.AdmissibleData.exists_toRepresentation_lowerChain_eq_principalRep`:
-  `G`-equivariance of the lower chain.
+* `TauCeti.OneSidedBound.AdmissibleData.lowerChainAtLevel_eq_iff`,
+  `TauCeti.OneSidedBound.AdmissibleData.lowerChainAtLevel_eq_zero_iff`,
+  `TauCeti.OneSidedBound.AdmissibleData.lowerChainAtLevel_injective_iff`: equality, vanishing and
+  injectivity of `lowerChainAtLevel` reduce to `lowerChainUpTo` at stage `2 ^ D.e`.
+* `TauCeti.OneSidedBound.AdmissibleData.residueProj_firstBlockLift`,
+  `TauCeti.OneSidedBound.AdmissibleData.residueProj_firstBlockLift_eq_one`: the reductions of
+  `firstBlockLift ξ s` at the auxiliary and twist places.
+* `TauCeti.OneSidedBound.AdmissibleData.lowerChain_principalRep`: `G`-equivariance of the
+  lower chain, taking `principalRep s` to right translation by `firstBlockLift ξ s`.
 
 ## Provenance
 
 Adapted from `New.blockNumber`, `New.Data.liftY`, `New.Data.lowerChainUpTo`, `New.Data.lowerChain`,
 `New.Data.formRep_lowerChainUpTo_eq_lowerChainUpTo_smul`, `New.Data.algFormRep_lowerChain`,
-`New.Data.lowerChain_mem_levelSpace`, `New.Data.lowerChainAtLevel`, and
+`New.Data.lowerChain_mem_levelSpace`, `New.Data.lowerChainAtLevel`, `New.Data.firstBlockLift`, and
 `New.Data.lowerChain_principalRep` in `src/New/UpperBound/Objects/RowChain.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). Here the lower
@@ -328,6 +339,21 @@ theorem mem_lowerChainStepLevel_iff {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p�
     Subtype.forall]
   -- `columnFixingPlaces` at `.inl w` and `.inr w` is `w`, on which the residue groups depend.
   exact Iff.rfl
+
+/-- The relative index of the step level `D.lowerChainStepLevel ξ j` in `K₀` is the product of
+`|GL(Y_j, 𝔽_w)|` over the auxiliary places and the twist places `ξ.modulus`. -/
+theorem relIndex_lowerChainStepLevel {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (j : ℕ) :
+    (D.lowerChainStepLevel ξ j).relIndex
+        (integralAdelicUnitaryGroup E (D.GridIndex false 0 j)) =
+      ∏ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
+        Nat.card (GL (D.GridIndex false 0 j)
+          (ResidueField (HeightOneSpectrum.adicCompletionIntegers E
+            (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i)))) := by
+  rw [lowerChainStepLevel_def,
+    relIndex_residueLevel
+      (ThetaLift.columnFixingPlaces_injective (D.disjoint_auxiliaryPrimePlaces_modulus ξ))
+      (D.conjPlace_ne_columnFixingPlaces ξ),
+    Subgroup.index_bot, Nat.card_pi]
 
 variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (W : WeilData (P.hostCMType (22 * D.e))) [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
@@ -1025,6 +1051,90 @@ theorem coe_lowerChainAtLevel_apply
   dsimp only [lowerChainAtLevel]
   rw [LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.coe_subtype]
 
+/-- Two images under `lowerChainAtLevel` agree if and only if their `lowerChainUpTo` scalar forms
+at stage `2 ^ D.e` agree. -/
+@[simp]
+theorem lowerChainAtLevel_eq_iff
+    {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
+    (hπ : ∀ w : W',
+      Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
+        (π z w : W'))
+    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) (hv : ‖v‖ = 1)
+    (hμ : T.μ false 0 (2 ^ D.e) =
+      haarProb (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))))
+    (he : T.e false 0 (2 ^ D.e) = fun z ↦ (Module.finrank ℂ W' : ℂ) * ⟪v, π z v⟫_ℂ)
+    {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
+    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
+    (θ : ∀ j, W.spaceOfData
+      (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ)
+    (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j))
+    (a b : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
+      (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
+    lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ a =
+        lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ b ↔
+      lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) a =
+        lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) b := by
+  rw [Subtype.ext_iff, coe_lowerChainAtLevel_apply, coe_lowerChainAtLevel_apply,
+    ← Subtype.ext_iff, lowerChain_eq_iff, scalarCoefficient_lowerChain]
+  simp only [DFunLike.coe_injective.eq_iff, Subtype.val_injective.eq_iff]
+
+/-- `lowerChainAtLevel` vanishes on `x` if and only if `lowerChainUpTo` at stage `2 ^ D.e` vanishes
+on `x`. -/
+@[simp]
+theorem lowerChainAtLevel_eq_zero_iff
+    {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
+    (hπ : ∀ w : W',
+      Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
+        (π z w : W'))
+    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) (hv : ‖v‖ = 1)
+    (hμ : T.μ false 0 (2 ^ D.e) =
+      haarProb (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))))
+    (he : T.e false 0 (2 ^ D.e) = fun z ↦ (Module.finrank ℂ W' : ℂ) * ⟪v, π z v⟫_ℂ)
+    {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
+    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
+    (θ : ∀ j, W.spaceOfData
+      (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ)
+    (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j))
+    (x : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
+      (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
+    lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x = 0 ↔
+      lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) x = 0 := by
+  simpa only [map_zero] using
+    lowerChainAtLevel_eq_iff h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x 0
+
+/-- `lowerChainAtLevel` is injective if and only if `lowerChainUpTo` at stage `2 ^ D.e` is
+injective. -/
+@[simp]
+theorem lowerChainAtLevel_injective_iff
+    {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
+    (hπ : ∀ w : W',
+      Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
+        (π z w : W'))
+    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) (hv : ‖v‖ = 1)
+    (hμ : T.μ false 0 (2 ^ D.e) =
+      haarProb (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))))
+    (he : T.e false 0 (2 ^ D.e) = fun z ↦ (Module.finrank ℂ W' : ℂ) * ⟪v, π z v⟫_ℂ)
+    {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
+    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
+    (θ : ∀ j, W.spaceOfData
+      (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ)
+    (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j)) :
+    Function.Injective (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ) ↔
+      Function.Injective (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e)) := by
+  simp only [Function.Injective, lowerChainAtLevel_eq_iff]
+
 omit [DecidableEq (InfinitePlace E)] in
 /-- Lift `s ∈ G` to an integral point on `Y_m` reducing to `diag(s_w, 1)` at each auxiliary place
 `w` and to `1` at each place of `ξ.modulus`. -/
@@ -1035,18 +1145,12 @@ private theorem exists_integral_extendGL_one {m : ℕ} (ξ : MFoldTwist E (D.p�
       (∀ w : D.auxiliaryPrimePlaces,
         residueProj E _ w.val k = (D.lowerChainFirstBlock (2 ^ D.e)).extendGL _ (s w)) ∧
       (∀ w ∈ ξ.modulus, residueProj E _ w k = 1) := by
-  have hmem (i : D.auxiliaryPrimePlaces ⊕ ξ.modulus) :
-      ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i ∈
-        (D.auxiliaryPrimePlaces : Set (HeightOneSpectrum (𝓞 E))) ∪ (ξ.modulus : Set _) := by
-    rcases i with w | w
-    · exact Set.mem_union_left _ w.prop
-    · exact Set.mem_union_right _ w.prop
   have hsurj : Function.Surjective
       (residuePi E (D.GridIndex false 0 (2 ^ D.e))
         (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus)) :=
     integralAdelicUnitaryGroup.residuePi_surjective
       (ThetaLift.columnFixingPlaces_injective (D.disjoint_auxiliaryPrimePlaces_modulus ξ))
-      fun v w ↦ D.conjPlace_ne_of_mem_union ξ (hmem v) (hmem w)
+      (D.conjPlace_ne_columnFixingPlaces ξ)
   let g : ∀ i : D.auxiliaryPrimePlaces ⊕ ξ.modulus,
       GL (D.GridIndex false 0 (2 ^ D.e))
         (ResidueField
@@ -1066,11 +1170,42 @@ private theorem exists_integral_extendGL_one {m : ℕ} (ξ : MFoldTwist E (D.p�
     rw [residuePi_apply] at h
     exact h
 
-/-- **`G`-equivariance of the lower chain.** For every `s ∈ G = ∏_w GL_r(𝔽_w)` over the auxiliary
-places, there is an integral point `k ∈ K₀(Y_m)` reducing to `diag(s_w, 1)` at each auxiliary
-place `w` and to `1` at each place of `ξ.modulus`, whose right translation takes `lowerChain y`
-to `lowerChain (s · y)` for every `y`. -/
-theorem exists_toRepresentation_lowerChain_eq_principalRep
+/-- A chosen integral point `k ∈ K₀(Y_m)` reducing to `diag(s_w, 1)` at each auxiliary place
+`w` and to `1` at each place of `ξ.modulus`. For a `(2 ^ D.e)`-fold twist `ξ`, right
+translation by it realises the action of `s ∈ G = ∏_w GL_r(𝔽_w)` on the lower chain when the
+splitting character has trivial tame part at the auxiliary places (`lowerChain_principalRep`). -/
+def firstBlockLift {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (s : ∀ w : D.auxiliaryPrimePlaces,
+      GL (D.GridIndex false 0 0) (ResidueField (w.val.adicCompletionIntegers E))) :
+    integralAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e)) :=
+  (D.exists_integral_extendGL_one ξ s).choose
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- `firstBlockLift ξ s` reduces to `extendGL (s w)` at each auxiliary place `w`. -/
+@[simp]
+theorem residueProj_firstBlockLift {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (s : ∀ w : D.auxiliaryPrimePlaces,
+      GL (D.GridIndex false 0 0) (ResidueField (w.val.adicCompletionIntegers E)))
+    (w : D.auxiliaryPrimePlaces) :
+    residueProj E _ w.val (D.firstBlockLift ξ s) =
+      (D.lowerChainFirstBlock (2 ^ D.e)).extendGL _ (s w) :=
+  (D.exists_integral_extendGL_one ξ s).choose_spec.1 w
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- `firstBlockLift ξ s` reduces to `1` at each place of `ξ.modulus`. -/
+@[simp]
+theorem residueProj_firstBlockLift_eq_one {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m)
+    (s : ∀ w : D.auxiliaryPrimePlaces,
+      GL (D.GridIndex false 0 0) (ResidueField (w.val.adicCompletionIntegers E)))
+    (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ ξ.modulus) :
+    residueProj E _ w (D.firstBlockLift ξ s) = 1 :=
+  (D.exists_integral_extendGL_one ξ s).choose_spec.2 w hw
+
+/-- **`G`-equivariance of the lower chain.** Let the splitting character `υ` have trivial tame
+part at the auxiliary places. For `s ∈ G = ∏_w GL_r(𝔽_w)` over these places, right translation
+by `firstBlockLift ξ s` takes `lowerChain y` to `lowerChain (s · y)`: the lower chain intertwines
+`principalRep s` with right translation by `firstBlockLift ξ s`. -/
+theorem lowerChain_principalRep
     {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
     (hπ : ∀ w : W',
       Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
@@ -1089,25 +1224,21 @@ theorem exists_toRepresentation_lowerChain_eq_principalRep
     (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
       ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j))
     (s : ∀ w : D.auxiliaryPrimePlaces,
-      GL (D.GridIndex false 0 0) (ResidueField (w.val.adicCompletionIntegers E))) :
-    ∃ k : integralAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e)),
-      (∀ w : D.auxiliaryPrimePlaces,
-        residueProj E _ w.val k = (D.lowerChainFirstBlock (2 ^ D.e)).extendGL _ (s w)) ∧
-      (∀ w ∈ ξ.modulus, residueProj E _ w k = 1) ∧
-      ∀ y : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
-          (fun w : D.auxiliaryPrimePlaces ↦ w.val),
-        lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ
-            ((D.gridSpace W 0 false 0 0).principalRep (T.μ false 0 0) (T.e false 0 0)
-              (D.residuePi_auxiliaryPrimePlaces_surjective _) s y) =
-          ((D.gridSpace W 0 false 0 (2 ^ D.e)).algebraicModularForms (A := ℂ) (W := W')
-              π.toRepresentation).toRepresentation k.val
-            (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y) := by
+      GL (D.GridIndex false 0 0) (ResidueField (w.val.adicCompletionIntegers E)))
+    (y : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
+      (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
+    lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ
+        ((D.gridSpace W 0 false 0 0).principalRep (T.μ false 0 0) (T.e false 0 0)
+          (D.residuePi_auxiliaryPrimePlaces_surjective _) s y) =
+      ((D.gridSpace W 0 false 0 (2 ^ D.e)).algebraicModularForms (A := ℂ) (W := W')
+          π.toRepresentation).toRepresentation (D.firstBlockLift ξ s).val
+        (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y) := by
   classical
-  obtain ⟨k, hkC, hkQ⟩ := D.exists_integral_extendGL_one ξ s
-  refine ⟨k, hkC, hkQ, fun y ↦ ?_⟩
+  have hkC := D.residueProj_firstBlockLift ξ s
+  have hkQ := D.residueProj_firstBlockLift_eq_one ξ s
   have hrow (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus)
       (a b : D.GridIndex false 0 (2 ^ D.e)) (ha : D.lowerChainBlockNumber (2 ^ D.e) a ≠ 0) :
-      (residueProj E _ w k).val a b = if a = b then 1 else 0 := by
+      (residueProj E _ w (D.firstBlockLift ξ s)).val a b = if a = b then 1 else 0 := by
     rcases Finset.mem_union.1 hw with hwC | hwQ
     · rw [hkC ⟨w, hwC⟩]
       exact ((D.lowerChainFirstBlock (2 ^ D.e)).coe_extendGL_apply_of_notMem_left (s ⟨w, hwC⟩)
@@ -1115,26 +1246,29 @@ theorem exists_toRepresentation_lowerChain_eq_principalRep
     · rw [hkQ w hwQ]
       exact Matrix.one_apply
   have h_tri (w : HeightOneSpectrum (𝓞 E)) (hw : w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus) :
-      (residueProj E _ w k).val.BlockTriangular (D.lowerChainBlockNumber (2 ^ D.e)) := by
+      (residueProj E _ w (D.firstBlockLift ξ s)).val.BlockTriangular
+        (D.lowerChainBlockNumber (2 ^ D.e)) := by
     intro a b hab
     rw [hrow w hw a b (Nat.ne_of_gt (Nat.lt_of_le_of_lt (Nat.zero_le _) hab))]
     exact ite_eq_right_iff.mpr fun h ↦ (hab.ne (congrArg _ h.symm)).elim
   have h_first (w : D.auxiliaryPrimePlaces) :
-      (residueProj E _ w.val k).val.submatrix (D.lowerChainFirstBlock (2 ^ D.e))
-        (D.lowerChainFirstBlock (2 ^ D.e)) = (s w).val := by
+      (residueProj E _ w.val (D.firstBlockLift ξ s)).val.submatrix
+        (D.lowerChainFirstBlock (2 ^ D.e)) (D.lowerChainFirstBlock (2 ^ D.e)) = (s w).val := by
     rw [hkC w]
     ext a b
     exact (D.lowerChainFirstBlock (2 ^ D.e)).coe_extendGL_apply_apply (s w) a b
   have hact := toRepresentation_lowerChain_eq_smul h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ
-    s y k h_tri h_first
+    s y (D.firstBlockLift ξ s) h_tri h_first
   have h1 : ∏ w : ↑(D.auxiliaryPrimePlaces ∪ ξ.modulus), ∏ l : Fin (2 ^ D.e),
       (D.chainTamePart ξ (l.val + 1) w.val (GeneralLinearGroup.det
         (BlockTriangularGroup.diagBlock (D.lowerChainBlockNumber (2 ^ D.e)) (l.val + 1)
-          ⟨residueProj E _ w.val k, mem_blockTriangularGroup_iff.mpr (h_tri w.val w.prop)⟩)) :
+          ⟨residueProj E _ w.val (D.firstBlockLift ξ s),
+            mem_blockTriangularGroup_iff.mpr (h_tri w.val w.prop)⟩)) :
         ℂ) = 1 := by
     refine Finset.prod_eq_one fun w _ ↦ Finset.prod_eq_one fun l _ ↦ ?_
     have hb : BlockTriangularGroup.diagBlock (D.lowerChainBlockNumber (2 ^ D.e)) (l.val + 1)
-        ⟨residueProj E _ w.val k, mem_blockTriangularGroup_iff.mpr (h_tri w.val w.prop)⟩ = 1 := by
+        ⟨residueProj E _ w.val (D.firstBlockLift ξ s),
+          mem_blockTriangularGroup_iff.mpr (h_tri w.val w.prop)⟩ = 1 := by
       apply Units.ext
       ext a b
       simp only [BlockTriangularGroup.coe_diagBlock, Matrix.toBlock_apply, Units.val_one,

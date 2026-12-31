@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Group.Height
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Geometry.Lie.InvariantVectorField.ParametricIntegral
+import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Integrable
 import TauCeti.RepresentationTheory.Automorphic.SchwartzFunction
 import TauCeti.RepresentationTheory.Automorphic.Smoothing.Integrable
 
@@ -292,7 +293,7 @@ theorem exists_forall_norm_smoothing_le (N : ℝ) :
       (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) →
         ∀ x, ‖(smoothing hK Φ φ).val x‖ ≤ C * A * K x ^ N := by
   obtain ⟨C, k, hC, hmul⟩ := K.exists_mul_rpow_le N
-  have hi := integrable_pow_mul_norm hK Φ k (ν := m)
+  have hi := integrable_pow_mul_norm hK Φ k (m := m)
   have hint : 0 ≤ ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m :=
     integral_nonneg fun p ↦ mul_nonneg (pow_nonneg (K.nonneg p) k) (norm_nonneg _)
   refine ⟨C * ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m, by positivity, fun φ A hA x ↦ ?_⟩
