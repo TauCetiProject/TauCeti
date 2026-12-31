@@ -55,6 +55,54 @@ private noncomputable abbrev towerEquiv [Algebra (AlgebraicClosure k) (Algebraic
       (AlgebraicClosure K)).trans
     (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H.obj (AlgebraicClosure K)).symm
 
+variable (K) in
+/-- The base change of `T` to the algebraic closure of `K`, directly or as the closed subgroup `T_K`
+of `G_K`. -/
+private noncomputable def quotientTowerEquiv :
+    AlgebraicClosure K ⊗[k] CommHopfAlgCat.quotient H.obj T ≃ₐc[AlgebraicClosure K]
+      AlgebraicClosure K ⊗[K] CommHopfAlgCat.quotient (CommHopfAlgCat.baseChange (K := K) H.obj)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T) :=
+  (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K
+      (CommHopfAlgCat.quotient H.obj T) (AlgebraicClosure K)).symm.trans
+    (CommHopfAlgCat.ofIso (CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure K) |>.mapIso
+      (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).symm))
+
+private theorem quotientTowerEquiv_apply
+    (y : AlgebraicClosure K ⊗[k] CommHopfAlgCat.quotient H.obj T) :
+    T.quotientTowerEquiv K y =
+      (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).inv).hom
+        ((Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K (CommHopfAlgCat.quotient H.obj T)
+          (AlgebraicClosure K)).symm y) := by
+  rw [quotientTowerEquiv, BialgEquiv.trans_apply, CommHopfAlgCat.ofIso_apply, Functor.mapIso_hom,
+    CommHopfAlgCat.baseChangeFunctor_map, Iso.symm_hom]
+
+/-- Restriction to the torus over the algebraic closure of `K` does not depend on whether `G` is
+extended through `K`. -/
+private theorem map_mkQuotient_baseChangeTowerBialgEquiv_symm
+    (y : AlgebraicClosure K ⊗[k] H.obj) :
+    Bialgebra.TensorProduct.map (BialgHom.id (AlgebraicClosure K) (AlgebraicClosure K))
+        (CommHopfAlgCat.mkQuotient (CommHopfAlgCat.baseChange (K := K) H.obj)
+          (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)).hom
+        ((Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H.obj
+          (AlgebraicClosure K)).symm y) =
+      T.quotientTowerEquiv K
+        (Bialgebra.TensorProduct.map (BialgHom.id (AlgebraicClosure K) (AlgebraicClosure K))
+          (CommHopfAlgCat.mkQuotient H.obj T).hom y) := by
+  induction y using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul a h =>
+    have hq : (CommHopfAlgCat.mkQuotient (CommHopfAlgCat.baseChange (K := K) H.obj)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)).hom (1 ⊗ₜ h) =
+        (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).inv.hom
+          (1 ⊗ₜ (CommHopfAlgCat.mkQuotient H.obj T).hom h) := by
+      have h' := congrArg (fun f ↦ f.hom (1 ⊗ₜ h)) ((Iso.eq_comp_inv _).mpr
+        (CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom (K := K) T))
+      simpa using h'
+    rw [Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
+      Bialgebra.TensorProduct.map_tmul, Bialgebra.TensorProduct.map_tmul, hq,
+      quotientTowerEquiv_apply, Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
+      CommHopfAlgCat.baseChangeMap_apply_tmul]
+
 /-- For `T` of multiplicative type, the restriction from `G_K` to `T_K`, in terms of characters, is
 the extension of coefficients along `φ` of the restriction from `G` to `T`. -/
 private theorem characterRestriction_towerEquiv_one_tmul
@@ -78,49 +126,18 @@ private theorem characterRestriction_towerEquiv_one_tmul
   -- The structure map of the algebra structure just defined is `φ`.
   have hφ : IsScalarTower.toAlgHom k (AlgebraicClosure k) (AlgebraicClosure K) = φ :=
     AlgHom.ext fun _ ↦ rfl
-  let ι := (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).symm
-  let b := (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K
-      (CommHopfAlgCat.quotient H.obj T) (AlgebraicClosure K)).symm.trans
-    (CommHopfAlgCat.ofIso (CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure K) |>.mapIso ι))
-  have hb_apply (y : AlgebraicClosure K ⊗[k] CommHopfAlgCat.quotient H.obj T) :
-      b y = (CommHopfAlgCat.baseChangeMap ι.hom).hom
-        ((Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K (CommHopfAlgCat.quotient H.obj T)
-          (AlgebraicClosure K)).symm y) := by
-    rw [BialgEquiv.trans_apply, CommHopfAlgCat.ofIso_apply, Functor.mapIso_hom,
-      CommHopfAlgCat.baseChangeFunctor_map]
   have hspan := hT.span_groupLike_algebraicClosure_eq_top
   have hb : T.characterBaseChangeEquiv hT φ =
-      (groupLikeScalarTowerEquiv hspan).trans b.mapGroupLike := by
+      (groupLikeScalarTowerEquiv hspan).trans (T.quotientTowerEquiv K).mapGroupLike := by
     ext χ
     rw [characterBaseChangeEquiv_apply, CommHopfAlgCat.val_geometricCharacterMap,
       CommHopfAlgCat.val_geometricCharacterBaseChange, MulEquiv.trans_apply,
-      BialgEquiv.val_mapGroupLike, val_groupLikeScalarTowerEquiv, hφ, hb_apply, Iso.symm_hom]
-  -- Restriction to the torus over the algebraic closure of `K` does not depend on whether `G` is
-  -- extended through `K`.
-  have h (y : AlgebraicClosure K ⊗[k] H.obj) :
-      Bialgebra.TensorProduct.map (BialgHom.id (AlgebraicClosure K) (AlgebraicClosure K))
-          (CommHopfAlgCat.mkQuotient (CommHopfAlgCat.baseChange (K := K) H.obj)
-            (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)).hom
-          ((Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H.obj
-            (AlgebraicClosure K)).symm y) =
-        b (Bialgebra.TensorProduct.map (BialgHom.id (AlgebraicClosure K) (AlgebraicClosure K))
-          (CommHopfAlgCat.mkQuotient H.obj T).hom y) := by
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul a h =>
-      have hq : (CommHopfAlgCat.mkQuotient (CommHopfAlgCat.baseChange (K := K) H.obj)
-          (CommHopfAlgCat.baseChangeHopfIdeal (K := K) T)).hom (1 ⊗ₜ h) =
-          ι.hom.hom (1 ⊗ₜ (CommHopfAlgCat.mkQuotient H.obj T).hom h) := by
-        have h' := congrArg (fun f ↦ f.hom (1 ⊗ₜ h)) ((Iso.eq_comp_inv _).mpr
-          (CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIso_hom (K := K) T))
-        simpa [ι] using h'
-      rw [Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
-        Bialgebra.TensorProduct.map_tmul, Bialgebra.TensorProduct.map_tmul, hq,
-        hb_apply, Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
-        CommHopfAlgCat.baseChangeMap_apply_tmul]
+      BialgEquiv.val_mapGroupLike, val_groupLikeScalarTowerEquiv, hφ,
+      quotientTowerEquiv_apply]
   rw [BialgEquiv.trans_apply, TensorProduct.baseChangeTowerBialgEquiv_one_tmul]
   refine (BialgHom.characterRestriction_eq_domCongr_of_map_eq
-    (span_groupLike_eq_top_of_scalarTower hspan) _ b (h _)).trans ?_
+    (span_groupLike_eq_top_of_scalarTower hspan) _ (T.quotientTowerEquiv K)
+    (T.map_mkQuotient_baseChangeTowerBialgEquiv_symm _)).trans ?_
   rw [BialgHom.characterRestriction_baseChange _ hspan, hb,
     ← MonoidAlgebra.trans_domCongr_domCongr, AlgEquiv.trans_apply]
 

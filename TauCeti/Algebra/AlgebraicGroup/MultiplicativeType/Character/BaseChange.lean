@@ -58,9 +58,9 @@ noncomputable def characterBaseChangeEquiv :
     (CommHopfAlgCat.ofIso (CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure K) |>.mapIso
       (CommHopfAlgCat.quotientBaseChangeIso (K := K) T).symm)).mapGroupLike
 
-/-- The isomorphism between the characters of `T` and of `T_K` is extension of characters from `T` to
-the base change of `T`, up to the identification of the base change of `T` with the closed subgroup
-`T_K` of `G_K`. -/
+/-- The isomorphism between the characters of `T` and of `T_K` is extension of characters from `T`
+to the base change of `T`, up to the identification of the base change of `T` with the closed
+subgroup `T_K` of `G_K`. -/
 theorem characterBaseChangeEquiv_apply
     (χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T)) :
     T.characterBaseChangeEquiv hT φ χ =
