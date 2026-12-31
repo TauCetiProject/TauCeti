@@ -8,8 +8,8 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.MetastableSet
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TwoWell
 import Mathlib.Tactic.FinCases
-import TauCeti.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
 import TauCeti.Examples.Combinatorics.ElectricalNetwork.EscapeProbability
+import TauCeti.Examples.Combinatorics.ElectricalNetwork.SaddleLimit
 
 /-!
 # Metastable points of the two-well network
@@ -21,6 +21,9 @@ a set of metastable points with `b = 20/21`, `a = 462` and `ε = 1/440`:
   and `40/41`;
 * from `0` it enters `4` before it returns with probability `1/462`, and from `4` it enters `0`
   before it returns with probability `1/882`.
+
+These are the values at `e = 1/20` of the family with conductance `e` at the saddle, treated in
+`TauCeti.Examples.Combinatorics.ElectricalNetwork.SaddleLimit`.
 
 So the mean time to reach `{0, 4}` is at most `63/20` from every vertex. The exact mean times are
 `0`, `11/10`, `21/10`, `11/10` and `0`.
@@ -42,108 +45,47 @@ namespace TauCeti.Examples.ElectricalNetworkMetastableSet
 
 open TauCeti ElectricalNetwork ElectricalNetworkTwoWell
 
-/-- The escape probability from `x` to `M`, read off the potential that is `1` at `x`, `0` on `M`
-and harmonic elsewhere. -/
-private theorem escapeProb_twoWell {x : Fin 5} {M : Finset (Fin 5)} (hx : x ∉ M) {w p : ℝ}
-    (hw : ∑ y, twoWell.cond x y = w) (hw0 : w ≠ 0)
-    (h : ∑ y, twoWell.cond x y * (1 - twoWell.hitBefore {x} M y) = w * p) :
-    twoWell.escapeProb {x} M x = p := by
-  have hd : Disjoint ({x} : Set (Fin 5)) M := Set.disjoint_singleton_left.2 (by simpa using hx)
-  have h' := sum_cond_mul_sub_hitBefore (N := twoWell) hd rfl
-  rw [hitBefore_eq_one_of_mem_of_disjoint hd rfl, h, weight_eq_sum, hw] at h'
-  exact (mul_left_cancel₀ hw0 h').symm
-
 /-- From `1` the walk enters `{0, 4}` before it returns with probability `40/41`. -/
 theorem escapeProb_twoWell_one :
     twoWell.escapeProb {1} ({0, 4} : Finset (Fin 5)) 1 = 40 / 41 := by
-  have h2 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {1})
-    (B := ({0, 4} : Finset (Fin 5))) (x := 2) (by simp) (by simp)
-  have h3 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {1})
-    (B := ({0, 4} : Finset (Fin 5))) (x := 3) (by simp) (by simp)
-  refine escapeProb_twoWell (w := 21 / 20) (by decide) ?_ (by norm_num) ?_
-  · norm_num [Fin.sum_univ_five, twoWell_cond]
-  · simp [Fin.sum_univ_five, twoWell_cond] at h2 h3 ⊢
-    linarith
+  rw [← saddle_one_div_twenty, escapeProb_saddle_one]
+  norm_num
 
 /-- From `2` the walk enters `{0, 4}` before it returns with probability `20/21`. -/
 theorem escapeProb_twoWell_two :
     twoWell.escapeProb {2} ({0, 4} : Finset (Fin 5)) 2 = 20 / 21 := by
-  have h1 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {2})
-    (B := ({0, 4} : Finset (Fin 5))) (x := 1) (by simp) (by simp)
-  have h3 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {2})
-    (B := ({0, 4} : Finset (Fin 5))) (x := 3) (by simp) (by simp)
-  refine escapeProb_twoWell (w := 1 / 10) (by decide) ?_ (by norm_num) ?_
-  · norm_num [Fin.sum_univ_five, twoWell_cond]
-  · simp [Fin.sum_univ_five, twoWell_cond] at h1 h3 ⊢
-    linarith
+  rw [← saddle_one_div_twenty, escapeProb_saddle_two (by norm_num)]
+  norm_num
 
 /-- From `3` the walk enters `{0, 4}` before it returns with probability `40/41`. -/
 theorem escapeProb_twoWell_three :
     twoWell.escapeProb {3} ({0, 4} : Finset (Fin 5)) 3 = 40 / 41 := by
-  have h1 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {3})
-    (B := ({0, 4} : Finset (Fin 5))) (x := 1) (by simp) (by simp)
-  have h2 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {3})
-    (B := ({0, 4} : Finset (Fin 5))) (x := 2) (by simp) (by simp)
-  refine escapeProb_twoWell (w := 21 / 20) (by decide) ?_ (by norm_num) ?_
-  · norm_num [Fin.sum_univ_five, twoWell_cond]
-  · simp [Fin.sum_univ_five, twoWell_cond] at h1 h2 ⊢
-    linarith
+  rw [← saddle_one_div_twenty, escapeProb_saddle_three]
+  norm_num
 
 /-- From `0` the walk enters `4` before it returns with probability `1/462`. -/
 theorem escapeProb_twoWell_zero_four : twoWell.escapeProb {0} {4} 0 = 1 / 462 := by
-  have h1 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {0})
-    (B := ({4} : Finset (Fin 5))) (x := 1) (by simp) (by simp)
-  have h2 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {0})
-    (B := ({4} : Finset (Fin 5))) (x := 2) (by simp) (by simp)
-  have h3 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {0})
-    (B := ({4} : Finset (Fin 5))) (x := 3) (by simp) (by simp)
-  have h := escapeProb_twoWell (x := 0) (M := {4}) (w := 11) (p := 1 / 462) (by decide)
-    (by norm_num [Fin.sum_univ_five, twoWell_cond]) (by norm_num) (by
-      simp [Fin.sum_univ_five, twoWell_cond] at h1 h2 h3 ⊢
-      linarith)
-  simpa using h
+  rw [← saddle_one_div_twenty, escapeProb_saddle_zero_four]
+  norm_num
 
 /-- From `4` the walk enters `0` before it returns with probability `1/882`. -/
 theorem escapeProb_twoWell_four_zero : twoWell.escapeProb {4} {0} 4 = 1 / 882 := by
-  have h1 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {4})
-    (B := ({0} : Finset (Fin 5))) (x := 1) (by simp) (by simp)
-  have h2 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {4})
-    (B := ({0} : Finset (Fin 5))) (x := 2) (by simp) (by simp)
-  have h3 := sum_cond_mul_hitBefore_sub_eq_zero (N := twoWell) (A := {4})
-    (B := ({0} : Finset (Fin 5))) (x := 3) (by simp) (by simp)
-  have h := escapeProb_twoWell (x := 4) (M := {0}) (w := 21) (p := 1 / 882) (by decide)
-    (by norm_num [Fin.sum_univ_five, twoWell_cond]) (by norm_num) (by
-      simp [Fin.sum_univ_five, twoWell_cond] at h1 h2 h3 ⊢
-      linarith)
-  simpa using h
+  rw [← saddle_one_div_twenty, escapeProb_saddle_four_zero]
+  norm_num
 
 /-- The two wells are metastable points. -/
-theorem isMetastableSet_twoWell : twoWell.IsMetastableSet {0, 4} (1 / 440) 462 (20 / 21) where
-  a_pos := by norm_num
-  b_pos := by norm_num
-  b_le_one := by norm_num
-  ratio := by norm_num
-  recurrence z hz := by
-    fin_cases z
-    · simp at hz
-    · exact escapeProb_twoWell_one ▸ by norm_num
-    · exact escapeProb_twoWell_two ▸ le_rfl
-    · exact escapeProb_twoWell_three ▸ by norm_num
-    · simp at hz
-  rare x hx y hy hxy := by
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy
-    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-    · exact absurd rfl hxy
-    · exact escapeProb_twoWell_zero_four ▸ by norm_num
-    · exact escapeProb_twoWell_four_zero ▸ by norm_num
-    · exact absurd rfl hxy
+theorem isMetastableSet_twoWell : twoWell.IsMetastableSet {0, 4} (1 / 440) 462 (20 / 21) := by
+  have h := isMetastableSet_saddle (e := 1 / 20) (by norm_num)
+  rw [saddle_one_div_twenty] at h
+  convert h using 1 <;> norm_num
 
 /-- The mean time to reach one of the wells is at most `63/20` from every vertex. -/
 theorem meanHittingTime_twoWell_le (z : Fin 5) :
     twoWell.walk.meanHittingTime (Measure.dirac z) (({0, 4} : Finset (Fin 5)) : Set (Fin 5)) ≤
       ENNReal.ofReal (63 / 20) := by
-  refine (isMetastableSet_twoWell.meanHittingTime_le z).trans_eq (congrArg _ ?_)
-  rw [show Finset.card (({0, 4} : Finset (Fin 5))ᶜ) = 3 by decide]
+  have h := meanHittingTime_saddle_wells_le (e := 1 / 20) (by norm_num) z
+  rw [saddle_one_div_twenty] at h
+  convert h using 2
   norm_num
 
 /-- **Check: the exact mean times** to reach one of the wells. -/

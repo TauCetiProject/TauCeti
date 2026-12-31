@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.Morphisms.SmoothLocal
+public import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Compact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
@@ -13,12 +13,10 @@ import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.MapBase
 import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
 
 /-!
-# Quasi-compact morphisms of stacks and morphisms of finite type
+# Quasi-compact morphisms of stacks
 
 A morphism `f : X ⟶ Y` of algebraic stacks is *quasi-compact*, `QuasiCompactStack f`, if the space
-of points `|X ×_Y T|` is quasi-compact for every affine scheme `T` over `Y`. It is *of finite type*,
-`FiniteTypeStack f`, if it is quasi-compact and locally of finite type, the second condition being
-tested on smooth atlases (`SmoothLocal`).
+of points `|X ×_Y T|` is quasi-compact for every affine scheme `T` over `Y`.
 
 In the Stacks Project, `f` is quasi-compact if `X ×_Y Z` is quasi-compact for every quasi-compact
 algebraic stack `Z` over `Y`. For algebraic stacks this is equivalent to the condition on affine
@@ -28,28 +26,21 @@ quasi-compact if `Z` is (`QuasiCompactStack.compactSpace_pointSet_source`).
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.QuasiCompactStack`, `TauCeti.AlgebraicGeometry.FiniteTypeStack`.
+* `TauCeti.AlgebraicGeometry.QuasiCompactStack`: quasi-compact morphisms of stacks.
 * `TauCeti.AlgebraicGeometry.QuasiCompactStack.compactSpace_pointSet`: affine schemes `T` may be
   replaced by quasi-compact ones.
-* `TauCeti.AlgebraicGeometry.quasiCompactStack_ofSchemeMap_iff`,
-  `TauCeti.AlgebraicGeometry.finiteTypeStack_ofSchemeMap_iff`: agreement with schemes.
+* `TauCeti.AlgebraicGeometry.quasiCompactStack_ofSchemeMap_iff`: agreement with schemes.
 * `TauCeti.AlgebraicGeometry.QuasiCompactStack.baseChange`,
-  `TauCeti.AlgebraicGeometry.QuasiCompactStack.comp`,
-  `TauCeti.AlgebraicGeometry.FiniteTypeStack.baseChange`,
-  `TauCeti.AlgebraicGeometry.FiniteTypeStack.comp`: base change and composition.
-* `TauCeti.AlgebraicGeometry.quasiCompactStack_snd_iff`,
-  `TauCeti.AlgebraicGeometry.finiteTypeStack_snd_iff`: locality on the target, for smooth surjective
-  morphisms representable by algebraic spaces.
+  `TauCeti.AlgebraicGeometry.QuasiCompactStack.comp`: base change and composition.
+* `TauCeti.AlgebraicGeometry.quasiCompactStack_snd_iff`: locality on the target, for smooth
+  surjective morphisms representable by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.quasiCompactStack_iff_of_sourceEquiv`,
-  `TauCeti.AlgebraicGeometry.quasiCompactStack_comp_iff_of_isEquivalence`,
-  `TauCeti.AlgebraicGeometry.finiteTypeStack_iff_of_sourceEquiv`,
-  `TauCeti.AlgebraicGeometry.finiteTypeStack_comp_iff_of_isEquivalence`: invariance under
+  `TauCeti.AlgebraicGeometry.quasiCompactStack_comp_iff_of_isEquivalence`: invariance under
   equivalence.
 
 ## References
 
 * [Stacks Project, Definition 101.7.2](https://stacks.math.columbia.edu/tag/050U)
-* [Stacks Project, Definition 101.17.1](https://stacks.math.columbia.edu/tag/06FS)
 -/
 
 public section
@@ -66,8 +57,6 @@ open CategoryTheory.Pseudofunctor.StrongTrans (compCompInvIso)
 universe u
 
 variable {X Y Z : SchPseudofunctor.{u}} {U V : Scheme.{u}}
-
-/-! ### Quasi-compact morphisms -/
 
 /-- A morphism `f : X ⟶ Y` of stacks is *quasi-compact* if the space of points `|X ×_Y T|` is
 quasi-compact for every affine scheme `T` and every morphism `T ⟶ Y`. -/
@@ -249,96 +238,5 @@ theorem quasiCompactStack_ofSchemeMap_iff {g : U ⟶ V} :
     exact hr ▸ isCompact_range (pullback.fst g W.ι).continuous
   · obtain ⟨t, rfl⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq y
     exact (key t).2 inferInstance
-
-/-! ### Morphisms of finite type -/
-
-/-- A morphism of algebraic stacks is *of finite type* if it is locally of finite type, tested on
-smooth atlases, and quasi-compact. -/
-structure FiniteTypeStack (f : X ⟶ Y) : Prop where
-  /-- A morphism of finite type is locally of finite type. -/
-  locallyOfFiniteType : SmoothLocal @LocallyOfFiniteType f
-  /-- A morphism of finite type is quasi-compact. -/
-  quasiCompact : QuasiCompactStack f
-
-/-- Unfolds `FiniteTypeStack`. -/
-theorem finiteTypeStack_iff {f : X ⟶ Y} :
-    FiniteTypeStack f ↔ SmoothLocal @LocallyOfFiniteType f ∧ QuasiCompactStack f :=
-  ⟨fun h ↦ ⟨h.locallyOfFiniteType, h.quasiCompact⟩, fun h ↦ ⟨h.1, h.2⟩⟩
-
-/-- **Agreement with schemes.** The morphism of stacks induced by a morphism of schemes `g` is of
-finite type exactly when `g` is locally of finite type and quasi-compact. -/
-@[simp]
-theorem finiteTypeStack_ofSchemeMap_iff {g : U ⟶ V} :
-    FiniteTypeStack (ofSchemeMap g) ↔ LocallyOfFiniteType g ∧ QuasiCompact g :=
-  finiteTypeStack_iff.trans (and_congr (smoothLocal_ofSchemeMap_iff (P := @LocallyOfFiniteType))
-    quasiCompactStack_ofSchemeMap_iff)
-
-/-- Being of finite type is invariant under equivalences of the source over the target. -/
-theorem finiteTypeStack_iff_of_sourceEquiv {X' : SchPseudofunctor.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y}
-    (κ : X' ⟶ X) (e : f' ≅ κ ≫ f) [∀ S, (κ.app S).toFunctor.IsEquivalence] :
-    FiniteTypeStack f' ↔ FiniteTypeStack f :=
-  finiteTypeStack_iff.trans <|
-    (and_congr (smoothLocal_iff_of_sourceEquiv (P := @LocallyOfFiniteType) κ e)
-      (quasiCompactStack_iff_of_sourceEquiv κ e)).trans finiteTypeStack_iff.symm
-
-/-- Being of finite type is invariant under isomorphism of morphisms. -/
-theorem finiteTypeStack_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
-    FiniteTypeStack f ↔ FiniteTypeStack f' :=
-  finiteTypeStack_iff_of_sourceEquiv (𝟙 X) (e ≪≫ (λ_ f').symm)
-
-/-- Being of finite type is invariant under equivalences of the target. -/
-theorem finiteTypeStack_comp_iff_of_isEquivalence {f : X ⟶ Y} (ψ : Y ⟶ Z)
-    [∀ S, (ψ.app S).toFunctor.IsEquivalence] : FiniteTypeStack (f ≫ ψ) ↔ FiniteTypeStack f :=
-  finiteTypeStack_iff.trans <|
-    (and_congr (smoothLocal_comp_iff_of_isEquivalence (P := @LocallyOfFiniteType) ψ)
-      (quasiCompactStack_comp_iff_of_isEquivalence ψ)).trans finiteTypeStack_iff.symm
-
-/-- **Locality on the target.** Let `b : Y' ⟶ Y` be representable by algebraic spaces, smooth and
-surjective, for instance a smooth atlas. Then `f` is of finite type exactly when its base change
-`X ×_Y Y' ⟶ Y'` is. -/
-theorem finiteTypeStack_snd_iff {Y' : SchPseudofunctor.{u}} {b : Y' ⟶ Y}
-    (hb : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) b) (f : X ⟶ Y) :
-    FiniteTypeStack (twoFiberProduct.snd.{u + 1, u} f b) ↔ FiniteTypeStack f :=
-  finiteTypeStack_iff.trans <|
-    (and_congr (smoothLocal_snd_iff (P := @LocallyOfFiniteType) hb f)
-      (quasiCompactStack_snd_iff hb f)).trans finiteTypeStack_iff.symm
-
-namespace FiniteTypeStack
-
-variable {f : X ⟶ Y}
-
-/-- A morphism whose components are equivalences, for instance an identity, is of finite type, if
-its target has a smooth atlas. -/
-theorem of_isEquivalence (f : X ⟶ Y) [∀ S, (f.app S).toFunctor.IsEquivalence]
-    (hY : ∃ (V : Scheme.{u}) (v : (ofScheme V).toSchPseudofunctor ⟶ Y), SmoothAtlas v) :
-    FiniteTypeStack f :=
-  have : MorphismProperty.ContainsIdentities @LocallyOfFiniteType.{u} := ⟨fun _ ↦ inferInstance⟩
-  ⟨.of_isEquivalence (P := @LocallyOfFiniteType) f hY, .of_isEquivalence f⟩
-
-/-- **Base change**, as the second projection of a 2-fibre product. -/
-theorem baseChange_snd (hf : FiniteTypeStack f) (g : Z ⟶ Y)
-    (hZ : ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ Z), SmoothAtlas b) :
-    FiniteTypeStack (twoFiberProduct.snd.{u + 1, u} f g) :=
-  ⟨SmoothLocal.baseChange_snd (P := @LocallyOfFiniteType) hf.locallyOfFiniteType g hZ,
-    hf.quasiCompact.baseChange_snd g⟩
-
-/-- **Base change.** The base change of a morphism of finite type along a morphism from a stack with
-a smooth atlas is of finite type. -/
-theorem baseChange (hf : FiniteTypeStack f) (g : Z ⟶ Y)
-    (hZ : ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ Z), SmoothAtlas b) :
-    FiniteTypeStack (twoFiberProduct.fst.{u + 1, u} g f) :=
-  ⟨SmoothLocal.baseChange (P := @LocallyOfFiniteType) hf.locallyOfFiniteType g hZ,
-    hf.quasiCompact.baseChange g⟩
-
-/-- **Composition.** The composite of two morphisms of finite type is of finite type, if the
-diagonal of the target is representable by algebraic spaces, for instance if the target is an
-algebraic stack. -/
-theorem comp {Z : StackInGroupoids.{u}} (hf : FiniteTypeStack f) {g : Y ⟶ Z.toSchPseudofunctor}
-    (hg : FiniteTypeStack g) (hZ : IsRepresentableBySpaces (StackInGroupoids.diagonal Z)) :
-    FiniteTypeStack (f ≫ g) :=
-  ⟨SmoothLocal.comp (P := @LocallyOfFiniteType) hf.locallyOfFiniteType hg.locallyOfFiniteType,
-    hf.quasiCompact.comp hg.quasiCompact hg.locallyOfFiniteType.exists_smoothAtlas_source hZ⟩
-
-end FiniteTypeStack
 
 end TauCeti.AlgebraicGeometry

@@ -1001,7 +1001,7 @@ lemma pullbackRightPullbackFst_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
   (rfl)
 
 /-- The first projection after the pasting comparison `pullbackRightPullbackFst` is the first
-projection. -/
+projection `twoFiberProduct γ (fst α β) ⟶ K`. -/
 def pullbackRightPullbackFstCompFst :
     pullbackRightPullbackFst α β γ ≫ fst (γ ≫ α) β ≅ fst γ (fst α β) :=
   liftCompFst (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ)

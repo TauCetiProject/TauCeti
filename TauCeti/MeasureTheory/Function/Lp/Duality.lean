@@ -16,7 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.ExtremalRpow
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
-import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
 

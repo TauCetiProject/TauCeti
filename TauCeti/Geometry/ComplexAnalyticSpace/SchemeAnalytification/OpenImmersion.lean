@@ -136,13 +136,11 @@ theorem preimageOpens_le_map_preimageOpens (g : Y' ⟶ Y) {U' : Y'.obj.left.Open
     {U : Y.obj.left.Opens} (h : U' ≤ g.hom.left ⁻¹ᵁ U) :
     preimageOpens U' ≤
       (Opens.map (complexSchemeAnalytification.map g).hom.left.base).obj (preimageOpens U) := by
-  have hg : (complexSchemeAnalytification.map g).hom.left ≫ (comparison Y).left =
-      (comparison Y').left ≫ (forgetToLocallyRingedSpace.map g).left :=
-    congrArg (·.left) (map_comp_comparison g)
   intro x hx
   -- Both memberships are about points of `Y`: unfold the preimages, then use naturality of `φ`.
   refine Opens.mem_map.mpr (Opens.mem_map.mpr ?_)
-  refine (LocallyRingedSpace.base_mem_iff_of_comp_eq hg (W := (U : Set Y.obj.left))).mpr ?_
+  refine (LocallyRingedSpace.base_mem_iff_of_comp_eq (map_hom_left_comp_comparison_left g)
+    (W := (U : Set Y.obj.left))).mpr ?_
   rw [LocallyRingedSpace.comp_base, ConcreteCategory.comp_apply,
     LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left]
   exact (Scheme.Hom.mem_preimage _).mp (h (Opens.mem_map.mp hx))
@@ -195,7 +193,7 @@ theorem isPullback_comparison :
     IsPullback (comparison X).left (complexSchemeAnalytification.map j).hom.left
       (forgetToLocallyRingedSpace.map j).left (comparison Y).left :=
   LocallyRingedSpace.IsOpenImmersion.isPullback _ _ _ _
-    (congrArg (fun k ↦ k.left) (map_comp_comparison j)) <| by
+    (map_hom_left_comp_comparison_left j) <| by
       rw [LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left]
       exact (range_map_base j).ge
 

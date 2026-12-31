@@ -91,6 +91,13 @@ theorem doubleTwistPhi_two_mul_add_one (j : ℤ) :
   have h : (2 * j + 1) / 2 = j := by omega
   simp [doubleTwistPhi, h]
 
+/-- The polynomials `Φ_k` commute with base change: evaluating `Φ_k` over `R` at an element `x` of
+an `R`-algebra `S` gives the value at `x` of `Φ_k` over `S`. -/
+@[simp]
+theorem aeval_doubleTwistPhi {S : Type*} [CommRing S] [Algebra R S] (x : S) (k : ℤ) :
+    aeval x (doubleTwistPhi R k) = (doubleTwistPhi S k).eval x := by
+  obtain ⟨j, rfl | rfl⟩ := Int.even_or_odd' k <;> simp [Chebyshev.aeval_S]
+
 end TauCeti
 
 namespace Matrix.SpecialLinearGroup

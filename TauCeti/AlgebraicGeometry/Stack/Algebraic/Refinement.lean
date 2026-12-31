@@ -42,7 +42,8 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.AlgebraicGeometry TauCeti.Stack
 open StackInGroupoids (ofScheme ofSchemeMap exists_ofSheafMap_yoneda_map_eq
   smoothAtlas_ofSheafMap_yoneda_map_iff smoothAtlas_id
-  exists_isEquivalence_twoFiberProduct_ofSchemeMap)
+  exists_isEquivalence_twoFiberProduct_ofSchemeMap
+  representableProperty_ofSheafMap_iff_of_isAlgebraicSpace)
 open CategoryTheory.Pseudofunctor.StrongTrans (eq_of_iso_of_isDiscrete invCompCompIso)
 
 universe u
@@ -51,13 +52,14 @@ variable {X Y Z : SchPseudofunctor.{u}} {U V V' : Scheme.{u}}
 
 /-- **Refinements.** Let `b : V ⟶ X` be a smooth atlas and `a : U ⟶ X` a morphism from a scheme.
 There are a scheme `W`, a smooth surjective morphism `W ⟶ U` and a morphism `W ⟶ V` whose
-composites to `X` are isomorphic. If `a` is also a smooth atlas, then `W ⟶ V` is smooth and
-surjective too. -/
+composites to `X` are isomorphic. If `a` is representable by algebraic spaces and smooth, or
+surjective, then `W ⟶ V` is smooth, or surjective, too. -/
 theorem SmoothAtlas.exists_refinement {b : (ofScheme V).toSchPseudofunctor ⟶ X}
     (hb : SmoothAtlas b) (a : (ofScheme U).toSchPseudofunctor ⟶ X) :
     ∃ (W : Scheme.{u}) (s : W ⟶ U) (t : W ⟶ V), (Smooth s ∧ Surjective s) ∧
-      (SmoothAtlas a → Smooth t ∧ Surjective t) ∧
-        Nonempty (ofSchemeMap s ≫ a ≅ ofSchemeMap t ≫ b) := by
+      (RepresentableProperty Spaces.SmoothSpace a → Smooth t) ∧
+        (RepresentableProperty Spaces.SurjectiveOnPoints a → Surjective t) ∧
+          Nonempty (ofSchemeMap s ≫ a ≅ ofSchemeMap t ≫ b) := by
   have hb' := smoothAtlas_iff_representableProperty.1 hb
   -- `W` is an atlas of the 2-fibre product of `U` and `V` over `X`.
   obtain ⟨W, d, hd⟩ := exists_smoothAtlas_of_isRepresentableBySpaces
@@ -66,8 +68,12 @@ theorem SmoothAtlas.exists_refinement {b : (ofScheme V).toSchPseudofunctor ⟶ X
   obtain ⟨t, ht⟩ := exists_ofSheafMap_yoneda_map_eq (d ≫ twoFiberProduct.snd.{u + 1, u} a b)
   refine ⟨W, s, t,
     (smoothAtlas_ofSheafMap_yoneda_map_iff s).1 (hs ▸ hd.comp (hb'.baseChange a)),
-    fun ha ↦ (smoothAtlas_ofSheafMap_yoneda_map_iff t).1
-      (ht ▸ hd.comp ((smoothAtlas_iff_representableProperty.1 ha).baseChange_snd b)), ⟨?_⟩⟩
+    fun ha ↦ Spaces.SmoothSpace.yoneda_map_iff.1
+      ((representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W) (.yoneda_obj V)
+        _).1 (ht ▸ hd.smoothSpace.comp (ha.baseChange_snd b))),
+    fun ha ↦ Spaces.SurjectiveOnPoints.yoneda_map_iff.1
+      ((representableProperty_ofSheafMap_iff_of_isAlgebraicSpace (.yoneda_obj W) (.yoneda_obj V)
+        _).1 (ht ▸ hd.surjective.comp (ha.baseChange_snd b))), ⟨?_⟩⟩
   exact eqToIso (by rw [hs]) ≪≫ α_ _ _ _ ≪≫
     whiskerLeftIso d (twoFiberProduct.iso.{u + 1, u} a b) ≪≫ (α_ _ _ _).symm ≪≫
       eqToIso (by rw [ht])
@@ -79,8 +85,8 @@ theorem SmoothAtlas.exists_common_refinement {a : (ofScheme U).toSchPseudofuncto
     {b : (ofScheme V).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) (hb : SmoothAtlas b) :
     ∃ (W : Scheme.{u}) (s : W ⟶ U) (t : W ⟶ V), (Smooth s ∧ Surjective s) ∧
       (Smooth t ∧ Surjective t) ∧ Nonempty (ofSchemeMap s ≫ a ≅ ofSchemeMap t ≫ b) :=
-  let ⟨W, s, t, hs, ht, e⟩ := hb.exists_refinement a
-  ⟨W, s, t, hs, ht ha, e⟩
+  let ⟨W, s, t, hs, ht, ht', e⟩ := hb.exists_refinement a
+  ⟨W, s, t, hs, ⟨ht ha.smoothSpace, ht' ha.surjective⟩, e⟩
 
 /-- **Base change of an atlas over a scheme.** Let `q : Z ⟶ h_V` be a morphism to a scheme,
 `u : U ⟶ Z` a smooth atlas, and `g : U ⟶ V` the composite. For `t : V' ⟶ V`, the scheme `U ×_V V'`

@@ -30,10 +30,14 @@ its square integrability is proved, as in the closed span of a family of random 
   negation and scalar multiplication, including outside `L²`.
 * `MeasureTheory.MemLp.toL2_add`, `MeasureTheory.MemLp.toL2_sub`, `TauCeti.toL2_finsetSum`: sums,
   differences and finite sums of square-integrable functions.
+* `TauCeti.toL2_mem_span_image`: taking classes maps the span of square-integrable functions
+  into the span of their classes.
 * `TauCeti.toL2_const`: on a finite measure space the class of a constant function is
   `MeasureTheory.Lp.const`.
 * `MeasureTheory.MemLp.inner_toL2`: the inner product of two classes is the integral of the
   pointwise inner product.
+* `MeasureTheory.AEStronglyMeasurable.compMeasurePreserving_toL2`: the pullback of a class along a
+  measure-preserving map is the class of the composition.
 -/
 
 public section
@@ -97,6 +101,19 @@ theorem inner_toL2 {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 E] (hf :
   filter_upwards [hf.coeFn_toL2, hg.coeFn_toL2] with ω h₁ h₂
   rw [h₁, h₂]
 
+/-- Pulling back the class of an a.e. strongly measurable `f` along a measure-preserving `T`
+gives the class of `f ∘ T`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.compMeasurePreserving_toL2
+    {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {Q : Measure Ω'}
+    {T : Ω' → Ω} (hf : AEStronglyMeasurable f P) (hT : MeasurePreserving T Q P) :
+    Lp.compMeasurePreserving T hT (toL2 P f) = toL2 Q (f ∘ T) := by
+  by_cases h : MemLp f 2 P
+  · rw [h.toL2_eq_toLp, (h.comp_measurePreserving hT).toL2_eq_toLp, Lp.toLp_compMeasurePreserving]
+  have hn : ¬ MemLp (f ∘ T) 2 Q := by
+    rw [← hT.map_eq] at h hf
+    exact h ∘ (memLp_map_measure_iff hf hT.measurable.aemeasurable).2
+  rw [toL2_of_not_memLp h, toL2_of_not_memLp hn, map_zero]
+
 end MeasureTheory.MemLp
 
 namespace TauCeti
@@ -136,6 +153,23 @@ theorem toL2_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [IsBo
       intro h
       exact hf (by simpa [hc] using h.const_smul c⁻¹)
     rw [toL2_of_not_memLp hcf, toL2_of_not_memLp hf, smul_zero]
+
+/-- Taking the `L²` class maps the span of square-integrable functions into the span of
+their classes. -/
+theorem toL2_mem_span_image {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {α : Type*} {g : α → Ω → E} {A : Set α} (hg : ∀ a ∈ A, MemLp (g a) 2 P)
+    (hf : f ∈ Submodule.span 𝕜 (g '' A)) :
+    toL2 P f ∈ Submodule.span 𝕜 ((toL2 P ∘ g) '' A) := by
+  refine (Submodule.span_induction (p := fun f _ ↦ MemLp f 2 P ∧
+    toL2 P f ∈ Submodule.span 𝕜 ((toL2 P ∘ g) '' A))
+    ?_ ?_ ?_ ?_ hf).2
+  · rintro _ ⟨a, ha, rfl⟩
+    exact ⟨hg a ha, Submodule.subset_span ⟨a, ha, rfl⟩⟩
+  · exact ⟨MemLp.zero, by simp⟩
+  · rintro f g _ _ ⟨hf, hf'⟩ ⟨hg, hg'⟩
+    exact ⟨hf.add hg, hf.toL2_add hg ▸ add_mem hf' hg'⟩
+  · rintro c f _ ⟨hf, hf'⟩
+    exact ⟨hf.const_smul c, toL2_smul c f ▸ Submodule.smul_mem _ c hf'⟩
 
 /-- On a finite measure space the class of a constant function is `MeasureTheory.Lp.const`. -/
 @[simp]

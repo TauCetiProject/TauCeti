@@ -134,12 +134,8 @@ instance locallyOfFiniteType : IsSmoothLocalAtSourceTarget @LocallyOfFiniteType.
     (locallyOfFiniteType_iff_comp_of_smooth_of_surjective s g).symm
 
 /-- Being surjective is smooth local on the source and on the target. -/
-instance surjective : IsSmoothLocalAtSourceTarget @Surjective.{u} where
-  comp_iff s g _ _ := Surjective.comp_iff s g
-  iff_of_isPullback {_ _ _ _ s g' g t} h _ _ :=
-    ⟨fun (_ : Surjective g') ↦ by
-      have : Surjective (s ≫ g) := by rw [h.w]; infer_instance
-      exact Surjective.of_comp s g, fun hg ↦ MorphismProperty.of_isPullback h hg⟩
+instance surjective : IsSmoothLocalAtSourceTarget @Surjective.{u} :=
+  of_isZariskiLocalAtTarget @Surjective fun _ _ _ s g _ _ ↦ Surjective.comp_iff s g
 
 end IsSmoothLocalAtSourceTarget
 

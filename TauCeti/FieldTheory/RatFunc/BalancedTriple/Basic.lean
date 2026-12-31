@@ -42,6 +42,8 @@ the triple is balanced when that cohomology vanishes.
   bijective, then the triple is balanced.
 * `TauCeti.isBalancedTriple_iff_disjoint_and_sup_eq`: the criterion by the decomposition of `Q`.
 * `TauCeti.isBalancedTriple_iff_bijective_latticeSectionsToInftyLattice`: the criterion at infinity.
+* `TauCeti.IsBalancedTriple.coe_globalBasis_mk`: the global basis map sends the class of an element
+  of `E` to this element.
 
 ## References
 
@@ -488,5 +490,17 @@ theorem IsBalancedTriple.globalBasis_eq_iff (h : IsBalancedTriple Q L₀ L_inf)
     {x : QuotSMulTop (zeroUniformizer K) L₀} {y : latticeSections Q L₀ L_inf} :
     h.globalBasis x = y ↔ latticeSectionsToZeroLattice Q L₀ L_inf y = x := by
   refine ⟨?_, ?_⟩ <;> rintro rfl <;> simp
+
+/-- In a balanced triple, the global basis map sends the class of `x ∈ Q ∩ L₀ ∩ L_∞` to `x`. -/
+theorem IsBalancedTriple.coe_globalBasis_mk {Q : Submodule (laurentToRatFunc K).range V}
+    {L₀ : Submodule (regularSubring (0 : K)) V} {L_inf : Submodule (Place.infty K).integers V}
+    (h : IsBalancedTriple Q L₀ L_inf) {x : V} (hQ : x ∈ Q) (h₀ : x ∈ L₀) (h_inf : x ∈ L_inf) :
+    (h.globalBasis (Submodule.Quotient.mk ⟨x, h₀⟩) : V) = x := by
+  have hx : x ∈ latticeSections Q L₀ L_inf := mem_latticeSections.2 ⟨hQ, h₀, h_inf⟩
+  have h1 := congrArg Subtype.val (h.globalBasis_latticeSectionsToZeroLattice ⟨x, hx⟩)
+  rw [latticeSectionsToZeroLattice_apply] at h1
+  have h2 : latticeSectionsInclZeroLattice Q L₀ L_inf ⟨x, hx⟩ = ⟨x, h₀⟩ :=
+    Subtype.ext (coe_latticeSectionsInclZeroLattice Q L₀ L_inf _)
+  rwa [h2] at h1
 
 end TauCeti

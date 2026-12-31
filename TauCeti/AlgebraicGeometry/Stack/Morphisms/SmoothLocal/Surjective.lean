@@ -55,7 +55,7 @@ theorem smoothLocal_surjective_iff {f : X ⟶ Y}
     SmoothLocal @Surjective f ↔ Function.Surjective (pointSetMap f) := by
   obtain ⟨V, v, hv⟩ := hY
   obtain ⟨U, u, g, hu, hg⟩ := hv.exists_smoothAtlas_twoFiberProduct f hX
-  exact (SmoothLocal.atlas_independent (P := @Surjective) hv hu hg).trans
+  exact (hv.smoothLocal_iff_of_comp_eq (P := @Surjective) hu hg).trans
     ((hu.surjective_iff_pointSetMap_surjective hg).trans
       (pointSetMap_snd_surjective_iff f
         (pointSetOfHom_surjective_iff.1 hv.pointSetOfHom_surjective)))

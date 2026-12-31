@@ -50,6 +50,8 @@ No separation or quasi-compactness condition is imposed on the diagonal.
   `j : W ⟶ T` of schemes is smooth if `j ≫ q = i ≫ α` for a monomorphism `q : T ⟶ F`, a smooth
   morphism of schemes `i` and a morphism `α` to `F` that is representable by algebraic spaces and
   smooth.
+* `TauCeti.AlgebraicGeometry.IsRepresentableBySpace.exists_smoothAtlas`: a pseudofunctor
+  representable by an algebraic space has a smooth atlas.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack`: algebraic stacks.
 * the condition on the diagonal says that the morphisms from schemes are representable by
   algebraic spaces:
@@ -97,6 +99,22 @@ theorem smoothAtlas_iff_representableProperty :
       RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) a := by
   rw [representableProperty_inf_iff, Spaces.smoothSpace_def]
   exact ⟨fun h ↦ ⟨h.smooth, h.surjective⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+/-- A smooth morphism representable by algebraic spaces is locally of finite type. -/
+theorem RepresentableProperty.locallyOfFiniteTypeSpace_of_smoothSpace {f : X ⟶ Y}
+    (hf : RepresentableProperty Spaces.SmoothSpace f) :
+    RepresentableProperty Spaces.LocallyOfFiniteTypeSpace f :=
+  hf.of_le fun _ _ _ h ↦ h.locallyOfFinitePresentationSpace.locallyOfFiniteTypeSpace
+
+/-- A smooth atlas is a smooth morphism representable by algebraic spaces. -/
+theorem SmoothAtlas.smoothSpace (ha : SmoothAtlas a) :
+    RepresentableProperty Spaces.SmoothSpace a :=
+  Spaces.smoothSpace_def ▸ ha.smooth
+
+/-- A smooth atlas is locally of finite type. -/
+theorem SmoothAtlas.locallyOfFiniteTypeSpace (ha : SmoothAtlas a) :
+    RepresentableProperty Spaces.LocallyOfFiniteTypeSpace a :=
+  ha.smoothSpace.locallyOfFiniteTypeSpace_of_smoothSpace
 
 /-- The composite of a smooth atlas with a fibrewise equivalence is a smooth atlas. -/
 theorem SmoothAtlas.comp_of_isEquivalence (ha : SmoothAtlas a) (ψ : X ⟶ Y)
@@ -218,6 +236,16 @@ theorem Spaces.EtaleAtlas.smoothAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u
   have : MorphismProperty.ContainsIdentities @Smooth.{u} := ⟨fun _ ↦ inferInstance⟩
   (StackInGroupoids.smoothAtlas_ofSheafMap_iff ⟨U, a.hom, ha⟩ a).2
     ⟨.of_etale ha.etale, ha.surjectiveOnPoints⟩
+
+/-- A pseudofunctor representable by an algebraic space has a smooth atlas, given by an étale atlas
+of the algebraic space. -/
+theorem IsRepresentableBySpace.exists_smoothAtlas {P : SchPseudofunctor.{u}}
+    (hP : IsRepresentableBySpace P) :
+    ∃ (U : Scheme.{u}) (a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ P),
+      SmoothAtlas a := by
+  obtain ⟨F, φ, hF, hφ⟩ := (isRepresentableBySpace_iff P).1 hP
+  obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
+  exact ⟨U, _, (Spaces.EtaleAtlas.smoothAtlas (a := ⟨a⟩) ha).comp_of_isEquivalence φ⟩
 
 /-- A stack in groupoids `X` over schemes is an *algebraic stack* if its diagonal is representable
 by algebraic spaces and it admits a smooth atlas, that is, a smooth surjective morphism `U ⟶ X` from

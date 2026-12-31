@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
+public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
@@ -52,6 +53,10 @@ so `GL(2, ℝ)^+` acts transitively on `ℍ` with stabilizer `ℝ^× SO(2) ∩ G
 * `TauCeti.UpperLowerHalfPlane.exists_det_pos_smul_I_eq` and
   `TauCeti.UpperLowerHalfPlane.gl_smul_I_eq_I_iff_smul_I_eq_I_of_det_pos`: transitivity of
   `GL(2, ℝ)^+` on `ℍ` and its stabilizer of `i`.
+* `TauCeti.UpperLowerHalfPlane.connectedComponents_mk_eq_mk_iff`: the connected components of `ℍ^±`
+  are the two half-planes.
+* `TauCeti.UpperLowerHalfPlane.mem_stabilizer_connectedComponents_iff`: their stabilizer is
+  `GL(2, ℝ)^+`.
 -/
 
 public section
@@ -311,6 +316,37 @@ theorem continuous_sectionGL : Continuous sectionGL := by
 /-- The raw action of `GL(2, ℝ)` on `ℍ^±` is transitive. -/
 instance instIsPretransitive : MulAction.IsPretransitive (GL (Fin 2) ℝ) UpperLowerHalfPlane :=
   .of_orbit fun z ↦ ⟨sectionGL z, sectionGL_smul_I z⟩
+
+/-- **The connected components of `ℍ^±`** are the upper and the lower half-plane: two points lie in
+the same component exactly when their imaginary parts have the same sign. -/
+theorem connectedComponents_mk_eq_mk_iff {z w : UpperLowerHalfPlane} :
+    (z : ConnectedComponents UpperLowerHalfPlane) = w ↔
+      (0 < (z : ℂ).im ↔ 0 < (w : ℂ).im) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- The imaginary part has no zero, so its sign is constant on a component.
+    have him : Continuous fun z : UpperLowerHalfPlane ↦ (z : ℂ).im := by fun_prop
+    rw [← sign_eq_one_iff, ← sign_eq_one_iff,
+      isPreconnected_connectedComponent.sign_eq_of_continuousOn him.continuousOn
+        (fun z _ ↦ z.im_ne_zero) (ConnectedComponents.coe_eq_coe'.1 h) mem_connectedComponent]
+  · -- The two half-planes are convex. By definition `ℍ^±` is the subtype of `{z : ℂ | z.im ≠ 0}`.
+    rcases z.im_ne_zero.lt_or_gt with hz | hz
+    · have hw := (not_lt.1 (mt h.2 hz.not_gt)).lt_of_ne w.im_ne_zero
+      exact (convex_halfSpace_im_lt 0).isPreconnected.connectedComponents_mk_eq
+        (s := {z : ℂ | z.im ≠ 0}) (fun _ h ↦ h.ne) hz hw
+    · exact (convex_halfSpace_im_gt 0).isPreconnected.connectedComponents_mk_eq
+        (s := {z : ℂ | z.im ≠ 0}) (fun _ h ↦ h.ne') hz (h.1 hz)
+
+/-- The stabilizer in `GL(2, ℝ)` of a connected component of `ℍ^±` is the group of matrices of
+positive determinant. -/
+theorem mem_stabilizer_connectedComponents_iff {g : GL (Fin 2) ℝ}
+    {c : ConnectedComponents UpperLowerHalfPlane} :
+    g ∈ MulAction.stabilizer (GL (Fin 2) ℝ) c ↔ 0 < g.det.val := by
+  obtain ⟨z, rfl⟩ := ConnectedComponents.surjective_coe c
+  rw [MulAction.mem_stabilizer_iff, ConnectedComponents.smul_mk, connectedComponents_mk_eq_mk_iff,
+    im_smul_pos_iff, mul_pos_iff]
+  have hdet := g.det.ne_zero.lt_or_gt
+  have hz := z.im_ne_zero.lt_or_gt
+  grind
 
 /-- `GL(2, ℝ) ⧸ ℝ^× SO(2)` is homeomorphic to `ℍ^±` through `g ↦ g • i`. Here `ℝ^× SO(2)` is
 the stabilizer of `i` (`smul_I_eq_I_iff_exists_rotation`); the inverse is induced by the

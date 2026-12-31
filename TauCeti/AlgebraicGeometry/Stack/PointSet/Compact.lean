@@ -76,7 +76,7 @@ theorem SmoothAtlas.exists_compactSpace [CompactSpace X.pointSet]
     (StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace
       (.yoneda_obj _) (.yoneda_obj _) _).2 (Spaces.SmoothSpace.yoneda_map_iff.2 inferInstance)
   have hsm : RepresentableProperty Spaces.SmoothSpace (ofSchemeMap W.ι ≫ a) :=
-    hι.comp (Spaces.smoothSpace_def ▸ ha.smooth)
+    hι.comp ha.smoothSpace
   have hsurj : Function.Surjective (pointSetOfHom (ofSchemeMap W.ι ≫ a)) := fun p ↦ by
     obtain ⟨x, hx, rfl⟩ : p ∈ pointSetOfHom a '' V.carrier := hVa.symm ▸ Set.mem_univ p
     exact ⟨⟨x, hx⟩, pointSetOfHom_ofSheafMap_yoneda_map_comp W.ι a ⟨x, hx⟩⟩

@@ -19,11 +19,18 @@ representations.
 Restriction to a subgroup along its inclusion is the special case
 `TauCeti.smoothDiscreteResFunctor`, which is stated directly through `TopRep.res`.
 
+Without discreteness, the action on Mathlib's restriction `TopRep.res φ X` is continuous when `φ`
+and the action on `X` are.
+
 ## Main definitions
 
 * `TauCeti.DiscreteRep.res`: restriction of a discrete representation along `φ`.
 * `TauCeti.DiscreteRep.resFunctor`: restriction along `φ` as a functor.
 * `TauCeti.smoothResFunctor`: restriction along `φ` on smooth discrete representations.
+
+## Main results
+
+* `TopRep.continuousSMul_res`: the action of `H` on `TopRep.res φ X` is continuous.
 -/
 
 public section
@@ -31,6 +38,21 @@ public section
 open CategoryTheory
 
 universe u v v' w
+
+namespace TopRep
+
+attribute [local instance] distribMulAction
+
+/-- **The restriction of a continuous action along a continuous homomorphism is continuous.** This
+is stated for the action `TopRep.distribMulAction`, which is not a global instance, so it is not a
+global instance either. -/
+theorem continuousSMul_res {R G H : Type*} [Ring R] [TopologicalSpace R] [Group G]
+    [TopologicalSpace G] [Monoid H] [TopologicalSpace H] (φ : H →ₜ* G) (X : TopRep R G)
+    [ContinuousSMul G X.V] : ContinuousSMul H (res (φ : H →* G) X).V :=
+  -- the action of `h` on `res φ X` is that of `φ h` on `X`, by the definition of `TopRep.res`
+  ⟨(continuous_smul (M := G) (X := X.V)).comp (φ.continuous.prodMap continuous_id)⟩
+
+end TopRep
 
 namespace TauCeti
 
