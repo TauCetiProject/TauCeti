@@ -35,7 +35,7 @@ finite components.
   `𝔸^ι / K^ι`, and distinct vectors `ξ` give distinct characters.
 * `TauCeti.GlobalNumberFields.eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero`:
   Fourier uniqueness.
-* `TauCeti.GlobalNumberFields.hasSum_quotientMean_addChar_dotProduct_mul`: Fourier inversion.
+* `TauCeti.GlobalNumberFields.hasSum_addChar_dotProduct_mul_quotientMean`: Fourier inversion.
 
 ## References
 
@@ -157,7 +157,7 @@ theorem eq_zero_of_forall_quotientMean_addChar_dotProduct_smul_eq_zero {E : Type
 /-- **Fourier inversion on `𝔸^ι / K^ι`.** Let `ψ` be a nontrivial continuous character of `𝔸`
 trivial on `K`. A continuous function `F` on `𝔸^ι` invariant under `K^ι`, whose Fourier coefficients
 `mean over x of ψ(ξ ⬝ᵥ x)⁻¹ F(x)`, for `ξ ∈ K^ι`, are summable, is the sum of its Fourier series. -/
-theorem hasSum_quotientMean_addChar_dotProduct_mul {ψ : AddChar 𝔸[K] Circle}
+theorem hasSum_addChar_dotProduct_mul_quotientMean {ψ : AddChar 𝔸[K] Circle}
     (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {F : (ι → 𝔸[K]) → ℂ} (hF : Continuous F)
     (hper : ∀ x, ∀ h ∈ AddSubgroup.pi Set.univ fun _ : ι ↦ AdeleRing.principalSubgroup (𝓞 K) K,

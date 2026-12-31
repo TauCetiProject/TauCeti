@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
-public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.CuspidalWhittaker
+public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Whittaker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.VectorQuotient
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
@@ -28,8 +28,8 @@ absolutely. For cusp forms this convergence comes from their smoothness and grow
 hypothesis here, and it is not proved in this file.
 
 The term of `γ` depends only on its coset
-(`TauCeti.GlobalNumberFields.whittakerCoefficient_leftCornerGL_map_mul_eq_of_mk_eq`), and the series
-is written for an arbitrary choice `σ` of representatives of the cosets.
+(`TauCeti.GlobalNumberFields.whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq`), and the
+series is written for an arbitrary choice `σ` of representatives of the cosets.
 
 The proof is by induction on `n`. The function `x ↦ φ([[1, x], [0, 1]] g)` on `𝔸ⁿ⁻¹ / Kⁿ⁻¹` is the
 sum of its Fourier series. The coefficient for `ξ = 0` is a constant term, hence zero. For `ξ ≠ 0`
@@ -66,7 +66,7 @@ variable {K : Type*} [Field K] [NumberField K] {n : ℕ} {ψ : AddChar 𝔸[K] C
 
 /-- The value `W_φ([[γ, 0], [0, 1]] g)`, for `γ ∈ GLₙ(K)`, depends only on the coset of `γ` in
 `Nₙ(K) \ GLₙ(K)`. -/
-theorem whittakerCoefficient_leftCornerGL_map_mul_eq_of_mk_eq
+theorem whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {φ : GL (Fin (n + 1)) 𝔸[K] → ℂ}
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 1)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g) {γ δ : GL (Fin n) K}
@@ -109,7 +109,7 @@ theorem hasSum_lastColumnCoefficient (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     obtain rfl : ξ = 0 := by simpa using hξ
     simpa [a, Function.comp_def] using quotientMean_leftCornerGL_one_mul_eq_zero hcusp hcol g
   simp only [ha] at hsum ⊢
-  have h := hasSum_quotientMean_addChar_dotProduct_mul hψ h1 hK
+  have h := hasSum_addChar_dotProduct_mul_quotientMean hψ h1 hK
     (F := fun x ↦ φ (leftCornerGL 1 x * g))
     (hc.comp ((continuous_const.leftCornerGL continuous_id).mul continuous_const))
     (fun x y hy ↦ apply_leftCornerGL_add_mul_of_mem hcol 1 x hy g)
@@ -119,7 +119,7 @@ theorem hasSum_lastColumnCoefficient (hψ : Continuous ψ) (h1 : ψ ≠ 1)
 
 /-- The term of the Fourier expansion of `φ` on `GL (n + 2)` for the coset with last row `ξ` and
 remaining coset `p`, as a term of the expansion of the last column coefficient of `φ`. -/
-private theorem whittakerCoefficient_leftCornerGL_map_mul_eq_of_mk_eq_lastRowEquiv
+private theorem whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq_lastRowEquiv
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) {φ : GL (Fin (n + 2)) 𝔸[K] → ℂ}
     (hφ : ∀ (γ : upperUnitriangularGroup (Fin (n + 2)) K) g,
       φ (UpperUnitriangularGroup.map (algebraMap K 𝔸[K]) γ * g) = φ g)
@@ -133,7 +133,7 @@ private theorem whittakerCoefficient_leftCornerGL_map_mul_eq_of_mk_eq_lastRowEqu
       whittakerCoefficient ψ φ
         (leftCornerGL (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) p.out) 0) 0 *
           (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (s ξ)) 0 * g)) := by
-  rw [whittakerCoefficient_leftCornerGL_map_mul_eq_of_mk_eq hK hφ
+  rw [whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq hK hφ
     (δ := leftCornerGL p.out 0 * s ξ) (by rw [h, ← UpperUnitriangularQuotient.lastRowEquiv_mk s hs,
       Quotient.out_eq]), ← mul_assoc]
   simp [Function.comp_def, ← Pi.zero_def]
@@ -172,7 +172,7 @@ theorem hasSum_whittakerCoefficient (hψ : Continuous ψ) (h1 : ψ ≠ 1)
             (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K]) (σ (e (p, ξ)))) 0 * g) =
           whittakerCoefficient ψ φ (leftCornerGL (leftCornerGL
             (GeneralLinearGroup.map (algebraMap K 𝔸[K]) p.out) 0) 0 * (t ξ * g)) :=
-      whittakerCoefficient_leftCornerGL_map_mul_eq_of_mk_eq_lastRowEquiv hK
+      whittakerCoefficient_leftCornerGL_map_zero_mul_eq_of_mk_eq_lastRowEquiv hK
         hφ.upperUnitriangularGroupMap_mul hs (hσ (e (p, ξ))) g
     have hinner (ξ) : HasSum (fun p : UpperUnitriangularQuotient (Fin n) K ↦
         whittakerCoefficient ψ φ (leftCornerGL (GeneralLinearGroup.map (algebraMap K 𝔸[K])

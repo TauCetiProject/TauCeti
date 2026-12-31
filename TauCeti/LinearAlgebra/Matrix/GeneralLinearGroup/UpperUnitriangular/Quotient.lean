@@ -66,7 +66,7 @@ upper-unitriangular matrix `u`. -/
 theorem mk_eq_mk_iff {m R : Type*} [Fintype m] [LinearOrder m] [Ring R] {x y : GL m R} :
     (Quotient.mk _ x : UpperUnitriangularQuotient m R) = Quotient.mk _ y ↔
       ∃ u ∈ upperUnitriangularGroup m R, u * y = x := by
-  rw [Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Subtype.exists]
+  rw [eq_comm, MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq, Subtype.exists]
   simp only [exists_prop, Subgroup.smul_def, smul_eq_mul]
 
 variable {n : ℕ} {K : Type*} [DivisionRing K]
