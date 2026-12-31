@@ -66,7 +66,7 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`;
   `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_mul`: `‖π ^ n x‖ = c ^ n ‖x‖` for
   integers `n`; `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_smul`: the same for
-  seminormed modules over `B_[r,s]` with bounded scalar multiplication.
+  bounded actions of `B_[r,s]` on seminormed groups, for instance on vectors.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
@@ -337,11 +337,11 @@ theorem algebraMap_intervalRing_eq_zero_or_isUnit (a : O) :
     rw [map_mul, map_pow, norm_algebraMap_self_pow_mul_intervalRing]
     exact mul_le_of_le_one_right (pow_nonneg hc.1.le n) (norm_algebraMap_intervalRing_le_one x)
 
-/-- **Multiplication by `π` multiplies the norm by `c`**, on every seminormed module over `B_[r,s]`
-with bounded scalar multiplication, for instance on vectors over `B_[r,s]`. -/
+/-- **The action of `π` multiplies the norm by `c`**, on every seminormed group with a bounded
+action of `B_[r,s]`, for instance on vectors over `B_[r,s]`. The action need not be additive. -/
 @[simp]
-theorem norm_intervalRingUniformizer_smul {E : Type*} [SeminormedAddCommGroup E]
-    [Module B E] [IsBoundedSMul B E] (v : E) :
+theorem norm_intervalRingUniformizer_smul {E : Type*} [SeminormedAddGroup E]
+    [MulActionWithZero B E] [IsBoundedSMul B E] (v : E) :
     ‖intervalRingUniformizer hpow hπ hc hr hs • v‖ = c * ‖v‖ := by
   set u := intervalRingUniformizer hpow hπ hc hr hs with hu
   have h (x : B) : ‖(u : B) * x‖ = c * ‖x‖ := by
@@ -358,46 +358,46 @@ theorem norm_intervalRingUniformizer_smul {E : Type*} [SeminormedAddCommGroup E]
   calc ‖v‖ = ‖((u⁻¹ : Bˣ) : B) • u • v‖ := by rw [← Units.smul_def, inv_smul_smul]
     _ ≤ c⁻¹ * ‖u • v‖ := (norm_smul_le _ _).trans (by gcongr)
 
-/-- Multiplication by an integer power `π ^ n` multiplies the norm of a seminormed module over
-`B_[r,s]` by `c ^ n`. -/
+/-- The action of an integer power `π ^ n` multiplies the norm of a seminormed group with a bounded
+action of `B_[r,s]` by `c ^ n`. -/
 @[simp]
-theorem norm_intervalRingUniformizer_zpow_smul {E : Type*} [SeminormedAddCommGroup E]
-    [Module B E] [IsBoundedSMul B E] (n : ℤ) (v : E) :
+theorem norm_intervalRingUniformizer_zpow_smul {E : Type*} [SeminormedAddGroup E]
+    [MulActionWithZero B E] [IsBoundedSMul B E] (n : ℤ) (v : E) :
     ‖intervalRingUniformizer hpow hπ hc hr hs ^ n • v‖ = c ^ n * ‖v‖ := by
   simpa [Units.smul_def (Units.mk0 c hc.1.ne' ^ n)] using apply_zpow_smul (f := (‖·‖ : E → ℝ))
     (a := intervalRingUniformizer hpow hπ hc hr hs) (b := Units.mk0 c hc.1.ne')
     (norm_intervalRingUniformizer_smul hpow hπ hc hr hs) n v
 
-/-- Multiplication by the inverse of `π ^ n` divides the norm of a seminormed module over `B_[r,s]`
-by `c ^ n`. This is the simp-normal form of `norm_intervalRingUniformizer_zpow_smul` for the
-exponent `-n`. -/
+/-- The action of the inverse of `π ^ n` divides the norm of a seminormed group with a bounded
+action of `B_[r,s]` by `c ^ n`. This is the simp-normal form of
+`norm_intervalRingUniformizer_zpow_smul` for the exponent `-n`. -/
 @[simp]
-theorem norm_intervalRingUniformizer_zpow_inv_smul {E : Type*} [SeminormedAddCommGroup E]
-    [Module B E] [IsBoundedSMul B E] (n : ℤ) (v : E) :
+theorem norm_intervalRingUniformizer_zpow_inv_smul {E : Type*} [SeminormedAddGroup E]
+    [MulActionWithZero B E] [IsBoundedSMul B E] (n : ℤ) (v : E) :
     ‖(intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ • v‖ = (c ^ n)⁻¹ * ‖v‖ := by
   simpa only [zpow_neg] using norm_intervalRingUniformizer_zpow_smul hpow hπ hc hr hs (-n) v
 
-/-- Multiplication by the inverse of `π` divides the norm of a seminormed module over `B_[r,s]` by
-`c`. -/
+/-- The action of the inverse of `π` divides the norm of a seminormed group with a bounded action of
+`B_[r,s]` by `c`. -/
 @[simp]
-theorem norm_intervalRingUniformizer_inv_smul {E : Type*} [SeminormedAddCommGroup E]
-    [Module B E] [IsBoundedSMul B E] (v : E) :
+theorem norm_intervalRingUniformizer_inv_smul {E : Type*} [SeminormedAddGroup E]
+    [MulActionWithZero B E] [IsBoundedSMul B E] (v : E) :
     ‖(intervalRingUniformizer hpow hπ hc hr hs)⁻¹ • v‖ = c⁻¹ * ‖v‖ := by
   simpa only [zpow_one] using norm_intervalRingUniformizer_zpow_inv_smul hpow hπ hc hr hs 1 v
 
-/-- Multiplication by a natural power `π ^ n` multiplies the norm of a seminormed module over
-`B_[r,s]` by `c ^ n`. -/
+/-- The action of a natural power `π ^ n` multiplies the norm of a seminormed group with a bounded
+action of `B_[r,s]` by `c ^ n`. -/
 @[simp]
-theorem norm_intervalRingUniformizer_pow_smul {E : Type*} [SeminormedAddCommGroup E]
-    [Module B E] [IsBoundedSMul B E] (n : ℕ) (v : E) :
+theorem norm_intervalRingUniformizer_pow_smul {E : Type*} [SeminormedAddGroup E]
+    [MulActionWithZero B E] [IsBoundedSMul B E] (n : ℕ) (v : E) :
     ‖intervalRingUniformizer hpow hπ hc hr hs ^ n • v‖ = c ^ n * ‖v‖ := by
   simpa only [zpow_natCast] using norm_intervalRingUniformizer_zpow_smul hpow hπ hc hr hs n v
 
-/-- Multiplication by the inverse of a natural power `π ^ n` divides the norm of a seminormed module
-over `B_[r,s]` by `c ^ n`. -/
+/-- The action of the inverse of a natural power `π ^ n` divides the norm of a seminormed group with
+a bounded action of `B_[r,s]` by `c ^ n`. -/
 @[simp]
-theorem norm_intervalRingUniformizer_pow_inv_smul {E : Type*} [SeminormedAddCommGroup E]
-    [Module B E] [IsBoundedSMul B E] (n : ℕ) (v : E) :
+theorem norm_intervalRingUniformizer_pow_inv_smul {E : Type*} [SeminormedAddGroup E]
+    [MulActionWithZero B E] [IsBoundedSMul B E] (n : ℕ) (v : E) :
     ‖(intervalRingUniformizer hpow hπ hc hr hs ^ n)⁻¹ • v‖ = (c ^ n)⁻¹ * ‖v‖ := by
   simpa only [zpow_natCast] using norm_intervalRingUniformizer_zpow_inv_smul hpow hπ hc hr hs n v
 
