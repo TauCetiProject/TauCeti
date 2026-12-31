@@ -121,7 +121,8 @@ evaluation maps induce on the `n`-th homology of the homotopy pullbacks,
 theorem homologyMap_hom_app_fibrationHomologyMap (Γ₀ : D₀.CellChains) (Γ₁ : D₁.CellChains) :
     homologyMap (T.hom.app (fibrationLocalSystem k p y₀)) (-n) ≫ Γ₁.fibrationHomologyMap p n =
       Γ₀.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (MooreReplacementPullback.mapTrack p T.evalHomotopy))) n := by
+        (TopCat.ofHom
+          ((MooreOverMap.ofHomotopy _ T.evalHomotopy).replacementPullbackMap p))) n := by
   rw [CellChains.fibrationHomologyMap_def, CellChains.fibrationHomologyMap_def, hom_app,
     cocycle_def]
   -- The complexes `D₀.complexFunctor.obj _` and `D₁.complexFunctor.obj _` are the twisted complexes

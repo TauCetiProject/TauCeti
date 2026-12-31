@@ -80,6 +80,8 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 
 In the namespace `TauCeti.DGMorseRegionDatum`:
 
+* `ofTrack_symm_comp_evalOverMap_homotopic`: up to homotopy, the map between evaluation maps
+  corresponds to the given map under the homotopies of the data.
 * `DirectMapDatum.isDirectCocycle`: when `1` is the only unit, the continuation cocycle of a direct
   map datum is a direct cocycle.
 * `DirectMapDatum.whiskerRight_hom`: when `1` is the only unit, the morphism of DG Morse complexes
@@ -167,6 +169,16 @@ theorem evalOverMap_comp_homotopic (j : MooreOverMap φ₀ φ₁) (j' : MooreOve
     (j.comp (.ofTrack D₀.evalHomotopy.symm))).comp_right
       ((MooreOverMap.ofTrack D₂.evalHomotopy).comp j'))
   simpa only [evalOverMap, MooreOverMap.comp_assoc, MooreOverMap.id_comp] using h
+
+variable (D₀ D₁) in
+/-- The map between evaluation maps induced by `j`, followed by the homotopy of `D₁` backwards, is
+homotopic to the homotopy of `D₀` followed backwards and then `j`. -/
+theorem ofTrack_symm_comp_evalOverMap_homotopic (j : MooreOverMap φ₀ φ₁) :
+    ((MooreOverMap.ofTrack D₁.evalHomotopy.symm).comp (evalOverMap D₀ D₁ j)).Homotopic
+      (j.comp (.ofTrack D₀.evalHomotopy.symm)) := by
+  simpa only [evalOverMap_def, MooreOverMap.comp_assoc, MooreOverMap.id_comp] using
+    (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack D₁.evalHomotopy).comp_left
+      (j.comp (.ofTrack D₀.evalHomotopy.symm))
 
 /-- The map over `Y` of a direct map datum, which follows its homotopy of evaluation maps, is
 homotopic to the map between evaluation maps induced by the map `g : W₀ → W₁` and the homotopy `Hj`

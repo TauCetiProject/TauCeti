@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration
 public import TauCeti.Topology.PathSpace.Moore.OverMap.Pullback
-import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInvariance
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
 import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration.HomotopyLift
 
 /-!
@@ -81,18 +81,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.DGMorseRegionDatum
 
-/-- Following the tracks of a homotopy induces a quasi-isomorphism on the chains of the homotopy
-pullbacks, since following them backwards gives a homotopy inverse. -/
-private theorem quasiIso_map_replacementPullbackMap_ofTrack {k D Y Z : Type} [CommRing k]
-    [TopologicalSpace D] [TopologicalSpace Y] [TopologicalSpace Z] {θ θ' : C(D, Y)}
-    (H : θ.Homotopy θ') (p : C(Z, Y)) : QuasiIso ((normalizedCubicalChainComplex k).map
-      (TopCat.ofHom ((MooreOverMap.ofTrack H).replacementPullbackMap p))) := by
-  have h := ((MooreOverMap.ofTrack H).replacementPullbackHomotopyEquiv (.ofTrack H.symm)
-    (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack H)
-    (by simpa using MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack H.symm)
-    p).quasiIso_normalizedCubicalChainComplex_map (k := k)
-  rwa [MooreOverMap.replacementPullbackHomotopyEquiv_toFun] at h
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
   [T2Space M] {W₀ : Set M}
@@ -102,16 +90,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {k : Type} [CommRing k] {Y : Type} [TopologicalSpace Y] {y₀ : Y}
   {φ₀ : C(W₀, Y)} {φ₁ : C(W₁, Y)}
   {D₀ : DGMorseRegionDatum E φ₀ y₀ k} {D₁ : DGMorseRegionDatum E' φ₁ y₀ k}
-
-variable (D₀ D₁) in
-/-- The map between evaluation maps induced by `j`, followed by the homotopy of `D₁` backwards, is
-homotopic to the homotopy of `D₀` followed backwards and then `j`. -/
-theorem ofTrack_symm_comp_evalOverMap_homotopic (j : MooreOverMap φ₀ φ₁) :
-    ((MooreOverMap.ofTrack D₁.evalHomotopy.symm).comp (evalOverMap D₀ D₁ j)).Homotopic
-      (j.comp (.ofTrack D₀.evalHomotopy.symm)) := by
-  simpa only [evalOverMap_def, MooreOverMap.comp_assoc, MooreOverMap.id_comp] using
-    (MooreOverMap.homotopic_ofTrack_symm_comp_ofTrack D₁.evalHomotopy).comp_left
-      (j.comp (.ofTrack D₀.evalHomotopy.symm))
 
 variable [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)]
   {Z : Type} [TopologicalSpace Z]
@@ -212,8 +190,10 @@ theorem isIso_directHomologyMap_app_iff (h₀ : D₀.IsSublevelRegion) :
         (TopCat.ofHom (j.replacementPullbackMap p))) n) := by
   have := Γ₀.isIso_fibrationHomologyMap h₀ p n
   have := Γ₁.isIso_fibrationHomologyMap h₁ p n
-  have := quasiIso_map_replacementPullbackMap_ofTrack (k := k) D₀.evalHomotopy.symm p
-  have := quasiIso_map_replacementPullbackMap_ofTrack (k := k) D₁.evalHomotopy.symm p
+  have := MooreOverMap.quasiIso_normalizedCubicalChainComplex_map_replacementPullbackMap_ofTrack k
+    D₀.evalHomotopy.symm p
+  have := MooreOverMap.quasiIso_normalizedCubicalChainComplex_map_replacementPullbackMap_ofTrack k
+    D₁.evalHomotopy.symm p
   have h := Γ₀.directHomologyMap_app_fibrationHomologyMap_comp_replacementPullbackMap Γ₁ h₁ j p n
   rw [← isIso_comp_right_iff _ (Γ₁.fibrationHomologyMap p n ≫
     homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom

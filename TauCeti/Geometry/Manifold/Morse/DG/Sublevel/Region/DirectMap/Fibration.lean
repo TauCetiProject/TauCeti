@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSyst
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration.HomotopyLift
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Track
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Contractible
-public import TauCeti.Topology.PathSpace.Moore.Track.Pullback
+public import TauCeti.Topology.PathSpace.Moore.OverMap.Pullback
 
 /-!
 # Continuation maps between saturated regions and maps of homotopy pullbacks
@@ -29,7 +29,8 @@ that the continuation map corresponds to the map of homotopy pullbacks
 
 `W₀ ×_Y Z' → W₁ ×_Y Z'`,  `(w, (z, γ)) ↦ (φ w, (z, γ ⋆ H_w))`
 
-(`TauCeti.MooreReplacementPullback.mapTrack`), where `H_w` is the track of `H` at `w`: the square
+(`TauCeti.MooreOverMap.replacementPullbackMap` for `TauCeti.MooreOverMap.ofHomotopy`), where `H_w`
+is the track of `H` at `w`: the square
 
 ```text
 HM(W₀; C_*(F'))  ⟶  HM(W₁; C_*(F'))
@@ -518,9 +519,9 @@ theorem homologyMap_continuationHom_comp_dgMorseRegionFibrationHom (i : ℤ) :
         hX₁.dgMorseRegionFibrationHom hf₁ hdense₁ hW₁ hc₁ h₁ hθ Γ₁ p) i =
       homologyMap (hX₀.dgMorseRegionFibrationHom hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ Γ₀ p ≫
         extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
-          (MooreReplacementPullback.mapTrack p H))) ComplexShape.embeddingDownNat) i := by
-  rw [MooreReplacementPullback.mapTrack_def]
-  exact hX₀.homologyMap_continuationHom_comp_dgMorseRegionFibrationHom_of_isHomotopyLift hX₁ hf₁
+          ((MooreOverMap.ofHomotopy _ H).replacementPullbackMap p)))
+            ComplexShape.embeddingDownNat) i :=
+  hX₀.homologyMap_continuationHom_comp_dgMorseRegionFibrationHom_of_isHomotopyLift hX₁ hf₁
     hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ _ Γ₀ Γ₁
     (RowFiniteContinuationCocycle.isHomotopyLift_iff.2 <|
       hX₀.exists_homotopy_pathMap_evaluatedChain_regionCellEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀
@@ -530,7 +531,7 @@ theorem homologyMap_continuationHom_comp_dgMorseRegionFibrationHom (i : ℤ) :
 fibration comparisons, the map which the continuation cocycle of `φ` and `H` induces from the DG
 Morse homology of `W₀` in degree `-n` to that of `W₁`, with coefficients in the DG local system of
 `p : Z → Y`, corresponds to the map `H_n(W₀ ×_Y Z') → H_n(W₁ ×_Y Z')` which appends the tracks of
-`H` (`TauCeti.MooreReplacementPullback.mapTrack`). The hypothesis `haug` is the condition on
+`H` (`TauCeti.MooreOverMap.replacementPullbackMap`). The hypothesis `haug` is the condition on
 augmentations at the critical points of index `0`. -/
 @[reassoc]
 theorem homologyMap_continuationHom_dgMorseRegionFibrationHomologyMap (n : ℕ) :
@@ -539,9 +540,8 @@ theorem homologyMap_continuationHom_dgMorseRegionFibrationHomologyMap (n : ℕ) 
         hX₁.dgMorseRegionFibrationHomologyMap hf₁ hdense₁ hW₁ hc₁ h₁ hθ Γ₁ p n =
       hX₀.dgMorseRegionFibrationHomologyMap hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ Γ₀ p n ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
-          (MooreReplacementPullback.mapTrack p H))) n := by
-  rw [MooreReplacementPullback.mapTrack_def]
-  exact hX₀.homologyMap_continuationHom_dgMorseRegionFibrationHomologyMap_of_isHomotopyLift hX₁ hf₁
+          ((MooreOverMap.ofHomotopy _ H).replacementPullbackMap p))) n :=
+  hX₀.homologyMap_continuationHom_dgMorseRegionFibrationHomologyMap_of_isHomotopyLift hX₁ hf₁
     hW₀ hW₁ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ _ Γ₀ Γ₁
     (RowFiniteContinuationCocycle.isHomotopyLift_iff.2 <|
       hX₀.exists_homotopy_pathMap_evaluatedChain_regionCellEvaluation hX₁ hf₁ hW₀ hW₁ h₀ h₁ hf₀ hc₀

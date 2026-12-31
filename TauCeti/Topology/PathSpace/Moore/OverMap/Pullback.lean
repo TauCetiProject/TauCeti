@@ -22,7 +22,9 @@ induces a map of homotopy pullbacks
 
 (`TauCeti.MooreOverMap.replacementPullbackMap`). As concatenation of Moore paths is strictly
 associative and unital, this is strictly functorial in the map over `X`; homotopic maps over `X`
-induce homotopic maps. It is the identity on the points `e`, so it lies over `E`.
+induce homotopic maps. It is the identity on the points `e`, so it lies over `E`. For a homotopy `H`
+from `θ₀` to `θ₁ ∘ φ` and the map over `X` given by its tracks (`TauCeti.MooreOverMap.ofHomotopy`),
+it is `(d, (e, γ)) ↦ (φ d, (e, γ ⋆ H_d))`, where `H_d` is the track of `H` at `d`.
 
 Appending paths sends the fibre `F'_b` of `E'` over a point `b` and the pulled-back based path
 fibration `θ₀^* P_b X` to the homotopy pullback. Under this operation the map of homotopy pullbacks
