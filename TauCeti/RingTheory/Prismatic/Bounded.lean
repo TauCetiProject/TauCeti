@@ -24,8 +24,8 @@ take the place of division by a local generator, so no localization is needed.
 ## Main results
 
 * `TauCeti.Prism.isAdicComplete_ideal`: every prism is classically `J`-adically complete.
-* `TauCeti.Prism.isBounded_iff_hasBoundedPowTorsion`: boundedness of `(B, J)` as a condition on the
-  `B ⧸ J`-module `B ⧸ J`.
+* `TauCeti.Prism.isBounded_iff_module_hasBoundedPowTorsion`: boundedness of `(B, J)` as a
+  condition on the `B ⧸ J`-module `B ⧸ J`.
 * `TauCeti.Prism.IsBounded.exists_forall_pow_mul_mem_pow`: for a bounded prism, a power of `p` kills
   the `p`-power torsion of `B ⧸ J ^ n`.
 * `TauCeti.Prism.IsBounded.isAdicComplete_quotient_ideal_pow`: for a bounded prism, `B ⧸ J ^ n` is
@@ -52,7 +52,7 @@ theorem isAdicComplete_ideal : IsAdicComplete P.ideal B :=
 
 /-- A prism `(B, J)` is bounded exactly when `B ⧸ J` has bounded `p`-power torsion in the sense of
 `Module.HasBoundedPowTorsion`. -/
-theorem isBounded_iff_hasBoundedPowTorsion :
+theorem isBounded_iff_module_hasBoundedPowTorsion :
     P.IsBounded ↔ Module.HasBoundedPowTorsion (B ⧸ P.ideal) (p : B ⧸ P.ideal) := by
   simp only [P.isBounded_iff, Module.hasBoundedPowTorsion_iff, forall_exists_index, smul_eq_mul]
 
