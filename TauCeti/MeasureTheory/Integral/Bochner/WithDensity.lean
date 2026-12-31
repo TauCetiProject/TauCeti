@@ -36,8 +36,12 @@ real function `w` of any sign, it also treats the measure `|w| μ`, with density
   measure iff its scalar product with `ρ` is integrable against `μ`;
 * `TauCeti.MeasureTheory.integrable_of_eq_withDensity`: if the measure is finite, `ρ` is integrable
   against `μ`;
+* `MeasureTheory.Integrable.div_withDensity_ofReal` gives integrability of a density ratio
+  under the denominator's law.
 * `TauCeti.MeasureTheory.integral_withDensity_ofReal`: integration against the measure is
   integration of the `ρ`-weighted integrand against `μ`;
+* `TauCeti.MeasureTheory.aemeasurable_ofReal_inv_integral_mul`: a real function divided by its
+  integral is an almost everywhere measurable density, for every function;
 * `TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal`: if `ρ` has integral `1`, the
   measure is a probability measure;
 * `TauCeti.MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul`: the same for a
@@ -131,6 +135,19 @@ theorem integrable_of_eq_withDensity {ν : Measure α} [IsFiniteMeasure ν]
   rw [hν, integrable_withDensity_ofReal_iff hρ hnn] at h1
   simpa using h1
 
+/-- For an integrable numerator, the ratio `q / p` is integrable under the measure with
+density `ENNReal.ofReal ∘ p`, which ignores the set where `p` is nonpositive. -/
+theorem _root_.MeasureTheory.Integrable.div_withDensity_ofReal {q p : α → ℝ} (hq : Integrable q μ)
+    (hp : AEMeasurable p μ) :
+    Integrable (fun x ↦ q x / p x) (μ.withDensity fun x ↦ ENNReal.ofReal (p x)) := by
+  rw [integrable_withDensity_iff_integrable_smul₀' hp.ennreal_ofReal
+    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine hq.mono (hp.ennreal_ofReal.ennreal_toReal.smul
+    (hq.aemeasurable.div hp)).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : 0 < p x
+  · rw [ENNReal.toReal_ofReal hx.le, smul_eq_mul, mul_div_cancel₀ _ hx.ne']
+  · simp [ENNReal.ofReal_of_nonpos (not_lt.mp hx)]
+
 /-- For a measure presented by a real-valued density `ρ`, integration is integration of the
 `ρ`-weighted integrand against the reference measure. This is the integral counterpart of
 `TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff`, and it needs no integrability
@@ -145,6 +162,15 @@ theorem integral_withDensity_ofReal (hρ : AEMeasurable ρ μ) (hnn : 0 ≤ᵐ[�
   refine integral_congr_ae ?_
   filter_upwards [hnn] with x hx
   rw [ENNReal.toReal_ofReal hx]
+
+/-- The density `ENNReal.ofReal ((∫ y, f y ∂μ)⁻¹ * f x)` is almost everywhere measurable for every
+real function `f`: if `f` is not integrable, then its integral is zero by convention, and so is the
+density. -/
+theorem aemeasurable_ofReal_inv_integral_mul (f : α → ℝ) (μ : Measure α) :
+    AEMeasurable (fun x ↦ ENNReal.ofReal ((∫ y, f y ∂μ)⁻¹ * f x)) μ := by
+  by_cases hf : Integrable f μ
+  · exact (hf.aemeasurable.const_mul _).ennreal_ofReal
+  · simp [integral_undef hf]
 
 /-- A density that is nonnegative almost everywhere and has integral `1` is the density of a
 probability measure. -/

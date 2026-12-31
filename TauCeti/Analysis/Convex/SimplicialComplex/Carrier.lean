@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Analysis.Convex.OpenSimplex
+import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Topology.Frontier
 
 /-!
@@ -101,13 +102,15 @@ first face's vertices are contained in the second face's vertices. -/
 theorem subset_of_mem_intrinsicInterior_of_mem_convexHull (hs : s ∈ K.faces) (ht : t ∈ K.faces)
     (hxs : x ∈ intrinsicInterior ℝ (convexHull ℝ (s : Set E)))
     (hxt : x ∈ convexHull ℝ (t : Set E)) : s ⊆ t := by
-  have hst := K.inter_subset_convexHull hs ht ⟨intrinsicInterior_subset hxs, hxt⟩
-  rw [← Finset.setOfPred_mem, ← Subtype.range_coe_subtype] at hxs
-  have h := (K.indep hs).eq_univ_of_mem_intrinsicInterior_convexHull hxs
-    (s := {y | (y : E) ∈ t}) (by convert hst using 2; ext; simp [and_comm])
-  intro y hy
-  have hy' : (⟨y, hy⟩ : s) ∈ {y : s | (y : E) ∈ t} := h ▸ mem_univ _
-  simpa using hy'
+  rw [← Finset.setOfPred_mem, ← Subtype.range_coe_subtype,
+    (K.indep hs).mem_intrinsicInterior_convexHull_iff] at hxs
+  obtain ⟨w, hw₀, hw₁, rfl⟩ := hxs
+  obtain ⟨w, rfl⟩ := Subtype.val_injective.surjective_comp_right w
+  rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₁] at hxt
+  simp only [Function.comp_apply, Finset.sum_coe_sort s w,
+    Finset.sum_coe_sort s fun y => w y • y] at hw₁ hxt
+  exact fun y hy => mem_of_sum_smul_mem_convexHull hs ht (fun v hv => (hw₀ ⟨v, hv⟩).le) hw₁ hxt hy
+    (hw₀ ⟨y, hy⟩).ne'
 
 /-- **The open simplices of a complex are disjoint.** A point lies in the intrinsic interior of
 at most one simplex of a geometric simplicial complex. -/

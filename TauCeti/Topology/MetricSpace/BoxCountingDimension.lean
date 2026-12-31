@@ -59,6 +59,9 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
 * `Set.Finite.upperBoxDim_eq_zero` and `Set.Finite.lowerBoxDim_eq_zero`: finite sets have both
   dimensions zero, although for two points at positive distance the exponent `0` itself does not
   satisfy the defining inequality.
+* `TauCeti.upperBoxDim_eq_zero_of_ediam_eq_zero` and
+  `TauCeti.lowerBoxDim_eq_zero_of_ediam_eq_zero`: sets of extended diameter zero have both
+  dimensions zero.
 * `TauCeti.upperBoxDim_eq_top_of_not_totallyBounded` and
   `TauCeti.lowerBoxDim_eq_top_of_not_totallyBounded`: a set that is not totally bounded has both
   dimensions infinite.
@@ -279,6 +282,17 @@ theorem upperBoxDim_singleton (x : X) : upperBoxDim ({x} : Set X) = 0 :=
 @[simp]
 theorem lowerBoxDim_singleton (x : X) : lowerBoxDim ({x} : Set X) = 0 :=
   (finite_singleton x).lowerBoxDim_eq_zero
+
+/-- A set of extended diameter zero has upper box-counting dimension zero. -/
+theorem upperBoxDim_eq_zero_of_ediam_eq_zero (hA : ediam A = 0) : upperBoxDim A = 0 :=
+  le_antisymm (upperBoxDim_le_of_eventually (d := 0) <| Eventually.of_forall fun _ ↦ by
+    simpa using ENat.toENNReal_le.2 (coveringNumber_le_one_of_ediam_le (by simp [hA])))
+    bot_le
+
+/-- A set of extended diameter zero has lower box-counting dimension zero. -/
+theorem lowerBoxDim_eq_zero_of_ediam_eq_zero (hA : ediam A = 0) : lowerBoxDim A = 0 :=
+  le_antisymm (lowerBoxDim_le_upperBoxDim.trans_eq (upperBoxDim_eq_zero_of_ediam_eq_zero hA))
+    bot_le
 
 /-- A bound `N(ε, A) ≤ C ε ^ (-d)` at a radius `ε > 0`, with a finite constant `C`, forces the
 covering number to be finite. -/

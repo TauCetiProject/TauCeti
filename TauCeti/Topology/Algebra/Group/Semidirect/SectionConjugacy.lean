@@ -48,44 +48,6 @@ section Monoid
 variable {Γ Δ : Type*} [Monoid Γ] [Monoid Δ] [TopologicalSpace Γ] [TopologicalSpace Δ]
   {η : Γ →ₜ* Q}
 
-/-- Change the first coordinate of a lift by a continuous homomorphism. Equivariance
-is needed only along the image of `η`. -/
-def map (u : H →ₜ* J) (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x))
-    (s : ContinuousLift β η) : ContinuousLift β' η :=
-  equiv β' η ⟨(cocycle s).map u.toMonoidHom hu,
-    CrossedCocycle.continuous_map _ (continuous_cocycle s) u.continuous⟩
-
-@[simp] theorem map_left (u : H →ₜ* J) (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x))
-    (s : ContinuousLift β η) (g : Γ) : ((map u hu s).val g).left = u (s.val g).left := by
-  simp [map]
-
-@[simp] theorem map_id (s : ContinuousLift β η) :
-    map (β' := β) (ContinuousMonoidHom.id H) (fun _ _ ↦ rfl) s = s :=
-  ext fun g ↦ map_left _ _ _ g
-
-theorem map_comp {K : Type*} [Group K] [TopologicalSpace K] {ω : Q →* MulAut K}
-    (u : H →ₜ* J) (v : J →ₜ* K)
-    (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x))
-    (hv : ∀ g x, v (β' (η g) x) = ω (η g) (v x))
-    (s : ContinuousLift β η) :
-    map (β' := ω) (v.comp u) (fun g x ↦ (congrArg v (hu g x)).trans (hv g (u x))) s =
-      map v hv (map u hu s) := by
-  apply ext
-  intro g
-  exact (map_left (β' := ω) (v.comp u) _ s g).trans
-    ((map_left v hv (map u hu s) g).trans (congrArg v (map_left u hu s g))).symm
-
-/-- An equivariant change of the kernel commutes with precomposition. -/
-theorem map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
-    (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x)) (s : ContinuousLift β η) :
-    map u (fun g ↦ hu (f g)) (restrict f s) = restrict f (map u hu s) := by
-  apply ext
-  intro g
-  rw [restrict_val, ContinuousMonoidHom.coe_comp, Function.comp_apply]
-  refine (map_left (β' := β') u (fun g ↦ hu (f g)) (restrict f s) g).trans ?_
-  refine Eq.trans ?_ (map_left u hu s (f g)).symm
-  rw [restrict_val, ContinuousMonoidHom.coe_comp, Function.comp_apply]
-
 section Conjugation
 
 variable [ContinuousMul H]
@@ -163,31 +125,6 @@ variable {Γ Δ : Type*} [Group Γ] [Group Δ] [TopologicalSpace Γ] [Topologica
   {η : Γ →ₜ* Q} {μ : Γ →* MulAut H} {ν : Γ →* MulAut J}
 
 namespace ContinuousSection
-
-/-- Projection to the quotient commutes with changing the coefficient group
-by a homomorphism equivariant along `η`. -/
-theorem project_map (η : Γ →ₜ* Q) (u : H →ₜ* J)
-    (hu : ∀ g x, u (β (η g) x) = β' (η g) (u x))
-    (s : ContinuousSection (β.comp (η : Γ →* Q))) :
-    project β' η (ContinuousLift.map (β' := β'.comp (η : Γ →* Q)) u hu s) =
-      ContinuousLift.map u hu (project β η s) := by
-  apply ContinuousLift.ext
-  intro g
-  rw [project_left, ContinuousLift.map_left u hu (project β η s), project_left]
-  exact ContinuousLift.map_left (β' := β'.comp (η : Γ →* Q)) u hu s g
-
-/-- Restricting a section is compatible with equivariant change of coefficients. -/
-theorem map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
-    (hu : ∀ g x, u (μ g x) = ν g (u x)) (s : ContinuousSection μ) :
-    ContinuousLift.map (β' := ν.comp (f : Δ →* Γ)) u (fun g ↦ hu (f g)) (restrict f s) =
-      restrict f (ContinuousLift.map u hu s) := by
-  apply ContinuousLift.ext
-  intro g
-  rw [restrict_left]
-  refine (ContinuousLift.map_left (β' := ν.comp (f : Δ →* Γ)) u
-    (fun g ↦ hu (f g)) (restrict f s) g).trans ?_
-  rw [restrict_left]
-  exact (ContinuousLift.map_left (β' := ν) u hu s (f g)).symm
 
 /-- Projection commutes with conjugation by the kernel. -/
 theorem project_conjugate [ContinuousMul H] (x : H)

@@ -17,6 +17,7 @@ import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.FiniteProduct
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
@@ -87,8 +88,8 @@ functions are integrable (`MeasureTheory.integrable_finset_sup'`,
 `MeasureTheory.integrable_finset_inf'`), as is the maximum of the coordinates of an integrable
 function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
 integrable `f` with values in a real inner product space, the integral of the maximum of finitely
-many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integral of `‖f x‖`
-(`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
+many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ C` is at most `C` times the integral of `‖f x‖`
+(`MeasureTheory.integral_finset_sup'_inner_le_mul_integral_norm`). A function nonzero at an
 atom of infinite mass is not integrable
 (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multiplier bounded on
 a set containing the support of an integrable function keeps it integrable
@@ -127,6 +128,9 @@ For a countable family of a.e. strongly measurable functions whose norm supremum
 has finite lower integral, the real supremum is an integrable majorant
 (`MeasureTheory.integrable_toReal_iSup_eNorm`) dominating every member almost everywhere
 (`MeasureTheory.ae_norm_le_toReal_iSup_eNorm`).
+On a finite measure space, an a.e. measurable supremum truncated from below is integrable
+if the supremum of the positive parts has finite integral
+(`MeasureTheory.integrable_max_ciSup_const`).
 An integrable product with a multiplier bounded away from zero has an integrable
 unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`). If a real integrable function
 lies almost everywhere between an a.e. strongly measurable lower bound and an upper bound whose
@@ -368,16 +372,17 @@ theorem Integrable.sup'_eval_piLp {X ι β : Type*} [MeasurableSpace X] [Fintype
 
 open scoped RealInnerProductSpace in
 /-- For an integrable function `f` with values in a real inner product space, the integral of the
-maximum of `⟪w i, f x⟫` over a nonempty finset of vectors `w i` of norm at most one is at most the
-integral of `‖f x‖`. -/
-theorem integral_finset_sup'_inner_le_integral_norm {X E κ : Type*} [MeasurableSpace X]
+maximum of `⟪w i, f x⟫` over a nonempty finset of vectors `w i` of norm at most `C` is at most
+`C` times the integral of `‖f x‖`. -/
+theorem integral_finset_sup'_inner_le_mul_integral_norm {X E κ : Type*} [MeasurableSpace X]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] {μ : Measure X} {f : X → E}
-    (hf : Integrable f μ) {s : Finset κ} (hs : s.Nonempty) {w : κ → E}
-    (hw : ∀ i ∈ s, ‖w i‖ ≤ 1) :
-    ∫ x, s.sup' hs (fun i ↦ ⟪w i, f x⟫) ∂μ ≤ ∫ x, ‖f x‖ ∂μ :=
-  integral_mono (integrable_finset_sup' hs fun i _ ↦ hf.const_inner (w i)) hf.norm fun x ↦
-    Finset.sup'_le _ _ fun i hi ↦ (real_inner_le_norm (w i) (f x)).trans
-      (mul_le_of_le_one_left (norm_nonneg (f x)) (hw i hi))
+    (hf : Integrable f μ) {s : Finset κ} (hs : s.Nonempty) {w : κ → E} {C : ℝ}
+    (hw : ∀ i ∈ s, ‖w i‖ ≤ C) :
+    ∫ x, s.sup' hs (fun i ↦ ⟪w i, f x⟫) ∂μ ≤ C * ∫ x, ‖f x‖ ∂μ := by
+  rw [← integral_const_mul]
+  exact integral_mono (integrable_finset_sup' hs fun i _ ↦ hf.const_inner (w i))
+    (hf.norm.const_mul C) fun x ↦ Finset.sup'_le _ _ fun i hi ↦
+      (real_inner_le_norm (w i) (f x)).trans (mul_le_mul_of_nonneg_right (hw i hi) (norm_nonneg _))
 
 /-- A function that is nonzero at an atom of infinite mass is not integrable. -/
 theorem not_integrable_of_measure_singleton_eq_top {α E : Type*} [MeasurableSpace α]
@@ -529,6 +534,26 @@ theorem Integrable.smul_comp_of_range_subset_isCompact {α 𝕜 Y E : Type*} [No
   obtain ⟨C, hC⟩ := hs.exists_bound_of_continuousOn hh
   exact hg.smul_bdd C (hu.stronglyMeasurable_comp_of_range_subset_isCompact hs hus hh
     ).aestronglyMeasurable (ae_of_all _ fun x ↦ hC _ (hus x))
+
+/-- On a finite measure space, an a.e. measurable real supremum truncated below at any constant
+is integrable if the supremum of the positive parts has finite integral. The family need
+neither be countable nor pointwise bounded. -/
+theorem integrable_max_ciSup_const {X ι : Type*} [MeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] {f : ι → X → ℝ} (hm : AEMeasurable (fun x ↦ ⨆ i, f i x) μ)
+    (hfin : ∫⁻ x, ⨆ i, ENNReal.ofReal (f i x) ∂μ < ⊤) (c : ℝ) :
+    Integrable (fun x ↦ max (⨆ i, f i x) c) μ := by
+  have hpos : Integrable (fun x ↦ max (⨆ i, f i x) 0) μ := by
+    refine ⟨(hm.max aemeasurable_const).aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ le_max_right _ _)).2
+        (lt_of_le_of_lt (lintegral_mono fun x ↦ ?_) hfin)⟩
+    rw [ENNReal.ofReal_max, Pi.zero_apply, ENNReal.ofReal_zero, max_eq_left zero_le]
+    by_cases hb : BddAbove (Set.range fun i ↦ f i x)
+    · exact (ENNReal.ofReal_iSup hb).le
+    · simp [ciSup_of_not_bddAbove hb]
+  exact integrable_of_le_of_le (hm.max aemeasurable_const).aestronglyMeasurable
+    (ae_of_all _ fun _ ↦ le_max_right _ _)
+    (ae_of_all _ fun _ ↦ max_le_max (le_max_left _ _) le_rfl)
+    (integrable_const c) (hpos.sup (integrable_const c))
 
 /-- For a countable family of a.e. strongly measurable functions whose norm supremum
 `⨆ i, ‖f i‖ₑ` has finite lower integral, the real supremum `(⨆ i, ‖f i‖ₑ).toReal` is
