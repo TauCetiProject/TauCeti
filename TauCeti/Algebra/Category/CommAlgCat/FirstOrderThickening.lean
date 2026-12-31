@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
-public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -26,8 +25,6 @@ ideal has square zero, but no generator is chosen.
 ## Main results
 
 * `CommAlgCat.isFirstOrderThickening_dualNumberFst`: the dual numbers.
-* `CommAlgCat.isFirstOrderThickening_toResidue_dualNumbers`: the augmentation of the dual numbers of
-  a residue field `k`, among the local Artinian algebras with this residue field.
 * `CommAlgCat.IsFirstOrderThickening.exists_eq_add_mul`: if `f` has a section `s`, every element of
   `R` has the form `s a + e * s b`, with `a` its reduction.
 -/
@@ -37,7 +34,6 @@ public section
 universe w u
 
 open CategoryTheory
-open TauCeti.Deformation (ArtinLocalAlg)
 
 namespace CommAlgCat
 
@@ -59,20 +55,6 @@ theorem isFirstOrderThickening_dualNumberFst {k : Type u} [CommRing k] (A : Comm
   surjective a := ⟨(dualNumberInl A).hom a, dualNumberFst_dualNumberInl a⟩
   map_eq_zero_iff _ := dualNumberFst_eq_zero_iff
   mul_self := dualNumberEps_mul_dualNumberEps
-
-/-- The augmentation of the dual numbers `k[ε]` of the residue field `k`, in the category of local
-Artinian `Λ`-algebras with residue field `k`, is a first-order thickening with parameter `ε`. -/
-theorem isFirstOrderThickening_toResidue_dualNumbers (Λ : Type w) [CommRing Λ] (k : Type u)
-    [Field k] [Algebra Λ k] :
-    IsFirstOrderThickening
-      ((ArtinLocalAlg.forget Λ k).map (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers Λ k)))
-      (DualNumber.eps : DualNumber k) where
-  surjective := ArtinLocalAlg.toResidue_surjective _
-  -- The underlying map is the first projection of `k[ε]`.
-  map_eq_zero_iff r := (Eq.congr_left (AlgHom.congr_fun
-    (ArtinLocalAlg.forget_map_toResidue_dualNumbers_hom Λ k) r)).trans
-      DualNumber.fst_eq_zero_iff_eps_dvd
-  mul_self := DualNumber.eps_mul_eps
 
 /-- The parameter of a first-order thickening reduces to zero. -/
 theorem IsFirstOrderThickening.map_eq_zero {k : Type w} [CommRing k] {R S : CommAlgCat.{u} k}

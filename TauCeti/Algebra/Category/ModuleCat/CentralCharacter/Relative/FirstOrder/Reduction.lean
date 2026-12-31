@@ -124,20 +124,12 @@ theorem firstOrderTransportReductionIso_inv_app_hom_hom_tmul
           (congrArg (moduleCatBaseChangeTmul Λ f s (N := (firstOrderRestriction he D).obj M.obj))
             (toFirstOrderRestriction_apply he D m))
 
-omit [TopologicalSpace Λ] in
-include hfe in
-/-- If `f e = 0`, the element `1 + e ⊗ b` of `R ⊗[k] Λ` maps to `1` in `S ⊗[k] Λ`. -/
-theorem tensorProductMap_one_add_tmul (b : Λ) :
-    Algebra.TensorProduct.map f.hom (AlgHom.id k Λ) (1 + e ⊗ₜ[k] b) = 1 := by
-  rw [map_add, map_one, Algebra.TensorProduct.map_tmul, hfe, TensorProduct.zero_tmul, add_zero]
-
 variable {hD h} in
 /-- **Multiplication by an element which reduces to `1` induces the identity of the reductions.**
 Let `φ` be a morphism between the transports of `M` along two derivations `D` and `E` which is
 multiplication by an element `x` of `R ⊗[k] Λ` whose image in `S ⊗[k] Λ` is `1`, such as
-`1 + e ⊗ b` (`TauCeti.derivationLieAlgebra.tensorProductMap_one_add_tmul`). Under the
-identifications of the reductions of the transports with that of `M`, the reduction of `φ` is the
-identity. -/
+`1 + e ⊗ b` (`Algebra.TensorProduct.map_one_add_tmul_of_map_eq_zero`). Under the identifications of
+the reductions of the transports with that of `M`, the reduction of `φ` is the identity. -/
 theorem map_comp_firstOrderTransportReductionIso_hom_app {hE : Continuous (E : Module.End k Λ)}
     {h' : (restrictCenter k Λ E).firstOrderCharacter e he χ = χ'}
     {M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory}

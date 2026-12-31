@@ -51,9 +51,9 @@ defined in `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: an equ
 of the transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a
 fixed choice of derivations `D_f`. The lifts with such a comparison which is compatible with
 reduction modulo `ε` form the type `TauCeti.CurrentAlgebra.ArtinianOperFirstOrderRefinement`, and
-for them the extension classes of transported deformations are those given by the derivations. This
-type does not include the inner and central automorphisms of the self-extensions, or the
-second-order data.
+for them transport along an infinitesimal arrow adds the class of the self-extension given by a
+derivation over the arrow to the class of a first-order deformation. This type does not include the
+inner and central automorphisms of the self-extensions, or the second-order data.
 
 ## Main results
 
