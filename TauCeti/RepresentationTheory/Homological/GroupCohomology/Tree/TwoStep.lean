@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tree
 public import TauCeti.RepresentationTheory.Rep.Permutation.NonBacktracking
 import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
+import TauCeti.LinearAlgebra.End.OneAddComp
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -34,11 +35,13 @@ representatives of the vertex and edge orbits.
   of restrictions `D` the operators are `1 + H ∘ D` and `1 + D ∘ H`
   (`Rep.treeTwoStepVertex_eq_one_add`, `Rep.treeTwoStepEdge_eq_one_add`). In particular `D`
   intertwines them (`Rep.stabilizerDiff_treeTwoStepVertex`).
-* The operators are natural in the coefficients.
+* The operators and the homotopy are natural in the coefficients.
 
 Consequently, if `f` is a polynomial with `f(1) = 0`, then `f` of the vertex operator kills the
 kernel of `D`, and the image of `f` of the edge operator lies in the image of `D`
-(`Rep.ker_stabilizerDiff_le_ker_aeval`, `Rep.range_aeval_le_range_stabilizerDiff`). For a tree,
+(`Rep.ker_stabilizerDiff_le_ker_aeval`, `Rep.range_aeval_le_range_stabilizerDiff`); these are
+instances of the general facts about `1 + H ∘ D` and `1 + D ∘ H` in
+`TauCeti.LinearAlgebra.End.OneAddComp`. For a tree,
 by exactness, the kernel of `D` is the image of `Hⁿ(G, M)` and the image of `D` is the kernel of the
 connecting map to `Hⁿ⁺¹(G, M)`. The case of interest is the normalized operator `c • ℰ` for a
 scalar `c` with `c - 1` nilpotent, and `f = (c X - 1)ᵐ`
@@ -65,8 +68,8 @@ identification of the operators with the Hecke correspondence of `diag(ϖ², 1)`
   endomorphism of the Mayer–Vietoris sequence.
 * `Rep.treeTwoStepVertex_eq_one_add`, `Rep.treeTwoStepEdge_eq_one_add`: the operators are
   homotopic to the identity.
-* `Rep.treeTwoStepVertex_naturality`, `Rep.treeTwoStepEdge_naturality`: naturality in the
-  coefficients.
+* `Rep.treeTwoStepVertex_naturality`, `Rep.treeTwoStepEdge_naturality`,
+  `Rep.treeTwoStepHomotopy_naturality`: naturality in the coefficients.
 * `Rep.ker_stabilizerDiff_le_ker_smul_sub_one_pow` and
   `Rep.range_smul_sub_one_pow_le_range_stabilizerDiff`: for `c - 1` nilpotent, a power of the
   normalized operator minus one kills the kernel of `D` and has image inside the image of `D`.
@@ -159,35 +162,6 @@ theorem _root_.Rep.treeTwoStepHomotopy_groupCohomologyIhomOfMulActionEquiv
         (map (MonoidHom.id G) ((MonoidalClosed.pre (graphTwoStepHomotopy k s t)).app M) n y) := by
   rw [Rep.treeTwoStepHomotopy, LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply]
 
-/-- A map of the form `Φ ∘ map (pre φ) ∘ Φ⁻¹` between the Shapiro products of two permutation
-representations is natural in the coefficients. -/
-private theorem arrowCongr_map_pre_naturality {X Y : Type u} [MulAction G X] [MulAction G Y]
-    {ιX ιY : Type u} {x : ιX → X} {y : ιY → Y}
-    (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X))
-    (hy : Function.Bijective fun i ↦ (Quotient.mk'' (y i) : orbitRel.Quotient G Y))
-    (φ : Rep.ofMulAction k G Y ⟶ Rep.ofMulAction k G X) {M' : Rep.{u} k G} (f : M ⟶ M')
-    (z : ∀ i, groupCohomology (res (stabilizer G (x i)).subtype M) n) :
-    (fun i ↦ map (MonoidHom.id _) ((resFunctor (stabilizer G (y i)).subtype).map f) n
-        ((M.groupCohomologyIhomOfMulActionEquiv hx n).arrowCongr
-          (M.groupCohomologyIhomOfMulActionEquiv hy n)
-          (map (MonoidHom.id G) ((MonoidalClosed.pre φ).app M) n).hom z i)) =
-      (M'.groupCohomologyIhomOfMulActionEquiv hx n).arrowCongr
-          (M'.groupCohomologyIhomOfMulActionEquiv hy n)
-          (map (MonoidHom.id G) ((MonoidalClosed.pre φ).app M') n).hom fun i ↦
-        map (MonoidHom.id _) ((resFunctor (stabilizer G (x i)).subtype).map f) n (z i) := by
-  obtain ⟨w, rfl⟩ := (M.groupCohomologyIhomOfMulActionEquiv hx n).surjective z
-  rw [← funext fun i ↦ Rep.groupCohomologyIhomOfMulActionEquiv_naturality M hx n f w i,
-    LinearEquiv.arrowCongr_apply, LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply,
-    LinearEquiv.symm_apply_apply]
-  funext i
-  rw [← Rep.groupCohomologyIhomOfMulActionEquiv_naturality]
-  -- `map_id_comp` is used as a term: its two sides type-check only after unfolding `Rep.ihom`
-  -- to `ihom`, which `rw` does not do.
-  exact congrArg (M'.groupCohomologyIhomOfMulActionEquiv hy n · i)
-    (ConcreteCategory.congr_hom ((map_id_comp _ _ n).symm.trans <|
-      (congrArg (map (MonoidHom.id G) · n) ((MonoidalClosed.pre φ).naturality f).symm).trans
-        (map_id_comp _ _ n)) w)
-
 /-- The vertex operator is natural in the coefficients: it commutes with the maps that a morphism
 `f : M ⟶ M'` of representations induces on the cohomology of the vertex stabilizers. -/
 theorem _root_.Rep.treeTwoStepVertex_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
@@ -196,7 +170,7 @@ theorem _root_.Rep.treeTwoStepVertex_naturality {M' : Rep.{u} k G} (f : M ⟶ M'
         (M.treeTwoStepVertex s t n hv z i)) =
       M'.treeTwoStepVertex s t n hv fun i ↦
         map (MonoidHom.id _) ((resFunctor (stabilizer G (v i)).subtype).map f) n (z i) :=
-  arrowCongr_map_pre_naturality M n hv hv _ f z
+  Rep.groupCohomologyIhomOfMulActionEquiv_arrowCongr_map_pre_naturality M hv n hv _ f z
 
 /-- The edge operator is natural in the coefficients: it commutes with the maps that a morphism
 `f : M ⟶ M'` of representations induces on the cohomology of the edge stabilizers. -/
@@ -206,7 +180,17 @@ theorem _root_.Rep.treeTwoStepEdge_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
         (M.treeTwoStepEdge s t n he z j)) =
       M'.treeTwoStepEdge s t n he fun j ↦
         map (MonoidHom.id _) ((resFunctor (stabilizer G (e j)).subtype).map f) n (z j) :=
-  arrowCongr_map_pre_naturality M n he he _ f z
+  Rep.groupCohomologyIhomOfMulActionEquiv_arrowCongr_map_pre_naturality M he n he _ f z
+
+/-- The homotopy is natural in the coefficients: it commutes with the maps that a morphism
+`f : M ⟶ M'` of representations induces on the cohomology of the edge and vertex stabilizers. -/
+theorem _root_.Rep.treeTwoStepHomotopy_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
+    (z : ∀ j, groupCohomology (res (stabilizer G (e j)).subtype M) n) :
+    (fun i ↦ map (MonoidHom.id _) ((resFunctor (stabilizer G (v i)).subtype).map f) n
+        (M.treeTwoStepHomotopy s t n hv he z i)) =
+      M'.treeTwoStepHomotopy s t n hv he fun j ↦
+        map (MonoidHom.id _) ((resFunctor (stabilizer G (e j)).subtype).map f) n (z j) :=
+  Rep.groupCohomologyIhomOfMulActionEquiv_arrowCongr_map_pre_naturality M he n hv _ f z
 
 /-- **The vertex operator fixes the restrictions**: on the image of `Hⁿ(G, M)` in the vertex term
 it is the identity, because the vertex map preserves the augmentation. -/
@@ -215,7 +199,8 @@ theorem _root_.Rep.treeTwoStepVertex_resStabilizers (c : groupCohomology M n) :
     M.treeTwoStepVertex s t n hv (M.resStabilizers v n c) = M.resStabilizers v n c := by
   rw [← Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain M n hv,
     Rep.treeTwoStepVertex_groupCohomologyIhomOfMulActionEquiv]
-  -- `map_id_comp` is used as a term, as in the naturality of the operators.
+  -- `map_id_comp` is used as a term: its two sides type-check only after unfolding `Rep.ihom`
+  -- to `ihom`, which `rw` does not do.
   exact congrArg _ (ConcreteCategory.congr_hom ((map_id_comp _ _ n).symm.trans <|
     congrArg (map (MonoidHom.id G) · n) (constCochain_comp_pre_app k V _
       (graphTwoStepVertex_comp_permutationAugmentation k s t) M)) c)
@@ -246,7 +231,7 @@ theorem _root_.Rep.treeTwoStepVertex_eq_one_add :
     one_apply_eq_self, LinearMap.comp_apply,
     ← Rep.groupCohomologyIhomOfMulActionEquiv_map_pre_graphBoundary M n hσ hτ hv he,
     Rep.treeTwoStepHomotopy_groupCohomologyIhomOfMulActionEquiv, ← map_add, graphTwoStepVertex_def]
-  -- `map_pre_id_add_comp` is used as a term, as in the naturality of the operators.
+  -- `map_pre_id_add_comp` is used as a term, for the same reason as `map_id_comp` above.
   exact congrArg _ (ConcreteCategory.congr_hom (map_pre_id_add_comp M n _ _) y)
 
 include hσ hτ hst in
@@ -263,7 +248,7 @@ theorem _root_.Rep.treeTwoStepEdge_eq_one_add :
     Rep.treeTwoStepHomotopy_groupCohomologyIhomOfMulActionEquiv,
     ← Rep.groupCohomologyIhomOfMulActionEquiv_map_pre_graphBoundary M n hσ hτ hv he, ← map_add,
     graphTwoStepEdge_eq_id_add k s t hst]
-  -- `map_pre_id_add_comp` is used as a term, as in the naturality of the operators.
+  -- `map_pre_id_add_comp` is used as a term, for the same reason as `map_id_comp` above.
   exact congrArg _ (ConcreteCategory.congr_hom (map_pre_id_add_comp M n _ _) y)
 
 include hst in
@@ -298,61 +283,50 @@ theorem _root_.Rep.treeδ_treeTwoStepEdge (h : (graphChainSequence k s t).ShortE
 
 include he hσ hτ in
 /-- For a polynomial `f` vanishing at `1`, the kernel of the difference of restrictions is killed
-by `f` of the vertex operator, since `f` is a multiple of `X - 1` and the vertex operator minus one
-factors through the difference of restrictions. For a tree this kernel is the image of
-`Hⁿ(G, M)` (`Rep.exact_resStabilizers_stabilizerDiff`). -/
+by `f` of the vertex operator, since the vertex operator is `1 + H ∘ D`
+(`LinearMap.ker_le_ker_aeval_one_add_comp`). For a tree this kernel is the image of `Hⁿ(G, M)`
+(`Rep.exact_resStabilizers_stabilizerDiff`). -/
 theorem _root_.Rep.ker_stabilizerDiff_le_ker_aeval {f : k[X]} (hf : f.eval 1 = 0) :
     LinearMap.ker (M.stabilizerDiff n hσ hτ) ≤
       LinearMap.ker (aeval (M.treeTwoStepVertex s t n hv) f) := by
-  obtain ⟨g, rfl⟩ := dvd_iff_isRoot.2 hf
-  intro z hz
-  rw [LinearMap.mem_ker] at hz ⊢
-  rw [mul_comm, map_mul, mul_apply_eq_comp, map_sub, aeval_X, aeval_C, map_one,
-    M.treeTwoStepVertex_eq_one_add s t n hv he hσ hτ, add_sub_cancel_left, LinearMap.comp_apply,
-    hz, map_zero, map_zero]
+  rw [M.treeTwoStepVertex_eq_one_add s t n hv he hσ hτ]
+  exact LinearMap.ker_le_ker_aeval_one_add_comp _ _ hf
 
 include hv hσ hτ hst in
 /-- For a polynomial `f` vanishing at `1`, the image of `f` of the edge operator lies in the image
-of the difference of restrictions, since `f` is a multiple of `X - 1` and the edge operator minus
-one factors through the difference of restrictions. For a tree this image is the kernel of the
-connecting map to `Hⁿ⁺¹(G, M)` (`Rep.exact_stabilizerDiff_treeδ`). -/
+of the difference of restrictions, since the edge operator is `1 + D ∘ H`
+(`LinearMap.range_aeval_one_add_comp_le`). For a tree this image is the kernel of the connecting
+map to `Hⁿ⁺¹(G, M)` (`Rep.exact_stabilizerDiff_treeδ`). -/
 theorem _root_.Rep.range_aeval_le_range_stabilizerDiff {f : k[X]} (hf : f.eval 1 = 0) :
     LinearMap.range (aeval (M.treeTwoStepEdge s t n he) f) ≤
       LinearMap.range (M.stabilizerDiff n hσ hτ) := by
-  obtain ⟨g, rfl⟩ := dvd_iff_isRoot.2 hf
-  rintro _ ⟨z, rfl⟩
-  rw [map_mul, mul_apply_eq_comp, map_sub, aeval_X, aeval_C, map_one,
-    M.treeTwoStepEdge_eq_one_add s t n hv he hσ hτ hst, add_sub_cancel_left, LinearMap.comp_apply]
-  exact LinearMap.mem_range_self _ _
+  rw [M.treeTwoStepEdge_eq_one_add s t n hv he hσ hτ hst]
+  exact LinearMap.range_aeval_one_add_comp_le _ _ hf
 
 include he hσ hτ in
-/-- **The normalized vertex operator kills the terms `Hⁿ(G, M)`.** For a scalar `c` with
-`(c - 1)ᵐ = 0`, the kernel of the difference of restrictions is killed by `(c • F - 1)ᵐ` for the
-vertex operator `F`. For a tree this kernel is the image of `Hⁿ(G, M)`. -/
+/-- **A power of the normalized vertex operator minus one kills the kernel of `D`.** For a scalar
+`c` with `(c - 1)ᵐ = 0`, the kernel of the difference of restrictions `D` is killed by
+`(c • F - 1)ᵐ` for the vertex operator `F`. For a tree this kernel is the image of `Hⁿ(G, M)`
+(`Rep.exact_resStabilizers_stabilizerDiff`), so these terms vanish once `c • F - 1` is inverted. -/
 theorem _root_.Rep.ker_stabilizerDiff_le_ker_smul_sub_one_pow {c : k} {m : ℕ}
     (hc : (c - 1) ^ m = 0) :
     LinearMap.ker (M.stabilizerDiff n hσ hτ) ≤
       LinearMap.ker ((c • M.treeTwoStepVertex s t n hv - 1) ^ m) := by
-  have hpoly : (c • M.treeTwoStepVertex s t n hv - 1) ^ m =
-      aeval (M.treeTwoStepVertex s t n hv) ((C c * X - 1) ^ m) := by
-    simp [Algebra.smul_def]
-  rw [hpoly]
-  exact M.ker_stabilizerDiff_le_ker_aeval s t n hv he hσ hτ (by simpa using hc)
+  rw [M.treeTwoStepVertex_eq_one_add s t n hv he hσ hτ]
+  exact LinearMap.ker_le_ker_smul_one_add_comp_sub_one_pow _ _ hc
 
 include hv hσ hτ hst in
-/-- **The normalized edge operator kills the terms `Hⁿ⁺¹(G, M)`.** For a scalar `c` with
-`(c - 1)ᵐ = 0`, the image of `(c • ℰ - 1)ᵐ` for the edge operator `ℰ` lies in the image of the
-difference of restrictions. For a tree this image is the kernel of the connecting map to
-`Hⁿ⁺¹(G, M)`. -/
+/-- **The image of a power of the normalized edge operator minus one lies in the image of `D`.**
+For a scalar `c` with `(c - 1)ᵐ = 0`, the image of `(c • ℰ - 1)ᵐ` for the edge operator `ℰ` lies in
+the image of the difference of restrictions `D`. For a tree this image is the kernel of the
+connecting map to `Hⁿ⁺¹(G, M)` (`Rep.exact_stabilizerDiff_treeδ`), so `Rep.treeδ` vanishes on it
+and `D` becomes surjective once `c • ℰ - 1` is inverted. -/
 theorem _root_.Rep.range_smul_sub_one_pow_le_range_stabilizerDiff {c : k} {m : ℕ}
     (hc : (c - 1) ^ m = 0) :
     LinearMap.range ((c • M.treeTwoStepEdge s t n he - 1) ^ m) ≤
       LinearMap.range (M.stabilizerDiff n hσ hτ) := by
-  have hpoly : (c • M.treeTwoStepEdge s t n he - 1) ^ m =
-      aeval (M.treeTwoStepEdge s t n he) ((C c * X - 1) ^ m) := by
-    simp [Algebra.smul_def]
-  rw [hpoly]
-  exact M.range_aeval_le_range_stabilizerDiff s t n hv he hσ hτ hst (by simpa using hc)
+  rw [M.treeTwoStepEdge_eq_one_add s t n hv he hσ hτ hst]
+  exact LinearMap.range_smul_one_add_comp_sub_one_pow_le _ _ hc
 
 end Operators
 
