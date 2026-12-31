@@ -453,7 +453,9 @@ theorem dgRepresentableHomEquiv_dgComp_dgPostcompHom {X Y : C}
   rw [dgRepresentableHomEquiv_apply] at hId
   rw [dgRepresentableHomEquiv_apply, DGFunctor.dgApp_dgComp, dgComp_linearHomComplex,
     Cochain.units_smul_v, Cochain.comp_v _ _ h 0 p q (zero_add p) h]
+  -- Reduce the value of the representable at op X to the Hom complex to evaluate at dgId.
   erw [ModuleCat.hom_smul, ModuleCat.hom_comp, LinearMap.smul_apply, LinearMap.comp_apply, hId]
+  -- The inverse Yoneda map returns a transformation into the rebundled M.toEnrichedFunctor.
   erw [← (dgRepresentableHomEquiv R Y M.toEnrichedFunctor n).symm_apply_apply g,
     dgApp_dgRepresentableHomEquiv_symm_v]
   simp only [LinearEquiv.apply_symm_apply, smul_smul, Int.units_mul_self, one_smul]

@@ -62,6 +62,13 @@ private def actionOnQ (f : dgCycles R X Y) :
     obtain ⟨g, hg, rfl⟩ := DGHomotopyCategory.exists_homOf_eq R g
     exact actionOnQ_naturality R f g hg
 
+private theorem actionOnQ_app (f : dgCycles R X Y)
+    (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) :
+    (actionOnQ R f).app (DGHomotopyCategory.of R M) =
+      (evaluationObjIso R Y M).hom ≫ _root_.DerivedCategory.Q.map (actionChainMap R M f) ≫
+        (evaluationObjIso R X M).inv :=
+  rfl
+
 private def actionOfCycle (f : dgCycles R X Y) : evaluation R Y ⟶ evaluation R X :=
   Localization.liftNatTrans (Q R C) (quasiIso R C) _ _ _ _ (actionOnQ R f)
 
@@ -71,8 +78,8 @@ private theorem actionOfCycle_app (f : dgCycles R X Y)
       (evaluationObjIso R Y M).hom ≫ _root_.DerivedCategory.Q.map (actionChainMap R M f) ≫
         (evaluationObjIso R X M).inv := by
   simp only [actionOfCycle, Localization.liftNatTrans_app, Localization.Lifting.compLeft_iso,
-    Iso.refl_hom, Iso.refl_inv, NatTrans.id_app, Category.id_comp, Category.comp_id]
-  rfl
+    Iso.refl_hom, Iso.refl_inv, NatTrans.id_app, Category.id_comp, Category.comp_id,
+    actionOnQ_app]
 
 private theorem actionOfCycle_eq {f g : dgCycles R X Y}
     (h : DGHomotopyCategory.homOf R f.val f.property =
@@ -109,7 +116,9 @@ theorem evaluationMap_zero : evaluationMap R (0 : of R X ⟶ of R Y) = 0 := by
   ext M
   obtain ⟨M, rfl⟩ := exists_Q_obj_of_eq R M
   apply (cancel_mono (evaluationObjIso R X M).hom).1
-  erw [← homOf_zero R X Y, evaluationMap_app_homOf, actionChainMap_zero]
+  have hc : (⟨0, (dgCycles R X Y).zero_mem⟩ : dgCycles R X Y) =
+      0 := Subtype.ext rfl
+  rw [← homOf_zero R X Y, evaluationMap_app_homOf, hc, actionChainMap_zero]
   simp
 
 /-- The derived action preserves sums of homotopy classes. -/
@@ -121,8 +130,17 @@ theorem evaluationMap_add (f g : of R X ⟶ of R Y) :
   ext M
   obtain ⟨M, rfl⟩ := exists_Q_obj_of_eq R M
   apply (cancel_mono (evaluationObjIso R X M).hom).1
-  erw [← homOf_add, evaluationMap_app_homOf, actionChainMap_add R M ⟨f, hf⟩ ⟨g, hg⟩]
+  have hc : (⟨f + g, (dgCycles R X Y).add_mem hf hg⟩ : dgCycles R X Y) =
+      ⟨f, hf⟩ + ⟨g, hg⟩ := Subtype.ext rfl
+  rw [← homOf_add, evaluationMap_app_homOf, hc, actionChainMap_add]
   simp [Preadditive.add_comp, Preadditive.comp_add]
+
+/-- Negating a homotopy class negates its action on evaluation. -/
+@[simp]
+theorem evaluationMap_neg (f : of R X ⟶ of R Y) :
+    evaluationMap R (-f) = -evaluationMap R f := by
+  apply eq_neg_of_add_eq_zero_left
+  rw [← evaluationMap_add, neg_add_cancel, evaluationMap_zero]
 
 /-- The derived action preserves scalar multiples of homotopy classes. -/
 @[simp]
@@ -132,7 +150,9 @@ theorem evaluationMap_smul (r : R) (f : of R X ⟶ of R Y) :
   ext M
   obtain ⟨M, rfl⟩ := exists_Q_obj_of_eq R M
   apply (cancel_mono (evaluationObjIso R X M).hom).1
-  erw [← homOf_smul, evaluationMap_app_homOf, actionChainMap_smul R M r ⟨f, hf⟩]
+  have hc : (⟨r • f, (dgCycles R X Y).smul_mem r hf⟩ : dgCycles R X Y) =
+      r • ⟨f, hf⟩ := Subtype.ext rfl
+  rw [← homOf_smul, evaluationMap_app_homOf, hc, actionChainMap_smul]
   simp [Linear.smul_comp, Linear.comp_smul]
 
 /-- Identity classes act trivially. -/
@@ -192,6 +212,7 @@ private theorem precomp_on_module (f : DGHom R 0 X Y) (hf : f ∈ dgCycles R X Y
     (dgRepresentableHomIso_hom_precomp R M f hf)
   simp only [HomologicalComplex.homologyMap_comp] at h
   have e := congrArg (fun k ↦ k.hom g) h
+  -- A morphism g in H⁰ is an element of degree-zero homology of the DG Hom complex.
   erw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
     homologyMap_dgHomComplexPrecomp_apply] at e
   exact e
@@ -207,13 +228,17 @@ theorem representableHomologyEquiv_precomp (f : of R X ⟶ of R Y) {M : DerivedC
   obtain ⟨M, rfl⟩ := exists_Q_obj_of_eq R M
   obtain ⟨g, rfl⟩ := (representableHomEquiv R Y _).surjective g
   apply (evaluationHomologyObjIso R X 0 M).toLinearEquiv.injective
-  refine (precomp_on_module R f hf M g).trans ?_
-  exact ConcreteCategory.congr_hom (evaluationMap_homologyMap_homOf R f hf 0 M).symm _
+  simp only [Iso.toLinearEquiv_apply]
+  rw [precomp_on_module R f hf M g]
+  have h := evaluationMap_homologyMap_homOf R f hf 0 M
+  simpa only [ModuleCat.hom_comp, LinearMap.comp_apply] using
+    congrArg (fun k ↦ k.hom (representableHomologyEquiv R Y _ (representableHomEquiv R Y _ g)))
+      h.symm
 
 /-- The derived right module action, as a diagram of evaluation functors indexed by the
 opposite homotopy category. -/
 -- The map formula uses the object projection to type the evaluation transformation.
-@[expose, simps]
+@[expose, simps -isSimp]
 def evaluationFunctor (C : Type v) [DGCategory R C] :
     (DGHomotopyCategory R C)ᵒᵖ ⥤ DerivedCategory R C ⥤
       _root_.DerivedCategory (ModuleCat.{v} R) where
@@ -222,6 +247,18 @@ def evaluationFunctor (C : Type v) [DGCategory R C] :
   map_id X := evaluationMap_id R (underlying R X.unop)
   map_comp {X Y Z} f g := evaluationMap_comp R (X := underlying R Z.unop)
     (Y := underlying R Y.unop) (Z := underlying R X.unop) g.unop f.unop
+
+/-- At an object of the base DG category the diagram gives derived evaluation there. -/
+@[simp]
+theorem evaluationFunctor_obj_of (X : C) :
+    (evaluationFunctor R C).obj (op (of R X)) = evaluation R X :=
+  rfl
+
+/-- The diagram acts on opposite homotopy classes by the derived right action. -/
+@[simp]
+theorem evaluationFunctor_map_op (f : of R X ⟶ of R Y) :
+    (evaluationFunctor R C).map f.op = evaluationMap R f :=
+  rfl
 
 instance : (evaluationFunctor R C).Additive where
   map_add {X Y} f g := evaluationMap_add R (X := underlying R Y.unop)
