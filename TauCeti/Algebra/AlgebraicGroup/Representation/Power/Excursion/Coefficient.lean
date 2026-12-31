@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Coefficient
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Excursion.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Pairing
 import Mathlib.RingTheory.Flat.EquationalCriterion

@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Coefficient
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Inflation
-public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Trivial
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
