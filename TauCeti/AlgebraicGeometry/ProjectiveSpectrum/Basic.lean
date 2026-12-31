@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -98,6 +98,8 @@ of the structure sheaf of `Spec` over basic opens
   `AlgebraicGeometry.Proj.val_appLE_apply`, `AlgebraicGeometry.Proj.awayι_toSpecCoeff`,
   `AlgebraicGeometry.Proj.toSpecCoeff_appLE_basicOpen` (on `D₊(f)` the coefficient `r` is the
   fraction `r / 1`), and `AlgebraicGeometry.Proj.map_toSpecCoeff`.
+* `AlgebraicGeometry.Proj.toSpecCoeff_appTop_eq_zero_iff`: vanishing of a coefficient can be
+  tested on any basic-open cover by homogeneous elements of positive degree.
 * `AlgebraicGeometry.Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top`: if `A` is generated in degree
   one over `A₀`, the standard opens of degree-one elements cover `Proj A`.
 * `ProjectiveSpectrum.exists_le_mem_notMem`: a projective point misses homogeneous elements of
@@ -700,6 +702,33 @@ theorem toSpecCoeff_appLE_basicOpen {f : A} {m : ℕ} (f_deg : f ∈ 𝒜 m) (hm
     Category.assoc, toSpecZero_appLE_basicOpen 𝒜 f_deg hm, Iso.inv_hom_id_assoc]
   -- the scalars of `Away 𝒜 f` are by definition those of `A₀` followed by the fractions `a / 1`
   rfl
+
+/-- A coefficient vanishes on Proj precisely when it vanishes in the degree-zero
+localizations of the members of any basic-open cover by homogeneous elements of positive degree. -/
+theorem toSpecCoeff_appTop_eq_zero_iff {ι : Type*} (x : ι → A) {d : ι → ℕ}
+    (hx : ∀ i, x i ∈ 𝒜 (d i)) (hd : ∀ i, 0 < d i)
+    (hcover : ⨆ i, basicOpen 𝒜 (x i) = ⊤) (r : R) :
+    (toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r) = 0 ↔
+      ∀ i, algebraMap R (Away 𝒜 (x i)) r = 0 := by
+  have hlocal (i : ι) :
+      (Proj 𝒜).presheaf.map (homOfLE (show basicOpen 𝒜 (x i) ≤ ⊤ from le_top)).op
+        ((toSpecCoeff 𝒜).appTop ((Scheme.ΓSpecIso (.of R)).inv r)) = 0 ↔
+        algebraMap R (Away 𝒜 (x i)) r = 0 := by
+    have happ : (toSpecCoeff 𝒜).appTop =
+        (toSpecCoeff 𝒜).appLE ⊤ ⊤ (toSpecCoeff 𝒜).preimage_top.ge :=
+      (toSpecCoeff 𝒜).app_eq_appLE
+    rw [← CommRingCat.comp_apply, happ, Scheme.Hom.appLE_map]
+    rw [toSpecCoeff_appLE_basicOpen 𝒜 (hx i) (hd i),
+      ← basicOpenIsoAway_hom 𝒜 _ (hx i) (hd i)]
+    exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).injective
+  constructor
+  · intro h i
+    exact (hlocal i).mp (by rw [h, map_zero])
+  · intro h
+    refine (Proj 𝒜).sheaf.eq_of_locally_eq' (fun i ↦ basicOpen 𝒜 (x i)) ⊤
+      (fun _ ↦ homOfLE le_top) hcover.ge _ 0 fun i ↦ ?_
+    rw [map_zero]
+    exact (hlocal i).mpr (h i)
 
 /-- `Proj.map f` lies over the coefficient ring when `f` preserves the scalars in degree zero. -/
 @[reassoc]
