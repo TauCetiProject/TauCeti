@@ -176,7 +176,6 @@ private lemma cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometr
   exact ⟨hfin 0, projective_cohomology_zero_of_forall_surjective L.obj hflat hfin hsurj,
     fun H ↦ bijective_cohomologyBaseChange_zero_of_forall_surjective L.obj hflat hfin hsurj H⟩
 
-variable {X} in
 /-- **Cohomology and base change in degree zero for the structure sheaf.** Let `R` be a Noetherian
 ring and `X` a proper flat scheme over `R` with geometrically reduced and geometrically connected
 fibres. For every `R`-algebra `R'`, Noetherian or not, and every base change `g : Y ⟶ X` of `X` to
@@ -206,16 +205,17 @@ theorem baseRingToGlobalSections_bijective_of_isPullback_of_flat
     cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected R X
   have hr : rankAtStalk (R := R) (Cohomology (InvertibleSheaf.trivial X).obj 0) = 1 := by
     ext p
-    let eₚ := LinearEquiv.ofBijective _ (bijective_cohomologyBaseChange_zero_trivial_of_isPullback R
-      (R' := p.asIdeal.ResidueField) (IsPullback.of_hasPullback (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))))
+    let eₚ := LinearEquiv.ofBijective _
+      (bijective_cohomologyBaseChange_zero_trivial_of_isPullback R X
+        (R' := p.asIdeal.ResidueField) (IsPullback.of_hasPullback (X ↘ Spec (.of R))
+          (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))))
     rw [rankAtStalk_eq, Pi.one_apply]
     exact eₚ.finrank_eq.trans (finrank_cohomology_zero_trivial_fiber R X p)
   -- Transport finiteness, flatness and the rank from `R' ⊗_R H⁰(X, 𝒪_X)` to the `R'`-algebra
   -- `Γ(Y, ⊤)`.
   let _ : Algebra R' Γ(Y, ⊤) := ((Y.baseRingToStructurePresheaf R').app (op ⊤)).hom.toAlgebra
   let e := ((LinearEquiv.ofBijective _
-    (bijective_cohomologyBaseChange_zero_trivial_of_isPullback R H)).trans
+    (bijective_cohomologyBaseChange_zero_trivial_of_isPullback R X H)).trans
       (cohomologyBaseLinearEquivOfIso R' (InvertibleSheaf.pullbackTrivialObjIso g) 0)).trans
         (trivialCohomologyZeroBaseLinearEquiv R' Y)
   have : Module.Finite R' Γ(Y, ⊤) := Module.Finite.equiv e
