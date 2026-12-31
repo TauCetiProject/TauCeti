@@ -102,6 +102,13 @@ theorem isPerfectFpAlgebra_iff {S : CommAlgCat.{w} R} :
     isPerfectFpAlgebra p S ↔ PerfectRing S p ∧ (p : S) = 0 :=
   Iff.rfl
 
+variable (R) in
+/-- A perfect ring of characteristic `p` which is an `R`-algebra is a perfect `R`-algebra of
+characteristic `p`. -/
+theorem isPerfectFpAlgebra_of_perfectRing (S : Type w) [CommRing S] [Algebra R S] [CharP S p]
+    [PerfectRing S p] : isPerfectFpAlgebra p (CommAlgCat.of R S) :=
+  isPerfectFpAlgebra_iff.2 ⟨‹_›, CharP.cast_eq_zero S p⟩
+
 /-- Over a base ring of characteristic `p`, only the bijectivity of `x ↦ x ^ p` has to be
 checked. -/
 theorem isPerfectFpAlgebra_iff_perfectRing [CharP R p] {S : CommAlgCat.{w} R} :
