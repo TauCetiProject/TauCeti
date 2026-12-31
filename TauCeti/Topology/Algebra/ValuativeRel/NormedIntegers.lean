@@ -162,6 +162,7 @@ theorem normedIntegersCongr_trans {L'' : Type*} [NormedField L''] [NormedAlgebra
 @[simp]
 theorem normedIntegersCongr_symm (σ : L ≃A[K] L') :
     σ.normedIntegersCongr.symm = σ.symm.normedIntegersCongr :=
-  (rfl)
+  ContinuousAlgEquiv.ext <| funext fun x ↦ Subtype.ext <| EquivLike.injective σ <| by
+    rw [← coe_normedIntegersCongr, apply_symm_apply, coe_normedIntegersCongr, apply_symm_apply]
 
 end ContinuousAlgEquiv

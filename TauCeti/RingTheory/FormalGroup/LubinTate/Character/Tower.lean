@@ -138,7 +138,8 @@ private theorem exists_character_sub_mem [Normal K L] (u : Oˣ) (m : ℕ) :
   have : FaithfulSMul O L := .trans O K L
   obtain _ | m := m
   · exact ⟨1, by simp⟩
-  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf (hL (m + 1))
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ.ne_zero hπ.not_isUnit
+    hf (hL (m + 1))
   have := isGalois_adjoin K hπ hf ht ht'
   obtain ⟨σ, hσ⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := K⟮t⟯) L
     ((autAdjoinEquivUnits K hπ hf ht ht').symm

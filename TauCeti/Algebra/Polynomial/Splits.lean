@@ -223,11 +223,10 @@ theorem Splits.exists_isRoot_of_eval₂_eq_zero {R S : Type*} [CommRing R] [Comm
     {p : R[X]} (hp : p.Splits) (f : R →+* S) (hf : f p.leadingCoeff ≠ 0) {x : S}
     (hx : p.eval₂ f x = 0) : ∃ a : R, p.IsRoot a ∧ f a = x := by
   obtain ⟨s, hs⟩ := splits_iff_exists_multiset.1 hp
-  rw [← eval_map, hs, Polynomial.map_mul, map_C, map_multiset_prod_X_sub_C, eval_mul, eval_C,
-    mul_eq_zero, or_iff_right hf, ← IsRoot.def, ← mem_roots (monic_multisetProd_X_sub_C _).ne_zero,
-    roots_multiset_prod_X_sub_C] at hx
-  obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hx
-  refine ⟨a, ?_, rfl⟩
+  rw [hs] at hx
+  obtain ⟨a, ha, hax⟩ : ∃ a ∈ s, x = f a := by
+    simpa [eval₂_multiset_prod, Multiset.prod_eq_zero_iff, hf, sub_eq_zero] using hx
+  refine ⟨a, ?_, hax.symm⟩
   rw [hs]
   exact root_mul_left_of_isRoot _ (isRoot_multiset_prod_X_sub_C_of_mem ha)
 

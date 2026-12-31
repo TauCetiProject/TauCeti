@@ -166,9 +166,9 @@ theorem map_topNilpotentPoint_eq_character_smul (σ : S ≃A[O] S) {m : ℕ}
     TopNilpotentPoint.ext ?_
   rw [hg.toTopNilpotentPointEquiv_formalGroupIso_smul hπ hf.isLubinTateSeries,
     hf.val_smul_eq_aevalRoot hπ hx,
-    ← hf.apply_eq_aevalRoot_character hπ hsplit (σ : S ≃ₐ[O] S) hx,
-    FormalGroupIso.toTopNilpotentPointEquiv_apply, FormalGroupHom.toTopNilpotentPointHom_map,
-    TopNilpotentPoint.val_map, FormalGroupIso.toTopNilpotentPointEquiv_apply,
+    ← hf.apply_eq_aevalRoot_character hπ hsplit (σ : S ≃ₐ[O] S) hx]
+  simp only [FormalGroupIso.toTopNilpotentPointEquiv_apply,
+    FormalGroupHom.toTopNilpotentPointHom_map, TopNilpotentPoint.val_map,
     ContinuousAlgEquiv.coe_toAlgEquiv, ContinuousAlgEquiv.coe_apply]
 
 /-- **Automorphisms act on the rational Tate module through the Lubin–Tate character.** -/

@@ -194,7 +194,8 @@ theorem exists_pow_succ_smul_topNilpotentPoint_eq_zero_and_ne_zero [FaithfulSMul
     letI := (hg.formalModule hπ).topNilpotentPointModule S
     ∃ x : (hg.formalGroup hπ).TopNilpotentPoint S, π ^ (m + 1) • x = 0 ∧ π ^ m • x ≠ 0 := by
   obtain ⟨s, hs, hs'⟩ :=
-    IsLubinTatePolynomial.exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf hsplit
+    IsLubinTatePolynomial.exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ.ne_zero hπ.not_isUnit
+      hf hsplit
   refine ⟨((hf.isLubinTateSeries.formalGroupIso hg hπ 1).toTopNilpotentPointEquiv S).symm
     ⟨s, hf.isTopologicallyNilpotent_of_aeval_iterate_eq_zero hπ hS hs⟩, ?_⟩
   rw [ne_eq, hg.pow_smul_topNilpotentPoint_eq_zero_iff hπ hf,
