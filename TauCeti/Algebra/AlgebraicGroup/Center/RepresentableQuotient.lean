@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Center.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.Center.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
@@ -166,8 +165,10 @@ center is finite. -/
 theorem isCentralIsogeny_centerQuotientι_of_moduleFinite
     (hfin : Module.Finite k (CommHopfAlgCat.centerCoordinateHopfAlgebra H.obj)) :
     CommHopfAlgCat.IsCentralIsogeny H.centerQuotientι :=
-  CommHopfAlgCat.isCentralIsogeny_coinvariantsι
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj) hfin
+  -- The coordinate algebra of the center is the quotient of `H` by its defining ideal.
+  haveI : Module.Finite k (H.obj ⧸ (CommHopfAlgCat.centerDefiningIdeal H.obj).toIdeal) := hfin
+  CommHopfAlgCat.isCentralIsogeny_coinvariantsι_of_finite
+    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj)
 
 /-- The fppf quotient of a finite-type affine group over a field by its center is represented by
 `centerQuotient`. The group need not be reduced. -/
@@ -231,8 +232,7 @@ theorem isIso_liftCenterQuotient_of_faithfullyFlat
     (hf : (f.hom.toAlgHom : K →+* H).FaithfullyFlat)
     (hker : CommHopfAlgCat.kernelHopfIdeal f = CommHopfAlgCat.centerDefiningIdeal H.obj) :
     IsIso (liftCenterQuotient f hker.le) := by
-  have hbij := CommHopfAlgCat.bijective_liftCoinvariants_of_faithfullyFlat
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal f hf hker
+  have hbij := f.bijective_liftCoinvariants_of_faithfullyFlat hf hker
   exact (CommHopfAlgCat.isIsogeny_of_bijective _ hbij).isIso_iff_surjective.mpr hbij.2
 
 /-- The target of a central isogeny from a finite-type affine group to a centerless group is
