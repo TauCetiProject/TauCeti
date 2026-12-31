@@ -15,29 +15,29 @@ import TauCeti.Probability.Process.HittingTime.LevelCrossing
 /-!
 # Good integrators are locally quasimartingales, up to one jump
 
-Let `X` be an adapted càdlàg process with values in a real Hilbert space `H`, for a right-continuous
-filtration and a finite measure, and suppose that `X` is a good integrator for the integrands with
-values in the dual of `H`, paired by evaluation (`TauCeti.IsGoodIntegrator`). This file shows that,
-up to an event of small probability, `X - X ⊥` is on `[⊥, T]` a quasimartingale plus a process with
-a single jump.
+Let `X` be a strongly adapted càdlàg process with values in a real Hilbert space `H`, for a
+right-continuous filtration and a finite measure, and suppose that `X` is a good integrator for the
+integrands with values in the dual of `H`, paired by evaluation
+(`ContinuousLinearMap.IsGoodIntegrator`). This file shows that, up to an event of small probability,
+`X - X ⊥` is on `[⊥, T]` a quasimartingale plus a process with a single jump.
 
-More precisely, let `τ` be the first time at which the norm of `X - X ⊥` exceeds a large level. The
-process `Y = (X - X ⊥)^{τ-}`, stopped strictly before `τ`, is bounded, whatever the size of the jump
-of `X` at `τ`, and it is still a good integrator. A bounded good integrator is a quasimartingale
-once stopped at `ρ ∧ T`, for a stopping time `ρ` which comes after `T` with probability close to
-`1`: this is Theorem 2.1 of Beiglböck and Siorpaes. This reduces the Bichteler–Dellacherie theorem,
-that good integrators are semimartingales, to the fact that càdlàg quasimartingales are
-semimartingales.
+More precisely, let `τ` be the infimum of the times at which the norm of `X - X ⊥` exceeds a large
+level, with `τ = ⊤` if there are none. The process `Y = (X - X ⊥)^{τ-}`, stopped strictly before
+`τ`, is bounded, whatever the size of the jump of `X` at `τ`, and it is still a good integrator. A
+bounded good integrator is a quasimartingale once stopped at `ρ ∧ T`, for a stopping time `ρ` such
+that the event `ρ ≤ T` has arbitrarily small measure: this is Theorem 2.1 of Beiglböck and Siorpaes.
+This reduces the Bichteler–Dellacherie theorem, that good integrators are semimartingales, to the
+fact that càdlàg quasimartingales are semimartingales.
 
 ## Main statements
 
-* `TauCeti.IsGoodIntegrator.exists_isStoppingTime_isQuasimartingale`: a bounded good integrator is
-  locally a quasimartingale.
-* `TauCeti.IsGoodIntegrator.exists_isStoppingTime_isQuasimartingale_stoppedProcessBefore`: the
+* `ContinuousLinearMap.IsGoodIntegrator.exists_isStoppingTime_isQuasimartingale`: a bounded good
+  integrator is locally a quasimartingale.
+* `IsGoodIntegrator.exists_isStoppingTime_isQuasimartingale_stoppedProcessBefore`: the
   statement for càdlàg good integrators, not necessarily bounded.
 
 For a real process, the integrands with values in the dual of `ℝ` may be replaced by real integrands
-paired by multiplication, by `TauCeti.isGoodIntegrator_id_iff_mul`.
+paired by multiplication, by `ContinuousLinearMap.isGoodIntegrator_id_iff_mul`.
 
 ## References
 
@@ -55,10 +55,10 @@ integrators are semimartingales. The statements and proofs here were written for
 
 public section
 
-open MeasureTheory
+open MeasureTheory TauCeti
 open scoped ENNReal
 
-namespace TauCeti.IsGoodIntegrator
+namespace ContinuousLinearMap.IsGoodIntegrator
 
 variable {ι Ω H : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
@@ -66,7 +66,7 @@ variable {ι Ω H : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topological
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ε : ℝ≥0∞}
 
 /-- **Bounded good integrators are locally quasimartingales** (Beiglböck–Siorpaes, Theorem 2.1).
-Let `Y` be a process with right-continuous paths in a real Hilbert space, adapted to a
+Let `Y` be a process with right-continuous paths in a real Hilbert space, strongly adapted to a
 right-continuous filtration, bounded on `[⊥, T]`, and a good integrator for the integrands with
 values in the dual. For every `ε > 0` there is a stopping time `ρ`, with `ρ ≤ T` on a set of measure
 at most `ε`, such that `Y` stopped at `ρ ∧ T` is a quasimartingale. -/
@@ -80,11 +80,11 @@ theorem exists_isStoppingTime_isQuasimartingale {Y : ι → Ω → H} {T : ι} {
   exact ⟨ρ, hρ, hρT.trans (ENNReal.mul_div_cancel (by simp) (by finiteness)).le, hρY⟩
 
 /-- **Good integrators are locally quasimartingales, up to one jump.** Let `X` be a càdlàg process
-with values in a real Hilbert space, adapted to a right-continuous filtration, and a good integrator
-for the integrands with values in the dual. For every time `T` and every `ε > 0` there are stopping
-times `τ` and `ρ`, each of them at most `T` on a set of measure at most `ε`, such that the process
-`(X - X ⊥)^{τ-}`, stopped strictly before `τ`, is bounded, and is a quasimartingale once stopped at
-`ρ ∧ T`. -/
+with values in a real Hilbert space, strongly adapted to a right-continuous filtration, and a good
+integrator for the integrands with values in the dual. For every time `T` and every `ε > 0` there
+are stopping times `τ` and `ρ`, each of them at most `T` on a set of measure at most `ε`, such that
+the process `(X - X ⊥)^{τ-}`, stopped strictly before `τ`, is bounded, and is a quasimartingale once
+stopped at `ρ ∧ T`. -/
 theorem exists_isStoppingTime_isQuasimartingale_stoppedProcessBefore {X : ι → Ω → H}
     (hX : IsGoodIntegrator (.id ℝ (H →L[ℝ] ℝ)) X 𝓕 P) (hXa : StronglyAdapted 𝓕 X)
     (hcad : ∀ ω, IsCadlag (X · ω)) (T : ι) (hε : 0 < ε) :
@@ -97,8 +97,8 @@ theorem exists_isStoppingTime_isQuasimartingale_stoppedProcessBefore {X : ι →
   have hZa : StronglyAdapted 𝓕 Z := fun t ↦ (hXa t).sub ((hXa ⊥).mono (𝓕.mono bot_le))
   have hZcad (ω : Ω) : IsCadlag (Z · ω) := (hcad ω).sub .const
   -- `τ` is the first passage of `‖Z‖` above a level which it exceeds with small probability
-  obtain ⟨K, hK₀, hK⟩ := exists_measure_exists_lt_norm_le
-    (fun t ↦ ((hZa t).mono (𝓕.le t)).aestronglyMeasurable) (ae_of_all P hZcad) T hε
+  obtain ⟨K, hK₀, hK⟩ := exists_measure_exists_lt_norm_le T
+    (fun t _ ↦ ((hZa t).mono (𝓕.le t)).aestronglyMeasurable.eNorm) (ae_of_all P hZcad) hε
   obtain ⟨τ, hτ, hreach, hlt⟩ :=
     hZa.exists_isStoppingTime_norm_le_of_lt (fun ω ↦ (hZcad ω).isRightContinuous) (K + 1)
   have hbdd (t : ι) (ω : Ω) : ‖stoppedProcessBefore Z τ t ω‖ ≤ K + 1 :=
@@ -115,4 +115,4 @@ theorem exists_isStoppingTime_isQuasimartingale_stoppedProcessBefore {X : ι →
   obtain ⟨s, hs, hKs⟩ := hreach ω T hω
   exact ⟨s, hs, (lt_add_one K).trans_le hKs⟩
 
-end TauCeti.IsGoodIntegrator
+end ContinuousLinearMap.IsGoodIntegrator

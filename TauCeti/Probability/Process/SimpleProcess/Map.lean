@@ -420,8 +420,8 @@ theorem integral_map (B : E' →L[ℝ] F →L[ℝ] G) (L : E →L[ℝ] E') (V : 
 
 /-- Integrating against the image of `X` under a continuous linear map `L` with the pairing `B` is
 integrating against `X` with the pairing `(v, x) ↦ B v (L x)`. -/
-theorem integral_continuousLinearMap_comp (B : E →L[ℝ] E' →L[ℝ] G) (L : F →L[ℝ] E')
-    (V : SimpleProcess E 𝓕) (X : ι → Ω → F) :
+theorem integral_continuousLinearMap_comp (V : SimpleProcess E 𝓕) (B : E →L[ℝ] E' →L[ℝ] G)
+    (L : F →L[ℝ] E') (X : ι → Ω → F) :
     (V ●[B] fun t ω ↦ L (X t ω)) = (V ●[B.bilinearComp (.id ℝ E) L] X) := by
   ext t ω
   simp [integral_apply]

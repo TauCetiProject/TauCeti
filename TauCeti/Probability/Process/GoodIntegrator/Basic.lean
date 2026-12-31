@@ -15,42 +15,43 @@ import TauCeti.Probability.Process.SimpleProcess.Map
 
 A process `X` is a *good integrator* for a continuous bilinear map `B` if, at every time `t`, the
 elementary integrals `(V ●[B] X) t` of the simple processes `V` bounded by `1` are bounded in
-probability. In other words, the elementary integral at time `t` is continuous from the simple
-processes, with the uniform norm, to the random variables, with convergence in probability. This is
-the least one can ask of an integrator for which a stochastic integral satisfies a dominated
-convergence theorem. The Bichteler–Dellacherie theorem states that, among adapted càdlàg real
-processes, the good integrators are exactly the semimartingales.
+probability. If the values of `X` are measurable, this says that the elementary integral at time `t`
+is continuous from the simple processes, with the uniform norm, to the random variables, with
+convergence in probability. This is the least one can ask of an integrator for which a stochastic
+integral satisfies a dominated convergence theorem. The Bichteler–Dellacherie theorem states that,
+among adapted càdlàg real processes, the good integrators are exactly the semimartingales.
 
-The definition involves neither adaptedness nor path regularity of `X`, and no hypothesis on the
-measure or on the filtration. Two properties which are deep for semimartingales are elementary for
-good integrators: they pass to smaller filtrations and to absolutely continuous finite measures.
+The definition involves neither measurability, adaptedness nor path regularity of `X`, and no
+hypothesis on the measure or on the filtration. Two properties which are deep for semimartingales
+are elementary for good integrators: they pass to smaller filtrations and to absolutely continuous
+finite measures.
 
 ## Main definitions
 
-* `TauCeti.IsGoodIntegrator B X 𝓕 P`: `X` is a good integrator for `B`.
+* `ContinuousLinearMap.IsGoodIntegrator B X 𝓕 P`: `X` is a good integrator for `B`.
 
 ## Main statements
 
-* `TauCeti.isGoodIntegrator_iff_isBoundedInProbabilityAlong`: for a finite measure, `X` is a good
-  integrator exactly when, at each time, the family of its elementary integrals against simple
-  processes bounded by `1` is bounded in probability.
-* `TauCeti.IsGoodIntegrator.exists_nonneg_of_norm_le`: the integrals of the simple processes bounded
-  by any constant `c` are then bounded in probability too.
-* `TauCeti.IsGoodIntegrator.add`, `TauCeti.IsGoodIntegrator.const_smul`,
-  `TauCeti.IsGoodIntegrator.congr_ae`, `TauCeti.isGoodIntegrator_sub_const_iff`: good integrators
-  form a vector space, stable under almost sure equality at each time, and only the increments of
-  the process matter.
-* `TauCeti.IsGoodIntegrator.comp_left`, `TauCeti.isGoodIntegrator_continuousLinearMap_comp_iff`:
+* `ContinuousLinearMap.isGoodIntegrator_iff_isBoundedInProbabilityAlong`: for a finite measure, `X`
+  is a good integrator exactly when, at each time, the family of its elementary integrals against
+  simple processes bounded by `1` is bounded in probability.
+* `ContinuousLinearMap.IsGoodIntegrator.exists_nonneg_of_norm_le`: the integrals of the simple
+  processes bounded by any constant `c` are then bounded in probability too.
+* `ContinuousLinearMap.IsGoodIntegrator.add`, `ContinuousLinearMap.IsGoodIntegrator.const_smul`,
+  `ContinuousLinearMap.IsGoodIntegrator.congr_ae`,
+  `ContinuousLinearMap.isGoodIntegrator_sub_const_iff`: good integrators form a vector space, stable
+  under almost sure equality at each time, and only the increments of the process matter.
+* `ContinuousLinearMap.IsGoodIntegrator.comp_left`, `ContinuousLinearMap.isGoodIntegrator_comp_iff`:
   linear changes of the integrand and of the integrator.
-* `TauCeti.isGoodIntegrator_id_iff_mul`: for a real process, the integrands with values in the dual
-  of `ℝ`, paired by evaluation, and the real integrands, paired by multiplication, define the same
-  good integrators.
-* `TauCeti.IsGoodIntegrator.of_le`: a good integrator for a filtration is a good integrator for
-  every smaller one.
-* `TauCeti.IsGoodIntegrator.of_absolutelyContinuous`: a good integrator under `P` is a good
-  integrator under every finite measure `Q ≪ P`.
-* `TauCeti.isGoodIntegrator_nat`: for a finite measure, every process on `ℕ` with almost everywhere
-  strongly measurable values is a good integrator for every `B`.
+* `ContinuousLinearMap.isGoodIntegrator_id_iff_mul`: for a real process, the integrands with values
+  in the dual of `ℝ`, paired by evaluation, and the real integrands, paired by multiplication,
+  define the same good integrators.
+* `ContinuousLinearMap.IsGoodIntegrator.of_le`: a good integrator for a filtration is a good
+  integrator for every smaller one.
+* `ContinuousLinearMap.IsGoodIntegrator.of_absolutelyContinuous`: a good integrator under `P` is a
+  good integrator under every finite measure `Q ≪ P`.
+* `ContinuousLinearMap.isGoodIntegrator_nat`: for a finite measure, every process on `ℕ` with almost
+  everywhere strongly measurable values is a good integrator for every `B`.
 
 ## References
 
@@ -71,12 +72,10 @@ smaller filtrations and absolutely continuous measures is also proved there, in
 
 public section
 
-open MeasureTheory
-open scoped ENNReal
+open MeasureTheory TauCeti
+open scoped ENNReal TauCeti.SimpleProcess
 
-namespace TauCeti
-
-open scoped SimpleProcess
+namespace ContinuousLinearMap
 
 variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -237,7 +236,7 @@ theorem IsGoodIntegrator.comp_left {E' : Type*} [NormedAddCommGroup E'] [NormedS
 
 /-- The image of `X` under a continuous linear map `L` is a good integrator for `B` if and only if
 `X` is a good integrator for the bilinear map `(v, x) ↦ B v (L x)`. -/
-theorem isGoodIntegrator_continuousLinearMap_comp_iff {F' : Type*} [NormedAddCommGroup F']
+theorem isGoodIntegrator_comp_iff {F' : Type*} [NormedAddCommGroup F']
     [NormedSpace ℝ F'] {B : E →L[ℝ] F' →L[ℝ] G} (L : F →L[ℝ] F') :
     IsGoodIntegrator B (fun t ω ↦ L (X t ω)) 𝓕 P ↔
       IsGoodIntegrator (B.bilinearComp (.id ℝ E) L) X 𝓕 P := by
@@ -247,7 +246,7 @@ theorem isGoodIntegrator_continuousLinearMap_comp_iff {F' : Type*} [NormedAddCom
 evaluation, if and only if it is one for the real integrands, paired by multiplication. -/
 theorem isGoodIntegrator_id_iff_mul {X : ι → Ω → ℝ} :
     IsGoodIntegrator (.id ℝ (ℝ →L[ℝ] ℝ)) X 𝓕 P ↔ IsGoodIntegrator (.mul ℝ ℝ) X 𝓕 P := by
-  refine ⟨fun h ↦ h.comp_left (.mul ℝ ℝ), fun h ↦ ?_⟩
+  refine ⟨fun h ↦ by simpa only [id_comp] using h.comp_left (.mul ℝ ℝ), fun h ↦ ?_⟩
   convert h.comp_left (.apply ℝ ℝ (1 : ℝ)) using 1
   ext
   simp
@@ -284,4 +283,4 @@ theorem isGoodIntegrator_nat [IsFiniteMeasure P] {X : ℕ → Ω → F} {𝓕 : 
   gcongr
   exact mul_le_of_le_one_right (norm_nonneg B) (hV _ _)
 
-end TauCeti
+end ContinuousLinearMap

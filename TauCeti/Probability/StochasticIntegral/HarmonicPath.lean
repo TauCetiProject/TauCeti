@@ -83,10 +83,11 @@ theorem _root_.MeasureTheory.Filtration.isControlProcess_lsmul_harmonicPath
 need not be finite, the elementary integrals at time `1` of the simple processes with values in the
 dual of `ℓ²`, bounded by `1` and paired by evaluation, are not bounded in probability. -/
 theorem not_isGoodIntegrator_id_harmonicPath [NeZero P] :
-    ¬ IsGoodIntegrator (.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] ℝ)) (fun t _ ↦ harmonicPath t) 𝓕 P := by
+    ¬ (ContinuousLinearMap.id ℝ (lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] ℝ)).IsGoodIntegrator
+      (fun t _ ↦ harmonicPath t) 𝓕 P := by
   intro h
   obtain ⟨ε, hε, hεP⟩ := exists_between (Measure.measure_univ_pos.2 (NeZero.ne P))
-  obtain ⟨C, hC⟩ := isGoodIntegrator_iff.1 h 1 ε hε
+  obtain ⟨C, hC⟩ := ContinuousLinearMap.isGoodIntegrator_iff.1 h 1 ε hε
   obtain ⟨V, hV, hV_le⟩ := exists_simpleProcess_le_integralEval_harmonicPath 𝓕 C
   refine hεP.not_ge ((measure_mono fun ω _ ↦ ?_).trans (hC V hV))
   exact (hV_le ω).trans (Real.le_norm_self _)

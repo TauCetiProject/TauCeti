@@ -19,9 +19,9 @@ sequence of integrands at a time. This file shows that it is uniform in the inte
 that `I` is bounded in probability, uniformly on compacts, on the processes dominated by a fixed
 process of its domain.
 
-As a consequence, `X` is a good integrator (`TauCeti.IsGoodIntegrator`): for every time `T`, the
-elementary integrals at time `T` of the simple processes bounded by `1` are bounded in probability,
-and even uniformly on `[⊥, T]`. So the elementary integral can be extended, with a
+As a consequence, `X` is a good integrator (`ContinuousLinearMap.IsGoodIntegrator`): for every time
+`T`, the elementary integrals at time `T` of the simple processes bounded by `1` are bounded in
+probability, and even uniformly on `[⊥, T]`. So the elementary integral can be extended, with a
 dominated convergence theorem, only if its integrator is a good integrator. Nothing else is assumed:
 neither the integrator, nor the filtration, nor the measure is restricted, and the domain of the
 extension may be as small as the definition allows.
@@ -154,8 +154,8 @@ theorem exists_forall_measure_le_iSup_eNorm_integral_le
 elementary integral against `X` for the bilinear map `B` has an extension, then `X` is a good
 integrator for `B`. -/
 theorem isGoodIntegrator (hI : IsElementaryIntegralExtension B X 𝓕 P I S) :
-    IsGoodIntegrator B X 𝓕 P := by
-  refine isGoodIntegrator_iff.2 fun t ε hε ↦ ?_
+    B.IsGoodIntegrator X 𝓕 P := by
+  refine ContinuousLinearMap.isGoodIntegrator_iff.2 fun t ε hε ↦ ?_
   obtain ⟨C, hC⟩ := hI.exists_forall_measure_le_iSup_eNorm_integral_le 1 t hε
   refine ⟨C, fun V hV ↦ (measure_mono fun ω hω ↦ ?_).trans (hC V hV)⟩
   refine le_iSup₂_of_le (f := fun s (_ : s ≤ t) ↦ ‖(V ●[B] X) s ω‖ₑ) t le_rfl ?_

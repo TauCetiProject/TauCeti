@@ -15,10 +15,10 @@ import TauCeti.Probability.Process.LevelLocalizer
 # Elementary integrals of controlled processes are bounded in probability
 
 Let `A` be a control process of `X` for a continuous bilinear map `B`
-(`ContinuousLinearMap.IsControlProcess`).
-If every `X t` is almost everywhere strongly measurable and `P` is finite, this file proves that `X`
-is a good integrator for `B` (`TauCeti.IsGoodIntegrator`): at every time `t`, the elementary
-integrals `(V ●[B] X) t` of the simple processes `V` with `‖V‖ ≤ 1` are bounded in probability.
+(`ContinuousLinearMap.IsControlProcess`). If every `X t` is almost everywhere strongly measurable
+and `P` is finite, this file proves that `X` is a good integrator for `B`
+(`ContinuousLinearMap.IsGoodIntegrator`): at every time `t`, the elementary integrals `(V ●[B] X) t`
+of the simple processes `V` with `‖V‖ ≤ 1` are bounded in probability.
 
 The proof localizes at the first time `σ` at which `A` reaches a level `k`. Strictly before `σ` the
 process `A` is below `k`, even if it jumps above `k` at `σ`, and `(⊥, σ)` has `dA`-mass at most `k`.

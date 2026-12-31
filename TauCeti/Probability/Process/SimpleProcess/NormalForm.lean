@@ -347,11 +347,8 @@ private theorem IsCell.disjoint_of_ne {V : SimpleProcess E 𝓕} {p q : ι × ι
 private theorem exists_isCell {V : SimpleProcess E 𝓕} {s t u : ι} (hs : s ∈ V.endpoints)
     (hst : s < t) (hu : u ∈ V.endpoints) (htu : t ≤ u) :
     ∃ p, V.IsCell p ∧ t ∈ Set.Ioc p.1 p.2 := by
-  -- The cell runs from the last endpoint before `t` to the first endpoint at or after `t`.
-  obtain ⟨l, hl, hlt, hlmax⟩ := Finset.exists_next_left ⟨s, hs, hst⟩
-  obtain ⟨r, hr, hlr, hrmin⟩ := Finset.exists_next_right ⟨u, hu, hlt.trans_le htu⟩
-  exact ⟨(l, r), ⟨hl, hr, hlr, fun e he h ↦ (hrmin e he h.1).not_gt h.2⟩, hlt,
-    le_of_not_gt fun h ↦ (hlmax r hr h).not_gt hlr⟩
+  obtain ⟨l, hl, r, hr, ht, hgap⟩ := Finset.exists_mem_Ioc_forall_notMem_Ioo hs hu ⟨hst, htu⟩
+  exact ⟨(l, r), ⟨hl, hr, ht.1.trans_le ht.2, hgap⟩, ht⟩
 
 open scoped Classical in
 /-- The **disjoint normal form** of a simple process `V`: the value of `V` at `⊥`, and the height

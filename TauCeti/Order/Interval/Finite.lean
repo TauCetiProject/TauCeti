@@ -26,12 +26,14 @@ A finite set of points cuts every closed interval of a linear order into finitel
 pieces whose interiors avoid it. `TauCeti.Icc_induction_of_disjoint_Ioo` proves a two-endpoint
 property of closed intervals by checking it on such pieces and gluing at shared endpoints.
 
-Between two points `a₀ < a₁` of a finite set `C` in a linear order, the points of `C ∩ [a₀, a₁]`
-can be listed in increasing order `a₀ = d 0 < ⋯ < d (m + 1) = a₁`, with no point of `C` between
-two consecutive ones (`Set.Finite.exists_strictMono_fin_consecutive`). Any two points `a ≤ b` are
+Between two points `a₀ < a₁` of a finite set `C` in a linear order, the points of `C ∩ [a₀, a₁]` can
+be listed in increasing order `a₀ = d 0 < ⋯ < d (m + 1) = a₁`, with no point of `C` between two
+consecutive ones (`Set.Finite.exists_strictMono_fin_consecutive`). Any two points `a ≤ b` are
 likewise joined by a grid `a = τ 0 < ⋯ < τ n = b` with no point of a given finset `D` strictly
 between two consecutive terms (`Finset.exists_strictMonoOn_Iic_forall_notMem_Ioo`): a finite sum of
-indicators of intervals `(s, t]` with endpoints in `D` is constant on each `(τ k, τ (k + 1)]`.
+indicators of intervals `(s, t]` with endpoints in `D` is constant on each `(τ k, τ (k + 1)]`. A
+single point `t` of `(a, b]`, for `a` and `b` in `D`, lies in `(l, r]` for two consecutive points
+`l` and `r` of `D` (`Finset.exists_mem_Ioc_forall_notMem_Ioo`).
 
 In a densely ordered linear
 order there is also a finite version with exactly one point of `C` in each band: points
@@ -155,6 +157,18 @@ theorem Set.Finite.exists_strictMono_fin_consecutive {α : Type*} [LinearOrder �
     rw [Fin.lt_def, Fin.val_castSucc] at h₁
     rw [Fin.lt_def, Fin.val_succ] at h₂
     omega
+
+/-- **Consecutive points of a finite set around a point.** If `t` lies in `(a, b]` for two points
+`a` and `b` of a finset `D` of a linear order, then it lies in `(l, r]` for two points `l` and `r`
+of `D` with no point of `D` strictly between them. -/
+theorem Finset.exists_mem_Ioc_forall_notMem_Ioo {α : Type*} [LinearOrder α] {D : Finset α}
+    {a b t : α} (ha : a ∈ D) (hb : b ∈ D) (ht : t ∈ Ioc a b) :
+    ∃ l ∈ D, ∃ r ∈ D, t ∈ Ioc l r ∧ ∀ x ∈ D, x ∉ Ioo l r := by
+  -- `l` is the last point of `D` before `t`, and `r` is the first point of `D` after `l`.
+  obtain ⟨l, hl, hlt, hlmax⟩ := Finset.exists_next_left ⟨a, ha, ht.1⟩
+  obtain ⟨r, hr, hlr, hrmin⟩ := Finset.exists_next_right ⟨b, hb, hlt.trans_le ht.2⟩
+  exact ⟨l, hl, r, hr, ⟨hlt, le_of_not_gt fun h ↦ (hlmax r hr h).not_gt hlr⟩,
+    fun x hx h ↦ (hrmin x hx h.1).not_gt h.2⟩
 
 /-- For `a ≤ b` and a finset `D` of a linear order, there is a strictly increasing finite sequence
 from `a` to `b` with no point of `D` strictly between two consecutive terms. -/
