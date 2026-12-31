@@ -193,17 +193,18 @@ private theorem restrict_eq_on_extreme_average {f : C(Icc a b, ℂ)} {p q : ℂ[
   have hmid : (f - r) x = ((f - rP) x + (f - rQ) x) / 2 := by
     simp only [r, sub_apply, smul_apply, add_apply, smul_eq_mul]
     ring
-  apply sub_right_inj.1
-  by_contra hne
-  have hlt := norm_combo_lt_of_ne h1 h2 hne
-    (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (by norm_num)
-  have heq : (1 / 2 : ℝ) • (f - rP) x + (1 / 2 : ℝ) • (f - rQ) x =
-      ((f - rP) x + (f - rQ) x) / 2 := by
-    simp only [Complex.real_smul]
-    push_cast
-    ring
-  rw [heq, ← hmid, hx] at hlt
-  exact lt_irrefl E hlt
+  have hsame : (f - rP) x = (f - rQ) x := by
+    by_contra hne
+    have hlt := norm_combo_lt_of_ne h1 h2 hne
+      (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (by norm_num)
+    have heq : (1 / 2 : ℝ) • (f - rP) x + (1 / 2 : ℝ) • (f - rQ) x =
+        ((f - rP) x + (f - rQ) x) / 2 := by
+      simp only [Complex.real_smul]
+      push_cast
+      ring
+    rw [heq, ← hmid, hx] at hlt
+    exact lt_irrefl E hlt
+  exact sub_right_inj.1 hsame
 
 /-- If two distinct polynomials of degree at most `n` induce best approximations, the extreme set
 of the average error is finite of cardinality at most `n`. -/
@@ -384,17 +385,15 @@ theorem norm_sub_complexPolyRestrict_C_of_eq_exp {f : C(Icc (-1 : ℝ) 1, ℂ)}
     simpa only [hunit] using norm_sub_le (f x) c
   · -- At `arg (-c) / π`, the function takes a value opposite to `c`.
     have hpi : 0 < Real.pi := Real.pi_pos
-    have hlow : -1 ≤ (-c).arg / Real.pi := by
-      rw [le_div_iff₀ hpi]
-      linarith [Complex.neg_pi_lt_arg (-c)]
-    have hupp : (-c).arg / Real.pi ≤ 1 := by
-      rw [div_le_iff₀ hpi]
-      linarith [Complex.arg_le_pi (-c)]
-    let x : Icc (-1 : ℝ) 1 := ⟨(-c).arg / Real.pi, hlow, hupp⟩
+    let x : Icc (-1 : ℝ) 1 := ⟨(-c).arg / Real.pi,
+      (le_div_iff₀ hpi).2 (by linarith [Complex.neg_pi_lt_arg (-c)]),
+      (div_le_iff₀ hpi).2 (by linarith [Complex.arg_le_pi (-c)])⟩
     have hfx : (‖c‖ : ℂ) * f x = -c := by
       rw [hf]
       have hx : (x : ℝ) = (-c).arg / Real.pi := rfl -- the first component of the chosen point
-      rw [hx, ← mul_assoc, ← Complex.ofReal_mul, mul_div_cancel₀ _ hpi.ne', ← norm_neg c]
+      have hmul : (Real.pi : ℂ) * (((-c).arg / Real.pi : ℝ) : ℂ) = ((-c).arg : ℂ) := by
+        rw [← Complex.ofReal_mul, mul_div_cancel₀ _ hpi.ne']
+      rw [hx, hmul, ← norm_neg c]
       exact Complex.norm_mul_exp_arg_mul_I (-c)
     have hnorm : ‖f x - c‖ = 1 + ‖c‖ := by
       have heq : (‖c‖ : ℂ) * (f x - c) = -((1 + (‖c‖ : ℂ)) * c) := by
