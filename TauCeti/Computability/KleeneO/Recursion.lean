@@ -97,15 +97,19 @@ theorem eval_restrictStarLT (Y : Set ℕ) (e : Code) (a b : ℕ) :
   refine Part.ext fun y => ?_
   simp [Part.mem_bind_iff, Part.mem_assert_iff, exists_and_right, ← Part.dom_iff_mem]
 
-/-- If `e` computes a total function `G` relative to `Y.oracle`, then `restrictStarLT e a`
-computes `PFun.res G {b | StarLT Y b a}`. -/
-theorem eval_restrictStarLT_of_total {G : ℕ → ℕ} {e : Code} (Y : Set ℕ)
-    (he : ∀ b, Code.eval Y.oracle e b = Part.some (G b)) (a : ℕ) :
-    Code.eval Y.oracle (restrictStarLT e a) = PFun.res G {b | StarLT Y b a} := by
-  funext b
-  rw [eval_restrictStarLT, he b]
-  ext y
-  simp [PFun.mem_res, Part.mem_assert_iff, eq_comm]
+/-- `restrictStarLT e a` computes `PFun.res G {b | StarLT Y b a}` relative to `Y.oracle` if and
+only if `e` computes `G` on the `<*`-predecessors of `a`. -/
+theorem eval_restrictStarLT_eq_res_iff {Y : Set ℕ} {G : ℕ → ℕ} {e : Code} {a : ℕ} :
+    Code.eval Y.oracle (restrictStarLT e a) = PFun.res G {b | StarLT Y b a} ↔
+      ∀ b, StarLT Y b a → Code.eval Y.oracle e b = Part.some (G b) := by
+  rw [PFun.ext_iff]
+  simp only [eval_restrictStarLT, PFun.mem_res, Part.mem_assert_iff, Set.mem_ofPred_eq,
+    Part.ext_iff, Part.mem_some_iff]
+  exact ⟨fun h b hba y =>
+      ⟨fun hy => ((h b y).mp ⟨hba, hy⟩).2.symm, fun hy => ((h b y).mpr ⟨hba, hy.symm⟩).2⟩,
+    fun h b y =>
+      ⟨fun ⟨hba, hy⟩ => ⟨hba, ((h b hba y).mp hy).symm⟩,
+       fun ⟨hba, hy⟩ => ⟨hba, (h b hba y).mpr hy.symm⟩⟩⟩
 
 /-- **Effective transfinite recursion along `<_O`** (total-output form): for any computable
 functional `F : ℕ → Code → ℕ`, there is a computable `G : ℕ → ℕ` computed by an oracle-independent
@@ -131,7 +135,7 @@ theorem exists_computable_transfinite_rec {F : ℕ → Code → ℕ} (hF : Compu
     rw [Code.eval_fixedPoint]
     simpa [g] using hcF O g a
   exact ⟨G, g, hG_comp, hG_eval, fun _ => rfl,
-    fun Y a => eval_restrictStarLT_of_total Y (hG_eval Y.oracle) a⟩
+    fun Y a => eval_restrictStarLT_eq_res_iff.mpr fun b _ => hG_eval Y.oracle b⟩
 
 /-- Uniqueness on `O^Y` for a function satisfying an effective transfinite recursion equation on
 `O^Y`: if for every `a ∈ O^Y` there is a program `e` computing `PFun.res G {b | StarLT Y b a}`
