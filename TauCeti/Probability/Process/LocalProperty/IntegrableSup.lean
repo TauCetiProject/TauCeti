@@ -9,7 +9,6 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.IntegrableSup
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.LevelCrossing
-import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.SupremumProcess
