@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Module.Bases.NormBounds
 import TauCeti.Geometry.Lie.Exponential.LocalInverse
 
 /-!
@@ -64,16 +65,14 @@ private theorem norm_sub_sub_le {ι : Type*} [Fintype ι]
     · simpa using (hasDerivAt_id t).smul_const (f' g X)
   have hbound (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
       ‖f' (g * mulInvariantExp (I := I) (t • X)) X - f' g X‖ ≤ δ * ∑ j, ‖b.repr X j‖ := by
-    have hsum (L : GroupLieAlgebra I G →ₗ[ℝ] F) : L X = ∑ j, b.repr X j • L (b j) := by
-      conv_lhs => rw [← b.sum_repr X]
-      simp only [map_sum, map_smul]
-    rw [← LinearMap.sub_apply, hsum, Finset.mul_sum]
-    refine norm_sum_le_of_le _ fun j _ ↦ ?_
-    rw [norm_smul, mul_comm δ]
-    exact mul_le_mul_of_nonneg_left (hδ t ht j) (norm_nonneg _)
-  simpa [φ, sub_right_comm, mulInvariantExp_zero] using
-    norm_image_sub_le_of_norm_deriv_le_segment_01'
-      (fun t ht ↦ (hφ t ht).hasDerivWithinAt) fun t ht ↦ hbound t ⟨ht.1, ht.2.le⟩
+    have h := b.norm_apply_le_mul_sum_norm_repr
+      (f' (g * mulInvariantExp (I := I) (t • X)) - f' g) (hδ t ht) X
+    rwa [Finsupp.sum_fintype _ _ fun _ ↦ norm_zero, LinearMap.sub_apply] at h
+  have h := norm_image_sub_le_of_norm_deriv_le_segment_01'
+    (fun t ht ↦ (hφ t ht).hasDerivWithinAt) fun t ht ↦ hbound t ⟨ht.1, ht.2.le⟩
+  have h₁ : φ 1 = f (g * mulInvariantExp (I := I) X) - f' g X := by simp only [φ, one_smul]
+  have h₀ : φ 0 = f g := by simp only [φ, zero_smul, mulInvariantExp_zero, mul_one, sub_zero]
+  rwa [h₁, h₀, sub_right_comm] at h
 
 /-- In the exponential coordinates `v ↦ g * exp v` the function `f` has derivative `f' g`. -/
 private theorem hasFDerivAt_comp_mul_mulInvariantExp

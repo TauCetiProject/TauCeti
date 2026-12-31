@@ -30,6 +30,8 @@ induction.
 
 ## Main results
 
+* `ContRepresentation.hasDerivAt_comp_orbit`: the derivative of an orbit map along an exponential
+  line, at every point of the group.
 * `ContRepresentation.contMDiff_comp_orbit`: orbit maps are smooth if all vectors are
   differentiable.
 -/
@@ -68,14 +70,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   ContMDiffMul.boundarylessManifold BoundarylessModel.interiorChartedSpace
 
-/-- The derivative of `g ↦ T (π g v)` along an exponential line. -/
-private theorem hasDerivAt_comp_orbit
-    (hD : ∀ v X, Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0)
-      (𝓝 (D v X))) (T : V →L[ℝ] F) (v : V) (y : G) (X : GroupLieAlgebra I G) :
-    HasDerivAt (fun t : ℝ ↦ T (π (y * mulInvariantExp (I := I) (t • X)) v)) (T (π y (D v X)))
-      0 := by
+/-- **The derivative of an orbit map along an exponential line.** If the difference quotients
+`t⁻¹ (π (exp (t X)) v - v)` converge to `w`, then `g ↦ T (π g v)` has derivative `T (π y w)` at
+every `y` along the line `t ↦ y * exp (t X)`, for every continuous real linear map `T` to a normed
+space. -/
+theorem hasDerivAt_comp_orbit {v w : V} {X : GroupLieAlgebra I G}
+    (h : Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0) (𝓝 w))
+    (T : V →L[ℝ] F) (y : G) :
+    HasDerivAt (fun t : ℝ ↦ T (π (y * mulInvariantExp (I := I) (t • X)) v)) (T (π y w)) 0 := by
   rw [hasDerivAt_iff_tendsto_slope_zero]
-  refine (((compApply π T y).continuous.tendsto _).comp (hD v X)).congr fun t ↦ ?_
+  refine (((compApply π T y).continuous.tendsto _).comp h).congr fun t ↦ ?_
   simp [compApply_apply, map_smul, map_sub, map_mul]
 
 /-- `contMDiff_comp_orbit` for a boundaryless model with corners. -/
@@ -87,7 +91,7 @@ private theorem contMDiff_comp_orbit_of_boundaryless [I.Boundaryless]
   have hd (v : V) (y : G) : MDifferentiableAt I 𝓘(ℝ, F) (fun g ↦ T (π g v)) y :=
     mdifferentiableAt_of_hasDerivAt_mul_mulInvariantExp
       (f' := fun y ↦ (compApply π T y).toLinearMap ∘ₗ D v)
-      (.of_forall fun y X ↦ hasDerivAt_comp_orbit hD T v y X)
+      (.of_forall fun y X ↦ hasDerivAt_comp_orbit (hD v X) T y)
       fun X ↦ (T.continuous.comp (hπ (D v X))).continuousAt
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   rw [contMDiff_infty]
@@ -101,7 +105,7 @@ private theorem contMDiff_comp_orbit_of_boundaryless [I.Boundaryless]
     refine ((ih (D v (b j))).congr fun y ↦ ?_).contMDiffOn
     refine (frameDeriv_apply ..).trans ?_
     exact ((hd v y).hasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul_zero (b j)).unique
-      (hasDerivAt_comp_orbit hD T v y (b j))
+      (hasDerivAt_comp_orbit (hD v (b j)) T y)
 
 /-- **Orbit maps are smooth if all vectors are differentiable.** Let `π` be a representation of a
 Lie group `G` with continuous orbit maps, such that the difference quotients

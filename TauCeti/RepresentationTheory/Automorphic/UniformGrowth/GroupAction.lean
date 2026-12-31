@@ -135,6 +135,7 @@ theorem representation_contRepresentation (g : G)
     simp only [toSmooth_representation, toSmooth_contRepresentation, representation_rightTranslate]
 
 /-- The inclusions of the stages commute with the action. -/
+@[simp]
 theorem inclusion_contRepresentation (hΓ : Γ' ≤ Γ)
     (hJ : J' ≤ J) (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') (g : G)
     (f : UniformGrowthStage I H Γ J N) :
@@ -338,7 +339,8 @@ private theorem hasDerivAt_toSmooth_mul_mulInvariantExp [T2Space G]
       ((toSmooth I H Γ J N (lieDeriv I H Γ J N f X)).val
         (x * (mulInvariantExp (I := I) (s • X), 1))) s := by
   have h := hasDerivAt_apply_mul_mulInvariantExp_smul X (toSmooth I H Γ J N f) x.1 x.2 s
-  simpa [lieDeriv_apply, Prod.mul_def, lie_eq_derivedAction] using h
+  simpa only [Prod.mul_def, mul_one, lieDeriv_apply, toSmooth_representation, representation_ι_apply,
+    lie_eq_derivedAction] using h
 
 /-- The values of a translate: `(R(g) f) x = f (x * (g, 1))`. -/
 private theorem toSmooth_contRepresentation_val (g : G) (f : UniformGrowthStage I H Γ J N)
@@ -587,16 +589,12 @@ theorem continuous_contRepresentation :
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
   refine ContRepresentation.continuous_apply_prod_of_continuousAt ?_ fun f ↦ ?_
-  · rw [ContinuousAt, map_zero]
-    refine (withSeminorms I H Γ J N).tendsto_nhds_iff_tendsto_zero.2 fun u ↦ ?_
+  · refine ContRepresentation.continuousAt_apply_prod_zero_of_withSeminorms
+      (withSeminorms I H Γ J N) fun u ↦ ?_
     obtain ⟨K, hK, hK₁⟩ := exists_compact_mem_nhds (1 : G)
     obtain ⟨q, hq, h⟩ := exists_seminorm_contRepresentation_le_of_isCompact hK
-      (continuous_seminorm (I := I) (H := H) (Γ := Γ) (J := J) (N := N) u)
-    refine squeeze_zero' (.of_forall fun _ ↦ apply_nonneg _ _) ?_
-      ((hq.comp continuous_snd).tendsto' (1, 0) 0 (map_zero q))
-    filter_upwards [continuous_fst.continuousAt.eventually_mem hK₁] with p hp
-    rw [seminormFamily_apply, sub_zero]
-    exact h p.1 hp p.2
+      ((withSeminorms I H Γ J N).continuous_seminorm u)
+    exact ⟨q, hq.tendsto' 0 0 (map_zero q), eventually_of_mem hK₁ h⟩
   · refine (withSeminorms I H Γ J N).tendsto_nhds_iff_tendsto_zero.2 fun u ↦ ?_
     simpa only [seminormFamily_apply, ← norm_weighted, map_sub] using
       tendsto_iff_norm_sub_tendsto_zero.1 (continuousAt_weighted u f)

@@ -94,14 +94,8 @@ variable {𝕜 E H M E' H' M' : Type*} [NontriviallyNormedField 𝕜] [NormedAdd
 namespace IsLocalDiffeomorphAt
 
 /-- A local diffeomorphism at `q` maps the neighbourhood filter of `q` onto that of `κ q`. -/
-theorem map_nhds_eq (hκ : IsLocalDiffeomorphAt I' I n κ q) : map κ (𝓝 q) = 𝓝 (κ q) := by
-  refine le_antisymm hκ.contMDiffAt.continuousAt ?_
-  have h : Tendsto hκ.localInverse (𝓝 (κ q)) (𝓝 q) := by
-    simpa only [hκ.localInverse_left_inv hκ.localInverse_mem_target] using
-      hκ.continuousAt_localInverse.tendsto
-  calc 𝓝 (κ q) = map κ (map hκ.localInverse (𝓝 (κ q))) := by
-        rw [map_map, map_congr hκ.localInverse_eventuallyEq_right, map_id]
-    _ ≤ map κ (𝓝 q) := map_mono h
+theorem map_nhds_eq (hκ : IsLocalDiffeomorphAt I' I n κ q) : map κ (𝓝 q) = 𝓝 (κ q) :=
+  (IsLocalDiffeomorphOn.isLocalHomeomorphOn (s := {q}) fun x ↦ x.property.symm ▸ hκ).map_nhds_eq rfl
 
 /-- A local inverse of `κ` read in the charts sends the chart image of `κ q` to the chart image of
 `q`. -/
