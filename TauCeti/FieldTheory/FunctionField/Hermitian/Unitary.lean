@@ -43,9 +43,11 @@ the inverse pullbacks form a group homomorphism
 
 with `(unitaryAutHom g).symm x = (g v)₀ / (g v)₂` and
 `(unitaryAutHom g).symm y = (g v)₁ / (g v)₂`. Its kernel consists of the scalar matrices
-(`TauCeti.IsHermitianCoordinates.unitaryAutHom_eq_one_iff`), so its image is a copy of the
-projective unitary group `PGU₃(q)`. Over the algebraic closure of `𝔽_q` that image is the
-whole automorphism group of the Hermitian function field, of order `q³ (q³ + 1) (q² - 1)`
+(`TauCeti.IsHermitianCoordinates.unitaryAutHom_eq_one_iff`). Thus its image is the quotient of
+this `K`-valued isometry group by its scalar matrices; when `K` contains `𝔽_{q²}`, it is a copy
+of the projective unitary group `PGU₃(q)`. For `q ≥ 3`, over the algebraic closure of `𝔽_q`,
+that image is the whole automorphism group of the Hermitian function field, of order
+`q³ (q³ + 1) (q² - 1)`
 (Stichtenoth, Section 6.4; Leopoldt); this file constructs the homomorphism and computes its
 kernel, but does not prove surjectivity. The image contains the translations of
 `TauCeti.FieldTheory.FunctionField.Hermitian.Translation`
@@ -73,7 +75,8 @@ second makes `u` transcendental, since a constant `u = c` would give the relatio
 ## Main results
 
 * `TauCeti.IsHermitianCoordinates.linearIndependent`: `x, y, 1` are linearly independent over `K`.
-* `TauCeti.hermitianCubic_map_mulVec`: the unitary group preserves the Hermitian cubic.
+* `TauCeti.hermitianForm_map_mulVec`: the unitary group preserves the homogeneous Hermitian
+  polynomial of degree `q + 1`.
 * `TauCeti.IsHermitianCoordinates.unitaryAutHom_symm_apply_x` and
   `TauCeti.IsHermitianCoordinates.unitaryAutHom_symm_apply_y`: the inverse of the action of `g` is
   the substitution `(x, y) ↦ ((g v)₀ / (g v)₂, (g v)₁ / (g v)₂)`.
@@ -107,7 +110,7 @@ def hermitianGramMatrix (R : Type*) [Ring R] : Matrix (Fin 3) (Fin 3) R :=
 
 /-- **The unitary group of the Hermitian curve**: the invertible matrices `g` with
 `(g ^ σ)ᵀ H g = H`, where `H = TauCeti.hermitianGramMatrix K` and `σ(t) = t ^ p ^ n`. Over a field
-containing `𝔽_{q²}`, `q = p ^ n`, it is the general unitary group `GU₃(q)` of the form. -/
+containing `𝔽_{q²}`, `q = p ^ n > 1`, it is the general unitary group `GU₃(q)` of the form. -/
 def hermitianUnitaryGroup (K : Type*) [CommRing K] (p n : ℕ) [ExpChar K p] :
     Subgroup (GL (Fin 3) K) :=
   (hermitianGramMatrix K).isometryGroup (iterateFrobenius K p n)
@@ -121,7 +124,7 @@ theorem mem_hermitianUnitaryGroup_iff {g : GL (Fin 3) K} :
         g = hermitianGramMatrix K :=
   mem_isometryGroup_iff
 
-/-- The value `h(z, z)` of the Hermitian form is the Hermitian cubic
+/-- The value `h(z, z)` of the Hermitian form is the homogeneous polynomial of degree `q + 1`
 `z₀ ^ (q + 1) - z₁ ^ q z₂ - z₂ ^ q z₁`. -/
 private theorem iterateFrobenius_comp_dotProduct_mulVec {S : Type*} [CommRing S] [ExpChar S p]
     (z : Fin 3 → S) :
@@ -131,10 +134,11 @@ private theorem iterateFrobenius_comp_dotProduct_mulVec {S : Type*} [CommRing S]
     iterateFrobenius_def, cons_val, cons_val_zero, cons_val_one, of_apply]
   ring
 
-/-- **The unitary group preserves the Hermitian cubic**, over every commutative `K`-algebra `A`:
+/-- **The unitary group preserves the homogeneous Hermitian polynomial of degree `q + 1`**,
+over every commutative `K`-algebra `A`:
 for `g ∈ hermitianUnitaryGroup K p n` and `z : Fin 3 → A`, the vector `w = g z` has
 `w₀ ^ (q + 1) - w₁ ^ q w₂ - w₂ ^ q w₁ = z₀ ^ (q + 1) - z₁ ^ q z₂ - z₂ ^ q z₁`. -/
-theorem hermitianCubic_map_mulVec {A : Type*} [CommRing A] [Algebra K A] [ExpChar A p]
+theorem hermitianForm_map_mulVec {A : Type*} [CommRing A] [Algebra K A] [ExpChar A p]
     {g : GL (Fin 3) K} (hg : g ∈ hermitianUnitaryGroup K p n) (z : Fin 3 → A) :
     ((g : Matrix (Fin 3) (Fin 3) K).map (algebraMap K A) *ᵥ z) 0 ^ (p ^ n + 1) -
         ((g : Matrix (Fin 3) (Fin 3) K).map (algebraMap K A) *ᵥ z) 1 ^ p ^ n *
@@ -280,13 +284,13 @@ private theorem pow_add_self_mulVec_div {g : GL (Fin 3) K} (hg : g ∈ hermitian
         ((g : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]) 2) ^ (p ^ n + 1) := by
   have : ExpChar F p := expChar_of_injective_algebraMap (algebraMap K F).injective p
   have h2 := h.mulVec_two_ne_zero hq g
-  have hcubic := hermitianCubic_map_mulVec hg ![x, y, 1]
+  have hform := hermitianForm_map_mulVec hg ![x, y, 1]
   set w := (g : Matrix (Fin 3) (Fin 3) K).map (algebraMap K F) *ᵥ ![x, y, 1]
   simp only [cons_val_zero, cons_val_one, cons_val_two, Nat.succ_eq_add_one, Nat.reduceAdd,
-    tail_cons, head_cons, one_pow, mul_one, one_mul, ← h.equation, sub_sub, sub_self] at hcubic
+    tail_cons, head_cons, one_pow, mul_one, one_mul, ← h.equation, sub_sub, sub_self] at hform
   rw [div_pow, div_pow, div_add_div _ _ (pow_ne_zero _ h2) h2,
     div_eq_div_iff (mul_ne_zero (pow_ne_zero _ h2) h2) (pow_ne_zero _ h2)]
-  linear_combination (-w 2 ^ (p ^ n + 1)) * hcubic
+  linear_combination (-w 2 ^ (p ^ n + 1)) * hform
 
 /-- The `K`-endomorphism of `F` pulling functions back along the projective transformation `g`:
 `x ↦ (g v)₀ / (g v)₂`, `y ↦ (g v)₁ / (g v)₂` for `v = (x, y, 1)`. -/
@@ -411,8 +415,9 @@ private theorem projectiveAlgHom_eq_id_iff (g : hermitianUnitaryGroup K p n) :
       simp
     exact h.algHom_ext (key 0) (key 1)
 
-/-- **The kernel of the action of the unitary group consists of the scalar matrices**, so the
-image of `TauCeti.IsHermitianCoordinates.unitaryAutHom` is the projective unitary group. -/
+/-- **The kernel of the action of the unitary group consists of the scalar matrices**. Thus the
+image of `TauCeti.IsHermitianCoordinates.unitaryAutHom` is the quotient of the `K`-valued isometry
+group by its scalar matrices; when `K` contains `𝔽_{q²}`, it is a copy of `PGU₃(q)`. -/
 theorem unitaryAutHom_eq_one_iff (g : hermitianUnitaryGroup K p n) :
     h.unitaryAutHom hq g = 1 ↔
       ∃ c : K, ((g : GL (Fin 3) K) : Matrix (Fin 3) (Fin 3) K) = scalar (Fin 3) c := by

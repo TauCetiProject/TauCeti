@@ -16,9 +16,9 @@ define the `σ`-sesquilinear form `h(x, y) = (σ ∘ x) ⬝ᵥ (Q *ᵥ y)` on `n
 preserves it exactly when `(g ^ σ)ᵀ * Q * g = Q`, where `g ^ σ` applies `σ` to every entry
 (`Matrix.transpose_map_mul_mul_eq_self_iff`). The invertible matrices with this property form the
 subgroup `Matrix.isometryGroup Q σ` of the general linear group. For an involution `σ` and a
-Hermitian `Q` it is the unitary group `U(Q)`, and for a finite field `𝔽_{q²}` with `σ` the `q`-th
-power map it is the finite general unitary group `GU_n(q)` of `Q`. Its elements of determinant one
-form the special isometry group `Matrix.specialIsometryGroup Q σ`
+Hermitian `Q` it is the unitary group `U(Q)`. Over the finite field `𝔽_{q²}`, with `σ` the `q`-th
+power map and `Q` nondegenerate Hermitian, it is the finite general unitary group `GU_n(q)`. Its
+elements of determinant one form the special isometry group `Matrix.specialIsometryGroup Q σ`
 (`Matrix.toGL_mem_isometryGroup_iff`).
 
 Applying a ring homomorphism `f` that intertwines `σ` with an endomorphism `τ` of the target maps
