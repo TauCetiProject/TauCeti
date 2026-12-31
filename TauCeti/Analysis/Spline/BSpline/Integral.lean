@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Calculus.DividedDifference.Leibniz
 import TauCeti.Analysis.Spline.BSpline.DividedDifference
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.TruncatedPower
 import TauCeti.Order.Fin.Basic
 
@@ -20,8 +21,8 @@ For nondecreasing knots, `Monotone.integral_bSpline` gives the integral of a nor
 B-spline as the length of its knot span divided by its order.
 These masses give the weights for comparing spline norms with coefficient norms.
 
-For arbitrary knots, `TauCeti.integrable_bSpline` gives integrability for any measure
-finite on compact sets.
+For arbitrary knots and any measure finite on compact sets, `TauCeti.memLp_bSpline` gives
+membership in every `Lᵖ`, in particular integrability (`TauCeti.integrable_bSpline`).
 
 We use `TauCeti.bSpline_eq_dividedDifference` to write the spline as a difference of two
 divided differences of truncated powers. Integrating in the breakpoint gives divided differences
@@ -57,26 +58,30 @@ divided by its order, including when the span is zero. -/
     ← sub_mul_dividedDifference_succ_comp_add _ ht]
   rw [(ht.comp_add_val i (k + 2)).dividedDifference_sub_pow_eq_one (t i), mul_one]
 
-/-- A B-spline is integrable for any measure finite on compact sets.
-The knots need not be ordered for integrability. -/
-@[fun_prop]
-theorem integrable_bSpline (t : ℕ → ℝ) (k i : ℕ) {μ : Measure ℝ} [IsFiniteMeasureOnCompacts μ] :
-    Integrable (bSpline t k i) μ := by
+/-- For arbitrary knots, a B-spline belongs to every `Lᵖ` for any measure finite on compact sets. -/
+theorem memLp_bSpline (t : ℕ → ℝ) (k i : ℕ) (p : ENNReal) {μ : Measure ℝ}
+    [IsFiniteMeasureOnCompacts μ] : MemLp (bSpline t k i) p μ := by
   -- The linear weights in the recurrence can be absorbed into a continuous multiplier.
-  suffices ∀ f : ℝ → ℝ, Continuous f → Integrable (fun x => f x * bSpline t k i x) μ by
+  suffices ∀ f : ℝ → ℝ, Continuous f → MemLp (fun x => f x * bSpline t k i x) p μ by
     simpa only [one_mul] using this (fun _ => 1) continuous_const
   induction k generalizing i with
   | zero =>
     intro f hf
-    have hi : IntegrableOn f (Ico (t i) (t (i + 1))) μ :=
-      hf.integrableOn_Icc.mono_set Ico_subset_Icc_self
     have he : (fun x => f x * bSpline t 0 i x) = (Ico (t i) (t (i + 1))).indicator f := by
       ext x
       simp [indicator_apply, mul_ite]
-    rwa [he, integrable_indicator_iff measurableSet_Ico]
+    rw [he, memLp_indicator_iff_restrict measurableSet_Ico.nullMeasurableSet]
+    exact hf.memLp_restrict_of_isBounded (Metric.isBounded_Ico _ _) p
   | succ k ih =>
     intro f hf
     simp_rw [bSpline_succ, mul_add, ← mul_assoc]
-    exact (ih i _ (by fun_prop)).fun_add (ih (i + 1) _ (by fun_prop))
+    exact (ih i _ (by fun_prop)).add (ih (i + 1) _ (by fun_prop))
+
+/-- A B-spline is integrable for any measure finite on compact sets.
+The knots need not be ordered for integrability. -/
+@[fun_prop]
+theorem integrable_bSpline (t : ℕ → ℝ) (k i : ℕ) {μ : Measure ℝ} [IsFiniteMeasureOnCompacts μ] :
+    Integrable (bSpline t k i) μ :=
+  memLp_one_iff_integrable.mp (memLp_bSpline t k i 1)
 
 end TauCeti
