@@ -34,9 +34,9 @@ The Siegel parabolic of `Sp_2n` (over a totally real field) and of `U(n,n)` (ove
 Levi `Res GL n`, and by Scholze's Lemma 5.2.5 the Satake map sends the Hecke polynomial of the
 ambient group to the **ambient polynomial**
 
-* `(1 - X) P(X) P^∨(X)`, of degree `2n + 1`, for `Sp_2n`;
-* `P_v(X) P_{v^c}^∨(q X)`, of degree `2n`, for `U(n,n)`, where `P_{v^c}` is formed from the
-  eigenvalues at the complex conjugate place `v^c`.
+* `(1 - X) P(X) P^∨(X)`, of degree at most `2n + 1`, for `Sp_2n`;
+* `P_v(X) P_{v^c}^∨(q X)`, of degree at most `2n`, for `U(n,n)`, where `P_{v^c}` is formed from
+  the eigenvalues at the complex conjugate place `v^c`.
 
 Replacing each `Uᵢ` by `u⁻ⁱ Uᵢ`, that is, twisting the eigenvalues by a character with value
 `u⁻¹` at the uniformizer, turns the ambient polynomial into `(1 - X) P(u⁻¹ X) P^∨(u X)`,
@@ -321,8 +321,9 @@ theorem glnLeviDualPolynomial_eq_prod_of_glnHeckePolynomial_eq {q : Aˣ} {U : Fi
 /-! ### Ambient polynomials -/
 
 variable (n) in
-/-- The **symplectic ambient polynomial** `(1 - X) P(X) P^∨(X)`, of degree `2n + 1`, formed from
-the Levi polynomial `P = TauCeti.glnLeviPolynomial n q U` and its dual. Scholze (Lemma 5.2.5)
+/-- The **symplectic ambient polynomial** `(1 - X) P(X) P^∨(X)`, of degree at most `2n + 1`,
+formed from the Levi polynomial `P = TauCeti.glnLeviPolynomial n q U` and its dual; its top
+coefficient is `-1` when `q` and `Uₙ` are units and `U₀ = 1`. Scholze (Lemma 5.2.5)
 identifies it with the image of the Hecke polynomial of `Sp_2n` under the Satake map to its Siegel
 Levi `GL n`; that identification is not part of this file. -/
 noncomputable def glnSymplecticAmbientPolynomial (q : A) (U : Fin (n + 1) → A) : A[X] :=
@@ -334,9 +335,10 @@ theorem glnSymplecticAmbientPolynomial_def (q : A) (U : Fin (n + 1) → A) :
   (rfl)
 
 variable (n) in
-/-- The **unitary ambient polynomial** `P_v(X) P_{v^c}^∨(q X)`, of degree `2n`, formed from the
-Levi polynomial of the eigenvalues `U` at a place `v` of a CM field and the dual Levi polynomial of
-the eigenvalues `U'` at its complex conjugate `v^c`, with the common residue cardinality `q`.
+/-- The **unitary ambient polynomial** `P_v(X) P_{v^c}^∨(q X)`, of degree at most `2n`, formed
+from the Levi polynomial of the eigenvalues `U` at a place `v` of a CM field and the dual Levi
+polynomial of the eigenvalues `U'` at its complex conjugate `v^c`, with the common residue
+cardinality `q`; its top coefficient is `q^n Uₙ / U'ₙ` when `q` is a unit and `U'₀ = 1`.
 Scholze (Lemma 5.2.5) identifies it with the image of the Hecke polynomial of `U(n,n)` under the
 Satake map to its Siegel Levi; that identification is not part of this file. -/
 noncomputable def glnUnitaryAmbientPolynomial (q : A) (U U' : Fin (n + 1) → A) : A[X] :=
@@ -410,9 +412,10 @@ theorem coeff_glnSymplecticAmbientPolynomial_two_mul_add_one {q : A} {U : Fin (n
       (natDegree_mul_le_of_le h1 (natDegree_glnLeviPolynomial_le q U))
       (natDegree_glnLeviDualPolynomial_le q U),
     coeff_mul_add_eq_of_natDegree_le h1 (natDegree_glnLeviPolynomial_le q U),
-    glnLeviDualPolynomial_def, coeff_normalizedReflect_self, coeff_zero_glnLeviPolynomial, hU₀,
-    mul_one, mul_assoc, Ring.mul_inverse_cancel _ hc, mul_one, coeff_sub, coeff_one, coeff_X_one]
-  simp
+    glnLeviDualPolynomial_def, coeff_normalizedReflect_self, coeff_zero_glnLeviPolynomial, hU₀]
+  have hX : (1 - X : A[X]).coeff 1 = -1 := by simp [coeff_one]
+  rw [hX]
+  linear_combination -Ring.mul_inverse_cancel _ hc
 
 /-- **The top coefficient of the unitary ambient polynomial** is `q^n Uₙ / U'ₙ`, when `U'₀ = 1`
 and `q` is a unit: the signs `(-1)^n` of the top coefficients of the two Levi polynomials cancel.

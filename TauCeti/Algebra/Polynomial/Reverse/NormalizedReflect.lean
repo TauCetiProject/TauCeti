@@ -96,8 +96,8 @@ theorem natDegree_normalizedReflect_le (hp : p.natDegree ≤ N) :
 theorem normalizedReflect_normalizedReflect (h : IsUnit (p.coeff N)) :
     (p.normalizedReflect N).normalizedReflect N = C (Ring.inverse (p.coeff 0)) * p := by
   rw [normalizedReflect_def (p := p.normalizedReflect N), coeff_normalizedReflect_self,
-    normalizedReflect_def, reflect_C_mul, reflect_reflect, ← mul_assoc, ← C_mul,
-    Ring.mul_inverse_rev, Ring.inverse_inverse h, mul_assoc, Ring.mul_inverse_cancel _ h, mul_one]
+    normalizedReflect_def, reflect_C_mul, reflect_reflect, ← mul_assoc, ← C_mul]
+  simp [Ring.mul_inverse_rev, Ring.inverse_inverse h, mul_assoc, Ring.mul_inverse_cancel _ h]
 
 /-- **Normalized reflection is an involution** on polynomials with constant term `1` whose
 coefficient of `X^N` is a unit. -/
