@@ -51,10 +51,10 @@ def parabolaRetractiveEmbedding (n : ℕ∞ω) :
   .ofContMDiffOn (fun t ↦ !₂[t, t ^ 2])
     (contDiff_euclidean.2 fun i ↦ by
       fin_cases i
-      · exact contDiff_id
-      · exact contDiff_id.pow 2).contMDiff
+      · simpa using contDiff_fun_id
+      · simpa using contDiff_id.pow 2).contMDiff
     ⊤ (subset_univ _) (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2))
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).contMDiff.contMDiffOn fun _ ↦ rfl
+    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).contMDiff.contMDiffOn fun t ↦ by simp
 
 @[simp]
 theorem parabolaRetractiveEmbedding_apply (n : ℕ∞ω) (t : ℝ) :
@@ -86,10 +86,12 @@ theorem fderiv_projection_parabolaRetractiveEmbedding_apply (n : ℕ∞ω) (t : 
     intro i
     rw [hasFDerivWithinAt_univ]
     fin_cases i
-    · refine (hp _).congr_fderiv ?_
+    · simp only [Fin.zero_eta, Matrix.cons_val_zero]
+      refine (hp _).congr_fderiv ?_
       ext v
       simp [p]
-    · refine ((hp _).pow 2).congr_fderiv ?_
+    · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+      refine ((hp _).pow 2).congr_fderiv ?_
       ext v
       simp [p]
       ring

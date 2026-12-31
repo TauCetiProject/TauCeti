@@ -62,6 +62,22 @@ theorem ContDiff.comp_norm_smul_self (hk : ContDiff ℝ ∞ k) (hks : tsupport k
       (eventuallyEq_zero_comp_norm_smul_self hks)
   · exact (hk.contDiffAt.comp x (contDiffAt_norm ℝ hx)).smul contDiffAt_id
 
+/-- The derivative of the radial vector field `y ↦ k ‖y‖ • y` at a point `z ≠ 0`. -/
+private theorem hasFDerivAt_comp_norm_smul_self {z : E} (hk : DifferentiableAt ℝ k ‖z‖)
+    (hz : z ≠ 0) :
+    HasFDerivAt (fun y : E ↦ k ‖y‖ • y)
+      (k ‖z‖ • ContinuousLinearMap.id ℝ E +
+        (deriv k ‖z‖ • fderiv ℝ (‖·‖) z).smulRight z) z :=
+  (hk.hasDerivAt.comp_hasFDerivAt z
+    ((contDiffAt_norm (n := 1) ℝ hz).differentiableAt one_ne_zero).hasFDerivAt).smul
+      (hasFDerivAt_id z)
+
+/-- The derivative of the radial vector field `y ↦ k ‖y‖ • y` vanishes at the origin when the
+topological support of `k` lies in `(0, ∞)`. -/
+private theorem fderiv_comp_norm_smul_self_zero (hks : tsupport k ⊆ Ioi 0) :
+    fderiv ℝ (fun y : E ↦ k ‖y‖ • y) 0 = 0 := by
+  rw [(eventuallyEq_zero_comp_norm_smul_self hks).fderiv_eq, fderiv_zero, Pi.zero_apply]
+
 /-- The radial vector field `z ↦ k ‖z‖ • z` has bounded derivative when `k` is smooth with compact
 support in `(0, ∞)`. -/
 theorem ContDiff.exists_norm_fderiv_comp_norm_smul_self_le (hk : ContDiff ℝ ∞ k)
@@ -74,19 +90,11 @@ theorem ContDiff.exists_norm_fderiv_comp_norm_smul_self_le (hk : ContDiff ℝ �
   have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA 0)
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
   rcases eq_or_ne z 0 with rfl | hz
-  · -- The field vanishes near the origin.
-    have h0 : (fun y : E ↦ k ‖y‖ • y) =ᶠ[𝓝 0] fun _ ↦ 0 :=
-      eventuallyEq_zero_comp_norm_smul_self hks
-    rw [h0.fderiv_eq, fderiv_fun_const]
-    simpa using add_nonneg hA0 hB0
-  have hnorm : HasFDerivAt (‖·‖) (fderiv ℝ (‖·‖) z) z :=
-    ((contDiffAt_norm ℝ hz).differentiableAt one_ne_zero).hasFDerivAt
+  · rw [fderiv_comp_norm_smul_self_zero hks, norm_zero]
+    exact add_nonneg hA0 hB0
   have hle : ‖fderiv ℝ (fun y : E ↦ ‖y‖) z‖ ≤ 1 := by
     simpa using norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_one_norm (E := E)) (x₀ := z)
-  have hd : HasFDerivAt (fun y : E ↦ k ‖y‖ • y) _ z :=
-    (((hk.differentiable (by simp)) ‖z‖).hasDerivAt.comp_hasFDerivAt z hnorm).smul
-      (hasFDerivAt_id z)
-  rw [hd.fderiv]
+  rw [(hasFDerivAt_comp_norm_smul_self (hk.differentiable (by simp) ‖z‖) hz).fderiv]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · refine (norm_smul_le _ _).trans ?_
     calc ‖k ‖z‖‖ * ‖ContinuousLinearMap.id ℝ E‖ ≤ A * 1 := by
@@ -124,20 +132,13 @@ theorem divergenceCLM_radialTestField {hk : ContDiff ℝ ∞ k}
       finrank ℝ E * k ‖x‖ + ‖x‖ * deriv k ‖x‖ := by
   rw [divergenceCLM_apply, coe_radialTestField]
   rcases eq_or_ne x 0 with rfl | hx
-  · -- Near the origin the field vanishes, so its derivative and the right side are `0`.
-    have h0 : (fun y : E ↦ k ‖y‖ • y) =ᶠ[𝓝 0] fun _ ↦ 0 :=
-      eventuallyEq_zero_comp_norm_smul_self hks
-    rw [h0.fderiv_eq, fderiv_const_apply, norm_zero,
+  · -- Both sides vanish at the origin.
+    rw [fderiv_comp_norm_smul_self_zero hks, norm_zero,
       Function.notMem_support.1 fun h ↦ (lt_irrefl 0) (hks (subset_tsupport k h))]
     simp
   have hn : DifferentiableAt ℝ (‖·‖) x :=
     (contDiffAt_norm (n := 1) ℝ hx).differentiableAt one_ne_zero
-  have hd : HasFDerivAt (fun y : E ↦ k ‖y‖ • y)
-      (k ‖x‖ • ContinuousLinearMap.id ℝ E +
-        (deriv k ‖x‖ • fderiv ℝ (‖·‖) x).smulRight x) x :=
-    ((hk.differentiable (by simp) ‖x‖).hasDerivAt.comp_hasFDerivAt x
-      hn.hasFDerivAt).smul (hasFDerivAt_id x)
-  rw [hd.fderiv]
+  rw [(hasFDerivAt_comp_norm_smul_self (hk.differentiable (by simp) ‖x‖) hx).fderiv]
   simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
     map_smul, ContinuousLinearMap.coe_id, LinearMap.trace_id, ContinuousLinearMap.coe_smulRight,
     LinearMap.trace_smulRight, LinearMap.smul_apply, ContinuousLinearMap.coe_coe,

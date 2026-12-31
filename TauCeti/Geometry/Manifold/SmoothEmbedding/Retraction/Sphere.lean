@@ -41,8 +41,11 @@ ball.
   retraction at `y` is `v ↦ v - ⟪y, v⟫ y`.
 * `TauCeti.range_mvfderiv_coe_sphere_of_contMDiff`: the tangent space at `y` is `(ℝ ∙ y)ᗮ`.
 * `TauCeti.isNearestPoint_sphereRetractiveEmbedding`: the retraction is a nearest-point retraction.
-* `TauCeti.isImmersionOfComplement_coe_unitSphere`, `TauCeti.isSmoothEmbedding_coe_unitSphere`: the
-  inclusion of the sphere of a Hilbert space is a smooth embedding with one-dimensional complement.
+* `TauCeti.isImmersionOfComplement_coe_sphere_of_contMDiff`,
+  `TauCeti.isSmoothEmbedding_coe_sphere_of_contMDiff`: the inclusion of the sphere of a Hilbert
+  space is a smooth embedding with one-dimensional complement.
+  `TauCeti.isImmersionOfComplement_coe_unitSphere` and `TauCeti.isSmoothEmbedding_coe_unitSphere`
+  are the case of the structure modelled on `(ℝ ∙ v₀)ᗮ`.
 * `TauCeti.exists_isControlledBy_sphereRetractiveEmbedding`: a controlling map of width `1 / 2`.
 -/
 
@@ -148,6 +151,37 @@ theorem range_mvfderiv_coe_sphere_of_contMDiff (hn : n ≠ 0) (y : sphere (0 : E
   rw [coe_sphereRetractiveEmbedding, fderiv_projection_sphereRetractiveEmbedding] at h
   exact h.symm.trans (Submodule.range_starProjection _)
 
+section Immersion
+
+variable [CompleteSpace E] [I.Boundaryless] [IsManifold I n (sphere (0 : E) 1)]
+
+include hcoe hr in
+/-- **The sphere of a Hilbert space is a split submanifold.** The inclusion of the unit sphere of a
+real Hilbert space is an immersion for which the line `ℝ` is a complement at every point, for a
+boundaryless manifold structure on the sphere for which the inclusion and the radial map are
+`C^n`. -/
+theorem isImmersionOfComplement_coe_sphere_of_contMDiff (hn : 1 ≤ n) :
+    IsImmersionOfComplement ℝ I 𝓘(ℝ, E) n ((↑) : sphere (0 : E) 1 → E) := by
+  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  refine hcoe.isImmersionOfComplement_iff hn |>.2 fun y ↦ ⟨?_, ?_⟩
+  · have h := ((sphereRetractiveEmbedding hcoe hr).isImmersionAt hn y).isDiffImmersionAt hn0
+    rw [coe_sphereRetractiveEmbedding] at h
+    exact isDiffImmersionAt_iff.1 h
+  · refine ⟨ℝ ∙ (y : E), ?_,
+      ⟨ContinuousLinearEquiv.toSpanNonzeroSingleton ℝ (y : E) (ne_zero_of_mem_unit_sphere y)⟩⟩
+    have h := Submodule.isTopCompl_orthogonal (K := ℝ ∙ (y : E))
+    rwa [← range_mvfderiv_coe_sphere_of_contMDiff hcoe hr hn0 y] at h
+
+include hcoe hr in
+/-- The inclusion of the unit sphere of a real Hilbert space is a smooth embedding, for a
+boundaryless manifold structure on the sphere for which the inclusion and the radial map are
+`C^n`. -/
+theorem isSmoothEmbedding_coe_sphere_of_contMDiff (hn : 1 ≤ n) :
+    IsSmoothEmbedding I 𝓘(ℝ, E) n ((↑) : sphere (0 : E) 1 → E) :=
+  ⟨(isImmersionOfComplement_coe_sphere_of_contMDiff hcoe hr hn).isImmersion, .subtypeVal⟩
+
+end Immersion
+
 /-- **A controlled projection onto the unit sphere.** There is a smooth map `Q : E → E` with bounded
 derivative which vanishes on the ball of radius `1 / 2` and off the ball of radius `3 / 2`, and is
 `z ↦ z / ‖z‖` on the `1 / 4`-neighbourhood of the sphere. It controls the unit sphere with width
@@ -220,23 +254,18 @@ theorem range_mvfderiv_coe_unitSphere (v₀ y : sphere (0 : E) 1) :
 
 variable [CompleteSpace E]
 
-/-- **The sphere of a Hilbert space is a split submanifold.** The inclusion of the unit sphere of a
-real Hilbert space is an immersion for which the line `ℝ` is a complement at every point. -/
+/-- For the manifold structure modelled on the hyperplane orthogonal to `v₀`, the inclusion of the
+unit sphere of a real Hilbert space is an immersion for which the line `ℝ` is a complement at every
+point. -/
 theorem isImmersionOfComplement_coe_unitSphere (hn : 1 ≤ n) (v₀ : sphere (0 : E) 1) :
     IsImmersionOfComplement ℝ 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) 𝓘(ℝ, E) n
       ((↑) : sphere (0 : E) 1 → E) := by
   have : IsManifold 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) n (sphere (0 : E) 1) := .of_le le_top
-  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
-  refine (contMDiff_coe_unitSphere v₀).isImmersionOfComplement_iff hn |>.2 fun y ↦ ⟨?_, ?_⟩
-  · have h := ((unitSphereRetractiveEmbedding n v₀).isImmersionAt hn y).isDiffImmersionAt hn0
-    rw [coe_unitSphereRetractiveEmbedding] at h
-    exact isDiffImmersionAt_iff.1 h
-  · refine ⟨ℝ ∙ (y : E), ?_,
-      ⟨ContinuousLinearEquiv.toSpanNonzeroSingleton ℝ (y : E) (ne_zero_of_mem_unit_sphere y)⟩⟩
-    have h := Submodule.isTopCompl_orthogonal (K := ℝ ∙ (y : E))
-    rwa [← range_mvfderiv_coe_unitSphere v₀ y] at h
+  exact isImmersionOfComplement_coe_sphere_of_contMDiff (contMDiff_coe_unitSphere v₀)
+    (contMDiff_normalize_unitSphere v₀) hn
 
-/-- The inclusion of the unit sphere of a real Hilbert space is a smooth embedding. -/
+/-- For the manifold structure modelled on the hyperplane orthogonal to `v₀`, the inclusion of the
+unit sphere of a real Hilbert space is a smooth embedding. -/
 theorem isSmoothEmbedding_coe_unitSphere (hn : 1 ≤ n) (v₀ : sphere (0 : E) 1) :
     IsSmoothEmbedding 𝓘(ℝ, (ℝ ∙ (v₀ : E))ᗮ) 𝓘(ℝ, E) n ((↑) : sphere (0 : E) 1 → E) :=
   ⟨(isImmersionOfComplement_coe_unitSphere hn v₀).isImmersion, .subtypeVal⟩

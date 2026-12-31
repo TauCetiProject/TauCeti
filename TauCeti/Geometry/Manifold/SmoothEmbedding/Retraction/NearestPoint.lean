@@ -14,12 +14,12 @@ import TauCeti.Geometry.Manifold.TubularNeighborhood.NearestPoint
 /-!
 # Nearest-point retractions of embedded manifolds
 
-Let `V` be a real inner product space. A smooth retractive embedding `e : M → V` with retraction
+Let `V` be a real normed space. A smooth retractive embedding `e : M → V` with retraction
 `r : U → M` is a *nearest-point* one when `e (r z)` is a point of the image of `e` nearest to `z`,
-for every `z ∈ U`. This is `TauCeti.SmoothRetractiveEmbedding.IsNearestPoint`. For such a
-retraction the differential of `e ∘ r` at a point `e x` of the image is the orthogonal projection of
-`V` onto the tangent space `de_x (T_x M)`. For a general retraction this differential is an
-idempotent with the same range, but it need not be symmetric.
+for every `z ∈ U`. This is `TauCeti.SmoothRetractiveEmbedding.IsNearestPoint`. When `V` is an inner
+product space, the differential of `e ∘ r` at a point `e x` of the image, for such a retraction, is
+the orthogonal projection of `V` onto the tangent space `de_x (T_x M)`. For a general retraction
+this differential is an idempotent with the same range, but it need not be symmetric.
 
 A compact manifold without boundary embedded in a finite-dimensional inner product space has a
 nearest-point retraction, defined on the `δ`-neighbourhood of the image for some `δ > 0`, and
@@ -47,6 +47,7 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : ℕ∞ω}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
@@ -56,10 +57,12 @@ namespace SmoothRetractiveEmbedding
 /-- The retraction of the smooth retractive embedding `e` sends every point `z` of its domain to a
 point `y` such that `e y` is a point of the image nearest to `z`: `dist z (e y) ≤ dist z (e y')` for
 every `y'`. -/
-def IsNearestPoint (e : SmoothRetractiveEmbedding I 𝓘(ℝ, V) n M V) : Prop :=
-  ∀ z : e.nhd, IsMinOn (fun y ↦ dist (z : V) (e y)) univ (e.retract z)
+def IsNearestPoint (e : SmoothRetractiveEmbedding I 𝓘(ℝ, F) n M F) : Prop :=
+  ∀ z : e.nhd, IsMinOn (fun y ↦ dist (z : F) (e y)) univ (e.retract z)
 
-variable {e : SmoothRetractiveEmbedding I 𝓘(ℝ, V) n M V}
+section NormedSpace
+
+variable {e : SmoothRetractiveEmbedding I 𝓘(ℝ, F) n M F}
 
 /-- A retraction is a nearest-point retraction when no point of the image is closer to `z` than
 the retraction of `z`. -/
@@ -69,7 +72,7 @@ theorem isNearestPoint_iff :
   exact forall₂_congr fun z hz ↦ by rw [e.projection_of_mem hz]
 
 /-- The distance from `z` to its retraction is the distance from `z` to the image. -/
-theorem IsNearestPoint.norm_sub_projection (h : e.IsNearestPoint) {z : V} (hz : z ∈ e.nhd) :
+theorem IsNearestPoint.norm_sub_projection (h : e.IsNearestPoint) {z : F} (hz : z ∈ e.nhd) :
     ‖z - e.projection z‖ = infDist z (range e) := by
   rw [← dist_eq_norm]
   refine le_antisymm ((le_infDist ⟨_, e.projection_mem_range hz⟩).2 ?_)
@@ -77,22 +80,23 @@ theorem IsNearestPoint.norm_sub_projection (h : e.IsNearestPoint) {z : V} (hz : 
   rintro _ ⟨y, rfl⟩
   simpa only [dist_eq_norm] using isNearestPoint_iff.1 h z hz y
 
+end NormedSpace
+
 /-- **The differential of a nearest-point retraction.** At a point `e x` of the image, the
 differential of `e ∘ r`, for a nearest-point retraction `r`, is the orthogonal projection onto the
-tangent space `de_x (T_x M)`. -/
-theorem IsNearestPoint.fderiv_projection (h : e.IsNearestPoint) (hn : n ≠ 0) (x : M)
-    [(mvfderiv I e x).range.HasOrthogonalProjection] :
-    fderiv ℝ e.projection (e x) = (mvfderiv I e x).range.starProjection := by
+tangent space `de_x (T_x M)`, which in particular admits an orthogonal projection. -/
+theorem IsNearestPoint.fderiv_projection {e : SmoothRetractiveEmbedding I 𝓘(ℝ, V) n M V}
+    (h : e.IsNearestPoint) (hn : n ≠ 0) (x : M) :
+    ∃ _ : (mvfderiv I e x).range.HasOrthogonalProjection,
+      fderiv ℝ e.projection (e x) = (mvfderiv I e x).range.starProjection := by
   have hd : HasFDerivAt e.projection (fderiv ℝ e.projection (e x)) (e x) :=
     ((e.contMDiffAt_projection x).mdifferentiableAt hn).differentiableAt.hasFDerivAt
   have hnear : ∀ᶠ z in 𝓝 (e x), ‖z - e.projection z‖ ≤ ‖z - e x‖ :=
     Filter.eventually_of_mem (e.nhd.isOpen.mem_nhds (e.apply_mem_nhd x)) fun z hz ↦
       isNearestPoint_iff.1 h z hz x
-  have hrange := e.range_fderiv_projection hn x
-  have : (fderiv ℝ e.projection (e x)).range.HasOrthogonalProjection := by rwa [hrange]
-  rw [hd.eq_starProjection_of_eventually_norm_sub_le (e.isIdempotentElem_fderiv_projection hn x)
-    hnear]
-  congr!
+  rw [← e.range_fderiv_projection hn x]
+  exact hd.eq_starProjection_of_eventually_norm_sub_le (e.isIdempotentElem_fderiv_projection hn x)
+    hnear
 
 end SmoothRetractiveEmbedding
 

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Analysis.InnerProductSpace.Reflection.UnitVector
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
-import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 
 /-!
 # The unit sphere of an inner product space as a manifold
@@ -55,21 +55,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The isometry between the hyperplanes orthogonal to two unit vectors `v` and `w` given by the
-reflection exchanging `v` and `w`. -/
-def orthogonalUnitIsometry (v w : sphere (0 : E) 1) : (ℝ ∙ (v : E))ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ (w : E))ᗮ :=
-  ((ℝ ∙ (v - w : E))ᗮ.reflection.submoduleMap (ℝ ∙ (v : E))ᗮ).trans <|
-    LinearIsometryEquiv.ofEq _ _ <| by
-      have h : (ℝ ∙ (v - w : E))ᗮ.reflection (v : E) = w := Submodule.reflection_sub (by simp)
-      refine (Submodule.map_orthogonal_equiv (ℝ ∙ (v : E)) (ℝ ∙ (v - w : E))ᗮ.reflection).trans ?_
-      rw [Submodule.map_span, image_singleton]
-      exact congrArg (fun z : E ↦ (ℝ ∙ z)ᗮ) h
-
-@[simp]
-theorem coe_orthogonalUnitIsometry_apply (v w : sphere (0 : E) 1) (x : (ℝ ∙ (v : E))ᗮ) :
-    (orthogonalUnitIsometry v w x : E) = (ℝ ∙ (v - w : E))ᗮ.reflection x :=
-  (rfl)
-
 /-- The stereographic projection of the unit sphere from `v`, read in the hyperplane orthogonal
 to `v₀`. -/
 def stereographicHyperplane (v₀ v : sphere (0 : E) 1) :
@@ -111,8 +96,9 @@ theorem chartAt_unitSphere (v₀ v : sphere (0 : E) 1) :
 
 /-- The inverse of a chart of the unit sphere is analytic as a map into the ambient space. -/
 theorem contDiff_coe_stereographicHyperplane_symm {m : ℕ∞ω} (v₀ v : sphere (0 : E) 1) :
-    ContDiff ℝ m fun y ↦ ((stereographicHyperplane v₀ v).symm y : E) :=
-  (contDiff_stereoInvFunAux.comp (ℝ ∙ (v : E))ᗮ.subtypeL.contDiff).comp
+    ContDiff ℝ m fun y ↦ ((stereographicHyperplane v₀ v).symm y : E) := by
+  simp only [coe_stereographicHyperplane_symm_apply]
+  exact (contDiff_stereoInvFunAux.comp (ℝ ∙ (v : E))ᗮ.subtypeL.contDiff).comp
     (orthogonalUnitIsometry v v₀).symm.contDiff
 
 /-- The formula for a chart of the unit sphere defines an analytic function on an open subset of the
@@ -134,6 +120,10 @@ instance instIsManifoldUnitSphere (v₀ : sphere (0 : E) 1) :
     rintro _ _ ⟨v, rfl⟩ ⟨w, rfl⟩
     rw [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, id_comp, comp_id,
       OpenPartialHomeomorph.coe_trans]
+    have hw : ⇑(stereographicHyperplane v₀ w) =
+        (fun z : E ↦ orthogonalUnitIsometry w v₀ (stereoToFun (w : E) z)) ∘ (↑) :=
+      funext fun x ↦ by rw [stereographicHyperplane_apply, comp_apply]
+    rw [hw, comp_assoc]
     refine (contDiffOn_stereographicHyperplane v₀ w).comp
       (contDiff_coe_stereographicHyperplane_symm v₀ v).contDiffOn fun y hy ↦ innerSL_ne_one ?_
     simpa using hy
