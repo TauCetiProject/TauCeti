@@ -279,6 +279,11 @@ theorem halfPairing_nondegenerate : (halfPairing χ hχ).Nondegenerate := by
   exact (halfMk_eq_zero_iff χ hχ x).mpr
     (mem_halfRadical.mpr fun y => hx (halfMk χ hχ y))
 
+/-- Two elements of the half algebra are equal if they have the same pairing with every element. -/
+theorem half_ext_halfPairing {x y : Half χ hχ}
+    (h : ∀ z, halfPairing χ hχ z x = halfPairing χ hχ z y) : x = y :=
+  (halfPairing_nondegenerate χ hχ).2.flip_injective (LinearMap.ext h)
+
 /-- A coefficient that is not a zero divisor acts injectively on the half algebra, since the
 pairing is nondegenerate. -/
 theorem _root_.IsLeftRegular.isSMulRegular_half {c : R} (hc : IsLeftRegular c) :

@@ -45,6 +45,10 @@ theorem trivial_ρ : (trivial Ad U).ρ = Representation.trivial k K T := (rfl)
 theorem trivial_ρ_apply (a : K) (u : T) : (trivial Ad U).ρ a u = u := by
   rw [trivial_ρ, Representation.trivial_apply]
 
+instance : (trivial Ad U).ρ.IsTrivial := by
+  rw [trivial_ρ]
+  infer_instance
+
 variable {U} {U' : Type*} [AddCommGroup U'] [Module k U']
 
 local notation "T'" => TrivialLieModule k L U'

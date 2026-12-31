@@ -23,6 +23,10 @@ Conversely, if `f ≫ g` and `g` are modifications, so is `f`
 (`TauCeti.AlgebraicGeometry.IsModification.of_comp`).
 No integrality, reducedness or Noetherian hypothesis is needed.
 
+A modification of a reduced scheme stays one after composition with a surjective closed immersion
+into its source, for instance the inclusion of the reduced structure of the source
+(`TauCeti.AlgebraicGeometry.IsModification.comp_of_isClosedImmersion`).
+
 ## References
 
 * [Stacks Project, Definition 29.52.11](https://stacks.math.columbia.edu/tag/0AAZ).
@@ -105,6 +109,24 @@ theorem of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [hfg : IsModification (f ≫ g)] [hg
   · have : IsIso (f ∣_ g ⁻¹ᵁ (V₁ ⊓ V₂) ≫ g ∣_ (V₁ ⊓ V₂)) := by
       rwa [← morphismRestrict_comp]
     exact IsIso.of_isIso_comp_right _ (g ∣_ (V₁ ⊓ V₂))
+
+/-- If `p : X ⟶ Y` is a modification of a reduced scheme `Y` and `i : Z ⟶ X` is a surjective closed
+immersion, for instance the inclusion of the reduced structure of `X`, then `p ∘ i` is a
+modification. -/
+theorem comp_of_isClosedImmersion [IsReduced Y] (i : Z ⟶ X) [IsClosedImmersion i] [Surjective i]
+    (p : X ⟶ Y) [hp : IsModification p] :
+    IsModification (i ≫ p) := by
+  obtain ⟨U, hU, hpre, hiso⟩ := hp.exists_isIso_morphismRestrict
+  refine ⟨U, hU, ?_, ?_⟩
+  · -- `i` is a homeomorphism
+    exact hpre.preimage
+      (i.isClosedEmbedding.isEmbedding.toHomeomorphOfSurjective i.surjective).isOpenMap
+  · -- over `U` the source of `p` is reduced, so `i` is an isomorphism there
+    have : IsReduced (p ⁻¹ᵁ U).toScheme := isReduced_of_isOpenImmersion (p ∣_ U)
+    have : Surjective (i ∣_ p ⁻¹ᵁ U) := IsZariskiLocalAtTarget.restrict ‹_› _
+    have h : IsIso (i ∣_ p ⁻¹ᵁ U) := isIso_of_isClosedImmersion_of_surjective _
+    rw [morphismRestrict_comp]
+    exact IsIso.comp_isIso' h hiso
 
 /-- The morphism property of being a modification is stable under composition. -/
 instance isStableUnderComposition : IsStableUnderComposition @IsModification where

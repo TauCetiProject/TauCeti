@@ -207,6 +207,22 @@ theorem dense (hD : D.Unconditional) : Dense D.finiteSumsOfRanges := by
   intro x
   exact mem_closure_of_tendsto (hD x) (.of_forall fun s ↦ ⟨s, x, (D.partialSum_apply s x).symm⟩)
 
+/-- A coarser projection family inherits unconditionality if each original range lies
+in the range of its assigned component. The groups may be infinite. -/
+theorem coarsen {κ : Type*} {P : ProjectionFamily κ 𝕜 E} (hD : D.Unconditional)
+    (b : ι → κ) (h : ∀ i x, P.component (b i) (D.component i x) = D.component i x) :
+    P.Unconditional := by
+  classical
+  intro x
+  apply ((Equiv.sigmaFiberEquiv b).hasSum_iff.mpr (hD.hasSum x)).sigma
+  intro j
+  apply (hasSum_subtype_iff_indicator (s := b ⁻¹' {j}) (f := fun i ↦ D.component i x)).mpr
+  refine ((hD.hasSum x).map (P.component j) (P.component j).continuous).congr_fun fun i ↦ ?_
+  by_cases hij : b i = j
+  · simpa [hij] using (h i x).symm
+  · rw [Function.comp_apply, ← h i x, P.component_component]
+    simp [hij, Ne.symm hij]
+
 /-- The finite projections of an unconditional family in a complete seminormed space are
 uniformly bounded. -/
 theorem exists_norm_partialSum_le [CompleteSpace E] (hD : D.Unconditional) :

@@ -65,7 +65,8 @@ local instance (C : EmbeddedPseudoholomorphicCurve J) : IsManifold 𝓘(ℝ, ℂ
   IsManifold.restrictScalars ℝ C.isManifold
 
 /-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
-local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+local instance instFactFinrankComplexNormalFrame : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) :=
+  ⟨by simp⟩
 
 /-- **The normal line of an embedded torus has a frame exactly when its Chern number vanishes.**
 Let `u : Σ → X` be an embedded pseudoholomorphic curve in an almost complex four-manifold whose

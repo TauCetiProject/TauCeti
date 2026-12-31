@@ -1,0 +1,183 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Bastiaan Braams, Claude
+-/
+module
+
+public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.GroupTheory.GroupAction.Jordan
+import TauCeti.Algebra.Group.Subgroup.Closure
+import TauCeti.Algebra.MonoidAlgebra.Frobenius
+import TauCeti.Data.Finsupp.Multiset
+import TauCeti.Data.ZMod.GCD
+import TauCeti.GroupTheory.GroupAction.ZModTranslation
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.GeneratingTuples
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Kernel
+
+/-!
+# Schur's theorem on primitive groups containing a full cycle
+
+A primitive group of permutations of a finite set that contains a cycle on all points is doubly
+transitive, unless the number of points is prime (Schur, 1933). For a prime `p ≥ 5` the dihedral
+group on `p` points is a counterexample; in prime degree Burnside's theorem applies
+(`TauCeti.exists_affine_of_not_isMultiplyPretransitive`).
+
+Numbering the points along the cycle, let a group `G` act primitively on `ℤ/n` so that some `c ∈ G`
+acts as the translation `x ↦ x + 1`. Let `G₀` be the stabilizer of `0`. By
+`TauCeti.ZModAction.closure_eq_top`, a `G₀`-invariant set with a nonzero element generates `ℤ/n`.
+
+1. In the group algebra `𝔽_p[ℤ/n]`, products of `G₀`-invariant elements are `G₀`-invariant, and
+   `(∑_{t ∈ T} t) ^ p = ∑_{t ∈ T} p t`. Hence for a `G₀`-invariant set `T` the number of `t ∈ T`
+   with `p t = z` is, modulo `p`, a `G₀`-invariant function of `z`. For `p ∣ n` it vanishes at
+   every `z ≠ 0`, because the points where it does not vanish are multiples of `p`.
+2. Let `p` be a prime factor of `n`, `K` the kernel of multiplication by `p`, which has `p`
+   elements, and `X` the `G₀`-orbit of some `m ≠ 0` in `K`. By step 1, `X \ K` is a union of
+   cosets of `K`, and it is not empty because `K ≠ ℤ/n`.
+3. The number of `u ∈ X` with `u - g ∉ X` is the same for all `g ∈ X`. For `g ∈ X \ K` it is at
+   least `|K \ X|`; for `g ∈ X ∩ K` the map `u ↦ u - g` embeds these `u` into `K \ X`. So it is
+   onto, which makes `K \ X` a subgroup of `K` without `m`, that is `{0}`. Hence the number is
+   `1`: `u - g ∈ X` for all `u ≠ g` in `X`. Therefore `X ∪ {0}` is a subgroup, and it is `ℤ/n`.
+
+## Main results
+
+* `TauCeti.ZModAction.natCast_card_filter_nsmul_eq_smul`: Schur's congruence of step 1.
+* `TauCeti.ZModAction.isMultiplyPretransitive_two_of_not_prime`: Schur's theorem for an action on
+  `ℤ/n` containing the translation by `1`.
+* `TauCeti.isMultiplyPretransitive_two_of_isCycle`: a primitive group of permutations of a finite
+  set with a non-prime number of points that contains a cycle is doubly transitive.
+
+## References
+
+* I. Schur, *Zur Theorie der einfach transitiven Permutationsgruppen*, S.-B. Preuss. Akad. Wiss.,
+  Phys.-Math. Kl. (1933), 598–623.
+* H. Wielandt, *Finite Permutation Groups*, Academic Press, 1964, Theorem 25.3.
+* S. Evdokimov and I. Ponomarenko, *A new look at the Burnside–Schur theorem*, Bull. London Math.
+  Soc. 37 (2005), 535–546, Lemma 2.1 and Theorem 3.1.
+* A. Schinzel, *Polynomials with Special Regard to Reducibility*, Cambridge University Press, 2000,
+  Appendix C, Theorem 4, p. 496.
+
+Steps 1 and 2 are adapted from B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>),
+file `POLY/Composition/SchurCyclic.lean`; the counting argument of step 3 is a shorter form of the
+one there.
+-/
+
+public section
+
+open Finset MulAction
+
+namespace TauCeti
+
+namespace ZModAction
+
+variable {n : ℕ} {G : Type*} [Group G] [MulAction G (ZMod n)] {c : G}
+
+open _root_.AddMonoidAlgebra in
+/-- **Schur's congruence.** Let `c` act on `ℤ/n` as the translation by `1`, let `T` be a set that is
+invariant under the stabilizer of `0`, and let `p` be a prime. Then the number of `t ∈ T` with
+`p • t = z` is, modulo `p`, constant on the orbits of the stabilizer of `0`. -/
+theorem natCast_card_filter_nsmul_eq_smul (hc : ∀ x : ZMod n, c • x = x + 1) (p : ℕ)
+    [Fact p.Prime] {T : Finset (ZMod n)}
+    (hT : ∀ h ∈ stabilizer G (0 : ZMod n), ∀ x ∈ T, h • x ∈ T) {h : G}
+    (hh : h ∈ stabilizer G (0 : ZMod n)) (z : ZMod n) :
+    (#{t ∈ T | p • t = h • z} : ZMod p) = #{t ∈ T | p • t = z} := by
+  have hpow : (∑ t ∈ T, single t (1 : ZMod p)) ^ p = ∑ t ∈ T, single (p • t) 1 := by
+    simp only [sum_pow_char, single_pow, one_pow]
+  have hinv (h : G) (hh : h ∈ stabilizer G (0 : ZMod n)) (z : ZMod n) :
+      (∑ t ∈ T, single t (1 : ZMod p)).coeff (h • z) =
+        (∑ t ∈ T, single t (1 : ZMod p)).coeff z := by
+    have hz : h • z ∈ T ↔ z ∈ T :=
+      ⟨fun hz ↦ by simpa only [inv_smul_smul] using hT h⁻¹ (inv_mem hh) _ hz, hT h hh z⟩
+    simp only [coeff_sum, coeff_single, Finsupp.finsetSum_single_one_apply, hz]
+  simpa only [hpow, coeff_sum, coeff_single, Finsupp.sum_single_one_apply] using
+    coeff_pow_smul hc hinv p h hh z
+
+/-- **Schur's theorem** for an action on `ℤ/n`, `n ≠ 0`: if a group acts primitively, some element
+acts as the translation `x ↦ x + 1`, and `n` is not prime, then the action is doubly transitive.
+For `n = 1` the conclusion is vacuous. -/
+theorem isMultiplyPretransitive_two_of_not_prime [NeZero n] [IsPreprimitive G (ZMod n)]
+    (hc : ∀ x : ZMod n, c • x = x + 1) (hn : ¬ n.Prime) :
+    IsMultiplyPretransitive G (ZMod n) 2 := by
+  classical
+  by_cases hn₁ : n = 1
+  · subst hn₁
+    exact is_two_pretransitive_iff.2 fun h ↦ absurd (Subsingleton.elim _ _) h
+  obtain ⟨p, hp, hpn⟩ := Nat.exists_prime_and_dvd hn₁
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨m, hm⟩ := exists_prime_addOrderOf_dvd_card (G := ZMod n) p (by rwa [ZMod.card])
+  have hpm : p • m = 0 := addOrderOf_dvd_iff_nsmul_eq_zero.1 hm.dvd
+  have hm₀ : m ≠ 0 := fun h ↦ hp.one_lt.ne' (by rw [← hm, h, addOrderOf_zero])
+  let X := (orbit (stabilizer G (0 : ZMod n)) m).toFinset
+  have hX : ∀ h ∈ stabilizer G (0 : ZMod n), ∀ x ∈ X, h • x ∈ X := by
+    intro h hh x hx
+    exact Set.mem_toFinset.mpr (mem_orbit_of_mem_orbit
+      (⟨h, hh⟩ : stabilizer G (0 : ZMod n)) (Set.mem_toFinset.mp hx))
+  have hmX : m ∈ X := Set.mem_toFinset.mpr (mem_orbit_self _)
+  have hnp : ¬ n ∣ p := fun h ↦ hn (hpn.antisymm h ▸ hp)
+  obtain ⟨z, hz, hpz⟩ := exists_mem_nsmul_ne_zero (X := ↑X) hc hnp hX hmX hm₀
+  have hcoset (z : ZMod n) (hz : z ∈ X) (hpz : p • z ≠ 0) (q : ZMod n) (hq : p • q = 0) :
+      z + q ∈ X := by
+    refine IsAddCyclic.add_mem_of_dvd_card_filter_nsmul_eq (not_not.1 fun hne ↦ ?_) hz hq
+    rw [← ZMod.natCast_eq_zero_iff] at hne
+    -- A nonzero count at z would give a generating set consisting of multiples of p.
+    let S := {w : ZMod n | (#{t ∈ X | p • t = w} : ZMod p) ≠ 0}
+    have htop : AddSubgroup.closure S = ⊤ := by
+      refine closure_eq_top hc (fun h hh x hx ↦ ?_) hne hpz
+      rwa [Set.mem_ofPred_eq, natCast_card_filter_nsmul_eq_smul hc p hX hh]
+    refine hp.ne_one ((ZMod.closure_range_eq_top_iff (Subtype.val : S → ZMod n)).1
+      (by rwa [Subtype.range_coe]) p hpn ?_)
+    rintro ⟨w, hw⟩
+    obtain ⟨t, ht⟩ : {t ∈ X | p • t = w}.Nonempty := by
+      rw [← ne_empty_iff_nonempty]
+      exact fun h ↦ hw (by rw [h, card_empty, Nat.cast_zero])
+    apply (ZMod.castHom_eq_zero_iff_dvd_val w hpn).1
+    rw [← (mem_filter.1 ht).2, map_nsmul, nsmul_eq_mul, CharP.cast_eq_zero, zero_mul]
+  have hD (g : ZMod n) (hg : g ∈ X) : #{u ∈ X | u - g ∉ X} = #{u ∈ X | u - m ∉ X} := by
+    obtain ⟨h, rfl⟩ := mem_orbit_iff.mp (Set.mem_toFinset.mp hg)
+    exact card_filter_sub_smul_notMem hc hX h.property m
+  have hnt : (X : Set (ZMod n)).Nontrivial := ⟨m, hmX, z, hz, fun h ↦ hpz (h ▸ hpm)⟩
+  have hcl := AddSubgroup.coe_closure_eq_insert_zero hnt
+    (fun a ha b hb hab ↦
+      IsAddCyclic.sub_mem_of_ne_of_card_filter_sub_notMem_eq hcoset hD hpm hz hpz ha hb hab)
+  rw [closure_eq_top hc (T := X) hX hmX hm₀, AddSubgroup.coe_top] at hcl
+  refine isMultiplyPretransitive_two_of_forall hc (m := m) fun x hx ↦ ?_
+  have hxX : x ∈ X := (Set.mem_insert_iff.mp (hcl ▸ Set.mem_univ x)).resolve_left hx
+  obtain ⟨h, he⟩ := mem_orbit_iff.mp (Set.mem_toFinset.mp hxX)
+  exact ⟨h, h.property, he⟩
+
+end ZModAction
+
+variable {α : Type*} [Finite α]
+
+/-- **Schur's theorem on primitive groups containing a cycle.** If the number of points of a finite
+set is not prime, a primitive group of permutations of the set that contains a cycle on all points
+is doubly transitive. For a cycle that fixes a point the conclusion holds as well, and it is due to
+Jordan. -/
+theorem isMultiplyPretransitive_two_of_isCycle (G : Subgroup (Equiv.Perm α)) [IsPreprimitive G α]
+    {σ : Equiv.Perm α} (hσ : σ ∈ G) (hcyc : σ.IsCycle) (hn : ¬ (Nat.card α).Prime) :
+    IsMultiplyPretransitive G α 2 := by
+  classical
+  have := Fintype.ofFinite α
+  by_cases hsupp : σ.supportFinset.card = Fintype.card α
+  · rw [Nat.card_eq_fintype_card] at hn
+    have : NeZero (Fintype.card α) := ⟨fun h ↦ hcyc.ne_one <| by
+      have := Fintype.card_eq_zero_iff.1 h
+      exact Subsingleton.elim _ _⟩
+    obtain ⟨e, _, he, hc⟩ := hcyc.exists_mulAction_zmod hσ hsupp
+    let f : ZMod (Fintype.card α) →ₑ[@id G] α := ⟨e, he⟩
+    have : IsPreprimitive G (ZMod (Fintype.card α)) :=
+      (isPreprimitive_congr (f := f) Function.surjective_id e.bijective).2 inferInstance
+    exact (IsPretransitive.of_embedding_congr (f := f) Function.surjective_id e.bijective).1
+      (ZModAction.isMultiplyPretransitive_two_of_not_prime hc hn)
+  · -- Jordan's theorem for the complement of the support
+    have hlt : σ.supportFinset.card < Fintype.card α := (card_le_univ _).lt_of_ne hsupp
+    have h2 := hcyc.two_le_card_supportFinset
+    have hcard : ((σ.supportFinset : Set α)ᶜ).ncard =
+        Fintype.card α - σ.supportFinset.card - 1 + 1 := by
+      rw [Set.ncard_compl, Set.ncard_coe_finset, Nat.card_eq_fintype_card]
+      omega
+    exact IsPreprimitive.is_two_pretransitive inferInstance hcard
+      (by rw [Nat.card_eq_fintype_card]; omega) (Equiv.Perm.isPretransitive_of_isCycle_mem hcyc hσ)
+
+end TauCeti

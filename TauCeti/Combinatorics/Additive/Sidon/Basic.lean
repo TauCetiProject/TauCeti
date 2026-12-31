@@ -18,10 +18,12 @@ import TauCeti.Data.Finset.Basic
 A finite set `A` in a type with an addition is a *Sidon set* (`Finset.IsSidon`) when its pairwise
 sums are all different: `a + b = c + d` with `a, b, c, d ∈ A` forces `(a, b) = (c, d)` or
 `(a, b) = (d, c)`. This is the strong form of the definition: in a group with an element of order
-two it also forbids `a + a = b + b` with `a ≠ b`. In groups without elements of order two it agrees
-with the definition by counting representations used in O'Bryant's survey, which asks that every
-element have at most two ordered representations `a + b`; `{0, 1} ⊆ ℤ/2` satisfies that condition
-but is not a Sidon set here.
+two it also forbids `a + a = b + b` with `a ≠ b`. In abelian groups without elements of order two
+it agrees with the definition by counting representations used in O'Bryant's survey, which asks that
+every element have at most two ordered representations `a + b`; `{0, 1} ⊆ ℤ/2` satisfies that
+condition but is not a Sidon set here. In a noncommutative group `a + b = c + d` with
+`{a, b} ≠ {c, d}` need not give a third representation, and the two definitions can differ even
+without elements of order two.
 
 In an abelian group a Sidon set is equivalently a set whose differences of distinct elements
 determine the pair (`Finset.isSidon_iff_sub`). In a commutative monoid, Sidon sets are exactly the
@@ -40,17 +42,18 @@ the quadruples with `(a₂, b₂) = (a₁, b₁)` or `(a₂, b₂) = (b₁, a₁
 
 * `Finset.isSidon_iff_sub`: in an abelian group, `A` is a Sidon set if and only if for
   `a, b, c, d ∈ A` with `a ≠ b`, `a - b = c - d` forces `a = c` and `b = d`.
-* `Finset.IsSidon.injOn_sub_offDiag`: subtraction is injective on the off-diagonal pairs
-  of a Sidon set.
-* `Finset.isSidon_iff_addEnergy`: `A` is a Sidon set if and only if `E[A] + |A| = 2|A|²`.
+* `Finset.IsSidon.injOn_sub_offDiag`: in an abelian group, subtraction is injective on the
+  off-diagonal pairs of a Sidon set.
+* `Finset.isSidon_iff_addEnergy`: in a commutative monoid, `A` is a Sidon set if and only if
+  `E[A] + |A| = 2|A|²`.
 * `Finset.IsSidon.card_mul_card_sub_one_le`: a Sidon set `A` in a finite abelian group `G`
   satisfies `|A| (|A| - 1) ≤ |G| - 1`.
 * `Finset.IsSidon.existsUnique_sub_of_card_le`: if the differences of distinct elements of a
-  Sidon set `A` lie in a finite set `S` with `|S| ≤ |A| (|A| - 1)`, then every element of `S` is
-  the difference of a unique ordered pair from `A`.
+  Sidon set `A` in an abelian group lie in a finite set `S` with `|S| ≤ |A| (|A| - 1)`, then every
+  element of `S` is the difference of a unique ordered pair from `A`.
 * `Finset.IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq`: its corollary for
-  `S = G \ {0}`: when `|A| (|A| - 1) = |G| - 1`, every nonzero group element is the difference of a
-  unique ordered pair from `A`.
+  `S = G \ {0}` in a finite abelian group `G`: when `|A| (|A| - 1) = |G| - 1`, every nonzero group
+  element is the difference of a unique ordered pair from `A`.
 
 ## References
 
@@ -121,7 +124,8 @@ section AddCancelCommMonoid
 
 variable [AddCancelCommMonoid G] [DecidableEq G] {A : Finset G}
 
-/-- A translate of `A` is a Sidon set if and only if `A` is. -/
+/-- In a cancellative commutative monoid, a translate of `A` is a Sidon set if and only if `A`
+is. -/
 @[simp]
 theorem isSidon_vadd_finset (x : G) : IsSidon (x +ᵥ A) ↔ IsSidon A := by
   have hcancel {a b c d : G} : x + a + (x + b) = x + c + (x + d) ↔ a + b = c + d := by
@@ -215,8 +219,9 @@ private theorem trivialQuadruples_subset :
   · simp [ha, hb]
   · simp [ha, hb, add_comm]
 
-/-- The energy identity: `A` is a Sidon set if and only if its additive energy `E[A]` satisfies
-`E[A] + |A| = 2|A|²`, that is, if and only if the only quadruples `(a₁, a₂, b₁, b₂) ∈ A⁴` with
+/-- The energy identity: in a commutative monoid, `A` is a Sidon set if and only if its additive
+energy `E[A]` satisfies `E[A] + |A| = 2|A|²`, that is, if and only if the only quadruples
+`(a₁, a₂, b₁, b₂) ∈ A⁴` with
 `a₁ + b₁ = a₂ + b₂` are the `2|A|² - |A|` ones with `(a₂, b₂) = (a₁, b₁)` or
 `(a₂, b₂) = (b₁, a₁)`. -/
 theorem isSidon_iff_addEnergy : IsSidon A ↔ E[A] + #A = 2 * #A ^ 2 := by
@@ -226,7 +231,8 @@ theorem isSidon_iff_addEnergy : IsSidon A ↔ E[A] + #A = 2 * #A ^ 2 := by
 
 end AddCommMonoid
 
-/-- The nonzero differences of a Sidon set distinguish the ordered pairs that produce them. -/
+/-- The nonzero differences of a Sidon set in an abelian group distinguish the ordered pairs that
+produce them. -/
 theorem IsSidon.injOn_sub_offDiag [AddCommGroup G] {A : Finset G}
     (hA : IsSidon A) : Set.InjOn (fun p : G × G => p.1 - p.2) A.offDiag := by
   intro p hp q hq h
@@ -244,9 +250,9 @@ theorem IsSidon.card_mul_card_sub_one_le [AddCommGroup G] [Finite G] {A : Finset
   simpa [Nat.card_eq_fintype_card, offDiag_card, Nat.mul_sub_one] using
     card_le_card_of_injOn _ (mapsTo_sub_offDiag_erase_zero A) hA.injOn_sub_offDiag
 
-/-- Let the differences of distinct elements of a Sidon set `A` lie in a finite set `S` with at
-most `|A| (|A| - 1)` elements. Then every element of `S` is the difference of a unique ordered
-pair from `A`. -/
+/-- Let the differences of distinct elements of a Sidon set `A` in an abelian group lie in a finite
+set `S` with at most `|A| (|A| - 1)` elements. Then every element of `S` is the difference of a
+unique ordered pair from `A`. -/
 theorem IsSidon.existsUnique_sub_of_card_le [AddCommGroup G] {A S : Finset G} (hA : IsSidon A)
     (hS : ∀ a ∈ A, ∀ b ∈ A, a ≠ b → a - b ∈ S) (hcard : #S ≤ #A * (#A - 1)) {g : G}
     (hg : g ∈ S) : ∃! p : G × G, p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 - p.2 = g := by
@@ -265,8 +271,8 @@ theorem IsSidon.existsUnique_sub_of_card_le [AddCommGroup G] {A S : Finset G} (h
     exact ⟨hq.1, hq.2.1, sub_ne_zero.mp (hq.2.2 ▸ hg0)⟩
   · exact mem_coe.2 (mem_offDiag.2 hp)
 
-/-- When a Sidon set attains the finite-group counting bound, every nonzero element of the
-group is the difference of a unique ordered pair from the set. -/
+/-- When a Sidon set in a finite abelian group `G` attains the counting bound `|G| - 1`, every
+nonzero element of `G` is the difference of a unique ordered pair from the set. -/
 theorem IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq [AddCommGroup G] [Finite G]
     {A : Finset G} (hA : IsSidon A) (hcard : #A * (#A - 1) = Nat.card G - 1)
     {g : G} (hg : g ≠ 0) : ∃! p : G × G, p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 - p.2 = g := by

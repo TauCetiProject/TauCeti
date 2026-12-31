@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.SpecialMap
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Positive
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo.Transport
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.Rational
 public import TauCeti.LinearAlgebra.RootSystem.SpecialNodePermutations
 import Mathlib.Algebra.CharP.Two
 
@@ -14,9 +16,9 @@ import Mathlib.Algebra.CharP.Two
 # The special permutation on the assembled type `B₂` root datum
 
 This file transports the special isogeny's root permutation and exponents to the root numbering
-of `(B 2).simplyConnectedRootDatum`. It records involutivity, compatibility with negation and the
-simple roots, and the exponent identities used to construct the exceptional Chevalley isogeny
-in characteristic two, without importing the group construction.
+of `(B 2).simplyConnectedRootDatum`. It records involutivity, compatibility with negation, the
+simple roots and the positive roots, and the exponent identities used to construct the exceptional
+Chevalley isogeny in characteristic two, without importing the group construction.
 
 The conventions follow Steinberg, *Lectures on Chevalley Groups*, Chapter 10, Theorem 28.
 -/
@@ -94,6 +96,22 @@ theorem b2SpecialRootExponent_reflectionPerm_self (ht : (B 2).Valid) (γ : Fin (
   obtain ⟨a, rfl⟩ := b2RootIndex_surjective γ
   rw [reflectionPerm_b2RootIndex_self, b2SpecialRootExponent_b2RootIndex,
     b2SpecialRootExponent_b2RootIndex, b2SpecialIsogenyTableIndex_add_four, b2Length_add_four]
+
+/-- **The special permutation of the roots of type `B₂` preserves positivity**: a root is
+positive for the pinned base exactly when its image is. So the exceptional isogeny carries positive
+root subgroups to positive root subgroups. -/
+theorem b2SpecialRootPerm_mem_posRoots_iff (ht : (B 2).Valid) {γ : Fin (B 2).numRoots} :
+    b2SpecialRootPerm γ ∈ posRoots ((B 2).rationalRootSystem ht) ((B 2).rationalBase ht) ↔
+      γ ∈ posRoots ((B 2).rationalRootSystem ht) ((B 2).rationalBase ht) := by
+  -- Read positivity off the coordinate table of the uniform `B₂` datum, where the positive roots
+  -- are its first four entries.
+  have htable : ∀ a : Fin 8, ((b2SpecialIsogenyTableIndex a : ℕ) < 4 ↔ (a : ℕ) < 4) := by
+    rw [b2SpecialIsogenyTableIndex_def]
+    decide
+  obtain ⟨a, rfl⟩ := b2RootIndex_surjective γ
+  rw [posRoots_rationalRootSystem_B, b2SpecialRootPerm_b2RootIndex, b2RootIndex_def,
+    b2RootIndex_def]
+  exact (b2Index_mem_posRoots_iff _).trans ((htable a).trans (b2Index_mem_posRoots_iff a).symm)
 
 /-- Every exponent of the special isogeny is `1` or `2`. -/
 theorem b2SpecialRootExponent_eq_one_or_eq_two (γ : Fin (B 2).numRoots) :
