@@ -9,7 +9,6 @@ public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.Probability.Concentration.SubgaussianTail
-import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.Bounded
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Hoeffding
