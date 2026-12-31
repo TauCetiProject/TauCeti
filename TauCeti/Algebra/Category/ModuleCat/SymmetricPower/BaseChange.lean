@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.SymmetricPower.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BaseChange
+import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 
 /-!
 # Extension of scalars and symmetric powers
@@ -136,18 +137,7 @@ theorem extendScalarsSymmetricPowerIso_hom_naturality (n : ℕ)
     ModuleCat.symmetricPower.coe_map_apply]
   have h := AlgHom.congr_fun (g.hom.scalarTensorBialgEquiv_comp_map (S := S))
     ((1 : S) ⊗ₜ[R] x.val)
-  -- Identify the underlying map by the named pure-tensor formulas, rather than
-  -- unfolding the restriction-of-scalars module structure used by the functor.
-  have hg : ((ModuleCat.extendScalars f).map g).hom = g.hom.baseChange S := by
-    apply LinearMap.ext
-    intro t
-    induction t using TensorProduct.inductionOn with
-    | tmul s m =>
-      exact (ModuleCat.ExtendScalars.map_tmul f g s m).trans
-        (LinearMap.baseChange_tmul (A := S) g.hom s m).symm
-    | add x y hx hy =>
-      exact (map_add _ x y).trans ((congrArg₂ (· + ·) hx hy).trans (map_add _ x y).symm)
-  erw [hg]
+  erw [ModuleCat.extendScalars_map_hom f g]
   simp only [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
     AlgEquiv.toAlgHom_apply, BialgEquiv.coe_toAlgEquiv] at h
   exact h

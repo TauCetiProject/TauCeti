@@ -254,17 +254,9 @@ theorem toMatrix_extendScalarsBasis_extendScalars_map [Finite κ] (φ : M ⟶ N)
         ((extendScalars f h).map φ).hom.f.hom =
       (LinearMap.toMatrix b c φ.hom.f.hom).map f := by
   let := f.toAlgebra
-  -- On pure tensors, extension of scalars of `φ` is the base change of its underlying linear map.
-  have hφ : ((ModuleCat.extendScalars f).map φ.hom.f).hom = φ.hom.f.hom.baseChange S := by
-    refine LinearMap.ext fun t ↦ ?_
-    induction t using TensorProduct.inductionOn with
-    | tmul s m =>
-      exact (ModuleCat.ExtendScalars.map_tmul f φ.hom.f s m).trans
-        (LinearMap.baseChange_tmul (A := S) φ.hom.f.hom s m).symm
-    | add x y hx hy =>
-      exact (map_add _ x y).trans ((congrArg₂ (· + ·) hx hy).trans (map_add _ x y).symm)
   rw [extendScalarsBasis_eq_baseChange, extendScalarsBasis_eq_baseChange, extendScalars_map_hom_f]
-  exact (congrArg _ hφ).trans (b.toMatrix_baseChange_baseChange c φ.hom.f.hom)
+  exact (congrArg _ (ModuleCat.extendScalars_map_hom f φ.hom.f)).trans
+    (b.toMatrix_baseChange_baseChange c φ.hom.f.hom)
 
 /-- Let `M` and `N` have finite bases and system matrices `A` and `B`, and let `f` be injective. If
 every horizontal matrix over `S` from `f(A)` to `f(B)` has entries in the image of `f`, then base

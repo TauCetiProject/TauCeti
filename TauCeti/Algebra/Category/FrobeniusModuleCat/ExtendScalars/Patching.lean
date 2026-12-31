@@ -121,20 +121,6 @@ noncomputable abbrev finiteProjectivePatchingFunctor :
   CategoricalPullback.patchingFunctor
     (extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)
 
-/-- The first component of the image of a horizontal map is its extension of scalars to `R₂`. -/
-private theorem finiteProjectivePatchingFunctor_map_fst_hom
-    {M N : (isFiniteProjective σ₁).FullSubcategory} (g : M ⟶ N) :
-    ((finiteProjectivePatchingFunctor hi hf' hf hj hsq).map g).fst.hom =
-      (extendScalars i hi).map g.hom := by
-  rw [patchingFunctor_map_fst, extendScalarsFiniteProjective_map_hom]
-
-/-- The second component of the image of a horizontal map is its extension of scalars to `R₃`. -/
-private theorem finiteProjectivePatchingFunctor_map_snd_hom
-    {M N : (isFiniteProjective σ₁).FullSubcategory} (g : M ⟶ N) :
-    ((finiteProjectivePatchingFunctor hi hf' hf hj hsq).map g).snd.hom =
-      (extendScalars f hf).map g.hom := by
-  rw [patchingFunctor_map_snd, extendScalarsFiniteProjective_map_hom]
-
 /-- The comparison isomorphism of the image of `M` is the square comparison of `M`. -/
 private theorem finiteProjectivePatchingFunctor_obj_iso_hom_hom
     (M : (isFiniteProjective σ₁).FullSubcategory) :
@@ -190,10 +176,12 @@ private theorem existsUnique_finiteProjectivePatchingFunctor_map_eq
     hsq hcart φ.fst.hom φ.snd.hom h
   refine ⟨ObjectProperty.homMk g, CategoricalPullback.hom_ext (ObjectProperty.hom_ext _ ?_)
     (ObjectProperty.hom_ext _ ?_), fun g' hg' ↦ ObjectProperty.hom_ext _ (huniq _ ⟨?_, ?_⟩)⟩
-  · rw [finiteProjectivePatchingFunctor_map_fst_hom, ObjectProperty.homMk_hom, hg.1]
-  · rw [finiteProjectivePatchingFunctor_map_snd_hom, ObjectProperty.homMk_hom, hg.2]
-  · rw [← hg', finiteProjectivePatchingFunctor_map_fst_hom]
-  · rw [← hg', finiteProjectivePatchingFunctor_map_snd_hom]
+  · rw [patchingFunctor_map_fst, extendScalarsFiniteProjective_map_hom, ObjectProperty.homMk_hom,
+      hg.1]
+  · rw [patchingFunctor_map_snd, extendScalarsFiniteProjective_map_hom, ObjectProperty.homMk_hom,
+      hg.2]
+  · rw [← hg', patchingFunctor_map_fst, extendScalarsFiniteProjective_map_hom]
+  · rw [← hg', patchingFunctor_map_snd, extendScalarsFiniteProjective_map_hom]
 
 /-- **The patching functor of a fibre-product square is fully faithful.** -/
 noncomputable def fullyFaithfulFiniteProjectivePatchingFunctor :
@@ -205,20 +193,6 @@ noncomputable def fullyFaithfulFiniteProjectivePatchingFunctor :
 end FullyFaithful
 
 section EssImage
-
-/-- The linear map underlying the first component of a map of the categorical pullback. -/
-private theorem forget_π₁_map
-    {X Y : (extendScalarsFiniteProjective f' hf') ⊡ (extendScalarsFiniteProjective j hj)}
-    (φ : X ⟶ Y) :
-    (π₁ _ _ ⋙ (isFiniteProjective σ₂).ι ⋙ forget σ₂).map φ = φ.fst.hom.hom.f := by
-  rw [Functor.comp_map, Functor.comp_map, forget_map, ObjectProperty.ι_map, π₁_map]
-
-/-- The linear map underlying the second component of a map of the categorical pullback. -/
-private theorem forget_π₂_map
-    {X Y : (extendScalarsFiniteProjective f' hf') ⊡ (extendScalarsFiniteProjective j hj)}
-    (φ : X ⟶ Y) :
-    (π₂ _ _ ⋙ (isFiniteProjective σ₃).ι ⋙ forget σ₃).map φ = φ.snd.hom.hom.f := by
-  rw [Functor.comp_map, Functor.comp_map, forget_map, ObjectProperty.ι_map, π₂_map]
 
 section Reconstruction
 
@@ -317,8 +291,12 @@ theorem exists_finiteProjectivePatchingFunctor_iso_of_mul_toMatrix_eq
   let e₃ := (π₂ _ _ ⋙ (isFiniteProjective σ₃).ι ⋙ forget σ₃).mapIso e
   have h₂ := e₂.hom_inv_id_apply
   have h₃ := e₃.hom_inv_id_apply
-  rw [Functor.mapIso_hom, Functor.mapIso_inv, forget_π₁_map, forget_π₁_map] at h₂
-  rw [Functor.mapIso_hom, Functor.mapIso_inv, forget_π₂_map, forget_π₂_map] at h₃
+  rw [Functor.mapIso_hom, Functor.mapIso_inv, Functor.comp_map, Functor.comp_map, Functor.comp_map,
+    Functor.comp_map, forget_map, forget_map, ObjectProperty.ι_map, ObjectProperty.ι_map, π₁_map,
+    π₁_map] at h₂
+  rw [Functor.mapIso_hom, Functor.mapIso_inv, Functor.comp_map, Functor.comp_map, Functor.comp_map,
+    Functor.comp_map, forget_map, forget_map, ObjectProperty.ι_map, ObjectProperty.ι_map, π₂_map,
+    π₂_map] at h₃
   refine ⟨M, d, e, hB.trans (systemMatrix_eq_map_mul_mul_inv b b' hb'),
     hC.trans (systemMatrix_eq_map_mul_mul_inv c c' hc'), ?_, ?_⟩
   · rw [← hb']
@@ -343,16 +321,20 @@ private theorem exists_basis_of_iso {ι : Type*} {M : (isFiniteProjective σ₁)
   let e₃ := (π₂ _ _ ⋙ (isFiniteProjective σ₃).ι ⋙ forget σ₃).mapIso e
   have hw := (map_comp_eq_extendScalarsSquareIso_hom_app_comp_map_iff d hsq T.iso.hom.hom _ _).mp
     ((finiteProjectivePatchingFunctor_map_comp_iso_hom_eq_iff hsq e.hom.fst e.hom.snd).mp e.hom.w)
+  have he₂ : e₂.hom = e.hom.fst.hom.hom.f := by
+    rw [Functor.mapIso_hom, Functor.comp_map, Functor.comp_map, forget_map, ObjectProperty.ι_map,
+      π₁_map]
+  have he₃ : e₃.hom = e.hom.snd.hom.hom.f := by
+    rw [Functor.mapIso_hom, Functor.comp_map, Functor.comp_map, forget_map, ObjectProperty.ι_map,
+      π₂_map]
   let b : Basis ι R₂ T.fst.obj.carrier := (extendScalarsBasis i hi d).map e₂.toLinearEquiv
   let c : Basis ι R₃ T.snd.obj.carrier := (extendScalarsBasis f hf d).map e₃.toLinearEquiv
   have hb (k : ι) : b k = e.hom.fst.hom.hom.f.hom (oneTmul i M.obj.carrier (d k)) := by
     refine (Basis.map_apply _ _ _).trans ((congrArg _ (extendScalarsBasis_apply i hi d k)).trans ?_)
-    exact (Iso.toLinearEquiv_apply e₂ _).trans
-      congr(($((Functor.mapIso_hom _ e).trans (forget_π₁_map e.hom))).hom _)
+    exact (Iso.toLinearEquiv_apply e₂ _).trans congr(($he₂).hom _)
   have hc (k : ι) : c k = e.hom.snd.hom.hom.f.hom (oneTmul f M.obj.carrier (d k)) := by
     refine (Basis.map_apply _ _ _).trans ((congrArg _ (extendScalarsBasis_apply f hf d k)).trans ?_)
-    exact (Iso.toLinearEquiv_apply e₃ _).trans
-      congr(($((Functor.mapIso_hom _ e).trans (forget_π₂_map e.hom))).hom _)
+    exact (Iso.toLinearEquiv_apply e₃ _).trans congr(($he₃).hom _)
   refine ⟨b, c, fun k ↦ ?_⟩
   rw [hb, hc]
   exact hw k
@@ -375,14 +357,14 @@ theorem essImage_finiteProjectivePatchingFunctor_iff_of_le
           (extendScalarsBasis j hj c) T.iso.hom.hom.hom.f.hom = F.val.map f' := by
   constructor
   · rintro ⟨M, ⟨e⟩⟩
-    rcases subsingleton_or_nontrivial R₁ with h₁ | h₁
-    · -- All four rings are zero, so any two matrices over `R₄` agree.
-      have := (f'.comp i).codomain_trivial
+    rcases subsingleton_or_nontrivial R₄ with h₄ | h₄
+    · -- Any two matrices over the zero ring agree.
       exact ⟨1, 1, Subsingleton.elim _ _⟩
+    have := f'.domain_nontrivial
+    have := i.domain_nontrivial
     obtain ⟨_, _⟩ := isFiniteFree_iff.mp (hfree _ M.property)
     obtain ⟨b₀, c₀, hbc⟩ := exists_basis_of_iso hsq e (Module.finBasis R₁ M.obj.carrier)
-    obtain ⟨g⟩ := nonempty_equiv_of_basis_of_basis (i := i) (f := f)
-      (fun r s hrs ↦ (hcart _ _ congr($hsq s)).unique (Prod.ext_iff.mp hrs) ⟨rfl, rfl⟩) b₀ b c₀ c
+    let g := b₀.indexEquiv b
     refine ⟨(LinearEquiv.refl R₂ _).toMatrixGL b (b₀.reindex g),
       (LinearEquiv.refl R₃ _).toMatrixGL c (c₀.reindex g), ?_⟩
     rw [LinearEquiv.coe_toMatrixGL, LinearEquiv.coe_toMatrixGL, LinearEquiv.refl_toLinearMap,

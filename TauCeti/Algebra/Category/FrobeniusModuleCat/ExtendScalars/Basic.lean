@@ -425,8 +425,10 @@ theorem extendScalarsSquareIso_hom_app (hsq : f'.comp i = j.comp f) (M : Frobeni
   simp only [extendScalarsSquareIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
     eqToIso.hom, eqToHom_app]
 
+-- `simp↓`: `extendScalarsSquareIso_hom_app` would otherwise expand the comparison first.
 /-- The underlying module map of the square comparison is that of
 `ModuleCat.extendScalarsSquareIso`. -/
+@[simp↓]
 theorem extendScalarsSquareIso_hom_app_hom_f (hsq : f'.comp i = j.comp f)
     (M : FrobeniusModuleCat σ) :
     ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M).hom.f =
@@ -446,8 +448,10 @@ theorem extendScalarsSquareIso_hom_app_hom_f (hsq : f'.comp i = j.comp f)
   exact congrArg (· ≫ (ModuleCat.extendScalarsComp' f j (f'.comp i) hsq).hom.app M.carrier)
     (extendScalarsComp_inv_app_hom_f _ _ _ _ _ _)
 
+-- `simp↓`: `extendScalarsSquareIso_inv_app` would otherwise expand the comparison first.
 /-- The underlying module map of the inverse square comparison is that of
 `ModuleCat.extendScalarsSquareIso`. -/
+@[simp↓]
 theorem extendScalarsSquareIso_inv_app_hom_f (hsq : f'.comp i = j.comp f)
     (M : FrobeniusModuleCat σ) :
     ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app M).hom.f =
