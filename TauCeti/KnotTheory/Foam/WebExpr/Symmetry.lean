@@ -107,7 +107,7 @@ def mirror : {s t : WebBoundary Λ} → WebExpr Λ s t → WebExpr Λ s.reverse 
 
 /-- The mirror image is involutive, up to the identification of a twice reversed word with the
 original word. -/
-theorem mirror_mirror (f : WebExpr Λ s t) :
+@[simp] theorem mirror_mirror (f : WebExpr Λ s t) :
     f.mirror.mirror = f.cast (List.reverse_reverse _).symm (List.reverse_reverse _).symm := by
   rw [← heq_iff_eq, heq_cast_iff]
   induction f with
@@ -138,6 +138,48 @@ theorem mirror_mirror (f : WebExpr Λ s t) :
     rw [mirror_split, labels_cast, labels_split, labels_split]
     simp only [List.mem_cons, List.not_mem_nil, or_false, or_left_comm]
   | _ => simp_all [or_comm]
+
+/-- The mirror image has the same trivalent vertices. -/
+@[simp] theorem vertexCount_mirror (f : WebExpr Λ s t) :
+    f.mirror.vertexCount = f.vertexCount := by
+  induction f with
+  | cup a b => rw [mirror_cup, vertexCount_cast, vertexCount_cup, vertexCount_cup]
+  | cap a b => rw [mirror_cap, vertexCount_cast, vertexCount_cap, vertexCount_cap]
+  | merge h => rw [mirror_merge, vertexCount_cast, vertexCount_merge, vertexCount_merge]
+  | split h => rw [mirror_split, vertexCount_cast, vertexCount_split, vertexCount_split]
+  | _ => simp_all [Nat.add_comm]
+
+/-- The mirror image has the same cups and caps. -/
+@[simp] theorem extremumCount_mirror (f : WebExpr Λ s t) :
+    f.mirror.extremumCount = f.extremumCount := by
+  induction f with
+  | cup a b => rw [mirror_cup, extremumCount_cast, extremumCount_cup, extremumCount_cup]
+  | cap a b => rw [mirror_cap, extremumCount_cast, extremumCount_cap, extremumCount_cap]
+  | merge h => rw [mirror_merge, extremumCount_cast, extremumCount_merge, extremumCount_merge]
+  | split h => rw [mirror_split, extremumCount_cast, extremumCount_split, extremumCount_split]
+  | _ => simp_all [Nat.add_comm]
+
+/-- The mirror image commutes with label transport, up to the identification of a mapped reversed
+word with the reversed mapped word. -/
+theorem map_mirror {Λ' : Type*} [AddCommMagma Λ'] (g : Λ →ₙ+ Λ') (f : WebExpr Λ s t) :
+    (f.map g).mirror = (f.mirror.map g).cast List.map_reverse List.map_reverse := by
+  rw [← heq_iff_eq, heq_cast_iff]
+  induction f with
+  | id s => simp only [map_id, mirror_id]; congr 1; simp
+  | cup a b =>
+    rw [map_cup, mirror_cup, mirror_cup, map_cast, map_cup, cast_heq_iff, heq_cast_iff]
+  | cap a b =>
+    rw [map_cap, mirror_cap, mirror_cap, map_cast, map_cap, cast_heq_iff, heq_cast_iff]
+  | merge h =>
+    rw [map_merge, mirror_merge, mirror_merge, map_cast, map_merge, cast_heq_iff, heq_cast_iff]
+  | split h =>
+    rw [map_split, mirror_split, mirror_split, map_cast, map_split, cast_heq_iff, heq_cast_iff]
+  | comp f g ihf ihg =>
+    simp only [map_comp, mirror_comp]
+    congr 1 <;> simp
+  | tensor f g ihf ihg =>
+    simp only [map_tensor, mirror_tensor, mirror_cast, map_cast, cast_heq_iff, heq_cast_iff]
+    congr 1 <;> simp
 
 end Mirror
 
@@ -178,6 +220,38 @@ strand. -/
 @[simp] theorem extremumCount_rotate (f : WebExpr Λ s t) :
     f.rotate.extremumCount = f.extremumCount + s.length + t.length := by
   simp [rotate, invRev_length]
+  omega
+
+/-- Rotation by a half turn retains the edge labels of the expression. -/
+@[simp] theorem mem_labels_rotate {a : Λ} (f : WebExpr Λ s t) :
+    a ∈ f.rotate.labels ↔ a ∈ f.labels := by
+  have hs : a ∈ s.map Prod.fst → a ∈ f.labels := fun h ↦ by
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 h
+    exact f.mem_labels_of_mem_source hx
+  have ht : a ∈ t.map Prod.fst → a ∈ f.labels := fun h ↦ by
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 h
+    exact f.mem_labels_of_mem_target hx
+  have hinv (u : WebBoundary Λ) : a ∈ (invRev u).map Prod.fst ↔ a ∈ u.map Prod.fst := by
+    simp [invRev]
+  rw [rotate_def]
+  simp only [labels_comp, labels_cast, labels_tensor, labels_id, List.mem_append,
+    mem_labels_cupWord, mem_labels_capWord, hinv]
+  tauto
+
+/-- The full turn retains the edge labels of the expression. -/
+@[simp] theorem mem_labels_fullTurn {a : Λ} (f : WebExpr Λ s t) :
+    a ∈ f.fullTurn.labels ↔ a ∈ f.labels := by
+  simp [fullTurn_def]
+
+/-- The full turn retains the vertices of the expression. -/
+@[simp] theorem vertexCount_fullTurn (f : WebExpr Λ s t) :
+    f.fullTurn.vertexCount = f.vertexCount := by
+  simp [fullTurn_def]
+
+/-- The full turn adds two cups for each source strand and two caps for each target strand. -/
+@[simp] theorem extremumCount_fullTurn (f : WebExpr Λ s t) :
+    f.fullTurn.extremumCount = f.extremumCount + 2 * (s.length + t.length) := by
+  simp [fullTurn_def, invRev_length]
   omega
 
 end Rotation

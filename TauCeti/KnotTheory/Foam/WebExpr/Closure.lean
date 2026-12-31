@@ -99,6 +99,23 @@ theorem capWord_def (s : WebBoundary Λ) : capWord s = (cupWord s).flip := (rfl)
 @[simp] theorem extremumCount_capWord (s : WebBoundary Λ) :
     (capWord s).extremumCount = s.length := by simp [capWord]
 
+/-- The edge labels of the word cups are the labels of the word. -/
+@[simp] theorem mem_labels_cupWord {a : Λ} (s : WebBoundary Λ) :
+    a ∈ (cupWord s).labels ↔ a ∈ s.map Prod.fst := by
+  induction s with
+  | nil => simp [cupWord]
+  | cons x s ih =>
+    rcases x with ⟨c, b⟩
+    simp only [cupWord_cons, inContext_def, labels_comp, labels_cast, labels_tensor, labels_cup,
+      labels_id, List.mem_append, ih, List.map_cons, List.map_nil, List.mem_cons,
+      List.not_mem_nil, or_false]
+    tauto
+
+/-- The edge labels of the word caps are the labels of the word. -/
+@[simp] theorem mem_labels_capWord {a : Λ} (s : WebBoundary Λ) :
+    a ∈ (capWord s).labels ↔ a ∈ s.map Prod.fst := by
+  simp [capWord]
+
 /-- Close an endomorphism by nested cups, its tensor with straight dual strands, and nested caps.
 This is a closed expression, rather than a scalar-valued evaluation. -/
 def trace (f : WebExpr Λ s s) : WebExpr Λ [] [] :=
