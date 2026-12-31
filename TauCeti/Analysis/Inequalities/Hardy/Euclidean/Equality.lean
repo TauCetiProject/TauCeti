@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.SegmentIncrement.Monotone
 import TauCeti.Analysis.Inequalities.Hardy.Reverse
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
@@ -21,10 +20,10 @@ At `p = 1` Hardy's inequality with power weights (`TauCeti.hardy_fderiv_rpow_wei
 
 `∫ ‖u‖ ‖x‖^(s - 1) ≤ |n + s - 1|⁻¹ ∫ ‖Du‖ ‖x‖^s`.
 
-This file shows that it is an equality for real-valued continuous functions that are differentiable
-away from the origin, such as `exp (-‖x‖)` on the line, and monotone in the norm: for `u`
-nonincreasing in `‖x‖` and tending to zero at infinity when `n + s > 1`, and for `u` nondecreasing
-in `‖x‖` with `u 0 = 0` when `n + s < 1`. These are equalities of extended integrals, both sides of
+This file shows that it is an equality for real-valued functions that are differentiable away from
+the origin, such as `exp (-‖x‖)` on the line, and monotone in the norm: for `u` nonincreasing in
+`‖x‖` and tending to zero at infinity when `n + s > 1`, and for continuous `u` nondecreasing in
+`‖x‖` with `u 0 = 0` when `n + s < 1`. These are equalities of extended integrals, both sides of
 which may be infinite. For the compactly supported function
 `(1 - ‖x‖²)₊³` on `ℝ³` with `s = 0` both sides are finite and nonzero
 (`TauCeti.Examples.HardyEuclidean.lintegral_cap_div_norm`, in the module
@@ -35,8 +34,8 @@ hypothesis `p > 1`.
 ## Main results
 
 * `TauCeti.hardy_fderiv_rpow_weight_one_eq_of_antitone_norm`: equality, when `n + s > 1`, for real
-  functions that are continuous, differentiable away from the origin, nonincreasing in the norm and
-  tend to zero at infinity.
+  functions that are differentiable away from the origin, nonincreasing in the norm and tend to zero
+  at infinity. Continuity at the origin is not needed.
 * `TauCeti.hardy_fderiv_rpow_weight_one_eq_of_monotone_norm`: equality, when `n + s < 1`, for real
   functions that are continuous, differentiable away from the origin, nondecreasing in the norm and
   vanish at the origin.
@@ -67,7 +66,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
 /-- An equality between the weighted integrals of `‖u‖` and `‖Du‖` on every ray from the origin
 integrates to an equality on the space. -/
 private theorem lintegral_enorm_mul_eq_of_ray [FiniteDimensional ℝ E] [Nontrivial E]
-    (hu : Continuous u) {s : ℝ} {C : ℝ≥0∞} (hC : C ≠ ⊤)
+    (hu : Measurable u) {s : ℝ} {C : ℝ≥0∞} (hC : C ≠ ⊤)
     (h : ∀ ω : E, ‖ω‖ = 1 →
       ∫⁻ r in Ioi 0, ‖u (r • ω)‖ₑ * ENNReal.ofReal (r ^ ((finrank ℝ E : ℝ) - 1 + (s - 1))) =
         C * ∫⁻ r in Ioi 0, ‖fderiv ℝ u (r • ω)‖ₑ *
@@ -75,43 +74,58 @@ private theorem lintegral_enorm_mul_eq_of_ray [FiniteDimensional ℝ E] [Nontriv
     ∫⁻ x, ‖u x‖ₑ * ENNReal.ofReal (‖x‖ ^ (s - 1)) ∂μ =
       C * ∫⁻ x, ‖fderiv ℝ u x‖ₑ * ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
   rw [lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
-      hu.eNorm.measurable,
+      hu.eNorm,
     lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi
       (measurable_fderiv ℝ u).eNorm, ← lintegral_const_mul' _ _ hC]
   exact lintegral_congr fun ω ↦ h ω (norm_eq_of_mem_sphere ω)
 
 /-- **Equality in Hardy's inequality at `p = 1`, for functions nonincreasing in the norm.** Let `E`
 be a real normed space of dimension `n` with an additive Haar measure, and `n + s > 1`. For a real
-continuous function `u` that is differentiable away from the origin, tends to zero at infinity and
-satisfies `u y ≤ u x` whenever `‖x‖ ≤ ‖y‖`,
+function `u` that is differentiable away from the origin, tends to zero at infinity and satisfies
+`u y ≤ u x` whenever `‖x‖ ≤ ‖y‖`,
 `∫ ‖u‖ ‖x‖^(s - 1) = (n + s - 1)⁻¹ ∫ ‖Du‖ ‖x‖^s`, as extended integrals.
 
-For compactly supported `u` the limit is `HasCompactSupport.is_zero_at_infty`. Finite dimension is
-not assumed: on an infinite-dimensional space such a function `u` is zero. -/
+For compactly supported `u` the limit is `HasCompactSupport.is_zero_at_infty`. Continuity at the
+origin is not assumed. Neither is finite dimension: on an infinite-dimensional space such a function
+`u` is zero away from the origin. -/
 theorem hardy_fderiv_rpow_weight_one_eq_of_antitone_norm {s : ℝ} (hs : 1 < finrank ℝ E + s)
-    (hu : Continuous u) (hd : ∀ x ≠ 0, DifferentiableAt ℝ u x)
-    (hlim : Tendsto u (cocompact E) (𝓝 0)) (hanti : ∀ x y, ‖x‖ ≤ ‖y‖ → u y ≤ u x) :
+    (hd : ∀ x ≠ 0, DifferentiableAt ℝ u x) (hlim : Tendsto u (cocompact E) (𝓝 0))
+    (hanti : ∀ x y, ‖x‖ ≤ ‖y‖ → u y ≤ u x) :
     ∫⁻ x, ‖u x‖ₑ * ENNReal.ofReal (‖x‖ ^ (s - 1)) ∂μ =
       ENNReal.ofReal (finrank ℝ E + s - 1)⁻¹ *
         ∫⁻ x, ‖fderiv ℝ u x‖ₑ * ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
-  obtain rfl | hfin := hlim.eq_zero_or_finiteDimensional ℝ hu
-  · simp [← ofReal_norm]
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- in dimension `0` both sides vanish
-    rw [finrank_zero_of_subsingleton, Nat.cast_zero, zero_add] at hs
-    have h1 (x : E) : ‖x‖ ^ (s - 1) = 0 := by
-      rw [Subsingleton.elim x 0, norm_zero, Real.zero_rpow (sub_pos.2 hs).ne']
-    have h2 (x : E) : ‖x‖ ^ s = 0 := by
-      rw [Subsingleton.elim x 0, norm_zero, Real.zero_rpow (one_pos.trans hs).ne']
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hE | hE
+  · -- `E` is trivial or infinite-dimensional: `u` vanishes off the origin and the weights at it
+    have hu (x : E) (hx : x ≠ 0) : u x = 0 :=
+      (hlim.apply_eq_zero_or_finiteDimensional ℝ (hd x hx).continuousAt).resolve_right fun _ ↦
+        have := finrank_zero_iff.1 hE
+        hx (Subsingleton.elim x 0)
+    have hu' (x : E) (hx : x ≠ 0) : fderiv ℝ u x = 0 := by
+      have h : u =ᶠ[𝓝 x] fun _ ↦ 0 := (eventually_ne_nhds hx).mono hu
+      rw [h.fderiv_eq, fderiv_const_apply]
+    rw [hE, Nat.cast_zero, zero_add] at hs
+    have h1 (x : E) : ‖u x‖ₑ * ENNReal.ofReal (‖x‖ ^ (s - 1)) = 0 := by
+      rcases eq_or_ne x 0 with rfl | hx
+      · simp [Real.zero_rpow (sub_pos.2 hs).ne']
+      · simp [hu x hx]
+    have h2 (x : E) : ‖fderiv ℝ u x‖ₑ * ENNReal.ofReal (‖x‖ ^ s) = 0 := by
+      rcases eq_or_ne x 0 with rfl | hx
+      · simp [Real.zero_rpow (one_pos.trans hs).ne']
+      · simp [hu' x hx, ← ofReal_norm]
     simp [h1, h2]
+  have := FiniteDimensional.of_finrank_pos hE
+  have := nontrivial_of_finrank_pos hE
+  have hu : Measurable u := measurable_of_continuousOn_compl_singleton 0 fun x hx ↦
+    (hd x hx).continuousAt.continuousWithinAt
   refine lintegral_enorm_mul_eq_of_ray hu ENNReal.ofReal_ne_top fun ω hω ↦ ?_
   have hω0 : ω ≠ 0 := norm_ne_zero_iff.1 (hω ▸ one_ne_zero)
   have hray := hlim.comp
     ((isClosedEmbedding_smul_left (𝕜 := ℝ) hω0).tendsto_cocompact.mono_left atTop_le_cocompact)
+  have hd' {t : ℝ} (ht : 0 < t) : DifferentiableAt ℝ u (t • ω) := hd _ (smul_ne_zero ht.ne' hω0)
   rw [setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ by
       rw [enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm hanti hω hr.le
-          (hu.comp (by fun_prop)).continuousWithinAt
-          (fun t ht ↦ hd _ (smul_ne_zero (hr.trans ht).ne' hω0)) hray,
+          ((hd' hr).continuousAt.comp (f := fun t : ℝ ↦ t • ω) (by fun_prop)).continuousWithinAt
+          (fun t ht ↦ hd' (hr.trans ht)) hray,
         ← add_sub_assoc],
     hardy_tail_rpow_weight_one_eq (by linarith), sub_add_eq_add_sub]
 
@@ -130,7 +144,7 @@ theorem hardy_fderiv_rpow_weight_one_eq_of_monotone_norm [FiniteDimensional ℝ 
   · -- in dimension `0` the function vanishes
     obtain rfl : u = 0 := funext fun x ↦ by rw [Subsingleton.elim x 0, h0, Pi.zero_apply]
     simp
-  refine lintegral_enorm_mul_eq_of_ray hu ENNReal.ofReal_ne_top fun ω hω ↦ ?_
+  refine lintegral_enorm_mul_eq_of_ray hu.measurable ENNReal.ofReal_ne_top fun ω hω ↦ ?_
   have hω0 : ω ≠ 0 := norm_ne_zero_iff.1 (hω ▸ one_ne_zero)
   rw [setLIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ by
       rw [enorm_apply_smul_eq_lintegral_Ioc_of_monotone_norm hmono h0 hω hr.le

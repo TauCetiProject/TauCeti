@@ -33,12 +33,12 @@ multiple of `∫ φ'²`.
 ## Main results
 
 * `TauCeti.lintegral_radialLogProfile_norm_rpow_mul`: the integral is `n μ(B(0, 1)) ∫ |g|^p`.
-* `TauCeti.lintegral_fderiv_radialLogProfile_norm_rpow_mul`: for differentiable `φ`, the integral
-  for the derivative is `n μ(B(0, 1)) ∫ |φ' - a φ|^p`.
+* `TauCeti.lintegral_fderiv_radialLogProfile_norm_rpow_mul`: for almost everywhere
+  differentiable `φ`, the integral for the derivative is `n μ(B(0, 1)) ∫ |φ' - a φ|^p`.
 * `TauCeti.lintegral_radialLogProfile_norm_sq_mul` and
   `TauCeti.lintegral_fderiv_radialLogProfile_norm_sq_mul`: the case `p = 2`, with real integrals on
-  the line, for square integrable `g`, respectively for differentiable `φ` with `φ` and `φ'` square
-  integrable.
+  the line, for `g` with integrable square, respectively for differentiable `φ` with `φ` and `φ'`
+  square integrable.
 -/
 
 public section
@@ -63,14 +63,13 @@ theorem lintegral_radialLogProfile_norm_rpow_mul (μ : Measure E) [μ.IsAddHaarM
   rw [radialLogProfile_of_pos a g (norm_pos_iff.2 hx), eNorm_mul,
     Real.eNorm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
 
-/-- On a nontrivial normed space of dimension `n`, if `-a * 2 + w = -n` and `g` is square
+/-- On a nontrivial normed space of dimension `n`, if `-a * 2 + w = -n` and `g²` is
 integrable, then the integral of `(‖x‖ ^ (-a) g(log ‖x‖))² ‖x‖ ^ w` is `n μ(B(0, 1)) ∫ g²`. -/
 theorem lintegral_radialLogProfile_norm_sq_mul (μ : Measure E) [μ.IsAddHaarMeasure]
-    {g : ℝ → ℝ} (hg : MemLp g 2) {a w : ℝ} (hw : -a * 2 + w = -(finrank ℝ E : ℝ)) :
+    {g : ℝ → ℝ} (hg : Integrable fun t ↦ g t ^ 2) {a w : ℝ} (hw : -a * 2 + w = -(finrank ℝ E : ℝ)) :
     ∫⁻ x, ‖radialLogProfile a g ‖x‖‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ w) ∂μ =
       finrank ℝ E * μ (ball 0 1) * ENNReal.ofReal (∫ t, g t ^ 2) := by
-  have h : Integrable fun t ↦ ‖g t‖ ^ 2 :=
-    (memLp_two_iff_integrable_sq_norm hg.aestronglyMeasurable).1 hg
+  have h : Integrable fun t ↦ ‖g t‖ ^ 2 := by simpa only [Real.norm_eq_abs, sq_abs] using hg
   simp_rw [lintegral_radialLogProfile_norm_rpow_mul μ g hw,
     ENNReal.rpow_two, h.lintegral_enorm_pow_eq_ofReal_integral, Real.norm_eq_abs, sq_abs]
 
@@ -80,18 +79,18 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
 
 /-- On a nontrivial real inner product space of dimension `n`, if `(-a - 1) * p + w = -n` and `φ` is
-differentiable, then the integral of the `p`-th power of the norm of the derivative of
-`‖x‖ ^ (-a) φ(log ‖x‖)` against `‖x‖ ^ w` is `n μ(B(0, 1)) ∫ |φ' - a φ|^p`. -/
+differentiable almost everywhere, then the integral of the `p`-th power of the norm of the
+derivative of `‖x‖ ^ (-a) φ(log ‖x‖)` against `‖x‖ ^ w` is `n μ(B(0, 1)) ∫ |φ' - a φ|^p`. -/
 theorem lintegral_fderiv_radialLogProfile_norm_rpow_mul (μ : Measure E) [μ.IsAddHaarMeasure]
-    {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) {a p w : ℝ}
+    {φ : ℝ → ℝ} (hφ : ∀ᵐ t, DifferentiableAt ℝ φ t) {a p w : ℝ}
     (hw : (-a - 1) * p + w = -(finrank ℝ E : ℝ)) :
     ∫⁻ x, ‖fderiv ℝ (fun y : E ↦ radialLogProfile a φ ‖y‖) x‖ₑ ^ p *
         ENNReal.ofReal (‖x‖ ^ w) ∂μ =
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖deriv φ t - a * φ t‖ₑ ^ p := by
   rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ (fun t ↦ ‖deriv φ t - a * φ t‖ₑ) hw]
   refine lintegral_congr_ae ?_
-  filter_upwards [μ.ae_ne 0] with x hx
-  rw [← ofReal_norm (fderiv ℝ _ x), norm_fderiv_radialLogProfile_norm a (hφ _) hx,
+  filter_upwards [μ.ae_ne 0, (quasiMeasurePreserving_log_norm μ).ae hφ] with x hx hφx
+  rw [← ofReal_norm (fderiv ℝ _ x), norm_fderiv_radialLogProfile_norm a hφx hx,
     ENNReal.ofReal_mul (Real.rpow_nonneg (norm_nonneg x) _), Real.eNorm_eq_ofReal_abs]
 
 /-- On a nontrivial real inner product space of dimension `n`, if `(-a - 1) * 2 + w = -n` and the
@@ -110,7 +109,7 @@ theorem lintegral_fderiv_radialLogProfile_norm_sq_mul (μ : Measure E) [μ.IsAdd
     (memLp_two_iff_integrable_sq_norm hm.aestronglyMeasurable).1 hm
   have h2 := integral_norm_deriv_sub_smul_sq hφ hφ2 hφ2' a
   simp only [smul_eq_mul, Real.norm_eq_abs, sq_abs] at h2
-  simp_rw [lintegral_fderiv_radialLogProfile_norm_rpow_mul μ hφ hw, ENNReal.rpow_two,
+  simp_rw [lintegral_fderiv_radialLogProfile_norm_rpow_mul μ (ae_of_all _ hφ) hw, ENNReal.rpow_two,
     h.lintegral_enorm_pow_eq_ofReal_integral, Real.norm_eq_abs, sq_abs, h2]
 
 end InnerProductSpace

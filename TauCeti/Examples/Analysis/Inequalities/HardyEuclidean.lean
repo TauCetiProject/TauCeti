@@ -197,7 +197,7 @@ example [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measu
           ∫⁻ x : E, ‖fderiv ℝ cap x‖ₑ ^ (1 : ℝ) * ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
   refine ⟨fun h ↦ by simpa using congrFun h 0, ?_⟩
   simpa [abs_of_pos (sub_pos.2 hs)] using hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (μ := μ)
-    hs contDiff_cap.continuous (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
+    hs (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
     hasCompactSupport_cap.is_zero_at_infty fun _ _ ↦ cap_le_cap
 
 end Cap
@@ -206,11 +206,27 @@ section Integrals
 
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
-/-- Inside the unit ball, `cap` is `(1 - r²)³` as an extended nonnegative real. -/
-private theorem enorm_max_pow_three {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) :
-    ‖max (1 - r ^ 2) 0 ^ 3‖ₑ = ENNReal.ofReal ((1 - r ^ 2) ^ 3) := by
-  have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
-  rw [max_eq_left h0, Real.eNorm_of_nonneg (by positivity)]
+/-- In polar coordinates on `ℝ³`, `∫ u^p / ‖x‖^p = 4 π ∫₀¹ r^(2 - p) (1 - r²)^(3 p) dr` for
+`u(x) = (1 - ‖x‖²)₊³` and `p = 1, 2`. -/
+private theorem lintegral_cap_pow_div_norm_pow {p : ℕ} (hp0 : p ≠ 0) (hp2 : p ≤ 2) :
+    ∫⁻ x : ℝ³, ‖cap x‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ ((0 : ℝ) - p)) =
+      ENNReal.ofReal (4 * π * ∫ r in (0 : ℝ)..1, r ^ (2 - p) * (1 - r ^ 2) ^ (3 * p)) := by
+  have h1 {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
+  simp only [cap_def]
+  refine lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
+    (g := fun r ↦ ‖max (1 - r ^ 2) 0 ^ 3‖ₑ ^ p * ENNReal.ofReal (r ^ ((0 : ℝ) - p))) zero_le_one
+    (fun r hr ↦ ?_) (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (fun r hr ↦ mul_nonneg (pow_nonneg hr.1.le _) (pow_nonneg (h1 hr) _)) (fun r hr ↦ ?_)
+  · simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0), hp0]
+  · have hr0 := hr.1
+    have h0 := h1 hr
+    have hq : r ^ 2 * (((1 - r ^ 2) ^ 3) ^ p * r ^ ((0 : ℝ) - p)) =
+        r ^ (2 - p) * (1 - r ^ 2) ^ (3 * p) := by
+      rw [zero_sub, Real.rpow_neg hr0.le, Real.rpow_natCast, ← pow_mul,
+        pow_sub₀ _ hr0.ne' hp2]
+      ring
+    rw [max_eq_left h0, Real.eNorm_of_nonneg (by positivity), ← hq]
+    simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_pow]
 
 /-- In `ℝ³`, `∫ u² / ‖x‖² = 4096 π / 3003` for `u(x) = (1 - ‖x‖²)₊³`. -/
 theorem lintegral_cap_sq_div_norm_sq :
@@ -223,21 +239,11 @@ theorem lintegral_cap_sq_div_norm_sq :
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow, intervalIntegral.integral_const]
     norm_num
-  have h := lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
-    (g := fun r ↦ ‖max (1 - r ^ 2) 0 ^ 3‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (r ^ ((0 : ℝ) - 2)))
-    (q := fun r ↦ (1 - r ^ 2) ^ 6) zero_le_one (fun r hr ↦ ?_)
-    (Continuous.intervalIntegrable (by fun_prop) _ _) (fun r _ ↦ by positivity) (fun r hr ↦ ?_)
-  · simp only [cap_def]
-    rw [h, hI]
-    congr 1
-    ring
-  · simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]
-  · have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
-    have hq : r ^ 2 * (((1 - r ^ 2) ^ 3) ^ 2 * r ^ ((0 : ℝ) - 2)) = (1 - r ^ 2) ^ 6 := by
-      rw [zero_sub, Real.rpow_neg hr.1.le, Real.rpow_two]
-      field_simp [hr.1.ne']
-    simp only [enorm_max_pow_three hr, ← hq]
-    simp (disch := positivity) only [ENNReal.rpow_two, ENNReal.ofReal_mul, ENNReal.ofReal_pow]
+  have h := lintegral_cap_pow_div_norm_pow two_ne_zero le_rfl
+  simp only [Nat.sub_self, pow_zero, one_mul, Nat.reduceMul, hI, Nat.cast_ofNat] at h
+  simp only [ENNReal.rpow_two, h]
+  congr 1
+  ring
 
 /-- In `ℝ³`, `∫ ‖Du‖² = 6144 π / 5005` for `u(x) = (1 - ‖x‖²)₊³`. -/
 theorem lintegral_norm_fderiv_cap_sq :
@@ -289,24 +295,11 @@ theorem lintegral_cap_div_norm :
       intervalIntegral.integral_add, intervalIntegral.integral_sub,
       intervalIntegral.integral_const_mul, integral_pow]
     norm_num
-  have h := lintegral_fun_norm_fin_three_of_forall_lt_eq_zero
-    (g := fun r ↦ ‖max (1 - r ^ 2) 0 ^ 3‖ₑ * ENNReal.ofReal (r ^ ((0 : ℝ) - 1)))
-    (q := fun r ↦ r * (1 - r ^ 2) ^ 3) zero_le_one (fun r hr ↦ ?_)
-    (Continuous.intervalIntegrable (by fun_prop) _ _) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
-  · simp only [cap_def]
-    rw [h, hI]
-    congr 1
-    ring
-  · simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]
-  · have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
-    have hr0 := hr.1.le
-    positivity
-  · have h0 : 0 ≤ 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
-    have hq : r ^ 2 * ((1 - r ^ 2) ^ 3 * r ^ ((0 : ℝ) - 1)) = r * (1 - r ^ 2) ^ 3 := by
-      rw [zero_sub, Real.rpow_neg_one]
-      field_simp [hr.1.ne']
-    simp only [enorm_max_pow_three hr, ← hq]
-    simp (disch := positivity) only [ENNReal.ofReal_mul]
+  have h := lintegral_cap_pow_div_norm_pow one_ne_zero one_le_two
+  simp only [Nat.reduceSub, pow_one, Nat.reduceMul, hI, Nat.cast_one] at h
+  rw [h]
+  congr 1
+  ring
 
 /-- In `ℝ³`, `(n - 1)⁻¹ ∫ ‖Du‖ = π / 2` for `u(x) = (1 - ‖x‖²)₊³`: this is the right side of Hardy's
 inequality for `p = 1` and `s = 0`, equal to the left side `∫ u / ‖x‖`. -/
@@ -315,7 +308,7 @@ example :
       ∫⁻ x : ℝ³, ‖fderiv ℝ cap x‖ₑ * ENNReal.ofReal (‖x‖ ^ (0 : ℝ)) = ENNReal.ofReal (π / 2) := by
   rw [← lintegral_cap_div_norm]
   exact (hardy_fderiv_rpow_weight_one_eq_of_antitone_norm (E := ℝ³) (s := 0) (by norm_num)
-    contDiff_cap.continuous (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
+    (fun x _ ↦ contDiff_cap.differentiable two_ne_zero x)
     hasCompactSupport_cap.is_zero_at_infty fun _ _ ↦ cap_le_cap).symm
 
 end Integrals

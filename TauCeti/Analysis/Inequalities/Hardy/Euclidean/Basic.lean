@@ -289,9 +289,10 @@ theorem ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le (μ : Measure E) [μ.IsAddHa
 omit [FiniteDimensional ℝ E] [Nontrivial E] in
 /-- **Divergence of the inverse-square integral in dimension at most two.** If `ζ` is
 continuous at the origin with `ζ 0 ≠ 0`, then `∫ |x|⁻² ζ² = ∞` in a space of dimension
-at most two. It is also infinite in infinite dimension, where `Module.finrank ℝ E = 0`. -/
-theorem lintegral_inv_enorm_sq_mul_sq_eq_top (μ : Measure E) [μ.IsAddHaarMeasure]
-    (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
+at most two, for every translation-invariant measure that is positive on nonempty open sets. It is
+also infinite in infinite dimension, where `Module.finrank ℝ E = 0`. -/
+theorem lintegral_inv_enorm_sq_mul_sq_eq_top (μ : Measure E) [μ.IsAddLeftInvariant]
+    [μ.IsOpenPosMeasure] (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
     ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
   by_cases hE : Nontrivial E
   · have ha : (-2 : ℝ) ≤ -(finrank ℝ E : ℝ) := neg_le_neg (by exact_mod_cast hn)

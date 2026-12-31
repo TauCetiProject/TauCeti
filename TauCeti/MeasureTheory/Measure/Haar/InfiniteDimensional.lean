@@ -7,15 +7,14 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Group.Measure
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
-# Additive Haar measures on infinite-dimensional spaces
+# Translation-invariant measures on infinite-dimensional spaces
 
 On an infinite-dimensional normed space over a complete nontrivially normed field, every ball of
 positive radius contains infinitely many disjoint translates of a smaller ball. So it has infinite
-measure for every additive Haar measure
-(`MeasureTheory.Measure.addHaar_ball_eq_top_of_not_finiteDimensional`).
+measure for every translation-invariant measure that is positive on nonempty open sets, such as an
+additive Haar measure (`MeasureTheory.Measure.measure_ball_eq_top_of_not_finiteDimensional`).
 -/
 
 public section
@@ -25,12 +24,13 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-/-- On an infinite-dimensional normed space, balls of positive radius have infinite measure for
-every additive Haar measure. -/
-theorem addHaar_ball_eq_top_of_not_finiteDimensional {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+/-- On an infinite-dimensional normed space over a complete nontrivially normed field, balls of
+positive radius have infinite measure for every translation-invariant measure that is positive on
+nonempty open sets, in particular for every additive Haar measure. -/
+theorem measure_ball_eq_top_of_not_finiteDimensional {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     [CompleteSpace 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E]
-    [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] (hE : ¬FiniteDimensional 𝕜 E) (x : E)
-    {r : ℝ} (hr : 0 < r) : μ (ball x r) = ∞ := by
+    [BorelSpace E] (μ : Measure E) [μ.IsAddLeftInvariant] [μ.IsOpenPosMeasure]
+    (hE : ¬FiniteDimensional 𝕜 E) (x : E) {r : ℝ} (hr : 0 < r) : μ (ball x r) = ∞ := by
   -- Scale a bounded sequence of points at mutual distance at least `1` into the ball.
   obtain ⟨R, f, hR, hfR, hf⟩ := exists_seq_norm_le_one_le_norm_sub hE
   obtain ⟨c, hc0, hc⟩ := NormedField.exists_norm_lt 𝕜 (r := r / (R + 1)) (by positivity)
@@ -43,12 +43,14 @@ theorem addHaar_ball_eq_top_of_not_finiteDimensional {𝕜 : Type*} [Nontriviall
     refine fun m n hmn ↦ ball_disjoint_ball ?_
     rw [add_halves, dist_add_left, dist_eq_norm, ← smul_sub, norm_smul]
     exact le_mul_of_one_le_right hc0.le (hf hmn)
+  have hcenter (y : E) : μ (ball y (‖c‖ / 2)) = μ (ball 0 (‖c‖ / 2)) := by
+    rw [← measure_preimage_add μ y, preimage_add_ball, sub_self]
   refine top_unique ?_
   calc ∞ = ∑' _ : ℕ, μ (ball 0 (‖c‖ / 2)) :=
         (ENNReal.tsum_const_eq_top_of_ne_zero (measure_ball_pos μ 0 (half_pos hc0)).ne').symm
     _ = μ (⋃ n, ball (x + c • f n) (‖c‖ / 2)) := by
         rw [measure_iUnion hdisj fun _ ↦ measurableSet_ball]
-        simp_rw [μ.addHaar_ball_center (x + _)]
+        simp_rw [hcenter]
     _ ≤ μ (ball x r) := measure_mono (iUnion_subset hsub)
 
 end MeasureTheory.Measure

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Calculus.FDeriv.Norm.Monotone
-import TauCeti.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # The increment along a ray of a function that is monotone in the norm
@@ -38,16 +37,11 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ω : E}
 
-/-- The derivative along the ray through `ω`: `HasLineDerivAt.hasDerivAt_add_smul` at the origin. -/
-private theorem hasDerivAt_comp_smul {u : E → ℝ} {t : ℝ} (hu : DifferentiableAt ℝ u (t • ω)) :
-    HasDerivAt (fun s : ℝ ↦ u (s • ω)) (fderiv ℝ u (t • ω) ω) t := by
-  rw [← zero_add (t • ω)] at hu
-  simpa only [zero_add] using (hu.hasFDerivAt.hasLineDerivAt ω).hasDerivAt_add_smul
-
 /-- Let `u` be a real function that is nonincreasing in the norm and tends to zero along a unit
-vector `ω`. If `u` is differentiable at `t ω` for `t > r` and `t ↦ u (t ω)` is continuous from the
-right at `r`, then `‖u (r ω)‖` is the integral over `t ≥ r` of the norm of the derivative of `u` at
-`t ω`. This is the equality case of `TauCeti.enorm_apply_smul_le_lintegral_Ici`. -/
+vector `ω`, and let `r ≥ 0`. If `u` is differentiable at `t ω` for `t > r` and `t ↦ u (t ω)` is
+continuous from the right at `r`, then `‖u (r ω)‖` is the integral over `t ≥ r` of the norm of the
+derivative of `u` at `t ω`. This is the equality case of
+`TauCeti.enorm_apply_smul_le_lintegral_Ici`. -/
 theorem enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm {u : E → ℝ}
     (hanti : ∀ x y, ‖x‖ ≤ ‖y‖ → u y ≤ u x) (hω : ‖ω‖ = 1) {r : ℝ} (hr : 0 ≤ r)
     (hc : ContinuousWithinAt (fun t : ℝ ↦ u (t • ω)) (Ici r) r)
@@ -60,7 +54,10 @@ theorem enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm {u : E → ℝ}
       NormedSpace.normalize_eq_self_of_norm_eq_one hω]
   have hneg (t : ℝ) (ht : t ∈ Ioi r) : fderiv ℝ u (t • ω) ω ≤ 0 :=
     neg_nonneg.1 ((norm_nonneg _).trans_eq (hnorm ht))
-  have hderiv (t : ℝ) (ht : t ∈ Ioi r) := hasDerivAt_comp_smul (hd t ht)
+  have hderiv (t : ℝ) (ht : t ∈ Ioi r) :
+      HasDerivAt (fun s : ℝ ↦ u (s • ω)) (fderiv ℝ u (t • ω) ω) t := by
+    simpa [Function.comp_def] using
+      (hd t ht).hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_id t).smul_const ω)
   have hint := integrableOn_Ioi_deriv_of_nonpos hc hderiv hneg hlim
   have hval := integral_Ioi_of_hasDerivAt_of_nonpos hc hderiv hneg hlim
   have hu0 : 0 ≤ u (r • ω) := by
@@ -74,10 +71,10 @@ theorem enorm_apply_smul_eq_lintegral_Ici_of_antitone_norm {u : E → ℝ}
         setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by rw [← ofReal_norm, hnorm ht]
     _ = _ := by rw [restrict_Ioi_eq_restrict_Ici]
 
-/-- Let `u` be a real function that is nondecreasing in the norm and vanishes at the origin, and `ω`
-a unit vector. If `t ↦ u (t ω)` is continuous on `[0, r]` and `u` is differentiable at `t ω` for
-`0 < t < r`, then `‖u (r ω)‖` is the integral over `(0, r]` of the norm of the derivative of `u` at
-`t ω`. This is the equality case of `TauCeti.enorm_apply_smul_le_lintegral_Ioc`. -/
+/-- Let `u` be a real function that is nondecreasing in the norm and vanishes at the origin, `ω` a
+unit vector and `r ≥ 0`. If `t ↦ u (t ω)` is continuous on `[0, r]` and `u` is differentiable at
+`t ω` for `0 < t < r`, then `‖u (r ω)‖` is the integral over `(0, r]` of the norm of the derivative
+of `u` at `t ω`. This is the equality case of `TauCeti.enorm_apply_smul_le_lintegral_Ioc`. -/
 theorem enorm_apply_smul_eq_lintegral_Ioc_of_monotone_norm {u : E → ℝ}
     (hmono : ∀ x y, ‖x‖ ≤ ‖y‖ → u x ≤ u y) (h0 : u 0 = 0) (hω : ‖ω‖ = 1) {r : ℝ} (hr : 0 ≤ r)
     (hc : ContinuousOn (fun t : ℝ ↦ u (t • ω)) (Icc 0 r))
@@ -87,7 +84,10 @@ theorem enorm_apply_smul_eq_lintegral_Ioc_of_monotone_norm {u : E → ℝ}
     rw [norm_fderiv_eq_fderiv_of_monotone_norm hmono, NormedSpace.normalize_smul_of_pos ht,
       NormedSpace.normalize_eq_self_of_norm_eq_one hω]
   have hpos {t : ℝ} (ht : 0 < t) : 0 ≤ fderiv ℝ u (t • ω) ω := (norm_nonneg _).trans_eq (hnorm ht)
-  have hderiv (t : ℝ) (ht : t ∈ Ioo 0 r) := hasDerivAt_comp_smul (hd t ht)
+  have hderiv (t : ℝ) (ht : t ∈ Ioo 0 r) :
+      HasDerivAt (fun s : ℝ ↦ u (s • ω)) (fderiv ℝ u (t • ω) ω) t := by
+    simpa [Function.comp_def] using
+      (hd t ht).hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_id t).smul_const ω)
   have hint : IntegrableOn (fun t : ℝ ↦ fderiv ℝ u (t • ω) ω) (Ioc 0 r) :=
     intervalIntegral.integrableOn_deriv_of_nonneg hc hderiv fun t ht ↦ hpos ht.1
   have hval := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hr hc hderiv

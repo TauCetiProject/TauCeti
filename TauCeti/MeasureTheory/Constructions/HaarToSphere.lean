@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -207,21 +208,6 @@ theorem lintegral_mul_ofReal_norm_rpow_eq_lintegral_toSphere_lintegral_Ioi {f : 
   rw [norm_smul_of_mem_sphere hr.le u, mul_left_comm, ← Real.rpow_natCast,
     ← ENNReal.ofReal_rpow_add hr, Nat.cast_sub Module.finrank_pos, Nat.cast_one]
 
-/-- `TauCeti.lintegral_fun_norm_addHaar` for a measurable function. -/
-private theorem lintegral_fun_norm_addHaar_of_measurable {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ x, f ‖x‖ ∂μ = Module.finrank ℝ E * μ (ball 0 1) *
-      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r := by
-  rw [lintegral_eq_lintegral_toSphere_lintegral_Ioi (f := fun x ↦ f ‖x‖)
-    (hf.comp measurable_norm)]
-  -- Along every unit ray the integrand is `r ^ (d - 1) f r`, independently of the direction.
-  have hray (u : sphere (0 : E) 1) :
-      ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f ‖r • (u : E)‖ =
-        ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r :=
-    setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by
-      rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg (le_of_lt hr)]
-  simp_rw [hray, lintegral_const, μ.toSphere_apply_univ]
-  exact mul_comm _ _
-
 /-- **Integration of a radial function in polar coordinates**, for nonnegative functions: for every
 `f : ℝ → ℝ≥0∞`, measurable or not,
 `∫⁻ x, f ‖x‖ ∂μ = d μ(ball 0 1) ∫⁻ r in (0, ∞), r ^ (d - 1) f r`. This is the lower-integral
@@ -230,23 +216,20 @@ analogue of Mathlib's `MeasureTheory.integral_fun_norm_addHaar`, which stays mea
 theorem lintegral_fun_norm_addHaar (f : ℝ → ℝ≥0∞) :
     ∫⁻ x, f ‖x‖ ∂μ = Module.finrank ℝ E * μ (ball 0 1) *
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)) * f r := by
-  apply le_antisymm
-  · -- A measurable minorant of `x ↦ f ‖x‖` is at most `f` along every unit ray.
-    obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq (μ := μ) fun x ↦ f ‖x‖
-    rw [hfg, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg, ← μ.toSphere_apply_univ, mul_comm,
-      ← lintegral_const]
-    refine lintegral_mono fun u ↦ setLIntegral_mono' measurableSet_Ioi fun r hr ↦ ?_
-    gcongr
-    simpa [norm_smul, abs_of_pos (mem_Ioi.1 hr)] using hgf (r • (u : E))
-  · -- Take a measurable minorant of `f` for the radial measure `r ^ (d - 1) dr`.
-    have hw (h : ℝ → ℝ≥0∞) := lintegral_withDensity_eq_lintegral_mul_non_measurable
-      (volume.restrict (Ioi 0)) (f := fun r ↦ ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1)))
-      (by fun_prop) (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) h
-    simp only [Pi.mul_apply] at hw
-    obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq (μ := (volume.restrict
-      (Ioi 0)).withDensity fun r ↦ ENNReal.ofReal (r ^ (Module.finrank ℝ E - 1))) f
-    rw [← hw, hfg, hw, ← lintegral_fun_norm_addHaar_of_measurable hg]
-    exact lintegral_mono fun x ↦ hgf ‖x‖
+  calc ∫⁻ x, f ‖x‖ ∂μ = ∫⁻ x : ({0}ᶜ : Set E), f ‖(x : E)‖ ∂(μ.comap Subtype.val) := by
+        rw [lintegral_subtype_comap (measurableSet_singleton _).compl fun x ↦ f ‖x‖,
+          restrict_compl_singleton]
+    _ = ∫⁻ p : sphere (0 : E) 1 × Ioi (0 : ℝ), f p.2
+          ∂(μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
+        rw [← μ.measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
+          (homeomorphUnitSphereProd E).measurableEmbedding]
+        simp only [homeomorphUnitSphereProd_apply_snd_coe]
+    _ = (∫⁻ r : Ioi (0 : ℝ), f r ∂(Measure.volumeIoiPow (Module.finrank ℝ E - 1))) *
+          ∫⁻ _ : sphere (0 : E) 1, 1 ∂μ.toSphere := by
+        rw [← lintegral_prod_swap, ← lintegral_prod_mul_of_ne_top_right aemeasurable_const
+          (by rw [lintegral_one]; exact measure_ne_top _ _)]
+        simp
+    _ = _ := by rw [lintegral_volumeIoiPow, lintegral_one, μ.toSphere_apply_univ, mul_comm]
 
 /-- **The polar bound on an annulus.** For `f : ℝ → ℝ≥0∞`, the integral of `f ‖x‖` over the annulus
 `a < ‖x‖ < b` is at most `d μ(ball 0 1) bᵈ⁻¹ ∫_a^b f`. -/
