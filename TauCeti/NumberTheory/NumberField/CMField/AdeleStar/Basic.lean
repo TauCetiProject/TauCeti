@@ -909,6 +909,16 @@ theorem infiniteAdeleHomeomorphPi_apply (a : InfiniteAdeleRing E) (w : InfiniteP
   exact Φ.completionRingEquiv_apply w (a w)
 
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- The component at `w` of `RingEquiv.piCongrRight Φ.completionRingEquiv a` is
+`Φ.infiniteAdeleToComplex w a`.
+
+Not `@[simp]`: `simp` already proves this via `RingEquiv.piCongrRight_apply`,
+`completionRingEquiv_apply`, and `infiniteAdeleToComplex_apply`. -/
+theorem piCongrRight_completionRingEquiv_apply (a : InfiniteAdeleRing E) (w : InfinitePlace E) :
+    RingEquiv.piCongrRight Φ.completionRingEquiv a w = Φ.infiniteAdeleToComplex w a :=
+  (Φ.completionRingEquiv_apply w (a w)).trans (Φ.infiniteAdeleToComplex_apply w a).symm
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- **Weak approximation at the infinite places, read through `Φ`.** For a number field `E` with a
 CM type `Φ`, the values `(Φ_w(x))_w` of the elements `x ∈ E` at the embeddings of `Φ` above the
 infinite places `w` are dense in `∏_w ℂ`. -/

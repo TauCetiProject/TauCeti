@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FrameDi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.RealAndFinitePoints
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.SplitChar
 public import TauCeti.RepresentationTheory.Automorphic.Bessel.Tensor
-import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 import TauCeti.Topology.Algebra.Group.Equiv.Pi
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Pi
@@ -47,13 +46,18 @@ Under this isomorphism:
   `adeleAddChar E (c_scale * V.besselSimpleRootSum Y (ofInfinite E s g))`
   (`prod_besselAddChar_neg_besselSimpleRootSum_infiniteSplitPlaceEquiv`).
 * Applying `TauCeti.exists_apply_besselAverage_eq_smul_integral` turns any continuous multilinear
-  map applied to local Bessel averages at the infinite places into a single integral over `R_∞`
-  against its Haar measure (`exists_apply_besselAverage_eq_smul_integral_besselInfinite`).
+  map applied to local Bessel averages at the infinite places with integrable local integrands into
+  a single integral over `R_∞` against its Haar measure
+  (`exists_apply_besselAverage_eq_smul_integral_besselInfinite`).
 
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.besselLeviAt`: the `Φ_v`-component `R_∞ →* U(X)` of the Levi
   projection.
+* `TauCeti.FramedHermitianSpace.infiniteSplitCoordsEquiv`: the unnormalised split-form coordinate
+  isomorphism `G_∞(s) ≃ₜ* U(splitGram ϱ (middleGram N))(E_∞)`.
+* `TauCeti.FramedHermitianSpace.infiniteSplitCoordsPiEquiv`: the unnormalised place-product
+  isomorphism `G_∞(s) ≃ₜ* ∏_v U(splitGram ϱ (middleGram (Φ_v(N))))`.
 * `TauCeti.FramedHermitianSpace.infiniteSplitPlaceEquiv`: `G_∞(s) ≃ₜ* ∏_v G₁`.
 * `TauCeti.FramedHermitianSpace.besselInfinitePlaceEquiv`: `R_∞ ≃ₜ* ∏_v S`.
 
@@ -113,11 +117,19 @@ theorem coe_besselLeviAt (Φ : CMType E) (v : InfinitePlace E) (g : V.besselInfi
         GL X ℂ) : Matrix X X ℂ) := by
   simp [besselLeviAt, coe_unitaryEquivOfEq]
 
+/-- `V.besselLeviAt Y Φ v` is continuous. -/
+@[fun_prop]
+theorem continuous_besselLeviAt (Φ : CMType E) (v : InfinitePlace E) :
+    Continuous (V.besselLeviAt Y Φ v) :=
+  (continuous_unitaryEquivOfEq _).comp <| (Φ.continuous_unitaryAt v 1).comp <|
+    (continuous_infinitePart 1).comp <| (V.continuous_besselLevi Y).comp <|
+      ((continuous_ofInfinite s).comp continuous_subtypeVal).subtype_mk _
+
 /-! ### The normalised split-coordinate isomorphism over the infinite places -/
 
 /-- The split-form coordinates on `G_∞(s)` as an isomorphism of topological groups onto
 `U(splitGram ϱ (middleGram N))(E_∞)`. -/
-private def infiniteSplitCoordsEquiv :
+def infiniteSplitCoordsEquiv :
     infiniteAdelicUnitaryGroup E s ≃ₜ*
       unitaryGroupOf
         (splitGram ϱ (middleGram (κ := X) (algebraMap E (InfiniteAdeleRing E) N))) where
@@ -162,32 +174,35 @@ private def infiniteSplitCoordsEquiv :
     exact (continuous_infinitePart s).comp <|
       (V.continuous_ofGradedCoords Y).comp (h_eq.prodMk continuous_const)
 
-omit [NumberField E] [IsCMField E] in
-private theorem piCongrRight_completionRingEquiv_apply (Φ : CMType E) (a : InfiniteAdeleRing E)
-    (v : InfinitePlace E) :
-    RingEquiv.piCongrRight Φ.completionRingEquiv a v = Φ.infiniteAdeleToComplex v a :=
-  (Φ.completionRingEquiv_apply v (a v)).trans (Φ.infiniteAdeleToComplex_apply v a).symm
+/-- `V.infiniteSplitCoordsEquiv Y g` is `V.infiniteSplitCoords Y (ofInfinite E s g)`. -/
+@[simp]
+theorem infiniteSplitCoordsEquiv_apply (g : infiniteAdelicUnitaryGroup E s) :
+    V.infiniteSplitCoordsEquiv Y g = V.infiniteSplitCoords Y (ofInfinite E s g) :=
+  (rfl)
 
 /-- The components of the split-form coordinates at the infinite places, read in `ℂ` through `Φ`,
 as an isomorphism of topological groups. -/
-private def infiniteSplitCoordsPiEquiv (Φ : CMType E) :
+def infiniteSplitCoordsPiEquiv (Φ : CMType E) :
     infiniteAdelicUnitaryGroup E s ≃ₜ*
       ∀ v : InfinitePlace E,
         unitaryGroupOf (splitGram ϱ (middleGram (κ := X) (Φ.embedding v N))) :=
   (V.infiniteSplitCoordsEquiv Y).trans <|
     unitaryGroupOf.piContinuousMulEquiv (RingEquiv.piCongrRight Φ.completionRingEquiv)
       (continuous_pi fun v ↦ (Φ.continuous_infiniteAdeleToComplex v).congr fun a ↦
-        (piCongrRight_completionRingEquiv_apply Φ a v).symm)
+        (Φ.piCongrRight_completionRingEquiv_apply a v).symm)
       (continuous_pi fun v ↦
         (Φ.continuous_completionRingEquiv_symm v).comp (continuous_apply v))
       (fun a v ↦ by
-        rw [piCongrRight_completionRingEquiv_apply, piCongrRight_completionRingEquiv_apply,
+        rw [Φ.piCongrRight_completionRingEquiv_apply, Φ.piCongrRight_completionRingEquiv_apply,
           Φ.infiniteAdeleToComplex_star v a])
       (fun v ↦ by
-        rw [funext (piCongrRight_completionRingEquiv_apply Φ · v), map_splitGram, map_middleGram,
+        rw [funext (Φ.piCongrRight_completionRingEquiv_apply · v), map_splitGram, map_middleGram,
           Φ.infiniteAdeleToComplex_algebraMap])
 
-private theorem coe_infiniteSplitCoordsPiEquiv (Φ : CMType E) (g : infiniteAdelicUnitaryGroup E s)
+/-- The matrix of `V.infiniteSplitCoordsPiEquiv Y Φ g v` is the entrywise `Φ_v`-image of
+`V.infiniteSplitCoords Y (ofInfinite E s g)`. -/
+@[simp]
+theorem coe_infiniteSplitCoordsPiEquiv (Φ : CMType E) (g : infiniteAdelicUnitaryGroup E s)
     (v : InfinitePlace E) :
     ((V.infiniteSplitCoordsPiEquiv Y Φ g v : GL (BesselIndex ϱ X) ℂ) :
         Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) ℂ) =
@@ -198,23 +213,7 @@ private theorem coe_infiniteSplitCoordsPiEquiv (Φ : CMType E) (g : infiniteAdel
   ext i j
   rw [infiniteSplitCoordsPiEquiv, ContinuousMulEquiv.trans_apply,
     unitaryGroupOf.coe_piContinuousMulEquiv, unitaryGroupOf.coe_piEquiv_apply]
-  exact piCongrRight_completionRingEquiv_apply Φ _ v
-
-/-- A diagonal change of frame by `besselFrameDilation d` preserves membership in the local Bessel
-subgroup. -/
-private theorem frameEquiv_besselFrameDilation_mem_besselS_iff {d : Fin (ϱ + 1) → ℂˣ} {a b : ℂ}
-    (h : star (besselFrameDilation (X := X) d : Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) ℂ) *
-        splitGram ϱ (middleGram (κ := X) a) *
-        (besselFrameDilation (X := X) d : Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) ℂ) =
-      splitGram ϱ (middleGram (κ := X) b))
-    {g : unitaryGroupOf (splitGram ϱ (middleGram (κ := X) a))} :
-    unitaryGroupOf.frameEquiv h g ∈ besselS ϱ (middleGram (κ := X) b) ↔
-      g ∈ besselS ϱ (middleGram (κ := X) a) := by
-  obtain ⟨t, ht⟩ := mem_range_diagGL_iff.2 <|
-    (besselFrameDilation_coe (X := X) d).symm ▸ isDiag_diagonal _
-  generalize besselFrameDilation (X := X) d = x at h ht
-  subst ht
-  exact frameEquiv_diagonal_mem_partialUnitriangularSubgroup_iff h
+  exact Φ.piCongrRight_completionRingEquiv_apply _ v
 
 section FrameDilation
 
@@ -260,6 +259,7 @@ private theorem infiniteSplitPlaceEquiv_apply (g : infiniteAdelicUnitaryGroup E 
 /-- Matrix formula for `infiniteSplitPlaceEquiv`: at each infinite place `v`, it maps
 `V.infiniteSplitCoords Y (ofInfinite E s g)` into `ℂ` via `Φ_v` and conjugates by
 `besselFrameDilation (r v)`. -/
+@[simp]
 theorem coe_infiniteSplitPlaceEquiv (g : infiniteAdelicUnitaryGroup E s) (v : InfinitePlace E) :
     ((V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last g v : GL (BesselIndex ϱ X) ℂ) :
         Matrix (BesselIndex ϱ X) (BesselIndex ϱ X) ℂ) =
@@ -292,18 +292,17 @@ theorem mem_besselInfinite_iff_forall_infiniteSplitPlaceEquiv_mem_besselS
         V.infiniteSplitCoordsPiEquiv Y Φ g v ∈ besselS ϱ (middleGram (Φ.embedding v N)) := by
     rw [infiniteSplitPlaceEquiv_apply]
     exact frameEquiv_besselFrameDilation_mem_besselS_iff _
-  simp only [hplace, mem_partialUnitriangularSubgroup, coe_infiniteSplitCoordsPiEquiv,
-    Matrix.map_apply, lt_irrefl, or_false, and_imp]
   constructor
-  · intro h v i j hle hf hl
-    rw [h i j hle hf hl]
-    rcases eq_or_ne i j with rfl | hne
-    · simp
-    · simp [hne]
-  · intro h i j hle hf hl
+  · exact fun h v ↦ (hplace v).2
+      (mem_partialUnitriangularSubgroup_of_coe_eq_map (V.coe_infiniteSplitCoordsPiEquiv Y Φ g v) h)
+  · intro h
+    rw [mem_partialUnitriangularSubgroup]
+    intro i j hle hj
     apply Φ.infiniteAdeleHomeomorphPi.injective
     funext v
-    rw [Φ.infiniteAdeleHomeomorphPi_apply, h v i j hle hf hl, Φ.infiniteAdeleHomeomorphPi_apply]
+    have hv := mem_partialUnitriangularSubgroup.1 ((hplace v).1 (h v)) i j hle hj
+    rw [V.coe_infiniteSplitCoordsPiEquiv Y Φ g v, Matrix.map_apply] at hv
+    rw [Φ.infiniteAdeleHomeomorphPi_apply, hv, Φ.infiniteAdeleHomeomorphPi_apply]
     rcases eq_or_ne i j with rfl | hne
     · simp
     · simp [hne]
@@ -341,12 +340,6 @@ theorem besselSProj_besselInfinitePlaceEquiv (g : V.besselInfinite Y) (v : Infin
     besselSProj ϱ X 1 (V.besselInfinitePlaceEquiv Y Φ r hr_self hr_last g v) =
       V.besselLeviAt Y Φ v g := by
   ext i j
-  rw [coe_besselSProj, submatrix_apply, coe_besselInfinitePlaceEquiv,
-    V.coe_infiniteSplitPlaceEquiv Y Φ r hr_self hr_last, coe_besselLeviAt, Φ.coe_unitaryAt,
-    infinitePart_besselLevi]
-  rw [coe_inv_of_coe_eq_diagonal (besselFrameDilation_coe (r v)), besselFrameDilation_coe,
-    mul_diagonal, diagonal_mul]
-  simp only [Pi.inv_apply, Sum.elim_inr, Sum.elim_inl, inv_one, one_mul, mul_one, Matrix.map_apply]
   have hgrad :
       ((V.infiniteSplitCoords Y (ofInfinite E s g.val) :
         GL (BesselIndex ϱ X) (InfiniteAdeleRing E)) :
@@ -358,26 +351,52 @@ theorem besselSProj_besselInfinitePlaceEquiv (g : V.besselInfinite Y) (v : Infin
         (.inl i) (.inl j) := by
     simp [infiniteSplitCoords_apply, Grading.coe_unitaryGroupEquiv_symm,
       splitGramGrading_indexEquiv]
-  rw [hgrad]
-  simp [coe_unitaryEquivOfEq_symm, Matrix.toBlocks₁₁]
+  rw [coe_besselSProj, submatrix_apply, coe_besselInfinitePlaceEquiv,
+    V.coe_infiniteSplitPlaceEquiv Y Φ r hr_self hr_last, coe_besselLeviAt, Φ.coe_unitaryAt,
+    infinitePart_besselLevi]
+  simp [besselFrameDilation_coe, hgrad, coe_unitaryEquivOfEq_symm, Matrix.toBlocks₁₁]
 
-/-- When the consecutive frame-scale ratios at `v` are `-2πi Φ_v(c_scale)`, the local simple-root
-sum at `v` of `infiniteSplitPlaceEquiv g v` is `-2πi Φ_v(c_scale)` times the `Φ_v`-image of the
+/-- When the consecutive frame-scale ratios at an infinite place `v` all equal `t`, the local
+simple-root sum at `v` of `infiniteSplitPlaceEquiv g v` is `t` times the `Φ_v`-image of the
 infinite simple-root sum of `g`. -/
-theorem besselSimpleRootSum_infiniteSplitPlaceEquiv {c_scale : E}
-    (hr_ratio : ∀ v (a : Fin ϱ),
-      (r v a.succ : ℂ) / (r v a.castSucc : ℂ) = -2 * Real.pi * Complex.I * Φ.embedding v c_scale)
-    (g : infiniteAdelicUnitaryGroup E s) (v : InfinitePlace E) :
+theorem besselSimpleRootSum_infiniteSplitPlaceEquiv (v : InfinitePlace E) {t : ℂ}
+    (hr_ratio : ∀ a : Fin ϱ, (r v a.succ : ℂ) / (r v a.castSucc : ℂ) = t)
+    (g : infiniteAdelicUnitaryGroup E s) :
     TauCeti.besselSimpleRootSum (V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last g v) =
-      -2 * Real.pi * Complex.I * Φ.embedding v c_scale *
-        Φ.infiniteAdeleToComplex v
-          (TauCeti.besselSimpleRootSum (V.infiniteSplitCoords Y (ofInfinite E s g))) := by
+      t * Φ.infiniteAdeleToComplex v
+        (TauCeti.besselSimpleRootSum (V.infiniteSplitCoords Y (ofInfinite E s g))) := by
   rw [TauCeti.besselSimpleRootSum_def, TauCeti.besselSimpleRootSum_def, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [V.coe_infiniteSplitPlaceEquiv Y Φ r hr_self hr_last, mul_besselFrameDilation_apply,
-    coe_inv_of_coe_eq_diagonal (besselFrameDilation_coe (r v)), diagonal_mul, ← hr_ratio v a,
-    Matrix.map_apply, besselFrame_castSucc, Pi.inv_apply, Sum.elim_inl, div_eq_inv_mul]
+  rw [← hr_ratio a, div_eq_inv_mul, V.coe_infiniteSplitPlaceEquiv Y Φ r hr_self hr_last,
+    mul_besselFrameDilation_apply]
+  simp [besselFrameDilation_coe]
   ring
+
+private theorem prod_besselAddChar_two_pi_I_mul_eq_adeleAddChar_inv {z : 𝔸[E]} (hz : z.2 = 0) :
+    ∏ v : InfinitePlace E,
+        besselAddChar (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v z.1) =
+      ((GlobalNumberFields.adeleAddChar E z : Circle) : ℂ)⁻¹ := by
+  have hz_re (v : InfinitePlace E) :
+      (Φ.infiniteAdeleToComplex v z.1).re =
+        (InfinitePlace.Completion.extensionEmbedding v (z.1 v)).re := by
+    rw [CMType.infiniteAdeleToComplex_apply, CMType.re_completionEmbedding]
+  have hterm (v : InfinitePlace E) :
+      besselAddChar (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v z.1) =
+        Complex.exp (2 * Real.pi * Complex.I *
+          (2 * (InfinitePlace.Completion.extensionEmbedding v (z.1 v)).re : ℝ)) := by
+    rw [besselAddChar_apply, ← hz_re v]
+    congr 1
+    simp only [map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I]
+    have hadd : Φ.infiniteAdeleToComplex v z.1 + conj (Φ.infiniteAdeleToComplex v z.1) =
+        ((2 * (Φ.infiniteAdeleToComplex v z.1).re : ℝ) : ℂ) := by
+      rw [Complex.add_conj]
+    linear_combination 2 * Real.pi * Complex.I * hadd
+  simp only [hterm, ← Complex.exp_sum, GlobalNumberFields.adeleAddChar_apply_of_isTotallyComplex,
+    hz, AddChar.map_zero_eq_one, mul_one, Real.fourierChar_apply, ← Complex.exp_neg]
+  congr 1
+  push_cast
+  simp only [mul_neg, neg_mul, neg_neg, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun v _ ↦ by ring
 
 /-- **Factorisation of the inverse adelic Bessel character.** When the consecutive frame-scale
 ratios at each infinite place `v` are `-2πi Φ_v(c_scale)`, the product over `v` of the local
@@ -398,49 +417,25 @@ theorem prod_besselAddChar_neg_besselSimpleRootSum_infiniteSplitPlaceEquiv {c_sc
     have hfin : V.finiteSplitCoords Y (ofInfinite E s g) = 1 := by
       rw [finiteSplitCoords_apply, finiteGradedCoords_ofInfinite, map_one]
     simp [z, besselSimpleRootSum_apply, hfin]
-  have hz_re (v : InfinitePlace E) :
-      (Φ.infiniteAdeleToComplex v z.1).re =
-        (InfinitePlace.Completion.extensionEmbedding v (z.1 v)).re := by
-    rw [CMType.infiniteAdeleToComplex_apply, CMType.re_completionEmbedding]
-  have hterm (v : InfinitePlace E) :
-      besselAddChar (-TauCeti.besselSimpleRootSum
-        (V.infiniteSplitPlaceEquiv Y Φ r hr_self hr_last g v)) =
-        Complex.exp (2 * Real.pi * Complex.I *
-          (2 * (InfinitePlace.Completion.extensionEmbedding v (z.1 v)).re : ℝ)) := by
-    rw [V.besselSimpleRootSum_infiniteSplitPlaceEquiv Y Φ r hr_self hr_last hr_ratio g v,
-      besselAddChar_apply]
-    have hw : -(-2 * Real.pi * Complex.I * Φ.embedding v c_scale *
-        Φ.infiniteAdeleToComplex v
-          (TauCeti.besselSimpleRootSum (V.infiniteSplitCoords Y (ofInfinite E s g)))) =
-        2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v z.1 := by
-      have hz1 : Φ.infiniteAdeleToComplex v z.1 = Φ.embedding v c_scale *
-          Φ.infiniteAdeleToComplex v
-            (TauCeti.besselSimpleRootSum (V.infiniteSplitCoords Y (ofInfinite E s g))) := by
-        simp [z, besselSimpleRootSum_apply]
-      rw [hz1]
-      ring
-    rw [hw, ← hz_re v]
-    congr 1
-    simp only [map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I]
-    have hadd : Φ.infiniteAdeleToComplex v z.1 + conj (Φ.infiniteAdeleToComplex v z.1) =
-        ((2 * (Φ.infiniteAdeleToComplex v z.1).re : ℝ) : ℂ) := by
-      rw [Complex.add_conj]
-    linear_combination 2 * Real.pi * Complex.I * hadd
-  simp only [hterm, ← Complex.exp_sum, GlobalNumberFields.adeleAddChar_apply_of_isTotallyComplex,
-    hz_fin, AddChar.map_zero_eq_one, mul_one, Real.fourierChar_apply, ← Complex.exp_neg]
-  congr 1
-  push_cast
-  simp only [mul_neg, neg_mul, neg_neg, Finset.mul_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun v _ ↦ by ring
+  rw [← prod_besselAddChar_two_pi_I_mul_eq_adeleAddChar_inv Φ hz_fin]
+  refine Finset.prod_congr rfl fun v _ ↦ congrArg besselAddChar ?_
+  rw [V.besselSimpleRootSum_infiniteSplitPlaceEquiv Y Φ r hr_self hr_last v (hr_ratio v) g]
+  have hz1 : Φ.infiniteAdeleToComplex v z.1 = Φ.embedding v c_scale *
+      Φ.infiniteAdeleToComplex v
+        (TauCeti.besselSimpleRootSum (V.infiniteSplitCoords Y (ofInfinite E s g))) := by
+    simp [z, besselSimpleRootSum_apply]
+  rw [hz1]
+  ring
 
 /-! ### Multilinear maps of local Bessel averages as an integral over `R_∞` -/
 
 /-- **A multilinear map of local Bessel averages as one integral over `R_∞`.** Let `ν_v` be Haar
 measures on the local Bessel subgroup `S = besselS ϱ (middleGram 1)` and `μ` a Haar measure on
 `R_∞ = V.besselInfinite Y`. When the frame-dilation scales satisfy the consecutive-ratio condition
-for `c_scale ∈ E`, there is a constant `C > 0` such that any continuous multilinear map `L` applied
-to local Bessel averages at the infinite places equals `C` times a single integral over `R_∞`,
-with the inverse adelic Bessel character factored out and the local unitary representations
+for `c_scale ∈ E`, there is a constant `C > 0` such that for any continuous multilinear map `L` and
+any local Bessel averages at the infinite places whose local integrands are integrable at every
+infinite place, `L` applied to those local Bessel averages equals `C` times a single integral over
+`R_∞`, with the inverse adelic Bessel character factored out and the local unitary representations
 evaluated on `V.besselLeviAt Y Φ v`. -/
 theorem exists_apply_besselAverage_eq_smul_integral_besselInfinite {c_scale : E}
     (hr_ratio : ∀ v (a : Fin ϱ),
@@ -492,9 +487,8 @@ theorem exists_apply_besselAverage_eq_smul_integral_besselInfinite {c_scale : E}
           (π v (V.besselLeviAt Y Φ v g))⁻¹ (u v)) := by
     rw [besselSRepresentation_apply, Subgroup.coe_inv,
       TauCeti.besselSimpleRootSum_inv
-        (V.besselInfinitePlaceEquiv Y Φ r hr_self hr_last g v).property,
-      map_inv, V.besselSProj_besselInfinitePlaceEquiv Y Φ r hr_self hr_last, map_inv,
-      coe_besselInfinitePlaceEquiv, smul_comm]
+        (V.besselInfinitePlaceEquiv Y Φ r hr_self hr_last g v).property, smul_comm]
+    simp
   have h_fun :
       (fun v : InfinitePlace E ↦
         k v ((x v)⁻¹ * (V.besselInfinitePlaceEquiv Y Φ r hr_self hr_last g v).val * y v) •

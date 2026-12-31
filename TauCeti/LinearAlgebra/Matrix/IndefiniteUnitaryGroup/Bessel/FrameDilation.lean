@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 
 /-!
 # Diagonal changes of basis for the split Bessel frame
@@ -96,5 +97,23 @@ theorem besselFrameDilation_conjTranspose_mul_mul
     simp +contextual [mul_diagonal, diagonal_mul, hd, hdi, Matrix.one_apply, mul_ite, ite_mul]
 
 end Ring
+
+section CommRing
+
+variable [CommRing R] [StarRing R]
+
+/-- A diagonal change of frame by `besselFrameDilation d` preserves membership in the local Bessel
+subgroup `besselS`. -/
+theorem frameEquiv_besselFrameDilation_mem_besselS_iff {T T' : Matrix (X ⊕ Unit) (X ⊕ Unit) R}
+    {d : Fin (r + 1) → Rˣ}
+    (h : star (besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R) *
+        splitGram r T *
+        (besselFrameDilation (X := X) d : Matrix (BesselIndex r X) (BesselIndex r X) R) =
+      splitGram r T')
+    {g : unitaryGroupOf (splitGram r T)} :
+    unitaryGroupOf.frameEquiv h g ∈ besselS r T' ↔ g ∈ besselS r T :=
+  frameEquiv_diagonal_mem_partialUnitriangularSubgroup_iff h
+
+end CommRing
 
 end TauCeti
