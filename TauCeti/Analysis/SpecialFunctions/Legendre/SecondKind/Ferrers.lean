@@ -292,14 +292,7 @@ every `z`; these values do not assert complex differentiability on the rays. -/
 theorem ferrersW₁_legendreEquation (ν μ z : ℂ) :
     (1 - z ^ 2) * deriv^[2] (ferrersW₁ ν μ) z - 2 * z * deriv (ferrersW₁ ν μ) z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * ferrersW₁ ν μ z = 0 := by
-  by_cases hz : 1 - z ^ 2 ∈ slitPlane
-  swap
-  · exact TauCeti.legendreEquation_of_eq_zero_of_one_sub_sq_notMem_slitPlane
-      (fun _ hy => ferrersW₁_of_one_sub_sq_notMem_slitPlane ν μ hy) hz
-  have ht : z ^ 2 ∈ {t : ℂ | 1 - t ∈ slitPlane} := hz
-  have key := TauCeti.legendreEquation_of_hypergeometricEquation_sq (ν := ν) (μ := μ) hz
-    (analyticOnNhd_regularizedGaussHypergeometric _ _ _ _ ht)
-    (regularizedGaussHypergeometric_hypergeometricEquation _ _ _ hz)
+  have key := legendreEquation_even ν μ z
   set C := 2 ^ μ * Gamma (ν / 2 + μ / 2 + 1 / 2) * (Gamma (ν / 2 - μ / 2 + 1))⁻¹
   have hW : ferrersW₁ ν μ = fun y => C * ((1 - y ^ 2) ^ (-μ / 2) *
       regularizedGaussHypergeometric (-ν / 2 - μ / 2) (ν / 2 - μ / 2 + 1 / 2) (1 / 2) (y ^ 2)) :=
@@ -316,18 +309,11 @@ every `z`; these values do not assert complex differentiability on the rays. -/
 theorem ferrersW₂_legendreEquation (ν μ z : ℂ) :
     (1 - z ^ 2) * deriv^[2] (ferrersW₂ ν μ) z - 2 * z * deriv (ferrersW₂ ν μ) z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * ferrersW₂ ν μ z = 0 := by
-  by_cases hz : 1 - z ^ 2 ∈ slitPlane
-  swap
-  · exact TauCeti.legendreEquation_of_eq_zero_of_one_sub_sq_notMem_slitPlane
-      (fun _ hy => ferrersW₂_of_one_sub_sq_notMem_slitPlane ν μ hy) hz
-  have ht : z ^ 2 ∈ {t : ℂ | 1 - t ∈ slitPlane} := hz
-  have key := TauCeti.legendreEquation_of_hypergeometricEquation_sq_odd (ν := ν) (μ := μ) hz
-    (analyticOnNhd_regularizedGaussHypergeometric _ _ _ _ ht)
-    (regularizedGaussHypergeometric_hypergeometricEquation _ _ _ hz)
+  have key := legendreEquation_odd ν μ z
   set C := 2 ^ μ * Gamma (ν / 2 + μ / 2 + 1) * (Gamma (ν / 2 - μ / 2 + 1 / 2))⁻¹
-  have hW : ferrersW₂ ν μ = fun y => C * (y * (1 - y ^ 2) ^ (-μ / 2) *
-      regularizedGaussHypergeometric (1 / 2 - ν / 2 - μ / 2) (ν / 2 - μ / 2 + 1) (3 / 2)
-        (y ^ 2)) :=
+  have hW : ferrersW₂ ν μ = fun y => C * ((1 - y ^ 2) ^ (-μ / 2) *
+      (y * regularizedGaussHypergeometric (1 / 2 - ν / 2 - μ / 2) (ν / 2 - μ / 2 + 1) (3 / 2)
+        (y ^ 2))) :=
     funext fun y => by rw [ferrersW₂_def]; ring
   simp only [Function.iterate_succ_apply, Function.iterate_zero_apply] at key ⊢
   rw [hW, deriv_const_mul_field', deriv_const_mul_field']

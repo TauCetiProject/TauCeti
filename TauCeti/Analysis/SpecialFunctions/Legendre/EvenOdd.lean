@@ -36,7 +36,6 @@ The value at `0` is Bailey's value of the Gauss function at `1/2`. The derivativ
 
 * `Complex.ferrersP_zero`, `Complex.deriv_ferrersP_zero`: the value and the derivative of
   `ferrersP ν μ` at `0`.
-* `Complex.legendreEquation_even`, `Complex.legendreEquation_odd`: the even and the odd solution.
 * `Complex.ferrersP_eq_even_add_odd`: the expansion of `ferrersP ν μ` in these, for all `ν`, `μ`.
 * `Complex.ferrersP_eq_ferrersW`: the form with `ferrersW₁` and `ferrersW₂`.
 
@@ -99,41 +98,6 @@ theorem deriv_ferrersP_zero (ν μ : ℂ) :
     cpow_one, show (ν + 1) / 2 - μ / 2 + 1 = ν / 2 - μ / 2 + 1 / 2 + 1 by ring,
     show 1 / 2 - (ν + 1) / 2 - μ / 2 = -ν / 2 - μ / 2 by ring]
   ring
-
-/-! ### The even and the odd solution of the associated Legendre equation -/
-
-/-- The even solution `(1 - z²)^{-μ/2} 𝐅(-ν/2 - μ/2, ν/2 - μ/2 + 1/2; 1/2; z²)` of the associated
-Legendre equation, for all `ν` and `μ`. Off the doubly cut plane the function has the junk value
-`0`, so the identity holds with totalized derivatives. -/
-theorem legendreEquation_even (ν μ z : ℂ) :
-    let w : ℂ → ℂ := fun y ↦
-      (1 - y ^ 2) ^ (-μ / 2) * 𝐅 (-ν / 2 - μ / 2) (ν / 2 - μ / 2 + 1 / 2) (1 / 2) (y ^ 2)
-    (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
-      (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * w z = 0 := by
-  by_cases hz : 1 - z ^ 2 ∈ slitPlane
-  · have key := TauCeti.legendreEquation_of_hypergeometricEquation_sq (ν := ν) (μ := μ) hz
-      (analyticOnNhd_regularizedGaussHypergeometric _ _ _ _ hz)
-      (regularizedGaussHypergeometric_hypergeometricEquation _ _ _ hz)
-    exact key
-  · exact TauCeti.legendreEquation_of_eq_zero_of_one_sub_sq_notMem_slitPlane
-      (fun y hy ↦ by simp [hy]) hz
-
-/-- The odd solution `z (1 - z²)^{-μ/2} 𝐅(1/2 - ν/2 - μ/2, ν/2 - μ/2 + 1; 3/2; z²)` of the
-associated Legendre equation, for all `ν` and `μ`. Off the doubly cut plane the function has the
-junk value `0`, so the identity holds with totalized derivatives. -/
-theorem legendreEquation_odd (ν μ z : ℂ) :
-    let w : ℂ → ℂ := fun y ↦
-      (1 - y ^ 2) ^ (-μ / 2) *
-        (y * 𝐅 (1 / 2 - ν / 2 - μ / 2) (ν / 2 - μ / 2 + 1) (3 / 2) (y ^ 2))
-    (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
-      (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * w z = 0 := by
-  by_cases hz : 1 - z ^ 2 ∈ slitPlane
-  · have key := TauCeti.legendreEquation_of_hypergeometricEquation_sq_odd (ν := ν) (μ := μ) hz
-      (analyticOnNhd_regularizedGaussHypergeometric _ _ _ _ hz)
-      (regularizedGaussHypergeometric_hypergeometricEquation _ _ _ hz)
-    simpa only [mul_assoc, mul_left_comm, mul_comm] using key
-  · exact TauCeti.legendreEquation_of_eq_zero_of_one_sub_sq_notMem_slitPlane
-      (fun y hy ↦ by simp [hy]) hz
 
 /-! ### The even–odd representation -/
 
