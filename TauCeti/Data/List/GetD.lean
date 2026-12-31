@@ -28,6 +28,11 @@ described by `List.image_getD_append_left`, `List.image_getD_append_right_Icc`,
 In a list sorted in decreasing order and read with a default `d`, the entry at index `k` is at
 least a level `r` with `¬ r ≤ d` exactly when more than `k` entries are at least `r`
 (`List.le_getD_iff_lt_length_filter`).
+
+Two lists can be interleaved by parity up to a fixed length `m`, padding missing entries with a
+default `d` (`List.interleaveGetD`). Unlike Batteries' `List.interleave`, which keeps the
+uninterleaved tail of the longer list, `List.interleaveGetD` always produces a list of length `m`
+and reads even positions from the first list and odd positions from the second.
 -/
 
 public section
@@ -112,5 +117,56 @@ theorem image_getD_map {β : Type*} {l : List α} {s : Set ℕ} (hs : ∀ k ∈ 
     ((l.map f).getD · e) '' s = f '' ((l.getD · d) '' s) := by
   rw [Set.image_image]
   exact Set.image_congr fun k hk ↦ by simp [getD_eq_getElem?_getD, getElem?_eq_getElem (hs k hk)]
+
+/-- Interleave two lists by parity up to length `m`, placing `l₁` at even indices, `l₂` at odd
+indices, and padding missing entries with `d`. Unlike Batteries' `List.interleave`, the result
+always has length `m`. -/
+def interleaveGetD (l₁ l₂ : List α) (m : ℕ) (d : α) : List α :=
+  (range m).map fun z => if z % 2 = 0 then l₁.getD (z / 2) d else l₂.getD (z / 2) d
+
+/-- The length of `l₁.interleaveGetD l₂ m d` is `m`. -/
+@[simp]
+theorem length_interleaveGetD (l₁ l₂ : List α) (m : ℕ) (d : α) :
+    (l₁.interleaveGetD l₂ m d).length = m := by
+  simp [interleaveGetD]
+
+/-- Interleaving to length `0` yields the empty list. -/
+@[simp]
+theorem interleaveGetD_zero (l₁ l₂ : List α) (d : α) :
+    l₁.interleaveGetD l₂ 0 d = [] := by
+  simp [interleaveGetD]
+
+/-- Coordinatewise characterization of `List.interleaveGetD`. -/
+theorem getElem_interleaveGetD (l₁ l₂ : List α) (m : ℕ) (d : α) {z : ℕ}
+    (hz : z < (l₁.interleaveGetD l₂ m d).length) :
+    (l₁.interleaveGetD l₂ m d)[z] =
+      if z % 2 = 0 then l₁.getD (z / 2) d else l₂.getD (z / 2) d := by
+  simp [interleaveGetD]
+
+/-- Optional lookup characterization of `List.interleaveGetD`. -/
+theorem getElem?_interleaveGetD (l₁ l₂ : List α) (m : ℕ) (d : α) (z : ℕ) :
+    (l₁.interleaveGetD l₂ m d)[z]? =
+      if z < m then some (if z % 2 = 0 then l₁.getD (z / 2) d else l₂.getD (z / 2) d)
+      else none := by
+  by_cases hz : z < m
+  · simp [interleaveGetD, hz]
+  · simp [interleaveGetD, hz]
+
+/-- Even entries of `l₁.interleaveGetD l₂ m d` read from `l₁` with default `d`. -/
+@[simp]
+theorem getElem_interleaveGetD_two_mul (l₁ l₂ : List α) (m : ℕ) (d : α) {i : ℕ}
+    (hi : 2 * i < (l₁.interleaveGetD l₂ m d).length) :
+    (l₁.interleaveGetD l₂ m d)[2 * i] = l₁.getD i d := by
+  rw [getElem_interleaveGetD l₁ l₂ m d hi]
+  simp
+
+/-- Odd entries of `l₁.interleaveGetD l₂ m d` read from `l₂` with default `d`. -/
+@[simp]
+theorem getElem_interleaveGetD_two_mul_add_one (l₁ l₂ : List α) (m : ℕ) (d : α) {i : ℕ}
+    (hi : 2 * i + 1 < (l₁.interleaveGetD l₂ m d).length) :
+    (l₁.interleaveGetD l₂ m d)[2 * i + 1] = l₂.getD i d := by
+  rw [getElem_interleaveGetD l₁ l₂ m d hi]
+  have hdiv : (2 * i + 1) / 2 = i := by omega
+  simp [hdiv]
 
 end List
