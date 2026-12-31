@@ -24,8 +24,6 @@ continuous curve, where `f` is the speed.
 
 * `MeasureTheory.LocallyIntegrableOn.isOrientedChangeOfParameter_intervalIntegral`: primitives of
   positive functions are oriented changes of parameter.
-* `MeasureTheory.LocallyIntegrableOn.monotoneOn_intervalIntegral`: primitives of nonnegative
-  functions are nondecreasing.
 -/
 
 public section
@@ -35,17 +33,6 @@ open Set TauCeti
 namespace MeasureTheory.LocallyIntegrableOn
 
 variable {s : Set ℝ} {t₀ : ℝ}
-
-/-- Let `f` be locally integrable on an interval `s` and nonnegative at almost every point of `s`.
-Its primitive based at a point of `s` is nondecreasing on `s`. -/
-theorem monotoneOn_intervalIntegral {f : ℝ → ℝ} {μ : Measure ℝ} (hf : LocallyIntegrableOn f s μ)
-    (hs : s.OrdConnected) (ht₀ : t₀ ∈ s) (hnonneg : ∀ᵐ x ∂μ, x ∈ s → 0 ≤ f x) :
-    MonotoneOn (fun x ↦ ∫ r in t₀..x, f r ∂μ) s := fun x hx y hy hxy ↦ by
-  rw [← sub_nonneg, intervalIntegral.integral_interval_sub_left
-    (hf.intervalIntegrable (hs.uIcc_subset ht₀ hy)) (hf.intervalIntegrable (hs.uIcc_subset ht₀ hx))]
-  refine intervalIntegral.integral_nonneg_of_ae_restrict hxy ?_
-  rw [Filter.EventuallyLE, ae_restrict_iff' measurableSet_Icc]
-  exact hnonneg.mono fun r hr hrs ↦ hr (hs.out hx hy hrs)
 
 /-- **Primitives of positive functions.** Let `f` be locally integrable on an interval `s` and
 positive at almost every point of `s`. Its primitive based at a point of `s` is an oriented change
