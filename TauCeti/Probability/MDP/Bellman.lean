@@ -41,6 +41,8 @@ state space whose singletons are measurable.
   `MDP.bellmanEval_eq_self_iff`, `MDP.bellman_eq_self_iff`: for `γ < 1` these fixed points are
   unique; `MDP.tendsto_iterate_bellmanEval`, `MDP.tendsto_iterate_bellman`: for `γ < 1` the
   iterates from any bounded function converge to them.
+* `MDP.value_eq_optimalValue_of_subsingleton`: with a single action, the only policy has the
+  optimal value, for every `γ`.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
 * `MDP.le_optimalValue_of_le_bellman`, `MDP.optimalValue_le_of_bellman_le`: for `γ < 1` a
@@ -56,7 +58,9 @@ state space whose singletons are measurable.
 
 Both values are defined with `limUnder` for every `γ`. For `γ < 1` and a countable state space
 whose singletons are measurable, the iterates converge, and the statements about the values in
-this file assume these hypotheses. Outside this regime the iterates can fail to converge: for
+this file that depend on this convergence assume these hypotheses;
+`MDP.value_eq_optimalValue_of_subsingleton` does not depend on it and holds without them. Outside
+this regime the iterates can fail to converge: for
 `γ = 1` and the one-state MDP with reward `1`, the `k`-th iterate of `0` is the constant `k`, so
 the iterates have no limit.
 
@@ -346,6 +350,13 @@ theorem bellmanEval_le_bellman (γ : ℝ≥0) (π : S → PMF A) (v : BoundedFn 
     M.bellmanEval γ π v s ≤ M.bellman γ v s :=
   (π s).sum_toReal_mul_le_of_forall_le fun a ↦ M.le_bellman γ v s a
 
+/-- With a single action, the evaluation operator of the only policy is the optimality operator. -/
+theorem bellmanEval_eq_bellman_of_subsingleton [Subsingleton A] (γ : ℝ≥0) (π : S → PMF A) :
+    M.bellmanEval γ π = M.bellman γ := by
+  refine funext fun v ↦ lp.ext (funext fun s ↦ ?_)
+  refine (M.bellmanEval_le_bellman γ π v s).antisymm ((M.bellman_le_iff γ v s _).2 fun a ↦ ?_)
+  rw [bellmanEval_apply, Fintype.sum_subsingleton _ a, PMF.toReal_eq_one_of_subsingleton, one_mul]
+
 /-! ### Values -/
 
 omit [Nonempty A] in
@@ -354,6 +365,11 @@ evaluation operator from `0`. For `γ < 1` and a countable state space whose sin
 measurable, these iterates converge to it (`MDP.tendsto_iterate_bellmanEval`). -/
 def value (γ : ℝ≥0) (π : S → PMF A) : BoundedFn S :=
   limUnder atTop fun k ↦ (M.bellmanEval γ π)^[k] 0
+
+/-- With a single action, the value of the only policy is the optimal value. -/
+theorem value_eq_optimalValue_of_subsingleton [Subsingleton A] (γ : ℝ≥0) (π : S → PMF A) :
+    M.value γ π = M.optimalValue γ := by
+  rw [value, optimalValue, bellmanEval_eq_bellman_of_subsingleton]
 
 section Countable
 
