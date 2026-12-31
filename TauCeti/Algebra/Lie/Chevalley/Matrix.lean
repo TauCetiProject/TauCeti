@@ -38,6 +38,8 @@ spanning `X` span `X`, and these modules are finite-dimensional.
 ## Main results
 
 * `RootPairing.ChevalleyLieAlgebra.eq_add_root_of_apply_ne_zero`: the support of a root vector.
+* `RootPairing.ChevalleyLieAlgebra.map_tmul_root_ne_zero`: if the weights span the character
+  lattice, then no root vector acts by zero.
 * `RootPairing.ChevalleyLieAlgebra.injective_of_span_eq_top`: a representation whose weights span
   the character lattice is faithful.
 * `RootPairing.ChevalleyLieAlgebra.reflection_eq_of_weylUnit_apply_ne_zero`: the Weyl element of a
@@ -102,6 +104,20 @@ theorem eq_add_root_of_apply_ne_zero {f : A₀ →ₗ⁅K⁆ Matrix n n K}
   rw [map_add, LinearMap.add_apply]
   exact_mod_cast sub_eq_iff_eq_add'.mp this
 
+omit [IsDomain K] in
+/-- If every Cartan vector `H_y` acts by the diagonal matrix with entries `⟨x_a, y⟩`, and the
+weights `x_a` span the character lattice, then no root vector acts by zero. -/
+theorem map_tmul_root_ne_zero {f : A₀ →ₗ⁅K⁆ Matrix n n K}
+    (hf : ∀ y, f h[y] = Matrix.diagonal fun a ↦ (P.toLinearMap (wt a) y : K))
+    (hwt : Submodule.span ℤ (Set.range wt) = ⊤) (i : ι) : f e[i] ≠ 0 := fun h0 ↦ by
+  -- Otherwise the coroot acts by zero, so it pairs to zero with every weight.
+  have h1 : f h[P.coroot i] = 0 := by
+    rw [← tmul_root_lie_tmul_root_reflectionPerm, LieHom.map_lie, h0, zero_lie]
+  rw [hf] at h1
+  have h2 : P.toLinearMap.flip (P.coroot i) = 0 := LinearMap.ext_on_range hwt fun a ↦ by
+    simpa using congrFun (congrFun h1 a) a
+  simpa using LinearMap.congr_fun h2 (P.root i)
+
 /-- A matrix representation in which every Cartan vector `H_y` acts by the diagonal matrix with
 entries `⟨x_a, y⟩` is faithful if the weights `x_a` span the character lattice. -/
 theorem injective_of_span_eq_top {f : A₀ →ₗ⁅K⁆ Matrix n n K}
@@ -112,17 +128,6 @@ theorem injective_of_span_eq_top {f : A₀ →ₗ⁅K⁆ Matrix n n K}
   have : Module.Finite ℤ X := Module.finite_def.mpr (hwt ▸ Submodule.fg_span (Set.finite_range wt))
   have : Module.Free ℤ X := inferInstance
   have : Module.Finite ℤ Y := .equiv P.toLinearMap.flip.toPerfPair.symm
-  -- `f` is nonzero on every root vector
-  have he (i : ι) : ∃ a a', f e[i] a a' ≠ 0 := by
-    by_contra! h
-    have h0 : f e[i] = 0 := by ext a a'; exact h a a'
-    have h1 : f h[P.coroot i] = 0 := by
-      rw [← root_lie_root_reflectionPerm, ← one_mul (1 : K),
-        ← LieAlgebra.ExtendScalars.bracket_tmul, LieHom.map_lie, h0, zero_lie]
-    rw [hf] at h1
-    have h2 : P.toLinearMap.flip (P.coroot i) = 0 := LinearMap.ext_on_range hwt fun a ↦ by
-      simpa using congrFun (congrFun h1 a) a
-    simpa using LinearMap.congr_fun h2 (P.root i)
   rw [injective_iff_map_eq_zero]
   intro x hx
   obtain ⟨⟨t, g⟩, rfl⟩ := (baseChangeEquiv c K).symm.surjective x
@@ -149,7 +154,9 @@ theorem injective_of_span_eq_top {f : A₀ →ₗ⁅K⁆ Matrix n n K}
         (eq_add_root_of_apply_ne_zero hf (right_ne_zero_of_mul hi)))
   have hg : g = 0 := by
     ext j
-    obtain ⟨a, a', hj⟩ := he j
+    obtain ⟨a, a', hj⟩ : ∃ a a', f e[j] a a' ≠ 0 := by
+      by_contra! h
+      exact map_tmul_root_ne_zero hf hwt j (Matrix.ext h)
     have h := hentry a a'
     rw [ht, Finset.sum_eq_single j] at h
     · simpa [Matrix.diagonal, hj] using h
