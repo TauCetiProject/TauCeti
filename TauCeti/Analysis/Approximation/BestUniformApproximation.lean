@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Order.Ring.Abs
@@ -68,9 +69,9 @@ private theorem exists_pos_sublevel_bound [CompactSpace K] [Nonempty K] {F : Typ
   have hS : IsClosed {x | ‖e x‖ = ‖e‖} := isClosed_eq (by fun_prop) continuous_const
   obtain ⟨x, hx⟩ := e.exists_norm_coe_eq_norm
   obtain ⟨x₀, hx₀, hmin⟩ := hS.isCompact.exists_isMinOn ⟨x, by simpa using hx⟩
-    (f := fun x ↦ inner ℝ (e x) (w x)) (by fun_prop)
+    (f := fun x ↦ inner ℝ (e x) (w x)) (e.continuous.inner w.continuous).continuousOn
   set c := inner ℝ (e x₀) (w x₀)
-  have hF : IsClosed {x | inner ℝ (e x) (w x) ≤ c / 2} := isClosed_le (by fun_prop) continuous_const
+  have hF : IsClosed {x | inner ℝ (e x) (w x) ≤ c / 2} := isClosed_le (e.continuous.inner w.continuous) continuous_const
   have hlt (x : K) (hxF : inner ℝ (e x) (w x) ≤ c / 2) : ‖e x‖ < ‖e‖ := by
     refine (habs x).lt_of_ne fun hxS ↦ ?_
     have : c ≤ inner ℝ (e x) (w x) := hmin hxS
@@ -122,8 +123,12 @@ theorem exists_pos_norm_sub_smul_lt_norm_of_inner_pos [CompactSpace K] {F : Type
       have h1 : ε * (ε * ‖w x‖ ^ 2) ≤ ε * (δ / 2) :=
         mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left hwx hε.le).trans_eq hεQ) hε.le
       have hsqe : ‖e x‖ ^ 2 ≤ ‖e‖ ^ 2 := (sq_le_sq₀ (norm_nonneg _) he'.le).2 hex
-      rw [norm_sub_sq_real, real_inner_smul_right]
-      nlinarith
+      have hinner : c / 2 < inner ℝ (e x) (w x) := lt_of_not_ge hx
+      have h2 : ε * (c / 2) < ε * inner ℝ (e x) (w x) := mul_lt_mul_of_pos_left hinner hε
+      have h3 : ε * (δ / 2) ≤ ε * (c / 2) := mul_le_mul_of_nonneg_left (by linarith) hε.le
+      have h4 : 0 < ε * inner ℝ (e x) (w x) := mul_pos hε (by linarith)
+      rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, Real.norm_of_nonneg hε.le]
+      linarith [show (ε * ‖w x‖) ^ 2 = ε * (ε * ‖w x‖ ^ 2) by ring]
     exact (sq_lt_sq₀ (norm_nonneg _) he'.le).1 hsq
 
 /-- If `w` has the sign of `e` at every point where `|e|` attains `‖e‖`, then a small step from `e`
