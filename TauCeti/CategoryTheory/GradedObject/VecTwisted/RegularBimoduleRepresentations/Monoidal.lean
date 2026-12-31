@@ -70,7 +70,6 @@ representation. This is the map underlying
   ModuleCat.ofHom <| TensorProduct.map LinearMap.id (V.ρ g.toMul)
 
 omit [Finite G] [DecidableEq G] in
-@[simp]
 lemma representationTensorHomogeneous_tmul (U V : FDRep k G) (g h : Additive G)
     (u : U) (v : V) :
     (representationTensorHomogeneous U V g h).hom (u ⊗ₜ[k] v) =
@@ -97,7 +96,6 @@ lemma ιTensorObj_representationTensorMap (U V : FDRep k G) (g h n : Additive G)
     exact Monoidal.ι_tensorObjDesc _ _ _ _
 
 /-- Formula for the unbalanced tensor comparison on a homogeneous pure tensor. -/
-@[simp]
 lemma representationTensorMap_hom_tmul (U V : FDRep k G) (g h n : Additive G)
     (hgh : g + h = n) (u : U) (v : V) :
     ((representationTensorMap U V).hom n).hom
@@ -396,7 +394,6 @@ Thus a pure tensor in total degree `n` is represented by its two entries in degr
 
 /-- The inverse carrier map sends `u ⊗ v` in degree `n` to the native quotient class of `u`
 in degree zero tensored with `v` in degree `n`. -/
-@[simp]
 lemma representationTensorInverseMap_hom_tmul (U V : FDRep k G) (n : Additive G)
     (u : U) (v : V) :
     ((representationTensorInverseMap U V).hom n).hom (u ⊗ₜ[k] v) =
@@ -546,14 +543,12 @@ reconstruction of the tensor-unit representation. -/
   ObjectProperty.isoMk _ <| CategoryTheory.GradedObject.isoMk _ _ fun g ↦
     (regularUnitLinearEquiv (k := k) (G := G) g).toModuleIso
 
-@[simp]
 lemma representationUnitCarrierIso_hom_apply (g : Additive G)
     (x : monoidAlgebraObj (R := k) (regularGrading G) g) :
     ((representationUnitCarrierIso (k := k) (G := G)).hom.hom g).hom x =
       regularCoefficient k G g x :=
   rfl
 
-@[simp]
 lemma representationUnitCarrierIso_inv_apply (g : Additive G)
     (r : (𝟙_ (FDRep k G) : Type u)) :
     ((representationUnitCarrierIso (k := k) (G := G)).inv.hom g).hom r =

@@ -115,7 +115,6 @@ theorem cyclicTwoFDAugmentation_no_section :
 omit [CharP k 2] in
 /-- Reconstructing the cyclic-two augmentation copies the coefficient sum into every homogeneous
 degree of the regular graded bimodule. -/
-@[simp]
 lemma cyclicTwoBimoduleAugmentation_apply (g : Additive CyclicTwo)
     (x : MonoidAlgebra k CyclicTwo) :
     (((representationBimoduleMap (cyclicTwoFDAugmentation k)).hom.hom g).hom x) =
@@ -127,7 +126,6 @@ lemma cyclicTwoBimoduleAugmentation_apply (g : Additive CyclicTwo)
 omit [CharP k 2] in
 /-- In the cyclic-two regular consumer, the quotient tensor comparison uses the actual diagonal
 action on a homogeneous representative. -/
-@[simp]
 lemma cyclicTwoTensorComparison_homogeneous (g h n : Additive CyclicTwo)
     (hgh : g + h = n) (x y : MonoidAlgebra k CyclicTwo) :
     ((representationTensorMap (cyclicTwoRegularFDRep k) (cyclicTwoRegularFDRep k)).hom n).hom

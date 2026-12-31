@@ -126,7 +126,6 @@ def regularCoefficient (g : Additive G) :
     ({h : Additive G // regularGrading G h = g} →₀ k) (regularIndex G g)
 
 omit [Finite G] [DecidableEq G] in
-@[simp]
 lemma regularCoefficient_regularBasis (g : Additive G) :
     regularCoefficient k G g (regularBasis k G g) = 1 := by
   simp [regularCoefficient, regularBasis]
@@ -272,7 +271,6 @@ theorem regularTensorRegular_hom_ext {Y Z : VecTwisted k G 1}
 
 omit [Finite G] [DecidableEq G] in
 /-- Multiplication in the regular algebra follows the group law on homogeneous basis vectors. -/
-@[simp]
 lemma monoidAlgebraMul_regularBasis (g h : Additive G) :
     (monoidAlgebraMul (regularGauge k G) g h).hom
       (TensorProduct.tmul k (regularBasis k G g) (regularBasis k G h)) =
@@ -281,7 +279,6 @@ lemma monoidAlgebraMul_regularBasis (g h : Additive G) :
     monoidAlgebraMul_single_tmul_single (regularGauge k G)
       (regularIndex G g) (regularIndex G h) (1 : k) (1 : k)
 
-@[simp]
 lemma regularAlgebraMul_hom_tmul_regularBasis (g h : Additive G) :
     (μ[(regularAlgebra k G).X].hom (g + h)).hom
       (tmul (regularAlgebra k G).X (regularAlgebra k G).X rfl
@@ -300,7 +297,6 @@ lemma regularAlgebraMul_hom_tmul_regularBasis (g h : Additive G) :
 
 /-- The unit of the regular algebra is the degree-zero basis vector, with the scalar read through
 the degree-zero component of the tensor unit. -/
-@[simp]
 lemma one_regularAlgebra_apply
     (r : (𝟙_ (VecTwisted k G 1)).obj 0) :
     (η[(regularAlgebra k G).X].hom 0).hom r =
@@ -411,7 +407,7 @@ def representationActRight (U : FDRep k G) :
     representationActRightHomogeneous U g h
 
 /-- The assembled left action restricts to its defining map on every homogeneous summand. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma ιTensorObj_representationActLeft (U : FDRep k G) (g h n : Additive G)
     (hgh : g + h = n) :
     Monoidal.ιTensorObj (regularAlgebra k G).X.obj (representationObject U).obj g h n hgh ≫
@@ -422,7 +418,7 @@ lemma ιTensorObj_representationActLeft (U : FDRep k G) (g h n : Additive G)
     exact Monoidal.ι_tensorObjDesc _ _ _ _
 
 /-- The assembled right action restricts to its defining map on every homogeneous summand. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma ιTensorObj_representationActRight (U : FDRep k G) (g h n : Additive G)
     (hgh : g + h = n) :
     Monoidal.ιTensorObj (representationObject U).obj (regularAlgebra k G).X.obj g h n hgh ≫
@@ -450,7 +446,6 @@ lemma representationActRightHomogeneous_regularBasis (U : FDRep k G)
   simp
 
 /-- The assembled left action has the expected formula on a homogeneous regular basis vector. -/
-@[simp]
 lemma representationActLeft_hom_tmul_regularBasis (U : FDRep k G)
     (g h n : Additive G) (hgh : g + h = n) (u : (representationObject U).obj h) :
     ((representationActLeft U).hom n).hom
@@ -463,7 +458,6 @@ lemma representationActLeft_hom_tmul_regularBasis (U : FDRep k G)
         (representationActLeftHomogeneous_regularBasis U g h u)
 
 /-- The assembled right action has the expected formula on a homogeneous regular basis vector. -/
-@[simp]
 lemma representationActRight_hom_tmul_regularBasis (U : FDRep k G)
     (g h n : Additive G) (hgh : g + h = n) (u : (representationObject U).obj g) :
     ((representationActRight U).hom n).hom

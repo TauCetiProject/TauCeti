@@ -65,7 +65,6 @@ copies identically. -/
     representationToBimodule (k := k) (G := G) ⋙
       Bimod.toLeftMod (regularAlgebra k G) (regularAlgebra k G)
 
-@[simp]
 lemma vectorToLeftRegularModule_smul_regularBasis (U : FGModuleCat k)
     (g h n : Additive G) (hgh : g + h = n)
     (u : U) :
@@ -165,7 +164,6 @@ lemma leftModTranslation_trans {g h i p q n : Additive G}
   simpa only [leftModTranslation_apply] using hp.symm
 
 /-- Translation by `e_1` is the identity in a one-sided regular module. -/
-@[simp]
 lemma leftModTranslation_zero (i : Additive G) (x : M.X.obj i) :
     leftModTranslation M (zero_add i) x = x := by
   have hp := congrArg
@@ -382,13 +380,14 @@ group algebra, encoded as a bimodule with trivial left algebra. -/
     ext
     exact congrArg (fun q ↦ q.hom) (representationObjectMap_comp f g)
 
+/-- A finite-dimensional vector space as a right module over the regular graded group algebra,
+through its trivial representation, encoded as a bimodule with trivial left algebra. -/
 @[expose] def vectorToRightRegularBimodule :
     FGModuleCat k ⥤
       Bimod (Mon.mk (𝟙_ (VecTwisted k G 1))) (regularAlgebra k G) :=
   trivialFDRepFunctor (k := k) (G := G) ⋙
     representationToRightRegularBimodule (k := k) (G := G)
 
-@[simp]
 lemma vectorToRightRegularBimodule_rightAct_regularBasis (U : FGModuleCat k)
     (h g n : Additive G) (hgh : h + g = n)
     (u : U) :

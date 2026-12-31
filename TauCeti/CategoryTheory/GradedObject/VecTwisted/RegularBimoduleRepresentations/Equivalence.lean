@@ -120,7 +120,6 @@ lemma leftTranslation_trans {g h i p q n : Additive G}
   simpa only [leftTranslation_apply] using hp.symm
 
 /-- Left translation by the degree-zero regular basis vector is the identity. -/
-@[simp]
 lemma leftTranslation_zero (i : Additive G) (x : P.X.obj i) :
     leftTranslation P (zero_add i) x = x := by
   have hp := congrArg
@@ -199,7 +198,6 @@ lemma rightTranslation_trans {i g h p q n : Additive G}
   simpa only [rightTranslation_apply] using hp.symm
 
 /-- Right translation by the degree-zero regular basis vector is the identity. -/
-@[simp]
 lemma rightTranslation_zero (i : Additive G) (x : P.X.obj i) :
     rightTranslation P (add_zero i) x = x := by
   have hp := congrArg
@@ -271,6 +269,8 @@ private def neutralLeftEquiv (a : Additive G) : P.X.obj (-a) ≃ₗ[k] P.X.obj 0
   map_add' x y := map_add (leftTranslation P (add_neg_cancel a)) x y
   map_smul' r x := map_smul (leftTranslation P (add_neg_cancel a)) r x
 
+/-- The action of `g` on the neutral component of a regular bimodule, `x ↦ e_g x e_(g⁻¹)`:
+right translation by `e_(g⁻¹)` followed by left translation by `e_g`. -/
 @[expose] def neutralAction (g : G) : P.X.obj 0 →ₗ[k] P.X.obj 0 :=
   let a : Additive G := .ofMul g
   leftTranslation P (add_neg_cancel a) ∘ₗ
@@ -400,7 +400,6 @@ section NeutralOfReconstruction
 variable {k G}
 
 /-- Taking the neutral action of a reconstructed bimodule recovers the original group action. -/
-@[simp]
 lemma neutralAction_representationBimodule (U : FDRep k G) (g : G) (u : U) :
     neutralAction (representationBimodule U) g u = U.ρ g u := by
   let a : Additive G := .ofMul g
