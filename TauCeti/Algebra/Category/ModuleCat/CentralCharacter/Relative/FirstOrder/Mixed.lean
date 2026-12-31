@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Basic
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.Mixed.Basic
 
 /-!
 # The mixed second-order transport between strict character fibers

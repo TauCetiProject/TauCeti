@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
+public import TauCeti.Geometry.Manifold.VectorBundle.Hom.ConstSMul
 
 /-!
 # Continuous transport of compactly supported sections and native bundle tests
@@ -27,7 +28,11 @@ compact set to tests supported in a fixed compact set
 (`TauCeti.BundleTest.continuous_of_apply_eq_pullback`): on sections it is the pullback along `g`
 followed by the fibre maps, both continuous for the compact derivative topologies. In
 particular a smooth family of fibrewise linear maps `ϕ x : V x → W x` acts on bundle tests as the
-continuous linear map `s ↦ (x ↦ ϕ x (s x))` (`TauCeti.BundleTest.mapCLM`).
+continuous linear map `s ↦ (x ↦ ϕ x (s x))` (`TauCeti.BundleTest.mapCLM`), functorially in `ϕ`
+(`TauCeti.BundleTest.mapCLM_id`, `TauCeti.BundleTest.mapCLM_mapCLM`). For a bundle which is
+also a vector bundle over a normed field extension `𝕜` of `ℝ`, multiplication of tests by a
+constant `c : 𝕜` is the action of the smooth bundle map `v ↦ c v`
+(`TauCeti.BundleTest.mapCLM_distribSMul_toLinearMap`), so it is continuous.
 -/
 
 public noncomputable section
@@ -365,6 +370,59 @@ theorem support_mapCLM (hinj : ∀ x, Function.Injective (ϕ x)) (s : BundleTest
     {x | mapCLM ϕ hϕ s x ≠ 0} = {x | s x ≠ 0} :=
   Set.ext fun x ↦ by simp only [Set.mem_ofPred_eq, mapCLM_apply, map_ne_zero_iff _ (hinj x)]
 
+/-- A smooth bundle map does not enlarge the support of a test. -/
+theorem closure_mapCLM_ne_zero_subset (s : BundleTest I F V) :
+    closure {x | mapCLM ϕ hϕ s x ≠ 0} ⊆ closure {x | s x ≠ 0} :=
+  closure_mono fun x hx h ↦ hx (by rw [mapCLM_apply, h, map_zero])
+
+/-- The identity bundle map acts as the identity on tests. -/
+@[simp]
+theorem mapCLM_id (s : BundleTest I F V) :
+    mapCLM (fun x ↦ (LinearMap.id : V x →ₗ[ℝ] V x)) contMDiff_id s = s :=
+  BundleTest.ext fun x ↦ by rw [mapCLM_apply, LinearMap.id_apply]
+
+/-- Acting on tests by a smooth bundle map `ϕ` and then by `ψ` is acting by the family
+`x ↦ ψ x ∘ ϕ x`. -/
+theorem mapCLM_mapCLM {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G']
+    {W' : M → Type*} [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)]
+    [∀ x, TopologicalSpace (W' x)] [TopologicalSpace (TotalSpace G' W')] [FiberBundle G' W']
+    [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' I] (ψ : ∀ x, W x →ₗ[ℝ] W' x)
+    (hψ : ContMDiff (I.prod 𝓘(ℝ, G)) (I.prod 𝓘(ℝ, G')) ∞
+      (fun p : TotalSpace G W ↦ (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace G' W')))
+    (s : BundleTest I F V) :
+    mapCLM ψ hψ (mapCLM ϕ hϕ s) = mapCLM (fun x ↦ (ψ x).comp (ϕ x)) (hψ.comp hϕ) s :=
+  BundleTest.ext fun x ↦ by simp only [mapCLM_apply, LinearMap.comp_apply]
+
 end Map
+
+/-! ### Constant multiples of tests -/
+
+section ConstSMul
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module 𝕜 (V x)]
+  [∀ x, IsScalarTower ℝ 𝕜 (V x)] [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle 𝕜 F V]
+
+variable [LocallyCompactSpace E] [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I]
+
+/-- Multiplication of tests by a constant `c` is the action of the smooth bundle map `v ↦ c v`. -/
+theorem mapCLM_distribSMul_toLinearMap (c : 𝕜) (s : BundleTest I F V) :
+    mapCLM (fun x ↦ DistribSMul.toLinearMap ℝ (V x) c)
+      (contMDiff_distribSMul_toLinearMap I F V c) s = c • s :=
+  BundleTest.ext fun x ↦ by
+    rw [mapCLM_apply, smul_apply_of_normedAlgebra, DistribSMul.toLinearMap_apply]
+
+/-- Multiplication by a constant of a normed field extension of `ℝ` acting on the bundle is
+continuous on tests. -/
+instance (priority := low) instContinuousConstSMulOfNormedAlgebra :
+    ContinuousConstSMul 𝕜 (BundleTest I F V) :=
+  ⟨fun c ↦ (mapCLM _ (contMDiff_distribSMul_toLinearMap I F V c)).continuous.congr
+    (mapCLM_distribSMul_toLinearMap c)⟩
+
+end ConstSMul
 
 end TauCeti.BundleTest

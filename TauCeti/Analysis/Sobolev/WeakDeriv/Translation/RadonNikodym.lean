@@ -84,17 +84,19 @@ property (`TauCeti.hasRNP_of_forall_lipschitzWith_ae_differentiableAt`).
   `f ∈ Lᵖ`, in terms of the translates `MeasureTheory.Measure.translateLp` and the steps
   `1 / (n + 1)`.
 * `TauCeti.HasRNP.exists_hasWeakFDerivOn_of_frequently_eLpNorm_inv_smul_sub_le`: bounded `Lᵖ`
-  difference quotients along a basis give an `Lᵖ` weak gradient.
+  difference quotients along a basis give an `Lᵖ` weak gradient, for `1 < p ≤ ∞`.
 * `TauCeti.hasRNP_of_forall_lipschitzWith_hasCompactSupport_exists_hasWeakFDerivOn`: if every
   compactly supported Lipschitz function on a nontrivial `E` is weakly differentiable, then `X`
   has the Radon–Nikodým property.
 * `Module.Basis.hasRNP_iff_forall_eLpNorm_inv_smul_sub_le_exists_hasWeakFDerivOn`: the
-  difference-quotient characterization of the Radon–Nikodým property in each positive dimension.
+  difference-quotient characterization of the Radon–Nikodým property in each positive dimension,
+  for each `1 < p ≤ ∞`.
 
 ## References
 
 * W. Arendt and M. Kreuter, *Mapping theorems for Sobolev spaces of vector-valued functions*,
-  Studia Math. 240 (2018), Theorems 2.2 and 2.5.
+  Studia Math. 240 (2018), 275–299, Theorems 2.2 and 2.6 (Theorems 2.2 and 2.5 in the version
+  arXiv:1611.06161).
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume I*,
   Section 2.5.
 -/

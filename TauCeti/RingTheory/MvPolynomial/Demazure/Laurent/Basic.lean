@@ -56,6 +56,7 @@ the group algebra of `ℤ^n ⋊ S_n`, acting through the lattice-permutation rep
   cleared-denominator characterizations.
 * `TauCeti.LaurentRing.sub_mul_aeval_demazureLusztig`: the value of a Demazure–Lusztig image at a
   point, in terms of the values at that point and at its transpose.
+* `TauCeti.LaurentRing.demazure_reverse`: reversing the pair negates the divided difference.
 * `TauCeti.LaurentRing.demazure_mul`: the twisted Leibniz rule.
 * `TauCeti.LaurentRing.demazureLusztig_sq`, `TauCeti.LaurentRing.demazureLusztig_braid`,
   `TauCeti.LaurentRing.demazureLusztig_comm`: the finite Hecke relations, and their adjacent
@@ -138,6 +139,13 @@ theorem demazure_eq_iff (h : i ≠ j) {f g : LaurentRing R σ} :
     demazure R h f = g ↔ (X i - X j) * g = f - rename (Equiv.swap i j) f := by
   rw [← X_sub_X_mul_demazure h]
   exact ⟨fun he ↦ by rw [he], fun he ↦ (isRegular_X_sub_X h).left he.symm⟩
+
+/-- Reversing the ordered pair negates the Laurent divided difference. -/
+theorem demazure_reverse (h : i ≠ j) : demazure R h.symm = -demazure R h := by
+  apply LinearMap.ext
+  intro f
+  rw [LinearMap.neg_apply, demazure_eq_iff, mul_neg, ← neg_mul, neg_sub]
+  rw [X_sub_X_mul_demazure, Equiv.swap_comm j i]
 
 /-- The Laurent divided difference extends the polynomial divided difference. -/
 @[simp]

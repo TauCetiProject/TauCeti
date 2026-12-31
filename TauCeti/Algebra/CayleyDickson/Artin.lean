@@ -18,10 +18,11 @@ import TauCeti.Algebra.Ring.Associator
 # The Moufang identities and Artin's theorem for the double of the quaternions
 
 The Cayley–Dickson double `CayleyDickson ℍ[R]` of the quaternions over a commutative ring `R`, the
-octonions when `R = ℝ`, is not associative, but it is **alternative**: the left and right
-alternative laws and the flexible law of `TauCeti.Algebra.CayleyDickson.Quaternion` say that the
-associator `(a * b) * c - a * (b * c)` vanishes whenever two of its arguments are equal. This file
-proves the two standard consequences of alternativity for this algebra.
+octonions when `R = ℝ`, is in general not associative (the real octonions are not, while the double
+over `ZMod 2` is), but it is **alternative**: the left and right alternative laws and the flexible
+law of `TauCeti.Algebra.CayleyDickson.Quaternion` say that the associator
+`(a * b) * c - a * (b * c)` vanishes whenever two of its arguments are equal. This file proves the
+two standard consequences of alternativity for this algebra.
 
 * The three **Moufang identities**
   `(z * x * z) * y = z * (x * (z * y))`, `x * (z * y * z) = ((x * z) * y) * z` and

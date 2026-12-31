@@ -44,6 +44,7 @@ Chris Birkbeck), with `CoprimeDet` and `coprimeDet_iff` from the `CoprimeDet` se
 ## Main results
 
 * `HeckeRing.GL2.mem_Delta0_iff`: membership, unfolded.
+* `HeckeRing.GL2.mem_Delta0_iff_of_coe_eq`: membership, read off an integral representative.
 * `HeckeRing.GL2.dvd_mul_apply_one_zero`, `HeckeRing.GL2.intCast_mul_apply_zero_zero`: the
   congruence conditions `N ∣ c` and `a` a unit modulo `N` are preserved by products.
 * `HeckeRing.GL2.CoprimeDet`, `HeckeRing.GL2.coprimeDet_iff`: the elements whose integral
@@ -111,6 +112,16 @@ noncomputable def Delta0 : Submonoid (GL (Fin 2) ℚ) where
         0 < (↑g : Matrix (Fin 2) (Fin 2) ℚ).det ∧ (N : ℤ) ∣ A 1 0 ∧
           IsUnit (A 0 0 : ZMod N) :=
   Iff.rfl
+
+/-- Membership in `Δ₀(N)`, read off a known integral representative: if the integral matrix `A`
+represents `g`, then `g ∈ Δ₀(N)` exactly when `A.det` is positive, `N` divides `A 1 0`, and `A 0 0`
+is a unit modulo `N`. -/
+lemma mem_Delta0_iff_of_coe_eq {g : GL (Fin 2) ℚ} {A : Matrix (Fin 2) (Fin 2) ℤ}
+    (hA : (↑g : Matrix (Fin 2) (Fin 2) ℚ) = A.map (Int.cast : ℤ → ℚ)) :
+    g ∈ Delta0 N ↔ 0 < A.det ∧ (N : ℤ) ∣ A 1 0 ∧ IsUnit (A 0 0 : ZMod N) := by
+  have hinj : Function.Injective fun B : Matrix (Fin 2) (Fin 2) ℤ ↦ B.map (Int.cast : ℤ → ℚ) :=
+    Matrix.map_injective Int.cast_injective
+  simp only [mem_Delta0_iff, hA, hinj.eq_iff, exists_eq_left', ← Int.cast_det, Int.cast_pos]
 
 /-- An element of `Δ₀(N)` has **coprime determinant** when every integral matrix representing
 it has determinant coprime to `N`.
