@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Pi.Bimodule
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
-import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Group.Pi.Lemmas
 
 /-
@@ -75,11 +74,7 @@ private theorem fromVertexDual_mem (i j : I) (h : Module.Dual k (vertexComponent
   · apply LinearMap.ext
     intro x
     rw [op_smul_apply]
-    have hp : projectVertex K k M i j (ε i • x) = projectVertex K k M i j x := by
-      apply Subtype.ext
-      rw [coe_projectVertex, coe_projectVertex, ← smul_comm (ε i) (op (ε j)), ← mul_smul,
-        (IsIdempotentElem.piSingle_one (α := fun _ : I ↦ k) i).eq]
-    simp [fromVertexDual, hp]
+    simp [fromVertexDual]
 
 /-- The vertex component of a right bimodule dual is the ordinary dual of the reversed
 component. In quiver notation an arrow from the source to the target changes direction. -/

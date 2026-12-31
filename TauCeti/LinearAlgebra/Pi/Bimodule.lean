@@ -59,10 +59,23 @@ def vertexComponent (i j : I) : Submodule k M :=
     (DistribSMul.toLinearMap k M (op (ε j))).fixedSubmodule
 
 /-- A vector belongs to the component when both endpoint idempotents fix it. -/
+@[simp]
 theorem mem_vertexComponent_iff [DecidableEq I] (i j : I) (x : M) :
     x ∈ vertexComponent D k M i j ↔ ε i • x = x ∧ op (ε j) • x = x := by
   simp only [vertexComponent, Submodule.mem_inf, LinearMap.mem_fixedSubmodule_iff,
     DistribSMul.toLinearMap_apply, Pi.single_decidableEq]
+
+/-- The target idempotent fixes the inclusion of a component vector. -/
+@[simp]
+theorem single_one_smul_coe_vertexComponent [DecidableEq I] (i j : I)
+    (x : vertexComponent D k M i j) : ε i • (x : M) = (x : M) :=
+  ((mem_vertexComponent_iff D k M i j _).mp x.property).1
+
+/-- The source idempotent fixes the inclusion of a component vector. -/
+@[simp]
+theorem op_single_one_smul_coe_vertexComponent [DecidableEq I] (i j : I)
+    (x : vertexComponent D k M i j) : op (ε j) • (x : M) = (x : M) :=
+  ((mem_vertexComponent_iff D k M i j _).mp x.property).2
 
 variable [SMulCommClass (∀ i, D i) (∀ i, D i)ᵐᵒᵖ M]
 
@@ -83,12 +96,28 @@ def projectVertex (i j : I) : M →ₗ[k] vertexComponent D k M i j :=
   simp only [projectVertex, LinearMap.codRestrict_apply, LinearMap.comp_apply,
     DistribSMul.toLinearMap_apply, Pi.single_decidableEq]
 
+/-- Acting first by the target idempotent does not change the projection. -/
+@[simp]
+theorem projectVertex_single_one_smul [DecidableEq I] (i j : I) (x : M) :
+    projectVertex D k M i j (ε i • x) = projectVertex D k M i j x := by
+  apply Subtype.ext
+  rw [coe_projectVertex, coe_projectVertex, ← smul_comm (ε i) (op (ε j)), ← mul_smul,
+    (IsIdempotentElem.piSingle_one (α := D) i).eq]
+
+/-- Acting first by the source idempotent does not change the projection. -/
+@[simp]
+theorem projectVertex_op_single_one_smul [DecidableEq I] (i j : I) (x : M) :
+    projectVertex D k M i j (op (ε j) • x) = projectVertex D k M i j x := by
+  apply Subtype.ext
+  rw [coe_projectVertex, coe_projectVertex, ← mul_smul, ← op_mul,
+    (IsIdempotentElem.piSingle_one (α := D) j).eq]
+
 /-- Compression fixes vectors already in the selected component. -/
 @[simp] theorem projectVertex_coe (i j : I) (x : vertexComponent D k M i j) :
     projectVertex D k M i j x = x := by
-  have hx := (mem_vertexComponent_iff D k M i j _).mp x.property
   apply Subtype.ext
-  rw [coe_projectVertex, hx.2, hx.1]
+  rw [coe_projectVertex, op_single_one_smul_coe_vertexComponent,
+    single_one_smul_coe_vertexComponent]
 
 /-- Distinct vertex pairs have orthogonal projections. -/
 theorem projectVertex_coe_of_ne {p q : I × I} (h : p ≠ q)
@@ -167,7 +196,7 @@ instance : Module (D i) V where
   zero_smul x := Subtype.ext (by simp)
   add_smul a b x := Subtype.ext (by simp [Pi.single_add, add_smul])
   mul_smul a b x := Subtype.ext (by simp [Pi.single_mul, mul_smul])
-  one_smul x := Subtype.ext ((mem_vertexComponent_iff D ℕ M i j _).mp x.property).1
+  one_smul x := Subtype.ext (single_one_smul_coe_vertexComponent D ℕ M i j x)
 
 /-- The opposite source semiring acts unitally on its component. -/
 instance : Module (D j)ᵐᵒᵖ V where
@@ -176,7 +205,7 @@ instance : Module (D j)ᵐᵒᵖ V where
   zero_smul x := Subtype.ext (by simp)
   add_smul a b x := Subtype.ext (by simp [Pi.single_add, add_smul])
   mul_smul a b x := Subtype.ext (by simp [Pi.single_mul, mul_smul])
-  one_smul x := Subtype.ext ((mem_vertexComponent_iff D ℕ M i j _).mp x.property).2
+  one_smul x := Subtype.ext (op_single_one_smul_coe_vertexComponent D ℕ M i j x)
 
 instance : SMulCommClass (D i) (D j)ᵐᵒᵖ V where
   smul_comm a b x := Subtype.ext (smul_comm (Pi.single (M := D) i a)
@@ -227,6 +256,24 @@ theorem smul_vertexComponent (s : ∀ i, D i) (x : V) : s • x = s i • x := (
 @[simp]
 theorem op_smul_vertexComponent (s : (∀ i, D i)ᵐᵒᵖ) (x : V) :
     s • x = op (s.unop j) • x := (rfl)
+
+-- Simplify the coercion before the action on the component reduces to a single coordinate.
+/-- The inclusion of a component respects the left product action. -/
+@[simp↓]
+theorem coe_pi_smul_vertexComponent (s : ∀ i, D i) (x : V) :
+    (↑(s • x) : M) = s • (x : M) := by
+  rw [smul_vertexComponent, coe_smul_vertexComponent]
+  simpa only [← mul_smul, ← Pi.single_mul_right, mul_one] using
+    congrArg (s • ·) (single_one_smul_coe_vertexComponent D ℕ M i j x)
+
+/-- The inclusion of a component respects the right product action. -/
+@[simp↓]
+theorem coe_op_pi_smul_vertexComponent (s : (∀ i, D i)ᵐᵒᵖ) (x : V) :
+    (↑(s • x) : M) = s • (x : M) := by
+  obtain ⟨s, rfl⟩ := op_surjective s
+  simp only [op_smul_vertexComponent, coe_op_smul_vertexComponent, unop_op]
+  simpa only [← mul_smul, ← op_mul, ← Pi.single_mul_left, one_mul] using
+    congrArg (op s • ·) (op_single_one_smul_coe_vertexComponent D ℕ M i j x)
 
 instance : SMulCommClass (∀ i, D i) (∀ i, D i)ᵐᵒᵖ V where
   smul_comm a b x := smul_comm (a i) (op (b.unop j)) x
