@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.Zariski
 public import TauCeti.GroupTheory.LimitGroup.MRDiagram.Basic
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.Irreducible
 
 /-!
 # Makanin–Razborov diagrams and irreducible components
@@ -107,8 +107,8 @@ theorem maximal_isIrreducible_iff_exists_closure_edgeImage {S : Set (GX A X)} {x
       Set.iUnion_subset fun i =>
         closure_minimal ((Set.subset_iUnion _ i).trans hU.subset) (isClosed_V S)
   rw [hV]
-  exact maximal_isIrreducible_subset_iUnion_iff (fun i => isClosed_closure)
-    fun i => (hirr i).closure
+  exact (locallyFinite_of_finite _).maximal_isIrreducible_subset_iUnion_iff
+    (fun i => isClosed_closure) fun i => (hirr i).closure
 
 end node
 

@@ -30,7 +30,7 @@ For the finite adeles of a Dedekind domain it gives
 `Matrix.GeneralLinearGroup.distribHaarChar_pi_finiteAdeleRing_eq_distribHaarChar_det`.
 
 The proof writes `g = k d k'` with `k, k' ∈ GL_ι(R)` and `d` diagonal
-(`Subring.IsValuationPair.exists_eq_mul_diagonal_mul`). The matrices `k`, `k'` and their
+(`Subring.IsValuationPair.exists_eq_map_mul_diagonal_mul_map`). The matrices `k`, `k'` and their
 determinants have Haar character one, as `R` is compact and open
 (`MeasureTheory.distribHaarChar_unitsMap_subtype` for the determinants).
 
@@ -65,19 +65,7 @@ multiplication by `det g` scales additive Haar measure on `A`. -/
 theorem distribHaarChar_eq_distribHaarChar_det (hRv : R.IsValuationPair)
     (hR : IsCompact (R : Set A)) (hRo : IsOpen (R : Set A)) (g : GL ι A) :
     distribHaarChar (ι → A) g = distribHaarChar A (GeneralLinearGroup.det g) := by
-  obtain ⟨k, k', d, hd⟩ := hRv.exists_eq_mul_diagonal_mul (g : Matrix ι ι A)
-  -- The diagonal entries are units, since `g`, `k` and `k'` are invertible.
-  have hdu : IsUnit (diagonal d) := by
-    have h := g.isUnit
-    rwa [hd, Units.isUnit_mul_units, Units.isUnit_units_mul] at h
-  choose u hu using Pi.isUnit_iff.1 (isUnit_diagonal.1 hdu)
-  have hg : g = GeneralLinearGroup.map R.subtype k * GeneralLinearGroup.diagonal u *
-      GeneralLinearGroup.map R.subtype k' := by
-    refine Units.ext ?_
-    have hD : (GeneralLinearGroup.diagonal u : Matrix ι ι A) = diagonal d := by
-      ext i j
-      simp [diagonal_apply, hu]
-    rw [Units.val_mul, Units.val_mul, hD, hd]
+  obtain ⟨k, k', u, hg⟩ := hRv.exists_eq_map_mul_diagonal_mul_map g
   have hdet (V : GL ι R) :
       distribHaarChar A (GeneralLinearGroup.det (GeneralLinearGroup.map R.subtype V)) = 1 := by
     rw [GeneralLinearGroup.map_det, distribHaarChar_unitsMap_subtype hR hRo]

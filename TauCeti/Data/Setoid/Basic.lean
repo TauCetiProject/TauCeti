@@ -22,6 +22,8 @@ This file records small generic additions to Mathlib's `Setoid` API.
 * `Setoid.map_of_le_surjective`: the quotient map induced by a setoid inequality is surjective.
 * `Setoid.map_of_le_comp_mk`: composed with the projection onto the finer quotient, that map is
   the projection onto the coarser quotient.
+* `Setoid.map_of_le_refl`, `Setoid.map_of_le_comp_map_of_le`: these maps are the identity for
+  `s ≤ s` and compose along `r ≤ s ≤ t`.
 * `Setoid.preimage_image_quotientMk_eq_relPreimage` and `Setoid.preimage_image_quotientMk`: the
   saturation of a set described via `SetRel.preimage` and via the projections of the graph subtype.
 * `Setoid.preimage_image_quotientMk_setOfPred_rel`: every equivalence class `{y | r x y}` is
@@ -89,6 +91,18 @@ quotient by `s`, is the projection onto the quotient by `t`. -/
 theorem map_of_le_comp_mk {α : Type*} {s t : Setoid α} (h : s ≤ t) :
     map_of_le h ∘ Quotient.mk s = Quotient.mk t :=
   funext (TauCeti.Setoid.map_of_le_mk h)
+
+/-- The quotient map induced by the inequality `s ≤ s` is the identity. -/
+@[simp]
+theorem map_of_le_refl {α : Type*} (s : Setoid α) : map_of_le (le_refl s) = id :=
+  funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+
+/-- The quotient maps induced by setoid inequalities `r ≤ s ≤ t` compose to the one induced by
+`r ≤ t`. -/
+@[simp]
+theorem map_of_le_comp_map_of_le {α : Type*} {r s t : Setoid α} (h₁ : r ≤ s) (h₂ : s ≤ t) :
+    map_of_le h₂ ∘ map_of_le h₁ = map_of_le (h₁.trans h₂) :=
+  funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 /-- The saturation `Quotient.mk r ⁻¹' (Quotient.mk r '' s)` of a set `s`, the set of points related
 to a point of `s`, is the preimage of `s` under the graph of `r`. -/

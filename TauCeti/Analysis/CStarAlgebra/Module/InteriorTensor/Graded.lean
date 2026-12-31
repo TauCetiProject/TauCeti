@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Graded
-public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
+public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
 
 import TauCeti.Analysis.CStarAlgebra.Module.Action
 
@@ -31,6 +31,9 @@ Elementary tensors of homogeneous vectors are homogeneous, of the sum of the deg
 * `TauCeti.InteriorTensorProduct.tmul_mem_even_of_mem_even`, `tmul_mem_even_of_mem_odd`,
   `tmul_mem_odd_of_mem_even_of_mem_odd`, `tmul_mem_odd_of_mem_odd_of_mem_even`: the parity of
   elementary tensors of homogeneous vectors.
+* `TauCeti.InteriorTensorProduct.grading_ext`: a grading of `E ⊗_B F` is determined by its values
+  on elementary tensors.
+* `TauCeti.InteriorTensorProduct.operatorGrading_grading_rTensor`: the grading of `T ⊗ 1`.
 
 ## References
 
@@ -182,6 +185,20 @@ theorem tmul_mem_odd_of_mem_odd_of_mem_even {x : E} {y : F} (hx : x ∈ SE.odd)
   rw [CStarModuleGrading.mem_odd] at hx ⊢
   rw [CStarModuleGrading.mem_even] at hy
   rw [grading_tmul, hx, hy, neg_tmul]
+
+/-- Two gradings of an interior tensor product agree once they agree on the elementary tensors. -/
+theorem grading_ext {S S' : CStarModuleGrading γA (InteriorTensorProduct E φ)}
+    (h : ∀ x y, S (tmul E φ x y) = S' (tmul E φ x y)) : S = S' := by
+  have h' : S.toLinearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap =
+      S'.toLinearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap :=
+    ext fun x y ↦ by simpa using h x y
+  exact CStarModuleGrading.ext fun z ↦ by simpa using DFunLike.congr_fun h' z
+
+/-- The grading of `T ⊗ 1` is that of `T`: `(S ⊗ S') (T ⊗ 1) (S ⊗ S') = (S T S) ⊗ 1`. -/
+@[simp]
+theorem operatorGrading_grading_rTensor [CompleteSpace E] (T : AdjointableMap Bᵐᵒᵖ E E) :
+    (grading SE SF hφ).operatorGrading (rTensor φ T) = rTensor φ (SE.operatorGrading T) :=
+  AdjointableMap.toContinuousLinearMap_injective <| ext fun x y ↦ by simp
 
 end InteriorTensorProduct
 

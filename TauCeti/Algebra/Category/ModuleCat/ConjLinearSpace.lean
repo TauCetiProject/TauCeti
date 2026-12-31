@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.Basic.Complex.Basic
+public import TauCeti.Algebra.Category.FGModuleCat.Basic
 
 /-!
 # Complex spaces with a conjugate-linear operator of prescribed square
@@ -15,6 +16,8 @@ public import Mathlib.Basic.Complex.Basic
 The operator defines a coalgebra for the conjugation twist. The induced category has
 complex-linear maps commuting with the operators as its morphisms. Square one gives
 involutions and square minus one gives quaternionic structures.
+For every square parameter, `TauCeti.ConjLinearSpace.isFG` selects the objects with
+finite-dimensional underlying complex space. This property is stable under isomorphisms.
 -/
 
 public noncomputable section
@@ -87,6 +90,20 @@ def isoMk (e : X.space ≅ Y.space) (h : ∀ x, e.hom (X.j x) = Y.j (e.hom x)) :
 /-- The lifted isomorphism has the original forward map. -/
 @[simp] theorem hom_isoMk_hom (e : X.space ≅ Y.space) (h : ∀ x, e.hom (X.j x) = Y.j (e.hom x)) :
     hom (isoMk (X := X) (Y := Y) e h).hom = e.hom := (rfl)
+
+/-- Objects whose underlying complex vector space is finite-dimensional. -/
+def isFG (c : ℝ) : ObjectProperty (ConjLinearSpace.{u} c) :=
+  (ModuleCat.isFG ℂ).inverseImage
+    (inducedFunctor (toCoalgebra (c := c)) ⋙ Endofunctor.Coalgebra.forget _)
+
+/-- The finite generation condition concerns only the underlying vector space. -/
+@[simp] theorem isFG_iff (X : ConjLinearSpace c) :
+    isFG c X ↔ Module.Finite ℂ X.space := Iff.rfl
+
+/-- Isomorphisms preserve finite dimension for every fixed square parameter. -/
+instance (c : ℝ) : (isFG.{u} c).IsClosedUnderIsomorphisms := by
+  unfold isFG
+  infer_instance
 
 end ConjLinearSpace
 

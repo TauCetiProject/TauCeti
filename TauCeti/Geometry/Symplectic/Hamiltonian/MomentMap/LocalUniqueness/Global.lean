@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Topology.OpenPartialHomeomorph.MulAction
 
 /-!
 # Isomorphisms of symplectic toric manifolds over the whole polytope
@@ -264,18 +265,11 @@ theorem exists_isOpen_preimage_subset_source_target (h₁ : σ₁.HamiltonianTor
     ∃ W : Set (StrongDual ℝ E), IsOpen W ∧
       (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E) ∈ W ∧
       (fun y ↦ (LinearMap.toContinuousLinearMap (μ₁ y) : StrongDual ℝ E)) ⁻¹' W ⊆ Ψ.source ∧
-      (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E)) ⁻¹' W ⊆ Ψ.target := by
-  obtain ⟨W₁, hW₁, hxW₁, hW₁s⟩ := h₁.exists_isOpen_preimage_subset_of_smul_mem hσ₁ hdim₁
-    Ψ.open_source (fun g x hx ↦ (hΨg g x hx).1) hx
-  -- The target is invariant, since `Ψ` is equivariant on its source.
-  have htg (g : G) (y : M₂) (hy : y ∈ Ψ.target) : g • y ∈ Ψ.target := by
-    obtain ⟨hgs, hgΨ⟩ := hΨg g _ (Ψ.map_target hy)
-    rw [Ψ.right_inv hy] at hgΨ
-    exact hgΨ ▸ Ψ.map_source hgs
-  obtain ⟨W₂, hW₂, hxW₂, hW₂t⟩ := h₂.exists_isOpen_preimage_subset_of_smul_mem hσ₂ hdim₂
-    Ψ.open_target htg (Ψ.map_source hx)
-  rw [hμΨ x hx] at hxW₂
-  exact ⟨W₁ ∩ W₂, hW₁.inter hW₂, ⟨hxW₁, hxW₂⟩, fun y hy ↦ hW₁s hy.1, fun y hy ↦ hW₂t hy.2⟩
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ₂ y) : StrongDual ℝ E)) ⁻¹' W ⊆ Ψ.target :=
+  Ψ.toOpenPartialHomeomorph.exists_isOpen_preimage_subset_source_target hΨg
+    (fun x hx ↦ congrArg LinearMap.toContinuousLinearMap (hμΨ x hx))
+    (h₁.exists_isOpen_preimage_subset_of_smul_mem hσ₁ hdim₁)
+    (h₂.exists_isOpen_preimage_subset_of_smul_mem hσ₂ hdim₂) hx
 
 end SmoothTwoForm.HamiltonianTorusData
 

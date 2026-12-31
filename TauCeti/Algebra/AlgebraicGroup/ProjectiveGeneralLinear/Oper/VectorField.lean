@@ -121,26 +121,12 @@ theorem eval_completedSharp_smul_completedOperPoisson {r : R}
         (fun _ ↦ operLieDeriv
           (algebraMap R S r • ξ.valueAt (fun _ ↦ q) (exists_isPoleBound _) ()) q)
         (exists_isPoleBound _) (exists_isPoleBound _) g).snd := by
-  -- with the discrete topology on `S`, which is Hausdorff, evaluation at `q` is continuous
-  let : TopologicalSpace S := ⊥
-  have : DiscreteTopology S := ⟨rfl⟩
-  let φ : CompletedDifferential Unit R →ₛₗ[(eval (ι := Unit) (k := R) (fun _ ↦ q)
-      (exists_isPoleBound _) : LaurentCoordinateAlgebra Unit R →+* S)] S :=
-    { toFun := fun ξ ↦ eval (fun _ ↦ q) (exists_isPoleBound _)
-        ((r • completedOperPoisson R).completedSharp hρ ξ g)
-      map_add' := by simp
-      map_smul' := by simp }
-  have hφ (ξ) : φ ξ = eval (fun _ ↦ q) (exists_isPoleBound _)
-      ((r • completedOperPoisson R).completedSharp hρ ξ g) := rfl
-  have hφc : Continuous φ := (LaurentCoordinateAlgebra.continuous_eval _).comp
-    (((r • completedOperPoisson R).continuous_completedSharp_uncurry hρ).comp (.prodMk_left g))
   -- on the differentials of the coordinates this is the Hamiltonian vector field of `-r g`
-  have h := CompletedDifferential.apply_eq_sum_residueProductPairing (exists_isPoleBound _) hφc
+  rw [PoissonBracket.eval_completedSharp_eq_sum_residueProductPairing _ hρ (exists_isPoleBound _)
     (u := fun _ ↦ -(algebraMap R S r •
       operLieDeriv (gradient (fun _ ↦ q) (exists_isPoleBound _) g ()) q)) (fun ⟨⟩ j ↦ by
-        simp [hφ, ← PoissonBracket.apply_skew _ (coord () j) g, eval_completedOperPoisson_coord,
-          Algebra.smul_def]) ξ
-  rw [← hφ, h]
+        simp [← PoissonBracket.apply_skew _ (coord () j) g, eval_completedOperPoisson_coord,
+          Algebra.smul_def])]
   simp [snd_evalFirstOrder_eq_sum_residueProductPairing, operLieDeriv_smul,
     residueProductPairing_operLieDeriv_eq_neg_swap (gradient _ _ g ()), -algebraMap_smul]
 

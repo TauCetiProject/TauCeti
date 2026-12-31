@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.RingTheory.Filtration.AssociatedGraded
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.RingTheory.Flat.QuotientIdeal
+import TauCeti.RingTheory.Flat.Quotient.Ideal
 
 /-!
 # Base change of the steps of an `I`-filtration

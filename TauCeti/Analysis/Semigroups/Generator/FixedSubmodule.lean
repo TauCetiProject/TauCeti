@@ -28,6 +28,8 @@ symmetric contraction semigroup.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.fixedSubmodule`: the submodule of vectors fixed
   by every `S t`, with `mem_fixedSubmodule_iff`.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.isClosed_fixedSubmodule`: it is closed.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.apply_eq_self_of_mem_graph_generator`: a vector of
+  the kernel of the generator with a continuous orbit is fixed, on any normed space.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.mem_fixedSubmodule_iff_mem_graph_generator`:
   on a Banach space it is the kernel of the generator.
 
@@ -68,29 +70,32 @@ theorem isClosed_fixedSubmodule : IsClosed (S.fixedSubmodule : Set X) := by
   rw [h]
   exact S.isClosed_common_fixed_set
 
+/-- A vector `x` of the kernel of the generator is fixed by the semigroup if its orbit `t ↦ S t x`
+is continuous on `[0, ∞)`: the right derivative `S t (A x)` of the orbit vanishes. The continuity is
+automatic on a Banach space
+(`TauCeti.Semigroups.StronglyContinuousSemigroup.continuous_realOperator_apply`) and for a semigroup
+with a growth bound
+(`TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.continuous_realOperator_apply`). -/
+theorem apply_eq_self_of_mem_graph_generator {x : X} (hx : (x, 0) ∈ S.generator.graph)
+    (hc : ContinuousOn (fun t ↦ S.realOperator t x) (Ici 0)) (t : ℝ≥0) : S t x = x := by
+  obtain ⟨⟨x, hxD⟩, rfl, hx0⟩ := (LinearPMap.mem_graph_iff _).1 hx
+  rw [S.generator_domain] at hxD
+  have h := constant_of_has_deriv_right_zero (b := (t : ℝ)) (hc.mono Icc_subset_Ici_self)
+    (fun s hs ↦ by simpa only [hx0, ContinuousLinearMap.map_zero] using
+      S.realOperator_hasDerivWithinAt_map_generator ⟨x, hxD⟩ hs.1) t ⟨t.coe_nonneg, le_rfl⟩
+  simpa only [realOperator_coe, realOperator_zero_apply] using h
+
 /-- **The fixed vectors are the kernel of the generator.** On a Banach space, `S t x = x` for every
 `t ≥ 0` exactly when `x` lies in the domain of the generator `A` and `A x = 0`. -/
 theorem mem_fixedSubmodule_iff_mem_graph_generator [CompleteSpace X] {x : X} :
     x ∈ S.fixedSubmodule ↔ (x, 0) ∈ S.generator.graph := by
-  rw [mem_fixedSubmodule_iff, mem_graph_generator_iff_tendsto]
-  constructor
-  · -- A fixed vector has vanishing difference quotients.
-    intro h
-    refine tendsto_const_nhds.congr fun t ↦ ?_
-    rw [realOperator_def, h, sub_self, smul_zero]
-  · -- A vector in the kernel has a constant orbit: its right derivative `S t (A x)` vanishes.
-    intro h
-    have hx : x ∈ S.domain := (S.mem_domain_iff_tendsto x).2 ⟨0, h⟩
-    have hAx : S.generator ⟨x, by rw [S.generator_domain]; exact hx⟩ = 0 :=
-      S.generator_eq_of_tendsto hx h
-    intro t
-    have hconst := constant_of_has_deriv_right_zero
-      ((S.continuous_realOperator_apply x).continuousOn (s := Icc 0 (t : ℝ)))
-      (fun s hs ↦ by
-        simpa only [hAx, ContinuousLinearMap.map_zero] using
-          S.realOperator_hasDerivWithinAt_map_generator ⟨x, hx⟩ hs.1)
-      t ⟨t.zero_le_coe, le_rfl⟩
-    simpa only [realOperator_coe, realOperator_zero_apply] using hconst
+  rw [mem_fixedSubmodule_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦
+    S.apply_eq_self_of_mem_graph_generator h (S.continuous_realOperator_apply x).continuousOn⟩
+  -- A fixed vector has vanishing difference quotients.
+  rw [mem_graph_generator_iff_tendsto]
+  refine tendsto_const_nhds.congr fun t ↦ ?_
+  rw [realOperator_def, h, sub_self, smul_zero]
 
 section Hilbert
 

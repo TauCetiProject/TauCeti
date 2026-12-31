@@ -80,6 +80,17 @@ theorem segmentPathProduct_restrict (e : x ⟶ y) :
   exact congrArg List.prod (List.map_congr_left fun t _ =>
     crossingEventProduct_restrict ν label hcomm f hf hlabel e t)
 
+omit [Finite ι] [Finite κ] in
+/-- A path admissible for a wall family is admissible for any family obtained by selecting walls
+of it, with the same vertices in the ambient space. -/
+theorem exists_path_vertices_map_val_eq_of_comp_eq {W' : κ → Set V} (f : κ → ι) (hW : W ∘ f = W')
+    {x y : WallComplement W} (p : AdmissiblePLPath x y) :
+    ∃ (x' y' : WallComplement W') (p' : AdmissiblePLPath x' y'),
+      x'.val = x.val ∧ y'.val = y.val ∧
+      p'.vertices.map WallComplement.val = p.vertices.map WallComplement.val := by
+  subst hW
+  exact ⟨_, _, (restrictPrefunctor W f).mapPath p, rfl, rfl, vertices_restrictPrefunctor W f p⟩
+
 end TauCeti.WallComplement
 
 namespace Quiver.Path
