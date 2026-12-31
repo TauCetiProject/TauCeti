@@ -258,7 +258,7 @@ theorem sigCoord_eq_iteratedIntegral {X : ℝ → Vec d} {κ : Fin d → ℝ →
         (fun j hj q hq ↦ hXw j hj q ⟨hr.1.trans_lt hq.1, hq.2⟩)
         (fun j hj ↦ (hκw j hj).mono (Icc_subset_Icc_left hr.1))
     have hI : ContinuousOn (fun r ↦ iteratedIntegral κ t r w) (Icc s t) :=
-      continuousOn_iteratedIntegral ordConnected_Icc w
+      ordConnected_Icc.continuousOn_iteratedIntegral w
         (fun j hj ↦ (hκw j hj).locallyIntegrableOn measurableSet_Icc)
     have hY : ContinuousOn (fun r ↦ sigCoord X w r t • ContinuousLinearMap.id ℝ ℝ) (Icc s t) :=
       ((continuousOn_const.mul hI).congr hw).smul continuousOn_const

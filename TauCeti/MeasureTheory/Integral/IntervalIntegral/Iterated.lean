@@ -45,9 +45,9 @@ extending the kernels continuously from `[[a, b]]` to `ℝ`.
 
 ## Main statements
 
-* `TauCeti.continuousOn_iteratedIntegral`: continuity in the upper endpoint for locally integrable
-  kernels on an interval.
-* `TauCeti.hasDerivAt_iteratedIntegral_cons`: the upper endpoint derivative for locally
+* `Set.OrdConnected.continuousOn_iteratedIntegral`: continuity in the upper endpoint for locally
+  integrable kernels on an interval.
+* `Set.OrdConnected.hasDerivAt_iteratedIntegral_cons`: the upper endpoint derivative for locally
   integrable kernels when the outer kernel is continuous at that endpoint.
 * `TauCeti.iteratedIntegral_congr`: the iterated integrals from `a` to `b` only depend on the
   kernels on `[[a, b]]`.
@@ -120,7 +120,7 @@ theorem iteratedIntegral_nonneg (hab : a ≤ b) (hκ : ∀ c, ∀ t ∈ Icc a b,
 
 /-- If the kernels in `w` are locally integrable on an interval, the iterated integral is
 continuous in its upper endpoint there, for any base point. -/
-theorem continuousOn_iteratedIntegral (hs : s.OrdConnected) (w : List ι)
+theorem _root_.Set.OrdConnected.continuousOn_iteratedIntegral (hs : s.OrdConnected) (w : List ι)
     (hκ : ∀ c ∈ w, MeasureTheory.LocallyIntegrableOn (κ c) s) :
     ContinuousOn (fun b ↦ iteratedIntegral κ a b w) s := by
   induction w with
@@ -133,13 +133,13 @@ theorem continuousOn_iteratedIntegral (hs : s.OrdConnected) (w : List ι)
 
 /-- For kernels in `c :: u` locally integrable on an interval containing `a`, the derivative of
 `b ↦ I_{a,b}(c :: u)` at an interior point `b` where `κ c` is continuous is `κ_c(b) I_{a,b}(u)`. -/
-theorem hasDerivAt_iteratedIntegral_cons (hs : s.OrdConnected)
+theorem _root_.Set.OrdConnected.hasDerivAt_iteratedIntegral_cons (hs : s.OrdConnected)
     (c : ι) (u : List ι) (hκ : ∀ i ∈ c :: u, MeasureTheory.LocallyIntegrableOn (κ i) s)
     (ha : a ∈ s) (hb : s ∈ 𝓝 b) (hc : ContinuousAt (κ c) b) :
     HasDerivAt (fun b ↦ iteratedIntegral κ a b (c :: u))
       (κ c b * iteratedIntegral κ a b u) b := by
   obtain ⟨hκc, hκu⟩ := List.forall_mem_cons.mp hκ
-  have hu := continuousOn_iteratedIntegral (a := a) hs u hκu
+  have hu := hs.continuousOn_iteratedIntegral (a := a) u hκu
   have hf := hκc.mul_continuousOn hu hs.isLocallyClosed
   simp only [iteratedIntegral_cons]
   exact intervalIntegral.integral_hasDerivAt_right
@@ -150,7 +150,7 @@ theorem hasDerivAt_iteratedIntegral_cons (hs : s.OrdConnected)
 endpoint. -/
 private theorem continuous_iteratedIntegral (hκ : ∀ c, Continuous (κ c)) (w : List ι) :
     Continuous fun b ↦ iteratedIntegral κ a b w :=
-  continuousOn_univ.1 <| continuousOn_iteratedIntegral ordConnected_univ w
+  continuousOn_univ.1 <| ordConnected_univ.continuousOn_iteratedIntegral w
     (fun c _ ↦ (hκ c).continuousOn.locallyIntegrableOn MeasurableSet.univ)
 
 /-- Prepending a letter `c` to every word of a list `L` and summing the iterated integrals is
@@ -180,7 +180,7 @@ private theorem iteratedIntegral_mul_of_continuous (hκ : ∀ c, Continuous (κ 
   | cons y v ih₂ =>
     have hcont := continuous_iteratedIntegral (a := a) hκ
     have hderiv (c : ι) (w : List ι) (t : ℝ) :=
-      hasDerivAt_iteratedIntegral_cons (b := t) ordConnected_univ c w
+      ordConnected_univ.hasDerivAt_iteratedIntegral_cons (b := t) c w
         (fun i _ ↦ (hκ i).continuousOn.locallyIntegrableOn MeasurableSet.univ)
         (mem_univ a) Filter.univ_mem (hκ c).continuousAt
     have hIx := ((hκ x).mul ((hcont u).mul (hcont (y :: v)))).intervalIntegrable
