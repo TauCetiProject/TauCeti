@@ -22,7 +22,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Surjective
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
-import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.AlgClosed
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
@@ -148,7 +148,9 @@ theorem exists_mul_inv_mem_orthogonalPoints [IsAffineHom (Hom.toSchemeHom i)]
     ∃ b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver,
       a * (b ≫ Hom.toOverHom i)⁻¹ ∈ orthogonalPoints i c := by
   have : IsAffineHom (Hom.toOverHom i).left := ‹_›
-  have := GroupScheme.finite_pairingKernel_of_isAmple B.toOver (hc.pullback (Hom.toOverHom i).left)
+  have : Finite (pairingKernel (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _)) :=
+    GroupScheme.finite_pairingKernel_of_isRelativelyAmple B.toOver
+      ((hc.pullback (Hom.toOverHom i).left).isRelativelyAmple _) (𝟙 _)
   obtain ⟨b, hb⟩ := GroupScheme.exists_pairing_eq_of_mem_ker_mumfordClass
     (LineBundleClass.pullback (Hom.toOverHom i).left c)
     (GroupScheme.pullback_mem_ker_mumfordClass (Hom.toOverHom i)
@@ -163,17 +165,7 @@ end Orthogonal
 
 section Sum
 
-variable {A B C : AbelianVariety K} (i : B ⟶ A) (j : C ⟶ A)
-
-/-- The addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, on points. -/
-private lemma comp_toOverHom_fst_comp_mul_snd_comp {T : Over (Spec (.of K))}
-    (x : T ⟶ (prod B C).toOver) :
-    x ≫ Hom.toOverHom ((prod.fst B C ≫ i) * (prod.snd B C ≫ j)) =
-      ((x ≫ Hom.toOverHom (prod.fst B C)) ≫ Hom.toOverHom i) *
-        ((x ≫ Hom.toOverHom (prod.snd B C)) ≫ Hom.toOverHom j) := by
-  simp only [Hom.toOverHom_mul, Hom.toOverHom_comp, MonObj.comp_mul, Category.assoc]
-
-variable [IsAlgClosed K]
+variable {A B C : AbelianVariety K} (i : B ⟶ A) (j : C ⟶ A) [IsAlgClosed K]
 
 /-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
 finite if `j` is a monomorphism and only finitely many rational points `b` of `B` satisfy
@@ -195,9 +187,8 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
     (y ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.fst B C)
   let c (y : 𝟙_ (Over (Spec (.of K))) ⟶ (kernel φ.hom.hom).X) :=
     (y ≫ (kernel.ι φ.hom.hom).hom.hom) ≫ Hom.toOverHom (prod.snd B C)
-  have hbc (y) : (b y ≫ Hom.toOverHom i) * (c y ≫ Hom.toOverHom j) = 1 := by
-    rw [← comp_toOverHom_fst_comp_mul_snd_comp, toOverHom_eq_forget₂Grp_map,
-      CommGrp.forget₂Grp_map_hom, Category.assoc, GroupScheme.kernel_ι_comp_hom, MonObj.comp_one]
+  have hbc (y) : (b y ≫ Hom.toOverHom i) * (c y ≫ Hom.toOverHom j) = 1 :=
+    comp_kernel_ι_fst_comp_mul_snd_comp_eq_one i j y
   have := h.to_subtype
   -- A point of the kernel is determined by its first component, as `j` is a monomorphism.
   have : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk (kernel φ.hom.hom).X.hom) := by
@@ -207,16 +198,10 @@ theorem isFinite_toSchemeHom_fst_comp_mul_snd_comp [Mono (Hom.toOverHom j)]
       ∃ c : 𝟙_ (Over (Spec (.of K))) ⟶ C.toOver, c ≫ Hom.toOverHom j = b ≫ Hom.toOverHom i})
       (fun y ↦ ⟨b y, (c y)⁻¹, ?_⟩) fun y y' hy ↦ ?_
     · rw [GrpObj.inv_comp, ← eq_inv_of_mul_eq_one_left (hbc y)]
-    · have h₁ : b y = b y' := congrArg Subtype.val hy
-      have h₂ : c y = c y' := by
-        rw [← cancel_mono (Hom.toOverHom j)]
-        have h₃ := (hbc y).trans (hbc y').symm
-        rw [h₁] at h₃
-        exact mul_left_cancel h₃
-      rw [← cancel_mono (kernel.ι φ.hom.hom).hom.hom, ← cancel_mono (eqToHom (prod_toOver B C))]
-      ext1
-      · simpa [b] using h₁
-      · simpa [c] using h₂
+    · have := mono_kernel_ι_comp_fst i j
+      rw [← cancel_mono ((kernel.ι φ.hom.hom).hom.hom ≫ Hom.toOverHom (prod.fst B C)),
+        ← Category.assoc, ← Category.assoc]
+      exact congrArg Subtype.val hy
   exact Scheme.Hom.isFinite_of_finite_points _
 
 /-- Over an algebraically closed field, the addition map `B × C ⟶ A`, `(b, c) ↦ i b + j c`, is
@@ -260,8 +245,9 @@ private theorem exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed [IsAlgClo
   refine ⟨_, j, hj, (isIsogeny_iff _).mpr ⟨?_, ?_⟩⟩
   · -- The points of `B` which `i` maps to `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
     have : IsFinite (Hom.toOverHom i).left := hi
-    have := GroupScheme.finite_pairingKernel_of_isAmple B.toOver
-      (hc.pullback (Hom.toOverHom i).left)
+    have : Finite (pairingKernel (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _)) :=
+      GroupScheme.finite_pairingKernel_of_isRelativelyAmple B.toOver
+        ((hc.pullback (Hom.toOverHom i).left).isRelativelyAmple _) (𝟙 _)
     refine isFinite_toSchemeHom_fst_comp_mul_snd_comp i j ((Set.toFinite (pairingKernel
       (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _) : Set _)).subset ?_)
     rintro b ⟨q, hq⟩

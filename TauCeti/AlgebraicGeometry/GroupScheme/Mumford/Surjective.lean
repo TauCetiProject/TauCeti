@@ -21,7 +21,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
 Let `G` be a proper geometrically integral group scheme over an algebraically closed field `K`,
 that is, an abelian variety, and let `c` be a line-bundle class on `G` for which the group
 `K(c)(K)` of the `K`-points `a` with `t_a^* c = c` is finite, for instance an ample class
-(`TauCeti.GroupScheme.finite_pairingKernel_of_isAmple`). This file proves that every
+(`TauCeti.GroupScheme.finite_pairingKernel_of_isRelativelyAmple`). This file proves that every
 translation-invariant line-bundle class `d` on `G` has the form `t_a^* c · c⁻¹` for a `K`-point `a`
 of `G` (`TauCeti.GroupScheme.exists_pullback_mulLeft_mul_inv_eq_of_finite_pairingKernel`). Here `d`
 is translation-invariant if it is fixed by all the translations by `K`-points, equivalently if it

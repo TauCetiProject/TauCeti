@@ -20,8 +20,8 @@ import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
 
 Let `A` be an abelian variety over an algebraically closed field `K` and `c` a line-bundle class on
 `A` for which the group `K(c)(K)` of the `K`-points `a` with `t_a^* c = c` is finite, for instance
-an ample class (`TauCeti.GroupScheme.finite_pairingKernel_of_isAmple`). This file proves that some
-translate `t_b^* c` of `c` by a `K`-point `b` is symmetric, `[-1]^* t_b^* c = t_b^* c`
+an ample class (`TauCeti.GroupScheme.finite_pairingKernel_of_isRelativelyAmple`). This file proves
+that some translate `t_b^* c` of `c` by a `K`-point `b` is symmetric, `[-1]^* t_b^* c = t_b^* c`
 (`AbelianVariety.exists_pullback_inv_pullback_mulLeft_eq_of_finite_pairingKernel`).
 Hence statements about ample line bundles which are insensitive to translation, such as the
 vanishing of cohomology, reduce to symmetric ones.

@@ -112,7 +112,8 @@ private lemma subsingleton_cohomology_of_isAmple_of_symmetric (A : AbelianVariet
 private lemma subsingleton_cohomology_of_isAmple_of_isAlgClosed [IsAlgClosed K]
     (A : AbelianVariety K) {L : InvertibleSheaf A.toScheme} (hL : (LineBundleClass.mk L).IsAmple)
     {q : ℕ} (hq : 0 < q) : Subsingleton (Cohomology L.obj q) := by
-  have := GroupScheme.finite_pairingKernel_of_isAmple A.toOver hL
+  have : Finite (pairingKernel (G := A.toOver) (LineBundleClass.mk L) (𝟙_ _)) :=
+    GroupScheme.finite_pairingKernel_of_isRelativelyAmple A.toOver (hL.isRelativelyAmple _) (𝟙 _)
   obtain ⟨b, hb⟩ :=
     A.exists_pullback_inv_pullback_mulLeft_eq_of_finite_pairingKernel (LineBundleClass.mk L)
   rw [← leftTranslation_hom] at hb
@@ -143,7 +144,9 @@ theorem nontrivial_cohomology_zero_of_isAmple (A : AbelianVariety K)
   rw [← not_subsingleton_iff_nontrivial,
     ← A.subsingleton_cohomology_pullback_baseChangeπ_iff (AlgebraicClosure K),
     not_subsingleton_iff_nontrivial, ← InvertibleSheaf.pullback_obj_obj]
-  have := GroupScheme.finite_pairingKernel_of_isAmple (A.baseChange (AlgebraicClosure K)).toOver hL'
+  have : Finite (pairingKernel (G := (A.baseChange (AlgebraicClosure K)).toOver)
+      (LineBundleClass.mk L') (𝟙_ _)) :=
+    GroupScheme.finite_pairingKernel_of_isRelativelyAmple _ (hL'.isRelativelyAmple _) (𝟙 _)
   -- Some cohomology group is nonzero, and those in positive degree vanish.
   obtain ⟨n, hn⟩ := GroupScheme.exists_nontrivial_cohomology_of_finite_pairingKernel L'
   obtain rfl | hn₀ := n.eq_zero_or_pos
