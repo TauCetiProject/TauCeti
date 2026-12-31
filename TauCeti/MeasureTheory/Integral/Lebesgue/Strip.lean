@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Group.TranslationStabilizer
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
@@ -80,9 +81,6 @@ cylinder is, the integrals over all horizontal bands `S × [τ, τ + c]` agree
 (`TauCeti.setLIntegral_prod_Icc_add_eq_of_periodic`), with no measurability or s-finiteness
 assumption; for `c ≤ 0` the bands are null or empty and both integrals vanish. It is enough that the
 function is periodic almost everywhere for the restriction of the product measure to `S × ℝ`.
-Likewise, translating `T` by a period does not change the integral
-(`TauCeti.setLIntegral_prod_preimage_add_eq_of_periodic`); this moves the energy of a Floer
-half-cylinder between the strips `[-1, 0]` and `[0, 1]`.
 
 Let `r ≥ 0`. Cutting the strip `ℝ × T` into the windows `(c - r, c + r) × T` for all centres
 `c ∈ ℝ` and integrating over `c` counts every point of the strip `2 r` times: the window integrals
@@ -392,18 +390,6 @@ theorem setLIntegral_univ_prod_Icc_eq_zero_of_periodic {f : ℝ × ℝ → ℝ�
     ((measurePreserving_add_right volume c).prod (MeasurePreserving.id volume)) ?_ hfin
   rwa [← Measure.restrict_congr_set hae]
 
-/-- **Translating by a period over part of the strip.** If `g (s, t + c) = g (s, t)` almost
-everywhere for the restriction of the product measure to `S × ℝ`, the integral of `g` over
-`S × (T - c)` is its integral over `S × T`, for every `T ⊆ ℝ` and every measure `μ` on `α`. No
-measurability of `g`, `S` or `T` and no s-finiteness of `μ` is needed. -/
-theorem setLIntegral_prod_preimage_add_eq_of_periodic {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {c : ℝ} {S : Set α} {g : α × ℝ → ℝ≥0∞}
-    (hper : ∀ᵐ z ∂(μ.prod volume).restrict (S ×ˢ univ), g (z.1, z.2 + c) = g z) (T : Set ℝ) :
-    ∫⁻ z in S ×ˢ ((· + c) ⁻¹' T), g z ∂μ.prod volume = ∫⁻ z in S ×ˢ T, g z ∂μ.prod volume := by
-  rw [← setLIntegral_prod_preimage_add_right μ volume c S T]
-  exact lintegral_congr_ae ((ae_restrict_of_ae_restrict_of_subset
-    (prod_mono subset_rfl (subset_univ _)) hper).mono fun _ hz ↦ hz.symm)
-
 /-- **Functions periodic in the second variable.** If `g (s, t + c) = g (s, t)` almost everywhere
 for the restriction of the product measure to `S × ℝ`, the integrals of `g` over all horizontal
 bands `S × [τ, τ + c]` agree, for any measure `μ` on `α` and any `S : Set α`. No measurability or
@@ -421,26 +407,17 @@ theorem setLIntegral_prod_Icc_add_eq_of_periodic {α : Type*} [MeasurableSpace �
   let ρ : Measure ℝ := (((μ.prod volume).restrict (S ×ˢ univ)).withDensity g).snd
   have hρ {A : Set ℝ} (hA : MeasurableSet A) : ρ A = ∫⁻ z in S ×ˢ A, g z ∂μ.prod volume := by
     rw [Measure.snd_withDensity_restrict_set_prod_apply _ g S univ hA, inter_univ]
-  -- The measure `ρ` is invariant under translation by `c`, hence by all integer multiples of `c`.
+  -- The measure `ρ` is invariant under translation by `c`.
   have hinv : MeasurePreserving (· + c) ρ ρ :=
     ⟨measurable_add_const c, Measure.ext fun A hA ↦ by
       rw [Measure.map_apply (measurable_add_const c) hA, hρ (measurable_add_const c hA), hρ hA]
-      exact setLIntegral_prod_preimage_add_eq_of_periodic hper A⟩
-  have hnat (n : ℕ) : MeasurePreserving (MeasurableEquiv.addRight (n • c)) ρ ρ := by
-    have h := hinv.iterate n
-    rw [add_right_iterate] at h
-    exact h
-  -- Both intervals are fundamental domains for these translations.
-  have : VAddInvariantMeasure (AddSubgroup.zmultiples c) ℝ ρ := by
-    refine ⟨fun ⟨x, hx⟩ A hA ↦ ?_⟩
-    have hpre : (fun t : ℝ ↦ (⟨x, hx⟩ : AddSubgroup.zmultiples c) +ᵥ t) ⁻¹' A = (· + x) ⁻¹' A := by
-      ext t
-      simp only [mem_preimage, AddSubgroup.mk_vadd, vadd_eq_add, add_comm]
-    obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hx
-    rw [hpre]
-    obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
-    · simpa using (hnat m).measure_preimage hA.nullMeasurableSet
-    · simpa [sub_eq_add_neg] using (hnat m).symm.measure_preimage hA.nullMeasurableSet
+      exact setLIntegral_prod_preimage_add_eq_of_periodic
+        (ae_restrict_of_ae_restrict_of_subset (prod_mono subset_rfl (subset_univ _)) hper)⟩
+  -- Hence it is invariant under the integer multiples of `c`, and both intervals are fundamental
+  -- domains for these translations.
+  have : VAddInvariantMeasure (AddSubgroup.zmultiples c) ℝ ρ :=
+    Measure.le_vaddStabilizer_iff.mp <| AddSubgroup.zmultiples_le.mpr <|
+      Measure.mem_vaddStabilizer.mpr <| by simpa only [vadd_eq_add, add_comm c] using hinv
   rw [← hρ measurableSet_Ioc, ← hρ measurableSet_Ioc]
   exact (isAddFundamentalDomain_Ioc hc τ₁ ρ).measure_eq (isAddFundamentalDomain_Ioc hc τ₂ ρ)
 

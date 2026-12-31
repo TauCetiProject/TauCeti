@@ -57,7 +57,7 @@ need not be bounded. The estimates on the balls `B(z, r)` of a fixed radius `r �
 are averaged over their centres (`TauCeti.eLpNorm_restrict_le_of_ae_ball_inter_nonempty`),
 which replaces a covering of `V` by balls with bounded overlap, and the local second derivatives
 on these balls glue to weak derivatives on `V`
-(`TauCeti.exists_hasWeakLineDerivOn_eLpNorm_le_of_forall_ball_inter_nonempty`).
+(`TauCeti.exists_hasWeakLineDerivOn_eLpNorm_le_of_ae_ball_inter_nonempty`).
 
 ## Main declarations
 
@@ -479,9 +479,9 @@ theorem exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
   have hsub : ∀ z, (Metric.ball z (δ / 5) ∩ V).Nonempty → Metric.ball z (4 * (δ / 5)) ⊆ T :=
     fun z hz => ball_subset_thickening_of_inter_nonempty hz (by linarith)
   -- Glue the local second derivatives and average their bounds.
-  obtain ⟨G₀, hGV, hglob⟩ := exists_hasWeakLineDerivOn_eLpNorm_le_of_forall_ball_inter_nonempty
+  obtain ⟨G₀, hGV, hglob⟩ := exists_hasWeakLineDerivOn_eLpNorm_le_of_ae_ball_inter_nonempty
     one_le_two (T := T) (f₁ := f) (f₂ := W1p.value u) (c₁ := c₀ / lam)
-    (c₂ := c₀ / (δ / 5) ^ 2) (κ := 4) hr (by norm_num) fun z hz => by
+    (c₂ := c₀ / (δ / 5) ^ 2) (κ := 4) hr (by norm_num) <| ae_of_all _ fun z hz => by
       have hzΩ := (hsub z hz).trans hΩ
       obtain ⟨G, hG, hGd⟩ := hball mu hr hzΩ (ha.mono_set (hsub z hz)) (hK z _ (hsub z hz)) hb hc
         (ae_restrict_of_ae_restrict_of_subset (hsub z hz) hβ)

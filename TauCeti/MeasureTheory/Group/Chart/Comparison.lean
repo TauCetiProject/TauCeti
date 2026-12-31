@@ -111,7 +111,8 @@ theorem ControlsTranslations.measure_mul_le (hc : ControlsTranslations φ U K)
     have he : ν.comap (Subtype.val : S → V) univ = ν S := by
       rw [comap_subtypeVal_apply hs.measurableSet, image_univ, Subtype.range_coe]
     rw [← he, ← lintegral_measure_smul_mem (ν.comap (Subtype.val : S → V))
-      (f := fun x : S ↦ φ x) (him.preimage hmul) hpres him univ]
+      (f := fun x : S ↦ φ x) univ (him.preimage hmul).nullMeasurableSet (.of_forall hpres)
+      him.nullMeasurableSet]
     refine lintegral_congr fun g ↦ ?_
     rw [comap_subtypeVal_apply hs.measurableSet]
     refine congrArg ν ?_

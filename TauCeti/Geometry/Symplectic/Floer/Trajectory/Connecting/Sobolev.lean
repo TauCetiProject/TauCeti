@@ -22,8 +22,8 @@ as a pre-glued map `w`, by a section in `W^{1,q}(ℝ × S¹, V)` with `q > 2` gi
 `u` whose derivative differs from that of `w` by an element of `L^q`. Since `q ≠ 2`, this does not
 say that `u` has finite energy. This file shows that it does: a smooth solution `u` with values in a
 compact set on which `ω` tames `J`, whose loops converge uniformly to one-periodic orbits as
-`s → ± ∞`, is a connecting trajectory as soon as `∂_s u` is the sum of a bounded continuous function
-of period one in `t` and of a function in `L^q` for some `2 ≤ q < ∞`
+`s → ± ∞`, is a connecting trajectory as soon as `∂_s u` is the sum of a bounded function
+of period one in `t` and of a function in `L^q` for some `2 ≤ q ≤ ∞`
 (`TauCeti.SymplecticForm.isConnectingTrajectory_of_memLp_fderiv_sub`). In particular a weak solution
 `w + ξ` with values in the compact set is a connecting trajectory, when `w` is smooth with bounded
 `∂_s w` and has the right ends and `ξ ∈ W^{1,q}(ℝ × S¹, V)`
@@ -56,11 +56,11 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **Floer solutions at finite `W^{1,q}` distance from a map with bounded `s`-derivative are
 connecting trajectories.** Let `u` be a smooth solution of the Floer equation of period one in `t`,
-with values in a compact set `K` on which `ω` tames `J`, whose loops `u(s, ·)` converge uniformly
-to orbits `x₀` as `s → -∞` and `x₁` as `s → ∞`. Let `g` be a bounded continuous map of period one
-in `t` such that `∂_s u - g` lies in `L^q` on the strip for some `2 ≤ q < ∞`. Then `u` is a
-connecting trajectory from `x₀` to `x₁`; that is, it has finite energy. -/
-theorem isConnectingTrajectory_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q ≠ ∞)
+with values in a compact set `K` on which `ω` tames `J`, whose loops `u(s, ·)` converge uniformly to
+orbits `x₀` as `s → -∞` and `x₁` as `s → ∞`. Let `g` be a bounded map of period one in `t`, not
+assumed measurable, such that `∂_s u - g` lies in `L^q` on the strip for some `2 ≤ q ≤ ∞`. Then `u`
+is a connecting trajectory from `x₀` to `x₁`; that is, it has finite energy. -/
+theorem isConnectingTrajectory_of_memLp_fderiv_sub (hq : 2 ≤ q)
     (hH : ContDiff ℝ 2 (uncurry H))
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
@@ -72,7 +72,7 @@ theorem isConnectingTrajectory_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q ≠ �
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
     (hu₀ : TendstoUniformly (fun s t ↦ u (s, t)) x₀ atBot)
     (hu₁ : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop)
-    {g : ℝ × ℝ → V} (hg : Continuous g) (hgper : ∀ s t, g (s, t + 1) = g (s, t)) {M : ℝ}
+    {g : ℝ × ℝ → V} (hgper : ∀ s t, g (s, t + 1) = g (s, t)) {M : ℝ}
     (hgM : ∀ z, ‖g z‖ ≤ M) (hug : MemLp (fun z ↦ fderiv ℝ u z (1, 0) - g z) q stripMeasure) :
     ω.IsConnectingTrajectory H J K x₀ x₁ u :=
   mem_connectingCylinderSet_comp_snd_iff.1 <|
@@ -80,7 +80,7 @@ theorem isConnectingTrajectory_of_memLp_fderiv_sub (hq : 2 ≤ q) (hqt : q ≠ �
       (Floer.isCylindricalNearEnds_comp_snd (hJ.of_le one_le_two) hH (R := 0) u)
       (hH.comp (contDiff_fst.snd.prodMk contDiff_snd))
       (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun _ ↦ hJper) hK (fun z ↦ hJt z.2)
-      hx₀ hx₁ hq hqt hu huper huK hufl hu₀ hu₁ hg hgper hgM hug
+      hx₀ hx₁ hq hu huper huK hufl hu₀ hu₁ hgper hgM hug
 
 /-- **Weak solutions near a map with the right ends are connecting trajectories.** Let `w` be a
 smooth map of period one in `t` with bounded `∂_s w`, whose loops converge uniformly to orbits `x₀`
@@ -114,11 +114,10 @@ theorem isConnectingTrajectory_add_continuousValue [Fact (1 ≤ q)] (hq : 2 < q)
       (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun _ ↦ hJper) hw hwper hξ
   have hdecay {l : Filter ℝ} (hl : l ≤ cocompact ℝ) :=
     CylinderSobolev.tendstoUniformly_continuousValue hq hqt ξ hl
-  refine isConnectingTrajectory_of_memLp_fderiv_sub hq.le hqt (hH.of_le h2) (hJ.of_le h2) hJper hK
+  refine isConnectingTrajectory_of_memLp_fderiv_sub hq.le (hH.of_le h2) (hJ.of_le h2) hJper hK
     hJt hx₀ hx₁ hsm (fun s t ↦ ?_) hmem
     hfl (by simpa only [add_zero, Pi.add_def] using hw₀.add (hdecay atBot_le_cocompact))
     (by simpa only [add_zero, Pi.add_def] using hw₁.add (hdecay atTop_le_cocompact))
-    (((hw.of_le h1).continuous_fderiv one_ne_zero).clm_apply continuous_const)
     (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hwper s t]) hM
     (CylinderSobolev.memLp_fderiv_add_continuousValue_sub hq hqt (hw.of_le h1) (hsm.of_le h1) _)
   simp only [hwper s t, continuousValue_add_one hq hqt]

@@ -58,8 +58,8 @@ distance from `x` to `c`: the masses `ρ {x | -x + c ∈ S}` integrate over `c` 
 private theorem lintegral_measure_setOf_neg_add_mem [SFinite ν] [SFinite ρ] {S : Set E}
     (hS : MeasurableSet S) (hS' : MeasurableSet {p : E × E | -p.1 + p.2 ∈ S}) :
     ∫⁻ c, ρ {x | -x + c ∈ S} ∂ν = ν S * ρ univ := by
-  simpa using lintegral_measure_vadd_mem ρ (f := fun x : E ↦ -x) hS'
-    (fun x ↦ measurePreserving_add_left ν (-x)) hS univ
+  simpa using lintegral_measure_vadd_mem ρ (f := fun x : E ↦ -x) univ hS'.nullMeasurableSet
+    (.of_forall fun x ↦ measurePreserving_add_left ν (-x)) hS.nullMeasurableSet
 
 /-- **Averaging the mass of closed balls over their centre.** Let `ν` be an s-finite
 translation-invariant measure on a second-countable seminormed group, for instance a Haar measure on

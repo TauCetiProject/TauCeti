@@ -36,8 +36,8 @@ jet are the weak derivatives of that representative on the whole plane, in the s
   into its real and imaginary parts
   (`TauCeti.CylinderSobolev.integral_complex_smul_add_eq_zero_of_mem_W1p`).
 * **Weak derivatives on the plane.** Let `2 < p < ∞`, let `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}`, and let
-  `g_s` and `g_t` be functions of period one in `t` agreeing with `ξ_s` and `ξ_t` almost everywhere
-  on the strip, as given by
+  `g_s` and `g_t` be functions which have period one in `t` almost everywhere on the plane and agree
+  with `ξ_s` and `ξ_t` almost everywhere on the strip, for instance those given by
   `TauCeti.CylinderSobolev.exists_stronglyMeasurable_periodic_ae_eq`.
   The integral over the plane of a compactly supported function times a function of period one in
   `t` unfolds onto the strip, where it becomes an integral against the periodization of the
@@ -165,18 +165,18 @@ section Plane
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- On the plane, the derivative component `P x` of `x ∈ W^{1,p}`, extended with period one in
-`t`, is the weak derivative in the coordinate direction `e` of the continuous representative. -/
+/-- On the plane, the derivative component `P x` of `x ∈ W^{1,p}`, extended with period one in `t`
+almost everywhere, is the weak derivative in the coordinate direction `e` of the continuous
+representative. -/
 private lemma hasWeakLineDerivOn_continuousValue [CompleteSpace V] (hp : 2 < p) (hpt : p ≠ ∞)
     (x : W1p V p) {e : ℝ × ℝ} (he : e = (1, 0) ∨ e = (0, 1)) {P : V × V × V →L[ℝ] V}
     (hP : ∀ (ξ : ℝ × ℝ → V) z, P (jet ξ z) = fderiv ℝ ξ z e) {g : ℝ × ℝ → V}
-    (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    (hgper : ∀ᵐ z : ℝ × ℝ, g (z.1, z.2 + 1) = g z)
     (hgx : g =ᵐ[stripMeasure] fun z ↦ P ((x : Lp (V × V × V) p stripMeasure) z)) :
     HasWeakLineDerivOn volume ⊤ (continuousValue p x) g e := by
   have hp1 : 1 ≤ p := Fact.out
   lift p to ℝ≥0 using hpt
-  have hgloc : MemLpLoc p univ g := memLpLoc_univ_of_periodic
-    (.of_forall fun z ↦ hgper z.1 z.2) hp1
+  have hgloc : MemLpLoc p univ g := memLpLoc_univ_of_periodic hgper
     ((P.comp_memLp' (Lp.memLp _)).ae_eq hgx.symm)
   have hgli : LocallyIntegrable g :=
     locallyIntegrableOn_univ.1 (hgloc.locallyIntegrableOn hp1 isOpen_univ.isLocallyClosed)
@@ -202,7 +202,8 @@ private lemma hasWeakLineDerivOn_continuousValue [CompleteSpace V] (hp : 2 < p) 
     (valueL_ae_eq_continuousValue hp ENNReal.coe_ne_top x).symm.trans (coeFn_valueL x)
   simp_rw [hl]
   rw [integral_smul_eq_integral_tsum_smul hφe (hφc.fderiv_apply (𝕜 := ℝ) e)
-      hu.locallyIntegrable (continuousValue_add_one hp ENNReal.coe_ne_top x),
+      hu.locallyIntegrable
+      (.of_forall fun z ↦ continuousValue_add_one hp ENNReal.coe_ne_top x z.1 z.2),
     integral_smul_eq_integral_tsum_smul φ.continuous hφc hgli hgper]
   simp_rw [hψe]
   have e₁ : ∫ z, fderiv ℝ ψ z e • continuousValue p x z ∂stripMeasure =
@@ -218,10 +219,11 @@ private lemma hasWeakLineDerivOn_continuousValue [CompleteSpace V] (hp : 2 < p) 
 variable [CompleteSpace V]
 
 /-- **The weak `s`-derivative on the plane.** For `2 < p < ∞` and `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}`, a
-function `g` of period one in `t` agreeing with `ξ_s` almost everywhere on the strip is the weak
-derivative in the direction `s` of the continuous representative of `ξ`, on the whole plane. -/
+function `g` which has period one in `t` almost everywhere on the plane and agrees with `ξ_s` almost
+everywhere on the strip is the weak derivative in the direction `s` of the continuous representative
+of `ξ`, on the whole plane. -/
 theorem hasWeakLineDerivOn_continuousValue_fst (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p)
-    {g : ℝ × ℝ → V} (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    {g : ℝ × ℝ → V} (hgper : ∀ᵐ z : ℝ × ℝ, g (z.1, z.2 + 1) = g z)
     (hgx : g =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.1) :
     HasWeakLineDerivOn volume ⊤ (continuousValue p x) g (1, 0) :=
   hasWeakLineDerivOn_continuousValue hp hpt x (Or.inl rfl)
@@ -229,10 +231,11 @@ theorem hasWeakLineDerivOn_continuousValue_fst (hp : 2 < p) (hpt : p ≠ ∞) (x
     (fun _ _ ↦ by simp [jet_apply]) hgper hgx
 
 /-- **The weak `t`-derivative on the plane.** For `2 < p < ∞` and `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}`, a
-function `g` of period one in `t` agreeing with `ξ_t` almost everywhere on the strip is the weak
-derivative in the direction `t` of the continuous representative of `ξ`, on the whole plane. -/
+function `g` which has period one in `t` almost everywhere on the plane and agrees with `ξ_t` almost
+everywhere on the strip is the weak derivative in the direction `t` of the continuous representative
+of `ξ`, on the whole plane. -/
 theorem hasWeakLineDerivOn_continuousValue_snd (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p)
-    {g : ℝ × ℝ → V} (hgper : ∀ s t, g (s, t + 1) = g (s, t))
+    {g : ℝ × ℝ → V} (hgper : ∀ᵐ z : ℝ × ℝ, g (z.1, z.2 + 1) = g z)
     (hgx : g =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.2) :
     HasWeakLineDerivOn volume ⊤ (continuousValue p x) g (0, 1) :=
   hasWeakLineDerivOn_continuousValue hp hpt x (Or.inr rfl)
@@ -240,14 +243,14 @@ theorem hasWeakLineDerivOn_continuousValue_snd (hp : 2 < p) (hpt : p ≠ ∞) (x
     (fun _ _ ↦ by simp [jet_apply]) hgper hgx
 
 /-- **The weak derivative on the plane.** For `2 < p < ∞` and `x = (ξ, ξ_s, ξ_t) ∈ W^{1,p}`, let
-`g_s` and `g_t` be functions of period one in `t` agreeing with `ξ_s` and `ξ_t` almost everywhere
-on the strip. Then `z ↦ ds ⊗ g_s z + dt ⊗ g_t z` is the weak derivative of the continuous
-representative of `ξ` on the whole plane. For a choice of `g_s` and `g_t` for which this weak
-derivative is also locally `Lᵖ`, see
+`g_s` and `g_t` be functions which have period one in `t` almost everywhere on the plane and agree
+with `ξ_s` and `ξ_t` almost everywhere on the strip. Then `z ↦ ds ⊗ g_s z + dt ⊗ g_t z` is the weak
+derivative of the continuous representative of `ξ` on the whole plane. For a choice of `g_s` and
+`g_t` for which this weak derivative is also locally `Lᵖ`, see
 `TauCeti.CylinderSobolev.exists_hasWeakFDerivOn_continuousValue`. -/
 theorem hasWeakFDerivOn_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p)
-    {gs gt : ℝ × ℝ → V} (hgsper : ∀ s t, gs (s, t + 1) = gs (s, t))
-    (hgtper : ∀ s t, gt (s, t + 1) = gt (s, t))
+    {gs gt : ℝ × ℝ → V} (hgsper : ∀ᵐ z : ℝ × ℝ, gs (z.1, z.2 + 1) = gs z)
+    (hgtper : ∀ᵐ z : ℝ × ℝ, gt (z.1, z.2 + 1) = gt z)
     (hgsx : gs =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.1)
     (hgtx : gt =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.2) :
     HasWeakFDerivOn volume ⊤ (continuousValue p x) (fun z ↦
@@ -284,10 +287,10 @@ theorem exists_hasWeakFDerivOn_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x
     hgtx.trans (ContinuousLinearMap.coeFn_compLp _ y)
   have hloc {g : ℝ × ℝ → V} (hgper : ∀ s t, g (s, t + 1) = g (s, t))
       (f : Lp V p stripMeasure) (hgf : g =ᵐ[stripMeasure] f) : MemLpLoc p univ g :=
-    memLpLoc_univ_of_periodic (.of_forall fun z ↦ hgper z.1 z.2) hp1
-      ((Lp.memLp f).ae_eq hgf.symm)
-  refine ⟨_, hasWeakFDerivOn_continuousValue hp ENNReal.coe_ne_top x hgsper hgtper hgsx'
-    hgtx', ?_, fun s t ↦ by simp [hgsper, hgtper], ?_⟩
+    memLpLoc_univ_of_periodic (.of_forall fun z ↦ hgper z.1 z.2) ((Lp.memLp f).ae_eq hgf.symm)
+  refine ⟨_, hasWeakFDerivOn_continuousValue hp ENNReal.coe_ne_top x
+    (.of_forall fun z ↦ hgsper z.1 z.2) (.of_forall fun z ↦ hgtper z.1 z.2) hgsx' hgtx', ?_,
+    fun s t ↦ by simp [hgsper, hgtper], ?_⟩
   · refine ((hloc hgsper _ hgsx).clm_comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) V
       (ContinuousLinearMap.fst ℝ ℝ ℝ))).add ((hloc hgtper _ hgtx).clm_comp
       (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) V (ContinuousLinearMap.snd ℝ ℝ ℝ))) |>.congr ?_

@@ -18,8 +18,10 @@ Let `G` be a group with a left-invariant s-finite measure `ν ≠ 0`. A measurab
 that is almost everywhere invariant under each translation `(x, s) ↦ (x, s * t)` is almost
 everywhere a measurable function of `x`. The exceptional null set may depend on `t`.
 
-For a right-invariant measure `ν` on `G` and any measure on `X`, translating the second variable is
-a change of variables in the integral over any product set.
+For a right-invariant measure `ν` on `G` and any measure on `X`, translating the second variable by
+`c` is a change of variables in the integral over any product set `S ×ˢ T`. If the function has
+period `c` in the second variable almost everywhere on the translate of `S ×ˢ T`, then its integrals
+over `S ×ˢ T` and over that translate agree.
 
 ## Main results
 
@@ -27,6 +29,8 @@ a change of variables in the integral over any product set.
   `Measurable.exists_measurable_ae_eq_comp_fst_of_forall_add`.
 * `MeasureTheory.setLIntegral_prod_preimage_mul_right`, and its additive form
   `MeasureTheory.setLIntegral_prod_preimage_add_right`.
+* `MeasureTheory.setLIntegral_prod_preimage_mul_eq_of_periodic`, and its additive form
+  `MeasureTheory.setLIntegral_prod_preimage_add_eq_of_periodic`.
 -/
 
 public section
@@ -49,6 +53,22 @@ theorem MeasureTheory.setLIntegral_prod_preimage_mul_right {X G : Type*} [Measur
     id).setLIntegral_comp_preimage_emb
       (MeasurableEmbedding.id.prodMap (measurableEmbedding_mulRight c)) g (S ×ˢ T)
   rwa [Set.preimage_prod_map_prod, Set.preimage_id] at h
+
+/-- **Translating by a period of the second variable.** Let `ν` be a right-invariant measure. If
+`g (x, t * c) = g (x, t)` almost everywhere for the restriction of the product measure to
+`S ×ˢ ((· * c) ⁻¹' T)`, then the integral of `g` over this set is its integral over `S ×ˢ T`. No
+measurability of `g`, `S` or `T` and no s-finiteness of `μ` or `ν` is assumed. -/
+@[to_additive MeasureTheory.setLIntegral_prod_preimage_add_eq_of_periodic
+/-- **Translating by a period of the second variable.** Let `ν` be a right-invariant
+measure. If `g (x, t + c) = g (x, t)` almost everywhere for the restriction of the product measure
+to `S ×ˢ ((· + c) ⁻¹' T)`, then the integral of `g` over this set is its integral over `S ×ˢ T`. No
+measurability of `g`, `S` or `T` and no s-finiteness of `μ` or `ν` is assumed. -/]
+theorem MeasureTheory.setLIntegral_prod_preimage_mul_eq_of_periodic {X G : Type*}
+    [MeasurableSpace X] [Group G] [MeasurableSpace G] [MeasurableMul G] {μ : Measure X}
+    {ν : Measure G} [ν.IsMulRightInvariant] {c : G} {S : Set X} {T : Set G} {g : X × G → ℝ≥0∞}
+    (hper : ∀ᵐ z ∂(μ.prod ν).restrict (S ×ˢ ((· * c) ⁻¹' T)), g (z.1, z.2 * c) = g z) :
+    ∫⁻ z in S ×ˢ ((· * c) ⁻¹' T), g z ∂μ.prod ν = ∫⁻ z in S ×ˢ T, g z ∂μ.prod ν :=
+  (lintegral_congr_ae hper).symm.trans (setLIntegral_prod_preimage_mul_right μ ν c S T g)
 
 variable {X G E : Type*} [MeasurableSpace X] [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
   [MeasurableSpace E] [MeasurableEq E] {μ : Measure X} [SFinite μ] {ν : Measure G} [SFinite ν]

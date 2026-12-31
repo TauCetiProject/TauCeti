@@ -84,7 +84,7 @@ theorem ruzsa_triangle_inequality_invMul_invMul_invMul (μ : Measure G) [SFinite
     _ ≤ ∫⁻ w, μ (X⁻¹ * Y ∩ w • Q⁻¹) ∂μ :=
       mul_meas_ge_le_lintegral (measurable_measure_inter_smul_inv _ hQ) _
     _ = μ (X⁻¹ * Y) * μ (Y⁻¹ * Z) := by
-      rw [lintegral_measure_inter_smul_inv μ μ _ hQ, measure_toMeasurable]
+      rw [lintegral_measure_inter_smul_inv μ μ _ hQ.nullMeasurableSet, measure_toMeasurable]
 
 /-- **Ruzsa's triangle inequality** for a right-invariant measure: for arbitrary sets `X`, `Y`, `Z`
 of a group, `μ (X * Z⁻¹) * μ Y ≤ μ (X * Y⁻¹) * μ (Y * Z⁻¹)`. -/

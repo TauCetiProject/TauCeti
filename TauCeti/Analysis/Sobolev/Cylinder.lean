@@ -47,11 +47,15 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   of invertible maps depending on `t` alone is an isomorphism of `Lᵖ`
   (`TauCeti.CylinderSobolev.isInvertible_operatorMultiplication_comp_snd`), in particular onto
   `Lᵖ` (`TauCeti.CylinderSobolev.surjective_operatorMultiplication_comp_snd`).
-* A function that is almost everywhere strongly measurable on the strip agrees there with a strongly
-  measurable function of period one in `t`
-  (`TauCeti.CylinderSobolev.exists_stronglyMeasurable_periodic_ae_eq`), and a property of period one
-  in `t` which holds almost everywhere on the strip holds almost everywhere on the plane
-  (`TauCeti.CylinderSobolev.ae_of_ae_stripMeasure_of_periodic`).
+* A function that is almost everywhere strongly measurable on the strip agrees almost everywhere for
+  `stripMeasure` with a strongly measurable function of period one in `t`
+  (`TauCeti.CylinderSobolev.exists_stronglyMeasurable_periodic_ae_eq`). A property which, for almost
+  every point of the plane, does not change under `t ↦ t + 1`, and which holds almost everywhere on
+  the strip, holds almost everywhere on the plane
+  (`TauCeti.CylinderSobolev.ae_of_ae_stripMeasure_of_periodic`). Hence a function with period one in
+  `t` almost everywhere on the plane, and almost everywhere strongly measurable on the strip, agrees
+  almost everywhere on the plane with a strongly measurable function of period one in `t`
+  (`TauCeti.CylinderSobolev.exists_stronglyMeasurable_periodic_ae_eq_of_periodic`).
 * **Test sections** (`TauCeti.CylinderSobolev.testSection`) are the `C²` maps of period one in
   `t` that vanish for `|s|` large.
 * The **jet** of a section is `jet ξ = (ξ, ∂s ξ, ∂t ξ)` (`TauCeti.StripSobolev.jet`). The jet of
@@ -190,15 +194,24 @@ theorem ae_of_ae_stripMeasure_of_periodic {P : ℝ × ℝ → Prop}
   filter_upwards [ae_all_iff.2 fun n ↦ (hφ n).ae hP, ae_all_iff.2 fun n ↦ (hφ n).ae h] with z hz hs
   have hstep (n : ℤ) : P (z + (0, ((n + 1 : ℤ) : ℝ))) ↔ P (z + (0, (n : ℝ))) := by
     simpa [Prod.add_def, add_assoc] using hz n
+  have hper : Function.Periodic (fun n : ℤ ↦ P (z + (0, (n : ℝ)))) 1 := fun n ↦ propext (hstep n)
   have hall (n : ℤ) : P (z + (0, (n : ℝ))) ↔ P z := by
-    induction n using Int.induction_on with
-    | zero => simp [Prod.add_def]
-    | succ k ih => exact (hstep _).trans ih
-    | pred k ih => exact (by simpa using (hstep (-k - 1)).symm : _ ↔ _).trans ih
+    simpa [Prod.add_def] using (hper.int_mul_eq n).to_iff
   -- The translate of `z` by `-⌊z.2⌋` lies in the strip.
   refine (hall (-⌊z.2⌋)).1 (hs _ ⟨mem_univ _, ?_, ?_⟩)
   · simpa using Int.floor_le z.2
   · simpa [add_comm] using (Int.lt_floor_add_one z.2).le
+
+/-- **Periodic representatives on the plane.** If `f` has period one in `t` almost everywhere on the
+plane and is almost everywhere strongly measurable on the strip, then it agrees almost everywhere on
+the plane with a strongly measurable function of period one in `t`. -/
+theorem exists_stronglyMeasurable_periodic_ae_eq_of_periodic {X : Type*} [TopologicalSpace X]
+    {f : ℝ × ℝ → X} (hf : AEStronglyMeasurable f stripMeasure)
+    (hper : ∀ᵐ z : ℝ × ℝ, f (z.1, z.2 + 1) = f z) :
+    ∃ g : ℝ × ℝ → X, StronglyMeasurable g ∧ (∀ s t, g (s, t + 1) = g (s, t)) ∧ g =ᵐ[volume] f := by
+  obtain ⟨g, hg, hgper, hgf⟩ := exists_stronglyMeasurable_periodic_ae_eq hf
+  exact ⟨g, hg, hgper,
+    ae_of_ae_stripMeasure_of_periodic (hper.mono fun z hz ↦ by rw [hz, hgper]) hgf⟩
 
 variable (V) in
 /-- The test sections of the trivial bundle with fibre `V` over the cylinder: `C²` maps

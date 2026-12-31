@@ -44,8 +44,9 @@ uniqueness-based gluing is the only one that needs finite dimension; the cutoff 
 * `hasWeakLineDerivOn_iSup_iff` and `hasWeakFDerivOn_iSup_iff`: open-cover locality.
 * `exists_hasWeakLineDerivOn_iSup` and `exists_hasWeakFDerivOn_iSup`: gluing local derivatives
   up to almost-everywhere equality.
-* `exists_hasWeakLineDerivOn_eLpNorm_le_of_forall_ball_inter_nonempty`: weak derivatives on the
-  balls meeting a set glue to one on the set, whose `Lᵖ` norm satisfies the averaged local bounds.
+* `exists_hasWeakLineDerivOn_eLpNorm_le_of_ae_ball_inter_nonempty`: weak derivatives on the
+  balls meeting a set, for almost every centre, glue to one on the set, whose `Lᵖ` norm satisfies
+  the averaged local bounds.
 * `exists_hasWeakFDerivOn_iff_locally`: local existence is equivalent to global existence.
 * `HasWeakFDerivOn.exists_open_memLp_indicator`: a compact subset of the domain has an open
   neighborhood on which the weakly differentiable pair is integrable, with compactly supported
@@ -191,19 +192,21 @@ theorem exists_hasWeakFDerivOn_iSup {ι : Type*} (V : ι → Opens E)
 
 /-- **Weak derivatives on the balls meeting a set, glued with averaged bounds.** Let `μ` be an
 additive Haar measure, let `1 ≤ p ≤ ∞`, `0 < r` and `1 ≤ κ`, and let `V` be open and `T` any set.
-Suppose that on every ball `B(z, r)` that meets `V`, `u` has a weak derivative `G_z` in the
-direction `v`, with `B(z, κ r) ⊆ T` and
+Suppose that, for almost every centre `z` whose ball `B(z, r)` meets `V`, `u` has a weak derivative
+`G_z` in the direction `v` on `B(z, r)`, with `B(z, κ r) ⊆ T` and
 
 `‖G_z‖_{Lᵖ(B(z, r))} ≤ c₁ ‖f₁‖_{Lᵖ(B(z, κ r))} + c₂ ‖f₂‖_{Lᵖ(B(z, κ r))}`.
 
 Then `u` has a weak derivative `G` in the direction `v` on `V`, with
-`‖G‖_{Lᵖ(V)} ≤ 2 κ ^ dim E (c₁ ‖f₁‖_{Lᵖ(T)} + c₂ ‖f₂‖_{Lᵖ(T)})`. The local derivatives glue by
-`TauCeti.exists_hasWeakLineDerivOn_iSup`, and their bounds average by
+`‖G‖_{Lᵖ(V)} ≤ 2 κ ^ dim E (c₁ ‖f₁‖_{Lᵖ(T)} + c₂ ‖f₂‖_{Lᵖ(T)})`. Neither `T` nor `f₁`, `f₂` are
+assumed measurable. The good centres are dense, so their balls cover `V`; the local derivatives glue
+by `TauCeti.exists_hasWeakLineDerivOn_iSup`, and their bounds average by
 `TauCeti.eLpNorm_restrict_le_of_ae_ball_inter_nonempty`. -/
-theorem exists_hasWeakLineDerivOn_eLpNorm_le_of_forall_ball_inter_nonempty [μ.IsAddHaarMeasure]
-    {G₁ G₂ : Type*} [NormedAddCommGroup G₁] [NormedAddCommGroup G₂] {p : ℝ≥0∞} (hp1 : 1 ≤ p)
+theorem exists_hasWeakLineDerivOn_eLpNorm_le_of_ae_ball_inter_nonempty [μ.IsAddHaarMeasure]
+    {G₁ G₂ : Type*} [TopologicalSpace G₁] [ContinuousENorm G₁] [TopologicalSpace G₂]
+    [ContinuousENorm G₂] {p : ℝ≥0∞} (hp1 : 1 ≤ p)
     {V : Opens E} {T : Set E} {f₁ : E → G₁} {f₂ : E → G₂} {r κ c₁ c₂ : ℝ} (hr : 0 < r) (hκ : 1 ≤ κ)
-    (h : ∀ z, (Metric.ball z r ∩ V).Nonempty → Metric.ball z (κ * r) ⊆ T ∧
+    (h : ∀ᵐ z ∂μ, (Metric.ball z r ∩ V).Nonempty → Metric.ball z (κ * r) ⊆ T ∧
       ∃ G : E → F, HasWeakLineDerivOn μ ⟨Metric.ball z r, Metric.isOpen_ball⟩ u G v ∧
         eLpNorm G p (μ.restrict (Metric.ball z r)) ≤
           ENNReal.ofReal c₁ * eLpNorm f₁ p (μ.restrict (Metric.ball z (κ * r))) +
@@ -212,17 +215,24 @@ theorem exists_hasWeakLineDerivOn_eLpNorm_le_of_forall_ball_inter_nonempty [μ.I
       eLpNorm G p (μ.restrict V) ≤ 2 * ENNReal.ofReal κ ^ Module.finrank ℝ E *
         (ENNReal.ofReal c₁ * eLpNorm f₁ p (μ.restrict T) +
           ENNReal.ofReal c₂ * eLpNorm f₂ p (μ.restrict T)) := by
-  choose hsub G hGd hGle using h
-  -- The balls meeting `V` cover it, and the local derivatives glue along them.
-  let Z := {z : E // (Metric.ball z r ∩ V).Nonempty}
+  have hd := Measure.dense_of_ae h
+  -- The balls meeting `V` with a good centre cover it, and the local derivatives glue along them.
+  let Z := {z : E // (Metric.ball z r ∩ V).Nonempty ∧ ((Metric.ball z r ∩ V).Nonempty →
+    Metric.ball z (κ * r) ⊆ T ∧
+      ∃ G : E → F, HasWeakLineDerivOn μ ⟨Metric.ball z r, Metric.isOpen_ball⟩ u G v ∧
+        eLpNorm G p (μ.restrict (Metric.ball z r)) ≤
+          ENNReal.ofReal c₁ * eLpNorm f₁ p (μ.restrict (Metric.ball z (κ * r))) +
+            ENNReal.ofReal c₂ * eLpNorm f₂ p (μ.restrict (Metric.ball z (κ * r))))}
+  choose G hGd hGle using fun z : Z ↦ (z.property.2 z.property.1).2
   let B : Z → Opens E := fun z ↦ ⟨Metric.ball (z : E) r, Metric.isOpen_ball⟩
   obtain ⟨G₀, hG₀, hG₀z⟩ :=
-    exists_hasWeakLineDerivOn_iSup B (fun z ↦ G z z.property) fun z ↦ hGd z z.property
-  have hGV := hG₀.mono (Ω' := V) fun x hx ↦
-    Opens.mem_iSup.2 ⟨⟨x, x, Metric.mem_ball_self hr, hx⟩, Metric.mem_ball_self hr⟩
+    exists_hasWeakLineDerivOn_iSup B G hGd
+  have hGV := hG₀.mono (Ω' := V) fun x hx ↦ by
+    obtain ⟨z, hz, hxz⟩ := hd.exists_dist_lt x hr
+    exact Opens.mem_iSup.2 ⟨⟨z, ⟨x, hxz, hx⟩, hz⟩, hxz⟩
   refine ⟨G₀, hGV, ?_⟩
-  exact eLpNorm_restrict_le_of_ae_ball_inter_nonempty (ν := μ) hp1 hκ hr (ae_of_all _
-    fun z hz ↦ ⟨hsub z hz, (eLpNorm_congr_ae (hG₀z ⟨z, hz⟩)).trans_le (hGle z hz)⟩)
+  exact eLpNorm_restrict_le_of_ae_ball_inter_nonempty (ν := μ) hp1 hκ hr (h.mono
+    fun z h hz ↦ ⟨(h hz).1, (eLpNorm_congr_ae (hG₀z ⟨z, hz, h⟩)).trans_le (hGle ⟨z, hz, h⟩)⟩)
 
 omit [FiniteDimensional ℝ E] in
 /-- Existence of a weak Fréchet derivative is local. Local fields are not required to agree

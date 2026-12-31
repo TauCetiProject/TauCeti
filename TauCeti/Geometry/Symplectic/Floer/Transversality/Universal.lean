@@ -120,7 +120,7 @@ theorem eq_zero_of_forall_inner_floerSobolevOperator_eq_zero (ω : SymplecticFor
     (Lp.aestronglyMeasurable η)
   set ηc : ℝ × ℝ → V →L[ℝ] ℝ := fun z ↦ innerSL ℝ (g z)
   have hηc : MemLpLoc ((2 : ℝ≥0) : ℝ≥0∞) univ ηc :=
-    (memLpLoc_univ_of_periodic (.of_forall fun z ↦ hgper z.1 z.2) one_le_two
+    (memLpLoc_univ_of_periodic (.of_forall fun z ↦ hgper z.1 z.2)
       ((Lp.memLp η).ae_eq hgη.symm)).of_le
       ((innerSL ℝ).continuous.comp_stronglyMeasurable hg).aestronglyMeasurable
       (ae_of_all _ fun z ↦ by simp [ηc, innerSL_apply_norm])
@@ -132,8 +132,8 @@ theorem eq_zero_of_forall_inner_floerSobolevOperator_eq_zero (ω : SymplecticFor
       (ω.floerJetCoeff_add_snd_of_periodic
         (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap)
         (fun t ↦ funext fun y ↦ by simp only [hJper]) hHper huper)
-      (fun x hx ↦ by simpa [floerSobolevOperator_def] using hD ⟨x, hx⟩) hgper hgη
-      (hξ.of_le (WithTop.coe_le_coe.2 le_top)) hξc
+      (fun x hx ↦ by simpa [floerSobolevOperator_def] using hD ⟨x, hx⟩)
+      (.of_forall fun z ↦ hgper z.1 z.2) hgη (hξ.of_le (WithTop.coe_le_coe.2 le_top)) hξc
   -- It also annihilates the variations of the Floer operator along `J + τ Y`.
   have hY' : ∀ Y : ℝ × V → V →L[ℝ] V, ContDiff ℝ n Y → (∀ t x, Y (t + 1, x) = Y (t, x)) →
       (∀ᶠ p in comap Prod.snd (cocompact V), Y p = 0) →

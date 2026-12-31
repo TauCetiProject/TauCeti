@@ -306,7 +306,8 @@ private theorem lintegral_fiber_ge {A S M : Set G}
       = (2 : ℝ≥0∞)⁻¹ * μ A ^ k * μ S := by ring
     _ ≤ μk B * μ S := mul_le_mul_left hB_meas _
     _ = ∫⁻ b, μ {s ∈ S | s⁻¹ • b ∈ B} ∂μk :=
-        (lintegral_measure_smul_mem μ hg hmp_pi hB S).symm
+        (lintegral_measure_smul_mem μ S hg.nullMeasurableSet (.of_forall hmp_pi)
+          hB.nullMeasurableSet).symm
     _ = ∫⁻ b in Mk, μ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} ∂μk := by
         simpa only [hsmul_apply] using (setLIntegral_eq_of_support_subset hsupp).symm
 

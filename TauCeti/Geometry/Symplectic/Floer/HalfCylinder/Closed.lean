@@ -10,6 +10,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
+import TauCeti.MeasureTheory.Measure.Prod.Translation
 
 /-!
 # No bubbling along a finite-energy cylindrical end in a closed manifold
@@ -325,11 +326,11 @@ private theorem halfCylinder_comp_neg (hHper : Periodic H 1)
   rw [hset, ω.lintegral_floerEnergyDensity_comp_neg (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2)
       (Ks' := fun _ _ ↦ 0) (Kt' := fun w x ↦ -H (-w.2) x) u _ (fun _ _ ↦ neg_zero.symm)
       fun _ _ ↦ rfl]
-  have h := setLIntegral_prod_preimage_add_eq_of_periodic (μ := volume) (c := 1)
+  have h := setLIntegral_prod_preimage_add_eq_of_periodic (μ := volume) (ν := volume) (c := 1)
+    (T := Icc 0 1)
     (g := fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z))
-    ((ae_restrict_mem (measurableSet_Iio.prod .univ)).mono fun z hz ↦ by
-      rw [ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_Iio hper hz.1 z.2])
-    (Icc (0 : ℝ) 1)
+    ((ae_restrict_mem (measurableSet_Iio.prod (measurable_add_const 1 measurableSet_Icc))).mono
+      fun z hz ↦ by rw [ω.floerEnergyDensity_add_one_of_isOpen hHper isOpen_Iio hper hz.1 z.2])
   rw [← Measure.volume_eq_prod] at h
   rwa [h]
 

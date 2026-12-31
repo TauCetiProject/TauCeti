@@ -19,25 +19,31 @@ import TauCeti.MeasureTheory.Measure.Prod.ShiftBall
 /-!
 # `Lᵖ` seminorms on all balls of one radius
 
-For a translation-invariant measure `μ` on a second-countable seminormed additive group, such as an
-additive Haar measure on a proper one, the balls `B(y, r)` of a fixed radius cover
-every point equally often when `y` runs over the whole space, so that
+For a translation-invariant measure `μ` on a second-countable seminormed additive group, the balls
+`B(y, r)` of a fixed radius cover every point equally often when `y` runs over the whole space, so
+that
 
 `∫⁻ y, ∫⁻ x in B(y, r), G x ∂μ ∂μ = μ (B(0, r)) * ∫⁻ x, G x ∂μ`.
 
-Applied to `G = ‖g‖ₑ ^ p`, the `p`-th powers of the `Lᵖ` seminorms of `g` on the balls of radius `r`
-integrate to `μ (B(0, r))` times the `p`-th power of its `Lᵖ` seminorm. Consequently a local
-estimate `‖g‖_{Lᵖ(B(y, r))} ≤ ‖h‖_{Lᵖ(B(y, R))}` holding at (almost) every centre `y` becomes the
-global estimate
+This identity holds for every `r` and `G`, with values in `ℝ≥0∞`. Applied to `G = ‖g‖ₑ ^ p` with
+`0 < p < ∞`, it says that the `p`-th powers of the `Lᵖ` seminorms of `g` on the balls of radius `r`
+integrate to `μ (B(0, r))` times the `p`-th power of its `Lᵖ` seminorm.
 
-`‖g‖_{Lᵖ} ≤ (μ (B(0, R)) / μ (B(0, r))) ^ (1 / p) ‖h‖_{Lᵖ}`.
+If moreover `r > 0`, `μ` is positive on open sets and `μ (B(0, r))` is finite, as for an additive
+Haar measure on a proper group, then one may divide by `μ (B(0, r))`. A local estimate
+`‖g‖_{Lᵖ(B(y, r))} ≤ ‖h‖_{Lᵖ(B(y, R))}` holding at (almost) every centre `y` thus becomes the global
+estimate
 
-On a finite-dimensional real normed space of dimension `d` the volume ratio for `R = κ r` is
-`κ ^ d`. In this setting, local estimates of the form
+`‖g‖_{Lᵖ} ≤ (μ (B(0, R)) / μ (B(0, r))) ^ (1 / p) ‖h‖_{Lᵖ}`
+
+for every `0 ≤ p ≤ ∞`, where the factor is one for `p = 0` and `p = ∞`.
+
+Now let `μ` be an additive Haar measure on a real normed space of finite dimension `d`. For `κ > 0`
+the volume ratio for `R = κ r` is `κ ^ d`. If `κ ≥ 1` and `1 ≤ p ≤ ∞`, local estimates of the form
 `‖g‖_{Lᵖ(B(y, r))} ≤ c₁ ‖f₁‖_{Lᵖ(B(y, κ r))} + c₂ ‖f₂‖_{Lᵖ(B(y, κ r))}` at almost every centre
 give `‖g‖_{Lᵖ} ≤ 2 κ ^ d (c₁ ‖f₁‖_{Lᵖ} + c₂ ‖f₂‖_{Lᵖ})`, with a constant independent of `r`.
 
-On the same balls, Hölder's inequality compares the `L^q` and `Lᵖ` seminorms for `q ≤ p`:
+On the same balls, Hölder's inequality compares the `L^q` and `Lᵖ` seminorms for `1 ≤ q ≤ p ≤ ∞`:
 `μ (B(x, r)) ^ (1 / p - 1 / q) ‖f‖_{L^q(B(x, c r))} ≤ c ^ d ‖f‖_{Lᵖ(B(x, c r))}` for `c ≥ 1`, with
 both sides scaling in the same way under dilations.
 
@@ -180,16 +186,11 @@ private theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_const (hp : p = 0 ∨ 
   -- The good centres are dense, so countably many of the balls cover the space.
   obtain ⟨e, he⟩ : ∃ e : ℕ → E, (∀ n, eLpNorm g p (μ.restrict (ball (e n) r)) ≤ C) ∧
       ∀ x, ∃ n, x ∈ ball (e n) r := by
-    have hd (n : ℕ) : ∃ y ∈ ball (denseSeq E n) (r / 2),
-        eLpNorm g p (μ.restrict (ball y r)) ≤ C := by
-      by_contra! h
-      exact (measure_ball_pos ν (denseSeq E n) (half_pos hr)).ne'
-        (measure_mono_null (fun y hy => (h y hy).not_ge) (ae_iff.1 hle))
-    choose e he h using hd
-    refine ⟨e, h, fun x => ?_⟩
-    obtain ⟨n, hn⟩ := (denseRange_denseSeq E).exists_dist_lt x (half_pos hr)
-    exact ⟨n, by simpa using ((dist_triangle_right x (e n) (denseSeq E n)).trans_lt
-      (add_lt_add hn (mem_ball.1 (he n))))⟩
+    have hd := Measure.dense_of_ae hle
+    have := hd.nonempty.to_subtype
+    exact ⟨_, fun n => (denseSeq {y | eLpNorm g p (μ.restrict (ball y r)) ≤ C} n).property, fun x =>
+      (hd.denseRange_subtypeVal.comp (denseRange_denseSeq _)
+        continuous_subtypeVal).exists_dist_lt x hr⟩
   have hg : AEStronglyMeasurable g μ := aestronglyMeasurable_of_forall_restrict
     (fun n => measurableSet_ball) he.2 fun n =>
       aestronglyMeasurable_of_eLpNorm_ne_top ((he.1 n).trans_lt hC.lt_top).ne

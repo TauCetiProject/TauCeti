@@ -111,7 +111,8 @@ integral of `g` over `(A ∩ S) ×ˢ T`. No measurability of `g`, `S` or `T` is 
 theorem fst_withDensity_restrict_set_prod_apply (ρ : Measure (α × β)) (g : α × β → ℝ≥0∞)
     (S : Set α) (T : Set β) {A : Set α} (hA : MeasurableSet A) :
     ((ρ.restrict (S ×ˢ T)).withDensity g).fst A = ∫⁻ z in (A ∩ S) ×ˢ T, g z ∂ρ := by
-  rw [Measure.fst, map_withDensity_restrict_apply ρ g _ measurable_fst hA, ← Set.prod_univ,
+  rw [Measure.fst, map_withDensity_restrict_apply ρ g _ measurable_fst.aemeasurable hA,
+    ← Set.prod_univ,
     Set.prod_inter_prod, Set.univ_inter]
 
 /-- The second marginal of the measure with density `g` on `S ×ˢ T` gives a measurable set `A` the
@@ -119,7 +120,8 @@ integral of `g` over `S ×ˢ (A ∩ T)`. No measurability of `g`, `S` or `T` is 
 theorem snd_withDensity_restrict_set_prod_apply (ρ : Measure (α × β)) (g : α × β → ℝ≥0∞)
     (S : Set α) (T : Set β) {A : Set β} (hA : MeasurableSet A) :
     ((ρ.restrict (S ×ˢ T)).withDensity g).snd A = ∫⁻ z in S ×ˢ (A ∩ T), g z ∂ρ := by
-  rw [Measure.snd, map_withDensity_restrict_apply ρ g _ measurable_snd hA, ← Set.univ_prod,
+  rw [Measure.snd, map_withDensity_restrict_apply ρ g _ measurable_snd.aemeasurable hA,
+    ← Set.univ_prod,
     Set.prod_inter_prod, Set.univ_inter]
 
 end Measure

@@ -154,8 +154,8 @@ theorem volume_mul_measure_image_closedBall_le
   have hS := hC.image horb
   refine le_trans ?_ (mul_le_mul_right
     (mul_le_mul_left (measure_mono (image_mono hCA)) _) _)
-  refine mul_measure_le_of_fiber_lower_bound volume (hS.isClosed.preimage hc).measurableSet hμ
-    ?_
+  refine mul_measure_le_of_fiber_lower_bound volume
+    (hS.isClosed.preimage hc).measurableSet.nullMeasurableSet (.of_forall hμ) ?_
   rintro _ ⟨v, hv, rfl⟩
   have hv' := h.inner_subset hv
   refine le_trans (measure_mono ?_) ((h.lip hv').mono ?hsub).volume_image_le
@@ -187,8 +187,8 @@ theorem measure_image_mul_volume_closedBall_le
   rw [← he]
   refine le_trans (mul_le_mul_left (measure_mono (image_mono hAB)) _) ?_
   refine measure_mul_le_of_fiber_bound volume
-    (OpensMeasurableSpace.borel_le _ (hc.borel_measurable hS)) hμ
-    (OpensMeasurableSpace.borel_le _ hS) ?_
+    (OpensMeasurableSpace.borel_le _ (hc.borel_measurable hS)).nullMeasurableSet (.of_forall hμ)
+    (OpensMeasurableSpace.borel_le _ hS).nullMeasurableSet ?_
     (fun _ _ hz hzx ↦ h.mem_image_of_smul_mem hBD hz hzx)
   rintro _ ⟨v, hv, rfl⟩
   have hn : -v ∈ closedBall 0 (K * r) := by simpa using hv

@@ -128,8 +128,8 @@ theorem exists_simultaneous_return_of_measure_compl_lt [LocallyCompactSpace G]
       _ ≤ m K * ε := by gcongr
       _ < _ := by rwa [mul_comm]
   obtain ⟨A, hA, ha, he⟩ := exists_measure_visits_le m (f := id)
-    (measurable_smul hq.compl) (fun u ↦ measurePreserving_smul u μ) (D := K)
-    ((mul_comm _ _).trans_lt hle)
+    (measurable_smul hq.compl).nullMeasurableSet
+    (.of_forall fun u ↦ measurePreserving_smul u μ) ((mul_comm _ _).trans_lt hle)
   refine ⟨A, hA, ha, fun x hx g hg hy c hc hcg ↦ ?_⟩
   have hgN : g ∈ Subgroup.normalizer (N : Set G) := by
     rw [Subgroup.normalizer_eq_top_iff.mpr inferInstance]
