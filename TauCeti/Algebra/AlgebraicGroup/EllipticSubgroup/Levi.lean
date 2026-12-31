@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.GroupTheory.Index.Basic
 
@@ -130,10 +131,10 @@ theorem IsEllipticIn.eq_trivialCocharacter_of_le_levi [N.FiniteIndex] (h : IsEll
   have hfin := finite_centralizer_inf_iff.mpr ⟨h, hZ⟩
   -- The centralizer of `Γ` is finite, because its intersection with `N` is finite and has finite
   -- index in it.
-  have : Finite ↥(centralizer (Γ : Set (WithConv (H →ₐ[k] k)))) := by
-    rw [finite_iff_finite_and_finiteIndex (N.subgroupOf _), ← inf_subgroupOf_left,
-      (subgroupOfEquivOfLe inf_le_left).toEquiv.finite_iff]
-    exact ⟨hfin, inf_subgroupOf_left N _ ▸ inferInstance⟩
+  have : Finite ↥(centralizer (Γ : Set (WithConv (H →ₐ[k] k)))) :=
+    finite_of_relIndex_ne_zero (W := centralizer (Γ : Set _) ⊓ N) <| by
+      rw [inf_relIndex_left]
+      exact isFiniteRelIndex_of_finiteIndex.relIndex_ne_zero
   exact eq_trivialCocharacter_of_finite_centralizer_of_le_levi (N := ⊤) (by rwa [inf_top_eq])
     le_top hΓ
 
