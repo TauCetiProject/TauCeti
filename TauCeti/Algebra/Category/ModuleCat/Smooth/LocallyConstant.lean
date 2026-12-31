@@ -58,7 +58,7 @@ point.
   `C_c(T, Λ) ⊗ M ≅ M^s`, `f ⊗ m ↦ f • m`.
 * `TauCeti.toCompletePart T Λ M`: the canonical map `M → M^c`, `m ↦ (1_U • m)_U`.
 * `TauCeti.completeModules T Λ`: the modules `M` for which `M → M^c` is bijective.
-* `TauCeti.completeModulesιCompCompletePartFunctorIso T Λ`: `M ≅ M^c`, naturally in complete `M`.
+* `TauCeti.completeModulesιCompCompletePartFunctorIso T Λ`: `M^c ≅ M`, naturally in complete `M`.
 * `TauCeti.smoothCompleteEquivalence T Λ`: the equivalence between smooth and complete modules.
 
 ## References
@@ -583,7 +583,7 @@ noncomputable def completeModulesιCompCompletePartFunctorIso :
     -- maps unchanged, so the square is `completePartMap_comp_toCompletePart` applied to `m`.
     exact (LinearMap.congr_fun (completePartMap_comp_toCompletePart f.hom.hom) m).symm).symm
 
-/-- The inverse of `M ≅ M^c` is the canonical map `M → M^c`. -/
+/-- The inverse of `M^c ≅ M` is the canonical map `M → M^c`. -/
 @[simp]
 theorem completeModulesιCompCompletePartFunctorIso_inv_app
     (M : (completeModules T Λ :

@@ -75,12 +75,6 @@ theorem sectionsLocallyConstantModule_smul {U : Opens X} (f : LocallyConstant X 
       (s : F.presheaf.obj (op U)) :=
   (rfl)
 
-/-- A global constant function acts on sections over an open through the `R`-module structure. -/
-theorem sectionsLocallyConstantModule_const_smul {U : Opens X} (r : R)
-    (s : F.sectionsLocallyConstantModule U) :
-    LocallyConstant.const X r • s = r • (s : F.presheaf.obj (op U)) :=
-  F.const_smul r s
-
 /-- Restriction of sections as a linear map over the global ring of locally constant functions. -/
 def restrictLocallyConstantSections {U V : Opens X} (i : U ⟶ V) :
     F.sectionsLocallyConstantModule V →ₗ[LocallyConstant X R]
@@ -322,7 +316,7 @@ def extendByZero {U : Opens X} (hU : IsClosed (U : Set X)) :
 
 /-- Extension by zero followed by restriction is the identity. -/
 @[simp]
-theorem restrict_extendByZero {U : Opens X} (hU : IsClosed (U : Set X))
+theorem restrictLocallyConstantSections_extendByZero {U : Opens X} (hU : IsClosed (U : Set X))
     (s : F.sectionsLocallyConstantModule U) :
     F.restrictLocallyConstantSections (homOfLE le_top) (F.extendByZero hU s) = s :=
   (F.charFnRangeEquivSections_apply hU _).symm.trans
@@ -346,7 +340,7 @@ theorem eq_extendByZero_iff {U : Opens X} (hU : IsClosed (U : Set X))
       F.restrictLocallyConstantSections (homOfLE le_top) t = s := by
   refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ?_⟩
   · rintro rfl
-    exact ⟨F.charFn_smul_extendByZero hU s, F.restrict_extendByZero hU s⟩
+    exact ⟨F.charFn_smul_extendByZero hU s, F.restrictLocallyConstantSections_extendByZero hU s⟩
   · have ht : (⟨t, t, h₁⟩ : LinearMap.range _) = (F.charFnRangeEquivSections hU).symm s :=
       (F.charFnRangeEquivSections hU).eq_symm_apply.2
         ((F.charFnRangeEquivSections_apply hU _).trans h₂)
@@ -366,19 +360,21 @@ theorem hom_app_extendByZero {G : X.Sheaf (ModuleCat.{u} R)} (φ : F ⟶ G) {U :
   · rw [restrictLocallyConstantSections_apply, ← ConcreteCategory.comp_apply,
       ← φ.hom.naturality, ConcreteCategory.comp_apply]
     exact congrArg _ ((F.restrictLocallyConstantSections_apply _ _).symm.trans
-      (F.restrict_extendByZero hU s))
+      (F.restrictLocallyConstantSections_extendByZero hU s))
 
 /-- Restricting an extension by zero from `U` to an open `V ⊆ U` restricts the original section. -/
-theorem restrict_extendByZero_of_le {U V : Opens X} (hU : IsClosed (U : Set X)) (h : V ≤ U)
+theorem restrictLocallyConstantSections_extendByZero_of_le {U V : Opens X}
+    (hU : IsClosed (U : Set X)) (h : V ≤ U)
     (s : F.sectionsLocallyConstantModule U) :
     F.restrictLocallyConstantSections (homOfLE (le_top : V ≤ ⊤)) (F.extendByZero hU s) =
       F.restrictLocallyConstantSections (homOfLE h) s :=
   (F.restrictLocallyConstantSections_restrictLocallyConstantSections (homOfLE h)
-    (homOfLE le_top) _).symm.trans (congrArg _ (F.restrict_extendByZero hU s))
+    (homOfLE le_top) _).symm.trans
+      (congrArg _ (F.restrictLocallyConstantSections_extendByZero hU s))
 
 /-- Restriction to a clopen `U` followed by extension by zero is multiplication by `1_U`. -/
 @[simp]
-theorem extendByZero_restrict {U : Opens X} (hU : IsClosed (U : Set X))
+theorem extendByZero_restrictLocallyConstantSections {U : Opens X} (hU : IsClosed (U : Set X))
     (t : F.sectionsLocallyConstantModule ⊤) :
     F.extendByZero hU (F.restrictLocallyConstantSections (homOfLE le_top) t) =
       LocallyConstant.charFn R ⟨hU, U.isOpen⟩ • t :=
@@ -393,6 +389,22 @@ theorem germ_extendByZero_of_notMem {U : Opens X} (hU : IsClosed (U : Set X))
   F.germ_charFnRangeEquivSections_symm_eq_zero hU s x hx
 
 variable [T2Space X]
+
+/-- Extension by zero from a compact open `W` is fixed by `1_W`. -/
+@[simp]
+theorem compactOpens_charFn_smul_extendByZero (W : CompactOpens X)
+    (s : F.sectionsLocallyConstantModule W.toOpens) :
+    W.charFn R • F.extendByZero W.isClosed_toOpens s = F.extendByZero W.isClosed_toOpens s := by
+  rw [CompactOpens.charFn_def]
+  exact F.charFn_smul_extendByZero _ s
+
+/-- `TopCat.Sheaf.eq_extendByZero_iff` for a compact open `W`, with `1_W = W.charFn R`. -/
+theorem compactOpens_eq_extendByZero_iff (W : CompactOpens X)
+    (s : F.sectionsLocallyConstantModule W.toOpens) (t : F.sectionsLocallyConstantModule ⊤) :
+    t = F.extendByZero W.isClosed_toOpens s ↔ W.charFn R • t = t ∧
+      F.restrictLocallyConstantSections (homOfLE le_top) t = s := by
+  rw [CompactOpens.charFn_def]
+  exact F.eq_extendByZero_iff _ s t
 
 /-- Global sections form a complete module if the space is covered by its compact opens. -/
 theorem completeModules_globalSections_of_cover
