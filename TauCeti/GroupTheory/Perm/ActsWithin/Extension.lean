@@ -17,16 +17,16 @@ A permutation of strings on a set `I` of positions extends to all strings by lea
 letters outside `I` fixed. Splitting a string into its restrictions to `I` and its complement
 identifies extension with acting on the first factor of a product.
 
-The extension homomorphism `TauCeti.extendPerm` is injective and has range
+The extension homomorphism `Set.extendPerm` is injective and has range
 `TauCeti.actsWithinSubgroup I`. The resulting group isomorphism
-`TauCeti.extendPermMulEquiv` recovers the local permutation by restriction.
+`Set.extendPermMulEquiv` recovers the local permutation by restriction.
 -/
 
 public section
 
-open Equiv
+open Equiv TauCeti
 
-namespace TauCeti
+namespace Set
 
 variable {W α : Type*} (I : Set W)
 
@@ -49,7 +49,13 @@ to the restricted input. -/
 theorem domRestrict_extendPerm (g : Perm (I → α)) (x : W → α) :
     I.domRestrict (extendPerm I g x) = g (I.domRestrict x) := by
   funext u
-  simp [extendPerm, piEquivPiSubtypeProd_symm_apply, u.property, Set.domRestrict_def]
+  simp [extendPerm, piEquivPiSubtypeProd_symm_apply, u.property, domRestrict_def]
+
+/-- At a coordinate in `I`, extension applies the local permutation to the restricted input. -/
+@[simp]
+theorem extendPerm_apply_of_mem (g : Perm (I → α)) (x : W → α) {u : W} (hu : u ∈ I) :
+    extendPerm I g x u = g (I.domRestrict x) ⟨u, hu⟩ :=
+  domRestrict_eq_iff.mp (domRestrict_extendPerm I g x) u hu
 
 /-- Extending a permutation leaves a coordinate outside `I` fixed. -/
 @[simp]
@@ -129,7 +135,15 @@ noncomputable def extendPermMulEquiv : Perm (I → α) ≃* actsWithinSubgroup (
 /-- The underlying permutation of `extendPermMulEquiv` is the extension. -/
 @[simp]
 theorem coe_extendPermMulEquiv (g : Perm (I → α)) :
-    (extendPermMulEquiv I g : Perm (W → α)) = extendPerm I g := (rfl)
+    (extendPermMulEquiv I g : Perm (W → α)) = extendPerm I g := by
+  simp only [extendPermMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
+
+/-- Extending the local permutation recovered by the isomorphism gives the original permutation. -/
+@[simp]
+theorem extendPerm_extendPermMulEquiv_symm (g : actsWithinSubgroup (α := α) I) :
+    extendPerm I ((extendPermMulEquiv I).symm g) = (g : Perm (W → α)) := by
+  rw [← coe_extendPermMulEquiv, MulEquiv.apply_symm_apply]
 
 /-- The local permutation recovered by the isomorphism acts on a restriction by applying the
 original permutation and then restricting. -/
@@ -138,4 +152,4 @@ theorem extendPermMulEquiv_symm_apply_domRestrict (g : actsWithinSubgroup (α :=
     (extendPermMulEquiv I).symm g (I.domRestrict x) = I.domRestrict ((g : Perm (W → α)) x) := by
   rw [← domRestrict_extendPerm, ← coe_extendPermMulEquiv, MulEquiv.apply_symm_apply]
 
-end TauCeti
+end Set
