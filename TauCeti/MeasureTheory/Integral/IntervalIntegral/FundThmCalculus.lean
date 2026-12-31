@@ -239,8 +239,8 @@ theorem sub_le_integral_of_regularized_deriv_le {T L : ℝ → ℝ} {R D : ℝ �
     nlinarith only [hi, hb, hs', ht']
   exact TauCeti.le_of_forall_pos_mul_le happrox
 
-/-- **FTC-2 for derivatives within `[a, b]`.** If `F` has derivative `f x` within `[a, b]` at
-every `x ∈ [a, b]` and `f` is interval integrable on `[a, b]`, then
+/-- **FTC-2 for derivatives within `[a, b]`.** If `a ≤ b`, `F` has derivative `f x` within
+`[a, b]` at every `x ∈ [a, b]`, and `f` is interval integrable on `[a, b]`, then
 `∫ x in a..b, f x = F b - F a`. -/
 theorem integral_eq_sub_of_hasDerivWithinAt_Icc {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {F f : ℝ → E} {a b : ℝ} (hab : a ≤ b)

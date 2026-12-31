@@ -23,14 +23,15 @@ eigenvectors `r k`, when `f` is `C²`, the speeds and eigenvectors are `C¹` on 
 field is *genuinely nonlinear* when `∇λ_k · r_k > 0` and *linearly degenerate* when
 `∇λ_k · r_k = 0`.
 
-The Riemann problem with left state `a` and right state `b` is solved by a *Riemann fan*: a
-profile `W` of the speed `ξ = x / t`, made of elementary waves of the families `0, …, m - 1` in
-increasing order of speed, separated by constant states. An elementary `k`-wave from `p` to `q` is
-a jump at a single speed `σ` (a Lax shock or a contact discontinuity, or no wave at all) or a
-rarefaction fan on an interval `[σ, τ]` of speeds, along which `lam k (W ξ) = ξ` and `W'(ξ)` is
-parallel to `r k (W ξ)`. Differentiating `lam k (W ξ) = ξ` shows that `∇λ_k · r_k ≠ 0` along a
-rarefaction fan, so a linearly degenerate field has no rarefaction fans
-(`TauCeti.IsLinearlyDegenerateOn.not_isRarefactionFan`).
+A *Riemann fan* from a left state `a` to a right state `b` is a profile `W` of the speed
+`ξ = x / t`, made of elementary waves of the families `0, …, m - 1` in increasing order of speed,
+separated by constant states; whenever one connects `a` to `b`, it gives a weak solution of the
+Riemann problem with these states. This file does not construct fans. An elementary `k`-wave
+from `p` to `q` is a jump at a single speed `σ` (a Lax shock or a contact discontinuity, or no
+wave at all) or a rarefaction fan on an interval `[σ, τ]` of speeds, along which
+`lam k (W ξ) = ξ` and `W'(ξ)` is parallel to `r k (W ξ)`. Differentiating `lam k (W ξ) = ξ` shows
+that `∇λ_k · r_k ≠ 0` along a rarefaction fan, so a linearly degenerate field has no rarefaction
+fans (`TauCeti.IsLinearlyDegenerateOn.not_isRarefactionFan`).
 
 The main theorem says that `u(t, x) = W(x / t)` is then a weak solution with Riemann data. It
 writes `u` as the state `a` plus a superposition of jumps: the jump `q - p` at the speed of each
@@ -400,13 +401,12 @@ private theorem sum_waveState_sub {G : Type*} [AddCommGroup G] (h : E → G)
 
 end Waves
 
-/-- The finite measure `ν` of speeds and the jumps `g` represent the elementary wave from `p` to
+/-- The measure `ν` of speeds and the jumps `g` represent the elementary wave from `p` to
 `q` on the speeds `[σ, τ]`: the jumps add up to `q - p`, and away from the speed of a
 single-speed wave, the jumps at speeds `η ≤ ξ` add up to the state of the wave at `ξ` minus `p`,
 and the flux jumps `η g η` to the corresponding difference of fluxes. -/
 private structure IsWaveMeasure (f : (Fin m → ℝ) → Fin m → ℝ) (p q : Fin m → ℝ)
     (W : ℝ → Fin m → ℝ) (σ τ : ℝ) (ν : Measure ℝ) (g : ℝ → Fin m → ℝ) : Prop where
-  isFiniteMeasure : IsFiniteMeasure ν
   integrable : Integrable g ν
   integrable_smul : Integrable (fun η ↦ η • g η) ν
   integral_eq : ∫ η, g η ∂ν = q - p
@@ -418,7 +418,7 @@ private structure IsWaveMeasure (f : (Fin m → ℝ) → Fin m → ℝ) (p q : F
 `σ` with jump `q - p`. -/
 private theorem isWaveMeasure_dirac {p q : Fin m → ℝ} (hRH : f q - f p = σ • (q - p)) :
     IsWaveMeasure f p q W σ σ (.dirac σ) fun _ ↦ q - p := by
-  refine ⟨inferInstance, integrable_const _, integrable_dirac'
+  refine ⟨integrable_const _, integrable_dirac'
     (continuous_id.smul continuous_const).stronglyMeasurable eNorm_lt_top, by simp,
     fun ξ hξ ↦ ?_⟩
   have hξσ : ξ ≠ σ := hξ.elim id id
@@ -460,11 +460,11 @@ private theorem IsRarefactionFan.isWaveMeasure (hhyp : IsStrictlyHyperbolicOn f 
     · rw [max_eq_left ((min_le_left _ _).trans h₁.le)]
     · rw [min_eq_right h₂.le, max_eq_right hR.lt.le]
     · rw [min_eq_left (not_lt.1 h₂), max_eq_right (not_lt.1 h₁)]
-  refine ⟨inferInstance, hg.integrableOn_Icc, hsg.integrableOn_Icc, ?_, fun ξ _ ↦ ?_⟩
+  refine ⟨hg.integrableOn_Icc, hsg.integrableOn_Icc, ?_, fun ξ _ ↦ ?_⟩
   · rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hR.lt.le,
       hftc hW hg (right_mem_Icc.2 hR.lt.le)]
-  · rw [TauCeti.intervalIntegral.setIntegral_Icc_indicator_Iic,
-      TauCeti.intervalIntegral.setIntegral_Icc_indicator_Iic, hstate,
+  · rw [TauCeti.intervalIntegral.setIntegral_Icc_indicator_Iic _ _ _ _ Real.volume_singleton,
+      TauCeti.intervalIntegral.setIntegral_Icc_indicator_Iic _ _ _ _ Real.volume_singleton, hstate,
       hftc hW hg (hclamp ξ), hftc hfW hsg (hclamp ξ)]
     exact ⟨rfl, rfl⟩
 
@@ -531,7 +531,6 @@ theorem isWeakConservationLaw_of_isRiemannFan (hhyp : IsStrictlyHyperbolicOn f U
     IsWeakConservationLaw f (riemannData a b) (fun t x ↦ W (x / t)) := by
   obtain ⟨u, σ, τ, rfl, rfl, hW⟩ := hW
   choose ν g hνg using fun k ↦ (hW.isElementaryWave k).exists_isWaveMeasure hhyp hW.mem
-  have hinst (k : Fin m) : IsFiniteMeasure (ν k) := (hνg k).isFiniteMeasure
   have hc : Integrable (fun i ↦ g i.1 i.2) (∑ k, (ν k).map (Prod.mk k)) :=
     integrable_sum_map_prodMk_iff.2 fun k _ ↦ (hνg k).integrable
   have hsc : Integrable (fun i ↦ i.2 • g i.1 i.2) (∑ k, (ν k).map (Prod.mk k)) :=

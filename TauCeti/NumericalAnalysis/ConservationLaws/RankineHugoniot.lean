@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Calculus.FDeriv.Galilean
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -478,19 +479,8 @@ private theorem isWeakConservationLaw_of_ae_eq_integral_of_measurable [SFinite �
     dsimp only at hx ⊢
     rw [hx.2, hx.1]
 
-/-- **Superpositions of jumps are weak solutions.** Let `μ` be an s-finite measure on a space of
-parameters `i`, each carrying a speed `s i` and a jump `c i`, with `s` almost everywhere
-measurable and `c` and `s • c` integrable. If,
-for almost every `(t, x)` with `t > 0`, the state is `a` plus the jumps `c i` of the lines
-`x = s i * t` to the left of `x`, and the flux of the state is `f a` plus the corresponding jumps
-`s i • c i`, then the state is a weak solution of `∂ₜu + ∂ₓf(u) = 0` with the Riemann datum from
-`a` to `a + ∫ c`.
-
-Each jump `c i` with speed `s i` satisfies the Rankine–Hugoniot condition for its flux jump
-`s i • c i`, so its weak residual vanishes, and the residual of the superposition is their
-integral. A rarefaction fan is the superposition of its infinitesimal jumps `W' ξ dξ`, and a
-fan of several waves adds the jumps of its shocks. -/
-theorem isWeakConservationLaw_of_ae_eq_integral [SFinite μ] (f : E → E) (a : E)
+/-- `TauCeti.isWeakConservationLaw_of_ae_eq_integral` for an s-finite measure `μ`. -/
+private theorem isWeakConservationLaw_of_ae_eq_integral_of_sFinite [SFinite μ] (f : E → E) (a : E)
     {s : α → ℝ} {c : α → E} (hs : AEMeasurable s μ) (hc : Integrable c μ)
     (hsc : Integrable (fun i ↦ s i • c i) μ) {u : ℝ → ℝ → E}
     (hu : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume),
@@ -502,6 +492,35 @@ theorem isWeakConservationLaw_of_ae_eq_integral [SFinite μ] (f : E → E) (a : 
     (hsc.congr (hss.mono fun i hi ↦ by simp only [hi])) (hu.mono fun z hz ↦ ?_)
   refine ⟨hz.1.trans ?_, hz.2.trans ?_⟩ <;> congr 1 <;>
     exact integral_congr_ae (hss.mono fun i hi ↦ by simp only [hi])
+
+/-- **Superpositions of jumps are weak solutions.** Let `μ` be a measure on a space of parameters
+`i`, each carrying a speed `s i` and a jump `c i`, with `s` almost everywhere measurable and `c`
+and `s • c` integrable. If,
+for almost every `(t, x)` with `t > 0`, the state is `a` plus the jumps `c i` of the lines
+`x = s i * t` to the left of `x`, and the flux of the state is `f a` plus the corresponding jumps
+`s i • c i`, then the state is a weak solution of `∂ₜu + ∂ₓf(u) = 0` with the Riemann datum from
+`a` to `a + ∫ c`.
+
+Each jump `c i` with speed `s i` satisfies the Rankine–Hugoniot condition for its flux jump
+`s i • c i`, so its weak residual vanishes, and the residual of the superposition is their
+integral. A rarefaction fan is the superposition of its infinitesimal jumps `W' ξ dξ`, and a
+fan of several waves adds the jumps of its shocks. -/
+theorem isWeakConservationLaw_of_ae_eq_integral (f : E → E) (a : E)
+    {s : α → ℝ} {c : α → E} (hs : AEMeasurable s μ) (hc : Integrable c μ)
+    (hsc : Integrable (fun i ↦ s i • c i) μ) {u : ℝ → ℝ → E}
+    (hu : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume),
+      u z.1 z.2 = a + ∫ i, (if z.2 < s i * z.1 then 0 else c i) ∂μ ∧
+        f (u z.1 z.2) = f a + ∫ i, (if z.2 < s i * z.1 then 0 else s i • c i) ∂μ) :
+    IsWeakConservationLaw f (riemannData a (a + ∫ i, c i ∂μ)) u := by
+  -- The jumps vanish almost everywhere off a set `t` on which `μ` is σ-finite.
+  obtain ⟨t, ht, hct, hσ⟩ := hc.aefinStronglyMeasurable.exists_set_sigmaFinite
+  have h0 : ∀ᵐ i ∂μ, i ∉ t → c i = 0 := (ae_restrict_iff' ht.compl).1 hct
+  have hint {F : α → E} (hF : ∀ i, c i = 0 → F i = 0) : ∫ i in t, F i ∂μ = ∫ i, F i ∂μ :=
+    setIntegral_eq_integral_of_ae_compl_eq_zero (h0.mono fun i hi hit ↦ hF i (hi hit))
+  rw [← hint fun _ h ↦ h]
+  refine isWeakConservationLaw_of_ae_eq_integral_of_sFinite f a hs.restrict hc.restrict
+    hsc.restrict (hu.mono fun z hz ↦ ?_)
+  rwa [hint fun i h ↦ by simp [h], hint fun i h ↦ by simp [h]]
 
 end Superposition
 

@@ -40,8 +40,9 @@ its product-splitting scalar-multiplication corollary
 
 For a family of measures `ν k` on `X` and a finite set `s` of indices, a function on `ι × X` is
 integrable for the measure `∑ k ∈ s, (ν k).map (Prod.mk k)` exactly when each slice over `s` is
-`ν k`-integrable (`MeasureTheory.integrable_sum_map_prodMk_iff`), and its integral is the sum of
-the integrals of the slices (`MeasureTheory.integral_sum_map_prodMk`).
+`ν k`-integrable (`MeasureTheory.integrable_sum_map_prodMk_iff`), and, when every slice indexed by
+`s` is integrable, its integral is the sum of the integrals of the slices
+(`MeasureTheory.integral_sum_map_prodMk`).
 
 ## Provenance
 
@@ -224,8 +225,9 @@ theorem integrable_sum_map_prodMk_iff {ε : Type*} [TopologicalSpace ε] [Contin
     Function.comp_def]
 
 omit [CompleteSpace E] in
-/-- The integral for `∑ k ∈ s, (ν k).map (Prod.mk k)`, the measure `ν k` on each slice
-`{k} × X` with `k ∈ s`, is the sum over `k ∈ s` of the integrals of the slices. -/
+/-- When every slice indexed by `s` is integrable, the integral for
+`∑ k ∈ s, (ν k).map (Prod.mk k)`, the measure `ν k` on each slice `{k} × X` with `k ∈ s`, is the
+sum over `k ∈ s` of the integrals of the slices. -/
 theorem integral_sum_map_prodMk {F : ι × X → E}
     (hF : ∀ k ∈ s, Integrable (fun x ↦ F (k, x)) (ν k)) :
     ∫ z, F z ∂(∑ k ∈ s, (ν k).map (Prod.mk k)) = ∑ k ∈ s, ∫ x, F (k, x) ∂(ν k) := by

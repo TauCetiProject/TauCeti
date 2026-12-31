@@ -8,7 +8,6 @@ module
 public import TauCeti.NumericalAnalysis.ConservationLaws.ScalarSystem
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 
