@@ -47,7 +47,8 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.4.4.
 * E. B. Davies, G. M. L. Gladwell, J. Leydold and P. F. Stadler, *Discrete nodal domain
   theorems*, Linear Algebra Appl. 336 (2001), 51–60, Definition 1, Theorem 2 (the weak part) and
-  §4.
+  §4, numbered as in the preprint of Davies, Leydold and Stadler,
+  [arXiv:math/0009120v1](https://arxiv.org/abs/math/0009120v1).
 * M. Fiedler, *Algebraic connectivity of graphs*, Czechoslovak Math. J. 23 (1973), 298–305.
 * M. Fiedler, *A property of eigenvectors of nonnegative symmetric matrices and its application to
   graph theory*, Czechoslovak Math. J. 25 (1975), 619–633.

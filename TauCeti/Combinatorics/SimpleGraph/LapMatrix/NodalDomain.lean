@@ -70,9 +70,10 @@ components are below `θ`.
 ## The weak nodal domain theorem
 
 A *weak nodal domain* of `ψ` is a vertex set that is maximal among the sets inducing a connected
-subgraph on which `ψ x ψ y ≥ 0` for all `x` and `y` (`SimpleGraph.IsWeakNodalDomain`). Two weak
-nodal domains meet only at vertices where `ψ` vanishes, and on a connected graph every weak nodal
-domain of a nonzero `ψ` contains a vertex where `ψ` does not vanish. The weak nodal domain theorem
+subgraph on which `ψ x ψ y ≥ 0` for all `x` and `y` (`SimpleGraph.IsWeakNodalDomain`). Two
+distinct weak nodal domains meet only at vertices where `ψ` vanishes, and on a connected graph
+every weak nodal domain of a nonzero `ψ` contains a vertex where `ψ` does not vanish. The weak
+nodal domain theorem
 of Davies, Gladwell, Leydold and Stadler says that if `L ψ = θ ψ` on a connected graph, then `ψ`
 has at most `1 + m` weak nodal domains, where `m` is the number of Laplacian eigenvalues less than
 `θ`, counted with multiplicity (`SimpleGraph.ncard_weakNodalDomains_le`). Connectedness is needed:
@@ -96,14 +97,16 @@ most `1 + m`.
 ## References
 
 * E. B. Davies, G. M. L. Gladwell, J. Leydold and P. F. Stadler, *Discrete nodal domain
-  theorems*, Linear Algebra Appl. 336 (2001), 51–60, Definition 1, Theorem 2 and Lemmas 1 and 2.
+  theorems*, Linear Algebra Appl. 336 (2001), 51–60, Definition 1, Theorem 2 and Lemmas 1 and 2,
+  numbered as in the preprint of Davies, Leydold and Stadler,
+  [arXiv:math/0009120v1](https://arxiv.org/abs/math/0009120v1).
 * K. Naderi and K. Pankrashkin, *Introduction to Spectral Graph Theory*, Compact Textbooks in
   Mathematics, Birkhäuser, 2025, Definition 3.2.1 and Theorem 3.3.5.
 * M. Fiedler, *A property of eigenvectors of nonnegative symmetric matrices and its application
   to graph theory*, Czechoslovak Math. J. 25 (1975), 619–633.
 * D. A. Spielman, *Spectral and Algebraic Graph Theory*, draft of April 2, 2025, Theorem 24.5.1
-  (the case `t ≤ 0` for connected graphs, proved there by a block argument with
-  Perron–Frobenius theory, which the strict inequality above replaces).
+  (stated for `t ≤ 0` and connected graphs, and proved there only for `t = 0`, by a block argument
+  with Perron–Frobenius theory, which the strict inequality above replaces).
 -/
 
 public section
@@ -472,7 +475,7 @@ section Weak
 /-- **A weak nodal domain of `ψ`** (Davies, Gladwell, Leydold and Stadler, Definition 1): a set of
 vertices maximal among those that induce a connected subgraph and on which `ψ` takes no two
 values of opposite strict signs. Unlike a strong nodal domain, a weak nodal domain may contain
-vertices where `ψ` vanishes, and two weak nodal domains may meet at such vertices. -/
+vertices where `ψ` vanishes, and two distinct weak nodal domains may meet at such vertices. -/
 def IsWeakNodalDomain (ψ : V → ℝ) (D : Set V) : Prop :=
   Maximal (fun D : Set V => (G.induce D).Connected ∧ ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) D
 
