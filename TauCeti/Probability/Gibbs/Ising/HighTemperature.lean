@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Gibbs.Ising.Basic
 public import TauCeti.Probability.Gibbs.Potential.Dobrushin
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Probability.Gibbs.Dobrushin.GeneralSpin
 
 /-!
 # Uniqueness of the Ising Gibbs measure at high temperature
