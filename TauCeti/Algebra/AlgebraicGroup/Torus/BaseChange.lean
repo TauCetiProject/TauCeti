@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 
 /-!
 # Base change of tori
