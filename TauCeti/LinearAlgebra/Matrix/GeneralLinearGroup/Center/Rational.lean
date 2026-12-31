@@ -180,8 +180,8 @@ the units of `R`. This is the homomorphism `z γ ↦ ω z` on the group of produ
 noncomputable def centerMulRangeCharacter (ω : Aˣ →* D)
     (hω : ∀ x : Rˣ, ω (Units.map (algebraMap R A) x) = 1) :
     centerMulRange n R A →* D :=
-  (Subgroup.liftSupRangeOfLeCenter (map (n := n) (algebraMap R A)).range (scalar n)
-    center_eq_range_scalar.ge ω fun u hu ↦ by
+  (Subgroup.liftSupRangeOfLeNormalizer (map (n := n) (algebraMap R A)).range (scalar n)
+    (center_eq_range_scalar.ge.trans (Subgroup.center_le_normalizer _)) ω fun u hu ↦ by
       obtain ⟨x, rfl⟩ := (scalar_mem_range_map_iff_of_injective
         (FaithfulSMul.algebraMap_injective R A)).1 hu
       exact hω x).comp
@@ -197,7 +197,7 @@ theorem centerMulRangeCharacter_scalar_mul_map (ω : Aˣ →* D)
   have hu : scalar n u ∈ Subgroup.center (GL n A) := TauCeti.scalar_mem_center u
   rw [centerMulRangeCharacter, MonoidHom.comp_apply]
   exact (congrArg _ (Subtype.ext (Subgroup.mem_center_iff.1 hu _).symm)).trans
-    (Subgroup.liftSupRangeOfLeCenter_mul _ _ _ _ _ (MonoidHom.mem_range.2 ⟨γ, rfl⟩) u
+    (Subgroup.liftSupRangeOfLeNormalizer_mul _ _ _ _ _ (MonoidHom.mem_range.2 ⟨γ, rfl⟩) u
       (mul_mem (Subgroup.mem_sup_left ⟨γ, rfl⟩) (Subgroup.mem_sup_right ⟨u, rfl⟩)))
 
 /-- The character `z γ ↦ ω z` restricts to `ω` on scalar matrices. -/

@@ -13,12 +13,13 @@ import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 # One-dimensional subrepresentations of `L²(H \ G, ω)`
 
 Let `H` be a closed subgroup of a second countable locally compact Hausdorff group `G`, let `ω` be a
-unitary character of `H`, and let `ρ` be a finite right invariant measure on `H \ G`. A unitary
-character `χ` of `G` that restricts to `ω` on `H` is itself an element of `L²(H \ G, ω; ρ)`, on
-which `G` acts by right translation through `χ`. This file shows that these are the only
-one-dimensional subrepresentations, and that each has multiplicity one: the vectors on which `G`
-acts through `χ` are the multiples of `χ` if `χ` restricts to `ω`, and otherwise there are none but
-zero.
+unitary character of `H`, and let `ρ` be a right invariant measure on `H \ G`, finite on compact
+sets. If `ρ` is finite, then a measurable unitary character `χ` of `G` that restricts to `ω` on `H`
+is itself an element of `L²(H \ G, ω; ρ)`, on which `G` acts by right translation through `χ`. This
+file shows that these are the only one-dimensional subrepresentations, and that each has
+multiplicity one: the vectors on which `G` acts through `χ` are the multiples of `χ` if `χ`
+restricts to `ω`, and otherwise there are none but zero. If `ρ` is not finite, there are no
+one-dimensional subrepresentations.
 
 If `G` acts on the class of `f` through `χ`, then `f (x g) = χ g * f x` for each `g` and almost
 every `x`. By Fubini's theorem there is an `x` for which this holds for almost every `g`, so `f` is
@@ -86,7 +87,8 @@ private theorem exists_ae_eq_mul_character {m : Measure G} [SFinite m]
     have h' := congrArg (toLp hm) (h g)
     rw [rightTranslation_toEquivariantL2, ← hf.toEquivariantL2_const_smul, toLp_toEquivariantL2,
       toLp_toEquivariantL2, MemLp.toLp_eq_toLp_iff] at h'
-    exact h'
+    filter_upwards [h'] with x hx
+    simpa only [op_smul_eq_mul, Pi.smul_apply, smul_eq_mul] using hx
   have h₂ : ∀ᵐ x ∂m, ∀ᵐ g ∂(haar : Measure G), f (x * g) = χ g * f x := by
     refine (ae_ae_comm ?_).1 (ae_of_all _ h₁)
     exact measurableSet_eq_fun

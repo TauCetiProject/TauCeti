@@ -8,12 +8,15 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Weil's quotient measure on `H \ G`
@@ -73,6 +76,8 @@ invariance of a measure `ρ` on `H \ G` is
   compact sets is the image of an s-finite measure on `G`.
 * `Subgroup.exists_eLpNorm_comp_mk_mul_le`: the pullbacks of functions on `H \ G` and their
   translates by elements of a compact set are bounded in `Lᵖ` over compact sets.
+* `Subgroup.exists_enorm_integral_smul_apply_mul_le`: right convolution with a continuous function
+  of compact support is bounded, over a compact subset of `H \ G`, by a multiple of the `Lᵖ` norm.
 
 For commutative groups the modular characters are trivial, and the integration formulas with an
 invariant measure on `G` are those of `TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean`, with
@@ -443,5 +448,46 @@ theorem exists_eLpNorm_comp_mk_mul_le {E : Type*} [NormedAddCommGroup E] (p : �
       (eLpNorm_comp_le_of_map_le_smul measurable_quotient_mk''.aemeasurable hc p)
 
 end Pullback
+
+omit [LocallyCompactSpace H] in
+/-- **Right convolution is locally bounded.** Let `φ` be continuous of compact support on `G`, let
+`Ω` be a compact subset of `H \ G`, and let `1 ≤ p`. For functions `f` on `G` whose norm is left
+`H`-invariant, the values of `x ↦ ∫ g, φ g • f (x g) ∂μ` over `Ω` are bounded by a multiple of the
+`Lᵖ` norm of `‖f‖` on `H \ G`. -/
+theorem exists_enorm_integral_smul_apply_mul_le (μ : Measure G) [μ.IsMulLeftInvariant]
+    [IsFiniteMeasureOnCompacts μ] (ρ : Measure (orbitRel.Quotient H G))
+    [IsFiniteMeasureOnCompacts ρ] [NeZero ρ] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
+    {R E : Type*} [NormedRing R] [NormedAddCommGroup E] [Module R E] [IsBoundedSMul R E]
+    [NormedSpace ℝ E] {p : ℝ≥0∞} (hp : 1 ≤ p) {φ : G → R} (hφ : Continuous φ)
+    (hc : HasCompactSupport φ) {Ω : Set (orbitRel.Quotient H G)} (hΩ : IsCompact Ω) :
+    ∃ C : ℝ≥0, ∀ {f : G → E}, StronglyMeasurable f → (∀ (h : H) x, ‖f (h • x)‖ = ‖f x‖) →
+      ∀ x, Quotient.mk (orbitRel H G) x ∈ Ω →
+        ‖∫ g, φ g • f (x * g) ∂μ‖ₑ ≤ C * eLpNorm (fun q ↦ ‖f q.out‖) p ρ := by
+  obtain rfl | _ := eq_zero_or_neZero μ
+  · exact ⟨0, by simp⟩
+  have : μ.IsOpenPosMeasure := isOpenPosMeasure_of_mulLeftInvariant_of_regular
+  have : μ.IsHaarMeasure := { }
+  have hq := isOpenQuotientMap_quotientMk (Γ := H) (T := G)
+  obtain ⟨L, hL, hΩL⟩ := hq.isOpenMap.exists_isCompact_subset_image hΩ
+    (hq.surjective.range_eq ▸ subset_univ Ω)
+  have := (ENNReal.HolderConjugate.conjExponent hp).symm
+  let q := ENNReal.conjExponent p
+  obtain ⟨c, hcL⟩ := H.exists_eLpNorm_comp_mk_mul_le (E := ℝ) μ ρ p hL hc
+  have hφq : eLpNorm φ q (μ.restrict (tsupport φ)) ≠ ∞ :=
+    ((hφ.memLp_of_hasCompactSupport hc).restrict _).eLpNorm_ne_top
+  refine ⟨(eLpNorm φ q (μ.restrict (tsupport φ))).toNNReal * c, fun {f} hf hinv x hx ↦ ?_⟩
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := tsupport φ) fun g hg ↦ by
+    rw [image_eq_zero_of_notMem_tsupport hg, zero_smul]]
+  refine (TauCeti.enorm_integral_smul_le (p := q) (q := p)).trans ?_
+  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hφq, mul_assoc]
+  gcongr
+  -- Move `x` into the compact set `L` of representatives. This does not change `‖f (x g)‖`.
+  obtain ⟨y, hy, hxy⟩ := hΩL hx
+  obtain ⟨h, rfl : h • y = x⟩ := Quotient.exact hxy.symm
+  have hy' := hcL (fun q ↦ ‖f q.out‖) y hy
+  simp only [TauCeti.MulAction.apply_out_mk_of_smul_invariant (F := fun x ↦ ‖f x‖) hinv] at hy'
+  rw [← eLpNorm_norm (fun g ↦ f (h • y * g))
+    (hf.comp_measurable (measurable_const_mul (h • y))).aestronglyMeasurable]
+  simpa only [smul_mul_assoc, hinv] using hy'
 
 end Subgroup

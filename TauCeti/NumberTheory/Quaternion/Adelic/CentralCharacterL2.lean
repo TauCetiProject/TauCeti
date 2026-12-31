@@ -38,11 +38,13 @@ of `GL₂` leaves out. The results on them only need a finite invariant measure 
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.isEquivariantL2_heckeCharacter`: `χ ∘ Nrd` lies in the space if
+* `TauCeti.QuaternionAlgebra.isEquivariantL2_heckeCharacter_comp_normIdeleClass`: `χ ∘ Nrd` lies in
+  the space if `χ² = ω`.
+* `TauCeti.QuaternionAlgebra.mem_span_heckeCharacter_comp_normIdeleClass_iff`: it has multiplicity
+  one.
+* `TauCeti.QuaternionAlgebra.existsUnique_heckeCharacter_comp_normIdeleClass_eq_span`: every
+  one-dimensional invariant subspace is spanned by `χ ∘ Nrd` for a unique Hecke character `χ` with
   `χ² = ω`.
-* `TauCeti.QuaternionAlgebra.mem_span_heckeCharacter_iff`: it has multiplicity one.
-* `TauCeti.QuaternionAlgebra.existsUnique_heckeCharacter_eq_span`: every one-dimensional invariant
-  subspace is spanned by `χ ∘ Nrd` for a unique Hecke character `χ` with `χ² = ω`.
 
 ## References
 
@@ -89,7 +91,7 @@ variable {ρ} [IsFiniteMeasure ρ]
 
 /-- A character `χ` with `χ² = ω` is unitary, so `χ ∘ Nrd` is a unitary character of `D(𝔸)ˣ`. It
 is continuous, and restricts to `d z ↦ ω z` on `Dˣ 𝔸ˣ`. -/
-private theorem exists_unitary_eq_heckeCharacter (χ : HeckeCharacter F)
+private theorem exists_unitary_eq_heckeCharacter_comp_normIdeleClass (χ : HeckeCharacter F)
     (hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z) :
     ∃ ψ : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ →* unitary ℂ,
       (∀ x, (ψ x : ℂ) = χ (normIdeleClass a b x)) ∧ (Measurable fun x ↦ (ψ x : ℂ)) ∧
@@ -116,11 +118,11 @@ private theorem exists_unitary_eq_heckeCharacter (χ : HeckeCharacter F)
 variable {a b} in
 /-- **The function `χ ∘ Nrd`.** Let `χ` be a Hecke character of `F` with `χ² = ω`. Then the
 character `χ ∘ Nrd` of `D(𝔸)ˣ` lies in `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)`. -/
-theorem isEquivariantL2_heckeCharacter {χ : HeckeCharacter F}
+theorem isEquivariantL2_heckeCharacter_comp_normIdeleClass {χ : HeckeCharacter F}
     (hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z) :
     IsEquivariantL2 (rationalUnitsMulIdelesCharacter a b hω) ρ
       fun x ↦ (χ (normIdeleClass a b x) : ℂ) := by
-  obtain ⟨ψ, hψ, hm, hψω⟩ := exists_unitary_eq_heckeCharacter a b hω χ hχ
+  obtain ⟨ψ, hψ, hm, hψω⟩ := exists_unitary_eq_heckeCharacter_comp_normIdeleClass a b hω χ hχ
   simpa only [hψ] using isEquivariantL2_character (ρ := ρ) hm hψω
 
 variable [SMulInvariantMeasure ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣᵐᵒᵖ
@@ -131,33 +133,36 @@ variable {a b} in
 /-- **`χ ∘ Nrd` has multiplicity one.** Let `χ` be a Hecke character of `F` with `χ² = ω`. The
 vectors of `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` on which `D(𝔸)ˣ` acts through the character `χ ∘ Nrd` are the
 multiples of the function `χ ∘ Nrd`. -/
-theorem mem_span_heckeCharacter_iff {χ : HeckeCharacter F}
+theorem mem_span_heckeCharacter_comp_normIdeleClass_iff {χ : HeckeCharacter F}
     (hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z)
     {u : CentralCharacterL2 a b hω ρ} :
-    u ∈ Submodule.span ℂ {(isEquivariantL2_heckeCharacter (ρ := ρ) hω hχ).toEquivariantL2} ↔
+    u ∈ Submodule.span ℂ
+        {(isEquivariantL2_heckeCharacter_comp_normIdeleClass (ρ := ρ) hω hχ).toEquivariantL2} ↔
       ∀ x, EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
         (rationalUnitsMulIdelesCharacter a b hω) ρ x u =
         (χ (normIdeleClass a b x) : ℂ) • u := by
   have := isClosed_unitsMulIdeles
     (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
+  -- Given explicitly, since the search for this instance times out on `rationalUnitsMulIdeles`.
   have : IsFiniteMeasureOnCompacts ρ := ⟨fun _ _ ↦ measure_lt_top ρ _⟩
-  obtain ⟨ψ, hψ, hm, hψω⟩ := exists_unitary_eq_heckeCharacter a b hω χ hχ
+  obtain ⟨ψ, hψ, hm, hψω⟩ := exists_unitary_eq_heckeCharacter_comp_normIdeleClass a b hω χ hχ
   simpa only [hψ] using
     EquivariantL2.mem_span_character_iff (isEquivariantL2_character (ρ := ρ) hm hψω) (u := u)
 
 /-- **The one-dimensional constituents of the spectrum of a quaternion algebra.** Every
 one-dimensional invariant subspace of `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)` is spanned by the function
 `χ ∘ Nrd`, for a unique Hecke character `χ` of `F`, and `χ² = ω`. -/
-theorem existsUnique_heckeCharacter_eq_span {W : Submodule ℂ (CentralCharacterL2 a b hω ρ)}
-    (hW : finrank ℂ W = 1)
+theorem existsUnique_heckeCharacter_comp_normIdeleClass_eq_span
+    {W : Submodule ℂ (CentralCharacterL2 a b hω ρ)} (hW : finrank ℂ W = 1)
     (hinv : ∀ x, ∀ u ∈ W,
       EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
         (rationalUnitsMulIdelesCharacter a b hω) ρ x u ∈ W) :
     ∃! χ : HeckeCharacter F, ∃ hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z,
       W = Submodule.span ℂ
-        {(isEquivariantL2_heckeCharacter (ρ := ρ) hω hχ).toEquivariantL2} := by
+        {(isEquivariantL2_heckeCharacter_comp_normIdeleClass (ρ := ρ) hω hχ).toEquivariantL2} := by
   have := isClosed_unitsMulIdeles
     (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
+  -- Given explicitly, since the search for this instance times out on `rationalUnitsMulIdeles`.
   have : IsFiniteMeasureOnCompacts ρ := ⟨fun _ _ ↦ measure_lt_top ρ _⟩
   obtain ⟨ψ, hc, hψω, hψ, hWψ⟩ :=
     EquivariantL2.exists_character_eq_span_of_finrank_eq_one hW hinv
@@ -170,9 +175,9 @@ theorem existsUnique_heckeCharacter_eq_span {W : Submodule ℂ (CentralCharacter
   obtain ⟨χ, hχπ, huniq⟩ := existsUnique_heckeCharacter_comp_normIdeleClass π fun γ ↦ by
     have hγ := hψω ⟨_, Subgroup.mem_sup_left ⟨γ, rfl⟩⟩
     rw [IsBaseChange.unitsMulScalarsCharacter_map] at hγ
-    exact Units.ext (by rw [hπ, ← unitsMap_mapAlgHom, hγ]; rfl)
+    exact Units.ext (by rw [hπ, ← unitsMap_mapAlgHom, hγ, Submonoid.coe_one, Units.val_one])
   have hχψ (x) : (χ (normIdeleClass a b x) : ℂ) = ψ x := by
-    rw [← hπ, ← hχπ]; rfl
+    rw [← hπ, ← hχπ, ContinuousMonoidHom.coe_comp, Function.comp_apply]
   have hχ (z : 𝔸[F]ˣ) : (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z := by
     have hz := hψω ⟨_, Subgroup.mem_sup_right ⟨z, rfl⟩⟩
     rw [IsBaseChange.unitsMulScalarsCharacter_algebraMap] at hz
@@ -182,7 +187,7 @@ theorem existsUnique_heckeCharacter_eq_span {W : Submodule ℂ (CentralCharacter
   obtain ⟨⟨v, hv⟩, hv0, -⟩ := finrank_eq_one_iff'.1 hW
   have hv0' : v ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
   refine ContinuousMonoidHom.ext fun x ↦ Units.ext (smul_left_injective ℂ hv0' ?_)
-  exact ((mem_span_heckeCharacter_iff hω hχ').1 (hWχ' ▸ hv) x).symm.trans
+  exact ((mem_span_heckeCharacter_comp_normIdeleClass_iff hω hχ').1 (hWχ' ▸ hv) x).symm.trans
     ((EquivariantL2.mem_span_character_iff hψ).1 (hWψ ▸ hv) x)
 
 end TauCeti.QuaternionAlgebra

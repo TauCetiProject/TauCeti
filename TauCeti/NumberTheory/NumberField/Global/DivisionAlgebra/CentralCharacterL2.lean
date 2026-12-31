@@ -19,7 +19,7 @@ import TauCeti.Topology.Algebra.Algebra.Units
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Algebra.Module.BaseChange
 
 /-!
 # The spectrum of a division algebra with a fixed central character
@@ -94,16 +94,7 @@ include hf
 
 /-- `Dˣ 𝔸ˣ` is closed in `D(𝔸)ˣ`. -/
 theorem isClosed_unitsMulIdeles : IsClosed (unitsMulIdeles f : Set Aˣ) :=
-  IsModuleTopology.isClosed_range_unitsMap_sup_range_algebraMap hf (isClosed_principalSubgroup K)
-
-/-- The units of the adelic points of a finite-dimensional algebra form a second countable locally
-compact Hausdorff group. -/
-private theorem unitsTopology :
-    IsTopologicalRing A ∧ T2Space A ∧ LocallyCompactSpace A ∧ SecondCountableTopology A := by
-  let b := hf.basis (finBasis K D)
-  have : Module.Finite 𝔸[K] A := .of_basis b
-  exact ⟨IsModuleTopology.isTopologicalRing 𝔸[K] A, ModuleTopology.t2Space b,
-    ModuleTopology.locallyCompactSpace b, ModuleTopology.secondCountableTopology b⟩
+  hf.isClosed_range_unitsMap_sup_range_algebraMap (isClosed_principalSubgroup K)
 
 end Topology
 
@@ -121,7 +112,10 @@ theorem exists_smulInvariantMeasure_unitsMulIdeles
     ∃ ρ : Measure (orbitRel.Quotient (unitsMulIdeles f) Aˣ),
       SMulInvariantMeasure Aˣᵐᵒᵖ (orbitRel.Quotient (unitsMulIdeles f) Aˣ) ρ ∧
         IsFiniteMeasure ρ ∧ ρ ≠ 0 := by
-  obtain ⟨_, _, _, _⟩ := unitsTopology hf
+  have := hf.isTopologicalRing
+  have := hf.t2Space
+  have := hf.locallyCompactSpace
+  have := hf.secondCountableTopology
   let N := normOneUnits K A
   let Γ : Subgroup N := (Units.map (f : D →* A)).range.subgroupOf N
   have : LocallyCompactSpace N :=
@@ -133,6 +127,7 @@ theorem exists_smulInvariantMeasure_unitsMulIdeles
   let p : orbitRel.Quotient Γ N → orbitRel.Quotient (unitsMulIdeles f) Aˣ :=
     Quotient.map (fun x : N ↦ (x : Aˣ)) <| by
       rintro _ x ⟨γ, rfl⟩
+      -- Both groups act by left multiplication, by definition.
       exact ⟨⟨γ, Subgroup.mem_sup_left γ.property⟩, rfl⟩
   have hp : Measurable p :=
     measurable_from_quotient.2 (measurable_quotient_mk''.comp measurable_subtypeVal)
@@ -213,7 +208,10 @@ continuous.** By `TauCeti.EquivariantL2.isUnitary_rightTranslation` it is unitar
 theorem continuous_rightTranslation_apply_unitsCentralCharacterL2
     (u : UnitsCentralCharacterL2 hf hω ρ) : Continuous fun g ↦
       EquivariantL2.rightTranslation Aˣ ℂ (hf.unitsMulScalarsCharacter ω hω) ρ g u := by
-  obtain ⟨_, _, _, _⟩ := unitsTopology hf
+  have := hf.isTopologicalRing
+  have := hf.t2Space
+  have := hf.locallyCompactSpace
+  have := hf.secondCountableTopology
   have := isClosed_unitsMulIdeles hf
   exact EquivariantL2.continuous_rightTranslation_apply_of_isClosed u
 
@@ -237,7 +235,10 @@ is a Hilbert direct sum of closed irreducible subrepresentations of `D(𝔸)ˣ`.
 theorem isDiscretelyDecomposable_unitsCentralCharacterL2 :
     (EquivariantL2.rightTranslation Aˣ ℂ
       (hf.unitsMulScalarsCharacter ω hω) ρ).IsDiscretelyDecomposable := by
-  obtain ⟨_, _, _, _⟩ := unitsTopology hf
+  have := hf.isTopologicalRing
+  have := hf.t2Space
+  have := hf.locallyCompactSpace
+  have := hf.secondCountableTopology
   have := isClosed_unitsMulIdeles hf
   have := compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap hf
   exact EquivariantL2.isDiscretelyDecomposable_rightTranslation _ _
@@ -251,7 +252,10 @@ theorem finiteDimensional_contIntertwiningMap_unitsCentralCharacterL2 {W : Type*
     {σ : ContRepresentation ℂ Aˣ W} (hσ : σ.IsUnitary) (hirr : σ.IsTopologicallyIrreducible) :
     FiniteDimensional ℂ (σ →ⁱL
       EquivariantL2.rightTranslation Aˣ ℂ (hf.unitsMulScalarsCharacter ω hω) ρ) := by
-  obtain ⟨_, _, _, _⟩ := unitsTopology hf
+  have := hf.isTopologicalRing
+  have := hf.t2Space
+  have := hf.locallyCompactSpace
+  have := hf.secondCountableTopology
   have := isClosed_unitsMulIdeles hf
   have := compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap hf
   exact EquivariantL2.finiteDimensional_contIntertwiningMap_rightTranslation _ _ hσ hirr
