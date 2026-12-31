@@ -62,6 +62,7 @@ classes back to degree-zero relative classes when their representing scheme is p
 and locally Noetherian. -/
 def picardZeroPullback :
     rigidifiedPicardZeroFunctor G ⟶ relativePicardDegreeZeroFunctor f :=
+  have := SmoothOfRelativeDimension.smooth 1 f
   relativePicardDegreeZeroFunctor.lift f (H := 𝟭 _) (relativePullback g)
     (mem_relativePicardDegreeZeroSubfunctor_of_representableBy f hRep.some
       (relativePullback g))
