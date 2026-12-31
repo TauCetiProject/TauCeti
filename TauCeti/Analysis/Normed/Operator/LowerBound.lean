@@ -42,6 +42,8 @@ of `T` and `T'` are close, and `Q` almost vanishes on that of `T`.
   injective operator with a right inverse.
 * `TauCeti.norm_le_mul_norm_apply_of_norm_sub_le`: the transferred lower bound.
 * `AntilipschitzWith.eventually_nhds_continuousLinearMap`: a bound below persists nearby.
+* `AntilipschitzWith.eventually_nhds_mul_norm_le_norm_apply_le`: bounds above and below for the
+  nearby linear maps.
 * `ContinuousLinearMap.norm_comp_le_of_range_subset`: the estimate of `Q ∘ S`.
 * `ContinuousLinearMap.eventually_norm_comp_le_of_range_subset`: `Q ∘ S` is small in comparison with
   `S`, for families `T` and `T'` with the same limit.
@@ -123,6 +125,19 @@ theorem AntilipschitzWith.eventually_nhds_continuousLinearMap {T₀ : E →L[�
     inv_le_of_inv_le₀ (hM.trans hMK) (le_tsub_of_add_le_left (lt_tsub_iff_right.1 hT).le)
   have hT₁ := hM₀.add_sub_lipschitzWith (T - T₀).lipschitzWith hT'
   exact fun x y ↦ (hT₁ x y).trans (mul_le_mul_left (ENNReal.coe_le_coe.2 hle) _)
+
+/-- **Two-sided bounds persist nearby.** If `T₀` is antilipschitz with constant `K`, then the
+continuous linear maps `T` close to `T₀` satisfy `(K + 1)⁻¹ ‖v‖ ≤ ‖T v‖ ≤ (‖T₀‖ + 1) ‖v‖` for all
+`v`. -/
+theorem AntilipschitzWith.eventually_nhds_mul_norm_le_norm_apply_le {T₀ : E →L[𝕜] F} {K : ℝ≥0}
+    (h : AntilipschitzWith K T₀) :
+    ∀ᶠ T : E →L[𝕜] F in 𝓝 T₀, ∀ v,
+      ((K : ℝ) + 1)⁻¹ * ‖v‖ ≤ ‖T v‖ ∧ ‖T v‖ ≤ (‖T₀‖ + 1) * ‖v‖ := by
+  filter_upwards [h.eventually_nhds_continuousLinearMap (lt_add_one K),
+    continuous_norm.tendsto T₀ |>.eventually (gt_mem_nhds (lt_add_one ‖T₀‖))] with T hT hT' v
+  refine ⟨?_, T.le_of_opNorm_le hT'.le v⟩
+  rw [inv_mul_le_iff₀ (by positivity)]
+  exact_mod_cast T.bound_of_antilipschitz hT v
 
 namespace ContinuousLinearMap
 

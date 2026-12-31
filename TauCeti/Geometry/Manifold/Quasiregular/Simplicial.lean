@@ -1,0 +1,285 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.ContMDiff.Holder
+public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Orientation
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
+import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
+import TauCeti.Geometry.Manifold.MFDeriv.NormBounds
+import TauCeti.Geometry.Manifold.Quasiregular.Lipschitz
+import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
+import TauCeti.Geometry.Manifold.SmoothTriangulation.ClosedSimplex
+import TauCeti.Geometry.Manifold.SmoothTriangulation.Piecewise
+
+/-!
+# Simplicial maps are quasiregular
+
+Let `κ₁ : |K₁| ≃ₜ M` and `κ₂ : |K₂| ≃ₜ N` be `C¹` triangulations of oriented Riemannian manifolds of
+dimension `n ≥ 1`, and let `p = κ₂ ∘ |s| ∘ κ₁⁻¹` be the map given by a simplicial map `s`
+(`TauCeti.simplicialManifoldMap`). It is `C¹` on every closed simplex with `n + 1` vertices, so it
+is locally Lipschitz, and its differential exists at every point of the open ones, which contain
+almost every point. So its outer distortion is
+
+    K_O(p) = max(1, K_p),   K_p = sup q_O(dp_y),
+
+the supremum being over the points `y` of the open simplices with `n + 1` vertices, and `p` is
+`max(1, K_p)`-quasiregular if `K_p` is finite. The inner distortion of a quasiregular `p` is given
+in the same way by the pointwise inner distortions.
+
+Suppose that `p` preserves orientations on the open simplices. Then `s` is non-degenerate, and the
+derivative of `p` within a closed simplex is invertible up to the boundary. As the closed simplex is
+compact, `q_O(dp)` is bounded on it. So `K_p` is finite, and `p` is quasiregular, if `K₁` has
+finitely many simplices with `n + 1` vertices, in particular if `M` is compact. For infinitely many
+simplices `K_p` can be infinite.
+
+The points of the open simplices with `n + 1` vertices are written as the points `y` such that
+`κ₁⁻¹ y` has `n + 1` nonzero barycentric coordinates, where `n = dim E` for the model space `E`.
+
+## Main results
+
+* `TauCeti.IsSmoothTriangulation.outerDistortion_simplicialManifoldMap`,
+  `TauCeti.IsSmoothTriangulation.innerDistortion_simplicialManifoldMap`: the distortions of a
+  simplicial map as suprema of pointwise distortions.
+* `TauCeti.IsSmoothTriangulation.isKQuasiregularMap_simplicialManifoldMap`: a simplicial map with
+  `K_p < ∞` is `max(1, K_p)`-quasiregular.
+* `TauCeti.IsOrientationPreservingSimplicialMap.iSup_outerDistortion_lt_top`: `K_p < ∞` for finitely
+  many top simplices.
+* `TauCeti.IsOrientationPreservingSimplicialMap.isQuasiregularMap`: an orientation-preserving
+  simplicial map of a compact manifold is quasiregular.
+
+## References
+
+* S. Heikkilä and P. Pankka, *De Rham algebras of closed quasiregularly elliptic manifolds
+  are Euclidean*, Appendix B, Proposition B.1.
+-/
+
+public section
+
+open Set Module Filter Bundle MeasureTheory TopologicalSpace AbstractSimplicialComplex
+open TauCeti.SetLike TauCeti.Manifold.Orientation
+open _root_.PreAbstractSimplicialComplex (SimplicialMap)
+open scoped ENNReal Manifold
+
+namespace TauCeti
+
+variable {α β : Type*} [DecidableEq β]
+  {K₁ : AbstractSimplicialComplex α} {K₂ : AbstractSimplicialComplex β}
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
+  {n : ℕ} [NeZero n] {oM : Manifold.Orientation I M (Fin n)}
+  {oN : Manifold.Orientation J N (Fin n)}
+  {κ₁ : Realization K₁ ≃ₜ M} {κ₂ : Realization K₂ ≃ₜ N}
+  {s : SimplicialMap K₁.toPreAbstractSimplicialComplex K₂.toPreAbstractSimplicialComplex}
+
+namespace IsSmoothTriangulation
+
+omit [FiniteDimensional ℝ F] [IsManifold J 1 N] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] in
+/-- A simplicial map of `C¹`-triangulated manifolds is locally Lipschitz in charts, whether or not
+it is non-degenerate. -/
+theorem contMDiffHolder_simplicialManifoldMap (h₁ : IsSmoothTriangulation I 1 κ₁)
+    (h₂ : IsSmoothTriangulation J 1 κ₂) :
+    ContMDiffHolder I J 0 1 (simplicialManifoldMap κ₁ κ₂ s) :=
+  h₁.contMDiffHolder_zero_one fun σ hσ ↦ h₁.contMDiffOn_simplicialManifoldMap (n := 1) h₂ σ hσ
+
+variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+
+/-- The outer distortion of a simplicial map `p` of `C¹`-triangulated oriented Riemannian manifolds
+is at most `C` exactly when `1 ≤ C` and `q_O(dp_y) ≤ C` at every point `y` of an open simplex with
+`dim M + 1` vertices. -/
+theorem outerDistortion_simplicialManifoldMap_le_iff (h₁ : IsSmoothTriangulation I 1 κ₁)
+    (h₂ : IsSmoothTriangulation J 1 κ₂) {C : ℝ≥0∞} :
+    oM.outerDistortion oN (simplicialManifoldMap κ₁ κ₂ s) ≤ C ↔
+      1 ≤ C ∧ ∀ y : M, (κ₁.symm y).val.support.card = finrank ℝ E + 1 →
+        letI := oM.fact_finrank_tangentSpace y
+        letI := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
+        (oM.orientationAt y).outerDistortion
+          (oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y))
+          (mfderiv I J (simplicialManifoldMap κ₁ κ₂ s) y).toLinearMap ≤ C :=
+  (h₁.contMDiffHolder_simplicialManifoldMap h₂).outerDistortion_le_iff
+    (U := ⟨_, isOpen_setOf_card_support_symm_eq I κ₁⟩) h₁.ae_card_support_eq
+    (contMDiffOn_setOf_card_support_symm_eq κ₁ fun σ hσ ↦
+      h₁.contMDiffOn_simplicialManifoldMap (n := 1) h₂ σ hσ)
+
+/-- **The outer distortion of a simplicial map.** For a simplicial map `p` of `C¹`-triangulated
+oriented Riemannian manifolds, `K_O(p) = max(1, sup q_O(dp_y))`, the supremum being over the points
+`y` of the open simplices with `dim M + 1` vertices. -/
+theorem outerDistortion_simplicialManifoldMap (h₁ : IsSmoothTriangulation I 1 κ₁)
+    (h₂ : IsSmoothTriangulation J 1 κ₂) :
+    oM.outerDistortion oN (simplicialManifoldMap κ₁ κ₂ s) =
+      max 1 (⨆ (y : M) (_ : (κ₁.symm y).val.support.card = finrank ℝ E + 1),
+        letI := oM.fact_finrank_tangentSpace y
+        letI := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
+        (oM.orientationAt y).outerDistortion
+          (oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y))
+          (mfderiv I J (simplicialManifoldMap κ₁ κ₂ s) y).toLinearMap) :=
+  eq_of_forall_ge_iff fun C ↦ by
+    rw [h₁.outerDistortion_simplicialManifoldMap_le_iff h₂, max_le_iff, iSup₂_le_iff]
+
+/-- **Simplicial maps of bounded pointwise distortion are quasiregular.** If the supremum `K_p` of
+the pointwise outer distortions of a simplicial map `p` over the points of the open simplices with
+`dim M + 1` vertices is finite, then `p` is `max(1, K_p)`-quasiregular. -/
+theorem isKQuasiregularMap_simplicialManifoldMap (h₁ : IsSmoothTriangulation I 1 κ₁)
+    (h₂ : IsSmoothTriangulation J 1 κ₂)
+    (hK : (⨆ (y : M) (_ : (κ₁.symm y).val.support.card = finrank ℝ E + 1),
+      letI := oM.fact_finrank_tangentSpace y
+      letI := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
+      (oM.orientationAt y).outerDistortion
+        (oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y))
+        (mfderiv I J (simplicialManifoldMap κ₁ κ₂ s) y).toLinearMap) < ⊤) :
+    IsKQuasiregularMap oM oN
+      (max 1 (⨆ (y : M) (_ : (κ₁.symm y).val.support.card = finrank ℝ E + 1),
+        letI := oM.fact_finrank_tangentSpace y
+        letI := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
+        (oM.orientationAt y).outerDistortion
+          (oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y))
+          (mfderiv I J (simplicialManifoldMap κ₁ κ₂ s) y).toLinearMap).toReal)
+      (simplicialManifoldMap κ₁ κ₂ s) := by
+  rw [isKQuasiregularMap_iff_outerDistortion_le_ofReal,
+    h₁.outerDistortion_simplicialManifoldMap h₂, ENNReal.ofReal_max, ENNReal.ofReal_one,
+    ENNReal.ofReal_toReal hK.ne]
+
+/-- **The inner distortion of a simplicial map.** For a quasiregular simplicial map `p` of
+`C¹`-triangulated oriented Riemannian manifolds, `K_I(p) = max(1, sup q_I(dp_y))`, the supremum
+being over the points `y` of the open simplices with `dim M + 1` vertices. -/
+theorem innerDistortion_simplicialManifoldMap (h₁ : IsSmoothTriangulation I 1 κ₁)
+    (h₂ : IsSmoothTriangulation J 1 κ₂)
+    (hp : IsQuasiregularMap oM oN (simplicialManifoldMap κ₁ κ₂ s)) :
+    oM.innerDistortion oN (simplicialManifoldMap κ₁ κ₂ s) =
+      max 1 (⨆ (y : M) (_ : (κ₁.symm y).val.support.card = finrank ℝ E + 1),
+        letI := oM.fact_finrank_tangentSpace y
+        letI := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
+        ENNReal.ofReal ((oM.orientationAt y).innerDistortion
+          (oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y))
+          (mfderiv I J (simplicialManifoldMap κ₁ κ₂ s) y).toLinearMap)) :=
+  (h₁.contMDiffHolder_simplicialManifoldMap h₂).innerDistortion_eq_max_one_iSup
+    (U := ⟨_, isOpen_setOf_card_support_symm_eq I κ₁⟩) h₁.ae_card_support_eq
+    (contMDiffOn_setOf_card_support_symm_eq κ₁ fun σ hσ ↦
+      h₁.contMDiffOn_simplicialManifoldMap (n := 1) h₂ σ hσ) hp
+
+end IsSmoothTriangulation
+
+namespace IsOrientationPreservingSimplicialMap
+
+/-- On an open simplex with `dim M + 1` vertices, the pointwise outer distortion of an
+orientation-preserving simplicial map is bounded. -/
+private theorem exists_outerDistortion_le (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s)
+    (h₁ : IsSmoothTriangulation I 1 κ₁) (h₂ : IsSmoothTriangulation J 1 κ₂) (σ : Face K₁)
+    (hcard : σ.val.card = finrank ℝ E + 1) :
+    ∃ C : ℝ, ∀ y : M, (κ₁.symm y).val.support = σ.val →
+      letI := oM.fact_finrank_tangentSpace y
+      letI := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
+      (oM.orientationAt y).outerDistortion
+        (oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y))
+        (mfderiv I J (simplicialManifoldMap κ₁ κ₂ s) y).toLinearMap ≤ ENNReal.ofReal C := by
+  -- The derivative within the compact set `κ₁(σ)` is injective up to the boundary.
+  obtain ⟨a, ha, b, hab⟩ :=
+    (h₁.contMDiffOn_simplicialManifoldMap (n := 1) h₂ (s := s) σ hcard
+      ).exists_mul_norm_le_norm_mfderivWithin_le
+      (h₁.uniqueMDiffOn_image_range_faceInclusion σ hcard)
+      ((isCompact_range (continuous_faceInclusion K₁ σ)).image κ₁.continuous) fun y hy ↦
+        ((h₁.isInvertible_mfderivWithin_simplicialManifoldMap_iff h₂
+          (oM.card_eq.symm.trans oN.card_eq) σ hcard hy).2 (h.injOn h₁ h₂ σ hcard)).injective
+  refine ⟨(|b| / a) ^ (n - 1), fun y hy ↦ ?_⟩
+  let := oM.fact_finrank_tangentSpace y
+  let := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
+  have hyσ : y ∈ κ₁ '' {x : Realization K₁ | x.val.support = σ.val} :=
+    ⟨κ₁.symm y, hy, κ₁.apply_symm_apply y⟩
+  have hnhds := image_range_faceInclusion_mem_nhds I κ₁ σ hcard hyσ
+  have hJ := h.orientedJacobian_mfderivWithin_pos h₁ h₂ σ hcard (mem_of_mem_nhds hnhds)
+  have hbd := hab y (mem_of_mem_nhds hnhds)
+  rw [mfderivWithin_of_mem_nhds hnhds] at hJ hbd
+  have : Nontrivial (TangentSpace I y) := Module.nontrivial_of_finrank_pos (R := ℝ)
+    ((Fact.out : finrank ℝ (TangentSpace I y) = n) ▸ NeZero.pos n)
+  refine (_root_.Orientation.outerDistortion_le_ofReal_norm_div_minimalStretch_pow _ _ hJ).trans
+    (ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (div_nonneg (norm_nonneg _)
+      (LinearMap.minimalStretch_nonneg _)) (div_le_div₀ (abs_nonneg b) ?_ ha ?_) _))
+  · exact ContinuousLinearMap.opNorm_le_bound _ (abs_nonneg b) fun v ↦
+      (hbd v).2.trans (mul_le_mul_of_nonneg_right (le_abs_self b) (norm_nonneg v))
+  · exact (LinearMap.le_minimalStretch_iff _).2 fun v ↦ (hbd v).1
+
+/-- **Orientation-preserving simplicial maps with finitely many top simplices have bounded pointwise
+distortion.** Let `p` be an orientation-preserving simplicial map of `C¹`-triangulated oriented
+Riemannian manifolds. If `K₁` has finitely many faces with `dim M + 1` vertices, then the supremum
+of `q_O(dp_y)` over the points `y` of their open simplices is finite. -/
+theorem iSup_outerDistortion_lt_top (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s)
+    (h₁ : IsSmoothTriangulation I 1 κ₁) (h₂ : IsSmoothTriangulation J 1 κ₂)
+    (hfin : {σ : Finset α | σ ∈ K₁ ∧ σ.card = finrank ℝ E + 1}.Finite) :
+    (⨆ (y : M) (_ : (κ₁.symm y).val.support.card = finrank ℝ E + 1),
+      letI := oM.fact_finrank_tangentSpace y
+      letI := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
+      (oM.orientationAt y).outerDistortion
+        (oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y))
+        (mfderiv I J (simplicialManifoldMap κ₁ κ₂ s) y).toLinearMap) < ⊤ := by
+  let := hfin.fintype
+  choose C hC using fun σ : {σ : Finset α | σ ∈ K₁ ∧ σ.card = finrank ℝ E + 1} ↦
+    h.exists_outerDistortion_le h₁ h₂ ⟨σ.val, σ.property.1⟩ σ.property.2
+  refine (iSup₂_le fun y hy ↦ ?_).trans_lt
+    (ENNReal.sum_lt_top.2 fun σ (_ : σ ∈ Finset.univ) ↦ ENNReal.ofReal_lt_top (r := C σ))
+  exact (hC ⟨_, support_mem K₁ (κ₁.symm y), hy⟩ y rfl).trans
+    (Finset.single_le_sum (f := fun σ ↦ ENNReal.ofReal (C σ)) (fun _ _ ↦ zero_le)
+      (Finset.mem_univ _))
+
+omit [NeZero n] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] in
+/-- The pointwise outer distortions of an orientation-preserving simplicial map of a nonempty
+manifold have supremum at least one over the points of the open simplices with `dim M + 1`
+vertices. -/
+theorem one_le_iSup_outerDistortion [Nonempty M]
+    (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s) :
+    1 ≤ ⨆ (y : M) (_ : (κ₁.symm y).val.support.card = finrank ℝ E + 1),
+      letI := oM.fact_finrank_tangentSpace y
+      letI := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
+      (oM.orientationAt y).outerDistortion
+        (oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y))
+        (mfderiv I J (simplicialManifoldMap κ₁ κ₂ s) y).toLinearMap := by
+  obtain ⟨σ, hcard, -⟩ :=
+    exists_card_eq_and_mem_image_range_faceInclusion I κ₁ (Classical.arbitrary M)
+  obtain ⟨x, hx⟩ := exists_support_eq σ.property
+  let := oM.fact_finrank_tangentSpace (κ₁ x)
+  let := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s (κ₁ x))
+  refine le_iSup₂_of_le (κ₁ x) (by rw [κ₁.symm_apply_apply, hx, hcard]) ?_
+  exact _root_.Orientation.one_le_outerDistortion _ _
+    (isOrientationPreservingAt_iff_orientedJacobian_pos.1
+      (isOrientationPreservingSimplicialMap_iff.1 h σ hcard _ ⟨x, hx, rfl⟩))
+
+variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+
+/-- **Orientation-preserving simplicial maps with finitely many top simplices are quasiregular.**
+The constant can be taken to be `max(1, K_p)`, by
+`TauCeti.IsSmoothTriangulation.isKQuasiregularMap_simplicialManifoldMap`. -/
+theorem isQuasiregularMap_of_finite (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s)
+    (h₁ : IsSmoothTriangulation I 1 κ₁) (h₂ : IsSmoothTriangulation J 1 κ₂)
+    (hfin : {σ : Finset α | σ ∈ K₁ ∧ σ.card = finrank ℝ E + 1}.Finite) :
+    IsQuasiregularMap oM oN (simplicialManifoldMap κ₁ κ₂ s) :=
+  (h₁.isKQuasiregularMap_simplicialManifoldMap h₂
+    (h.iSup_outerDistortion_lt_top h₁ h₂ hfin)).isQuasiregularMap
+
+/-- **Orientation-preserving simplicial maps of compact manifolds are quasiregular.** -/
+theorem isQuasiregularMap [CompactSpace M]
+    (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s) (h₁ : IsSmoothTriangulation I 1 κ₁)
+    (h₂ : IsSmoothTriangulation J 1 κ₂) :
+    IsQuasiregularMap oM oN (simplicialManifoldMap κ₁ κ₂ s) :=
+  have : CompactSpace (Realization K₁) := κ₁.symm.compactSpace
+  have : Finite α := K₁.compactSpace_realization_iff_finite.1 inferInstance
+  h.isQuasiregularMap_of_finite h₁ h₂ (Set.toFinite _)
+
+end IsOrientationPreservingSimplicialMap
+
+end TauCeti
