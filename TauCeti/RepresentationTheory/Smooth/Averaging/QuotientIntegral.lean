@@ -175,7 +175,7 @@ private theorem map_averageOver_eq_smul (hev : ∀ (h : H) f, ev (ρ h f) = σ h
       (Ring.inverse ((U.toSubgroup.subgroupOf U'.toSubgroup).index : A) *
         (U.toSubgroup.subgroupOf U'.toSubgroup).relIndex
           ((H.subgroupOf N).subgroupOf U'.toSubgroup)) • φ (ev (averageOver ρ U hU f)) := by
-  rw [← averageOver_averageOver_of_le ρ hU hU' f hUU']
+  rw [← averageOver_averageOver_of_ge ρ hU hU' f hUU']
   set g := averageOver ρ U hU f
   have hg : IsSupportedOver ρ H ev U g := hfU.averageOver hU
   have hop : IsOpen (U.toSubgroup.subgroupOf U'.toSubgroup : Set U'.toSubgroup) :=

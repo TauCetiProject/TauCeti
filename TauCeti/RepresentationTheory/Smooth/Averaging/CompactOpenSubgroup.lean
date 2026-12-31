@@ -28,7 +28,7 @@ of `U`.
 * `Representation.averageOver_def`: `e_U` is the averaging projector of the restriction of `ρ`.
 * `Representation.apply_averageOver_apply`, `Representation.averageOver_apply_apply`: `e_U` absorbs
   the action of `U` on both sides.
-* `Representation.averageOver_averageOver_of_le`, `Representation.averageOver_averageOver_of_ge`:
+* `Representation.averageOver_averageOver_of_ge`, `Representation.averageOver_averageOver_of_le`:
   `e_{U'} e_U = e_U e_{U'} = e_{U'}` for `U ≤ U'`.
 * `Representation.averageOver_normalizerConj_smul`: `e_{g U g⁻¹} ρ(g) = ρ(g) e_U` for `g` in the
   normalizer of `N`.
@@ -80,15 +80,15 @@ theorem averageOver_of_forall_apply_eq {f : E} (h : ∀ u ∈ U, ρ (u : N) f = 
 
 /-- **Nested averages** over compact open subgroups `U ≤ U'`: `e_{U'} ∘ e_U = e_{U'}`. -/
 @[simp]
-theorem averageOver_averageOver_of_le (h : U ≤ U') :
+theorem averageOver_averageOver_of_ge (h : U ≤ U') :
     averageOver ρ U' hU' (averageOver ρ U hU f) = averageOver ρ U' hU' f :=
-  smoothAverage_smoothAverage_of_le (ρ.comp N.subtype) h hU hU' f
+  smoothAverage_smoothAverage_of_ge (ρ.comp N.subtype) h hU hU' f
 
 /-- **Nested averages** over compact open subgroups `U ≤ U'`: `e_U ∘ e_{U'} = e_{U'}`. -/
 @[simp]
-theorem averageOver_averageOver_of_ge (h : U ≤ U') :
+theorem averageOver_averageOver_of_le (h : U ≤ U') :
     averageOver ρ U hU (averageOver ρ U' hU' f) = averageOver ρ U' hU' f :=
-  smoothAverage_smoothAverage_of_ge (ρ.comp N.subtype) h hU hU' f
+  smoothAverage_smoothAverage_of_le (ρ.comp N.subtype) h hU hU' f
 
 /-- A linear map that vanishes on the `U`-orbit of `f` vanishes at the average of `f`. -/
 theorem map_averageOver_eq_zero {W : Type*} [AddCommMonoid W] [Module A W] (φ : E →ₗ[A] W)

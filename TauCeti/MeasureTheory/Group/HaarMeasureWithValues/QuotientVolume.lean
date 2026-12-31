@@ -37,7 +37,7 @@ multiplies all these volumes by the value at `h` of a character of `H`.
   `(H ∩ N) U`, for `U` in a fixed compact open subgroup.
 * `TauCeti.HaarMeasureWithValues.quotientVolume_normalizerConj_smul`: conjugation by `h ∈ H` scales
   the volumes by `relConjModulus`.
-* `TauCeti.HaarMeasureWithValues.relConjModulus_apply_eq_one`,
+* `TauCeti.HaarMeasureWithValues.relConjModulus_apply_eq_one_of_mem`,
   `TauCeti.HaarMeasureWithValues.subgroupOf_le_ker_relConjModulus`,
   `TauCeti.HaarMeasureWithValues.relConjModulus_eq_one`: the character is trivial on the elements of
   `H ∩ N` that lie in a compact open subgroup of `N`, hence on `H ∩ N` if these subgroups cover `N`,
@@ -284,7 +284,7 @@ theorem quotientVolume_normalizerConj_smul (h : H) {U : CompactOpenSubgroup N}
 
 /-- The relative conjugation modulus is trivial on the elements of `H ∩ N` that lie in a compact
 open subgroup of `N`. The pro-order of that subgroup need not be invertible. -/
-theorem relConjModulus_apply_eq_one {U : CompactOpenSubgroup N} {h : H} (hh : (h : G) ∈ N)
+theorem relConjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {h : H} (hh : (h : G) ∈ N)
     (hhU : ⟨h, hh⟩ ∈ U) : relConjModulus hHN hH h₀ h = 1 := by
   rw [relConjModulus, _root_.mul_apply, _root_.inv_apply,
     conjModulus_apply_eq_one_of_mem _ U₀.isCompact h₀ hh hhU,
@@ -297,7 +297,7 @@ open subgroup of `N`. -/
 theorem subgroupOf_le_ker_relConjModulus (hN : ∀ n : N, ∃ U : CompactOpenSubgroup N, n ∈ U) :
     N.subgroupOf H ≤ (relConjModulus hHN hH h₀).ker := fun h hh ↦
   let ⟨_, hU⟩ := hN ⟨h, Subgroup.mem_subgroupOf.1 hh⟩
-  relConjModulus_apply_eq_one hHN hH h₀ _ hU
+  relConjModulus_apply_eq_one_of_mem hHN hH h₀ _ hU
 
 /-- If `N ≤ H`, the space `(H ∩ N) \ N` is a point and the relative conjugation modulus is
 trivial. -/

@@ -77,8 +77,8 @@ Bernstein's notes onto `V^U`.
   compact groups for which `σ.comp ψ` is smooth, for instance a continuous one
   (`Representation.smoothAverage_smoothAverage_comp_hom`,
   `Representation.smoothAverage_comp_hom_smoothAverage`), and for compact subgroups `C ≤ C'` of any
-  group (`Representation.smoothAverage_smoothAverage_of_le`,
-  `Representation.smoothAverage_smoothAverage_of_ge`).
+  group (`Representation.smoothAverage_smoothAverage_of_ge`,
+  `Representation.smoothAverage_smoothAverage_of_le`).
 * `Representation.smoothAverage_eq_averageMap`: for a finite group of invertible order (with any
   topology for which `σ` is smooth), `e_K` is Mathlib's `Representation.averageMap`.
 * `Representation.smoothAverage_apply_comm_of_mem_normalizer`,
@@ -484,7 +484,7 @@ include h
 
 /-- **Nested averages** over compact subgroups `C ≤ C'` of any group: `e_{C'} ∘ e_C = e_{C'}`. -/
 @[simp]
-theorem smoothAverage_smoothAverage_of_le :
+theorem smoothAverage_smoothAverage_of_ge :
     smoothAverage (σ.comp C'.subtype) hC' (smoothAverage (σ.comp C.subtype) hC v) =
       smoothAverage (σ.comp C'.subtype) hC' v :=
   have : IsSmooth ((σ.comp C'.subtype).comp (Subgroup.inclusion h)) :=
@@ -495,12 +495,12 @@ theorem smoothAverage_smoothAverage_of_le :
 
 /-- **Nested averages** over compact subgroups `C ≤ C'` of any group: `e_C ∘ e_{C'} = e_{C'}`. -/
 @[simp]
-theorem smoothAverage_smoothAverage_of_ge :
+theorem smoothAverage_smoothAverage_of_le :
     smoothAverage (σ.comp C.subtype) hC (smoothAverage (σ.comp C'.subtype) hC' v) =
       smoothAverage (σ.comp C'.subtype) hC' v :=
   have : IsSmooth ((σ.comp C'.subtype).comp (Subgroup.inclusion h)) :=
     IsSmooth.comp (continuous_inclusion h)
-  -- by definition the restriction to `C`, as in `smoothAverage_smoothAverage_of_le`
+  -- by definition the restriction to `C`, as in `smoothAverage_smoothAverage_of_ge`
   smoothAverage_comp_hom_smoothAverage (σ.comp C'.subtype) hC' (Subgroup.inclusion h) hC v
 
 end OfLE

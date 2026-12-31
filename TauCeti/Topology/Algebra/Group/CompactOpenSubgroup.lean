@@ -212,7 +212,7 @@ theorem mem_comap {f : G' →* G} {hf : IsProperMap f} {x : G'} :
     x ∈ U.comap f hf ↔ f x ∈ U :=
   Iff.rfl
 
-@[to_additive (attr := simp)]
+@[to_additive]
 theorem toSubgroup_comap (f : G' →* G) (hf : IsProperMap f) :
     (U.comap f hf).toSubgroup = U.toSubgroup.comap f :=
   (rfl)

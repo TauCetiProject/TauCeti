@@ -167,8 +167,12 @@ variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] [Semiring A] {U�
 
 /-- **Comparison with the rational modulus.** If the rational modulus of `φ` is `n / m`, then the
 modulus with coefficients satisfies `mod_A(φ) m = n`. -/
-theorem autModulus_mul_natCast {φ : ContinuousAut G} {m n : ℕ} (hm : m ≠ 0)
+theorem autModulus_mul_natCast {φ : ContinuousAut G} {m n : ℕ}
     (hφ : ContinuousAut.modulus G φ = n / m) : (autModulus A hU₀ h φ : A) * m = n := by
+  -- the rational modulus is positive, so `m` is not zero
+  have hm : m ≠ 0 := by
+    rintro rfl
+    exact (ContinuousAut.modulus_apply_pos φ).ne' (by rw [hφ, Nat.cast_zero, div_zero])
   let U : CompactOpenSubgroup G := ⟨U₀, hU₀⟩
   have hcomm := Subgroup.Commensurable.of_isCompact_of_isOpen (φ • U).isCompact (φ • U).isOpen
     U.isCompact U.isOpen
@@ -192,20 +196,20 @@ theorem autModulus_mul_natCast {φ : ContinuousAut G} {m n : ℕ} (hm : m ≠ 0)
 /-- An automorphism with rational modulus `1` has modulus `1` with any coefficients. -/
 theorem autModulus_apply_eq_one {φ : ContinuousAut G} (hφ : ContinuousAut.modulus G φ = 1) :
     autModulus A hU₀ h φ = 1 :=
-  Units.ext <| by simpa using autModulus_mul_natCast hU₀ h (m := 1) (n := 1) one_ne_zero (by simpa)
+  Units.ext <| by simpa using autModulus_mul_natCast hU₀ h (m := 1) (n := 1) (by simpa)
 
-/-- If the rational modulus of `φ` is `q ^ k` for a natural number `q > 0` whose image in `A` is the
+/-- If the rational modulus of `φ` is `q ^ k` for a natural number `q` whose image in `A` is the
 unit `u`, then the modulus with coefficients is `u ^ k`. -/
-theorem autModulus_apply_eq_zpow {φ : ContinuousAut G} {q : ℕ} (hq : q ≠ 0) {u : Aˣ}
+theorem autModulus_apply_eq_zpow {φ : ContinuousAut G} {q : ℕ} {u : Aˣ}
     (hu : (u : A) = q) {k : ℤ} (hφ : ContinuousAut.modulus G φ = (q : ℚ≥0) ^ k) :
     autModulus A hU₀ h φ = u ^ k := by
   obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
   · refine Units.ext ?_
-    simpa [hu] using autModulus_mul_natCast hU₀ h (m := 1) (n := q ^ n) one_ne_zero (by simpa)
+    simpa [hu] using autModulus_mul_natCast hU₀ h (m := 1) (n := q ^ n) (by simpa)
   · rw [zpow_neg, eq_inv_iff_mul_eq_one]
     refine Units.ext ?_
     simpa [hu] using
-      autModulus_mul_natCast hU₀ h (m := q ^ n) (n := 1) (pow_ne_zero n hq) (by simpa using hφ)
+      autModulus_mul_natCast hU₀ h (m := q ^ n) (n := 1) (by simpa using hφ)
 
 end Rational
 
@@ -278,7 +282,7 @@ theorem conjModulus_eq_modulusChar {q : ℕ} (hq : 1 < q)
   MonoidHom.ext fun p ↦ by
     obtain ⟨k, hk⟩ := hN p
     rw [Subgroup.modulusChar_apply_of_conjModulus_eq hP hq hN u hk, conjModulus_apply]
-    exact autModulus_apply_eq_zpow hU₀ h (by omega) hu (by rwa [← Subgroup.conjModulus_apply])
+    exact autModulus_apply_eq_zpow hU₀ h hu (by rwa [← Subgroup.conjModulus_apply])
 
 end Conj
 
