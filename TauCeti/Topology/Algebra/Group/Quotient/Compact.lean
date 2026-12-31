@@ -21,10 +21,10 @@ import TauCeti.Topology.LocallyConstant.Compact
 The open-map lifting lemmas give `QuotientGroup.exists_isCompact_subset_image_mk` for compact
 subsets of coset spaces, and `QuotientGroup.exists_isCompact_image_mk_eq` gives exact compact lifts
 when the coset space is Hausdorff. Conversely, if `C` is compact, every subset of `C * H` has
-relatively compact image in `G ⧸ H` (`IsCompact.closure_image_mk_of_subset_mul`).
-These results have additive versions. If `K` is a compact open subgroup, a set has relatively
-compact image in `G ⧸ H` exactly when it meets only finitely many double cosets `K g H`
-(`OpenSubgroup.isCompact_closure_image_mk_iff_finite`).
+relatively compact image in `G ⧸ H` (`IsCompact.closure_image_mk_of_subset_mul`), if this space is
+preregular, for instance if `G` is a topological group. These results have additive versions. If `K`
+is an open subgroup, a set with relatively compact image in `G ⧸ H` meets only finitely many double
+cosets `K g H` (`OpenSubgroup.finite_image_doubleCosetMk`).
 
 For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
 (`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
@@ -79,39 +79,34 @@ theorem exists_isCompact_image_mk_eq {G : Type*} [Group G] [TopologicalSpace G]
   exact isOpenMap_coe.exists_isCompact_image_eq continuous_mk hK hKc hKr
 
 /-- A subset of `C * H`, where `C` is compact and `H` is a subgroup, has relatively compact image in
-`G ⧸ H`. -/
+`G ⧸ H`, if `G ⧸ H` is preregular (`R1Space`). This holds for every topological group `G`. -/
 @[to_additive /-- A subset of `C + H`, where `C` is compact and `H` is an additive subgroup, has
-relatively compact image in `G ⧸ H`. -/]
+relatively compact image in `G ⧸ H`, if `G ⧸ H` is preregular (`R1Space`). This holds for every
+additive topological group `G`. -/]
 theorem _root_.IsCompact.closure_image_mk_of_subset_mul {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {H : Subgroup G} {S C : Set G} (hC : IsCompact C)
+    {H : Subgroup G} [R1Space (G ⧸ H)] {S C : Set G} (hC : IsCompact C)
     (hS : S ⊆ C * (H : Set G)) : IsCompact (closure ((mk : G → G ⧸ H) '' S)) := by
   refine (hC.image continuous_mk).closure_of_subset ?_
   rintro _ ⟨g, hg, rfl⟩
   obtain ⟨c, hc, h, hh, rfl⟩ := hS hg
   exact ⟨c, hc, (mk_mul_of_mem c hh).symm⟩
 
-/-- **Relative compactness in a coset space by counting double cosets.** Let `K` be a compact open
-subgroup and `H` a subgroup of `G`. The image of a set `S` in `G ⧸ H` is relatively compact if and
-only if `S` meets only finitely many double cosets `K g H`. -/
-theorem _root_.OpenSubgroup.isCompact_closure_image_mk_iff_finite {G : Type*} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] {H : Subgroup G} (K : OpenSubgroup G)
-    (hK : IsCompact (K : Set G)) {S : Set G} :
-    IsCompact (closure ((mk : G → G ⧸ H) '' S)) ↔
-      (DoubleCoset.mk (K : Subgroup G) H '' S).Finite := by
-  have : LocallyCompactSpace G := hK.locallyCompactSpace_of_mem_nhds_of_group K.mem_nhds_one
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨C, hC, hSC⟩ := exists_isCompact_subset_image_mk h
-    have hloc : IsLocallyConstant (DoubleCoset.mk (K : Subgroup G) H) :=
-      K.isLocallyConstant_of_forall_mul_eq fun u hu g ↦ DoubleCoset.mk_mem_mul ⟨u, hu⟩ g
-    refine (hloc.finite_image_of_isCompact hC).subset ?_
-    rintro _ ⟨g, hg, rfl⟩
-    obtain ⟨c, hc, hcg⟩ := hSC (subset_closure (mem_image_of_mem _ hg))
-    exact ⟨c, hc, DoubleCoset.eq.2 ⟨1, one_mem _, c⁻¹ * g, QuotientGroup.eq.1 hcg, by simp⟩⟩
-  · -- `S` lies in `K R H`, where `R` is a finite set of representatives of the double cosets.
-    refine (hK.mul (h.image Quotient.out).isCompact).closure_image_mk_of_subset_mul fun g hg ↦ ?_
-    obtain ⟨k, hk, n, hn, hkn⟩ := DoubleCoset.eq.1
-      (DoubleCoset.out_eq' (DoubleCoset.mk (K : Subgroup G) H g))
-    exact hkn ▸ mul_mem_mul (mul_mem_mul hk (mem_image_of_mem _ (mem_image_of_mem _ hg))) hn
+/-- Let `K` be an open subgroup and `H` a subgroup of `G`. A set with relatively compact image in
+`G ⧸ H` meets only finitely many double cosets `K g H`. -/
+theorem _root_.OpenSubgroup.finite_image_doubleCosetMk {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {H : Subgroup G} (K : OpenSubgroup G) {S : Set G}
+    (hS : IsCompact (closure ((mk : G → G ⧸ H) '' S))) :
+    (DoubleCoset.mk (K : Subgroup G) H '' S).Finite := by
+  -- The double coset of `g` depends only on `g H`, and is locally constant on `G ⧸ H`.
+  have hloc : IsLocallyConstant
+      (DoubleCoset.relPosition ((1 : G) : G ⧸ (K : Subgroup G)) : G ⧸ H → _) := fun s ↦ by
+    refine (isQuotientMap_mk H).isOpen_preimage.1 ?_
+    exact K.isLocallyConstant_of_forall_mul_eq
+      (f := DoubleCoset.relPosition ((1 : G) : G ⧸ (K : Subgroup G)) ∘ (mk : G → G ⧸ H))
+      (fun u hu g ↦ by simpa using DoubleCoset.mk_mem_mul ⟨u, hu⟩ g) s
+  refine (hloc.finite_image_of_isCompact hS).subset ?_
+  rintro _ ⟨g, hg, rfl⟩
+  exact ⟨g, subset_closure (mem_image_of_mem _ hg), by simp⟩
 
 /-- In a compact group, the image of a closed subgroup in the quotient by a closed normal subgroup
 is closed, because the projection is a closed map. -/

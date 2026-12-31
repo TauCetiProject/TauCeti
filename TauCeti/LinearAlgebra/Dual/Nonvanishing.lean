@@ -21,9 +21,18 @@ linear form is nonzero at infinitely many of its members. No finiteness of the d
 * `Module.Dual.finite_of_forall_finite_setOf_apply_ne_zero`: a family of nonzero vectors is finite
   if every linear form is nonzero at only finitely many of its members.
 
-This is used to show that the averaged orbit of a vector of a compact representation is finite
-(`Representation.HasCompactMatrixCoefficients.finite_range_smoothAverage`), and for the analogous
+This is used to show that the orbit of a vector of a compact representation has finite image in the
+coinvariants of each open subgroup
+(`Representation.HasCompactMatrixCoefficients.finite_range_coinvariantsMk`), and for the analogous
 statement modulo the centre.
+
+## References
+
+The proof is generalized from the original Tau Ceti proofs of
+`Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage` (a linear form
+equal to `1` on a maximal independent set of values) and
+`Representation.HasCompactMatrixCoefficients.hasCompactSupport_smoothAverage` (the finitely many
+coordinates on the span), which now use it.
 -/
 
 public section

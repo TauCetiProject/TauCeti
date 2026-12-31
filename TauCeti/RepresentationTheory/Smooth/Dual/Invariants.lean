@@ -64,6 +64,15 @@ theorem mem_smoothVectors_dual_iff_exists_openSubgroup_coinvariantsKer_le {l : D
     ← dualAnnihilator_coinvariantsKer, Submodule.mem_dualAnnihilator, IsMemLE.le_iff_mem_imp_mem,
     LinearMap.mem_ker]
 
+omit [IsSmooth ρ] in
+/-- For an open subgroup `K`, every linear form on the coinvariants `V_K` induces a smooth linear
+form on `V`. -/
+theorem comp_coinvariantsMk_mem_smoothVectors_dual (K : OpenSubgroup G)
+    (l : Dual A (Coinvariants (ρ.comp K.toSubgroup.subtype))) :
+    l ∘ₗ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) ∈ ρ.dual.smoothVectors :=
+  ρ.mem_smoothVectors_dual_iff_exists_openSubgroup_coinvariantsKer_le.2
+    ⟨K, (Coinvariants.ker_mk _).ge.trans (LinearMap.ker_le_ker_comp _ l)⟩
+
 /-- If some compact open subgroup `U₀` has invertible pro-order, then every smooth functional `l`
 factors through an average: `l ∘ e_K = l` for some compact open subgroup `K` of invertible
 pro-order. -/

@@ -67,7 +67,7 @@ submonoid; see the examples file for `diag(1, ϖ)`.
 
 * `TauCeti.blockCocharacter_add`, `TauCeti.blockCocharacter_neg`: evaluation at `ϖ` sends sums of
   cocharacters to products.
-* `TauCeti.exists_finite_forall_blockCocharacter_mem_mul_center`: for one-element blocks, the
+* `TauCeti.exists_finite_forall_blockCocharacter_mem_mul_center`: for blocks indexed by `Fin n`, the
   positive cocharacters from which no `k`-fold fundamental cocharacter `(1, …, 1, 0, …, 0)` can be
   split off have finitely many values modulo the centre.
 * `TauCeti.det_blockCocharacter`: the determinant of `ν_a(ϖ)` is `ϖ ^ ∑ i, a (b i)`.
@@ -186,17 +186,19 @@ theorem blockCocharacter_const (ϖ : Lˣ) (c : ℤ) :
   diagGL_const _
 
 open scoped Pointwise in
-/-- Let `ωᵢ = (1, …, 1, 0, …, 0)`, with `i` entries `1`, be the fundamental cocharacters. The values
-at `ϖ` of the antitone cocharacters `a` for which no `a - k • ωᵢ` with `i ≠ 0` is antitone lie in
-the product of a finite set and the centre. -/
-theorem exists_finite_forall_blockCocharacter_mem_mul_center {n : ℕ} (ϖ : Lˣ) (k : ℕ) :
-    ∃ S : Set (GL (Fin n) L), S.Finite ∧ ∀ a : Fin n → ℤ, Antitone a →
+/-- Let `b` be a ranking of the rows by `Fin n`, and let `ωᵢ = (1, …, 1, 0, …, 0)`, with `i` entries
+`1`, be the fundamental cocharacters. The values at `ϖ` of the antitone cocharacters `a` for which
+no `a - k • ωᵢ` with `i ≠ 0` is antitone lie in the product of a finite set and the centre. -/
+theorem exists_finite_forall_blockCocharacter_mem_mul_center {n : ℕ} (b : I → Fin n) (ϖ : Lˣ)
+    (k : ℕ) :
+    ∃ S : Set (GL I L), S.Finite ∧ ∀ a : Fin n → ℤ, Antitone a →
       (∀ i : Fin n, 0 < (i : ℕ) → ¬ Antitone (a - k • (Set.Iio i).indicator 1)) →
-        blockCocharacter id ϖ a ∈ S * (Subgroup.center (GL (Fin n) L) : Set (GL (Fin n) L)) := by
+        blockCocharacter b ϖ a ∈ S * (Subgroup.center (GL I L) : Set (GL I L)) := by
   obtain _ | n := n
-  · exact ⟨univ, finite_univ, fun a _ _ ↦ ⟨_, mem_univ _, 1, one_mem _, mul_one _⟩⟩
+  · have := Function.isEmpty b
+    exact ⟨{1}, finite_singleton 1, fun a _ _ ↦ ⟨1, rfl, 1, one_mem _, Subsingleton.elim _ _⟩⟩
   -- Up to its last entry, such an `a` takes values between `0` and `n * k`.
-  refine ⟨blockCocharacter id ϖ '' univ.pi fun _ ↦ Icc (0 : ℤ) (n • k),
+  refine ⟨blockCocharacter b ϖ '' univ.pi fun _ ↦ Icc (0 : ℤ) (n • k),
     (Finite.pi fun _ ↦ finite_Icc _ _).image _, fun a ha h ↦ ?_⟩
   have hle : a 0 - a (Fin.last n) ≤ n • (k : ℤ) := not_lt.1 fun hlt ↦ by
     obtain ⟨i, hi⟩ := ha.exists_antitone_sub_indicator_Iio hlt
@@ -206,7 +208,7 @@ theorem exists_finite_forall_blockCocharacter_mem_mul_center {n : ℕ} (ϖ : Lˣ
     simp [indicator_apply]
   refine ⟨_, mem_image_of_mem _ (x := a - fun _ ↦ a (Fin.last n)) fun j _ ↦
     ⟨sub_nonneg.2 (ha j.le_last), (sub_le_sub_right (ha j.zero_le) _).trans hle⟩,
-    blockCocharacter id ϖ fun _ ↦ a (Fin.last n), ?_, ?_⟩
+    blockCocharacter b ϖ fun _ ↦ a (Fin.last n), ?_, ?_⟩
   · rw [blockCocharacter_const]
     exact scalar_mem_center _
   · simp only [← blockCocharacter_add, sub_add_cancel]

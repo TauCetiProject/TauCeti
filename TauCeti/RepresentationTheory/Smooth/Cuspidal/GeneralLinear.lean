@@ -107,10 +107,11 @@ theorem exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup
   · have hnil : IsTopologicallyNilpotent (π : F) := by
       simpa [← hπ, Algebra.algebraMap_ofSubsemiring_apply] using hϖ.isTopologicallyNilpotent_coe
     filter_upwards [eventually_prod_principal_iff.1
-      ((tendsto_blockCocharacter_mul_pow_mul_mul_inv_of_mem_unitriangularSubgroup hnil i.val
+      ((hnil.tendsto_blockCocharacter_mul_pow_mul_mul_inv_of_mem_unitriangularSubgroup id i.val
         hu).eventually hU)] with k hk
     exact forall_mem_image.2 hk
-  · obtain ⟨C, hC, h⟩ := exists_finite_forall_blockCocharacter_mem_mul_center (n := n) π k
+  · obtain ⟨C, hC, h⟩ :=
+      exists_finite_forall_blockCocharacter_mem_mul_center (id : Fin n → Fin n) π k
     refine ⟨C, hC.isCompact, forall_mem_image.2 fun a ha hne ↦ h a ha fun i hi hs ↦
       hne ⟨i, hi⟩ _ (mem_image_of_mem _ hs) ?_⟩
     rw [← blockCocharacter_nsmul, ← blockCocharacter_add, sub_add_cancel]

@@ -28,8 +28,8 @@ zero exactly when the class of `ρ(g) v` in the coinvariants `V_K = V / V(K)` is
 statements on these classes, without a condition on pro-orders. If, for every open subgroup `K`, the
 vectors `ρ(g) v` lie in `V(K)` for all `g` outside the product of a compact set and the centre, then
 `ρ` is compact modulo the centre. Conversely, if `ρ` is compact modulo the centre, then over a field
-and for every compact open subgroup `K`, the support of `g ↦ [ρ(g) v]` has relatively compact image
-in `G ⧸ Z(G)`.
+and for every open subgroup `K`, the support of `g ↦ [ρ(g) v]` has relatively compact image in
+`G ⧸ Z(G)`.
 
 Over a field, this file also proves that an admissible representation is compact modulo the centre
 if and only if its smooth dual is.
@@ -45,7 +45,7 @@ In the namespace `Representation`:
 * `HasCompactMatrixCoefficientsModCenter.of_forall_apply_mem_coinvariantsKer`: the sufficient
   condition in terms of `V(K)` for all open subgroups `K`.
 * `HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_coinvariantsMk`: the
-  support of the classes of `ρ(g) v` in `V_K` for a compact open subgroup `K`.
+  support of the classes of `ρ(g) v` in `V_K` for an open subgroup `K`.
 * `hasCompactMatrixCoefficientsModCenter_smoothDual_iff`: an admissible representation is compact
   modulo the centre if and only if its smooth dual is.
 * `HasCompactMatrixCoefficientsModCenter.of_smoothDual`: one implication holds for all smooth
@@ -73,7 +73,7 @@ variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGro
 every open subgroup `K` and every `v`, the vector `ρ(g) v` lies in `V(K)` for all `g` outside the
 product of a compact set and the centre, then the representation is compact modulo the centre. -/
 theorem HasCompactMatrixCoefficientsModCenter.of_forall_apply_mem_coinvariantsKer
-    [IsTopologicalGroup G]
+    [SeparatelyContinuousMul G] [R1Space (G ⧸ Subgroup.center G)]
     (h : ∀ (K : OpenSubgroup G) (v : V), ∃ C : Set G, IsCompact C ∧ ∀ g ∉
       C * (Subgroup.center G : Set G), ρ g v ∈ Coinvariants.ker (ρ.comp K.toSubgroup.subtype)) :
     HasCompactMatrixCoefficientsModCenter ρ where
@@ -107,8 +107,9 @@ end Average
 
 section SmoothDual
 
-variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [AddCommMonoid V] [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
+variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [ContinuousInv (G ⧸ Subgroup.center G)] [AddCommMonoid V]
+  [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
 
 /-- The coefficient of the smooth dual at the evaluation at `v` and a smooth linear form `f` is
 supported in a set that is relatively compact modulo the centre exactly when the coefficient of `f`
@@ -140,31 +141,46 @@ end SmoothDual
 
 section Field
 
-variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module k V] {ρ : Representation k G V}
 
-/-- For a representation over a field that is compact modulo the centre and a compact open subgroup
-`K`, the classes of `ρ(g) v` in the coinvariants `V_K` are zero for `g` outside a set with
-relatively compact image in `G ⧸ Z(G)`. The pro-order of `K` need not be invertible. -/
+/-- For a representation over a field that is compact modulo the centre and an open subgroup `K`,
+the classes of `ρ(g) v` in the coinvariants `V_K` are zero for `g` outside a set with relatively
+compact image in `G ⧸ Z(G)`. -/
 theorem HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_coinvariantsMk
-    [HasCompactMatrixCoefficientsModCenter ρ] (K : OpenSubgroup G) (hK : IsCompact (K : Set G))
-    (v : V) :
+    [HasCompactMatrixCoefficientsModCenter ρ] (K : OpenSubgroup G) (v : V) :
     IsCompact (closure ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) ''
       support fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v))) := by
-  refine (K.isCompact_closure_image_mk_iff_finite hK).2 ?_
-  -- Choose a point of the support in each double coset `K g Z(G)` that meets it. For every linear
-  -- form `l` on `V_K`, the matrix coefficient of the `K`-invariant form that `l` induces on `V` is
-  -- nonzero at only finitely many of these points.
-  choose g hg hgx using fun x : ↥(DoubleCoset.mk K.toSubgroup (Subgroup.center G) '' support fun g ↦
-      Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v)) ↦ x.property
-  refine Dual.finite_of_forall_finite_setOf_apply_ne_zero (k := k) hg fun l ↦ ?_
-  have hl : l ∘ₗ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) ∈ ρ.dual.smoothVectors :=
-    (ρ.mem_smoothVectors_dual_iff_exists_openSubgroup_coinvariantsKer_le).2
-      ⟨K, (Coinvariants.ker_mk _).ge.trans (LinearMap.ker_le_ker_comp _ l)⟩
-  have h := (K.isCompact_closure_image_mk_iff_finite hK).1
-    (isCompact_closure_image_support_matrixCoefficient hl v)
-  refine (h.preimage Subtype.val_injective.injOn).subset fun x hx ↦ ⟨g x, ?_, hgx x⟩
-  rwa [mem_support, matrixCoefficient_apply, LinearMap.comp_apply]
+  set φ := fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v)
+  have hφ (u : K) (g : G) : φ (u * g) = φ g := by
+    simpa [φ] using Coinvariants.mk_self_apply (ρ.comp K.toSubgroup.subtype) u (ρ g v)
+  have hc (l) := isCompact_closure_image_support_matrixCoefficient
+    (ρ.comp_coinvariantsMk_mem_smoothVectors_dual K l) v
+  have hsupp (l g) : g ∈ support (ρ.matrixCoefficient
+      (l ∘ₗ Coinvariants.mk (ρ.comp K.toSubgroup.subtype)) v) ↔ l (φ g) ≠ 0 := by
+    rw [mem_support, matrixCoefficient_apply, LinearMap.comp_apply]
+  -- Choose a point `g x` of the support in each double coset `x = K g Z(G)` that meets it. For
+  -- every linear form `l` on `V_K`, the coefficient `l ∘ φ` is nonzero at only finitely many of
+  -- these points, so there are only finitely many of them.
+  choose g hg hgx using fun x : ↥(DoubleCoset.mk K.toSubgroup (Subgroup.center G) '' support φ) ↦
+    x.property
+  have : Finite ↥(DoubleCoset.mk K.toSubgroup (Subgroup.center G) '' support φ) :=
+    Dual.finite_of_forall_finite_setOf_apply_ne_zero (k := k) hg fun l ↦
+      ((K.finite_image_doubleCosetMk (hc l)).preimage Subtype.val_injective.injOn).subset
+        fun x hx ↦ ⟨g x, (hsupp l _).2 hx, hgx x⟩
+  -- Choose linear forms `l x` with `l x (φ (g x)) ≠ 0`. As `φ` is invariant under `K`, the image of
+  -- the double coset `x` in `G ⧸ Z(G)` lies in that of the support of `l x ∘ φ`.
+  choose l hl using fun x ↦ Projective.exists_dual_ne_zero k (hg x)
+  refine (isCompact_iUnion fun x ↦ hc (l x)).of_isClosed_subset isClosed_closure <|
+    closure_minimal ?_ (isClosed_iUnion_of_finite fun _ ↦ isClosed_closure)
+  rintro _ ⟨a, ha, rfl⟩
+  let x : ↥(DoubleCoset.mk K.toSubgroup (Subgroup.center G) '' support φ) :=
+    ⟨_, mem_image_of_mem _ ha⟩
+  obtain ⟨u, hu, z, hz, haz⟩ := DoubleCoset.eq.1 (hgx x)
+  refine mem_iUnion.2 ⟨x, subset_closure ⟨u * g x, (hsupp _ _).2 ?_, ?_⟩⟩
+  · rw [hφ ⟨u, hu⟩]
+    exact hl x
+  · rw [haz, QuotientGroup.mk_mul_of_mem _ hz]
 
 /-- For a representation over a field that is compact modulo the centre and a compact open subgroup
 `K` of invertible pro-order, the support of `g ↦ e_K (ρ(g) v)` has relatively compact image in
@@ -174,8 +190,7 @@ theorem HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_sm
     (hK : TauCeti.HasUnitProOrder k K) (v : V) :
     IsCompact (closure ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) ''
       support fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v))) := by
-  convert isCompact_closure_image_support_coinvariantsMk (ρ := ρ) K
-    (isCompact_iff_compactSpace.2 ‹_›) v using 4
+  convert isCompact_closure_image_support_coinvariantsMk (ρ := ρ) K v using 4
   ext g
   rw [mem_support, mem_support, ne_eq, ne_eq, Coinvariants.mk_eq_zero, ← LinearMap.mem_ker,
     ker_smoothAverage]
@@ -199,7 +214,8 @@ theorem hasCompactMatrixCoefficientsModCenter_iff_isCompact_closure_image_suppor
 modulo the centre**, over a field in which some compact open subgroup of `G` has invertible
 pro-order. The analogue for compact representations is
 `Representation.HasCompactMatrixCoefficients.smoothDual`. -/
-theorem HasCompactMatrixCoefficientsModCenter.smoothDual [HasCompactMatrixCoefficientsModCenter ρ]
+theorem HasCompactMatrixCoefficientsModCenter.smoothDual
+    [ContinuousInv (G ⧸ Subgroup.center G)] [HasCompactMatrixCoefficientsModCenter ρ]
     [IsAdmissible ρ] {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
     (hA : TauCeti.HasUnitProOrder k U₀) :
     HasCompactMatrixCoefficientsModCenter (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual where
@@ -212,7 +228,8 @@ theorem HasCompactMatrixCoefficientsModCenter.smoothDual [HasCompactMatrixCoeffi
 
 /-- An admissible representation is compact modulo the centre if and only if its smooth dual is,
 over a field in which some compact open subgroup of `G` has invertible pro-order. -/
-theorem hasCompactMatrixCoefficientsModCenter_smoothDual_iff [IsAdmissible ρ]
+theorem hasCompactMatrixCoefficientsModCenter_smoothDual_iff
+    [ContinuousInv (G ⧸ Subgroup.center G)] [IsAdmissible ρ]
     {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀) :
     HasCompactMatrixCoefficientsModCenter (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ↔
       HasCompactMatrixCoefficientsModCenter ρ :=
