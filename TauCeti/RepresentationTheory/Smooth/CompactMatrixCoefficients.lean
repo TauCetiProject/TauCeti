@@ -64,8 +64,6 @@ admissible.
   `Representation.HasCompactMatrixCoefficients.finite_range_coinvariantsMk`: for every open
   subgroup `K`, the class of `ρ(g) v` in the coinvariants `V_K` is compactly supported and takes
   only finitely many values, as a function of `g`.
-* `Representation.support_smoothAverage_eq_support_coinvariantsMk`: the function
-  `g ↦ e_K (ρ(g) v)` has the same support as the class of `ρ(g) v` in `V_K`.
 * `Representation.HasCompactMatrixCoefficients.finite_range_smoothAverage`: the function
   `g ↦ e_K (ρ(g) v)` takes only finitely many values.
 * `Representation.HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage`: the values of
@@ -355,16 +353,6 @@ section Average
 
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
-
-/-- For a compact open subgroup `K` of invertible pro-order, the average `e_K (ρ(g) v)` is nonzero
-exactly when the class of `ρ(g) v` in the coinvariants `V_K` is. -/
-theorem support_smoothAverage_eq_support_coinvariantsMk (K : OpenSubgroup G) [CompactSpace K]
-    (hK : TauCeti.HasUnitProOrder A K) (v : V) :
-    (support fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v)) =
-      support fun g ↦ Coinvariants.mk (ρ.comp (K : Subgroup G).subtype) (ρ g v) := by
-  ext g
-  rw [mem_support, mem_support, ne_eq, ne_eq, Coinvariants.mk_eq_zero, ← LinearMap.mem_ker,
-    ker_smoothAverage]
 
 /-- Suppose that some compact open subgroup of `G` has invertible pro-order in `A`. If, for every
 such subgroup `K`, all the functions `g ↦ e_K (ρ(g) v)` of a smooth representation are compactly
