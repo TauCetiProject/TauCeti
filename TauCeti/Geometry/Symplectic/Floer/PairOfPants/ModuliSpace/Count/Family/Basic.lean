@@ -17,10 +17,13 @@ Let `(M, σ)` be a closed symplectic manifold and let `K_p`, `J_p` be Floer data
 `S = ℂ ∖ {0, 1}` that depend on a parameter `p` in a subset `C` of a finite-dimensional space `P`,
 all with the same Hamiltonians `H_q` at the three ends. Let `x_q` be contractible one-periodic
 orbits of the `H_q` with cap classes `κ_q`. The solutions of the family are the pairs `(p, u)` of a
-parameter `p ∈ C` and a Floer pair of pants `u` for the data at `p`. For a regular family they form
-a manifold of dimension `ind(u) + dim P` near `(p, u)`, so the rigid solutions are those of index
-`-dim P`. This file sorts them by the class `A` of `u` in the period group relative to the `κ_q`,
-and counts them class by class.
+parameter `p` and a Floer pair of pants `u` for the data at `p`. If the family is regular over an
+open set of parameters, its solutions with parameters in that open set form a manifold of dimension
+`ind(u) + dim P` near `(p, u)`, so the rigid solutions are those of index `-dim P`. The count takes
+the rigid solutions with `p ∈ C`. Here `dim P` is `Module.finrank ℝ P`, which is the dimension of
+`P` when `P` is finite-dimensional, the case meant here. This file sorts the rigid solutions over
+`C` by the class `A` of `u` in the period group relative to the `κ_q`, and counts them class by
+class.
 
 If `P` is a point this is the count of `TauCeti.SmoothTwoForm.pairOfPantsCount`, which gives the
 pair-of-pants product; that file derives the statements for one choice of data from those proved
@@ -31,14 +34,15 @@ regular paths with finitely many rigid solutions, and the homotopy equation is n
 * If the class `A` contains a rigid solution, then
   `μ(x_∞, κ_∞) = 2 c₁(A) + μ(x_0, κ_0) + μ(x_1, κ_1) - n + dim P` for the gradings `μ`, where `2n`
   is the dimension of `M`.
-* Recapping the orbits by classes `B_q` shifts the class `A` to `A + B_0 + B_1 - B_∞`, as for a
-  single choice of data.
-* For a smooth tame family over a compact set `C`, with nondegenerate orbits, only finitely many
+* Recapping the orbits by classes `B_q` changes the class of a solution by `B_∞ - B_0 - B_1`, as
+  for a single choice of data. So the count in the class `A` for the recapped orbits is the count in
+  the class `A + B_0 + B_1 - B_∞` for the original caps.
+* For a smooth tame family over a compact set `C`, with isolated orbits, only finitely many
   classes of area less than a given `L` have a nonzero count.
-* If `M` is moreover positively spherically monotone and the family is smooth and tame over an open
-  neighbourhood of `C`, there are finitely many rigid solutions, provided that they are isolated and
-  that the solutions of the family and the Floer trajectories of the ends have the indices of
-  regular data. These are hypotheses here.
+* If `M` is moreover positively spherically monotone, the orbits are nondegenerate and the family is
+  smooth and tame over an open neighbourhood of `C`, there are finitely many rigid solutions,
+  provided that they are isolated and that the solutions of the family and the Floer trajectories
+  of the ends have the indices of regular data. These are hypotheses here.
 
 The count is `Set.ncard`, which is `0` for an infinite set.
 
@@ -284,9 +288,9 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 `K_p` be perturbations on the pair of pants which are smooth in the parameter `p` of an open set
 `O`. Over a compact set `C ⊆ O` let the `J_p` be smooth jointly in the parameter and tamed by `σ`,
 and let the data `K_p`, `J_p` be equal beyond the height `T₀` on every end `q` to `H_q(t) dt` and
-`J_q(t)`, with nondegenerate one-periodic orbits of the `H_q`. Then for all contractible orbits
-`x_q` with cap classes `κ_q` and every `L` only finitely many classes `A` of area less than `L` have
-a nonzero count of rigid solutions over `C`. -/
+`J_q(t)`, with isolated one-periodic orbits of the `H_q`, which holds if they are nondegenerate.
+Then for all contractible orbits `x_q` with cap classes `κ_q` and every `L` only finitely many
+classes `A` of area less than `L` have a nonzero count of rigid solutions over `C`. -/
 theorem finite_setOf_pairOfPantsFamilyCount_ne_zero_and_area_lt (hσ : σ.IsSymplectic)
     (ha : ∀ y b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ₁ hdσ b)
     (hc : ∀ y b, c (hurewiczIntHom M y 1 b) = hσ.isNondegenerate.firstChernHom y b)
@@ -303,13 +307,13 @@ theorem finite_setOf_pairOfPantsFamilyCount_ne_zero_and_area_lt (hσ : σ.IsSymp
     (hJt : ∀ p ∈ C, ∀ z ∈ thricePuncturedSphereReal, ∀ x,
       (hσ.isNondegenerate.symplecticFormAt x).Tames (J p z x))
     (hJe : ∀ p ∈ C, ∀ q s t x, T₀ ≤ s → J p (positiveEndChart q (s, t)) x = Jq q t x)
-    (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
+    (hiso : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+      ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+        y' 0 = z → y' = y)
     (κ : ∀ q, OrbitCapClass a c (x q)) (L : ℝ) :
     {A | pairOfPantsFamilyCount hσ hc hHs K J C κ A ≠ 0 ∧ PeriodGroup.area _ _ A < L}.Finite := by
-  refine (finite_setOf_exists_productClass_eq_and_area_lt_of_isCompact hC hKH hH hHs hJ hJe hnd hσ
-    hO hCO hK hJt ha κ L).subset fun A ⟨hA, hL⟩ ↦ ⟨?_, hL⟩
+  refine (finite_setOf_exists_productClass_eq_and_area_lt_of_isCompact hC hKH hH hHs hJ hJe hiso
+    hσ hO hCO hK hJt ha κ L).subset fun A ⟨hA, hL⟩ ↦ ⟨?_, hL⟩
   obtain ⟨r, hr, u, hu, -, huA, -⟩ :=
     nonempty_rigidFloerPairOfPantsFamilySpace_of_pairOfPantsFamilyCount_ne_zero hA
   exact ⟨r.1, hr, u, hu, huA⟩

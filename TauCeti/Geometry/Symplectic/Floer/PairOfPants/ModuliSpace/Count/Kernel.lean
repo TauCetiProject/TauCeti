@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Coordinate
+public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.PuncturedNeighborhoods
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
 public import TauCeti.RingTheory.NovikovModule.Bilinear
 
@@ -39,6 +39,7 @@ candidates for homotopies between products, are of this form.
 
 In the namespace `TauCeti.Floer`:
 
+* `classCountKernel_def`, `classCountKernel_mk`: the coefficients of the kernel.
 * `classCountKernel_vadd_left`, `classCountKernel_vadd_right`: invariance under recapping.
 * `classCountKernel_vadd_inf`: the kernel at a recapped output is the count in another class.
 * `classCountKernel_mem_novikovModule`: the kernel has completed outputs.
@@ -83,6 +84,14 @@ def classCountKernel (p₀ : CappedOrbit a c (X .zero)) (p₁ : CappedOrbit a c 
     (p₂ : CappedOrbit a c (X .inf)) : R :=
   let p : ∀ q, CappedOrbit a c (X q) := Puncture.rec p₀ p₁ p₂
   N (fun q ↦ (p q).1) (fun q ↦ (p q).2) 0
+
+/-- The defining equation of `TauCeti.Floer.classCountKernel`: the kernel at capped orbits `p_q` is
+the count in the class `0` for their orbits and cap classes. -/
+theorem classCountKernel_def (p₀ : CappedOrbit a c (X .zero)) (p₁ : CappedOrbit a c (X .one))
+    (p₂ : CappedOrbit a c (X .inf)) :
+    classCountKernel N p₀ p₁ p₂ =
+      N (fun q ↦ (Puncture.rec p₀ p₁ p₂ q : CappedOrbit a c (X q)).1)
+        (fun q ↦ (Puncture.rec p₀ p₁ p₂ q : CappedOrbit a c (X q)).2) 0 := (rfl)
 
 /-- The kernel at orbits `x_q` with cap classes `κ_q` is the count in the class `0`. -/
 @[simp]
@@ -181,7 +190,7 @@ orbits `y`. In the product of the reference capped orbits of `y_0` and `y_1`, th
 output orbit `y_∞` is a Novikov series whose coefficient at `B` is the count in the class `-B`
 relative to the reference caps. -/
 theorem coeff_coordinates_novikovKernelProduct_classCountKernel_basis [PathConnectedSpace M]
-    [CommRing R] [∀ q, Finite (contractiblePeriodicSolutions (X q) 1)]
+    [CommSemiring R] [∀ q, Finite (contractiblePeriodicSolutions (X q) 1)]
     {N : ∀ x : ∀ q, contractiblePeriodicSolutions (X q) 1,
       (∀ q, OrbitCapClass a c (x q)) → SphericalPeriodGroup a c → R}
     (hN : ∀ (x : ∀ q, contractiblePeriodicSolutions (X q) 1) (κ : ∀ q, OrbitCapClass a c (x q))

@@ -17,11 +17,12 @@ import TauCeti.Geometry.Symplectic.Floer.Chart
 
 Let `(M, σ)` be a closed connected symplectic manifold of dimension `2n`, and let `K` and `J` be
 smooth Floer data on the pair of pants `S = ℂ ∖ {0, 1}`, equal to `H_q(t) dt` and `J_q(t)` far out
-on every end `q`, with `J` tamed by `σ` and nondegenerate one-periodic orbits of the `H_q`. The
-Floer chains of `H_q` modulo two are the completed combinations of the capped contractible orbits
-`p` of `H_q`, that is, functions `a(p)` with values in `ZMod 2` whose support contains finitely many
-`p` of action at least any given level (`TauCeti.NovikovModule` for the potential
-`TauCeti.Floer.CappedOrbit.hamiltonianAction`). This file defines the pair-of-pants product
+on every end `q`, with `J` tamed by `σ` and isolated one-periodic orbits of the `H_q`, for instance
+nondegenerate ones. The Floer chains of `H_q` modulo two are the completed combinations of the
+capped contractible orbits `p` of `H_q`, that is, functions `a(p)` with values in `ZMod 2` whose
+support contains finitely many `p` of action at least any given level (`TauCeti.NovikovModule` for
+the potential `TauCeti.Floer.CappedOrbit.hamiltonianAction`). This file defines the pair-of-pants
+product
 
 `(a ⋆ b)(p_∞) = ∑ a(p_0) b(p_1) #{u}`,
 
@@ -64,6 +65,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `pairOfPantsKernel_def`, `pairOfPantsKernel_mk`: the coefficients as a kernel of
+  `TauCeti.Floer.classCountKernel` and as counts.
 * `pairOfPantsKernel_vadd`: the recapping law of the coefficients, with
   `pairOfPantsKernel_vadd_left` and `pairOfPantsKernel_vadd_right` for one input and the output.
 * `pairOfPantsFamilyKernel_singleton`, `pairOfPantsFamilyProduct_singleton`: the operation of a
@@ -127,8 +130,14 @@ def pairOfPantsKernel (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorFiel
     (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) : ZMod 2 :=
   classCountKernel (fun _ κ A ↦ (pairOfPantsCount hσ hc hHs K J κ A : ZMod 2)) p₀ p₁ p₂
 
+/-- The defining equation of `TauCeti.SmoothTwoForm.pairOfPantsKernel`: it is the kernel of
+`TauCeti.Floer.classCountKernel` for the counts modulo two. -/
+theorem pairOfPantsKernel_def : pairOfPantsKernel (a := a) hσ hc hHs K J =
+    classCountKernel (fun _ κ A ↦ (pairOfPantsCount hσ hc hHs K J κ A : ZMod 2)) := (rfl)
+
 /-- The coefficients of the pair-of-pants product at orbits `x_q` with cap classes `κ_q` are the
 counts of `TauCeti.SmoothTwoForm.pairOfPantsCount` in the class `0`, modulo two. -/
+@[simp]
 theorem pairOfPantsKernel_mk
     {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
     (κ : ∀ q, OrbitCapClass a c (x q)) :
@@ -287,10 +296,7 @@ theorem hamiltonianAction_le_of_pairOfPantsKernel_ne_zero {C : ℝ}
         CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
   rw [← pairOfPantsFamilyKernel_const] at h
   exact hamiltonianAction_le_of_pairOfPantsFamilyKernel_ne_zero hσ hc hHs ha (fun _ _ ↦ hKH) hH
-    (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
-    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe)
-    (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hC)
-    p₀ p₁ p₂ h
+    (fun _ _ ↦ hJ) (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (fun _ _ ↦ hK) (fun _ _ ↦ hC) p₀ p₁ p₂ h
 
 /-- The coefficients of the pair-of-pants product satisfy the action bound of
 `TauCeti.SmoothTwoForm.hamiltonianAction_le_of_pairOfPantsKernel_ne_zero` for some constant. -/
@@ -304,8 +310,7 @@ theorem exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero :
             CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
   simpa only [pairOfPantsFamilyKernel_const] using
     exists_hamiltonianAction_le_of_pairOfPantsFamilyKernel_ne_zero hσ hc hHs ha
-      (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (C := {0}) (fun _ _ ↦ hKH) hH
-      (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+      (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (C := {0}) (fun _ _ ↦ hKH) hH (fun _ _ ↦ hJ)
       (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) isOpen_univ isCompact_singleton (subset_univ _)
       (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const)
 
@@ -349,11 +354,11 @@ variable {K : ℂ → M → ℂ →L[ℝ] ℝ}
   (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
 
 variable
-  (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
-    IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
+  (hiso : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+    ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+      y' 0 = z → y' = y)
 
-include ha hK hKH hH hJ hJt hJe hnd
+include ha hK hKH hH hJ hJt hJe hiso
 
 /-- **The product of two capped orbits is a completed combination.** For capped input orbits `p_0`
 and `p_1` and every `T`, only finitely many capped output orbits of action at least `T` have a
@@ -368,7 +373,7 @@ theorem pairOfPantsKernel_mem_novikovModule
     isOpen_univ isCompact_singleton (subset_univ _)
     (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH) hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
-    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hnd p₀ p₁
+    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso p₀ p₁
 
 variable [∀ q, Finite (contractiblePeriodicSolutions
   (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)]
@@ -380,8 +385,8 @@ which the cap of `p_∞` is glued from those of `p_0` and `p_1`
 (`TauCeti.SmoothTwoForm.pairOfPantsProduct_apply_val`), read as `0` if there are infinitely many
 (`TauCeti.SmoothTwoForm.pairOfPantsKernel`). It is the operation of the constant family over a point
 (`TauCeti.SmoothTwoForm.pairOfPantsFamilyProduct`). There are finitely many contractible orbits
-since they are nondegenerate; this is an instance argument, since the module structures over the
-Novikov ring depend on it. -/
+since they are isolated in a compact manifold; this is an instance argument, since the module
+structures over the Novikov ring depend on it. -/
 def pairOfPantsProduct :
     letI := module (R := ZMod 2)
       (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .zero))
@@ -405,7 +410,7 @@ def pairOfPantsProduct :
     isOpen_univ isCompact_singleton (subset_univ _)
     (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH) hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
-    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hnd
+    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso
 
 /-- The pair-of-pants product is the kernel product (`TauCeti.NovikovModule.kernelProduct`) of its
 coefficients, for any constant `C` in the action bound. -/
@@ -416,9 +421,9 @@ theorem pairOfPantsProduct_eq_kernelProduct {C : ℝ}
           CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C)
     (f : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)))
     (g : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one))) :
-    pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd f g =
+    pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso f g =
       kernelProduct hn
-        (pairOfPantsKernel_mem_novikovModule hσ ha hc hK hKH hH hHs hJ hJt hJe hnd) f g := by
+        (pairOfPantsKernel_mem_novikovModule hσ ha hc hK hKH hH hHs hJ hJt hJe hiso) f g := by
   ext p
   rw [pairOfPantsProduct, pairOfPantsFamilyProduct_apply_val, pairOfPantsFamilyKernel_const,
     kernelProduct_apply_val]
@@ -430,7 +435,7 @@ theorem pairOfPantsProduct_apply_val
     (f : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)))
     (g : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one)))
     (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
-    (pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd f g).val p₂ =
+    (pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso f g).val p₂ =
       ∑ᶠ p : CappedOrbit a c (fun t ↦ σ.hamiltonianVectorField (H .zero t)) ×
           CappedOrbit a c (fun t ↦ σ.hamiltonianVectorField (H .one t)),
         f.val p.1 * g.val p.2 * pairOfPantsKernel hσ hc hHs K J p.1 p.2 p₂ := by
@@ -442,7 +447,7 @@ chains, has the coefficients `TauCeti.SmoothTwoForm.pairOfPantsKernel` of `p_0` 
 theorem pairOfPantsProduct_ofFinsupp_single_val
     (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) :
-    (pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
+    (pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso
       (ofFinsupp (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)) (Finsupp.single p₀ 1))
       (ofFinsupp (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one))
         (Finsupp.single p₁ 1))).val =
@@ -467,7 +472,7 @@ theorem coeff_coordinates_pairOfPantsProduct_basis
     letI := module (R := ZMod 2)
       (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .inf))
     (coordinates (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .inf)) (κ .inf)
-      (pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd
+      (pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso
         (basis (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .zero)) (κ .zero) (y .zero))
         (basis (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .one)) (κ .one) (y .one)))
       (y .inf)).coeff B =
@@ -490,7 +495,7 @@ theorem pairOfPantsProduct_mem_potentialFiltration {C : ℝ}
       (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)) D₀)
     (hg : g ∈ potentialFiltration (ZMod 2)
       (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one)) D₁) :
-    pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd f g ∈
+    pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso f g ∈
       potentialFiltration (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf))
         (D₀ + D₁ + C) :=
   pairOfPantsFamilyProduct_mem_potentialFiltration _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -507,7 +512,7 @@ theorem pairOfPantsProduct_mem_gradeBy {i j : ℤ}
     (hg : g ∈ gradeBy (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one))
       (fun p ↦ (Module.finrank ℝ E / 2 : ℕ) - CappedOrbit.hamiltonianGrading hσ hc (hHs .one) p)
       j) :
-    pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd f g ∈
+    pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso f g ∈
       gradeBy (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf))
         (fun p ↦ (Module.finrank ℝ E / 2 : ℕ) - CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) p)
         (i + j) := by
@@ -519,7 +524,7 @@ filtrations. -/
 theorem continuous_pairOfPantsProduct : Continuous fun p :
     NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)) ×
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one)) ↦
-        pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hnd p.1 p.2 :=
+        pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso p.1 p.2 :=
   continuous_pairOfPantsFamilyProduct _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 end Datum
@@ -546,12 +551,12 @@ theorem pairOfPantsFamilyProduct_singleton
     (hJt : ∀ p' ∈ ({p} : Set P), ∀ z ∈ thricePuncturedSphereReal, ∀ x,
       (hσ.isNondegenerate.symplecticFormAt x).Tames (J p' z x))
     (hJe : ∀ p' ∈ ({p} : Set P), ∀ q s t x, T₀ ≤ s → J p' (positiveEndChart q (s, t)) x = Jq q t x)
-    (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
+    (hiso : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+      ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+        y' 0 = z → y' = y)
     (f : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)))
     (g : NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one))) :
-    pairOfPantsFamilyProduct hσ ha hc hO hC hCO hK hKH hH hHs hJ hJt hJe hnd f g =
+    pairOfPantsFamilyProduct hσ ha hc hO hC hCO hK hKH hH hHs hJ hJt hJe hiso f g =
       pairOfPantsProduct (K := K p) (J := J p) hσ ha hc
         (fun z hz x v ↦ by
           simpa only [uncurry_def] using
@@ -559,7 +564,7 @@ theorem pairOfPantsFamilyProduct_singleton
         (hKH p rfl)
         hH hHs (fun α ↦ contDiffOn_almostComplexInChartAt_of_uncurry (hJ α)
           (S := thricePuncturedSphereReal ×ˢ (extChartAt I α).target) fun _ h ↦ ⟨⟨rfl, h.1⟩, h.2⟩)
-        (hJt p rfl) (hJe p rfl) hnd f g := by
+        (hJt p rfl) (hJe p rfl) hiso f g := by
   ext p₂
   rw [pairOfPantsFamilyProduct_apply_val, pairOfPantsProduct_apply_val,
     pairOfPantsFamilyKernel_singleton hσ hc hHs K J hP p]

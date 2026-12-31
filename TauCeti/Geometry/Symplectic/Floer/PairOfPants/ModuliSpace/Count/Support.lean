@@ -28,8 +28,8 @@ coefficient ring of Floer homology.
 * The areas of the classes are bounded below, since the energy is nonnegative and the integrated
   curvature of `K` is bounded
   (`TauCeti.SmoothTwoForm.IsFloerPairOfPants.hamiltonianAction_le_add_add_area_productClass_add`).
-* If the one-periodic orbits of the `H_q` are nondegenerate, only finitely many classes have area
-  less than a given `L`. This file proves this second property.
+* If the one-periodic orbits of the `H_q` are isolated, for instance nondegenerate, only finitely
+  many classes have area less than a given `L`. This file proves this second property.
 
 The second property does not follow from the first: the area may take infinitely many values in a
 bounded interval on the spherical classes, even on those of a given first Chern number. It is a
@@ -39,8 +39,8 @@ group. No monotonicity is assumed, and nothing is assumed of the bubbling of sph
 regularity of the data.
 
 Both finiteness statements hold uniformly for a family of data `K_p`, `J_p` which is smooth in a
-parameter `p`, with `J_p` tamed by `σ`, and has fixed ends `H_q(t) dt` and `J_q(t)` with
-nondegenerate one-periodic orbits, over any compact set `C` of parameters: the solutions for the
+parameter `p`, with `J_p` tamed by `σ`, and has fixed ends `H_q(t) dt` and `J_q(t)` with isolated
+one-periodic orbits, over any compact set `C` of parameters: the solutions for the
 data at all `p ∈ C` together represent finitely many classes below every area level. This is what a
 homotopy between two choices of data needs. The statements for one choice of data are the case of a
 constant family over a point.
@@ -107,17 +107,18 @@ variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (uncurry J))
     ((C ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
   (hJe : ∀ p ∈ C, ∀ q s t x, T₀ ≤ s → J p (positiveEndChart q (s, t)) x = Jq q t x)
-  (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
-    IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
+  (hiso : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+    ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+      y' 0 = z → y' = y)
 
-include hC hKH hH hHs hJ hJe hnd
+include hC hKH hH hHs hJ hJe hiso
 
 /-- **Floer pairs of pants of bounded energy represent finitely many classes, uniformly over a
 compact family of data.** Let `σ` be a nondegenerate two-form on a closed manifold, not necessarily
 closed. Let `K_p` and `J_p` be Floer data which over a compact set `C` of parameters are smooth
 jointly in the parameter, with `J_p` tamed by `σ`, and have the same ends `H_q(t) dt` and `J_q(t)`,
-with nondegenerate one-periodic orbits of the `H_q`. For contractible orbits `x_q` with cap classes
+with isolated one-periodic orbits of the `H_q`: no other one-periodic orbit starts near the starting
+point of one. Nondegenerate orbits are isolated. For contractible orbits `x_q` with cap classes
 `κ_q` and every `E₀`, only finitely many classes in the period group are the class of a Floer pair
 of pants for the data at some `p ∈ C`, with the orbits `x_q` and energy at most `E₀`. The
 homomorphisms `a` and `c` that define the cap classes are arbitrary. -/
@@ -143,7 +144,8 @@ theorem finite_setOf_exists_productClass_eq_and_setIntegral_floerEnergyDensity_l
   obtain ⟨hJq, -, -⟩ := hω.contDiffOn_and_tames_and_periodic_of_positiveEndChart (hJ' hp₀)
     (hJt p₀ hp₀) (hJe p₀ hp₀)
   have hX (w : ℂ) (α : M) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_of_family hK w α).continuousOn
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_of_family (n := 0)
+      (fun p hp z hz x v ↦ (hK p hp z hz x v).of_le (by simp)) w α).continuousOn
   -- The classes are determined by the glued cap classes, of which there are finitely many.
   let ι := {r : P × (ℝ × ℝ → M) // r.1 ∈ C ∧
     ∃ _ : IsFloerPairOfPants σ (K r.1) (J r.1) (fun q t ↦ (x q).val (q.endSign * t)) r.2,
@@ -163,8 +165,7 @@ theorem finite_setOf_exists_productClass_eq_and_setIntegral_floerEnergyDensity_l
     (fun q α ↦ contDiffOn_almostComplexInChartAt_comp ((hJq q α).of_le (by norm_num))
       contDiff_snd fun w hw ↦ ⟨mem_univ _, hw.2⟩)
     hJt hKH hH (fun q ↦ (hHs q).of_le (by simp)) hJe
-    (fun q y hy ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-      ((hHs q).of_le (by simp)) hy (hnd q y hy)) hp hs
+    hiso hp hs
     (fun i ↦ (hu i).isComplexLinearMap)
     (fun i ↦ (hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
       isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ K i.val.1)
@@ -185,7 +186,7 @@ theorem finite_setOf_exists_productClass_eq_and_setIntegral_floerEnergyDensity_l
 family of data.** Let `a` be the integral of `σ` on spherical classes. Let `K_p` be smooth in the
 parameter `p` of an open set `O`. Over a compact set `C ⊆ O` let the `J_p` be smooth jointly in the
 parameter and tamed by `σ`, and let the data `K_p`, `J_p` have the same ends `H_q(t) dt` and
-`J_q(t)`, with nondegenerate one-periodic orbits of the `H_q`.
+`J_q(t)`, with isolated one-periodic orbits of the `H_q`.
 For contractible orbits `x_q` with cap classes `κ_q` and every `L`, only finitely many classes of
 area less than `L` in the period group are the class of a Floer pair of pants with the orbits `x_q`
 for the data at some `p ∈ C`. The areas of the spherical classes may be dense in `ℝ`. -/
@@ -207,7 +208,7 @@ theorem finite_setOf_exists_productClass_eq_and_area_lt_of_isCompact {O : Set P}
       (fun _ _ ↦ hH) (fun _ _ q ↦ (hHs q).of_le (by simp)) isCompact_univ
   -- By the energy identity a bound for the area is a bound for the energy.
   refine (finite_setOf_exists_productClass_eq_and_setIntegral_floerEnergyDensity_le_of_isCompact
-    hC hKH hH hHs hJ hJe hnd hσ.isNondegenerate (fun p hp ↦ hK p (hCO hp)) hJt κ
+    hC hKH hH hHs hJ hJe hiso hσ.isNondegenerate (fun p hp ↦ hK p (hCO hp)) hJt κ
     (CappedOrbit.hamiltonianAction hσ ha (hHs .zero) ⟨x .zero, κ .zero⟩ +
       CappedOrbit.hamiltonianAction hσ ha (hHs .one) ⟨x .one, κ .one⟩ -
       CappedOrbit.hamiltonianAction hσ ha (hHs .inf) ⟨x .inf, κ .inf⟩ + L + R)).subset ?_
@@ -242,18 +243,18 @@ variable {K : ℂ → M → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → (x : M) → A
     (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
   (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
   (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
-  (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
-    IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
+  (hiso : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+    ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+      y' 0 = z → y' = y)
 
-include hω hK hKH hH hHs hJ hJt hJe hnd
+include hω hK hKH hH hHs hJ hJt hJe hiso
 
 /-- **Floer pairs of pants of bounded energy represent finitely many classes.** Let `σ` be a
 nondegenerate two-form on a closed manifold, not necessarily closed, and let the one-periodic orbits
-of the `H_q` be nondegenerate. For contractible orbits `x_q` with cap classes `κ_q` and every `E₀`,
-only finitely many classes in the period group are the class of a Floer pair of pants with the
-orbits `x_q` and energy at most `E₀`. The homomorphisms `a` and `c` that define the cap classes are
-arbitrary. -/
+of the `H_q` be isolated, which holds if they are nondegenerate. For contractible orbits `x_q` with
+cap classes `κ_q` and every `E₀`, only finitely many classes in the period group are the class of a
+Floer pair of pants with the orbits `x_q` and energy at most `E₀`. The homomorphisms `a` and `c`
+that define the cap classes are arbitrary. -/
 theorem finite_setOf_productClass_eq_and_setIntegral_floerEnergyDensity_le
     (κ : ∀ q, OrbitCapClass a c (x q)) (E₀ : ℝ) :
     {B : SphericalPeriodGroup a c | ∃ (u : ℝ × ℝ → M)
@@ -265,12 +266,12 @@ theorem finite_setOf_productClass_eq_and_setIntegral_floerEnergyDensity_le
     (P := Unit) (K := fun _ ↦ K) (J := fun _ ↦ J) (isCompact_singleton (x := 0))
     (fun _ _ ↦ hKH) hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
-    (fun _ _ ↦ hJe) hnd hω
+    (fun _ _ ↦ hJe) hiso hω
     (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hJt) κ E₀
 
 omit hω hJt in
 /-- **Finitely many classes of Floer pairs of pants below every area level.** Let `a` be the
-integral of `σ` on spherical classes, and let the one-periodic orbits of the `H_q` be nondegenerate.
+integral of `σ` on spherical classes, and let the one-periodic orbits of the `H_q` be isolated.
 For contractible orbits `x_q` with cap classes `κ_q` and every `L`, only finitely many classes of
 area less than `L` in the period group are the class of a Floer pair of pants with the orbits `x_q`.
 The areas of the spherical classes may be dense in `ℝ`. -/
@@ -286,7 +287,7 @@ theorem finite_setOf_productClass_eq_and_area_lt (hσ : σ.IsSymplectic)
     (P := Unit) (K := fun _ ↦ K) (J := fun _ ↦ J) (isCompact_singleton (x := 0))
     (fun _ _ ↦ hKH) hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
-    (fun _ _ ↦ hJe) hnd hσ isOpen_univ (subset_univ _)
+    (fun _ _ ↦ hJe) hiso hσ isOpen_univ (subset_univ _)
     (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hJt) ha κ L
 
 end Datum

@@ -301,9 +301,10 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 /-- **Finitely many classes below every area level have a nonzero count.** Let `σ` be a symplectic
 form on a closed manifold `M`, and `a` its integral on spherical classes. Let `K` and `J` be smooth
 Floer data on the pair of pants, equal beyond the height `T₀` on every end `q` to `H_q(t) dt` and
-`J_q(t)`, with `J` tamed by `σ` and nondegenerate one-periodic orbits of the `H_q`. Then for all
-contractible orbits `x_q` with cap classes `κ_q` and every `L` only finitely many classes `A` of
-area less than `L` have a nonzero count. The areas of the spherical classes may be dense in `ℝ`.
+`J_q(t)`, with `J` tamed by `σ` and isolated one-periodic orbits of the `H_q`, which holds if they
+are nondegenerate. Then for all contractible orbits `x_q` with cap classes `κ_q` and every `L`
+only finitely many classes `A` of area less than `L` have a nonzero count. The areas of the
+spherical classes may be dense in `ℝ`.
 Only finitely many of these classes contain a Floer pair of pants at all, by
 `TauCeti.SmoothTwoForm.finite_setOf_productClass_eq_and_area_lt`. -/
 theorem finite_setOf_pairOfPantsCount_ne_zero_and_area_lt (hσ : σ.IsSymplectic)
@@ -321,9 +322,9 @@ theorem finite_setOf_pairOfPantsCount_ne_zero_and_area_lt (hσ : σ.IsSymplectic
     (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x,
       (hσ.isNondegenerate.symplecticFormAt x).Tames (J z x))
     (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
-    (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H q t)) 0 1) (y 0))
+    (hiso : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+      ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1,
+        y' 0 = z → y' = y)
     (κ : ∀ q, OrbitCapClass a c (x q)) (L : ℝ) :
     {A | pairOfPantsCount hσ hc hHs K J κ A ≠ 0 ∧ PeriodGroup.area _ _ A < L}.Finite := by
   simpa only [pairOfPantsFamilyCount_singleton _ _ _ _ _ _ _ Module.finrank_zero_of_subsingleton]
@@ -331,7 +332,7 @@ theorem finite_setOf_pairOfPantsCount_ne_zero_and_area_lt (hσ : σ.IsSymplectic
       (J := fun _ ↦ J) hσ ha hc isOpen_univ (isCompact_singleton (x := 0)) (subset_univ _)
       (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH) hH hHs
       (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
-      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hnd κ L
+      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso κ L
 
 end Finite
 

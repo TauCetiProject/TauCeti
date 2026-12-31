@@ -298,7 +298,8 @@ theorem exists_pos_forall_exists_strictMono_levels_isFloerPairOfPants_family
               u (φ p.1) (positiveEndChart q (p.2 + (s q i p.1, 0)))) (atTop ×ˢ 𝓝 z)
               (𝓝 (w q i z))) := by
   obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
-  have hX := hω.contDiffOn_hamiltonianVectorFieldInChartAt_of_family hK
+  have hX := hω.contDiffOn_hamiltonianVectorFieldInChartAt_of_family (n := ⊤)
+    fun p hp z hz x v ↦ (hK p hp z hz x v).of_le (by simp)
   have hbd {C' : Set P} {D : Set (ℝ × ℝ)} (hC' : IsCompact C') (hD : IsCompact D) :=
     exists_uniform_bounds_of_isCompact hω hX hJ hJt (he.of_le (by simp)) hC' hD
   have hJ' {p} (hp : p ∈ C) (α : M) := contDiffOn_almostComplexInChartAt_of_uncurry (hJ α)
