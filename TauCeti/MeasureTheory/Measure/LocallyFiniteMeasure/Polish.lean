@@ -84,6 +84,7 @@ Writing `n` as the Cantor pair `(m, j)`, the case `j = 0` gives a cut-off equal 
 that cut-off by the `(j - 1)`-st term of a dense sequence in `C(S, ℝ)`, where the shift by one
 leaves `j = 0` for the cut-off itself. Integrals against this family determine locally finite
 measures and their vague topology. -/
+@[expose]
 def vagueTestSeq (n : ℕ) : C_c(S, ℝ) :=
   let m := n.unpair.1
   let j := n.unpair.2
@@ -98,15 +99,6 @@ theorem cutoffCc_apply (m : ℕ) :
 /-- The coercion of `cutoffMul m g` to a function on `S`. -/
 theorem cutoffMul_apply (m : ℕ) (g : C(S, ℝ)) :
     ((cutoffMul (S := S) m g : C_c(S, ℝ)) : S → ℝ) = cutoffMul (S := S) m g :=
-  rfl
-
-/-- Unfolding of `vagueTestSeq`: writing `n` as the Cantor pair `(m, j)`, the test is the cut-off
-of the `m`-th exhaustion set when `j = 0`, and otherwise that cut-off multiplied by the `(j - 1)`-st
-term of a dense sequence in `C(S, ℝ)`. -/
-theorem vagueTestSeq_def (n : ℕ) :
-    vagueTestSeq (S := S) n =
-      if n.unpair.2 = 0 then cutoffCc n.unpair.1
-      else cutoffMul n.unpair.1 (denseSeq C(S, ℝ) (n.unpair.2 - 1)) :=
   rfl
 
 private theorem vagueTestSeq_pair_zero (m : ℕ) :
