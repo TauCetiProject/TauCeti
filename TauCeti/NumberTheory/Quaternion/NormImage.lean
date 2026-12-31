@@ -171,16 +171,6 @@ section TraceNorm
 
 open _root_.QuaternionAlgebra
 
-/-- Outside characteristic two, `ℍ[K,a,b]` contains an element of reduced trace `t` and reduced norm
-`n` exactly when `⟨-a, -b, ab⟩` represents `n - t² / 4`. -/
-private theorem exists_reducedTrace_eq_normForm_eq_iff_represents {K : Type*} [Field K]
-    [NeZero (2 : K)] (a b t n : K) :
-    (∃ x : ℍ[K,a,b], reducedTrace a 0 b x = t ∧ normForm a 0 b x = n) ↔
-      (QuadraticMap.weightedSumSquares K ![-a, -b, a * b]).Represents (n - t ^ 2 / 4) := by
-  rw [← (pureNormFormIsometryEquivWeightedSumSquares a b).represents_iff]
-  have := exists_isMatching_iff_represents (a := a) (b := b) (M := TauCeti.companionFinTwo t n)
-  simpa [isMatching_iff, eq_comm] using this
-
 /-- **The local-global principle for the reduced characteristic polynomial.** For a number field `F`
 and `a, b, t, n ∈ F`, the algebra `ℍ[F,a,b]` contains an element of reduced trace `t` and reduced
 norm `n` if and only if it contains one at every finite and every real place. -/

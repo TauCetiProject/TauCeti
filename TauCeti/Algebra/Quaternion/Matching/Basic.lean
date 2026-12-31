@@ -66,9 +66,11 @@ the same measure to be put on the two tori.
   when `F[X]/(charpoly M)` embeds in `D`, and, if `D` is central simple, exactly when it splits `D`.
 * `QuaternionAlgebra.exists_isMatching_iff_represents`: outside characteristic two, `M` is matched
   by an element of `ℍ[F,a,b]` exactly when the pure norm form represents `det M - (tr M)² / 4`.
-* `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq_of_notMem_range`: outside characteristic two,
-  units of `ℍ[F,a,b]` that are not scalars are conjugate exactly when they have the same reduced
-  characteristic polynomial, whether or not `ℍ[F,a,b]` is a division algebra.
+* `QuaternionAlgebra.exists_reducedTrace_eq_normForm_eq_iff_represents`: the same criterion for an
+  element of `ℍ[F,a,b]` of given reduced trace and reduced norm.
+* `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq_of_notMem_range`: outside characteristic two and
+  for `a, b ≠ 0`, elements of `ℍ[F,a,b]` that are not scalars are conjugate exactly when they have
+  the same reduced characteristic polynomial, whether or not `ℍ[F,a,b]` is a division algebra.
 * `QuaternionAlgebra.bijOn_matchingClass`: if `D` is a central division algebra and every elliptic
   element is matched, matching is a bijection from the noncentral classes of `Dˣ` to the elliptic
   classes of `GL₂(F)`.
@@ -137,6 +139,19 @@ theorem exists_reducedTrace_eq_normForm_eq_of_algEquiv_matrix
     ∃ x, reducedTrace c₁ c₂ c₃ x = t ∧ normForm c₁ c₂ c₃ x = n := by
   have h := isMatching_iff.1 (isMatching_algEquiv_matrix e (e.symm (companionFinTwo t n)))
   exact ⟨_, by simpa using h.1.symm, by simpa using h.2.symm⟩
+
+/-- A split quaternion algebra contains a nonzero element whose square, reduced trace and reduced
+norm are all `0`. -/
+theorem exists_ne_zero_mul_self_eq_zero_of_algEquiv_matrix [Nontrivial R]
+    (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R) :
+    ∃ n : ℍ[R,c₁,c₂,c₃], n ≠ 0 ∧ n * n = 0 ∧ reducedTrace c₁ c₂ c₃ n = 0 ∧
+      normForm c₁ c₂ c₃ n = 0 := by
+  let M : Matrix (Fin 2) (Fin 2) R := !![0, 1; 0, 0]
+  have hM : M ≠ 0 := fun h ↦ one_ne_zero (congrFun (congrFun h 0) 1)
+  obtain ⟨ht, hn⟩ := isMatching_iff.1 (isMatching_algEquiv_matrix e (e.symm M))
+  rw [e.apply_symm_apply] at ht hn
+  refine ⟨e.symm M, by simpa using hM, ?_, ht.symm.trans (by simp [M]), hn.symm.trans (by simp [M])⟩
+  rw [← map_mul, show M * M = 0 by ext i j; fin_cases i <;> fin_cases j <;> simp [M], map_zero]
 
 /-- Matching only depends on the conjugacy class of the quaternion. -/
 theorem isMatching_congr_left {y : ℍ[R,c₁,c₂,c₃]} (h : IsConj x y) :
@@ -251,6 +266,15 @@ theorem exists_isMatching_iff_represents [NeZero (2 : F)] {a b : F} :
       rw [normForm_apply_coordinates, ← sub_add_cancel M.det (M.trace ^ 2 / 4), ← hy]
       field_simp
       ring
+
+/-- In characteristic different from two, `ℍ[F,a,b]` contains an element of reduced trace `t` and
+reduced norm `n` exactly when `⟨-a, -b, ab⟩` represents `n - t² / 4`. -/
+theorem exists_reducedTrace_eq_normForm_eq_iff_represents [NeZero (2 : F)] (a b t n : F) :
+    (∃ x : ℍ[F,a,b], reducedTrace a 0 b x = t ∧ normForm a 0 b x = n) ↔
+      (QuadraticMap.weightedSumSquares F ![-a, -b, a * b]).Represents (n - t ^ 2 / 4) := by
+  rw [← (pureNormFormIsometryEquivWeightedSumSquares a b).represents_iff]
+  have := exists_isMatching_iff_represents (a := a) (b := b) (M := companionFinTwo t n)
+  simpa [isMatching_iff, eq_comm] using this
 
 end Existence
 
@@ -389,37 +413,54 @@ end Centralizer
 
 section Class
 
-/-- **Conjugacy in a quaternion algebra outside characteristic two.** Two units of `ℍ[F,a,b]` that
-are not scalars are conjugate exactly when they have the same reduced characteristic polynomial.
-For a division algebra this is `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq`, where scalars are
-allowed; in the split algebra a unipotent and the identity show that they must be excluded. -/
+/-- **Conjugacy in a quaternion algebra outside characteristic two.** For nonzero `a` and `b`, two
+elements of `ℍ[F,a,b]` that are not scalars are conjugate exactly when they have the same reduced
+characteristic polynomial. For a division algebra this is
+`QuaternionAlgebra.isConj_iff_reducedCharpoly_eq`, where scalars are allowed; in the split algebra a
+unipotent and the identity show that they must be excluded. -/
 theorem isConj_iff_reducedCharpoly_eq_of_notMem_range [NeZero (2 : F)] {a b : F} (ha : a ≠ 0)
-    (hb : b ≠ 0) {x y : ℍ[F,a,b]ˣ} (hx : (x : ℍ[F,a,b]) ∉ (algebraMap F ℍ[F,a,b]).range)
-    (hy : (y : ℍ[F,a,b]) ∉ (algebraMap F ℍ[F,a,b]).range) :
-    IsConj x y ↔ reducedCharpoly a 0 b (x : ℍ[F,a,b]) = reducedCharpoly a 0 b y := by
-  refine ⟨fun h ↦ reducedCharpoly_eq_of_isConj ((Units.coeHom _).map_isConj h), fun h ↦ ?_⟩
+    (hb : b ≠ 0) {x y : ℍ[F,a,b]} (hx : x ∉ (algebraMap F ℍ[F,a,b]).range)
+    (hy : y ∉ (algebraMap F ℍ[F,a,b]).range) :
+    IsConj x y ↔ reducedCharpoly a 0 b x = reducedCharpoly a 0 b y := by
+  refine ⟨reducedCharpoly_eq_of_isConj, fun h ↦ ?_⟩
   let : Invertible (2 : F) := invertibleOfNonzero two_ne_zero
   rcases TauCeti.QuaternionAlgebra.forall_isUnit_or_nonempty_algEquiv_matrix (.mk0 a ha)
       (.mk0 b hb) with hD | ⟨⟨e⟩⟩
   · have : IsDomain ℍ[F,a,b] := by
       rw [isDomain_iff_anisotropic_normForm, anisotropic_normForm_iff]
       exact hD
-    obtain ⟨u, hu⟩ := isConj_iff_reducedCharpoly_eq.2 h
-    exact isConj_iff.2 ⟨u, Units.ext <| by
-      rw [Units.val_mul, Units.val_mul, hu.eq, Units.mul_inv_cancel_right]⟩
+    exact isConj_iff_reducedCharpoly_eq.2 h
   · replace e : ℍ[F,a,b] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F := e
-    let E : ℍ[F,a,b]ˣ ≃* GL (Fin 2) F := Units.mapEquiv e.toMulEquiv
-    have key (z : ℍ[F,a,b]ˣ)
-        (hz : (z : ℍ[F,a,b]) ∉ (algebraMap F ℍ[F,a,b]).range) :
-        (E z : Matrix (Fin 2) (Fin 2) F) ∉ Set.range (Matrix.scalar (Fin 2)) := by
+    -- both images are conjugate to the companion matrix of the reduced characteristic polynomial
+    have key {z : ℍ[F,a,b]} (hz : z ∉ (algebraMap F ℍ[F,a,b]).range) :
+        IsConj (e z) (companionFinTwo (reducedTrace a 0 b z) (normForm a 0 b z)) := by
+      have h := isMatching_algEquiv_matrix e z
+      rw [← h.trace_eq, ← h.det_eq]
+      refine isConj_companionFinTwo ?_
       rintro ⟨r, hr⟩
-      exact hz ⟨r, e.injective ((e.commutes r).trans hr)⟩
-    have h' := reducedCharpoly_eq_iff.1 h
-    have hx' := isMatching_iff.1 (isMatching_algEquiv_matrix e x)
-    have hy' := isMatching_iff.1 (isMatching_algEquiv_matrix e y)
-    have := (TauCeti.isConj_iff_of_notMem_range_scalar (key x hx) (key y hy)).2
-      ⟨hx'.1.trans (h'.1.trans hy'.1.symm), hx'.2.trans (h'.2.trans hy'.2.symm)⟩
-    simpa using E.symm.toMonoidHom.map_isConj this
+      exact hz ⟨r, e.injective (by rw [e.commutes, ← hr, algebraMap_eq_diagonal]; simp)⟩
+    obtain ⟨ht, hn⟩ := reducedCharpoly_eq_iff.1 h
+    have hxy := key hx
+    rw [ht, hn] at hxy
+    simpa using (e.symm : _ →* ℍ[F,a,b]).map_isConj (hxy.trans (key hy).symm)
+
+/-- For nonzero `a` and `b`, elements of `ℍ[F,a,b]` of reduced norm `1` with the same reduced trace
+are conjugate, unless that trace is `±2`. In characteristic two every reduced trace is `0 = 2`. -/
+theorem isConj_of_reducedTrace_eq_of_sq_ne_four {a b : F} (ha : a ≠ 0)
+    (hb : b ≠ 0) {x y : ℍ[F,a,b]} (hx : normForm a 0 b x = 1) (hy : normForm a 0 b y = 1)
+    (h : reducedTrace a 0 b x = reducedTrace a 0 b y) (h4 : reducedTrace a 0 b x ^ 2 ≠ 4) :
+    IsConj x y := by
+  have : NeZero (2 : F) := ⟨fun h2 ↦ h4 <| by
+    rw [reducedTrace_apply]
+    linear_combination (2 * x.re ^ 2 - 2) * h2⟩
+  have key {z : ℍ[F,a,b]} (hz : normForm a 0 b z = 1)
+      (hz4 : reducedTrace a 0 b z ^ 2 ≠ 4) : z ∉ (algebraMap F ℍ[F,a,b]).range := by
+    rintro ⟨r, rfl⟩
+    rw [coe_algebraMap, normForm_coe] at hz
+    rw [coe_algebraMap, reducedTrace_coe] at hz4
+    exact hz4 (by linear_combination 4 * hz)
+  exact (isConj_iff_reducedCharpoly_eq_of_notMem_range ha hb (key hx h4) (key hy (h ▸ h4))).2
+    (reducedCharpoly_eq_iff.2 ⟨h, hx.trans hy.symm⟩)
 
 /-- An invertible quaternion matches the companion element of `GL₂(F)` which has its reduced trace
 as trace and its reduced norm as determinant. -/

@@ -150,6 +150,8 @@ series of a profinite group.
 * `Subgroup.isClosed_normalizer`: the normalizer of a closed subset is closed.
 * `Subgroup.normalizer_le_normalizer_topologicalClosure`: the normalizer of a set
   normalizes its topological closure.
+* `Subgroup.normal_comap_of_denseRange`: the preimage of a closed subgroup is normal when a dense
+  set of elements acts through its normalizer.
 * `Subgroup.normal_and_commutator_mem_of_topologicalClosure_sup_centralizer_eq_top`:
   if the centralizer of `s` normalizes a closed subgroup `H` and generates a dense
   subgroup with it, then `H` is normal and contains every commutator with `s`.
@@ -517,6 +519,25 @@ theorem isClosed_normalizer {s : Set G} (hs : IsClosed s) :
   rw [hnorm]
   exact (isClosed_biInter fun h _ => hs.preimage (by fun_prop)).inter
     (isClosed_biInter fun h _ => hs.preimage (by fun_prop))
+
+omit [IsTopologicalGroup G] in
+/-- Let `J : U → G` be a continuous homomorphism from a topological group and `H` a closed subgroup
+of `G`. If `U` has a dense set of elements whose conjugation action is induced through `J` by
+elements of the normalizer of `H`, then the preimage of `H` is normal in `U`. -/
+@[to_additive /-- Let `J : U → G` be a continuous homomorphism from an additive topological group
+and `H` a closed additive subgroup of `G`. If `U` has a dense set of elements whose conjugation
+action is induced through `J` by elements of the normalizer of `H`, then the preimage of `H` is
+normal in `U`. -/]
+theorem normal_comap_of_denseRange {ι U : Type*} [Group U] [TopologicalSpace U]
+    [IsTopologicalGroup U] {J : U →* G} (hJ : Continuous J) {ε : ι → U} (hε : DenseRange ε)
+    {δ : ι → G} (hδ : ∀ i u, δ i * J u * (δ i)⁻¹ = J (ε i * u * (ε i)⁻¹)) {H : Subgroup G}
+    (hH : IsClosed (H : Set G)) (hn : ∀ i, δ i ∈ normalizer (H : Set G)) :
+    (H.comap J).Normal := by
+  refine ⟨fun u hu g ↦ ?_⟩
+  refine hε.induction_on (p := fun g ↦ g * u * g⁻¹ ∈ H.comap J) g
+    (hH.preimage (hJ.comp (by fun_prop))) fun i ↦ ?_
+  rw [mem_comap, ← hδ]
+  exact (mem_set_normalizer_iff.1 (hn i) _).1 hu
 
 omit [IsTopologicalGroup G] in
 /-- The normalizer of a set normalizes its topological closure. -/

@@ -17,8 +17,9 @@ Let `K` be a complete nondiscrete normed field in which `2 ≠ 0`, let `a ∈ K�
 `U` be a nonempty open subset of the group of quaternions of reduced norm `1` in `ℍ[K,a,b]`. This
 file proves that the reduced traces of the elements of `U` contain a nonempty open subset of `K`
 that avoids `±2` (`QuaternionAlgebra.exists_isOpen_forall_exists_reducedTrace_eq`). The scalars
-`±1` have trace `±2`, and at them the reduced trace is not a submersion on the group. Away from
-trace `±2` the reduced trace determines the conjugacy class.
+`±1` have trace `±2`, and at them the reduced trace is not a submersion on the group. If also
+`b ≠ 0`, then away from trace `±2` the reduced trace determines the conjugacy class of a quaternion
+of reduced norm `1` (`QuaternionAlgebra.isConj_of_reducedTrace_eq_of_sq_ne_four`).
 
 An element `p + q` with `p` a scalar and `q` a pure quaternion of nonzero norm `1 - p²` can be moved
 to `p' + λ q` for `p'` near `p`, where `λ² = (1 - p'²) / (1 - p²)` has a solution near `1` by the

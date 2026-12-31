@@ -13,9 +13,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Strong
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.Topology.Algebra.RestrictedProduct.Box
 import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
@@ -219,40 +217,20 @@ theorem exists_forall_algebraMap_mem_of_isOpen (v₀ : HeightOneSpectrum (𝓞 K
     ∃ t : K, (∀ w, algebraMap K w.Completion t ∈ A w) ∧
       ∀ v ≠ v₀, algebraMap K (v.adicCompletion K) t ∈ B v := by
   classical
-  -- impose no condition at `v₀`
-  wlog h₀ : B v₀ = Set.univ generalizing B
-  · have hne {v} (hv : v ≠ v₀) : Function.update B v₀ Set.univ v = B v :=
-      Function.update_of_ne hv ..
-    obtain ⟨t, ht, ht'⟩ := this (Function.update B v₀ Set.univ) (fun v hv ↦ hne hv ▸ hB v hv)
-      (fun v hv ↦ hne hv ▸ hB' v hv)
-      ((hBv.and (Filter.eventually_cofinite_ne v₀)).mono fun v hv ↦ (hne hv.2).trans hv.1)
-      (Function.update_self ..)
-    exact ⟨t, ht, fun v hv ↦ hne hv ▸ ht' v hv⟩
-  replace hB v : IsOpen (B v) := (eq_or_ne v v₀).elim (fun h ↦ h ▸ h₀ ▸ isOpen_univ) (hB v)
-  replace hB' v : (B v).Nonempty :=
-    (eq_or_ne v v₀).elim (fun h ↦ h ▸ h₀ ▸ Set.univ_nonempty) (hB' v)
-  choose α hα using hA'
-  obtain ⟨β, hβ⟩ := (RestrictedProduct.nonempty_box_iff_of_eventually_subset
-    (A := fun v : HeightOneSpectrum (𝓞 K) ↦ v.adicCompletionIntegers K)
-    (hBv.mono fun v hv ↦ hv.le)).2 hB'
-  have hU : IsOpen ((Set.univ.pi A : Set (InfiniteAdeleRing K)) ×ˢ
-      (RestrictedProduct.box B : Set (FiniteAdeleRing (𝓞 K) K)) : Set 𝔸[K]) :=
-    (isOpen_set_pi Set.finite_univ fun w _ ↦ hA w).prod
-      (RestrictedProduct.isOpen_box_of_eventually_eq hB hBv)
-  obtain ⟨_, hz, ⟨_, ⟨t, rfl⟩, s, hs, rfl⟩⟩ :=
-    (dense_range_algebraMap_add_supported (Set.singleton_nonempty v₀)).inter_open_nonempty
-      _ hU ⟨((α : InfiniteAdeleRing K), (β : FiniteAdeleRing (𝓞 K) K)), fun w _ ↦ hα w, hβ⟩
-  obtain ⟨hs1, hs2⟩ := mem_supported.1 hs
-  refine ⟨t, fun w ↦ ?_, fun v hv ↦ ?_⟩
-  · have h : infiniteProj K w (algebraMap K 𝔸[K] t + s) ∈ A w := by
-      rw [AdeleRing.infiniteProj_apply]
-      exact hz.1 w (Set.mem_univ w)
-    rwa [map_add, infiniteProj_apply w s, hs1, InfiniteAdeleRing.zero_apply, add_zero,
-      AlgHomClass.commutes] at h
-  · have h : proj K v (algebraMap K 𝔸[K] t + s) ∈ B v := by
-      rw [AdeleRing.proj_apply]
-      exact RestrictedProduct.mem_box.1 hz.2 v
-    rwa [map_add, proj_apply v s, hs2 v hv, add_zero, AlgHomClass.commutes] at h
+  let S := (Filter.eventually_cofinite.1 hBv).toFinset.erase v₀
+  obtain ⟨t, htB, htA, ht⟩ :=
+    TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_and_forall_norm_le_one (.inl v₀) S
+      Finset.univ (fun v hv ↦ Sum.inl_injective.ne (Finset.ne_of_mem_erase hv))
+      (fun _ _ ↦ Sum.inr_ne_inl) B A
+      (fun v hv ↦ ⟨hB v (Finset.ne_of_mem_erase hv), hB' v (Finset.ne_of_mem_erase hv)⟩)
+      fun w _ ↦ ⟨hA w, hA' w⟩
+  refine ⟨t, fun w ↦ htA w (Finset.mem_univ w), fun v hv ↦ ?_⟩
+  by_cases hvS : v ∈ S
+  · exact htB v hvS
+  · have hBv : B v = v.adicCompletionIntegers K := by simpa [S, hv] using hvS
+    rw [hBv, SetLike.mem_coe, ← FinitePlace.mk_apply_le_one_iff_algebraMap_mem,
+      ← FinitePlace.norm_algebraMap_adicCompletion]
+    exact ht v hvS (Sum.inl_injective.ne hv)
 
 /-- **Strong approximation omitting finite places, for matrices.** For a nonempty set `S` of finite
 places of a number field `K` and `x ∈ GL_ι(𝔸)`, the matrices `x⁻¹ξ + u`, with `ξ` an `ι × κ` matrix

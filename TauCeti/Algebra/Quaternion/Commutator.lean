@@ -39,8 +39,9 @@ elements.
   `ℍ[K,a,b]` form the commutator subgroup, for `2`, `a` and `b` invertible in the field `K`.
 * `TauCeti.QuaternionAlgebra.isAbelianization_units_map_normFormMonoidHom`: if every element of
   `Kˣ` is a reduced norm, then the reduced norm exhibits `Kˣ` as the abelianization of `ℍ[K,a,b]ˣ`.
-* `TauCeti.QuaternionAlgebra.ker_units_map_normFormMonoidHom_le_of_normal`: a noncentral normal
-  subgroup of the unit group of a split quaternion algebra contains the units of reduced norm one.
+* `TauCeti.QuaternionAlgebra.ker_units_map_normFormMonoidHom_le_of_normal`: over a field with more
+  than three elements, a noncentral normal subgroup of the unit group of a split quaternion algebra
+  contains the units of reduced norm one.
 
 ## References
 

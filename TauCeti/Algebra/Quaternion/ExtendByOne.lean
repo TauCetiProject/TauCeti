@@ -29,7 +29,8 @@ The factor `L` of `R` is presented by a homomorphism `p : R → L` with an addit
 
 * `TauCeti.QuaternionAlgebra.map_extendByOne`, `TauCeti.QuaternionAlgebra.extendByOne_map`: its two
   composites with the map induced by `p`.
-* `TauCeti.QuaternionAlgebra.mul_extendByOne`: conjugation of an extension by one.
+* `TauCeti.QuaternionAlgebra.mul_extendByOne_eq_extendByOne_mul`,
+  `TauCeti.QuaternionAlgebra.mul_unitsMap_extendByOne_mul_inv`: conjugation of an extension by one.
 * `TauCeti.QuaternionAlgebra.normForm_extendByOne`: its reduced norm.
 -/
 
@@ -111,7 +112,7 @@ theorem map_extendByOne_eq_one {L' : Type*} [CommRing L'] {a'' b'' c'' : L'} (q 
 
 /-- **Conjugating an extension by one.** If `x` conjugates `y` to `z` over `L`, then `x` conjugates
 the extension by one of `y` to that of `z`. -/
-theorem mul_extendByOne {x : ℍ[R,a,b,c]} {y z : ℍ[L,a',b',c']}
+theorem mul_extendByOne_eq_extendByOne_mul {x : ℍ[R,a,b,c]} {y z : ℍ[L,a',b',c']}
     (h : map a b c p ha hb hc x * y = z * map a b c p ha hb hc x) :
     x * extendByOne a b c p s hs hps ha hb hc y =
       extendByOne a b c p s hs hps ha hb hc z * x := by
@@ -120,6 +121,19 @@ theorem mul_extendByOne {x : ℍ[R,a,b,c]} {y z : ℍ[L,a',b',c']}
   rw [← map_mul, ← map_mul, ← section_one_smul_eq_iff hs hps ha hb hc] at h
   simp only [extendByOne_map, IsIdempotentElem.cut_apply, mul_add, add_mul, mul_smul_comm,
     smul_mul_assoc, mul_one, one_mul, h]
+
+/-- Conjugating the extension by one of a unit `d` over `L` by a unit `g` over `R` amounts to
+conjugating `d` by the image of `g`. -/
+theorem mul_unitsMap_extendByOne_mul_inv (g : ℍ[R,a,b,c]ˣ) (d : ℍ[L,a',b',c']ˣ) :
+    g * Units.map (extendByOne a b c p s hs hps ha hb hc) d * g⁻¹ =
+      Units.map (extendByOne a b c p s hs hps ha hb hc)
+        (Units.map (map a b c p ha hb hc).toMonoidHom g * d *
+          (Units.map (map a b c p ha hb hc).toMonoidHom g)⁻¹) := by
+  rw [mul_inv_eq_iff_eq_mul]
+  ext1
+  simp only [Units.val_mul, Units.coe_map]
+  refine mul_extendByOne_eq_extendByOne_mul hs hps ha hb hc ?_
+  simp [mul_assoc, ← map_mul]
 
 /-- The reduced norm of the extension by one is the extension by one of the reduced norm. -/
 @[simp]

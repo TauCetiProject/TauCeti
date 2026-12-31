@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Quaternion.Adelic.Place
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import TauCeti.Algebra.Quaternion.Commutator
 import TauCeti.Algebra.Quaternion.Matching.Basic
+import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.Global.Adeles.StrongApproximation
 import TauCeti.NumberTheory.Quaternion.Adelic.Cocompact
@@ -16,6 +17,7 @@ import TauCeti.NumberTheory.Quaternion.NormImage
 import TauCeti.NumberTheory.Quaternion.Ramification.Adelic
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.Topology.Algebra.Algebra.Idempotent.Cut
+import TauCeti.Topology.Algebra.Algebra.Nilpotent
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Quaternion.ReducedTrace
@@ -77,44 +79,22 @@ variable {F : Type*} [Field F] [NumberField F] {a b : Fˣ}
 
 /-! ### Local conjugacy -/
 
-/-- Units of reduced norm `1` with the same reduced trace are conjugate, unless it is `±2`. -/
-private theorem isConj_of_reducedTrace_eq_of_sq_ne_four {K : Type*} [Field K] [NeZero (2 : K)]
-    {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) {x y : ℍ[K,a,b]ˣ} (hx : normForm a 0 b (x : ℍ[K,a,b]) = 1)
-    (hy : normForm a 0 b (y : ℍ[K,a,b]) = 1)
-    (h : reducedTrace a 0 b (x : ℍ[K,a,b]) =
-      reducedTrace a 0 b (y : ℍ[K,a,b]))
-    (h4 : reducedTrace a 0 b (x : ℍ[K,a,b]) ^ 2 ≠ 4) : IsConj x y := by
-  have key {z : ℍ[K,a,b]} (hz : normForm a 0 b z = 1)
-      (hz4 : reducedTrace a 0 b z ^ 2 ≠ 4) : z ∉ (algebraMap K ℍ[K,a,b]).range := by
-    rintro ⟨r, rfl⟩
-    rw [coe_algebraMap, normForm_coe] at hz
-    rw [coe_algebraMap, reducedTrace_coe] at hz4
-    exact hz4 (by linear_combination 4 * hz)
-  exact (isConj_iff_reducedCharpoly_eq_of_notMem_range ha hb (key hx h4) (key hy (h ▸ h4))).2
-    (reducedCharpoly_eq_iff.2 ⟨h, hx.trans hy.symm⟩)
-
 omit [NumberField F] in
-/-- A rational unit of reduced norm `1` and reduced trace `t ≠ ±2` is conjugate over an extension
-`K` of `F` to every quaternion of reduced norm `1` and reduced trace `t`. -/
-private theorem exists_conj_map_eq {K : Type*} [Field K] [NeZero (2 : K)] [Algebra F K]
-    {y : ℍ[F,(a : F),(b : F)]ˣ} {t : F} (hy : reducedTrace _ 0 _ (y : ℍ[F,(a : F),(b : F)]) = t)
-    (hy1 : normForm _ 0 _ (y : ℍ[F,(a : F),(b : F)]) = 1) (h4 : t ^ 2 ≠ 4)
-    {z : ℍ[K,algebraMap F K a,algebraMap F K b]} (hz : reducedTrace _ 0 _ z = algebraMap F K t)
-    (hz1 : normForm _ 0 _ z = 1) :
+/-- A rational quaternion of reduced norm `1` and reduced trace `t ≠ ±2` is conjugate over an
+extension `K` of `F` to every quaternion of reduced norm `1` and reduced trace `t`. -/
+private theorem exists_conj_map_eq {K : Type*} [Field K] [Algebra F K]
+    {y : ℍ[F,(a : F),(b : F)]} {t : F} (hy : reducedTrace _ 0 _ y = t) (hy1 : normForm _ 0 _ y = 1)
+    (h4 : t ^ 2 ≠ 4) {z : ℍ[K,algebraMap F K a,algebraMap F K b]}
+    (hz : reducedTrace _ 0 _ z = algebraMap F K t) (hz1 : normForm _ 0 _ z = 1) :
     ∃ g : ℍ[K,algebraMap F K a,algebraMap F K b]ˣ,
       g.val * map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y * g⁻¹.val = z := by
-  lift z to ℍ[K,algebraMap F K a,algebraMap F K b]ˣ using
-    (isUnit_iff_normForm_isUnit _ _ _ z).2 (hz1 ▸ isUnit_one)
-  let x : ℍ[K,algebraMap F K a,algebraMap F K b]ˣ :=
-    Units.map (map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl).toMonoidHom y
-  have hx : reducedTrace _ 0 _ x.val = algebraMap F K t :=
-    (reducedTrace_map ..).trans (congrArg _ hy)
-  have hx1 : normForm _ 0 _ x.val = 1 :=
-    (normForm_map ..).trans ((congrArg _ hy1).trans (map_one _))
   have h0 (c : Fˣ) : algebraMap F K c ≠ 0 := (map_ne_zero (algebraMap F K)).2 c.ne_zero
-  obtain ⟨g, hg⟩ := isConj_iff.1 <| isConj_of_reducedTrace_eq_of_sq_ne_four (h0 a) (h0 b) hx1 hz1
-    (hx.trans hz.symm) fun h ↦ h4 ((algebraMap F K).injective (by rw [map_pow, ← hx, h, map_ofNat]))
-  exact ⟨g, congrArg Units.val hg⟩
+  have hx : reducedTrace _ 0 _ (map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y) =
+      algebraMap F K t := by rw [reducedTrace_map, hy]
+  obtain ⟨g, hg⟩ := isConj_of_reducedTrace_eq_of_sq_ne_four (h0 a) (h0 b)
+    (by rw [normForm_map, hy1, map_one]) hz1 (hx.trans hz.symm)
+    fun h ↦ h4 ((algebraMap F K).injective (by rw [map_pow, ← hx, h, map_ofNat]))
+  exact ⟨g, (Units.mul_inv_eq_iff_eq_mul _).2 hg.eq⟩
 
 /-! ### Choosing a rational element -/
 
@@ -162,14 +142,16 @@ private theorem exists_global_of_local {v₀ : HeightOneSpectrum (𝓞 F)} (h₀
       exact h₀.elim fun e ↦ exists_reducedTrace_eq_normForm_eq_of_algEquiv_matrix e _ _
     · exact hfin v hv
   · obtain ⟨x, hx, hx'⟩ := hinf w
-    have he (c : F) : InfinitePlace.Completion.ringEquivRealOfIsReal w.property
-        (algebraMap F w.val.Completion c) = InfinitePlace.embedding_of_isReal w.property c :=
+    let f : w.val.Completion →+* ℝ := InfinitePlace.Completion.ringEquivRealOfIsReal w.property
+    have he (c : F) : f (algebraMap F w.val.Completion c) =
+        InfinitePlace.embedding_of_isReal w.property c :=
       (InfinitePlace.Completion.ringEquivRealOfIsReal_apply ..).trans
         (InfinitePlace.Completion.extensionEmbeddingOfIsReal_algebraMap w.property c)
-    refine ⟨map _ 0 _ (InfinitePlace.Completion.ringEquivRealOfIsReal w.property : _ →+* ℝ)
-      (he _) (map_zero _) (he _) x, ?_, ?_⟩
-    · exact (reducedTrace_map ..).trans ((congrArg _ hx).trans (he t))
-    · exact (normForm_map ..).trans ((congrArg _ hx').trans (by simp))
+    refine ⟨map _ 0 _ f (he _) (map_zero _) (he _) x, ?_, ?_⟩
+    · rw [reducedTrace_map, hx]
+      exact he t
+    · rw [normForm_map, hx', map_one]
+      exact (map_one _).symm
 
 /-- **Approximation up to local conjugacy.** Let `x` be an adelic quaternion of reduced norm `1` and
 give neighbourhoods of its components that are the integral quaternions at almost all places. There
@@ -209,11 +191,9 @@ private theorem exists_forall_conj_mem {v₀ : HeightOneSpectrum (𝓞 F)} (h₀
     fun v hv ↦ (hQz v _ (htQ v hv)).imp fun _ h ↦ h.2
   refine ⟨y, hy1, fun w ↦ ?_, fun v hv ↦ ?_⟩
   · obtain ⟨-, z, hz, hzt, hz1⟩ := hPz w _ (htP w)
-    have : NeZero (2 : w.Completion) := ⟨two_ne_zero⟩
     obtain ⟨g, rfl⟩ := exists_conj_map_eq hyt hy1 ht4 hzt hz1
     exact ⟨g, fun k ↦ (evalInfinitePlace_adelicUnitEmbedding w y).symm ▸ hz k⟩
   · obtain ⟨z, hz, hzt, hz1⟩ := hQz v _ (htQ v hv)
-    have : NeZero (2 : v.adicCompletion F) := ⟨two_ne_zero⟩
     obtain ⟨g, rfl⟩ := exists_conj_map_eq hyt hy1 ht4 hzt hz1
     exact ⟨g, fun k ↦ (evalFinitePlace_adelicUnitEmbedding v y).symm ▸ hz k⟩
 
@@ -258,15 +238,12 @@ private theorem exists_units_forall_conj_mem (v₀ : HeightOneSpectrum (𝓞 F))
   obtain ⟨G, hG, hG'⟩ := exists_units_evalPlace_eq g h
     (h1.mono fun v hv ↦ by simpa [hv] using hint v) (h1.mono fun v hv ↦ by simpa [hv] using hint v)
   refine ⟨G, (hG' v₀).trans (hh1 v₀ (.inl rfl)), fun w k ↦ ?_, fun v hv k ↦ ?_⟩
-  · rw [map_mul, map_mul, map_inv, hG w]
+  · rw [map_mul, map_mul, map_inv, hG w, Units.val_mul, Units.val_mul,
+      coe_unitsMap_evalInfinitePlace]
     exact hg w k
-  · rw [map_mul, map_mul, map_inv, hG' v]
+  · rw [map_mul, map_mul, map_inv, hG' v, Units.val_mul, Units.val_mul,
+      coe_unitsMap_evalFinitePlace]
     exact hh v hv k
-
-/-- A factor in the kernel of a homomorphism does not change the image of a conjugate. -/
-private theorem map_mul_mul_inv_of_map_eq_one {G H : Type*} [Group G] [Group H] (f : G →* H)
-    (g x : G) {d : G} (hd : f d = 1) : f (g * (x * d) * g⁻¹) = f (g * x * g⁻¹) := by
-  simp [hd]
 
 variable [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
@@ -292,32 +269,25 @@ private theorem exists_conj_mul_mem {v₀ : HeightOneSpectrum (𝓞 F)} (h₀ : 
   let xv := Units.map (evalFinitePlace a b v₀).toMonoidHom x
   refine ⟨G, y, (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 hy1, yv⁻¹ * xv, ?_,
     hAB _ (fun w k ↦ ?_) fun v k ↦ ?_⟩
-  · refine mul_mem (inv_mem ?_) ?_ <;> refine (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_
-    · refine (congrArg _ (evalFinitePlace_adelicUnitEmbedding v₀ y)).trans
-        ((normForm_map ..).trans ?_)
-      rw [hy1, map_one]
-    · exact (normForm_eq_one_iff_forall_evalPlace.1 hx).2 v₀
-  · have hD : Units.map (evalInfinitePlace a b w).toMonoidHom
-        (Units.map (finitePlaceEmbedding a b v₀) (yv⁻¹ * xv)) = 1 :=
-      Units.ext (evalInfinitePlace_finitePlaceEmbedding ..)
-    exact (congrArg (fun z ↦ equivTuple _ _ _ (Units.val z) k ∈ A w k)
-      (map_mul_mul_inv_of_map_eq_one _ G _ hD)).mpr (hGA w k)
-  · obtain rfl | hv := eq_or_ne v v₀
-    · have hD : Units.map (evalFinitePlace a b v).toMonoidHom
-          (Units.map (finitePlaceEmbedding a b v) (yv⁻¹ * xv)) = yv⁻¹ * xv :=
-        Units.ext (evalFinitePlace_finitePlaceEmbedding ..)
-      have e : Units.map (evalFinitePlace a b v).toMonoidHom (G * (adelicUnitEmbedding a b y *
+  · refine mul_mem (inv_mem ?_) ?_ <;> rw [mem_ker_units_map_normFormMonoidHom_iff]
+    · rw [coe_unitsMap_evalFinitePlace, evalFinitePlace_adelicUnitEmbedding, normForm_map, hy1,
+        map_one]
+    · rw [coe_unitsMap_evalFinitePlace]
+      exact (normForm_eq_one_iff_forall_evalPlace.1 hx).2 v₀
+  · rw [← coe_unitsMap_evalInfinitePlace]
+    simpa only [map_mul, map_inv, unitsMap_evalInfinitePlace_finitePlaceEmbedding, inv_one,
+      mul_one] using hGA w k
+  · rw [← coe_unitsMap_evalFinitePlace]
+    obtain rfl | hv := eq_or_ne v v₀
+    · have e : Units.map (evalFinitePlace a b v).toMonoidHom (G * (adelicUnitEmbedding a b y *
           Units.map (finitePlaceEmbedding a b v) (yv⁻¹ * xv)) * G⁻¹) = xv := by
-        rw [map_mul, map_mul, map_mul _ (adelicUnitEmbedding a b y), map_inv, hG, hD, inv_one,
-          mul_one, one_mul]
-        exact mul_inv_cancel_left yv xv
-      exact (congrArg (fun z ↦ equivTuple _ _ _ (Units.val z) k ∈ B v k) e).mpr
-        (mem_of_mem_nhds (hB v k))
-    · have hD : Units.map (evalFinitePlace a b v).toMonoidHom
-          (Units.map (finitePlaceEmbedding a b v₀) (yv⁻¹ * xv)) = 1 :=
-        Units.ext (evalFinitePlace_finitePlaceEmbedding_of_ne hv _)
-      exact (congrArg (fun z ↦ equivTuple _ _ _ (Units.val z) k ∈ B v k)
-        (map_mul_mul_inv_of_map_eq_one _ G _ hD)).mpr (hGB v hv k)
+        rw [map_mul, map_mul, map_mul _ (adelicUnitEmbedding a b y), map_inv, hG,
+          unitsMap_evalFinitePlace_finitePlaceEmbedding, inv_one, mul_one, one_mul,
+          mul_inv_cancel_left]
+      rw [e, coe_unitsMap_evalFinitePlace]
+      exact mem_of_mem_nhds (hB v k)
+    · simpa only [map_mul, map_inv, unitsMap_evalFinitePlace_finitePlaceEmbedding_of_ne hv, inv_one,
+        mul_one] using hGB v hv k
 
 end Approximation
 
@@ -346,7 +316,9 @@ private theorem range_le_normalizer (v : HeightOneSpectrum (𝓞 F)) :
     rw [Subgroup.normalizer_eq_top, MonoidHom.range_eq_map]
   · refine le_trans ?_ (Subgroup.centralizer_le_normalizer _)
     rintro _ ⟨z, rfl⟩
-    exact Subgroup.mem_centralizer_iff.2 fun g _ ↦ Units.ext (Algebra.commutes z.val g.val).symm
+    refine Subgroup.mem_centralizer_iff.2 fun g _ ↦ ?_
+    ext1
+    rw [Units.val_mul, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, Algebra.commutes]
   · rw [Subgroup.normalizer_eq_top]
     exact le_top
 
@@ -358,20 +330,6 @@ private theorem normOneRationalSplit_le (v : HeightOneSpectrum (𝓞 F)) :
   · rw [MonoidHom.mem_ker, units_map_normFormMonoidHom_adelicUnitEmbedding, hy, map_one]
   · exact (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 (normForm_finitePlaceEmbedding_eq_one
       ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hy))
-
-/-- Let `J : U → G` be a homomorphism of topological groups through which conjugation by the
-elements of a dense subgroup `Γ` of `U` is conjugation by elements of `G` normalizing the closed
-subgroup `H`. Then the preimage of `H` is normal. -/
-private theorem normal_comap_of_denseRange {Γ U G : Type*} [Group Γ] [Group U] [TopologicalSpace U]
-    [IsTopologicalGroup U] [Group G] [TopologicalSpace G] {δ : Γ →* G} {ε : Γ →* U} {J : U →* G}
-    (hε : DenseRange ε) (hJ : Continuous J)
-    (hδ : ∀ γ u, δ γ * J u * (δ γ)⁻¹ = J (ε γ * u * (ε γ)⁻¹)) {H : Subgroup G}
-    (hH : IsClosed (H : Set G)) (hn : δ.range ≤ Subgroup.normalizer H) : (H.comap J).Normal := by
-  refine ⟨fun u hu g ↦ ?_⟩
-  refine hε.induction_on (p := fun g ↦ g * u * g⁻¹ ∈ H.comap J) g
-    (hH.preimage (hJ.comp (by fun_prop))) fun γ ↦ ?_
-  rw [Subgroup.mem_comap, ← hδ]
-  exact (Subgroup.mem_normalizer_iff.1 (hn ⟨γ, rfl⟩) _).1 hu
 
 variable [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
@@ -392,61 +350,59 @@ private theorem ker_le_of_places {H : Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] 
   refine (AdeleRing.orthogonalIdempotents_placeIdempotent F).mem_of_forall_unitsMap_cut_mem
     (AdeleRing.hasSum_placeIdempotent F) hH fun i ↦ ?_
   rcases i with w | v
-  · have h := hinf w (x := Units.map (evalInfinitePlace a b w).toMonoidHom x)
-      ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 (hx.1 w))
-    exact (congrArg (· ∈ H) (Units.ext (infinitePlaceEmbedding_evalInfinitePlace w x.val))).mp h
-  · have h := hfin v (x := Units.map (evalFinitePlace a b v).toMonoidHom x)
-      ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 (hx.2 v))
-    exact (congrArg (· ∈ H) (Units.ext (finitePlaceEmbedding_evalFinitePlace v x.val))).mp h
+  · rw [← unitsMap_infinitePlaceEmbedding_evalInfinitePlace, ← Subgroup.mem_comap]
+    refine hinf w ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_)
+    rw [coe_unitsMap_evalInfinitePlace, hx.1 w]
+  · rw [← unitsMap_finitePlaceEmbedding_evalFinitePlace, ← Subgroup.mem_comap]
+    refine hfin v ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_)
+    rw [coe_unitsMap_evalFinitePlace, hx.2 v]
+
+omit [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]] in
+/-- Let `E` be the component at a place with completion `L` and `J` the embedding of the local
+points. The local points lying in a closed subgroup normalized by the rational units form a normal
+subgroup, since the rational units are dense in the local ones. -/
+private theorem normal_comap_of_denseRange_algebraMap {L : Type*} [Field L] [TopologicalSpace L]
+    [IsTopologicalDivisionRing L] [Algebra F L] (hL : DenseRange (algebraMap F L))
+    {E : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] →+* ℍ[L,algebraMap F L a,algebraMap F L b]}
+    {J : ℍ[L,algebraMap F L a,algebraMap F L b] →* ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]}
+    (hE : ∀ γ, Units.map E.toMonoidHom (adelicUnitEmbedding a b γ) = Units.map (map (a : F) 0
+      (b : F) (algebraMap F L) rfl (map_zero _) rfl).toMonoidHom γ)
+    (hJ : ∀ [TopologicalSpace ℍ[L,algebraMap F L a,algebraMap F L b]]
+      [IsModuleTopology L ℍ[L,algebraMap F L a,algebraMap F L b]], Continuous J)
+    (hEJ : ∀ g d, g * Units.map J d * g⁻¹ =
+      Units.map J (Units.map E.toMonoidHom g * d * (Units.map E.toMonoidHom g)⁻¹))
+    {H : Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
+    (hH : IsClosed (H : Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ))
+    (hn : (adelicUnitEmbedding a b).range ≤ Subgroup.normalizer H) :
+    (H.comap (Units.map J)).Normal := by
+  let : TopologicalSpace ℍ[L,algebraMap F L a,algebraMap F L b] := moduleTopology L _
+  have : IsModuleTopology L ℍ[L,algebraMap F L a,algebraMap F L b] := ⟨rfl⟩
+  have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F L a) 0 (algebraMap F L b)
+  exact Subgroup.normal_comap_of_denseRange (Units.continuous_map hJ)
+    (denseRange_units_map _ _ _ (algebraMap F L) rfl (map_zero _) rfl hL)
+    (δ := adelicUnitEmbedding a b) (fun γ u ↦ by rw [hEJ, hE]) hH fun γ ↦ hn ⟨γ, rfl⟩
 
 /-- The local points at an infinite place lying in a closed subgroup normalized by the rational
-units form a normal subgroup, since the rational units are dense in the local ones. -/
+units form a normal subgroup. -/
 private theorem normal_comap_infinite
     {H : Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
     (hH : IsClosed (H : Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ))
     (hn : (adelicUnitEmbedding a b).range ≤ Subgroup.normalizer H) (w : InfinitePlace F) :
-    (H.comap (Units.map (infinitePlaceEmbedding a b w))).Normal := by
-  let : TopologicalSpace ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)] :=
-    moduleTopology w.Completion _
-  have : IsModuleTopology w.Completion
-    ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)] := ⟨rfl⟩
-  have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F w.Completion a) 0
-    (algebraMap F w.Completion b)
-  refine normal_comap_of_denseRange (denseRange_units_map _ _ _ (algebraMap F w.Completion) rfl
-    (map_zero _) rfl ?_) (Units.continuous_map (continuous_infinitePlaceEmbedding w))
-    (fun γ u ↦ ?_) hH hn
-  · convert (AbsoluteValue.Completion.denseRange_coe w.val).comp
-      (WithAbs.equiv w.val).symm.surjective.denseRange
-      (AbsoluteValue.Completion.continuous_coe w.val) using 1
-    ext x
-    exact InfinitePlace.Completion.algebraMap_apply_eq_coe ..
-  · rw [mul_unitsMap_infinitePlaceEmbedding_mul_inv]
-    have h : Units.map (evalInfinitePlace a b w).toMonoidHom (adelicUnitEmbedding a b γ) =
-      Units.map (map (a : F) 0 (b : F) (algebraMap F w.Completion) rfl (map_zero _)
-        rfl).toMonoidHom γ := Units.ext (evalInfinitePlace_adelicUnitEmbedding w γ)
-    rw [h]
+    (H.comap (Units.map (infinitePlaceEmbedding a b w))).Normal :=
+  normal_comap_of_denseRange_algebraMap (AbsoluteValue.Completion.denseRange_algebraMap w.val)
+    (unitsMap_evalInfinitePlace_adelicUnitEmbedding w) (continuous_infinitePlaceEmbedding w)
+    (mul_unitsMap_infinitePlaceEmbedding_mul_inv w) hH hn
 
 /-- The local points at a finite place lying in a closed subgroup normalized by the rational units
-form a normal subgroup, since the rational units are dense in the local ones. -/
+form a normal subgroup. -/
 private theorem normal_comap_finite
     {H : Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
     (hH : IsClosed (H : Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ))
     (hn : (adelicUnitEmbedding a b).range ≤ Subgroup.normalizer H) (v : HeightOneSpectrum (𝓞 F)) :
-    (H.comap (Units.map (finitePlaceEmbedding a b v))).Normal := by
-  let : TopologicalSpace ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)] :=
-    moduleTopology (v.adicCompletion F) _
-  have : IsModuleTopology (v.adicCompletion F)
-    ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)] := ⟨rfl⟩
-  have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F (v.adicCompletion F) a) 0
-    (algebraMap F (v.adicCompletion F) b)
-  refine normal_comap_of_denseRange (denseRange_units_map _ _ _ (algebraMap F (v.adicCompletion F))
-    rfl (map_zero _) rfl (v.denseRange_algebraMap F))
-    (Units.continuous_map (continuous_finitePlaceEmbedding v)) (fun γ u ↦ ?_) hH hn
-  rw [mul_unitsMap_finitePlaceEmbedding_mul_inv]
-  have h : Units.map (evalFinitePlace a b v).toMonoidHom (adelicUnitEmbedding a b γ) =
-    Units.map (map (a : F) 0 (b : F) (algebraMap F (v.adicCompletion F)) rfl (map_zero _)
-      rfl).toMonoidHom γ := Units.ext (evalFinitePlace_adelicUnitEmbedding v γ)
-  rw [h]
+    (H.comap (Units.map (finitePlaceEmbedding a b v))).Normal :=
+  normal_comap_of_denseRange_algebraMap (v.denseRange_algebraMap F)
+    (unitsMap_evalFinitePlace_adelicUnitEmbedding v) (continuous_finitePlaceEmbedding v)
+    (mul_unitsMap_finitePlaceEmbedding_mul_inv v) hH hn
 
 /-! ### Division algebras -/
 
@@ -472,6 +428,29 @@ private theorem mem_closure_conj {v₀ : HeightOneSpectrum (𝓞 F)} (h₀ : ¬I
     hm, g⁻¹, Subgroup.le_topologicalClosure _ ?_⟩
   simpa [mul_assoc] using hyd
 
+omit [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
+  [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]] in
+/-- Let `E` be the component at a place with completion `L` and `J` the embedding of the local
+points. If every adelic unit of reduced norm `1` has a conjugate in `H` and the local points lying
+in `H` form a normal subgroup, then `H` contains the local points of reduced norm `1`. -/
+private theorem ker_le_comap_of_forall_exists_conj_mem {L : Type*} [CommRing L] [Algebra F L]
+    {E : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] →+* ℍ[L,algebraMap F L a,algebraMap F L b]}
+    {J : ℍ[L,algebraMap F L a,algebraMap F L b] →* ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]}
+    (hEJ : ∀ g d, g * Units.map J d * g⁻¹ =
+      Units.map J (Units.map E.toMonoidHom g * d * (Units.map E.toMonoidHom g)⁻¹))
+    (hJ : ∀ {x}, normForm _ 0 _ x = 1 → normForm _ 0 _ (J x) = 1)
+    {H : Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
+    (hH : (H.comap (Units.map J)).Normal)
+    (h : ∀ x ∈ (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).ker,
+      ∃ g, g * x * g⁻¹ ∈ H) :
+    (Units.map (normFormMonoidHom (algebraMap F L a) 0 (algebraMap F L b))).ker ≤
+      H.comap (Units.map J) := by
+  intro ξ hξ
+  obtain ⟨g, hg⟩ := h (Units.map J ξ) <| (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 <|
+    hJ ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hξ)
+  rw [hEJ, ← Subgroup.mem_comap] at hg
+  exact (hH.mem_comm_iff.trans (by rw [inv_mul_cancel_left])).1 hg
+
 /-- **The case of a division algebra.** As `Dˣ 𝔸ˣ \ D(𝔸)ˣ` is compact, the conjugates of the closure
 of `D¹(F) D¹(F_v)` form a closed set, so they exhaust the units of reduced norm `1`. Applied to a
 unit supported at one place this shows, by normality, that the unit itself lies in the closure. -/
@@ -482,118 +461,53 @@ private theorem ker_le_of_isDomain [IsDomain ℍ[F,(a : F),(b : F)]] {v₀ : Hei
   have hn := (range_le_normalizer (a := a) (b := b) v₀).trans
     (Subgroup.normalizer_le_normalizer_topologicalClosure _)
   have hcl := (normOneRationalSplit a b v₀).isClosed_topologicalClosure
-  have hconj {x} (hx : x ∈ (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0
+  have hconj (x) (hx : x ∈ (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0
       (algebraMap F 𝔸[F] b))).ker) :
       ∃ g, g * x * g⁻¹ ∈ (normOneRationalSplit a b v₀).topologicalClosure :=
-    (Subgroup.isClosed_setOf_exists_conj_mem _ _ hn hcl).closure_subset (mem_closure_conj h₀ hx)
-  refine ker_le_of_places hcl (fun w ξ hξ ↦ ?_) fun v ξ hξ ↦ ?_
-  · have := normal_comap_infinite hcl (le_sup_left.trans hn) w
-    obtain ⟨g, hg⟩ := hconj (x := Units.map (infinitePlaceEmbedding a b w) ξ)
-      ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 (normForm_infinitePlaceEmbedding_eq_one
-        ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hξ)))
-    rw [mul_unitsMap_infinitePlaceEmbedding_mul_inv, ← Subgroup.mem_comap] at hg
-    exact (this.mem_comm_iff.trans (by rw [inv_mul_cancel_left])).1 hg
-  · have := normal_comap_finite hcl (le_sup_left.trans hn) v
-    obtain ⟨g, hg⟩ := hconj (x := Units.map (finitePlaceEmbedding a b v) ξ)
-      ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 (normForm_finitePlaceEmbedding_eq_one
-        ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hξ)))
-    rw [mul_unitsMap_finitePlaceEmbedding_mul_inv, ← Subgroup.mem_comap] at hg
-    exact (this.mem_comm_iff.trans (by rw [inv_mul_cancel_left])).1 hg
+    (Subgroup.isClosed_setOf_exists_conj_mem _ hn hcl).closure_subset (mem_closure_conj h₀ hx)
+  exact ker_le_of_places hcl
+    (fun w ↦ ker_le_comap_of_forall_exists_conj_mem (mul_unitsMap_infinitePlaceEmbedding_mul_inv w)
+      normForm_infinitePlaceEmbedding_eq_one
+      (normal_comap_infinite hcl (le_sup_left.trans hn) w) hconj)
+    fun v ↦ ker_le_comap_of_forall_exists_conj_mem (mul_unitsMap_finitePlaceEmbedding_mul_inv v)
+      normForm_finitePlaceEmbedding_eq_one (normal_comap_finite hcl (le_sup_left.trans hn) v) hconj
 
 /-! ### Split algebras -/
 
-/-- The unipotent unit `1 + t n` attached to an element `n` of square zero. -/
-private noncomputable def unip {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (n : A)
-    (hn : n * n = 0) (t : R) : Aˣ where
-  val := 1 + t • n
-  inv := 1 - t • n
-  val_inv := by simp [add_mul, mul_sub, hn]
-  inv_val := by simp [mul_add, sub_mul, hn]
-
-section Unipotent
-
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {n : A} (hn : n * n = 0)
-
-private theorem coe_unip (t : R) : (unip n hn t : A) = 1 + t • n := (rfl)
-
-private theorem unip_add (s t : R) : unip n hn (s + t) = unip n hn s * unip n hn t := by
-  ext
-  simp [coe_unip, mul_add, add_mul, hn, add_smul, add_assoc, add_comm, add_left_comm]
-
-private theorem continuous_unip [TopologicalSpace R] [TopologicalSpace A] [IsTopologicalRing A]
-    [ContinuousSMul R A] : Continuous (unip (R := R) n hn) :=
-  Units.continuous_iff.2 ⟨continuous_const.add (continuous_id.smul continuous_const),
-    continuous_const.sub (continuous_id.smul continuous_const)⟩
-
-private theorem cut_unip {e : R} (he : IsIdempotentElem e) (t : R) :
-    Units.map he.cut (unip n hn t) = unip n hn (e * t) := by
-  ext
-  simp only [Units.coe_map, coe_unip, IsIdempotentElem.cut_apply, smul_add, sub_smul, one_smul,
-    mul_smul]
-  abel
-
-end Unipotent
-
-
-omit [NumberField F] in
-/-- A split quaternion algebra contains a nonzero element of square zero. -/
-private theorem exists_ne_zero_mul_self_eq_zero
-    (e : ℍ[F,(a : F),(b : F)] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F) :
-    ∃ n : ℍ[F,(a : F),(b : F)], n ≠ 0 ∧ n * n = 0 ∧ reducedTrace _ 0 _ n = 0 ∧
-      normForm _ 0 _ n = 0 := by
-  let M : Matrix (Fin 2) (Fin 2) F := !![0, 1; 0, 0]
-  have hM : M ≠ 0 := fun h ↦ one_ne_zero (congrFun (congrFun h 0) 1)
-  have h := isMatching_iff.1 (isMatching_algEquiv_matrix e (e.symm M))
-  rw [e.apply_symm_apply] at h
-  refine ⟨e.symm M, by simpa using hM, ?_, h.1.symm.trans (by simp [M]),
-    h.2.symm.trans (by simp [M])⟩
-  rw [← map_mul, show M * M = 0 by ext i j; fin_cases i <;> fin_cases j <;> simp [M], map_zero]
-
-/-- The reduced norm of `1 + t n` is `1` if `n` has reduced trace and reduced norm `0`. -/
-private theorem normForm_one_add_smul {R : Type*} [CommRing R] {a b : R} {n : ℍ[R,a,b]} (t : R)
-    (ht : reducedTrace a 0 b n = 0) (hn : normForm a 0 b n = 0) :
-    normForm a 0 b (1 + t • n) = 1 := by
-  rw [reducedTrace_apply] at ht
-  rw [normForm_apply_coordinates] at hn ⊢
-  simp only [re_add, imI_add, imJ_add, imK_add, re_smul, imI_smul, imJ_smul, imK_smul, re_one,
-    imI_one, imJ_one, imK_one, smul_eq_mul]
-  linear_combination t * ht + t ^ 2 * hn
-
 /-- The closure of `D¹(F) D¹(F_v)` contains the adelic unipotents `1 + t n` for rational `n`, since
 `F + F_v` is dense in the adeles. -/
-private theorem unip_mem (v₀ : HeightOneSpectrum (𝓞 F)) {n : ℍ[F,(a : F),(b : F)]}
+private theorem oneAddSMul_mem (v₀ : HeightOneSpectrum (𝓞 F)) {n : ℍ[F,(a : F),(b : F)]}
     (hn : n * n = 0) (hnt : reducedTrace _ 0 _ n = 0) (hn0 : normForm _ 0 _ n = 0)
     (hN : map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl n *
       map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl n = 0) (t : 𝔸[F]) :
-    unip _ hN t ∈ (normOneRationalSplit a b v₀).topologicalClosure := by
+    Units.oneAddSMul 𝔸[F] hN (.ofAdd t) ∈ (normOneRationalSplit a b v₀).topologicalClosure := by
   have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b)
   have hcl := ((normOneRationalSplit a b v₀).isClosed_topologicalClosure).preimage
-    (continuous_unip (R := 𝔸[F]) hN)
+    ((Units.continuous_oneAddSMul (R := 𝔸[F]) hN).comp continuous_ofAdd)
   refine hcl.closure_subset_iff.2 ?_ ((AdeleRing.dense_range_algebraMap_add_supported
     (Set.singleton_nonempty v₀)) t)
   rintro _ ⟨_, ⟨c, rfl⟩, s, hs, rfl⟩
   refine Subgroup.le_topologicalClosure _ ?_
-  rw [unip_add]
-  refine mul_mem (Subgroup.mem_sup_left ⟨unip n hn c, ?_, ?_⟩) (Subgroup.mem_sup_right
-    ⟨Units.map (evalFinitePlace a b v₀).toMonoidHom (unip _ hN s), ?_, ?_⟩)
-  · exact (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 (normForm_one_add_smul c hnt hn0)
-  · refine Units.ext ?_
-    rw [coe_adelicUnitEmbedding, coe_unip, coe_unip, map_add, map_one,
-      QuaternionAlgebra.map_smulₛₗ]
-  · refine (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2
-      ((normForm_eq_one_iff_forall_evalPlace.1 ?_).2 v₀)
-    exact normForm_one_add_smul s ((reducedTrace_map ..).trans (by rw [hnt, map_zero]))
-      ((normForm_map ..).trans (by rw [hn0, map_zero]))
+  rw [Function.comp_apply, ofAdd_add, map_mul]
+  refine mul_mem (Subgroup.mem_sup_left ⟨Units.oneAddSMul F hn (.ofAdd c), ?_, ?_⟩)
+    (Subgroup.mem_sup_right ⟨Units.map (evalFinitePlace a b v₀).toMonoidHom
+      (Units.oneAddSMul 𝔸[F] hN (.ofAdd s)), ?_, ?_⟩)
+  · refine (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_
+    simp [normForm_one_add_smul, hnt, hn0]
+  · ext1
+    simp
+  · refine (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_
+    rw [coe_unitsMap_evalFinitePlace]
+    refine (normForm_eq_one_iff_forall_evalPlace.1 ?_).2 v₀
+    simp [normForm_one_add_smul, hnt, hn0]
   · have hs' : AdeleRing.placeIdempotent F (.inr v₀) * s = s := by
       obtain ⟨h1, h2⟩ := AdeleRing.mem_supported.1 hs
       refine AdeleRing.ext (fun w ↦ by simp [h1]) fun v ↦ ?_
       obtain rfl | hv := eq_or_ne v v₀
       · simp
       · simp [h2 v hv]
-    refine (Units.ext (finitePlaceEmbedding_evalFinitePlace v₀ (unip _ hN s).val)).trans
-      ((cut_unip hN ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem (.inr v₀)) s).trans
-        ?_)
-    rw [hs']
+    rw [unitsMap_finitePlaceEmbedding_evalFinitePlace, IsIdempotentElem.unitsMap_cut_oneAddSMul,
+      toAdd_ofAdd, hs']
 
 omit [NumberField F] in
 /-- A normal subgroup of the unit group of `ℍ[K,a,b]` containing `1 + n` for a nonzero element `n`
@@ -606,6 +520,8 @@ private theorem ker_le_of_mem {K : Type*} [Field K] [CharZero K] [Algebra F K]
     (hun : u.val = 1 + map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl n) :
     (Units.map (normFormMonoidHom (algebraMap F K a) 0 (algebraMap F K b))).ker ≤ S := by
   let : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  -- By definition `a'` and `b'` have the values `algebraMap F K a` and `algebraMap F K b`, so the
+  -- lemmas on `ℍ[K,a',b']` below apply to `ℍ[K,algebraMap F K a,algebraMap F K b]`.
   let a' : Kˣ := Units.map (algebraMap F K : F →* K) a
   let b' : Kˣ := Units.map (algebraMap F K : F →* K) b
   set n' := map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl n
@@ -628,41 +544,55 @@ private theorem ker_le_of_mem {K : Type*} [Field K] [CharZero K] [Algebra F K]
     rw [mul_left_cancel₀ two_ne_zero (h1.trans (mul_one 2).symm), coe_one] at hr
     exact left_eq_add.1 hr
 
+omit [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
+  [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]] in
+/-- Let `E` be the component at the place `i` with completion `L` and `J` the embedding of the local
+points, and let `H` contain the adelic unipotents `1 + t n` for a rational `n ≠ 0` of square zero.
+If the local points lying in `H` form a normal subgroup, then `H` contains the local points of
+reduced norm `1`. -/
+private theorem ker_le_comap_of_oneAddSMul_mem {L : Type*} [Field L] [CharZero L] [Algebra F L]
+    {i : InfinitePlace F ⊕ HeightOneSpectrum (𝓞 F)}
+    {E : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] →+* ℍ[L,algebraMap F L a,algebraMap F L b]}
+    {J : ℍ[L,algebraMap F L a,algebraMap F L b] →* ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]}
+    (hE : ∀ y, E (map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl y) =
+      map (a : F) 0 (b : F) (algebraMap F L) rfl (map_zero _) rfl y)
+    (hJE : ∀ x, Units.map J (Units.map E.toMonoidHom x) =
+      Units.map ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem i).cut x)
+    {H : Subgroup ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
+    (hH : (H.comap (Units.map J)).Normal)
+    {n : ℍ[F,(a : F),(b : F)]} (hn0 : n ≠ 0) (hnt : reducedTrace _ 0 _ n = 0)
+    (hnn : normForm _ 0 _ n = 0)
+    (hN : map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl n *
+      map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl n = 0)
+    (h : ∀ t : 𝔸[F], Units.oneAddSMul 𝔸[F] hN (.ofAdd t) ∈ H) :
+    (Units.map (normFormMonoidHom (algebraMap F L a) 0 (algebraMap F L b))).ker ≤
+      H.comap (Units.map J) := by
+  refine ker_le_of_mem hn0 hnt hnn
+    (u := Units.map E.toMonoidHom (Units.oneAddSMul 𝔸[F] hN (.ofAdd 1))) ?_ (by simp [hE])
+  rw [Subgroup.mem_comap, hJE, IsIdempotentElem.unitsMap_cut_oneAddSMul]
+  exact h _
+
 /-- **The case of a split algebra.** The closure of `D¹(F) D¹(F_v)` contains nontrivial unipotents
 supported at any one place, hence by normality all units of reduced norm `1` supported there. -/
 private theorem ker_le_of_algEquiv_matrix
     (e : ℍ[F,(a : F),(b : F)] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F) (v₀ : HeightOneSpectrum (𝓞 F)) :
     (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).ker ≤
       (normOneRationalSplit a b v₀).topologicalClosure := by
-  obtain ⟨n, hn0, hn, hnt, hnn⟩ := exists_ne_zero_mul_self_eq_zero e
+  obtain ⟨n, hn0, hn, hnt, hnn⟩ := exists_ne_zero_mul_self_eq_zero_of_algEquiv_matrix e
   have hN : map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl n *
       map (a : F) 0 (b : F) (algebraMap F 𝔸[F]) rfl (map_zero _) rfl n = 0 := by
     rw [← map_mul, hn, map_zero]
-  have hmem (i) := unip_mem v₀ hn hnt hnn hN (AdeleRing.placeIdempotent F i * 1)
+  have hmem := oneAddSMul_mem v₀ hn hnt hnn hN
   have hr := (le_sup_left.trans (range_le_normalizer (a := a) (b := b) v₀)).trans
     (Subgroup.normalizer_le_normalizer_topologicalClosure _)
   have hcl := (normOneRationalSplit a b v₀).isClosed_topologicalClosure
-  refine ker_le_of_places hcl (fun w ↦ ?_) fun v ↦ ?_
-  · have := normal_comap_infinite hcl hr w
-    refine ker_le_of_mem hn0 hnt hnn
-      (u := Units.map (evalInfinitePlace a b w).toMonoidHom (unip (R := 𝔸[F]) _ hN 1)) ?_ ?_
-    · have h := hmem (.inl w)
-      rw [← cut_unip hN ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem (.inl w))] at h
-      exact (congrArg (· ∈ (normOneRationalSplit a b v₀).topologicalClosure)
-        (Units.ext (infinitePlaceEmbedding_evalInfinitePlace w
-          (unip (R := 𝔸[F]) _ hN 1).val))).mpr h
-    · refine (congrArg (evalInfinitePlace a b w) (coe_unip hN (1 : 𝔸[F]))).trans ?_
-      rw [one_smul, map_add, map_one, evalInfinitePlace_map]
-  · have := normal_comap_finite hcl hr v
-    refine ker_le_of_mem hn0 hnt hnn
-      (u := Units.map (evalFinitePlace a b v).toMonoidHom (unip (R := 𝔸[F]) _ hN 1)) ?_ ?_
-    · have h := hmem (.inr v)
-      rw [← cut_unip hN ((AdeleRing.orthogonalIdempotents_placeIdempotent F).idem (.inr v))] at h
-      exact (congrArg (· ∈ (normOneRationalSplit a b v₀).topologicalClosure)
-        (Units.ext (finitePlaceEmbedding_evalFinitePlace v
-          (unip (R := 𝔸[F]) _ hN 1).val))).mpr h
-    · refine (congrArg (evalFinitePlace a b v) (coe_unip hN (1 : 𝔸[F]))).trans ?_
-      rw [one_smul, map_add, map_one, evalFinitePlace_map]
+  exact ker_le_of_places hcl
+    (fun w ↦ ker_le_comap_of_oneAddSMul_mem (evalInfinitePlace_map w)
+      (unitsMap_infinitePlaceEmbedding_evalInfinitePlace w) (normal_comap_infinite hcl hr w)
+      hn0 hnt hnn hN hmem)
+    fun v ↦ ker_le_comap_of_oneAddSMul_mem (evalFinitePlace_map v)
+      (unitsMap_finitePlaceEmbedding_evalFinitePlace v) (normal_comap_finite hcl hr v)
+      hn0 hnt hnn hN hmem
 
 end Generated
 
@@ -754,8 +684,9 @@ theorem exists_eq_finitePart_mul
     refine tendsto_nhdsWithin_iff.2 ⟨((Units.continuous_map continuous_finitePart).tendsto' 1 1
       (map_one _)).mono_left nhdsWithin_le_nhds, ?_⟩
     filter_upwards [self_mem_nhdsWithin] with y hy
-    refine (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ((normForm_finitePart _).trans ?_)
-    rw [(mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hy, Prod.snd_one]
+    refine (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_
+    rw [coe_unitsMap_finitePart, normForm_finitePart,
+      (mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hy, Prod.snd_one]
   obtain ⟨γ, hγ, d, hd, u, hu, rfl⟩ :=
     exists_eq_adelicUnitEmbedding_mul_finitePlaceEmbedding_mul hv (hπ hU) hx'
   exact ⟨γ, hγ, d, hd, _, hu, map_mul ..⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Field
 public import TauCeti.Algebra.Quaternion.ExtendByOne
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.Units.Embedding
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
@@ -221,23 +222,15 @@ theorem denseRange_units_map {K L : Type*} [Field K] [Field L] [TopologicalSpace
   have hemb : IsEmbedding (Units.val : ℍ[L,a',b',c']ˣ → ℍ[L,a',b',c']) :=
     (isEmbedding_units_val_iff a' b' c').2 Units.isEmbedding_val₀
   intro g
-  rcases eq_bot_or_eq_top (⊥ : Submodule L L).topologicalClosure with h0 | h0
+  by_cases hT : T1Space L
   swap
-  · -- if `L` is not Hausdorff, then all its points are inseparable
-    have hL (y z : L) : Inseparable y z := by
-      have h (y : L) : Inseparable 0 y := by
-        have : y ∈ (⊥ : Submodule L L).topologicalClosure := h0 ▸ Submodule.mem_top
-        exact (specializes_iff_mem_closure.2 (by
-          simpa [← SetLike.mem_coe] using this)).inseparable
-      exact (h y).symm.trans (h z)
+  · -- if `L` is not Hausdorff, then its topology is indiscrete
+    have := DivisionRing.indiscreteTopology_of_not_t1Space hT
     refine closure_mono (Set.singleton_subset_iff.2 (Set.mem_range_self 1))
       (specializes_iff_mem_closure.1 (Inseparable.specializes ?_))
     rw [← hemb.isInducing.inseparable_iff,
       ← (isHomeomorph_equivTuple a' b' c').isInducing.inseparable_iff, inseparable_pi]
-    exact fun _ ↦ hL _ _
-  have : T1Space L := IsTopologicalAddGroup.t1Space L <| by
-    simpa [Submodule.topologicalClosure_coe, ← closure_eq_iff_isClosed] using
-      congrArg SetLike.coe h0
+    exact fun _ ↦ .all _ _
   refine mem_closure_iff_nhds.2 fun U hU ↦ ?_
   rw [hemb.isInducing.nhds_eq_comap, Filter.mem_comap] at hU
   obtain ⟨V, hV, hVU⟩ := hU

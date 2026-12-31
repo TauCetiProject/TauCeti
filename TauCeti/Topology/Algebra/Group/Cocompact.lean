@@ -65,7 +65,7 @@ Lie group with semisimple Lie algebra has finite fundamental group.
   `Subgroup.Commensurable.compactSpace_quotient_iff`: commensurable subgroups are cocompact
   together.
 * `Subgroup.isClosed_setOf_exists_conj_mem`: if `Γ \ G` is compact and `Γ` normalizes the closed
-  subgroup `H`, the union of the conjugates of `H` is closed.
+  set `S`, the union of the conjugates of `S` is closed.
 * `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`: an open neighbourhood of `1` inside a
   compact set, meeting every coset `g Γ`.
 * `Subgroup.fg_of_compactSpace_quotient`: a discrete subgroup with compact coset space of a
@@ -141,18 +141,18 @@ theorem Commensurable.compactSpace_quotient_iff {G : Type*} [Group G] [Topologic
     (compactSpace_quotient_iff_of_isFiniteRelIndex inf_le_right)
 
 open MulAction in
-/-- **The conjugates of a closed subgroup normalized by a cocompact subgroup form a closed set.**
-Let `H` be a closed subgroup of `G` and let `Γ` be a subgroup of the normalizer of `H` such that
-`Γ \ G` is compact. Then the union of the conjugates of `H` is closed in `G`.
+/-- **The conjugates of a closed set normalized by a cocompact subgroup form a closed set.** Let `S`
+be a closed subset of `G`, for instance a closed subgroup, and let `Γ` be a subgroup of the
+normalizer of `S` such that `Γ \ G` is compact. Then the union of the conjugates of `S` is closed in
+`G`.
 
-As `Γ` normalizes `H`, the condition `g x g⁻¹ ∈ H` on `g` descends to the compact space
+As `Γ` normalizes `S`, the condition `g x g⁻¹ ∈ S` on `g` descends to the compact space
 `Γ \ G`. -/
 theorem isClosed_setOf_exists_conj_mem {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] (Γ H : Subgroup G) [CompactSpace (orbitRel.Quotient Γ G)]
-    (hΓ : Γ ≤ normalizer H) (hH : IsClosed (H : Set G)) :
-    IsClosed {x : G | ∃ g : G, g * x * g⁻¹ ∈ H} := by
+    [IsTopologicalGroup G] (Γ : Subgroup G) [CompactSpace (orbitRel.Quotient Γ G)] {S : Set G}
+    (hΓ : Γ ≤ normalizer S) (hS : IsClosed S) : IsClosed {x : G | ∃ g : G, g * x * g⁻¹ ∈ S} := by
   -- The set is the projection of a closed subset of `(Γ \ G) × G`.
-  let C : Set (G × G) := {p | p.1 * p.2 * p.1⁻¹ ∈ H}
+  let C : Set (G × G) := {p | p.1 * p.2 * p.1⁻¹ ∈ S}
   let π : G × G → orbitRel.Quotient Γ G × G := Prod.map (Quotient.mk _) id
   have hπ : IsOpenQuotientMap π :=
     (MulAction.isOpenQuotientMap_quotientMk (Γ := Γ) (T := G)).prodMap .id
@@ -162,11 +162,11 @@ theorem isClosed_setOf_exists_conj_mem {G : Type*} [Group G] [TopologicalSpace G
     obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
     obtain rfl : x' = x := h2
     obtain ⟨γ, rfl⟩ := orbitRel_apply.1 (Quotient.exact h1)
-    exact (mem_normalizer_iff.1 (hΓ γ.property) (g * x' * g⁻¹)).2
+    exact (mem_set_normalizer_iff.1 (hΓ γ.property) (g * x' * g⁻¹)).2
       (by simpa [C, Subgroup.smul_def, mul_assoc] using hg')
   have hcl : IsClosed (π '' C) := by
     rw [← hπ.isQuotientMap.isClosed_preimage, hpre]
-    exact hH.preimage (by fun_prop)
+    exact hS.preimage (by fun_prop)
   convert isClosedMap_snd_of_compactSpace _ hcl using 1
   ext x
   simp [π, C]
