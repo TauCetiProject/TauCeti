@@ -272,6 +272,18 @@ theorem mem_knuthReadingWord (T : SkewSemistandardYoungTableau inner outer) {k :
   rw [← count_pos_iff, count_knuthReadingWord, content_apply, Finset.card_pos]
   simp [Finset.Nonempty, and_assoc, and_left_comm]
 
+/-- The Knuth reading word reads lower rows first: a relation that holds between every letter of the
+word and every later one holds between every entry of a row and every entry of a higher row. -/
+theorem rel_of_pairwise_knuthReadingWord {R : ℕ → ℕ → Prop}
+    {T : SkewSemistandardYoungTableau inner outer} (hT : T.knuthReadingWord.Pairwise R)
+    {i₁ i₂ j₁ j₂ : ℕ} (hi : i₁ < i₂) (h₁ : (i₁, j₁) ∉ inner) (h₁' : (i₁, j₁) ∈ outer)
+    (h₂ : (i₂, j₂) ∉ inner) (h₂' : (i₂, j₂) ∈ outer) : R (T i₂ j₂) (T i₁ j₁) := by
+  rw [T.knuthReadingWord_eq_append i₁ le_rfl, append_assoc, pairwise_append] at hT
+  refine hT.2.2 _ (mem_flatMap.mpr ⟨i₂, ?_, ?_⟩) _ (mem_append_left _ ?_)
+  · simpa using ⟨hi, YoungDiagram.lt_colLen_zero_of_mem h₂'⟩
+  · exact T.mem_rowKnuthReadingWord.mpr ⟨j₂, h₂, h₂', rfl⟩
+  · exact T.mem_rowKnuthReadingWord.mpr ⟨j₁, h₁, h₁', rfl⟩
+
 /-- **A tableau of a given skew shape is determined by its Knuth reading word.** -/
 theorem knuthReadingWord_injective :
     Function.Injective (knuthReadingWord (inner := inner) (outer := outer)) := by

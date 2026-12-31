@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.SkewTableau.KnuthReadingWord
+public import TauCeti.Combinatorics.Young.SkewTableau.Map
 public import TauCeti.Combinatorics.Young.StandardTableau.Rows
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Standardize
 public import TauCeti.Data.List.Standardize
@@ -30,6 +30,12 @@ that equal entries of the tableau are read in the order in which standardization
 left to right. The Littlewood--Richardson reading word meets them in the opposite order, so it does
 not have this property: that of the one-row tableau `0 0` is `0 0`, with standardization `0 1`, and
 that of its standardization is `1 0`.
+
+Consequently a relabelling `TauCeti.SkewSemistandardYoungTableau.map` of the entries that is
+strictly monotone on the inversions of the Knuth reading word does not change the standardization
+(`TauCeti.SkewSemistandardYoungTableau.standardize_map`), and every tableau is such a relabelling of
+its standardization
+(`TauCeti.SkewSemistandardYoungTableau.exists_map_toSemistandard_standardize_eq`).
 
 ## References
 
@@ -127,6 +133,38 @@ theorem knuthReadingWord_toSemistandard_standardize
   simpa only [SkewStandardYoungTableau.toSemistandard_apply _ ⟨a, hmem ha⟩,
     SkewStandardYoungTableau.toSemistandard_apply _ ⟨b, hmem hb⟩, Fin.val_fin_le] using
     T.standardize_le_standardize_iff_of_row_lt_or_col_le (a := ⟨a, hmem ha⟩) (b := ⟨b, hmem hb⟩) hab
+
+/-- **A monotone relabelling of the entries that is strictly monotone on the inversions of the Knuth
+reading word does not change the standardization.** -/
+theorem standardize_map (T : SkewSemistandardYoungTableau inner outer) {f : ℕ → ℕ}
+    (hf : Monotone f) (hT : T.knuthReadingWord.Pairwise fun a b => b < a → f b < f a) :
+    (T.map f hf (map_lt_map_of_pairwise_knuthReadingWord hT)).standardize = T.standardize := by
+  apply SkewStandardYoungTableau.toSemistandard_injective
+  rw [← knuthReadingWord_inj, knuthReadingWord_toSemistandard_standardize,
+    knuthReadingWord_toSemistandard_standardize, knuthReadingWord_map]
+  exact (stdWord_map_eq_stdWord_iff hf).mpr hT
+
+/-- **Destandardization by relabelling**: every semistandard skew tableau is obtained from its
+standardization by a monotone relabelling of the entries, which is strictly monotone on the
+inversions of the Knuth reading word. -/
+theorem exists_map_toSemistandard_standardize_eq (T : SkewSemistandardYoungTableau inner outer) :
+    ∃ (f : ℕ → ℕ) (hf : Monotone f) (h : T.standardize.toSemistandard.knuthReadingWord.Pairwise
+      fun a b => b < a → f b < f a),
+      T.standardize.toSemistandard.map f hf (map_lt_map_of_pairwise_knuthReadingWord h) = T := by
+  obtain ⟨f, hf, h⟩ := T.knuthReadingWord.exists_monotone_map_stdWord_eq
+  rw [← knuthReadingWord_toSemistandard_standardize] at h
+  refine ⟨f, hf, (stdWord_map_eq_stdWord_iff hf).mp ?_, ?_⟩
+  · rw [h, SkewStandardYoungTableau.stdWord_knuthReadingWord_toSemistandard,
+      knuthReadingWord_toSemistandard_standardize]
+  · rw [← knuthReadingWord_inj, knuthReadingWord_map, h]
+
+/-- A tableau is its own standardization exactly when its entries are `0, …, n - 1`, each occurring
+once, for `n` the number of cells. -/
+theorem toSemistandard_standardize_eq_self_iff {T : SkewSemistandardYoungTableau inner outer} :
+    T.standardize.toSemistandard = T ↔
+      T.knuthReadingWord.Perm (range (outer.card - inner.card)) := by
+  rw [← knuthReadingWord_inj, knuthReadingWord_toSemistandard_standardize, stdWord_eq_self_iff,
+    length_knuthReadingWord]
 
 end SkewSemistandardYoungTableau
 
