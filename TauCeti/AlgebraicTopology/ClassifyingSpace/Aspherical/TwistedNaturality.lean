@@ -114,6 +114,7 @@ theorem _root_.MulEquiv.ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_h
     ofRepresentationIsoPullbackClassifyingSpaceLocalSystem_hom_app_mk Ψ' hd hdΨ D,
     MonoidHom.ofRepresentationMapOver_app_mk (X := TopCat.of X) (Y := TopCat.of Y)
       φ Ψ.toMonoidHom Ψ'.toMonoidHom rfl hφ ξ]
+  iterate 4 erw [Category.comp_id]
   exact mapOver_comp_constant_path ξ hc (K.toHomotopy.evalAt w)
     fun t ↦ (K.eq_fst t rfl).trans (K.eq_fst 0 rfl).symm
 
