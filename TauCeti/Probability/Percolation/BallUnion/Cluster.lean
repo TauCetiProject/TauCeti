@@ -406,6 +406,20 @@ theorem crossesAnnulus_of_isPreconnected {r : ℝ} {S : Set E} (hS : IsPreconnec
   obtain ⟨b, hb, hbr⟩ := h ⟨by linarith, hyr⟩
   exact ⟨a, b, har, hbr, hS.subset_connectedComponentIn ha hSμ hb⟩
 
+/-- In a real seminormed space with nontrivial topology, the union of the balls crosses the annulus
+between the spheres of radii `r ≥ 0` and `2 * r` when the balls `ball c ρ` with `‖c‖ + 2 * r < ρ`,
+which contain `closedBall 0 (2 * r)`, have positive mass. -/
+theorem crossesAnnulus_of_measure_ne_zero [NormedSpace ℝ E] [NontrivialTopology E] {r : ℝ}
+    (hr : 0 ≤ r) (h : μ {p | ‖p.1‖ + 2 * r < p.2} ≠ 0) : μ.CrossesAnnulus r := by
+  have hsub : closedBall (0 : E) (2 * r) ⊆ μ.ballUnion := fun y hy ↦ by
+    refine mem_ballUnion_iff.2 fun h0 ↦ h (measure_mono_null (fun p hp ↦ ?_) h0)
+    rw [mem_ofPred_eq] at hp ⊢
+    linarith [dist_le_norm_add_norm y p.1, mem_closedBall_zero_iff.1 hy]
+  obtain ⟨x, hx⟩ := exists_norm_eq E hr
+  obtain ⟨y, hy⟩ := exists_norm_eq E (by positivity : 0 ≤ 2 * r)
+  exact crossesAnnulus_of_isPreconnected (convex_closedBall (0 : E) _).isPreconnected hsub
+    (mem_closedBall_zero_iff.2 (by linarith)) (mem_closedBall_zero_iff.2 hy.le) hx.le hy.ge
+
 /-- If the cluster of the origin has a point of norm at least `2 * r`, the annulus at the scale `r`
 is crossed. -/
 theorem crossesAnnulus_of_mem_originCluster {r : ℝ} (hr : 0 ≤ r) {y : E}

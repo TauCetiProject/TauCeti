@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hessenberg.Defs
-public import TauCeti.NumericalAnalysis.BackwardError.TwoSidedReflection
+public import TauCeti.NumericalAnalysis.BackwardError.TwoSided.Reflection
 import TauCeti.Data.List.OfFn
 
 /-!

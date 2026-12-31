@@ -19,7 +19,6 @@ import TauCeti.Probability.Martingale.Transform.Boundedness
 import TauCeti.Probability.Martingale.Transform.Maximal.WeakOne.TwoSided
 import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Probability.Process.Filtration.Comap
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Probability.Process.Filtration.Interleave
@@ -556,8 +555,10 @@ private theorem ae_iSup_eNorm_prefixSum_smul_eq {ν : Measure ((Fin n → ℤˣ)
         (fun j _ ↦ ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0)) 0 Z j z‖ₑ := by
   filter_upwards [ae_all_iff.2 hZT] with z hz
   simp only [hz]
-  exact (iSup_le_two_mul_toNat_add_one_div_two fun k ↦
-    ‖prefixSum k fun i ↦ z.1 i • g i z.2‖ₑ).symm
+  refine le_antisymm
+    (iSup₂_le fun k hk ↦ le_iSup₂_of_le (2 * (k : ℤ)) (by omega)
+      (by rw [show ((2 * (k : ℤ)).toNat + 1) / 2 = k by omega]))
+    (iSup₂_le fun m hm ↦ le_iSup₂_of_le ((m.toNat + 1) / 2) (by omega) le_rfl)
 
 variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] [SigmaFiniteFiltration μ F]
   {q : ℝ≥0∞} {C : ℝ≥0}
