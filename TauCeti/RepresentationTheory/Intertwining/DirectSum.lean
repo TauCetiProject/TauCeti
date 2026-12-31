@@ -16,10 +16,11 @@ import TauCeti.RepresentationTheory.Intertwining
 For families of representations `ρ i` and `σ i` of a monoid `G`, Mathlib forms the direct-sum
 representations `Representation.directSum ρ` and `Representation.directSum σ`. This file makes
 the direct sum functorial in intertwining maps, and reindexes a direct sum of representations
-along an equivalence of index types. It also includes each summand into the direct sum, maps out
-of the direct sum by intertwining maps out of the summands, and transports a direct-sum
-decomposition along an equivalence to an internal decomposition into subrepresentations. None of
-these constructions involves the group algebra, so the scalars only need to form a semiring.
+along an equivalence of index types. It also projects the direct sum to each summand, includes each
+summand into the direct sum, maps out of the direct sum by intertwining maps out of the summands,
+and transports a direct-sum decomposition along an equivalence to an internal decomposition into
+subrepresentations. None of these constructions involves the group algebra, so the scalars only need
+to form a semiring.
 
 ## Main definitions
 
@@ -164,6 +165,16 @@ theorem IntertwiningMap.component_toLinearMap (i : ι) :
 theorem IntertwiningMap.component_apply (i : ι) (x : ⨁ i, V i) :
     IntertwiningMap.component ρ i x = x i :=
   (rfl)
+
+/-- Projecting a direct sum of intertwining maps to summand `i` gives the map of index `i` after the
+projection to summand `i`. -/
+@[simp]
+theorem IntertwiningMap.component_comp_directSumMap {ρ : ∀ i, Representation k G (V i)}
+    {σ : ∀ i, Representation k G (W i)} (f : ∀ i, IntertwiningMap (ρ i) (σ i)) (i : ι) :
+    (IntertwiningMap.component σ i).comp (directSumMap f) =
+      (f i).comp (IntertwiningMap.component ρ i) :=
+  ext <| LinearMap.ext fun x ↦ by
+    simp only [toLinearMap_apply, comp_apply, component_apply, directSumMap_apply]
 
 end Component
 

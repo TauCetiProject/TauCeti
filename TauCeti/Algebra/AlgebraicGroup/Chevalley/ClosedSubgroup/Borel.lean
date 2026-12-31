@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ClosedSubgroup.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.NormalizedProduct
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.Group.Units.Basic
 
@@ -30,8 +31,9 @@ weights span the character lattice, so every character of `T` is a function on t
 rest is the general construction `TauCeti.HopfIdeal.normalizedProduct`.
 
 Multiplication also identifies `U_degree T` with `𝔸ⁿ × T`, for every order of the `n` roots of
-positive degree, and the subgroup scheme does not depend on the order. So it is smooth over `ℤ`. We
-do not discuss the maximality of its geometric fibres among connected solvable subgroups.
+positive degree, and the subgroup scheme does not depend on the order. So it is smooth over `ℤ`.
+When the degree vanishes on no root, it is a Borel subgroup over `ℤ`: this is proved in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.ClosedSubgroup.GeometricFiber`.
 
 ## Main declarations
 
@@ -39,6 +41,8 @@ do not discuss the maximality of its geometric fibres among connected solvable s
 * `TauCeti.DynkinType.ChevalleyDatum.mem_quotientPointsSubgroup_unipotentTorusIdeal_iff`: the points
   of `U_degree T` over every commutative ring, with the special case
   `mem_quotientPointsSubgroup_unipotentTorusIdeal_weightDegree_iff` of `B`.
+* `TauCeti.DynkinType.ChevalleyDatum.unipotentTorusIdeal_sup_unipotentIdeal_neg`: the intersection
+  of `U_degree T` and `U_{-degree}` is trivial.
 * `TauCeti.DynkinType.ChevalleyDatum.le_unipotentTorusIdeal_iff`: `U_degree T` is the smallest
   closed subgroup scheme through which the torus and the root subgroups of the roots of positive
   degree factor.
@@ -238,6 +242,21 @@ theorem mem_quotientPointsSubgroup_unipotentTorusIdeal_weightDegree_iff {A : Typ
   rw [mem_quotientPointsSubgroup_unipotentTorusIdeal_iff, borelSubgroup_def, positivePoints_def]
   simp only [t.weightDegree_root_pos_iff ht, Set.ofPred_mem_eq]
 
+/-- **The closed subgroup schemes `U_degree T` and `U_{-degree}` meet trivially.** For the height
+these are `B` and `U⁻`. -/
+@[simp]
+theorem unipotentTorusIdeal_sup_unipotentIdeal_neg :
+    D.unipotentTorusIdeal degree ⊔ D.unipotentIdeal (-degree) =
+      HopfIdeal.augmentation ℤ D.coordinateHopfAlgebra := by
+  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun g ↦ ?_
+  rw [CommHopfAlgCat.quotientPointsSubgroup_sup, Subgroup.mem_inf,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_augmentation_iff]
+  refine (and_congr (D.mem_quotientPointsSubgroup_unipotentTorusIdeal_iff degree g)
+    (D.mem_quotientPointsSubgroup_unipotentIdeal_iff (-degree) g)).trans ?_
+  rw [← Subgroup.mem_inf, inf_comm,
+    D.subsystemPoints_inf_subsystemPoints_sup_range_torusPoints_eq_bot (-degree) (fun _ h ↦ h)
+      (fun _ h ↦ neg_neg_of_pos h), Subgroup.mem_bot, EmbeddingLike.map_eq_one_iff]
+
 /-- The closed subgroup scheme `U_degree` is contained in `U_degree T`. -/
 theorem unipotentTorusIdeal_le_unipotentIdeal :
     D.unipotentTorusIdeal degree ≤ D.unipotentIdeal degree :=
@@ -260,6 +279,15 @@ theorem le_unipotentTorusIdeal_iff {J : HopfIdeal ℤ D.coordinateHopfAlgebra} :
       J.toIdeal ≤ RingHom.ker D.torusCoordinateMap.hom.toAlgHom.toRingHom := by
   rw [← D.le_unipotentIdeal_iff degree]
   exact HopfIdeal.le_normalizedProduct_iff _ _ _ _
+
+/-- The closed subgroup scheme `U_degree T` depends only on the set of roots of positive degree:
+more such roots give a larger subgroup scheme, hence a smaller Hopf ideal. -/
+theorem unipotentTorusIdeal_le_of_forall_pos_imp {degree degree' : (Fin t.rank → ℤ) →+ ℚ}
+    (h : ∀ γ, 0 < degree' ((t.simplyConnectedRootDatum ht).root γ) →
+      0 < degree ((t.simplyConnectedRootDatum ht).root γ)) :
+    D.unipotentTorusIdeal degree ≤ D.unipotentTorusIdeal degree' :=
+  have hle := (D.le_unipotentTorusIdeal_iff degree).mp le_rfl
+  (D.le_unipotentTorusIdeal_iff degree').mpr ⟨fun γ hγ ↦ hle.1 γ (h γ hγ), hle.2⟩
 
 /-! ### Coordinates and smoothness -/
 

@@ -77,13 +77,6 @@ on `E`.
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.exists_forall_ge_energy_le_areaHom`: the
   energy of a solution at large `r` is bounded by the area of its label.
 
-## Smoothness assumptions
-
-As in `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution`, the principal bundle of `s_ω`
-and its frame map `hs` are assumed smooth. Taubes's 1994 paper does not make these assumptions, and
-the library does not yet prove them, although `j` is smooth here. The module docstring of
-`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` explains why.
-
 ## References
 
 * C. H. Taubes, *The Seiberg–Witten invariants and symplectic forms*, Math. Res. Lett. 1 (1994),
@@ -98,20 +91,16 @@ noncomputable section
 
 open Bundle Manifold MeasureTheory Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
   TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
-open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open CovariantDerivative (leviCivitaConnection isMetricCompatible_leviCivitaConnection)
 open scoped ContDiff Manifold InnerProductSpace RealInnerProductSpace TensorProduct
   TauCeti.ModuleTopology Real
 
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
-local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
 
 local notation "EuclideanOrthogonal" =>
   unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
 
 local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
 /-- The real inner product `Re ⟪·, ·⟫` of the model half-spinors, through which the half-spinor
 fibres carry their real inner products. -/
@@ -213,6 +202,11 @@ local notation "𝔰" => (canonicalSpinCStructure (F := EB) (E := fun x : B ↦ 
   (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂ :
     SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4)
 
+/-- The frame map of the canonical `Spinᶜ` structure is smooth. -/
+local notation "h𝔰" =>
+  SmoothAlmostComplexStructure.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure _ hj hJ₀
+    hF e h₀ h₂
+
 /-- The canonical spinor field `u₀`, abbreviated in this file. -/
 local notation "𝔲[" u "]" => canonicalSpinor
   (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
@@ -235,7 +229,8 @@ variable {JV : AlmostComplexStructure V}
   (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
   (he : (e.map b.repr.symm).toBasis.orientation = o)
 
-omit [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] in
+omit [FiniteDimensional ℝ EB]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] in
 include hJV hu hu₁ hW he in
 /-- `P_α` fixes `u₀ ⊗ E`. -/
 private theorem cliffordProjection_twistTmul_canonicalSpinor (x : B)
@@ -246,7 +241,8 @@ private theorem cliffordProjection_twistTmul_canonicalSpinor (x : B)
   exact cliffordProjection_twist_kahlerForm_canonicalSpinor_tmul _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ L
     hJV hu hu₁ (fun v ↦ by simp) (hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he) hW z
 
-omit [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] in
+omit [FiniteDimensional ℝ EB]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] in
 include hJV hu hu₁ hW he in
 /-- The kernel of `P_α` is orthogonal to `u₀ ⊗ E`. -/
 private theorem inner_twistTmul_canonicalSpinor_eq_zero {x : B}
@@ -262,13 +258,6 @@ private theorem inner_twistTmul_canonicalSpinor_eq_zero {x : B}
     inner_zero_right, map_zero]
 
 variable [T2Space B] [CompactSpace B] [IB.Boundaryless]
-  [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC]
-  {hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
-    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
-      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).frameFiber)}
   {A₀ : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
@@ -276,7 +265,7 @@ variable [T2Space B] [CompactSpace B] [IB.Boundaryless]
     (EuclideanSpace ℝ (Fin 1)) 1}
   [ContMDiffFiberBundle ∞ Circle L IB (𝓡 1)]
   {a : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle L) (EuclideanSpace ℝ (Fin 1)) 1}
-  (hA₀ : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A₀)
+  (hA₀ : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u A₀)
 
 /-- The Levi-Civita connection form on the orthonormal frames, abbreviated in this file. -/
 local notation "fr" => CovariantDerivative.orthonormalFrameConnectionForm
@@ -286,30 +275,30 @@ local notation "fr" => CovariantDerivative.orthonormalFrameConnectionForm
 /-- The determinant connection `A + 2 a` of the twist, over the frame connection form `θ`. -/
 local notation "tw(" A ", " a "; " θ ")" => SpinCStructure.detConnectionForm
   (SpinCStructure.twist _ _)
-  (SpinCStructure.twistConnectionForm _ (SpinCStructure.connectionForm _ hs θ A) a)
+  (SpinCStructure.twistConnectionForm _ (SpinCStructure.connectionForm _ h𝔰 θ A) a)
 
 /-- The determinant connection `A + 2 a` of the twist, abbreviated in this file. -/
 local notation "tw(" A ", " a ")" => tw(A, a; fr)
 
 /-- The `Spinᶜ` connection on `W⁺` of the canonical structure and a connection form is smooth. -/
 local notation "smooth∇⁺[" hA "]" => SpinCStructure.contMDiffCovariantDerivative_connectionForm
-  o hQ b ρ hρ 1 𝔰 hs _ _ (isMetricCompatible_leviCivitaConnection IB) hA
+  o hQ b ρ hρ 1 𝔰 h𝔰 _ _ (isMetricCompatible_leviCivitaConnection IB) hA
 
 /-- The `Spinᶜ` connection on `W⁺` of the twist by `L` and a connection form is smooth. -/
 local notation "smooth∇ᴸ[" L ", " hA "]" =>
   SpinCStructure.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ 1
-    (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) _ _
+    (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L h𝔰) _ _
     (isMetricCompatible_leviCivitaConnection IB) hA
 
 /-- The chiral Dirac operator `D_A⁺` of the twist by `L`, over the Levi-Civita connection. -/
 local notation "Dᴸ[" L ", " A "]" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ
-  (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) A
+  (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L h𝔰) A
   (leviCivitaConnection IB B) rfl (isMetricCompatible_leviCivitaConnection IB)
 
 /-- The `Spinᶜ` connection `∇_A` on the positive half-spinors of the canonical structure, over the
 frame connection form `θ`. -/
 local notation "∇⁺[" A "; " θ "]" => AssociatedBundle.covariantDerivative
-  (F := Orientation.HalfSpinModel o hQ b ρ hρ 1) (SpinCStructure.connectionForm 𝔰 hs θ A)
+  (F := Orientation.HalfSpinModel o hQ b ρ hρ 1) (SpinCStructure.connectionForm 𝔰 h𝔰 θ A)
 
 /-- The `Spinᶜ` connection `∇_A` on the positive half-spinors of the canonical structure. -/
 local notation "∇⁺[" A "]" => ∇⁺[A; fr]
@@ -319,7 +308,7 @@ connection form `θ`. -/
 local notation "∇ᴸ[" L ", " A "; " θ "]" => AssociatedBundle.covariantDerivative
   (F := Orientation.HalfSpinModel o hQ b ρ hρ 1)
   (SpinCStructure.connectionForm (SpinCStructure.twist L 𝔰)
-    (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) θ A)
+    (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L h𝔰) θ A)
 
 /-- The `Spinᶜ` connection `∇_A` on the positive half-spinors of the twist, over the Levi-Civita
 connection. -/
@@ -361,7 +350,7 @@ private theorem twistTmul_roughLaplacian_canonicalSpinor_add (hω : (j.kahlerTwo
     𝔱[L, x] ((∇⁺[A₀]).roughLaplacian (leviCivitaConnection IB B) 𝔲[u] x) z +
       SpinCStructure.weitzenbockTerm o hQ b ρ hρ (SpinCStructure.twist L 𝔰) x
         F♯[hA₀.isConnectionForm, x] (𝔱[L, x] (𝔲[u] x) z) = 0 := by
-  have h := SpinCStructure.roughLaplacian_add_weitzenbockTerm_eq_zero 𝔰 hs hW hA₀.isConnectionForm
+  have h := SpinCStructure.roughLaplacian_add_weitzenbockTerm_eq_zero 𝔰 h𝔰 hW hA₀.isConnectionForm
     (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
     (hA₀.halfSpinorDiracOperator_canonicalSpinor_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
       hW he hω) x
@@ -369,8 +358,7 @@ private theorem twistTmul_roughLaplacian_canonicalSpinor_add (hω : (j.kahlerTwo
     SpinCStructure.weitzenbockTerm_twist_halfSpinorBundleTwistEquiv_symm_tmul, ← map_add,
     ← TensorProduct.add_tmul, h, TensorProduct.zero_tmul, map_zero]
 
-omit [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] [T2Space B]
-  [CompactSpace B] in
+omit [FiniteDimensional ℝ EB] [T2Space B] [CompactSpace B] in
 /-- Taubes's curvature equation on the twist, with the Hodge star of the orientation induced by the
 twist, which is that of `s_ω`. -/
 private theorem selfDualPart_twist_eq (hA₀ : IsConnectionForm A₀) (hA : IsConnectionForm A)
@@ -408,7 +396,7 @@ private theorem roughLaplacian_add_eq_zero_of_isSolution_twist (hA₀ : IsConnec
         SpinCStructure.weitzenbockTerm o hQ b ρ hρ (SpinCStructure.twist L 𝔰) x F♯[hA₀, x] (χ x) =
           0 := by
   have h := SpinCStructure.roughLaplacian_add_weitzenbockTerm_eq_zero_of_selfDualPart_eq
-    (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) hW hA
+    (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L h𝔰) hW hA
     ht hχ hD (selfDualPart_twist_eq hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA₀ hA hcurv)
   have hP : SpinCStructure.cliffordProjection o hQ b ρ hρ (SpinCStructure.twist L 𝔰) x
       (j.almostComplexStructureAt x).kahlerForm (χ x) = 𝔱[L, x] (𝔲[u] x) z := by
@@ -438,7 +426,7 @@ private theorem norm_sq_le_one_add_of_isSolution_twist (hA₀ : IsConnectionForm
       (j.almostComplexStructureAt x).kahlerForm β = 0) :
     ‖z‖ ^ 2 ≤ 1 + 4 * K / t ^ 2 := by
   refine le_trans ?_ (SpinCStructure.norm_sq_le_one_add_of_selfDualPart_eq
-    (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) hW hA
+    (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L h𝔰) hW hA
     ht hχ hD
     (fun y ↦ norm_kahlerForm_sq_eq_two (J := j.tangentLinearIsometryEquiv hj) hF fun v ↦ by simp) hK
     (fun y ↦ selfDualPart_twist_eq hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA₀ hA (hcurv y)) x)
@@ -528,7 +516,7 @@ private theorem energy_le_areaHom_of_isSolution_twist
       simp only [SpinCStructure.twistTmul_apply_apply, ← map_add]
       exact
         SpinCStructure.covariantDerivative_connectionForm_twist_halfSpinorBundleTwistEquiv_symm_tmul
-        hs _ (isMetricCompatible_leviCivitaConnection IB) hA₀.isConnectionForm ha
+        h𝔰 _ (isMetricCompatible_leviCivitaConnection IB) hA₀.isConnectionForm ha
         ((hs' x).mdifferentiableAt (by simp)) ((ht' x).mdifferentiableAt (by simp)) v)
     (AssociatedBundle.isHermitianLine_covariantDerivative_circle ha) (G := -ha.circleCurvature)
     (by rw [AssociatedBundle.lineCurvatureForm_covariantDerivative_circle ha, Submodule.coe_neg])
@@ -545,12 +533,12 @@ private theorem energy_le_areaHom_of_isSolution_twist
     (fun x ↦ twistTmul_roughLaplacian_canonicalSpinor_add hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
       hW he hA₀ hω x (α x))
     (fun x ↦ norm_sq_le_one_add_of_isSolution_twist hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW he
-      (hs := hs) hA₀.isConnectionForm hA ht.ne' hK hχ hD hcurv (hsp x) (hPβ x))
+      hA₀.isConnectionForm hA ht.ne' hK hχ hD hcurv (hsp x) (hPβ x))
     (fun x ↦ ?_) hdbar (fun x ↦ ?_)
     (ha.poincarePairing_neg_circleCurvature_eq hF oX ⟨_, hω.mem_closedForms⟩).le
   · simp only [← hsp]
     exact roughLaplacian_add_eq_zero_of_isSolution_twist hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW
-      he (hs := hs) hA₀.isConnectionForm hA ht.ne' hχ hD (hsp x) (hPβ x) (hcurv x)
+      he hA₀.isConnectionForm hA ht.ne' hχ hD (hsp x) (hPβ x) (hcurv x)
   · rw [← hω' x, alternatingFormInner_apply,
       SmoothAlmostComplexStructure.alternatingFormEquiv_symm_kahlerTwoForm, Submodule.coe_neg,
       Pi.neg_apply, map_neg]
@@ -631,10 +619,7 @@ sections `α` of `E` and `β` of `W⁺(s_ω ⊗ E)` with `P_α β = 0` and `|∂
 * `r ∫ |1 - |α|² - |β|²| ≤ 8π 𝒜 + C`,
 
 with the Hilbert–Schmidt norms of `∇_a α` and `∇_A β` and the operator norm of `∂bar_a α`.
-The constants `C` and `r₀` do not depend on `E`, on `r` or on the solution.
-
-The principal bundle of `s_ω` and its frame map are assumed smooth, which the library does not yet
-prove; see the module docstring. -/
+The constants `C` and `r₀` do not depend on `E`, on `r` or on the solution. -/
 theorem IsCanonicalConnection.exists_forall_ge_energy_le_areaHom
     (hω : (j.kahlerTwoForm hj).IsClosed) :
     ∃ C ≥ 0, ∃ r₀ > 0, ∀ r ≥ r₀, ∀ (oX : Manifold.Orientation IB B (Fin (2 + 2))),
