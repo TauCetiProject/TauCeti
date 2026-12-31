@@ -10,8 +10,10 @@ public import Mathlib.Probability.Process.Filtration
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.Analysis.SpecificLimits.Averaging
+import TauCeti.Examples.Probability.StochasticApproximation.HarmonicStep
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Martingale.Difference.Independent
 
@@ -30,8 +32,9 @@ conditions on the steps are for.
   `W 0 ≠ 0` this tends to `0` if and only if `∑ α t = ∞` or some step is equal to `1`. For the
   steps `1 / (t + 2) ^ 2` the limit is `W 0 / 2`. For the steps `1 / (t + 1) ^ 2`, whose sum is
   finite too, `W t = 0` from the time `1` on, but only because the first step is `1`.
-* *Harmonic steps.* For the steps `1 / (t + 1)`, `t W t = ∑ s < t, w s` whatever `W 0` is, so the
-  noise lemma is the strong law of large numbers for martingale differences,
+* *Harmonic steps.* For the steps `1 / (t + 1)`, `t W t = ∑ s < t, w s` whatever `W 0` is (a case
+  of `TauCeti.Examples.StochasticApproximation.natCast_smul_sub_eq_neg_smul_sum`), so the noise
+  lemma is the strong law of large numbers for martingale differences,
   `TauCeti.ae_tendsto_sum_range_div_of_condExp_eq_zero`.
 * *Square-summable steps.* If the noise takes the values `±1`, then `W t → 0` forces `α t → 0`.
   Independent random signs satisfy every condition of the noise lemma on the noise, with
@@ -44,8 +47,6 @@ conditions on the steps are for.
   without noise.
 * `TauCeti.Examples.StochasticApproximation.tendsto_half_of_succ_eq`: the limit `W 0 / 2` for the
   steps `1 / (t + 2) ^ 2`.
-* `TauCeti.Examples.StochasticApproximation.natCast_mul_eq_sum_of_succ_eq`: harmonic steps give the
-  running average.
 * `TauCeti.Examples.StochasticApproximation.tendsto_step_zero_of_abs_noise_eq_one`: noise with the
   values `±1` needs steps that tend to `0`.
 * `TauCeti.Examples.StochasticApproximation.exists_noise_step_one_ae_not_tendsto`: the noise lemma
@@ -65,19 +66,16 @@ namespace TauCeti.Examples.StochasticApproximation
 
 /-! ### The iteration without noise -/
 
-/-- Without noise the iterate is the initial value times the product of the factors `1 - α s`. -/
-private theorem eq_prod_range_mul {α W : ℕ → ℝ} (hW : ∀ t, W (t + 1) = (1 - α t) * W t) (t : ℕ) :
-    W t = (∏ s ∈ range t, (1 - α s)) * W 0 := by
-  induction t with
-  | zero => simp
-  | succ t ih => rw [hW, ih, prod_range_succ]; ring
-
 /-- **The iteration without noise.** For steps that are eventually in `[0, 1]` and a nonzero initial
 value, the iteration `W (t + 1) = (1 - α t) W t` tends to `0` if and only if some step is equal to
 `1` or the steps are not summable. -/
 theorem tendsto_zero_iff_of_succ_eq_one_sub_mul {α W : ℕ → ℝ} (h0 : ∀ᶠ t in atTop, 0 ≤ α t)
     (h1 : ∀ᶠ t in atTop, α t ≤ 1) (hW0 : W 0 ≠ 0) (hW : ∀ t, W (t + 1) = (1 - α t) * W t) :
     Tendsto W atTop (𝓝 0) ↔ (∃ t, α t = 1) ∨ ¬Summable α := by
+  have hprodW (t : ℕ) : W t = (∏ s ∈ range t, (1 - α s)) * W 0 := by
+    simpa only [prod_const_one, one_mul, zero_add] using
+      prod_range_mul_eq_prod_range_mul (a := fun _ ↦ 1) (b := fun s ↦ 1 - α s) (t := W)
+        (fun k ↦ by rw [one_mul, hW]) 0 t
   refine ⟨fun h ↦ or_iff_not_imp_right.2 fun hα ↦ ?_, ?_⟩
   · -- For summable steps the partial products converge to the infinite product.
     have hα := not_not.1 hα
@@ -87,14 +85,14 @@ theorem tendsto_zero_iff_of_succ_eq_one_sub_mul {α W : ℕ → ℝ} (h0 : ∀�
     rw [zero_mul] at hprod
     exact (tprod_one_sub_eq_zero_iff hα.norm).1 <|
       tendsto_nhds_unique hmul.hasProd.tendsto_prod_nat <| hprod.congr fun t ↦ by
-        rw [eq_prod_range_mul hW t, mul_inv_cancel_right₀ hW0]
+        rw [hprodW t, mul_inv_cancel_right₀ hW0]
   · rintro (⟨T, hT⟩ | hα)
     · refine tendsto_const_nhds.congr' ?_
       filter_upwards [eventually_gt_atTop T] with t ht
-      rw [eq_prod_range_mul hW t, prod_eq_zero (mem_range.2 ht) (by rw [hT, sub_self]), zero_mul]
+      rw [hprodW t, prod_eq_zero (mem_range.2 ht) (by rw [hT, sub_self]), zero_mul]
     · have hprod := (tendsto_prod_range_one_sub_of_not_summable h0 h1 hα).mul_const (W 0)
       rw [zero_mul] at hprod
-      exact hprod.congr fun t ↦ (eq_prod_range_mul hW t).symm
+      exact hprod.congr fun t ↦ (hprodW t).symm
 
 /-- **Steps with a finite sum remember the initial value.** Without noise, the steps
 `1 / (t + 2) ^ 2` lead from `W 0` to the limit `W 0 / 2`. -/
@@ -125,17 +123,14 @@ example {W : ℕ → ℝ} (hW : ∀ t : ℕ, W (t + 1) = (1 - 1 / ((t : ℝ) + 1
 /-! ### Harmonic steps -/
 
 /-- **Harmonic steps average the noise.** For the steps `1 / (t + 1)`, `t W t` is the sum of the
-first `t` noise terms, whatever `W 0` is. -/
-theorem natCast_mul_eq_sum_of_succ_eq {w W : ℕ → ℝ}
+first `t` noise terms, whatever `W 0` is. This is the scalar case of
+`TauCeti.Examples.StochasticApproximation.natCast_smul_sub_eq_neg_smul_sum`. -/
+example {w W : ℕ → ℝ}
     (hW : ∀ t : ℕ, W (t + 1) = (1 - 1 / ((t : ℝ) + 1)) * W t + 1 / ((t : ℝ) + 1) * w t) (t : ℕ) :
     t * W t = ∑ s ∈ range t, w s := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [sum_range_succ, ← ih, hW]
-    push_cast
-    field_simp
-    ring
+  simpa using natCast_smul_sub_eq_neg_smul_sum (Ω := Unit) (x := fun t _ ↦ W t)
+    (ξ := fun t _ ↦ -w t) (a := 1) (c := 1) (xstar := 0) (one_mul 1)
+    (fun t _ ↦ by rw [hW]; simp only [smul_eq_mul]; ring) t ()
 
 /-! ### Random signs -/
 
