@@ -160,7 +160,7 @@ noncomputable def quotientOrbitMap (hv : stabilizerHopfIdeal k H v ≤ I)
 /-- The value of a polynomial function at the image of `x` is the value of the corresponding
 invariant function at `x`. -/
 @[simp]
-theorem lift_flip_quotientOrbitMap (hv : stabilizerHopfIdeal k H v ≤ I)
+theorem lift_flip_baseChange_quotientOrbitMap (hv : stabilizerHopfIdeal k H v ≤ I)
     (x : I.coinvariants →ₐ[k] A) :
     SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip (quotientOrbitMap hv x)) =
       x.comp (quotientOrbitCoordinates hv) :=
@@ -171,7 +171,7 @@ theorem quotientOrbitMap_eq_iff (hv : stabilizerHopfIdeal k H v ≤ I)
     (x : I.coinvariants →ₐ[k] A) (z : A ⊗[k] V) :
     quotientOrbitMap hv x = z ↔ x.comp (quotientOrbitCoordinates hv) =
       SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z) := by
-  rw [← lift_flip_quotientOrbitMap]
+  rw [← lift_flip_baseChange_quotientOrbitMap]
   exact (SymmetricAlgebra.lift_flip_baseChange_injective k A).eq_iff.symm
 
 /-- The coordinates of the image of `x` are the values of `x` at the matrix coefficients of `v`. -/
@@ -180,7 +180,7 @@ theorem baseChange_quotientOrbitMap (hv : stabilizerHopfIdeal k H v ≤ I)
     (x : I.coinvariants →ₐ[k] A) (φ : Module.Dual k V) :
     φ.baseChange A (quotientOrbitMap hv x) =
       x (quotientOrbitCoordinates hv (SymmetricAlgebra.ι k _ φ)) := by
-  have h := AlgHom.congr_fun (lift_flip_quotientOrbitMap hv x) (SymmetricAlgebra.ι k _ φ)
+  have h := AlgHom.congr_fun (lift_flip_baseChange_quotientOrbitMap hv x) (SymmetricAlgebra.ι k _ φ)
   rwa [SymmetricAlgebra.lift_ι_apply, LinearMap.flip_apply, AlgHom.comp_apply] at h
 
 /-- **The map takes the coset of `g` to `g • v`.** In particular it takes the coset of `1` to
@@ -196,10 +196,11 @@ theorem rTensor_quotientOrbitMap (hv : stabilizerHopfIdeal k H v ≤ I)
     {A' : Type*} [CommRing A'] [Algebra k A'] (f : A →ₐ[k] A') (x : I.coinvariants →ₐ[k] A) :
     f.toLinearMap.rTensor V (quotientOrbitMap hv x) = quotientOrbitMap hv (f.comp x) := by
   refine ((quotientOrbitMap_eq_iff hv _ _).mpr ?_).symm
-  rw [AlgHom.lift_flip_baseChange_rTensor, lift_flip_quotientOrbitMap, AlgHom.comp_assoc]
+  rw [AlgHom.lift_flip_baseChange_rTensor, lift_flip_baseChange_quotientOrbitMap, AlgHom.comp_assoc]
 
 /-- **The map from the quotient to `V` is equivariant.** The point `x` of the quotient need not
 lift to a point of `G`. -/
+@[simp]
 theorem quotientOrbitMap_coinvariantsPointAct (hv : stabilizerHopfIdeal k H v ≤ I)
     (g : WithConv (H →ₐ[k] A)) (x : I.coinvariants →ₐ[k] A) :
     quotientOrbitMap hv (I.coinvariantsPointAct g x) =
@@ -215,9 +216,9 @@ theorem quotientOrbitMap_coinvariantsPointAct (hv : stabilizerHopfIdeal k H v �
     simp [hc]
   -- Expand the image of `x` in the basis `b`; its coordinates are the values of `x` at `c`.
   have hz : quotientOrbitMap hv x = ∑ i, x (c (b.coord i)) • (1 ⊗ₜ[k] b i : A ⊗[k] V) := by
-    refine TauCeti.Module.Dual.eq_of_baseChange_eq fun ψ ↦ ?_
-    have h := congrArg (fun ψ ↦ x (c ψ)) (b.sum_dual_apply_smul_coord ψ).symm
-    simpa [c, Algebra.smul_def, mul_comm, -Module.Basis.sum_dual_apply_smul_coord] using h
+    simp only [c, ← baseChange_quotientOrbitMap]
+    exact (TauCeti.Module.Dual.sum_baseChange_smul_one_tmul
+      (fun u ↦ by simp only [Module.Basis.coord_apply, b.sum_repr]) _).symm
   rw [baseChange_quotientOrbitMap, HopfIdeal.coinvariantsPointAct_apply, hcoact, hz]
   simp only [map_sum, map_smul, Algebra.TensorProduct.lift_tmul, smul_eq_mul, mul_comm,
     baseChange_endOfPoint_one_tmul]
@@ -228,7 +229,7 @@ theorem quotientOrbitMap_injective (hv : stabilizerHopfIdeal k H v ≤ I)
     (hsurj : Function.Surjective (quotientOrbitCoordinates hv)) :
     Function.Injective (quotientOrbitMap (A := A) hv) := fun x y hxy ↦
   (AlgHom.cancel_right hsurj).mp <| by
-    rw [← lift_flip_quotientOrbitMap, hxy, lift_flip_quotientOrbitMap]
+    rw [← lift_flip_baseChange_quotientOrbitMap, hxy, lift_flip_baseChange_quotientOrbitMap]
 
 /-- **The image of the quotient in `V`.** If the map from the quotient to `V` is a closed immersion,
 its image consists of the points of `V` at which every polynomial function that vanishes on the
@@ -243,7 +244,7 @@ theorem range_quotientOrbitMap (hv : stabilizerHopfIdeal k H v ≤ I)
   · rintro ⟨x, rfl⟩ p hp
     have hp' : quotientOrbitCoordinates hv p = 0 :=
       Subtype.ext ((coe_quotientOrbitCoordinates hv p).trans hp)
-    rw [lift_flip_quotientOrbitMap, AlgHom.comp_apply, hp', map_zero]
+    rw [lift_flip_baseChange_quotientOrbitMap, AlgHom.comp_apply, hp', map_zero]
   · intro hz
     refine ⟨AlgHom.liftOfSurjective _ hsurj
       (SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) fun p hp ↦ ?_, ?_⟩
