@@ -43,9 +43,9 @@ For a left-invariant measure, the measure of the part of `t` that right multipli
 sends into `s`, integrated over `x`, is `μ s * μ t`
 (`MeasureTheory.lintegral_measure_preimage_mul_right_inter`, additive form
 `MeasureTheory.lintegral_measure_preimage_add_right_inter`).
-Similarly, for measurable `A` and `B` the measures `μ (A ∩ x • B⁻¹)` of the sets of
-representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measurably on `x`
-(`MeasureTheory.measurable_measure_inter_smul_inv`) and integrate to `μ A * μ B`
+Similarly, for an s-finite measure `ν` and measurable `A` and `B` the measures `ν (A ∩ x • B⁻¹)` of
+the sets of representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measurably on `x`
+(`MeasureTheory.measurable_measure_inter_smul_inv`) and integrate to `ν A * μ B` against `μ`
 (`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption.
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
@@ -205,40 +205,42 @@ section InterSmulInv
 open Set
 open scoped Pointwise
 
-variable {G : Type*} {mG : MeasurableSpace G} [Group G] {μ : Measure G} {A B : Set G}
-  [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant]
+variable {G : Type*} {mG : MeasurableSpace G} [Group G] {μ ν : Measure G} {A B : Set G}
+  [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [SFinite ν] [μ.IsMulLeftInvariant]
 
-omit [SFinite μ] [μ.IsMulLeftInvariant] in
+omit [SFinite μ] [SFinite ν] [μ.IsMulLeftInvariant] in
 @[to_additive]
 private theorem measurableSet_setOf_mem_and_inv_mul_mem (hA : MeasurableSet A)
     (hB : MeasurableSet B) : MeasurableSet {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B} :=
   (measurable_snd hA).inter ((measurable_snd.inv.mul measurable_fst) hB)
 
-omit [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant] in
+omit [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [SFinite ν] [μ.IsMulLeftInvariant] in
 @[to_additive]
 private theorem preimage_prodMk_setOf_mem_and_inv_mul_mem (A B : Set G) (x : G) :
     Prod.mk x ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B} = A ∩ x • B⁻¹ := by
   ext y
   simp [mem_smul_set_iff_inv_smul_mem]
 
-omit [μ.IsMulLeftInvariant] in
-/-- For measurable `A` and `B`, the measure `μ (A ∩ x • B⁻¹)` of the set of `a ∈ A` with
-`a⁻¹ * x ∈ B`, whose real part `μ.real (A ∩ x • B⁻¹)` is the convolution of indicators
+omit [SFinite μ] [μ.IsMulLeftInvariant] in
+/-- For measurable `A` and `B`, the measure `ν (A ∩ x • B⁻¹)` of the set of `a ∈ A` with
+`a⁻¹ * x ∈ B`, whose real part `ν.real (A ∩ x • B⁻¹)` is the convolution of indicators
 `MeasureTheory.indicator_one_mconvolution_indicator_one_apply`, depends measurably on `x`. -/
-@[to_additive /-- For measurable `A` and `B`, the measure `μ (A ∩ (x +ᵥ -B))` of the set of
+@[to_additive /-- For measurable `A` and `B`, the measure `ν (A ∩ (x +ᵥ -B))` of the set of
 `a ∈ A` with `-a + x ∈ B` depends measurably on `x`. -/]
 theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
-    Measurable fun x : G ↦ μ (A ∩ x • B⁻¹) := by
+    Measurable fun x : G ↦ ν (A ∩ x • B⁻¹) := by
   simpa only [preimage_prodMk_setOf_mem_and_inv_mul_mem] using
-    measurable_measure_prodMk_left (ν := μ) (measurableSet_setOf_mem_and_inv_mul_mem hA hB)
+    measurable_measure_prodMk_left (ν := ν) (measurableSet_setOf_mem_and_inv_mul_mem hA hB)
 
-/-- The measures `μ (A ∩ x • B⁻¹)` of the sets of representations `x = a * b` with `a ∈ A` and
-`b ∈ B` integrate to `μ A * μ B`. This is the `ℝ≥0∞`-valued form of
+/-- For s-finite measures `μ` and `ν` with `μ` left invariant, the measures `ν (A ∩ x • B⁻¹)` of
+the sets of representations `x = a * b` with `a ∈ A` and `b ∈ B` integrate to `ν A * μ B` against
+`μ`. This is the `ℝ≥0∞`-valued form of
 `MeasureTheory.integral_indicator_one_mconvolution_indicator_one` and needs no finiteness. -/
-@[to_additive /-- The measures `μ (A ∩ (x +ᵥ -B))` of the sets of representations `x = a + b`
-with `a ∈ A` and `b ∈ B` integrate to `μ A * μ B`. -/]
+@[to_additive /-- For s-finite measures `μ` and `ν` with `μ` left invariant, the measures
+`ν (A ∩ (x +ᵥ -B))` of the sets of representations `x = a + b` with `a ∈ A` and `b ∈ B` integrate
+to `ν A * μ B` against `μ`. -/]
 theorem lintegral_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
-    ∫⁻ x, μ (A ∩ x • B⁻¹) ∂μ = μ A * μ B := by
+    ∫⁻ x, ν (A ∩ x • B⁻¹) ∂μ = ν A * μ B := by
   have hE := measurableSet_setOf_mem_and_inv_mul_mem hA hB
   have hslice (y : G) : μ ((·, y) ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B}) =
       A.indicator (fun _ ↦ μ B) y := by
