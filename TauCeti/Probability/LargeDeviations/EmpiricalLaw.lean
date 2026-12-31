@@ -83,7 +83,8 @@ observations. -/
 theorem _root_.MeasureTheory.IsTightMeasureSet.isExponentiallyTight_empiricalLaw [T2Space X]
     {μ : Measure X} [IsFiniteMeasure μ] (h : IsTightMeasureSet {μ}) :
     IsExponentiallyTight atTop (fun n : ℕ ↦ (n + 1 : ℝ≥0)⁻¹) μ.empiricalLaw := by
-  obtain ⟨V, hV, hK, hint⟩ := h.exists_lintegral_exp_ne_top
+  obtain ⟨V, hV, hK, hexp⟩ := h.exists_lintegral_exp_le
+  have hint : ∫⁻ x, EReal.exp (V x) ∂μ ≠ ∞ := ne_top_of_le_ne_top (by finiteness) (hexp μ rfl)
   set M := (∫⁻ x, EReal.exp (V x) ∂μ).toReal
   have hM : ∫⁻ x, EReal.exp (V x) ∂μ ≤ ENNReal.ofReal (Real.exp M) :=
     (ENNReal.ofReal_toReal hint).symm.trans_le <| ENNReal.ofReal_le_ofReal <|
