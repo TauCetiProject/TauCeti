@@ -48,6 +48,9 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   upper-tail indicator is integrability of the upper Mellin integrand.
 * `TauCeti.mellin_indicator_Ioi`, `TauCeti.mellin_indicator_Ici`: the Mellin transform of an
   open or closed upper-tail indicator is the upper Mellin integral.
+* `TauCeti.hasMellin_indicator_Ici_one`, `TauCeti.not_mellinConvergent_indicator_Ici_one`,
+  `TauCeti.mellinConvergent_neg_iff_integrable_exp_mul`, `TauCeti.mellin_ofReal_neg_eq_integral`:
+  the Mellin transform of the indicator of `[1, ∞)`, and real functions under `t = e^s`.
 * `Complex.hasMellin_cpow_Ioi`: the Mellin transform of `t ^ a` restricted to `(1, ∞)` is
   `-1 / (s + a)` for `Re s + Re a < 0`.
 * `TauCeti.norm_mellin_indicator_Ioi_le_integral_rpow_mul_norm`: the norm of the upper Mellin
@@ -256,6 +259,48 @@ theorem _root_.Complex.hasMellin_cpow_Ioi (a : ℂ) {s : ℂ} (hs : s.re + a.re 
     integral_Ioi_cpow_of_lt hp one_pos, ofReal_one, one_cpow]
   congr 1
   ring
+
+private theorem ofReal_indicator_Ici_one :
+    (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ)) =
+      (Ici (1 : ℝ)).indicator fun _ ↦ (1 : ℂ) := by
+  ext t
+  by_cases ht : t ∈ Ici (1 : ℝ) <;> simp [ht]
+
+/-- For every positive order `q`, the Mellin transform of the indicator of `[1, ∞)` converges
+absolutely at `-q`, with value `1/q`. -/
+theorem hasMellin_indicator_Ici_one {q : ℝ} (hq : 0 < q) :
+    HasMellin (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ))
+      (-(q : ℂ)) (1 / q) := by
+  have hs : (-(q : ℂ)).re + (0 : ℂ).re < 0 := by simp; linarith
+  have hH := hasMellin_cpow_Ioi (0 : ℂ) hs
+  have hfun : (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ))
+      =ᵐ[volume.restrict (Ioi 0)]
+      (Ioi (1 : ℝ)).indicator fun t ↦ (t : ℂ) ^ (0 : ℂ) := by
+    rw [ofReal_indicator_Ici_one]
+    simp only [Complex.cpow_zero]
+    exact (indicator_ae_eq_of_ae_eq_set Ioi_ae_eq_Ici.symm).filter_mono ae_restrict_le
+  have hval : (-1 / (-(q : ℂ) + 0) : ℂ) = 1 / q := by simp
+  exact (hasMellin_congr_ae hfun).2 ⟨hH.1, hH.2.trans hval⟩
+
+/-- For every positive order `p`, the Mellin transform of the indicator of `[1, ∞)` does not
+converge absolutely at the opposite parameter `+p`. -/
+theorem not_mellinConvergent_indicator_Ici_one {p : ℝ} (hp : 0 < p) :
+    ¬ MellinConvergent
+      (fun t ↦ (((Ici (1 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) t : ℝ) : ℂ)) (p : ℂ) := by
+  have hsub : Ici (1 : ℝ) ⊆ Ioi 0 := Ici_subset_Ioi.mpr zero_lt_one
+  rw [ofReal_indicator_Ici_one, mellinConvergent_indicator_iff_of_subset_Ioi measurableSet_Ici hsub]
+  intro h
+  have hR : IntegrableOn (fun t : ℝ ↦ t ^ (p - 1)) (Ici 1) := by
+    refine (IntegrableOn.iff_ofReal (𝕜 := ℂ)).mpr (h.congr_fun ?_ measurableSet_Ici)
+    intro t ht
+    have ht0 : 0 < t := hsub ht
+    simp only [smul_eq_mul, mul_one]
+    rw [show ((p : ℂ) - 1) = ((p - 1 : ℝ) : ℂ) by simp]
+    exact (ofReal_cpow ht0.le (p - 1)).symm
+  have hIoi : IntegrableOn (fun t : ℝ ↦ t ^ (p - 1)) (Ioi 1) :=
+    hR.congr_set_ae Ioi_ae_eq_Ici
+  exact (not_lt.mpr (show -1 ≤ p - 1 by linarith))
+    ((integrableOn_Ioi_rpow_iff zero_lt_one).mp hIoi)
 
 /-- On a measurable subset of the positive half-line the absolute moment at `Re s`
 bounds the norm of the corresponding Mellin integral. -/
@@ -765,6 +810,44 @@ theorem mellin_eq_integral_exp_smul (f : ℝ → E) (s : ℂ) :
         rw [inv_neg, inv_one, abs_neg, abs_one, one_smul] at h
         exact h.symm
     _ = _ := by simp only [exp_smul_cpow_smul_comp_neg]
+
+/-- For a real function `k` and real order `q`, the Mellin transform at `-q` converges
+absolutely exactly when `s ↦ e^{-q s} k(e^s)` is integrable on `ℝ`, under `t = e^s`. -/
+theorem mellinConvergent_neg_iff_integrable_exp_mul (k : ℝ → ℝ) (q : ℝ) :
+    MellinConvergent (fun t ↦ (k t : ℂ)) (-(q : ℂ)) ↔
+      Integrable (fun s ↦ Real.exp (-q * s) * k (Real.exp s)) := by
+  rw [show (-(q : ℂ)) = ((-q : ℝ) : ℂ) by simp, mellinConvergent_ofReal_iff_integrable_exp_smul]
+  have hfun :
+      (fun u : ℝ ↦ Real.exp (-(-q) * u) • (k (Real.exp (-u)) : ℂ)) =
+        fun u ↦ ((Real.exp (q * u) * k (Real.exp (-u)) : ℝ) : ℂ) := by
+    ext u
+    simp [real_smul, ofReal_mul, ofReal_exp, neg_neg]
+  rw [hfun]
+  refine (Integrable.iff_ofReal (𝕜 := ℂ)).symm.trans ?_
+  rw [← integrable_comp_mul_left_iff
+    (fun s : ℝ ↦ Real.exp (-q * s) * k (Real.exp s)) (R := (-1 : ℝ)) (by norm_num)]
+  congr! 1
+  ext u
+  simp [mul_neg]
+
+/-- For a real function `k` and real order `q`, the Mellin transform at `-q` equals
+`∫_ℝ e^{-q s} k(e^s) ds` in `ℂ`, with no convergence hypothesis. -/
+theorem mellin_ofReal_neg_eq_integral (k : ℝ → ℝ) (q : ℝ) :
+    mellin (fun t ↦ (k t : ℂ)) (-(q : ℂ)) =
+      ∫ s : ℝ, ((Real.exp (-q * s) * k (Real.exp s) : ℝ) : ℂ) := by
+  rw [mellin_eq_integral_exp_smul]
+  have hfun : (fun u : ℝ ↦ cexp (-(-(q : ℂ)) * u) • (k (Real.exp (-u)) : ℂ)) =
+      fun u ↦ ((Real.exp (q * u) * k (Real.exp (-u)) : ℝ) : ℂ) := by
+    ext u
+    simp only [smul_eq_mul, neg_neg]
+    rw [← ofReal_mul, ← ofReal_exp, ← ofReal_mul]
+  rw [hfun]
+  have h := Measure.integral_comp_mul_left
+    (fun u : ℝ ↦ ((Real.exp (q * u) * k (Real.exp (-u)) : ℝ) : ℂ)) (-1)
+  rw [inv_neg, inv_one, abs_neg, abs_one, one_smul] at h
+  rw [← h]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun s ↦ ?_)
+  simp [mul_comm]
 
 /-- If the Mellin transform of `f` converges absolutely at `1 - s`, then that of
 `t ↦ t⁻¹ f(t⁻¹)` converges absolutely at `s`. -/
