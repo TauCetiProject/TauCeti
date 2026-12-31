@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Rpow
-public import TauCeti.RingTheory.LocalRing.ResidueField.FrobeniusFixed
+public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Root
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
@@ -19,17 +18,17 @@ ring seminorm `f` (`TauCeti.RamifiedWittVector.IntervalRing`), and let `q` be th
 residue field of `O`. If the `q`-th power map of `A` is surjective, then the finite sums of
 Teichmüller monomials `πⁱ [a]` are dense in `B_[r,s]`. For a general `A` they are not.
 
-The `qⁿ`-th power map of `A` is isometric from the seminorm `f` to the seminorm `f ^ (1 / qⁿ)`. So
-it induces an isometric map `Ψₙ` from `B_[r,s]` to the interval ring of `A` for the seminorm
-`f ^ (1 / qⁿ)`. The source should be seen as a subring of the target, which contains the `qⁿ`-th
-roots of the elements of `A`: for perfect `A`, the element `V ^ n [a]` of `B_[r,s]` is
-`πⁿ [a ^ (1 / qⁿ)]`, and for every `A`, its image under `Ψₙ` is the monomial `πⁿ [a]`. In this way
-every element of `B_[r,s]` is approximated by a finite sum of monomials in the larger ring. This
-replaces a passage to the perfection of `A`, and norm estimates for monomials apply to all `A`.
+The `qⁿ`-th power map of `A` is isometric from the seminorm `f` to the seminorm `f ^ (1 / qⁿ)`
+(`IsLocalRing.rootSeminorm`). So it induces an isometric map `Ψₙ` from `B_[r,s]` to the interval
+ring of `A` for the seminorm `f ^ (1 / qⁿ)`. The source should be seen as a subring of the target,
+which contains the `qⁿ`-th roots of the elements of `A`: for perfect `A`, the element `V ^ n [a]` of
+`B_[r,s]` is `πⁿ [a ^ (1 / qⁿ)]`, and for every `A`, its image under `Ψₙ` is the monomial `πⁿ [a]`.
+In this way every element of `B_[r,s]` is approximated by a finite sum of monomials in the larger
+ring. This replaces a passage to the perfection of `A`, and norm estimates for monomials apply to
+all `A`.
 
-## Main definitions
+## Main definition
 
-* `TauCeti.RamifiedWittVector.rootSeminorm`: the seminorm `f ^ (1 / qⁿ)`.
 * `TauCeti.RamifiedWittVector.intervalRingPowMap`: the map `Ψₙ`.
 
 ## Main results
@@ -53,64 +52,12 @@ namespace TauCeti.RamifiedWittVector
 open IsLocalRing
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)]
-  {A : Type*} {F : Type*} [FunLike F A ℝ] {f : F}
+  {π : O} [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
+  {A : Type*} [CommRing A] [Algebra O A] {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ]
+  {f : F} {c r s : ℝ} (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1)
+  (hr : 0 < r) (hs : 0 < s)
 
 local notation "q" => Nat.card (ResidueField O)
-
-/-! ### The roots of a seminorm -/
-
-section NonUnitalRing
-
-variable [NonUnitalRing A] [RingSeminormClass F A ℝ]
-
-variable (O f) in
-/-- The seminorm `f ^ (1 / qⁿ)`, where `q` is the cardinality of the residue field of `O`. -/
-noncomputable def rootSeminorm (n : ℕ) : RingSeminorm A :=
-  (RingSeminorm.ofClass f).rpow (p := ((q ^ n : ℕ) : ℝ)⁻¹)
-    ⟨inv_pos.2 (Nat.cast_pos.2 (pow_pos Nat.card_pos n)),
-      inv_le_one_of_one_le₀ (Nat.one_le_cast.2 (Nat.one_le_pow _ _ Nat.card_pos))⟩
-
-theorem rootSeminorm_apply (n : ℕ) (a : A) :
-    rootSeminorm O f n a = f a ^ ((q ^ n : ℕ) : ℝ)⁻¹ := by
-  rw [rootSeminorm, RingSeminorm.rpow_apply, RingSeminorm.coe_ofClass]
-
-/-- The seminorm `f ^ (1 / qⁿ)` has the same order on `A` as `f`. -/
-@[simp]
-theorem rootSeminorm_le_rootSeminorm_iff {n : ℕ} {a b : A} :
-    rootSeminorm O f n a ≤ rootSeminorm O f n b ↔ f a ≤ f b := by
-  rw [rootSeminorm, RingSeminorm.rpow_le_rpow_iff, RingSeminorm.coe_ofClass]
-
-end NonUnitalRing
-
-section Ring
-
-variable [Ring A] [RingSeminormClass F A ℝ] (hpow : IsPowMul f)
-
-include hpow in
-/-- The seminorm `f ^ (1 / qⁿ)` is power-multiplicative if `f` is. -/
-theorem isPowMul_rootSeminorm (n : ℕ) : IsPowMul (rootSeminorm O f n) :=
-  IsPowMul.ringSeminormRpow (f := RingSeminorm.ofClass f) (by rwa [RingSeminorm.coe_ofClass]) _
-
-include hpow in
-/-- The `qⁿ`-th power map is isometric from `f` to `f ^ (1 / qⁿ)`. -/
-theorem rootSeminorm_pow (n : ℕ) (a : A) : rootSeminorm O f n (a ^ q ^ n) = f a := by
-  rw [rootSeminorm, IsPowMul.ringSeminormRpow_inv_natCast_pow (by rwa [RingSeminorm.coe_ofClass]),
-    RingSeminorm.coe_ofClass]
-
-end Ring
-
-variable [CommRing A] [RingSeminormClass F A ℝ] (hpow : IsPowMul f) [Algebra O A]
-
-include hpow in
-/-- The `n`-th iterate of the Frobenius of `A` is isometric from `f` to `f ^ (1 / qⁿ)`. -/
-theorem rootSeminorm_frobeniusAlgHom_pow (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A))
-    (n : ℕ) (a : A) : rootSeminorm O f n ((frobeniusAlgHom h ^ n) a) = f a := by
-  rw [frobeniusAlgHom_pow_apply, rootSeminorm_pow hpow]
-
-/-! ### The isometric map -/
-
-variable {π : O} [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
-  {c r s : ℝ} (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s)
 
 /-- The bounded ramified Witt vectors. -/
 local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
@@ -142,6 +89,8 @@ local notation "t⟮" n "⟯" =>
 /-- The `qⁿ`-th power map of `A` as a map of `O`-algebras. -/
 local notation "ψ⟮" n "⟯" => frobeniusAlgHom (O := O) (A := A)
   (maximalIdeal_le_ker_algebraMap (le_of_eq Fact.out) hπ) ^ n
+
+/-! ### The isometric map -/
 
 /-- **The map `Ψₙ`** from the interval ring for the seminorm `f` to the one for `f ^ (1 / qⁿ)`,
 induced by the `qⁿ`-th power map of the coefficient algebra `A`. -/
