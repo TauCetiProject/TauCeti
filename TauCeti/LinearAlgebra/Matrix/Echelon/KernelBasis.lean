@@ -67,9 +67,11 @@ open scoped Matrix
 
 universe u
 
-variable {F : Type u} [Field F] [DecidableEq F] {m n : ℕ}
-
 /-! ## Pivot and free columns -/
+
+section DivisionRing
+
+variable {F : Type u} [DivisionRing F] [DecidableEq F] {n : ℕ}
 
 /-- The pivot column of the `i`-th row of `TauCeti.rowReduceMatrix`. -/
 @[expose] def pivotColumn (L : List (Fin n → F)) (i : Fin (rowReduce L).length) : Fin n :=
@@ -129,6 +131,10 @@ theorem rowReduceMatrix_pivotColumn (i i' : Fin (rowReduce L).length) :
   · rw [ite_eq_right hne]
     exact rowReduce_eq_zero_of_ne L (List.get_mem _ _) (List.get_mem _ _)
       (by simpa only [← pivotColumn_apply] using (pivotColumn_injective L).ne hne)
+
+end DivisionRing
+
+variable {F : Type u} [Field F] [DecidableEq F] {m n : ℕ} (L : List (Fin n → F))
 
 /-! ## The kernel vectors -/
 

@@ -15,7 +15,7 @@ Rado's theorem (`Matrix.isPartitionRegular_iff_columnsCondition`) turns a statem
 all finite colourings of the positive integers into a test on a single rational matrix.
 By `Matrix.columnsCondition_iff_exists_le_card` it suffices to enumerate the assignments of
 columns to at most as many blocks as there are columns. For each block,
-`Submodule.decidableMemSpan` tests its sum against the span of the earlier columns by
+`Set.decidableMemSpan` tests its sum against the span of the earlier columns by
 Gauss–Jordan elimination. The search is exhaustive and intended for small systems.
 
 For proofs by `decide +kernel`, also use
