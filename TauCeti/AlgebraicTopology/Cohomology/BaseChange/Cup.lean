@@ -14,9 +14,9 @@ import TauCeti.AlgebraicTopology.Cohomology.CochainValues
 
 For a homomorphism `f : R →+* k` of commutative rings, the change of coefficients
 `f_* : Hⁿ(X; R) → Hⁿ(X; k)` (`TopCat.singularCohomologyRingCoefficientMap`) sends the class of a
-cocycle `φ` to the class of `σ ↦ f (φ σ)`. This file states this on cocycles
-(`TopCat.exists_cocycle_singularCohomologyRingCoefficientMap`) and deduces that `f_*` is compatible
-with the cup product and the unit class. So the maps in all degrees form a ring homomorphism
+cocycle `φ` to the class of `σ ↦ f (φ σ)`. Using the cocycle description in BaseChange
+(`TopCat.exists_cocycle_singularCohomologyRingCoefficientMap`), this file proves that `f_*`
+preserves the cup product and the unit class. So the maps in all degrees form a ring homomorphism
 
 `TopCat.singularCohomologyRingCoefficientHom f : H*(X; R) →+* H*(X; k)`,
 
@@ -34,11 +34,14 @@ of a complex vector bundle with Stiefel–Whitney classes.
 * `TopCat.singularCohomologyRingCoefficientHom_id` and
   `TopCat.singularCohomologyRingCoefficientHom_comp`: identity and composition on the graded ring.
 
-The graded ring laws for coefficient changes support the filtration comparison in
-[HodgeConjecture PR #184](https://github.com/Paul-Lez/HodgeConjecture/pull/184). Credit goes to the
-HodgeConjecture contributors.
+In particular, extending scalars along `ℚ → ℝ → ℂ` gives the same homomorphism of
+cohomology rings as extending along `ℚ → ℂ`.
 
 ## References
+
+* [HodgeConjecture, Filtration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean#L822-L851),
+  by the HodgeConjecture contributors, for the comparison of rational, real and complex
+  coefficient maps in the Hodge filtration.
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.2 (the cup product with coefficients in a ring).

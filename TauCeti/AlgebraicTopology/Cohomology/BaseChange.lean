@@ -18,7 +18,8 @@ A homomorphism `f : R →+* k` of commutative rings turns an `R`-valued cochain 
 `TopCat.singularCohomologyRingCoefficientMap f n : Hⁿ(X; R) → Hⁿ(X; k)`,
 
 which is semilinear along `f` and natural in the space `X`. For `f : ℤ →+* ℚ` it reads an integral
-class, such as a Chern class, in rational cohomology.
+class, such as a Chern class, in rational cohomology. In each degree the composite of the
+changes along `ℚ → ℝ` and `ℝ → ℂ` agrees with the direct change along `ℚ → ℂ`.
 
 Here `Hⁿ(X; R)` is computed from singular chains over `R` and `Hⁿ(X; k)` from singular chains over
 `k`, both with unit coefficients, as in the cohomology ring of
@@ -44,9 +45,9 @@ composing with `f`, and `TopCat.restrictScalarsCohomologyMap` identifies the coh
 
 ## References
 
-* The degreewise coefficient laws support the comparison in
-  [HodgeConjecture PR #184](https://github.com/Paul-Lez/HodgeConjecture/pull/184).
-  Credit goes to the HodgeConjecture contributors.
+* [HodgeConjecture, Filtration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean#L822-L851),
+  by the HodgeConjecture contributors, for the comparison of rational, real and complex
+  coefficient maps in the Hodge filtration.
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.1 (cohomology with coefficients) and Section 3.A (change of coefficients).
