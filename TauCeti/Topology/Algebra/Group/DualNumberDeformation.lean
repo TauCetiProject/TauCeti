@@ -99,18 +99,18 @@ theorem continuous_dualNumberDeformation_iff [ContinuousMul R] {δ : G →* Rˣ}
     exact ((Units.continuous_coe_inv.comp hδ).mul
       (TrivSqZeroExt.continuous_snd.comp (Units.continuous_val.comp h))).comp continuous_toMul
   · rintro ⟨hδ, hψ⟩
+    have : ContinuousNeg R := IsSemitopologicalSemiring.continuousNeg_of_mul
     have hψ' : Continuous fun g : G ↦ ψ (Additive.ofMul g) := hψ.comp continuous_ofMul
-    have hδinv : Continuous fun g ↦ (((δ g)⁻¹ : Rˣ) : R) := Units.continuous_coe_inv.comp hδ
-    -- Both `δ (1 + ε ψ) = (δ, δ ψ)` and its inverse `(δ⁻¹, -δ⁻¹ ψ)` are continuous coordinatewise.
-    refine Units.continuous_iff.2 ⟨TrivSqZeroExt.continuous_iff.2 ⟨?_, ?_⟩,
-      TrivSqZeroExt.continuous_iff.2 ⟨?_, ?_⟩⟩
-    · simpa [Function.comp_def] using Units.continuous_val.comp hδ
-    · exact ((Units.continuous_val.comp hδ).mul hψ').congr fun g ↦ by simp
-    · simpa [Function.comp_def, dualNumberDeformation_apply, algebraMap_eq_inl] using hδinv
-    · have : Continuous fun g ↦ (-1 : R) * ((((δ g)⁻¹ : Rˣ) : R) * ψ (Additive.ofMul g)) :=
-        continuous_const.mul (hδinv.mul hψ')
-      simpa [Function.comp_def, dualNumberDeformation_apply, algebraMap_eq_inl, mul_comm,
-        mul_left_comm] using this
+    have hδval : Continuous fun g ↦ (δ g : R) := Units.continuous_val.comp hδ
+    have hδinv : Continuous fun g ↦ ((δ⁻¹ g : Rˣ) : R) := Units.continuous_coe_inv.comp hδ
+    -- Both `δ (1 + ε ψ) = (δ, δ ψ)` and its inverse `δ⁻¹ (1 - ε ψ) = (δ⁻¹, -δ⁻¹ ψ)` are continuous
+    -- coordinatewise.
+    have hinv (g : G) :
+        (δ.dualNumberDeformation ψ g)⁻¹ = δ⁻¹.dualNumberDeformation (-ψ) g := by
+      rw [← inv_dualNumberDeformation, inv_apply]
+    simp only [Units.continuous_iff, TrivSqZeroExt.continuous_iff, Function.comp_def, hinv,
+      fst_dualNumberDeformation_apply, snd_dualNumberDeformation_apply, neg_apply]
+    exact ⟨⟨hδval, hδval.mul hψ'⟩, hδinv, hδinv.mul hψ'.neg⟩
 
 /-- **The continuous first-order deformations of a continuous character `δ` are parametrized by the
 continuous additive characters**: `ψ ↦ δ (1 + ε ψ)` is a bijection from `Hom(G, R)` onto the
