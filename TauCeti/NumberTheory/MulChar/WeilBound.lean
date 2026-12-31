@@ -10,12 +10,10 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.NumberTheory.MulChar.LSeries
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Polynomial.Radical
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.GroupWithZero.Units.CardPowEq
-import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Algebra.Polynomial.Squarefree.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.PowerSum

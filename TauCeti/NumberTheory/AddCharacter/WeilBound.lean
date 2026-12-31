@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.AddCharacter.LSeries
 import Mathlib.Analysis.Normed.Ring.Finite
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.SpecificLimits.PowerSum
 import TauCeti.FieldTheory.Finite.ArtinSchreier
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.Stepanov.ArtinSchreier
