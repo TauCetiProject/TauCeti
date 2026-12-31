@@ -325,22 +325,31 @@ theorem occupancy_ratios_sum_eq_eulerianNumber_two (h : hasEulerianExteriorWeigh
 
 end hasEulerianExteriorWeights
 
-/-- **The product bound for occupancy ratios.** For natural numbers `a, b, r, t`, the product of
-`a t / (r + 1)` and `b r / (t + 1)` is at most `a b`; this bounds the product of the two occupancy
-ratios `R_a` and `R_b` by `h(v - 1) h(v + 1)`. -/
-theorem mul_div_add_one_mul_mul_div_add_one_le_mul (a b r t : ℕ) :
-    (a * t / (r + 1) : ℚ) * (b * r / (t + 1)) ≤ a * b := by
-  rw [div_mul_div_comm, div_le_iff₀ (by positivity)]
-  have : (0 : ℚ) ≤ a * b := by positivity
-  nlinarith [mul_nonneg this (by positivity : (0 : ℚ) ≤ r + t + 1)]
+section ProductBound
 
-/-- **The strict product bound for occupancy ratios.** If `a` and `b` are positive, the product of
-`a t / (r + 1)` and `b r / (t + 1)` is less than `a b`; this bounds the product of the two
-occupancy ratios `R_a` and `R_b` strictly by `h(v - 1) h(v + 1)` when both are positive. -/
-theorem mul_div_add_one_mul_mul_div_add_one_lt_mul {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (r t : ℕ) :
-    (a * t / (r + 1) : ℚ) * (b * r / (t + 1)) < a * b := by
+variable {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] {a b r t : K}
+
+/-- **The product bound for occupancy ratios.** For nonnegative `a, b, r, t` in a linearly ordered
+semifield, the product of `a t / (r + 1)` and `b r / (t + 1)` is at most `a b`. For natural numbers
+this bounds the product of the two occupancy ratios `R_a` and `R_b` by `h(v - 1) h(v + 1)`. -/
+theorem mul_div_add_one_mul_mul_div_add_one_le_mul (ha : 0 ≤ a) (hb : 0 ≤ b) (hr : 0 ≤ r)
+    (ht : 0 ≤ t) : a * t / (r + 1) * (b * r / (t + 1)) ≤ a * b := by
+  rw [div_mul_div_comm, div_le_iff₀ (by positivity)]
+  calc a * t * (b * r) = a * b * (r * t) := by ring
+    _ ≤ a * b * ((r + 1) * (t + 1)) := by gcongr <;> exact le_add_of_nonneg_right zero_le_one
+
+/-- **The strict product bound for occupancy ratios.** If `a` and `b` are positive and `r` and `t`
+are nonnegative, the product of `a t / (r + 1)` and `b r / (t + 1)` is less than `a b`. For natural
+numbers this bounds the product of the two occupancy ratios `R_a` and `R_b` strictly by
+`h(v - 1) h(v + 1)` when both histogram values are positive. -/
+theorem mul_div_add_one_mul_mul_div_add_one_lt_mul (ha : 0 < a) (hb : 0 < b) (hr : 0 ≤ r)
+    (ht : 0 ≤ t) : a * t / (r + 1) * (b * r / (t + 1)) < a * b := by
   rw [div_mul_div_comm, div_lt_iff₀ (by positivity)]
-  have : (0 : ℚ) < a * b := by positivity
-  nlinarith [mul_pos this (by positivity : (0 : ℚ) < r + t + 1)]
+  calc a * t * (b * r) = a * b * (r * t) := by ring
+    _ < a * b * ((r + 1) * (t + 1)) := by
+      gcongr
+      exacts [lt_add_of_pos_right r one_pos, lt_add_of_pos_right t one_pos]
+
+end ProductBound
 
 end TauCeti
