@@ -116,8 +116,7 @@ theorem apply_eq_zero_of_apply_diagonal_one_two_eq_zero [Nonempty ι] (hH : IsPr
     (h : H (diagonal (fun _ => 2) (1 : Fin 2 → K)) = 0) {T : CoordTensor K ι} (hT : T.coeff ≠ 0) :
     H T = 0 := by
   rw [diagonal_one_eq_unaryCast] at h
-  have hle : T.restrictLE (Nat.unaryCast T.tensorRank) :=
-    restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl)
+  have hle : T.restrictLE (Nat.unaryCast T.tensorRank) := restrictLE_unaryCast_tensorRank T
   have hR : T.tensorRank ≠ 0 := coeff_unaryCast_eq_zero_iff.not.1 (hle.coeff_ne_zero hT)
   refine le_antisymm ?_ (hH.nonneg hT)
   calc H T ≤ H (Nat.unaryCast T.tensorRank) := hH.mono hT (hle.coeff_ne_zero hT) hle
