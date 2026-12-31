@@ -89,17 +89,20 @@ as the positive (negative) index.
   nondegenerate quadratic form add up to the dimension.
 * `Matrix.sigPos_add_sigNeg_toQuadraticForm'`: the two indices of inertia of the quadratic form
   of a symmetric matrix add up to its rank.
-* `QuadraticForm.sigPos_eq_finrank_of_posDef` and `QuadraticForm.sigNeg_eq_zero_of_posDef`: a
-  positive-definite form has positive index of inertia the `finrank` of the module and negative
-  index `0`, over ordered commutative rings.
+* `QuadraticForm.sigPos_eq_finrank_of_posDef`: over a linearly ordered commutative ring, a
+  positive-definite form has positive index of inertia the `finrank` of the module.
+* `QuadraticForm.sigNeg_eq_zero_of_nonneg` and `QuadraticForm.sigNeg_eq_zero_of_posDef`: over a
+  nontrivial linearly ordered commutative ring whose order is compatible with addition, a
+  nonnegative (in particular a positive-definite) form has negative index of inertia `0`.
 * `QuadraticForm.sigPos_eq_finrank_of_codisjoint` and
   `QuadraticForm.sigNeg_eq_finrank_of_codisjoint`:
   a nondegenerate form vanishing on two subspaces `A` and `B` spanning the space has both indices of
   inertia equal to `dim A`. If the space is not finite, both sides are `0` by convention.
 * `QuadraticForm.sigPos_eq_finrank_of_codisjoint_of_posDef` and
-  `QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef`: a form which is positive (negative)
-  definite on `A` and negative (positive) semidefinite on a subspace `B` which together with `A`
-  spans the space has positive (negative) index of inertia `dim A`.
+  `QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef`: on a finite module over a linearly
+  ordered commutative ring (with order-compatible addition in the negative case), a form which is
+  positive (negative) definite on `A` and nonpositive (nonnegative) on a submodule `B` which
+  together with `A` spans the module has positive (negative) index of inertia the `finrank` of `A`.
 * `QuadraticForm.sigNeg_eq_finrank_of_le_range`: the same for a form which is negative definite
   and nonnegative on the preimages, under a linear map, of two subspaces of its range whose
   dimensions add up to `dim M`. Dimensions are `finrank`s; if `M` is not finite, both sides are
@@ -205,15 +208,55 @@ theorem sigPos_eq_finrank_of_posDef {Q : _root_.QuadraticForm R M} (hQ : Q.PosDe
   exact Finset.le_max' _ _ <| Finset.mem_filter.2
     ⟨Finset.mem_Iic.2 le_rfl, ⊤, finrank_top R M, hQ.restrict ⊤⟩
 
-/-- A positive-definite quadratic form has vanishing negative index of inertia. -/
-theorem sigNeg_eq_zero_of_posDef [Nontrivial R] [IsOrderedAddMonoid R]
-    {Q : _root_.QuadraticForm R M} (hQ : Q.PosDef) : sigNeg Q = 0 := by
+/-- Over a nontrivial linearly ordered commutative ring whose order is compatible with addition, a
+nonnegative quadratic form has vanishing negative index of inertia. -/
+theorem sigNeg_eq_zero_of_nonneg [Nontrivial R] [IsOrderedAddMonoid R]
+    {Q : _root_.QuadraticForm R M} (hQ : ∀ x, 0 ≤ Q x) : sigNeg Q = 0 := by
   obtain ⟨V, hV, hneg⟩ := exists_submodule_finrank_eq_sigNeg_and_negDef Q
-  have hbot : V = ⊥ := (Submodule.eq_bot_iff V).2 fun x hx ↦ by_contra fun h0 ↦ by
-    have h := hneg ⟨x, hx⟩ (by simpa using h0)
-    rw [QuadraticMap.restrict_apply, _root_.neg_apply] at h
-    exact (neg_pos.1 h).not_gt (hQ x h0)
+  have hbot : V = ⊥ := (Submodule.eq_bot_iff V).2 fun x hx ↦ congrArg Subtype.val
+    (hneg.le_zero_iff.mp (show (-Q).restrict V ⟨x, hx⟩ ≤ 0 by simpa using hQ x))
   rw [← hV, hbot, finrank_bot]
+
+/-- Over a nontrivial linearly ordered commutative ring whose order is compatible with addition, a
+positive-definite quadratic form has vanishing negative index of inertia. -/
+theorem sigNeg_eq_zero_of_posDef [Nontrivial R] [IsOrderedAddMonoid R]
+    {Q : _root_.QuadraticForm R M} (hQ : Q.PosDef) : sigNeg Q = 0 :=
+  sigNeg_eq_zero_of_nonneg hQ.nonneg
+
+/-- **Sylvester's law of inertia for a definite splitting.** If a quadratic form on a finite module
+is positive definite on a submodule `A` and nonpositive on a submodule `B` which together with `A`
+spans the module, its positive index of inertia is the `finrank` of `A`. -/
+theorem sigPos_eq_finrank_of_codisjoint_of_posDef [Module.Finite R M]
+    (Q : _root_.QuadraticForm R M) {A B : Submodule R M} (hAB : Codisjoint A B)
+    (hA : (Q.restrict A).PosDef) (hB : ∀ x ∈ B, Q x ≤ 0) :
+    sigPos Q = Module.finrank R A := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · have := Module.subsingleton R M
+    rw [Subsingleton.elim A ⊤, finrank_top]
+    exact sigPos_eq_finrank_of_posDef fun x hx ↦ (hx (Subsingleton.elim x 0)).elim
+  have hdisj : Disjoint A B := Submodule.disjoint_def.2 fun x hxA hxB ↦
+    congrArg Subtype.val (hA.le_zero_iff.mp (show Q.restrict A ⟨x, hxA⟩ ≤ 0 from hB x hxB))
+  have hcompl : IsCompl A B := ⟨hdisj, hAB⟩
+  have := Module.Finite.of_surjective _ (Submodule.projectionOnto_surjective hcompl)
+  obtain ⟨V, hV, hpos⟩ := exists_finrank_eq_sigPos_and_posDef Q
+  refine le_antisymm ?_ (le_sigPos_of_posDef Q hA)
+  rw [← hV]
+  -- The projection onto `A` along `B` is injective on a positive-definite submodule.
+  refine LinearMap.finrank_le_finrank_of_injective
+    (f := A.projectionOnto B hcompl ∘ₗ V.subtype) ?_
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ hpos.le_zero_iff.mp (hB v ?_)
+  exact (Submodule.projectionOnto_apply_eq_zero_iff hcompl).1 hv
+
+/-- **Sylvester's law of inertia for a definite splitting.** If a quadratic form on a finite module
+is negative definite on a submodule `A` and nonnegative on a submodule `B` which together with `A`
+spans the module, its negative index of inertia is the `finrank` of `A`. -/
+theorem sigNeg_eq_finrank_of_codisjoint_of_negDef [Module.Finite R M] [IsOrderedAddMonoid R]
+    (Q : _root_.QuadraticForm R M) {A B : Submodule R M} (hAB : Codisjoint A B)
+    (hA : ((-Q).restrict A).PosDef) (hB : ∀ x ∈ B, 0 ≤ Q x) :
+    sigNeg Q = Module.finrank R A := by
+  rw [← sigPos_neg]
+  exact sigPos_eq_finrank_of_codisjoint_of_posDef (-Q) hAB hA fun x hx ↦
+    neg_nonpos.mpr (hB x hx)
 
 variable [IsStrictOrderedRing R]
 
@@ -287,12 +330,7 @@ variable {K M : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 theorem forall_nonneg_iff_sigNeg_eq_zero (Q : _root_.QuadraticForm K M) :
     (∀ x, 0 ≤ Q x) ↔ sigNeg Q = 0 := by
   constructor
-  · intro hQ
-    have h := sigPos_add_finrank_le_of_nonpos (Q := -Q) (V := ⊤) (fun x _ ↦ by
-      simp only [neg_apply]
-      exact neg_nonpos.mpr (hQ x))
-    rw [sigPos_neg, finrank_top] at h
-    omega
+  · exact sigNeg_eq_zero_of_nonneg
   · intro hsig x
     by_contra hlt
     have hQx : 0 < -Q x := neg_pos.mpr (not_le.mp hlt)
@@ -665,34 +703,6 @@ theorem sigNeg_eq_finrank_of_codisjoint (Q : _root_.QuadraticForm K M) (hQ : Q.N
     sigNeg Q = Module.finrank K A := by
   rw [sigNeg_eq_sigPos_of_isCompl Q (hA.isCompl_of_codisjoint hB hQ.radical_eq_bot hAB) hA hB,
     sigPos_eq_finrank_of_codisjoint Q hQ hAB hA hB]
-
-omit [IsStrictOrderedRing K] in
-/-- **Sylvester's law of inertia for a definite splitting.** If a quadratic form is positive
-definite on a subspace `A` and negative semidefinite on a subspace `B` which together with `A`
-spans the space, its positive index of inertia is `dim A`. -/
-theorem sigPos_eq_finrank_of_codisjoint_of_posDef (Q : _root_.QuadraticForm K M)
-    {A B : Subspace K M} (hAB : Codisjoint A B) (hA : (Q.restrict A).PosDef)
-    (hB : ∀ x ∈ B, Q x ≤ 0) :
-    sigPos Q = Module.finrank K A := by
-  have hdisj : Disjoint A B := Submodule.disjoint_def.2 fun x hxA hxB ↦ by_contra fun h0 ↦
-    (hB x hxB).not_gt (by simpa using hA ⟨x, hxA⟩ (by simpa using h0))
-  have hdim := Submodule.finrank_add_eq_of_isCompl ⟨hdisj, hAB⟩
-  have hle := le_sigPos_of_posDef Q hA
-  have hleB := sigPos_add_finrank_le_of_nonpos hB
-  omega
-
-omit [IsStrictOrderedRing K] in
-/-- **Sylvester's law of inertia for a definite splitting.** If a quadratic form is negative
-definite on a subspace `A` and positive semidefinite on a subspace `B` which together with `A`
-spans the space, its negative index of inertia is `dim A`. -/
-theorem sigNeg_eq_finrank_of_codisjoint_of_negDef [IsOrderedAddMonoid K]
-    (Q : _root_.QuadraticForm K M)
-    {A B : Subspace K M} (hAB : Codisjoint A B) (hA : ((-Q).restrict A).PosDef)
-    (hB : ∀ x ∈ B, 0 ≤ Q x) :
-    sigNeg Q = Module.finrank K A := by
-  rw [← sigPos_neg]
-  exact sigPos_eq_finrank_of_codisjoint_of_posDef (-Q) hAB hA fun x hx ↦
-    neg_nonpos.mpr (hB x hx)
 
 omit [IsStrictOrderedRing K] [FiniteDimensional K M] in
 /-- **Sylvester's law of inertia through a linear map.** Let `U : M → N` be linear and let `R₋`,

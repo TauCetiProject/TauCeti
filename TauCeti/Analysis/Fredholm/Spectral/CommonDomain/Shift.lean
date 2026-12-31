@@ -109,13 +109,10 @@ theorem sigPos_domainCrossingForm_neg : sigPos (ι.domainCrossingForm A (-ι)) =
 definite, so its negative index of inertia is the dimension of the kernel. -/
 theorem sigNeg_domainCrossingForm_neg (hA : Injective ((ι : D →ₗ[ℝ] H) ∘ₗ A.ker.subtype)) :
     sigNeg (ι.domainCrossingForm A (-ι)) = finrank ℝ A.ker := by
-  by_cases hfin : FiniteDimensional ℝ A.ker
-  swap
-  · rw [QuadraticForm.sigNeg_eq_zero_of_not_finite _ hfin, finrank_of_not_finite hfin]
-  rw [QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef _ isCompl_top_bot.codisjoint
-    (fun x hx ↦ ?_) (fun x hx ↦ by simp [(Submodule.mem_bot ℝ).1 hx]), finrank_top]
-  simp only [QuadraticMap.restrict_apply, neg_apply, neg_pos]
-  exact domainCrossingForm_neg_lt_zero hA fun h ↦ hx (Subtype.ext h)
+  rw [← sigPos_neg]
+  refine QuadraticForm.sigPos_eq_finrank_of_posDef fun x hx ↦ ?_
+  rw [neg_apply, neg_pos]
+  exact domainCrossingForm_neg_lt_zero hA hx
 
 end ContinuousLinearMap
 

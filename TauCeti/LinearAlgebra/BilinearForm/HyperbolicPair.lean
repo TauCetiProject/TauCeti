@@ -314,7 +314,6 @@ theorem sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span (hv : B 
     (ht : B t t = 0) (hvt : B v t = 1) (htv : B t v = 1)
     (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
     sigPos (B.baseChange 𝕜).toQuadraticMap = 1 := by
-  have := finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
   rw [QuadraticForm.sigPos_eq_finrank_of_codisjoint _
       (nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span ht hvt htv hspan)
       (isCompl_span_one_tmul ht hvt htv hspan).codisjoint
