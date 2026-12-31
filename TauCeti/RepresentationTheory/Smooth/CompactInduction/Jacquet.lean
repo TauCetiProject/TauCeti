@@ -51,7 +51,8 @@ that space. All inductions are unnormalised.
 
 * `TauCeti.SmoothRep.cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk`: the value of the isomorphism
   at `l`, in terms of the average of `f` over a compact open subgroup of `N` which is large enough.
-* `TauCeti.SmoothRep.exists_compactOpenSubgroup_forall_mul_inv_mem`: there is such a subgroup.
+* `TauCeti.SmoothRep.cIndFunctor_obj_exists_compactOpenSubgroup_forall_mul_inv_mem`: there is such
+  a subgroup.
 
 ## References
 
@@ -93,7 +94,52 @@ private abbrev evalOne (X : SmoothRep.{max v w} A H) : cInd.{u, v, w} X →ₗ[A
 private theorem evalOne_apply_subtype (X : SmoothRep.{max v w} A H) (h : H)
     (f : cInd.{u, v, w} X) :
     evalOne X ((cInd.{u, v, w} X).ρ h f) = X.obj.ρ h (evalOne X f) :=
-  IntertwiningMap.isIntertwining _ _ (cIndEvalOne X).hom.hom h f
+  (congrArg (fun a ↦ evalOne X (a f)) (resFunctor_obj_obj_ρ_apply
+    (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)
+      ((cIndFunctor.{u, v, w} A H).obj X) h)).symm.trans <|
+    (IntertwiningMap.isIntertwining _ _ (cIndEvalOne X).hom.hom h f)
+
+/-- Cutting off along `U`, as a linear map on `cInd X`. By definition the module underlying `cInd X`
+is that of the compact induction of `X.obj.ρ`, on which `Representation.compactInductionIndicator`
+is defined. This and the lemmas up to `mem_of_forall_exists_cutOff_mem` are the only places that use
+this for the operators which cut off. -/
+private def cutOff (X : SmoothRep.{max v w} A H) {U : Set (G ⧸ H)} (hU : IsClopen U) :
+    cInd.{u, v, w} X →ₗ[A] cInd.{u, v, w} X :=
+  X.obj.ρ.compactInductionIndicator hU
+
+private theorem cutOff_apply_of_mem (X : SmoothRep.{max v w} A H) {U : Set (G ⧸ H)}
+    (hU : IsClopen U) (f : cInd.{u, v, w} X) {x : G} (hx : ((x⁻¹ : G) : G ⧸ H) ∈ U) :
+    (cutOff X hU f).val.val x = f.val.val x :=
+  compactInductionIndicator_apply_of_mem hU f hx
+
+private theorem cutOff_apply_of_notMem (X : SmoothRep.{max v w} A H) {U : Set (G ⧸ H)}
+    (hU : IsClopen U) (f : cInd.{u, v, w} X) {x : G} (hx : ((x⁻¹ : G) : G ⧸ H) ∉ U) :
+    (cutOff X hU f).val.val x = 0 :=
+  compactInductionIndicator_apply_of_notMem hU f hx
+
+private theorem cutOff_sub_of_eq_zero (X : SmoothRep.{max v w} A H) {U : Set (G ⧸ H)}
+    (hU : IsClopen U) (f : cInd.{u, v, w} X) {f' : cInd.{u, v, w} X} (h : cutOff X hU f' = 0) :
+    cutOff X hU (f - f') = cutOff X hU f :=
+  (map_sub (cutOff X hU) f f').trans <|
+    (congrArg (cutOff X hU f - ·) h).trans (sub_zero (cutOff X hU f))
+
+private theorem cutOff_smul_apply (X : SmoothRep.{max v w} A H) {U : Set (G ⧸ H)}
+    (hU : IsClopen U) (g : G) (f : cInd.{u, v, w} X) :
+    cutOff X (U := g • U) ⟨hU.1.smul g, hU.2.smul g⟩ ((cInd.{u, v, w} X).ρ g f) =
+      (cInd.{u, v, w} X).ρ g (cutOff X hU f) :=
+  compactInductionIndicator_smul_apply hU g f
+
+private theorem exists_cutOff_eq_zero (X : SmoothRep.{max v w} A H) {f : cInd.{u, v, w} X} {g : G}
+    (hf : f.val.val g = 0) : ∃ (U : Set (G ⧸ H)) (hU : IsClopen U),
+      ((g⁻¹ : G) : G ⧸ H) ∈ U ∧ cutOff X hU f = 0 :=
+  exists_compactInductionIndicator_eq_zero hf
+
+private theorem mem_of_forall_exists_cutOff_mem (X : SmoothRep.{max v w} A H)
+    {S : Submodule A (cInd.{u, v, w} X)} {𝒰 : Set (Set (G ⧸ H))} (h𝒰 : ∀ U ∈ 𝒰, IsClopen U)
+    (hS : ∀ U, ∀ hU : U ∈ 𝒰, ∀ f ∈ S, cutOff X (h𝒰 U hU) f ∈ S) {f : cInd.{u, v, w} X}
+    (hf : ∀ y : G ⧸ H, ∃ U, ∃ hU : U ∈ 𝒰, y ∈ U ∧ cutOff X (h𝒰 U hU) f ∈ S) : f ∈ S :=
+  mem_of_forall_exists_compactInductionIndicator_mem (σ := X.obj.ρ)
+    (S := S.toAddSubgroup) h𝒰 hS fun y _ ↦ hf y
 
 variable {φ : G →ₜ* L} {ι : L →ₜ* G} (hι : ∀ l, φ (ι l) = l) (hN : N = (φ : G →* L).ker)
   (hHι : ∀ h ∈ H, ι (φ h) ∈ H)
@@ -173,14 +219,14 @@ include hι hN hHι hex in
 subgroup `U` of `N` of invertible pro-order. In particular `U` satisfies the hypothesis of
 `TauCeti.SmoothRep.cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk`, where only the classes of the
 values in the coinvariants of `H ∩ N` matter. -/
-theorem exists_compactOpenSubgroup_forall_mul_inv_mem (X : SmoothRep.{max v w} A H)
+theorem cIndFunctor_obj_exists_compactOpenSubgroup_forall_mul_inv_mem (X : SmoothRep.{max v w} A H)
     (f : ((cIndFunctor.{u, v, w} A H).obj X).obj) (l : L) :
     ∃ U : CompactOpenSubgroup N, HasUnitProOrder A U.toSubgroup ∧
       ∀ n : N, f.val.val (n * ι l) ≠ 0 → ∃ u ∈ U, (n * (u : N)⁻¹ : G) ∈ H := by
   obtain ⟨U, hU, hf⟩ :=
     exists_isSupportedOver_evalOne hι hN hHι hex X ((cInd.{u, v, w} X).ρ (ι l) f)
   refine ⟨U, hU, fun n hn ↦ isSupportedOver_iff.1 hf n fun h ↦ hn ?_⟩
-  exact (compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).symm.trans
+  exact (cIndFunctor_obj_ρ_apply_val_val X (ι l) f n).symm.trans
     ((cIndEvalOne_hom_hom_apply_apply X n _).symm.trans h)
 
 include hι hN hHι hex in
@@ -204,18 +250,16 @@ include hN in
 /-- Cutting off along subsets of `L ⧸ ι⁻¹(H)` preserves the kernel of the coinvariants of `N`. -/
 private theorem indicator_mem_ker {O : Set (L ⧸ H.comap (ι : L →* G))} (hO : IsClopen O)
     {f : cInd.{u, v, w} X} (hf : f ∈ Coinvariants.ker ((cInd.{u, v, w} X).ρ.comp N.subtype)) :
-    X.obj.ρ.compactInductionIndicator (hO.preimage (continuous_cosetMap hHι)) f ∈
+    cutOff X (hO.preimage (continuous_cosetMap hHι)) f ∈
       Coinvariants.ker ((cInd.{u, v, w} X).ρ.comp N.subtype) := by
-  let T : cInd.{u, v, w} X →ₗ[A] cInd.{u, v, w} X :=
-    X.obj.ρ.compactInductionIndicator (hO.preimage (continuous_cosetMap hHι))
   refine coinvariantsKer_map_le ((cInd.{u, v, w} X).ρ.comp N.subtype)
-    (ρ' := (cInd.{u, v, w} X).ρ.comp N.subtype) id T (fun n f ↦ ?_) ⟨f, hf, rfl⟩
+    (ρ' := (cInd.{u, v, w} X).ρ.comp N.subtype) id
+    (cutOff X (hO.preimage (continuous_cosetMap hHι))) (fun n f ↦ ?_) ⟨f, hf, rfl⟩
   -- `N` acts trivially on `L ⧸ ι⁻¹(H)`, so the set is stable under `n`
   have h1 : (φ : G →* L) n = 1 := by simpa [hN] using n.property
   have e : (n : G) • (cosetMap hHι ⁻¹' O) = cosetMap hHι ⁻¹' O := by
     rw [← Group.preimage_smul_setₛₗ (φ : G →* L) (cosetMap hHι), h1, one_smul]
-  have key := compactInductionIndicator_smul_apply (σ := X.obj.ρ)
-    (hO.preimage (continuous_cosetMap hHι)) n f
+  have key := cutOff_smul_apply X (hO.preimage (continuous_cosetMap hHι)) n f
   simp only [e] at key
   exact key
 
@@ -271,10 +315,11 @@ private theorem fiberMk_eq_zero_iff (h1 : N.subgroupOf H ≤ χ.ker) (X : Smooth
 
 private theorem mem_ker_of_fiberMk_eq_zero (h1 : N.subgroupOf H ≤ χ.ker) (X : SmoothRep.{w} A H)
     (v : X.obj) (hv : fiberMk N ι χ hχ X v = 0) :
-    v ∈ Coinvariants.ker (X.obj.ρ.comp (Subgroup.inclusion (inf_le_left : H ⊓ N ≤ H))) := by
-  refine Submodule.span_le.2 ?_ ((fiberMk_eq_zero_iff χ hχ h1 X v).1 hv)
-  rintro _ ⟨⟨m, x⟩, rfl⟩
-  exact Coinvariants.sub_mem_ker (⟨m, m.val.property, m.property⟩ : (H ⊓ N : Subgroup G)) x
+    v ∈ Coinvariants.ker (X.obj.ρ.comp (Subgroup.inclusion (inf_le_left : H ⊓ N ≤ H))) :=
+  coinvariantsKer_map_le (X.obj.ρ.comp (N.subgroupOf H).subtype)
+    (ρ' := X.obj.ρ.comp (Subgroup.inclusion (inf_le_left : H ⊓ N ≤ H)))
+    (fun m ↦ ⟨m, m.val.property, m.property⟩) LinearMap.id (fun _ _ ↦ rfl)
+    ⟨v, (fiberMk_eq_zero_iff χ hχ h1 X v).1 hv, rfl⟩
 
 private theorem fiberMk_map {X X' : SmoothRep.{w} A H} (a : X ⟶ X') (v : X.obj) :
     fiberMk N ι χ hχ X' (a.hom.hom v) =
@@ -379,7 +424,7 @@ private theorem coindSupport_coindLift_integral_subset (f : cInd.{u, v, max v' w
   refine hy (integral_eq_zero hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_)
   by_contra h0
   refine hc ⟨((n * ι l)⁻¹ : G), coindSupport_mk_inv_mem_iff.2 fun h ↦ h0 ?_, ?_⟩
-  · exact (compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).trans h
+  · exact (cIndFunctor_obj_ρ_apply_val_val.{u, v, max v' w} X (ι l) f n).trans h
   · rw [cosetMap_mk_mul_inv hN hHι hn, hι]
 
 /-- **The transform of a compactly induced vector**: `l ↦ ∫ p (f (n ι(l))) dn`. -/
@@ -417,24 +462,24 @@ private theorem integral_congr {f g : cInd.{u, v, max v' w} X}
 private theorem transform_indicator {O : Set (L ⧸ H.comap (ι : L →* G))} (hO : IsClopen O)
     (f : cInd.{u, v, max v' w} X) :
     transform hι hN hHι hex hH h₀ X Y p hp hpY
-        (X.obj.ρ.compactInductionIndicator (hO.preimage (continuous_cosetMap hHι)) f) =
-      Y.obj.ρ.compactInductionIndicator hO (transform hι hN hHι hex hH h₀ X Y p hp hpY f) := by
+        (cutOff.{u, v, max v' w} X (hO.preimage (continuous_cosetMap hHι)) f) =
+      cutOff.{u, v', max v w} Y hO (transform hι hN hHι hex hH h₀ X Y p hp hpY f) := by
   refine cIndFunctor_obj_ext.{u, v', max v w} fun l ↦
     (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY _ l).trans ?_
   have hm {n : G} (hn : n ∈ N) : (((n * ι l)⁻¹ : G) : G ⧸ H) ∈ cosetMap hHι ⁻¹' O ↔
       ((l⁻¹ : L) : L ⧸ H.comap (ι : L →* G)) ∈ O := by
     rw [mem_preimage, cosetMap_mk_mul_inv hN hHι hn, hι]
   by_cases hl : ((l⁻¹ : L) : L ⧸ H.comap (ι : L →* G)) ∈ O
-  · refine .trans ?_ ((compactInductionIndicator_apply_of_mem hO _ hl).trans
+  · refine .trans ?_ ((cutOff_apply_of_mem.{u, v', max v w} Y hO _ hl).trans
       (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY f l)).symm
     refine integral_congr hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_
-    exact (compactInduction_apply_apply (σ := X.obj.ρ) _ (ι l) n).trans <|
-      (compactInductionIndicator_apply_of_mem _ f ((hm hn).2 hl)).trans
-        (compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).symm
-  · refine .trans ?_ (compactInductionIndicator_apply_of_notMem hO _ hl).symm
+    exact (cIndFunctor_obj_ρ_apply_val_val.{u, v, max v' w} X (ι l) _ n).trans <|
+      (cutOff_apply_of_mem.{u, v, max v' w} X _ f ((hm hn).2 hl)).trans
+        (cIndFunctor_obj_ρ_apply_val_val.{u, v, max v' w} X (ι l) f n).symm
+  · refine .trans ?_ (cutOff_apply_of_notMem.{u, v', max v w} Y hO _ hl).symm
     refine integral_eq_zero hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_
-    exact (compactInduction_apply_apply (σ := X.obj.ρ) _ (ι l) n).trans
-      (compactInductionIndicator_apply_of_notMem _ f (mt (hm hn).1 hl))
+    exact (cIndFunctor_obj_ρ_apply_val_val.{u, v, max v' w} X (ι l) _ n).trans
+      (cutOff_apply_of_notMem.{u, v, max v' w} X _ f (mt (hm hn).1 hl))
 
 /-! ### The kernel of the transform -/
 
@@ -456,13 +501,13 @@ neighbourhood of `[l⁻¹]` given by `K` is zero. -/
 private theorem indicator_eq_zero {f : cInd.{u, v, max v' w} X} {K : OpenSubgroup G}
     (hK : ∀ k ∈ K, (cInd.{u, v, max v' w} X).ρ k f = f) {l : L}
     (hf : ∀ n ∈ N, f.val.val (n * ι l) = 0) :
-    X.obj.ρ.compactInductionIndicator
+    cutOff.{u, v, max v' w} X
       ((isClopen_image_section H K l).preimage (continuous_cosetMap hHι)) f = 0 := by
-  refine Subtype.ext <| Subtype.ext <| funext fun x ↦ ?_
+  refine cIndFunctor_obj_ext.{u, v, max v' w} fun x ↦ ?_
   rw [Submodule.coe_zero, Submodule.coe_zero, Pi.zero_apply]
   by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ cosetMap hHι ⁻¹' ((fun x : L ↦
       ((x⁻¹ : L) : L ⧸ H.comap (ι : L →* G))) '' ((l * ·) '' {k | ι k ∈ K}))
-  · refine (compactInductionIndicator_apply_of_mem _ f hx).trans ?_
+  · refine (cutOff_apply_of_mem.{u, v, max v' w} X _ f hx).trans ?_
     obtain ⟨_, ⟨k, hk, rfl⟩, hxk⟩ := hx
     rw [Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv] at hxk
     have hs : ι (φ x * (l * k)⁻¹) ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hxk.symm
@@ -472,10 +517,10 @@ private theorem indicator_eq_zero {f : cInd.{u, v, max v' w} X} {K : OpenSubgrou
       simp [hι, mul_assoc]
     refine (f.val.property ⟨h, hh⟩ (n * ι l * ι k)).trans ?_
     have h0 : f.val.val (n * ι l * ι k) = 0 :=
-      ((compactInduction_apply_apply (σ := X.obj.ρ) f (ι k) _).symm.trans <|
+      ((cIndFunctor_obj_ρ_apply_val_val.{u, v, max v' w} X (ι k) f _).symm.trans <|
         congrArg (fun f : cInd.{u, v, max v' w} X ↦ f.val.val _) (hK _ hk)).trans (hf n hn)
     rw [h0, map_zero]
-  · exact compactInductionIndicator_apply_of_notMem _ f hx
+  · exact cutOff_apply_of_notMem.{u, v, max v' w} X _ f hx
 
 variable (hker : ∀ v, p v = 0 →
   v ∈ Coinvariants.ker (X.obj.ρ.comp (Subgroup.inclusion (inf_le_left : H ⊓ N ≤ H))))
@@ -506,10 +551,10 @@ private theorem mem_ker_of_transform_eq_zero {f : cInd.{u, v, max v' w} X}
     f ∈ Coinvariants.ker ((cInd.{u, v, max v' w} X).ρ.comp N.subtype) := by
   set ρ := (cInd.{u, v, max v' w} X).ρ
   have : ρ.IsSmooth := ((cIndFunctor.{u, v, max v' w} A H).obj X).property
-  refine mem_of_forall_exists_compactInductionIndicator_mem (σ := X.obj.ρ)
+  refine mem_of_forall_exists_cutOff_mem.{u, v, max v' w} X
     (S := Coinvariants.ker (ρ.comp N.subtype))
     (𝒰 := {U | ∃ O, IsClopen O ∧ cosetMap hHι ⁻¹' O = U})
-    (by rintro _ ⟨O, hO, rfl⟩; exact hO.preimage (continuous_cosetMap hHι)) ?_ fun y _ ↦ ?_
+    (by rintro _ ⟨O, hO, rfl⟩; exact hO.preimage (continuous_cosetMap hHι)) ?_ fun y ↦ ?_
   · rintro _ ⟨O, hO, rfl⟩ g hg
     exact indicator_mem_ker.{u, v, v', max v' w} hN hHι X hO hg
   · obtain ⟨g, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective y
@@ -524,22 +569,15 @@ private theorem mem_ker_of_transform_eq_zero {f : cInd.{u, v, max v' w} X}
       exact sub_mem_comm_iff.1 h
     have hf' (n) (hn : n ∈ N) : f'.val.val (n * ι l) = 0 := by
       refine .trans ?_ (hUf n hn)
-      exact (compactInduction_apply_apply (σ := X.obj.ρ) _ (ι l)⁻¹ _).trans
+      exact (cIndFunctor_obj_ρ_apply_val_val.{u, v, max v' w} X (ι l)⁻¹ _ _).trans
         (by rw [mul_inv_cancel_right])
     let K : OpenSubgroup G := ⟨ρ.stabilizer f', IsSmooth.isOpen_stabilizer f'⟩
     refine ⟨_, ⟨_, isClopen_image_section H K l, rfl⟩,
       ⟨l, ⟨1, by simp [K], mul_one l⟩,
         by rw [Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv]⟩, ?_⟩
-    let T : cInd.{u, v, max v' w} X →ₗ[A] cInd.{u, v, max v' w} X :=
-      X.obj.ρ.compactInductionIndicator
-        ((isClopen_image_section H K l).preimage (continuous_cosetMap hHι))
-    have h0 : T f' = 0 :=
-      indicator_eq_zero hι hN hHι X (K := K) (fun k hk ↦ mem_stabilizer.1 hk) hf'
-    have h1 : T (f - f') ∈ Coinvariants.ker (ρ.comp N.subtype) :=
-      indicator_mem_ker.{u, v, v', max v' w} hN hHι X (isClopen_image_section H K l) hff'
-    have h2 : T (f - f') = T f :=
-      (map_sub T f f').trans <| (congrArg (T f - ·) h0).trans (sub_zero (T f))
-    exact h2 ▸ h1
+    have h0 := indicator_eq_zero hι hN hHι X (K := K) (fun k hk ↦ mem_stabilizer.1 hk) hf'
+    have h1 := indicator_mem_ker.{u, v, v', max v' w} hN hHι X (isClopen_image_section H K l) hff'
+    rwa [cutOff_sub_of_eq_zero.{u, v, max v' w} X _ f h0] at h1
 
 /-! ### Surjectivity of the transform -/
 
@@ -609,8 +647,8 @@ private theorem transform_surjective [WeaklyLocallyCompactSpace G] (hpS : Surjec
     Surjective (transform hι hN hHι hex hH h₀ X Y p hp hpY) := by
   intro F
   let T := (transform hι hN hHι hex hH h₀ X Y p hp hpY).toLinearMap
-  refine LinearMap.mem_range.1 <| mem_of_forall_exists_compactInductionIndicator_mem (σ := Y.obj.ρ)
-    (S := LinearMap.range T) (𝒰 := {U | IsClopen U}) (fun _ ↦ id) ?_ fun y _ ↦ ?_
+  refine LinearMap.mem_range.1 <| mem_of_forall_exists_cutOff_mem.{u, v', max v w} Y
+    (S := LinearMap.range T) (𝒰 := {U | IsClopen U}) (fun _ ↦ id) ?_ fun y ↦ ?_
   · rintro O hO _ ⟨f, rfl⟩
     exact ⟨_, transform_indicator hι hN hHι hex hH h₀ X Y p hp hpY hO f⟩
   · obtain ⟨l, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective y
@@ -621,11 +659,10 @@ private theorem transform_surjective [WeaklyLocallyCompactSpace G] (hpS : Surjec
       refine (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY g l).trans <|
         (congrArg (integral hι hN hHι hex hH h₀ X Y p hp) ?_).trans (hf₁.trans hv)
       exact self_inv_apply _ _ _
-    obtain ⟨O, hO, hl, h0⟩ := exists_compactInductionIndicator_eq_zero (σ := Y.obj.ρ) (f := F - T g)
+    obtain ⟨O, hO, hl, h0⟩ := exists_cutOff_eq_zero.{u, v', max v w} Y (f := F - T g)
       (sub_eq_zero.2 hg.symm)
     refine ⟨O, hO, hl, _, (transform_indicator hι hN hHι hex hH h₀ X Y p hp hpY hO g).trans ?_⟩
-    let C : cInd.{u, v', max v w} Y →ₗ[A] _ := Y.obj.ρ.compactInductionIndicator hO
-    exact (sub_eq_zero.1 ((map_sub C F (T g)).symm.trans h0)).symm
+    exact (sub_eq_zero.1 ((map_sub _ F (T g)).symm.trans h0)).symm
 
 include hι in
 /-- The transform is constant on the orbits of `N`. -/
@@ -776,7 +813,8 @@ omit [IsTopologicalGroup L] in
 `n ↦ [f (n ι(l))]` is supported on `(H ∩ N) U`, where `[v]` is the class of `v` in the coinvariants
 of `H ∩ N`, its value at `l` is the volume of `(H ∩ N) \ (H ∩ N) U` times the class of the value at
 `1` of the average of `ι(l) f` over `U`. There is even a `U` such that `(H ∩ N) U` supports
-`n ↦ f (n ι(l))`, by `TauCeti.SmoothRep.exists_compactOpenSubgroup_forall_mul_inv_mem`. -/
+`n ↦ f (n ι(l))`, by
+`TauCeti.SmoothRep.cIndFunctor_obj_exists_compactOpenSubgroup_forall_mul_inv_mem`. -/
 theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk [WeaklyLocallyCompactSpace G]
     [SeparatelyContinuousMul L] (X : SmoothRep.{max v v' w} A H)
     (f : ((cIndFunctor.{u, v, max v' w} A H).obj X).obj) (l : L)
@@ -807,8 +845,11 @@ theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk [WeaklyLocallyCompactSpac
   refine (quotientIntegral_eq _ _ _ _ _ hH h₀ hU (isSupportedOver_iff.2 fun n hn ↦ hf n
     fun h ↦ hn ?_)).trans ?_
   · refine (fiberMk_eq_zero_iff _ _ (subgroupOf_le_ker hex hH h₀) X _).2 ?_
-    exact (((cIndEvalOne_hom_hom_apply_apply.{u, v, max v' w} X n _).trans
-      (compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n)).symm ▸ h :)
+    have e : evalOne.{u, v, max v' w} X ((cInd.{u, v, max v' w} X).ρ n
+        ((cInd.{u, v, max v' w} X).ρ (ι l) f)) = f.val.val (n * ι l) :=
+      (cIndEvalOne_hom_hom_apply_apply.{u, v, max v' w} X n _).trans
+        (cIndFunctor_obj_ρ_apply_val_val.{u, v, max v' w} X (ι l) f n)
+    exact (congrArg (· ∈ Coinvariants.ker _) e).mpr h
   · exact congrArg (quotientVolume hH h₀ hU • ·) <|
       (fiberMk_apply _ (isSmoothCharacter_relConjModulus _ hH h₀) X _).trans <|
         congrArg (Coinvariants.mk _) (cIndEvalOne_hom_hom_apply.{u, v, max v' w} X _)

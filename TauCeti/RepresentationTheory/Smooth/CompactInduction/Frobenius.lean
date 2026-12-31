@@ -399,7 +399,7 @@ theorem cIndEvalOne_hom_hom_apply_apply (X : SmoothRep.{max v w} A H) (g : G)
     (f : ((cIndFunctor A H).obj X).obj) :
     (cIndEvalOne X).hom.hom (((cIndFunctor A H).obj X).obj.ρ g f) = f.val.val g :=
   (cIndEvalOne_hom_hom_apply X _).trans <|
-    (compactInduction_apply_apply (σ := X.obj.ρ) f g 1).trans (by rw [one_mul])
+    (cIndFunctor_obj_ρ_apply_val_val X g f 1).trans (by rw [one_mul])
 
 /-- Evaluation at `1` is natural in the representation of `H`. -/
 @[reassoc]

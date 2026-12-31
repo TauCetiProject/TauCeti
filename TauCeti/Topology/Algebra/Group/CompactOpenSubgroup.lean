@@ -212,7 +212,10 @@ theorem mem_comap {f : G' →* G} {hf : IsProperMap f} {x : G'} :
     x ∈ U.comap f hf ↔ f x ∈ U :=
   Iff.rfl
 
-@[to_additive]
+/-- The underlying subgroup of a preimage is the preimage. This is not a `simp` lemma, because
+`simp` proves it from `toOpenSubgroup_comap`. -/
+@[to_additive /-- The underlying additive subgroup of a preimage is the preimage. This is not a
+`simp` lemma, because `simp` proves it from `toOpenAddSubgroup_comap`. -/]
 theorem toSubgroup_comap (f : G' →* G) (hf : IsProperMap f) :
     (U.comap f hf).toSubgroup = U.toSubgroup.comap f :=
   (rfl)

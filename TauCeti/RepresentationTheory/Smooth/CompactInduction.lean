@@ -39,8 +39,8 @@ A vector of the inducing representation that is fixed by `H ∩ g K g⁻¹`, for
 `K`, is the value at `g` of a compactly induced vector fixed by `K`
 (`Representation.exists_mem_compactInduction_le_stabilizer_val_eq`).
 `Representation.compactInductionIndicator` cuts a compactly induced vector off along a clopen
-subset of the coset space. A vector lies in a submodule that is stable under cutting off as soon as
-it does so locally on the support of the vector
+subset of the coset space. A vector lies in an additive subgroup, for instance a submodule, that is
+stable under cutting off as soon as it does so locally on the support of the vector
 (`Representation.mem_of_forall_exists_compactInductionIndicator_mem`).
 Compact induction of an injective intertwining map is injective
 (`Representation.compactInductionMap_injective`).
@@ -421,13 +421,12 @@ section Localisation
 variable {A V G : Type*} [Ring A] [AddCommGroup V] [Module A V] [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] {H : Subgroup G} {σ : Representation A H V}
 
-/-- **Localisation on the coset space.** Let `S` be a submodule of `c-Ind_H^G σ`, or only an
-additive subgroup, that is stable under cutting off along the members of a family `𝒰` of clopen
+/-- **Localisation on the coset space.** Let `S` be an additive subgroup of `c-Ind_H^G σ`, for
+instance a submodule, that is stable under cutting off along the members of a family `𝒰` of clopen
 subsets of `G ⧸ H`. If every point of the support of `f` has a neighbourhood in `𝒰` along which the
 cut-off of `f` lies in `S`, then `f` lies in `S`. -/
 theorem mem_of_forall_exists_compactInductionIndicator_mem
-    {𝒮 : Type*} [SetLike 𝒮 σ.compactInduction.toSubmodule]
-    [AddSubgroupClass 𝒮 σ.compactInduction.toSubmodule] {S : 𝒮} {𝒰 : Set (Set (G ⧸ H))}
+    {S : AddSubgroup σ.compactInduction.toSubmodule} {𝒰 : Set (Set (G ⧸ H))}
     (h𝒰 : ∀ U ∈ 𝒰, IsClopen U)
     (hS : ∀ U, ∀ hU : U ∈ 𝒰, ∀ f ∈ S, σ.compactInductionIndicator (h𝒰 U hU) f ∈ S)
     {f : σ.compactInduction.toSubmodule}
@@ -440,16 +439,16 @@ theorem mem_of_forall_exists_compactInductionIndicator_mem
     refine (mem_compactInduction_iff.1 f.property).2.induction_on (p := fun s ↦ ∃ U,
       ∃ hU : IsClopen U, s ⊆ U ∧ (∀ g ∈ S, σ.compactInductionIndicator hU g ∈ S) ∧
         σ.compactInductionIndicator hU f ∈ S) ?_ ?_ ?_ ?_
-    · exact ⟨∅, isClopen_empty, subset_rfl, by simp [zero_mem], by simp [zero_mem]⟩
+    · exact ⟨∅, isClopen_empty, subset_rfl, by simp, by simp⟩
     · exact fun s t hst ⟨U, hU, ht, h⟩ ↦ ⟨U, hU, hst.trans ht, h⟩
     · rintro s t ⟨U, hU, hs, hSU, hfU⟩ ⟨U', hU', ht, hSU', hfU'⟩
       have key (g : σ.compactInduction.toSubmodule) (h : σ.compactInductionIndicator hU g ∈ S)
           (h' : σ.compactInductionIndicator hU' g ∈ S) :
           σ.compactInductionIndicator (hU.union hU') g ∈ S := by
-        refine (add_mem_cancel_right (hSU _ h')).1 ?_
+        refine (S.add_mem_cancel_right (hSU _ h')).1 ?_
         rw [compactInductionIndicator_compactInductionIndicator hU hU',
           compactInductionIndicator_union_add_inter hU hU']
-        exact add_mem h h'
+        exact S.add_mem h h'
       exact ⟨U ∪ U', hU.union hU', union_subset_union hs ht,
         fun g hg ↦ key g (hSU g hg) (hSU' g hg), key f hfU hfU'⟩
     · intro y hy
@@ -881,6 +880,13 @@ theorem cIndFunctor_map_hom_hom_apply_val_val {A : Type u} [Ring A] {H : Subgrou
     {X Y : SmoothRep.{max v w} A H} (f : X ⟶ Y) (x : ((cIndFunctor A H).obj X).obj) (g : G) :
     (((cIndFunctor A H).map f).hom.hom x).val.val g = f.hom.hom (x.val.val g) :=
   Representation.compactInductionMap_apply_apply _ _ _
+
+/-- `G` acts on compact induction by right translation. -/
+theorem cIndFunctor_obj_ρ_apply_val_val {A : Type u} [Ring A] {H : Subgroup G}
+    (X : SmoothRep.{max v w} A H) (g : G) (f : ((cIndFunctor A H).obj X).obj) (x : G) :
+    (((cIndFunctor A H).obj X).obj.ρ g f).val.val x = f.val.val (x * g) :=
+  -- by definition, `cIndFunctor A H` sends `X` to `X.obj.ρ.compactInduction`
+  Representation.compactInduction_apply_apply (σ := X.obj.ρ) f g x
 
 /-- Two vectors of `c-Ind_H^G σ` are equal if they are equal as functions on `G`. -/
 @[ext]

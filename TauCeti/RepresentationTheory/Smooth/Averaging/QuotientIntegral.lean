@@ -46,16 +46,18 @@ local ingredient in the computation of the Jacquet module of a compactly induced
   `n ↦ F (ρ n f)`.
 * `Representation.quotientIntegral_eq_quotientVolume_smul`: change of the subgroup `U₀` that
   normalises the measures.
-* `Representation.IsSupportedOver.normalizerConj_smul`: if `g` normalizes `N` and `H`, and `f` is
-  supported on `(H ∩ N) U`, then `ρ g f` is supported on `(H ∩ N) g U g⁻¹`.
+* `Representation.IsSupportedOver.normalizerConj_smul`: let `g` normalize `N` and `H`, and let
+  `ev (ρ g f) = a (ev f)` for all `f`, where `a` is a function with `a 0 = 0`. If `f` is supported
+  on `(H ∩ N) U`, then `ρ g f` is supported on `(H ∩ N) g U g⁻¹`.
 * `Representation.quotientIntegral_apply_apply_eq_smul`: for `H` normalizing `N` and `h ∈ H`, if an
   endomorphism `T` of `W` satisfies `F (ρ h f) = T (F f)`, then the integral of `ρ h f` is `T` of
   the integral of `f`, scaled by `TauCeti.HaarMeasureWithValues.relConjModulus`.
 * `Representation.quotientIntegral_map`: the integral is natural in the representation and in `F`.
 * `Representation.exists_forall_map_apply_averageOver_eq_zero`: let `ev : E → V` be equivariant for
-  a smooth representation `σ` of `H ∩ N`, and suppose that `F g = 0` only if `ev g` is in the span
-  of the vectors `σ m v - v`. If the integral of `f` is zero, then for some `U` the function
-  `n ↦ ev (ρ n (e_U f))` vanishes identically on `N`.
+  a smooth representation `σ` of `H ∩ N`, let `n ↦ ev (ρ n f)` have compact support modulo `H ∩ N`,
+  and suppose that `F g = 0` only if `ev g` is in the span of the vectors `σ m v - v`. If the
+  integral of `f` is zero, then for some `U` the function `n ↦ ev (ρ n (e_U f))` vanishes
+  identically on `N`.
 
 ## References
 

@@ -165,8 +165,10 @@ variable {V : SmoothRep.{w} A P} {W : SmoothRep.{w} A M} (T : V.obj →ₗ[A] W.
 variable (hT : ∀ m v, T (V.obj.ρ (φ m) v) = W.obj.ρ m (T v))
 
 /-- The map `T` as an intertwining map for `M`. -/
-private def jacquetObjIsoMap : ((resFunctor A φ).obj V).obj.ρ.IntertwiningMap W.obj.ρ :=
-  ⟨T, fun m ↦ LinearMap.ext (hT m)⟩
+private def jacquetObjIsoMap : ((resFunctor A φ).obj V).obj.ρ.IntertwiningMap W.obj.ρ where
+  toLinearMap := T
+  isIntertwining' m := LinearMap.ext fun v ↦
+    (congrArg (fun a ↦ T (a v)) (resFunctor_obj_obj_ρ_apply φ V m)).trans (hT m v)
 
 include hTN hker in
 private theorem ker_jacquetMk_eq_ker_jacquetObjIsoMap :
