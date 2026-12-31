@@ -88,6 +88,7 @@ datum, that is, the action for the quasi-split inner form.
   automorphisms of the extended dual root pairing.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
   `RootPairing.Base.isOfFinAddOrder_hodgeSharp_iff`: `x^♯` is torsion exactly when `δ (x^◇) = 0`.
+* `RootPairing.Base.hodgeDiamond_map`: transport of `x^◇` along an equivalence of root pairings.
 * `RootPairing.compMap_hodgeSharp_comp`,
   `RootPairing.Base.smoothAverage_hodgeDiamond_comp_subtype`: the behaviour of the two invariants
   under restriction of `Γ`.
@@ -482,6 +483,29 @@ theorem smoothAverage_hodgeDiamond_comp_subtype (Γ' : Subgroup Γ) [CompactSpac
   exact smoothAverage_smoothAverage_subgroup _ _ Γ' (hasUnitProOrder_of_algebra ℚ) _
 
 variable {μ}
+
+/-- **Transport of structure**: an equivalence `e` of root pairings which intertwines the actions of
+`Γ` carries the rational Hodge invariant for the base `b` to the one for the transported base
+`b.map e`. -/
+theorem hodgeDiamond_map {ι₂ M₂ N₂ : Type*} [Finite ι₂] [AddCommGroup M₂] [AddCommGroup N₂]
+    {Q : RootPairing ι₂ ℤ M₂ N₂} [Q.flip.IsReduced] {ν : Γ →* Q.Aut}
+    [IsSmooth (Q.dualGaloisRepresentation ν)] (e : P.Equiv Q)
+    (h : ∀ γ, e.autCongr (μ γ) = ν γ) (x : N) :
+    (b.map e).hodgeDiamond ν (e.coweightEquiv.symm x) =
+      e.coweightEquiv.symm.toLinearMap.baseChange ℚ (b.hodgeDiamond μ x) := by
+  let f : (P.dualGaloisRepresentation μ).IntertwiningMap (Q.dualGaloisRepresentation ν) :=
+    ⟨e.coweightEquiv.symm.toLinearMap, fun γ ↦ LinearMap.ext fun y ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
+        dualGaloisRepresentation_apply_eq_coweightEquiv_symm, ← h]
+      simp [Equiv.autCongr_apply]⟩
+  have hd := Equiv.weightEquiv_dominantRepresentative (Equiv.symm Q.flip P.flip e.flip) b.flip x
+  rw [Equiv.weightEquiv_symm_flip, ← flip_map] at hd
+  have hf := IntertwiningMap.map_smoothAverage _ (hasUnitProOrder_of_algebra ℚ) (f.baseChange ℚ)
+    (1 ⊗ₜ P.flip.dominantRepresentative b.flip x)
+  rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange] at hf
+  rw [hodgeDiamond, hodgeDiamond, ← hd]
+  simpa [f] using hf.symm
 
 /-- The rational Hodge invariant is unchanged under the action of an element of `Γ` which preserves
 the base. -/

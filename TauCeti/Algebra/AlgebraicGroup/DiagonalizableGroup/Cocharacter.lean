@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
+import TauCeti.Algebra.Bialgebra.Hom.Descend
 
 /-!
 # Cocharacters through a diagonalizable subgroup
@@ -31,6 +33,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
 * `BialgHom.cocharacter_injective`: distinct cocharacters of a closed subgroup `D(X)` give distinct
   cocharacters of `G`.
+* `BialgHom.exists_cocharacter_eq_iff`: the cocharacters of `G` which factor through a closed
+  subgroup `D(X)` are those of the form `π.cocharacter ψ`, over a base with connected spectrum.
 * `BialgHom.cocharacter_comp`: composition of a cocharacter through `D(X)` with a homomorphism of
   groups.
 * `BialgHom.cocharacter_monoidAlgebraBaseChange`: the cocharacter of a fixed `ψ` commutes with base
@@ -265,6 +269,29 @@ theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R 
     rw [← cocharacter_id_comp, comp_apply, hx, cocharacter_id_single]
   exact Multiplicative.toAdd.injective (AddMonoidAlgebra.single_left_injective one_ne_zero
     ((hsingle ψ).symm.trans ((DFunLike.congr_fun h x).trans (hsingle ψ'))))
+
+/-- **The cocharacters of `G` which factor through a closed diagonalizable subgroup** `D(X)`: over a
+base with connected spectrum, a cocharacter `l` of `G` comes from a cocharacter of `D(X)` exactly
+when it kills the functions vanishing on `D(X)`. -/
+theorem exists_cocharacter_eq_iff [PreconnectedSpace (PrimeSpectrum R)]
+    {π : H →ₐc[R] MonoidAlgebra R X} (hπ : Function.Surjective π)
+    {l : H →ₐc[R] LaurentPolynomial R} :
+    (∃ ψ, π.cocharacter ψ = l) ↔ ∀ x, π x = 0 → l x = 0 := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨ψ, rfl⟩ x hx
+    exact π.ker_le_ker_cocharacter ψ hx
+  obtain _ | _ := subsingleton_or_nontrivial R
+  · have := Module.subsingleton R (LaurentPolynomial R)
+    exact ⟨1, BialgHom.ext fun x ↦ Subsingleton.elim _ _⟩
+  have : ConnectedSpace (PrimeSpectrum R) := ⟨inferInstance⟩
+  -- The cocharacter `l` descends to `D(X)`, where homomorphisms come from the character groups.
+  have hl (a b : H) (hab : π a = π b) : l a = l b := by
+    rw [← sub_eq_zero, ← map_sub]
+    exact h _ (by rw [map_sub, hab, sub_self])
+  refine ⟨MonoidAlgebra.mapDomainBialgHomPreimage R
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.descend hπ l hl)), ?_⟩
+  ext x : 1
+  simp [cocharacter]
 
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
 theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]

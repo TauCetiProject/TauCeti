@@ -99,6 +99,15 @@ theorem autFlip_mem_basedAut_flip_iff {f : P.Aut} :
     Equiv.autFlip P f ∈ b.flip.basedAut ↔ f ∈ b.basedAut := by
   simp only [mem_basedAut_iff, Equiv.indexEquiv_autFlip, flip_support]
 
+/-- **Transporting a base commutes with passing to the dual base**: the dual of the base `b.map e`
+is the transport of the dual base `b.flip` along the inverse of the flip of `e`. -/
+theorem flip_map {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+    {Q : RootPairing ι₂ R M₂ N₂} (b : P.Base) (e : P.Equiv Q) :
+    (b.map e).flip = b.flip.map (Equiv.symm Q.flip P.flip e.flip) := by
+  classical
+  ext i
+  simp
+
 /-- **A based automorphism `σ` preserves dominance of coweights**: `σ⁻¹ x`, the image of `x` under
 `σ.coweightEquiv`, is dominant exactly when `x` is. -/
 theorem coweightEquiv_apply_mem_dominantChamber_flip_iff [Preorder R] {σ : P.Aut}

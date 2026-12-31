@@ -10,10 +10,13 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.RealCowe
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Multiplicity
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
+import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Image
+import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 
 /-!
 # Weight multiplicities recognize cocharacters of a maximal torus
@@ -25,8 +28,14 @@ cocharacters `ψ` and `ψ'` of `T` have the same weight multiplicities on every 
 representation of `G` exactly when they are conjugate under `W`
 (`BialgHom.forall_finrank_cocharacterWeightSpace_cocharacter_eq_iff`).
 
-The same holds for real coweights `ν : X → ℝ` that are geometric, that is with `2 ν(χ)` an integer
-for every `χ` (`AddMonoidHom.IsGeometric`; by
+So the conjugacy classes of cocharacters of `G` are the Weyl orbits of cocharacters of `T`: every
+cocharacter of `G` is conjugate to one of `T` (`BialgHom.exists_conjCocharacter_cocharacter_eq`),
+and two cocharacters of `T` are conjugate in `G` exactly when they are conjugate under `W`
+(`BialgHom.exists_conjCocharacter_cocharacter_eq_iff`), because conjugate cocharacters have the same
+weight multiplicities.
+
+The same recognition holds for real coweights `ν : X → ℝ` that are geometric, that is with `2 ν(χ)`
+an integer for every `χ` (`AddMonoidHom.IsGeometric`; by
 `AddMonoidHom.isGeometric_iff_forall_weightSpace_ne_bot` it is enough to check the weights of the
 finite-dimensional representations of `G`), and their weight multiplicity functions
 `TauCeti.DiagonalizableGroup.realWeightMultiplicity`
@@ -52,6 +61,8 @@ cocharacters are equal (`BialgHom.eq_of_forall_weightFiltration_cocharacter_eq`)
   by weight multiplicities.
 * J. S. Milne, *Algebraic Groups* (2017), §§13.d and 17.b, for dynamic parabolics and the
   conjugacy of maximal tori.
+* R. E. Kottwitz, *Shimura varieties and twisted orbital integrals*, Math. Ann. 269 (1984),
+  Lemma 1.1.3, for the conjugacy classes of cocharacters as Weyl orbits.
 -/
 
 public section
@@ -135,6 +146,39 @@ theorem forall_finrank_cocharacterWeightSpace_cocharacter_eq_iff
   rintro ⟨w, hw, rfl⟩ V _ _ _ _ n
   obtain ⟨g, rfl⟩ := (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mp hw
   rw [← inv_inv g, ← conjCocharacter_cocharacter, finrank_cocharacterWeightSpace_conjCocharacter]
+
+omit [IsReduced H] in
+/-- **Every cocharacter is conjugate to a cocharacter of a given maximal torus**: its image is a
+torus, which lies in a maximal torus, and the maximal tori are conjugate. The group need not be
+connected or reduced. -/
+theorem exists_conjCocharacter_cocharacter_eq
+    (hT : HopfIdeal.IsMaximalTorus k H.obj (HopfIdeal.kerOfSurjective π hπ))
+    (l : H →ₐc[k] LaurentPolynomial k) :
+    ∃ (g : WithConv (H →ₐ[k] k)) (ψ : X →* Multiplicative ℤ),
+      (π.cocharacter ψ).conjCocharacter g = l := by
+  obtain ⟨J, hJ, hJT⟩ := HopfIdeal.exists_isMaximalTorus_le H
+    (HopfIdeal.torusCommHopfAlgProperty_quotient_ker (H := H) (CommHopfAlgCat.ofHom l))
+  obtain ⟨g, rfl⟩ := hT.exists_conjugate_eq hJT
+  obtain ⟨ψ, hψ⟩ := (exists_cocharacter_eq_iff hπ (l := l.conjCocharacter g⁻¹)).mpr fun x hx ↦ by
+    have hx' : x ∈ (HopfIdeal.ker l).conjugate g⁻¹ :=
+      (HopfIdeal.conjugate_le_iff_le_conjugate_inv _ _ g).mp hJ
+        ((HopfIdeal.mem_kerOfSurjective π hπ).mpr hx)
+    rw [conjCocharacter_apply]
+    exact (HopfIdeal.mem_ker _).mp (HopfIdeal.mem_conjugate.mp hx')
+  exact ⟨g, ψ, by rw [hψ, conjCocharacter_conjCocharacter, mul_inv_cancel, conjCocharacter_one]⟩
+
+/-- **Fusion of cocharacters is controlled by the Weyl group**: two cocharacters of a maximal torus
+are conjugate in `G` exactly when they are conjugate under the Weyl group. -/
+theorem exists_conjCocharacter_cocharacter_eq_iff
+    (hT : HopfIdeal.IsMaximalTorus k H.obj (HopfIdeal.kerOfSurjective π hπ))
+    {ψ ψ' : X →* Multiplicative ℤ} :
+    (∃ g, (π.cocharacter ψ').conjCocharacter g = π.cocharacter ψ) ↔
+      ∃ w ∈ weylGroup π hπ, ψ'.comp w.toMonoidHom = ψ := by
+  refine ⟨fun ⟨g, hg⟩ ↦ exists_mem_weylGroup_comp_eq hT fun V _ _ _ _ n ↦ ?_, ?_⟩
+  · rw [← hg, finrank_cocharacterWeightSpace_conjCocharacter]
+  · rintro ⟨w, hw, rfl⟩
+    exact ((isConjugationEquiv_self_iff hπ).mpr hw).exists_conjCocharacter_cocharacter_eq.imp
+      fun g hg ↦ hg ψ'
 
 /-- **Weight multiplicities recognize geometric real coweights up to the Weyl group.** Two geometric
 real coweights `ν` and `ν'` of a maximal torus have the same weight multiplicity function on every

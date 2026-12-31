@@ -36,6 +36,8 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.isConjugationEquiv_refl`, `BialgHom.IsConjugationEquiv.symm` and
   `BialgHom.IsConjugationEquiv.trans`: these isomorphisms form a groupoid.
 * `BialgHom.IsConjugationEquiv.comp_right`: homomorphisms of affine groups preserve them.
+* `BialgHom.IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq`: they match the cocharacters
+  of the two subgroups up to conjugation in `G`.
 * `BialgHom.exists_isConjugationEquiv`: they exist for conjugate closed diagonalizable
   subgroups over a base with connected spectrum.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
@@ -131,6 +133,32 @@ theorem isConjugationEquiv_comp_of_toAlgHom_eq {c : H →ₐc[R] H} {g : WithCon
   ⟨g, by ext; simp [← hc]⟩
 
 end Groupoid
+
+section Cocharacter
+
+variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
+  {π : H →ₐc[R] MonoidAlgebra R X} {ρ : H →ₐc[R] MonoidAlgebra R Y}
+
+/-- **Isomorphisms induced by conjugation match the cocharacters up to conjugation in `G`**: if `u`
+is induced by conjugation, then one rational point of `G` conjugates the cocharacter `ψ` of `D(Y)`
+to the cocharacter `ψ ∘ u` of `D(X)`, for all `ψ`. -/
+theorem IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq {u : X ≃* Y}
+    (h : π.IsConjugationEquiv ρ u) :
+    ∃ g : WithConv (H →ₐ[R] R), ∀ ψ : Y →* Multiplicative ℤ,
+      (ρ.cocharacter ψ).conjCocharacter g = π.cocharacter (ψ.comp u.toMonoidHom) := by
+  obtain ⟨g, hg⟩ := h
+  refine ⟨g, fun ψ ↦ BialgHom.ext fun x ↦ ?_⟩
+  have hx := AlgHom.congr_fun hg x
+  simp only [AlgHom.comp_apply, coe_toAlgHom, AlgEquiv.coe_toAlgHom] at hx
+  rw [conjCocharacter_apply, ← cocharacter_id_comp, ← cocharacter_id_comp π, comp_apply,
+    comp_apply, hx]
+  -- Both sides are linear in `π x`, so they may be compared on characters.
+  induction π x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | single χ a => simp
+
+end Cocharacter
 
 section Existence
 

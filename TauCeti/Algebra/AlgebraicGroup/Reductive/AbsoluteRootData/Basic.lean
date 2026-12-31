@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Rational
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.Group.Subgroup.Finite
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The absolute root datum of a reductive group, with its Galois action
@@ -62,6 +63,9 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
 
 ## Main results
 
+* `TauCeti.AbsoluteRootData.finite_index`, `TauCeti.AbsoluteRootData.module_free` and
+  `TauCeti.AbsoluteRootData.module_finite`: there are finitely many roots, and the weight lattice is
+  free of finite rank.
 * `TauCeti.AbsoluteRootData.exists_groupLikeBaseChange_eq_characterEquiv_iff`: a character of the
   torus is defined over `k` exactly when the Galois action fixes it.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_iff`: the based action of `σ` is the only based
@@ -175,6 +179,24 @@ theorem finite_index : Finite ι :=
 @[expose]
 noncomputable def torusObj : TorusCommHopfAlgCat k :=
   ⟨FiniteTypeCommHopfAlgCat.quotient H D.torus, D.isTorus⟩
+
+include D in
+/-- The weight lattice of an absolute root datum is free: it is the character lattice of a torus. -/
+theorem module_free : Module.Free ℤ X :=
+  have ⟨_, ⟨φ⟩⟩ := exists_characterLattice_addEquiv_of_torus k _ D.isTorus
+  .of_equiv (D.characterEquiv.trans φ.toIntLinearEquiv).symm
+
+include D in
+/-- The weight lattice of an absolute root datum is finitely generated: it is the character lattice
+of a torus. -/
+theorem module_finite : Module.Finite ℤ X :=
+  have ⟨_, ⟨φ⟩⟩ := exists_characterLattice_addEquiv_of_torus k _ D.isTorus
+  .equiv (D.characterEquiv.trans φ.toIntLinearEquiv).symm
+
+/-- The dual of the root datum is reduced. -/
+instance isReduced_flip : D.rootDatum.flip.IsReduced :=
+  have := D.finite_index
+  D.rootDatum.flip_isReduced
 
 /-- **The coweights are the cocharacters** of the torus over the algebraic closure: the
 identification dual to `TauCeti.AbsoluteRootData.characterEquiv`. -/
