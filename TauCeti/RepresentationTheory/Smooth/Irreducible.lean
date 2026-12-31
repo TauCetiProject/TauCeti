@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Averaging
-import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Irreducible representations and vectors fixed by a subgroup

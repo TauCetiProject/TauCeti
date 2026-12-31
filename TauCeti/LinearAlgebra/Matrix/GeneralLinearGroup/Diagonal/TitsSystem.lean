@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TitsSystem.Bruhat.Basic
+public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 
 /-!
 # The standard Tits systems of the general linear groups
@@ -45,6 +47,9 @@ its simple reflections are the adjacent transpositions.
   `TauCeti.glTitsSystemSimple` names the `i`-th one.
 * `TauCeti.glTitsSystem_simple_eq_preimage`: under the Weyl-group identification, the simple
   reflections are the adjacent transpositions.
+* `TauCeti.mem_glTitsSystem_one_standardParabolic_empty_iff`,
+  `TauCeti.compl_singleton_glTitsSystemSimple_one`: for `GL₂(k)`, the standard parabolic subgroup of
+  the empty set is the upper triangular subgroup, and there is only one simple reflection.
 
 ## References
 
@@ -371,6 +376,22 @@ theorem glTitsSystem_simple_eq_preimage :
   · rintro ⟨i, hi⟩
     exact ⟨i, (glTitsSystemWeylGroupMulEquivPerm k n).injective
       (by rw [glTitsSystemWeylGroupMulEquivPerm_simpleRep, hi])⟩
+
+variable {k} in
+/-- In the standard Tits system of `GL₂(k)`, the standard parabolic subgroup of the empty set of
+simple reflections is the upper triangular subgroup. -/
+theorem mem_glTitsSystem_one_standardParabolic_empty_iff {g : GL (Fin 2) k} :
+    g ∈ (glTitsSystem k 1).standardParabolic ∅ ↔ g 1 0 = 0 := by
+  rw [TitsSystem.standardParabolic_empty, glTitsSystem_subgroupB]
+  exact GL2Borel.mem_iff
+
+/-- The standard Tits system of `GL₂(k)` has only one simple reflection. -/
+theorem compl_singleton_glTitsSystemSimple_one :
+    ({glTitsSystemSimple k 1 0}ᶜ : Set (glTitsSystem k 1).simple) = ∅ := by
+  refine Set.compl_empty_iff.2 (Set.eq_univ_of_forall fun ⟨s, hs⟩ ↦ ?_)
+  obtain ⟨i, rfl⟩ := (glTitsSystem_simple k 1).le hs
+  obtain rfl := Subsingleton.elim i 0
+  exact Subtype.ext (coe_glTitsSystemSimple k 1 0).symm
 
 end TitsSystem
 

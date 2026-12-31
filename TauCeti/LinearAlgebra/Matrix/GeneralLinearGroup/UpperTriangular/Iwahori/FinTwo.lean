@@ -36,7 +36,7 @@ a nonarchimedean local field rests on.
 * `Valuation.mem_map_iwahori_integer_fin_two_iff`: membership in `I` through the valuations of the
   entries, for the ring of integers of a valuation.
 * `TauCeti.mem_map_iwahori_or_mem_doubleCoset`: `𝒦 = I ∪ I s I`.
-* `TauCeti.exists_eq_mul_diagonal_conj_mem_map_iwahori`: every element of `I` is a product `a b`
+* `TauCeti.exists_eq_mul_diagGL_conj_mem_map_iwahori`: every element of `I` is a product `a b`
   with `t a t⁻¹ ∈ I` and `t⁻ⁿ b tⁿ ∈ I` for all `n`.
 * `TauCeti.atkinLehnerUnitGL_mem_normalizer_map_iwahori`: `w` normalizes `I`, if `ϖ` generates the
   maximal ideal.
@@ -92,7 +92,7 @@ theorem _root_.Valuation.mem_map_iwahori_integer_fin_two_iff {g : GL (Fin 2) K} 
 
 /-- Conjugation by `diag(t, 1)` multiplies the upper right entry by `t` and the lower left entry by
 `t⁻¹`, which gives the condition for the conjugate to lie in the Iwahori subgroup. -/
-theorem _root_.Valuation.diagonal_vec2_one_mul_mul_inv_mem_map_iwahori_integer_iff {t : Kˣ}
+theorem _root_.Valuation.diagGL_vec2_one_mul_mul_inv_mem_map_iwahori_integer_iff {t : Kˣ}
     {g : GL (Fin 2) K} :
     GeneralLinearGroup.diagonal ![t, 1] * g * (GeneralLinearGroup.diagonal ![t, 1])⁻¹ ∈
         (iwahori (Fin 2) v.integer).map (GeneralLinearGroup.map (algebraMap v.integer K)) ↔
@@ -147,7 +147,7 @@ theorem mem_map_iwahori_or_mem_doubleCoset {k : GL (Fin 2) K}
 /-- **The Iwahori factorization along `diag(u, 1)`**, for `u ∈ Kˣ` the image of an element of `R`:
 every `c ∈ I` is a product `a b` such that `diag(u, 1) a diag(u, 1)⁻¹` and all
 `diag(u, 1)⁻ⁿ b diag(u, 1)ⁿ` lie in `I`. -/
-theorem exists_eq_mul_diagonal_conj_mem_map_iwahori {r : R} {u : Kˣ}
+theorem exists_eq_mul_diagGL_conj_mem_map_iwahori {r : R} {u : Kˣ}
     (hu : (u : K) = algebraMap R K r) {c : GL (Fin 2) K} (hc : c ∈ 𝓘) :
     ∃ a b, c = a * b ∧
       GeneralLinearGroup.diagonal ![u, 1] * a * (GeneralLinearGroup.diagonal ![u, 1])⁻¹ ∈ 𝓘 ∧
@@ -234,12 +234,12 @@ theorem exists_eq_mul_atkinLehnerUnitGL_zpow_mul_mem_map_iwahori (hϖ : Irreduci
         GeneralLinearGroup.diagonal ![u, 1] ^ n * atkinLehnerUnitGL u ^ j by
     obtain ⟨i, j, n, h⟩ := H
     exact ⟨i, j, n, by rw [h]⟩
-  rw [diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul]
+  rw [diagGL_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul]
   have hσ : σ = 1 ∨ σ = Equiv.swap 0 1 := by revert σ; decide
   rcases hσ with rfl | rfl
-  · obtain ⟨i, j, n, h⟩ := exists_diagonal_vec2_one_zpow_eq u (e 0 - e 1)
+  · obtain ⟨i, j, n, h⟩ := exists_diagGL_vec2_one_zpow_eq u (e 0 - e 1)
     exact ⟨2 * e 1 + i, j, n, by rw [h, _root_.zpow_add]; simp [mul_assoc]⟩
-  · obtain ⟨i, j, n, h⟩ := exists_diagonal_vec2_one_zpow_eq u (e 0 - e 1 + 1)
+  · obtain ⟨i, j, n, h⟩ := exists_diagGL_vec2_one_zpow_eq u (e 0 - e 1 + 1)
     refine ⟨2 * e 1 + i, j - 1, n, ?_⟩
     rw [_root_.zpow_add_one, ← eq_mul_inv_iff_mul_eq] at h
     rw [h, eq_mul_inv_of_mul_eq (permutationGL_swap_mul_atkinLehnerUnitGL u), _root_.zpow_add,

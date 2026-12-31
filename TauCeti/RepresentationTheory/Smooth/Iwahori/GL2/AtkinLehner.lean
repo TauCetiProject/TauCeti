@@ -16,7 +16,6 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.FinTwo
 import TauCeti.NumberTheory.HeckeRing.Commensurated
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear
@@ -125,7 +124,7 @@ theorem uOperator_mem_of_atkinLehnerUnitGL_mem (hϖ : IsUniformizer F ϖ)
   have ht (n : ℕ) : ∀ v ∈ N,
       ρ.uOperator 𝓘 hI (GeneralLinearGroup.diagonal ![ϖ, 1] ^ n) v ∈ N := by
     have hpow := ρ.invariantsUOperator_pow 𝓘 hI
-      (fun c hc ↦ exists_eq_mul_diagonal_conj_mem_map_iwahori hπϖ.symm hc) n
+      (fun c hc ↦ exists_eq_mul_diagGL_conj_mem_map_iwahori hπϖ.symm hc) n
     intro v hv
     rw [← ρ.coe_invariantsUOperator_apply 𝓘 hI _ ⟨v, hN hv⟩, ← hpow]
     clear hpow

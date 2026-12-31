@@ -49,6 +49,8 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
   reflections, constant functions are relations.
 * `TauCeti.TitsSystem.steinbergRelations_compl_singleton`: when a single simple reflection is
   missing from `J`, the relations are exactly the constant functions, so `Sp_J(M) = LC(X_J, M) / M`.
+* `TauCeti.TitsSystem.generalizedSteinberg_mk_eq_zero_iff_of_eq_compl_singleton`: for such a `J`, a
+  function is zero in `Sp_J(M)` if and only if it is constant.
 * `TauCeti.TitsSystem.isSmooth_generalizedSteinberg`: when `G ⧸ B` is compact, `Sp_J(M)` is a
   smooth representation.
 
@@ -178,6 +180,16 @@ theorem generalizedSteinberg_apply_mk (J : Set T.simple) (g : G)
     T.generalizedSteinberg R M J g (Submodule.Quotient.mk f) =
       Submodule.Quotient.mk (locallyConstantRep R G _ M g f) :=
   (rfl)
+
+/-- When a single simple reflection `s` is missing from `J`, a function is zero in `Sp_J(M)` if and
+only if it is constant. -/
+theorem generalizedSteinberg_mk_eq_zero_iff_of_eq_compl_singleton {J : Set T.simple} {s : T.simple}
+    (hJ : J = {s}ᶜ) {f : LocallyConstant (G ⧸ T.standardParabolic J) M} :
+    (Submodule.Quotient.mk f : _ ⧸ T.steinbergRelations R M J) = 0 ↔
+      ∃ c, f = LocallyConstant.const _ c := by
+  subst hJ
+  rw [Submodule.Quotient.mk_eq_zero, steinbergRelations_compl_singleton]
+  exact exists_congr fun _ ↦ eq_comm
 
 section Map
 

@@ -48,12 +48,12 @@ attached to an integer matrix of a prescribed shape.
 * `TauCeti.innerAut_atkinLehnerUnitGL_apply`: the entries of `w_u x w_u⁻¹`.
 * `TauCeti.inv_mul_mul_atkinLehnerUnitGL`: the entries of `w_u⁻¹ x w_u`, given by the same
   formula.
-* `TauCeti.atkinLehnerUnitGL_mul_diagonal_mul_inv`: conjugation by `w_u` exchanges the entries of a
+* `TauCeti.atkinLehnerUnitGL_mul_diagGL_mul_inv`: conjugation by `w_u` exchanges the entries of a
   diagonal matrix.
 * `TauCeti.permutationGL_swap_mul_atkinLehnerUnitGL`: `(0 1; 1 0) w_u = diag(u, 1)`.
-* `TauCeti.diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul`: `diag(u ^ a, u ^ b)` as a product of
+* `TauCeti.diagGL_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul`: `diag(u ^ a, u ^ b)` as a product of
   powers of `w_u` and `diag(u, 1)`.
-* `TauCeti.exists_diagonal_vec2_one_zpow_eq`: every integral power of `diag(u, 1)` is
+* `TauCeti.exists_diagGL_vec2_one_zpow_eq`: every integral power of `diag(u, 1)` is
   `w_uⁱ diag(u, 1)ⁿ w_uʲ` with `n ≥ 0`.
 * `TauCeti.det_coe_atkinLehnerUnitGL`: the determinant of `w_u` is `-u`.
 
@@ -102,7 +102,7 @@ theorem atkinLehnerUnitGL_mul_self (u : Kˣ) :
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
 
 /-- Conjugation by the Atkin–Lehner element exchanges the two entries of a diagonal matrix. -/
-theorem atkinLehnerUnitGL_mul_diagonal_mul_inv (u : Kˣ) (d : Fin 2 → Kˣ) :
+theorem atkinLehnerUnitGL_mul_diagGL_mul_inv (u : Kˣ) (d : Fin 2 → Kˣ) :
     atkinLehnerUnitGL u * GeneralLinearGroup.diagonal d * (atkinLehnerUnitGL u)⁻¹ =
       GeneralLinearGroup.diagonal ![d 1, d 0] := by
   rw [mul_inv_eq_iff_eq_mul]
@@ -139,7 +139,7 @@ theorem inv_mul_mul_atkinLehnerUnitGL (u : Kˣ) (x : Matrix (Fin 2) (Fin 2) K) :
 
 /-- The diagonal matrix `diag(u ^ a, u ^ b)` is a product of powers of the Atkin–Lehner element
 `w_u` and of `diag(u, 1)`. -/
-theorem diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul (u : Kˣ) (a b : ℤ) :
+theorem diagGL_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul (u : Kˣ) (a b : ℤ) :
     GeneralLinearGroup.diagonal ![u ^ a, u ^ b] =
       atkinLehnerUnitGL u ^ (2 * b) * GeneralLinearGroup.diagonal ![u, 1] ^ (a - b) := by
   rw [_root_.zpow_mul, zpow_ofNat, sq, atkinLehnerUnitGL_mul_self, ← diagGL_const, ← map_zpow,
@@ -151,14 +151,14 @@ theorem diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul (u : Kˣ) (a b : ℤ) :
 /-- Every integral power of `diag(u, 1)` is `w_uⁱ diag(u, 1)ⁿ w_uʲ` with `n ≥ 0`, for the
 Atkin–Lehner element `w_u`: the negative powers are obtained from
 `w_u diag(u, 1)ⁿ w_u⁻¹ = diag(1, uⁿ)`. -/
-theorem exists_diagonal_vec2_one_zpow_eq (u : Kˣ) (m : ℤ) : ∃ (i j : ℤ) (n : ℕ),
+theorem exists_diagGL_vec2_one_zpow_eq (u : Kˣ) (m : ℤ) : ∃ (i j : ℤ) (n : ℕ),
     GeneralLinearGroup.diagonal ![u, 1] ^ m = atkinLehnerUnitGL u ^ i *
       GeneralLinearGroup.diagonal ![u, 1] ^ n * atkinLehnerUnitGL u ^ j := by
   obtain ⟨n, rfl | rfl⟩ := m.eq_nat_or_neg
   · exact ⟨0, 0, n, by simp⟩
   · refine ⟨-(2 * n) + 1, -1, n, ?_⟩
-    have h1 := diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul u 0 n
-    have h2 := atkinLehnerUnitGL_mul_diagonal_mul_inv u (![u, 1] ^ n)
+    have h1 := diagGL_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul u 0 n
+    have h2 := atkinLehnerUnitGL_mul_diagGL_mul_inv u (![u, 1] ^ n)
     rw [map_pow] at h2
     simp only [zpow_zero, zero_sub, zpow_natCast, Pi.pow_apply, cons_val_zero, cons_val_one,
       one_pow] at h1 h2
