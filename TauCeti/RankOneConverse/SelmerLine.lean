@@ -74,7 +74,7 @@ theorem nonempty_addEquiv_padicQuotient_of_surjective_of_isAlt (hS : IsAddPGroup
   rintro ⟨hfin, hcyc, hnt⟩
   -- A finite group has no nonzero divisible subgroup, so `π` is injective and `X` is cyclic.
   have hinj : Function.Injective π := by
-    rw [← π.ker_eq_bot_iff, eq_bot_iff, ← maxDivisible_eq_bot_of_finite (A := S)]
+    rw [← π.ker_eq_bot_iff, eq_bot_iff, ← maxDivisible_eq_bot_of_residuallyFinite (A := S)]
     exact hker
   have : Finite X := Finite.of_surjective π hπ
   have := isAddCyclic_of_surjective π hπ
@@ -84,7 +84,7 @@ theorem nonempty_addEquiv_padicQuotient_of_surjective_of_isAlt (hS : IsAddPGroup
   -- The radical of `b` is a divisible subgroup of a finite group, so `b` is nondegenerate.
   have hsep : b.SeparatingLeft := fun x hx ↦ by
     have hx' : x ∈ maxDivisible X := hrad (LinearMap.mem_ker.mpr (LinearMap.ext hx))
-    rwa [maxDivisible_eq_bot_of_finite, AddSubgroup.mem_bot] at hx'
+    rwa [maxDivisible_eq_bot_of_residuallyFinite, AddSubgroup.mem_bot] at hx'
   have := hb.subsingleton_of_span_singleton_eq_top hsep hspan
   exact not_subsingleton S hinj.subsingleton
 
