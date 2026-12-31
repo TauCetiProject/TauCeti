@@ -28,11 +28,13 @@ row.  Writing `a i = rowCountLt T i v`, `n i = rowCountLt T i (v + 1)` and
 
 A filling with the same entries outside those blocks, and with each block filled weakly increasingly
 by the letters `v` and `v + 1`, is then the same thing as a choice of a new splitting point
-`a i ≤ cut i ≤ b i` in each row, and `SemistandardYoungTableau.recut` builds it.  Two further
-inequalities, `b (i + 1) ≤ cut i` and `cut (i + 1) ≤ a i`, are enough to make the result
-semistandard again — this is `SemistandardYoungTableau.IsCut`, a sufficient condition — and together
-they place `cut i` in an interval that contains `n i`: its lower end is `max (a i) (b (i + 1))`, and
-its upper end is `b 0` in row `0` and `min (b i) (a (i - 1))` in each row `i > 0`.  The
+`a i ≤ cut i ≤ b i` in each row.  Such a filling need not be semistandard, because its columns may
+fail to increase strictly.  Two further inequalities, `b (i + 1) ≤ cut i` and `cut (i + 1) ≤ a i`,
+are enough to make it semistandard: `SemistandardYoungTableau.IsCut`, a sufficient condition, is the
+two bounds above together with these two, and `SemistandardYoungTableau.recut` builds the tableau
+from splitting points satisfying it.  Together the four inequalities place `cut i` in an interval
+that contains `n i`: its lower end is `max (a i) (b (i + 1))`, and its upper end is `b 0` in row `0`
+and `min (b i) (a (i - 1))` in each row `i > 0`.  The
 Bender-Knuth involution recuts each row at the reflection of `n i` in that interval, and being a
 reflection is what makes it an involution: the interval is unchanged by a recut, because its
 endpoints depend only on `a` and `b`, which a recut does not move.
@@ -44,7 +46,7 @@ endpoints depend only on `a` and `b`, which a recut does not move.
 * `SemistandardYoungTableau.IsCut`: the condition on a family of splitting points that makes the
   recut filling semistandard.
 * `SemistandardYoungTableau.recut`: the tableau obtained by splitting the `v`/`(v + 1)` block of
-  each row at a prescribed column.
+  each row at a prescribed column, for columns satisfying `SemistandardYoungTableau.IsCut`.
 * `SemistandardYoungTableau.benderKnuth`: the Bender-Knuth involution at a letter `v`.
 
 ## Main results
