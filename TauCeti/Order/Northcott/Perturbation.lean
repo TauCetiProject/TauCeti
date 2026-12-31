@@ -27,12 +27,15 @@ namespace TauCeti
 
 variable {ι E : Type*} [SeminormedAddCommGroup E] (N : ι → ℕ) [Northcott N]
 
-/-- A growth bound for a coefficientwise majorant also bounds the summatory error. -/
-theorem isBigO_summatory_sub_of_norm_sub_le {c d : ι → E} {b : ι → ℝ} {g : ℝ → ℝ}
-    (h : ∀ i, ‖d i - c i‖ ≤ b i) (hb : summatory N b =O[atTop] g) :
-    (fun X ↦ summatory N d X - summatory N c X) =O[atTop] g := by
-  refine (IsBigO.of_bound' (Filter.Eventually.of_forall fun X ↦ ?_)).trans hb
-  exact (norm_summatory_sub_le N fun i _ ↦ h i).trans (le_abs_self _)
+/-- A growth bound for a coefficientwise majorant also bounds the summatory error, along any filter
+on the cutoffs. The majorant only has to dominate the coefficient change on the indices in the
+cutoff, eventually along the filter. -/
+theorem isBigO_summatory_sub_of_norm_sub_le {F : Type*} [Norm F] {c d : ι → E} {b : ι → ℝ}
+    {g : ℝ → F} {l : Filter ℝ} (h : ∀ᶠ X in l, ∀ i ∈ normLE N X, ‖d i - c i‖ ≤ b i)
+    (hb : summatory N b =O[l] g) :
+    (fun X ↦ summatory N d X - summatory N c X) =O[l] g :=
+  (IsBigO.of_bound' <| h.mono fun _ hX ↦
+    (norm_summatory_sub_le N hX).trans (le_abs_self _)).trans hb
 
 /-- A coefficient change dominated by a majorant of logarithmic order `l` is negligible at
 every strictly higher logarithmic order `k`, with the same power of the cutoff. The exponent
@@ -45,7 +48,7 @@ theorem isLittleO_summatory_sub_of_isBigO_rpow_mul_log_pow
       =o[atTop] (fun X ↦ X ^ a * Real.log X ^ k) := by
   have hlog : (fun X : ℝ ↦ Real.log X ^ l) =o[atTop] (fun X ↦ Real.log X ^ k) :=
     (isLittleO_pow_pow_atTop_of_lt hlk).comp_tendsto Real.tendsto_log_atTop
-  exact (isBigO_summatory_sub_of_norm_sub_le N h hb).trans_isLittleO
+  exact (isBigO_summatory_sub_of_norm_sub_le N (.of_forall fun _ i _ ↦ h i) hb).trans_isLittleO
     ((isBigO_refl (fun X : ℝ ↦ X ^ a) atTop).mul_isLittleO hlog)
 
 /-- Signed coefficient changes dominated by a lower logarithmic order preserve the limiting

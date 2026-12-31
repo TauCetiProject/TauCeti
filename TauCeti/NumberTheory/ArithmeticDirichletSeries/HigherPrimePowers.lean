@@ -237,7 +237,7 @@ theorem higherPrimePowerTheta_apply (K : Type*) [Field K] [NumberField K] (x : �
 /-- The higher-prime-power sum is nonnegative. -/
 theorem higherPrimePowerTheta_nonneg (K : Type*) [Field K] [NumberField K] (x : ℝ) :
     0 ≤ higherPrimePowerTheta K x :=
-  primePowerSummatory_nonneg K _ higherPrimePowerWeight_nonneg x
+  primePowerSummatory_nonneg K _ fun A _ ↦ higherPrimePowerWeight_nonneg A
 
 /-- The higher-prime-power sum is monotone in the inclusive cutoff. -/
 theorem higherPrimePowerTheta_mono (K : Type*) [Field K] [NumberField K] :

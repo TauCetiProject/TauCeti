@@ -449,8 +449,8 @@ theorem isBigO_primeSummatory_log_absNorm_div_sub_log :
   have hRO : R =O[atTop] fun _ ↦ (1 : ℝ) := by
     refine IsBigO.of_bound B ?_
     filter_upwards [eventually_ge_atTop 1] with x hx
-    rw [norm_one, mul_one, Real.norm_of_nonneg (primePowerSummatory_nonneg K _ (fun A ↦
-      div_nonneg (higherPrimePowerWeight_nonneg A) (Nat.cast_nonneg _)) x)]
+    rw [norm_one, mul_one, Real.norm_of_nonneg (primePowerSummatory_nonneg K _ fun A _ ↦
+      div_nonneg (higherPrimePowerWeight_nonneg A) (Nat.cast_nonneg _))]
     exact hB x hx
   refine ((isBigO_primePowerSummatory_div_sub_log K).sub hRO).congr_left fun x ↦ ?_
   rw [hsplit]

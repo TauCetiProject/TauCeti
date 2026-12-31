@@ -13,8 +13,9 @@ public import Mathlib.Data.Int.Interval
 
 The inclusive height cutoff for the absolute value on the integers gives a symmetric interval,
 allowing signed parameters such as discriminants to be counted with a single height bound. In
-addition, for every element `c` of a strictly ordered archimedean ring `R`, the quadratic function
-`k ↦ c + k²` on `ℤ` is Northcott (`TauCeti.northcott_const_add_sq`).
+addition, for every element `c` of a nontrivial archimedean ring `R` whose order is compatible with
+addition and satisfies `0 ≤ 1`, the quadratic function `k ↦ c + k²` on `ℤ` is Northcott
+(`TauCeti.northcott_const_add_sq`).
 -/
 
 public section
@@ -35,11 +36,13 @@ theorem normLE_natAbs_natCast (n : ℕ) :
   rw [mem_normLE_natCast, Finset.mem_Icc]
   omega
 
-/-- For every `c` in a strictly ordered archimedean ring `R`, only finitely many integers `k` have
-`c + k² ≤ b`. -/
-theorem northcott_const_add_sq {R : Type*} [Ring R] [PartialOrder R] [IsStrictOrderedRing R]
-    [Archimedean R] (c : R) : Northcott fun k : ℤ ↦ c + (k : R) ^ 2 where
+/-- For every `c` in a nontrivial archimedean ring `R` whose order is compatible with addition and
+satisfies `0 ≤ 1`, only finitely many integers `k` have `c + k² ≤ b`. -/
+theorem northcott_const_add_sq {R : Type*} [Ring R] [PartialOrder R] [AddLeftMono R]
+    [ZeroLEOneClass R] [Nontrivial R] [Archimedean R] (c : R) :
+    Northcott fun k : ℤ ↦ c + (k : R) ^ 2 where
   finite_le b := by
+    have : CharZero R := AddMonoidWithOne.toCharZero
     refine (finite_setOf_natCast_le Int.natAbs (b - c)).subset fun k (hk : c + (k : R) ^ 2 ≤ b) ↦ ?_
     have hsq : (k.natAbs : R) ≤ (k : R) ^ 2 := by
       simpa only [Int.cast_natCast, Int.cast_pow] using

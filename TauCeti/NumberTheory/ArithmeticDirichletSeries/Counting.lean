@@ -458,10 +458,12 @@ theorem primePowerSummatory_eq_primePowerSummatory_natFloor {M : Type*} [AddComm
   rw [primePowerSummatory_apply, primePowerSummatory_apply,
     primePowersLE_eq_primePowersLE_natFloor]
 
-/-- A pointwise nonnegative real weight has a nonnegative prime-power summatory function. -/
-theorem primePowerSummatory_nonneg (w : IdealPrimePower K → ℝ) (hw : ∀ A, 0 ≤ w A) (x : ℝ) :
+/-- The prime-power summatory function at `x` of a weight that is nonnegative on the prime powers of
+norm at most `x` is nonnegative. -/
+theorem primePowerSummatory_nonneg {M : Type*} [AddCommMonoid M] [Preorder M] [AddLeftMono M]
+    (w : IdealPrimePower K → M) {x : ℝ} (hw : ∀ A ∈ primePowersLE K x, 0 ≤ w A) :
     0 ≤ primePowerSummatory K w x :=
-  summatory_nonneg _ fun A _ ↦ hw A
+  summatory_nonneg _ hw
 
 /-- A nonnegative real weight has a prime-power summatory function monotone in the cutoff. -/
 theorem primePowerSummatory_mono (w : IdealPrimePower K → ℝ) (hw : ∀ A, 0 ≤ w A) :

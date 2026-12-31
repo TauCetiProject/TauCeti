@@ -29,9 +29,10 @@ partial sum over `Finset.Icc 1 ⌊x⌋₊`), the conversion between a norm-trunc
 finite product over `normLE`, the convergence of `summatory` to the sum of the series as the cutoff
 grows (`HasSum.tendsto_summatory`), and the `HasSum` equivalence identifying the tail of a series
 above a cutoff with the total sum minus `summatory`. In addition, unshifted natural cutoffs
-`(N i : R) ≤ x` select finitely many indices in any strictly ordered archimedean semiring
-(`finite_setOf_natCast_le`), and shifted cutoffs `(N i : R) + c ≤ x` do so in any strictly ordered
-archimedean ring (`finite_setOf_natCast_add_le`). For any Northcott function `f` into a linearly
+`(N i : R) ≤ x` select finitely many indices in any ordered archimedean additive monoid with one of
+characteristic zero (`finite_setOf_natCast_le`), and shifted cutoffs `(N i : R) + c ≤ x` do so in
+any ordered archimedean additive group with one in which `1 ≠ 0` (`finite_setOf_natCast_add_le`).
+No multiplication on `R` is needed. For any Northcott function `f` into a linearly
 ordered topological space with closed upper rays (`ClosedIciTopology`), the sublevel sets
 `{i | f i ≤ t}` are eventually constant as `t → r⁺` (`Northcott.eventuallyEq_setOf_le_nhdsGE`),
 and the values of a Northcott function into a linear order without maximum leave a gap above every
@@ -62,17 +63,23 @@ instance instNorthcottId' {α : Type*} [Preorder α] [LocallyFiniteOrderBot α] 
 
 variable {ι : Type*} (N : ι → ℕ) [Northcott N]
 
-/-- Only finitely many indices have `N`-value at most a fixed bound in a strictly ordered
-archimedean semiring. -/
-theorem finite_setOf_natCast_le {R : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R]
-    [Archimedean R] (x : R) : {i : ι | (N i : R) ≤ x}.Finite := by
-  obtain ⟨n, hn⟩ := exists_nat_ge x
+/-- Only finitely many indices have `N`-value at most a fixed bound in an ordered archimedean
+additive monoid with one of characteristic zero, for instance in an ordered archimedean semiring of
+characteristic zero. -/
+theorem finite_setOf_natCast_le {R : Type*} [AddCommMonoidWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [CharZero R] [Archimedean R] (x : R) :
+    {i : ι | (N i : R) ≤ x}.Finite := by
+  obtain ⟨n, hn⟩ := Archimedean.arch x (zero_lt_one (α := R))
+  rw [nsmul_one] at hn
   exact (Northcott.finite_le (h := N) n).subset fun _ hi ↦ Nat.cast_le.1 (hi.trans hn)
 
 /-- Only finitely many indices have shifted `N`-value `(N i : R) + c` at most a fixed bound `x` in
-a strictly ordered archimedean ring. -/
-theorem finite_setOf_natCast_add_le {R : Type*} [Ring R] [PartialOrder R] [IsStrictOrderedRing R]
-    [Archimedean R] (c x : R) : {i : ι | (N i : R) + c ≤ x}.Finite :=
+an ordered archimedean additive group with one in which `1 ≠ 0`, for instance in a nontrivial
+ordered archimedean ring. -/
+theorem finite_setOf_natCast_add_le {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] [Archimedean R] (c x : R) :
+    {i : ι | (N i : R) + c ≤ x}.Finite :=
+  have : CharZero R := AddMonoidWithOne.toCharZero
   (finite_setOf_natCast_le N (x - c)).subset fun _ hi ↦ le_sub_iff_add_le.2 hi
 
 /-- The finite set of indices whose `N`-value is at most the real cutoff `x`. The cutoff is
@@ -229,7 +236,7 @@ theorem summatory_le_summatory {M : Type*} [AddCommMonoid M] [Preorder M] [AddLe
 
 /-- A coefficientwise majorant on the indices in the cutoff `normLE N X` bounds the difference of
 the corresponding summatory functions at `X`. The majorant is real-valued; the two weights may take
-values in any seminormed additive group. -/
+values in any seminormed additive commutative group. -/
 theorem norm_summatory_sub_le {E : Type*} [SeminormedAddCommGroup E]
     {c d : ι → E} {b : ι → ℝ} {X : ℝ} (h : ∀ i ∈ normLE N X, ‖d i - c i‖ ≤ b i) :
     ‖summatory N d X - summatory N c X‖ ≤ summatory N b X := by
