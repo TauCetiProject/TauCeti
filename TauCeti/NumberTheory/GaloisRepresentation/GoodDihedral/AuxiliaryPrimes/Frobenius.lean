@@ -218,16 +218,14 @@ theorem exists_forall_inv_mul_mul_eq_diagonal_of_mem_auxiliaryPrimes [NeZero p] 
     simpa only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv] using
       map_zpow (MulAut.conj B⁻¹).toMonoidHom (ρ σ) m
   -- So `B⁻¹ ρ B` is a homomorphism `g` from `D_Q` to the diagonal torus `(kˣ)²`.
-  have hrange (τ : decompositionGroup ℚ Q) :
-      f τ ∈ (GeneralLinearGroup.diagonal (n := Fin 2) (R := k)).range := by
+  have hrange (τ : decompositionGroup ℚ Q) : f τ ∈ TauCeti.diagonalTorus k 2 := by
     obtain ⟨m, hm, -⟩ := hfd τ
-    exact ⟨_, hm.symm⟩
-  let e := MonoidHom.ofInjective (GeneralLinearGroup.diagonal_injective (n := Fin 2) (R := k))
+    exact TauCeti.mem_diagonalTorus_iff_exists_diagGL.2 ⟨_, hm.symm⟩
   let g : decompositionGroup ℚ Q →* (Fin 2 → kˣ) :=
-    e.symm.toMonoidHom.comp (f.codRestrict _ hrange)
+    (TauCeti.diagonalTorusEquiv k 2).symm.toMonoidHom.comp (f.codRestrict _ hrange)
   have hg (τ : decompositionGroup ℚ Q) : GeneralLinearGroup.diagonal (g τ) = f τ := by
-    simp only [g, e, comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.apply_ofInjective_symm,
-      codRestrict_apply]
+    simp only [g, comp_apply, MulEquiv.coe_toMonoidHom, ← TauCeti.coe_diagonalTorusEquiv_apply,
+      MulEquiv.apply_symm_apply, codRestrict_apply]
   refine ⟨B, (Pi.evalMonoidHom (fun _ : Fin 2 ↦ kˣ) 1).comp g, fun τ hτ ↦ ?_, fun τ ↦ ?_⟩
   · -- `ρ` is trivial on `I_Q`, hence so is `g`.
     have hρτ : ρ τ = 1 :=
