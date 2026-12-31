@@ -19,12 +19,15 @@ On a σ-orthomodular poset `L`, this module defines:
 * `TauCeti.OrthomodularProbability L`: countably orthogonally additive probability functions
   `L → ℝ≥0∞`, together with monotonicity, complementation, finite additivity on orthogonal pairs,
   arbitrary convex mixtures (`TauCeti.OrthomodularProbability.mix`), Dirac probabilities on
-  powersets (`TauCeti.OrthomodularProbability.dirac`), and separation from fullness
-  (`TauCeti.OrthomodularProbability.eq_of_full`).
+  powersets (`TauCeti.OrthomodularProbability.dirac`), separation from fullness
+  (`TauCeti.OrthomodularProbability.eq_of_full`), and orthogonality detection from full families
+  (`TauCeti.OrthomodularProbability.add_le_one_of_isOrtho`,
+  `TauCeti.OrthomodularProbability.isOrtho_iff_forall_add_le_one`).
 * `TauCeti.OrthomodularBorelMeasure L`: normalized `L`-valued Borel measures on `ℝ`, together
   with complementation, monotonicity, measurable pushforward (`map`), binary observables
   (`binary`), discrete `ℕ`-supported measures built from pairwise orthogonal sequences
   (`ofPairwiseOrtho`), the indicator pushforward identity (`map_indicator_eq_binary`),
+  binary characterization from `μ.apply {0, 1} h = ⊤` (`eq_binary_of_apply_pair_zero_one`),
   orthogonality, separation, and binary-characterization theorems for full and separating families
   of probabilities (`isOrtho_apply_of_add_le_one`, `eq_of_forall_toMeasure_eq`,
   `eq_binary_of_pair_zero_one`), and the induced real Borel probability measure when paired with
@@ -117,6 +120,7 @@ theorem map_mono (m : OrthomodularProbability L) {a b : L} (hab : a ≤ b) : m a
 theorem map_le_one (m : OrthomodularProbability L) (a : L) : m a ≤ 1 := by
   simpa only [m.map_top] using m.map_mono (le_top (a := a))
 
+@[simp]
 theorem map_ne_top (m : OrthomodularProbability L) (a : L) : m a ≠ ∞ :=
   ((m.map_le_one a).trans_lt ENNReal.one_lt_top).ne
 
@@ -182,6 +186,24 @@ theorem eq_of_full {J : Set (OrthomodularProbability L)}
     (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b)
     {a b : L} (h : ∀ m ∈ J, m a = m b) : a = b :=
   le_antisymm (hfull _ _ fun m hm ↦ (h m hm).le) (hfull _ _ fun m hm ↦ (h m hm).ge)
+
+/-- Every orthomodular probability assigns sum at most `1` to an orthogonal pair. -/
+theorem add_le_one_of_isOrtho (m : OrthomodularProbability L) {a b : L} (hab : IsOrtho a b) :
+    m a + m b ≤ 1 := by
+  have hle : m a ≤ m bᶜ := m.map_mono (isOrtho_def.1 hab)
+  rw [m.map_compl] at hle
+  exact (ENNReal.le_sub_iff_add_le_right (m.map_ne_top b) (m.map_le_one b)).1 hle
+
+/-- With respect to a full family of probabilities, two elements of `L` are orthogonal if and only
+if every member of the family assigns them sum at most `1`. -/
+theorem isOrtho_iff_forall_add_le_one {J : Set (OrthomodularProbability L)}
+    (hfull : ∀ a b : L, (∀ m ∈ J, m a ≤ m b) → a ≤ b) {a b : L} :
+    IsOrtho a b ↔ ∀ m ∈ J, m a + m b ≤ 1 := by
+  refine ⟨fun hab m _ ↦ m.add_le_one_of_isOrtho hab, fun hsum ↦ ?_⟩
+  rw [isOrtho_def]
+  refine hfull _ _ fun m hm ↦ ?_
+  rw [m.map_compl]
+  exact (ENNReal.le_sub_iff_add_le_right (m.map_ne_top b) (m.map_le_one b)).2 (hsum m hm)
 
 end OrthomodularProbability
 
@@ -455,6 +477,36 @@ theorem map_indicator_eq_binary (μ : OrthomodularBorelMeasure L) {E : Set ℝ}
   · rw [binary_apply_of_notMem_of_notMem _ hF h1F h0F]
     exact (μ.apply_congr _ MeasurableSet.empty (by simp [hpre, h1F, h0F])).trans μ.apply_empty
 
+/-- An `L`-valued Borel measure assigning `⊤` to `{0, 1}` equals the binary measure of its
+value at `{1}`. -/
+theorem eq_binary_of_apply_pair_zero_one (μ : OrthomodularBorelMeasure L)
+    {h01 : MeasurableSet ({0, 1} : Set ℝ)} (hμ : μ.apply {0, 1} h01 = ⊤) :
+    μ = binary (μ.apply {1} (measurableSet_singleton 1)) := by
+  have hcompl : μ.apply ({0, 1} : Set ℝ)ᶜ h01.compl = ⊥ := by
+    rw [μ.apply_compl h01, hμ, compl_top_eq]
+  have hinter (F : Set ℝ) (hF : MeasurableSet F) :
+      μ.apply F hF = μ.apply (F ∩ {0, 1}) (hF.inter h01) := by
+    have hbot : μ.apply (F ∩ ({0, 1} : Set ℝ)ᶜ) (hF.inter h01.compl) = ⊥ :=
+      le_bot_iff.1 ((μ.apply_mono (hF.inter h01.compl) h01.compl inter_subset_right).trans
+        hcompl.le)
+    have hlub := μ.isLUB_union_of_disjoint (hF.inter h01) (hF.inter h01.compl)
+      (disjoint_compl_right.mono inter_subset_right inter_subset_right)
+    rw [μ.apply_congr _ hF (inter_union_compl F {0, 1}), hbot] at hlub
+    exact hlub.unique ⟨by rintro _ (rfl | rfl) <;> simp, fun _ hu ↦ hu (by simp)⟩
+  ext F hF
+  rw [hinter F hF]
+  by_cases h1F : (1 : ℝ) ∈ F <;> by_cases h0F : (0 : ℝ) ∈ F
+  · rw [binary_apply_of_mem_of_mem _ hF h1F h0F]
+    exact (μ.apply_congr _ h01 (by ext x; simp; grind)).trans hμ
+  · rw [binary_apply_of_mem_of_notMem _ hF h1F h0F]
+    exact μ.apply_congr _ (measurableSet_singleton 1) (by ext x; simp; grind)
+  · rw [binary_apply_of_notMem_of_mem _ hF h1F h0F]
+    have hm1 : MeasurableSet ({1} : Set ℝ) := measurableSet_singleton 1
+    exact (μ.apply_congr _ (hm1.compl.inter h01) (by ext x; simp; grind)).trans
+      ((hinter {1}ᶜ hm1.compl).symm.trans (μ.apply_compl hm1))
+  · rw [binary_apply_of_notMem_of_notMem _ hF h1F h0F]
+    exact (μ.apply_congr _ MeasurableSet.empty (by ext x; simp; grind)).trans μ.apply_empty
+
 end OrthomodularBorelMeasure
 
 namespace OrthomodularProbability
@@ -519,13 +571,9 @@ theorem isOrtho_apply_of_add_le_one {J : Set (OrthomodularProbability L)}
     {μ ν : OrthomodularBorelMeasure L} {E F : Set ℝ}
     (hE : MeasurableSet E) (hF : MeasurableSet F)
     (hsum : ∀ m ∈ J, m.toMeasure μ E + m.toMeasure ν F ≤ 1) :
-    IsOrtho (μ.apply E hE) (ν.apply F hF) := by
-  rw [isOrtho_def]
-  refine hfull _ _ fun m hm ↦ ?_
-  have h := hsum m hm
-  rw [m.toMeasure_apply _ hE, m.toMeasure_apply _ hF] at h
-  rw [m.map_compl]
-  exact (ENNReal.le_sub_iff_add_le_right (m.map_ne_top _) (m.map_le_one _)).2 h
+    IsOrtho (μ.apply E hE) (ν.apply F hF) :=
+  (OrthomodularProbability.isOrtho_iff_forall_add_le_one hfull).2 fun m hm ↦ by
+    simpa only [m.toMeasure_apply _ hE, m.toMeasure_apply _ hF] using hsum m hm
 
 /-- Two `L`-valued Borel measures are equal if they induce the same real Borel probability
 measure under every member of a separating family of probabilities on `L`. -/
@@ -546,16 +594,8 @@ theorem eq_binary_of_pair_zero_one {J : Set (OrthomodularProbability L)}
     μ = binary (μ.apply {1} (measurableSet_singleton 1)) := by
   have hm01 : MeasurableSet ({0, 1} : Set ℝ) :=
     (measurableSet_singleton 0).union (measurableSet_singleton 1)
-  have hm1 : MeasurableSet ({1} : Set ℝ) := measurableSet_singleton 1
-  let f : ℝ → ℝ := ({1} : Set ℝ).indicator fun _ ↦ (1 : ℝ)
-  have hf : Measurable f := measurable_const.indicator hm1
-  rw [← map_indicator_eq_binary μ hm1]
-  refine eq_of_forall_toMeasure_eq hsep fun m hm ↦ ?_
-  rw [m.toMeasure_map μ f hf]
-  have hae : (fun x : ℝ ↦ x) =ᵐ[m.toMeasure μ] f := by
-    filter_upwards [(mem_ae_iff_prob_eq_one hm01).2 (hμ m hm)] with x hx
-    rcases hx with rfl | rfl <;> simp [f]
-  exact Measure.map_id.symm.trans (Measure.map_congr hae)
+  refine μ.eq_binary_of_apply_pair_zero_one (h01 := hm01) (hsep _ ⊤ fun m hm ↦ ?_)
+  rw [← m.toMeasure_apply μ hm01, hμ m hm, m.map_top]
 
 end OrthomodularBorelMeasure
 

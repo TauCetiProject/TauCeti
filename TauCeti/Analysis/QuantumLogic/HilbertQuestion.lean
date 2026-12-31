@@ -6,31 +6,34 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.RealSpectralPVM
+public import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Orthomodular
-public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
-public import TauCeti.Analysis.VonNeumannAlgebra.NormalState
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Probability
+public import TauCeti.Probability.FreeProbability.Law.Basic
 import Mathlib.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.InnerProductSpace.Projection.Diagonal
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.FreeProbability.Law.GNS
 
 /-!
 # Questions in the Hilbert-space quantum model
 
-For a bounded self-adjoint operator `Q` on a complex Hilbert space `H`, pairing its real spectral
-projection-valued measure `Q.realSpectralPVM hQ` with a unit vector `ξ` gives the vector outcome
-law `Q.vectorOutcomeLaw hQ ξ`, and pairing its induced orthomodular Borel measure
-`TauCeti.ProjValMeasure.toOrthomodularBorelMeasure` with a normal state
+For a bounded self-adjoint operator `Q` on a complex Hilbert space `H`, its outcome law in a unit
+vector `ξ` is the existing C⋆-algebraic law
+`(ContinuousLinearMap.innerPositiveLinearMap ℂ ξ).law Q`, identified with the diagonal measure of
+`Q.realSpectralPVM hQ` via
+`ContinuousLinearMap.law_innerPositiveLinearMap_eq_realSpectralPVM_diag`. Pairing the induced
+orthomodular Borel measure `TauCeti.ProjValMeasure.toOrthomodularBorelMeasure` with a normal state
 `ω : (⊤ : VonNeumannAlgebra H).NormalState` gives the normal outcome law `Q.normalOutcomeLaw hQ ω`.
 
 More generally, every normal state `ω : M.NormalState` on a concrete von Neumann algebra `M`
 induces an `OrthomodularProbability M.Projection` via
 `VonNeumannAlgebra.NormalState.toOrthomodularProbability`.
 
-The main results characterize orthogonal projections as precisely those self-adjoint operators
-whose outcome law is supported on `{0, 1}` in every unit-vector state
-(`ContinuousLinearMap.isStarProjection_iff_forall_vectorOutcomeLaw_pair_zero_one`), or
-equivalently in every normal state
+The main results characterize orthogonal projections as precisely those operators whose outcome law
+is supported on `{0, 1}` in every unit-vector state
+(`ContinuousLinearMap.isStarProjection_iff_forall_law_innerPositiveLinearMap_pair_zero_one`), or
+equivalently (for self-adjoint operators) in every normal state
 (`ContinuousLinearMap.isStarProjection_iff_forall_normalOutcomeLaw_pair_zero_one`), using the
 forward support lemma `ContinuousLinearMap.normalOutcomeLaw_pair_zero_one_of_isStarProjection`.
 
@@ -41,12 +44,12 @@ Borel set has probability `0` or `1` in every normal state" is not the projectio
   `finrank ℂ U / card ι` to `{1}` in `VonNeumannAlgebra.NormalState.maximallyMixed ⊤`
   (`Submodule.normalOutcomeLaw_starProjection_maximallyMixed`), specializing on `ℂ²` to a
   coordinate rank-one projection with probability `1 / 2`
-  (`TauCeti.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed`,
+  (`Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed`,
   giving `TauCeti.exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one`);
 * on any nontrivial Hilbert space, `2 • 1` is not a projection yet assigns probability `0` or `1`
   to every Borel set in every normal state
   (`TauCeti.exists_two_smul_one_not_isStarProjection_and_normalOutcomeLaw_mem_zero_one`),
-  derived from the general scalar law `ContinuousLinearMap.normalOutcomeLaw_smul_one`.
+  derived from the general scalar law `VonNeumannAlgebra.NormalState.normalOutcomeLaw_smul_one`.
 
 ## References
 
@@ -65,35 +68,26 @@ namespace ContinuousLinearMap
 
 variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- The spectral outcome law of a bounded self-adjoint operator `Q` in a vector `ξ`. -/
-noncomputable def vectorOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) (ξ : H) : Measure ℝ :=
-  (Q.realSpectralPVM hQ).diag ξ
+/-- For a bounded self-adjoint operator `Q` and a vector `ξ`, the law of `Q` under the vector
+functional `innerPositiveLinearMap ℂ ξ` coincides with the diagonal measure of
+`Q.realSpectralPVM hQ` at `ξ`. -/
+theorem law_innerPositiveLinearMap_eq_realSpectralPVM_diag (Q : H →L[ℂ] H)
+    (hQ : IsSelfAdjoint Q) (ξ : H) :
+    (innerPositiveLinearMap ℂ ξ).law Q = (Q.realSpectralPVM hQ).diag ξ := by
+  let := hQ.isStarNormal
+  rw [(innerPositiveLinearMap ℂ ξ).law_eq_map_diagMeasure (StarAlgHom.id ℂ (H →L[ℂ] H)) ξ
+      (fun _ ↦ by simp) hQ]
+  exact (Q.realSpectralPVM_diag hQ ξ).symm
 
-theorem vectorOutcomeLaw_eq_diag (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) (ξ : H) :
-    Q.vectorOutcomeLaw hQ ξ = (Q.realSpectralPVM hQ).diag ξ :=
-  (rfl)
-
-instance isFiniteMeasure_vectorOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) (ξ : H) :
-    IsFiniteMeasure (Q.vectorOutcomeLaw hQ ξ) :=
-  (Q.realSpectralPVM hQ).diag_finite ξ
-
-theorem vectorOutcomeLaw_apply (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) (ξ : H)
+theorem law_innerPositiveLinearMap_apply (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) (ξ : H)
     {E : Set ℝ} (hE : MeasurableSet E) :
-    Q.vectorOutcomeLaw hQ ξ E =
+    (innerPositiveLinearMap ℂ ξ).law Q E =
       ENNReal.ofReal (⟪ξ, (Q.realSpectralPVM hQ).proj E hE ξ⟫_ℂ).re := by
   have hinner := (Q.realSpectralPVM hQ).inner_proj E hE ξ
   have hre := congrArg Complex.re hinner
   simp only [Complex.ofReal_re] at hre
-  rw [vectorOutcomeLaw_eq_diag, hre, ENNReal.ofReal_toReal (measure_ne_top _ _)]
-
-theorem isProbabilityMeasure_vectorOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
-    {ξ : H} (hξ : ‖ξ‖ = 1) : IsProbabilityMeasure (Q.vectorOutcomeLaw hQ ξ) :=
-  ⟨by
-    rw [vectorOutcomeLaw_eq_diag, (Q.realSpectralPVM hQ).diag_univ ξ]
-    have h : ‖ξ‖ₑ = 1 := by
-      rw [eNorm_eq_nnNorm]
-      exact_mod_cast (NNReal.eq (by simpa using hξ : (‖ξ‖₊ : ℝ) = (1 : NNReal)))
-    simp [h]⟩
+  rw [Q.law_innerPositiveLinearMap_eq_realSpectralPVM_diag hQ ξ, hre,
+    ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
 /-- The spectral outcome law of a bounded self-adjoint operator `Q` in a normal state `ω`. -/
 noncomputable def normalOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
@@ -133,10 +127,10 @@ instance isProbabilityMeasure_normalOutcomeLaw (Q : H →L[ℂ] H) (hQ : IsSelfA
 theorem normalOutcomeLaw_ofUnitVector (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
     (ξ : H) (hξ : ‖ξ‖ = 1) :
     Q.normalOutcomeLaw hQ (VonNeumannAlgebra.NormalState.ofUnitVector ⊤ ξ hξ) =
-      Q.vectorOutcomeLaw hQ ξ := by
+      (innerPositiveLinearMap ℂ ξ).law Q := by
   ext E hE
   rw [Q.normalOutcomeLaw_apply hQ _ hE, VonNeumannAlgebra.NormalState.ofUnitVector_apply,
-    Q.vectorOutcomeLaw_apply hQ ξ hE]
+    Q.law_innerPositiveLinearMap_apply hQ ξ hE]
 
 /-- Any measurable set containing the real part of the spectrum of `Q` has normal outcome
 probability `1` in every normal state. -/
@@ -150,19 +144,6 @@ theorem normalOutcomeLaw_eq_one_of_spectrum_subset (Q : H →L[ℂ] H) (hQ : IsS
     Subtype.ext (Q.realSpectralPVM_proj_eq_one_of_spectrum_subset hQ hE hsub)
   rw [hone, ω.map_one]
   simp
-
-/-- The normal outcome law of a real scalar operator `c • 1` is the Dirac mass at `c`. -/
-theorem normalOutcomeLaw_smul_one (c : ℝ)
-    (ω : (⊤ : VonNeumannAlgebra H).NormalState) :
-    ((c : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw
-      (((Complex.im_eq_zero_iff_isSelfAdjoint (c : ℂ)).1 (Complex.ofReal_im c)).smul
-        (IsSelfAdjoint.one _)) ω = Measure.dirac c := by
-  refine Measure.eq_dirac_of_measure_singleton_eq_one ?_
-  refine ((c : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw_eq_one_of_spectrum_subset _ ω
-    (measurableSet_singleton c) ?_
-  rintro _ ⟨z, hz, rfl⟩
-  rw [← Algebra.algebraMap_eq_smul_one] at hz
-  simp [Set.mem_singleton_iff.1 (CFC.spectrum_algebraMap_subset (A := H →L[ℂ] H) (c : ℂ) hz)]
 
 /-! ### The projection criterion -/
 
@@ -179,9 +160,9 @@ theorem normalOutcomeLaw_pair_zero_one_of_isStarProjection (Q : H →L[ℂ] H)
   · exact .inl (by simp [h0])
   · exact .inr (by simp [Set.mem_singleton_iff.1 h1])
 
-private theorem mul_self_apply_eq_of_vectorOutcomeLaw_pair_zero_one
+private theorem mul_self_apply_eq_of_law_innerPositiveLinearMap_pair_zero_one
     (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q)
-    (h : ∀ ξ : H, ‖ξ‖ = 1 → Q.vectorOutcomeLaw hQ ξ {0, 1} = 1) (ξ : H) :
+    (h : ∀ ξ : H, ‖ξ‖ = 1 → (innerPositiveLinearMap ℂ ξ).law Q {0, 1} = 1) (ξ : H) :
     (Q * Q) ξ = Q ξ := by
   let := hQ.isStarNormal
   have hm : MeasurableSet ({0, 1} : Set ℝ) :=
@@ -190,12 +171,13 @@ private theorem mul_self_apply_eq_of_vectorOutcomeLaw_pair_zero_one
   · simp
   let u : H := NormedSpace.normalize ξ
   have hu : ‖u‖ = 1 := NormedSpace.norm_normalize hξ
-  have h1 : Q.vectorOutcomeLaw hQ u {0, 1} = 1 := h u hu
-  have hprob : IsProbabilityMeasure (Q.vectorOutcomeLaw hQ u) :=
-    Q.isProbabilityMeasure_vectorOutcomeLaw hQ hu
+  have h1 : (innerPositiveLinearMap ℂ u).law Q {0, 1} = 1 := h u hu
+  have hprob : IsProbabilityMeasure ((innerPositiveLinearMap ℂ u).law Q) :=
+    (innerPositiveLinearMap ℂ u).isProbabilityMeasure_law
+      (by rw [innerPositiveLinearMap_one, hu]; norm_num) hQ
   have hae_map : ∀ᵐ y : ℝ ∂(Q.diagMeasure u).map (fun z : spectrum ℂ Q ↦ (z : ℂ).re),
       y ∈ ({0, 1} : Set ℝ) := by
-    rw [← Q.realSpectralPVM_diag hQ u, ← Q.vectorOutcomeLaw_eq_diag hQ u]
+    rw [← Q.realSpectralPVM_diag hQ u, ← Q.law_innerPositiveLinearMap_eq_realSpectralPVM_diag hQ u]
     exact (mem_ae_iff_prob_eq_one hm).2 h1
   have hae : ∀ᵐ z : spectrum ℂ Q ∂(Q.diagMeasure u), (z : ℂ) * (z : ℂ) - (z : ℂ) = 0 := by
     filter_upwards [ae_of_ae_map (Complex.continuous_re.comp continuous_subtypeVal).aemeasurable
@@ -214,18 +196,27 @@ private theorem mul_self_apply_eq_of_vectorOutcomeLaw_pair_zero_one
   rw [← NormedSpace.norm_smul_normalize ξ, ContinuousLinearMap.map_smul_of_tower (Q * Q),
     ContinuousLinearMap.map_smul_of_tower Q, hsub]
 
-/-- A bounded self-adjoint operator is an orthogonal projection if and only if its outcome law
-is supported on `{0, 1}` in every unit-vector state. -/
-theorem isStarProjection_iff_forall_vectorOutcomeLaw_pair_zero_one
-    (Q : H →L[ℂ] H) (hQ : IsSelfAdjoint Q) :
-    IsStarProjection Q ↔ ∀ ξ : H, ‖ξ‖ = 1 → Q.vectorOutcomeLaw hQ ξ {0, 1} = 1 := by
+/-- A bounded operator is an orthogonal projection if and only if its law under every unit-vector
+functional `innerPositiveLinearMap ℂ ξ` is supported on `{0, 1}`. -/
+theorem isStarProjection_iff_forall_law_innerPositiveLinearMap_pair_zero_one
+    (Q : H →L[ℂ] H) :
+    IsStarProjection Q ↔
+      ∀ ξ : H, ‖ξ‖ = 1 → (innerPositiveLinearMap ℂ ξ).law Q {0, 1} = 1 := by
   constructor
   · intro hproj ξ hξ
-    rw [← Q.normalOutcomeLaw_ofUnitVector hQ ξ hξ]
+    rw [← Q.normalOutcomeLaw_ofUnitVector hproj.isSelfAdjoint ξ hξ]
     exact Q.normalOutcomeLaw_pair_zero_one_of_isStarProjection hproj _
   · intro h
-    exact ⟨ContinuousLinearMap.ext (mul_self_apply_eq_of_vectorOutcomeLaw_pair_zero_one Q hQ h),
-      hQ⟩
+    rcases subsingleton_or_nontrivial H with _ | _
+    · exact ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+    · obtain ⟨x, hx⟩ := exists_ne (0 : H)
+      have hQ : IsSelfAdjoint Q := by
+        by_contra hnot
+        have h1 := h (NormedSpace.normalize x) (NormedSpace.norm_normalize hx)
+        rw [PositiveLinearMap.law_of_not_isSelfAdjoint _ hnot] at h1
+        simp at h1
+      exact ⟨ContinuousLinearMap.ext
+        (mul_self_apply_eq_of_law_innerPositiveLinearMap_pair_zero_one Q hQ h), hQ⟩
 
 /-- A bounded self-adjoint operator is an orthogonal projection if and only if its outcome law
 is supported on `{0, 1}` in every normal state. -/
@@ -236,7 +227,7 @@ theorem isStarProjection_iff_forall_normalOutcomeLaw_pair_zero_one
   constructor
   · exact Q.normalOutcomeLaw_pair_zero_one_of_isStarProjection
   · intro h
-    refine (Q.isStarProjection_iff_forall_vectorOutcomeLaw_pair_zero_one hQ).2 fun ξ hξ ↦ ?_
+    refine Q.isStarProjection_iff_forall_law_innerPositiveLinearMap_pair_zero_one.2 fun ξ hξ ↦ ?_
     rw [← Q.normalOutcomeLaw_ofUnitVector hQ ξ hξ]
     exact h (VonNeumannAlgebra.NormalState.ofUnitVector ⊤ ξ hξ)
 
@@ -250,6 +241,24 @@ theorem normalOutcomeLaw_singleton_one_of_isStarProjection (Q : H →L[ℂ] H) (
     Q.realSpectralPVM_proj_singleton_one hQ]
 
 end ContinuousLinearMap
+
+namespace VonNeumannAlgebra.NormalState
+
+variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- The normal outcome law of a real scalar operator `c • 1` is the Dirac mass at `c`. -/
+theorem normalOutcomeLaw_smul_one (ω : (⊤ : VonNeumannAlgebra H).NormalState) (c : ℝ) :
+    ((c : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw
+      (((Complex.im_eq_zero_iff_isSelfAdjoint (c : ℂ)).1 (Complex.ofReal_im c)).smul
+        (IsSelfAdjoint.one _)) ω = Measure.dirac c := by
+  refine Measure.eq_dirac_of_measure_singleton_eq_one ?_
+  refine ((c : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw_eq_one_of_spectrum_subset _ ω
+    (measurableSet_singleton c) ?_
+  rintro _ ⟨z, hz, rfl⟩
+  rw [← Algebra.algebraMap_eq_smul_one] at hz
+  simp [Set.mem_singleton_iff.1 (CFC.spectrum_algebraMap_subset (A := H →L[ℂ] H) (c : ℂ) hz)]
+
+end VonNeumannAlgebra.NormalState
 
 namespace Submodule
 
@@ -299,20 +308,28 @@ variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Complete
 /-- On `EuclideanSpace ℂ ι`, the coordinate rank-one projection onto `span {eᵢ}` assigns
 probability `(Fintype.card ι)⁻¹` to `{1}` in the maximally mixed normal state. -/
 theorem normalOutcomeLaw_starProjection_span_single_maximallyMixed
-    {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι] (i : ι) :
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) :
+    letI : Nonempty ι := ⟨i⟩
     (Submodule.span ℂ {EuclideanSpace.single i (1 : ℂ)}).starProjection.normalOutcomeLaw
       isStarProjection_starProjection.isSelfAdjoint
       (VonNeumannAlgebra.NormalState.maximallyMixed ⊤) {1} = (Fintype.card ι : ℝ≥0∞)⁻¹ := by
+  let : Nonempty ι := ⟨i⟩
   rw [Submodule.normalOutcomeLaw_starProjection_maximallyMixed,
     finrank_span_singleton (EuclideanSpace.orthonormal_single.ne_zero i), Nat.cast_one, one_div]
 
+end TauCeti
+
 /-- On `ℂ²`, the coordinate rank-one projection onto `span {eᵢ}` assigns probability `1 / 2` to
 `{1}` in the maximally mixed normal state. -/
-theorem normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed (i : Fin 2) :
+theorem Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed (i : Fin 2) :
     (Submodule.span ℂ {EuclideanSpace.single i (1 : ℂ)}).starProjection.normalOutcomeLaw
       isStarProjection_starProjection.isSelfAdjoint
       (VonNeumannAlgebra.NormalState.maximallyMixed ⊤) {1} = 1 / 2 := by
-  simpa [one_div] using normalOutcomeLaw_starProjection_span_single_maximallyMixed i
+  simpa [one_div] using TauCeti.normalOutcomeLaw_starProjection_span_single_maximallyMixed i
+
+namespace TauCeti
+
+variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- On `ℂ²`, there exist an orthogonal projection `Q` and a normal state `ω` for which the
 probability of `{1}` is not in `{0, 1}`, obtained from the coordinate projection and
@@ -325,7 +342,7 @@ theorem exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one :
     isStarProjection_starProjection.isSelfAdjoint,
     VonNeumannAlgebra.NormalState.maximallyMixed ⊤,
     isStarProjection_starProjection, ?_⟩
-  rw [normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed 0]
+  rw [Fin.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed 0]
   simp only [mem_insert_iff, mem_singleton_iff, not_or]
   exact ⟨fun h ↦ by have := congrArg ENNReal.toReal h; norm_num at this,
     fun h ↦ by have := congrArg ENNReal.toReal h; norm_num at this⟩
@@ -352,7 +369,7 @@ theorem exists_two_smul_one_not_isStarProjection_and_normalOutcomeLaw_mem_zero_o
     norm_num at h01
   · intro ω E hE
     have hlaw : ((2 : ℂ) • (1 : H →L[ℂ] H)).normalOutcomeLaw hQ ω = Measure.dirac (2 : ℝ) :=
-      ContinuousLinearMap.normalOutcomeLaw_smul_one 2 ω
+      ω.normalOutcomeLaw_smul_one 2
     rw [hlaw, Measure.dirac_apply' _ hE]
     by_cases h2 : (2 : ℝ) ∈ E <;> simp [h2]
 

@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Module.PositiveLinearMap
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.VonNeumannAlgebra.NormalFunctional
 import TauCeti.Algebra.Order.Module.PositiveLinearMap
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Matrix
@@ -111,40 +109,37 @@ theorem map_im_eq_zero (ω : M.NormalState) {x : M.toStarSubalgebra} (hx : 0 ≤
     (ω x).im = 0 :=
   (Complex.nonneg_iff.1 (ω.toPositiveLinearMap.map_nonneg hx)).2.symm
 
+private noncomputable def vectorMap (M : VonNeumannAlgebra H) (ξ : H) :
+    M.toStarSubalgebra →ₚ[ℂ] ℂ :=
+  (ContinuousLinearMap.innerPositiveLinearMap ℂ ξ).comp
+    (PositiveLinearMap.ofClass (R := ℂ) M.toStarSubalgebra.subtype)
+
+private theorem vectorMap_apply (M : VonNeumannAlgebra H) (ξ : H)
+    (x : M.toStarSubalgebra) :
+    vectorMap M ξ x = ⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ := by
+  simp only [vectorMap, PositiveLinearMap.comp_apply, PositiveLinearMap.coe_toLinearMap,
+    PositiveLinearMap.coe_ofClass, StarSubalgebra.subtype_apply,
+    ContinuousLinearMap.innerPositiveLinearMap_apply]
+
 /-- The vector normal state `x ↦ ⟪ξ, x ξ⟫_ℂ` associated with a unit vector `ξ`. -/
 noncomputable def ofUnitVector (M : VonNeumannAlgebra H) (ξ : H) (hξ : ‖ξ‖ = 1) :
     M.NormalState where
-  toPositiveLinearMap :=
-    (ContinuousLinearMap.innerPositiveLinearMap ℂ ξ).comp
-      (PositiveLinearMap.ofClass (R := ℂ) M.toStarSubalgebra.subtype)
+  toPositiveLinearMap := vectorMap M ξ
   map_one' := by
-    rw [PositiveLinearMap.comp_apply, PositiveLinearMap.coe_toLinearMap,
-      PositiveLinearMap.coe_toLinearMap, PositiveLinearMap.coe_ofClass,
-      StarSubalgebra.subtype_apply, OneMemClass.coe_one,
-      ContinuousLinearMap.innerPositiveLinearMap_one, hξ]
-    norm_num
+    rw [vectorMap_apply]
+    simp [inner_self_eq_norm_sq_to_K, hξ]
   isNormal := by
-    have hlin :
-        ((ContinuousLinearMap.innerPositiveLinearMap ℂ ξ).comp
-          (PositiveLinearMap.ofClass (R := ℂ) M.toStarSubalgebra.subtype)).toLinearMap =
-          M.innerLinearMap ξ ξ := by
+    have hlin : (vectorMap M ξ).toLinearMap = M.innerLinearMap ξ ξ := by
       ext x
-      rw [PositiveLinearMap.coe_toLinearMap, PositiveLinearMap.comp_apply,
-        PositiveLinearMap.coe_toLinearMap, PositiveLinearMap.coe_toLinearMap,
-        PositiveLinearMap.coe_ofClass, StarSubalgebra.subtype_apply,
-        ContinuousLinearMap.innerPositiveLinearMap_apply, innerLinearMap_apply]
+      rw [PositiveLinearMap.coe_toLinearMap, vectorMap_apply, innerLinearMap_apply]
     rw [hlin]
     exact M.isNormalFunctional_innerLinearMap ξ ξ
 
 @[simp]
 theorem ofUnitVector_apply (M : VonNeumannAlgebra H) (ξ : H) (hξ : ‖ξ‖ = 1)
     (x : M.toStarSubalgebra) :
-    ofUnitVector M ξ hξ x = ⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ := by
-  rw [← toPositiveLinearMap_apply]
-  dsimp only [ofUnitVector]
-  rw [PositiveLinearMap.comp_apply, PositiveLinearMap.coe_toLinearMap,
-    PositiveLinearMap.coe_toLinearMap, PositiveLinearMap.coe_ofClass,
-    StarSubalgebra.subtype_apply, ContinuousLinearMap.innerPositiveLinearMap_apply]
+    ofUnitVector M ξ hξ x = ⟪ξ, (x : H →L[ℂ] H) ξ⟫_ℂ :=
+  vectorMap_apply M ξ x
 
 private noncomputable def maximallyMixedMap {ι : Type*} [Fintype ι] [DecidableEq ι]
     (M : VonNeumannAlgebra (EuclideanSpace ℂ ι)) :
