@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Order.Filter.Cofinite.Lift
 public import Mathlib.Topology.Separation.Basic
+import TauCeti.Order.Filter.Cofinite.Basic
 
 /-!
 # Lifting a convergent family along a map
@@ -97,15 +98,11 @@ theorem exists_lift_tendsto_cofinite_nhds_of_map_eq {m₀ : M} {n₀ : N} [T1Spa
   obtain ⟨f, hf, hf₀⟩ := exists_lift_tendsto_cofinite_nhds φ hmap.ge
     (fun α : {α | g α ≠ n₀} ↦ g α) (fun α ↦ hrange α)
     (hg.comp Subtype.val_injective.tendsto_cofinite)
-  refine ⟨fun α ↦ if h : g α ≠ n₀ then f ⟨α, h⟩ else m₀, fun α ↦ ?_, fun U hU ↦ ?_⟩
-  · by_cases h : g α = n₀ <;> simp [h, hf, hφ]
-  · -- The exceptional indices all lie in the countable set, where `f` tends to `m₀`.
-    refine Filter.mem_map.mpr (Filter.mem_cofinite.mpr
-      (((Filter.eventually_cofinite.mp (hf₀.eventually_mem hU)).image Subtype.val).subset
-        fun α hα ↦ ?_))
-    by_cases h : g α = n₀
-    · simp [h, mem_of_mem_nhds hU] at hα
-    · exact ⟨⟨α, h⟩, fun hU' ↦ hα (by simpa [h] using hU'), rfl⟩
+  refine ⟨Function.extend Subtype.val f fun _ ↦ m₀, fun α ↦ ?_,
+    hf₀.extend_cofinite _ (pure_le_nhds m₀)⟩
+  by_cases h : g α = n₀
+  · rw [Function.extend_apply' _ _ _ fun ⟨β, hβ⟩ ↦ β.property (hβ ▸ h), hφ, h]
+  · exact (congrArg φ (Subtype.val_injective.extend_apply f _ ⟨α, h⟩)).trans (hf ⟨α, h⟩)
 
 end
 

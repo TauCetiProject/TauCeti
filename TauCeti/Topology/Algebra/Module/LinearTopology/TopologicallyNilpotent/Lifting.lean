@@ -9,9 +9,10 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.TopologicallyN
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Tate.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
-import TauCeti.Topology.Algebra.Module.LinearTopology.EquicontinuousSum
 import TauCeti.Topology.Algebra.Module.LinearTopology.Tate.Lifting
 import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.EquicontinuousSum
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # Equivariant maps out of Tate modules with a topologically nilpotent endomorphism
@@ -22,9 +23,11 @@ inverse. The main case is that of topologically nilpotent automorphisms. We show
 `S φ - φ T = ψ` has a solution `φ : M → N` for every continuous linear map `ψ : M → N`. It follows
 that a continuous linear map `M → N'` commuting with automorphisms lifts along an equivariant open
 surjection `N → N'` to a map commuting with the automorphisms, if `N` is first countable and `N'` is
-Hausdorff: some lift exists because Tate modules are projective, and solving the equation corrects
-it. In other words,
-`M` is projective among modules with a topologically nilpotent automorphism too.
+Hausdorff: some lift exists by the lifting property of Tate modules, and solving the equation
+corrects it. So `M` with its automorphism is projective with respect to the equivariant open
+continuous surjections `N → N'` of this kind, where `N` is complete, Hausdorff, first countable and
+linearly topologized, its automorphism is topologically nilpotent, and `N'` is Hausdorff. Nothing is
+claimed about other epimorphisms.
 
 To solve the equation, write the identity of `M` as `a + b`, where `a` takes values in a lattice and
 `b` has open kernel. The powers of `S` contract the image of a lattice under `ψ`, and the powers of
@@ -36,9 +39,11 @@ converge, and `S φ - φ T = ψ b + ψ a = ψ` since both telescope.
 
 ## Main results
 
-* `TauCeti.IsTate.exists_apply_sub_apply_eq`: the equation `S φ - φ T = ψ` is solvable, with values
-  in any closed invariant submodule which contains those of `ψ`.
-* `TauCeti.IsTate.exists_comp_eq_of_semiconj`: equivariant lifts of equivariant maps.
+* `ContinuousLinearMap.IsTopologicallyNilpotent.exists_apply_sub_apply_eq`: the equation
+  `S φ - φ T = ψ` is solvable, with values in any closed invariant submodule which contains those of
+  `ψ`.
+* `ContinuousLinearMap.IsTopologicallyNilpotent.exists_comp_eq_of_semiconj`: equivariant lifts of
+  equivariant maps.
 
 ## References
 
@@ -48,9 +53,9 @@ converge, and `S φ - φ T = ψ b + ψ a = ψ` since both telescope.
 
 public section
 
-open ContinuousLinearMap Filter Topology
+open ContinuousLinearMap Filter Topology TauCeti
 
-namespace TauCeti.IsTate
+namespace ContinuousLinearMap.IsTopologicallyNilpotent
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [TopologicalSpace M]
   [IsTate R M] [AddCommGroup N] [Module R N] [UniformSpace N] [IsUniformAddGroup N]
@@ -63,25 +68,15 @@ private theorem exists_hasSum_pow_apply_pow_succ (T' : M →L[R] M) (hS : S.IsTo
     (hK : ∀ V : Submodule R N, IsOpen (V : Set N) → (K.map V.mkQ).FG) (hg : ∀ m, g m ∈ K) :
     ∃ φ : M →L[R] N, ∀ m, HasSum (fun n : ℕ ↦ (S ^ n) (g ((T' ^ (n + 1)) m))) (φ m) := by
   have := IsTate.isTopologicalAddGroup R M
-  have hU (U : Submodule R N) (hU : IsOpen (U : Set N)) :
-      ∀ᶠ n : ℕ in atTop, ∀ m, (S ^ n) (g m) ∈ U := by
-    filter_upwards [hS.eventually_map_pow_le hK hU] with n hn m
-    exact hn (Submodule.mem_map_of_mem (hg m))
-  refine exists_continuousLinearMap_hasSum_of_tendsto_cofinite
-    (fun n : ℕ ↦ (S ^ n) ∘L g ∘L (T' ^ (n + 1))) (fun m ↦ ?_) fun V hV ↦ ?_
-  · rw [Nat.cofinite_eq_atTop]
-    refine (IsLinearTopology.hasBasis_open_submodule R).tendsto_right_iff.mpr fun U hU' ↦ ?_
-    filter_upwards [hU U hU'] with n hn using hn _
-  · obtain ⟨U, hU', hUV⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.mp hV
-    obtain ⟨n₀, hn₀⟩ := eventually_atTop.mp (hU U hU')
-    -- The terms with `n < n₀` are finitely many continuous maps.
-    have hfin : ∀ᶠ m in 𝓝 (0 : M), ∀ n ∈ Finset.range n₀, ((S ^ n) ∘L g ∘L (T' ^ (n + 1))) m ∈ U :=
-      (Finset.eventually_all _).mpr fun n _ ↦
-        (ContinuousLinearMap.continuous _).tendsto' 0 0 (map_zero _) (hU'.mem_nhds U.zero_mem)
-    filter_upwards [hfin] with m hm n
-    obtain hn | hn := lt_or_ge n n₀
-    · exact hUV (hm n (Finset.mem_range.mpr hn))
-    · exact hUV (hn₀ n hn _)
+  have := IsLinearTopology.nonarchimedeanAddGroup R (M := N)
+  have := IsLinearTopology.continuousConstSMul R N
+  -- The terms tend to zero uniformly on `M`.
+  refine exists_continuousLinearMap_hasSum_of_tendsto_cofinite_prod_top
+    (fun n : ℕ ↦ (S ^ n) ∘L g ∘L (T' ^ (n + 1)))
+    ((IsLinearTopology.hasBasis_open_submodule R).tendsto_right_iff.mpr fun U hU ↦ ?_)
+  rw [Nat.cofinite_eq_atTop]
+  filter_upwards [(hS.eventually_map_pow_le hK hU).prod_inl ⊤] with p hp
+  exact hp (Submodule.mem_map_of_mem (hg _))
 
 /-- The series `∑ S'ⁿ⁺¹ g Tⁿ` converges to a continuous linear map if `T` is topologically nilpotent
 and the kernel of `g` is open. -/
@@ -89,6 +84,8 @@ private theorem exists_hasSum_pow_succ_apply_pow (S' : N →L[R] N) (hT : T.IsTo
     {g : M →L[R] N} (hg : IsOpen (g.ker : Set M)) :
     ∃ φ : M →L[R] N, ∀ m, HasSum (fun n : ℕ ↦ (S' ^ (n + 1)) (g ((T ^ n) m))) (φ m) := by
   have := IsTate.isTopologicalAddGroup R M
+  have := IsLinearTopology.nonarchimedeanAddGroup R (M := N)
+  have := IsLinearTopology.continuousConstSMul R N
   have h0 {n : ℕ} {m : M} (h : (T ^ n) m ∈ g.ker) : ((S' ^ (n + 1)) ∘L g ∘L (T ^ n)) m = 0 := by
     have : g ((T ^ n) m) = 0 := by simpa using h
     simp [this]
@@ -156,10 +153,10 @@ theorem exists_comp_eq_of_semiconj [(𝓝 (0 : N)).IsCountablyGenerated] {N' : T
     (hs : Function.Surjective π) (hπS : Function.Semiconj π S S₀) {f : M →L[R] N'}
     (hf : Function.Semiconj f T S₀) :
     ∃ g : M →L[R] N, π ∘L g = f ∧ Function.Semiconj g T S := by
-  obtain ⟨g, rfl⟩ := IsTate.exists_comp_eq hπ hs f
+  obtain ⟨g, rfl⟩ := hπ.exists_comp_eq_of_isTate hs f
   have hSS (x : N) : S (S' x) = x := by simpa using congr($hS' x)
   -- The error `S g - g T` takes values in the kernel of `π`.
-  obtain ⟨φ, hφ, hφπ⟩ := exists_apply_sub_apply_eq hT hT' hS hS' (K := π.ker) π.isClosed_ker
+  obtain ⟨φ, hφ, hφπ⟩ := hT.exists_apply_sub_apply_eq hT' hS hS' (K := π.ker) π.isClosed_ker
     (fun x hx ↦ by simp_all [hπS.eq])
     (fun x hx ↦ hS₀ (by simpa [← hπS.eq, hSS] using hx)) (ψ := S ∘L g - g ∘L T) fun m ↦ by
       simpa [hπS.eq, sub_eq_zero] using (hf.eq m).symm
@@ -170,4 +167,4 @@ theorem exists_comp_eq_of_semiconj [(𝓝 (0 : N)).IsCountablyGenerated] {N' : T
     simp only [sub_apply, comp_apply, map_sub] at this ⊢
     grind
 
-end TauCeti.IsTate
+end ContinuousLinearMap.IsTopologicallyNilpotent

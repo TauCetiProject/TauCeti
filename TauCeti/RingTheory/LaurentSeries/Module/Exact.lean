@@ -107,7 +107,8 @@ theorem powerSeriesLatticeMap_surjective (hf : Function.Surjective f) (a : ℤ) 
   fun y ↦ (mem_range_powerSeriesLatticeMap_iff a y).mpr fun _ ↦ hf _
 
 /-- A coefficientwise surjection induces an open map for the lattice topologies. -/
-theorem isOpenMap_hahnModuleMap (hf : Function.Surjective f) : IsOpenMap f.hahnModuleMap := by
+theorem isOpenMap_hahnModuleMap (f : U →ₗ[R] V) (hf : Function.Surjective f) :
+    IsOpenMap f.hahnModuleMap := by
   refine IsTopologicalAddGroup.isOpenMap_iff_nhds_zero.mpr
     ((hasBasis_nhds_zero_lattice R U).map _ |>.ge_iff.mpr fun a _ ↦ ?_)
   refine Filter.mem_of_superset (lattice_mem_nhds_zero R _ a) fun y hy ↦ ?_

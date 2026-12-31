@@ -165,7 +165,7 @@ theorem isLaurentModuleTopology {R V : Type*} [CommRing R] [AddCommGroup V] [Mod
   let f : HahnModule ℤ R (Fin n → R) →ₗ[R⸨X⸩] HahnModule ℤ R V :=
     { u.hahnModuleMap.toLinearMap with map_smul' := u.hahnModuleMap_smul }
   exact (Pi.basisFun R (Fin n)).isLaurentModuleTopology_hahnModule.of_isQuotientMap (f := f)
-    ((LinearMap.isOpenMap_hahnModuleMap hu).isQuotientMap u.hahnModuleMap.continuous
+    ((u.isOpenMap_hahnModuleMap hu).isQuotientMap u.hahnModuleMap.continuous
       (LinearMap.hahnModuleMap_surjective hu))
 
 variable (K V : Type*) [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]

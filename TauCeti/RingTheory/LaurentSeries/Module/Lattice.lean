@@ -8,6 +8,9 @@ module
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.PowerSeries.PiTopology
+import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.Topology.Algebra.OpenMapping.Complete
 
 /-!
 # Power-series lattices in module-valued Laurent series
@@ -28,6 +31,12 @@ For the topology in which the lattices form a basis of neighbourhoods of zero, `
 (`HahnModule.isOpenEmbedding_of_coe_powerSeries`). So every continuous action of `R⸨X⸩`
 restricts to a continuous action of `R⟦X⟧` (`Continuous.continuousSMul_compHom_ofPowerSeries`),
 and each Laurent series acts continuously (`Continuous.continuousConstSMul_laurentSeries`).
+A continuous `R⸨X⸩`-linear map out of `HahnModule ℤ R V` to a Hausdorff module is open as soon as
+the closure of the image of one lattice is a neighbourhood of zero
+(`LinearMap.isOpenMap_of_closure_image_lattice_mem_nhds`).
+A continuous `R`-linear map to a Hausdorff module which commutes with multiplication by `X` is
+`R⸨X⸩`-linear, if in both modules `f • m` is continuous in the Laurent series `f` for every `m`
+(`ContinuousLinearMap.map_laurentSeries_smul`).
 -/
 
 public section
@@ -437,6 +446,55 @@ theorem _root_.Continuous.continuousConstSMul_laurentSeries {M : Type*} [Topolog
     ContinuousConstSMul R⸨X⸩ M :=
   ⟨fun f ↦ (hc.comp (.prodMk_right (of R f))).congr fun _ ↦ by simp⟩
 
+/-- **An open mapping criterion for module-valued Laurent series.** A continuous `R⸨X⸩`-linear map
+from `V((t))` to a Hausdorff topological group on which each Laurent series acts continuously is
+open if the closure of the image of a single lattice is a neighbourhood of zero. -/
+theorem _root_.LinearMap.isOpenMap_of_closure_image_lattice_mem_nhds {V M : Type*} [AddCommGroup V]
+    [Module R V] [AddCommGroup M] [Module R⸨X⸩ M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+    [T2Space M] [ContinuousConstSMul R⸨X⸩ M] (p : HahnModule ℤ R V →ₗ[R⸨X⸩] M) (hp : Continuous p)
+    {b : ℤ} (h : closure (p '' lattice R V b) ∈ 𝓝 0) : IsOpenMap p := by
+  refine TauCeti.isOpenMap_of_closure_image_mem_nhds p hp.continuousAt fun W hW ↦ ?_
+  obtain ⟨a, -, ha⟩ := (hasBasis_nhds_zero_lattice R V).mem_iff.mp hW
+  -- Multiplication by `Xᵃ⁻ᵇ` moves the given neighbourhood into the closure of `p (tᵃ V⟦t⟧)`.
+  let u : R⸨X⸩ˣ := TauCeti.LaurentSeries.unitX ^ (a - b)
+  have hu : u • closure (p '' lattice R V b) ∈ 𝓝 0 := by simpa using smul_mem_nhds_smul u h
+  refine mem_of_superset hu ?_
+  rintro _ ⟨x, hx, rfl⟩
+  refine map_mem_closure (continuous_const_smul u) hx ?_
+  rintro _ ⟨y, hy, rfl⟩
+  refine ⟨(HahnSeries.single (a - b) 1 : R⸨X⸩) • y, ha ?_, by simp [u]⟩
+  simpa using (single_smul_mem_lattice_iff (a - b) b y).mpr hy
+
 end Topology
 
 end HahnModule
+
+/-- A continuous `R`-linear map to a Hausdorff module which commutes with multiplication by `X` is
+`R⸨X⸩`-linear, if the actions of `R⸨X⸩` on the two modules are continuous in the Laurent series. -/
+theorem ContinuousLinearMap.map_laurentSeries_smul {R M N : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [Module R⸨X⸩ M] [IsScalarTower R R⸨X⸩ M] [TopologicalSpace M] [AddCommGroup N]
+    [Module R N] [Module R⸨X⸩ N] [IsScalarTower R R⸨X⸩ N] [TopologicalSpace N] [T2Space N]
+    (g : M →L[R] N)
+    (hM : ∀ m : M, Continuous fun f : HahnModule ℤ R R ↦ (HahnModule.of R).symm f • m)
+    (hN : ∀ x : N, Continuous fun f : HahnModule ℤ R R ↦ (HahnModule.of R).symm f • x)
+    (hg : ∀ m, g ((HahnSeries.single 1 1 : R⸨X⸩) • m) = (HahnSeries.single 1 1 : R⸨X⸩) • g m)
+    (f : R⸨X⸩) (m : M) : g (f • m) = f • g m := by
+  -- Both sides are continuous in `f`, so it suffices to treat the monomials.
+  let u : R⸨X⸩ˣ := TauCeti.LaurentSeries.unitX
+  have hu (m : M) : g (u • m) = u • g m := by simpa [u, Units.smul_def] using hg m
+  let φ : HahnModule ℤ R R →L[R] N :=
+    { toLinearMap := g.toLinearMap ∘ₗ (LinearMap.toSpanSingleton R⸨X⸩ M m).restrictScalars R ∘ₗ
+        (HahnModule.ofLinearEquiv R).symm.toLinearMap
+      cont := (g.continuous.comp (hM m)).congr fun x ↦ by simp }
+  let ψ : HahnModule ℤ R R →L[R] N :=
+    { toLinearMap := (LinearMap.toSpanSingleton R⸨X⸩ N (g m)).restrictScalars R ∘ₗ
+        (HahnModule.ofLinearEquiv R).symm.toLinearMap
+      cont := (hN (g m)).congr fun x ↦ by simp }
+  suffices φ = ψ by simpa [φ, ψ] using congr($this (HahnModule.of R f))
+  refine TauCeti.HahnModule.continuousLinearMap_ext_single fun n a ↦ ?_
+  have ha : (HahnSeries.single n a : R⸨X⸩) = a • ((u ^ n : R⸨X⸩ˣ) : R⸨X⸩) := by
+    ext k
+    simp [u, HahnSeries.coeff_single]
+  have := TauCeti.apply_zpow_smul hu n m
+  simp only [Units.smul_def] at this
+  simp [φ, ψ, ha, this]

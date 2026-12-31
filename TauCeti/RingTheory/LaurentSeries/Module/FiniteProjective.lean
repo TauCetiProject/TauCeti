@@ -15,7 +15,6 @@ import TauCeti.RingTheory.LaurentSeries.ModuleTopology
 import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.Lifting
 import TauCeti.Topology.Algebra.Module.LinearTopology.TopologicallyNilpotent.Tate
-import TauCeti.Topology.Algebra.OpenMapping.Complete
 import TauCeti.Topology.Algebra.OpenMapping.Converse
 
 /-!
@@ -33,7 +32,7 @@ between such modules which commutes with the automorphisms is `R⸨X⸩`-linear,
 ## Main results
 
 * `TauCeti.IsLaurentModuleTopology.isTate`: finite projective `R⸨X⸩`-modules are Tate modules.
-* `TauCeti.IsTate.finite_and_projective_and_isLaurentModuleTopology`: a Tate module with a
+* `Continuous.finite_and_projective_and_isLaurentModuleTopology`: a Tate module with a
   continuous action of `R⸨X⸩` is a finite projective `R⸨X⸩`-module with the standard topology.
 * `TauCeti.isTate_and_continuous_laurentSeries_smul_iff`: the two previous results together.
 * `TauCeti.IsTate.isTopologicallyNilpotent_and_isUnit_iff_existsUnique_finite_projective`: the same
@@ -70,38 +69,6 @@ theorem IsLaurentModuleTopology.isTate [Module.Finite R⸨X⸩ M] [Module.Projec
     ⟨(p ∘ₗ e.toLinearMap).restrictScalars R, hr⟩ ?_
   ext m
   simpa using LinearMap.congr_fun hs m
-
-omit [IsScalarTower R R⸨X⸩ M] in
-/-- A continuous linear map `p : V((t)) → M` is open and surjective if the closure of `p (V⟦t⟧)`
-contains an open submodule. -/
-private theorem isOpenMap_and_surjective_of_subset_closure [IsTopologicalAddGroup M] [T2Space M]
-    (h : Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2)
-    {V : Type*} [AddCommGroup V] [Module R V] {p : HahnModule ℤ R V →ₗ[R⸨X⸩] M} (hp : Continuous p)
-    {L : Submodule R M} (hL : IsOpen (L : Set M))
-    (hLp : (L : Set M) ⊆ closure (p '' HahnModule.lattice R V 0)) :
-    IsOpenMap p ∧ Function.Surjective p := by
-  have := h.continuousConstSMul_laurentSeries
-  have hopen : IsOpenMap p := by
-    refine isOpenMap_of_closure_image_mem_nhds p hp.continuousAt fun W hW ↦ ?_
-    obtain ⟨a, -, ha⟩ := (HahnModule.hasBasis_nhds_zero_lattice R V).mem_iff.mp hW
-    -- The open set `Xᵃ L` is contained in the closure of `p (tᵃ V⟦t⟧)`.
-    let u : R⸨X⸩ˣ := LaurentSeries.unitX ^ a
-    refine mem_of_superset ((isOpenMap_smul u _ hL).mem_nhds ⟨0, L.zero_mem, smul_zero u⟩) ?_
-    rintro _ ⟨x, hx, rfl⟩
-    refine map_mem_closure (continuous_const_smul u) (hLp hx) ?_
-    rintro _ ⟨y, hy, rfl⟩
-    refine ⟨(HahnSeries.single a 1 : R⸨X⸩) • y, ha ?_, by simp [u, Units.smul_def]⟩
-    simpa using (HahnModule.single_smul_mem_lattice_iff a 0 y).mpr hy
-  let _ := LaurentSeries.latticeTopology R
-  have := LaurentSeries.continuousSMul_latticeTopology_iff.mpr h
-  -- The units `Xⁿ` tend to zero, so open linear maps are surjective.
-  have : HasZeroSequenceOfUnits R⸨X⸩ := by
-    refine ⟨fun n ↦ LaurentSeries.unitX ^ (n : ℤ),
-      (LaurentSeries.hasBasis_nhds_zero_latticeTopology R).tendsto_right_iff.mpr fun a _ ↦ ?_⟩
-    filter_upwards [eventually_ge_atTop a.toNat] with n hn
-    rw [LaurentSeries.val_unitX_zpow]
-    exact LaurentSeries.single_mem_lattice (by omega) 1
-  exact ⟨hopen, p.surjective_of_isOpenMap hopen⟩
 
 /-- A Tate module with a continuous action of `R⸨X⸩` is a quotient of `Rⁿ⸨X⸩` by an open linear
 map, for some `n`. -/
@@ -144,9 +111,14 @@ private theorem IsTate.exists_isOpenMap_surjective [IsTate R M]
     refine le_trans ?_ (sup_le_sup_right hvP _)
     rw [sup_comm, ← Submodule.comap_map_mkQ, Submodule.map_span, ← Set.range_comp, hs]
     exact Submodule.le_comap_map _ _
-  exact ⟨n, p, hp, isOpenMap_and_surjective_of_subset_closure h hp hL.isOpen <|
-    (h.isTopologicallyNilpotent_laurentSeries_smul hTX).subset_closure_of_le_sup_map
-      (fun V hV ↦ hL.fg_map_mkQ hV) hP hLP⟩
+  have hpo := p.isOpenMap_of_closure_image_lattice_mem_nhds hp <|
+    mem_of_superset (hL.isOpen.mem_nhds L.zero_mem) <|
+      (h.isTopologicallyNilpotent_laurentSeries_smul hTX).subset_closure_of_le_sup_map
+        (fun V hV ↦ hL.fg_map_mkQ hV) hP hLP
+  let _ := LaurentSeries.latticeTopology R
+  have := LaurentSeries.continuousSMul_latticeTopology_iff.mpr h
+  have := LaurentSeries.hasZeroSequenceOfUnits_latticeTopology R
+  exact ⟨n, p, hp, hpo, p.surjective_of_isOpenMap hpo⟩
 
 /-- An open surjective linear map from `V((t))` to a Tate module with a continuous action of `R⸨X⸩`
 has a linear section. -/
@@ -166,8 +138,8 @@ private theorem IsTate.exists_comp_eq_id [IsTate R M]
   let π : HahnModule ℤ R V →L[R] M := ⟨p.restrictScalars R, hp⟩
   have hπ (x : HahnModule ℤ R V) : π x = p x := rfl
   -- So the identity of `M` lifts to a continuous section of `p` which commutes with `X`.
-  obtain ⟨g, hg, hgX⟩ := exists_comp_eq_of_semiconj
-    (h.isTopologicallyNilpotent_laurentSeries_smul hTX) hT'
+  have hT := h.isTopologicallyNilpotent_laurentSeries_smul hTX
+  obtain ⟨g, hg, hgX⟩ := hT.exists_comp_eq_of_semiconj hT'
     HahnModule.isTopologicallyNilpotent_smulCLM_single_one hS' (S₀ := T.toLinearMap)
     (Function.LeftInverse.injective hTT) (π := π) hpo hps (fun x ↦ by simp [hπ, T])
     (f := .id R M) .id_left
@@ -186,11 +158,11 @@ private theorem IsTate.exists_comp_eq_id [IsTate R M]
 
 /-- A Tate module with a continuous action of `R⸨X⸩` is a finite projective module over `R⸨X⸩`,
 and its topology is the standard one. -/
-theorem IsTate.finite_and_projective_and_isLaurentModuleTopology [IsTate R M]
+theorem _root_.Continuous.finite_and_projective_and_isLaurentModuleTopology [IsTate R M]
     (h : Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2) :
     Module.Finite R⸨X⸩ M ∧ Module.Projective R⸨X⸩ M ∧ IsLaurentModuleTopology R M := by
-  obtain ⟨n, p, hp, hpo, hps⟩ := exists_isOpenMap_surjective h
-  obtain ⟨s, hs⟩ := exists_comp_eq_id h hp hpo hps
+  obtain ⟨n, p, hp, hpo, hps⟩ := IsTate.exists_isOpenMap_surjective h
+  obtain ⟨s, hs⟩ := IsTate.exists_comp_eq_id h hp hpo hps
   let e := (Pi.basisFun R (Fin n)).laurentSeriesEquiv
   have : Module.Finite R⸨X⸩ (HahnModule ℤ R (Fin n → R)) := .equiv e.symm
   have : Module.Projective R⸨X⸩ (HahnModule ℤ R (Fin n → R)) := .of_equiv e.symm
@@ -204,7 +176,7 @@ theorem isTate_and_continuous_laurentSeries_smul_iff :
     (IsTate R M ∧
       Continuous fun p : HahnModule ℤ R R × M ↦ (HahnModule.of R).symm p.1 • p.2) ↔
       Module.Finite R⸨X⸩ M ∧ Module.Projective R⸨X⸩ M ∧ IsLaurentModuleTopology R M :=
-  ⟨fun ⟨_, h⟩ ↦ IsTate.finite_and_projective_and_isLaurentModuleTopology h,
+  ⟨fun ⟨_, h⟩ ↦ h.finite_and_projective_and_isLaurentModuleTopology,
     fun ⟨_, _, h⟩ ↦ ⟨h.isTate, h.continuous_smul⟩⟩
 
 omit [Module R⸨X⸩ M] [IsScalarTower R R⸨X⸩ M] in

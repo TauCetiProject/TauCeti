@@ -23,7 +23,7 @@ lifted along `π`.
 
 ## Main results
 
-* `TauCeti.IsTate.exists_comp_eq`: continuous linear maps out of Tate modules lift.
+* `IsOpenMap.exists_comp_eq_of_isTate`: continuous linear maps out of Tate modules lift.
 
 ## References
 
@@ -44,8 +44,8 @@ variable {R M N N' : Type*} [CommRing R] [AddCommGroup N] [Module R N] [UniformS
 /-- **Tate modules are projective.** Let `π : N → N'` be a surjective open continuous linear map of
 Hausdorff topological modules, where `N` is complete, first countable and linearly topologized. Then
 every continuous linear map from a Tate module to `N'` lifts to a continuous linear map to `N`. -/
-theorem IsTate.exists_comp_eq [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTate R M]
-    {π : N →L[R] N'} (hπ : IsOpenMap π) (hs : Function.Surjective π) (f : M →L[R] N') :
+theorem _root_.IsOpenMap.exists_comp_eq_of_isTate [AddCommGroup M] [Module R M] [TopologicalSpace M]
+    [IsTate R M] {π : N →L[R] N'} (hπ : IsOpenMap π) (hs : Function.Surjective π) (f : M →L[R] N') :
     ∃ g : M →L[R] N, π ∘L g = f := by
   obtain ⟨I, J, _, _, i, r, h⟩ := IsTate.exists_free_retract R M
   obtain ⟨g₁, hg₁⟩ := Module.projective_lifting_property π.toLinearMap
