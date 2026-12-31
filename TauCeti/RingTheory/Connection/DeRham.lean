@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.Basic
 public import TauCeti.RingTheory.Derivation.ExtDeriv
+public import TauCeti.RingTheory.TensorProduct.MulRight
 
 import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.LinearAlgebra.ExteriorAlgebra.ModuleValued
@@ -63,6 +64,10 @@ forms.
 
 * `TauCeti.ModuleConnection.extDeriv_mulRight`: the graded Leibniz rule for `d∇`.
 * `TauCeti.ModuleConnection.extDeriv_extDeriv_tmul`: `d∇ (d∇ (m ⊗ ξ)) = K m ∧ ξ`.
+* `TauCeti.ModuleConnection.extDeriv_extDeriv`: the same for all `M`-valued forms, `d∇ (d∇ x)` being
+  the wedge product `LinearMap.extendMulRight K x` of `K` with `x`.
+* `TauCeti.ModuleConnection.extDeriv_addLinearMap`: `d∇` for the twist of a connection by an
+  `End M`-valued one-form.
 * `TauCeti.ModuleConnection.extDeriv_comp_extDeriv_eq_zero_iff`: `d∇` squares to zero if and
   only if the connection is integrable.
 * `TauCeti.ModuleConnection.isIntegrable_of_span_eq_top`: a connection whose horizontal sections
@@ -242,6 +247,40 @@ theorem extDeriv_smul (c : ModuleConnection d M) (hD : d.IsExtDeriv D) (a : A)
       LinearMap.smul_apply, LinearMap.id_apply]
   rw [h, extDeriv_mulRight, hD.map_algebraMap_eq_ι, ← h]
 
+/-- The exterior derivative of a connection anticommutes with the grade involution, since it raises
+the exterior degree by one. -/
+theorem extDeriv_involute (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
+    (x : M ⊗[A] ExteriorAlgebra A Ω) :
+    c.extDeriv hD ((involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor M x) =
+      -(involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor M (c.extDeriv hD x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m ξ =>
+    have hξ : D (involute (Q := (0 : QuadraticForm A Ω)) ξ) =
+        -involute (Q := (0 : QuadraticForm A Ω)) (D ξ) := by
+      simpa using ExteriorAlgebra.map_involute_of_map_mem_exteriorPower D 1
+        hD.map_mem_exteriorPower ξ
+    -- The grade involution is multiplicative and is `-1` on the one-form `∇m`.
+    have hm := LinearMap.lTensor_extendMulRight (involute (Q := (0 : QuadraticForm A Ω)))
+      ((ExteriorAlgebra.ι A).lTensor M) (c m ⊗ₜ ξ)
+    simp only [LinearMap.extendMulRight_tmul, LinearMap.comp_apply, LinearMap.lTensor_tmul,
+      ExteriorAlgebra.involute_lTensor_ι_lTensor, map_neg, AlgHom.toLinearMap_apply] at hm
+    simp only [LinearMap.lTensor_tmul, extDeriv_tmul, map_add, hm, AlgHom.toLinearMap_apply, hξ,
+      tmul_neg, neg_add, neg_neg]
+  | add x y hx hy => simp only [map_add, hx, hy, neg_add]
+
+/-- Twisting a connection by an `End M`-valued one-form `θ` adds the wedge product with `θ` to its
+exterior derivative. -/
+theorem extDeriv_addLinearMap (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
+    (θ : M →ₗ[A] M ⊗[A] Ω) (x : M ⊗[A] ExteriorAlgebra A Ω) :
+    (c.addLinearMap θ).extDeriv hD x = c.extDeriv hD x +
+      LinearMap.extendMulRight ((ExteriorAlgebra.ι A).lTensor M ∘ₗ θ) x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m ξ =>
+    simp only [extDeriv_tmul, addLinearMap_apply, map_add, LinearMap.extendMulRight_tmul,
+      LinearMap.comp_apply]
+    abel
+  | add x y hx hy => simp only [map_add, hx, hy]; abel
+
 /-- The *curvature* `K = d∇ ∘ ∇ : M → M ⊗ ⋀Ω` of a connection, which takes values in forms of
 degree two. Unlike `∇` and `d∇`, it is `A`-linear. -/
 def curvature (c : ModuleConnection d M) (hD : d.IsExtDeriv D) :
@@ -275,9 +314,23 @@ theorem extDeriv_extDeriv_tmul (c : ModuleConnection d M) (hD : d.IsExtDeriv D) 
     curvature_apply]
   abel
 
+/-- **The square of the exterior derivative of a connection is the wedge product with its
+curvature**, for every `M`-valued form `x`: `d∇ (d∇ x) = K ∧ x`. -/
+theorem extDeriv_extDeriv (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
+    (x : M ⊗[A] ExteriorAlgebra A Ω) :
+    c.extDeriv hD (c.extDeriv hD x) = LinearMap.extendMulRight (c.curvature hD) x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m ξ => rw [extDeriv_extDeriv_tmul, LinearMap.extendMulRight_tmul]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-- A connection is *integrable* when its curvature vanishes. -/
 def IsIntegrable (c : ModuleConnection d M) (hD : d.IsExtDeriv D) : Prop :=
   c.curvature hD = 0
+
+/-- A connection is integrable exactly when its curvature is zero as a linear map. -/
+theorem isIntegrable_iff_curvature_eq_zero (c : ModuleConnection d M) (hD : d.IsExtDeriv D) :
+    c.IsIntegrable hD ↔ c.curvature hD = 0 :=
+  Iff.rfl
 
 theorem isIntegrable_iff (c : ModuleConnection d M) (hD : d.IsExtDeriv D) :
     c.IsIntegrable hD ↔ ∀ m, c.curvature hD m = 0 := by
@@ -290,11 +343,8 @@ theorem extDeriv_comp_extDeriv_eq_zero_iff (c : ModuleConnection d M) (hD : d.Is
   refine ⟨fun h ↦ LinearMap.ext fun m ↦ ?_, fun h ↦ LinearMap.ext fun x ↦ ?_⟩
   · rw [curvature_eq_extDeriv_extDeriv_tmul_one, ← LinearMap.comp_apply, h, LinearMap.zero_apply,
       LinearMap.zero_apply]
-  · induction x using TensorProduct.inductionOn with
-    | tmul m ξ =>
-      rw [LinearMap.comp_apply, extDeriv_extDeriv_tmul, h, LinearMap.zero_apply, map_zero,
-        LinearMap.zero_apply]
-    | add x y hx hy => simp only [map_add, hx, hy]
+  · rw [LinearMap.comp_apply, extDeriv_extDeriv, h, map_zero, LinearMap.zero_apply,
+      LinearMap.zero_apply]
 
 /-- For an integrable connection the exterior derivative squares to zero. -/
 theorem IsIntegrable.extDeriv_extDeriv {c : ModuleConnection d M} {hD : d.IsExtDeriv D}
@@ -323,11 +373,8 @@ theorem extDeriv_mem_range_lTensor_exteriorPower (c : ModuleConnection d M) (hD 
 theorem curvature_mem_range_lTensor_exteriorPower (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
     (m : M) : c.curvature hD m ∈ LinearMap.range ((⋀[A]^2 Ω).subtype.lTensor M) := by
   rw [curvature_apply]
-  refine extDeriv_mem_range_lTensor_exteriorPower c hD (n := 1) ?_
-  induction c m using TensorProduct.inductionOn with
-  | tmul m ω =>
-    exact ⟨m ⊗ₜ ⟨_, ExteriorAlgebra.ι_mem_exteriorPower_one ω⟩, by simp⟩
-  | add z z' hz hz' => simpa only [map_add] using add_mem hz hz'
+  exact extDeriv_mem_range_lTensor_exteriorPower c hD (n := 1)
+    (ExteriorAlgebra.lTensor_ι_mem_range (c m))
 
 /-- **The filtered de Rham complex**: if `F` is a descending filtration satisfying Griffiths
 transversality, the exterior derivative maps the forms `F (-n) ⊗ ⋀ⁿΩ` of degree `n` into the forms

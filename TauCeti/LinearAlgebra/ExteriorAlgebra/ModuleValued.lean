@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Conjugation
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
+public import TauCeti.RingTheory.TensorProduct.MulRight
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -21,7 +23,12 @@ second factor.
 ## Main results
 
 * `TauCeti.ExteriorAlgebra.involute_lTensor_ι_lTensor`: the grade involution is `-1` on forms of
-  degree one.
+  degree one, and `TauCeti.ExteriorAlgebra.involute_lTensor_of_mem_range`: it is `(-1) ^ n` on
+  forms of degree `n`.
+* `TauCeti.ExteriorAlgebra.lTensor_ι_injective`: the inclusion of the forms of degree one is
+  injective.
+* `TauCeti.ExteriorAlgebra.extendMulRight_mem_range`: the wedge product of a `Hom(N, P)`-valued form
+  of degree `p` with an `N`-valued form of degree `q` has degree `p + q`.
 * `TauCeti.ExteriorAlgebra.mulRight_lTensor_ι_lTensor_mem_range`: a form of degree one times a form
   of degree `n` has degree `n + 1`, and keeps its coefficients in a submodule containing those of
   the first factor.
@@ -48,6 +55,56 @@ theorem involute_lTensor_ι_lTensor (z : N ⊗[R] M) :
   induction z using TensorProduct.inductionOn with
   | tmul n m => simp [tmul_neg]
   | add y z hy hz => simp only [map_add, hy, hz, neg_add]
+
+/-- The grade involution is `(-1) ^ n` on `N`-valued forms of degree `n`. -/
+theorem involute_lTensor_of_mem_range {n : ℕ} {x : N ⊗[R] ExteriorAlgebra R M}
+    (hx : x ∈ LinearMap.range ((⋀[R]^n M).subtype.lTensor N)) :
+    (involute (Q := (0 : QuadraticForm R M))).toLinearMap.lTensor N x = (-1 : R) ^ n • x := by
+  obtain ⟨z, rfl⟩ := hx
+  induction z using TensorProduct.inductionOn with
+  | tmul m ξ => simp [involute_of_mem_exteriorPower ξ.property]
+  | add z z' hz hz' => simp only [map_add, smul_add, hz, hz']
+
+/-- The grade involution on `N`-valued forms is an involution. -/
+@[simp]
+theorem involute_lTensor_involute_lTensor (x : N ⊗[R] ExteriorAlgebra R M) :
+    (involute (Q := (0 : QuadraticForm R M))).toLinearMap.lTensor N
+      ((involute (Q := (0 : QuadraticForm R M))).toLinearMap.lTensor N x) = x := by
+  rw [← LinearMap.lTensor_comp_apply, ← AlgHom.comp_toLinearMap, involute_comp_involute,
+    AlgHom.toLinearMap_id, LinearMap.lTensor_id_apply]
+
+/-- The inclusion of the `N`-valued forms of degree one is injective. -/
+theorem lTensor_ι_injective :
+    Function.Injective ((ExteriorAlgebra.ι R : M →ₗ[R] ExteriorAlgebra R M).lTensor N) :=
+  Function.LeftInverse.injective (g := ExteriorAlgebra.ιInv.lTensor N) fun x ↦ by
+    rw [← LinearMap.lTensor_comp_apply, show ExteriorAlgebra.ιInv ∘ₗ ExteriorAlgebra.ι R = .id from
+      LinearMap.ext ExteriorAlgebra.ι_leftInverse, LinearMap.lTensor_id_apply]
+
+/-- The image of `N ⊗ M` under `ι` consists of forms of degree one. -/
+theorem lTensor_ι_mem_range (z : N ⊗[R] M) :
+    (ExteriorAlgebra.ι R).lTensor N z ∈ LinearMap.range ((⋀[R]^1 M).subtype.lTensor N) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul n m => exact ⟨n ⊗ₜ ⟨_, ExteriorAlgebra.ι_mem_exteriorPower_one m⟩, by simp⟩
+  | add z z' hz hz' => simpa only [map_add] using add_mem hz hz'
+
+/-- If `φ` takes values in `P`-valued forms of degree `p`, then `extendMulRight φ`, the wedge
+product with `φ`, carries `N`-valued forms of degree `q` to `P`-valued forms of degree `p + q`. -/
+theorem extendMulRight_mem_range {P : Type*} [AddCommGroup P] [Module R P] {p q : ℕ}
+    {φ : N →ₗ[R] P ⊗[R] ExteriorAlgebra R M}
+    (hφ : ∀ n, φ n ∈ LinearMap.range ((⋀[R]^p M).subtype.lTensor P))
+    {x : N ⊗[R] ExteriorAlgebra R M}
+    (hx : x ∈ LinearMap.range ((⋀[R]^q M).subtype.lTensor N)) :
+    LinearMap.extendMulRight φ x ∈ LinearMap.range ((⋀[R]^(p + q) M).subtype.lTensor P) := by
+  obtain ⟨z, rfl⟩ := hx
+  induction z using TensorProduct.inductionOn with
+  | tmul n ξ =>
+    obtain ⟨y, hy⟩ := hφ n
+    rw [LinearMap.lTensor_tmul, LinearMap.extendMulRight_tmul, ← hy]
+    clear hy
+    induction y using TensorProduct.inductionOn with
+    | tmul b η => exact ⟨b ⊗ₜ ⟨_, SetLike.mul_mem_graded η.property ξ.property⟩, by simp⟩
+    | add y y' h h' => simpa only [map_add] using add_mem h h'
+  | add z z' hz hz' => simpa only [map_add] using add_mem hz hz'
 
 /-- Multiplying an `N`-valued form of degree one on the right by a form of degree `n` gives a form
 of degree `n + 1`. Its coefficients lie in the image of `p` when those of the first factor do. -/
