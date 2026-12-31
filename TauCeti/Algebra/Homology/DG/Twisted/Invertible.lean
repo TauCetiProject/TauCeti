@@ -74,6 +74,9 @@ continuation cocycle between two twisting cocycles that are equal, possibly only
   continuation cocycle has homogeneous entries of degrees `ind x - indQ y`.
 * `TauCeti.ContinuationCocycle.comp_inverse`, `TauCeti.ContinuationCocycle.inverse_comp`: the
   composites with the inverse are the Kronecker cocycles.
+* `TauCeti.ContinuationCocycle.continuationIsoOfIsUnit_refl`,
+  `TauCeti.ContinuationCocycle.continuationIsoOfIsUnit_comp`: the continuation isomorphisms are
+  compatible with the Kronecker cocycle and with composites.
 * `TauCeti.ContinuationCocycle.ofEquiv_comp_ofEquiv_symm`,
   `TauCeti.ContinuationCocycle.ofEquiv_symm_comp_ofEquiv`: the permutation-matrix cocycles of a
   bijection and of its inverse compose to the Kronecker cocycles.
@@ -284,6 +287,26 @@ theorem continuationIsoOfIsUnit_inv {m₁ m₂ : TwistingCocycle 𝒜 d P ind}
     (ν.continuationIsoOfIsUnit hν hM).inv =
       (ν.inverse h ↑hν.unit⁻¹ hν.mul_val_inv hν.val_inv_mul).continuationHom hM :=
   (rfl)
+
+/-- The continuation isomorphism of the Kronecker continuation cocycle is the identity. -/
+@[simp]
+theorem continuationIsoOfIsUnit_refl {m : TwistingCocycle 𝒜 d P ind}
+    (hν : IsUnit (Matrix.of (refl h.map_one_eq_zero m).ν)) (hM : IsDGRightModule h ℳ dM) :
+    (refl h.map_one_eq_zero m).continuationIsoOfIsUnit hν hM = Iso.refl _ := by
+  ext : 1
+  rw [continuationIsoOfIsUnit_hom, continuationHom_refl, Iso.refl_hom]
+
+/-- The continuation isomorphism of a composite of invertible continuation cocycles is the composite
+of their continuation isomorphisms. -/
+theorem continuationIsoOfIsUnit_comp {m₁ m₂ m₃ : TwistingCocycle 𝒜 d P ind}
+    (ν₁ : ContinuationCocycle m₁ m₂) (ν₂ : ContinuationCocycle m₂ m₃)
+    (hν : IsUnit (Matrix.of (ν₁.comp h ν₂).ν)) (hν₁ : IsUnit (Matrix.of ν₁.ν))
+    (hν₂ : IsUnit (Matrix.of ν₂.ν)) (hM : IsDGRightModule h ℳ dM) :
+    (ν₁.comp h ν₂).continuationIsoOfIsUnit hν hM =
+      ν₁.continuationIsoOfIsUnit hν₁ hM ≪≫ ν₂.continuationIsoOfIsUnit hν₂ hM := by
+  ext : 1
+  rw [continuationIsoOfIsUnit_hom, continuationHom_comp, Iso.trans_hom, continuationIsoOfIsUnit_hom,
+    continuationIsoOfIsUnit_hom]
 
 end ContinuationCocycle
 

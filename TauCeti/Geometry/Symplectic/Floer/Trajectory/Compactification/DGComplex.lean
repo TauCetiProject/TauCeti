@@ -248,12 +248,8 @@ theorem dgFloerComplexIsoOfHomotopy_inv (T : S.Homotopy S') (𝓕 : DGLocalSyste
 theorem dgFloerComplexIsoOfHomotopy_refl (𝓕 : DGLocalSystem Y y₀ R) :
     dgFloerComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
       (TwistingChainSystem.Homotopy.refl S) 𝓕 = Iso.refl _ := by
-  ext : 1
-  rw [dgFloerComplexIsoOfHomotopy_hom, floerBarraudCorneaContinuationCocycle_refl,
-    ContinuationCocycle.continuationHom_refl, Iso.refl_hom]
-  -- `dgFloerComplex` is by definition the twisted complex (`dgFloerComplex_def`), so the two
-  -- identities agree.
-  rfl
+  simp only [dgFloerComplexIsoOfHomotopy, floerBarraudCorneaContinuationCocycle_refl]
+  exact ContinuationCocycle.continuationIsoOfIsUnit_refl _ _
 
 /-- **The continuation isomorphisms compose**: the continuation isomorphism of a composite of
 homotopies of chain systems is the composite of their continuation isomorphisms. -/
@@ -265,14 +261,8 @@ theorem dgFloerComplexIsoOfHomotopy_trans (T : S.Homotopy S') (T' : S'.Homotopy 
           (floerBrokenTrajectorySpaceOrbitComp_assoc hω hωe hH hHper hJ hJper hJt hJ₀ hc)) 𝓕 =
       dgFloerComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T 𝓕 ≪≫
         dgFloerComplexIsoOfHomotopy hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ T' 𝓕 := by
-  ext : 1
-  rw [dgFloerComplexIsoOfHomotopy_hom, floerBarraudCorneaContinuationCocycle_trans,
-    ContinuationCocycle.continuationHom_comp, Iso.trans_hom, dgFloerComplexIsoOfHomotopy_hom,
-    dgFloerComplexIsoOfHomotopy_hom]
-  -- The two sides compose the same maps, in the category of twisted complexes on the left and
-  -- through `dgFloerComplex`, by definition the twisted complex (`dgFloerComplex_def`), on the
-  -- right.
-  rfl
+  simp only [dgFloerComplexIsoOfHomotopy, floerBarraudCorneaContinuationCocycle_trans]
+  exact ContinuationCocycle.continuationIsoOfIsUnit_comp ..
 
 /-- **The continuation isomorphisms of a homotopy of chain systems are natural in the
 coefficients**: the isomorphisms `TauCeti.SmoothTwoForm.dgFloerComplexIsoOfHomotopy` induced by a

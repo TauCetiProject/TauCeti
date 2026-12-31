@@ -279,9 +279,10 @@ theorem floerBarraudCorneaContinuationCocycle_ν_eq_one_of_le (T : S.Homotopy S'
 theorem floerBarraudCorneaContinuationCocycle_refl :
     floerBarraudCorneaContinuationCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
         (TwistingChainSystem.Homotopy.refl S) =
-      .refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _ := by
-  ext x y
-  simp
+      .refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _ :=
+  TwistingChainSystem.Homotopy.continuationCocycle_refl S
+    (floerLoopEvaluation_floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd
+      hdense hθ)
 
 /-- The continuation cocycle of a composite of homotopies of chain systems is the product of their
 continuation cocycles. -/
