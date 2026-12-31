@@ -56,11 +56,11 @@ function is the integral of their pointwise inner product (`MeasureTheory.L2.inn
 in the other order for an L² function given by an almost-everywhere representative
 (`MeasureTheory.L2.toLp_inner_of_ae_eq`), and it is bounded by the `L¹` seminorm of any function
 dominating the product of the pointwise norms (`MeasureTheory.L2.enorm_inner_le_eLpNorm_of_ae_le`).
-The imaginary part of `⟪a, b⟫` is at most `‖a - c‖_r ‖b‖_{r'} + ‖c‖_r ‖b - d‖_{r'}` for any
-functions `c` and `d` whose pointwise inner product is real
-(`MeasureTheory.L2.enorm_im_inner_le_of_ae_im_inner_eq_zero`).
 In particular, that integral is zero for representatives of orthogonal classes
 (`MeasureTheory.L2.integral_inner_eq_zero_of_forall_ae_eq`).
+For `a, b ∈ L²`, the absolute value of the imaginary part of `⟪a, b⟫` is at most
+`‖a - c‖_r ‖b‖_{r'} + ‖c‖_r ‖b - d‖_{r'}` for any functions `c` and `d` whose pointwise inner
+product is real (`MeasureTheory.L2.enorm_im_inner_le_of_ae_im_inner_eq_zero`).
 Integration against a square-integrable real function
 `h` is the inner product with `h`, hence Lipschitz on `Lp ℝ 2 μ` with constant `‖h‖₂`
 (`MeasureTheory.MemLp.lipschitzWith_integral_mul`). On a finite measure space the pairing of a
