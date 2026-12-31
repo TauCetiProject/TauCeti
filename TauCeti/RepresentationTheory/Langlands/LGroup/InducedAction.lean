@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Induced
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Product
 public import TauCeti.GroupTheory.GroupAction.Coinduced.Transversal
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Diagonalizable
 
@@ -232,67 +233,22 @@ variable {R : Type u} [CommRing R] {W : Type v} [Group W] {U : Subgroup W} [Fini
   {M N : Type u} [CommGroup M] [CommGroup N] (e : N ≃* (W ⧸ U → M))
   (A : Type w) [CommRing A] [Algebra R A]
 
-/-- The points of `D(N)` as the points of the power `D(M) ^ (W ⧸ U)`, for an isomorphism `e` of
-`N` with the families of elements of `M` indexed by `W ⧸ U`. -/
-private def pointsMulEquivOfPi : WithConv (MonoidAlgebra R N →ₐ[R] A) ≃* WithConv
-    (tensorPower R (.of R (MonoidAlgebra R M)) (W ⧸ U) →ₐ[R] A) :=
-  letI := Fintype.ofFinite (W ⧸ U)
-  letI := Classical.decEq (W ⧸ U)
-  (DiagonalizableGroup.pointsMulEquiv (R := R)).trans <|
-    (e.monoidHomCongrLeft).trans <| (Pi.monoidHomMulEquiv (fun _ ↦ M) Aˣ).trans <|
-      (MulEquiv.piCongrRight fun _ ↦ (DiagonalizableGroup.pointsMulEquiv (R := R)).symm).trans
-        (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) fun _ : W ⧸ U ↦
-          .of R (MonoidAlgebra R M)).symm
-
-/-- The components of the point of `D(M) ^ (W ⧸ U)` attached to a point `p` of `D(N)`. -/
-private theorem pointsMulEquiv_pointsMulEquivOfPi [DecidableEq (W ⧸ U)]
+/-- The components of the point of `D(M) ^ (W ⧸ U)` attached to a point `p` of `D(N)` by the
+isomorphism of coordinate rings `DiagonalizableGroup.piMonoidAlgebraIso`. -/
+private theorem pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso [DecidableEq (W ⧸ U)]
     (p : WithConv (MonoidAlgebra R N →ₐ[R] A)) (t : W ⧸ U) (m : M) :
     DiagonalizableGroup.pointsMulEquiv (R := R) (iteratedTensorProductPointsMulEquiv R
       (CommAlgCat.of R A) (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M))
-        (pointsMulEquivOfPi e A p) t) m =
+        ((ofIso (DiagonalizableGroup.piMonoidAlgebraIso R e.symm)).mapDomainMulEquiv p) t) m =
       DiagonalizableGroup.pointsMulEquiv p (e.symm (Pi.mulSingle t m)) := by
-  rw [pointsMulEquivOfPi]
-  simp only [MulEquiv.trans_apply, MulEquiv.apply_symm_apply, MulEquiv.piCongrRight_apply]
-  simp only [Pi.monoidHomMulEquiv, MulEquiv.coe_mk, Equiv.coe_fn_mk]
-  simp only [DiagonalizableGroup.pointsMulEquiv_apply, MulEquiv.monoidHomCongrLeft_apply,
-    MonoidHom.coe_comp, MonoidHom.coe_ofClass, MonoidHom.coe_mulSingle, Function.comp_apply]
-  congr!
-
-/-- The map of coordinate rings that induces `pointsMulEquivOfPi`. It sends the character `m` of the
-factor `t` to the character of `D(N)` attached to the family that is `m` at `t` and trivial
-elsewhere. -/
-private def tensorPowerHomOfPi :
-    tensorPower R (.of R (MonoidAlgebra R M)) (W ⧸ U) ⟶ .of R (MonoidAlgebra R N) :=
-  open scoped Classical in
-  iteratedTensorProductDesc R (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M)) fun t ↦
-    CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R
-      (e.symm.toMonoidHom.comp (MonoidHom.mulSingle (fun _ : W ⧸ U ↦ M) t)))
-
-/-- On points, `pointsMulEquivOfPi` is restriction along `tensorPowerHomOfPi`. -/
-private theorem pointsMulEquivOfPi_eq_mapDomain (p : WithConv (MonoidAlgebra R N →ₐ[R] A)) :
-    pointsMulEquivOfPi e A p = BialgHom.mapDomain (tensorPowerHomOfPi e).hom p := by
-  classical
-  refine (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A)
-    (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M))).injective (funext fun t ↦ ?_)
-  refine (DiagonalizableGroup.pointsMulEquiv (R := R)).injective (MonoidHom.ext fun m ↦ ?_)
-  rw [pointsMulEquiv_pointsMulEquivOfPi, tensorPowerHomOfPi,
-    iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc]
+  rw [BialgEquiv.mapDomainMulEquiv_apply, iteratedTensorProductPointsMulEquiv_apply,
+    ← TauCeti.CommHopfAlgCat.mapDomain_eq_pointsFunctor_map]
   ext
-  simp
-
-/-- The inverse of `pointsMulEquivOfPi` is also restriction along a map of coordinate rings, since
-`pointsMulEquivOfPi` is natural in `A`. -/
-private theorem exists_pointsMulEquivOfPi_symm_eq_comp :
-    ∃ ψ : MonoidAlgebra R N →ₐ[R] tensorPower R (.of R (MonoidAlgebra R M)) (W ⧸ U),
-      ∀ y, (pointsMulEquivOfPi (R := R) e A).symm y = WithConv.toConv (y.ofConv.comp ψ) := by
-  -- the point `ψ` over the coordinate ring of `D(M) ^ (W ⧸ U)` that corresponds to the identity
-  obtain ⟨ψ, hψ⟩ := (pointsMulEquivOfPi (R := R) e _).surjective (WithConv.toConv (.id R
-    (tensorPower R (.of R (MonoidAlgebra R M)) (W ⧸ U))))
-  rw [pointsMulEquivOfPi_eq_mapDomain] at hψ
-  refine ⟨ψ.ofConv, fun y ↦ (MulEquiv.symm_apply_eq _).2 (WithConv.ext (AlgHom.ext fun x ↦ ?_))⟩
-  rw [pointsMulEquivOfPi_eq_mapDomain, BialgHom.mapDomain_apply_apply, WithConv.ofConv_toConv,
-    AlgHom.comp_apply, ← BialgHom.mapDomain_apply_apply, hψ, WithConv.ofConv_toConv,
-    AlgHom.id_apply]
+  simp only [DiagonalizableGroup.pointsMulEquiv_apply, DiagonalizableGroup.charOfPoint_apply_coe,
+    BialgHom.mapDomain_apply_apply, BialgEquiv.coe_toBialgHom]
+  rw [ofIso_apply]
+  exact congrArg p.ofConv
+    (DiagonalizableGroup.piMonoidAlgebraIso_hom_includeFactor_single R e.symm t m 1)
 
 variable {Δ : Type*} [Group Δ] {β : W →* MulAut N} {δ : Δ →* MulAut M} {f : U →* Δ}
   (s : U.LeftTransversal)
@@ -304,17 +260,19 @@ families of elements of `M` indexed by `W ⧸ U`, such that `W` acts by the form
 module, the L-group of `D(N)` is the L-group of the induced action on `D(M) ^ (W ⧸ U)`. -/
 def diagonalizableMulEquivInducedAction : LGroup (β.diagonalizableAction R) A ≃*
     LGroup (inducedAction.{u, u} ((δ.diagonalizableAction R).comp f) s) A :=
-  SemidirectProduct.congr (pointsMulEquivOfPi e A) (.refl W) fun w ↦ by
-    classical
+  letI := Classical.decEq (W ⧸ U)
+  SemidirectProduct.congr
+      (ofIso (DiagonalizableGroup.piMonoidAlgebraIso R e.symm)).mapDomainMulEquiv
+      (.refl W) fun w ↦ by
     refine MulEquiv.ext fun p ↦ (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A)
       (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M))).injective (funext fun t ↦ ?_)
     refine (DiagonalizableGroup.pointsMulEquiv (R := R)).injective (MonoidHom.ext fun m ↦ ?_)
     rw [MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.refl_apply,
-      ← MonoidHom.diagonalizableAction_comp, pointsMulEquiv_pointsMulEquivOfPi,
+      ← MonoidHom.diagonalizableAction_comp, pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso,
       β.pointsMulEquiv_pointsAction_diagonalizableAction,
       iteratedTensorProductPointsMulEquiv_pointsAction_inducedAction.{u, w, u},
       (δ.comp f).pointsMulEquiv_pointsAction_diagonalizableAction, MonoidHom.dualAction_apply,
-      MonoidHom.dualAction_apply, pointsMulEquiv_pointsMulEquivOfPi]
+      MonoidHom.dualAction_apply, pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso]
     refine congrArg _ ((MulEquiv.symm_apply_eq _).2 (e.injective (funext fun t' ↦ ?_)))
     rw [he, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
     obtain rfl | h := eq_or_ne t' t
@@ -328,13 +286,16 @@ theorem diagonalizableMulEquivInducedAction_right (x : LGroup (β.diagonalizable
 /-- The component at `t` of the point of `D(M) ^ (W ⧸ U)` attached to a point `p` of `D(N)` sends
 `m` to the value of `p` at the family that is `m` at `t` and trivial elsewhere. -/
 @[simp↓]
-theorem pointsMulEquiv_diagonalizableMulEquivInducedAction_left [DecidableEq (W ⧸ U)]
+theorem pointsMulEquiv_diagonalizableMulEquivInducedAction_left [hd : DecidableEq (W ⧸ U)]
     (x : LGroup (β.diagonalizableAction R) A) (t : W ⧸ U) (m : M) :
     DiagonalizableGroup.pointsMulEquiv (R := R) (iteratedTensorProductPointsMulEquiv R
       (CommAlgCat.of R A) (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M))
         (diagonalizableMulEquivInducedAction e A s he x).left t) m =
-      DiagonalizableGroup.pointsMulEquiv x.left (e.symm (Pi.mulSingle t m)) :=
-  pointsMulEquiv_pointsMulEquivOfPi e A x.left t m
+      DiagonalizableGroup.pointsMulEquiv x.left (e.symm (Pi.mulSingle t m)) := by
+  -- the isomorphism is defined with the classical instance
+  rw [Subsingleton.elim hd (Classical.decEq _),
+    diagonalizableMulEquivInducedAction, SemidirectProduct.congr_apply_left,
+    pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso]
 
 @[simp]
 theorem diagonalizableMulEquivInducedAction_symm_right
@@ -365,18 +326,18 @@ variable [TopologicalSpace W] [TopologicalSpace A]
 theorem continuous_diagonalizableMulEquivInducedAction :
     Continuous (diagonalizableMulEquivInducedAction (R := R) e A s he) := by
   refine SemidirectProduct.continuous_iff.2 ⟨?_, by simpa using continuous_right⟩
-  exact ((BialgHom.continuous_mapDomain (tensorPowerHomOfPi e).hom).comp continuous_left).congr
-    fun x ↦ (pointsMulEquivOfPi_eq_mapDomain e A x.left).symm
+  simp only [diagonalizableMulEquivInducedAction, SemidirectProduct.congr_apply_left,
+    BialgEquiv.mapDomainMulEquiv_apply]
+  exact (BialgHom.continuous_mapDomain (R := A) _).comp continuous_left
 
 /-- The inverse of `diagonalizableMulEquivInducedAction` is continuous. -/
 @[fun_prop]
 theorem continuous_diagonalizableMulEquivInducedAction_symm :
     Continuous (diagonalizableMulEquivInducedAction (R := R) e A s he).symm := by
   refine SemidirectProduct.continuous_iff.2 ⟨?_, by simpa using continuous_right⟩
-  obtain ⟨ψ, hψ⟩ := exists_pointsMulEquivOfPi_symm_eq_comp (R := R) e A
-  refine PointTopology.continuous_withConv_iff.2 fun a ↦ ?_
-  refine ((PointTopology.continuous_eval_ofConv (ψ a)).comp continuous_left).congr fun y ↦ ?_
-  exact (DFunLike.congr_fun (congrArg WithConv.ofConv (hψ y.left)) a).symm
+  simp only [diagonalizableMulEquivInducedAction, SemidirectProduct.congr_symm_apply_left,
+    BialgEquiv.mapDomainMulEquiv_symm_apply]
+  exact (BialgHom.continuous_mapDomain (R := A) _).comp continuous_left
 
 end Topology
 

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.DualAction
+public import TauCeti.Algebra.AlgebraicGroup.Torus.WeilRestriction
 public import TauCeti.RepresentationTheory.Langlands.LGroup.InducedAction
 
 /-!
@@ -83,6 +83,27 @@ private def cocharacterMulEquiv :
     (toMultiplicativeTypeCommHopfAlgCat T) s).symm.toAddEquiv).trans (.piMultiplicative _)
 
 omit [U.FiniteIndex] in
+private theorem cocharacterMulEquiv_apply
+    (y : cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat (T.weilRestriction K)))
+    (t : Field.absoluteGaloisGroup K ⧸ U) :
+    cocharacterMulEquiv σ hU T s (Multiplicative.ofAdd y) t =
+      Multiplicative.ofAdd ((weilRestrictionCocharacterEquiv σ hU
+        (toMultiplicativeTypeCommHopfAlgCat T) s).symm y t) := rfl
+
+omit [U.FiniteIndex] in
+private theorem cocharacterMulEquiv_symm_mulSingle [DecidableEq (Field.absoluteGaloisGroup K ⧸ U)]
+    (t : Field.absoluteGaloisGroup K ⧸ U)
+    (y : cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)) :
+    (cocharacterMulEquiv σ hU T s).symm (Pi.mulSingle t (Multiplicative.ofAdd y)) =
+      Multiplicative.ofAdd (weilRestrictionCocharacterEquiv σ hU
+        (toMultiplicativeTypeCommHopfAlgCat T) s (Pi.single t y)) := by
+  refine (cocharacterMulEquiv σ hU T s).injective (funext fun t' ↦ ?_)
+  refine Eq.trans ?_ (cocharacterMulEquiv_apply σ hU T s _ t').symm
+  rw [MulEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
+  exact Pi.mulSingle_multiplicativeOfAdd_eq (M := fun _ ↦
+    cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)) t y t'
+
+omit [U.FiniteIndex] in
 private theorem cocharacterMulEquiv_toMulAut (γ : Field.absoluteGaloisGroup K)
     (y : Multiplicative
       (cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat (T.weilRestriction K))))
@@ -91,11 +112,14 @@ private theorem cocharacterMulEquiv_toMulAut (γ : Field.absoluteGaloisGroup K)
       (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)).toMulAut
         (((absoluteGaloisGroupExtendEquiv K L σ hU).symm : U →* Field.absoluteGaloisGroup L)
           ((U.monomialHom s γ).left t)) (cocharacterMulEquiv σ hU T s y (γ⁻¹ • t)) := by
-  rw [Representation.toMulAut_apply, Representation.toMulAut_apply]
-  -- The torus and the group of multiplicative type `Res_{L/K} T` have the same coordinate ring, and
-  -- `cocharacterMulEquiv` is the inverse of `weilRestrictionCocharacterEquiv` by definition.
-  exact congrArg Multiplicative.ofAdd (weilRestrictionCocharacterEquiv_symm_smul σ hU
-    (toMultiplicativeTypeCommHopfAlgCat T) s γ y.toAdd t)
+  obtain ⟨y, rfl⟩ := Multiplicative.ofAdd.surjective y
+  rw [Representation.toMulAut_apply, Representation.toMulAut_apply, cocharacterMulEquiv_apply,
+    cocharacterMulEquiv_apply]
+  -- `T.weilRestriction K` as a group of multiplicative type is the Weil restriction of `T` as such
+  -- a group by definition, see `toMultiplicativeTypeCommHopfAlgCat_weilRestriction`.
+  exact congrArg Multiplicative.ofAdd
+    (weilRestrictionCocharacterEquiv_symm_cocharacterGaloisRepresentation σ hU
+      (toMultiplicativeTypeCommHopfAlgCat T) s γ y t)
 
 /-- **The L-group of the Weil restriction of a torus is the L-group of the induced action.** Let
 `T` be a torus over `L`, let `σ` be an embedding of `L` in a separable closure of `K`, and let `U`
@@ -128,7 +152,10 @@ theorem pointsMulEquiv_torusWeilRestrictionMulEquiv_left
       DiagonalizableGroup.pointsMulEquiv x.left
         (Multiplicative.ofAdd (weilRestrictionCocharacterEquiv σ hU
           (toMultiplicativeTypeCommHopfAlgCat T) s (Pi.single t y))) :=
-  pointsMulEquiv_diagonalizableMulEquivInducedAction_left _ A s _ x t (Multiplicative.ofAdd y)
+  (pointsMulEquiv_diagonalizableMulEquivInducedAction_left _ A s _ x t
+    (Multiplicative.ofAdd y)).trans
+      (congrArg (DiagonalizableGroup.pointsMulEquiv x.left)
+        (cocharacterMulEquiv_symm_mulSingle σ hU T s t y))
 
 @[simp]
 theorem torusWeilRestrictionMulEquiv_symm_right
@@ -150,8 +177,10 @@ theorem pointsMulEquiv_torusWeilRestrictionMulEquiv_symm_left
         (CommAlgCat.of R A) (fun _ : Field.absoluteGaloisGroup K ⧸ U ↦ .of R (MonoidAlgebra R
           (Multiplicative (cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T))))) x.left t)
         (Multiplicative.ofAdd ((weilRestrictionCocharacterEquiv σ hU
-          (toMultiplicativeTypeCommHopfAlgCat T) s).symm y t)) :=
-  pointsMulEquiv_diagonalizableMulEquivInducedAction_symm_left _ A s _ x (Multiplicative.ofAdd y)
+          (toMultiplicativeTypeCommHopfAlgCat T) s).symm y t)) := by
+  simp only [← cocharacterMulEquiv_apply]
+  exact pointsMulEquiv_diagonalizableMulEquivInducedAction_symm_left _ A s _ x
+    (Multiplicative.ofAdd y)
 
 /-- The isomorphism `torusWeilRestrictionMulEquiv` is continuous. -/
 @[fun_prop]

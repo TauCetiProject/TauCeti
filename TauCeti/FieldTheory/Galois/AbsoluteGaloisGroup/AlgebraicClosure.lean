@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
+public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
+public import TauCeti.GroupTheory.TransversalWord
+import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!
 # Identifying algebraic closures compatibly with the Galois embedding
@@ -21,6 +24,10 @@ characteristic.
 
 For K = ℚₚ and L a completion of a number field, this permits the same
 choice of label in the diagram of embeddings and the action on periods.
+
+The image of the absolute Galois group of `L` in that of `K` is the stabilizer of σ, seen as an
+embedding of `L` in the algebraic closure of `K`. So representatives of its cosets move σ to the
+distinct embeddings of `L`.
 -/
 
 public section
@@ -62,5 +69,32 @@ theorem algebraicClosureRingEquiv_symm_absoluteGaloisGroupExtend_apply [FiniteDi
   apply (algebraicClosureRingEquiv K L σ).injective
   rw [RingEquiv.apply_symm_apply,
     ← absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv, RingEquiv.apply_symm_apply]
+
+/-- **The image of `G_L` in `G_K` is the stabilizer of the embedding `σ`**, for the action of `G_K`
+on the embeddings of `L` in the algebraic closure of `K`. -/
+theorem range_absoluteGaloisGroupExtend_eq_stabilizer [FiniteDimensional K L] :
+    (absoluteGaloisGroupExtend K L σ).range = MulAction.stabilizer (Field.absoluteGaloisGroup K)
+      ((IsScalarTower.toAlgHom K (SeparableClosure K) (AlgebraicClosure K)).comp σ) := by
+  ext g
+  rw [mem_range_absoluteGaloisGroupExtend_iff, mem_galoisSubgroup_iff, MulAction.mem_stabilizer_iff,
+    AlgHom.ext_iff]
+  refine forall_congr' fun x ↦ Subtype.ext_iff.trans (Eq.congr ?_ (by simp))
+  rw [Field.absoluteGaloisGroup.smul_algHom_apply, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
+    IntermediateField.algebraMap_apply]
+  exact coe_absoluteGaloisGroupRestrictEquiv_apply K g _
+
+variable {K L} in
+/-- **Representatives of the cosets of `G_L` in `G_K` move `σ` to the distinct embeddings of `L`**
+in the algebraic closure of `K`. -/
+theorem bijective_leftTransversalRep_smul [FiniteDimensional K L]
+    {U : Subgroup (Field.absoluteGaloisGroup K)} (hU : (absoluteGaloisGroupExtend K L σ).range = U)
+    (s : U.LeftTransversal) :
+    Function.Bijective fun t : Field.absoluteGaloisGroup K ⧸ U ↦ U.leftTransversalRep s t •
+      (IsScalarTower.toAlgHom K (SeparableClosure K) (AlgebraicClosure K)).comp σ := by
+  convert ((Subgroup.quotientEquivOfEq (hU.symm.trans
+    (range_absoluteGaloisGroupExtend_eq_stabilizer K L σ))).trans
+      (quotientStabilizerEquiv (Field.absoluteGaloisGroup K) _)).bijective using 2 with t
+  conv_rhs => rw [← U.leftTransversalRep_mk s t]
+  rw [Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk, quotientStabilizerEquiv_mk]
 
 end TauCeti
