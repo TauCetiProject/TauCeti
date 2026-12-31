@@ -7,7 +7,9 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.PositiveBaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.Chevalley
+import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Algebra.Subalgebra.Prod
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.HalfGrading
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Character
@@ -77,43 +79,40 @@ private theorem exists_specializedDividedE_mul_torusToForm (i : ι) (n : ℕ)
       specializedDividedE D R i n * torusToForm D R R s =
         torusToForm D R R s' * specializedDividedE D R i n ∧
       ∀ κ : X, torusWeightCharacter D R (κ + n • D.root i) s' = torusWeightCharacter D R κ s := by
-  have hs : s ∈ Algebra.adjoin R (Set.range (torusK D R) ∪
-      Set.range fun q : Y × ℤ × ℕ => torusBinomial D R q.1 q.2.1 q.2.2) := by
-    rw [adjoin_range_torusK_union_range_torusBinomial]
-    exact Algebra.mem_top
-  induction hs using Algebra.adjoin_induction with
-  | mem s hs =>
-    obtain ⟨y, rfl⟩ | ⟨⟨y, c, m⟩, rfl⟩ := hs
-    · refine ⟨algebraMap ℤ[T;T⁻¹] R (T (-(n * D.pairing (D.root i) y))) • torusK D R y,
-        ?_, fun κ => ?_⟩
-      · have h := congrArg (· * specializedK D R y)
-          (specializedK_mul_specializedDividedE_mul_specializedK_neg D R y i n)
-        simp only [mul_assoc, specializedK_mul_specializedK, neg_add_cancel, specializedK_zero,
-          mul_one, smul_mul_assoc] at h
-        rw [map_smul, torusToForm_torusK, smul_mul_assoc, h, smul_smul, ← map_mul, ← T_add,
-          neg_add_cancel, T_zero, map_one, one_smul]
-      · rw [map_smul, torusWeightCharacter_torusK, torusWeightCharacter_torusK, smul_eq_mul,
-          ← map_mul, ← T_add]
-        congr 2
-        simp
-    · refine ⟨torusBinomial D R y (c - n * D.pairing (D.root i) y) m, ?_, fun κ => ?_⟩
-      · simpa using specializedDividedE_mul_specializedToralBinomial D R y c m i n
-      · rw [torusWeightCharacter_torusBinomial, torusWeightCharacter_torusBinomial]
-        congr 2
-        simp
-  | algebraMap r =>
-    exact ⟨algebraMap R _ r, by rw [AlgHom.commutes, Algebra.commutes], fun κ => by
-      rw [AlgHom.commutes, AlgHom.commutes]⟩
-  | add s₁ s₂ _ _ h h' =>
-    obtain ⟨a, ha, ha'⟩ := h
-    obtain ⟨b, hb, hb'⟩ := h'
-    exact ⟨a + b, by simp only [map_add, mul_add, add_mul, ha, hb], fun κ => by
-      simp only [map_add, ha', hb']⟩
-  | mul s₁ s₂ _ _ h h' =>
-    obtain ⟨a, ha, ha'⟩ := h
-    obtain ⟨b, hb, hb'⟩ := h'
-    exact ⟨a * b, by rw [map_mul, ← mul_assoc, ha, mul_assoc, hb, map_mul, mul_assoc],
-      fun κ => by simp only [map_mul, ha', hb']⟩
+  -- The pairs `(s, s')` with the two properties form a subalgebra.
+  let S : Subalgebra R (TorusBaseChange D R × TorusBaseChange D R) :=
+    intertwiningSubalgebra (specializedDividedE D R i n)
+        ((torusToForm D R R).comp (.snd R _ _)) ((torusToForm D R R).comp (.fst R _ _)) ⊓
+      ⨅ κ : X, AlgHom.equalizer ((torusWeightCharacter D R (κ + n • D.root i)).comp (.snd R _ _))
+        ((torusWeightCharacter D R κ).comp (.fst R _ _))
+  have hS (a b : TorusBaseChange D R) : (a, b) ∈ S ↔
+      specializedDividedE D R i n * torusToForm D R R a =
+        torusToForm D R R b * specializedDividedE D R i n ∧
+      ∀ κ : X, torusWeightCharacter D R (κ + n • D.root i) b = torusWeightCharacter D R κ a := by
+    simp only [S, Algebra.mem_inf, Algebra.mem_iInf, mem_intertwiningSubalgebra,
+      AlgHom.mem_equalizer, AlgHom.comp_apply, AlgHom.fst_apply, AlgHom.snd_apply]
+  simp only [← hS]
+  refine Subalgebra.exists_prodMk_mem_of_adjoin_eq_top
+    (adjoin_range_torusK_union_range_torusBinomial D R) ?_ s
+  rintro _ (⟨y, rfl⟩ | ⟨⟨y, c, m⟩, rfl⟩)
+  · refine ⟨algebraMap ℤ[T;T⁻¹] R (T (-(n * D.pairing (D.root i) y))) • torusK D R y,
+      (hS _ _).2 ⟨?_, fun κ => ?_⟩⟩
+    · have h := congrArg (· * specializedK D R y)
+        (specializedK_mul_specializedDividedE_mul_specializedK_neg D R y i n)
+      simp only [mul_assoc, specializedK_mul_specializedK, neg_add_cancel, specializedK_zero,
+        mul_one, smul_mul_assoc] at h
+      rw [map_smul, torusToForm_torusK, smul_mul_assoc, h, smul_smul, ← map_mul, ← T_add,
+        neg_add_cancel, T_zero, map_one, one_smul]
+    · rw [map_smul, torusWeightCharacter_torusK, torusWeightCharacter_torusK, smul_eq_mul,
+        ← map_mul, ← T_add]
+      congr 2
+      simp
+  · refine ⟨torusBinomial D R y (c - n * D.pairing (D.root i) y) m,
+      (hS _ _).2 ⟨?_, fun κ => ?_⟩⟩
+    · simpa using specializedDividedE_mul_specializedToralBinomial D R y c m i n
+    · rw [torusWeightCharacter_torusBinomial, torusWeightCharacter_torusBinomial]
+      congr 2
+      simp
 
 /-- For a word `y` in the `Eᵢ^(n)`, of degree `ν`, and `t` in the torus there is `t'` in the torus
 with `y t = t' y`, and the character of `κ + ν` at `t'` is that of `κ` at `t`. -/
@@ -194,10 +193,11 @@ private theorem integralFormWeightIdeal_le_ker_triangularCoordinates [DecidableE
       LinearMap.ker (triangularCoordinates D R μ) := by
   intro x hx
   rw [Submodule.restrictScalars_mem, integralFormWeightIdeal_def] at hx
-  suffices h : ∀ u, triangularCoordinates D R μ (u * x) = 0 by simpa using h 1
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    intro u
+  induction hx using Submodule.closure_induction with
+  | zero => exact zero_mem _
+  | add x y _ _ hx hy => exact add_mem hx hy
+  | smul_mem u x hx =>
+    rw [LinearMap.mem_ker, smul_eq_mul]
     obtain ⟨y, rfl⟩ | ⟨p, rfl⟩ := hx
     · have h := triangularCoordinates_mul_torusToForm D R μ u (torusK D R y)
       rw [torusToForm_torusK, torusWeightCharacter_torusK] at h
@@ -205,9 +205,6 @@ private theorem integralFormWeightIdeal_le_ker_triangularCoordinates [DecidableE
     · have h := triangularCoordinates_mul_torusToForm D R μ u (torusBinomial D R p.1 p.2.1 p.2.2)
       rw [torusToForm_torusBinomial, torusWeightCharacter_torusBinomial] at h
       rw [mul_sub, map_sub, h, ← Algebra.commutes, ← Algebra.smul_def, map_smul, sub_self]
-  | zero => simp
-  | add x y _ _ hx hy => intro u; rw [mul_add, map_add, hx, hy, add_zero]
-  | smul a x _ hx => intro u; rw [smul_eq_mul, ← mul_assoc, hx]
 
 /-- The left inverse of `x ⊗ y ↦ x y 1_μ`: the map that `triangularCoordinates` induces on
 `U_R 1_μ`. -/
