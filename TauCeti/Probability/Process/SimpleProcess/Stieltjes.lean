@@ -43,7 +43,7 @@ variation `|X|`, which is the path of the variation process `TauCeti.variationPr
   `TauCeti.SimpleProcess.integral_apply_sub_eq_setIntegral` is the version for the increments of the
   integral.
 * `TauCeti.HasFiniteVariation.stieltjesIntegralProcess_simpleProcess`: against a process of finite
-  variation, the elementary integral is the Stieltjes integral process.
+  variation, and for a complete `G`, the elementary integral is the Stieltjes integral process.
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral_stieltjesMeasureOfMono`: the case of a
   monotone right-continuous path.
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral_vectorMeasureIcc`: the case of a path of

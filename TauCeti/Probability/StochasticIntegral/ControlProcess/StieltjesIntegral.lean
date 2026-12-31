@@ -43,14 +43,19 @@ discrete transform `∑ k ∈ (0, n], B(V k, X k - X (k - 1))`.
 
 ## Proof
 
-Let `A₀` be a control process of `X` for which `V` is integrable. Then `A = A₀ + ‖B‖ |X|` is another
-one, and the Stieltjes integrals satisfy, on each path, the control inequality
-`‖∫_{(⊥, t]} B(U, dX)‖² ≤ A_{τ-} ∫_{(⊥, τ)} ‖U‖² dA` for `t < τ`. Truncate `V` to bounded processes
-`V n`, and choose simple processes `W n` such that the control seminorms of `W n - V n` for `A` are
-summable, at each of the times at which `A` reaches an integer. The elementary integrals of `W n`
-then converge to the stochastic integral of `V`. They are also the Stieltjes integrals of `W n`,
-which are close to those of `V n` by the control inequality, and hence converge to that of `V` by
-dominated convergence.
+Let `A₀` be a control process of `X` for which `V` is integrable. Then `A = A₀ + ‖B‖ |X|` is also a
+control process of `X`, but `V` need not be integrable for it. The Stieltjes integrals satisfy, on
+each path, the control inequality `‖∫_{(⊥, t]} B(U, dX)‖² ≤ A_{τ-} ∫_{(⊥, τ)} ‖U‖² dA` for `t < τ`.
+Truncate `V` to bounded processes `V n`, and choose simple processes `W n` such that the squared
+control seminorms of `W n - V n` for `A` are summable in `n`, at each of the times at which `A`
+reaches an integer.
+
+* The squared control seminorms of `W n - V n` for `A₀` are at most those for `A`, and those of
+  `V n - V` for `A₀` tend to `0` at the localizing times of `V`. So the `W n` approximate `V` for
+  `A₀`, and an almost sure limit of their elementary integrals is the stochastic integral of `V`.
+* The elementary integrals of the `W n` are their Stieltjes integrals. By the summability and the
+  control inequality for `A`, almost surely their differences with the Stieltjes integrals of the
+  `V n` tend to `0`. The latter converge to that of `V` on every path, by dominated convergence.
 
 ## References
 
@@ -60,8 +65,7 @@ dominated convergence.
 
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
-`BrownianMotion/Integral/FiniteVariationIntegral.lean` by Rémy Degenne, declarations
-`HasFiniteVariation.integrable_stieltjesMeasureIic` and
+`BrownianMotion/Integral/FiniteVariationIntegral.lean` by Rémy Degenne, declaration
 `HasFiniteVariation.stochIntegral_ae_eq_stieltjesIntegralProcess`. There the integrand satisfies
 `∫_{(⊥, t]} ‖V‖² d|X| < ∞`. The truncation, which allows all processes for which both integrals
 exist, is new.
@@ -78,28 +82,11 @@ variable {ι Ω E F G : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 namespace TauCeti
 
-section Pathwise
+section Integrability
 
 variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [CompactIccSpace ι]
   [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
-
-/-- If `V` is predictable and `∫_{(⊥, t]} ‖V‖² d|X| < ∞` for all `t`, on every path, then `V` is
-Stieltjes integrable against `X`. -/
-theorem HasFiniteVariation.stieltjesIntegrable_of_isControlIntegrable {𝓕 : Filtration ι mΩ}
-    (hX : HasFiniteVariation X) (hV : IsControlIntegrable 𝓕 (TauCeti.variationProcess X ⊥) V) :
-    StieltjesIntegrable V X := by
-  refine stieltjesIntegrable_iff.2 fun ω t ↦ ?_
-  have hX_bv := hX.locallyBoundedVariationOn ω
-  have h_var : (stieltjesMeasureIic (X · ω) t).variation =
-      (stieltjesMeasureOfMono (TauCeti.variationProcess X ⊥ · ω)).restrict (Ioc ⊥ t) := by
-    rw [← hX_bv.restrict_Ioc_bot_stieltjesMeasureIic (hX.isRightContinuous ω),
-      VectorMeasure.variation_restrict measurableSet_Ioc, hX_bv.stieltjesMeasureIic_eq]
-    exact hX_bv.restrict_Ioc_variation_stieltjesMeasure (hX.isRightContinuous ω) _ ⊥ ⊥
-  have h_mem := hV.memLp ω t
-  rw [← h_var] at h_mem
-  exact h_mem.integrable one_le_two
-
-variable [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedSpace ℝ G]
+  [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedSpace ℝ G]
 
 omit [CompleteSpace F] in
 /-- If `X` is strongly adapted with finite variation, a predictable process `V` such that
@@ -110,7 +97,7 @@ theorem HasFiniteVariation.isStochIntegrable {𝓕 : Filtration ι mΩ}
     (P : Measure Ω) : B.IsStochIntegrable V X 𝓕 P :=
   (hX.isControlProcess hX_adapted B P).isStochIntegrable (hV.const_mul_control (norm_nonneg B))
 
-end Pathwise
+end Integrability
 
 variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
@@ -136,7 +123,8 @@ private theorem HasFiniteVariation.tendsto_integral_apply [CompleteSpace G]
   have h₁ : Tendsto (fun n ↦ B.stieltjesIntegralProcess (⇑(W n) - U n) X t ω) atTop (𝓝 0) := by
     rw [tendsto_zero_iff_eNorm_tendsto_zero, ← ENNReal.tendsto_pow_nhds_zero_iff two_ne_zero]
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
-      fun n ↦ hX.eNorm_stieltjesIntegralProcess_sq_le B _ hA hdA ht
+      fun n ↦ (hX.locallyBoundedVariationOn ω).eNorm_stieltjesIntegralProcess_sq_le
+        (hX.isRightContinuous ω) B _ (hA t) hdA ht
   -- those of `U n` tend to the integral of `V` by dominated convergence
   have h₂ : Tendsto (fun n ↦ B.stieltjesIntegralProcess (U n) X t ω) atTop
       (𝓝 (B.stieltjesIntegralProcess V X t ω)) :=
@@ -181,8 +169,9 @@ theorem HasFiniteVariation.stochIntegral_indist_stieltjesIntegralProcess [Comple
       (eventually_lt_controlTime (hA₀.monotone ω) (hV₀.lintegral_ne_top ω) t)).exists
     exact ⟨k, lt_min hk hk'⟩
   · -- the simple processes approximate `V` for the control process `A₀`
-    refine hA₀.tendsto_controlNormSq_min_controlTime_sub hV₀ hU hUV hU_lim
-      (fun n ↦ (W n).isStronglyPredictable) (hρ k) ?_ k
+    refine hA₀.tendsto_controlNormSq_min_controlTime_sub hV₀ hU
+      (fun n t ω ↦ by obtain h | h := hUV n t ω <;> simp [h]) hU_lim
+      (fun n ↦ (W n).isStronglyPredictable) (hρ k).measurable' ?_ k
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (ENNReal.tendsto_atTop_zero_of_tsum_ne_top (hW k)) (fun _ ↦ zero_le) fun n ↦
         Measure.controlNormSq_le_of_le

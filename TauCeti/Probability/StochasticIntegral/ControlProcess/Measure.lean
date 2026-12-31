@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.StochasticInterval
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
-import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
 import TauCeti.Probability.Process.SimpleProcess.Density
 
 /-!
@@ -43,13 +42,11 @@ left value. So if `A` is nonnegative at the initial time, a bound `A_{τ-} ≤ c
 
 Here `P` is s-finite, `A` has measurable values and nondecreasing right-continuous paths, `τ` is
 measurable, for instance a stopping time (`MeasureTheory.IsStoppingTime.measurable'`), and the
-closed intervals of `ι` are compact. The almost sure convergence holds for an arbitrary `P`.
+closed intervals of `ι` are compact.
 
 * `MeasureTheory.Measure.lintegral_controlMeasure`: `∫ f dν_τ = E[A_{τ-} ∫_{(⊥, τ)} f dA]`.
 * `MeasureTheory.Measure.lintegral_controlMeasure_eq_controlNormSq`:
   `∫ ‖V‖² dν_τ = P.controlNormSq A τ V`.
-* `MeasureTheory.Measure.ae_tendsto_of_tsum_controlNormSq_ne_top`: if the squared control seminorms
-  of the processes `U n` are summable, then almost surely `A_{τ-} ∫_{(⊥, τ)} ‖U n‖² dA → 0`.
 * `MeasureTheory.Measure.controlMeasure_mono`: `ν_τ` increases with `τ`, and with `A` when `dA`
   increases as well.
 * `MeasureTheory.Measure.controlMeasure_const_mul`: for `c ≥ 0`, the control measure of `c A` is
@@ -78,7 +75,7 @@ public section
 noncomputable section
 
 open Filter Function MeasureTheory ProbabilityTheory Set TauCeti
-open scoped ENNReal Topology
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -187,24 +184,6 @@ theorem lintegral_controlMeasure_eq_controlNormSq {E : Type*} [ENorm E] {V : ι 
     (hV : AEMeasurable (fun p : ι × Ω ↦ ‖V p.1 p.2‖ₑ) (P.controlMeasure A τ)) :
     ∫⁻ p, ‖V p.1 p.2‖ₑ ^ 2 ∂P.controlMeasure A τ = P.controlNormSq A τ V := by
   rw [lintegral_controlMeasure hA hA_mono hA_rc hτ (hV.pow_const 2), controlNormSq_def]
-
-omit [SFinite P] in
-/-- **Almost sure convergence from summable control seminorms.** If the squared control seminorms at
-`τ` of a sequence of processes `U n` with jointly measurable norms are summable, then almost surely
-`A_{τ-} ∫_{(⊥, τ)} ‖U n‖² dA → 0`. -/
-theorem ae_tendsto_of_tsum_controlNormSq_ne_top {E : Type*} [ENorm E] {U : ℕ → ι → Ω → E}
-    (hU : ∀ n, Measurable fun p : ι × Ω ↦ ‖U n p.1 p.2‖ₑ)
-    (h : ∑' n, P.controlNormSq A τ (U n) ≠ ∞) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ leftValue A τ ω *
-      ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, ‖U n s ω‖ₑ ^ 2
-        ∂stieltjesMeasureOfMono (A · ω)) atTop (𝓝 0) := by
-  have hD : MeasurableSet {p : ι × Ω | ⊥ < p.1 ∧ (p.1 : WithTop ι) < τ p.2} :=
-    (measurableSet_lt measurable_const measurable_fst).inter
-      (measurableSet_lt measurable_fst.withTop_coe (hτ.comp measurable_snd))
-  have hdA := measurable_stieltjesMeasureOfMono hA hA_mono hA_rc
-  simp only [controlNormSq_def] at h
-  exact ae_tendsto_zero_of_tsum_lintegral_ne_top (fun n ↦ ((measurable_leftValue hA hA_rc hτ).mul
-    (((hU n).pow_const 2).setLIntegral_stieltjesMeasureOfMono hdA hD)).aemeasurable) h
 
 /-- The control measure of a measurable set is `E[A_{τ-} dA({s ∈ (⊥, τ) | (s, ω) ∈ C})]`. -/
 theorem controlMeasure_apply {C : Set (ι × Ω)} (hC : MeasurableSet C) :

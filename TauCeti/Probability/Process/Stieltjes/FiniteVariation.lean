@@ -38,7 +38,8 @@ variation of a semimartingale is integrated in this way.
 * `ContinuousLinearMap.stieltjesIntegralProcess_add_left`,
   `ContinuousLinearMap.stieltjesIntegralProcess_add_cbm`,
   `ContinuousLinearMap.stieltjesIntegralProcess_add_right` and the similar statements: linearity in
-  the integrand, in the bilinear map and in the integrator, for Stieltjes integrable processes.
+  the integrand, for Stieltjes integrable processes, in the bilinear map, and in the integrator, for
+  Stieltjes integrable processes and integrators with paths of locally bounded variation.
 * `TauCeti.StieltjesIntegrable.hasFiniteVariation_stieltjesIntegralProcess`: the integral process of
   a Stieltjes integrable process against a process of finite variation has finite variation.
 * `MeasureTheory.StronglyAdapted.stieltjesIntegralProcess`: the integral process of a progressive
@@ -101,6 +102,11 @@ theorem stieltjesIntegrable_zero_left : StieltjesIntegrable (0 : ι → Ω → E
 theorem stieltjesIntegrable_const_right (c : Ω → F) : StieltjesIntegrable V fun _ : ι ↦ c :=
   fun ω t ↦ by simp
 
+/-- Every process is Stieltjes integrable against the zero process. -/
+@[simp]
+theorem stieltjesIntegrable_zero_right : StieltjesIntegrable V (0 : ι → Ω → F) :=
+  stieltjesIntegrable_const_right 0
+
 /-- Stieltjes integrability does not change when a process constant in time is added to the
 integrator. -/
 @[simp]
@@ -129,12 +135,20 @@ theorem const_smul {𝕜 : Type*} [NormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 
     (hV : StieltjesIntegrable V A) (c : 𝕜) : StieltjesIntegrable (c • V) A :=
   fun ω t ↦ (hV ω t).smul c
 
+/-- A process with strongly measurable paths, whose norm is at most a constant multiple of the norm
+of a Stieltjes integrable process, is Stieltjes integrable. -/
+theorem of_le_mul {E' : Type*} [NormedAddCommGroup E'] {U : ι → Ω → E'} {c : ℝ}
+    (hV : StieltjesIntegrable V A) (hU : ∀ ω, StronglyMeasurable (U · ω))
+    (h : ∀ t ω, ‖U t ω‖ ≤ c * ‖V t ω‖) : StieltjesIntegrable U A :=
+  fun ω t ↦ ((hV ω t).norm.const_mul c).mono' (hU ω).aestronglyMeasurable
+    (ae_of_all _ fun s ↦ h s ω)
+
 /-- A process with strongly measurable paths, whose norm is at most the norm of a Stieltjes
 integrable process, is Stieltjes integrable. -/
 theorem mono {E' : Type*} [NormedAddCommGroup E'] {U : ι → Ω → E'} (hV : StieltjesIntegrable V A)
     (hU : ∀ ω, StronglyMeasurable (U · ω)) (h : ∀ t ω, ‖U t ω‖ ≤ ‖V t ω‖) :
     StieltjesIntegrable U A :=
-  fun ω t ↦ (hV ω t).mono (hU ω).aestronglyMeasurable (ae_of_all _ fun s ↦ h s ω)
+  hV.of_le_mul (c := 1) hU fun t ω ↦ (h t ω).trans_eq (one_mul _).symm
 
 /-- A process which is Stieltjes integrable against two processes with paths of locally bounded
 variation is Stieltjes integrable against their sum. -/
@@ -292,13 +306,14 @@ theorem stieltjesIntegralProcess_zero_cbm :
   ext t ω
   exact stieltjesIntegral_zero_cbm
 
-/-- The Stieltjes integral process is additive in the bilinear map, for a process which is Stieltjes
-integrable against `A`. -/
-theorem stieltjesIntegralProcess_add_cbm (hVA : StieltjesIntegrable V A) :
+/-- The Stieltjes integral process is additive in the bilinear map. The integrand need not be
+Stieltjes integrable. -/
+@[simp]
+theorem stieltjesIntegralProcess_add_cbm :
     (B + C).stieltjesIntegralProcess V A =
       B.stieltjesIntegralProcess V A + C.stieltjesIntegralProcess V A := by
   ext t ω
-  exact stieltjesIntegral_add_cbm (hVA ω t)
+  exact stieltjesIntegral_add_cbm
 
 /-- The Stieltjes integral process for `-B` is the opposite of that for `B`. -/
 @[simp]
@@ -308,12 +323,13 @@ theorem stieltjesIntegralProcess_neg_cbm :
   exact stieltjesIntegral_neg_cbm
 
 /-- The Stieltjes integral process for a difference of bilinear maps is the difference of the
-integral processes, for a process which is Stieltjes integrable against `A`. -/
-theorem stieltjesIntegralProcess_sub_cbm (hVA : StieltjesIntegrable V A) :
+integral processes. -/
+@[simp]
+theorem stieltjesIntegralProcess_sub_cbm :
     (B - C).stieltjesIntegralProcess V A =
       B.stieltjesIntegralProcess V A - C.stieltjesIntegralProcess V A := by
   ext t ω
-  exact stieltjesIntegral_sub_cbm (hVA ω t)
+  exact stieltjesIntegral_sub_cbm
 
 /-- The Stieltjes integral process commutes with scalar multiplication of the bilinear map. -/
 @[simp]
@@ -365,6 +381,12 @@ theorem stieltjesIntegralProcess_const_right (c : Ω → F) :
     B.stieltjesIntegralProcess V (fun _ ↦ c) = 0 := by
   ext t ω
   exact stieltjesIntegral_const_right (c ω)
+
+/-- The Stieltjes integral process against the zero process vanishes. -/
+@[simp]
+theorem stieltjesIntegralProcess_zero_right :
+    B.stieltjesIntegralProcess V (0 : ι → Ω → F) = 0 :=
+  stieltjesIntegralProcess_const_right 0
 
 /-- Adding a process constant in time to the integrator does not change the Stieltjes integral
 process. -/

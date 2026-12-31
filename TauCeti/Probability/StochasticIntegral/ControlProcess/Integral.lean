@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Approximation
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.IntegralLimit
 
 /-!

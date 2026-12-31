@@ -190,10 +190,14 @@ theorem stieltjesIntegral_zero_cbm :
     stieltjesIntegral (0 : E →L[ℝ] F →L[ℝ] G) v f t = 0 :=
   integral_zero_cbm _ _
 
-/-- The Stieltjes integral is additive in the bilinear map. -/
-theorem stieltjesIntegral_add_cbm (hv : (stieltjesMeasureIic f t).Integrable v) :
-    stieltjesIntegral (B + C) v f t = stieltjesIntegral B v f t + stieltjesIntegral C v f t :=
-  integral_add_cbm hv.restrict
+/-- The Stieltjes integral is additive in the bilinear map. No integrability is needed: if `v` is
+not integrable, the three integrals are zero. -/
+@[simp]
+theorem stieltjesIntegral_add_cbm :
+    stieltjesIntegral (B + C) v f t = stieltjesIntegral B v f t + stieltjesIntegral C v f t := by
+  by_cases hv : ((stieltjesMeasureIic f t).restrict (Ioc ⊥ t)).Integrable v
+  · exact integral_add_cbm hv
+  · simp only [stieltjesIntegral_undef hv, add_zero]
 
 /-- The Stieltjes integral for `-B` is the opposite of that for `B`. -/
 @[simp]
@@ -201,9 +205,10 @@ theorem stieltjesIntegral_neg_cbm : stieltjesIntegral (-B) v f t = -stieltjesInt
   integral_neg_cbm
 
 /-- The Stieltjes integral for a difference of bilinear maps is the difference of the integrals. -/
-theorem stieltjesIntegral_sub_cbm (hv : (stieltjesMeasureIic f t).Integrable v) :
-    stieltjesIntegral (B - C) v f t = stieltjesIntegral B v f t - stieltjesIntegral C v f t :=
-  integral_sub_cbm hv.restrict
+@[simp]
+theorem stieltjesIntegral_sub_cbm :
+    stieltjesIntegral (B - C) v f t = stieltjesIntegral B v f t - stieltjesIntegral C v f t := by
+  rw [sub_eq_add_neg, stieltjesIntegral_add_cbm, stieltjesIntegral_neg_cbm, ← sub_eq_add_neg]
 
 /-- The Stieltjes integral commutes with scalar multiplication of the bilinear map. -/
 @[simp]
