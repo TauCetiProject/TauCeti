@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Group.Integral
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
@@ -81,9 +82,10 @@ functional has null kernel, yielding the half-space formula
   `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
-* `MeasureTheory.integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul` — a function `f : ℝ → E`
-  satisfying `f (-t) = s • f t` almost everywhere on `(0, ∞)` is integrable on `ℝ` if and only if
-  it is integrable on `(0, ∞)`.
+* `MeasureTheory.integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul` — for a negation-invariant
+  measure `μ` on `ℝ` with null singletons, a function `f : ℝ → E` satisfying `f (-t) = s • f t`
+  almost everywhere on `(0, ∞)` is integrable with respect to `μ` if and only if it is integrable on
+  `(0, ∞)`.
 * `MeasureTheory.Integrable.comp_neg_snd`, `MeasureTheory.integral_add_comp_neg_snd` — for
   integrable `g` on a product whose second factor is invariant under negation, `z ↦ g (z.1, -z.2)`
   is integrable and `∫ z, (g z + g (z.1, -z.2)) ∂μ.prod ν = (2 : ℝ) • ∫ z, g z ∂μ.prod ν`.
@@ -274,20 +276,22 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
   rw [Set.neg_Ioi, neg_zero]
   exact Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_Ioi.1 h) (Set.mem_Iio.1 h')
 
-/-- A function `f : ℝ → E` satisfying the a.e. reflection relation `f (-t) = s • f t` on `(0, ∞)`
-is integrable on `ℝ` if and only if it is integrable on `(0, ∞)`. -/
+/-- For a negation-invariant measure `μ` on `ℝ` with null singletons, a function `f : ℝ → E`
+satisfying the a.e. reflection relation `f (-t) = s • f t` on `(0, ∞)` is integrable with respect
+to `μ` if and only if it is integrable on `(0, ∞)`. -/
 theorem integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul {R E : Type*} [NormedAddCommGroup R]
     [NormedAddCommGroup E] [SMulZeroClass R E] [IsBoundedSMul R E]
-    {f : ℝ → E} {s : R} (hs : ∀ᵐ t ∂volume.restrict (Set.Ioi (0 : ℝ)), f (-t) = s • f t) :
-    Integrable f ↔ IntegrableOn f (Set.Ioi 0) := by
+    {μ : Measure ℝ} [μ.IsNegInvariant] [NullSingletonClass μ]
+    {f : ℝ → E} {s : R} (hs : ∀ᵐ t ∂μ.restrict (Set.Ioi (0 : ℝ)), f (-t) = s • f t) :
+    Integrable f μ ↔ IntegrableOn f (Set.Ioi 0) μ := by
   refine ⟨Integrable.integrableOn, fun hfIoi ↦ ?_⟩
-  have hmp := (Measure.measurePreserving_neg (volume : Measure ℝ)).restrict_preimage_emb
+  have hmp := (Measure.measurePreserving_neg μ).restrict_preimage_emb
     measurableEmbedding_neg (Set.Iio (0 : ℝ))
   rw [Set.neg_preimage, Set.neg_Iio, neg_zero] at hmp
-  have hfIio : IntegrableOn f (Set.Iio 0) :=
+  have hfIio : IntegrableOn f (Set.Iio 0) μ :=
     (hmp.integrable_comp_emb measurableEmbedding_neg).1
       ((hfIoi.smul s).congr (hs.mono fun _ ht ↦ ht.symm))
-  have hcompl : IntegrableOn f {0}ᶜ := by
+  have hcompl : IntegrableOn f {0}ᶜ μ := by
     rw [← Set.Iio_union_Ioi]
     exact hfIio.union hfIoi
   rwa [IntegrableOn, restrict_compl_singleton] at hcompl

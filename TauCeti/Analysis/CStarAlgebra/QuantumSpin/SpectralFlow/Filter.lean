@@ -64,9 +64,11 @@ produce the jump at `t = 0` that yields `TauCeti.physFourier (filter γ) ω = -�
   `TauCeti.QuantumSpin.SpectralFlow.integrable_filter`, and
   `TauCeti.QuantumSpin.SpectralFlow.exists_integral_tail_norm_filter_le`: faster-than-every-power
   pointwise decay, integrability, and tail-integral decay for arbitrary `γ : ℝ`.
-* `TauCeti.QuantumSpin.SpectralFlow.physFourier_unitFilterDensity_eq_one` and
-  `TauCeti.QuantumSpin.SpectralFlow.physFourier_unitFilterDensity_div_eq_one`: the unit and
-  gap-`γ` physical-frequency cutoffs equal `1` on `[-1/2, 1/2]` and `[-γ/2, γ/2]`.
+* `TauCeti.QuantumSpin.SpectralFlow.physFourier_unitFilterDensity_eq`,
+  `TauCeti.QuantumSpin.SpectralFlow.physFourier_unitFilterDensity_eq_one`, and
+  `TauCeti.QuantumSpin.SpectralFlow.physFourier_unitFilterDensity_div_eq_one`: exact identification
+  of the unit physical-frequency cutoff with the smooth real bump function, and that the unit and
+  gap-`γ` cutoffs equal `1` on `[-1/2, 1/2]` and `[-γ/2, γ/2]`.
 * `TauCeti.QuantumSpin.SpectralFlow.tsupport_physFourier_unitFilterDensity_subset` and
   `TauCeti.QuantumSpin.SpectralFlow.tsupport_physFourier_unitFilterDensity_div_subset`: strict
   topological-support inclusion of the unit and gap-`γ` physical-frequency cutoffs in `(-1, 1)` and
@@ -74,7 +76,7 @@ produce the jump at `t = 0` that yields `TauCeti.physFourier (filter γ) ω = -�
 * `TauCeti.QuantumSpin.SpectralFlow.integral_unitFilter` and
   `TauCeti.QuantumSpin.SpectralFlow.integral_filter`: the Bochner integrals of `unitFilter` and
   `filter γ` vanish (so their zero-frequency physical Fourier transforms vanish by `simp` with
-  `TauCeti.physFourier_zero`).
+  `TauCeti.physFourier_apply_zero`).
 * `TauCeti.QuantumSpin.SpectralFlow.physFourier_filter_of_nonneg` and
   `TauCeti.QuantumSpin.SpectralFlow.physFourier_filter`: the all-frequency formula expressing
   `TauCeti.physFourier (filter γ) ω` in terms of the rescaled cutoff
@@ -186,19 +188,25 @@ theorem integral_Ioi_unitFilterDensity :
   rw [habs, integral_unitFilterDensity] at h
   linarith
 
-private theorem physFourier_unitFilterDensity_eq (ω : ℝ) :
-    physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω = (unitBump ω : ℂ) := by
+/-- The physical-frequency transform of `unitFilterDensity` is the explicit smooth real bump
+function `(⟨1 / 2, 3 / 4, _, _⟩ : ContDiffBump (0 : ℝ))`. -/
+theorem physFourier_unitFilterDensity_eq (ω : ℝ) :
+    physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω =
+      (((⟨1 / 2, 3 / 4, by norm_num, by norm_num⟩ : ContDiffBump (0 : ℝ)) ω : ℝ) : ℂ) := by
   have heq : (fun t ↦ (unitFilterDensity t : ℂ)) = (unitDensityC : ℝ → ℂ) :=
     funext fun t ↦ by simpa only [unitDensityC, unitCutoff, unitBump] using
       ofReal_unitFilterDensity_eq_fourierInv t
   rw [heq, physFourier_eq_fourier, unitDensityC, ← SchwartzMap.fourier_coe,
     FourierTransform.fourier_fourierInv_eq]
   rw [unitCutoff_neg, unitCutoff_apply, mul_div_cancel₀ _ (by positivity)]
+  unfold unitBump
+  rfl
 
 /-- The physical-frequency transform of `unitFilterDensity` equals `1` for `|ω| ≤ 1 / 2`. -/
 theorem physFourier_unitFilterDensity_eq_one {ω : ℝ} (hω : |ω| ≤ 1 / 2) :
     physFourier (fun t ↦ (unitFilterDensity t : ℂ)) ω = 1 := by
-  rw [physFourier_unitFilterDensity_eq, unitBump.one_of_mem_closedBall]
+  rw [physFourier_unitFilterDensity_eq,
+    (⟨1 / 2, 3 / 4, by norm_num, by norm_num⟩ : ContDiffBump (0 : ℝ)).one_of_mem_closedBall]
   · exact Complex.ofReal_one
   · rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs]
     exact hω
@@ -220,7 +228,8 @@ the open interval `(-1, 1)`. -/
 theorem tsupport_physFourier_unitFilterDensity_subset :
     tsupport (physFourier (fun t ↦ (unitFilterDensity t : ℂ))) ⊆ Set.Ioo (-1 : ℝ) 1 := by
   have hfun : physFourier (fun t ↦ (unitFilterDensity t : ℂ)) =
-      fun ω ↦ (unitBump ω : ℂ) := funext physFourier_unitFilterDensity_eq
+      fun ω ↦ (unitBump ω : ℂ) := funext fun ω ↦ by
+    rw [physFourier_unitFilterDensity_eq]; unfold unitBump; rfl
   rw [hfun]
   refine (tsupport_comp_subset Complex.ofReal_zero unitBump).trans ?_
   rw [unitBump.tsupport_eq]
@@ -273,19 +282,6 @@ private theorem hasDerivAt_unitTail (t : ℝ) :
 private theorem continuous_unitTail : Continuous unitTail :=
   continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt_unitTail t).continuousAt
 
-/-- Tail-integral estimate losing one power of `1 + R` from a `(1 + t) ^ (k + 2)` decay bound. -/
-private theorem integral_Ioi_norm_le_div_pow {E : Type*} [SeminormedAddCommGroup E]
-    {f : ℝ → E} {R D : ℝ} (k : ℕ) (hR : 0 ≤ R)
-    (hbound : ∀ t ∈ Set.Ioi R, ‖f t‖ ≤ D * ((1 + t) ^ (k + 2))⁻¹) :
-    ∫ t in Set.Ioi R, ‖f t‖ ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + R) ^ k := by
-  have hD0 : 0 ≤ D :=
-    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hbound (R + 1) (lt_add_one R)))
-      (by positivity)
-  refine (TauCeti.integral_Ioi_norm_le_of_le_inv_one_add_pow k (by linarith)
-    (ae_restrict_of_forall_mem measurableSet_Ioi hbound)).trans ?_
-  rw [pow_succ, ← mul_assoc, div_mul_eq_div_div, div_mul_eq_div_div]
-  exact div_le_self (by positivity) (by linarith)
-
 /-- Superpolynomial decay of `unitTail` on `[0, ∞)`. -/
 private theorem exists_pow_mul_abs_unitTail_le (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 ≤ t → (1 + t) ^ k * |unitTail t| ≤ C := by
@@ -299,7 +295,9 @@ private theorem exists_pow_mul_abs_unitTail_le (k : ℕ) :
   have htail : |unitTail t| ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + t) ^ k := by
     unfold unitTail
     rw [← Real.norm_eq_abs]
-    exact (norm_integral_le_integral_norm _).trans (integral_Ioi_norm_le_div_pow k ht hbound)
+    exact (norm_integral_le_integral_norm _).trans
+      (TauCeti.integral_Ioi_norm_le_div_one_add_pow k ht
+        (ae_restrict_of_forall_mem measurableSet_Ioi hbound))
   rw [mul_comm]
   exact (le_div_iff₀ (by positivity : 0 < (1 + t) ^ k)).1 htail
 
@@ -327,6 +325,10 @@ theorem filter_def (γ t : ℝ) : filter γ t = unitFilter (γ * t) := (rfl)
 @[simp]
 theorem filter_one : filter 1 = unitFilter :=
   funext fun t ↦ by simp [filter_def]
+
+@[simp]
+theorem filter_zero : filter 0 = 0 :=
+  funext fun t ↦ by simp [filter_def, unitFilter]
 
 /-- Expression of `unitFilter` in terms of `Real.sign` and the primitive of `unitFilterDensity`. -/
 theorem unitFilter_eq_I_mul_sign_sub_integral (t : ℝ) :
@@ -361,7 +363,7 @@ theorem unitFilter_zero : unitFilter 0 = 0 := by
   simp [unitFilter]
 
 @[simp]
-theorem filter_zero (γ : ℝ) : filter γ 0 = 0 := by
+theorem filter_apply_zero (γ : ℝ) : filter γ 0 = 0 := by
   simp [filter_def]
 
 /-- `unitFilter` is purely imaginary. -/
@@ -483,7 +485,8 @@ theorem exists_integral_tail_norm_filter_le (γ : ℝ) (k : ℕ) :
     rw [← div_eq_mul_inv, le_div_iff₀ hpos, mul_comm]
     simpa [abs_of_nonneg ht0] using hD t
   have hIoi : ∫ t in Set.Ioi R, ‖filter γ t‖ ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + R) ^ k :=
-    integral_Ioi_norm_le_div_pow k hR hbound
+    TauCeti.integral_Ioi_norm_le_div_one_add_pow k hR
+      (ae_restrict_of_forall_mem measurableSet_Ioi hbound)
   have hrhs : 2 * (D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k) =
       2 * D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k := by ring
   linarith
@@ -578,9 +581,7 @@ theorem physFourier_filter_of_nonneg {γ : ℝ} (hγ : 0 ≤ γ) (ω : ℝ) :
     physFourier (filter γ) ω =
       -(1 - physFourier (fun t ↦ (unitFilterDensity t : ℂ)) (ω / γ)) / (ω : ℂ) := by
   rcases hγ.eq_or_lt with rfl | hγ
-  · have hzero : filter 0 = fun _ ↦ 0 := funext fun t ↦ by simp [filter_def]
-    rw [hzero, div_zero, physFourier_unitFilterDensity_eq_one (by norm_num : |(0 : ℝ)| ≤ 1 / 2)]
-    simp [physFourier_def]
+  · simp [physFourier_unitFilterDensity_eq_one (by norm_num : |(0 : ℝ)| ≤ 1 / 2)]
   · rcases eq_or_ne ω 0 with rfl | hω
     · simp
     have hfeq : filter γ = fun t ↦ unitFilter (γ * t) := funext (filter_def γ)

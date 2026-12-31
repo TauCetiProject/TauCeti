@@ -57,6 +57,8 @@ zero and one.
 * `TauCeti.integral_Ioi_norm_le_of_le_inv_one_add_pow`: if `‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹`
   for almost every `u > R`, with `-1 < R`, then
   `∫ u in Ioi R, ‖f u‖ ≤ D / ((k + 1) * (1 + R) ^ (k + 1))`.
+* `TauCeti.integral_Ioi_norm_le_div_one_add_pow`: for `0 ≤ R`, the coarsened corollary
+  `∫ u in Ioi R, ‖f u‖ ≤ (D / (k + 1)) / (1 + R) ^ k` losing one power of `1 + R`.
 * `TauCeti.integrableOn_Ioi_sum_inv_pow_add_two_smul_iff` and
   `TauCeti.integral_Ioi_sum_inv_pow_add_two_smul`: a finite sum `∑_{m ∈ s} x^-(m+2) b m` with
   vector coefficients is integrable on `(c, ∞)` iff `0 < c` or all coefficients on `s` vanish,
@@ -209,6 +211,23 @@ theorem integral_Ioi_norm_le_of_le_inv_one_add_pow {E : Type*} [SeminormedAddCom
         integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _) (hint.const_mul D) hbound
     _ = D * (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1))⁻¹ := by rw [integral_const_mul, hval]
     _ = D / (((k + 1 : ℕ) : ℝ) * (1 + R) ^ (k + 1)) := by rw [div_eq_mul_inv]
+
+/-- For `0 ≤ R`, a `(1 + u) ^ (k + 2)` norm majorant on `(R, ∞)` yields the coarsened tail bound
+`∫ u in Ioi R, ‖f u‖ ≤ (D / (k + 1)) / (1 + R) ^ k`, losing one power of `1 + R`. -/
+theorem integral_Ioi_norm_le_div_one_add_pow {E : Type*} [SeminormedAddCommGroup E]
+    {f : ℝ → E} {R D : ℝ} (k : ℕ) (hR : 0 ≤ R)
+    (hbound : ∀ᵐ u ∂volume.restrict (Ioi R), ‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹) :
+    ∫ u in Ioi R, ‖f u‖ ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + R) ^ k := by
+  have hD0 : 0 ≤ D := by
+    have : (ae (volume.restrict (Ioi R))).NeBot := ae_restrict_neBot.mpr (by simp)
+    obtain ⟨u, hle, hu⟩ := (hbound.and (ae_restrict_mem measurableSet_Ioi)).exists
+    have hu0 : 0 < (1 + u) ^ (k + 2) := by
+      have : 0 < 1 + u := by linarith [mem_Ioi.1 hu]
+      positivity
+    exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hle) (inv_pos.2 hu0)
+  refine (integral_Ioi_norm_le_of_le_inv_one_add_pow k (by linarith) hbound).trans ?_
+  rw [pow_succ, ← mul_assoc, div_mul_eq_div_div, div_mul_eq_div_div]
+  exact div_le_self (by positivity) (by linarith)
 
 /-- **The integral of a natural inverse power over a bounded interval**:
 `k ∫_c^d dx / x^(k+1) = 1 / c^k - 1 / d^k` for every `k : ℕ`, when `0` is not between `c` and `d`.

@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.MeanValue
@@ -258,26 +259,9 @@ theorem isHermitian_of_hasDerivWithinAt {𝕜 R n : Type*} [NontriviallyNormedFi
     [StarAddMonoid R] [StarModule 𝕜 R] [ContinuousStar R]
     {H : 𝕜 → Matrix n n R} {H' : Matrix n n R} {s : Set 𝕜} {t : 𝕜}
     (hs : UniqueDiffWithinAt 𝕜 s t) (hH : ∀ τ ∈ s, (H τ).IsHermitian)
-    (hHd : HasDerivWithinAt H H' s t) : H'.IsHermitian := by
-  have hHt : (H t).IsHermitian := by
-    have hmem : H t ∈ closure {X : Matrix n n R | X.IsHermitian} :=
-      hHd.hasFDerivWithinAt.continuousWithinAt.mem_closure hs.mem_closure (fun _ hτ ↦ hH _ hτ)
-    rwa [Matrix.isClosed_setOfPred_isHermitian.closure_eq] at hmem
-  have hstar_lin :
-      ((starL' 𝕜 : Matrix n n R ≃L[𝕜] Matrix n n R).toContinuousLinearMap ∘L
-        ContinuousLinearMap.toSpanSingleton 𝕜 H') =
-      ContinuousLinearMap.toSpanSingleton 𝕜 (star H') := by
-    ext
-    simp
-  have hstar : HasFDerivWithinAt (fun τ ↦ star (H τ))
-      (ContinuousLinearMap.toSpanSingleton 𝕜 (star H')) s t := by
-    rw [← hstar_lin]
-    exact (starL' 𝕜 : Matrix n n R ≃L[𝕜] Matrix n n R).toContinuousLinearMap.hasFDerivAtFilter.comp
-      hHd.hasFDerivWithinAt Filter.tendsto_map
-  have hsame : HasDerivWithinAt H (star H') s t :=
-    hstar.congr (fun τ hτ ↦ (hH τ hτ).isSelfAdjoint.star_eq.symm)
-      hHt.isSelfAdjoint.star_eq.symm
-  exact IsSelfAdjoint.isHermitian (hs.eq_deriv s hsame hHd)
+    (hHd : HasDerivWithinAt H H' s t) : H'.IsHermitian :=
+  (TauCeti.isSelfAdjoint_of_hasDerivWithinAt hs (fun τ hτ ↦ (hH τ hτ).isSelfAdjoint)
+    hHd).isHermitian
 
 /-- **Product rule for matrix curves, entrywise.** If every entry of the matrix curves `A` and `B`
 has derivative given by the corresponding entry of `A'` and `B'` at `t` within `s`, then every entry

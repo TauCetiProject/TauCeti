@@ -20,8 +20,9 @@ Defines the physical-frequency Fourier transform on `ℝ` with values in any com
 
 relates it explicitly to Mathlib's `-2π` forward transform `𝓕`
 (`TauCeti.physFourier_eq_fourier`) and `+2π` inverse transform `𝓕⁻`
-(`TauCeti.physFourier_eq_fourierInv`), records its zero-frequency value
-(`TauCeti.physFourier_zero`), establishes its scaling rule for arbitrary real dilations
+(`TauCeti.physFourier_eq_fourierInv`), records its vanishing on the zero function
+(`TauCeti.physFourier_zero`) and its zero-frequency value (`TauCeti.physFourier_apply_zero`),
+establishes its scaling rule for arbitrary real dilations
 (`TauCeti.physFourier_comp_mul`), decomposes functions satisfying a reflection identity
 `f (-t) = s • f t` almost everywhere on `(0, ∞)`
 (`TauCeti.physFourier_eq_integral_Ioi_add_smul`), and records that modulation by
@@ -48,9 +49,14 @@ theorem physFourier_def (f : ℝ → E) (ω : ℝ) :
     physFourier f ω = ∫ t : ℝ, Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) • f t :=
   (rfl)
 
+/-- The physical-frequency Fourier transform of the zero function vanishes. -/
+@[simp]
+theorem physFourier_zero : physFourier (0 : ℝ → E) = 0 :=
+  funext fun _ ↦ by simp [physFourier_def]
+
 /-- At zero frequency, the physical-frequency Fourier transform is the Bochner integral. -/
 @[simp]
-theorem physFourier_zero (f : ℝ → E) : physFourier f 0 = ∫ t : ℝ, f t := by
+theorem physFourier_apply_zero (f : ℝ → E) : physFourier f 0 = ∫ t : ℝ, f t := by
   simp [physFourier_def]
 
 /-- Bridge between the physical-frequency Fourier transform and Mathlib's forward Fourier

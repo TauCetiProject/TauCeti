@@ -29,7 +29,9 @@ preconnectedness, generalizing the real-line uniqueness theorem
 
 Bundling finite matrices via `Matrix.mulVecCLM` specializes both results to linear matrix
 differential systems `v' = M(z) *ᵥ v` with entrywise continuous coefficients
-(`Convex.eqOn_of_hasDerivWithinAt_mulVec`, `IsOpen.eqOn_of_hasDerivAt_mulVec`).
+(`Convex.eqOn_of_hasDerivWithinAt_mulVec`, `IsOpen.eqOn_of_hasDerivAt_mulVec`), and bundling left
+multiplication in a normed `𝕜`-algebra gives uniqueness for `v' = a(z) * v` on convex sets
+(`Convex.eqOn_of_hasDerivWithinAt_mul`).
 
 The convex statement extends to linear first-order systems in several real variables: on a convex
 set `s` of a real normed space `E`, two solutions of `dv_z(e) = B(z)(e)(v z)` within `s`, for a
@@ -45,6 +47,8 @@ a system is a linear ordinary differential equation.
   preconnected set `s ⊆ 𝕜`.
 * `Convex.eqOn_of_hasDerivWithinAt_mulVec`, `IsOpen.eqOn_of_hasDerivAt_mulVec`: the corresponding
   uniqueness theorems for linear matrix systems `v' = M(z) *ᵥ v`.
+* `Convex.eqOn_of_hasDerivWithinAt_mul`: uniqueness for left-multiplication systems `v' = a(z) * v`
+  in a normed `𝕜`-algebra on a convex set.
 * `Convex.eqOn_of_hasFDerivWithinAt_clm_apply`: uniqueness of solutions to the linear system
   `dv_z(e) = B(z)(e)(v z)` within a convex set of a real normed space.
 
@@ -151,6 +155,21 @@ theorem Convex.eqOn_of_hasDerivWithinAt_mulVec
     (hw : ∀ z ∈ s, HasDerivWithinAt w (M z *ᵥ w z) s z)
     {z₀ : 𝕜} (hz₀ : z₀ ∈ s) (h : v z₀ = w z₀) : EqOn v w s :=
   hs.eqOn_of_hasDerivWithinAt_clm_apply (Matrix.continuousOn_mulVecCLM hM)
+    (fun z hz ↦ by simpa using hv z hz) (fun z hz ↦ by simpa using hw z hz) hz₀ h
+
+/-- **Uniqueness for left-multiplication linear differential equations on convex sets.** Over any
+nontrivially normed real-algebra field `𝕜` and normed `𝕜`-algebra `B`, two solutions of
+`v' = a(z) * v` within a convex set `s` for a continuous coefficient curve `a : 𝕜 → B` that agree
+at one point of `s` agree throughout `s`. -/
+theorem Convex.eqOn_of_hasDerivWithinAt_mul
+    {𝕜 B : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedRing B] [NormedAlgebra 𝕜 B]
+    {s : Set 𝕜} (hs : Convex ℝ s) {a : 𝕜 → B} (ha : ContinuousOn a s)
+    {v w : 𝕜 → B} (hv : ∀ z ∈ s, HasDerivWithinAt v (a z * v z) s z)
+    (hw : ∀ z ∈ s, HasDerivWithinAt w (a z * w z) s z)
+    {z₀ : 𝕜} (hz₀ : z₀ ∈ s) (h : v z₀ = w z₀) : EqOn v w s :=
+  hs.eqOn_of_hasDerivWithinAt_clm_apply
+    ((ContinuousLinearMap.mul 𝕜 B).continuous.comp_continuousOn ha)
     (fun z hz ↦ by simpa using hv z hz) (fun z hz ↦ by simpa using hw z hz) hz₀ h
 
 /-- **Uniqueness for linear matrix differential systems on open preconnected domains.** -/

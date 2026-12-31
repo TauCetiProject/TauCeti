@@ -39,7 +39,8 @@ the junk value `0` of the real continuous functional calculus when `H` is not He
   stability of spectral membership under widening `[a, b]` to `[a₀ - γ / 2, b₀ + γ / 2]` when
   `|a - a₀|, |b - b₀| < γ / 2`, and local constancy of the widened indicator at every eigenvalue.
 * `Matrix.star_bandProjector`, `Matrix.conjTranspose_bandProjector`,
-  `Matrix.transpose_bandProjector`, `Matrix.bandProjector_mul_comm`,
+  `Matrix.transpose_bandProjector`, `Matrix.transpose_bandProjector_eq_self`,
+  `Matrix.bandProjector_mul_comm`,
   `Matrix.IsHermitian.bandProjector_mulVec_of_mulVec_eq_smul`,
   `Matrix.IsHermitian.bandProjector_eq_iff`, `Matrix.IsHermitian.trace_bandProjector_eq_card`,
   and `Matrix.IsHermitian.rank_bandProjector_eq_card`: adjoint normal forms, commutation with `H`,
@@ -191,6 +192,12 @@ theorem conjTranspose_bandProjector (H : Matrix n n 𝕜) (a b : ℝ) :
 theorem transpose_bandProjector (H : Matrix n n 𝕜) (a b : ℝ) :
     (H.bandProjector a b)ᵀ = Hᵀ.bandProjector a b :=
   (Matrix.cfc_transpose _ H).symm
+
+/-- Over a scalar field with trivial star (such as `ℝ`), every band projector is symmetric. -/
+@[simp]
+theorem transpose_bandProjector_eq_self [TrivialStar 𝕜] (H : Matrix n n 𝕜) (a b : ℝ) :
+    (H.bandProjector a b)ᵀ = H.bandProjector a b := by
+  rw [← conjTranspose_eq_transpose_of_trivial, conjTranspose_bandProjector]
 
 @[simp]
 theorem bandProjector_mul_self (H : Matrix n n 𝕜) (a b : ℝ) :

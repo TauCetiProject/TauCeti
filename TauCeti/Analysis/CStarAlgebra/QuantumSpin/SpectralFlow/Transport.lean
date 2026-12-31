@@ -13,12 +13,14 @@ import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.CStarAlgebra.Action.Inner
+import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.MeasureTheory.Integral.Bochner.Matrix
 import TauCeti.MeasureTheory.Integral.Bochner.Star
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Exact finite-volume spectral flow and band transport
@@ -41,18 +43,21 @@ In any unital C⋆-algebra `A`, this file constructs:
   and Dyson-shift representation (`propagator_add_eq_dysonSeriesLeft`).
 
 Specializing to finite-dimensional complex matrices `Matrix n n ℂ` (equipped with the scoped `ℓ²`
-operator-norm `CStarAlgebra` structure), for a path `s ↦ H s` of Hermitian matrices on a set
-`S ⊆ ℝ` with a uniform spectral margin `γ > 0` separating the out-of-band points of
-`spectrum ℝ (H s)` from the continuously moving window `[a s, b s]` (`Matrix.IsIsolatedBand`: every
-eigenvalue lies in `[a s, b s]`, is `≤ a s - γ`, or is `≥ b s + γ`), this file proves:
+operator-norm `CStarAlgebra` structure), this file proves:
 
-* the exact eigenbasis matrix-element formula (for arbitrary `γ : ℝ`) and the commutator identity
-  `P' = [A, P]` (`hasDerivWithinAt_bandProjector_eq_commutator`, assuming continuity of `a` and `b`
+* the exact eigenbasis matrix-element formula (for arbitrary `γ : ℝ`), and for a path `s ↦ H s`
+  of Hermitian matrices on an arbitrary set `S ⊆ ℝ` with a uniform spectral margin `γ > 0`
+  separating the out-of-band points of `spectrum ℝ (H s)` from the moving window `[a s, b s]`
+  (`Matrix.IsIsolatedBand`: every eigenvalue lies in `[a s, b s]`, is `≤ a s - γ`, or is
+  `≥ b s + γ`), the commutator identity `P' = [A, P]`
+  (`hasDerivWithinAt_bandProjector_eq_commutator`, assuming `s₀ ∈ S`, continuity of `a` and `b`
   within `S` at `s₀`, Hermiticity and window separation `γ > 0` on `S`, and
   `HasDerivWithinAt H H' S s₀`);
-* exact band transport `U(s₁, s₀) * P s₀ * U(s₁, s₀)ᴴ = P s₁`
+* exact band transport `U(s₁, s₀) * P s₀ * U(s₁, s₀)ᴴ = P s₁` for `s₀, s₁ ∈ [0, 1]`
   (`propagator_mul_bandProjector_mul_star` and its `s₀ = 0` case
-  `unitaryFlow_mul_bandProjector_zero_mul_star`), via the general skew-adjoint conjugation
+  `unitaryFlow_mul_bandProjector_zero_mul_star`), assuming a Hermitian path `H` differentiable
+  within `[0, 1]` with continuous derivative `H'` on `[0, 1]`, continuous window endpoints `a` and
+  `b` on `[0, 1]`, and uniform window separation `γ > 0`, via the general skew-adjoint conjugation
   transport lemma `TauCeti.mul_star_mul_mul_star_eq_of_hasDerivWithinAt`.
 
 The underlying isolated-band predicate, band projector, local stability, Daleckii–Krein
@@ -263,18 +268,15 @@ theorem star_mul_generator_mul_of_mem_unitary (γ : ℝ)
   let _ : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
   let u' : unitary A := ⟨u, hu⟩
   let e := Unitary.conjStarAlgAut ℂ A u'
-  let L : A →ₗᵢ[ℂ] A :=
-    ⟨e.symm.toLinearMap, StarAlgEquiv.norm_map e.symm⟩
-  have hLe (x : A) : L x = e.symm x := by
-    rw [← LinearIsometry.coe_toLinearMap]
-    simp only [L, AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv]
-  have hL (x : A) : L x = star u * x * u :=
-    (hLe x).trans (Unitary.conjStarAlgAut_symm_apply (S := ℂ) u' x)
+  have hcoe (x : A) : e.symm x = e.symm.toContinuousLinearEquiv x :=
+    (congrFun (StarAlgEquiv.coe_toContinuousLinearEquiv e.symm) x).symm
   have hcont_e : Continuous e.symm := (StarAlgEquiv.isometry e.symm).continuous
-  rw [generator_def, generator_def, ← hL, ← L.integral_comp_comm]
+  rw [generator_def, generator_def,
+    ← Unitary.conjStarAlgAut_symm_apply (S := ℂ) u',
+    hcoe, ← e.symm.toContinuousLinearEquiv.integral_comp_comm]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  simp only [hLe, map_smul, map_mul, NormedSpace.map_exp e.symm hcont_e,
-    e, u', Unitary.conjStarAlgAut_symm_apply]
+  simp only [StarAlgEquiv.coe_toContinuousLinearEquiv, map_smul, map_mul,
+    NormedSpace.map_exp e.symm hcont_e, e, u', Unitary.conjStarAlgAut_symm_apply]
 
 /-! ### The ordered-unitary spectral flow and two-parameter propagator in a C⋆-algebra -/
 
@@ -320,11 +322,10 @@ theorem continuous_clampedGenerator (γ : ℝ) {h h' : ℝ → A}
     (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
     (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1)) :
     Continuous (clampedGenerator γ h h') := by
-  have hc := continuousOn_generator γ hh hhcont hh'cont
-  rw [show clampedGenerator γ h h' = (Set.Icc (0 : ℝ) 1).domRestrict
-      (fun s ↦ generator γ (h s) (h' s)) ∘ Set.projIcc 0 1 zero_le_one from
-    funext (clampedGenerator_def γ h h')]
-  exact (continuousOn_iff_continuous_domRestrict.1 hc).comp continuous_projIcc
+  rw [show clampedGenerator γ h h' =
+      fun s ↦ generator γ (h (Set.projIcc 0 1 zero_le_one s))
+        (h' (Set.projIcc 0 1 zero_le_one s)) from funext (clampedGenerator_def γ h h')]
+  exact (continuousOn_generator γ hh hhcont hh'cont).comp_projIcc zero_le_one
 
 theorem star_clampedGenerator (γ : ℝ) {h h' : ℝ → A}
     (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
@@ -372,13 +373,9 @@ theorem eq_unitaryFlow_of_hasDerivWithinAt (γ : ℝ) {h h' V : ℝ → A}
     (hVd : ∀ s ∈ Set.Icc (0 : ℝ) 1,
       HasDerivWithinAt V (generator γ (h s) (h' s) * V s) (Set.Icc 0 1) s)
     {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    V s = unitaryFlow γ h h' s := by
-  let M : ℝ → A →L[ℝ] A :=
-    fun t ↦ ContinuousLinearMap.mul ℝ A (generator γ (h t) (h' t))
-  have hMcont : ContinuousOn M (Set.Icc 0 1) :=
-    (ContinuousLinearMap.mul ℝ A).continuous.comp_continuousOn
-      (continuousOn_generator γ hh hhcont hh'cont)
-  exact (convex_Icc (0 : ℝ) 1).eqOn_of_hasDerivWithinAt_clm_apply hMcont hVd
+    V s = unitaryFlow γ h h' s :=
+  (convex_Icc (0 : ℝ) 1).eqOn_of_hasDerivWithinAt_mul
+    (continuousOn_generator γ hh hhcont hh'cont) hVd
     (fun t ht ↦ (hasDerivAt_unitaryFlow γ hh hhcont hh'cont ht).hasDerivWithinAt)
     (Set.left_mem_Icc.2 zero_le_one) (by simp [hV0]) hs
 
@@ -441,13 +438,9 @@ theorem eq_propagator_of_hasDerivWithinAt (γ : ℝ) {h h' V : ℝ → A}
     (hVd : ∀ s ∈ Set.Icc (0 : ℝ) 1,
       HasDerivWithinAt V (generator γ (h s) (h' s) * V s) (Set.Icc 0 1) s)
     {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    V s = propagator γ h h' s s₀ := by
-  let M : ℝ → A →L[ℝ] A :=
-    fun t ↦ ContinuousLinearMap.mul ℝ A (generator γ (h t) (h' t))
-  have hMcont : ContinuousOn M (Set.Icc 0 1) :=
-    (ContinuousLinearMap.mul ℝ A).continuous.comp_continuousOn
-      (continuousOn_generator γ hh hhcont hh'cont)
-  exact (convex_Icc (0 : ℝ) 1).eqOn_of_hasDerivWithinAt_clm_apply hMcont hVd
+    V s = propagator γ h h' s s₀ :=
+  (convex_Icc (0 : ℝ) 1).eqOn_of_hasDerivWithinAt_mul
+    (continuousOn_generator γ hh hhcont hh'cont) hVd
     (fun t ht ↦ (hasDerivAt_propagator γ hh hhcont hh'cont ht s₀).hasDerivWithinAt)
     hs₀ (by rw [hVs₀, propagator_self γ hh hh' hhcont hh'cont s₀]) hs
 
@@ -654,14 +647,14 @@ theorem propagator_mul_bandProjector_mul_star {γ : ℝ} (hγ : 0 < γ)
   have hHcont : ContinuousOn H (Set.Icc 0 1) := fun t ht ↦ (hHd t ht).continuousWithinAt
   have hHsa : ∀ t ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (H t) := fun t ht ↦ (hH t ht).isSelfAdjoint
   have hH'sa : ∀ t ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (H' t) := fun t ht ↦
-    (Matrix.isHermitian_of_hasDerivWithinAt
-      (uniqueDiffOn_Icc zero_lt_one t ht) hH (hHd t ht)).isSelfAdjoint
+    TauCeti.isSelfAdjoint_of_hasDerivWithinAt
+      (uniqueDiffOn_Icc zero_lt_one t ht) hHsa (hHd t ht)
   exact TauCeti.mul_star_mul_mul_star_eq_of_hasDerivWithinAt isPreconnected_Icc
     (fun t ht ↦ skewAdjoint.mem_iff.1 (generator_mem_skewAdjoint γ (hHsa t ht) (hH'sa t ht)))
     (fun t ht ↦ (hasDerivAt_unitaryFlow γ hHsa hHcont hH'cont ht).hasDerivWithinAt)
     (fun t ht ↦ hasDerivWithinAt_bandProjector_eq_commutator hγ hH hgap ht
       (hacont t ht) (hbcont t ht) (hHd t ht))
-    hs₀ hs₁ (unitaryFlow_mem_unitary γ hHsa hH'sa hHcont hH'cont s₁)
+    hs₀ hs₁ (Unitary.mul_star_self_of_mem (unitaryFlow_mem_unitary γ hHsa hH'sa hHcont hH'cont s₁))
 
 /-- **Exact finite-volume band transport.** Along a path `H` on `[0, 1]` that is Hermitian and
 differentiable within `[0, 1]` with continuous derivative `H'`, with continuous window endpoints
