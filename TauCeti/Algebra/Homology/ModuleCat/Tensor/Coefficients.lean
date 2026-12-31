@@ -20,6 +20,7 @@ import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import Mathlib.RingTheory.Flat.CategoryTheory
 import Mathlib.RingTheory.Regular.Category
 import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Module.Torsion.Regular
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
@@ -72,6 +73,9 @@ For any `P` and a module `N` over an `A`-algebra `S`, the complex `N ⊗_A P` ca
   `r ∈ A`, and a bound on the `r`-power torsion, pass from `N` to homology with coefficients in `N`
   when homology with coefficients in the reduction modulo `r` (of `N`, respectively of `N` modulo
   its `r`-power torsion) vanishes in the previous degree.
+* `HomologicalComplex.quasiIso_tensorCoefficients_map_smul_id`: for `P` with flat terms, `r ∈ A`
+  acts invertibly on homology with coefficients in `N` when homology with coefficients in the
+  `r`-torsion of `N` and in `N ⧸ r N` vanishes.
 -/
 
 public section
@@ -446,6 +450,45 @@ theorem pow_smul_homologyCoefficients_eq_zero {k : ℕ} (hij : c.Rel i j)
       (hreg.pow m).right_eq_zero_of_smul (by rw [← map_smul, hy, map_zero])
   rw [← map_smul, smul_homologyCoefficients_eq_zero (fun x ↦ Submodule.smul_torsionBy _ x),
     map_zero]
+
+open scoped Pointwise in
+/-- Let `P` have flat terms. If homology with coefficients in the `r`-torsion of `N` and in
+`N ⧸ r N` vanishes in every degree, then multiplication by `r` on `N` induces a quasi-isomorphism
+of `N ⊗ P`: `r` acts invertibly on homology with coefficients in `N`. No regularity of `r` on `N`
+is assumed. -/
+theorem quasiIso_tensorCoefficients_map_smul_id
+    (h₁ : ∀ i, IsZero ((P.homologyCoefficients i).obj (.of A (Submodule.torsionBy A N r))))
+    (h₂ : ∀ i, IsZero ((P.homologyCoefficients i).obj (.of A (QuotSMulTop r N)))) :
+    QuasiIso (P.tensorCoefficients.map (r • 𝟙 N)) := by
+  -- multiplication by `r` on `N` is `N ↠ N ⧸ T ≅ r N ↪ N`, where `T` is the `r`-torsion of `N`
+  let φ := DistribSMul.toLinearMap A N r
+  have hrange : LinearMap.range φ = r • (⊤ : Submodule A N) := by
+    rw [Submodule.pointwise_smul_def, Submodule.map_top]
+  have hker : Submodule.torsionBy A N r = LinearMap.ker φ := by
+    ext x
+    rw [Submodule.mem_torsionBy_iff, LinearMap.mem_ker, DistribSMul.toLinearMap_apply]
+  let e : (N ⧸ Submodule.torsionBy A N r) ≃ₗ[A] ↥(r • (⊤ : Submodule A N)) :=
+    (Submodule.quotEquivOfEq _ _ hker).trans
+      (φ.quotKerEquivRange.trans (LinearEquiv.ofEq _ _ hrange))
+  have hfac : r • 𝟙 N = (Submodule.torsionBy A N r).quotientShortComplex.g ≫
+      e.toModuleIso.hom ≫ (r • (⊤ : Submodule A N)).quotientShortComplex.f := by
+    -- both sides send `x` to `r • x`
+    ext x
+    simp [e, φ, Submodule.quotientShortComplex]
+  -- the quotient map and the inclusion induce quasi-isomorphisms, since `T ⊗ P` and
+  -- `(N ⧸ r N) ⊗ P` are acyclic
+  have : QuasiIso (P.tensorCoefficients.map
+      (Submodule.torsionBy A N r).quotientShortComplex.g) :=
+    ((P.shortExact_map_tensorCoefficients hP
+      (Submodule.torsionBy A N r).shortExact_quotientShortComplex).quasiIso_g_iff).2
+        fun i ↦ (P.isZero_homologyCoefficients_iff_exactAt _ i).1 (h₁ i)
+  have : QuasiIso (P.tensorCoefficients.map
+      (r • (⊤ : Submodule A N)).quotientShortComplex.f) :=
+    ((P.shortExact_map_tensorCoefficients hP
+      (r • (⊤ : Submodule A N)).shortExact_quotientShortComplex).quasiIso_f_iff).2
+        fun i ↦ (P.isZero_homologyCoefficients_iff_exactAt _ i).1 (h₂ i)
+  rw [hfac, Functor.map_comp, Functor.map_comp]
+  exact quasiIso_comp _ _
 
 end Torsion
 
