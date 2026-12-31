@@ -28,8 +28,9 @@ real inner product space `E` of dimension `d`, and let `A` be a rough potential 
 
 for every smooth compactly supported `𝔤`-valued one-form `φ` on `Ω`
 (`TauCeti.CompactMatrixStructureGroup.IsHarmonicYangMills`). This is the weak form of the
-Yang–Mills equation `∑_l D_l F_{lk} = 0`. The case `d = 4`, with `A ∈ W^{1,2}_loc` and
-`F ∈ L²_loc`, is that of the finite-energy connections on `ℝ⁴`. The integral converges for every
+Yang–Mills equation `∑_l D_l F_{lk} = 0`. In dimension `d = 4` the potentials are those of class
+`W^{1,2}_loc(Ω)`, with `F ∈ L²_loc(Ω)`: their energy is finite on compact subsets of `Ω`, but
+finite energy on `Ω`, that is `F ∈ L²(Ω)`, is not required. The integral converges for every
 `d ≥ 3`, as `A ∈ L^d_loc` and `F ∈ L^{d/2}_loc`.
 
 The equation only depends on the almost-everywhere class of `A`, holds for flat potentials, and is
