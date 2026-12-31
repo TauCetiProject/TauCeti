@@ -85,15 +85,12 @@ theorem comapOfIso_injective_of_rootGroups (P : Pinning R L r)
   ext1
   refine CommHopfAlgCat.hom_ext (D.bialgHom_ext_of_rootVector b
     (fun E _ _ _ ↦ P.reductive.connectedSpace_baseChange E) ?_ (fun i hi ↦ ?_) fun i _ n hn ↦ ?_)
-  · have ht := congrArg (fun Q : Pinning R H r ↦ Q.torus.coordinateMap) h
-    simp only [comapOfIso_torus, SplitMaximalTorus.comapOfIso_coordinateMap] at ht
-    exact congrArg CommHopfAlgCat.Hom.hom ht
+  · simpa only [comapOfIso_torus, SplitMaximalTorus.hom_comapOfIso_coordinateMap,
+      CommHopfAlgCat.coe_ofIso] using
+        congrArg (fun Q : Pinning R H r ↦ Q.torus.coordinateMap.hom) h
   · -- The root vector `X_i` of `D` is a multiple of the root vector of the pinning.
-    have hX : Derivation.cotangentLinearEquiv.symm (D.rootVector i) ∈
-        Derivation.adjointWeightSpace P.torus.coordinateMap.hom (.ofAdd (Q.root i)) := by
-      have hX := (D.rootSpaceEquiv i 1).property
-      rwa [SplitMaximalTorus.RootGroups.coe_rootSpaceEquiv_apply, one_smul] at hX
-    obtain ⟨c, hc⟩ := (P.rootSpaceEquiv ⟨Q.root i, hb i hi⟩).surjective ⟨_, hX⟩
+    obtain ⟨c, hc⟩ := (P.rootSpaceEquiv ⟨Q.root i, hb i hi⟩).surjective
+      ⟨_, D.cotangentLinearEquiv_symm_rootVector_mem i⟩
     have hc' : c • P.rootVector ⟨Q.root i, hb i hi⟩ =
         Derivation.cotangentLinearEquiv.symm (D.rootVector i) := by
       rw [← coe_rootSpaceEquiv_apply, hc]

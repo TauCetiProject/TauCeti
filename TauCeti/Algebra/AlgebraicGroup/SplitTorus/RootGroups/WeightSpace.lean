@@ -171,10 +171,12 @@ theorem adjointWeightSpace_ofAdd_root_pow_eq_bot [P.IsReduced] (i : ι) {n : ℕ
     Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i) ^ n) = ⊥ := by
   have : n.AtLeastTwo := ⟨hn⟩
   by_contra h
-  have hne : Multiplicative.ofAdd (P.root i) ^ n ≠ 1 := fun h₁ ↦
-    P.ne_zero i ((smul_eq_zero_iff_right (by lia : n ≠ 0)).mp (Multiplicative.ofAdd.injective h₁))
+  have hne : Multiplicative.ofAdd (P.root i) ^ n ≠ 1 := fun h₁ ↦ by
+    rw [← ofAdd_nsmul, ofAdd_eq_one, smul_eq_zero_iff_right (by lia)] at h₁
+    exact P.ne_zero i h₁
   obtain ⟨j, hj⟩ := D.nontrivialAdjointWeights_subset_range_root
     (Derivation.mem_nontrivialAdjointWeights.mpr ⟨hne, h⟩)
+  rw [← ofAdd_nsmul] at hj
   exact P.nsmul_notMem_range_root (n := n) (i := i) ⟨j, Multiplicative.ofAdd.injective hj⟩
 
 end TauCeti.SplitMaximalTorus.RootGroups
