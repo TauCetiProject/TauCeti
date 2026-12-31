@@ -30,8 +30,11 @@ The resulting degree is multiplicative on isogenies, and more generally on compo
 a composite is an isogeny exactly when both factors are. It is invariant under field extension.
 Isomorphisms are exactly the homomorphisms of degree one. Pointwise inversion preserves degree,
 and the degree of multiplication by `n` is multiplicative in `n`
-(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul`); it is the same on isogenous abelian
-varieties (`TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.deg_mulBy_eq`).
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul`). Endomorphisms intertwined by an isogeny
+have the same degree
+(`TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.deg_eq_of_comp_eq_comp`), so the degree of
+multiplication by `n` is the same on isogenous abelian varieties
+(`TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.deg_mulBy_eq`).
 Every endomorphism in dimension zero has degree one, and the zero endomorphism in positive
 dimension has degree zero.
 
@@ -203,13 +206,18 @@ theorem deg_zpow (g : A ⟶ B) (n : ℤ) : deg (g ^ n) = deg (mulBy A n) * deg g
   rw [show g ^ n = mulBy A n ≫ g by rw [mulBy_eq_zpow, Hom.zpow_comp, Category.id_comp],
     deg_comp _ _ le_rfl]
 
-/-- Isogenous abelian varieties have the same degree of multiplication by every integer: an
-isogeny `f` commutes with multiplication by `n` and has nonzero degree. -/
-theorem IsIsogeny.deg_mulBy_eq {f : A ⟶ B} (hf : IsIsogeny f) (n : ℤ) :
-    deg (mulBy A n) = deg (mulBy B n) := by
-  have h := congrArg deg (mulBy_comp n f)
+/-- **Endomorphisms intertwined by an isogeny have the same degree.** If `f : A ⟶ B` is an isogeny
+and `x ≫ f = f ≫ y` for endomorphisms `x` of `A` and `y` of `B`, then `deg x = deg y`. -/
+theorem IsIsogeny.deg_eq_of_comp_eq_comp {f : A ⟶ B} (hf : IsIsogeny f) {x : A ⟶ A} {y : B ⟶ B}
+    (h : x ≫ f = f ≫ y) : deg x = deg y := by
+  replace h := congrArg deg h
   rw [deg_comp _ _ le_rfl, deg_comp _ _ hf.dim_eq.ge] at h
   exact Nat.eq_of_mul_eq_mul_right (deg_pos hf) (h.trans (mul_comm _ _))
+
+/-- Isogenous abelian varieties have the same degree of multiplication by every integer. -/
+theorem IsIsogeny.deg_mulBy_eq {f : A ⟶ B} (hf : IsIsogeny f) (n : ℤ) :
+    deg (mulBy A n) = deg (mulBy B n) :=
+  hf.deg_eq_of_comp_eq_comp (mulBy_comp n f)
 
 /-- The degree of a homomorphism of abelian varieties is unchanged by any extension of the
 ground field. -/
