@@ -413,6 +413,8 @@ theorem infinitesimalTransportExtClass_eq_add_extClass_of_firstOrderTransport (f
         (Y := (relativeDiscreteCentralCharacterModulesInclusion
           (infinitesimalOperCharacter hΦ hΦs h p)).obj M) hM θ : Ext.{u} N N 1) +
         DerivationExtension.extClass.{u, u} hD N :=
+  -- The restriction is the pullback of the twisted lift over `dualNumbers K K`, by definition, so
+  -- `j` is a morphism to a transport of that lift, and `hj` applies as a term.
   (L.infinitesimalTransportExtClass_def f hM θ).trans <|
   L.val.transportExtClass_eq_add_extClass_of_firstOrderTransport
     (R := ArtinLocalAlg.dualNumbers K K) (p := p.obj) (p' := q.obj) (hL := L.isLinear)

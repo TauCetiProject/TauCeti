@@ -114,7 +114,8 @@ theorem isFlatToFirstOrder_transport_obj_obj [hL : L.IsLinear fun R ↦ F.obj R]
   (((isFlatToFirstOrder_map_iff he (relativeDiscreteCentralCharacterModules.{u} (χ R p)).ι).1
     hM).map E).map (relativeDiscreteCentralCharacterModules.{u} (χ R p')).ι
 
-/-- For the twisting action, transport along an isomorphism preserves flatness to first order. -/
+/-- For the twisting action and an `R`-linear lift, transport along an isomorphism preserves
+flatness to first order. -/
 theorem isFlatToFirstOrder_twistLift_transport_obj_obj [hL : L.IsLinear fun R ↦ F.obj R]
     {e : F.obj R} {he : e * e = 0} (g : p ⟶ p') [IsIso g]
     {M : (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory}
@@ -227,6 +228,8 @@ theorem twistTransportReductionIso_id_hom_app
       (relativeDiscreteCentralCharacterModulesInclusion (χ R p) ⋙
         discreteReduction Λ (F.map f)).map (((L.twistLift R).transportId p).hom.app M) := by
   let P := relativeDiscreteCentralCharacterModulesInclusion (χ R p) ⋙ discreteReduction Λ (F.map f)
+  -- The transport of `M` in `L.twistLift R` is a family with a strict character by definition only,
+  -- so the equations are composed as terms.
   refine (L.twistTransportReductionIso_hom_app h h (𝟙 p) (by simp) M).trans ?_
   refine (congrArg (P.map ((L.twistLiftTransportIso (𝟙 p)).hom.app M) ≫ ·)
     (L.transportReductionIso_id_hom_app h M)).trans ?_
@@ -234,8 +237,8 @@ theorem twistTransportReductionIso_id_hom_app
     (congrArg P.map (L.twistLiftTransportIso_hom_app_comp_transportId p M))
 
 /-- For the twisting action, the isomorphisms of the reductions are compatible with composition of
-arrows. The common image of the parameters under `f` is not named, so that the statement applies to
-arrows with different identifications of the images of their ends. -/
+arrows. The arrow `g'` comes with its own identifications of the images of its ends, with an object
+`q'` which need not be written as `q`. -/
 theorem twistTransportReductionIso_comp_hom_app {p'' : Γ.obj R} (g' : p' ⟶ p'') (gg' : p ⟶ p'')
     (hgg' : g ≫ g' = gg') {q' : Γ.obj S} (h₁ : (Γ.map f).toFunctor.obj p' = q')
     (h₁' : (Γ.map f).toFunctor.obj p'' = q')
@@ -480,6 +483,9 @@ theorem transportExtClass_eq_add_extClass_of_firstOrderTransport
   let t := (L.twistLiftTransportIso g).hom.app M
   let ρ := (L.transportReductionIso h h' g hg).hom.app M
   let σ := derivationLieAlgebra.firstOrderTransportReductionIso hf.mul_self hf.map_eq_zero hD hD'
+  -- First-order transport followed by the inclusion of the strict character fiber is the inclusion
+  -- followed by `discreteFirstOrderRestriction`, by definition, so `j ≫ t` gives a morphism out of
+  -- the restriction of `M` along `1 + e D`.
   refine L.transportExtClass_eq_add_extClass hf hD h h' g hg hM θ
     ((relativeDiscreteCentralCharacterModulesInclusion (χ R p')).map (j ≫ t)) ?_
   have h₁ : P.map (j ≫ t) ≫ ρ = σ.hom.app M :=

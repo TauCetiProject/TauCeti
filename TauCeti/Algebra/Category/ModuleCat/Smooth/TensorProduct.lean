@@ -238,6 +238,8 @@ theorem discreteReduction_map_hom_hom_tmul (f : R ⟶ S)
     {Y Z : (relativeDiscreteModules.{u} k Λ R).FullSubcategory} (φ : Y ⟶ Z) (s : S) (y : Y.obj) :
     ((discreteReduction Λ f).map φ).hom.hom (moduleCatBaseChangeTmul Λ f s y) =
       moduleCatBaseChangeTmul Λ f s (φ.hom.hom y) :=
+  -- By `discreteReduction_map_hom` the map is a base change, regarded as `Λ`-linear. This does not
+  -- change the elements or the underlying map, by definition.
   moduleCatBaseChange_map_hom_tmul Λ f φ.hom s y
 
 /-- Two morphisms of discrete `Λ`-modules out of a reduction are equal if they agree on the tensors
