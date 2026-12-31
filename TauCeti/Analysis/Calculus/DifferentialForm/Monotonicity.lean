@@ -157,8 +157,8 @@ theorem integral_mul_inner_kahlerForm_eq {F : V → V [⋀^Fin 2]→L[ℝ] ℝ} 
     ring
   -- Integration by parts, `∫ dλ ∧ g F = ∫ λ ∧ d(g F)`, with `d(g F) = dg ∧ F` as `dF = 0`.
   have h := e.toBasis.integral_extDeriv_wedge_eq_integral_wedge_extDeriv (k := 1) (l := 2)
-    (φ := lam) (ψ := g • F) (by norm_num) lam.contDiff (hg.smul hF)
-    (hφc.comp_norm_sq).smul_right
+    (φ := lam) (ψ := g • F) (by norm_num) (fun _ _ ↦ lam.contDiff.contDiffAt)
+    (hg.smul hF) (hφc.comp_norm_sq).smul_right
   rw [OrthonormalBasis.addHaar_eq_volume] at h
   have hc (h' : 4 = 2 + 2) : (⇑e.toBasis ∘ Fin.cast h') = e ∘ finCongr (hkl.trans Fact.out) :=
     funext fun _ ↦ by simp
