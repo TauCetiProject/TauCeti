@@ -585,9 +585,7 @@ lattice over a perfect field lies in `X_{≤μ}(b)` can be tested over any perfe
 theorem isFieldwiseEmbedding_wittBoundedSphericalLocus_ι
     (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
     IsFieldwiseEmbedding (wittBoundedSphericalLocus.{w, u} r b μ).ι :=
-  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
-    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
-    exact ⟨I, ⊤, fun φ ↦ by rw [hI φ, Ideal.map_top, and_iff_left rfl]⟩
+  isFieldwiseEmbedding_wittRelativePositionLELocus_ι _ _ _
 
 /-- The inclusion of `X_μ(b)` into the lattice functor is a fieldwise embedding: whether a lattice
 over a perfect field lies in `X_μ(b)` can be tested over any perfect extension field. -/

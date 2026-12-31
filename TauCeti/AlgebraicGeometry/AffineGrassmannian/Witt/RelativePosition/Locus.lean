@@ -33,8 +33,10 @@ chains of lattices and the affine Deligne–Lusztig loci in the affine Grassmann
   closed in `F`.
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittRelativePositionLocus_iff`: for finitely many
   `i`, the exact locus is open in the bounded one.
-* `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittRelativePositionLocus_ι`: whether a point
-  over a perfect field lies in the exact locus can be tested over an extension field.
+* `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittRelativePositionLELocus_ι` and
+  `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittRelativePositionLocus_ι`: whether a point
+  over a perfect field lies in the bounded or in the exact locus can be tested over an extension
+  field.
 -/
 
 public section
@@ -91,6 +93,16 @@ theorem exists_ideal_map_mem_wittRelativePositionLELocus_iff (μ : I → Fin n �
   rw [NatTrans.naturality_apply, NatTrans.naturality_apply,
     perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply]
   exact hJ i T.property.natCast_eq_zero (f.hom.hom : S.obj →+* T.obj)
+
+/-- Let `x` be a point over a perfect field of a functor `F` with two families of maps to the affine
+Grassmannian. The relative positions of the pairs of lattices attached to `x` satisfy given bounds
+if this holds over some perfect extension field. -/
+theorem isFieldwiseEmbedding_wittRelativePositionLELocus_ι
+    (μ : I → Fin n → ℤ) (α β : I → (F ⟶ perfectAlgebraWittLatticeFunctor.{u, w} p n k)) :
+    IsFieldwiseEmbedding (wittRelativePositionLELocus μ α β).ι :=
+  isFieldwiseEmbedding_ι_of_exists_ideal fun x ↦ by
+    obtain ⟨J, hJ⟩ := exists_ideal_map_mem_wittRelativePositionLELocus_iff μ α β x
+    exact ⟨J, ⊤, fun φ ↦ by rw [hJ, Ideal.map_top, and_iff_left rfl]⟩
 
 /-- The points `x` of `F` such that the lattices `α i x` and `β i x` are in relative position `μ i`,
 up to reordering, at every perfect field point, for all `i`. -/

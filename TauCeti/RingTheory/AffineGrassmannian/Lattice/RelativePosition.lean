@@ -194,13 +194,7 @@ theorem hasRelativePosition_congr_of_associated_pow {ξ' : B} {d : ℕ} (h : Ass
 theorem hasRelativePosition_scalar_smul_iff (m : ℤ) :
     HasRelativePosition hξ (fun i ↦ a i + m) Λ
       (GeneralLinearGroup.scalar n (hξ.unit ^ m) • Λ') ↔ HasRelativePosition hξ a Λ Λ' := by
-  have key (g : GL n K) : g • diagonal (fun i ↦ a i + m) hξ =
-      GeneralLinearGroup.scalar n (hξ.unit ^ m) • g • diagonal a hξ := by
-    rw [smul_smul, GeneralLinearGroup.scalar_commute, mul_smul, ← diagGL_const,
-      diagGL_smul_diagonal]
-    congr 2
-    exact funext fun i ↦ add_comm _ _
-  simp only [hasRelativePosition_iff, key, smul_left_cancel_iff]
+  simp only [hasRelativePosition_iff, add_comm _ m, smul_diagonal_const_add, smul_left_cancel_iff]
 
 /-- Lattices in relative position `(m, …, m)` differ by the scalar `ξ ^ m`. -/
 theorem HasRelativePosition.eq_scalar_smul {m : ℤ} (h : HasRelativePosition hξ (fun _ ↦ m) Λ Λ') :
