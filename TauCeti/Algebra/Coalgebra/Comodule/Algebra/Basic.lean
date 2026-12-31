@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.TensorProduct.Basic
 
@@ -191,17 +190,21 @@ theorem _root_.AlgHom.coact_mem_map_includeLeft_ker_of_injective_rTensor {R C A 
     {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
     Comodule.coact (R := R) (C := C) a ∈
       (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C) := by
+  -- `Algebra.TensorProduct.rTensor_ker` is stated for rings. Algebras over the ring `R` are rings,
+  -- with the given semiring structures.
   let : Ring A := Algebra.semiringToRing R
   let : Ring B := Algebra.semiringToRing R
   let : Ring C := Algebra.semiringToRing R
+  have hcomp : f.range.val.toLinearMap.rTensor C ∘ₗ
+      (Algebra.TensorProduct.map f.rangeRestrict (AlgHom.id R C)).toLinearMap =
+        (Algebra.TensorProduct.map f (AlgHom.id R C)).toLinearMap := by
+    ext
+    simp
   have hker : Algebra.TensorProduct.map f.rangeRestrict (AlgHom.id R C)
       (Comodule.coact (R := R) (C := C) a) = 0 := by
     have ha' : f a = 0 := RingHom.mem_ker.mp ha
-    refine hinj ?_
-    rw [map_zero, LinearMap.rTensor_def, ← AlgHom.toLinearMap_id,
-      ← Algebra.TensorProduct.map_apply_eq_map, ← AlgHom.comp_apply,
-      ← Algebra.TensorProduct.map_comp, AlgHom.val_comp_rangeRestrict, AlgHom.comp_id, ← hf, ha',
-      map_zero]
+    refine hinj ((LinearMap.congr_fun hcomp _).trans ?_)
+    rw [AlgHom.toLinearMap_apply, ← hf, ha', map_zero, map_zero]
   have h := Algebra.TensorProduct.rTensor_ker (R := R) (C := C) f.rangeRestrict
     f.rangeRestrict_surjective
   rw [AlgHom.ker_rangeRestrict] at h
