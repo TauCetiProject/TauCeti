@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 /-!
 # Chebyshev's association inequality
 
-For real functions `f` and `g` on a finite measure space `(α, μ)`,
+For integrable real functions `f` and `g` on a finite measure space `(α, μ)` with `f g` integrable,
 
 `∫∫ (f x - f y) (g x - g y) dμ(x) dμ(y) = 2 (μ(α) ∫ f g dμ - (∫ f dμ) (∫ g dμ))`,
 
@@ -26,7 +26,8 @@ nonnegative and `(∫ f) (∫ g) ≤ μ(α) ∫ f g`. This is the integral form 
 
 ## Main results
 
-* `MeasureTheory.integral_inner_sub_sub_prod`: the identity, for values in a real Hilbert space.
+* `MeasureTheory.integral_inner_sub_sub_prod`: the identity, for integrable `f`, `g` and `⟪f, g⟫`
+  with values of `f` and `g` in a real Hilbert space.
 * `MeasureTheory.integral_mul_integral_le_of_ae_prod`: the inequality, for integrable `f`, `g` and
   `f g` whose increments almost everywhere do not have opposite signs.
 * `Monovary.integral_mul_integral_le`: the inequality for functions that monovary.
@@ -45,9 +46,10 @@ open scoped RealInnerProductSpace
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ]
 
-/-- **The increments between two independent copies.** For functions `f` and `g` with values in a
-real Hilbert space, the integral of the inner product of the increments of `f` and `g` between two
-points. For real functions and a probability measure it is twice the covariance of `f` and `g`. -/
+/-- **The increments between two independent copies.** If `f` and `g`, with values in a real Hilbert
+space, and `⟪f, g⟫` are integrable for a finite measure `μ`, then
+`∫∫ ⟪f x - f y, g x - g y⟫ dμ(x) dμ(y) = 2 (μ(α) ∫ ⟪f, g⟫ dμ - ⟪∫ f dμ, ∫ g dμ⟫)`. For real
+functions and a probability measure this is twice the covariance of `f` and `g`. -/
 theorem integral_inner_sub_sub_prod {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] {f g : α → E} (hf : Integrable f μ) (hg : Integrable g μ)
     (hfg : Integrable (fun x ↦ ⟪f x, g x⟫) μ) :
@@ -73,9 +75,9 @@ theorem integral_inner_sub_sub_prod {E : Type*} [NormedAddCommGroup E] [InnerPro
           real_inner_comm (∫ x, f x ∂μ), smul_eq_mul]
         ring
 
-/-- **Chebyshev's association inequality.** Let `f`, `g` and `f g` be integrable. If the increments
-of `f` and `g` between two points almost everywhere do not have opposite signs, then
-`(∫ f) (∫ g) ≤ μ(α) ∫ f g`. -/
+/-- **Chebyshev's association inequality.** Let the real functions `f`, `g` and `f g` be integrable
+for a finite measure `μ`. If the increments of `f` and `g` between two points almost everywhere do
+not have opposite signs, then `(∫ f) (∫ g) ≤ μ(α) ∫ f g`. -/
 theorem integral_mul_integral_le_of_ae_prod {f g : α → ℝ} (hf : Integrable f μ)
     (hg : Integrable g μ) (hfg : Integrable (fun x ↦ f x * g x) μ)
     (h : ∀ᵐ p ∂μ.prod μ, 0 ≤ (f p.1 - f p.2) * (g p.1 - g p.2)) :

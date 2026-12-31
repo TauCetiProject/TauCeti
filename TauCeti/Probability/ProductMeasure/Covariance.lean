@@ -25,11 +25,12 @@ coordinatewise order have nonnegative covariance under `μ`.
 ## Main results
 
 * `ProbabilityTheory.covariance_nonneg_of_monotone`: **Harris's inequality**, `0 ≤ Cov(f, g)` for
-  monotone `f` and `g` under a finite product measure, `f` measurable and `g` integrable.
+  monotone `f` and `g` under a finite product of probability measures, `f` almost everywhere
+  strongly measurable and `g` integrable.
 * `ProbabilityTheory.integral_mul_integral_le_integral_mul_of_monotone`: the same inequality as
   `(∫ f) (∫ g) ≤ ∫ f g`, for integrable `f`, `g` and `f g`.
-* `ProbabilityTheory.covariance_nonpos_of_monotone_of_antitone`: the covariance of a monotone
-  measurable and an antitone integrable function is nonpositive.
+* `ProbabilityTheory.covariance_nonpos_of_monotone_of_antitone`: the covariance of a monotone almost
+  everywhere strongly measurable and an antitone integrable function is nonpositive.
 
 ## Implementation notes
 
@@ -135,6 +136,8 @@ end Bounded
 /-- The truncation of `t` to `[-n, n]`. -/
 private noncomputable def clamp (n : ℕ) (t : ℝ) : ℝ := max (-n) (min n t)
 
+private theorem clamp_def (n : ℕ) (t : ℝ) : clamp n t = max (-(n : ℝ)) (min (n : ℝ) t) := rfl
+
 private theorem monotone_clamp (n : ℕ) : Monotone (clamp n) := fun _ _ h ↦
   max_le_max le_rfl (min_le_min le_rfl h)
 
@@ -143,17 +146,6 @@ private theorem continuous_clamp (n : ℕ) : Continuous (clamp n) :=
 
 private theorem norm_clamp_le (n : ℕ) (t : ℝ) : ‖clamp n t‖ ≤ n :=
   (abs_max_min_le _ _).trans_eq n.abs_cast
-
-/-- Truncating one factor of an integrable product does not change the integral in the limit. -/
-private theorem tendsto_integral_clamp_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {b h : X → ℝ} (hb : AEStronglyMeasurable b μ) (hh : Integrable h μ)
-    (hbh : Integrable (fun x ↦ b x * h x) μ) :
-    Tendsto (fun n ↦ ∫ x, clamp n (b x) * h x ∂μ) atTop (𝓝 (∫ x, b x * h x ∂μ)) :=
-  tendsto_integral_of_L1' _ (.of_forall fun n ↦
-    hh.bdd_mul ((continuous_clamp n).comp_aestronglyMeasurable hb)
-      (ae_of_all _ fun _ ↦ norm_clamp_le n _))
-    ((TauCeti.tendsto_eLpNorm_max_min_smul_sub ENNReal.one_ne_top hb
-      (memLp_one_iff_integrable.2 hbh)).comp tendsto_natCast_atTop_atTop)
 
 section Pi
 
@@ -178,12 +170,12 @@ private theorem integral_mul_integral_le_of_bounded (hf : Monotone f) (hg : Mono
     (hfm : AEStronglyMeasurable f (Measure.pi ν)) (hgi : Integrable g (Measure.pi ν)) (m : ℕ)
     (hfC : ∀ x, ‖f x‖ ≤ m) :
     (∫ x, f x ∂Measure.pi ν) * ∫ x, g x ∂Measure.pi ν ≤ ∫ x, f x * g x ∂Measure.pi ν := by
-  have h₁ := tendsto_integral_clamp_mul hgi.aestronglyMeasurable
-    (integrable_const (1 : ℝ)) (by simpa using hgi)
-  have h₂ := tendsto_integral_clamp_mul hgi.aestronglyMeasurable
-    (Integrable.of_bound hfm m (ae_of_all _ hfC)) (hgi.mul_bdd hfm (ae_of_all _ hfC))
-  simp only [mul_one] at h₁
-  simp only [mul_comm _ (f _)] at h₂
+  have h₁ := (hgi.aestronglyMeasurable.tendsto_integral_max_min_smul (f := fun _ ↦ (1 : ℝ))
+    (by simpa using hgi)).comp tendsto_natCast_atTop_atTop
+  have h₂ := (hgi.aestronglyMeasurable.tendsto_integral_max_min_smul (f := f)
+    (hgi.mul_bdd hfm (ae_of_all _ hfC))).comp tendsto_natCast_atTop_atTop
+  simp only [Function.comp_def, smul_eq_mul, mul_one, ← clamp_def] at h₁
+  simp only [Function.comp_def, smul_eq_mul, mul_comm _ (f _), ← clamp_def] at h₂
   exact le_of_tendsto_of_tendsto' (tendsto_const_nhds.mul h₁) h₂ fun n ↦
     boundedHarris_pi ν hf ((monotone_clamp n).comp hg) hfm
       ((continuous_clamp n).comp_aestronglyMeasurable hgi.aestronglyMeasurable) (max m n)
@@ -191,7 +183,8 @@ private theorem integral_mul_integral_le_of_bounded (hf : Monotone f) (hg : Mono
       fun x ↦ (norm_clamp_le n _).trans (le_max_right _ _)
 
 /-- **Harris's inequality**: under a finite product of probability measures on totally preordered
-spaces, two monotone functions have nonnegative covariance. One of them has to be integrable.
+spaces, two monotone functions `f` and `g` have nonnegative covariance if `f` is almost everywhere
+strongly measurable and `g` is integrable.
 
 If the integral that defines the covariance diverges, the covariance is `0` by convention. -/
 theorem covariance_nonneg_of_monotone (hf : Monotone f) (hg : Monotone g)
@@ -203,9 +196,10 @@ theorem covariance_nonneg_of_monotone (hf : Monotone f) (hg : Monotone g)
   by_cases hfgc : Integrable (fun x ↦ f x * (g x - ∫ y, g y ∂μ)) μ
   swap
   · rw [integral_undef hfgc]
-  have hgc : Integrable (fun x ↦ g x - ∫ y, g y ∂μ) μ := hgi.sub (integrable_const _)
   -- Truncate `f`.
-  refine ge_of_tendsto' (tendsto_integral_clamp_mul hfm hgc hfgc) fun n ↦ ?_
+  refine ge_of_tendsto' ((hfm.tendsto_integral_max_min_smul hfgc).comp
+    tendsto_natCast_atTop_atTop) fun n ↦ ?_
+  simp only [Function.comp_apply, smul_eq_mul, ← clamp_def]
   have hfn := (continuous_clamp n).comp_aestronglyMeasurable hfm
   have h := integral_mul_integral_le_of_bounded ν ((monotone_clamp n).comp hf) hg hfn hgi n
     fun x ↦ norm_clamp_le n _
@@ -226,8 +220,9 @@ theorem integral_mul_integral_le_integral_mul_of_monotone (hf : Monotone f) (hg 
   simp only [Pi.mul_apply] at h
   linarith
 
-/-- Under a finite product of probability measures on totally preordered spaces, a monotone
-measurable and an antitone integrable function have nonpositive covariance. -/
+/-- Under a finite product of probability measures on totally preordered spaces, a monotone function
+`f` and an antitone function `g` have nonpositive covariance if `f` is almost everywhere strongly
+measurable and `g` is integrable. -/
 theorem covariance_nonpos_of_monotone_of_antitone (hf : Monotone f) (hg : Antitone g)
     (hfm : AEStronglyMeasurable f (Measure.pi ν)) (hgi : Integrable g (Measure.pi ν)) :
     cov[f, g; Measure.pi ν] ≤ 0 := by
