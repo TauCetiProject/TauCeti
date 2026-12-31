@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactoriza
 public import TauCeti.Topology.Algebra.Group.ContractingLevel
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.NumberTheory.LocalField.Topology
@@ -69,8 +70,10 @@ theorem isContractingLevel_map_congruenceSubgroup [IsValuativeTopology E]
   exists_eq_mul c hc := exists_eq_mul_mul_of_mem_map _
     (fun _ ↦ exists_mul_mul_eq_of_mem_congruenceSubgroup l
       ((Ideal.pow_le_self hm).trans (IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top).ge)) hc
-  conj_mem _ hn := conj_mem_map_congruenceSubgroup_integer ht hn
-  inv_conj_mem _ hn := inv_conj_mem_map_congruenceSubgroup_integer ht hn
+  conj_mem _ hn := conj_mem_map_congruenceSubgroup_inf_unipotent_self
+    (IsFractionRing.injective 𝒪[E] E) ht hn
+  inv_conj_mem _ hn := inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter_self
+    (IsFractionRing.injective 𝒪[E] E) ht hn
   exists_pow_conj_mem n hn :=
     ((tendsto_pow_conj_nhds_one hϖ ht hn).eventually
       ((isOpen_map_mapValue_of_congruenceSubgroup_le le_rfl).mem_nhds (one_mem _))).exists.imp

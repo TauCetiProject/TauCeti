@@ -23,9 +23,9 @@ import TauCeti.Topology.Algebra.PointTopology.Separation
 
 Let `E` be a nonarchimedean local field of residue characteristic `p`, and `𝒢` an affine group of
 finite type over its valuation ring `𝒪`. The first congruence subgroup of `𝒢(𝒪)` is a pro-`p` group.
-So the images in `𝒢(E)` of the congruence subgroups of `𝒢(𝒪)` are compact open pro-`p` subgroups,
-and they are arbitrarily small. For `𝒢 = GL_m` this gives a compact open pro-`p`
-subgroup of the group of invertible matrices over `E`.
+So the images in `𝒢(E)` of the congruence subgroups of the levels `𝔪 ^ m` with `m ≥ 1`, for the
+maximal ideal `𝔪` of `𝒪`, are compact open pro-`p` subgroups, and they are arbitrarily small. For `𝒢
+= GL_m` this gives a compact open pro-`p` subgroup of the group of invertible matrices over `E`.
 
 ## Main results
 

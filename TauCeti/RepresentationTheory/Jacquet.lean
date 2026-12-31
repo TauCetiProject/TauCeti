@@ -41,8 +41,9 @@ unipotent radical `N`, `φ` is the inclusion of a Levi factor.
 
 * `Representation.jacquetRep_apply_mk`:
   `ρ.jacquetRep t (pr_𝒩 v) = pr_𝒩 (ρ (GeneralLinearGroup.diagonal t) v)`.
-* `Representation.ker_jacquetRepMk`, `Representation.ker_jacquetMk`: the kernels of the projections
-  are the spans of the vectors `n v - v`, for `n` in `𝒩` and in `N`.
+* `Representation.ker_jacquetRepMk`, `Representation.ker_jacquetMk`,
+  `Representation.ker_jacquetMk_subgroupOf`: the kernels of the projections are the spans of the
+  vectors `n v - v`, for `n` in `𝒩` and in `N`.
 
 ## References
 
@@ -164,6 +165,14 @@ theorem ker_jacquetMk : LinearMap.ker (ρ.jacquetMk N φ).toLinearMap =
     LinearMap.ext (ρ.jacquetMk_apply N φ)
   rw [hmk, ← coinvariantsKer_comp_of_surjective _ _ (P.subtype.subgroupMap_surjective N), ← h]
   exact Submodule.ker_mkQ _
+
+/-- For subgroups `N ≤ P` of `G` with `N` normal in `P`, the kernel of the projection
+`Representation.jacquetMk` along `N` is the span of the vectors `n v - v` with `n` in `N`. -/
+theorem ker_jacquetMk_subgroupOf {N : Subgroup G} [(N.subgroupOf P).Normal] (hNP : N ≤ P) :
+    LinearMap.ker (ρ.jacquetMk (N.subgroupOf P) φ).toLinearMap =
+      Coinvariants.ker (ρ.comp N.subtype) := by
+  have h := ρ.ker_jacquetMk (N.subgroupOf P) φ
+  rwa [Subgroup.map_subgroupOf_eq_of_le hNP] at h
 
 end NormalSubgroup
 

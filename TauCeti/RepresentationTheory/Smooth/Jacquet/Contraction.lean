@@ -114,6 +114,24 @@ theorem eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer
     filter_upwards [hx] with k h
     rw [map_smul, h, smul_zero]
 
+variable (ρ) in
+/-- Let `K` factor as `N φ(φ⁻¹(K)) L`, and let `f` be a linear map that kills the vectors `n y - y`
+with `n ∈ N`. If `f (ρ (φ m) v) = f v` for `m ∈ φ⁻¹(K)` and `L` fixes `v`, then averaging `v` over
+`K` does not change the value of `f`. -/
+theorem map_smoothAverage_apply_of_exists_eq_mul {W' : Type*} [AddCommGroup W'] [Module A W']
+    (hK : TauCeti.HasUnitProOrder A K)
+    (hdec : ∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l) (f : V →ₗ[A] W')
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker f) {v : V}
+    (hM : ∀ m ∈ K.comap φ, f (ρ (φ m) v) = f v) (hL : ∀ l ∈ L, ρ l v = v) :
+    f (smoothAverage (ρ.comp K.subtype) hK v) = f v := by
+  refine map_smoothAverage_of_forall_apply_eq (ρ.comp K.subtype) hK f fun c ↦ ?_
+  obtain ⟨n, hn, m, hm, l, hl, hc⟩ := hdec c c.property
+  have hker : f (ρ n (ρ (φ m) v)) = f (ρ (φ m) v) := by
+    rw [← sub_eq_zero, ← map_sub]
+    exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ _)
+  rw [MonoidHom.comp_apply, Subgroup.coe_subtype, hc, map_mul, map_mul, mul_apply_eq_comp,
+    mul_apply_eq_comp, hL l hl, hker, hM m hm]
+
 namespace IntertwiningMap
 
 variable (pr : IntertwiningMap (ρ.comp φ) J)
@@ -132,18 +150,16 @@ theorem map_uOperator_apply_of_forall_apply_eq
   have hpr (m : M) (x : V) : pr (ρ (φ m) x) = J m (pr x) :=
     IntertwiningMap.isIntertwining _ _ pr m x
   rw [uOperator_apply, ← hpr]
-  refine map_smoothAverage_of_forall_apply_eq (ρ.comp K.subtype) hK pr.toLinearMap fun c ↦ ?_
-  obtain ⟨n, hn, m, hm, l, hl, hc⟩ := hdec c c.property
-  have hfac : (c : G) * φ a = n * (φ (a * (a⁻¹ * m * a)) * ((φ a)⁻¹ * l * φ a)) := by
-    rw [hc]; simp [mul_assoc]
-  have hker : pr (ρ n (ρ (φ (a * (a⁻¹ * m * a))) v)) = pr (ρ (φ (a * (a⁻¹ * m * a))) v) := by
-    rw [← sub_eq_zero, ← map_sub]
-    exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ _)
-  calc pr (ρ c (ρ (φ a) v)) = pr (ρ n (ρ (φ (a * (a⁻¹ * m * a))) v)) := by
-        rw [← mul_apply_eq_comp, ← map_mul, hfac, map_mul, map_mul, mul_apply_eq_comp,
-          mul_apply_eq_comp, hL l hl]
-    _ = J a (J (a⁻¹ * m * a) (pr v)) := by rw [hker, hpr, map_mul, mul_apply_eq_comp]
-    _ = pr (ρ (φ a) v) := by rw [hpr]; exact congrArg (J a) (hv ⟨_, ha m hm⟩)
+  refine ρ.map_smoothAverage_apply_of_exists_eq_mul hK hdec pr.toLinearMap hN (fun m hm ↦ ?_)
+    fun l hl ↦ ?_
+  · -- `a⁻¹ m a` belongs to `φ⁻¹(K)`, which fixes `pr v`.
+    have h : J (a⁻¹ * m * a) (pr v) = pr v := hv ⟨_, ha m hm⟩
+    calc pr (ρ (φ m) (ρ (φ a) v)) = J a (J (a⁻¹ * m * a) (pr v)) := by
+          simp only [hpr, map_mul, mul_apply_eq_comp, self_inv_apply]
+      _ = pr (ρ (φ a) v) := by rw [h, hpr]
+  · calc ρ l (ρ (φ a) v) = ρ (φ a) (ρ ((φ a)⁻¹ * l * φ a) v) := by
+          simp only [map_mul, mul_apply_eq_comp, self_inv_apply]
+      _ = ρ (φ a) v := by rw [hL l hl]
 
 /-- Let `K` factor as `N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, let `φ(a)⁻¹`
 conjugate `L` into `K`, and let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr` intertwines
@@ -184,13 +200,9 @@ theorem apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
   constructor
   · intro hv
     have hv' : (v : V) ∈ Coinvariants.ker (ρ.comp N.subtype) := hker ▸ hv
-    have hev : ∀ n ∈ N, ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K := fun n hn ↦ by
-      obtain ⟨j, hj⟩ := hexp n hn
-      filter_upwards [eventually_ge_atTop j] with k hk
-      obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hk
-      have h : φ a ^ i * (φ a ^ j * n * (φ a ^ j)⁻¹) * (φ a ^ i)⁻¹ ∈ K ⊓ N :=
-        Set.pow_mul_mul_inv_mem_of_forall (s := ((K ⊓ N : Subgroup G) : Set G)) haN i _ hj
-      simpa [pow_add, mul_assoc] using (Subgroup.mem_inf.1 h).left
+    have hev : ∀ n ∈ N, ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K := fun n hn ↦
+      (Subgroup.eventually_pow_mul_mul_inv_mem haN (hexp n hn)).mono
+        fun _ h ↦ (Subgroup.mem_inf.1 h).1
     obtain ⟨k, hk⟩ :=
       (eventually_uOperator_apply_eq_zero_of_mem_coinvariantsKer hK hev hv').exists
     exact ⟨k, Subtype.ext (by rw [hpow, coe_invariantsUOperator_apply, hk, ZeroMemClass.coe_zero])⟩

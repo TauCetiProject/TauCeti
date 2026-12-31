@@ -40,7 +40,8 @@ contracting level whose pro-order is invertible in the ring of coefficients.
 * `TauCeti.HasContractingLevels.eventually_forall_inv_pow_conj_mem`: the powers of `φ(a)⁻¹` contract
   `K ∩ N'` uniformly to the identity for every compact subgroup `K`.
 * `Subgroup.exists_eq_mul_forall_inv_pow_conj_mem`: an Iwahori factorization that is stable under
-  conjugation splits each element into a part contracted by `φ(a)` and one contracted by `φ(a)⁻¹`.
+  conjugation writes each element of `K` as a product `x * y` such that `φ(a)` conjugates `x` into
+  `K` and every power of `φ(a)⁻¹` conjugates `y` into `K`.
 -/
 
 public section
@@ -72,6 +73,18 @@ structure _root_.Subgroup.IsContractingLevel (K N N' : Subgroup G) (φ : M →* 
   /-- Conjugation by the powers of `φ(a)⁻¹` contracts `K ∩ N'` uniformly to the identity. -/
   exists_forall_inv_pow_conj_mem :
     ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ n' ∈ K ⊓ N', (φ a ^ k)⁻¹ * n' * φ a ^ k ∈ U
+
+omit [TopologicalSpace G] in
+/-- If a subgroup is stable under conjugation by `t` and contains the conjugate of `n` by some power
+of `t`, it contains the conjugates of `n` by all large powers of `t`. -/
+theorem _root_.Subgroup.eventually_pow_mul_mul_inv_mem {S : Subgroup G} {t n : G}
+    (h : ∀ x ∈ S, t * x * t⁻¹ ∈ S) (hn : ∃ j : ℕ, t ^ j * n * (t ^ j)⁻¹ ∈ S) :
+    ∀ᶠ k : ℕ in atTop, t ^ k * n * (t ^ k)⁻¹ ∈ S := by
+  obtain ⟨j, hj⟩ := hn
+  filter_upwards [eventually_ge_atTop j] with k hk
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  simpa only [pow_add, mul_inv_rev, mul_assoc, SetLike.mem_coe] using
+    Set.pow_mul_mul_inv_mem_of_forall (s := (S : Set G)) h i _ hj
 
 omit [TopologicalSpace G] in
 /-- Let `K` factor as `(K ∩ N) φ(φ⁻¹(K)) L` with `L ⊆ K`, let conjugation by `a⁻¹` preserve `φ⁻¹(K)`
@@ -164,23 +177,17 @@ theorem HasContractingLevels.hasCofinalUnitProOrder (h : HasContractingLevels A 
 theorem HasContractingLevels.tendsto_pow_conj (h : HasContractingLevels A N N' φ a) {n : G}
     (hn : n ∈ N) : Tendsto (fun k : ℕ ↦ φ a ^ k * n * (φ a ^ k)⁻¹) atTop (𝓝 1) := fun U hU ↦ by
   obtain ⟨K, -, -, hKU, hK⟩ := h U hU
-  obtain ⟨j, hj⟩ := hK.exists_pow_conj_mem n hn
-  refine mem_map.2 (mem_of_superset (Ici_mem_atTop j) fun k hk ↦
-    hKU (OpenSubgroup.mem_toSubgroup.1 ?_))
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' (Set.mem_Ici.1 hk)
-  have := (Subgroup.mem_inf.1 (hK.pow_conj_mem i hj)).1
-  simpa only [pow_add, mul_inv_rev, mul_assoc] using this
+  exact (Subgroup.eventually_pow_mul_mul_inv_mem hK.conj_mem (hK.exists_pow_conj_mem n hn)).mono
+    fun k hk ↦ hKU (Subgroup.mem_inf.1 hk).1
 
 /-- Conjugation by the powers of `(φ a)⁻¹` contracts every element of `N'` to `1`. -/
 theorem HasContractingLevels.tendsto_inv_pow_conj (h : HasContractingLevels A N N' φ a) {n' : G}
     (hn' : n' ∈ N') : Tendsto (fun k : ℕ ↦ (φ a ^ k)⁻¹ * n' * φ a ^ k) atTop (𝓝 1) := fun U hU ↦ by
   obtain ⟨K, -, -, hKU, hK⟩ := h U hU
-  obtain ⟨j, hj⟩ := hK.exists_inv_pow_conj_mem n' hn'
-  refine mem_map.2 (mem_of_superset (Ici_mem_atTop j) fun k hk ↦
-    hKU (OpenSubgroup.mem_toSubgroup.1 ?_))
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (Set.mem_Ici.1 hk)
-  have := (Subgroup.mem_inf.1 (hK.inv_pow_conj_mem i hj)).1
-  simpa only [pow_add, mul_inv_rev, mul_assoc] using this
+  have h' := Subgroup.eventually_pow_mul_mul_inv_mem (S := K.toSubgroup ⊓ N') (t := (φ a)⁻¹)
+    (n := n') (by simpa using hK.inv_conj_mem) (by simpa using hK.exists_inv_pow_conj_mem n' hn')
+  simp only [inv_pow, inv_inv] at h'
+  exact h'.mono fun k hk ↦ hKU (Subgroup.mem_inf.1 hk).1
 
 /-- **Uniform contraction on compact subgroups.** If `N` and `N'` have cofinally many contracting
 levels for `a`, then for every compact subgroup `K` and every neighbourhood of the identity, the

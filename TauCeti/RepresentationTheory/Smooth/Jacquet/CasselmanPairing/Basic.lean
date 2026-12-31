@@ -185,7 +185,7 @@ theorem casselmanPairing_eq_casselmanPairing {a' : M} (ha' : a' ∈ Subgroup.cen
 
 /-- **Casselman's pairing is invariant** under the Levi subgroup `M`. -/
 @[simp]
-theorem casselmanPairing_apply_apply_apply (m : M) (w : W) (w' : W') :
+theorem casselmanPairing_map_map (m : M) (w : W) (w' : W') :
     pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' (J m w) (J' m w') =
       pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' w w' := by
   let e := pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj'
@@ -194,9 +194,11 @@ theorem casselmanPairing_apply_apply_apply (m : M) (w : W) (w' : W') :
 
 /-- An element of `(V^∨)_{N'}` that pairs to zero with all of `V_N` is zero. -/
 theorem separatingRight_casselmanPairing :
-    (pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj').SeparatingRight := fun _ h ↦
-  (pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj').toLinearEquiv.map_eq_zero_iff.1
-    (Subtype.ext (LinearMap.ext h))
+    (pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj').SeparatingRight := fun w' h ↦ by
+  have h0 : pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj' w' = 0 :=
+    Subtype.ext <| LinearMap.ext fun w ↦ by
+      rw [← casselmanPairing_apply, h w, ZeroMemClass.coe_zero, LinearMap.zero_apply]
+  exact (pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj').toLinearEquiv.map_eq_zero_iff.1 h0
 
 /-- If `V_N` is a projective module, for instance over a field, an element of `V_N` that pairs to
 zero with all of `(V^∨)_{N'}` is zero. -/
@@ -208,7 +210,10 @@ theorem separatingLeft_casselmanPairing [Module.Projective A W] :
     ((Subtype.ext (LinearMap.ext fun μ ↦ ?_)).trans (map_zero _).symm)
   obtain ⟨w', rfl⟩ :=
     (pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj').toLinearEquiv.surjective μ
-  exact (smoothDualEval_apply_coe _ _).trans (h w')
+  have h' := h w'
+  rw [casselmanPairing_apply] at h'
+  rw [ZeroMemClass.coe_zero, LinearMap.zero_apply]
+  exact (smoothDualEval_apply_coe _ _).trans h'
 
 /-- **Casselman's pairing is nondegenerate** if `V_N` is a projective module, for instance over a
 field. -/

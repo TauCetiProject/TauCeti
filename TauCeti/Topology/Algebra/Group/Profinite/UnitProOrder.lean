@@ -496,25 +496,39 @@ theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [T
   (hU.subgroup f.range).of_equiv
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
-/-- The preimage of a compact open subgroup of invertible pro-order under an embedding of
-topological groups has invertible pro-order. -/
+/-- The preimage of a compact open subgroup of invertible pro-order under an embedding into a
+nonarchimedean group has invertible pro-order. -/
 theorem HasUnitProOrder.comap {A G Γ : Type*} [Semiring A] [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [TotallyDisconnectedSpace G] [Group Γ] [TopologicalSpace Γ]
+    [NonarchimedeanGroup G] [Group Γ] [TopologicalSpace Γ]
     {U₀ : OpenSubgroup G} (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G))
     {f : Γ →* G} (hf : Topology.IsEmbedding f) :
     HasUnitProOrder A (U₀.comap f hf.continuous) := by
   have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
   have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
-  exact h.of_isEmbedding (f := f.subgroupComap U₀.toSubgroup)
-    ((hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property)
+  have hfU : Topology.IsEmbedding (f.subgroupComap U₀.toSubgroup) :=
+    (hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property
+  refine (h.subgroup_of_forall_mem_nhds_one (fun s hs ↦ ?_) _).of_equiv
+    (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨_, hfU.continuous⟩ hfU).symm
+  obtain ⟨s', hs', hsub⟩ := (mem_nhds_subtype _ _ _).1 hs
+  obtain ⟨W, hW⟩ := NonarchimedeanGroup.is_nonarchimedean s' hs'
+  exact ⟨W.comap U₀.toSubgroup.subtype continuous_subtypeVal, (Set.preimage_mono hW).trans hsub⟩
 
 /-- The trace of a compact open subgroup of invertible pro-order on any subgroup has invertible
 pro-order. -/
 theorem HasUnitProOrder.comap_subtype {A G : Type*} [Semiring A] [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [TotallyDisconnectedSpace G] {U₀ : OpenSubgroup G}
     (h : HasUnitProOrder A U₀) (hU₀ : IsCompact (U₀ : Set G)) (H : Subgroup G) :
-    HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) :=
-  h.comap hU₀ (f := H.subtype) .subtypeVal
+    HasUnitProOrder A (U₀.comap H.subtype continuous_subtypeVal) := by
+  -- `U₀` is profinite and open in `G`, so `G` is nonarchimedean.
+  have : CompactSpace U₀ := isCompact_iff_compactSpace.mp hU₀
+  have : IsTopologicalGroup U₀ := inferInstanceAs (IsTopologicalGroup (U₀ : Subgroup G))
+  have : NonarchimedeanGroup U₀ := ⟨fun s hs ↦
+    let ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one isOpen_interior
+      (mem_interior_iff_mem_nhds.2 hs)
+    ⟨N.toOpenSubgroup, hN.trans interior_subset⟩⟩
+  have : NonarchimedeanGroup G := NonarchimedeanGroup.nonarchimedean_of_emb
+    U₀.toSubgroup.subtype U₀.isOpen.isOpenEmbedding_subtypeVal
+  exact h.comap hU₀ (f := H.subtype) .subtypeVal
 
 end Subgroups
 
@@ -750,35 +764,19 @@ theorem hasCofinalUnitProOrder_congr {H : Type w} [Group H] [TopologicalSpace H]
     HasCofinalUnitProOrder A G ↔ HasCofinalUnitProOrder A H :=
   ⟨fun h ↦ h.of_equiv e, fun h ↦ h.of_equiv e.symm⟩
 
-/-- If the compact open subgroups of invertible pro-order are cofinal in `G`, the preimage of any
-one of them under an embedding of topological groups has invertible pro-order. Unlike
-`TauCeti.HasUnitProOrder.comap` this does not assume that `G` is totally disconnected. -/
-theorem HasCofinalUnitProOrder.hasUnitProOrder_comap {H : Type w} [Group H] [TopologicalSpace H]
-    [SeparatelyContinuousMul G] (hG : HasCofinalUnitProOrder A G) {K : OpenSubgroup G}
-    (hK : HasUnitProOrder A K) (hKc : IsCompact (K : Set G)) {f : H →* G}
-    (hf : Topology.IsEmbedding f) : HasUnitProOrder A (K.comap f hf.continuous) := by
-  have : IsTopologicalGroup G := hG.isTopologicalGroup
-  have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
-  have : IsTopologicalGroup K := inferInstanceAs (IsTopologicalGroup (K : Subgroup G))
-  have hfK : Topology.IsEmbedding (f.subgroupComap K.toSubgroup) :=
-    (hf.comp .subtypeVal).codRestrict _ fun x ↦ x.property
-  refine (hK.subgroup_of_forall_mem_nhds_one (fun u hu ↦ ?_) _).of_equiv
-    (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨_, hfK.continuous⟩ hfK).symm
-  obtain ⟨u', hu', hsub⟩ := (mem_nhds_subtype _ _ _).1 hu
-  obtain ⟨W, -, -, hW⟩ := hG u' hu'
-  exact ⟨W.comap K.toSubgroup.subtype continuous_subtypeVal, (Set.preimage_mono hW).trans hsub⟩
-
 /-- `HasCofinalUnitProOrder` passes to a group with a closed embedding into a group with
 separately continuous multiplication, in particular to every closed subgroup. -/
 theorem HasCofinalUnitProOrder.comap {H : Type w} [Group H] [TopologicalSpace H]
     [SeparatelyContinuousMul G] (hG : HasCofinalUnitProOrder A G) {f : H →* G}
     (hf : Topology.IsClosedEmbedding f) : HasCofinalUnitProOrder A H := by
+  have := hG.isTopologicalGroup
+  have := hG.nonarchimedeanGroup
   intro s hs
   rw [hf.isInducing.nhds_eq_comap, map_one, Filter.mem_comap] at hs
   obtain ⟨t, ht, hts⟩ := hs
   obtain ⟨K, hKc, hKu, hKt⟩ := hG t ht
   exact ⟨K.comap f hf.continuous, hf.isCompact_preimage hKc,
-    hG.hasUnitProOrder_comap hKu hKc hf.isEmbedding, (Set.preimage_mono hKt).trans hts⟩
+    hKu.comap hKc hf.isEmbedding, (Set.preimage_mono hKt).trans hts⟩
 
 /-- A product of two topological groups with `HasCofinalUnitProOrder` in `A` again has
 `HasCofinalUnitProOrder` in `A`. -/

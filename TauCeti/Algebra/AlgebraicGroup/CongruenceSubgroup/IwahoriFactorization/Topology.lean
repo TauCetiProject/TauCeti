@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactoriza
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Localization.Away.Basic
 
@@ -34,10 +35,10 @@ powers of `λ(ϖ)⁻¹` contracts the integral points of `U(-λ)` to the identit
 
 For the image `K` of a congruence subgroup, conjugation by `λ(ϖ)` maps `K ∩ U(λ)` into itself and
 conjugation by `λ(ϖ)⁻¹` maps `K ∩ U(-λ)` into itself
-(`TauCeti.Cocharacter.conj_mem_map_congruenceSubgroup_integer`,
-`TauCeti.Cocharacter.inv_conj_mem_map_congruenceSubgroup_integer`). Factorization, stability and
-contraction are among the hypotheses in the comparison of the `K`-invariants of a smooth
-representation with those of its Jacquet module in
+(`TauCeti.Cocharacter.conj_mem_map_congruenceSubgroup_inf_unipotent_self`,
+`TauCeti.Cocharacter.inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter_self`).
+Factorization, stability and contraction are among the hypotheses in the comparison of the
+`K`-invariants of a smooth representation with those of its Jacquet module in
 `TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction`. That comparison also has a hypothesis on
 the pro-order of `K`, which is not treated here.
 
@@ -73,45 +74,12 @@ theorem exists_isCompact_isOpen_forall_exists_eq_mul_mul [IsNonarchimedeanLocalF
       ∀ l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E], ∀ c ∈ K, ∃ n ∈ K ⊓ unipotent E l,
         ∃ m ∈ K.comap (levi E l).subtype, ∃ n' ∈ K ⊓ unipotent E l.oppositeCocharacter,
           c = n * (levi E l).subtype m * n' := by
-  obtain ⟨m, -, hm⟩ := (hasBasis_nhds_one_map_congruenceSubgroup E H).mem_iff.mp hU
-  have hle : congruenceSubgroup 𝒪[E] H (𝓂[E] ^ (m + 1)) ≤ congruenceSubgroup 𝒪[E] H (𝓂[E] ^ m) :=
-    congruenceSubgroup_mono _ _ _ (Ideal.pow_le_pow_right m.le_succ)
-  have hJ : 𝓂[E] ^ (m + 1) ≤ Ideal.jacobson ⊥ :=
-    (Ideal.pow_le_self m.succ_ne_zero).trans (IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top).ge
-  exact ⟨_, (SetLike.coe_subset_coe.mpr (Subgroup.map_mono hle)).trans hm,
-    isCompact_map_mapValue_of_congruenceSubgroup_le le_rfl,
-    isOpen_map_mapValue_of_congruenceSubgroup_le le_rfl, fun l _ hc ↦ exists_eq_mul_mul_of_mem_map _
-      (fun _ ↦ exists_mul_mul_eq_of_mem_congruenceSubgroup l hJ) hc⟩
-
-omit [TopologicalSpace E] in
-/-- Let `x ∈ 𝒪[E]` be nonzero, equal to the unit `t` of `E`. Conjugation by `λ(t)` maps the
-intersection of `U(λ)(E)` with the image of a congruence subgroup of `G(𝒪[E])` into itself. -/
-theorem conj_mem_map_congruenceSubgroup_integer
-    {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} {t : Eˣ} {I : Ideal 𝒪[E]} {x : 𝒪[E]}
-    (hx : algebraMap 𝒪[E] E x = t) {n : WithConv (H →ₐ[𝒪[E]] E)}
-    (hn : n ∈ ((congruenceSubgroup 𝒪[E] H I).map (AlgHom.mapValue
-      (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) : Subgroup (WithConv (H →ₐ[𝒪[E]] E))) ⊓ unipotent E l) :
-    pointsHom E l t * n * (pointsHom E l t)⁻¹ ∈
-      ((congruenceSubgroup 𝒪[E] H I).map (AlgHom.mapValue
-        (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) : Subgroup (WithConv (H →ₐ[𝒪[E]] E))) ⊓
-          unipotent E l :=
-  inf_le_inf_right _ (Subgroup.map_mono (congruenceSubgroup_mono _ _ _ Ideal.mul_le_right))
-    (conj_mem_map_congruenceSubgroup_inf_unipotent (IsFractionRing.injective 𝒪[E] E) hx hn)
-
-omit [TopologicalSpace E] in
-/-- Let `x ∈ 𝒪[E]` be nonzero, equal to the unit `t` of `E`. Conjugation by `λ(t)⁻¹` maps the
-intersection of `U(-λ)(E)` with the image of a congruence subgroup of `G(𝒪[E])` into itself. -/
-theorem inv_conj_mem_map_congruenceSubgroup_integer
-    {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} {t : Eˣ} {I : Ideal 𝒪[E]} {x : 𝒪[E]}
-    (hx : algebraMap 𝒪[E] E x = t) {n : WithConv (H →ₐ[𝒪[E]] E)}
-    (hn : n ∈ ((congruenceSubgroup 𝒪[E] H I).map (AlgHom.mapValue
-      (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) : Subgroup (WithConv (H →ₐ[𝒪[E]] E))) ⊓
-        unipotent E l.oppositeCocharacter) :
-    (pointsHom E l t)⁻¹ * n * pointsHom E l t ∈
-      ((congruenceSubgroup 𝒪[E] H I).map (AlgHom.mapValue
-        (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) : Subgroup (WithConv (H →ₐ[𝒪[E]] E))) ⊓
-        unipotent E l.oppositeCocharacter := by
-  simpa using conj_mem_map_congruenceSubgroup_integer (l := l.oppositeCocharacter) hx hn
+  obtain ⟨p, hp⟩ := CharP.exists 𝓀[E]
+  obtain ⟨K, m, hm, hKm, hKc, -, hKU⟩ := exists_openSubgroup_eq_map_congruenceSubgroup p hU
+  refine ⟨K.toSubgroup, hKU, hKc, K.isOpen, fun l c hc ↦ ?_⟩
+  rw [hKm] at hc ⊢
+  exact exists_eq_mul_mul_of_mem_map _ (fun _ ↦ exists_mul_mul_eq_of_mem_congruenceSubgroup l
+    ((Ideal.pow_le_self hm).trans (IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top).ge)) hc
 
 variable [IsValuativeTopology E] [IsDiscreteValuationRing 𝒪[E]] [Algebra.FiniteType 𝒪[E] H]
   {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} {ϖ : 𝒪[E]} {t : Eˣ}

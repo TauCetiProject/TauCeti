@@ -82,22 +82,12 @@ private theorem eventually_apply_uOperator_eq [SeparatelyContinuousMul G] [IsSmo
     ∀ᶠ k : ℕ in atTop, μ (pr (ρ.uOperator K hK (φ a ^ k) v)) = μ (J (a ^ k) (pr v)) := by
   filter_upwards [ρ.eventually_forall_apply_pow_apply_eq_of_isContractingLevel hl v] with k hk
   have hpr (m : M) (x : V) : pr (ρ (φ m) x) = J m (pr x) := pr.isIntertwining _ _ m x
-  have hker {n : G} (hn : n ∈ N) (x : V) : pr (ρ n x) = pr x := by
-    rw [← sub_eq_zero, ← map_sub]
-    exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ x)
-  have hfix (c : K) : μ (pr (ρ c (ρ (φ a ^ k) v))) = μ (pr (ρ (φ a ^ k) v)) := by
-    obtain ⟨n, hn, m, hm, n', hn', hc⟩ := hl.exists_eq_mul c c.property
-    calc μ (pr (ρ c (ρ (φ a ^ k) v))) = μ (pr (ρ n (ρ (φ m) (ρ n' (ρ (φ a ^ k) v))))) := by
-          simp only [hc, map_mul, mul_apply_eq_comp]
-      _ = μ (pr (ρ (φ a ^ k) v)) := by
-          rw [hk n' hn', hker (Subgroup.mem_inf.1 hn).2, hpr, hμ m hm]
-  calc μ (pr (ρ.uOperator K hK (φ a ^ k) v)) = μ (pr (ρ (φ a ^ k) v)) := by
-        simpa only [uOperator_apply, LinearMap.comp_apply, toLinearMap_apply] using
-          map_smoothAverage_of_forall_apply_eq (ρ.comp K.subtype) hK (μ ∘ₗ pr.toLinearMap)
-            (v := ρ (φ a ^ k) v) fun c ↦ by
-              simpa only [LinearMap.comp_apply, toLinearMap_apply, MonoidHom.comp_apply,
-                Subgroup.coe_subtype] using hfix c
-    _ = μ (J (a ^ k) (pr v)) := by rw [← map_pow φ, hpr]
+  have h := ρ.map_smoothAverage_apply_of_exists_eq_mul (L := (K ⊓ N' : Subgroup G)) hK
+    (fun c hc ↦ (hl.exists_eq_mul c hc).imp fun _ h ↦ h.imp_left fun hn ↦ (Subgroup.mem_inf.1 hn).2)
+    (μ ∘ₗ pr.toLinearMap) (hN.trans (LinearMap.ker_le_ker_comp _ _))
+    (fun m hm ↦ by simp only [LinearMap.comp_apply, toLinearMap_apply, hpr, hμ m hm]) hk
+  rwa [LinearMap.comp_apply, LinearMap.comp_apply, toLinearMap_apply, toLinearMap_apply,
+    ← uOperator_apply, ← map_pow φ, hpr, map_pow φ] at h
 
 section Pairing
 
@@ -128,12 +118,14 @@ private theorem exists_smoothDual_of_isStable [IsSmooth ρ]
   let e := LinearEquiv.ofBijective _ hbij
   have : IsSmooth (ρ.comp φ) := IsSmooth.comp hφ.continuous
   have : IsSmooth J := IsSmooth.of_surjective pr hsurj
+  have := hG.isTopologicalGroup
+  have := hG.nonarchimedeanGroup
   have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
   have : CompactSpace (K.comap φ hφ.continuous) :=
     isCompact_iff_compactSpace.1 (hφ.isCompact_preimage hKc)
   -- Extend the form `l ∘ e⁻¹` on the invariants of `φ⁻¹(K)` to a smooth form on `W`.
   let d := J.smoothDualInvariantsEquiv (K.comap φ hφ.continuous)
-    (hG.hasUnitProOrder_comap hK hKc hφ.isEmbedding)
+    (hK.comap hKc hφ.isEmbedding)
   let f : Dual A (invariants (J.comp (K.toSubgroup.comap φ).subtype)) :=
     l ∘ₗ Submodule.subtype _ ∘ₗ Submodule.subtype _ ∘ₗ e.symm.toLinearMap
   refine ⟨(d.symm f).val, fun m hm ↦ mem_stabilizer_smoothDual_iff.1
@@ -216,7 +208,10 @@ theorem eq_of_forall_eventually_apply_eq [IsNoetherianRing A] [IsAdmissible ρ]
       map_mul, mul_apply_eq_comp]
   obtain ⟨n, hn⟩ : ∃ n : ℕ, F (a ^ n) = 0 :=
     (Module.Finite.eventually_linearMap_eq (l := atTop) (F := fun n : ℕ ↦ F (a ^ n))
-      (F' := fun _ ↦ 0) fun x ↦ by filter_upwards [h x] with k hk using sub_eq_zero.2 hk).exists
+      (F' := fun _ ↦ 0) fun x ↦ by
+        filter_upwards [h x] with k hk
+        simp only [F, LinearMap.comp_apply, Submodule.subtype_apply, toLinearMap_apply,
+          LinearMap.sub_apply, LinearMap.zero_apply, hk, sub_self]).exists
   -- The kernels of the powers of the transpose of `U` are constant from some `m` on.
   obtain ⟨m, hm⟩ := monotone_stabilizes_iff_noetherian.2 inferInstance U.dualMap.iterateKer
   have hmem : F (a ^ m)⁻¹ ∈ LinearMap.ker (U.dualMap ^ (m + n)) := by
@@ -267,7 +262,8 @@ private theorem exists_smoothDual_of_isContractingLevel (l : Dual A V) (K : Open
 include hsurj hker hφ ha hl in
 /-- For every smooth linear form `l` on `V` there is a smooth linear form on `W` whose value at
 `a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k`. -/
-theorem exists_smoothDual_forall_eventually_apply_eq (l : ρ.dual.smoothVectors.toSubmodule) :
+private theorem exists_smoothDual_forall_eventually_apply_eq
+    (l : ρ.dual.smoothVectors.toSubmodule) :
     ∃ μ : J.dual.smoothVectors.toSubmodule, ∀ v, ∀ᶠ k : ℕ in atTop,
       (μ : Dual A W) (J (a ^ k) (pr v)) = (l : Dual A V) (ρ (φ (a ^ k)) v) := by
   obtain ⟨K, hKc, hK, hKv, hKl⟩ :=
@@ -322,8 +318,8 @@ theorem eventually_casselmanMap_apply_eq (l : ρ.dual.smoothVectors.toSubmodule)
       (l : Dual A V) (ρ (φ (a ^ k)) v) :=
   (pr.exists_smoothDual_forall_eventually_apply_eq hsurj hker hφ ha hl l).choose_spec v
 
-/-- A smooth linear form on `W` that agrees with `l` at `a ^ k (pr v)`, for every `v` and all large
-`k`, is the value of `casselmanMap` at `l`. -/
+/-- A smooth linear form on `W` whose value at `a ^ k (pr v)` is `l (φ(a) ^ k v)`, for every `v` and
+all large `k`, is the value of `casselmanMap` at `l`. -/
 theorem casselmanMap_apply_eq_of_forall_eventually {l : ρ.dual.smoothVectors.toSubmodule}
     {μ : J.dual.smoothVectors.toSubmodule}
     (h : ∀ v, ∀ᶠ k : ℕ in atTop,
@@ -427,8 +423,8 @@ theorem ker_casselmanMap : LinearMap.ker (pr.casselmanMap hsurj hker hφ ha hl).
       (F := fun k : ℕ ↦ (l : Dual A V) ∘ₗ ρ (φ (a ^ k)) ∘ₗ
         (invariants (ρ.comp K.toSubgroup.subtype)).subtype) fun x ↦ by
         filter_upwards [pr.eventually_casselmanMap_apply_eq hsurj hker hφ ha hl l x] with k hk
-        rw [hl0] at hk
-        exact hk.symm).exists
+        rw [hl0, ZeroMemClass.coe_zero, LinearMap.zero_apply] at hk
+        simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.zero_apply, hk]).exists
     refine (pr'.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero
       (L := (K.toSubgroup ⊓ N : Subgroup G)) (a := a⁻¹) hker' hK
       (fun _ ↦ hKL.exists_eq_mul_symm) (fun _ h ↦ (Subgroup.mem_inf.1 h).1)
@@ -439,15 +435,16 @@ theorem ker_casselmanMap : LinearMap.ker (pr.casselmanMap hsurj hker hφ ha hl).
         fun x hx ↦ LinearMap.congr_fun hk ⟨x, hx⟩⟩
   · rw [hker', Coinvariants.ker, Submodule.span_le]
     rintro _ ⟨⟨n', l⟩, rfl⟩
-    refine (map_sub (pr.casselmanMap hsurj hker hφ ha hl) _ _).trans (sub_eq_zero.2 ?_)
+    rw [SetLike.mem_coe, LinearMap.mem_ker, toLinearMap_apply, map_sub, sub_eq_zero]
     refine pr.casselmanMap_apply_eq_of_forall_eventually hsurj hker hφ ha hl fun v ↦ ?_
     filter_upwards [pr.eventually_casselmanMap_apply_eq hsurj hker hφ ha hl l v,
       (hl.tendsto_inv_pow_conj (inv_mem n'.property)).eventually
         ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))] with k hk hn'
-    refine hk.trans (congrArg (l : Dual A V) ?_ : _ = (l : Dual A V) (ρ (n' : G)⁻¹ _))
-    conv_lhs => rw [← mem_stabilizer.1 hn']
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, map_pow φ]
-    simp only [mul_assoc, mul_inv_cancel_left]
+    have hfix : ρ (φ (a ^ k)) v = ρ (n' : G)⁻¹ (ρ (φ (a ^ k)) v) := by
+      conv_lhs => rw [← mem_stabilizer.1 hn']
+      rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, map_pow φ]
+      simp only [mul_assoc, mul_inv_cancel_left]
+    rw [hk, MonoidHom.comp_apply, Subgroup.coe_subtype, smoothDual_apply_coe, ← hfix]
 
 end Pairing
 
