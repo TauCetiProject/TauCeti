@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Adjoint.Exponential
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Basic
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Twist
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Adjoint.Perfect
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.Lie.Current.AdjointLift.Center
 import TauCeti.Algebra.Subalgebra.Center.Basic
 
@@ -23,8 +24,9 @@ and `Φ` any invariant symmetric form on `𝔤`. This file shows that every loop
 pointwise, at every central value `a`.
 
 The points of the root subgroups act on currents by exponentials of some `ad x`. Since `K⸨t⸩` is a
-field of characteristic zero, the root subgroups generate `G(K⸨t⸩)`
-(`TauCeti.DynkinType.ChevalleyDatum.adjointExpSubgroup_eq_top`). The Lie algebra `𝔤` is perfect
+field and the weights span the full weight lattice, the root subgroups generate `G(K⸨t⸩)`
+(`TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_weightLattice_eq_top`). The Lie
+algebra `𝔤` is perfect
 (`TauCeti.DynkinType.ChevalleyDatum.derivedSeries_dual_cotangentSpace_one_eq_top`), so the results
 on products of unipotent loops in `TauCeti.Algebra.Lie.Current.AdjointLift.Center` apply to all
 loops.
@@ -158,7 +160,7 @@ theorem completedEnvelopingAut_chevalley_apply_eq_self_of_mem_center
     Module.compHom _ (algebraMap ℚ K)
   refine completedEnvelopingAut_apply_eq_self_of_mem_adjointExpSubgroup hΦ hΦs a
     (D.derivedSeries_dual_cotangentSpace_one_eq_top K) ?_ hz
-  rw [D.adjointExpSubgroup_eq_top hD]
+  rw [D.adjointExpSubgroup_eq_top (D.elementarySubgroup_eq_top_of_weightLattice_eq_top _ hD)]
   exact Subgroup.mem_top _
 
 /-! ### The action on modules with a fixed central character -/

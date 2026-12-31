@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Inertia
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Galois
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.BaseChangeTower
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel.ValuativeExtension
 import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 
@@ -215,17 +216,13 @@ theorem Affine.Point.map_restrictScalars_eq_self_of_mem_lowerRamificationGroup_z
     (hQ : Affine.Point.map (τ.restrictScalars K).toAlgHom (n • Q) = n • Q) :
     Affine.Point.map (τ.restrictScalars K).toAlgHom Q = Q := by
   -- Identify `W(M)` with the points of the base change of `W⁄L` to `M`.
-  have hbc : W⁄M = (W⁄L)⁄M :=
-    (WeierstrassCurve.map_baseChange W (IsScalarTower.toAlgHom K L M)).symm
-  set e := AddEquiv.cast (M := fun V : WeierstrassCurve M ↦ V.toAffine.Point) hbc
+  set e := (AddEquiv.cast (M := fun V : WeierstrassCurve M ↦ V.toAffine.Point)
+    (W.baseChange_baseChange (A := L) M)).symm
   have key (R : (W⁄M).toAffine.Point) :
       Affine.Point.map τ.toAlgHom (e R) =
         e (Affine.Point.map (τ.restrictScalars K).toAlgHom R) := by
-    rcases R with _ | ⟨x, y, hxy⟩
-    · simp only [← Affine.Point.zero_def, _root_.map_zero]
-    · rw [AddEquiv.cast_apply, Affine.Point.cast_some hbc, Affine.Point.map_some,
-        Affine.Point.map_some, AddEquiv.cast_apply, Affine.Point.cast_some hbc]
-      simp only [AlgEquiv.toAlgHom_apply, AlgEquiv.coe_restrictScalars]
+    rw [AddEquiv.eq_symm_apply, Affine.Point.cast_baseChange_baseChange_map,
+      AddEquiv.apply_symm_apply, AlgEquiv.toAlgHom_restrictScalars]
   have hn' : (n : 𝓀[L]) ≠ 0 := by
     rwa [← map_natCast (algebraMap 𝓀[K] 𝓀[L]), map_ne_zero_iff _ (algebraMap 𝓀[K] 𝓀[L]).injective]
   have hQ' := Affine.Point.map_eq_self_of_mem_lowerRamificationGroup_zero_of_variableChange

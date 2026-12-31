@@ -50,6 +50,8 @@ structure of `Der B`:
 * `TauCeti.derivationLieAlgebra.map_firstOrderAlgEquiv_apply`: an additive map which intertwines
   two derivations, and multiplication by `e` with multiplication by `e'`, intertwines `1 + e • P`
   with `1 + e' • Q`.
+* `TauCeti.derivationLieAlgebra.symm_apply_smul_of_eq_firstOrderAlgEquiv`: the inverse of
+  `1 + e • D` fixes the multiples of `e`.
 
 ## Implementation notes
 
@@ -127,6 +129,25 @@ theorem map_firstOrderAlgEquiv_apply {L C F : Type*} [CommRing L] [Ring C] [Alge
     φ (firstOrderAlgEquiv e he P x) = firstOrderAlgEquiv e' he' Q (φ x) := by
   rw [firstOrderAlgEquiv_apply, firstOrderAlgEquiv_apply, map_add, hφ, hPQ]
 
+section Symm
+
+variable {e} {he} {σ : B ≃+* B} {D : derivationLieAlgebra K B}
+  (hσ : ∀ x, σ x = firstOrderAlgEquiv e he D x)
+
+include hσ
+
+/-- The inverse of an automorphism `1 + e • D` fixes the multiples of `e`. -/
+theorem symm_apply_smul_of_eq_firstOrderAlgEquiv (x : B) : σ.symm (e • x) = e • x := by
+  rw [RingEquiv.symm_apply_eq, hσ, firstOrderAlgEquiv_apply_smul]
+
+/-- For the inverse of an automorphism `σ = 1 + e • D` and a scalar `r`,
+`r • σ⁻¹ (-(e • x)) = -((r * e) • x)`. -/
+theorem smul_symm_apply_neg_smul_of_eq_firstOrderAlgEquiv (r : K) (x : B) :
+    r • σ.symm (-(e • x)) = -((r * e) • x) := by
+  rw [map_neg, symm_apply_smul_of_eq_firstOrderAlgEquiv hσ, smul_neg, smul_smul]
+
+end Symm
+
 /-- As a linear map, the first-order automorphism of `D` is `1 + e • D`. -/
 @[simp]
 theorem firstOrderAlgEquiv_toLinearMap (D : derivationLieAlgebra K B) :
@@ -192,6 +213,15 @@ theorem firstOrderAlgEquiv_intertwine (b : B) (h : E = D + innerDerivation K b) 
     firstOrderAlgEquiv_innerDerivation_apply, mul_assoc]
   rw [one_sub_mul_one_add_of_mul_self_eq_zero (by rw [smul_mul_smul_comm, he, zero_smul]),
     mul_one]
+
+variable {e} {D E : derivationLieAlgebra K B} in
+/-- The inverses of the first-order automorphisms for `D` and `D + ad b` are intertwined by
+`1 - e • b`. -/
+theorem firstOrderAlgEquiv_symm_intertwine (b : B) (h : E = D + innerDerivation K b) (x : B) :
+    (1 - e • b) * (firstOrderAlgEquiv e he D).symm x =
+      (firstOrderAlgEquiv e he E).symm x * (1 - e • b) := by
+  simpa only [smul_neg, ← sub_eq_add_neg, firstOrderAlgEquiv_neg, AlgEquiv.aut_inv] using
+    firstOrderAlgEquiv_intertwine he (-b) (D := -D) (E := -E) (by rw [h, map_neg, neg_add]) x
 
 /-- **Inner derivations give inner automorphisms**: `1 + e • ad b` is conjugation by any unit
 whose value is `1 + e • b`. Such units exist, since `e • b` squares to zero

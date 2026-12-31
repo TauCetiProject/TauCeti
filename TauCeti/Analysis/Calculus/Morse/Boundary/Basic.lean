@@ -122,6 +122,18 @@ theorem morseTrajectorySlice_eq_empty_of_le (hfd : Differentiable ℝ f)
   eq_empty_of_forall_notMem fun _ hz ↦
     (value_lt_of_mem_morseTrajectorySlice hfd hpq hz).not_ge hqp
 
+/-- **Positive rescaling keeps the trajectory slices.** For `c > 0` the unparametrized
+negative-gradient trajectories of `c • f` from `p` to `q` are those of `f`: the flow of `c • f` is
+that of `f` run at speed `c`, and the middle levels between `p` and `q` are the same. -/
+theorem morseTrajectorySlice_const_smul {c : ℝ} (hc : 0 < c) {K' : ℝ≥0}
+    (hf : LipschitzWith K (∇ f)) (hcf : LipschitzWith K' (∇ (c • f))) (p q : E) :
+    morseTrajectorySlice hcf p q = morseTrajectorySlice hf p q := by
+  ext z
+  have h : c * f z = (c * f p + c * f q) / 2 ↔ f z = (f p + f q) / 2 := by
+    rw [← mul_add, mul_div_assoc, mul_right_inj' hc.ne']
+  simp only [mem_morseTrajectorySlice, negativeGradientFlow_const_smul c hf hcf,
+    Flow.unstableSet_timeChange _ hc, Flow.stableSet_timeChange _ hc, Pi.smul_apply, smul_eq_mul, h]
+
 /-- The canonical middle-level trajectory slice is finite for points of consecutive index under
 compact-sublevel and Morse--Smale hypotheses. It is empty unless the critical value drops
 (`morseTrajectorySlice_eq_empty_of_le`). -/

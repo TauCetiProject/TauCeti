@@ -37,8 +37,8 @@ with the same rank and the same `q`-invariant `q ≠ 2` are topologically isomor
 ## Main results
 
 * `TauCeti.freeProP.exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_toAdd_exponentSum_eq`:
-  a relator with nondegenerate degree-one form and exponent vector `q e₁`, `p ^ 2 ∣ q`, is carried
-  to `x₁^q (x₁, x₂) ⋯ (x_{n-1}, x_n)` by a continuous automorphism of `F`.
+  a relator in `λ_1(F)` with nondegenerate degree-one form and exponent vector `q e₁`, `p ^ 2 ∣ q`,
+  is carried to `x₁^q (x₁, x₂) ⋯ (x_{n-1}, x_n)` by a continuous automorphism of `F`.
 * `TauCeti.freeProP.exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_demushkinQ_ne`: a
   relator presenting a Demushkin group with `q(G) ≠ p` (it lies in `Φ(F)` automatically) is carried
   to `x₁^{q(G)} (x₁, x₂) ⋯ (x_{n-1}, x_n)`.
@@ -56,7 +56,7 @@ with the same rank and the same `q`-invariant `q ≠ 2` are topologically isomor
 
 ## References
 
-* J. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
+* J. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
   Proposition 5 and Theorem 3.
 * J.-P. Serre, *Galois Cohomology*, Chapter I, §4.5.
 -/

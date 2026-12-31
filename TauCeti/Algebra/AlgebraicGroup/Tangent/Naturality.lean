@@ -40,6 +40,8 @@ Together, these statements make the valuewise representations in
 * `Derivation.mapValue_derivationComp`: change of coefficient algebra commutes with the
   differential of a homomorphism of affine groups.
 * `Derivation.mapValue_smul`: postcomposition with `φ` is semilinear over `φ`.
+* `Derivation.mapValueLinear_smul_mapValue_ofId`: postcomposition of a `B`-multiple of an
+  `R`-valued tangent vector with a linear form on `B`.
 * `Derivation.mapValueLinear_injective`, `Derivation.mapValue_injective`: postcomposition with an
   injective linear map or algebra homomorphism is injective.
 * `Derivation.mem_range_mapValueLinear_iff`, `Derivation.mem_range_mapValue_iff`: the image consists
@@ -150,6 +152,18 @@ theorem mapValue_smul (phi : B →ₐ[R] C) (b : B)
   rw [algEquivSelf_derivation_smul_apply, mapValue_apply, mapValue_apply,
     Bialgebra.CounitAlgebra.algEquivSelf_map, Bialgebra.CounitAlgebra.algEquivSelf_map,
     algEquivSelf_derivation_smul_apply, map_mul]
+
+/-- Let `d` be a tangent vector with values in `R`. Postcomposing the multiple `b • d`, a tangent
+vector with values in `B`, with an `R`-linear form `f` on `B` gives the multiple `f b • d`. -/
+@[simp]
+theorem mapValueLinear_smul_mapValue_ofId (f : B →ₗ[R] R) (b : B)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A R)) :
+    mapValueLinear f (b • mapValue (Algebra.ofId R B) d) = f b • d := by
+  refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R A R).injective ?_
+  rw [algEquivSelf_mapValueLinear_apply, algEquivSelf_derivation_smul_apply, mapValue_apply,
+    Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, ← Algebra.commutes,
+    ← Algebra.smul_def]
+  simpa only [_root_.map_smul, smul_apply, smul_eq_mul] using mul_comm _ _
 
 /-- On underlying linear maps, change of coefficients is postcomposition by the
 coefficient algebra map. -/

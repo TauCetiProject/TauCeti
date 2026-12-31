@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.IsInvertedBy
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.Limits.Opposites
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Pi
 
 /-!
 # Colimit stability of morphism properties
@@ -22,7 +23,9 @@ For a property stable under coproducts, `sigmaMap_mem` gives closure under copro
 and `IsInvertedBy.isIso_map_sigmaMap` shows that any functor inverting the property also
 inverts these maps. If a property is stable under limits of a fixed shape, its opposite is
 stable under colimits of the opposite shape; in particular, stability under products gives
-stability of the opposite property under coproducts.
+stability of the opposite property under coproducts. For a property stable under cobase change,
+`colimMap_mem_of_isIso_of_ne` treats a map of discrete diagrams with only one component that is not
+an isomorphism.
 -/
 
 public section
@@ -67,6 +70,24 @@ indexed by `J`. -/
 instance IsStableUnderProductsOfShape.op {C : Type*} [Category* C] (W : MorphismProperty C)
     (J : Type*) [W.IsStableUnderProductsOfShape J] : W.op.IsStableUnderCoproductsOfShape J :=
   IsStableUnderLimitsOfShape.op_of_equivalence W (Discrete.opposite J).symm
+
+/-- If one component of a natural transformation between discrete diagrams with colimits
+satisfies `K`, and every other component is an isomorphism, then the induced map on colimits
+satisfies `K`, provided `K` is stable under cobase change. -/
+lemma colimMap_mem_of_isIso_of_ne {C : Type*} [Category* C] (K : MorphismProperty C)
+    [K.IsStableUnderCobaseChange] {α : Type*} {X Y : Discrete α ⥤ C} [HasColimit X]
+    [HasColimit Y] (τ : X ⟶ Y) (i : α) (hi : K (τ.app ⟨i⟩)) (h : ∀ k, k ≠ i → IsIso (τ.app ⟨k⟩)) :
+    K (colimMap τ) := by
+  -- Pass to the families of the values of `X` and `Y`.
+  let eX := Discrete.natIsoFunctor (F := X)
+  let eY := Discrete.natIsoFunctor (F := Y)
+  have : HasCoproduct (X.obj ∘ Discrete.mk) := hasColimit_of_iso eX.symm
+  have : HasCoproduct (Y.obj ∘ Discrete.mk) := hasColimit_of_iso eY.symm
+  let g (k : α) : (X.obj ∘ Discrete.mk) k ⟶ (Y.obj ∘ Discrete.mk) k := τ.app ⟨k⟩
+  refine (K.arrow_mk_iso_iff (Arrow.isoMk (HasColimit.isoOfNatIso eX)
+    (HasColimit.isoOfNatIso eY) ?_)).2 (K.of_isPushout (IsPushout.of_sigma_map_of_isIso g i h) hi)
+  refine colimit.hom_ext fun ⟨k⟩ ↦ ?_
+  simp [eX, eY, g]
 
 variable {C D : Type*} [Category* C] [Category* D] {J : Type*} [Category* J]
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Quiver.GradedPair.Centralizer
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Standard
 public import TauCeti.Analysis.Normed.Operator.PiTranspose
 public import Mathlib.Analysis.Complex.Basic
@@ -21,8 +22,11 @@ complex conjugation.
 `GradedPair.transpose` and `GradedPairEquiv.transpose` transport operators and their graded
 intertwiners. Transposing a standard interval pair reverses its direction without changing its
 multisegment. Consequently a standard decomposition of a pair gives a standard decomposition
-of its transpose with exactly the same interval occurrences. This transport allows generic
-commuting-type statements for raising operators to be used for lowering operators.
+of its transpose with exactly the same interval occurrences. Transposition also identifies the
+centralizer of a pair with the centralizer of its transpose
+(`GradedPair.centralizerTransposeEquiv`), sending each opposite pair to the transpose of the
+corresponding opposite pair. This transport allows generic commuting-type statements for raising
+operators to be used for lowering operators.
 
 The underlying transpose is the existing `ContinuousLinearMap.piTranspose`, read through
 Mathlib's identification of linear and continuous linear maps in finite dimension.
@@ -246,6 +250,50 @@ theorem isomorphic_transpose_iff : P.transpose.Isomorphic Q.transpose ↔ P.Isom
     obtain ⟨e⟩ := h.transpose.nonempty
     exact e.ofTransposeTranspose.isomorphic
   · exact Isomorphic.transpose
+
+end GradedPair
+
+/-! ### Transposition of centralizers -/
+
+namespace GradedPair
+
+open GradedCoordSpace
+
+variable {S : GradedCoordSpace} {d : StepDirection}
+
+/-- An endomorphism commutes with a pair in its opposite degree exactly when its transpose
+commutes with the transposed pair in the opposite degree. -/
+theorem transposeEquiv_mem_centralizer_transpose_iff {P : GradedPair S d}
+    {L : Module.End ℂ S.Carrier} :
+    transposeEquiv S S L ∈ P.transpose.centralizer ↔ L ∈ P.centralizer := by
+  simp only [mem_centralizer_iff, operator_transpose, isHomogeneous_transposeEquiv_iff,
+    commute_transposeEquiv_iff, StepDirection.step_reverse, neg_neg]
+
+/-- Transposition, as a linear equivalence from the centralizer of a pair to the centralizer of
+the transposed pair. -/
+noncomputable def centralizerTransposeEquiv (P : GradedPair S d) :
+    P.centralizer ≃ₗ[ℂ] P.transpose.centralizer :=
+  (transposeEquiv S S).ofSubmodules P.centralizer P.transpose.centralizer <|
+    Submodule.ext fun L ↦ by
+      rw [Submodule.mem_map_equiv, transposeEquiv_symm,
+        ← transposeEquiv_mem_centralizer_transpose_iff, transposeEquiv_transposeEquiv]
+
+@[simp]
+theorem coe_centralizerTransposeEquiv_apply (P : GradedPair S d) (L : P.centralizer) :
+    (P.centralizerTransposeEquiv L : Module.End ℂ S.Carrier) = transposeEquiv S S L :=
+  LinearEquiv.ofSubmodules_apply _ _ L
+
+@[simp]
+theorem coe_centralizerTransposeEquiv_symm_apply (P : GradedPair S d)
+    (L : P.transpose.centralizer) :
+    (P.centralizerTransposeEquiv.symm L : Module.End ℂ S.Carrier) = transposeEquiv S S L :=
+  LinearEquiv.ofSubmodules_symm_apply _ _ L
+
+/-- The opposite pair of a transposed operator is the transpose of the opposite pair. -/
+@[simp]
+theorem oppositePair_centralizerTransposeEquiv (P : GradedPair S d) (L : P.centralizer) :
+    P.transpose.oppositePair (P.centralizerTransposeEquiv L) = (P.oppositePair L).transpose :=
+  GradedPair.ext (by simp)
 
 end GradedPair
 
