@@ -365,8 +365,8 @@ open TopologicalSpace (Opens)
 /-- **The Dolbeault–Grothendieck lemma on a complex manifold.** Every neighbourhood `V` of a point
 `x` of a finite-dimensional complex manifold contains an open neighbourhood `U` of `x` such that
 every smooth `∂bar`-closed form of type `(p,q+1)` on `U`, with coefficients in a complex Banach
-space, is `∂bar` of a smooth form of type `(p,q)` on `U`. One `U`, a polydisc in a
-holomorphic chart, serves for all types. -/
+space, is `∂bar` of a smooth form of type `(p,q)` on `U`. The same `U` serves
+for all `k`, `p` and `q`. -/
 theorem exists_opens_forall_exists_delBar_eq [FiniteDimensional ℂ E] [CompleteSpace F]
     {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
     {V : Opens M} {x : M} (hx : x ∈ V) :

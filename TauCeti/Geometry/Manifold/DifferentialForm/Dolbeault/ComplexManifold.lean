@@ -191,7 +191,7 @@ variable {p q : ℕ}
 /-- **Exactness for `∂bar` transfers to holomorphic retracts.** Let `f : M → N` and `g : N → M` be
 holomorphic maps with `g ∘ f = id`, for instance the two directions of a biholomorphism. If every
 smooth `∂bar`-closed form of type `(p,q+1)` on `N` is `∂bar` of a smooth form of type `(p,q)`, then
-so is every such form on `M`: pull the form back along `g`, and a primitive back along `f`. -/
+so is every such form on `M`. -/
 theorem IsOfType.exists_delBar_eq_of_leftInverse {E' N : Type*} [NormedAddCommGroup E']
     [NormedSpace ℂ E'] [TopologicalSpace N] [ChartedSpace E' N] [IsManifold 𝓘(ℂ, E') ∞ N]
     {f : M → N} {g : N → M}
@@ -210,6 +210,7 @@ theorem IsOfType.exists_delBar_eq_of_leftInverse {E' N : Type*} [NormedAddCommGr
     simpa only [modelWithCornersSelf_restrictScalars] using hg.restrictScalars ℝ
   have hfJ := isPseudoholomorphic_ofComplexManifold_iff.2 (hf.mdifferentiable (by simp))
   have hgJ := isPseudoholomorphic_ofComplexManifold_iff.2 (hg.mdifferentiable (by simp))
+  -- pull the form back along `g`, and a primitive back along `f`
   obtain ⟨ξ, hξ, hξη⟩ := hN _ (hη.mpullback hg' hgJ) (by
     rw [← mpullback_delBar _ hg' hgJ, hclosed, map_zero])
   refine ⟨SmoothForm.mpullback f hf' ξ, hξ.mpullback hf' hfJ, ?_⟩
