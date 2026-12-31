@@ -39,12 +39,13 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
   `ZFSet.IsFunc.isFunction`, and `ZFSet.isFunction_iff_exists_isFunc`.
 * `ZFSet.restrictGraph`, `ZFSet.restrictGraph_def`, `ZFSet.mem_restrictGraph`,
   `ZFSet.pair_mem_restrictGraph`, `ZFSet.restrictGraph_eq_range`,
-  `ZFSet.restrictGraph_eq_of_notMem`, `ZFSet.restrictGraph_restrictGraph_of_subset`,
+  `ZFSet.restrictGraph_insert_pair_of_notMem`, `ZFSet.restrictGraph_restrictGraph_of_subset`,
   `ZFSet.restrictGraph_eq_of_agree`: restriction of a graph of ordered pairs to a domain set.
 * `ZFSet.pair_mem_range_pair`, `ZFSet.exists_mem_pair_mem_range_pair_iff`: membership and
   existential projection for graphs built with `ZFSet.range` and `ZFSet.pair`.
-* `ZFSet.relDom`, `ZFSet.relDom_def`, `ZFSet.mem_relDom`, `ZFSet.relField`, `ZFSet.relField_def`,
-  `ZFSet.mem_relField`: the domain and field of a set of ordered pairs.
+* `ZFSet.relDom`, `ZFSet.relDom_def`, `ZFSet.mem_relDom`, `ZFSet.isFunction_and_relDom_eq_iff`,
+  `ZFSet.relField`, `ZFSet.relField_def`, `ZFSet.mem_relField`: the domain and field of a set of
+  ordered pairs.
 -/
 
 public section
@@ -212,10 +213,10 @@ theorem pair_mem_restrictGraph {g z a b : ZFSet.{u}} :
   obtain ⟨rfl, rfl⟩ := pair_inj.1 he
   exact ha'
 
-/-- If `F` maps each `a ∈ z` to the unique `b` with `⟨a, b⟩ ∈ g`, then `restrictGraph g z` is the
-range of `a ↦ ⟨a, F a⟩` on `z`. -/
+/-- If `g` has a pair for every `a ∈ z` and every pair `⟨a, b⟩ ∈ g` with `a ∈ z` satisfies
+`b = F ⟨a, ha⟩`, then `restrictGraph g z` is the range of `a ↦ ⟨a, F a⟩` on `z`. -/
 theorem restrictGraph_eq_range {g z : ZFSet.{u}} {F : z → ZFSet.{u}}
-    (hF : ∀ a : z, pair a.val (F a) ∈ g)
+    (htot : ∀ a : z, ∃ b, pair a.val b ∈ g)
     (huniq : ∀ a : z, ∀ b, pair a.val b ∈ g → b = F a) :
     restrictGraph g z = range fun a : z ↦ pair a.val (F a) := by
   ext p
@@ -224,14 +225,15 @@ theorem restrictGraph_eq_range {g z : ZFSet.{u}} {F : z → ZFSet.{u}}
   · rintro ⟨hp, a, ha, b, rfl⟩
     exact ⟨⟨a, ha⟩, by rw [huniq ⟨a, ha⟩ b hp]⟩
   · rintro ⟨⟨a, ha⟩, rfl⟩
-    exact ⟨hF ⟨a, ha⟩, a, ha, F ⟨a, ha⟩, rfl⟩
+    obtain ⟨b, hb⟩ := htot ⟨a, ha⟩
+    exact ⟨huniq ⟨a, ha⟩ b hb ▸ hb, a, ha, F ⟨a, ha⟩, rfl⟩
 
-/-- Adding a pair whose first entry lies outside `z` does not change `restrictGraph · z`. -/
-theorem restrictGraph_eq_of_notMem {g g' z x y : ZFSet.{u}}
-    (hx : x ∉ z) (heq : ∀ p, p ∈ g' ↔ p = pair x y ∨ p ∈ g) :
-    restrictGraph g' z = restrictGraph g z := by
+/-- Inserting a pair `⟨x, y⟩` whose first entry `x` lies outside `z` does not change
+`restrictGraph · z`. -/
+theorem restrictGraph_insert_pair_of_notMem {g z x y : ZFSet.{u}} (hx : x ∉ z) :
+    restrictGraph (insert (pair x y) g) z = restrictGraph g z := by
   ext p
-  rw [mem_restrictGraph, mem_restrictGraph, heq]
+  rw [mem_restrictGraph, mem_restrictGraph, mem_insert_iff]
   refine ⟨?_, fun ⟨hp, h⟩ ↦ ⟨.inr hp, h⟩⟩
   rintro ⟨rfl | hp, a, ha, b, h⟩
   · obtain ⟨rfl, rfl⟩ := pair_inj.1 h
@@ -303,6 +305,29 @@ theorem relDom_def (r : ZFSet.{u}) :
 theorem mem_relDom {r a : ZFSet.{u}} : a ∈ relDom r ↔ ∃ b, pair a b ∈ r :=
   ⟨fun ha ↦ (mem_sep.1 ha).2,
     fun ⟨b, hb⟩ ↦ mem_sep.2 ⟨mem_sUnion_sUnion_of_pair_mem_left hb, b, hb⟩⟩
+
+/-- A set `g` is a function graph with domain `d` exactly when every element of `g` is an ordered
+pair with first entry in `d` and each element of `d` has a unique image under `g`. -/
+theorem isFunction_and_relDom_eq_iff {g d : ZFSet.{u}} :
+    IsFunction g ∧ relDom g = d ↔
+      (∀ p ∈ g, ∃ a ∈ d, ∃ b, p = pair a b) ∧ ∀ a ∈ d, ∃! b, pair a b ∈ g := by
+  constructor
+  · rintro ⟨hfun, rfl⟩
+    refine ⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩
+    · obtain ⟨a, b, rfl⟩ := hfun.exists_pair_eq hp
+      exact ⟨a, mem_relDom.2 ⟨b, hp⟩, b, rfl⟩
+    · obtain ⟨b, hb⟩ := mem_relDom.1 ha
+      exact ⟨b, hb, fun b' hb' ↦ hfun.eq_of_pair_mem hb' hb⟩
+  · rintro ⟨hpairs, huniq⟩
+    refine ⟨isFunction_iff.2
+        ⟨fun p hp ↦ let ⟨a, _, b, he⟩ := hpairs p hp; ⟨a, b, he⟩, fun a b b' hb hb' ↦ ?_⟩, ?_⟩
+    · obtain ⟨a', ha', _, he⟩ := hpairs _ hb
+      obtain ⟨rfl, rfl⟩ := pair_inj.1 he
+      exact (huniq a ha').unique hb hb'
+    · ext a
+      rw [mem_relDom]
+      exact ⟨fun ⟨b, hb⟩ ↦ let ⟨a', ha', _, he⟩ := hpairs _ hb; (pair_inj.1 he).1 ▸ ha',
+        fun ha ↦ (huniq a ha).exists⟩
 
 /-- The field of a set `r` of ordered pairs: the set of all `t` occurring as the first or second
 entry of some pair in `r`. -/

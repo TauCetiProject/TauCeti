@@ -456,7 +456,8 @@ theorem IsTransitive.pair_mem {x y : ZFSet.{u}} (hx : x ∈ C) (hy : y ∈ C) :
     ZFSet.pair x y ∈ C :=
   hC.insert_singleton_mem (hC.singleton_mem hx) (hC.insert_singleton_mem hx hy)
 
-/-- A transitive class satisfying ZF contains the set of subsets of `x` that lie in `C`. -/
+/-- In a transitive class `C` satisfying ZF, for each `x ∈ C`, the set of subsets of `x` that
+belong to `C` is a member of `C`. -/
 theorem IsTransitive.sep_powerset_mem {x : ZFSet.{u}} (hx : x ∈ C) :
     (ZFSet.powerset x).sep (· ∈ C) ∈ C :=
   hC.sep_powerset_mem_of_powerSet (fun _ φ ↦ set.realize_separation_of_model_zf φ)

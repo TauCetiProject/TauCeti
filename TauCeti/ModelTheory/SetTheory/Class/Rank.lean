@@ -59,8 +59,9 @@ open FirstOrder Language Structure BoundedFormula
 
 namespace FirstOrder.Language.set
 
-/-- Shared membership predicate asserting that `t` (variable `2`) belongs to `b` for some pair
-`⟨a, b⟩ ∈ f` with `a ∈ x`. -/
+/-- Membership predicate asserting that `t` (variable `Sum.inr 0`) satisfies `t = b` or `t ∈ b`
+for some `a ∈ x` and pair `⟨a, b⟩ ∈ f` (with `x` at `Sum.inl (Sum.inr 0)` and `f` at
+`Sum.inl (Sum.inr 1)`). -/
 private def rankMemFormula : Language.set.Formula ((Empty ⊕ Fin 2) ⊕ Fin 1) :=
   (BoundedFormula.relabel (k := 0)
       ![Sum.inr 0, Sum.inl (Sum.inr 0), Sum.inl (Sum.inl (Sum.inr 1))]
@@ -137,16 +138,6 @@ private theorem IsTransitive.realize_rankStepFormula (hM : M.IsTransitive) (x f 
       (fun ⟨_, _, _, hab, htb⟩ ↦
         hM.mem_trans htb (hM.mem_of_pair_mem_right (hM.mem_trans hab f.prop)))
 
-private theorem IsTransitive.rankStepFormula_existsUnique (hM : M.IsTransitive) [M ⊨ Theory.zf]
-    (x f : M) : ∃! y : M, set.rankStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) :=
-  set.rankMemFormula.existsUnique_extStepFormula
-    ⟨_, hM.union_mem (hM.sUnion_mem (hM.sUnion_mem f.prop))
-      (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop)))⟩
-    fun t ht ↦ (relMap_mem _).2 <| ((hM.realize_rankMemFormula x f t).1 ht).elim
-      (fun ⟨_, _, hab⟩ ↦ ZFSet.mem_union.2 (.inl (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab)))
-      (fun ⟨_, _, _, hab, htb⟩ ↦ ZFSet.mem_union.2
-        (.inr (ZFSet.mem_sUnion_of_mem htb (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab))))
-
 private theorem IsTransitive.rank_fun_eq (hM : M.IsTransitive) (F : M → M)
     (hF : ∀ x : M,
       ∃ hfx : (ZFSet.range fun z : (x : ZFSet.{u}) ↦
@@ -167,19 +158,35 @@ private theorem IsTransitive.rank_fun_eq (hM : M.IsTransitive) (F : M → M)
     · simp only [ZFSet.mem_range, exists_exists_eq_and]
       exact exists_congr fun a ↦ by rw [ih a.val a.prop (hM.mem_trans a.prop hxM)]
 
+private theorem IsTransitive.rank_spec (hM : M.IsTransitive) [M ⊨ Theory.zf] :
+    (∀ {x : ZFSet.{u}}, x ∈ M → (ZFSet.rank x).toZFSet ∈ M) ∧
+    (∀ v : Fin 2 → M,
+      set.rankFormula.Realize v ↔ (v 1 : ZFSet.{u}) = (ZFSet.rank (v 0 : ZFSet.{u})).toZFSet) := by
+  have hstep : ∀ x f : M, set.isFuncOnFormula.Realize ![x, f] →
+      ∃! y : M, set.rankStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) := fun x f _ ↦
+    set.rankMemFormula.existsUnique_extStepFormula
+      ⟨_, hM.union_mem (hM.sUnion_mem (hM.sUnion_mem f.prop))
+        (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop)))⟩
+      fun t ht ↦ (relMap_mem _).2 <| ((hM.realize_rankMemFormula x f t).1 ht).elim
+        (fun ⟨_, _, hab⟩ ↦ ZFSet.mem_union.2 (.inl (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab)))
+        (fun ⟨_, _, _, hab, htb⟩ ↦ ZFSet.mem_union.2
+          (.inr (ZFSet.mem_sUnion_of_mem htb (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab))))
+  exact ⟨fun hx ↦ hM.apply_mem_of_recursion_empty (g := fun y ↦ (ZFSet.rank y).toZFSet)
+      hstep hM.rank_fun_eq hx,
+    hM.realize_recursion_relabel_empty (g := fun y ↦ (ZFSet.rank y).toZFSet)
+      hstep hM.rank_fun_eq⟩
+
 /-- In a transitive class `M` satisfying ZF, the rank of every member of `M`, as a von Neumann
 ordinal, belongs to `M`. -/
 theorem IsTransitive.toZFSet_rank_mem (hM : M.IsTransitive) [M ⊨ Theory.zf]
     {x : ZFSet.{u}} (hx : x ∈ M) : (ZFSet.rank x).toZFSet ∈ M :=
-  hM.apply_mem_of_recursion_empty (g := fun y ↦ (ZFSet.rank y).toZFSet)
-    hM.rankStepFormula_existsUnique hM.rank_fun_eq hx
+  hM.rank_spec.1 hx
 
 /-- In a transitive class `M` satisfying ZF, `set.rankFormula` holds at `(x, y)` exactly when
 `y = (ZFSet.rank x).toZFSet`. -/
 theorem IsTransitive.realize_rankFormula (hM : M.IsTransitive) [M ⊨ Theory.zf] (v : Fin 2 → M) :
     set.rankFormula.Realize v ↔ (v 1 : ZFSet.{u}) = (ZFSet.rank (v 0 : ZFSet.{u})).toZFSet :=
-  hM.realize_recursion_relabel_empty (g := fun y ↦ (ZFSet.rank y).toZFSet)
-    hM.rankStepFormula_existsUnique hM.rank_fun_eq v
+  hM.rank_spec.2 v
 
 /-! ### Transitive closure -/
 
@@ -207,16 +214,6 @@ private theorem IsTransitive.realize_transitiveClosureStepFormula (hM : M.IsTran
       (fun ⟨_, _, _, hab, htb⟩ ↦
         hM.mem_trans htb (hM.mem_of_pair_mem_right (hM.mem_trans hab f.prop)))
 
-private theorem IsTransitive.transitiveClosureStepFormula_existsUnique (hM : M.IsTransitive)
-    [M ⊨ Theory.zf] (x f : M) :
-    ∃! y : M, set.transitiveClosureStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) :=
-  set.transitiveClosureMemFormula.existsUnique_extStepFormula
-    ⟨_, hM.union_mem x.prop (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop)))⟩
-    fun t ht ↦ (relMap_mem _).2 <| ((hM.realize_transitiveClosureMemFormula x f t).1 ht).elim
-      (fun htx ↦ ZFSet.mem_union.2 (.inl htx))
-      (fun ⟨_, _, _, hab, htb⟩ ↦ ZFSet.mem_union.2
-        (.inr (ZFSet.mem_sUnion_of_mem htb (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab))))
-
 private theorem IsTransitive.transitiveClosure_fun_eq (hM : M.IsTransitive) (F : M → M)
     (hF : ∀ x : M,
       ∃ hfx : (ZFSet.range fun z : (x : ZFSet.{u}) ↦
@@ -235,12 +232,28 @@ private theorem IsTransitive.transitiveClosure_fun_eq (hM : M.IsTransitive) (F :
     exact ⟨fun ⟨a, ha, hta⟩ ↦ ⟨a, ha, by rwa [← ih a ha (hM.mem_trans ha hxM)]⟩,
       fun ⟨a, ha, hta⟩ ↦ ⟨a, ha, by rwa [ih a ha (hM.mem_trans ha hxM)]⟩⟩
 
+private theorem IsTransitive.transitiveClosure_spec (hM : M.IsTransitive) [M ⊨ Theory.zf] :
+    (∀ {x : ZFSet.{u}}, x ∈ M → ZFSet.transitiveClosure x ∈ M) ∧
+    (∀ v : Fin 2 → M,
+      set.transitiveClosureFormula.Realize v ↔
+        (v 1 : ZFSet.{u}) = ZFSet.transitiveClosure (v 0 : ZFSet.{u})) := by
+  have hstep : ∀ x f : M, set.isFuncOnFormula.Realize ![x, f] →
+      ∃! y : M, set.transitiveClosureStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) :=
+    fun x f _ ↦
+      set.transitiveClosureMemFormula.existsUnique_extStepFormula
+        ⟨_, hM.union_mem x.prop (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop)))⟩
+        fun t ht ↦ (relMap_mem _).2 <| ((hM.realize_transitiveClosureMemFormula x f t).1 ht).elim
+          (fun htx ↦ ZFSet.mem_union.2 (.inl htx))
+          (fun ⟨_, _, _, hab, htb⟩ ↦ ZFSet.mem_union.2
+            (.inr (ZFSet.mem_sUnion_of_mem htb (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab))))
+  exact ⟨fun hx ↦ hM.apply_mem_of_recursion_empty hstep hM.transitiveClosure_fun_eq hx,
+    hM.realize_recursion_relabel_empty hstep hM.transitiveClosure_fun_eq⟩
+
 /-- In a transitive class `M` satisfying ZF, the transitive closure of every member of `M` belongs
 to `M`. -/
 theorem IsTransitive.transitiveClosure_mem (hM : M.IsTransitive) [M ⊨ Theory.zf]
     {x : ZFSet.{u}} (hx : x ∈ M) : ZFSet.transitiveClosure x ∈ M :=
-  hM.apply_mem_of_recursion_empty hM.transitiveClosureStepFormula_existsUnique
-    hM.transitiveClosure_fun_eq hx
+  hM.transitiveClosure_spec.1 hx
 
 /-- In a transitive class `M` satisfying ZF, `set.transitiveClosureFormula` holds at `(x, y)`
 exactly when `y = ZFSet.transitiveClosure x`. -/
@@ -248,8 +261,7 @@ theorem IsTransitive.realize_transitiveClosureFormula (hM : M.IsTransitive) [M �
     (v : Fin 2 → M) :
     set.transitiveClosureFormula.Realize v ↔
       (v 1 : ZFSet.{u}) = ZFSet.transitiveClosure (v 0 : ZFSet.{u}) :=
-  hM.realize_recursion_relabel_empty hM.transitiveClosureStepFormula_existsUnique
-    hM.transitiveClosure_fun_eq v
+  hM.transitiveClosure_spec.2 v
 
 /-! ### Cumulative hierarchy `V_α ∩ M` -/
 
@@ -271,16 +283,6 @@ private theorem IsTransitive.realize_vonNeumannStepFormula (hM : M.IsTransitive)
         t ∈ M ∧ ∃ a ∈ (x : ZFSet.{u}), ∃ b : ZFSet.{u},
           ZFSet.pair a b ∈ (f : ZFSet.{u}) ∧ t ⊆ b :=
   hM.realize_extStepFormula (hM.realize_vonNeumannMemFormula x f) fun ht ↦ ht.1
-
-private theorem IsTransitive.vonNeumannStepFormula_existsUnique (hM : M.IsTransitive)
-    [M ⊨ Theory.zf] (x f : M) :
-    ∃! y : M, set.vonNeumannStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) :=
-  set.vonNeumannMemFormula.existsUnique_extStepFormula
-    ⟨_, hM.sep_powerset_mem (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop)))⟩
-    fun t ht ↦
-      let ⟨htM, _, _, _, hab, htb⟩ := (hM.realize_vonNeumannMemFormula x f t).1 ht
-      (relMap_mem _).2 <| ZFSet.mem_sep.2 ⟨ZFSet.mem_powerset.2 fun _ hu ↦
-        ZFSet.mem_sUnion_of_mem (htb hu) (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab), htM⟩
 
 private theorem IsTransitive.vonNeumann_fun_eq (hM : M.IsTransitive) (F : M → M)
     (hF : ∀ x : M,
@@ -306,13 +308,32 @@ private theorem IsTransitive.vonNeumann_fun_eq (hM : M.IsTransitive) (F : M → 
     exact ⟨fun ⟨a, ha, hta⟩ ↦ ⟨a, ha, (hsub a).1 (by rwa [← ih a ha (hM.mem_trans ha hxM)])⟩,
       fun ⟨a, ha, hta⟩ ↦ ⟨a, ha, by rw [ih a ha (hM.mem_trans ha hxM)]; exact (hsub a).2 hta⟩⟩
 
+private theorem IsTransitive.vonNeumann_spec (hM : M.IsTransitive) [M ⊨ Theory.zf] :
+    (∀ {x : ZFSet.{u}}, x ∈ M → (ZFSet.vonNeumann (ZFSet.rank x)).sep (· ∈ M) ∈ M) ∧
+    (∀ v : Fin 2 → M,
+      set.vonNeumannFormula.Realize v ↔
+        (v 1 : ZFSet.{u}) = (ZFSet.vonNeumann (ZFSet.rank (v 0 : ZFSet.{u}))).sep (· ∈ M)) := by
+  have hstep : ∀ x f : M, set.isFuncOnFormula.Realize ![x, f] →
+      ∃! y : M, set.vonNeumannStepFormula.Realize (Sum.elim Empty.elim ![x, f, y]) :=
+    fun x f _ ↦
+      set.vonNeumannMemFormula.existsUnique_extStepFormula
+        ⟨_, hM.sep_powerset_mem (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem f.prop)))⟩
+        fun t ht ↦
+          let ⟨htM, _, _, _, hab, htb⟩ := (hM.realize_vonNeumannMemFormula x f t).1 ht
+          (relMap_mem _).2 <| ZFSet.mem_sep.2 ⟨ZFSet.mem_powerset.2 fun _ hu ↦
+            ZFSet.mem_sUnion_of_mem (htb hu) (ZFSet.mem_sUnion_sUnion_of_pair_mem_right hab), htM⟩
+  exact ⟨fun hx ↦ hM.apply_mem_of_recursion_empty
+      (g := fun y ↦ (ZFSet.vonNeumann (ZFSet.rank y)).sep (· ∈ M))
+      hstep hM.vonNeumann_fun_eq hx,
+    hM.realize_recursion_relabel_empty
+      (g := fun y ↦ (ZFSet.vonNeumann (ZFSet.rank y)).sep (· ∈ M))
+      hstep hM.vonNeumann_fun_eq⟩
+
 /-- In a transitive class `M` satisfying ZF, the set `V_(rank x) ∩ M` belongs to `M` for every
 `x ∈ M`. -/
 theorem IsTransitive.sep_vonNeumann_rank_mem (hM : M.IsTransitive) [M ⊨ Theory.zf]
     {x : ZFSet.{u}} (hx : x ∈ M) : (ZFSet.vonNeumann (ZFSet.rank x)).sep (· ∈ M) ∈ M :=
-  hM.apply_mem_of_recursion_empty
-    (g := fun y ↦ (ZFSet.vonNeumann (ZFSet.rank y)).sep (· ∈ M))
-    hM.vonNeumannStepFormula_existsUnique hM.vonNeumann_fun_eq hx
+  hM.vonNeumann_spec.1 hx
 
 /-- In a transitive class `M` satisfying ZF, the set `V_α ∩ M` belongs to `M` for every ordinal
 `α` with `α.toZFSet ∈ M`. -/
@@ -333,9 +354,7 @@ theorem IsTransitive.realize_vonNeumannFormula_rank (hM : M.IsTransitive) [M ⊨
     (v : Fin 2 → M) :
     set.vonNeumannFormula.Realize v ↔
       (v 1 : ZFSet.{u}) = (ZFSet.vonNeumann (ZFSet.rank (v 0 : ZFSet.{u}))).sep (· ∈ M) :=
-  hM.realize_recursion_relabel_empty
-    (g := fun y ↦ (ZFSet.vonNeumann (ZFSet.rank y)).sep (· ∈ M))
-    hM.vonNeumannStepFormula_existsUnique hM.vonNeumann_fun_eq v
+  hM.vonNeumann_spec.2 v
 
 /-- In a transitive class `M` satisfying ZF, `set.vonNeumannFormula` holds at `(α.toZFSet, y)`
 exactly when the members of `y` are the elements of `V_α ∩ M`. -/

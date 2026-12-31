@@ -384,21 +384,8 @@ theorem realize_isFuncOnFormula (v : Fin 2 → ZFSet.{u}) :
   rw [set.isFuncOnFormula, Formula.realize_inf, Formula.realize_relabel, Formula.realize_relabel,
     realize_isFunctionFormula, realize_domFormula]
   simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-  constructor
-  · rintro ⟨hfun, hdom⟩
-    refine ⟨fun p hp ↦ ?_, fun a ha ↦ ?_⟩
-    · obtain ⟨a, b, rfl⟩ := hfun.exists_pair_eq hp
-      exact ⟨a, (hdom a).2 ⟨b, hp⟩, b, rfl⟩
-    · obtain ⟨b, hb⟩ := (hdom a).1 ha
-      exact ⟨b, hb, fun b' hb' ↦ hfun.eq_of_pair_mem hb' hb⟩
-  · rintro ⟨hpairs, huniq⟩
-    refine ⟨isFunction_iff.2
-        ⟨fun p hp ↦ let ⟨a, _, b, he⟩ := hpairs p hp; ⟨a, b, he⟩, fun a b b' hb hb' ↦ ?_⟩,
-      fun a ↦ ⟨fun ha ↦ let ⟨b, hb, _⟩ := huniq a ha; ⟨b, hb⟩,
-        fun ⟨b, hb⟩ ↦ let ⟨a', ha', _, he⟩ := hpairs _ hb; (pair_inj.1 he).1 ▸ ha'⟩⟩
-    obtain ⟨a', ha', _, he⟩ := hpairs _ hb
-    obtain ⟨rfl, rfl⟩ := pair_inj.1 he
-    exact (huniq a ha').unique hb hb'
+  rw [← isFunction_and_relDom_eq_iff, ZFSet.ext_iff]
+  exact and_congr_right fun _ ↦ forall_congr' fun a ↦ by rw [mem_relDom]; exact iff_comm
 
 /-- In the universe of sets, `ranFormula` holds of `(x, y)` exactly when `y` is the range of
 `x`. -/
