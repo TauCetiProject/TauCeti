@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.Immersion
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.ObjectProperty
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
 # Substacks
@@ -54,6 +55,9 @@ stack in groupoids, and nothing is required of `Z.toStack` beyond the condition 
   or locally closed when the substack is.
 * `TauCeti.AlgebraicGeometry.Substack.comap_ofMono_of_isPullback`: the inverse image of the substack
   given by a monomorphism is given by its base change.
+* `TauCeti.AlgebraicGeometry.Substack.ofLocus`: the substack of the objects which satisfy a
+  pointwise condition at every point of the base. It is open if the condition is open on the base of
+  every object.
 * `TauCeti.AlgebraicGeometry.Substack.kernMap` is right adjoint to inverse image.
 
 ## References
@@ -122,6 +126,19 @@ instance orderTop : OrderTop (Substack X) where
 lemma top_prop {T : Scheme.{u}} (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     (⊤ : Substack X).prop _ x :=
   trivial
+
+/-- A substack which contains all the objects over affine schemes contains all objects, since every
+scheme has an affine open cover. -/
+theorem eq_top_of_forall_isAffine {Z : Substack X}
+    (h : ∀ ⦃T : Scheme.{u}⦄ [_root_.AlgebraicGeometry.IsAffine T]
+      (x : X.toSchPseudofunctor.obj (.mk (op T))), Z.prop _ x) : Z = ⊤ := by
+  refine top_unique (le_iff.2 fun T x _ ↦ Z.isLocal.prop_of_covering
+    (Scheme.ofArrows_opens_mem_fppfTopology (fun U : T.affineOpens ↦ (U : T.Opens))
+      (_root_.AlgebraicGeometry.iSup_affineOpens_eq_top T)) ?_)
+  rintro S f ⟨_, g, _, ⟨U⟩, rfl⟩
+  have : _root_.AlgebraicGeometry.IsAffine U.val := U.property
+  exact (Z.prop _).prop_of_iso (X.toSchPseudofunctor.compIso U.val.ι.op g.op _ rfl x).symm
+    (Z.map_obj (h _) g.op.toLoc)
 
 /-! ### The stack of a substack and its inclusion -/
 
@@ -710,6 +727,62 @@ theorem isOpen_of_forall_comap_eq
     (ofMono_eq_range V.ι).symm.trans (hV.symm.trans (range_twoFiberProduct_fst y Z).symm)
   exact ⟨V.toScheme, V.ι, e, fun S ↦ (StackInGroupoids.Hom.isFiberwiseEquiv_iff e).1 he S.as.unop,
     Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete i, inferInstance⟩
+
+section OfLocus
+
+variable (U : ∀ ⦃T : Scheme.{u}⦄, X.toSchPseudofunctor.obj (.mk (op T)) → Set T)
+  (hiso : ∀ ⦃T : Scheme.{u}⦄ {x y : X.toSchPseudofunctor.obj (.mk (op T))}, (x ≅ y) → U x = U y)
+  (hmap : ∀ ⦃T T' : Scheme.{u}⦄ (g : T' ⟶ T) (x : X.toSchPseudofunctor.obj (.mk (op T))),
+    U ((X.toSchPseudofunctor.map g.op.toLoc).toFunctor.obj x) = g ⁻¹' U x)
+
+/-- **Substacks defined by pointwise conditions.** Attach to every object `x` of `X` over a
+scheme `T` a subset `U x` of `T`, which only depends on the isomorphism class of `x` and is
+compatible with pullback. The objects `x` with `U x = T` form a substack of `X`. -/
+def ofLocus : Substack X where
+  prop S x := U (T := S.as.unop) x = Set.univ
+  isClosedUnderMapObj := ⟨fun {_ _ x} hx g ↦
+    (hmap g.as.unop x).trans (by rw [hx, Set.preimage_univ])⟩
+  isClosedUnderIsomorphisms := ⟨fun _ ↦ ⟨fun e hx ↦ (hiso e).symm.trans hx⟩⟩
+  isLocal := ⟨fun {T x R} hR h ↦ Set.eq_univ_of_forall fun t ↦ by
+    obtain ⟨V, g, hg, v, rfl⟩ := Scheme.exists_mem_range_of_mem_fppfTopology hR t
+    have hv : v ∈ g ⁻¹' U x := by
+      rw [← hmap g x]
+      exact (h g hg).symm ▸ Set.mem_univ v
+    exact hv⟩
+
+/-- An object `x` over `T` belongs to the substack of the condition `U` when `U x = T`. -/
+@[simp]
+theorem ofLocus_prop_iff {T : Scheme.{u}} {x : X.toSchPseudofunctor.obj (.mk (op T))} :
+    (ofLocus U hiso hmap).prop _ x ↔ U x = Set.univ :=
+  Iff.rfl
+
+/-- A substack defined by a pointwise condition is open as soon as the condition is open on the
+base of every object. -/
+theorem isOpen_ofLocus (hU : ∀ ⦃T : Scheme.{u}⦄ (x : X.toSchPseudofunctor.obj (.mk (op T))),
+    _root_.IsOpen (U x)) : (ofLocus U hiso hmap).IsOpen := by
+  refine isOpen_of_forall_comap_eq fun T y ↦ ?_
+  -- `y` corresponds to the object `x`, and sends `g : S ⟶ T` to the pullback of `x` along `g`.
+  let x := (y.app (.mk (op T))).toFunctor.obj ((StackInGroupoids.ofScheme.objEquiv T T).symm (𝟙 T))
+  refine ⟨⟨U x, hU x⟩, Substack.ext fun S M ↦ ?_⟩
+  have hM : ((StackInGroupoids.ofScheme T).toSchPseudofunctor.map
+      (StackInGroupoids.ofScheme.objEquiv T S M).op.toLoc).toFunctor.obj
+        ((StackInGroupoids.ofScheme.objEquiv T T).symm (𝟙 T)) = M := by
+    apply (StackInGroupoids.ofScheme.objEquiv T S).injective
+    rw [StackInGroupoids.ofScheme.objEquiv_map_toFunctor_obj, Equiv.apply_symm_apply,
+      Category.comp_id]
+  have key : U ((y.app (.mk (op S))).toFunctor.obj M) =
+      StackInGroupoids.ofScheme.objEquiv T S M ⁻¹' U x := by
+    rw [← hmap]
+    exact hiso (eqToIso (congrArg (y.app (.mk (op S))).toFunctor.obj hM.symm) ≪≫
+      y.naturalityObjIso _ _)
+  rw [comap_prop_iff, ofLocus_prop_iff, key, ofMono_prop_iff, Set.preimage_eq_univ_iff]
+  refine ⟨fun h ↦ ⟨_root_.AlgebraicGeometry.IsOpenImmersion.lift (Scheme.Opens.ι _) _
+    (by simpa using h), _root_.AlgebraicGeometry.IsOpenImmersion.lift_fac _ _ _⟩, ?_⟩
+  rintro ⟨g, hg⟩ _ ⟨s, rfl⟩
+  rw [← hg]
+  exact (g s).property
+
+end OfLocus
 
 /-- The inverse image of an open substack is open. -/
 theorem IsOpen.comap (h : Z.IsOpen) : (Z.comap f).IsOpen := by
