@@ -208,6 +208,7 @@ private lemma toTwistedHomology_bijective (j : ℕ) :
   have : Subsingleton (C.homology (j + 1)).limOne :=
     ModuleTower.subsingleton_limOne_of_surjective _ fun n ↦
       (transition_bijective L hK hKc hKA hsub hcover hzero (j + 1) n).2
+  -- `toTwistedHomology` is by definition the composite of the following three bijections.
   exact (ConcreteCategory.bijective_of_isIso
     (towerToRelative L hK hKA hsub hcover hzero 0 j)).comp <|
       ((C.homology j).limπ_bijective_of_le (n := 0) fun n _ ↦

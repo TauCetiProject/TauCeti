@@ -151,6 +151,8 @@ private lemma GoodTower.quasiIsoAt_map_π {X : Scheme.{u}} [IsAffine X]
   have : PreservesLimitsOfSize.{0, 0} G := preservesLimitsOfSize_shrink.{0, u, 0, u} G
   let E : ComplexTower Γ(X, ⊤) (ComplexShape.up ℤ) := D ⋙ G.mapHomologicalComplex _
   have := hD.preservesLeftHomologyOf
+  -- By definition, the transitions of `E` and the legs of the limit cone over it are the images
+  -- under `G` of the transitions of `D` and of the legs of `c`.
   have hE (i : ℤ) (k : ℕ) (h : QuasiIsoAt (D.map (homOfLE (Nat.le_succ k)).op) i) :
       QuasiIsoAt (E.map (homOfLE (Nat.le_succ k)).op) i :=
     HomologicalComplex.quasiIsoAt_map_of_preservesLeftHomologyOf G _ i
@@ -220,8 +222,9 @@ variable {X : Scheme.{u}} {K : CochainComplex X.Modules ℤ}
   (hK : ∀ i, (K.homology i).IsQuasicoherent)
 
 include hK in
-/-- For `n ≥ -j`, the projection from the limit of the tower of resolutions of the truncations of
-`K` is an isomorphism on degree-`j` cohomology of global sections over an affine scheme. -/
+/-- For `n ≥ -j` and `K` with quasi-coherent cohomology sheaves, the projection from the limit of
+the tower of resolutions of the truncations of `K` is an isomorphism on degree-`j` cohomology of
+global sections over an affine scheme. -/
 private lemma quasiIsoAt_map_limitπ [IsAffine X] (j : ℤ) {n : ℕ} (hn : (-j).toNat ≤ n) :
     QuasiIsoAt (((Scheme.Modules.sectionsFunctor (⊤ : X.Opens)).mapHomologicalComplex _).map
       (limit.π (truncGETower K) (op n))) j :=
@@ -230,8 +233,9 @@ private lemma quasiIsoAt_map_limitπ [IsAffine X] (j : ℤ) {n : ℕ} (hn : (-j)
     ⟨(1 - j).toNat, fun k hk ↦ K.quasiIsoAt_truncGETower_map k (j - 1) (by lia)⟩
 
 include hK in
-/-- For `n ≥ -j`, the projection from the limit of the tower of resolutions of the truncations of
-`K` to its `n`-th term is an isomorphism on degree-`j` cohomology sheaves. -/
+/-- For `n ≥ -j` and `K` with quasi-coherent cohomology sheaves, the projection from the limit of
+the tower of resolutions of the truncations of `K` to its `n`-th term is an isomorphism on
+degree-`j` cohomology sheaves. -/
 private lemma quasiIsoAt_limitπ (j : ℤ) {n : ℕ} (hn : (-j).toNat ≤ n) :
     QuasiIsoAt (limit.π (truncGETower K) (op n)) j := by
   -- the transition to the first stage is an isomorphism in degree `j`, so we may assume `1 - j ≤ n`

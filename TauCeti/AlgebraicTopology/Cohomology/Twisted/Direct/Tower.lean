@@ -387,7 +387,8 @@ theorem cohomologyToLim_zero_bijective : Function.Bijective (cohomologyToLim L 0
     fun i hi ↦ absurd hi (by simp)
 
 include hc hK in
-/-- **Cohomology does not see the stages beyond which the tower is constant**: if the
+/-- **Cohomology does not see the stages beyond which the tower is constant.** Suppose that the legs
+of `c` are embeddings and that every compact subset of `X` lies in the range of one of them. If the
 transitions of the tower are isomorphisms on cohomology in degree `k` from the stage `j` on, and
 `lim¹` of the cohomology modules of the stages in degree `k - 1` vanishes, then the restriction
 `Hᵏ(X; L) ⟶ Hᵏ(F j; L)` is an isomorphism. -/

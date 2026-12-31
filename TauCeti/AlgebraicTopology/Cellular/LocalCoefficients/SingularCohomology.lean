@@ -27,11 +27,11 @@ CW complex.
 Cochains, unlike chains, are not supported on compact sets, so the comparison with the whole
 complex goes through the limit of the skeleta. The cochains of `C` with values in `L` are the
 limit of the tower of cochain complexes of the stages `skeletonLT C j`
-(`TauCeti.LocalCoefficientSystem.isLimitCochainComplexCone`), and the projection from a limit of a
-tower of complexes to one of its terms is an isomorphism on cohomology in degree `k` once the
-transitions of the tower are isomorphisms on cohomology in degree `k` from that term on and `lim¹`
-of the cohomology in degree `k - 1` vanishes
-(`TauCeti.ComplexTower.quasiIsoAt_π_app_of_subsingleton_limOne`), so the
+(`TauCeti.LocalCoefficientSystem.isLimitCochainComplexCone`). For a tower of complexes whose shift
+is surjective in every degree, as it is for this one, the projection from a limit of the tower to
+one of its terms is an isomorphism on cohomology in degree `k` once the transitions of the tower are
+isomorphisms on cohomology in degree `k` from that term on and `lim¹` of the cohomology in degree
+`k - 1` vanishes (`TauCeti.ComplexTower.quasiIsoAt_π_app_of_subsingleton_limOne`), so the
 restriction to such a stage is too
 (`TauCeti.LocalCoefficientSystem.isIso_cohomologyPullback_ι_app_of_quasiIsoAt`). The
 background argument packaged in these lemmas is the Milnor sequence of the skeleta

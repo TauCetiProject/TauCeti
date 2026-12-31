@@ -22,9 +22,10 @@ K-injective complexes, and when the transitions are split in each degree, so is 
 sequence is split short exact in every degree. The first term of such a sequence with K-injective
 second and third terms is K-injective.
 
-On the homology side, the matching statement that a cone whose legs are, in each degree,
-isomorphisms on homology at arbitrarily large indices induces a quasi-isomorphism into any limit of
-the tower is `TauCeti.ComplexTower.quasiIso_lift`, next to the Milnor sequence.
+On the homology side, the matching statement is `TauCeti.ComplexTower.quasiIso_lift`, next to the
+Milnor sequence: for a tower whose shift is surjective in every degree, a cone whose legs are, in
+each degree, isomorphisms on homology at arbitrarily large indices induces a quasi-isomorphism into
+any limit of the tower.
 
 Together these are the limit step of Spaltenstein's construction of K-injective replacements of
 unbounded complexes of modules: a replacement of a complex `K` is the limit of a tower of

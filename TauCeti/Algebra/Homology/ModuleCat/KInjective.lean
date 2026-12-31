@@ -64,6 +64,7 @@ theorem exists_quasiIso_isKInjective :
     C.isKInjective_limComplex hsplit⟩
   apply C.quasiIso_lift C.isLimitLimComplexCone hsurj
   intro j m
+  -- The leg of `K.truncGETowerCone` at `n` is `K.truncGETowerι n`.
   exact ⟨max m j.natAbs, le_max_left _ _, K.quasiIsoAt_truncGETowerι (max m j.natAbs) j (by omega)⟩
 
 end CochainComplex

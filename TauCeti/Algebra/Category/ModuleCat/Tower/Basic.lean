@@ -183,10 +183,9 @@ theorem range_transitionOfLE_le {m n k : ℕ} (hmn : m ≤ n) (hnk : n ≤ k) :
 composite transition `Aₖ → Aₘ`. -/
 theorem transitionOfLE_surjective {m k : ℕ}
     (h : ∀ n, m ≤ n → n < k → Function.Surjective (F.transition n))
-    (hmk : m ≤ k) : Function.Surjective (F.transitionOfLE hmk) :=
-  (ModuleCat.epi_iff_surjective _).1 <|
-    Functor.map_homOfLE_op_mem (MorphismProperty.epimorphisms _) hmk fun n hmn hnk ↦
-      (ModuleCat.epi_iff_surjective _).2 (h n hmn hnk)
+    (hmk : m ≤ k) : Function.Surjective (F.transitionOfLE hmk) := by
+  simp only [transition_def, transitionOfLE_def, ← ModuleCat.epi_iff_surjective] at h ⊢
+  exact Functor.map_homOfLE_op_mem (MorphismProperty.epimorphisms _) hmk h
 
 /-- The shift map `δ : ∏ₙ Aₙ → ∏ₙ Aₙ`, `δ(x)ₙ = xₙ - φₙ(xₙ₊₁)`. -/
 def shift : F.Product →ₗ[R] F.Product :=
@@ -358,9 +357,18 @@ def isLimitLimCone : Limits.IsLimit F.limCone where
 theorem subsingleton_limOne_iff : Subsingleton F.limOne ↔ Function.Surjective F.shift := by
   rw [Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
 
-/-- Let `n ≤ Mₙ` be a monotone sequence of truncation points. Modulo the image of the shift map, a
-family `b` is the family of the images in `Aₙ` of the partial sums `∑_{Mₙ ≤ k < Mₙ₊₁} φₖ(bₖ)`
-taken in `A_{Mₙ}`: this is `Functor.towerSum_sub_towerSum_comp`, evaluated at `b`. -/
+/-- The projection of the categorical product to `Aₙ`, evaluated at the element corresponding to a
+family `b`, is `bₙ`. -/
+private theorem piπ_piIsoPi_inv_apply (b : F.Product) (n : ℕ) :
+    (Limits.Pi.π (fun n : ℕ ↦ F.obj (op n)) n).hom
+      ((ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).inv.hom b) = b n :=
+  -- the Mathlib lemma, with the coercions of morphisms to functions written as `ModuleCat.Hom.hom`
+  ModuleCat.piIsoPi_inv_kernel_ι_apply _ n b
+
+/-- Let `(Mₙ)` be a monotone sequence of truncation points with `n ≤ Mₙ`. Modulo the image of the
+shift map, a family `b` is the family of the images in `Aₙ` of the sums, over `Mₙ ≤ k < Mₙ₊₁`, of
+the images of `bₖ` under the composite transitions `Aₖ → A_{Mₙ}`: this is
+`Functor.towerSum_sub_towerSum_comp`, evaluated at `b`. -/
 private theorem sub_shift_towerSum (b : F.Product) {M : ℕ → ℕ} (hM : Monotone M)
     (h : ∀ n, n ≤ M n) (n : ℕ) :
     b n - F.shift (fun n ↦ (F.towerSum n n (M n)).hom
@@ -369,11 +377,9 @@ private theorem sub_shift_towerSum (b : F.Product) {M : ℕ → ℕ} (hM : Monot
         ((ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).inv.hom b)) := by
   have key := congr(ModuleCat.Hom.hom $(F.towerSum_sub_towerSum_comp (h n) (hM n.le_succ)
     (h (n + 1))) ((ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).inv.hom b))
-  have hb := ModuleCat.piIsoPi_inv_kernel_ι_apply (fun n : ℕ ↦ F.obj (op n)) n b
   simp only [ModuleCat.hom_sub, ModuleCat.hom_comp, LinearMap.sub_apply, LinearMap.comp_apply,
     ← transition_def, ← transitionOfLE_def] at key
-  rw [shift_apply, key]
-  exact (congrArg (fun a ↦ b n - (a - _)) hb).trans (sub_sub_cancel _ _)
+  rw [shift_apply, key, piπ_piIsoPi_inv_apply, sub_sub_cancel]
 
 /-- Every family that vanishes from some index `N` on lies in the image of the shift map. -/
 theorem mem_range_shift_of_eq_zero_of_le {c : F.Product} (N : ℕ)
@@ -382,10 +388,8 @@ theorem mem_range_shift_of_eq_zero_of_le {c : F.Product} (N : ℕ)
     (fun _ _ h ↦ max_le_max_left N h) (le_max_right N) n).trans ?_)).symm⟩
   rw [Functor.towerSum_eq_sum, ModuleCat.hom_sum, LinearMap.sum_apply, Finset.sum_eq_zero, map_zero]
   intro k hk
-  have hb := ModuleCat.piIsoPi_inv_kernel_ι_apply (fun n : ℕ ↦ F.obj (op n)) k c
-  rw [ModuleCat.hom_comp, LinearMap.comp_apply]
-  exact (congrArg _ (hb.trans (hc k ((le_max_left N n).trans (Finset.mem_Ico.1 hk).1)))).trans
-    (map_zero _)
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, piπ_piIsoPi_inv_apply,
+    hc k ((le_max_left N n).trans (Finset.mem_Ico.1 hk).1), map_zero]
 
 /-- If submodules `Bₙ ⊆ Aₙ` satisfy `Bₙ ⊆ φₙ(Bₙ₊₁)` from some index `N` on, then every family
 `(cₙ)` with `cₙ ∈ Bₙ` for all `n ≥ N` lies in the image of the shift map. -/
@@ -399,9 +403,11 @@ theorem mem_range_shift_of_le_map (B : ∀ n, Submodule R (F.obj (op n))) (N : �
     exact ⟨⟨z, hz⟩, h⟩
   choose! s hs using hlift
   let x (n : ℕ) : B n := Nat.rec 0 s n
+  -- The recursion step defining `x` computes definitionally.
+  have hxs (n : ℕ) : x (n + 1) = s n (x n) := rfl
   have hx : c - F.shift (fun n ↦ (x n).val) ∈ LinearMap.range F.shift :=
     F.mem_range_shift_of_eq_zero_of_le N fun n hn ↦ by
-      rw [Pi.sub_apply, shift_apply, hs n hn (x n), sub_sub_cancel, sub_self]
+      rw [Pi.sub_apply, shift_apply, hxs, hs n hn, sub_sub_cancel, sub_self]
   simpa using add_mem hx (LinearMap.mem_range_self F.shift fun n ↦ (x n).val)
 
 /-- Let `Bₙ ⊆ Aₙ` be submodules such that, for every `n`, some composite transition `Aₘ → Aₙ` has
@@ -414,8 +420,8 @@ theorem exists_sub_shift_mem (B : ∀ n, Submodule R (F.obj (op n)))
   -- Truncate at `Mₙ = max_{k ≤ n} mₖ`: the remainder comes from `A_{Mₙ}`, and `Mₙ ≥ mₙ`.
   have hy := F.sub_shift_towerSum b (partialSups m).monotone fun n ↦
     (hnm n).trans (le_partialSups m n)
-  exact ⟨_, fun n ↦ (congrArg (· ∈ B n) (hy n)).mpr <|
-    hm n (F.range_transitionOfLE_le (hnm n) (le_partialSups m n) ⟨_, rfl⟩)⟩
+  refine ⟨_, fun n ↦ Set.mem_of_eq_of_mem (hy n) (hm n ?_)⟩
+  exact F.range_transitionOfLE_le (hnm n) (le_partialSups m n) (LinearMap.mem_range_self _ _)
 
 /-- If every transition map of a tower from index `N` on is surjective, then its shift map is
 surjective. -/
@@ -423,7 +429,8 @@ theorem shift_surjective_of_le (N : ℕ)
     (h : ∀ n, N ≤ n → Function.Surjective (F.transition n)) :
     Function.Surjective F.shift := fun b ↦
   F.mem_range_shift_of_le_map (fun _ ↦ ⊤) N
-    (fun n hn ↦ by rw [Submodule.map_top, LinearMap.range_eq_top.2 (h n hn)]) fun _ _ ↦ trivial
+    (fun n hn ↦ by rw [Submodule.map_top, LinearMap.range_eq_top.2 (h n hn)]) fun _ _ ↦
+      Submodule.mem_top
 
 /-- If every transition map of a tower is surjective, then so is its shift map. -/
 theorem shift_surjective (h : ∀ n, Function.Surjective (F.transition n)) :
@@ -453,6 +460,7 @@ theorem exists_limπ_eq_of_forall_exists_transition_eq (P : ∀ k, F.obj (op k) 
   let g : ∀ j, {y : F.obj (op (n + j)) // P (n + j) y} := fun j ↦
     Nat.rec (motive := fun j ↦ {y : F.obj (op (n + j)) // P (n + j) y}) ⟨x, hx⟩
       (fun j y ↦ ⟨f (n + j) (Nat.le_add_right n j) y.val y.property, hfP _ _ _ _⟩) j
+  -- The recursion step defining `g` computes definitionally.
   have hg (j : ℕ) : F.transition (n + j) (g (j + 1)).val = (g j).val := hf _ _ _ _
   have hgx (j : ℕ) : F.transitionOfLE (Nat.le_add_right n j) (g j).val = x := by
     induction j with
@@ -465,12 +473,13 @@ theorem exists_limπ_eq_of_forall_exists_transition_eq (P : ∀ k, F.obj (op k) 
 /-- If every transition map of a tower from index `n` on is injective, then so is the projection
 `lim A → Aₙ`. -/
 theorem limπ_injective_of_le {n : ℕ} (h : ∀ k, n ≤ k → Function.Injective (F.transition k)) :
-    Function.Injective (F.limπ n) :=
-  (ModuleCat.mono_iff_injective _).1 <|
-    F.isLimitLimCone.mono_π_app_of_exists_mono_map (op n) fun j ↦
-      ⟨op (max n j.unop), (homOfLE (le_max_left _ _)).op, (homOfLE (le_max_right _ _)).op,
-        Functor.map_homOfLE_op_mem (MorphismProperty.monomorphisms _) _ fun k hk _ ↦
-          (ModuleCat.mono_iff_injective _).2 (h k hk)⟩
+    Function.Injective (F.limπ n) := by
+  simp only [transition_def, ← ModuleCat.mono_iff_injective] at h
+  rw [← limCone_π_app]
+  refine (ModuleCat.mono_iff_injective _).1 ?_
+  exact F.isLimitLimCone.mono_π_app_of_exists_mono_map (op n) fun j ↦
+    ⟨op (max n j.unop), (homOfLE (le_max_left _ _)).op, (homOfLE (le_max_right _ _)).op,
+      Functor.map_homOfLE_op_mem (MorphismProperty.monomorphisms _) _ fun k hk _ ↦ h k hk⟩
 
 /-- If every transition map of a tower from index `n` on is surjective, then so is the projection
 `lim A → Aₙ`. -/
@@ -552,8 +561,8 @@ theorem app_comp_transitionOfLE (f : F ⟶ G) {n k : ℕ} (h : n ≤ k) :
 
 /-- A morphism of towers commutes with the transition maps. -/
 theorem app_comp_transition (f : F ⟶ G) (n : ℕ) :
-    (f.app (op n)).hom ∘ₗ F.transition n = G.transition n ∘ₗ (f.app (op (n + 1))).hom :=
-  app_comp_transitionOfLE f (Nat.le_succ n)
+    (f.app (op n)).hom ∘ₗ F.transition n = G.transition n ∘ₗ (f.app (op (n + 1))).hom := by
+  rw [← transitionOfLE_succ, ← transitionOfLE_succ, app_comp_transitionOfLE]
 
 /-- The product map of a morphism of towers commutes with the shift maps. -/
 theorem shift_natural (f : F ⟶ G) : G.shift ∘ₗ productMap f = productMap f ∘ₗ F.shift := by
@@ -705,9 +714,12 @@ theorem limOneMap_surjective_of_cofinal {g : G ⟶ H}
         ← app_comp_transitionOfLE]
       exact LinearMap.range_comp_le_range _ _) z
   choose y hy using hx
+  have hy' : productMap g y = z - H.shift x := by
+    ext n
+    rw [productMap_apply, hy, Pi.sub_apply]
   refine ⟨Submodule.Quotient.mk y, ?_⟩
-  rw [limOneMap_mk, eq_comm, Submodule.Quotient.eq]
-  exact ⟨x, by rw [show productMap g y = z - H.shift x from funext hy, sub_sub_cancel]⟩
+  rw [limOneMap_mk, eq_comm, Submodule.Quotient.eq, hy', sub_sub_cancel]
+  exact LinearMap.mem_range_self _ x
 
 /-- The last map of the six-term sequence: `lim¹ B → lim¹ C` is surjective when every
 `Bₙ → Cₙ` is. -/
@@ -772,6 +784,7 @@ theorem constToLim_natural {M N : ModuleCat.{v} R} (f : M ⟶ N) :
 
 /-- Every element of the limit of a constant tower is a constant family. -/
 theorem constToLim_bijective : Function.Bijective (constToLim M) :=
+  -- `constToLim M` is by definition the `limLift` of the identities of `M`.
   limLift_bijective _ _ _ (N := 0) Function.injective_id fun m ↦
     ⟨m, le_rfl, Function.surjective_id⟩
 
@@ -816,6 +829,7 @@ variable (M) in
 theorem smulTower_transition (f : R) (n : ℕ) :
     (smulTower M f).transition n = (f • LinearMap.id : M →ₗ[R] M) := by
   simp only [smulTower, transition_def, Functor.ofOpSequence_map_homOfLE_succ]
+  -- stated for the carrier `M` rather than `ModuleCat.of R M`
   exact ModuleCat.hom_ofHom _
 
 end SMulTower
