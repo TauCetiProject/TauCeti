@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.LowerIntervalSum
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Bell matrices of composite power series
@@ -39,7 +38,6 @@ has to be inverted, so the result holds over every commutative ring.
 * `PowerSeries.eval_partialBell_subst`: the Bell matrix of a composite,
   `B_{n,k}(f(g)) = ∑ⱼ B_{n,j}(g) B_{j,k}(f)`.
 * `PowerSeries.eval_partialBell_X`: the Bell matrix of `X` is the identity matrix.
-* `PowerSeries.eval_partialBell_add_C`: the Bell matrix ignores the constant coefficient.
 * `PowerSeries.sum_eval_partialBell_mul_substInvOfIsUnit_right` and
   `PowerSeries.sum_eval_partialBell_mul_substInvOfIsUnit_left`: the Bell matrices of `g` and of its
   compositional inverse are inverse to each other.
@@ -102,13 +100,6 @@ theorem eval_partialBell_X [CommSemiring R] (n k : ℕ) :
       rw [coeff_X, mul_ite, mul_one, mul_zero]
       split_ifs with hn <;> simp [hn]
   rw [← h.lowerIntervalSum_eq_eval_partialBell, TauCeti.PartitionIncidence.lowerIntervalSum_one]
-
-/-- The Bell matrix of a power series does not depend on its constant coefficient. -/
-theorem eval_partialBell_add_C [CommSemiring R] (u : R⟦X⟧) (c : R) (n k : ℕ) :
-    eval (fun m => (m ! : R) * coeff m (u + C c)) (partialBell R n k) =
-      eval (fun m => (m ! : R) * coeff m u) (partialBell R n k) :=
-  eval_partialBell_congr R n k fun m hm => by
-    rw [map_add, coeff_C_of_ne_zero (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hm).1), add_zero]
 
 section CommRing
 
