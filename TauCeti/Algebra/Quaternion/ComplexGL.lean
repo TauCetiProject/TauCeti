@@ -41,6 +41,11 @@ namespace Quaternion
 noncomputable def unitsToGL : ℍ[ℝ]ˣ →* GL (Fin 2) ℂ :=
   Units.map (toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ)
 
+/-- `Quaternion.unitsToGL` is the map on units induced by `Quaternion.toComplexMatrix`. -/
+theorem unitsToGL_def :
+    unitsToGL = Units.map (toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ) :=
+  (rfl)
+
 @[simp]
 theorem coe_unitsToGL (q : ℍ[ℝ]ˣ) :
     (unitsToGL q : Matrix (Fin 2) (Fin 2) ℂ) = toComplexMatrix (q : ℍ[ℝ]) :=
@@ -81,8 +86,9 @@ theorem coe_unitsToGL_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2
   rw [coe_unitsToGL, coe_specialUnitaryGroupToUnits, coe_unitaryEquivSpecialUnitaryGroup_symm_apply]
 
 theorem norm_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2) ℂ) :
-    ‖(specialUnitaryGroupToUnits g : ℍ[ℝ])‖ = 1 :=
-  CStarRing.norm_of_mem_unitary (unitaryEquivSpecialUnitaryGroup.symm g).property
+    ‖(specialUnitaryGroupToUnits g : ℍ[ℝ])‖ = 1 := by
+  rw [coe_specialUnitaryGroupToUnits]
+  exact CStarRing.norm_of_mem_unitary (unitaryEquivSpecialUnitaryGroup.symm g).property
 
 theorem specialUnitaryGroupToUnits_injective : Function.Injective specialUnitaryGroupToUnits :=
   Unitary.toUnits_injective.comp unitaryEquivSpecialUnitaryGroup.symm.injective
@@ -106,9 +112,7 @@ theorem exists_eq_algebraMap_mul_specialUnitaryGroupToUnits (q : ℍ[ℝ]ˣ) :
       q = Units.map (algebraMap ℝ ℍ[ℝ]) t * specialUnitaryGroupToUnits g := by
   let t : ℝˣ := Units.mk0 ‖(q : ℍ[ℝ])‖ (norm_ne_zero_iff.2 q.ne_zero)
   have hq : ‖((Units.map (algebraMap ℝ ℍ[ℝ]) t)⁻¹ * q : ℍ[ℝ]ˣ).val‖ = 1 := by
-    rw [← map_inv, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, norm_mul,
-      norm_algebraMap', Units.val_inv_eq_inv_val, norm_inv, Units.val_mk0, norm_norm,
-      inv_mul_cancel₀ (norm_ne_zero_iff.2 q.ne_zero)]
+    simp [t]
   obtain ⟨g, hg⟩ := mem_range_specialUnitaryGroupToUnits_iff.2 hq
   exact ⟨t, g, Units.val_mk0 _, by rw [hg, mul_inv_cancel_left]⟩
 

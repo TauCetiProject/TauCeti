@@ -16,7 +16,8 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 
 The rotation `r_θ` acts on the weight vector `v_ℓ` of `D_k(μ)` by `e^{iℓθ}`, so its trace on
 `D_k(μ)` is formally the sum of `e^{iℓθ}` over the two weight tails `ℓ ≥ k` and `ℓ ≤ -k`,
-`ℓ ≡ k mod 2`. The series does not converge at any single `θ`. Its symmetric partial sums are
+`ℓ ≡ k mod 2`. The series is not summable at any `θ`, since its terms have absolute value `1`. Its
+symmetric partial sums are
 
 ```text
 (sin ((k - 1 + 2 j) θ) - sin ((k - 1) θ)) / sin θ,

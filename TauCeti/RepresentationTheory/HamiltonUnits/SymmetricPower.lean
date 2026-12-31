@@ -9,10 +9,12 @@ public import TauCeti.Algebra.Quaternion.ComplexGL
 public import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.SU2.SymmetricPower
+import TauCeti.RepresentationTheory.ClassicalGroups.Rational.Analytic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.SU2.Completeness
 import TauCeti.RepresentationTheory.SU2.Irreducible
 import TauCeti.RepresentationTheory.SU2.Weyl.Character
+import TauCeti.Topology.Algebra.Quaternion.Unitary
 
 /-!
 # The representations `Symⁿ ⊗ Nrdˢ` of the nonzero Hamilton quaternions
@@ -31,6 +33,8 @@ a representation of `ℍˣ`. We twist it by the character `q ↦ Nrd(q)ˢ = ‖q
   determinant.
 * `TauCeti.charTwist_hamiltonSymPower`: the twist of `Symⁿ ⊗ Nrdˢ` by `Nrdᵗ` is
   `Symⁿ ⊗ Nrd^(s + t)`.
+* `TauCeti.continuous_dual_hamiltonSymPower_apply`: the matrix coefficients of `Symⁿ ⊗ Nrdˢ` are
+  continuous.
 * `TauCeti.hamiltonSymPower_comp_specialUnitaryGroupToUnits`: the restriction to `SU(2)` is `Symⁿ`.
 * `TauCeti.isIrreducible_hamiltonSymPower`: `Symⁿ ⊗ Nrdˢ` is irreducible.
 * `TauCeti.hamiltonSymPower_map_algebraMap_apply`: a real scalar `t` acts by
@@ -78,6 +82,18 @@ theorem charTwist_hamiltonSymPower (t : ℂ) :
     MonoidHom.coe_ofClass, coe_normCpowCharacter_apply, hamiltonSymPower_apply_apply,
     hamiltonSymPower_apply_apply, smul_smul, ← Complex.cpow_add _ _ hq, mul_add, add_comm]
 
+open scoped Matrix.Norms.Operator in
+/-- **The matrix coefficients of `Symⁿ ⊗ Nrdˢ` are continuous** on `ℍˣ`. -/
+theorem continuous_dual_hamiltonSymPower_apply (n : ℕ) (s : ℂ)
+    (φ : Module.Dual ℂ (Sym[ℂ]^n(Fin 2 → ℂ))) (v : Sym[ℂ]^n(Fin 2 → ℂ)) :
+    Continuous fun q ↦ φ (hamiltonSymPower n s q v) := by
+  have h := ((isPolynomialRep_symPowerRep 2 n).isRationalRep.contMDiff_dual_apply φ v).continuous
+  have hs : Continuous fun q ↦ (normCpowCharacter ℍ[ℝ] (2 * s) q : ℂ) :=
+    Units.continuous_val.comp (map_continuous _)
+  refine (hs.mul (h.comp continuous_unitsToGL)).congr fun q ↦ ?_
+  rw [Pi.mul_apply, Function.comp_apply, coe_normCpowCharacter_apply, hamiltonSymPower_apply_apply,
+    map_smul, smul_eq_mul]
+
 /-- For `n = 0` the representation `Sym⁰ ⊗ Nrdˢ` is the character `Nrdˢ` of `ℍˣ`; in particular it
 is trivial for `s = 0`. -/
 theorem hamiltonSymPower_zero_apply (q : ℍ[ℝ]ˣ) (v : Sym[ℂ]^0(Fin 2 → ℂ)) :
@@ -107,6 +123,7 @@ theorem hamiltonSymPower_specialUnitaryGroupToUnits (g : SU2) :
     Complex.one_cpow, one_smul, hg, SU2.symPower_apply]
 
 /-- **The restriction of `Symⁿ ⊗ Nrdˢ` to `SU(2)` is `Symⁿ`.** -/
+@[simp]
 theorem hamiltonSymPower_comp_specialUnitaryGroupToUnits :
     (hamiltonSymPower n s).comp specialUnitaryGroupToUnits = SU2.symPower n :=
   MonoidHom.ext (hamiltonSymPower_specialUnitaryGroupToUnits n s)
@@ -160,10 +177,14 @@ theorem character_hamiltonSymPower_eq_sin_div_sin {q : ℍ[ℝ]ˣ} {θ : ℝ}
     refine LinearMap.ext fun v ↦ ?_
     rw [h, map_mul, mul_apply_eq_comp, hamiltonSymPower_map_algebraMap_apply,
       hamiltonSymPower_specialUnitaryGroupToUnits, LinearMap.smul_apply]
-  rw [Representation.character, hop, map_smul, smul_eq_mul,
-    coe_realUnitsCharacter_apply_of_pos _ _ ht0, ht,
-    ← SU2.character_symPower_torusExp_eq_sin_div_sin n hθ,
-    SU2.character_symPower_eq_chebyshevU_eval, ← htrace,
-    ← SU2.character_symPower_eq_chebyshevU_eval, Representation.character]
+  have hchar : (hamiltonSymPower n s).character q =
+      realUnitsCharacter (n + 2 * s) n t * (SU2.symPower n).character g := by
+    simp only [Representation.character, hop, map_smul, smul_eq_mul]
+  -- The character of `Symⁿ` on `SU(2)` depends only on the trace.
+  have hg : (SU2.symPower n).character g = (SU2.symPower n).character (SU2.torusExp θ) := by
+    rw [SU2.character_symPower_eq_chebyshevU_eval, SU2.character_symPower_eq_chebyshevU_eval,
+      htrace]
+  rw [hchar, hg, SU2.character_symPower_torusExp_eq_sin_div_sin n hθ,
+    coe_realUnitsCharacter_apply_of_pos _ _ ht0, ht]
 
 end TauCeti

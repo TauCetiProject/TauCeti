@@ -43,6 +43,7 @@ lemma restrict_trivial {H : Type*} [Monoid H] (f : H →* G) :
 
 variable {R G V} in
 /-- The representation underlying a restriction is the composite with the homomorphism. -/
+@[simp]
 theorem toRepresentation_restrict {H : Type*} [Monoid H] (π : ContRepresentation R G V)
     (f : H →* G) : (π.restrict f).toRepresentation = π.toRepresentation.comp f := by
   ext h v

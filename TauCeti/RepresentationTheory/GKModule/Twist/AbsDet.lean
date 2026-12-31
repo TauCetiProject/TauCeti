@@ -42,7 +42,7 @@ noncomputable def absDetPairCharacter : Multiplicative ℂ →* PairCharacter (o
       toLieCharacter_ad a x := by
         rw [smul_apply, smul_apply, traceLieCharacter_apply, traceLieCharacter_apply,
           trace_orthogonalAd] }
-  map_one' := PairCharacter.ext (zero_smul ℂ _) (rfl)
+  map_one' := PairCharacter.ext (by simp) (by simp)
   map_mul' s t := PairCharacter.ext (by simp [add_smul]) (MonoidHom.ext fun _ ↦ by simp)
 
 @[simp]
