@@ -50,9 +50,9 @@ polynomial of `ρ ∘ φ`, for instance
 
 **Direct sums.** For a block-diagonal representation the Chern polynomials satisfy
 `c_k(X ⊕ Y) = ∑_{i + j = k} c_i(X) c_j(Y)`, the Chern character polynomials are additive and the
-Euler polynomials are multiplicative. If one of the summands is a representation by orthogonal
-matrices, the Pontryagin polynomials satisfy the same formula as the Chern polynomials; for other
-real representations there are further terms, from odd degrees.
+Euler polynomials are multiplicative. If the first summand is a representation by orthogonal
+matrices, the Pontryagin polynomials satisfy the same formula as the Chern polynomials; for a sum of
+two arbitrary real representations there can be further terms, from odd degrees.
 
 ## References
 
