@@ -42,6 +42,8 @@ integral over every interval, including the planar radial integrals `∫ ρ log 
 * `TauCeti.integral_mul_log`:
   `∫ t in a..b, t * log t = (b ^ 2 * log b - a ^ 2 * log a) / 2 - (b ^ 2 - a ^ 2) / 4` for all
   `a` and `b`.
+* `TauCeti.integral_ramp_mul_log`: the integral of `r * log r` for the linear ramp
+  `r x = M * (x - u) / (v - u)`, which when `u ≠ v` runs from `0` at `u` to `M` at `v`.
 -/
 
 public section
@@ -191,5 +193,25 @@ theorem integral_mul_log (a b : ℝ) :
   · convert (((hasDerivAt_id' t).mul (hasDerivAt_mul_log ht.2)).div_const 2).sub
       ((hasDerivAt_pow 2 t).div_const 4) using 1
     ring
+
+/-- The integral of `r * log r` for the linear ramp `r x = M * (x - u) / (v - u)`, which for `u ≠ v`
+vanishes at `u` and takes the value `M` at `v`. The endpoints may come in either order, and both
+sides are zero when `u = v`. -/
+theorem integral_ramp_mul_log (M u v : ℝ) :
+    ∫ x in u..v, M * (x - u) / (v - u) * log (M * (x - u) / (v - u)) =
+      (v - u) * M * (log M / 2 - 1 / 4) := by
+  rcases eq_or_ne u v with rfl | huv
+  · simp
+  rcases eq_or_ne M 0 with rfl | hM
+  · simp
+  have hvu : v - u ≠ 0 := sub_ne_zero.2 huv.symm
+  have hramp (x : ℝ) : M / (v - u) * x - M / (v - u) * u = M * (x - u) / (v - u) := by ring
+  have h := intervalIntegral.integral_comp_mul_sub (fun t ↦ t * log t)
+    (div_ne_zero hM hvu) (M / (v - u) * u) (a := u) (b := v)
+  simp only [hramp, sub_self, mul_zero, zero_div, mul_div_cancel_right₀ _ hvu, integral_mul_log,
+    smul_eq_mul] at h
+  rw [h]
+  field_simp
+  ring
 
 end TauCeti

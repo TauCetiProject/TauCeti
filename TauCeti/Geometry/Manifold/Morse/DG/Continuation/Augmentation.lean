@@ -142,9 +142,8 @@ theorem loopChainAugmentation_morseContinuationCocycle_ν (x : criticalPoints �
         ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ ψ hφ
           T).ν x y) =
       NormalizedCubicalChain.augment _ R (T.chain x y 0) := by
-  simp only [morseContinuationCocycle_ν, loopChainAugmentation_def,
-    cubicalChainAugmentation_eq_augment, cubicalChainSumMap_apply]
-  exact LinearMap.congr_fun (NormalizedCubicalChain.augment_map _ _) _
+  rw [morseContinuationCocycle_ν, loopChainAugmentation_def,
+    cubicalChainAugmentation_cubicalChainSumMap]
 
 namespace IsMorseSmaleMap
 

@@ -17,8 +17,9 @@ structure by transporting its group operations through `Scheme.isoSpec`. Here we
 identify the resulting Hopf spectrum with the original group scheme, with underlying
 map exactly `Scheme.isoSpec`. In particular, global sections of the spectrum of a
 commutative Hopf algebra recover that Hopf algebra, including its coalgebra structure, and an
-isomorphism of affine group schemes induces an isomorphism of bialgebras of global sections
-(`CommRingCat.globalSectionsBialgEquivOfIso`), given by pullback of functions.
+morphism (isomorphism) of affine group schemes induces a morphism (isomorphism) of bialgebras of
+global sections (`CommRingCat.globalSectionsBialgHomOfHom`,
+`CommRingCat.globalSectionsBialgEquivOfIso`), given by pullback of functions.
 
 These comparisons use Mathlib's native global-sections Hopf structure and
 `AlgebraicGeometry.hopfSpec.fullyFaithful`. They supplement the abstract affine
@@ -135,9 +136,42 @@ theorem globalSectionsHopfSpecIso_inv_apply (x : H) :
   -- Elaborate before unifying with the goal: unifying the applied morphisms first times out.
   (ConcreteCategory.congr_hom (globalSectionsHopfSpecIso_inv_toRingHom R H) x :)
 
-section Iso
+section Hom
 
 variable {G} {G' : Scheme.{u}} [G'.Over (Spec R)] [GrpObj (G'.asOver (Spec R))] [IsAffine G']
+
+/-- **Coordinate bialgebra maps of morphisms of affine group schemes.** A morphism `e` of affine
+group schemes over `Spec R` induces a morphism of bialgebras `Γ(G', ⊤) →ₐc[R] Γ(G, ⊤)` between
+their rings of global functions, with Mathlib's native Hopf structures; it is pullback of
+functions along `e` (`CommRingCat.globalSectionsBialgHomOfHom_apply`). -/
+noncomputable def globalSectionsBialgHomOfHom
+    (e : Grp.mk (G.asOver (Spec R)) ⟶ Grp.mk (G'.asOver (Spec R))) :
+    Γ(G', ⊤) →ₐc[R] Γ(G, ⊤) :=
+  (hopfSpec.fullyFaithful.preimage
+    ((globalSectionsSpecIso R G).inv ≫ e ≫ (globalSectionsSpecIso R G').hom)).unop.hom
+
+/-- `CommRingCat.globalSectionsBialgHomOfHom` is pullback of functions along the underlying
+morphism of schemes. -/
+@[simp]
+theorem globalSectionsBialgHomOfHom_apply
+    (e : Grp.mk (G.asOver (Spec R)) ⟶ Grp.mk (G'.asOver (Spec R))) (x : Γ(G', ⊤)) :
+    globalSectionsBialgHomOfHom R e x = e.hom.hom.left.appTop x := by
+  -- compare the two ring maps after applying `Spec`
+  have key : Spec.map (CommRingCat.ofHom
+      (RingHomClass.toRingHom (globalSectionsBialgHomOfHom R e))) =
+      Spec.map e.hom.hom.left.appTop := by
+    -- the scheme map underlying `hopfSpec.map` is `Spec.map` of the ring map
+    have h₁ := TauCeti.hopfSpec_map_hom_hom_left (hopfSpec.fullyFaithful.preimage
+      ((globalSectionsSpecIso R G).inv ≫ e ≫ (globalSectionsSpecIso R G').hom)).unop
+    rw [Quiver.Hom.op_unop, Functor.FullyFaithful.map_preimage] at h₁
+    refine h₁.symm.trans ?_
+    have h₂ (φ : G ⟶ G') : G.isoSpec.inv ≫ φ ≫ G'.isoSpec.hom = Spec.map φ.appTop := by
+      rw [← Scheme.isoSpec_hom_naturality, Iso.inv_hom_id_assoc]
+    -- expand the composite into its three factors
+    simp only [Grp.comp', Mon.comp_hom', Over.comp_left, globalSectionsSpecIso_inv_left,
+      globalSectionsSpecIso_hom_left]
+    exact h₂ e.hom.hom.left
+  exact ConcreteCategory.congr_hom (Spec.map_injective key) x
 
 /-- **Coordinate bialgebras of isomorphic affine group schemes.** An isomorphism `e` of affine
 group schemes over `Spec R` induces an isomorphism of bialgebras `Γ(G', ⊤) ≃ Γ(G, ⊤)` between
@@ -155,24 +189,11 @@ isomorphism of schemes. -/
 theorem globalSectionsBialgEquivOfIso_apply
     (e : Grp.mk (G.asOver (Spec R)) ≅ Grp.mk (G'.asOver (Spec R))) (x : Γ(G', ⊤)) :
     globalSectionsBialgEquivOfIso R e x = e.hom.hom.hom.left.appTop x := by
-  -- compare the two ring maps after applying `Spec`
-  have key : Spec.map (CommRingCat.ofHom
-      (RingHomClass.toRingHom (globalSectionsBialgEquivOfIso R e))) =
-      Spec.map e.hom.hom.hom.left.appTop := by
-    let i := (globalSectionsSpecIso R G).symm ≪≫ e ≪≫ globalSectionsSpecIso R G'
-    -- the scheme map underlying `hopfSpec.map` is `Spec.map` of the ring map
-    have h₁ := TauCeti.hopfSpec_map_hom_hom_left (hopfSpec.fullyFaithful.preimageIso i).unop.hom
-    rw [Iso.unop_hom, Quiver.Hom.op_unop, Functor.FullyFaithful.preimageIso_hom,
-      Functor.FullyFaithful.map_preimage] at h₁
-    refine h₁.symm.trans ?_
-    have h₂ (φ : G ⟶ G') : G.isoSpec.inv ≫ φ ≫ G'.isoSpec.hom = Spec.map φ.appTop := by
-      rw [← Scheme.isoSpec_hom_naturality, Iso.inv_hom_id_assoc]
-    -- expand `i` into its three factors
-    simp only [i, Iso.trans_hom, Iso.symm_hom, Grp.comp', Mon.comp_hom', Over.comp_left,
-      globalSectionsSpecIso_inv_left, globalSectionsSpecIso_hom_left]
-    exact h₂ e.hom.hom.hom.left
-  exact ConcreteCategory.congr_hom (Spec.map_injective key) x
+  -- the underlying map is the one `CommRingCat.globalSectionsBialgHomOfHom` builds from `e.hom`
+  rw [globalSectionsBialgEquivOfIso, CommHopfAlgCat.ofIso_apply, Iso.unop_hom,
+    Functor.FullyFaithful.preimageIso_hom, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
+    ← globalSectionsBialgHomOfHom_apply R e.hom x, globalSectionsBialgHomOfHom]
 
-end Iso
+end Hom
 
 end CommRingCat

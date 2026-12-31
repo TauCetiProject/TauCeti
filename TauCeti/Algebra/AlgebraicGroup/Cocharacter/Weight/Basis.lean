@@ -19,7 +19,9 @@ read off from the function `wt`:
   (`Module.Basis.cocharacterWeightSpace_eq_span`), so its dimension is the number of such `i`
   (`Module.Basis.finrank_cocharacterWeightSpace_eq_card`);
 * the step `Fᵃ V` of the weight filtration is spanned by the `b i` with `a ≤ wt i`
-  (`Module.Basis.weightFiltration_eq_span`).
+  (`Module.Basis.weightFiltration_eq_span`);
+* the determinant of the coefficient matrix restricts to the character `∑ i, wt i`
+  (`Module.Basis.map_det_coefficientMatrix_eq_T`).
 
 Over a field, every finite-dimensional representation has such a basis
 (`BialgHom.exists_basis_mem_cocharacterWeightSpace`). If two cocharacters have the same weight
@@ -72,6 +74,20 @@ theorem _root_.Module.Basis.weightFiltration_eq_span (a : ℤ) :
   simp
 
 end Semiring
+
+/-- If the vectors of a finite basis have weights `wt i`, the cocharacter maps the determinant of
+the coefficient matrix to `Tⁿ`, where `n` is the sum of the `wt i`. -/
+theorem _root_.Module.Basis.map_det_coefficientMatrix_eq_T {R H V ι : Type*} [CommRing R]
+    [CommRing H] [Bialgebra R H] [AddCommMonoid V] [Module R V] [Comodule R H V] [Fintype ι]
+    [DecidableEq ι] (l : H →ₐc[R] LaurentPolynomial R) (b : Basis ι R V) {wt : ι → ℤ}
+    (hb : ∀ i, b i ∈ l.cocharacterWeightSpace V (wt i)) :
+    l (Comodule.coefficientMatrix (C := H) b).det = LaurentPolynomial.T (∑ i, wt i) := by
+  simp only [cocharacterWeightSpace_def] at hb
+  have h := DiagonalizableGroup.map_det_coefficientMatrix_of_forall_mem_weightSpace
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l) b hb
+  rw [← ofAdd_sum] at h
+  refine (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective (h.trans ?_)
+  simp [LaurentPolynomial.T, -LaurentPolynomial.single_eq_C_mul_T]
 
 variable {k H : Type*} {V : Type w} [Field k] [Semiring H] [Bialgebra k H]
   [AddCommGroup V] [Module k V] [Comodule k H V] (l l' : H →ₐc[k] LaurentPolynomial k)

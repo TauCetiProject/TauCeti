@@ -29,7 +29,8 @@ read directly as scalar extension of the original scheme to that prime's residue
 Over an affine open `U` of the base and a prime `p` of `Γ(S, U)`, pulling back the
 restricted family along `Spec κ(p)` gives the scheme-theoretic fibre over `hU.fromSpec p`.
 `Scheme.Hom.isPullback_pullback_fst_comp_ι_fromSpecResidueField` describes the square with the
-original family.
+original family. `Scheme.Hom.exists_isPullback_preimageOverAffineOpen_of_field` is the analogue for
+a point of `U` with values in any field.
 
 ## Main declarations
 
@@ -76,6 +77,32 @@ theorem isPullback_pullback_fst_comp_ι_fromSpecResidueField (p : PrimeSpectrum 
     (hU.isPullback_morphismRestrict_isoSpec f)).of_iso
     (Iso.refl _) (Iso.refl _) (hU.specResidueFieldIso p).symm (Iso.refl _)
     (by simp) (by simp) (by simp) (hU.specResidueFieldIso_inv_comp_fromSpecResidueField p).symm
+
+/-- A point `b` of an affine open `U` with values in a field `K`, lying over the prime `p` of
+`Γ(S, U)`, makes `K` an algebra over `Γ(S, U)` and over `κ(p)`, compatibly, such that the base
+change of `f` along `b` is the base change of `f⁻¹ U ⟶ Spec Γ(S, U)` to `K`. -/
+theorem exists_isPullback_preimageOverAffineOpen_of_field (p : PrimeSpectrum Γ(S, U)) {K : Type u}
+    [Field K] {b : Spec (.of K) ⟶ S} (hb : b (IsLocalRing.closedPoint K) = hU.fromSpec p) :
+    let := f.preimageOverAffineOpen hU
+    ∃ (_ : Algebra Γ(S, U) K) (_ : Algebra p.asIdeal.ResidueField K)
+      (_ : IsScalarTower Γ(S, U) p.asIdeal.ResidueField K)
+      (j : pullback f b ⟶ (f ⁻¹ᵁ U).toScheme), j ≫ (f ⁻¹ᵁ U).ι = pullback.fst f b ∧
+        IsPullback j (pullback.snd f b) ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
+          (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) K))) := by
+  intro _
+  obtain ⟨c, hc⟩ : ∃ c, c ≫ S.fromSpecResidueField (hU.fromSpec p) = b :=
+    hb ▸ ⟨_, Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S b⟩
+  obtain ⟨ψ, hψ⟩ := Spec.map_surjective (c ≫ (hU.specResidueFieldIso p).hom)
+  let _ : Algebra p.asIdeal.ResidueField K := ψ.hom.toAlgebra
+  let _ : Algebra Γ(S, U) K := (ψ.hom.comp (algebraMap _ p.asIdeal.ResidueField)).toAlgebra
+  have hbU : Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) K)) ≫ hU.fromSpec = b := by
+    simp only [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom,
+      Spec.map_comp, hψ, Category.assoc, hU.specResidueFieldIso_hom_comp_fromSpec p, hc]
+  have HU : IsPullback (f ⁻¹ᵁ U).ι ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) f hU.fromSpec :=
+    f.preimageOverAffineOpen_over hU ▸ hU.isPullback_morphismRestrict_isoSpec f
+  subst hbU
+  exact ⟨inferInstance, inferInstance, .of_algebraMap_eq fun _ ↦ rfl, _, HU.lift_fst _ _ _,
+    (IsPullback.of_hasPullback f _).of_right' HU⟩
 
 end AffineOpen
 

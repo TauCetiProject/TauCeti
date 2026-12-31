@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.CartierDivisor.BoundarySequence
+public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
 
 /-!
@@ -76,10 +76,7 @@ theorem picardDegree_add_of_shortExact {E F G : FiniteLocallyFreeSheaf X}
 /-- Isomorphic underlying modules give the same Picard degree. -/
 theorem picardDegree_congr {E F : FiniteLocallyFreeSheaf X} (e : E.obj ≅ F.obj) :
     picardDegree δ E = picardDegree δ F := by
-  have h : mk (det E) = mk (det F) := mk_eq_mk_iff.mpr
-    ⟨(SheafOfModules.isInvertible X).ι.mapIso
-      (detCongr ((Scheme.Modules.isFiniteLocallyFree X).isoMk e))⟩
-  rw [picardDegree_def, picardDegree_def, h]
+  rw [picardDegree_def, picardDegree_def, mk_det_congr e]
 
 /-- The degree of a finite direct sum is the sum of the degrees. -/
 @[simp]

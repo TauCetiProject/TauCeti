@@ -59,7 +59,8 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.coe_ιMulti_two`: in the exterior algebra, `m ∧ a` is the product `ι m * ι a`.
 * `TauCeti.exteriorPower.subsingleton_of_le`: if `⋀ᵏ M = 0`, then `⋀ⁱ M = 0` for `i ≥ k`.
 * `exteriorPower.eq_zero_of_finrank_lt` states that every element of `⋀[R]^d M` is zero when
-  `Module.finrank R M < d`.
+  `Module.finrank R M < d`; over a nontrivial ring this characterises the vanishing exterior
+  powers (`exteriorPower.subsingleton_iff_finrank_lt`).
 * `exteriorPower.instProjective`: exterior powers of projective modules are projective.
 * `exteriorPower.fromTensorPower_comp_toTensorPower`: antisymmetrizing and projecting back is
   multiplication by `n!`, whence `exteriorPower.toTensorPower_injective`.
@@ -137,6 +138,8 @@ by vectors of that submodule does not change the product.
 * `TauCeti.ExteriorAlgebra.exteriorPower_map_map`: the image of `⋀ⁿ M` in the exterior algebra
   under the map induced by `f` is the `n`th power of the degree-one image of `f`; in particular
   that map preserves the exterior degree (`LinearMap.exteriorAlgebra_map_mem_exteriorPower`).
+* `exteriorPower.map_subtype_range_map`: inside the exterior algebra, the image of the map `⋀ⁿ f` is
+  the `n`th power of the degree-one image of `f`.
 * `TauCeti.ExteriorAlgebra.ι_mem_exteriorPower_one` and
   `TauCeti.ExteriorAlgebra.ι_ιInv_of_mem_exteriorPower_one`: the first exterior power consists of
   the vectors, and `ExteriorAlgebra.ιInv` recovers the vector from its image.
@@ -145,6 +148,8 @@ by vectors of that submodule does not change the product.
   `v ↦ m ∧ v` with values in degree `n + 1`; it squares to zero
   (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), and
   `TauCeti.ExteriorAlgebra.wedgeLeftₗ` is exterior multiplication as a bilinear map.
+* `TauCeti.ExteriorAlgebra.ι_mul_coe_map_eq_zero`: if `⋀ⁿ⁺¹ M` vanishes, then left multiplication
+  by `f m` kills the image of `⋀ⁿ M` under a linear map `f`.
 * `TauCeti.ExteriorAlgebra.exists_ne_zero_wedgeLeft_eq_zero`: over a field, exterior
   multiplication by a nonzero vector kills a nonzero `(k + 1)`-vector when `k < dim V`.
 * `TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two`: a product of two vectors lies in
@@ -230,6 +235,14 @@ theorem eq_zero_of_finrank_lt (d : ℕ) (h : Module.finrank R M < d) (x : ⋀[R]
     · exact exteriorPower.subsingleton_of_span_eq_top_of_card_lt (Module.finBasis R M)
         (Module.finBasis R M).span_eq d (by simpa using h)
   exact Subsingleton.elim x 0
+
+/-- Over a nontrivial ring, an exterior power of a finite free module vanishes exactly above the
+rank of the module. -/
+theorem subsingleton_iff_finrank_lt [Nontrivial R] {d : ℕ} :
+    Subsingleton (⋀[R]^d M) ↔ Module.finrank R M < d := by
+  refine ⟨fun _ ↦ ?_, fun h ↦ ⟨fun x y ↦ by rw [eq_zero_of_finrank_lt d h x,
+    eq_zero_of_finrank_lt d h y]⟩⟩
+  rw [← Nat.choose_eq_zero_iff, ← exteriorPower.finrank_eq, Module.finrank_zero_of_subsingleton]
 
 end Vanishing
 
@@ -962,6 +975,14 @@ theorem exteriorPower_map_map (n : ℕ) (f : M →ₗ[R] N) :
   rw [_root_.ExteriorAlgebra.exteriorPower, Submodule.map_pow,
     _root_.ExteriorAlgebra.ι_range_map_map]
 
+/-- Inside the exterior algebra of `N`, the image of `⋀ⁿ f : ⋀ⁿ M → ⋀ⁿ N` for a linear map
+`f : M → N` is the `n`th power of the degree-one image of the range of `f`. -/
+theorem _root_.exteriorPower.map_subtype_range_map (n : ℕ) (f : M →ₗ[R] N) :
+    (LinearMap.range (exteriorPower.map n f)).map (⋀[R]^n N).subtype =
+      ((LinearMap.range f).map (_root_.ExteriorAlgebra.ι R)) ^ n := by
+  rw [← LinearMap.range_comp, exteriorPower.subtype_comp_map_eq, LinearMap.range_comp,
+    Submodule.range_subtype, exteriorPower_map_map]
+
 /-- The map of exterior algebras induced by a linear map preserves the exterior degree: it carries
 `⋀ⁿ M` into `⋀ⁿ N`. -/
 theorem _root_.LinearMap.exteriorAlgebra_map_mem_exteriorPower (f : M →ₗ[R] N) {n : ℕ}
@@ -1020,6 +1041,17 @@ theorem ι_mul_mem_exteriorPower (m : M) {n : ℕ} {x : _root_.ExteriorAlgebra R
     _root_.ExteriorAlgebra.ι R m * x ∈ ⋀[R]^(n + 1) M := by
   rw [_root_.ExteriorAlgebra.exteriorPower, pow_succ']
   exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ m) hx
+
+/-- If `⋀ⁿ⁺¹ M` vanishes, then `ι (f m) * x = 0` for every `x` in the image of `⋀ⁿ M` under a
+linear map `f`. -/
+theorem ι_mul_coe_map_eq_zero {n : ℕ} [Subsingleton (⋀[R]^(n + 1) M)] (f : M →ₗ[R] N) (m : M)
+    (x : ⋀[R]^n M) :
+    _root_.ExteriorAlgebra.ι R (f m) * (exteriorPower.map n f x : _root_.ExteriorAlgebra R N) =
+      0 := by
+  have h0 : _root_.ExteriorAlgebra.ι R m * (x : _root_.ExteriorAlgebra R M) = 0 :=
+    congrArg Subtype.val
+      (Subsingleton.elim (⟨_, ι_mul_mem_exteriorPower m x.property⟩ : ⋀[R]^(n + 1) M) 0)
+  rw [exteriorPower.coe_map, ← _root_.ExteriorAlgebra.map_apply_ι, ← map_mul, h0, map_zero]
 
 /-- The product `ι m₁ ι m₂` of two vectors lies in the second exterior power. -/
 theorem ι_mul_ι_mem_exteriorPower_two (m₁ m₂ : M) :
