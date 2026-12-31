@@ -51,12 +51,17 @@ The representation of `L` is any `τ` that acts through `σ`, rather than the co
 * `Representation.coindPrecompEquivOfSurjective`: the case of a surjective `β : H →* G`, a subgroup
   `R` of `G` and a subgroup of `H` that contains the preimage of `R`.
 
+* `Representation.coindRestrictFactor`: for a homomorphism `j : L →* G` and an element `h` of `G`
+  that commutes with its image, the map that sends `f` to `l ↦ f (j l * h)`.
+
 ## Main results
 
 * `Representation.coindPrecomp_injective`, `Representation.coindPrecomp_bijective`: the injectivity
   and the bijectivity of precomposition with `β`.
 * `Representation.coindPrecompEquiv_symm_apply_mul`: the inverse of `coindPrecompEquiv` sends `f` to
   the function with the value `σ k (f h)` at `φ k * β h`.
+* `Representation.coindRestrictFactor_ext`: if `j` has a retraction whose kernel commutes with its
+  image, then the maps `coindRestrictFactor` for `h` in this kernel are jointly injective.
 * `Representation.coindSupport_coindResOfLE`: the support of the restriction to `H` of a function
   `f` is the preimage of the support of `f` along `H ⧸ K.subgroupOf H → G ⧸ K`.
 -/
@@ -247,5 +252,44 @@ theorem coindSupport_coindResOfLE (hKH : K ≤ H)
     coindResOfLE_apply]
 
 end Subgroup
+
+section Factor
+
+variable {G L : Type*} [Group G] [Group L] {B : Subgroup G} {C : Subgroup L} {j : L →* G}
+  {p : G →* L} {σ : Representation A B W} {τ : Representation A C W}
+
+/-- **Restriction of a coinduced function to a translate of a factor.** If `h : G` commutes with the
+image of `j : L → G`, then `f ↦ (l ↦ f (j l * h))` is an `L`-equivariant map from the coinduction of
+`σ` from `B` to `G` to the coinduction of `τ` from `C` to `L`. Here `j` maps `C` to `B`, and `τ`
+acts through `σ`. -/
+def coindRestrictFactor (hj : C ≤ B.comap j) (hτ : ∀ x : C, τ x = σ ⟨j x, hj x.property⟩) {h : G}
+    (hh : ∀ l, Commute h (j l)) :
+    IntertwiningMap ((σ.coind B.subtype).comp j) (τ.coind C.subtype) :=
+  (coindPrecomp (φ := B.subtype) (ψ := C.subtype) (β := j)
+      (α := (j.subgroupComap B).comp (Subgroup.inclusion hj))
+      (MonoidHom.ext fun _ ↦ (j.subgroupComap_apply_coe B _).symm) hτ).comp
+    ⟨σ.coind B.subtype h, fun l ↦ ((hh l).map (σ.coind B.subtype)).eq⟩
+
+/-- The value of `coindRestrictFactor` at `l` is `f (j l * h)`. -/
+@[simp]
+theorem coindRestrictFactor_apply_val (hj : C ≤ B.comap j)
+    (hτ : ∀ x : C, τ x = σ ⟨j x, hj x.property⟩) {h : G} (hh : ∀ l, Commute h (j l))
+    (f : σ.coindV B.subtype) (l : L) :
+    (coindRestrictFactor hj hτ hh f).val l = f.val (j l * h) :=
+  coindPrecomp_apply (α := (j.subgroupComap B).comp (Subgroup.inclusion hj))
+    (MonoidHom.ext fun _ ↦ (j.subgroupComap_apply_coe B _).symm) hτ (σ.coind B.subtype h f) l
+
+/-- If `p : G → L` is a retraction of `j` whose kernel commutes with the image of `j`, then a
+coinduced function `f` on `G` is determined by the functions `l ↦ f (j l * h)` for `h ∈ ker p`. -/
+theorem coindRestrictFactor_ext (hj : C ≤ B.comap j) (hτ : ∀ x : C, τ x = σ ⟨j x, hj x.property⟩)
+    (hpj : ∀ l, p (j l) = l) (hcomm : ∀ h ∈ p.ker, ∀ l, Commute h (j l))
+    {f f' : σ.coindV B.subtype}
+    (hf : ∀ h : p.ker, coindRestrictFactor hj hτ (hcomm h h.property) f =
+      coindRestrictFactor hj hτ (hcomm h h.property) f') : f = f' := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  have hg : (j (p g))⁻¹ * g ∈ p.ker := by simp [MonoidHom.mem_ker, hpj]
+  simpa using congrArg (fun F : τ.coindV C.subtype ↦ F.val (p g)) (hf ⟨_, hg⟩)
+
+end Factor
 
 end Representation
