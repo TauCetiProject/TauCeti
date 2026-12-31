@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Translation
+import TauCeti.Analysis.Calculus.BumpFunction.Average
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
@@ -18,8 +19,10 @@ Let `Λ` be a discrete subgroup of `E = ℝⁿ`, of any rank, and `φ : E → �
 
 `J_ε u = ∫ φ(y) τ_{-εy} u dy`, where `(τ_a u)(z) = u(z + a)`.
 
-It is the convolution `z ↦ ∫ φ(y) u(z - εy) dy` (`TauCeti.PartiallyPeriodicSobolev.mollify_ae_eq`),
-which for `ε > 0` is `φ_ε ⋆ u` with `φ_ε = ε⁻ⁿ φ(·/ε)`, by the substitution `w = εy`. Since every
+It is the kernel average `TauCeti.kernelAverageL` of the translations `y ↦ τ_{-εy}` against `φ`,
+and the convolution `z ↦ ∫ φ(y) u(z - εy) dy` (`TauCeti.PartiallyPeriodicSobolev.mollify_ae_eq`),
+which for `ε > 0` is `φ_ε ⋆ u` with `φ_ε = ε⁻ⁿ φ(·/ε)`, by the substitution `w = εy`
+(`TauCeti.PartiallyPeriodicSobolev.mollify_ae_eq_convolution`). Since every
 translation is an isometry of `Hᵏ_Λ` that commutes with the partial derivatives, `J_ε` is a bounded
 operator on every `Hᵏ_Λ` commuting with them. The bounds and the convergence below follow from the
 continuity of the translations and the bound on their increments, with no convolution inequality.
@@ -35,7 +38,8 @@ identities are proved for `J_ε u` and passed to the limit `ε → 0`.
 ## Main results
 
 * `TauCeti.PartiallyPeriodicSobolev.mollify_ae_eq`: `J_ε u` is the convolution
-  `z ↦ ∫ φ(y) u(z - εy) dy`.
+  `z ↦ ∫ φ(y) u(z - εy) dy`, and `TauCeti.PartiallyPeriodicSobolev.mollify_ae_eq_convolution`: for
+  `ε > 0` it is the convolution `φ_ε ⋆ u` of Mathlib.
 * `TauCeti.PartiallyPeriodicSobolev.norm_mollify_le`: `‖J_ε‖ ≤ ∫ |φ|`, and
   `TauCeti.PartiallyPeriodicSobolev.norm_mollify_apply_le`: for `φ ≥ 0` with `∫ φ = 1`, `J_ε` is a
   contraction of `Hᵏ_Λ`.
@@ -45,7 +49,8 @@ identities are proved for `J_ε u` and passed to the limit `ε → 0`.
   the inclusions `Hᵏ_Λ ⊆ Hˡ_Λ` and the translations.
 * `TauCeti.PartiallyPeriodicSobolev.tendsto_mollify_of_integral_eq_one`: for `∫ φ = 1`,
   `J_ε u → u` in `Hᵏ_Λ` as `ε → 0`.
-* `TauCeti.PartiallyPeriodicSobolev.exists_norm_mollify_sub_le`: for `∫ φ = 1` and `u ∈ Hᵏ⁺¹_Λ`,
+* `TauCeti.PartiallyPeriodicSobolev.exists_norm_mollify_sub_le`: for `∫ φ = 1` with finite first
+  moment `∫ ‖y‖ |φ(y)| dy < ∞` and `u ∈ Hᵏ⁺¹_Λ`,
   `‖J_ε u - u‖_{Hᵏ_Λ} ≤ C (∫ ‖y‖ |φ(y)| dy) |ε| ‖u‖_{Hᵏ⁺¹_Λ}`, with `C` depending on `Λ` and `k`
   only.
 * `TauCeti.PartiallyPeriodicSobolev.inner_mollify_left`,
@@ -64,84 +69,43 @@ identities are proved for `J_ε u` and passed to the limit `ε → 0`.
 public section
 
 open Filter Function MeasureTheory Set
-open scoped InnerProductSpace Topology
+open scoped Convolution InnerProductSpace Topology
 
 namespace TauCeti.PartiallyPeriodicSobolev
 
 variable {n k : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTopology Λ]
   {φ : EuclideanSpace ℝ (Fin n) → ℝ}
 
-/-! ### The integrand -/
-
-private theorem continuous_translate_neg_smul (ε : ℝ) (x : sobolevSpace Λ k) :
-    Continuous fun y : EuclideanSpace ℝ (Fin n) ↦ translate (-(ε • y)) x :=
-  (continuous_translate x).comp (continuous_const_smul ε).neg
-
-private theorem norm_smul_translate (ε : ℝ) (x : sobolevSpace Λ k) (y : EuclideanSpace ℝ (Fin n)) :
-    ‖φ y • translate (-(ε • y)) x‖ = |φ y| * ‖x‖ := by
-  rw [norm_smul, LinearIsometryEquiv.norm_map, Real.norm_eq_abs]
-
-private theorem integrable_smul_translate (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
-    Integrable fun y ↦ φ y • translate (-(ε • y)) x :=
-  Integrable.mono' (hφ.abs.mul_const ‖x‖)
-    (hφ.aestronglyMeasurable.smul (continuous_translate_neg_smul ε x).aestronglyMeasurable)
-    (.of_forall fun y ↦ (norm_smul_translate ε x y).le)
-
-/-- For `x ≠ 0` the integrand of the mollifier is integrable only for an integrable kernel: the
-kernel is recovered from it by pairing with the translates of `x`, whose norm is `‖x‖`. -/
-private theorem integrable_of_integrable_smul_translate {ε : ℝ} {x : sobolevSpace Λ k}
-    (hx : x ≠ 0) (h : Integrable fun y ↦ φ y • translate (-(ε • y)) x) : Integrable φ := by
-  have hT := continuous_translate_neg_smul ε x
-  have hi : Integrable fun y ↦ ⟪φ y • translate (-(ε • y)) x, translate (-(ε • y)) x⟫_ℝ :=
-    Integrable.mono' (h.norm.mul_const ‖x‖) (h.aestronglyMeasurable.inner hT.aestronglyMeasurable)
-      (.of_forall fun y ↦ (norm_inner_le_norm _ _).trans_eq (by
-        rw [LinearIsometryEquiv.norm_map]))
-  refine (hi.div_const (‖x‖ ^ 2)).congr (.of_forall fun y ↦ ?_)
-  have hx' : ‖x‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hx)
-  simp only [real_inner_smul_left, real_inner_self_eq_norm_sq, LinearIsometryEquiv.norm_map]
-  rw [mul_div_assoc, div_self hx', mul_one]
-
-private theorem integral_smul_translate_of_not_integrable (hφ : ¬Integrable φ) (ε : ℝ)
-    (x : sobolevSpace Λ k) : ∫ y, φ y • translate (-(ε • y)) x = 0 := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · exact integral_undef fun h ↦ hφ (integrable_of_integrable_smul_translate hx h)
-
-private theorem norm_integral_smul_translate_le (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ)
-    (x : sobolevSpace Λ k) :
-    ‖∫ y, φ y • translate (-(ε • y)) x‖ ≤ (∫ y, |φ y|) * ‖x‖ := by
-  refine (norm_integral_le_integral_norm _).trans_eq ?_
-  simp only [norm_smul_translate, integral_mul_const]
-
 /-! ### The mollifier -/
 
 /-- The **Friedrichs mollifier** `J_ε` with kernel `φ` on `Hᵏ_Λ`: the Bochner integral
-`J_ε x = ∫ φ(y) τ_{-εy} x dy` of the translates `(τ_a x)(z) = x(z + a)`. It is the convolution
-`z ↦ ∫ φ(y) x(z - εy) dy` (`mollify_ae_eq`), which for `ε > 0` is `φ_ε ⋆ x` with
-`φ_ε = ε⁻ⁿ φ(·/ε)`. For a kernel that is not integrable it is `0` (`mollify_of_not_integrable`). -/
+`J_ε x = ∫ φ(y) τ_{-εy} x dy` of the translates `(τ_a x)(z) = x(z + a)`, that is, the kernel
+average `TauCeti.kernelAverageL` of the translations `y ↦ τ_{-εy}` against `φ`. It is the
+convolution `z ↦ ∫ φ(y) x(z - εy) dy` (`mollify_ae_eq`), which for `ε > 0` is `φ_ε ⋆ x` with
+`φ_ε = ε⁻ⁿ φ(·/ε)` (`mollify_ae_eq_convolution`). For a kernel that is not integrable it is `0`
+(`mollify_of_not_integrable`). -/
 noncomputable def mollify (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ) :
     sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k :=
-  LinearMap.mkContinuous
-    { toFun := fun x ↦ ∫ y, φ y • translate (-(ε • y)) x
-      map_add' := fun x x' ↦ by
-        by_cases hφ : Integrable φ
-        · simp only [map_add, smul_add]
-          exact integral_add (integrable_smul_translate hφ ε x) (integrable_smul_translate hφ ε x')
-        · simp only [integral_smul_translate_of_not_integrable hφ, add_zero]
-      map_smul' := fun c x ↦ by
-        simp only [map_smul, smul_comm (φ _) c, integral_smul, RingHom.id_apply] }
-    (∫ y, |φ y|) (norm_integral_smul_translate_le φ ε)
+  kernelAverageL φ volume (fun y ↦ translate (-(ε • y)))
+    fun x ↦ (continuous_translate x).comp (continuous_const_smul ε).neg
 
-/-- The mollifier is the integral of the translates weighted by the kernel. -/
-theorem mollify_apply (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ) (x : sobolevSpace Λ k) :
+/-- The integrand `y ↦ φ(y) τ_{-εy} x` of the mollifier is integrable for an integrable kernel: its
+norm is `|φ y| * ‖x‖`. -/
+theorem integrable_mollify_integrand (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
+    Integrable fun y ↦ φ y • translate (-(ε • y)) x :=
+  hφ.smul_bdd ‖x‖ ((continuous_translate x).comp (continuous_const_smul ε).neg).aestronglyMeasurable
+    (.of_forall fun _ ↦ (LinearIsometryEquiv.norm_map _ x).le)
+
+/-- For an integrable kernel the mollifier is the integral of the translates weighted by the
+kernel. -/
+theorem mollify_apply (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
     mollify φ ε x = ∫ y, φ y • translate (-(ε • y)) x :=
-  (rfl)
+  kernelAverageL_apply hφ _ _ x
 
 /-- The mollifier with a kernel that is not integrable is `0`. -/
 theorem mollify_of_not_integrable (hφ : ¬Integrable φ) (ε : ℝ) :
     (mollify φ ε : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k) = 0 :=
-  ContinuousLinearMap.ext fun x ↦ by
-    rw [mollify_apply, integral_smul_translate_of_not_integrable hφ, zero_apply]
+  kernelAverageL_of_not_integrable hφ _ _
 
 /-- **The mollifier as a convolution**: `J_ε x` is the class of `z ↦ ∫ φ(y) x(z - εy) dy`. -/
 theorem mollify_ae_eq (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
@@ -150,12 +114,13 @@ theorem mollify_ae_eq (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
   have : Countable Λ := countable_of_Lindelof_of_discrete
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
   set u := (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
-  have hint := integrable_smul_translate hφ ε x
+  have hint := integrable_mollify_integrand hφ ε x
   -- On a fundamental domain, restrict to `L²` there and integrate the representatives.
   have hrestrict : (mollify φ ε x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
       =ᵐ[volume.restrict F] fun z ↦ ∫ y, φ y * u (z - ε • y) := by
-    have h := toLpRestrict_ae_eq hF (mollify φ ε x)
-    rw [mollify_apply, ← (toLpRestrict hF).integral_comp_comm hint] at h
+    rw [mollify_apply hφ]
+    have h := toLpRestrict_ae_eq hF (∫ y, φ y • translate (-(ε • y)) x)
+    rw [← (toLpRestrict hF).integral_comp_comm hint] at h
     refine h.symm.trans (((toLpRestrict hF).integrable_comp hint).coeFn_integral_Lp ?_ ?_)
     · exact hφ.aestronglyMeasurable.comp_fst.mul (u.stronglyMeasurable.comp_measurable
         (measurable_snd.sub (measurable_fst.const_smul ε))).aestronglyMeasurable
@@ -181,19 +146,36 @@ theorem mollify_ae_eq (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
   filter_upwards [hz] with y hy
   rw [add_sub_right_comm, hy]
 
+/-- **The mollifier as a convolution with the rescaled kernel**: for `ε > 0`, `J_ε x` is the
+Mathlib convolution `φ_ε ⋆ x` with `φ_ε = ε⁻ⁿ φ(·/ε)`. -/
+theorem mollify_ae_eq_convolution (hφ : Integrable φ) {ε : ℝ} (hε : 0 < ε)
+    (x : sobolevSpace Λ k) :
+    (mollify φ ε x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume]
+      (fun w ↦ (ε ^ n)⁻¹ * φ (ε⁻¹ • w)) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
+        ⇑(x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) := by
+  filter_upwards [mollify_ae_eq hφ ε x] with z hz
+  set u := (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
+  -- Substitute `w = ε • y`.
+  have h := Measure.integral_comp_smul_of_nonneg volume (fun w ↦ φ (ε⁻¹ • w) * u (z - w)) ε
+    (hR := hε.le)
+  simp only [smul_smul, inv_mul_cancel₀ hε.ne', one_smul, finrank_euclideanSpace_fin,
+    smul_eq_mul] at h
+  rw [hz, h, convolution_lsmul, ← integral_const_mul]
+  simp only [smul_eq_mul, mul_assoc]
+
 /-! ### Norm bounds -/
 
 /-- The norm of the mollifier is at most the `L¹` norm of the kernel. -/
 theorem norm_mollify_le (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ) :
     ‖(mollify φ ε : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k)‖ ≤ ∫ y, |φ y| :=
-  ContinuousLinearMap.opNorm_le_bound _ (integral_nonneg fun _ ↦ abs_nonneg _)
-    (norm_integral_smul_translate_le φ ε)
+  norm_kernelAverageL_le _ _ _ _
 
 /-- **The mollifier is a contraction** of `Hᵏ_Λ` for a nonnegative kernel of integral `1`. -/
 theorem norm_mollify_apply_le (h0 : 0 ≤ φ) (h1 : ∫ y, φ y = 1) (ε : ℝ) (x : sobolevSpace Λ k) :
     ‖mollify φ ε x‖ ≤ ‖x‖ := by
   have habs : ∫ y, |φ y| = 1 := by simpa only [abs_of_nonneg (h0 _)] using h1
-  simpa only [habs, one_mul, mollify_apply] using norm_integral_smul_translate_le φ ε x
+  simpa only [habs, one_mul] using
+    (mollify φ ε).le_of_opNorm_le (norm_mollify_le φ ε) x
 
 /-! ### Commutation -/
 
@@ -201,11 +183,8 @@ theorem norm_mollify_apply_le (h0 : 0 ≤ φ) (h1 : ∫ y, φ y = 1) (ε : ℝ) 
 translations commutes with the mollifiers. -/
 theorem map_mollify {l : ℕ} (L : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ l)
     (hL : ∀ a x, L (translate a x) = translate a (L x)) (φ : EuclideanSpace ℝ (Fin n) → ℝ)
-    (ε : ℝ) (x : sobolevSpace Λ k) : L (mollify φ ε x) = mollify φ ε (L x) := by
-  by_cases hφ : Integrable φ
-  · simp only [mollify_apply, ← L.integral_comp_comm (integrable_smul_translate hφ ε x), map_smul,
-      hL]
-  · simp only [mollify_of_not_integrable hφ, zero_apply, map_zero]
+    (ε : ℝ) (x : sobolevSpace Λ k) : L (mollify φ ε x) = mollify φ ε (L x) :=
+  kernelAverageL_comm L φ volume _ _ _ _ (fun _ ↦ hL _) x
 
 /-- The mollifiers commute with the partial derivatives. -/
 theorem weakDeriv_mollify (i : Fin n) (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ)
@@ -229,18 +208,10 @@ theorem translate_mollify (a : EuclideanSpace ℝ (Fin n)) (φ : EuclideanSpace 
 /-- The mollifiers of `x` tend to `(∫ φ) • x` as `ε → 0`. -/
 theorem tendsto_mollify (φ : EuclideanSpace ℝ (Fin n) → ℝ) (x : sobolevSpace Λ k) :
     Tendsto (fun ε ↦ mollify φ ε x) (𝓝 0) (𝓝 ((∫ y, φ y) • x)) := by
-  by_cases hφ : Integrable φ
-  · simp only [mollify_apply, ← integral_smul_const]
-    refine tendsto_integral_filter_of_dominated_convergence (fun y ↦ |φ y| * ‖x‖)
-      (.of_forall fun ε ↦ (integrable_smul_translate hφ ε x).aestronglyMeasurable)
-      (.of_forall fun ε ↦ .of_forall fun y ↦ (norm_smul_translate ε x y).le)
-      (hφ.abs.mul_const ‖x‖) (.of_forall fun y ↦ ?_)
-    have hc : Continuous fun ε : ℝ ↦ -(ε • y) := (continuous_id.smul continuous_const).neg
-    have h := ((continuous_translate x).comp hc).tendsto 0
-    simp only [comp_apply, zero_smul, neg_zero, translate_zero] at h
-    exact h.const_smul (φ y)
-  · simp only [mollify_of_not_integrable hφ, integral_undef hφ, zero_apply,
-      zero_smul, tendsto_const_nhds]
+  unfold mollify
+  simpa only [neg_zero, translate_zero] using tendsto_kernelAverageL_comp_smul φ volume
+    (fun a ↦ (translate (-a) : sobolevSpace Λ k ≃ₗᵢ[ℝ] sobolevSpace Λ k))
+    (fun x ↦ (continuous_translate x).comp continuous_neg) x
 
 /-- **Strong convergence of the mollifiers**: for a kernel of integral `1`, `J_ε x → x` in `Hᵏ_Λ` as
 `ε → 0`. -/
@@ -259,16 +230,13 @@ theorem exists_norm_mollify_sub_le :
           C * (∫ y, ‖y‖ * |φ y|) * |ε| * ‖x‖ := by
   obtain ⟨C, hC0, hC⟩ := exists_norm_translate_sub_le k Λ
   refine ⟨C, hC0, fun φ h1 hm ε x ↦ ?_⟩
-  have hφ : Integrable φ := by
-    by_contra h
-    rw [integral_undef h] at h1
-    exact zero_ne_one h1
+  have hφ : Integrable φ := .of_integral_ne_zero (by rw [h1]; exact one_ne_zero)
   set w := inclusion k.le_succ x
   -- Since `∫ φ = 1`, `J_ε w - w` is the integral of the weighted increments `τ_{-εy} w - w`.
   have hw : mollify φ ε w - w = ∫ y, φ y • (translate (-(ε • y)) w - w) := by
     simp only [smul_sub]
-    rw [integral_sub (integrable_smul_translate hφ ε w) (hφ.smul_const w), integral_smul_const, h1,
-      one_smul, mollify_apply]
+    rw [integral_sub (integrable_mollify_integrand hφ ε w) (hφ.smul_const w), integral_smul_const,
+      h1, one_smul, mollify_apply hφ]
   rw [hw]
   refine (norm_integral_le_of_norm_le (hm.norm.const_mul (C * |ε| * ‖x‖))
     (.of_forall fun y ↦ ?_)).trans_eq ?_
@@ -286,19 +254,9 @@ theorem exists_norm_mollify_sub_le :
 
 /-- **Symmetry of the mollifiers**: for an even kernel, `⟪J_ε x, y⟫ = ⟪x, J_ε y⟫` in `Hᵏ_Λ`. -/
 theorem inner_mollify_left (hφ : ∀ y, φ (-y) = φ y) (ε : ℝ) (x y : sobolevSpace Λ k) :
-    ⟪mollify φ ε x, y⟫_ℝ = ⟪x, mollify φ ε y⟫_ℝ := by
-  by_cases hi : Integrable φ
-  · have key (a : EuclideanSpace ℝ (Fin n)) (u v : sobolevSpace Λ k) :
-        ⟪translate a u, v⟫_ℝ = ⟪u, translate (-a) v⟫_ℝ := by
-      rw [← (translate a).inner_map_map u, ← translate_add, add_neg_cancel, translate_zero]
-    rw [real_inner_comm, mollify_apply, mollify_apply,
-      ← integral_inner (integrable_smul_translate hi ε x),
-      ← integral_inner (integrable_smul_translate hi ε y), ← integral_neg_eq_self]
-    refine integral_congr_ae (.of_forall fun t ↦ ?_)
-    simp only [real_inner_smul_right, hφ, smul_neg, neg_neg]
-    rw [real_inner_comm, key]
-  · simp only [mollify_of_not_integrable hi, zero_apply, inner_zero_left,
-      inner_zero_right]
+    ⟪mollify φ ε x, y⟫_ℝ = ⟪x, mollify φ ε y⟫_ℝ :=
+  inner_kernelAverageL_left hφ volume _ _ (fun t u v ↦ by
+    rw [LinearIsometryEquiv.inner_map_eq_flip, translate_symm, smul_neg, neg_neg]) x y
 
 /-- For an even kernel the mollifier is self-adjoint on `Hᵏ_Λ`. -/
 theorem isSelfAdjoint_mollify (hφ : ∀ y, φ (-y) = φ y) (ε : ℝ) :
