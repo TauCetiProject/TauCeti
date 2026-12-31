@@ -49,6 +49,8 @@ inverse of the first positive eigenvalue of `A`
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
+* `LinearPMap.greenOperator_eq_comp_resolvent`: at every resolvent point `z`,
+  `G = (z G - (1 - Π)) (z - A)⁻¹`, so `G` is a bounded operator times any resolvent of `A`.
 * `LinearPMap.greenOperator_nonneg_iff`: the Green operator is nonnegative exactly when the
   quadratic form of `A` is nonnegative, even when `A` has a nontrivial kernel.
 * `LinearPMap.greenOperator_nonneg`, `LinearPMap.greenOperator_injective`: for a strictly
@@ -231,6 +233,21 @@ theorem greenOperator_apply_apply [A.ker.HasOrthogonalProjection] (u : A.domain)
   refine A.greenOperator_eq_of_apply_eq hA h (hv ▸ A.ker.sub_starProjection_mem_orthogonal _) ?_
   rw [hAv, (A.ker.starProjection_apply_eq_zero_iff).2
     (hA.isFormalAdjoint.apply_mem_orthogonal_ker u), sub_zero]
+
+/-- **The Green operator through a resolvent.** At every resolvent point `z` of `A`,
+`G = (z G - (1 - Π)) (z - A)⁻¹`, where `Π` is the orthogonal projection onto `ker A`. So `G` is a
+bounded operator times any resolvent of `A`, and its approximation numbers are at most a constant
+times those of the resolvent. -/
+theorem greenOperator_eq_comp_resolvent [A.ker.HasOrthogonalProjection] {z : ℂ}
+    (hz : z ∈ A.continuousResolventSet) :
+    A.greenOperator hA h =
+      (z • A.greenOperator hA h - (1 - A.ker.starProjection)) ∘L A.resolvent z := by
+  ext f
+  -- Write `f = z u - A u` with `u = (z - A)⁻¹ f` and apply `G A = 1 - Π`.
+  set u : A.domain := ⟨A.resolvent z f, resolvent_mem_domain hz f⟩
+  have hf : f = z • (u : H) - A u := (smul_sub_apply_resolvent hz f).symm
+  conv_lhs => rw [hf]
+  simp [u]
 
 /-- The Green operator vanishes on the kernel of `A`. -/
 theorem greenOperator_apply_of_mem_ker {f : H} (hf : f ∈ A.ker) : A.greenOperator hA h f = 0 := by
