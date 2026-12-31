@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Neighborhood
 public import TauCeti.Topology.EuclideanNeighborhoodRetract
 public import TauCeti.Topology.Triangulable.Basic
@@ -17,6 +16,7 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Iterated.Neighbor
 import TauCeti.Analysis.Convex.StdSimplex.Boundary
 import TauCeti.Geometry.Convex.ConvexSpace.Topology
 import TauCeti.Probability.Distributions.LogisticNormal.Chart
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.FacePoints
 
 /-!
 # Finite polyhedra and Euclidean neighbourhood retracts
@@ -45,7 +45,7 @@ The proof has two steps.
 * **Subcomplexes.** Inside the realization of `⊤`, the polyhedron of `K`, the points whose
   barycentric support is a face of `K`, is a retract of its open simplicial neighbourhood
   (`AbstractSimplicialComplex.openSimplicialNeighborhoodRetraction`), and it is homeomorphic to
-  `|K|` (`PreAbstractSimplicialComplex.realizationRelabelingHomeomorph`). A retract of an open
+  `|K|` (`AbstractSimplicialComplex.realizationHomeomorphFacePoints`). A retract of an open
   subset of a Euclidean neighbourhood retract is one
   (`TauCeti.IsEuclideanNeighborhoodRetract.of_retract`).
 
@@ -166,11 +166,8 @@ instance instIsEuclideanNeighborhoodRetractRealization [Finite ι]
       (ContinuousMap.inclusion (T.setOf_support_mem_subset_openSimplicialNeighborhood P))
       (T.openSimplicialNeighborhoodRetraction P)
       (T.openSimplicialNeighborhoodRetraction_inclusion P)
-  have hmap : P.map (Function.Embedding.refl ι) = P := by
-    simpa only [Function.Embedding.coe_refl] using PreAbstractSimplicialComplex.map_id (K := P)
   exact IsEuclideanNeighborhoodRetract.of_homeomorph
-    (P.realizationRelabelingHomeomorph (L := T) (Function.Embedding.refl ι) hmap rfl
-      (PreAbstractSimplicialComplex.le_top P)).symm
+    K.realizationHomeomorphFacePoints.symm
 
 /-- **The skeleta of a finite polyhedron are Euclidean neighbourhood retracts.** For a complex on a
 finite vertex type, the `n`-skeleton of `|K|`, the closed subspace of points with at most `n + 1`

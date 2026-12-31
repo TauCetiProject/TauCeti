@@ -232,17 +232,11 @@ theorem IsCohenMacaulay.associatedPrimes_eq_minimalPrimes (h : IsCohenMacaulay R
   have hp : IsAssociatedPrime p M := AssociatedPrimes.mem_iff.1 hp
   have : Nontrivial M :=
     not_subsingleton_iff_nontrivial.1 fun _ ↦ not_isAssociatedPrime_of_subsingleton hp
-  refine ⟨⟨hp.isPrime, Submodule.annihilator_top (R := R) (M := M) ▸ hp.annihilator_le⟩,
-    fun q ⟨hq, hann⟩ hqp ↦ by_contra fun hpq ↦ ?_⟩
-  -- A prime `q ⊊ p` of the support would give `dim (R ⧸ p) + 1 ≤ dim (R ⧸ q) ≤ dim Supp M`,
-  -- while `dim (R ⧸ p) = dim Supp M` is finite.
-  have hle := (TauCeti.ringKrullDim_quotient_add_one_le_of_lt (lt_of_le_not_ge hqp hpq)).trans
-    (supportDim_eq_ringKrullDim_quotient_annihilator R M ▸
-      ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective hann))
-  rw [h.ringKrullDim_quotient_eq_supportDim hp] at hle
+  -- `p` has the dimension `dim Supp M` of the support, which is finite.
   obtain ⟨k, hk⟩ := exists_supportDim_eq_natCast (R := R) (M := M)
-  rw [hk] at hle
-  exact absurd (by exact_mod_cast hle : k + 1 ≤ k) (Nat.not_succ_le_self k)
+  exact mem_minimalPrimes_annihilator_of_ringKrullDim_quotient_eq hk.le (p := ⟨p, hp.isPrime⟩)
+    (mem_support_iff_of_finite.2 (Submodule.annihilator_top (R := R) (M := M) ▸ hp.annihilator_le))
+    ((h.ringKrullDim_quotient_eq_supportDim hp).trans hk)
 
 end Module
 

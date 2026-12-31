@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Relation
 
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Strings
+
 /-!
 # The braid relations of Lusztig's braid operators in rank two
 
@@ -83,32 +85,9 @@ variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
 theorem braidOperator_reverse_adStringE {i j : ι} {n t : ℕ}
     (hn : (n : ℤ) = -D.cartan i j) (ht : t ≤ n) :
     braidOperator hgen i (reverse D q (adStringE D q i j t)) = adStringE D q i j (n - t) := by
-  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
-  induction t with
-  | zero =>
-    rw [adStringE_zero, reverse_e, braidOperator_e_of_ne hgen hij, ← hn, Int.toNat_natCast,
-      Nat.sub_zero]
-  | succ t ih =>
-    obtain ⟨s, rfl⟩ : ∃ s, n = s + 1 + t := ⟨n - t - 1, by omega⟩
-    have hfac : quantumFactorial (q ^ D.symmetrizer i) (t + 1) ≠ 0 :=
-      quantumFactorial_ne_zero (hgen i) _
-    -- the raising recursion, reversed and pushed through `Tᵢ`
-    have hraise := mul_qCommString_sub (a := D.cartan i j) (e D q i) (e D q j) hfac
-    rw [← adStringE_def, ← adStringE_def] at hraise
-    have h := congrArg (fun x => braidOperator hgen i (reverse D q x)) hraise
-    simp only [map_sub, map_smul, reverse_mul, reverse_e, map_mul, braidOperator_e_self,
-      ih (by omega), show s + 1 + t - t = s + 1 by omega] at h
-    -- the twisted commutator of `x_(s+1)` with `Fᵢ Kᵢ`
-    have hlow := adStringE_succ_mul_fK_sub hij (k := s) hn (quantumFactorial_ne_zero (hgen i) _)
-    rw [show D.cartan i j + 2 * (((s + 1 + t : ℕ) : ℤ) - s - 1) = D.cartan i j + 2 * (t : ℤ) by
-      push_cast; ring, show ((s + 1 + t : ℕ) : ℤ) - s = t + 1 by push_cast; ring] at hlow
-    rw [show s + 1 + t - (t + 1) = s by omega]
-    refine smul_right_injective _
-      (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hfac) ?_
-    simp only at h ⊢
-    rw [← h]
-    simp only [mul_neg, neg_mul, smul_neg]
-    linear_combination (norm := module) -hlow
+  simpa [adStringE_def, (hgen i).sub_inv_ne_zero] using
+    braidOperator_reverse_qCommString_quantumDividedPower_e hgen (j := j) (m := 1)
+      (q ^ D.symmetrizer i) (by simpa using hn) ht
 
 /-- `Tᵢ` sends the reversed lowering string `σ(yₜ)` to `(-qᵢ)ⁿ qᵢ^(-2t) y_(n-t)`, for `n = -aᵢⱼ` and
 `t ≤ n`. -/
@@ -117,52 +96,9 @@ theorem braidOperator_reverse_adStringF {i j : ι} {n t : ℕ}
     braidOperator hgen i (reverse D q (adStringF D q i j t)) =
       ((-q ^ D.symmetrizer i) ^ n * (q ^ D.symmetrizer i) ^ (-2 * (t : ℤ))) •
         adStringF D q i j (n - t) := by
-  have hij : i ≠ j := D.ne_of_cartan_ne_two (by omega)
-  induction t with
-  | zero =>
-    rw [adStringF_zero, reverse_f, braidOperator_f_of_ne hgen hij, ← hn, Int.toNat_natCast]
-    simp
-  | succ t ih =>
-    obtain ⟨s, rfl⟩ : ∃ s, n = s + 1 + t := ⟨n - t - 1, by omega⟩
-    have hfac : quantumFactorial (q ^ D.symmetrizer i) (t + 1) ≠ 0 :=
-      quantumFactorial_ne_zero (hgen i) _
-    have h1 : quantumInteger (q ^ D.symmetrizer i) ((t : ℤ) + 1) ≠ 0 :=
-      quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hfac
-    have hq : q ^ D.symmetrizer i ≠ 0 := (hgen i).ne_zero
-    have hraise := mul_qCommString_sub (a := D.cartan i j) (f D q i) (f D q j) hfac
-    rw [← adStringF_def, ← adStringF_def] at hraise
-    have h := congrArg (fun x => braidOperator hgen i (reverse D q x)) hraise
-    simp only [reverse_mul, reverse_f, map_sub, map_smul, map_mul,
-      braidOperator_f_self, ih (by omega), show s + 1 + t - t = s + 1 by omega] at h
-    set c := (-q ^ D.symmetrizer i) ^ (s + 1 + t) * (q ^ D.symmetrizer i) ^ (-2 * (t : ℤ))
-    set Q := (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * (t : ℤ))
-    -- `y Kᵢ⁻¹ = Q Kᵢ⁻¹ y`
-    have hA : adStringF D q i j (s + 1) * (simpleKInv D q i * e D q i) =
-        Q • (simpleKInv D q i * (adStringF D q i j (s + 1) * e D q i)) :=
-      adStringF_mul_simpleKInv_mul i j (s + 1) (e D q i) hq (by push_cast; omega)
-    -- `y Eᵢ - Eᵢ y = -[t+1] y₀ Kᵢ`
-    have hB : simpleKInv D q i * (adStringF D q i j (s + 1) * e D q i) -
-        simpleKInv D q i * (e D q i * adStringF D q i j (s + 1)) =
-        -quantumInteger (q ^ D.symmetrizer i) ((t : ℤ) + 1) •
-          (simpleKInv D q i * (adStringF D q i j s * simpleK D q i)) := by
-      have hlow := adStringF_succ_mul_e_sub hij s (quantumFactorial_ne_zero (hgen i) _)
-      rw [show -D.cartan i j - s = (t : ℤ) + 1 by omega] at hlow
-      rw [← mul_sub, hlow, mul_smul_comm]
-    -- `Kᵢ⁻¹ y₀ Kᵢ = qᵢ^(aᵢⱼ + 2s) y₀`
-    have hC := simpleKInv_mul_adStringF_mul_simpleK (D := D) (q := q) i j s
-    have hscal : c * Q * (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * (s : ℤ)) =
-        (-q ^ D.symmetrizer i) ^ (s + 1 + t) *
-          (q ^ D.symmetrizer i) ^ (-2 * ((t + 1 : ℕ) : ℤ)) := by
-      simp only [c, Q, mul_assoc, ← zpow_add₀ hq]
-      congr 2; push_cast; omega
-    rw [show s + 1 + t - (t + 1) = s by omega, ← hscal]
-    refine smul_right_injective _ h1 ?_
-    simp only at h ⊢
-    rw [← h]
-    simp only [smul_mul_assoc, mul_smul_comm, mul_neg, neg_mul, smul_neg, mul_assoc] at hA ⊢
-    rw [hA]
-    linear_combination (norm := module) (-(c * Q)) • hB + (c * Q * quantumInteger
-      (q ^ D.symmetrizer i) ((t : ℤ) + 1)) • hC
+  simpa [adStringF_def, (hgen i).sub_inv_ne_zero] using
+    braidOperator_reverse_qCommString_quantumDividedPower_f hgen (j := j) (m := 1)
+      (q ^ D.symmetrizer i) (by simpa using hn) ht
 
 /-! ### The operator `Tⱼ` on the strings of `i` over `j` when `aⱼᵢ = -1` -/
 

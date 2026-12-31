@@ -53,6 +53,7 @@ Each of the three acts on Sobolev sections.
   `TauCeti.SobolevSection.sectionMapL_comp_changeAtlas`: compatibility with changes of atlas.
 * `TauCeti.SobolevSection.sectionMapL_id`, `TauCeti.SobolevSection.sectionMapL_comp_sectionMapL`:
   functoriality.
+* `TauCeti.SobolevSection.sectionMapL_ofExponentLEL`: compatibility with lowering the exponent `p`.
 * `TauCeti.SobolevSection.toSection_sectionMapL`: compatibility with continuous representatives.
 
 ## References
@@ -113,10 +114,7 @@ private theorem exists_sectionMapL : ∃ L : SobolevSection B μ p k →L[ℝ] S
     (hf := hφ) (hfs := hφs) (w := bundleMapL B hB hc μ p k w) (s := fun y ↦ c y (s y))
     (chartValueL_bundleMapL_ae_coord hs)
   rw [funext (hTcr s)]
-  exact fun i ↦ (A.ae_eq_sectionChartData_coord_iff μ).1
-    (SectionChartData.IsCoeffMap.chartValueL_mapL_ae_coord
-      (hf := A.isCoeffMap_ofBaseSet_bundleMap hA hr) (fun i ↦
-        ((A.ofBaseSet hA).ae_eq_sectionChartData_coord_iff μ).2 (h i)) i)
+  exact Represents.mapL (A.isCoeffMap_ofBaseSet_bundleMap hA hr) h
 
 /-- **Smooth maps of sections act on Sobolev sections.** The continuous linear map
 `W^{k,p}(N, V) → W^{k,p}(M, W)` induced by a smooth map of sections `T` covering a surjective local
@@ -149,6 +147,16 @@ theorem toSection_sectionMapL (hc : HasContinuousRepresentatives B μ p k)
   have := B.compactSpace
   (eq_toSection (hT.continuous_apply hφ.contMDiff.continuous (continuous_toSection hc w))
     (Represents.sectionMapL (chartValueL_ae_eq_coord_toSection hc w))).symm
+
+/-- **Compatibility with lowering the exponent.** For `p ≤ q`, the maps induced by `T` on `W^{k,p}`
+and `W^{k,q}` commute with the inclusions of `W^{k,q}` in `W^{k,p}`. -/
+theorem sectionMapL_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (w : SobolevSection B μ q k) :
+    sectionMapL A B hφ hφs hT μ p k (B.sectionChartData.ofExponentLEL μ k hpq w) =
+      A.sectionChartData.ofExponentLEL μ k hpq (sectionMapL A B hφ hφs hT μ q k w) := by
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  refine (sectionMapL_apply_eq_iff fun i ↦ (chartValueL_ofExponentLEL_ae_eq hpq w i).trans (hs i)).2
+    fun i ↦ (chartValueL_ofExponentLEL_ae_eq hpq _ i).trans (Represents.sectionMapL hs i)
 
 /-- Changing the atlas of `W` after the map induced by `T` is the map induced by `T` into the
 Sobolev space for the new atlas. -/

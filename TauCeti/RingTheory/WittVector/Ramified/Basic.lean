@@ -538,6 +538,14 @@ theorem zero_coeff (n : ℕ) : (0 : W A).coeff n = 0 := by
     simp [ghostComponent_apply, ramifiedGhost_def, hpow]
   rw [← map_zero (map (π := π) (Algebra.ofId O A)), h, coeff_map, coeff_mk, map_zero]
 
+variable {B : Type*} [CommRing B] [Algebra O B] in
+/-- The induced map on ramified Witt vectors kills a vector exactly when the algebra map
+kills every coordinate. -/
+theorem mem_ker_map_iff (z : W A) (f : A →ₐ[O] B) :
+    z ∈ RingHom.ker ((map f : W A →ₐ[O] W B) : W A →+* W B) ↔
+      ∀ m, f (z.coeff m) = 0 := by
+  simp [RingHom.mem_ker, RamifiedWittVector.ext_iff, funext_iff]
+
 /-- The unit has zeroth Witt coordinate one and all other coordinates zero. -/
 @[simp]
 theorem one_coeff (n : ℕ) : (1 : W A).coeff n = (Pi.single 0 (1 : A) : ℕ → A) n := by

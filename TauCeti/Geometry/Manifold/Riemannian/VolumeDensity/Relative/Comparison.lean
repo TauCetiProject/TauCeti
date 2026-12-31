@@ -8,13 +8,17 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
+import TauCeti.Topology.VectorBundle.Riemannian.Comparison
 
 /-!
 # Volume comparison under a change of metric
 
 A bound by `c` on the ratio of tangent norms gives a bound by `c ^ dim M`
 on relative volume density. Integrating the density compares volumes for the
-two metrics on a common measurable set.
+two metrics on a common measurable set. On a compact manifold such a bound always
+exists, so the volume of one metric is at most a multiple of the volume of another
+(`Bundle.ContMDiffRiemannianMetric.exists_riemannianVolume_le_smul_riemannianVolume`).
 
 ## References
 
@@ -26,7 +30,7 @@ two metrics on a common measurable set.
 public noncomputable section
 
 open Bundle MeasureTheory Set TauCeti
-open scoped ContDiff ENNReal InnerProductSpace Manifold
+open scoped ContDiff ENNReal InnerProductSpace Manifold NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -66,6 +70,31 @@ theorem relativeVolumeDensity_le_pow_of_inner_le {x : M} {c : ℝ} (hc : 0 ≤ c
     simpa only [ι, Fintype.card_fin] using (TauCeti.finrank_tangentSpace (I := I) y)
   simpa only [RCLike.re_to_real, hdim, ← pow_mul, Nat.mul_comm 2] using
     Matrix.re_det_gram_le_pow (𝕜 := ℝ) hnorm
+
+/-- **Comparison of the volumes of two metrics.** On a compact manifold the Riemannian volume of a
+metric `g'` is at most a constant multiple of that of a metric `g`. -/
+theorem exists_riemannianVolume_le_smul_riemannianVolume
+    [CompactSpace M] [MeasurableSpace M] [BorelSpace M] :
+    ∃ C : ℝ≥0, 0 < C ∧
+      (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g'.toRiemannianMetric⟩
+       letI : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+         instIsContinuousRiemannianBundle g'.toContinuousRiemannianMetric
+       riemannianVolume I M) ≤
+      C • (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+       letI : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+         instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+       riemannianVolume I M) := by
+  obtain ⟨A, hA, hle⟩ := g'.toContinuousRiemannianMetric.exists_inner_le_mul_inner
+    g.toContinuousRiemannianMetric (isCompact_univ (X := M))
+  have hJ (x : M) : relativeVolumeDensity g g' x ≤ √A ^ Module.finrank ℝ E :=
+    g.relativeVolumeDensity_le_pow_of_inner_le g' (Real.sqrt_nonneg A) fun v ↦ by
+      rw [Real.sq_sqrt hA.le]
+      exact hle x (Set.mem_univ x) v
+  refine ⟨(√A ^ Module.finrank ℝ E).toNNReal, by positivity, ?_⟩
+  rw [g.riemannianVolume_eq_withDensity_relativeVolumeDensity g']
+  refine (withDensity_mono (Filter.Eventually.of_forall fun x ↦
+    ENNReal.ofReal_le_ofReal (hJ x))).trans (le_of_eq ?_)
+  rw [withDensity_const, ENNReal.smul_def, ENNReal.ofReal]
 
 variable [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
 

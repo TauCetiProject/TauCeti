@@ -41,6 +41,8 @@ Mathlib's unit-valued sign character `Int.negOnePow : ℤ → ℤˣ`; the cast f
   the ground ring.
 * `Int.negOnePow_smul_negOnePow_smul`, `TauCeti.neg_one_pow_smul_neg_one_pow_smul`: the
   unit-valued sign and the power `(-1) ^ n` act as involutions.
+* `TauCeti.neg_one_pow_smul_eq_neg_one_pow_smul`: the sign `(-1) ^ j` acts in the same way
+  whichever ring of scalars it is taken in.
 * `TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul`: left multiplication by `(-1) ^ n` in a ring is
   the action of the scalar sign `(-1) ^ n`.
 * `TauCeti.neg_one_pow_smul_mem`: the power `(-1) ^ j` from the scalars preserves every set closed
@@ -230,12 +232,20 @@ theorem neg_one_pow_smul_neg_one_pow_smul {R : Type uR} [Monoid R] [HasDistribNe
     (-1 : R) ^ n • (-1 : R) ^ n • b = b := by
   rw [smul_smul, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_smul]
 
+/-- The sign `(-1) ^ j` acts on a module in the same way whichever ring of scalars it is taken in,
+for instance as a complex and as a real scalar on a complex vector space. No compatibility between
+the two actions is needed, since both act as `a` or `-a`. -/
+theorem neg_one_pow_smul_eq_neg_one_pow_smul (R : Type uR) {S A : Type*} [Ring R] [Ring S]
+    [AddCommGroup A] [Module R A] [Module S A] (j : ℕ) (a : A) :
+    (-1 : S) ^ j • a = (-1 : R) ^ j • a := by
+  rcases j.even_or_odd with h | h <;> simp [h.neg_one_pow]
+
 /-- Left multiplication by the sign `(-1) ^ n` in a ring `B` is the action of the sign
 `(-1) ^ n` of the scalars `R`. -/
 theorem neg_one_pow_mul_eq_neg_one_pow_smul (R : Type uR) {B : Type uA} [Ring R] [Ring B]
     [Module R B] (n : ℕ) (x : B) :
     (-1 : B) ^ n * x = (-1 : R) ^ n • x := by
-  rcases n.even_or_odd with h | h <;> simp [h.neg_one_pow]
+  rw [← smul_eq_mul, neg_one_pow_smul_eq_neg_one_pow_smul R]
 
 /-- A sign `(-1) ^ j` from the scalars preserves membership in any set closed under negation, such
 as an additive subgroup, even one that is not closed under the scalar action. -/

@@ -363,54 +363,70 @@ theorem transposeEquiv_symm_apply_val
         YoungDiagram.mem_transpose, Prod.swap_swap] using c.property⟩).val :=
   (rfl)
 
-private def botCells (outer : YoungDiagram) : ↥(outer.cells \ (⊥ : YoungDiagram).cells) ≃
-    ↥outer.cells :=
-  Equiv.subtypeEquivRight fun c => by simp
-
 /-- Standard skew tableaux with empty inner diagram are exactly standard straight tableaux. -/
 def botEquiv (outer : YoungDiagram) :
     SkewStandardYoungTableau ⊥ outer ≃ StandardYoungTableau outer where
   toFun T :=
-    { toTableau := (botCells outer).symm.trans
+    { toTableau := outer.sdiffBotCellsEquiv.symm.trans
         (T.labeling.trans (finCongr (by simp [YoungDiagram.card])))
       row_strict' h hc := by
+        simp only [Equiv.trans_apply, YoungDiagram.sdiffBotCellsEquiv_symm_apply, finCongr_apply,
+          Fin.cast_lt_cast]
         exact T.row_strict _ _ rfl h
       col_strict' h hc := by
+        simp only [Equiv.trans_apply, YoungDiagram.sdiffBotCellsEquiv_symm_apply, finCongr_apply,
+          Fin.cast_lt_cast]
         exact T.col_strict _ _ rfl h }
   invFun T :=
     { le := bot_le
-      labeling := (botCells outer).trans
+      labeling := outer.sdiffBotCellsEquiv.trans
         (T.toTableau.trans (finCongr (by simp [YoungDiagram.card])))
       row_strict' a b hi hj := by
         obtain ⟨⟨i, j₁⟩, ha⟩ := a
         obtain ⟨⟨i', j₂⟩, hb⟩ := b
         dsimp at hi hj
         subst i'
+        simp only [Equiv.trans_apply, YoungDiagram.sdiffBotCellsEquiv_apply, finCongr_apply,
+          Fin.cast_lt_cast]
         exact T.row_strict hj (Finset.mem_sdiff.mp hb).1
       col_strict' a b hj hi := by
         obtain ⟨⟨i₁, j⟩, ha⟩ := a
         obtain ⟨⟨i₂, j'⟩, hb⟩ := b
         dsimp at hi hj
         subst j'
+        simp only [Equiv.trans_apply, YoungDiagram.sdiffBotCellsEquiv_apply, finCongr_apply,
+          Fin.cast_lt_cast]
         exact T.col_strict hi (Finset.mem_sdiff.mp hb).1 }
   left_inv T := by
     ext c
-    rfl
+    -- By definition the label of `c` is that of its image under the round trip on cells.
+    exact congrArg (fun d => (T d).val) (outer.sdiffBotCellsEquiv.symm_apply_apply c)
   right_inv T := by
     ext c
-    rfl
+    -- As above, for the round trip in the other order.
+    exact congrArg (fun d => (T d).val) (outer.sdiffBotCellsEquiv.apply_symm_apply c)
 
 /-- The straight-shape comparison preserves each numeric label. -/
 @[simp]
 theorem botEquiv_apply_val (T : SkewStandardYoungTableau ⊥ outer) (c : ↥outer.cells) :
     (botEquiv outer T c).val = (T ⟨c.val, by simp [c.property]⟩).val :=
-  (rfl)
+  -- By definition `botEquiv` relabels along `sdiffBotCellsEquiv`, and the cast keeps the value.
+  congrArg (fun d => (T d).val) (outer.sdiffBotCellsEquiv_symm_apply c)
 
 /-- The inverse straight-shape comparison preserves each numeric label. -/
 theorem botEquiv_symm_apply_val (T : StandardYoungTableau outer)
     (c : ↥(outer.cells \ (⊥ : YoungDiagram).cells)) :
     ((botEquiv outer).symm T c).val = (T ⟨c.val, (Finset.mem_sdiff.mp c.property).1⟩).val :=
-  (rfl)
+  -- By definition the inverse of `botEquiv` relabels along `sdiffBotCellsEquiv` in the same way.
+  congrArg (fun d => (T d).val) (outer.sdiffBotCellsEquiv_apply c)
+
+/-- The inverse straight-shape comparison preserves the cell of each label. -/
+theorem coe_labeling_symm_botEquiv_symm (T : StandardYoungTableau outer)
+    (k : Fin (outer.card - (⊥ : YoungDiagram).card)) :
+    (((botEquiv outer).symm T).labeling.symm k : ℕ × ℕ) =
+      T.toTableau.symm (k.cast (by simp [YoungDiagram.card])) :=
+  -- By definition the cell labelled `k` is carried back along `sdiffBotCellsEquiv`.
+  congrArg Subtype.val (outer.sdiffBotCellsEquiv_symm_apply _)
 
 /-- The semistandard tableau underlying the inverse straight-shape comparison has the
 original numeric labels. -/

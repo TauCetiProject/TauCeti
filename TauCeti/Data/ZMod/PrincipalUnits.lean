@@ -9,15 +9,23 @@ public import Mathlib.Data.ZMod.Units
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.GroupTheory.PGroup
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Artinian.Module
 -- Supplies completeness of Artinian local rings, needed by the Henselian instance.
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.ZMod.LocalRing
+import Mathlib.RingTheory.ZMod.UnitsCyclic
+import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Data.ZMod.Divisibility
 import TauCeti.Data.ZMod.ExactDivisor
 import TauCeti.Data.ZMod.LocalRing
+import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.Data.ZMod.ReductionFiber
+import TauCeti.Data.ZMod.UnitSquare
+import TauCeti.NumberTheory.Multiplicity
 import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!
 # Units congruent to one modulo a prime
@@ -48,8 +56,13 @@ reduction differ by a principal unit whose `n`-th power is `1`.
   modulo `N` that is `1` modulo `N / p` is a square.
 * `ZMod.natCard_nthRoots_prime_pow_eq_natCard_nthRoots`: for `n` coprime to `p`, a unit `a` has
   as many `n`-th roots modulo `p ^ k` as modulo `p`.
+* `ZMod.isSquare_intCast_of_forall_prime`: an integer that is a nonzero square modulo every odd
+  prime factor of `N`, and `1` modulo `8` if `N` is even, is a square modulo `N`.
 * `ZMod.isPGroup_units_prime_pow_iff`: for `k ≠ 0`, `(ZMod (p ^ k))ˣ` is a `p`-group exactly when
   `p = 2`.
+* `ZMod.geom_sum_orderOf_mul_eq_zero_iff`: unless `p = 2`, `r ≥ 2` and `u = -1`, the elements of
+  `ZMod (p ^ r)` killed by `1 + u + ⋯ + u ^ (m - 1)`, with `m` the order of `u`, are the multiples
+  of `u - 1`.
 
 ## References
 
@@ -201,6 +214,197 @@ theorem isPGroup_units_prime_pow_iff {p k : ℕ} [Fact p.Prime] (hk : k ≠ 0) :
     omega
   · rintro rfl
     exact ⟨k - 1, mul_one _⟩
+
+/-- Write a nonzero multiple `u - 1` of `p` in `ZMod (p ^ r)` as `p ^ s * W` with `W` prime to
+`p`. Then `1 ≤ s < r`, and `s + 2 ≤ p * s` if `u ≡ 1` modulo `4` when `p = 2`. -/
+private theorem exists_sub_one_eq_prime_pow_mul {p r : ℕ} [Fact p.Prime] {u : ZMod (p ^ r)}
+    (hu : p = 2 → (4 : ZMod (p ^ r)) ∣ u - 1) (hpu : (p : ZMod (p ^ r)) ∣ u - 1) (hu1 : u ≠ 1) :
+    ∃ s W, ¬ p ∣ W ∧ 1 ≤ s ∧ s < r ∧ s + 2 ≤ p * s ∧
+      u - 1 = ((p ^ s * W : ℕ) : ZMod (p ^ r)) := by
+  have hp : p.Prime := Fact.out
+  have hr : r ≠ 0 := by
+    rintro rfl
+    have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
+    exact hu1 (Subsingleton.elim _ _)
+  have : NeZero (p ^ r) := ⟨pow_ne_zero _ hp.ne_zero⟩
+  have hpx : p ∣ (u - 1).val := (natCast_dvd_iff_dvd_val (dvd_pow_self p hr) _).1 hpu
+  have hxlt : (u - 1).val < p ^ r := val_lt _
+  have hux : u - 1 = ((u - 1).val : ZMod (p ^ r)) := (natCast_zmod_val _).symm
+  generalize (u - 1).val = x at hpx hxlt hux
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    exact hu1 (sub_eq_zero.1 (by simpa using hux))
+  obtain ⟨s, W, hW, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hx0 p hp.ne_one
+  have hW0 : 0 < W := Nat.pos_of_ne_zero fun h ↦ hW (h ▸ dvd_zero p)
+  have hs1 : 1 ≤ s := Nat.one_le_iff_ne_zero.2 fun h ↦ hW (by simpa [h] using hpx)
+  have hsr : s < r := (Nat.pow_lt_pow_iff_right hp.one_lt).1 <|
+    (Nat.le_mul_of_pos_right _ hW0).trans_lt hxlt
+  refine ⟨s, W, hW, hs1, hsr, ?_, hux⟩
+  rcases hp.eq_two_or_odd' with rfl | hodd
+  · have h4 : ((4 : ℕ) : ZMod (2 ^ r)) ∣ ((2 ^ s * W : ℕ) : ZMod (2 ^ r)) := by
+      exact_mod_cast hux ▸ hu rfl
+    have h42 : 4 ∣ 2 ^ r := Nat.pow_dvd_pow 2 (show 2 ≤ r by omega)
+    rw [natCast_dvd_iff_dvd_val h42, val_natCast_of_lt hxlt] at h4
+    have hs2 : 2 ≤ s := by
+      by_contra hs
+      obtain rfl : s = 1 := by omega
+      exact hW (by omega)
+    omega
+  · have := hp.two_le
+    have : 3 ≤ p := by rcases hodd with ⟨k, hk⟩; omega
+    nlinarith
+
+/-- The nontrivial direction of `ZMod.geom_sum_orderOf_mul_eq_zero_iff` when `u` is congruent to
+one modulo `4` if `p = 2`. -/
+private theorem sub_one_dvd_of_geom_sum_mul_eq_zero {p r : ℕ} [Fact p.Prime] {u : ZMod (p ^ r)}
+    (hu : p = 2 → (4 : ZMod (p ^ r)) ∣ u - 1) {y : ZMod (p ^ r)}
+    (hy : (∑ i ∈ Finset.range (orderOf u), u ^ i) * y = 0) : u - 1 ∣ y := by
+  have hp : p.Prime := Fact.out
+  rcases eq_or_ne r 0 with rfl | hr
+  · have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
+    exact ⟨0, Subsingleton.elim _ _⟩
+  have : NeZero r := ⟨hr⟩
+  -- If `p` does not divide `u - 1`, then `u - 1` is a unit of the local ring `ZMod (p ^ r)`.
+  by_cases hpu : (p : ZMod (p ^ r)) ∣ u - 1
+  swap
+  · exact ((TauCeti.IsLocalRing.isUnit_iff_not_dvd
+      (maximalIdeal_prime_pow_eq_span p r)).2 hpu).dvd
+  rcases eq_or_ne u 1 with rfl | hu1
+  · simpa using hy
+  -- Write `u - 1 = p ^ s * W` with `W` prime to `p`, and `r = t + s`.
+  obtain ⟨s, W, hW, hs1, hsr, hsp, hux⟩ := exists_sub_one_eq_prime_pow_mul hu hpu hu1
+  obtain ⟨t, rfl⟩ : ∃ t, r = t + s := ⟨r - s, by omega⟩
+  have hunit (c : ℕ) (hc : ¬ p ∣ c) : IsUnit (c : ZMod (p ^ (t + s))) :=
+    (isUnit_natCast_iff_not_dvd_pow hp (by omega)).2 hc
+  have hueq : u = ((p ^ s * W + 1 : ℕ) : ZMod (p ^ (t + s))) := by
+    rw [← sub_add_cancel u 1, hux]
+    push_cast
+    ring
+  -- The order of `u = 1 + p ^ s * W` is `p ^ t`, and the norm is `p ^ t * c` with `c` prime to `p`.
+  have hord : orderOf u = p ^ t := by
+    have hu2 : u = 1 + (p : ZMod (p ^ (t + s))) ^ s * ((W : ℤ) : ZMod (p ^ (t + s))) := by
+      rw [hueq]
+      push_cast
+      ring
+    rw [hu2]
+    exact orderOf_one_add_mul_prime_pow hp s hsp W (by exact_mod_cast hW) t
+  obtain ⟨c, hcp, hc⟩ := Nat.exists_geom_sum_prime_pow_eq (p := p) (a := p ^ s * W + 1)
+    ((Nat.modEq_zero_iff_dvd.2 (dvd_mul_of_dvd_left (dvd_pow_self p (by omega)) W)).add_right 1)
+    (fun h ↦ by
+      subst h
+      exact (Nat.modEq_zero_iff_dvd.2 (dvd_mul_of_dvd_left (Nat.pow_dvd_pow 2
+        (by omega : 2 ≤ s)) W)).add_right 1) t
+  have hN : ∑ i ∈ Finset.range (orderOf u), u ^ i =
+      (p : ZMod (p ^ (t + s))) ^ t * (c : ZMod (p ^ (t + s))) := by
+    rw [hord, hueq, ← Nat.cast_pow, ← Nat.cast_mul, ← hc, Nat.cast_sum]
+    simp only [Nat.cast_pow]
+  -- So `p ^ t * y = 0`, that is, `p ^ s ∣ y`, and `u - 1` is `p ^ s` times the unit `W`.
+  rw [hN, mul_comm ((p : ZMod (p ^ (t + s))) ^ t), mul_assoc, (hunit c hcp).mul_right_eq_zero,
+    ← Nat.cast_pow, natCast_mul_eq_zero_iff (p ^ s) (pow_add p t s).symm
+      (pow_ne_zero _ hp.ne_zero), castHom_eq_zero_iff_natCast_dvd _ (pow_add p t s).symm] at hy
+  rwa [hux, Nat.cast_mul, (hunit W hW).mul_right_dvd]
+
+/-- The nontrivial direction of `ZMod.geom_sum_orderOf_mul_eq_zero_iff` for `p = 2` and `u` not
+congruent to one modulo `4`. The order of `u` is even, and the norm of `u` is `1 + u` times the norm
+of `u ^ 2`, which is congruent to one modulo `4`. -/
+private theorem sub_one_dvd_of_geom_sum_mul_eq_zero_of_not_four_dvd {r : ℕ} {u : ZMod (2 ^ r)}
+    (hu : ¬ (2 ≤ r ∧ u = -1)) (h4 : ¬ (4 : ZMod (2 ^ r)) ∣ u - 1) {y : ZMod (2 ^ r)}
+    (hy : (∑ i ∈ Finset.range (orderOf u), u ^ i) * y = 0) : u - 1 ∣ y := by
+  rcases eq_or_ne r 0 with rfl | hr0
+  · exact absurd ⟨0, Subsingleton.elim (α := ZMod 1) _ _⟩ h4
+  have : NeZero r := ⟨hr0⟩
+  have hunit := fun x : ZMod (2 ^ r) ↦
+    (TauCeti.IsLocalRing.isUnit_iff_not_dvd (maximalIdeal_prime_pow_eq_span 2 r) (z := x))
+  by_cases h2 : ((2 : ℕ) : ZMod (2 ^ r)) ∣ u - 1
+  swap
+  · exact ((hunit _).2 h2).dvd
+  -- Write `u - 1 = 2 * a`; then `a` is a unit, and `r ≥ 2`, so `u + 1 ≠ 0`.
+  obtain ⟨a, ha⟩ := h2
+  have hau : IsUnit a := (hunit a).2 fun ⟨b, hb⟩ ↦ h4 ⟨b, by rw [ha, hb]; push_cast; ring⟩
+  have hr : 2 ≤ r := by
+    by_contra! hr
+    obtain rfl : r = 1 := by omega
+    exact h4 ⟨0, by rw [ha, (natCast_eq_zero_iff 2 (2 ^ 1)).2 (by norm_num)]; ring⟩
+  have hu1 : u + 1 ≠ 0 := fun h0 ↦ hu ⟨hr, by linear_combination h0⟩
+  -- The square `u ^ 2` is congruent to one modulo `4`, and the order of `u` is even.
+  have hv : (4 : ZMod (2 ^ r)) ∣ u ^ 2 - 1 :=
+    ⟨a * (a + 1), by push_cast at ha; linear_combination (u + 1 + 2 * a) * ha⟩
+  obtain ⟨k, hk⟩ : 2 ∣ orderOf u := by
+    by_contra hodd
+    obtain ⟨k, hk⟩ := Nat.odd_iff.2 (Nat.two_dvd_ne_zero.1 hodd)
+    obtain ⟨c, hc⟩ := hv.trans (sub_one_dvd_pow_sub_one (u ^ 2) k)
+    have h1 := pow_orderOf_eq_one u
+    rw [hk, pow_succ, pow_mul] at h1
+    exact h4 ⟨-(u * c), by linear_combination h1 - u * hc⟩
+  have hord : orderOf (u ^ 2) = k := by
+    rw [orderOf_pow_of_dvd two_ne_zero ⟨k, hk⟩, hk, Nat.mul_div_cancel_left k two_pos]
+  -- So `(u + 1) * y` is killed by the norm of `u ^ 2`, hence `(u + 1) * y = (u ^ 2 - 1) * z`.
+  have hy' : (∑ i ∈ Finset.range (orderOf (u ^ 2)), (u ^ 2) ^ i) * ((u + 1) * y) = 0 := by
+    rw [← hy, hk, TauCeti.geom_sum_range_mul, hord, Finset.sum_range_succ, Finset.sum_range_one]
+    ring
+  obtain ⟨z, hz⟩ := sub_one_dvd_of_geom_sum_mul_eq_zero (fun _ ↦ hv) hy'
+  -- Then `(u + 1) * (y - (u - 1) * z) = 0` with `u + 1 ≠ 0`, so `2 ∣ y - (u - 1) * z`.
+  have key : (u + 1) * (y - (u - 1) * z) = 0 := by linear_combination hz
+  have h2' : ((2 : ℕ) : ZMod (2 ^ r)) ∣ y - (u - 1) * z := by
+    by_contra hnd
+    exact hu1 (((hunit _).2 hnd).mul_left_eq_zero.1 key)
+  have h2a : ((2 : ℕ) : ZMod (2 ^ r)) * a ∣ y - (u - 1) * z := hau.mul_right_dvd.2 h2'
+  rw [← ha] at h2a
+  exact (dvd_sub_left (dvd_mul_right _ _)).1 h2a
+
+/-- **The norm of a unit modulo a prime power.** Let `p` be a prime, and let `u ∈ ZMod (p ^ r)`,
+with `u ≠ -1` if `p = 2` and `r ≥ 2`. Let `m` be the multiplicative order of `u`. Then an element
+`y` is killed by `1 + u + ⋯ + u ^ (m - 1)` exactly when it is a multiple of `u - 1`.
+
+For a unit `u` this says that the first cohomology of the cyclic group generated by `u`, acting on
+`ZMod (p ^ r)` by multiplication, vanishes. The hypothesis is needed: modulo `4` the unit `u = -1`
+has order `2`, and `1 + u = 0` kills `1`, which is not a multiple of `u - 1 = 2`. -/
+theorem geom_sum_orderOf_mul_eq_zero_iff {p r : ℕ} [Fact p.Prime] {u : ZMod (p ^ r)}
+    (hu : ¬ (p = 2 ∧ 2 ≤ r ∧ u = -1)) (y : ZMod (p ^ r)) :
+    (∑ i ∈ Finset.range (orderOf u), u ^ i) * y = 0 ↔ u - 1 ∣ y := by
+  refine ⟨fun hy ↦ ?_, ?_⟩
+  swap
+  · rintro ⟨z, rfl⟩
+    rw [← mul_assoc, geom_sum_mul, pow_orderOf_eq_one, sub_self, zero_mul]
+  by_cases h4 : p = 2 → (4 : ZMod (p ^ r)) ∣ u - 1
+  · exact sub_one_dvd_of_geom_sum_mul_eq_zero h4 hy
+  obtain ⟨rfl, h4⟩ := not_imp.1 h4
+  exact sub_one_dvd_of_geom_sum_mul_eq_zero_of_not_four_dvd (fun h ↦ hu ⟨rfl, h⟩) h4 hy
+
+/-- **Squares modulo `N` from squares modulo its prime factors.** An integer that is a nonzero
+square modulo every odd prime factor of `N ≠ 0`, and is `1` modulo `8` if `N` is even, is a square
+modulo `N`. -/
+theorem isSquare_intCast_of_forall_prime {N : ℕ} (hN : N ≠ 0) {a : ℤ}
+    (h : ∀ p : ℕ, p.Prime → p ≠ 2 → p ∣ N → (a : ZMod p) ≠ 0 ∧ IsSquare (a : ZMod p))
+    (h2 : 2 ∣ N → a % 8 = 1) : IsSquare (a : ZMod N) := by
+  induction N using Nat.recOnPosPrimePosCoprime with
+  | zero => exact absurd rfl hN
+  | one => exact ⟨0, Subsingleton.elim _ _⟩
+  | prime_pow p k hp hk =>
+    have hpk : p ∣ p ^ k := dvd_pow_self p hk.ne'
+    rcases eq_or_ne p 2 with rfl | hp2
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+      obtain ⟨u, hu⟩ := exists_unit_sq_mul_intCast_eq_of_modEq_eight k (θ := a) odd_one
+        (h2 hpk)
+      exact ⟨u, by rw [← hu, Int.cast_one, one_mul, sq]⟩
+    · have : Fact p.Prime := ⟨hp⟩
+      obtain ⟨ha, x, hx⟩ := h p hp hp2 hpk
+      have hcard := natCard_nthRoots_prime_pow_eq_natCard_nthRoots (n := 2)
+        ((Nat.coprime_primes Nat.prime_two hp).2 hp2.symm) hk.ne' ha
+      have : Nonempty {x : ZMod p // x ^ 2 = a} := ⟨x, by rw [hx, sq]⟩
+      have hpos : 0 < Nat.card {y : ZMod (p ^ k) // y ^ 2 = a} := by
+        rw [hcard]
+        exact Nat.card_pos
+      obtain ⟨⟨y, hy⟩⟩ := (Nat.card_pos_iff.mp hpos).1
+      exact ⟨y, by rw [← hy, sq]⟩
+  | coprime m n hm hn hmn ihm ihn =>
+    obtain ⟨x, hx⟩ := ihm (by omega) (fun p hp hp2 hpm ↦ h p hp hp2 (hpm.mul_right n))
+      fun h' ↦ h2 (h'.mul_right n)
+    obtain ⟨y, hy⟩ := ihn (by omega) (fun p hp hp2 hpn ↦ h p hp hp2 (hpn.mul_left m))
+      fun h' ↦ h2 (h'.mul_left m)
+    refine ⟨(chineseRemainder hmn).symm (x, y), (chineseRemainder hmn).injective ?_⟩
+    rw [map_mul, RingEquiv.apply_symm_apply, map_intCast]
+    exact Prod.ext hx hy
 
 /-! Modulo `9`, the units `4` and `7` are `2 ^ 2` and `4 ^ 2`. The hypothesis that `p` is odd is
 needed: `5` is congruent to one modulo `2` but is not a square modulo `8`. -/

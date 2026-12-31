@@ -40,6 +40,9 @@ its corresponding comodule, and, after choosing a finite basis, the coordinate m
 * `Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint` and
   `Derivation.adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv`: the points act on the
   scalar extensions of the adjoint comodule by the adjoint action on tangent vectors.
+* `AlgHom.adjointComodule_endOfPoint_eq_self_of_isCocomm` and
+  `Derivation.coact_adjointComodule_eq_tmul_one_of_isCocomm`: a commutative group acts trivially on
+  its Lie algebra.
 * `Derivation.adjointCoordinateBialgHom`: the coordinate morphism of the adjoint
   representation in a finite basis.
 
@@ -451,6 +454,16 @@ theorem _root_.AlgHom.adjointComodule_endOfPoint_eq_self_of_isCocomm
     rw [← ofConv_toConv g,
       tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of R A),
       adDerivation_eq_self_of_isCocomm]
+
+/-- **The adjoint coaction of a commutative group is trivial.** If the coordinate Hopf algebra is
+cocommutative, every vector of the Lie algebra is fixed by the adjoint comodule. -/
+theorem coact_adjointComodule_eq_tmul_one_of_isCocomm [_root_.Coalgebra.IsCocomm R H]
+    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    (adjointComodule (R := R) (H := H)).coact x = x ⊗ₜ[R] 1 := by
+  let := adjointComodule (R := R) (H := H)
+  -- The universal point of the group detects the fixed vectors, and it acts trivially.
+  exact Comodule.mem_fixedSubcomodule.mp <| Comodule.mem_fixedSubcomodule_iff_endOfPoint_id.mpr <|
+    (AlgHom.id R H).adjointComodule_endOfPoint_eq_self_of_isCocomm _
 
 /-- The coordinate Hopf-algebra morphism opposite to the adjoint representation in a basis
 indexed by `Fin n`. -/

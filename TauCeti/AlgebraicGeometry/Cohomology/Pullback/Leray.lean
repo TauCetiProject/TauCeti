@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.Leray
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Basic
 
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 
@@ -17,7 +17,7 @@ Let `g : Y ⟶ X` be a morphism of schemes, `N` a sheaf of modules on `Y` and `�
 morphism of sheaves of modules on `X`, with transpose `α♭ : g^* M ⟶ N`. Pulling back
 cohomology along `g` and applying `α♭` is the map `Hⁿ(X, M) ⟶ Hⁿ(X, g_* N)` induced by `α`
 followed by the edge map `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` of the Leray spectral sequence of the
-underlying abelian sheaf of `N`
+underlying abelian sheaf of `N`, `AlgebraicGeometry.Scheme.Hom.lerayEdge`
 (`AlgebraicGeometry.Scheme.Hom.cohomologyMap_homEquiv_symm_cohomologyPullback`). Indeed, the
 comparison `g⁻¹ M ⟶ g^* M` between the abelian inverse image and the module pullback
 (`AlgebraicGeometry.Scheme.Hom.toSheafPullbackComparison`) is the transpose of the unit
@@ -37,6 +37,10 @@ of `X` (`AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`): p
 
 * `AlgebraicGeometry.Scheme.Hom.cohomologyMap_homEquiv_symm_cohomologyPullback`: pullback on
   cohomology followed by a transpose `α♭` is the Leray edge map after `α`.
+* `AlgebraicGeometry.Scheme.Hom.lerayEdge_apply`: the Leray edge map is pullback followed by the
+  counit `g^* g_* N ⟶ N`. In degree zero it is the identity of `Γ(Y, N)`
+  (`AlgebraicGeometry.Scheme.Hom.cohomologyZeroEquiv_lerayEdge`), and it is semilinear over global
+  functions (`AlgebraicGeometry.Scheme.Hom.lerayEdge_smul`).
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_one_injective`: if `M ≅ g_* N`, pullback is
   injective on `H¹(X, M)`.
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`: if `𝒪_X ≅ g_* 𝒪_Y`,
@@ -70,11 +74,7 @@ theorem cohomologyMap_homEquiv_symm_cohomologyPullback {M : X.Modules} {N : Y.Mo
     (α : M ⟶ (Scheme.Modules.pushforward g).obj N) (n : ℕ) (x : Cohomology M n) :
     cohomologyMap (((Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv M N).symm α) n
         (g.cohomologyPullback M n x) =
-      CategoryTheory.Sheaf.H.lerayEdge
-        ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
-          (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
-        ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
-        ((toSheaf Y).obj N) n (cohomologyMap α n x) := by
+      g.lerayEdge N n (cohomologyMap α n x) := by
   let adj := (Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
     (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)
   let adjM := Scheme.Modules.pullbackPushforwardAdjunction g
@@ -99,8 +99,39 @@ theorem cohomologyMap_homEquiv_symm_cohomologyPullback {M : X.Modules} {N : Y.Mo
       (AddCommGrpCat.of (ULift ℤ))).inv
     ((toSheaf X).map α) x
   rw [← key', CategoryTheory.Sheaf.H.map_comp_apply] at h
-  rw [cohomologyPullback_apply, cohomologyMap_eq, cohomologyMap_eq]
+  rw [cohomologyPullback_apply, cohomologyMap_eq, cohomologyMap_eq, lerayEdge_eq]
   exact h
+
+/-- The Leray edge map `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` is pullback along `g` followed by the map induced
+by the counit `g^* g_* N ⟶ N`. -/
+lemma lerayEdge_apply (N : Y.Modules) (n : ℕ)
+    (x : Cohomology ((Scheme.Modules.pushforward g).obj N) n) :
+    g.lerayEdge N n x =
+      cohomologyMap ((Scheme.Modules.pullbackPushforwardAdjunction g).counit.app N) n
+        (g.cohomologyPullback ((Scheme.Modules.pushforward g).obj N) n x) := by
+  have h := g.cohomologyMap_homEquiv_symm_cohomologyPullback
+    (𝟙 ((Scheme.Modules.pushforward g).obj N)) n x
+  rw [Adjunction.homEquiv_symm_id] at h
+  exact (h.trans (congrArg (g.lerayEdge N n) (DFunLike.congr_fun (cohomologyMap_id _ n) x))).symm
+
+/-- In degree zero, under the identifications of `H⁰` with global sections, the Leray edge map
+`H⁰(X, g_* N) ⟶ H⁰(Y, N)` is the identity of `Γ(Y, N)`. -/
+@[simp]
+theorem cohomologyZeroEquiv_lerayEdge (N : Y.Modules)
+    (x : Cohomology ((Scheme.Modules.pushforward g).obj N) 0) :
+    cohomologyZeroEquiv N (g.lerayEdge N 0 x) =
+      cohomologyZeroEquiv ((Scheme.Modules.pushforward g).obj N) x := by
+  rw [lerayEdge_apply, cohomologyZeroEquiv_cohomologyMap]
+  exact (congrArg _ (g.cohomologyZeroEquiv_cohomologyPullback _ x)).trans
+    (g.pullbackPushforwardAdjunction_counit_app_app_pullbackSections N ⊤ _)
+
+/-- The Leray edge map `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` is semilinear over global functions along
+`g^♯`. -/
+lemma lerayEdge_smul (N : Y.Modules) (n : ℕ) (r : Γ(X, ⊤))
+    (x : Cohomology ((Scheme.Modules.pushforward g).obj N) n) :
+    g.lerayEdge N n (r • x) = g.appTop r • g.lerayEdge N n x := by
+  rw [lerayEdge_apply, lerayEdge_apply, cohomologyPullback_smul, ← coe_cohomologyMapLinear,
+    _root_.map_smul]
 
 /-- **Pullback on first cohomology is injective when `M ≅ g_* N`.** If some `α : M ⟶ g_* N` is an
 isomorphism, pullback `H¹(X, M) ⟶ H¹(Y, g^* M)` along `g` is injective: followed by the transpose
@@ -113,11 +144,7 @@ theorem cohomologyPullback_one_injective {M : X.Modules} {N : Y.Modules}
   have h := congrArg
     (cohomologyMap (((Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv M N).symm α) 1) hxy
   simp only [cohomologyMap_homEquiv_symm_cohomologyPullback] at h
-  -- `α` is an isomorphism, so it induces an injective map on cohomology.
-  have hα : Function.Injective (cohomologyMap α 1) := by
-    rw [cohomologyMap_eq]
-    exact (CategoryTheory.Sheaf.H.map_bijective_of_isIso ((toSheaf X).map α) 1).injective
-  exact hα (CategoryTheory.Sheaf.H.lerayEdge_one_injective _ _ _ h)
+  exact lerayEdge_comp_cohomologyMap_one_injective α h
 
 /-- **Pullback is injective on the first cohomology of the structure sheaf when `𝒪_X ≅ g_* 𝒪_Y`.**
 If `g : Y ⟶ X` induces isomorphisms `Γ(X, U) ≅ Γ(Y, g ⁻¹ U)` on functions over every open, then

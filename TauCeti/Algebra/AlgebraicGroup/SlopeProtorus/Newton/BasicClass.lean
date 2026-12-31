@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
@@ -43,6 +44,8 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 
 * `isBasic_mk_iff`, `isBasic_mk_iff_forall_mem_centerDefiningIdeal`: the class of `b` is basic if
   and only if `ν_b` is central, or equivalently factors through the center.
+* `isBasic_mk_iff_centralizerHopfIdeal_eq_bot`: the class of `b` is basic if and only if the
+  centralizer of `ν_b` is all of `G_{Breve E}`.
 * `IsBasic.newtonHom_eq`: elements of one basic class have the same Newton morphism.
 * `isBasic_mk_one`, `isBasic_of_isCocomm`: the class of `1` is basic, and if `G` is commutative,
   then every class is basic.
@@ -108,6 +111,15 @@ theorem isBasic_mk_iff_forall_mem_centerDefiningIdeal {b : WithConv (H →ₐ[E]
       ∀ x ∈ CommHopfAlgCat.centerDefiningIdeal (.of E H), newtonHom b (1 ⊗ₜ x) = 0 :=
   isBasic_mk_iff.trans <|
     CommHopfAlgCat.isCentralPoint_iff_forall_mem_centerDefiningIdeal (K := Breve E) (H := H) _
+
+/-- The class of `b` is basic if and only if the centralizer of the Newton morphism `ν_b` is all of
+`G_{Breve E}`, that is, its ideal is zero. -/
+theorem isBasic_mk_iff_centralizerHopfIdeal_eq_bot {b : WithConv (H →ₐ[E] Breve E)} :
+    IsBasic (.mk _ b : KottwitzSet E H) ↔
+      BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H) (newtonHom b) = ⊥ :=
+  isBasic_mk_iff.trans
+    (BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint (R := Breve E)
+      (H := Breve E ⊗[E] H) _).symm
 
 /-- **For a basic class the Newton morphism is an invariant of the class**, and not only its
 conjugacy class. -/

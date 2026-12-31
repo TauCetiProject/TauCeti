@@ -35,8 +35,8 @@ local, and `T₂(k)` is semiperfect
 ## References
 
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics 131,
-  Springer, 2001, Theorem (23.6), p. 347, Examples and Remarks (24.11) (2), p. 361, and the proof of
-  Proposition (24.12), p. 362.
+  Springer, 2001, Theorem (23.6), p. 337, Examples and Remarks (24.11) (2), p. 351, and the proof of
+  Proposition (24.12), p. 352.
 -/
 
 public section

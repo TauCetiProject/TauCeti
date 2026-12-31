@@ -32,7 +32,8 @@ chart; on its target the extension has the same germ within the model range.
 The restriction of a rough form to a set `s`, extended by zero (`TauCeti.RoughForm.indicator`), has
 support in both the support of the form and the closure of `s`, and pulls back along any map to
 the restriction of the pulled back form to the preimage of `s`
-(`TauCeti.RoughForm.mpullback_indicator`).
+(`TauCeti.RoughForm.mpullback_indicator`). A form is the sum of its restrictions to the pieces of a
+finite partition (`TauCeti.RoughForm.sum_indicator_eq_self`).
 -/
 
 public section
@@ -218,6 +219,22 @@ theorem indicator_zero (s : Set X) : (0 : RoughForm I X F k).indicator s = 0 :=
 theorem indicator_add [ContinuousAdd F] (s : Set X) (ω η : RoughForm I X F k) :
     (ω + η).indicator s = ω.indicator s + η.indicator s :=
   Set.indicator_add (M := E [⋀^Fin k]→L[ℝ] F) s ω η
+
+/-- **A form is the sum of its restrictions to a finite partition.** If `X` is the union of finitely
+many pairwise disjoint sets `U i`, a rough form on `X` is the sum of its restrictions to the `U i`,
+extended by zero. -/
+theorem sum_indicator_eq_self [ContinuousAdd F] {ι : Type*} [Fintype ι] {U : ι → Set X}
+    (hU : Pairwise (Disjoint on U)) (hX : ⋃ i, U i = univ) (φ : RoughForm I X F k) :
+    ∑ i, φ.indicator (U i) = φ := by
+  -- `RoughForm.indicator` is `Set.indicator` for functions into the model fibre, to which every
+  -- tangent space fibre unfolds; Mathlib's lemma applies to such nondependent functions.
+  have h := Finset.indicator_biUnion (β := E [⋀^Fin k]→L[ℝ] F) Finset.univ U (f := φ)
+    fun _ _ _ _ hij ↦ hU hij
+  rw [show ⋃ i ∈ Finset.univ, U i = univ by simpa using hX] at h
+  simp only [indicator_def]
+  funext x
+  exact (Finset.sum_apply (M := fun _ ↦ E [⋀^Fin k]→L[ℝ] F) x _ _).trans
+    ((congrFun h x).symm.trans (congrFun (Set.indicator_univ (M := E [⋀^Fin k]→L[ℝ] F) φ) x))
 
 @[simp]
 theorem indicator_smul [ContinuousConstSMul ℝ F] (s : Set X) (c : ℝ) (ω : RoughForm I X F k) :

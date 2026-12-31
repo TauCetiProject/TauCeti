@@ -25,15 +25,14 @@ Let `φ` be a closed two-form on a compact smooth manifold `M` that represents a
 `⟨[φ ∧ σ], z⟩ = ⟨[σ], z ⌢ u⟩` for every `z ∈ H₄(M; ℤ)`
 
 (`TauCeti.closedFormHomologyPeriod_wedge_eq_closedFormHomologyPeriod_singularCapLinearMap`). On a
-closed connected oriented four-manifold `X` and `z = [X]`, where `[X] ⌢ u` is the Poincaré dual
+closed oriented four-manifold `X` and `z = [X]`, where `[X] ⌢ u` is the Poincaré dual
 `PD(u) ∈ H₂(X; ℤ)`, this is the formula
 
-`∫_X φ ∧ σ = -∫_{PD(u)} σ`
+`∫_X φ ∧ σ = ∫_{PD(u)} σ`
 
-(`TauCeti.integralTopForm_wedge_eq_neg_areaHom_secondPoincareDualEquiv`). The integral on the right
-is `TauCeti.areaHom`. Periods of two-forms are minus integrals, so `φ` represents `u` when its
-*integrals* are the values of `-u`, which accounts for the sign. For a symplectic form `σ` the right
-side is minus the symplectic area of the class `PD(u)`, a real number that need not be rational.
+(`TauCeti.integralTopForm_wedge_eq_areaHom_secondPoincareDualEquiv`). The integral on the right is
+`TauCeti.areaHom`. For a symplectic form `σ` it is the symplectic area of the class `PD(u)`, a real
+number that need not be rational.
 
 **The proof.** When `σ` also represents an integral class `v`, both sides are `⟨u ⌣ v, z⟩`, by the
 multiplicativity `TauCeti.closedFormHomologyPeriod_wedge_eq_singularCupPairing` and the adjunction
@@ -45,8 +44,8 @@ real homomorphisms `H₂(M; ℤ) → ℝ` (`TopCat.span_range_singularKronecker_
 
 * `TauCeti.closedFormHomologyPeriod_wedge_eq_closedFormHomologyPeriod_singularCapLinearMap`:
   `⟨[φ ∧ σ], z⟩ = ⟨[σ], z ⌢ u⟩`.
-* `TauCeti.integralTopForm_wedge_eq_neg_areaHom_secondPoincareDualEquiv`:
-  `∫_X φ ∧ σ = -∫_{PD(u)} σ`.
+* `TauCeti.integralTopForm_wedge_eq_areaHom_secondPoincareDualEquiv`:
+  `∫_X φ ∧ σ = ∫_{PD(u)} σ`.
 
 ## References
 
@@ -129,19 +128,19 @@ theorem closedFormHomologyPeriod_wedge_eq_closedFormHomologyPeriod_singularCapLi
       rw [hsmul, closedFormHomologyPeriod_smul, closedFormHomologyPeriod_smul,
         AddMonoidHom.smul_apply, AddMonoidHom.smul_apply, h]⟩
 
-/-- **Integration over a Poincaré dual.** Let `X` be a closed connected four-manifold oriented by
+/-- **Integration over a Poincaré dual.** Let `X` be a closed four-manifold oriented by
 `o`, and `φ` a closed two-form representing `u ∈ H²(X; ℤ)`: its period on every `y ∈ H₂(X; ℤ)` is
-`⟨u, y⟩`. Then `∫_X φ ∧ σ = -∫_{PD(u)} σ` for every closed two-form `σ`, with arbitrary real
-periods. The sign is there because periods of two-forms are minus integrals. -/
-theorem integralTopForm_wedge_eq_neg_areaHom_secondPoincareDualEquiv [ConnectedSpace M]
+`⟨u, y⟩`. Then `∫_X φ ∧ σ = ∫_{PD(u)} σ` for every closed two-form `σ`, with arbitrary real
+periods. -/
+theorem integralTopForm_wedge_eq_areaHom_secondPoincareDualEquiv
     [ChartedSpace E M] (hE : finrank ℝ E = 3 + 1) (o : Manifold.Orientation I M (Fin 4))
     (φ σ : closedForms I M 2)
     (u : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2)
     (hφ : ∀ y : ((singularChains ℤ).obj (TopCat.of M)).homology 2, closedFormHomologyPeriod φ y =
       (((TopCat.of M).singularKronecker ℤ 2 u).hom y : ℤ)) :
     integralTopForm o (RoughForm.wedge (k := 2) (l := 2) φ.val.val σ.val.val) =
-      -areaHom σ ((o.toHomologicalOrientation hE).secondPoincareDualEquiv hE rfl u) := by
-  rw [← SmoothForm.coe_wedge, areaHom_apply, neg_neg,
+      areaHom σ ((o.toHomologicalOrientation hE).secondPoincareDualEquiv hE rfl u) := by
+  rw [← SmoothForm.coe_wedge, areaHom_apply,
     HomologicalOrientation.uliftIntHomologyIso_hom_secondPoincareDualEquiv,
     HomologicalOrientation.poincareDualEquiv_apply]
   exact (closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm hE o

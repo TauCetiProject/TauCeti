@@ -21,7 +21,8 @@ For a compact space `X`, a commutative semiring `R` and an `R`-module `N`, the l
 `N`-valued functions on `X` are the base change of the `R`-valued ones:
 `N ⊗[R] LocallyConstant X R ≃ LocallyConstant X N`, by `n ⊗ f ↦ (x ↦ f x • n)`. Every locally
 constant function on a compact space factors through a finite discrete quotient of `X`, and
-for functions on a finite set this is `TensorProduct.piScalarRight`. Compactness is needed: on
+for functions on a finite set this is `TensorProduct.piScalarRight`. For an arbitrary module,
+compactness is needed: on
 `ℕ` with the discrete topology, the image of `ℚ ⊗[ℤ] LocallyConstant ℕ ℤ` consists of functions
 with bounded denominators, so it misses `n ↦ 1 / (n + 1)` in `LocallyConstant ℕ ℚ`.
 
@@ -89,7 +90,7 @@ theorem locallyConstantScalarRightHom_tmul_apply (n : N) (f : LocallyConstant X 
   simp [locallyConstantScalarRightHom, locallyConstantScalarRightHomBil]
 
 /-- On tensors pulled back from a discrete quotient `Q`, `locallyConstantScalarRightHom` is
-`TensorProduct.piScalarRightHom` for the finite index type `Q`, pulled back along `Q.proj`. -/
+`TensorProduct.piScalarRightHom` for the index type `Q`, pulled back along `Q.proj`. -/
 private theorem locallyConstantScalarRightHom_lTensor (Q : DiscreteQuotient X)
     (t : N ⊗[R] (Q → R)) :
     locallyConstantScalarRightHom R S N X ((Q.proj_isLocallyConstant.funLeft R R).lTensor N t) =
@@ -125,28 +126,33 @@ private theorem exists_eq_lTensor_funLeft_proj (t : N ⊗[R] LocallyConstant X R
 
 variable (R S N X)
 
-/-- On a compact space, `n ⊗ f ↦ (x ↦ f x • n)` is a bijection
-`N ⊗[R] LocallyConstant X R → LocallyConstant X N`. -/
-theorem locallyConstantScalarRightHom_bijective [CompactSpace X] :
+/-- Base change for locally constant functions follows from base change for the function
+module on each discrete quotient. -/
+theorem locallyConstantScalarRightHom_bijective_of_discreteQuotient
+    (hQ : ∀ Q : DiscreteQuotient X, Function.Bijective (piScalarRightHom R S N Q)) :
     Function.Bijective (locallyConstantScalarRightHom R S N X) := by
-  classical
   refine ⟨fun t₁ t₂ h ↦ ?_, fun g ↦ ?_⟩
   · obtain ⟨Q₁, t₁, rfl⟩ := exists_eq_lTensor_funLeft_proj (R := R) (N := N) t₁
     obtain ⟨Q₂, t₂, rfl⟩ := exists_eq_lTensor_funLeft_proj (R := R) (N := N) t₂
     rw [lTensor_funLeft_proj_of_le (inf_le_left : Q₁ ⊓ Q₂ ≤ Q₁),
       lTensor_funLeft_proj_of_le (inf_le_right : Q₁ ⊓ Q₂ ≤ Q₂)] at h ⊢
-    have := Fintype.ofFinite ↥(Q₁ ⊓ Q₂)
     rw [locallyConstantScalarRightHom_lTensor, locallyConstantScalarRightHom_lTensor] at h
     have h' := (Q₁ ⊓ Q₂).proj_isLocallyConstant.funLeft_injective
       (Q₁ ⊓ Q₂).proj_surjective S N h
-    rw [← piScalarRight_apply, ← piScalarRight_apply] at h'
-    rw [(piScalarRight R S N _).injective h']
-  · have := Fintype.ofFinite g.discreteQuotient
-    refine ⟨(g.discreteQuotient.proj_isLocallyConstant.funLeft R R).lTensor N
-      ((piScalarRight R S N _).symm g.lift), ?_⟩
-    rw [locallyConstantScalarRightHom_lTensor, ← piScalarRight_apply,
-      LinearEquiv.apply_symm_apply]
+    rw [(hQ (Q₁ ⊓ Q₂)).injective h']
+  · obtain ⟨t, ht⟩ := (hQ g.discreteQuotient).surjective g.lift
+    refine ⟨(g.discreteQuotient.proj_isLocallyConstant.funLeft R R).lTensor N t, ?_⟩
+    rw [locallyConstantScalarRightHom_lTensor, ht]
     exact LocallyConstant.funLeft_lift S g
+
+/-- On a compact space, `n ⊗ f ↦ (x ↦ f x • n)` is a bijection
+`N ⊗[R] LocallyConstant X R → LocallyConstant X N`. -/
+theorem locallyConstantScalarRightHom_bijective [CompactSpace X] :
+    Function.Bijective (locallyConstantScalarRightHom R S N X) := by
+  classical
+  refine locallyConstantScalarRightHom_bijective_of_discreteQuotient R S N X fun Q ↦ ?_
+  have := Fintype.ofFinite Q
+  exact (piScalarRight R S N Q).bijective
 
 /-- For a compact space `X`, `N ⊗[R] LocallyConstant X R` is canonically isomorphic to
 `LocallyConstant X N`, by `n ⊗ f ↦ (x ↦ f x • n)`. -/

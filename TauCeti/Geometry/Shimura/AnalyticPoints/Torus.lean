@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Shimura.AnalyticPoints.DoubleCosetFiber
 public import TauCeti.Geometry.Shimura.AnalyticPoints.RightTranslation
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
 
 /-!
 # Analytic points of a Shimura datum with one point
@@ -16,7 +17,8 @@ Let `(G, X)` be a pure Shimura datum whose conjugacy class `X` is a single point
 `Sh_K(G, X)` is the set of double cosets `G(ℚ)\G(𝔸_f)/K`, and it is discrete when `K` is open. This
 applies to the datum `(T, {h})` of a rational torus `T`, for which it reads
 `Sh_K(T, {h}) = T(ℚ)\T(𝔸_f)/K`. The quotient by `T(ℚ)` remains, although `T(ℚ)` acts trivially on
-the point `h`.
+the point `h`. If `G` is a torus and `K` is open, then `Sh_K(G, X)` is finite, by the finiteness of
+the class number of a torus. So `Sh_K(T, {h})` is a finite discrete space.
 
 If `G` is commutative, for example a torus, then `X` is a single point and `G(𝔸_f)` acts on
 `Sh_K(G, X)` by translations. The kernel of this action is `G(ℚ) K`. For open `K` it contains the
@@ -31,6 +33,8 @@ If the group `G` is trivial, for example if `(G, X)` is the adjoint datum of a t
   `Sh_K(G, X) ≃ G(ℚ)\G(𝔸_f)/K` when `X` has one point.
 * `TauCeti.Shimura.AnalyticPoints.discreteTopology_of_subsingleton`: the space is then discrete for
   open `K`.
+* `TauCeti.Shimura.AnalyticPoints.finite_of_torus`: if `G` is a torus, the space is finite for open
+  `K`.
 * `TauCeti.Shimura.AnalyticPoints.translationHom`: the action of `G(𝔸_f)` on `Sh_K(G, X)` for
   commutative `G`, with kernel computed in `TauCeti.Shimura.AnalyticPoints.ker_translationHom`.
 * `TauCeti.Shimura.AnalyticPoints.nonempty_unique_of_augmentation_eq_bot`: the case of the trivial
@@ -94,6 +98,31 @@ example (T : TorusCommHopfAlgCat ℚ)
     (K : Subgroup (PureDatum.ofTorus T h).FiniteAdelicPoints) :
     AnalyticPoints (PureDatum.ofTorus T h) K ≃ DoubleCosets (PureDatum.ofTorus T h) K :=
   equivDoubleCosets K
+
+/-- **The zero-dimensional Shimura varieties of a torus are finite.** If `G` is a torus and `K` is
+an open subgroup of `G(𝔸_f)`, then `Sh_K(G, X)` is finite. -/
+theorem finite_of_torus (hD : torusCommHopfAlgProperty ℚ D.G.obj)
+    {K : Subgroup D.FiniteAdelicPoints} (hK : IsOpen (K : Set D.FiniteAdelicPoints)) :
+    Finite (AnalyticPoints D K) :=
+  have := hD.isCocomm
+  have : Finite (DoubleCosets D K) :=
+    AdelicPoints.finite_doubleCosetQuotient_finiteDiagonal ℤ hD hK
+  .of_equiv _ (equivDoubleCosets K).symm
+
+/-- The Shimura variety of a torus datum is finite at every level. -/
+instance (T : TorusCommHopfAlgCat ℚ)
+    (h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
+    (K : (PureDatum.ofTorus T h).Level) :
+    Finite (AnalyticPoints (PureDatum.ofTorus T h) K.toSubgroup) :=
+  finite_of_torus T.property K.isOpen
+
+-- The analytic points of a torus datum at an open level form a finite set.
+example (T : TorusCommHopfAlgCat ℚ)
+    (h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
+    {K : Subgroup (PureDatum.ofTorus T h).FiniteAdelicPoints}
+    (hK : IsOpen (K : Set (PureDatum.ofTorus T h).FiniteAdelicPoints)) :
+    Finite (AnalyticPoints (PureDatum.ofTorus T h) K) :=
+  finite_of_torus T.property hK
 
 /-! ### Translations for a commutative group -/
 

@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.Calculus.ImplicitFunction.Parameter
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.Corners.CornerChart.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.Topology.Compactness.Compact
@@ -221,52 +222,28 @@ variable {L₀ L₁ ι₀ ι₁ F₀ F₁ : Type*} [TopologicalSpace L₀] [Topo
   [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
   {O₀ : Set L₀} {O₁ : Set L₁} {δ₀ δ₁ : ℝ} {w₀ : L₀} {w₁ : L₁}
 
-variable (ι₀ ι₁ F₀ F₁) in
-/-- The coordinates of a pair, regrouped into those of the first factor and those of the second. -/
-private noncomputable def pairEquiv :
-    ((ι₀ ⊕ ι₁ → ℝ) × (F₀ × F₁)) ≃L[ℝ] ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁) :=
-  ((ContinuousLinearEquiv.sumPiEquivProdPi ℝ ι₀ ι₁ fun _ ↦ ℝ).prodCongr (.refl ℝ (F₀ × F₁))).trans
-    (.prodProdProdComm ℝ _ _ _ _)
-
-/-- The two groups of coordinates of a pair. This unfolds the equivalences composed in
-`pairEquiv`. -/
-private theorem pairEquiv_apply (q : (ι₀ ⊕ ι₁ → ℝ) × (F₀ × F₁)) :
-    pairEquiv ι₀ ι₁ F₀ F₁ q =
-      ((fun i ↦ q.1 (Sum.inl i), q.2.1), (fun i ↦ q.1 (Sum.inr i), q.2.2)) :=
-  rfl
-
-/-- The depth coordinates of a pair at the indices of the first factor. -/
-private theorem pairEquiv_symm_apply_fst_inl (p : ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁)) (i : ι₀) :
-    ((pairEquiv ι₀ ι₁ F₀ F₁).symm p).1 (Sum.inl i) = p.1.1 i := by
-  obtain ⟨q, rfl⟩ := (pairEquiv ι₀ ι₁ F₀ F₁).surjective p
-  rw [ContinuousLinearEquiv.symm_apply_apply, pairEquiv_apply]
-
-/-- The depth coordinates of a pair at the indices of the second factor. -/
-private theorem pairEquiv_symm_apply_fst_inr (p : ((ι₀ → ℝ) × F₀) × ((ι₁ → ℝ) × F₁)) (i : ι₁) :
-    ((pairEquiv ι₀ ι₁ F₀ F₁).symm p).1 (Sum.inr i) = p.2.1 i := by
-  obtain ⟨q, rfl⟩ := (pairEquiv ι₀ ι₁ F₀ F₁).surjective p
-  rw [ContinuousLinearEquiv.symm_apply_apply, pairEquiv_apply]
-
 /-- **Coordinates of a product.** The pairs of coordinates of the two factors are coordinates of the
 product. -/
 private theorem IsCoordinates.prod {C₀ : L₀ → (ι₀ → ℝ) × F₀} {Λ₀ : (ι₀ → ℝ) × F₀ → L₀}
     {C₁ : L₁ → (ι₁ → ℝ) × F₁} {Λ₁ : (ι₁ → ℝ) × F₁ → L₁} (h₀ : IsCoordinates O₀ w₀ C₀ Λ₀)
     (h₁ : IsCoordinates O₁ w₁ C₁ Λ₁) :
-    IsCoordinates (O₀ ×ˢ O₁) (w₀, w₁) (fun p ↦ (pairEquiv ι₀ ι₁ F₀ F₁).symm (C₀ p.1, C₁ p.2))
-      fun q ↦ (Λ₀ (pairEquiv ι₀ ι₁ F₀ F₁ q).1, Λ₁ (pairEquiv ι₀ ι₁ F₀ F₁ q).2) := by
-  have hq := (pairEquiv ι₀ ι₁ F₀ F₁).continuous.tendsto' 0 0 (map_zero _)
-  have hq₀ : Tendsto (fun q ↦ (pairEquiv ι₀ ι₁ F₀ F₁ q).1) (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0)
+    IsCoordinates (O₀ ×ˢ O₁) (w₀, w₁)
+      (fun p ↦ (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm (C₀ p.1, C₁ p.2))
+      fun q ↦ (Λ₀ (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁ q).1,
+        Λ₁ (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁ q).2) := by
+  have hq := (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).continuous.tendsto' 0 0 (map_zero _)
+  have hq₀ : Tendsto (fun q ↦ (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁ q).1) (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0)
       (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0) :=
     ((continuous_fst.tendsto _).comp hq).inf
       (tendsto_principal_principal.2 fun q hq i ↦ by
-        simpa only [comp_apply, pairEquiv_apply] using hq (Sum.inl i))
-  have hq₁ : Tendsto (fun q ↦ (pairEquiv ι₀ ι₁ F₀ F₁ q).2) (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0)
+        simpa only [comp_apply, cornerCoordProdEquiv_apply] using hq (Sum.inl i))
+  have hq₁ : Tendsto (fun q ↦ (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁ q).2) (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0)
       (𝓝[{s | ∀ i, 0 ≤ s.1 i}] 0) :=
     ((continuous_snd.tendsto _).comp hq).inf
       (tendsto_principal_principal.2 fun q hq i ↦ by
-        simpa only [comp_apply, pairEquiv_apply] using hq (Sum.inr i))
+        simpa only [comp_apply, cornerCoordProdEquiv_apply] using hq (Sum.inr i))
   refine ⟨prod_mem_nhds h₀.mem_nhds h₁.mem_nhds, fun U hU ↦ ?_,
-      (pairEquiv ι₀ ι₁ F₀ F₁).symm.continuous.comp_continuousOn
+      (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm.continuous.comp_continuousOn
         ((h₀.continuousOn.comp continuousOn_fst mapsTo_fst_prod).prodMk
           (h₁.continuousOn.comp continuousOn_snd mapsTo_snd_prod)), fun p hp p' hp' heq ↦ ?_, ?_,
       fun p hp i ↦ ?_, (h₀.tendsto.comp hq₀).prodMk_nhds (h₁.tendsto.comp hq₁), ?_⟩
@@ -274,13 +251,13 @@ private theorem IsCoordinates.prod {C₀ : L₀ → (ι₀ → ℝ) × F₀} {Λ
     obtain ⟨K₀, hK₀, hKc₀, hKU₀⟩ := h₀.exists_isCompact _ hU₀
     obtain ⟨K₁, hK₁, hKc₁, hKU₁⟩ := h₁.exists_isCompact _ hU₁
     exact ⟨_, prod_mem_nhds hK₀ hK₁, hKc₀.prod hKc₁, (prod_mono hKU₀ hKU₁).trans hU⟩
-  · obtain ⟨heq₀, heq₁⟩ := Prod.ext_iff.1 ((pairEquiv ι₀ ι₁ F₀ F₁).symm.injective heq)
+  · obtain ⟨heq₀, heq₁⟩ := Prod.ext_iff.1 ((cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm.injective heq)
     exact Prod.ext (h₀.injOn hp.1 hp'.1 heq₀) (h₁.injOn hp.2 hp'.2 heq₁)
   · simp only [h₀.apply_self, h₁.apply_self]
-    exact map_zero (pairEquiv ι₀ ι₁ F₀ F₁).symm
+    exact map_zero (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).symm
   · cases i with
-    | inl i => simpa only [pairEquiv_symm_apply_fst_inl] using h₀.nonneg _ hp.1 i
-    | inr i => simpa only [pairEquiv_symm_apply_fst_inr] using h₁.nonneg _ hp.2 i
+    | inl i => simpa only [cornerCoordProdEquiv_symm_apply, Sum.elim_inl] using h₀.nonneg _ hp.1 i
+    | inr i => simpa only [cornerCoordProdEquiv_symm_apply, Sum.elim_inr] using h₁.nonneg _ hp.2 i
   · filter_upwards [hq₀.eventually h₀.eventually, hq₁.eventually h₁.eventually] with q hq₀ hq₁
     exact ⟨⟨hq₀.1, hq₁.1⟩,
       by rw [hq₀.2, hq₁.2, Prod.mk.eta, ContinuousLinearEquiv.symm_apply_apply]⟩
@@ -300,11 +277,11 @@ private theorem contDiffAt_and_surjective_fderiv [IsManifold I 1 B] {b : B}
       LinearMap.range (((mfderiv 𝓘(ℝ, (ι₁ → ℝ) × F₁) I G₁ 0).toLinearMap :
         (ι₁ → ℝ) × F₁ →ₗ[ℝ] E).comp (.inr ℝ (ι₁ → ℝ) F₁)) = ⊤) :
     ContDiffAt ℝ 1 (fun q : (ι₀ ⊕ ι₁ → ℝ) × (F₀ × F₁) ↦
-      extChartAt I b (G₀ (pairEquiv ι₀ ι₁ F₀ F₁ q).1) -
-        extChartAt I b (G₁ (pairEquiv ι₀ ι₁ F₀ F₁ q).2)) 0 ∧
+      extChartAt I b (G₀ (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁ q).1) -
+        extChartAt I b (G₁ (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁ q).2)) 0 ∧
     Surjective fun v : F₀ × F₁ ↦ fderiv ℝ (fun q : (ι₀ ⊕ ι₁ → ℝ) × (F₀ × F₁) ↦
-      extChartAt I b (G₀ (pairEquiv ι₀ ι₁ F₀ F₁ q).1) -
-        extChartAt I b (G₁ (pairEquiv ι₀ ι₁ F₀ F₁ q).2)) 0 (0, v) := by
+      extChartAt I b (G₀ (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁ q).1) -
+        extChartAt I b (G₁ (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁ q).2)) 0 (0, v) := by
   have hs₀ : G₀ 0 ∈ (extChartAt I b).source := hb₀ ▸ mem_extChartAt_source _
   have hs₁ : G₁ 0 ∈ (extChartAt I b).source := hb₁ ▸ mem_extChartAt_source _
   have h₀ := hG₀.contDiffAt_extChartAt_comp hs₀
@@ -313,12 +290,14 @@ private theorem contDiffAt_and_surjective_fderiv [IsManifold I 1 B] {b : B}
   have hd₁ := hG₁.continuousAt.fderiv_extChartAt_comp_apply hs₁
   rw [hb₀] at hd₀
   rw [hb₁] at hd₁
-  let A₀ := (ContinuousLinearMap.fst ℝ _ _).comp (pairEquiv ι₀ ι₁ F₀ F₁).toContinuousLinearMap
-  let A₁ := (ContinuousLinearMap.snd ℝ _ _).comp (pairEquiv ι₀ ι₁ F₀ F₁).toContinuousLinearMap
+  let A₀ := (ContinuousLinearMap.fst ℝ _ _).comp
+    (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).toContinuousLinearMap
+  let A₁ := (ContinuousLinearMap.snd ℝ _ _).comp
+    (cornerCoordProdEquiv ι₀ ι₁ F₀ F₁).toContinuousLinearMap
   have hA₀ (v₀ : F₀) (v₁ : F₁) : A₀ (0, v₀, v₁) = (0, v₀) :=
-    congrArg Prod.fst (pairEquiv_apply (0, v₀, v₁))
+    congrArg Prod.fst (cornerCoordProdEquiv_apply (0, v₀, v₁))
   have hA₁ (v₀ : F₀) (v₁ : F₁) : A₁ (0, v₀, v₁) = (0, v₁) :=
-    congrArg Prod.snd (pairEquiv_apply (0, v₀, v₁))
+    congrArg Prod.snd (cornerCoordProdEquiv_apply (0, v₀, v₁))
   have hf₀ : A₀ 0 = 0 := A₀.map_zero
   have hf₁ : A₁ 0 = 0 := A₁.map_zero
   have hc₀ : ContDiffAt ℝ 1 (fun v ↦ extChartAt I b (G₀ v)) (A₀ 0) := by
@@ -387,10 +366,12 @@ theorem IsCornerChartAt.exists_homeomorph_cornerBall_fiberProduct [FiniteDimensi
       simp only [map_zero, Prod.fst_zero, Prod.snd_zero, h₀.extension_zero, h₁.extension_zero, hw,
         sub_self])) rfl)) hΨ1
   refine ⟨O, δ, χ, hO, hwO, hδ, fun p ↦ ⟨(hχ p).1.1, (hχ p).1.2, fun i ↦ ?_, fun i ↦ ?_⟩⟩
-  · exact (congrFun (hχ p).2 _).trans ((pairEquiv_symm_apply_fst_inl _ i).trans
-      (congrFun (congrArg Prod.fst (hχ₀ ⟨_, (hχ p).1.1⟩)) i))
-  · exact (congrFun (hχ p).2 _).trans ((pairEquiv_symm_apply_fst_inr _ i).trans
-      (congrFun (congrArg Prod.fst (hχ₁ ⟨_, (hχ p).1.2⟩)) i))
+  · exact (congrFun (hχ p).2 _).trans
+      ((congrFun (congrArg Prod.fst (cornerCoordProdEquiv_symm_apply _)) (.inl i)).trans
+        (congrFun (congrArg Prod.fst (hχ₀ ⟨_, (hχ p).1.1⟩)) i))
+  · exact (congrFun (hχ p).2 _).trans
+      ((congrFun (congrArg Prod.fst (cornerCoordProdEquiv_symm_apply _)) (.inr i)).trans
+        (congrFun (congrArg Prod.fst (hχ₁ ⟨_, (hχ p).1.2⟩)) i))
 
 end FiberProduct
 

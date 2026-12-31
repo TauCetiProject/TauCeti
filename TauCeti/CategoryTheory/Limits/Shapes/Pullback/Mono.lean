@@ -12,10 +12,13 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Mono
 # Pullback squares and postcomposition with a monomorphism
 
 A pullback square `IsPullback fst snd f g` stays a pullback square after postcomposing the cospan
-`f`, `g` with a monomorphism `i` (`CategoryTheory.IsPullback.comp_mono`). This is the
-`IsPullback` form of Mathlib's `CategoryTheory.Limits.PullbackCone.isLimitOfCompMono`. In
-particular any `f` is the base change of `f ≫ i` along a monomorphism `i`, with the identity as
-the other projection (`CategoryTheory.IsPullback.of_id_snd_comp_mono`).
+`f`, `g` with a monomorphism `i` (`CategoryTheory.IsPullback.comp_mono`), and conversely a square
+that is a pullback after postcomposition with `i` was one before
+(`CategoryTheory.IsPullback.of_comp_mono`). These are the `IsPullback` forms of Mathlib's
+`CategoryTheory.Limits.PullbackCone.isLimitOfCompMono` and
+`CategoryTheory.Limits.PullbackCone.isLimitOfFactors`. In particular any `f` is the base change of
+`f ≫ i` along a monomorphism `i`, with the identity as the other projection
+(`CategoryTheory.IsPullback.of_id_snd_comp_mono`).
 -/
 
 public section
@@ -31,6 +34,11 @@ variable {C : Type*} [Category* C] {P X Y Z W : C} {fst : P ⟶ X} {snd : P ⟶ 
 theorem comp_mono (h : IsPullback fst snd f g) (i : Z ⟶ W) [Mono i] :
     IsPullback fst snd (f ≫ i) (g ≫ i) :=
   .of_isLimit' ⟨by rw [h.w_assoc]⟩ (PullbackCone.isLimitOfCompMono f g i _ h.isLimit)
+
+/-- A pullback of `f ≫ i` and `g ≫ i` for a monomorphism `i` is also a pullback of `f` and `g`. -/
+theorem of_comp_mono (i : Z ⟶ W) [Mono i] (h : IsPullback fst snd (f ≫ i) (g ≫ i)) :
+    IsPullback fst snd f g :=
+  .of_isLimit (PullbackCone.isLimitOfFactors _ _ i f g rfl rfl _ h.isLimit)
 
 /-- For a monomorphism `i`, any `f` is the base change of `f ≫ i` along `i`, with the identity
 as the other projection. -/

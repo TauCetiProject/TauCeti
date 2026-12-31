@@ -58,7 +58,9 @@ through the orbit `x` on the neck `R - 1 ≤ s ≤ R + 1` and is the translate `
   of height greater than `R + 1` it is `y ↦ v(y - (2R, 0))` in `φ`
   (`TauCeti.Floer.PSSPlane.preglueEnd_comp_realChart_eventuallyEq`).
 * **It is smooth.** For `R ≥ 1` the pre-glued plane of `Cⁿ` data is `Cⁿ` on the whole plane, at
-  the pole included (`TauCeti.Floer.PSSPlane.contDiff_preglueEnd`).
+  the pole included (`TauCeti.Floer.PSSPlane.contDiff_preglueEnd`). For `R > 1` it is `Cⁿ` in the
+  gluing parameter and the point together
+  (`TauCeti.Floer.PSSPlane.contDiffOn_uncurry_preglueEnd`).
 * **The pre-gluing error is exponentially small.** If `U` converges to `x` in `C¹` at an
   exponential rate `κ` and solves the cylindrical Floer equation beyond a height `T`, and `v`
   converges to `x` at the same rate at `-∞` and solves the Floer equation, then for every large
@@ -160,6 +162,13 @@ theorem preglueEnd_of_le_two_mul {T₀ : ℝ} (hT₀ : 0 ≤ T₀)
   rw [preglueEnd_eq_preglueEndChart]
   exact preglueEndChart_of_le_two_mul isEndChart_realChart_positive hT₀ hux hvx hR h
 
+/-- **On the unit disc the pre-glued plane is `u`.** For `R ≥ 1` the pre-glued plane is `u` at
+every point of the closed unit disc, whose height `log ‖w‖ / 2π` is at most `0`. -/
+theorem preglueEnd_of_norm_le_one (hR : 1 ≤ R) (hz : ‖Complex.equivRealProdCLM.symm z‖ ≤ 1) :
+    preglueEnd x u v R z = u z :=
+  preglueEnd_of_le ((re_endCoord_positive_le_of_norm_le le_rfl (by simpa using hz)).trans
+    (by linarith))
+
 /-- **Near the pole the pre-glued plane is `u`.** For `R ≥ 1` the pre-glued plane agrees with `u`
 near the pole `0`, since the height `log ‖w‖ / 2π` is at most `0` on the unit disc; so it satisfies
 whatever incidence condition `u` satisfies at the pole. -/
@@ -167,11 +176,7 @@ theorem preglueEnd_eventuallyEq_nhds_zero (hR : 1 ≤ R) : preglueEnd x u v R =�
   have hc : ContinuousAt (fun w : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm w‖) 0 := by fun_prop
   have h₁ : ‖Complex.equivRealProdCLM.symm (0 : ℝ × ℝ)‖ < 1 := by simp
   filter_upwards [hc.eventually_lt continuousAt_const h₁] with w hw
-  refine preglueEnd_of_le ?_
-  rw [re_endCoord, endSign_positive]
-  have := mul_nonpos_of_nonneg_of_nonpos (by positivity : (0 : ℝ) ≤ 1 / (2 * π))
-    (Real.log_nonpos (norm_nonneg (Complex.equivRealProdCLM.symm w)) hw.le)
-  linarith
+  exact preglueEnd_of_norm_le_one hR hw.le
 
 /-- Near a point of height less than `R - 1` in the end lift, the pre-glued plane agrees with `u`.
 At the pole `0`, whose height is `0`, this needs `R > 1`. -/
@@ -258,6 +263,33 @@ theorem contDiff_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Period
   obtain ⟨y, rfl⟩ : ∃ y, realChart positive.cylindricalEndLift y = z :=
     ⟨_, realChart_positive_endCoord hz⟩
   exact contDiffAt_preglueEndChart isEndChart_realChart_positive
+    (contDiff_realChart positive.contDiff_cylindricalEndLift).contDiffAt
+    (det_fderiv_realChart_cylindricalEndLift_pos positive y).ne' hx hxper
+    (hu.comp (contDiff_realChart positive.contDiff_cylindricalEndLift)).contDiffAt hv.contDiffAt
+    hvper hR
+
+/-- **The pre-glued plane is smooth in the gluing parameter and the point together.** If `u` is `Cⁿ`
+on the plane, and the loop `x` and the map `v` are `Cⁿ` and of period one in `t`, then
+`(R, z) ↦ preglueEnd x u v R z` is `Cⁿ` on `(1, ∞) × ℂ`. -/
+theorem contDiffOn_uncurry_preglueEnd {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Periodic x 1)
+    (hu : ContDiff ℝ n u) (hv : ContDiff ℝ n v) (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1) :
+    ContDiffOn ℝ n (uncurry (preglueEnd x u v)) (Ioi 1 ×ˢ univ) := by
+  rintro ⟨R, z⟩ ⟨hR, -⟩
+  refine ContDiffAt.contDiffWithinAt ?_
+  by_cases hz : Complex.equivRealProdCLM.symm z = 0
+  · -- Near the pole every pre-glued plane with parameter greater than `1` is `u`.
+    obtain rfl : z = 0 := by simpa using hz
+    have hc : ContinuousAt (fun q : ℝ × (ℝ × ℝ) ↦ ‖Complex.equivRealProdCLM.symm q.2‖) (R, 0) := by
+      fun_prop
+    refine (hu.comp contDiff_snd).contDiffAt.congr_of_eventuallyEq ?_
+    filter_upwards [continuousAt_fst.eventually_const_lt (show 1 < R from hR),
+      hc.eventually_lt continuousAt_const (by simp : _ < (1 : ℝ))] with q hq₁ hq₂
+    exact preglueEnd_of_norm_le_one hq₁.le hq₂.le
+  -- Away from the pole, every point is the image under the end lift of its end coordinates.
+  obtain ⟨y, rfl⟩ : ∃ y, realChart positive.cylindricalEndLift y = z :=
+    ⟨_, realChart_positive_endCoord hz⟩
+  rw [show preglueEnd x u v = _ from funext fun R ↦ preglueEnd_eq_preglueEndChart x u v R]
+  exact contDiffAt_uncurry_preglueEndChart isEndChart_realChart_positive
     (contDiff_realChart positive.contDiff_cylindricalEndLift).contDiffAt
     (det_fderiv_realChart_cylindricalEndLift_pos positive y).ne' hx hxper
     (hu.comp (contDiff_realChart positive.contDiff_cylindricalEndLift)).contDiffAt hv.contDiffAt

@@ -31,6 +31,8 @@ allowed, so the result applies both to embeddings and to possibly singular proje
   for a real Gaussian measure.
 * `TauCeti.Probability.gaussianReal_map_linear_combination`: orthogonal combinations of two
   independent standard Gaussians remain standard Gaussian.
+* `TauCeti.Probability.map_toLp_pi_gaussianReal_zero`: the product of centred real Gaussians of
+  variance `v`, seen on Euclidean space, is the standard Gaussian scaled by `√v`.
 * `TauCeti.Probability.map_affine_multivariateGaussian`: the affine pushforward formula for a
   multivariate
   Gaussian measure.
@@ -127,6 +129,15 @@ theorem pi_gaussianReal_zero_eq_map_smul {ι : Type*} [Fintype ι] (v : ℝ≥0)
     ext _; rw [gaussianReal_map_const_mul]; simp [Real.sq_sqrt v.coe_nonneg]
   rw [hscale, ← Measure.pi_map_pi fun _ ↦ by fun_prop]
   rfl
+
+/-- The product of centred Gaussian laws of variance `v`, seen on Euclidean space, is the image of
+the standard Gaussian under scaling by `√v`. The formula includes `v = 0`. -/
+theorem map_toLp_pi_gaussianReal_zero {ι : Type*} [Fintype ι] (v : ℝ≥0) :
+    (Measure.pi fun _ : ι ↦ gaussianReal 0 v).map (WithLp.toLp 2) =
+      (stdGaussian (EuclideanSpace ℝ ι)).map (fun z ↦ √(v : ℝ) • z) := by
+  rw [pi_gaussianReal_zero_eq_map_smul, ← map_pi_eq_stdGaussian,
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  simp only [Function.comp_def, WithLp.toLp_smul]
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
 

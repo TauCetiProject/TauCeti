@@ -342,4 +342,10 @@ instance : (CyclicObject.toConnesCyclicObject C).IsEquivalence :=
 
 end ConnesCyclicObject
 
+/-- Colimits of cyclic objects are computed on the underlying simplicial objects. -/
+instance {J : Type*} [Category* J] [Limits.HasColimitsOfShape J C] :
+    Limits.PreservesColimitsOfShape J (CyclicObject.forget C) :=
+  Limits.preservesColimitsOfShape_of_natIso
+    (CyclicObject.toConnesCyclicObjectCompToSimplicialIso C)
+
 end TauCeti

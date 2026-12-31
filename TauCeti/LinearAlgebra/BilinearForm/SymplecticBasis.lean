@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.BilinearForm.Modular
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Dimension.Basis
@@ -40,7 +41,8 @@ complement of `span {e, f}` has dimension two less, carries a nondegenerate rest
 and is spanned by its intersections with the `W j`, because the projection
 `u ↦ u - B f u • e + B e u • f` onto it preserves homogeneity. Adjoining `e` and `f` to a
 homogeneous symplectic basis of the complement gives one of `V`. The facts about a single
-hyperbolic pair `e, f` hold over any commutative ring and are stated at that level.
+hyperbolic pair `e, f`, and more generally about a family with Gram matrix `Matrix.J`, hold over
+any commutative ring and are stated at that level.
 
 ## Main declarations
 
@@ -49,6 +51,11 @@ hyperbolic pair `e, f` hold over any commutative ring and are stated at that lev
   hyperbolic pair already spans the plane.
 * `LinearMap.BilinForm.IsAlt.restrict_nondegenerate_orthogonal_span_pair`: a nondegenerate
   alternating form stays nondegenerate on the orthogonal complement of a hyperbolic pair.
+* `LinearMap.BilinForm.isCompl_span_range_orthogonal_of_apply_eq_J`: over any commutative ring, a
+  family with Gram matrix `Matrix.J` spans a submodule complementary to its orthogonal complement.
+* `LinearMap.BilinForm.IsRefl.exists_basis_toMatrix_eq_J_of_basis_orthogonal_span_range`: for a
+  reflexive form, adjoining such a family to a symplectic basis of the orthogonal complement of
+  its span gives a symplectic basis, over any commutative ring.
 * `LinearMap.BilinForm.IsAlt.exists_basis_apply_eq_J_of_basis_orthogonal_span_pair`: adjoining a
   hyperbolic pair to a symplectic basis of the orthogonal complement of its span gives a
   symplectic basis.
@@ -176,22 +183,6 @@ private theorem IsAlt.iSup_comap_orthogonal_span_pair_eq_top {ι : Type*} {W : �
   have hz : (⟨p z, hpZ z⟩ : Z) = z := Subtype.ext (by simp [hpu, hez, hfz])
   exact hz ▸ hp z
 
-/-- The Gram matrix of the family obtained by adjoining a hyperbolic pair `e, f` to a symplectic
-family `c` orthogonal to both is again the standard symplectic matrix. -/
-private theorem IsAlt.apply_cons_cons_eq_J {m : ℕ}
-    {c : Fin m ⊕ Fin m → M} (hc : ∀ x y, B (c x) (c y) = Matrix.J (Fin m) R x y)
-    (hec : ∀ x, B e (c x) = 0) (hfc : ∀ x, B f (c x) = 0) (x y : Fin (m + 1) ⊕ Fin (m + 1)) :
-    B (Sum.elim (Fin.cons e fun a => c (Sum.inl a)) (Fin.cons f fun a => c (Sum.inr a)) x)
-        (Sum.elim (Fin.cons e fun a => c (Sum.inl a)) (Fin.cons f fun a => c (Sum.inr a)) y) =
-      Matrix.J (Fin (m + 1)) R x y := by
-  have hef : B e f = -1 := hB.apply_eq_neg_one_of_apply_eq_one hfe
-  have hce : ∀ x, B (c x) e = 0 := fun x => by rw [← hB.neg_eq, hec, neg_zero]
-  have hcf : ∀ x, B (c x) f = 0 := fun x => by rw [← hB.neg_eq, hfc, neg_zero]
-  rcases x with x | x <;> rcases y with y | y <;>
-    induction x using Fin.cases <;> induction y using Fin.cases <;>
-    simp [Matrix.J, Matrix.fromBlocks, hfe, hef, hB.self_eq_zero, hc, hec, hfc, hce, hcf,
-      Matrix.one_apply, Fin.succ_inj, Fin.succ_ne_zero, fun a : Fin m => (Fin.succ_ne_zero a).symm]
-
 end CommRing
 
 section Determinant
@@ -272,6 +263,92 @@ theorem basis_det_eq_one_of_toMatrix_eq_J {l : Type*} [Fintype l] [DecidableEq l
 
 end Determinant
 
+section SymplecticFamily
+
+/-! ### Symplectic families
+
+A family `v` indexed by `κ ⊕ κ` whose Gram matrix is `Matrix.J` spans a submodule on which `B` is
+the standard symplectic form. Over any commutative ring this submodule splits off orthogonally,
+and adjoining `v` to a symplectic basis of its orthogonal complement gives a symplectic basis of
+the whole module. -/
+
+open Matrix
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
+  {κ : Type*} [DecidableEq κ] {v : κ ⊕ κ → M}
+
+/-- **A symplectic family splits off orthogonally.** If the Gram matrix of a family `v` is the
+standard symplectic matrix `Matrix.J`, then the span of `v` and its orthogonal complement are
+complementary. No hypothesis on `B` is needed: the span carries the perfect pairing `J`. For a
+single hyperbolic pair this is `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal`. -/
+theorem isCompl_span_range_orthogonal_of_apply_eq_J [Finite κ] (B : BilinForm R M)
+    (hv : ∀ x y, B (v x) (v y) = Matrix.J κ R x y) :
+    IsCompl (span R (Set.range v)) (B.orthogonal (span R (Set.range v))) := by
+  have := Fintype.ofFinite κ
+  -- The span of `v` is unimodular, since `J` has unit determinant, so it splits off.
+  exact (isModular_restrict_span_range (one_mem _) (fun x y => by rw [one_mul, hv])
+    (Matrix.isUnit_det_J κ R)).isCompl_orthogonal (one_mem _) fun _ _ => one_dvd _
+
+/-- **Adjoining a symplectic family to a symplectic basis of its orthogonal complement gives a
+symplectic basis.** Let `B` be reflexive. If the Gram matrix of `v` is `Matrix.J` and `c` is a
+basis of the orthogonal complement of the span of `v` with Gram matrix `Matrix.J`, then the
+vectors of `v` and of `c`, with those of `v` placed at the positions `inl (inl a)` and
+`inr (inl a)`, form a basis in which the matrix of `B` is `Matrix.J`. -/
+theorem IsRefl.exists_basis_toMatrix_eq_J_of_basis_orthogonal_span_range [Fintype κ]
+    (hB : B.IsRefl) (hv : ∀ x y, B (v x) (v y) = Matrix.J κ R x y) {ι : Type*} [Fintype ι]
+    [DecidableEq ι]
+    (c : Basis (ι ⊕ ι) R (B.orthogonal (span R (Set.range v))))
+    (hc : ∀ x y, B (c x) (c y) = Matrix.J ι R x y) :
+    ∃ b : Basis ((κ ⊕ ι) ⊕ (κ ⊕ ι)) R M, BilinForm.toMatrix b B = Matrix.J (κ ⊕ ι) R ∧
+      ⇑b = Sum.elim (Sum.elim (fun a => v (.inl a)) fun i => c (.inl i))
+        (Sum.elim (fun a => v (.inr a)) fun i => c (.inr i)) := by
+  set d : (κ ⊕ ι) ⊕ (κ ⊕ ι) → M := Sum.elim (Sum.elim (fun a => v (.inl a)) fun i => c (.inl i))
+    (Sum.elim (fun a => v (.inr a)) fun i => c (.inr i)) with hd
+  have hvc (x y) : B (v x) (c y) = 0 := mem_orthogonal_span_range_iff.1 (c y).property x
+  have hcv (x y) : B (c y) (v x) = 0 := hB _ _ (hvc x y)
+  have hdd (x y) : B (d x) (d y) = Matrix.J (κ ⊕ ι) R x y := by
+    rcases x with (x | x) | (x | x) <;> rcases y with (y | y) | (y | y) <;>
+      simp [hd, hv, hc, hvc, hcv, Matrix.J, Matrix.one_apply]
+  -- Combine a basis of the span of `v` with `c` along the splitting `span v ⊕ (span v)ᗮ`.
+  set b := (((Basis.span (B.linearIndependent_of_apply_eq_J hv)).prod c).map
+    (prodEquivOfIsCompl _ _ (B.isCompl_span_range_orthogonal_of_apply_eq_J hv))).reindex
+      (Equiv.sumSumSumComm κ κ ι ι)
+  have hb : ⇑b = d := by
+    ext ((x | x) | (x | x)) <;> simp [b, hd, Basis.span_apply, Equiv.sumSumSumComm]
+  refine ⟨b, Matrix.ext fun x y => ?_, hb⟩
+  rw [toMatrix_apply, hb, hdd]
+
+/-- **Adjoining a hyperbolic pair to a symplectic basis of the orthogonal complement of its span
+gives a symplectic basis.** The new basis puts `e` and `f` in the positions `inl 0` and `inr 0`
+and shifts the given basis of the complement to the successor positions. This is the case of a
+family indexed by `Unit ⊕ Unit` of
+`LinearMap.BilinForm.IsRefl.exists_basis_toMatrix_eq_J_of_basis_orthogonal_span_range`. -/
+theorem IsAlt.exists_basis_apply_eq_J_of_basis_orthogonal_span_pair (hB : B.IsAlt) {e f : M}
+    (hfe : B f e = 1) {m : ℕ} (c : Basis (Fin m ⊕ Fin m) R (B.orthogonal (span R {e, f})))
+    (hc : ∀ x y, B (c x) (c y) = Matrix.J (Fin m) R x y) :
+    ∃ b : Basis (Fin (m + 1) ⊕ Fin (m + 1)) R M,
+      (∀ x y, B (b x) (b y) = Matrix.J (Fin (m + 1)) R x y) ∧
+        ⇑b = Sum.elim (Fin.cons e fun a => c (Sum.inl a)) (Fin.cons f fun a => c (Sum.inr a)) := by
+  -- The pair is the symplectic family `w` indexed by `Unit ⊕ Unit`.
+  set w : Unit ⊕ Unit → M := Sum.elim (fun _ => e) fun _ => f
+  have hw (x y) : B (w x) (w y) = Matrix.J Unit R x y := by
+    rcases x with _ | _ <;> rcases y with _ | _ <;>
+      simp [w, Matrix.J, hB.self_eq_zero, hfe, hB.apply_eq_neg_one_of_apply_eq_one hfe]
+  have hspan : span R (Set.range w) = span R {e, f} := by
+    rw [Set.Sum.elim_range, Set.range_const, Set.range_const, Set.singleton_union]
+  obtain ⟨b, hb, hbd⟩ := hB.isRefl.exists_basis_toMatrix_eq_J_of_basis_orthogonal_span_range hw
+    (c.map (LinearEquiv.ofEq _ _ (by rw [hspan])))
+    (fun x y => by simp only [Basis.map_apply, LinearEquiv.coe_ofEq_apply, hc])
+  -- Reindex along `Unit ⊕ Fin m ≃ Fin (m + 1)`, sending `inl ()` to `0` and `inr a` to `a.succ`.
+  set σ : Unit ⊕ Fin m ≃ Fin (m + 1) :=
+    ((Equiv.sumComm _ _).trans (Equiv.optionEquivSumPUnit (Fin m)).symm).trans
+      (finSuccEquiv m).symm
+  refine ⟨b.reindex (σ.sumCongr σ), fun x y => ?_, ?_⟩
+  · rw [← toMatrix_apply, toMatrix_reindex, hb, Matrix.reindex_sumCongr_J]
+  · ext (x | x) <;> induction x using Fin.cases <;> simp [hbd, σ, w]
+
+end SymplecticFamily
+
 section FinrankTwo
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
@@ -308,46 +385,6 @@ end FinrankTwo
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 variable {B : BilinForm K V} (hB : B.IsAlt) (hnd : B.Nondegenerate)
 include hB hnd
-
-section HyperbolicPair
-
-variable {e f : V} (hfe : B f e = 1)
-include hfe
-
-omit hnd [FiniteDimensional K V] in
-/-- **Adjoining a hyperbolic pair to a symplectic basis of the orthogonal complement of its span
-gives a symplectic basis.** The new basis puts `e` and `f` in the positions `inl 0` and `inr 0`
-and shifts the given basis of the complement to the successor positions. -/
-theorem IsAlt.exists_basis_apply_eq_J_of_basis_orthogonal_span_pair {m : ℕ}
-    (c : Basis (Fin m ⊕ Fin m) K (B.orthogonal (span K {e, f})))
-    (hc : ∀ x y, B (c x) (c y) = Matrix.J (Fin m) K x y) :
-    ∃ b : Basis (Fin (m + 1) ⊕ Fin (m + 1)) K V,
-      (∀ x y, B (b x) (b y) = Matrix.J (Fin (m + 1)) K x y) ∧
-        ⇑b = Sum.elim (Fin.cons e fun a => c (Sum.inl a)) (Fin.cons f fun a => c (Sum.inr a)) := by
-  -- The ambient space is the sum of the plane spanned by `e, f` and its orthogonal complement.
-  have : FiniteDimensional K (span K {e, f}) := FiniteDimensional.span_of_finite K (Set.toFinite _)
-  have : FiniteDimensional K (B.orthogonal (span K {e, f})) := Module.Finite.of_basis c
-  have : FiniteDimensional K V :=
-    Module.Finite.equiv (Submodule.prodEquivOfIsCompl _ _ (hB.isCompl_span_pair_orthogonal hfe))
-  have hecf : ∀ x, B e (c x) = 0 ∧ B f (c x) = 0 := fun x => by
-    simpa [orthogonal] using (c x).property
-  have hec : ∀ x, B e (c x) = 0 := fun x => (hecf x).1
-  have hfc : ∀ x, B f (c x) = 0 := fun x => (hecf x).2
-  let d : Fin (m + 1) ⊕ Fin (m + 1) → V :=
-    Sum.elim (Fin.cons e fun a => c (Sum.inl a)) (Fin.cons f fun a => c (Sum.inr a))
-  have hd : ∀ x y, B (d x) (d y) = Matrix.J (Fin (m + 1)) K x y :=
-    hB.apply_cons_cons_eq_J hfe hc hec hfc
-  have hli : LinearIndependent K d := B.linearIndependent_of_apply_eq_J hd
-  have hcard : Fintype.card (Fin (m + 1) ⊕ Fin (m + 1)) = finrank K V := by
-    rw [← hB.finrank_orthogonal_span_pair_add_two
-        (hB.isUnit_apply_of_apply_eq_one hfe).ne_zero, finrank_eq_card_basis c]
-    simp only [Fintype.card_sum, Fintype.card_fin]
-    omega
-  exact ⟨basisOfLinearIndependentOfCardEqFinrank hli hcard,
-    by simpa [coe_basisOfLinearIndependentOfCardEqFinrank] using hd,
-    coe_basisOfLinearIndependentOfCardEqFinrank hli hcard⟩
-
-end HyperbolicPair
 
 omit [AddCommGroup V] [Module K V] [FiniteDimensional K V] hB hnd in
 /-- The induction behind `IsAlt.exists_basis_toMatrix_eq_J_of_iSup_eq_top`, stated for every

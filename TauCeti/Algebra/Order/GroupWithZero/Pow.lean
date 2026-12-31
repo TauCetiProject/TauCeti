@@ -40,6 +40,8 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
 
 * `TauCeti.pow_le_pow_iff_of_mul_eq`: `x ^ m ≤ y ^ n ↔ x ^ m' ≤ y ^ n'` when the exponent pairs
   `(m, n)` and `(m', n')` are proportional.
+* `TauCeti.mul_lt_pow_of_pow_le`: if `a < 1`, `w < p` and `0 < a ^ w`, then
+  `m ^ p ≤ (a ^ w) ^ (p - 1)` implies `a * m < a ^ w`.
 * `TauCeti.exists_forall_pow_le_pow_and_forall_lt_pow_lt_pow`: in a finite linearly ordered family
   of nonnegative `c i` with weights `d i ≠ 0`, there is a first index at which `c i ^ (1 / d i)` is
   largest.
@@ -50,10 +52,15 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
 * `TauCeti.mul_mul_pow_le_sq_mul_pow`: `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n` when `a ≤ r ^ n` and
   `0 ≤ r * b`.
 * `TauCeti.le_one_sup_of_pow_le_pow_mul`: if `n < m` and `x ^ m ≤ x ^ n * K`, then `x ≤ 1 ⊔ K`.
+* `TauCeti.pow_mul_le_mul_pow_of_mul_pow_le`: if `κ * c ^ m ≤ s ^ (n * (n - 1))` and
+  `c ≤ κ ^ (n + 1)`, for `0 ≤ c ≤ 1`, `0 ≤ κ`, `0 ≤ s` and `m, n ≠ 0`, then
+  `c ^ m * s ≤ κ * s ^ n`.
 * `TauCeti.pow_mul_pow_sub_two_mul_le`: for `0 ≤ c ≤ b ^ 2` and `0 ≤ b`, the product
   `c ^ s * b ^ (L - 2 * s)` does not increase with `s` while `2 * s ≤ L`.
 * `TauCeti.mul_pow_lt_mul_pow_of_le`: `c * a ^ k < d * b ^ k` implies `c * a ^ m < d * b ^ m`
   for `k ≤ m`, `0 ≤ c`, `0 ≤ a ≤ b` and `0 < b`.
+* `TauCeti.mul_inv_pow_add_lt_inv_pow_iff`: for `0 < b`, `c * b⁻¹ ^ (n + k) < b⁻¹ ^ n` holds
+  if and only if `c < b ^ k`.
 * `TauCeti.pow_mul_pow_sub_le_mul_pow_div_pow`: for `0 ≤ c ≤ b ^ 2`, `c ≤ A ^ 2 / m`,
   `0 ≤ b ≤ A * γ ^ 2` and `m > 0`, a word of length `L` with `e` distinct edges, `2 * e ≤ L`, and
   `1 ≤ t ≤ e + 1` vertices has weight `c ^ e * b ^ (L - 2 * e)` at most
@@ -80,6 +87,23 @@ theorem pow_le_pow_iff_of_mul_eq {M₀ : Type*} [MonoidWithZero M₀] [LinearOrd
         (pow_le_pow_iff_left₀ (pow_nonneg hx _) (pow_nonneg hy _) hc).symm
     _ ↔ (x ^ m') ^ c' ≤ (y ^ n') ^ c' := by simp only [← pow_mul, hm, hn]
     _ ↔ x ^ m' ≤ y ^ n' := pow_le_pow_iff_left₀ (pow_nonneg hx _) (pow_nonneg hy _) hc'
+
+/-- For `a < 1` and `w < p`, a bound on the `p`-th power of `m` gives a strict bound on
+`a * m`, since `a ^ p < a ^ w` when `a` is positive. -/
+theorem mul_lt_pow_of_pow_le {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
+    {a m : Γ₀} {p w : ℕ} (ha : a < 1) (hw : w < p) (hpos : 0 < a ^ w)
+    (hm : m ^ p ≤ (a ^ w) ^ (p - 1)) : a * m < a ^ w := by
+  rcases eq_or_ne a 0 with h0 | h0
+  · rw [h0, zero_mul]
+    exact h0 ▸ hpos
+  refine lt_of_pow_lt_pow_left₀ p zero_le ?_
+  rw [mul_pow]
+  calc
+    _ ≤ a ^ p * (a ^ w) ^ (p - 1) := mul_le_mul' le_rfl hm
+    _ < a ^ w * (a ^ w) ^ (p - 1) :=
+      mul_lt_mul_of_pos_right (pow_lt_pow_right_of_lt_one₀ (pos_iff_ne_zero.mpr h0) ha hw)
+        (pow_pos hpos _)
+    _ = _ := by rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ p)]
 
 /-- **The first largest normalised value.** Let `c i ≥ 0` be a nonempty finite family in a linearly
 ordered monoid with zero, with a linearly ordered index set, and let `d i ≠ 0` be natural numbers.
@@ -163,6 +187,32 @@ theorem le_one_sup_of_pow_le_pow_mul {M₀ : Type*} [MonoidWithZero M₀] [Linea
       _ ≤ x ^ m := pow_le_pow_right₀ hx.le hnm
       _ ≤ x ^ n * K := h
 
+/-- In a linearly ordered commutative monoid with zero with strict multiplication by positive
+elements, let `0 ≤ c ≤ 1`, `0 ≤ κ`, `0 ≤ s` and let `m` and `n` be nonzero. If `s ^ (n * (n - 1))`
+is at least `κ * c ^ m`, and `c ≤ κ ^ (n + 1)`, then `c ^ m * s ≤ κ * s ^ n`. -/
+theorem pow_mul_le_mul_pow_of_mul_pow_le {M₀ : Type*} [CommMonoidWithZero M₀] [LinearOrder M₀]
+    [PosMulStrictMono M₀] {c κ s : M₀} {m n : ℕ} (hc : 0 ≤ c) (hc1 : c ≤ 1)
+    (hκ : 0 ≤ κ) (hs : 0 ≤ s) (hm : m ≠ 0) (hn : n ≠ 0) (hcκ : c ≤ κ ^ (n + 1))
+    (h : κ * c ^ m ≤ s ^ (n * (n - 1))) : c ^ m * s ≤ κ * s ^ n := by
+  have := PosMulStrictMono.toMulPosStrictMono (α := M₀)
+  have : ZeroLEOneClass M₀ := ⟨hc.trans hc1⟩
+  by_contra! hlt
+  have h1 : κ * s ^ (n - 1) < c ^ m := by
+    refine lt_of_mul_lt_mul_right ?_ hs
+    rwa [mul_assoc, pow_sub_one_mul hn]
+  obtain rfl | hn1 := eq_or_ne n 1
+  · have hκc : κ < c ^ m := by simpa using h1
+    refine (hκc.trans_le (pow_le_of_le_one hc hc1 hm)).not_ge (hcκ.trans ?_)
+    exact pow_le_of_le_one hκ (hκc.le.trans (pow_le_one₀ hc hc1)) (by omega)
+  have h2 : κ ^ (n + 1) * c ^ m < c ^ (m * (n - 1)) * c ^ m := by
+    calc κ ^ (n + 1) * c ^ m = κ ^ n * (κ * c ^ m) := by rw [pow_succ, mul_assoc]
+      _ ≤ κ ^ n * s ^ (n * (n - 1)) := mul_le_mul_of_nonneg_left h (pow_nonneg hκ n)
+      _ = (κ * s ^ (n - 1)) ^ n := by rw [mul_pow, ← pow_mul, mul_comm n]
+      _ < (c ^ m) ^ n := pow_lt_pow_left₀ h1 (mul_nonneg hκ (pow_nonneg hs _)) hn
+      _ = c ^ (m * (n - 1)) * c ^ m := by rw [pow_mul, pow_sub_one_mul hn]
+  refine (hcκ.trans_lt (lt_of_mul_lt_mul_right h2 (pow_nonneg hc m))).not_ge ?_
+  exact pow_le_of_le_one hc hc1 (Nat.mul_ne_zero hm (by omega))
+
 /-- Trading one factor `c` for two factors `b`: in an ordered monoid with zero, if
 `0 ≤ c ≤ b ^ 2` and `0 ≤ b`, then `c ^ s * b ^ (L - 2 * s) ≤ c ^ r * b ^ (L - 2 * r)` for
 `r ≤ s` and `2 * s ≤ L`. -/
@@ -194,6 +244,21 @@ theorem mul_pow_lt_mul_pow_of_le {M₀ : Type*} [MonoidWithZero M₀] [Preorder 
     rw [pow_succ, pow_succ, ← mul_assoc, ← mul_assoc]
     exact (mul_le_mul_of_nonneg_left hab (mul_nonneg hc (pow_nonneg ha _))).trans_lt
       (mul_lt_mul_of_pos_right ih hb)
+
+/-- In a partially ordered group with zero where right multiplication by positive elements
+reflects `<`, for `0 < b`, `c * b⁻¹ ^ (n + k) < b⁻¹ ^ n` holds if and only if `c < b ^ k`. -/
+theorem mul_inv_pow_add_lt_inv_pow_iff {G₀ : Type*} [GroupWithZero G₀] [PartialOrder G₀]
+    [MulPosReflectLT G₀] {b c : G₀} (hb : 0 < b) (n k : ℕ) :
+    c * b⁻¹ ^ (n + k) < b⁻¹ ^ n ↔ c < b ^ k := by
+  have := MulPosReflectLT.toMulPosStrictMono G₀
+  have h1 : (0 : G₀) < 1 := by simpa [hb.ne'] using Right.mul_pos hb (Right.inv_pos.2 hb)
+  have hpow : ∀ {x : G₀}, 0 < x → ∀ m : ℕ, 0 < x ^ m := fun {x} hx m ↦ by
+    induction m with
+    | zero => simpa using h1
+    | succ m ih => rw [pow_succ]; exact Right.mul_pos ih hx
+  rw [Nat.add_comm n k, pow_add, ← mul_assoc,
+    mul_lt_iff_lt_one_left (hpow (Right.inv_pos.2 hb) n), inv_pow,
+    mul_inv_lt_iff₀ (hpow hb k), one_mul]
 
 /-- **Weight of a trace word.** In a linearly ordered semifield, let `0 ≤ c ≤ b ^ 2`,
 `c ≤ A ^ 2 / m` and `0 ≤ b ≤ A * γ ^ 2` with `m > 0`. Then a word of length `L` with `e` distinct
