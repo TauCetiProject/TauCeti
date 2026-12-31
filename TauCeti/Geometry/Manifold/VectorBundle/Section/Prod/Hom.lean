@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Prod
 
 /-!
-# Smooth bundle maps and bilinear maps of direct-sum bundles
+# The inclusion of a summand of a direct-sum bundle as a smooth bundle map
 
 Let `W₀` and `W` be smooth vector bundles over a manifold. The inclusion of the second summand
 `W → W₀ ×ᵇ W`, `w ↦ (0, w)`, is a `C^n` section of the bundle `Hom(W, W₀ ×ᵇ W)`
@@ -21,18 +21,10 @@ fibrewise bilinear map `E₁ × E₂ → W` with it and a scalar gives a `C^n` f
 (`ContMDiffSection.inrBilin`), built from the composition of bundle maps
 (`ContMDiffSection.compSection`).
 
-Two fibrewise bilinear maps `q : E₂ × E₂ → W₀` and `h : E₁ × E₂ → W` combine to the fibrewise
-bilinear map `((v, w), (v', w')) ↦ (q(w, w'), h(v, w'))` on `E₁ ×ᵇ E₂` with values in `W₀ ×ᵇ W`
-(`ContMDiffSection.prodBilin`). Its restriction to the diagonal is the quadratic map
-`(v, w) ↦ (q(w, w), h(v, w))`, the form of the quadratic terms in equations for a connection `v` and
-a section `w` of an associated bundle.
-
 ## Main definitions
 
 * `ContMDiffSection.inrSection`: the inclusion `W → W₀ ×ᵇ W` as a `C^n` hom-bundle section.
 * `ContMDiffSection.inrBilin`: a `C^n` fibrewise bilinear map followed by this inclusion.
-* `ContMDiffSection.prodBilin`: the fibrewise bilinear map
-  `((v, w), (v', w')) ↦ (q(w, w'), h(v, w'))` on a direct sum.
 -/
 
 public section
@@ -101,30 +93,6 @@ theorem inrBilin_apply (c : 𝕜)
     (q : Cₛ^n⟮I; F₁ →L[𝕜] F₂ →L[𝕜] G, fun x ↦ E₁ x →L[𝕜] E₂ x →L[𝕜] W x⟯) (x : M) (v : E₁ x)
     (w : E₂ x) : inrBilin G₀ W₀ c q x v w = (0, c • q x v w) := by
   simp [inrBilin]
-
-variable [FiniteDimensional 𝕜 F₁] [∀ x, IsTopologicalAddGroup (E₁ x)]
-  [∀ x, ContinuousSMul 𝕜 (E₁ x)] [FiniteDimensional 𝕜 G₀]
-
-/-- **A bilinear map on a direct sum of vector bundles.** For `C^n` fibrewise bilinear maps
-`q : E₂ × E₂ → W₀` and `h : E₁ × E₂ → W`, the `C^n` fibrewise bilinear map
-`((v, w), (v', w')) ↦ (q(w, w'), h(v, w'))` on `E₁ ×ᵇ E₂` with values in `W₀ ×ᵇ W`. -/
-def prodBilin (q : Cₛ^n⟮I; F₂ →L[𝕜] F₂ →L[𝕜] G₀, fun x ↦ E₂ x →L[𝕜] E₂ x →L[𝕜] W₀ x⟯)
-    (h : Cₛ^n⟮I; F₁ →L[𝕜] F₂ →L[𝕜] G, fun x ↦ E₁ x →L[𝕜] E₂ x →L[𝕜] W x⟯) :
-    Cₛ^n⟮I; F₁ × F₂ →L[𝕜] F₁ × F₂ →L[𝕜] G₀ × G,
-      fun x ↦ (E₁ ×ᵇ E₂) x →L[𝕜] (E₁ ×ᵇ E₂) x →L[𝕜] (W₀ ×ᵇ W) x⟯ :=
-  let p₁ : Cₛ^n⟮I; F₁ × F₂ →L[𝕜] F₁, fun x ↦ (E₁ ×ᵇ E₂) x →L[𝕜] E₁ x⟯ :=
-    ⟨fun _ ↦ .fst 𝕜 _ _, (TauCeti.contMDiff_hom_bundle_iff _).2 Bundle.Prod.contMDiff_fst⟩
-  let p₂ : Cₛ^n⟮I; F₁ × F₂ →L[𝕜] F₂, fun x ↦ (E₁ ×ᵇ E₂) x →L[𝕜] E₂ x⟯ :=
-    ⟨fun _ ↦ .snd 𝕜 _ _, (TauCeti.contMDiff_hom_bundle_iff _).2 Bundle.Prod.contMDiff_snd⟩
-  let i₁ : Cₛ^n⟮I; G₀ →L[𝕜] G₀ × G, fun x ↦ W₀ x →L[𝕜] (W₀ ×ᵇ W) x⟯ :=
-    ⟨fun _ ↦ .inl 𝕜 _ _, (TauCeti.contMDiff_hom_bundle_iff _).2 Bundle.Prod.contMDiff_inl⟩
-  compBilin i₁ q p₂ p₂ + compBilin (inrSection I n G₀ W₀ G W) h p₁ p₂
-
-@[simp]
-theorem prodBilin_apply (q : Cₛ^n⟮I; F₂ →L[𝕜] F₂ →L[𝕜] G₀, fun x ↦ E₂ x →L[𝕜] E₂ x →L[𝕜] W₀ x⟯)
-    (h : Cₛ^n⟮I; F₁ →L[𝕜] F₂ →L[𝕜] G, fun x ↦ E₁ x →L[𝕜] E₂ x →L[𝕜] W x⟯) (x : M)
-    (v w : E₁ x × E₂ x) : prodBilin q h x v w = (q x v.2 w.2, h x v.1 w.2) := by
-  simp [prodBilin]
 
 end Bilin
 
