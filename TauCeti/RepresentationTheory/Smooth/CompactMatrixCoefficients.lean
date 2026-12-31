@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.MatrixCoefficients
-public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Averaging.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -35,7 +34,8 @@ has characteristic zero. Let `e_K` be the averaging projector onto the vectors f
 subgroup `K`. Then `ρ` is compact exactly when all the functions `g ↦ e_K (ρ(g) v)` are compactly
 supported. For a compact representation the values of each of these functions span a
 finite-dimensional space. As `V^K = e_K V`, a finitely generated compact representation is therefore
-admissible.
+admissible. For admissibility alone, it suffices to have one such subgroup. Its intersections
+with compact open subgroups still have invertible pro-order.
 
 ## Main definitions
 
@@ -56,14 +56,14 @@ admissible.
 * `Representation.HasCompactMatrixCoefficients.finiteDimensional_invariants`: the vectors of a
   finitely generated compact representation fixed by `K` form a finite-dimensional space.
 * `Representation.HasCompactMatrixCoefficients.isAdmissible`: a finitely generated compact
-  representation is admissible.
+  representation is admissible if some compact open subgroup has invertible pro-order.
 * `HasCompactMatrixCoefficientsModCenter.finiteDimensional_span_smoothAverage_of_scalar`:
   the averaged orbit of a central eigenvector spans a finite-dimensional space.
 * `Representation.HasCompactMatrixCoefficientsModCenter.isAdmissible_of_scalar`: under the
-  same cofinality hypothesis, a finitely generated representation compact modulo the centre
+  same existence hypothesis, a finitely generated representation compact modulo the centre
   is admissible if the centre acts by scalars.
 * `Representation.HasCompactMatrixCoefficientsModCenter.isAdmissible_of_isIrreducible`:
-  under the same cofinality hypothesis, if every open subgroup has countable index and
+  under the same existence hypothesis, if every open subgroup has countable index and
   the field is uncountable and algebraically closed, every irreducible representation
   compact modulo the centre is admissible.
 * `Representation.HasCompactMatrixCoefficients.smoothDual`: the smooth dual of an admissible compact
@@ -344,18 +344,17 @@ theorem finiteDimensional_invariants [HasCompactMatrixCoefficients ρ]
     [Module.Finite k[G] ρ.asModule] (K : OpenSubgroup G) [CompactSpace K]
     (hK : TauCeti.HasUnitProOrder k K) :
     FiniteDimensional k (invariants (ρ.comp (K : Subgroup G).subtype)) := by
-  exact finiteDimensional_invariants_of_span_smoothAverage K hK
+  exact finite_invariants_of_span_smoothAverage K.toSubgroup hK
     (finiteDimensional_span_smoothAverage K hK)
 
-/-- **Finitely generated compact representations are admissible**, over a field in which the
-compact open subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`. This
-applies to every irreducible compact representation. -/
+/-- **Finitely generated compact representations are admissible** if some compact open subgroup
+has invertible pro-order in the coefficient field. -/
 theorem isAdmissible [HasCompactMatrixCoefficients ρ] [Module.Finite k[G] ρ.asModule]
-    (hG : TauCeti.HasCofinalUnitProOrder k G) : IsAdmissible ρ := by
-  apply IsAdmissible.of_hasBasis (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one
-  rintro K ⟨hKc, hK⟩
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  exact finiteDimensional_invariants K hK
+    (U₀ : OpenSubgroup G) (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀) :
+    IsAdmissible ρ := by
+  apply IsAdmissible.of_span_smoothAverage U₀ hU₀ hA
+  intro K _ hK
+  exact finiteDimensional_span_smoothAverage K hK
 
 end HasCompactMatrixCoefficients
 
@@ -387,28 +386,26 @@ theorem finiteDimensional_span_smoothAverage_of_scalar
   exact Submodule.smul_mem _ _ (Submodule.subset_span (mem_image_of_mem _ hy))
 
 /-- A finitely generated representation compact modulo the centre with scalar central action
-is admissible if compact open subgroups of invertible pro-order form a basis at the identity. -/
+is admissible if some compact open subgroup has invertible pro-order. -/
 theorem isAdmissible_of_scalar [Module.Finite k[G] ρ.asModule]
-    (hG : TauCeti.HasCofinalUnitProOrder k G)
+    (U₀ : OpenSubgroup G) (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀)
     (hz : ∀ z ∈ Subgroup.center G, ∃ c : k, ∀ w, ρ z w = c • w) : IsAdmissible ρ := by
-  apply IsAdmissible.of_hasBasis (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one
-  rintro K ⟨hKc, hK⟩
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  exact finiteDimensional_invariants_of_span_smoothAverage K hK
-    (fun v ↦ finiteDimensional_span_smoothAverage_of_scalar K hK v fun z hz' ↦ by
-      obtain ⟨c, hc⟩ := hz z hz'
-      exact ⟨c, hc v⟩)
+  apply IsAdmissible.of_span_smoothAverage U₀ hU₀ hA
+  intro K _ hK v
+  refine finiteDimensional_span_smoothAverage_of_scalar K hK v fun z hz' ↦ ?_
+  obtain ⟨c, hc⟩ := hz z hz'
+  exact ⟨c, hc v⟩
 
 /-- An irreducible representation compact modulo the centre over an uncountable algebraically
-closed field is admissible if every open subgroup has countable index and compact open
-subgroups of invertible pro-order form a basis at the identity. -/
+closed field is admissible if every open subgroup has countable index and some compact open
+subgroup has invertible pro-order. -/
 theorem isAdmissible_of_isIrreducible [IsAlgClosed k] [Uncountable k] [ρ.IsIrreducible]
-    (hG : TauCeti.HasCofinalUnitProOrder k G)
+    (U₀ : OpenSubgroup G) (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀)
     (hcount : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) :
     IsAdmissible ρ := by
   obtain ⟨ω, ⟨_, hω⟩, _⟩ :=
     IsIrreducible.existsUnique_centralCharacter_of_isSmooth (ρ := ρ) hcount
-  exact isAdmissible_of_scalar hG fun z hz ↦ ⟨↑(ω ⟨z, hz⟩), hω ⟨z, hz⟩⟩
+  exact isAdmissible_of_scalar U₀ hU₀ hA fun z hz ↦ ⟨↑(ω ⟨z, hz⟩), hω ⟨z, hz⟩⟩
 
 end HasCompactMatrixCoefficientsModCenter
 

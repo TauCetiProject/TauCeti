@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GKModule.CommutingAction
-public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
+public import TauCeti.RepresentationTheory.GKModule.CommutingAction.CenterFinite
 public import TauCeti.RepresentationTheory.Admissible
 import TauCeti.RepresentationTheory.Admissible.Quotient
-import TauCeti.RepresentationTheory.Subrepresentation.Core
 
 /-!
 # Finiteness of central translations
@@ -37,8 +35,6 @@ centre, which acts at infinity too, so it need not act through `G`.
 
 ## Main statements
 
-* `TauCeti.GKModule.CommutingAction.map_centralAction`: a commuting action commutes with
-  `Z(U(𝔤))`.
 * `TauCeti.GKModule.CommutingAction.isGFinite_of_isCenterFinite`: the translates of one vector under
   a commuting action span a finite-dimensional space.
 * `TauCeti.GKModule.CommutingAction.isGFinite_of_isSmooth`: the same for every vector finite
@@ -61,14 +57,6 @@ variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤]
 
 local notation "Z" => Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)
 
-/-- An action commuting with `𝔤` and `K` commutes with the centre of `U(𝔤)`. -/
-theorem map_centralAction [Monoid K] {Ad : Representation k K 𝔤} [IsLieAction Ad]
-    {M : GKModule Ad V} {H : Type*} [Monoid H] (C : CommutingAction M H) (h : H) (z : Z) (v : V) :
-    C.ρ h (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (C.ρ h v) := by
-  let f : V →ₗ⁅k,𝔤⁆ V := { C.ρ h with map_lie' := C.map_lie h _ _ }
-  have hf (w : V) : f w = C.ρ h w := congrFun (LieModuleHom.coe_mk ..) w
-  rw [← hf, ← hf, UniversalEnvelopingAlgebra.map_centralAction]
-
 variable [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad] {M : GKModule Ad V}
   {G H : Type*} [Group G] [Monoid H] {A : CommutingAction M G} {C : CommutingAction M H}
 
@@ -82,29 +70,14 @@ theorem isGFinite_of_isCenterFinite {J : Subgroup G} (hc : ∀ h g, Commute (C.�
       (∀ w ∈ P, w ∈ A.invariants J ∧ ∀ z ∈ I, centralAction k 𝔤 V z w = 0) →
         HasFiniteMultiplicities P.toRepresentation)
     {v : V} (hJ : v ∈ A.invariants J) (hv : IsCenterFinite k 𝔤 v) : C.ρ.IsGFinite v := by
-  -- One ideal `I` of finite codimension kills the span of the `K`-orbit of `v`.
-  obtain ⟨s, hs⟩ := Module.Finite.iff_fg.1 ((M.ρ.isGFinite_iff v).1 (M.isGFinite v))
-  have hle : Submodule.span k (Set.range fun a ↦ M.ρ a v) ≤
-      (centerFiniteSubmodule k 𝔤 V).toSubmodule :=
-    Submodule.span_le.2 <| Set.range_subset_iff.2 fun a ↦
-      mem_centerFiniteSubmodule.2 (M.isCenterFinite_apply hv a)
-  obtain ⟨I, hI, hIv⟩ := exists_ideal_forall_mem_span_centralAction_eq_zero s.finite_toSet
-    fun w hw ↦ mem_centerFiniteSubmodule.1 (hle (hs ▸ Submodule.subset_span hw))
-  rw [hs] at hIv
-  -- `P` is the largest `K`-stable space of vectors fixed by `J` and killed by `I`.
-  let N : Submodule k V := (A.invariants J).toLieSubmodule.toSubmodule ⊓
-    ⨅ z ∈ I, LinearMap.ker (centralAction k 𝔤 V z)
-  have hN {w : V} : w ∈ N ↔ w ∈ A.invariants J ∧ ∀ z ∈ I, centralAction k 𝔤 V z w = 0 := by
-    simp only [N, Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker,
-      LieSubmodule.mem_toSubmodule, GKSubmodule.mem_toLieSubmodule]
-  refine (hfin I hI (Subrepresentation.core M.ρ N) fun w hw ↦
-    hN.1 (Subrepresentation.toSubmodule_core_le hw)).isGFinite_of_commute
-      (fun a h ↦ LinearMap.ext fun w ↦ (C.map_ρ h a w).symm) (M.isGFinite v) fun h ↦
-        Subrepresentation.mem_core.2 fun a ↦ hN.2 ⟨A.mem_invariants.2 fun g ↦ ?_, fun z hz ↦ ?_⟩
-  · rw [← C.map_ρ]
-    refine (DFunLike.congr_fun (hc h g) (M.ρ a v)).symm.trans (congrArg (C.ρ h) ?_)
-    exact A.mem_invariants.1 ((A.invariants J).apply_mem a hJ) g
-  · rw [← C.map_ρ, ← C.map_centralAction, hIv z hz _ (Submodule.subset_span ⟨a, rfl⟩), map_zero]
+  obtain ⟨I, hI, hvI⟩ := exists_mem_killedInvariants hJ (M.isCenterFinite_apply hv)
+  refine (hfin I hI (A.killedInvariants J I) fun w hw ↦ ?_).isGFinite_of_commute
+    (fun a h ↦ LinearMap.ext fun w ↦ (C.map_ρ h a w).symm) (M.isGFinite v) fun h ↦
+      mem_killedInvariants.2 ⟨A.mem_invariants.2 fun g ↦ ?_, fun z hz a ↦ ?_⟩
+  · exact ⟨(mem_killedInvariants.1 hw).1, fun z ↦ centralAction_eq_zero_of_mem_killedInvariants hw⟩
+  · refine (DFunLike.congr_fun (hc h g) v).symm.trans (congrArg (C.ρ h) ?_)
+    exact A.mem_invariants.1 hJ g
+  · rw [← C.map_ρ, ← C.map_centralAction, (mem_killedInvariants.1 hvI).2 z hz, map_zero]
 
 /-- **Finiteness of central translations** for a smooth action of a locally profinite group `G`: if
 the vectors of each compact open level killed by each ideal of finite codimension have finite
