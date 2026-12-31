@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Character
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Character.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
 public import TauCeti.RepresentationTheory.Langlands.DeterminantSatake
 public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Basic

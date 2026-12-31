@@ -17,7 +17,7 @@ public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Kernel
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Tower.Absolute
 import TauCeti.NumberTheory.LocalField.Unramified.Character
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.ArtinMap
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.ArtinMap
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 

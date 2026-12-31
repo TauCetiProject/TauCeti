@@ -30,8 +30,8 @@ functoriality conjecture is restricted to admissible L-homomorphisms.
 
 * `TauCeti.Langlands.LHom.exists_apply_eq_transvectionUnit_log_relativeGlobalWeilAbsNorm`: the
   homomorphism `r` exists.
-* `TauCeti.Langlands.LHom.isSemisimple_iff_relativeGlobalWeilAbsNorm_eq_one`: `r(w)` is semisimple
-  only if `‖w‖ = 1`.
+* `TauCeti.Langlands.LHom.isSemisimple_apply_iff_of_apply_eq_transvectionUnit_log`: `r(w)` is
+  semisimple exactly if `‖w‖ = 1`.
 * `TauCeti.Langlands.LHom.not_isAdmissible_of_apply_eq_transvectionUnit_log`: its L-homomorphism is
   not admissible.
 * `TauCeti.Langlands.LHom.not_isWeakLift_of_apply_eq_transvectionUnit_log`: there is no weak lift
@@ -70,7 +70,7 @@ theorem exists_apply_eq_transvectionUnit_log_relativeGlobalWeilAbsNorm :
         continuous_relativeGlobalWeilAbsNorm K L) hpos
 
 /-- The matrix `!![1, log ‖w‖; 0, 1]` is semisimple exactly when `w` has norm `1`. -/
-theorem isSemisimple_iff_relativeGlobalWeilAbsNorm_eq_one
+theorem isSemisimple_apply_iff_of_apply_eq_transvectionUnit_log
     (hr : ∀ w, r w = transvectionUnit (zero_ne_one' (Fin 2))
       (Real.log ((relativeGlobalWeilAbsNorm K L w : ℝ≥0) : ℝ) : ℂ))
     (w : RelativeGlobalWeilGroup K L) :
@@ -88,7 +88,7 @@ theorem not_isAdmissible_of_apply_eq_transvectionUnit_log
   obtain ⟨w, hw⟩ := relativeGlobalWeilAbsNorm_surjective K L (Units.mk0 2 two_ne_zero)
   rw [isAdmissible_ofContinuousMonoidHom_iff]
   intro h
-  have h1 := (isSemisimple_iff_relativeGlobalWeilAbsNorm_eq_one hr w).1 (h w)
+  have h1 := (isSemisimple_apply_iff_of_apply_eq_transvectionUnit_log hr w).1 (h w)
   simp [hw, Units.ext_iff] at h1
 
 /-- **No representation has a weak lift along the L-homomorphism of `w ↦ !![1, log ‖w‖; 0, 1]`.**
@@ -115,7 +115,7 @@ theorem not_isWeakLift_of_apply_eq_transvectionUnit_log
     (hϖw ▸ (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm)
   have hs' := hs t ht w hw
   rw [generalLinearHom_ofContinuousMonoidHom_apply,
-    isSemisimple_iff_relativeGlobalWeilAbsNorm_eq_one hr] at hs'
+    isSemisimple_apply_iff_of_apply_eq_transvectionUnit_log hr] at hs'
   rw [hs', Units.val_one, NNReal.coe_one] at hN
   exact (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).ne (mod_cast hN)
 
