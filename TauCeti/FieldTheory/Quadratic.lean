@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
