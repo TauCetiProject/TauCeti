@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Boundary
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Pseudomanifold
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
-import Mathlib.Geometry.Manifold.HasGroupoid
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Boundary.Vertex
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.OneDimensional.Classification
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pseudomanifold
@@ -17,7 +16,6 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyCompact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyFinite
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
-import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Topology.Algebra.Module.ExtendByZero
 
@@ -35,11 +33,11 @@ The complex may be infinite.
 In dimension two, a topological triangulation is thus automatically a combinatorial one. This fails
 in high dimensions.
 
-The proof uses invariance of domain. If there were a simplex with four vertices, or three triangles
-with a common edge, the realization would contain a disc that is not a neighbourhood of its centre.
-If a maximal simplex had at most two vertices, an open subset of the surface would embed in a line.
-Finally, small neighbourhoods of a vertex stay connected without the vertex, so its link is
-connected, and a finite connected combinatorial `1`-manifold is a circle or an arc.
+The proof uses invariance of domain. Every simplex lies in a triangle because the complex of a
+triangulated manifold is pure (`AbstractSimplicialComplex.isPure_of_chartedSpace`). If there were
+three triangles with a common edge, the realization would contain a disc that is not a neighbourhood
+of its centre. Finally, small neighbourhoods of a vertex stay connected without the vertex, so its
+link is connected, and a finite connected combinatorial `1`-manifold is a circle or an arc.
 
 ## Main results
 
@@ -156,38 +154,6 @@ private theorem exists_pos_eq [LocallyCompactSpace (Realization K)] {n : ℕ} {v
   obtain ⟨w, hw, hwy⟩ := ht y hy
   exact ⟨t, ht0, w, hw, Function.extend_injective hv (0 : ι → ℝ) (hy.symm.trans (hwy ▸ hf w hw))⟩
 
-/-- A triangulated surface contains no simplex with four vertices: such a simplex contains a disc
-that is not a neighbourhood of its centre. -/
-private theorem card_le_three [LocallyCompactSpace (Realization K)] {s : Finset ι} (hs : s ∈ K) :
-    s.card ≤ 3 := by
-  by_contra! h
-  obtain ⟨u⟩ : Nonempty (Fin 4 ↪ s) := Function.Embedding.nonempty_of_card_le (by simp; omega)
-  have hv : (fun i ↦ (u i : ι)).Injective := Subtype.val_injective.comp u.injective
-  have hK {r : Fin 4 → ℝ} (h0 : ∀ i, 0 ≤ r i) (h1 : ∑ i, r i = 1) :
-      IsPoint K (Function.extend (fun i ↦ (u i : ι)) r (0 : ι → ℝ)) :=
-    isPoint_extend hv (s := Finset.univ) ((K.isRelLowerSet_faces hs).2
-      (fun x hx ↦ by
-        obtain ⟨i, -, rfl⟩ := Finset.mem_map.1 hx
-        exact (u i).property) (Finset.univ_nonempty.map)) h0 (by simp) h1
-  -- The disc of points whose first two coordinates have sum `1 / 2`.
-  obtain ⟨t, ht, w, -, hw⟩ := exists_pos_eq (K := K) I hE hv (z := 0)
-    (r := fun z ↦ ![1 / 4 + z.1, 1 / 4 - z.1, 1 / 4 + z.2, 1 / 4 - z.2])
-    (p := fun t ↦ ![1 / 4 + t, 1 / 4, 1 / 4 - t, 1 / 4])
-    (U := Ioo (-(1 / 4)) (1 / 4) ×ˢ Ioo (-(1 / 4)) (1 / 4)) (isOpen_Ioo.prod isOpen_Ioo)
-    (continuous_pi fun i ↦ by fin_cases i <;> dsimp <;> fun_prop)
-    (fun z _ w _ hzw ↦ Prod.ext (by simpa using congrFun hzw 0) (by simpa using congrFun hzw 2))
-    (fun z ⟨⟨h1, h1'⟩, h2, h2'⟩ ↦ by
-      refine hK (fun i ↦ ?_) (by simp [Fin.sum_univ_four]; ring)
-      fin_cases i <;> dsimp <;> linarith)
-    (by simp) (continuous_pi fun i ↦ by fin_cases i <;> dsimp <;> fun_prop) (by simp) (by
-      filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 4 by norm_num)] with t ⟨h1, h2⟩
-      refine hK (fun i ↦ ?_) (by simp [Fin.sum_univ_four]; ring)
-      fin_cases i <;> dsimp <;> linarith)
-  have h1 := congrFun hw 0
-  have h2 := congrFun hw 1
-  dsimp at h1 h2
-  linarith
-
 /-- In a triangulated surface at most two triangles have a common edge: three of them contain a disc
 in the union of two that is not a neighbourhood of its centre. -/
 private theorem eq_or_eq_of_mem [DecidableEq ι] [LocallyCompactSpace (Realization K)]
@@ -233,16 +199,6 @@ private theorem eq_or_eq_of_mem [DecidableEq ι] [LocallyCompactSpace (Realizati
       · fin_cases i <;> simp_all)
   exact ht.ne' (congrFun hw 4)
 
-/-- In a triangulated surface every simplex is contained in a triangle. -/
-private theorem isPure_two [LocallyCompactSpace (Realization K)] :
-    IsPure K.toPreAbstractSimplicialComplex 2 := by
-  refine isPure_iff.2 fun s hs ↦ ?_
-  obtain ⟨t, hst, ht⟩ := (finite_setOf_subset_of_weaklyLocallyCompactSpace (K := K)
-    (K.isRelLowerSet_faces hs).1).exists_le_maximal (a := s) ⟨hs, subset_rfl⟩
-  have htmax : Maximal (· ∈ K) t := ⟨ht.prop.1, fun u hu htu ↦ ht.2 ⟨hu, hst.trans htu⟩ htu⟩
-  exact ⟨t, ht.prop.1, hst,
-    (card_le_three I hE ht.prop.1).antisymm (hE.symm.trans_lt (finrank_lt_card_of_maximal I htmax))⟩
-
 variable [DecidableEq ι]
 
 /-- In a triangulated surface every edge `{v, w}` lies in one or two triangles: the vertex `w` of
@@ -257,7 +213,9 @@ private theorem ncard_neighbors_link [LocallyCompactSpace (Realization K)] {v w 
     simp [and_assoc, eq_comm]
   obtain ⟨-, hwv, hwK⟩ := mem_link_nonempty.1 hw
   have hwv : w ≠ v := by simpa using hwv
-  obtain ⟨t, ht, hwt, htc⟩ := (isPure_two (K := K) I hE).exists_coface hwK
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
+  obtain ⟨t, ht, hwt, htc⟩ := (isPure_of_chartedSpace (K := K) I).exists_coface hwK
+  rw [hE] at htc
   obtain ⟨c, hct, hc⟩ := Finset.exists_mem_notMem_of_card_lt_card
     (s := {w} ∪ {v}) (t := t) (by rw [htc]; exact (Finset.card_union_le _ _).trans_lt (by simp))
   simp only [Finset.mem_union, Finset.mem_singleton, not_or] at hc
@@ -286,7 +244,7 @@ theorem isCombinatorialManifold_two_of_chartedSpace :
   have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   have hrank : 1 < Module.rank ℝ E := by rw [← finrank_eq_rank, hE]; norm_num
   have : LocallyCompactSpace (Realization K) := Manifold.locallyCompact_of_finiteDimensional I
-  have hpure := isPure_two (K := K) I hE
+  have hpure := hE ▸ isPure_of_chartedSpace (K := K) I
   refine isCombinatorialManifold_succ_iff.2 fun v hv ↦ ?_
   refine IsCombinatorialManifold.isCombinatorialSphere_or_isCombinatorialBall
     (isCombinatorialManifold_one_iff.2 ⟨?_, fun w hw ↦ ncard_neighbors_link I hE hw⟩)

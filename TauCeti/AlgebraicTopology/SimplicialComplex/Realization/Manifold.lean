@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.IsManifold.Basic
-public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Graph
 public import TauCeti.AlgebraicTopology.SimplicialComplex.LinkStar
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Pure
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LocallyCompact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Chart
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Basic
@@ -23,18 +25,30 @@ import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart.Subset
 
 Let `K` be an abstract simplicial complex whose geometric realization is a topological manifold,
 possibly with boundary or corners: it is charted on a model with corners over a real normed space
-`E`. This file proves two restrictions on `K` that hold in every dimension. The complex may be
-infinite, and it need not be a combinatorial manifold.
+`E`. This file proves restrictions on `K` that hold in every dimension. The complex may be infinite,
+and it need not be a combinatorial manifold.
 
-A maximal simplex has more than `dim E` vertices. Otherwise its open simplex, which is open in the
-realization, would embed an open subset of the manifold in a space of smaller dimension. If
-`dim E > 1`, then the link of every vertex is connected, because small neighbourhoods of the vertex
-stay connected without the vertex.
+If `E` is finite-dimensional, then `K` is pure of dimension `dim E`: every simplex is a face of a
+simplex with `dim E + 1` vertices. This follows from invariance of dimension. A simplex has at most
+`dim E + 1` vertices, because its open simplex is parametrized by an open subset of a real vector
+space, which embeds in `E`. A maximal simplex has more than `dim E` vertices. Otherwise its open
+simplex, which is open in the realization, would embed an open subset of the manifold in a space of
+smaller dimension. Finally, `K` is locally finite, so every simplex lies in a maximal one.
+
+If `dim E > 1`, then the link of every vertex is connected, because small neighbourhoods of the
+vertex stay connected without the vertex.
 
 ## Main results
 
 * `AbstractSimplicialComplex.finrank_lt_card_of_maximal`: a maximal simplex has more vertices than
   the dimension of the manifold.
+* `AbstractSimplicialComplex.card_le_finrank_add_one`: a simplex has at most one vertex more than
+  the dimension of the manifold.
+* `AbstractSimplicialComplex.maximal_iff_card_eq_finrank_add_one`: the maximal simplices are the
+  faces with `dim E + 1` vertices.
+* `AbstractSimplicialComplex.isPure_of_chartedSpace`: the complex is pure of dimension `dim E`.
+* `AbstractSimplicialComplex.dimension_eq_finrank`: the complex has dimension `dim E` if the
+  manifold is nonempty.
 * `AbstractSimplicialComplex.reachable_edgeGraph_link_singleton`: if the dimension is greater than
   one, any two vertices of the link of a vertex are joined by a walk in the link.
 -/
@@ -88,6 +102,58 @@ theorem finrank_lt_card_of_maximal {s : Finset ι} (hs : Maximal (· ∈ K) s) :
   rw [finrank_fin_fun] at this
   rw [← hp, Finset.card_map, Finset.card_univ, Fintype.card_fin]
   omega
+
+/-- **A simplex of a triangulated manifold has at most one vertex more than the dimension of the
+manifold.** Here the manifold may have boundary or corners. -/
+theorem card_le_finrank_add_one [FiniteDimensional ℝ E] {s : Finset ι} (hs : s ∈ K) :
+    s.card ≤ finrank ℝ E + 1 := by
+  obtain ⟨q, p, rfl⟩ := s.embeddingOfNonempty (K.isRelLowerSet_faces hs).1
+  -- Read the open simplex, which is parametrized by an open subset of `ℝ^q`, in a chart.
+  let e := openSimplexChart hs
+  obtain ⟨x, hx⟩ := exists_support_eq hs
+  have hxe : (⟨x, by simp [hx]⟩ : {x : Realization K | x.val.support.card ≤ q + 1}) ∈ e.source :=
+    (mem_openSimplexChart_source_iff_support_eq hs).2 hx
+  let c := chartAt H x
+  have hcont : ContinuousOn (fun z ↦ (e.symm z : Realization K)) e.target :=
+    continuous_subtypeVal.comp_continuousOn e.continuousOn_symm
+  have hopen := hcont.isOpen_inter_preimage e.open_target c.open_source
+  have := hopen.finrank_le_of_continuousOn_of_injOn (f := fun z ↦ I (c (e.symm z)))
+    ⟨_, e.map_source hxe, by simp [e.left_inv hxe, c]⟩
+    (I.continuous.comp_continuousOn
+      (c.continuousOn.comp (hcont.mono inter_subset_left) fun _ hz ↦ hz.2))
+    fun z hz w hw hzw ↦ e.symm.injOn hz.1 hw.1
+      (Subtype.ext (c.injOn hz.2 hw.2 (I.injective hzw)))
+  rw [finrank_fin_fun] at this
+  simpa using this
+
+/-- The maximal simplices of a triangulated manifold are the faces with one vertex more than the
+dimension of the manifold. Here the manifold may have boundary or corners. -/
+theorem maximal_iff_card_eq_finrank_add_one [FiniteDimensional ℝ E] {s : Finset ι} :
+    Maximal (· ∈ K) s ↔ s ∈ K ∧ s.card = finrank ℝ E + 1 :=
+  ⟨fun hs ↦ ⟨hs.prop, (card_le_finrank_add_one I hs.prop).antisymm
+    (finrank_lt_card_of_maximal I hs)⟩, fun hs ↦ ⟨hs.1, fun _ ht hst ↦
+      (Finset.eq_of_subset_of_card_le hst (hs.2 ▸ card_le_finrank_add_one I ht)).ge⟩⟩
+
+/-- **A triangulated manifold is pure**: every simplex is a face of a simplex with one vertex more
+than the dimension of the manifold. Here the manifold may have boundary or corners. -/
+theorem isPure_of_chartedSpace [FiniteDimensional ℝ E] :
+    IsPure K.toPreAbstractSimplicialComplex (finrank ℝ E) := by
+  have : LocallyCompactSpace (Realization K) := Manifold.locallyCompact_of_finiteDimensional I
+  refine isPure_iff.2 fun s hs ↦ ?_
+  -- Only finitely many simplices contain `s`, so `s` lies in a maximal one.
+  obtain ⟨t, hst, ht⟩ := (finite_setOf_subset_of_weaklyLocallyCompactSpace (K := K)
+    (K.isRelLowerSet_faces hs).1).exists_le_maximal (a := s) ⟨hs, subset_rfl⟩
+  have htmax : Maximal (· ∈ K) t := ⟨ht.prop.1, fun u hu htu ↦ ht.2 ⟨hu, hst.trans htu⟩ htu⟩
+  exact ⟨t, ht.prop.1, hst, ((maximal_iff_card_eq_finrank_add_one I).1 htmax).2⟩
+
+/-- The complex of a nonempty triangulated manifold has the dimension of the manifold. Here the
+manifold may have boundary or corners. -/
+theorem dimension_eq_finrank [FiniteDimensional ℝ E] [Nonempty (Realization K)] :
+    K.dimension = (finrank ℝ E : WithBot ℕ∞) := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty (Realization K))
+  rw [← dimension_toPreAbstractSimplicialComplex]
+  exact (isPure_of_chartedSpace I).dimension_eq fun hK ↦ PreAbstractSimplicialComplex.notMem_bot
+    (hK ▸ mem_toPreAbstractSimplicialComplex.2 (support_mem K x))
 
 /-- **Vertex links in a triangulated manifold of dimension greater than one are connected**: any two
 vertices of the link of a vertex are joined by a walk along edges of the link. Here the manifold may
