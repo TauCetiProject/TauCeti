@@ -490,6 +490,17 @@ theorem pullback_inner
       g.inner (f x) (mfderiv I J f x v) (mfderiv I J f x w) :=
   (rfl)
 
+/-- The pullback metric at `x`, as a continuous bilinear form, is the pullback of the target form at
+`f x` along the differential of `f`. -/
+theorem pullback_inner_eq
+    (g : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) (f : M → N)
+    (hf : ContMDiff I J (n + 1) f)
+    (hinj : ∀ x, Function.Injective (mfderiv I J f x)) (x : M) :
+    (g.pullback f hf hinj).inner x =
+      (ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
+        ((g.inner (f x)).comp (mfderiv I J f x)) :=
+  (rfl)
+
 /-- A family of tangent vectors at `x` is orthonormal for the pullback metric
 `g.pullback f hf hinj` if and only if its image under `mfderiv I J f x` is orthonormal for `g` at
 `f x`. -/

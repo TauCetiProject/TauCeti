@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
-public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
 import TauCeti.RingTheory.Polynomial.Pochhammer
 

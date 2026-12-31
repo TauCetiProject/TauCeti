@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.RingTheory.Nullstellensatz
-public import TauCeti.RingTheory.LocalRing.Hessian
+public import TauCeti.RingTheory.Derivation.Hessian
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional

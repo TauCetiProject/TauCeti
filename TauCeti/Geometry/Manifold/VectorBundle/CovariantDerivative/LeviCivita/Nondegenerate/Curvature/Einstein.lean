@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
@@ -30,6 +30,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   is the metric trace `CovariantDerivative.scalarCurvature` of the Ricci tensor of the same
   connection, which need not be the Levi-Civita connection. `scalarCurvature_ofRiemannianBundle` is
   the case of the metric of a Riemannian bundle, regarded as a nondegenerate metric.
+* `scalarCurvature_rescale`, `einsteinTensor_rescale`: for the same connection, `f g` has scalar
+  curvature `S / f` and the same Einstein tensor.
 * `contMDiff_scalarCurvature`: the regularity of the scalar curvature.
 * `contMDiffAt_of_eventually_ricciTensor_eq_smul`: if `Ric = a g` near a point, then `a` is as
   regular there as the metric, up to `C^∞`.
@@ -123,6 +125,16 @@ theorem contMDiff_scalarCurvature {n : ℕ∞ω} (hn : n ≤ k) (hn' : n ≤ ∞
   simpa only [← scalarCurvature_def, LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap] using
     g.contMDiff_traceOf hn (cov.contMDiff_ricciTensor.of_le hn')
 
+/-- For a fixed connection, multiplying the metric by a nowhere vanishing function `f`, of either
+sign, divides the scalar curvature by `f`. For constant `f` the two metrics have the same
+Levi-Civita connections. -/
+@[simp]
+theorem scalarCurvature_rescale (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0)
+    (x : M) : (g.rescale f hf hf0).scalarCurvature cov x = (f x)⁻¹ * g.scalarCurvature cov x := by
+  rw [scalarCurvature_eq_trace_inverse_ricciTensor, scalarCurvature_eq_trace_inverse_ricciTensor,
+    rescale_apply_eq_smul, ContinuousLinearMap.inverse_smul, ContinuousLinearMap.smul_comp,
+    map_smul, smul_eq_mul]
+
 /-- The **Einstein tensor** `G = Ric - (S / 2) g` of a smooth connection on the tangent bundle with
 respect to a nondegenerate metric `g` of any signature. -/
 def einsteinTensor (x : M) : LinearMap.BilinForm ℝ (TangentSpace I x) :=
@@ -136,6 +148,16 @@ theorem einsteinTensor_def (x : M) :
 theorem einsteinTensor_apply (x : M) (u v : TangentSpace I x) :
     g.einsteinTensor cov x u v =
       cov.ricciTensor x u v - g.scalarCurvature cov x / 2 * g x u v := (rfl)
+
+/-- For a fixed connection, the Einstein tensor does not change when the metric is multiplied by a
+nowhere vanishing function. -/
+@[simp]
+theorem einsteinTensor_rescale (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0)
+    (x : M) : (g.rescale f hf hf0).einsteinTensor cov x = g.einsteinTensor cov x := by
+  ext v w
+  have := hf0 x
+  simp only [einsteinTensor_apply, scalarCurvature_rescale, rescale_apply]
+  field_simp
 
 /-- The Einstein tensor is symmetric where the Ricci tensor is. -/
 theorem einsteinTensor_isSymm {x : M} (h : (cov.ricciTensor x).IsSymm) :

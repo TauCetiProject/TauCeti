@@ -37,6 +37,11 @@ action factors through a homomorphism `η : Γ →* Q`, then the homomorphism `�
 semidirect product is locally constant if and only if `c` and `η` are
 (`TauCeti.CrossedCocycle.isLocallyConstant_toSemidirectHom_iff`).
 
+If the kernel of the action is a neighbourhood of `1` and the coefficient group has no small
+subgroups, then a crossed cocycle that is continuous at `1` is trivial on all sufficiently small
+subgroups
+(`TauCeti.CrossedCocycle.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups`).
+
 Let `c` be a continuous crossed cocycle on a nonarchimedean group, with coefficients that have no
 small subgroups. If `c` is multiplicative on an open subgroup, for example because the action has
 open kernel, then `c` is locally constant
@@ -181,6 +186,38 @@ theorem isLocallyConstant_smul_iff (hβ : IsOpen (β.ker : Set Θ)) (h : N) :
     fun hc ↦ isLocallyConstant_smul hc hβ h⟩
 
 end LocallyConstant
+
+section NoSmallSubgroups
+
+open Filter
+open scoped Topology
+
+variable {Γ H : Type*} [Group Γ] [TopologicalSpace Γ] [Group H] [TopologicalSpace H]
+  {α : Γ →* MulAut H} {c : CrossedCocycle α}
+
+/-- **A crossed cocycle with values in a group with no small subgroups kills every small subgroup.**
+If the kernel of the action is a neighbourhood of `1` and `c` is continuous at `1`, then there is a
+neighbourhood of `1` such that the action and `c` are trivial on every subgroup contained in it. -/
+theorem exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups (hc : ContinuousAt c 1)
+    (hα : (α.ker : Set Γ) ∈ 𝓝 1) (hH : HasNoSmallSubgroups H) :
+    ∃ N ∈ 𝓝 (1 : Γ), ∀ I : Subgroup Γ, (I : Set Γ) ⊆ N → I ≤ α.ker ⊓ c.ker := by
+  -- On the kernel of the action `c` restricts to a homomorphism.
+  let f : α.ker →* H := equivMonoidHom <| c.comapOfEq α.ker.subtype <|
+    MonoidHom.ext fun γ ↦ MonoidHom.mem_ker.mp γ.property
+  have hf (γ : α.ker) : f γ = c γ := by simp [f]
+  have hf' : ContinuousAt f 1 := (hc.comp_of_eq continuous_subtypeVal.continuousAt rfl).congr
+    (.of_forall fun γ ↦ (hf γ).symm)
+  obtain ⟨N, hN, h⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hf' hH
+  refine ⟨Subtype.val '' N, ?_, fun I hI ↦ ?_⟩
+  · rw [← map_nhds_subtypeVal_eq_nhds (one_mem α.ker) hα]
+    exact image_mem_map hN
+  have hIα : I ≤ α.ker := fun γ hγ ↦ Subtype.coe_image_subset _ N (hI hγ)
+  have hIN : (I.subgroupOf α.ker : Set α.ker) ⊆ N :=
+    Set.preimage_subset_of_surjOn Subtype.val_injective hI
+  exact le_inf hIα fun γ hγ ↦ mem_ker.mpr <| (hf ⟨γ, hIα hγ⟩).symm.trans <|
+    MonoidHom.mem_ker.mp (h _ hIN (Subgroup.mem_subgroupOf.mpr hγ))
+
+end NoSmallSubgroups
 
 /-- The homomorphism `γ ↦ (c γ, η γ)` to the semidirect product is locally constant if and only if
 the crossed cocycle `c` and the homomorphism `η` are locally constant. -/
