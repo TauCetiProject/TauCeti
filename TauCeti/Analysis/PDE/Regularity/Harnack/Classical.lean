@@ -16,14 +16,22 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
-# Pointwise Harnack inequalities for classical divergence-form solutions
+# Pointwise Harnack inequalities for classical divergence-form solutions and supersolutions
 
-For a classical solution with continuously differentiable principal coefficients, Green's identity
-provides the weak equation on an interior ball. The weak Moser estimates on that ball give
-pointwise bounds for the continuous solution. The lower-order estimate allows measurable drift
-and potential and uses bounds on their rescaled sizes. Both estimates go through the
-inverse-coercive form of the ellipticity hypothesis, so that their constants depend on the
-ellipticity constants `λ, Λ` only through `(Λ/λ)²`.
+For a classical solution or supersolution with continuously differentiable principal coefficients,
+Green's identity provides the weak equation or inequality on an interior ball. The weak Moser
+estimates on that ball give pointwise bounds for the continuous function.
+
+For nonnegative solutions, the values at any two points of the inner ball are comparable. The
+lower-order version of this estimate allows measurable drift and potential and uses bounds on their
+rescaled sizes. Both estimates for solutions go through the inverse-coercive form of the
+ellipticity hypothesis, so that their constants depend on the ellipticity constants `λ, Λ` only
+through `(Λ/λ)²`.
+
+For nonnegative supersolutions `-div(a ∇g) ≥ f` of the principal equation, with `f ∈ Lᵖ` and
+`p > n / 2`, the weak Harnack inequality bounds an `Lˢ` average of `g` by its value at any point of
+the inner ball and the norm of `f`. Its constant depends on `λ` and `Λ` themselves, as well as on
+`n`, `p`, `s` and the normalization of the Haar measure.
 
 ## Main statements
 
