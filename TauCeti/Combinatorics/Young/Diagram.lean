@@ -485,6 +485,16 @@ theorem mem_cells_sdiff {μ ν : YoungDiagram} {i j : ℕ} :
   simp only [Finset.mem_sdiff, mem_cells, mem_iff_lt_rowLen]
   exact ⟨fun h => ⟨Nat.not_lt.mp h.2, h.1⟩, fun h => ⟨h.2, Nat.not_lt.mpr h.1⟩⟩
 
+/-- Two rows of skew shapes with the same number of cells correspond cell by cell, preserving the
+offset from the beginning of the row. -/
+theorem mem_cells_sdiff_of_rowLen_sub_eq {μ ν μ' ν' : YoungDiagram} {i j i' : ℕ}
+    (hrow : μ.rowLen i - ν.rowLen i = μ'.rowLen i' - ν'.rowLen i')
+    (hij : (i, j) ∈ μ.cells \ ν.cells) :
+    (i', ν'.rowLen i' + (j - ν.rowLen i)) ∈ μ'.cells \ ν'.cells := by
+  obtain ⟨hiν, hiμ⟩ := mem_cells_sdiff.mp hij
+  rw [mem_cells_sdiff]
+  constructor <;> omega
+
 /-- A sub-diagram with at least as many cells is the whole diagram. -/
 theorem eq_of_le_of_card_le {μ ν : YoungDiagram} (h : μ ≤ ν) (hc : ν.card ≤ μ.card) : μ = ν :=
   YoungDiagram.ext (Finset.eq_of_subset_of_card_le (cells_subset_iff.mpr h) hc)

@@ -807,23 +807,14 @@ private theorem rowLen_ribbon_reversedComposition (hℓ : ∀ t, 0 < ℓ t) {t :
   have hb : k - 1 - t < (reversedComposition hℓ).blocks.length := by
     rw [Composition.blocks_length, hlen]
     omega
-  have hsucc := (reversedComposition hℓ).sizeUpTo_succ (i := k - 1 - t)
-    (by rw [hlen]; omega)
   have hblock : (reversedComposition hℓ).blocks[k - 1 - t] = ℓ ⟨t, ht⟩ := by
     simp only [reversedComposition, List.getElem_reverse, List.getElem_ofFn, List.length_ofFn]
     congr 2
     omega
-  have hlow := (reversedComposition hℓ).le_sizeUpTo (b := k - 1 - t) (by rw [hlen]; omega)
-  have e1 : k - t = k - 1 - t + 1 := by omega
-  rw [Composition.rowLen_ribbonOuter, Composition.rowLen_ribbonInner,
-    Composition.rowLen_ribbonOuter, hlen, e1, hsucc, hblock]
-  constructor
-  · omega
-  · intro ht'
-    have e2 : k - (t + 1) = k - 1 - t := by omega
-    have e3 : k - 1 - (t + 1) = k - 1 - t - 1 := by omega
-    rw [e2, e3]
-    omega
+  refine ⟨?_, fun ht' =>
+    (reversedComposition hℓ).rowLen_ribbonOuter_succ (by rw [hlen]; exact ht')⟩
+  rw [(reversedComposition hℓ).rowLen_ribbonOuter_of_lt (by rw [hlen]; exact ht)]
+  simp only [hlen, hblock]
 
 /-- Rows at or below the number of blocks contain no cells of the ribbon. -/
 private theorem rowLen_ribbon_reversedComposition_of_ge (hℓ : ∀ t, 0 < ℓ t) {t : ℕ}
@@ -831,10 +822,8 @@ private theorem rowLen_ribbon_reversedComposition_of_ge (hℓ : ∀ t, 0 < ℓ t
     (reversedComposition hℓ).ribbonOuter.rowLen t = 0 ∧
       (reversedComposition hℓ).ribbonInner.rowLen t = 0 := by
   have hlen := length_reversedComposition hℓ
-  rw [Composition.rowLen_ribbonOuter, Composition.rowLen_ribbonInner, hlen,
-    Nat.sub_eq_zero_of_le ht, Nat.sub_eq_zero_of_le (by omega : k - 1 ≤ t),
-    Composition.sizeUpTo_zero]
-  simp
+  exact ⟨(reversedComposition hℓ).rowLen_ribbonOuter_of_length_le (by rw [hlen]; exact ht),
+    (reversedComposition hℓ).rowLen_ribbonInner_of_length_le (by rw [hlen]; exact ht)⟩
 
 /-- The ribbon of `reversedComposition hℓ`, shifted down by `i0` rows, occupies exactly the rows
 `i0, …, i0 + k - 1`. -/
@@ -913,7 +902,7 @@ theorem exists_isRimHook_rowLen_sub_eq {k : ℕ} {ℓ : Fin k → ℕ} (hk : 0 <
 
 /-- Along a rim hook, the inner row length drops by one less than the number of cells of the next
 row. -/
-private theorem IsRimHook.rowLen_inner_succ_add (h : IsRimHook μ ν)
+theorem IsRimHook.rowLen_inner_succ_add (h : IsRimHook μ ν)
     (hab : μ.rimHookRows ν = Finset.Icc a b) (hai : a ≤ i) (hib : i < b) :
     ν.rowLen (i + 1) + (μ.rowLen (i + 1) - ν.rowLen (i + 1)) = ν.rowLen i + 1 := by
   have hi := rowLen_lt_of_rimHookRows_eq_Icc hab hai (Nat.le_of_lt hib)
@@ -951,7 +940,7 @@ theorem IsRimHook.rowLen_inner_add_sum (h : IsRimHook μ ν)
 
 /-- If two rim hooks have the same numbers of cells in consecutive rows, the inner row lengths
 drop by the same amount from the first occupied row. -/
-private theorem IsRimHook.rowLen_inner_sub_eq_of_rowLen_sub_eq {μ' ν' : YoungDiagram}
+theorem IsRimHook.rowLen_inner_sub_eq_of_rowLen_sub_eq {μ' ν' : YoungDiagram}
     (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') {a' b' : ℕ}
     (hab : μ.rimHookRows ν = Finset.Icc a b) (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
     (hlen : b - a = b' - a')
@@ -969,19 +958,9 @@ private theorem IsRimHook.rowLen_inner_sub_eq_of_rowLen_sub_eq {μ' ν' : YoungD
       rw [hrow s hs']
   omega
 
-/-- Two rows of skew shapes with the same number of cells correspond cell by cell, preserving the
-offset from the beginning of the row. -/
-private theorem mem_cells_sdiff_of_rowLen_sub_eq {μ' ν' : YoungDiagram} {i' : ℕ}
-    (hrow : μ.rowLen i - ν.rowLen i = μ'.rowLen i' - ν'.rowLen i')
-    (hij : (i, j) ∈ μ.cells \ ν.cells) :
-    (i', ν'.rowLen i' + (j - ν.rowLen i)) ∈ μ'.cells \ ν'.cells := by
-  obtain ⟨hiν, hiμ⟩ := mem_cells_sdiff.mp hij
-  rw [mem_cells_sdiff]
-  constructor <;> omega
-
 /-- A cell of a rim hook determines a cell of another rim hook with the same successive numbers of
 cells, at the same row and column offsets from the first occupied row. -/
-private theorem IsRimHook.exists_cell_of_rowLen_sub_eq {μ' ν' : YoungDiagram}
+theorem IsRimHook.exists_cell_of_rowLen_sub_eq {μ' ν' : YoungDiagram}
     (h : IsRimHook μ ν) (h' : IsRimHook μ' ν') {a' b' : ℕ}
     (hab : μ.rimHookRows ν = Finset.Icc a b) (hab' : μ'.rimHookRows ν' = Finset.Icc a' b')
     (hlen : b - a = b' - a')
