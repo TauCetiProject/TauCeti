@@ -17,6 +17,14 @@ A subset of a pseudometrizable space has compact closure as soon as each of its 
 convergent subsequence, whose limit need not lie in the subset
 (`TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq`).
 
+## Compactness from subsequences that converge or escape
+
+Let `N i` be filters on a pseudometrizable space. If every sequence has a subsequence that converges
+or tends to one of the `N i`, then removing an open member of every `N i` leaves a compact set
+(`TauCeti.isCompact_compl_of_forall_exists_subseq`). If moreover each `N i` contains the interiors
+of its members and is disjoint from the neighbourhood filters, the `N i` together are the filter
+`cocompact` (`TauCeti.iSup_eq_cocompact_of_forall_exists_subseq`).
+
 ## Blow-up of a sequence of functions on a compact set
 
 Let `g k` take values in a directed preorder. If each function is bounded above on a
@@ -37,6 +45,9 @@ This is how blow-up points are located in compactness arguments for sequences of
 
 * `TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq`: a sequential criterion for relative
   compactness.
+* `TauCeti.isCompact_compl_of_forall_exists_subseq`,
+  `TauCeti.iSup_eq_cocompact_of_forall_exists_subseq`: compactness, and the filter `cocompact`,
+  from subsequences that converge or tend to one of the given filters.
 * `IsSeqCompact.exists_strictMono_tendsto_atTop`: sequentially compact blow-up extraction.
 * `IsCompact.exists_strictMono_tendsto_atTop`: on a compact set in a first-countable space,
   functions with values in a directed preorder, each bounded above and with strictly cofinal
@@ -73,6 +84,39 @@ theorem TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq
     ha.congr_dist ?_⟩
   exact squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (dist_comm _ _).trans_le (hdist (φ n)).le)
     (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop)
+
+section Escape
+
+variable {ι : Type*} {N : ι → Filter X} [TopologicalSpace.PseudoMetrizableSpace X]
+  (hseq : ∀ w : ℕ → X, ∃ φ : ℕ → ℕ, StrictMono φ ∧
+    ((∃ x, Tendsto (w ∘ φ) atTop (𝓝 x)) ∨ ∃ i, Tendsto (w ∘ φ) atTop (N i)))
+include hseq
+
+/-- If every sequence in a pseudometrizable space has a subsequence that converges or tends to one
+of the filters `N i`, the complement of an open set that belongs to every `N i` is compact. -/
+theorem TauCeti.isCompact_compl_of_forall_exists_subseq {U : Set X} (hU : IsOpen U)
+    (hUN : ∀ i, U ∈ N i) : IsCompact Uᶜ := by
+  refine IsSeqCompact.isCompact fun w hw ↦ ?_
+  obtain ⟨φ, hφ, ⟨x, hx⟩ | ⟨i, hi⟩⟩ := hseq w
+  · exact ⟨x, hU.isClosed_compl.mem_of_tendsto hx (.of_forall fun n ↦ hw (φ n)), φ, hφ, hx⟩
+  · obtain ⟨n, hn⟩ := (hi.eventually (hUN i)).exists
+    exact absurd hn (hw (φ n))
+
+/-- **The filters `N i` are the ends of the space.** Let `X` be pseudometrizable, let each `N i`
+contain the interiors of its members and be disjoint from the neighbourhood filters of `X`, and
+suppose that every sequence in `X` has a subsequence that converges or tends to one of the `N i`.
+Then a set contains the complement of a compact set if and only if it belongs to every `N i`. -/
+theorem TauCeti.iSup_eq_cocompact_of_forall_exists_subseq (hN : ∀ i, ∀ s ∈ N i, interior s ∈ N i)
+    (hnhds : ∀ i x, Disjoint (N i) (𝓝 x)) : ⨆ i, N i = cocompact X := by
+  refine le_antisymm (iSup_le fun i ↦ ?_) fun S hS ↦ mem_cocompact.2 ⟨(interior S)ᶜ,
+    isCompact_compl_of_forall_exists_subseq hseq isOpen_interior fun i ↦ hN i S (mem_iSup.1 hS i),
+    by simpa using interior_subset⟩
+  refine fun S hS ↦ ?_
+  obtain ⟨C, hC, hCS⟩ := mem_cocompact.1 hS
+  exact mem_of_superset (disjoint_principal_left.1 ((hC.disjoint_nhdsSet_left.2 fun x _ ↦
+    (hnhds i x).symm).mono_left principal_le_nhdsSet)) hCS
+
+end Escape
 
 /-- **Blow-up along a subsequence.** Let `g k` be functions each bounded above on a sequentially
 compact set `C`, with values in a directed preorder and strictly cofinal values on `C`.
