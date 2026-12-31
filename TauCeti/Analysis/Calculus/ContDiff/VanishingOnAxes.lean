@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Calculus.MeanValue.MixedDerivative
 
 /-!
 # Maps vanishing on the axes of a product
@@ -37,7 +37,9 @@ For a family `f (z, s, t)` of functions of two real variables which is `C³` and
 `m z = ∂ₜ ∂ₛ f (z, 0, 0)`: near a base point,
 `‖f (z, s, t) - (s t) m z‖ ≤ C |s t| (|s| + |t|)` with `C` independent of `z`. The error is `|s t|`
 times a term of first order, not only of third order in `(s, t)`. The proof is the mean value
-inequality, once in `t` for `∂ₛ f` and once in `s` for `f`, since `∂ₜ ∂ₛ f` is Lipschitz.
+inequality for a mixed second difference
+(`Convex.norm_sub_sub_sub_sub_smul_le_of_norm_hasDerivWithin_sub_le`), since `∂ₜ ∂ₛ f` is
+Lipschitz.
 
 A `C¹` map `g` which vanishes at the points `(p, 0)` of the first axis is, near `(p₀, 0)`, bounded
 by a multiple of `‖q‖` and approximated up to a small multiple of `‖q‖` by its derivative at
@@ -144,47 +146,17 @@ section Mixed
 
 variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
-/-- **The mean value step.** If `g : ℝ → F` vanishes at `0` and has derivative within `C` of `m` on
-the segment from `0` to `t`, then `g t` is within `C |t|` of `t m`. -/
-private theorem norm_sub_smul_le_of_hasDerivAt {g g' : ℝ → F} {m : F} {C t : ℝ} (h₀ : g 0 = 0)
-    (hg : ∀ u ∈ uIcc 0 t, HasDerivAt g (g' u) u) (hC : ∀ u ∈ uIcc 0 t, ‖g' u - m‖ ≤ C) :
-    ‖g t - t • m‖ ≤ C * |t| := by
-  have hm (u : ℝ) : HasDerivAt (fun u : ℝ ↦ u • m) m u := by
-    simpa only [id_eq, one_smul] using (hasDerivAt_id u).smul_const m
-  have h := (convex_uIcc (𝕜 := ℝ) (0 : ℝ) t).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun u ↦ g u - u • m) (f' := fun u ↦ g' u - m)
-    (fun u hu ↦ ((hg u hu).fun_sub (hm u)).hasDerivWithinAt) hC left_mem_uIcc right_mem_uIcc
-  simpa only [h₀, zero_smul, sub_zero, Real.norm_eq_abs] using h
-
-/-- **The mean value step in two variables.** Let `f`, `D` and `r` be functions on the square
-`|a|, |b| < δ` with `∂ₐ f = D` and `∂_b D = r`, such that `f` vanishes for `a = 0` and `D` vanishes
-for `b = 0`. If `r a b` is within `L (|a| + |b|)` of `r 0 0`, then `f s t` is within
-`L (|s| + |t|) |t| |s|` of `s t (r 0 0)`. -/
-private theorem norm_sub_smul_smul_le_of_hasDerivAt {f D r : ℝ → ℝ → F} {δ L s t : ℝ}
-    (hL : 0 ≤ L) (hf : ∀ a b, |a| < δ → |b| < δ → HasDerivAt (fun u ↦ f u b) (D a b) a)
-    (hD : ∀ a b, |a| < δ → |b| < δ → HasDerivAt (D a) (r a b) b)
-    (hf₀ : ∀ b, |b| < δ → f 0 b = 0) (hD₀ : ∀ a, |a| < δ → D a 0 = 0)
-    (hr : ∀ a b, |a| < δ → |b| < δ → ‖r a b - r 0 0‖ ≤ L * (|a| + |b|))
-    (hs : |s| < δ) (ht : |t| < δ) :
-    ‖f s t - s • t • r 0 0‖ ≤ L * (|s| + |t|) * |t| * |s| := by
-  have hle {a u : ℝ} (hu : u ∈ uIcc 0 a) : |u| ≤ |a| := by
-    simpa only [sub_zero] using abs_sub_left_of_mem_uIcc hu
-  refine norm_sub_smul_le_of_hasDerivAt (g := fun u ↦ f u t) (g' := fun u ↦ D u t) (hf₀ t ht)
-    (fun a ha ↦ hf a t ((hle ha).trans_lt hs) ht) fun a ha ↦ ?_
-  have ha' : |a| < δ := (hle ha).trans_lt hs
-  refine norm_sub_smul_le_of_hasDerivAt (g := D a) (g' := r a) (hD₀ a ha')
-    (fun b hb ↦ hD a b ha' ((hle hb).trans_lt ht)) fun b hb ↦ ?_
-  exact (hr a b ha' ((hle hb).trans_lt ht)).trans
-    (mul_le_mul_of_nonneg_left (add_le_add (hle ha) (hle hb)) hL)
-
 omit [NormedSpace ℝ Z] in
-/-- The distance in `Z × ℝ × ℝ` from `(z, a, b)` to `(z, 0, 0)` is at most `|a| + |b|`. -/
-private theorem norm_mk_sub_mk_zero_le (z : Z) (a b : ℝ) :
-    ‖(z, a, b) - (z, (0 : ℝ), (0 : ℝ))‖ ≤ |a| + |b| := by
-  rw [Prod.mk_sub_mk, Prod.mk_sub_mk, sub_self, sub_zero, sub_zero, Prod.norm_mk, Prod.norm_mk,
-    norm_zero, Real.norm_eq_abs, Real.norm_eq_abs]
-  exact max_le (by positivity) (max_le (le_add_of_nonneg_right (abs_nonneg b))
-    (le_add_of_nonneg_left (abs_nonneg a)))
+/-- The distance in `Z × ℝ × ℝ` from `(z, 0, 0)` to a point `(z, a, b)` of the rectangle with
+opposite corners `(0, 0)` and `(s, t)` is at most `|s| + |t|`. -/
+private theorem norm_mk_sub_mk_zero_le (z : Z) {a b s t : ℝ} (ha : a ∈ uIcc 0 s)
+    (hb : b ∈ uIcc 0 t) : ‖(z, a, b) - (z, (0 : ℝ), (0 : ℝ))‖ ≤ |s| + |t| := by
+  have ha' := abs_sub_left_of_mem_uIcc ha
+  have hb' := abs_sub_left_of_mem_uIcc hb
+  rw [sub_zero, sub_zero] at ha' hb'
+  simp only [Prod.mk_sub_mk, sub_self, sub_zero, Prod.norm_mk, norm_zero, Real.norm_eq_abs]
+  exact max_le (by positivity) (max_le (le_add_of_le_of_nonneg ha' (abs_nonneg t))
+    (le_add_of_nonneg_of_le (abs_nonneg s) hb'))
 
 /-- **Second-order expansion of a function vanishing on both axes.** Let `f (z, s, t)` be `C³` at
 `(z₀, 0, 0)` and vanish near that point for `t = 0` and for `s = 0`. Then near `(z₀, 0, 0)` it is
@@ -223,28 +195,29 @@ theorem ContDiffAt.exists_norm_sub_smul_deriv_deriv_le {f : Z × ℝ × ℝ → 
     (isOpen_lt continuous_abs continuous_const).mem_nhds ha
   have hfs {a b : ℝ} (ha : |a| < δ) (hb : |b| < δ) :
       HasDerivAt (fun u ↦ f (z, u, b)) (D (z, a, b)) a :=
-    (hball _ (hmem ha hb)).2.1.hasFDerivAt.comp_hasDerivAt a
-      ((hasDerivAt_const a z).prodMk ((hasDerivAt_id a).prodMk (hasDerivAt_const a b)))
+    TauCeti.hasDerivAt_slice_right_left (hball _ (hmem ha hb)).2.1
   have hDt {a b : ℝ} (ha : |a| < δ) (hb : |b| < δ) :
-      HasDerivAt (fun u ↦ D (z, a, u)) (r (z, a, b)) b := by
-    have hu : HasDerivAt (fun u : ℝ ↦ (z, a, u)) (0, 0, 1) b :=
-      (hasDerivAt_const b z).prodMk ((hasDerivAt_const b a).prodMk (hasDerivAt_id b))
-    exact (hball _ (hmem ha hb)).2.2.1.hasFDerivAt.comp_hasDerivAt b hu
-  have hD0 {a : ℝ} (ha : |a| < δ) : D (z, a, 0) = 0 :=
-    (hfs ha h0).unique ((hasDerivAt_const a (0 : F)).congr_of_eventuallyEq
-      ((hnhds ha).mono fun u hu ↦ (hball _ (hmem hu h0)).2.2.2.1))
+      HasDerivAt (fun u ↦ D (z, a, u)) (r (z, a, b)) b :=
+    TauCeti.hasDerivAt_slice_right_right (hball _ (hmem ha hb)).2.2.1
   have hm : deriv (fun t ↦ deriv (fun s ↦ f (z, s, t)) 0) 0 = r (z, 0, 0) :=
     ((hDt h0 h0).congr_of_eventuallyEq ((hnhds h0).mono fun u hu ↦ (hfs h0 hu).deriv)).deriv
-  have hr {a b : ℝ} (ha : |a| < δ) (hb : |b| < δ) :
-      ‖r (z, a, b) - r (z, 0, 0)‖ ≤ L * (|a| + |b|) :=
-    (hL.norm_sub_le (hball _ (hmem ha hb)).1 (hball _ (hmem h0 h0)).1).trans
-      (mul_le_mul_of_nonneg_left (norm_mk_sub_mk_zero_le z a b) L.coe_nonneg)
-  have h := norm_sub_smul_smul_le_of_hasDerivAt (f := fun a b ↦ f (z, a, b))
-    (D := fun a b ↦ D (z, a, b)) (r := fun a b ↦ r (z, a, b)) L.coe_nonneg
-    (fun _ _ ↦ hfs) (fun _ _ ↦ hDt) (fun b hb ↦ (hball _ (hmem h0 hb)).2.2.2.2)
-    (fun _ ↦ hD0) (fun _ _ ↦ hr) hs ht
+  have hlt {a u : ℝ} (hu : |u| < δ) (ha : a ∈ uIcc 0 u) : |a| < δ := by
+    simpa only [sub_zero] using (abs_sub_left_of_mem_uIcc ha).trans_lt (by rwa [sub_zero])
+  -- The second difference of `f` over the rectangle is `f (z, s, t)`.
+  have h := Convex.norm_sub_sub_sub_sub_smul_le_of_norm_hasDerivWithin_sub_le
+    (convex_uIcc (𝕜 := ℝ) (0 : ℝ) s) (convex_uIcc (𝕜 := ℝ) (0 : ℝ) t)
+    (f := fun a b ↦ f (z, a, b)) (D := fun a b ↦ D (z, a, b)) (r := fun a b ↦ r (z, a, b))
+    (m := r (z, 0, 0)) (C := L * (|s| + |t|))
+    (fun a ha b hb ↦ (hfs (hlt hs ha) (hlt ht hb)).hasDerivWithinAt)
+    (fun a ha b hb ↦ (hDt (hlt hs ha) (hlt ht hb)).hasDerivWithinAt)
+    (fun a ha b hb ↦ (hL.norm_sub_le (hball _ (hmem (hlt hs ha) (hlt ht hb))).1
+      (hball _ (hmem h0 h0)).1).trans
+        (mul_le_mul_of_nonneg_left (norm_mk_sub_mk_zero_le z ha hb) L.coe_nonneg))
+    left_mem_uIcc right_mem_uIcc left_mem_uIcc right_mem_uIcc
+  have h0t (b : ℝ) (hb : |b| < δ) : f (z, 0, b) = 0 := (hball _ (hmem h0 hb)).2.2.2.2
+  simp only [(hball _ (hmem hs h0)).2.2.2.1, h0t t ht, h0t 0 h0, sub_zero, Real.norm_eq_abs] at h
   dsimp only
-  rw [hm, mul_smul, abs_mul]
+  rw [hm, abs_mul]
   exact h.trans_eq (by ring)
 
 end Mixed

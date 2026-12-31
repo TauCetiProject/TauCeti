@@ -12,7 +12,7 @@ import TauCeti.Analysis.Complex.IntegratedMaximumPrinciple
 import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
-import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Pullback
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ExtDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Periodic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
@@ -37,7 +37,7 @@ linear at infinity, with slope `c(w)` depending on the point `w = s + i t` of th
 
 on `{ρ > R}`. For a solution, the first derivatives of `ρ ∘ u` are `∂ₜ(ρ ∘ u) = -α(∂ₛu)` and
 `∂ₛ(ρ ∘ u) = α(∂ₜu) + c ρ(u)`, and the curl of the pullback of `α`
-(`TauCeti.mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv`) gives
+(`ContMDiffAt.mextDeriv_apply_mfderiv_pair`) gives
 
 `Δ(ρ ∘ u) = dα(∂ₛu, J ∂ₛu) + ∂ₛc ρ(u)`
 
@@ -273,9 +273,6 @@ theorem laplacian_comp_eq_of_mfderiv_eq_add_smul
     filter_upwards [hs] with w hw
     simp only [Pi.sub_apply, Pi.mul_apply]
     linarith
-  have hB : DifferentiableAt ℝ B z :=
-    (hDf.clm_apply (differentiableAt_const Complex.I)).neg.congr_of_eventuallyEq
-      (ht.mono fun w hw ↦ by simp only [Pi.neg_apply]; linarith)
   -- The curl of the pullback of `α` is `dα(∂ₛu, ∂ₜu) = dα(∂ₛu, J ∂ₛu) - c ∂ₛ f`.
   have hcurl : fderiv ℝ A z 1 - fderiv ℝ B z Complex.I = mextDeriv α (u z)
       ![D z (1 : ℂ), J z (u z) (D z (1 : ℂ))] - c z * fderiv ℝ f z 1 := by
@@ -284,8 +281,10 @@ theorem laplacian_comp_eq_of_mfderiv_eq_add_smul
           c z * mextDeriv α (u z) ![D z (1 : ℂ), X (u z)] := by
       rw [hF.self_of_nhds, ContinuousAlternatingMap.apply_vecCons_add_right,
         ContinuousAlternatingMap.apply_vecCons_smul_right, smul_eq_mul]
-    rw [← mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv hu hα hA hB, hsplit, hdαX.self_of_nhds,
-      ← hnear.self_of_nhds]
+    have hpair : mextDeriv α (u z) ![D z (1 : ℂ), D z Complex.I] =
+        fderiv ℝ A z 1 - fderiv ℝ B z Complex.I :=
+      hu.mextDeriv_apply_mfderiv_pair hα 1 Complex.I
+    rw [← hpair, hsplit, hdαX.self_of_nhds, ← hnear.self_of_nhds]
     ring
   rw [laplacian_eq_iteratedFDeriv_complexPlane]
   simp only [iteratedFDeriv_two_apply, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -528,7 +527,6 @@ private theorem fderiv_add_apply_sub_fderiv_eq (hα : IsSmoothForm I 1 α)
       mextDeriv α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ),
         J w (u w) (mfderiv 𝓘(ℝ, ℂ) I u w (1 : ℂ))] + fderiv ℝ (fun z ↦ K z (u w)) w 1 := by
   have hA := hα.contDiff_apply_mfderiv hu Complex.I
-  have hB := hα.contDiff_apply_mfderiv hu 1
   have hKu : ContDiff ℝ 1 (fun w ↦ K w (u w)) :=
     contMDiff_iff_contDiff.mp (hK.comp (contMDiff_id.prodMk (hu.of_le one_le_two)))
   -- The chain rule for `w ↦ K_w(u w)`: `∂ₛ(K_w(u w)) = (∂ₛK_w)(u w) + dK_w(∂ₛu)`.
@@ -544,8 +542,7 @@ private theorem fderiv_add_apply_sub_fderiv_eq (hα : IsSmoothForm I 1 α)
     rw [← mvfderiv_eq_fderiv_apply (fun w ↦ K w (u w)) w v,
       ← mvfderiv_eq_fderiv_apply (fun z ↦ K z (u w)) w v]
     exact h
-  have hcurl := mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv (hu w)
-    (hα.contMDiff (u w)) ((hA.differentiable one_ne_zero) w) ((hB.differentiable one_ne_zero) w)
+  have hcurl := (hu w).mextDeriv_apply_mfderiv_pair (hα.contMDiff (u w)) 1 Complex.I
   rw [hF, ContinuousAlternatingMap.apply_vecCons_add_right, hdαY] at hcurl
   rw [fderiv_fun_add ((hA.differentiable one_ne_zero) w) ((hKu.differentiable one_ne_zero) w),
     add_apply, hKs]

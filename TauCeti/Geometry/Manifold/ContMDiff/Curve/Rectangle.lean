@@ -33,6 +33,9 @@ These are the loops around which the holonomy of a connection is compared with i
 ## Main results
 
 * `ContMDiff.twoEdgePath`, `ContMDiff.rectangleLoop`: these curves are `C^n` when `c` is.
+* `TauCeti.twoEdgePath_of_nonpos`, `TauCeti.twoEdgePath_of_one_le`,
+  `TauCeti.rectangleLoop_of_nonpos`, `TauCeti.rectangleLoop_of_one_le`: they are constant before
+  time `0` and after time `1`, so that they can be concatenated.
 -/
 
 public section
@@ -88,13 +91,24 @@ theorem twoEdgePath_zero : twoEdgePath c s t 0 = c 0 0 :=
 theorem twoEdgePath_one : twoEdgePath c s t 1 = c s t :=
   twoEdgePath_of_one_le c s t le_rfl
 
-@[simp]
-theorem rectangleLoop_zero : rectangleLoop c s t 0 = c 0 0 := by
-  rw [rectangleLoop_def, curveConcat_zero, twoEdgePath_zero]
+/-- The loop around a rectangle rests at its base point up to time `0`. -/
+theorem rectangleLoop_of_nonpos {τ : ℝ} (hτ : τ ≤ 0) : rectangleLoop c s t τ = c 0 0 := by
+  rw [rectangleLoop_def]
+  exact curveConcat_eq_of_nonpos (fun _ hu ↦ twoEdgePath_of_nonpos c s t hu) hτ
+
+/-- The loop around a rectangle rests at its base point from time `1` on. -/
+theorem rectangleLoop_of_one_le {τ : ℝ} (hτ : 1 ≤ τ) : rectangleLoop c s t τ = c 0 0 := by
+  rw [rectangleLoop_def]
+  exact curveConcat_eq_of_one_le
+    (fun _ hu ↦ twoEdgePath_of_nonpos (fun b a ↦ c a b) t s (sub_nonpos.2 hu)) hτ
 
 @[simp]
-theorem rectangleLoop_one : rectangleLoop c s t 1 = c 0 0 := by
-  rw [rectangleLoop_def, curveConcat_one, sub_self, twoEdgePath_zero]
+theorem rectangleLoop_zero : rectangleLoop c s t 0 = c 0 0 :=
+  rectangleLoop_of_nonpos c s t le_rfl
+
+@[simp]
+theorem rectangleLoop_one : rectangleLoop c s t 1 = c 0 0 :=
+  rectangleLoop_of_one_le c s t le_rfl
 
 end Defs
 

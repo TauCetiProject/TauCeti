@@ -20,8 +20,8 @@ evolution.
 
 ## Main results
 
-* `TauCeti.hasDerivAt_mulInvariantLog_rightEvolution`: the logarithm of the right evolution of `a`
-  from time `s` has derivative `a s` at time `s`.
+* `ContDiffAt.hasDerivAt_mulInvariantLog_rightEvolution`: the logarithm of the right evolution of
+  `a` from time `s` has derivative `a s` at time `s`.
 -/
 
 public section
@@ -39,9 +39,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **The initial velocity of the logarithm of a right evolution.** The local logarithm of the
 solution of `g' = dR_g (a t)` with `g s = 1` has derivative `a s` at time `s`. The coefficient `a`
-need only be `C¹` at `s`. -/
-theorem hasDerivAt_mulInvariantLog_rightEvolution [FiniteDimensional ℝ E] [LieGroup I ∞ G]
-    [T2Space G] [BoundarylessManifold I G] {a : ℝ → E} {s : ℝ} (ha : ContDiffAt ℝ 1 a s) :
+need only be `C¹` at `s`.
+
+The logarithm takes values in `GroupLieAlgebra I G`, which is by definition the model space `E`. The
+statement reads it in `E`, where the coefficient `a` and hence the derivative `a s` live. -/
+theorem _root_.ContDiffAt.hasDerivAt_mulInvariantLog_rightEvolution [FiniteDimensional ℝ E]
+    [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G] {a : ℝ → E} {s : ℝ}
+    (ha : ContDiffAt ℝ 1 a s) :
     HasDerivAt (fun t : ℝ ↦ (show E from mulInvariantLog (I := I) (G := G)
       (rightEvolution I G a s t))) (a s) s := by
   let _ : CompleteSpace E := FiniteDimensional.completeSpace ℝ E

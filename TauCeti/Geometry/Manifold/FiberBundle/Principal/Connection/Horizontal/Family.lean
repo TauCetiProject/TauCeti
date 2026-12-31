@@ -248,17 +248,14 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
       contMDiff_iff_contDiff.2 (contDiff_id.prodMk contDiff_const)
     have hLt := hL.comp (hslice.contMDiffOn (s := W'')) fun c hc ↦ ⟨hc, ht⟩
     exact ⟨W'', hW'', hc₀'', hW''W, hLt⟩
-  have hTo : IsOpen T := Metric.isOpen_iff.2 fun t₁ ht₁ ↦ by
-    obtain ⟨ε, hε, h⟩ := hstep t₁
-    exact ⟨ε, hε, h t₁ (mem_ball_self hε) ht₁⟩
-  have hTc : IsClosed T := isOpen_compl_iff.1 <| Metric.isOpen_iff.2 fun t₁ ht₁ ↦ by
-    obtain ⟨ε, hε, h⟩ := hstep t₁
-    exact ⟨ε, hε, fun t' ht' ht'T ↦ ht₁ (h t' ht' ht'T (mem_ball_self hε))⟩
   have hsT : s ∈ T := ⟨W, hW, hc₀, Subset.rfl, hS.congr fun c _ ↦
     horizontalLift_self A (Γ c) s (S c)⟩
   obtain ⟨W', hW', hc₀', hW'W, hS'⟩ : t₀ ∈ T := by
-    rw [IsClopen.eq_univ ⟨hTc, hTo⟩ ⟨s, hsT⟩]
-    exact mem_univ t₀
+    refine PreconnectedSpace.induction₂' (fun a b : ℝ ↦ a ∈ T → b ∈ T) (fun t₁ ↦ ?_)
+      ⟨fun _ _ _ hab hbc ↦ hbc ∘ hab⟩ s t₀ hsT
+    obtain ⟨ε, hε, h⟩ := hstep t₁
+    filter_upwards [ball_mem_nhds t₁ hε] with t ht
+    exact ⟨fun h₁ ↦ h t₁ (mem_ball_self hε) h₁ ht, fun h' ↦ h t ht h' (mem_ball_self hε)⟩
   obtain ⟨ε, hε, h⟩ := hA.exists_contMDiffOn_horizontalLift_ball hn hW hΓ hSΓ hc₀ t₀
   obtain ⟨W'', hW'', hc₀'', -, hL⟩ := h t₀ (mem_ball_self hε) W' hW' hc₀' hW'W hS'
   have hmem : (c₀, t₀) ∈ W'' ×ˢ ball t₀ ε := ⟨hc₀'', mem_ball_self hε⟩

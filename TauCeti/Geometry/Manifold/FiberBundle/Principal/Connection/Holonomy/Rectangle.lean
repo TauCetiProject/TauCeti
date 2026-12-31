@@ -11,34 +11,39 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.VanishingOnAxes
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Lie.Evolution.Log
-import TauCeti.Geometry.Lie.Exponential.LocalInverse.ContMDiff
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ExtDeriv
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Family
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Prescribed
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Curvature as infinitesimal holonomy
 
-Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with curvature
-`F_A (v, w) = dA (v, w) + [A v, A w]` (`TauCeti.gaugeCurvature`). Let `c : ℝ → ℝ → B` be a smooth
-map of the plane, `p` a point over `c 0 0`, and `v`, `w` the horizontal vectors at `p` over the
-partial derivatives of `c` at the origin. This file proves that the holonomy of `A` around the small
-rectangle with corners `(0, 0)` and `(s, t)`, read through `c` (`TauCeti.rectangleLoop`), is
+Let `A` be a connection form on a smooth principal `G`-bundle `P → B` whose structure group `G` is a
+finite-dimensional Lie group, with curvature `F_A (v, w) = dA (v, w) + [A v, A w]`
+(`TauCeti.gaugeCurvature`). Let `c : ℝ → ℝ → B` be a smooth map of the plane, `p` a point over
+`c 0 0`, and `v`, `w` the horizontal vectors at `p` over the partial derivatives of `c` at the
+origin. This file proves that the holonomy of `A` around the small rectangle with corners `(0, 0)`
+and `(s, t)`, read through `c` (`TauCeti.rectangleLoop`), is
 
 `hol = exp (-s t F_A (v, w) + r)`, with `‖r‖ ≤ C |s t| (|s| + |t|)`
 
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_holonomy_rectangleLoop_eq_mulInvariantExp`).
-The result is stated for a smooth family of maps `c z` and points `p z`, indexed by a
-Banach space, and the constant `C` is uniform for `z` in a compact set. For a square of
-side `δ` the error is `O(δ³)`. The sign is that of the conventions used here: transport along the
-loop is `p ↦ p · hol`, and the loop runs first in the direction `v` and then in the direction `w`.
 
-Consequently the curvature vanishes at `p` on `v` and `w` as soon as arbitrarily small squares
-have trivial holonomy, and a connection all of whose small squares have trivial holonomy is flat
+The base may be infinite-dimensional; finite dimension of `G` is used for the local logarithm. The
+result is stated for a smooth family of maps `c z` and points `p z`, indexed by a Banach space, and
+the constant `C` is uniform for `z` in a compact set. For a square of side `δ` the error is `O(δ³)`.
+The sign is that of the conventions used here: transport along the loop is `p ↦ p · hol`, and the
+loop runs first in the direction `v` and then in the direction `w`.
+
+Consequently the curvature vanishes at `p` on `v` and `w` as soon as arbitrarily small squares have
+trivial holonomy. If the base and the structure group are modelled without boundary, a connection
+all of whose small squares have trivial holonomy is flat
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_eq_zero_of_holonomy_rectangleLoop`).
 
 ## The proof
@@ -56,6 +61,8 @@ origin is `∂ₜ a_t (0) = -∂ₜ (A (∂ₛ σ))`, which is `dA (∂ₛ σ, �
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_twoEdgePath`: transport along two edges
+  of a rectangle is transport along the first edge and then along the second one.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_holonomy_rectangleLoop_eq_mulInvariantExp`: the
   expansion of the holonomy around small rectangles, uniformly on compact sets of parameters.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_holonomy_rectangleLoop_self_eq`: the expansion
@@ -63,7 +70,8 @@ origin is `∂ₜ a_t (0) = -∂ₜ (A (∂ₛ σ))`, which is `dA (∂ₛ σ, �
 * `IsConnectionForm.gaugeCurvature_apply_eq_zero_of_frequently_holonomy_eq_one`: the curvature
   vanishes on the directions of squares which have trivial holonomy for arbitrarily small sides.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_eq_zero_of_holonomy_rectangleLoop`:
-  trivial holonomy around small squares forces zero curvature.
+  trivial holonomy around small squares forces zero curvature, for boundaryless models of the base
+  and of the structure group.
 
 ## References
 
@@ -94,36 +102,24 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
 
-/-- A smooth map of the plane is `C²` along smooth curves. -/
+/-- A `C²` map of the plane is `C²` along smooth curves. -/
 private theorem contMDiff_two_comp_curve {c : ℝ → ℝ → B}
-    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB ∞ fun y : ℝ × ℝ ↦ c y.1 y.2) {f g : ℝ → ℝ}
+    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB 2 fun y : ℝ × ℝ ↦ c y.1 y.2) {f g : ℝ → ℝ}
     (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) :
-    ContMDiff 𝓘(ℝ, ℝ) IB 2 fun u ↦ c (f u) (g u) := by
-  have h := hc.comp (hf.prodMk hg).contMDiff
-  exact h.of_le (by norm_cast)
+    ContMDiff 𝓘(ℝ, ℝ) IB 2 fun u ↦ c (f u) (g u) :=
+  hc.comp ((hf.prodMk hg).contMDiff.of_le (by norm_cast))
 
-/-- A smooth map of the plane is `C²` along the horizontal line at height `t`. -/
+/-- A `C²` map of the plane is `C²` along the horizontal line at height `t`. -/
 private theorem contMDiff_two_fst {c : ℝ → ℝ → B}
-    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB ∞ fun y : ℝ × ℝ ↦ c y.1 y.2) (t : ℝ) :
+    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB 2 fun y : ℝ × ℝ ↦ c y.1 y.2) (t : ℝ) :
     ContMDiff 𝓘(ℝ, ℝ) IB 2 fun u ↦ c u t :=
   contMDiff_two_comp_curve hc contDiff_id contDiff_const
 
-/-- A smooth map of the plane is `C²` along the vertical line at `s`. -/
+/-- A `C²` map of the plane is `C²` along the vertical line at `s`. -/
 private theorem contMDiff_two_snd {c : ℝ → ℝ → B}
-    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB ∞ fun y : ℝ × ℝ ↦ c y.1 y.2) (s : ℝ) :
+    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB 2 fun y : ℝ × ℝ ↦ c y.1 y.2) (s : ℝ) :
     ContMDiff 𝓘(ℝ, ℝ) IB 2 (c s) :=
   contMDiff_two_comp_curve hc contDiff_const contDiff_id
-
-/-- The value of a two-form depends only on the point and on the two vectors, read in the model
-space. -/
-private theorem roughForm_apply_congr {M E H F' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-    [NormedAddCommGroup F'] [NormedSpace ℝ F'] (θ : RoughForm I M F' 2) {x y : M} (h : x = y)
-    {a b a' b' : E} (ha : a = a') (hb : b = b') :
-    θ x ![(a : TangentSpace I x), (b : TangentSpace I x)] =
-      θ y ![(a' : TangentSpace I y), (b' : TangentSpace I y)] := by
-  subst h ha hb
-  rfl
 
 end Base
 
@@ -220,7 +216,7 @@ private theorem deriv_cornerCoeff_eq_mextDeriv
       fderiv ℝ (fun y ↦ A.val (σ y) ![mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) σ y (0, 1)]) (0, 0) (1, 0) -
         fderiv ℝ (fun y ↦ A.val (σ y) ![mfderiv 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) σ y (1, 0)]) (0, 0)
           (0, 1) :=
-    SmoothForm.mextDeriv_apply_mfderiv_pair hσ A (0, 0) (1, 0) (0, 1)
+    hσ.mextDeriv_apply_mfderiv_pair A (0, 0) (1, 0) (0, 1)
   rw [hAt, hAs] at hd
   have hd₀ : fderiv ℝ (fun _ : ℝ × ℝ ↦ (0 : EG)) (0, 0) (1, 0) = 0 := by
     rw [fderiv_const_apply, zero_apply]
@@ -231,8 +227,7 @@ private theorem deriv_cornerCoeff_eq_mextDeriv
     (ha.comp (contDiff_snd.prodMk contDiff_fst)).neg.differentiable (by simp)
   have hgt : HasDerivAt (fun t ↦ -cornerCoeff A c p t 0)
       (fderiv ℝ (fun y : ℝ × ℝ ↦ -cornerCoeff A c p y.2 y.1) (0, 0) (0, 1)) 0 :=
-    (hg (0, 0)).hasFDerivAt.comp_hasDerivAt (0 : ℝ)
-      ((hasDerivAt_const (0 : ℝ) (0 : ℝ)).prodMk (hasDerivAt_id (0 : ℝ)))
+    hasDerivAt_slice_right (u := fun y : ℝ × ℝ ↦ -cornerCoeff A c p y.2 y.1) (hg (0, 0))
   have hcoeff : HasDerivAt (fun t ↦ cornerCoeff A c p t 0)
       (-fderiv ℝ (fun y : ℝ × ℝ ↦ -cornerCoeff A c p y.2 y.1) (0, 0) (0, 1)) 0 :=
     hgt.neg.congr_of_eventuallyEq
@@ -243,16 +238,16 @@ end Corner
 
 namespace IsConnectionForm
 
-variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensional ℝ EG]
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-section Single
+section TwoEdges
 
-variable {c : ℝ → ℝ → B} {p : ManifoldTotalSpace G P}
+variable [CompleteSpace EG] {c : ℝ → ℝ → B} {p : ManifoldTotalSpace G P}
 
 /-- The transport along two edges lies over the opposite corner. -/
 private theorem proj_cornerLift (hA : IsConnectionForm A)
-    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB ∞ fun y : ℝ × ℝ ↦ c y.1 y.2) (hp : proj G P p = c 0 0)
+    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB 2 fun y : ℝ × ℝ ↦ c y.1 y.2) (hp : proj G P p = c 0 0)
     (s t : ℝ) : proj G P (cornerLift A c p s t) = c s t :=
   hA.proj_horizontalLift (contMDiff_two_snd hc s)
     (hA.proj_horizontalLift (contMDiff_two_fst hc 0) hp s) t
@@ -268,10 +263,14 @@ private theorem horizontalLift_smoothTransition_mul (hA : IsConnectionForm A) {�
   rw [← hγt]
   exact hA.horizontalLift_comp_smoothTransition hγ t
 
-/-- Transport along the path `twoEdgePath c s t` is the transport along the two edges. -/
-private theorem horizontalLift_twoEdgePath (hA : IsConnectionForm A)
-    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB ∞ fun y : ℝ × ℝ ↦ c y.1 y.2) (hp : proj G P p = c 0 0)
-    (s t : ℝ) : horizontalLift A (twoEdgePath c s t) 0 p 1 = cornerLift A c p s t := by
+/-- **Transport along two edges of a rectangle.** Let `c` be a `C²` map of the plane into the base
+and `p` a point over `c 0 0`. The transport of `p` along the path `twoEdgePath c s t` is its
+transport along `u ↦ c u 0` from time `0` to time `s`, followed by the transport along `u ↦ c s u`
+from time `0` to time `t`. -/
+theorem horizontalLift_twoEdgePath (hA : IsConnectionForm A)
+    (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB 2 fun y : ℝ × ℝ ↦ c y.1 y.2) (hp : proj G P p = c 0 0)
+    (s t : ℝ) : horizontalLift A (twoEdgePath c s t) 0 p 1 =
+      horizontalLift A (c s) 0 (horizontalLift A (fun u ↦ c u 0) 0 p s) t := by
   have hρ (a : ℝ) : ContDiff ℝ ∞ fun τ ↦ Real.smoothTransition τ * a :=
     Real.smoothTransition.contDiff.mul contDiff_const
   have h := hA.horizontalLift_curveConcat (p₀ := p) (b := c s 0)
@@ -289,6 +288,14 @@ private theorem horizontalLift_twoEdgePath (hA : IsConnectionForm A)
   rw [twoEdgePath_def]
   exact h
 
+end TwoEdges
+
+variable [FiniteDimensional ℝ EG]
+
+section Single
+
+variable {c : ℝ → ℝ → B} {p : ManifoldTotalSpace G P}
+
 /-- **The holonomy around a rectangle**, exactly: it is the inverse of the right evolution, along
 the edge at height `t`, of the coefficient `u ↦ -A (∂ₛ σ (u, t))`. -/
 private theorem holonomy_rectangleLoop_eq_inv (hA : IsConnectionForm A)
@@ -299,6 +306,7 @@ private theorem holonomy_rectangleLoop_eq_inv (hA : IsConnectionForm A)
       (rightEvolution IG G (cornerCoeff A c p t) 0 s)⁻¹ := by
   have hc' : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB ∞ fun y : ℝ × ℝ ↦ (fun b a ↦ c a b) y.1 y.2 :=
     hc.comp (contDiff_snd.prodMk contDiff_fst).contMDiff
+  have hc₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB 2 fun y : ℝ × ℝ ↦ c y.1 y.2 := hc.of_le (by norm_cast)
   have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (twoEdgePath c s t) :=
     (ContMDiff.twoEdgePath (n := ⊤) hc s t).of_le (by norm_cast)
   have hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 (twoEdgePath (fun b a ↦ c a b) t s) :=
@@ -310,15 +318,19 @@ private theorem holonomy_rectangleLoop_eq_inv (hA : IsConnectionForm A)
         op (rightEvolution IG G (cornerCoeff A c p t) 0 s * 1) • cornerLift A c p s t :=
       congrFun (hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (γ := fun u ↦ c u t)
         (σ := fun u ↦ cornerLift A c p u t) (hσ.mdifferentiable one_ne_zero)
-        (fun u ↦ hA.proj_cornerLift hc hp u t) ha (fun _ ↦ rfl) 0 1) s
+        (fun u ↦ hA.proj_cornerLift hc₂ hp u t) ha (fun _ ↦ rfl) 0 1) s
     rw [op_one, one_smul, cornerLift_zero_left, mul_one] at h
     exact h
+  have h₁ : horizontalLift A (twoEdgePath c s t) 0 p 1 = cornerLift A c p s t :=
+    hA.horizontalLift_twoEdgePath hc₂ hp s t
+  have h₂ : horizontalLift A (twoEdgePath (fun b a ↦ c a b) t s) 0 p 1 =
+      cornerLift A (fun b a ↦ c a b) p t s :=
+    hA.horizontalLift_twoEdgePath (c := fun b a ↦ c a b) (hc'.of_le (by norm_cast)) hp t s
   have key := hA.horizontalLift_eq_op_holonomy_curveConcat_smul (x₀ := p) hγ hγ' (b := c s t)
     (twoEdgePath_zero c s t) (fun _ hτ ↦ twoEdgePath_of_one_le c s t hτ)
     (twoEdgePath_zero (fun b a ↦ c a b) t s)
     (fun _ hτ ↦ twoEdgePath_of_one_le (fun b a ↦ c a b) t s hτ)
-  rw [← rectangleLoop_def c s t, hA.horizontalLift_twoEdgePath hc hp,
-    hA.horizontalLift_twoEdgePath (c := fun b a ↦ c a b) hc' hp, htop, smul_smul, ← op_mul] at key
+  rw [← rectangleLoop_def c s t, h₁, h₂, htop, smul_smul, ← op_mul] at key
   have hone : rightEvolution IG G (cornerCoeff A c p t) 0 s *
       holonomy A (rectangleLoop c s t) 0 1 p = 1 :=
     op_smul_eq_op_smul_iff.1 (key.symm.trans (by rw [op_one, one_smul]))
@@ -335,23 +347,26 @@ private theorem deriv_cornerCoeff_zero (hA : IsConnectionForm A) (β : EG →L[�
     (hσ : ContMDiff 𝓘(ℝ, ℝ × ℝ) (IB.prod IG) ∞ fun y : ℝ × ℝ ↦ cornerLift A c p y.1 y.2)
     (ha : ContDiff ℝ ∞ fun y : ℝ × ℝ ↦ cornerCoeff A c p y.1 y.2) :
     deriv (fun t ↦ cornerCoeff A c p t 0) 0 = (gaugeCurvature β A).val p ![v, w] := by
+  have hc₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB 2 fun y : ℝ × ℝ ↦ c y.1 y.2 := hc.of_le (by norm_cast)
   -- At the origin the partial derivatives of `σ` are `v` and `w`.
   have hσ₀ : cornerLift A c p 0 0 = p := by
     rw [cornerLift_zero_right, horizontalLift_self]
   have hv' : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (fun u ↦ cornerLift A c p u 0) 0 1 = v := by
     rw [funext (cornerLift_zero_right A c p)]
     exact hA.mfderiv_horizontalLift_self_apply_one
-      (hA.proj_horizontalLift (contMDiff_two_fst hc 0) hp) hv hcv
+      (hA.proj_horizontalLift (contMDiff_two_fst hc₂ 0) hp) hv hcv
   have hw' : mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (cornerLift A c p 0) 0 1 = w := by
     rw [funext (cornerLift_zero_left A c p)]
     exact hA.mfderiv_horizontalLift_self_apply_one
-      (hA.proj_horizontalLift (contMDiff_two_snd hc 0) hp) hw hcw
+      (hA.proj_horizontalLift (contMDiff_two_snd hc₂ 0) hp) hw hcw
   -- The points `σ (0, 0)` and `p` are only propositionally equal, so tangent vectors at them are
   -- compared in the model space `EB × EG`.
   rw [gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero β A (mem_horizontalDistribution.1 hv) w]
-  exact (deriv_cornerCoeff_eq_mextDeriv hσ ha).trans
-    (roughForm_apply_congr (mextDeriv A.val) hσ₀ ((mfderiv_cornerLift_fst hσ 0 0).symm.trans hv')
-      ((mfderiv_cornerLift_snd hσ 0 0).symm.trans hw'))
+  refine (deriv_cornerCoeff_eq_mextDeriv hσ ha).trans
+    ((mextDeriv A.val).apply_congr hσ₀ fun i ↦ ?_)
+  fin_cases i
+  · exact (mfderiv_cornerLift_fst hσ 0 0).symm.trans hv'
+  · exact (mfderiv_cornerLift_snd hσ 0 0).symm.trans hw'
 
 end Single
 
@@ -390,7 +405,8 @@ private theorem contMDiff_cornerLift (hA : IsConnectionForm A)
     (Γ := fun y u ↦ c y.1 y.2 u) (s := 0)
     (S := fun y ↦ horizontalLift A (fun u ↦ c y.1 u 0) 0 (p y.1) y.2)
     isOpen_univ (h₂.of_le hle).contMDiffOn hS.contMDiffOn fun y _ ↦
-      hA.proj_horizontalLift (contMDiff_two_fst (contMDiff_member hc y.1) 0) (hpc y.1) y.2
+      hA.proj_horizontalLift (contMDiff_two_fst ((contMDiff_member hc y.1).of_le (by norm_cast)) 0)
+        (hpc y.1) y.2
   rw [univ_prod_univ, contMDiffOn_univ] at hL
   have hπ : ContDiff ℝ ∞ fun x : (F × ℝ) × ℝ ↦ ((x.1.1, x.2), x.1.2) :=
     ((contDiff_fst.comp contDiff_fst).prodMk contDiff_snd).prodMk
@@ -425,26 +441,45 @@ private theorem contMDiff_rightEvolution_cornerCoeff (hA : IsConnectionForm A)
 
 variable [T2Space G]
 
-/-- The local logarithm of the right evolution of the coefficient. -/
+/-- The local logarithm of the right evolution of the coefficient. It is read in the model space
+`EG`, which `GroupLieAlgebra IG G` is by definition, since the coefficient, the curvature and the
+error term are elements of `EG`. -/
 private def cornerLog (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (c : ℝ → ℝ → B) (p : ManifoldTotalSpace G P) (s t : ℝ) : EG :=
   show EG from mulInvariantLog (I := IG) (G := G) (rightEvolution IG G (cornerCoeff A c p t) 0 s)
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The logarithm vanishes for `t = 0`, where the coefficient does. -/
+private theorem cornerLog_zero_right (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (c : ℝ → ℝ → B) (p : ManifoldTotalSpace G P) (s : ℝ) : cornerLog A c p s 0 = 0 := by
+  rw [cornerLog, cornerCoeff_zero]
+  have hone : rightEvolution IG G (fun _ ↦ (0 : EG)) 0 s = 1 := by
+    have h := rightEvolution_const (I := IG) (G := G) (0 : GroupLieAlgebra IG G) 0 s
+    rw [smul_zero, mulInvariantExp_zero] at h
+    exact h
+  rw [hone]
+  exact mulInvariantLog_one
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The logarithm vanishes for `s = 0`, where the evolution starts. -/
+private theorem cornerLog_zero_left (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (c : ℝ → ℝ → B) (p : ManifoldTotalSpace G P) (t : ℝ) : cornerLog A c p 0 t = 0 := by
+  rw [cornerLog, rightEvolution_self]
+  exact mulInvariantLog_one
 
 /-- **The logarithm to second order.** The logarithm of the right evolution is `s t F_A (v, w)`, up
 to an error at most `C |s t| (|s| + |t|)`, uniformly near a parameter `z₀`. -/
 private theorem exists_norm_cornerLog_sub_le (hA : IsConnectionForm A)
     (β : EG →L[ℝ] EG →L[ℝ] EG)
     (hc : ContMDiff 𝓘(ℝ, F × ℝ × ℝ) IB ∞ fun x : F × ℝ × ℝ ↦ c x.1 x.2.1 x.2.2)
-    (hp : ContMDiff 𝓘(ℝ, F) (IB.prod IG) ∞ p) (hpc : ∀ z, proj G P (p z) = c z 0 0)
-    {v w : ∀ z, TangentSpace (IB.prod IG) (p z)} (hv : ∀ z, v z ∈ horizontalDistribution A (p z))
-    (hw : ∀ z, w z ∈ horizontalDistribution A (p z))
-    (hcv : ∀ z, mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ c z u 0) 0 1 =
-      mfderiv (IB.prod IG) IB (proj G P) (p z) (v z))
-    (hcw : ∀ z, mfderiv 𝓘(ℝ, ℝ) IB (c z 0) 0 1 =
-      mfderiv (IB.prod IG) IB (proj G P) (p z) (w z)) (z₀ : F) :
+    (hp : ContMDiff 𝓘(ℝ, F) (IB.prod IG) ∞ p) (hpc : ∀ z, proj G P (p z) = c z 0 0) (z₀ : F) :
     ∃ C : ℝ, ∀ᶠ x : F × ℝ × ℝ in 𝓝 (z₀, 0, 0),
-      ‖cornerLog A (c x.1) (p x.1) x.2.1 x.2.2 -
-          (x.2.1 * x.2.2) • (gaugeCurvature β A).val (p x.1) ![v x.1, w x.1]‖ ≤
+      ∀ ⦃v w : TangentSpace (IB.prod IG) (p x.1)⦄, v ∈ horizontalDistribution A (p x.1) →
+        w ∈ horizontalDistribution A (p x.1) →
+        mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ c x.1 u 0) 0 1 = mfderiv (IB.prod IG) IB (proj G P) (p x.1) v →
+        mfderiv 𝓘(ℝ, ℝ) IB (c x.1 0) 0 1 = mfderiv (IB.prod IG) IB (proj G P) (p x.1) w →
+        ‖cornerLog A (c x.1) (p x.1) x.2.1 x.2.2 -
+          (x.2.1 * x.2.2) • (gaugeCurvature β A).val (p x.1) ![v, w]‖ ≤
         C * (|x.2.1 * x.2.2| * (|x.2.1| + |x.2.2|)) := by
   have hE := hA.contMDiff_rightEvolution_cornerCoeff hc hp hpc
   have ha (z : F) : ContDiff ℝ ∞ fun y : ℝ × ℝ ↦ cornerCoeff A (c z) (p z) y.1 y.2 :=
@@ -454,7 +489,8 @@ private theorem exists_norm_cornerLog_sub_le (hA : IsConnectionForm A)
       fun y : ℝ × ℝ ↦ cornerLift A (c z) (p z) y.1 y.2 :=
     (hA.contMDiff_cornerLift hc hp hpc).comp
       (((contDiff_const (c := z)).prodMk contDiff_snd).prodMk contDiff_fst).contMDiff
-  -- The logarithm is smooth near `(z₀, 0, 0)`, where the evolution is `1`.
+  -- The logarithm is smooth near `(z₀, 0, 0)`, where the evolution is `1`. As in `cornerLog`, its
+  -- values in `GroupLieAlgebra IG G` are read in the model space `EG`, which it is by definition.
   have hlog : ContMDiffAt IG 𝓘(ℝ, EG) ∞
       (fun g : G ↦ (show EG from mulInvariantLog (I := IG) (G := G) g))
       (rightEvolution IG G (cornerCoeff A (c z₀) (p z₀) 0) 0 0) := by
@@ -464,52 +500,43 @@ private theorem exists_norm_cornerLog_sub_le (hA : IsConnectionForm A)
       (fun x : F × ℝ × ℝ ↦ cornerLog A (c x.1) (p x.1) x.2.1 x.2.2) (z₀, 0, 0) :=
     (contMDiffAt_iff_contDiffAt.1
       (hlog.comp (z₀, (0 : ℝ), (0 : ℝ)) (hE (z₀, 0, 0)))).of_le (by norm_cast)
-  -- It vanishes for `t = 0`, where the coefficient does, and for `s = 0`.
-  have h₁ (z : F) (s : ℝ) : cornerLog A (c z) (p z) s 0 = 0 := by
-    rw [cornerLog, cornerCoeff_zero]
-    have hone : rightEvolution IG G (fun _ ↦ (0 : EG)) 0 s = 1 := by
-      have h := rightEvolution_const (I := IG) (G := G) (0 : GroupLieAlgebra IG G) 0 s
-      rw [smul_zero, mulInvariantExp_zero] at h
-      exact h
-    rw [hone]
-    exact mulInvariantLog_one
-  have h₂ (z : F) (t : ℝ) : cornerLog A (c z) (p z) 0 t = 0 := by
-    rw [cornerLog, rightEvolution_self]
-    exact mulInvariantLog_one
   obtain ⟨C, hC⟩ := hf.exists_norm_sub_smul_deriv_deriv_le
-    (Eventually.of_forall fun x ↦ h₁ x.1 x.2.1) (Eventually.of_forall fun x ↦ h₂ x.1 x.2.2)
+    (Eventually.of_forall fun x ↦ cornerLog_zero_right A (c x.1) (p x.1) x.2.1)
+    (Eventually.of_forall fun x ↦ cornerLog_zero_left A (c x.1) (p x.1) x.2.2)
   -- Its mixed partial derivative at the origin is the curvature.
-  have hmixed (z : F) : deriv (fun t ↦ deriv (fun s ↦ cornerLog A (c z) (p z) s t) 0) 0 =
-      (gaugeCurvature β A).val (p z) ![v z, w z] := by
+  have hmixed (z : F) {v w : TangentSpace (IB.prod IG) (p z)}
+      (hv : v ∈ horizontalDistribution A (p z)) (hw : w ∈ horizontalDistribution A (p z))
+      (hcv : mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ c z u 0) 0 1 =
+        mfderiv (IB.prod IG) IB (proj G P) (p z) v)
+      (hcw : mfderiv 𝓘(ℝ, ℝ) IB (c z 0) 0 1 = mfderiv (IB.prod IG) IB (proj G P) (p z) w) :
+      deriv (fun t ↦ deriv (fun s ↦ cornerLog A (c z) (p z) s t) 0) 0 =
+        (gaugeCurvature β A).val (p z) ![v, w] := by
     have hat (t : ℝ) : ContDiff ℝ 1 (cornerCoeff A (c z) (p z) t) :=
       ((ha z).comp ((contDiff_const (c := t)).prodMk contDiff_id)).of_le (by norm_cast)
     have h : (fun t ↦ deriv (fun s ↦ cornerLog A (c z) (p z) s t) 0) =
         fun t ↦ cornerCoeff A (c z) (p z) t 0 := funext fun t ↦
-      (hasDerivAt_mulInvariantLog_rightEvolution (I := IG) (G := G) (hat t).contDiffAt).deriv
+      ((hat t).contDiffAt.hasDerivAt_mulInvariantLog_rightEvolution (I := IG) (G := G)).deriv
     rw [h]
-    exact hA.deriv_cornerCoeff_zero β (contMDiff_member hc z) (hpc z) (hv z) (hw z) (hcv z) (hcw z)
-      (hσ z) (ha z)
-  refine ⟨C, hC.mono fun x hx ↦ ?_⟩
+    exact hA.deriv_cornerCoeff_zero β (contMDiff_member hc z) (hpc z) hv hw hcv hcw (hσ z) (ha z)
+  refine ⟨C, hC.mono fun x hx v w hv hw hcv hcw ↦ ?_⟩
   dsimp only at hx
-  rwa [hmixed x.1] at hx
+  rwa [hmixed x.1 hv hw hcv hcw] at hx
 
 /-- The expansion of the holonomy around small rectangles, near one parameter `z₀`. -/
 private theorem exists_eventually_holonomy_rectangleLoop_eq (hA : IsConnectionForm A)
     (β : EG →L[ℝ] EG →L[ℝ] EG)
     (hc : ContMDiff 𝓘(ℝ, F × ℝ × ℝ) IB ∞ fun x : F × ℝ × ℝ ↦ c x.1 x.2.1 x.2.2)
-    (hp : ContMDiff 𝓘(ℝ, F) (IB.prod IG) ∞ p) (hpc : ∀ z, proj G P (p z) = c z 0 0)
-    {v w : ∀ z, TangentSpace (IB.prod IG) (p z)} (hv : ∀ z, v z ∈ horizontalDistribution A (p z))
-    (hw : ∀ z, w z ∈ horizontalDistribution A (p z))
-    (hcv : ∀ z, mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ c z u 0) 0 1 =
-      mfderiv (IB.prod IG) IB (proj G P) (p z) (v z))
-    (hcw : ∀ z, mfderiv 𝓘(ℝ, ℝ) IB (c z 0) 0 1 =
-      mfderiv (IB.prod IG) IB (proj G P) (p z) (w z)) (z₀ : F) :
-    ∃ C : ℝ, ∀ᶠ x : F × ℝ × ℝ in 𝓝 (z₀, 0, 0), ∃ r : EG,
-      ‖r‖ ≤ C * (|x.2.1 * x.2.2| * (|x.2.1| + |x.2.2|)) ∧
-        holonomy A (rectangleLoop (c x.1) x.2.1 x.2.2) 0 1 (p x.1) =
-          mulInvariantExp (I := IG) (G := G) ((-(x.2.1 * x.2.2) •
-            (gaugeCurvature β A).val (p x.1) ![v x.1, w x.1] + r : EG) : GroupLieAlgebra IG G) := by
-  obtain ⟨C, hC⟩ := hA.exists_norm_cornerLog_sub_le β hc hp hpc hv hw hcv hcw z₀
+    (hp : ContMDiff 𝓘(ℝ, F) (IB.prod IG) ∞ p) (hpc : ∀ z, proj G P (p z) = c z 0 0) (z₀ : F) :
+    ∃ C : ℝ, ∀ᶠ x : F × ℝ × ℝ in 𝓝 (z₀, 0, 0),
+      ∀ ⦃v w : TangentSpace (IB.prod IG) (p x.1)⦄, v ∈ horizontalDistribution A (p x.1) →
+        w ∈ horizontalDistribution A (p x.1) →
+        mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ c x.1 u 0) 0 1 = mfderiv (IB.prod IG) IB (proj G P) (p x.1) v →
+        mfderiv 𝓘(ℝ, ℝ) IB (c x.1 0) 0 1 = mfderiv (IB.prod IG) IB (proj G P) (p x.1) w →
+        ∃ r : EG, ‖r‖ ≤ C * (|x.2.1 * x.2.2| * (|x.2.1| + |x.2.2|)) ∧
+          holonomy A (rectangleLoop (c x.1) x.2.1 x.2.2) 0 1 (p x.1) =
+            mulInvariantExp (I := IG) (G := G) ((-(x.2.1 * x.2.2) •
+              (gaugeCurvature β A).val (p x.1) ![v, w] + r : EG) : GroupLieAlgebra IG G) := by
+  obtain ⟨C, hC⟩ := hA.exists_norm_cornerLog_sub_le β hc hp hpc z₀
   -- Near `(z₀, 0, 0)` the evolution is the exponential of its logarithm.
   have hexp : ∀ᶠ x : F × ℝ × ℝ in 𝓝 (z₀, 0, 0),
       mulInvariantExp (I := IG) (G := G) (mulInvariantLog (I := IG) (G := G)
@@ -521,8 +548,9 @@ private theorem exists_eventually_holonomy_rectangleLoop_eq (hA : IsConnectionFo
     rw [rightEvolution_self] at hE
     exact hE.eventually (eventually_mulInvariantExp_log (I := IG) (G := G))
   refine ⟨C, ?_⟩
-  filter_upwards [hC, hexp] with x hx hxe
-  set K : EG := (gaugeCurvature β A).val (p x.1) ![v x.1, w x.1]
+  filter_upwards [hC, hexp] with x hx hxe v w hv hw hcv hcw
+  replace hx := hx hv hw hcv hcw
+  set K : EG := (gaugeCurvature β A).val (p x.1) ![v, w]
   have ha : ContDiff ℝ 1 (cornerCoeff A (c x.1) (p x.1) x.2.2) :=
     ((hA.contDiff_cornerCoeff hc hp hpc).comp
       ((contDiff_const (c := (x.1, x.2.2))).prodMk contDiff_id)).of_le (by norm_cast)
@@ -542,48 +570,54 @@ private theorem exists_eventually_holonomy_rectangleLoop_eq (hA : IsConnectionFo
   exact congrArg (fun a : EG ↦ mulInvariantExp (I := IG) (G := G) (a : GroupLieAlgebra IG G)) he
 
 /-- **Curvature as infinitesimal holonomy.** Let `c z`, for `z` in a Banach space, be a
-smooth family of maps of the plane into the base, `p z` a smooth family of points over `c z 0 0`,
-and `v z`, `w z` the horizontal vectors at `p z` over the partial derivatives of `c z` at the
-origin. Then the holonomy based at `p z` around the rectangle with sides `s` and `t`, read through
-`c z`, is `exp (-s t F_A (v z, w z) + r)` with `‖r‖ ≤ C |s t| (|s| + |t|)`, for `|s|, |t| < ε`. The
-constants `C` and `ε` are uniform for `z` in a compact set `K`. The bilinear map `β` is the bracket
-used to form the curvature; it does not matter here which one, as `A` vanishes on `v z`. -/
+smooth family of maps of the plane into the base of a principal bundle with finite-dimensional
+structure group, and `p z` a smooth family of points over `c z 0 0`. For `z` in a compact set `K`
+let `v`, `w` be the horizontal vectors at `p z` over the partial derivatives of `c z` at the origin.
+Then the holonomy based at `p z` around the rectangle with sides `s` and `t`, read through `c z`, is
+`exp (-s t F_A (v, w) + r)` with `‖r‖ ≤ C |s t| (|s| + |t|)`, for `|s|, |t| < ε`. The constants `C`
+and `ε` do not depend on `z ∈ K`. The bilinear map `β` is the bracket used to form the curvature; it
+does not matter here which one, as `A` vanishes on `v`. -/
 theorem exists_holonomy_rectangleLoop_eq_mulInvariantExp (hA : IsConnectionForm A)
     (β : EG →L[ℝ] EG →L[ℝ] EG)
     (hc : ContMDiff 𝓘(ℝ, F × ℝ × ℝ) IB ∞ fun x : F × ℝ × ℝ ↦ c x.1 x.2.1 x.2.2)
-    (hp : ContMDiff 𝓘(ℝ, F) (IB.prod IG) ∞ p) (hpc : ∀ z, proj G P (p z) = c z 0 0)
-    {v w : ∀ z, TangentSpace (IB.prod IG) (p z)} (hv : ∀ z, v z ∈ horizontalDistribution A (p z))
-    (hw : ∀ z, w z ∈ horizontalDistribution A (p z))
-    (hcv : ∀ z, mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ c z u 0) 0 1 =
-      mfderiv (IB.prod IG) IB (proj G P) (p z) (v z))
-    (hcw : ∀ z, mfderiv 𝓘(ℝ, ℝ) IB (c z 0) 0 1 =
-      mfderiv (IB.prod IG) IB (proj G P) (p z) (w z)) {K : Set F} (hK : IsCompact K) :
-    ∃ C : ℝ, ∃ ε > 0, ∀ z ∈ K, ∀ s t : ℝ, |s| < ε → |t| < ε → ∃ r : EG,
-      ‖r‖ ≤ C * (|s * t| * (|s| + |t|)) ∧
-        holonomy A (rectangleLoop (c z) s t) 0 1 (p z) =
-          mulInvariantExp (I := IG) (G := G) ((-(s * t) •
-            (gaugeCurvature β A).val (p z) ![v z, w z] + r : EG) : GroupLieAlgebra IG G) := by
-  refine IsCompact.induction_on hK ?_ ?_ ?_ ?_
-  · exact ⟨0, 1, one_pos, fun z hz ↦ absurd hz (notMem_empty z)⟩
-  · rintro K K' hKK' ⟨C, ε, hε, h⟩
-    exact ⟨C, ε, hε, fun z hz ↦ h z (hKK' hz)⟩
-  · rintro K K' ⟨C, ε, hε, h⟩ ⟨C', ε', hε', h'⟩
-    refine ⟨max C C', min ε ε', lt_min hε hε', fun z hz s t hs ht ↦ ?_⟩
-    have hnn : 0 ≤ |s * t| * (|s| + |t|) := by positivity
-    rcases hz with hz | hz
-    · obtain ⟨r, hr, hhol⟩ := h z hz s t (hs.trans_le (min_le_left _ _))
-        (ht.trans_le (min_le_left _ _))
-      exact ⟨r, hr.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hnn), hhol⟩
-    · obtain ⟨r, hr, hhol⟩ := h' z hz s t (hs.trans_le (min_le_right _ _))
-        (ht.trans_le (min_le_right _ _))
-      exact ⟨r, hr.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hnn), hhol⟩
-  · intro z₀ _
-    obtain ⟨C, hC⟩ :=
-      hA.exists_eventually_holonomy_rectangleLoop_eq β hc hp hpc hv hw hcv hcw z₀
-    obtain ⟨ε, hε, h⟩ := Metric.eventually_nhds_iff_ball.1 hC
-    refine ⟨ball z₀ ε, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds z₀ hε), C, ε, hε,
-      fun z hz s t hs ht ↦ h (z, s, t) ?_⟩
-    simpa only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, sub_zero] using ⟨hz, hs, ht⟩
+    (hp : ContMDiff 𝓘(ℝ, F) (IB.prod IG) ∞ p) (hpc : ∀ z, proj G P (p z) = c z 0 0) {K : Set F}
+    (hK : IsCompact K) :
+    ∃ C : ℝ, ∃ ε > 0, ∀ z ∈ K,
+      ∀ ⦃v w : TangentSpace (IB.prod IG) (p z)⦄, v ∈ horizontalDistribution A (p z) →
+        w ∈ horizontalDistribution A (p z) →
+        mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ c z u 0) 0 1 = mfderiv (IB.prod IG) IB (proj G P) (p z) v →
+        mfderiv 𝓘(ℝ, ℝ) IB (c z 0) 0 1 = mfderiv (IB.prod IG) IB (proj G P) (p z) w →
+        ∀ s t : ℝ, |s| < ε → |t| < ε → ∃ r : EG,
+          ‖r‖ ≤ C * (|s * t| * (|s| + |t|)) ∧
+            holonomy A (rectangleLoop (c z) s t) 0 1 (p z) =
+              mulInvariantExp (I := IG) (G := G) ((-(s * t) •
+                (gaugeCurvature β A).val (p z) ![v, w] + r : EG) : GroupLieAlgebra IG G) := by
+  -- The local statement with constants `a = (C, ε)`; it is weaker for larger `C` and smaller `ε`.
+  let Q : ℝ × (Ioi (0 : ℝ))ᵒᵈ → F → Prop := fun a z ↦
+    ∀ ⦃v w : TangentSpace (IB.prod IG) (p z)⦄, v ∈ horizontalDistribution A (p z) →
+      w ∈ horizontalDistribution A (p z) →
+      mfderiv 𝓘(ℝ, ℝ) IB (fun u ↦ c z u 0) 0 1 = mfderiv (IB.prod IG) IB (proj G P) (p z) v →
+      mfderiv 𝓘(ℝ, ℝ) IB (c z 0) 0 1 = mfderiv (IB.prod IG) IB (proj G P) (p z) w →
+      ∀ s t : ℝ, |s| < (OrderDual.ofDual a.2).val → |t| < (OrderDual.ofDual a.2).val → ∃ r : EG,
+        ‖r‖ ≤ a.1 * (|s * t| * (|s| + |t|)) ∧
+          holonomy A (rectangleLoop (c z) s t) 0 1 (p z) =
+            mulInvariantExp (I := IG) (G := G) ((-(s * t) •
+              (gaugeCurvature β A).val (p z) ![v, w] + r : EG) : GroupLieAlgebra IG G)
+  have : IsDirectedOrder (ℝ × (Ioi (0 : ℝ))ᵒᵈ) :=
+    ⟨fun a b ↦ ⟨(max a.1 b.1, max a.2 b.2), ⟨le_max_left _ _, le_max_left _ _⟩,
+      ⟨le_max_right _ _, le_max_right _ _⟩⟩⟩
+  obtain ⟨⟨C, ε⟩, h⟩ : ∃ a, ∀ z ∈ K, Q a z := by
+    refine hK.exists_forall_of_forall_exists_eventually (r := (· ≤ ·)) ?_ fun z₀ _ ↦ ?_
+    · rintro ⟨C, ε⟩ ⟨C', ε'⟩ ⟨hC, hε⟩ z h v w hv hw hcv hcw s t hs ht
+      obtain ⟨r, hr, hhol⟩ := h hv hw hcv hcw s t (hs.trans_le hε) (ht.trans_le hε)
+      exact ⟨r, hr.trans (mul_le_mul_of_nonneg_right hC (by positivity)), hhol⟩
+    · obtain ⟨C, hC⟩ := hA.exists_eventually_holonomy_rectangleLoop_eq β hc hp hpc z₀
+      obtain ⟨ε, hε, h⟩ := Metric.eventually_nhds_iff_ball.1 hC
+      refine ⟨(C, OrderDual.toDual ⟨ε, hε⟩), eventually_of_mem
+        (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds z₀ hε)) fun z hz v w hv hw hcv hcw s t hs ht ↦
+          h (z, s, t) ?_ hv hw hcv hcw⟩
+      simpa only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, sub_zero] using ⟨hz, hs, ht⟩
+  exact ⟨C, (OrderDual.ofDual ε).val, (OrderDual.ofDual ε).property, h⟩
 
 end Family
 
@@ -593,10 +627,11 @@ section Square
 
 variable {c : ℝ → ℝ → B} {p : ManifoldTotalSpace G P} {v w : TangentSpace (IB.prod IG) p}
 
-/-- **The holonomy around small squares.** Let `c` be a smooth map of the plane into the base, `p` a
-point over `c 0 0`, and `v`, `w` the horizontal vectors at `p` over the partial derivatives of `c`
-at the origin. The holonomy based at `p` around the square of side `δ`, read through `c`, is
-`exp (-δ² F_A (v, w) + r)` with `‖r‖ ≤ C |δ|³` for small `δ`. -/
+/-- **The holonomy around small squares.** Let `c` be a smooth map of the plane into the base of a
+principal bundle with finite-dimensional structure group, `p` a point over `c 0 0`, and `v`, `w` the
+horizontal vectors at `p` over the partial derivatives of `c` at the origin. The holonomy based at
+`p` around the square of side `δ`, read through `c`, is `exp (-δ² F_A (v, w) + r)` with
+`‖r‖ ≤ C |δ|³` for small `δ`. -/
 theorem exists_holonomy_rectangleLoop_self_eq [T2Space G] (hA : IsConnectionForm A)
     (β : EG →L[ℝ] EG →L[ℝ] EG)
     (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB ∞ fun y : ℝ × ℝ ↦ c y.1 y.2) (hp : proj G P p = c 0 0)
@@ -611,21 +646,21 @@ theorem exists_holonomy_rectangleLoop_self_eq [T2Space G] (hA : IsConnectionForm
   have hc' : ContMDiff 𝓘(ℝ, ℝ × ℝ × ℝ) IB ∞ fun x : ℝ × ℝ × ℝ ↦ c x.2.1 x.2.2 :=
     hc.comp (contDiff_snd (E := ℝ) (F := ℝ × ℝ)).contMDiff
   obtain ⟨C, ε, hε, h⟩ := hA.exists_holonomy_rectangleLoop_eq_mulInvariantExp (F := ℝ)
-    (c := fun _ ↦ c) (p := fun _ ↦ p) (v := fun _ ↦ v) (w := fun _ ↦ w) β hc' contMDiff_const
-    (fun _ ↦ hp) (fun _ ↦ hv) (fun _ ↦ hw) (fun _ ↦ hcv) (fun _ ↦ hcw)
+    (c := fun _ ↦ c) (p := fun _ ↦ p) β hc' contMDiff_const (fun _ ↦ hp)
     (isCompact_singleton (x := (0 : ℝ)))
   refine ⟨2 * C, (Metric.eventually_nhds_iff_ball.2 ⟨ε, hε, fun δ hδ ↦ ?_⟩)⟩
   have hδ' : |δ| < ε := by simpa only [mem_ball, Real.dist_eq, sub_zero] using hδ
-  obtain ⟨r, hr, hhol⟩ := h 0 (mem_singleton _) δ δ hδ' hδ'
+  obtain ⟨r, hr, hhol⟩ := h 0 (mem_singleton _) hv hw hcv hcw δ δ hδ' hδ'
   refine ⟨r, hr.trans_eq ?_, ?_⟩
   · rw [abs_mul]
     ring
   · rw [sq]
     exact hhol
 
-/-- **Trivial holonomy around small squares kills the curvature.** If the squares of side `δ`, read
-through a smooth map `c` of the plane, have trivial holonomy for arbitrarily small `δ ≠ 0`, then the
-curvature vanishes on the horizontal vectors over the partial derivatives of `c` at the origin. -/
+/-- **Trivial holonomy around small squares kills the curvature.** Let the structure group be
+finite-dimensional. If the squares of side `δ`, read through a smooth map `c` of the plane, have
+trivial holonomy for arbitrarily small `δ ≠ 0`, then the curvature vanishes on the horizontal
+vectors over the partial derivatives of `c` at the origin. -/
 theorem gaugeCurvature_apply_eq_zero_of_frequently_holonomy_eq_one (hA : IsConnectionForm A)
     (β : EG →L[ℝ] EG →L[ℝ] EG)
     (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) IB ∞ fun y : ℝ × ℝ ↦ c y.1 y.2) (hp : proj G P p = c 0 0)
@@ -664,10 +699,12 @@ theorem gaugeCurvature_apply_eq_zero_of_frequently_holonomy_eq_one (hA : IsConne
     ring
   exact absurd (le_of_mul_le_mul_left hKr hδ2) (not_le.2 hδK)
 
-/-- **Trivial holonomy around small squares forces zero curvature.** Suppose that for every smooth
-map `c` of the plane into the base and every point `p` over `c 0 0`, the squares of side `δ`, read
-through `c`, have trivial holonomy based at `p` for arbitrarily small `δ ≠ 0`. Then the connection
-`A` is flat: its curvature, formed with the bracket `β` of the Lie algebra, vanishes. -/
+/-- **Trivial holonomy around small squares forces zero curvature.** Let the structure group be
+finite-dimensional, and let the base and the structure group be modelled without boundary. Suppose
+that for every smooth map `c` of the plane into the base and every point `p` over `c 0 0`, the
+squares of side `δ`, read through `c`, have trivial holonomy based at `p` for arbitrarily small
+`δ ≠ 0`. Then the connection `A` is flat: its curvature, formed with the bracket `β` of the Lie
+algebra, vanishes. -/
 theorem gaugeCurvature_eq_zero_of_holonomy_rectangleLoop [IB.Boundaryless] [IG.Boundaryless]
     {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A)
@@ -701,16 +738,13 @@ theorem gaugeCurvature_eq_zero_of_holonomy_rectangleLoop [IB.Boundaryless] [IG.B
         ((hfL (0, 1)).trans hL₂)
     exact hA.gaugeCurvature_apply_eq_zero_of_frequently_holonomy_eq_one β
       (c := fun a b ↦ f (a, b)) hf hf₀.symm hv hw h₁ h₂ (hhol (fun a b ↦ f (a, b)) hf x hf₀.symm)
-  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun u ↦ ?_)
-  have hu : u = ![u 0, u 1] := by
-    funext i
-    fin_cases i <;> rfl
+  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
+  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_zero]
   have h := hhor x _ _
-    (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (u 0)))
-    (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x (u 1)))
-  rw [hu]
-  exact ((gaugeCurvature_apply_sub_rightFundamentalVectorField_right hβ hA x _ _ (u 1)).trans
-    (gaugeCurvature_apply_sub_rightFundamentalVectorField hβ hA x _ (u 0) (u 1))).symm.trans h
+    (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x v))
+    (mem_horizontalDistribution.2 (hA.apply_sub_rightFundamentalVectorField_eq_zero x w))
+  exact ((gaugeCurvature_apply_sub_rightFundamentalVectorField_right hβ hA x _ _ w).trans
+    (gaugeCurvature_apply_sub_rightFundamentalVectorField hβ hA x _ v w)).symm.trans h
 
 end Square
 
