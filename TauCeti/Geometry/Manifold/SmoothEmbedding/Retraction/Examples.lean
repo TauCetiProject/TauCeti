@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.Geometry.Manifold.SmoothEmbedding.Retraction.Sphere
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Retraction.NearestPoint
 import TauCeti.Analysis.Normed.Module.FiniteDimension.LocallyCompact
 
 /-!

@@ -107,19 +107,20 @@ open SmoothRetractiveEmbedding
 variable [I.Boundaryless] [CompactSpace M]
 
 /-- **Compact submanifolds of a finite-dimensional inner product space are retractive.** Let `f` be
-an injective `C^(n + 1)` immersion, `1 ≤ n`, of a compact manifold without boundary into a
+an injective `C^(n + 1)` immersion of a compact manifold without boundary into a
 finite-dimensional inner product space. For some `δ > 0` it carries a `C^n` nearest-point retraction
 defined on the `δ`-neighbourhood of its image, and is controlled with width `δ` by a map which is
 `C^m`, for a given `1 ≤ m ≤ n`, has compact support, and has bounded derivatives of order at
 most `m`. -/
 theorem exists_smoothRetractiveEmbedding_isNearestPoint [FiniteDimensional ℝ V]
-    [IsManifold I (n + 1) M] {f : M → V} (hf : ContMDiff I 𝓘(ℝ, V) (n + 1) f) (hn : 1 ≤ n)
+    [IsManifold I (n + 1) M] {f : M → V} (hf : ContMDiff I 𝓘(ℝ, V) (n + 1) f)
     (himm : ∀ x, Injective (mfderiv I 𝓘(ℝ, V) f x)) (hinj : Injective f)
     {m : ℕ∞} (hm : 1 ≤ m) (hmn : m ≤ n) :
     ∃ e : SmoothRetractiveEmbedding I 𝓘(ℝ, V) n M V, ⇑e = f ∧ e.IsNearestPoint ∧
       ∃ δ > 0, (e.nhd : Set V) = thickening δ (range f) ∧ ∃ Q : V → V, e.IsControlledBy δ Q ∧
         ContDiff ℝ m Q ∧ HasCompactSupport Q ∧
         ∀ k : ℕ, k ≤ m → ∃ C, ∀ z, ‖iteratedFDeriv ℝ k Q z‖ ≤ C := by
+  have hn : 1 ≤ n := le_trans (by exact_mod_cast hm) hmn
   suffices h : ∃ e : SmoothRetractiveEmbedding I 𝓘(ℝ, V) n M V, ⇑e = f ∧ e.IsNearestPoint ∧
       ∃ δ > 0, (e.nhd : Set V) = thickening δ (range f) by
     obtain ⟨e, he, hmin, δ, hδ, hnhd⟩ := h
@@ -166,7 +167,7 @@ theorem exists_smoothRetractiveEmbedding_euclidean [T2Space M] [IsManifold I ∞
   have : IsManifold I (∞ + 1) M := by simpa using ‹IsManifold I ∞ M›
   obtain ⟨e, rfl, hmin, δ, hδ, hnhd, Q, hQ, hQs, hQc, hbound⟩ :=
     exists_smoothRetractiveEmbedding_isNearestPoint (n := ∞) (m := ⊤) (by simpa using hf)
-      (by simp) himm hinj le_top le_rfl
+      himm hinj le_top le_rfl
   exact ⟨N, e, hmin, δ, hδ, hnhd, Q, hQ, hQs, hQc, fun k ↦ hbound k le_top⟩
 
 end Compact
