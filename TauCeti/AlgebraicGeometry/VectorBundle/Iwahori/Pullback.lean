@@ -33,7 +33,7 @@ and the `Dᵢ` are the graphs of the conjugates of a point over a residue field.
 * `IsIwahoriChain.comp_pullback`: the pullback of an Iwahori chain;
 * `IwahoriBundle.pullback`: the pullback of Iwahori bundles, as a functor;
 * `IwahoriBundle.pullbackCompToFixedRank`: the vector bundle `(g^* E)(d)` is `g^* (E(e_* d))`;
-* `IwahoriBundle.pullbackIsoOfCompEq`: pullback along two morphisms and along their composite.
+* `IwahoriBundle.pullbackCompIsoOfEq`: pullback along two morphisms and along their composite.
 -/
 
 public section
@@ -52,11 +52,11 @@ variable {X X' X'' B B' B'' : Scheme.{u}} {σ : Type w} {σ' : Type w'} {σ'' : 
   {D : σ → X.IdealSheafData} {D' : σ' → X'.IdealSheafData} {D'' : σ'' → X''.IdealSheafData}
   {n : ℕ} {g : X' ⟶ X} {π : X ⟶ B} {π' : X' ⟶ B'} {b : B' ⟶ B}
 
-/-- **Base change of Iwahori chains.** Let the `Dᵢ` be flat over `B`, let `g : X' ⟶ X` be the base
-change of a morphism `B' ⟶ B`, and let `D'ᵢ = g⁻¹ D_{e i}` for a map `e : σ' → σ`. If `F` is an
-Iwahori chain along the `Dᵢ`, then `d ↦ g^* F(e_* d)` is one along the `D'ᵢ`. -/
-theorem IsIwahoriChain.comp_pullback [∀ i, Flat ((D i).subschemeι ≫ π)]
-    {F : (σ →₀ ℤ) ⥤ X.Modules} (hF : IsIwahoriChain D n F) (H : IsPullback g π' π b) {e : σ' → σ}
+/-- **Base change of Iwahori chains.** Let `g : X' ⟶ X` be the base change of a morphism `B' ⟶ B`,
+let `e : σ' → σ` be a map such that the `D_{e i}` are flat over `B`, and let `D'ᵢ = g⁻¹ D_{e i}`. If
+`F` is an Iwahori chain along the `Dᵢ`, then `d ↦ g^* F(e_* d)` is one along the `D'ᵢ`. -/
+theorem IsIwahoriChain.comp_pullback {e : σ' → σ} [∀ i, Flat ((D (e i)).subschemeι ≫ π)]
+    {F : (σ →₀ ℤ) ⥤ X.Modules} (hF : IsIwahoriChain D n F) (H : IsPullback g π' π b)
     (hD : ∀ i, (D (e i)).comap g = D' i) :
     IsIwahoriChain D' n
       ((Finsupp.mapDomain_mono (f := e) (α := ℤ)).functor ⋙ F ⋙ Scheme.Modules.pullback g) := by
@@ -68,8 +68,7 @@ theorem IsIwahoriChain.comp_pullback [∀ i, Flat ((D i).subschemeι ≫ π)]
     rw [h, Finsupp.mapDomain_add, Finsupp.mapDomain_single]
   have hE (d : σ' →₀ ℤ) :
       Scheme.Modules.isFiniteLocallyFree X' ((Scheme.Modules.pullback g).obj (E d).obj) :=
-    FiniteLocallyFreeSheaf.pullback_obj_obj g (E d) ▸
-      ((FiniteLocallyFreeSheaf.pullback g).obj (E d)).property
+    Scheme.Modules.isFiniteLocallyFree_pullback g (E d).property
   refine ⟨hE, fun d x ↦ ?_, fun i f h ↦ ?_, fun i f h ↦ ?_⟩
   · rw [← hF.rank_eq (d.mapDomain e) (g x),
       ← FiniteLocallyFreeSheaf.rank_pullback_apply g (E d) x]
@@ -89,12 +88,12 @@ namespace IwahoriBundle
 
 section
 
-variable (n) [∀ i, Flat ((D i).subschemeι ≫ π)] (H : IsPullback g π' π b) (e : σ' → σ)
+variable (n) (H : IsPullback g π' π b) (e : σ' → σ) [∀ i, Flat ((D (e i)).subschemeι ≫ π)]
   (hD : ∀ i, (D (e i)).comap g = D' i)
 
 /-- **Pullback of Iwahori bundles** along the base change `g : X' ⟶ X` of a morphism of base schemes
-over which the divisors `Dᵢ` are flat. The divisors of the pullback are `D'ᵢ = g⁻¹ D_{e i}` for a
-map `e : σ' → σ`, and its members are `(g^* E)(d) = g^* E(e_* d)`. -/
+over which the divisors `D_{e i}` are flat, for a map `e : σ' → σ`. The divisors of the pullback are
+`D'ᵢ = g⁻¹ D_{e i}`, and its members are `(g^* E)(d) = g^* E(e_* d)`. -/
 -- The body is exposed because the lemmas below compare morphisms between members of `g^* E` with
 -- pullbacks of morphisms between members of `E`; without it these statements are not type-correct.
 @[expose]
@@ -136,24 +135,46 @@ def pullbackCompToFixedRank (d : σ' →₀ ℤ) :
     ((FiniteLocallyFreeSheaf.pullbackCompιIso g).symm.app
       ((toFixedRank D n (d.mapDomain e)).obj E).obj))) fun φ ↦ by
         ext : 2
+        -- The modules underlying the two sides are `g^* E(e_* d)` only by unfolding `toFixedRank`
+        -- and `FixedRank.pullback`, so rewriting does not apply, and the goal is matched with the
+        -- naturality square by definition.
         exact (FiniteLocallyFreeSheaf.pullbackCompιIso g).inv.naturality
           ((toFixedRank D n (d.mapDomain e)).map φ).hom
+
+/-- On the underlying modules, the comparison of `(g^* E)(d)` with the pullback of `E(e_* d)` is the
+comparison of the pullbacks of modules and of vector bundles. -/
+@[simp]
+theorem pullbackCompToFixedRank_hom_app_hom_hom (d : σ' →₀ ℤ) (E : IwahoriBundle D n) :
+    ((pullbackCompToFixedRank H e hD d).hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompιIso g).inv.app
+        ((toFixedRank D n (d.mapDomain e)).obj E).obj :=
+  (rfl)
+
+/-- On the underlying modules, the inverse of the comparison of `(g^* E)(d)` with the pullback of
+`E(e_* d)` is the comparison of the pullbacks of vector bundles and of modules. -/
+@[simp]
+theorem pullbackCompToFixedRank_inv_app_hom_hom (d : σ' →₀ ℤ) (E : IwahoriBundle D n) :
+    ((pullbackCompToFixedRank H e hD d).inv.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompιIso g).hom.app
+        ((toFixedRank D n (d.mapDomain e)).obj E).obj :=
+  (rfl)
 
 end
 
 section Comp
 
-variable [∀ i, Flat ((D i).subschemeι ≫ π)] [∀ i, Flat ((D' i).subschemeι ≫ π')]
-  (H : IsPullback g π' π b) {e : σ' → σ} (hD : ∀ i, (D (e i)).comap g = D' i)
+variable {e : σ' → σ} {e' : σ'' → σ'} {e'' : σ'' → σ} [∀ i, Flat ((D (e i)).subschemeι ≫ π)]
+  [∀ i, Flat ((D' (e' i)).subschemeι ≫ π')] [∀ i, Flat ((D (e'' i)).subschemeι ≫ π)]
+  (H : IsPullback g π' π b) (hD : ∀ i, (D (e i)).comap g = D' i)
   {g' : X'' ⟶ X'} {π'' : X'' ⟶ B''} {b' : B'' ⟶ B'} (H' : IsPullback g' π'' π' b')
-  {e' : σ'' → σ'} (hD' : ∀ i, (D' (e' i)).comap g' = D'' i)
-  {h : X'' ⟶ X} {c : B'' ⟶ B} (H'' : IsPullback h π'' π c) {e'' : σ'' → σ}
+  (hD' : ∀ i, (D' (e' i)).comap g' = D'' i)
+  {h : X'' ⟶ X} {c : B'' ⟶ B} (H'' : IsPullback h π'' π c)
   (hD'' : ∀ i, (D (e'' i)).comap h = D'' i)
   (hg : g' ≫ g = h) (he : e ∘ e' = e'')
 
 /-- Pulling back an Iwahori bundle along `g` and then along `g'` is pulling it back along a morphism
 equal to `g' ≫ g`, provided that the maps of index sets compose too. -/
-def pullbackIsoOfCompEq :
+def pullbackCompIsoOfEq :
     IwahoriBundle.pullback n H e hD ⋙ IwahoriBundle.pullback n H' e' hD' ≅
       IwahoriBundle.pullback n H'' e'' hD'' :=
   let r : (Finsupp.mapDomain_mono (f := e') (α := ℤ)).functor ⋙
@@ -163,7 +184,10 @@ def pullbackIsoOfCompEq :
     (Functor.isoWhiskerLeft (_ ⋙ _ ⋙ E.obj) (Scheme.Modules.pullbackCompIsoOfEq hg) ≪≫
       Functor.isoWhiskerRight r (E.obj ⋙ Scheme.Modules.pullback h))) fun φ ↦ by
     ext d : 3
-    -- Both sides are composites of the comparison of pullbacks with a map of the chains.
+    -- Both sides are composites of the comparison of pullbacks with a map of the chains. The
+    -- members of the twofold pullback are `g'^* g^* E(e_* e'_* d)` only by unfolding
+    -- `IwahoriBundle.pullback`, so rewriting does not apply, and the terms are matched by
+    -- definition.
     exact ((Scheme.Modules.pullbackCompIsoOfEq hg).hom.naturality_assoc (φ.hom.app _) _).trans
       ((congrArg _ (((Scheme.Modules.pullback h).map_comp _ _).symm.trans
         ((congrArg _ (φ.hom.naturality _).symm).trans
@@ -171,9 +195,9 @@ def pullbackIsoOfCompEq :
 
 /-- The members of the comparison `g'^* g^* E ≅ h^* E` are the comparisons of pullbacks of modules,
 followed by the identification of the indices. -/
-theorem pullbackIsoOfCompEq_hom_app_hom_app (E : IwahoriBundle D n) {d : σ'' →₀ ℤ}
+theorem pullbackCompIsoOfEq_hom_app_hom_app (E : IwahoriBundle D n) {d : σ'' →₀ ℤ}
     (f : (d.mapDomain e').mapDomain e ⟶ d.mapDomain e'') :
-    ((pullbackIsoOfCompEq H hD H' hD' H'' hD'' hg he).hom.app E).hom.app d =
+    ((pullbackCompIsoOfEq H hD H' hD' H'' hD'' hg he).hom.app E).hom.app d =
       (Scheme.Modules.pullbackCompIsoOfEq hg).hom.app _ ≫
         (Scheme.Modules.pullback h).map (E.obj.map f) := by
   -- The index category is a poset, so `f` is the identification used in the definition.
@@ -181,9 +205,9 @@ theorem pullbackIsoOfCompEq_hom_app_hom_app (E : IwahoriBundle D n) {d : σ'' �
   rfl
 
 /-- The members of the comparison `h^* E ≅ g'^* g^* E`. -/
-theorem pullbackIsoOfCompEq_inv_app_hom_app (E : IwahoriBundle D n) {d : σ'' →₀ ℤ}
+theorem pullbackCompIsoOfEq_inv_app_hom_app (E : IwahoriBundle D n) {d : σ'' →₀ ℤ}
     (f : d.mapDomain e'' ⟶ (d.mapDomain e').mapDomain e) :
-    ((pullbackIsoOfCompEq H hD H' hD' H'' hD'' hg he).inv.app E).hom.app d =
+    ((pullbackCompIsoOfEq H hD H' hD' H'' hD'' hg he).inv.app E).hom.app d =
       (Scheme.Modules.pullback h).map (E.obj.map f) ≫
         (Scheme.Modules.pullbackCompIsoOfEq hg).inv.app _ := by
   -- The index category is a poset, so `f` is the identification used in the definition.

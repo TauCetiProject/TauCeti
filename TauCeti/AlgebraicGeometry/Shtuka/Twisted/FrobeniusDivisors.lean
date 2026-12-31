@@ -115,8 +115,6 @@ def ofPoints [IsSeparated f] (y : σ → (S ⟶ Over.mk f)) (ψ : σ → σ)
 variable (ha) in
 /-- The graphs of the points `Frob_S^i ≫ y`, for `i` modulo `N`, where `y : S ⟶ X` is a point with
 `Frob_S^N ≫ y = y`. The map `ψ` is `i ↦ i - 1`. -/
--- The body is exposed so that instances about `ofPoints` apply.
-@[expose]
 def ofPeriodicPoint [IsSeparated f] (N : ℕ) [NeZero N] (y : S ⟶ Over.mk f)
     (hy : (End.of (qPowerFrobeniusOver k a ha S) ^ N).asHom ≫ y = y) :
     FrobeniusDivisors ha f S (ZMod N) :=
@@ -129,8 +127,8 @@ def ofPeriodicPoint [IsSeparated f] (N : ℕ) [NeZero N] (y : S ⟶ Over.mk f)
       rw [key]
       obtain rfl | hi := eq_or_ne i 0
       · obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne N)
-        rw [zero_sub, ZMod.val_neg_one, hy, ZMod.val_zero, pow_zero]
-        exact (Category.id_comp y).symm
+        rw [zero_sub, ZMod.val_neg_one, hy, ZMod.val_zero, pow_zero, End.one_asHom,
+          Category.id_comp]
       · have h : 1 ≤ i.val := Nat.one_le_iff_ne_zero.mpr ((ZMod.val_ne_zero i).mpr hi)
         have hc : i - 1 = ((i.val - 1 : ℕ) : ZMod N) := by simp [Nat.cast_sub h]
         rw [hc, ZMod.val_natCast_of_lt ((Nat.sub_le _ _).trans_lt i.val_lt), Nat.sub_add_cancel h]
@@ -183,6 +181,14 @@ theorem frobeniusTwist_obj_obj_obj (E : IwahoriBundle 𝔇.divisor n) (d : σ �
         (E.obj.obj (d.mapDomain 𝔇.index)) :=
   (rfl)
 
+/-- The maps of the chain `τE` are the pullbacks of the maps of the chain `E`. -/
+theorem frobeniusTwist_obj_obj_map (E : IwahoriBundle 𝔇.divisor n) {d d' : σ →₀ ℤ} (g : d ⟶ d')
+    (g' : d.mapDomain 𝔇.index ⟶ d'.mapDomain 𝔇.index) :
+    ((𝔇.frobeniusTwist n).obj E).obj.map g =
+      (Scheme.Modules.pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
+        (E.obj.map g') :=
+  IwahoriBundle.pullback_obj_obj_map _ _ _ E g g'
+
 /-- The components of the Frobenius twist of a morphism are the pullbacks of its components. -/
 @[simp]
 theorem frobeniusTwist_map_hom_app {E F : IwahoriBundle 𝔇.divisor n} (φ : E ⟶ F) (d : σ →₀ ℤ) :
@@ -200,41 +206,100 @@ def frobeniusTwistCompToFixedRank (d : σ →₀ ℤ) :
           (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) :=
   IwahoriBundle.pullbackCompToFixedRank _ _ _ d
 
+/-- On the underlying modules, `frobeniusTwistCompToFixedRank` is the comparison of the pullbacks of
+modules and of vector bundles. -/
+@[simp]
+theorem frobeniusTwistCompToFixedRank_hom_app_hom_hom (d : σ →₀ ℤ) (E : IwahoriBundle 𝔇.divisor n) :
+    ((𝔇.frobeniusTwistCompToFixedRank n d).hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompιIso
+        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).inv.app
+          ((IwahoriBundle.toFixedRank 𝔇.divisor n (d.mapDomain 𝔇.index)).obj E).obj :=
+  IwahoriBundle.pullbackCompToFixedRank_hom_app_hom_hom _ _ _ d E
+
+/-- On the underlying modules, the inverse of `frobeniusTwistCompToFixedRank` is the comparison of
+the pullbacks of vector bundles and of modules. -/
+@[simp]
+theorem frobeniusTwistCompToFixedRank_inv_app_hom_hom (d : σ →₀ ℤ) (E : IwahoriBundle 𝔇.divisor n) :
+    ((𝔇.frobeniusTwistCompToFixedRank n d).inv.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompιIso
+        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).hom.app
+          ((IwahoriBundle.toFixedRank 𝔇.divisor n (d.mapDomain 𝔇.index)).obj E).obj :=
+  IwahoriBundle.pullbackCompToFixedRank_inv_app_hom_hom _ _ _ d E
+
 section OfDivisors
 
 variable (ha f S) (D : σ → X.IdealSheafData)
 
 /-- The pullback along the projection `S × X ⟶ X` of an Iwahori bundle on `X` along closed
 subschemes `Dᵢ`. It is an Iwahori bundle along the `S × Dᵢ`. -/
--- The body is exposed so that the lemmas on `IwahoriBundle.pullback` apply.
+-- The body is exposed because `pullbackIwahoriBundle_obj_obj_map`,
+-- `pullbackIwahoriBundle_map_hom_app` and the lemmas on `pullbackIwahoriBundleCompFrobeniusTwist`
+-- compare morphisms between members of the pullback with pullbacks of morphisms between members of
+-- `E`; without it these statements are not type-correct.
 @[expose]
-def pullbackOfDivisors : IwahoriBundle D n ⥤ IwahoriBundle (ofDivisors ha f S D).divisor n :=
+def pullbackIwahoriBundle : IwahoriBundle D n ⥤ IwahoriBundle (ofDivisors ha f S D).divisor n :=
   IwahoriBundle.pullback n (IsPullback.of_hasPullback S.hom f).flip id fun _ ↦ rfl
+
+variable {D} in
+/-- The members of the pullback to `S × X` of an Iwahori bundle on `X` are the pullbacks of its
+members. The index is `d`, written as the image of `d` under the identity of the index set. -/
+@[simp]
+theorem pullbackIwahoriBundle_obj_obj_obj (E : IwahoriBundle D n) (d : σ →₀ ℤ) :
+    ((pullbackIwahoriBundle ha f S n D).obj E).obj.obj d =
+      (Scheme.Modules.pullback (pullback.snd S.hom f)).obj (E.obj.obj (d.mapDomain id)) :=
+  (rfl)
+
+variable {D} in
+/-- The maps of the chain of the pullback to `S × X` of an Iwahori bundle on `X` are the pullbacks
+of its maps. -/
+theorem pullbackIwahoriBundle_obj_obj_map (E : IwahoriBundle D n) {d d' : σ →₀ ℤ} (g : d ⟶ d')
+    (g' : d.mapDomain id ⟶ d'.mapDomain id) :
+    ((pullbackIwahoriBundle ha f S n D).obj E).obj.map g =
+      (Scheme.Modules.pullback (pullback.snd S.hom f)).map (E.obj.map g') :=
+  IwahoriBundle.pullback_obj_obj_map _ _ _ E g g'
+
+variable {D} in
+/-- The components of the pullback to `S × X` of a morphism are the pullbacks of its components. -/
+@[simp]
+theorem pullbackIwahoriBundle_map_hom_app {E F : IwahoriBundle D n} (φ : E ⟶ F) (d : σ →₀ ℤ) :
+    ((pullbackIwahoriBundle ha f S n D).map φ).hom.app d =
+      (Scheme.Modules.pullback (pullback.snd S.hom f)).map (φ.hom.app (d.mapDomain id)) :=
+  (rfl)
 
 /-- An Iwahori bundle pulled back from `X` is isomorphic to its Frobenius twist, since the
 projection `S × X ⟶ X` does not change under composition with `Frob_S × id_X`. -/
-def pullbackOfDivisorsCompFrobeniusTwist :
-    pullbackOfDivisors ha f S n D ⋙ (ofDivisors ha f S D).frobeniusTwist n ≅
-      pullbackOfDivisors ha f S n D :=
-  IwahoriBundle.pullbackIsoOfCompEq _ _ _ _ _ _ (partialFrobenius_fst _ ha) rfl
+def pullbackIwahoriBundleCompFrobeniusTwist :
+    pullbackIwahoriBundle ha f S n D ⋙ (ofDivisors ha f S D).frobeniusTwist n ≅
+      pullbackIwahoriBundle ha f S n D :=
+  IwahoriBundle.pullbackCompIsoOfEq _ _ _ _ _ _ (partialFrobenius_fst _ ha) rfl
 
 /-- The members of the isomorphism of an Iwahori bundle pulled back from `X` with its Frobenius
 twist are the comparisons of pullbacks of modules, followed by the identification of the indices. -/
-theorem pullbackOfDivisorsCompFrobeniusTwist_hom_app_hom_app (E : IwahoriBundle D n) {d : σ →₀ ℤ}
+theorem pullbackIwahoriBundleCompFrobeniusTwist_hom_app_hom_app (E : IwahoriBundle D n) {d : σ →₀ ℤ}
     (g : (d.mapDomain id).mapDomain id ⟶ d.mapDomain id) :
-    ((pullbackOfDivisorsCompFrobeniusTwist ha f S n D).hom.app E).hom.app d =
+    ((pullbackIwahoriBundleCompFrobeniusTwist ha f S n D).hom.app E).hom.app d =
       (Scheme.Modules.pullbackCompIsoOfEq (partialFrobenius_fst
         (IsPullback.of_hasPullback S.hom f).flip ha)).hom.app _ ≫
           (Scheme.Modules.pullback (pullback.snd S.hom f)).map (E.obj.map g) :=
-  IwahoriBundle.pullbackIsoOfCompEq_hom_app_hom_app _ _ _ _ _ _ _ _ E g
+  IwahoriBundle.pullbackCompIsoOfEq_hom_app_hom_app _ _ _ _ _ _ _ _ E g
+
+/-- The members of the inverse isomorphism, from an Iwahori bundle pulled back from `X` to its
+Frobenius twist. -/
+theorem pullbackIwahoriBundleCompFrobeniusTwist_inv_app_hom_app (E : IwahoriBundle D n) {d : σ →₀ ℤ}
+    (g : d.mapDomain id ⟶ (d.mapDomain id).mapDomain id) :
+    ((pullbackIwahoriBundleCompFrobeniusTwist ha f S n D).inv.app E).hom.app d =
+      (Scheme.Modules.pullback (pullback.snd S.hom f)).map (E.obj.map g) ≫
+        (Scheme.Modules.pullbackCompIsoOfEq (partialFrobenius_fst
+          (IsPullback.of_hasPullback S.hom f).flip ha)).inv.app _ :=
+  IwahoriBundle.pullbackCompIsoOfEq_inv_app_hom_app _ _ _ _ _ _ _ _ E g
 
 end OfDivisors
 
-/-- **Divisors permuted by Frobenius have the same degree.** If the `Dᵢ` are finite over `S`, then
+/-- **Divisors permuted by Frobenius have the same degree.** If `D_{ψ i}` is finite over `S`, then
 `D_{ψ i}` and `Dᵢ` have the same degree over every point of `S`, since `Frob_S` fixes the points of
 `S`. -/
-theorem finrank_divisor_index [∀ i, IsFinite ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f)]
-    (i : σ) (s : S.left) :
+theorem finrank_divisor_index (i : σ)
+    [IsFinite ((𝔇.divisor (𝔇.index i)).subschemeι ≫ pullback.fst S.hom f)] (s : S.left) :
     ((𝔇.divisor (𝔇.index i)).subschemeι ≫ pullback.fst S.hom f).finrank s =
       ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f).finrank s := by
   have h := (𝔇.divisor (𝔇.index i)).finrank_comap_of_isPullback _ _ _ _

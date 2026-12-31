@@ -48,6 +48,8 @@ between the values of the functors `(E_j) ↦ (τE₀)⟦δ⟧` and `(E_j) ↦ E
 * `TwistedShtuka`: the category of twisted shtukas;
 * `TwistedShtuka.chain`, `TwistedShtuka.bundle`, `TwistedShtuka.frobeniusIso`: the data of a
   twisted shtuka, and `TwistedShtuka.mk`: the shtuka with given data;
+* `TwistedShtuka.homMk`, `TwistedShtuka.isoMk`: morphisms and isomorphisms of twisted shtukas from
+  those of chains which commute with the Frobenius isomorphisms;
 * `TwistedShtuka.ofBundle`: the constant shtuka of an Iwahori bundle on `X`, without legs;
 * `TwistedShtuka.rotate`, `TwistedShtuka.rotateEquivalence`: the fractional twist of all bundles of
   a shtuka, with `TwistedShtuka.rotateCompIso` for its compatibility with sums.
@@ -154,6 +156,38 @@ theorem frobeniusIso_hom_naturality {E F : TwistedShtuka 𝔇 c n x μ δ} (φ :
   -- The two sides agree by evaluating the composites of functors that define the inserter.
   φ.hom.comm.symm
 
+/-- A morphism of chains that commutes with the Frobenius isomorphisms is a morphism of twisted
+shtukas. -/
+def homMk {E F : TwistedShtuka 𝔇 c n x μ δ} (φ : E.chain ⟶ F.chain)
+    (h : E.frobeniusIso.hom ≫ (IwahoriHeckeChain.bundleFunctor _ _ _ _ _ _ (Fin.last m)).map φ =
+      ((𝔇.frobeniusTwist n).map ((IwahoriHeckeChain.bundleFunctor _ _ _ _ _ _ 0).map φ))⟦δ⟧' ≫
+        F.frobeniusIso.hom) : E ⟶ F :=
+  ObjectProperty.homMk ⟨φ, h.symm⟩
+
+/-- The morphism of chains underlying `homMk φ h` is `φ`. -/
+@[simp]
+theorem homMk_hom_hom {E F : TwistedShtuka 𝔇 c n x μ δ} (φ : E.chain ⟶ F.chain) (h) :
+    (homMk φ h).hom.hom = φ := (rfl)
+
+/-- An isomorphism of chains that commutes with the Frobenius isomorphisms is an isomorphism of
+twisted shtukas. -/
+def isoMk {E F : TwistedShtuka 𝔇 c n x μ δ} (e : E.chain ≅ F.chain)
+    (h : E.frobeniusIso.hom ≫
+        (IwahoriHeckeChain.bundleFunctor _ _ _ _ _ _ (Fin.last m)).map e.hom =
+      ((𝔇.frobeniusTwist n).map ((IwahoriHeckeChain.bundleFunctor _ _ _ _ _ _ 0).map e.hom))⟦δ⟧' ≫
+        F.frobeniusIso.hom) : E ≅ F :=
+  Inserter.IsoInserter.isoMk e h.symm
+
+/-- The morphism of chains underlying `isoMk e h` is that of `e`. -/
+@[simp]
+theorem isoMk_hom_hom_hom {E F : TwistedShtuka 𝔇 c n x μ δ} (e : E.chain ≅ F.chain) (h) :
+    (isoMk e h).hom.hom.hom = e.hom := (rfl)
+
+/-- The morphism of chains underlying the inverse of `isoMk e h` is the inverse of `e`. -/
+@[simp]
+theorem isoMk_inv_hom_hom {E F : TwistedShtuka 𝔇 c n x μ δ} (e : E.chain ≅ F.chain) (h) :
+    (isoMk e h).inv.hom.hom = e.inv := (rfl)
+
 section Constant
 
 variable (ha S c n x μ) in
@@ -166,10 +200,10 @@ isomorphism is the canonical one. -/
 def ofBundle [IsEmpty I] (D : σ → X.IdealSheafData) :
     IwahoriBundle D n ⥤ TwistedShtuka (.ofDivisors ha f S D) c n x μ 0 :=
   Inserter.IsoInserter.lift
-    (FrobeniusDivisors.pullbackOfDivisors ha f S n D ⋙ IwahoriHeckeChain.const _ n _ c _ μ)
-    (Functor.isoWhiskerLeft (FrobeniusDivisors.pullbackOfDivisors ha f S n D ⋙
+    (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D ⋙ IwahoriHeckeChain.const _ n _ c _ μ)
+    (Functor.isoWhiskerLeft (FrobeniusDivisors.pullbackIwahoriBundle ha f S n D ⋙
         (FrobeniusDivisors.ofDivisors ha f S D).frobeniusTwist n) (shiftFunctorZero _ _) ≪≫
-      FrobeniusDivisors.pullbackOfDivisorsCompFrobeniusTwist ha f S n D)
+      FrobeniusDivisors.pullbackIwahoriBundleCompFrobeniusTwist ha f S n D)
 
 variable {D : σ → X.IdealSheafData} [IsEmpty I]
 
@@ -177,7 +211,13 @@ variable {D : σ → X.IdealSheafData} [IsEmpty I]
 @[simp]
 theorem ofBundle_obj_chain (E : IwahoriBundle D n) :
     ((ofBundle ha S c n x μ D).obj E).chain = (IwahoriHeckeChain.const _ n _ c _ μ).obj
-      ((FrobeniusDivisors.pullbackOfDivisors ha f S n D).obj E) := (rfl)
+      ((FrobeniusDivisors.pullbackIwahoriBundle ha f S n D).obj E) := (rfl)
+
+/-- The constant shtuka of a morphism is the constant chain of its pullback. -/
+@[simp]
+theorem ofBundle_map_hom_hom {E F : IwahoriBundle D n} (φ : E ⟶ F) :
+    ((ofBundle ha S c n x μ D).map φ).hom.hom = (IwahoriHeckeChain.const _ n _ c _ μ).map
+      ((FrobeniusDivisors.pullbackIwahoriBundle ha f S n D).map φ) := (rfl)
 
 /-- The Frobenius isomorphism of a constant shtuka: up to the identification of `d + 0` with `d`, it
 is the isomorphism of the pullback of `E` with its Frobenius twist. -/
@@ -185,8 +225,9 @@ theorem ofBundle_obj_frobeniusIso_hom_hom_app (E : IwahoriBundle D n) {d : σ �
     (g : d + 0 ⟶ d) :
     ((ofBundle ha S c n x μ D).obj E).frobeniusIso.hom.hom.app d =
       (((FrobeniusDivisors.ofDivisors ha f S D).frobeniusTwist n).obj
-          ((FrobeniusDivisors.pullbackOfDivisors ha f S n D).obj E)).obj.map g ≫
-        ((FrobeniusDivisors.pullbackOfDivisorsCompFrobeniusTwist ha f S n D).hom.app E).hom.app d :=
+          ((FrobeniusDivisors.pullbackIwahoriBundle ha f S n D).obj E)).obj.map g ≫
+        ((FrobeniusDivisors.pullbackIwahoriBundleCompFrobeniusTwist ha f S n D).hom.app
+          E).hom.app d :=
   -- The Frobenius isomorphism is the composite of the comparison of `⟦0⟧` with the identity and of
   -- the isomorphism on the right-hand side, by definition.
   congrArg (· ≫ _) (IwahoriBundle.shiftFunctorZero_hom_app_hom_app _ g)
@@ -237,8 +278,7 @@ those for `δ'`. For `ψ_* v = v` the coefficients do not change. -/
 @[expose]
 def rotate : TwistedShtuka 𝔇 c n x μ δ ⥤ TwistedShtuka 𝔇 c n x μ δ' :=
   Inserter.IsoInserter.lift
-    (Inserter.IsoInserter.forget _ _ ⋙
-      IwahoriHeckeChain.twist _ _ _ _ _ _ (v.mapDomain 𝔇.index))
+    (Inserter.IsoInserter.forget _ _ ⋙ shiftFunctor (Chain 𝔇 c n x μ) (v.mapDomain 𝔇.index))
     (NatIso.ofComponents (fun E ↦ E.rotateFrobeniusIso h) fun {E F} φ ↦ by
       ext d : 3
       have h₁ := congrArg (Scheme.Modules.pullback
@@ -254,7 +294,7 @@ def rotate : TwistedShtuka 𝔇 c n x μ δ ⥤ TwistedShtuka 𝔇 c n x μ δ' 
 /-- The chain of the rotation of `E` is the fractional twist by `ψ_* v` of the chain of `E`. -/
 @[simp]
 theorem rotate_obj_chain (E : TwistedShtuka 𝔇 c n x μ δ) : ((rotate h).obj E).chain =
-    (IwahoriHeckeChain.twist _ _ _ _ _ _ (v.mapDomain 𝔇.index)).obj E.chain := (rfl)
+    E.chain⟦v.mapDomain 𝔇.index⟧ := (rfl)
 
 /-- The Frobenius isomorphism of the rotation of `E` is `rotateFrobeniusIso`. -/
 @[simp]
@@ -264,8 +304,7 @@ theorem rotate_obj_frobeniusIso (E : TwistedShtuka 𝔇 c n x μ δ) :
 /-- The rotation of a morphism is its fractional twist by `ψ_* v`. -/
 @[simp]
 theorem rotate_map_hom_hom {E F : TwistedShtuka 𝔇 c n x μ δ} (φ : E ⟶ F) :
-    ((rotate h).map φ).hom.hom =
-      (IwahoriHeckeChain.twist _ _ _ _ _ _ (v.mapDomain 𝔇.index)).map φ.hom.hom := (rfl)
+    ((rotate h).map φ).hom.hom = φ.hom.hom⟦v.mapDomain 𝔇.index⟧' := (rfl)
 
 /-- The members of the Frobenius isomorphism commute with the maps of the chains. -/
 private theorem frobeniusIso_hom_hom_app_comp_map (E : TwistedShtuka 𝔇 c n x μ δ) {b d d' : σ →₀ ℤ}
@@ -288,14 +327,15 @@ def rotateCompIso {δ'' v' v'' : σ →₀ ℤ} (h' : δ'' + v' = δ' + v'.mapDo
     rotate (c := c) (n := n) (x := x) (μ := μ) h ⋙ rotate h' ≅ rotate h'' :=
   Inserter.IsoInserter.natIsoMk
     (Functor.isoWhiskerLeft (Inserter.IsoInserter.forget _ _)
-      (IwahoriHeckeChain.twistAddIso _ _ _ _ _ _ (by rw [← Finsupp.mapDomain_add, hv]))) fun E ↦ by
+      (shiftFunctorAdd' (Chain 𝔇 c n x μ) _ _ _ (by rw [← Finsupp.mapDomain_add, hv])).symm)
+    fun E ↦ by
     ext d : 3
     have hw : v.mapDomain 𝔇.index + v'.mapDomain 𝔇.index = v''.mapDomain 𝔇.index := by
       rw [← Finsupp.mapDomain_add, hv]
     have ht (b : σ →₀ ℤ) : b + v'.mapDomain 𝔇.index + v.mapDomain 𝔇.index =
         b + v''.mapDomain 𝔇.index := by rw [← hw, add_right_comm, add_assoc]
     have key (b : σ →₀ ℤ) (j : Fin (m + 1)) := congr(($(
-      IwahoriHeckeChain.twistAddIso_hom_app_hom_app hw E.chain (eqToHom (ht b))).app j).hom)
+      IwahoriHeckeChain.shiftFunctorAdd'_inv_app_hom_app E.chain hw (eqToHom (ht b))).app j).hom)
     let F := (E.bundle 0).obj ⋙ Scheme.Modules.pullback
       (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
     let g := eqToHom (rotate_index_eq h (d + v'.mapDomain 𝔇.index))
@@ -318,8 +358,8 @@ def rotateCompIso {δ'' v' v'' : σ →₀ ℤ} (h' : δ'' + v' = δ' + v'.mapDo
 theorem rotateCompIso_hom_app_hom_hom {δ'' v' v'' : σ →₀ ℤ}
     (h' : δ'' + v' = δ' + v'.mapDomain 𝔇.index) (h'' : δ'' + v'' = δ + v''.mapDomain 𝔇.index)
     (hv : v + v' = v'') (E : TwistedShtuka 𝔇 c n x μ δ) :
-    ((rotateCompIso h h' h'' hv).hom.app E).hom.hom = (IwahoriHeckeChain.twistAddIso _ _ _ _ _ _
-      (by rw [← Finsupp.mapDomain_add, hv])).hom.app E.chain := (rfl)
+    ((rotateCompIso h h' h'' hv).hom.app E).hom.hom = (shiftFunctorAdd' _ _ _ _
+      (by rw [← Finsupp.mapDomain_add, hv])).inv.app E.chain := (rfl)
 
 /-- On chains, the inverse of `rotateCompIso` is the comparison of a twist with the composite of two
 twists. -/
@@ -327,20 +367,20 @@ twists. -/
 theorem rotateCompIso_inv_app_hom_hom {δ'' v' v'' : σ →₀ ℤ}
     (h' : δ'' + v' = δ' + v'.mapDomain 𝔇.index) (h'' : δ'' + v'' = δ + v''.mapDomain 𝔇.index)
     (hv : v + v' = v'') (E : TwistedShtuka 𝔇 c n x μ δ) :
-    ((rotateCompIso h h' h'' hv).inv.app E).hom.hom = (IwahoriHeckeChain.twistAddIso _ _ _ _ _ _
-      (by rw [← Finsupp.mapDomain_add, hv])).inv.app E.chain := (rfl)
+    ((rotateCompIso h h' h'' hv).inv.app E).hom.hom = (shiftFunctorAdd' _ _ _ _
+      (by rw [← Finsupp.mapDomain_add, hv])).hom.app E.chain := (rfl)
 
 /-- The rotation by zero is the identity. -/
 def rotateZeroIso (h : δ + v = δ + v.mapDomain 𝔇.index) (hv : v = 0) :
     rotate (c := c) (n := n) (x := x) (μ := μ) h ≅ 𝟭 _ :=
   Inserter.IsoInserter.natIsoMk
     (Functor.isoWhiskerLeft (Inserter.IsoInserter.forget _ _)
-      (IwahoriHeckeChain.twistZeroIso _ _ _ _ _ _ (by rw [hv, Finsupp.mapDomain_zero]))) fun E ↦ by
+      (shiftFunctorZero' (Chain 𝔇 c n x μ) _ (by rw [hv, Finsupp.mapDomain_zero]))) fun E ↦ by
     ext d : 3
     have hw : v.mapDomain 𝔇.index = 0 := by rw [hv, Finsupp.mapDomain_zero]
     have ht (b : σ →₀ ℤ) : b + v.mapDomain 𝔇.index = b := by rw [hw, add_zero]
     have key (b : σ →₀ ℤ) (j : Fin (m + 1)) := congr(($(
-      IwahoriHeckeChain.twistZeroIso_hom_app_hom_app hw E.chain (eqToHom (ht b))).app j).hom)
+      IwahoriHeckeChain.shiftFunctorZero'_hom_app_hom_app E.chain hw (eqToHom (ht b))).app j).hom)
     have H := E.frobeniusIso_hom_hom_app_comp_map (eqToHom (rotate_index_eq h d)) (eqToHom (ht d))
       (eqToHom (ht _))
     -- As in `rotateCompIso`, the Frobenius isomorphism of the rotation is evaluated by definition.
@@ -351,33 +391,106 @@ def rotateZeroIso (h : δ + v = δ + v.mapDomain 𝔇.index) (hv : v = 0) :
 @[simp]
 theorem rotateZeroIso_hom_app_hom_hom (h : δ + v = δ + v.mapDomain 𝔇.index) (hv : v = 0)
     (E : TwistedShtuka 𝔇 c n x μ δ) : ((rotateZeroIso h hv).hom.app E).hom.hom =
-      (IwahoriHeckeChain.twistZeroIso _ _ _ _ _ _
-        (by rw [hv, Finsupp.mapDomain_zero])).hom.app E.chain := (rfl)
+      (shiftFunctorZero' _ _ (by rw [hv, Finsupp.mapDomain_zero])).hom.app E.chain := (rfl)
 
 /-- On chains, the inverse of `rotateZeroIso` is the comparison of the identity with the twist by
 zero. -/
 @[simp]
 theorem rotateZeroIso_inv_app_hom_hom (h : δ + v = δ + v.mapDomain 𝔇.index) (hv : v = 0)
     (E : TwistedShtuka 𝔇 c n x μ δ) : ((rotateZeroIso h hv).inv.app E).hom.hom =
-      (IwahoriHeckeChain.twistZeroIso _ _ _ _ _ _
-        (by rw [hv, Finsupp.mapDomain_zero])).inv.app E.chain := (rfl)
+      (shiftFunctorZero' _ _ (by rw [hv, Finsupp.mapDomain_zero])).inv.app E.chain := (rfl)
+
+/-- If `v + w = 0`, the rotations by `v` and by `w` are inverse to each other. -/
+def rotateCompIsoId {w : σ →₀ ℤ} (h' : δ + w = δ' + w.mapDomain 𝔇.index) (hw : v + w = 0) :
+    rotate (c := c) (n := n) (x := x) (μ := μ) h ⋙ rotate h' ≅ 𝟭 _ :=
+  rotateCompIso h h' (by simp) hw ≪≫ rotateZeroIso (by simp) rfl
+
+/-- On chains, `rotateCompIsoId` is the comparison of the composite of two inverse twists with the
+identity. -/
+@[simp]
+theorem rotateCompIsoId_hom_app_hom_hom {w : σ →₀ ℤ} (h' : δ + w = δ' + w.mapDomain 𝔇.index)
+    (hw : v + w = 0) (E : TwistedShtuka 𝔇 c n x μ δ) :
+    ((rotateCompIsoId h h' hw).hom.app E).hom.hom = (shiftFunctorCompIsoId _ _ _
+      (by rw [← Finsupp.mapDomain_add, hw, Finsupp.mapDomain_zero])).hom.app E.chain := by
+  have key {a b t : σ →₀ ℤ} (hab : a + b = t) (ht : t = 0) :
+      (shiftFunctorAdd' (Chain 𝔇 c n x μ) a b t hab).inv.app E.chain ≫
+        (shiftFunctorZero' _ t ht).hom.app E.chain =
+          (shiftFunctorCompIsoId _ a b (hab.trans ht)).hom.app E.chain := by
+    subst ht
+    rw [shiftFunctorZero'_eq_shiftFunctorZero]
+    simp [shiftFunctorCompIsoId]
+  -- `rotateCompIsoId` is the composite of `rotateCompIso` and `rotateZeroIso` by definition.
+  exact key ((Finsupp.mapDomain_add ..).symm.trans (congrArg _ hw)) Finsupp.mapDomain_zero
+
+/-- On chains, the inverse of `rotateCompIsoId` is the comparison of the identity with the composite
+of two inverse twists. -/
+@[simp]
+theorem rotateCompIsoId_inv_app_hom_hom {w : σ →₀ ℤ} (h' : δ + w = δ' + w.mapDomain 𝔇.index)
+    (hw : v + w = 0) (E : TwistedShtuka 𝔇 c n x μ δ) :
+    ((rotateCompIsoId h h' hw).inv.app E).hom.hom = (shiftFunctorCompIsoId _ _ _
+      (by rw [← Finsupp.mapDomain_add, hw, Finsupp.mapDomain_zero])).inv.app E.chain :=
+  congrArg Iso.inv (Iso.ext (rotateCompIsoId_hom_app_hom_hom h h' hw E) :
+    (Inserter.IsoInserter.forget _ _).mapIso ((rotateCompIsoId h h' hw).app E) =
+      (shiftFunctorCompIsoId _ _ _ _).app E.chain)
+
+/-- The relation between `δ` and `δ'` for the rotation by `v` gives the one for the rotation by
+`-v`. -/
+theorem add_neg_eq_add_mapDomain_neg (h : δ' + v = δ + v.mapDomain 𝔇.index) :
+    δ + -v = δ' + (-v).mapDomain 𝔇.index := by
+  have hv : (-v).mapDomain 𝔇.index = -v.mapDomain 𝔇.index :=
+    map_neg (Finsupp.mapDomain.addMonoidHom 𝔇.index) v
+  rw [hv, ← sub_eq_add_neg, ← sub_eq_add_neg, sub_eq_sub_iff_add_eq_add, h]
 
 /-- **Rotation is an equivalence.** The categories of twisted shtukas for coefficients `δ` and `δ'`
 which differ by a Frobenius coboundary, `δ' + v = δ + ψ_* v`, are equivalent. The inverse is the
 rotation by `-v`. -/
-def rotateEquivalence : TwistedShtuka 𝔇 c n x μ δ ≌ TwistedShtuka 𝔇 c n x μ δ' :=
-  have h' : δ + -v = δ' + (-v).mapDomain 𝔇.index := by
-    have hv : (-v).mapDomain 𝔇.index = -v.mapDomain 𝔇.index :=
-      map_neg (Finsupp.mapDomain.addMonoidHom 𝔇.index) v
-    rw [hv, ← sub_eq_add_neg, ← sub_eq_add_neg, sub_eq_sub_iff_add_eq_add, h]
-  .mk (rotate h) (rotate h')
-    ((rotateZeroIso (by simp) rfl).symm ≪≫ (rotateCompIso h h' (by simp) (add_neg_cancel v)).symm)
-    (rotateCompIso h' h (by simp) (neg_add_cancel v) ≪≫ rotateZeroIso (by simp) rfl)
+-- The body is exposed because the statements of `rotateEquivalence_unitIso` and
+-- `rotateEquivalence_counitIso` typecheck only by unfolding it.
+@[expose]
+def rotateEquivalence : TwistedShtuka 𝔇 c n x μ δ ≌ TwistedShtuka 𝔇 c n x μ δ' where
+  functor := rotate h
+  inverse := rotate (add_neg_eq_add_mapDomain_neg h)
+  unitIso := (rotateCompIsoId h _ (add_neg_cancel v)).symm
+  counitIso := rotateCompIsoId _ h (neg_add_cancel v)
+  functor_unitIso_comp E := by
+    have hv : v.mapDomain 𝔇.index + (-v).mapDomain 𝔇.index = 0 := by
+      rw [← Finsupp.mapDomain_add, add_neg_cancel, Finsupp.mapDomain_zero]
+    have H : ((shiftFunctorCompIsoId _ _ _ hv).inv.app E.chain)⟦v.mapDomain 𝔇.index⟧' ≫
+        (shiftFunctorCompIsoId _ _ _ ((add_comm _ _).trans hv)).hom.app
+          (E.chain⟦v.mapDomain 𝔇.index⟧) = 𝟙 _ := by
+      rw [shift_shiftFunctorCompIsoId_inv_app]
+      exact Iso.inv_hom_id_app _ _
+    ext : 1
+    simp only [Iso.symm_hom, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+      rotate_map_hom_hom, rotateCompIsoId_inv_app_hom_hom, rotateCompIsoId_hom_app_hom_hom]
+    -- The chain of `(rotate h).obj E` is the twist of that of `E`, by definition
+    -- (`rotate_obj_chain`).
+    exact H
 
 /-- The functor of `rotateEquivalence` is `rotate`. -/
 @[simp]
 theorem rotateEquivalence_functor :
     (rotateEquivalence (c := c) (n := n) (x := x) (μ := μ) h).functor = rotate h := (rfl)
+
+/-- The inverse of the rotation by `v` is the rotation by `-v`. -/
+@[simp]
+theorem rotateEquivalence_inverse :
+    (rotateEquivalence (c := c) (n := n) (x := x) (μ := μ) h).inverse =
+      rotate (add_neg_eq_add_mapDomain_neg h) := (rfl)
+
+/-- The unit of `rotateEquivalence` is the inverse of the isomorphism of the composite of the
+rotations by `v` and `-v` with the identity. -/
+@[simp]
+theorem rotateEquivalence_unitIso :
+    (rotateEquivalence (c := c) (n := n) (x := x) (μ := μ) h).unitIso =
+      (rotateCompIsoId h (add_neg_eq_add_mapDomain_neg h) (add_neg_cancel v)).symm := (rfl)
+
+/-- The counit of `rotateEquivalence` is the isomorphism of the composite of the rotations by `-v`
+and `v` with the identity. -/
+@[simp]
+theorem rotateEquivalence_counitIso :
+    (rotateEquivalence (c := c) (n := n) (x := x) (μ := μ) h).counitIso =
+      rotateCompIsoId (add_neg_eq_add_mapDomain_neg h) h (neg_add_cancel v) := (rfl)
 
 end Rotate
 

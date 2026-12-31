@@ -89,24 +89,28 @@ theorem vectorBundleDegree_toFixedRank_obj_of_isIso (k : Type u) [Field k] [X.Ov
     Pi.one_apply, Nat.cast_one]
 
 /-- **Degrees of the fractional twists on fibres.** Let `g : X ⟶ S` be proper and let the divisors
-`Dᵢ` be finite and flat over `S`. Then the degrees on the fibres of the members of an Iwahori bundle
-satisfy `deg E(d + d') = deg E(d) + ∑ᵢ d'ᵢ · deg Dᵢ`. -/
-theorem fiberDegree_toFixedRank_obj {g : X ⟶ S} [IsProper g]
-    [∀ i, IsFinite ((D i).subschemeι ≫ g)] [∀ i, Flat ((D i).subschemeι ≫ g)]
-    (E : IwahoriBundle D n) (d d' : σ →₀ ℤ) (s : S) :
+`Dᵢ` with `d'ᵢ ≠ 0` be finite and flat over `S`. Then the degrees on the fibres of the members of an
+Iwahori bundle satisfy `deg E(d + d') = deg E(d) + ∑ᵢ d'ᵢ · deg Dᵢ`. -/
+theorem fiberDegree_toFixedRank_obj {g : X ⟶ S} [IsProper g] (E : IwahoriBundle D n)
+    (d d' : σ →₀ ℤ) (hfin : ∀ i ∈ d'.support, IsFinite ((D i).subschemeι ≫ g))
+    (hflat : ∀ i ∈ d'.support, Flat ((D i).subschemeι ≫ g)) (s : S) :
     FixedRank.fiberDegree g ((toFixedRank D n (d + d')).obj E) s =
       FixedRank.fiberDegree g ((toFixedRank D n d).obj E) s +
         d'.sum fun i a ↦ a * (((D i).subschemeι ≫ g).finrank s : ℤ) := by
-  classical
-  have step (i : σ) (d : σ →₀ ℤ) :
+  have step (i : σ) [IsFinite ((D i).subschemeι ≫ g)] [Flat ((D i).subschemeι ≫ g)] (d : σ →₀ ℤ) :
       FixedRank.fiberDegree g ((toFixedRank D n (d + Finsupp.single i 1)).obj E) s =
         FixedRank.fiberDegree g ((toFixedRank D n d).obj E) s +
           ((D i).subschemeι ≫ g).finrank s := by
     have hle : d ≤ d + Finsupp.single i 1 :=
       le_add_of_nonneg_right (Finsupp.single_nonneg.mpr zero_le_one)
-    exact (E.isElementaryModification_map i (homOfLE hle) rfl).fiberDegree_eq_add_finrank
-      (j := (E.toFixedRankMap (homOfLE hle)).hom) s
-  have h (i : σ) (a : ℤ) (d : σ →₀ ℤ) :
+    have hj : (E.toFixedRankMap (homOfLE hle)).hom.hom.IsElementaryModification
+        (D i).subschemeι := by
+      rw [toFixedRankMap_hom_hom]
+      -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
+      exact E.isElementaryModification_map i (homOfLE hle) rfl
+    exact hj.fiberDegree_eq_add_finrank s
+  have h (i : σ) [IsFinite ((D i).subschemeι ≫ g)] [Flat ((D i).subschemeι ≫ g)] (a : ℤ)
+      (d : σ →₀ ℤ) :
       FixedRank.fiberDegree g ((toFixedRank D n (d + Finsupp.single i a)).obj E) s =
         FixedRank.fiberDegree g ((toFixedRank D n d).obj E) s +
           a * ((D i).subschemeι ≫ g).finrank s := by
@@ -119,8 +123,11 @@ theorem fiberDegree_toFixedRank_obj {g : X ⟶ S} [IsProper g]
       linarith
   induction d' using Finsupp.induction generalizing d with
   | zero => simp
-  | single_add i a f _ _ ih =>
-    rw [← add_assoc, ih, h, Finsupp.sum_add_index' (by simp) (by intros; ring),
+  | single_add i a f hi ha ih =>
+    rw [Finsupp.support_single_add hi ha, Finset.forall_mem_cons] at hfin hflat
+    have := hfin.1
+    have := hflat.1
+    rw [← add_assoc, ih _ hfin.2 hflat.2, h, Finsupp.sum_add_index' (by simp) (by intros; ring),
       Finsupp.sum_single_index (by simp), add_assoc]
 
 /-- **Steps along disjoint divisors are independent**: if `Dᵢ` and `Dⱼ` are disjoint, then in the

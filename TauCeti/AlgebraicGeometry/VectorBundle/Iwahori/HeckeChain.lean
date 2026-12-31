@@ -29,8 +29,8 @@ where `C(d)` is the chain of the `E_j(d)`.
 
 * `IsIwahoriHeckeChain`, `IwahoriHeckeChain`: the chains and their category;
 * `IwahoriHeckeChain.bundleFunctor`: the `j`-th Iwahori bundle of a chain;
-* `IwahoriHeckeChain.twist`: the fractional twist of all bundles of a chain, with
-  `IwahoriHeckeChain.twistZeroIso` and `IwahoriHeckeChain.twistAddIso`;
+* the instance `HasShift (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)`: the fractional twists of all
+  bundles of a chain;
 * `IwahoriHeckeChain.const`: the constant chain of an Iwahori bundle, if there are no `γ_i`.
 
 ## References
@@ -139,90 +139,63 @@ theorem toFixedRank_obj_bundleFunctor_obj (j : Fin (m + 1)) (C : IwahoriHeckeCha
       (C.obj.obj d).bundle j :=
   (rfl)
 
-variable (D n U c γ μ) in
-/-- The fractional twist by `v` of a chain of modifications of Iwahori bundles: every `E_j` is
-replaced by `E_j⟦v⟧`, so that `C(d)` is replaced by `C(d + v)`. -/
--- The body is exposed because `twist_map_hom_app` and the lemmas on `twistZeroIso` and
--- `twistAddIso` compare morphisms between members of the twist with morphisms between those of `C`.
-@[expose]
-def twist (v : σ →₀ ℤ) : IwahoriHeckeChain D n U c γ μ ⥤ IwahoriHeckeChain D n U c γ μ :=
-  ObjectProperty.lift _
-    (ObjectProperty.ι _ ⋙ (Functor.whiskeringLeft _ _ _).obj (Shift.translation v))
-    fun E ↦ E.property.translation_comp v
+/-- The fractional twists form an action of `σ →₀ ℤ` on the category of chains of modifications of
+Iwahori bundles, given by translation: in `C⟦v⟧` every `E_j` is replaced by `E_j⟦v⟧`, so that `C(d)`
+is replaced by `C(d + v)`. -/
+instance : HasShift (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ) :=
+  Shift.fullSubcategoryTranslationShift fun _ hC v ↦ IsIwahoriHeckeChain.translation_comp hC v
 
 /-- The member at `d` of the twist by `v` is the chain `C(d + v)`. -/
 @[simp]
-theorem twist_obj_obj_obj (C : IwahoriHeckeChain D n U c γ μ) (v d : σ →₀ ℤ) :
-    ((twist D n U c γ μ v).obj C).obj.obj d = C.obj.obj (d + v) :=
-  (rfl)
+theorem shiftFunctor_obj_obj_obj (C : IwahoriHeckeChain D n U c γ μ) (v d : σ →₀ ℤ) :
+    (C⟦v⟧).obj.obj d = C.obj.obj (d + v) :=
+  Shift.fullSubcategory_shiftFunctor_obj_obj_obj _ C v d
+
+/-- The maps between the members of the twist by `v` are maps between members of `C`. -/
+theorem shiftFunctor_obj_obj_map (C : IwahoriHeckeChain D n U c γ μ) (v : σ →₀ ℤ)
+    {d d' : σ →₀ ℤ} (f : d ⟶ d') (g : d + v ⟶ d' + v) : (C⟦v⟧).obj.map f = C.obj.map g :=
+  Shift.fullSubcategory_shiftFunctor_obj_obj_map _ C v f g
 
 /-- The component at `d` of the twist by `v` of a morphism is its component at `d + v`. -/
 @[simp]
-theorem twist_map_hom_app {C C' : IwahoriHeckeChain D n U c γ μ} (φ : C ⟶ C')
-    (v d : σ →₀ ℤ) : ((twist D n U c γ μ v).map φ).hom.app d = φ.hom.app (d + v) :=
-  (rfl)
+theorem shiftFunctor_map_hom_app {C C' : IwahoriHeckeChain D n U c γ μ} (φ : C ⟶ C')
+    (v d : σ →₀ ℤ) : (φ⟦v⟧').hom.app d = φ.hom.app (d + v) :=
+  Shift.fullSubcategory_shiftFunctor_map_hom_app _ φ v d
 
 /-- The Iwahori bundles of the twist of a chain by `v` are the fractional twists by `v` of its
 Iwahori bundles. -/
-theorem bundleFunctor_obj_twist_obj (C : IwahoriHeckeChain D n U c γ μ) (v : σ →₀ ℤ)
-    (j : Fin (m + 1)) : (bundleFunctor D n U c γ μ j).obj ((twist D n U c γ μ v).obj C) =
+theorem bundleFunctor_obj_shiftFunctor_obj (C : IwahoriHeckeChain D n U c γ μ) (v : σ →₀ ℤ)
+    (j : Fin (m + 1)) : (bundleFunctor D n U c γ μ j).obj (C⟦v⟧) =
       ((bundleFunctor D n U c γ μ j).obj C)⟦v⟧ :=
   (rfl)
 
-variable (D n U c γ μ) in
-/-- The fractional twist by zero is the identity. -/
-def twistZeroIso {v : σ →₀ ℤ} (hv : v = 0) : twist D n U c γ μ v ≅ 𝟭 _ :=
-  let r : Shift.translation v ≅ 𝟭 (σ →₀ ℤ) :=
-    NatIso.ofComponents fun d ↦ eqToIso (hv ▸ add_zero d)
-  NatIso.ofComponents (fun C ↦ ObjectProperty.isoMk _ (Functor.isoWhiskerRight r C.obj)) fun φ ↦ by
-    ext d : 3
-    exact (φ.hom.naturality _).symm
+/-- For `v = 0`, the comparison `C⟦v⟧ ≅ C` is given by the maps between the members of `C`. -/
+theorem shiftFunctorZero'_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v d : σ →₀ ℤ}
+    (h : v = 0) (f : d + v ⟶ d) :
+    ((shiftFunctorZero' (IwahoriHeckeChain D n U c γ μ) v h).hom.app C).hom.app d = C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorZero'_hom_app_hom_app _ C h f
 
-/-- The comparison of the twist by zero with the identity is given by the maps of the chain. -/
-theorem twistZeroIso_hom_app_hom_app {v : σ →₀ ℤ} (hv : v = 0) (C : IwahoriHeckeChain D n U c γ μ)
-    {d : σ →₀ ℤ} (g : d + v ⟶ d) :
-    ((twistZeroIso D n U c γ μ hv).hom.app C).hom.app d = C.obj.map g := by
-  -- The index category is a poset, so `g` is the identification used in the definition.
-  obtain rfl : g = eqToHom (hv ▸ add_zero d) := Subsingleton.elim _ _
-  rfl
+/-- For `v = 0`, the comparison `C ≅ C⟦v⟧` is given by the maps between the members of `C`. -/
+theorem shiftFunctorZero'_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v d : σ →₀ ℤ}
+    (h : v = 0) (f : d ⟶ d + v) :
+    ((shiftFunctorZero' (IwahoriHeckeChain D n U c γ μ) v h).inv.app C).hom.app d = C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorZero'_inv_app_hom_app _ C h f
 
-/-- The inverse comparison of the identity with the twist by zero is given by the maps of the
-chain. -/
-theorem twistZeroIso_inv_app_hom_app {v : σ →₀ ℤ} (hv : v = 0) (C : IwahoriHeckeChain D n U c γ μ)
-    {d : σ →₀ ℤ} (g : d ⟶ d + v) :
-    ((twistZeroIso D n U c γ μ hv).inv.app C).hom.app d = C.obj.map g := by
-  -- The index category is a poset, so `g` is the identification used in the definition.
-  obtain rfl : g = eqToHom (hv ▸ (add_zero d).symm) := Subsingleton.elim _ _
-  rfl
+/-- For `v + w = u`, the comparison `C⟦u⟧ ≅ C⟦v⟧⟦w⟧` is given by the maps between the members of
+`C`. -/
+theorem shiftFunctorAdd'_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v w u d : σ →₀ ℤ}
+    (h : v + w = u) (f : d + u ⟶ d + w + v) :
+    ((shiftFunctorAdd' (IwahoriHeckeChain D n U c γ μ) v w u h).hom.app C).hom.app d =
+      C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorAdd'_hom_app_hom_app _ C h f
 
-variable (D n U c γ μ) in
-/-- The fractional twists by `v` and by `w` compose to the twist by `v + w = u`. -/
-def twistAddIso {v w u : σ →₀ ℤ} (h : v + w = u) :
-    twist D n U c γ μ v ⋙ twist D n U c γ μ w ≅ twist D n U c γ μ u :=
-  let r : Shift.translation w ⋙ Shift.translation v ≅ Shift.translation u :=
-    NatIso.ofComponents fun d ↦ eqToIso (h ▸ (add_right_comm d w v).trans (add_assoc d v w))
-  NatIso.ofComponents (fun C ↦ ObjectProperty.isoMk _ (Functor.isoWhiskerRight r C.obj)) fun φ ↦ by
-    ext d : 3
-    exact (φ.hom.naturality _).symm
-
-/-- The comparison of the composite of two twists with a twist is given by the maps of the chain. -/
-theorem twistAddIso_hom_app_hom_app {v w u : σ →₀ ℤ} (h : v + w = u)
-    (C : IwahoriHeckeChain D n U c γ μ) {d : σ →₀ ℤ} (g : d + w + v ⟶ d + u) :
-    ((twistAddIso D n U c γ μ h).hom.app C).hom.app d = C.obj.map g := by
-  -- The index category is a poset, so `g` is the identification used in the definition.
-  obtain rfl : g = eqToHom (h ▸ (add_right_comm d w v).trans (add_assoc d v w)) :=
-    Subsingleton.elim _ _
-  rfl
-
-/-- The inverse comparison of a twist with a composite of two twists is given by the maps of the
-chain. -/
-theorem twistAddIso_inv_app_hom_app {v w u : σ →₀ ℤ} (h : v + w = u)
-    (C : IwahoriHeckeChain D n U c γ μ) {d : σ →₀ ℤ} (g : d + u ⟶ d + w + v) :
-    ((twistAddIso D n U c γ μ h).inv.app C).hom.app d = C.obj.map g := by
-  -- The index category is a poset, so `g` is the identification used in the definition.
-  obtain rfl : g = eqToHom (h ▸ ((add_right_comm d w v).trans (add_assoc d v w)).symm) :=
-    Subsingleton.elim _ _
-  rfl
+/-- For `v + w = u`, the comparison `C⟦v⟧⟦w⟧ ≅ C⟦u⟧` is given by the maps between the members of
+`C`. -/
+theorem shiftFunctorAdd'_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {v w u d : σ →₀ ℤ}
+    (h : v + w = u) (f : d + w + v ⟶ d + u) :
+    ((shiftFunctorAdd' (IwahoriHeckeChain D n U c γ μ) v w u h).inv.app C).hom.app d =
+      C.obj.map f :=
+  Shift.fullSubcategory_shiftFunctorAdd'_inv_app_hom_app _ C h f
 
 variable (D n U c γ μ) in
 /-- The constant chain `E ⤳ E ⤳ ⋯ ⤳ E` of an Iwahori bundle `E`, all of whose modifications are the
@@ -238,13 +211,15 @@ def const [IsEmpty I] : IwahoriBundle D n ⥤ IwahoriHeckeChain D n U c γ μ wh
           map_id _ := by rw [IwahoriBundle.toFixedRankMap_id, CategoryTheory.Functor.map_id]
           map_comp _ _ := by rw [← IwahoriBundle.toFixedRankMap_comp, Functor.map_comp] }
       property :=
-        { isIwahoriChain _ := E.property
+        { -- The members of the `j`-th bundle of the constant chain are those of `E`, by definition.
+          isIwahoriChain _ := E.property
           isElementaryOfSign _ := ModificationChain.isElementaryOfSign_iff.mpr isEmptyElim } }
   map φ := ObjectProperty.homMk
     { app d := (ModificationChain.const n U).map ((IwahoriBundle.toFixedRank D n d).map φ)
-      naturality _ _ f := ((ModificationChain.const n U).map_comp _ _).symm.trans
-        ((congrArg _ (IwahoriBundle.toFixedRankMap_naturality φ f).symm).trans
-          ((ModificationChain.const n U).map_comp _ _)) }
+      -- The maps of the two constant chains are images under `ModificationChain.const` by
+      -- definition.
+      naturality _ _ f := ((ModificationChain.const n U).map_commSq
+        ⟨(IwahoriBundle.toFixedRankMap_naturality φ f).symm⟩).w }
 
 /-- The member at `d` of the constant chain of `E` is the constant chain of `E(d)`. -/
 @[simp]

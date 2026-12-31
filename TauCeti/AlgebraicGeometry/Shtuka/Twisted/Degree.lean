@@ -87,41 +87,46 @@ theorem fiberDegree_bundle (hc : c.Injective) (E : TwistedShtuka 𝔇 c n x μ �
     (s : S.left) (j : Fin (m + 1)) :
     fiberDegree (pullback.fst S.hom f) ((IwahoriBundle.toFixedRank _ n d).obj (E.bundle j)) s =
       fiberDegree (pullback.fst S.hom f) ((IwahoriBundle.toFixedRank _ n d).obj (E.bundle 0)) s +
-        ∑ i with (c i).castSucc < j, (μ i : ℤ) :=
-  (E.chain.property.isElementaryOfSign d).fiberDegree_bundle (fun i ↦ graphSection_fst (x i)) hc
-    (fun _ ↦ legsCompl_eq_top x) s j
+        ∑ i with (c i).castSucc < j, (μ i : ℤ) := by
+  rw [IwahoriHeckeChain.toFixedRank_obj_bundleFunctor_obj,
+    IwahoriHeckeChain.toFixedRank_obj_bundleFunctor_obj]
+  exact (E.chain.property.isElementaryOfSign d).fiberDegree_bundle
+    (fun i ↦ graphSection_fst (x i)) hc (fun _ ↦ legsCompl_eq_top x) s j
 
-/-- **Degree balance.** Let `X` be proper, let the `Dᵢ` be finite over `S`, and let there be at most
-one leg in each step. If there is a twisted shtuka over `S` with signs `μ` and coefficients `δ`,
-then `∑ᵢ μ_i = ∑ᵢ δᵢ · deg_s Dᵢ` for every point `s` of `S`. -/
-theorem sum_eq_sum_mul_finrank [∀ i, IsFinite ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f)]
-    (hc : c.Injective) (E : TwistedShtuka 𝔇 c n x μ δ) (s : S.left) :
+/-- **Degree balance.** Let `X` be proper, let the `Dᵢ` with `δᵢ ≠ 0` be finite over `S`, and let
+there be at most one leg in each step. If there is a twisted shtuka over `S` with signs `μ` and
+coefficients `δ`, then `∑ᵢ μ_i = ∑ᵢ δᵢ · deg_s Dᵢ` for every point `s` of `S`. -/
+theorem sum_eq_sum_mul_finrank (hc : c.Injective)
+    (hδ : ∀ i ∈ δ.support, IsFinite ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f))
+    (E : TwistedShtuka 𝔇 c n x μ δ) (s : S.left) :
     ∑ i, (μ i : ℤ) =
       δ.sum fun i b ↦ b * (((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f).finrank s : ℤ) := by
+  -- Both sides are the difference of the degrees of `E_m(0)` and `E_m(-δ)`, since the latter has
+  -- the degree of `E₀(0)`.
   have h₁ := E.fiberDegree_bundle hc 0 s (Fin.last m)
-  have h₂ := (E.bundle 0).fiberDegree_toFixedRank_obj (g := pullback.fst S.hom f) 0
-    (δ.mapDomain 𝔇.index) s
-  rw [E.fiberDegree_bundle_last, zero_add] at h₁
-  rw [zero_add, h₁, Finsupp.sum_mapDomain_index (by simp) (by intros; ring)] at h₂
-  simpa [Fin.castSucc_lt_last, 𝔇.finrank_divisor_index] using h₂
+  have h₂ := (E.bundle (Fin.last m)).fiberDegree_toFixedRank_obj (g := pullback.fst S.hom f) (-δ) δ
+    hδ (fun i _ ↦ 𝔇.flat i) s
+  rw [neg_add_cancel, h₁, E.fiberDegree_bundle_last, neg_add_cancel, Finsupp.mapDomain_zero] at h₂
+  simpa [Fin.castSucc_lt_last] using h₂
 
-/-- **Degree balance for divisors of degree one**: if `D_∞` is supported on divisors `Dᵢ` which map
-isomorphically to `S`, for instance on graphs of points, and `S` is nonempty, then the signs of the
-legs of a twisted shtuka add up to `∑ᵢ δᵢ`. The other `Dᵢ` may have any degree. -/
-theorem sum_eq_sum [Nonempty S.left]
-    [∀ i, IsFinite ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f)] (hc : c.Injective)
+/-- **Degree balance for divisors of degree one.** Let `X` be proper, let `S` be nonempty, and let
+there be at most one leg in each step. If `D_∞` is supported on divisors `Dᵢ` which map
+isomorphically to `S`, for instance on graphs of points, then the signs of the legs of a twisted
+shtuka add up to `∑ᵢ δᵢ`. There is no condition on the other `Dᵢ`. -/
+theorem sum_eq_sum [Nonempty S.left] (hc : c.Injective)
     (hδ : ∀ i ∈ δ.support, IsIso ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f))
     (E : TwistedShtuka 𝔇 c n x μ δ) : ∑ i, (μ i : ℤ) = δ.sum fun _ b ↦ b := by
   obtain ⟨s⟩ := ‹Nonempty S.left›
-  refine (E.sum_eq_sum_mul_finrank hc s).trans (Finsupp.sum_congr fun i hi ↦ ?_)
+  refine (E.sum_eq_sum_mul_finrank hc (fun i hi ↦ have := hδ i hi; inferInstance) s).trans
+    (Finsupp.sum_congr fun i hi ↦ ?_)
   have := hδ i hi
   simp [Scheme.Hom.finrank_eq_one_of_isIso]
 
-/-- **Parity of the number of legs.** If `D_∞` is supported on divisors `Dᵢ` which map
-isomorphically to `S`, for instance on graphs of points, the number of legs of a twisted shtuka over
-a nonempty base has the parity of `∑ᵢ δᵢ`. -/
-theorem even_card_iff [Nonempty S.left]
-    [∀ i, IsFinite ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f)] (hc : c.Injective)
+/-- **Parity of the number of legs.** Let `X` be proper, let `S` be nonempty, and let there be at
+most one leg in each step. If `D_∞` is supported on divisors `Dᵢ` which map isomorphically to `S`,
+for instance on graphs of points, the number of legs of a twisted shtuka has the parity of
+`∑ᵢ δᵢ`. -/
+theorem even_card_iff [Nonempty S.left] (hc : c.Injective)
     (hδ : ∀ i ∈ δ.support, IsIso ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f))
     (E : TwistedShtuka 𝔇 c n x μ δ) :
     Even (Fintype.card I) ↔ Even (δ.sum fun _ b ↦ b) := by
@@ -131,22 +136,23 @@ theorem even_card_iff [Nonempty S.left]
   rw [← ZMod.natCast_eq_zero_iff_even, ← ZMod.intCast_eq_zero_iff_even, ← h]
   simp [hμ]
 
-/-- **Without fractional twist the signs add up to zero**, as for shtukas without level structure.
-No condition on the divisors is needed. -/
+/-- **Without fractional twist the signs add up to zero**, as for shtukas without level structure,
+if `X` is proper, `S` is nonempty and there is at most one leg in each step. There is no condition
+on the divisors `Dᵢ`. -/
 theorem sum_eq_zero [Nonempty S.left] (hc : c.Injective) (E : TwistedShtuka 𝔇 c n x μ 0) :
     ∑ i, (μ i : ℤ) = 0 := by
-  obtain ⟨s⟩ := ‹Nonempty S.left›
-  have h := E.fiberDegree_bundle hc 0 s (Fin.last m)
-  rw [E.fiberDegree_bundle_last, zero_add, Finsupp.mapDomain_zero] at h
-  simpa [Fin.castSucc_lt_last] using h
+  simpa using E.sum_eq_sum hc (by simp)
 
-/-- **There are no twisted shtukas with unbalanced signs**: if `∑ᵢ μ_i ≠ ∑ᵢ δᵢ · deg_s Dᵢ` at a
-point `s` of `S`, no twisted shtuka over `S` has these signs and coefficients. -/
-theorem isEmpty_of_sum_ne [∀ i, IsFinite ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f)]
-    (hc : c.Injective) (s : S.left) (h : ∑ i, (μ i : ℤ) ≠
+/-- **There are no twisted shtukas with unbalanced signs.** Let `X` be proper, let the `Dᵢ` with
+`δᵢ ≠ 0` be finite over `S`, and let there be at most one leg in each step. If
+`∑ᵢ μ_i ≠ ∑ᵢ δᵢ · deg_s Dᵢ` at a point `s` of `S`, no twisted shtuka over `S` has these signs and
+coefficients. -/
+theorem isEmpty_of_sum_ne (hc : c.Injective)
+    (hδ : ∀ i ∈ δ.support, IsFinite ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f)) (s : S.left)
+    (h : ∑ i, (μ i : ℤ) ≠
       δ.sum fun i b ↦ b * (((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f).finrank s : ℤ)) :
     IsEmpty (TwistedShtuka 𝔇 c n x μ δ) :=
-  ⟨fun E ↦ h (E.sum_eq_sum_mul_finrank hc s)⟩
+  ⟨fun E ↦ h (E.sum_eq_sum_mul_finrank hc hδ s)⟩
 
 end TwistedShtuka
 
