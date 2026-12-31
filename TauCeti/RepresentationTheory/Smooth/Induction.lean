@@ -52,6 +52,8 @@ function supported on `H * K` with value `σ h v` on `h * K`.
   `f ↦ (v ↦ (g ↦ f (π g v)))` and composition with evaluation at `1`.
 * `TauCeti.SmoothRep.hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one`: a morphism to
   `Ind_H^G σ` is determined by its values at `1`.
+* `TauCeti.SmoothRep.injective_resIndHomEquiv_of_ne_zero`: a nonzero `H`-map from an irreducible
+  representation `π` to `σ` corresponds to an embedding of `π` into `Ind_H^G σ`.
 * `TauCeti.SmoothRep.resIndHomEquiv_symm_comp` and `TauCeti.SmoothRep.resIndHomEquiv_comp`:
   naturality of Frobenius reciprocity in `π` and in `σ`.
 * `TauCeti.SmoothRep.eq_bot_of_forall_mem_indEvalOne_eq_zero`: evaluation at `1` vanishes on no
@@ -241,6 +243,23 @@ theorem resIndHomEquiv_symm_apply_hom_apply {X : SmoothRep.{max v w} A G}
     ((resIndHomEquiv X Y).symm F).hom x = (F.hom.hom x).val.val 1 := by
   rw [resIndHomEquiv, Equiv.symm_trans_apply, Adjunction.homEquiv_counit]
   simp
+
+/-- **Embeddings into induced representations.** If `π` is irreducible and `f : π|_H → σ` is not
+zero, then the `G`-map `π → Ind_H^G σ` corresponding to `f` under Frobenius reciprocity is
+injective. -/
+theorem injective_resIndHomEquiv_of_ne_zero {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} [IsSimpleOrder (Subrepresentation X.obj.ρ)]
+    {f : Rep.res H.subtype X.obj ⟶ Y.obj} (hf : f ≠ 0) :
+    Function.Injective (resIndHomEquiv X Y f).hom.hom := by
+  let φ := (resIndHomEquiv X Y f).hom.hom
+  have hφ (x) : x ∈ φ.ker ↔ φ x = 0 := Representation.IntertwiningMap.mem_ker _ _ φ x
+  have hker : φ.ker = ⊥ := (eq_bot_or_eq_top _).resolve_right fun h ↦ hf <| Rep.hom_ext <| by
+    ext x
+    have h1 := resIndHomEquiv_apply_hom_hom_apply_val_val f x 1
+    rw [map_one, one_apply_eq_self] at h1
+    exact h1.symm.trans congr(($((hφ x).mp (h.ge Subrepresentation.mem_top))).val.val 1)
+  exact (injective_iff_map_eq_zero φ).mpr fun x hx ↦
+    Subrepresentation.mem_bot.mp (hker.le ((hφ x).mpr hx))
 
 /-- Frobenius reciprocity is natural in the representation `π` of `G`. -/
 theorem resIndHomEquiv_symm_comp {X' X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A H}

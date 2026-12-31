@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
@@ -20,7 +19,9 @@ projection of a parabolic subgroup onto its Levi quotient. If the Jacquet module
 representation `X` of `P` is nonzero and each of its proper subrepresentations lies in a maximal
 one, for instance because it is finitely generated, then `X` has an irreducible quotient on which
 `N` acts trivially. If `P` is a subgroup of `G`, Frobenius reciprocity turns this into an embedding
-of an irreducible smooth representation of `G` into a parabolically induced representation. If
+of an irreducible smooth representation of `G` into a parabolically induced representation. This
+applies to every nonzero map from `X_N` to an irreducible representation
+(`TauCeti.SmoothRep.injective_resIndHomEquiv_of_ne_zero`), and the theorems below choose one. If
 `G ⧸ P` is compact, the Jacquet module is finitely generated. The coefficients are an arbitrary
 commutative ring.
 
@@ -110,8 +111,6 @@ theorem exists_injective_hom_twistedParabolicInd_of_isCoatomic {G : Type v} [Gro
     ∃ (σ : SmoothRep.{max v w} A M) (_ : IsSimpleOrder (Subrepresentation σ.obj.ρ))
       (f : X ⟶ (twistedParabolicInd.{u, v, v', w} A P φ hδ).obj σ),
       Function.Injective f.hom.hom ∧ Function.Surjective fun x ↦ (f.hom.hom x).val.val 1 := by
-  have : IsSimpleModule A[G] X.obj.ρ.asModule := (isSimpleModule_iff _ _).mpr
-    (Subrepresentation.subrepresentationSubmoduleOrderIso.isSimpleOrder_iff.mp ‹_›)
   obtain ⟨σ, hσ, π, hπ⟩ :=
     exists_surjective_intertwiningMap_charTwist hφ hδ hδφ (.of (X.obj.ρ.comp P.subtype))
   -- By definition, the restriction of `X` to `P` has the action `X.obj.ρ.comp P.subtype`
@@ -122,20 +121,14 @@ theorem exists_injective_hom_twistedParabolicInd_of_isCoatomic {G : Type v} [Gro
   have hf (x) : (f.hom.hom x).val.val 1 = π x :=
     (resIndHomEquiv_apply_hom_hom_apply_val_val _ x 1).trans
       (congrArg π (by rw [map_one, one_apply_eq_self]))
-  refine ⟨σ, hσ, f, ?_, fun y ↦ (hπ y).imp fun x hx ↦ (hf x).trans hx⟩
-  -- By Schur's lemma `f` is injective or zero: by definition, the `A[G]`-linear map attached to `f`
-  -- has the same underlying function (`IntertwiningMap.equivLinearMapAsModule_apply`).
-  refine (LinearMap.injective_or_eq_zero
-    (IntertwiningMap.equivLinearMapAsModule _ _ f.hom.hom)).resolve_right fun h ↦ ?_
-  -- It is not zero, because `f x` has the value `π x` at `1` and `σ ≠ 0`.
+  refine ⟨σ, hσ, f, injective_resIndHomEquiv_of_ne_zero fun h ↦ ?_,
+    fun y ↦ (hπ y).imp fun x hx ↦ (hf x).trans hx⟩
+  -- The map `π` is not zero, because it is surjective and `σ ≠ 0`.
   have : Nontrivial σ.obj := (Submodule.nontrivial_iff A).mp
     (Subrepresentation.toSubmodule_injective (ρ := σ.obj.ρ)).nontrivial
   obtain ⟨y, hy⟩ := exists_ne (0 : σ.obj)
   obtain ⟨x, rfl⟩ := hπ y
-  refine hy ((hf x).symm.trans ((indEvalOne_hom_apply Y _).symm.trans ?_))
-  rw [(IntertwiningMap.equivLinearMapAsModule _ _).map_eq_zero_iff.mp h, IntertwiningMap.coe_zero,
-    Pi.zero_apply]
-  exact map_zero (indEvalOne P Y).hom
+  exact hy congr(($h).hom x)
 
 /-- **Irreducible representations with a nonzero Jacquet module embed into a parabolically induced
 representation.** Let `P` be a cocompact subgroup of a topological group `G`, let `φ : P → M` be

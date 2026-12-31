@@ -207,12 +207,14 @@ end Projection
 section Rational
 
 /-- **Rational points lift if the kernel has trivial `H¹`.** Let `f` be the coordinate map of a
-homomorphism `G → Q` of affine groups over `k`, with kernel `N` and `G` of finite type, and let
-`L/k` be a Galois extension, finite or infinite. If `G(L) → Q(L)` is surjective and
+homomorphism `G → Q` of affine groups over `k` with kernel `N`, and let `L/k` be a Galois extension,
+finite or infinite, such that `Gal(L/k)` acts continuously on the discrete group `G(L)`, for
+instance with `G` of finite type or `L/k` finite. If `G(L) → Q(L)` is surjective and
 `H¹(Gal(L/k), N(L))` is trivial, then `G(k) → Q(k)` is surjective. -/
 theorem Hom.mapDomain_surjective_of_map_surjective {k : Type u} [Field k]
-    {H K : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k K] (L : Type w) [Field L]
-    [Algebra k L] [IsGalois k L] (f : H ⟶ K) (hs : Function.Surjective (map L f.hom))
+    {H K : _root_.CommHopfAlgCat.{v} k} (L : Type w) [Field L] [Algebra k L] [IsGalois k L]
+    [ContinuousSMul (L ≃ₐ[k] L) (GaloisPoints k K L)] (f : H ⟶ K)
+    (hs : Function.Surjective (map L f.hom))
     [Subsingleton (NonabelianH1 (L ≃ₐ[k] L)
       (GaloisPoints k (CommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f)) L))] :
     Function.Surjective (BialgHom.mapDomain (A := k) f.hom) := by
