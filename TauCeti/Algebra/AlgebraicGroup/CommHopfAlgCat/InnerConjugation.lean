@@ -258,14 +258,10 @@ theorem innerConjugationIso_tensorProduct (H K : CommHopfAlgCat.{u} R)
           ((includeRight H K).mapPointsFunctor.app (CommAlgCat.of R R) g)) := by
   apply Iso.ext
   apply tensorProduct_hom_ext
-  · rw [← (includeLeft H K).innerConjugationIso_hom_comp g]
-    apply hom_ext
-    simp only [hom_comp, tensorProductCongr_hom_hom, hom_ofHom,
-      TauCeti.Bialgebra.TensorProduct.map_comp_includeLeft]
-  · rw [← (includeRight H K).innerConjugationIso_hom_comp g]
-    apply hom_ext
-    simp only [hom_comp, tensorProductCongr_hom_hom, hom_ofHom,
-      TauCeti.Bialgebra.TensorProduct.map_comp_includeRight]
+  · rw [← (includeLeft H K).innerConjugationIso_hom_comp g,
+      includeLeft_comp_tensorProductCongr_hom]
+  · rw [← (includeRight H K).innerConjugationIso_hom_comp g,
+      includeRight_comp_tensorProductCongr_hom]
 
 end CommHopfAlgCat
 
