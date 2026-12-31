@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
-# Ramification of a rational quaternion algebra at a prime, from integer data
+# Ramification of a rational quaternion algebra at a prime
 
 The quaternion algebra `ℍ[ℚ,a,b]` is ramified at a prime `p` when the Hilbert symbol `(a, b)` over
 `ℚ_p` is `-1` (`TauCeti.QuaternionAlgebra.IsRamifiedAtPrime`). Writing `a = p ^ α m` and
@@ -31,6 +31,14 @@ symbol over `ℚ_p` turn this into a finite computation with integers:
 With the bound `TauCeti.QuaternionAlgebra.discNat_eq_of_forall_dvd_ramificationBound`, which only
 asks about the primes dividing `2 · num(a) · den(a) · num(b) · den(b)`, this computes the
 discriminant `D` of any explicit symbol algebra `ℍ[ℚ,a,b]` with integers `a` and `b`.
+
+The file also gives forms of these criteria that do not need integer data. At an odd prime `p`,
+the ramification of `ℍ[ℚ,c,b]` with `c` an integer prime to `p` and `b ∈ ℚˣ` arbitrary depends
+only on the parity of `v_p(b)` and on `c` modulo `p`; for `c = -1, 2, -2` it depends only on the
+parity of `v_p(b)` and on `p` modulo `8`. At `2`, Serre's formula is restated for `a = 2 ^ α u` and
+`b = 2 ^ β v` with `u` and `v` units of `ℤ_2`, and from it follow criteria for `b` in the
+congruence classes `3 + 4 ℤ_(2)` and `5 + 8 ℤ_(2)`. These are the facts that the prime-class
+semilocal rings of `TauCeti.NumberTheory.Dioph.Rat.PrimeClass` use.
 
 ## Main results
 

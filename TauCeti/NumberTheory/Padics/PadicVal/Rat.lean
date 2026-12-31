@@ -31,7 +31,7 @@ the denominator of a rational number off its valuation.
 * `padicValRat.natCast_eq_zero_of_lt`: a natural number less than `p` has valuation zero.
 * `padicValRat.prime_pow_eq_zero`: a power of a prime `q` has valuation zero at every prime
   `p ≠ q`.
-* `padicValRat.eq_of_odd_natCast`: a prime `q` of odd `p`-adic valuation is `p`.
+* `padicValRat.eq_of_natCast_ne_zero`: a prime `q` of nonzero `p`-adic valuation is `p`.
 * `padicValRat.eq_zero_of_add_eq_one_of_pos` and `padicValRat.eq_of_add_eq_one_of_neg`: if
   `x + y = 1`, then `v_p(x) > 0` forces `v_p(y) = 0`, and `v_p(x) < 0` forces `v_p(y) = v_p(x)`.
 * `padicValRat.max_natAbs_eq_of_add_eq_one`: if `x + y = 1`, then `x` and `y` have the common
@@ -107,14 +107,11 @@ theorem prime_pow_eq_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime) (hpq : p ≠
   have := Fact.mk hq
   rw [← Nat.cast_pow, padicValRat.of_nat, multiplicity_prime_prime_pow m hpq, Nat.cast_zero]
 
-/-- A prime `q` of odd `p`-adic valuation is `p` itself. -/
-theorem eq_of_odd_natCast {p q : ℕ} [Fact p.Prime] (hq : q.Prime) (h : Odd (padicValRat p q)) :
-    p = q := by
+/-- A prime `q` of nonzero `p`-adic valuation is `p` itself. -/
+theorem eq_of_natCast_ne_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime)
+    (h : padicValRat p q ≠ 0) : p = q := by
   by_contra hpq
-  have h0 := prime_pow_eq_zero hq hpq 1
-  rw [pow_one] at h0
-  rw [h0] at h
-  exact Int.not_odd_zero h
+  exact h (by simpa using prime_pow_eq_zero hq hpq 1)
 
 /-- If `x + y = 1` and `x` has positive `p`-adic valuation, then `y` has `p`-adic valuation
 zero. -/

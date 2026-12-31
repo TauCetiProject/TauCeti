@@ -123,7 +123,7 @@ theorem primeClassSupport_natCast {p : ℕ} (hp : p.Prime) :
   constructor
   · rintro ⟨hℓ, -, h⟩
     have := Fact.mk hℓ
-    exact padicValRat.eq_of_odd_natCast hp h
+    exact padicValRat.eq_of_natCast_ne_zero hp fun h0 ↦ by simp [h0] at h
   · rintro rfl
     simpa [padicValRat.of_nat, Nat.Prime.multiplicity_self] using hp
 
@@ -461,7 +461,8 @@ theorem mem_classThreeRing_five_iff (x : ℚ) : x ∈ classThreeRing 5 ↔ ‖(x
     simp only [Finset.notMem_empty, iff_false, mem_primeClassSupport]
     rintro ⟨hℓ, h3, hv⟩
     have := Fact.mk hℓ
-    have h5 := padicValRat.eq_of_odd_natCast (q := 5) Nat.prime_five (by exact_mod_cast hv)
+    have h5 := padicValRat.eq_of_natCast_ne_zero (p := ℓ) (q := 5) Nat.prime_five
+      fun h0 ↦ by simp_all
     omega
   have h₁ : IsRamifiedAtPrime (-1) (-Units.mk0 5 (by norm_num)) 2 := by
     rw [isRamifiedAtPrime_two_iff (α := 0) (β := 0) (m := -1) (n := -5) (by decide) (by decide)
@@ -481,7 +482,8 @@ theorem classOneSupport_one_three : classOneSupport 1 (Units.mk0 3 (by norm_num)
   obtain ⟨hℓ2, h₁, h₂⟩ := mem_classOneSupport.1 hℓ
   rw [mul_one, isRamifiedAtPrime_neg_two_left_iff_of_ne_two hℓ2] at h₁
   rw [mul_one, isRamifiedAtPrime_two_left_iff_of_ne_two hℓ2] at h₂
-  have h3 := padicValRat.eq_of_odd_natCast (q := 3) Nat.prime_three (by simpa using h₁.1)
+  have h3 := padicValRat.eq_of_natCast_ne_zero (p := ℓ) (q := 3) Nat.prime_three
+    fun h0 ↦ by simp_all
   omega
 
 /-- `R¹_{1,3} = ℚ`, since `P(1, 3)` is empty. -/
