@@ -113,32 +113,27 @@ followed by the pullback along `f`. -/
 noncomputable def repInflateProjectivePullbackIso (f : I → J) :
     repPullbackProjective R K f ⋙ repInflateProjective R p J ≅
       repInflateProjective R p I ⋙ repPullbackProjective R H f :=
-  (BialgHom.corestrictProjectiveCompIso (iteratedTensorProductReindex R (fun _ : J ↦ K) f).hom
-      (iteratedTensorProductMap R fun _ : J ↦ p).hom).symm ≪≫
-    corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom (hom_reindex_map R p f)) ≪≫
-      BialgHom.corestrictProjectiveCompIso (iteratedTensorProductMap R fun _ : I ↦ p).hom
-        (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom
+  BialgHom.corestrictProjectiveCompIsoOfEq (iteratedTensorProductReindex R (fun _ : J ↦ K) f).hom
+      (iteratedTensorProductMap R fun _ : J ↦ p).hom (hom_reindex_map R p f) ≪≫
+    BialgHom.corestrictProjectiveCompIso (iteratedTensorProductMap R fun _ : I ↦ p).hom
+      (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom
 
 /-- The comparison `repInflateProjectivePullbackIso` acts by the identity on the underlying
 modules. -/
 @[simp]
 theorem repInflateProjectivePullbackIso_hom_app_toLinearMap (f : I → J) (M : PowerRep R K I) :
     ((repInflateProjectivePullbackIso R p f).hom.app M).hom.hom.toLinearMap = LinearMap.id := by
-  have h1 := (congrArg (fun g ↦ g.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIso_inv_app_hom
-      (iteratedTensorProductReindex R (fun _ : J ↦ K) f).hom
-      (iteratedTensorProductMap R fun _ : J ↦ p).hom M)).trans
-        (BialgHom.corestrictCompIso_inv_app_toLinearMap _ _ M.obj)
-  have h2 := (congrArg (fun g ↦ g.hom.toLinearMap) (corestrictProjectiveCongr_hom_app_hom
-    (congrArg BialgHom.toCoalgHom (hom_reindex_map R p f)) M)).trans
-      (corestrictCongr_hom_app_toLinearMap _ M.obj)
-  have h3 := (congrArg (fun g ↦ g.hom.toLinearMap)
-    (BialgHom.corestrictProjectiveCompIso_hom_app_hom (iteratedTensorProductMap R fun _ : I ↦ p).hom
+  have h₁ := (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_hom
+    _ _ (hom_reindex_map R p f) M)).trans
+      (BialgHom.corestrictCompIsoOfEq_hom_app_toLinearMap _ _ _ M.obj)
+  have h₂ := (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIso_hom_app_hom
+    (iteratedTensorProductMap R fun _ : I ↦ p).hom
       (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom M)).trans
         (BialgHom.corestrictCompIso_hom_app_toLinearMap _ _ M.obj)
   -- The component has the type of `repInflateProjective`, so `simp` cannot rewrite its composite.
   -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
-  exact (toLinearMap_comp _ _).trans ((congrArg₂ LinearMap.comp ((toLinearMap_comp _ _).trans
-    ((congrArg₂ LinearMap.comp h3 h2).trans (LinearMap.id_comp _))) h1).trans (LinearMap.id_comp _))
+  exact (toLinearMap_comp _ _).trans
+    ((congrArg₂ LinearMap.comp h₂ h₁).trans (LinearMap.id_comp _))
 
 /-- The inverse of the comparison `repInflateProjectivePullbackIso` acts by the identity on the
 underlying modules. -/
@@ -155,11 +150,10 @@ theorem repInflateProjectivePullbackIso_inv_app_toLinearMap (f : I → J) (M : P
 /-- The comparison `repInflateProjectivePullbackIso` is monoidal. -/
 instance isMonoidal_repInflateProjectivePullbackIso_hom (f : I → J) :
     NatTrans.IsMonoidal (repInflateProjectivePullbackIso R p f).hom :=
-  have := isMonoidal_corestrictProjectiveCongr_hom (hom_reindex_map R p f)
-  inferInstanceAs (NatTrans.IsMonoidal ((BialgHom.corestrictProjectiveCompIso
+  -- The comparison is the composite of these two isomorphisms, by its definition and `Iso.trans`.
+  inferInstanceAs (NatTrans.IsMonoidal ((BialgHom.corestrictProjectiveCompIsoOfEq
         (iteratedTensorProductReindex R (fun _ : J ↦ K) f).hom
-        (iteratedTensorProductMap R fun _ : J ↦ p).hom).inv ≫
-      (corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom (hom_reindex_map R p f))).hom ≫
+        (iteratedTensorProductMap R fun _ : J ↦ p).hom (hom_reindex_map R p f)).hom ≫
       (BialgHom.corestrictProjectiveCompIso (iteratedTensorProductMap R fun _ : I ↦ p).hom
         (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom).hom))
 

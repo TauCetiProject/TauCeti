@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Action
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Factor
 public import TauCeti.Algebra.Group.Subgroup.Pi
 public import TauCeti.CategoryTheory.Action.TrivialOn.Extension
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
@@ -37,10 +38,12 @@ then `P^I` acts trivially on `T_V(A)` for all retracts `V` of finite sums of ten
 There are also two criteria in a triangulated category `C`. They apply if `R` is a noetherian
 `𝔞`-adic ring with `𝔞` in the Jacobson radical, for example `ℤ_ℓ`, and `P` is the image of a group
 whose pro-order is invertible in `R`. In the first, `T_V(A)` is the middle of a distinguished
-triangle, and the group acts continuously on it through each leg. In the second, `T_V(A)` is compact
-and a homotopy colimit of stages on which the group acts continuously through each leg. The
+triangle, and the group acts FG-continuously on it through each leg: for each leg, the map from the
+group to the `R`-module of endomorphisms is FG-continuous (`TauCeti.FGContinuous`). In the second,
+`T_V(A)` is compact and a homotopy colimit of stages on which the group acts in this way. The
 triangles and the homotopy colimit are hypotheses: this file does not assume that `T` is exact, and
-it does not construct them from an extension or from a resolution of `V`.
+it does not construct them from an extension or from a resolution of `V`. For equivariantly exact
+`T` see `TauCeti.Algebra.AlgebraicGroup.Representation.Power.TrivialOn.Resolution`.
 
 ## Main definitions
 
@@ -60,14 +63,16 @@ it does not construct them from an extension or from a resolution of `V`.
   `P^I`.
 * `TauCeti.PowerRepAction.isTrivialOn_repPullbackProjective_iff`: the pullback of representations
   along an injective map of legs preserves and reflects the triviality.
+* `TauCeti.PowerRepAction.isTrivialOn_repFactorProjective_iff`: for a representation of a factor of
+  `G^I`, only the leg of this factor matters.
 * `TauCeti.PowerRepAction.isTrivialOn_mrange_of_distTriang`: under these hypotheses on `R` and `P`,
-  if `V' ⟶ V ⟶ V''` gives a distinguished triangle on the values at `A`, the action on `T_V(A)` is
-  continuous, and `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then it acts trivially on
-  `T_V(A)`.
+  if `V' ⟶ V ⟶ V''` gives a distinguished triangle on the values at `A`, the action on `T_V(A)`
+  through each leg is FG-continuous, and `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then
+  it acts trivially on `T_V(A)`.
 * `TauCeti.PowerRepAction.isTrivialOn_mrange_of_filtration`: under the same hypotheses on `R` and
-  `P`, let `T_V(A)` be compact and a homotopy colimit of stages on which the action is continuous
-  and whose successive cones are shifts of `T_{W n}(A)`. If `P^I` acts trivially on the first stage
-  and on each `T_{W n}(A)`, then it acts trivially on `T_V(A)`.
+  `P`, let `T_V(A)` be compact and a homotopy colimit of stages on which the action through each leg
+  is FG-continuous, and whose successive cones are shifts of `T_{W n}(A)`. If `P^I` acts trivially
+  on the first stage and on each `T_{W n}(A)`, then it acts trivially on `T_V(A)`.
 * `TauCeti.PowerRepAction.tensorPowRetractHull_le_isTrivialOn`: the reduction to one leg.
 
 ## References
@@ -136,6 +141,16 @@ theorem isTrivialOn_iff_mulSingle [DecidableEq I] : T.isTrivialOn P I A V ↔
   · rintro _ ⟨x, hx, rfl⟩
     -- The two identities are of `T_V(A)`, by `Functor.mapAction_obj_V`.
     exact (actionAt_obj_ρ_asHom ..).trans (h i x hx)
+
+/-- For the image `P` of a homomorphism `φ : K →* Γ`, it is enough to test the triviality on the
+elements `φ x` for one leg at a time. -/
+theorem isTrivialOn_mrange_eq {K : Type*} [Monoid K] (φ : K →* Γ) [DecidableEq I] :
+    T.isTrivialOn (MonoidHom.mrange φ) I A =
+      (Action.trivialOnSet C (Set.range fun p : I × K ↦ Pi.mulSingle p.1 (φ p.2))).inverseImage
+        (T.actionAt I A) := by
+  ext V
+  rw [isTrivialOn_iff_actionAt, Action.trivialOnSet_pi_mrange_iff]
+  simp [Action.trivialOnSet_iff]
 
 /-- The class of the representations at which `P` acts trivially is closed under retracts. -/
 instance : (T.isTrivialOn P I A).IsStableUnderRetracts :=
@@ -217,6 +232,18 @@ theorem isTrivialOn_repPullbackProjective_iff {f : I → J} (hf : Function.Injec
       (fun _ ↦ P.one_mem) j
   · rw [funLeftMonoidHom_apply, Function.extend_comp hf]
 
+/-- Let `V` be a representation of `G`. Then `P^I` acts trivially on the value at the representation
+`V` of the factor `i` of `G^I` exactly when `P` acts trivially on `T_V(A)`, for one leg. -/
+theorem isTrivialOn_repFactorProjective_iff
+    {V : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory} (i : I) :
+    T.isTrivialOn P I A ((repFactorProjective R H i).obj V) ↔
+      T.isTrivialOn P Unit A ((repFactorProjective R H ()).obj V) := by
+  rw [← isTrivialOn_repPullbackProjective_iff (f := fun _ : Unit ↦ i)
+    (Function.injective_of_subsingleton _)]
+  -- The two functors in the comparison are applied to `V` successively, by `Functor.comp_obj`.
+  exact ((T.isTrivialOn P I A).prop_iff_of_iso
+    ((repFactorProjectivePullbackIso R H (fun _ : Unit ↦ i) ()).app V)).symm
+
 /-! ### Tensor products -/
 
 /-- Let `S` act trivially on `T_X(A)`, and trivially on the functor `T_Y`. Then `S` acts trivially
@@ -282,8 +309,8 @@ variable [TopologicalSpace R] [IsNoetherianRing R] [HasZeroObject C] [HasShift C
 /-- **Distinguished triangles.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson
 radical, and let `K` be a group whose pro-order is invertible in `R`. Let `V' ⟶ V ⟶ V''` be
 morphisms of representations which give the first two morphisms of a distinguished triangle on the
-values at `A`. Suppose that `K` acts continuously on `T_V(A)` through each leg. Let `P` be the image
-of `K`. If `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then it acts trivially on
+values at `A`. Suppose that `K` acts FG-continuously on `T_V(A)` through each leg. Let `P` be the
+image of `K`. If `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then it acts trivially on
 `T_V(A)`. -/
 theorem isTrivialOn_mrange_of_distTriang [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K) {V' V'' : PowerRep R H I}
@@ -299,8 +326,8 @@ theorem isTrivialOn_mrange_of_distTriang [DecidableEq I] (h𝔞 : IsAdic 𝔞)
 
 /-- **Compact homotopy colimits.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the Jacobson
 radical, and let `K` be a group whose pro-order is invertible in `R`. Let `T_V(A)` be compact and a
-homotopy colimit of a sequential diagram `D` of objects on which `K` acts continuously through each
-leg, with equivariant morphisms `D.obj n ⟶ T_V(A)`. Suppose that the cone of
+homotopy colimit of a sequential diagram `D` of objects on which `K` acts FG-continuously through
+each leg, with equivariant morphisms `D.obj n ⟶ T_V(A)`. Suppose that the cone of
 `D.obj n ⟶ D.obj (n + 1)` is a shift of `T_{W n}(A)` for a representation `W n`. Let `P` be the
 image of `K`. If `P^I` acts trivially on the first stage `D.obj 0` and on each `T_{W n}(A)`, then it
 acts trivially on `T_V(A)`. -/

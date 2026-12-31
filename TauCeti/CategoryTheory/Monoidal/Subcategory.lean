@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Mon
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
+import TauCeti.CategoryTheory.Monoidal.Subcategory.Top
 
 /-!
 # Monoid objects, monoidal functors and internal Homs in a monoidal full subcategory
@@ -31,6 +32,10 @@ strong monoidal (`CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal
 
 ## Main declarations
 
+* `CategoryTheory.ObjectProperty.isMonoidal_map` and
+  `CategoryTheory.ObjectProperty.isMonoidal_inverseImage`: the essential image of a monoidal
+  property under a monoidal functor is monoidal, and so is the inverse image of a monoidal property
+  which is closed under isomorphisms;
 * `CategoryTheory.Functor.isMonoidal_essImage`: the essential image of a monoidal functor is a
   monoidal property;
 * `CategoryTheory.ObjectProperty.monFullSubcategoryEquivalence`: monoid objects in the full
@@ -378,18 +383,38 @@ end congrFullSubcategory
 
 end CategoryTheory.Equivalence
 
-namespace CategoryTheory.Functor
+namespace CategoryTheory.ObjectProperty
 
 open MonoidalCategory
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (F : C ⥤ D) [F.Monoidal]
+
+/-- The essential image of a monoidal property under a monoidal functor is monoidal. -/
+instance isMonoidal_map (P : ObjectProperty C) [P.IsMonoidal] : (P.map F).IsMonoidal where
+  prop_unit := ⟨𝟙_ C, P.prop_unit, ⟨(Functor.Monoidal.εIso F).symm⟩⟩
+  prop_tensor := by
+    rintro _ _ ⟨X, hX, ⟨e⟩⟩ ⟨Y, hY, ⟨e'⟩⟩
+    exact ⟨X ⊗ Y, prop_tensor hX hY, ⟨(Functor.Monoidal.μIso F X Y).symm ≪≫ (e ⊗ᵢ e')⟩⟩
+
+/-- The inverse image of an isomorphism-invariant monoidal property under a monoidal functor is
+monoidal. -/
+instance isMonoidal_inverseImage (P : ObjectProperty D) [P.IsMonoidal]
+    [P.IsClosedUnderIsomorphisms] : (P.inverseImage F).IsMonoidal where
+  prop_unit := P.prop_of_iso (Functor.Monoidal.εIso F) P.prop_unit
+  prop_tensor X Y hX hY :=
+    P.prop_of_iso (Functor.Monoidal.μIso F X Y) (prop_tensor (P₁ := P) (P₂ := P) hX hY)
+
+end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Functor
 
 /-- The essential image of a monoidal functor contains the unit and is closed under tensor
 products. -/
 instance isMonoidal_essImage {C D : Type*} [Category* C]
     [Category* D] [MonoidalCategory C] [MonoidalCategory D] (F : C ⥤ D) [F.Monoidal] :
-    F.essImage.IsMonoidal where
-  prop_unit := ⟨𝟙_ C, ⟨(Functor.Monoidal.εIso F).symm⟩⟩
-  prop_tensor := by
-    rintro _ _ ⟨X, ⟨e⟩⟩ ⟨Y, ⟨e'⟩⟩
-    exact ⟨X ⊗ Y, ⟨(Functor.Monoidal.μIso F X Y).symm ≪≫ (e ⊗ᵢ e')⟩⟩
+    F.essImage.IsMonoidal := by
+  rw [← ObjectProperty.map_top]
+  infer_instance
 
 end CategoryTheory.Functor

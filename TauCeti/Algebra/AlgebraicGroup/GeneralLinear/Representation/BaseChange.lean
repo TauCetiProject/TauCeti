@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Projective
 
 /-!
 # Extension of scalars for representations of `GLₙ`
@@ -30,6 +31,7 @@ over `A`. This file defines the resulting monoidal functor. No flatness of `A` i
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti.GeneralLinear
 
@@ -47,5 +49,14 @@ noncomputable abbrev extendScalars :
   FGComoduleCat.baseChange R (coordinateHopfAlgebra R n) A ⋙
     FGComoduleCat.corestrict (D := coordinateHopfAlgebra A n)
       (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom.toCoalgHom
+
+/-- Extension of scalars preserves the representations on finite projective modules. -/
+theorem isProjective_extendScalars_obj
+    {V : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)}
+    (hV : FGComoduleCat.isProjective R _ V) :
+    FGComoduleCat.isProjective A _ ((extendScalars R A n).obj V) :=
+  -- `extendScalars` is base change followed by corestriction, by definition.
+  ((coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom.toCoalgHom.corestrictProjective.obj
+    ⟨_, FGComoduleCat.isProjective_baseChange_obj A hV⟩).property
 
 end TauCeti.GeneralLinear

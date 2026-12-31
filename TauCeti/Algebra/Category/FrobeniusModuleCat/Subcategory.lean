@@ -165,24 +165,17 @@ section Monoidal
 
 variable {S : Type u} [CommRing S] (σ : S →+* S)
 
--- The forgetful functor sends the unit and tensor products to their underlying module objects.
-private theorem isMonoidal_inverseImage_forget (P : ObjectProperty (ModuleCat S)) [P.IsMonoidal] :
-    (P.inverseImage (forget σ)).IsMonoidal where
-  prop_unit := P.prop_unit
-  prop_tensor M N hM hN := ObjectProperty.prop_tensor (P₁ := P) (P₂ := P) (Q := P)
-    (X₁ := M.carrier) (X₂ := N.carrier) hM hN
-
 instance isMonoidal_isFG : (isFG σ).IsMonoidal := by
   rw [isFG_eq_inverseImage]
-  exact isMonoidal_inverseImage_forget σ _
+  infer_instance
 
 instance isMonoidal_isFiniteProjective : (isFiniteProjective σ).IsMonoidal := by
   rw [isFiniteProjective_eq_inverseImage]
-  exact isMonoidal_inverseImage_forget σ _
+  infer_instance
 
 instance isMonoidal_isFiniteFree : (isFiniteFree σ).IsMonoidal := by
   rw [isFiniteFree_eq_inverseImage]
-  exact isMonoidal_inverseImage_forget σ _
+  infer_instance
 
 end Monoidal
 
