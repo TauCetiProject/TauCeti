@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
-import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # A root group and the diagonalizable monoid scheme that normalizes it
@@ -25,8 +23,6 @@ results hold over `ℤ` and for points with values in rings with nilpotents.
 
 ## Main results
 
-* `BialgHom.hasConjugationWeight_mapDomainBialgHom_comp_iff`: conjugation weights can be computed
-  after composition with a homomorphism `D(X) → D(Y)` given by an injective map `Y → X`.
 * `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker`: if `q : X →* Y` satisfies
   `q α = 1`, then `x` centralizes the homomorphism `D(Y) → D(X) → G` given by `q`.
 * `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff`: the converse also holds if
@@ -41,40 +37,8 @@ results hold over `ℤ` and for points with values in rings with nilpotents.
 public section
 
 open TauCeti TauCeti.AdditiveGroup WithConv
-open scoped TensorProduct
 
 namespace BialgHom
-
-/-- **Conjugation weights under a homomorphism of diagonalizable monoid schemes with injective
-character map.** Let `D(X) → D(Y) → G` be given by an injective `p : Y →* X` and by `ρ`. Then `D(X)`
-normalizes `x : 𝔾ₐ → G` through `p β` exactly when `D(Y)` normalizes it through `β`. Points of
-`D(Y)` need not lift to `D(X)`, but the coordinate map `R[Y] → R[X]` is injective, so
-`D(X) → D(Y)` is an epimorphism in the category of affine schemes over `R`. -/
-theorem hasConjugationWeight_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommSemiring R]
-    [Semiring H] [Bialgebra R H] [CommMonoid X] [CommMonoid Y] {x : H →ₐc[R] SymmetricAlgebra R R}
-    {ρ : H →ₐc[R] MonoidAlgebra R Y} {p : Y →* X} (hp : Function.Injective p) {β : Y} :
-    x.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom R p).comp ρ) (p β) ↔
-      x.HasConjugationWeight ρ β := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.mapDomainBialgHom_comp p⟩
-  -- Compare the universal points after the injection `R[Y] ⊗ R[s] → R[X] ⊗ R[s]`.
-  let j : MonoidAlgebra R Y ⊗[R] SymmetricAlgebra R R →ₐ[R]
-      MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R :=
-    Algebra.TensorProduct.map (MonoidAlgebra.mapDomainBialgHom R p).toAlgHom (.id R _)
-  have hj : Function.Injective j := Algebra.TensorProduct.map_id_injective _
-    (MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hp)
-  have hl : AlgHom.mapValue j (toConv Algebra.TensorProduct.includeLeft) =
-      (MonoidAlgebra.mapDomainBialgHom R p).mapDomain
-        (toConv Algebra.TensorProduct.includeLeft) := by
-    ext; simp [j]
-  have hr : AlgHom.mapValue j (toConv Algebra.TensorProduct.includeRight) =
-      toConv Algebra.TensorProduct.includeRight := by
-    ext; simp [j]
-  have hβ : j (MonoidAlgebra.single β 1 ⊗ₜ[R] SymmetricAlgebra.ι R R 1) =
-      MonoidAlgebra.single (p β) 1 ⊗ₜ[R] SymmetricAlgebra.ι R R 1 := by simp [j]
-  refine hasConjugationWeight_iff.mpr (AlgHom.mapValue_injective hj ?_)
-  simp only [map_mul, ← mapDomain_mapValue_apply, hl, hr,
-    mapValue_gaPointsMulEquiv_symm_apply, toAdd_ofAdd, hβ]
-  simpa only [mapDomain_comp, MonoidHom.comp_apply] using hasConjugationWeight_iff.mp h
 
 variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommMonoid X]
   {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}

@@ -56,7 +56,7 @@ closed immersion.
   `TauCeti.CommHopfAlgCat.isIsogeny_coinvariantsι_of_finite`,
   `TauCeti.CommHopfAlgCat.isCentralIsogeny_coinvariantsι_of_finite`: the quotient is a short exact
   sequence, an isogeny, and a central isogeny when `N` is central.
-* `TauCeti.CommHopfAlgCat.surjective_coinvariantsι_comp_iff_of_finite`: which finite homomorphisms
+* `TauCeti.CommHopfAlgCat.coinvariantsι_comp_surjective_iff_of_finite`: which finite homomorphisms
   to `G`, for instance inclusions of closed subgroups, become closed immersions into `G ⧸ N`.
 
 ## References
@@ -181,7 +181,7 @@ theorem isCentralIsogeny_coinvariantsι_of_finite (hI : I.IsCentral) :
 /-- For a finite homomorphism `Spec K → G`, for instance the inclusion of a closed subgroup, the
 composite with the projection from `G` to its quotient by a finite locally free normal subgroup `N`
 is a closed immersion exactly when the inverse image of `N` in `Spec K` is trivial. -/
-theorem surjective_coinvariantsι_comp_iff_of_finite (hI : I.IsNormal) (g : H ⟶ K)
+theorem coinvariantsι_comp_surjective_iff_of_finite (hI : I.IsNormal) (g : H ⟶ K)
     (hg : g.hom.toAlgHom.Finite) :
     Function.Surjective (coinvariantsι hI ≫ g).hom ↔ I.map g.hom = HopfIdeal.augmentation R K := by
   rw [_root_.CommHopfAlgCat.Hom.surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite,

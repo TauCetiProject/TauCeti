@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 
 /-!
@@ -175,18 +174,7 @@ theorem diagonalizableKernelMap_surjective : Function.Surjective (π.diagonaliza
 
 end Bialgebra
 
-variable {R H X : Type*} [CommRing R] [Ring H] [HopfAlgebra R H]
-
-/-- The functions on a closed diagonalizable subgroup `D(X)` of an affine group are spanned by its
-characters. -/
-theorem groupLikeSetSpan_quotient_kerOfSurjective_eq_top [Group X]
-    (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) :
-    Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ (HopfIdeal.kerOfSurjective π hπ).toIdeal)
-      Set.univ = ⊤ :=
-  (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
-    (HopfIdeal.kerLiftBialgEquiv π hπ).toCoalgEquiv).mpr (MonoidAlgebra.groupLikeSetSpan_eq_top R X)
-
-variable {Y : Type*} [CommGroup X] [CommGroup Y]
+variable {R H X Y : Type*} [CommRing R] [Ring H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
 /-- The closed subgroup `D(X ⧸ p(Y))` of `G`, the kernel of `D(X) → D(Y)`, as a Hopf ideal in the

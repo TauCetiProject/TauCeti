@@ -56,7 +56,7 @@ when `N` is of finite type, and then it is zero by Nakayama's lemma
 * `TauCeti.HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top`: a closed subgroup
   `𝕍(M) ⊆ G` meets a closed subgroup of `G` whose functions are spanned by characters trivially, if
   the intersection is of finite type, for instance if `M` is finite.
-* `TauCeti.CommHopfAlgCat.surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top`: a
+* `TauCeti.CommHopfAlgCat.coinvariantsι_comp_surjective_of_groupLikeSetSpan_quotient_eq_top`: a
   closed subgroup `𝕍(M) ⊆ G` embeds in the quotient of `G` by a finite locally free normal subgroup
   whose functions are spanned by characters.
 
@@ -137,7 +137,7 @@ by characters.** Let `N` be a finite locally free normal subgroup of a flat affi
 functions spanned by its characters. Let `M` be any `R`-module, for instance `M = R`, for which
 `𝕍(M) = 𝔾ₐ`. If `x : 𝕍(M) → G` is a closed immersion, then so is the composite
 `𝕍(M) → G → G ⧸ N`. -/
-theorem surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top {R M : Type*} [CommRing R]
+theorem coinvariantsι_comp_surjective_of_groupLikeSetSpan_quotient_eq_top {R M : Type*} [CommRing R]
     [AddCommMonoid M] [Module R M] {H : _root_.CommHopfAlgCat R} {I : HopfIdeal R H}
     [Module.Flat R H] [Module.Finite R (H ⧸ I.toIdeal)] [Module.Projective R (H ⧸ I.toIdeal)]
     (hI : I.IsNormal)
@@ -150,7 +150,7 @@ theorem surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top {R M 
   have : Module.Finite R (SymmetricAlgebra R M ⧸ (I.map x.hom).toIdeal) :=
     .of_surjective (Ideal.quotientMapₐ _ x.hom.toAlgHom hle).toLinearMap
       (Ideal.quotientMap_surjective (H := hle) hx)
-  exact (surjective_coinvariantsι_comp_iff_of_finite hI x
+  exact (coinvariantsι_comp_surjective_iff_of_finite hI x
     (AlgHom.Finite.of_surjective x.hom.toAlgHom hx)).mpr <|
       HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hx hN
 

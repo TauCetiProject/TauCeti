@@ -9,7 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import Mathlib.RingTheory.RingHomProperties
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Quotient.BaseChange
 import TauCeti.RingTheory.TensorProduct.Descent
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Flat base change of coinvariant algebras
@@ -25,7 +27,8 @@ presentation, passes to the inclusion of the invariants of the scalar-extended s
 (`TauCeti.CommHopfAlgCat.property_val_coinvariants_baseChangeHopfIdeal`). If `N` is the fibre
 of `G → Spec O(G)^N` over the identity coset, then so is its scalar extension
 (`TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_toIdeal_eq_span_coinvariants_counit_eq_zero`); this
-needs no flatness.
+needs no flatness. If `O(G)` is flat modulo the invariants of `N`, then the same holds after
+extension of scalars.
 
 ## References
 
@@ -164,6 +167,17 @@ theorem coinvariants_baseChangeHopfIdeal [Module.Flat R S] (I : HopfIdeal R H) :
     exact ⟨x, (coe_coinvariantsBaseChangeEquiv I x).symm.trans (congrArg Subtype.val hx)⟩
   · rintro ⟨x, rfl⟩
     exact (coe_coinvariantsBaseChangeEquiv I x) ▸ (coinvariantsBaseChangeEquiv I x).property
+
+/-- If the functions on `G` modulo those invariant under `N` are flat over the base, then so are the
+functions on `G_S` modulo those invariant under `N_S`, for a flat extension of scalars `R → S`. -/
+instance flat_quotient_coinvariants_baseChangeHopfIdeal [Module.Flat R S] (I : HopfIdeal R H)
+    [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)] :
+    Module.Flat S (baseChange (K := S) H ⧸
+      Subalgebra.toSubmodule (baseChangeHopfIdeal (K := S) I).coinvariants) := by
+  refine .of_linearEquiv ((Subalgebra.toSubmodule I.coinvariants).baseChangeQuotientEquiv
+    (.refl S (S ⊗[R] H)) ?_).symm
+  rw [coinvariants_baseChangeHopfIdeal, Subalgebra.toSubmodule_baseChange]
+  simp
 
 /-- A scalar multiple of an invariant function is invariant after extension of scalars. No
 flatness is needed for this inclusion. -/

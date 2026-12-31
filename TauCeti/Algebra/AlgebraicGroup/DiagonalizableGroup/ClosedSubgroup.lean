@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.Regular
 
 /-!
@@ -38,6 +41,10 @@ diagonalizable affine group is diagonalizable.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.exists_kerOfSurjective_eq`: a closed
   subgroup with diagonalizable coordinate algebra is cut out by the kernel of a surjective
   coordinate map onto a group algebra.
+* `BialgHom.groupLikeSetSpan_quotient_kerOfSurjective_eq_top`: over any commutative ring, the
+  functions on a closed subgroup `D(X)` are spanned by its characters.
+* `BialgHom.baseChangeHopfIdeal_kerOfSurjective`: over any commutative ring, the closed subgroup
+  `D(X)` commutes with base change.
 
 ## References
 
@@ -128,3 +135,38 @@ theorem exists_kerOfSurjective_eq {H : FiniteTypeCommHopfAlgCat.{u, u} k} {J : H
 end DiagonalizableGroup.groupLikeSpannedProperty
 
 end TauCeti
+
+namespace BialgHom
+
+open TauCeti
+
+/-- The functions on a closed diagonalizable subgroup `D(X)` of an affine group are spanned by its
+characters. -/
+theorem groupLikeSetSpan_quotient_kerOfSurjective_eq_top {R H X : Type*} [CommRing R]
+    [Ring H] [HopfAlgebra R H] [Group X]
+    (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) :
+    Subcoalgebra.groupLikeSetSpan (R := R) (C := H ⧸ (HopfIdeal.kerOfSurjective π hπ).toIdeal)
+      Set.univ = ⊤ :=
+  (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
+    (HopfIdeal.kerLiftBialgEquiv π hπ).toCoalgEquiv).mpr (MonoidAlgebra.groupLikeSetSpan_eq_top R X)
+
+/-- **A closed diagonalizable subgroup commutes with base change.** If `π : H → R[X]` presents a
+closed diagonalizable subgroup `D(X)` of `G`, then the base change of this subgroup to `S` is the
+subgroup `D(X)` of `G_S` presented by the base change `S ⊗ H → S[X]` of `π`. -/
+theorem baseChangeHopfIdeal_kerOfSurjective {R H X : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
+    (S : Type*) [CommRing S] [Algebra R S] :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := S) (H := _root_.CommHopfAlgCat.of R H)
+        (HopfIdeal.kerOfSurjective π hπ) =
+      HopfIdeal.kerOfSurjective (π.monoidAlgebraBaseChange S)
+        (monoidAlgebraBaseChange_surjective S hπ) := by
+  ext y
+  have hker : (π.monoidAlgebraBaseChange S) y = 0 ↔
+      Algebra.TensorProduct.map (AlgHom.id R S) π.toAlgHom y = 0 := by
+    rw [monoidAlgebraBaseChange_def, comp_apply]
+    exact EmbeddingLike.map_eq_zero_iff (f := MonoidAlgebra.scalarTensorBialgEquiv R S (G := X))
+  rw [HopfIdeal.mem_kerOfSurjective, hker, ← HopfIdeal.mem_toIdeal,
+    CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, HopfIdeal.kerOfSurjective_toIdeal]
+  exact (SetLike.ext_iff.mp (Algebra.TensorProduct.lTensor_ker (A := S) π.toAlgHom hπ) y).symm
+
+end BialgHom

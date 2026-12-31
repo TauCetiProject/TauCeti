@@ -32,7 +32,7 @@ the regular representation are then finite in number, and with `x` all powers of
 
 ## Main results
 
-* `TauCeti.DiagonalizableGroup.exists_mem_weightSpace_regular_map_eq_single`: every index `x` lifts
+* `CoalgHom.exists_mem_weightSpace_regular_map_eq_single`: every index `x` lifts
   to a vector of weight `x` in the regular comodule when the coalgebra morphism to `R[X]` is
   surjective.
 * `TauCeti.DiagonalizableGroup.weightSpace_regular_ne_bot`: every index occurs as a weight of the
@@ -63,7 +63,8 @@ omit [Nontrivial R] in
 `π : C → R[X]` is surjective, every `x` is the image under `π` of a vector of weight `x` in the
 regular comodule of `C`. For a closed diagonalizable subgroup `D(X)` of an affine group `G`, the
 character of `D(X)` given by `x : X` extends to a function on `G` of weight `x`. -/
-theorem exists_mem_weightSpace_regular_map_eq_single (π : C →ₗc[R] MonoidAlgebra R X)
+theorem _root_.CoalgHom.exists_mem_weightSpace_regular_map_eq_single
+    (π : C →ₗc[R] MonoidAlgebra R X)
     (hπ : Function.Surjective π) (x : X) :
     ∃ c ∈ weightSpace C π x, π c = MonoidAlgebra.single x 1 := by
   let _ : Comodule R (MonoidAlgebra R X) C := Comodule.Corestrict (M := C) π
@@ -84,7 +85,7 @@ closed diagonalizable subgroup `D(X)` of an affine group `G`, the character of `
 `x : X` occurs as a weight of the functions on `G`. -/
 theorem weightSpace_regular_ne_bot (π : C →ₗc[R] MonoidAlgebra R X)
     (hπ : Function.Surjective π) (x : X) : weightSpace C π x ≠ ⊥ := by
-  obtain ⟨c, hc, hπc⟩ := exists_mem_weightSpace_regular_map_eq_single π hπ x
+  obtain ⟨c, hc, hπc⟩ := π.exists_mem_weightSpace_regular_map_eq_single hπ x
   refine (Submodule.ne_bot_iff _).mpr ⟨c, hc, ?_⟩
   rintro rfl
   exact one_ne_zero (MonoidAlgebra.single_eq_zero.mp (hπc.symm.trans (map_zero π)))

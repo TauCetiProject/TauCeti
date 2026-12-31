@@ -113,7 +113,7 @@ theorem groupScheme_hom_ext_of_simpleRoot {Y : _root_.CommHopfAlgCat.{0} ℤ}
 /-- **The simple root subgroups of a Chevalley datum generate its group scheme**, in coordinates: a
 closed subgroup scheme of `G_D` through which the root subgroups of the positive and negative simple
 roots factor is all of `G_D`. -/
-theorem hopfIdeal_eq_bot_of_simpleRoot_le_ker
+theorem hopfIdeal_eq_bot_of_le_ker_simpleRoot
     {J : HopfIdeal ℤ D.coordinateHopfAlgebra}
     (hpos : ∀ i, J.toIdeal ≤
       RingHom.ker (D.rootSubgroupCoordinateMap (t.simpleIndex ht i)).hom.toAlgHom.toRingHom)

@@ -10,8 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
-import TauCeti.LinearAlgebra.TensorProduct.Quotient.BaseChange
-import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Scalar extension of normal affine quotients
@@ -70,18 +68,6 @@ private theorem baseChangeMap_coinvariantsι_apply (hI : I.IsNormal)
     rfl
 
 variable [Module.Flat k K]
-
-omit [Module.Flat k H] in
-/-- If the functions on `G` modulo those invariant under `N` are flat over the base, then so are the
-functions on `G_K` modulo those invariant under `N_K`, for a flat extension of scalars `k → K`. -/
-instance flat_quotient_coinvariants_baseChangeHopfIdeal (I : HopfIdeal k H)
-    [Module.Flat k (H ⧸ Subalgebra.toSubmodule I.coinvariants)] :
-    Module.Flat K (baseChange (K := K) H ⧸
-      Subalgebra.toSubmodule (baseChangeHopfIdeal (K := K) I).coinvariants) := by
-  refine .of_linearEquiv ((Subalgebra.toSubmodule I.coinvariants).baseChangeQuotientEquiv
-    (.refl K (K ⊗[k] H)) ?_).symm
-  rw [coinvariants_baseChangeHopfIdeal, Subalgebra.toSubmodule_baseChange]
-  simp
 
 /-- The scalar-extended quotient inclusion, corestricted to the extended coinvariant Hopf
 algebra. -/
@@ -223,7 +209,7 @@ extension of scalars `R → S`. -/
 theorem faithfullyFlat_coinvariants_baseChangeHopfIdeal :
     Module.FaithfullyFlat (baseChangeHopfIdeal (K := S) I).coinvariants
       (CommHopfAlgCat.baseChange (K := S) H) :=
-  faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq (baseChangeMap (K := S) (coinvariantsι hI))
+  (baseChangeMap (K := S) (coinvariantsι hI)).faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq
     (h.baseChange S).faithfullyFlat (h.kernelHopfIdeal_baseChangeMap_coinvariantsι S)
 
 /-- **An exact quotient commutes with every base change**: if `1 → N → G → G ⧸ N → 1` is exact, then

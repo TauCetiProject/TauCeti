@@ -165,7 +165,8 @@ theorem bijective_liftCoinvariants_of_faithfullyFlat
 /-- If a closed subgroup `N` of `Spec K` is the kernel of a faithfully flat affine-group morphism,
 then `K` is faithfully flat over the functions invariant under `N`, which are the functions pulled
 back from the target. -/
-theorem faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq {I : HopfIdeal R K} (f : H ⟶ K)
+theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_coinvariants_of_kernelHopfIdeal_eq
+    {I : HopfIdeal R K} (f : H ⟶ K)
     (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat) (hker : kernelHopfIdeal f = I) :
     Module.FaithfullyFlat I.coinvariants K := by
   rw [← hker, coinvariants_kernelHopfIdeal_eq_range f hf]

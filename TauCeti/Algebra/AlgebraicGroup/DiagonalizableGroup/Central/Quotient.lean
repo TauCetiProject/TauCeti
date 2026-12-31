@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteFlat
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Torus
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Exact
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Diagonalizable
@@ -45,12 +46,14 @@ characters `α i`.
 
 The base ring may have positive characteristic or be `ℤ`, so `Z` need not be étale.
 
+The subgroup `Z` commutes with base change (`BialgHom.baseChangeHopfIdeal_diagonalizableKernel`).
+
 ## Main declarations
 
 * `BialgHom.isShortExact_coinvariantsι_diagonalizableKernelMap`: the exact sequence.
 * `BialgHom.quotientDiagonalizableMap`: the closed subgroup `D(Y) ⊆ G ⧸ Z`
   (`BialgHom.quotientDiagonalizableMap_surjective`).
-* `BialgHom.surjective_coinvariantsι_diagonalizableKernel_comp`,
+* `BialgHom.coinvariantsι_diagonalizableKernel_comp_surjective`,
   `BialgHom.hasConjugationWeight_quotientDiagonalizableMap`: the root groups of `G ⧸ Z`.
 * `BialgHom.isCentral_diagonalizableKernel`,
   `BialgHom.mem_range_of_isNormal_diagonalizableKernel`: when `Z` is central.
@@ -81,7 +84,7 @@ variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGrou
 `D(X ⧸ p(Y))`. -/
 theorem exists_mem_coinvariants_diagonalizableKernel_map_eq_single (y : Y) :
     ∃ h ∈ (π.diagonalizableKernel hπ p).coinvariants, π h = MonoidAlgebra.single (p y) 1 := by
-  obtain ⟨h, hh, hπh⟩ := exists_mem_weightSpace_regular_map_eq_single π.toCoalgHom hπ (p y)
+  obtain ⟨h, hh, hπh⟩ := π.toCoalgHom.exists_mem_weightSpace_regular_map_eq_single hπ (p y)
   rw [diagonalizableKernel_def]
   refine ⟨h, (mem_coinvariants_kerOfSurjective_iff_mem_weightSpace_one _ _).mpr ?_, hπh⟩
   -- The character `p y` is trivial on `D(X ⧸ p(Y))`.
@@ -95,6 +98,21 @@ instance flat_quotient_coinvariants_diagonalizableKernel [Module.Flat R H] :
     Module.Flat R (H ⧸ Subalgebra.toSubmodule (π.diagonalizableKernel hπ p).coinvariants) := by
   rw [diagonalizableKernel_def]
   exact (Submodule.isPure_subtype_iff_flat _).mp (isPure_subtype_coinvariants_kerOfSurjective _ _)
+
+/-- The closed subgroup `D(X ⧸ p(Y))` of `G` commutes with base change. So the results below apply
+to its base change to any commutative `R`-algebra. -/
+theorem baseChangeHopfIdeal_diagonalizableKernel (S : Type*) [CommRing S] [Algebra R S] :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := S) (H := _root_.CommHopfAlgCat.of R H)
+        (π.diagonalizableKernel hπ p) =
+      (π.monoidAlgebraBaseChange S).diagonalizableKernel
+        (monoidAlgebraBaseChange_surjective S hπ) p := by
+  have h : (π.diagonalizableKernelMap p).monoidAlgebraBaseChange S =
+      (π.monoidAlgebraBaseChange S).diagonalizableKernelMap p := by
+    rw [diagonalizableKernelMap_def, diagonalizableKernelMap_def, monoidAlgebraBaseChange_comp,
+      monoidAlgebraBaseChange_def, monoidAlgebraBaseChange_def, ← comp_assoc,
+      MonoidAlgebra.mapDomainBialgHom_comp_scalarTensorBialgEquiv]
+  simp only [diagonalizableKernel_def, ← h]
+  exact baseChangeHopfIdeal_kerOfSurjective _ _ S
 
 /-! ### Centrality -/
 
@@ -260,13 +278,13 @@ section RootGroups
 /-- **Root groups embed in the quotient.** Let `M` be an `R`-module, and let `x : V → G` be a closed
 immersion of the group scheme `V` with functions `SymmetricAlgebra R M`, for instance of `𝔾ₐ`. Then
 the composite `V → G → G ⧸ D(X ⧸ p(Y))` is a closed immersion too, when `D(X ⧸ p(Y))` is finite. -/
-theorem surjective_coinvariantsι_diagonalizableKernel_comp {M : Type w} [AddCommMonoid M]
+theorem coinvariantsι_diagonalizableKernel_comp_surjective {M : Type w} [AddCommMonoid M]
     [Module R M] {H : _root_.CommHopfAlgCat.{max u w} R} [Module.Flat R H] {X Y : Type*}
     [CommGroup X] [CommGroup Y] (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
     (p : Y →* X) [Finite (X ⧸ p.range)] {x : H ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R M)}
     (hI : (π.diagonalizableKernel hπ p).IsNormal) (hx : Function.Surjective x.hom) :
     Function.Surjective (CommHopfAlgCat.coinvariantsι hI ≫ x).hom :=
-  CommHopfAlgCat.surjective_coinvariantsι_comp_of_groupLikeSetSpan_quotient_eq_top hI hx <| by
+  CommHopfAlgCat.coinvariantsι_comp_surjective_of_groupLikeSetSpan_quotient_eq_top hI hx <| by
     rw [diagonalizableKernel_def]
     exact groupLikeSetSpan_quotient_kerOfSurjective_eq_top _ _
 

@@ -37,7 +37,7 @@ the quotient commutes with base change to every commutative ring.
   just normal, exactly when `p(Y)` contains the roots.
 * `TauCeti.DynkinType.ChevalleyDatum.isCentralIsogeny_coinvariantsι_torusLatticeKernel`: the
   quotient is a central isogeny.
-* `TauCeti.DynkinType.ChevalleyDatum.surjective_coinvariantsι_comp_rootSubgroupCoordinateMap`,
+* `TauCeti.DynkinType.ChevalleyDatum.coinvariantsι_comp_rootSubgroupCoordinateMap_surjective`,
   `hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap`: the root subgroups of the
   quotient.
 
@@ -77,7 +77,7 @@ theorem isCentral_torusLatticeKernel_iff :
       (D.hasConjugationWeight_rootSubgroupCoordinateMap γ)
       (D.rootSubgroupCoordinateMap_surjective γ) h.isNormal,
     BialgHom.isCentral_diagonalizableKernel _ _ p D.hasConjugationWeight_rootSubgroupCoordinateMap
-      fun _ _ h ↦ D.hopfIdeal_eq_bot_of_simpleRoot_le_ker
+      fun _ _ h ↦ D.hopfIdeal_eq_bot_of_le_ker_simpleRoot
         (fun _ ↦ h _) fun _ ↦ h _⟩
 
 /-- **The subgroup `D(X ⧸ p(Y))` of the torus is normal in `G_D` exactly when `p(Y)` contains every
@@ -111,12 +111,12 @@ theorem isCentralIsogeny_coinvariantsι_torusLatticeKernel
 
 /-- **Root subgroups embed in the central quotients**: the composite
 `𝔾ₐ → G_D → G_D ⧸ D(X ⧸ p(Y))` with a root subgroup is a closed immersion over `ℤ`. -/
-theorem surjective_coinvariantsι_comp_rootSubgroupCoordinateMap
+theorem coinvariantsι_comp_rootSubgroupCoordinateMap_surjective
     (h : (D.torusLatticeKernel p).IsNormal) (γ : Fin t.numRoots) :
     Function.Surjective
       (CommHopfAlgCat.coinvariantsι h ≫ D.rootSubgroupCoordinateMap γ).hom :=
   haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
-  BialgHom.surjective_coinvariantsι_diagonalizableKernel_comp _ _ p h
+  BialgHom.coinvariantsι_diagonalizableKernel_comp_surjective _ _ p h
     (D.rootSubgroupCoordinateMap_surjective γ)
 
 /-- **The roots of a central quotient.** If the character `β` of `D(Y)` is the root `γ`, viewed in
