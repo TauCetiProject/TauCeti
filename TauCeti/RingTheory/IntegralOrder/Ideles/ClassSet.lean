@@ -108,9 +108,9 @@ theorem IsLocallyPrincipal.units_smul {M : Submodule A B} (hM : IsLocallyPrincip
   obtain ⟨β, hβ⟩ := hM v
   -- The completion of `b M` is `(1 ⊗ b) M_v = (1 ⊗ b) β_v Λ_v`.
   refine ⟨Units.map (Algebra.TensorProduct.includeRight :
-    B →ₐ[A] v.adicCompletionIntegers F ⊗[A] B).toMonoidHom b * β, ?_⟩
-  rw [Units.smul_def, baseChange_pointwise_smul, hβ, mul_smul]
-  rfl
+    B →ₐ[A] v.adicCompletionIntegers F ⊗[A] B) b * β, ?_⟩
+  rw [Units.smul_def, baseChange_pointwise_smul, hβ, mul_smul, Units.smul_def (Units.map _ b),
+    Units.coe_map, MonoidHom.coe_ofClass, Algebra.TensorProduct.includeRight_apply]
 
 /-- **The lattice of a finite idele is locally principal**, with local generators the components
 of the idele. -/
