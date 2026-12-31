@@ -11,9 +11,6 @@ public import TauCeti.AlgebraicGeometry.Scheme.WittVector.Basic
 public import TauCeti.RingTheory.WittVector.Defs
 public import TauCeti.RingTheory.WittVector.Frobenius.Inverted
 
-import TauCeti.CategoryTheory.Functor.OfSequence
-import TauCeti.CategoryTheory.Sites.Limits
-
 /-!
 # The sheaf `W(𝒪_X)[1/F]` of Frobenius-inverted Witt vectors
 
@@ -28,8 +25,9 @@ construction).
 
 Forgetting multiplication, `W(𝒪_X)[1/F]` is also the colimit of `WO_X →F WO_X →F ⋯` in the category
 of sheaves of abelian groups
-(`AlgebraicGeometry.Scheme.isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone`), because
-forgetting multiplication commutes with sheafification and with sequential colimits. For
+(`AlgebraicGeometry.Scheme.isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone`, an instance
+of `TopCat.Sheaf.isColimitOfSheafComposeIterateColimitCocone`), because forgetting multiplication
+commutes with sheafification and with sequential colimits. For
 quasi-compact quasi-separated `X`, this identifies its cohomology in each degree with the
 Frobenius-inverted Witt vector cohomology of Bhatt and Scholze (BS17, Proposition 11.41), as shown
 in `TauCeti.AlgebraicGeometry.Scheme.WittVector.Cohomology`.
@@ -285,12 +283,32 @@ instance isIso_toFrobeniusInvertedWittVectorSheaf [X.IsPerfect p] :
 
 /-! ### `W(𝒪_X)[1/F]` as a sheaf of abelian groups -/
 
+-- The body is exposed so that the sections of `X.frobeniusInvertedWittVectorAddCommGrpSheaf p` are
+-- seen to be those of `X.frobeniusInvertedWittVectorSheaf p`, as for `wittVectorAddCommGrpSheaf`.
 /-- The sheaf `W(𝒪_X)[1/F]` of Frobenius-inverted Witt vectors as a sheaf of abelian groups,
 forgetting multiplication. When `X` is quasi-compact and quasi-separated, its cohomology in each
 degree is the Frobenius-inverted Witt vector cohomology of `X`. -/
+@[expose]
 def frobeniusInvertedWittVectorAddCommGrpSheaf : TopCat.Sheaf AddCommGrpCat.{u} X :=
   (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).obj
     (X.frobeniusInvertedWittVectorSheaf p)
+
+/-- The sections of `W(𝒪_X)[1/F]`, as a sheaf of abelian groups, over `U` are those of
+`W(𝒪_X)[1/F]` as a sheaf of rings. -/
+@[simp]
+theorem frobeniusInvertedWittVectorAddCommGrpSheaf_obj_obj (U : X.Opens) :
+    (X.frobeniusInvertedWittVectorAddCommGrpSheaf p).obj.obj (op U) =
+      AddCommGrpCat.of ((X.frobeniusInvertedWittVectorSheaf p).obj.obj (op U)) :=
+  (rfl)
+
+/-- The restriction maps of `W(𝒪_X)[1/F]`, as a sheaf of abelian groups, are those of
+`W(𝒪_X)[1/F]` as a sheaf of rings, as additive maps. -/
+@[simp]
+theorem frobeniusInvertedWittVectorAddCommGrpSheaf_obj_map {U V : X.Opens} (i : U ⟶ V) :
+    (X.frobeniusInvertedWittVectorAddCommGrpSheaf p).obj.map i.op =
+      AddCommGrpCat.ofHom
+        ((X.frobeniusInvertedWittVectorSheaf p).obj.map i.op).hom.toAddMonoidHom :=
+  (rfl)
 
 /-- The map `x ↦ F⁻ⁿ x` from the `n`-th stage of `WO_X →F WO_X →F ⋯` to `W(𝒪_X)[1/F]`, as a map of
 sheaves of abelian groups. -/
@@ -298,6 +316,15 @@ def frobeniusInvertedWittVectorAddCommGrpSheafι (n : ℕ) :
     X.wittVectorAddCommGrpSheaf p ⟶ X.frobeniusInvertedWittVectorAddCommGrpSheaf p :=
   (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
     (X.frobeniusInvertedWittVectorSheafι p n)
+
+/-- On sections over `U`, the stage map `x ↦ F⁻ⁿ x` of sheaves of abelian groups is the stage map
+of sheaves of rings. -/
+@[simp]
+theorem frobeniusInvertedWittVectorAddCommGrpSheafι_hom_app_apply (n : ℕ) (U : X.Opens)
+    (x : WittVector p Γ(X, U)) :
+    (X.frobeniusInvertedWittVectorAddCommGrpSheafι p n).hom.app (op U) x =
+      (X.frobeniusInvertedWittVectorSheafι p n).hom.app (op U) x :=
+  (rfl)
 
 /-- The stage maps of sheaves of abelian groups are compatible with the Witt vector Frobenius:
 `F⁻⁽ⁿ⁺¹⁾ (F x) = F⁻ⁿ x`. -/
@@ -307,8 +334,12 @@ theorem wittVectorAddCommGrpSheafFrobenius_comp_frobeniusInvertedWittVectorAddCo
     X.wittVectorAddCommGrpSheafFrobenius p ≫
         X.frobeniusInvertedWittVectorAddCommGrpSheafι p (n + 1) =
       X.frobeniusInvertedWittVectorAddCommGrpSheafι p n :=
-  (Functor.map_comp _ _ _).symm.trans
-    (congrArg _ (X.wittVectorSheafFrobenius_comp_frobeniusInvertedWittVectorSheafι_succ p n))
+  by
+    -- `X.wittVectorAddCommGrpSheaf p` unfolds to the `sheafCompose` image of `WO_X`, so the image
+    -- of the ring identity closes the goal.
+    rw [wittVectorAddCommGrpSheafFrobenius_eq]
+    exact (Functor.map_comp _ _ _).symm.trans
+      (congrArg _ (X.wittVectorSheafFrobenius_comp_frobeniusInvertedWittVectorSheafι_succ p n))
 
 -- The body is exposed: even to state that `ι.app n` is the stage map, the vertex must unfold to
 -- `X.frobeniusInvertedWittVectorAddCommGrpSheaf p`, and the `@[simps]` lemma is proved by `rfl`.
@@ -331,23 +362,17 @@ theorem frobeniusInvertedWittVectorAddCommGrpSheafCocone_ι_app (n : ℕ) :
   (rfl)
 
 /-- **`W(𝒪_X)[1/F]` is the colimit of `WO_X →F WO_X →F ⋯` as a sheaf of abelian groups.**
-Forgetting multiplication commutes with sheafification and with sequential colimits, so it carries
-the colimit `TopCat.Sheaf.isColimitIterateColimitCocone` of sheaves of rings to a colimit of
-sheaves of abelian groups. -/
+For every scheme `X`, the stage maps `x ↦ F⁻ⁿ x` exhibit the sheaf of abelian groups `W(𝒪_X)[1/F]`
+as the colimit of the sequence `WO_X →F WO_X →F ⋯` of sheaves of abelian groups. -/
 def isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone :
-    IsColimit (X.frobeniusInvertedWittVectorAddCommGrpSheafCocone p) := by
-  have := preservesSmallestFilteredColimits_of_preservesFilteredColimits
-    (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)
-  have := GrothendieckTopology.instPreservesSheafification (Opens.grothendieckTopology X)
-    (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)
-  have := Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification
-    (J := Opens.grothendieckTopology X)
-    (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat) ℕ
-  exact IsColimit.ofIsoColimit ((IsColimit.precomposeInvEquiv
-    (Functor.ofSequenceCompIso _ (sheafCompose _
-      (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat))) _).symm
-    (isColimitOfPreserves _ (TopCat.Sheaf.isColimitIterateColimitCocone _ _)))
-    (Cocone.ext (Iso.refl _) fun _ ↦ Category.comp_id _)
+    IsColimit (X.frobeniusInvertedWittVectorAddCommGrpSheafCocone p) :=
+  (X.wittVectorSheaf p).isColimitOfSheafComposeIterateColimitCocone _
+    (X.wittVectorAddCommGrpSheafFrobenius_eq p).symm (Iso.refl _) fun n ↦ by
+      simp only [Iso.refl_hom, frobeniusInvertedWittVectorAddCommGrpSheafCocone_ι_app,
+        frobeniusInvertedWittVectorAddCommGrpSheafι, frobeniusInvertedWittVectorSheafι]
+      -- The identity is that of `W(𝒪_X)[1/F]`, which `simp` does not see as the codomain of the
+      -- stage map, an iterate colimit, without unfolding `frobeniusInvertedWittVectorSheaf`.
+      exact Category.comp_id _
 
 /-! ### Functoriality -/
 

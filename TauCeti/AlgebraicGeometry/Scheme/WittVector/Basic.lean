@@ -227,16 +227,20 @@ theorem wittVectorAddCommGrpSheafTruncate_hom_app_apply (n : ℕ) (U : X.Opens)
     (X.wittVectorAddCommGrpSheafTruncate p n).hom.app (op U) x = WittVector.truncate n x :=
   (rfl)
 
--- The body is exposed so that the sequence `WO_X →F WO_X →F ⋯` of sheaves of abelian groups is seen
--- to be the image of the sequence of sheaves of rings under forgetting multiplication, whose
--- colimit is `W(𝒪_X)[1/F]`.
 /-- The Witt vector Frobenius `F : WO_X → WO_X`, as an endomorphism of sheaves of abelian groups.
 It induces the Frobenius on Witt vector cohomology. -/
-@[expose]
 noncomputable def wittVectorAddCommGrpSheafFrobenius :
     X.wittVectorAddCommGrpSheaf p ⟶ X.wittVectorAddCommGrpSheaf p :=
   (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
     (X.wittVectorSheafFrobenius p)
+
+/-- The Frobenius of `WO_X` as a sheaf of abelian groups is the Frobenius of `WO_X` as a sheaf of
+rings, forgetting multiplication. -/
+theorem wittVectorAddCommGrpSheafFrobenius_eq :
+    X.wittVectorAddCommGrpSheafFrobenius p =
+      (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
+        (X.wittVectorSheafFrobenius p) :=
+  (rfl)
 
 /-- On sections over `U`, the Frobenius of `WO_X` is the Witt vector Frobenius of `W(Γ(X, U))`. -/
 @[simp]

@@ -9,8 +9,6 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.WittVector.FrobeniusInverted
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
 
-import TauCeti.CategoryTheory.Functor.OfSequence
-import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import TauCeti.Topology.Sheaves.Cohomology.FilteredColimit
 
 /-!
@@ -31,7 +29,8 @@ maps induced by the stage maps `x ↦ F⁻ᵏ x`. The sheaf is itself the colimi
 (`AlgebraicGeometry.Scheme.isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone`), and on a
 quasi-compact quasi-separated space with a basis of quasi-compact open sets, such as a scheme,
 sheaf cohomology commutes with filtered colimits
-(`TauCeti.Topology.preservesColimitsOfShape_functorH`). The comparison is degreewise; the
+(`TauCeti.Topology.preservesColimitsOfShape_functorH`, applied to sequences along an endomorphism
+in `TauCeti.Topology.isColimitFunctorHOfSequence`). The comparison is degreewise; the
 statement for complexes, `RΓ(X, W(𝒪_X)[1/F]) ≅ RΓ(X, WO_X)[1/F]`, is not formalized here.
 
 Concretely, every class in `Hⁿ(X, W(𝒪_X)[1/F])` is `F⁻ᵏ y` for a class `y` of `Hⁿ(X, WO_X)`
@@ -94,6 +93,8 @@ def frobeniusInvertedWittVectorCohomologyCocone (n : ℕ) :
     fun k ↦ by
       simp only [Functor.const_obj_map, Functor.ofSequence_map_homOfLE_succ, ← Functor.map_comp,
         wittVectorAddCommGrpSheafFrobenius_comp_frobeniusInvertedWittVectorAddCommGrpSheafι_succ]
+      -- The identity is that of the vertex, while the target of the map is written as the `k`-th
+      -- object of the constant functor at the vertex, so `simp` does not see `Category.comp_id`.
       exact (Category.comp_id _).symm
 
 /-- The maps of `AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorCohomologyCocone` are induced
@@ -111,27 +112,26 @@ variable [CompactSpace X] [QuasiSeparatedSpace X]
 colimit of `Hⁿ(X, WO_X) →F Hⁿ(X, WO_X) →F ⋯`, the `n`-th Frobenius-inverted Witt vector cohomology
 group of `X`. -/
 def isColimitFrobeniusInvertedWittVectorCohomologyCocone (n : ℕ) :
-    IsColimit (X.frobeniusInvertedWittVectorCohomologyCocone p n) := by
-  have : PreservesColimitsOfShape ℕ (Sheaf.functorH (Opens.grothendieckTopology X) n) :=
-    TauCeti.Topology.preservesColimitsOfShape_functorH.{0, 0, u} n ℕ
-  exact IsColimit.ofIsoColimit ((IsColimit.precomposeInvEquiv
-    (Functor.ofSequenceCompIso _ (Sheaf.functorH _ n)) _).symm
-    (isColimitOfPreserves (Sheaf.functorH _ n)
-      (X.isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone p)))
-    (Cocone.ext (Iso.refl _) fun _ ↦ Category.comp_id _)
+    IsColimit (X.frobeniusInvertedWittVectorCohomologyCocone p n) :=
+  TauCeti.Topology.isColimitFunctorHOfSequence _
+    (X.isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone p) n (Iso.refl _) fun k ↦ by
+      rw [frobeniusInvertedWittVectorAddCommGrpSheafCocone_ι_app,
+        frobeniusInvertedWittVectorCohomologyCocone_ι_app, Iso.refl_hom]
+      -- As in `frobeniusInvertedWittVectorCohomologyCocone`, the identity is that of the vertex,
+      -- written differently from the target of the map, so `rw` does not see `Category.comp_id`.
+      exact Category.comp_id _
 
 /-- On a quasi-compact quasi-separated scheme, every class of `Hⁿ(X, W(𝒪_X)[1/F])` is `F⁻ᵏ y` for
 some `k` and some class `y` of `Hⁿ(X, WO_X)`. -/
 theorem exists_H_map_frobeniusInvertedWittVectorAddCommGrpSheafι_eq {n : ℕ}
     (x : Sheaf.H (X.frobeniusInvertedWittVectorAddCommGrpSheaf p) n) :
     ∃ (k : ℕ) (y : Sheaf.H (X.wittVectorAddCommGrpSheaf p) n),
-      Sheaf.H.map (X.frobeniusInvertedWittVectorAddCommGrpSheafι p k) n y = x := by
-  have := preservesSmallestFilteredColimits_of_preservesFilteredColimits
-    (CategoryTheory.forget AddCommGrpCat.{u})
-  obtain ⟨k, y, hy⟩ :=
-    Concrete.isColimit_exists_rep _ (X.isColimitFrobeniusInvertedWittVectorCohomologyCocone p n) x
-  simp only [frobeniusInvertedWittVectorCohomologyCocone_ι_app, Sheaf.functorH_map] at hy
-  exact ⟨k, y, hy⟩
+      Sheaf.H.map (X.frobeniusInvertedWittVectorAddCommGrpSheafι p k) n y = x :=
+  -- The maps of the cocone are the stage maps by
+  -- `frobeniusInvertedWittVectorAddCommGrpSheafCocone_ι_app`, which holds by `rfl`; `simp` cannot
+  -- rewrite with it here, because the types of the classes are written through the cocone.
+  TauCeti.Topology.isColimit_ofSequence_exists_H_map_eq _
+    (X.isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone p) x
 
 /-- On a quasi-compact quasi-separated scheme, the image `F⁻ᵏ y` in `Hⁿ(X, W(𝒪_X)[1/F])` of a class
 `y` of `Hⁿ(X, WO_X)` vanishes if and only if some iterate of the Frobenius of `Hⁿ(X, WO_X)` kills
@@ -139,24 +139,19 @@ theorem exists_H_map_frobeniusInvertedWittVectorAddCommGrpSheafι_eq {n : ℕ}
 theorem H_map_frobeniusInvertedWittVectorAddCommGrpSheafι_eq_zero_iff {n k : ℕ}
     (y : Sheaf.H (X.wittVectorAddCommGrpSheaf p) n) :
     Sheaf.H.map (X.frobeniusInvertedWittVectorAddCommGrpSheafι p k) n y = 0 ↔
-      ∃ m, (⇑(Sheaf.H.map (X.wittVectorAddCommGrpSheafFrobenius p) n))^[m] y = 0 := by
-  have := preservesSmallestFilteredColimits_of_preservesFilteredColimits
-    (CategoryTheory.forget AddCommGrpCat.{u})
-  have h := Concrete.isColimit_ofSequence_rep_eq_iff _
-    (X.isColimitFrobeniusInvertedWittVectorCohomologyCocone p n) k y 0
-  simp only [frobeniusInvertedWittVectorCohomologyCocone_ι_app, Sheaf.functorH_map, map_zero,
-    iterate_map_zero] at h
-  exact h
+      ∃ m, (⇑(Sheaf.H.map (X.wittVectorAddCommGrpSheafFrobenius p) n))^[m] y = 0 :=
+  -- As in `exists_H_map_frobeniusInvertedWittVectorAddCommGrpSheafι_eq`, the maps of the cocone
+  -- are the stage maps by `rfl`.
+  TauCeti.Topology.isColimit_ofSequence_H_map_eq_zero_iff _
+    (X.isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone p) k y
 
 /-- On a quasi-compact quasi-separated scheme, `Hⁿ(X, W(𝒪_X)[1/F])` vanishes if and only if the
 Frobenius of `Hⁿ(X, WO_X)` is locally nilpotent: every class is killed by some iterate. -/
 theorem subsingleton_H_frobeniusInvertedWittVectorAddCommGrpSheaf_iff {n : ℕ} :
     Subsingleton (Sheaf.H (X.frobeniusInvertedWittVectorAddCommGrpSheaf p) n) ↔
       ∀ y : Sheaf.H (X.wittVectorAddCommGrpSheaf p) n,
-        ∃ m, (⇑(Sheaf.H.map (X.wittVectorAddCommGrpSheafFrobenius p) n))^[m] y = 0 := by
-  refine ⟨fun _ y ↦ (X.H_map_frobeniusInvertedWittVectorAddCommGrpSheafι_eq_zero_iff p (k := 0)
-    y).1 (Subsingleton.elim _ _), fun h ↦ subsingleton_of_forall_eq 0 fun x ↦ ?_⟩
-  obtain ⟨k, y, rfl⟩ := X.exists_H_map_frobeniusInvertedWittVectorAddCommGrpSheafι_eq p x
-  exact (X.H_map_frobeniusInvertedWittVectorAddCommGrpSheafι_eq_zero_iff p y).2 (h y)
+        ∃ m, (⇑(Sheaf.H.map (X.wittVectorAddCommGrpSheafFrobenius p) n))^[m] y = 0 :=
+  TauCeti.Topology.isColimit_ofSequence_subsingleton_H_iff _
+    (X.isColimitFrobeniusInvertedWittVectorAddCommGrpSheafCocone p)
 
 end AlgebraicGeometry.Scheme

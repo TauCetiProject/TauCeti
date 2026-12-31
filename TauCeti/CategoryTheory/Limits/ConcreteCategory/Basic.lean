@@ -25,9 +25,9 @@ from some stage (Mathlib's `CategoryTheory.Limits.Concrete.isColimit_exists_rep`
 elements then come from a common stage, obtained by bounding their stages in the filtered
 category.
 
-In the colimit of the sequence `A →φ A →φ ⋯` of a single endomorphism, two elements of a stage
-become equal exactly when some iterate of `φ` identifies them, because the transitions of the
-sequence are the iterates of `φ`.
+When the forgetful functor preserves the colimit of the sequence `A →φ A →φ ⋯` of a single
+endomorphism, two elements of a stage become equal in that colimit exactly when some iterate of `φ`
+identifies them, because the transitions of the sequence are the iterates of `φ`.
 
 When the forgetful functor reflects isomorphisms, as for modules, the biproduct `biprod.map f g`
 of two morphisms is bijective exactly when both morphisms are.
@@ -42,9 +42,9 @@ of two morphisms is bijective exactly when both morphisms are.
   of a colimit cocone of a filtered diagram come from a common stage.
 * `CategoryTheory.Limits.Concrete.isColimit_exists_of_rep_eq_fin`: finitely many pairs of elements
   at a stage that become equal in a filtered colimit already become equal at a later stage.
-* `CategoryTheory.Limits.Concrete.isColimit_ofSequence_rep_eq_iff`: two elements of a stage of the
-  sequence `A →φ A →φ ⋯` of an endomorphism become equal in its colimit exactly when some iterate
-  of `φ` identifies them.
+* `CategoryTheory.Limits.Concrete.isColimit_ofSequence_rep_eq_iff_exists_iterate`: when the
+  forgetful functor preserves the colimit of the sequence `A →φ A →φ ⋯` of an endomorphism, two
+  elements of a stage become equal in that colimit exactly when some iterate of `φ` identifies them.
 * `CategoryTheory.Limits.Concrete.biprod_map_bijective_iff`: `biprod.map f g` is bijective if and
   only if `f` and `g` are.
 -/
@@ -136,10 +136,10 @@ theorem isColimit_exists_of_rep_eq_fin {C : Type*} [Category C]
       rwa [← IsFiltered.coeq_condition u₂ v₂] at h1
     · simp [Functor.map_comp, hu₁ b hbs]
 
-/-- In a concrete category, two elements of the same stage of the sequence `A →φ A →φ ⋯` of a
-single endomorphism `φ` have the same image in its colimit if and only if some iterate of `φ`
-identifies them. -/
-theorem isColimit_ofSequence_rep_eq_iff {C : Type*} [Category C]
+/-- In a concrete category whose forgetful functor preserves the colimit of the sequence
+`A →φ A →φ ⋯` of a single endomorphism `φ`, two elements of the same stage have the same image in
+that colimit if and only if some iterate of `φ` identifies them. -/
+theorem isColimit_ofSequence_rep_eq_iff_exists_iterate {C : Type*} [Category C]
     {FC : C → C → Type*} {CC : C → Type*} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
     [ConcreteCategory C FC] {A : C} (φ : A ⟶ A)
     [PreservesColimit (Functor.ofSequence fun _ : ℕ ↦ φ) (forget C)]
@@ -150,10 +150,11 @@ theorem isColimit_ofSequence_rep_eq_iff {C : Type*} [Category C]
     ⟨fun ⟨l, f, g, h⟩ ↦ ⟨l - k, ?_⟩, fun ⟨m, h⟩ ↦ ⟨k + m, homOfLE (Nat.le_add_right k m),
       homOfLE (Nat.le_add_right k m), ?_⟩⟩
   · -- the transitions `f` and `g` from `k` to `l` agree, and are the `(l - k)`-th iterate of `φ`
-    rwa [Subsingleton.elim g f, show f = homOfLE (leOfHom f) from rfl,
-      Functor.ofSequence_map_homOfLE_apply, Functor.ofSequence_map_homOfLE_apply] at h
-  · rwa [Functor.ofSequence_map_homOfLE_apply, Functor.ofSequence_map_homOfLE_apply,
-      Nat.add_sub_cancel_left]
+    rwa [Subsingleton.elim g f, ← homOfLE_leOfHom f,
+      Functor.ofSequence_map_homOfLE_apply_eq_iterate,
+      Functor.ofSequence_map_homOfLE_apply_eq_iterate] at h
+  · rwa [Functor.ofSequence_map_homOfLE_apply_eq_iterate,
+      Functor.ofSequence_map_homOfLE_apply_eq_iterate, Nat.add_sub_cancel_left]
 
 /-- When the forgetful functor reflects isomorphisms, the biproduct `biprod.map f g` of two
 morphisms is bijective if and only if both morphisms are. -/
