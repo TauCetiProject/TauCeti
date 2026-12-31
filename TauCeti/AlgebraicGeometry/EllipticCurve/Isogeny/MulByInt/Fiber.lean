@@ -47,7 +47,7 @@ theorem card_zsmul_fiber_eq_card_ker {n : ℤ} (hn : psiFunctionField W n ≠ 0)
     {T P₀ : (W⁄F).toAffine.Point} (hP₀ : n • P₀ = T) :
     Nat.card {P : (W⁄F).toAffine.Point // n • P = T} =
       Nat.card (mulByIntIsogeny W hn).ker := by
-  rw [card_zsmul_fiber_eq_card_zsmul_eq_zero hP₀]
+  rw [card_smul_fiber_eq_card_smul_eq_zero hP₀]
   exact Nat.card_congr
     (Equiv.subtypeEquivRight fun _ ↦ (mem_ker_mulByIntIsogeny_iff W hn).symm)
 

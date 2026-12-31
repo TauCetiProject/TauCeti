@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.BinaryQuadraticForm.PosSemidef
 public import Mathlib.Data.PNat.Defs
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.LinearAlgebra.ExtendByZero
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Fourier indices for genus-two Siegel forms
@@ -17,6 +18,9 @@ At a split cusp of fixed denominator bound `D`, the Fourier indices are the posi
 semidefinite binary forms with all three coefficients in `D⁻¹ℤ`. This additive monoid includes
 the zero and rank-one indices. Integral determinant-one changes of variables preserve the bound,
 and a bound prime to `p` forces every coefficient denominator to be prime to `p`.
+
+At fixed denominator bound, `fourierTriple` parametrizes these indices by integral exponents
+`(m,r,n)` with nonnegative outer exponents and `r² ≤ 4mn`.
 
 Zero extension identifies coefficient functions on the index monoid with functions on rational
 binary forms that vanish outside it. This allows evaluation at the rational indices produced by
@@ -103,6 +107,55 @@ reflects admissibility at the same denominator bound. -/
   simpa only [Set.mem_range, eq_comm] using
     BinaryQuadraticForm.smul_mem_range_map_iff (Int.castRingHom ℚ) γ.transpose⁻¹
       (((D : ℕ) : ℚ) • Q)
+
+section Triples
+
+variable (D : ℕ+)
+
+/-- Rational form corresponding to the monomial with exponents `(m,r,n)` in the
+coordinates scaled to denominator `D`. The middle exponent can have either sign. -/
+def fourierTriple (t : ℕ × ℤ × ℕ) : BinaryQuadraticForm ℚ :=
+  ⟨t.1 / ((D : ℕ) : ℚ), t.2.1 / ((D : ℕ) : ℚ), t.2.2 / ((D : ℕ) : ℚ)⟩
+
+/-- The three rational coefficients in terms of the scaled exponents. -/
+theorem fourierTriple_eq (m n : ℕ) (r : ℤ) :
+    fourierTriple D (m, r, n) =
+      ⟨m / ((D : ℕ) : ℚ), r / ((D : ℕ) : ℚ), n / ((D : ℕ) : ℚ)⟩ := (rfl)
+
+/-- Distinct monomials at a fixed denominator give distinct forms. -/
+theorem fourierTriple_injective : Function.Injective (fourierTriple D) := by
+  have hd : ((D : ℕ) : ℚ) ≠ 0 := by exact_mod_cast D.ne_zero
+  rintro ⟨m, r, n⟩ ⟨a, b, c⟩
+  simp [fourierTriple_eq, BinaryQuadraticForm.ext_iff, div_left_inj₀ hd]
+
+/-- The discriminant inequality is the only restriction on the scaled exponents. -/
+@[simp] theorem fourierTriple_mem_fourierIndices (m n : ℕ) (r : ℤ) :
+    fourierTriple D (m, r, n) ∈ fourierIndices D ↔ r ^ 2 ≤ 4 * (m : ℤ) * n := by
+  have hd : 0 < ((D : ℕ) : ℚ) := by exact_mod_cast D.pos
+  have den (z : ℤ) : ((z : ℚ) / (D : ℕ)).den ∣ (D : ℕ) :=
+    (Rat.den_dvd_iff_exists_eq_intCast_div D.ne_zero).mpr ⟨z, rfl⟩
+  have denNat (a : ℕ) : ((a : ℚ) / (D : ℕ)).den ∣ (D : ℕ) := by
+    simpa using den a
+  simp only [mem_fourierIndices, fourierTriple_eq, BinaryQuadraticForm.discrim_def,
+    discrim, den, denNat, div_nonneg (Nat.cast_nonneg _) hd.le, true_and, and_true,
+    sub_nonpos]
+  field_simp
+  norm_cast
+
+/-- Every admissible rational index has a triple of integral exponents. -/
+theorem exists_fourierTriple_of_mem_fourierIndices {Q : BinaryQuadraticForm ℚ}
+    (hQ : Q ∈ fourierIndices D) : ∃ t, fourierTriple D t = Q := by
+  obtain ⟨⟨ha, hc, _⟩, h₁, h₂, h₃⟩ := mem_fourierIndices.mp hQ
+  obtain ⟨m, hm⟩ := (Rat.den_dvd_iff_exists_mul_natCast_eq ha _).mp h₁
+  obtain ⟨r, hr⟩ := (Rat.den_dvd_iff_exists_eq_intCast_div D.ne_zero).mp h₂
+  obtain ⟨n, hn⟩ := (Rat.den_dvd_iff_exists_mul_natCast_eq hc _).mp h₃
+  have hd : ((D : ℕ) : ℚ) ≠ 0 := by exact_mod_cast D.ne_zero
+  refine ⟨(m, r, n), ?_⟩
+  rw [fourierTriple_eq]
+  exact BinaryQuadraticForm.ext ((div_eq_iff hd).mpr hm.symm) hr.symm
+    ((div_eq_iff hd).mpr hn.symm)
+
+end Triples
 
 section Coefficients
 

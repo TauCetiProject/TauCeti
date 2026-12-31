@@ -189,10 +189,10 @@ theorem isIso_iff_kernelHopfIdeal_eq_augmentation (hf : IsIsogeny f) :
 theorem isIso_of_kerOfSurjective_le_kernelHopfIdeal (hf : IsIsogeny f) {τ : K ⟶ L}
     (hτ : Function.Surjective τ.hom) (hfτ : Function.Surjective (f ≫ τ).hom)
     (hker : HopfIdeal.kerOfSurjective τ.hom hτ ≤ kernelHopfIdeal f) : IsIso f := by
-  have h := (kernelHopfIdeal f).comapOfSurjective_map τ.hom hτ
-  rw [← kernelHopfIdeal_comp, kernelHopfIdeal_eq_augmentation_of_surjective _ hfτ,
-    HopfIdeal.comapOfSurjective_augmentation, sup_eq_left.mpr hker] at h
-  exact hf.isIso_iff_kernelHopfIdeal_eq_augmentation.mpr h.symm
+  have h := (kernelHopfIdeal_comp_eq_augmentation_iff f hτ).mp
+    (kernelHopfIdeal_eq_augmentation_of_surjective _ hfτ)
+  rw [sup_eq_left.mpr hker] at h
+  exact hf.isIso_iff_kernelHopfIdeal_eq_augmentation.mpr h
 
 /-- A finite coordinate morphism is in particular of finite type. -/
 theorem finiteType (hf : IsIsogeny f) : f.hom.toAlgHom.FiniteType :=

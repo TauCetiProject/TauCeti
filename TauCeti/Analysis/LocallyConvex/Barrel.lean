@@ -28,6 +28,9 @@ The two translations between barrels and seminorms are:
   for closed absorbent sets star-shaped about zero), whose open unit ball lies in `T`; hence in a
   barrelled space every barrel is a neighbourhood of zero (`TauCeti.IsBarrel.mem_nhds_zero`).
 
+Consequently linear maps from a barrelled space to a locally convex space, continuous or not, are
+nearly continuous (`LinearMap.closure_preimage_mem_nhds_zero_of_barrelledSpace`).
+
 In terms of the dual: on a barrelled space every bounded subset of the weak-star dual
 `WeakDual 𝕜 E` is equicontinuous (`Bornology.IsVonNBounded.equicontinuous_weakDual`, the
 Banach–Steinhaus theorem, over any nontrivially normed field), and a locally convex space with this
@@ -138,6 +141,26 @@ end RCLike
 end IsBarrel
 
 end TauCeti
+
+/-- **Linear maps from a barrelled space are nearly continuous**: the closure of the preimage of a
+neighbourhood of zero in a locally convex space is a neighbourhood of zero. -/
+theorem LinearMap.closure_preimage_mem_nhds_zero_of_barrelledSpace {𝕜 E F : Type*} [RCLike 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    [ContinuousSMul 𝕜 F] [LocallyConvexSpace 𝕜 F] (f : E →ₗ[𝕜] F) {U : Set F}
+    (hU : U ∈ 𝓝 (0 : F)) : closure (f ⁻¹' U) ∈ 𝓝 (0 : E) := by
+  obtain ⟨V, ⟨hV, hVc⟩, hVU⟩ := (nhds_hasBasis_absConvex 𝕜 F).mem_iff.1 hU
+  refine mem_of_superset ?_ (closure_mono (preimage_mono hVU))
+  rw [id_eq]
+  refine TauCeti.IsBarrel.mem_nhds_zero (𝕜 := 𝕜) ⟨isClosed_closure, ?_, ?_⟩
+  · refine AbsConvex.closure ⟨fun a ha ↦ ?_, hVc.2.linear_preimage f⟩
+    rintro _ ⟨x, hx, rfl⟩
+    simpa using hVc.1 a ha (smul_mem_smul_set hx)
+  · refine Absorbent.mono (fun x ↦ ?_) subset_closure
+    filter_upwards [absorbent_nhds_zero (𝕜 := 𝕜) hV (f x),
+      Bornology.eventually_ne_cobounded (0 : 𝕜)] with a ha ha0
+    rw [singleton_subset_iff, mem_smul_set_iff_inv_smul_mem₀ ha0] at ha ⊢
+    simpa using ha
 
 /-- A closed ball about zero of positive radius of a lower semicontinuous seminorm over `ℝ` or `ℂ`
 is a barrel. -/

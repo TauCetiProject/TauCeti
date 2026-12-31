@@ -139,26 +139,11 @@ private theorem submoduleFunctor_ι_app_eq_comp_inclusion [IsDirectedOrder ι]
     (K : ι → Submodule R M) (hK : Monotone K) (s : Cocone (submoduleFunctor K hK))
     (i j : ι) (hij : K i ≤ K j) :
     coconeLinearMap K hK s i =
-      (coconeLinearMap K hK s j).comp (Submodule.inclusion hij) := by
-  apply LinearMap.ext
-  intro m
-  have h_app {a b : ι} (hab : a ≤ b) (x : K a) :
-      coconeLinearMap K hK s b (Submodule.inclusion (hK hab) x) =
-        coconeLinearMap K hK s a x := by
-    have h : (coconeLinearMap K hK s b).comp (Submodule.inclusion (hK hab)) =
-        coconeLinearMap K hK s a := by
-      have hw := congrArg ModuleCat.Hom.hom (s.w (homOfLE hab))
-      simp only [submoduleFunctor, ModuleCat.hom_comp,
-        ConcreteCategory.hom_ofHom] at hw
-      exact hw
-    exact LinearMap.congr_fun h x
-  obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
-  calc
-    coconeLinearMap K hK s i m =
-        coconeLinearMap K hK s k (Submodule.inclusion (hK hik) m) := (h_app hik m).symm
-    _ = coconeLinearMap K hK s k
-        (Submodule.inclusion (hK hjk) (Submodule.inclusion hij m)) := by rfl
-    _ = coconeLinearMap K hK s j (Submodule.inclusion hij m) := h_app hjk _
+      (coconeLinearMap K hK s j).comp (Submodule.inclusion hij) :=
+  Submodule.eq_comp_inclusion_of_forall_le hK (fun _ _ h ↦ by
+    have hw := congrArg ModuleCat.Hom.hom (s.w (homOfLE h))
+    simp only [submoduleFunctor, ModuleCat.hom_comp, ConcreteCategory.hom_ofHom] at hw
+    exact hw) i j hij
 
 /-- A submodule equal to the supremum of a monotone family over a directed preorder is the
 colimit of that family in `ModuleCat`. -/

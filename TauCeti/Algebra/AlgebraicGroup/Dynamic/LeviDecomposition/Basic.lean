@@ -216,6 +216,51 @@ theorem coe_leviDecompositionMulEquiv_symm_apply_left (g : parabolic A l) :
   rw [← h, leviDecompositionMulEquiv_symm_apply_right, coe_limitToLevi_apply]
   group
 
+variable {A l} {K : Subgroup (WithConv (H →ₐ[R] A))}
+
+/-- Multiplication in Levi-first order restricts to a bijection on intersections with
+any subgroup preserved by the limit of the cocharacter. -/
+noncomputable def leviDecompositionInfEquiv
+    (hK : ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K) :
+    (↥(levi A l ⊓ K) × ↥(unipotent A l ⊓ K)) ≃ ↥(parabolic A l ⊓ K) where
+  toFun x := ⟨x.1.val * x.2.val,
+    mul_mem ⟨levi_le_parabolic x.1.property.1, x.1.property.2⟩
+      ⟨unipotent_le_parabolic x.2.property.1, x.2.property.2⟩⟩
+  invFun g :=
+    let p : parabolic A l := ⟨g.val, g.property.1⟩
+    have hz := hK p g.property.2
+    (⟨limit A l p, limit_mem_levi p, hz⟩,
+      ⟨(limit A l p)⁻¹ * g.val, limit_inv_mul_mem_unipotent p.property,
+        K.mul_mem (K.inv_mem hz) g.property.2⟩)
+  left_inv x := by
+    have hd : Disjoint (unipotent A l) (levi A l) :=
+      disjoint_iff.mpr unipotent_inf_levi
+    apply Subgroup.mul_injective_of_disjoint (hd.symm.mono inf_le_left inf_le_left)
+    exact mul_inv_cancel_left _ _
+  right_inv g := Subtype.ext (mul_inv_cancel_left _ _)
+
+/-- The restricted Levi decomposition in the forward direction is multiplication. -/
+@[simp]
+theorem coe_leviDecompositionInfEquiv_apply
+    (hK : ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K)
+    (x : ↥(levi A l ⊓ K) × ↥(unipotent A l ⊓ K)) :
+    (leviDecompositionInfEquiv hK x).val = x.1.val * x.2.val := (rfl)
+
+/-- The first coordinate of the restricted decomposition is the limit. -/
+@[simp]
+theorem coe_leviDecompositionInfEquiv_symm_apply_fst
+    (hK : ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K)
+    (g : ↥(parabolic A l ⊓ K)) :
+    ((leviDecompositionInfEquiv hK).symm g).1.val = limit A l ⟨g.val, g.property.1⟩ := (rfl)
+
+/-- Removing the limit on the left gives the second coordinate. -/
+@[simp]
+theorem coe_leviDecompositionInfEquiv_symm_apply_snd
+    (hK : ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K)
+    (g : ↥(parabolic A l ⊓ K)) :
+    ((leviDecompositionInfEquiv hK).symm g).2.val =
+      (limit A l ⟨g.val, g.property.1⟩)⁻¹ * g.val := (rfl)
+
 end
 
 end TauCeti.Cocharacter

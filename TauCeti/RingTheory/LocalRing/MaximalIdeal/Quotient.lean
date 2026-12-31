@@ -14,9 +14,9 @@ import Mathlib.RingTheory.LocalRing.RingHom.Basic
 /-!
 # Maximal ideals and closed-fibre quotients
 
-A map between local rings is local if its closed-fibre quotient is nontrivial. For a local
-map, the images of generators of the source maximal ideal together with lifts of generators
-of the closed-fibre maximal ideal generate the target maximal ideal.
+A map from a local ring is local if its closed-fibre quotient is nontrivial. For a local map
+between local rings, the images of generators of the source maximal ideal together with lifts of
+generators of the closed-fibre maximal ideal generate the target maximal ideal.
 
 The generation argument is adapted from [Axiom Math's `MMP`](https://github.com/AxiomMath/MMP/blob/53e5ba1a99cff54a19cae10b910942ef991710e2/MMP/RingTheory/RegularLocalRing/FlatRegularParameters.lean#L59-L112).
 -/
@@ -25,17 +25,20 @@ public section
 
 open IsLocalRing Ideal
 
-variable {R S : Type*} [CommRing R] [CommRing S] [IsLocalRing R] [IsLocalRing S]
+variable {R S : Type*} [CommRing R] [CommRing S] [IsLocalRing R]
 
-/-- A homomorphism of local rings is local if its closed-fibre quotient is nontrivial. -/
+/-- A homomorphism from a local ring is local if its closed-fibre quotient is nontrivial. The
+target need not be local. -/
 theorem RingHom.isLocalHom_of_nontrivial_quotient_map_maximalIdeal (f : R →+* S)
     [Nontrivial (S ⧸ (maximalIdeal R).map f)] : IsLocalHom f := by
   have h : (maximalIdeal R).map f ≠ ⊤ := Ideal.Quotient.nontrivial_iff.mp inferInstance
-  exact ((local_hom_tfae f).out 1 3).mpr (le_maximalIdeal h)
+  -- If a nonunit `r` maps to a unit, then that unit lies in `𝔪_R S`, which is therefore `S`.
+  exact ⟨fun r hr ↦ by_contra fun hru ↦
+    h (eq_top_of_isUnit_mem _ (mem_map_of_mem f ((mem_maximalIdeal r).mpr hru)) hr)⟩
 
 namespace TauCeti.IsLocalRing
 
-variable [Algebra R S] [IsLocalHom (algebraMap R S)]
+variable [IsLocalRing S] [Algebra R S] [IsLocalHom (algebraMap R S)]
 
 local notation "J" => Ideal.map (algebraMap R S) (maximalIdeal R)
 

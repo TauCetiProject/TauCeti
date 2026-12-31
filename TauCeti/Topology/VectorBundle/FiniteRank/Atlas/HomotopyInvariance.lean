@@ -82,6 +82,16 @@ theorem isIso_pullbackMap_iff (g : A ⟶ D) :
   -- `pullback` is exposed for this), so the two sides agree after unfolding it.
   exact Iff.rfl
 
+/-- The pullback of an isomorphism of bundles is an isomorphism. -/
+instance isIso_pullbackMap (g : A ⟶ D) [IsIso g] : IsIso (pullbackMap f g) :=
+  (isIso_pullbackMap_iff f g).2 fun x' ↦ (isIso_iff_bijective g).1 inferInstance (f x')
+
+/-- If `g + h` is an isomorphism, so is the sum of the pullbacks of `g` and `h`. -/
+instance isIso_pullbackMap_add_pullbackMap (g h : A ⟶ D) [IsIso (g + h)] :
+    IsIso (pullbackMap f g + pullbackMap f h) := by
+  rw [← pullbackMap_add]
+  infer_instance
+
 /-- The isomorphism `A.pullback f ≅ D.pullback f` given by a bundle morphism `g : A ⟶ D` that is
 bijective on every fibre over the image of `f`. -/
 noncomputable def pullbackIsoOfBijective (g : A ⟶ D)
