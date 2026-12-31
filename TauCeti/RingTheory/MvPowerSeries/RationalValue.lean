@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.Rational
 import TauCeti.RingTheory.Localization.RegularFraction
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 
 /-!
@@ -65,27 +66,31 @@ public section
 
 namespace MvPowerSeries
 
-variable {σ R : Type*} [CommRing R] {F G : MvPowerSeries σ R}
+variable {σ R : Type*}
 
 /-- **The value of a power series as a rational function does not depend on the presentation**: if
 `F * B = A` for polynomials `A` and `B ≠ 0`, then for polynomials `A'` and `B' ≠ 0`, `F * B' = A'`
-holds exactly when `A' / B' = A / B` in a field `K` that contains the polynomial ring, such as its
-field of fractions. -/
-theorem mul_coe_eq_coe_iff_div_eq_div (K : Type*) [Field K] [Algebra (MvPolynomial σ R) K]
-    [FaithfulSMul (MvPolynomial σ R) K] {A B A' B' : MvPolynomial σ R}
+holds exactly when `A' / B' = A / B` in a field `K` that contains the polynomials, such as the field
+of fractions of the polynomial ring. The coefficients may form a commutative semiring, such as `ℕ`.
+-/
+theorem mul_coe_eq_coe_iff_div_eq_div [CommSemiring R] (K : Type*) [Field K]
+    [Algebra (MvPolynomial σ R) K] [FaithfulSMul (MvPolynomial σ R) K]
+    {F : MvPowerSeries σ R} {A B A' B' : MvPolynomial σ R}
     (h : F * B = A) (hB : B ≠ 0) (hB' : B' ≠ 0) :
     F * B' = A' ↔
       algebraMap (MvPolynomial σ R) K A' / algebraMap _ K B' =
         algebraMap _ K A / algebraMap _ K B := by
   have hinj := FaithfulSMul.algebraMap_injective (MvPolynomial σ R) K
-  -- The polynomial ring embeds in a field, and `R` in the polynomial ring, so `R` is a domain.
-  have : IsDomain R := Function.Injective.isDomain
-    ((algebraMap (MvPolynomial σ R) K).comp MvPolynomial.C)
-    (hinj.comp (MvPolynomial.C_injective σ R))
+  -- `R` embeds in the field `K`, so power series over `R` embed in the domain of those over `K`.
+  have : IsDomain (MvPowerSeries σ R) := Function.Injective.isDomain
+    (map ((algebraMap (MvPolynomial σ R) K).comp MvPolynomial.C))
+    (map_injective _ (hinj.comp (MvPolynomial.C_injective σ R)))
   rw [div_eq_div_iff ((map_ne_zero_iff _ hinj).2 hB') ((map_ne_zero_iff _ hinj).2 hB),
     ← map_mul, ← map_mul, hinj.eq_iff, ← MvPolynomial.coe_inj, MvPolynomial.coe_mul,
     MvPolynomial.coe_mul, ← h, mul_right_comm,
     mul_left_inj' (MvPolynomial.coe_eq_zero_iff.not.2 hB), eq_comm]
+
+variable [CommRing R] {F G : MvPowerSeries σ R}
 
 namespace IsRational
 
