@@ -294,10 +294,23 @@ theorem characterMap_comp_characterMap (p' : X' →ₗ[ℤ] X'') (p : X →ₗ[�
   obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
   simp
 
+/-- The homomorphisms of character groups, written multiplicatively as in the coordinate rings of the
+tori, compose. -/
+@[simp]
+theorem toMultiplicative_characterMap_comp (p' : X' →ₗ[ℤ] X'') (p : X →ₗ[ℤ] X') :
+    (M'.characterMap M'' p').toMultiplicative.comp (M.characterMap M' p).toMultiplicative =
+      (M.characterMap M'' (p' ∘ₗ p)).toMultiplicative := by
+  refine MonoidHom.ext fun x ↦ ?_
+  simp only [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
+    ← characterMap_comp_characterMap M M' M'', AddMonoidHom.comp_apply]
+
 /-- The homomorphism of character lattices is injective if that of the weight lattices is. -/
 theorem characterMap_injective {p : X →ₗ[ℤ] X'} (hp : Function.Injective p) :
     Function.Injective (M.characterMap M' p) := by
-  simpa [characterMap] using hp
+  have h : ⇑(M.characterMap M' p) = M'.characterEquiv ∘ p ∘ M.characterEquiv.symm :=
+    funext fun x ↦ by simp [characterMap]
+  rw [h]
+  exact M'.characterEquiv.injective.comp (hp.comp M.characterEquiv.symm.injective)
 
 /-- The characters in the image are those of the weights in the image. -/
 theorem range_characterMap (p : X →ₗ[ℤ] X') : (M.characterMap M' p).toMultiplicative.range =

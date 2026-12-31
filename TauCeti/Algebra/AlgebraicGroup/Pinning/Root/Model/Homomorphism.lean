@@ -126,12 +126,7 @@ theorem IsPinnedHom.comp (h' : M'.IsPinnedHom M'' f' φ') (h : M.IsPinnedHom M' 
     rw [RootPairing.Hom.comp_indexEquiv_apply, h'.indexEquiv_mem_support_iff,
       h.indexEquiv_mem_support_iff]
   coordinateMap_comp_hom := by
-    have hc : (M.characterMap M'' (f'.comp f).weightMap).toMultiplicative =
-        (M'.characterMap M'' f'.weightMap).toMultiplicative.comp
-          (M.characterMap M' f.weightMap).toMultiplicative := by
-      have hw : (f'.comp f).weightMap = f'.weightMap ∘ₗ f.weightMap := by ext; simp
-      refine MonoidHom.ext fun x ↦ ?_
-      simp [hw, -characterMap_comp_characterMap, ← M.characterMap_comp_characterMap M' M'']
+    have hw : (f'.comp f).weightMap = f'.weightMap ∘ₗ f.weightMap := by ext; simp
     calc p''.torus.coordinateMap.hom.comp (φ ≫ φ').hom
       _ = (p''.torus.coordinateMap.hom.comp φ'.hom).comp φ.hom := by
         rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_assoc]
@@ -140,7 +135,8 @@ theorem IsPinnedHom.comp (h' : M'.IsPinnedHom M'' f' φ') (h : M.IsPinnedHom M' 
               (p'.torus.coordinateMap.hom.comp φ.hom) := by
         rw [h'.coordinateMap_comp_hom, BialgHom.comp_assoc]
       _ = _ := by
-        rw [h.coordinateMap_comp_hom, hc, MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_assoc]
+        rw [h.coordinateMap_comp_hom, hw, ← M.toMultiplicative_characterMap_comp M' M'',
+          MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_assoc]
   hom_mem_borel x hx := h'.hom_mem_borel _ (h.hom_mem_borel x hx)
   dualCotangentMap_simpleRootVector i j hij := by
     rw [RootPairing.Hom.comp_indexEquiv_apply] at hij
