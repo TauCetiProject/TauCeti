@@ -339,17 +339,10 @@ under `k`. -/
 noncomputable def functorOpensRangeIso :
     (hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence.functor ⋙
         hk.opensRange.isOpenEmbedding.isOpenMap.functor ≅ hk.isOpenMap.functor :=
-  NatIso.ofComponents fun V ↦ eqToIso <| Opens.ext <| by
-    ext z
-    constructor
-    · rintro ⟨x, hx, rfl⟩
-      exact ⟨_, hx, congrArg Subtype.val
-        ((hk.isHomeomorph_toOpensRange.homeomorph _).apply_symm_apply x)⟩
-    · rintro ⟨y, hy, rfl⟩
-      refine ⟨hk.isHomeomorph_toOpensRange.homeomorph _ y, ?_, rfl⟩
-      rwa [OrderIso.equivalence_functor, Monotone.functor_obj, Homeomorph.opensCongr_apply,
-        SetLike.mem_coe, Opens.mem_comap, Homeomorph.coe_toContinuousMap,
-        Homeomorph.symm_apply_apply]
+  let e := (hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence
+  -- `Opens.map hk.toOpensRange` is, definitionally, the inverse of the equivalence `e`
+  Functor.isoWhiskerLeft e.functor hk.opensMapCompFunctorIso.symm ≪≫
+    e.funInvIdAssoc hk.isOpenMap.functor
 
 end Topology.IsOpenEmbedding
 

@@ -89,7 +89,8 @@ def extendByZeroAdjunction : hk.extendByZero A ⊣ hk.sheafPullback A :=
   (((hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence.sheafCongr
       (Opens.grothendieckTopology Y)
       (Opens.grothendieckTopology ((Opens.toTopCat Z).obj hk.opensRange)) A).toAdjunction.comp
-    (hk.opensRange.extendByZeroAdjunction A)).ofNatIsoRight (hk.sheafRestrictCompSheafPullbackIso A)
+    (hk.opensRange.extendByZeroAdjunction A)).ofNatIsoRight
+      (hk.sheafRestrictCompSheafCongrInverseIso A)
 
 /-- Extension by zero along `k` is additive because its right adjoint is additive. -/
 instance extendByZero_additive [Preadditive A] : (hk.extendByZero A).Additive :=

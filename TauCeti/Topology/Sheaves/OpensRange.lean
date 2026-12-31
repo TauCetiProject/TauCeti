@@ -20,7 +20,7 @@ carry over to open embeddings. Sheaves are transported along the homeomorphism b
 
 * Restriction of sheaves along `k` is restriction to the open range of `k` followed by transport
   back along the homeomorphism onto it
-  (`Topology.IsOpenEmbedding.sheafRestrictCompSheafPullbackIso`).
+  (`Topology.IsOpenEmbedding.sheafRestrictCompSheafCongrInverseIso`).
 * Equivalently, the restriction of a presheaf to the open range is the direct image of its
   restriction along `k` (`Topology.IsOpenEmbedding.restrictOpensRangeIso`).
 * A morphism of sheaves whose restriction along `k` is an isomorphism induces isomorphisms of stalks
@@ -30,7 +30,7 @@ carry over to open embeddings. Sheaves are transported along the homeomorphism b
 ## Main definitions
 
 * `Topology.IsOpenEmbedding.restrictOpensRangeIso`,
-  `Topology.IsOpenEmbedding.sheafRestrictCompSheafPullbackIso`: the two comparisons above.
+  `Topology.IsOpenEmbedding.sheafRestrictCompSheafCongrInverseIso`: the two comparisons above.
 
 ## Main results
 
@@ -91,7 +91,7 @@ private instance isContinuous_opensCongr_functor_opensRange :
 
 /-- Restriction of sheaves along an open embedding `k` is restriction to the open range of `k`
 followed by transport back along the homeomorphism onto it. -/
-def sheafRestrictCompSheafPullbackIso (A : Type*) [Category.{u} A] :
+def sheafRestrictCompSheafCongrInverseIso (A : Type*) [Category.{u} A] :
     hk.opensRange.sheafRestrict ⋙
         ((hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence.sheafCongr
           (Opens.grothendieckTopology Y)
@@ -100,11 +100,11 @@ def sheafRestrictCompSheafPullbackIso (A : Type*) [Category.{u} A] :
   have := hk.functor_isContinuous
   Functor.sheafPushforwardContinuousComp' hk.functorOpensRangeIso A _ _ _
 
-/-- The components of `Topology.IsOpenEmbedding.sheafRestrictCompSheafPullbackIso` are restriction
-maps between equal open subsets of `Z`. -/
-theorem sheafRestrictCompSheafPullbackIso_hom_app_hom_app (A : Type*) [Category.{u} A]
+/-- The components of `Topology.IsOpenEmbedding.sheafRestrictCompSheafCongrInverseIso` are
+restriction maps between equal open subsets of `Z`. -/
+theorem sheafRestrictCompSheafCongrInverseIso_hom_app_hom_app (A : Type*) [Category.{u} A]
     (F : Z.Sheaf A) (V : (Opens Y)ᵒᵖ) :
-    ((hk.sheafRestrictCompSheafPullbackIso A).hom.app F).hom.app V =
+    ((hk.sheafRestrictCompSheafCongrInverseIso A).hom.app F).hom.app V =
       F.obj.map (hk.functorOpensRangeIso.inv.app V.unop).op :=
   have := hk.functor_isContinuous
   -- the statement reads the open range as an object of `TopCat`, which `rw` and `simp` do not
@@ -118,7 +118,7 @@ theorem isIso_stalkFunctor_map_of_isIso_sheafPullback_map {A : Type*} [Category.
     IsIso ((TopCat.Presheaf.stalkFunctor A (k y)).map c.hom) :=
   -- restriction along `k` is restriction to the open range followed by an equivalence, so `c` is an
   -- isomorphism over the open range
-  have h := (NatIso.isIso_map_iff (hk.sheafRestrictCompSheafPullbackIso A) c).2 inferInstance
+  have h := (NatIso.isIso_map_iff (hk.sheafRestrictCompSheafCongrInverseIso A) c).2 inferInstance
   have : IsIso (hk.opensRange.sheafRestrict.map c) :=
     (isIso_iff_of_reflects_iso _
       ((hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence.sheafCongr

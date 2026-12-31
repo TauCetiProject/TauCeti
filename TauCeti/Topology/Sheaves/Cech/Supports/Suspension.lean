@@ -332,6 +332,21 @@ private def kernelCohomologyIso (n : ℕ) :
           rw [← Functor.map_comp, ← Functor.map_comp, biprod.inr_map]
         exact ((CommSq.mk hinr.symm).horiz_comp (CommSq.mk hδ)).w.symm)
 
+/-- The components of `kernelCohomologyIso`: the closed embedding of the second section, the
+inclusion of the second summand and the connecting map. -/
+@[reassoc]
+private theorem kernelCohomologyIso_hom_app (F : Y.Sheaf (ModuleCat.{u} R)) (n : ℕ) :
+    (h.kernelCohomologyIso R hF n).hom.app F =
+      (sheafCohomology R Y n).map
+          ((TopCat.Sheaf.pullbackIdIso (ModuleCat.{u} R) Y).inv.app F) ≫
+        (cechCohomologyPushforwardIsoOfSheaf h.isClosedEmbedding₁.isInducing
+          h.isClosedEmbedding₁.isClosed_range n
+          ((TopCat.Sheaf.pullback (ModuleCat.{u} R) (𝟙 Y)).obj F)).inv ≫
+        (cechCohomology X (ModuleCat.{u} R) n).map
+          (biprod.inr : _ ⟶ (sectionFunctor R i₀).obj F ⊞ (sectionFunctor R i₁).obj F).hom ≫
+        (h.restrictionSequence_shortExact F).cechCohomologyδ n :=
+  (rfl)
+
 end DisjointSections
 
 /-! ### Compactification -/
@@ -404,6 +419,24 @@ private def relativeSheafRestrictIso :
       Functor.isoWhiskerRight (h.isOpenEmbedding_target.sheafPullbackIso (ModuleCat.{u} R)) _) ≪≫
     Functor.isoWhiskerRight (h.isOpenEmbedding_target.extendByZeroCompSheafPullbackIso _) _
 
+/-- The components of `relativeSheafRestrictIso`, as composites of comparisons of inverse images. -/
+private theorem relativeSheafRestrictIso_hom_app (F : Y.Sheaf (ModuleCat.{u} R)) :
+    (h.relativeSheafRestrictIso R).hom.app F =
+      (h.isOpenEmbedding_source.sheafPullbackIso (ModuleCat.{u} R)).inv.app _ ≫
+        (TopCat.Sheaf.pullback (ModuleCat.{u} R) e).map (kernel.ι (h.toEnds _)) ≫
+        (TopCat.Sheaf.pullbackCompIsoOfEq (ModuleCat.{u} R) h.comm).hom.app _ ≫
+        (TopCat.Sheaf.pullbackCompIsoOfEq (ModuleCat.{u} R) rfl).inv.app _ ≫
+        (TopCat.Sheaf.pullback (ModuleCat.{u} R) q).map
+          ((h.isOpenEmbedding_target.sheafPullbackIso (ModuleCat.{u} R)).hom.app _) ≫
+        (TopCat.Sheaf.pullback (ModuleCat.{u} R) q).map
+          ((h.isOpenEmbedding_target.extendByZeroCompSheafPullbackIso (ModuleCat.{u} R)).hom.app
+            F) := by
+  simp only [relativeSheafRestrictIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app,
+    Functor.whiskerRight_app, Category.assoc]
+  -- what is left is to unfold the components of `kernelCompPullbackIso`, given by `asIso`
+  rfl
+
 private theorem isZero_stalkAt_relativeSheaf (F : Y.Sheaf (ModuleCat.{u} R)) {x : X'}
     (hx : x ∉ Set.range e) : IsZero ((stalkAt R x).obj ((h.relativeSheaf R).obj F)) := by
   let F' := (h.isOpenEmbedding_target.extendByZero (ModuleCat.{u} R)).obj F
@@ -434,6 +467,19 @@ private def relativeSheafCohomologyIso (n : ℕ) :
         Compacts.exists_paracompactSpace_superset_of_paracompactSpace n _ _
         ((h.relativeSheaf R).map φ))).symm ≪≫
     Functor.isoWhiskerRight (h.relativeSheafRestrictIso R) (sheafCohomologyCompactSupport R X n)
+
+omit [T2Space Y] [T2Space Y'] [CompactSpace Y'] in
+/-- The components of `relativeSheafCohomologyIso`, in terms of those of
+`relativeSheafRestrictIso`. -/
+private theorem relativeSheafCohomologyIso_hom_app (F : Y.Sheaf (ModuleCat.{u} R)) (n : ℕ) :
+    (h.relativeSheafCohomologyIso R n).hom.app F =
+      (compactSupportCechCohomologySheafIso X' (ModuleCat.{u} R) n).inv.app
+          ((h.relativeSheaf R).obj F) ≫
+        (h.isOpenEmbedding_source.compactSupportCechCohomologyIso
+          Compacts.exists_paracompactSpace_superset_of_paracompactSpace n _
+          fun _ hx ↦ h.isZero_stalkAt_relativeSheaf F hx).inv ≫
+        (sheafCohomologyCompactSupport R X n).map ((h.relativeSheafRestrictIso R).hom.app F) :=
+  rfl
 
 variable (hF : ∀ (F : Y'.Sheaf (ModuleCat.{u} R)) (n : ℕ),
   IsIso (TopCat.Hom.cechCohomologyPullback i₀ n
@@ -472,9 +518,8 @@ theorem cylinderSlice_comp_fst (Z : TopCat.{u}) (t : EReal) :
 /-- The slice `Z × {t}` of the cylinder `Z × EReal` is the set of points with second coordinate
 `t`. -/
 theorem range_cylinderSlice (Z : TopCat.{u}) (t : EReal) :
-    Set.range (cylinderSlice Z t) = {z | z.2 = t} := by
-  ext ⟨y, s⟩
-  exact ⟨fun ⟨_, h⟩ ↦ (congrArg Prod.snd h).symm, fun h ↦ ⟨y, Prod.ext rfl h.symm⟩⟩
+    Set.range (cylinderSlice Z t) = {z | z.2 = t} :=
+  Set.preimage_snd_singleton_eq_range.symm
 
 end
 
@@ -524,6 +569,7 @@ theorem cylinderToEnds_snd (Z : TopCat.{u}) (F : Z.Sheaf (ModuleCat.{u} R)) :
 is short exact. -/
 theorem cylinderToEnds_shortExact (Z : TopCat.{u}) (F : Z.Sheaf (ModuleCat.{u} R)) :
     (ShortComplex.mk (kernel.ι (cylinderToEnds R Z F)) _ (kernel.condition _)).ShortExact :=
+  -- `cylinderToEnds` is, definitionally, `DisjointSections.toEnds` for `disjointSections_cylinder`
   (disjointSections_cylinder Z).restrictionSequence_shortExact F
 
 end
@@ -586,6 +632,7 @@ theorem isZero_stalk_kernel_cylinderToEnds (F : Y.Sheaf (ModuleCat.{u} R))
     IsZero ((kernel (cylinderToEnds R (TopCat.of (OnePoint Y))
       ((IsOpenEmbedding.extendByZero (k := TopCat.ofHom ⟨_, OnePoint.continuous_coe⟩)
         OnePoint.isOpenEmbedding_coe (ModuleCat.{u} R)).obj F))).presheaf.stalk z) :=
+  -- `cylinderToEnds` is, definitionally, `DisjointSections.toEnds` for the two ends of the cylinder
   (sectionedCompletion_cylinder Y).isZero_stalkAt_relativeSheaf F hz
 
 variable (R) in
@@ -655,8 +702,19 @@ theorem compactSupportCechCohomologySuspensionIso_hom_app (n : ℕ) (F : Y.Sheaf
               (TopCat.ofHom (ContinuousMap.fst : C(Y × ℝ, Y)))).map
               ((IsOpenEmbedding.extendByZeroCompSheafPullbackIso
                 (k := TopCat.ofHom ⟨_, OnePoint.continuous_coe⟩) OnePoint.isOpenEmbedding_coe
-                (ModuleCat.{u} R)).hom.app F)).hom :=
-  (rfl)
+                (ModuleCat.{u} R)).hom.app F)).hom := by
+  have hs := sectionedCompletion_cylinder Y
+  have hF (F : (TopCat.of (OnePoint Y)).Sheaf (ModuleCat.{u} R)) (n : ℕ) :=
+    have : ConnectedSpace EReal := { toNonempty := inferInstance }
+    TopCat.Hom.isIso_cechCohomologyPullback_of_comp_fst_eq_id (L := EReal) hs.comp₀ F n
+  -- `suspensionIso` is, definitionally, a composite of isomorphisms. It is reassociated by terms,
+  -- since `simp` does not apply `Category.assoc` through the functor compositions in its type.
+  refine congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    ((hs.toDisjointSections.kernelCohomologyIso_hom_app_assoc hF _ n _).trans ?_)))
+  rw [hs.relativeSheafCohomologyIso_hom_app, hs.relativeSheafRestrictIso_hom_app]
+  -- the two sides are now the same composite: it remains to unfold functor compositions, and
+  -- `cylinderToEnds`, which is `DisjointSections.toEnds` for `disjointSections_cylinder`
+  rfl
 
 omit [WeaklyLocallyCompactSpace Y] in
 variable {Y} in
@@ -668,12 +726,10 @@ theorem isZero_compactSupportCechCohomology_zero_pullback_fst (F : Y.Sheaf (Modu
       ((TopCat.Sheaf.pullback (ModuleCat.{u} R)
         (TopCat.ofHom (ContinuousMap.fst : C(Y × ℝ, Y)))).obj F).obj) := by
   -- the fibre over `y` is the image of the line under `t ↦ (y, t)`, and projects onto the line
-  have hfib (y : Y) : (Prod.fst : Y × ℝ → Y) ⁻¹' {y} = Set.range (Prod.mk y) := by
-    ext ⟨a, t⟩
-    simp [eq_comm]
   have : ConnectedSpace ℝ := { toNonempty := inferInstance }
   refine isZero_compactSupportCechCohomology_zero_pullback _ F (fun z ↦ ?_) fun z hz ↦ ?_
-  · exact (hfib z.1).symm ▸ isConnected_range (Continuous.prodMk_right z.1)
+  · exact Set.preimage_fst_singleton_eq_range (a := z.1) ▸
+      isConnected_range (Continuous.prodMk_right z.1)
   · refine noncompact_univ ℝ ((hz.image continuous_snd).of_isClosed_subset isClosed_univ ?_)
     exact fun t _ ↦ ⟨(z.1, t), rfl, rfl⟩
 
