@@ -12,17 +12,27 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 /-!
 # Algebraic logarithmic height of a pants seam
 
-For `X = !![a, b; c, d]` in `SL(2, ℝ)`, the logarithmic height is `log (-b / c) / 2`.
-Whenever `b * c < 0`, its exponential is the positive square root `√(-b / c)`.
+In a normalized lift to the upper half-plane, the cuff lies on the imaginary axis, the axis of
+a nontrivial `dilation s`. The neighboring boundary geodesic is the axis of a hyperbolic
+`X = !![a, b; c, d]` in `SL(2, ℝ)`. The seam is the common perpendicular between these axes.
+When `b * c < 0`, the expected height of its foot on the imaginary axis is `√(-b / c)`.
+
+This file proves only the matrix identities for the coordinate `log (-b / c) / 2`.
+When `b * c < 0`, its exponential is the positive square root `√(-b / c)`.
 The trace inequalities in
 `Matrix.SpecialLinearGroup.off_diag_mul_neg_of_trace_nonneg_of_trace_dilation_mul_nonpos`
 ensure this sign. Conjugation by `dilation t` adds the signed arclength `t` to the log height
 whenever both off-diagonal entries are nonzero.
 
+In `TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.CommonPerpendicular`,
+`TauCeti.UpperHalfPlane.exists_commonPerpendicular_imaginaryAxis_im_eq_matrix_iff`
+characterizes the realized foot heights on the imaginary axis for a geodesic whose two finite
+ideal endpoints are fixed by a real invertible matrix with off-diagonal entries of opposite signs.
+
 ## Main declarations
 
-* `TauCeti.UpperHalfPlane.pantsSeamLogHeight` is the logarithmic height from the entry ratio,
-  with defining equation `pantsSeamLogHeight_def`.
+* `TauCeti.UpperHalfPlane.pantsSeamLogHeight` defines the algebraic log coordinate from the
+  entry ratio, with defining equation `pantsSeamLogHeight_def`.
 * `TauCeti.UpperHalfPlane.exp_pantsSeamLogHeight` recovers the square-root height.
 * `TauCeti.UpperHalfPlane.pantsSeamLogHeight_neg` and `pantsSeamLogHeight_inv` give invariance
   under negation and inversion.
@@ -44,7 +54,8 @@ open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
 
-/-- The algebraic seam log height from the off-diagonal entries of `X`. -/
+/-- The coordinate `log (-b / c) / 2` for `X = !![a, b; c, d]`. It represents the logarithm
+of the positive height `√(-b / c)` exactly when `b * c < 0`. -/
 def pantsSeamLogHeight (X : SL(2, ℝ)) : ℝ :=
   Real.log (-X 0 1 / X 1 0) / 2
 
