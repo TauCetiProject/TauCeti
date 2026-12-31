@@ -174,9 +174,10 @@ theorem dualFiniteTopology_hasBasis :
   · intro D hD
     exact ⟨dualRestrictionKernel D, ⟨D, hD, rfl⟩, subset_rfl⟩
 
-/-- The pointwise topology, with the ground field discrete. -/
+/-- The pointwise topology induced by evaluation in the ground semiring. -/
 @[instance_reducible]
-def dualPointwiseTopology [TopologicalSpace k] : TopologicalSpace (WithConv (Module.Dual k C)) :=
+def dualPointwiseTopology {k C : Type*} [CommSemiring k] [AddCommMonoid C] [Module k C]
+    [TopologicalSpace k] : TopologicalSpace (WithConv (Module.Dual k C)) :=
   WeakBilin.instTopologicalSpace (WithConv.linearEquiv k (Module.Dual k C)).toLinearMap
 
 section Pointwise
@@ -185,12 +186,16 @@ variable [TopologicalSpace k] [DiscreteTopology k]
 local instance : TopologicalSpace (WithConv (Module.Dual k C)) := dualPointwiseTopology
 local instance : ((WithConv.linearEquiv k (Module.Dual k C)).toLinearMap).IsWeak := ⟨rfl⟩
 
-omit [Coalgebra k C] [DiscreteTopology k] in
 /-- Point evaluation is continuous for the pointwise topology. -/
 @[fun_prop]
-theorem dualPointwiseTopology_continuous_eval (c : C) :
-    Continuous (fun f : WithConv (Module.Dual k C) => f.ofConv c) :=
-  LinearMap.IsWeak.continuous_eval (WithConv.linearEquiv k (Module.Dual k C)).toLinearMap c
+theorem dualPointwiseTopology_continuous_eval {k C : Type*} [CommSemiring k]
+    [AddCommMonoid C] [Module k C] [TopologicalSpace k] (c : C) :
+    @Continuous (WithConv (Module.Dual k C)) k dualPointwiseTopology _
+      (fun f : WithConv (Module.Dual k C) => f.ofConv c) := by
+  let : TopologicalSpace (WithConv (Module.Dual k C)) := dualPointwiseTopology
+  let : ((WithConv.linearEquiv k (Module.Dual k C)).toLinearMap).IsWeak := ⟨rfl⟩
+  exact LinearMap.IsWeak.continuous_eval
+    (WithConv.linearEquiv k (Module.Dual k C)).toLinearMap c
 
 /-- Every finite restriction kernel is open in the pointwise topology. -/
 theorem dualRestrictionKernel_isOpen (D : Subcoalgebra k C) [Module.Finite k D.toSubmodule] :
@@ -669,26 +674,31 @@ theorem ofContinuousModuleCat_map_apply {N P : ContinuousModuleCat.{u, v, w} k C
     (f : N ⟶ P) (m : (ofContinuousModuleCat k C).obj N) :
     ((ofContinuousModuleCat k C).map f).hom m = f.hom.hom m := rfl
 
-private def continuousUnitLinearEquiv (M : FGComoduleCat.{u, v, w} k C) :
-    M ≃ₗ[k] (ofContinuousModuleCat k C).obj ((toContinuousModuleCat k C).obj M) where
-  toFun m := m
-  invFun m := m
-  map_add' _ _ := rfl
-  map_smul' r m := by
-    let : Module (WithConv (Module.Dual k C)) M := Comodule.convolutionModule
-    exact (algebraMap_smul (WithConv (Module.Dual k C)) r m).symm
-  left_inv _ := rfl
-  right_inv _ := rfl
-
 /-- The coaction round trip is the comodule isomorphism with identity underlying function. -/
 def continuousUnitIso (M : FGComoduleCat.{u, v, w} k C) :
     M ≅ (ofContinuousModuleCat k C).obj ((toContinuousModuleCat k C).obj M) :=
-  FGComoduleCat.isoOfLinearEquiv (continuousUnitLinearEquiv k C M) (by
+  FGComoduleCat.isoOfLinearEquiv (by
+    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+    let : Module (WithConv (Module.Dual k C)) M := Comodule.convolutionModule
+    let : IsScalarTower k (WithConv (Module.Dual k C)) M := Comodule.convolutionModule_isScalarTower
+    exact (ModuleCat.restrictScalarsAlgebraMapIso (R := k)
+      (S := WithConv (Module.Dual k C)) M).symm.toLinearEquiv) (by
+    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+    let : Module (WithConv (Module.Dual k C)) M := Comodule.convolutionModule
+    let : IsScalarTower k (WithConv (Module.Dual k C)) M := Comodule.convolutionModule_isScalarTower
     ext m
     apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
     intro φ
     simp only [LinearMap.comp_apply, LinearMap.tensorComponent_map, LinearMap.comp_id]
     rw [ofContinuousModuleCat_tensorComponent]
+    simp only [CategoryTheory.Iso.toLinearMap_toLinearEquiv, CategoryTheory.Iso.symm_hom]
+    change (ModuleCat.restrictScalarsAlgebraMapIso (R := k)
+      (S := WithConv (Module.Dual k C)) M).inv
+        (LinearMap.tensorComponent φ (Comodule.coact (R := k) (C := C) m)) =
+      toConv φ • (ModuleCat.restrictScalarsAlgebraMapIso (R := k)
+        (S := WithConv (Module.Dual k C)) M).inv m
+    rw [ModuleCat.restrictScalarsAlgebraMapIso_inv_apply,
+      ModuleCat.restrictScalarsAlgebraMapIso_inv_apply]
     exact (Comodule.convolutionModule_smul (toConv φ) m).symm)
 
 private def continuousCounitLinearEquiv (N : ContinuousModuleCat.{u, v, w} k C) :
@@ -714,13 +724,29 @@ def continuousCounitIso (N : ContinuousModuleCat.{u, v, w} k C) :
 /-- The unit comparison keeps every vector unchanged. -/
 theorem continuousUnitIso_hom_apply (M : FGComoduleCat.{u, v, w} k C) (m : M) :
     (continuousUnitIso k C M).hom.hom m = m := by
-  with_unfolding_all rfl
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  let : Module (WithConv (Module.Dual k C)) M := Comodule.convolutionModule
+  let : IsScalarTower k (WithConv (Module.Dual k C)) M := Comodule.convolutionModule_isScalarTower
+  with_unfolding_all
+    change (ModuleCat.restrictScalarsAlgebraMapIso (R := k)
+      (S := WithConv (Module.Dual k C)) M).symm.toLinearEquiv m = m
+    rw [CategoryTheory.Iso.toLinearEquiv_apply]
+    exact ModuleCat.restrictScalarsAlgebraMapIso_inv_apply M m
 
 /-- The inverse unit comparison keeps every vector unchanged. -/
 theorem continuousUnitIso_inv_apply (M : FGComoduleCat.{u, v, w} k C)
     (m : (ofContinuousModuleCat k C).obj ((toContinuousModuleCat k C).obj M)) :
     (continuousUnitIso k C M).inv.hom m = m := by
-  with_unfolding_all rfl
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  let : Module (WithConv (Module.Dual k C)) M := Comodule.convolutionModule
+  let : IsScalarTower k (WithConv (Module.Dual k C)) M := Comodule.convolutionModule_isScalarTower
+  with_unfolding_all
+    change (ModuleCat.restrictScalarsAlgebraMapIso (R := k)
+      (S := WithConv (Module.Dual k C)) M).symm.toLinearEquiv.symm m = m
+    rw [CategoryTheory.Iso.toLinearEquiv_symm]
+    change (ModuleCat.restrictScalarsAlgebraMapIso (R := k)
+      (S := WithConv (Module.Dual k C)) M).toLinearEquiv m = m
+    exact ModuleCat.restrictScalarsAlgebraMapIso_hom_apply M (show M from m)
 
 /-- The counit comparison keeps every vector unchanged. -/
 @[simp]
@@ -745,9 +771,12 @@ def continuousModuleEquivalence :
     ext m
     with_unfolding_all
       simp only [Functor.id_map, Functor.comp_map]
-      exact (continuousUnitIso_hom_apply k C _ (f.hom m)).trans
-        ((ofContinuousModuleCat_map_apply k C _ _).trans
-          (toContinuousModuleCat_map_apply k C f _)).symm
+      change (continuousUnitIso k C _).hom.hom (f.hom m) =
+        ((ofContinuousModuleCat k C).map ((toContinuousModuleCat k C).map f)).hom
+          ((continuousUnitIso k C _).hom.hom m)
+      rw [continuousUnitIso_hom_apply, continuousUnitIso_hom_apply]
+      exact ((ofContinuousModuleCat_map_apply k C _ _).trans
+        (toContinuousModuleCat_map_apply k C f _)).symm
   counitIso := NatIso.ofComponents (continuousCounitIso k C) fun f => by
     apply ObjectProperty.hom_ext
     apply ModuleCat.hom_ext
