@@ -80,13 +80,8 @@ lemma fiberProduct_obj_map_comp_fst (X : Over S) {T T' : Over S} (g : T ⟶ T') 
 `T' ×_S X ⟶ T'`. -/
 lemma isPullback_fiberProduct_obj_map (X : Over S) {T T' : Over S} (g : T ⟶ T') :
     IsPullback (((fiberProduct S).obj X).map g) (pullback.fst T.hom X.hom)
-      (pullback.fst T'.hom X.hom) g.left := by
-  refine .of_right ?_ (fiberProduct_obj_map_comp_fst X g)
-    (IsPullback.of_hasPullback T'.hom X.hom).flip
-  have h : ((fiberProduct S).obj X).map g ≫ pullback.snd T'.hom X.hom =
-      pullback.snd T.hom X.hom := pullback.lift_snd _ _ _
-  rw [h, Over.w]
-  exact (IsPullback.of_hasPullback T.hom X.hom).flip
+      (pullback.fst T'.hom X.hom) g.left :=
+  Over.isPullback_pullback_map_left X.hom g
 
 /-- The projection of the fibre product `T ×_S X` to the factor `X`. -/
 noncomputable def fiberProductSnd (X T : Over S) : ((fiberProduct S).obj X).obj T ⟶ X.left :=

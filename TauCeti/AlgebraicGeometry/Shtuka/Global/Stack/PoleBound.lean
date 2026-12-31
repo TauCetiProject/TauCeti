@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.PoleBound
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Stack.Basic
-public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.PoleBound
+public import TauCeti.AlgebraicGeometry.Stack.VectorBundle.GlobalHecke.PoleBound
 
 /-!
 # The bounded stacks of global shtukas
@@ -71,7 +71,9 @@ variable {ha c n x b b'}
 lemma isPoleBounded_prop_mono {b₁ b₁' : I → ℕ} (hb : b ≤ b₁) (hb' : b' ≤ b₁')
     (T : LocallyDiscrete (Over S.left)ᵒᵖ) :
     (isPoleBounded ha c n x b b').prop T ≤ (isPoleBounded ha c n x b₁ b₁').prop T :=
-  fun _ hz ↦ heckeStack.isPoleBounded_prop_mono hb hb' T _ hz
+  fun _ hz ↦ (Pseudofunctor.ObjectProperty.inverseImage_prop_iff _ _ _).mpr <|
+    heckeStack.isPoleBounded_prop_mono hb hb' T _ <|
+      (Pseudofunctor.ObjectProperty.inverseImage_prop_iff _ _ _).mp hz
 
 variable [IsSeparated f] [SmoothOfRelativeDimension 1 f]
 
@@ -82,7 +84,8 @@ theorem isPoleBounded_prop_iff (t : T ⟶ S) {y : I → (T ⟶ Over.mk f)} (hy :
     (z : (shtukaStack ha c n x).obj (.mk (op (Over.mk t.left)))) :
     (isPoleBounded ha c n x b b').prop _ z ↔
       GlobalShtuka.isPoleBounded b b' ((objEquiv ha c n t hy).functor.obj z).of := by
-  rw [GlobalShtuka.isPoleBounded_iff, objEquiv_functor_obj_chain]
+  rw [GlobalShtuka.isPoleBounded_iff, objEquiv_functor_obj_chain,
+    Pseudofunctor.ObjectProperty.inverseImage_prop_iff]
   exact heckeStack.isPoleBounded_prop_iff t hy _
 
 variable (ha c n x b b') in
@@ -91,6 +94,12 @@ shtukas with legs `x_i` whose modifications have poles bounded by the divisors `
 their inverses by `∑ b'_i Γ_{x_i}`. -/
 def boundedSubstack : Substack (StackInGroupoids.sigmaOver (shtukaStack ha c n x)) :=
   Substack.ofObjectProperty (isPoleBounded ha c n x b b')
+
+/-- The bounded stack of global shtukas is the substack given by the property
+`shtukaStack.isPoleBounded`. -/
+lemma boundedSubstack_def :
+    boundedSubstack ha c n x b b' = Substack.ofObjectProperty (isPoleBounded ha c n x b b') :=
+  (rfl)
 
 /-- A pair of `T ⟶ S` and a point of the stack of global shtukas over it lies in the bounded stack
 if and only if the point has bounded poles. -/
@@ -116,7 +125,7 @@ theorem comap_boundedSubstack :
         (Y := StackInGroupoids.sigmaOver (shtukaStack ha c n x))
         (Pseudofunctor.sigmaOver.mapStrongTrans (chain ha c n x)) =
       boundedSubstack ha c n x b b' := by
-  rw [heckeStack.boundedSubstack_def]
+  rw [heckeStack.boundedSubstack_def, boundedSubstack_def]
   exact Substack.comap_ofObjectProperty _ _
 
 /-- **The bounded stacks of global shtukas are closed substacks**, if the curve `X` is
@@ -132,7 +141,8 @@ is quasi-compact, a point over `T` has poles bounded by `N ∑ Γ_{x_i}` for all
 theorem eventually_isPoleBounded_prop [CompactSpace ↥(pullback T.hom f)] (t : T ⟶ S)
     (z : (shtukaStack ha c n x).obj (.mk (op (Over.mk t.left)))) :
     ∀ᶠ N : ℕ in Filter.atTop, (isPoleBounded ha c n x (fun _ ↦ N) fun _ ↦ N).prop _ z :=
-  heckeStack.eventually_isPoleBounded_prop t _
+  (heckeStack.eventually_isPoleBounded_prop t _).mono fun _ ↦
+    (Pseudofunctor.ObjectProperty.inverseImage_prop_iff _ _ _).mpr
 
 end
 

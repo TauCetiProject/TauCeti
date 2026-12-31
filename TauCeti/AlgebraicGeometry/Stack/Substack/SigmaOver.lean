@@ -124,8 +124,11 @@ stacks over `S`. -/
 lemma comap_ofObjectProperty (η : Pseudofunctor.StrongTrans G F) :
     (ofObjectProperty P).comap (X := sigmaOver F) (Y := sigmaOver G) (mapStrongTrans η) =
       ofObjectProperty (P.inverseImage η) :=
-  -- The object of `F` in the image of `(a, x)` under `mapStrongTrans η` is `η x` by definition.
-  Substack.ext fun _ _ ↦ (comap_prop_iff (X := sigmaOver F) (Y := sigmaOver G) _ _ _).trans Iff.rfl
+  -- By `mapFiber_obj_fiber`, the object of `F` in the image of `(a, x)` under `mapStrongTrans η` is
+  -- `η x`. Both sides are propositions on this object, whose type depends on `a`.
+  Substack.ext fun _ x ↦ (comap_prop_iff (X := sigmaOver F) (Y := sigmaOver G) _ _ _).trans <|
+    (ofObjectProperty_prop_iff P _).trans <| (P.inverseImage_prop_iff η (Obj.fiber x)).symm.trans
+      (ofObjectProperty_prop_iff (P.inverseImage η) x).symm
 
 end
 

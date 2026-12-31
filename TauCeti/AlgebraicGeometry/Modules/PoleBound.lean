@@ -330,15 +330,21 @@ theorem hasPolesBoundedBy_iff_of_flat [QuasiCompact j] [QuasiSeparated j] [N.IsQ
           ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app A ≫ (pullback (g' i)).map b) := by
     rw [pullbackCompIsoOfCommSq_inv_app_eq_flip,
       (H i).toCommSq.flip.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map]
-  have hu := (key (𝟙 _)).trans <| congrArg _ <|
-    (congrArg (_ ≫ ·) ((pullback (g' i)).map_id _)).trans (Category.comp_id _)
-  rw [Adjunction.homEquiv_id] at hu
-  refine ⟨e.hom ≫ a, ?_⟩
-  rw [← cancel_mono ((pushforwardBaseChange (H i).toCommSq).app ((pullback j).obj N)),
-    Category.assoc, Category.assoc, hu, Functor.map_comp,
-    Category.assoc ((pullback (g i)).map (I.tensorSheafι M)), key, ← he, Category.assoc,
-    Adjunction.homEquiv_unit, reassoc_of% ha, ← Adjunction.homEquiv_naturality_right]
-  simp only [Category.assoc, Iso.hom_inv_id_app, Functor.comp_obj, Category.comp_id]
+  -- The base change of the unit of `j` is the unit of `j' i`.
+  have hu : (pullback (g i)).map ((pullbackPushforwardAdjunction j).unit.app N) ≫
+        (pushforwardBaseChange (H i).toCommSq).app ((pullback j).obj N) =
+      (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
+        ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app N) := by
+    simpa [Adjunction.homEquiv_id] using key (𝟙 _)
+  have ha' : a ≫ (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
+        ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app N) =
+      (I.comap (g i)).tensorSheafι _ ≫ (pullbackPushforwardAdjunction (j' i)).homEquiv _ _
+        ((pullbackCompIsoOfCommSq (H i).toCommSq).inv.app M ≫ (pullback (g' i)).map φ) := by
+    rw [Adjunction.homEquiv_unit, reassoc_of% ha, ← Adjunction.homEquiv_naturality_right]
+    simp
+  refine ⟨e.hom ≫ a, (cancel_mono
+    ((pushforwardBaseChange (H i).toCommSq).app ((pullback j).obj N))).mp ?_⟩
+  simp only [Functor.map_comp, Category.assoc, hu, ha', key, reassoc_of% he]
 
 /-- **Improving a bound on the poles.** Let the poles of `φ : j^* M ⟶ j^* N` be bounded by `I * J`,
 where `j` is flat and `J` is the ideal sheaf of an effective Cartier divisor, and let

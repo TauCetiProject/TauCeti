@@ -577,7 +577,7 @@ def comap : Substack Y where
 @[simp]
 lemma comap_prop_iff {S : LocallyDiscrete Scheme.{u}ᵒᵖ} (y : Y.toSchPseudofunctor.obj S) :
     (Z.comap f).prop S y ↔ Z.prop S ((f.app S).toFunctor.obj y) :=
-  Iff.rfl
+  Z.toObjectProperty.inverseImage_prop_iff f y
 
 section OfMono
 
@@ -611,21 +611,22 @@ end OfMono
 /-- The inverse image of the largest substack is the largest substack. -/
 @[simp]
 lemma comap_top : (⊤ : Substack X).comap f = ⊤ :=
-  Substack.ext fun _ _ ↦ Iff.rfl
+  Substack.ext fun _ _ ↦ comap_prop_iff _ _ _
 
 /-- Taking inverse images preserves inclusions. -/
 lemma comap_mono : Monotone (comap f) := fun _ _ h ↦
-  le_iff.2 fun _ _ hy ↦ le_iff.1 h _ hy
+  le_iff.2 fun _ _ hy ↦ (comap_prop_iff _ _ _).2 (le_iff.1 h _ ((comap_prop_iff _ _ _).1 hy))
 
 /-- The inverse image under the identity is the substack itself. -/
 @[simp]
 lemma comap_id : Z.comap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) = Z :=
-  Substack.ext fun _ _ ↦ Iff.rfl
+  Substack.ext fun _ _ ↦ comap_prop_iff _ _ _
 
 /-- The inverse image under a composite is the iterated inverse image. -/
 lemma comap_comp (g : Y'.Hom Y) :
     Z.comap (Pseudofunctor.StrongTrans.vcomp g f) = (Z.comap f).comap g :=
-  Substack.ext fun _ _ ↦ Iff.rfl
+  Substack.ext fun _ _ ↦ (comap_prop_iff _ _ _).trans
+    ((comap_prop_iff _ _ _).trans (comap_prop_iff _ _ _)).symm
 
 /-- The largest substack of `X` whose inverse image lies in `W`. An object belongs if every
 lift to `Y` after any change of base belongs to `W`. -/
@@ -692,9 +693,10 @@ theorem range_twoFiberProduct_fst :
     range (Y := StackInGroupoids.twoFiberProduct f Z.ι) (Stack.twoFiberProduct.fst.{u + 1, u} f Z.ι)
       (StackInGroupoids.twoFiberProduct.isFiberwiseFullyFaithful_fst f Z.ι
         Z.isFiberwiseFullyFaithful_ι) = Z.comap f :=
-  Substack.ext fun _ y ↦ (range_prop_iff _ _ y).trans ⟨fun ⟨w, ⟨e⟩⟩ ↦ (Z.prop _).prop_of_iso
-      (w.iso.symm ≪≫ (f.app _).toFunctor.mapIso e) w.snd.property,
-    fun h ↦ ⟨⟨y, ⟨_, h⟩, Iso.refl _⟩, ⟨Iso.refl _⟩⟩⟩
+  Substack.ext fun _ y ↦ (range_prop_iff _ _ y).trans ⟨fun ⟨w, ⟨e⟩⟩ ↦
+      (comap_prop_iff f Z y).2 <| (Z.prop _).prop_of_iso
+        (w.iso.symm ≪≫ (f.app _).toFunctor.mapIso e) w.snd.property,
+    fun h ↦ ⟨⟨y, ⟨_, (comap_prop_iff f Z y).1 h⟩, Iso.refl _⟩, ⟨Iso.refl _⟩⟩⟩
 
 variable {Z}
 

@@ -122,11 +122,8 @@ namespace ObjectProperty
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {F G : Pseudofunctor B Cat.{v', u'}}
 
--- The body is exposed, like that of Mathlib's `CategoryTheory.ObjectProperty.inverseImage`, so that
--- membership unfolds. The proofs about `TauCeti.AlgebraicGeometry.Substack.comap` use this.
 /-- The *inverse image* of a property `P` of the objects of the values of `G` under a strong
 transformation `η : F ⟶ G`: an object has it if its image under `η` has `P`. -/
-@[expose]
 def inverseImage (P : G.ObjectProperty) (η : StrongTrans F G) : F.ObjectProperty where
   prop X := (P.prop X).inverseImage (η.app X).toFunctor
 
