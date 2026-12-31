@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.PreAdicSpace
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.CyclicQuotient
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.PeriodWindow
 
 import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.IntervalRing
@@ -43,6 +44,16 @@ affinoid subspaces.
 
 ## Main definitions
 
+* `TauCeti.FarguesFontaine.ramifiedSpaXPreAdicSpace`: `X` as a pre-adic space.
+* `TauCeti.FarguesFontaine.ramifiedQuotientPreAdicHom`: the projection `𝒴 ⟶ X`.
+* `TauCeti.FarguesFontaine.isColimitRamifiedQuotientPreAdicCofork`: `X` is the quotient of `𝒴` by
+  Frobenius in the category `𝒱^pre` of pre-adic spaces.
+* `TauCeti.FarguesFontaine.ramifiedQuotientRingSheafedSpaceHom` and
+  `TauCeti.FarguesFontaine.isColimitRamifiedQuotientRingSheafedSpaceCofork`: the projection as a
+  morphism of ringed spaces, forgetting the topology on sections, and its universal property among
+  presheafed spaces of commutative rings. Frobenius of the ringed space `𝒴` is
+  `ramifiedSpaYFrobeniusRingSheafedSpaceIso`, given on points by
+  `coe_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base`.
 * `TauCeti.FarguesFontaine.ramifiedSpaYAdicSpace`, `TauCeti.FarguesFontaine.ramifiedSpaXAdicSpace`:
   `𝒴` and `X = 𝒴 / φ^ℤ` as objects of `(Adic)`.
 * `TauCeti.FarguesFontaine.ramifiedSpaYAdicFrobeniusIso` and
@@ -56,8 +67,11 @@ affinoid subspaces.
 * `TauCeti.FarguesFontaine.isSheafyRing_ratLoc_ramifiedSpaYWindow`: the coordinate ring of a window
   of `𝒴` is a sheafy Huber ring.
 * `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaYPreAdicSpace`: `𝒪_𝒴` is a sheaf.
-* `TauCeti.FarguesFontaine.isAdic_ramifiedSpaYPreAdicSpace`: `𝒴` is an adic space. Hence so is
-  `X = 𝒴 / φ^ℤ`, by `TauCeti.FarguesFontaine.isAdic_ramifiedSpaXPreAdicSpace`.
+* `TauCeti.FarguesFontaine.isAdic_ramifiedSpaYPreAdicSpace` and
+  `TauCeti.FarguesFontaine.isAdic_ramifiedSpaXPreAdicSpace`: `𝒴` and `X = 𝒴 / φ^ℤ` are adic spaces.
+* `TauCeti.FarguesFontaine.isOpenImmersion_ofRestrict_comp_ramifiedQuotientPreAdicHom` and
+  `TauCeti.FarguesFontaine.exists_isWanderingOpen_ramifiedQuotientPreAdicHom_base_eq`: wandering
+  opens of `𝒴` are charts of `X`, and they cover it.
 
 ## References
 
@@ -77,7 +91,8 @@ noncomputable section
 
 namespace TauCeti.FarguesFontaine
 
-open _root_.CategoryTheory _root_.CategoryTheory.Limits IsLocalRing _root_.TopologicalSpace Topology
+open AlgebraicGeometry _root_.CategoryTheory _root_.CategoryTheory.Limits IsLocalRing
+  _root_.TopologicalSpace Topology
 open TauCeti.Huber TauCeti.ValuationSpectrum TauCeti.RamifiedWittVector
 
 universe w v
@@ -139,7 +154,7 @@ private theorem isSheafy_ramifiedSpaYPreAdicSpace_restrict_window {r s : ℚ≥0
 
 include hπ hR in
 /-- **`𝒪_𝒴` is a sheaf**, for every `O`-algebra `R` with `π = 0` and surjective `q`-th power map and
-every `ϖ : R`. The definition of `ramifiedSpaXPreAdicSpace` assumes that `𝒪_𝒴` is a sheaf. -/
+every `ϖ : R`. The construction of the pre-adic space `X` depends on it. -/
 theorem isSheafy_ramifiedSpaYPreAdicSpace :
     PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI) := by
   -- `𝒪_𝒴` is a sheaf on the windows `[2 ^ (-n), 2 ^ n]`, which exhaust `𝒴`
@@ -173,15 +188,135 @@ theorem ramifiedSpaYAdicSpace_obj :
     (ramifiedSpaYAdicSpace P hI hπ hR).obj = ramifiedSpaYPreAdicSpace P hI :=
   (rfl)
 
+/-- The period domain `𝒴` as a ringed space, forgetting the topology on sections. -/
+abbrev ramifiedSpaYRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.obj
+    ⟨ramifiedSpaYPreAdicSpace P hI, isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR⟩
+
 end Sheafy
 
-/-! ### The curve as an adic space
+/-! ### The curve as a pre-adic space
 
 From here on, the `q`-th power map of `R` is bijective, so that Frobenius is an automorphism of
 `𝒴`. -/
 
 variable (hπ : algebraMap O R π = 0)
   (hR : Function.Bijective fun a : R ↦ a ^ Nat.card (ResidueField O))
+
+/-- `𝒪_𝒴` is a sheaf. -/
+local notation "h𝒴" => isSheafy_ramifiedSpaYPreAdicSpace P hI hπ (Function.Bijective.surjective hR)
+
+-- Exposed, as `PreAdicSpace.cyclicQuotient` is, whose API then applies to `X` directly.
+@[expose] public section SpaXPreAdicDef
+
+/-- **The Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` as a pre-adic space**: the presheafed space
+`ramifiedSpaXPresheafedSpace` with the valuation at the orbit of `y` descended from that of `𝒴` at
+`y`. Morphisms out of it are given by `PreAdicSpace.cyclicQuotientDesc`. -/
+abbrev ramifiedSpaXPreAdicSpace : PreAdicSpace.{v} :=
+  PreAdicSpace.cyclicQuotient (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
+    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+
+/-- **The projection `𝒴 ⟶ X`** as a morphism of pre-adic spaces. -/
+abbrev ramifiedQuotientPreAdicHom :
+    ramifiedSpaYPreAdicSpace P hI ⟶ ramifiedSpaXPreAdicSpace P hI hπ hR :=
+  PreAdicSpace.toCyclicQuotient (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
+    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+
+end SpaXPreAdicDef
+
+/-- **The points of the pre-adic space `X` are the Frobenius orbits of `𝒴`.** -/
+theorem ramifiedQuotientPreAdicHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
+    (ramifiedQuotientPreAdicHom P hI hπ hR).base y =
+        (ramifiedQuotientPreAdicHom P hI hπ hR).base z ↔
+      ∃ n : ℤ, (ramifiedFrobeniusHomeomorph hI hπ hR ^ n) z = y :=
+  PreAdicSpace.toCyclicQuotient_base_eq_iff _ h𝒴 _ (ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+
+/-- **The curve `X` is sheafy**, because `𝒴` is. -/
+theorem isSheafy_ramifiedSpaXPreAdicSpace :
+    PreAdicSpace.isSheafy (ramifiedSpaXPreAdicSpace P hI hπ hR) :=
+  PreAdicSpace.isSheafy_cyclicQuotient _ _ _
+
+/-- **The curve `X = 𝒴 / φ^ℤ` is an adic space**, because `𝒴` is. -/
+theorem isAdic_ramifiedSpaXPreAdicSpace :
+    PreAdicSpace.isAdic (ramifiedSpaXPreAdicSpace P hI hπ hR) :=
+  PreAdicSpace.isAdic_cyclicQuotient _ _ _
+    (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid
+
+/-- **The wandering-window charts of `X`.** An open `V` of `𝒴` that is disjoint from its translates
+by the nontrivial powers of Frobenius is a chart of `X`: the inclusion of `V` followed by the
+projection is an open immersion of pre-adic spaces. -/
+theorem isOpenImmersion_ofRestrict_comp_ramifiedQuotientPreAdicHom {V : Opens (ramifiedSpaY π ϖ)}
+    (hV : IsWanderingOpen (ramifiedFrobeniusHomeomorph hI hπ hR) (V : Set (ramifiedSpaY π ϖ))) :
+    PreAdicSpace.IsOpenImmersion ((ramifiedSpaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding ≫
+      ramifiedQuotientPreAdicHom P hI hπ hR) :=
+  PreAdicSpace.isOpenImmersion_ofRestrict_comp_toCyclicQuotient _ h𝒴 _
+    ((ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR).symm ▸ hV)
+
+/-- **The wandering-window charts cover `X`.** -/
+theorem exists_isWanderingOpen_ramifiedQuotientPreAdicHom_base_eq
+    (x : ramifiedSpaXPreAdicSpace P hI hπ hR) :
+    ∃ V : Opens (ramifiedSpaY π ϖ),
+      IsWanderingOpen (ramifiedFrobeniusHomeomorph hI hπ hR) (V : Set (ramifiedSpaY π ϖ)) ∧
+        ∃ y ∈ V, (ramifiedQuotientPreAdicHom P hI hπ hR).base y = x := by
+  rw [← ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR]
+  exact PreAdicSpace.exists_isWanderingOpen_toCyclicQuotient_base_eq _ h𝒴 _ x
+
+/-- **`X = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `𝒱^pre`**: the
+coequalizer of the identity and Frobenius. -/
+def isColimitRamifiedQuotientPreAdicCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (ramifiedSpaYFrobeniusIso P hI hπ hR).hom)
+      (ramifiedQuotientPreAdicHom P hI hπ hR)
+      ((Category.id_comp _).trans (PreAdicSpace.comp_toCyclicQuotient _ _ _).symm)) :=
+  PreAdicSpace.isColimitCyclicQuotientCofork
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
+    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+
+/-! ### The underlying ringed spaces -/
+
+/-- The curve `X` as a ringed space, forgetting the topology on sections. -/
+abbrev ramifiedSpaXRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.obj
+    ⟨ramifiedSpaXPreAdicSpace P hI hπ hR, isSheafy_ramifiedSpaXPreAdicSpace P hI hπ hR⟩
+
+/-- The projection `q : 𝒴 ⟶ X` as a morphism of ringed spaces. -/
+abbrev ramifiedQuotientRingSheafedSpaceHom :
+    ramifiedSpaYRingSheafedSpace P hI hπ hR.surjective ⟶ ramifiedSpaXRingSheafedSpace P hI hπ hR :=
+  PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
+    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
+
+/-- On points, the projection of ringed spaces to `X` is that of presheafed spaces, whose fibres are
+the Frobenius orbits by `ramifiedQuotientPresheafedHom_base_eq_iff`. -/
+theorem ramifiedQuotientRingSheafedSpaceHom_hom_base :
+    (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR).hom.base =
+      (ramifiedQuotientPresheafedHom P hI hπ hR).base :=
+  PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_hom_base _ h𝒴 _
+
+/-- Frobenius of `𝒴`, as an automorphism of ringed spaces. The lemmas on
+`PreAdicSpace.ringSheafedSpaceIso` apply to it. -/
+abbrev ramifiedSpaYFrobeniusRingSheafedSpaceIso :
+    ramifiedSpaYRingSheafedSpace P hI hπ hR.surjective ≅
+      ramifiedSpaYRingSheafedSpace P hI hπ hR.surjective :=
+  PreAdicSpace.ringSheafedSpaceIso (ramifiedSpaYFrobeniusIso P hI hπ hR).hom h𝒴
+
+/-- On points, Frobenius of the ringed space `𝒴` is the homeomorphism
+`ramifiedFrobeniusHomeomorph`. -/
+theorem coe_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base :
+    ⇑(ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR).hom.hom.base =
+      ramifiedFrobeniusHomeomorph hI hπ hR := by
+  rw [PreAdicSpace.ringSheafedSpaceIso_hom_hom_base]
+  exact ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR
+
+/-- After forgetting the topology on sections, the projection `q : 𝒴 ⟶ X` is the coequalizer of the
+identity and Frobenius in presheafed spaces of commutative rings. -/
+def isColimitRamifiedQuotientRingSheafedSpaceCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _)
+      (g := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR).hom.hom)
+      (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR).hom
+      (PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_condition _ h𝒴 _)) :=
+  PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork _ h𝒴 _
+
+/-! ### The curve as an adic space -/
 
 /-- The adic space `𝒴`. -/
 local notation "𝒴ₐ" => ramifiedSpaYAdicSpace P hI hπ (Function.Bijective.surjective hR)
@@ -191,16 +326,12 @@ local notation "𝒴ₐ" => ramifiedSpaYAdicSpace P hI hπ (Function.Bijective.s
 Its projection from `𝒴` is `ramifiedQuotientAdicHom`. -/
 @[expose]
 def ramifiedSpaXAdicSpace : AdicSpace.{v} :=
-  ⟨ramifiedSpaXPreAdicSpace P hI hπ hR
-      (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR.surjective),
-    isAdic_ramifiedSpaXPreAdicSpace P hI hπ hR _⟩
+  ⟨ramifiedSpaXPreAdicSpace P hI hπ hR, isAdic_ramifiedSpaXPreAdicSpace P hI hπ hR⟩
 
 /-- The pre-adic space underlying the adic space `X` is `ramifiedSpaXPreAdicSpace`. -/
 @[simp]
 theorem ramifiedSpaXAdicSpace_obj :
-    (ramifiedSpaXAdicSpace P hI hπ hR).obj =
-      ramifiedSpaXPreAdicSpace P hI hπ hR
-        (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR.surjective) :=
+    (ramifiedSpaXAdicSpace P hI hπ hR).obj = ramifiedSpaXPreAdicSpace P hI hπ hR :=
   (rfl)
 
 /-! ### The quotient in `(Adic)` -/
@@ -227,16 +358,13 @@ theorem ramifiedSpaYAdicFrobeniusIso_inv_hom :
 /-- **The projection `𝒴 ⟶ X` as a morphism of adic spaces**: the morphism
 `ramifiedQuotientPreAdicHom` of pre-adic spaces, read in the full subcategory `(Adic)`. -/
 def ramifiedQuotientAdicHom : 𝒴ₐ ⟶ ramifiedSpaXAdicSpace P hI hπ hR :=
-  ObjectProperty.homMk (ramifiedQuotientPreAdicHom P hI hπ hR
-    (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR.surjective))
+  ObjectProperty.homMk (ramifiedQuotientPreAdicHom P hI hπ hR)
 
 /-- The morphism of pre-adic spaces underlying the projection of adic spaces is
 `ramifiedQuotientPreAdicHom`. -/
 @[simp]
 theorem ramifiedQuotientAdicHom_hom :
-    (ramifiedQuotientAdicHom P hI hπ hR).hom =
-      ramifiedQuotientPreAdicHom P hI hπ hR
-        (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR.surjective) :=
+    (ramifiedQuotientAdicHom P hI hπ hR).hom = ramifiedQuotientPreAdicHom P hI hπ hR :=
   (rfl)
 
 /-- **The projection `𝒴 ⟶ X` is Frobenius-invariant** as a morphism of adic spaces. -/
@@ -245,8 +373,7 @@ theorem ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom :
     (ramifiedSpaYAdicFrobeniusIso P hI hπ hR).hom ≫ ramifiedQuotientAdicHom P hI hπ hR =
       ramifiedQuotientAdicHom P hI hπ hR :=
   ObjectProperty.hom_ext _ (PreAdicSpace.comp_toCyclicQuotient
-    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR)
-    (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR.surjective)
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h𝒴
     (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR))
 
 /-- **`X = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `(Adic)`**: the adic space `X` is the
@@ -259,7 +386,6 @@ def isColimitRamifiedQuotientAdicCofork :
         (ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom P hI hπ hR).symm)) :=
   -- the inclusion of `(Adic)` into `𝒱^pre` is fully faithful, so it reflects colimits
   isColimitOfIsColimitCoforkMap (ObjectProperty.ι _) _
-    (isColimitRamifiedQuotientPreAdicCofork P hI hπ hR
-      (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR.surjective))
+    (isColimitRamifiedQuotientPreAdicCofork P hI hπ hR)
 
 end TauCeti.FarguesFontaine
