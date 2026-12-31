@@ -33,7 +33,8 @@ variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [
 
 /-- **Syzygies.** A left resolution of a finite projective comodule `V` by finite projective
 comodules `K.X n` splits into linearly split exact sequences `Z 0 → K.X 0 → V` and
-`Z (n + 1) → K.X (n + 1) → Z n`, where the `Z n` are finite projective comodules. -/
+`Z (n + 1) → K.X (n + 1) → Z n`, where the `Z n` are finite projective comodules. The composite
+`K.X (n + 1) → Z n → K.X n` is the differential of `K`. -/
 theorem IsLeftResolution.exists_syzygies {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
     {V : FGComoduleCat.{u, v, w} R C} {ε : K.X 0 ⟶ V} (h : IsLeftResolution ε)
     (hK : ∀ n, isProjective R C (K.X n)) (hV : isProjective R C V) :

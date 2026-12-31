@@ -159,9 +159,9 @@ instance isMonoidal_corestrictCompIsoOfEq_hom (f : C →ₐc[R] D) (g : D →ₐ
     {k : C →ₐc[R] E} (h : g.comp f = k) :
     NatTrans.IsMonoidal (f.corestrictCompIsoOfEq g h).hom := by
   subst h
-  have h : (f.corestrictCompIsoOfEq g rfl).hom = (f.corestrictCompIso g).hom :=
-    NatTrans.ext <| funext fun V ↦ hom_ext_toLinearMap <| by
-      rw [corestrictCompIsoOfEq_hom_app_toLinearMap, corestrictCompIso_hom_app_toLinearMap]
+  -- Both comparisons are those of the underlying homomorphisms of coalgebras, by definition.
+  have h : f.corestrictCompIsoOfEq g rfl = f.corestrictCompIso g :=
+    f.toCoalgHom.corestrictCompIsoOfEq_rfl g.toCoalgHom
   rw [h]
   infer_instance
 

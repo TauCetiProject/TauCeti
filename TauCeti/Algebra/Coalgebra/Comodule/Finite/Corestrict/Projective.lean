@@ -31,10 +31,10 @@ projective modules in the definition of excursion data.
   functor.
 * `CoalgHom.corestrictProjectiveCompIso`: corestriction along a composite is successive
   corestriction.
-* `TauCeti.FGComoduleCat.corestrictProjectiveBialgHomId`, `BialgHom.corestrictProjectiveCompIso`:
-  the same comparisons for homomorphisms of bialgebras.
-* `BialgHom.corestrictProjectiveCompIsoOfEq`: if `g.comp f = k`, then corestriction along `k` is
+* `CoalgHom.corestrictProjectiveCompIsoOfEq`: if `g.comp f = k`, then corestriction along `k` is
   successive corestriction along `f` and `g`.
+* `TauCeti.FGComoduleCat.corestrictProjectiveBialgHomId`, `BialgHom.corestrictProjectiveCompIso`,
+  `BialgHom.corestrictProjectiveCompIsoOfEq`: the same comparisons for homomorphisms of bialgebras.
 
 ## Main results
 
@@ -137,6 +137,39 @@ theorem corestrictProjectiveCompIso_inv_app_hom (f : C →ₗc[R] D) (g : D →�
     (V : (isProjective.{u, v, z} R C).FullSubcategory) :
     ((f.corestrictProjectiveCompIso g).inv.app V).hom = (f.corestrictCompIso g).inv.app V.obj :=
   (rfl)
+
+/-- If `g.comp f = k`, then corestriction of finite projective comodules along `k` is successive
+corestriction along `f` and `g`. -/
+def corestrictProjectiveCompIsoOfEq (f : C →ₗc[R] D) (g : D →ₗc[R] E) {k : C →ₗc[R] E}
+    (h : g.comp f = k) :
+    corestrictProjective.{u, v, x, z} k ≅ corestrictProjective f ⋙ corestrictProjective g :=
+  ((isProjective R E).fullyFaithfulι.whiskeringRight _).preimageIso
+    (Functor.isoWhiskerLeft (isProjective R C).ι (f.corestrictCompIsoOfEq g h))
+
+/-- On underlying comodules, `corestrictProjectiveCompIsoOfEq` is `corestrictCompIsoOfEq`. -/
+@[simp]
+theorem corestrictProjectiveCompIsoOfEq_hom_app_hom (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    {k : C →ₗc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, z} R C).FullSubcategory) :
+    ((f.corestrictProjectiveCompIsoOfEq g h).hom.app V).hom =
+      (f.corestrictCompIsoOfEq g h).hom.app V.obj :=
+  (rfl)
+
+/-- On underlying comodules, the inverse of `corestrictProjectiveCompIsoOfEq` is the inverse of
+`corestrictCompIsoOfEq`. -/
+@[simp]
+theorem corestrictProjectiveCompIsoOfEq_inv_app_hom (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    {k : C →ₗc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, z} R C).FullSubcategory) :
+    ((f.corestrictProjectiveCompIsoOfEq g h).inv.app V).hom =
+      (f.corestrictCompIsoOfEq g h).inv.app V.obj :=
+  (rfl)
+
+/-- For the composite itself, `corestrictProjectiveCompIsoOfEq` is `corestrictProjectiveCompIso`. -/
+@[simp]
+theorem corestrictProjectiveCompIsoOfEq_rfl (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
+    f.corestrictProjectiveCompIsoOfEq g rfl = corestrictProjectiveCompIso.{u, v, w, x, z} f g :=
+  Iso.ext <| NatTrans.ext <| funext fun V ↦ ObjectProperty.hom_ext _ <| by
+    rw [corestrictProjectiveCompIsoOfEq_hom_app_hom, corestrictCompIsoOfEq_rfl,
+      corestrictProjectiveCompIso_hom_app_hom]
 
 /-- Associativity coherence: the two isomorphisms from three successive corestrictions to
 corestriction along the triple composite agree. -/
@@ -293,8 +326,7 @@ def corestrictProjectiveCompIsoOfEq (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k
     (h : g.comp f = k) :
     corestrictProjective.{u, v, x, u} k.toCoalgHom ≅
       corestrictProjective f.toCoalgHom ⋙ corestrictProjective g.toCoalgHom :=
-  ((isProjective R E).fullyFaithfulι.whiskeringRight _).preimageIso
-    (Functor.isoWhiskerLeft (isProjective R C).ι (f.corestrictCompIsoOfEq g h))
+  f.toCoalgHom.corestrictProjectiveCompIsoOfEq g.toCoalgHom (congrArg BialgHom.toCoalgHom h)
 
 /-- On underlying comodules, `corestrictProjectiveCompIsoOfEq` is `corestrictCompIsoOfEq`. -/
 @[simp]
@@ -302,7 +334,9 @@ theorem corestrictProjectiveCompIsoOfEq_hom_app_hom (f : C →ₐc[R] D) (g : D 
     {k : C →ₐc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, u} R C).FullSubcategory) :
     ((f.corestrictProjectiveCompIsoOfEq g h).hom.app V).hom =
       (f.corestrictCompIsoOfEq g h).hom.app V.obj :=
-  (rfl)
+  hom_ext_toLinearMap <| by
+    rw [corestrictCompIsoOfEq_hom_app_toLinearMap]
+    exact f.toCoalgHom.corestrictCompIsoOfEq_hom_app_toLinearMap g.toCoalgHom _ V.obj
 
 /-- On underlying comodules, the inverse of `corestrictProjectiveCompIsoOfEq` is the inverse of
 `corestrictCompIsoOfEq`. -/
@@ -311,17 +345,18 @@ theorem corestrictProjectiveCompIsoOfEq_inv_app_hom (f : C →ₐc[R] D) (g : D 
     {k : C →ₐc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, u} R C).FullSubcategory) :
     ((f.corestrictProjectiveCompIsoOfEq g h).inv.app V).hom =
       (f.corestrictCompIsoOfEq g h).inv.app V.obj :=
-  (rfl)
+  hom_ext_toLinearMap <| by
+    rw [corestrictCompIsoOfEq_inv_app_toLinearMap]
+    exact f.toCoalgHom.corestrictCompIsoOfEq_inv_app_toLinearMap g.toCoalgHom _ V.obj
 
 /-- The comparison `corestrictProjectiveCompIsoOfEq` is monoidal. -/
 instance isMonoidal_corestrictProjectiveCompIsoOfEq_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     {k : C →ₐc[R] E} (h : g.comp f = k) :
     NatTrans.IsMonoidal (f.corestrictProjectiveCompIsoOfEq g h).hom := by
   subst h
-  have h : (f.corestrictProjectiveCompIsoOfEq g rfl).hom = (f.corestrictProjectiveCompIso g).hom :=
-    NatTrans.ext <| funext fun V ↦ ObjectProperty.hom_ext _ <| hom_ext_toLinearMap <| by
-      rw [corestrictProjectiveCompIsoOfEq_hom_app_hom, corestrictProjectiveCompIso_hom_app_hom,
-        corestrictCompIsoOfEq_hom_app_toLinearMap, corestrictCompIso_hom_app_toLinearMap]
+  -- Both comparisons are those of the underlying homomorphisms of coalgebras, by definition.
+  have h : f.corestrictProjectiveCompIsoOfEq g rfl = f.corestrictProjectiveCompIso g :=
+    f.toCoalgHom.corestrictProjectiveCompIsoOfEq_rfl g.toCoalgHom
   rw [h]
   infer_instance
 

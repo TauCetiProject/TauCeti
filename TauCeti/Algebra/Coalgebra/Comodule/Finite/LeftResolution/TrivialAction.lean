@@ -89,11 +89,13 @@ theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution (hF : IsEquivarian
     (fun j hj ↦ hK j (Nat.lt_succ_iff.mp hj)) hfin
     (hconv ⟨Z n, hZ n⟩ (p n) (i n) (h₁ n).surjective hi (hpi n))
 
-/-- **Left resolutions with bounded values.** Let `S` act trivially on the values of `F` on all
-terms of `K`. In `trivialOnSet_of_isLeftResolution`, the condition on morphisms holds for some `n`
-if, for a t-structure and some integers `a` and `b`, the values of `F` on the syzygies of `K` are in
-degrees at most `a`, and there are no nonzero morphisms from `F V` to objects in degrees at most
-`b`. -/
+/-- **Left resolutions with bounded values.** Let `F` be equivariantly exact, and let `K` be a left
+resolution of a finite projective comodule `V` by finite projective comodules, such that `S` acts
+trivially on `F (K.X j)` for all `j`. Suppose that each element of `S` acts on `F V` with a finite
+order dividing an integer which is invertible in the endomorphisms. Suppose also that, for a
+t-structure and some integers `a` and `b`, the values of `F` on the syzygies of `K` are in degrees
+at most `a`, and there are no nonzero morphisms from `F V` to objects in degrees at most `b`. Then
+`S` acts trivially on `F V`. -/
 theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution_of_isLE (hF : IsEquivariantlyExact F)
     {V : (isProjective.{u, v, w} R D).FullSubcategory}
     {K : ChainComplex (FGComoduleCat.{u, v, w} R D) ℕ} {ε : K.X 0 ⟶ V.obj}

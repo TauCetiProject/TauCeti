@@ -128,25 +128,27 @@ def corestrictCompIsoOfEq (f : C →ₗc[R] D) (g : D →ₗc[R] E) {k : C →�
     corestrict.{u, v, y, x} k ≅ corestrict f ⋙ corestrict g :=
   corestrictCongr h.symm ≪≫ f.corestrictCompIso g
 
+/-- For the composite itself, `corestrictCompIsoOfEq` is `corestrictCompIso`. -/
+@[simp]
+theorem corestrictCompIsoOfEq_rfl (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
+    f.corestrictCompIsoOfEq g rfl = corestrictCompIso.{u, v, w, x} f g := by
+  rw [corestrictCompIsoOfEq, corestrictCongr, eqToIso_refl, Iso.refl_trans]
+
 /-- The components of `corestrictCompIsoOfEq` are the identity linear map. -/
 @[simp]
 theorem corestrictCompIsoOfEq_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
     {k : C →ₗc[R] E} (h : g.comp f = k) (V : FGComoduleCat.{u, v, x} R C) :
     ((f.corestrictCompIsoOfEq g h).hom.app V).hom.toLinearMap = LinearMap.id := by
-  simp only [corestrictCompIsoOfEq, Iso.trans_hom, NatTrans.comp_app, toLinearMap_comp,
-    corestrictCompIso_hom_app_toLinearMap, corestrictCongr_hom_app_toLinearMap]
-  -- The carriers of the corestrictions agree only by unfolding, so `id_comp` is given as a term.
-  exact LinearMap.id_comp _
+  subst h
+  rw [corestrictCompIsoOfEq_rfl, corestrictCompIso_hom_app_toLinearMap]
 
 /-- The components of the inverse of `corestrictCompIsoOfEq` are the identity linear map. -/
 @[simp]
 theorem corestrictCompIsoOfEq_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
     {k : C →ₗc[R] E} (h : g.comp f = k) (V : FGComoduleCat.{u, v, x} R C) :
     ((f.corestrictCompIsoOfEq g h).inv.app V).hom.toLinearMap = LinearMap.id := by
-  simp only [corestrictCompIsoOfEq, Iso.trans_inv, NatTrans.comp_app, toLinearMap_comp,
-    corestrictCompIso_inv_app_toLinearMap, corestrictCongr_inv_app_toLinearMap]
-  -- The carriers of the corestrictions agree only by unfolding, so `id_comp` is given as a term.
-  exact LinearMap.id_comp _
+  subst h
+  rw [corestrictCompIsoOfEq_rfl, corestrictCompIso_inv_app_toLinearMap]
 
 /-- Associativity coherence: the two isomorphisms from three successive corestrictions to
 corestriction along the triple composite agree. -/
