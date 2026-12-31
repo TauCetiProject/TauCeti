@@ -45,26 +45,29 @@ which reduce to `1` over the residue field of `R` when `r ≥ 1`.
 
 ## Main definitions
 
-* `TauCeti.besselCoeff K r j`: the coefficient `(-2)^{rj} / (j!)^r` of `F`.
-* `TauCeti.orthogonalBesselCoeff K r j`: the coefficient `2^{rj} (2j - 1)‼ / (j!)^r` of `G`.
+* `TauCeti.dworkBesselCoeffTwo K r j`: the coefficient `(-2)^{rj} / (j!)^r` of `F`.
+* `TauCeti.dworkOrthogonalBesselCoeffTwo K r j`: the coefficient `2^{rj} (2j - 1)‼ / (j!)^r` of `G`.
 
 ## Main statements
 
-* `TauCeti.besselCoeff_succ` and `TauCeti.orthogonalBesselCoeff_succ`: the recurrences
-  relating consecutive coefficients; `TauCeti.besselCoeff_ne_zero` and
-  `TauCeti.orthogonalBesselCoeff_ne_zero`: the coefficients are nonzero in characteristic zero.
-* `TauCeti.map_besselCoeff` and `TauCeti.map_orthogonalBesselCoeff`: ring homomorphisms preserve
-  the coefficients.
-* `TauCeti.exists_map_eq_dworkBlock_besselCoeff_and_map_residue_eq_one` and
-  `TauCeti.exists_map_eq_dworkBlock_orthogonalBesselCoeff_and_map_residue_eq_one`: the first
+* `TauCeti.dworkBesselCoeffTwo_succ` and `TauCeti.dworkOrthogonalBesselCoeffTwo_succ`: the
+  recurrences relating consecutive coefficients; `TauCeti.dworkBesselCoeffTwo_ne_zero` and
+  `TauCeti.dworkOrthogonalBesselCoeffTwo_ne_zero`: the coefficients are nonzero in characteristic
+  zero.
+* `TauCeti.map_dworkBesselCoeffTwo` and `TauCeti.map_dworkOrthogonalBesselCoeffTwo`: ring
+  homomorphisms preserve the coefficients.
+* `TauCeti.exists_map_eq_dworkBlock_dworkBesselCoeffTwo_and_map_residue_eq_one` and
+  `TauCeti.exists_map_eq_dworkBlock_dworkOrthogonalBesselCoeffTwo_and_map_residue_eq_one`: the first
   truncations of `F` and `G` have coefficients in `R` and reduce to `1` over its residue field.
-* `TauCeti.exists_besselCoeff_div_besselCoeff_eq` and
-  `TauCeti.exists_besselCoeff_div_besselCoeff_sub_eq`: the Dwork conditions for `F`, and the
-  analogous statements for the ratios `G / G`, `F / G` and `G / F`.
-* `TauCeti.besselCoeff_signed_dwork_congruence`: the signed `2`-adic Dwork congruence for `F`.
-* `TauCeti.orthogonalBesselCoeff_dwork_congruence`: Dwork's congruence for `G` when `r` is odd.
-* `TauCeti.besselCoeff_orthogonalBesselCoeff_signed_dwork_congruence`: the signed congruence for the
-  alternating datum `F, G, F, G, …`.
+* `TauCeti.exists_dworkBesselCoeffTwo_div_dworkBesselCoeffTwo_eq` and
+  `TauCeti.exists_dworkBesselCoeffTwo_div_dworkBesselCoeffTwo_sub_eq`: the Dwork conditions for `F`,
+  and the analogous statements for the ratios `G / G`, `F / G` and `G / F`.
+* `TauCeti.dworkBesselCoeffTwo_signed_dwork_congruence`: the signed `2`-adic Dwork congruence for
+  `F`.
+* `TauCeti.dworkOrthogonalBesselCoeffTwo_dwork_congruence`: Dwork's congruence for `G` when `r` is
+  odd.
+* `TauCeti.dworkBesselCoeffTwo_dworkOrthogonalBesselCoeffTwo_signed_dwork_congruence`: the signed
+  congruence for the alternating datum `F, G, F, G, …`.
 
 ## Implementation notes
 
@@ -95,62 +98,64 @@ variable (K : Type*) [DivisionRing K]
 
 /-- The coefficient `(-2)^{rj} / (j!)^r` of `X^j` in the Bessel solution series
 `F(X) = ∑_j (-2)^{rj} X^j / (j!)^r` at `p = 2`. -/
-noncomputable def besselCoeff (r j : ℕ) : K :=
+noncomputable def dworkBesselCoeffTwo (r j : ℕ) : K :=
   (-2) ^ (r * j) / (j ! : K) ^ r
 
 /-- The coefficient `2^{rj} (2j - 1)‼ / (j!)^r` of `X^j` in the odd orthogonal Bessel solution
 series `G(X) = ∑_j 2^{rj} (2j - 1)‼ X^j / (j!)^r` at `p = 2`, with `(-1)‼ = 1`. -/
-noncomputable def orthogonalBesselCoeff (r j : ℕ) : K :=
+noncomputable def dworkOrthogonalBesselCoeffTwo (r j : ℕ) : K :=
   2 ^ (r * j) * ((2 * j - 1)‼ : K) / (j ! : K) ^ r
 
-theorem besselCoeff_def (r j : ℕ) : besselCoeff K r j = (-2) ^ (r * j) / (j ! : K) ^ r := (rfl)
+theorem dworkBesselCoeffTwo_def (r j : ℕ) :
+    dworkBesselCoeffTwo K r j = (-2) ^ (r * j) / (j ! : K) ^ r := (rfl)
 
-theorem orthogonalBesselCoeff_def (r j : ℕ) :
-    orthogonalBesselCoeff K r j = 2 ^ (r * j) * ((2 * j - 1)‼ : K) / (j ! : K) ^ r := (rfl)
-
-@[simp]
-theorem besselCoeff_zero (r : ℕ) : besselCoeff K r 0 = 1 := by
-  simp [besselCoeff_def]
+theorem dworkOrthogonalBesselCoeffTwo_def (r j : ℕ) :
+    dworkOrthogonalBesselCoeffTwo K r j = 2 ^ (r * j) * ((2 * j - 1)‼ : K) / (j ! : K) ^ r := (rfl)
 
 @[simp]
-theorem besselCoeff_one (r : ℕ) : besselCoeff K r 1 = (-2) ^ r := by
-  simp [besselCoeff_def]
+theorem dworkBesselCoeffTwo_zero (r : ℕ) : dworkBesselCoeffTwo K r 0 = 1 := by
+  simp [dworkBesselCoeffTwo_def]
 
 @[simp]
-theorem orthogonalBesselCoeff_zero (r : ℕ) : orthogonalBesselCoeff K r 0 = 1 := by
-  simp [orthogonalBesselCoeff_def]
+theorem dworkBesselCoeffTwo_one (r : ℕ) : dworkBesselCoeffTwo K r 1 = (-2) ^ r := by
+  simp [dworkBesselCoeffTwo_def]
 
 @[simp]
-theorem orthogonalBesselCoeff_one (r : ℕ) : orthogonalBesselCoeff K r 1 = 2 ^ r := by
-  simp [orthogonalBesselCoeff_def]
+theorem dworkOrthogonalBesselCoeffTwo_zero (r : ℕ) : dworkOrthogonalBesselCoeffTwo K r 0 = 1 := by
+  simp [dworkOrthogonalBesselCoeffTwo_def]
+
+@[simp]
+theorem dworkOrthogonalBesselCoeffTwo_one (r : ℕ) :
+    dworkOrthogonalBesselCoeffTwo K r 1 = 2 ^ r := by
+  simp [dworkOrthogonalBesselCoeffTwo_def]
 
 variable {K} in
 /-- The coefficients of the Bessel solution series `F` are preserved by ring homomorphisms. -/
 @[simp]
-theorem map_besselCoeff {L : Type*} [DivisionRing L] (f : K →+* L) (r j : ℕ) :
-    f (besselCoeff K r j) = besselCoeff L r j := by
-  simp [besselCoeff_def, map_ofNat f 2]
+theorem map_dworkBesselCoeffTwo {L : Type*} [DivisionRing L] (f : K →+* L) (r j : ℕ) :
+    f (dworkBesselCoeffTwo K r j) = dworkBesselCoeffTwo L r j := by
+  simp [dworkBesselCoeffTwo_def, map_ofNat f 2]
 
 variable {K} in
 /-- The coefficients of the odd orthogonal Bessel solution series `G` are preserved by ring
 homomorphisms. -/
 @[simp]
-theorem map_orthogonalBesselCoeff {L : Type*} [DivisionRing L] (f : K →+* L) (r j : ℕ) :
-    f (orthogonalBesselCoeff K r j) = orthogonalBesselCoeff L r j := by
-  simp [orthogonalBesselCoeff_def, map_ofNat f 2]
+theorem map_dworkOrthogonalBesselCoeffTwo {L : Type*} [DivisionRing L] (f : K →+* L) (r j : ℕ) :
+    f (dworkOrthogonalBesselCoeffTwo K r j) = dworkOrthogonalBesselCoeffTwo L r j := by
+  simp [dworkOrthogonalBesselCoeffTwo_def, map_ofNat f 2]
 
 /-- The first truncation `F₁ = F_{0,1}` of the Bessel solution series is
 `1 + (-2)^r X`. -/
-theorem dworkBlock_besselCoeff_zero_one (r : ℕ) :
-    dworkBlock 2 (besselCoeff K r) 0 1 = 1 + C ((-2) ^ r) * X := by
+theorem dworkBlock_dworkBesselCoeffTwo_zero_one (r : ℕ) :
+    dworkBlock 2 (dworkBesselCoeffTwo K r) 0 1 = 1 + C ((-2) ^ r) * X := by
   ext j
   rw [coeff_dworkBlock, map_add, coeff_one, coeff_C_mul, coeff_X]
   rcases j with _ | _ | j <;> simp
 
 /-- The first truncation `G₁ = G_{0,1}` of the odd orthogonal Bessel solution series is
 `1 + 2^r X`. -/
-theorem dworkBlock_orthogonalBesselCoeff_zero_one (r : ℕ) :
-    dworkBlock 2 (orthogonalBesselCoeff K r) 0 1 = 1 + C (2 ^ r) * X := by
+theorem dworkBlock_dworkOrthogonalBesselCoeffTwo_zero_one (r : ℕ) :
+    dworkBlock 2 (dworkOrthogonalBesselCoeffTwo K r) 0 1 = 1 + C (2 ^ r) * X := by
   ext j
   rw [coeff_dworkBlock, map_add, coeff_one, coeff_C_mul, coeff_X]
   rcases j with _ | _ | j <;> simp
@@ -158,42 +163,43 @@ theorem dworkBlock_orthogonalBesselCoeff_zero_one (r : ℕ) :
 /-- If `2` lies in the maximal ideal of a local ring `R` and `r ≥ 1`, then the first truncation
 `F₁` of the Bessel solution series has coefficients in `R` and reduces to `1` over the residue
 field. -/
-theorem exists_map_eq_dworkBlock_besselCoeff_and_map_residue_eq_one {R : Type*} [CommRing R]
+theorem exists_map_eq_dworkBlock_dworkBesselCoeffTwo_and_map_residue_eq_one {R : Type*} [CommRing R]
     [IsLocalRing R] [Algebra R K] (h2 : ¬IsUnit (2 : R)) {r : ℕ} (hr : r ≠ 0) :
-    ∃ P : R⟦X⟧, PowerSeries.map (algebraMap R K) P = dworkBlock 2 (besselCoeff K r) 0 1 ∧
+    ∃ P : R⟦X⟧, PowerSeries.map (algebraMap R K) P = dworkBlock 2 (dworkBesselCoeffTwo K r) 0 1 ∧
       PowerSeries.map (IsLocalRing.residue R) P = 1 := by
   have h : IsLocalRing.residue R 2 = 0 := (IsLocalRing.residue_eq_zero_iff 2).2 h2
   refine ⟨1 + C ((-2) ^ r) * X, ?_, ?_⟩
-  · simp [dworkBlock_besselCoeff_zero_one, map_ofNat (algebraMap R K) 2]
+  · simp [dworkBlock_dworkBesselCoeffTwo_zero_one, map_ofNat (algebraMap R K) 2]
   · rw [map_add, map_mul, map_C, map_pow, map_neg, h, neg_zero, zero_pow hr]
     simp
 
 /-- If `2` lies in the maximal ideal of a local ring `R` and `r ≥ 1`, then the first truncation
 `G₁` of the odd orthogonal Bessel solution series has coefficients in `R` and reduces to `1` over
 the residue field. -/
-theorem exists_map_eq_dworkBlock_orthogonalBesselCoeff_and_map_residue_eq_one {R : Type*}
+theorem exists_map_eq_dworkBlock_dworkOrthogonalBesselCoeffTwo_and_map_residue_eq_one {R : Type*}
     [CommRing R] [IsLocalRing R] [Algebra R K] (h2 : ¬IsUnit (2 : R)) {r : ℕ} (hr : r ≠ 0) :
     ∃ P : R⟦X⟧,
-      PowerSeries.map (algebraMap R K) P = dworkBlock 2 (orthogonalBesselCoeff K r) 0 1 ∧
+      PowerSeries.map (algebraMap R K) P = dworkBlock 2 (dworkOrthogonalBesselCoeffTwo K r) 0 1 ∧
         PowerSeries.map (IsLocalRing.residue R) P = 1 := by
   have h : IsLocalRing.residue R 2 = 0 := (IsLocalRing.residue_eq_zero_iff 2).2 h2
   refine ⟨1 + C (2 ^ r) * X, ?_, ?_⟩
-  · simp [dworkBlock_orthogonalBesselCoeff_zero_one, map_ofNat (algebraMap R K) 2]
+  · simp [dworkBlock_dworkOrthogonalBesselCoeffTwo_zero_one, map_ofNat (algebraMap R K) 2]
   · rw [map_add, map_mul, map_C, map_pow, h, zero_pow hr]
     simp
 
 variable [CharZero K]
 
 /-- In characteristic zero every coefficient of the Bessel solution series `F` is nonzero. -/
-theorem besselCoeff_ne_zero (r j : ℕ) : besselCoeff K r j ≠ 0 := by
-  rw [besselCoeff_def]
+theorem dworkBesselCoeffTwo_ne_zero (r j : ℕ) : dworkBesselCoeffTwo K r j ≠ 0 := by
+  rw [dworkBesselCoeffTwo_def]
   exact div_ne_zero (pow_ne_zero _ (neg_ne_zero.2 two_ne_zero))
     (pow_ne_zero _ (Nat.cast_ne_zero.2 j.factorial_ne_zero))
 
 /-- In characteristic zero every coefficient of the odd orthogonal Bessel solution series `G` is
 nonzero. -/
-theorem orthogonalBesselCoeff_ne_zero (r j : ℕ) : orthogonalBesselCoeff K r j ≠ 0 := by
-  rw [orthogonalBesselCoeff_def]
+theorem dworkOrthogonalBesselCoeffTwo_ne_zero (r j : ℕ) :
+    dworkOrthogonalBesselCoeffTwo K r j ≠ 0 := by
+  rw [dworkOrthogonalBesselCoeffTwo_def]
   exact div_ne_zero (mul_ne_zero (pow_ne_zero _ two_ne_zero)
     (Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'))
     (pow_ne_zero _ (Nat.cast_ne_zero.2 j.factorial_ne_zero))
@@ -206,18 +212,18 @@ variable (K : Type*) [Field K]
 
 /-- The recurrence `F(j + 1) = (-2)^r / (j + 1)^r · F(j)` for the coefficients of the Bessel
 solution series. -/
-theorem besselCoeff_succ (r j : ℕ) :
-    besselCoeff K r (j + 1) = (-2) ^ r / ((j + 1 : K)) ^ r * besselCoeff K r j := by
-  rw [besselCoeff_def, besselCoeff_def, Nat.factorial_succ]
+theorem dworkBesselCoeffTwo_succ (r j : ℕ) :
+    dworkBesselCoeffTwo K r (j + 1) = (-2) ^ r / ((j + 1 : K)) ^ r * dworkBesselCoeffTwo K r j := by
+  rw [dworkBesselCoeffTwo_def, dworkBesselCoeffTwo_def, Nat.factorial_succ]
   push_cast [mul_pow]
   ring
 
 /-- The recurrence `G(j + 1) = 2^r (2j + 1) / (j + 1)^r · G(j)` for the coefficients of the odd
 orthogonal Bessel solution series. -/
-theorem orthogonalBesselCoeff_succ (r j : ℕ) :
-    orthogonalBesselCoeff K r (j + 1) =
-      2 ^ r * (2 * j + 1) / ((j + 1 : K)) ^ r * orthogonalBesselCoeff K r j := by
-  rw [orthogonalBesselCoeff_def, orthogonalBesselCoeff_def, Nat.factorial_succ,
+theorem dworkOrthogonalBesselCoeffTwo_succ (r j : ℕ) :
+    dworkOrthogonalBesselCoeffTwo K r (j + 1) =
+      2 ^ r * (2 * j + 1) / ((j + 1 : K)) ^ r * dworkOrthogonalBesselCoeffTwo K r j := by
+  rw [dworkOrthogonalBesselCoeffTwo_def, dworkOrthogonalBesselCoeffTwo_def, Nat.factorial_succ,
     show 2 * (j + 1) - 1 = 2 * j + 1 by omega, Nat.doubleFactorial_add_one]
   push_cast [mul_pow]
   ring
@@ -235,17 +241,18 @@ instances. -/
 private noncomputable def coeffGen (K : Type*) [Field K] (σ : ℤˣ) (e r j : ℕ) : K :=
   ((σ : ℤ) : K) ^ j * 2 ^ (r * j) * ((2 * j - 1)‼ : K) ^ e / (j ! : K) ^ r
 
-private lemma besselCoeff_eq_coeffGen (r : ℕ) : besselCoeff K r = coeffGen K ((-1) ^ r) 0 r := by
+private lemma dworkBesselCoeffTwo_eq_coeffGen (r : ℕ) :
+    dworkBesselCoeffTwo K r = coeffGen K ((-1) ^ r) 0 r := by
   funext j
-  rw [besselCoeff_def, coeffGen, pow_zero, mul_one, show (-2 : K) = -1 * 2 by ring, mul_pow,
+  rw [dworkBesselCoeffTwo_def, coeffGen, pow_zero, mul_one, show (-2 : K) = -1 * 2 by ring, mul_pow,
     pow_mul]
   push_cast
   ring
 
-private lemma orthogonalBesselCoeff_eq_coeffGen (r : ℕ) :
-    orthogonalBesselCoeff K r = coeffGen K 1 1 r := by
+private lemma dworkOrthogonalBesselCoeffTwo_eq_coeffGen (r : ℕ) :
+    dworkOrthogonalBesselCoeffTwo K r = coeffGen K 1 1 r := by
   funext j
-  simp [orthogonalBesselCoeff_def, coeffGen]
+  simp [dworkOrthogonalBesselCoeffTwo_def, coeffGen]
 
 private lemma factorial_add_two_mul {a : ℕ} (ha : a < 2) (n : ℕ) :
     (a + 2 * n)! = 2 ^ n * n ! * (2 * (n + a) - 1)‼ := by
@@ -412,32 +419,34 @@ variable {R K : Type*} [CommRing R] [IsLocalRing R] [Field K] [Algebra R K]
 
 /-- **Integrality of the ratios of `F`.** If `2` is not a unit of the local ring `R` and is
 nonzero in `K`, then `F(a + 2n) / F(n) ∈ R` for `a ∈ {0, 1}`. -/
-theorem exists_besselCoeff_div_besselCoeff_eq (h2 : ¬IsUnit (2 : R)) (h2K : (2 : K) ≠ 0)
-    (r : ℕ) {a : ℕ} (ha : a < 2) (n : ℕ) :
-    ∃ c : R, besselCoeff K r (a + 2 * n) / besselCoeff K r n = algebraMap R K c := by
-  rw [besselCoeff_eq_coeffGen]
+theorem exists_dworkBesselCoeffTwo_div_dworkBesselCoeffTwo_eq (h2 : ¬IsUnit (2 : R))
+    (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n : ℕ) :
+    ∃ c : R, dworkBesselCoeffTwo K r (a + 2 * n) / dworkBesselCoeffTwo K r n =
+      algebraMap R K c := by
+  rw [dworkBesselCoeffTwo_eq_coeffGen]
   exact exists_coeffGen_div_eq h2 h2K _ _ _ _ r ha n
 
 /-- **The signed Dwork congruences for `F`.** If `2` is not a unit of the local ring `R` and is
 nonzero in `K`, then for `a ∈ {0, 1}`,
 `F(a + 2n + m 2^{s+1}) / F(n + m 2^s) ≡ u(s, m) F(a + 2n) / F(n)` modulo `2^{s+1} R`, where
 `u(1, m) = (-1)^{rm}` and `u(s, m) = 1` for `s ≠ 1`. -/
-theorem exists_besselCoeff_div_besselCoeff_sub_eq (h2 : ¬IsUnit (2 : R)) (h2K : (2 : K) ≠ 0)
-    (r : ℕ) {a : ℕ} (ha : a < 2) (n m s : ℕ) :
-    ∃ c : R, besselCoeff K r (a + 2 * n + m * 2 ^ (s + 1)) / besselCoeff K r (n + m * 2 ^ s)
+theorem exists_dworkBesselCoeffTwo_div_dworkBesselCoeffTwo_sub_eq (h2 : ¬IsUnit (2 : R))
+    (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n m s : ℕ) :
+    ∃ c : R, dworkBesselCoeffTwo K r (a + 2 * n + m * 2 ^ (s + 1)) /
+          dworkBesselCoeffTwo K r (n + m * 2 ^ s)
         - (if s = 1 then (-1) ^ (r * m) else 1) *
-          (besselCoeff K r (a + 2 * n) / besselCoeff K r n)
+          (dworkBesselCoeffTwo K r (a + 2 * n) / dworkBesselCoeffTwo K r n)
         = 2 ^ (s + 1) * algebraMap R K c := by
   have h := exists_coeffGen_div_sub_eq h2 h2K ((-1) ^ r) ((-1) ^ r) 0 0 r ha n m s
-  rwa [zero_add, ← besselCoeff_eq_coeffGen] at h
+  rwa [zero_add, ← dworkBesselCoeffTwo_eq_coeffGen] at h
 
 /-- **Integrality of the ratios of `G`.** If `2` is not a unit of the local ring `R` and is
 nonzero in `K`, then `G(a + 2n) / G(n) ∈ R` for `a ∈ {0, 1}`. -/
-theorem exists_orthogonalBesselCoeff_div_orthogonalBesselCoeff_eq (h2 : ¬IsUnit (2 : R))
-    (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n : ℕ) :
-    ∃ c : R, orthogonalBesselCoeff K r (a + 2 * n) / orthogonalBesselCoeff K r n =
+theorem exists_dworkOrthogonalBesselCoeffTwo_div_dworkOrthogonalBesselCoeffTwo_eq
+    (h2 : ¬IsUnit (2 : R)) (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n : ℕ) :
+    ∃ c : R, dworkOrthogonalBesselCoeffTwo K r (a + 2 * n) / dworkOrthogonalBesselCoeffTwo K r n =
       algebraMap R K c := by
-  rw [orthogonalBesselCoeff_eq_coeffGen]
+  rw [dworkOrthogonalBesselCoeffTwo_eq_coeffGen]
   exact exists_coeffGen_div_eq h2 h2K _ _ _ _ r ha n
 
 /-- **The Dwork congruences for `G`.** If `2` is not a unit of the local ring `R` and is
@@ -445,59 +454,63 @@ nonzero in `K`, then for `a ∈ {0, 1}`,
 `G(a + 2n + m 2^{s+1}) / G(n + m 2^s) ≡ u(s, m) G(a + 2n) / G(n)` modulo `2^{s+1} R`, where
 `u(1, m) = (-1)^{(r+1)m}` and `u(s, m) = 1` for `s ≠ 1`. For odd `r` all signs are trivial:
 these are Dwork's ordinary congruences. -/
-theorem exists_orthogonalBesselCoeff_div_orthogonalBesselCoeff_sub_eq (h2 : ¬IsUnit (2 : R))
-    (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n m s : ℕ) :
-    ∃ c : R, orthogonalBesselCoeff K r (a + 2 * n + m * 2 ^ (s + 1)) /
-          orthogonalBesselCoeff K r (n + m * 2 ^ s)
+theorem exists_dworkOrthogonalBesselCoeffTwo_div_dworkOrthogonalBesselCoeffTwo_sub_eq
+    (h2 : ¬IsUnit (2 : R)) (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n m s : ℕ) :
+    ∃ c : R, dworkOrthogonalBesselCoeffTwo K r (a + 2 * n + m * 2 ^ (s + 1)) /
+          dworkOrthogonalBesselCoeffTwo K r (n + m * 2 ^ s)
         - (if s = 1 then (-1) ^ ((r + 1) * m) else 1) *
-          (orthogonalBesselCoeff K r (a + 2 * n) / orthogonalBesselCoeff K r n)
+          (dworkOrthogonalBesselCoeffTwo K r (a + 2 * n) / dworkOrthogonalBesselCoeffTwo K r n)
         = 2 ^ (s + 1) * algebraMap R K c := by
   have h := exists_coeffGen_div_sub_eq h2 h2K 1 1 1 1 r ha n m s
-  rwa [add_comm 1 r, ← orthogonalBesselCoeff_eq_coeffGen] at h
+  rwa [add_comm 1 r, ← dworkOrthogonalBesselCoeffTwo_eq_coeffGen] at h
 
 /-- **Integrality of the ratios `F / G`.** If `2` is not a unit of the local ring `R` and is
 nonzero in `K`, then `F(a + 2n) / G(n) ∈ R` for `a ∈ {0, 1}`. -/
-theorem exists_besselCoeff_div_orthogonalBesselCoeff_eq (h2 : ¬IsUnit (2 : R))
+theorem exists_dworkBesselCoeffTwo_div_dworkOrthogonalBesselCoeffTwo_eq (h2 : ¬IsUnit (2 : R))
     (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n : ℕ) :
-    ∃ c : R, besselCoeff K r (a + 2 * n) / orthogonalBesselCoeff K r n = algebraMap R K c := by
-  rw [besselCoeff_eq_coeffGen, orthogonalBesselCoeff_eq_coeffGen]
+    ∃ c : R, dworkBesselCoeffTwo K r (a + 2 * n) / dworkOrthogonalBesselCoeffTwo K r n =
+      algebraMap R K c := by
+  rw [dworkBesselCoeffTwo_eq_coeffGen, dworkOrthogonalBesselCoeffTwo_eq_coeffGen]
   exact exists_coeffGen_div_eq h2 h2K _ _ _ _ r ha n
 
 /-- **The Dwork congruences for the ratios `F / G`.** If `2` is not a unit of the local ring `R`
 and is nonzero in `K`, then for `a ∈ {0, 1}`,
 `F(a + 2n + m 2^{s+1}) / G(n + m 2^s) ≡ u(s, m) F(a + 2n) / G(n)` modulo `2^{s+1} R`, where
 `u(1, m) = (-1)^{(r+1)m}` and `u(s, m) = 1` for `s ≠ 1`. -/
-theorem exists_besselCoeff_div_orthogonalBesselCoeff_sub_eq (h2 : ¬IsUnit (2 : R))
+theorem exists_dworkBesselCoeffTwo_div_dworkOrthogonalBesselCoeffTwo_sub_eq (h2 : ¬IsUnit (2 : R))
     (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n m s : ℕ) :
-    ∃ c : R, besselCoeff K r (a + 2 * n + m * 2 ^ (s + 1)) /
-          orthogonalBesselCoeff K r (n + m * 2 ^ s)
+    ∃ c : R, dworkBesselCoeffTwo K r (a + 2 * n + m * 2 ^ (s + 1)) /
+          dworkOrthogonalBesselCoeffTwo K r (n + m * 2 ^ s)
         - (if s = 1 then (-1) ^ ((r + 1) * m) else 1) *
-          (besselCoeff K r (a + 2 * n) / orthogonalBesselCoeff K r n)
+          (dworkBesselCoeffTwo K r (a + 2 * n) / dworkOrthogonalBesselCoeffTwo K r n)
         = 2 ^ (s + 1) * algebraMap R K c := by
   have h := exists_coeffGen_div_sub_eq h2 h2K ((-1) ^ r) 1 0 1 r ha n m s
-  rwa [add_comm 1 r, ← besselCoeff_eq_coeffGen, ← orthogonalBesselCoeff_eq_coeffGen] at h
+  rwa [add_comm 1 r, ← dworkBesselCoeffTwo_eq_coeffGen, ← dworkOrthogonalBesselCoeffTwo_eq_coeffGen]
+    at h
 
 /-- **Integrality of the ratios `G / F`.** If `2` is not a unit of the local ring `R` and is
 nonzero in `K`, then `G(a + 2n) / F(n) ∈ R` for `a ∈ {0, 1}`. -/
-theorem exists_orthogonalBesselCoeff_div_besselCoeff_eq (h2 : ¬IsUnit (2 : R))
+theorem exists_dworkOrthogonalBesselCoeffTwo_div_dworkBesselCoeffTwo_eq (h2 : ¬IsUnit (2 : R))
     (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n : ℕ) :
-    ∃ c : R, orthogonalBesselCoeff K r (a + 2 * n) / besselCoeff K r n = algebraMap R K c := by
-  rw [besselCoeff_eq_coeffGen, orthogonalBesselCoeff_eq_coeffGen]
+    ∃ c : R, dworkOrthogonalBesselCoeffTwo K r (a + 2 * n) / dworkBesselCoeffTwo K r n =
+      algebraMap R K c := by
+  rw [dworkBesselCoeffTwo_eq_coeffGen, dworkOrthogonalBesselCoeffTwo_eq_coeffGen]
   exact exists_coeffGen_div_eq h2 h2K _ _ _ _ r ha n
 
 /-- **The Dwork congruences for the ratios `G / F`.** If `2` is not a unit of the local ring `R`
 and is nonzero in `K`, then for `a ∈ {0, 1}`,
 `G(a + 2n + m 2^{s+1}) / F(n + m 2^s) ≡ u(s, m) G(a + 2n) / F(n)` modulo `2^{s+1} R`, where
 `u(1, m) = (-1)^{rm}` and `u(s, m) = 1` for `s ≠ 1`. -/
-theorem exists_orthogonalBesselCoeff_div_besselCoeff_sub_eq (h2 : ¬IsUnit (2 : R))
+theorem exists_dworkOrthogonalBesselCoeffTwo_div_dworkBesselCoeffTwo_sub_eq (h2 : ¬IsUnit (2 : R))
     (h2K : (2 : K) ≠ 0) (r : ℕ) {a : ℕ} (ha : a < 2) (n m s : ℕ) :
-    ∃ c : R, orthogonalBesselCoeff K r (a + 2 * n + m * 2 ^ (s + 1)) /
-          besselCoeff K r (n + m * 2 ^ s)
+    ∃ c : R, dworkOrthogonalBesselCoeffTwo K r (a + 2 * n + m * 2 ^ (s + 1)) /
+          dworkBesselCoeffTwo K r (n + m * 2 ^ s)
         - (if s = 1 then (-1) ^ (r * m) else 1) *
-          (orthogonalBesselCoeff K r (a + 2 * n) / besselCoeff K r n)
+          (dworkOrthogonalBesselCoeffTwo K r (a + 2 * n) / dworkBesselCoeffTwo K r n)
         = 2 ^ (s + 1) * algebraMap R K c := by
   have h := exists_coeffGen_div_sub_eq h2 h2K 1 ((-1) ^ r) 1 0 r ha n m s
-  rwa [zero_add, ← besselCoeff_eq_coeffGen, ← orthogonalBesselCoeff_eq_coeffGen] at h
+  rwa [zero_add, ← dworkBesselCoeffTwo_eq_coeffGen, ← dworkOrthogonalBesselCoeffTwo_eq_coeffGen]
+    at h
 
 end Conditions
 
@@ -515,34 +528,36 @@ private lemma intCast_units_ite (s k : ℕ) :
 domain with fraction field `K` in which `2` is nonzero and not a unit, for instance a discrete
 valuation ring of mixed characteristic `(0, 2)`. Then every coefficient of
 `F(X) F_{m,s}(X²) - F_{m,s+1}(X) F(X²)` lies in `2^s F(m) R`. -/
-theorem besselCoeff_signed_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R))
+theorem dworkBesselCoeffTwo_signed_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R))
     (r m s N : ℕ) :
-    ∃ c : R, coeff N (mk (besselCoeff K r) *
-          expand 2 two_ne_zero (dworkBlock 2 (besselCoeff K r) m s)
-        - dworkBlock 2 (besselCoeff K r) m (s + 1) * expand 2 two_ne_zero (mk (besselCoeff K r)))
-      = 2 ^ s * besselCoeff K r m * algebraMap R K c := by
+    ∃ c : R, coeff N (mk (dworkBesselCoeffTwo K r) *
+          expand 2 two_ne_zero (dworkBlock 2 (dworkBesselCoeffTwo K r) m s)
+        - dworkBlock 2 (dworkBesselCoeffTwo K r) m (s + 1) *
+          expand 2 two_ne_zero (mk (dworkBesselCoeffTwo K r)))
+      = 2 ^ s * dworkBesselCoeffTwo K r m * algebraMap R K c := by
   have h2K : (2 : K) ≠ 0 := by
     simpa only [map_ofNat, map_zero] using (IsFractionRing.injective R K).ne h2R
   have : CharZero K := IsLocalRing.charZero_of_not_isUnit (R := R) (p := 2)
     (by exact_mod_cast h2) (by exact_mod_cast h2K)
-  refine signed_dwork_congruence (B := fun _ ↦ besselCoeff K r) h2R h2
-    (fun _ ↦ besselCoeff_ne_zero K r)
+  refine signed_dwork_congruence (B := fun _ ↦ dworkBesselCoeffTwo K r) h2R h2
+    (fun _ ↦ dworkBesselCoeffTwo_ne_zero K r)
     (fun _ s m ↦ if s = 1 then (-1) ^ (r * m) else 1) (fun _ s m hs ↦ by simp [hs])
-    (fun _ ↦ ⟨1, by simp⟩) (fun _ _ n ha ↦ exists_besselCoeff_div_besselCoeff_eq h2 h2K r ha n)
+    (fun _ ↦ ⟨1, by simp⟩) (fun _ _ n ha ↦
+      exists_dworkBesselCoeffTwo_div_dworkBesselCoeffTwo_eq h2 h2K r ha n)
     (fun _ a n m s ha ↦ ?_) m s N
   rw [intCast_units_ite]
-  exact exists_besselCoeff_div_besselCoeff_sub_eq h2 h2K r ha n m s
+  exact exists_dworkBesselCoeffTwo_div_dworkBesselCoeffTwo_sub_eq h2 h2K r ha n m s
 
 /-- **Dwork's congruence for the odd orthogonal Bessel series `G`.** Let `R` be a local domain
 with fraction field `K` in which `2` is nonzero and not a unit, and let `r` be odd. Then every
 coefficient of `G(X) G_{m,s}(X²) - G_{m,s+1}(X) G(X²)` lies in `2^{s+1} G(m) R`. -/
-theorem orthogonalBesselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R))
+theorem dworkOrthogonalBesselCoeffTwo_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R))
     {r : ℕ} (hr : Odd r) (m s N : ℕ) :
-    ∃ c : R, coeff N (mk (orthogonalBesselCoeff K r) *
-          expand 2 two_ne_zero (dworkBlock 2 (orthogonalBesselCoeff K r) m s)
-        - dworkBlock 2 (orthogonalBesselCoeff K r) m (s + 1) *
-          expand 2 two_ne_zero (mk (orthogonalBesselCoeff K r)))
-      = 2 ^ (s + 1) * orthogonalBesselCoeff K r m * algebraMap R K c := by
+    ∃ c : R, coeff N (mk (dworkOrthogonalBesselCoeffTwo K r) *
+          expand 2 two_ne_zero (dworkBlock 2 (dworkOrthogonalBesselCoeffTwo K r) m s)
+        - dworkBlock 2 (dworkOrthogonalBesselCoeffTwo K r) m (s + 1) *
+          expand 2 two_ne_zero (mk (dworkOrthogonalBesselCoeffTwo K r)))
+      = 2 ^ (s + 1) * dworkOrthogonalBesselCoeffTwo K r m * algebraMap R K c := by
   have h2K : (2 : K) ≠ 0 := by
     simpa only [map_ofNat, map_zero] using (IsFractionRing.injective R K).ne h2R
   have : CharZero K := IsLocalRing.charZero_of_not_isUnit (R := R) (p := 2)
@@ -551,12 +566,14 @@ theorem orthogonalBesselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsU
     split_ifs
     · rw [pow_mul, (Odd.add_one hr).neg_one_pow, one_pow]
     · rfl
-  have h := dwork_congruence (B := fun _ ↦ orthogonalBesselCoeff K r) (p := 2) one_lt_two
-    (by exact_mod_cast h2R) (fun _ ↦ orthogonalBesselCoeff_ne_zero K r)
+  have h := dwork_congruence (B := fun _ ↦ dworkOrthogonalBesselCoeffTwo K r) (p := 2) one_lt_two
+    (by exact_mod_cast h2R) (fun _ ↦ dworkOrthogonalBesselCoeffTwo_ne_zero K r)
     (fun _ ↦ ⟨1, by simp⟩)
-    (fun _ _ n ha ↦ exists_orthogonalBesselCoeff_div_orthogonalBesselCoeff_eq h2 h2K r ha n)
+    (fun _ _ n ha ↦
+      exists_dworkOrthogonalBesselCoeffTwo_div_dworkOrthogonalBesselCoeffTwo_eq h2 h2K r ha n)
     (fun _ a n m s ha ↦ by
-      have h := exists_orthogonalBesselCoeff_div_orthogonalBesselCoeff_sub_eq h2 h2K r ha n m s
+      have h := exists_dworkOrthogonalBesselCoeffTwo_div_dworkOrthogonalBesselCoeffTwo_sub_eq h2 h2K
+        r ha n m s
       rw [hsign, one_mul] at h
       exact_mod_cast h) m s N
   exact_mod_cast h
@@ -565,39 +582,41 @@ theorem orthogonalBesselCoeff_dwork_congruence (h2R : (2 : R) ≠ 0) (h2 : ¬IsU
 be a local domain with fraction field `K` in which `2` is nonzero and not a unit. Then every
 coefficient of `F(X) G_{m,s}(X²) - F_{m,s+1}(X) G(X²)` lies in `2^s B⁽ˢ⁺¹⁾(m) R`, where
 `B⁽ⁱ⁾` is `F` for even `i` and `G` for odd `i`. -/
-theorem besselCoeff_orthogonalBesselCoeff_signed_dwork_congruence (h2R : (2 : R) ≠ 0)
-    (h2 : ¬IsUnit (2 : R)) (r m s N : ℕ) :
-    ∃ c : R, coeff N (mk (besselCoeff K r) *
-          expand 2 two_ne_zero (dworkBlock 2 (orthogonalBesselCoeff K r) m s)
-        - dworkBlock 2 (besselCoeff K r) m (s + 1) *
-          expand 2 two_ne_zero (mk (orthogonalBesselCoeff K r)))
-      = 2 ^ s * (if Even (s + 1) then besselCoeff K r m else orthogonalBesselCoeff K r m) *
-        algebraMap R K c := by
+theorem dworkBesselCoeffTwo_dworkOrthogonalBesselCoeffTwo_signed_dwork_congruence
+    (h2R : (2 : R) ≠ 0) (h2 : ¬IsUnit (2 : R)) (r m s N : ℕ) :
+    ∃ c : R, coeff N (mk (dworkBesselCoeffTwo K r) *
+          expand 2 two_ne_zero (dworkBlock 2 (dworkOrthogonalBesselCoeffTwo K r) m s)
+        - dworkBlock 2 (dworkBesselCoeffTwo K r) m (s + 1) *
+          expand 2 two_ne_zero (mk (dworkOrthogonalBesselCoeffTwo K r)))
+      = 2 ^ s * (if Even (s + 1) then dworkBesselCoeffTwo K r m else
+          dworkOrthogonalBesselCoeffTwo K r m) * algebraMap R K c := by
   have h2K : (2 : K) ≠ 0 := by
     simpa only [map_ofNat, map_zero] using (IsFractionRing.injective R K).ne h2R
   have : CharZero K := IsLocalRing.charZero_of_not_isUnit (R := R) (p := 2)
     (by exact_mod_cast h2) (by exact_mod_cast h2K)
   have h := signed_dwork_congruence
-    (B := fun i ↦ if Even i then besselCoeff K r else orthogonalBesselCoeff K r) h2R h2
+    (B := fun i ↦ if Even i then dworkBesselCoeffTwo K r else dworkOrthogonalBesselCoeffTwo K r)
+    h2R h2
     (fun i j ↦ by
       split_ifs
-      exacts [besselCoeff_ne_zero K r j, orthogonalBesselCoeff_ne_zero K r j])
+      exacts [dworkBesselCoeffTwo_ne_zero K r j, dworkOrthogonalBesselCoeffTwo_ne_zero K r j])
     (fun i s m ↦ if s = 1 then (if Even i then (-1) ^ ((r + 1) * m) else (-1) ^ (r * m)) else 1)
     (fun _ s m hs ↦ by simp [hs]) (fun i ↦ ⟨1, by split_ifs <;> simp⟩)
     (fun i _ n ha ↦ by
       rcases Nat.even_or_odd i with hi | hi
       · simp only [hi, Nat.even_add_one, not_true_eq_false, ↓reduceIte]
-        exact exists_besselCoeff_div_orthogonalBesselCoeff_eq h2 h2K r ha n
+        exact exists_dworkBesselCoeffTwo_div_dworkOrthogonalBesselCoeffTwo_eq h2 h2K r ha n
       · simp only [Nat.not_even_iff_odd.mpr hi, Nat.even_add_one, not_false_eq_true, ↓reduceIte]
-        exact exists_orthogonalBesselCoeff_div_besselCoeff_eq h2 h2K r ha n)
+        exact exists_dworkOrthogonalBesselCoeffTwo_div_dworkBesselCoeffTwo_eq h2 h2K r ha n)
     (fun i a n m s ha ↦ by
       rcases Nat.even_or_odd i with hi | hi
       · simp only [hi, Nat.even_add_one, not_true_eq_false, ↓reduceIte]
         rw [intCast_units_ite]
-        exact exists_besselCoeff_div_orthogonalBesselCoeff_sub_eq h2 h2K r ha n m s
+        exact exists_dworkBesselCoeffTwo_div_dworkOrthogonalBesselCoeffTwo_sub_eq h2 h2K r ha n m s
       · simp only [Nat.not_even_iff_odd.mpr hi, Nat.even_add_one, not_false_eq_true, ↓reduceIte]
         rw [intCast_units_ite]
-        exact exists_orthogonalBesselCoeff_div_besselCoeff_sub_eq h2 h2K r ha n m s) m s N
+        exact exists_dworkOrthogonalBesselCoeffTwo_div_dworkBesselCoeffTwo_sub_eq h2 h2K r ha n m s)
+    m s N
   simp only [Even.zero, Nat.not_even_one, ↓reduceIte] at h
   obtain ⟨c, hc⟩ := h
   exact ⟨c, by rw [hc, apply_ite (fun B : ℕ → K ↦ B m)]⟩
