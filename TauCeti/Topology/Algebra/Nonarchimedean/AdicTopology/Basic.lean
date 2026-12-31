@@ -10,8 +10,8 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.RingTheory.Finiteness.Ideal
-public import TauCeti.RingTheory.Ideal.Maps
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Topology.Discrete
 

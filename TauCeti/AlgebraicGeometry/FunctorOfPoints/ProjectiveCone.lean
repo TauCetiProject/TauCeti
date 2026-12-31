@@ -10,10 +10,10 @@ public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
 public import TauCeti.RingTheory.NoetherNormalization.AffineChart
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveSpaceAtlas
 public import TauCeti.RingTheory.NoetherNormalization.Constant
-public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!

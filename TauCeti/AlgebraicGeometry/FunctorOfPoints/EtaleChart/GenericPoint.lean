@@ -10,10 +10,10 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Algebra
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
 public import TauCeti.LinearAlgebra.Unimodular
-public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 public import TauCeti.RingTheory.NoetherNormalization.GenericPoint
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # A generic chart of a projectively embedded functor with an atlas

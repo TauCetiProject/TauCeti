@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope
 public import Mathlib.RingTheory.AdicCompletion.Topology
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
-public import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The ordinary completion of the principal Fontaine envelope
