@@ -16,7 +16,8 @@ different drivers `X` and `Xt`: it adds the `α`-Hölder seminorm of `Y' - Yt'` 
 `2α`-Hölder seminorm of the difference of the two remainders, each taken with respect to its own
 driver. Against the zero path over the same driver it is the seminorm of `(Y, Y')`.
 
-Rough integration is locally Lipschitz for these distances. For `α > 1/3`, on bounded sets of
+Rough integration is locally Lipschitz when the sum of the rough path and controlled distances
+is augmented by `‖Y' 0 - Yt' 0‖`. For `α > 1/3`, on bounded sets of
 rough paths and controlled integrands over `[0, T]`, `T ≤ T₀`, the controlled distance between
 `∫ Y dX` and `∫ Yt dXt` is at most a constant times
 `roughPathDist (X, XX) (Xt, XXt) + ‖Y' 0 - Yt' 0‖ + T ^ α * controlledDist (Y, Y') (Yt, Yt')`.
