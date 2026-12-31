@@ -23,6 +23,9 @@ of all the offsets.
 
 * `TauCeti.det_neg_one_pow_toNat_mul`: the signed determinant is the unsigned one times
   `∏ i, (-1)^|p i|` and `∏ j, (-1)^|q j|`.
+* `Matrix.det_pow_add_toNat_mul`: replacing powers `u^(δ i j)` in the entries by
+  `u^(p i + q j + δ i j)` multiplies the determinant by `u^(∑ i, p i + ∑ j, q j)`.
+* `Matrix.det_eq_zero_of_sum_add_sum_neg`: the determinant vanishes if the total offset is negative.
 * `Matrix.det_pow_toNat_mul`: the determinant with the powers `u^(p i + q j)` inserted is the
   original one times `u^(∑ i, p i + ∑ j, q j)`.
 -/
@@ -56,23 +59,53 @@ end TauCeti
 
 namespace Matrix
 
-/-- Let `A` be a square matrix whose `(i, j)` entry vanishes when `p i + q j < 0`. Inserting the
-power `u^(p i + q j)` into each entry, with the exponent read as a natural number, multiplies the
-determinant by `u^(∑ i, p i + ∑ j, q j)`. When the total offset `∑ i, p i + ∑ j, q j` is negative
-both determinants vanish. -/
-theorem det_pow_toNat_mul {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι R) (p q : ι → ℤ) (hA : ∀ i j, p i + q j < 0 → A i j = 0) (u : R) :
-    (of fun i j ↦ u ^ (p i + q j).toNat * A i j).det =
-      u ^ (∑ i, p i + ∑ j, q j).toNat * A.det := by
+variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+
+/-- Let `A` be a square matrix whose `(i, j)` entry vanishes when `p i + q j + δ i j < 0`, and let
+the total offset `∑ i, p i + ∑ j, q j` be nonnegative. Changing the powers of `u` inserted into the
+entries from `u^(δ i j)` to `u^(p i + q j + δ i j)`, with the exponent read as a natural number,
+multiplies the determinant by `u^(∑ i, p i + ∑ j, q j)`. -/
+theorem det_pow_add_toNat_mul (A : Matrix ι ι R) (p q : ι → ℤ) (δ : ι → ι → ℕ)
+    (hA : ∀ i j, p i + q j + δ i j < 0 → A i j = 0) (hpq : 0 ≤ ∑ i, p i + ∑ j, q j) (u : R) :
+    (of fun i j ↦ u ^ (p i + q j + δ i j).toNat * A i j).det =
+      u ^ (∑ i, p i + ∑ j, q j).toNat * (of fun i j ↦ u ^ δ i j * A i j).det := by
   rw [det_apply', det_apply', Finset.mul_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   simp only [of_apply, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-  by_cases h : ∀ j, 0 ≤ p (σ j) + q j
-  · rw [← Equiv.sum_comp σ p, ← Finset.sum_add_distrib, Int.toNat_sum_of_nonneg fun j _ ↦ h j,
-      mul_left_comm]
+  by_cases h : ∀ j, 0 ≤ p (σ j) + q j + δ (σ j) j
+  · have hsum : ∑ j, (p (σ j) + q j + δ (σ j) j).toNat =
+        (∑ i, p i + ∑ j, q j).toNat + ∑ j, δ (σ j) j := by
+      rw [← Int.toNat_sum_of_nonneg fun j _ ↦ h j, Finset.sum_add_distrib, Finset.sum_add_distrib,
+        Equiv.sum_comp σ p, ← Nat.cast_sum, Int.toNat_add_nat hpq]
+    rw [hsum, pow_add, mul_assoc, mul_left_comm]
   · obtain ⟨j, hj⟩ := not_forall.mp h
     have hprod : ∏ j, A (σ j) j = 0 :=
       Finset.prod_eq_zero (Finset.mem_univ j) (hA _ _ (not_le.mp hj))
     simp only [hprod, mul_zero]
+
+/-- Let `A` be a square matrix whose `(i, j)` entry vanishes when `p i + q j < 0`. If the total
+offset `∑ i, p i + ∑ j, q j` is negative, then the determinant of `A` vanishes. -/
+theorem det_eq_zero_of_sum_add_sum_neg (A : Matrix ι ι R) (p q : ι → ℤ)
+    (hA : ∀ i j, p i + q j < 0 → A i j = 0) (hpq : ∑ i, p i + ∑ j, q j < 0) : A.det = 0 := by
+  rw [det_apply']
+  refine Finset.sum_eq_zero fun σ _ ↦ ?_
+  rw [← Equiv.sum_comp σ p, ← Finset.sum_add_distrib] at hpq
+  obtain ⟨j, hj, hlt⟩ := Finset.exists_lt_of_sum_lt (hpq.trans_eq Finset.sum_const_zero.symm)
+  rw [Finset.prod_eq_zero (f := fun i ↦ A (σ i) i) hj (hA _ _ hlt), mul_zero]
+
+/-- Let `A` be a square matrix whose `(i, j)` entry vanishes when `p i + q j < 0`. Inserting the
+power `u^(p i + q j)` into each entry, with the exponent read as a natural number, multiplies the
+determinant by `u^(∑ i, p i + ∑ j, q j)`. When the total offset `∑ i, p i + ∑ j, q j` is negative
+both determinants vanish. -/
+theorem det_pow_toNat_mul
+    (A : Matrix ι ι R) (p q : ι → ℤ) (hA : ∀ i j, p i + q j < 0 → A i j = 0) (u : R) :
+    (of fun i j ↦ u ^ (p i + q j).toNat * A i j).det =
+      u ^ (∑ i, p i + ∑ j, q j).toNat * A.det := by
+  obtain hpq | hpq := le_or_gt 0 (∑ i, p i + ∑ j, q j)
+  · have h := A.det_pow_add_toNat_mul p q 0 (by simpa using hA) hpq u
+    have hA' : (of fun i j ↦ A i j) = A := by ext; simp
+    simpa only [Pi.zero_apply, Nat.cast_zero, add_zero, pow_zero, one_mul, hA'] using h
+  · rw [A.det_eq_zero_of_sum_add_sum_neg p q hA hpq, mul_zero]
+    exact det_eq_zero_of_sum_add_sum_neg _ p q (fun i j h ↦ by simp [hA i j h]) hpq
 
 end Matrix
