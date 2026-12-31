@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
 public import Mathlib.Algebra.Homology.QuasiIso
 
 import TauCeti.Algebra.Homology.ComplexShape.Signs
+import TauCeti.Algebra.Homology.LinearHomComplex.Zero
 import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 
 /-!
@@ -30,10 +31,13 @@ morphisms of complexes, so is the signed evaluation; the unsigned evaluation is 
 The signed evaluation is natural in `K` (`CochainComplex.linearHomComplexEval_naturality`) and
 dinatural in `M` (`CochainComplex.linearHomComplexEval_comp_linearHomComplexPostcomp`). Hence
 whether it is a quasi-isomorphism does not change when `M` is replaced by a homotopy equivalent
-complex (`CochainComplex.quasiIso_linearHomComplexEval_iff_of_isIso`). On the tensor unit `R[0]`,
+complex (`CochainComplex.quasiIso_linearHomComplexEval_iff_of_isIso`) or `K` by an isomorphic one
+(`CochainComplex.quasiIso_linearHomComplexEval_iff_of_iso_left`), and it holds when `K` is zero
+(`CochainComplex.quasiIso_linearHomComplexEval_of_isZero`). On the tensor unit `R[0]`,
 after identifying `Hom(R[0], M)` with `M`, it is the identity cochain of `M`
 (`CochainComplex.linearHomComplexEval_tensorUnit_comp`): the homothety map `R[0] ⟶ Hom(M, M)`,
-`TauCeti.linearHomComplexUnit`.
+`TauCeti.linearHomComplexUnit`. So the evaluation of `R[0]` is a quasi-isomorphism exactly when
+the homothety is (`CochainComplex.quasiIso_linearHomComplexEval_singleFunctor_zero_iff`).
 
 For `M = R[0]` the signed evaluation is the chain-compatible bidual map `CochainComplex.bidualHom`
 of a complex into its double linear dual, with sign `(-1)^(p (-p)) = (-1)^p`
@@ -57,7 +61,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory CochainComplex.HomComplex TauCeti
+open CategoryTheory Limits MonoidalCategory CochainComplex.HomComplex TauCeti
 open scoped TensorProduct
 
 namespace CochainComplex
@@ -168,6 +172,22 @@ theorem quasiIso_linearHomComplexEval_iff_of_isIso {M M' : CochainComplex (Modul
   rw [← quasiIso_iff_comp_right _ (linearHomComplexPostcomp R _ g),
     linearHomComplexEval_comp_linearHomComplexPostcomp, quasiIso_iff_comp_right]
 
+/-- Whether the signed evaluation is a quasi-isomorphism does not change when the source is
+replaced by an isomorphic complex. -/
+theorem quasiIso_linearHomComplexEval_iff_of_iso_left
+    {K K' : CochainComplex (ModuleCat.{v} R) ℤ} (e : K ≅ K') :
+    QuasiIso (linearHomComplexEval K M) ↔ QuasiIso (linearHomComplexEval K' M) := by
+  rw [← quasiIso_iff_comp_left e.hom (linearHomComplexEval K' M), linearHomComplexEval_naturality,
+    quasiIso_iff_comp_right]
+
+/-- The signed evaluation of a zero complex is a quasi-isomorphism. -/
+theorem quasiIso_linearHomComplexEval_of_isZero {K : CochainComplex (ModuleCat.{v} R) ℤ}
+    (hK : IsZero K) : QuasiIso (linearHomComplexEval K M) :=
+  have : IsIso (linearHomComplexEval K M) := isIso_of_source_target_iso_zero _ hK.isoZero
+    (isZero_linearHomComplex_of_isZero_left R
+      (isZero_linearHomComplex_of_isZero_left R hK)).isoZero
+  inferInstance
+
 /-- **The signed evaluation into `R[0]` is the bidual map.** For `M = R[0]`, the signed evaluation
 `K ⟶ Hom(Hom(K, R[0]), R[0])` is the chain-compatible bidual map `K ⟶ K∨∨` of
 `CochainComplex.bidualHom`, with sign `(-1)^(p (-p)) = (-1)^p` in degree `p`. -/
@@ -226,5 +246,17 @@ theorem linearHomComplexEval_tensorUnit_comp :
   -- As above, the inverse of the unit isomorphism is evaluated on an unfolded object.
   erw [linearHomComplexFromTensorUnitIso_inv_f_apply]
   exact h
+
+variable {M}
+
+/-- The signed evaluation of `R` placed in degree `0` is a quasi-isomorphism exactly when the
+homothety `R[0] ⟶ Hom(M, M)` is. -/
+theorem quasiIso_linearHomComplexEval_singleFunctor_zero_iff :
+    QuasiIso (linearHomComplexEval ((singleFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)) M) ↔
+      QuasiIso (linearHomComplexUnit R M) := by
+  rw [← linearHomComplexEval_tensorUnit_comp, quasiIso_iff_comp_right]
+  -- The tensor unit is `R` placed in degree `0` by definition.
+  exact quasiIso_linearHomComplexEval_iff_of_iso_left
+    (eqToIso (by rw [HomologicalComplex.tensorUnit_eq_single]; rfl))
 
 end CochainComplex

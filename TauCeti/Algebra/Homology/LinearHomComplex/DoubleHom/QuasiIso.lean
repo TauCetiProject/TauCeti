@@ -14,7 +14,6 @@ import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Generation
 import TauCeti.Algebra.Homology.LinearHomComplex.Shift
-import TauCeti.Algebra.Homology.LinearHomComplex.Zero
 import TauCeti.Algebra.Homology.ModuleCat.StupidTrunc
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Tactic.LinearCombination
@@ -159,32 +158,6 @@ theorem quasiIso_linearHomComplexEval_shift_iff (K : CochainComplex (ModuleCat.{
 end Shift
 
 variable {M : CochainComplex (ModuleCat.{v} R) ℤ}
-
-/-- Whether the signed evaluation is a quasi-isomorphism does not change when the source is
-replaced by an isomorphic complex. -/
-theorem quasiIso_linearHomComplexEval_iff_of_iso_left
-    {K K' : CochainComplex (ModuleCat.{v} R) ℤ} (e : K ≅ K') :
-    QuasiIso (linearHomComplexEval K M) ↔ QuasiIso (linearHomComplexEval K' M) := by
-  rw [← quasiIso_iff_comp_left e.hom (linearHomComplexEval K' M), linearHomComplexEval_naturality,
-    quasiIso_iff_comp_right]
-
-/-- The signed evaluation of a zero complex is a quasi-isomorphism. -/
-theorem quasiIso_linearHomComplexEval_of_isZero {K : CochainComplex (ModuleCat.{v} R) ℤ}
-    (hK : IsZero K) : QuasiIso (linearHomComplexEval K M) :=
-  have : IsIso (linearHomComplexEval K M) := isIso_of_source_target_iso_zero _ hK.isoZero
-    (isZero_linearHomComplex_of_isZero_left R
-      (isZero_linearHomComplex_of_isZero_left R hK)).isoZero
-  inferInstance
-
-/-- The signed evaluation of `R` placed in degree `0` is a quasi-isomorphism exactly when the
-homothety `R[0] ⟶ Hom(M, M)` is. -/
-theorem quasiIso_linearHomComplexEval_singleFunctor_zero_iff :
-    QuasiIso (linearHomComplexEval ((singleFunctor (ModuleCat.{v} R) 0).obj (ModuleCat.of R R)) M) ↔
-      QuasiIso (linearHomComplexUnit R M) := by
-  rw [← linearHomComplexEval_tensorUnit_comp, quasiIso_iff_comp_right]
-  -- The tensor unit is `R` placed in degree `0` by definition.
-  exact quasiIso_linearHomComplexEval_iff_of_iso_left
-    (eqToIso (by rw [HomologicalComplex.tensorUnit_eq_single]; rfl))
 
 /-- If the homothety `R[0] ⟶ Hom(M, M)` is a quasi-isomorphism, the signed evaluation
 `R[-n] ⟶ Hom(Hom(R[-n], M), M)` of `R` placed in any degree `n` is a quasi-isomorphism. -/
