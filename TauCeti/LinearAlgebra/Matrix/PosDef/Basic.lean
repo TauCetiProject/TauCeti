@@ -390,7 +390,7 @@ theorem posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
     exact h.submatrix sigma_mk_injective
   refine (posDef_iff_submatrix_of_forall_finset (fun s ↦ blockDiagonal'FinsetEmbedding s)
     (fun s ↦ (blockDiagonal'FinsetEmbedding s).injective)
-    (fun s ↦ ⟨s, subset_range_blockDiagonal'FinsetEmbedding s⟩)).2 fun s ↦ ?_
+    (fun s ↦ ⟨s, (range_blockDiagonal'FinsetEmbedding s).ge⟩)).2 fun s ↦ ?_
   rw [submatrix_blockDiagonal'_finset]
   exact posDef_blockDiagonal'_of_finite fun k ↦ (hM k.val).submatrix Subtype.val_injective
 

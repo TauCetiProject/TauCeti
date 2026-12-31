@@ -388,11 +388,22 @@ public def blockDiagonal'FinsetEmbedding {o : Type*} {m : o → Type*} [Decidabl
     (Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn) ↪ Σ k, m k :=
   Function.Embedding.sigmaMap (Function.Embedding.subtype _) fun _ ↦ Function.Embedding.subtype _
 
-/-- Grouping the indices by block retains every index of the finite submatrix. -/
-public theorem subset_range_blockDiagonal'FinsetEmbedding {o : Type*} {m : o → Type*}
+/-- The embedding forgets the membership proofs for the block and its index. -/
+@[simp]
+public theorem blockDiagonal'FinsetEmbedding_apply {o : Type*} {m : o → Type*}
+    [DecidableEq o] (s : Finset (Σ k, m k))
+    (x : Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn) :
+    blockDiagonal'FinsetEmbedding s x = ⟨x.1.val, x.2.val⟩ := (rfl)
+
+/-- Grouping the indices by block preserves exactly the indices of the finite submatrix. -/
+@[simp]
+public theorem range_blockDiagonal'FinsetEmbedding {o : Type*} {m : o → Type*}
     [DecidableEq o] (s : Finset (Σ k, m k)) :
-    (s : Set (Σ k, m k)) ⊆ Set.range (blockDiagonal'FinsetEmbedding s) :=
-  fun x hx ↦ ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, by simpa using hx⟩, rfl⟩
+    Set.range (blockDiagonal'FinsetEmbedding s) = (s : Set (Σ k, m k)) := by
+  refine Set.Subset.antisymm (Set.range_subset_iff.mpr fun x ↦ ?_) fun x hx ↦ ?_
+  · rw [blockDiagonal'FinsetEmbedding_apply]
+    exact Finset.mem_preimage.mp x.2.property
+  · exact ⟨⟨⟨x.1, Finset.mem_image_of_mem _ hx⟩, x.2, Finset.mem_preimage.mpr hx⟩, rfl⟩
 
 /-- Restricting to a finite set of indices grouped by block restricts each block separately. -/
 public theorem submatrix_blockDiagonal'_finset {o α : Type*} {m : o → Type*}
@@ -407,6 +418,7 @@ public theorem submatrix_blockDiagonal'_finset {o α : Type*} {m : o → Type*}
     (fun _ ↦ Subtype.val)
 
 /-- A block-diagonal matrix acts blockwise on vectors. -/
+@[simp]
 public theorem blockDiagonal_mulVec_apply {R m n o : Type*} [DecidableEq o]
     [NonUnitalNonAssocSemiring R] [Fintype n] [Fintype o]
     (M : o → Matrix m n R) (v : n × o → R) (i : m) (k : o) :

@@ -621,7 +621,7 @@ theorem posSemidef_blockDiagonal'_iff {o : Type*} {m : o → Type*} [DecidableEq
     -- The extracted block is the principal submatrix along Sigma.mk k.
     exact h.submatrix (Sigma.mk k)
   refine (posSemidef_iff_submatrix_of_forall_finset (fun s ↦ blockDiagonal'FinsetEmbedding s)
-    (fun s ↦ ⟨s, subset_range_blockDiagonal'FinsetEmbedding s⟩)).2 fun s ↦ ?_
+    (fun s ↦ ⟨s, (range_blockDiagonal'FinsetEmbedding s).ge⟩)).2 fun s ↦ ?_
   rw [submatrix_blockDiagonal'_finset]
   have := IsOrderedAddMonoid.of_addLeftMono (α := R)
   refine .of_dotProduct_mulVec_nonneg
