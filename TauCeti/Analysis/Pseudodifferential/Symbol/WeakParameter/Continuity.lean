@@ -42,6 +42,9 @@ The Taylor estimate gives the differentiability of the values in a symbol class 
 * `TauCeti.WeakParameterSymbol.hasDerivAt_clm_inclusion_eval`: for `M ≥ m, m + 2 d`, the values
   `a(·, ·, r)`, viewed as symbols of order `M`, are complex differentiable in `r ∈ R` under every
   continuous linear map to a normed space, with derivative `∂_r a(·, ·, r)`.
+* `TauCeti.WeakParameterSymbol.hasDerivAt_mixedDeriv_iteratedDeriv_coefficient`: in particular,
+  under the mixed derivatives `∂_x^α ∂_ξ^β` at a point, so the parameter derivatives `∂_r^j a`
+  commute with all mixed derivatives in the point.
 
 ## References
 
@@ -315,6 +318,33 @@ theorem hasDerivAt_clm_inclusion_eval {E : Type*} [NormedAddCommGroup E] [Normed
     exact (h _).trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum hr) hC)
   · exact Asymptotics.isLittleO_norm_left.1 (by
       simpa using Asymptotics.isLittleO_pow_sub_sub r₀ (one_lt_two))
+
+/-- **Parameter derivatives commute with the derivatives in the position and the frequency.** For a
+weakly parameter-dependent symbol `a`, the function `r ↦ ∂_x^α ∂_ξ^β ∂_r^j a(x, ξ, r)` has the
+derivative `∂_x^α ∂_ξ^β ∂_r^{j + 1} a(x, ξ, r)`. -/
+theorem hasDerivAt_mixedDeriv_iteratedDeriv_coefficient (a : WeakParameterSymbol n R V W d m)
+    (j : ℕ) (α β : List (Fin n)) (x ξ : CoordinateSpace n) {r : ℂ} (hr : r ∈ R) :
+    HasDerivAt (fun r ↦ mixedDeriv α β (fun p ↦ iteratedDeriv j (a.coefficient p) r) x ξ)
+      (mixedDeriv α β (fun p ↦ iteratedDeriv (j + 1) (a.coefficient p) r) x ξ) r := by
+  induction j generalizing m with
+  | zero =>
+    have h := a.hasDerivAt_clm_inclusion_eval (M := max m (m + 2 * d)) (le_max_left _ _)
+      (le_max_right _ _) (Symbol.mixedDerivCLM n V W _ α β x ξ) hr
+    simp only [Symbol.mixedDerivCLM_apply, Symbol.coefficient_inclusion] at h
+    rw [funext (coefficient_iteratedDerivSymbol a 1 hr)] at h
+    simpa only [funext (coefficient_eval a _), iteratedDeriv_zero, zero_add] using h
+  | succ j ih =>
+    have hs (k : ℕ) (p) {z : ℂ} (hz : z ∈ R) :
+        iteratedDeriv k ((parameterDeriv a).coefficient p) z =
+          iteratedDeriv (k + 1) (a.coefficient p) z := by
+      have h := congrArg (fun s ↦ s.coefficient p) (iteratedDerivSymbol_parameterDeriv a k hz)
+      rwa [coefficient_iteratedDerivSymbol, Symbol.coefficient_inclusion,
+        coefficient_iteratedDerivSymbol] at h
+    have h := ih (parameterDeriv a)
+    simp only [hs (j + 1) _ hr] at h
+    refine h.congr_of_eventuallyEq ?_
+    filter_upwards [R.isOpen.mem_nhds hr] with z hz
+    simp only [hs j _ hz]
 
 end WeakParameterSymbol
 
