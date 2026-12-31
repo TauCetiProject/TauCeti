@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
 public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
+public import TauCeti.RingTheory.GradedAlgebra.Internal
 public import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
-import TauCeti.RingTheory.GradedAlgebra.Internal
 import TauCeti.RingTheory.GradedAlgebra.PositivePart
 
 /-!
@@ -402,7 +402,8 @@ def leftAugmentationEndEquiv : (G.piece 0)ᵐᵒᵖ ≃+*
         gradeZeroEquivGradedPositiveMulQuotientOne hneg (x * s.unop) := by
   simp only [leftAugmentationEndEquiv, RingEquiv.trans_apply,
     GradedModuleCat.endEquivGradeZero_symm_apply, LinearEquiv.conjRingEquiv_apply_apply,
-    LinearEquiv.symm_apply_apply, RingEquiv.moduleEndSelf_apply_apply, MulOpposite.smul_eq_mul_unop]
+    LinearEquiv.symm_apply_apply, RingEquiv.moduleEndSelf_apply, DistribSMul.toLinearMap_apply,
+    MulOpposite.smul_eq_mul_unop]
 
 end InternalGrading
 

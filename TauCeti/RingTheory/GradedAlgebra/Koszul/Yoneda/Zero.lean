@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Basic
-import TauCeti.RingTheory.GradedAlgebra.Internal
 
 /-!
 # Degree zero of the relative Yoneda algebra
