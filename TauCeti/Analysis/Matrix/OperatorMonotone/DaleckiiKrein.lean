@@ -53,10 +53,12 @@ away from `t₀`). For general `f`, Hermite interpolation gives a polynomial `p`
 and derivatives as `f` at the eigenvalues of `M t₀`, so `f` and `p` have the same Loewner matrix,
 and `g = f - p` vanishes to first order at each eigenvalue. By Weyl's perturbation bound
 (`Matrix.isBigO_eigenvalues₀_sub_within`) the eigenvalues of `M t` move by `O(t - t₀)`, so `g` is
-`o(t - t₀)` at each of them, and since the entries of unitary matrices are bounded by `1`,
-`cfc g (M t) = o(t - t₀)`. This only uses the differentiability of `f` at the eigenvalues of
-`M t₀`, which is weaker than the usual hypothesis that `f` is `C¹` on an open interval containing
-the spectrum.
+`o(t - t₀)` at each of them. By the isometric continuous functional calculus for the `ℓ²` operator
+norm, `‖cfc g (M t)‖` is bounded by the largest `|g|` on `spectrum ℝ (M t)` and each matrix entry
+is bounded by the `ℓ²` operator norm, giving `cfc g (M t) = o(t - t₀)` entrywise
+(`Matrix.hasDerivWithinAt_cfc_of_eq_zero_of_entries`). This only uses the differentiability of `f`
+at the eigenvalues of `M t₀`, which is weaker than the usual hypothesis that `f` is `C¹` on an open
+interval containing the spectrum.
 
 ## References
 
@@ -264,16 +266,18 @@ theorem _root_.Matrix.hasDerivWithinAt_cfc_diagonal_of_entries {M : ℝ → Matr
       exact isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ by simp)
     · exact hM t ht
   have hM'_ins : ∀ i j, HasDerivWithinAt (fun t ↦ M t i j) (M' i j) (insert t₀ s) t₀ :=
-    fun i j ↦ hasFDerivWithinAt_insert_self.2 (hM' i j)
+    fun i j ↦ hasDerivWithinAt_iff_hasFDerivWithinAt.2
+      (hasFDerivWithinAt_insert_self.2 (hasDerivWithinAt_iff_hasFDerivWithinAt.1 (hM' i j)))
   have hspec : spectrum ℝ (M t₀) = Set.range x := by
     rw [hM₀, spectrum_real_diagonal_ofReal]
   obtain ⟨p, hloew, hp⟩ := exists_polynomial_loewnerMatrix_eq_and_firstOrder (𝕜 := 𝕜) hspec.subset f
   have hpoly := Matrix.hasDerivWithinAt_aeval_diagonal_of_entries x hM₀ hM'_ins p
   rw [hloew] at hpoly
-  exact hasFDerivWithinAt_insert_self.1 <|
-    Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries (Set.mem_insert t₀ s) hM_ins
-      (fun i j ↦ (hM'_ins i j).differentiableWithinAt)
-      (by rw [hspec]; rintro _ ⟨i, rfl⟩; exact hf i) hp (hpoly a b)
+  exact hasDerivWithinAt_iff_hasFDerivWithinAt.2 <| hasFDerivWithinAt_insert_self.1 <|
+    hasDerivWithinAt_iff_hasFDerivWithinAt.1 <|
+      Matrix.hasDerivWithinAt_cfc_of_hasDerivWithinAt_aeval_of_entries (Set.mem_insert t₀ s) hM_ins
+        (fun i j ↦ (hM'_ins i j).differentiableWithinAt)
+        (by rw [hspec]; rintro _ ⟨i, rfl⟩; exact hf i) hp (hpoly a b)
 
 /-- **The Daleckii–Krein formula.** Let `A` and `H` be Hermitian and let `f` be differentiable at
 every eigenvalue of `A`. Then `t ↦ cfc f (A + t • H)` is differentiable at `0`, with derivative

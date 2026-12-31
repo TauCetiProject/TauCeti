@@ -142,28 +142,17 @@ band's spectrum for `0 < γ`, hence has derivative `0` there. -/
 theorem hasDerivAt_indicator {H : Matrix n n 𝕜} {a b γ : ℝ}
     (hgap : H.IsIsolatedBand a b γ) (hγ : 0 < γ) {x : ℝ} (hx : x ∈ spectrum ℝ H) :
     HasDerivAt ((Set.Icc (a - γ / 2) (b + γ / 2)).indicator (1 : ℝ → ℝ)) 0 x := by
-  rcases hgap x hx with hmem | hle | hge
+  rcases hgap x hx with hmem | hout
   · have hopen : Set.Ioo (a - γ / 2) (b + γ / 2) ∈ 𝓝 x :=
       isOpen_Ioo.mem_nhds ⟨by linarith [hmem.1], by linarith [hmem.2]⟩
     refine (hasDerivAt_const x (1 : ℝ)).congr_of_eventuallyEq ?_
     filter_upwards [hopen] with y hy
     simp [Set.Ioo_subset_Icc_self hy]
-  · have hopen : Set.Iio (a - γ / 2) ∈ 𝓝 x :=
-      isOpen_Iio.mem_nhds (show x < a - γ / 2 by linarith)
+  · have hx' : x ∉ Set.Icc (a - γ / 2) (b + γ / 2) := by
+      rcases hout with hle | hge <;> exact fun hm ↦ by linarith [hm.1, hm.2]
     refine (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq ?_
-    filter_upwards [hopen] with y hy
-    have hnot : y ∉ Set.Icc (a - γ / 2) (b + γ / 2) := fun hm ↦ by
-      have : y < a - γ / 2 := hy
-      linarith [hm.1]
-    simp [hnot]
-  · have hopen : Set.Ioi (b + γ / 2) ∈ 𝓝 x :=
-      isOpen_Ioi.mem_nhds (show b + γ / 2 < x by linarith)
-    refine (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq ?_
-    filter_upwards [hopen] with y hy
-    have hnot : y ∉ Set.Icc (a - γ / 2) (b + γ / 2) := fun hm ↦ by
-      have : b + γ / 2 < y := hy
-      linarith [hm.2]
-    simp [hnot]
+    filter_upwards [isClosed_Icc.isOpen_compl.mem_nhds hx'] with y hy
+    exact Set.indicator_of_notMem hy _
 
 end IsIsolatedBand
 
@@ -198,10 +187,10 @@ theorem conjTranspose_bandProjector (H : Matrix n n 𝕜) (a b : ℝ) :
     (H.bandProjector a b)ᴴ = H.bandProjector a b :=
   (isHermitian_bandProjector H a b).eq
 
-@[simp]
-theorem transpose_bandProjector (H : Matrix n n ℝ) (a b : ℝ) :
-    (H.bandProjector a b)ᵀ = H.bandProjector a b := by
-  simpa [conjTranspose_eq_transpose_of_trivial] using conjTranspose_bandProjector H a b
+/-- Taking the transpose commutes with `bandProjector`. -/
+theorem transpose_bandProjector (H : Matrix n n 𝕜) (a b : ℝ) :
+    (H.bandProjector a b)ᵀ = Hᵀ.bandProjector a b :=
+  (Matrix.cfc_transpose _ H).symm
 
 @[simp]
 theorem bandProjector_mul_self (H : Matrix n n 𝕜) (a b : ℝ) :
@@ -233,28 +222,16 @@ theorem star_eigenvectorUnitary_mul_bandProjector_mul_eigenvectorUnitary
     star (hH.eigenvectorUnitary : Matrix n n 𝕜) * H.bandProjector a b *
         (hH.eigenvectorUnitary : Matrix n n 𝕜) =
       diagonal fun i ↦ (((Set.Icc a b).indicator (1 : ℝ → ℝ) (hH.eigenvalues i) : ℝ) : 𝕜) := by
-  let e := Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) hH.eigenvectorUnitary
-  have h1 : star (hH.eigenvectorUnitary : Matrix n n 𝕜) * H.bandProjector a b *
-      (hH.eigenvectorUnitary : Matrix n n 𝕜) = e.symm (H.bandProjector a b) := by
-    rw [Unitary.conjStarAlgAut_symm_apply]
-  rw [h1, bandProjector_def, hH.cfc_eq, Matrix.IsHermitian.cfc]
-  simpa only [Function.comp_def] using
-    e.symm_apply_apply (diagonal (RCLike.ofReal ∘
-      (Set.Icc a b).indicator (1 : ℝ → ℝ) ∘ hH.eigenvalues))
+  simpa [bandProjector_def, Function.comp_def] using
+    hH.star_eigenvectorUnitary_mul_cfc_mul_eigenvectorUnitary
+      ((Set.Icc a b).indicator (1 : ℝ → ℝ))
 
 /-- A band projector of a Hermitian matrix fixes eigenvectors with eigenvalue in `[a, b]` and
 annihilates eigenvectors with eigenvalue outside `[a, b]`. -/
 theorem bandProjector_mulVec_of_mulVec_eq_smul {H : Matrix n n 𝕜} (hH : H.IsHermitian) (a b : ℝ)
     {μ : ℝ} {v : n → 𝕜} (hv : H *ᵥ v = (μ : 𝕜) • v) :
     H.bandProjector a b *ᵥ v = if μ ∈ Set.Icc a b then v else 0 := by
-  have he : toEuclideanLin H (WithLp.toLp 2 v) = (μ : 𝕜) • WithLp.toLp 2 v := by
-    rw [Matrix.toLpLin_apply, hv, WithLp.toLp_smul]
-  have hact := hH.toEuclideanLin_cfc_apply_of_apply_eq_smul
-    ((Set.Icc a b).indicator (1 : ℝ → ℝ)) he
-  rw [← bandProjector_def, Matrix.toLpLin_apply] at hact
-  have hmul := congrArg WithLp.ofLp hact
-  rw [WithLp.ofLp_toLp, WithLp.ofLp_smul, WithLp.ofLp_toLp] at hmul
-  rw [hmul]
+  rw [bandProjector_def, hH.cfc_mulVec_of_mulVec_eq_smul _ hv]
   by_cases hmem : μ ∈ Set.Icc a b <;> simp [hmem]
 
 /-- For a Hermitian matrix `H`, two windows yield the same band projector if and only if they
@@ -310,9 +287,12 @@ theorem bandProjector_eventuallyEq_fixed {X : Type*} [TopologicalSpace X]
   exact (bandProjector_congr_window fun _ hlam ↦
     (hgap s hs).mem_Icc_iff_widened ha hb hlam).symm
 
-/-- Differentiability of the spectral-band projector via the entrywise Daleckii–Krein formula,
-given `0 < γ`, Hermiticity and window separation `γ` of `H` on `S`, `s₀ ∈ S`, continuity of the
-moving endpoints `a` and `b` within `S` at `s₀`, and `HasDerivWithinAt H H' S s₀`. -/
+/-- Differentiability of the spectral-band projector via the entrywise Daleckii–Krein formula.
+Given `0 < γ`, Hermiticity and window separation `γ` of `H` on `S`, `s₀ ∈ S`, continuity of the
+moving endpoints `a` and `b` within `S` at `s₀`, and `HasDerivWithinAt H H' S s₀`, the derivative
+within `S` at `s₀` of `s ↦ (H s).bandProjector (a s) (b s)` is `U * (L ⊙ (Uᴴ * H' * U)) * Uᴴ`,
+where `U` is the eigenvector unitary of `H s₀` and `L` is the Loewner matrix, at the eigenvalues of
+`H s₀`, of `(Set.Icc (a s₀ - γ / 2) (b s₀ + γ / 2)).indicator 1`. -/
 theorem hasDerivWithinAt_bandProjector {H : ℝ → Matrix n n 𝕜} {H' : Matrix n n 𝕜}
     {a b : ℝ → ℝ} {S : Set ℝ} {γ : ℝ} (hγ : 0 < γ)
     (hH : ∀ s ∈ S, (H s).IsHermitian)

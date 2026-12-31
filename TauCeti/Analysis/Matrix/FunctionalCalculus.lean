@@ -89,6 +89,10 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   matrix is block diagonal, with the functional calculi of the blocks on the diagonal;
 * `Matrix.cfc_blockDiagonal` — the functional calculus of a block-diagonal Hermitian matrix acts
   blockwise;
+* `Matrix.IsHermitian.star_eigenvectorUnitary_mul_cfc_mul_eigenvectorUnitary` — in the eigenbasis
+  of Hermitian `A`, `cfc f A` is `diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues)`;
+* `Matrix.IsHermitian.cfc_mulVec_of_mulVec_eq_smul` — `A *ᵥ v = (μ : 𝕜) • v` implies
+  `cfc f A *ᵥ v = (f μ : 𝕜) • v`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc_apply_of_apply_eq_smul` — `cfc f A` acts by `f μ` on an
   eigenvector of `A` with eigenvalue `μ`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc` — the Euclidean operator of `cfc f A` is the symmetric
@@ -384,6 +388,32 @@ theorem IsHermitian.toEuclideanLin_cfc_indicator (hA : A.IsHermitian) (Ω : Set 
     toEuclideanLin (cfc (Ω.indicator 1) A) =
       (Module.End.pointSpectralSubspace (toEuclideanLin A) Ω).starProjection := by
   rw [hA.toEuclideanLin_cfc, LinearMap.IsSymmetric.coe_starProjection_pointSpectralSubspace]
+
+/-- In the eigenbasis of a Hermitian matrix `A`, `cfc f A` is the diagonal matrix with entries
+`f (hA.eigenvalues i)`. -/
+theorem IsHermitian.star_eigenvectorUnitary_mul_cfc_mul_eigenvectorUnitary
+    (hA : A.IsHermitian) (f : ℝ → ℝ) :
+    star (hA.eigenvectorUnitary : Matrix n n 𝕜) * cfc f A *
+        (hA.eigenvectorUnitary : Matrix n n 𝕜) =
+      diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues) := by
+  let e := Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) hA.eigenvectorUnitary
+  have h1 : star (hA.eigenvectorUnitary : Matrix n n 𝕜) * cfc f A *
+      (hA.eigenvectorUnitary : Matrix n n 𝕜) = e.symm (cfc f A) := by
+    rw [Unitary.conjStarAlgAut_symm_apply]
+  rw [h1, hA.cfc_eq, Matrix.IsHermitian.cfc]
+  exact e.symm_apply_apply (diagonal (RCLike.ofReal ∘ f ∘ hA.eigenvalues))
+
+/-- The functional calculus `cfc f A` of a Hermitian matrix multiplies a vector eigenvector of
+`A` with real eigenvalue `μ` by `f μ`. -/
+theorem IsHermitian.cfc_mulVec_of_mulVec_eq_smul (hA : A.IsHermitian) (f : ℝ → ℝ)
+    {μ : ℝ} {v : n → 𝕜} (hv : A *ᵥ v = (μ : 𝕜) • v) :
+    cfc f A *ᵥ v = (f μ : 𝕜) • v := by
+  have he : toEuclideanLin A (WithLp.toLp 2 v) = (μ : 𝕜) • WithLp.toLp 2 v := by
+    rw [Matrix.toLpLin_apply, hv, WithLp.toLp_smul]
+  have hact := hA.toEuclideanLin_cfc_apply_of_apply_eq_smul f he
+  rw [Matrix.toLpLin_apply] at hact
+  have hmul := congrArg WithLp.ofLp hact
+  simpa only [WithLp.ofLp_toLp, WithLp.ofLp_smul] using hmul
 
 /-- The trace of `cfc f A` is the sum of the values of `f` at the eigenvalues of `A`, counted with
 multiplicity. -/

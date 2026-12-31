@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.SpectralFlow.Filter
 public import TauCeti.Analysis.Matrix.Eigenvalues.IsolatedBand
-public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.ODE.DysonSeries
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Calculus.Deriv.Matrix
-import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.CStarAlgebra.Action.Inner
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.ODE.Gronwall.Uniqueness
@@ -23,28 +23,37 @@ import TauCeti.MeasureTheory.Integral.Bochner.Star
 /-!
 # Exact finite-volume spectral flow and band transport
 
-For a path `s ↦ H s` of finite-dimensional complex Hermitian matrices on a set `S ⊆ ℝ` with a
-uniform spectral margin `γ > 0` separating the out-of-band points of `spectrum ℝ (H s)` from the
-continuously moving window `[a s, b s]` (`Matrix.IsIsolatedBand`: every eigenvalue lies in
-`[a s, b s]`, is `≤ a s - γ`, or is `≥ b s + γ`), this file constructs:
+In any unital C⋆-algebra `A`, this file constructs:
 
 * the Bochner-integral generator
-  `generator γ H H' = ∫ t, filter γ t • (exp (i t H) * H' * exp (-i t H))`
-  (anti-Hermitian when `H` and `H'` are Hermitian, by `star_generator`) and its counterpart
-  `hermitianGenerator γ H H' = -i • generator γ H H'` (Hermitian when `H` and `H'` are Hermitian,
-  with `generator = i • hermitianGenerator`), proves linearity in `H'`, unitary equivariance
-  (without requiring `0 < γ` or Hermiticity), the exact eigenbasis matrix-element formula (for
-  arbitrary `γ : ℝ`), and the commutator identity `P' = [A, P]`
-  (`hasDerivWithinAt_bandProjector_eq_commutator`, assuming continuity of `a` and `b` within `S` at
-  `s₀`, Hermiticity and window separation `γ > 0` on `S`, and `HasDerivWithinAt H H' S s₀`);
-* the ordered flow `unitaryFlow γ H H'` solving `U' = A U`, `U 0 = 1` on `[0, 1]` via
-  `TauCeti.dysonSeriesLeft`, assuming Hermiticity of `H` on `[0, 1]` and continuity of both `H`
-  and `H'` on `[0, 1]` (for arbitrary `γ : ℝ`) for the ODE and uniqueness; assuming additionally
-  that `H'` is Hermitian on `[0, 1]` yields unitarity (`unitaryFlow_mem_unitary`) and propagator
-  composition (`propagator_mul_propagator`); assuming `0 < γ`, `H'` is continuous on `[0, 1]`, `H`
-  is Hermitian and differentiable within `[0, 1]` with derivative `H'`, and `a`, `b` are continuous
-  on `[0, 1]` with uniform window separation `γ` yields exact band transport
-  `U s * P 0 * U sᴴ = P s` (`unitaryFlow_mul_bandProjector_zero_mul_star`).
+  `generator γ h h' = ∫ t, filter γ t • (exp (i t h) * h' * exp (-i t h))`,
+  proved skew-adjoint when `h` and `h'` are self-adjoint (`generator_mem_skewAdjoint`, from the
+  general adjoint identity `star_generator`), together with its self-adjoint counterpart
+  `hermitianGenerator γ h h' = -i • generator γ h h'` (`isSelfAdjoint_hermitianGenerator`, with
+  `generator = i • hermitianGenerator`), linearity in `h'`, norm bound, continuity, and unitary
+  equivariance (without requiring `0 < γ` or self-adjointness);
+* the clamped generator `clampedGenerator γ h h'`, the ordered flow `unitaryFlow γ h h'` solving
+  `U' = A U`, `U 0 = 1` on `[0, 1]` via `TauCeti.dysonSeriesLeft`, and the two-parameter
+  propagator `propagator γ h h' s t = U s * star (U t)`, with ODE and uniqueness theorems for both
+  `unitaryFlow` and `propagator` (`hasDerivAt_unitaryFlow`, `eq_unitaryFlow_of_hasDerivWithinAt`,
+  `hasDerivAt_propagator`, `eq_propagator_of_hasDerivWithinAt`), unitarity
+  (`unitaryFlow_mem_unitary`, `propagator_mem_unitary`), composition (`propagator_mul_propagator`),
+  and Dyson-shift representation (`propagator_add_eq_dysonSeriesLeft`).
+
+Specializing to finite-dimensional complex matrices `Matrix n n ℂ` (equipped with the scoped `ℓ²`
+operator-norm `CStarAlgebra` structure), for a path `s ↦ H s` of Hermitian matrices on a set
+`S ⊆ ℝ` with a uniform spectral margin `γ > 0` separating the out-of-band points of
+`spectrum ℝ (H s)` from the continuously moving window `[a s, b s]` (`Matrix.IsIsolatedBand`: every
+eigenvalue lies in `[a s, b s]`, is `≤ a s - γ`, or is `≥ b s + γ`), this file proves:
+
+* the exact eigenbasis matrix-element formula (for arbitrary `γ : ℝ`) and the commutator identity
+  `P' = [A, P]` (`hasDerivWithinAt_bandProjector_eq_commutator`, assuming continuity of `a` and `b`
+  within `S` at `s₀`, Hermiticity and window separation `γ > 0` on `S`, and
+  `HasDerivWithinAt H H' S s₀`);
+* exact band transport `U(s₁, s₀) * P s₀ * U(s₁, s₀)ᴴ = P s₁`
+  (`propagator_mul_bandProjector_mul_star` and its `s₀ = 0` case
+  `unitaryFlow_mul_bandProjector_zero_mul_star`), via the general skew-adjoint conjugation
+  transport lemma `TauCeti.mul_star_mul_mul_star_eq_of_hasDerivWithinAt`.
 
 The underlying isolated-band predicate, band projector, local stability, Daleckii–Krein
 differentiability, and continuity-only invariance results (eigenvalue count, trace, rank, and
@@ -76,191 +85,415 @@ public section
 noncomputable section
 
 open Complex Matrix MeasureTheory Filter Set
-open scoped Matrix.Norms.L2Operator Topology
+open scoped Topology
 
 namespace TauCeti.QuantumSpin.SpectralFlow
 
-attribute [local instance] Matrix.l2OpNormedAlgebraReal
+/-! ### The skew-adjoint generator and its self-adjoint counterpart in a C⋆-algebra -/
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
+section CStar
 
-/-! ### The anti-Hermitian generator and its Hermitian counterpart -/
+variable {A : Type*} [CStarAlgebra A]
 
 /-- The Bochner-integral spectral-flow generator
-`A = ∫ t, filter γ t • (exp (i t H) * H' * exp (-i t H))`. When `H` and `H'` are Hermitian, `A` is
-anti-Hermitian (`star_generator`). -/
-def generator (γ : ℝ) (H H' : Matrix n n ℂ) : Matrix n n ℂ :=
+`∫ t, filter γ t • (exp (i t h) * h' * exp (-i t h))` in a unital C⋆-algebra `A`. When `h` and `h'`
+are self-adjoint, this element is skew-adjoint (`generator_mem_skewAdjoint`). -/
+def generator (γ : ℝ) (h h' : A) : A :=
   ∫ t : ℝ, filter γ t •
-    (NormedSpace.exp ((Complex.I * (t : ℂ)) • H) * H' *
-      NormedSpace.exp (-(Complex.I * (t : ℂ)) • H))
+    (NormedSpace.exp ((Complex.I * (t : ℂ)) • h) * h' *
+      NormedSpace.exp (-(Complex.I * (t : ℂ)) • h))
 
-/-- The counterpart `G = -i • A` of `generator γ H H'`, satisfying `A = i • G` and
-`U' = i • G * U`. When `H` and `H'` are Hermitian, `G` is Hermitian
-(`isHermitian_hermitianGenerator`). -/
-def hermitianGenerator (γ : ℝ) (H H' : Matrix n n ℂ) : Matrix n n ℂ :=
-  -Complex.I • generator γ H H'
+/-- The counterpart `G = -i • A` of `generator γ h h'`, satisfying `A = i • G` and
+`U' = i • G * U`. When `h` and `h'` are self-adjoint, `G` is self-adjoint
+(`isSelfAdjoint_hermitianGenerator`). -/
+def hermitianGenerator (γ : ℝ) (h h' : A) : A :=
+  -Complex.I • generator γ h h'
 
-theorem generator_def (γ : ℝ) (H H' : Matrix n n ℂ) :
-    generator γ H H' =
+theorem generator_def (γ : ℝ) (h h' : A) :
+    generator γ h h' =
       ∫ t : ℝ, filter γ t •
-        (NormedSpace.exp ((Complex.I * (t : ℂ)) • H) * H' *
-          NormedSpace.exp (-(Complex.I * (t : ℂ)) • H)) :=
+        (NormedSpace.exp ((Complex.I * (t : ℂ)) • h) * h' *
+          NormedSpace.exp (-(Complex.I * (t : ℂ)) • h)) :=
   (rfl)
 
-theorem hermitianGenerator_def (γ : ℝ) (H H' : Matrix n n ℂ) :
-    hermitianGenerator γ H H' = -Complex.I • generator γ H H' :=
+theorem hermitianGenerator_def (γ : ℝ) (h h' : A) :
+    hermitianGenerator γ h h' = -Complex.I • generator γ h h' :=
   (rfl)
 
 @[simp]
-theorem I_smul_hermitianGenerator (γ : ℝ) (H H' : Matrix n n ℂ) :
-    Complex.I • hermitianGenerator γ H H' = generator γ H H' := by
+theorem I_smul_hermitianGenerator (γ : ℝ) (h h' : A) :
+    Complex.I • hermitianGenerator γ h h' = generator γ h h' := by
   simp [hermitianGenerator, smul_smul]
 
-/-- Integrability of the Bochner integrand defining `generator γ H H'` for arbitrary `γ : ℝ` and
-Hermitian `H`. -/
-theorem integrable_generator_integrand (γ : ℝ) {H : Matrix n n ℂ}
-    (hH : H.IsHermitian) (H' : Matrix n n ℂ) :
+/-- Integrability of the Bochner integrand defining `generator γ h h'` for arbitrary `γ : ℝ` and
+self-adjoint `h`. -/
+theorem integrable_generator_integrand (γ : ℝ) {h : A}
+    (hh : IsSelfAdjoint h) (h' : A) :
     Integrable fun t : ℝ ↦ filter γ t •
-      (NormedSpace.exp ((Complex.I * (t : ℂ)) • H) * H' *
-        NormedSpace.exp (-(Complex.I * (t : ℂ)) • H)) := by
+      (NormedSpace.exp ((Complex.I * (t : ℂ)) • h) * h' *
+        NormedSpace.exp (-(Complex.I * (t : ℂ)) • h)) := by
   have hcont : Continuous fun t : ℝ ↦
-      NormedSpace.exp ((Complex.I * (t : ℂ)) • H) * H' *
-        NormedSpace.exp (-(Complex.I * (t : ℂ)) • H) :=
-    (TauCeti.differentiable_exp_smul_mul_mul_exp_neg_smul H H').continuous.comp
+      NormedSpace.exp ((Complex.I * (t : ℂ)) • h) * h' *
+        NormedSpace.exp (-(Complex.I * (t : ℂ)) • h) :=
+    (TauCeti.differentiable_exp_smul_mul_mul_exp_neg_smul h h').continuous.comp
       Complex.continuous_ofReal
-  refine ((integrable_filter γ).norm.mul_const ‖H'‖).mono'
+  refine ((integrable_filter γ).norm.mul_const ‖h'‖).mono'
     ((aestronglyMeasurable_filter γ).smul hcont.aestronglyMeasurable)
     (.of_forall fun t ↦ ?_)
-  rw [norm_smul, hH.isSelfAdjoint.norm_exp_mul_mul_exp_neg t H']
+  rw [norm_smul, hh.norm_exp_mul_mul_exp_neg t h']
 
-/-- The generator vanishes on the zero perturbation `H' = 0`. -/
+/-- The generator vanishes on the zero perturbation `h' = 0`. -/
 @[simp]
-theorem generator_zero (γ : ℝ) (H : Matrix n n ℂ) : generator γ H 0 = 0 := by
+theorem generator_zero (γ : ℝ) (h : A) : generator γ h 0 = 0 := by
   simp [generator_def]
 
-/-- The generator is complex-homogeneous in the perturbation `H'`. -/
-theorem generator_smul (γ : ℝ) (H : Matrix n n ℂ) (c : ℂ) (H' : Matrix n n ℂ) :
-    generator γ H (c • H') = c • generator γ H H' := by
+/-- The generator is complex-homogeneous in the perturbation `h'`. -/
+theorem generator_smul (γ : ℝ) (h : A) (c : ℂ) (h' : A) :
+    generator γ h (c • h') = c • generator γ h h' := by
   rw [generator_def, generator_def, ← integral_smul]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
   simp [smul_comm c (filter γ t)]
 
-/-- For arbitrary `γ : ℝ` and Hermitian `H`, the generator is additive in the perturbation `H'`. -/
-theorem generator_add (γ : ℝ) {H : Matrix n n ℂ} (hH : H.IsHermitian)
-    (H₁' H₂' : Matrix n n ℂ) :
-    generator γ H (H₁' + H₂') = generator γ H H₁' + generator γ H H₂' := by
+/-- For arbitrary `γ : ℝ` and self-adjoint `h`, the generator is additive in the perturbation
+`h'`. -/
+theorem generator_add (γ : ℝ) {h : A} (hh : IsSelfAdjoint h) (h₁' h₂' : A) :
+    generator γ h (h₁' + h₂') = generator γ h h₁' + generator γ h h₂' := by
   rw [generator_def, generator_def, generator_def,
-    ← integral_add (integrable_generator_integrand γ hH H₁')
-      (integrable_generator_integrand γ hH H₂')]
+    ← integral_add (integrable_generator_integrand γ hh h₁')
+      (integrable_generator_integrand γ hh h₂')]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
   simp [mul_add, add_mul, smul_add]
 
-/-- For arbitrary `γ : ℝ` and Hermitian `H`, the generator commutes with finite sums in the
+/-- For arbitrary `γ : ℝ` and self-adjoint `h`, the generator commutes with finite sums in the
 perturbation. -/
-theorem generator_sum {ι : Type*} (γ : ℝ) {H : Matrix n n ℂ} (hH : H.IsHermitian)
-    (s : Finset ι) (f : ι → Matrix n n ℂ) :
-    generator γ H (∑ i ∈ s, f i) = ∑ i ∈ s, generator γ H (f i) := by
+theorem generator_sum {ι : Type*} (γ : ℝ) {h : A} (hh : IsSelfAdjoint h)
+    (s : Finset ι) (f : ι → A) :
+    generator γ h (∑ i ∈ s, f i) = ∑ i ∈ s, generator γ h (f i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi, generator_add γ hH, ih]
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, generator_add γ hh, ih]
 
-/-- Operator-norm bound on `generator γ H H'` in terms of the `L¹` norm of `filter γ` and `‖H'‖`,
-assuming `H` is Hermitian. -/
-theorem norm_generator_le (γ : ℝ) {H : Matrix n n ℂ} (hH : H.IsHermitian) (H' : Matrix n n ℂ) :
-    ‖generator γ H H'‖ ≤ (∫ t : ℝ, ‖filter γ t‖) * ‖H'‖ := by
+/-- Norm bound on `generator γ h h'` in terms of the `L¹` norm of `filter γ` and `‖h'‖`, assuming
+`h` is self-adjoint. -/
+theorem norm_generator_le (γ : ℝ) {h : A} (hh : IsSelfAdjoint h) (h' : A) :
+    ‖generator γ h h'‖ ≤ (∫ t : ℝ, ‖filter γ t‖) * ‖h'‖ := by
   rw [generator_def, ← integral_mul_const]
   refine (norm_integral_le_integral_norm _).trans_eq ?_
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
   dsimp only
-  rw [norm_smul, hH.isSelfAdjoint.norm_exp_mul_mul_exp_neg t H']
+  rw [norm_smul, hh.norm_exp_mul_mul_exp_neg t h']
 
-/-- General adjoint identity for `generator`: `star (generator γ H K) = -generator γ (star H)
-(star K)`. In particular, for Hermitian `H` and `K`, `generator γ H K` is anti-Hermitian. -/
+/-- General adjoint identity for `generator`: `star (generator γ h k) = -generator γ (star h)
+(star k)`. -/
 @[simp]
-theorem star_generator (γ : ℝ) (H K : Matrix n n ℂ) :
-    star (generator γ H K) = -generator γ (star H) (star K) := by
+theorem star_generator (γ : ℝ) (h k : A) :
+    star (generator γ h k) = -generator γ (star h) (star k) := by
   rw [generator_def, generator_def, ← MeasureTheory.integral_star, ← integral_neg]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
   simp [NormedSpace.star_exp, mul_assoc, mul_comm]
 
-/-- For Hermitian `H` and `H'`, `hermitianGenerator γ H H' = -i • generator γ H H'` is
-Hermitian. -/
-theorem isHermitian_hermitianGenerator (γ : ℝ) {H H' : Matrix n n ℂ}
-    (hH : H.IsHermitian) (hH' : H'.IsHermitian) :
-    (hermitianGenerator γ H H').IsHermitian := by
-  rw [isHermitian_iff_isSelfAdjoint, IsSelfAdjoint]
-  simp [hermitianGenerator_def, hH.isSelfAdjoint.star_eq, hH'.isSelfAdjoint.star_eq]
+/-- For self-adjoint `h` and `h'`, `generator γ h h'` is skew-adjoint. -/
+theorem generator_mem_skewAdjoint (γ : ℝ) {h h' : A}
+    (hh : IsSelfAdjoint h) (hh' : IsSelfAdjoint h') :
+    generator γ h h' ∈ skewAdjoint A := by
+  rw [skewAdjoint.mem_iff, star_generator, hh.star_eq, hh'.star_eq]
 
-/-- Continuity of `(H, H') ↦ generator γ H H'` on the pairs with Hermitian first component for
+/-- For self-adjoint `h` and `h'`, `hermitianGenerator γ h h' = -i • generator γ h h'` is
+self-adjoint. -/
+theorem isSelfAdjoint_hermitianGenerator (γ : ℝ) {h h' : A}
+    (hh : IsSelfAdjoint h) (hh' : IsSelfAdjoint h') :
+    IsSelfAdjoint (hermitianGenerator γ h h') := by
+  rw [IsSelfAdjoint, hermitianGenerator_def, star_smul,
+    skewAdjoint.mem_iff.1 (generator_mem_skewAdjoint γ hh hh')]
+  simp
+
+/-- Continuity of `(h, h') ↦ generator γ h h'` on pairs with self-adjoint first component for
 arbitrary `γ : ℝ`. -/
 private theorem continuousOn_generator_pair (γ : ℝ) :
-    ContinuousOn (fun p : Matrix n n ℂ × Matrix n n ℂ ↦ generator γ p.1 p.2)
-      {p : Matrix n n ℂ × Matrix n n ℂ | p.1.IsHermitian} := by
-  let S : Set (Matrix n n ℂ × Matrix n n ℂ) := {p | p.1.IsHermitian}
+    ContinuousOn (fun p : A × A ↦ generator γ p.1 p.2)
+      {p : A × A | IsSelfAdjoint p.1} := by
+  let S : Set (A × A) := {p | IsSelfAdjoint p.1}
   intro p₀ _
-  have hfst : ContinuousWithinAt (fun p : Matrix n n ℂ × Matrix n n ℂ ↦ p.1) S p₀ :=
-    continuousWithinAt_fst
-  have hsnd : ContinuousWithinAt (fun p : Matrix n n ℂ × Matrix n n ℂ ↦ p.2) S p₀ :=
-    continuousWithinAt_snd
-  have hH'_ev : ∀ᶠ p : Matrix n n ℂ × Matrix n n ℂ in 𝓝[S] p₀, ‖p.2‖ ≤ ‖p₀.2‖ + 1 :=
+  have hfst : ContinuousWithinAt (fun p : A × A ↦ p.1) S p₀ := continuousWithinAt_fst
+  have hsnd : ContinuousWithinAt (fun p : A × A ↦ p.2) S p₀ := continuousWithinAt_snd
+  have hh'_ev : ∀ᶠ p : A × A in 𝓝[S] p₀, ‖p.2‖ ≤ ‖p₀.2‖ + 1 :=
     hsnd.norm.tendsto.eventually (Iic_mem_nhds (lt_add_one ‖p₀.2‖))
-  have htend : Tendsto (fun p : Matrix n n ℂ × Matrix n n ℂ ↦ generator γ p.1 p.2)
+  have htend : Tendsto (fun p : A × A ↦ generator γ p.1 p.2)
       (𝓝[S] p₀) (𝓝 (generator γ p₀.1 p₀.2)) := by
     refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence
       (fun t : ℝ ↦ ‖filter γ t‖ * (‖p₀.2‖ + 1)) ?_ ?_
       ((integrable_filter γ).norm.mul_const (‖p₀.2‖ + 1)) (.of_forall fun t ↦ ?_)
     · filter_upwards [self_mem_nhdsWithin] with p hp
       exact (integrable_generator_integrand γ hp p.2).aestronglyMeasurable
-    · filter_upwards [self_mem_nhdsWithin, hH'_ev] with p hp hbd
+    · filter_upwards [self_mem_nhdsWithin, hh'_ev] with p hp hbd
       exact .of_forall fun t ↦ by
-        rw [norm_smul, hp.isSelfAdjoint.norm_exp_mul_mul_exp_neg t p.2]
+        rw [norm_smul, hp.norm_exp_mul_mul_exp_neg t p.2]
         exact mul_le_mul_of_nonneg_left hbd (norm_nonneg _)
-    · let _ : NormedAlgebra ℚ (Matrix n n ℂ) := .restrictScalars ℚ ℂ _
+    · let _ : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
       have hexp : Tendsto
-          (fun p : Matrix n n ℂ × Matrix n n ℂ ↦ NormedSpace.exp ((Complex.I * (t : ℂ)) • p.1))
+          (fun p : A × A ↦ NormedSpace.exp ((Complex.I * (t : ℂ)) • p.1))
           (𝓝[S] p₀) (𝓝 (NormedSpace.exp ((Complex.I * (t : ℂ)) • p₀.1))) :=
         NormedSpace.exp_continuous.continuousAt.tendsto.comp
           (hfst.tendsto.const_smul (Complex.I * (t : ℂ)))
       have hexp' : Tendsto
-          (fun p : Matrix n n ℂ × Matrix n n ℂ ↦ NormedSpace.exp (-(Complex.I * (t : ℂ)) • p.1))
+          (fun p : A × A ↦ NormedSpace.exp (-(Complex.I * (t : ℂ)) • p.1))
           (𝓝[S] p₀) (𝓝 (NormedSpace.exp (-(Complex.I * (t : ℂ)) • p₀.1))) :=
         NormedSpace.exp_continuous.continuousAt.tendsto.comp
           (hfst.tendsto.const_smul (-(Complex.I * (t : ℂ))))
       exact ((hexp.mul hsnd.tendsto).mul hexp').const_smul (filter γ t)
   exact htend
 
-/-- Continuity of `s ↦ generator γ (H s) (H' s)` on any subset `K` of a topological space `X`
-where `H` and `H'` are continuous on `K` and `H` is Hermitian on `K`, for arbitrary `γ : ℝ`. -/
+/-- Continuity of `s ↦ generator γ (h s) (h' s)` on any subset `K` of a topological space `X`
+where `h` and `h'` are continuous on `K` and `h` is self-adjoint on `K`, for arbitrary `γ : ℝ`. -/
 theorem continuousOn_generator {X : Type*} [TopologicalSpace X] (γ : ℝ)
-    {H H' : X → Matrix n n ℂ} {K : Set X} (hH : ∀ s ∈ K, (H s).IsHermitian)
-    (hHcont : ContinuousOn H K) (hH'cont : ContinuousOn H' K) :
-    ContinuousOn (fun s ↦ generator γ (H s) (H' s)) K :=
+    {h h' : X → A} {K : Set X} (hh : ∀ s ∈ K, IsSelfAdjoint (h s))
+    (hhcont : ContinuousOn h K) (hh'cont : ContinuousOn h' K) :
+    ContinuousOn (fun s ↦ generator γ (h s) (h' s)) K :=
   ContinuousOn.comp
-    (g := fun p : Matrix n n ℂ × Matrix n n ℂ ↦ generator γ p.1 p.2)
-    (f := fun s ↦ (H s, H' s))
-    (continuousOn_generator_pair γ) (hHcont.prodMk hH'cont) fun s hs ↦ hH s hs
+    (g := fun p : A × A ↦ generator γ p.1 p.2)
+    (f := fun s ↦ (h s, h' s))
+    (continuousOn_generator_pair γ) (hhcont.prodMk hh'cont) fun s hs ↦ hh s hs
 
-/-- Unitary equivariance of `generator`, valid for arbitrary `γ`, `H`, and `H'`. -/
+/-- Unitary equivariance of `generator`, valid for arbitrary `γ`, `h`, and `h'`. -/
 theorem star_mul_generator_mul_of_mem_unitary (γ : ℝ)
-    {U : Matrix n n ℂ} (hU : U ∈ unitary (Matrix n n ℂ)) (H H' : Matrix n n ℂ) :
-    star U * generator γ H H' * U = generator γ (star U * H * U) (star U * H' * U) := by
-  let _ : NormedAlgebra ℚ (Matrix n n ℂ) := .restrictScalars ℚ ℂ _
-  let u : unitary (Matrix n n ℂ) := ⟨U, hU⟩
-  let e := Unitary.conjStarAlgAut ℂ (Matrix n n ℂ) u
-  let L : Matrix n n ℂ →ₗᵢ[ℂ] Matrix n n ℂ :=
+    {u : A} (hu : u ∈ unitary A) (h h' : A) :
+    star u * generator γ h h' * u = generator γ (star u * h * u) (star u * h' * u) := by
+  let _ : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  let u' : unitary A := ⟨u, hu⟩
+  let e := Unitary.conjStarAlgAut ℂ A u'
+  let L : A →ₗᵢ[ℂ] A :=
     ⟨e.symm.toLinearMap, StarAlgEquiv.norm_map e.symm⟩
-  have hLe (X : Matrix n n ℂ) : L X = e.symm X := by
+  have hLe (x : A) : L x = e.symm x := by
     rw [← LinearIsometry.coe_toLinearMap]
     simp only [L, AlgEquiv.toLinearMap_apply, StarAlgEquiv.coe_toAlgEquiv]
-  have hL (X : Matrix n n ℂ) : L X = star U * X * U :=
-    (hLe X).trans (Unitary.conjStarAlgAut_symm_apply (S := ℂ) u X)
+  have hL (x : A) : L x = star u * x * u :=
+    (hLe x).trans (Unitary.conjStarAlgAut_symm_apply (S := ℂ) u' x)
   have hcont_e : Continuous e.symm := (StarAlgEquiv.isometry e.symm).continuous
   rw [generator_def, generator_def, ← hL, ← L.integral_comp_comm]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
   simp only [hLe, map_smul, map_mul, NormedSpace.map_exp e.symm hcont_e,
-    e, u, Unitary.conjStarAlgAut_symm_apply]
+    e, u', Unitary.conjStarAlgAut_symm_apply]
+
+/-! ### The ordered-unitary spectral flow and two-parameter propagator in a C⋆-algebra -/
+
+/-- The spectral-flow generator clamped continuously to `[0, 1]`, allowing direct application of
+`TauCeti.dysonSeriesLeft`. -/
+def clampedGenerator (γ : ℝ) (h h' : ℝ → A) (s : ℝ) : A :=
+  generator γ (h (Set.projIcc 0 1 zero_le_one s)) (h' (Set.projIcc 0 1 zero_le_one s))
+
+theorem clampedGenerator_def (γ : ℝ) (h h' : ℝ → A) (s : ℝ) :
+    clampedGenerator γ h h' s =
+      generator γ (h (Set.projIcc 0 1 zero_le_one s)) (h' (Set.projIcc 0 1 zero_le_one s)) :=
+  (rfl)
+
+/-- The exact spectral-flow operator `U_s` solving `U' = A_s U`, `U_0 = 1` on `[0, 1]`, constructed
+via `TauCeti.dysonSeriesLeft`. When `h` is self-adjoint on `[0, 1]` and `h`, `h'` are continuous on
+`[0, 1]`, `U_s` satisfies the ODE on `[0, 1]` (`hasDerivAt_unitaryFlow`); if `h'` is also
+self-adjoint on `[0, 1]`, then `U_s` is unitary (`unitaryFlow_mem_unitary`). -/
+def unitaryFlow (γ : ℝ) (h h' : ℝ → A) (s : ℝ) : A :=
+  TauCeti.dysonSeriesLeft (clampedGenerator γ h h') s
+
+theorem unitaryFlow_def (γ : ℝ) (h h' : ℝ → A) (s : ℝ) :
+    unitaryFlow γ h h' s = TauCeti.dysonSeriesLeft (clampedGenerator γ h h') s :=
+  (rfl)
+
+/-- The two-parameter spectral-flow propagator `U(s, t) = U_s * star (U_t)`. For arbitrary `γ : ℝ`,
+when `h` and `h'` are self-adjoint and continuous on `[0, 1]`, it is unitary
+(`propagator_mem_unitary`), satisfies the ODE (`hasDerivAt_propagator`) with uniqueness
+(`eq_propagator_of_hasDerivWithinAt`), and satisfies the composition law
+(`propagator_mul_propagator`). -/
+def propagator (γ : ℝ) (h h' : ℝ → A) (s t : ℝ) : A :=
+  unitaryFlow γ h h' s * star (unitaryFlow γ h h' t)
+
+theorem propagator_def (γ : ℝ) (h h' : ℝ → A) (s t : ℝ) :
+    propagator γ h h' s t = unitaryFlow γ h h' s * star (unitaryFlow γ h h' t) :=
+  (rfl)
+
+theorem clampedGenerator_of_mem {γ : ℝ} {h h' : ℝ → A} {s : ℝ}
+    (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    clampedGenerator γ h h' s = generator γ (h s) (h' s) := by
+  simp [clampedGenerator_def, Set.projIcc_of_mem zero_le_one hs]
+
+theorem continuous_clampedGenerator (γ : ℝ) {h h' : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1)) :
+    Continuous (clampedGenerator γ h h') := by
+  have hc := continuousOn_generator γ hh hhcont hh'cont
+  rw [show clampedGenerator γ h h' = (Set.Icc (0 : ℝ) 1).domRestrict
+      (fun s ↦ generator γ (h s) (h' s)) ∘ Set.projIcc 0 1 zero_le_one from
+    funext (clampedGenerator_def γ h h')]
+  exact (continuousOn_iff_continuous_domRestrict.1 hc).comp continuous_projIcc
+
+theorem star_clampedGenerator (γ : ℝ) {h h' : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hh' : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h' s)) (s : ℝ) :
+    star (clampedGenerator γ h h' s) = -clampedGenerator γ h h' s := by
+  rw [clampedGenerator_def]
+  exact skewAdjoint.mem_iff.1 (generator_mem_skewAdjoint γ
+    (hh _ (Set.projIcc 0 1 zero_le_one s).property)
+    (hh' _ (Set.projIcc 0 1 zero_le_one s).property))
+
+@[simp]
+theorem unitaryFlow_zero (γ : ℝ) (h h' : ℝ → A) :
+    unitaryFlow γ h h' 0 = 1 :=
+  TauCeti.dysonSeriesLeft_zero _
+
+/-- The spectral-flow operator is unitary at every parameter `s` when both `h` and `h'` are
+self-adjoint and continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
+theorem unitaryFlow_mem_unitary (γ : ℝ) {h h' : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hh' : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h' s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1)) (s : ℝ) :
+    unitaryFlow γ h h' s ∈ unitary A :=
+  TauCeti.dysonSeriesLeft_mem_unitary (continuous_clampedGenerator γ hh hhcont hh'cont)
+    (star_clampedGenerator γ hh hh') s
+
+/-- The spectral-flow operator satisfies the ODE `U' s = generator γ (h s) (h' s) * U s` for
+`s ∈ [0, 1]`, assuming `h` is self-adjoint on `[0, 1]` and both `h` and `h'` are continuous on
+`[0, 1]`, for arbitrary `γ : ℝ`. (No self-adjointness of `h'` is required here.) -/
+theorem hasDerivAt_unitaryFlow (γ : ℝ) {h h' : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1))
+    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    HasDerivAt (unitaryFlow γ h h') (generator γ (h s) (h' s) * unitaryFlow γ h h' s) s := by
+  have hd := TauCeti.hasDerivAt_dysonSeriesLeft
+    (continuous_clampedGenerator γ hh hhcont hh'cont) s
+  rw [clampedGenerator_of_mem hs] at hd
+  exact hd
+
+/-- Uniqueness of the solution to `V' = A V`, `V 0 = 1` on `[0, 1]`, assuming `h` is self-adjoint
+on `[0, 1]` and both `h` and `h'` are continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
+theorem eq_unitaryFlow_of_hasDerivWithinAt (γ : ℝ) {h h' V : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1))
+    (hV0 : V 0 = 1)
+    (hVd : ∀ s ∈ Set.Icc (0 : ℝ) 1,
+      HasDerivWithinAt V (generator γ (h s) (h' s) * V s) (Set.Icc 0 1) s)
+    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    V s = unitaryFlow γ h h' s := by
+  let M : ℝ → A →L[ℝ] A :=
+    fun t ↦ ContinuousLinearMap.mul ℝ A (generator γ (h t) (h' t))
+  have hMcont : ContinuousOn M (Set.Icc 0 1) :=
+    (ContinuousLinearMap.mul ℝ A).continuous.comp_continuousOn
+      (continuousOn_generator γ hh hhcont hh'cont)
+  exact (convex_Icc (0 : ℝ) 1).eqOn_of_hasDerivWithinAt_clm_apply hMcont hVd
+    (fun t ht ↦ (hasDerivAt_unitaryFlow γ hh hhcont hh'cont ht).hasDerivWithinAt)
+    (Set.left_mem_Icc.2 zero_le_one) (by simp [hV0]) hs
+
+/-! ### Two-parameter propagator and path composition -/
+
+/-- The diagonal propagator `U(s, s)` equals `1` when both `h` and `h'` are self-adjoint and
+continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
+@[simp]
+theorem propagator_self (γ : ℝ) {h h' : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hh' : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h' s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1)) (s : ℝ) :
+    propagator γ h h' s s = 1 :=
+  Unitary.mul_star_self_of_mem (unitaryFlow_mem_unitary γ hh hh' hhcont hh'cont s)
+
+@[simp]
+theorem propagator_zero (γ : ℝ) (h h' : ℝ → A) (s : ℝ) :
+    propagator γ h h' s 0 = unitaryFlow γ h h' s := by
+  simp [propagator_def]
+
+@[simp]
+theorem propagator_zero_left (γ : ℝ) (h h' : ℝ → A) (t : ℝ) :
+    propagator γ h h' 0 t = star (unitaryFlow γ h h' t) := by
+  simp [propagator_def]
+
+@[simp]
+theorem star_propagator (γ : ℝ) (h h' : ℝ → A) (s t : ℝ) :
+    star (propagator γ h h' s t) = propagator γ h h' t s := by
+  simp [propagator_def, star_mul]
+
+/-- The two-parameter propagator `U(s, t)` is unitary for all `s, t : ℝ` when both `h` and `h'`
+are self-adjoint and continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
+theorem propagator_mem_unitary (γ : ℝ) {h h' : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hh' : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h' s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1)) (s t : ℝ) :
+    propagator γ h h' s t ∈ unitary A :=
+  mul_mem (unitaryFlow_mem_unitary γ hh hh' hhcont hh'cont s)
+    (Unitary.star_mem (unitaryFlow_mem_unitary γ hh hh' hhcont hh'cont t))
+
+/-- For `s ∈ [0, 1]` and any base point `s₀ : ℝ`, `s ↦ propagator γ h h' s s₀` solves
+`U' = generator γ (h s) (h' s) * U`, assuming `h` is self-adjoint on `[0, 1]` and both `h` and `h'`
+are continuous on `[0, 1]`. -/
+theorem hasDerivAt_propagator (γ : ℝ) {h h' : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1))
+    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) (s₀ : ℝ) :
+    HasDerivAt (fun s ↦ propagator γ h h' s s₀)
+      (generator γ (h s) (h' s) * propagator γ h h' s s₀) s :=
+  ((hasDerivAt_unitaryFlow γ hh hhcont hh'cont hs).mul_const
+    (star (unitaryFlow γ h h' s₀))).congr_deriv (mul_assoc _ _ _)
+
+/-- Uniqueness of the solution to `V' = A V`, `V s₀ = 1` on `[0, 1]` for `s₀ ∈ [0, 1]`, assuming
+`h` and `h'` are self-adjoint and continuous on `[0, 1]`. -/
+theorem eq_propagator_of_hasDerivWithinAt (γ : ℝ) {h h' V : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hh' : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h' s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1))
+    {s₀ : ℝ} (hs₀ : s₀ ∈ Set.Icc (0 : ℝ) 1) (hVs₀ : V s₀ = 1)
+    (hVd : ∀ s ∈ Set.Icc (0 : ℝ) 1,
+      HasDerivWithinAt V (generator γ (h s) (h' s) * V s) (Set.Icc 0 1) s)
+    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    V s = propagator γ h h' s s₀ := by
+  let M : ℝ → A →L[ℝ] A :=
+    fun t ↦ ContinuousLinearMap.mul ℝ A (generator γ (h t) (h' t))
+  have hMcont : ContinuousOn M (Set.Icc 0 1) :=
+    (ContinuousLinearMap.mul ℝ A).continuous.comp_continuousOn
+      (continuousOn_generator γ hh hhcont hh'cont)
+  exact (convex_Icc (0 : ℝ) 1).eqOn_of_hasDerivWithinAt_clm_apply hMcont hVd
+    (fun t ht ↦ (hasDerivAt_propagator γ hh hhcont hh'cont ht s₀).hasDerivWithinAt)
+    hs₀ (by rw [hVs₀, propagator_self γ hh hh' hhcont hh'cont s₀]) hs
+
+/-- Path composition for the two-parameter spectral-flow propagator:
+`U(s₂, s₁) * U(s₁, s₀) = U(s₂, s₀)`, when both `h` and `h'` are self-adjoint and continuous on
+`[0, 1]`, for arbitrary `γ : ℝ`. -/
+theorem propagator_mul_propagator (γ : ℝ) {h h' : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hh' : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h' s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1))
+    (s₂ s₁ s₀ : ℝ) :
+    propagator γ h h' s₂ s₁ * propagator γ h h' s₁ s₀ = propagator γ h h' s₂ s₀ := by
+  have hU1 := Unitary.star_mul_self_of_mem (unitaryFlow_mem_unitary γ hh hh' hhcont hh'cont s₁)
+  simp only [propagator_def]
+  calc unitaryFlow γ h h' s₂ * star (unitaryFlow γ h h' s₁) *
+        (unitaryFlow γ h h' s₁ * star (unitaryFlow γ h h' s₀))
+      = unitaryFlow γ h h' s₂ * (star (unitaryFlow γ h h' s₁) * unitaryFlow γ h h' s₁) *
+          star (unitaryFlow γ h h' s₀) := by simp only [mul_assoc]
+    _ = unitaryFlow γ h h' s₂ * star (unitaryFlow γ h h' s₀) := by rw [hU1, mul_one]
+
+/-- The propagator from `s₀` to `s₀ + t` equals the left Dyson series of the shifted clamped
+generator when both `h` and `h'` are self-adjoint and continuous on `[0, 1]`, for arbitrary
+`γ : ℝ`. -/
+theorem propagator_add_eq_dysonSeriesLeft (γ : ℝ)
+    {h h' : ℝ → A}
+    (hh : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h s))
+    (hh' : ∀ s ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (h' s))
+    (hhcont : ContinuousOn h (Set.Icc 0 1)) (hh'cont : ContinuousOn h' (Set.Icc 0 1))
+    (s₀ t : ℝ) :
+    propagator γ h h' (s₀ + t) s₀ =
+      TauCeti.dysonSeriesLeft (fun u ↦ clampedGenerator γ h h' (s₀ + u)) t := by
+  have hcA := continuous_clampedGenerator γ hh hhcont hh'cont
+  rw [propagator_def, unitaryFlow_def, unitaryFlow_def, TauCeti.star_dysonSeriesLeft hcA,
+    show (fun s ↦ star (clampedGenerator γ h h' s)) = -clampedGenerator γ h h' from
+      funext (star_clampedGenerator γ hh hh'),
+    TauCeti.dysonSeriesLeft_comp_const_add hcA s₀ t]
+
+end CStar
+
+/-! ### Matrix eigenbasis formulas and exact band transport -/
+
+open scoped Matrix.Norms.L2Operator
+
+section Matrix
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- For arbitrary `γ : ℝ` and a real diagonal matrix `diagonal (ofReal ∘ d)`, entry `(j, k)` of
 `generator γ (diagonal (ofReal ∘ d)) H'` is `physFourier (filter γ) (d j - d k) * H' j k`. -/
@@ -269,7 +502,7 @@ theorem generator_diagonal_apply (γ : ℝ) (d : n → ℝ) (H' : Matrix n n ℂ
       TauCeti.physFourier (filter γ) (d j - d k) * H' j k := by
   let D : Matrix n n ℂ := diagonal (Complex.ofReal ∘ d)
   have hD : D.IsHermitian := isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ by simp)
-  have hint := integrable_generator_integrand γ hD H'
+  have hint := integrable_generator_integrand γ hD.isSelfAdjoint H'
   rw [generator_def, MeasureTheory.integral_matrix_apply hint j k,
     TauCeti.physFourier_def, ← integral_mul_const]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
@@ -374,23 +607,9 @@ theorem generator_mul_bandProjector_sub_bandProjector_mul_generator
             (hH.eigenvectorUnitary : Matrix n n ℂ))) *
         star (hH.eigenvectorUnitary : Matrix n n ℂ) := by
   let e := Unitary.conjStarAlgAut ℂ (Matrix n n ℂ) hH.eigenvectorUnitary
-  apply e.symm.injective
-  have hrhs : e.symm ((hH.eigenvectorUnitary : Matrix n n ℂ) *
-        (TauCeti.loewnerMatrix
-          ((Set.Icc (a - γ / 2) (b + γ / 2)).indicator (1 : ℝ → ℝ))
-          hH.eigenvalues ⊙
-          (star (hH.eigenvectorUnitary : Matrix n n ℂ) * H' *
-            (hH.eigenvectorUnitary : Matrix n n ℂ))) *
-        star (hH.eigenvectorUnitary : Matrix n n ℂ)) =
-      TauCeti.loewnerMatrix
-        ((Set.Icc (a - γ / 2) (b + γ / 2)).indicator (1 : ℝ → ℝ))
-        hH.eigenvalues ⊙
-        (star (hH.eigenvectorUnitary : Matrix n n ℂ) * H' *
-          (hH.eigenvectorUnitary : Matrix n n ℂ)) := by
-    rw [← Unitary.conjStarAlgAut_apply (S := ℂ) hH.eigenvectorUnitary]
-    exact e.symm_apply_apply _
-  simp only [StarAlgEquiv.coe_toAlgEquiv] at *
-  rw [hrhs, map_sub, map_mul, map_mul]
+  apply EquivLike.injective e.symm
+  rw [← Unitary.conjStarAlgAut_apply (S := ℂ) hH.eigenvectorUnitary,
+    StarAlgEquiv.symm_apply_apply, map_sub, map_mul, map_mul]
   simp only [e, Unitary.conjStarAlgAut_symm_apply,
     hH.star_eigenvectorUnitary_mul_bandProjector_mul_eigenvectorUnitary a b]
   ext j k
@@ -418,205 +637,6 @@ theorem hasDerivWithinAt_bandProjector_eq_commutator
   rw [generator_mul_bandProjector_sub_bandProjector_mul_generator hγ (hH s₀ hs₀) H' (hgap s₀ hs₀)]
   exact Matrix.hasDerivWithinAt_bandProjector hγ hH hgap hs₀ hacont hbcont hH'
 
-/-! ### The ordered-unitary spectral flow and exact band transport -/
-
-/-- The spectral-flow generator clamped continuously to `[0, 1]`, allowing direct application of
-`TauCeti.dysonSeriesLeft`. -/
-def clampedGenerator (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) (s : ℝ) : Matrix n n ℂ :=
-  generator γ (H (Set.projIcc 0 1 zero_le_one s)) (H' (Set.projIcc 0 1 zero_le_one s))
-
-theorem clampedGenerator_def (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) (s : ℝ) :
-    clampedGenerator γ H H' s =
-      generator γ (H (Set.projIcc 0 1 zero_le_one s)) (H' (Set.projIcc 0 1 zero_le_one s)) :=
-  (rfl)
-
-/-- The exact finite-volume spectral-flow operator `U_s` solving `U' = A_s U`, `U_0 = 1` on
-`[0, 1]`, constructed via `TauCeti.dysonSeriesLeft`. When `H` is Hermitian on `[0, 1]` and `H`,
-`H'` are continuous on `[0, 1]`, `U_s` satisfies the ODE on `[0, 1]` (`hasDerivAt_unitaryFlow`);
-if `H'` is also Hermitian on `[0, 1]`, then `U_s` is unitary (`unitaryFlow_mem_unitary`). -/
-def unitaryFlow (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) (s : ℝ) : Matrix n n ℂ :=
-  TauCeti.dysonSeriesLeft (clampedGenerator γ H H') s
-
-theorem unitaryFlow_def (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) (s : ℝ) :
-    unitaryFlow γ H H' s = TauCeti.dysonSeriesLeft (clampedGenerator γ H H') s :=
-  (rfl)
-
-/-- The two-parameter spectral-flow propagator `U(s, t) = U_s * U_tᴴ`. For arbitrary `γ : ℝ`, when
-`H` and `H'` are Hermitian and continuous on `[0, 1]`, it is unitary (`propagator_mem_unitary`) and
-satisfies the composition law (`propagator_mul_propagator`). When additionally `0 < γ`, `H'` is the
-continuous derivative of `H` within `[0, 1]`, and `[a s, b s]` are continuous uniformly `γ`-isolated
-windows on `[0, 1]`, it transports the band projector between any `s₀, s₁ ∈ [0, 1]`
-(`propagator_mul_bandProjector_mul_star`). -/
-def propagator (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) (s t : ℝ) : Matrix n n ℂ :=
-  unitaryFlow γ H H' s * star (unitaryFlow γ H H' t)
-
-theorem propagator_def (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) (s t : ℝ) :
-    propagator γ H H' s t = unitaryFlow γ H H' s * star (unitaryFlow γ H H' t) :=
-  (rfl)
-
-theorem clampedGenerator_of_mem {γ : ℝ} {H H' : ℝ → Matrix n n ℂ} {s : ℝ}
-    (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    clampedGenerator γ H H' s = generator γ (H s) (H' s) := by
-  simp [clampedGenerator_def, Set.projIcc_of_mem zero_le_one hs]
-
-theorem continuous_clampedGenerator (γ : ℝ) {H H' : ℝ → Matrix n n ℂ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hHcont : ContinuousOn H (Set.Icc 0 1)) (hH'cont : ContinuousOn H' (Set.Icc 0 1)) :
-    Continuous (clampedGenerator γ H H') := by
-  have hc := continuousOn_generator γ hH hHcont hH'cont
-  exact (continuousOn_iff_continuous_domRestrict.1 hc).comp continuous_projIcc
-
-theorem star_clampedGenerator (γ : ℝ) {H H' : ℝ → Matrix n n ℂ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hH' : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H' s).IsHermitian) (s : ℝ) :
-    star (clampedGenerator γ H H' s) = -clampedGenerator γ H H' s := by
-  rw [clampedGenerator_def, star_generator,
-    (hH _ (Set.projIcc 0 1 zero_le_one s).property).isSelfAdjoint.star_eq,
-    (hH' _ (Set.projIcc 0 1 zero_le_one s).property).isSelfAdjoint.star_eq]
-
-@[simp]
-theorem unitaryFlow_zero (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) :
-    unitaryFlow γ H H' 0 = 1 :=
-  TauCeti.dysonSeriesLeft_zero _
-
-/-- The spectral-flow operator is unitary at every parameter `s` when both `H` and `H'` are
-Hermitian and continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
-theorem unitaryFlow_mem_unitary (γ : ℝ) {H H' : ℝ → Matrix n n ℂ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hH' : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H' s).IsHermitian)
-    (hHcont : ContinuousOn H (Set.Icc 0 1)) (hH'cont : ContinuousOn H' (Set.Icc 0 1)) (s : ℝ) :
-    unitaryFlow γ H H' s ∈ unitary (Matrix n n ℂ) :=
-  TauCeti.dysonSeriesLeft_mem_unitary (continuous_clampedGenerator γ hH hHcont hH'cont)
-    (star_clampedGenerator γ hH hH') s
-
-/-- The spectral-flow operator satisfies the ODE `U' s = generator γ (H s) (H' s) * U s` for
-`s ∈ [0, 1]`, assuming `H` is Hermitian on `[0, 1]` and both `H` and `H'` are continuous on
-`[0, 1]`, for arbitrary `γ : ℝ`. (No Hermiticity of `H'` is required here.) -/
-theorem hasDerivAt_unitaryFlow (γ : ℝ) {H H' : ℝ → Matrix n n ℂ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hHcont : ContinuousOn H (Set.Icc 0 1)) (hH'cont : ContinuousOn H' (Set.Icc 0 1))
-    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    HasDerivAt (unitaryFlow γ H H') (generator γ (H s) (H' s) * unitaryFlow γ H H' s) s := by
-  have h := TauCeti.hasDerivAt_dysonSeriesLeft
-    (continuous_clampedGenerator γ hH hHcont hH'cont) s
-  rwa [clampedGenerator_of_mem hs] at h
-
-/-- Uniqueness of the solution to `V' = A V`, `V 0 = 1` on `[0, 1]`, assuming `H` is Hermitian on
-`[0, 1]` and both `H` and `H'` are continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
-theorem eq_unitaryFlow_of_hasDerivWithinAt (γ : ℝ) {H H' V : ℝ → Matrix n n ℂ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hHcont : ContinuousOn H (Set.Icc 0 1)) (hH'cont : ContinuousOn H' (Set.Icc 0 1))
-    (hV0 : V 0 = 1)
-    (hVd : ∀ s ∈ Set.Icc (0 : ℝ) 1,
-      HasDerivWithinAt V (generator γ (H s) (H' s) * V s) (Set.Icc 0 1) s)
-    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    V s = unitaryFlow γ H H' s := by
-  let A : ℝ → Matrix n n ℂ →L[ℝ] Matrix n n ℂ :=
-    fun t ↦ ContinuousLinearMap.mul ℝ (Matrix n n ℂ) (generator γ (H t) (H' t))
-  have hAcont : ContinuousOn A (Set.Icc 0 1) :=
-    (ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).continuous.comp_continuousOn
-      (continuousOn_generator γ hH hHcont hH'cont)
-  exact (convex_Icc (0 : ℝ) 1).eqOn_of_hasDerivWithinAt_clm_apply hAcont hVd
-    (fun t ht ↦ (hasDerivAt_unitaryFlow γ hH hHcont hH'cont ht).hasDerivWithinAt)
-    (Set.left_mem_Icc.2 zero_le_one) (by simp [hV0]) hs
-
-/-- **Exact finite-volume band transport.** Along a path `H` on `[0, 1]` that is Hermitian and
-differentiable within `[0, 1]` with continuous derivative `H'`, with continuous window endpoints
-`a`, `b` on `[0, 1]` and uniform window separation `γ > 0`, the unitary `unitaryFlow γ H H' s`
-conjugates the initial band projector `P 0` exactly onto `P s` for every `s ∈ [0, 1]`. -/
-theorem unitaryFlow_mul_bandProjector_zero_mul_star {γ : ℝ} (hγ : 0 < γ)
-    {H H' : ℝ → Matrix n n ℂ} {a b : ℝ → ℝ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hH'cont : ContinuousOn H' (Set.Icc 0 1))
-    (hHd : ∀ s ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt H (H' s) (Set.Icc 0 1) s)
-    (hacont : ContinuousOn a (Set.Icc 0 1)) (hbcont : ContinuousOn b (Set.Icc 0 1))
-    (hgap : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsIsolatedBand (a s) (b s) γ)
-    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    unitaryFlow γ H H' s * (H 0).bandProjector (a 0) (b 0) * star (unitaryFlow γ H H' s) =
-      (H s).bandProjector (a s) (b s) := by
-  have hHcont : ContinuousOn H (Set.Icc 0 1) := fun t ht ↦ (hHd t ht).continuousWithinAt
-  have hH' : ∀ t ∈ Set.Icc (0 : ℝ) 1, (H' t).IsHermitian := fun t ht ↦
-    Matrix.isHermitian_of_hasDerivWithinAt (uniqueDiffOn_Icc zero_lt_one t ht) hH (hHd t ht)
-  let U := unitaryFlow γ H H'
-  let P := fun t ↦ (H t).bandProjector (a t) (b t)
-  have hUmem := unitaryFlow_mem_unitary γ hH hH' hHcont hH'cont
-  let F := fun t ↦ star (U t) * P t * U t
-  have hFd (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : HasDerivWithinAt F 0 (Set.Icc 0 1) t := by
-    have hUd := (hasDerivAt_unitaryFlow γ hH hHcont hH'cont ht).hasDerivWithinAt
-      (s := Set.Icc 0 1)
-    have hUstard : HasDerivWithinAt (fun u ↦ star (U u))
-        (-(star (U t) * generator γ (H t) (H' t))) (Set.Icc 0 1) t := by
-      refine hUd.star.congr_deriv ?_
-      rw [star_mul, star_generator, (hH t ht).isSelfAdjoint.star_eq,
-        (hH' t ht).isSelfAdjoint.star_eq, mul_neg]
-    have hPd := hasDerivWithinAt_bandProjector_eq_commutator hγ hH hgap ht
-      (hacont t ht) (hbcont t ht) (hHd t ht)
-    exact ((hUstard.mul hPd).mul hUd).congr_deriv (by
-      simp only [Pi.mul_apply, U, mul_assoc]
-      noncomm_ring)
-  have hconst : F s = F 0 :=
-    isPreconnected_Icc.eq_of_hasDerivWithinAt_zero hFd hs (Set.left_mem_Icc.2 zero_le_one)
-  simp only [F, U, unitaryFlow_zero, star_one, one_mul, mul_one] at hconst
-  have hUU : U s * star (U s) = 1 := Unitary.mul_star_self_of_mem (hUmem s)
-  calc U s * P 0 * star (U s)
-      = U s * (star (U s) * P s * U s) * star (U s) := by rw [hconst]
-    _ = (U s * star (U s)) * P s * (U s * star (U s)) := by simp only [mul_assoc]
-    _ = P s := by rw [hUU, one_mul, mul_one]
-
-/-! ### Two-parameter propagator and path composition -/
-
-/-- The diagonal propagator `U(s, s)` equals `1` when both `H` and `H'` are Hermitian and
-continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
-@[simp]
-theorem propagator_self (γ : ℝ) {H H' : ℝ → Matrix n n ℂ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hH' : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H' s).IsHermitian)
-    (hHcont : ContinuousOn H (Set.Icc 0 1)) (hH'cont : ContinuousOn H' (Set.Icc 0 1)) (s : ℝ) :
-    propagator γ H H' s s = 1 :=
-  Unitary.mul_star_self_of_mem (unitaryFlow_mem_unitary γ hH hH' hHcont hH'cont s)
-
-@[simp]
-theorem propagator_zero (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) (s : ℝ) :
-    propagator γ H H' s 0 = unitaryFlow γ H H' s := by
-  simp [propagator_def]
-
-@[simp]
-theorem propagator_zero_left (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) (t : ℝ) :
-    propagator γ H H' 0 t = star (unitaryFlow γ H H' t) := by
-  simp [propagator_def]
-
-@[simp]
-theorem star_propagator (γ : ℝ) (H H' : ℝ → Matrix n n ℂ) (s t : ℝ) :
-    star (propagator γ H H' s t) = propagator γ H H' t s := by
-  simp [propagator_def, star_mul]
-
-/-- The two-parameter propagator `U(s, t)` is unitary for all `s, t : ℝ` when both `H` and `H'`
-are Hermitian and continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
-theorem propagator_mem_unitary (γ : ℝ) {H H' : ℝ → Matrix n n ℂ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hH' : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H' s).IsHermitian)
-    (hHcont : ContinuousOn H (Set.Icc 0 1)) (hH'cont : ContinuousOn H' (Set.Icc 0 1)) (s t : ℝ) :
-    propagator γ H H' s t ∈ unitary (Matrix n n ℂ) :=
-  mul_mem (unitaryFlow_mem_unitary γ hH hH' hHcont hH'cont s)
-    (Unitary.star_mem (unitaryFlow_mem_unitary γ hH hH' hHcont hH'cont t))
-
-/-- Path composition for the two-parameter spectral-flow propagator:
-`U(s₂, s₁) * U(s₁, s₀) = U(s₂, s₀)`, when both `H` and `H'` are Hermitian and continuous on
-`[0, 1]`, for arbitrary `γ : ℝ`. -/
-theorem propagator_mul_propagator (γ : ℝ) {H H' : ℝ → Matrix n n ℂ}
-    (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hH' : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H' s).IsHermitian)
-    (hHcont : ContinuousOn H (Set.Icc 0 1)) (hH'cont : ContinuousOn H' (Set.Icc 0 1))
-    (s₂ s₁ s₀ : ℝ) :
-    propagator γ H H' s₂ s₁ * propagator γ H H' s₁ s₀ = propagator γ H H' s₂ s₀ := by
-  have hU1 := Unitary.star_mul_self_of_mem (unitaryFlow_mem_unitary γ hH hH' hHcont hH'cont s₁)
-  simp only [propagator_def]
-  calc unitaryFlow γ H H' s₂ * star (unitaryFlow γ H H' s₁) *
-        (unitaryFlow γ H H' s₁ * star (unitaryFlow γ H H' s₀))
-      = unitaryFlow γ H H' s₂ * (star (unitaryFlow γ H H' s₁) * unitaryFlow γ H H' s₁) *
-          star (unitaryFlow γ H H' s₀) := by simp only [mul_assoc]
-    _ = unitaryFlow γ H H' s₂ * star (unitaryFlow γ H H' s₀) := by rw [hU1, mul_one]
-
 /-- The two-parameter propagator transports the band projector from `s₀` to `s₁` for
 `s₀, s₁ ∈ [0, 1]`, assuming `0 < γ`, `H` is Hermitian and differentiable within `[0, 1]` with
 continuous derivative `H'`, and `a`, `b` are continuous on `[0, 1]` with uniform window separation
@@ -632,31 +652,35 @@ theorem propagator_mul_bandProjector_mul_star {γ : ℝ} (hγ : 0 < γ)
     propagator γ H H' s₁ s₀ * (H s₀).bandProjector (a s₀) (b s₀) *
       star (propagator γ H H' s₁ s₀) = (H s₁).bandProjector (a s₁) (b s₁) := by
   have hHcont : ContinuousOn H (Set.Icc 0 1) := fun t ht ↦ (hHd t ht).continuousWithinAt
-  have hH' : ∀ t ∈ Set.Icc (0 : ℝ) 1, (H' t).IsHermitian := fun t ht ↦
-    Matrix.isHermitian_of_hasDerivWithinAt (uniqueDiffOn_Icc zero_lt_one t ht) hH (hHd t ht)
-  have h0 := unitaryFlow_mul_bandProjector_zero_mul_star hγ hH hH'cont hHd hacont hbcont hgap hs₀
-  have h1 := unitaryFlow_mul_bandProjector_zero_mul_star hγ hH hH'cont hHd hacont hbcont hgap hs₁
-  have hstar : star (unitaryFlow γ H H' s₀) * unitaryFlow γ H H' s₀ = 1 :=
-    Unitary.star_mul_self_of_mem (unitaryFlow_mem_unitary γ hH hH' hHcont hH'cont s₀)
-  rw [← h0, ← h1, propagator_def, star_mul, star_star]
-  simp only [mul_assoc, ← mul_assoc (star (unitaryFlow γ H H' s₀)) (unitaryFlow γ H H' s₀),
-    hstar, one_mul]
+  have hHsa : ∀ t ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (H t) := fun t ht ↦ (hH t ht).isSelfAdjoint
+  have hH'sa : ∀ t ∈ Set.Icc (0 : ℝ) 1, IsSelfAdjoint (H' t) := fun t ht ↦
+    (Matrix.isHermitian_of_hasDerivWithinAt
+      (uniqueDiffOn_Icc zero_lt_one t ht) hH (hHd t ht)).isSelfAdjoint
+  exact TauCeti.mul_star_mul_mul_star_eq_of_hasDerivWithinAt isPreconnected_Icc
+    (fun t ht ↦ skewAdjoint.mem_iff.1 (generator_mem_skewAdjoint γ (hHsa t ht) (hH'sa t ht)))
+    (fun t ht ↦ (hasDerivAt_unitaryFlow γ hHsa hHcont hH'cont ht).hasDerivWithinAt)
+    (fun t ht ↦ hasDerivWithinAt_bandProjector_eq_commutator hγ hH hgap ht
+      (hacont t ht) (hbcont t ht) (hHd t ht))
+    hs₀ hs₁ (unitaryFlow_mem_unitary γ hHsa hH'sa hHcont hH'cont s₁)
 
-/-- The propagator from `s₀` to `s₀ + t` equals the left Dyson series of the shifted clamped
-generator when both `H` and `H'` are Hermitian and continuous on `[0, 1]`, for arbitrary `γ : ℝ`. -/
-theorem propagator_add_eq_dysonSeriesLeft (γ : ℝ)
-    {H H' : ℝ → Matrix n n ℂ}
+/-- **Exact finite-volume band transport.** Along a path `H` on `[0, 1]` that is Hermitian and
+differentiable within `[0, 1]` with continuous derivative `H'`, with continuous window endpoints
+`a`, `b` on `[0, 1]` and uniform window separation `γ > 0`, the unitary `unitaryFlow γ H H' s`
+conjugates the initial band projector `P 0` exactly onto `P s` for every `s ∈ [0, 1]`. -/
+theorem unitaryFlow_mul_bandProjector_zero_mul_star {γ : ℝ} (hγ : 0 < γ)
+    {H H' : ℝ → Matrix n n ℂ} {a b : ℝ → ℝ}
     (hH : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsHermitian)
-    (hH' : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H' s).IsHermitian)
-    (hHcont : ContinuousOn H (Set.Icc 0 1)) (hH'cont : ContinuousOn H' (Set.Icc 0 1))
-    (s₀ t : ℝ) :
-    propagator γ H H' (s₀ + t) s₀ =
-      TauCeti.dysonSeriesLeft (fun u ↦ clampedGenerator γ H H' (s₀ + u)) t := by
-  have hcA := continuous_clampedGenerator γ hH hHcont hH'cont
-  rw [propagator_def, unitaryFlow_def, unitaryFlow_def, TauCeti.star_dysonSeriesLeft hcA,
-    show (fun s ↦ star (clampedGenerator γ H H' s)) = -clampedGenerator γ H H' from
-      funext (star_clampedGenerator γ hH hH'),
-    TauCeti.dysonSeriesLeft_comp_const_add hcA s₀ t]
+    (hH'cont : ContinuousOn H' (Set.Icc 0 1))
+    (hHd : ∀ s ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt H (H' s) (Set.Icc 0 1) s)
+    (hacont : ContinuousOn a (Set.Icc 0 1)) (hbcont : ContinuousOn b (Set.Icc 0 1))
+    (hgap : ∀ s ∈ Set.Icc (0 : ℝ) 1, (H s).IsIsolatedBand (a s) (b s) γ)
+    {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    unitaryFlow γ H H' s * (H 0).bandProjector (a 0) (b 0) * star (unitaryFlow γ H H' s) =
+      (H s).bandProjector (a s) (b s) := by
+  simpa using propagator_mul_bandProjector_mul_star hγ hH hH'cont hHd hacont hbcont hgap
+    (Set.left_mem_Icc.2 zero_le_one) hs
+
+end Matrix
 
 /-! ### Explicit two-level sign check -/
 
@@ -804,8 +828,7 @@ theorem commutator_generator_bandProjector_twoLevel_zero :
   fin_cases i <;> fin_cases j <;> simp
 
 /-- At `s = 0`, the low-band projector `s ↦ (twoLevelH s).bandProjector (-(1 / 4)) (1 / 4)` has
-derivative `!![0, -1; -1, 0]`, computed directly from the closed-form `2 × 2` projector without
-invoking the general commutator identity, and confirming agreement with `[A, P₀]`. -/
+derivative `!![0, -1; -1, 0]`, matching `commutator_generator_bandProjector_twoLevel_zero`. -/
 theorem hasDerivAt_bandProjector_twoLevelH_zero :
     HasDerivAt (fun s ↦ (twoLevelH s).bandProjector (-(1 / 4)) (1 / 4)) !![0, -1; -1, 0] 0 := by
   let r : ℝ → ℝ := fun s ↦ Real.sqrt (1 + 4 * s ^ 2)

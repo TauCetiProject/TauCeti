@@ -50,13 +50,13 @@ zero and one.
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integral_Ioi_inv_pow_succ`:
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` for every `k : ℕ` and `0 ≤ c`.
-* `TauCeti.integral_Ioi_norm_le_of_le_inv_one_add_pow`: integrating a norm majorant
-  `D * ((1 + u) ^ (k + 2))⁻¹` over `(R, ∞)` for `-1 < R` yields
-  `D / ((k + 1) * (1 + R) ^ (k + 1))`.
 * `TauCeti.mul_integral_inv_pow_succ`: its version on a bounded interval,
   `k ∫_c^d dx / x^(k+1) = 1 / c^k - 1 / d^k` for every `k : ℕ`, when `0` is not between `c` and `d`.
 * `TauCeti.lintegral_Ici_ofReal_inv_pow_succ`: the same value for the Lebesgue integral
   `∫⁻ x in Ici c, ofReal (x ^ (k + 1))⁻¹`, for `k ≠ 0` and `0 < c`.
+* `TauCeti.integral_Ioi_norm_le_of_le_inv_one_add_pow`: if `‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹`
+  for almost every `u > R`, with `-1 < R`, then
+  `∫ u in Ioi R, ‖f u‖ ≤ D / ((k + 1) * (1 + R) ^ (k + 1))`.
 * `TauCeti.integrableOn_Ioi_sum_inv_pow_add_two_smul_iff` and
   `TauCeti.integral_Ioi_sum_inv_pow_add_two_smul`: a finite sum `∑_{m ∈ s} x^-(m+2) b m` with
   vector coefficients is integrable on `(c, ∞)` iff `0 < c` or all coefficients on `s` vanish,
@@ -182,9 +182,9 @@ theorem integral_Ioi_inv_pow_succ (k : ℕ) {c : ℝ} (hc : 0 ≤ c) :
   rw [h]
   field_simp
 
-/-- Integrating a norm majorant `D * ((1 + u) ^ (k + 2))⁻¹` over `(R, ∞)` for `-1 < R` yields
-`D / ((k + 1) * (1 + R) ^ (k + 1))`. No integrability assumption on `f` is needed, since the
-Bochner integral vanishes when `‖f‖` is not integrable on `(R, ∞)`. -/
+/-- If `‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹` for almost every `u > R`, with `-1 < R`, then
+`∫ u in Ioi R, ‖f u‖ ≤ D / ((k + 1) * (1 + R) ^ (k + 1))`. No integrability assumption on `f` is
+needed, since the Bochner integral vanishes when `‖f‖` is not integrable on `(R, ∞)`. -/
 theorem integral_Ioi_norm_le_of_le_inv_one_add_pow {E : Type*} [SeminormedAddCommGroup E]
     {f : ℝ → E} {R D : ℝ} (k : ℕ) (hR : -1 < R)
     (hbound : ∀ᵐ u ∂volume.restrict (Ioi R), ‖f u‖ ≤ D * ((1 + u) ^ (k + 2))⁻¹) :

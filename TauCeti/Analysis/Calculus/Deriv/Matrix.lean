@@ -233,6 +233,7 @@ theorem hasDerivWithinAt_iff_entries {𝕜 E m n : Type*} [NontriviallyNormedFie
     HasDerivWithinAt M M' s t ↔
       ∀ i j, HasDerivWithinAt (fun τ ↦ M τ i j) (M' i j) s t := by
   simp only [hasDerivWithinAt_iff_hasFDerivWithinAt, hasFDerivWithinAt_iff_isLittleOTVS]
+  -- `Matrix m n E` is definitionally `m → n → E`, so `isLittleOTVS_pi` applies to rows and columns.
   refine (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜) (f := fun x' : 𝕜 ↦
     M x' - M t - ContinuousLinearMap.toSpanSingleton 𝕜 M' (x' - t))).trans ?_
   refine forall_congr' fun i ↦ (Asymptotics.isLittleOTVS_pi (𝕜 := 𝕜) (f := fun x' : 𝕜 ↦

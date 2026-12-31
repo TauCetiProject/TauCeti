@@ -71,11 +71,15 @@ produce the jump at `t = 0` that yields `TauCeti.physFourier (filter γ) ω = -�
   `TauCeti.QuantumSpin.SpectralFlow.tsupport_physFourier_unitFilterDensity_div_subset`: strict
   topological-support inclusion of the unit and gap-`γ` physical-frequency cutoffs in `(-1, 1)` and
   `(-γ, γ)`.
-* `TauCeti.QuantumSpin.SpectralFlow.physFourier_unitFilter_zero` and
-  `TauCeti.QuantumSpin.SpectralFlow.physFourier_filter_zero`: the physical-frequency Fourier
-  transforms of `unitFilter` and `filter γ` vanish at `ω = 0`.
-* `TauCeti.QuantumSpin.SpectralFlow.physFourier_filter`:
-  `TauCeti.physFourier (filter γ) ω = -ω⁻¹` for `0 < γ` and `γ ≤ |ω|`.
+* `TauCeti.QuantumSpin.SpectralFlow.integral_unitFilter` and
+  `TauCeti.QuantumSpin.SpectralFlow.integral_filter`: the Bochner integrals of `unitFilter` and
+  `filter γ` vanish (so their zero-frequency physical Fourier transforms vanish by `simp` with
+  `TauCeti.physFourier_zero`).
+* `TauCeti.QuantumSpin.SpectralFlow.physFourier_filter_of_nonneg` and
+  `TauCeti.QuantumSpin.SpectralFlow.physFourier_filter`: the all-frequency formula expressing
+  `TauCeti.physFourier (filter γ) ω` in terms of the rescaled cutoff
+  `physFourier (fun t ↦ (unitFilterDensity t : ℂ)) (ω / γ)` for `0 ≤ γ`, specializing to `-ω⁻¹`
+  for `0 < γ` and `γ ≤ |ω|`.
 
 ## References
 
@@ -269,6 +273,19 @@ private theorem hasDerivAt_unitTail (t : ℝ) :
 private theorem continuous_unitTail : Continuous unitTail :=
   continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt_unitTail t).continuousAt
 
+/-- Tail-integral estimate losing one power of `1 + R` from a `(1 + t) ^ (k + 2)` decay bound. -/
+private theorem integral_Ioi_norm_le_div_pow {E : Type*} [SeminormedAddCommGroup E]
+    {f : ℝ → E} {R D : ℝ} (k : ℕ) (hR : 0 ≤ R)
+    (hbound : ∀ t ∈ Set.Ioi R, ‖f t‖ ≤ D * ((1 + t) ^ (k + 2))⁻¹) :
+    ∫ t in Set.Ioi R, ‖f t‖ ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + R) ^ k := by
+  have hD0 : 0 ≤ D :=
+    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hbound (R + 1) (lt_add_one R)))
+      (by positivity)
+  refine (TauCeti.integral_Ioi_norm_le_of_le_inv_one_add_pow k (by linarith)
+    (ae_restrict_of_forall_mem measurableSet_Ioi hbound)).trans ?_
+  rw [pow_succ, ← mul_assoc, div_mul_eq_div_div, div_mul_eq_div_div]
+  exact div_le_self (by positivity) (by linarith)
+
 /-- Superpolynomial decay of `unitTail` on `[0, ∞)`. -/
 private theorem exists_pow_mul_abs_unitTail_le (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 ≤ t → (1 + t) ^ k * |unitTail t| ≤ C := by
@@ -282,11 +299,7 @@ private theorem exists_pow_mul_abs_unitTail_le (k : ℕ) :
   have htail : |unitTail t| ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + t) ^ k := by
     unfold unitTail
     rw [← Real.norm_eq_abs]
-    refine (norm_integral_le_integral_norm _).trans <|
-      (TauCeti.integral_Ioi_norm_le_of_le_inv_one_add_pow k (by linarith)
-        (ae_restrict_of_forall_mem measurableSet_Ioi hbound)).trans ?_
-    rw [pow_succ, ← mul_assoc, div_mul_eq_div_div, div_mul_eq_div_div]
-    exact div_le_self (by positivity) (by linarith)
+    exact (norm_integral_le_integral_norm _).trans (integral_Ioi_norm_le_div_pow k ht hbound)
   rw [mul_comm]
   exact (le_div_iff₀ (by positivity : 0 < (1 + t) ^ k)).1 htail
 
@@ -296,6 +309,14 @@ def unitFilter (t : ℝ) : ℂ :=
   if 0 < t then Complex.I * (unitTail t : ℂ)
   else if t < 0 then -Complex.I * (unitTail (-t) : ℂ)
   else 0
+
+private theorem unitFilter_of_pos {t : ℝ} (ht : 0 < t) :
+    unitFilter t = Complex.I * (unitTail t : ℂ) := by
+  simp [unitFilter, ht]
+
+private theorem unitFilter_of_neg {t : ℝ} (ht : t < 0) :
+    unitFilter t = -Complex.I * (unitTail (-t) : ℂ) := by
+  simp [unitFilter, not_lt_of_gt ht, ht]
 
 /-- The gap-`γ` rescaled exact spectral-flow filter `t ↦ unitFilter (γ * t)`. -/
 def filter (γ t : ℝ) : ℂ :=
@@ -311,26 +332,23 @@ theorem filter_one : filter 1 = unitFilter :=
 theorem unitFilter_eq_I_mul_sign_sub_integral (t : ℝ) :
     unitFilter t =
       Complex.I * (((Real.sign t / 2 - ∫ u in (0 : ℝ)..t, unitFilterDensity u : ℝ) : ℂ)) := by
-  unfold unitFilter
   rcases lt_trichotomy t 0 with ht | rfl | ht
-  · rw [ite_eq_right (not_lt_of_gt ht), ite_eq_left ht, Real.sign_of_neg ht,
+  · rw [unitFilter_of_neg ht, Real.sign_of_neg ht,
       unitTail_eq_half_sub_intervalIntegral (-t),
       intervalIntegral.integral_zero_neg_of_even (.of_forall unitFilterDensity_neg) t]
     push_cast
     ring
-  · simp [Real.sign_zero]
-  · rw [ite_eq_left ht, Real.sign_of_pos ht, unitTail_eq_half_sub_intervalIntegral t]
+  · simp [unitFilter, Real.sign_zero]
+  · rw [unitFilter_of_pos ht, Real.sign_of_pos ht, unitTail_eq_half_sub_intervalIntegral t]
 
 /-- `unitFilter` is odd. -/
 @[simp]
 theorem unitFilter_neg (t : ℝ) : unitFilter (-t) = -unitFilter t := by
-  unfold unitFilter
   rcases lt_trichotomy t 0 with ht | rfl | ht
-  · rw [ite_eq_left (neg_pos.2 ht), ite_eq_right (not_lt_of_gt ht), ite_eq_left ht]
+  · rw [unitFilter_of_pos (neg_pos.2 ht), unitFilter_of_neg ht]
     ring
-  · simp
-  · rw [ite_eq_right (not_lt_of_gt (neg_neg_of_pos ht)), ite_eq_left (neg_neg_of_pos ht),
-      ite_eq_left ht]
+  · simp [unitFilter]
+  · rw [unitFilter_of_neg (neg_neg_of_pos ht), unitFilter_of_pos ht]
     simp
 
 /-- `filter γ` is odd. -/
@@ -369,9 +387,10 @@ theorem star_filter (γ t : ℝ) : star (filter γ t) = -filter γ t :=
 
 /-- `unitFilter` is Borel measurable. -/
 theorem measurable_unitFilter : Measurable unitFilter := by
-  refine Measurable.ite measurableSet_Ioi (measurable_const.mul
+  unfold unitFilter
+  refine Measurable.ite (measurableSet_lt measurable_const measurable_id) (measurable_const.mul
     (Complex.continuous_ofReal.measurable.comp continuous_unitTail.measurable)) ?_
-  exact Measurable.ite measurableSet_Iio (measurable_const.mul
+  exact Measurable.ite (measurableSet_lt measurable_id measurable_const) (measurable_const.mul
     (Complex.continuous_ofReal.measurable.comp
       (continuous_unitTail.comp continuous_neg).measurable)) measurable_const
 
@@ -385,11 +404,10 @@ theorem aestronglyMeasurable_filter (γ : ℝ) : AEStronglyMeasurable (filter γ
 private theorem norm_unitFilter (t : ℝ) :
     ‖unitFilter t‖ = if t = 0 then 0 else |unitTail (|t|)| := by
   rcases lt_trichotomy t 0 with ht | rfl | ht
-  · rw [ite_eq_right ht.ne, unitFilter, ite_eq_right (not_lt_of_gt ht), ite_eq_left ht,
-      abs_of_neg ht]
+  · rw [ite_eq_right ht.ne, unitFilter_of_neg ht, abs_of_neg ht]
     simp
   · simp [unitFilter]
-  · rw [ite_eq_right ht.ne', unitFilter, ite_eq_left ht, abs_of_pos ht]
+  · rw [ite_eq_right ht.ne', unitFilter_of_pos ht, abs_of_pos ht]
     simp
 
 /-- Superpolynomial pointwise decay of `unitFilter`. -/
@@ -464,11 +482,8 @@ theorem exists_integral_tail_norm_filter_le (γ : ℝ) (k : ℕ) :
     have hpos : 0 < (1 + t) ^ (k + 2) := by positivity
     rw [← div_eq_mul_inv, le_div_iff₀ hpos, mul_comm]
     simpa [abs_of_nonneg ht0] using hD t
-  have hIoi : ∫ t in Set.Ioi R, ‖filter γ t‖ ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + R) ^ k := by
-    refine (TauCeti.integral_Ioi_norm_le_of_le_inv_one_add_pow k (by linarith)
-      (ae_restrict_of_forall_mem measurableSet_Ioi hbound)).trans ?_
-    rw [pow_succ, ← mul_assoc, div_mul_eq_div_div, div_mul_eq_div_div]
-    exact div_le_self (by positivity) (by linarith)
+  have hIoi : ∫ t in Set.Ioi R, ‖filter γ t‖ ≤ (D / ((k + 1 : ℕ) : ℝ)) / (1 + R) ^ k :=
+    integral_Ioi_norm_le_div_pow k hR hbound
   have hrhs : 2 * (D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k) =
       2 * D / ((k + 1 : ℕ) : ℝ) / (1 + R) ^ k := by ring
   linarith
@@ -493,7 +508,7 @@ private theorem integral_Ioi_cexp_mul_unitFilter {ω : ℝ} (hω : ω ≠ 0) :
       (volume.restrict (Set.Ioi 0)) :=
     (hunit_on.integrable.const_mul (-Complex.I)).congr <|
       ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
-        simp only [smul_eq_mul, hexp, f, unitFilter, ite_eq_left (mem_Ioi.1 ht)]
+        simp only [smul_eq_mul, hexp, f, unitFilter_of_pos (mem_Ioi.1 ht)]
         linear_combination (unitTail t : ℂ) *
           Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (by simp : -Complex.I * Complex.I = 1)
   have hf'_int : Integrable (fun t : ℝ ↦ Complex.exp (-s * (t : ℂ)) • f' t)
@@ -517,17 +532,13 @@ private theorem integral_Ioi_cexp_mul_unitFilter {ω : ℝ} (hω : ω ≠ 0) :
       unitFilter t = Complex.I * ∫ t in Set.Ioi (0 : ℝ), Complex.exp (-s * (t : ℂ)) • f t := by
     rw [← integral_const_mul]
     exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
-      simp only [smul_eq_mul, hexp, f, unitFilter, ite_eq_left (mem_Ioi.1 ht)]; ring
+      simp only [smul_eq_mul, hexp, f, unitFilter_of_pos (mem_Ioi.1 ht)]; ring
   have hlhs := hlap.integral_eq
   rw [show (Complex.ofReal ∘ unitTail) 0 = (1 / 2 : ℂ) by simp [unitTail], smul_eq_mul] at hlhs
-  rw [hunit_eq, show -(1 / 2 : ℂ) + ∫ t in Set.Ioi (0 : ℝ),
-        Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ) =
-      -(1 / 2 : ℂ) - -∫ t in Set.Ioi (0 : ℝ),
-        Complex.exp (Complex.I * ((ω * t : ℝ) : ℂ)) * (unitFilterDensity t : ℂ) by ring,
-    ← hdens_eq, eq_div_iff (Complex.ofReal_ne_zero.2 hω)]
-  rw [show -(1 / 2 : ℂ) - ∫ t in Set.Ioi (0 : ℝ), Complex.exp (-s * (t : ℂ)) • f' t =
-      -s * ∫ t in Set.Ioi (0 : ℝ), Complex.exp (-s * (t : ℂ)) • f t by linear_combination -hlhs]
-  simp only [s, neg_neg]; ring
+  have hs : s = -(Complex.I * (ω : ℂ)) := rfl
+  rw [hunit_eq, eq_div_iff (Complex.ofReal_ne_zero.2 hω)]
+  linear_combination hlhs - hdens_eq +
+    (∫ t in Set.Ioi (0 : ℝ), Complex.exp (-s * (t : ℂ)) • f t) * hs
 
 /-- The Bochner integral of the odd filter `unitFilter` vanishes. -/
 @[simp]
@@ -538,14 +549,6 @@ theorem integral_unitFilter : ∫ t : ℝ, unitFilter t = 0 :=
 @[simp]
 theorem integral_filter (γ : ℝ) : ∫ t : ℝ, filter γ t = 0 :=
   MeasureTheory.integral_eq_zero_of_odd (.of_forall (filter_neg γ))
-
-/-- The physical-frequency Fourier transform of `unitFilter` vanishes at zero frequency. -/
-theorem physFourier_unitFilter_zero : physFourier unitFilter 0 = 0 := by
-  simp
-
-/-- The physical-frequency Fourier transform of `filter γ` vanishes at zero frequency. -/
-theorem physFourier_filter_zero (γ : ℝ) : physFourier (filter γ) 0 = 0 := by
-  simp
 
 /-- Exact formula for the physical-frequency Fourier transform of `unitFilter`, valid for all
 `ω : ℝ` (including `ω = 0`, where both sides vanish). -/
@@ -569,21 +572,33 @@ theorem physFourier_unitFilter (ω : ℝ) :
   field_simp [hωC]
   ring
 
+/-- Exact formula for the physical-frequency Fourier transform of `filter γ`, valid for all
+`0 ≤ γ` and all `ω : ℝ` (including `γ = 0` and `ω = 0`, where both sides vanish). -/
+theorem physFourier_filter_of_nonneg {γ : ℝ} (hγ : 0 ≤ γ) (ω : ℝ) :
+    physFourier (filter γ) ω =
+      -(1 - physFourier (fun t ↦ (unitFilterDensity t : ℂ)) (ω / γ)) / (ω : ℂ) := by
+  rcases hγ.eq_or_lt with rfl | hγ
+  · have hzero : filter 0 = fun _ ↦ 0 := funext fun t ↦ by simp [filter_def]
+    rw [hzero, div_zero, physFourier_unitFilterDensity_eq_one (by norm_num : |(0 : ℝ)| ≤ 1 / 2)]
+    simp [physFourier_def]
+  · rcases eq_or_ne ω 0 with rfl | hω
+    · simp
+    have hfeq : filter γ = fun t ↦ unitFilter (γ * t) := funext (filter_def γ)
+    rw [hfeq, physFourier_comp_mul unitFilter γ ω, abs_of_pos hγ, Complex.real_smul,
+      physFourier_unitFilter (ω / γ)]
+    have hγC : (γ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hγ.ne'
+    have hωC : (ω : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hω
+    push_cast
+    field_simp [hγC, hωC]
+
 /-- **Exact spectral-flow filter identity.** For `0 < γ` and every frequency `ω` with `γ ≤ |ω|`,
 the physical-frequency Fourier transform of `filter γ` equals `-ω⁻¹`. -/
 theorem physFourier_filter {γ ω : ℝ} (hγ : 0 < γ) (hω : γ ≤ |ω|) :
     physFourier (filter γ) ω = -(ω : ℂ)⁻¹ := by
-  have hω_ne : ω ≠ 0 := fun h ↦ by simp [h] at hω; linarith
   have hdiv_ge : 1 ≤ |ω / γ| := by
     rw [abs_div, abs_of_pos hγ, one_le_div hγ]
     exact hω
-  have hfeq : filter γ = fun t ↦ unitFilter (γ * t) := funext (filter_def γ)
-  rw [hfeq, physFourier_comp_mul unitFilter γ ω, abs_of_pos hγ, Complex.real_smul,
-    physFourier_unitFilter (ω / γ), physFourier_unitFilterDensity_eq_zero hdiv_ge]
-  have hγC : (γ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hγ.ne'
-  have hωC : (ω : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hω_ne
-  push_cast
-  field_simp [hγC, hωC]
-  ring
+  rw [physFourier_filter_of_nonneg hγ.le ω, physFourier_unitFilterDensity_eq_zero hdiv_ge,
+    sub_zero, neg_div, one_div]
 
 end TauCeti.QuantumSpin.SpectralFlow

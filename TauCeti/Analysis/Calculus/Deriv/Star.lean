@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Topology.Algebra.Star.RealModule
 
 /-!
 # Derivatives and the star operation
@@ -26,6 +29,11 @@ its Lie algebra.
   conjugation.
 * `HasDerivAt.star_mul_mul_add_star_mul_mul_eq_zero` — the derivative of a curve preserving `a` is
   skew for `a`.
+* `TauCeti.star_mul_mul_eq_of_hasDerivWithinAt` and
+  `TauCeti.mul_star_mul_mul_star_eq_of_hasDerivWithinAt` — if `U' = A * U` with `A` skew-adjoint
+  and `P' = A * P - P * A` on a preconnected set `S ⊆ ℝ`, then `star (U s) * P s * U s` is constant
+  on `S`, so `(U s * star (U s₀)) * P s₀ * star (U s * star (U s₀)) = P s` whenever `U s` is
+  unitary.
 -/
 
 public section
@@ -51,5 +59,44 @@ theorem deriv_conj_of_forall_conj {f : 𝕜 → 𝕜} (hf : ∀ w, f (conj w) = 
     deriv f (conj z) = conj (deriv f z) := by
   have h : conj ∘ f ∘ conj = f := funext fun w => by simp [hf]
   simpa [h] using congrFun (deriv_conj_conj (f := f)) (conj z)
+
+/-- If `U' = A * U` with `A` skew-adjoint and `P' = A * P - P * A` within a preconnected set
+`S ⊆ ℝ`, then `s ↦ star (U s) * P s * U s` is constant on `S`. -/
+theorem star_mul_mul_eq_of_hasDerivWithinAt {B : Type*} [NormedRing B] [NormedAlgebra ℝ B]
+    [StarRing B] [ContinuousStar B] {U P A : ℝ → B} {S : Set ℝ} (hS : IsPreconnected S)
+    (hA : ∀ t ∈ S, star (A t) = -A t)
+    (hU : ∀ t ∈ S, HasDerivWithinAt U (A t * U t) S t)
+    (hP : ∀ t ∈ S, HasDerivWithinAt P (A t * P t - P t * A t) S t)
+    {s₀ s : ℝ} (hs₀ : s₀ ∈ S) (hs : s ∈ S) :
+    star (U s) * P s * U s = star (U s₀) * P s₀ * U s₀ := by
+  have : StarModule ℝ B := ContinuousStar.starModule_real
+  have hFd (t : ℝ) (ht : t ∈ S) :
+      HasDerivWithinAt (fun u ↦ star (U u) * P u * U u) 0 S t := by
+    have hUstard : HasDerivWithinAt (fun u ↦ star (U u)) (-(star (U t) * A t)) S t := by
+      refine (hU t ht).star.congr_deriv ?_
+      rw [star_mul, hA t ht, mul_neg]
+    exact ((hUstard.mul (hP t ht)).mul (hU t ht)).congr_deriv (by
+      simp only [Pi.mul_apply, mul_assoc]
+      noncomm_ring)
+  exact hS.eq_of_hasDerivWithinAt_zero hFd hs hs₀
+
+/-- **Transport by a skew-adjoint flow.** If `U' = A * U` with `A` skew-adjoint and
+`P' = A * P - P * A` within a preconnected set `S ⊆ ℝ`, and `U s` is unitary, then
+`(U s * star (U s₀)) * P s₀ * star (U s * star (U s₀)) = P s` for all `s₀, s ∈ S`. -/
+theorem mul_star_mul_mul_star_eq_of_hasDerivWithinAt {B : Type*} [NormedRing B] [NormedAlgebra ℝ B]
+    [StarRing B] [ContinuousStar B] {U P A : ℝ → B} {S : Set ℝ} (hS : IsPreconnected S)
+    (hA : ∀ t ∈ S, star (A t) = -A t)
+    (hU : ∀ t ∈ S, HasDerivWithinAt U (A t * U t) S t)
+    (hP : ∀ t ∈ S, HasDerivWithinAt P (A t * P t - P t * A t) S t)
+    {s₀ s : ℝ} (hs₀ : s₀ ∈ S) (hs : s ∈ S) (hUs : U s ∈ unitary B) :
+    (U s * star (U s₀)) * P s₀ * star (U s * star (U s₀)) = P s := by
+  have hconst := star_mul_mul_eq_of_hasDerivWithinAt hS hA hU hP hs₀ hs
+  have hUU : U s * star (U s) = 1 := Unitary.mul_star_self_of_mem hUs
+  calc (U s * star (U s₀)) * P s₀ * star (U s * star (U s₀))
+      = U s * (star (U s₀) * P s₀ * U s₀) * star (U s) := by
+          simp only [star_mul, star_star, mul_assoc]
+    _ = U s * (star (U s) * P s * U s) * star (U s) := by rw [← hconst]
+    _ = (U s * star (U s)) * P s * (U s * star (U s)) := by simp only [mul_assoc]
+    _ = P s := by rw [hUU, one_mul, mul_one]
 
 end TauCeti
