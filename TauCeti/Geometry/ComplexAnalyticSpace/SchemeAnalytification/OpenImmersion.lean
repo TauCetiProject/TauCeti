@@ -20,8 +20,8 @@ the inclusions into `Y^an` and with the comparisons, and it is natural in `j`. I
 analytification of an open subscheme `U` of `Y` is the open subspace `φ_Y⁻¹(U)` of `Y^an`, as a
 ringed space and not only on points.
 
-The proof uses only the universal property. The space `X^an` with the composite `X^an ⟶ X ⟶ Y` is
-an analytification of the open subset `U` of `Y`
+The open-immersion identification uses the universal property. The space `X^an` with the
+composite `X^an ⟶ X ⟶ Y` is an analytification of the open subset `U` of `Y`
 (`TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.comp_isOpenImmersion`), and so is the open
 subspace of `Y^an` over `U` (`TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.restrict`).
 
@@ -39,13 +39,9 @@ subspace of `Y^an` over `U` (`TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.r
 
 * `TauCeti.complexSchemeAnalytification.isOpenImmersion_map`: the analytification of an open
   immersion is an open immersion.
-* `TauCeti.complexSchemeAnalytification.range_map_base`: its image is the preimage of the image
-  of `j`.
 * `TauCeti.complexSchemeAnalytification.isPullback_comparison`: `X^an` is the fibre product of
   `Y^an` and `X` over `Y`, in locally ringed spaces.
 * `TauCeti.complexSchemeAnalytification.map_comp_isoRestrict_hom`: naturality of `isoRestrict`.
-* `TauCeti.complexSchemeAnalytification.exists_mem_range_map_base`: the analytifications of the
-  members of an open cover form an open cover.
 
 That the principal open subset of a section `s` pulls back to the principal open subset of the
 pullback of `s` is Mathlib's `AlgebraicGeometry.LocallyRingedSpace.preimage_basicOpen`, applied to
@@ -169,15 +165,6 @@ instance isOpenImmersion_map :
   isAnalytificationOn_comparison.isOpenImmersion_of_comp_eq
     (isAnalytificationOn_comparison_comp j rfl) _ (map_comp_comparison j)
 
-/-- The image of the analytification of an open immersion `j` is the preimage of the image of `j`
-under the comparison. -/
-theorem range_map_base :
-    Set.range (complexSchemeAnalytification.map j).hom.left.base =
-      (comparison Y).left.base ⁻¹' Set.range j.hom.left :=
-  (isAnalytificationOn_comparison.range_eq_preimage_of_comp_eq
-    (isAnalytificationOn_comparison_comp j rfl) _ (map_comp_comparison j)).trans
-      (congrArg ((comparison Y).left.base ⁻¹' ·) (Scheme.Hom.coe_opensRange j.hom.left))
-
 /-- The image of the analytification of the inclusion of an open subscheme `U` of `Y` is the open
 subset of `Y^an` over `U`. -/
 theorem range_map_ofRestrict_base (U : Y.obj.left.Opens) :
@@ -248,16 +235,6 @@ theorem map_comp_isoRestrict_hom (j' : X' ⟶ Y') [IsOpenImmersion j'.hom.left]
         (preimageOpens_le_map_preimageOpens g h) := by
   rw [← cancel_mono ((complexSchemeAnalytification.obj Y).ofRestrict (preimageOpens U))]
   simp [← Functor.map_comp, w]
-
-/-- **Open covers analytify to open covers.** If the images of the open immersions
-`j i : V i ⟶ Y` cover `Y`, then the images of their analytifications cover `Y^an`. -/
-theorem exists_mem_range_map_base {ι : Type*} {V : ι → LocallyOfFiniteTypeComplexScheme.{u}}
-    (j : ∀ i, V i ⟶ Y) [∀ i, IsOpenImmersion (j i).hom.left]
-    (hj : ∀ y : Y.obj.left, ∃ i, y ∈ Set.range (j i).hom.left)
-    (x : (complexSchemeAnalytification.obj Y).obj.left) :
-    ∃ i, x ∈ Set.range (complexSchemeAnalytification.map (j i)).hom.left.base := by
-  obtain ⟨i, hi⟩ := hj ((comparison Y).left.base x)
-  exact ⟨i, (range_map_base (j i)).ge hi⟩
 
 end complexSchemeAnalytification
 

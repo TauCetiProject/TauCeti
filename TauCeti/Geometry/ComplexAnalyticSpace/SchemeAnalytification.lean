@@ -10,8 +10,11 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.UniversalProperty
 public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
 
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.RingTheory.FiniteType.ULift
+import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.Topology.Algebra.PointTopology.Scheme.ClosedImmersion
 
 /-!
 # The analytification of complex schemes locally of finite type
@@ -49,6 +52,10 @@ the complex points of `X` carrying their classical topology.
   `Hom(A, X^an) ≃ Hom_ℂ(A, X)`.
 * `TauCeti.complexSchemeAnalytification.complexPointHomeomorph`: the homeomorphism from `X^an` to
   the complex points of `X` with their classical topology.
+* `TauCeti.complexSchemeAnalytification.range_map_base`: the image of an analytified morphism is
+  the preimage of its image on scheme points.
+* `TauCeti.complexSchemeAnalytification.exists_mem_range_map_base`: a jointly surjective family
+  on closed points gives a covering family on analytic points.
 
 ## Main results
 
@@ -58,6 +65,10 @@ the complex points of `X` carrying their classical topology.
   `φ_Y ∘ f^an = f ∘ φ_X`.
 * `TauCeti.complexSchemeAnalytification.range_comparison_base`: the image of `φ_X` is the set of
   closed points of `X`.
+* `TauCeti.complexSchemeAnalytification.range_map_base`: the image of an analytified morphism is
+  the preimage of its image on scheme points.
+* `TauCeti.complexSchemeAnalytification.exists_mem_range_map_base`: covering the closed points
+  suffices to cover the points of the analytification.
 
 ## References
 
@@ -342,6 +353,84 @@ theorem complexPointHomeomorph_apply (x : (complexSchemeAnalytification.obj X).o
 /-- The analytification of a separated complex scheme is Hausdorff. -/
 instance t2Space [IsSeparated X.obj.hom] : T2Space (complexSchemeAnalytification.obj X).obj.left :=
   t2Space_of_isSeparated (f := X.obj.hom) _ bijective_comp_comparison
+
+/-! ### Maps on underlying spaces -/
+
+section ClosedImmersion
+
+open TopologicalSpace Topology
+open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
+
+variable {X Y : LocallyOfFiniteTypeComplexScheme.{u}}
+
+private theorem map_left_comp_comparison (f : X ⟶ Y) :
+    (complexSchemeAnalytification.map f).hom.left ≫ (comparison Y).left =
+      (comparison X).left ≫ f.hom.left.toLRSHom := by
+  have hc := congrArg (·.left) (map_comp_comparison f)
+  simp only [Over.comp_left,
+    LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left] at hc
+  exact hc
+
+/-- The homeomorphism with complex points is natural in the scheme. -/
+theorem complexPointHomeomorph_map (f : X ⟶ Y)
+    (x : (complexSchemeAnalytification.obj X).obj.left) :
+    complexPointHomeomorph Y ((complexSchemeAnalytification.map f).hom.left.base x) =
+      SchemePointTopology.map f.hom.left (Over.w f.hom) (complexPointHomeomorph X x) := by
+  rw [complexPointHomeomorph_apply, complexPointHomeomorph_apply]
+  symm
+  exact (ComplexAnalyticSpace.complexPoint_map (comparison X) f.hom.left (Over.w f.hom)
+    ((complexSchemeAnalytification.map f).hom ≫ comparison Y)
+    ((Over.comp_left _ _).trans (map_left_comp_comparison f)) x).symm.trans
+      (ComplexAnalyticSpace.complexPoint_comp _ _ x)
+
+/-- A closed immersion of complex schemes gives a closed embedding on analytic spaces. -/
+theorem isClosedEmbedding_map_base_of_isClosedImmersion (f : X ⟶ Y)
+    [IsClosedImmersion f.hom.left] :
+    IsClosedEmbedding (fun x : (complexSchemeAnalytification.obj X).obj.left =>
+      (complexSchemeAnalytification.map f).hom.left.base x) := by
+  have h := SchemePointTopology.isClosedEmbedding_of_isClosedImmersion
+    (R := ULift.{u} ℂ) f.hom.left (Over.w f.hom)
+  have heq : (complexPointHomeomorph Y) ∘
+      (fun x : (complexSchemeAnalytification.obj X).obj.left =>
+        (complexSchemeAnalytification.map f).hom.left.base x) =
+      (SchemePointTopology.map f.hom.left (Over.w f.hom)) ∘ (complexPointHomeomorph X) :=
+    funext (complexPointHomeomorph_map f)
+  have hc : IsClosedEmbedding ((complexPointHomeomorph Y) ∘
+      (fun x : (complexSchemeAnalytification.obj X).obj.left =>
+        (complexSchemeAnalytification.map f).hom.left.base x)) := by
+    rw [heq]
+    exact h.comp (complexPointHomeomorph X).isClosedEmbedding
+  exact (complexPointHomeomorph Y).isClosedEmbedding.of_comp_iff.mp hc
+
+/-- The image of an analytified morphism consists of the points whose comparison image
+lies in the image of the scheme morphism. -/
+theorem range_map_base (f : X ⟶ Y) :
+    Set.range (complexSchemeAnalytification.map f).hom.left.base =
+      (comparison Y).left.base ⁻¹' Set.range f.hom.left := by
+  have : LocallyOfFiniteType (f.hom.left ≫ Y.obj.hom) := by
+    rw [Over.w f.hom]
+    infer_instance
+  have : LocallyOfFiniteType f.hom.left := locallyOfFiniteType_of_comp _ Y.obj.hom
+  have : JacobsonSpace Y.obj.left := LocallyOfFiniteType.jacobsonSpace Y.obj.hom
+  have hc := map_left_comp_comparison f
+  apply (Set.image_eq_image (comparison_base_injective (X := Y))).mp
+  rw [← LocallyRingedSpace.range_comp_base, hc]
+  refine (LocallyRingedSpace.range_comp_base (comparison X).left f.hom.left.toLRSHom).trans ?_
+  rw [Set.image_preimage_eq_inter_range,
+    range_comparison_base, range_comparison_base]
+  exact f.hom.left.image_closedPoints_eq_range_inter_closedPoints
+
+/-- If the images of the morphisms `j i : V i ⟶ Y` contain all closed points of `Y`, their
+analytifications cover the points of `Y^an`. -/
+theorem exists_mem_range_map_base {ι : Type*} {V : ι → LocallyOfFiniteTypeComplexScheme.{u}}
+    (j : ∀ i, V i ⟶ Y)
+    (hj : ∀ y ∈ closedPoints Y.obj.left, ∃ i, y ∈ Set.range (j i).hom.left)
+    (x : (complexSchemeAnalytification.obj Y).obj.left) :
+    ∃ i, x ∈ Set.range (complexSchemeAnalytification.map (j i)).hom.left.base := by
+  obtain ⟨i, hi⟩ := hj ((comparison Y).left.base x) ((range_comparison_base (X := Y)).le ⟨x, rfl⟩)
+  exact ⟨i, (range_map_base (j i)).ge hi⟩
+
+end ClosedImmersion
 
 end complexSchemeAnalytification
 
