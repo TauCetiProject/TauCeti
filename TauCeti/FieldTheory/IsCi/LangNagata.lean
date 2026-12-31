@@ -9,12 +9,12 @@ public import TauCeti.FieldTheory.IsCi.Basic
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Anisotropic
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.RingTheory.AdjoinRoot
-import Mathlib.RingTheory.Norm.Basic
-import TauCeti.Algebra.Module.LinearMap.Polynomial
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.MvPolynomial.CommonZero
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.Norm.Generic
 
 /-!
 # The Lang–Nagata theorem: systems of forms over `C_i` fields
@@ -37,10 +37,6 @@ a normic form of large degree and large `k` this violates the `C_i` bound.
 
 ## Main results
 
-* `TauCeti.IsCi.card_le_pow_of_anisotropic`: over a `C_i` field, an anisotropic form of degree
-  `d ≥ 1` has at most `dⁱ` variables.
-* `TauCeti.exists_anisotropic_isHomogeneous_finrank`: a finite field extension `E/F` of degree `e`
-  has an anisotropic form of degree `e` in `e` variables over `F`, its norm form.
 * `TauCeti.exists_anisotropic_isHomogeneous_of_not_isAlgClosed`: a field that is not algebraically
   closed has normic forms of arbitrarily large degree (EKM, Lemma 97.1).
 * `TauCeti.IsCi.exists_ne_zero_forall_eval_eq_zero`: the Lang–Nagata theorem (EKM, Theorem 97.2).
@@ -62,45 +58,17 @@ open MvPolynomial Module
 
 namespace TauCeti
 
-/-- **Norm forms are anisotropic.** Let `E` be a domain that is an algebra of finite dimension `e`
-over a field `F`, such as a finite field extension or a division algebra. Then there is an
-anisotropic form of degree `e` in `e` variables over `F`: the norm `N_{E/F}(∑ xₖ bₖ)` of the
-generic element in a basis `b` of `E` over `F`. In infinite dimension `finrank F E = 0`, and the
-statement holds trivially. -/
-theorem exists_anisotropic_isHomogeneous_finrank (F E : Type*) [Field F] [Ring E] [IsDomain E]
-    [Algebra F E] :
-    ∃ φ : MvPolynomial (Fin (finrank F E)) F, φ.IsHomogeneous (finrank F E) ∧ φ.Anisotropic := by
-  classical
-  by_cases hfin : FiniteDimensional F E
-  · let b := Module.finBasis F E
-    refine ⟨LinearMap.detPoly (Algebra.lmul F E).toLinearMap b,
-      LinearMap.isHomogeneous_detPoly _ _, anisotropic_iff.mpr fun c hc ↦ ?_⟩
-    rw [LinearMap.eval_detPoly_eq_det] at hc
-    have h0 : Algebra.norm F (b.equivFun.symm c) = 0 := by rwa [Algebra.norm_apply]
-    rw [Algebra.norm_eq_zero_iff] at h0
-    exact b.equivFun.symm.map_eq_zero_iff.mp h0
-  · rw [finrank_of_not_finite hfin]
-    exact ⟨1, isHomogeneous_one _ _, anisotropic_iff.mpr fun x _ ↦ Subsingleton.elim _ _⟩
-
 variable {F : Type*} [Field F] {i : ℕ}
-
-/-- Over a `C_i` field, an anisotropic form of degree `d ≥ 1` has at most `dⁱ` variables. -/
-theorem IsCi.card_le_pow_of_anisotropic (hF : IsCi i F) {σ : Type*} [Fintype σ] {d : ℕ}
-    (hd : 0 < d) {φ : MvPolynomial σ F} (hφ : φ.IsHomogeneous d) (ha : φ.Anisotropic) :
-    Fintype.card σ ≤ d ^ i := by
-  by_contra h
-  obtain ⟨x, hx0, hx⟩ := hF.exists_ne_zero_eval_eq_zero hd hφ (not_le.mp h)
-  exact hx0 (ha.eq_zero hx)
 
 /-- **Nagata's substitution step.** Let `f` be a system of `r` forms of degree `d` in `N` variables
 whose only common zero is the origin. From an anisotropic form of degree `D` in `M` variables,
 substituting copies of the system into `⌊M / r⌋` disjoint blocks of `r` variables gives an
 anisotropic form of degree `d D` in `⌊M / r⌋ N` variables. -/
-private theorem exists_anisotropic_aeval_extend {σ ι : Type*} [Fintype σ] [Fintype ι] {d : ℕ}
-    {f : ι → MvPolynomial σ F} (hf : ∀ j, (f j).IsHomogeneous d)
-    (hz : ∀ x : σ → F, (∀ j, eval x (f j) = 0) → x = 0) {M D : ℕ}
-    (h : ∃ φ : MvPolynomial (Fin M) F, φ.IsHomogeneous D ∧ φ.Anisotropic) :
-    ∃ ψ : MvPolynomial (Fin (M / Fintype.card ι * Fintype.card σ)) F,
+private theorem exists_anisotropic_aeval_extend {R σ ι : Type*} [CommSemiring R] [Fintype σ]
+    [Fintype ι] {d : ℕ} {f : ι → MvPolynomial σ R} (hf : ∀ j, (f j).IsHomogeneous d)
+    (hz : ∀ x : σ → R, (∀ j, eval x (f j) = 0) → x = 0) {M D : ℕ}
+    (h : ∃ φ : MvPolynomial (Fin M) R, φ.IsHomogeneous D ∧ φ.Anisotropic) :
+    ∃ ψ : MvPolynomial (Fin (M / Fintype.card ι * Fintype.card σ)) R,
       ψ.IsHomogeneous (d * D) ∧ ψ.Anisotropic := by
   classical
   obtain ⟨φ, hφ, ha⟩ := h
@@ -121,8 +89,7 @@ private theorem exists_anisotropic_aeval_extend {σ ι : Type*} [Fintype σ] [Fi
     exact isHomogeneous_zero _ _ _
 
 /-- **Normic forms.** A field that is not algebraically closed has anisotropic forms of degree `e`
-in `e` variables for arbitrarily large `e` (EKM, Lemma 97.1). They are obtained from the norm form
-of a finite extension of degree at least two by substituting it into itself. -/
+in `e` variables for arbitrarily large `e` (EKM, Lemma 97.1). -/
 theorem exists_anisotropic_isHomogeneous_of_not_isAlgClosed (hF : ¬IsAlgClosed F) (n : ℕ) :
     ∃ e, n ≤ e ∧ ∃ φ : MvPolynomial (Fin e) F, φ.IsHomogeneous e ∧ φ.Anisotropic := by
   -- As `F` is not algebraically closed, some irreducible polynomial has degree at least two.
@@ -134,12 +101,15 @@ theorem exists_anisotropic_isHomogeneous_of_not_isAlgClosed (hF : ¬IsAlgClosed 
     have := h p hirr
     omega
   have : Fact (Irreducible p) := ⟨hirr⟩
+  -- The norm form of `F[X] / (p)` is anisotropic of degree `deg p` in `deg p` variables.
   have := (AdjoinRoot.powerBasis hirr.ne_zero).finite
   have hfin : finrank F (AdjoinRoot p) = p.natDegree := by
     rw [(AdjoinRoot.powerBasis hirr.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
-  obtain ⟨φ₀, hφ₀, ha₀⟩ : ∃ φ : MvPolynomial (Fin p.natDegree) F,
-      φ.IsHomogeneous p.natDegree ∧ φ.Anisotropic :=
-    hfin ▸ exists_anisotropic_isHomogeneous_finrank F (AdjoinRoot p)
+  let b := Module.finBasisOfFinrankEq F (AdjoinRoot p) hfin
+  let φ₀ := b.normForm
+  have hφ₀ : φ₀.IsHomogeneous p.natDegree := by
+    simpa using b.isHomogeneous_normForm
+  have ha₀ : φ₀.Anisotropic := b.anisotropic_normForm
   -- Substituting `φ₀` into itself `k` times gives a normic form of degree `(deg p) ^ (k + 1)`.
   have hz : ∀ x : Fin p.natDegree → F, (∀ _ : Unit, eval x φ₀ = 0) → x = 0 :=
     fun x hx ↦ ha₀.eq_zero (hx ())
@@ -187,12 +157,10 @@ private theorem exists_lt_iterate {r N q : ℕ} (hr : 0 < r) (h : r * q < N) :
     have h3 : (m : ℝ) / r < (m / r : ℕ) + 1 := by rw [div_lt_iff₀ hr']; linarith
     nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hgrow (k : ℕ) : a ^ k * (M - C) ≤ ((fun m ↦ m / r * N)^[k] M : ℕ) - C := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', pow_succ']
-      have ha0 : 0 ≤ a := by linarith
-      nlinarith [hstep ((fun m ↦ m / r * N)^[k] M), mul_le_mul_of_nonneg_left ih ha0]
+    refine geom_le (u := fun k ↦ (((fun m ↦ m / r * N)^[k] M : ℕ) : ℝ) - C) (by linarith) k
+      fun j _ ↦ ?_
+    simp only [Function.iterate_succ_apply']
+    nlinarith [hstep ((fun m ↦ m / r * N)^[j] M)]
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt ((D : ℝ) / (M - C))
     ((one_lt_div (by linarith)).mpr hqa)
   refine ⟨k, ?_⟩
@@ -245,10 +213,8 @@ theorem IsCi.exists_ne_zero_forall_eval_eq_zero (hF : IsCi i F) {σ ι : Type*} 
   rw [Fintype.card_fin, mul_pow, ← pow_mul, mul_comm k i, pow_mul, mul_comm] at hle
   exact lt_irrefl _ (hk.trans_le hle)
 
-/-- **Algebraic extensions of `C_i` fields are `C_i`** (EKM, Corollary 97.5). The coefficients of a
-form over `E` lie in a finite subextension `K` of degree `m`. Writing each variable in a basis of
-`K` over `F` turns one form of degree `d` in `N > dⁱ` variables into `m` forms of degree `d` over
-`F` in `m N > m dⁱ` variables, and the Lang–Nagata theorem gives them a common nonzero zero. -/
+/-- **Algebraic extensions of `C_i` fields are `C_i`** (EKM, Corollary 97.5). If `F` is `C_i` and
+`E/F` is algebraic, not necessarily finite, then `E` is `C_i`. -/
 theorem IsCi.of_isAlgebraic (hF : IsCi i F) (E : Type*) [Field E] [Algebra F E]
     [Algebra.IsAlgebraic F E] : IsCi i E := by
   classical
