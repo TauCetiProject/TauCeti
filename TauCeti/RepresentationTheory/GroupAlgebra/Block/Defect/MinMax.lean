@@ -16,14 +16,16 @@ Let `k` be a field of characteristic `p`, `G` a finite group, `e_B` a block idem
 `λ_B : Z(k[G]) → k` its central character, a `k`-algebra homomorphism with `λ_B(e_B) = 1`. Write
 `ν(n)` for the exponent of `p` in `n`. By the two inclusions of the Min–Max theorem
 (`TauCeti.IsBlockIdempotent.exists_le_conj_map_sylow_of_apply_ne_zero` and
-`TauCeti.IsBlockIdempotent.exists_map_sylow_le_conj_of_coeff_ne_zero`), the defect `d` of `B`
+`TauCeti.IsBlockIdempotent.exists_le_conj_of_coeff_ne_zero`), the defect `d` of `B`
 satisfies
 
 * `d ≤ ν(|C_G(x)|)` for every `x` with `λ_B(K_x) ≠ 0`, `K_x` being the class sum of `x`;
 * `ν(|C_G(x)|) ≤ d` for every `x` at which the coefficient of `e_B` is nonzero.
 
 An `x` in a defect class satisfies both conditions, so `d` is the minimum of `ν(|C_G(x)|)` over the
-first set of elements and its maximum over the second.
+first set of elements and its maximum over the second. The maximum needs no central character: for a
+defect group `D`, `Br_D(e_B) ≠ 0` gives an `x ∈ C_G(D)` at which the coefficient of `e_B` is
+nonzero, and `D ≤ C_G(x)`.
 
 ## Main results
 
@@ -46,23 +48,54 @@ open scoped Pointwise
 
 variable {G : Type*} [Group G] {p : ℕ} [Fact p.Prime]
 
+/-- A Sylow `p`-subgroup of a subgroup `H`, read in `G`, has order `p ^ ν(|H|)`. -/
+private theorem card_map_subtype_sylow [Finite G] {H : Subgroup G} (S : Sylow p H) :
+    Nat.card ((S : Subgroup H).map H.subtype) = p ^ (Nat.card H).factorization p :=
+  (Subgroup.card_map_of_injective H.subtype_injective).trans S.card_eq_multiplicity
+
 namespace IsBlockIdempotent
+
+section Artinian
+
+variable {R : Type*} [CommRing R] [IsArtinianRing R] [CharP R p] [Finite G]
+  {b : Subalgebra.center R (MonoidAlgebra R G)}
 
 /-- **Lower bound for the defect.** Let `e_B` be a block idempotent of `R[G]`, `R` an Artinian ring
 of characteristic `p`. If the coefficient of `e_B` at `x` is nonzero, the exponent of `p` in
 `|C_G(x)|` is at most the defect of `e_B`. -/
-theorem le_blockDefect_of_coeff_ne_zero {R : Type*} [CommRing R] [IsArtinianRing R] [CharP R p]
-    [Finite G] {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b) {x : G}
+theorem le_blockDefect_of_coeff_ne_zero (hb : IsBlockIdempotent b) {x : G}
     (hx : (b : MonoidAlgebra R G).coeff x ≠ 0) :
     (Nat.card (Subgroup.centralizer {x})).factorization p ≤
       blockDefect p (b : MonoidAlgebra R G) := by
   obtain ⟨D, hD⟩ := hb.exists_isDefectGroup p
   obtain ⟨S⟩ := Sylow.nonempty (p := p) (G := Subgroup.centralizer {x})
-  obtain ⟨g, hg⟩ := hb.exists_map_sylow_le_conj_of_coeff_ne_zero hD hx S
+  obtain ⟨g, hg⟩ := hb.exists_le_conj_of_coeff_ne_zero hD (S.isPGroup.map _)
+    (Subgroup.map_subtype_le _) hx
   have hcard := Subgroup.card_le_of_le hg
-  rwa [card_conj_smul_eq, hb.card_eq_pow_blockDefect hD,
-    Subgroup.card_map_of_injective (Subgroup.subtype_injective _), S.card_eq_multiplicity,
-    Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt] at hcard
+  rw [card_conj_smul_eq, hb.card_eq_pow_blockDefect hD, card_map_subtype_sylow] at hcard
+  exact (Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt).1 hcard
+
+/-- **The defect as a maximum** (Martínez, Theorem 3.3, p. 18, over an algebraically closed field).
+The defect of a block idempotent `e_B` of `R[G]`, `R` an Artinian ring of characteristic `p`, is the
+greatest exponent of `p` in `|C_G(x)|`, over the `x` at which the coefficient of `e_B` is
+nonzero. -/
+theorem isGreatest_blockDefect (hb : IsBlockIdempotent b) :
+    IsGreatest ((fun x : G ↦ (Nat.card (Subgroup.centralizer {x})).factorization p) ''
+      {x | (b : MonoidAlgebra R G).coeff x ≠ 0}) (blockDefect p (b : MonoidAlgebra R G)) := by
+  obtain ⟨D, hD⟩ := hb.exists_isDefectGroup p
+  obtain ⟨x, hxD, hx⟩ : ∃ x ∈ Subgroup.centralizer (D : Set G),
+      (b : MonoidAlgebra R G).coeff x ≠ 0 := by
+    simpa [brauerProjection_eq_zero_iff] using hD.brauerProjection_ne_zero
+  have hDx : D ≤ Subgroup.centralizer {x} :=
+    fun d hd ↦ Subgroup.mem_centralizer_singleton_iff.2 (Subgroup.mem_centralizer_iff.1 hxD d hd)
+  have hdvd := Subgroup.card_dvd_of_le hDx
+  rw [hb.card_eq_pow_blockDefect hD,
+    (Fact.out : p.Prime).pow_dvd_iff_le_factorization Nat.card_pos.ne'] at hdvd
+  refine ⟨⟨x, hx, (hb.le_blockDefect_of_coeff_ne_zero hx).antisymm hdvd⟩, ?_⟩
+  rintro _ ⟨y, hy, rfl⟩
+  exact hb.le_blockDefect_of_coeff_ne_zero hy
+
+end Artinian
 
 variable {k : Type*} [Field k] [CharP k p] [Fintype G] [DecidableEq G]
   {φ : Subalgebra.center k (MonoidAlgebra k G) →ₐ[k] k}
@@ -80,9 +113,8 @@ theorem blockDefect_le_of_apply_ne_zero (hb : IsBlockIdempotent b) (hφ : φ b =
   obtain ⟨S⟩ := Sylow.nonempty (p := p) (G := Subgroup.centralizer {x})
   obtain ⟨g, hg⟩ := hb.exists_le_conj_map_sylow_of_apply_ne_zero hφ hD hx S
   have hcard := Subgroup.card_le_of_le hg
-  rwa [card_conj_smul_eq, hb.card_eq_pow_blockDefect hD,
-    Subgroup.card_map_of_injective (Subgroup.subtype_injective _), S.card_eq_multiplicity,
-    Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt] at hcard
+  rw [card_conj_smul_eq, hb.card_eq_pow_blockDefect hD, card_map_subtype_sylow] at hcard
+  exact (Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt).1 hcard
 
 /-- **The defect at a defect class.** If the class of `x` is a defect class of `e_B` for its central
 character `φ`, the defect of `e_B` is the exponent of `p` in `|C_G(x)|`. -/
@@ -104,21 +136,6 @@ theorem isLeast_blockDefect (hb : IsBlockIdempotent b) (hφ : φ b = 1) :
   refine ⟨⟨x, hC.apply_classSumCenter_ne_zero, (hC.blockDefect_eq hb hφ).symm⟩, ?_⟩
   rintro _ ⟨y, hy, rfl⟩
   exact hb.blockDefect_le_of_apply_ne_zero hφ hy
-
-omit [Fintype G] [DecidableEq G] in
-/-- **The defect as a maximum** (Martínez, Theorem 3.3, p. 18). The defect of a block `B` that has a
-central character `φ` is the greatest exponent of `p` in `|C_G(x)|`, over the `x` at which the
-coefficient of `e_B` is nonzero. -/
-theorem isGreatest_blockDefect [Finite G] (hb : IsBlockIdempotent b) (hφ : φ b = 1) :
-    IsGreatest ((fun x : G ↦ (Nat.card (Subgroup.centralizer {x})).factorization p) ''
-      {x | (b : MonoidAlgebra k G).coeff x ≠ 0}) (blockDefect p (b : MonoidAlgebra k G)) := by
-  classical
-  have := Fintype.ofFinite G
-  obtain ⟨C, hC⟩ := TauCeti.exists_isDefectClass hφ
-  obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective C
-  refine ⟨⟨x, hC.coeff_ne_zero, (hC.blockDefect_eq hb hφ).symm⟩, ?_⟩
-  rintro _ ⟨y, hy, rfl⟩
-  exact hb.le_blockDefect_of_coeff_ne_zero hy
 
 end IsBlockIdempotent
 

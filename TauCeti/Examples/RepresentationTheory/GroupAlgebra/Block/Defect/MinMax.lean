@@ -18,8 +18,10 @@ character of the principal block.
 
 * At `p = 2`, for the principal block `1 + ρ + ρ²` of `𝔽₂[S₃]`: the class sum of `s` has
   `λ = 3 = 1`, and every defect group lies in a conjugate of `C_{S₃}(s) = ⟨s⟩`. The coefficient at
-  `ρ` is `1`, and `|C_{S₃}(ρ)| = 3` is odd, below the defect `1`. So neither inclusion is an
-  equality in general, and `λ(K_ρ) = 2 = 0`: were it nonzero, the defect would be at most `0`.
+  `1` is `1`, and `⟨s⟩` is a `2`-subgroup of `C_{S₃}(1) = S₃`, so `⟨s⟩` lies in a conjugate of every
+  defect group. The coefficient at `ρ` is `1` too, and `|C_{S₃}(ρ)| = 3` is odd, so its exponent `0`
+  is below the defect `1`: the second inclusion is not an equality in general. Here
+  `λ(K_ρ) = 2 = 0`: were it nonzero, the defect would be at most `0`.
 * At `p = 3`, for the only block `1` of `𝔽₃[S₃]`, of defect `1`: every central character vanishes
   at the class sum of `s`, since `|C_{S₃}(s)| = 2` is prime to `3`. At `ρ` it is `2 ≠ 0`, and
   `|C_{S₃}(ρ)| = 3`.
@@ -81,18 +83,31 @@ theorem exists_le_conj_zpowers_s {D : Subgroup S₃}
   rw [← centralizer_s]
   exact ⟨g, hg.trans (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 (Subgroup.map_subtype_le _))⟩
 
-/-- **The second inclusion at a `3`-cycle.** The coefficient of the block `1 + ρ + ρ²` of `𝔽₂[S₃]`
-at `ρ` is `1`, so the exponent `0` of `2` in `|C_{S₃}(ρ)| = 3` is at most the defect, which is
-`1`. -/
+/-- **The second inclusion at `1`.** The coefficient of the block `1 + ρ + ρ²` of `𝔽₂[S₃]` at `1` is
+`1`, and `⟨s⟩` is a `2`-subgroup of `C_{S₃}(1) = S₃`, so `⟨s⟩` lies in a conjugate of every defect
+group of the block. -/
+theorem exists_zpowers_s_le_conj {D : Subgroup S₃}
+    (hD : IsDefectGroup (ZMod 2) 2 (blockOneS₃ : MonoidAlgebra (ZMod 2) S₃) D) :
+    ∃ g : S₃, Subgroup.zpowers s ≤ MulAut.conj g • D := by
+  refine isBlockIdempotent_blockOneS₃.exists_le_conj_of_coeff_ne_zero (x := 1) hD
+    (IsPGroup.of_card PrincipalBlockDefectExamples.card_zpowers_s)
+    (fun g _ ↦ Subgroup.mem_centralizer_singleton_iff.2 (Commute.one_right g)) ?_
+  rw [coeff_blockOneS₃]
+  decide
+
+/-- The coefficient of the block `1 + ρ + ρ²` of `𝔽₂[S₃]` at `ρ` is `1`. -/
+theorem coeff_blockOneS₃_ρ : (blockOneS₃ : MonoidAlgebra (ZMod 2) S₃).coeff ρ = 1 := by
+  rw [coeff_blockOneS₃]
+  decide
+
+/-- **The second inclusion is strict at a `3`-cycle.** The coefficient of the block `1 + ρ + ρ²` of
+`𝔽₂[S₃]` at `ρ` is nonzero (`coeff_blockOneS₃_ρ`), but the exponent `0` of `2` in
+`|C_{S₃}(ρ)| = 3` is less than the defect `1`. -/
 theorem factorization_card_centralizer_ρ_lt_blockDefect :
-    (blockOneS₃ : MonoidAlgebra (ZMod 2) S₃).coeff ρ = 1 ∧
-      (Nat.card (Subgroup.centralizer {ρ})).factorization 2 = 0 ∧
-      blockDefect 2 (blockOneS₃ : MonoidAlgebra (ZMod 2) S₃) = 1 := by
-  refine ⟨?_, ?_, blockDefect_blockOneS₃⟩
-  · rw [coeff_blockOneS₃]
-    decide
-  · rw [card_centralizer_ρ]
-    exact Nat.factorization_eq_zero_of_not_dvd (by decide)
+    (Nat.card (Subgroup.centralizer {ρ})).factorization 2 <
+      blockDefect 2 (blockOneS₃ : MonoidAlgebra (ZMod 2) S₃) := by
+  rw [blockDefect_blockOneS₃, card_centralizer_ρ, Nat.factorization_eq_zero_of_not_dvd (by decide)]
+  exact one_pos
 
 /-! ### `p = 3` -/
 
