@@ -16,7 +16,7 @@ import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.LinearAlgebra.Matrix.Echelon.KernelBasis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Unipotent
-import TauCeti.Order.Monotone.Basic
+import TauCeti.Order.Monotone.Int
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 
@@ -58,7 +58,7 @@ transcendence degree over `K`.
 ## References
 
 * X. Zhu, *Affine Grassmannians and the geometric Satake in mixed characteristic*, Ann. of Math.
-  185 (2017), 403–492, §2.1.2 and §2.2–2.4.
+  185 (2017), 403–492, §2.1.2, Propositions 2.2 and 2.3, and Remark 2.4.
 * I. Mirković and K. Vilonen, *Geometric Langlands duality and representations of algebraic groups
   over commutative rings*, Ann. of Math. 166 (2007), §4, for the equal characteristic statement.
 -/
