@@ -546,18 +546,10 @@ commute with the inclusions of the boundary chains
 def absolutePartialVirtualComplexArrow {I I' J J' B : Finset A} (hII' : I ⊆ I')
     (hI'J' : I' ⊆ J') (hJ'J : J' ⊆ J) (hJB : J ⊆ B) :
     𝒜.absolutePartialVirtualComplex k I hJB ⟶
-      𝒜.absolutePartialVirtualComplex k I' (hJ'J.trans hJB) where
-  app K := CochainComplex.mappingCone.map _ _
-    ((𝒜.boundaryPartialComplexArrow k hΓ hII' hI'J' hJ'J hJB).app K)
-    ((𝒜.partialVirtualComplexArrow k hΓ d hII' hI'J' hJ'J hJB).app K)
-    (NatTrans.congr_app
-      (boundaryPartialComplexInclusion_comp_partialVirtualComplexArrow hΓ hII' hI'J' hJ'J hJB) K)
-  naturality K L h := by
-    -- Both composites are the map of mapping cones induced by the composite squares.
-    rw [absolutePartialVirtualComplex_map, absolutePartialVirtualComplex_map]
-    refine (CochainComplex.mappingCone.map_comp ..).symm.trans
-      (Eq.trans ?_ (CochainComplex.mappingCone.map_comp ..))
-    congr 1 <;> exact NatTrans.naturality _ _
+      𝒜.absolutePartialVirtualComplex k I' (hJ'J.trans hJB) :=
+  NatTrans.mappingConeFunctorMap (𝒜.boundaryPartialComplexArrow k hΓ hII' hI'J' hJ'J hJB)
+    (𝒜.partialVirtualComplexArrow k hΓ d hII' hI'J' hJ'J hJB)
+    (boundaryPartialComplexInclusion_comp_partialVirtualComplexArrow hΓ hII' hI'J' hJ'J hJB)
 
 /-- On a compact set `K`, the interval arrow of absolute partial virtual complexes is the map of
 mapping cones induced by the interval arrows of the boundary and relative partial complexes. -/
@@ -576,10 +568,11 @@ theorem absolutePartialVirtualComplexArrow_app {I I' J J' B : Finset A} (hII' : 
 @[simp]
 theorem absolutePartialVirtualComplexArrow_self {I J B : Finset A} (hIJ : I ⊆ J) (hJB : J ⊆ B) :
     𝒜.absolutePartialVirtualComplexArrow k hΓ subset_rfl hIJ subset_rfl hJB = 𝟙 _ := by
-  refine NatTrans.ext (funext fun K ↦ ?_)
-  rw [absolutePartialVirtualComplexArrow_app, NatTrans.id_app]
-  refine Eq.trans ?_ (CochainComplex.mappingCone.map_id _)
-  congr 1 <;> simp
+  simp only [absolutePartialVirtualComplexArrow, boundaryPartialComplexArrow_self,
+    partialVirtualComplexArrow_self]
+  -- The absolute partial complex is a mapping cone functor only by definition, so
+  -- `NatTrans.mappingConeFunctorMap_id` does not rewrite.
+  exact NatTrans.mappingConeFunctorMap_id _
 
 /-- **The interval arrows of absolute partial complexes compose**, for
 `I ⊆ I' ⊆ I'' ⊆ J'' ⊆ J' ⊆ J ⊆ B`, as those of the boundary and relative partial complexes do. -/
@@ -591,15 +584,15 @@ theorem absolutePartialVirtualComplexArrow_comp_absolutePartialVirtualComplexArr
         𝒜.absolutePartialVirtualComplexArrow k hΓ hI'I'' hI''J'' hJ''J' (hJ'J.trans hJB) =
       𝒜.absolutePartialVirtualComplexArrow k hΓ (hII'.trans hI'I'') hI''J'' (hJ''J'.trans hJ'J)
         hJB := by
-  refine NatTrans.ext (funext fun K ↦ ?_)
-  rw [NatTrans.comp_app, absolutePartialVirtualComplexArrow_app,
-    absolutePartialVirtualComplexArrow_app, absolutePartialVirtualComplexArrow_app]
-  refine (CochainComplex.mappingCone.map_comp ..).symm.trans ?_
+  simp only [absolutePartialVirtualComplexArrow]
+  -- The arrows are maps of functors between absolute partial complexes, which are mapping cone
+  -- functors only by definition, so `NatTrans.mappingConeFunctorMap_comp` does not rewrite.
+  refine (NatTrans.mappingConeFunctorMap_comp ..).trans ?_
   congr 1
-  · exact NatTrans.congr_app (boundaryPartialComplexArrow_comp_boundaryPartialComplexArrow hΓ
-      hII' hI'J' hJ'J hI'I'' hI''J'' hJ''J' hJB) K
-  · exact NatTrans.congr_app (partialVirtualComplexArrow_comp_partialVirtualComplexArrow hΓ
-      hII' hI'J' hJ'J hI'I'' hI''J'' hJ''J' hJB) K
+  · exact boundaryPartialComplexArrow_comp_boundaryPartialComplexArrow hΓ hII' hI'J' hJ'J hI'I''
+      hI''J'' hJ''J' hJB
+  · exact partialVirtualComplexArrow_comp_partialVirtualComplexArrow hΓ hII' hI'J' hJ'J hI'I''
+      hI''J'' hJ''J' hJB
 
 /-- **The restriction from the relative to the absolute partial complexes commutes with the
 interval arrows**: the inclusion `R_IJ ⟶ cone (i_*)_IJ` followed by the interval arrow of the

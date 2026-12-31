@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.Acyclic
 public import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
+public import TauCeti.Algebra.Homology.Additive
 public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
 public import TauCeti.Algebra.Homology.HomotopyCofiber
 public import TauCeti.Algebra.Homology.Homotopy
@@ -68,6 +69,9 @@ whose cones are acyclic.
   mapping cones is additive in the commutative square.
 * `CochainComplex.mappingCone.map_comp_map_id_id`: maps of mapping cones induced by commutative
   squares commute with the identifications of mapping cones of equal maps.
+* `CochainComplex.mappingCone.inr_comp_map`, `CochainComplex.mappingCone.map_comp_triangle_mor₃`:
+  the map of mapping cones is compatible with the inclusions and with the third morphisms of the
+  mapping cone triangles.
 * `CochainComplex.mappingCone.mapHomotopy`: homotopies of the vertical maps of a commutative
   square, compatible with its horizontal maps, induce a homotopy of the maps of mapping cones.
 * `CategoryTheory.ShortComplex.Splitting.mappingConeGHomotopyEquiv`: for a short complex of
@@ -98,6 +102,10 @@ complex of towers of modules is built from such a functor.
   isomorphism of arrows.
 * `NatTrans.mappingConeFunctor`: the mapping cone of a natural transformation, as a functor, which
   commutes with the shifts when `τ` does.
+* `NatTrans.mappingConeFunctorMap`: the map of mapping cone functors induced by a commutative
+  square of natural transformations.
+* `NatTrans.mappingConeFunctorMapIso`: the isomorphism of mapping cone functors induced by a
+  commutative square of natural transformations whose vertical maps are isomorphisms.
 
 ## Mapping cones of maps of mapping cones
 
@@ -129,6 +137,9 @@ does for a single additive functor.
   isomorphism in commutative squares of complexes.
 * `NatTrans.mappingConeFunctorCompMapHomologicalComplexIso`: the resulting natural
   isomorphism for the mapping cone of a natural transformation.
+* `NatTrans.mapHomologicalComplexCompMappingConeFunctorIso`: precomposing the mapping cone functor
+  of a natural transformation with a functor gives the mapping cone functor of the whiskered
+  transformation, for functors preserving zero morphisms.
 * `CochainComplex.mappingCone.mapArrowHom_eq_map`: the cofiber arrow map and the standard
   cochain mapping cone map agree.
 * `NatTrans.mappingConeFunctorMapTriangleIso`: the image of a mapping cone triangle by the mapping
@@ -599,6 +610,18 @@ lemma shiftFunctorAdd_inv_app_shiftIso_hom (a b : ℤ) :
 
 end Shift
 
+/-- Two composites of maps of mapping cones agree when the composites of the vertical maps of the
+underlying commutative squares do. -/
+lemma map_comp_map_eq_map_comp_map {K₁ L₁ K₂ L₂ K₂' L₂' K₃ L₃ : CochainComplex C ℤ}
+    {φ₁ : K₁ ⟶ L₁} {φ₂ : K₂ ⟶ L₂} {φ₂' : K₂' ⟶ L₂'} {φ₃ : K₃ ⟶ L₃} {a : K₁ ⟶ K₂} {b : L₁ ⟶ L₂}
+    {a' : K₂ ⟶ K₃} {b' : L₂ ⟶ L₃} {c : K₁ ⟶ K₂'} {d : L₁ ⟶ L₂'} {c' : K₂' ⟶ K₃}
+    {d' : L₂' ⟶ L₃} (hab : φ₁ ≫ b = a ≫ φ₂) (hab' : φ₂ ≫ b' = a' ≫ φ₃)
+    (hcd : φ₁ ≫ d = c ≫ φ₂') (hcd' : φ₂' ≫ d' = c' ≫ φ₃) (hac : a ≫ a' = c ≫ c')
+    (hbd : b ≫ b' = d ≫ d') :
+    map φ₁ φ₂ a b hab ≫ map φ₂ φ₃ a' b' hab' = map φ₁ φ₂' c d hcd ≫ map φ₂' φ₃ c' d' hcd' := by
+  rw [← map_comp, ← map_comp]
+  congr 1
+
 section Transpose
 
 open HomComplex
@@ -692,11 +715,12 @@ variable {X₁' X₂' Y₁' Y₂' : CochainComplex C ℤ} (a' : X₁' ⟶ X₂')
 corners compatible with all four sides induce the same map before and after transposition. -/
 @[reassoc]
 lemma map_map_comp_transposeHom :
-    map (map a b u v comm) (map a' b' u' v' comm') (map a a' x₁ x₂ ha) (map b b' y₁ y₂ hb) (by
-        rw [← map_comp, ← map_comp]; congr 1) ≫ transposeHom a' b' u' v' comm' =
+    map (map a b u v comm) (map a' b' u' v' comm') (map a a' x₁ x₂ ha) (map b b' y₁ y₂ hb)
+        (map_comp_map_eq_map_comp_map comm hb ha comm' hu hv) ≫ transposeHom a' b' u' v' comm' =
       transposeHom a b u v comm ≫
         map (map u v a b comm.symm) (map u' v' a' b' comm'.symm) (map u u' x₁ y₁ hu)
-          (map v v' x₂ y₂ hv) (by rw [← map_comp, ← map_comp]; congr 1) := by
+          (map v v' x₂ y₂ hv)
+          (map_comp_map_eq_map_comp_map comm.symm hv hu comm'.symm ha hb) := by
   ext n
   simp [transposeHom, lift_f _ _ _ _ n (n + 1) rfl, ext_from_iff _ (n + 1) n rfl,
     Cochain.comp_v _ _ (add_neg_cancel 1) (n + 1) (n + 2) (n + 1) (by lia) (by lia)]
@@ -743,9 +767,21 @@ induced by identity maps, of the mapping cones of equal horizontal maps. -/
 lemma map_comp_map_id_id (ψ₁ : K₁ ⟶ L₁) (ψ₂ : K₂ ⟶ L₂) (comm' : ψ₁ ≫ b = a ≫ ψ₂)
     (e₁ : φ₁ ≫ 𝟙 L₁ = 𝟙 K₁ ≫ ψ₁) (e₂ : φ₂ ≫ 𝟙 L₂ = 𝟙 K₂ ≫ ψ₂) :
     map φ₁ φ₂ a b comm ≫ map φ₂ ψ₂ (𝟙 K₂) (𝟙 L₂) e₂ =
-      map φ₁ ψ₁ (𝟙 K₁) (𝟙 L₁) e₁ ≫ map ψ₁ ψ₂ a b comm' := by
-  rw [← map_comp, ← map_comp]
-  congr 1 <;> simp
+      map φ₁ ψ₁ (𝟙 K₁) (𝟙 L₁) e₁ ≫ map ψ₁ ψ₂ a b comm' :=
+  map_comp_map_eq_map_comp_map comm e₂ e₁ comm' (by simp) (by simp)
+
+/-- The map of mapping cones induced by a commutative square is compatible with the inclusions of
+the targets. -/
+@[reassoc]
+lemma inr_comp_map : inr φ₁ ≫ map φ₁ φ₂ a b comm = b ≫ inr φ₂ :=
+  (triangleMap φ₁ φ₂ a b comm).comm₂
+
+/-- The map of mapping cones induced by a commutative square is compatible with the third morphisms
+of the mapping cone triangles. -/
+@[reassoc]
+lemma map_comp_triangle_mor₃ :
+    map φ₁ φ₂ a b comm ≫ (triangle φ₂).mor₃ = (triangle φ₁).mor₃ ≫ a⟦(1 : ℤ)⟧' :=
+  (triangleMap φ₁ φ₂ a b comm).comm₃.symm
 
 end Map
 
@@ -853,6 +889,48 @@ noncomputable def mappingConeFunctor : D ⥤ CochainComplex C ℤ where
     rw [← map_comp]
     congr 1 <;> simp
 
+section Map
+
+variable {F' G' F'' G'' : D ⥤ CochainComplex C ℤ} {τ} {τ' : F' ⟶ G'} {τ'' : F'' ⟶ G''}
+
+/-- The map of mapping cone functors induced by a commutative square `τ ≫ b = a ≫ τ'` of natural
+transformations: objectwise, the map of mapping cones `CochainComplex.mappingCone.map`. -/
+@[expose, simps]
+noncomputable def mappingConeFunctorMap (a : F ⟶ F') (b : G ⟶ G') (comm : τ ≫ b = a ≫ τ') :
+    mappingConeFunctor τ ⟶ mappingConeFunctor τ' where
+  app X := map _ _ (a.app X) (b.app X) (congr_app comm X)
+  naturality X Y f := map_comp_map_eq_map_comp_map (τ.naturality f).symm (congr_app comm Y)
+    (congr_app comm X) (τ'.naturality f).symm (a.naturality f) (b.naturality f)
+
+/-- The identity square induces the identity of the mapping cone functor. -/
+@[simp]
+lemma mappingConeFunctorMap_id (comm : τ ≫ 𝟙 G = 𝟙 F ≫ τ) :
+    mappingConeFunctorMap (𝟙 F) (𝟙 G) comm = 𝟙 (mappingConeFunctor τ) := by
+  ext X : 2
+  exact map_id (τ.app X)
+
+/-- Maps of mapping cone functors compose. -/
+@[reassoc (attr := simp)]
+lemma mappingConeFunctorMap_comp (a : F ⟶ F') (b : G ⟶ G') (comm : τ ≫ b = a ≫ τ')
+    (a' : F' ⟶ F'') (b' : G' ⟶ G'') (comm' : τ' ≫ b' = a' ≫ τ'') :
+    mappingConeFunctorMap a b comm ≫ mappingConeFunctorMap a' b' comm' =
+      mappingConeFunctorMap (a ≫ a') (b ≫ b')
+        (by rw [← Category.assoc, comm, Category.assoc, comm', Category.assoc]) := by
+  ext X : 2
+  exact (map_comp _ _ _ _ _ (congr_app comm X) _ _ (congr_app comm' X)).symm
+
+/-- The isomorphism of mapping cone functors induced by a commutative square
+`τ ≫ e₂.hom = e₁.hom ≫ τ'` of natural transformations whose vertical maps are isomorphisms. -/
+@[expose, simps]
+noncomputable def mappingConeFunctorMapIso (e₁ : F ≅ F') (e₂ : G ≅ G')
+    (comm : τ ≫ e₂.hom = e₁.hom ≫ τ') : mappingConeFunctor τ ≅ mappingConeFunctor τ' where
+  hom := mappingConeFunctorMap e₁.hom e₂.hom comm
+  inv := mappingConeFunctorMap e₁.inv e₂.inv
+    (by rw [Iso.comp_inv_eq, Category.assoc, comm, Iso.inv_hom_id_assoc])
+  hom_inv_id := by simp
+  inv_hom_id := by simp
+
+end Map
 
 /-- Taking the mapping cone of a natural transformation commutes with applying an
 additive functor termwise to the complexes. -/
@@ -970,6 +1048,64 @@ end CategoryTheory.NatTrans
 namespace CategoryTheory.NatTrans
 
 open CategoryTheory CochainComplex CochainComplex.mappingCone
+
+section Precomp
+
+variable {C₀ C₁ : Type*} [Category* C₀] [Category* C₁] [HasZeroMorphisms C₀]
+  [HasZeroMorphisms C₁] {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
+  {H : C₀ ⥤ C₁} {F G : C₁ ⥤ C} {F' G' : C₀ ⥤ C} [H.PreservesZeroMorphisms]
+  [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms] [F'.PreservesZeroMorphisms]
+  [G'.PreservesZeroMorphisms] {τ : F ⟶ G} {τ' : F' ⟶ G'} (e₁ : H ⋙ F ≅ F') (e₂ : H ⋙ G ≅ G')
+  (comm : Functor.whiskerLeft H τ ≫ e₂.hom = e₁.hom ≫ τ')
+
+/-- Precomposing the mapping cone functor of `τ : F ⟶ G` on complexes with a functor `H` that
+preserves zero morphisms gives the mapping cone functor of any `τ' : F' ⟶ G'` identified by
+`e₁ : H ⋙ F ≅ F'` and `e₂ : H ⋙ G ≅ G'` with the whiskering of `τ` by `H`. -/
+noncomputable def mapHomologicalComplexCompMappingConeFunctorIso :
+    H.mapHomologicalComplex (.up ℤ) ⋙ mappingConeFunctor (τ.mapHomologicalComplex (.up ℤ)) ≅
+      mappingConeFunctor (τ'.mapHomologicalComplex (.up ℤ)) :=
+  mappingConeFunctorMapIso (τ := Functor.whiskerLeft (H.mapHomologicalComplex (.up ℤ))
+      (τ.mapHomologicalComplex (.up ℤ)))
+    (Functor.mapHomologicalComplexCompIso e₁ (.up ℤ))
+    (Functor.mapHomologicalComplexCompIso e₂ (.up ℤ))
+    (by
+      ext K : 2
+      exact mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K)
+
+/-- At a complex, `mapHomologicalComplexCompMappingConeFunctorIso` is the map of mapping cones
+induced by the identifications of `H ⋙ F` and `H ⋙ G`. -/
+@[simp]
+lemma mapHomologicalComplexCompMappingConeFunctorIso_hom_app (K : CochainComplex C₀ ℤ) :
+    (mapHomologicalComplexCompMappingConeFunctorIso e₁ e₂ comm).hom.app K =
+      map _ _ ((Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).hom.app K)
+        ((Functor.mapHomologicalComplexCompIso e₂ (.up ℤ)).hom.app K)
+        (mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ comm _ K) := by
+  simp only [mapHomologicalComplexCompMappingConeFunctorIso, mappingConeFunctorMapIso_hom,
+    mappingConeFunctorMap_app, Functor.whiskerLeft_app]
+  -- `simp` does not rewrite the components of the whiskered transformation inside the instance
+  -- arguments of `CochainComplex.mappingCone.map`; they agree by unfolding `Functor.whiskerLeft`.
+  rfl
+
+/-- At a complex, the inverse of `mapHomologicalComplexCompMappingConeFunctorIso` is the map of
+mapping cones induced by the inverse identifications of `H ⋙ F` and `H ⋙ G`. -/
+@[simp]
+lemma mapHomologicalComplexCompMappingConeFunctorIso_inv_app (K : CochainComplex C₀ ℤ) :
+    (mapHomologicalComplexCompMappingConeFunctorIso e₁ e₂ comm).inv.app K =
+      map _ _ ((Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).inv.app K)
+        ((Functor.mapHomologicalComplexCompIso e₂ (.up ℤ)).inv.app K)
+        (by
+          rw [← cancel_epi ((Functor.mapHomologicalComplexCompIso e₁ (.up ℤ)).hom.app K),
+            Iso.hom_inv_id_app_assoc,
+            ← mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app_assoc
+              e₁ e₂ comm, Iso.hom_inv_id_app]
+          exact Category.comp_id _) := by
+  simp only [mapHomologicalComplexCompMappingConeFunctorIso, mappingConeFunctorMapIso_inv,
+    mappingConeFunctorMap_app, Functor.whiskerLeft_app]
+  -- `simp` does not rewrite the components of the whiskered transformation inside the instance
+  -- arguments of `CochainComplex.mappingCone.map`; they agree by unfolding `Functor.whiskerLeft`.
+  rfl
+
+end Precomp
 
 variable {A : Type*} [Category* A] [Preadditive A] [HasBinaryBiproducts A]
   {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C] {F G : A ⥤ C}
