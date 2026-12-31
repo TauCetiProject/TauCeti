@@ -36,7 +36,7 @@ namespace TauCeti.IsLocalRing
 
 open _root_.IsLocalRing
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsLocalRing R] [IsLocalRing S]
+variable {R S : Type*} [CommRing R] [CommSemiring S] [Algebra R S] [IsLocalRing R] [IsLocalRing S]
 
 /-- Along a flat homomorphism of local rings under which the maximal ideal of `R` generates the
 maximal ideal of `S`, the two maximal ideals have the same `Submodule.spanFinrank`: the minimal
@@ -44,6 +44,7 @@ number of generators if `𝔪_R` is finitely generated, and `0` otherwise. -/
 theorem spanFinrank_maximalIdeal_eq_of_flat_of_map_maximalIdeal_eq [Module.Flat R S]
     (h : (maximalIdeal R).map (algebraMap R S) = maximalIdeal S) :
     (maximalIdeal S).spanFinrank = (maximalIdeal R).spanFinrank := by
+  let : CommRing S := (algebraMap R S).commSemiringToCommRing
   have : IsLocalHom (algebraMap R S) := ((local_hom_tfae (algebraMap R S)).out 1 3).mpr h.le
   have : Module.FaithfullyFlat R S := .of_flat_of_isLocalHom
   rw [← h, Ideal.spanFinrank_map_eq_of_faithfullyFlat]

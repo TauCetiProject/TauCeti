@@ -50,6 +50,7 @@ the same `Submodule.spanFinrank`: the minimal number of generators if `M` is fin
 `0` otherwise. For finitely generated `M`, see
 `TauCeti.Module.spanFinrank_top_tensorProduct_of_map_maximalIdeal_ne_top`, which does not assume
 flatness. -/
+@[simp]
 theorem TauCeti.Module.spanFinrank_top_tensorProduct_of_faithfullyFlat (M : Type*) [AddCommMonoid M]
     [Module R M] :
     (⊤ : Submodule S (S ⊗[R] M)).spanFinrank = (⊤ : Submodule R M).spanFinrank := by
@@ -67,6 +68,7 @@ theorem TauCeti.Module.spanFinrank_top_tensorProduct_of_faithfullyFlat (M : Type
 same `Submodule.spanFinrank`: the minimal number of generators if `I` is finitely generated, and `0`
 otherwise. Flatness is needed even for finitely generated `I`: for `R = ℤ₍₂₎`, `S = ℤ/2` and
 `I = (2)`, the ideal `I S` is zero. -/
+@[simp]
 theorem Ideal.spanFinrank_map_eq_of_faithfullyFlat (I : Ideal R) :
     (I.map (algebraMap R S)).spanFinrank = I.spanFinrank := by
   let e := LinearEquiv.ofBijective _ (I.liftBaseChange_idealMap_bijective S)
