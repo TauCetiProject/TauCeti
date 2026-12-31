@@ -9,8 +9,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Lefschetz
 public import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
 public import TauCeti.RepresentationTheory.ExteriorPower
 public import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.ExteriorPower.BasisWedge
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -23,10 +22,12 @@ makes the two basic operators on its exterior powers equivariant: the contractio
 the inverse form `Ω = ∑ i, fᵢ ∧ eᵢ`. They satisfy `κ ∘ L - L ∘ κ = r - n` on `⋀ⁿ V`.
 
 The **primitive part** `Pₙ ⊆ ⋀ⁿ V` is the subrepresentation of the elements killed by the
-contraction. For `n ≤ r` it contains the vector `e₁ ∧ ⋯ ∧ eₙ`, which is an eigenvector of the
-elements of block form `[[A, B], [0, D]]` with `A` upper triangular, of weight `ε₁ + ⋯ + εₙ`. These
-elements form the Borel subgroup stabilizing the flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, eᵣ⟩`. Over a
-field of characteristic zero and for `n < r`, the contraction `⋀ⁿ⁺² V → ⋀ⁿ V` is surjective,
+contraction. For `n ≤ r` it contains the vector `e₁ ∧ ⋯ ∧ eₙ`, which the elements of block form
+`[[A, B], [0, D]]` with `A` upper triangular multiply by scalars, the character `ε₁ + ⋯ + εₙ`. These
+elements form the Borel subgroup stabilizing the flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, eᵣ⟩`. When `k`
+is nontrivial the vector is nonzero, hence an eigenvector of this Borel subgroup.
+
+Over a field of characteristic zero and for `n < r`, the contraction `⋀ⁿ⁺² V → ⋀ⁿ V` is surjective,
 `⋀ⁿ⁺² V` is the direct sum of `L (⋀ⁿ V)` and `Pₙ₊₂`, and `dim Pₙ₊₂ = C(2r, n + 2) - C(2r, n)`.
 
 In characteristic zero the representations `Pₙ` with `1 ≤ n ≤ r` are the fundamental
@@ -186,8 +187,7 @@ theorem symplecticExteriorContraction_symplecticExteriorLefschetz_of_mem_primiti
 theorem symplecticExteriorLefschetz_injective [HasUniqueDiv k] {n : ℕ} (hn : n < r) :
     Function.Injective (symplecticExteriorLefschetz k r n) := by
   rw [← Representation.IntertwiningMap.coe_toLinearMap, symplecticExteriorLefschetz_toLinearMap]
-  exact (Pi.basisFun k (Fin r ⊕ Fin r)).symplecticLefschetz_injective
-    (toMatrix_basisFun_stdSymplecticBilinForm k r) (by simpa using hn)
+  exact (Pi.basisFun k (Fin r ⊕ Fin r)).symplecticLefschetz_injective (by simpa using hn)
 
 /-! ### The highest vector -/
 
@@ -214,37 +214,29 @@ theorem primitiveHighestVector_mem_primitiveExteriorPower {n : ℕ} (hn : n ≤ 
 /-- The vector `e₁ ∧ ⋯ ∧ eₙ` is nonzero, over any nontrivial commutative ring. -/
 theorem primitiveHighestVector_ne_zero [Nontrivial k] {n : ℕ} (hn : n ≤ r) :
     primitiveHighestVector k r hn ≠ 0 := by
-  -- The projection to the coordinates `e₁, …, eₙ` carries it to a generator of the top power.
-  let p := LinearMap.funLeft k k fun i : Fin n ↦ (Sum.inl (i.castLE hn) : Fin r ⊕ Fin r)
-  have hp : (p ∘ fun i : Fin n ↦ Pi.single (.inl (i.castLE hn)) 1) = Pi.basisFun k (Fin n) := by
-    ext i j
-    simp [p, Pi.single_apply]
-  intro h
-  have h1 := congrArg (Pi.basisFun k (Fin n)).exteriorPowerTopEquiv
-    (congrArg (exteriorPower.map n p) h)
-  rw [primitiveHighestVector_eq_ιMulti, exteriorPower.map_apply_ιMulti, hp,
-    Basis.exteriorPowerTopEquiv_apply_ιMulti, Basis.det_self, map_zero, map_zero] at h1
-  exact one_ne_zero h1
+  rw [primitiveHighestVector_eq_ιMulti]
+  simpa [Function.comp_def] using (Pi.basisFun k (Fin r ⊕ Fin r)).ιMulti_comp_ne_zero
+    (Sum.inl_injective.comp (Fin.castLE_injective hn))
 
-/-- **The vector `e₁ ∧ ⋯ ∧ eₙ` is an eigenvector of the Borel subgroup** of the symplectic group
-stabilizing the flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, eᵣ⟩`. If `g` has block form `[[A, B], [0, D]]`
-with `A` upper triangular, then `g` multiplies `e₁ ∧ ⋯ ∧ eₙ` by the product of the first `n`
-diagonal entries of `A`. On the diagonal torus this is the weight `ε₁ + ⋯ + εₙ`. -/
+/-- **The Borel subgroup of the symplectic group stabilizing the flag
+`⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, eᵣ⟩` acts on the vector `e₁ ∧ ⋯ ∧ eₙ` by scalars.** If `g` has block
+form `[[A, B], [0, D]]` with `A` upper triangular, then `g` multiplies `e₁ ∧ ⋯ ∧ eₙ` by the product
+of the first `n` diagonal entries of `A`. On the diagonal torus this is the weight `ε₁ + ⋯ + εₙ`.
+When `k` is nontrivial the vector is nonzero (`TauCeti.primitiveHighestVector_ne_zero`), so it is
+an eigenvector. -/
 theorem stdSymplecticRep_exteriorPower_primitiveHighestVector {n : ℕ} (hn : n ≤ r)
     {g : Matrix.symplecticGroup (Fin r) k} (hA : g.val.toBlocks₁₁.IsUpperTriangular)
     (hC : g.val.toBlocks₂₁ = 0) :
     (stdSymplecticRep k r).exteriorPower n g (primitiveHighestVector k r hn) =
       (∏ i : Fin n, g.val.toBlocks₁₁ (i.castLE hn) (i.castLE hn)) •
         primitiveHighestVector k r hn := by
-  -- `E` includes the span of `e₁, …, eₙ`, on which `g` acts by the triangular matrix `T`.
+  let b := Pi.basisFun k (Fin r ⊕ Fin r)
   let e : Fin n → Fin r ⊕ Fin r := fun i ↦ .inl (i.castLE hn)
-  let E : (Fin n → k) →ₗ[k] (Fin r ⊕ Fin r → k) :=
-    ((1 : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) k).submatrix id e).mulVecLin
-  let T : Matrix (Fin n) (Fin n) k := g.val.submatrix e e
-  have hE (i : Fin n) : E (Pi.basisFun k (Fin n) i) = Pi.single (.inl (i.castLE hn)) 1 := by
-    ext j
-    simp [E, e, Matrix.one_apply, Pi.single_apply]
-  have hT : T.IsUpperTriangular := hA.submatrix_of_strictMono (Fin.strictMono_castLE hn)
+  have hvec : primitiveHighestVector k r hn = exteriorPower.ιMulti k n (b ∘ e) := by
+    simp [primitiveHighestVector_eq_ιMulti, b, e, Function.comp_def]
+  have hM : b.toMatrix (stdSymplecticRep k r g ∘ b ∘ e) = g.val.submatrix id e := by
+    ext i j
+    simp [b, Basis.toMatrix_apply, stdSymplecticRep_apply]
   -- The columns of `g` at `e₁, …, eₙ` are supported on those coordinates.
   have hcol (x : Fin r ⊕ Fin r) (j : Fin n) (hx : g.val x (e j) ≠ 0) : x ∈ Set.range e := by
     rcases x with i | i
@@ -252,15 +244,12 @@ theorem stdSymplecticRep_exteriorPower_primitiveHighestVector {n : ℕ} (hn : n 
       by_contra hi
       exact hx (hA (Fin.lt_def.2 (by simp; omega)))
     · exact (hx (congrFun₂ hC i (j.castLE hn))).elim
-  have hcomm : (stdSymplecticRep k r g).comp E = E.comp T.mulVecLin := by
-    rw [stdSymplecticRep_apply, ← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul,
-      ← Matrix.submatrix_mul_of_injective_right 1 g.val id e e
-        (Sum.inl_injective.comp (Fin.castLE_injective hn)) hcol, Matrix.one_mul]
-    exact congrArg _ (Matrix.mul_submatrix_one (.refl _) e g.val)
-  have h := (Pi.basisFun k (Fin n)).map_ιMulti_eq_det_smul_of_comp_eq _ E E _ hcomm
-  rw [Matrix.det_mulVecLin, Matrix.det_of_isUpperTriangular hT] at h
-  simpa only [primitiveHighestVector, Representation.exteriorPower_apply, Function.comp_def, hE, T,
-    e, Matrix.submatrix_apply, Matrix.toBlocks₁₁, Matrix.of_apply] using h
+  have hT : (g.val.submatrix e e).IsUpperTriangular :=
+    hA.submatrix_of_strictMono (Fin.strictMono_castLE hn)
+  rw [hvec, Representation.exteriorPower_apply, exteriorPower.map_apply_ιMulti,
+    b.ιMulti_eq_det_submatrix_smul (Sum.inl_injective.comp (Fin.castLE_injective hn))
+      (fun i j h ↦ hcol i j (by rwa [hM] at h)), hM, Matrix.submatrix_submatrix]
+  exact congrArg (· • _) (Matrix.det_of_isUpperTriangular hT)
 
 end CommRing
 

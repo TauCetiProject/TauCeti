@@ -21,9 +21,10 @@ import TauCeti.LinearAlgebra.LinearMap.Comp
 /-!
 # The Lefschetz operator and primitive elements of a symplectic module
 
-Let `B` be an alternating bilinear form on a module `M` over a commutative ring. Its contraction
-restricts to maps `κ : ⋀ⁿ⁺² M → ⋀ⁿ M`, and the **primitive subspace** `Pⁿ ⊆ ⋀ⁿ M` consists of the
-elements killed by the contraction.
+Let `B` be an alternating bilinear form on a module `M` over a commutative ring, with contractions
+`κ : ⋀ⁿ⁺² M → ⋀ⁿ M` and primitive subspaces `Pⁿ ⊆ ⋀ⁿ M`, the elements killed by the contraction.
+These are defined for any alternating form in
+`TauCeti.LinearAlgebra.ExteriorAlgebra.AlternatingContraction`.
 
 Suppose that `B` has a symplectic basis `b`, with `eᵢ = b (inl i)` and `fᵢ = b (inr i)` for `i` in
 a finite type with `r` elements, so that `B (fᵢ, eⱼ) = δᵢⱼ`. The bivector `Ω = ∑ i, fᵢ ∧ eᵢ` depends
@@ -38,8 +39,6 @@ surjective, `⋀ⁿ⁺² M = L (⋀ⁿ M) ⊕ Pⁿ⁺²`, and `dim Pⁿ⁺² = C
 
 ## Main definitions
 
-* `LinearMap.BilinForm.IsAlt.exteriorPowerContraction`: the contraction `⋀ⁿ⁺² M → ⋀ⁿ M`.
-* `LinearMap.BilinForm.IsAlt.primitiveExteriorPower`: the primitive subspace of `⋀ⁿ M`.
 * `Module.Basis.symplecticBivector`: the bivector `Ω`.
 * `Module.Basis.symplecticLefschetz`: the Lefschetz operator `⋀ⁿ M → ⋀ⁿ⁺² M`.
 
@@ -79,71 +78,6 @@ noncomputable section
 
 open CliffordAlgebra Module
 
-/-! ### The contraction on exterior powers -/
-
-namespace LinearMap.BilinForm.IsAlt
-
-section Contraction
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
-  (hB : B.IsAlt)
-
-/-- The **contraction of exterior powers by an alternating form**, `κ : ⋀ⁿ⁺² M → ⋀ⁿ M`: the
-restriction of `LinearMap.BilinForm.IsAlt.exteriorContraction` to degree `n + 2`. In the degrees
-`0` and `1` that map vanishes. -/
-def exteriorPowerContraction (n : ℕ) : ⋀[R]^(n + 2) M →ₗ[R] ⋀[R]^n M :=
-  hB.exteriorContraction.restrict fun _ ↦ hB.exteriorContraction_mem_exteriorPower
-
-@[simp]
-theorem coe_exteriorPowerContraction_apply (n : ℕ) (x : ⋀[R]^(n + 2) M) :
-    (hB.exteriorPowerContraction n x : ExteriorAlgebra R M) = hB.exteriorContraction x :=
-  (rfl)
-
-/-- The contraction on a wedge of vectors is the signed sum over the pairs of deleted vectors. -/
-theorem exteriorPowerContraction_ιMulti {n : ℕ} (v : Fin (n + 2) → M) :
-    hB.exteriorPowerContraction n (exteriorPower.ιMulti R (n + 2) v) =
-      ∑ a : Fin (n + 1), ∑ b ∈ Finset.Ici a,
-        ((-1 : R) ^ (a + b : ℕ) * B (v a.castSucc) (v b.succ)) •
-          exteriorPower.ιMulti R n (b.removeNth (a.castSucc.removeNth v)) :=
-  Subtype.ext <| by
-    simp only [coe_exteriorPowerContraction_apply, exteriorPower.ιMulti_apply_coe,
-      exteriorContraction_ιMulti, Submodule.coe_sum, Submodule.coe_smul]
-
-/-- The **primitive subspace** of the `n`-th exterior power of a module with an alternating form:
-the elements killed by the contraction. It is everything for `n < 2`
-(`LinearMap.BilinForm.IsAlt.primitiveExteriorPower_eq_top_of_lt_two`), and the kernel of
-`LinearMap.BilinForm.IsAlt.exteriorPowerContraction` in the degrees at least two
-(`LinearMap.BilinForm.IsAlt.primitiveExteriorPower_add_two`). -/
-def primitiveExteriorPower (n : ℕ) : Submodule R (⋀[R]^n M) :=
-  LinearMap.ker (hB.exteriorContraction ∘ₗ (⋀[R]^n M).subtype)
-
-@[simp]
-theorem mem_primitiveExteriorPower {n : ℕ} {x : ⋀[R]^n M} :
-    x ∈ hB.primitiveExteriorPower n ↔ hB.exteriorContraction (x : ExteriorAlgebra R M) = 0 :=
-  (Iff.rfl)
-
-/-- In the degrees `0` and `1` every element is primitive. -/
-theorem primitiveExteriorPower_eq_top_of_lt_two {n : ℕ} (hn : n < 2) :
-    hB.primitiveExteriorPower n = ⊤ :=
-  eq_top_iff.2 fun x _ ↦ (hB.mem_primitiveExteriorPower).2 <|
-    hB.exteriorContraction_eq_zero_of_lt_two hn x.property
-
-/-- In degree `n + 2` the primitive subspace is the kernel of the contraction to degree `n`. -/
-theorem primitiveExteriorPower_add_two (n : ℕ) :
-    hB.primitiveExteriorPower (n + 2) = LinearMap.ker (hB.exteriorPowerContraction n) := by
-  rw [primitiveExteriorPower, exteriorPowerContraction, LinearMap.ker_comp, LinearMap.ker_restrict]
-
-/-- A wedge of pairwise orthogonal vectors is primitive. -/
-theorem ιMulti_mem_primitiveExteriorPower {n : ℕ} {v : Fin n → M}
-    (hv : ∀ i j, i < j → B (v i) (v j) = 0) :
-    exteriorPower.ιMulti R n v ∈ hB.primitiveExteriorPower n := by
-  rw [mem_primitiveExteriorPower, exteriorPower.ιMulti_apply_coe]
-  exact hB.exteriorContraction_ιMulti_eq_zero hv
-
-end Contraction
-
-end LinearMap.BilinForm.IsAlt
-
 /-! ### The inverse-form bivector and the Lefschetz operator -/
 
 namespace Module.Basis
@@ -158,17 +92,22 @@ in `b`, this is the inverse form of `B` and depends only on `B`
 def symplecticBivector (b : Basis (ι ⊕ ι) R M) : ⋀[R]^2 M :=
   ∑ i, exteriorPower.ιMulti R 2 ![b (.inr i), b (.inl i)]
 
+/-- The defining formula `Ω = ∑ i, fᵢ ∧ eᵢ` in the second exterior power. -/
+theorem symplecticBivector_def (b : Basis (ι ⊕ ι) R M) :
+    b.symplecticBivector = ∑ i, exteriorPower.ιMulti R 2 ![b (.inr i), b (.inl i)] :=
+  (rfl)
+
 /-- In the exterior algebra, `Ω` is the sum of the products `fᵢ ∧ eᵢ`. -/
 theorem coe_symplecticBivector (b : Basis (ι ⊕ ι) R M) :
     (b.symplecticBivector : _root_.ExteriorAlgebra R M) =
       ∑ i, _root_.ExteriorAlgebra.ι R (b (.inr i)) * _root_.ExteriorAlgebra.ι R (b (.inl i)) := by
-  simp [symplecticBivector, _root_.ExteriorAlgebra.ιMulti_apply]
+  simp [symplecticBivector_def, _root_.ExteriorAlgebra.ιMulti_apply]
 
 /-- A linear equivalence carries the bivector of a basis to that of the image basis. -/
 @[simp]
 theorem map_symplecticBivector (b : Basis (ι ⊕ ι) R M) (e : M ≃ₗ[R] N) :
     exteriorPower.map 2 e.toLinearMap b.symplecticBivector = (b.map e).symplecticBivector := by
-  simp only [symplecticBivector, map_sum, exteriorPower.map_apply_ιMulti_two, Basis.map_apply,
+  simp only [symplecticBivector_def, map_sum, exteriorPower.map_apply_ιMulti_two, Basis.map_apply,
     LinearEquiv.coe_toLinearMap]
 
 /-- The **Lefschetz operator** `L = Ω ∧ ·` of a basis indexed by `ι ⊕ ι`: exterior multiplication by
@@ -205,10 +144,11 @@ theorem contractLeft_symplecticBivector (hb : LinearMap.BilinForm.toMatrix b B =
   simp only [coord_apply, map_smul, neg_smul]
   abel
 
-/-- **The bivector of a symplectic basis depends only on the form.** -/
-theorem symplecticBivector_eq_of_toMatrix_eq_J (c : Basis (ι ⊕ ι) R M)
-    (hb : LinearMap.BilinForm.toMatrix b B = Matrix.J ι R)
-    (hc : LinearMap.BilinForm.toMatrix c B = Matrix.J ι R) :
+/-- **The bivector of a symplectic basis depends only on the form.** The two bases may be indexed by
+different types. -/
+theorem symplecticBivector_eq_of_toMatrix_eq_J {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (c : Basis (κ ⊕ κ) R M) (hb : LinearMap.BilinForm.toMatrix b B = Matrix.J ι R)
+    (hc : LinearMap.BilinForm.toMatrix c B = Matrix.J κ R) :
     b.symplecticBivector = c.symplecticBivector := by
   rw [← sub_eq_zero, ← ZeroMemClass.coe_eq_zero]
   refine b.eq_zero_of_contractLeft_coord_eq_zero
@@ -253,23 +193,6 @@ namespace LinearMap.BilinForm.IsAlt
 
 variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι]
   {B : LinearMap.BilinForm R M} {b : Basis (ι ⊕ ι) R M}
-
-/-- An isometry commutes with the contractions of exterior powers. -/
-theorem exteriorPowerContraction_map {N : Type*} [AddCommGroup N] [Module R N]
-    {C : LinearMap.BilinForm R N} (hB : B.IsAlt) (hC : C.IsAlt) (f : M →ₗ[R] N)
-    (hf : ∀ v w, C (f v) (f w) = B v w) (n : ℕ) (x : ⋀[R]^(n + 2) M) :
-    hC.exteriorPowerContraction n (exteriorPower.map (n + 2) f x) =
-      exteriorPower.map n f (hB.exteriorPowerContraction n x) :=
-  Subtype.ext <| by simp [exteriorPower.coe_map, hB.exteriorContraction_map hC f hf]
-
-/-- An isometry carries primitive elements to primitive elements. -/
-theorem map_mem_primitiveExteriorPower {N : Type*} [AddCommGroup N] [Module R N]
-    {C : LinearMap.BilinForm R N} (hB : B.IsAlt) (hC : C.IsAlt) (f : M →ₗ[R] N)
-    (hf : ∀ v w, C (f v) (f w) = B v w) {n : ℕ} {x : ⋀[R]^n M}
-    (hx : x ∈ hB.primitiveExteriorPower n) :
-    exteriorPower.map n f x ∈ hC.primitiveExteriorPower n := by
-  rw [mem_primitiveExteriorPower] at hx ⊢
-  rw [exteriorPower.coe_map, hB.exteriorContraction_map hC f hf, hx, map_zero]
 
 /-- **The commutator of the contraction with the Lefschetz operator.** On an element `x` of degree
 `n`, `κ (Ω ∧ x) = Ω ∧ κ x + (r - n) x`, where `2 * r` is the rank of the module. The coefficient is
@@ -393,12 +316,14 @@ end Field
 
 end LinearMap.BilinForm.IsAlt
 
-/-- **The Lefschetz operator of a symplectic basis is injective below the middle degree**, over a
-ring without `ℤ`-torsion. -/
+/-- **The Lefschetz operator of a basis indexed by `ι ⊕ ι` is injective below the middle degree**,
+over a ring without `ℤ`-torsion. -/
 theorem Module.Basis.symplecticLefschetz_injective {R M ι : Type*} [CommRing R] [HasUniqueDiv R]
-    [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι] {B : LinearMap.BilinForm R M}
-    (b : Basis (ι ⊕ ι) R M) (hb : LinearMap.BilinForm.toMatrix b B = Matrix.J ι R) {n : ℕ}
-    (hn : n < Fintype.card ι) : Function.Injective (b.symplecticLefschetz n) :=
+    [AddCommGroup M] [Module R M] [Fintype ι] (b : Basis (ι ⊕ ι) R M) {n : ℕ}
+    (hn : n < Fintype.card ι) : Function.Injective (b.symplecticLefschetz n) := by
+  classical
+  -- The form with matrix `Matrix.J` in `b` has `b` as a symplectic basis.
+  have hb := LinearMap.BilinForm.toMatrix_toBilin b (Matrix.J ι R)
   have hB := LinearMap.BilinForm.isAlt_of_toMatrix_eq_J hb
-  .of_comp (f := hB.exteriorPowerContraction n)
+  exact .of_comp (f := hB.exteriorPowerContraction n)
     (hB.exteriorPowerContraction_comp_symplecticLefschetz_injective hb hn)

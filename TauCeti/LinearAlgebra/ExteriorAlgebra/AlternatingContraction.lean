@@ -26,6 +26,9 @@ the contraction of the exterior algebra by a linear functional; this is how it i
 Each unordered pair of vectors occurs once in the sum, so no division by two is involved, and the
 construction makes sense over any commutative ring.
 
+It restricts to maps `⋀ⁿ⁺² M → ⋀ⁿ M`, and the **primitive subspace** of `⋀ⁿ M` consists of the
+elements killed by the contraction.
+
 An isometry of alternating forms commutes with the contractions
 (`LinearMap.BilinForm.IsAlt.exteriorContraction_map`). In particular, the contraction by the
 standard symplectic form is equivariant for the symplectic group.
@@ -34,6 +37,8 @@ standard symplectic form is equivariant for the symplectic group.
 
 * `LinearMap.BilinForm.IsAlt.exteriorContraction`: the contraction of the exterior algebra by an
   alternating form.
+* `LinearMap.BilinForm.IsAlt.exteriorPowerContraction`: the contraction `⋀ⁿ⁺² M → ⋀ⁿ M`.
+* `LinearMap.BilinForm.IsAlt.primitiveExteriorPower`: the primitive subspace of `⋀ⁿ M`.
 
 ## Main results
 
@@ -46,6 +51,10 @@ standard symplectic form is equivariant for the symplectic group.
 * `LinearMap.BilinForm.IsAlt.exteriorContraction_ι_mul_ι_mul`: the commutator of the contraction
   with exterior multiplication by `a ∧ b`.
 * `LinearMap.BilinForm.IsAlt.exteriorContraction_map`: naturality for isometries.
+* `LinearMap.BilinForm.IsAlt.primitiveExteriorPower_add_two`: in degree `n + 2` the primitive
+  subspace is the kernel of the contraction `⋀ⁿ⁺² M → ⋀ⁿ M`.
+* `LinearMap.BilinForm.IsAlt.map_mem_primitiveExteriorPower`: isometries preserve primitive
+  elements.
 
 ## References
 
@@ -215,5 +224,74 @@ theorem exteriorContraction_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra R M
   rw [SetLike.mem_coe, Submodule.mem_comap, exteriorContraction_ιMulti]
   exact Submodule.sum_mem _ fun a _ ↦ Submodule.sum_mem _ fun b _ ↦ Submodule.smul_mem _ _
     (exteriorPower.ιMulti R n _).property
+
+/-! ### The contraction on exterior powers -/
+
+/-- The **contraction of exterior powers by an alternating form**, `κ : ⋀ⁿ⁺² M → ⋀ⁿ M`: the
+restriction of `LinearMap.BilinForm.IsAlt.exteriorContraction` to degree `n + 2`. In the degrees
+`0` and `1` that map vanishes. -/
+def exteriorPowerContraction (n : ℕ) : ⋀[R]^(n + 2) M →ₗ[R] ⋀[R]^n M :=
+  hB.exteriorContraction.restrict fun _ ↦ hB.exteriorContraction_mem_exteriorPower
+
+@[simp]
+theorem coe_exteriorPowerContraction_apply (n : ℕ) (x : ⋀[R]^(n + 2) M) :
+    (hB.exteriorPowerContraction n x : ExteriorAlgebra R M) = hB.exteriorContraction x :=
+  (rfl)
+
+/-- The contraction on a wedge of vectors is the signed sum over the pairs of deleted vectors. -/
+theorem exteriorPowerContraction_ιMulti {n : ℕ} (v : Fin (n + 2) → M) :
+    hB.exteriorPowerContraction n (exteriorPower.ιMulti R (n + 2) v) =
+      ∑ a : Fin (n + 1), ∑ b ∈ Finset.Ici a,
+        ((-1 : R) ^ (a + b : ℕ) * B (v a.castSucc) (v b.succ)) •
+          exteriorPower.ιMulti R n (b.removeNth (a.castSucc.removeNth v)) :=
+  Subtype.ext <| by
+    simp only [coe_exteriorPowerContraction_apply, exteriorPower.ιMulti_apply_coe,
+      exteriorContraction_ιMulti, Submodule.coe_sum, Submodule.coe_smul]
+
+/-- The **primitive subspace** of the `n`-th exterior power of a module with an alternating form:
+the elements killed by the contraction. It is everything for `n < 2`
+(`LinearMap.BilinForm.IsAlt.primitiveExteriorPower_eq_top_of_lt_two`), and the kernel of
+`LinearMap.BilinForm.IsAlt.exteriorPowerContraction` in the degrees at least two
+(`LinearMap.BilinForm.IsAlt.primitiveExteriorPower_add_two`). -/
+def primitiveExteriorPower (n : ℕ) : Submodule R (⋀[R]^n M) :=
+  LinearMap.ker (hB.exteriorContraction ∘ₗ (⋀[R]^n M).subtype)
+
+@[simp]
+theorem mem_primitiveExteriorPower {n : ℕ} {x : ⋀[R]^n M} :
+    x ∈ hB.primitiveExteriorPower n ↔ hB.exteriorContraction (x : ExteriorAlgebra R M) = 0 :=
+  (Iff.rfl)
+
+/-- In the degrees `0` and `1` every element is primitive. -/
+theorem primitiveExteriorPower_eq_top_of_lt_two {n : ℕ} (hn : n < 2) :
+    hB.primitiveExteriorPower n = ⊤ :=
+  eq_top_iff.2 fun x _ ↦ (hB.mem_primitiveExteriorPower).2 <|
+    hB.exteriorContraction_eq_zero_of_lt_two hn x.property
+
+/-- In degree `n + 2` the primitive subspace is the kernel of the contraction to degree `n`. -/
+theorem primitiveExteriorPower_add_two (n : ℕ) :
+    hB.primitiveExteriorPower (n + 2) = LinearMap.ker (hB.exteriorPowerContraction n) := by
+  rw [primitiveExteriorPower, exteriorPowerContraction, LinearMap.ker_comp, LinearMap.ker_restrict]
+
+/-- A wedge of pairwise orthogonal vectors is primitive. -/
+theorem ιMulti_mem_primitiveExteriorPower {n : ℕ} {v : Fin n → M}
+    (hv : ∀ i j, i < j → B (v i) (v j) = 0) :
+    exteriorPower.ιMulti R n v ∈ hB.primitiveExteriorPower n := by
+  rw [mem_primitiveExteriorPower, exteriorPower.ιMulti_apply_coe]
+  exact hB.exteriorContraction_ιMulti_eq_zero hv
+
+/-- An isometry commutes with the contractions of exterior powers. -/
+theorem exteriorPowerContraction_map (hC : C.IsAlt) (f : M →ₗ[R] N)
+    (hf : ∀ v w, C (f v) (f w) = B v w) (n : ℕ) (x : ⋀[R]^(n + 2) M) :
+    hC.exteriorPowerContraction n (exteriorPower.map (n + 2) f x) =
+      exteriorPower.map n f (hB.exteriorPowerContraction n x) :=
+  Subtype.ext <| by simp [exteriorPower.coe_map, hB.exteriorContraction_map hC f hf]
+
+/-- An isometry carries primitive elements to primitive elements. -/
+theorem map_mem_primitiveExteriorPower (hC : C.IsAlt) (f : M →ₗ[R] N)
+    (hf : ∀ v w, C (f v) (f w) = B v w) {n : ℕ} {x : ⋀[R]^n M}
+    (hx : x ∈ hB.primitiveExteriorPower n) :
+    exteriorPower.map n f x ∈ hC.primitiveExteriorPower n := by
+  rw [mem_primitiveExteriorPower] at hx ⊢
+  rw [exteriorPower.coe_map, hB.exteriorContraction_map hC f hf, hx, map_zero]
 
 end LinearMap.BilinForm.IsAlt
