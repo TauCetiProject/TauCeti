@@ -325,8 +325,7 @@ theorem injOn_twistedConjClassesInvariants
   intro c hc d hd hcd
   obtain ⟨v, rfl, hv⟩ := TwistedConjClasses.isStraight_iff.mp hc
   obtain ⟨w, rfl, hw⟩ := TwistedConjClasses.isStraight_iff.mp hd
-  simp only [Prod.ext_iff, fst_twistedConjClassesInvariants, snd_twistedConjClassesInvariants,
-    twistedConjClassesNewtonPoint_mk, twistedConjClassesToCoinvariants_mk] at hcd
+  simp only [twistedConjClassesInvariants_mk, Prod.mk.injEq] at hcd
   exact (twistedConjClasses_mk_eq_mk_iff_of_isStraight hb hfin hφ hσ hv hw).mpr hcd
 
 end RootPairing.Base

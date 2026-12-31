@@ -473,6 +473,15 @@ theorem snd_twistedConjClassesInvariants (hp : ∀ g, g ∈ periodicPts σ)
     (b.twistedConjClassesInvariants hσ hp c).2 = twistedConjClassesToCoinvariants hσ c :=
   (rfl)
 
+/-- The invariants of the class of `w` are the dominant Newton point of `w` and the class of the
+translation part of `w`. -/
+@[simp]
+theorem twistedConjClassesInvariants_mk (hp : ∀ g, g ∈ periodicPts σ)
+    (w : P.extendedAffineWeylGroup) :
+    b.twistedConjClassesInvariants hσ hp (MonoidHom.TwistedConjClasses.mk σ w) =
+      (b.dominantNewtonPoint σ w, P.hodgeSharp μ (w.val 0)) :=
+  Prod.ext (by simp) (by simp)
+
 end Base
 
 end Kottwitz

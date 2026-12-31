@@ -78,6 +78,8 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   hyperplane and on the same side as a given point of the alcove of each of them.
 * `RootPairing.mem_fundamentalAlcove_iff_mem_closedFundamentalAlcove`: the fundamental alcove is
   the part of the closed fundamental alcove lying on no affine root hyperplane.
+* `RootPairing.root'_apply_le_intCast_of_separatingAffineRoots_eq_empty`: a map which carries roots
+  to roots plus integers preserves the property that no affine root separates two points.
 * `RootPairing.separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove`: no affine root
   separates two points of the closed fundamental alcove.
 * `RootPairing.separatingAffineRoots_eq_of_mem_fundamentalAlcove`: the affine roots separating a
@@ -323,6 +325,25 @@ lemma separatingAffineRoots_self (x : N) : P.separatingAffineRoots x x = ∅ :=
   Set.eq_empty_of_forall_notMem fun _ h ↦ lt_asymm h.1 h.2
 
 end SeparatingAffineRoots
+
+variable {P} in
+/-- **A map which permutes the affine roots does not separate points.** Let `f` be a map such that
+each `αⱼ ∘ f` is a root functional plus an integer, and suppose that no affine root separates `x`
+from `y`. If `αᵢ` is below the integer `m` at `f x`, then it is at most `m` at `f y`. -/
+theorem root'_apply_le_intCast_of_separatingAffineRoots_eq_empty [LinearOrder R]
+    [IsOrderedAddMonoid R] {f : N → N}
+    (hf : ∀ j, ∃ (j' : ι) (m : ℤ), ∀ x, P.root' j (f x) = P.root' j' x + m) {x y : N}
+    (hxy : P.separatingAffineRoots x y = ∅) {i : ι} {m : ℤ} (h : P.root' i (f x) < m) :
+    P.root' i (f y) ≤ m := by
+  obtain ⟨j, n, hn⟩ := hf i
+  by_contra! hlt
+  -- otherwise the affine root `-αⱼ - (n - m)` separates `x` from `y`
+  refine Set.eq_empty_iff_forall_notMem.mp hxy (P.reflectionPerm j j, n - m)
+    (P.mem_separatingAffineRoots.mpr ?_)
+  rw [hn] at h hlt
+  rw [root'_reflectionPerm_self, LinearMap.neg_apply, LinearMap.neg_apply, Int.cast_sub]
+  exact ⟨by rwa [sub_lt_iff_lt_add, ← sub_eq_neg_add, lt_sub_iff_add_lt, add_comm],
+    by rwa [lt_sub_iff_add_lt, neg_add_lt_iff_lt_add]⟩
 
 /-- Finitely many affine roots separate `x` from `y`, for a finite root pairing over a commutative
 ring with a partial order for which addition is monotone and `0 < 1`, when every root is bounded

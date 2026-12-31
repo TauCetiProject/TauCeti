@@ -146,6 +146,16 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inl (a : Fin n → Multiplicativ
   ext x i
   simp [add_comm, Equiv.Perm.one_def]
 
+/-- The coordinates of a cocharacter translation: its permutation is trivial. -/
+@[simp]
+theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_cocharacterTranslation
+    (x : Multiplicative (ULift.{u} (Fin n) → ℤ)) :
+    (diagonalExtendedAffineWeylGroupMulEquiv n).symm
+        ((diagonalRootDatum n).cocharacterTranslation x) =
+      SemidirectProduct.inl fun i ↦ .ofAdd (x.toAdd (.up i)) := by
+  rw [MulEquiv.symm_apply_eq, diagonalExtendedAffineWeylGroupMulEquiv_inl]
+  simp only [toAdd_ofAdd, ULift.up_down, ofAdd_toAdd]
+
 /-- The finite Weyl subgroup of the diagonal root datum corresponds to the permutation factor. -/
 @[simp]
 theorem diagonalExtendedAffineWeylGroupMulEquiv_inr (w : Perm (Fin n)) :
@@ -733,6 +743,14 @@ theorem mapIwahoriWeylLift_mk (f : (diagonalRootDatum.{u} n).extendedAffineWeylG
       .mk _ (iwahoriWeylLift u⁻¹ ((diagonalExtendedAffineWeylGroupMulEquiv n).symm f)) := by
   simp [mapIwahoriWeylLift]
 
+/-- The class of the translation by `x` is sent to the class of the diagonal matrix with entries
+`u ^ x i`. -/
+theorem mapIwahoriWeylLift_mk_cocharacterTranslation (x : ULift.{u} (Fin n) → ℤ) :
+    mapIwahoriWeylLift n σ hu
+        (.mk _ ((diagonalRootDatum.{u} n).cocharacterTranslation (.ofAdd x))) =
+      .mk _ (Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ x (.up i)) := by
+  simp
+
 /-- **The map on classes preserves Kottwitz classes.** If the Kottwitz class of `c` in
 `π₁(GL_n) = ℤ ^ n ⧸ ℤΦ^∨` is that of the cocharacter `x`, the image of `c` for a uniformizer `u` has
 the Kottwitz invariant `∑ i, x i`. -/
@@ -747,10 +765,13 @@ theorem kottwitzInvariant_mapIwahoriWeylLift {Γ : Type*} [Monoid Γ] {v : Valua
   obtain ⟨f, rfl⟩ := TwistedConjClasses.mk_surjective _ c
   rw [RootPairing.twistedConjClassesToCoinvariants_mk, ← sub_eq_zero, ← map_sub,
     hodgeSharp_diagonalRootDatum_one_eq_zero_iff] at h
+  have hsum : ∑ i : Fin n, f.val 0 (.up i) = ∑ i, x i := by
+    rw [← sub_eq_zero, ← h, ← Equiv.ulift.{u}.symm.sum_comp x, ← Finset.sum_sub_distrib,
+      ← Equiv.ulift.{u}.symm.sum_comp]
+    simp
   have hord : v.ord ((u⁻¹ : Rˣ) : R) = -1 := by simp [Valuation.ord_def, map_units_inv, hvu]
-  rw [mapIwahoriWeylLift_mk, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift,
-    hord, neg_mul_neg, mul_one, ← sub_eq_zero, ← h, ← Equiv.ulift.{u}.symm.sum_comp]
-  simp [Finset.sum_sub_distrib, ← Equiv.ulift.{u}.symm.sum_comp]
+  rw [mapIwahoriWeylLift_mk, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift, hord]
+  simpa using hsum
 
 end Classes
 

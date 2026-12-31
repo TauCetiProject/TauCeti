@@ -447,12 +447,9 @@ theorem intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast {f : N → N
     (hf : ∀ j, ∃ (j' : ι) (m : ℤ), ∀ x, P.root' j (f x) = P.root' j' x + m)
     {x y : N} (hx : x ∈ closedFundamentalAlcove P b) (hy : y ∈ closedFundamentalAlcove P b) {i : ι}
     {m : ℤ} (h : m < P.root' i (f x)) : m ≤ P.root' i (f y) := by
-  obtain ⟨j, n, hn⟩ := hf i
   by_contra! hlt
-  have : (j, m - n) ∈ P.separatingAffineRoots x y := by
-    rw [mem_separatingAffineRoots, Int.cast_sub]
-    constructor <;> linarith [hn x, hn y]
-  simp [separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove hx hy] at this
+  exact (root'_apply_le_intCast_of_separatingAffineRoots_eq_empty hf
+    (separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove hy hx) hlt).not_gt h
 
 /-- Let `f` be a map such that each `αⱼ ∘ f` is a root functional plus an integer. For `x`, `y` in
 the closed fundamental alcove, if `αᵢ` is below the integer `m` at `f x`, then it is at most `m` at
@@ -460,9 +457,9 @@ the closed fundamental alcove, if `αᵢ` is below the integer `m` at `f x`, the
 theorem root'_apply_le_intCast_of_exists_root'_apply_eq_add_intCast {f : N → N}
     (hf : ∀ j, ∃ (j' : ι) (m : ℤ), ∀ x, P.root' j (f x) = P.root' j' x + m)
     {x y : N} (hx : x ∈ closedFundamentalAlcove P b) (hy : y ∈ closedFundamentalAlcove P b) {i : ι}
-    {m : ℤ} (h : P.root' i (f x) < m) : P.root' i (f y) ≤ m := by
-  by_contra! hlt
-  exact (b.intCast_le_root'_apply_of_exists_root'_apply_eq_add_intCast hf hy hx hlt).not_gt h
+    {m : ℤ} (h : P.root' i (f x) < m) : P.root' i (f y) ≤ m :=
+  root'_apply_le_intCast_of_separatingAffineRoots_eq_empty hf
+    (separatingAffineRoots_eq_empty_of_mem_closedFundamentalAlcove hx hy) h
 
 /-- **No affine root hyperplane separates two points of the image of the closed fundamental alcove
 under the affine Weyl group.** For `f` in the affine Weyl group and `x`, `y` in the closed

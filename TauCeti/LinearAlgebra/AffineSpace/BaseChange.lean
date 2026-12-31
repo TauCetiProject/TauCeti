@@ -27,6 +27,8 @@ For instance, an affine automorphism of a lattice extends to its rational vector
 ## Main results
 
 * `AffineMap.baseChange_one_tmul`: the base change extends the given map.
+* `AffineMap.baseChange_apply_add`: the base change moves `y + z` to the image of `y` plus the image
+  of `z` under the linear part.
 * `AffineMap.ext_one_tmul`, `AffineMap.eq_baseChange_iff`: an `S`-affine map on `S ⊗ M` is
   determined by its values at the vectors `1 ⊗ x`, so the base change is the only such extension.
 * `AffineMap.baseChange_toAffineMap`: the base change of a linear map.
@@ -62,6 +64,12 @@ theorem baseChange_linear (f : M →ᵃ[R] N) : (f.baseChange S).linear = f.line
 @[simp]
 theorem baseChange_apply_zero (f : M →ᵃ[R] N) : f.baseChange S 0 = 1 ⊗ₜ f 0 := by
   simp [baseChange_apply]
+
+/-- The value of the base change at a sum `y + z` is its value at `y` plus the value of its linear
+part at `z`. -/
+theorem baseChange_apply_add (f : M →ᵃ[R] N) (y z : S ⊗[R] M) :
+    f.baseChange S (y + z) = f.baseChange S y + f.linear.baseChange S z := by
+  rw [baseChange_apply, baseChange_apply, map_add, add_right_comm]
 
 /-- The base change of `f` extends `f`. -/
 @[simp]

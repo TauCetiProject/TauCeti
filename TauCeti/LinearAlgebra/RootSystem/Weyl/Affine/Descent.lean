@@ -191,10 +191,14 @@ theorem exists_mem_forall_affineCoreflection_notMem (G : Subgroup (N ≃ᵃ[R] N
   have : Nonempty S := ⟨1, hfin⟩
   let f := Function.argmin fun f : S ↦ (P.separatingAffineRoots x (f.val.val y)).ncard
   refine ⟨f.val, f.val.property, fun j k h hG ↦ ?_⟩
-  exact (ncard_separatingAffineRoots_affineCoreflection_lt h f.property).not_ge
-    (Function.argmin_le (fun f : S ↦ (P.separatingAffineRoots x (f.val.val y)).ncard)
-      ⟨⟨_, mul_mem hG f.val.property⟩,
-        finite_separatingAffineRoots_affineCoreflection h f.property⟩)
+  have hmul : (P.affineCoreflection j k * f.val.val) y = P.affineCoreflection j k (f.val.val y) := by
+    rw [AffineEquiv.coe_mul, Function.comp_apply]
+  have hle := Function.argmin_le (fun f : S ↦ (P.separatingAffineRoots x (f.val.val y)).ncard)
+    ⟨⟨P.affineCoreflection j k * f.val.val, mul_mem hG f.val.property⟩, by
+      rw [Set.mem_ofPred_eq, hmul]
+      exact finite_separatingAffineRoots_affineCoreflection h f.property⟩
+  simp only [hmul] at hle
+  exact (ncard_separatingAffineRoots_affineCoreflection_lt h f.property).not_ge hle
 
 variable (P) in
 /-- **For all points `x` and `y`, no affine root separates `x` from some image of `y`** under the

@@ -42,8 +42,8 @@ It replaces the reduction to minimal length elements in the literature.
 
 ## Main results
 
-* `RootPairing.Base.exists_isStraight_inclusion_affineWeylGroup_mul`: every coset of the affine Weyl
-  group contains a straight element with the dominant Newton point of a given element.
+* `RootPairing.Base.exists_isStraight_inclusion_affineWeylGroup_mul`: for every `w`, the coset
+  `W_a w` contains a straight element with the dominant Newton point of `w`.
 * `RootPairing.Base.bijOn_twistedConjClassesInvariants`: the Newton point and the Kottwitz class
   give a bijection from the straight classes to the pairs which occur.
 * `RootPairing.Base.existsUnique_isStraight_twistedConjClassesInvariants_eq`: every class has the
@@ -82,7 +82,8 @@ private theorem exists_inclusion_affineWeylGroup_mul_eq
     rw [← mem_ker, ker_extendedAffineWeylGroupToQuotient, Subgroup.mem_subgroupOf]
   have hσg : (σ g).val ∈ P.affineWeylGroup := by
     rw [hσ, coe_conjExtendedAffineWeylGroup_apply]
-    exact (P.range_coweightAffineHom_le_normalizer_affineWeylGroup ⟨δ, rfl⟩ g.val).mp hg
+    exact (Subgroup.mem_normalizer_iff.mp
+      (P.range_coweightAffineHom_le_normalizer_affineWeylGroup ⟨δ, rfl⟩) g.val).mp hg
   have h : (u * (g * w * (σ g)⁻¹) * w⁻¹).val ∈ P.affineWeylGroup := by
     rw [key] at hu hg hσg ⊢
     simp only [map_mul, map_inv, hu, hg, hσg, one_mul, inv_one, mul_one, mul_inv_cancel]
@@ -93,12 +94,6 @@ private theorem baseChange_mul_apply (f g : P.extendedAffineWeylGroup) (y : ℚ 
     (f * g).val.toAffineMap.baseChange ℚ y =
       f.val.toAffineMap.baseChange ℚ (g.val.toAffineMap.baseChange ℚ y) := by
   rw [Subgroup.coe_mul, AffineEquiv.baseChange_toAffineMap_mul, AffineMap.comp_apply]
-
-/-- The base change of an affine map moves `y + z` by the linear part at `z`. -/
-private theorem baseChange_apply_add (f : P.extendedAffineWeylGroup) (y z : ℚ ⊗[ℤ] N) :
-    f.val.toAffineMap.baseChange ℚ (y + z) =
-      f.val.toAffineMap.baseChange ℚ y + f.val.linear.toLinearMap.baseChange ℚ z := by
-  simpa [add_comm] using (f.val.toAffineMap.baseChange ℚ).map_vadd y z
 
 section Free
 
@@ -121,15 +116,16 @@ private theorem newtonPoint_mul_eq [Finite ι] (hF : P.IsInnerFrobenius δ σ F)
   simp only [Subgroup.subtype_apply] at hlin
   -- The linear part of `u` fixes `ν`.
   have huν : u.val.linear.toLinearMap.baseChange ℚ ν = ν := by
-    have h := baseChange_apply_add u q ν
-    rw [hu', hu] at h
+    have h := u.val.toAffineMap.baseChange_apply_add ℚ q ν
+    rw [hu', hu, AffineEquiv.linear_toAffineMap] at h
     exact (add_left_cancel h).symm
   -- The linear part of `u w` is the composite of the linear parts.
   have hmul (z) : (u * w).val.linear.toLinearMap.baseChange ℚ z =
       u.val.linear.toLinearMap.baseChange ℚ (w.val.linear.toLinearMap.baseChange ℚ z) := by
-    have h := baseChange_apply_add (u * w) 0 z
-    rw [baseChange_mul_apply, baseChange_mul_apply, baseChange_apply_add w,
-      baseChange_apply_add u] at h
+    have h := (u * w).val.toAffineMap.baseChange_apply_add ℚ 0 z
+    rw [baseChange_mul_apply, baseChange_mul_apply, w.val.toAffineMap.baseChange_apply_add ℚ,
+      u.val.toAffineMap.baseChange_apply_add ℚ] at h
+    simp only [AffineEquiv.linear_toAffineMap] at h
     exact (add_left_cancel h).symm
   refine (hF.newtonPoint_eq_iff (hF.exists_isNormTranslation _)).mpr ⟨?_, q, ?_⟩
   · rw [Subgroup.subtype_apply, hmul, hlin, huν]
@@ -147,8 +143,8 @@ private theorem mul_mul_inv_apply_eq (hF : P.IsInnerFrobenius δ σ F)
       (σ g).val.toAffineMap.baseChange ℚ (F q) := (hF.map_apply g q).symm
   -- The factor `σ(g)⁻¹` cancels, and `g` moves `q + ν` by its linear part at `ν`.
   rw [hFq, ← baseChange_mul_apply, inv_mul_cancel_right, baseChange_mul_apply, hw,
-    baseChange_apply_add, newtonPoint_mul_mul_inv _ _ (hF.mem_periodicPts g),
-    Subgroup.subtype_apply]
+    AffineMap.baseChange_apply_add, newtonPoint_mul_mul_inv _ _ (hF.mem_periodicPts g),
+    Subgroup.subtype_apply, AffineEquiv.linear_toAffineMap]
 
 end Free
 
@@ -169,18 +165,14 @@ private theorem root'_eq_and_root'_add_eq
     eq_empty_iff_forall_notMem.mp hq (j, k) ((mem_separatingAffineRoots _).mpr ⟨hka, h⟩)
   -- No affine root separates `w F a` from `w F q`, as none separates `a` from `q`.
   have hkq' : (P.baseChange ℚ).root' j (q + ν) ≤ k := by
-    obtain ⟨i, m, him⟩ :=
-      P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup w.property j
-    have h (y) := P.root'_baseChange_apply_eq_add ℚ (f := w.val.toAffineMap) him (F y)
-    simp only [hFδ, eq_intCast, Int.cast_id] at h
-    rw [h] at hkw
-    rw [← hw, h]
-    by_contra! hlt
-    refine eq_empty_iff_forall_notMem.mp hq (P.reflectionPerm (δ.indexEquiv.symm i)
-      (δ.indexEquiv.symm i), m - k) ((mem_separatingAffineRoots _).mpr ?_)
-    simp only [root'_baseChange_reflectionPerm_self, LinearMap.neg_apply]
-    push_cast at hkw hlt ⊢
-    constructor <;> linarith
+    rw [← hw]
+    refine root'_apply_le_intCast_of_separatingAffineRoots_eq_empty
+      (f := fun y ↦ w.val.toAffineMap.baseChange ℚ (F y)) (fun i ↦ ?_) hq hkw
+    obtain ⟨i', m, him⟩ :=
+      P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup w.property i
+    refine ⟨δ.indexEquiv.symm i', m, fun y ↦ ?_⟩
+    rw [P.root'_baseChange_apply_eq_add ℚ (f := w.val.toAffineMap) him (F y), hFδ]
+    simp
   rw [map_add] at hkq' ⊢
   constructor <;> linarith
 
@@ -300,12 +292,15 @@ theorem bijOn_twistedConjClassesInvariants
   rintro _ ⟨c, rfl⟩
   obtain ⟨w, rfl⟩ := TwistedConjClasses.mk_surjective σ c
   obtain ⟨u, hu, hν⟩ := exists_isStraight_inclusion_affineWeylGroup_mul hb hfin hσ w
+  have hu' : Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup u ∈
+      P.affineWeylGroup.subgroupOf P.extendedAffineWeylGroup := by
+    rw [Subgroup.mem_subgroupOf, Subgroup.coe_inclusion]
+    exact u.property
   have hκ : P.extendedAffineWeylGroupToCoinvariants μ
       (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup u * w) =
         P.extendedAffineWeylGroupToCoinvariants μ w := by
     rw [map_mul, MonoidHom.mem_ker.mp
-      (affineWeylGroup_subgroupOf_le_ker_extendedAffineWeylGroupToCoinvariants _ u.property),
-      one_mul]
+      (affineWeylGroup_subgroupOf_le_ker_extendedAffineWeylGroupToCoinvariants _ hu'), one_mul]
   refine ⟨.mk σ _, IsStraight.mk hu, Prod.ext (by simpa using hν) ?_⟩
   simpa using congrArg Multiplicative.toAdd hκ
 
