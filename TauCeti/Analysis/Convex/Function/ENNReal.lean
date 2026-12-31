@@ -19,8 +19,11 @@ import TauCeti.Topology.Semicontinuity.Basic
 
 Let `s` be a closed subset of `[0, ∞]` and let `φ : ℝ≥0∞ → ℝ≥0∞` be convex over `ℝ≥0` and lower
 semicontinuous on `s`. It may take the value `∞`, and `∞` may belong to `s`. This file shows that
-`s` and the values of `φ` on `s` are determined by the inequalities `p x + q ≤ φ x + r x + u`, with
-nonnegative rational coefficients `p, q, r, u`, which hold for all `x ∈ s`.
+the extension of `φ` by `∞` outside `s` is determined by the inequalities
+`p x + q ≤ φ x + r x + u`, with nonnegative rational coefficients `p, q, r, u`, which hold for all
+`x ∈ s`. They do not determine `s` itself: they are trivial at a point `x ∈ s` with `φ x = ∞`, which
+they do not distinguish from a point outside `s`. To recover `s`, one applies the result to the
+function `0` on `s`, as in the proof of `Convex.condLExp_mem`.
 
 Such an inequality compares two nonnegative affine expressions, because there is no subtraction on
 `[0, ∞]`. At a finite `x` it says that the affine function `x ↦ (p - r) x + (q - u)`, with real
@@ -237,9 +240,10 @@ theorem ConvexOn.exists_nnrat_affine_le_of_lt (hφ : ConvexOn ℝ≥0 s φ)
   rcases ne_or_eq y ∞ with hy | rfl
   · exact exists_nnrat_affine_le_of_ne_top hφ hlsc hs hy ht hyt
   -- If the values of `φ` on `s` are bounded below by a rational `q > t`, the constant `q` works.
-  by_cases hconst : ∃ q : ℚ≥0, t < (q : ℝ≥0) ∧ ∀ x ∈ s, ((q : ℝ≥0) : ℝ≥0∞) ≤ φ x
+  by_cases hconst : ∃ q : ℚ≥0, t < q ∧ ∀ x ∈ s, (q : ℝ≥0∞) ≤ φ x
   · obtain ⟨q, htq, hq⟩ := hconst
-    exact ⟨0, q, 0, 0, by simpa using hq, by simpa using htq⟩
+    exact ⟨0, q, 0, 0, by simpa [ENNReal.coe_nnratCast] using hq,
+      by simpa [ENNReal.coe_nnratCast] using htq⟩
   push Not at hconst
   -- Otherwise `φ` takes a finite value on `s`, and `φ ∞ = ∞` if `∞ ∈ s`.
   have htop (h : ∞ ∈ s) : φ ∞ = ∞ := by

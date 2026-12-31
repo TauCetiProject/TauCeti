@@ -85,8 +85,7 @@ private lemma ae_forall_affine_condLExp_le (hm : m ≤ m₀) [SigmaFinite (P.tri
     condLExp_add_right (mΩ := m) ((fun ω ↦ φ (X ω)) + (r : ℝ≥0∞) • X)
       (aemeasurable_const (b := (u : ℝ≥0∞))), hadd]
     with ω h1 h2 h3 h4 h5 h6
-  rw [h4, h5, Pi.add_apply, Pi.add_apply, h6, Pi.add_apply, h2, h3, hc, hc] at h1
-  simpa using h1
+  simpa only [h2, h3, h4, h5, h6, hc, Pi.add_apply, Pi.smul_apply, smul_eq_mul] using h1
 
 /-- **A conditional expectation stays in a closed convex set.** Let the measure be σ-finite on the
 sub-σ-algebra `m`. If `X` takes its values in a closed convex subset `s` of `[0, ∞]`, so does

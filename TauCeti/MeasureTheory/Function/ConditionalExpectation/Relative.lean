@@ -741,11 +741,9 @@ theorem ae_eNorm_rpow_le_condLExp [SigmaFinite (μ.trim hm)] (h : IsRelativeCond
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul, ENNReal.coe_one,
           one_mul, mul_comm, sub_mul, one_mul, mul_one_div_cancel hp0.ne']
   -- Since `‖g‖` is `m`-measurable up to a null set, it is its own conditional expectation.
-  obtain ⟨g₀, hg₀, hgg₀⟩ := h.aestronglyMeasurable
-  have hself : μ⁻[fun x ↦ ‖g x‖ₑ | m] =ᵐ[μ] fun x ↦ ‖g x‖ₑ := by
-    have hgg₀' : (fun x ↦ ‖g x‖ₑ) =ᵐ[μ] fun x ↦ ‖g₀ x‖ₑ := hgg₀.fun_comp _
-    filter_upwards [condLExp_congr_ae (mΩ := m) hgg₀', hgg₀'] with x hx hx'
-    rw [hx, condLExp_eq_self hm μ hg₀.eNorm, hx']
+  have hself : μ⁻[fun x ↦ ‖g x‖ₑ | m] =ᵐ[μ] fun x ↦ ‖g x‖ₑ :=
+    MeasureTheory.condLExp_ae_eq_self hm
+      (continuous_eNorm.comp_aestronglyMeasurable h.aestronglyMeasurable)
   filter_upwards [hself, MeasureTheory.condLExp_le_mul_condLExp_rpow_of_setLIntegral_le
     (one_div_nonneg.2 hp0.le) 1 hset] with x hx hle
   rw [hx, ENNReal.coe_one, one_mul] at hle

@@ -12,6 +12,8 @@ public import Mathlib.Probability.Process.Filtration
 public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Semicontinuous
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.RadonNikodym
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation.Jensen
 import TauCeti.Probability.Martingale.Convergence.CondLExp
 
@@ -84,25 +86,15 @@ namespace TauCeti.MeasureTheory
 integral of `φ` of the conditional expectation of `dμ/dν` given `g`. The function `φ` only has to be
 almost everywhere measurable for the image of `ν` by this conditional expectation. -/
 theorem lintegral_comp_rnDeriv_map_eq [SFinite μ] (hμν : μ ≪ ν) {g : X → Y} (hg : Measurable g)
-    [hσ : SigmaFinite (ν.map g)] (hφ : AEMeasurable φ (ν.map (ν⁻[μ.rnDeriv ν | mY.comap g]))) :
+    [SigmaFinite (ν.map g)] (hφ : AEMeasurable φ (ν.map (ν⁻[μ.rnDeriv ν | mY.comap g]))) :
     ∫⁻ y, φ ((μ.map g).rnDeriv (ν.map g) y) ∂ν.map g =
       ∫⁻ x, φ (ν⁻[μ.rnDeriv ν | mY.comap g] x) ∂ν := by
-  have : SigmaFinite (ν.trim hg.comap_le) :=
-    (hg.measurePreserving ν).sigmaFinite_trim_comap_iff.2 ‹_›
-  have : SigmaFinite ν := .of_map _ hg.aemeasurable hσ
   have hmeas := Measure.measurable_rnDeriv (μ.map g) (ν.map g)
-  -- This is Mathlib's `rnDeriv_map`, which assumes that `μ` is finite.
-  have hae : (μ.map g).rnDeriv (ν.map g) ∘ g =ᵐ[ν] ν⁻[μ.rnDeriv ν | mY.comap g] := by
-    refine ae_eq_condLExp hg.comap_le ν _ (hmeas.comp (comap_measurable g)) ?_
-    rintro _ ⟨t, ht, rfl⟩
-    simp only [Function.comp_apply]
-    rw [← setLIntegral_map ht hmeas hg, Measure.setLIntegral_rnDeriv' (hμν.map hg) ht,
-      Measure.setLIntegral_rnDeriv' hμν (hg ht), Measure.map_apply hg ht]
+  have hae : (μ.map g).rnDeriv (ν.map g) ∘ g =ᵐ[ν] ν⁻[μ.rnDeriv ν | mY.comap g] :=
+    rnDeriv_map_ae_eq_condLExp hμν hg
   rw [← Measure.map_congr hae, ← Measure.map_map hmeas hg] at hφ
-  refine (lintegral_map' (hφ.comp_aemeasurable hmeas.aemeasurable) hg.aemeasurable).trans
-    (lintegral_congr_ae ?_)
-  filter_upwards [hae] with x hx
-  exact congrArg φ hx
+  exact (lintegral_map' (hφ.comp_aemeasurable hmeas.aemeasurable) hg.aemeasurable).trans
+    (lintegral_congr_ae (hae.fun_comp φ))
 
 /-- Let `μ ≪ ν` with `μ` s-finite, and let `m` be a sub-σ-algebra on which `ν` is σ-finite. The
 integral of a function `φ` of the density of the restrictions of `μ` and `ν` to `m` is the integral
@@ -197,12 +189,8 @@ theorem tendsto_lintegral_comp_rnDeriv_map [IsFiniteMeasure μ] (hφ : ConvexOn 
   have : SigmaFinite (ν.trim hle) := sigmaFiniteTrim_mono hle (le_iSup ℱ 0)
   have h :=
     hφ.tendsto_lintegral_comp_condLExp hlsc hs (Measure.lintegral_rnDeriv_lt_top μ ν).ne hd ℱ
-  have hae : ν⁻[μ.rnDeriv ν | ⨆ n, ℱ n] =ᵐ[ν] μ.rnDeriv ν := by
-    refine (condLExp_congr_ae hmeas.ae_eq_mk).trans ?_
-    rw [condLExp_eq_self hle ν hmeas.stronglyMeasurable_mk.measurable]
-    exact hmeas.ae_eq_mk.symm
   have hlim : ∫⁻ x, φ (ν⁻[μ.rnDeriv ν | ⨆ n, ℱ n] x) ∂ν = ∫⁻ x, φ (μ.rnDeriv ν x) ∂ν :=
-    lintegral_congr_ae (hae.fun_comp φ)
+    lintegral_congr_ae ((condLExp_ae_eq_self hle hmeas).fun_comp φ)
   rw [hlim] at h
   simpa only [fun n ↦ lintegral_comp_rnDeriv_map_eq hμν (hg n)
     (hφ.aemeasurable_map_condLExp_rnDeriv hlsc hs (hg n).comap_le hd)] using h

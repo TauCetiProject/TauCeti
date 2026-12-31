@@ -144,11 +144,10 @@ theorem exists_filtration_finite_tendsto_lintegral_comp_condLExp [IsFiniteMeasur
       (@MeasurableSpace.finite_countablePartition Ω m _ n)
   refine ⟨ℱ, hfin, fun s φ hφ hlsc hs hXs ↦ ?_⟩
   have hlim : ∫⁻ ω, φ (P⁻[X | ⨆ n, ℱ n] ω) ∂P = ∫⁻ ω, φ (X ω) ∂P := by
-    refine lintegral_congr_ae ?_
-    have hY : P⁻[Y | m] = Y := condLExp_eq_self hm P (comap_measurable Y)
-    have hXY : X =ᵐ[P] Y := hX.ae_eq_mk
-    filter_upwards [condLExp_congr_ae (mΩ := m) hXY, hXY] with ω h1 h2
-    rw [hℱ, h1, hY, h2]
+    have hXm : AEStronglyMeasurable[m] X P :=
+      ⟨Y, (comap_measurable Y).stronglyMeasurable, hX.ae_eq_mk⟩
+    rw [hℱ]
+    exact lintegral_congr_ae ((condLExp_ae_eq_self hm hXm).fun_comp φ)
   exact hlim ▸ hφ.tendsto_lintegral_comp_condLExp hlsc hs hXi hXs ℱ
 
 end TauCeti.MeasureTheory
