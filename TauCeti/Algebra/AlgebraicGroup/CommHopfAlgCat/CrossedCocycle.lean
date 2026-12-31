@@ -184,7 +184,9 @@ noncomputable abbrev cocycleFunctor : CommAlgCat.{w'} R ⥤ Type (max v w w') :=
     fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x
 
 /-- A homomorphism `g` of `R`-algebras acts on crossed cocycles by the change of coefficients
-`AlgHom.mapValue g.hom`. -/
+`AlgHom.mapValue g.hom`. The priority is high, so that `simp` uses this form and not the general
+`TauCeti.crossedCocycleFunctor_map_eq_map`. -/
+@[simp high]
 theorem cocycleFunctor_map_eq_map {A B : CommAlgCat.{w'} R} (g : A ⟶ B)
     (c : CrossedCocycle (pointsAction ρ A)) :
     (cocycleFunctor ρ).map g c =
