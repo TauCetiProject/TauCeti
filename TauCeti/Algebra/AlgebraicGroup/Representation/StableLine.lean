@@ -97,7 +97,8 @@ Let `I` cut out a closed subgroup `N` of an affine group `G` such that `O(G)^N =
 on the vector `v` of a representation of `G` through the character `θ`. If `θ ^ n` is the
 restriction of a character `χ` of `G` for some `n ≠ 0`, then `G` stabilizes the line `k ∙ v`. -/
 theorem stabilizerHopfIdeal_span_singleton_eq_bot_of_coinvariants_eq_bot {I : HopfIdeal k H}
-    (hI : I.coinvariants = ⊥) {v : M} {θ : GroupLike k (H ⧸ I.toIdeal)} (hv : v ∈ I.weightSpace M θ) {n : ℕ} (hn : n ≠ 0)
+    (hI : I.coinvariants = ⊥) {v : M} {θ : GroupLike k (H ⧸ I.toIdeal)}
+    (hv : v ∈ I.weightSpace M θ) {n : ℕ} (hn : n ≠ 0)
     {χ : GroupLike k H} (hχ : (Bialgebra.Quotient.mkBialgHom I.toIdeal).mapGroupLike χ = θ ^ n) :
     (k ∙ v).stabilizerHopfIdeal H = ⊥ := by
   refine le_antisymm ((stabilizerHopfIdeal_le_iff _ ⊥).mpr fun ψ w hw ↦ ?_) bot_le
