@@ -19,6 +19,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Complex.SingularityAnalysis.Differentiation
 import TauCeti.Analysis.Complex.SingularityAnalysis.DiscTransfer
 import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose
+import TauCeti.Analysis.SpecialFunctions.Pow.Real.Sequence
 
 /-!
 # Transfer theorems of singularity analysis
@@ -433,11 +434,6 @@ theorem coeff_isLittleO_of_isRegularlyVarying {α : ℝ} {U : ℝ → ℝ} (hφ 
 
 /-! ### Powers and logarithms -/
 
-private theorem rpow_mul_div_eventuallyEq (α : ℝ) (v : ℝ → ℝ) :
-    (fun n : ℕ ↦ (n : ℝ) ^ α * v n / n) =ᶠ[atTop] fun n ↦ (n : ℝ) ^ (α - 1) * v n := by
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  rw [Real.rpow_sub_one (by exact_mod_cast hn), mul_div_right_comm]
-
 /-- **Big-O transfer** (Flajolet–Sedgewick, Theorem VI.3 (i)): let `f` be holomorphic on `Δ(φ, R)`,
 `φ < π / 2`, `1 < R`, with coefficients `aₙ` on the unit disc, and let `α` and `β` be real. If
 `f z = O(|1 - z| ^ (-α) * log (1 / |1 - z|) ^ β)` as `z → 1` in `Δ(φ, R)`, then
@@ -449,7 +445,7 @@ theorem coeff_isBigO_of_isBigO {α β : ℝ} (hφ : φ < π / 2) (hR : 1 < R)
     a =O[atTop] fun n ↦ (n : ℝ) ^ (α - 1) * Real.log n ^ β :=
   (coeff_isBigO_of_isRegularlyVarying hφ hR (isRegularlyVarying_rpow_mul_log_rpow α β)
     (by fun_prop) hf ha (by simpa only [← Real.rpow_neg_eq_inv_rpow] using hO)).trans_eventuallyEq
-    (rpow_mul_div_eventuallyEq α fun x ↦ Real.log x ^ β)
+    (Real.rpow_mul_div_eventuallyEq α fun x ↦ Real.log x ^ β)
 
 /-- **Little-o transfer** (Flajolet–Sedgewick, Theorem VI.3 (ii)): let `f` be holomorphic on
 `Δ(φ, R)`, `φ < π / 2`, `1 < R`, with coefficients `aₙ` on the unit disc, and let `α` and `β` be
@@ -462,7 +458,7 @@ theorem coeff_isLittleO_of_isLittleO {α β : ℝ} (hφ : φ < π / 2) (hR : 1 <
     a =o[atTop] fun n ↦ (n : ℝ) ^ (α - 1) * Real.log n ^ β :=
   (coeff_isLittleO_of_isRegularlyVarying hφ hR (isRegularlyVarying_rpow_mul_log_rpow α β)
     (by fun_prop) hf ha (by simpa only [← Real.rpow_neg_eq_inv_rpow] using ho)).trans_eventuallyEq
-    (rpow_mul_div_eventuallyEq α fun x ↦ Real.log x ^ β)
+    (Real.rpow_mul_div_eventuallyEq α fun x ↦ Real.log x ^ β)
 
 /-! ### Algebraic singularities -/
 
@@ -517,7 +513,7 @@ private theorem coeff_isEquivalent_of_isEquivalent_one {α : ℂ} {C : E} (hφ :
         (ha z hz).sub ((hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := α)
           (mem_ball_zero_iff.1 hz)).smul_const C))
     ((hfe.isLittleO.mono (nhdsWithin_mono _ hsub)).trans_isBigO hO)
-  have hpow := rpow_mul_div_eventuallyEq α.re fun _ ↦ 1
+  have hpow := Real.rpow_mul_div_eventuallyEq α.re fun _ ↦ 1
   simp only [mul_one] at hpow
   have h₁ := (ho.trans_eventuallyEq hpow).trans_isBigO (rpow_isBigO_cpow_mul_inv_Gamma_smul hα hC)
   have h₂ := ((isEquivalent_ringChoose_add_sub_one α).smul

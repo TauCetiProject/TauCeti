@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.SingularityAnalysis.LogFactor
 public import TauCeti.Analysis.Complex.SingularityAnalysis.Transfer
+import TauCeti.Analysis.SpecialFunctions.Pow.Real.Sequence
 
 /-!
 # Singularity analysis at several dominant singularities
@@ -132,9 +133,8 @@ private theorem exists_singularExpansions_remainder (hφ : φ < π / 2) (hR : 1 
 private theorem pow_mul_rpow_mul_log_div_eventuallyEq (ρ A B : ℝ) :
     (fun n : ℕ ↦ ρ⁻¹ ^ n * ((n : ℝ) ^ A * Real.log n ^ B / n)) =ᶠ[atTop]
       fun n ↦ ρ⁻¹ ^ n * (n : ℝ) ^ (A - 1) * Real.log n ^ B := by
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  rw [Real.rpow_sub_one (by exact_mod_cast hn)]
-  ring
+  filter_upwards [Real.rpow_mul_div_eventuallyEq A (fun n ↦ Real.log n ^ B)] with n hn
+  rw [hn, mul_assoc]
 
 /-- **Singularity analysis at several dominant singularities** (Flajolet–Sedgewick, Theorem VI.5).
 Let `f` be holomorphic on the intersection of the Δ-domains at finitely many distinct points `ζ i`
