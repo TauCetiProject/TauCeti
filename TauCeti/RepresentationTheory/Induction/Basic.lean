@@ -432,6 +432,7 @@ noncomputable def indLiftEquiv (ρ : Representation k G A) (τ : Representation 
     simp
 
 /-- The map corresponding to `F` takes at `a` the value of `F` at the generator `⟦1 ⊗ a⟧`. -/
+@[simp]
 theorem indLiftEquiv_apply (ρ : Representation k G A) (τ : Representation k H B)
     (F : IntertwiningMap (ind φ ρ) τ) (a : A) :
     indLiftEquiv φ ρ τ F a = F (IndV.mk φ ρ 1 a) :=
