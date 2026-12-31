@@ -10,6 +10,7 @@ public import Mathlib.Data.Nat.Choose.Multinomial
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Analysis.Complex.MeanValue
 import TauCeti.Algebra.BigOperators.Pi
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.MeasureTheory.Integral.Circle.Average
@@ -25,20 +26,23 @@ product is `∏_{j < k} |x_j - x_k| ^ (2 b)`, and the identity becomes Dyson's i
 normalization of the circular ensembles.
 
 The proof is Good's. The products `R j = ∏_{k ≠ j} (1 - x_j / x_k)` satisfy
-`∑_j ∏_{i ≠ j} R i = ∏_i R i`, by Lagrange interpolation. Hence, if all exponents are positive, the
-integral for `a` is the sum over `j` of the integrals with `a_j` lowered by one, and multinomial
+`∑_j ∏_{i ≠ j} R i = ∏_i R i`, by Lagrange interpolation
+(`Lagrange.sum_prod_erase_prod_one_sub_div`). Hence, if all exponents are positive,
+the integral for `a` is the sum over `j` of the integrals with `a_j` lowered by one, and multinomial
 coefficients satisfy the same recursion. If `a_k = 0`, then `x_k` occurs only in the denominators,
 and integration over `θ_k` removes it by the mean value property.
 
 ## Main results
 
-* `TauCeti.sum_prod_erase_prod_one_sub_div`: Good's identity, over a field.
 * `TauCeti.integral_prod_one_sub_exp_pow_eq_multinomial`: Dyson's constant term identity.
 * `TauCeti.integral_prod_norm_exp_sub_exp_pow`, `TauCeti.integral_dyson_natCast`: Dyson's integral
   for a natural exponent, with factorials and with Gamma functions.
 
 ## References
 
+* B. Braams, [lean-DLMF](https://github.com/bjbraams/lean-DLMF),
+  `DLMF/Gamma/Multidimensional/Dyson.lean`. We adapt the double induction from
+  `sum_recip_dysonRow_one`, `dysonInt_rec`, `dysonInt_eq` and `circInt_natCast`.
 * I. J. Good, *Short proof of a conjecture by Dyson*, J. Math. Phys. 11 (1970), 1884.
 * G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Theorem 8.8.1.
 * [NIST Digital Library of Mathematical Functions](https://dlmf.nist.gov/5.14), (5.14.7).
@@ -51,41 +55,11 @@ open scoped Real
 
 namespace TauCeti
 
-/-! ### Good's identity and the product recursion -/
+/-! ### The product recursion -/
 
 section Algebra
 
-variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Field K]
-
-/-- **Good's identity**: for nonzero `z i`, the products `R j = ∏_{k ≠ j} (1 - z j / z k)` satisfy
-`∑_j ∏_{i ≠ j} R i = ∏_i R i`. If the `z i` are distinct this is `∑_j (R j)⁻¹ = 1`, the Lagrange
-interpolation of the constant `1`, evaluated at `0`; if two of them are equal, both sides are
-`0`. -/
-theorem sum_prod_erase_prod_one_sub_div [Nonempty ι] {z : ι → K} (hz : ∀ i, z i ≠ 0) :
-    ∑ j, ∏ i ∈ univ.erase j, ∏ k ∈ univ.erase i, (1 - z i / z k) =
-      ∏ i, ∏ k ∈ univ.erase i, (1 - z i / z k) := by
-  by_cases hinj : Function.Injective z
-  · have h := congrArg (Polynomial.eval 0)
-      (Lagrange.sum_basis (hinj.injOn (s := (univ : Finset ι))) univ_nonempty)
-    rw [Polynomial.eval_finsetSum, Polynomial.eval_one] at h
-    refine .trans (sum_congr rfl fun j _ ↦ ?_) ((mul_sum _ _ _).symm.trans (by rw [h, mul_one]))
-    rw [← mul_prod_erase _ _ (mem_univ j), mul_right_comm, Lagrange.eval_basis,
-      ← prod_mul_distrib]
-    convert (one_mul _).symm using 2
-    refine prod_eq_one fun k hk ↦ ?_
-    have hjk : z j - z k ≠ 0 := sub_ne_zero.2 (hinj.ne (ne_of_mem_erase hk).symm)
-    have hk0 := hz k
-    field_simp
-    ring
-  · obtain ⟨j, l, hjl, hne⟩ : ∃ j l, z j = z l ∧ j ≠ l := by
-      simpa [Function.Injective] using hinj
-    have hR {i k : ι} (hik : z i = z k) (h : i ≠ k) : ∏ k ∈ univ.erase i, (1 - z i / z k) = 0 :=
-      prod_eq_zero (mem_erase.2 ⟨h.symm, mem_univ k⟩) (by rw [hik, div_self (hz k), sub_self])
-    rw [prod_eq_zero (mem_univ j) (hR hjl hne)]
-    refine sum_eq_zero fun i _ ↦ ?_
-    rcases eq_or_ne j i with rfl | hji
-    · exact prod_eq_zero (mem_erase.2 ⟨hne.symm, mem_univ l⟩) (hR hjl.symm hne.symm)
-    · exact prod_eq_zero (mem_erase.2 ⟨hji, mem_univ j⟩) (hR hjl hne)
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring K]
 
 /-- If `∑_j ∏_{i ≠ j} R i = ∏_i R i`, then `∏_i R i ^ a i`, for positive exponents, is the sum over
 `j` of the same product with `a j` lowered by one. -/
@@ -104,12 +78,6 @@ private theorem prod_pow_eq_sum_sub_single {R : ι → K}
   exact prod_congr rfl fun i _ ↦ (pow_sub_one_mul (ha i) _).symm
 
 end Algebra
-
-/-- A zero exponent may be removed from a multinomial coefficient. -/
-private theorem multinomial_succAbove {n : ℕ} {a : Fin (n + 1) → ℕ} {k : Fin (n + 1)}
-    (hk : a k = 0) : Nat.multinomial univ a = Nat.multinomial univ (a ∘ k.succAbove) := by
-  simp only [Nat.multinomial, Fin.sum_univ_succAbove _ k, Fin.prod_univ_succAbove _ k, hk,
-    Function.comp_apply, zero_add, Nat.factorial_zero, one_mul]
 
 /-! ### The constant term identity -/
 
@@ -200,11 +168,11 @@ private theorem integral_dyson_pi (n : ℕ) (a : Fin n → ℕ) :
     | _ S ihS =>
       by_cases h : ∃ k, a k = 0
       · obtain ⟨k, hk⟩ := h
-        rw [integral_dyson_succAbove hk, ih, multinomial_succAbove hk]
+        rw [integral_dyson_succAbove hk, ih, Nat.multinomial_univ_eq_comp_succAbove hk]
         ring
       · have ha (i) : a i ≠ 0 := fun hi ↦ h ⟨i, hi⟩
         simp only [fun θ : Fin (n + 1) → ℝ ↦ prod_pow_eq_sum_sub_single
-          (sum_prod_erase_prod_one_sub_div fun i ↦ exp_ne_zero (θ i * I)) ha]
+          (Lagrange.sum_prod_erase_prod_one_sub_div fun i ↦ exp_ne_zero (θ i * I)) ha]
         have hpos : 0 < ∑ i, a i := sum_pos (fun i _ ↦ Nat.pos_of_ne_zero (ha i)) univ_nonempty
         rw [integral_finsetSum _ fun j _ ↦ integrable_dyson _,
           Nat.multinomial_eq_sum_multinomial_sub_single hpos.ne',
@@ -225,16 +193,6 @@ theorem integral_prod_one_sub_exp_pow_eq_multinomial {n : ℕ} (a : Fin n → �
 
 /-! ### Dyson's integral for natural exponents -/
 
-/-- `|e^{ix} - e^{iy}|² = (1 - e^{i(x - y)}) (1 - e^{i(y - x)})`. -/
-private theorem norm_exp_sub_exp_sq (x y : ℝ) :
-    (‖exp (x * I) - exp (y * I)‖ ^ 2 : ℂ) =
-      (1 - exp ((x - y) * I)) * (1 - exp ((y - x) * I)) := by
-  rw [← mul_conj', map_sub, ← exp_conj, ← exp_conj, map_mul, map_mul, conj_I, conj_ofReal,
-    conj_ofReal, sub_mul (x : ℂ), sub_mul (y : ℂ), exp_sub, exp_sub, mul_neg, mul_neg, exp_neg,
-    exp_neg]
-  have h₁ := exp_ne_zero (x * I)
-  field_simp
-
 /-- **Dyson's integral** for a natural exponent `b`, in factorial form: the integral of
 `∏_{j < k} |e^{i θ j} - e^{i θ k}| ^ (2 b)` over `[-π, π]ⁿ` is `(2π)ⁿ (n b)! / (b!)ⁿ`. -/
 theorem integral_prod_norm_exp_sub_exp_pow (n b : ℕ) :
@@ -254,7 +212,7 @@ theorem integral_prod_norm_exp_sub_exp_pow (n b : ℕ) :
   rw [← prod_prod_Ioi_mul_eq_prod_prod_off_diag
     (fun k j : Fin n ↦ (1 - exp ((θ j - θ k) * I)) ^ b)]
   refine prod_congr rfl fun j _ ↦ prod_congr rfl fun k _ ↦ ?_
-  rw [← mul_pow, ← norm_exp_sub_exp_sq, ← pow_mul, ofReal_pow]
+  rw [← mul_pow, ← norm_exp_ofReal_mul_I_sub_sq, ← pow_mul, ofReal_pow]
 
 /-- **Dyson's integral** (DLMF 5.14.7) for a natural exponent `b`:
 `(2π)⁻ⁿ ∫_{[-π, π]ⁿ} ∏_{j < k} |e^{i θ j} - e^{i θ k}| ^ (2 b) dθ = Γ(1 + b n) / Γ(1 + b)ⁿ`. -/
@@ -276,8 +234,10 @@ theorem integral_dyson_natCast (n b : ℕ) :
     · rw [ofReal_pow, ← cpow_natCast, Nat.cast_mul, Nat.cast_ofNat]
     · rfl
   simp only [hI]
-  rw [h, cpow_neg, cpow_natCast, add_comm 1 (b * n : ℂ), add_comm 1 (b : ℂ),
-    Gamma_nat_eq_factorial, ← Nat.cast_mul, Gamma_nat_eq_factorial, mul_comm b n]
+  have hb : Gamma (1 + b) = b.factorial := by rw [add_comm, Gamma_nat_eq_factorial]
+  have hbn : Gamma (1 + b * n) = (n * b).factorial := by
+    rw [add_comm, ← Nat.cast_mul, Gamma_nat_eq_factorial, mul_comm b n]
+  rw [h, cpow_neg, cpow_natCast, hb, hbn]
   push_cast
   field_simp
 

@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 ## Main results
 
+* `Complex.norm_exp_ofReal_mul_I_sub_sq`: the squared chord length as a product of two factors.
 * `TauCeti.circleMap_zero_one`: the unit circle about `0` is `θ ↦ e^{iθ}`.
 * `TauCeti.circleMap_zero_one_two_pi_mul`: at the angle `2π s` it is `e^{2πi s}`.
 * `TauCeti.circleMap_neg_pi`: a circle takes the same value at the angles `-π` and `π`.
@@ -64,6 +65,19 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 -/
 
 public section
+
+namespace Complex
+
+/-- `|e^{ix} - e^{iy}|² = (1 - e^{i(x - y)}) (1 - e^{i(y - x)})`. -/
+theorem norm_exp_ofReal_mul_I_sub_sq (x y : ℝ) :
+    (‖exp (x * I) - exp (y * I)‖ ^ 2 : ℂ) =
+      (1 - exp ((x - y) * I)) * (1 - exp ((y - x) * I)) := by
+  rw [← mul_conj', map_sub]
+  simp only [← exp_conj, map_mul, conj_I, conj_ofReal, sub_mul, exp_sub, mul_neg, exp_neg]
+  have h₁ := exp_ne_zero (x * I)
+  field_simp
+
+end Complex
 
 namespace TauCeti
 

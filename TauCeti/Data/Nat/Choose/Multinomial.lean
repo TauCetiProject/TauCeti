@@ -222,6 +222,12 @@ theorem card_subtype_card_fiber_eq_multinomial {N X : Type*} [Fintype N] [Fintyp
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype,
     card_filter_forall_card_filter_eq, ite_eq_left hv]
 
+/-- A zero exponent may be removed from a multinomial coefficient. -/
+theorem multinomial_univ_eq_comp_succAbove {n : ℕ} {a : Fin (n + 1) → ℕ} {k : Fin (n + 1)}
+    (hk : a k = 0) : Nat.multinomial univ a = Nat.multinomial univ (a ∘ k.succAbove) := by
+  simp only [Nat.multinomial, Fin.sum_univ_succAbove _ k, Fin.prod_univ_succAbove _ k, hk,
+    Function.comp_apply, zero_add, Nat.factorial_zero, one_mul]
+
 /-- **Pascal's rule for multinomial coefficients.** Unless all parts are `0`, a multinomial
 coefficient is the sum of those obtained by lowering one nonzero part by `1`. In terms of words
 with prescribed numbers of occurrences of each letter, this sorts them by their first letter. -/

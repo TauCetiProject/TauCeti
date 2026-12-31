@@ -142,6 +142,7 @@ squares.
   for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
   Lagrange basis invert the Vandermonde matrix of the nodes, on both sides
   (`Lagrange.sum_range_coeff_basis_mul_pow`).
+* `Lagrange.sum_prod_erase_prod_one_sub_div`: Good’s identity for nonzero nodes.
 * `Lagrange.sum_prod_mul_sub_div_sub_eq_geom_sum`: for distinct nodes, the coefficients
   `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of Macdonald's first difference operator sum to
   `∑_{n < #s} tⁿ`.
@@ -841,6 +842,37 @@ end Aeval
 section MacdonaldCoefficients
 
 variable {ι κ K : Type*} [Field K] [DecidableEq ι] [DecidableEq κ]
+
+/-- **Good's identity**: for nonzero `z i`, the products `R j = ∏_{k ≠ j} (1 - z j / z k)` satisfy
+`∑_j ∏_{i ≠ j} R i = ∏_i R i`. If the `z i` are distinct this is `∑_j (R j)⁻¹ = 1`, the Lagrange
+interpolation of the constant `1`, evaluated at `0`; if two of them are equal, both sides are
+`0`. -/
+theorem sum_prod_erase_prod_one_sub_div [Fintype ι] [Nonempty ι] {z : ι → K}
+    (hz : ∀ i, z i ≠ 0) :
+    ∑ j, ∏ i ∈ univ.erase j, ∏ k ∈ univ.erase i, (1 - z i / z k) =
+      ∏ i, ∏ k ∈ univ.erase i, (1 - z i / z k) := by
+  by_cases hinj : Function.Injective z
+  · have h := congrArg (Polynomial.eval 0)
+      (sum_basis (hinj.injOn (s := (univ : Finset ι))) univ_nonempty)
+    rw [Polynomial.eval_finsetSum, Polynomial.eval_one] at h
+    refine .trans (sum_congr rfl fun j _ ↦ ?_) ((mul_sum _ _ _).symm.trans (by rw [h, mul_one]))
+    rw [← mul_prod_erase _ _ (mem_univ j), mul_right_comm, eval_basis,
+      ← prod_mul_distrib]
+    convert (one_mul _).symm using 2
+    refine prod_eq_one fun k hk ↦ ?_
+    have hjk : z j - z k ≠ 0 := sub_ne_zero.2 (hinj.ne (ne_of_mem_erase hk).symm)
+    have hk0 := hz k
+    field_simp
+    ring
+  · obtain ⟨j, l, hjl, hne⟩ : ∃ j l, z j = z l ∧ j ≠ l := by
+      simpa [Function.Injective] using hinj
+    have hR {i k : ι} (hik : z i = z k) (h : i ≠ k) : ∏ k ∈ univ.erase i, (1 - z i / z k) = 0 :=
+      prod_eq_zero (mem_erase.2 ⟨h.symm, mem_univ k⟩) (by rw [hik, div_self (hz k), sub_self])
+    rw [prod_eq_zero (mem_univ j) (hR hjl hne)]
+    refine sum_eq_zero fun i _ ↦ ?_
+    rcases eq_or_ne j i with rfl | hji
+    · exact prod_eq_zero (mem_erase.2 ⟨hne.symm, mem_univ l⟩) (hR hjl.symm hne.symm)
+    · exact prod_eq_zero (mem_erase.2 ⟨hji, mem_univ j⟩) (hR hjl hne)
 
 /-- For distinct nodes `x i`, `i ∈ s`, the coefficients `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of
 Macdonald's first difference operator sum to `1 + t + ⋯ + t^{#s - 1}`. -/
