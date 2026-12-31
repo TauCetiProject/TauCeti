@@ -33,6 +33,7 @@ the product of its integrals.
   subgroup on which it is nontrivial vanish.
 * `AddChar.integral_eq_ite`: orthogonality of a `Circle`-valued additive character against any
   right-invariant probability measure.
+* `AddChar.integral_norm_sq_sum_mul`: Parseval's identity for a finite sum of characters.
 * `AddChar.tsum_eq_integral_tsum_smul`: term-by-term extraction of the trivial-character sub-sum
   of an absolutely summable Banach-space series.
 * `AddChar.integral_inv_smul_tsum_coe_circle_smul`: extraction at a tested character.
@@ -62,7 +63,7 @@ This is a step of the Weyl differencing bound for class Gauss sums, whose plan f
 public section
 
 open MeasureTheory
-open scoped Pointwise
+open scoped ComplexConjugate Pointwise
 
 namespace AddChar
 
@@ -138,6 +139,37 @@ theorem tsum_eq_integral_tsum_smul [IsProbabilityMeasure μ] {ι E : Type*}
         congr 1
         funext x
         exact tsum_subtype_eq_of_support_subset (hsupp_f x)
+
+/-- **Parseval's identity for finite sums of characters.** Let `μ` be a right-invariant probability
+measure on a commutative group. For finitely many distinct characters `ψ`, almost everywhere
+strongly measurable, `∫ ‖∑ ψ, c ψ * ψ x‖² dμ = ∑ ψ, ‖c ψ‖²`. -/
+theorem integral_norm_sq_sum_mul {G : Type*} [AddCommGroup G] [MeasurableSpace G]
+    [MeasurableAdd G] {μ : Measure G} [μ.IsAddRightInvariant] [IsProbabilityMeasure μ]
+    {s : Finset (AddChar G Circle)}
+    (hs : ∀ ψ ∈ s, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ) (c : AddChar G Circle → ℂ) :
+    ∫ x, ‖∑ ψ ∈ s, c ψ * ψ x‖ ^ 2 ∂μ = ∑ ψ ∈ s, ‖c ψ‖ ^ 2 := by
+  have hdiv (ψ φ : AddChar G Circle) (x : G) :
+      ((ψ / φ : AddChar G Circle) x : ℂ) = ψ x * conj (φ x : ℂ) := by
+    rw [AddChar.div_apply', Circle.coe_div, div_eq_mul_inv, ← Circle.coe_inv,
+      Circle.coe_inv_eq_conj]
+  have hint (ψ) (hψ : ψ ∈ s) (φ) (hφ : φ ∈ s) :
+      Integrable (fun x ↦ c ψ * conj (c φ) * ((ψ / φ : AddChar G Circle) x : ℂ)) μ := by
+    refine Integrable.of_bound (C := ‖c ψ * conj (c φ)‖) ?_ (.of_forall fun x ↦ by simp)
+    simp_rw [hdiv]
+    exact ((hs ψ hψ).mul (hs φ hφ).star).const_mul _
+  have hexp (x : G) : ((‖∑ ψ ∈ s, c ψ * ψ x‖ ^ 2 : ℝ) : ℂ) =
+      ∑ ψ ∈ s, ∑ φ ∈ s, c ψ * conj (c φ) * ((ψ / φ : AddChar G Circle) x : ℂ) := by
+    rw [Complex.ofReal_pow, ← Complex.mul_conj', map_sum, Finset.sum_mul_sum]
+    refine Finset.sum_congr rfl fun ψ _ ↦ Finset.sum_congr rfl fun φ _ ↦ ?_
+    rw [map_mul, hdiv]
+    ring
+  refine Complex.ofReal_injective ?_
+  rw [← integral_complex_ofReal, integral_congr_ae (.of_forall hexp),
+    integral_finsetSum _ fun ψ hψ ↦ integrable_finsetSum _ fun φ hφ ↦ hint ψ hψ φ hφ,
+    Complex.ofReal_sum]
+  refine Finset.sum_congr rfl fun ψ hψ ↦ ?_
+  rw [integral_finsetSum _ fun φ hφ ↦ hint ψ hψ φ hφ]
+  simp [integral_const_mul, integral_eq_ite, div_eq_one, hψ, Complex.mul_conj']
 
 section FourierCoefficients
 

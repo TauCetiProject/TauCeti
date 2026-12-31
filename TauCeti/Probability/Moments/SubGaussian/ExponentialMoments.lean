@@ -10,13 +10,14 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Probability.Moments.SubGaussian.Basic
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.Moments.SubExponential
-import TauCeti.Probability.Moments.SubGaussian.Vector
+import TauCeti.Probability.Moments.SubGaussian.EvenMoments
 
 /-!
 # Squared and directional exponential moments of sub-Gaussian variables
@@ -24,7 +25,7 @@ import TauCeti.Probability.Moments.SubGaussian.Vector
 We develop squared-variable exponential moment bounds for
 `ProbabilityTheory.HasSubgaussianMGF` (`integrable_exp_mul_sq`, `integral_exp_mul_sq_le`,
 `integrable_exp_mul_add_sq`, `mgf_sq_sub_integral_le`), the fourth-moment bound
-`E X⁴ ≤ 32 √2 c²` they imply (`integral_pow_four_le`), complex directional sub-Gaussianity, and
+`E X⁴ ≤ 32 √2 c²` (`integral_pow_four_le`), complex directional sub-Gaussianity, and
 Gaussianization and decoupled bilinear MGF bounds for jointly sub-Gaussian vectors
 (`TauCeti.integral_exp_half_mul_sum_mulVec_sq_le`,
 `TauCeti.mgf_dotProduct_mulVec_prod_le`; Vershynin 2018, §2.5–2.7, §6.2; Rudelson–Vershynin 2013).
@@ -131,32 +132,12 @@ theorem integrable_exp_mul_add_sq (h : HasSubgaussianMGF X c μ) (m : ℝ) {s : 
 `E X⁴ ≤ 32 √2 c²`. -/
 theorem integral_pow_four_le (h : HasSubgaussianMGF X c μ) :
     ∫ ω, X ω ^ 4 ∂μ ≤ 32 * √2 * (c : ℝ) ^ 2 := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · have h0 : (fun ω ↦ X ω ^ 4) =ᵐ[μ] fun _ ↦ (0 : ℝ) :=
-      h.ae_eq_zero_of_hasSubgaussianMGF_zero.mono fun ω hω ↦ by simp [hω]
-    simp [integral_congr_ae h0]
-  have hc' : (0 : ℝ) < c := by positivity
-  -- At `s = 1 / (4c)`, the exponential moment `E exp (s X²)` is at most `√2`.
-  have hs0 : 0 < (4 * (c : ℝ))⁻¹ := inv_pos.2 (mul_pos four_pos hc')
-  have hs : 2 * (c : ℝ) * (4 * (c : ℝ))⁻¹ = 1 / 2 := by field_simp; norm_num
-  have hexp := h.integral_exp_mul_sq_le hs0.le (by rw [hs]; norm_num)
-  have hsqrt : (1 - 2 * (c : ℝ) * (4 * (c : ℝ))⁻¹) ^ (-1 / 2 : ℝ) = √2 := by
-    rw [hs]; norm_num [Real.sqrt_eq_rpow, Real.rpow_neg, Real.div_rpow]
-  rw [hsqrt] at hexp
-  set s := (4 * (c : ℝ))⁻¹
-  -- Pointwise, `X⁴ ≤ (2 / s²) exp (s X²)`, since `(s X²)² / 2 ≤ exp (s X²)`.
-  have hpt (ω : Ω) : X ω ^ 4 ≤ 2 / s ^ 2 * exp (s * X ω ^ 2) := by
-    have := Real.pow_div_factorial_le_exp (x := s * X ω ^ 2) (by positivity) 2
-    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-    norm_num [Nat.factorial] at this
-    nlinarith
-  -- Only the dominating side needs to be integrable, since `X⁴ ≥ 0`.
-  calc ∫ ω, X ω ^ 4 ∂μ ≤ ∫ ω, 2 / s ^ 2 * exp (s * X ω ^ 2) ∂μ :=
-        integral_mono_of_nonneg (.of_forall fun ω ↦ by positivity)
-          ((h.integrable_exp_mul_sq (by rw [hs]; norm_num)).const_mul _) (.of_forall hpt)
-    _ = 2 / s ^ 2 * ∫ ω, exp (s * X ω ^ 2) ∂μ := integral_const_mul _ _
-    _ ≤ 2 / s ^ 2 * √2 := mul_le_mul_of_nonneg_left hexp (by positivity)
-    _ = 32 * √2 * (c : ℝ) ^ 2 := by simp only [s]; field_simp; ring
+  have he : 2 * exp 1 ^ 2 ≤ 32 * √2 := by
+    have h2 : (1 : ℝ) ≤ √2 := one_le_sqrt.2 one_le_two
+    nlinarith [exp_one_lt_three, exp_pos 1]
+  calc ∫ ω, X ω ^ 4 ∂μ ≤ 2 * (exp 1 * c) ^ 2 := by simpa using h.integral_pow_two_mul_le 2
+    _ = 2 * exp 1 ^ 2 * (c : ℝ) ^ 2 := by ring
+    _ ≤ 32 * √2 * (c : ℝ) ^ 2 := by gcongr
 
 /-- **Sub-exponential MGF bound for a centred squared sub-Gaussian variable.** -/
 theorem mgf_sq_sub_integral_le [IsZeroOrProbabilityMeasure μ] (h : HasSubgaussianMGF X c μ)
