@@ -344,6 +344,7 @@ private theorem iterate_nextLevelHit_eq {ω : ℕ → ↥(vertices (n + 1))}
       · exact hnext
     · rw [hsucc, Finset.sum_range_succ, Nat.cast_add, hd, Nat.cast_withTop,
         WithTop.untopD_coe, ← hs, ht, add_comm]
+      simp only [Nat.cast_withTop]
 
 /-- If every disjoint hit is finite and the path starts in `V_n`, the skeleton and the durations
 are those of the iterated restarts at `nextLevelHit`. -/
