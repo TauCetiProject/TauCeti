@@ -127,6 +127,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   `‖f‖ ^ m = O(g ^ n)` for `n ≤ m`.
 * `Asymptotics.isBigO_norm_of_isBigO_sub_norm_pow`: `w x - x = O(‖x‖ ^ k)` at the origin with
   `k ≥ 1` implies `w x = O(‖x‖)` there.
+* `Asymptotics.isBigO_sum_div_pow_cobounded`: a finite sum `∑ c_k z^{-e_k}` with every `e_k ≥ N`
+  is `O(‖z‖ ^ (-N))` at infinity.
 * `Asymptotics.isBigO_inv_pow_cobounded_of_norm_le`: a bound `‖g x‖ ≤ A / ‖x - c‖ ^ n` for
   `‖x - c‖ > R` gives `g = O(x⁻¹ ^ n)` at infinity.
 * `Asymptotics.isBigO_inv_infDist_pow`: `(infDist y A)⁻¹ ^ M = O((infDist y A)⁻¹ ^ N)` as `y → x`
@@ -185,6 +187,8 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `Asymptotics.IsBigO.comp_ofReal_of_norm_cexp_mul_rpow`: a bound `O(‖e^{s (z - a)}‖ ‖z‖ ^ p)`
   along a set containing all large positive reals, with `s` purely imaginary, restricts to
   `O(x ^ p)` as `x → +∞`.
+* `TauCeti.exists_pos_mul_le_norm_add` bounds `‖a₀ + p k‖` below by a positive multiple of
+  `1 + ‖p k‖` whenever the translate is nonzero and `‖p k‖ → ∞` along the cofinite filter.
 * `TauCeti.mul_abs_pow_le_of_forall_mul_pow_le`: weighted terms bounded by `A` at a radius `q > 0`
   are bounded by `A * (|c| / q)ⁿ` at the radius `c`.
 * `TauCeti.continuousAt_of_isBigO_dist`: `dist (u y) (u x) = O(dist y x)` as `y → x` implies
@@ -317,6 +321,19 @@ theorem isBigO_inv_pow_cobounded_of_norm_le {𝕜 E : Type*} [NormedDivisionRing
     IsEquivalent.isBigO_symm <| (isLittleO_const_id_cobounded (-c)).congr_left fun x ↦ by simp
   exact hgc.trans ((hx.inv_rev ((Bornology.eventually_ne_cobounded 0).mono
     fun _ h h0 ↦ absurd h0 h)).pow n)
+
+/-- **A finite sum of inverse powers decays like the lowest one.** If every exponent `e k`, for
+`k ∈ t`, is at least `N`, then `∑ k ∈ t, c k / z ^ e k = O(‖z‖ ^ (-N))` along `cobounded 𝕜`. -/
+theorem isBigO_sum_div_pow_cobounded {ι 𝕜 : Type*} [NormedDivisionRing 𝕜] {c : ι → 𝕜}
+    {e : ι → ℕ} {t : Finset ι} {N : ℕ} (he : ∀ k ∈ t, N ≤ e k) :
+    (fun z : 𝕜 ↦ ∑ k ∈ t, c k / z ^ e k)
+      =O[Bornology.cobounded 𝕜] fun z ↦ ‖z‖ ^ (-(N : ℝ)) := by
+  refine IsBigO.fun_sum fun k hk ↦ IsBigO.of_bound ‖c k‖ ?_
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop 1] with z hz
+  rw [norm_div, norm_pow, Real.norm_of_nonneg (by positivity), Real.rpow_neg (norm_nonneg z),
+    Real.rpow_natCast, div_eq_mul_inv]
+  gcongr
+  exact he k hk
 
 /-- **A power bound survives a dilation of the variable.** If `g = O(u ^ p)` along `l`, `x > 0`,
 and `t ↦ x t` tends to `l` along a filter `l'` eventually in `(0, ∞)`, then `t ↦ g (x t)` is
@@ -756,6 +773,22 @@ end InfDist
 end Asymptotics
 
 namespace TauCeti
+
+open Asymptotics in
+/-- When `‖p k‖` tends to infinity, every nonzero translate `a₀ + p k` has norm at least
+a fixed positive multiple of `1 + ‖p k‖`. -/
+theorem exists_pos_mul_le_norm_add {ι E : Type*} [NormedAddCommGroup E] {p : ι → E}
+    (hp : Tendsto (fun k ↦ ‖p k‖) cofinite atTop) (a₀ : E) :
+    ∃ θ : ℝ, 0 < θ ∧ ∀ k, a₀ + p k ≠ 0 → θ * (1 + ‖p k‖) ≤ ‖a₀ + p k‖ := by
+  have hO : (fun k ↦ 1 + ‖p k‖) =O[cofinite] (fun k ↦ a₀ + p k) := by
+    have h₁ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := (1 : ℝ))
+      (v := fun k ↦ ‖p k‖) (tendsto_norm_atTop_atTop.comp hp)
+    have h₂ := IsEquivalent.refl.const_add_of_norm_tendsto_atTop (c := a₀) (v := p) hp
+    exact h₁.isBigO.trans h₂.isBigO_symm.norm_left
+  obtain ⟨C, hC, hbound⟩ := bound_of_isBigO_cofinite hO
+  refine ⟨C⁻¹, inv_pos.mpr hC, fun k hk ↦ (inv_mul_le_iff₀ hC).mpr ?_⟩
+  simpa only [Real.norm_of_nonneg (by positivity : 0 ≤ 1 + ‖p k‖)] using
+    hbound hk
 
 /-- If the weighted terms `aₙ qⁿ` of a real sequence at a radius `q > 0` are bounded by `A`, then
 at the radius `c` its weighted terms are bounded by `A * (|c| / q)ⁿ`. Applied to the coefficient

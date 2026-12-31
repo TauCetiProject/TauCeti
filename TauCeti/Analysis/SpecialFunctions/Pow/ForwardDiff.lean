@@ -39,6 +39,8 @@ the second-order remainder at `α = 1` in summation by parts.
 * `Real.abs_rpow_sub_add_one_rpow_le` and `Real.abs_rpow_sub_add_one_rpow_add_mul_le`:
   unit-step specializations for `1 ≤ x`.
 * `Real.isBigO_rpow_sub_add_one_rpow_atTop`: `x ^ α - (x + 1) ^ α = O(α * x ^ (α - 1))`.
+* `Real.mul_mul_add_rpow_neg_lt_rpow_neg_sub`: strict lower bound
+  `p * h * (x + h) ^ (-(p + 1)) < x ^ (-p) - (x + h) ^ (-p)` for `p > 0`, `x > 0`, and `h > 0`.
 * `Real.tendsto_rpow_add_one_mul_rpow_neg_sub`: the exact order of the decrements of `x ^ (-p)`,
   `x ^ (p + 1) * (x ^ (-p) - (x + 1) ^ (-p)) → p`.
 * `Real.tendsto_rpow_mul_add_one_rpow_sub_rpow`, `Real.tendsto_add_one_rpow_div_rpow`:
@@ -165,6 +167,25 @@ theorem isBigO_rpow_sub_add_one_rpow_atTop (α : ℝ) :
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hx₀ _),
     ← mul_assoc]
   exact abs_rpow_sub_add_one_rpow_le α hx
+
+/-- **Strict lower bound on the decrement of a negative real power.** For `p > 0`,
+`x > 0`, and `h > 0`, `p * h * (x + h) ^ (-(p + 1)) < x ^ (-p) - (x + h) ^ (-p)`. -/
+theorem mul_mul_add_rpow_neg_lt_rpow_neg_sub {p x h : ℝ} (hp : 0 < p) (hx : 0 < x)
+    (hh : 0 < h) :
+    p * h * (x + h) ^ (-(p + 1)) < x ^ (-p) - (x + h) ^ (-p) := by
+  have hcont : ContinuousOn (fun t : ℝ ↦ t ^ (-p)) (Icc x (x + h)) := fun t ht ↦
+    (Real.continuousAt_rpow_const t (-p) (Or.inl (hx.trans_le ht.1).ne')).continuousWithinAt
+  have hderiv : ∀ t ∈ Ioo x (x + h),
+      HasDerivAt (fun s : ℝ ↦ s ^ (-p)) (-p * t ^ (-(p + 1))) t := fun t ht ↦ by
+    rw [show -(p + 1) = -p - 1 by ring]
+    exact Real.hasDerivAt_rpow_const (x := t) (p := -p) (Or.inl (hx.trans ht.1).ne')
+  obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope (fun t : ℝ ↦ t ^ (-p)) _
+    (lt_add_of_pos_right x hh) hcont hderiv
+  rw [add_sub_cancel_left, eq_div_iff hh.ne'] at hslope
+  have hlt : (x + h) ^ (-(p + 1)) < c ^ (-(p + 1)) :=
+    Real.rpow_lt_rpow_of_neg (hx.trans hc.1) hc.2 (by linarith)
+  have hmul := mul_lt_mul_of_pos_left hlt (mul_pos hp hh)
+  linarith
 
 /-- The decrements of `x ^ (-p)` are of order `p x ^ (-(p + 1))`: for every real `p`,
 `x ^ (p + 1) (x ^ (-p) - (x + 1) ^ (-p)) → p` as `x → ∞`. -/

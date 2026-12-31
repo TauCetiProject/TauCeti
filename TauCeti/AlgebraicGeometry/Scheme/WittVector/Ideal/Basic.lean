@@ -46,6 +46,11 @@ sequences of sheaves of abelian groups.
 * `AlgebraicGeometry.Scheme.IdealSheafData.wittIdealSheafInclusion`: for `I ≤ J`, the
   monomorphism `WI ⟶ WJ` of Witt ideal sheaves over `WO_X`, compatible with identities and
   composition.
+* `AlgebraicGeometry.Scheme.IdealSheafData.pushforwardWittVectorSheafMap`: for `I ≤ J`, the
+  restriction `ι_* WO_{V(I)} ⟶ ι_* WO_{V(J)}` of Witt vectors from `V(I)` to the smaller closed
+  subscheme `V(J)`, compatible with identities and composition. On sections it is the Witt vectors
+  of the pullback of functions along the inclusion `V(J) ⟶ V(I)`
+  (`AlgebraicGeometry.Scheme.IdealSheafData.pushforwardWittVectorSheafMap_hom_app_apply`).
 * `AlgebraicGeometry.Scheme.IdealSheafData.truncatedWittIdealSheafTruncate`,
   `AlgebraicGeometry.Scheme.IdealSheafData.wittIdealSheafTruncate`: the truncations `WₘI → WₙI`
   and `WI → WₙI`, compatible with identities and composition, which form the tower `(WₙI)ₙ` and
@@ -352,6 +357,99 @@ theorem wittIdealSheafInclusion_comp {I J K : X.IdealSheafData} (h₁ : I ≤ J)
       wittIdealSheafInclusion p (h₁.trans h₂) := by
   rw [← cancel_mono (K.wittIdealSheafι p), Category.assoc]
   simp only [wittIdealSheafInclusion_wittIdealSheafι]
+
+/-! ### Restricting Witt vectors between closed subschemes -/
+
+/-- For `I ≤ J`, the Witt vectors with coordinates in `I` restrict to zero on `V(J)`. -/
+@[reassoc (attr := simp)]
+theorem wittIdealSheafι_wittVectorSheafRestrict_of_le {I J : X.IdealSheafData} (h : I ≤ J) :
+    I.wittIdealSheafι p ≫ J.wittVectorSheafRestrict p = 0 := by
+  rw [← wittIdealSheafInclusion_wittIdealSheafι p h, Category.assoc,
+    wittIdealSheafι_wittVectorSheafRestrict, comp_zero]
+
+/-- For ideal sheaves `I ≤ J`, restricting Witt vectors from the closed subscheme `V(I)` to the
+smaller closed subscheme `V(J)`, as the map `ι_* WO_{V(I)} ⟶ ι_* WO_{V(J)}` of sheaves of abelian
+groups on `X`. Restricting from `X` to `V(I)` and then to `V(J)` is restricting from `X` to `V(J)`
+(`wittVectorSheafRestrict_pushforwardWittVectorSheafMap`), and this determines the map, since
+`WO_X ⟶ ι_* WO_{V(I)}` is an epimorphism. -/
+noncomputable def pushforwardWittVectorSheafMap {I J : X.IdealSheafData} (h : I ≤ J) :
+    (TopCat.Sheaf.pushforward _ I.subschemeι.base).obj (I.subscheme.wittVectorAddCommGrpSheaf p) ⟶
+      (TopCat.Sheaf.pushforward _ J.subschemeι.base).obj
+        (J.subscheme.wittVectorAddCommGrpSheaf p) :=
+  (CokernelCofork.IsColimit.desc' (I.shortExact_wittIdealSheaf p).gIsCokernel
+    (J.wittVectorSheafRestrict p) (wittIdealSheafι_wittVectorSheafRestrict_of_le p h)).val
+
+/-- Restricting Witt vectors from `X` to `V(I)` and then to `V(J)` is restricting them from `X`
+to `V(J)`. -/
+@[reassoc (attr := simp)]
+theorem wittVectorSheafRestrict_pushforwardWittVectorSheafMap {I J : X.IdealSheafData}
+    (h : I ≤ J) :
+    I.wittVectorSheafRestrict p ≫ pushforwardWittVectorSheafMap p h =
+      J.wittVectorSheafRestrict p :=
+  (CokernelCofork.IsColimit.desc' (I.shortExact_wittIdealSheaf p).gIsCokernel _
+    (wittIdealSheafι_wittVectorSheafRestrict_of_le p h)).property
+
+instance {I J : X.IdealSheafData} (h : I ≤ J) : Epi (pushforwardWittVectorSheafMap p h) :=
+  epi_of_epi_fac (wittVectorSheafRestrict_pushforwardWittVectorSheafMap p h)
+
+/-- Restricting Witt vectors from `V(I)` to itself is the identity. -/
+@[simp]
+theorem pushforwardWittVectorSheafMap_refl :
+    pushforwardWittVectorSheafMap p (le_refl I) = 𝟙 _ := by
+  rw [← cancel_epi (I.wittVectorSheafRestrict p),
+    wittVectorSheafRestrict_pushforwardWittVectorSheafMap, Category.comp_id]
+
+/-- Restricting Witt vectors from `V(I)` to `V(J)` and then to `V(K)` is restricting them from
+`V(I)` to `V(K)`. -/
+@[reassoc (attr := simp)]
+theorem pushforwardWittVectorSheafMap_comp {I J K : X.IdealSheafData} (h₁ : I ≤ J) (h₂ : J ≤ K) :
+    pushforwardWittVectorSheafMap p h₁ ≫ pushforwardWittVectorSheafMap p h₂ =
+      pushforwardWittVectorSheafMap p (h₁.trans h₂) := by
+  rw [← cancel_epi (I.wittVectorSheafRestrict p)]
+  simp only [wittVectorSheafRestrict_pushforwardWittVectorSheafMap_assoc,
+    wittVectorSheafRestrict_pushforwardWittVectorSheafMap]
+
+/-- Let `j : Z ⟶ V(I)` be a morphism with composite `k : Z ⟶ X`, and `φ : ι_* WO_{V(I)} ⟶ k_* WO_Z`
+a map whose composite with the restriction `WO_X ⟶ ι_* WO_{V(I)}` is `W(k^♯)`. On sections over
+`U`, `φ` is `W(j^♯)`. -/
+private theorem hom_app_apply_of_wittVectorSheafRestrict_comp {I : X.IdealSheafData}
+    {Z : Scheme.{u}} {k : Z ⟶ X} (j : Z ⟶ I.subscheme) (hj : j ≫ I.subschemeι = k)
+    (φ : (TopCat.Sheaf.pushforward _ I.subschemeι.base).obj
+        (I.subscheme.wittVectorAddCommGrpSheaf p) ⟶
+      (TopCat.Sheaf.pushforward _ k.base).obj (Z.wittVectorAddCommGrpSheaf p))
+    (hφ : I.wittVectorSheafRestrict p ≫ φ = (sheafCompose _ _).map (k.wittVectorSheafMap p))
+    (U : X.Opens) (s : WittVector p Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U)) :
+    φ.hom.app (op U) s = WittVector.map (j.appLE (I.subschemeι ⁻¹ᵁ U) (k ⁻¹ᵁ U)
+      (le_of_eq (by rw [← Scheme.Hom.comp_preimage, hj]))).hom s := by
+  subst hj
+  -- Since the restriction is an epimorphism, `φ` is determined by `hφ`, so it is `W(j^♯)` pushed
+  -- forward along `ι` and viewed as a map of sheaves of abelian groups. The `exact` step below
+  -- uses three identifications that hold by definition but have no rewrite lemma:
+  -- `wittVectorSheafRestrict` is `(sheafCompose _ _).map W(ι^♯)`, the pushforward along `j ≫ ι`
+  -- is the pushforward along `j` followed by the pushforward along `ι`, and forgetting the ring
+  -- structure (`sheafCompose`) commutes with pushforward.
+  obtain rfl : φ = (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙
+      forget₂ RingCat AddCommGrpCat)).map
+        ((TopCat.Sheaf.pushforward _ I.subschemeι.base).map (j.wittVectorSheafMap p)) := by
+    refine (cancel_epi (I.wittVectorSheafRestrict p)).1 (hφ.trans ?_)
+    exact (congrArg (sheafCompose _ _).map (Hom.wittVectorSheafMap_comp p j I.subschemeι)).trans
+      ((sheafCompose _ _).map_comp _ _)
+  -- On sections, the map is `W(j^♯)`, and `j^♯` is the `appLE` of `j`.
+  rw [sheafCompose_map_hom, Functor.whiskerRight_app, TopCat.Sheaf.pushforward_map,
+    TopCat.Presheaf.pushforward_map_app', Hom.wittVectorSheafMap_hom_app]
+  exact congrArg (fun f ↦ WittVector.map (CommRingCat.Hom.hom f) s)
+    (Scheme.Hom.appLE_eq_app j).symm
+
+/-- On sections over `U`, restricting Witt vectors from `V(I)` to `V(J)` is
+`W(Γ(V(I), ι⁻¹ U)) → W(Γ(V(J), ι⁻¹ U))`, the Witt vectors of the pullback of functions along the
+inclusion `V(J) ⟶ V(I)`. -/
+theorem pushforwardWittVectorSheafMap_hom_app_apply {I J : X.IdealSheafData} (h : I ≤ J)
+    (U : X.Opens) (s : WittVector p Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U)) :
+    (pushforwardWittVectorSheafMap p h).hom.app (op U) s =
+      WittVector.map ((inclusion h).appLE (I.subschemeι ⁻¹ᵁ U) (J.subschemeι ⁻¹ᵁ U)
+        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι]))).hom s :=
+  hom_app_apply_of_wittVectorSheafRestrict_comp p (inclusion h) (inclusion_subschemeι h) _
+    (wittVectorSheafRestrict_pushforwardWittVectorSheafMap p h) U s
 
 /-! ### Truncations of Witt ideal sheaves -/
 

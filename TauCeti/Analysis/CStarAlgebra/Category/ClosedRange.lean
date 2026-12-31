@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Functor
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
+import TauCeti.Analysis.CStarAlgebra.Category.Hom.Space
 import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
@@ -23,21 +24,21 @@ contains the square roots of its positive elements.
 
 ## Main declarations
 
-* `TauCeti.CStarCategory.of_faithful_of_isClosed_range`: the statement above.
+* `CategoryTheory.Functor.cStarCategory_of_faithful_of_isClosed_range`: the statement above.
 -/
 
 public section
 
-open CategoryTheory
+open TauCeti TauCeti.CStarCategory
 
 universe v₁ v₂ u₁ u₂
 
-namespace TauCeti.CStarCategory
+namespace CategoryTheory.Functor
 
-variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [Linear ℂ C]
+variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [CategoryTheory.Linear ℂ C]
   [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
   [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
-variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [Linear ℂ D]
+variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [CategoryTheory.Linear ℂ D]
   [DaggerCategory D] [DaggerPreadditive D] [DaggerLinear ℂ D]
 variable (F : D ⥤ C) [F.Additive] [F.Linear ℂ] [F.PreservesDagger] [F.Faithful]
 
@@ -57,11 +58,9 @@ private theorem exists_map_asHom_eq_sqrt {X Y : D} (f : X ⟶ Y)
     rintro ⟨g, rfl⟩
     exact ⟨g.asHom, (F.mapEndStarAlgHom_asHom X g).symm⟩
   have hS : IsClosed (S : Set (End (F.obj X))) := by
-    let φ : End (F.obj X) →+ (F.obj X ⟶ F.obj X) := AddMonoidHom.mk' End.asHom (End.add_asHom _)
-    have hφ : Isometry φ := AddMonoidHomClass.isometry_of_norm φ fun a => (End.norm_def a).symm
-    convert hF.preimage hφ.continuous using 1
+    convert hF.preimage (End.linearIsometryEquiv (F.obj X)).continuous using 1
     ext a
-    exact hmem a
+    simpa using hmem a
   have ha : End.of (F.map f ≫ dagger (F.map f)) ∈ S := (hmem _).2 ⟨f ≫ dagger f, by simp⟩
   refine (hmem _).1 ?_
   rw [CFC.sqrt]
@@ -72,7 +71,7 @@ end
 /-- Let `F : D ⥤ C` be a faithful complex linear dagger functor to a C*-category such that the image
 of every Hom space of `D` is closed. If the Hom spaces of `D` have the norms `‖f‖ = ‖F.map f‖`, then
 `D` is a C*-category. -/
-theorem of_faithful_of_isClosed_range [∀ X Y : D, Norm (X ⟶ Y)]
+theorem cStarCategory_of_faithful_of_isClosed_range [∀ X Y : D, Norm (X ⟶ Y)]
     (hn : ∀ {X Y : D} (f : X ⟶ Y), ‖f‖ = ‖F.map f‖)
     (hF : ∀ X Y : D, letI := normedAddCommGroup (F.obj X) (F.obj Y)
       IsClosed (Set.range (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y)))) : CStarCategory D := by
@@ -99,4 +98,4 @@ theorem of_faithful_of_isClosed_range [∀ X Y : D, Norm (X ⟶ Y)]
     refine ⟨g, F.map_injective ?_⟩
     rw [F.map_comp, F.map_comp, F.map_dagger, F.map_dagger, h', h]
 
-end TauCeti.CStarCategory
+end CategoryTheory.Functor

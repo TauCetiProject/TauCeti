@@ -35,6 +35,8 @@ wherever the spectrum of `a` avoids the frontier of `Ω`.
   spectrum of `a` are star projections;
 * `TauCeti.isStarProjection_cfc_indicator` — the spectral projector `cfc (Ω.indicator 1) a` is a
   star projection;
+* `TauCeti.cfc_indicator_one_mul_cfc` — the product of the spectral projector for `Ω` and `cfc f a`
+  is `cfc (Ω.indicator f) a`;
 * `TauCeti.cfc_indicator_mul_cfc_indicator` — the product of the spectral projectors for two
   sets is the spectral projector for their intersection;
 * `IsUnit.continuousOn_indicator_spectrum` — at an invertible element, the indicator of a set
@@ -75,6 +77,17 @@ theorem isStarProjection_cfc_indicator (a : A) (Ω : Set R) :
   isStarProjection_cfc fun t _ ↦ by
     by_cases ht : t ∈ Ω <;> simp [ht, IsStarProjection.zero, IsStarProjection.one]
 
+/-- The product of the spectral projector for `Ω` and `cfc f a` is the functional calculus of `f`
+cut off outside `Ω`, when `f` and the indicator of `Ω` are continuous on the spectrum. -/
+theorem cfc_indicator_one_mul_cfc (a : A) {Ω : Set R} {f : R → R}
+    (hΩ : ContinuousOn (Ω.indicator (1 : R → R)) (spectrum R a))
+    (hf : ContinuousOn f (spectrum R a)) :
+    cfc (Ω.indicator (1 : R → R)) a * cfc f a = cfc (Ω.indicator f) a := by
+  rw [← cfc_mul _ _ a hΩ hf]
+  congr 1
+  ext x
+  by_cases hx : x ∈ Ω <;> simp [hx]
+
 /-- The product of the spectral projectors for `Ω` and `Ω'` is the spectral projector for
 `Ω ∩ Ω'`, when both indicators are continuous on the spectrum. -/
 theorem cfc_indicator_mul_cfc_indicator (a : A) {Ω Ω' : Set R}
@@ -82,8 +95,7 @@ theorem cfc_indicator_mul_cfc_indicator (a : A) {Ω Ω' : Set R}
     (hf' : ContinuousOn (Ω'.indicator (1 : R → R)) (spectrum R a)) :
     cfc (Ω.indicator (1 : R → R)) a * cfc (Ω'.indicator (1 : R → R)) a =
       cfc ((Ω ∩ Ω').indicator (1 : R → R)) a := by
-  rw [← cfc_mul _ _ a hf hf', Set.inter_indicator_one]
-  rfl
+  rw [cfc_indicator_one_mul_cfc a hf hf', Set.indicator_indicator]
 
 end Semiring
 

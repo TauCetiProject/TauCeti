@@ -226,6 +226,15 @@ theorem glsMatrix_one_one_mulVec (y : ι → ℝ) :
   simp [glsMatrix_def, inv_subsingleton, mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
     Finset.mul_sum, div_eq_inv_mul, Subsingleton.elim i 0]
 
+/-- The closed-form universal kriging weights satisfy the unbiasedness constraint `Fᵀ w = f₀`. -/
+theorem _root_.IsUnit.transpose_mulVec_universalKriging {K : Matrix ι ι R} {F : Matrix ι κ R}
+    (hF : IsUnit (Fᵀ * K⁻¹ * F).det) (k : ι → R) (f₀ : κ → R) :
+    let w := K⁻¹ *ᵥ k + K⁻¹ *ᵥ (F *ᵥ ((Fᵀ * K⁻¹ * F)⁻¹ *ᵥ (f₀ - Fᵀ *ᵥ (K⁻¹ *ᵥ k))))
+    Fᵀ *ᵥ w = f₀ := by
+  have h := mulVec_nonsing_inv_mulVec hF (f₀ - Fᵀ *ᵥ (K⁻¹ *ᵥ k))
+  simp only [← mulVec_mulVec] at h
+  simp only [mulVec_add, h, add_sub_cancel]
+
 end GLS
 
 variable {Ω T ι : Type*} [MeasurableSpace Ω] [Fintype ι] [DecidableEq ι] {p : ℕ}
@@ -259,10 +268,7 @@ theorem isBLUP_universalKriging (hε : IsSecondOrderField ε P) (hc : ∀ t, P[�
     simp only [w, mulVec_add, mulVec_mulVec, ← Matrix.mul_assoc, mul_nonsing_inv _ hK',
       Matrix.one_mul, one_mulVec, mulVec_neg]
     abel
-  have hw : Fᵀ *ᵥ w = f x₀ := by
-    simp only [w, mulVec_add, mulVec_mulVec, ← Matrix.mul_assoc, mul_nonsing_inv _ hB,
-      one_mulVec, g]
-    abel
+  have hw := hB.transpose_mulVec_universalKriging k (f x₀)
   refine ⟨isBLUP_of_krigingSystem x x₀ hε hc hKw hw, fun z ↦ ?_, fun β ↦ ?_⟩
   · -- `w = Gᵀ f(x₀) + (𝐊⁻¹(1 − 𝐅G))ᵀ 𝐤` with `G = glsMatrix K F`
     have hwG : w = (glsMatrix K F)ᵀ *ᵥ f x₀ + (K⁻¹ * (1 - F * glsMatrix K F))ᵀ *ᵥ k := by
@@ -320,10 +326,8 @@ theorem isBLUP_ordinaryKriging [Nonempty ι] (hε : IsSecondOrderField ε P)
     simp [dotProduct, one]
   -- `one` is the constant vector `1`, so `one ⬝ᵥ w` is the sum of the weights
   have hsum' : ∑ i, w i = 1 := (one_dotProduct w).symm.trans hsum
-  have hw : (designMatrix (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = fun _ ↦ 1 := by
-    rw [transpose_designMatrix_mulVec]
-    ext j
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_one, hsum']
+  have hw : (designMatrix (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = fun _ ↦ 1 :=
+    (transpose_designMatrix_one_mulVec_eq_one_iff x w).2 hsum'
   refine ⟨isBLUP_of_krigingSystem x x₀ hε hc hKw hw, hsum', fun β ↦ ?_⟩
   -- `wᵀ𝐤 = 𝐤ᵀ𝐊⁻¹𝐤 + a 𝐞ᵀ𝐊⁻¹𝐤`
   have hwk : w ⬝ᵥ k = k ⬝ᵥ (K⁻¹ *ᵥ k) + a * (one ⬝ᵥ (K⁻¹ *ᵥ k)) := by

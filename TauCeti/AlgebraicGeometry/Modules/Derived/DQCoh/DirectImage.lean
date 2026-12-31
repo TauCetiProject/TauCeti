@@ -113,7 +113,7 @@ private theorem totalDirectImage_mem_DQCoh_of_isAffineTarget
   obtain ⟨_, h⟩ := Scheme.Opens.induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated ⊤ P
     (fun _ _ _ ↦ ()) isCompact_univ isQuasiSeparated_univ
     (fun U hU ↦ ⟨(), fun j _ hj _ L hL ↦ by
-      have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
+      have := j.isAffine_iff_isAffineOpen_opensRange.mpr (hj ▸ hU)
       exact (j ≫ f).totalDirectImage_mem_DQCoh_of_isAffine hL⟩)
     (fun j _ _ A B _ _ hAB _ _ _ hA hB hW _ L hL ↦
       (j ≫ f).totalDirectImage_mem_DQCoh_of_two_opens A B hAB

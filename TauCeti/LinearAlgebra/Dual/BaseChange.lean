@@ -76,6 +76,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   with projective target whose range lies in a finitely generated submodule.
 * `TauCeti.Module.Dual.baseChange_coord`: base-changed dual basis elements recover the
   coordinates in the base-changed basis.
+* `TauCeti.Module.Dual.sum_baseChange_smul_one_tmul`: a dual basis `bⱼ`, `ψⱼ` of `M` extends to
+  the dual basis `1 ⊗ bⱼ`, `A ⊗ ψⱼ` of `A ⊗[R] M`.
 * `TauCeti.Module.Dual.eq_of_baseChange_eq`: base changes of all dual elements jointly
   separate vectors when the original module is projective.
 * `TauCeti.Module.Dual.eq_of_rTensor_baseChange_eq`: they also separate tensors of the scalar
@@ -481,6 +483,21 @@ theorem baseChange_coord {ι : Type*} (b : Module.Basis ι R M) (i : ι) (z : A 
             (IsBaseChange.basis_repr_comp_apply b (TensorProduct.isBaseChange R M A) m i)
         _ = Module.Dual.baseChange A (b.coord i) (a ⊗ₜ[R] m) := by
           simp [Module.Basis.coord_apply, Algebra.smul_def, mul_comm]
+
+/-- **Base change of a dual basis.** If `x = ∑ⱼ ψⱼ(x) • bⱼ` for every `x : M`, as for the dual
+basis of a finite projective module (`TauCeti.exists_sum_dual_smul_eq`), then
+`z = ∑ⱼ (A ⊗ ψⱼ)(z) • (1 ⊗ bⱼ)` for every `z : A ⊗[R] M`. -/
+theorem sum_baseChange_smul_one_tmul {κ : Type*} [Fintype κ] {b : κ → M}
+    {ψ : κ → Module.Dual R M} (hb : ∀ x, ∑ j, ψ j x • b j = x) (z : A ⊗[R] M) :
+    ∑ j, Module.Dual.baseChange A (ψ j) z • ((1 : A) ⊗ₜ[R] b j) = z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul a m =>
+    conv_rhs => rw [← hb m]
+    simp only [Module.Dual.baseChange_apply_tmul, TensorProduct.tmul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, TensorProduct.tmul_smul,
+      TensorProduct.smul_tmul']
+  | add z w hz hw => simp only [map_add, add_smul, Finset.sum_add_distrib, hz, hw]
 
 /-- If `M` is projective, the base changes of its `R`-linear functionals jointly separate vectors
 in `A ⊗[R] M`.

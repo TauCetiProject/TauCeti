@@ -80,6 +80,10 @@ namespace Bimod
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
+/-- A morphism of bimodules is determined by its underlying morphism. -/
+instance forgetFaithful {A B : Mon C} : (forget A (B := B)).Faithful where
+  map_injective h := hom_ext _ _ h
+
 section OuterTensor
 
 variable {P Q Q' R : Mon C}

@@ -770,6 +770,9 @@ noncomputable instance : DecidableEq (Coord n d) :=
 instance [NeZero n] : Nonempty (Coord n d) :=
   inferInstanceAs (Nonempty (Fin n))
 
+instance : Subsingleton (Coord 1 d) :=
+  toFin.subsingleton
+
 @[simp]
 lemma card : Fintype.card (Coord n d) = n :=
   Fintype.card_fin n
@@ -854,6 +857,11 @@ lemma coord_endMax [NeZero n] :
 lemma coord_dim_endMin [NeZero n] : (coord n d).dim (coord n d).endMin = d := by
   ext
   simp [Nat.mod_eq_of_lt d.isLt]
+
+/-- The only element of `𝕋(1, d)` has dimension `d`. -/
+@[simp]
+lemma coord_one_dim (x : Coord 1 d) : (coord 1 d).dim x = d := by
+  rw [Subsingleton.elim x (coord 1 d).endMin, coord_dim_endMin]
 
 /-! ### Classification -/
 

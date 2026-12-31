@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.RepresentationTheory.Basic
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
@@ -45,6 +46,8 @@ the kernel of a product is the intersection of the kernels (`Representation.ker_
 * `Representation.ofSurjective`: factor a representation through a surjective group homomorphism
   whose kernel acts trivially, with characteristic lemmas `Representation.ofSurjective_apply` and
   `Representation.ofSurjective_comp`.
+* `Representation.exists_comp_eq_iff_ker_le`: a representation factors through a surjective group
+  homomorphism exactly when it is trivial on the kernel.
 * `Representation.exists_extension_of_forall_mem_trivial`: a representation of `H₁ ≤ G₁` trivial
   on `H₁ ∩ N`, for `N` normal with `N ∩ G₁ ≤ H₁`, extends to `N H₁`, trivially on `N`.
 -/
@@ -130,6 +133,14 @@ theorem ofSurjective_comp {H : Type*} [Group H] (φ : G →* H) (hφ : Function.
     [IsTrivial (ρ.comp φ.ker.subtype)] :
     (ρ.ofSurjective φ hφ).comp φ = ρ :=
   MonoidHom.ext (ρ.ofSurjective_apply φ hφ)
+
+/-- **A representation factors through a surjection exactly when it is trivial on the kernel.** -/
+theorem exists_comp_eq_iff_ker_le {H : Type*} [Group H] {φ : G →* H}
+    (hφ : Function.Surjective φ) :
+    (∃ σ : Representation R H M, σ.comp φ = ρ) ↔ φ.ker ≤ ρ.ker := by
+  have hinj : Function.Injective fun σ : Representation R H M ↦ σ.comp φ :=
+    fun _ _ ↦ (MonoidHom.cancel_right hφ).1
+  rw [← hinj.existsUnique_iff_exists, MonoidHom.existsUnique_comp_eq_iff_ker_le ρ φ hφ]
 
 /-- **Extending a representation across a normal subgroup.** Let `N` be a normal subgroup of `G`
 and `H₁` a subgroup of a subgroup `G₁` with `N ∩ G₁ ≤ H₁`. A representation `σ` of `H₁` trivial on

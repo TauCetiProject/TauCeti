@@ -20,6 +20,8 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
   field is positive definite exactly when all its leading principal minors are positive.
 * `Matrix.PosDef.gaussPivot_pos`: elimination without pivoting on a positive-definite matrix
   over a star-ordered field has positive pivots.
+* `Matrix.posDef_iff_forall_gaussPivot_pos`: conversely, a Hermitian matrix over a star-ordered
+  field is positive definite exactly when all these pivots are positive.
 * `Matrix.PosDef.posDef_iff_det_pos_of_toBlocks₁₁`: a Hermitian matrix with a positive definite
   leading block and at most one additional row and column is positive definite exactly when
   its determinant is positive.
@@ -116,6 +118,17 @@ theorem PosDef.gaussPivot_pos {𝕜 : Type*} [Field 𝕜] [PartialOrder 𝕜] [S
   have h := hm (k + 1) k.isLt
   rw [det_leadingBlock_succ_eq_mul_gaussPivot A k (fun i _ ↦ hp i i.isLt)] at h
   exact pos_of_mul_pos_right h (hm k k.isLt.le).le
+
+/-- A Hermitian matrix over a star-ordered field is positive definite if and only if all pivots
+of elimination without pivoting are positive. -/
+theorem posDef_iff_forall_gaussPivot_pos {𝕜 : Type*} [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
+    [StarOrderedRing 𝕜] {n : ℕ} {M : Matrix (Fin n) (Fin n) 𝕜} (hM : M.IsHermitian) :
+    M.PosDef ↔ ∀ k, 0 < gaussPivot M k := by
+  refine ⟨PosDef.gaussPivot_pos, fun h ↦ (posDef_iff_forall_det_leadingMinor_pos hM).2
+    fun k hk ↦ ?_⟩
+  rw [det_leadingBlock_eq_prod_gaussPivot M k hk fun i _ ↦ (h i).ne']
+  have := PosMulMono.toPosMulStrictMono (α := 𝕜)
+  exact Finset.prod_pos fun _ _ ↦ h _
 
 /-- Over a star-ordered field, a Hermitian matrix is positive definite if and only if its
 principal minor on every finite set of indices is positive. -/

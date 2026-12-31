@@ -14,6 +14,7 @@ import TauCeti.Data.EReal.Operations
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecificLimits.DiscreteGronwall
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Topology.Semicontinuity.Basic
 public import TauCeti.MeasureTheory.Function.CurveAction.PiecewiseConstant
 
 /-!
@@ -33,7 +34,9 @@ underlying space) even though they are not relatively compact for the metric.
 This file proves that generalized minimizing movements exist, under the hypotheses of
 Ambrosio–Gigli–Savaré: coercivity of `φ`, lower semicontinuity, compactness of bounded sublevels
 for `⇀`, and joint lower semicontinuity of the distance for `⇀`. They start at `x₀` and are
-`1/2`-Hölder continuous on bounded time intervals.
+`1/2`-Hölder continuous on bounded time intervals. For the convergence of the metric itself, points
+at distance `0` need not be equal: existence on a pseudo-extended metric space follows from that on
+its separation quotient.
 
 The proof rests on estimates for a single minimizing movement sequence that are uniform in the
 time step. Summing the one-step energy estimates and applying the Cauchy–Schwarz inequality
@@ -59,9 +62,12 @@ lower semicontinuity of the action along piecewise constant interpolants
 with finite `2`-action on each interval `[0, T]`, and the energy estimate passes to the limit:
 `φ (u T) + (1/2) ∫₀ᵀ |u'|² ≤ liminf_k φ (U k 0)`.
 
-The time steps are uniform, and the existence theorem starts every minimizing movement sequence
-at `x₀` itself. Ambrosio–Gigli–Savaré also allow nonuniform partitions of the time axis; the
-definition here allows approximating initial data, but not nonuniform partitions.
+The time steps are uniform. In `TauCeti.exists_isGeneralizedMinimizingMovement` every minimizing
+movement sequence starts at `x₀` itself. The construction on the separation quotient lifts the
+sequences to representatives, so there their initial points tend to `x₀` but need not equal it;
+only the limit curve is set to `x₀` at time `0`. Ambrosio–Gigli–Savaré also allow nonuniform
+partitions of the time axis; the definition here allows approximating initial data, but not
+nonuniform partitions.
 
 ## Main definitions
 
@@ -83,6 +89,9 @@ definition here allows approximating initial data, but not nonuniform partitions
   at its initial point.
 * `TauCeti.exists_isGeneralizedMinimizingMovement`: existence of generalized minimizing
   movements, with `1/2`-Hölder continuity on bounded time intervals.
+* `LowerSemicontinuous.exists_isGeneralizedMinimizingMovement_nhds`:
+  the same for the convergence of the metric,
+  on a pseudo-extended metric space.
 * `TauCeti.exists_eventually_forall_le_apply_and_edist_le_of_forall_mem_moreauYosidaResolvent`:
   a priori bounds on energies and distances, uniform along minimizing movement sequences whose
   initial points converge.
@@ -700,6 +709,73 @@ theorem exists_isGeneralizedMinimizingMovement (hl : ∀ y, pure y ≤ l y)
   exact ⟨_, HolderOnWith.of_edist_sq_le hc0 hsq⟩
 
 end EMetricSpace
+
+section MetricConvergence
+
+variable {X : Type*} [PseudoEMetricSpace X] {φ : X → EReal}
+
+/-- **Existence of generalized minimizing movements for the metric convergence.** Let `φ` be a lower
+semicontinuous energy on a pseudo-extended metric space such that every sequence of finite diameter
+along which `φ` is bounded above by a real number has a convergent subsequence, and let `φ` be
+coercive: `φ_{τ₀}(x₁) > -∞` for some `τ₀ > 0`. Then from every point `x₀` of finite energy at finite
+distance from `x₁` starts a generalized minimizing movement `u`, with `u 0 = x₀`, which is
+`1/2`-Hölder continuous on every bounded time interval `[0, T]`.
+
+`TauCeti.exists_isGeneralizedMinimizingMovement` allows other convergences, but asks points at
+distance `0` to be equal. Here it is applied on the separation quotient, and the minimizing movement
+sequences obtained there are lifted to `X`. -/
+theorem _root_.LowerSemicontinuous.exists_isGeneralizedMinimizingMovement_nhds
+    (hφ : LowerSemicontinuous φ)
+    (hcpt : ∀ (c : ℝ) ⦃v : ℕ → X⦄, Metric.ediam (range v) ≠ ⊤ → (∀ n, φ (v n) ≤ c) →
+      ∃ y, ∃ θ : ℕ → ℕ, StrictMono θ ∧ Tendsto (v ∘ θ) atTop (𝓝 y))
+    {τ₀ : ℝ≥0} (hτ₀ : 0 < τ₀) {x₁ : X} (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) {x₀ : X}
+    (hx₀ : edist x₀ x₁ ≠ ⊤) (hφx₀ : φ x₀ ≠ ⊤) :
+    ∃ u : ℝ → X, IsGeneralizedMinimizingMovement 𝓝 φ x₀ u ∧ u 0 = x₀ ∧
+      ∀ T : ℝ, ∃ C : ℝ≥0, HolderOnWith C (1 / 2) u (Icc 0 T) := by
+  -- The energy `ψ` on the quotient, and a representative `s q` of each class `q`.
+  let mk : X → SeparationQuotient X := SeparationQuotient.mk
+  let s : SeparationQuotient X → X := Function.surjInv SeparationQuotient.surjective_mk
+  let ψ := SeparationQuotient.lift φ fun _ _ ↦ hφ.eq_of_inseparable
+  have hs q : mk (s q) = q := Function.surjInv_eq _ q
+  have hψ : LowerSemicontinuous ψ := hφ.separationQuotient_lift
+  have hψmk x : ψ (mk x) = φ x := SeparationQuotient.lift_mk _ x
+  have hψs q : φ (s q) = ψ q := by rw [← hψmk, hs]
+  have hmk : Isometry mk := SeparationQuotient.edist_mk
+  have hss : Isometry s := hmk.right_inv hs
+  -- A generalized minimizing movement on the quotient, from the class of `x₀`.
+  obtain ⟨u, hu, hu0, hC⟩ := exists_isGeneralizedMinimizingMovement (φ := ψ) (x₀ := mk x₀)
+    (x₁ := mk x₁) (fun _ ↦ pure_le_nhds _) (fun _ _ _ _ hv hw ↦ (hv.edist hw).liminf_eq.ge)
+    (fun _ _ _ hv ↦ (hψ.le_liminf _).trans (liminf_le_liminf_of_le hv))
+    (fun c v hv hc ↦ by
+      obtain ⟨y, θ, hθ, hy⟩ := hcpt c (v := s ∘ v) (by rwa [range_comp, hss.ediam_image])
+        fun n ↦ (hψs _).trans_le (hc n)
+      exact ⟨mk y, θ, hθ, ((hmk.continuous.tendsto y).comp hy).congr fun n ↦ hs _⟩)
+    hτ₀ (ne_bot_of_le_ne_bot h₀ <| le_moreauYosida_iff.2 fun q hq ↦ by
+      have hq' : edist x₁ (s q) = edist (mk x₁) q := by rw [← hmk.edist_eq, hs]
+      simpa only [hψs, hq'] using moreauYosida_le φ τ₀ (hq'.trans_ne hq))
+    ((hmk.edist_eq x₀ x₁).trans_ne hx₀) ((hψmk x₀).trans_ne hφx₀)
+  -- Lift the minimizing movement sequences to representatives, and `u` to a curve `w` that starts
+  -- at `x₀` itself.
+  obtain ⟨τ, U, hτ, hτ0, hU, hU0, ⟨S, hS⟩, hlim⟩ := isGeneralizedMinimizingMovement_iff.1 hu
+  let w : ℝ → X := Function.update (s ∘ u) 0 x₀
+  have hw t : mk (w t) = u t := by
+    rcases eq_or_ne t 0 with rfl | ht
+    · simp only [w, Function.update_self, hu0]
+    · simp only [w, Function.update_of_ne ht, Function.comp_apply, hs]
+  refine ⟨w, isGeneralizedMinimizingMovement_iff.2 ⟨τ, fun k ↦ s ∘ U k, hτ, hτ0, fun k n ↦ ?_,
+    hmk.tendsto_nhds_iff.2 (by simpa only [Function.comp_def, hs] using hU0),
+    ⟨S, fun k ↦ (hψs _).trans_le (hS k)⟩, fun t ht ↦ hmk.tendsto_nhds_iff.2 ?_⟩,
+    Function.update_self .., fun T ↦ ?_⟩
+  · obtain ⟨h1, h2⟩ := mem_moreauYosidaResolvent_iff.1 (hU k n)
+    refine mem_moreauYosidaResolvent_iff.2 ⟨(hss _ _).trans_ne h1, fun z hz ↦ ?_⟩
+    have hz' : edist (s (U k n)) z = edist (U k n) (mk z) := by rw [← hmk.edist_eq, hs]
+    simpa only [Function.comp_apply, hψs, hss.edist_eq, hψmk, hz'] using
+      h2 (mk z) (hz'.symm.trans_ne hz)
+  · simpa only [Function.comp_def, hs, hw] using hlim t ht
+  · obtain ⟨C, hC⟩ := hC T
+    exact ⟨C, fun a ha b hb ↦ by simpa only [← hmk.edist_eq, hw] using hC a ha b hb⟩
+
+end MetricConvergence
 
 /-! ### Regularity of limits of minimizing movements -/
 

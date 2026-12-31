@@ -60,8 +60,9 @@ example : ¬((MonoidHom.id (Multiplicative ℤ)).componentCoset
   omega
 
 -- Accordingly the classes of `0` and `1` in the coinvariants differ.
-example : ((MonoidHom.id (Multiplicative ℤ)).toCoinvariants (AddEquiv.neg ℤ) 1).toAdd ≠
-    Coinvariants.mk (AddEquiv.neg ℤ).zpowersRepresentation 1 := fun h ↦ by
+example : ((MonoidHom.id (Multiplicative ℤ)).toCoinvariants
+    (AddEquiv.neg ℤ).zpowersRepresentation 1).toAdd ≠
+      Coinvariants.mk (AddEquiv.neg ℤ).zpowersRepresentation 1 := fun h ↦ by
   simpa using congr(TauCeti.intZPowersRepresentationNegCoinvariantsEquiv $h)
 
 end Sign

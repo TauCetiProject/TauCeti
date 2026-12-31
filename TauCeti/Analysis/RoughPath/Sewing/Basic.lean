@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.List.ChainOfFn
 import Mathlib.Data.List.Sort
+import TauCeti.Analysis.Normed.Group.IntervalSplitting
 
 /-!
 # The sewing lemma
@@ -118,6 +119,13 @@ def sewing [TopologicalSpace E] (Ξ : ℝ → ℝ → E) (s t : ℝ) : E :=
 theorem sewing_def [TopologicalSpace E] (Ξ : ℝ → ℝ → E) (s t : ℝ) :
     sewing Ξ s t = limUnder atTop (dyadicSum Ξ s t) := by
   rw [sewing]
+
+/-- A germ vanishing at `(s, s)` sews to zero over the degenerate interval `[s, s]`. -/
+@[simp]
+theorem sewing_self [TopologicalSpace E] [T2Space E] {Ξ : ℝ → ℝ → E} {s : ℝ}
+    (h : Ξ s s = 0) : sewing Ξ s s = 0 := by
+  rw [sewing_def]
+  exact (tendsto_const_nhds.congr fun n ↦ by simp [dyadicSum_def, h]).limUnder_eq
 
 /-- Sewing preserves addition of germs when both sequences of dyadic sums converge at `s, t`. -/
 theorem sewing_add [TopologicalSpace E] [T2Space E] [ContinuousAdd E]
@@ -535,36 +543,11 @@ private theorem rsum_rpow_le {δ : ℝ} (hγ : 1 ≤ γ) {l : List ℝ} :
 
 /-! ### Dyadic sums and the sewing map -/
 
-/-- A quantity that splits at the midpoint decays geometrically along the dyadic levels. -/
-private theorem norm_le_of_halves {K : ℝ} {G : ℕ → ℝ → ℝ → E}
-    (h0 : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖G 0 s t‖ ≤ K * (t - s) ^ γ)
-    (hsucc : ∀ n s t, a ≤ s → s ≤ t → t ≤ b →
-      G (n + 1) s t = G n s ((s + t) / 2) + G n ((s + t) / 2) t)
-    (n : ℕ) : ∀ {s t : ℝ}, a ≤ s → s ≤ t → t ≤ b →
-      ‖G n s t‖ ≤ K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n := by
-  induction n with
-  | zero => intro s t hs hst ht; simpa using h0 s t hs hst ht
-  | succ n ih =>
-    intro s t hs hst ht
-    rw [hsucc n s t hs hst ht]
-    have h₁ := ih hs (by linarith) (by linarith : (s + t) / 2 ≤ b)
-    have h₂ := ih (by linarith : a ≤ (s + t) / 2) (by linarith) ht
-    rw [show (s + t) / 2 - s = (t - s) / 2 by ring] at h₁
-    rw [show t - (s + t) / 2 = (t - s) / 2 by ring] at h₂
-    have hsplit : 2 * ((t - s) / 2) ^ γ = (t - s) ^ γ * 2 ^ (1 - γ) := by
-      rw [Real.div_rpow (by linarith) (by norm_num), Real.rpow_sub (by norm_num), Real.rpow_one]
-      field_simp
-    calc ‖G n s ((s + t) / 2) + G n ((s + t) / 2) t‖
-        ≤ K * ((t - s) / 2) ^ γ * (2 ^ (1 - γ)) ^ n + K * ((t - s) / 2) ^ γ * (2 ^ (1 - γ)) ^ n :=
-          (norm_add_le _ _).trans (add_le_add h₁ h₂)
-      _ = K * (2 * ((t - s) / 2) ^ γ) * (2 ^ (1 - γ)) ^ n := by ring
-      _ = K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ (n + 1) := by rw [hsplit, pow_succ]; ring
-
 private theorem norm_dyadicSum_succ_sub_le
     (hδ : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → ‖Ξ s t - Ξ s u - Ξ u t‖ ≤ C * (t - s) ^ γ)
     (n : ℕ) {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
     ‖dyadicSum Ξ s t (n + 1) - dyadicSum Ξ s t n‖ ≤ C * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n := by
-  refine norm_le_of_halves (G := fun n s t ↦ dyadicSum Ξ s t (n + 1) - dyadicSum Ξ s t n)
+  refine norm_le_of_midpoint (G := fun n s t ↦ dyadicSum Ξ s t (n + 1) - dyadicSum Ξ s t n)
     (fun s t hs hst ht ↦ ?_) (fun n s t _ _ _ ↦ ?_) n hs hst ht
   · have h := hδ s ((s + t) / 2) t hs (by linarith) (by linarith) ht
     simp only [zero_add, dyadicSum_succ, dyadicSum_zero]
@@ -740,6 +723,23 @@ theorem sewing_add_adjacent [CompleteSpace E] (hγ : 1 < γ)
   exact tendsto_nhds_unique ((tendsto_dyadicSum_sewing hγ hδ hs hsu (hut.trans ht)).add
     (tendsto_dyadicSum_sewing hγ hδ (hs.trans hsu) hut ht)) hlim
 
+/-- Dyadic sums converge to any additive increment approximating `Ξ` to order `γ > 1`. -/
+theorem tendsto_dyadicSum_of_additive {I : ℝ → ℝ → E} {K : ℝ} (hγ : 1 < γ)
+    (hI : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → I s t = I s u + I u t)
+    (hIΞ : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖I s t - Ξ s t‖ ≤ K * (t - s) ^ γ)
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    Tendsto (dyadicSum Ξ s t) atTop (𝓝 (I s t)) := by
+  have hbound := fun n ↦ norm_le_of_midpoint (G := fun n s t ↦ I s t - dyadicSum Ξ s t n)
+    (by simpa using hIΞ) (fun n s t hs hst ht ↦ by
+      rw [hI s ((s + t) / 2) t hs (by linarith) (by linarith) ht, dyadicSum_succ]
+      abel) n hs hst ht
+  have hr := two_rpow_one_sub_lt_one hγ
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (g := fun n ↦ K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n)
+    (fun n ↦ norm_nonneg _) (fun n ↦ by rw [norm_sub_rev]; exact hbound n) ?_
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hr).const_mul
+    (K * (t - s) ^ γ)
+
 /-- **The sewing lemma**, uniqueness: an additive map `I` on the simplex of `[a, b]` within
 `K (t - s) ^ γ` of `Ξ`, for some `γ > 1`, agrees with `sewing Ξ` there. No bound on the defect of
 `Ξ` is needed: the dyadic sums of `Ξ` converge to `I s t`. -/
@@ -747,19 +747,8 @@ theorem eq_sewing {I : ℝ → ℝ → E} {K : ℝ} (hγ : 1 < γ)
     (hI : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → I s t = I s u + I u t)
     (hIΞ : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖I s t - Ξ s t‖ ≤ K * (t - s) ^ γ)
     {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) : I s t = sewing Ξ s t := by
-  have hbound := fun n ↦ norm_le_of_halves (G := fun n s t ↦ I s t - dyadicSum Ξ s t n)
-    (by simpa using hIΞ) (fun n s t hs hst ht ↦ by
-      rw [hI s ((s + t) / 2) t hs (by linarith) (by linarith) ht, dyadicSum_succ]
-      abel) n hs hst ht
-  have hr := two_rpow_one_sub_lt_one hγ
-  have hlim : Tendsto (dyadicSum Ξ s t) atTop (𝓝 (I s t)) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (g := fun n ↦ K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n)
-      (fun n ↦ norm_nonneg _) (fun n ↦ by rw [norm_sub_rev]; exact hbound n) ?_
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hr).const_mul
-      (K * (t - s) ^ γ)
   rw [sewing_def]
-  exact tendsto_nhds_unique hlim (tendsto_nhds_limUnder ⟨_, hlim⟩)
+  exact (tendsto_dyadicSum_of_additive hγ hI hIΞ hs hst ht).limUnder_eq.symm
 
 /-- For `s ≤ t`, a partition limit `I` of `Ξ` over `[s, t]` is the limit of the dyadic sums of
 `Ξ`, since dyadic partitions have vanishing mesh. -/

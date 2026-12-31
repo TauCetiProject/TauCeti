@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 public import TauCeti.LinearAlgebra.Dual.Basis
 import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.Analysis.Complex.Polynomial.Basic

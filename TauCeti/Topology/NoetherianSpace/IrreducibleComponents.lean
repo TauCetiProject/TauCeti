@@ -12,7 +12,7 @@ public import Mathlib.Topology.KrullDimension
 
 import TauCeti.Topology.Clopen
 import TauCeti.Topology.Irreducible
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.NoetherianSpace.Basic
 
 /-!
 # Irreducible components of spaces homogeneous on closed points

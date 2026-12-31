@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.GFinite
 public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Quotients of representations with finite multiplicities
@@ -38,6 +39,8 @@ semisimple, since `K` is compact
 * `Representation.HasFiniteMultiplicities.of_surjective`,
   `Representation.HasFiniteMultiplicities.quotient`: a quotient of a semisimple representation with
   finite multiplicities has finite multiplicities.
+* `Representation.HasFiniteMultiplicities.finiteDimensional_intertwiningMap_right`: from such a
+  representation, the intertwining maps to an irreducible one form a finite-dimensional space.
 -/
 
 public section
@@ -136,6 +139,29 @@ has finite multiplicities. -/
 theorem quotient [ρ.IsSemisimpleRepresentation] (hρ : ρ.HasFiniteMultiplicities)
     (N : Subrepresentation ρ) : N.quotient.HasFiniteMultiplicities :=
   hρ.of_surjective N.mkQ N.mkQ_surjective
+
+/-- **Intertwining maps to an irreducible representation.** If `ρ` is semisimple with finite
+multiplicities, then `Hom_G(ρ, σ)` is finite-dimensional for every irreducible `σ`. -/
+theorem finiteDimensional_intertwiningMap_right [ρ.IsSemisimpleRepresentation]
+    (hρ : ρ.HasFiniteMultiplicities) (σ : Representation k G W) [σ.IsIrreducible] :
+    FiniteDimensional k (IntertwiningMap ρ σ) := by
+  have hsurj (φ : IntertwiningMap ρ σ) (hφ : φ ≠ 0) : Function.Surjective φ :=
+    (IsIrreducible.surjective_or_eq_zero φ).resolve_right hφ
+  obtain h | ⟨φ, hφ⟩ := forall_or_exists_not fun φ : IntertwiningMap ρ σ ↦ φ = 0
+  · have : Subsingleton (IntertwiningMap ρ σ) := ⟨fun φ φ' ↦ (h φ).trans (h φ').symm⟩
+    infer_instance
+  have := hρ.finiteDimensional σ
+  -- `σ` is a quotient of `ρ`, so `End_G(σ)` is finite-dimensional.
+  have : FiniteDimensional k (IntertwiningMap σ σ) :=
+    (hρ.of_surjective φ (hsurj φ hφ)).finiteDimensional σ
+  -- An intertwining map `ρ → σ` is determined by its composites with the maps `σ → ρ`.
+  refine Module.Finite.of_injective (IntertwiningMap.llcomp σ ρ σ)
+    ((injective_iff_map_eq_zero _).2 fun ψ hψ ↦ ?_)
+  by_contra h0
+  obtain ⟨s, hs⟩ := ψ.exists_comp_eq_id_of_surjective (hsurj ψ h0)
+  have hψs : ψ.comp s = 0 := by rw [IntertwiningMap.comp_def, hψ, LinearMap.zero_apply]
+  refine h0 (DFunLike.ext _ _ fun v ↦ ?_)
+  simpa [hψs] using (DFunLike.congr_fun hs (ψ v)).symm
 
 end HasFiniteMultiplicities
 
