@@ -16,6 +16,10 @@ For modules over arbitrary rings, restriction along the identity induces the ide
 on the derived category, compatibly with shifts. The comparison is the composite of
 the map induced by identity restriction on modules and the derived identity comparison.
 
+Restriction along a composite `g.comp f` induces restriction along `g` followed by restriction
+along `f`, through `RingHom.restrictScalarsCompMapDerivedCategoryIso`. The comparisons for
+identities and composites satisfy the unit and associativity laws of a pseudofunctor.
+
 Let `S` be an algebra over a commutative ring `R`. If an `S`-module `M` has a compatible
 `R`-action, derived restriction takes its stalk in degree `i` to the stalk of the
 given `R`-module in degree `i`, naturally in `M`.
@@ -27,7 +31,7 @@ noncomputable section
 
 open CategoryTheory DerivedCategory
 
-universe u v w w'
+universe u u₁ u₂ u₃ u₄ v w w' w₁ w₂ w₃ w₄
 
 namespace TauCeti
 
@@ -59,6 +63,108 @@ instance restrictScalarsIdMapDerivedCategoryIso_commShift :
   infer_instance
 
 end TauCeti
+
+namespace RingHom
+
+open Functor ModuleCat TauCeti
+
+variable {R : Type u₁} {S : Type u₂} {T : Type u₃} {U : Type u₄}
+  [Ring R] [Ring S] [Ring T] [Ring U]
+  [HasDerivedCategory.{w₁} (ModuleCat.{v} R)] [HasDerivedCategory.{w₂} (ModuleCat.{v} S)]
+  [HasDerivedCategory.{w₃} (ModuleCat.{v} T)] [HasDerivedCategory.{w₄} (ModuleCat.{v} U)]
+  (f : R →+* S) (g : S →+* T) (h : T →+* U)
+
+/-- On derived categories, restriction along `g.comp f` is restriction along `g` followed by
+restriction along `f`. -/
+def restrictScalarsCompMapDerivedCategoryIso :
+    (restrictScalars.{v} (g.comp f)).mapDerivedCategory ≅
+      (restrictScalars.{v} g).mapDerivedCategory ⋙ (restrictScalars.{v} f).mapDerivedCategory :=
+  NatIso.mapDerivedCategory (restrictScalarsComp.{v} f g) ≪≫ (mapDerivedCategoryCompIso _ _).symm
+
+/-- The derived comparison for a composite is induced by the comparison on modules. -/
+lemma restrictScalarsCompMapDerivedCategoryIso_hom :
+    (f.restrictScalarsCompMapDerivedCategoryIso g).hom =
+      NatTrans.mapDerivedCategory (restrictScalarsComp.{v} f g).hom ≫
+        (mapDerivedCategoryCompIso _ _).inv := by
+  rw [restrictScalarsCompMapDerivedCategoryIso, Iso.trans_hom, Iso.symm_hom,
+    NatIso.mapDerivedCategory_hom]
+
+/-- The inverse derived comparison for a composite is induced by the inverse comparison on
+modules. -/
+lemma restrictScalarsCompMapDerivedCategoryIso_inv :
+    (f.restrictScalarsCompMapDerivedCategoryIso g).inv = (mapDerivedCategoryCompIso _ _).hom ≫
+      NatTrans.mapDerivedCategory (restrictScalarsComp.{v} f g).inv := by
+  rw [restrictScalarsCompMapDerivedCategoryIso, Iso.trans_inv, Iso.symm_inv,
+    NatIso.mapDerivedCategory_inv]
+
+/-- The comparisons for composites are associative: the two ways of recombining restriction along
+`h`, then `g`, then `f` into restriction along `h.comp (g.comp f)` agree. -/
+lemma restrictScalarsCompMapDerivedCategoryIso_associativity :
+    whiskerRight (g.restrictScalarsCompMapDerivedCategoryIso h).inv
+          (restrictScalars.{v} f).mapDerivedCategory ≫
+        (f.restrictScalarsCompMapDerivedCategoryIso (h.comp g)).inv =
+      (associator _ _ _).hom ≫
+        whiskerLeft (restrictScalars.{v} h).mapDerivedCategory
+          (f.restrictScalarsCompMapDerivedCategoryIso g).inv ≫
+          ((g.comp f).restrictScalarsCompMapDerivedCategoryIso h).inv := by
+  simp only [restrictScalarsCompMapDerivedCategoryIso_inv]
+  exact mapDerivedCategoryCompIso_associativity _ _ _ (restrictScalarsComp.{v} g h).inv
+    (restrictScalarsComp.{v} f (h.comp g)).inv (restrictScalarsComp.{v} f g).inv
+    (restrictScalarsComp.{v} (g.comp f) h).inv (by ext; rfl)
+
+/-- Splitting restriction along `h.comp (g.comp f)` completely and recombining it the other way is
+the identity. This is the form of `RingHom.restrictScalarsCompMapDerivedCategoryIso_associativity`
+used by `CategoryTheory.LocallyDiscrete.mkPseudofunctor`. -/
+lemma restrictScalarsCompMapDerivedCategoryIso_associativity' :
+    (f.restrictScalarsCompMapDerivedCategoryIso (h.comp g)).hom ≫
+      whiskerRight (g.restrictScalarsCompMapDerivedCategoryIso h).hom
+          (restrictScalars.{v} f).mapDerivedCategory ≫
+        (associator _ _ _).hom ≫
+          whiskerLeft (restrictScalars.{v} h).mapDerivedCategory
+            (f.restrictScalarsCompMapDerivedCategoryIso g).inv ≫
+            ((g.comp f).restrictScalarsCompMapDerivedCategoryIso h).inv = 𝟙 _ := by
+  rw [← restrictScalarsCompMapDerivedCategoryIso_associativity, ← whiskerRight_comp_assoc,
+    Iso.hom_inv_id, whiskerRight_id', Category.id_comp, Iso.hom_inv_id]
+
+/-- The comparison for `(RingHom.id S).comp f` is the comparison for the identity of `S`. -/
+lemma restrictScalarsCompMapDerivedCategoryIso_left_unitality :
+    (f.restrictScalarsCompMapDerivedCategoryIso (RingHom.id S)).inv =
+      whiskerRight (restrictScalarsIdMapDerivedCategoryIso S).hom
+          (restrictScalars.{v} f).mapDerivedCategory ≫ (leftUnitor _).hom := by
+  rw [restrictScalarsCompMapDerivedCategoryIso_inv, restrictScalarsIdMapDerivedCategoryIso_def,
+    NatIso.mapDerivedCategoryToId_hom]
+  exact mapDerivedCategoryCompIso_left_unitality (restrictScalarsId S).hom
+    (restrictScalarsComp.{v} f (RingHom.id S)).inv (by ext; rfl)
+
+/-- Splitting restriction along `(RingHom.id S).comp f` and removing the identity is the identity.
+This is the form of `RingHom.restrictScalarsCompMapDerivedCategoryIso_left_unitality` used by
+`CategoryTheory.LocallyDiscrete.mkPseudofunctor`. -/
+lemma restrictScalarsCompMapDerivedCategoryIso_left_unitality' :
+    (f.restrictScalarsCompMapDerivedCategoryIso (RingHom.id S)).hom ≫
+      whiskerRight (restrictScalarsIdMapDerivedCategoryIso S).hom
+          (restrictScalars.{v} f).mapDerivedCategory ≫ (leftUnitor _).hom = 𝟙 _ := by
+  rw [← restrictScalarsCompMapDerivedCategoryIso_left_unitality, Iso.hom_inv_id]
+
+/-- The comparison for `f.comp (RingHom.id R)` is the comparison for the identity of `R`. -/
+lemma restrictScalarsCompMapDerivedCategoryIso_right_unitality :
+    ((RingHom.id R).restrictScalarsCompMapDerivedCategoryIso f).inv =
+      whiskerLeft (restrictScalars.{v} f).mapDerivedCategory
+          (restrictScalarsIdMapDerivedCategoryIso R).hom ≫ (rightUnitor _).hom := by
+  rw [restrictScalarsCompMapDerivedCategoryIso_inv, restrictScalarsIdMapDerivedCategoryIso_def,
+    NatIso.mapDerivedCategoryToId_hom]
+  exact mapDerivedCategoryCompIso_right_unitality (restrictScalarsId R).hom
+    (restrictScalarsComp.{v} (RingHom.id R) f).inv (by ext; rfl)
+
+/-- Splitting restriction along `f.comp (RingHom.id R)` and removing the identity is the identity.
+This is the form of `RingHom.restrictScalarsCompMapDerivedCategoryIso_right_unitality` used by
+`CategoryTheory.LocallyDiscrete.mkPseudofunctor`. -/
+lemma restrictScalarsCompMapDerivedCategoryIso_right_unitality' :
+    ((RingHom.id R).restrictScalarsCompMapDerivedCategoryIso f).hom ≫
+      whiskerLeft (restrictScalars.{v} f).mapDerivedCategory
+          (restrictScalarsIdMapDerivedCategoryIso R).hom ≫ (rightUnitor _).hom = 𝟙 _ := by
+  rw [← restrictScalarsCompMapDerivedCategoryIso_right_unitality, Iso.hom_inv_id]
+
+end RingHom
 
 namespace ModuleCat
 
