@@ -9,8 +9,11 @@ public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Prod
 public import TauCeti.Geometry.Manifold.GroupAction.Restrict
 public import TauCeti.Geometry.Manifold.Submersion.EquivariantTrivialization
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Trivialization
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 import TauCeti.GroupTheory.GroupAction.Free
+import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
@@ -48,6 +51,8 @@ The results are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `exists_equivariant_diffeomorph_prod_of_contractibleSpace`: the levels over a contractible open
   set of regular values are equivariantly and smoothly identified.
+* `exists_isLevelTrivialization_of_contractibleSpace`: the same identification for values read in
+  the coordinates of a basis, as a level trivialization (`TauCeti.IsLevelTrivialization`).
 * `exists_diffeomorph_orbitRelQuotient_prod_of_contractibleSpace`: for a free action over the open
   set, so are the reduced spaces, compatibly with the principal bundles.
 
@@ -117,6 +122,35 @@ theorem exists_equivariant_diffeomorph_prod_of_contractibleSpace
   rw [hrange]
   simp only [mem_preimage, mem_singleton_iff]
   exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
+
+/-- **The levels over a contractible chamber have a level trivialization.** Let a compact Lie group
+`G` act smoothly on a σ-compact manifold `M`, with a `G`-invariant moment map `μ` for the
+fundamental vector fields of a two-form `σ`. Let `U` be a contractible open set of values, in the
+coordinates of a basis `b` of `𝔤`, over which `μ` is proper and `dμ_x` is surjective, and let
+`i : L → M` be a `G`-equivariant smooth embedding with image the level at `u₀ ∈ U`. Then there is a
+level trivialization `Θ : L × U → M` with `Θ (z, u₀) = i z`. The action on the levels need not be
+free. -/
+theorem exists_isLevelTrivialization_of_contractibleSpace [IL.Boundaryless] [IsManifold IL ∞ L]
+    {ι : Type*} [Fintype ι] (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ)
+    (hμG : ∀ (g : G) x, μ (g • x) = μ x) (b : Module.Basis ι ℝ (GroupLieAlgebra I G))
+    {U : Opens (ι → ℝ)} [ContractibleSpace U]
+    (hμp : IsProperMap ((U : Set (ι → ℝ)).restrictPreimage fun x i ↦ μ x (b i)))
+    (hreg : ∀ x, (fun i ↦ μ x (b i)) ∈ U → Surjective (h.differential x))
+    {c₀ : Module.Dual ℝ (GroupLieAlgebra I G)} {u₀ : U} (hu₀ : ∀ i, c₀ (b i) = (u₀ : ι → ℝ) i)
+    {i : L → M} (hi : IsSmoothEmbedding IL J ∞ i) (hrange : range i = μ ⁻¹' {c₀})
+    (hiG : ∀ (g : G) z, i (g • z) = g • i z) :
+    ∃ Θ : L × U → M, IsLevelTrivialization J IL μ b U Θ ∧ ∀ z, Θ (z, u₀) = i z := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have hrange' : range i = (fun x j ↦ μ x (b j)) ⁻¹' {(u₀ : ι → ℝ)} := by
+    rw [hrange, b.preimage_singleton_eq_preimage_apply, funext hu₀]
+  have hinv (g : G) (x : M) : (fun j ↦ μ (g • x) (b j)) = fun j ↦ μ x (b j) := by rw [hμG]
+  obtain ⟨Ψ, hΨμ, hΨ₀, hΨ⟩ := Manifold.exists_equivariant_diffeomorph_prod_of_contractibleSpace I G
+    (h.contMDiff_components b) hinv U hμp
+    (fun x hx ↦ (h.isRegularPoint_components_iff b).2 (hreg x hx)) u₀ hi hrange' hiG
+  refine ⟨fun z ↦ (Ψ z : M), .of_diffeomorph (fun x ↦ ?_) Ψ (fun z c ↦ congrFun (hΨμ z c))
+    (fun g z c ↦ congrArg Subtype.val (hΨ g z c)), hΨ₀⟩
+  -- As `μ` is invariant, the invariant core of `μ⁻¹(U)` is `μ⁻¹(U)`.
+  simp only [Opens.mem_invariantCore, Opens.mem_comap, ContinuousMap.coe_mk, hinv, forall_const]
 
 /-- **The reduced spaces over a contractible chamber form a trivial family.** Let a compact Lie
 group `G` act smoothly on a σ-compact manifold `M`, with a `G`-invariant moment map `μ` for the

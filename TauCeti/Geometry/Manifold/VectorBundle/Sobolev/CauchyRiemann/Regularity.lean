@@ -36,12 +36,12 @@ planar theory.
   function. The planar theorem behind this works by duality and needs no exponent above `2`. The
   smooth chart functions glue to a smooth section
   (`TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`).
-* **Independence of the exponent.** Conversely, the Sobolev section of a `C¹` section `s` with
-  `D s = 0` is in the kernel at every exponent
+* **Independence of the exponent and the atlas.** Conversely, the Sobolev section of a `C¹`
+  section `s` with `D s = 0` is in the kernel at every exponent and for every atlas
   (`TauCeti.IsRealCauchyRiemannOperator.ofContMDiffSection_mem_ker_sobolevL_iff`). So for
-  `1 < p, p' ≤ ∞` the kernels at `p` and `p'` are linearly equivalent through the smooth sections
-  they consist of (`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEquiv`), and have the same
-  dimension.
+  `1 < p, p' ≤ ∞` and atlases `A`, `A'` the kernels at `p` for `A` and at `p'` for `A'` are
+  linearly equivalent through the smooth sections they consist of
+  (`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEquiv`), and have the same dimension.
 * **The adjoint equation, in a chart.** A locally `L^q` covector field `ηᵢ : ℂ → (F →L[ℝ] ℝ)`,
   `q > 1`, that annihilates the value on `1` of `∂bar φ + Zᵢ φ` for every test function `φ` on an
   open subset of the image of chart `i` agrees almost everywhere there with a smooth field
@@ -62,7 +62,8 @@ planar theory.
   linearly equivalent to the space of `C¹` sections whose Sobolev sections lie in it.
 * `TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEquiv`,
   `TauCeti.IsRealCauchyRiemannOperator.finrank_ker_sobolevL_eq`: the kernels at two
-  exponents `p, p' > 1` are linearly equivalent, so they have the same dimension.
+  exponents `p, p' > 1`, built with two atlases, are linearly equivalent, so they have the same
+  dimension.
 * `TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_ae_eq_of_forall_integral_eq_zero`:
   a weak solution of the adjoint equation of `D` in a chart is smooth.
 * `TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_forall_eq_setIntegral_of_annihilator`:
@@ -210,39 +211,40 @@ theorem kerSobolevLEquivComap_symm_ofContMDiffSection (hp : 1 < p)
   (kerSobolevLEquivComap A hD hDs hp).symm_apply_eq.2
     (Subtype.ext (coe_kerSobolevLEquivComap_apply A hD hDs hp ⟨s, hs⟩).symm)
 
-variable {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+variable (A' : FiniteBundleAtlas ℂ M F V) {p' : ℝ≥0∞} [Fact (1 ≤ p')]
 
-/-- **The kernel does not depend on the exponent** (McDuff–Salamon, Theorem C.1.10 (i), proved as
-Theorem C.2.3, for smooth operators). For `1 < p, p' ≤ ∞`, the kernels of the realizations
-`W^{1,p}(Σ, V) → Lᵖ(Σ, Λ^{0,1} ⊗ V)` and `W^{1,p'}(Σ, V) → L^{p'}(Σ, Λ^{0,1} ⊗ V)` of a smooth
-real Cauchy–Riemann operator are linearly equivalent: both consist of the Sobolev sections of the
-smooth sections `s` with `D s = 0`, and the equivalence keeps `s`
+/-- **The kernel does not depend on the exponent or the atlas** (McDuff–Salamon, Theorem C.1.10
+(i), proved as Theorem C.2.3, for smooth operators). For `1 < p, p' ≤ ∞` and finite bundle atlases
+`A` and `A'`, the kernels of the realizations `W^{1,p}(Σ, V) → Lᵖ(Σ, Λ^{0,1} ⊗ V)` built with `A`
+and `W^{1,p'}(Σ, V) → L^{p'}(Σ, Λ^{0,1} ⊗ V)` built with `A'` of a smooth real Cauchy–Riemann
+operator are linearly equivalent: both consist of the Sobolev sections of the smooth sections `s`
+with `D s = 0`, and the equivalence keeps `s`
 (`TauCeti.IsRealCauchyRiemannOperator.kerSobolevLEquiv_apply_ofContMDiffSection`). -/
 def kerSobolevLEquiv (hp : 1 < p) (hp' : 1 < p') :
     (hD.sobolevL A hDs volume p).ker ≃ₗ[ℝ]
-      (hD.sobolevL A hDs volume p').ker :=
+      (hD.sobolevL A' hDs volume p').ker :=
   (kerSobolevLEquivComap A hD hDs hp).symm.trans <|
     (LinearEquiv.ofEq _ _ (Submodule.ext fun s ↦
       (ofContMDiffSection_mem_ker_sobolevL_iff A hD hDs hp s).trans
-        (ofContMDiffSection_mem_ker_sobolevL_iff A hD hDs hp' s).symm)).trans
-      (kerSobolevLEquivComap A hD hDs hp')
+        (ofContMDiffSection_mem_ker_sobolevL_iff A' hD hDs hp' s).symm)).trans
+      (kerSobolevLEquivComap A' hD hDs hp')
 
-/-- The equivalence of kernels at two exponents sends the Sobolev section of a `C¹` solution `s`
-of `D s = 0` at one exponent to its Sobolev section at the other. -/
+/-- The equivalence of kernels at two exponents and atlases sends the Sobolev section of a `C¹`
+solution `s` of `D s = 0` for one realization to its Sobolev section for the other. -/
 @[simp]
 theorem kerSobolevLEquiv_apply_ofContMDiffSection (hp : 1 < p) (hp' : 1 < p')
     {s : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); F, V⟯}
     (hs : SobolevSection.ofContMDiffSection A volume p 1 s ∈
       (hD.sobolevL A hDs volume p).ker) :
-    (kerSobolevLEquiv A hD hDs hp hp' ⟨_, hs⟩ : SobolevSection A volume p' 1) =
-      SobolevSection.ofContMDiffSection A volume p' 1 s := by
+    (kerSobolevLEquiv A hD hDs A' hp hp' ⟨_, hs⟩ : SobolevSection A' volume p' 1) =
+      SobolevSection.ofContMDiffSection A' volume p' 1 s := by
   simp [kerSobolevLEquiv]
 
-/-- **The dimension of the kernel does not depend on the exponent.** -/
+/-- **The dimension of the kernel does not depend on the exponent or the atlas.** -/
 theorem finrank_ker_sobolevL_eq (hp : 1 < p) (hp' : 1 < p') :
     finrank ℝ ((hD.sobolevL A hDs volume p).ker) =
-      finrank ℝ ((hD.sobolevL A hDs volume p').ker) :=
-  (kerSobolevLEquiv A hD hDs hp hp').finrank_eq
+      finrank ℝ ((hD.sobolevL A' hDs volume p').ker) :=
+  (kerSobolevLEquiv A hD hDs A' hp hp').finrank_eq
 
 /-! ### The cokernel, in a chart -/
 

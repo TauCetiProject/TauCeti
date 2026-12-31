@@ -434,12 +434,10 @@ theorem isMonodromyGrading_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (
     [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M] :
     (Comodule.differential (R := k) (H := H) (M := M) ψ.nilpotent).IsMonodromyGrading 0
       fun j ↦ ψ.cocharacter.cocharacterWeightSpace M (-j) := by
-  have h := (ψ.isSl2TripleOrZero.symm.map
-    (Comodule.differential (R := k) (H := H) (M := M))).isMonodromyGrading_toEnd_f (K := k) (M := M)
-  rw [LieModule.toEnd_module_end, LieHom.id_apply] at h
-  convert h using 2 with j
+  convert (ψ.isSl2TripleOrZero.symm.map
+    (Comodule.differential (R := k) (H := H) (M := M))).isMonodromyGrading_eigenspace using 2 with j
   ext x
-  rw [ψ.cocharacterWeightSpace_cocharacter_eq_eigenspace, LieHom.id_apply,
+  rw [ψ.cocharacterWeightSpace_cocharacter_eq_eigenspace,
     Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff, map_neg, LinearMap.neg_apply,
     Int.cast_neg, neg_smul, neg_eq_iff_eq_neg]
 

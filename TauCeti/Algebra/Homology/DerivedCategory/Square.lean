@@ -72,6 +72,21 @@ theorem mapDerivedCategory_whiskerBottom {S₀ : C ⥤ D}
     Category.assoc, Iso.inv_hom_id, Category.comp_id]
   rw [← mapDerivedCategoryCompIso_hom_naturality_right, Iso.inv_hom_id_assoc]
 
+/-- On a complex concentrated in one degree, the derived square is induced by the
+ordinary square, via the single-complex comparisons on the four edges. -/
+@[reassoc]
+theorem mapDerivedCategory_app_singleFunctor_obj (α : TwoSquare T L R S) (X : A) (n : ℤ) :
+    α.mapDerivedCategory.app ((singleFunctor A n).obj X) ≫
+        S.mapDerivedCategory.map ((L.mapDerivedCategorySingleFunctor n).hom.app X) ≫
+        (S.mapDerivedCategorySingleFunctor n).hom.app (L.obj X) =
+      R.mapDerivedCategory.map ((T.mapDerivedCategorySingleFunctor n).hom.app X) ≫
+        (R.mapDerivedCategorySingleFunctor n).hom.app (T.obj X) ≫
+        (singleFunctor D n).map (α.app X) := by
+  simp only [mapDerivedCategory_def, NatTrans.comp_app, Category.assoc,
+    ← mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategorySingleFunctor_hom_app,
+    Iso.inv_hom_id_app_assoc, NatTrans.mapDerivedCategory_app_singleFunctor_obj_assoc]
+  simp [mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategorySingleFunctor_hom_app_assoc]
+
 variable {T' : B ⥤ E} {R' : E ⥤ F} {S' : D ⥤ F}
   [T'.Additive] [PreservesFiniteLimits T'] [PreservesFiniteColimits T']
   [R'.Additive] [PreservesFiniteLimits R'] [PreservesFiniteColimits R']

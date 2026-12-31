@@ -44,6 +44,8 @@ every point, itself included, by adding an element of `(0, p]`.
   variable, as a continuous map on `AddCircle p × Y`.
 * `AddCircle.liftCurry`: a jointly continuous map on `Y × 𝕜`, `p`-periodic in the second
   variable, as a continuous path `Y → C(AddCircle p, Z)` of loops.
+* `AddCircle.exists_eq_comp_prodMap_id_coe`: a map on `Y × 𝕜`, `p`-periodic in the second
+  variable, factors through `Y × AddCircle p`.
 * `AddCircle.exists_mem_Ioc_add_coe_eq`: every point is `x + t` for some `t ∈ (0, p]`.
 * `Function.Periodic.liftContinuousMap`: a continuous `p`-periodic function on `𝕜`, as a
   continuous map on `AddCircle p`.
@@ -188,6 +190,14 @@ theorem liftCurry_apply_coe [TopologicalSpace 𝕜] [SeparatelyContinuousAdd �
     (hper : ∀ y x, g (y, x + p) = g (y, x)) (y : Y) (x : 𝕜) :
     liftCurry g hg hper y (x : AddCircle p) = g (y, x) :=
   liftProd_coe (fun x y ↦ g (y, x)) (hg.comp continuous_swap) hper x y
+
+/-- A map on `Y × 𝕜` which is `p`-periodic in the second variable factors through the quotient map
+`Y × 𝕜 → Y × AddCircle p`. -/
+theorem exists_eq_comp_prodMap_id_coe {Z : Type*} {g : Y × 𝕜 → Z}
+    (hper : ∀ y x, g (y, x + p) = g (y, x)) :
+    ∃ f : Y × AddCircle p → Z, g = fun z ↦ f (z.1, z.2) :=
+  ⟨fun z ↦ Function.Periodic.lift (f := fun x ↦ g (z.1, x)) (hper z.1) z.2,
+    funext fun z ↦ (Function.Periodic.lift_coe (f := fun x ↦ g (z.1, x)) (hper z.1) z.2).symm⟩
 
 /-- Every point `y` of the circle is reached from `x` by adding some `t` in `(0, p]`, that is, by
 moving in the positive direction for at most one full turn. The case `x = 0` is

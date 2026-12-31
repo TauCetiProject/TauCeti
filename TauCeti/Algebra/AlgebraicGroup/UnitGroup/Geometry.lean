@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
+public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Group
 public import TauCeti.RingTheory.KrullDimension.FiniteType
@@ -19,8 +20,10 @@ the relative dimension. Over an irreducible base the open is also irreducible, e
 when the base is nonreduced. Over a field its Krull dimension equals the dimension of
 the algebra. The principal-open presentation commutes with arbitrary scalar extension.
 Irreducibility depends on the new base, and the absolute dimension formula applies
-over fields. Smoothness and irreducibility are also stated for the representing Hopf algebra
-`TauCeti.UnitGroup.coordinateHopfAlgebra`, which does not involve a basis.
+over fields. The last section states the consequences for the representing Hopf algebra
+`TauCeti.UnitGroup.coordinateHopfAlgebra`, which does not involve a basis: it is smooth, it is
+irreducible over an irreducible base, and over a field it is geometrically connected and its
+dimension is that of the algebra.
 -/
 
 public section
@@ -98,6 +101,26 @@ theorem irreducibleSpace_coordinateHopfAlgebra_baseChange_iff (S : Type*) [CommR
   (PrimeSpectrum.homeomorphOfRingEquiv (Algebra.TensorProduct.congr (.refl (R := S) (A₁ := S))
     (coordinateHopfAlgebraAlgEquiv b)).toRingEquiv).irreducibleSpace_iff.trans
       (irreducibleSpace_baseChange_iff b S)
+
+variable (K B : Type u) [Field K] [Ring B] [Algebra K B] [Module.Finite K B]
+
+/-- The affine group of units of a finite-dimensional algebra over a field is geometrically
+connected. -/
+theorem geometricallyConnected_coordinateHopfAlgebra :
+    geometricallyConnectedCommHopfAlgProperty K (coordinateHopfAlgebra K B) := by
+  rw [geometricallyConnectedCommHopfAlgProperty_iff]
+  intro F _ _
+  have := (irreducibleSpace_coordinateHopfAlgebra_baseChange_iff K B F).2 inferInstance
+  exact (PrimeSpectrum.homeomorphOfRingEquiv
+    (Algebra.TensorProduct.comm K _ F).toRingEquiv).connectedSpace_iff.2 inferInstance
+
+/-- The affine group of units of a finite-dimensional algebra over a field has the dimension of the
+algebra. -/
+theorem ringKrullDim_coordinateHopfAlgebra :
+    ringKrullDim (coordinateHopfAlgebra K B) = Module.finrank K B :=
+  (ringKrullDim_eq_of_ringEquiv
+    (coordinateHopfAlgebraAlgEquiv (Module.Free.chooseBasis K B)).toRingEquiv).trans
+      (ringKrullDim_eq _)
 
 end Hopf
 

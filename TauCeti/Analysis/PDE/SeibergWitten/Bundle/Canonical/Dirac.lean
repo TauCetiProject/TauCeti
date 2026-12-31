@@ -85,21 +85,19 @@ Clifford multiplication by the vector frame
 structure
 (`TauCeti.OrthonormalFrameBundle.vectorFrame_canonicalSpinCStructureInl_apply_apply`), and the
 positive model half-spinor of `u₀`
-(`TauCeti.OrthonormalFrameBundle.halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors`).
+(`TauCeti.SpinCStructure.halfSpinorFrame_mem_positiveHalfSpinors`).
 
 ## Smoothness assumptions
 
 Every theorem of this file has two hypotheses on the canonical `Spinᶜ` structure itself: its
 principal `Spinᶜ(4)`-bundle is smooth (`TauCeti.ContMDiffFiberBundle`, an instance argument), and so
-is the map from this bundle to the orthonormal frame bundle (`hs`). They are not hypotheses in
-Taubes's 1994 paper, where the metric and the symplectic form determine the `Spinᶜ` structure and
-nothing further is assumed of it. They are assumed here because the library does not yet prove them
-for `TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure`, even for a smooth `J`. The atlas of
-its principal bundle comes from the atlas of the unitary frame bundle
-(`TauCeti.OrthonormalFrameBundle.unitaryFrameLift`), whose trivializations are picked by
-`Exists.choose` among the continuous equivariant ones (`TauCeti.IsLocallyTrivialReduction.atlas`),
-so its coordinate changes are only known to be continuous. In this file `J` is only assumed
-continuous too, and a proof of the two hypotheses would also need `J` to be smooth.
+is the map from this bundle to the orthonormal frame bundle (`hs`). They are needed because `J` is
+only assumed continuous here. When `J` is smooth, both are theorems:
+`TauCeti.OrthonormalFrameBundle.contMDiffFiberBundle_canonicalSpinCStructure` and
+`TauCeti.OrthonormalFrameBundle.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure`, and
+`TauCeti.SmoothAlmostComplexStructure.contMDiffFiberBundle_canonicalSpinCStructure` and
+`TauCeti.SmoothAlmostComplexStructure.`
+`contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure` for a smooth almost complex structure.
 
 ## References
 
@@ -205,7 +203,7 @@ the model complex structure `JV`, whose positive half-spinors have complex dimen
 unitary model frame `e` positively oriented for `o` when read in `V` through `b`.
 
 The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+which holds when `J` is smooth; see the module docstring. -/
 theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)
@@ -265,8 +263,7 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
-    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
-      hρ hJV hu p)
+    (hu₀ := SpinCStructure.halfSpinorFrame_mem_positiveHalfSpinors _ p' _)
 
 include hJV hu in
 /-- **Taubes's identity `D⁺_{A₀} u₀ = 0`.** Under the hypotheses of
@@ -277,7 +274,7 @@ Dirac operator `D⁺_{A'}` (`TauCeti.SpinCStructure.halfSpinorDiracOperator`) va
 `x`.
 
 The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+which holds when `J` is smooth; see the module docstring. -/
 theorem halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)
@@ -313,7 +310,7 @@ phase form of `u₀` vanish at `x`. When `θ` is the phase form at every point, 
 Taubes's canonical connection `A₀`.
 
 The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+which holds when `J` is smooth; see the module docstring. -/
 theorem phaseForm_covariantDerivative_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_zero
     (hu₁ : ‖u‖ = 1)
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
@@ -365,7 +362,7 @@ translate is Taubes's canonical connection `A₀`, and `D⁺_{A₀} u₀ = 0` wh
 and `dω = 0`.
 
 The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+which holds when `J` is smooth; see the module docstring. -/
 theorem halfSpinorDiracOperator_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o)
@@ -403,7 +400,7 @@ then at `x` the `Spinᶜ` connection on `W⁺` of `A' + 2 i a`, for a real one-f
 connection `∇'` adapted to `u₀` twisted by `i a`: `∇^{A' + 2 i a}_w σ = ∇'_w σ + a(w) i σ`.
 
 The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+which holds when `J` is smooth; see the module docstring. -/
 theorem covariantDerivative_add_mpullback_proj_mapCoeff_two_smul_apply_eq_unitSectionConnection_add
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
     {x : B}
@@ -453,7 +450,7 @@ Write a positive spinor as `α u₀ + β`, with `α = f + i g`. If it solves the
 is the norm form of Taubes's identity `√2 ∂bar_a α = -D⁺_A β`.
 
 The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+which holds when `J` is smooth; see the module docstring. -/
 theorem two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_add_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)
@@ -520,8 +517,7 @@ theorem two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_
     (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
-    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
-      hρ hJV hu p)
+    (hu₀ := SpinCStructure.halfSpinorFrame_mem_positiveHalfSpinors _ p' _)
     (hD₀ := diracOperator_unitSectionConnection_canonicalSpinor_eq_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ
       b ρ hρ hJV hu hs A' cov hW he hu₁ hcov hA' htor hJT hφ hφJ hdφ)
     (b := RoughForm.evalL a.val x)
@@ -546,7 +542,7 @@ This is the pointwise Dirac bound `|∂bar_a α| ≤ c (|∇_A β| + |β|)`, wit
 large-parameter analysis.
 
 The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+which holds when `J` is smooth; see the module docstring. -/
 theorem norm_le_sqrt_sum_norm_sq_of_halfSpinorDiracOperator_add_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)

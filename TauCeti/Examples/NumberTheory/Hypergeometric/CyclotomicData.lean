@@ -36,17 +36,20 @@ def legendre : CyclotomicData where
   disjoint := Multiset.disjoint_left.2 (by simp)
   totient_sum_eq := by simp
 
-example : legendre.degree = 2 := by
+theorem degree_legendre : legendre.degree = 2 := by
   simp [← CyclotomicData.sum_map_totient_A, legendre]
 
-example : legendre.phiA ℤ = (X + 1) ^ 2 := by
+theorem phiA_legendre : legendre.phiA ℤ = (X + 1) ^ 2 := by
   simp [CyclotomicData.phiA_def, legendre, cyclotomic_two, sq]
 
 example : legendre.phiB ℤ = (X - 1) ^ 2 := by
   simp [CyclotomicData.phiB_def, legendre, sq]
 
-example : legendre.multOneA = 0 ∧ legendre.multOneB = 2 := by
-  simp [← CyclotomicData.count_one_A, ← CyclotomicData.count_one_B, legendre]
+theorem multOneA_legendre : legendre.multOneA = 0 := by
+  simp [← CyclotomicData.count_one_A, legendre]
+
+theorem multOneB_legendre : legendre.multOneB = 2 := by
+  simp [← CyclotomicData.count_one_B, legendre]
 
 example : (legendre.phiA ℤ).coeff 0 = 1 ∧ (legendre.phiB ℤ).coeff 0 = 1 := by
   simp [← CyclotomicData.count_one_A, ← CyclotomicData.count_one_B, legendre]

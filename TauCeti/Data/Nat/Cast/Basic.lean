@@ -32,6 +32,7 @@ after casting to a ring, including when `c = 0`. In a semiring without zero divi
 * `TauCeti.add_natCast_ne_neg_natCast`: an element off `−ℕ` stays off `−ℕ` after adding a
   natural number.
 * `TauCeti.natCast_ne_neg_natCast`: in characteristic zero, a nonzero natural number is off `−ℕ`.
+* `NeZero.natCast_one`: the instance that the numeral `1` does not vanish if `1 ≠ 0`.
 * `TauCeti.infinite_setOf_natCast_ne_zero`: if `1 ≠ 0`, infinitely many natural numbers have a
   nonzero cast; `TauCeti.infinite_setOf_pos_natCast_ne_zero` is the version for positive ones.
 -/
@@ -84,6 +85,10 @@ theorem cast_pow_sub_one_ne_zero {R : Type*} [Ring R] [CharZero R] {q d : ℕ}
     exact Nat.cast_injective.ne (Nat.one_lt_pow hd hq).ne'
 
 end Nat
+
+/-- If `1 ≠ 0`, the cast of the natural number `1` is not zero. -/
+instance NeZero.natCast_one {R : Type*} [AddMonoidWithOne R] [NeZero (1 : R)] :
+    NeZero ((1 : ℕ) : R) := ⟨by simp⟩
 
 namespace TauCeti
 

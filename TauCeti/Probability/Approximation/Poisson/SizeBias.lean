@@ -16,9 +16,10 @@ import TauCeti.Probability.Distributions.Poisson.Stein.Basic
 
 A random variable `Wˢ` is a *size-bias coupling* of a count `W` with mean `λ` when
 `E[W f(W)] = λ E[f(Wˢ)]` for every bounded `f : ℕ → ℝ`. When `λ > 0` this says exactly that the
-law of `Wˢ` is the size-biased law of `W`, and the Poisson law is the law whose size-biased law is
-that of `W + 1`. This file proves that the law of `W` is close to
-the Poisson law `Po(λ)` when a size-bias coupling can be built close to `W + 1`:
+law of `Wˢ` is the size-biased law of `W`
+(`TauCeti.Probability.hasLaw_weighted_natCast_iff_forall_bounded`), and the Poisson law is the law
+whose size-biased law is that of `W + 1`. This file proves that the law of `W` is close to the
+Poisson law `Po(λ)` when a size-bias coupling can be built close to `W + 1`:
 
   `tvDist (law of W) Po(λ) ≤ 2 (1 - e^(-λ)) E|W + 1 - Wˢ|`.
 
