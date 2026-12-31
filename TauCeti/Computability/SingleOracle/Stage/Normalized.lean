@@ -584,16 +584,6 @@ private theorem normHistUse_eq_foldr (σ : ℕ → ℕ → Option ℕ) (s : ℕ)
     rw [normRowMax_def, ← Nat.bot_eq_zero, List.foldr_sup_map_eq_sup_toFinset,
       List.toFinset_range]
 
-private theorem normStage_eq_ite_all (σ : ℕ → ℕ → Option ℕ) (s : ℕ) (c : Code) (x : ℕ) :
-    normStage σ s c x =
-      if x < s / 2 ∧
-          (List.range (x + 1)).all (fun y => (evalStage (σ s) (s / 2) c y).isSome) = true then
-        (evalStage (σ s) (s / 2) c x).map Halt.output
-      else none := by
-  rw [normStage_def]
-  congr 1
-  simp [List.all_eq_true]
-
 private theorem primrec_evalStage_half_arg {α : Type*} [Primcodable α] :
     Primrec fun q : (α × ℕ × Code) × ℕ =>
       ((q.1.1, q.1.2.1), (q.1.2.1 / 2, q.1.2.2, q.2)) :=
@@ -656,19 +646,19 @@ theorem primrec_normStage {α : Type*} [Primcodable α] {σ : α → ℕ → ℕ
   have hlt : PrimrecPred fun p : α × ℕ × Code × ℕ => p.2.2.2 < p.2.1 / 2 :=
     Primrec.nat_lt.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))
       (Primrec.nat_div.comp (Primrec.fst.comp Primrec.snd) (Primrec.const 2))
-  have hall : PrimrecPred fun p : α × ℕ × Code × ℕ =>
-      (List.range (p.2.2.2 + 1)).all (fun y =>
-        (evalStage (σ p.1 p.2.1) (p.2.1 / 2) p.2.2.1 y).isSome) = true :=
-    Primrec.eq.comp
-      (Primrec.list_all
-        (Primrec.list_range.comp (Primrec.succ.comp (Primrec.snd.comp (Primrec.snd.comp
-          Primrec.snd))))
-        (Primrec.option_isSome.comp heval).to₂)
+  have hR : PrimrecRel fun (y : ℕ) (p : α × ℕ × Code × ℕ) =>
+      ((evalStage (σ p.1 p.2.1) (p.2.1 / 2) p.2.2.1 y).isSome : Prop) :=
+    Primrec.eq.comp (Primrec.option_isSome.comp (heval.comp Primrec.snd Primrec.fst))
       (Primrec.const true)
+  have hall : PrimrecPred fun p : α × ℕ × Code × ℕ =>
+      ∀ y ≤ p.2.2.2, (evalStage (σ p.1 p.2.1) (p.2.1 / 2) p.2.2.1 y).isSome :=
+    (hR.forall_mem_list.comp
+      (Primrec.list_range.comp (Primrec.succ.comp (Primrec.snd.comp (Primrec.snd.comp
+        Primrec.snd)))) Primrec.id).of_eq fun _ => by simp
   exact (Primrec.ite (hlt.and hall)
     (Primrec.option_map (heval.comp Primrec.id (Primrec.snd.comp (Primrec.snd.comp Primrec.snd)))
       (Halt.primrec_output.comp Primrec.snd).to₂)
-    (Primrec.const none)).of_eq fun p => (normStage_eq_ite_all _ _ _ _).symm
+    (Primrec.const none)).of_eq fun _ => (normStage_def _ _ _ _).symm
 
 private theorem computableIn_evalStage_half {α : Type*} [Primcodable α] {G : Set (ℕ →. ℕ)}
     {σ : α → ℕ → ℕ → Option ℕ} (hσ : ComputableIn₂ G fun (p : α × ℕ) z => σ p.1 p.2 z) :
@@ -750,9 +740,9 @@ private theorem evaln_unhalvedArg (σ : ℕ → Option ℕ) {k y b : ℕ}
   | succ k =>
     have hyk : y ≤ k := Nat.lt_succ_iff.1 hy
     have hlr := evaln_pair_left_right (σ := σ) hy
-    have ho0 : evaln σ (k + 1) (comp oracle zero) y = some ⟨b, 1⟩ :=
-      evaln_succ_comp_eq_some.2 ⟨hyk, _, _, evaln_succ_zero_eq_some.2 ⟨hyk, rfl⟩,
-        evaln_succ_oracle_eq_some.2 ⟨Nat.zero_le k, b, h0, rfl⟩, rfl⟩
+    have ho0 : evaln σ (k + 1) (comp oracle zero) y = some ⟨b, 1⟩ := by
+      rw [evaln_comp_zero hy]
+      exact evaln_succ_oracle_eq_some.2 ⟨Nat.zero_le k, b, h0, rfl⟩
     exact evaln_succ_pair_eq_some.2 ⟨hyk, _, _, hlr, ho0, rfl⟩
 
 private theorem evaln_unhalvedCheckCode_empty {k y : ℕ} (hpair : Nat.pair y 0 < k) :
@@ -763,7 +753,7 @@ private theorem evaln_unhalvedCheckCode_empty {k y : ℕ} (hpair : Nat.pair y 0 
   | succ k =>
     exact evaln_succ_comp_eq_some.2 ⟨Nat.lt_succ_iff.1 hk, _, _,
       evaln_unhalvedArg (b := 0) (setAnswers ∅) hk (by simp),
-      evaln_prec_zero_at_zero hpair, rfl⟩
+      (evaln_prec_zero hpair).trans (evaln_succ_zero_eq_some.2 ⟨Nat.lt_succ_iff.1 hk, rfl⟩), rfl⟩
 
 private theorem evaln_unhalvedCheckCode_singleton {x : ℕ} (hx : 3 ≤ x) :
     let s := Nat.pair x x
@@ -774,8 +764,12 @@ private theorem evaln_unhalvedCheckCode_singleton {x : ℕ} (hx : 3 ≤ x) :
   have hs0 : Nat.pair x 0 < s := Nat.pair_lt_pair_right x (by omega)
   have hpair00 : Nat.pair 0 0 = 0 := rfl
   have hbase : evaln (setAnswers ({0} : Set ℕ)) s
-      (prec zero (comp zero (comp oracle (pair left left)))) (Nat.pair x 0) = some ⟨0, 0⟩ :=
-    evaln_prec_zero_at_zero hs0
+      (prec zero (comp zero (comp oracle (pair left left)))) (Nat.pair x 0) = some ⟨0, 0⟩ := by
+    rw [evaln_prec_zero hs0]
+    obtain ⟨s', hs'⟩ : ∃ s', s = s' + 1 := ⟨s - 1, by omega⟩
+    rw [hs']
+    have hxl : x ≤ Nat.pair x 0 := Nat.left_le_pair x 0
+    exact evaln_succ_zero_eq_some.2 ⟨by omega, rfl⟩
   have hpxx : evaln (setAnswers {0}) (s + 1) (pair left left) (Nat.pair x (Nat.pair 0 0)) =
       some ⟨s, 0⟩ :=
     evaln_succ_pair_eq_some.2 ⟨by rw [hpair00]; exact hs0.le, _, _,
@@ -877,17 +871,20 @@ private theorem exists_evaln_monoCheckCode :
   have hstep : evaln (setAnswers ∅) (m + 5) (comp oracle (comp succ zero))
       (Nat.pair 0 (Nat.pair 0 0)) = some ⟨0, 2⟩ :=
     evaln_succ_comp_eq_some.2 ⟨by simp only [h00]; omega, _, _,
-      evaln_comp_succ_zero (by simp only [h00]; omega),
+      (evaln_comp_zero (by simp only [h00]; omega)).trans
+        (evaln_succ_succ_eq_some.2 ⟨Nat.zero_le _, rfl⟩),
       evaln_succ_oracle_eq_some.2 ⟨by dsimp only; omega, 0, by simp, rfl⟩, rfl⟩
   have hbase : evaln (setAnswers ∅) (m + 4) (prec zero (comp oracle (comp succ zero)))
       (Nat.pair 0 0) = some ⟨0, 0⟩ :=
-    evaln_prec_zero_at_zero (by simp only [h00]; omega)
+    (evaln_prec_zero (by simp only [h00]; omega)).trans
+      (evaln_succ_zero_eq_some.2 ⟨Nat.zero_le _, rfl⟩)
   have hprec0 : evaln (setAnswers ∅) (m + 5) (prec zero (comp oracle (comp succ zero)))
       (Nat.pair 0 1) = some ⟨0, 2⟩ :=
     evaln_succ_prec_succ_eq_some.2 ⟨by simp only [h01]; omega, _, _, hbase, hstep, rfl⟩
   have hprec1 : evaln (setAnswers ∅) (m + 5) (prec zero (comp oracle (comp succ zero)))
       (Nat.pair 0 0) = some ⟨0, 0⟩ :=
-    evaln_prec_zero_at_zero (by simp only [h00]; omega)
+    (evaln_prec_zero (by simp only [h00]; omega)).trans
+      (evaln_succ_zero_eq_some.2 ⟨Nat.zero_le _, rfl⟩)
   exact ⟨evaln_succ_comp_eq_some.2 ⟨by omega, _, _, hr0, hprec0, rfl⟩,
     evaln_succ_comp_eq_some.2 ⟨by omega, _, _, hr1, hprec1, rfl⟩⟩
 
