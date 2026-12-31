@@ -21,8 +21,9 @@ open FirstOrder FirstOrder.Language FirstOrder.Language.Structure Set SimpleGrap
 
 namespace TauCeti.StrongAmalgamationExamples
 
-/-- The embedding of the root into an edge. -/
-private def graphRoot :
+/-- The embedding of the one-vertex edgeless graph into the edge on `Fin 2`, sending the root
+vertex to `0`. -/
+def graphRoot :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
     letI := (⊤ : SimpleGraph (Fin 2)).structure
     Fin 1 ↪[Language.graph] Fin 2 := by
@@ -62,7 +63,8 @@ private theorem graphRoot_range :
 
 -- Two edges sharing a root amalgamate freely in three vertices. Their images meet exactly in
 -- the root, and the two new vertices are not adjacent.
-example :
+/-- Two edges sharing a root amalgamate freely in three vertices. -/
+theorem graph_check :
     letI := (⊥ : SimpleGraph (Fin 1)).structure
     letI := (⊤ : SimpleGraph (Fin 2)).structure
     letI := (Language.graph.freeAmalgamGraph graphRoot graphRoot).structure
@@ -113,8 +115,9 @@ example :
 
 attribute [local instance] orderStructure
 
-/-- The embedding of the root into a two-element chain. -/
-private def orderRoot : Fin 1 ↪[Language.order] Fin 2 :=
+/-- The embedding of the one-element linear order into the chain on `Fin 2`, sending the root
+point to `0`. -/
+def orderRoot : Fin 1 ↪[Language.order] Fin 2 :=
   StrongHomClass.toEmbedding
     (⟨⟨fun _ => 0, fun _ _ _ => Subsingleton.elim _ _⟩, fun {x y} => by
       simp [Subsingleton.elim x y]⟩ : Fin 1 ↪o Fin 2)
@@ -126,7 +129,8 @@ private theorem orderRoot_apply (x : Fin 1) : orderRoot x = 0 := by
 
 -- The extensions `a < b` and `a < c` of the root `a` amalgamate as `a < b < c`, with
 -- distinct `b` and `c`.
-example :
+/-- Two chains extending a single root amalgamate into a three-element chain. -/
+theorem linearOrder_check :
     let b : linearOrderAmalgamCarrier (B := Fin 2) orderRoot := .inl 1
     let c : linearOrderAmalgamCarrier (B := Fin 2) orderRoot :=
       linearOrderAmalgamInr orderRoot orderRoot 1
@@ -142,8 +146,6 @@ example :
   have hpred : linearOrderAmalgamPred orderRoot orderRoot (.inl 1) =
       linearOrderAmalgamPred orderRoot orderRoot (.inr ⟨1, h1⟩) := by
     rw [linearOrderAmalgamPred_inl, linearOrderAmalgamPred_inr]
-    ext x
-    simp only [mem_ofPred_eq, orderRoot_apply]
   refine ⟨?_, ?_, ?_, ?_⟩
   · exact (linearOrderAmalgamLE_inl_inl orderRoot orderRoot 0 1).2 (by decide)
   · rw [hc]
