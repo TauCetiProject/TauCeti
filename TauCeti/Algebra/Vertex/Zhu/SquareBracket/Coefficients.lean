@@ -5,7 +5,7 @@ Authors: Fedor K. Popov, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.LogUnit
+public import TauCeti.RingTheory.PowerSeries.Log.Unit
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.Complex.Basic
 import Mathlib.Data.Int.Interval

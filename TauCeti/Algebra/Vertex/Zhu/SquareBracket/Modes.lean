@@ -5,7 +5,7 @@ Authors: Fedor K. Popov, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Vertex.Zhu.SquareBracketCoefficients
+public import TauCeti.Algebra.Vertex.Zhu.SquareBracket.Coefficients
 public import TauCeti.Algebra.Vertex.Conformal.SelfProduct
 
 /-!
