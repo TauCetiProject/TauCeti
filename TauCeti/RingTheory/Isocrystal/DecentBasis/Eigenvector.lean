@@ -19,7 +19,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
+import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 /-!

@@ -274,6 +274,11 @@ theorem inv_sq_div_one_sub_inv_cube_eq_neg_sub (x : K) :
   rw [inv_sq_div_one_sub_inv_cube, neg_div, ← div_one_sub_sq_add_sq_div_one_sub_cube]
   abel
 
+/-- Factor the inverse of `1 + z * u` by pulling out the nonzero scalar `z`. -/
+theorem inv_one_add_mul_eq {F : Type*} [Semifield F] {z : F} (hz : z ≠ 0) (u : F) :
+    (1 + z * u)⁻¹ = z⁻¹ * (z⁻¹ + u)⁻¹ := by
+  rw [← mul_inv, mul_add, mul_inv_cancel₀ hz]
+
 end TauCeti
 
 end

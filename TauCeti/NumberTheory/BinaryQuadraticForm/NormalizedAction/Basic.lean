@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.BinaryQuadraticForm.Content
 public import TauCeti.NumberTheory.BinaryQuadraticForm.QuadraticMap
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
@@ -16,9 +18,13 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 invertible matrix and divides by its determinant. It uses `QuadraticMap.toBinaryQuadraticForm`
 to read the coefficients of the resulting quadratic map in the standard basis.
 The changes compose in matrix multiplication order and preserve the discriminant over any
-commutative ring, without a hypothesis on `2`. For a subgroup `Γ` of `SL(2, R)`,
+commutative ring, without a hypothesis on `2`. Scalar matrices act trivially
+(`TauCeti.BinaryQuadraticForm.normalizedAction_scalar`), so `M` and `u M` give the same change of
+variables for every unit `u`, and over `ℤ` the changes preserve the content and hence
+`p`-primitivity. For a subgroup `Γ` of `SL(2, R)`,
 `TauCeti.BinaryQuadraticForm.normalizedOrbitRel Γ` is equivalence of forms under the normalized
-action of `Γ`, the equivalence by which coefficient functions on binary forms are made covariant.
+action of `Γ`, the equivalence by which coefficient functions on binary forms are made
+covariant.
 
 ## References
 
@@ -163,6 +169,69 @@ theorem map_intCast_normalizedAction_coe_specialLinearGroup {S : Type*} [CommRin
       (P.map (Int.castRingHom S)).normalizedAction (SpecialLinearGroup.mapGL S δ) := by
   rw [← algebraMap_int_eq, map_normalizedAction_coe_specialLinearGroup]
 
+/-- The zero form is fixed by every normalized change of variables. -/
+@[simp] theorem zero_normalizedAction (M : GL (Fin 2) R) :
+    (0 : BinaryQuadraticForm R).normalizedAction M = 0 := by
+  ext <;> simp
+
+/-- Changing variables by `M` and then by `M⁻¹` gives back the form. -/
+@[simp] theorem normalizedAction_normalizedAction_inv (Q : BinaryQuadraticForm R)
+    (M : GL (Fin 2) R) : (Q.normalizedAction M).normalizedAction M⁻¹ = Q := by
+  rw [← normalizedAction_mul, inv_mul_cancel, normalizedAction_one]
+
+/-- Changing variables by `M⁻¹` and then by `M` gives back the form. -/
+@[simp] theorem normalizedAction_inv_normalizedAction (Q : BinaryQuadraticForm R)
+    (M : GL (Fin 2) R) : (Q.normalizedAction M⁻¹).normalizedAction M = Q := by
+  rw [← normalizedAction_mul, mul_inv_cancel, normalizedAction_one]
+
+/-- A normalized change of variables only vanishes on the zero form. -/
+@[simp] theorem normalizedAction_eq_zero_iff {Q : BinaryQuadraticForm R} {M : GL (Fin 2) R} :
+    Q.normalizedAction M = 0 ↔ Q = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ zero_normalizedAction M⟩
+  rw [← Q.normalizedAction_normalizedAction_inv M, h, zero_normalizedAction]
+
+/-- **Scalar matrices act trivially.** The normalized change of variables by `u I₂` is the
+identity: the pullback along `u I₂` multiplies the form by `u²`, which the determinant `u²`
+divides out. -/
+@[simp] theorem normalizedAction_scalar (Q : BinaryQuadraticForm R) (u : Rˣ) :
+    Q.normalizedAction (GeneralLinearGroup.scalar (Fin 2) u) = Q := by
+  have hu : (↑u⁻¹ : R) ^ 2 * ↑u ^ 2 = 1 := by rw [← mul_pow, Units.inv_mul, one_pow]
+  ext <;> simp [GeneralLinearGroup.coe_scalar]
+  · linear_combination Q.a * hu
+  · linear_combination Q.b * hu
+  · linear_combination Q.c * hu
+
+/-- Rescaling the matrix by a unit does not change the normalized change of variables. -/
+@[simp] theorem normalizedAction_scalar_mul (Q : BinaryQuadraticForm R) (u : Rˣ)
+    (M : GL (Fin 2) R) :
+    Q.normalizedAction (GeneralLinearGroup.scalar (Fin 2) u * M) = Q.normalizedAction M := by
+  rw [normalizedAction_mul, normalizedAction_scalar]
+
+/-- A conjugate `x (u I₂) x⁻¹` of a scalar matrix acts trivially, being the scalar matrix
+itself. -/
+@[simp] theorem normalizedAction_mul_scalar_mul_inv (Q : BinaryQuadraticForm R) (x : GL (Fin 2) R)
+    (u : Rˣ) : Q.normalizedAction (x * GeneralLinearGroup.scalar (Fin 2) u * x⁻¹) = Q := by
+  rw [← GeneralLinearGroup.scalar_commute, mul_inv_cancel_right, normalizedAction_scalar]
+
+/-- **The content is invariant under integral changes of variables.** For `M ∈ GL(2, ℤ)`, the
+form `M · Q` has the content of `Q`: a natural number `n` divides either content exactly when the
+reduction modulo `n` of the form vanishes, and `M` acts invertibly modulo `n`. -/
+@[simp] theorem content_normalizedAction (Q : BinaryQuadraticForm ℤ) (M : GL (Fin 2) ℤ) :
+    (Q.normalizedAction M).content = Q.content := by
+  have h (n : ℕ) : n ∣ (Q.normalizedAction M).content ↔ n ∣ Q.content := by
+    rw [← map_eq_zero_iff_dvd_content, ← map_eq_zero_iff_dvd_content, map_normalizedAction,
+      normalizedAction_eq_zero_iff]
+  exact Nat.dvd_antisymm ((h _).mp dvd_rfl) ((h _).mpr dvd_rfl)
+
+-- This is not a `@[simp]` lemma: simp proves it from `isPPrimitive_iff_not_dvd_content` and
+-- `content_normalizedAction`.
+/-- **`p`-primitivity is invariant under integral changes of variables.** For `M ∈ GL(2, ℤ)`, the
+form `M · Q` is `p`-primitive exactly when `Q` is. -/
+theorem isPPrimitive_normalizedAction_iff {Q : BinaryQuadraticForm ℤ} {p : ℕ}
+    {M : GL (Fin 2) ℤ} : (Q.normalizedAction M).IsPPrimitive p ↔ Q.IsPPrimitive p := by
+  rw [isPPrimitive_iff_map_ne_zero, isPPrimitive_iff_map_ne_zero, map_normalizedAction,
+    Ne, normalizedAction_eq_zero_iff]
+
 section OrbitRel
 
 /-- **Equivalence of forms under a subgroup `Γ` of `SL(2, R)`.** The form `P` is related to `P'`
@@ -191,6 +260,29 @@ theorem normalizedOrbitRel_iff :
 theorem normalizedOrbitRel_normalizedAction {γ : SL(2, R)} (hγ : γ ∈ Γ) :
     normalizedOrbitRel Γ P (P.normalizedAction (γ : GL (Fin 2) R)) :=
   ⟨γ, hγ, rfl⟩
+
+open scoped Pointwise in
+/-- **Changing variables transports equivalence to the conjugate subgroup.** For `σ ∈ SL(2, R)`,
+the forms `σ · X` and `σ · Y` are `Γ`-equivalent exactly when `X` and `Y` are
+`σ⁻¹ Γ σ`-equivalent: `γ σ · X = σ · Y` means `(σ⁻¹ γ σ) · X = Y`. -/
+theorem normalizedOrbitRel_normalizedAction_normalizedAction_iff {σ : SL(2, R)}
+    {X Y : BinaryQuadraticForm R} :
+    normalizedOrbitRel Γ (X.normalizedAction (σ : GL (Fin 2) R))
+        (Y.normalizedAction (σ : GL (Fin 2) R)) ↔
+      normalizedOrbitRel (ConjAct.toConjAct σ⁻¹ • Γ) X Y := by
+  have hconj (γ : SL(2, R)) : X.normalizedAction ((σ⁻¹ * γ * σ : SL(2, R)) : GL (Fin 2) R) =
+      ((X.normalizedAction σ).normalizedAction γ).normalizedAction (σ : GL (Fin 2) R)⁻¹ := by
+    rw [map_mul, map_mul, map_inv, normalizedAction_mul, normalizedAction_mul]
+  rw [normalizedOrbitRel_iff, normalizedOrbitRel_iff]
+  constructor
+  · rintro ⟨γ, hγ, h⟩
+    refine ⟨σ⁻¹ * γ * σ, Subgroup.mem_conjAct_smul_iff.mpr (by simpa [mul_assoc] using hγ), ?_⟩
+    rw [hconj, h, normalizedAction_normalizedAction_inv]
+  · rintro ⟨η, hη, rfl⟩
+    refine ⟨σ * η * σ⁻¹, by simpa using Subgroup.mem_conjAct_smul_iff.mp hη, ?_⟩
+    rw [← normalizedAction_mul, ← normalizedAction_mul, ← map_mul, ← map_mul]
+    congr 2
+    group
 
 /-- `Γ`-equivalent forms have the same discriminant. -/
 theorem discrim_eq_of_normalizedOrbitRel (h : normalizedOrbitRel Γ P P') :

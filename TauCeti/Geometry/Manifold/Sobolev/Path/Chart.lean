@@ -36,6 +36,8 @@ only needs `E` to be complete; the charts use that `E` is finite-dimensional (`P
   `TauCeti.IsPathTube.sobolevChart_symm_apply`: the chart and its inverse, pointwise.
 * `TauCeti.IsPathTube.mk_toZeroAtInfty_sobolevChart_mem_trans_symm_source`: a path in the domains of
   two charts has its graph in the domain of the change of coordinates between the tubes.
+* `TauCeti.IsPathTube.snd_apply_sobolevChart`: the tube sends the chart value of a path back to the
+  path.
 * `TauCeti.IsPathTube.eqOn_sobolevChart_symm_trans`: a change of charts is a superposition operator.
 * `TauCeti.IsPathTube.contDiffOn_sobolevChart_symm_trans`: the changes of charts are smooth, on the
   open sets of `TauCeti.IsPathTube.isOpen_sobolevChart_symm_trans_source`.
@@ -216,14 +218,19 @@ theorem sobolevChart_symm_apply (h : IsPathTube J x y Θ) {ξ : SobolevPath p E}
     (h.sobolevChart hp).symm ξ s = (Θ (s, toZeroAtInfty hp ξ s)).2 := by
   rw [h.sobolevChart_symm_eq (h.mem_sobolevChart_target.1 hξ), ofSobolevPath_apply]
 
+/-- The tube sends the Sobolev path which is the chart value of `β` back to `β`. -/
+theorem snd_apply_sobolevChart (h : IsPathTube J x y Θ) {β : SobolevPathSpace J hp x y}
+    (hβ : β ∈ (h.sobolevChart hp).source) (s : ℝ) :
+    (Θ (s, toZeroAtInfty hp (h.sobolevChart hp β) s)).2 = β s := by
+  rw [← h.sobolevChart_symm_apply ((h.sobolevChart hp).map_source hβ),
+    (h.sobolevChart hp).left_inv hβ]
+
 /-- The chart of a tube reads a path in the tube, pointwise. -/
 theorem toZeroAtInfty_sobolevChart_apply (h : IsPathTube J x y Θ) {β : SobolevPathSpace J hp x y}
     (hβ : β ∈ (h.sobolevChart hp).source) (s : ℝ) :
     toZeroAtInfty hp (h.sobolevChart hp β) s = (Θ.symm (s, β s)).2 := by
   have hξ := (h.sobolevChart hp).map_source hβ
-  have hs := h.sobolevChart_symm_apply hξ s
-  rw [(h.sobolevChart hp).left_inv hβ] at hs
-  rw [hs, ← h.apply_mk (hξ s), Θ.left_inv (hξ s)]
+  rw [← h.snd_apply_sobolevChart hβ s, ← h.apply_mk (hξ s), Θ.left_inv (hξ s)]
 
 /-- The core of a tube is the origin of its chart. -/
 @[simp]

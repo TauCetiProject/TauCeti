@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 public import TauCeti.NumberTheory.QuadraticOrder.PrimeIdeal
 public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.Algebra.QuadraticDiscriminant.UniqueFactorization
 import TauCeti.Algebra.Squarefree
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Operations
@@ -37,7 +38,7 @@ primes are explicit: `(p) = (p, √d) ^ 2` for every prime `p ∣ d`, and
 `(2) = (2, √d - 1) ^ 2` for `d ≡ 3 (mod 4)`. The factorization needs no case distinction at `2`,
 because Dedekind's criterion holds at every `p` in the maximal order. By
 contrast, in the order `ℤ[√d]` of conductor `2` with `d ≡ 1 (mod 4)` the criterion fails at `2`:
-`(2, √d - 1)² ≠ (2)` (`QuadraticAlgebra.span_two_omega_sub_one_sq_ne_span_two`).
+`(2, √d - 1)² ≠ (2)` (`QuadraticAlgebra.span_two_omega_sub_one_sq_eq_span_two_iff`).
 
 ## Main results
 
@@ -122,6 +123,15 @@ private theorem isPrime_and_natCast_mem_iff_of_equiv [Fact p.Prime]
     isPrime_and_natCast_mem_iff, ← map_symm_span_natCast e, ← map_symm_span_pair e,
     (map_symm_injective e).eq_iff]
 
+/-- For a root `r` of `X² - b X - a` modulo `p`, the ideals of `𝓞 ℚ(√d)` attached to `r` and `s`
+through an integral model coincide exactly when `r` and `s` agree modulo `p`. -/
+private theorem span_pair_eq_span_pair_iff_of_equiv (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) {s : ℤ} :
+    Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)), e.symm ω - r} =
+        Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)), e.symm ω - s} ↔
+      (p : ℤ) ∣ r - s := by
+  rw [← map_symm_span_pair, ← map_symm_span_pair, (map_symm_injective e).eq_iff, eq_comm,
+    span_natCast_omega_sub_eq_iff hr]
+
 end Transport
 
 /-! ### The case `d ≢ 1 (mod 4)` -/
@@ -157,7 +167,7 @@ theorem isMaximal_span_natCast_integralSqrt_sub (hr : (p : ℤ) ∣ r ^ 2 - d) :
     (Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
       integralSqrt (omega_sq_eq_algebraMap_int (d := d)) - r}).IsMaximal := by
   rw [← map_ringOfIntegersEquiv_symm_span hsf hd4, isMaximal_map_symm_iff]
-  exact isMaximal_span_natCast_omega_sub (by simpa using hr)
+  exact isMaximal_span_natCast_omega_sub_iff.mpr (by simpa using hr)
 
 /-- **The factorization of `p` for `d ≢ 1 (mod 4)`.** For a square root `r` of `d` modulo a prime
 `p`, the ideal `p 𝓞 ℚ(√d)` is the product `(p, √d - r) (p, √d + r)` of two maximal ideals of
@@ -204,9 +214,10 @@ theorem isPrime_and_natCast_mem_iff_of_mod_four_ne_one
     ringOfIntegersEquiv_symm_omega]
   simp
 
+omit [Fact p.Prime] in
 /-- **Ramification for `d ≢ 1 (mod 4)`.** For a square root `r` of `d` modulo `p`, the two
-primes `(p, √d - r)` and `(p, √d + r)` above `p` coincide exactly when `p` divides the
-discriminant `4d` of `ℚ(√d)`. -/
+ideals `(p, √d - r)` and `(p, √d + r)` coincide exactly when `p` divides the discriminant `4d` of
+`ℚ(√d)`. For a prime `p` these are the primes above `p`; the statement holds for every modulus. -/
 theorem span_natCast_integralSqrt_sub_eq_span_natCast_integralSqrt_add_iff
     (hr : (p : ℤ) ∣ r ^ 2 - d) :
     Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
@@ -214,13 +225,14 @@ theorem span_natCast_integralSqrt_sub_eq_span_natCast_integralSqrt_add_iff
       Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
         integralSqrt (omega_sq_eq_algebraMap_int (d := d)) + r} ↔
       (p : ℤ) ∣ NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0) := by
+  have hr' : (p : ℤ) ∣ r ^ 2 - 0 * r - d := by simpa using hr
   have hadd : integralSqrt (omega_sq_eq_algebraMap_int (d := d)) + (r : 𝓞 _) =
       integralSqrt (omega_sq_eq_algebraMap_int (d := d)) - ((0 - r : ℤ) : 𝓞 _) := by
     push_cast; ring
-  rw [hadd, ← map_ringOfIntegersEquiv_symm_span hsf hd4,
-    ← map_ringOfIntegersEquiv_symm_span hsf hd4,
-    (map_symm_injective (ringOfIntegersEquiv hsf hd4)).eq_iff,
-    span_natCast_omega_sub_eq_span_natCast_omega_sub_iff (by simpa using hr),
+  rw [hadd, ← ringOfIntegersEquiv_symm_omega hsf hd4, span_pair_eq_span_pair_iff_of_equiv _ hr',
+    show r - (0 - r) = 2 * r - 0 by ring,
+    TauCeti.dvd_two_mul_sub_iff_dvd_sq_add_four_mul hr' fun q hq ↦ by
+      simpa using TauCeti.Int.not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree hq hsf hd4 r,
     discr_eq_four_mul_of_mod_four_ne_one hsf hd4]
   simp
 
@@ -284,7 +296,7 @@ theorem isMaximal_span_natCast_halfGen_sub (hr : (p : ℤ) ∣ r ^ 2 - r - (d - 
     (Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
       halfGen minpoly_integralSqrt_omega hd4 - r}).IsMaximal := by
   rw [← map_ringOfIntegersEquivHalf_symm_span hsf hd4, isMaximal_map_symm_iff]
-  exact isMaximal_span_natCast_omega_sub (by simpa using hr)
+  exact isMaximal_span_natCast_omega_sub_iff.mpr (by simpa using hr)
 
 /-- **The conjugate prime `(p, η - (1 - r))`.** For `d ≡ 1 (mod 4)` and a root `r` of
 `X² - X - (d - 1)/4` modulo `p`, the ideal `(p, η - (1 - r))` is maximal: `1 - r` is the other
@@ -339,9 +351,11 @@ theorem isPrime_and_natCast_mem_iff_of_mod_four_eq_one
     ringOfIntegersEquivHalf_symm_omega]
   simp
 
+omit [Fact p.Prime] in
 /-- **Ramification for `d ≡ 1 (mod 4)`.** For a root `r` of `X² - X - (d - 1)/4` modulo `p`, the
-two primes `(p, η - r)` and `(p, η - (1 - r))` above `p` coincide exactly when `p` divides the
-discriminant `d` of `ℚ(√d)`, where `η = (1 + √d)/2`. -/
+two ideals `(p, η - r)` and `(p, η - (1 - r))` coincide exactly when `p` divides the discriminant
+`d` of `ℚ(√d)`, where `η = (1 + √d)/2`. For a prime `p` these are the primes above `p`; the
+statement holds for every modulus. -/
 theorem span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff
     (hr : (p : ℤ) ∣ r ^ 2 - r - (d - 1) / 4) :
     Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
@@ -349,10 +363,12 @@ theorem span_natCast_halfGen_sub_eq_span_natCast_halfGen_sub_iff
       Ideal.span {(p : 𝓞 (QuadraticAlgebra ℚ (d : ℚ) 0)),
         halfGen minpoly_integralSqrt_omega hd4 - (1 - r : ℤ)} ↔
       (p : ℤ) ∣ NumberField.discr (QuadraticAlgebra ℚ (d : ℚ) 0) := by
-  rw [← map_ringOfIntegersEquivHalf_symm_span hsf hd4,
-    ← map_ringOfIntegersEquivHalf_symm_span hsf hd4,
-    (map_symm_injective (ringOfIntegersEquivHalf hsf hd4)).eq_iff,
-    span_natCast_omega_sub_eq_span_natCast_omega_sub_iff (by simpa using hr),
+  have hr' : (p : ℤ) ∣ r ^ 2 - 1 * r - (d - 1) / 4 := by simpa using hr
+  rw [← ringOfIntegersEquivHalf_symm_omega hsf hd4, span_pair_eq_span_pair_iff_of_equiv _ hr',
+    show r - (1 - r) = 2 * r - 1 by ring,
+    TauCeti.dvd_two_mul_sub_iff_dvd_sq_add_four_mul hr' fun q hq ↦ by
+      simpa using
+        TauCeti.Int.not_dvd_two_mul_sub_one_and_sq_dvd_sq_sub_sub_of_squarefree hq hsf hd4 r,
     discr_eq_of_mod_four_eq_one hsf hd4]
   -- The discriminant of `X² - X - (d - 1)/4` is `1 + 4 ((d - 1)/4) = d`.
   rw [show (1 : ℤ) ^ 2 + 4 * ((d - 1) / 4) = d by omega]
