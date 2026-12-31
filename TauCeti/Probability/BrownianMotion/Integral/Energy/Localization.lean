@@ -24,6 +24,9 @@ For locally Brownian-integrable inputs, the integer levels form a native localiz
 On one common sample-full event the stopped cutoffs eventually agree with the original
 integrand on every finite horizon, and the original integrand cut off at a level is Brownian
 integrable (`TauCeti.LocallyBrownianIntegrable.brownianIntegrable_ite_le_energyLocalizer`).
+A lower integral over the sample space is the supremum of those over the events that the integer
+levels have not been reached before a fixed time
+(`TauCeti.LocallyBrownianIntegrable.lintegral_eq_iSup_setLIntegral_energyLocalizer`).
 No stochastic integral or usual augmentation is constructed.
 
 ## References
@@ -134,5 +137,21 @@ theorem ae_monotone_integral_sq_timeMeasure (hH : LocallyBrownianIntegrable ℱ 
   rw [hH.isStronglyPredictable.integral_sq_timeMeasure_eq_toReal_accumulatedEnergy,
     hH.isStronglyPredictable.integral_sq_timeMeasure_eq_toReal_accumulatedEnergy]
   exact ENNReal.toReal_mono (hfin t).ne (nnvolume.monotone_accumulatedEnergy H ω hst)
+
+/-- A lower integral is the supremum of the lower integrals over the events that the energy
+localizer at the levels `n + 1` has not been reached before the time `T`. The integrand need not be
+measurable. -/
+theorem lintegral_eq_iSup_setLIntegral_energyLocalizer (hH : LocallyBrownianIntegrable ℱ P H)
+    (T : ℝ≥0) (f : Ω → ℝ≥0∞) :
+    ∫⁻ ω, f ω ∂P = ⨆ n : ℕ,
+      ∫⁻ ω in {ω | (T : WithTop ℝ≥0) ≤ nnvolume.energyLocalizer H ((n : ℝ≥0) + 1) ω}, f ω ∂P := by
+  have hU : ∀ᵐ ω ∂P, ω ∈
+      ⋃ n : ℕ, {ω | (T : WithTop ℝ≥0) ≤ nnvolume.energyLocalizer H ((n : ℝ≥0) + 1) ω} := by
+    filter_upwards [hH.isLocalizingSequence_energyLocalizer.tendsto_top] with ω hω
+    obtain ⟨n, hn⟩ := ((WithTop.tendsto_nhds_top_iff _).1 hω T).exists
+    exact mem_iUnion.2 ⟨n, hn.le⟩
+  rw [← setLIntegral_iUnion_of_directed, Measure.restrict_eq_self_of_ae_mem hU]
+  exact Monotone.directed_le fun m n hmn ω hω ↦ le_trans (α := WithTop ℝ≥0) hω
+    (nnvolume.monotone_energyLocalizer H ω (by gcongr))
 
 end TauCeti.LocallyBrownianIntegrable

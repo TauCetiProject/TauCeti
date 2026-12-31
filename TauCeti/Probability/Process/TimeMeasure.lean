@@ -57,6 +57,8 @@ Lower integrals over `(0, T]` may be computed with the time reversed
 (`TauCeti.Probability.lintegral_sub_coe_timeMeasure`).
 For a function on real time, the integral along the coercion is its interval integral
 (`TauCeti.Probability.integral_coe_timeMeasure`).
+Without any integrability, the time integral `t ↦ ∫_(0,t] g s ds` is still measurable
+(`TauCeti.Probability.measurable_integral_timeMeasure`).
 Counting times from `t₀` identifies `(t₀, t₀ + T] × E`, with Lebesgue measure in time, with
 `(0, T] × E` (`TauCeti.Probability.measurePreserving_add_timeMeasure_prod`).
 -/
@@ -248,6 +250,30 @@ theorem continuousOn_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [No
     ContinuousOn (fun t ↦ ∫ s, g s ∂timeMeasure t) (Iic T) := by
   simp only [timeMeasure_eq_nnvolume_restrict] at hg ⊢
   exact IntegrableOn.continuousOn_integral_Ioc hg
+
+/-- The time integral `t ↦ ∫_(0,t] g s ds` of an arbitrary function is measurable. It is `0` at the
+horizons `t` on which `g` is not integrable. -/
+theorem measurable_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (g : ℝ≥0 → E) :
+    Measurable fun t ↦ ∫ s, g s ∂timeMeasure t := by
+  classical
+  set U := {t | Integrable g (timeMeasure t)}
+  have hU : IsLowerSet U := fun t s hst ht ↦ ht.mono_measure (by
+    simpa only [timeMeasure_eq_nnvolume_restrict] using
+      Measure.restrict_mono (Ioc_subset_Ioc_right hst) le_rfl)
+  have hc : ContinuousOn (fun t ↦ ∫ s, g s ∂timeMeasure t) U := fun t ht ↦ by
+    by_cases h : ∃ T ∈ U, t < T
+    · obtain ⟨T, hT, htT⟩ := h
+      exact ((continuousOn_integral_timeMeasure hT t htT.le).continuousAt
+        (Iic_mem_nhds htT)).continuousWithinAt
+    · exact (continuousOn_integral_timeMeasure ht t le_rfl).mono fun s hs ↦
+        not_lt.1 fun hts ↦ h ⟨s, hs, hts⟩
+  have h := hc.measurable_piecewise (g := 0) continuousOn_const hU.ordConnected.measurableSet
+  convert h using 1
+  ext t
+  by_cases ht : t ∈ U
+  · rw [piecewise_eq_of_mem _ _ _ ht]
+  · rw [piecewise_eq_of_notMem _ _ _ ht, integral_undef ht, Pi.zero_apply]
 
 /-- Almost every time-outcome pair has its time coordinate in the finite horizon, excluding the
 origin. -/

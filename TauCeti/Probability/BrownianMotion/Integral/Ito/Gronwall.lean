@@ -72,8 +72,9 @@ private theorem lintegral_drift_ne_top
     filter_upwards [heq, Measure.ae_ae_snd_of_ae_prod _ _ hβ] with ω hω hβω
     rw [← mul_pow]
     gcongr
-    exact eNorm_le_mul_iSup_eNorm_timeMeasure (j := fun s ↦ ζ ω + J s ω)
-      (fun s hs ↦ by rw [hω s hs]; ring) hβω ht
+    simpa using eNorm_le_mul_iSup_eNorm_timeMeasure (a := 0) (z := (Z · ω)) (β := (β · ω))
+      (j := fun s ↦ ζ ω + J s ω) (fun s hs ↦ by rw [hω s hs]; ring)
+      (by simpa using hβω) ht
   refine ne_top_of_le_ne_top ?_ ((lintegral_prod_eNorm_sq_le_of_norm_le_mul hβ).trans
     (mul_le_mul_right (lintegral_mono_ae ((ae_mem_Ioc_timeMeasure T).mono fun s hs ↦
       (hZc s hs.2).trans (mul_le_mul_right hsup _))) _))
@@ -218,20 +219,7 @@ theorem IsItoIntegral.lintegral_iSup_eNorm_sq_le_of_abs_le
     ∫⁻ ω, (⨆ t ≤ T, ‖Z t ω‖ₑ) ^ 2 ∂P ≤ 3 * (∫⁻ ω, ‖ζ ω‖ₑ ^ 2 ∂P) *
       ENNReal.ofReal (Real.exp ((3 * T * L₁ ^ 2 + 12 * L₂ ^ 2) * T)) := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  have hloc := hJ.locallyBrownianIntegrable.isLocalizingSequence_energyLocalizer
-  set σ : ℕ → Ω → WithTop ℝ≥0 := fun n ↦ nnvolume.energyLocalizer K ((n : ℝ≥0) + 1)
-  have hU : ∀ᵐ ω ∂P, ω ∈ ⋃ n, {ω | (T : WithTop ℝ≥0) ≤ σ n ω} := by
-    filter_upwards [hloc.tendsto_top] with ω hω
-    obtain ⟨n, hn⟩ := ((WithTop.tendsto_nhds_top_iff _).1 hω T).exists
-    exact mem_iUnion.2 ⟨n, hn.le⟩
-  have hd : Directed (· ⊆ ·) fun n ↦ {ω | (T : WithTop ℝ≥0) ≤ σ n ω} :=
-    Monotone.directed_le fun m n hmn ω hω ↦ le_trans (α := WithTop ℝ≥0) hω
-      (nnvolume.monotone_energyLocalizer K ω (by gcongr))
-  calc ∫⁻ ω, (⨆ t ≤ T, ‖Z t ω‖ₑ) ^ 2 ∂P
-      = ∫⁻ ω in ⋃ n, {ω | (T : WithTop ℝ≥0) ≤ σ n ω}, (⨆ t ≤ T, ‖Z t ω‖ₑ) ^ 2 ∂P := by
-        rw [Measure.restrict_eq_self_of_ae_mem hU]
-    _ ≤ _ := by
-        rw [setLIntegral_iUnion_of_directed _ hd]
-        exact iSup_le fun n ↦ setLIntegral_iSup_eNorm_sq_le hW hJ heq hβm hβ hK _
+  rw [hJ.locallyBrownianIntegrable.lintegral_eq_iSup_setLIntegral_energyLocalizer T]
+  exact iSup_le fun n ↦ setLIntegral_iSup_eNorm_sq_le hW hJ heq hβm hβ hK _
 
 end TauCeti.Probability
