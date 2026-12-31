@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Exponential.IsExpOf
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Matrix.Exponential.Kolmogorov
 import TauCeti.Geometry.Lie.Exponential.Generation
-import TauCeti.LinearAlgebra.Basis.ToMatrix
 
 /-!
 # Finite-dimensional spaces of adelic functions
@@ -31,6 +30,8 @@ invariant under `Γ` is finite under translation by `D`.
 
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulInvariantExp_eq_sum`: a finite family of
   functions on which `X` acts through a matrix `Q` is translated by `exp X` through `exp Q`.
+* `TauCeti.adelicSmoothFunctions.isExpOf_rightTranslate_mulInvariantExp`: right translation by
+  `exp X` acts as the exponential of right differentiation along `X`.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mem_of_derivedAction_mem`: a finite-dimensional
   space of functions stable under `𝔤` and `K` is stable under `G`.
 * `TauCeti.adelicSmoothFunctions.isGFinite_finiteRightTranslate_of_mem_leftInvariant`: for
@@ -82,6 +83,13 @@ theorem rightTranslate_mulInvariantExp_eq_sum [CompleteSpace E] {X : GroupLieAlg
       (by simp [hQ, Matrix.mul_apply])).hasDerivWithinAt) zero_le_one
   simpa [Matrix.mul_apply, mulInvariantExp_zero] using congrFun (congrFun h i) i
 
+/-- Right translation by `exp X` acts as the exponential of right differentiation along `X`. -/
+theorem isExpOf_rightTranslate_mulInvariantExp [CompleteSpace E] (X : GroupLieAlgebra I G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    Module.End.IsExpOf (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1))
+      (derivedAction I G D (1 ⊗ₜ[ℝ] X)) :=
+  Module.End.isExpOf_iff.2 fun _ _ _ hb i ↦ rightTranslate_mulInvariantExp_eq_sum hb i
+
 /-- **Integration of a finite-dimensional space of functions.** If `S` is finite-dimensional and
 stable under right differentiation along `X`, then it is stable under right translation by
 `exp X`. -/
@@ -90,11 +98,7 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
     (hf : f ∈ S) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) f ∈ S :=
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : Module.Free ℂ S := Module.Free.of_divisionRing ℂ S
-  S.apply_mem_of_forall_mem_span_range (fun _ _ _ hQ i ↦
-    rightTranslate_mulInvariantExp_eq_sum hQ i ▸ Submodule.sum_smul_mem _ _ fun k _ ↦
-      Submodule.subset_span (Set.mem_range_self k)) hS hf
+  (isExpOf_rightTranslate_mulInvariantExp X).apply_mem hS hf
 
 /-- **A finite-dimensional space of functions stable under `𝔤` and `K` is stable under `G`**, if
 `K` meets every connected component of `G`. -/

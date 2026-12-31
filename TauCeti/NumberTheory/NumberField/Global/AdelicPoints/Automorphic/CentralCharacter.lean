@@ -120,8 +120,9 @@ theorem infinitePlacesFiniteContinuousMulEquiv_mem_jointCenter
   rw [Subgroup.range_subtype]
   exact Lie.le_ambientConnectedComponentOfOne_center_sup_inf (infinitePointsModel K H) hC hL hz₁
 
-/-- The homomorphism from `Z(𝔸_K)` to the subgroup of the centre of `∏_w G(K_w) × G(𝔸_{K,f})` that
-acts on the compact-finite functions. -/
+/-- The homomorphism from `Z(𝔸_K)` to the subgroup `TauCeti.adelicSmoothFunctions.jointCenter` of
+the centre of `∏_w G(K_w) × G(𝔸_{K,f})`, whose action on the compact-finite functions is determined
+by the actions of `𝔤`, `L` and `G(𝔸_{K,f})`. -/
 def centerPointsToJointCenter
     (hL : Maximal (fun U : Subgroup (∀ w, InfiniteLocalPoints K H w) ↦
       IsCompact (U : Set (∀ w, InfiniteLocalPoints K H w))) L) :
@@ -162,9 +163,9 @@ theorem coe_centerPointsAction_ρ_apply (z : centerPoints (𝓞 K) K H)
         (FiniteAdelicPoints (𝓞 K) K H) (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H z)
           f.val := by
   rw [centerPointsAction, GKModule.CommutingAction.comp_ρ, MonoidHom.comp_apply,
-    coe_centerAction_ρ_apply]
-  -- By definition `Subgroup.centerCongr` applies the isomorphism to underlying elements.
-  rfl
+    coe_centerAction_ρ_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  -- `rw` does not find this lemma, which is stated for elements of `Subsemigroup.center`.
+  exact congrArg (fun y ↦ rightTranslate _ _ _ y f.val) (Subgroup.centerCongr_apply_coe _ _)
 
 /-- The action of `Z(𝔸_K)` on the `L`-finite functions commutes with the action of
 `G(𝔸_{K,f})`. -/

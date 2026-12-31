@@ -270,10 +270,8 @@ private theorem isExpOf_mulInvariantExp [T2Space G] {X : GroupLieAlgebra I G}
     Module.End.IsExpOf ((jointCenterAction I D κ).ρ ⟨_, mulInvariantExp_mem_jointCenter hX⟩)
       (LieModule.toEnd ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (kFiniteFunctions I D κ)
         ((1 : ℂ) ⊗ₜ[ℝ] X)) := by
-  have h : Module.End.IsExpOf (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1))
-      (derivedAction I G D (1 ⊗ₜ[ℝ] X)) :=
-    Module.End.isExpOf_iff.2 fun _ _ _ hb i ↦ rightTranslate_mulInvariantExp_eq_sum hb i
-  refine h.of_injective (e := (kFiniteFunctions I D κ).toSubmodule.subtype) Subtype.val_injective
+  refine (isExpOf_rightTranslate_mulInvariantExp X).of_injective
+    (e := (kFiniteFunctions I D κ).toSubmodule.subtype) Subtype.val_injective
     (fun f ↦ ?_) fun f ↦ ?_
   · rw [Submodule.subtype_apply, Submodule.subtype_apply, coe_jointCenterAction_ρ_apply]
   · rw [LieModule.toEnd_apply_apply, Submodule.subtype_apply, Submodule.subtype_apply,
