@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist.Basic
-public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Twist
 public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.Constant
 public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.Restriction
@@ -35,6 +34,9 @@ isomorphism. This applies to the dual numbers `R = S[ε]` with `e = ε`, by
 `D` has underlying module `E_D(N)`. Multiplication by `e` becomes `(u, v) ↦ (v, 0)`, the reduction
 modulo `e` becomes `(u, v) ↦ v`, and replacing `D` by `D + ad z` becomes `(u, v) ↦ (u + z • v, v)`.
 
+The restriction of the isomorphism to the modules with a fixed central character is in
+`TauCeti.Algebra.Category.ModuleCat.DerivationExtension.ConstantFamily.Transport`.
+
 Both functors of `N` are equivariant when a monoid `H` acts on `S ⊗[k] Λ` and on `R ⊗[k] Λ`,
 compatibly and fixing the coefficients, and `b` is an inner correction of the extension of `D`
 (`TauCeti.derivationLieAlgebra.IsInnerCorrection`). The natural map is equivariant for these
@@ -52,8 +54,6 @@ is proved there without the isomorphism.
   family.
 * `CommAlgCat.extensionToConstantFamilyRestriction he D s`: the natural map from `E_D(N)`.
 * `CommAlgCat.extensionIsoConstantFamilyRestriction`: the natural isomorphism.
-* `CommAlgCat.extensionIsoFirstOrderTransport`: the same isomorphism for the transport
-  `TauCeti.derivationLieAlgebra.firstOrderTransport` between strict character fibers.
 * `CommAlgCat.constantFamilyRestrictionLeftLinear`: the equivariant structure on
   `constantFamilyRestriction he D s` given by an inner correction.
 
@@ -63,6 +63,10 @@ is proved there without the isomorphism.
   `CommAlgCat.constantReductionIso_hom_app_hom_extensionToConstantFamily` and
   `CommAlgCat.extensionToConstantFamily_innerEquiv`: multiplication by `e`, the reduction modulo `e`
   and inner changes of `D`.
+* `CommAlgCat.extensionToConstantFamily_mk_add_smul`: for `b` in `S ⊗[k] Λ`, the map
+  `(u, v) ↦ (u + b • v, v)` corresponds to multiplication by `1 + e (s ⊗ id) b`.
+* `CommAlgCat.whiskerRight_functorInnerIso_hom_comp_extensionToConstantFamilyRestriction`: inner
+  changes of `D`, as an identity of natural transformations.
 * `CommAlgCat.isLeftLinear_extensionToConstantFamilyRestriction`: the natural map is equivariant.
 
 ## References
@@ -188,6 +192,42 @@ theorem constantReductionIso_hom_app_hom_extensionToConstantFamily {f : R ⟶ S}
   rw [map_add, hred, hred, hfe]
   simp
 
+/-- For two derivations `D` and `D'` and an element `b` of `S ⊗[k] Λ`, the maps from `E_D(N)` and
+`E_D'(N)` to the constant family carry `(u, v)` and `(u + b • v, v)` to elements which differ by
+multiplication by `1 + e (s ⊗ id) b`. -/
+theorem extensionToConstantFamily_mk_add_smul (D' : derivationLieAlgebra k Λ) (b : S ⊗[k] Λ)
+    {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
+    extensionToConstantFamily he D' s N ⟨x.fst + b • x.snd, x.snd⟩ =
+      (1 + e • Algebra.TensorProduct.map s.hom (AlgHom.id k Λ) b) •
+        extensionToConstantFamily he D s N x := by
+  simp only [extensionToConstantFamily_apply, moduleCatBaseChangeTmul_add_right, add_smul, one_smul,
+    smul_add, Algebra.smul_def, mul_smul, tensorProductMap_smul_moduleCatBaseChangeTmul,
+    algebraMap_smul_moduleCatBaseChangeTmul, he, mul_one, moduleCatBaseChangeTmul_zero_left]
+  abel
+
+/-- For an element `z` of `Λ`, the elements `(u, v)` of `E_D(N)` and `(u + z • v, v)` of `E_D'(N)`
+go to elements of the constant family which differ by multiplication by `1 + e ⊗ z`. -/
+theorem extensionToConstantFamily_mk_add_one_tmul_smul (D' : derivationLieAlgebra k Λ) (z : Λ)
+    {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
+    extensionToConstantFamily he D' s N ⟨x.fst + ((1 : S) ⊗ₜ[k] z) • x.snd, x.snd⟩ =
+      (1 + e ⊗ₜ[k] z) • extensionToConstantFamily he D s N x := by
+  simp [extensionToConstantFamily_mk_add_smul he D s D', TensorProduct.smul_tmul']
+
+/-- For a scalar `a` of `S`, the elements `(u, v)` of `E_D(N)` and `(u + a • v, v)` of `E_D'(N)` go
+to elements of the constant family which differ by multiplication by the scalar `1 + e s(a)` of
+`R`. -/
+theorem extensionToConstantFamily_mk_add_coeff_smul (D' : derivationLieAlgebra k Λ) (a : S)
+    {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
+    extensionToConstantFamily he D' s N ⟨x.fst + a • x.snd, x.snd⟩ =
+      (1 + e * s.hom a) • extensionToConstantFamily he D s N x := by
+  rw [← algebraMap_smul (S ⊗[k] Λ) a, extensionToConstantFamily_mk_add_smul he D s D',
+    ← algebraMap_smul (R ⊗[k] Λ) (1 + e * s.hom a)]
+  simp [Algebra.TensorProduct.algebraMap_apply, TensorProduct.smul_tmul', TensorProduct.add_tmul,
+    Algebra.TensorProduct.one_def]
+
 /-- Replacing `D` by `D + ad z` changes the map to the constant family by the inner comparison
 `(u, v) ↦ (u + z • v, v)` on the self-extensions and by multiplication by `1 + e ⊗ z` on the
 constant family. -/
@@ -197,10 +237,9 @@ theorem extensionToConstantFamily_innerEquiv {D' : derivationLieAlgebra k Λ} {z
     extensionToConstantFamily he D' s N (DerivationExtension.innerEquiv N
         (derivationLieAlgebra.baseChange_eq_add_innerDerivation S hD) x) =
       (1 + e ⊗ₜ[k] z) • extensionToConstantFamily he D s N x := by
-  simp only [extensionToConstantFamily_apply, DerivationExtension.fst_innerEquiv,
-    DerivationExtension.snd_innerEquiv, moduleCatBaseChangeTmul_add_right, add_smul, one_smul,
-    smul_add, tmul_smul_moduleCatBaseChangeTmul, he, mul_one, moduleCatBaseChangeTmul_zero_left]
-  abel
+  rw [← extensionToConstantFamily_mk_add_one_tmul_smul he D s D' z x]
+  congr 1
+  ext <;> simp
 
 /-- The functor which sends a module `N` over `S ⊗[k] Λ` to the constant family `R ⊗[S] N`,
 restricted along the automorphism `1 + e D` of `R ⊗[k] Λ` and then along `s ⊗ id` to a module over
@@ -259,6 +298,19 @@ theorem constantFamilyRestriction_map_hom_toConstantFamilyRestriction
   -- Restriction of scalars keeps maps, by `ModuleCat.restrictScalars.map_apply`.
   (rfl)
 
+/-- A map from the restriction of the constant family along `1 + e D` to its restriction along
+`1 + e D'` has the same values after restriction of scalars along `s ⊗ id`. -/
+theorem restrictScalars_map_hom_toConstantFamilyRestriction {D' : derivationLieAlgebra k Λ}
+    {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    (φ : (firstOrderRestriction he D).obj ((moduleCatBaseChange Λ s).obj N) ⟶
+      (firstOrderRestriction he D').obj ((moduleCatBaseChange Λ s).obj N))
+    {m m' : (moduleCatBaseChange Λ s).obj N} (hm : φ.hom m = m') :
+    ((ModuleCat.restrictScalars (Algebra.TensorProduct.map s.hom
+        (AlgHom.id k Λ)).toRingHom).map φ).hom (toConstantFamilyRestriction he D s m) =
+      toConstantFamilyRestriction he D' s m' :=
+  -- Restriction of scalars does not change elements and maps, by definition.
+  hm
+
 end Elements
 
 /-- The natural map `(u, v) ↦ e ⊗ u + 1 ⊗ v` from the self-extension `E_D(N)` to the constant family
@@ -289,6 +341,31 @@ theorem extensionToConstantFamilyRestriction_app_hom_apply (N : ModuleCat.{u} (S
     ((extensionToConstantFamilyRestriction he D s).app N).hom x =
       toConstantFamilyRestriction he D s (extensionToConstantFamily he D s N x) :=
   (rfl)
+
+/-- **Inner changes of the derivation.** If `D' = D + ad z`, the natural maps from `E_D(N)` and
+`E_D'(N)` to the constant families restricted along `1 + e D` and `1 + e D'` identify the inner
+comparison `(u, v) ↦ (u + z • v, v)` with multiplication by `1 + e ⊗ z`. -/
+theorem whiskerRight_functorInnerIso_hom_comp_extensionToConstantFamilyRestriction
+    {D' : derivationLieAlgebra k Λ} {z : Λ} (hz : D' = D + innerDerivation k z) :
+    Functor.whiskerRight (DerivationExtension.functorInnerIso
+        (derivationLieAlgebra.baseChange_eq_add_innerDerivation S hz)).hom ShortComplex.π₂ ≫
+        extensionToConstantFamilyRestriction (Λ := Λ) he D' s =
+      extensionToConstantFamilyRestriction he D s ≫
+        Functor.whiskerLeft (moduleCatBaseChange Λ s)
+          (Functor.whiskerRight (derivationLieAlgebra.firstOrderRestrictionInnerIso he
+            ((1 : R) ⊗ₜ[k] z) (derivationLieAlgebra.baseChange_eq_add_innerDerivation R hz)).hom
+            (ModuleCat.restrictScalars
+              (Algebra.TensorProduct.map s.hom (AlgHom.id k Λ)).toRingHom)) := by
+  ext N x
+  have h₁ := derivationLieAlgebra.firstOrderRestrictionInnerIso_hom_app_apply he
+    ((1 : R) ⊗ₜ[k] z) (derivationLieAlgebra.baseChange_eq_add_innerDerivation R hz)
+    ((moduleCatBaseChange Λ s).obj N) (extensionToConstantFamily he D s N x)
+  rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h₁
+  rw [NatTrans.comp_app, Functor.whiskerRight_app, ShortComplex.π₂_map,
+    DerivationExtension.functorInnerIso_hom_app_τ₂]
+  -- Restriction of scalars does not change elements and maps, so both sides are by definition
+  -- values in the constant family of `N`.
+  exact (extensionToConstantFamily_innerEquiv he D s hz (N := N) x).trans h₁.symm
 
 end Restriction
 
@@ -379,59 +456,6 @@ theorem extensionIsoConstantFamilyRestriction_inv_app_hom_tmul (he : ∀ r : R, 
   exact ConcreteCategory.congr_hom ((extensionIsoConstantFamilyRestriction h hs D he).hom_inv_id_app
     N) (⟨b • n, a • n⟩ : DerivationExtension (derivationLieAlgebra.baseChange S D) N)
 
-section Transport
-
-variable [TopologicalSpace Λ] (hD : Continuous (D : Module.End k Λ))
-  {χ : Subalgebra.center k Λ →ₐ[k] S} {ψ ψ' : Subalgebra.center k Λ →ₐ[k] R}
-  (hψ : s.hom.comp χ = ψ)
-  (hψ' : (derivationLieAlgebra.restrictCenter k Λ D).firstOrderCharacter e h.mul_self ψ = ψ')
-
-/-- **The self-extension underlying first-order transport.** Let `N` be a discrete module with
-central character `χ`. Its constant family has the character `ψ = s ∘ χ`, and the transport of this
-family along `D` has the character `ψ' = ψ + e (ψ ∘ D)`. As a module over `S ⊗[k] Λ`, the transport
-is isomorphic to `E_D(N)`, naturally in `N`, by `(u, v) ↦ e ⊗ u + 1 ⊗ v`. -/
-noncomputable def extensionIsoFirstOrderTransport (he : ∀ r : R, e * r = 0 → e ∣ r) :
-    (relativeDiscreteCentralCharacterModules.{u} χ).ι ⋙
-        DerivationExtension.functor (derivationLieAlgebra.baseChange S D) ⋙ ShortComplex.π₂ ≅
-      relativeDiscreteCentralCharacterBaseChange s hψ ⋙
-        (derivationLieAlgebra.firstOrderTransport e h.mul_self hD hψ').functor ⋙
-          (relativeDiscreteCentralCharacterModules.{u} ψ').ι ⋙
-            ModuleCat.restrictScalars
-              (Algebra.TensorProduct.map s.hom (AlgHom.id k Λ)).toRingHom :=
-  -- The modules and maps underlying base change and transport between the fibers are those of
-  -- `moduleCatBaseChange` and `firstOrderRestriction`, by definition.
-  Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules.{u} χ).ι
-    (extensionIsoConstantFamilyRestriction h hs D he)
-
-/-- On elements, the isomorphism with the transport is `(u, v) ↦ e ⊗ u + 1 ⊗ v`. -/
--- `simp↓` for the same reason as in `extensionToConstantFamilyRestriction_app_hom_apply`.
-@[simp↓]
-theorem extensionIsoFirstOrderTransport_hom_app_hom_apply (he : ∀ r : R, e * r = 0 → e ∣ r)
-    (N : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory)
-    (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N.obj) :
-    ((extensionIsoFirstOrderTransport h hs D hD hψ hψ' he).hom.app N).hom x =
-      toConstantFamilyRestriction h.mul_self D s
-        (extensionToConstantFamily h.mul_self D s N.obj x) :=
-  -- By definition, the component at `N` is that of `extensionIsoConstantFamilyRestriction` at
-  -- `N.obj`.
-  extensionIsoConstantFamilyRestriction_hom_app_hom_apply h hs D he N.obj x
-
-/-- The inverse of the isomorphism with the transport sends `(s a + e s b) ⊗ n` to
-`(b • n, a • n)`.
-
-Not a simp lemma, for the same reason as
-`extensionIsoConstantFamilyRestriction_inv_app_hom_tmul`. -/
-theorem extensionIsoFirstOrderTransport_inv_app_hom_tmul (he : ∀ r : R, e * r = 0 → e ∣ r)
-    (N : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) (a b : S) (n : N.obj) :
-    ((extensionIsoFirstOrderTransport h hs D hD hψ hψ' he).inv.app N).hom
-        (toConstantFamilyRestriction h.mul_self D s
-          (moduleCatBaseChangeTmul Λ s (s.hom a + e * s.hom b) n)) =
-      (⟨b • n, a • n⟩ : DerivationExtension (derivationLieAlgebra.baseChange S D) N.obj) :=
-  -- By definition, as in `extensionIsoFirstOrderTransport_hom_app_hom_apply`.
-  extensionIsoConstantFamilyRestriction_inv_app_hom_tmul h hs D he N.obj a b n
-
-end Transport
-
 end Iso
 
 section Equivariance
@@ -465,6 +489,23 @@ noncomputable def constantFamilyRestrictionLeftLinear :
   inferInstanceAs ((moduleCatBaseChange Λ s ⋙ firstOrderRestriction he D ⋙
     ModuleCat.restrictScalars (Algebra.TensorProduct.map s.hom
       (AlgHom.id k Λ)).toRingHom).LeftLinear (Discrete H))
+
+/-- The lineators of the restricted constant families are those of the composite of base change
+along `s`, restriction along `1 + e D` and restriction of scalars along `s ⊗ id`. -/
+theorem constantFamilyRestrictionLeftLinear_μₗ (c : Discrete H) (N : ModuleCat.{u} (S ⊗[k] Λ)) :
+    letI := aS.restrictScalarsMonoidalLeftAction.{u}
+    letI := aR.restrictScalarsMonoidalLeftAction.{u}
+    letI := moduleCatBaseChangeLeftLinear hS hR hs
+    letI : (firstOrderRestriction (R := R) (Λ := Λ) he D).LeftLinear (Discrete H) :=
+      derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder.{u} he hR
+        (hb.map_baseChange s.hom hR hs)
+    letI := (Algebra.TensorProduct.map s.hom
+      (AlgHom.id k Λ)).toRingHom.leftLinearRestrictScalars.{u} hs
+    letI := constantFamilyRestrictionLeftLinear he hS hR hs hb
+    μₗ (constantFamilyRestriction (Λ := Λ) he D s) c N =
+      μₗ (moduleCatBaseChange Λ s ⋙ firstOrderRestriction he D ⋙ ModuleCat.restrictScalars
+        (Algebra.TensorProduct.map s.hom (AlgHom.id k Λ)).toRingHom) c N :=
+  (rfl)
 
 /-- The lineator of the restricted constant families sends `r ⊗ n` to
 `r ⊗ n - (e r) ⊗ (a h)⁻¹ (b h) • n`. -/
