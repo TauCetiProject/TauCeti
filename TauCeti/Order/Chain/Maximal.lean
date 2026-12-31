@@ -31,6 +31,8 @@ chains of an interval `[a, b]` are recognized by covers alone.
   to all of its members.
 * `IsMaxChain.isMin_of_isLeast`, `IsMaxChain.isMax_of_isGreatest`: the ends of a maximal chain are
   minimal and maximal in the whole order.
+* `IsMaxChain.preimage_val_Ici`: a maximal chain is a maximal chain of the elements above its least
+  element.
 * `IsChain.isMaxChain_iff_covBy`: a finite chain from a minimal to a maximal element is maximal
   exactly when it is saturated.
 * `IsChain.isMaxChain_Icc_iff_covBy`: a finite chain from `a` to `b` is a maximal chain of `[a, b]`
@@ -90,6 +92,12 @@ theorem IsMaxChain.isMin_of_isLeast (hC : IsMaxChain (· ≤ ·) C) (ha : IsLeas
 theorem IsMaxChain.isMax_of_isGreatest (hC : IsMaxChain (· ≤ ·) C) (ha : IsGreatest C a) :
     IsMax a :=
   fun _ hx => ha.2 ((isMaxChain_le_iff_forall.1 hC).2 _ fun _ hy => .inr ((ha.2 hy).trans hx))
+
+/-- A maximal chain with least element `a` is a maximal chain of the elements above `a`. -/
+theorem IsMaxChain.preimage_val_Ici (hC : IsMaxChain (· ≤ ·) C) (ha : IsLeast C a) :
+    IsMaxChain (· ≤ ·) (Subtype.val ⁻¹' C : Set (Ici a)) :=
+  isMaxChain_le_iff_forall.2 ⟨fun _ hx _ hy hxy => hC.1 hx hy (Subtype.val_injective.ne hxy),
+    fun _ hx => (isMaxChain_le_iff_forall.1 hC).2 _ fun y hy => hx ⟨y, ha.2 hy⟩ hy⟩
 
 /-- If `b` covers an element `a` of a chain, then an element lies above everything in the chain
 below `b` if and only if it lies above `a`. -/
