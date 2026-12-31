@@ -73,6 +73,12 @@ theorem smul_linearMap_apply (h : I →ₗ[R] N) (hx : x ∈ I) (j : I) :
   apply Subtype.ext
   simpa only [Submodule.coe_smul, smul_eq_mul] using mul_comm x (j : R)
 
+/-- Scaling a form by an element of the ideal gives multiplication by its value there. -/
+theorem smul_eq_dualMul (h : Module.Dual R I) (hx : x ∈ I) :
+    x • h = I.dualMul (h ⟨x, hx⟩) := by
+  refine LinearMap.ext fun j ↦ ?_
+  rw [LinearMap.smul_apply, I.smul_linearMap_apply h hx, smul_eq_mul, dualMul_apply, mul_comm]
+
 /-- Two linear maps from an ideal to `N` agree if they agree at one `N`-regular element. -/
 theorem linearMap_ext_of_isSMulRegular (hx : x ∈ I) (hr : IsSMulRegular N x)
     {h k : I →ₗ[R] N} (e : h ⟨x, hx⟩ = k ⟨x, hx⟩) : h = k := by

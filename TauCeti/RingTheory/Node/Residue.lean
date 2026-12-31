@@ -99,23 +99,23 @@ theorem eq_sectionDualCorrection_iff (f : R →ₗ[A] R) :
 /-- The correction obeys a product rule twisted by the section in the second factor. -/
 theorem sectionDualCorrection_mul (r z : R) :
     K (r * z) = r * K z + algebraMap A R (ev z) * K r := by
-  apply (isRegular_coordY_sub γ δ s t).left
-  dsimp only
-  rw [coordY_sub_mul_sectionDualCorrection, map_mul, map_mul]
-  linear_combination -r * coordY_sub_mul_sectionDualCorrection γ δ s t z -
-    algebraMap A R (ev z) * coordY_sub_mul_sectionDualCorrection γ δ s t r
+  simp only [sectionDualCorrection_apply, sectionIdealProjection_mul, map_add, map_smul,
+    LinearMap.map_smul_of_tower, smul_eq_mul, Algebra.smul_def]
+
+/-- A scalar acts on any form by its value on the section plus a multiplication map
+determined by the part of the scalar in the section ideal. -/
+theorem smul_sectionDual (z : R) (h : D) :
+    z • h = (J).dualMul (h (sectionIdealProjection γ δ s t z)) + ev z • h := by
+  rw [← (J).smul_eq_dualMul h (sectionIdealProjection γ δ s t z).property,
+    coe_sectionIdealProjection]
+  ext j
+  simp [Algebra.smul_def, sub_mul]
 
 /-- Multiplying the dual generator by a node-ring element contributes a multiplication
 map and scales the remaining generator by the value on the section. -/
 theorem smul_sectionDualGenerator (z : R) :
     z • ε = (J).dualMul (K z) + ev z • ε := by
-  ext j
-  have h := (J).smul_linearMap_apply (ε) (sectionIdealProjection γ δ s t z).property j
-  simp only [smul_eq_mul, Subtype.coe_eta] at h
-  rw [coe_sectionIdealProjection, sub_mul] at h
-  simp only [LinearMap.smul_apply, LinearMap.add_apply, Ideal.dualMul_apply, smul_eq_mul,
-    Algebra.smul_def, sectionDualCorrection_apply]
-  rw [mul_comm (ε _), ← h, sub_add_cancel]
+  rw [smul_sectionDual, sectionDualCorrection_apply]
 
 /-! ### Normal coordinates over the coefficient ring -/
 
@@ -232,7 +232,7 @@ theorem sectionDualResidue_subtype : ρ (J).subtype = 0 := by
 /-- The residue sees the action of the node ring through the section. -/
 @[simp]
 theorem sectionDualResidue_smul (z : R) (h : D) : ρ (z • h) = ev z * ρ h := by
-  simp [sectionDualResidue_apply, sectionDualEquiv_smul]
+  rw [smul_sectionDual, map_add, sectionDualResidue_dualMul, zero_add, map_smul, smul_eq_mul]
 
 /-- The residue of a presented form is the negative of the second coefficient
 evaluated along the section. -/
