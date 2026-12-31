@@ -393,7 +393,8 @@ private theorem denseRange_of_apply_algebraMap [IsLocalization.Away ϖ A]
     obtain ⟨k, b, hb⟩ :=
       exists_boundedTeichmuller_pow_mul_boundedVerschiebung_pow_eq (f := f) _ _ hπ ϖ i α
     refine hdiv ((isUnit_algebraMap_left_of_away_annulusDenominator (teichmuller ϖ)
-      (algebraMap O (W R) π) r.num S s.den_ne_zero).pow k) ⟨algebraMap (W R) S ((verschiebung ^ i) (teichmuller b)), ?_⟩
+      (algebraMap O (W R) π) r.num S s.den_ne_zero).pow k)
+      ⟨algebraMap (W R) S ((verschiebung ^ i) (teichmuller b)), ?_⟩
     rw [map_pow, hψ, hψ, toIntervalRing_verschiebung_pow_teichmuller, toIntervalRing_teichmuller,
       ← map_pow, ← map_mul, hb]
   refine Metric.denseRange_iff.2 fun x ε hε ↦ ?_
