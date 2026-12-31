@@ -37,6 +37,9 @@ system along `g`.
 * `FirstOrder.Language.BoundedFormula.subst_subst`: two substitutions compose to one.
 * `FirstOrder.Language.BoundedFormula.relabel_subst_eq_subst_relabel`: substitution commutes with
   relabelling when the two agree on each variable.
+* `FirstOrder.Language.BoundedFormula.subst_castLE`,
+  `FirstOrder.Language.BoundedFormula.subst_liftAt`: substitution commutes with `castLE` and
+  `liftAt`.
 * `FirstOrder.Language.BoundedFormula.toFormula_subst`: opening the bound positions of a
   substituted formula is substituting in the opened formula.
 * `FirstOrder.Language.BoundedFormula.freeVarFinset_subst`: the free variables after a
@@ -204,6 +207,35 @@ theorem relabel_subst_eq_subst_relabel {δ ε γ' : Type*} {m : ℕ} (F : γ →
     simp only [subst, relabel, mapTermRel, Term.relabel_subst_eq_subst_relabel F g g' F' h]
   | imp φ ψ ihφ ihψ => rw [subst_imp, relabel_imp, relabel_imp, subst_imp, ihφ, ihψ]
   | all φ ih => rw [subst_all, relabel_all, relabel_all, subst_all, ih]
+
+/-- Substituting terms for the free variables commutes with enlarging the bound-variable count. -/
+@[simp]
+theorem subst_castLE {m : ℕ} (h : n ≤ m) (φ : L.BoundedFormula α n) (f : α → L.Term β) :
+    (φ.castLE h).subst f = (φ.subst f).castLE h := by
+  induction φ generalizing m with
+  | falsum => rfl
+  | equal t₁ t₂ => simp only [castLE, subst_equal, ← Term.relabel_sumMap_subst]
+  | rel R ts =>
+    simp only [castLE, subst_rel]
+    exact congrArg (rel R) (funext fun i ↦ (Term.relabel_sumMap_subst f (Fin.castLE h) (ts i)).symm)
+  | imp φ ψ ihφ ihψ => simp only [castLE, subst_imp, ihφ, ihψ]
+  | all φ ih => simp only [castLE, subst_all, ih]
+
+/-- Substituting terms for the free variables commutes with shifting bound variables. -/
+@[simp]
+theorem subst_liftAt (n' m : ℕ) (φ : L.BoundedFormula α n) (f : α → L.Term β) :
+    (φ.liftAt n' m).subst f = (φ.subst f).liftAt n' m := by
+  induction φ with
+  | falsum => rfl
+  | equal t₁ t₂ => simp only [liftAt, mapTermRel, subst_equal, Term.subst_liftAt]
+  | rel R ts => simp only [liftAt, mapTermRel, subst_rel, Term.subst_liftAt]
+  | imp φ ψ ihφ ihψ =>
+    change ((φ.liftAt n' m).imp (ψ.liftAt n' m)).subst f =
+      ((φ.subst f).liftAt n' m).imp ((ψ.subst f).liftAt n' m)
+    rw [subst_imp, ihφ, ihψ]
+  | all φ ih =>
+    change ((φ.liftAt n' m).castLE _).all.subst f = (((φ.subst f).liftAt n' m).castLE _).all
+    rw [subst_all, subst_castLE, ih]
 
 /-- Opening the bound positions of a substituted formula is substituting in the opened formula,
 with the bound positions kept as variables. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.Class
+import TauCeti.ModelTheory.Substitution
 import TauCeti.SetTheory.ZFC.Ordinal
 
 /-!
@@ -37,7 +38,9 @@ formula `ψ` into the formula asserting that a variable is the least ordinal sat
   `FirstOrder.Language.set.isLimitOrdinalFormula`, `FirstOrder.Language.set.isNatFormula`,
   `FirstOrder.Language.set.omegaFormula`: the `Δ₀` formulas.
 * `FirstOrder.Language.set.isLeastOrdFormula`: the formula asserting that `&0` is the least
-  ordinal satisfying a given unary bounded formula.
+  ordinal satisfying a given unary bounded formula, with defining equation
+  `FirstOrder.Language.set.isLeastOrdFormula_def` and substitution lemma
+  `FirstOrder.Language.set.subst_isLeastOrdFormula`.
 * `FirstOrder.Language.set.realize_subsetFormula`: the meaning of the formula `x ⊆ y` in a structure
   for the language of set theory.
 * `FirstOrder.Language.set.realize_isLeastOrdFormula`: the meaning of `isLeastOrdFormula` in any
@@ -176,6 +179,26 @@ def isLeastOrdFormula (ψ : Language.set.BoundedFormula α 1) :
     Language.set.BoundedFormula α 1 :=
   BoundedFormula.relabel (k := 0) (Sum.inr : Fin 1 → α ⊕ Fin 1) isOrdinalFormula ⊓ ψ ⊓
     (∼(ψ.liftAt 1 0)).allMem &0
+
+/-- Unfolding lemma for `isLeastOrdFormula`. -/
+theorem isLeastOrdFormula_def (ψ : Language.set.BoundedFormula α 1) :
+    isLeastOrdFormula ψ =
+      BoundedFormula.relabel (k := 0) (Sum.inr : Fin 1 → α ⊕ Fin 1) isOrdinalFormula ⊓ ψ ⊓
+        (∼(ψ.liftAt 1 0)).allMem &0 :=
+  (rfl)
+
+/-- Substituting terms for the free variables of `isLeastOrdFormula ψ` substitutes them in `ψ`. -/
+@[simp]
+theorem subst_isLeastOrdFormula {β : Type*} (ψ : Language.set.BoundedFormula α 1)
+    (f : α → Language.set.Term β) :
+    (isLeastOrdFormula ψ).subst f = isLeastOrdFormula (ψ.subst f) := by
+  have hord :
+      (BoundedFormula.relabel (k := 0) (Sum.inr : Fin 1 → α ⊕ Fin 1) isOrdinalFormula).subst f =
+        BoundedFormula.relabel (k := 0) (Sum.inr : Fin 1 → β ⊕ Fin 1) isOrdinalFormula := by
+    rw [← relabel_subst_eq_subst_relabel Term.var (Sum.inr : Fin 1 → β ⊕ Fin 1)
+      (Sum.inr : Fin 1 → α ⊕ Fin 1) f (fun _ ↦ rfl), subst_var]
+  simp only [isLeastOrdFormula_def, subst_inf, subst_allMem, subst_not, subst_liftAt, hord]
+  rfl
 
 /-- `isLeastOrdFormula ψ` is `Δ₀` if and only if `ψ` is `Δ₀`. -/
 @[simp]
