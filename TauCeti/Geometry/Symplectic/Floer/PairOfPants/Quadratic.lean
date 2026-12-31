@@ -360,7 +360,9 @@ theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq
         (⌊q.endSign * c q / (2 * π)⌋ + ⌈q.endSign * c q / (2 * π)⌉ : ℤ) := by
   rw [orbitConleyZehnderIndex_congr _ hH continuous_const
     (contDiff_uncurry_mul_norm_sq ℂ (q.endSign * c q / 2)) continuous_const
-    (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl, orbitConleyZehnderIndex_mul_norm_sq,
+    (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t))
+      (positiveEndHamiltonian_div_two_mul_norm_sq c q)) rfl,
+    orbitConleyZehnderIndex_mul_norm_sq,
     div_div]
 
 /-- **The model end orbits in the bijective range.** For `-2π < c_q < 0`, the range in which the
@@ -374,7 +376,8 @@ theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq_
         (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) = q.endSign * Module.finrank ℂ F := by
   rw [orbitConleyZehnderIndex_congr _ hH continuous_const
     (contDiff_uncurry_mul_norm_sq ℂ (q.endSign * c q / 2)) continuous_const
-    (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl]
+    (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t))
+      (positiveEndHamiltonian_div_two_mul_norm_sq c q)) rfl]
   -- The model is `a ‖y‖²` with `a = ±c_q / 2`, in `(-π, 0)` on the input ends and in `(0, π)` on
   -- the output end.
   rcases q.endSign_eq_one_or_eq_neg_one with hq | hq

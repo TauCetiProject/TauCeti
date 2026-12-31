@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Commensurable
-public import TauCeti.Analysis.InnerProductSpace.Euclidean.BallDist
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Basic
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Displacement.Ray
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Powers
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.TranslationLength
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ProperAction
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
-import TauCeti.Topology.Compactness.LocallyCompact
-import TauCeti.Topology.MetricSpace.ProperlyDiscontinuous
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Displacement
 
 /-!
 # Cusp points of a subgroup of the projective unitary group
@@ -118,55 +114,6 @@ theorem Commensurable.isBallCuspPoint_iff (h : Γ.Commensurable Δ) :
 
 variable [DiscreteTopology Γ]
 
-/-- Over a compact subset of the quotient there is a uniform displacement threshold.
-At each point all elements moving it less than this threshold have a common fixed point
-in the open ball. -/
-theorem _root_.IsCompact.exists_pos_forall_ballDist_smul_lt_imp_smul_eq_self
-    {K : Set (orbitRel.Quotient Γ (ball (0 : EuclideanSpace 𝕜 q) 1))} (hK : IsCompact K) :
-    ∃ ε > 0, ∀ x : ball (0 : EuclideanSpace 𝕜 q) 1, Quotient.mk _ x ∈ K →
-      ∃ y : ball (0 : EuclideanSpace 𝕜 q) 1, ∀ γ ∈ Γ, ballDist (γ • x).val x.val < ε →
-        γ • y = y := by
-  obtain ⟨L, hL, hsub⟩ := (MulAction.isOpenQuotientMap_quotientMk (Γ := Γ)
-    (T := ball (0 : EuclideanSpace 𝕜 q) 1)).isOpenMap.exists_isCompact_subset_image hK
-      (subset_range_of_surjective Quotient.mk_surjective K)
-  have : ProperlyDiscontinuousSMul Γ (HyperbolicBall 𝕜 q) :=
-    HyperbolicBall.homeomorphBall.continuous.properlyDiscontinuousSMul fun γ x ↦ by
-      simp [Subgroup.smul_def]
-  obtain ⟨ε, hε, hsmall⟩ := (hL.image HyperbolicBall.homeomorphBall.symm.continuous)
-    |>.exists_pos_forall_dist_smul_lt_imp_smul_eq_self Γ
-  refine ⟨ε, hε, fun x hx ↦ ?_⟩
-  obtain ⟨z, hz, he⟩ := hsub hx
-  obtain ⟨g, rfl⟩ := orbitRel_apply.mp (Quotient.exact he)
-  obtain ⟨y, hy⟩ := hsmall _ (mem_image_of_mem _ hz)
-  refine ⟨g.val⁻¹ • y.toBall, fun γ hγ hdist ↦ ?_⟩
-  let k := g.val * γ * g.val⁻¹
-  have hk : k ∈ Γ := Γ.mul_mem (Γ.mul_mem g.property hγ) (Γ.inv_mem g.property)
-  have hd : dist (k • HyperbolicBall.homeomorphBall.symm (g • x))
-      (HyperbolicBall.homeomorphBall.symm (g • x)) < ε := by
-    rw [dist_conj_smul, HyperbolicBall.dist_def]
-    simpa only [Subgroup.smul_def, HyperbolicBall.homeomorphBall_symm_apply,
-      HyperbolicBall.toBall_smul, inv_smul_smul] using hdist
-  have hf := hy ⟨k, hk⟩ (by rwa [mk_smul])
-  rw [mk_smul, ← mem_fixedBy, HyperbolicBall.mem_fixedBy_iff, mem_fixedBy] at hf
-  rw [mul_smul, mul_smul] at hf
-  exact eq_inv_smul_iff.mpr hf
-
-variable (Γ) in
-/-- If the displacements of a family of fixed-point-free elements tend to zero, the
-corresponding points escape every compact subset of the quotient. -/
-theorem tendsto_quotientMk_cocompact_of_tendsto_ballDist_smul {ι : Type*} {l : Filter ι}
-    {x : ι → ball (0 : EuclideanSpace 𝕜 q) 1}
-    {γ : ι → ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜}
-    (hγ : ∀ᶠ i in l, γ i ∈ Γ ∧ fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) (γ i) = ∅)
-    (hd : Tendsto (fun i ↦ ballDist (γ i • x i).val (x i).val) l (𝓝 0)) :
-    Tendsto (fun i ↦ Quotient.mk (orbitRel Γ _) (x i)) l (cocompact _) := by
-  refine hasBasis_cocompact.tendsto_right_iff.mpr fun K hK ↦ ?_
-  obtain ⟨ε, hε, h⟩ := hK.exists_pos_forall_ballDist_smul_lt_imp_smul_eq_self
-  filter_upwards [hγ, hd.eventually_lt_const hε] with i hgi hi
-  intro hmem
-  obtain ⟨y, hy⟩ := h (x i) hmem
-  exact eq_empty_iff_forall_notMem.mp hgi.2 y (mem_fixedBy.mpr (hy _ hgi.1 hi))
-
 /-- The projection of the radius towards a cusp point leaves every compact subset of
 the orbit space. The parameter is chosen so that the distance from the origin is `√2 |t|`. -/
 theorem IsBallCuspPoint.tendsto_quotientMk_cocompact (hb : Γ.IsBallCuspPoint b) :
@@ -174,16 +121,18 @@ theorem IsBallCuspPoint.tendsto_quotientMk_cocompact (hb : Γ.IsBallCuspPoint b)
       ⟨(tanh t : 𝕜) • b.val, mem_ball_zero_iff.mpr (by
         rw [norm_smul, RCLike.norm_ofReal, mem_sphere_zero_iff_norm.mp b.property, mul_one]
         exact abs_tanh_lt_one t)⟩) atTop (cocompact _) := by
-  obtain ⟨g, hg, hp, hgb⟩ := isBallCuspPoint_iff_exists_ballMap.mp hb
+  obtain ⟨γ, hγ, hp, hfix⟩ := hb
   refine Γ.tendsto_quotientMk_cocompact_of_tendsto_ballDist_smul
-    (γ := fun _ ↦ g) (Eventually.of_forall fun _ ↦ ⟨hg, hp.fixedBy_ball_eq_empty⟩) ?_
-  have hnorm := mem_sphere_zero_iff_norm.mp b.property
-  have hlim := tendsto_ballDist_ballMap_smul g.property hnorm hgb
-  rw [← translationLength_mk_of_ballMap_eq_self hnorm.le hgb, hp.translationLength_eq_zero] at hlim
-  have ht : Tendsto tanh atTop (𝓝[<] 1) :=
-    tendsto_nhdsWithin_iff.mpr ⟨tendsto_tanh_atTop, Eventually.of_forall tanh_lt_one⟩
+    (γ := fun _ ↦ γ) (Eventually.of_forall fun _ ↦ ⟨hγ, hp.fixedBy_ball_eq_empty⟩) ?_
+  have hlim := tendsto_dist_smul_radialLine hfix
+  rw [hp.translationLength_eq_zero] at hlim
+  have ht : Tendsto (fun t : ℝ ↦ t * √2) atTop atTop :=
+    tendsto_id.atTop_mul_const (by positivity)
   refine (hlim.comp ht).congr fun t ↦ ?_
-  rw [Function.comp_apply, ballDist_comm, coe_mk_smul_ball]
+  rw [Function.comp_apply, HyperbolicBall.dist_def, HyperbolicBall.toBall_smul]
+  refine congrArg (fun x : ball (0 : EuclideanSpace 𝕜 q) 1 ↦ ballDist (γ • x).val x.val)
+    (Subtype.ext ?_)
+  rw [HyperbolicBall.coe_toBall_radialLine, mul_div_cancel_right₀ _ (by positivity)]
 
 variable (Γ) [CompactSpace (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜 ⧸ Γ)]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Circumcenter
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
 # Powers of parabolic and loxodromic transformations
@@ -18,8 +19,8 @@ a positive power therefore leaves at most two fixed points on the boundary. Sinc
 element fixes at least one of them, it cannot permute them nontrivially.
 
 Thus positive powers preserve the type and boundary fixed points of a parabolic or loxodromic
-element. In particular a parabolic fixing a cusp still witnesses that cusp after passage to a
-finite-index subgroup containing one of its positive powers.
+element. When passing to a finite-index subgroup, a positive power of the parabolic belongs
+to the subgroup and witnesses the same cusp.
 -/
 
 public section
@@ -32,6 +33,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
   {γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} {n : ℕ}
 
 /-- A positive power fixes a point of the open ball if and only if the element itself does. -/
+@[simp]
 theorem fixedBy_ball_pow_eq_empty_iff (hn : n ≠ 0) :
     fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) (γ ^ n) = ∅ ↔
       fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ = ∅ := by
@@ -56,6 +58,7 @@ theorem fixedBy_ball_pow_eq_empty_iff (hn : n ≠ 0) :
 
 /-- If there is no interior fixed point, a positive power has precisely the same fixed
 points on the sphere. -/
+@[simp]
 theorem fixedBy_sphere_pow_eq (h : fixedBy (ball (0 : EuclideanSpace 𝕜 q) 1) γ = ∅)
     (hn : n ≠ 0) :
     fixedBy (sphere (0 : EuclideanSpace 𝕜 q) 1) (γ ^ n) =

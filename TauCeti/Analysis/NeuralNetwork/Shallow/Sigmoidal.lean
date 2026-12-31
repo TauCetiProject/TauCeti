@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 /-!
 # Sigmoidal activations and their convergence to steps
@@ -151,30 +151,20 @@ theorem tendsto_lintegral_enorm_rpow_sub_indicator (hσ : IsSigmoidal σ) (μ : 
     Tendsto (fun l : ℝ => ∫⁻ x, ‖σ (l * g x + √l) - (Ici (0 : ℝ)).indicator 1 (g x)‖ₑ ^ q ∂μ)
       atTop (𝓝 0) := by
   obtain ⟨M, hM⟩ := hσ.exists_abs_le
-  -- Replace each integrand by a measurable minorant with the same integral.
-  choose h hmeas hle hint using fun l : ℝ => exists_measurable_le_lintegral_eq (μ := μ)
-    fun x => ‖σ (l * g x + √l) - (Ici (0 : ℝ)).indicator 1 (g x)‖ₑ ^ q
-  simp_rw [hint]
-  have hbound (l : ℝ) (x : α) : h l x ≤ ENNReal.ofReal (M + 1) ^ q := by
-    refine (hle l x).trans (ENNReal.rpow_le_rpow ?_ hq.le)
-    rw [Real.eNorm_eq_ofReal_abs]
+  refine tendsto_lintegral_zero_of_dominated_convergence (fun _ => ENNReal.ofReal (M + 1) ^ q)
+    (.of_forall fun l => .of_forall fun x => ENNReal.rpow_le_rpow ?_ hq.le) ?_
+    (.of_forall fun x => ?_)
+  · rw [Real.eNorm_eq_ofReal_abs]
     refine ENNReal.ofReal_le_ofReal ((abs_sub _ _).trans (add_le_add (hM _) ?_))
     by_cases hx : g x ∈ Ici (0 : ℝ)
     · simp only [indicator_of_mem hx, Pi.one_apply, abs_one, le_refl]
     · simp only [indicator_of_notMem hx, abs_zero, zero_le_one]
-  have hlim (x : α) : Tendsto (fun l => h l x) atTop (𝓝 0) := by
-    have h0 := ((ENNReal.continuous_rpow_const (y := q)).tendsto' 0 0
-      (ENNReal.zero_rpow_of_pos hq)).comp ((continuous_eNorm.tendsto' (0 : ℝ) 0 eNorm_zero).comp
-        (tendsto_sub_nhds_zero_iff.2 (hσ.tendsto_comp_mul_add_sqrt (g x))))
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0 (fun _ => zero_le)
-      fun l => hle l x
-  have hfin : ∫⁻ _, ENNReal.ofReal (M + 1) ^ q ∂μ ≠ ∞ := by
-    rw [lintegral_const]
+  · rw [lintegral_const]
     exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hq.le ENNReal.ofReal_ne_top)
       (measure_ne_top μ univ)
-  have key := tendsto_lintegral_filter_of_dominated_convergence (μ := μ) (F := h) (f := 0) _
-    (.of_forall hmeas) (.of_forall fun l => .of_forall (hbound l)) hfin (.of_forall hlim)
-  rwa [Pi.zero_def, lintegral_zero] at key
+  · exact ((ENNReal.continuous_rpow_const (y := q)).tendsto' 0 0
+      (ENNReal.zero_rpow_of_pos hq)).comp ((continuous_eNorm.tendsto' (0 : ℝ) 0 eNorm_zero).comp
+        (tendsto_sub_nhds_zero_iff.2 (hσ.tendsto_comp_mul_add_sqrt (g x))))
 
 /-- For a sigmoidal activation `σ`, a finite measure `μ`, a real function `g` and an exponent
 `p ≠ ∞`, the functions `x ↦ σ (l * g x + √l)` converge to the step `x ↦ 1[g x ≥ 0]` in the
