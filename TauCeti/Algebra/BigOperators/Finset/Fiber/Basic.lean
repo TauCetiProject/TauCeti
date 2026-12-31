@@ -9,8 +9,11 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Tactic.Ring
 
 /-!
 # Regrouping a finite sum by the fibres of a map
@@ -69,6 +72,8 @@ for the fibre sums over the range holds for the fibre sum over every value of th
   into `t`, then `#s ^ 2 ≤ #t * #{p ∈ s ×ˢ s | f p.1 = f p.2}`.
 * `TauCeti.sum_mul_eq_zero_iff_const_on_fibers`: a function `g : σ → R` is orthogonal to every
   vector with vanishing fibre sums along `b` if and only if `g` is constant on each fibre of `b`.
+* `TauCeti.sum_pow_le_mul_of_fiber_bound`: bounding `(∑ x ∈ s, w x) ^ k` by coding `k`-tuples
+  into `Fin k → t` and applying a uniform bound on each fibre.
 -/
 
 public section
@@ -284,5 +289,33 @@ theorem sum_mul_eq_zero_iff_const_on_fibers {σ ι R : Type*} [Fintype σ] [Deci
           sum_congr rfl fun k hk ↦ by rw [hconst k j₀ (mem_filter.mp hk).2]
       _ = (∑ k with b k = b j₀, d k) * g j₀ := by rw [← sum_mul]
       _ = 0 := by rw [hd j₀, zero_mul]
+
+/-- **Tuple-fibre counting.** In an ordered commutative semiring, if every `k`-tuple `x` of
+elements of `s` has weight product at most `D ^ k * W x` (with `0 ≤ D`) and is assigned a code in
+`Fin k → t` whose fibres have `W`-sum at most `S`, then
+`(∑ x ∈ s, w x) ^ k ≤ (t.card * D) ^ k * S`. -/
+theorem sum_pow_le_mul_of_fiber_bound {X κ R : Type*} [DecidableEq κ] [CommSemiring R]
+    [PartialOrder R] [IsOrderedRing R] {s : Finset X} {t : Finset κ} {k : ℕ}
+    (w : X → R) (W : (Fin k → X) → R) (code : (Fin k → X) → (Fin k → κ)) {D S : R} (hD : 0 ≤ D)
+    (hprod : ∀ x ∈ Fintype.piFinset (fun _ : Fin k ↦ s), ∏ i, w (x i) ≤ D ^ k * W x)
+    (hcode : ∀ x ∈ Fintype.piFinset (fun _ : Fin k ↦ s), ∀ i, code x i ∈ t)
+    (hfiber : ∀ h ∈ Fintype.piFinset (fun _ : Fin k ↦ t),
+      ∑ x ∈ Fintype.piFinset (fun _ : Fin k ↦ s) with code x = h, W x ≤ S) :
+    (∑ x ∈ s, w x) ^ k ≤ ((t.card : R) * D) ^ k * S := by
+  classical
+  let P : Finset (Fin k → X) := Fintype.piFinset fun _ : Fin k ↦ s
+  let H : Finset (Fin k → κ) := Fintype.piFinset fun _ : Fin k ↦ t
+  have hmaps : ∀ x ∈ P, code x ∈ H :=
+    fun x hx ↦ Fintype.mem_piFinset.2 fun i ↦ hcode x hx i
+  have hDk : 0 ≤ D ^ k := pow_nonneg hD k
+  calc (∑ x ∈ s, w x) ^ k = ∑ x ∈ P, ∏ i, w (x i) := sum_pow' s w k
+    _ ≤ ∑ x ∈ P, D ^ k * W x := sum_le_sum hprod
+    _ = D ^ k * ∑ h ∈ H, ∑ x ∈ P with code x = h, W x := by
+        rw [← mul_sum, sum_fiberwise_of_maps_to hmaps]
+    _ ≤ D ^ k * (H.card • S) :=
+        mul_le_mul_of_nonneg_left (sum_le_card_nsmul H _ S hfiber) hDk
+    _ = ((t.card : R) * D) ^ k * S := by
+        rw [Fintype.card_piFinset_const, nsmul_eq_mul, Nat.cast_pow, mul_pow, ← mul_assoc]
+        ring
 
 end TauCeti

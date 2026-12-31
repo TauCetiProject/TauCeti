@@ -159,6 +159,7 @@ private lemma cechFaceMap_hom_apply {m n : ℕ} (k : Fin (n + 1) → ι)
   rw [cechXIso_hom_π, cechFace_apply, cechComponent_apply]
   simp only [Functor.comp_map, AlgCat.forget₂_module_map, ModuleCat.hom_ofHom,
     AlgHom.toLinearMap_apply]
+  -- The projection in the underlying module product is the same map used by cechComponent.
   rfl
 
 /-- Restricting along the identity of the vertices is taking the factor. -/

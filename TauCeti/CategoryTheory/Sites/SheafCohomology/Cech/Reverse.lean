@@ -100,6 +100,16 @@ private def factor {n : ℕ} (k : Fin (n + 1) → ι) :
     ((cechComplexFunctor U).obj P).X n ⟶ P.obj (op (∏ᶜ fun j ↦ U (k j))) :=
   Pi.π _ k
 
+private lemma cechFaceMap_eq_factor_comp {m n : ℕ} (k : Fin (n + 1) → ι)
+    (σ : Fin (m + 1) → Fin (n + 1)) :
+    P.cechFaceMap (U := U) k σ = factor U P (k ∘ σ) ≫
+      P.map (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (σ x)).op := by
+  rw [Functor.cechFaceMap_def, cechXIso_hom_π_assoc, factor]
+
+private lemma cechFaceMap_id_eq_factor {n : ℕ} (k : Fin (n + 1) → ι) :
+    P.cechFaceMap (U := U) k id = factor U P k := by
+  rw [Functor.cechFaceMap_id, cechXIso_hom_π, factor]
+
 private lemma hom_ext {W : A} {n : ℕ} {f g : W ⟶ ((cechComplexFunctor U).obj P).X n}
     (h : ∀ k, f ≫ factor U P k = g ≫ factor U P k) : f = g :=
   Pi.hom_ext _ _ h
@@ -117,7 +127,7 @@ private lemma reverseX_comp_cechFaceMap {m n : ℕ} (k : Fin (n + 1) → ι)
     (σ : Fin (m + 1) → Fin (n + 1)) :
     reverseX U P m ≫ P.cechFaceMap k σ =
       (-1 : ℤ) ^ (m + 1).choose 2 • P.cechFaceMap k (σ ∘ Fin.rev) := by
-  rw [Functor.cechFaceMap_def, cechXIso_hom_π_assoc, ← factor, reassoc_of% reverseX_comp_factor,
+  rw [cechFaceMap_eq_factor_comp, reassoc_of% reverseX_comp_factor,
     Preadditive.zsmul_comp, P.cechFaceMap_map]
 
 private lemma reverseX_comm (n : ℕ) :
@@ -125,7 +135,7 @@ private lemma reverseX_comm (n : ℕ) :
       ((cechComplexFunctor U).obj P).d n (n + 1) ≫ reverseX U P (n + 1) := by
   refine hom_ext U P fun k ↦ ?_
   simp only [Category.assoc, reverseX_comp_factor]
-  rw [factor, ← cechXIso_hom_π U P (n + 1) k, ← P.cechFaceMap_id]
+  rw [← cechFaceMap_id_eq_factor]
   simp only [Preadditive.comp_sum, Preadditive.comp_zsmul, P.cech_d_comp_cechFaceMap,
     Finset.smul_sum]
   rw [← Equiv.sum_comp Fin.revPerm]
@@ -189,10 +199,11 @@ at `(k n, …, k 0)`, restricted along `U (k 0) × ⋯ × U (k n) ⟶ U (k n) ×
 theorem cechReverse_app_f_π (P : Cᵒᵖ ⥤ A) (n : ℕ) (k : Fin (n + 1) → ι) :
     ((cechReverse A U).app P).f n ≫ Pi.π _ k =
       (-1 : ℤ) ^ (n + 1).choose 2 • (Pi.π _ (k ∘ Fin.rev) ≫
-        P.map (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (Fin.rev x)).op) :=
-by
+        P.map (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (Fin.rev x)).op) := by
+  rw [cechReverse_app_f]
   have h := reverseX_comp_factor U P n k
-  rw [Functor.cechFaceMap_def, cechXIso_hom_π_assoc] at h
+  rw [cechFaceMap_eq_factor_comp, factor, factor] at h
+  -- The native Čech product at a tuple is the product over its vertices by definition.
   exact h
 
 /-- The order-reversing operator is an involution. -/
@@ -205,7 +216,7 @@ theorem cechReverse_comp_cechReverse : cechReverse A U ≫ cechReverse A U = �
     Preadditive.comp_zsmul, reverseX_comp_cechFaceMap, Fin.rev_involutive.comp_self,
     Category.id_comp]
   rw [smul_smul, ← mul_pow]
-  simpa [cechXIso_hom_π, factor] using one_smul ℤ (factor U P k)
+  rw [cechFaceMap_id_eq_factor, neg_one_mul, neg_neg, one_pow, one_smul]
 
 /-- The order-reversing operator on the Čech complex of a presheaf is an involution. -/
 @[reassoc (attr := simp)]
@@ -257,8 +268,7 @@ theorem fromStrictMonoCechComplex_comp_cechReverse :
   ext P n : 3
   refine hom_ext U P fun k ↦ ?_
   simp only [NatTrans.comp_app, HomologicalComplex.comp_f, Category.assoc, cechReverse_app_f,
-    reverseX_comp_factor, Preadditive.comp_zsmul, Functor.cechFaceMap_def, cechXIso_hom_π_assoc]
-  rw [← factor]
+    reverseX_comp_factor, Preadditive.comp_zsmul, cechFaceMap_eq_factor_comp]
   by_cases hk : Function.Injective k
   · have hk' : Function.Injective (k ∘ Fin.rev) := hk.comp Fin.rev_injective
     simp only [reassoc_of% fromStrictMono_f_comp_factor U P hk',

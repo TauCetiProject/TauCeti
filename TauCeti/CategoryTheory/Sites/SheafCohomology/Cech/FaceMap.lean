@@ -59,6 +59,7 @@ theorem cechFaceMap_def {m n : ℕ} (k : Fin (n + 1) → ι) (σ : Fin (m + 1) �
     F.cechFaceMap (U := U) k σ = (cechXIso U F m).hom ≫ Pi.π _ (k ∘ σ) ≫
       F.map (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (σ x)).op := by
   rw [cechFaceMap, FormalCoproduct.mapPower_φ]
+  -- The product indexed by k ∘ σ has factors U (k (σ x)) by definition.
   rfl
 
 /-- Restricting along the identity of the vertices is the product-coordinate projection. -/
@@ -67,6 +68,14 @@ theorem cechFaceMap_id {n : ℕ} (k : Fin (n + 1) → ι) :
     F.cechFaceMap (U := U) k id = (cechXIso U F n).hom ≫ Pi.π _ k := by
   rw [cechFaceMap_def]
   simp
+
+-- The target of a component depends on the index map. At definitionally equal indices
+-- we can recover an ordinary equality with eq_of_heq without transporting the product.
+omit [HasFiniteProducts C] in
+private lemma component_heq {X Y : FormalCoproduct.{w} C} {f g : X ⟶ Y} (h : f = g) (i : X.I) :
+    HEq (f.φ i) (g.φ i) := by
+  subst g
+  rfl
 
 /-- Restrictions along composable maps of vertices compose. -/
 @[reassoc]
@@ -78,11 +87,11 @@ theorem cechFaceMap_map {l m n : ℕ} (k : Fin (n + 1) → ι) (τ : Fin (m + 1)
   have h : (Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) (τ x)) ≫
       (Pi.lift fun x ↦ Pi.π (fun j ↦ U ((k ∘ τ) j)) (σ x)) =
       Pi.lift fun x ↦ Pi.π (fun j ↦ U (k j)) ((τ ∘ σ) x) :=
-    by
-      have h := ((FormalCoproduct.hom_ext_iff _ _).mp
-        (FormalCoproduct.mapPower_comp (FormalCoproduct.mk _ U) σ τ).symm).choose_spec k
-      exact (Category.comp_id _).symm.trans h
+    -- The components of mapPower and powerMap are Pi.lift and Pi.map, respectively.
+    eq_of_heq (component_heq
+      (FormalCoproduct.mapPower_comp (FormalCoproduct.mk _ U) σ τ).symm k)
   rw [cechFaceMap_def, cechFaceMap_def, Category.assoc, Category.assoc, ← F.map_comp, ← op_comp]
+  -- Both associations of k ∘ τ ∘ σ index the same product.
   exact congrArg (fun g ↦ (cechXIso U F l).hom ≫ Pi.π _ (k ∘ τ ∘ σ) ≫ F.map g.op) h
 
 /-- The restrictions of a Čech differential are alternating sums of restrictions. -/
@@ -115,10 +124,9 @@ theorem cechComplexMap_f_comp_cechFaceMap {κ : Type w} {V : κ → C}
       Limits.Pi.map (fun j ↦ φ.φ ((k ∘ σ) j)) =
       Limits.Pi.map (fun j ↦ φ.φ (k j)) ≫
         Pi.lift fun x ↦ Pi.π (fun j ↦ V ((φ.f ∘ k) j)) (σ x) :=
-    by
-      have h := ((FormalCoproduct.hom_ext_iff _ _).mp
-        (FormalCoproduct.mapPower_powerMap φ σ)).choose_spec k
-      exact (Category.comp_id _).symm.trans h
+    -- The components of mapPower and powerMap are Pi.lift and Pi.map, respectively.
+    eq_of_heq (component_heq
+      (FormalCoproduct.mapPower_powerMap φ σ) k)
   simp only [cechFaceMap_def, cechComplexMap_f_comp_cechXIso_hom_π_assoc,
     Category.assoc, ← F.map_comp, ← op_comp, h]
   -- the tuples φ.f ∘ k ∘ σ and (φ.f ∘ k) ∘ σ are the same function

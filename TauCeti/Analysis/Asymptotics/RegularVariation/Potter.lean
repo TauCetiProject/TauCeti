@@ -28,6 +28,8 @@ Let `U` be measurable and regularly varying with index `ρ`.
 
 * `TauCeti.IsRegularlyVarying.potter_bound`: for `ε > 0` and `C > 1`,
   `U y / U x ≤ C max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε))` for all large `x` and `y`.
+* `TauCeti.IsRegularlyVarying.exists_forall_le_mul_of_pos`: if `ρ > 0` and `C > 1`, then
+  `U x ≤ C U y` for all large `x` and all `y ≥ x`.
 * `TauCeti.IsRegularlyVarying.potter_bound_of_abs_log_le`: if `x₁ > 0` and `log (U x)` is bounded on
   `[x₁, M]` for every `M`, then for `ε > 0` some `C > 0` satisfies the same bound for `|U y / U x|`
   and all `x, y ≥ x₁`.
@@ -171,6 +173,21 @@ theorem IsRegularlyVarying.potter_bound (h : IsRegularlyVarying ρ U) (hU : Meas
   rw [exp_log hx', exp_log hy'] at hs
   exact (le_abs_self _).trans
     (abs_div_le_mul_max_rpow_of_abs_log_sub_le hx' hy' (one_pos.trans hC) hs)
+
+/-- A measurable function regularly varying with positive index is nondecreasing near `∞` up to any
+constant factor `C > 1`: beyond some `x₀`, it is positive and `U x ≤ C * U y` for `x ≤ y`. -/
+theorem IsRegularlyVarying.exists_forall_le_mul_of_pos (h : IsRegularlyVarying ρ U)
+    (hU : Measurable U) (hρ : 0 < ρ) {C : ℝ} (hC : 1 < C) :
+    ∃ x₀ : ℝ, 0 < x₀ ∧ (∀ x ≥ x₀, 0 < U x) ∧ ∀ x y : ℝ, x₀ ≤ x → x ≤ y → U x ≤ C * U y := by
+  obtain ⟨x₀, hx₀, hpos, hpot⟩ := h.potter_bound hU hρ hC
+  refine ⟨x₀, hx₀, hpos, fun x y hx hxy ↦ ?_⟩
+  have hy := hx.trans hxy
+  have hy0 := hx₀.trans_le hy
+  have hr0 : 0 ≤ x / y := div_nonneg (hx₀.le.trans hx) hy0.le
+  have hr1 : x / y ≤ 1 := (div_le_one hy0).2 hxy
+  refine (div_le_iff₀ (hpos y hy)).1 ((hpot y x hy hx).trans
+    (mul_le_of_le_one_right (one_pos.trans hC).le (max_le ?_ ?_))) <;>
+  exact rpow_le_one hr0 hr1 (by linarith)
 
 /-- **Potter's bounds on a prescribed half-line.** Let `U` be measurable and regularly varying with
 index `ρ`, let `x₁ > 0`, and suppose that `log (U x)` is bounded on `[x₁, M]` for every `M`. Then,

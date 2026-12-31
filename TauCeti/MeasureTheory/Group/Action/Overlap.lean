@@ -47,7 +47,7 @@ theorem NullMeasurableSet.tendsto_measure_symmDiff_preimage_smul
 
 end
 
-variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace G]
+variable {G X : Type*} [Monoid G] [MulAction G X] [TopologicalSpace G]
 
 variable [TopologicalSpace X] [ContinuousSMul G X] [R1Space X]
   [MeasurableSpace X] [BorelSpace X] {ν : Measure X}
@@ -56,7 +56,10 @@ variable [TopologicalSpace X] [ContinuousSMul G X] [R1Space X]
 variable (G) in
 /-- All sufficiently small translates of a set of positive finite measure overlap that set
 in positive measure. -/
-theorem eventually_measure_inter_preimage_ne_zero
+@[to_additive
+  /-- All sufficiently small additive translates of a set of positive finite measure overlap that
+  set in positive measure. -/]
+theorem eventually_measure_inter_preimage_smul_ne_zero
     {S : Set X} (hS : NullMeasurableSet S ν) (hp : ν S ≠ 0) (hfin : ν S ≠ ⊤) :
     ∀ᶠ u : G in 𝓝 1, ν (S ∩ (fun x ↦ u • x) ⁻¹' S) ≠ 0 := by
   have ht := hS.tendsto_measure_symmDiff_preimage_smul hfin (tendsto_id (x := 𝓝 (1 : G)))
