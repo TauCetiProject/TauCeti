@@ -37,8 +37,10 @@ and surfaces are built on.
 * `TauCeti.ExponentialMap.IsLocalSlice.isUnit_leadingCoeff_of_trdeg_one`,
   `TauCeti.ExponentialMap.IsLocalSlice.isSlice_ringInverse_mul_of_trdeg_one`: over a field, the
   leading coefficient of a local slice is a unit, so every local slice is a slice up to a unit.
-* `TauCeti.ExponentialMap.IsLocalSlice.bijective_aeval_of_trdeg_one`: over a field, `A` is a
-  polynomial ring in every local slice over the ring of invariants.
+* `TauCeti.ExponentialMap.IsLocalSlice.bijective_aeval_of_trdeg_one`,
+  `TauCeti.ExponentialMap.exists_bijective_aeval_of_trdeg_one`: over a field, `A` is a polynomial
+  ring in every local slice over the ring of invariants, so in one variable whenever the
+  exponential map is nontrivial.
 * `TauCeti.makarLimanov_eq_algebraicClosure_of_trdeg_one`: a non-rigid algebra of transcendence
   degree one has Makar-Limanov invariant equal to the algebraic closure of the scalars in it.
 * `TauCeti.not_isRigid_iff_exists_bijective_aeval_of_trdeg_one`: a domain of transcendence degree
@@ -115,6 +117,14 @@ theorem IsLocalSlice.bijective_aeval_of_trdeg_one (h : Algebra.trdeg k A = 1)
     Function.Bijective (aeval s : φ.invariants[X] →ₐ[φ.invariants] A) :=
   hs.bijective_aeval (hs.isUnit_leadingCoeff_of_trdeg_one h)
 
+/-- **A domain of transcendence degree one over a field with a nontrivial exponential map is a
+polynomial ring in one variable over the ring of invariants**, which is the algebraic closure of `k`
+in it by `TauCeti.ExponentialMap.invariants_eq_algebraicClosure_of_trdeg_one`. -/
+theorem exists_bijective_aeval_of_trdeg_one (h : Algebra.trdeg k A = 1) (hφ : φ ≠ trivial k A) :
+    ∃ s : A, Function.Bijective (aeval s : φ.invariants[X] →ₐ[φ.invariants] A) :=
+  let ⟨s, hs⟩ := exists_isLocalSlice hφ
+  ⟨s, hs.bijective_aeval_of_trdeg_one h⟩
+
 end Field
 
 end ExponentialMap
@@ -155,13 +165,12 @@ theorem not_isRigid_iff_exists_bijective_aeval_of_trdeg_one (h : Algebra.trdeg k
   · intro hA
     obtain ⟨φ, hφ⟩ : ∃ φ : ExponentialMap k A, φ ≠ trivial k A := by
       simpa [isRigid_iff] using hA
-    obtain ⟨s, hs⟩ := exists_isLocalSlice hφ
     -- Restate the slice theorem over a subalgebra equal to the invariants.
     have key (B : Subalgebra k A) (hB : φ.invariants = B) :
-        Function.Bijective (aeval s : B[X] →ₐ[B] A) := by
+        ∃ s : A, Function.Bijective (aeval s : B[X] →ₐ[B] A) := by
       subst hB
-      exact hs.bijective_aeval_of_trdeg_one h
-    exact ⟨s, key _ (invariants_eq_algebraicClosure_of_trdeg_one h hφ)⟩
+      exact exists_bijective_aeval_of_trdeg_one h hφ
+    exact key _ (invariants_eq_algebraicClosure_of_trdeg_one h hφ)
   · rintro ⟨s, hs⟩
     exact (isRigid_congr ((AlgEquiv.ofBijective _ hs).restrictScalars k)).not.1
       (not_isRigid_polynomial _ _)
