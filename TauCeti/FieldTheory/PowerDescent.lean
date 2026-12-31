@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 
 import TauCeti.FieldTheory.Kummer.Character
+import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.RingTheory.RootsOfUnity.PPower
 import TauCeti.RingTheory.RootsOfUnity.PowFiber
 
@@ -161,11 +162,13 @@ theorem _root_.IntermediateField.exists_pow_eq_of_forall_exists_apply_eq {M : Ty
 
 /-- An `n`-th root `y ∈ L` of `x ∈ K` that `ρ` moves by the square of an `n`-th root of unity
 can be corrected to one fixed by `ρ`, so `x` is an `n`-th power in `K`. -/
-private theorem exists_pow_eq_of_apply_eq_sq_mul {n : ℕ} (hn : n ≠ 0) {ρ : L ≃ₐ[K] L}
+private theorem exists_pow_eq_of_apply_eq_sq_mul {n : ℕ} {ρ : L ≃ₐ[K] L}
     (hfix : ∀ z : L, ρ z = z → z ∈ Set.range (algebraMap K L))
     (hinv : ∀ ζ : L, ζ ^ n = 1 → ρ ζ = ζ⁻¹) {x : K} {y η : L}
     (hy : y ^ n = algebraMap K L x) (hη : η ^ n = 1) (hρy : ρ y = η ^ 2 * y) :
     ∃ z : K, z ^ n = x := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨1, (algebraMap K L).injective (by rw [pow_zero, map_one, ← hy, pow_zero])⟩
   have hη0 : η ≠ 0 := by
     rintro rfl
     simp [zero_pow hn] at hη
@@ -177,20 +180,25 @@ private theorem exists_pow_eq_of_apply_eq_sq_mul {n : ℕ} (hn : n ≠ 0) {ρ : 
 
 /-- Two units of `K` with `n`-th roots `y₁, y₂ ∈ L` have the same `n`-th power class once the
 ratios `ρ yᵢ / yᵢ` agree up to the square of an `n`-th root of unity. -/
-private theorem powerClassHom_eq_of_div_eq_sq {n : ℕ} (hn : n ≠ 0) {ρ : L ≃ₐ[K] L}
+private theorem powerClassHom_eq_of_div_eq_sq {n : ℕ} {ρ : L ≃ₐ[K] L}
     (hfix : ∀ z : L, ρ z = z → z ∈ Set.range (algebraMap K L))
     (hinv : ∀ ζ : L, ζ ^ n = 1 → ρ ζ = ζ⁻¹) {u₁ u₂ : Kˣ} {y₁ y₂ η : L}
     (hy₁ : y₁ ^ n = algebraMap K L u₁) (hy₂ : y₂ ^ n = algebraMap K L u₂) (hη : η ^ n = 1)
     (h : η ^ 2 = (ρ y₂ / y₂) / (ρ y₁ / y₁)) :
     powerClassHom Kˣ n u₁ = powerClassHom Kˣ n u₂ := by
-  have hy0 : ∀ {u : Kˣ} {y : L}, y ^ n = algebraMap K L u → y ≠ 0 := fun hy h0 ↦ by
-    rw [h0, zero_pow hn, eq_comm, map_eq_zero] at hy
-    exact Units.ne_zero _ hy
-  have hρ0 : ρ y₁ ≠ 0 := by simpa using hy0 hy₁
-  obtain ⟨z, hz⟩ := exists_pow_eq_of_apply_eq_sq_mul hn hfix hinv
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- For `n = 0`, both units are `1`.
+    have h1 : ∀ {u : Kˣ} {y : L}, y ^ 0 = algebraMap K L u → u = 1 := fun hy ↦
+      Units.ext <| (algebraMap K L).injective (by simpa using hy.symm)
+    rw [h1 hy₁, h1 hy₂]
+  have : NeZero n := ⟨hn⟩
+  have hρ0 : ρ y₁ ≠ 0 := by simpa using ne_zero_of_pow_eq_algebraMap hy₁
+  obtain ⟨z, hz⟩ := exists_pow_eq_of_apply_eq_sq_mul hfix hinv
     (x := (u₁⁻¹ * u₂ : Kˣ)) (y := y₂ / y₁) (η := η)
     (by rw [div_pow, hy₁, hy₂]; simp [div_eq_inv_mul]) hη
-    (by rw [map_div₀, h]; field_simp [hy0 hy₁, hy0 hy₂, hρ0])
+    (by
+      rw [map_div₀, h]
+      field_simp [ne_zero_of_pow_eq_algebraMap hy₁, ne_zero_of_pow_eq_algebraMap hy₂, hρ0])
   have h1 : powerClassHom Kˣ n (u₁⁻¹ * u₂) = 1 :=
     (Units.powerClassHom_eq_one_iff_exists_pow _).2 ⟨z, hz⟩
   rwa [map_mul, map_inv, inv_mul_eq_one] at h1
@@ -225,8 +233,8 @@ theorem natCard_ker_powerClassMap_eq_one_or_eq_two {n : ℕ} {ρ : L ≃ₐ[K] L
       exact Subtype.ext (by rw [← hu q, this, map_one, OneMemClass.coe_one])
     exact Nat.card_eq_one_iff_unique.2 ⟨⟨fun q₁ q₂ ↦ by rw [h1 q₁, h1 q₂]⟩, ⟨1⟩⟩
   have : NeZero n := ⟨hn⟩
-  have hε : ∀ q, (ρ (y q) / y q) ^ n = 1 := fun q ↦ by
-    rw [div_pow, ← map_pow, hy, AlgEquiv.commutes, div_self (by simp)]
+  have hε : ∀ q, (ρ (y q) / y q) ^ n = 1 := fun q ↦
+    apply_div_pow_eq_one (ne_zero_of_pow_eq_algebraMap (hy q)) (by rw [hy, AlgEquiv.commutes])
   -- The ratio `ρ (y q) / y q`, modulo squares of `n`-th roots of unity, determines `q`.
   let C := rootsOfUnity n L
   let ε : H → C := fun q ↦ rootsOfUnity.mkOfPowEq _ (hε q)
@@ -239,7 +247,7 @@ theorem natCard_ker_powerClassMap_eq_one_or_eq_two {n : ℕ} {ρ : L ≃ₐ[K] L
     have hη2 : ((η : Lˣ) : L) ^ 2 = (ρ (y q₂) / y q₂) / (ρ (y q₁) / y q₁) := by
       simpa [ε, div_eq_inv_mul, mul_comm] using congrArg (fun c : C ↦ ((c : Lˣ) : L)) hη
     rw [Subtype.ext_iff, ← hu q₁, ← hu q₂]
-    exact powerClassHom_eq_of_div_eq_sq hn hfix hinv (hy q₁) (hy q₂) hη1 hη2
+    exact powerClassHom_eq_of_div_eq_sq hfix hinv (hy q₁) (hy q₂) hη1 hη2
   -- The `n`-th roots of unity form a cyclic group, whose squares have index at most two.
   have : Finite H := Finite.of_injective _ hinj
   have h2 : Nat.card H ≤ 2 := by

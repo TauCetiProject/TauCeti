@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.Chebotarev.Density.LocalPowers
 import TauCeti.NumberTheory.Cyclotomic.PowerDescent
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
@@ -33,6 +34,7 @@ Over `ℚ`, the number `16` is an eighth power in `ℚ_p` for every odd `p`, but
 
 ## Main results
 
+* `NumberField.eq_one_of_forall_mem_range_powMonoidHom_zero`: for `n = 0` only `1` qualifies.
 * `NumberField.mem_range_powMonoidHom_of_isPrimitiveRoot`: if `μ_n ⊆ K`, an element of `Kˣ` that is
   an `n`-th power in the completions at all finite places outside a finite set is an `n`-th power.
 * `NumberField.map_mem_range_powMonoidHom_of_isPrimitiveRoot`: if `L / K` is an extension of
@@ -54,6 +56,20 @@ open scoped NumberField AdicCompletionExtension
 namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- **Local `0`-th powers.** A `0`-th power in `K_vˣ` is `1`, so an element of `Kˣ` that is a `0`-th
+power in `K_vˣ` for every finite place `v` outside a finite set `S` is `1`: there is a finite place
+outside `S`. -/
+theorem eq_one_of_forall_mem_range_powMonoidHom_zero {S : Set (HeightOneSpectrum (𝓞 K))}
+    (hS : S.Finite) {x : Kˣ}
+    (hx : ∀ v ∉ S,
+      Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
+        (powMonoidHom 0 : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range) :
+    x = 1 := by
+  obtain ⟨v, hv⟩ := hS.infinite_compl.nonempty
+  obtain ⟨c, hc⟩ := hx v hv
+  refine Units.ext <| (algebraMap K (v.adicCompletion K)).injective ?_
+  simpa using (congrArg Units.val hc).symm
 
 /-- **Local `n`-th powers are global if `μ_n ⊆ K`.** Let `K` be a number field that contains a
 primitive `n`-th root of unity, and let `S` be a finite set of finite places. If `x ∈ Kˣ` is an
@@ -112,12 +128,16 @@ extension of number fields such that `L` contains a primitive `n`-th root of uni
 finite set of finite places of `K`. If `x ∈ Kˣ` is an `n`-th power in `K_vˣ` for every finite place
 `v ∉ S`, then the image of `x` is an `n`-th power in `Lˣ`. -/
 theorem map_mem_range_powMonoidHom_of_isPrimitiveRoot {L : Type*} [Field L] [NumberField L]
-    [Algebra K L] {n : ℕ} [NeZero n] {ζ : L} (hζ : IsPrimitiveRoot ζ n)
+    [Algebra K L] {n : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ n)
     {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) {x : Kˣ}
     (hx : ∀ v ∉ S,
       Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
         (powMonoidHom n : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range) :
     Units.map (algebraMap K L).toMonoidHom x ∈ (powMonoidHom n : Lˣ →* Lˣ).range := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [eq_one_of_forall_mem_range_powMonoidHom_zero hS hx, map_one]
+    exact one_mem _
+  have : NeZero n := ⟨hn⟩
   -- `x` is an `n`-th power in the completions of `L` outside the places above `S`
   refine mem_range_powMonoidHom_of_isPrimitiveRoot hζ
     (HeightOneSpectrum.primesAbove_finite (𝓞 K) (𝓞 L) hS) fun w hw ↦ ?_
@@ -136,12 +156,16 @@ theorem map_mem_range_powMonoidHom_of_isPrimitiveRoot {L : Type*} [Field L] [Num
 /-- **Everywhere local `n`-th powers of a number field.** Let `w` be the number of roots of unity
 of `K`, and let `S` be a finite set of finite places. If `x ∈ Kˣ` is an `n`-th power in `K_vˣ` for
 every finite place `v ∉ S`, then `x ^ w` is an `n`-th power in `Kˣ`. -/
-theorem pow_torsionOrder_mem_range_powMonoidHom {n : ℕ} [NeZero n]
+theorem pow_torsionOrder_mem_range_powMonoidHom {n : ℕ}
     {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) {x : Kˣ}
     (hx : ∀ v ∉ S,
       Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom x ∈
         (powMonoidHom n : (v.adicCompletion K)ˣ →* (v.adicCompletion K)ˣ).range) :
     x ^ NumberField.Units.torsionOrder K ∈ (powMonoidHom n : Kˣ →* Kˣ).range := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [eq_one_of_forall_mem_range_powMonoidHom_zero hS hx, one_pow]
+    exact one_mem _
+  have : NeZero n := ⟨hn⟩
   let L := CyclotomicField n K
   have : NumberField L := IsCyclotomicExtension.numberField {n} K L
   obtain ⟨y, hy⟩ := map_mem_range_powMonoidHom_of_isPrimitiveRoot

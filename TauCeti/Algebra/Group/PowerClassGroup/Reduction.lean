@@ -123,7 +123,7 @@ class that becomes trivial modulo `n`th powers of `H` also does modulo `m`th pow
 theorem powerClassReduce_mem_ker_powerClassMap {H : Type*} [CommGroup H] (h : m ∣ n)
     {f : G →* H} {x : powerClassQuotient G n} (hx : x ∈ (powerClassMap n f).ker) :
     powerClassReduce h x ∈ (powerClassMap m f).ker := by
-  rw [MonoidHom.mem_ker, powerClassMap_powerClassReduce, hx, map_one]
+  rw [MonoidHom.mem_ker, powerClassMap_powerClassReduce, MonoidHom.mem_ker.1 hx, map_one]
 
 /-- **Power classes modulo a least common multiple.** If `k` is the least common multiple of `m` and
 `n`, two classes modulo `k`th powers are equal exactly when their reductions to `m` and to `n` are
