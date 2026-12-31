@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Holomorphic
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.IndexOne
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.MovingBoundary
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
@@ -30,8 +30,8 @@ is the line spanned by `u'`, the tangent of the translations of the strip. No pe
 standard complex structure is needed.
 
 The derivative `u'` is a holomorphic corner frame of `ℂ` with one member, whose rates are `θ₁` at
-`-∞` and `-θ₂` at `∞`, and the results are those of
-`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Holomorphic`.
+`-∞` and `-θ₂` at `∞`. It is therefore an index-one frame, and the results are those of
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.IndexOne`.
 
 For `θ ∈ (0, π)` the function `u(z) = tanh (θ z / 2)` parametrizes the lens with corners `-1` and
 `1`, bounded by the segment between them and by the circular arc through `i tan (θ / 2)`, which
@@ -42,6 +42,7 @@ meets the segment at the angle `θ`. It satisfies the hypotheses with `θ₁ = �
 In the namespace `TauCeti.StripSobolev`:
 
 * `isHolomorphicCornerFrame_deriv`: the derivative of a holomorphic bigon is a corner frame.
+* `hasIndexOneFrame_deriv`: it is an index-one frame.
 * `surjective_movingCauchyRiemann_deriv`: the linearization at a holomorphic bigon is onto.
 * `finrank_ker_movingCauchyRiemann_deriv`: its kernel has dimension one.
 * `exists_ker_movingCauchyRiemann_deriv_eq_span`: its kernel is spanned by `u'`.
@@ -65,11 +66,6 @@ open scoped ENNReal Topology
 
 namespace TauCeti.StripSobolev
 
-/-- The span of a family with one member is a line. -/
-private theorem span_range_unit (f : ℝ → ℂ) :
-    (fun s ↦ Submodule.span ℝ (range fun _ : Unit ↦ f s)) = fun s ↦ ℝ ∙ f s := by
-  simp only [range_const]
-
 section Holomorphic
 
 variable {u : ℂ → ℂ} {ε θ₁ θ₂ c C : ℝ} (hε : 0 < ε) (hθ₁ : θ₁ ∈ Ioo 0 π) (hθ₂ : θ₂ ∈ Ioo 0 π)
@@ -85,15 +81,27 @@ derivative of a holomorphic function `u` on the strip `-ε < Im z < 1 + ε`, wit
 there to `exp (min (θ₁ Re z) (-θ₂ Re z))`, is a holomorphic corner frame of `ℂ` with one member,
 whose rates are `θ₁` at `-∞` and `-θ₂` at `∞`. -/
 theorem isHolomorphicCornerFrame_deriv (hθ : -θ₂ ≤ θ₁) :
-    IsHolomorphicCornerFrame (fun _ : Unit ↦ deriv u) (fun _ ↦ θ₁) (fun _ ↦ -θ₂) ε := by
+    IsHolomorphicCornerFrame (fun _ : Fin 1 ↦ deriv u) (fun _ ↦ θ₁) (fun _ ↦ -θ₂) ε := by
   have hexp (s : ℝ) : cornerExponent θ₁ (-θ₂) s = min (θ₁ * s) (-(θ₂ * s)) := by
     rw [cornerExponent_eq_min hθ, neg_mul]
   refine ⟨hε, fun _ ↦ hu.deriv (isOpen_Ioo.preimage Complex.continuous_im), by simp, c, hc, C,
-    fun z hz ↦ ⟨fun x _ ↦ ?_, fun _ ↦ hexp z.re ▸ hup z hz⟩⟩
-  rw [Fintype.sum_unique, norm_smul, mul_comm, hexp]
+    fun z hz ↦ ⟨fun x i ↦ ?_, fun _ ↦ hexp z.re ▸ hup z hz⟩⟩
+  rw [Fintype.sum_unique, Subsingleton.elim i default, norm_smul, mul_comm, hexp]
   exact mul_le_mul_of_nonneg_left (hlow z hz) (norm_nonneg _)
 
 include hε hθ₁ hθ₂ hu hc hlow hup
+
+/-- **The index-one frame of a holomorphic bigon.** Let `u` be holomorphic on the strip
+`-ε < Im z < 1 + ε`, with `|u'|` comparable there to `exp (min (θ₁ Re z) (-θ₂ Re z))`, where
+`θ₁, θ₂ ∈ (0, π)`, as for a bigon with corners of these angles. Then `u'` is an index-one frame of
+`u` for the boundary conditions tangent to the curves `s ↦ u(s)` and `s ↦ u(s + i)`. -/
+theorem hasIndexOneFrame_deriv :
+    HasIndexOneFrame u (fun s ↦ ℝ ∙ deriv u s) fun s ↦ ℝ ∙ deriv u (s + Complex.I) :=
+  ⟨1, ε, fun _ ↦ deriv u, fun _ ↦ θ₁, fun _ ↦ -θ₂, 0,
+    isHolomorphicCornerFrame_deriv hε hu hc hlow hup (by linarith [hθ₁.1, hθ₂.1]), hu,
+    fun _ _ ↦ rfl, fun _ ↦ hθ₁, ⟨neg_lt_neg hθ₂.2, neg_lt_zero.2 hθ₂.1⟩,
+    fun i hi ↦ absurd (Subsingleton.elim i 0) hi, fun _ ↦ by rw [range_const],
+    fun _ ↦ by rw [range_const]⟩
 
 /-- **Holomorphic bigons are regular.** Let `u` be holomorphic on the strip `-ε < Im z < 1 + ε`,
 with `|u'|` comparable there to `exp (min (θ₁ Re z) (-θ₂ Re z))`, where `θ₁, θ₂ ∈ (0, π)`, as
@@ -102,27 +110,16 @@ sections of `0 ≤ Im z ≤ 1` with boundary values tangent to the curves `s ↦
 `s ↦ u(s + i)`, is onto `L²`. -/
 theorem surjective_movingCauchyRiemann_deriv :
     Surjective (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule ℂ)
-      (fun s ↦ ℝ ∙ deriv u s) fun s ↦ ℝ ∙ deriv u (s + Complex.I)) := by
-  have key :=
-    (isHolomorphicCornerFrame_deriv hε hu hc hlow hup
-      (by linarith [hθ₁.1, hθ₂.1])).surjective_movingCauchyRiemann
-      (fun _ ↦ hθ₁) fun _ ↦ .inl ⟨neg_lt_neg hθ₂.2, neg_lt_zero.2 hθ₂.1⟩
-  rwa [span_range_unit fun s : ℝ ↦ deriv u s,
-    span_range_unit fun s : ℝ ↦ deriv u (s + Complex.I)] at key
+      (fun s ↦ ℝ ∙ deriv u s) fun s ↦ ℝ ∙ deriv u (s + Complex.I)) :=
+  (hasIndexOneFrame_deriv hε hθ₁ hθ₂ hu hc hlow hup).surjective_movingCauchyRiemann
 
 /-- **The linearization at a holomorphic bigon has a one-dimensional kernel**, under the hypotheses
 of `TauCeti.StripSobolev.surjective_movingCauchyRiemann_deriv`. -/
 theorem finrank_ker_movingCauchyRiemann_deriv :
     finrank ℝ (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule ℂ)
       (fun s ↦ ℝ ∙ deriv u s)
-      fun s ↦ ℝ ∙ deriv u (s + Complex.I)).ker = 1 := by
-  have key :=
-    (isHolomorphicCornerFrame_deriv hε hu hc hlow hup
-      (by linarith [hθ₁.1, hθ₂.1])).finrank_ker_movingCauchyRiemann
-      (fun _ ↦ hθ₁) fun _ ↦ .inl ⟨neg_lt_neg hθ₂.2, neg_lt_zero.2 hθ₂.1⟩
-  rw [span_range_unit fun s : ℝ ↦ deriv u s,
-    span_range_unit fun s : ℝ ↦ deriv u (s + Complex.I)] at key
-  simpa [hθ₂.1] using key
+      fun s ↦ ℝ ∙ deriv u (s + Complex.I)).ker = 1 :=
+  (hasIndexOneFrame_deriv hε hθ₁ hθ₂ hu hc hlow hup).finrank_ker_movingCauchyRiemann
 
 /-- **The kernel of the linearization at a holomorphic bigon is spanned by `u'`**, the tangent of
 the translations of the strip, under the hypotheses of
@@ -132,12 +129,8 @@ theorem exists_ker_movingCauchyRiemann_deriv_eq_span :
         fun s : ℝ ↦ ℝ ∙ deriv u (s + Complex.I)),
       (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule ℂ) _ _).ker = ℝ ∙ x ∧
       (fun z ↦ ((x : Lp (ℂ × ℂ × ℂ) 2 stripMeasure) z).1) =ᵐ[stripMeasure]
-        fun z ↦ deriv u (z.1 + z.2 * Complex.I) := by
-  have key := (isHolomorphicCornerFrame_deriv hε hu hc hlow hup
-      (by linarith [hθ₁.1, hθ₂.1])).exists_ker_movingCauchyRiemann_eq_span (j := ()) (fun _ ↦ hθ₁)
-      ⟨neg_lt_neg hθ₂.2, neg_lt_zero.2 hθ₂.1⟩ fun i hi ↦ absurd (Subsingleton.elim i ()) hi
-  rwa [span_range_unit fun s : ℝ ↦ deriv u s,
-    span_range_unit fun s : ℝ ↦ deriv u (s + Complex.I)] at key
+        fun z ↦ deriv u (z.1 + z.2 * Complex.I) :=
+  (hasIndexOneFrame_deriv hε hθ₁ hθ₂ hu hc hlow hup).exists_ker_movingCauchyRiemann_eq_span
 
 end Holomorphic
 

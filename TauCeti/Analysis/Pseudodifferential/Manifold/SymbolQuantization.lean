@@ -85,6 +85,9 @@ principal symbol is `∑ᵢ χᵢ(x)² s(x, ξ) = s(x, ξ)`
 * `TauCeti.exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_pos`: on a
   σ-compact manifold there are operators of every real order with real positive principal symbol,
   the symmetric patched quantizations of `‖η‖ ^ m`.
+* `TauCeti.exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_ne_zero`: on any
+  manifold, at each point there are operators of every real order with principal symbol nonzero at
+  the nonzero covectors, chart quantizations of `‖η‖ ^ m`.
 * `TauCeti.classicalPrincipalSymbol_mulLeft_comp_comp_mulLeft`: localizing an operator by chart
   cutoffs `φ` and `ψ` multiplies its principal symbol by `φ ψ`.
 
@@ -532,6 +535,32 @@ theorem exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol
       (Real.rpow_pos_of_pos (norm_pos_iff.2 (hη hy)) m))⟩ ?_
   -- Only the charts whose cutoff supports contain `y` contribute.
   exact (finite_support_cutoffPullback he hχ y).subset fun j hj h ↦ hj (by simp [r, h])
+
+/-- **Operators of every order with principal symbol nonzero at a point.** For every point `x` of a
+manifold and every real `m` there is a classical pseudodifferential operator of order `m` whose
+principal symbol does not vanish at the nonzero covectors at `x`: the quantization of `‖η‖ ^ m` in a
+chart at `x`. Unlike
+`TauCeti.exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_pos`, this needs
+no σ-compactness. -/
+theorem exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_ne_zero (m : ℝ)
+    (x : M) : ∃ P ∈ classicalPseudodifferentialOperators (n := n) (M := M) m,
+      ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
+        classicalPrincipalSymbol m P x ξ ≠ 0 := by
+  set e := chartAt (CoordinateSpace n) x
+  have he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
+    IsManifold.chart_mem_maximalAtlas x
+  have hx : x ∈ e.source := mem_chart_source _ x
+  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhds (Ω := ⟨e.target, e.open_target⟩)
+    (n := ⊤) (e.map_source hx)
+  refine ⟨e.chartQuantization he χ χ (ClassicalSymbol.ofHomogeneous default
+    (HomogeneousSymbol.normRpow (CoordinateSpace n) (CoordinateSpace n) ℂ m)),
+    e.chartQuantization_mem_classicalPseudodifferentialOperators he _ _ _, fun ξ hξ ↦ ?_⟩
+  have hη := toDual_symm_comp_inverse_mvfderiv_ne_zero
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he) hx hξ
+  rw [OpenPartialHomeomorph.classicalPrincipalSymbol_chartQuantization he _ _ _ hx,
+    ClassicalSymbol.principal_ofHomogeneous,
+    HomogeneousSymbol.coefficient_normRpow_of_ne_zero _ _ _ hη, hχ.self_of_nhds]
+  simpa using (Real.rpow_pos_of_pos (norm_pos_iff.2 hη) m).ne'
 
 /-! ### Symmetric localization -/
 

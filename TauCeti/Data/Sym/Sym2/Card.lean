@@ -19,9 +19,14 @@ elements `a` with `s(a, a) ∈ S`.
 Mathlib has the cases where `S` is the set of all unordered pairs (`Sym2.two_mul_cardinalMk_sym2`)
 and where `S` contains no pair `s(a, a)` (`Sym2.cardinalMk_prod_eq_two_mul_cardinalMk_fromRel`).
 
+For the unordered pairs related by a symmetric irreflexive relation, such as the double points of a
+map, the last case is restated here with `Set.ncard`.
+
 ## Main results
 
 * `Sym2.two_mul_ncard`: the count for a finite set of unordered pairs.
+* `Sym2.two_mul_ncard_fromRel`: twice the number of unordered pairs related by a symmetric
+  irreflexive relation is the number of ordered ones.
 -/
 
 public section
@@ -50,5 +55,15 @@ theorem two_mul_ncard {S : Set (Sym2 α)} (hS : S.Finite) :
     simp
   rw [hmk, hdiag, ← Finset.sum_add_distrib, Set.ncard_coe_finset, mul_comm]
   exact (Finset.sum_const_nat fun z _ ↦ by split_ifs <;> rfl).symm
+
+/-- Twice the number of unordered pairs related by a symmetric irreflexive relation `r` is the
+number of ordered ones. Both sides are `0` when there are infinitely many. This is the `Set.ncard`
+form of `Sym2.cardinalMk_prod_eq_two_mul_cardinalMk_fromRel`. -/
+theorem two_mul_ncard_fromRel {r : α → α → Prop} [Std.Irrefl r] (sym : Std.Symm r) :
+    2 * (fromRel sym).ncard = {p : α × α | r p.1 p.2}.ncard := by
+  have h := congrArg Cardinal.toNat (cardinalMk_prod_eq_two_mul_cardinalMk_fromRel sym)
+  rw [Cardinal.toNat_mul, Cardinal.toNat_ofNat, Cardinal.toNat_mk, Cardinal.toNat_mk,
+    Nat.card_coe_set_eq] at h
+  rw [← h, Set.ncard_ofPred]
 
 end Sym2

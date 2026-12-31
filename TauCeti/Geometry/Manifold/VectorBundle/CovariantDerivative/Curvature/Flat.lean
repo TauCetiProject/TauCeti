@@ -16,6 +16,7 @@ import TauCeti.Analysis.ODE.Frobenius
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -46,6 +47,8 @@ an orthonormal basis of `V x₀` yields a smooth *orthonormal* local parallel fr
 
 * `CovariantDerivative.curvatureTensor_eq_zero_of_isLocalFrameOn`: a smooth local parallel frame on
   an open set forces the curvature tensor to vanish there.
+* `CovariantDerivative.curvatureTensor_eq_zero_of_eq_fderiv`: the connection of a normed space given
+  by the Fréchet derivative has vanishing curvature tensor.
 * `CovariantDerivative.exists_contMDiff_apply_eq_and_eventually_cov_eq_zero_of_isInteriorPoint` and
   `CovariantDerivative.exists_contMDiff_apply_eq_and_eventually_cov_eq_zero`: if the curvature
   tensor vanishes near an interior point `x₀`, every vector in `V x₀` extends to a smooth section
@@ -160,6 +163,21 @@ theorem curvatureTensor_eq_zero_of_isLocalFrameOn {ι : Type*} {s : ι → Π y 
     smul_zero]
 
 end VanishingFromParallel
+
+/-- **The flat connection on a normed space has vanishing curvature tensor.** A connection has
+unspecified values on vector fields that are not differentiable, so flatness is the hypothesis that
+it is the Fréchet derivative on differentiable ones. This applies to the Levi-Civita connections of
+constant metrics of any signature. -/
+theorem curvatureTensor_eq_zero_of_eq_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E]
+    {cov : CovariantDerivative 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)}
+    [ContMDiffCovariantDerivative cov ∞]
+    (hcov : ∀ (V : Π x : E, TangentSpace 𝓘(ℝ, E) x) (x : E) (v : TangentSpace 𝓘(ℝ, E) x),
+      DifferentiableAt ℝ V x → cov V x v = fderiv ℝ V x v) (x : E) :
+    cov.curvatureTensor x = 0 :=
+  cov.curvatureTensor_eq_zero_of_forall_exists_parallel fun w ↦
+    ⟨fun _ ↦ w, contMDiff_vectorSpace_iff_contDiff.2 contDiff_const, rfl,
+      .of_forall fun y ↦ congrFun (apply_const_eq_zero_of_eq_fderiv hcov w) y⟩
 
 /-! ### Frobenius integrability and local parallel sections -/
 

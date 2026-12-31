@@ -20,6 +20,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Deriv.LogGrowth
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.MeasureTheory.Integral.Asymptotics
@@ -51,10 +52,10 @@ This file constructs that weight and proves its basic estimates. The **tail weig
 * Under the fold estimate `‖γ‖ ≍ s⁻²` it grows like `s²` (`TauCeti.isTheta_tailWeight`), so
   `σ ≍ (1 + s)²` at `+∞`, and its square root grows like `s` (`TauCeti.isTheta_sqrt_tailWeight`);
   the lower bound `s⁻² = O(‖γ‖)` alone gives `σ = O(s²)` and `σ^{1/2} = O(s)`
-  (`TauCeti.isBigO_tailWeight`, `TauCeti.isBigO_sqrt_tailWeight`), and the upper bound
-  `‖γ‖ = O(s⁻²)` alone gives `s² = O(σ)` and `s = O(σ^{1/2})` (`TauCeti.sq_isBigO_tailWeight`,
-  `TauCeti.id_isBigO_sqrt_tailWeight`). Off the two ends the weight is described by
-  `TauCeti.tailWeight_def`.
+  (`TauCeti.isBigO_tailWeight`, `TauCeti.isBigO_sqrt_tailWeight`), and for an eventually nonzero `γ`
+  the upper bound `‖γ‖ = O(s⁻²)` gives `s² = O(σ)` and `s = O(σ^{1/2})`
+  (`TauCeti.sq_isBigO_tailWeight`, `TauCeti.id_isBigO_sqrt_tailWeight`). Off the two ends the
+  weight is described by `TauCeti.tailWeight_def`.
 * Its derivative on the tail is `-⟪γ, γ'⟫ / ‖γ‖³` (`TauCeti.eventually_hasDerivAt_tailWeight`),
   which is `O(s)` when moreover `γ' = O(s⁻³)` (`TauCeti.isBigO_inner_div_norm_pow_three`,
   `TauCeti.isBigO_deriv_tailWeight`). The derivative of `σ^{1/2}`
@@ -67,13 +68,14 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   `s⁻² = O(‖γ‖)` with `γ' = O(s⁻³)` makes `‖γ'‖ / ‖γ‖` of order `s⁻¹`, hence bounded, at `+∞`
   (`TauCeti.isBigO_norm_div_norm_inv`, `TauCeti.isBigO_norm_mul_inv_norm_one`); on a far tail the
   fold estimates give the pointwise bounds `k ≤ s ‖γ‖^{1/2} ≤ K` and `s ‖γ'‖ ≤ K ‖γ‖`
-  (`TauCeti.exists_eventually_le_mul_sqrt_norm_and_le_of_fold`). So for a `C¹`
+  (`TauCeti.exists_eventually_le_mul_sqrt_norm_and_le_of_fold`). So for `c > 0` and a `C¹`
   velocity that does not vanish on `[a, ∞)`, these two fold estimates give
   `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line
   (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`), since `σ` is constant on `(-∞, a]`.
   In fact the logarithmic derivative `(σ^{1/2})' / σ^{1/2}` tends to `0` at both ends
   (`TauCeti.tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact`), so `σ^{1/2}` grows
-  subexponentially: for every `β > 0`, `σ^{1/2}(t) ≤ C exp (β |t - s|) σ^{1/2}(s)`
+  subexponentially: under the same hypotheses, for every `β > 0` there is a constant `C` with
+  `σ^{1/2}(t) ≤ C exp (β |t - s|) σ^{1/2}(s)`
   (`TauCeti.exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul`).
   On a far tail `(s₀, ∞)`, where `γ` is differentiable
   and nonzero and the bounds hold with `s₀ ≥ 1`, the product rule
@@ -273,12 +275,8 @@ theorem isBigO_deriv_comp_neg_of_fold_atBot [NormedSpace ℝ E]
     (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖γ s‖)
     (hγ' : deriv γ =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     ((fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ (-s)‖) ∧
-      deriv (fun s ↦ γ (-s)) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ := by
-  obtain ⟨h, h'⟩ := isBigO_comp_neg_of_fold_atBot hγ hγ'
-  refine ⟨h, ?_⟩
-  rw [show deriv (fun s ↦ γ (-s)) = fun s ↦ -deriv γ (-s) from
-    funext fun s ↦ deriv_comp_neg (f := γ) (x := s)]
-  exact h'.neg_left
+      deriv (fun s ↦ γ (-s)) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ :=
+  ⟨(isBigO_comp_neg_of_fold_atBot hγ hγ').1, isBigO_deriv_comp_neg_atTop_iff.2 hγ'⟩
 
 /-- **The relative rate of change is bounded under fold decay at `-∞`.** If `s⁻² = O(‖γ s‖)` and
 `γ' = O(|s|⁻³)` as `s → -∞`, then `‖γ'‖ / ‖γ‖` is bounded at `-∞`. -/
@@ -567,8 +565,8 @@ theorem exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul (hγ : ContDiff
       (Eventually.of_forall fun s ↦ hγ.differentiable one_ne_zero s) hfold hfold') hβ
 
 /-- **The square root of the tail weight varies slowly.** If `γ` is `C¹` and does not vanish on
-`[a, ∞)`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then `|(σ^{1/2})'| ≤ K σ^{1/2}` on the
-whole line for some constant `K`. -/
+`[a, ∞)`, `c > 0`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then
+`|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line for some constant `K`. -/
 theorem exists_forall_abs_deriv_sqrt_tailWeight_le (hγ : ContDiff ℝ 1 γ) (hne : ∀ s ≥ a, γ s ≠ 0)
     (hc : 0 < c) (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :

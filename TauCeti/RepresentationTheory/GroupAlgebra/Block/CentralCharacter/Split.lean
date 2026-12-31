@@ -135,14 +135,10 @@ theorem exists_isBlockIdempotent_centerMapRingHom_eq_of_scalarSchur
     {b' : Subalgebra.center k' k'[G]} (hb' : IsBlockIdempotent b') :
     ∃ b, IsBlockIdempotent b ∧ MonoidAlgebra.centerMapRingHom G f b = b' := by
   obtain ⟨n, e, he, hep⟩ := exists_completeOrthogonalIdempotents_isBlockIdempotent k G
-  obtain ⟨i, hi⟩ : ∃ i, b' * MonoidAlgebra.centerMapRingHom G f (e i) ≠ 0 := by
-    by_contra! h
-    refine hb'.ne_zero ?_
-    rw [← mul_one b', ← map_one (MonoidAlgebra.centerMapRingHom G f), ← he.complete, map_sum,
-      Finset.mul_sum]
-    exact Finset.sum_eq_zero fun i _ => h i
-  exact ⟨e i, hep i, (((hep i).centerMapRingHom_of_scalarSchur hk f).eq_of_commute_of_mul_ne_zero
-    hb' (Commute.all _ _) (by rwa [mul_comm]))⟩
+  obtain ⟨i, hi, -⟩ := (he.map
+    (MonoidAlgebra.centerMapRingHom G f)).existsUnique_eq_of_isPrimitiveIdempotent
+      (fun i ↦ (hep i).centerMapRingHom_of_scalarSchur hk f) hb'
+  exact ⟨e i, hep i, hi.symm⟩
 
 end ScalarExtension
 

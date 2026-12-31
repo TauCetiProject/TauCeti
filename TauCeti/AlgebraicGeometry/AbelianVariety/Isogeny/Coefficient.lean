@@ -22,6 +22,12 @@ an isomorphism with rational coefficients. Conversely, a homomorphism that becom
 with rational coefficients is an isogeny
 (`AbelianVariety.isIso_rat_coefficientFunctor_map_iff_isIsogeny`).
 
+An isogeny `f : A ⟶ B` therefore identifies the rational endomorphism algebras
+(`AbelianVariety.IsIsogeny.end0AlgEquiv`, the rational case of
+`AbelianVariety.coefficientEndAlgEquiv`): the image of `α` is the rational endomorphism `β` of `B`
+with `α ≫ f = f ≫ β` (`AbelianVariety.IsIsogeny.intertwines_iff_end0AlgEquiv_eq` in
+`TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Equivariant`).
+
 Multiplication by a nonzero integer on a positive-dimensional abelian variety is an isogeny, hence
 nonzero, so the rational endomorphism algebra `End0 A` of such an abelian variety is nontrivial
 (`AbelianVariety.nontrivial_end0`). Conversely, the rational endomorphism algebra of an abelian
@@ -83,6 +89,22 @@ theorem isIso_rat_coefficientFunctor_map_iff_isIsogeny (f : A ⟶ B) :
   rcases le_total B.dim A.dim with hdim | hdim
   · exact ((isIsogeny_comp_iff f g hdim).mp (by rw [hA]; exact isIsogeny_mulBy A hn)).1
   · exact ((isIsogeny_comp_iff g f hdim).mp (by rw [hB]; exact isIsogeny_mulBy B hn)).2
+
+/-- **An isogeny identifies the rational endomorphism algebras**: it becomes an isomorphism with
+rational coefficients, and conjugation by that isomorphism is an algebra equivalence
+(`AbelianVariety.coefficientEndAlgEquiv`). -/
+noncomputable def IsIsogeny.end0AlgEquiv {f : A ⟶ B} (hf : IsIsogeny f) :
+    End0 A ≃ₐ[ℚ] End0 B :=
+  have := hf.isIso_coefficientFunctor_map ℚ
+  coefficientEndAlgEquiv (coefficientIso ℚ f)
+
+/-- The algebra equivalence induced by an isogeny `f` is conjugation by the rational isomorphism
+`AbelianVariety.coefficientIso ℚ f`. -/
+theorem IsIsogeny.end0AlgEquiv_def {f : A ⟶ B} (hf : IsIsogeny f) :
+    hf.end0AlgEquiv =
+      letI := hf.isIso_coefficientFunctor_map ℚ
+      coefficientEndAlgEquiv (coefficientIso ℚ f) :=
+  (rfl)
 
 /-- An endomorphism that is an isogeny maps to a unit of the scalar-extended endomorphism
 algebra if its rank is a unit in the coefficient ring. -/

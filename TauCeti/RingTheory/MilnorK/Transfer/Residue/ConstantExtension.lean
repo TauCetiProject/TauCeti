@@ -11,6 +11,7 @@ import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.CoefficientMap
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.RatFunc.Map
 
@@ -236,13 +237,12 @@ theorem ratFuncResidue_towerTransfer_eq_zero_of_finrank_prime {q : F[X]} (hq : I
     fun Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = adicOfIrreducible hq} ↦
       Q.val.valuation.surjective_iff_exists_ord_eq_one.1 Q.val.valuation_surjective
   have hl (Q : {Q : Place E (RatFunc E) // Q.restrict F (RatFunc F) = adicOfIrreducible hq}) :=
-    IntermediateField.fg_top
+    IntermediateField.exists_adjoin_list_eq_top
       (IsLocalRing.ResidueField (adicOfIrreducible hq).valuation.valuationSubring)
       (IsLocalRing.ResidueField Q.val.valuation.valuationSubring)
   choose m hm using hl
   have key := degreeMilnorResidue_towerTransfer_eq_sum_ratFunc_of_finrank_prime hX hp h
-    (adicOfIrreducible hq) _ (ord_valuation_adicOfIrreducible_polyUnit_self hq) s hs
-    (l' := fun Q ↦ (m Q).toList) (fun Q ↦ by simpa using hm Q) y
+    (adicOfIrreducible hq) _ (ord_valuation_adicOfIrreducible_polyUnit_self hq) s hs hm y
   rw [Finset.sum_eq_zero fun Q _ ↦ by
     rw [degreeMilnorResidue_eq_zero_of_ratFuncResidue_eq_zero hX hq Q.val Q.property
       (fun q' hq' _ ↦ hy q' hq'), map_zero]] at key

@@ -35,9 +35,12 @@ denominators with `c`, and take `y i = ∑ s, c d i s x s`, which lies in row `b
 * `Matrix.ColumnsCondition.exists_mpc`: the same for some `t`, under the columns condition.
 * `Matrix.ColumnsCondition.exists_mono_solution_le`: monochromatic positive solutions with entries
   at most `mpcNumber t p c κ'`.
+* `Matrix.isPartitionRegular_of_forall_mpcSet`: a matrix with solutions in all `(t, p, c)`-sets,
+  for some `c ≥ 1`, is partition regular.
 * `Matrix.isPartitionRegular_iff_columnsCondition`: **Rado's theorem**.
 * Checks: `TauCeti.schur_mem_mpcSet` and `TauCeti.schur_mulVec_eq_zero`, the solution of Schur's
-  equation in a `(2, 1, 1)`-set, and `TauCeti.exists_mono_schur_le`, monochromatic Schur triples
+  equation in a `(2, 1, 1)`-set, `TauCeti.schur_mulVec_natCast_eq_zero_iff`, Schur's system as the
+  equation `x₀ + x₁ = x₂`, and `TauCeti.exists_mono_schur_le`, monochromatic Schur triples
   bounded by `mpcNumber 2 1 1 κ'`.
 
 ## References
@@ -124,6 +127,15 @@ theorem exists_mono_solution_le_of_forall_mpcSet {A : Matrix ι κ ℚ} {t p c :
   dsimp only
   omega
 
+/-- If every `(t, p, c)`-set with `c ≥ 1` contains a solution of `A y = 0`, then `A` is partition
+regular, by Deuber's theorem. -/
+theorem isPartitionRegular_of_forall_mpcSet {A : Matrix ι κ ℚ} {t p c : ℕ} (hc : 1 ≤ c)
+    (h : ∀ x : Fin t → ℤ, ∃ y : κ → ℤ, (∀ i, y i ∈ mpcSet p c x) ∧ A *ᵥ (fun i ↦ (y i : ℚ)) = 0) :
+    A.IsPartitionRegular :=
+  isPartitionRegular_iff.2 fun _ χ ↦
+    have ⟨x, hx, hAx, hχ⟩ := exists_mono_solution_le_of_forall_mpcSet hc h χ
+    ⟨x, fun i ↦ (hx i).1, hAx, hχ⟩
+
 /-- **Sufficiency with a bound**: under the columns condition, every finite colouring has a
 monochromatic positive solution with entries at most a `(t, p, c)` number. For a given partition of
 the columns into `t` blocks, combine `exists_mpcSet_of_forall_sum_mem_span` with
@@ -139,10 +151,9 @@ theorem ColumnsCondition.exists_mono_solution_le {A : Matrix ι κ ℚ} (hA : A.
 when `A` satisfies the columns condition. -/
 theorem isPartitionRegular_iff_columnsCondition (A : Matrix ι κ ℚ) :
     A.IsPartitionRegular ↔ A.ColumnsCondition := by
-  refine ⟨IsPartitionRegular.columnsCondition, fun hA ↦ isPartitionRegular_iff.2 fun r χ ↦ ?_⟩
-  obtain ⟨t, p, c, -, -, h⟩ := hA.exists_mono_solution_le
-  obtain ⟨x, hx, hAx, hχ⟩ := h (Fin r) χ
-  exact ⟨x, fun i ↦ (hx i).1, hAx, hχ⟩
+  refine ⟨IsPartitionRegular.columnsCondition, fun hA ↦ ?_⟩
+  obtain ⟨t, p, c, -, hc, h⟩ := hA.exists_mpc
+  exact isPartitionRegular_of_forall_mpcSet hc h
 
 end Matrix
 
@@ -154,10 +165,9 @@ open scoped Matrix
 theorem schur_mem_mpcSet (x : Fin 2 → ℤ) (i : Fin 3) :
     ![x 0 - x 1, x 1, x 0] i ∈ mpcSet 1 1 x := by
   fin_cases i
-  · refine mpcRow_subset_mpcSet x 0 (mem_mpcRow.2 ⟨![1, -1], by decide, rfl, by decide, ?_⟩)
-    simp [Fin.sum_univ_two, sub_eq_add_neg]
-  · simpa using natCast_mul_mem_mpcRow (p := 1) (c := 1) x 1 |> mpcRow_subset_mpcSet x 1
-  · simpa using natCast_mul_mem_mpcRow (p := 1) (c := 1) x 0 |> mpcRow_subset_mpcSet x 0
+  · exact mem_mpcSet_fin_two.2 (.inl ⟨-1, by simp, by simp [sub_eq_add_neg]⟩)
+  · exact mem_mpcSet_fin_two.2 (.inr (by simp))
+  · exact mem_mpcSet_fin_two.2 (.inl ⟨0, by simp, by simp⟩)
 
 /-- Check: `(x₀ - x₁, x₁, x₀)` solves Schur's equation `y₀ + y₁ - y₂ = 0`. -/
 theorem schur_mulVec_eq_zero (x : Fin 2 → ℤ) :
@@ -167,6 +177,14 @@ theorem schur_mulVec_eq_zero (x : Fin 2 → ℤ) :
   fin_cases j
   simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
 
+/-- A vector `x` of natural numbers solves Schur's system `!![1, 1, -1]` exactly when
+`x₀ + x₁ = x₂`. -/
+theorem schur_mulVec_natCast_eq_zero_iff (x : Fin 3 → ℕ) :
+    (!![1, 1, -1] : Matrix (Fin 1) (Fin 3) ℚ) *ᵥ (fun i ↦ (x i : ℚ)) = 0 ↔ x 0 + x 1 = x 2 := by
+  simp only [funext_iff, Matrix.mulVec, dotProduct, Fin.sum_univ_three, Fin.forall_fin_one]
+  simp [← sub_eq_add_neg, sub_eq_zero]
+  norm_cast
+
 /-- Check: every finite colouring has a monochromatic Schur triple `x₀ + x₁ = x₂` of positive
 integers at most `mpcNumber 2 1 1 κ'`. -/
 theorem exists_mono_schur_le {κ' : Type*} [Finite κ'] (χ : ℕ → κ') :
@@ -174,10 +192,6 @@ theorem exists_mono_schur_le {κ' : Type*} [Finite κ'] (χ : ℕ → κ') :
       ∀ i j, χ (x i) = χ (x j) := by
   obtain ⟨x, hx, hAx, hχ⟩ := Matrix.exists_mono_solution_le_of_forall_mpcSet le_rfl
     (fun x ↦ ⟨_, schur_mem_mpcSet x, schur_mulVec_eq_zero x⟩) χ
-  refine ⟨x, hx, ?_, hχ⟩
-  have h := congrFun hAx 0
-  simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h
-  have : (x 0 : ℚ) + x 1 = x 2 := by simpa [sub_eq_add_neg, add_eq_zero_iff_eq_neg] using h
-  exact_mod_cast this
+  exact ⟨x, hx, (schur_mulVec_natCast_eq_zero_iff x).1 hAx, hχ⟩
 
 end TauCeti

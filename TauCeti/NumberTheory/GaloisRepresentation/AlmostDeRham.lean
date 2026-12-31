@@ -276,7 +276,6 @@ surjective. -/
 theorem periodComparison_bPdR_surjective_characterExtension_padicAlgClLogCyclotomicCharacter :
     Function.Surjective
       ((ρχ).periodComparison (BPdR p) E) := by
-  have := bDeRham_isDomain p ℂ_[p] 𝓞_ℂ_[p]
   have : Nontrivial (BPdR p) :=
     (FaithfulSMul.algebraMap_injective (BDeRham 𝓞_ℂ_[p] p) (BPdR p)).nontrivial
   -- The `log χ` extension is the extension of the trivial line by itself along `log χ`.

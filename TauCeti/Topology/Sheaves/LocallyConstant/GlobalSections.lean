@@ -24,10 +24,12 @@ complete part of that module.
 
 * `TopCat.Sheaf.charFnRangeEquivSections`: restriction identifies the characteristic-function
   summand with sections over a clopen.
+* `TopCat.Sheaf.extendByZero`: extension by zero from a clopen, inverse to restriction on the
+  global sections fixed by the clopen's characteristic function.
 * `TopCat.Sheaf.ker_restrictLocallyConstantSections_clopen`: the kernel of restriction to a
   clopen is the complementary summand.
-* `TopCat.Sheaf.existsUnique_gluing_compactOpens`: compatible sections on a cover by compact
-  opens glue to a unique global section.
+* `TopCat.Sheaf.existsUnique_gluing_compactOpens`: compatible sections over the compact opens
+  inside an open that they cover glue to a unique section over it.
 * `TopCat.Sheaf.completeModules_globalSections` and `TopCat.Sheaf.globalSectionsToCompleteModules`:
   global sections form a complete module, functorially in the sheaf.
 
@@ -93,6 +95,15 @@ theorem restrictLocallyConstantSections_apply {U V : Opens X} (i : U ⟶ V)
     (s : F.presheaf.obj (op V)) :
     F.restrictLocallyConstantSections i s = F.presheaf.map i.op s :=
   (rfl)
+
+/-- Restricting twice is restricting once. -/
+theorem restrictLocallyConstantSections_restrictLocallyConstantSections {U V W : Opens X}
+    (i : U ⟶ V) (j : V ⟶ W) (s : F.sectionsLocallyConstantModule W) :
+    F.restrictLocallyConstantSections i (F.restrictLocallyConstantSections j s) =
+      F.restrictLocallyConstantSections (i ≫ j) s := by
+  rw [F.restrictLocallyConstantSections_apply, F.restrictLocallyConstantSections_apply,
+    F.restrictLocallyConstantSections_apply, op_comp, Functor.map_comp,
+    ConcreteCategory.comp_apply]
 
 /-- Taking a germ commutes with the action of a globally defined locally constant function. -/
 @[simp]
@@ -198,21 +209,23 @@ theorem globalSectionsLocallyConstant_map_apply {F G : X.Sheaf (ModuleCat.{u} R)
 
 variable {X R}
 
-/-- If compact opens cover the space, any family of sections compatible under compact-open
-restrictions is the restriction of a unique global section. -/
-theorem existsUnique_gluing_compactOpens
-    (hcover : (⊤ : Opens X) ≤ ⨆ U : CompactOpens X, U.toOpens)
-    (s : ∀ U : CompactOpens X, F.sectionsLocallyConstantModule U.toOpens)
-    (hs : ∀ {V U : CompactOpens X} (h : V ≤ U),
-      F.restrictLocallyConstantSections (homOfLE (X := Opens X) h) (s U) = s V) :
-    ∃! t : F.sectionsLocallyConstantModule ⊤, ∀ U : CompactOpens X,
-      F.restrictLocallyConstantSections (homOfLE (le_top : U.toOpens ≤ ⊤)) t = s U := by
+/-- If the compact opens inside an open `U` cover it, any family of sections over them compatible
+under compact-open restrictions is the restriction of a unique section over `U`. -/
+theorem existsUnique_gluing_compactOpens {U : Opens X}
+    (hcover : U ≤ ⨆ W : {W : CompactOpens X // (W : Set X) ⊆ U}, W.val.toOpens)
+    (s : ∀ W : {W : CompactOpens X // (W : Set X) ⊆ U},
+      F.sectionsLocallyConstantModule W.val.toOpens)
+    (hs : ∀ {V W : {W : CompactOpens X // (W : Set X) ⊆ U}} (h : V.val ≤ W.val),
+      F.restrictLocallyConstantSections (homOfLE (X := Opens X) h) (s W) = s V) :
+    ∃! t : F.sectionsLocallyConstantModule U, ∀ W : {W : CompactOpens X // (W : Set X) ⊆ U},
+      F.restrictLocallyConstantSections (homOfLE (X := Opens X) W.property) t = s W := by
   simp only [F.restrictLocallyConstantSections_apply] at hs ⊢
-  refine F.existsUnique_gluing' (fun U : CompactOpens X ↦ U.toOpens) ⊤
-    (fun U ↦ homOfLE (le_top : U.toOpens ≤ ⊤)) hcover s ?_
-  exact Presheaf.isCompatible_of_forall_exists_map_eq (F := F.presheaf) fun U V ↦
-    ⟨(U ⊔ V).toOpens, s (U ⊔ V), le_sup_left (α := CompactOpens X),
-      le_sup_right (α := CompactOpens X), hs le_sup_left, hs le_sup_right⟩
+  refine F.existsUnique_gluing' (fun W : {W : CompactOpens X // (W : Set X) ⊆ U} ↦ W.val.toOpens)
+    U (fun W ↦ homOfLE (X := Opens X) W.property) hcover s ?_
+  exact Presheaf.isCompatible_of_forall_exists_map_eq (F := F.presheaf) fun V W ↦
+    ⟨(V.val ⊔ W.val).toOpens, s ⟨V.val ⊔ W.val, Set.union_subset V.property W.property⟩,
+      le_sup_left (α := CompactOpens X), le_sup_right (α := CompactOpens X),
+      hs (W := ⟨_, _⟩) le_sup_left, hs (W := ⟨_, _⟩) le_sup_right⟩
 
 end Ring
 
@@ -292,7 +305,106 @@ theorem germ_charFnRangeEquivSections_symm_eq_zero {U : Opens X} (hU : IsClosed 
   rw [← ht, LinearMap.lsmul_apply]
   exact F.germ_charFn_smul_of_notMem ⟨hU, U.isOpen⟩ t x (by trivial) hx
 
+/-! ### Extension by zero from a clopen -/
+
+/-- Extension by zero from a clopen `U`: the global section that restricts to `s` on `U` and is
+fixed by `1_U` (`TopCat.Sheaf.eq_extendByZero_iff`), so that it vanishes off `U`. -/
+def extendByZero {U : Opens X} (hU : IsClosed (U : Set X)) :
+    F.sectionsLocallyConstantModule U →ₗ[LocallyConstant X R]
+      F.sectionsLocallyConstantModule ⊤ :=
+  Submodule.subtype _ ∘ₗ (F.charFnRangeEquivSections hU).symm.toLinearMap
+
+/-- Extension by zero followed by restriction is the identity. -/
+@[simp]
+theorem restrictLocallyConstantSections_extendByZero {U : Opens X} (hU : IsClosed (U : Set X))
+    (s : F.sectionsLocallyConstantModule U) :
+    F.restrictLocallyConstantSections (homOfLE le_top) (F.extendByZero hU s) = s :=
+  (F.charFnRangeEquivSections_apply hU _).symm.trans
+    ((F.charFnRangeEquivSections hU).apply_symm_apply s)
+
+/-- An extension by zero from `U` is fixed by `1_U`. -/
+@[simp]
+theorem charFn_smul_extendByZero {U : Opens X} (hU : IsClosed (U : Set X))
+    (s : F.sectionsLocallyConstantModule U) :
+    LocallyConstant.charFn R ⟨hU, U.isOpen⟩ • F.extendByZero hU s = F.extendByZero hU s := by
+  obtain ⟨t, ht⟩ := ((F.charFnRangeEquivSections hU).symm s).property
+  simp only [extendByZero, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    Submodule.subtype_apply, ← ht, LinearMap.lsmul_apply, smul_smul,
+    (LocallyConstant.isIdempotentElem_charFn R ⟨hU, U.isOpen⟩).eq]
+
+/-- The extension by zero of `s` is the global section that is fixed by `1_U` and restricts to
+`s` on `U`. -/
+theorem eq_extendByZero_iff {U : Opens X} (hU : IsClosed (U : Set X))
+    (s : F.sectionsLocallyConstantModule U) (t : F.sectionsLocallyConstantModule ⊤) :
+    t = F.extendByZero hU s ↔ LocallyConstant.charFn R ⟨hU, U.isOpen⟩ • t = t ∧
+      F.restrictLocallyConstantSections (homOfLE le_top) t = s := by
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨F.charFn_smul_extendByZero hU s, F.restrictLocallyConstantSections_extendByZero hU s⟩
+  · have ht : (⟨t, t, h₁⟩ : LinearMap.range _) = (F.charFnRangeEquivSections hU).symm s :=
+      (F.charFnRangeEquivSections hU).eq_symm_apply.2
+        ((F.charFnRangeEquivSections_apply hU _).trans h₂)
+    exact congrArg Subtype.val ht
+
+/-- Extension by zero commutes with morphisms of sheaves. -/
+theorem hom_app_extendByZero {G : X.Sheaf (ModuleCat.{u} R)} (φ : F ⟶ G) {U : Opens X}
+    (hU : IsClosed (U : Set X)) (s : F.sectionsLocallyConstantModule U) :
+    φ.hom.app (op ⊤) (F.extendByZero hU s) = G.extendByZero hU (φ.hom.app (op U) s) := by
+  refine (G.eq_extendByZero_iff hU _ _).2 ⟨?_, ?_⟩
+  · -- Intended defeq: `(globalSectionsLocallyConstant X R).map φ` acts by `φ.hom.app (op ⊤)`
+    -- (`globalSectionsLocallyConstant_map_apply`), so its `C(X, R)`-linearity is the commutation
+    -- of `φ.hom.app (op ⊤)` with `1_U`. The goal states it on native sections, where that simp
+    -- lemma cannot rewrite.
+    exact (map_smul ((globalSectionsLocallyConstant X R).map φ).hom _ _).symm.trans
+      (congrArg _ (F.charFn_smul_extendByZero hU s))
+  · rw [restrictLocallyConstantSections_apply, ← ConcreteCategory.comp_apply,
+      ← φ.hom.naturality, ConcreteCategory.comp_apply]
+    exact congrArg _ ((F.restrictLocallyConstantSections_apply _ _).symm.trans
+      (F.restrictLocallyConstantSections_extendByZero hU s))
+
+/-- Restricting an extension by zero from `U` to an open `V ⊆ U` restricts the original section. -/
+theorem restrictLocallyConstantSections_extendByZero_of_le {U V : Opens X}
+    (hU : IsClosed (U : Set X)) (h : V ≤ U)
+    (s : F.sectionsLocallyConstantModule U) :
+    F.restrictLocallyConstantSections (homOfLE (le_top : V ≤ ⊤)) (F.extendByZero hU s) =
+      F.restrictLocallyConstantSections (homOfLE h) s :=
+  (F.restrictLocallyConstantSections_restrictLocallyConstantSections (homOfLE h)
+    (homOfLE le_top) _).symm.trans
+      (congrArg _ (F.restrictLocallyConstantSections_extendByZero hU s))
+
+/-- Restriction to a clopen `U` followed by extension by zero is multiplication by `1_U`. -/
+@[simp]
+theorem extendByZero_restrictLocallyConstantSections {U : Opens X} (hU : IsClosed (U : Set X))
+    (t : F.sectionsLocallyConstantModule ⊤) :
+    F.extendByZero hU (F.restrictLocallyConstantSections (homOfLE le_top) t) =
+      LocallyConstant.charFn R ⟨hU, U.isOpen⟩ • t :=
+  ((F.eq_extendByZero_iff hU _ _).2
+    ⟨by rw [smul_smul, (LocallyConstant.isIdempotentElem_charFn R ⟨hU, U.isOpen⟩).eq],
+      F.restrictLocallyConstantSections_charFn_smul _ subset_rfl t⟩).symm
+
+/-- An extension by zero from `U` has zero germ at every point outside `U`. -/
+theorem germ_extendByZero_of_notMem {U : Opens X} (hU : IsClosed (U : Set X))
+    (s : F.sectionsLocallyConstantModule U) (x : X) (hx : x ∉ (U : Set X)) :
+    F.presheaf.germ ⊤ x True.intro (F.extendByZero hU s) = 0 :=
+  F.germ_charFnRangeEquivSections_symm_eq_zero hU s x hx
+
 variable [T2Space X]
+
+/-- Extension by zero from a compact open `W` is fixed by `1_W`. -/
+@[simp]
+theorem compactOpens_charFn_smul_extendByZero (W : CompactOpens X)
+    (s : F.sectionsLocallyConstantModule W.toOpens) :
+    W.charFn R • F.extendByZero W.isClosed_toOpens s = F.extendByZero W.isClosed_toOpens s := by
+  rw [CompactOpens.charFn_def]
+  exact F.charFn_smul_extendByZero _ s
+
+/-- `TopCat.Sheaf.eq_extendByZero_iff` for a compact open `W`, with `1_W = W.charFn R`. -/
+theorem compactOpens_eq_extendByZero_iff (W : CompactOpens X)
+    (s : F.sectionsLocallyConstantModule W.toOpens) (t : F.sectionsLocallyConstantModule ⊤) :
+    t = F.extendByZero W.isClosed_toOpens s ↔ W.charFn R • t = t ∧
+      F.restrictLocallyConstantSections (homOfLE le_top) t = s := by
+  rw [CompactOpens.charFn_def]
+  exact F.eq_extendByZero_iff _ s t
 
 /-- Global sections form a complete module if the space is covered by its compact opens. -/
 theorem completeModules_globalSections_of_cover
@@ -323,11 +435,13 @@ theorem completeModules_globalSections_of_cover
           TauCeti.charFn_smul_apply_self_of_mem_completePart a.property V]
       simpa only [s, res, F.restrictLocallyConstantSections_apply,
         F.presheaf.map_map_apply _ _ (homOfLE (le_top : V.toOpens ≤ ⊤)).op] using hres
-    obtain ⟨t, ht, -⟩ := F.existsUnique_gluing_compactOpens hcover s @hs
+    obtain ⟨t, ht, -⟩ := F.existsUnique_gluing_compactOpens
+      (hcover.trans (iSup_le fun W ↦ le_iSup_of_le ⟨W, Set.subset_univ _⟩ le_rfl))
+      (fun W ↦ s W.val) fun h ↦ hs h
     refine ⟨t, TauCeti.completePart.ext fun U ↦ ?_⟩
     rw [TauCeti.toCompletePart_apply_coe,
       ← TauCeti.charFn_smul_apply_self_of_mem_completePart a.property U]
-    exact (hcut U t (a.val U)).2 (ht U)
+    exact (hcut U t (a.val U)).2 (ht ⟨U, Set.subset_univ _⟩)
 
 variable [PrespectralSpace X]
 
@@ -335,17 +449,14 @@ variable [PrespectralSpace X]
 over the global ring of locally constant functions. -/
 theorem completeModules_globalSections :
     TauCeti.completeModules X R (F.sectionsLocallyConstantModule ⊤) := by
-  apply F.completeModules_globalSections_of_cover
-  intro x _
-  obtain ⟨W, ⟨hWo, hWc⟩, hxW, -⟩ :=
-    (PrespectralSpace.isTopologicalBasis (X := X)).exists_subset_of_mem_open
-      (Set.mem_univ x) isOpen_univ
-  exact Opens.mem_iSup.mpr ⟨⟨⟨W, hWc⟩, hWo⟩, hxW⟩
+  exact F.completeModules_globalSections_of_cover ((CompactOpens.le_iSup_toOpens ⊤).trans
+    (iSup_le fun W ↦ le_iSup (fun V : CompactOpens X ↦ V.toOpens) W.val))
 
 variable (X R)
 
-/-- The global-sections functor with codomain the full subcategory of complete modules. -/
-def globalSectionsToCompleteModules :
+/-- The global-sections functor with codomain the full subcategory of complete modules. The
+definition is exposed so that the functor can act directly on the sheaf's native sections. -/
+@[expose] def globalSectionsToCompleteModules :
     X.Sheaf (ModuleCat.{u} R) ⥤ (TauCeti.completeModules X R).FullSubcategory :=
   (TauCeti.completeModules X R).lift (globalSectionsLocallyConstant X R)
     fun F ↦ F.completeModules_globalSections
@@ -356,6 +467,20 @@ constant functions. -/
 theorem globalSectionsToCompleteModules_comp_ι :
     globalSectionsToCompleteModules X R ⋙ (TauCeti.completeModules X R).ι =
       globalSectionsLocallyConstant X R :=
+  (rfl)
+
+/-- The complete module attached to a sheaf is its module of global sections. -/
+@[simp]
+theorem globalSectionsToCompleteModules_obj_obj (F : X.Sheaf (ModuleCat.{u} R)) :
+    ((globalSectionsToCompleteModules X R).obj F).obj = F.sectionsLocallyConstantModule ⊤ :=
+  (rfl)
+
+/-- On a sheaf morphism, the functor to complete modules acts by its component over the whole
+space. -/
+@[simp]
+theorem globalSectionsToCompleteModules_map_hom_apply {F G : X.Sheaf (ModuleCat.{u} R)}
+    (φ : F ⟶ G) (s : F.presheaf.obj (op ⊤)) :
+    ((globalSectionsToCompleteModules X R).map φ).hom s = φ.hom.app (op ⊤) s :=
   (rfl)
 
 end TopCat.Sheaf
