@@ -129,10 +129,10 @@ theorem range_lieMap_subgroupSubtype [T2Space G'] (K : Subgroup G') [ChartedSpac
       map_smul]
 
 /-- **The image of the differential of a subgroup inclusion.** Let `K` be a subgroup of a Lie group,
-itself a Lie group for its subspace topology, with any model. The differential at `1` of the
-inclusion `K → G'`, as a map of tangent Lie algebras, has as its range the Lie algebra
-`TauCeti.Lie.lieSubalgebraOfSubgroup K`, transported from left-invariant derivations by evaluation
-at the identity. -/
+itself a Lie group for its subspace topology, with any finite-dimensional model. The
+differential at `1` of the inclusion `K → G'`, as a map of tangent Lie algebras, has as its range
+the Lie algebra `TauCeti.Lie.lieSubalgebraOfSubgroup K`, transported from left-invariant derivations
+by evaluation at the identity. -/
 theorem range_groupLieAlgebraMap_subtype [T2Space G'] (K : Subgroup G') [ChartedSpace H K]
     [LieGroup I ∞ K] :
     (K.subtype.groupLieAlgebraMap I I').range =
@@ -164,10 +164,10 @@ theorem range_groupLieAlgebraMap_subtype [T2Space G'] (K : Subgroup G') [Charted
     exact ⟨eK Y, by rw [LieEquiv.coe_toLieHom, hι, ContinuousLinearMap.coe_coe]⟩
 
 /-- **The Lie algebra of a Lie subgroup is its exponential Lie algebra.** Let `K` be a subgroup of a
-Lie group, itself a Lie group for its subspace topology, with any model. Then the differential at
-`1` of the inclusion `K → G'` has as its range the `ξ` whose one-parameter subgroup `t ↦ exp (t ξ)`
-lies in `K`. It is not assumed that `K` is closed: this holds for every locally compact subgroup, by
-`Subgroup.isClosed_of_weaklyLocallyCompactSpace`. -/
+Lie group, itself a Lie group for its subspace topology, with any finite-dimensional model.
+Then the differential at `1` of the inclusion `K → G'` has as its range the `ξ` whose one-parameter
+subgroup `t ↦ exp (t ξ)` lies in `K`. It is not assumed that `K` is closed: this holds
+for every locally compact subgroup, by `Subgroup.isClosed_of_weaklyLocallyCompactSpace`. -/
 theorem mem_range_groupLieAlgebraMap_subtype_iff [T2Space G'] {K : Subgroup G'}
     [ChartedSpace H K] [LieGroup I ∞ K] {ξ : GroupLieAlgebra I' G'} :
     ξ ∈ (K.subtype.groupLieAlgebraMap I I').range ↔
@@ -353,10 +353,11 @@ theorem lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup :
   rw [← d.range_lieMapSubtypeVal_eq]
   exact d.lieMapSubtypeVal.mem_range_self X
 
+omit [FiniteDimensional ℝ E'] in
 /-- **The image of the differential of an embedded subgroup inclusion.** The differential at `1`
 of the inclusion `K → G`, as a map of tangent Lie algebras, has as its range the Lie algebra
 `TauCeti.Lie.lieSubalgebraOfSubgroup K`, transported from left-invariant derivations to `𝔤` by
-evaluation at the identity. This holds for every finite-dimensional model of `K`. -/
+evaluation at the identity. This holds for every model of `K`. -/
 theorem range_groupLieAlgebraMap_subtype :
     let _ : ChartedSpace E' K := d.chartedSpace
     (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I).range =
@@ -365,8 +366,10 @@ theorem range_groupLieAlgebraMap_subtype :
           BoundarylessManifold.isInteriorPoint).toLieHom).toSubmodule := by
   let _ : ChartedSpace E' K := d.chartedSpace
   let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
+  have := d.finiteDimensional
   exact Lie.range_groupLieAlgebraMap_subtype K
 
+omit [FiniteDimensional ℝ E'] in
 /-- **The image of the differential of an embedded subgroup inclusion, as a submodule.** The
 linear map underlying the differential at `1` of the inclusion `K → G` has as its range the image
 of `TauCeti.Lie.lieSubalgebraOfSubgroup K`, as a submodule, under the linear equivalence given by

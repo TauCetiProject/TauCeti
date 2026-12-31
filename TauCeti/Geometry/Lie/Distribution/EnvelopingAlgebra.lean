@@ -189,14 +189,13 @@ theorem list_prod_ofLieAlgebra_apply_pow_length_mul {κ : Type*} (X : κ → Gro
   have h := Derivation.list_prod_apply_pow_mul_sub_mem
     (fun i ↦ Lie.complexLeftInvariantDerivation I G (1 ⊗ₜ X i)) l
     (mem_complexSmoothVanishingIdeal_iff.2 hF) g
-  -- Evaluation at the identity is a homomorphism of rings.
+  -- Evaluation at the identity is a homomorphism of rings. Mathlib has no lemma for its values, but
+  -- `ContMDiffMap.evalRingHom` is defined as this evaluation.
   let ev := ContMDiffMap.evalRingHom (I := I) (I' := 𝓘(ℝ, ℂ)) (n := ∞) (R := ℂ) (1 : G)
   have hev (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : ev f = f 1 := rfl
-  rw [mem_complexSmoothVanishingIdeal_iff, ← hev, map_sub, sub_eq_zero, map_nsmul,
-    map_mul ev (List.prod _) g, map_list_prod, List.map_map, nsmul_eq_mul] at h
-  simpa only [list_prod_ofLieAlgebra_apply_eq_derivation, Function.comp_def, hev,
-    Lie.complexLeftInvariantDerivation_one_tmul_apply, mulInvariantVectorField_one,
-    ofLieAlgebra_apply] using h
+  replace h := (hev _).trans (mem_complexSmoothVanishingIdeal_iff.1 h)
+  simp only [map_sub, map_nsmul, map_mul, map_list_prod, sub_eq_zero] at h
+  simpa [list_prod_ofLieAlgebra_apply_eq_derivation, Function.comp_def, hev] using h
 
 /-- **Adjoint covariance**: `δ_g * X = Ad(g) X * δ_g`. -/
 theorem delta_mul_ofLieAlgebra (g : G) (X : GroupLieAlgebra I G) :

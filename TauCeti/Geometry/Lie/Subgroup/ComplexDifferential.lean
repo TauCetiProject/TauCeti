@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Geometry.Lie.Subgroup.Differential
+import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Geometry.Lie.Subgroup.Kernel
 
 /-!
 # The Lie algebra of a subgroup in the complexified Lie algebra of the group
@@ -22,6 +24,7 @@ real Lie algebras from `𝔨` to the complexification `𝔤_ℂ`. This is the ho
 
 ## Main results
 
+* `TauCeti.complexLieSubtype_injective`: it is injective.
 * `TauCeti.coe_liftBaseChange_complexLieSubtype`: its extension `𝔨_ℂ → 𝔤_ℂ` is the complexification
   of the differential.
 -/
@@ -74,5 +77,17 @@ theorem coe_liftBaseChange_complexLieSubtype :
       (K.subtype.groupLieAlgebraMap J I).toLinearMap.baseChange ℂ := by
   ext X
   simp
+
+/-- The homomorphism `𝔨 → 𝔤_ℂ` is injective. -/
+theorem complexLieSubtype_injective : Function.Injective (complexLieSubtype I J K) := by
+  have : DiscreteTopology (ContinuousMonoidHom.subgroupSubtype K).ker := by
+    rw [(MonoidHom.ker_eq_bot_iff _).2 Subtype.val_injective]
+    infer_instance
+  have hinj : Function.Injective (K.subtype.groupLieAlgebraMap J I) := fun X Y h ↦ by
+    rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at h
+    exact ContinuousMonoidHom.injective_mfderiv_of_discreteTopology_ker (I := J) (I' := I)
+      (ContinuousMonoidHom.subgroupSubtype K) 1 h
+  rw [← LieHom.coe_toLinearMap, coe_complexLieSubtype, LieAlgebra.coe_includeRight]
+  exact (Module.Flat.tensorProduct_mk_injective ℝ _ ℂ).comp hinj
 
 end TauCeti

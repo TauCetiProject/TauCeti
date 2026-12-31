@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Lie.Subgroup.ComplexDifferential
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Topology.Algebra.PointTopology.Separation
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 
 /-!
@@ -21,7 +20,8 @@ import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 For a real coordinate Hopf algebra, use the point topology on the full group of real points.
 A model specifies Lie charts, smoothness of regular functions and a maximal compact subgroup.
 The closed-subgroup theorem supplies the Lie structure on this subgroup. Its inclusion
-induces an injective map of real Lie algebras into the complexified Lie algebra of the group.
+induces an injective map of real Lie algebras into the complexified Lie algebra of the group
+(`TauCeti.complexLieSubtype`, `TauCeti.complexLieSubtype_injective`).
 
 The map from complex regular functions to smooth functions on the real group is determined by
 evaluation. Both the real group and the maximal compact subgroup retain every component.
@@ -87,14 +87,6 @@ instance : LieGroup 𝓘(ℝ, m.compactModel) ∞ m.K := m.embeddedLieSubgroupDa
 
 /-- The complexified Lie algebra of the group of real points. -/
 abbrev complexLieAlgebra := ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, m.E) (points H)
-
-/-- The differential of the inclusion of the maximal compact subgroup stays injective after
-complexification. -/
-theorem complexLieSubtype_injective :
-    Function.Injective (complexLieSubtype 𝓘(ℝ, m.E) 𝓘(ℝ, m.compactModel) m.K) := by
-  rw [← LieHom.coe_toLinearMap, coe_complexLieSubtype, TauCeti.LieAlgebra.coe_includeRight]
-  exact (Module.Flat.tensorProduct_mk_injective ℝ _ ℂ).comp
-    m.embeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype
 
 private def evalReal : H →ₐ[ℝ] C^∞⟮𝓘(ℝ, m.E), points H; ℝ⟯ where
   toFun a := ⟨fun g ↦ g.ofConv a, m.smooth a⟩
