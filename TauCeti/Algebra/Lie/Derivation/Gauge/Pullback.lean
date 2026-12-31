@@ -12,10 +12,13 @@ public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 public import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.RestrictScalars
 import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -60,9 +63,19 @@ transformations: `(exp x · a)^σ = exp (v^ρ σ(x)) · a^σ` (`TauCeti.connecti
   coefficients.
 * `TauCeti.ofDerivation_gradedPullback`: the chain rule for `TauCeti.gradedPullback`.
 * `TauCeti.connectionPullback_expGauge`: compatibility with exponential gauge transformations.
+* `TauCeti.ofDerivation_gradedPullback_add_connectionPullback_lie`: compatibility with covariant
+  derivatives.
+* `LinearMap.BilinForm.lieInvariant.baseChange_gradedPullback`: the graded pullback preserves
+  invariant bilinear forms.
 * `TauCeti.smul_gradedPullback_eq_add_smul_gradedLieDeriv`: the first-order part of the linear part
   of the pullback, and `TauCeti.gradedLieDeriv_commutator`, that these maps represent the
   derivations `a δ`.
+* `TauCeti.gradedLieDeriv_one_tmul_add_of_mem`: constants of degree `-1` do not contribute to the
+  graded Lie derivative.
+* `TauCeti.gradedLieDeriv_mem_baseChange`: graded Lie derivatives preserve the extensions of scalars
+  of submodules that are stable under `ad ρ`.
+* `LinearMap.BilinForm.lieInvariant.baseChange_one_tmul_gradedLieDeriv`: the pairing of a
+  homogeneous element with a graded Lie derivative, for an invariant form.
 
 ## References
 
@@ -198,6 +211,34 @@ theorem isNilpotent_ad_gradedPullback (σ : B →ₐ[K] B') (v : B'ˣ) {x : B �
     (fun z ↦ ⟨e.symm z, by rw [he, LieEquiv.apply_symm_apply]⟩)
     (by simpa using ExtendScalars.isNilpotent_ad_smul_map σ hx 1)
 
+/-- **The graded pullback preserves invariant forms.** Let `κ` be an invariant bilinear form on `𝔤`.
+Its extensions of scalars satisfy `κ(T y, T z) = σ(κ(y, z))` for the graded pullback `T` along
+`(σ, v)`, because `κ` pairs `𝔤_i` with `𝔤_j` to zero unless `i + j = 0`. Here `K` is torsion-free as
+an abelian group. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.baseChange_gradedPullback [HasUniqueDiv K]
+    {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (σ : B →ₐ[K] B') (v : B'ˣ)
+    (y z : B ⊗[K] 𝔤) :
+    LinearMap.BilinForm.baseChange B' κ (gradedPullback hρ σ v y) (gradedPullback hρ σ v z) =
+      σ (LinearMap.BilinForm.baseChange B κ y z) := by
+  induction y using TensorProduct.inductionOn_iSup hρ.submodule_iSup_eq_top with
+  | zero => simp only [map_zero, LinearMap.zero_apply]
+  | add y y' hy hy' => simp only [map_add, LinearMap.add_apply, hy, hy']
+  | tmul i b x hx =>
+  induction z using TensorProduct.inductionOn_iSup hρ.submodule_iSup_eq_top with
+  | zero => simp only [map_zero]
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+  | tmul j c w hw =>
+  simp only [gradedPullback_tmul_of_mem hρ σ v hx, gradedPullback_tmul_of_mem hρ σ v hw,
+    LinearMap.BilinForm.baseChange_tmul, map_smul, map_mul]
+  by_cases hij : i + j = 0
+  · rw [mul_mul_mul_comm, ← Units.val_mul, ← zpow_add, hij, zpow_zero, Units.val_one, one_mul]
+  · have hreg : IsSMulRegular K ((i : K) + (j : K)) := fun a b hab ↦
+      zsmul_right_injective hij (by simpa [← Int.cast_add, ← zsmul_eq_mul] using hab)
+    rw [(hκ.isSkewAdjoint_toEnd ρ).apply_eq_zero_of_mem_genEigenspace hreg
+      (Module.End.mem_genEigenspace_one.2 (Module.End.mem_eigenspace_iff.1 hx))
+      (Module.End.mem_genEigenspace_one.2 (Module.End.mem_eigenspace_iff.1 hw)), zero_smul,
+      zero_smul]
+
 /-- **The chain rule for the graded pullback.** If `δ' (σ b) = v σ(δ b)`, then
 `δ' (T z) = v T(δ z) + (δ' v / v) ⁅ρ, T z⁆` for the graded pullback `T` along `(σ, v)`. -/
 theorem ofDerivation_gradedPullback {δ : Derivation K B B} {δ' : Derivation K B' B'}
@@ -292,6 +333,19 @@ theorem connectionPullback_expGauge [Algebra ℚ K] {δ : Derivation K B B} {δ'
           LinearMap.smul_apply, LieHom.coe_toLinearMap])
     hx (isNilpotent_ad_gradedPullback hρ σ v hx) a
 
+/-- **The graded pullback intertwines covariant derivatives.** If `δ' (σ b) = v σ(δ b)`, then the
+covariant derivative `δ' + [a^σ, ·]` of the pullback of a connection `δ + a`, applied to the graded
+pullback of `z`, is `v` times the graded pullback of the covariant derivative `δ z + [a, z]`. -/
+theorem ofDerivation_gradedPullback_add_connectionPullback_lie {δ : Derivation K B B}
+    {δ' : Derivation K B' B'} {σ : B →ₐ[K] B'} {v : B'ˣ} (hσ : ∀ b, δ' (σ b) = v * σ (δ b))
+    (a z : B ⊗[K] 𝔤) :
+    Lie.Derivation.ofDerivation 𝔤 δ' (gradedPullback hρ σ v z) +
+        ⁅connectionPullback hρ σ v δ' a, gradedPullback hρ σ v z⁆ =
+      (v : B') • gradedPullback hρ σ v (Lie.Derivation.ofDerivation 𝔤 δ z + ⁅a, z⁆) := by
+  rw [ofDerivation_gradedPullback hρ hσ, connectionPullback_def, sub_lie, smul_lie, smul_lie,
+    map_add, LieHom.map_lie, smul_add]
+  abel
+
 /-! ### The infinitesimal pullback -/
 
 /-- **The graded Lie derivative** along the derivation `a δ` of `B`, for `a ∈ B`: the linear map
@@ -307,6 +361,21 @@ theorem gradedLieDeriv_apply (ρ : 𝔤) (δ : Derivation K B B) (a : B) (z : B 
       a • Lie.Derivation.ofDerivation 𝔤 δ z + δ a • (z + ⁅(1 : B) ⊗ₜ[K] ρ, z⁆) := by
   simp [gradedLieDeriv]
 
+/-- The graded Lie derivative preserves the extension of scalars of a submodule that is stable under
+`ad ρ`. -/
+theorem gradedLieDeriv_mem_baseChange {p : Submodule K 𝔤} (hp : ∀ x ∈ p, ⁅ρ, x⁆ ∈ p)
+    (δ : Derivation K B B) (a : B) {z : B ⊗[K] 𝔤} (hz : z ∈ p.baseChange B) :
+    gradedLieDeriv ρ δ a z ∈ p.baseChange B := by
+  have hlie : ⁅(1 : B) ⊗ₜ[K] ρ, z⁆ ∈ p.baseChange B := by
+    refine Submodule.lie_mem_baseChange (p := K ∙ ρ) (fun hx hm ↦ ?_)
+      (Submodule.tmul_mem_baseChange_of_mem 1 (Submodule.mem_span_singleton_self ρ)) hz
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
+    rw [smul_lie]
+    exact p.smul_mem c (hp _ hm)
+  rw [gradedLieDeriv_apply]
+  exact add_mem (Submodule.smul_mem _ _ (Lie.Derivation.ofDerivation_mem_baseChange δ hz))
+    (Submodule.smul_mem _ _ (add_mem hz hlie))
+
 /-- On `B ⊗ 𝔤_j` the graded Lie derivative is
 `u ⊗ x ↦ (a δ(u) + (j + 1) δ(a) u) ⊗ x`, the Lie derivative of a form of degree `j + 1`. -/
 theorem gradedLieDeriv_tmul_of_mem {j : ℤ} {x : 𝔤} (hx : x ∈ (ad K 𝔤 ρ).eigenspace (j : K))
@@ -319,6 +388,36 @@ theorem gradedLieDeriv_tmul_of_mem {j : ℤ} {x : 𝔤} (hx : x ∈ (ad K 𝔤 �
     Lie.Derivation.ofDerivation_apply, LinearMap.rTensor_tmul, Derivation.coeFn_coe,
     TensorProduct.smul_tmul', ← TensorProduct.add_tmul, smul_eq_mul]
   congr 1
+  push_cast
+  ring
+
+/-- Constants of degree `-1` do not contribute to the graded Lie derivative. -/
+theorem gradedLieDeriv_one_tmul_add_of_mem {x : 𝔤} (hx : x ∈ (ad K 𝔤 ρ).eigenspace ((-1 : ℤ) : K))
+    (δ : Derivation K B B) (a : B) (z : B ⊗[K] 𝔤) :
+    gradedLieDeriv ρ δ a (1 ⊗ₜ x + z) = gradedLieDeriv ρ δ a z := by
+  rw [map_add, gradedLieDeriv_tmul_of_mem hx]
+  simp
+
+/-- **Pairings with homogeneous elements.** If `κ` is an invariant form and `[ρ, x] = j x`, then
+`κ(x, ·)` maps the graded Lie derivative along `a δ` to the Lie derivative
+`c ↦ a δ(c) + (1 - j) δ(a) c` of forms of degree `1 - j`. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.baseChange_one_tmul_gradedLieDeriv
+    {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) {j : ℤ} {x : 𝔤}
+    (hx : x ∈ (ad K 𝔤 ρ).eigenspace (j : K)) (δ : Derivation K B B) (a : B) (z : B ⊗[K] 𝔤) :
+    κ.baseChange B (1 ⊗ₜ x) (gradedLieDeriv ρ δ a z) =
+      a * δ (κ.baseChange B (1 ⊗ₜ x) z) +
+        ((1 - j : ℤ) : B) * (δ a * κ.baseChange B (1 ⊗ₜ x) z) := by
+  have hlie : κ.baseChange B (1 ⊗ₜ x) ⁅(1 : B) ⊗ₜ[K] ρ, z⁆ =
+      -((j : B) * κ.baseChange B (1 ⊗ₜ x) z) := by
+    have hx' : ⁅(1 : B) ⊗ₜ[K] ρ, (1 : B) ⊗ₜ[K] x⁆ = (j : B) • 1 ⊗ₜ x :=
+      Module.End.mem_eigenspace_iff.1 (tmul_mem_eigenspace_ad_one_tmul_intCast hx 1)
+    have h := hκ.baseChange B (1 ⊗ₜ ρ) (1 ⊗ₜ x) z
+    rw [hx', map_smul, LinearMap.smul_apply, smul_eq_mul] at h
+    rw [h, neg_neg]
+  have hδ : κ.baseChange B (1 ⊗ₜ x) (Lie.Derivation.ofDerivation 𝔤 δ z) =
+      δ (κ.baseChange B (1 ⊗ₜ x) z) := by
+    simp [κ.derivation_baseChange_apply, Lie.Derivation.ofDerivation_apply]
+  simp only [gradedLieDeriv_apply, map_add, map_smul, hlie, hδ, smul_eq_mul]
   push_cast
   ring
 

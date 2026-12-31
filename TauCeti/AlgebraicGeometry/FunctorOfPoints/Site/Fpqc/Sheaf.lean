@@ -7,12 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
-import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.CategoryTheory.Sites.Canonical
-import Mathlib.CategoryTheory.Sites.Preserves
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.Ring.Pushout
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Sheaf
 import TauCeti.CategoryTheory.Limits.Types.Products
 
 /-!
@@ -27,6 +26,12 @@ The factorization in `fpqcTopology_le_iff` is the one used for module descent in
 `TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.FpqcStack`. The sheaf criterion
 `isSheaf_fpqcTopology_iff` uses the algebraic affine coverings of
 [Stacks 022A](https://stacks.math.columbia.edu/tag/022A).
+
+Preservation of finite products needs only descent for the Zariski topology, which is coarser
+(`zariskiTopology_le_fpqcTopology`; `preservesFiniteProducts_of_isSheaf` in
+`TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Sheaf`). For a topology between the two, a
+sheaf with local sections therefore has a section over a single faithfully flat extension
+(`exists_faithfullyFlat_nonempty`).
 -/
 
 public section
@@ -39,52 +44,7 @@ namespace TauCeti.CommAlgCat
 
 variable {R : Type u} [CommRing R]
 
-variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type v}
-
-private theorem preservesFiniteProducts_of_isSheaf (hF : Presieve.IsSheaf (fpqcTopology R) F) :
-    PreservesFiniteProducts F := by
-  refine ⟨fun n ↦ ⟨fun {K} ↦ ?_⟩⟩
-  -- As in Mathlib's Presieve.isSheaf_iff_preservesFiniteProducts, apply the sheaf
-  -- condition to a disjoint coproduct and to the empty cover of the initial object.
-  let X (i : Fin n) := (K.obj ⟨i⟩).unop
-  let π (i : Fin n) := (Sigma.ι X i).unop
-  -- Transport limit preservation from rings under R to the forgetful functor.
-  have : PreservesLimits (forget₂ (CommAlgCat.{u} R) CommRingCat.{u}) :=
-    preservesLimits_of_natIso (underForgetIsoForget₂ R)
-  let U := unopUnop (CommAlgCat.{u} R) ⋙ forget₂ _ CommRingCat.{u} ⋙ forget CommRingCat
-  have hπ : Function.Bijective (RingHom.pi fun i ↦ (π i).hom.toRingHom) := by
-    have h := isLimitFanMkObjOfIsLimit U (fun i ↦ op (X i)) (fun i ↦ (Sigma.ι X i).op)
-      (Cofan.IsColimit.op (coproductIsCoproduct X))
-    have he : ⇑(RingHom.pi fun i ↦ (π i).hom.toRingHom) =
-        fun x i ↦ U.map (Sigma.ι X i).op x := by
-      funext x i
-      simp only [U, π, Functor.comp_map, unopUnop_map, Quiver.Hom.unop_op,
-        CommAlgCat.forget₂_commRingCat_map, TypeCat.ofHom_apply, RingHom.pi_apply]
-      exact (CommRingCat.ofHom_apply (π i).hom.toRingHom x).symm
-    rw [he]
-    exact (Types.nonempty_isLimit_fan_iff_bijective _).mp ⟨h⟩
-  have (i : Fin n) : Mono ((Cofan.mk (∐ X) (Sigma.ι X)).inj i) := by
-    have := ConcreteCategory.epi_of_surjective (π i) ((Function.surjective_eval i).comp hπ.2)
-    exact inferInstanceAs (Mono (π i).op)
-  have hd : Pairwise fun i j ↦ IsPullback (initial.to _) (initial.to _) (Sigma.ι X i)
-      (Sigma.ι X j) := by
-    intro i j hij
-    let P := pullback (Sigma.ι X i) (Sigma.ι X j)
-    have : Subsingleton P.unop := subsingleton_of_surjective_pi π hπ.2 hij
-      (pullback.condition (f := Sigma.ι X i) (g := Sigma.ι X j))
-    have hP : IsInitial P := initialOpOfTerminal (X := P.unop) (IsTerminal.ofUniqueHom
-      (fun A ↦ CommAlgCat.ofHom (default : A →ₐ[R] P.unop))
-      (fun _ _ ↦ CommAlgCat.hom_ext (Subsingleton.elim _ _)))
-    exact IsPullback.of_iso_pullback ⟨initialIsInitial.hom_ext _ _⟩
-      (initialIsoIsInitial hP) (initialIsInitial.hom_ext _ _) (initialIsInitial.hom_ext _ _)
-  have : PreservesLimit (Discrete.functor (K.obj ∘ Discrete.mk)) F := by
-    refine Presieve.preservesProduct_of_isSheafFor F ?_ initialIsInitial _
-      (coproductIsCoproduct X) hd (hF.isSheafFor _ (generate_ofArrows_mem_fpqcTopology π
-        (.of_bijective hπ)))
-    apply hF.isSheafFor
-    rw [Presieve.ofArrows_of_isEmpty, Sieve.generate_bot, bot_mem_fpqcTopology_iff]
-    exact (initial.to (op (CommAlgCat.of R PUnit.{u+1}))).unop.hom.toRingHom.codomain_trivial
-  exact preservesLimit_of_iso_diagram F Discrete.natIsoFunctor.symm
+variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type v} {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
 
 /-- To test the fpqc sheaf condition after checking finite products, it suffices to test
 single faithfully flat maps. -/
@@ -92,7 +52,7 @@ theorem isSheaf_fpqcTopology_iff_singleton (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ �
     Presieve.IsSheaf (fpqcTopology R) F ↔ PreservesFiniteProducts F ∧
       ∀ {A B : CommAlgCat.{u} R} (f : A ⟶ B), f.hom.toRingHom.FaithfullyFlat →
         Presieve.IsSheafFor F (Presieve.singleton f.op) := by
-  refine ⟨fun h ↦ ⟨preservesFiniteProducts_of_isSheaf h,
+  refine ⟨fun h ↦ ⟨preservesFiniteProducts_of_isSheaf (zariskiTopology_le_fpqcTopology R) h,
     fun f hf ↦ h.isSheafFor _ (generate_singleton_op_mem_fpqcTopology f hf)⟩, ?_⟩
   rintro ⟨hprod, hs⟩
   refine Presieve.isSheaf_of_le F (fpqcTopology_le_iff.mpr ⟨?_, ?_⟩)
@@ -141,5 +101,27 @@ theorem isSheaf_fpqcTopology_iff (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type v)
   rw [Equalizer.Presieve.isSheafFor_singleton_iff h.cone h.isLimit,
     Types.type_equalizer_iff_unique]
   simp only [IsPullback.cone_fst, IsPullback.cone_snd]
+
+/-- Let `J` lie between the Zariski and the fpqc topology. A `J`-sheaf of sets having sections
+locally for `J` has a section over a single faithfully flat extension of any given algebra `A`. -/
+theorem exists_faithfullyFlat_nonempty (hZ : zariskiTopology R ≤ J) (hJ : J ≤ fpqcTopology R)
+    (F : Sheaf J (Type v))
+    (hF : J.CoversTop fun U : {U // Nonempty (F.obj.obj (op U))} ↦ U.val) (A : CommAlgCat.{u} R) :
+    ∃ (B : CommAlgCat.{u} R) (f : A ⟶ B), f.hom.toRingHom.FaithfullyFlat ∧
+      Nonempty (F.obj.obj (op (op B))) := by
+  obtain ⟨n, B, f, hf, hS⟩ := mem_fpqcTopology_iff.1 (hJ _ (hF (op A)))
+  -- `A → ∏ Bᵢ` is the same function as a map of algebras and as a map of rings.
+  have hf' : (AlgHom.pi fun i ↦ (f i).hom).toRingHom = RingHom.pi fun i ↦ (f i).hom.toRingHom :=
+    RingHom.ext fun _ ↦ rfl
+  refine ⟨.of R (∀ i, B i), CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom), ?_, ?_⟩
+  · rwa [CommAlgCat.hom_ofHom, hf']
+  have := preservesFiniteProducts_of_isSheaf hZ ((isSheaf_iff_isSheaf_of_type J _).1 F.property)
+  -- On underlying sets the evaluations `∏ Bᵢ → Bᵢ` together are the identity of `∏ Bᵢ`, by
+  -- definition of the category of algebras and of `Pi.evalAlgHom`.
+  have hb := (opOp _ ⋙ F.obj).bijective_pi_map_of_bijective (F := forget (CommAlgCat.{u} R))
+    (X := .of R (∀ i, B i)) (f := fun i ↦ CommAlgCat.ofHom (Pi.evalAlgHom R (fun i ↦ B i) i))
+    Function.bijective_id
+  choose U hU using hS
+  exact ⟨(hb.surjective fun i ↦ F.obj.map (hU i).some.op (U i).property.some).choose⟩
 
 end TauCeti.CommAlgCat

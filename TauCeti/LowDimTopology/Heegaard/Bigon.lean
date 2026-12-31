@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.HatDifferential
+public import TauCeti.LowDimTopology.Heegaard.Corner
 
 /-!
 # Bigon regions of a Heegaard diagram
@@ -14,6 +14,11 @@ A bigon region `R` of a Heegaard diagram, a region with two corners, is bounded 
 one `β`-arc. This file treats a bigon to the left of the `α`-arc starting at a point `p` and to the
 right of some `β`-arc, on the incidence data `TauCeti.HeegaardRegionSystem`, and computes its
 contribution to the hat differential.
+
+**Corners and folding.** The two arcs from a corner of a region with two corners lead to its other
+corner (`TauCeti.HeegaardRegionSystem.IsCrossingSign.crossBeta_alphaStep_eq_of_cornerCount_eq_two`).
+So a row of squares which ends at a bigon is folded there: the curve on its side turns around the
+bigon (`TauCeti.HeegaardRegionSystem.IsCrossingSign.alphaStep_pow_eq_opposite_betaStep`).
 
 **The sides of the bigon.** The two corners of `R` are those at the two ends `p` and `p⁺` of the
 `α`-arc. So the `β`-arc also starts at `p`
@@ -33,14 +38,15 @@ admissible at the target, it is the only domain counted between these two genera
 (`TauCeti.HeegaardRegionSystem.hatCoefficient_eq_one_of_cornerCount_eq_two`).
 
 **Counted domains through the bigon.** In a nice diagram, a counted domain which covers `R` and
-neither of the two regions across its sides is `R` itself, when the diagram is weakly admissible at
-the target
+neither of the two regions across its sides is `R` itself
 (`TauCeti.HeegaardRegionSystem.IsNice.eq_single_of_mem_hatDomains_of_cornerCount_eq_two`): the
 corner condition at `p` forces the source to use `p`, and removing `R` leaves a nonnegative domain
 of Maslov index zero.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.IsCrossingSign.alphaStep_pow_eq_opposite_betaStep`: a row of squares
+  folds at a bigon.
 * `TauCeti.HeegaardRegionSystem.betaNext_eq_alphaNext_of_cornerCount_eq_two`: the two sides of a
   bigon have the same ends.
 * `TauCeti.HeegaardRegionSystem.single_mem_hatDomains_of_cornerCount_eq_two`: a bigon with Euler
@@ -74,34 +80,88 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint} [Fintype Point] [DecidableEq Region]
   {r : Region} {p q : Point}
 
-section Sides
+section Corners
 
-/-- The corners of a region with two corners to the left of the `α`-arc starting at `p` are the
-corner at the start of the arc and the one at its end. -/
-private theorem eq_or_eq_of_cornerRegion_eq (hr : H.cornerCount r = 2) (hp : H.alphaLeft p = r)
-    {k : Fin 4} (hq : H.cornerRegion q k = r) :
-    (q = p ∧ k = 2) ∨ (q = H.alphaNext p ∧ k = 0) := by
+open Corner
+
+variable {σ : Point → Bool} {c : Corner Point}
+
+/-- A region with two corners, one of them at the quadrant `c`, has its other corner at the other
+end of the `α`-arc bounding `c`. -/
+theorem regionAt_eq_iff_of_cornerCount_eq_two (h : H.cornerCount (H.regionAt c) = 2)
+    {d : Corner Point} :
+    H.regionAt d = H.regionAt c ↔ d = c ∨ d = (H.alphaStep c).crossBeta := by
   classical
-  have hsub : ({(p, 2), (H.alphaNext p, 0)} : Finset (Point × Fin 4)) ⊆
-      ({c : Point × Fin 4 | H.cornerRegion c.1 c.2 = r} : Finset (Point × Fin 4)) := by
-    simp [Finset.insert_subset_iff, cornerRegion_eq, hp]
-  have heq := Finset.eq_of_subset_of_card_le hsub (by
-    rw [← H.cornerCount_eq_card, hr, Finset.card_pair (by simp)])
-  have hmem : (q, k) ∈ ({(p, 2), (H.alphaNext p, 0)} : Finset (Point × Fin 4)) := by
-    rw [heq]
-    simpa using hq
-  simpa using hmem
+  have hs : ({c, (H.alphaStep c).crossBeta} : Finset (Corner Point)) =
+      ({d | H.regionAt d = H.regionAt c} : Finset (Corner Point)) :=
+    Finset.eq_of_subset_of_card_le (by simp [Finset.insert_subset_iff]) (by
+      rw [← cornerCount_eq_card_regionAt, h,
+        Finset.card_pair (ne_of_not_isPositive_iff (by simp)).symm])
+  simpa using (Finset.ext_iff.mp hs d).symm
+
+/-- **The corners of a bigon.** The boundary of the `α`-part of the boundary of a region with two
+corners is supported at its corners. -/
+theorem alphaArcBoundary_alphaBoundary_single_of_cornerCount_eq_two [DecidableEq Point]
+    (h : H.cornerCount (H.regionAt c) = 2) (hc : c.IsPositive) :
+    H.alphaArcBoundary (H.alphaBoundary (Pi.single (H.regionAt c) 1)) =
+      Pi.single (H.alphaStep c).point 1 - Pi.single c.point 1 := by
+  ext p
+  rw [H.alphaArcBoundary_alphaBoundary_eq_corner _ ⟨p, true, true⟩]
+  simp only [Pi.single_apply, regionAt_eq_iff_of_cornerCount_eq_two h, Pi.sub_apply]
+  rcases c with ⟨q, _ | _, _ | _⟩ <;>
+    simp_all [isPositive_iff, Corner.ext_iff, point_alphaStep, sub_eq_neg_add]
+
+/-- **The two sides of a bigon have the same ends**: from a corner of a region with two corners,
+the two arcs which bound it lead to the same corner. -/
+theorem IsCrossingSign.crossBeta_alphaStep_eq_of_cornerCount_eq_two (hσ : H.IsCrossingSign σ)
+    (h : H.cornerCount (H.regionAt c) = 2) :
+    (H.alphaStep c).crossBeta = (H.betaStep σ c).crossAlpha :=
+  (((regionAt_eq_iff_of_cornerCount_eq_two h).mp
+    (hσ.regionAt_crossAlpha_betaStep c)).resolve_left (ne_of_not_isPositive_iff (by simp))).symm
+
+/-- **A row of squares folds at a bigon.** Suppose that `k` squares followed by a bigon are reached
+by `α`-steps from the quadrant `c`. Then the `α`-curve turns around the bigon: the quadrants reached
+by `i` and by `j` steps with `i + j = 2 * k + 1` are at the two ends of a `β`-arc across the row. -/
+theorem IsCrossingSign.alphaStep_pow_eq_opposite_betaStep (hσ : H.IsCrossingSign σ) {k : ℕ}
+    (hsq : ∀ i < k, H.IsSquareAt σ ((H.alphaStep ^ i) c))
+    (h : H.cornerCount (H.regionAt ((H.alphaStep ^ k) c)) = 2) {i j : ℕ} (hij : i + j = 2 * k + 1) :
+    (H.alphaStep ^ j) c = (H.betaStep σ ((H.alphaStep ^ i) c)).opposite := by
+  have key (t : ℕ) (ht : t ≤ k) :
+      (H.alphaStep ^ (k + 1 + t)) c = (H.betaStep σ ((H.alphaStep ^ (k - t)) c)).opposite := by
+    induction t with
+    | zero =>
+      rw [add_zero, Nat.sub_zero, pow_succ', Equiv.Perm.mul_apply, ← crossBeta_crossAlpha,
+        ← hσ.crossBeta_alphaStep_eq_of_cornerCount_eq_two h, crossBeta_crossBeta]
+    | succ t ih =>
+      rw [← add_assoc, pow_succ', Equiv.Perm.mul_apply, ih (by omega),
+        show k - t = k - (t + 1) + 1 by omega, pow_succ' _ (k - (t + 1)), Equiv.Perm.mul_apply,
+        (hsq (k - (t + 1)) (by omega)).betaStep_alphaStep hσ, alphaStep_opposite_alphaStep]
+  rcases Nat.lt_or_ge k j with hj | hj
+  · obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hj
+    rw [show i = k - t by omega]
+    exact key t (by omega)
+  · obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le (show k + 1 ≤ i by omega)
+    rw [key t (by omega), betaStep_opposite_betaStep, opposite_opposite,
+      show k - t = j by omega]
+
+end Corners
+
+section Sides
 
 /-- A bigon is to the left of only one `α`-arc. -/
 theorem alphaLeft_eq_iff_of_cornerCount_eq_two (hr : H.cornerCount r = 2)
     (hp : H.alphaLeft p = r) : H.alphaLeft q = r ↔ q = p := by
-  refine ⟨fun hq => ?_, fun hq => hq ▸ hp⟩
-  simpa using eq_or_eq_of_cornerRegion_eq hr hp (q := q) (k := 2) (by simpa [cornerRegion_eq])
+  have h := regionAt_eq_iff_of_cornerCount_eq_two (H := H) (c := ⟨p, true, true⟩)
+    (by rwa [regionAt_mk_true_true, hp]) (d := ⟨q, true, true⟩)
+  rw [regionAt_mk_true_true, regionAt_mk_true_true, hp] at h
+  simp [h, Corner.ext_iff]
 
 /-- A bigon to the left of an `α`-arc is to the right of none. -/
 theorem alphaRight_ne_of_cornerCount_eq_two (hr : H.cornerCount r = 2) (hp : H.alphaLeft p = r)
     (q : Point) : H.alphaRight q ≠ r := fun hq => by
-  simpa using eq_or_eq_of_cornerRegion_eq hr hp (q := q) (k := 3) (by simpa [cornerRegion_eq])
+  have h := (regionAt_eq_iff_of_cornerCount_eq_two (H := H) (c := ⟨p, true, true⟩)
+    (by rwa [regionAt_mk_true_true, hp]) (d := ⟨q, true, false⟩)).mp (by simp [hp, hq])
+  simp [Corner.ext_iff] at h
 
 /-- **The two sides of a bigon start at the same point**, when the bigon is to the left of an
 `α`-arc and to the right of a `β`-arc. -/
@@ -227,13 +287,6 @@ theorem single_mem_hatDomains_of_cornerCount_eq_two (hχ : χ r = 1) (hr : H.cor
     generatorPointMeasure_single hr hα hne (Or.inr (by rw [hy, Function.update_self]))]
   norm_num
 
-/-- A counted domain from `x` to `y` covering a bigon counted from `x` to `y` is that bigon, in a
-diagram weakly admissible at `y`. -/
-private theorem eq_single_of_mem_hatDomains_of_ne_zero (hW : H.WeaklyAdmissibleAt χ y)
-    (hB : Pi.single r 1 ∈ H.hatDomains χ x y) {D : Region → ℤ} (hD : D ∈ H.hatDomains χ x y)
-    (hDr : D r ≠ 0) : D = Pi.single r 1 :=
-  hW.eq_of_mem_hatDomains_of_le hD hB (single_le_of_mem_hatDomains hD hDr)
-
 /-- **The coefficient of a bigon.** Let `x` use the start `p` of the sides of a bigon `r` without
 basepoints and with Euler characteristic one, and let `y` use their end instead. If the diagram is
 weakly admissible at `y` and every domain counted from `x` to `y` covers `r`, then the coefficient
@@ -246,17 +299,18 @@ theorem hatCoefficient_eq_one_of_cornerCount_eq_two (hW : H.WeaklyAdmissibleAt �
     H.hatCoefficient χ x y = 1 := by
   have hB := single_mem_hatDomains_of_cornerCount_eq_two hχ hr hz hα hβ hx hy
   have hs : H.hatDomains χ x y = {Pi.single r 1} := Set.eq_singleton_iff_unique_mem.mpr
-    ⟨hB, fun D hDm => eq_single_of_mem_hatDomains_of_ne_zero hW hB hDm (hD D hDm)⟩
+    ⟨hB, fun D hDm =>
+      hW.eq_of_mem_hatDomains_of_le hDm hB (single_le_of_mem_hatDomains hDm (hD D hDm))⟩
   rw [hatCoefficient_def, hs, Set.ncard_singleton, Nat.cast_one]
 
 /-- **A counted domain covering a bigon and none of its neighbours is the bigon.** In a nice
-diagram weakly admissible at `y`, let `D` be a domain counted by the hat differential from `x` to
-`y` which is nonzero on the bigon `r` to the left of the `α`-arc and to the right of the `β`-arc
-starting at `p`, and zero on the regions across these two arcs. Then `D` is `r`, the generator `x`
-uses `p`, and `y` uses the other end of the two arcs instead. -/
+diagram, let `D` be a domain counted by the hat differential from `x` to `y` which is nonzero on the
+bigon `r` to the left of the `α`-arc and to the right of the `β`-arc starting at `p`, and zero on
+the regions across these two arcs. Then `D` is `r`, the generator `x` uses `p`, and `y` uses the
+other end of the two arcs instead. -/
 theorem IsNice.eq_single_of_mem_hatDomains_of_cornerCount_eq_two (h : H.IsNice χ)
-    (hW : H.WeaklyAdmissibleAt χ y) (hr : H.cornerCount r = 2) (hα : H.alphaLeft p = r)
-    (hβ : H.betaRight p = r) {D : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hDr : D r ≠ 0)
+    (hr : H.cornerCount r = 2) (hα : H.alphaLeft p = r) (hβ : H.betaRight p = r)
+    {D : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hDr : D r ≠ 0)
     (hDα : D (H.alphaRight p) = 0) (hDβ : D (H.betaLeft p) = 0) :
     D = Pi.single r 1 ∧ H.point x (H.alpha p) = p ∧
       H.point y = Function.update (H.point x) (H.alpha p) (H.alphaNext p) := by
@@ -283,31 +337,30 @@ theorem IsNice.eq_single_of_mem_hatDomains_of_cornerCount_eq_two (h : H.IsNice �
   rw [alpha_alphaNext] at hz'
   have hBm := single_mem_hatDomains_of_cornerCount_eq_two (χ := χ) (isNice_iff.mp h r hz).1 hr hz
     hα hβ hx hz'
-  obtain rfl : z = y :=
-    h.right_eq_of_mem_hatDomains_of_le hDm hBm (single_le_of_mem_hatDomains hDm hDr)
-  exact ⟨eq_single_of_mem_hatDomains_of_ne_zero hW hBm hDm hDr, hx, hz'⟩
+  have hle := single_le_of_mem_hatDomains hDm hDr
+  obtain rfl : z = y := h.right_eq_of_mem_hatDomains_of_le hDm hBm hle
+  exact ⟨(h.weaklyAdmissibleAt z).eq_of_mem_hatDomains_of_le hDm hBm hle, hx, hz'⟩
 
-/-- **The coefficients at the two ends of a bigon.** In a nice diagram weakly admissible at `y`,
-let every domain counted from `x` to `y` cover the bigon `r`, which contains no basepoint, to the
-left of the `α`-arc and to the right of the `β`-arc starting at `p`, and neither of the regions
-across these two arcs. Then the
-coefficient of `y` in the hat differential of `x` is one if `x` uses `p` and `y` uses the other end
-of the two arcs instead, and zero otherwise. -/
+/-- **The coefficients at the two ends of a bigon.** In a nice diagram, let every domain
+counted from `x` to `y` cover the bigon `r`, which contains no basepoint, to the left of the `α`-arc
+and to the right of the `β`-arc starting at `p`, and neither of the regions across these two arcs.
+Then the coefficient of `y` in the hat differential of `x` is one if `x` uses `p` and `y` uses the
+other end of the two arcs instead, and zero otherwise. -/
 theorem IsNice.hatCoefficient_eq_ite_of_cornerCount_eq_two (h : H.IsNice χ)
-    (hW : H.WeaklyAdmissibleAt χ y) (hr : H.cornerCount r = 2) (hz : ∀ z, H.basepoint z ≠ r)
-    (hα : H.alphaLeft p = r) (hβ : H.betaRight p = r)
+    (hr : H.cornerCount r = 2) (hz : ∀ z, H.basepoint z ≠ r) (hα : H.alphaLeft p = r)
+    (hβ : H.betaRight p = r)
     (hD : ∀ D ∈ H.hatDomains χ x y,
       D r ≠ 0 ∧ D (H.alphaRight p) = 0 ∧ D (H.betaLeft p) = 0) :
     H.hatCoefficient χ x y = open scoped Classical in
       if H.point x (H.alpha p) = p ∧
         H.point y = Function.update (H.point x) (H.alpha p) (H.alphaNext p) then 1 else 0 := by
   split_ifs with hxy
-  · exact hatCoefficient_eq_one_of_cornerCount_eq_two hW (isNice_iff.mp h r hz).1 hr hz hα hβ
-      hxy.1 hxy.2 fun D hDm => (hD D hDm).1
+  · exact hatCoefficient_eq_one_of_cornerCount_eq_two (h.weaklyAdmissibleAt y)
+      (isNice_iff.mp h r hz).1 hr hz hα hβ hxy.1 hxy.2 fun D hDm => (hD D hDm).1
   · by_contra hne
     obtain ⟨D, hDm⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hne
     obtain ⟨hr', hα', hβ'⟩ := hD D hDm
-    exact hxy (h.eq_single_of_mem_hatDomains_of_cornerCount_eq_two hW hr hα hβ hDm hr' hα' hβ').2
+    exact hxy (h.eq_single_of_mem_hatDomains_of_cornerCount_eq_two hr hα hβ hDm hr' hα' hβ').2
 
 end Domain
 

@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Stable.InductionProduct
 public import TauCeti.RepresentationTheory.Tensor.WreathProduct
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WreathProduct
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Map
+import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Map
 import TauCeti.RepresentationTheory.Symmetric.Stable.SchurPositive
@@ -17,13 +18,16 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Schur
 /-!
 # Plethysm and characters induced from wreath products
 
-Let `σ` and `τ` be finite-dimensional complex representations of `Sₖ` and of `Sₘ`, with `k ≥ 1`, and
-let `σ ≀ τ` be the representation `Representation.wreathRep` of `Sₖ ≀ Sₘ` on `σ^{⊗m} ⊗ τ`. The block
+Let `σ` and `τ` be complex representations of `Sₖ` and of `Sₘ`, with `k ≥ 1`, and let `σ ≀ τ` be
+the representation `Representation.wreathRep` of `Sₖ ≀ Sₘ` on `σ^{⊗m} ⊗ τ`. The block
 embedding `TauCeti.wreathEmbedding` identifies `Sₖ ≀ Sₘ` with a subgroup of `S_(mk)`. The Frobenius
 characteristic of the character induced from this subgroup is the plethysm of the two
 characteristics,
 
 `ch(Ind χ_(σ ≀ τ)) = (ch χ_τ)[ch χ_σ]`.
+
+The character of an infinite-dimensional representation is zero. If `σ` is infinite-dimensional,
+each cycle contributes zero, but for `m = 0` the product is empty and `χ_(σ ≀ τ)(1) = χ_τ(1)`.
 
 Over `ℂ` this is an identity in the ring of symmetric functions with complex coefficients. The
 characteristics of `σ` and `τ` have integral Schur coordinates, so they are the images of symmetric
@@ -136,8 +140,7 @@ end ClassFunction
 
 /-! ### The characteristic of the induced character -/
 
-variable {M N : Type*} [AddCommGroup M] [Module ℂ M] [FiniteDimensional ℂ M]
-  [AddCommGroup N] [Module ℂ N] [FiniteDimensional ℂ N]
+variable {M N : Type*} [AddCommGroup M] [Module ℂ M] [AddCommGroup N] [Module ℂ N]
 
 /-- The sum over the base group of the terms of the characteristic induced from `σ ≀ τ`, for a fixed
 top permutation `v`: it is `(k!)^m χ_τ(v) p_(cyc(v))[ch χ_σ]`. -/
@@ -170,8 +173,8 @@ private theorem sum_character_wreathRep_smul_of_stablePsumPart
   rw [smul_smul (_ ^ _), pow_sub_mul_pow _ hc, smul_comm]
 
 /-- **The Frobenius characteristic of a character induced from `Sₖ ≀ Sₘ` is a plethysm**: for
-`k ≥ 1` and finite-dimensional complex representations `σ` of `Sₖ` and `τ` of `Sₘ`, the character of
-`σ ≀ τ`, moved to the image of the block embedding in `S_(mk)` and induced to `S_(mk)`, has
+`k ≥ 1` and complex representations `σ` of `Sₖ` and `τ` of `Sₘ`, the character of `σ ≀ τ`,
+moved to the image of the block embedding in `S_(mk)` and induced to `S_(mk)`, has
 characteristic `(ch χ_τ)[ch χ_σ]`. The outer function comes from the top group `Sₘ`. -/
 theorem of_stableFrobeniusCharacteristic_indClassFunction_wreathClassFunction [NeZero k]
     (σ : Representation ℂ (Perm (Fin k)) M) (τ : Representation ℂ (Perm (Fin m)) N) :
@@ -204,8 +207,7 @@ character of `S_(mk)` induced from `σ ≀ τ`. Such `F` and `G` exist, by
 `TauCeti.mem_virtualCharacters_iff_stableFrobeniusCharacteristic_mem_range`, and are unique, by
 `TauCeti.SymmetricFunction.map_injective`. -/
 theorem map_plethysm_eq_indClassFunction_wreathClassFunction {k m : ℕ} [NeZero k] {M N : Type*}
-    [AddCommGroup M] [Module ℂ M] [FiniteDimensional ℂ M]
-    [AddCommGroup N] [Module ℂ N] [FiniteDimensional ℂ N]
+    [AddCommGroup M] [Module ℂ M] [AddCommGroup N] [Module ℂ N]
     {σ : Representation ℂ (Perm (Fin k)) M} {τ : Representation ℂ (Perm (Fin m)) N}
     {F G : SymmetricFunction ℤ}
     (hF : map (Int.castRingHom ℂ) F =

@@ -16,8 +16,9 @@ import TauCeti.GroupTheory.Perm.PermCongr
 # Criteria for multiple transitivity
 
 This file collects criteria for an action to be multiply transitive, the elementwise form of
-triple transitivity, a consequence of double transitivity for the translates of a set, and one for
-the point stabilizers of a normal subgroup.
+triple transitivity, and consequences of double transitivity for the translates of a set, for the
+number of elements of a point stabilizer that carry a point into a set, and for the point
+stabilizers of a normal subgroup.
 
 The full permutation group of a type is `n`-pretransitive for every `n`
 (`Equiv.Perm.isMultiplyPretransitive`). Hence so is every action whose permutation representation
@@ -56,6 +57,9 @@ coprime, the orbits are points, and the stabilizer of `a` in `N` fixes every poi
   any three distinct points to any three distinct points.
 * `MulAction.exists_mem_smul_set_and_mem_smul_set`: in a `2`-pretransitive action, any two points
   lie in a common translate of any set with at least two points.
+* `MulAction.card_filter_stabilizer_smul_mem_mul_natCard_sub_one`: in a `2`-pretransitive action,
+  the elements fixing `a` that carry another point `x` into `t` form the fraction
+  `#(t \ {a}) / (Nat.card α - 1)` of the stabilizer of `a`.
 * `Subgroup.smul_eq_self_of_normal_of_coprime_natCard_stabilizer`: in a `2`-pretransitive action,
   if the order of the stabilizer of a point `a` in a normal subgroup is coprime to
   `Nat.card Ω - 1`, then an element of that subgroup fixing `a` fixes every point.
@@ -130,6 +134,25 @@ theorem exists_mem_smul_set_and_mem_smul_set [IsMultiplyPretransitive G α 2] {s
     exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hb⟩
   · obtain ⟨g, rfl, rfl⟩ := is_two_pretransitive_iff.mp ‹_› hbc hxy
     exact ⟨g, Set.smul_mem_smul_set hb, Set.smul_mem_smul_set hc⟩
+
+open Finset in
+/-- **Counting lemma for doubly transitive actions.** In a doubly transitive action of `G` on a
+finite type `α`, let `x` be a point other than `a`. The elements fixing `a` spread `x` evenly over
+the points other than `a`, so for a finite set `t` those carrying `x` into `t` form the fraction
+`#(t \ {a}) / (|α| - 1)` of the stabilizer of `a`. -/
+theorem card_filter_stabilizer_smul_mem_mul_natCard_sub_one [IsMultiplyPretransitive G α 2]
+    [Finite α] [DecidableEq α] {a x : α} [Fintype (stabilizer G a)] (hx : x ≠ a) (t : Finset α) :
+    #{g : stabilizer G a | g • x ∈ t} * (Nat.card α - 1) =
+      #(t.erase a) * Fintype.card (stabilizer G a) := by
+  classical
+  have : IsPretransitive G α := isPretransitive_of_is_two_pretransitive
+  have : IsPretransitive (stabilizer G a) (SubMulAction.ofStabilizer G a) :=
+    is_one_pretransitive_iff.mp (SubMulAction.ofStabilizer.isMultiplyPretransitive.mp ‹_›)
+  have hcount := TauCeti.card_filter_smul_mem_mul_natCard (G := stabilizer G a)
+    (⟨x, (SubMulAction.mem_ofStabilizer_iff G a).mpr hx⟩ : SubMulAction.ofStabilizer G a)
+    (t.subtype (· ∈ SubMulAction.ofStabilizer G a))
+  rw [SubMulAction.nat_card_ofStabilizer_eq, card_subtype] at hcount
+  simpa [SubMulAction.mem_ofStabilizer_iff, filter_ne'] using hcount
 
 /-- **Multiple transitivity through tuple fixators.** For `k` at most the cardinality of `α`, an
 action is `k`-pretransitive exactly when, for every `j < k` and every tuple `x` of `j` distinct
