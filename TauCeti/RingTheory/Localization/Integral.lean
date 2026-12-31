@@ -53,6 +53,9 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
 * `TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk'`: an element of a localization of
   `R` at nonzerodivisors which is integral over `R` lies in `P⁻¹R` for every submonoid `P` with
   `P⁻¹R` integrally closed.
+* `IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral`: if inverting `x` gives an
+  integrally closed ring, multiplication by some power of `x` carries a given integral element of
+  the total ring of fractions into the image of `R`.
 * `RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero`: for `K` the fraction ring of
   `R`, integral dependence over `K[y₁, …, y_e]` gives an equation over `R[y₁, …, y_e]` whose
   leading coefficient is a nonzerodivisor of `R`.
@@ -334,6 +337,24 @@ theorem IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' (hT : T ≤ B⁰) (x 
 end IsIntegral
 
 end TauCeti
+
+/-- **Powers of `x` carry integral fractions into `R`.** If inverting `x` in a commutative ring `R`
+gives an integrally closed ring, then for every element of the total ring of fractions integral over
+`R`, multiplication by some power of `x` carries it into the image of `R`. The element `x` may be a
+zero divisor, so this need not exhibit a power of `x` as a denominator. -/
+theorem IsLocalization.Away.exists_pow_mul_mem_range_of_isIntegral {R K : Type*} (S : Type*)
+    [CommRing R] [CommRing S] [Algebra R S] [IsIntegrallyClosed S] [CommRing K] [Algebra R K]
+    [IsFractionRing R K] {x : R} [IsLocalization.Away x S] {f : K} (hf : IsIntegral R f) :
+    ∃ n : ℕ, algebraMap R K (x ^ n) * f ∈ (algebraMap R K).range := by
+  have : IsIntegrallyClosed (Localization (.powers x)) :=
+    .of_equiv (IsLocalization.algEquiv (.powers x) S (Localization (.powers x))).toRingEquiv
+  obtain ⟨r, t, rfl⟩ := IsLocalization.exists_mk'_eq (nonZeroDivisors R) f
+  obtain ⟨b, _, _, ⟨n, rfl⟩, ⟨m, rfl⟩, h⟩ :=
+    TauCeti.IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' le_rfl r t hf (.powers x)
+  refine ⟨m + n, x ^ m * b, ?_⟩
+  rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.eq_mk'_iff_mul_eq, ← map_mul, pow_add,
+    mul_assoc, mul_assoc]
+  exact congrArg _ h
 
 /-- **The integral closure in a localization is finite after localizing.** If `B` is the
 localization of `A` at `M`, then the integral closure of `A` in `B`, localized at `M`, is a finite
