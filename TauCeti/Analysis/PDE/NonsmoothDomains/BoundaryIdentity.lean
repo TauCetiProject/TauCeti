@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.C2Domain
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Curvature
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.BoundaryDerivative
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Flux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
-import TauCeti.Analysis.InnerProductSpace.Trace.Projection
-import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation.Hessian
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -30,105 +28,56 @@ tangential trace of the Hessian involves the sum of the principal curvatures. Fo
 Neumann data the gradient is tangent, and the flux is the second fundamental form evaluated
 on this vector.
 
-Gauss–Green and smooth approximation yield the two integral identities for functions of
-class `C²` near the closure. On convex domains the boundary terms are nonnegative, so the
-`L²` norm of the Hessian is bounded by that of the Laplacian with constant one.
+On bounded `C²` domains, Gauss–Green and smooth approximation yield the two integral
+identities for functions of class `C²` near the closure. If the domain is also convex, the
+boundary terms are nonnegative, so the `L²` norm of the Hessian is bounded by that of the
+Laplacian with constant one.
 
 See P. Grisvard, *Elliptic Problems in Nonsmooth Domains*, Chapter 3.
 -/
 
 public section
 
-open Filter Topology TauCeti MeasureTheory Laplacian Submodule
+open Filter Topology TauCeti MeasureTheory Laplacian
 open scoped RealInnerProductSpace Gradient
 
 namespace Set.IsC2Domain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  {Ω : Set (WithLp 2 (ℝ × E))} {u : WithLp 2 (ℝ × E) → ℝ} {x v : WithLp 2 (ℝ × E)} {a : ℝ}
-
-section Tangent
-
-variable [CompleteSpace E]
-
-/-- A function constant on the boundary has normal gradient there. -/
-theorem gradient_eq_smul_outerUnitNormal_of_eqOn (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω)
-    (hD : EqOn u (fun _ ↦ a) (frontier Ω)) :
-    ∇ u x = ⟪∇ u x, Ω.outerUnitNormal x⟫ • Ω.outerUnitNormal x := by
-  by_cases hu : DifferentiableAt ℝ u x
-  · apply ext_inner_right ℝ
-    intro v
-    have hw : ⟪Ω.outerUnitNormal x, v - ⟪Ω.outerUnitNormal x, v⟫ • Ω.outerUnitNormal x⟫ = 0 := by
-      rw [inner_eq_zero_symm]
-      simpa [hΩ.norm_outerUnitNormal hx] using
-        inner_sub_div_norm_sq_smul_self_eq_zero (𝕜 := ℝ) v (Ω.outerUnitNormal x)
-    obtain ⟨c, h₀, hd, hcF⟩ := hΩ.exists_hasDerivAt_eventually_mem_frontier hx hw
-    have he := (hu.hasFDerivAt.comp_hasDerivAt_of_eq 0 hd h₀.symm).unique
-      ((hasDerivAt_const (0 : ℝ) a).congr_of_eventuallyEq (hcF.mono fun _ ht ↦ hD ht))
-    rw [← inner_gradient_left, inner_sub_right, real_inner_smul_right, sub_eq_zero, mul_comm] at he
-    rw [real_inner_smul_left]
-    exact he
-  · simp [gradient_eq_zero_of_not_differentiableAt hu]
-
-/-- Under constant Dirichlet data the tangential Hessian is the second fundamental form
-multiplied by the outer normal derivative. -/
-theorem inner_hessianOperator_eq_of_eqOn (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω)
-    (hu : ContDiffAt ℝ 2 u x) (hD : EqOn u (fun _ ↦ a) (frontier Ω))
-    (hv : ⟪Ω.outerUnitNormal x, v⟫ = 0) :
-    ⟪v, hessianOperator u x v⟫ =
-      ⟪∇ u x, Ω.outerUnitNormal x⟫ * ⟪v, fderivWithin ℝ Ω.outerUnitNormal (frontier Ω) x v⟫ := by
-  obtain ⟨c, h₀, hd, hcF⟩ := hΩ.exists_hasDerivAt_eventually_mem_frontier hx hv
-  subst x
-  have hg := hu.hasDerivAt_gradient_comp hd
-  have hn := (hΩ.differentiableOn_outerUnitNormal _ hx).hasFDerivWithinAt.comp_hasDerivAt 0 hd hcF
-  have h := hg.unique (((hg.inner ℝ hn).smul hn).congr_of_eventuallyEq
-    (hcF.mono fun _ ht ↦ hΩ.gradient_eq_smul_outerUnitNormal_of_eqOn ht hD))
-  rw [h, inner_add_right, real_inner_smul_right, real_inner_smul_right,
-    Function.comp_apply, inner_eq_zero_symm.mp hv, mul_zero, add_zero]
-
-end Tangent
+  {Ω : Set (WithLp 2 (ℝ × E))} {u : WithLp 2 (ℝ × E) → ℝ} {x : WithLp 2 (ℝ × E)} {a : ℝ}
 
 variable [FiniteDimensional ℝ E]
 
-/-- Splitting the Laplacian into its tangential and normal traces at a Dirichlet boundary. -/
-theorem laplacian_eq_of_eqOn (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω)
-    (hu : ContDiffAt ℝ 2 u x) (hD : EqOn u (fun _ ↦ a) (frontier Ω)) :
-    Δ u x = ⟪∇ u x, Ω.outerUnitNormal x⟫ * Ω.sumPrincipalCurvatures x +
-      ⟪Ω.outerUnitNormal x, hessianOperator u x (Ω.outerUnitNormal x)⟫ := by
-  let b := stdOrthonormalBasis ℝ (ℝ ∙ Ω.outerUnitNormal x)ᗮ
-  rw [laplacian_eq_trace_fderiv_gradient, fderiv_gradient,
-    LinearMap.trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_inner _
-      (hΩ.norm_outerUnitNormal hx),
-    LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner _ _ b,
-    sumPrincipalCurvatures_eq_sum_inner Ω x b, Finset.mul_sum]
-  exact congrArg (· + _) (Finset.sum_congr rfl fun i _ ↦ hΩ.inner_hessianOperator_eq_of_eqOn
-    hx hu hD (mem_orthogonal_singleton_iff_inner_right.mp (b i).property))
-
 /-- The Hessian flux through a Dirichlet boundary. -/
-theorem inner_hessianFlux_outerUnitNormal_of_eqOn (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω)
-    (hu : ContDiffAt ℝ 2 u x) (hD : EqOn u (fun _ ↦ a) (frontier Ω)) :
+theorem inner_hessianFlux_outerUnitNormal_of_eventuallyEq (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω)
+    (hu : DifferentiableAt ℝ (∇ u) x) (hD : ∀ᶠ y in 𝓝[frontier Ω] x, u y = a) :
     ⟪hessianFlux u x, Ω.outerUnitNormal x⟫ =
       Ω.sumPrincipalCurvatures x * ⟪∇ u x, Ω.outerUnitNormal x⟫ ^ 2 := by
-  have he := congrArg (hessianOperator u x) (hΩ.gradient_eq_smul_outerUnitNormal_of_eqOn hx hD)
+  have he := congrArg (hessianOperator u x)
+    (hΩ.gradient_eq_smul_outerUnitNormal_of_eventuallyEq hx hD)
   rw [hessianFlux_apply, inner_sub_left, real_inner_smul_left, he, map_smul,
     real_inner_smul_left, real_inner_comm _ (hessianOperator u x _),
-    hΩ.laplacian_eq_of_eqOn hx hu hD]
+    hΩ.laplacian_eq_of_eventuallyEq hx hu hD]
   ring
 
 /-- The Hessian flux through a homogeneous Neumann boundary. Here the gradient itself is
 tangent, so it can serve as the velocity of the differentiating curve. -/
 theorem inner_hessianFlux_outerUnitNormal_of_neumann (hΩ : Ω.IsC2Domain) (hx : x ∈ frontier Ω)
-    (hu : ContDiffAt ℝ 2 u x) (hN : ∀ y ∈ frontier Ω, ⟪∇ u y, Ω.outerUnitNormal y⟫ = 0) :
+    (hu : DifferentiableAt ℝ (∇ u) x)
+    (hN : ∀ᶠ y in 𝓝[frontier Ω] x, ⟪∇ u y, Ω.outerUnitNormal y⟫ = 0) :
     ⟪hessianFlux u x, Ω.outerUnitNormal x⟫ =
       ⟪∇ u x, fderivWithin ℝ Ω.outerUnitNormal (frontier Ω) x (∇ u x)⟫ := by
+  have hxN := hN.self_of_nhdsWithin hx
   obtain ⟨c, h₀, hd, hcF⟩ := hΩ.exists_hasDerivAt_eventually_mem_frontier hx
-    (inner_eq_zero_symm.mp (hN x hx))
+    (inner_eq_zero_symm.mp hxN)
   subst x
-  have hg := hu.hasDerivAt_gradient_comp hd
+  have hc := tendsto_nhdsWithin_iff.mpr ⟨hd.continuousAt, hcF⟩
+  have hg := hu.hasFDerivAt.comp_hasDerivAt 0 hd
+  rw [fderiv_gradient] at hg
   have hn := (hΩ.differentiableOn_outerUnitNormal _ hx).hasFDerivWithinAt.comp_hasDerivAt 0 hd hcF
   have he := (hg.inner ℝ hn).unique ((hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq
-    (hcF.mono fun _ ht ↦ hN _ ht))
-  rw [hessianFlux_apply, inner_sub_left, real_inner_smul_left, hN _ hx, mul_zero, zero_sub]
+    (hc.eventually hN))
+  rw [hessianFlux_apply, inner_sub_left, real_inner_smul_left, hxN, mul_zero, zero_sub]
   exact (eq_neg_of_add_eq_zero_left he).symm
 
 variable [MeasurableSpace E] [BorelSpace E]
@@ -138,7 +87,7 @@ private theorem integral_hessianFlux_of_contDiffAt (hΩ : Ω.IsC2Domain)
     (∫ y in Ω, Δ u y ^ 2 - (hessianOperator u y).hilbertSchmidtNorm ^ 2) =
       ∫ y, ⟪hessianFlux u y, Ω.outerUnitNormal y⟫ ∂boundaryMeasure Ω := by
   rw [← hΩ.setIntegral_trace_fderiv_eq_integral_inner_outerUnitNormal hb
-    (φ := hessianFlux u) (fun y hy ↦ (hu y hy).contDiffAt_hessianFlux)]
+    (φ := hessianFlux u) (fun y hy ↦ (hu y hy).contDiffAt_hessianFlux (by norm_num))]
   exact setIntegral_congr_fun hΩ.isOpen.measurableSet fun y hy ↦
     (hu y (subset_closure hy)).trace_fderiv_hessianFlux.symm
 
@@ -197,7 +146,9 @@ theorem setIntegral_laplacian_sq_sub_eq_of_eqOn (hΩ : Ω.IsC2Domain)
       ∫ y, Ω.sumPrincipalCurvatures y * ⟪∇ u y, Ω.outerUnitNormal y⟫ ^ 2 ∂boundaryMeasure Ω := by
   rw [hΩ.setIntegral_laplacian_sq_sub_eq_integral_hessianFlux hb hu, boundaryMeasure_def]
   exact setIntegral_congr_fun isClosed_frontier.measurableSet fun y hy ↦
-    hΩ.inner_hessianFlux_outerUnitNormal_of_eqOn hy (hu y (frontier_subset_closure hy)) hD
+    hΩ.inner_hessianFlux_outerUnitNormal_of_eventuallyEq hy
+      (hu y (frontier_subset_closure hy)).hasFDerivAt_gradient.differentiableAt
+      (eventually_nhdsWithin_of_forall fun _ hz ↦ hD hz)
 
 /-- **Neumann boundary identity.** For vanishing normal derivative, the excess of the
 Laplacian energy is the integral of the second fundamental form on the tangential gradient. -/
@@ -209,7 +160,9 @@ theorem setIntegral_laplacian_sq_sub_eq_of_neumann (hΩ : Ω.IsC2Domain)
         ∂boundaryMeasure Ω := by
   rw [hΩ.setIntegral_laplacian_sq_sub_eq_integral_hessianFlux hb hu, boundaryMeasure_def]
   exact setIntegral_congr_fun isClosed_frontier.measurableSet fun y hy ↦
-    hΩ.inner_hessianFlux_outerUnitNormal_of_neumann hy (hu y (frontier_subset_closure hy)) hN
+    hΩ.inner_hessianFlux_outerUnitNormal_of_neumann hy
+      (hu y (frontier_subset_closure hy)).hasFDerivAt_gradient.differentiableAt
+      (eventually_nhdsWithin_of_forall hN)
 
 /-- **Miranda–Talenti inequality** on a bounded convex `C²` domain with constant Dirichlet
 data. -/

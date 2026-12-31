@@ -47,12 +47,12 @@ end TauCeti
 
 namespace ContDiffAt
 
-/-- The Hessian flux of a `C³` function is `C¹`. -/
-theorem contDiffAt_hessianFlux (hu : ContDiffAt ℝ 3 u x) :
-    ContDiffAt ℝ 1 (hessianFlux u) x := by
-  have hH := hu.contDiffAt_hessianOperator (m := 1) (by norm_num)
-  have hg := hu.gradient_right (m := 1) (by norm_num)
-  have hl : ContDiffAt ℝ 1 (Δ u) x := by
+/-- The Hessian flux of a function of class `C^{m+2}` at a point is `Cᵐ` there. -/
+theorem contDiffAt_hessianFlux {m n : WithTop ℕ∞} (hu : ContDiffAt ℝ n u x)
+    (hmn : m + 2 ≤ n) : ContDiffAt ℝ m (hessianFlux u) x := by
+  have hH := hu.contDiffAt_hessianOperator hmn
+  have hg := hu.gradient_right (m := m) ((add_le_add_right one_le_two m).trans hmn)
+  have hl : ContDiffAt ℝ m (Δ u) x := by
     simp only [funext (laplacian_eq_trace_fderiv_gradient u), fderiv_gradient,
       ← traceCLM_apply]
     exact (traceCLM ℝ E).contDiff.contDiffAt.comp x hH
@@ -72,14 +72,22 @@ theorem trace_fderiv_hessianFlux (hu : ContDiffAt ℝ 3 u x) :
   have hflip : (fderiv ℝ (fderiv ℝ (∇ u)) x).flip (∇ u x) =
       fderiv ℝ (fderiv ℝ (∇ u)) x (∇ u x) :=
     ContinuousLinearMap.ext fun v ↦ hg.isSymmSndFDerivAt (by norm_num) v _
+  have hsq : LinearMap.trace ℝ E ((fderiv ℝ (∇ u) x ∘L fderiv ℝ (∇ u) x).toLinearMap) =
+      (hessianOperator u x).hilbertSchmidtNorm ^ 2 := by
+    have h₂ := hu.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3)
+    rw [← hilbertSchmidtInner_adjoint_right, fderiv_gradient,
+      h₂.isSelfAdjoint_hessianOperator.adjoint_eq,
+      hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
+  have htrace : LinearMap.trace ℝ E
+      (fderiv ℝ (fun y ↦ fderiv ℝ (∇ u) y (∇ u y)) x : E →ₗ[ℝ] E) =
+      (hessianOperator u x).hilbertSchmidtNorm ^ 2 + fderiv ℝ (Δ u) x (∇ u x) := by
+    rw [fderiv_clm_apply hD hd, hflip, hl.fderiv]
+    simp only [toLinearMap_add, map_add, hsq, comp_apply, traceCLM_apply]
+  -- Both divergences contain D(Δu) applied to ∇u.
   unfold hessianFlux
-  rw [← funext (fderiv_gradient u),
-    fderiv_fun_sub (hl.differentiableAt.fun_smul hd) (hD.clm_apply hd),
-    toLinearMap_sub, map_sub, trace_fderiv_smul hl.differentiableAt hd]
-  rw [fderiv_clm_apply hD hd, hflip, toLinearMap_add, map_add, hl.fderiv, comp_apply,
-    traceCLM_apply, add_sub_add_right_eq_sub, ← laplacian_eq_trace_fderiv_gradient,
-    ← hilbertSchmidtInner_adjoint_right, fderiv_gradient]
-  rw [(hu.of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3)).isSelfAdjoint_hessianOperator.adjoint_eq,
-    hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, sq (Δ u x)]
+  conv_lhs => rw [← funext (fderiv_gradient u)]
+  rw [fderiv_fun_sub (hl.differentiableAt.fun_smul hd) (hD.clm_apply hd)]
+  simp only [toLinearMap_sub, map_sub, trace_fderiv_smul hl.differentiableAt hd, htrace,
+    ← laplacian_eq_trace_fderiv_gradient, add_sub_add_right_eq_sub, sq (Δ u x)]
 
 end ContDiffAt

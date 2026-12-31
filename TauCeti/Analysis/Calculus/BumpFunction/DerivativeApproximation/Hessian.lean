@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Linearization
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
-import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -22,7 +21,7 @@ both derivatives, such as the flux comparing the Hessian and Laplacian energies.
 
 public section
 
-open Filter TauCeti InnerProductSpace
+open Filter TauCeti
 open scoped ContDiff Gradient
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
@@ -40,16 +39,11 @@ theorem IsCompact.exists_contDiff_tendstoUniformlyOn_gradient_hessianOperator
   obtain ⟨g, L, -, -, hg, hlim⟩ :=
     hfU.exists_contDiff_hasCompactSupport_tendstoUniformlyOn_iteratedFDeriv (N := 2) hU hK hKU
   refine ⟨g, fun n ↦ (hg n).1, ?_⟩
-  have h₁ := (toDual ℝ F).symm.isometry.uniformContinuous.comp_tendstoUniformlyOn
-    ((continuousMultilinearCurryFin1 ℝ F ℝ).isometry.uniformContinuous.comp_tendstoUniformlyOn
-      (hlim 1 (by norm_num)))
-  have h₂ := (continuousMultilinearCurryFin2 ℝ F ℝ).isometry.uniformContinuous
-    |>.comp_tendstoUniformlyOn (hlim 2 (by norm_num))
-  simp only [Function.comp_def, continuousMultilinearCurryFin1_iteratedFDeriv_one] at h₁
-  simp only [Function.comp_def, continuousMultilinearCurryFin2_iteratedFDeriv_two] at h₂
-  have hc : ContinuousOn (fderiv ℝ (fderiv ℝ f)) K := fun x hx ↦
-    (((hf x hx).fderiv_right (m := 1) (by norm_num)).fderiv_right
-      (m := 0) (by norm_num)).continuousAt.continuousWithinAt
-  simp only [hessianOperator_eq_continuousLinearMapOfBilin]
-  exact h₁.prodMk_same ((hK.image_of_continuousOn hc).comp_tendstoUniformlyOn
-    (fun _ _ ↦ continuous_continuousLinearMapOfBilin.continuousAt) h₂)
+  have hchain (k : ℕ) (hk : k + 1 ≤ 2) :
+      TendstoUniformlyOn (fun n ↦ iteratedGradientChain (g n) k)
+        (iteratedGradientChain f k) atTop K := by
+    simpa only [Metric.tendstoUniformlyOn_iff, dist_eq_norm_sub,
+      norm_iteratedGradientChain_sub_iteratedGradientChain_eq_norm_iteratedFDeriv_sub]
+      using hlim (k + 1) (by exact_mod_cast hk)
+  simpa only [iteratedGradientChain_succ, iteratedGradientChain_zero, fderiv_gradient]
+    using (hchain 0 (by decide)).prodMk_same (hchain (0 + 1) (by decide))

@@ -12,7 +12,7 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 /-!
 # Integrating continuous functions of uniformly convergent data
 
-A measure carried by a compact set only sees convergence on that set. This allows volume
+A finite measure carried by a compact set only sees convergence on that set. This allows volume
 and boundary integrals of continuous functions of the same approximating data to be treated
 together, even when the outer function is not uniformly continuous on its whole domain.
 -/
@@ -21,8 +21,9 @@ public section
 
 open MeasureTheory Filter Topology
 
-/-- Let `μ` be carried by a compact measurable set `s`. If eventually continuous maps converge
-uniformly on `s`, their integrals after composition with a continuous map converge as well. -/
+/-- Let `μ` be finite on compact sets and carried by a compact measurable set `s`. If eventually
+continuous maps converge uniformly on `s`, their integrals after composition with a continuous
+map converge as well. -/
 theorem IsCompact.tendsto_integral_comp_of_tendstoUniformlyOn {X Y F ι : Type*}
     [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [UniformSpace Y]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
