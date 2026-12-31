@@ -57,18 +57,18 @@ For a preorder `P`:
 
 * `TauCeti.transfer_eq_self_of_isAntichain`: transfer is the identity when `P` is an antichain.
 * `TauCeti.transfer_apply_of_forall_eq_or_eq`: on a two-element chain `x < y`, transfer is
-  `(f x, f y - f x)`, once the value at `x` is nonnegative.
+  `(f x, f y - max 0 (f x))`.
 
 For any partial order `P`:
 
 * `TauCeti.inverseTransfer_apply_of_isMin`: at a minimal element `x`,
   `inverseTransfer g x = g x`.
 * `TauCeti.inverseTransfer_apply_of_Iio_eq_singleton`: if `x` is the only strict predecessor of
-  `y` and `0 ≤ g x`, then `inverseTransfer g y = g x + g y`.
+  `y`, then `inverseTransfer g y = g y + max 0 (g x)`.
 * `TauCeti.inverseTransfer_eq_self_of_isAntichain`: the inverse transfer is the identity when
   `P` is an antichain.
 * `TauCeti.inverseTransfer_apply_of_forall_eq_or_eq`: on a two-element chain `x < y`, the inverse
-  transfer is partial summation, once the value at `x` is nonnegative.
+  transfer is `(g x, g y + max 0 (g x))`.
 
 For a finite partial order `P`:
 
@@ -217,20 +217,18 @@ theorem transfer_eq_self_of_isAntichain [Preorder P]
   funext fun _ ↦ transfer_apply_of_isMin f hP.isMin
 
 /-- **Transfer at an element with a single strict predecessor.** If `x` is the only element
-strictly below `y` and `0 ≤ f x`, then transfer replaces the value at `y` by `f y - f x`. -/
+strictly below `y`, then transfer replaces the value at `y` by `f y - max 0 (f x)`. -/
 theorem transfer_apply_of_Iio_eq_singleton [Preorder P] {x y : P} (h : Set.Iio y = {x})
-    (f : P → ℝ) (hx : 0 ≤ f x) : transfer f y = f y - f x := by
-  rw [transfer_apply, Set.Iio_def, h, Set.image_singleton, sSup_pair, sup_eq_right.2 hx]
+    (f : P → ℝ) : transfer f y = f y - max 0 (f x) := by
+  rw [transfer_apply, Set.Iio_def, h, Set.image_singleton, sSup_pair]
 
-/-- **Transfer on a two-element chain.** If `x < y` are the only elements of `P` and `0 ≤ f x`,
-then transfer leaves the value at `x` unchanged and replaces the value at `y` by `f y - f x`.
-The nonnegativity hypothesis is needed: if `f x < 0`, the zero endpoint in the definition of
-transfer gives `transfer f y = f y`. -/
+/-- **Transfer on a two-element chain.** If `x < y` are the only elements of `P`, then transfer
+leaves the value at `x` unchanged and replaces the value at `y` by `f y - max 0 (f x)`. -/
 theorem transfer_apply_of_forall_eq_or_eq [Preorder P] {x y : P} (hxy : x < y)
-    (hP : ∀ z, z = x ∨ z = y) (f : P → ℝ) (hx : 0 ≤ f x) :
-    transfer f x = f x ∧ transfer f y = f y - f x :=
+    (hP : ∀ z, z = x ∨ z = y) (f : P → ℝ) :
+    transfer f x = f x ∧ transfer f y = f y - max 0 (f x) :=
   ⟨transfer_apply_of_isMin f (isMin_of_forall_eq_or_eq hxy hP),
-    transfer_apply_of_Iio_eq_singleton (Set.Iio_eq_singleton_of_forall_eq_or_eq hxy hP) f hx⟩
+    transfer_apply_of_Iio_eq_singleton (Set.Iio_eq_singleton_of_forall_eq_or_eq hxy hP) f⟩
 
 /-- **Stanley's cover formula.** For a monotone function, transfer subtracts the supremum of
 zero and the values at the lower covers. This also works on infinite orders in which every
@@ -487,10 +485,10 @@ theorem inverseTransfer_eq_self_of_isAntichain (hP : IsAntichain (· ≤ ·) (Se
   funext fun _ ↦ inverseTransfer_apply_of_isMin g hP.isMin
 
 /-- **Inverse transfer at an element with a single strict predecessor.** If `x` is the only
-element strictly below `y` and `0 ≤ g x`, then inverse transfer replaces the value at `y` by
-`g x + g y`. -/
-theorem inverseTransfer_apply_of_Iio_eq_singleton {x y : P} (h : Set.Iio y = {x}) (g : P → ℝ)
-    (hx : 0 ≤ g x) : inverseTransfer g y = g x + g y := by
+element strictly below `y`, then inverse transfer replaces the value at `y` by
+`g y + max 0 (g x)`. -/
+theorem inverseTransfer_apply_of_Iio_eq_singleton {x y : P} (h : Set.Iio y = {x}) (g : P → ℝ) :
+    inverseTransfer g y = g y + max 0 (g x) := by
   classical
   have hxy : x < y := by rw [← Set.mem_Iio, h]; exact Set.mem_singleton x
   have hsums : chainSums g y = {g y, g x + g y} := by
@@ -533,16 +531,19 @@ theorem inverseTransfer_apply_of_Iio_eq_singleton {x y : P} (h : Set.Iio y = {x}
           rcases Finset.mem_insert.1 hz with rfl | hz
           · exact hxy.le
           · rw [Finset.mem_singleton.1 hz]
-  rw [inverseTransfer, hsums, sSup_pair, sup_eq_right.2 (by linarith : g y ≤ g x + g y)]
+  rw [inverseTransfer, hsums, sSup_pair]
+  rcases le_total 0 (g x) with h0 | h0
+  · rw [max_eq_right h0, sup_eq_right.2 (by linarith : g y ≤ g x + g y), add_comm]
+  · rw [max_eq_left h0, sup_eq_left.2 (by linarith : g x + g y ≤ g y), add_zero]
 
-/-- **Inverse transfer on a two-element chain.** If `x < y` are the only elements of `P` and
-`0 ≤ g x`, then inverse transfer leaves the value at `x` unchanged and replaces the value at `y`
-by `g x + g y`. -/
+/-- **Inverse transfer on a two-element chain.** If `x < y` are the only elements of `P`, then
+inverse transfer leaves the value at `x` unchanged and replaces the value at `y` by
+`g y + max 0 (g x)`. -/
 theorem inverseTransfer_apply_of_forall_eq_or_eq {x y : P} (hxy : x < y)
-    (hP : ∀ z, z = x ∨ z = y) (g : P → ℝ) (hx : 0 ≤ g x) :
-    inverseTransfer g x = g x ∧ inverseTransfer g y = g x + g y := by
+    (hP : ∀ z, z = x ∨ z = y) (g : P → ℝ) :
+    inverseTransfer g x = g x ∧ inverseTransfer g y = g y + max 0 (g x) := by
   exact ⟨inverseTransfer_apply_of_isMin g (isMin_of_forall_eq_or_eq hxy hP),
     inverseTransfer_apply_of_Iio_eq_singleton
-      (Set.Iio_eq_singleton_of_forall_eq_or_eq hxy hP) g hx⟩
+      (Set.Iio_eq_singleton_of_forall_eq_or_eq hxy hP) g⟩
 
 end TauCeti

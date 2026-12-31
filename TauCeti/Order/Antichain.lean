@@ -33,9 +33,9 @@ theorem IsAntichain.subset_of_forall_exists_le {α : Type*} [PartialOrder α] {s
   rwa [hab.antisymm hba']
 
 /-- Every element of an antichain that comprises the whole type is minimal. -/
-theorem IsAntichain.isMin {α : Type*} [Preorder α] {x : α}
+theorem IsAntichain.isMin {α : Type*} [LE α] {x : α}
     (h : IsAntichain (· ≤ ·) (Set.univ : Set α)) : IsMin x :=
-  fun _ hyx ↦ (h.eq (Set.mem_univ _) (Set.mem_univ _) hyx).symm.le
+  fun _ hyx ↦ by obtain rfl := h.eq (Set.mem_univ _) (Set.mem_univ _) hyx; exact hyx
 
 namespace Finset
 
