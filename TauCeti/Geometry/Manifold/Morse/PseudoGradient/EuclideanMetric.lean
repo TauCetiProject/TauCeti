@@ -40,7 +40,8 @@ points, on which the trajectory spaces of Morse homology are built.
 * `TauCeti.MorseChart.euclideanForm`: the Euclidean metric of a Morse chart, with
   `TauCeti.MorseChart.contMDiffOn_euclideanForm`, `TauCeti.MorseChart.euclideanForm_comm` and
   `TauCeti.MorseChart.euclideanForm_self_pos`, and its comparison with Euclidean metrics in
-  `TauCeti.MorseChart.isEuclidean_iff_euclideanForm`. A field which is linear in the chart is the
+  `TauCeti.MorseChart.isEuclidean_iff_euclideanForm`; the latter restrict to smaller charts
+  (`TauCeti.MorseChart.IsEuclidean.restr`). A field which is linear in the chart is the
   negative gradient of `f` for this metric
   (`TauCeti.MorseChart.euclideanForm_apply_left_eq_neg_mvfderiv`).
 * `IsCompact.exists_contMDiffRiemannianMetric_inner_eq_euclideanForm`: a metric which is Euclidean
@@ -163,6 +164,16 @@ theorem isEuclidean_iff_euclideanForm [RiemannianBundle (fun y : M ↦ TangentSp
     φ.IsEuclidean ↔ ∀ y ∈ φ.toChart.source, ∀ v w : TangentSpace 𝓘(ℝ, E) y,
       inner ℝ v w = φ.euclideanForm y v w := by
   simp only [isEuclidean_iff, euclideanForm_apply]
+
+/-- If a metric is Euclidean in a Morse chart, then it is Euclidean in every restriction of the
+chart to an open neighbourhood of its centre. -/
+theorem IsEuclidean.restr [RiemannianBundle (fun y : M ↦ TangentSpace 𝓘(ℝ, E) y)]
+    {φ : MorseChart E f x} (hφ : φ.IsEuclidean) {s : Set M} (hs : IsOpen s) (hx : x ∈ s) :
+    (φ.restr hs hx).IsEuclidean := by
+  rw [isEuclidean_iff_euclideanForm] at hφ ⊢
+  intro y hy v w
+  rw [restr_source] at hy
+  rw [restr_euclideanForm, hφ y hy.1]
 
 end EuclideanForm
 

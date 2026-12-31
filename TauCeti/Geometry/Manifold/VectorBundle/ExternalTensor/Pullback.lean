@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Map
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 
 /-!
@@ -23,13 +24,17 @@ read a pure tensor `v ⊗ w` as `t v ⊗ t' w`, so the identity has identity coo
 
 This identification is what lets an operation on the pullbacks `f*V` and `g*W`, such as the external
 tensor product of functionals on their tests, be compared with the corresponding operation on
-`V ⊠ W` pulled back along `f × g`.
+`V ⊠ W` pulled back along `f × g`. In particular, `C^n` families of linear maps `V (f x) → V' x` and
+`W (g y) → W' y` have a `C^n` tensor product out of `(f × g)*(V ⊠ W)`
+(`TauCeti.ExternalTensor.contMDiff_totalSpace_map_pullbackProdMap`).
 
 ## Main results
 
 * `TauCeti.ExternalTensor.contMDiff_totalSpace_pullbackProdMap`: the identity
   `(f × g)*(V ⊠ W) → f*V ⊠ g*W` is `C^n` on total spaces.
 * `TauCeti.ExternalTensor.contMDiff_totalSpace_pullbackProdMap_symm`: so is its inverse.
+* `TauCeti.ExternalTensor.contMDiff_totalSpace_map_pullbackProdMap`: tensor products of families of
+  linear maps out of `f*V` and `g*W`, as a family out of `(f × g)*(V ⊠ W)`.
 
 ## References
 
@@ -179,5 +184,36 @@ theorem contMDiff_totalSpace_pullbackProdMap_symm :
     (eventually_snd_trivializationAt_eq (𝕜 := 𝕜) (F := F) (G := G) (V := V) (W := W) f g
       p.proj)] with q hq
   exact (hq q.snd).symm
+
+/-- For families of linear maps `φ x : V (f x) → V' x` and `ψ y : W (g y) → W' y` inducing `C^n`
+maps of total spaces, the family `φ x ⊗ ψ y` from the pullback of `V ⊠ W` along `f × g` to `V' ⊠ W'`
+induces a `C^n` map of total spaces. -/
+theorem contMDiff_totalSpace_map_pullbackProdMap
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [FiniteDimensional 𝕜 F']
+    {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [∀ x, IsTopologicalAddGroup (V' x)]
+    [∀ x, ContinuousSMul 𝕜 (V' x)] [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V']
+    [VectorBundle 𝕜 F' V']
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] [FiniteDimensional 𝕜 G']
+    {W' : N → Type*} [∀ y, AddCommGroup (W' y)] [∀ y, Module 𝕜 (W' y)]
+    [∀ y, TopologicalSpace (W' y)] [∀ y, IsTopologicalAddGroup (W' y)]
+    [∀ y, ContinuousSMul 𝕜 (W' y)] [TopologicalSpace (TotalSpace G' W')] [FiberBundle G' W']
+    [VectorBundle 𝕜 G' W']
+    {φ : ∀ x, (ContinuousMap.ofClass f *ᵖ V) x →ₗ[𝕜] V' x}
+    {ψ : ∀ y, (ContinuousMap.ofClass g *ᵖ W) y →ₗ[𝕜] W' y}
+    (hφ : ContMDiff (IM.prod 𝓘(𝕜, F)) (IM.prod 𝓘(𝕜, F')) n
+      (fun p : TotalSpace F (ContinuousMap.ofClass f *ᵖ V) ↦
+        (⟨p.proj, φ p.proj p.snd⟩ : TotalSpace F' V')))
+    (hψ : ContMDiff (IN.prod 𝓘(𝕜, G)) (IN.prod 𝓘(𝕜, G')) n
+      (fun p : TotalSpace G (ContinuousMap.ofClass g *ᵖ W) ↦
+        (⟨p.proj, ψ p.proj p.snd⟩ : TotalSpace G' W'))) :
+    ContMDiff ((IM.prod IN).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G))
+      ((IM.prod IN).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F' G')) n
+      (fun p : TotalSpace (ProjectiveTensor 𝕜 F G)
+          ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g) *ᵖ (ExternalTensor 𝕜 V W)) ↦
+        (⟨p.proj, (TensorProduct.map (φ p.proj.1) (ψ p.proj.2) :
+            V (f p.proj.1) ⊗[𝕜] W (g p.proj.2) →ₗ[𝕜] V' p.proj.1 ⊗[𝕜] W' p.proj.2) p.snd⟩ :
+          TotalSpace (ProjectiveTensor 𝕜 F' G') (ExternalTensor 𝕜 V' W'))) :=
+  (contMDiff_totalSpace_map hφ hψ).comp (contMDiff_totalSpace_pullbackProdMap f g)
 
 end TauCeti.ExternalTensor

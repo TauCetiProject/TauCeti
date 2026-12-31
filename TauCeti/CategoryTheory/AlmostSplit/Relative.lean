@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.AlmostSplit.Endpoints
 public import TauCeti.CategoryTheory.AlmostSplit.Kernel.Cokernel
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
-import TauCeti.CategoryTheory.Exact.ExtensionClosed
 import TauCeti.CategoryTheory.AlmostSplit.Kernel.Basic
 public import TauCeti.Algebra.Homology.Ext.Realization
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
@@ -22,6 +22,8 @@ non-Ext-injective object completes to an almost split conflation.
 
 The sequence is short exact in the ambient category. The two factorization properties
 and minimality are internal to the full subcategory, which need not be abelian.
+In the induced exact structure, the first term cannot be injective and the last
+term cannot be projective.
 
 ## References
 
@@ -92,7 +94,27 @@ end CategoryTheory.ShortComplex
 namespace CategoryTheory.ShortComplex
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {P : ObjectProperty C}
-  [P.IsClosedUnderExtensions] [P.ContainsZero] {S : ShortComplex P.FullSubcategory}
+  [P.IsClosedUnderExtensions] {S : ShortComplex P.FullSubcategory}
+
+/-- In the induced exact structure, a relative almost split sequence starts at a
+noninjective object and ends at a nonprojective object. -/
+theorem IsRelativeAlmostSplit.not_isInjective_and_not_isProjective
+    (h : S.IsRelativeAlmostSplit) :
+    let : P.ContainsZero := by
+      obtain ⟨Z, hZ⟩ := h.shortExact.exact.hasZeroObject.zero
+      exact ⟨Z.obj, P.ι.map_isZero hZ, Z.property⟩
+    let hP := (ExactStructure.isExtensionClosed_abelian_iff P).mpr inferInstance
+    let := hP.isClosedUnderIsomorphisms
+    let := hP.isClosedUnderBinaryProducts
+    let E := (ExactStructure.abelian C).fullSubcategory P hP
+    ¬ E.isInjective S.X₁ ∧ ¬ E.isProjective S.X₃ := by
+  intro _ _ _ _ E
+  have hc : E.Conflation S := by
+    simpa only [E, ExactStructure.fullSubcategory_conflation_iff,
+      ExactStructure.abelian_conflation] using h.shortExact_map
+  exact h.toIsAlmostSplit.not_isInjective_and_not_isProjective hc
+
+variable [P.ContainsZero]
 
 private theorem relative_of_conflation (hS : (S.map P.ι).ShortExact)
     (complete : ∀ [HasZeroObject P.FullSubcategory] [HasBinaryBiproducts P.FullSubcategory]

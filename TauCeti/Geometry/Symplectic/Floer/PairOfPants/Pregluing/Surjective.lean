@@ -211,8 +211,7 @@ theorem isFredholm_floerConformalSobolevOperator_preglueEnd (ω : SymplecticForm
   set x' := update x q y
   have hx' : ∀ p t, HasDerivAt (x' p)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H p t) (x' p t)) t :=
-    (forall_update_iff x fun p xp ↦ ∀ t, HasDerivAt xp
-      (ω.hamiltonianVectorField (positiveEndHamiltonian H p t) (xp t)) t).2 ⟨hy, hx⟩
+    ω.hasDerivAt_update_hamiltonianVectorField hx hy
   have hx's (p : Puncture) : ContDiff ℝ 3 (x' p) :=
     ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 2)
       (contDiff_uncurry_positiveEndHamiltonian (hHs p)) (hx' p)

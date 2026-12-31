@@ -9,12 +9,16 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
-# Right multiplication in a tensor product of algebras
+# Multiplication in a tensor product of algebras
 
 In the tensor product `A ⊗[R] B` of `R`-algebras, right multiplication by `a ⊗ₜ 1` is the
 tensor product of right multiplication by `a` on `A` with the identity of `B`
 (`LinearMap.rTensor_mulRight_apply`). Together with flatness of `B` this transfers injectivity of
 multiplication by `a` from `A` to `A ⊗[R] B`.
+
+An `S`-algebra isomorphism `e : S ⊗[R] A ≃ₐ[S] B` turns the base change to `S` of left
+multiplication by `a` on `A` into left multiplication by `e (1 ⊗ₜ a)` on `B`
+(`AlgEquiv.linearEquivConj_baseChange_mulLeft`).
 
 For commutative `F`-algebras `B` and `T` and a unit `z ∈ B ⊗[F] T`, right multiplication by `z`
 carries the `B`-generating set `{1 ⊗ x | x : T}` to a `B`-spanning set of `B ⊗[F] T`
@@ -50,6 +54,25 @@ theorem rTensor_mulRight_apply (a : A) (x : A ⊗[R] B) :
     (LinearMap.congr_fun (LinearMap.mulRight_tmul (R := R) a (1 : B)) x).symm
 
 end LinearMap
+
+namespace AlgEquiv
+
+variable {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A]
+  [Algebra R A] [Semiring B] [Algebra S B]
+
+/-- An `S`-algebra isomorphism `e : S ⊗[R] A ≃ₐ[S] B`, such as a splitting of a central simple
+algebra `A` over `S`, conjugates the base change of left multiplication by `a : A` to left
+multiplication by `e (1 ⊗ₜ a)`. -/
+theorem linearEquivConj_baseChange_mulLeft (e : S ⊗[R] A ≃ₐ[S] B) (a : A) :
+    e.toLinearEquiv.conj ((LinearMap.mulLeft R a).baseChange S) =
+      LinearMap.mulLeft S (e (1 ⊗ₜ a)) := by
+  -- `Algebra.baseChange_lmul` is stated with `Algebra.lmul R B f`, whose underlying map is
+  -- `LinearMap.mulLeft R f` by definition.
+  rw [show (LinearMap.mulLeft R a).baseChange S = LinearMap.mulLeft S (1 ⊗ₜ a) from
+    Algebra.baseChange_lmul a]
+  exact e.linearEquivConj_mulLeft _
+
+end AlgEquiv
 
 namespace Algebra.TensorProduct
 

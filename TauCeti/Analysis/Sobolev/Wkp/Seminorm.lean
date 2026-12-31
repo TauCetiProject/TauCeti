@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import TauCeti.Analysis.Sobolev.Wkp.Classical
 public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -59,7 +61,12 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
   identification, finite-exponent integral formula, and pointwise `L^∞` bounds for `C^j`
   representatives.
 * `TauCeti.Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn`: a `Cᵏ` function with bounded
-  derivatives is an element of `W^{k,∞}(Ω)` whose seminorms are bounded by those bounds.
+  derivatives is an element of `W^{k,∞}(Ω)` whose seminorms are bounded by those bounds;
+  `TauCeti.Wkp.exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn` is the same for the
+  components of a `Cᵏ` vector field.
+* `TauCeti.Wkp.ae_norm_le_of_seminorm_zero_le`,
+  `TauCeti.Wkp.ae_norm_le_card_mul_of_forall_seminorm_zero_le`: a bound for the order-zero seminorm
+  in `W^{k,∞}(Ω)` bounds a function, or a vector field with such components, almost everywhere.
 * `TauCeti.Wkp.seminorm_restrictL_le`, `TauCeti.Wkp.seminorm_ofExponentLEL_le`,
   `TauCeti.Wkp.seminorm_lineDerivL_le`: monotonicity under subdomain restriction, Hölder scaling
   `μ(Ω) ^ (1/p - 1/q)` under exponent lowering, and componentwise bound under directional
@@ -361,6 +368,46 @@ theorem exists_value_ae_eq_and_seminorm_le_of_contDiffOn (k : ℕ) {f : E → �
       ((ae_restrict_mem Omega.isOpen.measurableSet).mono (hb l hl))
   exact ⟨u, hu, fun l hl => seminorm_exponent_top_le_of_contDiffOn hl u
     (hf.of_le (by exact_mod_cast hl)) hu (hR l hl) (hb l hl)⟩
+
+/-- The components of a vector field `b` of class `Cᵏ` on `Ω`, whose derivatives of each order
+`l ≤ k` are bounded on `Ω` by `R l ≥ 0`, are the values of elements of `W^{k,∞}(Ω)` whose seminorms
+of each order `l` are at most `R l`. -/
+theorem exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn {κ : Type*} [Fintype κ] (k : ℕ)
+    {b : E → EuclideanSpace ℝ κ} (hb : ContDiffOn ℝ k b Omega) {R : ℕ → ℝ}
+    (hR : ∀ l ≤ k, 0 ≤ R l) (hbR : ∀ l ≤ k, ∀ x ∈ Omega, ‖iteratedFDeriv ℝ l b x‖ ≤ R l) :
+    ∃ B : κ → Wkp mu Omega ∞ k,
+      (∀ i, (value k (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i) ∧
+        ∀ i l (hl : l ≤ k), seminorm k l hl (B i) ≤ R l := by
+  -- A coordinate projection has norm at most one, so it does not increase derivatives.
+  choose B hB hBR using fun i : κ => exists_value_ae_eq_and_seminorm_le_of_contDiffOn
+    (mu := mu) (Omega := Omega) k (f := fun y => b y i)
+    ((EuclideanSpace.proj i : EuclideanSpace ℝ κ →L[ℝ] ℝ).contDiff.comp_contDiffOn hb) hR
+    fun l hl x hx => (((EuclideanSpace.proj i : EuclideanSpace ℝ κ →L[ℝ] ℝ)
+      |>.norm_iteratedFDeriv_comp_left (hb.contDiffAt (Omega.isOpen.mem_nhds hx))
+        (by exact_mod_cast hl)).trans
+          (mul_le_of_le_one_left (norm_nonneg _) (PiLp.norm_proj_le_one i))).trans (hbR l hl x hx)
+  exact ⟨B, hB, hBR⟩
+
+/-- A representative `f` of an element of `W^{k,∞}(Ω)` is bounded almost everywhere on `Ω` by any
+bound for the seminorm of order zero. -/
+theorem ae_norm_le_of_seminorm_zero_le {k : ℕ} {u : Wkp mu Omega ∞ k} {f : E → ℝ}
+    (hu : (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f) {C : ℝ}
+    (hC : seminorm k 0 k.zero_le u ≤ C) : ∀ᵐ x ∂mu.restrict Omega, ‖f x‖ ≤ C := by
+  rw [seminorm_zero_apply] at hC
+  filter_upwards [hu, Lp.ae_norm_le_norm_top (value k u)] with x hx hxn
+  exact hx ▸ hxn.trans hC
+
+/-- A vector field `b` with `n` components, represented by elements of `W^{k,∞}(Ω)` whose
+seminorms of order zero are at most `C`, satisfies `‖b‖ ≤ n C` almost everywhere on `Ω`. -/
+theorem ae_norm_le_card_mul_of_forall_seminorm_zero_le {κ : Type*} [Fintype κ] {k : ℕ}
+    {B : κ → Wkp mu Omega ∞ k} {b : E → EuclideanSpace ℝ κ}
+    (hB : ∀ i, (value k (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i) {C : ℝ}
+    (hC : ∀ i, seminorm k 0 k.zero_le (B i) ≤ C) :
+    ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ Fintype.card κ * C := by
+  filter_upwards [ae_all_iff.2 fun i => ae_norm_le_of_seminorm_zero_le (hB i) (hC i)] with x hx
+  calc ‖b x‖ ≤ ∑ i, ‖b x i‖ := PiLp.norm_le_sum_norm _
+    _ ≤ ∑ _i : κ, C := Finset.sum_le_sum fun i _ => hx i
+    _ = Fintype.card κ * C := by simp
 
 /-- At exponent `p = ∞`, if `u ∈ W^{k,∞}(Ω)` is represented almost everywhere on `Ω` by a `C^j`
 function `f` with `j ≤ k`, then `‖iteratedFDeriv ℝ j f x₀‖ ≤ seminorm k j h u` at every point
