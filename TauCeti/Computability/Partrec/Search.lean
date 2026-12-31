@@ -13,6 +13,8 @@ public import Mathlib.Computability.Partrec
 `Nat.mem_rfindOpt_iff` characterizes the result of an optional search by its first success.
 `Nat.rfind_mono` says that unbounded search is monotone in the order of `Part` (extension of
 partial values): a search whose tests are extended pointwise finds the same witness.
+`Encodable.rfindOpt` searches over an `Encodable` witness type by decoding natural numbers, with
+soundness and domain characterizations `Encodable.rfindOpt_spec` and `Encodable.rfindOpt_dom`.
 -/
 
 public section
@@ -39,3 +41,34 @@ theorem rfind_mono {p q : ℕ →. Bool} (h : ∀ n, p n ≤ q n) : rfind p ≤ 
   exact mem_rfind.2 ⟨h n _ hn, fun hm => h _ _ (hlt hm)⟩
 
 end Nat
+
+namespace Encodable
+
+/-- Least-option search over an `Encodable` witness type by decoding natural numbers. -/
+def rfindOpt {β σ : Type*} [Encodable β] (f : β → Option σ) : Part σ :=
+  Nat.rfindOpt fun n => (decode n).bind f
+
+/-- Unfolding `Encodable.rfindOpt`. -/
+theorem rfindOpt_def {β σ : Type*} [Encodable β] (f : β → Option σ) :
+    rfindOpt f = Nat.rfindOpt fun n => (decode n).bind f :=
+  (rfl)
+
+/-- Any output of `Encodable.rfindOpt f` is returned by `f` at some witness. -/
+theorem rfindOpt_spec {β σ : Type*} [Encodable β] {f : β → Option σ} {y : σ}
+    (h : y ∈ rfindOpt f) : ∃ w, y ∈ f w := by
+  obtain ⟨n, hn⟩ := Nat.rfindOpt_spec h
+  obtain ⟨w, -, hw⟩ := Option.bind_eq_some_iff.1 (Option.mem_def.1 hn)
+  exact ⟨w, hw⟩
+
+/-- `Encodable.rfindOpt f` converges iff `f` succeeds at some witness. -/
+theorem rfindOpt_dom {β σ : Type*} [Encodable β] {f : β → Option σ} :
+    (rfindOpt f).Dom ↔ ∃ w y, y ∈ f w := by
+  rw [rfindOpt_def, Nat.rfindOpt_dom]
+  constructor
+  · rintro ⟨n, y, hy⟩
+    obtain ⟨w, -, hw⟩ := Option.bind_eq_some_iff.1 (Option.mem_def.1 hy)
+    exact ⟨w, y, hw⟩
+  · rintro ⟨w, y, hy⟩
+    exact ⟨encode w, y, by simp [encodek, Option.mem_def.1 hy]⟩
+
+end Encodable

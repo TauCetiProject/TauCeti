@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Computability.RecursiveIn
 import Mathlib.Order.Part
-import TauCeti.Computability.Partrec.Search
+public import TauCeti.Computability.Partrec.Search
 
 /-!
 # Closure properties of oracle-relative computability
@@ -37,7 +37,8 @@ statement on codes `Nat.pair a b` of pairs. Total oracle-computable functions ar
 composition, pairing, primitive recursion, conditionals (`ComputableIn.cond`, `ComputableIn.ite`),
 forming finite initial segments of a sequence, and total unbounded search (`ComputableIn.find`),
 derived from partial Boolean search (`RecursiveIn.rfind`); unbounded option search over a binary
-oracle-computable sequence (`RecursiveIn.rfindOpt`) and partial primitive recursion
+oracle-computable sequence (`RecursiveIn.rfindOpt`), unbounded option search over a `Primcodable`
+witness type (`RecursiveIn.encodable_rfindOpt`), and partial primitive recursion
 (`RecursiveIn.nat_rec`) are recursive in the same oracle, and partial oracle-recursive functions
 are closed under precomposition with total oracle-computable functions (`RecursiveIn.comp`),
 monadic bind (`RecursiveIn.bind`), and encoding outputs (`RecursiveIn.map_encode_iff`). Empty and
@@ -531,5 +532,15 @@ theorem rfindOpt {f : α → ℕ → Option σ} (hf : ComputableIn₂ O f) :
       exact ⟨b, ⟨k, hk, hb⟩, by simpa [hdec, hb] using hy⟩
     · rintro ⟨b, ⟨k, hk, hb⟩, rfl⟩
       exact ⟨Nat.pair n k, ⟨k, hk, rfl⟩, by simp [hdec, hb]⟩
+
+/-- **Unbounded option search over a `Primcodable` witness type.** If `f : α → β → Option σ` is
+binary computable in `O`, then `fun a => Encodable.rfindOpt (f a)` is recursive in `O`. -/
+theorem encodable_rfindOpt {β : Type*} [Primcodable β] {f : α → β → Option σ}
+    (hf : ComputableIn₂ O f) :
+    RecursiveIn O fun a => Encodable.rfindOpt (f a) := by
+  simp only [Encodable.rfindOpt_def]
+  refine RecursiveIn.rfindOpt <|
+    (Primrec.decode.computableIn.comp ComputableIn.snd).option_bind ?_
+  exact hf.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd)
 
 end RecursiveIn

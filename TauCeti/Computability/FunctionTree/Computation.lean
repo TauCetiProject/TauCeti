@@ -98,26 +98,19 @@ theorem computableIn_of_noSplits {C G : Set ℕ} {c : Code} {T : List Bool →. 
     (hf : ∀ x, Code.eval (C.join G).oracle c x = Part.some (f x)) :
     ComputableIn {C.oracle} f := by
   obtain ⟨t, rfl⟩ := exists_code_evalTree hT
-  let cand (n : ℕ) : List Bool × ℕ × ℕ := (decode n).getD ([], 0, 0)
-  have hcand : Primrec cand :=
-    Primrec.option_getD.comp (Primrec.decode (α := List Bool × ℕ × ℕ)) (Primrec.const ([], 0, 0))
-  have htest : ComputableIn₂ {C.oracle} fun x n => noSplitsTest C t c x (cand n) :=
-    (computableIn₂_noSplitsTest (t := t) (c := c) C.computableIn_indicator).comp
-      (ComputableIn.fst.pair (hcand.computableIn.comp ComputableIn.snd))
-  have hrf : RecursiveIn {C.oracle} fun x => Nat.rfindOpt fun n => noSplitsTest C t c x (cand n) :=
-    RecursiveIn.rfindOpt htest
+  have hrf : RecursiveIn {C.oracle} fun x => Encodable.rfindOpt (noSplitsTest C t c x) :=
+    RecursiveIn.encodable_rfindOpt
+      (computableIn₂_noSplitsTest (t := t) (c := c) C.computableIn_indicator)
   refine hrf.of_eq_tot fun x => ?_
   have hfx : f x ∈ Code.eval (C.join G).oracle c x := by
     rw [hf x]; exact Part.mem_some (f x)
   obtain ⟨σ₀, ρ₀, k₀, d₀, hρ₀, -, hd₀, hout₀⟩ := exists_mem_evaln_oracleJoinBits_of_isPath hG hfx
   obtain ⟨s₀, h₀, hh₀, hdec₀⟩ := exists_evaln_of_mem_evalTree hρ₀
-  have hy : noSplitsTest C t c x (cand (encode (σ₀, s₀, k₀))) = some d₀.output := by
-    simp only [cand, Encodable.encodek, Option.getD_some, noSplitsTest, hh₀, Option.bind_some,
-      hdec₀, hd₀, Option.map_some]
+  have hy : noSplitsTest C t c x (σ₀, s₀, k₀) = some d₀.output := by
+    simp only [noSplitsTest, hh₀, Option.bind_some, hdec₀, hd₀, Option.map_some]
   obtain ⟨v, hv⟩ := Part.dom_iff_mem.1
-    ((Nat.rfindOpt_dom (f := fun n => noSplitsTest C t c x (cand n))).2 ⟨_, d₀.output, hy⟩)
-  obtain ⟨n, hn⟩ := Nat.rfindOpt_spec hv
-  generalize cand n = w at hn
+    (Encodable.rfindOpt_dom.2 ⟨(σ₀, s₀, k₀), d₀.output, hy⟩)
+  obtain ⟨w, hn⟩ := Encodable.rfindOpt_spec hv
   simp only [Option.mem_def, noSplitsTest, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hn
   obtain ⟨h, hh, ρ, hdec, d, hd, rfl⟩ := hn
   have hρ : ρ ∈ evalTree C t w.1 := mem_evalTree_of_evaln hh hdec
@@ -223,18 +216,12 @@ private theorem computableIn₂_compStepTest {C : Set ℕ} {t c : Code} {f : ℕ
 branch and return the surviving child `(σ ++ [!b'], ρ₁)`. -/
 private noncomputable def compStep (C : Set ℕ) (t c : Code) (f : ℕ → ℕ)
     (σ : List Bool) : Part (List Bool × List Bool) :=
-  Nat.rfindOpt fun n =>
-    compStepTest C t c f σ ((decode (α := Bool × ℕ × ℕ × ℕ × ℕ) n).getD (false, 0, 0, 0, 0))
+  Encodable.rfindOpt (compStepTest C t c f σ)
 
 private theorem recursiveIn_compStep {C : Set ℕ} {t c : Code} {f : ℕ → ℕ}
     {O : Set (ℕ →. ℕ)} (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) (hf : ComputableIn O f) :
-    RecursiveIn O (compStep C t c f) := by
-  have hcand : Primrec fun k : ℕ =>
-      (decode (α := Bool × ℕ × ℕ × ℕ × ℕ) k).getD (false, 0, 0, 0, 0) :=
-    Primrec.option_getD.comp (Primrec.decode (α := Bool × ℕ × ℕ × ℕ × ℕ))
-      (Primrec.const (false, 0, 0, 0, 0))
-  exact RecursiveIn.rfindOpt ((computableIn₂_compStepTest hC hf).comp
-    (ComputableIn.fst.pair (hcand.computableIn.comp ComputableIn.snd)))
+    RecursiveIn O (compStep C t c f) :=
+  RecursiveIn.encodable_rfindOpt (computableIn₂_compStepTest hC hf)
 
 /-- Completeness of one search step in the Computation Lemma: there exists a branch `b` extending
 along `G` and a witness proving `compStep` converges. -/
@@ -264,14 +251,11 @@ private theorem compStep_dom {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
   have hbad_ne : d_bad.output ≠ f x := hgood_eq ▸ hne
   obtain ⟨s₀, _, hh₀, hdec₀⟩ := exists_evaln_of_mem_evalTree hρ_bad
   obtain ⟨s₁, _, hh₁, hdec₁⟩ := exists_evaln_of_mem_evalTree hρ_good
-  have hhit : compStepTest C t c f σ
-      ((decode (α := Bool × ℕ × ℕ × ℕ × ℕ) (encode (!b, s₀, s₁, x, k_bad))).getD
-        (false, 0, 0, 0, 0)) = some (σ ++ [b], ρ_good) := by
-    simp only [Encodable.encodek, Option.getD_some, compStepTest, compStepBranch, hh₀,
-      Option.bind_some, hdec₀, hd_bad, hbad_ne, ne_eq, not_false_eq_true, ↓reduceIte,
-      Bool.not_not, hh₁, hdec₁, Option.map_some]
+  have hhit : compStepTest C t c f σ (!b, s₀, s₁, x, k_bad) = some (σ ++ [b], ρ_good) := by
+    simp only [compStepTest, compStepBranch, hh₀, Option.bind_some, hdec₀, hd_bad, hbad_ne,
+      ne_eq, not_false_eq_true, ↓reduceIte, Bool.not_not, hh₁, hdec₁, Option.map_some]
   exact ⟨b, ρ_good, hρ_good, he_good,
-    Nat.rfindOpt_dom.2 ⟨_, (σ ++ [b], ρ_good), hhit⟩⟩
+    Encodable.rfindOpt_dom.2 ⟨(!b, s₀, s₁, x, k_bad), (σ ++ [b], ρ_good), hhit⟩⟩
 
 /-- Soundness and completeness of one search step in the Computation Lemma. -/
 private theorem compStep_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
@@ -284,11 +268,8 @@ private theorem compStep_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
         (σ ++ [b], ρ') ∈ compStep C t c f σ := by
   obtain ⟨b, ρ_good, hρ_good, he_good, hdom⟩ := compStep_dom hS_split hG hf_eval hρ he
   obtain ⟨⟨σ', ρ'⟩, hv⟩ := Part.dom_iff_mem.1 hdom
-  unfold compStep at hv
-  obtain ⟨n, hn⟩ := Nat.rfindOpt_spec hv
+  obtain ⟨w, hn⟩ := Encodable.rfindOpt_spec hv
   simp only [Option.mem_def, compStepTest, compStepBranch, Option.bind_eq_some_iff] at hn
-  set w : Bool × ℕ × ℕ × ℕ × ℕ :=
-    (decode (α := Bool × ℕ × ℕ × ℕ × ℕ) n).getD (false, 0, 0, 0, 0)
   obtain ⟨h₀, hh₀, ρ₀, hdec₀, d, hd, hif⟩ := hn
   split_ifs at hif with hne
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hif
