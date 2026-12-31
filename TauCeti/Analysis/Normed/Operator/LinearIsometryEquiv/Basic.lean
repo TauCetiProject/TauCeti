@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Basic identities for linear isometric equivalences
@@ -72,10 +73,10 @@ variable {R₁ R₂ V₁ V₂ : Type*} [Ring R₁] [Ring R₂]
 def restrictSubmoduleIsometry (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂)
     (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) :
     S₁ ≃ₛₗᵢ[σ₁₂] S₂ :=
-  (U.submoduleMap S₁).trans <| LinearIsometryEquiv.ofEq _ _ <| Submodule.ext fun y ↦ by
-    rw [Submodule.mem_map_equiv]
-    exact ⟨fun hy ↦ by simpa only [U.apply_symm_apply] using h1 ⟨U.symm y, hy⟩,
-      fun hy ↦ h2 ⟨y, hy⟩⟩
+  { U.toLinearEquiv.ofSubmodules S₁ S₂
+      ((Submodule.map_equiv_eq_iff_mapsTo U.toLinearEquiv S₁ S₂).2
+        ⟨fun v hv ↦ h1 ⟨v, hv⟩, fun v hv ↦ h2 ⟨v, hv⟩⟩) with
+    norm_map' := fun v ↦ U.norm_map (v : V₁) }
 
 /-- Applying `LinearIsometryEquiv.restrictSubmoduleIsometry` agrees with `U` on underlying
 vectors. -/
@@ -83,18 +84,20 @@ vectors. -/
 theorem coe_restrictSubmoduleIsometry_apply (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂)
     (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) (v : S₁) :
     ((U.restrictSubmoduleIsometry h1 h2 v : S₂) : V₂) = U (v : V₁) := by
-  simp [restrictSubmoduleIsometry]
+  rw [← coe_toLinearEquiv]
+  simp only [restrictSubmoduleIsometry, LinearEquiv.ofSubmodules_apply, coe_toLinearEquiv]
 
 /-- Applying the inverse of `LinearIsometryEquiv.restrictSubmoduleIsometry` agrees with `U.symm`
 on underlying vectors. -/
 @[simp]
 theorem coe_restrictSubmoduleIsometry_symm_apply (U : V₁ ≃ₛₗᵢ[σ₁₂] V₂)
     (h1 : ∀ v : S₁, U (v : V₁) ∈ S₂) (h2 : ∀ v : S₂, U.symm (v : V₂) ∈ S₁) (v : S₂) :
-    (((U.restrictSubmoduleIsometry h1 h2).symm v : S₁) : V₁) = U.symm (v : V₂) :=
-  U.injective <| by
-    rw [U.apply_symm_apply]
-    exact (U.coe_restrictSubmoduleIsometry_apply h1 h2 _).symm.trans
-      (congrArg Subtype.val ((U.restrictSubmoduleIsometry h1 h2).apply_symm_apply v))
+    (((U.restrictSubmoduleIsometry h1 h2).symm v : S₁) : V₁) = U.symm (v : V₂) := by
+  have hsymm : (U.restrictSubmoduleIsometry h1 h2).symm.toLinearEquiv =
+      (U.restrictSubmoduleIsometry h1 h2).toLinearEquiv.symm := rfl
+  rw [← coe_toLinearEquiv, hsymm]
+  simp only [restrictSubmoduleIsometry, LinearEquiv.ofSubmodules_symm_apply]
+  rfl
 
 end RestrictSubmodule
 

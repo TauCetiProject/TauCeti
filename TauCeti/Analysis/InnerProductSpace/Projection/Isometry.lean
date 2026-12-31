@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Basic
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
@@ -38,10 +39,9 @@ theorem orthogonalProjectionOnto_apply (U : V₁ ≃ₗᵢ[𝕜] V₂)
     (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (v : V₁) :
     E₂.orthogonalProjectionOnto (U v) =
       U.restrictSubmoduleIsometry hE hE' (E₁.orthogonalProjectionOnto v) := by
-  have hmap : E₁.map (U.toLinearEquiv : V₁ →ₗ[𝕜] V₂) = E₂ := Submodule.ext fun y ↦ by
-    rw [Submodule.mem_map_equiv]
-    exact ⟨fun hy ↦ by simpa only [U.apply_symm_apply] using hE ⟨U.symm y, hy⟩,
-      fun hy ↦ hE' ⟨y, hy⟩⟩
+  have hmap : E₁.map (U.toLinearEquiv : V₁ →ₗ[𝕜] V₂) = E₂ :=
+    (Submodule.map_equiv_eq_iff_mapsTo U.toLinearEquiv E₁ E₂).2
+      ⟨fun v hv ↦ hE ⟨v, hv⟩, fun v hv ↦ hE' ⟨v, hv⟩⟩
   apply Subtype.ext
   rw [Submodule.coe_orthogonalProjectionOnto_apply, U.coe_restrictSubmoduleIsometry_apply,
     ← Submodule.starProjection_congr hmap (U v), Submodule.starProjection_map_apply,

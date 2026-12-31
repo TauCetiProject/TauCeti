@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
@@ -16,6 +17,7 @@ import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 
 /-!
 # Images of open sets in extended charts
@@ -65,13 +67,14 @@ variable {E F H G M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Norme
   {J : ModelWithCorners ℝ F G} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
 
-/-- **Uniform estimates for a `C¹` map written in charts.** Let the model of `M` be boundaryless,
+/-- **Uniform estimates for a `C¹` map written in charts.** Let `M` be a boundaryless manifold,
 let `h : M → N` be `C¹` on the open set `O`, and let `Q` be a compact subset of `O` and of the
 source of the extended chart at `p`, which `h` maps into the source of the extended chart at `q`.
 For `ε > 0` and all small `ρ > 0`, for every `x ∈ Q`, the expression of `h` in these charts is
 defined and `C¹` at the points of the ball of radius `ρ` around the image of `x`, and its values and
 derivatives there differ by less than `ε` from those at the image of `x`. -/
-theorem IsCompact.eventually_norm_fderiv_writtenInCharts_sub_lt [I.Boundaryless] {Q O : Set M}
+theorem IsCompact.eventually_norm_fderiv_writtenInCharts_sub_lt [BoundarylessManifold I M]
+    {Q O : Set M}
     (hQ : IsCompact Q) (hO : IsOpen O) (hQO : Q ⊆ O) {h : M → N} (hh : ContMDiffOn I J 1 h O)
     {p : M} {q : N} (hp : Q ⊆ (extChartAt I p).source) (hq : MapsTo h Q (extChartAt J q).source)
     {ε : ℝ} (hε : 0 < ε) :
@@ -84,7 +87,7 @@ theorem IsCompact.eventually_norm_fderiv_writtenInCharts_sub_lt [I.Boundaryless]
   set W : Set E := (extChartAt I p).target ∩
     (extChartAt I p).symm ⁻¹' (O ∩ h ⁻¹' (extChartAt J q).source)
   have hW : IsOpen W := (continuousOn_extChartAt_symm p).isOpen_inter_preimage
-    (isOpen_extChartAt_target p)
+    ((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p))
     (hh.continuousOn.isOpen_inter_preimage hO (isOpen_extChartAt_source q))
   have hG : ContDiffOn ℝ 1 (extChartAt J q ∘ h ∘ (extChartAt I p).symm) W := by
     refine contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (x := q)).comp

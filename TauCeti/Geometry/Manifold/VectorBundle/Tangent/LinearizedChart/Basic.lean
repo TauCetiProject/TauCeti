@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
 /-!
 # Linearized extended charts on a manifold
@@ -26,11 +27,11 @@ Riemannian bundle, if `[IsManifold I n M]` (in addition to `[IsManifold I 1 M]`)
 any subset of `I.tangentChartDomain p x`; moreover, when `x ∈ (chartAt H p).source`, the manifold
 derivative of `I.tangentChartInv p x` at `x` is the identity.
 
-When the source model `I` is **boundaryless** (`[I.Boundaryless]`), `I.tangentChartDomain p x` is
-open; under `[IsManifold I n M]`, `I.tangentChart p x` is `Cⁿ` at every admissible displacement.
-When moreover `x ∈ (chartAt H p).source`, `I.tangentChartDomain p x` is an open neighbourhood of
-`0`, `I.tangentChart p x` is locally invertible near `0` with identity manifold derivative at `0`,
-and its manifold derivative is injective on `I.tangentChartDomain p x`.
+When the source manifold `M` is **boundaryless** (`[BoundarylessManifold I M]`),
+`I.tangentChartDomain p x` is open; under `[IsManifold I n M]`, `I.tangentChart p x` is `Cⁿ` at
+every admissible displacement. When moreover `x ∈ (chartAt H p).source`, `I.tangentChartDomain p x`
+is an open neighbourhood of `0`, `I.tangentChart p x` is locally invertible near `0` with identity
+manifold derivative at `0`, and its manifold derivative is injective on `I.tangentChartDomain p x`.
 
 ## Main definitions
 
@@ -48,18 +49,18 @@ and its manifold derivative is injective on `I.tangentChartDomain p x`.
 * `ModelWithCorners.tangentChartInv_tangentChart`,
   `ModelWithCorners.tangentChart_tangentChartInv`: `@[simp]` mutual inverse laws.
 * `TauCeti.tangentChartInv_comp_comp_tangentChart_eq`,
-  `TauCeti.fderiv_tangentChartInv_comp_comp_tangentChart_of_differentiableAt`,
+  `TauCeti.fderiv_tangentChartInv_comp_comp_tangentChart`,
   `ContinuousAt.fderiv_tangentChartInv_comp_comp_tangentChart_zero`: coordinate formula and
   derivatives of a map `g : M → M'` read in linearized charts.
 * `ModelWithCorners.contMDiffOn_tangentChart`, `ModelWithCorners.contMDiffAt_tangentChart`,
   `ModelWithCorners.hasMFDerivAt_tangentChart`, `ModelWithCorners.mfderiv_tangentChart_zero`,
   `ModelWithCorners.mfderiv_tangentChart_injective`: regularity and derivatives of
-  `I.tangentChart` over `ℝ` (pointwise and derivative results assume `[I.Boundaryless]`).
+  `I.tangentChart` over `ℝ` (pointwise and derivative results assume `[BoundarylessManifold I M]`).
 * `ModelWithCorners.contMDiffOn_tangentChartInv`, `ModelWithCorners.contMDiffAt_tangentChartInv`,
   `ModelWithCorners.hasMFDerivAt_tangentChartInv`, `ModelWithCorners.mfderiv_tangentChartInv_self`:
   regularity and derivatives of `I.tangentChartInv` over `ℝ` (no boundarylessness needed).
 * `ContMDiffAt.contDiffAt_tangentChartInv_comp_comp_tangentChart`: `Cⁿ` regularity at `0` of a map
-  `g : M → M'` read in linearized charts (assuming `[I.Boundaryless]` on the source).
+  `g : M → M'` read in linearized charts (assuming `[BoundarylessManifold I M]` on the source).
 -/
 
 public section
@@ -123,10 +124,11 @@ theorem zero_mem_tangentChartDomain {p x : M} (hx : x ∈ (chartAt H p).source) 
 
 /-- On a boundaryless manifold, the admissible displacement set `I.tangentChartDomain p x` is
 open. -/
-theorem isOpen_tangentChartDomain [I.Boundaryless] (p x : M) :
+theorem isOpen_tangentChartDomain [BoundarylessManifold I M] (p x : M) :
     IsOpen (I.tangentChartDomain p x) :=
-  (isOpen_extChartAt_target p).preimage <| continuous_const.add
-    ((trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x).continuous
+  ((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)).preimage <|
+    continuous_const.add
+      ((trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x).continuous
 
 /-- The linearized chart sends `0` to its centre `x` when `x` lies in the chart source. -/
 @[simp]
@@ -206,23 +208,68 @@ theorem tangentChartInv_comp_comp_tangentChart_eq (p : M) (q : M') (g : M → M'
           extChartAt I' q (g x)) :=
   (rfl)
 
-/-- Explicit derivative formula for `I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x` at a
-displacement `v` where the coordinate representation of `g` is differentiable. -/
-theorem fderiv_tangentChartInv_comp_comp_tangentChart_of_differentiableAt
-    (p : M) (q : M') (x : M) {g : M → M'} {v : TangentSpace I x}
-    (hG : DifferentiableAt 𝕜 (extChartAt I' q ∘ g ∘ (extChartAt I p).symm)
-      (extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x v)) :
+/-- Explicit derivative formula for `I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x` for any
+map `g : M → M'` and displacement `v` (both sides vanish if either base point lies outside its
+trivialization base set or if the coordinate representation is not differentiable there). -/
+theorem fderiv_tangentChartInv_comp_comp_tangentChart
+    (p : M) (q : M') (x : M) (g : M → M') (v : TangentSpace I x) :
     fderiv 𝕜 (I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x) v =
       (trivializationAt E' (TangentSpace I') q).symmL 𝕜 (g x) ∘L
         fderiv 𝕜 (extChartAt I' q ∘ g ∘ (extChartAt I p).symm)
           (extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x v)
         ∘L (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x := by
-  let Ap := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x
-  let Bq := (trivializationAt E' (TangentSpace I') q).symmL 𝕜 (g x)
-  have haff : HasFDerivAt (fun w : TangentSpace I x ↦ extChartAt I p x + Ap w) Ap v :=
-    Ap.hasFDerivAt.const_add (extChartAt I p x)
-  rw [tangentChartInv_comp_comp_tangentChart_eq]
-  exact (Bq.hasFDerivAt.comp v ((hG.hasFDerivAt.comp v haff).sub_const _)).fderiv
+  by_cases hxbase : x ∈ (trivializationAt E (TangentSpace I) p).baseSet
+  · by_cases hgxbase : g x ∈ (trivializationAt E' (TangentSpace I') q).baseSet
+    · let eAp : E ≃L[𝕜] E :=
+        (trivializationAt E (TangentSpace I) p).continuousLinearEquivAt 𝕜 x hxbase
+      let eBq : E' ≃L[𝕜] E' :=
+        ((trivializationAt E' (TangentSpace I') q).continuousLinearEquivAt 𝕜 (g x) hgxbase).symm
+      let φ : E → E' := fun w ↦
+        (extChartAt I' q ∘ g ∘ (extChartAt I p).symm) (extChartAt I p x + w) - extChartAt I' q (g x)
+      -- Identify `TangentSpace I x` with `E` and `TangentSpace I' (g x)` with `E'` so that
+      -- `ContinuousLinearEquiv.comp_fderiv` and `comp_right_fderiv` apply using the model norms.
+      have hfun : I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x = eBq ∘ φ ∘ eAp := by
+        rw [tangentChartInv_comp_comp_tangentChart_eq]
+        ext w
+        change (trivializationAt E' (TangentSpace I') q).symmL 𝕜 (g x)
+            ((extChartAt I' q ∘ g ∘ (extChartAt I p).symm)
+              (extChartAt I p x +
+                (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x w) -
+              extChartAt I' q (g x)) = eBq (φ (eAp w))
+        rw [show (eAp w : E) =
+              (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x w from
+              congrFun (Trivialization.coe_continuousLinearEquivAt_eq _ hxbase) w,
+          show ∀ u : E', eBq u = (trivializationAt E' (TangentSpace I') q).symmL 𝕜 (g x) u from
+              congrFun (Trivialization.symm_continuousLinearEquivAt_eq _ hgxbase)]
+      rw [hfun]
+      have hfd : fderiv 𝕜 (eBq ∘ φ ∘ eAp) (show E from v) =
+          (eBq : E' →L[𝕜] E') ∘L
+            fderiv 𝕜 (extChartAt I' q ∘ g ∘ (extChartAt I p).symm)
+              (extChartAt I p x + eAp (show E from v)) ∘L
+            (eAp : E →L[𝕜] E) := by
+        rw [eBq.comp_fderiv, eAp.comp_right_fderiv]
+        simp only [φ, fderiv_sub_const, fderiv_comp_add_left (extChartAt I p x)]
+      refine hfd.trans ?_
+      rw [show (eBq : E' →L[𝕜] E') =
+            (trivializationAt E' (TangentSpace I') q).symmL 𝕜 (g x) from
+            Trivialization.symm_continuousLinearEquivAt_eq' _ hgxbase,
+        show (eAp : E →L[𝕜] E) =
+            (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x from
+            Trivialization.coe_continuousLinearEquivAt_eq' _ hxbase,
+        show eAp (show E from v) =
+            (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x v from
+            congrFun (Trivialization.coe_continuousLinearEquivAt_eq _ hxbase) v]
+      rfl
+    · have hBq : (trivializationAt E' (TangentSpace I') q).symmL 𝕜 (g x) = 0 := by
+        ext w; exact Trivialization.symmL_apply_of_notMem _ hgxbase w
+      rw [tangentChartInv_comp_comp_tangentChart_eq, hBq]
+      simp only [zero_apply, ContinuousLinearMap.zero_comp, fderiv_const_apply]
+  · have hAp : (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x = 0 := by
+      ext w
+      simp [Trivialization.continuousLinearMapAt_apply,
+        Trivialization.linearMapAt_def_of_notMem _ hxbase]
+    rw [tangentChartInv_comp_comp_tangentChart_eq, hAp]
+    simp only [zero_apply, add_zero, ContinuousLinearMap.comp_zero, fderiv_const_apply]
 
 end TwoManifolds
 
@@ -248,9 +295,9 @@ theorem contMDiffOn_tangentChart {n : WithTop ℕ∞} [IsManifold I n M]
     contMDiff_iff_contDiff.2 (contDiff_const.add A.contDiff)
   exact (contMDiffOn_extChartAt_symm p).comp haff.contMDiffOn hs
 
-/-- On a boundaryless `Cⁿ` manifold (`[I.Boundaryless]`), `I.tangentChart p x` is `Cⁿ` at every
-admissible displacement `v ∈ I.tangentChartDomain p x`. -/
-theorem contMDiffAt_tangentChart [I.Boundaryless] {n : WithTop ℕ∞} [IsManifold I n M]
+/-- On a boundaryless `Cⁿ` manifold (`[BoundarylessManifold I M]`), `I.tangentChart p x` is `Cⁿ`
+at every admissible displacement `v ∈ I.tangentChartDomain p x`. -/
+theorem contMDiffAt_tangentChart [BoundarylessManifold I M] {n : WithTop ℕ∞} [IsManifold I n M]
     {p x : M} {v : TangentSpace I x} (hv : v ∈ I.tangentChartDomain p x) :
     ContMDiffAt 𝓘(ℝ, TangentSpace I x) I n (I.tangentChart p x) v :=
   (I.contMDiffOn_tangentChart Subset.rfl).contMDiffAt
@@ -305,9 +352,9 @@ theorem mfderiv_tangentChartInv_self {p x : M} (hx : x ∈ (chartAt H p).source)
   ext v
   exact (trivializationAt E (TangentSpace I) p).symmL_continuousLinearMapAt hbase v
 
-/-- On a boundaryless `C¹` manifold (`[I.Boundaryless]`), the manifold derivative of
+/-- On a boundaryless `C¹` manifold (`[BoundarylessManifold I M]`), the manifold derivative of
 `I.tangentChart p x` at an admissible displacement `v ∈ I.tangentChartDomain p x`. -/
-theorem hasMFDerivAt_tangentChart [I.Boundaryless] {p x : M} {v : TangentSpace I x}
+theorem hasMFDerivAt_tangentChart [BoundarylessManifold I M] {p x : M} {v : TangentSpace I x}
     (hv : v ∈ I.tangentChartDomain p x) :
     HasMFDerivAt 𝓘(ℝ, TangentSpace I x) I (I.tangentChart p x) v
       (mfderiv 𝓘(ℝ, E) I (extChartAt I p).symm
@@ -317,27 +364,33 @@ theorem hasMFDerivAt_tangentChart [I.Boundaryless] {p x : M} {v : TangentSpace I
   have haff : HasFDerivAt (fun w : TangentSpace I x ↦ extChartAt I p x + A w) A v :=
     A.hasFDerivAt.const_add (extChartAt I p x)
   have hnhds : (extChartAt I p).target ∈ 𝓝 (extChartAt I p x + A v) :=
-    (isOpen_extChartAt_target p).mem_nhds hv
+    ((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)).mem_nhds hv
   have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I p).symm (extChartAt I p x + A v) :=
     ((contMDiffOn_extChartAt_symm p).contMDiffAt hnhds).mdifferentiableAt one_ne_zero
   exact hsymm.hasMFDerivAt.comp v (hasMFDerivAt_iff_hasFDerivAt.2 haff)
 
-/-- On a boundaryless `C¹` manifold (`[I.Boundaryless]`), the manifold derivative of
+/-- On a boundaryless `C¹` manifold (`[BoundarylessManifold I M]`), the manifold derivative of
 `I.tangentChart p x` at `0` is the identity when `x` lies in the chart source. -/
 @[simp]
-theorem mfderiv_tangentChart_zero [I.Boundaryless] {p x : M} (hx : x ∈ (chartAt H p).source) :
+theorem mfderiv_tangentChart_zero [BoundarylessManifold I M] {p x : M}
+    (hx : x ∈ (chartAt H p).source) :
     mfderiv 𝓘(ℝ, TangentSpace I x) I (I.tangentChart p x) 0 =
       ContinuousLinearMap.id ℝ (TangentSpace I x) := by
   have hx' : x ∈ (extChartAt I p).source := by rwa [extChartAt_source I]
+  have hrange : range I ∈ 𝓝 (extChartAt I p x) :=
+    Filter.mem_of_superset
+      (((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)).mem_nhds
+        ((extChartAt I p).map_source hx'))
+      (extChartAt_target_subset_range p)
   rw [(I.hasMFDerivAt_tangentChart (I.zero_mem_tangentChartDomain hx)).mfderiv,
-    map_zero, add_zero, ← mfderivWithin_univ, ← I.range_eq_univ,
+    map_zero, add_zero, ← mfderivWithin_of_mem_nhds hrange,
     TangentBundle.continuousLinearMapAt_trivializationAt hx]
   exact mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt' hx'
 
-/-- On a boundaryless `C¹` manifold (`[I.Boundaryless]`), the manifold derivative of
+/-- On a boundaryless `C¹` manifold (`[BoundarylessManifold I M]`), the manifold derivative of
 `I.tangentChart p x` is injective at every admissible displacement when `x` lies in the extended
 chart source. -/
-theorem mfderiv_tangentChart_injective [I.Boundaryless] {p x : M} {v : TangentSpace I x}
+theorem mfderiv_tangentChart_injective [BoundarylessManifold I M] {p x : M} {v : TangentSpace I x}
     (hx : x ∈ (extChartAt I p).source) (hv : v ∈ I.tangentChartDomain p x) :
     Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I x) I (I.tangentChart p x) v) := by
   rw [(I.hasMFDerivAt_tangentChart hv).mfderiv,
@@ -345,8 +398,13 @@ theorem mfderiv_tangentChart_injective [I.Boundaryless] {p x : M} {v : TangentSp
   have hv' := hv
   rw [mem_tangentChartDomain,
     TangentBundle.continuousLinearMapAt_trivializationAt (extChartAt_source I p ▸ hx)] at hv'
-  exact (TauCeti.isInvertible_mfderiv_extChartAt_symm hv').injective.comp
-    (isInvertible_mfderiv_extChartAt hx).injective
+  have hinv := isInvertible_mfderivWithin_extChartAt_symm hv'
+  have hrange : range I ∈ 𝓝 _ :=
+    Filter.mem_of_superset
+      (((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)).mem_nhds hv')
+      (extChartAt_target_subset_range p)
+  rw [mfderivWithin_of_mem_nhds hrange] at hinv
+  exact hinv.injective.comp (isInvertible_mfderiv_extChartAt hx).injective
 
 end ModelWithCorners
 
@@ -354,12 +412,12 @@ end RealRegularity
 
 section DotNotation
 
-/-- On a boundaryless source manifold (`[I.Boundaryless]`), a `Cⁿ` map `g : M → M'` read in
-linearized charts is `Cⁿ` at `0`. -/
+/-- On a boundaryless source manifold (`[BoundarylessManifold I M]`), a `Cⁿ` map `g : M → M'` read
+in linearized charts is `Cⁿ` at `0`. -/
 theorem ContMDiffAt.contDiffAt_tangentChartInv_comp_comp_tangentChart
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [BoundarylessManifold I M]
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
     {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
@@ -377,13 +435,14 @@ theorem ContMDiffAt.contDiffAt_tangentChartInv_comp_comp_tangentChart
       (I.contMDiffAt_tangentChart (I.zero_mem_tangentChartDomain hx'))
       (I.tangentChart_zero hx')
 
-/-- On a boundaryless source manifold (`[I.Boundaryless]`), the derivative at `0` of a map
-`g : M → M'` continuous at `x`, read in linearized charts, is `mfderiv I I' g x`. -/
+/-- On a boundaryless source manifold (`[BoundarylessManifold I M]`), the derivative at `0` of a
+map `g : M → M'` continuous at `x`, read in linearized charts, is `mfderiv I I' g x`. -/
 theorem ContinuousAt.fderiv_tangentChartInv_comp_comp_tangentChart_zero
     {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [BoundarylessManifold I M]
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
     {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
     {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 1 M']
@@ -394,41 +453,18 @@ theorem ContinuousAt.fderiv_tangentChartInv_comp_comp_tangentChart_zero
       mfderiv I I' g x := by
   have hx' : x ∈ (chartAt H p).source := extChartAt_source I p ▸ hx
   have hgx' : g x ∈ (chartAt H' q).source := extChartAt_source I' q ▸ hgx
-  have hxbase : x ∈ (trivializationAt E (TangentSpace I) p).baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet]
-  have hgxbase : g x ∈ (trivializationAt E' (TangentSpace I') q).baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet]
-  let eAp : E ≃L[𝕜] E :=
-    (trivializationAt E (TangentSpace I) p).continuousLinearEquivAt 𝕜 x hxbase
-  let eBq : E' ≃L[𝕜] E' :=
-    ((trivializationAt E' (TangentSpace I') q).continuousLinearEquivAt 𝕜 (g x) hgxbase).symm
-  let φ : E → E' := fun w ↦
-    (extChartAt I' q ∘ g ∘ (extChartAt I p).symm) (extChartAt I p x + w) - extChartAt I' q (g x)
-  have hfun : I'.tangentChartInv q (g x) ∘ g ∘ I.tangentChart p x = eBq ∘ φ ∘ eAp := by
-    ext v
-    change (trivializationAt E' (TangentSpace I') q).symmL 𝕜 (g x)
-        ((extChartAt I' q ∘ g ∘ (extChartAt I p).symm)
-          (extChartAt I p x +
-            (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x v) -
-          extChartAt I' q (g x)) = eBq (φ (eAp v))
-    rw [show (eAp v : E) = (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x v from
-        congrFun (Trivialization.coe_continuousLinearEquivAt_eq _ hxbase) v,
-      show ∀ w : E', eBq w = (trivializationAt E' (TangentSpace I') q).symmL 𝕜 (g x) w from
-        congrFun (Trivialization.symm_continuousLinearEquivAt_eq _ hgxbase)]
-  rw [hfun]
-  change fderiv 𝕜 (eBq ∘ φ ∘ eAp) (0 : E) = mfderiv I I' g x
-  rw [eBq.comp_fderiv, eAp.comp_right_fderiv]
-  simp only [φ, fderiv_sub_const, map_zero, fderiv_comp_add_left (extChartAt I p x), add_zero]
+  have hrange : range I ∈ 𝓝 (extChartAt I p x) :=
+    Filter.mem_of_superset
+      (((chartAt H p).isOpen_extend_target_of_mem_atlas (chart_mem_atlas H p)).mem_nhds
+        ((extChartAt I p).map_source hx))
+      (extChartAt_target_subset_range p)
   have h := hg.fderivWithin_extChartAt_comp_extChartAt_symm hx hgx
-  rw [I.range_eq_univ, fderivWithin_univ] at h
-  rw [h, show (eBq : E' →L[𝕜] E') =
-      (trivializationAt E' (TangentSpace I') q).symmL 𝕜 (g x) from
-        Trivialization.symm_continuousLinearEquivAt_eq' _ hgxbase,
-    show (eAp : E →L[𝕜] E) =
-      (trivializationAt E (TangentSpace I) p).continuousLinearMapAt 𝕜 x from
-        Trivialization.coe_continuousLinearEquivAt_eq' _ hxbase,
+  rw [fderivWithin_of_mem_nhds hrange] at h
+  rw [TauCeti.fderiv_tangentChartInv_comp_comp_tangentChart, map_zero, add_zero, h,
     TangentBundle.symmL_trivializationAt_eq_core hgx',
     TangentBundle.continuousLinearMapAt_trivializationAt_eq_core hx']
+  -- `symmL_trivializationAt_eq_core` and `continuousLinearMapAt_trivializationAt_eq_core`
+  -- identify `TangentSpace I x` with `E` and `TangentSpace I' (g x)` with `E'` definitionally.
   ext v
   exact (congrArg (fun u ↦ tangentCoordChange I' q (g x) (g x)
       (tangentCoordChange I' (g x) q (g x) (mfderiv I I' g x u)))
