@@ -13,6 +13,7 @@ import TauCeti.Algebra.Group.Even
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic.SquareClass
 import TauCeti.NumberTheory.NumberField.Global.Approximation.SquareClass
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
+import TauCeti.NumberTheory.Padics.DyadicUnits
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.SerreSigns
 
@@ -30,7 +31,9 @@ these prescriptions with splitting at 2 and any further finite set of primes.
 
 For the second twist in Skinner's argument, a splitting condition on the twisting
 discriminant suffices to preserve the original local classes. We identify this condition
-on the fundamental-discriminant character with squareness in the local field. Consequently
+on the fundamental-discriminant character with squareness in the local field. For an arbitrary
+integer `d`, the condition on the Kronecker symbol of `fundamentalDiscriminant d` makes `d` a local
+square (`isSquare_intCast_padic_of_kroneckerSym_fundamentalDiscriminant_eq_one`). Consequently
 (`Int.IsFundamentalDiscr.mul_neg_mod_eight_eq_one_isSquare_div`), if a positive fundamental
 discriminant `δ`, coprime to `D₀`, splits at `2` and at the primes carrying the prescriptions, the
 product `D₀ δ` is again a negative fundamental discriminant `≡ 1 (mod 8)` with the local square
@@ -170,6 +173,24 @@ theorem fundamentalDiscriminantChar_eq_one_iff_isSquare {D : ℤ} (hD : D.IsFund
   · rw [(legendreSym.eq_zero_iff _ _).mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr h)]
     exact iff_of_false zero_ne_one (fun hs => hunit hs h)
   exact (Padic.isSquare_intCast_iff_legendreSym_eq_one hp h).symm
+
+/-- If the Kronecker symbol `(fundamentalDiscriminant d / p)` at a prime `p` is `1`, then `d` is a
+square in `ℚ_p`. For squarefree `d` the hypothesis says that `p` splits in `ℚ(√d)`. The converse
+fails for `d = 68` and `p = 2`, where the symbol is `0` and `68 = 2² · 17` is a square. -/
+theorem isSquare_intCast_padic_of_kroneckerSym_fundamentalDiscriminant_eq_one {d : ℤ} {p : ℕ}
+    [Fact p.Prime] (h : kroneckerSym (fundamentalDiscriminant d) p = 1) :
+    IsSquare (d : ℚ_[p]) := by
+  rcases eq_or_ne p 2 with rfl | hp2
+  · have hd8 := emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one h
+    have hsq : IsSquare (d : ℤ_[2]) := PadicInt.isSquare_of_toZModPow_three_eq_one (by
+      rw [map_intCast]
+      simpa using (ZMod.intCast_eq_intCast_iff' d 1 8).mpr (by omega))
+    simpa using hsq.map (algebraMap ℤ_[2] ℚ_[2])
+  · rw [kroneckerSym_eq_legendreSym _ _ hp2, legendreSym_fundamentalDiscriminant d hp2] at h
+    have hpd : ¬(p : ℤ) ∣ d := fun hpd ↦ by
+      rw [(legendreSym.eq_zero_iff _ _).mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hpd)] at h
+      exact zero_ne_one h
+    exact (Padic.isSquare_intCast_iff_legendreSym_eq_one hp2 hpd).mpr h
 
 /-- Infinitely many negative fundamental discriminants have 2 and all primes in `T`
 split, with prescribed local square classes on `S`. At any overlap the prescribed

@@ -74,6 +74,22 @@ theorem legendreSym_fundamentalDiscriminant (d : ℤ) {p : ℕ} [Fact p.Prime] (
   rw [jacobiSym.legendreSym.to_jacobiSym, jacobiSym.legendreSym.to_jacobiSym,
     jacobiSym_fundamentalDiscriminant d ((Fact.out : p.Prime).odd_of_ne_two hp)]
 
+/-- If the Kronecker symbol `(fundamentalDiscriminant d / 2)` is `1`, then `d ≡ 1 mod 8`. For
+squarefree `d` the hypothesis says that `2` splits in `ℚ(√d)`. -/
+theorem emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one {d : ℤ}
+    (h : kroneckerSym (fundamentalDiscriminant d) 2 = 1) : d % 8 = 1 := by
+  rw [kroneckerSym_two_right, ZMod.χ₈_int_eq_if_mod_eight, fundamentalDiscriminant_def] at h
+  split_ifs at h <;> omega
+
+/-- If the Kronecker symbol `(fundamentalDiscriminant d / n)` is `1` at some `n ≠ 1`, then `d` is
+not zero. -/
+theorem ne_zero_of_kroneckerSym_fundamentalDiscriminant_eq_one {d : ℤ} {n : ℕ} (hn : n ≠ 1)
+    (h : kroneckerSym (fundamentalDiscriminant d) n = 1) : d ≠ 0 := by
+  rintro rfl
+  have h0 : kroneckerSym (fundamentalDiscriminant 0) n = 0 :=
+    kroneckerSym_eq_zero_iff.mpr (by simpa [fundamentalDiscriminant_def] using hn)
+  exact zero_ne_one (h0.symm.trans h)
+
 /-- Modulo an odd natural number `n`, `fundamentalDiscriminant d` is a square if and only if `d`
 is a square. -/
 theorem isSquare_fundamentalDiscriminant_zmod_iff (d : ℤ) {n : ℕ} (hn : Odd n) :

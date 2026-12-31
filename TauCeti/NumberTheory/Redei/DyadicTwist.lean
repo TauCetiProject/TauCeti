@@ -104,7 +104,7 @@ private theorem isUnramifiedOverQuadAt_two_iff_of_adjoin_eq_top [IsGalois ℚ F]
     (Q : Ideal (𝓞 F)) [Q.IsPrime] [Q.LiesOver (span {(2 : ℤ)})] :
     IsUnramifiedOverQuadAt a F 2 ↔ ∀ σ ∈ Q.inertia (F ≃ₐ[ℚ] F), σ sa = sa → σ r = r := by
   have : Q.LiesOver (span {((2 : ℕ) : ℤ)}) := by simpa
-  rw [isUnramifiedOverQuadAt_iff_forall_mem_inertia ha (by simpa using hsa) Q]
+  rw [ha.isUnramifiedOverQuadAt_iff_forall_mem_inertia (by simpa using hsa) Q]
   refine forall₃_congr fun σ hσ hσa ↦ ⟨fun h ↦ by rw [h, AlgEquiv.one_apply], fun h ↦ ?_⟩
   refine TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htop ?_
   rintro s (rfl | rfl | rfl)
@@ -207,28 +207,30 @@ theorem isUnramifiedOverQuadAt_two_twist_iff (h : IsConicFieldOf (a : ℚ) b x y
 
 /-! ### The case `b ≡ 5 mod 8` -/
 
-/-- **Ramified conic fields.** If `a` is squarefree with `a ≢ 1 mod 4` and `b ≡ 5 mod 8`, then a
-conic field of `(a, b)`, at any point, is ramified over `ℚ(√(ab))` at `2`. In particular every twist
-of it is. -/
-theorem not_isUnramifiedOverQuadAt_two (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : Squarefree a)
-    (ha4 : a % 4 ≠ 1) (hb : b % 8 = 5) :
+omit [NumberField F] in
+/-- **Ramified conic fields.** If `a` is `2` or `3` modulo `4` and `b ≡ 5 mod 8`, then a conic field
+of `(a, b)`, at any point, is ramified over `ℚ(√(ab))` at `2`. In particular every twist of it
+is. -/
+theorem not_isUnramifiedOverQuadAt_two [CharZero F] (h : IsConicFieldOf (a : ℚ) b x y z F)
+    (ha : a % 4 = 2 ∨ a % 4 = 3) (hb : b % 8 = 5) :
     ¬IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F 2 := by
+  have : NumberField F := { to_finiteDimensional := h.finiteDimensional }
   have := h.isGalois
   obtain ⟨-, -, sa, sb, -, hsa, hsb, -⟩ := isConicFieldOf_iff.mp h
   have hsa' : sa ^ 2 = algebraMap ℤ F a := by simpa using hsa
   have hsb' : sb ^ 2 = algebraMap ℤ F b := by simpa using hsb
-  have h4 := TauCeti.Int.not_four_dvd_of_squarefree ha
   obtain ⟨Q, _, -, _⟩ := NumberField.exists_prime_ne_zero_liesOver (K := F) 2 Nat.prime_two
   have : Q.LiesOver (span {(2 : ℤ)}) := by simpa
-  rw [isUnramifiedOverQuadAt_two_squarefreePart_mul_iff h4 (by omega)]
+  rw [isUnramifiedOverQuadAt_two_squarefreePart_mul_iff (by omega) (by omega)]
   intro hun
   -- An inertia element negating `√a` and a decomposition element negating only `√b` would commute.
   obtain ⟨σ, hσ, hσa⟩ :=
-    Multiquadratic.exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hsa' (by omega) Q
+    Multiquadratic.exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hsa' ha Q
   obtain ⟨φ, hφ, hφa, hφb⟩ :=
     Multiquadratic.exists_mem_stabilizer_apply_eq_self_and_apply_eq_neg hsa' hsb' (by omega) hb Q
-  exact h.not_commute (by exact_mod_cast ha.ne_zero) (by exact_mod_cast (by omega : b ≠ 0))
-    hsa hsb hσa hφa hφb (hun.commute_of_mem_inertia Q hσ hφ)
+  exact h.not_commute (by exact_mod_cast (by omega : a ≠ 0))
+    (by exact_mod_cast (by omega : b ≠ 0)) hsa hsb hσa hφa hφb
+    (hun.commute_of_mem_inertia Q hσ hφ)
 
 end IsConicFieldOf
 

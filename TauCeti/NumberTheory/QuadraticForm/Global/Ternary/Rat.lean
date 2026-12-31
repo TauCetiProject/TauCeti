@@ -19,13 +19,11 @@ point over `ℚ_p` for every prime `p`. No condition at the real place is needed
 formula for the Hilbert symbol over `ℚ`, the real symbol is determined by the `p`-adic ones. In
 terms of the sign `TauCeti.conicSymbol` the statement includes the degenerate conics with `a = 0` or
 `b = 0`, which reduce to the fact that a rational number is a square exactly when it is a square in
-every `ℚ_p`.
+every `ℚ_p` (`Rat.isSquare_iff_forall_isSquare_padic`).
 
 ## Main results
 
-* `Rat.isSquare_iff_forall_isSquare_padic`: a rational number is a square exactly when it is a
-  square in `ℚ_p` for every prime `p`.
-* `TauCeti.conicSymbol_rat_eq_one_iff_forall_padic`: a rational conic `a X² + b Y² = 1` has a
+* `Rat.conicSymbol_eq_one_iff_forall_padic`: a rational conic `a X² + b Y² = 1` has a
   rational point exactly when it has a point over `ℚ_p` for every prime `p`.
 
 ## References
@@ -36,44 +34,13 @@ every `ℚ_p`.
 
 public section
 
-open IsDedekindDomain NumberField
+open IsDedekindDomain NumberField TauCeti
 
-/-- **Rational squares are the everywhere `p`-adic squares.** A rational number is a square exactly
-when it is a square in `ℚ_p` for every prime `p`. -/
-theorem Rat.isSquare_iff_forall_isSquare_padic (q : ℚ) :
-    IsSquare q ↔ ∀ (p : ℕ) [Fact p.Prime], IsSquare (q : ℚ_[p]) := by
-  refine ⟨fun h p _ ↦ by simpa using h.map (algebraMap ℚ ℚ_[p]), fun h ↦ ?_⟩
-  rw [TauCeti.isSquare_iff_forall_isSquare_algebraMap_adicCompletion]
-  intro v
-  obtain ⟨ℓ, rfl⟩ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm.surjective v
-  -- `Padic.adicCompletionEquiv` is stated for the `ℚ`-algebra structure of the completion, not for
-  -- the one every field of characteristic zero carries, which instance search finds first.
-  let _ : Algebra ℚ (((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ℓ).adicCompletion ℚ) :=
-    HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ _
-  simpa [eq_ratCast] using
-    (h ℓ).map (Padic.adicCompletionEquiv (𝓞 ℚ) ℓ).toAlgEquiv.toRingEquiv
-
-namespace TauCeti
-
-/-- The conic `b Y² = 1` over a field, with first coefficient zero, has a point exactly when `b` is
-a nonzero square. -/
-private theorem conicSymbol_zero_left_eq_one_iff {F : Type*} [Field F] {b : F} :
-    conicSymbol F 0 b = 1 ↔ b ≠ 0 ∧ IsSquare b := by
-  rw [conicSymbol_eq_one_iff]
-  constructor
-  · rintro ⟨x, y, h⟩
-    rw [zero_mul, zero_add] at h
-    have hy : y ≠ 0 := by rintro rfl; simp at h
-    refine ⟨left_ne_zero_of_mul_eq_one h, y⁻¹, ?_⟩
-    field_simp
-    exact h
-  · rintro ⟨hb, y, rfl⟩
-    have hy : y ≠ 0 := left_ne_zero_of_mul hb
-    exact ⟨0, y⁻¹, by field_simp; ring⟩
+namespace Rat
 
 /-- **The Hasse principle for rational conics.** The conic `a X² + b Y² = 1` with rational
 coefficients has a rational point exactly when it has a point over `ℚ_p` for every prime `p`. -/
-theorem conicSymbol_rat_eq_one_iff_forall_padic (a b : ℚ) :
+theorem conicSymbol_eq_one_iff_forall_padic (a b : ℚ) :
     conicSymbol ℚ a b = 1 ↔ ∀ (p : ℕ) [Fact p.Prime], conicSymbol ℚ_[p] (a : ℚ_[p]) b = 1 := by
   refine ⟨fun h p _ ↦ by simpa using conicSymbol_map_eq_one (algebraMap ℚ ℚ_[p]) h, fun h ↦ ?_⟩
   have h2 : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
@@ -107,4 +74,4 @@ theorem conicSymbol_rat_eq_one_iff_forall_padic (a b : ℚ) :
       simp [eq_ratCast]
     rw [hw, hw, hreal]
 
-end TauCeti
+end Rat

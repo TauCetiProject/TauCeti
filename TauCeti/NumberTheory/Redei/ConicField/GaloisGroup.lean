@@ -184,11 +184,14 @@ theorem not_commute [NeZero (2 : K)] (h : IsConicFieldOf a b x y z F) (ha : a �
   have hmul : r * r' ≠ 0 := hrr' ▸ mul_ne_zero ((_root_.map_ne_zero _).mpr hz) (hne hb hsb)
   -- `φ` negates `r r' = z √b`, and it sends `r` to `± r`, while `σ` sends `r` to `± r'`.
   have hφrr : φ r * φ r' = -(r * r') := by
-    rw [← map_mul, hrr', map_mul, φ.commutes, hφb, mul_neg]
+    rw [← map_mul, hrr']
+    simp [hφb]
   have hφr : φ r = r ∨ φ r = -r := sq_eq_sq_iff_eq_or_eq_neg.mp (by
-    rw [← map_pow, hr, map_add, map_mul, φ.commutes, φ.commutes, hφa])
+    rw [← map_pow, hr]
+    simp [hφa])
   have hσr : σ r = r' ∨ σ r = -r' := sq_eq_sq_iff_eq_or_eq_neg.mp (by
-    rw [← map_pow, hr, hr', map_add, map_mul, σ.commutes, σ.commutes, hσ, mul_neg, sub_eq_add_neg])
+    rw [← map_pow, hr, hr']
+    simp [hσ, sub_eq_add_neg])
   intro hcomm
   have hfix : σ (φ r) = φ (σ r) := DFunLike.congr_fun hcomm.eq r
   refine hmul (hself ?_)
