@@ -35,7 +35,7 @@ over a base ring `k`.
   followed by `U.fromSpec`.
 * `AlgebraicGeometry.Scheme.Hom.mem_range_affineChart_iff`, `opensRange_affineChart`: its image is
   the preimage of `U`.
-* `AlgebraicGeometry.IsClosedImmersion.exists_isPullback_specMap`: the base change of a closed
+* `AlgebraicGeometry.Scheme.Hom.exists_isPullback_specMap`: the base change of a closed
   immersion along a morphism `Spec A ⟶ Z` over `Spec k` is the spectrum of a surjective map of
   `k`-algebras.
 -/
@@ -92,10 +92,6 @@ theorem mem_range_affineChart_iff {x : X} : x ∈ Set.range (j.affineChart U) �
   rw [← Scheme.Hom.coe_opensRange, SetLike.mem_coe, opensRange_affineChart,
     Scheme.Hom.mem_preimage]
 
-end AlgebraicGeometry.Scheme.Hom
-
-namespace AlgebraicGeometry.IsClosedImmersion
-
 /-- **Base change of a closed immersion to an affine scheme.** The base change of a closed immersion
 `g : X ⟶ Y` of schemes over `Spec k` along a morphism `i : Spec A ⟶ Y` over `Spec k`, for a
 `k`-algebra `A`, is the spectrum of a surjective map `φ : A → B` of `k`-algebras. -/
@@ -127,4 +123,4 @@ theorem exists_isPullback_specMap {k : Type u} [CommRing k] {X Y : Scheme.{u}} (
         Iso.inv_hom_id_assoc]) (by simp) (by simp)
   exact ⟨B, j, φ, hj, Ideal.Quotient.mk_surjective, hpb⟩
 
-end AlgebraicGeometry.IsClosedImmersion
+end AlgebraicGeometry.Scheme.Hom

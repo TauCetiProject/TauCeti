@@ -37,10 +37,10 @@ by its reduction and its image in `Y`. If `K` has characteristic zero, as for `�
 the normal form of analytic maps with injective derivative
 (`ContMDiffOn.isImmersionAt_of_injective_mfderiv_of_omega`) shows that `g` is an immersion of
 analytic manifolds. If `g` is moreover an immersion of schemes it is an analytic embedding, whose
-image is an analytic submanifold; for a closed immersion the image is closed
+image is an analytic submanifold if `X(K)` is nonempty; for a closed immersion the image is closed
 (`TauCeti.SchemePointTopology.isClosedEmbedding_of_isClosedImmersion`). In particular a closed
-immersion of smooth complex schemes embeds the complex manifold `X(ℂ)` in `Y(ℂ)` as a closed complex
-submanifold.
+immersion of smooth complex schemes embeds the complex manifold `X(ℂ)`, if it is nonempty, in `Y(ℂ)`
+as a closed complex submanifold.
 
 ## Main results
 
@@ -48,14 +48,14 @@ submanifold.
   order in terms of the derivative.
 * `TauCeti.SchemePointTopology.isAnalyticImmersionAt_iff_injective_mfderiv`: an analytic family is
   an analytic immersion at `w` exactly when its derivative at `w` is injective.
-* `TauCeti.SchemePointTopology.injective_mfderiv_map`: a formally unramified morphism of smooth
-  schemes has injective derivative on points.
-* `TauCeti.SchemePointTopology.isImmersion_map_of_formallyUnramified`: in characteristic zero it
-  induces an analytic immersion on points.
-* `TauCeti.SchemePointTopology.isSmoothEmbedding_map_of_isImmersion`,
-  `TauCeti.SchemePointTopology.isMAnalyticSubmanifold_range_map`: in characteristic zero an
-  immersion of smooth schemes is an analytic embedding on points, and its image is an analytic
-  submanifold.
+* `AlgebraicGeometry.Scheme.Hom.injective_mfderiv_pointsMap`: a formally unramified morphism of
+  smooth schemes has injective derivative on points.
+* `AlgebraicGeometry.Scheme.Hom.isImmersion_pointsMap`: in characteristic zero it induces an
+  analytic immersion on points.
+* `AlgebraicGeometry.Scheme.Hom.isSmoothEmbedding_pointsMap`: in characteristic zero an immersion of
+  smooth schemes is an analytic embedding on points.
+* `AlgebraicGeometry.Scheme.Hom.isMAnalyticSubmanifold_range_pointsMap`: its image, if nonempty, is
+  an analytic submanifold.
 
 ## References
 
@@ -123,14 +123,14 @@ theorem isAnalyticImmersionAt_iff_injective_mfderiv (hφ : IsAnalyticFamilyAt φ
 
 section Morphism
 
-variable {Y : Scheme.{u}} {fX : X ⟶ Spec (.of K)} {fY : Y ⟶ Spec (.of K)} {m n : ℕ}
-  [SmoothOfRelativeDimension m fX] [SmoothOfRelativeDimension n fY]
+variable {Y : Scheme.{u}} (g : X ⟶ Y) {fX : X ⟶ Spec (.of K)} {fY : Y ⟶ Spec (.of K)}
+  (hg : g ≫ fY = fX) {m n : ℕ} [SmoothOfRelativeDimension m fX] [SmoothOfRelativeDimension n fY]
 
 /-- **Formally unramified morphisms have injective differential on points.** Let `g : X ⟶ Y` be a
 formally unramified morphism, for instance an immersion, between smooth schemes over a complete
 nontrivially normed field `K`. Then the derivative of `g : X(K) → Y(K)` is injective at every
 point. -/
-theorem injective_mfderiv_map (g : X ⟶ Y) (hg : g ≫ fY = fX) [FormallyUnramified g]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.injective_mfderiv_pointsMap [FormallyUnramified g]
     (x : Points (R := K) fX) :
     Function.Injective (mfderiv 𝓘(K, Fin m → K) 𝓘(K, Fin n → K) (map g hg) x) := by
   -- the inverse of the chart at `x` is an analytic family of points, and an immersion
@@ -149,34 +149,33 @@ end Morphism
 
 section CharZero
 
-variable [CharZero K] {Y : Scheme.{u}} {fX : X ⟶ Spec (.of K)} {fY : Y ⟶ Spec (.of K)} {m n : ℕ}
-  [SmoothOfRelativeDimension m fX] [SmoothOfRelativeDimension n fY]
+variable [CharZero K] {Y : Scheme.{u}} (g : X ⟶ Y) {fX : X ⟶ Spec (.of K)} {fY : Y ⟶ Spec (.of K)}
+  (hg : g ≫ fY = fX) {m n : ℕ} [SmoothOfRelativeDimension m fX] [SmoothOfRelativeDimension n fY]
 
 /-- **Formally unramified morphisms are immersions on points.** Over a complete nontrivially
 normed field of characteristic zero, a formally unramified morphism of smooth schemes induces an
 analytic immersion of the manifolds of points. -/
-theorem isImmersion_map_of_formallyUnramified (g : X ⟶ Y) (hg : g ≫ fY = fX)
-    [FormallyUnramified g] :
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isImmersion_pointsMap [FormallyUnramified g] :
     Manifold.IsImmersion 𝓘(K, Fin m → K) 𝓘(K, Fin n → K) ω (map (R := K) g hg) :=
   isImmersion_iff_forall_isImmersionAt.2 fun x ↦
     (contMDiff_map g hg).contMDiffOn.isImmersionAt_of_injective_mfderiv_of_omega isOpen_univ
-      (Set.mem_univ x) (injective_mfderiv_map g hg x)
+      (Set.mem_univ x) (g.injective_mfderiv_pointsMap hg x)
 
 /-- **Immersions of smooth schemes are analytic embeddings on points**, over a complete
 nontrivially normed field of characteristic zero. For a closed immersion the image is moreover
 closed, by `TauCeti.SchemePointTopology.isClosedEmbedding_of_isClosedImmersion`. -/
-theorem isSmoothEmbedding_map_of_isImmersion (g : X ⟶ Y) (hg : g ≫ fY = fX) [IsImmersion g] :
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isSmoothEmbedding_pointsMap [IsImmersion g] :
     Manifold.IsSmoothEmbedding 𝓘(K, Fin m → K) 𝓘(K, Fin n → K) ω (map (R := K) g hg) :=
-  ⟨isImmersion_map_of_formallyUnramified g hg, isEmbedding_of_isImmersion g hg⟩
+  ⟨g.isImmersion_pointsMap hg, g.isEmbedding_pointsMap hg⟩
 
 /-- **The points of a smooth subscheme are a submanifold.** Over a complete nontrivially
 normed field `K` of characteristic zero, let `g : X ⟶ Y` be an immersion of schemes smooth of
 relative dimensions `m` and `n`, with `X(K)` nonempty. Then the image of `X(K)` is an
 `m`-dimensional analytic submanifold of `Y(K)`, a complex submanifold if `K = ℂ`. -/
-theorem isMAnalyticSubmanifold_range_map (g : X ⟶ Y) (hg : g ≫ fY = fX) [IsImmersion g]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isMAnalyticSubmanifold_range_pointsMap [IsImmersion g]
     [Nonempty (Points (R := K) fX)] :
     IsMAnalyticSubmanifold 𝓘(K, Fin n → K) (.refl K _) m (Set.range (map (R := K) g hg)) :=
-  (isSmoothEmbedding_map_of_isImmersion g hg).isMAnalyticSubmanifold_range (.refl K _) _
+  (g.isSmoothEmbedding_pointsMap hg).isMAnalyticSubmanifold_range (.refl K _) _
 
 end CharZero
 

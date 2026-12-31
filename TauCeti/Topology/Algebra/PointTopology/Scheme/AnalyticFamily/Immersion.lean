@@ -23,10 +23,11 @@ it is analytic at `w` and constant to first order at `w` only in the direction `
 
 The directions in which a family is constant to first order form a subspace, and constancy to
 first order obeys the chain rule of jets, for morphisms of schemes and, for families analytic at
-the image of the parameter, for maps of parameter spaces differentiable at the parameter. A
-formally unramified morphism, such as a closed immersion, neither creates nor destroys directions
-of constancy to first order: two `𝕜[ε]`-points with the same reduction and the same image under it
-are equal.
+the image of the parameter, for maps of parameter spaces differentiable at the parameter. For a
+family with a jet in a direction, in particular for a family analytic at the parameter, a formally
+unramified morphism, such as a closed immersion, neither creates nor destroys constancy to first
+order in that direction: two `𝕜[ε]`-points with the same reduction and the same image under it are
+equal.
 
 ## Main definitions
 
@@ -59,6 +60,8 @@ are equal.
   `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.comp`: a family analytic at `w` whose image
   under a morphism is an immersion at `w` is an immersion at `w`, and immersions compose with maps
   of parameter spaces analytic at the parameter with injective derivative there.
+* `TauCeti.SchemePointTopology.IsJet.isFirstOrderConstAt_map_iff`: constancy to first order in a
+  direction in which the family has a jet is unchanged by formally unramified morphisms.
 * `TauCeti.SchemePointTopology.isFirstOrderConstAt_map_iff`,
   `TauCeti.SchemePointTopology.isAnalyticImmersionAt_map_iff`: for an analytic family, constancy to
   first order and being an analytic immersion are unchanged by formally unramified morphisms.
@@ -270,14 +273,16 @@ end IsAnalyticImmersionAt
 /-! ### Formally unramified morphisms -/
 
 /-- **Formally unramified morphisms reflect constancy to first order.** Let `φ` be a family of
-points analytic at `w` and `g` a formally unramified morphism, for instance an immersion. The image
-of `φ` under `g` is constant to first order at `w` in the direction `v` exactly when `φ` is. -/
-theorem isFirstOrderConstAt_map_iff {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)}
-    (hφ : IsAnalyticFamilyAt φ w) (g : X ⟶ Y) (hg : g ≫ fY = f) [FormallyUnramified g] :
-    IsFirstOrderConstAt (fun z ↦ map g hg (φ z)) w v ↔ IsFirstOrderConstAt φ w v := by
+points with a jet at `w` in the direction `v`, and `g` a formally unramified morphism, for instance
+an immersion. The image of `φ` under `g` is constant to first order at `w` in the direction `v`
+exactly when `φ` is. -/
+theorem IsJet.isFirstOrderConstAt_map_iff {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)}
+    {x : Points (R := 𝕜[ε]) f} (hx : IsJet φ w v x) (g : X ⟶ Y) (hg : g ≫ fY = f)
+    [FormallyUnramified g] :
+    IsFirstOrderConstAt (fun z ↦ SchemePointTopology.map g hg (φ z)) w v ↔
+      IsFirstOrderConstAt φ w v := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map g hg⟩
   -- the jet of `φ` and the constant point `φ w` agree modulo `ε`, and have the same image in `Y`
-  obtain ⟨x, hx⟩ := hφ.exists_isJet v
   have hgx := (hx.map g hg).unique (isFirstOrderConstAt_iff_isJet.1 h)
   rw [← map_mapAlgHom] at hgx
   have hred : mapAlgHom (fstHom k 𝕜 𝕜) x =
@@ -293,6 +298,14 @@ theorem isFirstOrderConstAt_map_iff {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)}
       (by simpa only [mapAlgHom_val] using congrArg Subtype.val hred)
       (by simpa only [map_val] using congrArg Subtype.val hgx)
   exact isFirstOrderConstAt_iff_isJet.2 (hxw ▸ hx)
+
+/-- For a family of points analytic at `w`, constancy to first order at `w` in any direction is
+preserved and reflected by formally unramified morphisms. -/
+theorem isFirstOrderConstAt_map_iff {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)}
+    (hφ : IsAnalyticFamilyAt φ w) (g : X ⟶ Y) (hg : g ≫ fY = f) [FormallyUnramified g] :
+    IsFirstOrderConstAt (fun z ↦ map g hg (φ z)) w v ↔ IsFirstOrderConstAt φ w v :=
+  let ⟨_, hx⟩ := hφ.exists_isJet v
+  hx.isFirstOrderConstAt_map_iff g hg
 
 /-- **Formally unramified morphisms preserve and reflect analytic immersions.** The image of a
 family of points analytic at `w` under a formally unramified morphism, for instance an immersion of

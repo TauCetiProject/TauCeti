@@ -30,7 +30,7 @@ For projective space `Proj (Sym (ι → 𝕜))` itself the criterion is stated w
 * `TauCeti.SchemePointTopology.isAnalyticFamilyAt_of_isHomogeneousCoordinates`: a family of
   points with analytic homogeneous coordinates for an embedding into projective space is
   analytic.
-* `TauCeti.SchemePointTopology.isAnalyticFamilyAt_of_eventually_eq_projPoint`: a family of points
+* `AnalyticAt.isAnalyticFamilyAt_of_eventually_eq_projPoint`: a family of points
   `projPoint (v z)` of projective space with `v` analytic is analytic.
 
 ## References
@@ -100,12 +100,13 @@ section ProjPoint
 
 open HomogeneousLocalization TauCeti.SymmetricAlgebra
 
-variable {K : Type u} [NontriviallyNormedField K] {ι : Type u} [Fintype ι]
-  {P : Type*} [NormedAddCommGroup P] [NormedSpace K P] {w : P} {v : P → ι → K}
+variable {K : Type u} [NontriviallyNormedField K]
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace K P] {w : P}
 
 /-- A polynomial evaluated at coordinates depending analytically on a parameter is analytic in the
 parameter. -/
-theorem analyticAt_projEval (hv : AnalyticAt K v w) (s : _root_.SymmetricAlgebra K (ι → K)) :
+theorem _root_.AnalyticAt.projEval {ι : Type*} [Fintype ι] {v : P → ι → K}
+    (hv : AnalyticAt K v w) (s : _root_.SymmetricAlgebra K (ι → K)) :
     AnalyticAt K (fun z ↦ projEval (v z) s) w := by
   induction s using _root_.SymmetricAlgebra.induction with
   | algebraMap r => simpa only [AlgHom.commutes] using analyticAt_const
@@ -117,8 +118,9 @@ theorem analyticAt_projEval (hv : AnalyticAt K v w) (s : _root_.SymmetricAlgebra
 
 /-- **Points with analytic homogeneous coordinates.** A family of points of projective space which,
 near `w`, has homogeneous coordinates `v z` depending analytically on `z` is analytic at `w`. -/
-theorem isAnalyticFamilyAt_of_eventually_eq_projPoint
-    {φ : P → Points (R := K) (projToSpec K (ι → K))} (hv : AnalyticAt K v w)
+theorem _root_.AnalyticAt.isAnalyticFamilyAt_of_eventually_eq_projPoint
+    {ι : Type u} [Fintype ι] {v : P → ι → K} {φ : P → Points (R := K) (projToSpec K (ι → K))}
+    (hv : AnalyticAt K v w)
     (hφ : ∀ᶠ z in 𝓝 w, ∃ hz : v z ≠ 0, φ z = projPoint (v z) hz) : IsAnalyticFamilyAt φ w := by
   classical
   obtain ⟨k, hk : v w k ≠ 0⟩ := Function.ne_iff.mp hφ.self_of_nhds.1
@@ -134,7 +136,7 @@ theorem isAnalyticFamilyAt_of_eventually_eq_projPoint
       (fun z ↦ Spec.homEquivAlgHom.symm (a z)) w := by
     refine isAnalyticFamilyAt_homEquivAlgHom_symm_iff.2 fun t ↦ ?_
     obtain ⟨n, b, hb, rfl⟩ := Away.mk_surjective _ (projCoord_mem k) t
-    refine ((analyticAt_projEval hv b).div (hvk.pow n) (pow_ne_zero n hk)).congr ?_
+    refine ((hv.projEval b).div (hvk.pow n) (pow_ne_zero n hk)).congr ?_
     filter_upwards [hvk.continuousAt.eventually_ne hk] with z hz
     rw [Pi.div_apply, Pi.pow_apply, haz z hz, div_eq_mul_inv, ← Ring.inverse_eq_inv]
     exact (projChartEval_awayMk (v z) (IsUnit.mk0 _ hz) hb).symm

@@ -20,10 +20,11 @@ hypothesis on the schemes is needed. Without the T1 assumption the map on points
 still an embedding, and so is that of an immersion, which is a closed immersion into
 an open subscheme.
 
-The result lets closed subschemes carry their subspace point topology, just as open
+The results let closed subschemes carry their subspace point topology, just as open
 subschemes do. On each affine target chart, the inverse image is the spectrum of a
-quotient algebra. Its points are the closed locus on which the defining ideal
-vanishes. These affine descriptions glue using the open-chart topology.
+quotient algebra. Its points are the locus on which the defining ideal vanishes, which
+is closed if the coefficient ring is T1. These affine descriptions glue using the
+open-chart topology.
 
 ## References
 
@@ -101,7 +102,7 @@ theorem isClosedMap_of_isClosedImmersion (g : X ⟶ Y) (hg : g ≫ fY = fX)
   intro A i hi _
   suffices IsClosed (chartPoint fY A i hi ⁻¹' (map g hg '' s)) by
     simpa only [Set.preimage_compl] using this.isOpen_compl
-  obtain ⟨B, j, φ, hj, hφ, hpb⟩ := IsClosedImmersion.exists_isPullback_specMap g hi
+  obtain ⟨B, j, φ, hj, hφ, hpb⟩ := g.exists_isPullback_specMap hi
   rw [hg] at hj
   have : IsOpenImmersion j := MorphismProperty.of_isPullback hpb.flip inferInstance
   rw [preimage_chartPoint_image_map g hg A B i j hi hj φ hpb]
@@ -112,32 +113,37 @@ end T1
 
 variable [ContinuousMul R] [IsLocalRing R] [IsOpenUnits R]
 
-/-- A closed immersion over the base induces an embedding on points over a local coefficient ring
-with continuous multiplication, open units and continuous inversion on its units. If the ring is T1
-the embedding is closed, by `isClosedEmbedding_of_isClosedImmersion`. -/
-theorem isEmbedding_of_isClosedImmersion (g : X ⟶ Y) (hg : g ≫ fY = fX) [IsClosedImmersion g] :
-    IsEmbedding (map (R := R) g hg) := by
-  refine ⟨isInducing_iff_nhds.2 fun x ↦ le_antisymm
-    (continuous_map g hg).continuousAt.tendsto.le_comap fun s hs ↦ ?_, map_injective g hg⟩
-  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.1 hs
+/-- The case of a closed immersion of `AlgebraicGeometry.Scheme.Hom.isEmbedding_pointsMap`: on an
+affine chart of the target it is precomposition with a surjective algebra homomorphism. -/
+private theorem isEmbedding_of_isClosedImmersion (g : X ⟶ Y) (hg : g ≫ fY = fX)
+    [IsClosedImmersion g] : IsEmbedding (map (R := R) g hg) := by
   -- in a chart `Spec A` of `Y` at the image of `x`, `X` is given by a quotient `φ : A → B`
-  obtain ⟨A, i, hi, _, a, ha⟩ := exists_mem_range_chartPoint fY (map g hg x)
-  obtain ⟨B, j, φ, hj, hφ, hpb⟩ := IsClosedImmersion.exists_isPullback_specMap g hi
-  rw [hg] at hj
-  have : IsOpenImmersion j := MorphismProperty.of_isPullback hpb.flip inferInstance
-  obtain ⟨u, hu, hut⟩ :=
-    (PointTopology.isEmbedding_comap_of_surjective φ hφ).isInducing.isOpen_iff.1
-      (ht.preimage (continuous_chartPoint (R := R) fX B j hj))
-  have key {y : Points (R := R) fX} {c : A →ₐ[k] R} (hc : chartPoint fY A i hi c = map g hg y) :
-      c ∈ u ↔ y ∈ t := by
-    have hc' : c ∈ chartPoint fY A i hi ⁻¹' (map g hg '' {y}) := ⟨y, rfl, hc.symm⟩
-    rw [preimage_chartPoint_image_map g hg A B i j hi hj φ hpb] at hc'
-    obtain ⟨b, rfl, rfl⟩ := hc'
-    exact Set.ext_iff.1 hut b
-  refine Filter.mem_comap.2 ⟨chartPoint fY A i hi '' u,
-    ((isOpenEmbedding_chartPoint fY A i hi).isOpenMap u hu).mem_nhds ⟨a, (key ha).2 hxt, ha⟩, ?_⟩
-  rintro y ⟨c, hc, hcy⟩
-  exact hts ((key hcy).1 hc)
+  have hchart (x : Points (R := R) fX) : ∃ (U : TopologicalSpace.Opens (Points (R := R) fY))
+      (B : CommAlgCat.{u} k) (c : (B →ₐ[k] R) → Points (R := R) fX),
+      map g hg x ∈ U ∧ Continuous c ∧ map g hg ⁻¹' U ⊆ Set.range c ∧
+        IsEmbedding (map g hg ∘ c) := by
+    obtain ⟨A, i, hi, _, hx⟩ := exists_mem_range_chartPoint fY (map g hg x)
+    obtain ⟨B, j, φ, hj, hφ, hpb⟩ := g.exists_isPullback_specMap hi
+    rw [hg] at hj
+    have : IsOpenImmersion j := MorphismProperty.of_isPullback hpb.flip inferInstance
+    refine ⟨⟨_, (isOpenEmbedding_chartPoint fY A i hi).isOpen_range⟩, B, chartPoint fX B j hj, hx,
+      continuous_chartPoint fX B j hj, ?_, ?_⟩
+    · rintro y ⟨a, ha⟩
+      have h : a ∈ chartPoint fY A i hi ⁻¹' (map g hg '' {y}) := ⟨y, rfl, ha.symm⟩
+      rw [preimage_chartPoint_image_map g hg A B i j hi hj φ hpb] at h
+      obtain ⟨b, hb, -⟩ := h
+      exact ⟨b, hb⟩
+    · have hcomp : map (R := R) g hg ∘ chartPoint fX B j hj =
+          chartPoint fY A i hi ∘ fun b : B →ₐ[k] R ↦ b.comp φ := by
+        funext b
+        simp only [Function.comp_apply, map_chartPoint, hpb.w]
+        exact chartPoint_spec_map_comp _ _ hi φ _ b
+      rw [hcomp]
+      exact (isOpenEmbedding_chartPoint fY A i hi).isEmbedding.comp
+        (PointTopology.isEmbedding_comap_of_surjective φ hφ)
+  choose U B c hU hc hUc he using hchart
+  exact isEmbedding_of_iSup_eq_top_of_preimage_subset_range _ (continuous_map g hg) U
+    (Set.range_subset_iff.2 fun x ↦ TopologicalSpace.Opens.mem_iSup.2 ⟨x, hU x⟩) _ c hc hUc he
 
 /-- A closed immersion over the base induces a closed embedding on points over a local
 T1 coefficient ring with continuous multiplication, open units and continuous inversion
@@ -149,8 +155,10 @@ theorem isClosedEmbedding_of_isClosedImmersion [T1Space R] (g : X ⟶ Y) (hg : g
 
 /-- An immersion over the base, that is a closed immersion into an open subscheme, induces an
 embedding on points over a local coefficient ring with continuous multiplication, open units and
-continuous inversion on its units. -/
-theorem isEmbedding_of_isImmersion (g : X ⟶ Y) (hg : g ≫ fY = fX) [IsImmersion g] :
+continuous inversion on its units. For a closed immersion and a T1 ring it is a closed embedding,
+by `TauCeti.SchemePointTopology.isClosedEmbedding_of_isClosedImmersion`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isEmbedding_pointsMap {X Y : Scheme.{u}} (g : X ⟶ Y)
+    {fX : X ⟶ Spec (.of k)} {fY : Y ⟶ Spec (.of k)} (hg : g ≫ fY = fX) [IsImmersion g] :
     IsEmbedding (map (R := R) g hg) := by
   have hc : g.liftCoborder ≫ g.coborderRange.ι ≫ fY = fX := by rw [g.liftCoborder_ι_assoc, hg]
   convert (isOpenEmbedding_of_isOpenImmersion (R := R) g.coborderRange.ι
