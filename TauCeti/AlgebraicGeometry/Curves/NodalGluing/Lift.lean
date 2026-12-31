@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.Iso
 public import TauCeti.Topology.Connected.Basic
 public import Mathlib.Topology.ExtendFrom
+import TauCeti.Topology.LiftExtension
 
 /-!
 # Lifting homeomorphisms of glued nodal curves to the normalizations
@@ -124,92 +125,43 @@ private theorem continuousOn_liftAux (h : GluedCurve d ≃ₜ GluedCurve d')
 private def liftMap (h : GluedCurve d ≃ₜ GluedCurve d') : (Σ i, X i) → Σ i, X' i :=
   extendFrom (flagPointSet d)ᶜ (liftAux h)
 
-private theorem liftMap_eq_liftAux (h : GluedCurve d ≃ₜ GluedCurve d')
-    (hN : ∀ z, h z ∈ nodeSet d' ↔ z ∈ nodeSet d) {x : Σ i, X i} (hx : x ∉ flagPointSet d) :
-    liftMap h x = liftAux h x :=
-  extendFrom_extends (continuousOn_liftAux h hN) x hx
-
 variable [∀ i, T2Space (X i)] [Finite Flag]
 
-/-! ### The branch at a flag point -/
+/-! ### The lift at the flag points -/
 
-/-- **Choice of branch.**  Near a flag point `p` with connected punctured neighbourhoods, the lift
-away from the flag points tends to a single point over the image under `h` of the node of `p`. -/
-private theorem exists_tendsto_liftAux (h : GluedCurve d ≃ₜ GluedCurve d')
+/-- **Choice of branch.**  If the flag points have connected punctured neighbourhoods, the lift
+away from the flag points extends continuously over them and still covers `h`: near a flag point
+it tends to a single point over the image of its node
+(`TauCeti.continuous_extendFrom_and_comp_extendFrom_eq`). -/
+private theorem continuous_liftMap_and_mk_comp_liftMap (h : GluedCurve d ≃ₜ GluedCurve d')
     (hN : ∀ z, h z ∈ nodeSet d' ↔ z ∈ nodeSet d)
-    (hX : ∀ x ∈ flagPointSet d, ∀ U ∈ 𝓝 x, ∃ V ∈ 𝓝 x, V ⊆ U ∧ IsConnected (V \ {x}))
-    {p : Σ i, X i} (hp : p ∈ flagPointSet d) :
-    ∃ q, Quotient.mk (gluedRelSetoid d') q = h (Quotient.mk (gluedRelSetoid d) p) ∧
-      Tendsto (liftAux h) (𝓝[(flagPointSet d)ᶜ] p) (𝓝 q) := by
-  let S := Quotient.mk (gluedRelSetoid d') ⁻¹' {h (Quotient.mk (gluedRelSetoid d) p)}
-  have : (𝓝[(flagPointSet d)ᶜ] p).NeBot :=
-    mem_closure_iff_nhdsWithin_neBot.mp ((dense_compl_flagPointSet hX) p)
-  -- The fibre over the node is a finite set of flag points.
-  have hS : S.Finite := (flagPointSet_finite d').subset fun y hy ↦
-    (mem_flagPointSet_iff_of_mk_eq hN hy).mpr hp
-  -- The lift tends to that fibre, because the quotient map is closed.
-  have hfS : Tendsto (liftAux h) (𝓝[(flagPointSet d)ᶜ] p) (𝓝ˢ S) := by
-    refine (Tendsto.mono_left ?_ nhdsWithin_le_nhds).mono_right
-      (Setoid.isClosedMap_quotient_mk (gluedRelSetoid d') (flagPointSet_finite d')
-        (mem_flagPointSet_of_gluedRelSetoid_of_ne d')).comap_nhds_le
-    rw [tendsto_comap_iff]
-    have : Quotient.mk (gluedRelSetoid d') ∘ liftAux h =
-        fun x ↦ h (Quotient.mk (gluedRelSetoid d) x) := funext fun x ↦ mk_liftAux h x
-    rw [this]
-    exact (h.continuous.comp continuous_quotient_mk').tendsto p
-  -- Arbitrarily small punctured neighbourhoods of `p` have connected images.
-  have hconn : ∀ s ∈ 𝓝[(flagPointSet d)ᶜ] p, ∃ t ∈ 𝓝[(flagPointSet d)ᶜ] p,
-      t ⊆ s ∧ IsPreconnected (liftAux h '' t) := by
-    intro s hs
-    obtain ⟨U, hU, hUs⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp hs
-    obtain ⟨V, hV, hVU, hVF, hVc⟩ :=
-      exists_mem_nhds_isConnected_sdiff_singleton_subset_compl_flagPointSet (d := d) (hX p hp) hU
-    have hVp : V ∩ (flagPointSet d)ᶜ ⊆ V \ {p} := fun y hy ↦
-      ⟨hy.1, fun hyp ↦ hy.2 (by rw [mem_singleton_iff.mp hyp]; exact hp)⟩
-    refine ⟨V \ {p}, mem_of_superset (inter_mem_nhdsWithin _ hV) ?_, ?_,
-      hVc.isPreconnected.image _ ((continuousOn_liftAux h hN).mono hVF)⟩
-    · exact fun y hy ↦ hVp ⟨hy.2, hy.1⟩
-    · exact fun y hy ↦ hUs ⟨hVU hy.1, hVF hy⟩
-  obtain ⟨q, hq, hfq⟩ := hfS.exists_mem_tendsto_nhds hS hconn
-  exact ⟨q, mem_singleton_iff.mp (mem_preimage.mp hq), hfq⟩
+    (hX : ∀ x ∈ flagPointSet d, ∀ U ∈ 𝓝 x, ∃ V ∈ 𝓝 x, V ⊆ U ∧ IsConnected (V \ {x})) :
+    Continuous (liftMap h) ∧ Quotient.mk (gluedRelSetoid d') ∘ liftMap h =
+      fun x ↦ h (Quotient.mk (gluedRelSetoid d) x) :=
+  continuous_extendFrom_and_comp_extendFrom_eq
+    (Setoid.isClosedMap_quotient_mk (gluedRelSetoid d') (flagPointSet_finite d')
+      (mem_flagPointSet_of_gluedRelSetoid_of_ne d'))
+    (h.continuous.comp continuous_quotient_mk') (flagPointSet_finite d).compl_mem_codiscrete
+    (fun x hx ↦ hX x (not_not.1 hx))
+    -- The fibre over a node is a finite set of flag points.
+    (fun _ hx ↦ (flagPointSet_finite d').subset fun _ hy ↦
+      (mem_flagPointSet_iff_of_mk_eq hN hy).mpr (not_not.1 hx))
+    (continuousOn_liftAux h hN) fun x _ ↦ mk_liftAux h x
 
 /-! ### The lift -/
-
-private theorem tendsto_liftAux_and_mk_liftMap (h : GluedCurve d ≃ₜ GluedCurve d')
-    (hN : ∀ z, h z ∈ nodeSet d' ↔ z ∈ nodeSet d)
-    (hX : ∀ x ∈ flagPointSet d, ∀ U ∈ 𝓝 x, ∃ V ∈ 𝓝 x, V ⊆ U ∧ IsConnected (V \ {x}))
-    (x : Σ i, X i) :
-    Tendsto (liftAux h) (𝓝[(flagPointSet d)ᶜ] x) (𝓝 (liftMap h x)) ∧
-      Quotient.mk (gluedRelSetoid d') (liftMap h x) = h (Quotient.mk (gluedRelSetoid d) x) := by
-  by_cases hx : x ∈ flagPointSet d
-  · obtain ⟨q, hq, hfq⟩ := exists_tendsto_liftAux h hN hX hx
-    have : liftMap h x = q := extendFrom_eq ((dense_compl_flagPointSet hX) x) hfq
-    rw [this]
-    exact ⟨hfq, hq⟩
-  · rw [liftMap_eq_liftAux h hN hx]
-    exact ⟨continuousOn_liftAux h hN x hx, mk_liftAux h x⟩
 
 private theorem mk_liftMap (h : GluedCurve d ≃ₜ GluedCurve d')
     (hN : ∀ z, h z ∈ nodeSet d' ↔ z ∈ nodeSet d)
     (hX : ∀ x ∈ flagPointSet d, ∀ U ∈ 𝓝 x, ∃ V ∈ 𝓝 x, V ⊆ U ∧ IsConnected (V \ {x}))
     (x : Σ i, X i) :
     Quotient.mk (gluedRelSetoid d') (liftMap h x) = h (Quotient.mk (gluedRelSetoid d) x) :=
-  (tendsto_liftAux_and_mk_liftMap h hN hX x).2
+  congrFun (continuous_liftMap_and_mk_comp_liftMap h hN hX).2 x
 
 private theorem continuous_liftMap (h : GluedCurve d ≃ₜ GluedCurve d')
     (hN : ∀ z, h z ∈ nodeSet d' ↔ z ∈ nodeSet d)
     (hX : ∀ x ∈ flagPointSet d, ∀ U ∈ 𝓝 x, ∃ V ∈ 𝓝 x, V ⊆ U ∧ IsConnected (V \ {x})) :
-    Continuous (liftMap h) := by
-  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
-  -- A neighbourhood of `x` consists of `x` and points which are not flag points.
-  have hF : {x} ∪ (flagPointSet d)ᶜ ∈ 𝓝 x := by
-    rw [← compl_sdiff]
-    exact (flagPointSet_finite d).sdiff.isClosed.isOpen_compl.mem_nhds (by simp)
-  have hfx : liftMap h =ᶠ[𝓝[(flagPointSet d)ᶜ] x] liftAux h :=
-    eventually_nhdsWithin_of_forall fun y hy ↦ liftMap_eq_liftAux h hN hy
-  rw [ContinuousAt, ← nhdsWithin_eq_nhds.mpr hF, nhdsWithin_union, nhdsWithin_singleton]
-  exact tendsto_sup.mpr ⟨tendsto_pure_nhds _ _,
-    (tendsto_liftAux_and_mk_liftMap h hN hX x).1.congr' hfx.symm⟩
+    Continuous (liftMap h) :=
+  (continuous_liftMap_and_mk_comp_liftMap h hN hX).1
 
 /-- **Lifting node-preserving homeomorphisms.**  A homeomorphism `h` of glued curves mapping
 nodes exactly to nodes lifts to a homeomorphism of the normalizations, provided the flag points

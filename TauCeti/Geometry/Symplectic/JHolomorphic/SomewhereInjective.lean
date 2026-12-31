@@ -13,10 +13,11 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 import TauCeti.Analysis.Complex.RiemannSurface.Ramification
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.Immersion.Family
-import TauCeti.Geometry.Manifold.LiftExtension
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
+import TauCeti.Topology.LiftExtension
 import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Separation.Hausdorff
 
@@ -91,7 +92,7 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   of `v`: through at least one by compactness and accumulation of coincidences, and through at most
   one because no two distinct points of `v` are related. This defines a holomorphic map `φ` with
   `v ∘ φ = w` off a closed discrete set. The fibres of `v` are finite, so `φ` extends continuously
-  (`TauCeti.exists_continuous_eqOn_comp_eq_of_mem_codiscrete`), hence holomorphically. No
+  (`TauCeti.continuous_extendFrom_and_comp_extendFrom_eq`), hence holomorphically. No
   factorization of `w` is assumed, only the containment of images.
 
 ## Main results
@@ -461,11 +462,14 @@ theorem IsSomewhereInjective.exists_mdifferentiable_comp_eq_of_range_subset [Com
     filter_upwards [hψg, (mem_codiscrete'.1 hA).1.mem_nhds hb] with y hy hyA
     exact huniq hyA (hφ y hyA) hy
   -- This map extends continuously, hence holomorphically, over the remaining points.
-  obtain ⟨ψ, hψc, hψφ, hψ⟩ := exists_continuous_eqOn_comp_eq_of_mem_codiscrete
-    (Complex.rank_real_complex ▸ Nat.one_lt_ofNat) hv.continuous hv.continuous.isClosedMap
-    (finite_preimage_singleton_of_isPseudoholomorphic hv₁ hJv hi.exists_apply_ne) hw.continuous hA
-    (fun b hb ↦ (hφh b hb).continuousAt.continuousWithinAt) fun b hb ↦ (hφ b hb).apply_eq.symm
-  refine ⟨ψ, mdifferentiable_of_continuous_of_mdifferentiableOn_compl (s := Aᶜ) hψc
+  have hφc : ContinuousOn φ A := fun b hb ↦ (hφh b hb).continuousAt.continuousWithinAt
+  obtain ⟨hψc, hψ⟩ := continuous_extendFrom_and_comp_extendFrom_eq hv.continuous.isClosedMap
+    hw.continuous hA (fun b _ _ hU ↦ exists_mem_nhds_subset_isConnected_sdiff_singleton
+      (Complex.rank_real_complex ▸ Nat.one_lt_ofNat) b hU)
+    (fun b _ ↦ finite_preimage_singleton_of_isPseudoholomorphic hv₁ hJv hi.exists_apply_ne _) hφc
+    fun b hb ↦ (hφ b hb).apply_eq.symm
+  have hψφ : EqOn (extendFrom A φ) φ A := extendFrom_extends hφc
+  refine ⟨_, mdifferentiable_of_continuous_of_mdifferentiableOn_compl (s := Aᶜ) hψc
     (by rwa [compl_compl]) (by
       rw [compl_compl]
       exact fun b hb ↦ (hφh b hb).mdifferentiableWithinAt.congr (fun x hx ↦ hψφ hx) (hψφ hb)), hψ⟩

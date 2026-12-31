@@ -162,6 +162,19 @@ theorem coveringMultiplicity_comp {S : Type*} [TopologicalSpace S] [T2Space S] [
   rw [← hψ, RiemannSurface.degree_comp, Diffeomorph.coe_toFiniteHolomorphicMap,
     Diffeomorph.degree_eq_one _ (by simp), one_mul]
 
+/-- Over an embedded curve with the same image, the covering degree of a closed pseudoholomorphic
+curve is its covering multiplicity. -/
+theorem EmbeddedPseudoholomorphicCurve.coveringDegree_eq_coveringMultiplicity {S : Type*}
+    [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S]
+    [PreconnectedSpace S] (C : EmbeddedPseudoholomorphicCurve J) {g : S → X}
+    (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g) (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g)
+    (h : range g = range C.toFun) : C.coveringDegree g = coveringMultiplicity J g := by
+  have : IsManifold 𝓘(ℂ) 1 S := .of_le (n := ∞) (by simp)
+  obtain ⟨φ, rfl⟩ := not_not.1 (mt C.coveringDegree_eq_zero_of_not
+    ((C.coveringDegree_ne_zero_iff hg hJg).2 h))
+  rw [coveringDegree_comp]
+  exact (coveringMultiplicity_comp C.toSimple φ).symm
+
 section ClosedCurve
 
 variable {S : Type} [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
@@ -218,14 +231,11 @@ theorem coveringMultiplicity_eq_one_iff {g : S → X} (hg : ContMDiff 𝓘(ℝ, 
       ((coveringMultiplicity_ne_zero_iff hg hJg).1 (h ▸ one_ne_zero))
     have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
     rw [coveringMultiplicity_comp] at h
-    obtain ⟨y, hy⟩ := isSomewhereInjective_iff.1 C.isSomewhereInjective
-    obtain ⟨x, rfl⟩ := φ.surjective y
-    -- A cover of degree one is a biholomorphism, which preserves injective points.
+    -- A cover of degree one is a biholomorphism, which preserves somewhere injectivity.
     have ha : ⇑(RiemannSurface.biholomorphOfDegreeEqOne φ h) = φ :=
       RiemannSurface.biholomorphOfDegreeEqOne_toFun φ h
-    rw [← ha] at hy ⊢
-    exact isSomewhereInjective_iff.2 ⟨x,
-      (Diffeomorph.isInjectivePoint_comp_biholomorph_iff _).2 hy⟩
+    rw [← ha]
+    exact (Diffeomorph.isSomewhereInjective_comp_biholomorph_iff _).2 C.isSomewhereInjective
   · obtain ⟨C, φ, rfl⟩ := exists_simplePseudoholomorphicCurve_comp_eq hg hJg h.exists_apply_ne
     have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
     rw [coveringMultiplicity_comp]
@@ -236,18 +246,6 @@ theorem coveringMultiplicity_eq_one_iff {g : S → X} (hg : ContMDiff 𝓘(ℝ, 
 theorem coveringMultiplicity_toFun (C : SimplePseudoholomorphicCurve J) :
     coveringMultiplicity J C.toFun = 1 :=
   (coveringMultiplicity_eq_one_iff C.contMDiff_one C.isPseudoholomorphic).2 C.isSomewhereInjective
-
-/-- Over an embedded curve with the same image, the covering degree of a closed pseudoholomorphic
-curve is its covering multiplicity. -/
-theorem EmbeddedPseudoholomorphicCurve.coveringDegree_eq_coveringMultiplicity
-    (C : EmbeddedPseudoholomorphicCurve J) {g : S → X} (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
-    (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g) (h : range g = range C.toFun) :
-    C.coveringDegree g = coveringMultiplicity J g := by
-  have : IsManifold 𝓘(ℂ) 1 S := .of_le (n := ∞) (by simp)
-  obtain ⟨φ, rfl⟩ := not_not.1 (mt C.coveringDegree_eq_zero_of_not
-    ((C.coveringDegree_ne_zero_iff hg hJg).2 h))
-  rw [coveringDegree_comp]
-  exact (coveringMultiplicity_comp C.toSimple φ).symm
 
 /-- **The class of a closed curve** is its covering multiplicity times the class of its image:
 `g_*[S] = coveringMultiplicity J g • [g(S)]`. Both sides vanish if `g` is constant. -/
@@ -282,7 +280,7 @@ section ImageCycle
 variable {ι : Type*} [Fintype ι] {S : ι → Type} [∀ i, TopologicalSpace (S i)]
   [∀ i, ChartedSpace ℂ (S i)] {u : ∀ i, C(S i, X)} {m : ι → ℕ}
   [∀ i, T2Space (S i)] [∀ i, IsManifold 𝓘(ℂ) ∞ (S i)] [∀ i, CompactSpace (S i)]
-  [∀ i, ConnectedSpace (S i)]
+  [∀ i, PreconnectedSpace (S i)]
 
 /-- The images of the cycle are those of the nonconstant curves of nonzero multiplicity. -/
 theorem mem_support_simpleImageCycle (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
@@ -306,7 +304,8 @@ theorem isSimplePseudoholomorphicImage_of_mem_support_simpleImageCycle
 
 /-- **Combining equal images preserves the class**: the cycle of images of a family of closed
 pseudoholomorphic curves `u i` with multiplicities `m i` represents `∑ m i • (u i)_*[S i]`. -/
-theorem linearCombination_simpleCurveClass_simpleImageCycle (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
+theorem linearCombination_simpleCurveClass_simpleImageCycle [∀ i, Nonempty (S i)]
+    (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
     (hJu : ∀ i, IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i)) :
     Finsupp.linearCombination ℕ (simpleCurveClass J) (simpleImageCycle J u m) =
       ∑ i, m i • (complexHomologicalOrientation (S i)).mapFundamentalClass
@@ -317,7 +316,8 @@ theorem linearCombination_simpleCurveClass_simpleImageCycle (hu : ∀ i, ContMDi
 
 /-- If the images occurring in the cycle of images are embedded and pairwise disjoint, then the
 cycle is a configuration of embedded curves in the class of the family. -/
-theorem simpleImageCycle_mem_embeddedCurveConfigurations (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
+theorem simpleImageCycle_mem_embeddedCurveConfigurations [∀ i, Nonempty (S i)]
+    (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
     (hJu : ∀ i, IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i))
     (hemb : ∀ T ∈ (simpleImageCycle J u m).support, IsEmbeddedPseudoholomorphicImage J T)
     (hdisj : ((simpleImageCycle J u m).support : Set (Set X)).Pairwise Disjoint) :
@@ -334,7 +334,7 @@ family of closed pseudoholomorphic curves `u i` with multiplicities `m i`, there
 simple curves `C k` with pairwise distinct images and positive multiplicities `n k` such that the
 images of the `C k` are those of the nonconstant `u i` with `m i ≠ 0`, and
 `∑ n k • [C k] = ∑ m i • (u i)_*[S i]`. -/
-theorem exists_simplePseudoholomorphicCurve_family_sum_eq
+theorem exists_simplePseudoholomorphicCurve_family_sum_eq [∀ i, Nonempty (S i)]
     (hu : ∀ i, ContMDiff 𝓘(ℝ, ℂ) I 1 (u i))
     (hJu : ∀ i, IsPseudoholomorphic (ofComplexManifold ℂ (S i)) J (u i)) (m : ι → ℕ) :
     ∃ (κ : Type) (_ : Fintype κ) (C : κ → SimplePseudoholomorphicCurve J) (n : κ → ℕ),
