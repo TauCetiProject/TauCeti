@@ -361,31 +361,9 @@ theorem map_floerHomologyFiltration_floerComplexIsoOfEquiv (n : ℤ) (b : ℝ) :
         (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom n).hom =
       floerHomologyFiltration hDD' n (b - δ) := by
   classical
-  refine le_antisymm ?_ fun σ hσ ↦ ?_
-  · -- The isomorphism is the continuation map of `e`, which lowers the action `𝒜` by `δ`.
-    rw [floerComplexIsoOfEquiv_eq_twistedCochainComplexIsoOfEquiv,
-      TwistingCocycle.twistedCochainComplexIsoOfEquiv_hom, sub_eq_add_neg]
-    refine ContinuationCocycle.map_actionHomologyFiltration_le (δ := -δ) _ _ (fun x y hxy ↦ ?_) n b
-    rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
-    rintro rfl
-    exact (by linarith [hδ x] : False).elim
-  · -- The inverse is the continuation map of `e.symm`, which raises the action `𝒜` by `δ`.
-    have hinv : (floerHomologyFiltration hDD' n (b - δ)).map (HomologicalComplex.homologyMap
-        (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).inv n).hom ≤
-          floerHomologyFiltration hDD n b := by
-      rw [floerComplexIsoOfEquiv_eq_twistedCochainComplexIsoOfEquiv,
-        TwistingCocycle.twistedCochainComplexIsoOfEquiv_inv]
-      conv_rhs => rw [← sub_add_cancel b δ]
-      refine ContinuationCocycle.map_actionHomologyFiltration_le _ _ (fun y x hyx ↦ ?_) n (b - δ)
-      rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
-      rintro rfl
-      have hy := hδ (e.symm y)
-      rw [e.apply_symm_apply] at hy
-      exact (by linarith : False).elim
-    refine ⟨_, hinv ⟨σ, hσ, rfl⟩, ?_⟩
-    simpa only [HomologicalComplex.homologyMapIso_hom, HomologicalComplex.homologyMapIso_inv] using
-      (HomologicalComplex.homologyMapIso
-        (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat) n).inv_hom_id_apply σ
+  rw [floerComplexIsoOfEquiv_eq_twistedCochainComplexIsoOfEquiv]
+  exact TwistingCocycle.map_actionHomologyFiltration_twistedCochainComplexIsoOfEquiv _ e _ _
+    (fun x ↦ by rw [hδ, neg_add']) n b
 
 include hδ in
 /-- **A bijection of the orbits that shifts the action shifts spectral invariants.** If `e`
@@ -396,13 +374,10 @@ theorem spectralInvariant_homologyMap_floerComplexIsoOfEquiv {n : ℤ}
     spectralInvariant (floerHomologyFiltration hDD' n)
         (HomologicalComplex.homologyMap (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat).hom n σ) =
       spectralInvariant (floerHomologyFiltration hDD n) σ - δ := by
-  rw [← spectralInvariant_comp_add_right, ← spectralInvariant_map_linearEquiv
-    (HomologicalComplex.homologyMapIso (floerComplexIsoOfEquiv hDD hDD' e hdeg hmat)
-      n).toLinearEquiv]
-  simp only [Iso.toLinearMap_toLinearEquiv, Iso.toLinearEquiv_apply,
-    HomologicalComplex.homologyMapIso_hom,
-    map_floerHomologyFiltration_floerComplexIsoOfEquiv hDD hDD' e hdeg hmat hδ,
-    add_sub_cancel_right]
+  classical
+  rw [floerComplexIsoOfEquiv_eq_twistedCochainComplexIsoOfEquiv]
+  exact TwistingCocycle.spectralInvariant_homologyMap_twistedCochainComplexIsoOfEquiv _ e _ _
+    (fun x ↦ by rw [hδ, neg_add']) σ
 
 end OfEquiv
 

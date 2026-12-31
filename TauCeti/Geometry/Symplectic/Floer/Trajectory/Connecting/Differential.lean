@@ -42,8 +42,9 @@ trajectories in `K` between orbits in `K` lie in a compact set `K₀` of which `
   For smooth regular data there are finitely many such trajectories modulo translation
   (`TauCeti.SymplecticForm.exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq`,
   and `TauCeti.SymplecticForm.finite_connectingModuliSpace_of_floerDegree_eq_add_one` in terms of
-  the degree), so the entry is a true count. The entries depend only on the data and on the loops
-  of the orbits (`TauCeti.SymplecticForm.floerMatrix_congr`).
+  the degree), so the entry is a true count. The entries depend only on the Hamiltonian
+  vector fields, the almost complex structures on `K` and the loops of the orbits
+  (`TauCeti.SymplecticForm.floerMatrix_congr`).
 * **Degree and action.** A nonzero entry raises the degree by one
   (`TauCeti.SymplecticForm.floerDegree_eq_add_one_of_floerMatrix_ne_zero`) and strictly raises the
   symplectic action (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero`). So the
@@ -144,34 +145,22 @@ theorem exists_isConnectingTrajectory_of_floerMatrix_ne_zero (h : ω.floerMatrix
   obtain ⟨⟨u⟩⟩ := (Nat.card_ne_zero.1 fun h0 ↦ h (by rw [h0, Nat.cast_zero])).1
   exact ⟨u.val, isConnectingTrajectory_val u⟩
 
-/-- The entries of the Floer matrix depend only on the Hamiltonian, the almost complex structures at
-the points of `K`, and the loops of the two orbits. -/
-theorem floerMatrix_congr {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostComplexStructure V}
-    (hH' : ContDiff ℝ 2 (uncurry H')) (h : H = H') (hJ : ∀ t, EqOn (J t) (J' t) K)
-    {x' y' : ω.periodicOrbitsIn H' K} (hx : x.val = x'.val) (hy : y.val = y'.val) :
-    ω.floerMatrix J K hH x y = ω.floerMatrix J' K hH' x' y' := by
-  subst h
-  obtain rfl := Subtype.ext hx
-  obtain rfl := Subtype.ext hy
-  have hS : ω.connectingTrajectorySpace H J K x y = ω.connectingTrajectorySpace H J' K x y := by
-    ext u
-    simp only [mem_connectingTrajectorySpace]
-    exact ⟨fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z },
-      fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z }⟩
-  rw [floerMatrix_apply, floerMatrix_apply, ConnectingModuliSpace, ConnectingModuliSpace, hS]
-
 /-- The entries of the Floer matrix depend only on the Hamiltonian vector fields, the almost complex
-structures and the loops of the two orbits. In particular they are the same for `H` and
-`H + c(t)`. -/
-theorem floerMatrix_apply_eq_of_hamiltonianVectorField_eq {H' : ℝ → V → ℝ}
+structures at the points of `K`, and the loops of the two orbits. In particular they are the same
+for `H` and `H + c(t)`. -/
+theorem floerMatrix_congr {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostComplexStructure V}
     (hH' : ContDiff ℝ 2 (uncurry H'))
     (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t))
+    (hJ : ∀ t, EqOn (J t) (J' t) K)
     {x' y' : ω.periodicOrbitsIn H' K} (hx : x.val = x'.val) (hy : y.val = y'.val) :
-    ω.floerMatrix J K hH x y = ω.floerMatrix J K hH' x' y' := by
-  have hS : ω.connectingTrajectorySpace H J K x y = ω.connectingTrajectorySpace H' J K x' y' := by
+    ω.floerMatrix J K hH x y = ω.floerMatrix J' K hH' x' y' := by
+  have hS : ω.connectingTrajectorySpace H J K x y =
+      ω.connectingTrajectorySpace H' J' K x' y' := by
     ext u
     rw [mem_connectingTrajectorySpace, mem_connectingTrajectorySpace,
       isConnectingTrajectory_iff_of_hamiltonianVectorField_eq h, hx, hy]
+    exact ⟨fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z },
+      fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z }⟩
   rw [floerMatrix_apply, floerMatrix_apply, ConnectingModuliSpace, ConnectingModuliSpace, hS,
     floerDegree_eq_of_hamiltonianVectorField_eq hH hH' h hx,
     floerDegree_eq_of_hamiltonianVectorField_eq hH hH' h hy]

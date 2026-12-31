@@ -93,8 +93,8 @@ theorem floerMatrix_submatrix_addConst {J : ℝ → V → AlmostComplexStructure
     (hH : ContDiff ℝ 2 (uncurry H)) (hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)) :
     (ω.floerMatrix J K hHc).submatrix (periodicOrbitsIn.addConst c)
       (periodicOrbitsIn.addConst c) = ω.floerMatrix J K hH :=
-  Matrix.ext fun x y ↦ floerMatrix_apply_eq_of_hamiltonianVectorField_eq hH
-    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t))
+  Matrix.ext fun x y ↦ floerMatrix_congr hH
+    (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) (fun _ ↦ eqOn_refl _ _)
     (periodicOrbitsIn.coe_addConst c x).symm (periodicOrbitsIn.coe_addConst c y).symm
 
 /-! ### The Floer complex -/

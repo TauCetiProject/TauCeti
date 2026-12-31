@@ -181,7 +181,8 @@ theorem floerMatrix_submatrix_exchangeOrbitZero :
         (contDiff_uncurry_exchangeEndData hH zero)).submatrix
         (ω.exchangeOrbitZero H B) (ω.exchangeOrbitZero H B) =
       ω.floerMatrix (Je one) B (hH one) :=
-  Matrix.ext fun y y' ↦ floerMatrix_congr _ (exchangeEndData_zero H)
+  Matrix.ext fun y y' ↦ floerMatrix_congr _
+    (fun t ↦ by rw [exchangeEndData_zero])
     (fun t _ _ ↦ congrFun₂ (exchangeEndData_zero Je) t _) (coe_exchangeOrbitZero y)
     (coe_exchangeOrbitZero y')
 
@@ -192,7 +193,8 @@ theorem floerMatrix_submatrix_exchangeOrbitOne :
         (contDiff_uncurry_exchangeEndData hH one)).submatrix
         (ω.exchangeOrbitOne H B) (ω.exchangeOrbitOne H B) =
       ω.floerMatrix (Je zero) B (hH zero) :=
-  Matrix.ext fun x x' ↦ floerMatrix_congr _ (exchangeEndData_one H)
+  Matrix.ext fun x x' ↦ floerMatrix_congr _
+    (fun t ↦ by rw [exchangeEndData_one])
     (fun t _ _ ↦ congrFun₂ (exchangeEndData_one Je) t _) (coe_exchangeOrbitOne x)
     (coe_exchangeOrbitOne x')
 
