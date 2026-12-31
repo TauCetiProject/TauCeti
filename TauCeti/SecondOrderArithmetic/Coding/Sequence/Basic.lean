@@ -298,6 +298,17 @@ theorem IsSeqPrefix.antisymm {s t : N} (hst : IsSeqPrefix s t) (hts : IsSeqPrefi
   obtain rfl := le_antisymm hB hI h12 h21
   exact hs.ext hB hI ht hst_eq
 
+/-- Of two prefixes of the same coded sequence, the shorter is a prefix of the longer. -/
+theorem IsSeqPrefix.isSeqPrefix_of_le {u s t lu ls : N} (hut : IsSeqPrefix u t)
+    (hst : IsSeqPrefix s t) (hu : IsSeqCode u lu) (hs : IsSeqCode s ls) (hle : le lu ls) :
+    IsSeqPrefix u s := by
+  obtain ⟨lu', -, hu', -, -, hagu⟩ := hut
+  obtain ⟨ls', -, hs', -, -, hags⟩ := hst
+  obtain rfl := hu.unique_length hB hI hu'
+  obtain rfl := hs.unique_length hB hI hs'
+  exact (isSeqPrefix_iff_of_isSeqCode hB hI hu hs).mpr ⟨hle, fun i j hi =>
+    (hagu i j hi).trans (hags i j (lt_of_lt_of_le hB hI hi hle)).symm⟩
+
 /-- The empty sequence `0` is a prefix of every coded sequence. -/
 theorem isSeqPrefix_zero_of_isSeqCode {t l : N} (ht : IsSeqCode t l) :
     IsSeqPrefix (zero : N) t :=
@@ -328,6 +339,19 @@ theorem ExtendsSeq.eq_of_extendsSeq {s₁ l₁ j₁ s₂ l₂ j₂ s' : N}
   subst hl
   exact ⟨h₁.1.ext hB hI h₂.1 fun i y hi => (h₁.2.2.1 i y hi).trans (h₂.2.2.1 i y hi).symm,
     rfl, h₁.2.1.eq_of_seqAt hB hI h₁.2.2.2 h₂.2.2.2⟩
+
+/-- If `s'` extends `s` (of length `l`) by `j`, then `s'` is a prefix of every extension `t` of
+`s` whose entry at position `l` is `j`. -/
+theorem ExtendsSeq.isSeqPrefix_of_seqAt {s l j s' t : N} (hext : ExtendsSeq s l j s')
+    (hst : IsSeqPrefix s t) (ht : SeqAt t l j) : IsSeqPrefix s' t := by
+  obtain ⟨l₁, l₂, hs, ht', -, hagree⟩ := hst
+  obtain rfl := hs.unique_length hB hI hext.1
+  refine ⟨add l₁ one, l₂, hext.2.1, ht', (add_one_le_iff hB hI).mpr (ht'.lt_of_seqAt hB hI ht),
+    fun i y hi => ?_⟩
+  rcases (le_def i l₁).mp ((lt_add_one_iff hB).mp hi) with hlt | rfl
+  · exact (hext.2.2.1 i y hlt).symm.trans (hagree i y hlt)
+  · exact ⟨fun h => hext.2.1.eq_of_seqAt hB hI h hext.2.2.2 ▸ ht,
+      fun h => ht'.eq_of_seqAt hB hI h ht ▸ hext.2.2.2⟩
 
 /-- Extending a binary sequence by `0` or `1` yields a binary sequence. -/
 theorem ExtendsSeq.isBinarySeqCode {s l j s' : N} (hext : ExtendsSeq s l j s')
