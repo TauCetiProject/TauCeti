@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Group.Measure
 
 /-!
@@ -45,8 +46,9 @@ sends into `s`, integrated over `x`, is `μ s * μ t`
 `MeasureTheory.lintegral_measure_preimage_add_right_inter`).
 Similarly, for an s-finite measure `ν` and measurable `A` and `B` the measures `ν (A ∩ x • B⁻¹)` of
 the sets of representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measurably on `x`
-(`MeasureTheory.measurable_measure_inter_smul_inv`) and integrate to `ν A * μ B` against `μ`
-(`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption.
+(`MeasureTheory.measurable_measure_inter_smul_inv`). They integrate to `ν A * μ B` against `μ`
+(`MeasureTheory.lintegral_measure_inter_smul_inv`), with no finiteness assumption and for `A` and
+`B` only null-measurable, for `ν` and `μ` respectively.
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
@@ -232,26 +234,24 @@ theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : Measurabl
   simpa only [preimage_prodMk_setOf_mem_and_inv_mul_mem] using
     measurable_measure_prodMk_left (ν := ν) (measurableSet_setOf_mem_and_inv_mul_mem hA hB)
 
-/-- For s-finite measures `μ` and `ν` with `μ` left invariant, the measures `ν (A ∩ x • B⁻¹)` of
-the sets of representations `x = a * b` with `a ∈ A` and `b ∈ B` integrate to `ν A * μ B` against
-`μ`. This is the `ℝ≥0∞`-valued form of
-`MeasureTheory.integral_indicator_one_mconvolution_indicator_one` and needs no finiteness. -/
-@[to_additive /-- For s-finite measures `μ` and `ν` with `μ` left invariant, the measures
-`ν (A ∩ (x +ᵥ -B))` of the sets of representations `x = a + b` with `a ∈ A` and `b ∈ B` integrate
-to `ν A * μ B` against `μ`. -/]
-theorem lintegral_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
+/-- For s-finite measures `μ` and `ν` with `μ` left invariant, and sets `A` and `B`,
+null-measurable for `ν` and `μ` respectively, the measures `ν (A ∩ x • B⁻¹)` of the sets of
+representations `x = a * b` with `a ∈ A` and `b ∈ B` integrate to `ν A * μ B` against `μ`. This is
+the `ℝ≥0∞`-valued form of `MeasureTheory.integral_indicator_one_mconvolution_indicator_one` and
+needs no finiteness. -/
+@[to_additive /-- For s-finite measures `μ` and `ν` with `μ` left invariant, and sets `A` and `B`,
+null-measurable for `ν` and `μ` respectively, the measures `ν (A ∩ (x +ᵥ -B))` of the sets of
+representations `x = a + b` with `a ∈ A` and `b ∈ B` integrate to `ν A * μ B` against `μ`. -/]
+theorem lintegral_measure_inter_smul_inv (hA : NullMeasurableSet A ν)
+    (hB : NullMeasurableSet B μ) :
     ∫⁻ x, ν (A ∩ x • B⁻¹) ∂μ = ν A * μ B := by
-  have hE := measurableSet_setOf_mem_and_inv_mul_mem hA hB
-  have hslice (y : G) : μ ((·, y) ⁻¹' {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B}) =
-      A.indicator (fun _ ↦ μ B) y := by
-    by_cases hy : y ∈ A
-    · rw [indicator_of_mem hy, ← measure_preimage_mul μ y⁻¹ B]
-      congr 1
-      ext x
-      simp [hy]
-    · simp [hy]
-  simp_rw [← preimage_prodMk_setOf_mem_and_inv_mul_mem A B, ← Measure.prod_apply hE,
-    Measure.prod_apply_symm hE, hslice, lintegral_indicator_const hA, mul_comm]
+  -- The sets `A ∩ x • B⁻¹` are the slices of the preimage of `A ×ˢ B` under the
+  -- measure-preserving map `(x, y) ↦ (y, y⁻¹ * x)`.
+  have hT := measurePreserving_prod_inv_mul_swap μ ν
+  have hAB := hA.prod hB
+  rw [← Measure.prod_prod, ← hT.measure_preimage hAB,
+    Measure.prod_apply₀ (hAB.preimage hT.quasiMeasurePreserving)]
+  exact lintegral_congr fun x ↦ by rw [← preimage_prodMk_setOf_mem_and_inv_mul_mem A B x]; rfl
 
 end InterSmulInv
 

@@ -175,7 +175,8 @@ theorem integral_indicator_one_mconvolution_indicator_one (hA : NullMeasurableSe
     (MeasurableSet.univ.inter (hB'.inv.const_smul _)).nullMeasurableSet, integral_ofReal,
     measureReal_def]
   rw [integral_toReal (measurable_measure_inter_smul_inv .univ hB').aemeasurable
-    (.of_forall fun x ↦ measure_lt_top _ _), lintegral_measure_inter_smul_inv .univ hB',
+    (.of_forall fun x ↦ measure_lt_top _ _),
+    lintegral_measure_inter_smul_inv nullMeasurableSet_univ hB'.nullMeasurableSet,
     restrict_apply_univ, measure_toMeasurable, ENNReal.toReal_mul, RCLike.ofReal_mul]
 
 end Indicator
@@ -236,6 +237,15 @@ theorem mulEnergy_eq_integral_norm_sq (𝕜 : Type*) [RCLike 𝕜] (μ : Measure
   simp only [mulEnergy_def, ← ofReal_indicator_one_mconvolution_indicator_one (𝕜 := 𝕜),
     RCLike.norm_ofReal, sq_abs]
 
+/-- The multiplicative energy is the integral of the squared measures `μ.real (A ∩ x • B⁻¹)`,
+when the sets `A ∩ x • B⁻¹` are null-measurable for almost every `x`. -/
+theorem mulEnergy_eq_integral_measureReal_sq
+    (h : ∀ᵐ x ∂μ, NullMeasurableSet (A ∩ x • B⁻¹) μ) :
+    μ.mulEnergy A B = ∫ x, μ.real (A ∩ x • B⁻¹) ^ 2 ∂μ := by
+  rw [mulEnergy_def]
+  refine integral_congr_ae (h.mono fun x hx ↦ ?_)
+  simp [indicator_one_mconvolution_indicator_one_apply (𝕜 := ℝ) hx]
+
 /-- A null-measurable subgroup `H` has multiplicative energy `μ.real H ^ 3`. -/
 theorem mulEnergy_subgroup (H : Subgroup G) (hH : NullMeasurableSet (H : Set G) μ) :
     μ.mulEnergy H H = μ.real (H : Set G) ^ 3 := by
@@ -249,14 +259,6 @@ theorem mulEnergy_subgroup (H : Subgroup G) (hH : NullMeasurableSet (H : Set G) 
 section Measurable
 
 variable [MeasurableMul G] [MeasurableInv G]
-
-/-- The multiplicative energy is the integral of the squared measures `μ.real (A ∩ x • B⁻¹)`. -/
-theorem mulEnergy_eq_integral_measureReal_sq (hA : MeasurableSet A) (hB : MeasurableSet B) :
-    μ.mulEnergy A B = ∫ x, μ.real (A ∩ x • B⁻¹) ^ 2 ∂μ := by
-  simp only [mulEnergy_def,
-    indicator_one_mconvolution_indicator_one_apply (𝕜 := ℝ)
-      (hA.inter (hB.inv.const_smul _)).nullMeasurableSet,
-    RCLike.ofReal_real_eq_id, id]
 
 /-- Inverting both sets and exchanging them preserves the multiplicative energy:
 `μ.mulEnergy B⁻¹ A⁻¹ = μ.mulEnergy A B` for a measure invariant under left translation and
