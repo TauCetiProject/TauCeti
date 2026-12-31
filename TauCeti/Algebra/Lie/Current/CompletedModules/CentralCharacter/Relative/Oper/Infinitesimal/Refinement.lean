@@ -113,9 +113,16 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
 
 attribute [local instance] infinitesimalOperLoopAction leftLinearInfinitesimalOperCocycleTransport
 
+/- **Coefficients.** The algebra underlying `ArtinLocalAlg.dualNumbers K K` is `K[ε]`, and that
+underlying `ArtinLocalAlg.residue K K` is `K`, by definition only. The relative lift is evaluated at
+`dualNumbers K K`, and the first-order cocycle is over `K[ε]`. So the general lemmas are given their
+coefficients `R` and their morphism `f` explicitly, and they are applied as terms, not by rewriting.
+The comments below refer to this as the identification of the coefficients. -/
+
 variable (hΦ hΦs h) in
 /-- **Reduction modulo `ε`** of the families of `Û`-modules over `K[ε]` in the critical category
 `C(p)`: the functor `M ↦ K ⊗[K[ε]] M` to discrete `Û`-modules. -/
+-- The source consists of modules over `K[ε] ⊗[K] Û`, by the identification of the coefficients.
 abbrev infinitesimalOperReduction (p : InfinitesimalOperGroupoid K K) :
     (relativeDiscreteCentralCharacterModules.{u}
         (infinitesimalOperCharacter hΦ hΦs h p)).FullSubcategory ⥤
@@ -131,6 +138,7 @@ def infinitesimalOperCocycleReductionIso [Invertible (2 : K)]
     {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q) :
     ((infinitesimalOperCocycle hΦ hΦs h).transport.{u} f).functor ⋙
         infinitesimalOperReduction hΦ hΦs h q ≅ infinitesimalOperReduction hΦ hΦs h p :=
+  -- This uses the identification of the coefficients.
   FirstOrderCocycle.transportReductionIso
     (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
     (f := (ArtinLocalAlg.forget K K).map (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
@@ -164,6 +172,7 @@ theorem infinitesimalOperCocycleReductionIso_hom_app [Invertible (2 : K)]
         (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).map_eq_zero
         ((infinitesimalOperCocycle hΦ hΦs h).continuous_derivation f)
         ((infinitesimalOperCocycle hΦ hΦs h).firstOrderCharacter_eq f)).hom.app M :=
+  -- This uses the identification of the coefficients.
   congrArg (·.hom.app M) ((infinitesimalOperCocycleReductionIso_eq f).trans
     (FirstOrderCocycle.transportReductionIso_eq
       (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K)) _ _ f))
@@ -269,6 +278,7 @@ def infinitesimalTransportExtClass (f : p ⟶ q)
     (hM : IsFlatToFirstOrder (R := K[ε]) DualNumber.eps_mul_eps M.obj)
     {N : (discreteModules.{u} (CompletedEnveloping Φ hΦ hΦs a)).FullSubcategory}
     (θ : (infinitesimalOperReduction hΦ hΦs h p).obj M ≅ N) : Ext.{u} N N 1 :=
+  -- This uses the identification of the coefficients.
   L.val.transportExtClass (R := ArtinLocalAlg.dualNumbers K K) (p := p.obj) (p' := q.obj)
     (hL := L.isLinear) (N := N) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f) f.hom
     (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)
@@ -334,6 +344,7 @@ theorem infinitesimalTransportExtClass_id
       (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).deformationClass
         (Y := (relativeDiscreteCentralCharacterModulesInclusion
           (infinitesimalOperCharacter hΦ hΦs h p)).obj M) hM θ :=
+  -- This uses the identification of the coefficients.
   (L.infinitesimalTransportExtClass_def (𝟙 p) hM θ).trans
     (L.val.transportExtClass_id (R := ArtinLocalAlg.dualNumbers K K) (p := p.obj)
       (hL := L.isLinear) rfl
@@ -377,6 +388,7 @@ theorem infinitesimalTransportExtClass_naturality (f : p ⟶ q)
     (L.infinitesimalTransportExtClass f hM θ).comp (Ext.mk₀ α) (add_zero 1) =
       (Ext.mk₀ α).comp (L.infinitesimalTransportExtClass f hM' θ') (zero_add 1) := by
   rw [infinitesimalTransportExtClass_def, infinitesimalTransportExtClass_def]
+  -- This uses the identification of the coefficients.
   exact L.val.transportExtClass_naturality (R := ArtinLocalAlg.dualNumbers K K) (p := p.obj)
     (p' := q.obj) (hL := L.isLinear) rfl (artinianOperGroupoid_map_toResidue_obj_eq_of_hom f)
     f.hom (artinianOperGroupoid_map_toResidue_map_hom_comp_eqToHom f)
@@ -458,6 +470,7 @@ theorem isCompatibleWithReductionAt_id (p : InfinitesimalOperGroupoid K K) :
     φ.IsCompatibleWithReductionAt (𝟙 p) := by
   refine φ.isCompatibleWithReductionAt_iff.2 fun M ↦ ?_
   let P := infinitesimalOperReduction hΦ hΦs h p
+  -- This uses the identification of the coefficients.
   have h₁ : (infinitesimalOperCocycleReductionIso hΦ hΦs h (𝟙 p)).hom.app M =
       P.map (((infinitesimalOperCocycle hΦ hΦs h).transportId p).hom.app M) :=
     (congrArg (·.hom.app M) (infinitesimalOperCocycleReductionIso_eq (𝟙 p))).trans <|
@@ -499,6 +512,7 @@ theorem comp {f : p ⟶ q} {g : q ⟶ r}
           (((infinitesimalOperCocycle hΦ hΦs h).transport f).functor.obj M) ≫
         (infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom.app M := by
     simp only [infinitesimalOperCocycleReductionIso_eq]
+    -- This uses the identification of the coefficients.
     exact FirstOrderCocycle.transportReductionIso_comp_hom_app
       (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
       (f := (ArtinLocalAlg.forget K K).map
@@ -518,11 +532,11 @@ theorem comp {f : p ⟶ q} {g : q ⟶ r}
     M)).cancel_iso_hom_left _ _ |>.1 ?_
   exact key.trans (L.infinitesimalTransportReductionIso_comp_hom_app f g (f ≫ g) rfl M).symm
 
-/-- **The sum formula.** Let the comparison `φ` be compatible
-with reduction at `f`, and let `D` be any continuous derivation of `Û` over the arrow `f`, in the
-sense of `TauCeti.CurrentAlgebra.IsInfinitesimalArrowLift`. For a first-order deformation `M` of `N`
-over the source of `f`, transport along `f` adds the class of the self-extension of `N` given by `D`
-to the class of `M` in `Ext¹(N, N)`. -/
+/-- **The sum formula.** Let the comparison `φ` be compatible with reduction at `f`, and let `D` be
+any continuous derivation of `Û` over the arrow `f`, in the sense of
+`TauCeti.CurrentAlgebra.IsInfinitesimalArrowLift`. For a first-order deformation `M` of `N` over the
+source of `f`, transport along `f` adds the class of the self-extension of `N` given by `D` to the
+class of `M` in `Ext¹(N, N)`. -/
 theorem infinitesimalTransportExtClass_eq_add_extClass_of_isInfinitesimalArrowLift
     {p p' : K[ε]⸨X⸩}
     {f : InfinitesimalOperGroupoid.objEquiv K K p ⟶ InfinitesimalOperGroupoid.objEquiv K K p'}
@@ -543,12 +557,15 @@ theorem infinitesimalTransportExtClass_eq_add_extClass_of_isInfinitesimalArrowLi
   let P := infinitesimalOperReduction hΦ hΦs h (InfinitesimalOperGroupoid.objEquiv K K p')
   obtain ⟨b, i, hi⟩ := exists_infinitesimalOperCocycle_transport_iso.{u} hΦ hΦs h f hD
   have hε := (ArtinLocalAlg.isFirstOrderThickening_toResidue_dualNumbers K K).map_eq_zero
+  -- `i` is multiplication by `1 + ε ⊗ b`, which is `1` modulo `ε`, so it induces the identity of
+  -- the reductions. This uses the identification of the coefficients.
   have h₁ := map_comp_firstOrderTransportReductionIso_hom_app
     (R := (ArtinLocalAlg.forget K K).obj (ArtinLocalAlg.dualNumbers K K))
     (f := (ArtinLocalAlg.forget K K).map
       (ArtinLocalAlg.toResidue (ArtinLocalAlg.dualNumbers K K)))
     DualNumber.eps_mul_eps hε (i.hom.app M)
       (Algebra.TensorProduct.map_one_add_tmul_of_map_eq_zero hε _ b) (hi M)
+  -- The compatibility of `φ` with reduction, for the inverse of the comparison at `f`.
   have h₂ : P.map ((firstOrderTransportIso φ f).inv.app M) ≫
       (L.infinitesimalTransportReductionIso f).hom.app M =
         (infinitesimalOperCocycleReductionIso hΦ hΦs h f).hom.app M :=
@@ -557,14 +574,17 @@ theorem infinitesimalTransportExtClass_eq_add_extClass_of_isInfinitesimalArrowLi
   refine L.infinitesimalTransportExtClass_eq_add_extClass_of_firstOrderTransport f hM θ _
     (hD.firstOrderCharacter_objEquiv_symm h _)
     (i.inv.app M ≫ (firstOrderTransportIso φ f).inv.app M) ?_
+  -- The composite of the inverses of `i` and of the comparison respects the reductions, by `h₂` and
+  -- then `h₁`. By the identification of the coefficients, the equations are composed as terms.
   refine (congrArg (· ≫ _) (P.map_comp _ _)).trans ((Category.assoc _ _ _).trans ?_)
   refine (congrArg (P.map (i.inv.app M) ≫ ·)
     (h₂.trans ((infinitesimalOperCocycleReductionIso_hom_app f M).trans h₁.symm))).trans ?_
   exact (P.mapIso (i.app M)).inv_hom_id_assoc _
 
-/-- **The sum formula for the derivation `D_f`.** Let the comparison `φ` be compatible with reduction at `f`. For a
-first-order deformation `M` of `N` over `p`, transport along `f` adds the class of the
-self-extension of `N` given by the derivation `D_f` to the class of `M` in `Ext¹(N, N)`. -/
+/-- **The sum formula for the derivation `D_f`.** Let the comparison `φ` be compatible with
+reduction at `f`. For a first-order deformation `M` of `N` over `p`, transport along `f` adds the
+class of the self-extension of `N` given by the derivation `D_f` to the class of `M` in
+`Ext¹(N, N)`. -/
 theorem infinitesimalTransportExtClass_eq_add_extClass
     {f : p ⟶ q} (hf : φ.IsCompatibleWithReductionAt f)
     {M : (relativeDiscreteCentralCharacterModules.{u}
