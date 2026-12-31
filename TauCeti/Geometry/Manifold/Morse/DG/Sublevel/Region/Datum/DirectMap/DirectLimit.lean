@@ -78,7 +78,7 @@ variable {Y : Type} [TopologicalSpace Y] {y₀ : Y} {k : Type} [CommRing k] [Sub
   (T : ∀ n, (D n).DirectMapDatum (D (n + 1)) (Hj n)) (q : ℤ)
 
 /-- The maps to the direct limit of a direct system are compatible with the direct maps of the
-direct map data. -/
+direct map data. The reassociated form is not a simp lemma: simp proves it from this one. -/
 @[simp, reassoc]
 theorem whiskerRight_hom_comp_toDirectLimitFunctor (n : ℕ) :
     Functor.whiskerRight (T n).hom.{uM} (HomologicalComplex.homologyFunctor _ _ q) ≫

@@ -249,9 +249,8 @@ theorem toDirectLimitHomology_app_eq_zero_iff {n : ℕ}
     (y : ((D n).complexFunctor.obj 𝓕).homology q) :
     (toDirectLimitHomology Γ h j q n).app 𝓕 y = 0 ↔ ∃ m, ∃ hnm : n ≤ m,
       ((directHomologySequence Γ h j q).map (homOfLE hnm)).app 𝓕 y = 0 :=
-  TauCeti.ModuleCat.isColimit_eq_zero_iff_of_isDirectedOrder
-    (isColimitOfPreserves ((evaluation _ _).obj 𝓕)
-      (colimit.isColimit (directHomologySequence.{uM} Γ h j q))) y
+  (isColimitOfPreserves ((evaluation _ _).obj 𝓕) (colimit.isColimit
+    (directHomologySequence.{uM} Γ h j q))).ι_apply_eq_zero_iff_of_isDirectedOrder y
 
 /-- **Invariance under quasi-isomorphisms**: a quasi-isomorphism of DG local systems on `Y` induces
 an isomorphism of the direct limits. -/

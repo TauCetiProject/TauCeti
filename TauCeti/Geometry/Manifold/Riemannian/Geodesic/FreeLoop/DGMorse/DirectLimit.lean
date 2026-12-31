@@ -316,8 +316,8 @@ theorem toHomology_app_eq_zero_iff {n : ℕ} (y : ((S.datum n).complexFunctor.ob
   rw [toHomology_app]
   -- The homology of the DG Morse complex of `S.datum n` is the object of the direct system at `n`
   -- by definition.
-  exact TauCeti.ModuleCat.isColimit_eq_zero_iff_of_isDirectedOrder
-    (colimit.isColimit (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p))) y
+  exact (colimit.isColimit (S.directSystem.homologyFunctor 𝓕.isDGRightModule
+    (-p))).ι_apply_eq_zero_iff_of_isDirectedOrder y
 
 end DirectLimit
 
