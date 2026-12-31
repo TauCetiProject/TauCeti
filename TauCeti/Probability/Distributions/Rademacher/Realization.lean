@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import TauCeti.Probability.Distributions.Rademacher.Int
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 public import TauCeti.Probability.RandomSums.Realization
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 
 /-!
 # Realizations of Rademacher moments
@@ -27,7 +28,9 @@ second moment (`MeasureTheory.Measure.lawNorm_rademacherMeasure_two`).
 
 The product-law calculation uses the uniform law on sign vectors from
 `TauCeti.Probability.Distributions.Rademacher.Int`, and the cube moment identity from
-`TauCeti.Probability.Distributions.Rademacher.Moment`.
+`TauCeti.Probability.Distributions.Rademacher.Moment`. For two equal coefficients,
+`TauCeti.rademacherMoment_const_fin_two` gives the exact moment and hence the factor
+for deleting one term.
 
 ## References
 
@@ -108,3 +111,38 @@ theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_eq_ofReal_rademacherMoment
     eLpNorm (fun ω ↦ ∑ i, r i ω • x i) (.ofReal p) μ =
       ENNReal.ofReal (TauCeti.rademacherMoment p x) := by
   rw [hi.eLpNorm_sum_smul_eq_lawNorm hr, Measure.lawNorm_rademacherMeasure hp]
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+  {μ : Measure Ω} {r : Fin 2 → Ω → ℝ} {p : ℝ≥0∞}
+
+/-- The moment norm of the sum of two independent real signs with the same vector
+coefficient is `2 ^ (1 - 1 / p) * ‖x‖` at every positive finite exponent. -/
+theorem eLpNorm_sum_const_fin_two (hi : iIndepFun r μ)
+    (hr : ∀ i, HasLaw (r i) rademacherMeasure μ) (x : E) (hp : p ≠ 0) (hf : p ≠ ∞) :
+    eLpNorm (fun ω ↦ ∑ j, r j ω • x) p μ =
+      ENNReal.ofReal ((2 : ℝ) ^ (1 - 1 / p.toReal) * ‖x‖) := by
+  have hp' := ENNReal.toReal_pos hp hf
+  simpa only [ENNReal.ofReal_toReal hf, TauCeti.rademacherMoment_const_fin_two hp'.ne'] using
+    hi.eLpNorm_sum_smul_eq_ofReal_rademacherMoment hr hp' (fun _ ↦ x)
+
+/-- Deleting one of two equal sign coefficients multiplies the moment norm by
+`2 ^ (1 / p - 1)` at every positive finite exponent. -/
+theorem eLpNorm_smul_eq_two_rpow_mul_eLpNorm_sum_of_rademacherMeasure
+    (hi : iIndepFun r μ)
+    (hr : ∀ i, HasLaw (r i) rademacherMeasure μ) (i : Fin 2) (x : E)
+    (hp : p ≠ 0) (hf : p ≠ ∞) :
+    eLpNorm (fun ω ↦ r i ω • x) p μ =
+      (2 : ℝ≥0∞) ^ (1 / p.toReal - 1) * eLpNorm (fun ω ↦ ∑ j, r j ω • x) p μ := by
+  have := hi.isProbabilityMeasure
+  have hx : ∀ᵐ ω ∂μ, ‖r i ω • x‖ = ‖x‖ :=
+    (hr i).ae_norm_eq_one_of_rademacherMeasure.mono fun ω hω ↦ by simp [norm_smul, hω]
+  rw [eLpNorm_eq_ofReal_of_ae_norm_eq ((hr i).aemeasurable.aestronglyMeasurable.smul_const x)
+    hx hp (IsProbabilityMeasure.ne_zero μ), hi.eLpNorm_sum_const_fin_two hr x hp hf]
+  simp only [measure_univ, ENNReal.one_rpow, mul_one, ENNReal.ofReal_mul' (norm_nonneg x),
+    ← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat, ← mul_assoc]
+  rw [← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]
+  simp [sub_add_sub_cancel]
+
+end ProbabilityTheory.iIndepFun

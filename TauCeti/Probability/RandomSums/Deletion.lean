@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Independence.Sign
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.Probability.IndependentSeries.PartialSum
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.IndependentSeries.ExtendedMoment
 import TauCeti.Probability.IndependentSeries.TightConvergence
 
@@ -20,9 +21,11 @@ series costs at most the quasi-triangle constant `ENNReal.LpAddConst p`. This is
 laws. Both the series and its subseries need only converge in probability, and neither
 limit needs to have finite moments.
 
-For a series of symmetric terms, convergence in probability against each continuous linear
-functional suffices to bound every finite subsum. For `1 ≤ p ≤ ∞` the supremum of their
-norms equals the norm of the limit. No completeness or separability is required.
+For a series of symmetric terms, let `S` be an a.e. strongly measurable random vector.
+Suppose that for every continuous real linear functional `L`, the scalar partial sums
+converge in probability to `L ∘ S`. For `1 ≤ p ≤ ∞` the norm of `S` then bounds every
+finite subsum and equals the supremum of their norms. No completeness or separability
+is required.
 
 The series estimates use
 `ProbabilityTheory.iIndepFun.tendsto_eLpNorm_partialSum_of_tendstoInMeasure` to pass the
@@ -38,7 +41,7 @@ public section
 
 open MeasureTheory Filter
 open TauCeti.Probability (partialSum partialSum_apply aestronglyMeasurable_partialSum)
-open scoped ENNReal Topology
+open scoped ENNReal
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -111,12 +114,9 @@ theorem eLpNorm_le_LpAddConst_mul_of_tendstoInMeasure_indicator {Z : ℕ → Ω 
   have hlim := ENNReal.Tendsto.const_mul (a := ENNReal.LpAddConst p)
     (hi.tendsto_eLpNorm_partialSum_of_tendstoInMeasure hZ hc p)
     (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
-  apply le_of_forall_gt_imp_ge_of_dense
-  intro b hb
-  refine eLpNorm_le_of_tendstoInMeasure ?_ ht
-    (fun n ↦ aestronglyMeasurable_partialSum (fun i _ ↦ hm i))
-  filter_upwards [hlim.eventually (gt_mem_nhds hb)] with n hn
-  refine le_trans ?_ hn.le
+  refine ht.eLpNorm_le_of_tendsto
+    (.of_forall fun n ↦ aestronglyMeasurable_partialSum (fun i _ ↦ hm i))
+    (.of_forall fun n ↦ ?_) hlim
   have h := (hi.restrict (Finset.range n)).eLpNorm_finsetSum_le_LpAddConst_mul_of_subset
     (fun i _ ↦ hZ i) (s := (Finset.range n).filter (· ∈ A))
     (fun i hi hn ↦ hs i fun ha ↦ hn (Finset.mem_filter.mpr ⟨hi, ha⟩))
@@ -125,7 +125,8 @@ theorem eLpNorm_le_LpAddConst_mul_of_tendstoInMeasure_indicator {Z : ℕ → Ω 
   simpa only [Finset.sum_filter, Set.indicator, ite_apply, Pi.zero_apply] using h
 
 /-- Every finite subsum of an independent series is controlled by its limit in probability,
-with the sharp quasi-triangle factor. Symmetry is needed only outside the subsum. -/
+with the quasi-triangle factor. This factor is sharp in general for `p ≠ 0`.
+Symmetry is needed only outside the subsum. -/
 theorem eLpNorm_finsetSum_le_LpAddConst_mul_of_tendstoInMeasure {Z : ℕ → Ω → E}
     (hi : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
     {s : Finset ℕ} (hs : ∀ i ∉ s, (μ.map (Z i)).IsNegInvariant)
