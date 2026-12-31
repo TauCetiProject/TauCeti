@@ -8,10 +8,13 @@ module
 public import TauCeti.Analysis.CStarAlgebra.MaxTensor.Norm
 public import TauCeti.Analysis.CStarAlgebra.Completion
 public import TauCeti.Analysis.Normed.Ring.Completion
+import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.MaxTensor.Map
+import TauCeti.Analysis.CStarAlgebra.TensorProduct.Positive
 
 /-!
-# C*-norms on the tensor product of unital C*-algebras are bounded by the maximal norm
+# Upper bounds for C*-norms on the tensor product of C*-algebras
 
 Let `A` and `B` be unital C*-algebras. A C*-norm on the algebraic tensor product `A ⊗[ℂ] B` is
 presented here as the norm of a normed star algebra `D` satisfying the C*-identity together with
@@ -24,8 +27,12 @@ The proof: `Φ` is the integrated form of its restrictions `a ↦ Φ (a ⊗ 1)` 
 C*-algebra in the universe `max u v` of `A ⊗[ℂ] B` integrate to a star homomorphism bounded by the
 maximal norm, because a faithful representation of that C*-algebra turns them into a commuting
 pair of representations. For general `D`, the completion of `A ⊗[ℂ] B` in the seminorm
-`y ↦ ‖Φ y‖` is such a C*-algebra. In particular every C*-seminorm on `A ⊗[ℂ] B` is subcross,
-`‖Φ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖` (`NonUnitalStarAlgHom.norm_apply_tmul_le`).
+`y ↦ ‖Φ y‖` is such a C*-algebra.
+
+**Subcross seminorms.** For possibly nonunital `A` and `B`, every C*-seminorm on `A ⊗[ℂ] B` is
+subcross, `‖Φ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖` (`NonUnitalStarAlgHom.norm_apply_tmul_le`). With `p = a⋆ a`,
+`q = b⋆ b` and `T = Φ (p ⊗ q) = Φ (a ⊗ b)⋆ Φ (a ⊗ b)`, the inequalities `p² ≤ ‖a‖² p` and
+`q² ≤ ‖b‖² q` give `T² ≤ ‖a‖² ‖b‖² T`, so `‖T‖ ≤ ‖a‖² ‖b‖²`.
 
 **The universal bound.** For possibly nonunital `A` and `B`, commuting star homomorphisms
 `φ : A → D` and `ψ : B → D` into a C*-algebra `D` in any universe integrate to a star homomorphism
@@ -34,18 +41,20 @@ pair of representations. For general `D`, the completion of `A ⊗[ℂ] B` in th
 homomorphisms of the unitizations into the unitization of `D`, where the bound above applies, and
 `A ⊗[ℂ] B → Unitization ℂ A ⊗[ℂ] Unitization ℂ B` is contractive for the maximal norms.
 
-For unital `A` and `B`, the lower bound by the minimal norm
+For possibly nonunital `A` and `B`, the lower bound by the minimal norm
 (`TauCeti.minTensorNorm_le_norm_apply_of_injective`, in
 `TauCeti.Analysis.CStarAlgebra.MinTensor.Least`) and the cross-norm property
 (`TauCeti.norm_apply_tmul_of_injective`, in `TauCeti.Analysis.CStarAlgebra.MinTensor.CrossNorm`)
-complete the comparison of C*-norms. The nonunital case of the bound for C*-seminorms is not in this
-file.
+complete the comparison of C*-norms. The nonunital case of the bound of a C*-seminorm by the maximal
+norm is not in this file.
 
 ## Main declarations
 
-* `NonUnitalStarAlgHom.norm_apply_le_maxTensorNorm`: `‖Φ x‖ ≤ ‖x‖_max` for a star homomorphism
-  `Φ` from `A ⊗[ℂ] B` into a normed star algebra with the C*-identity.
-* `NonUnitalStarAlgHom.norm_apply_tmul_le`: `‖Φ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖`.
+* `NonUnitalStarAlgHom.norm_apply_le_maxTensorNorm`: `‖Φ x‖ ≤ ‖x‖_max` for unital `A` and `B` and
+  a star homomorphism `Φ` from `A ⊗[ℂ] B` into a normed star algebra with the C*-identity.
+* `NonUnitalStarAlgHom.norm_apply_tmul_le`: `‖Φ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖` for such a `Φ`, with `A` and
+  `B` possibly nonunital.
+* `NonUnitalStarAlgHom.norm_apply_tmul_one_le`: `‖Φ (a ⊗ 1)‖ ≤ ‖a‖` for unital `B`.
 * `TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm`: the universal bound of the maximal norm
   for commuting star homomorphisms into a C*-algebra in any universe.
 
@@ -93,6 +102,88 @@ end TauCeti
 
 namespace NonUnitalStarAlgHom
 
+section NonUnital
+
+variable {A : Type u} {B : Type v} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+
+/-- `NonUnitalStarAlgHom.norm_apply_tmul_le` for star homomorphisms into a C*-algebra. -/
+private theorem norm_apply_tmul_le_aux {C : Type*} [NonUnitalCStarAlgebra C]
+    (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] C) (a : A) (b : B) : ‖Φ (a ⊗ₜ b)‖ ≤ ‖a‖ * ‖b‖ := by
+  let := CStarAlgebra.spectralOrder A
+  have := CStarAlgebra.spectralOrderedRing A
+  let := CStarAlgebra.spectralOrder B
+  have := CStarAlgebra.spectralOrderedRing B
+  let := CStarAlgebra.spectralOrder C
+  have := CStarAlgebra.spectralOrderedRing C
+  set p := star a * a
+  set q := star b * b
+  have hp₀ : 0 ≤ p := star_mul_self_nonneg a
+  have hq₀ : 0 ≤ q := star_mul_self_nonneg b
+  have hT : star (Φ (a ⊗ₜ b)) * Φ (a ⊗ₜ b) = Φ (p ⊗ₜ q) := by
+    rw [← map_star, ← map_mul, TensorProduct.star_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+  have hT₀ : 0 ≤ Φ (p ⊗ₜ q) := map_tmul_nonneg Φ hp₀ hq₀
+  have h₁ : Φ (p ⊗ₜ q) * Φ (p ⊗ₜ q) ≤ ‖a‖ ^ 2 • Φ (p ⊗ₜ (q * q)) := by
+    have h := map_tmul_nonneg Φ (sub_nonneg.2 (CStarAlgebra.star_mul_self_mul_self_le a))
+      ((IsSelfAdjoint.of_nonneg hq₀).mul_self_nonneg)
+    rw [sub_tmul, map_sub, sub_nonneg] at h
+    rw [← map_mul, Algebra.TensorProduct.tmul_mul_tmul]
+    refine h.trans_eq ?_
+    rw [← Complex.coe_smul, ← smul_tmul', map_smul, Complex.coe_smul]
+  have h₂ : Φ (p ⊗ₜ (q * q)) ≤ ‖b‖ ^ 2 • Φ (p ⊗ₜ q) := by
+    have h := map_tmul_nonneg Φ hp₀ (sub_nonneg.2 (CStarAlgebra.star_mul_self_mul_self_le b))
+    rw [tmul_sub, map_sub, sub_nonneg] at h
+    refine h.trans_eq ?_
+    rw [← Complex.coe_smul, tmul_smul, map_smul, Complex.coe_smul]
+  have h₃ : ‖Φ (p ⊗ₜ q)‖ * ‖Φ (p ⊗ₜ q)‖ ≤ (‖a‖ * ‖b‖) ^ 2 * ‖Φ (p ⊗ₜ q)‖ := by
+    have hsa := IsSelfAdjoint.of_nonneg hT₀
+    have h := CStarAlgebra.norm_le_norm_of_le_of_nonneg
+      (h₁.trans (smul_le_smul_of_nonneg_left h₂ (sq_nonneg ‖a‖))) hsa.mul_self_nonneg
+    rwa [hsa.norm_mul_self, sq, smul_smul, norm_smul, Real.norm_of_nonneg (by positivity),
+      ← mul_pow] at h
+  have h₄ : ‖Φ (a ⊗ₜ b)‖ ^ 2 = ‖Φ (p ⊗ₜ q)‖ := by rw [← hT, CStarRing.norm_star_mul_self, sq]
+  refine le_of_sq_le_sq ?_ (by positivity)
+  rw [h₄]
+  rcases (norm_nonneg (Φ (p ⊗ₜ q))).eq_or_lt with h | h
+  · rw [← h]; positivity
+  · exact le_of_mul_le_mul_right h₃ h
+
+variable {D : Type*} [NonUnitalNormedRing D] [StarRing D] [CStarRing D] [NormedSpace ℂ D]
+
+/-- A star homomorphism `Φ` from `A ⊗[ℂ] B` into a normed star algebra with the C*-identity has the
+same seminorm `x ↦ ‖Φ x‖` as one into a C*-algebra in the universe `max u v`, the completion of
+`A ⊗[ℂ] B` in this seminorm. -/
+private theorem exists_nonUnitalCStarAlgebra_norm_apply_eq (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) :
+    ∃ (C : Type (max u v)) (_ : NonUnitalCStarAlgebra C) (Φ' : A ⊗[ℂ] B →⋆ₙₐ[ℂ] C),
+      ∀ x, ‖Φ' x‖ = ‖Φ x‖ := by
+  let := NonUnitalSeminormedRing.induced (A ⊗[ℂ] B) D Φ
+  let := NormedSpace.induced ℂ (A ⊗[ℂ] B) D Φ
+  have : NormedStarGroup (A ⊗[ℂ] B) :=
+    ⟨fun y ↦ (congrArg norm (map_star Φ y)).trans_le (norm_star (Φ y)).le⟩
+  let : CStarRing (Completion (A ⊗[ℂ] B)) := Completion.cstarRing fun y ↦
+    (CStarRing.norm_star_mul_self (x := Φ y)).ge.trans_eq
+      (by rw [map_mul, map_star] : ‖star (Φ y) * Φ y‖ = ‖Φ (star y * y)‖)
+  refine ⟨Completion (A ⊗[ℂ] B), {}, Completion.coeNonUnitalStarAlgHom ℂ, fun x ↦ ?_⟩
+  rw [Completion.coe_coeNonUnitalStarAlgHom, Completion.norm_coe]
+  -- `‖x‖` is `‖Φ x‖` by definition of the induced seminorm.
+  rfl
+
+/-- **C*-seminorms on `A ⊗[ℂ] B` are subcross.** For possibly nonunital C*-algebras `A` and `B` and
+a star homomorphism `Φ` from `A ⊗[ℂ] B` into a normed star algebra satisfying the C*-identity,
+`‖Φ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖`. -/
+theorem norm_apply_tmul_le (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (a : A) (b : B) :
+    ‖Φ (a ⊗ₜ b)‖ ≤ ‖a‖ * ‖b‖ := by
+  obtain ⟨C, _, Φ', hΦ'⟩ := exists_nonUnitalCStarAlgebra_norm_apply_eq Φ
+  rw [← hΦ']
+  exact norm_apply_tmul_le_aux Φ' a b
+
+/-- For unital `B`, a star homomorphism `Φ` from `A ⊗[ℂ] B` into a normed star algebra satisfying
+the C*-identity has `‖Φ (a ⊗ 1)‖ ≤ ‖a‖`. -/
+theorem norm_apply_tmul_one_le {B : Type v} [CStarAlgebra B] (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (a : A) :
+    ‖Φ (a ⊗ₜ 1)‖ ≤ ‖a‖ :=
+  (Φ.norm_apply_tmul_le a 1).trans (mul_le_of_le_one_right (norm_nonneg a) CStarRing.norm_one_le)
+
+end NonUnital
+
 variable {A : Type u} {B : Type v} [CStarAlgebra A] [CStarAlgebra B]
 
 open Algebra.TensorProduct in
@@ -113,28 +204,9 @@ and `B` and a star homomorphism `Φ` from `A ⊗[ℂ] B` into a normed star alge
 C*-identity, `‖Φ x‖ ≤ ‖x‖_max`. -/
 theorem norm_apply_le_maxTensorNorm (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (x : A ⊗[ℂ] B) :
     ‖Φ x‖ ≤ maxTensorNorm A B x := by
-  -- Give `A ⊗[ℂ] B` the seminorm `y ↦ ‖Φ y‖`; its completion is a C*-algebra in `max u v`, and
-  -- the embedding into the completion preserves this seminorm.
-  let := NonUnitalSeminormedRing.induced (A ⊗[ℂ] B) D Φ
-  let := NormedSpace.induced ℂ (A ⊗[ℂ] B) D Φ
-  have : NormedStarGroup (A ⊗[ℂ] B) :=
-    ⟨fun y ↦ (congrArg norm (map_star Φ y)).trans_le (norm_star (Φ y)).le⟩
-  let : CStarRing (Completion (A ⊗[ℂ] B)) := Completion.cstarRing fun y ↦
-    (CStarRing.norm_star_mul_self (x := Φ y)).ge.trans_eq
-      (by rw [map_mul, map_star] : ‖star (Φ y) * Φ y‖ = ‖Φ (star y * y)‖)
-  let : NonUnitalCStarAlgebra (Completion (A ⊗[ℂ] B)) := {}
-  have h := norm_apply_le_maxTensorNorm_of_nonUnitalCStarAlgebra
-    (Completion.coeNonUnitalStarAlgHom ℂ) x
-  rw [Completion.coe_coeNonUnitalStarAlgHom, Completion.norm_coe] at h
-  -- `‖x‖` is `‖Φ x‖` by definition of the induced seminorm.
-  exact h
-
-/-- **C*-seminorms on `A ⊗[ℂ] B` are subcross.** For unital C*-algebras `A` and `B` and a star
-homomorphism `Φ` from `A ⊗[ℂ] B` into a normed star algebra satisfying the C*-identity,
-`‖Φ (a ⊗ b)‖ ≤ ‖a‖ ‖b‖`. -/
-theorem norm_apply_tmul_le (Φ : A ⊗[ℂ] B →⋆ₙₐ[ℂ] D) (a : A) (b : B) :
-    ‖Φ (a ⊗ₜ b)‖ ≤ ‖a‖ * ‖b‖ :=
-  (Φ.norm_apply_le_maxTensorNorm _).trans (maxTensorNorm_tmul a b).le
+  obtain ⟨C, _, Φ', hΦ'⟩ := exists_nonUnitalCStarAlgebra_norm_apply_eq Φ
+  rw [← hΦ']
+  exact norm_apply_le_maxTensorNorm_of_nonUnitalCStarAlgebra Φ' x
 
 end NonUnitalStarAlgHom
 
