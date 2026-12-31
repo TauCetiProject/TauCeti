@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Duality
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.OptimalTransport.Duality.LowerSemicontinuous
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Infinity.Basic
 import TauCeti.Probability.Kernel.Composition.Power
@@ -110,16 +111,10 @@ private theorem kantorovichDualValue_comp_comp_eq_integral {μ : Measure X} {ν 
     {f₁ f₂ : Y → ℝ} (hf₁ : Integrable f₁ (κ ∘ₘ μ)) (hf₂ : Integrable f₂ (η ∘ₘ ν)) :
     kantorovichDualValue (κ ∘ₘ μ) (η ∘ₘ ν) f₁ f₂ =
       ∫ z, ((∫ y, f₁ y ∂κ z.1) + ∫ y, f₂ y ∂η z.2) ∂π := by
-  -- a mixture is the composition of its kernel with a constant kernel, so integrals against
-  -- it are iterated integrals
-  rw [Measure.comp_eq_comp_const_apply] at hf₁ hf₂
-  have hF₁ : Integrable (fun x ↦ ∫ y, f₁ y ∂κ x) μ := by
-    simpa only [Kernel.const_apply] using hf₁.integral_comp
-  have hF₂ : Integrable (fun x ↦ ∫ y, f₂ y ∂η x) ν := by
-    simpa only [Kernel.const_apply] using hf₂.integral_comp
-  rw [kantorovichDualValue_def, Measure.comp_eq_comp_const_apply, Measure.comp_eq_comp_const_apply,
-    Kernel.integral_comp hf₁, Kernel.integral_comp hf₂, Kernel.const_apply, Kernel.const_apply,
-    ← kantorovichDualValue_def, kantorovichDualValue_eq_integral hπ hF₁ hF₂]
+  rw [kantorovichDualValue_def, Measure.integral_bind κ.aemeasurable hf₁,
+    Measure.integral_bind η.aemeasurable hf₂, ← kantorovichDualValue_def,
+    kantorovichDualValue_eq_integral hπ (Measure.integrable_integral_bind κ.aemeasurable hf₁)
+      (Measure.integrable_integral_bind η.aemeasurable hf₂)]
 
 /-- **Duality on a finite subspace.** For measurable maps `q₁`, `q₂` into a finite subspace `t`, if
 the distance of the kernel laws, enlarged by the two displacements of `q₁` and `q₂`, is almost
