@@ -25,13 +25,15 @@ ball of radius `t + O(1)` about any point has mass at least `Φ(t)`
 depends on the center and on the dimension, but the coefficient of `t` is the sharp one.
 
 The sharp coefficient matters when a set `C` that is star-convex at `z`, for instance a convex set
-containing `z`, is interpolated with large balls `B` centered at `z`. For each `r > 0`, the ball
-and the weight `θ` can be chosen so that `(1 - θ) • C + θ • B` stays in the open `r`-neighborhood
-of `C`, while the interpolated level `(1 - θ) a + θ b`, where `Φ(b) ≤ γ(B)`, is as close to
-`a + r` as desired (`StarConvex.exists_smul_add_smul_closedBall_subset_thickening_of_lt`).
-Ehrhard's inequality bounds the mass of such an interpolation from below by `Φ` of the
-interpolated level, so for convex `C` these balls are the test sets that lead from it to the
-enlargement bound `Φ(a + r)`.
+containing `z`, is interpolated with large balls `B` centered at `z`. For any real `a`, any `r > 0`
+and any `c < a + r`, we can choose `B`, a level `b` with `Φ(b) ≤ γ(B)` and a weight `0 < θ < 1`
+so that `(1 - θ) • C + θ • B` lies in the open `r`-neighborhood `C_r` of `C` and the interpolated
+level `(1 - θ) a + θ b` exceeds `c`
+(`StarConvex.exists_smul_add_smul_closedBall_subset_thickening_of_lt`).
+
+If `C` is convex and `Φ(a) ≤ γ(C)`, Ehrhard's inequality bounds the Gaussian mass of the
+interpolation below by `Φ((1 - θ) a + θ b)`. Thus `Φ(c) ≤ γ(C_r)` for every `c < a + r`,
+and continuity of `Φ` gives the enlargement bound `Φ(a + r) ≤ γ(C_r)`.
 
 ## References
 
