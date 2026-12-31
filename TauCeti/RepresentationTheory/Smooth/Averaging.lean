@@ -293,16 +293,6 @@ theorem relNorm_apply_eq_zero_of_mem_coinvariantsKer {H : Subgroup K} [Fintype (
     σ.smoothAverage_apply_eq_relNorm hK hH hvH] at hv
   exact (hK.isUnit_index hH).ringInverse.smul_eq_zero.1 hv
 
-/-- The averaging projector commutes with intertwining maps between smooth representations. -/
-theorem IntertwiningMap.map_smoothAverage {ρ : Representation A K W} [IsSmooth ρ]
-    (f : σ.IntertwiningMap ρ) (v : V) :
-    f (σ.smoothAverage hK v) = ρ.smoothAverage hK (f v) := by
-  have hH := IsSmooth.isOpen_stabilizer (ρ := σ) v
-  rw [σ.smoothAverage_apply_eq_relNorm hK hH le_rfl,
-    ρ.smoothAverage_apply_eq_relNorm hK hH (f.stabilizer_le v), map_smul, relNorm_apply,
-    relNorm_apply, map_sum]
-  simp only [f.isIntertwining]
-
 variable {σ} in
 /-- **The averaging projector along a surjection.** A linear map `T` which is semilinear along a
 surjection `e : K → K'` of compact groups, that is `T (σ k v) = ρ (e k) (T v)`, carries the average
@@ -322,6 +312,12 @@ theorem map_smoothAverage_of_surjective {K' : Type*} [Group K'] [TopologicalSpac
   rw [← ρ.ker_smoothAverage hK', LinearMap.mem_ker, map_sub, map_sub,
     ρ.smoothAverage_apply_of_mem_invariants hK' hinv, sub_eq_zero] at hker
   exact hker
+
+/-- The averaging projector commutes with intertwining maps between smooth representations. -/
+theorem IntertwiningMap.map_smoothAverage {ρ : Representation A K W} [IsSmooth ρ]
+    (f : σ.IntertwiningMap ρ) (v : V) :
+    f (σ.smoothAverage hK v) = ρ.smoothAverage hK (f v) :=
+  map_smoothAverage_of_surjective hK hK Function.surjective_id f.toLinearMap f.isIntertwining v
 
 /-- The averaging projector absorbs the action on the right, as an identity of linear maps:
 `e_K ∘ σ k = e_K`. -/
@@ -405,19 +401,6 @@ theorem smoothAverage_subgroup_comp_smoothAverage (H : Subgroup K) [CompactSpace
     smoothAverage (σ.comp H.subtype) hH ∘ₗ σ.smoothAverage hK = σ.smoothAverage hK :=
   LinearMap.ext (σ.smoothAverage_subgroup_smoothAverage hK H hH)
 
-/-- A linear map that is constant on the orbit of `v` takes the same value at `v` and at its
-average. -/
-theorem map_smoothAverage_of_forall_apply_eq {W' : Type*} [AddCommMonoid W'] [Module A W']
-    (φ : V →ₗ[A] W') {v : V} (hφ : ∀ k, φ (σ k v) = φ v) :
-    φ (σ.smoothAverage hK v) = φ v := by
-  -- average over the cosets of the stabilizer `H` of `v`: each of the `[K : H]` terms is `φ v`
-  have hH := IsSmooth.isOpen_stabilizer (ρ := σ) v
-  have := (σ.stabilizer v).quotient_finite_of_isOpen hH
-  have := Fintype.ofFinite (K ⧸ σ.stabilizer v)
-  rw [smoothAverage_apply_of_le σ hK hH le_rfl, map_smul, finsum_eq_sum_of_fintype, map_sum]
-  simp only [hφ, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
-  exact Ring.inverse_natCast_smul_nsmul (hK.isUnit_index hH) _
-
 /-- **The average when `k ↦ φ (σ k v)` is supported on `M H`.** Let `H` be an open subgroup fixing
 `v`, and let `φ` be a linear map such that the function `k ↦ φ (σ k v)` has the constant value `φ v`
 on a subgroup `M` and vanishes outside `M H`. Then `φ (e_K v)` is `φ v` times the
@@ -443,6 +426,16 @@ theorem map_smoothAverage_eq_smul_of_support {W' : Type*} [AddCommMonoid W'] [Mo
       exact ((congrArg φ (σ.apply_out_mk_of_le_stabilizer hv m)).trans (hM m hm)).symm
   rw [σ.smoothAverage_apply_of_le hK hH hv, map_smul, finsum_eq_sum_of_fintype, map_sum, hsum,
     mul_smul, Nat.cast_smul_eq_nsmul]
+
+/-- A linear map that is constant on the orbit of `v` takes the same value at `v` and at its
+average. -/
+theorem map_smoothAverage_of_forall_apply_eq {W' : Type*} [AddCommMonoid W'] [Module A W']
+    (φ : V →ₗ[A] W') {v : V} (hφ : ∀ k, φ (σ k v) = φ v) :
+    φ (σ.smoothAverage hK v) = φ v := by
+  have hH := IsSmooth.isOpen_stabilizer (ρ := σ) v
+  rw [σ.map_smoothAverage_eq_smul_of_support hK φ hH le_rfl (M := ⊤) (fun k _ ↦ hφ k) fun k _ ↦
+      ⟨k, Subgroup.mem_top k, by rw [inv_mul_cancel]; exact one_mem _⟩,
+    Subgroup.relIndex_top_right, Ring.inverse_mul_cancel _ (hK.isUnit_index hH), one_smul]
 
 /-- **The average is self-adjoint** for every `σ`-invariant sesquilinear form `B`:
 `B (e_K x) y = B x (e_K y)` for all `x y`, stated with `LinearMap.IsSelfAdjoint` for `B.flip`,

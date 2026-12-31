@@ -87,8 +87,7 @@ private abbrev evalOne (X : SmoothRep.{max v w} A H) : cInd.{u, v, w} X →ₗ[A
 
 private theorem evalOne_apply (X : SmoothRep.{max v w} A H) (g : G) (f : cInd.{u, v, w} X) :
     evalOne X ((cInd.{u, v, w} X).ρ g f) = f.val.val g :=
-  (cIndEvalOne_hom_hom_apply X _).trans <|
-    (compactInduction_apply_apply (σ := X.obj.ρ) f g 1).trans (by rw [one_mul])
+  cIndEvalOne_hom_hom_apply_apply X g f
 
 private theorem evalOne_apply_subtype (X : SmoothRep.{max v w} A H) (h : H)
     (f : cInd.{u, v, w} X) :
@@ -125,12 +124,12 @@ variable (X : SmoothRep.{max v w} A H)
 
 include hN in
 /-- Cutting off along subsets of `L ⧸ ι⁻¹(H)` preserves the kernel of the coinvariants of `N`. -/
-private theorem cutoff_mem_ker {O : Set (L ⧸ H.comap (ι : L →* G))} (hO : IsClopen O)
+private theorem indicator_mem_ker {O : Set (L ⧸ H.comap (ι : L →* G))} (hO : IsClopen O)
     {f : cInd.{u, v, w} X} (hf : f ∈ Coinvariants.ker ((cInd.{u, v, w} X).ρ.comp N.subtype)) :
-    X.obj.ρ.compactInductionCutoff (hO.preimage (continuous_cosetMap hHι)) f ∈
+    X.obj.ρ.compactInductionIndicator (hO.preimage (continuous_cosetMap hHι)) f ∈
       Coinvariants.ker ((cInd.{u, v, w} X).ρ.comp N.subtype) := by
   let T : cInd.{u, v, w} X →ₗ[A] cInd.{u, v, w} X :=
-    X.obj.ρ.compactInductionCutoff (hO.preimage (continuous_cosetMap hHι))
+    X.obj.ρ.compactInductionIndicator (hO.preimage (continuous_cosetMap hHι))
   refine coinvariantsKer_map_le ((cInd.{u, v, w} X).ρ.comp N.subtype)
     (ρ' := (cInd.{u, v, w} X).ρ.comp N.subtype) id T (fun n f ↦ ?_) ⟨f, hf, rfl⟩
   refine cIndFunctor_obj_ext fun x ↦ ?_
@@ -140,11 +139,11 @@ private theorem cutoff_mem_ker {O : Set (L ⧸ H.comap (ι : L →* G))} (hO : I
     rw [Subgroup.quotientMapₑ_mk, Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv, map_inv,
       map_mul, hn', mul_one]
   by_cases hx : cosetMap hHι ((x⁻¹ : G) : G ⧸ H) ∈ O
-  · exact (compactInductionCutoff_apply_of_mem _ _ hx).trans <|
+  · exact (compactInductionIndicator_apply_of_mem _ _ hx).trans <|
       (compactInduction_apply_apply (σ := X.obj.ρ) f n x).trans
-        (compactInductionCutoff_apply_of_mem _ f (hm ▸ hx : cosetMap hHι _ ∈ O)).symm
-  · exact (compactInductionCutoff_apply_of_notMem _ _ hx).trans
-      (compactInductionCutoff_apply_of_notMem _ f (hm ▸ hx : cosetMap hHι _ ∉ O)).symm
+        (compactInductionIndicator_apply_of_mem _ f (hm ▸ hx : cosetMap hHι _ ∈ O)).symm
+  · exact (compactInductionIndicator_apply_of_notMem _ _ hx).trans
+      (compactInductionIndicator_apply_of_notMem _ f (hm ▸ hx : cosetMap hHι _ ∉ O)).symm
 
 /-! ### The fibres of the Jacquet module -/
 
@@ -288,7 +287,7 @@ private theorem integral_apply_section (f : cInd.{u, v, w} X) (s : H.comap (ι :
   let T : Y.obj →ₗ[A] Y.obj :=
     (((relConjModulus le_normalizer_of_normal hH h₀ (ι.subgroupComap H s))⁻¹ : Aˣ) : A) • Y.obj.ρ s
   rw [← ContinuousMonoidHom.subgroupComap_apply_coe ι H s]
-  refine (quotientIntegral_apply_eq_smul _ _ _ _ _ hH h₀ le_normalizer_of_normal
+  refine (quotientIntegral_apply_apply_eq_smul _ _ _ _ _ hH h₀ le_normalizer_of_normal
     (ι.subgroupComap H s) T (fun v ↦ ?_) f).trans
       (smul_inv_smul (relConjModulus le_normalizer_of_normal hH h₀ (ι.subgroupComap H s)) _)
   exact (congrArg _ (hpY s v)).trans
@@ -298,7 +297,7 @@ omit [IsTopologicalGroup L] [N.Normal] in
 private theorem integral_apply_unipotent (f : cInd.{u, v, w} X) {n : G} (hn : n ∈ N) :
     integral hι hN hHι hex hH h₀ X Y p hp ((cInd.{u, v, w} X).ρ n f) =
       integral hι hN hHι hex hH h₀ X Y p hp f :=
-  quotientIntegral_apply _ _ _ _ _ hH h₀ ⟨n, hn⟩ f
+  quotientIntegral_apply_apply _ _ _ _ _ hH h₀ ⟨n, hn⟩ f
 
 omit [IsTopologicalGroup L] [N.Normal] in
 private theorem integral_eq_zero {f : cInd.{u, v, w} X} (hf : ∀ n ∈ N, f.val.val n = 0) :
@@ -351,26 +350,26 @@ private theorem integral_congr {f g : cInd.{u, v, w} X} (hfg : ∀ n ∈ N, f.va
   exact integral_eq_zero hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ sub_eq_zero.2 (hfg n hn)
 
 /-- The transform commutes with cutting off along clopen subsets of `L ⧸ ι⁻¹(H)`. -/
-private theorem transform_cutoff {O : Set (L ⧸ H.comap (ι : L →* G))} (hO : IsClopen O)
+private theorem transform_indicator {O : Set (L ⧸ H.comap (ι : L →* G))} (hO : IsClopen O)
     (f : cInd.{u, v, w} X) :
     transform hι hN hHι hex hH h₀ X Y p hp hpY
-        (X.obj.ρ.compactInductionCutoff (hO.preimage (continuous_cosetMap hHι)) f) =
-      Y.obj.ρ.compactInductionCutoff hO (transform hι hN hHι hex hH h₀ X Y p hp hpY f) := by
+        (X.obj.ρ.compactInductionIndicator (hO.preimage (continuous_cosetMap hHι)) f) =
+      Y.obj.ρ.compactInductionIndicator hO (transform hι hN hHι hex hH h₀ X Y p hp hpY f) := by
   refine cIndFunctor_obj_ext fun l ↦ (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY _ l).trans ?_
   have hm {n : G} (hn : n ∈ N) : (((n * ι l)⁻¹ : G) : G ⧸ H) ∈ cosetMap hHι ⁻¹' O ↔
       ((l⁻¹ : L) : L ⧸ H.comap (ι : L →* G)) ∈ O := by
     rw [mem_preimage, cosetMap_mk_mul_inv hN hHι hn, hι]
   by_cases hl : ((l⁻¹ : L) : L ⧸ H.comap (ι : L →* G)) ∈ O
-  · refine .trans ?_ ((compactInductionCutoff_apply_of_mem hO _ hl).trans
+  · refine .trans ?_ ((compactInductionIndicator_apply_of_mem hO _ hl).trans
       (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY f l)).symm
     refine integral_congr hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_
     exact (compactInduction_apply_apply (σ := X.obj.ρ) _ (ι l) n).trans <|
-      (compactInductionCutoff_apply_of_mem _ f ((hm hn).2 hl)).trans
+      (compactInductionIndicator_apply_of_mem _ f ((hm hn).2 hl)).trans
         (compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).symm
-  · refine .trans ?_ (compactInductionCutoff_apply_of_notMem hO _ hl).symm
+  · refine .trans ?_ (compactInductionIndicator_apply_of_notMem hO _ hl).symm
     refine integral_eq_zero hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_
     exact (compactInduction_apply_apply (σ := X.obj.ρ) _ (ι l) n).trans
-      (compactInductionCutoff_apply_of_notMem _ f (mt (hm hn).1 hl))
+      (compactInductionIndicator_apply_of_notMem _ f (mt (hm hn).1 hl))
 
 /-! ### The kernel of the transform -/
 
@@ -387,15 +386,16 @@ omit [WeaklyLocallyCompactSpace G] [TotallyDisconnectedSpace N] [N.Normal] in
 include hι hN in
 /-- If `f` vanishes on `N ι(l)` and is fixed by `K`, then the cut-off of `f` along the
 neighbourhood of `[l⁻¹]` given by `K` is zero. -/
-private theorem cutoff_eq_zero {f : cInd.{u, v, w} X} {K : OpenSubgroup G}
+private theorem indicator_eq_zero {f : cInd.{u, v, w} X} {K : OpenSubgroup G}
     (hK : ∀ k ∈ K, (cInd.{u, v, w} X).ρ k f = f) {l : L}
     (hf : ∀ n ∈ N, f.val.val (n * ι l) = 0) :
-    X.obj.ρ.compactInductionCutoff
+    X.obj.ρ.compactInductionIndicator
       ((isClopen_image_section H K l).preimage (continuous_cosetMap hHι)) f = 0 := by
-  refine cIndFunctor_obj_ext fun x ↦ ?_
+  refine Subtype.ext <| Subtype.ext <| funext fun x ↦ ?_
+  rw [Submodule.coe_zero, Submodule.coe_zero, Pi.zero_apply]
   by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ cosetMap hHι ⁻¹' ((fun x : L ↦
       ((x⁻¹ : L) : L ⧸ H.comap (ι : L →* G))) '' ((l * ·) '' {k | ι k ∈ K}))
-  · refine (compactInductionCutoff_apply_of_mem _ f hx).trans ?_
+  · refine (compactInductionIndicator_apply_of_mem _ f hx).trans ?_
     obtain ⟨_, ⟨k, hk, rfl⟩, hxk⟩ := hx
     rw [Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv] at hxk
     have hs : ι (φ x * (l * k)⁻¹) ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hxk.symm
@@ -408,9 +408,7 @@ private theorem cutoff_eq_zero {f : cInd.{u, v, w} X} {K : OpenSubgroup G}
       ((compactInduction_apply_apply (σ := X.obj.ρ) f (ι k) _).symm.trans <|
         congrArg (fun f : cInd.{u, v, w} X ↦ f.val.val _) (hK _ hk)).trans (hf n hn)
     rw [h0, map_zero]
-    -- the zero vector of the induced representation is the zero function
-    rfl
-  · exact compactInductionCutoff_apply_of_notMem _ f hx
+  · exact compactInductionIndicator_apply_of_notMem _ f hx
 
 variable (hker : ∀ v, p v = 0 → v ∈ Coinvariants.ker (X.obj.ρ.comp (N.subgroupOf H).subtype))
 
@@ -422,12 +420,12 @@ private theorem mem_ker_of_transform_eq_zero {f : cInd.{u, v, w} X}
   have : X.obj.ρ.IsSmooth := X.property
   set ρ := (cInd.{u, v, w} X).ρ
   have : ρ.IsSmooth := ((cIndFunctor.{u, v, w} A H).obj X).property
-  refine mem_of_forall_exists_compactInductionCutoff_mem (σ := X.obj.ρ)
+  refine mem_of_forall_exists_compactInductionIndicator_mem (σ := X.obj.ρ)
     (S := Coinvariants.ker (ρ.comp N.subtype))
     (𝒰 := {U | ∃ O, IsClopen O ∧ cosetMap hHι ⁻¹' O = U})
     (by rintro _ ⟨O, hO, rfl⟩; exact hO.preimage (continuous_cosetMap hHι)) ?_ fun y ↦ ?_
   · rintro _ ⟨O, hO, rfl⟩ g hg
-    exact cutoff_mem_ker hN hHι X hO hg
+    exact indicator_mem_ker hN hHι X hO hg
   · obtain ⟨g, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective y
     set l := φ g
     -- an average of `ρ (ι l) f` vanishes on `N`; translate it back
@@ -449,12 +447,12 @@ private theorem mem_ker_of_transform_eq_zero {f : cInd.{u, v, w} X}
       ⟨l, ⟨1, by simp [K], mul_one l⟩,
         by rw [Subgroup.quotientMapₑ_mk, MonoidHom.coe_ofClass, map_inv]⟩, ?_⟩
     let T : cInd.{u, v, w} X →ₗ[A] cInd.{u, v, w} X :=
-      X.obj.ρ.compactInductionCutoff
+      X.obj.ρ.compactInductionIndicator
         ((isClopen_image_section H K l).preimage (continuous_cosetMap hHι))
     have h0 : T f' = 0 :=
-      cutoff_eq_zero hι hN hHι X (K := K) (fun k hk ↦ mem_stabilizer.1 hk) hf'
+      indicator_eq_zero hι hN hHι X (K := K) (fun k hk ↦ mem_stabilizer.1 hk) hf'
     have h1 : T (f - f') ∈ Coinvariants.ker (ρ.comp N.subtype) :=
-      cutoff_mem_ker hN hHι X (isClopen_image_section H K l) hff'
+      indicator_mem_ker hN hHι X (isClopen_image_section H K l) hff'
     have h2 : T (f - f') = T f :=
       (map_sub T f f').trans <| (congrArg (T f - ·) h0).trans (sub_zero (T f))
     exact h2 ▸ h1
@@ -526,10 +524,10 @@ private theorem transform_surjective (hpS : Surjective p) :
     Surjective (transform hι hN hHι hex hH h₀ X Y p hp hpY) := by
   intro F
   let T := (transform hι hN hHι hex hH h₀ X Y p hp hpY).toLinearMap
-  refine LinearMap.mem_range.1 <| mem_of_forall_exists_compactInductionCutoff_mem (σ := Y.obj.ρ)
+  refine LinearMap.mem_range.1 <| mem_of_forall_exists_compactInductionIndicator_mem (σ := Y.obj.ρ)
     (S := LinearMap.range T) (𝒰 := {U | IsClopen U}) (fun _ ↦ id) ?_ fun y ↦ ?_
   · rintro O hO _ ⟨f, rfl⟩
-    exact ⟨_, transform_cutoff hι hN hHι hex hH h₀ X Y p hp hpY hO f⟩
+    exact ⟨_, transform_indicator hι hN hHι hex hH h₀ X Y p hp hpY hO f⟩
   · obtain ⟨l, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective y
     obtain ⟨v, hv⟩ := hpS (F.val.val l)
     obtain ⟨f₁, hf₁⟩ := exists_integral_eq hι hN hHι hex hH h₀ X Y p hp v
@@ -538,10 +536,10 @@ private theorem transform_surjective (hpS : Surjective p) :
       refine (transform_apply hι hN hHι hex hH h₀ X Y p hp hpY g l).trans <|
         (congrArg (integral hι hN hHι hex hH h₀ X Y p hp) ?_).trans (hf₁.trans hv)
       exact self_inv_apply _ _ _
-    obtain ⟨O, hO, hl, h0⟩ := exists_compactInductionCutoff_eq_zero (σ := Y.obj.ρ) (f := F - T g)
+    obtain ⟨O, hO, hl, h0⟩ := exists_compactInductionIndicator_eq_zero (σ := Y.obj.ρ) (f := F - T g)
       (sub_eq_zero.2 hg.symm)
-    refine ⟨O, hO, hl, _, (transform_cutoff hι hN hHι hex hH h₀ X Y p hp hpY hO g).trans ?_⟩
-    let C : cInd.{u, v, w} Y →ₗ[A] _ := Y.obj.ρ.compactInductionCutoff hO
+    refine ⟨O, hO, hl, _, (transform_indicator hι hN hHι hex hH h₀ X Y p hp hpY hO g).trans ?_⟩
+    let C : cInd.{u, v, w} Y →ₗ[A] _ := Y.obj.ρ.compactInductionIndicator hO
     exact (sub_eq_zero.1 ((map_sub C F (T g)).symm.trans h0)).symm
 
 include hι in

@@ -42,6 +42,7 @@ tower over level `K₀`.
   subgroup is Mathlib's pointwise conjugation `ConjAct.toConjAct g • U` of the underlying subgroup.
 * `TauCeti.ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer`: conjugation
   by `g` fixes a compact open subgroup exactly when `g` normalizes it.
+* `TauCeti.ContinuousAut.compactOpens_map_eq_smul`: the action on compact open sets is by images.
 * `TauCeti.CompactOpenSubgroup.infTrace_normalizerConj_smul`: conjugation commutes with taking the
   trace on `H ⊓ N` of a compact open subgroup of `N`.
 * `TauCeti.CompactOpenSubgroup.rightConjEquivalence_functor_one`,
@@ -75,6 +76,14 @@ namespace TauCeti
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 namespace ContinuousAut
+
+/-- As a compact open set, the image of `K` under a continuous automorphism `φ` is `φ • K`. -/
+theorem compactOpens_map_eq_smul (φ : ContinuousAut G) (K : TopologicalSpace.CompactOpens G) :
+    K.map φ φ.continuous φ.toHomeomorph.isOpenMap = φ • K :=
+  TopologicalSpace.CompactOpens.ext <| by
+    rw [TopologicalSpace.CompactOpens.coe_map, TopologicalSpace.CompactOpens.coe_smul,
+      ← Set.image_smul]
+    simp only [smul_def]
 
 /-- A continuous automorphism acts on compact open subgroups by taking images. -/
 instance : MulAction (ContinuousAut G) (CompactOpenSubgroup G) where
@@ -190,8 +199,8 @@ theorem infTrace_normalizerConj_smul [SeparatelyContinuousMul G] {N H : Subgroup
     (U : CompactOpenSubgroup N) :
     (N.normalizerConj x • U).infTrace hH = (H ⊓ N).normalizerConj y • U.infTrace hH := by
   ext z
-  rw [mem_comap, ContinuousAut.mem_smul_compactOpenSubgroup_iff,
-    ContinuousAut.mem_smul_compactOpenSubgroup_iff, mem_comap]
+  rw [mem_infTrace, ContinuousAut.mem_smul_compactOpenSubgroup_iff,
+    ContinuousAut.mem_smul_compactOpenSubgroup_iff, mem_infTrace]
   refine iff_of_eq (congrArg (· ∈ U) (Subtype.ext ?_))
   rw [Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inclusion, Subgroup.coe_inclusion,
     Subgroup.coe_normalizerConj_symm_apply, Subgroup.coe_inv, Subgroup.coe_inv, hxy]

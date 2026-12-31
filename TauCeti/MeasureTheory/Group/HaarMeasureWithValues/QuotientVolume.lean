@@ -31,6 +31,8 @@ multiplies all these volumes by the value at `h` of a character of `H`.
 
 ## Main results
 
+* `TauCeti.HaarMeasureWithValues.quotientVolume_eq_mul`: change of the subgroup `U₀` that normalises
+  the measures.
 * `TauCeti.HaarMeasureWithValues.quotientVolume_mul_relIndex`: change of the compact open subgroup.
 * `TauCeti.HaarMeasureWithValues.quotientVolume_congr`: the volume depends only on the set
   `(H ∩ N) U`, for `U` in a fixed compact open subgroup.
@@ -110,6 +112,19 @@ theorem isUnit_quotientVolume {U : CompactOpenSubgroup N} (hU : HasUnitProOrder 
     IsUnit (quotientVolume hH h₀ hU) :=
   ((isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 hU).mul (Units.isUnit _)
 
+/-- **Change of the normalisation.** The volume for the measures normalised by `U₀` is the volume of
+`(H ∩ N) \ (H ∩ N) U₁` for these measures times the volume for the measures normalised by `U₁`. -/
+theorem quotientVolume_eq_mul {U₁ U : CompactOpenSubgroup N} (h₁ : HasUnitProOrder A U₁.toSubgroup)
+    (hU : HasUnitProOrder A U.toSubgroup) :
+    quotientVolume hH h₀ hU = quotientVolume hH h₀ h₁ * quotientVolume hH h₁ hU := by
+  refine (isUnit_normalized_infTrace hH h₀ hU).mul_right_cancel ?_
+  rw [quotientVolume_mul_normalized_infTrace,
+    apply_eq_normalized_mul U₁.isCompact h₁ (normalized A U₀.toOpenSubgroup U₀.isCompact h₀),
+    apply_eq_normalized_mul (U₁.infTrace hH).isCompact (h₁.infTrace hH) (normalized A _ _ _),
+    ← quotientVolume_mul_normalized_infTrace hH h₁ hU,
+    ← quotientVolume_mul_normalized_infTrace hH h₀ h₁]
+  ring
+
 /-- **Change of the compact open subgroup.** For `U ≤ U'`, the volumes of `(H ∩ N) \ (H ∩ N) U'` and
 `(H ∩ N) \ (H ∩ N) U` satisfy `vol U' * [H ∩ U' : H ∩ U] = [U' : U] * vol U`. -/
 theorem quotientVolume_mul_relIndex {U U' : CompactOpenSubgroup N} (h : U ≤ U')
@@ -120,7 +135,7 @@ theorem quotientVolume_mul_relIndex {U U' : CompactOpenSubgroup N} (h : U ≤ U'
   -- the volumes `ν` on `H ∩ N` and `μ` on `N` at the two levels
   have hν := (normalized A (U₀.infTrace hH).toOpenSubgroup (U₀.infTrace hH).isCompact
     (h₀.infTrace hH)).apply_toCompactOpens_eq_relIndex_smul (U'.infTrace hH).isCompact
-      (U.infTrace hH).isCompact (U.comap_mono h _ _)
+      (U.infTrace hH).isCompact (CompactOpenSubgroup.infTrace_mono h hH)
   have hμ := (normalized A U₀.toOpenSubgroup U₀.isCompact h₀).apply_toCompactOpens_eq_relIndex_smul
     U'.isCompact U.isCompact h
   rw [nsmul_eq_mul] at hν hμ
@@ -155,7 +170,8 @@ private theorem relIndex_mul_relIndex_infTrace {W U U' U₁ : CompactOpenSubgrou
     rwa [Set.mem_preimage, QuotientGroup.mk_mul_of_mem k hw]
   have ht {V : CompactOpenSubgroup N} (hWV : W ≤ V) (hV : V ≤ U₁) :
       (T W).relIndex (T V) * (T V).relIndex (T U₁) = (T W).relIndex (T U₁) :=
-    Subgroup.relIndex_mul_relIndex _ _ _ (W.comap_mono hWV _ _) (V.comap_mono hV _ _)
+    Subgroup.relIndex_mul_relIndex _ _ _ (CompactOpenSubgroup.infTrace_mono hWV hH)
+      (CompactOpenSubgroup.infTrace_mono hV hH)
   have h0 (V : CompactOpenSubgroup N) : (T V).relIndex (T U₁) ≠ 0 :=
     Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (V.infTrace hH).isOpen
       (U₁.infTrace hH).isCompact
@@ -271,14 +287,10 @@ theorem quotientVolume_normalizerConj_smul (h : H) {U : CompactOpenSubgroup N}
 open subgroup of `N`. The pro-order of that subgroup need not be invertible. -/
 theorem relConjModulus_apply_eq_one {U : CompactOpenSubgroup N} {h : H} (hh : (h : G) ∈ N)
     (hhU : ⟨h, hh⟩ ∈ U) : relConjModulus hHN hH h₀ h = 1 := by
-  have := U.nonarchimedeanGroup
-  have := (IsEmbedding.inclusion (inf_le_right : H ⊓ N ≤ N)).isTotallyDisconnected_range.1
-    (isTotallyDisconnected_of_totallyDisconnectedSpace _)
-  have := (U.infTrace hH).nonarchimedeanGroup
   rw [relConjModulus, _root_.mul_apply, _root_.inv_apply,
     conjModulus_apply_eq_one_of_mem _ U₀.isCompact h₀ hh hhU,
     conjModulus_apply_eq_one_of_mem _ (U₀.infTrace hH).isCompact (h₀.infTrace hH)
-      (U := U.infTrace hH) ⟨h.property, hh⟩ ((CompactOpenSubgroup.mem_comap _).2 hhU),
+      (U := U.infTrace hH) ⟨h.property, hh⟩ (CompactOpenSubgroup.mem_infTrace.2 hhU),
     inv_one, mul_one]
 
 /-- The relative conjugation modulus is trivial on `H ∩ N` if every element of `N` lies in a compact

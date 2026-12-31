@@ -229,7 +229,7 @@ theorem comap_mono {U V : CompactOpenSubgroup G} (h : U ≤ V) (f : G' →* G)
 /-- For `H` closed, the trace on `H ⊓ N` of a compact open subgroup of `N`. -/
 @[to_additive /-- For `H` closed, the trace on `H ⊓ N` of a compact open additive subgroup of
 `N`. -/]
-abbrev infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N) (hH : IsClosed (H : Set G)) :
+def infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N) (hH : IsClosed (H : Set G)) :
     CompactOpenSubgroup (H ⊓ N : Subgroup G) :=
   have h : IsClosedEmbedding (Subgroup.inclusion (inf_le_right : H ⊓ N ≤ N)) :=
     ⟨.inclusion inf_le_right, by
@@ -237,13 +237,30 @@ abbrev infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N) (hH : IsClosed (H
       exact hH.preimage continuous_subtypeVal⟩
   U.comap (Subgroup.inclusion inf_le_right) h.isProperMap
 
+@[to_additive (attr := simp)]
+theorem mem_infTrace {N H : Subgroup G} {U : CompactOpenSubgroup N} {hH : IsClosed (H : Set G)}
+    {x : (H ⊓ N : Subgroup G)} : x ∈ U.infTrace hH ↔ Subgroup.inclusion inf_le_right x ∈ U :=
+  Iff.rfl
+
+@[to_additive (attr := simp)]
+theorem toSubgroup_infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N)
+    (hH : IsClosed (H : Set G)) :
+    (U.infTrace hH).toSubgroup = U.toSubgroup.comap (Subgroup.inclusion inf_le_right) :=
+  (rfl)
+
+/-- Taking traces of compact open subgroups is monotone. -/
+@[to_additive /-- Taking traces of compact open additive subgroups is monotone. -/]
+theorem infTrace_mono {N H : Subgroup G} {U V : CompactOpenSubgroup N} (h : U ≤ V)
+    (hH : IsClosed (H : Set G)) : U.infTrace hH ≤ V.infTrace hH :=
+  fun _ hx ↦ h hx
+
 /-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/
 @[to_additive /-- The relative index of the traces of `U` and `V` on `H ⊓ N`, computed in `N`. -/]
 theorem relIndex_infTrace {N H : Subgroup G} (U V : CompactOpenSubgroup N)
     (hH : IsClosed (H : Set G)) :
     (U.infTrace hH).toSubgroup.relIndex (V.infTrace hH).toSubgroup =
       U.toSubgroup.relIndex (H.subgroupOf N ⊓ V.toSubgroup) := by
-  rw [toSubgroup_comap, toSubgroup_comap, Subgroup.relIndex_comap, Subgroup.map_comap_eq,
+  rw [toSubgroup_infTrace, toSubgroup_infTrace, Subgroup.relIndex_comap, Subgroup.map_comap_eq,
     Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
 
 end Comap

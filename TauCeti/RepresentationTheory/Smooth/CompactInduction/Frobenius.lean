@@ -394,6 +394,13 @@ theorem cIndEvalOne_hom_hom_apply (X : SmoothRep.{max v w} A H)
   -- By definition, `cIndEvalOne X` is `compactInductionEvalOne` on vectors.
   compactInductionEvalOne_apply (τ := X.obj.ρ) f
 
+/-- Evaluation at `1` sends the translate of `f` by `g` to `f g`. -/
+theorem cIndEvalOne_hom_hom_apply_apply (X : SmoothRep.{max v w} A H) (g : G)
+    (f : ((cIndFunctor A H).obj X).obj) :
+    (cIndEvalOne X).hom.hom (((cIndFunctor A H).obj X).obj.ρ g f) = f.val.val g :=
+  (cIndEvalOne_hom_hom_apply X _).trans <|
+    (compactInduction_apply_apply (σ := X.obj.ρ) f g 1).trans (by rw [one_mul])
+
 /-- Evaluation at `1` is natural in the representation of `H`. -/
 @[reassoc]
 theorem cIndEvalOne_naturality {X X' : SmoothRep.{max v w} A H} (f : X ⟶ X') :

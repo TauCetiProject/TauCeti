@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Translation
@@ -35,6 +35,8 @@ characters agree, where `Subgroup.modulusChar` is formed with `q` and `u`.
 ## Main results
 
 * `TauCeti.HaarMeasureWithValues.apply_map`: `μ(φ(K)) = mod_A(φ) μ(K)`.
+* `TauCeti.HaarMeasureWithValues.autModulus_conj`: on the inner automorphisms, the modulus is the
+  inverse of the character of right translation.
 * `TauCeti.HaarMeasureWithValues.autModulus_eq`, `TauCeti.HaarMeasureWithValues.conjModulus_eq`: the
   moduli do not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.autModulus_mul_natCast`: comparison with the rational modulus.
@@ -61,13 +63,6 @@ variable {A G : Type*} [Group G] [TopologicalSpace G]
 
 section Pullback
 
-/-- As a compact open set, the image of `K` under `φ` is `φ • K`. -/
-private theorem map_eq_smul (φ : ContinuousAut G) (K : CompactOpens G) :
-    K.map φ φ.continuous φ.toHomeomorph.isOpenMap = φ • K :=
-  CompactOpens.ext <| by
-    rw [CompactOpens.coe_map, CompactOpens.coe_smul, ← Set.image_smul]
-    simp only [ContinuousAut.smul_def]
-
 variable [AddCommMonoid A] [ContinuousConstSMul G G]
 
 /-- The pullback `K ↦ μ(φ(K))` of a Haar measure `μ` along a continuous automorphism `φ`. -/
@@ -86,7 +81,8 @@ private def pullback (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G) :
 private theorem pullback_apply (φ : ContinuousAut G) (μ : HaarMeasureWithValues A G)
     (K : CompactOpens G) :
     pullback φ μ K = μ (K.map φ φ.continuous φ.toHomeomorph.isOpenMap) := by
-  rw [pullback, compactOpensAddContentRep_apply_apply, inv_inv, map_eq_smul]
+  rw [pullback, compactOpensAddContentRep_apply_apply, inv_inv,
+    ContinuousAut.compactOpens_map_eq_smul]
 
 end Pullback
 
@@ -113,15 +109,14 @@ noncomputable def autModulus : ContinuousAut G →* Aˣ :=
     { toFun φ := normalized A U₀ hU₀ h
         ((U₀.toCompactOpens hU₀).map φ φ.continuous φ.toHomeomorph.isOpenMap)
       map_one' := by
-        rw [← normalized_apply_self hU₀ h]
-        exact congrArg _ (CompactOpens.ext (Set.image_id _))
+        rw [ContinuousAut.compactOpens_map_eq_smul, one_smul, normalized_apply_self]
       map_mul' φ ψ := by
         have key := congr($(pullback_eq_smul hU₀ h φ (normalized A U₀ hU₀ h))
           ((U₀.toCompactOpens hU₀).map ψ ψ.continuous ψ.toHomeomorph.isOpenMap))
         rw [pullback_apply, toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply,
           smul_eq_mul] at key
         rw [← key]
-        exact congrArg _ (CompactOpens.ext (Set.image_comp φ ψ _)) }
+        simp only [ContinuousAut.compactOpens_map_eq_smul, mul_smul] }
 
 /-- The modulus of `φ` is the normalised volume of `φ(U₀)`. -/
 theorem coe_autModulus_apply (φ : ContinuousAut G) :
@@ -151,6 +146,17 @@ theorem autModulus_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G))
     (h₁ : HasUnitProOrder A U₁) : autModulus A hU₀ h = autModulus A hU₁ h₁ := by
   ext φ
   rw [coe_autModulus_apply hU₁, apply_map hU₀ h, normalized_apply_self, mul_one]
+
+/-- **The modulus of an inner automorphism**: conjugation by `g` scales volumes by the inverse of
+the character of right translation at `g`. -/
+theorem autModulus_conj (g : G) : autModulus A hU₀ h (ContinuousAut.conj g) =
+    (rightTranslationCharacter A hU₀ h g)⁻¹ := by
+  have key := apply_smul_toCompactOpens hU₀ h (ContinuousAut.conj g) (normalized A U₀ hU₀ h)
+    ⟨U₀, hU₀⟩
+  rw [ContinuousAut.toCompactOpens_conj_smul_compactOpenSubgroup, apply_op_smul hU₀ h, apply_smul,
+    normalized_apply_self, mul_one, mul_one] at key
+  rw [← map_inv]
+  exact Units.ext key.symm
 
 end Aut
 
@@ -230,6 +236,17 @@ theorem conjModulus_eq {U₁ : OpenSubgroup N} (hU₁ : IsCompact (U₁ : Set N)
     (h₁ : HasUnitProOrder A U₁) : conjModulus A hP hU₀ h = conjModulus A hP hU₁ h₁ := by
   rw [conjModulus, conjModulus, autModulus_eq hU₀ h hU₁ h₁]
 
+/-- The conjugation modulus with coefficients is trivial on the elements of `N` that lie in a
+compact open subgroup of `N`. The pro-order of that subgroup need not be invertible. -/
+theorem conjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (hp : (p : G) ∈ N)
+    (hpU : ⟨p, hp⟩ ∈ U) : conjModulus A hP hU₀ h p = 1 := by
+  have e : N.normalizerConj (Subgroup.inclusion hP p) = ContinuousAut.conj ⟨p, hp⟩ :=
+    ContinuousMulEquiv.ext fun x ↦ Subtype.ext <| by
+      simp only [Subgroup.coe_normalizerConj_apply, ContinuousAut.conj_apply,
+        Subgroup.coe_inclusion, Subgroup.coe_mul, Subgroup.coe_inv]
+  rw [conjModulus_apply, e, autModulus_conj,
+    rightTranslationCharacter_apply_of_mem hU₀ h (U₁ := U.toOpenSubgroup) U.isCompact hpU, inv_one]
+
 variable [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
 
 /-- The conjugation modulus with coefficients is trivial where the rational one is. -/
@@ -237,19 +254,6 @@ theorem conjModulus_apply_eq_one {p : P} (hp : N.conjModulus (Subgroup.inclusion
     conjModulus A hP hU₀ h p = 1 := by
   rw [conjModulus_apply]
   exact autModulus_apply_eq_one hU₀ h (by rwa [← Subgroup.conjModulus_apply])
-
-omit [WeaklyLocallyCompactSpace N] in
-/-- The conjugation modulus with coefficients is trivial on the elements of `N` that lie in a
-compact open subgroup of `N`. The pro-order of that subgroup need not be invertible. -/
-theorem conjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (hp : (p : G) ∈ N)
-    (hpU : ⟨p, hp⟩ ∈ U) : conjModulus A hP hU₀ h p = 1 := by
-  have : LocallyCompactSpace N :=
-    U.isCompact.locallyCompactSpace_of_mem_nhds_of_group U.mem_nhds_one
-  refine conjModulus_apply_eq_one hP hU₀ h (Subgroup.conjModulus_apply_eq_one_of_mem _
-    (Subgroup.map_subtype_le U.toSubgroup) ?_ ?_ ⟨⟨p, hp⟩, hpU, rfl⟩)
-  · rw [← Subgroup.comap_subtype, Subgroup.comap_map_eq_self_of_injective N.subtype_injective]
-    exact U.isOpen
-  · exact U.isCompact.image continuous_subtypeVal
 
 omit [WeaklyLocallyCompactSpace N] in
 /-- The conjugation modulus with coefficients is a smooth character. -/

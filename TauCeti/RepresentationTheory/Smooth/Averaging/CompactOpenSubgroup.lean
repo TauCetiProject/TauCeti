@@ -26,8 +26,8 @@ of `U`.
 ## Main results
 
 * `Representation.averageOver_def`: `e_U` is the averaging projector of the restriction of `ρ`.
-* `Representation.apply_averageOver`, `Representation.averageOver_apply`: `e_U` absorbs the action
-  of `U` on both sides.
+* `Representation.apply_averageOver_apply`, `Representation.averageOver_apply_apply`: `e_U` absorbs
+  the action of `U` on both sides.
 * `Representation.averageOver_averageOver_of_le`, `Representation.averageOver_averageOver_of_ge`:
   `e_{U'} e_U = e_U e_{U'} = e_{U'}` for `U ≤ U'`.
 * `Representation.averageOver_normalizerConj_smul`: `e_{g U g⁻¹} ρ(g) = ρ(g) e_U` for `g` in the
@@ -62,13 +62,13 @@ theorem averageOver_def : averageOver ρ U hU =
 
 /-- The average over `U` is fixed by `U`. -/
 @[simp]
-theorem apply_averageOver {u : N} (hu : u ∈ U) :
+theorem apply_averageOver_apply {u : N} (hu : u ∈ U) :
     ρ u (averageOver ρ U hU f) = averageOver ρ U hU f :=
   apply_smoothAverage_apply ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU ⟨u, hu⟩ f
 
 /-- Translates by `U` have the same average over `U`. -/
 @[simp]
-theorem averageOver_apply {u : N} (hu : u ∈ U) :
+theorem averageOver_apply_apply {u : N} (hu : u ∈ U) :
     averageOver ρ U hU (ρ u f) = averageOver ρ U hU f :=
   smoothAverage_apply_apply ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU ⟨u, hu⟩ f
 
