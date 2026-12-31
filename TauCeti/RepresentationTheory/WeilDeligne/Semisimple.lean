@@ -42,8 +42,8 @@ namespace TauCeti.WeilDeligneParameter
 variable {E W V : Type*} [Field E] [Group W] [TopologicalSpace W] [AddCommGroup V] [Module E V]
   {deg : W →* Multiplicative ℤ} {q : ℕ}
 
-/-- Let `deg Φ` generate the degree image. If the inertia image is finite, then the elements that act
-through the powers of `r(Φ)` form a subgroup of finite index. -/
+/-- Let `deg Φ` generate the degree image. If the inertia image is finite, then the elements that
+act through the powers of `r(Φ)` form a subgroup of finite index. -/
 private theorem index_comap_zpowers_ne_zero (D : WeilDeligneParameter E W V deg q)
     (hI : (D.r '' (deg.ker : Set W)).Finite) {Φ : W}
     (hΦ : Subgroup.zpowers (deg Φ) = deg.range) :

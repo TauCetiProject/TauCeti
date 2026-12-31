@@ -330,8 +330,8 @@ theorem derivationComp_cocharacter (ψ : ArthurHom W H)
     SpecialLinear.derivationComp_simpleCorootCocharacter, _root_.map_smul, ← differential_apply,
     Fin.castSucc_zero, Fin.succ_zero_eq_one, ← neutral_def]
 
-/-- The nilpotent element is the image of the unit tangent vector of `𝔾ₐ` under `𝔾ₐ → SL₂ → G`, where
-the first map is the subgroup of upper unitriangular matrices. -/
+/-- The nilpotent element is the image of the unit tangent vector of `𝔾ₐ` under `𝔾ₐ → SL₂ → G`,
+where the first map is the subgroup of upper unitriangular matrices. -/
 private theorem derivationComp_rootSubgroup_eq_nilpotent (ψ : ArthurHom W H) :
     derivationComp (B := k) ((SpecialLinear.rootSubgroupCoordinateMap (R := k) (N := 2)
       zero_ne_one).hom.comp ψ.sl2.hom)
@@ -347,8 +347,8 @@ theorem isNilpotent_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (V : Typ
   rw [← ψ.derivationComp_rootSubgroup_eq_nilpotent]
   exact AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp _ _ V
 
-/-- The left-invariant derivation of the nilpotent element is locally nilpotent, over any commutative
-ring. -/
+/-- The left-invariant derivation of the nilpotent element is locally nilpotent, over any
+commutative ring. -/
 theorem exists_iterate_leftInvariantDerivation_nilpotent_eq_zero (ψ : ArthurHom W H) (x : H) :
     ∃ n, (Bialgebra.leftInvariantDerivation ψ.nilpotent)^[n] x = 0 := by
   rw [← ψ.derivationComp_rootSubgroup_eq_nilpotent]
