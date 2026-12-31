@@ -45,7 +45,7 @@ theorem involutive_quadratic (hu : u * u = 1) : Function.Involutive (quadratic R
 
 include h₂ in
 /-- The quadratic representation of an element of square one preserves products. -/
-theorem quadratic_mul_of_mul_self_eq_one (hu : u * u = 1) (x y : J) :
+theorem quadratic_apply_mul_of_mul_self_eq_one (hu : u * u = 1) (x y : J) :
     quadratic R u (x * y) = quadratic R u x * quadratic R u y := by
   refine AddHomClass.map_mul_of_map_mul_self _ h₂ (fun z ↦ ?_) x y
   have h := LinearMap.congr_fun (fundamentalFormula R h₂ u z) 1
@@ -54,7 +54,7 @@ theorem quadratic_mul_of_mul_self_eq_one (hu : u * u = 1) (x y : J) :
 /-- The automorphism induced by a symmetry `u` of a Jordan algebra. -/
 def symmetry (hu : u * u = 1) : automorphismGroup R J :=
   ⟨LinearEquiv.ofInvolutive _ (involutive_quadratic R h₂ hu),
-    mem_automorphismGroup_iff_map_mul.mpr (quadratic_mul_of_mul_self_eq_one R h₂ hu)⟩
+    mem_automorphismGroup_iff_map_mul.mpr (quadratic_apply_mul_of_mul_self_eq_one R h₂ hu)⟩
 
 /-- A symmetry acts by its quadratic representation. -/
 @[simp]
@@ -113,7 +113,7 @@ private theorem exchange_mul_self {s c : J}
 
 /-- If `Q(p)q = a² p` and `Q(q)p = a² q` for idempotents `p` and `q`, with `a` and `1 + a` units,
 there is an element `u` of square one with `Q(u)p = q`. This needs no cancellation of `2`. -/
-theorem exists_mul_self_eq_one_and_quadratic_eq (hp : IsIdempotentElem p)
+theorem exists_mul_self_eq_one_and_quadratic_apply_eq (hp : IsIdempotentElem p)
     (hq : IsIdempotentElem q) (hpq : quadratic K p q = a ^ 2 • p)
     (hqp : quadratic K q p = a ^ 2 • q) (hd : IsUnit (a * (1 + a))) :
     ∃ u : J, u * u = 1 ∧ quadratic K u p = q := by

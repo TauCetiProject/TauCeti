@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlbertAlgebra.Compact.CayleyPlane
 public import TauCeti.Algebra.AlbertAlgebra.Compact.Jordan
 public import TauCeti.Algebra.Jordan.Symmetry
-public import Mathlib.FieldTheory.IsRealClosed.Real
+public import Mathlib.Algebra.CharP.Invertible
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.GroupTheory.GroupAction.Transitive
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 
 /-!
@@ -20,6 +20,7 @@ Over a real closed field the automorphism group of the compact Albert algebra ac
 on its trace-one idempotents. In particular the compact group of type `F₄` acts transitively on
 the real Cayley plane `𝕆P²`. This is the orbit part of the homogeneous space description of
 the plane (see J. C. Baez, *The octonions*, Bull. Amer. Math. Soc. **39** (2002), §4.2).
+For the instance `IsRealClosed ℝ`, import `Mathlib.FieldTheory.IsRealClosed.Real`.
 
 The linearized cubic equation gives the rank-one identity `Q(A)B = T(A ∘ B) A`. Hence two
 points with positive trace pairing are exchanged by a Jordan symmetry. Every point has a
@@ -36,17 +37,6 @@ open Jordan
 section Ring
 
 variable {R : Type*} [CommRing R] [Invertible (2 : R)]
-
-/-- The quadratic representation of a point of the Cayley plane is the rank-one projection
-onto that point for the trace form. -/
-@[simp]
-theorem quadratic_apply_of_mem_cayleyPlane {A : CompactAlbertAlgebra R} (hA : A ∈ cayleyPlane R)
-    (B : CompactAlbertAlgebra R) : quadratic R A B = trace (A * B) • A := by
-  have h := mul_mul_self_add_two_smul_mul_mul A B
-  obtain ⟨hp, ht⟩ := mem_cayleyPlane.mp hA
-  rw [hp.eq, ht, spur_eq_zero_of_mem_cayleyPlane hA, mul_comm B A] at h
-  rw [quadratic_apply, hp.eq]
-  linear_combination (norm := module) h
 
 -- The all-ones matrix divided by three is a point meeting every diagonal chart.
 private theorem exists_mem_cayleyPlane_diag_eq [Invertible (3 : R)] :
@@ -68,14 +58,15 @@ end Ring
 
 variable {K : Type*} [Field K] [IsRealClosed K]
 
-/-- A single involutive automorphism exchanges any two points with positive trace pairing. -/
+/-- For any two points `A` and `B` with positive trace pairing, there is an involutive automorphism
+`g` with `g • A = B`, so `g` exchanges the two points. -/
 theorem exists_mul_self_eq_one_and_smul_eq_of_trace_mul_pos [LinearOrder K] [IsStrictOrderedRing K]
     (A B : cayleyPlane K) (h : 0 < trace (A.val * B.val)) :
     ∃ g : automorphismGroup K (CompactAlbertAlgebra K), g * g = 1 ∧ g • A = B := by
   obtain ⟨b, hb⟩ := IsRealClosed.exists_eq_pow_of_nonneg h.le two_ne_zero
   have ha : 0 < |b| := abs_pos.mpr (by rintro rfl; simp [hb] at h)
   have hab : trace (A.val * B.val) = |b| ^ 2 := by rw [sq_abs, hb]
-  obtain ⟨u, hu, hAB⟩ := exists_mul_self_eq_one_and_quadratic_eq
+  obtain ⟨u, hu, hAB⟩ := exists_mul_self_eq_one_and_quadratic_apply_eq
     (isIdempotentElem_of_mem_cayleyPlane A.property)
     (isIdempotentElem_of_mem_cayleyPlane B.property)
     (a := |b|) (by rw [quadratic_apply_of_mem_cayleyPlane A.property, hab])
