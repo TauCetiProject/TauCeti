@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Approximation.Rational.Basic
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.FieldTheory.RatFunc.NumDenom
+import TauCeti.Topology.Algebra.Polynomial.Root.Isolated
 
 /-!
 # Existence of best rational approximations
@@ -48,29 +49,6 @@ namespace TauCeti
 
 variable {a b : ℝ} {m n : ℕ}
 
-/-- For `a < b`, the points of `[a, b]` at which a nonzero real polynomial does not vanish are dense
-in `[a, b]`. -/
-theorem dense_setOf_eval_ne_zero (hab : a < b) {c : ℝ[X]} (hc : c ≠ 0) :
-    Dense {x : Icc a b | c.eval (x : ℝ) ≠ 0} := by
-  have : Nontrivial (Icc a b) :=
-    ⟨⟨a, left_mem_Icc.2 hab.le⟩, ⟨b, right_mem_Icc.2 hab.le⟩, by simp [hab.ne]⟩
-  have hfin : {x : Icc a b | c.eval (x : ℝ) = 0}.Finite :=
-    (c.rootSet_finite ℝ).preimage Subtype.val_injective.injOn |>.subset fun x hx ↦ by
-      simp_all [mem_rootSet]
-  convert dense_univ.sdiff_finite hfin using 1
-  ext
-  simp
-
-/-- Off the zeros of a nonzero polynomial `c`, an inequality between continuous functions on
-`[a, b]`, `a < b`, extends to all of `[a, b]`. -/
-private theorem le_of_forall_eval_ne_zero_le (hab : a < b) {c : ℝ[X]} (hc : c ≠ 0)
-    {u v : Icc a b → ℝ} (hu : Continuous u) (hv : Continuous v)
-    (h : ∀ x : Icc a b, c.eval (x : ℝ) ≠ 0 → u x ≤ v x) (x : Icc a b) : u x ≤ v x := by
-  have hsub : closure {x : Icc a b | c.eval (x : ℝ) ≠ 0} ⊆ {x | u x ≤ v x} :=
-    (isClosed_le hu hv).closure_subset_iff.mpr h
-  rw [(dense_setOf_eval_ne_zero hab hc).closure_eq] at hsub
-  exact hsub (mem_univ x)
-
 /-- If `|p| ≤ M |q|` on `[a, b]`, with `a < b`, then `p / q` has no pole on `[a, b]`: every zero
 of `q` in `[a, b]` cancels against a zero of `p` of at least the same order. Together with the
 degree bounds, `p / q` is of type `(m, n)` without poles on `[a, b]`. (For `q = 0` the quotient is
@@ -91,7 +69,7 @@ theorem isRationalOn_div_of_forall_abs_eval_le (hab : a < b) {p q : ℝ[X]} (hp 
   -- Cancelling `c`, the bound `|num z| ≤ M |denom z|` holds where `c` does not vanish, hence on
   -- all of `[a, b]` by density, and so `num z` vanishes with `denom z` at `x₀`.
   have hle : |z.num.eval x₀| ≤ M * |z.denom.eval x₀| := by
-    refine le_of_forall_eval_ne_zero_le hab hc (u := fun x ↦ |z.num.eval (x : ℝ)|)
+    refine c.le_of_forall_eval_ne_zero_le_Icc hc hab (u := fun x ↦ |z.num.eval (x : ℝ)|)
       (v := fun x ↦ M * |z.denom.eval (x : ℝ)|) (by fun_prop) (by fun_prop) (fun x hx ↦ ?_)
       ⟨x₀, hx₀⟩
     have := hpq x x.property
@@ -102,17 +80,25 @@ theorem isRationalOn_div_of_forall_abs_eval_le (hab : a < b) {p q : ℝ[X]} (hp 
   obtain ⟨u, v, huv⟩ := RatFunc.isCoprime_num_denom z
   simpa [hle, h₀] using congrArg (eval x₀) huv
 
-/-- For `a < b`, a rational function of type `(m, n)` on `[a, b]` is a quotient `p / q` of
+/-- For `b ≤ a`, every continuous function on `[a, b]` is constant, hence a rational function of
+type `(m, n)` without poles on `[a, b]`. -/
+private theorem mem_rationalSet_of_le (hba : b ≤ a) (f : C(Icc a b, ℝ)) :
+    f ∈ rationalSet a b m n := by
+  obtain ⟨p, hp, hfp⟩ := exists_norm_sub_eq_bestApproxError (n := 0) f
+  rw [bestApproxError_eq_zero_of_le hba, norm_sub_eq_zero_iff] at hfp
+  exact hfp ▸ polyDegLE_subset_rationalSet (toContinuousMapOn_mem_polyDegLE (hp.trans m.zero_le))
+
+/-- For `a ≤ b`, a rational function of type `(m, n)` on `[a, b]` is a quotient `p / q` of
 polynomials of degrees at most `m` and `n` with `q` of norm `1` on `[a, b]` and without zeros
 there. -/
-private theorem exists_eq_div_norm_eq_one (hab : a < b) {g : C(Icc a b, ℝ)}
+private theorem exists_eq_div_norm_eq_one (hab : a ≤ b) {g : C(Icc a b, ℝ)}
     (hg : g ∈ rationalSet a b m n) :
     ∃ p q : ℝ[X], p.natDegree ≤ m ∧ q.natDegree ≤ n ∧ (∀ x ∈ Icc a b, q.eval x ≠ 0) ∧
       ‖q.toContinuousMapOn (Icc a b)‖ = 1 ∧
       ∀ x : Icc a b, g x = p.eval (x : ℝ) / q.eval (x : ℝ) := by
   obtain ⟨p, q, hp, hq, hq₀, hg⟩ := mem_rationalSet_iff_exists_polynomial.mp hg
   set N := ‖q.toContinuousMapOn (Icc a b)‖
-  have ha : a ∈ Icc a b := left_mem_Icc.2 hab.le
+  have ha : a ∈ Icc a b := left_mem_Icc.2 hab
   have hN : N ≠ 0 := by
     rw [norm_ne_zero_iff]
     intro h
@@ -141,7 +127,7 @@ private theorem exists_strictMono_tendsto_eval {p q : ℕ → ℝ[X]} (hp : ∀ 
     (⟨_, toContinuousMapOn_mem_polyDegLE (hp k)⟩, ⟨_, toContinuousMapOn_mem_polyDegLE (hq k)⟩)
   have hu : ∀ k, u k ∈ closedBall 0 (max M 1) := fun k ↦ by
     rw [mem_closedBall_zero_iff, Prod.norm_def]
-    exact max_le_max (hpM k) (hq₁ k).le
+    simpa [u] using max_le_max (hpM k) (hq₁ k).le
   obtain ⟨⟨U, V⟩, -, φ, hφ, hlim⟩ := tendsto_subseq_of_bounded isBounded_closedBall hu
   obtain ⟨P, hP, hPU⟩ := mem_polyDegLE.mp U.property
   obtain ⟨Q, hQ, hQV⟩ := mem_polyDegLE.mp V.property
@@ -162,15 +148,25 @@ private theorem exists_strictMono_tendsto_eval {p q : ℕ → ℝ[X]} (hp : ∀ 
       continuous_snd)).continuousAt.tendsto.comp hlim
     simpa [u, Function.comp_def, ← hQV] using this
 
-/-- Let `P` and `Q ≠ 0` be polynomials of degrees at most `m` and `n` with `|P| ≤ M |Q|` on
-`[a, b]`, `a < b`. If `f` is within `E` of `P / Q` at the points of `[a, b]` where `Q` does not
-vanish, then some rational function of type `(m, n)` without poles on `[a, b]` is within `E` of `f`
-on all of `[a, b]`. -/
-private theorem exists_mem_rationalSet_norm_sub_le (hab : a < b) (f : C(Icc a b, ℝ)) {P Q : ℝ[X]}
-    (hP : P.natDegree ≤ m) (hQ : Q.natDegree ≤ n) (hQ₀ : Q ≠ 0) {M : ℝ}
-    (hPQ : ∀ x ∈ Icc a b, |P.eval x| ≤ M * |Q.eval x|) {E : ℝ} (hE : 0 ≤ E)
+/-- Let `P` and `Q ≠ 0` be polynomials of degrees at most `m` and `n`. If `f` is within `E ≥ 0` of
+`P / Q` at the points of `[a, b]` where `Q` does not vanish, then some rational function of type
+`(m, n)` without poles on `[a, b]` is within `E` of `f` on all of `[a, b]`. -/
+private theorem exists_mem_rationalSet_norm_sub_le (f : C(Icc a b, ℝ)) {P Q : ℝ[X]}
+    (hP : P.natDegree ≤ m) (hQ : Q.natDegree ≤ n) (hQ₀ : Q ≠ 0) {E : ℝ} (hE : 0 ≤ E)
     (hf : ∀ x : Icc a b, Q.eval (x : ℝ) ≠ 0 → |f x - P.eval (x : ℝ) / Q.eval (x : ℝ)| ≤ E) :
     ∃ g ∈ rationalSet a b m n, ‖f - g‖ ≤ E := by
+  rcases lt_or_ge a b with hab | hba
+  swap
+  · exact ⟨f, mem_rationalSet_of_le hba f, by rwa [sub_self, norm_zero]⟩
+  -- `|P| ≤ (‖f‖ + E) |Q|` off the zeros of `Q`, hence on all of `[a, b]`.
+  have hPQ : ∀ x ∈ Icc a b, |P.eval x| ≤ (‖f‖ + E) * |Q.eval x| := fun x hx ↦ by
+    refine Q.le_of_forall_eval_ne_zero_le_Icc hQ₀ hab (u := fun x ↦ |P.eval (x : ℝ)|)
+      (v := fun x ↦ (‖f‖ + E) * |Q.eval (x : ℝ)|) (by fun_prop) (by fun_prop) (fun y hy ↦ ?_)
+      ⟨x, hx⟩
+    have := abs_sub_abs_le_abs_sub (P.eval (y : ℝ) / Q.eval (y : ℝ)) (f y)
+    rw [abs_sub_comm, abs_div, ← Real.norm_eq_abs (f y)] at this
+    rw [← div_le_iff₀ (abs_pos.mpr hy)]
+    linarith [hf y hy, f.norm_coe_le_norm y]
   set r := algebraMap ℝ[X] (RatFunc ℝ) P / algebraMap ℝ[X] (RatFunc ℝ) Q
   have hr : IsRationalOn a b m n r := isRationalOn_div_of_forall_abs_eval_le hab hP hQ hPQ
   let G : C(Icc a b, ℝ) := ⟨fun x ↦ r.num.eval (x : ℝ) / r.denom.eval (x : ℝ),
@@ -178,7 +174,8 @@ private theorem exists_mem_rationalSet_norm_sub_le (hab : a < b) (f : C(Icc a b,
       (isRationalOn_iff.mp hr).2.2 x x.property⟩
   refine ⟨G, mem_rationalSet.mpr ⟨r, hr, fun _ ↦ rfl⟩, (ContinuousMap.norm_le _ hE).mpr fun x ↦ ?_⟩
   -- Off the zeros of `Q`, `G = P / Q`; the bound extends to the zeros by continuity.
-  refine le_of_forall_eval_ne_zero_le hab hQ₀ (u := fun x ↦ |f x - G x|) (by fun_prop)
+  rw [sub_apply, Real.norm_eq_abs]
+  refine Q.le_of_forall_eval_ne_zero_le_Icc hQ₀ hab (u := fun x ↦ |f x - G x|) (by fun_prop)
     continuous_const (fun x hx ↦ ?_) x
   have hGx : G x = P.eval (x : ℝ) / Q.eval (x : ℝ) := by
     simp only [G, ContinuousMap.coe_mk]
@@ -186,9 +183,15 @@ private theorem exists_mem_rationalSet_norm_sub_le (hab : a < b) (f : C(Icc a b,
       eval₂_id, eval₂_id]
   simpa [hGx] using hf x hx
 
-/-- **Existence of a best rational approximation**, for `a < b`. -/
-private theorem exists_norm_sub_eq_infDist_rationalSet_of_lt (hab : a < b) (f : C(Icc a b, ℝ)) :
+/-- **Existence of a best rational approximation.** Every continuous function `f` on `[a, b]` has a
+best uniform approximation by real rational functions of type `(m, n)` without poles on `[a, b]`:
+some `g ∈ rationalSet a b m n` has `‖f - g‖ = E_{mn}(f)`. -/
+theorem exists_norm_sub_eq_infDist_rationalSet (f : C(Icc a b, ℝ)) :
     ∃ g ∈ rationalSet a b m n, ‖f - g‖ = infDist f (rationalSet a b m n) := by
+  rcases lt_or_ge a b with hab | hba
+  swap
+  · have hf := mem_rationalSet_of_le (m := m) (n := n) hba f
+    exact ⟨f, hf, by rw [sub_self, norm_zero, infDist_zero_of_mem hf]⟩
   set E := infDist f (rationalSet a b m n)
   -- A minimizing sequence `p k / q k`, with `‖q k‖ = 1` on `[a, b]`.
   have hseq : ∀ k : ℕ, ∃ p q : ℝ[X], p.natDegree ≤ m ∧ q.natDegree ≤ n ∧
@@ -196,10 +199,11 @@ private theorem exists_norm_sub_eq_infDist_rationalSet_of_lt (hab : a < b) (f : 
       ∀ x : Icc a b, |f x - p.eval (x : ℝ) / q.eval (x : ℝ)| < E + 1 / (k + 1) := fun k ↦ by
     obtain ⟨g, hg, hfg⟩ := (infDist_lt_iff rationalSet_nonempty).mp
       (lt_add_of_pos_right E (Nat.one_div_pos_of_nat (n := k)))
-    obtain ⟨p, q, hp, hq, hq₀, hq₁, hgpq⟩ := exists_eq_div_norm_eq_one hab hg
+    obtain ⟨p, q, hp, hq, hq₀, hq₁, hgpq⟩ := exists_eq_div_norm_eq_one hab.le hg
     refine ⟨p, q, hp, hq, hq₀, hq₁, fun x ↦ ?_⟩
-    rw [← hgpq, dist_eq_norm] at *
-    exact ((f - g).norm_coe_le_norm x).trans_lt hfg
+    rw [dist_eq_norm] at hfg
+    rw [← hgpq x]
+    simpa [Real.norm_eq_abs] using ((f - g).norm_coe_le_norm x).trans_lt hfg
   choose p q hp hq hq₀ hq₁ hfpq using hseq
   -- The numerators are bounded by `M` times the denominators.
   set M := ‖f‖ + E + 1
@@ -217,31 +221,14 @@ private theorem exists_norm_sub_eq_infDist_rationalSet_of_lt (hab : a < b) (f : 
       have := (q k).toContinuousMapOn (Icc a b) |>.norm_coe_le_norm x
       rw [hq₁ k, Real.norm_eq_abs] at this
       simpa using (hpq k x).trans (mul_le_of_le_one_right hM this)
-  -- A subsequence converges to `P / Q`, which is pole-free.
+  -- A subsequence converges to `P / Q`, which is within `E` of `f`.
   obtain ⟨φ, hφ, P, Q, hP, hQ, hQ₀, hlim⟩ := exists_strictMono_tendsto_eval hp hq hpM hq₁
-  have hPQ : ∀ x ∈ Icc a b, |P.eval x| ≤ M * |Q.eval x| := fun x hx ↦
-    le_of_tendsto_of_tendsto' (hlim ⟨x, hx⟩).1.abs ((hlim ⟨x, hx⟩).2.abs.const_mul M)
-      fun k ↦ hpq (φ k) ⟨x, hx⟩
   have hE : Tendsto (fun k ↦ E + 1 / ((φ k : ℝ) + 1)) atTop (𝓝 E) := by
     simpa using (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop).const_add E
-  obtain ⟨g, hg, hfg⟩ := exists_mem_rationalSet_norm_sub_le hab f hP hQ hQ₀ hPQ infDist_nonneg
+  obtain ⟨g, hg, hfg⟩ := exists_mem_rationalSet_norm_sub_le f hP hQ hQ₀ infDist_nonneg
     fun x hx ↦ le_of_tendsto_of_tendsto' (((hlim x).1.div (hlim x).2 hx).const_sub (f x)).abs hE
       fun k ↦ (hfpq (φ k) x).le
   exact ⟨g, hg, hfg.antisymm (by simpa [dist_eq_norm] using infDist_le_dist_of_mem (x := f) hg)⟩
-
-/-- **Existence of a best rational approximation.** Every continuous function `f` on `[a, b]` has a
-best uniform approximation by real rational functions of type `(m, n)` without poles on `[a, b]`:
-some `g ∈ rationalSet a b m n` has `‖f - g‖ = E_{mn}(f)`. -/
-theorem exists_norm_sub_eq_infDist_rationalSet (f : C(Icc a b, ℝ)) :
-    ∃ g ∈ rationalSet a b m n, ‖f - g‖ = infDist f (rationalSet a b m n) := by
-  rcases lt_or_ge a b with hab | hba
-  · exact exists_norm_sub_eq_infDist_rationalSet_of_lt hab f
-  -- If `b ≤ a`, then `f` is constant, a polynomial of degree `0`.
-  obtain ⟨p, hp, hfp⟩ := exists_norm_sub_eq_bestApproxError (n := 0) f
-  rw [bestApproxError_eq_zero_of_le hba, norm_sub_eq_zero_iff] at hfp
-  have hf : f ∈ rationalSet a b m n :=
-    hfp ▸ polyDegLE_subset_rationalSet (toContinuousMapOn_mem_polyDegLE (hp.trans m.zero_le))
-  exact ⟨f, hf, by rw [sub_self, norm_zero, infDist_zero_of_mem hf]⟩
 
 /-- The rational functions of type `(m, n)` without poles on `[a, b]` form a closed subset of
 `C(Set.Icc a b, ℝ)`. -/
