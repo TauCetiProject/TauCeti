@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
-public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog

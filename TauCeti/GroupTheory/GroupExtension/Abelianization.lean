@@ -8,11 +8,14 @@ module
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Homological.TateCohomology.Basic
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
+public import TauCeti.GroupTheory.GroupExtension.Restriction
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.SplittingModule
 import Mathlib.RingTheory.Ideal.Int
 import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Restriction
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.TateCohomology.SplittingModule
@@ -59,6 +62,8 @@ hypotheses the module `B` is cohomologically trivial
 * `GroupExtension.Section.norm_toSplittingModule`: the norm of `φ e` is the transfer of `e`.
 * `GroupExtension.InducesAction.bijective_abelianizationTransfer`: under Tate's hypotheses the
   transfer identifies the abelianization of `E` with `Mᴳ`.
+* `GroupExtension.InducesAction.bijective_abelianizationTransfer_restrict`: the same for the inverse
+  image in `E` of a subgroup of `G`.
 
 ## Implementation notes
 
@@ -401,5 +406,33 @@ theorem InducesAction.bijective_abelianizationTransfer [Finite G] (hS : S.Induce
     exact ⟨m, (int_smul_eq_zsmul _ m _).trans hm⟩
   exact ⟨hS.injective_abelianizationTransfer_of_isZero σ hσ (hB _),
     hS.surjective_abelianizationTransfer_of_isZero σ hσ (hB _)⟩
+
+/-- **The abelianization over a subgroup, under Tate's hypotheses.** Under the hypotheses of
+`GroupExtension.InducesAction.bijective_abelianizationTransfer` for `1 → M → E → G → 1`, its
+conclusion holds for the inverse image in `E` of every subgroup `H` of `G`: the transfer to `M`
+induces an isomorphism from the abelianization of this inverse image to the fixed points of `H`. -/
+theorem InducesAction.bijective_abelianizationTransfer_restrict [Finite G] (hS : S.InducesAction)
+    (σ : S.Section) (hσ : σ 1 = 1)
+    (h1 : ∀ (p : ℕ) [Fact p.Prime] (T : Subgroup G), IsPGroup p T →
+      IsZero (groupCohomology (Rep.res T.subtype (Rep.ofMulDistribMulAction G M)) 1))
+    (h2 : ∀ (p : ℕ) [Fact p.Prime] (T : Subgroup G), IsPGroup p T →
+      Nat.card (groupCohomology (Rep.res T.subtype (Rep.ofMulDistribMulAction G M)) 2) =
+        Nat.card T)
+    (hu : Nat.card G ∣ addOrderOf (factorSet σ hσ hS).cohomologyClass) (H : Subgroup G) :
+    Function.Bijective (hS.restrict H).abelianizationTransfer := by
+  -- The representation of `H` on `M` is the restriction of that of `G` by definition: both have the
+  -- carrier `Additive M`, on which an element of `H` acts as the element of `G` that it is.
+  let e (T : Subgroup H) (n : ℕ) :
+      groupCohomology (Rep.res T.subtype (Rep.ofMulDistribMulAction H M)) n ≅
+        groupCohomology (Rep.res (T.map H.subtype).subtype (Rep.ofMulDistribMulAction G M)) n :=
+    TauCeti.groupCohomology.resMapSubtypeIso (Rep.ofMulDistribMulAction G M) T n
+  refine (hS.restrict H).bijective_abelianizationTransfer (σ.restrict H)
+    ((σ.restrict_one_eq_one_iff H).2 hσ)
+    (fun p _ T hT ↦ (h1 p _ (hT.map H.subtype)).of_iso (e T 1))
+    (fun p _ T hT ↦ ?_) ?_
+  · rw [Nat.card_congr (e T 2).toLinearEquiv.toEquiv,
+      h2 p _ (hT.map H.subtype), Subgroup.card_map_of_injective H.subtype_injective]
+  · rw [hS.cohomologyClass_factorSet_restrict σ hσ H]
+    exact groupCohomology.natCard_dvd_addOrderOf_map_subtype hu H
 
 end GroupExtension

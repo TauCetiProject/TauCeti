@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Frobenius
 public import TauCeti.Algebra.Colimit.Module.Semilinear
 public import TauCeti.RingTheory.Almost.RootSetup
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.RingTheory.Perfection
 
 /-!
@@ -15,7 +16,7 @@ import TauCeti.RingTheory.Perfection
 
 Let `F` be a Frobenius-semilinear endomorphism of a module over a commutative ring of
 prime characteristic `p`. For compatible `p`-power roots `w`, the theorem
-`TauCeti.Almost.BasicSetup.isAlmostZero_frobeniusDirectLimit` shows that if a power
+`LinearMap.isAlmostZero_perfection` shows that if a power
 of `w 0` kills the module, then every `w n` kills its perfection `F.Perfection`.
 
 ## References
@@ -26,16 +27,16 @@ of `w 0` kills the module, then every `w n` kills its perfection `F.Perfection`.
 
 public section
 
-namespace TauCeti.Almost.BasicSetup
+namespace LinearMap
 
-open LinearMap.Perfection
+open TauCeti TauCeti.Almost TauCeti.Almost.BasicSetup LinearMap.Perfection
 
 variable {V M : Type*} [CommRing V] {p : ℕ} [Fact p.Prime] [CharP V p]
   [AddCommGroup M] [Module V M]
 
 /-- If `(w 0)^N` kills `M`, the direct limit along a Frobenius-semilinear endomorphism
 is almost zero for the compatible roots `w`. -/
-theorem isAlmostZero_frobeniusDirectLimit (F : M →ₛₗ[_root_.frobenius V p] M)
+theorem isAlmostZero_perfection (F : M →ₛₗ[_root_.frobenius V p] M)
     {w : ℕ → V} (hw : ∀ n, w (n + 1) ^ p = w n) {N : ℕ} (hN : ∀ x : M, w 0 ^ N • x = 0) :
     (ofCompatibleRoots (Fact.out : p.Prime).two_le hw).IsAlmostZero F.Perfection := by
   have hp : p.Prime := Fact.out
@@ -48,7 +49,6 @@ theorem isAlmostZero_frobeniusDirectLimit (F : M →ₛₗ[_root_.frobenius V p]
     rw [← pow_pow_of_succ_pow_eq hw 0 n, zero_add]
   have hle : N ≤ p ^ (i + N) :=
     (Nat.le_add_left N i).trans (Nat.lt_pow_self hp.one_lt).le
-  obtain ⟨c, hc⟩ := pow_dvd_pow (w 0) hle
-  rw [hpow, hc, mul_comm, mul_smul, hN, smul_zero, map_zero]
+  rw [hpow, pow_smul_eq_zero_of_le hle (hN _), map_zero]
 
-end TauCeti.Almost.BasicSetup
+end LinearMap

@@ -478,6 +478,42 @@ theorem reflectionCoset_reflectionPerm_self (i : ι) :
   ext g
   rw [D.mem_reflectionCoset_iff_mul_inv_mem_T hmj, D.mem_reflectionCoset_iff_mul_inv_mem_T hm]
 
+omit [IsStrictOrderedRing R] in
+/-- If `2 a` is a root, then `U (-2 a) ≤ U (-a)`. -/
+theorem U_reflectionPerm_self_le_of_root_eq_two_smul {i j : ι}
+    (h : P.root j = (2 : R) • P.root i) :
+    D.U (P.reflectionPerm j j) ≤ D.U (P.reflectionPerm i i) :=
+  D.le_of_root_eq_two_smul _ _ (by
+    rw [P.root_reflectionPerm, P.root_reflectionPerm, P.reflection_apply_self,
+      P.reflection_apply_self, h, smul_neg])
+
+/-- If `2 a` is a root, then it has the same reflection coset as `a`: `M (2 a) = M a`. -/
+theorem reflectionCoset_eq_of_root_eq_two_smul {i j : ι} (h : P.root j = (2 : R) • P.root i) :
+    D.reflectionCoset j = D.reflectionCoset i := by
+  have hpair : P.pairing i j = 1 := by
+    have h2 := P.pairing_eq_mul_of_root_eq_smul h j
+    rw [P.pairing_same] at h2
+    linarith
+  have hperm : P.reflectionPerm j i = P.reflectionPerm i i := P.root.injective (by
+    rw [P.root_reflectionPerm, P.reflection_apply_root, hpair, h, P.root_reflectionPerm,
+      P.reflection_apply_self]
+    module)
+  have hle := D.U_reflectionPerm_self_le_of_root_eq_two_smul h
+  -- Write a nontrivial `u ∈ U (-2 a)` as `x m y` with `x, y ∈ U (2 a)` and `m ∈ M (2 a)`.
+  obtain ⟨u, hu, hne, x, hx, m, hm, y, hy, rfl⟩ := D.exists_mem_bruhat j
+  have hswap := D.reflection_conjugates j m hm i
+  rw [hperm] at hswap
+  -- Then `m ∈ U a M a U a` exchanges `U a` and `U (-a)`, hence `m ∈ M a`.
+  have hmi : m ∈ D.reflectionCoset i := by
+    refine D.mem_reflectionCoset_of_mem_mul ?_ hswap ?_
+    · have := D.mul_mul_mem_mul (inv_mem (D.le_of_root_eq_two_smul i j h hx))
+        (inv_mem (D.le_of_root_eq_two_smul i j h hy)) (D.bruhat i ⟨hle hu, hne⟩)
+      convert this using 1
+      group
+    · rw [D.reflection_conjugates j m hm, ← hperm, P.reflectionPerm_involutive j i]
+  ext g
+  rw [D.mem_reflectionCoset_iff_mul_inv_mem_T hm, D.mem_reflectionCoset_iff_mul_inv_mem_T hmi]
+
 /-- (DR4) in factored form: a nontrivial element `u` of `U a` has `u' u u'' ∈ M a` for some
 `u', u'' ∈ U (-a)`. -/
 theorem exists_mul_mul_mem_reflectionCoset {i : ι} {u : G} (hu : u ∈ D.U i) (hu1 : u ≠ 1) :

@@ -156,7 +156,6 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_movin
               t, (movingEndBandChart c a e fun i _ ↦ ha i).endGluingDetLineEquiv hQ' hA₁ hA₂ h' t =
                 c' • (movingEndBandChart c a e fun i _ ↦ ha i).endGluingDetLineEquiv hQ hA₁ hA₂ h
                   t := by
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_movingEndFarCutoff_le (V := V) ha hsep hout e
   set Φ := movingEndBandChart c a e fun i _ ↦ ha i
   have hc : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
   have hb (z : ℝ × ℝ) : (Φ.bandCoord z).1 = movingEndCoord c a e z :=
@@ -166,7 +165,7 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_movin
       (measurable_movingEndsWeight c) (by rw [hc]; exact contDiff_movingEndChart c a e)
       (fun _ hKU hK ↦ exists_forall_le_fst_movingEndBandChart_chart_notMem e _ hKU hK)
       (coe_movingEndFarTransfer ha hsep hout e)
-      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e) hτ
+      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e)
       (fun _ hζ ↦ transferCoeff_movingEndFarCutoff_of_four_le _ _ hζ)
       (fun _ hζ ↦ by rw [hc]; exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith))
       hM hN (by rwa [hc]) hNG (by simpa only [hb] using hι₁) hι₂ hQ₁ hQ₂ B C
@@ -287,7 +286,6 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
                   t =
                 c' • (movingEndBandChart c a e fun i _ ↦ ha i).endGluingDetLineEquiv hQ hA₁ hA₂ h
                   t := by
-  obtain ⟨τ, hτ⟩ := exists_forall_norm_transferCoeff_movingEndFarCutoff_le (V := V) ha hsep hout e
   set Φ := movingEndBandChart c a e fun i _ ↦ ha i
   have hc : Φ.chart = movingEndChart c a e := movingEndBandChart_chart e _
   have hb (z : ℝ × ℝ) : (Φ.bandCoord z).1 = movingEndCoord c a e z :=
@@ -297,7 +295,7 @@ theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabi
       (measurable_movingEndsWeight c) (by rw [hc]; exact contDiff_movingEndChart c a e)
       (fun _ hKU hK ↦ exists_forall_le_fst_movingEndBandChart_chart_notMem e _ hKU hK)
       (coe_movingEndFarTransfer ha hsep hout e)
-      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e) hτ
+      (memLp_transferCoeff_movingEndFarCutoff ha hsep hout e)
       (fun _ hζ ↦ transferCoeff_movingEndFarCutoff_of_four_le _ _ hζ)
       (fun _ hζ ↦ by rw [hc]; exact one_le_movingEndBandChart_scale_mul_sqrt e _ (by linarith))
       hM hN (by rwa [hc]) hNG (by simpa only [hb] using hι₁) hι₂ (by simpa only [hb] using hι₁')

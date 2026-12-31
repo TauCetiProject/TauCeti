@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Divisibility.Basic
 public import Mathlib.Data.ZMod.Basic
 
 import Mathlib.RingTheory.Flat.EquationalCriterion
+import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Extended
 
@@ -28,7 +29,8 @@ Central scalar images in a possibly noncommutative algebra give both divisibilit
 orientations and principal left-ideal intersections.
 
 In a flat module the elements killed by a scalar `r` are exactly `ann(r) • M`
-(`Module.Flat.torsionBy_eq_annihilator_smul_top`). So a flat module killed by `r ^ n` is zero when
+(`Module.Flat.torsionBy_eq_annihilator_smul_top`). So they are multiples of `s` when `ann(r) ⊆ (s)`
+(`LinearMap.ker_lsmul_le_range_lsmul`), and a flat module killed by `r ^ n` is zero when
 `ann(r ^ n) ⊆ (r)` (`Module.Flat.subsingleton_of_pow_smul_eq_zero`). Over a ring `A` of
 characteristic `m`, a module flat over `ℤ ⧸ m` similarly has no `k`-torsion beyond `ann(k) • M`
 (`Module.Flat.mem_annihilator_smul_top_of_smul_eq_zero`), the torsion condition of
@@ -138,6 +140,20 @@ theorem torsionBy_eq_annihilator_smul_top (r : R) :
     simpa using hrel j
   · rw [Submodule.mem_annihilator_span_singleton, smul_eq_mul] at ha
     rw [Submodule.mem_torsionBy_iff, smul_smul, mul_comm, ha, zero_smul]
+
+/-- If every element of an `R`-algebra `O` annihilated by `u` is a multiple of `v`, then in a flat
+`O`-module `P` every element annihilated by `u` is a multiple of `v`. The multiplications by `u` and
+`v` on `P` are taken as `R`-linear maps. -/
+theorem _root_.LinearMap.ker_lsmul_le_range_lsmul (R : Type*) {O P : Type*} [CommSemiring R]
+    [CommRing O] [Algebra R O] [AddCommGroup P] [Module R P] [Module O P] [IsScalarTower R O P]
+    [Flat O P] {u v : O} (huv : ∀ x, u * x = 0 → x ∈ Ideal.span {v}) :
+    LinearMap.ker (Algebra.lsmul R R P u) ≤ LinearMap.range (Algebra.lsmul R R P v) := by
+  intro x hx
+  have hx' : x ∈ Submodule.torsionBy O P u := by simpa using hx
+  rw [torsionBy_eq_annihilator_smul_top] at hx'
+  rw [LinearMap.range_lsmul_eq_restrictScalars_span_smul_top, Submodule.restrictScalars_mem]
+  refine Submodule.smul_mono_left (fun a ha ↦ huv a ?_) hx'
+  rwa [Submodule.mem_annihilator_span_singleton, smul_eq_mul, mul_comm] at ha
 
 /-- Let `R` be a ring in which `r ^ n * a = 0` implies `r ∣ a`. A flat `R`-module killed by `r ^ n`
 is zero: it is `ann(r ^ n) • M`, so `M = r • M`, and then `M = r ^ n • M`. -/
