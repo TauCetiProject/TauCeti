@@ -30,7 +30,9 @@ diagrams. This file develops the structure these functors form:
   identities, vertical and horizontal composition, whiskering and inverses (of isomorphisms and of
   invertible transformations, `NatTrans.IsLeftLinear.inv`), and the unitors and
   associators of functor composition are left-linear. Between left-linear functors, it is
-  equivalent to commute with the oplax lineators (`app_comp_δₗ`, `of_app_comp_δₗ`);
+  equivalent to commute with the oplax lineators (`app_comp_δₗ`, `of_app_comp_δₗ`). The image
+  of a morphism `c ⊙ₗ d ⟶ d'` under a lax left-linear functor, precomposed with the lineator, can be
+  computed on an isomorphic functor (`NatTrans.IsLeftLinear.μₗ_comp_map_eq`);
 * `Adjunction.rightAdjointLaxLeftLinear`: the right adjoint of an oplax left-linear functor is lax
   left-linear; when the left adjoint is left-linear, the unit and counit are left-linear;
 * `Functor.LeftLinear.ofOplaxLeftLinear`: an oplax left-linear functor with invertible lineators
@@ -47,7 +49,8 @@ diagrams. This file develops the structure these functors form:
   (`Adjunction.isLeftLinear_unit_leftAdjoint`, `Adjunction.isLeftLinear_counit_leftAdjoint`);
 * `Equivalence.inverseLeftLinear`: the inverse of a left-linear equivalence is left-linear, and
   the unit and counit of the equivalence are then left-linear, so that an equivalence whose
-  functor is equivariant is an equivalence of categories with an action;
+  functor is equivariant is an equivalence of categories with an action. The image of a morphism
+  `c ⊙ₗ d ⟶ d'` under the inverse is determined by `Equivalence.inverseLeftLinear_μₗ_comp_map`;
 * `MonoidalCategory.MonoidalLeftAction.actionRightLeftLinear`: the functor `c ↦ c ⊙ₗ m` is
   left-linear, with the action associators as lineators; for the action of a monoidal category on
   itself this is `MonoidalCategory.tensorRightLeftLinear`, making `tensorRight X` left-linear.
@@ -330,6 +333,16 @@ lemma of_app_comp_δₗ {F₁ F₂ : D ⥤ D'} [F₁.LeftLinear C] [F₂.LeftLin
   μₗ_comp_app c d := by
     rw [← cancel_mono (δₗ F₂ c d), Category.assoc, h]
     simp
+
+/-- **Transfer of morphisms out of an action along a left-linear isomorphism.** Let `τ : F₁ ⟶ F₂` be
+left-linear, with `τ.app d` invertible, and let `f : c ⊙ₗ d ⟶ d'`. If `F₁` carries `f` to `g₁`,
+through its lineator, and `τ` intertwines `g₁` with `g₂`, then `F₂` carries `f` to `g₂`. -/
+lemma μₗ_comp_map_eq {F₁ F₂ : D ⥤ D'} [F₁.LaxLeftLinear C] [F₂.LaxLeftLinear C] (τ : F₁ ⟶ F₂)
+    [IsLeftLinear τ C] {c : C} {d d' : D} [IsIso (τ.app d)] {f : c ⊙ₗ d ⟶ d'}
+    {g₁ : c ⊙ₗ F₁.obj d ⟶ F₁.obj d'} {g₂ : c ⊙ₗ F₂.obj d ⟶ F₂.obj d'}
+    (hg : c ⊴ₗ τ.app d ≫ g₂ = g₁ ≫ τ.app d') (h : μₗ F₁ c d ≫ F₁.map f = g₁) :
+    μₗ F₂ c d ≫ F₂.map f = g₂ := by
+  rw [← cancel_epi (c ⊴ₗ τ.app d), hg, ← h, ← μₗ_comp_app_assoc, ← τ.naturality, Category.assoc]
 
 end IsLeftLinear
 
@@ -641,6 +654,20 @@ lemma inverseLeftLinear_δₗ (c : C) (d : D') :
     Functor.LeftLinear.inv_δₗ]
   rw [IsIso.inv_eq_of_hom_inv_id (e.counitIso_hom_inv_id_app d),
     IsIso.inv_eq_of_hom_inv_id (e.unitIso_hom_inv_id_app (c ⊙ₗ e.inverse.obj d))]
+
+variable {e} in
+/-- **The inverse equivalence on morphisms out of an action.** If `e.functor` carries
+`f : c ⊙ₗ e.inverse.obj d ⟶ e.inverse.obj d'` to `g : c ⊙ₗ d ⟶ d'`, through its lineator and the
+counit, then `e.inverse` carries `g` to `f`, through the lineator of `e.inverseLeftLinear C`. -/
+lemma inverseLeftLinear_μₗ_comp_map {c : C} {d d' : D'}
+    {f : c ⊙ₗ e.inverse.obj d ⟶ e.inverse.obj d'} {g : c ⊙ₗ d ⟶ d'}
+    (h : μₗ e.functor c (e.inverse.obj d) ≫ e.functor.map f ≫ e.counit.app d' =
+      c ⊴ₗ e.counit.app d ≫ g) :
+    letI := e.inverseLeftLinear C
+    μₗ e.inverse c d ≫ e.inverse.map g = f := by
+  rw [inverseLeftLinear_μₗ, Category.assoc, ← Functor.map_comp, Category.assoc, ← h,
+    Functor.LeftLinear.δₗ_comp_μₗ_assoc]
+  simp
 
 variable (C)
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Twist
 
 /-!
@@ -20,6 +21,11 @@ These isomorphisms are compatible with the unit and the product of `H`: if `u` a
 for `g` and `h`, the isomorphism for `g * h` and `u * u'` is the composite
 `T_(g * h) M ≅ T_g T_h M ≅ T_g M ≅ M`.
 
+They are also compatible with change of coefficients. Let `R ⟶ S` be a morphism of commutative
+`k`-algebras and `Λ` a `k`-algebra. If `H` acts compatibly on `R ⊗[k] Λ` and on `S ⊗[k] Λ`, and `u'`
+is the image of `u`, the isomorphism for `S ⊗[R] M` and `u'` is the base change of the one for `M`
+and `u`, up to the canonical isomorphism `T_h (S ⊗[R] M) ≅ S ⊗[R] T_h M`.
+
 ## Main definitions
 
 * `MonoidHom.twistIsoOfUnit`: the natural isomorphism from a twist by an inner automorphism to the
@@ -30,6 +36,8 @@ for `g` and `h`, the isomorphism for `g * h` and `u * u'` is the composite
 * `MonoidHom.twistIsoOfUnit_one`: the isomorphism for the unit `1` at the identity of `H` is the
   unitor of the twisting action.
 * `MonoidHom.twistIsoOfUnit_mul_hom_app`: the isomorphism for a product.
+* `CommAlgCat.moduleCatBaseChangeLeftLinear_μₗ_comp_twistIsoOfUnit`: the compatibility with base
+  change.
 -/
 
 public section
@@ -111,3 +119,45 @@ lemma twistIsoOfUnit_mul_hom_app {c c' : Discrete H} {u u' : Aˣ}
     twistIsoOfUnit_hom_app_twistElem hu M _
 
 end MonoidHom
+
+namespace CommAlgCat
+
+open Functor.LaxLeftLinear
+open scoped TensorProduct ModuleCat.Algebra
+
+universe w v' u'
+
+variable {k : Type w} [CommRing k] {Λ : Type v'} [Ring Λ] [Algebra k Λ] {R S : CommAlgCat.{u'} k}
+  {H : Type*} [Monoid H] {aR : H →* RingAut (R ⊗[k] Λ)} {aS : H →* RingAut (S ⊗[k] Λ)} {g : R ⟶ S}
+  (hR : ∀ h r, aR h (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
+  (hS : ∀ h s, aS h (algebraMap S (S ⊗[k] Λ) s) = algebraMap S (S ⊗[k] Λ) s)
+  (hg : ∀ h x, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (aR h x) =
+    aS h (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
+
+/-- **Twists by inner automorphisms are compatible with base change.** Let `aR c.as` and `aS c.as`
+be conjugation by units `u` and `u'`, where `u'` is the image of `u`. The isomorphism
+`T_c (S ⊗[R] M) ≅ S ⊗[R] M` for `u'` is the composite of the lineator
+`T_c (S ⊗[R] M) ⟶ S ⊗[R] T_c M` with the base change of the isomorphism `T_c M ≅ M` for `u`. -/
+theorem moduleCatBaseChangeLeftLinear_μₗ_comp_twistIsoOfUnit {c : Discrete H} {u : (R ⊗[k] Λ)ˣ}
+    {u' : (S ⊗[k] Λ)ˣ} (hu : ∀ x, aR c.as x * u = u * x) (hu' : ∀ x, aS c.as x * u' = u' * x)
+    (huu' : Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (u : R ⊗[k] Λ) = u')
+    (M : ModuleCat.{u'} (R ⊗[k] Λ)) :
+    letI := aR.restrictScalarsMonoidalLeftAction.{u'}
+    letI := aS.restrictScalarsMonoidalLeftAction.{u'}
+    letI := moduleCatBaseChangeLeftLinear hR hS hg
+    μₗ (moduleCatBaseChange Λ g) c M ≫
+        (moduleCatBaseChange Λ g).map ((aR.twistIsoOfUnit c u hu).hom.app M) =
+      (aS.twistIsoOfUnit c u' hu').hom.app ((moduleCatBaseChange Λ g).obj M) := by
+  let := aR.restrictScalarsMonoidalLeftAction.{u'}
+  let := aS.restrictScalarsMonoidalLeftAction.{u'}
+  let := moduleCatBaseChangeLeftLinear hR hS hg
+  refine twist_moduleCatBaseChange_hom_ext c fun s m ↦ ?_
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, moduleCatBaseChangeLeftLinear_μₗ_hom_twistElem]
+  -- The lemmas are applied as terms, since `rw` does not identify the underlying types of a module
+  -- and its twist.
+  refine (moduleCatBaseChange_map_hom_tmul ..).trans <| .trans ?_
+    (MonoidHom.twistIsoOfUnit_hom_app_twistElem hu' _ _).symm
+  rw [← huu', tensorProductMap_smul_moduleCatBaseChangeTmul]
+  exact congrArg _ (MonoidHom.twistIsoOfUnit_hom_app_twistElem hu M m)
+
+end CommAlgCat

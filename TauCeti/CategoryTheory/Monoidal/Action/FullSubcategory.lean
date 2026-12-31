@@ -22,7 +22,9 @@ morphisms and with structure isomorphisms lifted from `D`. For a group `G`, an a
 subcategory, for instance a full subcategory of modules cut out by a condition that the
 action preserves. Stable properties are closed under `⊓` and `isoClosure`, and the essential
 image of a left-linear functor is stable. If the action functors on a preadditive category `D`
-are additive or `R`-linear, so are the restricted ones.
+are additive or `R`-linear, so are the restricted ones. An isomorphism from the functor by which an
+object `c` acts on `D` to the identity restricts to `P.FullSubcategory`
+(`CategoryTheory.ObjectProperty.actionLeftIsoId`).
 
 The comparison functors of full subcategories are then equivariant, in the sense of Mathlib's
 `Functor.LeftLinear`:
@@ -134,6 +136,27 @@ instance leftLinearι : P.ι.LeftLinear C where
 
 @[simp] lemma ι_μₗ (c : C) (X : P.FullSubcategory) : μₗ P.ι c X = 𝟙 _ := rfl
 @[simp] lemma ι_δₗ (c : C) (X : P.FullSubcategory) : δₗ P.ι c X = 𝟙 _ := rfl
+
+section ActionLeftIsoId
+
+variable {c : C} (θ : actionLeft D c ≅ 𝟭 D)
+
+/-- If `c` acts on `D` by a functor isomorphic to the identity, so it does on a full subcategory
+stable under the action, by the same morphisms. -/
+def actionLeftIsoId : actionLeft P.FullSubcategory c ≅ 𝟭 P.FullSubcategory :=
+  (P.fullyFaithfulι.whiskeringRight _).preimageIso (Functor.isoWhiskerLeft P.ι θ)
+
+@[simp]
+lemma actionLeftIsoId_hom_app_hom (X : P.FullSubcategory) :
+    ((P.actionLeftIsoId θ).hom.app X).hom = θ.hom.app X.obj :=
+  (rfl)
+
+@[simp]
+lemma actionLeftIsoId_inv_app_hom (X : P.FullSubcategory) :
+    ((P.actionLeftIsoId θ).inv.app X).hom = θ.inv.app X.obj :=
+  (rfl)
+
+end ActionLeftIsoId
 
 section Linear
 
