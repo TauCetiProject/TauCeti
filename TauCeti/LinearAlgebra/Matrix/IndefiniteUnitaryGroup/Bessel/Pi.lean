@@ -26,6 +26,8 @@ rings `S i`.
   of `x` lies in `K(gᵢ)`, for subrings `𝒪` and `𝒪' i` with `r ∈ 𝒪` exactly when every component of
   `r` lies in `𝒪' i`.
 * `TauCeti.mem_besselU_iff_forall_piEquiv`: the same for the Bessel unipotent group.
+* `TauCeti.mem_partialUnitriangularSubgroup_iff_forall_piEquiv`: the same for the partial
+  unitriangular subgroups (in particular `besselS`).
 * `TauCeti.finiteBesselFunction_eq_prod_piEquiv`: if the character `ψ` of `R` is the product of
   characters of the `S i`, each trivial on `𝒪' i`, then the finite Bessel function over `R` is the
   product of those over the `S i`.
@@ -102,6 +104,19 @@ theorem mem_besselU_iff_forall_piEquiv (x : unitaryGroupOf (splitGram ϱ T)) :
     ← apply_one_apply (e := e)]
   exact ⟨fun h i a b hab ↦ by rw [h a b hab],
     fun h a b hab ↦ e.injective (funext fun i ↦ h i a b hab)⟩
+
+/-- **The partial unitriangular subgroups over a product of rings.** An isometry lies in
+`partialUnitriangularSubgroup ϱ T l` (in particular, for `l = ϱ + 1`, in `besselS ϱ T`) over `R`
+exactly when each of its components lies in the one over `S i`. -/
+theorem mem_partialUnitriangularSubgroup_iff_forall_piEquiv {l : ℕ}
+    (x : unitaryGroupOf (splitGram ϱ T)) :
+    x ∈ partialUnitriangularSubgroup ϱ T l ↔
+      ∀ i, unitaryGroupOf.piEquiv e he (map_splitGram_pi hT) x i ∈
+        partialUnitriangularSubgroup ϱ (T' i) l := by
+  simp only [mem_partialUnitriangularSubgroup, unitaryGroupOf.coe_piEquiv_apply,
+    ← apply_one_apply (e := e)]
+  exact ⟨fun h i a b hab hb ↦ by rw [h a b hab hb],
+    fun h a b hab hb ↦ e.injective (funext fun i ↦ h i a b hab hb)⟩
 
 /-- The simple-root sum of a component is the component of the simple-root sum. -/
 theorem besselSimpleRootSum_piEquiv (x : unitaryGroupOf (splitGram ϱ T)) (i : ι) :

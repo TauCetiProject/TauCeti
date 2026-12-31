@@ -47,6 +47,8 @@ For `β` in the maximal real subfield `E⁺`, the character `z ↦ ψ(zβ/2)` of
 * `TauCeti.selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding`: it is trivial on `E⁺`.
 * `TauCeti.continuous_selfAdjointAdeleAddChar`: it is continuous, and
   `TauCeti.selfAdjointAdeleAddChar_add_apply`: it is additive in `β`.
+* `TauCeti.CMType.prod_exp_two_pi_I_mul_sub_conj_eq_infiniteAdeleAddChar_inv`: the product over
+  the infinite places of `exp (2πi Φ_v(a) - conj (2πi Φ_v(a)))` equals `(ψ_∞(a))⁻¹`.
 
 ## Attribution
 
@@ -224,3 +226,38 @@ theorem continuous_selfAdjointAdeleAddChar (β : E⁺) :
       (continuous_const.mul (continuous_subtypeVal.comp continuous_snd)))
 
 end TauCeti
+
+namespace TauCeti.CMType
+
+open scoped ComplexConjugate
+
+/-- **The inverse standard archimedean character of a CM field through a CM type.** Reading an
+infinite adele `a` in `ℂ` through the embeddings `Φ_v` of a CM type `Φ`, the product over the
+infinite places of `exp (2πi Φ_v(a) - conj (2πi Φ_v(a)))` equals
+`((infiniteAdeleAddChar E a : Circle) : ℂ)⁻¹`. -/
+theorem prod_exp_two_pi_I_mul_sub_conj_eq_infiniteAdeleAddChar_inv (Φ : CMType E)
+    (a : InfiniteAdeleRing E) :
+    ∏ v : InfinitePlace E,
+        Complex.exp (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v a -
+          conj (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v a)) =
+      ((infiniteAdeleAddChar E a : Circle) : ℂ)⁻¹ := by
+  have hterm (v : InfinitePlace E) :
+      Complex.exp (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v a -
+          conj (2 * Real.pi * Complex.I * Φ.infiniteAdeleToComplex v a)) =
+        Complex.exp (2 * Real.pi * Complex.I *
+          (2 * (InfinitePlace.Completion.extensionEmbedding v (a v)).re : ℝ)) := by
+    rw [← CMType.re_completionEmbedding Φ v, ← CMType.infiniteAdeleToComplex_apply]
+    congr 1
+    simp only [map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I]
+    have hadd : Φ.infiniteAdeleToComplex v a + conj (Φ.infiniteAdeleToComplex v a) =
+        ((2 * (Φ.infiniteAdeleToComplex v a).re : ℝ) : ℂ) := by
+      rw [Complex.add_conj]
+    linear_combination 2 * Real.pi * Complex.I * hadd
+  simp only [hterm, ← Complex.exp_sum, infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply,
+    IsTotallyComplex.mult_eq, Real.fourierChar_apply, ← Complex.exp_neg]
+  congr 1
+  push_cast
+  simp only [mul_neg, neg_mul, neg_neg, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun v _ ↦ by ring
+
+end TauCeti.CMType

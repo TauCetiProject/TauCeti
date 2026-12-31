@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Levi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Unimodular
 import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 
@@ -27,6 +28,8 @@ off `R_∞ × t₀ (K ∩ R_f)` and equals `a(g)` at `(g, t₀ t)` has `a` integ
 * `TauCeti.FramedHermitianSpace.besselInfinite`, `TauCeti.FramedHermitianSpace.besselFinite`:
   the groups `R_∞` and `R_f`.
 * `TauCeti.FramedHermitianSpace.besselProdEquiv`: the isomorphism `R_∞ × R_f ≃ₜ* R(𝔸)`.
+* `TauCeti.FramedHermitianSpace.besselLeviAt`: the `Φ_v`-component `R_∞ →* U(X)` of the Levi
+  projection.
 
 ## Main results
 
@@ -50,7 +53,7 @@ https://github.com/lsernau/grh-lean. Unimodularity of the finite points is new h
 public section
 noncomputable section
 
-open MeasureTheory Measure Set NumberField TauCeti adelicUnitaryGroup
+open Matrix MeasureTheory Measure Set NumberField TauCeti adelicUnitaryGroup
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -170,6 +173,32 @@ instance : LocallyCompactSpace (V.besselInfinite Y) :=
 /-- `R_f` is locally compact, as a closed subgroup of `G_f`. -/
 instance : LocallyCompactSpace (V.besselFinite Y) :=
   (V.isClosed_besselFinite Y).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+/-- The `Φ_v`-component in `U(X)` of the Levi projection `V.besselLevi Y` on `R_∞`. -/
+def besselLeviAt (Φ : CMType E) (v : InfinitePlace E) :
+    V.besselInfinite Y →* unitaryGroup X ℂ :=
+  (unitaryEquivOfEq (by simp [unitaryGroupOf_one])).toMonoidHom.comp <|
+    (Φ.unitaryAt v 1).comp <| (infinitePart E 1).comp <| (V.besselLevi Y).comp <|
+      ((ofInfinite E s).comp (V.besselInfinite Y).subtype).codRestrict (V.besselGroup Y)
+        fun g ↦ (V.mem_besselInfinite_iff Y).1 g.property
+
+/-- The matrix of `V.besselLeviAt Y Φ v g` is the `Φ_v`-component of the infinite part of
+`V.besselLevi Y (ofInfinite E s g)`. -/
+@[simp]
+theorem coe_besselLeviAt (Φ : CMType E) (v : InfinitePlace E) (g : V.besselInfinite Y) :
+    (V.besselLeviAt Y Φ v g : Matrix X X ℂ) =
+      ((Φ.unitaryAt v 1 (infinitePart E 1
+        (V.besselLevi Y ⟨ofInfinite E s g.val, (V.mem_besselInfinite_iff Y).1 g.property⟩)) :
+        GL X ℂ) : Matrix X X ℂ) := by
+  simp [besselLeviAt, coe_unitaryEquivOfEq]
+
+/-- `V.besselLeviAt Y Φ v` is continuous. -/
+@[fun_prop]
+theorem continuous_besselLeviAt (Φ : CMType E) (v : InfinitePlace E) :
+    Continuous (V.besselLeviAt Y Φ v) :=
+  (continuous_unitaryEquivOfEq _).comp <| (Φ.continuous_unitaryAt v 1).comp <|
+    (continuous_infinitePart 1).comp <| (V.continuous_besselLevi Y).comp <|
+      ((continuous_ofInfinite s).comp continuous_subtypeVal).subtype_mk _
 
 section Measure
 
