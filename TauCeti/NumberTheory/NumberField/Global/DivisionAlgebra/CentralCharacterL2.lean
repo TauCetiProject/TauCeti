@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Units.BaseChange
+public import TauCeti.MeasureTheory.Function.EquivariantL2.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Algebra
 public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.DiscreteDecomposition
 import TauCeti.Algebra.Algebra.Units.Hom
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
@@ -49,12 +51,11 @@ adeles with a homomorphism `f : D → A` that makes `A` the base change of `D`, 
 
 ## Main definitions
 
-* `TauCeti.GlobalNumberFields.UnitsCentralCharacterL2 hf hω ρ`: the Hilbert space.
+* `TauCeti.GlobalNumberFields.UnitsCentralCharacterL2 hf hω ρ`: the Hilbert space. The functions
+  that represent its elements are described by `TauCeti.isEquivariantL2_unitsMulScalarsCharacter_iff`.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.isEquivariantL2_unitsMulScalarsCharacter_iff`: the functions that
-  represent its elements.
 * `TauCeti.GlobalNumberFields.exists_smulInvariantMeasure_unitsMulIdeles`: the invariant measure.
 * `TauCeti.GlobalNumberFields.rightTranslation_unitsMap_algebraMap`: `𝔸ˣ` acts through `ω`.
 * `TauCeti.GlobalNumberFields.isDiscretelyDecomposable_unitsCentralCharacterL2`,
@@ -124,13 +125,15 @@ theorem exists_smulInvariantMeasure_unitsMulIdeles
   have : CompactSpace (orbitRel.Quotient Γ N) := compactSpace_orbitRelQuotient_normOneUnits hf
   obtain ⟨ν, _, _, hν⟩ := Γ.exists_smulInvariantMeasure_isFiniteMeasure_ne_zero
   -- The inclusion of `D(𝔸)¹` induces a map `p` from `Dˣ \ D(𝔸)¹` to `Dˣ 𝔸ˣ \ D(𝔸)ˣ`.
-  let p : orbitRel.Quotient Γ N → orbitRel.Quotient (unitsMulIdeles f) Aˣ :=
-    Quotient.map (fun x : N ↦ (x : Aˣ)) <| by
-      rintro _ x ⟨γ, rfl⟩
+  let ι : N →ₑ[fun γ : Γ ↦ (⟨γ, Subgroup.mem_sup_left γ.property⟩ : unitsMulIdeles f)] Aˣ :=
+    { toFun x := x
       -- Both groups act by left multiplication, by definition.
-      exact ⟨⟨γ, Subgroup.mem_sup_left γ.property⟩, rfl⟩
-  have hp : Measurable p :=
-    measurable_from_quotient.2 (measurable_quotient_mk''.comp measurable_subtypeVal)
+      map_smul' _ _ := rfl }
+  let p := ι.orbitRelQuotientMap
+  have hpx (x : N) : p (Quotient.mk (orbitRel Γ N) x) = Quotient.mk _ (x : Aˣ) :=
+    ι.orbitRelQuotientMap_mk x
+  have hp : Measurable p := measurable_from_quotient.2 <|
+    ι.orbitRelQuotientMap_comp_mk ▸ measurable_quotient_mk''.comp measurable_subtypeVal
   refine ⟨ν.map p, ⟨fun g s hs ↦ ?_⟩, isFiniteMeasure_map ν p,
     fun h ↦ hν ((map_eq_zero_iff hp.aemeasurable).1 h)⟩
   -- Write `g = z n` with `z` a scalar and `n` of norm one. Then `p` intertwines `n` and `g`.
@@ -138,6 +141,7 @@ theorem exists_smulInvariantMeasure_unitsMulIdeles
     ((range_unitsMap_algebraMap_sup_normOneUnits_eq_top K A).ge (Subgroup.mem_top g.unop))
   have hpn (q) : g • p q = p (op (⟨n, hn⟩ : N) • q) := by
     induction q using Quotient.inductionOn with | _ x
+    rw [orbitRel.Quotient.smul_mk, hpx, hpx, orbitRel.Quotient.smul_mk]
     refine Quotient.sound ⟨⟨z, Subgroup.mem_sup_right hz⟩, ?_⟩
     have hzx := Subgroup.mem_center_iff.1 (Subgroup.range_unitsMap_algebraMap_le_center _ _ hz) x
     -- Unfold the actions of `z` and of `op n` on `x`: they are multiplications.
@@ -167,32 +171,12 @@ abbrev UnitsCentralCharacterL2 (ρ : Measure (orbitRel.Quotient (unitsMulIdeles 
 
 variable {ρ : Measure (orbitRel.Quotient (unitsMulIdeles f) Aˣ)}
 
-/-- The functions that represent the elements of the `L²` space with central character `ω`: they
-transform under ideles by `ω`, are left invariant under `Dˣ`, and are square integrable. -/
-theorem isEquivariantL2_unitsMulScalarsCharacter_iff {φ : Aˣ → ℂ} :
-    IsEquivariantL2 (hf.unitsMulScalarsCharacter ω hω) ρ φ ↔
-      StronglyMeasurable φ ∧
-        (∀ (z : 𝔸[K]ˣ) (x : Aˣ),
-          φ (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) z * x) = ω z * φ x) ∧
-        (∀ (d : Dˣ) (x : Aˣ), φ (Units.map (f : D →* A) d * x) = φ x) ∧
-        MemLp (fun q : orbitRel.Quotient (unitsMulIdeles f) Aˣ ↦ ‖φ q.out‖) 2 ρ := by
-  refine ⟨fun h ↦ ⟨h.stronglyMeasurable, fun z x ↦ ?_, fun d x ↦ ?_, h.memLp_norm⟩,
-    fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, ?_, h₄⟩⟩
-  · simpa [Subgroup.smul_def] using
-      h.map_smul ⟨_, Subgroup.mem_sup_right ⟨z, rfl⟩⟩ x
-  · simpa [Subgroup.smul_def] using
-      h.map_smul ⟨_, Subgroup.mem_sup_left ⟨d, rfl⟩⟩ x
-  · rintro ⟨g, hg⟩ x
-    have : (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A)).range.Normal :=
-      Subgroup.normal_of_le_center (Subgroup.range_unitsMap_algebraMap_le_center _ A)
-    obtain ⟨_, ⟨d, rfl⟩, _, ⟨z, rfl⟩, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hg
-    simp [Subgroup.smul_def, mul_assoc, h₂, h₃]
-
 variable [TopologicalSpace A] [ContinuousMul A] [BorelSpace Aˣ]
   [SMulInvariantMeasure Aˣᵐᵒᵖ (orbitRel.Quotient (unitsMulIdeles f) Aˣ) ρ]
 
 /-- **The central character**: ideles act on the `L²` space with central character `ω` through
 `ω`. -/
+@[simp]
 theorem rightTranslation_unitsMap_algebraMap (z : 𝔸[K]ˣ) (u : UnitsCentralCharacterL2 hf hω ρ) :
     EquivariantL2.rightTranslation Aˣ ℂ (hf.unitsMulScalarsCharacter ω hω) ρ
       (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) z) u = (ω z : ℂ) • u := by

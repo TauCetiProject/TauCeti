@@ -195,10 +195,14 @@ theorem centerMulRangeCharacter_scalar_mul_map (ω : Aˣ →* D)
     (h : scalar n u * map (algebraMap R A) γ ∈ centerMulRange n R A) :
     centerMulRangeCharacter ω hω ⟨_, h⟩ = ω u := by
   have hu : scalar n u ∈ Subgroup.center (GL n A) := TauCeti.scalar_mem_center u
-  rw [centerMulRangeCharacter, MonoidHom.comp_apply]
-  exact (congrArg _ (Subtype.ext (Subgroup.mem_center_iff.1 hu _).symm)).trans
-    (Subgroup.liftSupRangeOfLeNormalizer_mul _ _ _ _ _ (MonoidHom.mem_range.2 ⟨γ, rfl⟩) u
-      (mul_mem (Subgroup.mem_sup_left ⟨γ, rfl⟩) (Subgroup.mem_sup_right ⟨u, rfl⟩)))
+  have hγu : map (algebraMap R A) γ * scalar n u ∈
+      (map (n := n) (algebraMap R A)).range ⊔ (scalar n).range :=
+    mul_mem (Subgroup.mem_sup_left ⟨γ, rfl⟩) (Subgroup.mem_sup_right ⟨u, rfl⟩)
+  have hcongr (e : centerMulRange n R A = (map (n := n) (algebraMap R A)).range ⊔ (scalar n).range) :
+      MulEquiv.subgroupCongr e ⟨_, h⟩ = ⟨_, hγu⟩ :=
+    Subtype.ext ((MulEquiv.subgroupCongr_apply e _).trans (Subgroup.mem_center_iff.1 hu _).symm)
+  rw [centerMulRangeCharacter, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hcongr,
+    Subgroup.liftSupRangeOfLeNormalizer_mul _ _ _ _ _ (MonoidHom.mem_range.2 ⟨γ, rfl⟩)]
 
 /-- The character `z γ ↦ ω z` restricts to `ω` on scalar matrices. -/
 @[simp]

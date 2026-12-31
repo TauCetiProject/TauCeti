@@ -186,10 +186,10 @@ variable [IsClosed (Γ : Set G)] {ν : Measure (orbitRel.Quotient Γ G)} [IsFini
   (μ : Measure G) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] {f : G → ℂ}
 
 variable (ν) in
-/-- **Right convolution operators are locally bounded.** Let `f` be continuous of compact support on
-`G`, and `Ω` a compact subset of `Γ \ G`. The values on `Ω` of
-`R(f) u = ∫ g, f g • R(g) u ∂μ`, for `u ∈ Lᵖ(Γ \ G)` with `p < ∞`, are bounded by a multiple of the
-`Lᵖ` norm of `u`. -/
+/-- **Right convolution operators are locally bounded.** Let `μ` be a left invariant measure on `G`,
+finite on compact sets, let `f` be continuous of compact support on `G`, and `Ω` a compact subset of
+`Γ \ G`. The values on `Ω` of `R(f) u = ∫ g, f g • R(g) u ∂μ`, for `u ∈ Lᵖ(Γ \ G)` with `p < ∞`,
+are bounded by a multiple of the `Lᵖ` norm of `u`. -/
 theorem exists_ae_norm_integral_smul_lpRightTranslation_le {𝕜 E : Type*} [NormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E] {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : p ≠ ∞) {f : G → 𝕜} (hf : Continuous f) (hc : HasCompactSupport f)
@@ -246,8 +246,9 @@ theorem isCompactOperator_integral_smul_lpRightTranslation_of_ae_norm_le [IsFini
     Submodule.subtypeL_apply] using hT
 
 variable {μ} in
-/-- For `Γ \ G` compact, the operators `R(f) = ∫ g, f g • R(g) ∂μ` on `L²(Γ \ G)` attached to
-continuous functions `f` of compact support are compact. -/
+/-- For `Γ \ G` compact and `μ` a left invariant measure on `G`, finite on compact sets, the
+operators `R(f) = ∫ g, f g • R(g) ∂μ` on `L²(Γ \ G)` attached to continuous functions `f` of compact
+support are compact. -/
 theorem isCompactOperator_integral_smul_lpRightTranslation [CompactSpace (orbitRel.Quotient Γ G)]
     (hf : Continuous f) (hc : HasCompactSupport f) :
     IsCompactOperator fun u : Lp ℂ 2 ν ↦ ∫ g, f g • lpRightTranslation G ℂ ℂ 2 ν g u ∂μ := by
@@ -256,7 +257,7 @@ theorem isCompactOperator_integral_smul_lpRightTranslation [CompactSpace (orbitR
     (ρ := ν) (μ := μ) hf hc).comp_clm e.symm.toContinuousLinearEquiv.toContinuousLinearMap
   convert h.clm_comp e.toContinuousLinearEquiv.toContinuousLinearMap using 2 with u
   have he (F : G → EquivariantL2 (1 : Γ →* unitary ℂ) ν ℂ) : e (∫ g, F g ∂μ) = ∫ g, e (F g) ∂μ :=
-    (e.toContinuousLinearEquiv.integral_comp_comm F).symm
+    (e.toLinearIsometry.integral_comp_comm F).symm
   simp [he, e, EquivariantL2.equivLp_rightTranslation]
 
 end Compactness

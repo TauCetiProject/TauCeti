@@ -64,9 +64,7 @@ theorem mem_range_unitsMap_sup_range_algebraMap_iff {ι : Type*}
   have hcomm (z : Rˣ) (x : Aˣ) : Commute x (Units.map (algebraMap R A : R →* A) z) :=
     Units.ext (Algebra.commutes (z : R) (x : A)).symm
   refine ⟨fun h i j ↦ ?_, fun h ↦ ?_⟩
-  · have : (Units.map (algebraMap R A : R →* A)).range.Normal :=
-      Subgroup.normal_of_le_center (Subgroup.range_unitsMap_algebraMap_le_center R A)
-    obtain ⟨_, ⟨u, rfl⟩, _, ⟨z, rfl⟩, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 h
+  · obtain ⟨_, ⟨u, rfl⟩, z, rfl⟩ := Subgroup.mem_sup_range_unitsMap_algebraMap_iff.1 h
     have h₁ : ((Units.map (f : D →* A) u * Units.map (algebraMap R A : R →* A) z : Aˣ) : A) =
         (z : R) • f u := by
       simp [(hcomm z _).eq, Algebra.smul_def]

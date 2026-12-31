@@ -145,9 +145,12 @@ noncomputable def liftSupRangeOfLeNormalizer : ↥(Γ ⊔ ζ.range) →* M :=
 /-- The value of the homomorphism `γ ζ(z) ↦ ω z`. -/
 @[simp]
 theorem liftSupRangeOfLeNormalizer_mul {γ : G} (hγ : γ ∈ Γ) (z : Z) (h : γ * ζ z ∈ Γ ⊔ ζ.range) :
-    liftSupRangeOfLeNormalizer Γ ζ hζ ω hω ⟨γ * ζ z, h⟩ = ω z :=
-  (liftSupOfRightLeNormalizer_mul Γ ζ.range _ _ _ _ _ ⟨γ, hγ⟩ ⟨ζ z, z, rfl⟩).trans <|
-    (one_mul _).trans (ζ.rangeRestrict.liftOfRightInverse_comp_apply _ _ _ z)
+    liftSupRangeOfLeNormalizer Γ ζ hζ ω hω ⟨γ * ζ z, h⟩ = ω z := by
+  have hz : (⟨γ * ζ z, h⟩ : ↥(Γ ⊔ ζ.range)) =
+      ⟨((⟨γ, hγ⟩ : Γ) : G) * ζ.rangeRestrict z, mul_mem_sup hγ (ζ.rangeRestrict z).property⟩ :=
+    Subtype.ext (congrArg (γ * ·) (ζ.coe_rangeRestrict z).symm)
+  rw [liftSupRangeOfLeNormalizer, hz, liftSupOfRightLeNormalizer_mul, one_apply, one_mul,
+    MonoidHom.liftOfRightInverse_comp_apply]
 
 /-- The homomorphism `γ ζ(z) ↦ ω z` is trivial on `Γ`. -/
 @[simp]

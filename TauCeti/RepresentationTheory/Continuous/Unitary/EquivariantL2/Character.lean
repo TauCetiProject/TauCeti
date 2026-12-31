@@ -28,6 +28,8 @@ almost everywhere a multiple of `χ`.
 ## Main results
 
 * `TauCeti.isEquivariantL2_character`: a character that extends `ω` lies in the space.
+* `TauCeti.EquivariantL2.continuous_of_forall_rightTranslation_apply_eq_smul`: a character through
+  which `G` acts on a nonzero vector is continuous.
 * `TauCeti.EquivariantL2.coe_apply_eq_of_forall_rightTranslation_apply_eq_smul`: a character
   through which `G` acts on a nonzero vector extends `ω`.
 * `TauCeti.EquivariantL2.isFiniteMeasure_of_forall_rightTranslation_apply_eq_smul`: such a character
@@ -115,21 +117,20 @@ private theorem exists_ae_eq_mul_character {m : Measure G} [SFinite m]
   rw [← hg, hg', map_mul, Submonoid.coe_mul]
   ring
 
-/-- A character through which `G` acts on a nonzero vector is continuous, as it is a quotient of
-matrix coefficients. -/
-private theorem continuous_coe_character {u : EquivariantL2 ω ρ 𝕜} (hu : u ≠ 0)
-    (h : ∀ g, rightTranslation G 𝕜 ω ρ g u = (χ g : 𝕜) • u) : Continuous fun g ↦ (χ g : 𝕜) := by
-  have hχ (g : G) : (χ g : 𝕜) = ⟪u, rightTranslation G 𝕜 ω ρ g u⟫_𝕜 / ⟪u, u⟫_𝕜 := by
-    rw [h, inner_smul_right, mul_div_cancel_right₀ _ (inner_self_ne_zero.2 hu)]
-  simp only [hχ]
-  exact (continuous_const.inner (continuous_rightTranslation_apply_of_isClosed u)).div_const _
+/-- A unitary character through which `G` acts on a nonzero vector of `L²(H \ G, ω; ρ)` is
+continuous, since right translation is strongly continuous. -/
+theorem continuous_of_forall_rightTranslation_apply_eq_smul {u : EquivariantL2 ω ρ 𝕜} (hu : u ≠ 0)
+    (h : ∀ g, rightTranslation G 𝕜 ω ρ g u = (χ g : 𝕜) • u) : Continuous χ :=
+  continuous_induced_rng.2 <| (isClosedEmbedding_smul_left hu).isInducing.continuous_iff.2 <|
+    (continuous_rightTranslation_apply_of_isClosed u).congr h
 
 /-- If `G` acts on a nonzero vector of `L²(H \ G, ω; ρ)` through the character `χ`, then `χ`
 restricts to `ω` on `H`. -/
 theorem coe_apply_eq_of_forall_rightTranslation_apply_eq_smul {u : EquivariantL2 ω ρ 𝕜}
     (hu : u ≠ 0) (h : ∀ g, rightTranslation G 𝕜 ω ρ g u = (χ g : 𝕜) • u) (k : H) :
     χ k = ω k := by
-  have hχ := (continuous_coe_character hu h).measurable
+  have hχ := (continuous_subtypeVal.comp
+    (continuous_of_forall_rightTranslation_apply_eq_smul hu h)).measurable
   induction u using induction_on with | h f hf => ?_
   obtain ⟨m, _, hm⟩ := H.exists_measurePreserving_quotient_mk ρ
   obtain ⟨c, hc, hfc, -⟩ := exists_ae_eq_mul_character hm hχ hf hu h
@@ -145,7 +146,8 @@ theorem coe_apply_eq_of_forall_rightTranslation_apply_eq_smul {u : EquivariantL2
 finite: the vector is a function of constant absolute value. -/
 theorem isFiniteMeasure_of_forall_rightTranslation_apply_eq_smul {u : EquivariantL2 ω ρ 𝕜}
     (hu : u ≠ 0) (h : ∀ g, rightTranslation G 𝕜 ω ρ g u = (χ g : 𝕜) • u) : IsFiniteMeasure ρ := by
-  have hχ := (continuous_coe_character hu h).measurable
+  have hχ := (continuous_subtypeVal.comp
+    (continuous_of_forall_rightTranslation_apply_eq_smul hu h)).measurable
   induction u using induction_on with | h f hf => ?_
   obtain ⟨m, _, hm⟩ := H.exists_measurePreserving_quotient_mk ρ
   obtain ⟨c, hc, -, hfc⟩ := exists_ae_eq_mul_character hm hχ hf hu h
@@ -203,11 +205,11 @@ theorem exists_character_eq_span_of_finrank_eq_one
     -- `χ g` is `ψ ⟨g, _⟩` by definition.
     simpa using! congrArg Subtype.val (hψ ⟨g, Subgroup.mem_top g⟩ w)
   have hv0 : (v : EquivariantL2 ω ρ 𝕜) ≠ 0 := by simpa using hv
-  have hcont := continuous_coe_character hv0 fun g ↦ hχW g v
+  have hcont := continuous_of_forall_rightTranslation_apply_eq_smul hv0 fun g ↦ hχW g v
   have hω := coe_apply_eq_of_forall_rightTranslation_apply_eq_smul hv0 fun g ↦ hχW g v
   have := isFiniteMeasure_of_forall_rightTranslation_apply_eq_smul hv0 fun g ↦ hχW g v
-  have hχ := isEquivariantL2_character (ρ := ρ) hcont.measurable hω
-  refine ⟨χ, continuous_induced_rng.2 hcont, hω, hχ, Submodule.eq_of_le_of_finrank_le
+  have hχ := isEquivariantL2_character (ρ := ρ) (continuous_subtypeVal.comp hcont).measurable hω
+  refine ⟨χ, hcont, hω, hχ, Submodule.eq_of_le_of_finrank_le
     (fun w hw ↦ (mem_span_character_iff hχ).2 fun g ↦ hχW g ⟨w, hw⟩) ?_⟩
   exact (finrank_span_le_card _).trans (by simp [hW])
 

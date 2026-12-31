@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.DiscreteDecomposition
 public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.RightTranslation
-import TauCeti.Analysis.Normed.Operator.Compact.Domination
+import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
@@ -25,11 +25,11 @@ with finite multiplicity. For the trivial character this is the decomposition of
 `Subgroup.isDiscretelyDecomposable_lpRightTranslation`. The case needed for automorphic forms with
 a fixed central character is that of a subgroup `H = Z Γ`, with `Z` central.
 
-The proof is that of the Gelfand–Piatetski-Shapiro criterion. For `φ` continuous of compact support
-on `G`, the operator `R(φ) = ∫ g, φ g • R(g) ∂μ` sends the class of `f` to the class of
-`x ↦ ∫ g, φ g * f (x g) ∂μ`. The absolute value of this function is left `H`-invariant, so it is
-enough to bound it on a compact set of representatives of `H \ G`, where it is at most `C ‖f‖₂` by
-Hölder's inequality. The space embeds isometrically into `L²(G, m)`, for a finite measure `m` on `G`
+The proof is that of the Gelfand–Piatetski-Shapiro criterion. Let `μ` be a left invariant measure on
+`G`, finite on compact sets. For `φ` continuous of compact support on `G`, the operator
+`R(φ) = ∫ g, φ g • R(g) ∂μ` sends the class of `f` to the class of `x ↦ ∫ g, φ g * f (x g) ∂μ`. The
+absolute value of this function is left `H`-invariant, so it is enough to bound it on a compact set
+of representatives of `H \ G`, where it is at most `C ‖f‖₂` by Hölder's inequality. The space embeds isometrically into `L²(G, m)`, for a finite measure `m` on `G`
 with image `ρ`, and an operator into `L²(m)` whose values are bounded functions in this way is
 Hilbert–Schmidt. So the operators `R(φ)` are compact.
 
@@ -60,38 +60,41 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G] {H : Subgroup G}
   [IsClosed (H : Set G)] {ω : H →* unitary ℂ} {ρ : Measure (orbitRel.Quotient H G)}
   [IsFiniteMeasureOnCompacts ρ] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
-  {μ : Measure G} {φ : G → ℂ} {f : G → ℂ}
+  {μ : Measure G} {φ : G → ℂ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 /-- The integrand of the right convolution operator `R(φ)` is integrable. -/
 private theorem integrable_smul_rightTranslation [IsFiniteMeasureOnCompacts μ] (hφ : Continuous φ)
-    (hc : HasCompactSupport φ) (u : EquivariantL2 ω ρ ℂ) :
-    Integrable (fun g ↦ φ g • rightTranslation G ℂ ω ρ g u) μ :=
+    (hc : HasCompactSupport φ) (u : EquivariantL2 ω ρ E) :
+    Integrable (fun g ↦ φ g • rightTranslation G E ω ρ g u) μ :=
   (hφ.smul (continuous_rightTranslation_apply_of_isClosed u)).integrable_of_hasCompactSupport
     hc.smul_right
 
-/-- **Right convolution on `L²(H \ G, ω; ρ)`.** For `φ` continuous of compact support, the operator
-`∫ g, φ g • R(g) ∂μ` sends the class of `f` to the class of `x ↦ ∫ g, φ g * f (x * g) ∂μ`. This is
-an equality almost everywhere for any measure `m` on `G` with image `ρ`. -/
-theorem coeFn_toLp_integral_smul_rightTranslation [IsFiniteMeasureOnCompacts μ] {m : Measure G}
-    [SFinite m] (hm : MeasurePreserving (Quotient.mk (orbitRel H G)) m ρ) (hφ : Continuous φ)
+/-- **Right convolution on `L²(H \ G, ω; ρ)`.** Let `μ` be a measure on `G`, finite on compact
+sets. For `φ` continuous of compact support, the operator `∫ g, φ g • R(g) ∂μ` sends the class of `f`
+to the class of `x ↦ ∫ g, φ g • f (x * g) ∂μ`. This is an equality almost everywhere for any
+s-finite measure `m` on `G` with image `ρ`. -/
+theorem coeFn_toLp_integral_smul_rightTranslation [CompleteSpace E] [IsFiniteMeasureOnCompacts μ]
+    {f : G → E} {m : Measure G} [SFinite m]
+    (hm : MeasurePreserving (Quotient.mk (orbitRel H G)) m ρ) (hφ : Continuous φ)
     (hc : HasCompactSupport φ) (hf : IsEquivariantL2 ω ρ f) :
-    toLp hm (∫ g, φ g • rightTranslation G ℂ ω ρ g hf.toEquivariantL2 ∂μ) =ᵐ[m]
-      fun x ↦ ∫ g, φ g * f (x * g) ∂μ := by
-  have hint := integrable_smul_rightTranslation (μ := μ) hφ hc hf.toEquivariantL2
-  let T := (toLp (𝕜 := ℂ) (ω := ω) (E := ℂ) hm).toContinuousLinearMap
-  refine (T.integral_comp_comm hint).symm ▸ (T.integrable_comp hint).coeFn_integral_Lp
-    (X := fun g x ↦ φ g * f (x * g)) ?_ (ae_of_all _ fun g ↦ ?_)
-  · exact ((hφ.stronglyMeasurable.comp_measurable measurable_fst).mul
+    toLp hm (∫ g, φ g • rightTranslation G E ω ρ g hf.toEquivariantL2 ∂μ) =ᵐ[m]
+      fun x ↦ ∫ g, φ g • f (x * g) ∂μ := by
+  have hint := (toLp (𝕜 := ℂ) (ω := ω) (E := E) hm).toContinuousLinearMap.integrable_comp
+    (integrable_smul_rightTranslation (μ := μ) hφ hc hf.toEquivariantL2)
+  rw [← (toLp (𝕜 := ℂ) (ω := ω) (E := E) hm).integral_comp_comm]
+  refine hint.coeFn_integral_Lp (X := fun g x ↦ φ g • f (x * g)) ?_ (ae_of_all _ fun g ↦ ?_)
+  · exact ((hφ.stronglyMeasurable.comp_measurable measurable_fst).smul
       (hf.stronglyMeasurable.comp_measurable
         (measurable_snd.mul measurable_fst))).aestronglyMeasurable
-  · simp only [T, LinearIsometry.coe_toContinuousLinearMap, map_smul,
+  · simp only [LinearIsometry.coe_toContinuousLinearMap, map_smul,
       rightTranslation_toEquivariantL2, toLp_toEquivariantL2]
     filter_upwards [Lp.coeFn_smul (φ g) ((hf.comp_smul (MulOpposite.op g)).memLp hm).toLp,
       ((hf.comp_smul (MulOpposite.op g)).memLp hm).coeFn_toLp] with x h₁ h₂
-    rw [h₁, Pi.smul_apply, h₂, smul_eq_mul, op_smul_eq_mul]
+    rw [h₁, Pi.smul_apply, h₂, op_smul_eq_mul]
 
-/-- **Right convolution operators are compact.** Let `H \ G` be compact. For `φ` continuous of
-compact support, the operator `∫ g, φ g • R(g) ∂μ` on `L²(H \ G, ω; ρ)` is compact. -/
+/-- **Right convolution operators are compact.** Let `H \ G` be compact, and let `μ` be a left
+invariant measure on `G`, finite on compact sets. For `φ` continuous of compact support, the
+operator `∫ g, φ g • R(g) ∂μ` on `L²(H \ G, ω; ρ)` is compact. -/
 theorem isCompactOperator_integral_smul_rightTranslation [CompactSpace (orbitRel.Quotient H G)]
     [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
     (hφ : Continuous φ) (hc : HasCompactSupport φ) :

@@ -450,10 +450,11 @@ theorem exists_eLpNorm_comp_mk_mul_le {E : Type*} [NormedAddCommGroup E] (p : �
 end Pullback
 
 omit [LocallyCompactSpace H] in
-/-- **Right convolution is locally bounded.** Let `φ` be continuous of compact support on `G`, let
-`Ω` be a compact subset of `H \ G`, and let `1 ≤ p`. For functions `f` on `G` whose norm is left
-`H`-invariant, the values of `x ↦ ∫ g, φ g • f (x g) ∂μ` over `Ω` are bounded by a multiple of the
-`Lᵖ` norm of `‖f‖` on `H \ G`. -/
+/-- **Right convolution is locally bounded.** Let `μ` be a left invariant measure on `G` and `ρ` a
+nonzero right invariant measure on `H \ G`, both finite on compact sets. Let `φ` be continuous of
+compact support on `G`, let `Ω` be a compact subset of `H \ G`, and let `1 ≤ p`. For strongly
+measurable functions `f` on `G` whose norm is left `H`-invariant, the values of
+`x ↦ ∫ g, φ g • f (x g) ∂μ` over `Ω` are bounded by a multiple of the `Lᵖ` norm of `‖f‖` for `ρ`. -/
 theorem exists_enorm_integral_smul_apply_mul_le (μ : Measure G) [μ.IsMulLeftInvariant]
     [IsFiniteMeasureOnCompacts μ] (ρ : Measure (orbitRel.Quotient H G))
     [IsFiniteMeasureOnCompacts ρ] [NeZero ρ] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
