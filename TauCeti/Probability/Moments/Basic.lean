@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 
 /-!
 # Basic facts about moments and moment-generating functions
@@ -187,16 +188,11 @@ theorem mgf_lt_measureReal_univ_of_nonneg_of_neg [IsFiniteMeasure μ] (hX0 : 0 �
   have hle : ∀ᵐ ω ∂μ, Real.exp (t * X ω) ≤ 1 := by
     filter_upwards [hX0] with ω hω
     exact Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg ht.le hω)
-  -- `1 - exp (t * X)` is nonnegative and vanishes exactly where `X` does.
-  have hdiff : 0 < ∫ ω, (1 - Real.exp (t * X ω)) ∂μ := by
-    rw [integral_pos_iff_support_of_nonneg_ae (hle.mono fun ω hω ↦ sub_nonneg.2 hω)
-      ((integrable_const 1).sub hint)]
-    refine pos_iff_ne_zero.2 fun h0 ↦ hpos <| measure_mono_null (fun ω hω ↦ ?_) h0
-    have : t * X ω < 0 := mul_neg_of_neg_of_pos ht hω
-    simp [Function.mem_support, sub_eq_zero, (Real.exp_lt_one_iff.2 this).ne']
-  rw [integral_sub (integrable_const 1) hint, integral_const, smul_eq_mul, mul_one] at hdiff
-  rw [mgf]
-  linarith
+  -- The bound is strict where `X` is positive.
+  have hlt : ∃ᵐ ω ∂μ, Real.exp (t * X ω) < 1 := (frequently_ae_iff.2 hpos).mono fun ω hω ↦
+    Real.exp_lt_one_iff.2 (mul_neg_of_neg_of_pos ht hω)
+  simpa [mgf] using
+    integral_strict_mono_of_ae_le_of_frequently_ae_lt hint (integrable_const 1) hle hlt
 
 /-- **The moment-generating function of a convolution is the product of the two
 moment-generating functions.** This is the transform companion of `MeasureTheory.charFun_conv`.

@@ -85,6 +85,9 @@ the API that a comparison with a multiset of factor degrees needs, on that multi
   type count the fixed points.
 * `Equiv.Perm.card_filter_inv_apply_eq_self`: a permutation and its inverse have the same number
   of fixed points.
+* `Equiv.Perm.fullCycleType_of_pow_prime_eq_one`: if `σ ^ p = 1` for a prime `p`, and `σ` has `f`
+  fixed points among `n` letters, then it has `f` cycles of length `1` and `(n - f) / p` cycles of
+  length `p`.
 
 ## Implementation notes
 
@@ -695,6 +698,20 @@ theorem count_one_fullCycleType_eq_card_filter :
 /-- A permutation and its inverse have the same number of fixed points. -/
 theorem card_filter_inv_apply_eq_self : #{x | σ⁻¹ x = x} = #{x | σ x = x} := by
   simp only [inv_eq_iff_eq.trans eq_comm]
+
+/-- **The cycle type of a permutation of prime exponent, fixed points included.** If `σ ^ p = 1` for
+a prime `p`, then `σ` has a cycle of length `1` for each of its fixed points, and its other cycles
+have length `p`. -/
+theorem fullCycleType_of_pow_prime_eq_one {p : ℕ} [Fact p.Prime] {σ : Equiv.Perm α}
+    (hσ : σ ^ p = 1) :
+    σ.fullCycleType = Multiset.replicate #{x | σ x = x} 1 +
+      Multiset.replicate ((Fintype.card α - #{x | σ x = x}) / p) p := by
+  have h := Multiset.eq_replicate_sum_div_of_forall_eq (pow_prime_eq_one_iff.mp hσ)
+    fun h0 ↦ absurd (one_lt_of_mem_cycleType h0) (by simp)
+  have hfix : #{x | σ x = x} = Fintype.card α - #σ.supportFinset := by
+    rw [← count_one_fullCycleType_eq_card_filter, count_one_fullCycleType]
+  rw [fullCycleType_def, parts_partition, add_comm, hfix,
+    Nat.sub_sub_self (Finset.card_le_univ _), ← σ.sum_cycleType, ← h]
 
 /-- The cycle factor of a moved point, or the point itself as a member of
 `Function.fixedPoints σ` when it is fixed: the point-level map underlying
