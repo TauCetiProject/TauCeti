@@ -9,9 +9,12 @@ public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.SpecialLinear
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.SplitTorus
 
 /-!
-# `μ₂` does not have weak approximation
+# Weak approximation: `μ₂` fails it, `𝔾ₘ` and `SL₂` have it
 
 The group `μ₂` of square roots of unity is the diagonalizable group `Spec K[ℤ/2]`, modelled as in
 `TauCeti.RootsOfUnityGroup` by the group algebra of `Multiplicative (ZMod 2)`: a point with values
@@ -25,6 +28,12 @@ This file shows that `μ₂` fails weak approximation with respect to every fini
 place, and `1 ≠ -1` in both completions. For `K = ℚ` and the places `∞` and `2` this is the failure
 of weak approximation for `μ₂` at `S = {∞, 2}`. Any infinite place forces `K` to have characteristic
 zero, so no assumption on `K` is needed.
+
+By contrast `𝔾ₘ` and `SL₂` over `ℚ` have weak approximation at `{∞, 2}`. For `𝔾ₘ` this holds
+although strong approximation with respect to the infinite place fails. For `SL₂` over `K`, weak
+approximation says that every nonempty open set of `SL₂(K_S)`, where `K_S` is the product of the
+completions at the places of `S`, contains a matrix from `SL₂(K)`. The groups `GL₀` and `𝔾ₘ⁰` are
+trivial, so for them there is nothing to approximate.
 
 ## Main declarations
 
@@ -42,6 +51,7 @@ zero, so no assumption on `K` is needed.
 public section
 
 open IsDedekindDomain NumberField WithConv TauCeti.AdelicPoints
+open scoped LaurentPolynomial
 
 namespace TauCeti.WeakApproximationExamples
 
@@ -95,5 +105,35 @@ theorem not_hasWeakApproximation_rootsOfUnityGroup_two_rat :
       {Rat.HeightOneSpectrum.primesEquiv.symm ⟨2, Nat.prime_two⟩} :=
   not_hasWeakApproximation_rootsOfUnityGroup_two (Finset.mem_singleton_self _)
     (Finset.mem_singleton_self _)
+
+/-- `𝔾ₘ` over `ℚ` has weak approximation at `S = {∞, 2}`. -/
+example : HasWeakApproximation (𝓞 ℚ) ℚ ℚ[T;T⁻¹] {Rat.infinitePlace}
+    {Rat.HeightOneSpectrum.primesEquiv.symm ⟨2, Nat.prime_two⟩} :=
+  hasWeakApproximation_multiplicativeGroup (𝓞 ℚ) ℚ _ _
+
+/-- `SL₂` over `ℚ` has weak approximation at `S = {∞, 2}`. -/
+example : HasWeakApproximation (𝓞 ℚ) ℚ (SpecialLinear.coordinateHopfAlgebra ℚ 2)
+    {Rat.infinitePlace} {Rat.HeightOneSpectrum.primesEquiv.symm ⟨2, Nat.prime_two⟩} :=
+  hasWeakApproximation_specialLinear (𝓞 ℚ) ℚ 2 _ _
+
+/-- Simultaneous approximation keeping the determinant equal to one: every nonempty open set of
+`SL₂(K_S)` contains the image of a matrix in `SL₂(K)`. -/
+example (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum R))
+    {U : Set (Matrix.SpecialLinearGroup (Fin 2) (CompletionsProd R K Sinf Sf))}
+    (hU : IsOpen U) (hne : U.Nonempty) :
+    ∃ γ : Matrix.SpecialLinearGroup (Fin 2) K,
+      Matrix.SpecialLinearGroup.map (algebraMap K (CompletionsProd R K Sinf Sf)) γ ∈ U :=
+  (denseRange_specialLinearGroup_map_completionsProd R K (Fin 2) Sinf Sf).exists_mem_open hU hne
+
+/-- The points of `GL₀` with values in any `K`-algebra form the trivial group. -/
+example {A : Type*} [CommRing A] [Algebra K A] :
+    Subsingleton (WithConv (GeneralLinear.coordinateHopfAlgebra K 0 →ₐ[K] A)) :=
+  (GeneralLinear.pointsMulEquiv 0).toEquiv.subsingleton
+
+/-- The points of the split torus of rank zero with values in any `K`-algebra form the trivial
+group. -/
+example {A : Type*} [CommRing A] [Algebra K A] :
+    Subsingleton (WithConv (MonoidAlgebra K (Multiplicative (Fin 0 →₀ ℤ)) →ₐ[K] A)) :=
+  SplitTorus.pointsMulEquiv.toEquiv.subsingleton
 
 end TauCeti.WeakApproximationExamples

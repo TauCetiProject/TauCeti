@@ -52,6 +52,8 @@ governs the limit of a stationary iteration `x ↦ G x + c`.
   form an open subset has open units.
 * `IsOpenUnits.of_isUnit_mem_nhds_one`: a completely metrizable monoid whose units form a
   neighbourhood of `1` has open units.
+* `DenseRange.units_map_of_isLocalHom`: a dense local homomorphism to a monoid with open units has
+  dense image on units.
 * `DenseRange.units_map`: a dense homomorphism from a group with zero to a monoid with zero
   and open units has dense image on units.
 * `Units.instLocallyPathConnectedSpace`: the units of a locally path-connected monoid with open
@@ -219,6 +221,17 @@ theorem IsOpenUnits.of_isUnit_mem_nhds_one {M : Type*} [Monoid M] [TopologicalSp
       filter_upwards [hu u h] with x hx
       exact (Units.isUnit_units_mul u⁻¹ x).1 hx
 
+/-- A local homomorphism to a monoid with open units has dense image on units if it has dense image
+on the underlying monoids. -/
+theorem DenseRange.units_map_of_isLocalHom {M N : Type*} [Monoid M] [Monoid N] [TopologicalSpace N]
+    [IsOpenUnits N] {f : M →* N} [IsLocalHom f] (hf : DenseRange f) :
+    DenseRange (Units.map f) := by
+  -- `Nˣ` is open in `N`, so the images of elements of `M` that lie in it are dense.
+  refine (hf.preimage IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap).mono ?_
+  rintro u ⟨a, ha⟩
+  have hu : IsUnit a := (isUnit_map_iff f a).1 ⟨u, ha.symm⟩
+  exact ⟨hu.unit, Units.ext ha⟩
+
 /-- A homomorphism from a group with zero to a monoid with zero and open units has dense image
 on units if it has dense image on the underlying monoids. -/
 theorem DenseRange.units_map {G M : Type*} [GroupWithZero G] [MonoidWithZero M]
@@ -227,20 +240,11 @@ theorem DenseRange.units_map {G M : Type*} [GroupWithZero G] [MonoidWithZero M]
   cases subsingleton_or_nontrivial M with
   | inl hM =>
     let _ := hM
-    have hs : Function.Surjective (Units.map f.toMonoidHom) := fun u ↦ ⟨1, Subsingleton.elim _ u⟩
-    exact hs.denseRange
+    exact (Function.surjective_to_subsingleton _).denseRange
   | inr hM =>
     let _ := hM
-    apply dense_iff_inter_open.mpr
-    intro U hU hne
-    have he : IsOpenEmbedding (Units.val : Mˣ → M) := IsOpenUnits.isOpenEmbedding_unitsVal
-    obtain ⟨a, u, hu, heq⟩ := hf.exists_mem_open (he.isOpenMap U hU) (hne.image Units.val)
-    have ha : a ≠ 0 := by
-      rintro rfl
-      exact u.ne_zero (heq.trans (map_zero f))
-    refine ⟨u, hu, ⟨Units.mk0 a ha, Units.ext ?_⟩⟩
-    rw [Units.coe_map, Units.val_mk0]
-    exact heq.symm
+    have : IsLocalHom f.toMonoidHom := isLocalHom_toMonoidHom f
+    exact DenseRange.units_map_of_isLocalHom (f := f.toMonoidHom) hf
 
 /-- The units of a locally path-connected topological monoid with open units are locally path
 connected, being an open subspace. For instance, the units of a real Banach algebra. -/

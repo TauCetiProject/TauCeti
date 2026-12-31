@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Matrix
 import TauCeti.LinearAlgebra.Matrix.InnerInverse
+import TauCeti.Topology.UniformSpace.Matrix
 
 /-!
 # Solutions over a field near a solution over a dense extension
@@ -74,8 +75,7 @@ theorem exists_map_mem_and_mul_eq_of_map_mul_eq [Finite m] [Fintype n]
     abel
   have hg_cont : Continuous g := by fun_prop
   obtain ⟨t, ht⟩ : ∃ t : Matrix n ι K, g (t.map φ) ∈ U := by
-    have h_dense : DenseRange (fun t : Matrix n ι K ↦ t.map φ) :=
-      DenseRange.piMap fun _ ↦ DenseRange.piMap fun _ ↦ hK
+    have h_dense : DenseRange (fun t : Matrix n ι K ↦ t.map φ) := hK.matrix_map
     have h_nhds : g ⁻¹' U ∈ 𝓝 s := hg_cont.continuousAt.preimage_mem_nhds (by rwa [hg_s])
     exact h_dense.mem_nhds h_nhds
   refine ⟨(1 - b * M) * t + b * T, ?_, ?_⟩
