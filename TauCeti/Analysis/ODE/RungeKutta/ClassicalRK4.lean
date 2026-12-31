@@ -19,6 +19,14 @@ conditions through order four, so it has order four; it does not have order five
 explicit method with four stages does. Its stability function is the Taylor polynomial of degree
 four of the exponential, `R z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24`.
 
+For a field that is `L`-Lipschitz in the state, the increment function is Lipschitz with constant
+`L (1 + x / 2 + x ^ 2 / 6 + x ^ 3 / 24)`, `x = h L`, the value of
+`TauCeti.ButcherTableau.explicitLipschitzConst` for this tableau. With the defect bound
+`C h ^ 5` of a field of class `C⁴`, the convergence theorem then bounds the global error on a mesh
+with steps at most `hmax` by
+`gronwallBound ‖y a - y₀‖ (L (1 + x / 2 + x ^ 2 / 6 + x ^ 3 / 24)) (C hmax ^ 4) (t_n - a)`,
+`x = hmax L`.
+
 ## Main declarations
 
 * `TauCeti.ButcherTableau.rk4`: the classical fourth-order tableau.
@@ -30,6 +38,11 @@ four of the exponential, `R z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24`.
 * `TauCeti.ButcherTableau.rk4_orderConditions`: it satisfies the order conditions through four.
 * `TauCeti.ButcherTableau.rk4_hasOrder_iff`: it has order `p` exactly for `p ≤ 4`.
 * `TauCeti.ButcherTableau.stabilityFunction_rk4`: its stability function.
+* `TauCeti.ButcherTableau.explicitLipschitzConst_rk4`: the Lipschitz constant of its increment
+  function.
+* `TauCeti.ButcherTableau.exists_norm_sub_oneStepSeq_rk4_le`: for a field of class `C⁴` its
+  defect is `O(h ^ 5)` and its global error `O(hmax ^ 4)`, with the Lipschitz constant above in
+  the Grönwall bound.
 
 ## References
 
@@ -122,6 +135,45 @@ theorem stabilityFunction_rk4 (z : ℂ) :
   rw [stabilityFunction_eq_sum_of_orderConditions rk4_isExplicit rk4_c_eq_sum le_rfl
     rk4_orderConditions]
   simp [Finset.sum_range_succ, Nat.factorial]
+
+/-- The classical Runge–Kutta method has Lipschitz constant
+`L (1 + h L / 2 + (h L) ^ 2 / 6 + (h L) ^ 3 / 24)`. -/
+theorem explicitLipschitzConst_rk4 (L h : ℝ) :
+    rk4.explicitLipschitzConst L h =
+      L * (1 + h * L / 2 + (h * L) ^ 2 / 6 + (h * L) ^ 3 / 24) := by
+  have hA : rk4.A.map abs = rk4.A := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num
+  rw [explicitLipschitzConst_eq_sum, hA]
+  congr 1
+  simp [Finset.sum_range_succ, pow_succ, Fin.sum_univ_four, Matrix.mulVec, dotProduct]
+  ring
+
+open Function Set in
+/-- **The global error of the classical Runge–Kutta method.** Let `f` be of class `C⁴` in
+`(t, y)` and `L`-Lipschitz in `y`, and let `y` solve `y' = f(t, y)` on `[a, b]`. Then there is a
+constant `C` that bounds the defect of `y` by `C h ^ 5` for all steps `h ≥ 0` inside `[a, b]`,
+and such that, on every mesh from `a` inside `[a, b]` with steps in `[0, hmax]`, the numerical
+solution `Y` from `y₀` satisfies
+`‖y (t_n) - Y n‖ ≤ gronwallBound ‖y a - y₀‖ (L (1 + x / 2 + x ^ 2 / 6 + x ^ 3 / 24)) (C hmax ^ 4)
+(t_n - a)` with `x = hmax L`. -/
+theorem exists_norm_sub_oneStepSeq_rk4_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E → E} {y : ℝ → E} {a b : ℝ} (hf : ContDiff ℝ 4 (uncurry f)) {L : NNReal}
+    (hL : ∀ t, LipschitzWith L (f t)) (hy : IsIntegralCurveOn y f (Icc a b)) :
+    ∃ C : ℝ, (∀ t h, a ≤ t → 0 ≤ h → t + h ≤ b →
+        ‖oneStepDefect (rk4.increment f) y t h‖ ≤ C * h ^ 5) ∧
+      ∀ (y₀ : E) (hmax : ℝ) (N : ℕ) (h : ℕ → ℝ), (∀ n < N, 0 ≤ h n ∧ h n ≤ hmax) →
+        meshNode a h N ≤ b → ∀ n ≤ N,
+          ‖y (meshNode a h n) - oneStepSeq (rk4.increment f) a h y₀ n‖ ≤
+            gronwallBound ‖y a - y₀‖
+              (L * (1 + hmax * L / 2 + (hmax * L) ^ 2 / 6 + (hmax * L) ^ 3 / 24)) (C * hmax ^ 4)
+              (meshNode a h n - a) := by
+  obtain ⟨C, hC⟩ := exists_norm_oneStepDefect_le_of_orderConditions rk4_isExplicit rk4_c_eq_sum
+    le_rfl rk4_orderConditions hf hy
+  refine ⟨C, hC, fun y₀ hmax N h hh hb n hn ↦ ?_⟩
+  rw [← explicitLipschitzConst_rk4]
+  exact norm_sub_oneStepSeq_increment_le_of_isExplicit rk4_isExplicit hL y₀ hh hb
+    (fun t r ht hr _ htr ↦ hC t r ht hr htr) hn
 
 end ButcherTableau
 
