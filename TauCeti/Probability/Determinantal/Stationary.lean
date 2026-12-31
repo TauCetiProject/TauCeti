@@ -18,7 +18,8 @@ Let `N` be a determinantal point process on a σ-compact group, whose kernel `K`
 everywhere positive semidefinite with respect to a σ-finite translation-invariant measure `μ`. Its
 law is invariant under all translations exactly when, for every `n` and every translation `t`,
 `det [K (xᵢ + t, xⱼ + t)] = det [K (xᵢ, xⱼ)]` at `μⁿ`-almost every tuple. The kernel itself need
-not be translation invariant: a gauge factor `h x * (h y)⁻¹` changes it but not its determinants.
+not be translation invariant. For a nowhere-vanishing function `h`, multiplying the kernel by
+the gauge factor `h x * (h y)⁻¹` can change it while preserving all its determinants.
 
 A *stationary kernel* `(x, y) ↦ C₀ (x - y)` (`TauCeti.stationaryKernel`) has the constant
 diagonal `C₀ 0`; so a determinantal point process whose kernel is stationary has intensity

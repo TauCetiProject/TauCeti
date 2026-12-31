@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 /-!
 # Uniqueness of the law of a determinantal point process
 
+Let `μ` be a σ-finite reference measure on a σ-compact R₁ space with measurable open sets.
 A determinantal point process with an almost everywhere positive semidefinite kernel `K` has a
 law determined by `K` and the reference measure `μ`: two such processes, possibly on different
 probability spaces, have the same law on point measures. More precisely, two determinantal point
@@ -38,6 +39,9 @@ inside a member of such an exhaustion determine the law of a point process
 (`TauCeti.PointMeasure.map_eq_of_forall_map_count_eq_of_exhaustion`).
 
 ## Main results
+
+Both results assume a common σ-finite reference measure `μ` on a σ-compact R₁ space with
+measurable open sets.
 
 * `TauCeti.IsDeterminantal.map_eq_map`: two determinantal point processes with the same almost
   everywhere positive semidefinite kernel have the same law.
