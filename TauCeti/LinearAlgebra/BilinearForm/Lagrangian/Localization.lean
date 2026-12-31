@@ -13,9 +13,9 @@ public import TauCeti.LinearAlgebra.BilinearForm.Localization
 
 For a finite module over a Prüfer domain, a Lagrangian over an injective localization
 contracts to a Lagrangian, and extending scalars recovers the original submodule.
-For the fraction field of a Dedekind domain, this is the descent step in the proof of
-symmetric Witt injectivity in Calmès et al.,
-*Hermitian K-theory for stable ∞-categories III*, Proposition 2.3.1.
+For the fraction field of a Dedekind domain, the symmetric case follows the descent
+argument in the proof of Knebusch and Scharlau (1971), Lemma 1.4, as cited by Calmès et al.,
+*Hermitian K-theory for stable ∞-categories III*, proof of Corollary 2.3.16 (p. 48).
 
 Contraction means preimage along `x ↦ 1 ⊗ₜ x`, so it works even for modules with torsion.
 Testing orthogonality on generators avoids any symmetry or perfection assumption.
