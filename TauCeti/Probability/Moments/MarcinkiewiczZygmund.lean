@@ -229,10 +229,11 @@ in a real inner product space are independent, with mean zero and moments `𝔼 
 `𝔼 ‖∑ i, X i‖ ^ (2m) ≤ (4m) ^ m k ^ m C`. -/
 theorem integral_norm_sum_pow_le_of_forall_le {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
     [Nonempty ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [SecondCountableTopology E] [CompleteSpace E] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    [SecondCountableTopology E] [CompleteSpace E] {μ : Measure Ω}
     {X : ι → Ω → E} {m : ℕ} {C : ℝ} (hX : ∀ i, MemLp (X i) (2 * m) μ) (hmean : ∀ i, μ[X i] = 0)
     (hindep : iIndepFun X μ) (hC : ∀ i, ∫ ω, ‖X i ω‖ ^ (2 * m) ∂μ ≤ C) :
     ∫ ω, ‖∑ i, X i ω‖ ^ (2 * m) ∂μ ≤ (4 * (m : ℝ)) ^ m * (Fintype.card ι : ℝ) ^ m * C := by
+  have := hindep.isProbabilityMeasure
   rcases eq_or_ne m 0 with rfl | hm0
   · simpa using hC (Classical.arbitrary ι)
   have hpm : ∫ ω, (∑ i, ‖X i ω‖ ^ 2) ^ m ∂μ ≤ (Fintype.card ι : ℝ) ^ m * C := by
@@ -252,10 +253,11 @@ real inner product space are independent, with a common mean `c` and centred mom
 theorem integral_norm_finiteMean_sub_pow_le_of_forall_le {Ω ι E : Type*} [MeasurableSpace Ω]
     [Fintype ι] [Nonempty ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
     [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {X : ι → Ω → E} {c : E} {m : ℕ} {C : ℝ}
+    {X : ι → Ω → E} {c : E} {m : ℕ} {C : ℝ}
     (hX : ∀ i, MemLp (X i) (2 * m) μ) (hmean : ∀ i, μ[X i] = c) (hindep : iIndepFun X μ)
     (hC : ∀ i, ∫ ω, ‖X i ω - c‖ ^ (2 * m) ∂μ ≤ C) :
     ∫ ω, ‖finiteMean ℝ (X · ω) - c‖ ^ (2 * m) ∂μ ≤ (4 * (m : ℝ) / Fintype.card ι) ^ m * C := by
+  have := hindep.isProbabilityMeasure
   rcases eq_or_ne m 0 with rfl | hm0
   · simpa using hC (Classical.arbitrary ι)
   have hsum := integral_norm_sum_pow_le_of_forall_le (X := fun i ω ↦ X i ω - c) (m := m) (C := C)

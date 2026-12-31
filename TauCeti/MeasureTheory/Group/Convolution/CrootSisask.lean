@@ -374,8 +374,7 @@ private theorem exists_fiber_measureReal_le {A S : Set G}
     ENNReal.toReal_ofReal (div_nonneg measureReal_nonneg (by positivity))] at hle_real
 
 /-- Bad-tuple probability bound via Markov's inequality and the empirical sampling estimate. -/
-private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A)
-    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) {m k : ℕ} (hk : 1 ≤ k)
+private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A) {m k : ℕ} (hk : 1 ≤ k)
     {f f₀ : G → 𝕜} (hf : MemLp f (2 * m) μ) (hff₀ : f =ᵐ[μ] f₀) (hf₀m : Measurable f₀)
     {ε : ℝ} (hε₀ : 0 < ε) (hconst : (16 * (m : ℝ) / k) ^ m ≤ (1 / 2 : ℝ) * (ε / 2) ^ (2 * m))
     (hf0 : eLpNorm f (2 * m) μ ≠ 0) :
@@ -387,7 +386,6 @@ private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A)
   set h₀ : G → 𝕜 := fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]
   set t : ℝ≥0∞ := ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ
   set P := Measure.pi (fun _ : Fin k ↦ μ[|A])
-  have : IsProbabilityMeasure μ[|A] := cond_isProbabilityMeasure_of_finite hA₀ hA₁
   have hmarkov : t ^ (2 * m) * P {a | t ^ (2 * m) ≤ eLpNorm (g₀ a - h₀) (2 * m) μ ^ (2 * m)} ≤
       ∫⁻ a, eLpNorm (g₀ a - h₀) (2 * m) μ ^ (2 * m) ∂P :=
     mul_meas_ge_le_lintegral₀
@@ -438,7 +436,7 @@ private theorem measure_good_tuples_ge {A : Set G} (hA : MeasurableSet A)
   set t : ℝ≥0∞ := ENNReal.ofReal (ε / 2) * eLpNorm f (2 * m) μ
   set P := Measure.pi (fun _ : Fin k ↦ μ[|A])
   have hbad : P {a | t < eLpNorm (g₀ a - h₀) (2 * m) μ} ≤ (2 : ℝ≥0∞)⁻¹ :=
-    measure_bad_tuples_le hA hA₀ hA₁ hk hf hff₀ hf₀m hε₀ hconst hf0
+    measure_bad_tuples_le hA hk hf hff₀ hf₀m hε₀ hconst hf0
   have huniv : P (Set.univ.pi fun _ : Fin k ↦ A) = 1 := by
     rw [Measure.pi_pi]
     simp [cond_apply_self hA₀ hA₁]
