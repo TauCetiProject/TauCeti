@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectiv
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Level.FiniteIndex
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Prod.Basic
-import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.RepresentationTheory.Smooth.Noetherian.Cohomology
 import TauCeti.RepresentationTheory.Smooth.Noetherian.Object
@@ -26,23 +25,20 @@ derived `N`-invariants to the derived `K`-invariants of a complex `L` of smooth 
 `G × J`, if `RΓ(N, L)` is bounded below. For instance, if the cohomology representations of
 `RΓ(N, L)` are Noetherian as representations of `J`, then so are those of `RΓ(K, L)`.
 
-The starting point is one smooth representation `V` of `G × J` and a subgroup `N` whose pro-order is
+The group `K ⧸ N` acts on `RΓ(N, L)`, and `RΓ(K, L)` consists of the derived invariants of this
+action. So `K` can be replaced by the finite group `K ⧸ N`, and `N` by the trivial subgroup, whose
+invariants are exact. In particular no condition on the pro-order of `N` is needed. For the finite
+group the proof uses the hypercohomology spectral sequence and, for one representation, dimension
+shifting with induced representations, which replaces the Hochschild–Serre spectral sequence. This
+argument does not use the product. It is carried out in
+`TauCeti.RepresentationTheory.Smooth.Invariants.Level.FiniteIndex` for an open quotient map on an
+open subgroup, which here is the projection `K × J → J`.
+
+For one smooth representation `V` of `G × J` in degree `0`, suppose that the pro-order of `N` is
 invertible in the coefficient ring `A`; for a `p`-adic group and `p` invertible in `A`, every
 compact open `K` has an open normal pro-`p` subgroup `N`. Then the invariants `V^N` are exact in
-`V`, but `V^K` need not be exact. If `V^N` is in the Serre class `P`, then so are all the derived
-invariants `Hⁿ(K, V)`. The proof does not use the Hochschild–Serre spectral sequence
-`H^i(K/N, V^N) ⇒ H^i(K, V)` itself, but the dimension shifting behind it: `V` embeds into the
-induction from `N × J` to `K × J` of its restriction, which is acyclic and whose `N`-invariants
-embed into a finite product of copies of `V^N` (see
-`TauCeti.RepresentationTheory.Smooth.Invariants.Inflation.FiniteIndex`).
-
-The hypercohomology spectral sequence extends this to bounded below complexes. For a complex the
-condition on the pro-order of `N` is not needed, since `RΓ(N, L)` carries an action of the finite
-group `K ⧸ N`, and `K` can be replaced by `K ⧸ N` and `N` by the trivial subgroup, whose invariants
-are exact. This step does not use the product: it is carried out in
-`TauCeti.RepresentationTheory.Smooth.Invariants.Level.FiniteIndex` for an open quotient map on an
-open subgroup, which here is the projection `K × J → J`. The result on one representation `V` is the
-case where `L` is `V` in degree `0`.
+`V`, so that `RΓ(N, V)` is `V^N`, but `V^K` need not be exact. If `V^N` is in the Serre class, then
+so are all the derived invariants `Hⁿ(K, V)`.
 
 For the class of Noetherian objects, and in combination with the finiteness of compact complexes
 (`TauCeti.SmoothRep.bounded_inf_homologyIn_of_isCompactForCoproducts`), this gives the finite
@@ -60,8 +56,8 @@ finite-dimensional in each degree, but `H⁰(K, L)` is the product of the one-di
 
 ## Main results
 
-* `TauCeti.SmoothRep.prop_rightDerived_prodInvariantsFunctor_obj`: if `V^N` is in a Serre class,
-  then so are the derived `K`-invariants of `V`.
+* `TauCeti.SmoothRep.prop_rightDerived_prodInvariantsFunctor_obj`: if the `N`-invariants are exact
+  and `V^N` is in a Serre class, then so are the derived `K`-invariants of `V`.
 * `TauCeti.SmoothRep.homologyIn_rightDerivedFunctor_prodInvariantsFunctor_obj`: if the cohomology
   of `RΓ(N, L)` is in a Serre class, then so is the cohomology of `RΓ(K, L)`.
 * `TauCeti.SmoothRep.isNoetherian_homology_rightDerivedFunctor_prodInvariantsFunctor_obj_of_le`,
@@ -82,12 +78,14 @@ open scoped MonoidAlgebra
 
 namespace TauCeti.SmoothRep
 
-universe w₁ w₂ w₃ u v
+universe w₁ w₂ u v v'
 
-variable {A : Type u} [CommRing A] {G J : Type v} [Group G] [TopologicalSpace G]
-  [Group J] [TopologicalSpace J] {K N : Subgroup G}
+variable {A : Type u} [CommRing A]
 
-variable [SeparatelyContinuousMul G] [SeparatelyContinuousMul J]
+section SerreClass
+
+variable {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  {J : Type v'} [Group J] [TopologicalSpace J] [SeparatelyContinuousMul J] {K N : Subgroup G}
 
 /-- **Derived invariants of a complex modulo a Serre class.** Let `N ≤ K` be subgroups of `G` with
 `N` open in `G` and normal of finite index in `K`, and let `L` be a complex of smooth
@@ -96,20 +94,16 @@ in a Serre class `P` of smooth representations of `J`, then so is the cohomology
 
 Neither a bound on `L` nor a condition on the order of `N` is needed. -/
 theorem homologyIn_rightDerivedFunctor_prodInvariantsFunctor_obj
-    [HasDerivedCategory.{w₁} (SmoothRep.{max u v} A (G × J))]
-    [HasDerivedCategory.{w₂} (SmoothRep.{max u v} A J)]
-    (hNK : N ≤ K) (hN : IsOpen (N : Set G)) [(N.subgroupOf K).Normal] [(N.subgroupOf K).FiniteIndex]
-    (P : ObjectProperty (SmoothRep.{max u v} A J)) [P.IsSerreClass]
-    {L : DerivedCategory (SmoothRep.{max u v} A (G × J))} (a : ℤ)
+    [HasDerivedCategory.{w₁} (SmoothRep.{max u v v'} A (G × J))]
+    [HasDerivedCategory.{w₂} (SmoothRep.{max u v v'} A J)]
+    (hNK : N ≤ K) (hN : IsOpen (N : Set G)) [(N.subgroupOf K).Normal] [N.IsFiniteRelIndex K]
+    (P : ObjectProperty (SmoothRep.{max u v v'} A J)) [P.IsSerreClass]
+    {L : DerivedCategory (SmoothRep.{max u v v'} A (G × J))} (a : ℤ)
     [((prodInvariantsFunctor A N J).rightDerivedFunctor.obj L).IsGE a]
     (hL : homologyIn P ((prodInvariantsFunctor A N J).rightDerivedFunctor.obj L)) :
     homologyIn P ((prodInvariantsFunctor A K J).rightDerivedFunctor.obj L) := by
   let e (M : Subgroup G) := (NatIso.rightDerivedFunctor
-    (eqToIso (prodInvariantsFunctor_def.{max u v} A M J))).app L
-  have : N.IsFiniteRelIndex K := Subgroup.isFiniteRelIndex_iff_finiteIndex.2 ‹_›
-  have : ((N.prod (⊤ : Subgroup J)).subgroupOf (K.prod ⊤)).FiniteIndex :=
-    Subgroup.isFiniteRelIndex_iff_finiteIndex.1 ⟨by
-      simpa using Subgroup.relIndex_ne_zero (H := N) (K := K)⟩
+    (eqToIso (prodInvariantsFunctor_def.{max u v v'} A M J))).app L
   have := TStructure.t.isGE_of_iso (e N) a
   exact (homologyIn P).prop_of_iso (e K).symm <|
     homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj
@@ -118,30 +112,32 @@ theorem homologyIn_rightDerivedFunctor_prodInvariantsFunctor_obj
       ((homologyIn P).prop_of_iso (e N) hL)
 
 /-- **Derived invariants of a smooth representation modulo a Serre class.** Let `N ≤ K` be subgroups
-of `G` with `K` compact and `N` open in `G`, normal in `K` and of invertible pro-order in `A`. If
-the `N`-invariants of a smooth representation `V` of `G × J` are in a Serre class `P` of smooth
-representations of `J`, then so are all the derived `K`-invariants of `V`. -/
+of `G` with `N` open in `G` and normal of finite index in `K`, such that the `N`-invariants are
+exact on smooth representations of `G × J`, for instance because `N` is compact of invertible
+pro-order in `A` (`preservesFiniteColimits_prodInvariantsFunctor`). If the `N`-invariants of a
+smooth representation `V` of `G × J` are in a Serre class `P` of smooth representations of `J`, then
+so are all the derived `K`-invariants of `V`. -/
 theorem prop_rightDerived_prodInvariantsFunctor_obj (hNK : N ≤ K) (hN : IsOpen (N : Set G))
-    [(N.subgroupOf K).Normal] [CompactSpace K] (hU : HasUnitProOrder A N)
-    (P : ObjectProperty (SmoothRep.{max u v} A J)) [P.IsSerreClass]
-    (V : SmoothRep.{max u v} A (G × J)) (hV : P ((prodInvariantsFunctor A N J).obj V)) (n : ℕ) :
+    [(N.subgroupOf K).Normal] [N.IsFiniteRelIndex K]
+    [PreservesFiniteColimits (prodInvariantsFunctor.{max u v v'} A N J)]
+    (P : ObjectProperty (SmoothRep.{max u v v'} A J)) [P.IsSerreClass]
+    (V : SmoothRep.{max u v v'} A (G × J)) (hV : P ((prodInvariantsFunctor A N J).obj V)) (n : ℕ) :
     P (((prodInvariantsFunctor A K J).rightDerived n).obj V) := by
-  let : HasDerivedCategory (SmoothRep.{max u v} A (G × J)) := HasDerivedCategory.standard _
-  let : HasDerivedCategory (SmoothRep.{max u v} A J) := HasDerivedCategory.standard _
-  have : (N.subgroupOf K).FiniteIndex :=
-    ⟨Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hN (isCompact_iff_compactSpace.2 ‹_›)⟩
-  have : CompactSpace N :=
-    Subgroup.compactSpace_of_le_of_isOpen_subgroupOf hNK (K.subgroupOf_isOpen N hN)
-  have := preservesFiniteColimits_prodInvariantsFunctor.{max u v} (J := J) hU
-  -- As the `N`-invariants are exact, `RΓ(N, V)` is `V^N` in degree `0`.
-  let e : (prodInvariantsFunctor A N J).rightDerivedFunctor.obj ((singleFunctor _ 0).obj V) ≅
-      (singleFunctor _ 0).obj ((prodInvariantsFunctor A N J).obj V) :=
-    (prodInvariantsFunctor A N J).rightDerivedFunctorIsoMapDerivedCategory.app _ ≪≫
-      ((prodInvariantsFunctor A N J).mapDerivedCategorySingleFunctor 0).app V
-  have := TStructure.t.isGE_of_iso e.symm 0
-  exact P.prop_of_iso (((prodInvariantsFunctor A K J).rightDerivedFunctorHomologyIso n).app V) <|
-    (homologyIn_iff _).1 (homologyIn_rightDerivedFunctor_prodInvariantsFunctor_obj hNK hN P 0 <|
-      (homologyIn P).prop_of_iso e.symm ((homologyIn_singleFunctor_obj_iff _ 0).2 hV)) n
+  let e (M : Subgroup G) := eqToIso (prodInvariantsFunctor_def.{max u v v'} A M J)
+  have : PreservesFiniteColimits (smoothLevelInvariantsFunctor.{max u v v'} A (N.prodTopSnd J)
+      (N.isOpenQuotientMap_prodTopSnd J)) := preservesFiniteColimits_of_natIso (e N)
+  exact P.prop_of_iso ((NatIso.rightDerived (e K) n).app V).symm <|
+    prop_rightDerived_smoothLevelInvariantsFunctor_obj
+      (K.isOpenQuotientMap_prodTopSnd J) (N.isOpenQuotientMap_prodTopSnd J)
+      (Subgroup.prod_mono hNK le_rfl) (fun x ↦ by simp) (hN.prod isOpen_univ) P V
+      (P.prop_of_iso ((e N).app V) hV) n
+
+end SerreClass
+
+section Noetherian
+
+variable {G J : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [Group J] [TopologicalSpace J] [SeparatelyContinuousMul J] {K N : Subgroup G}
 
 /-- **Finiteness of derived invariants at one level.** Let `N ≤ K` be open subgroups of `G` with `N`
 normal of finite index in `K`, and let `L` be a complex of smooth representations of `G × J`.
@@ -153,7 +149,7 @@ smooth representations of `J`, then every cohomology representation of `RΓ(K, L
 theorem isNoetherian_homology_rightDerivedFunctor_prodInvariantsFunctor_obj_of_le
     [HasDerivedCategory.{w₁} (SmoothRep.{max u v} A (G × J))]
     [HasDerivedCategory.{max u v} (SmoothRep.{max u v} A J)]
-    (hNK : N ≤ K) (hN : IsOpen (N : Set G)) [(N.subgroupOf K).Normal] [(N.subgroupOf K).FiniteIndex]
+    (hNK : N ≤ K) (hN : IsOpen (N : Set G)) [(N.subgroupOf K).Normal] [N.IsFiniteRelIndex K]
     {𝒦 : Set (OpenSubgroup J)} (h𝒦 : IsCoinitial 𝒦) (hc : ∀ U ∈ 𝒦, IsCompact (U : Set J))
     (h𝒦A : ∀ U ∈ 𝒦, HasUnitProOrder A U)
     (hAJ : ∀ U ∈ 𝒦, IsNoetherian A[J] (ofMulAction A J (J ⧸ (U : Subgroup J))).asModule)
@@ -201,9 +197,11 @@ theorem isNoetherian_homology_rightDerivedFunctor_prodInvariantsFunctor_obj
   have : (N.toSubgroup.subgroupOf K).Normal :=
     (Subgroup.normal_subgroupOf_iff_le_normalizer hNK').2 fun k hk ↦
       ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer.1 (hN k hk)
-  have : (N.toSubgroup.subgroupOf K).FiniteIndex :=
+  have : N.toSubgroup.IsFiniteRelIndex K :=
     ⟨Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact N.isOpen hK⟩
   exact isNoetherian_homology_rightDerivedFunctor_prodInvariantsFunctor_obj_of_le hNK' N.isOpen
     h𝒦 hc h𝒦A hAJ (hL N.toOpenSubgroup hNW) n
+
+end Noetherian
 
 end TauCeti.SmoothRep

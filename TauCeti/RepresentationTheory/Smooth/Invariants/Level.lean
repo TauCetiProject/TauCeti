@@ -45,6 +45,9 @@ of `Q` and `φ'` is the restriction of `φ`, it is an equality of representation
   representations of `G` to smooth representations of `Q`.
 * `TauCeti.SmoothRep.smoothLevelInvariantsFunctorTopIso`: for `U = G`, this is the functor
   `kerInvariantsFunctor` of invariants under the kernel of `G → Q`.
+* `TauCeti.SmoothRep.smoothLevelInvariantsSubtype`: the inclusion `V^{ker φ} → V` of the values of
+  `smoothLevelInvariantsFunctor`, a linear map. Its image consists of the vectors fixed by `ker φ`
+  (`TauCeti.SmoothRep.mem_range_smoothLevelInvariantsSubtype_iff`).
 * `TauCeti.SmoothRep.smoothLevelInvariantsLift`: maps of smooth representations of `Q` into
   `V^{ker φ}`, from a linear map to `V`.
 * `TauCeti.SmoothRep.smoothLevelInvariantsAdjunction`: for open `U`, the adjunction between
@@ -122,6 +125,51 @@ theorem coe_smoothLevelInvariantsFunctor_obj_ρ_apply (V : SmoothRep.{w} A G) (x
   (Rep.coe_kerInvariants_ρ_apply (φ : U →* Q) hφ.surjective _ x v).trans
     congr($(resFunctor_obj_obj_ρ_apply ⟨U.subtype, continuous_subtypeVal⟩ V x) (Subtype.val v))
 
+/-- The inclusion of the smooth representation `V^{ker φ}` in `V`, as an `A`-linear map. -/
+noncomputable def smoothLevelInvariantsSubtype (V : SmoothRep.{w} A G) :
+    ((smoothLevelInvariantsFunctor A φ hφ).obj V).obj →ₗ[A] V.obj :=
+  (invariants ((V.obj.ρ.comp U.subtype).comp (φ : U →* Q).ker.subtype)).subtype
+
+/-- The linear map `smoothLevelInvariantsSubtype` does not change the vector of `V`. -/
+@[simp]
+theorem smoothLevelInvariantsSubtype_apply (V : SmoothRep.{w} A G)
+    (v : ((smoothLevelInvariantsFunctor A φ hφ).obj V).obj) :
+    smoothLevelInvariantsSubtype A φ hφ V v = Subtype.val v :=
+  (rfl)
+
+variable {A φ hφ} in
+/-- Vectors of the smooth representation `V^{ker φ}` are equal if they are equal in `V`. -/
+theorem smoothLevelInvariantsFunctor_obj_ext {V : SmoothRep.{w} A G}
+    {v w : ((smoothLevelInvariantsFunctor A φ hφ).obj V).obj}
+    (h : (Subtype.val v : V.obj) = Subtype.val w) : v = w :=
+  Subtype.ext h
+
+/-- The inclusion of `V^{ker φ}` in `V` is injective. -/
+theorem smoothLevelInvariantsSubtype_injective (V : SmoothRep.{w} A G) :
+    Function.Injective (smoothLevelInvariantsSubtype A φ hφ V) :=
+  Submodule.subtype_injective _
+
+/-- The vectors of `V^{ker φ}` are fixed by the elements of `U` in the kernel of `φ`. -/
+theorem ρ_smoothLevelInvariantsSubtype_apply (V : SmoothRep.{w} A G) {x : U} (hx : φ x = 1)
+    (v : ((smoothLevelInvariantsFunctor A φ hφ).obj V).obj) :
+    V.obj.ρ (x : G) (smoothLevelInvariantsSubtype A φ hφ V v) =
+      smoothLevelInvariantsSubtype A φ hφ V v := by
+  rw [smoothLevelInvariantsSubtype_apply]
+  refine (coe_smoothLevelInvariantsFunctor_obj_ρ_apply A φ hφ V x v).symm.trans ?_
+  rw [hx, map_one, one_apply_eq_self]
+
+variable {A φ hφ} in
+/-- A vector of `V` is in `V^{ker φ}` exactly when the elements of `U` in the kernel of `φ`
+fix it. -/
+theorem mem_range_smoothLevelInvariantsSubtype_iff {V : SmoothRep.{w} A G} {v : V.obj} :
+    v ∈ LinearMap.range (smoothLevelInvariantsSubtype A φ hφ V) ↔
+      ∀ x : U, φ x = 1 → V.obj.ρ (x : G) v = v := by
+  refine ⟨?_, fun h ↦ ⟨⟨v, fun x ↦ ?_⟩, smoothLevelInvariantsSubtype_apply A φ hφ V _⟩⟩
+  · rintro ⟨w, rfl⟩ x hx
+    exact ρ_smoothLevelInvariantsSubtype_apply A φ hφ V hx w
+  · exact congr($(resFunctor_obj_obj_ρ_apply ⟨U.subtype, continuous_subtypeVal⟩ V x.val) v).trans
+      (h x (MonoidHom.mem_ker.1 x.property))
+
 /-- Taking invariants under the kernel, as smooth representations, is additive. -/
 instance additive_smoothLevelInvariantsFunctor :
     (smoothLevelInvariantsFunctor.{w} A φ hφ).Additive :=
@@ -156,6 +204,13 @@ theorem preservesFiniteColimits_smoothLevelInvariantsFunctor [SeparatelyContinuo
 @[expose] noncomputable def levelInvariantsFunctor : SmoothRep.{w} A G ⥤ Rep.{w} A Q :=
   smoothLevelInvariantsFunctor A φ hφ ⋙ ι A Q
 
+/-- The functor `levelInvariantsFunctor` is `smoothLevelInvariantsFunctor`, followed by the
+inclusion of the smooth representations of `Q` in all representations. In particular the values of
+the two functors have the same vectors, by definition. -/
+theorem smoothLevelInvariantsFunctor_comp_ι :
+    smoothLevelInvariantsFunctor.{w} A φ hφ ⋙ ι A Q = levelInvariantsFunctor A φ hφ :=
+  (rfl)
+
 /-- On invariant vectors, `levelInvariantsFunctor` applies the underlying map of `f`. -/
 @[simp]
 theorem coe_levelInvariantsFunctor_map_hom_apply {V W : SmoothRep.{w} A G} (f : V ⟶ W)
@@ -174,15 +229,15 @@ theorem coe_levelInvariantsFunctor_obj_ρ_apply (V : SmoothRep.{w} A G) (x : U)
 /-- The inclusion of `V^{ker φ}` in `V`, as an `A`-linear map. -/
 noncomputable def levelInvariantsSubtype (V : SmoothRep.{w} A G) :
     (levelInvariantsFunctor A φ hφ).obj V →ₗ[A] V.obj :=
-  (invariants ((V.obj.ρ.comp U.subtype).comp
-    (φ : U →* Q).ker.subtype)).subtype
+  -- The two representations agree by `smoothLevelInvariantsFunctor_comp_ι`.
+  smoothLevelInvariantsSubtype A φ hφ V
 
 /-- The linear map `levelInvariantsSubtype` does not change the vector of `V`. -/
 @[simp]
 theorem levelInvariantsSubtype_apply (V : SmoothRep.{w} A G)
     (v : (levelInvariantsFunctor A φ hφ).obj V) :
     levelInvariantsSubtype A φ hφ V v = Subtype.val v :=
-  (rfl)
+  smoothLevelInvariantsSubtype_apply A φ hφ V v
 
 /-- The relative norm of a vector of `V^{ker φ}` for `S ≤ Q` is the sum of its translates by lifts
 to `U` of representatives of `Q ⧸ S`. -/
@@ -255,7 +310,7 @@ in `V`. -/
 theorem smoothLevelInvariantsFunctor_hom_ext {M : SmoothRep.{w} A Q} {V : SmoothRep.{w} A G}
     {f g : M ⟶ (smoothLevelInvariantsFunctor A φ hφ).obj V}
     (h : ∀ m : M.obj, (Subtype.val (f.hom.hom m) : V.obj) = Subtype.val (g.hom.hom m)) : f = g :=
-  ObjectProperty.hom_ext _ (levelInvariantsFunctor_hom_ext (hφ := hφ) h)
+  hom_ext_apply fun m ↦ smoothLevelInvariantsFunctor_obj_ext (h m)
 
 /-- The lift `levelInvariantsLift` for a smooth representation `M` of `Q`, as a morphism of smooth
 representations. -/
@@ -263,6 +318,7 @@ noncomputable def smoothLevelInvariantsLift {M : SmoothRep.{w} A Q} {V : SmoothR
     (f : M.obj →ₗ[A] V.obj)
     (hf : ∀ (x : U) (m : M.obj), f (M.obj.ρ (φ x) m) = V.obj.ρ x (f m)) :
     M ⟶ (smoothLevelInvariantsFunctor A φ hφ).obj V :=
+  -- The target is the value of `levelInvariantsFunctor` by `smoothLevelInvariantsFunctor_comp_ι`.
   ObjectProperty.homMk (levelInvariantsLift A φ hφ f hf)
 
 /-- The lift `smoothLevelInvariantsLift` of `f` has the same values as `f`. -/
@@ -271,6 +327,7 @@ theorem coe_smoothLevelInvariantsLift_hom_hom_apply {M : SmoothRep.{w} A Q}
     {V : SmoothRep.{w} A G} (f : M.obj →ₗ[A] V.obj)
     (hf : ∀ (x : U) (m : M.obj), f (M.obj.ρ (φ x) m) = V.obj.ρ x (f m)) (m : M.obj) :
     Subtype.val ((smoothLevelInvariantsLift A φ hφ f hf).hom.hom m) = f m :=
+  -- By definition the left side is a value of `levelInvariantsLift`.
   coe_levelInvariantsLift_hom_apply A φ hφ f hf m
 
 /-- A `U`-invariant vector `v` of `V`, as the morphism from the trivial representation of `Q` to

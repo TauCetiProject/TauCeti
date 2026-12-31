@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.SerreClass
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Level.TwoSteps
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
@@ -34,6 +35,9 @@ the invariants under the trivial group are exact.
 
 * `TauCeti.SmoothRep.homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj`: the statement
   above.
+* `TauCeti.SmoothRep.prop_rightDerived_smoothLevelInvariantsFunctor_obj`: if the invariants under
+  `ker φ'` are exact and `V^{ker φ'}` is in `P`, then so are the derived invariants of `V` under
+  `ker φ`.
 
 ## References
 
@@ -46,10 +50,11 @@ open CategoryTheory CategoryTheory.Limits Representation DerivedCategory
 
 namespace TauCeti.SmoothRep
 
-universe w₁ w₂ u v
+universe w₁ w₂ u v v'
 
-variable {A : Type u} [CommRing A] {G Q : Type v} [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [Group Q] [TopologicalSpace Q] [SeparatelyContinuousMul Q]
+variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G]
+  {Q : Type v'} [Group Q] [TopologicalSpace Q] [SeparatelyContinuousMul Q]
   {U U' : Subgroup G} {φ : U →ₜ* Q} (hφ : IsOpenQuotientMap φ) {φ' : U' →ₜ* Q}
   (hφ' : IsOpenQuotientMap φ') (hU : U' ≤ U) (h : ∀ x : U', φ' x = φ (Subgroup.inclusion hU x))
 
@@ -77,13 +82,13 @@ objects. -/
 private theorem isZero_of_isZero_smoothLevelInvariantsFunctor_obj {W : SmoothRep.{max u v} A Γ}
     (hW : IsZero ((smoothLevelInvariantsFunctor A _ hρH).obj W)) : IsZero W := by
   have h0 := (Rep.isZero_iff _).1 ((ι A Q).map_isZero hW)
+  have hr (v : W.obj) : v ∈ LinearMap.range (smoothLevelInvariantsSubtype A _ hρH W) :=
+    mem_range_smoothLevelInvariantsSubtype_iff.2 fun x hx ↦ by
+      rw [coe_ker_comp_subtype_eq_one hker ⟨x, MonoidHom.mem_ker.2 hx⟩, map_one, one_apply_eq_self]
   refine .of_full_of_faithful_of_isZero (ι A Γ) W ((Rep.isZero_iff _).2 ⟨fun v v' ↦ ?_⟩)
-  -- By definition a vector of the value of the functor is an invariant vector of `W`.
-  let w (v : W.obj) : ((smoothLevelInvariantsFunctor A _ hρH).obj W).obj := ⟨v, fun x ↦
-    congr($(resFunctor_obj_obj_ρ_apply ⟨H.subtype, continuous_subtypeVal⟩ W x.val) v).trans <|
-      congr(W.obj.ρ $(coe_ker_comp_subtype_eq_one hker x) v).trans <|
-        congr($(map_one W.obj.ρ) v).trans (one_apply_eq_self v)⟩
-  exact congrArg Subtype.val (h0.elim (w v) (w v'))
+  obtain ⟨w, rfl⟩ := hr v
+  obtain ⟨w', rfl⟩ := hr v'
+  exact congrArg _ (h0.elim w w')
 
 include hφ hφ' hU h hρ hρH hker in
 /-- The main theorem of this file, with a quotient `Γ` of `U` over `Q` and the image `H` of `U'`
@@ -108,7 +113,8 @@ private theorem homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj_
   have : PreservesFiniteColimits (kerInvariantsFunctor.{max u v} A _ hρH) :=
     have : SeparatelyContinuousMul H := H.toSubmonoid.separatelyContinuousMul
     preservesFiniteColimits_kerInvariantsFunctor hρH hasUnitProOrder_of_subsingleton
-  have : PreservesFiniteColimits E := inferInstanceAs (PreservesFiniteColimits (_ ⋙ _))
+  have : PreservesFiniteColimits E :=
+    preservesFiniteColimits_smoothLevelInvariantsFunctor hρH hasUnitProOrder_of_subsingleton
   have : PreservesFiniteColimits (indFunctor.{u, v, u} A H) :=
     preservesFiniteColimits_indFunctor_of_isOpen hHo
   -- Then `RΓ(ker φ', L)` and `RΓ(ker φ, L)` are the derived invariants of `X` under the kernels of
@@ -124,7 +130,7 @@ private theorem homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj_
   exact (homologyIn P).prop_of_iso
     (e ≪≫ ((NatIso.rightDerivedFunctor
       (smoothLevelInvariantsFunctorTopIso.{max u v} A hρ)).app X).symm).symm <|
-      homologyIn_rightDerivedFunctor_kerInvariantsFunctor_obj.{_, w₂, u, v, v} hρ hρH P a fun n ↦
+      homologyIn_rightDerivedFunctor_kerInvariantsFunctor_obj.{_, w₂, u, v, v'} hρ hρH P a fun n ↦
         P.prop_of_iso ((homologyFunctor _ n).mapIso e' ≪≫ eX n) ((homologyIn_iff _).1 hL n)
 
 end Quotient
@@ -139,7 +145,7 @@ is the cohomology of `RΓ(ker φ, L)`. -/
 theorem homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj
     [HasDerivedCategory.{w₁} (SmoothRep.{max u v} A G)]
     [HasDerivedCategory.{w₂} (SmoothRep.{max u v} A Q)]
-    (hU'o : IsOpen (U' : Set G)) [(U'.subgroupOf U).Normal] [(U'.subgroupOf U).FiniteIndex]
+    (hU'o : IsOpen (U' : Set G)) [(U'.subgroupOf U).Normal] [U'.IsFiniteRelIndex U]
     (P : ObjectProperty (SmoothRep.{max u v} A Q)) [P.IsSerreClass]
     {L : DerivedCategory (SmoothRep.{max u v} A G)} (a : ℤ)
     [((smoothLevelInvariantsFunctor A φ' hφ').rightDerivedFunctor.obj L).IsGE a]
@@ -178,5 +184,33 @@ theorem homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj
     (.of_comp hq.continuous hq.surjective ρ.continuous (by
       convert hφ using 1
       exact funext hρq)) hρH hker (Subgroup.isOpen_mono hU hU'o) hq hρq hHU hHo P a hL
+
+include hU h in
+/-- **Derived invariants of a smooth representation modulo a Serre class, from a normal subgroup of
+finite index.** In the situation of
+`homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj`, suppose that the invariants under
+`ker φ'` are exact on smooth representations of `G`, for instance because `ker φ'` is compact of
+invertible pro-order in `A` (`preservesFiniteColimits_smoothLevelInvariantsFunctor`). If the
+invariants of a smooth representation `V` of `G` under `ker φ'` are in a Serre class `P` of smooth
+representations of `Q`, then so are all the derived invariants of `V` under `ker φ`. -/
+theorem prop_rightDerived_smoothLevelInvariantsFunctor_obj
+    (hU'o : IsOpen (U' : Set G)) [(U'.subgroupOf U).Normal] [U'.IsFiniteRelIndex U]
+    [PreservesFiniteColimits (smoothLevelInvariantsFunctor.{max u v} A φ' hφ')]
+    (P : ObjectProperty (SmoothRep.{max u v} A Q)) [P.IsSerreClass]
+    (V : SmoothRep.{max u v} A G) (hV : P ((smoothLevelInvariantsFunctor A φ' hφ').obj V)) (n : ℕ) :
+    P (((smoothLevelInvariantsFunctor A φ hφ).rightDerived n).obj V) := by
+  let : HasDerivedCategory (SmoothRep.{max u v} A G) := HasDerivedCategory.standard _
+  let : HasDerivedCategory (SmoothRep.{max u v} A Q) := HasDerivedCategory.standard _
+  let F := smoothLevelInvariantsFunctor.{max u v} A φ' hφ'
+  -- As the invariants under `ker φ'` are exact, `RΓ(ker φ', V)` is `V^{ker φ'}` in degree `0`.
+  let e : F.rightDerivedFunctor.obj ((singleFunctor _ 0).obj V) ≅
+      (singleFunctor _ 0).obj (F.obj V) :=
+    F.rightDerivedFunctorIsoMapDerivedCategory.app _ ≪≫ (F.mapDerivedCategorySingleFunctor 0).app V
+  have := TStructure.t.isGE_of_iso e.symm 0
+  exact P.prop_of_iso
+    (((smoothLevelInvariantsFunctor A φ hφ).rightDerivedFunctorHomologyIso n).app V) <|
+      (homologyIn_iff _).1 (homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj hφ hφ'
+        hU h hU'o P 0 <| (homologyIn P).prop_of_iso e.symm
+          ((homologyIn_singleFunctor_obj_iff _ 0).2 hV)) n
 
 end TauCeti.SmoothRep

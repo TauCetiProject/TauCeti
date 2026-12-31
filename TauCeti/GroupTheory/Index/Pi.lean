@@ -35,7 +35,8 @@ For the underlying coordinate-restriction coset equivalence `Set.quotientPiEquiv
 * `TauCeti.subgroup_relIndex_pi_univ`, `TauCeti.addSubgroup_relIndex_pi_univ`: relative indices
   of two coordinatewise subgroups also multiply over a finite product.
 * `Subgroup.relIndex_prod`, `AddSubgroup.relIndex_prod`: the same for a product of two groups,
-  `[K₁ × K₂ : H₁ × H₂] = [K₁ : H₁] [K₂ : H₂]`.
+  `[K₁ × K₂ : H₁ × H₂] = [K₁ : H₁] [K₂ : H₂]`, and finite relative indices are preserved
+  (`Subgroup.instIsFiniteRelIndexProd`).
 
 ## Provenance
 
@@ -80,6 +81,16 @@ theorem relIndex_prod {G₁ G₂ : Type*} [Group G₁] [Group G₂] (H₁ K₁ :
     exact Iff.rfl
   rw [relIndex, h, index_comap_of_surjective _ (K₁.prodEquiv K₂).surjective, index_prod,
     ← relIndex, ← relIndex]
+
+/-- If `H₁` has finite index in `K₁` and `H₂` in `K₂`, then `H₁ × H₂` has finite index in
+`K₁ × K₂`. -/
+@[to_additive instIsFiniteRelIndexProd
+/-- If `H₁` has finite index in `K₁` and `H₂` in `K₂`, then `H₁ × H₂` has finite index in
+`K₁ × K₂`. -/]
+instance instIsFiniteRelIndexProd {G₁ G₂ : Type*} [Group G₁] [Group G₂] (H₁ K₁ : Subgroup G₁)
+    (H₂ K₂ : Subgroup G₂) [H₁.IsFiniteRelIndex K₁] [H₂.IsFiniteRelIndex K₂] :
+    (H₁.prod H₂).IsFiniteRelIndex (K₁.prod K₂) :=
+  ⟨relIndex_prod H₁ K₁ H₂ K₂ ▸ mul_ne_zero relIndex_ne_zero relIndex_ne_zero⟩
 
 end Subgroup
 

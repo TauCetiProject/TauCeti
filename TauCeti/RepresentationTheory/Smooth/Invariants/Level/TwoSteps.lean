@@ -57,29 +57,30 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 
 /-- The composite of the inclusions of the invariants in two steps does not change the vector
 of `V`. -/
-private theorem levelInvariantsSubtype_comp_apply (V : SmoothRep.{w} A G)
+private theorem smoothLevelInvariantsSubtype_comp_apply (V : SmoothRep.{w} A G)
     (v : ((smoothLevelInvariantsFunctor A ψ hψ).obj
       ((smoothLevelInvariantsFunctor A φ hφ).obj V)).obj) :
-    (levelInvariantsSubtype A φ hφ V ∘ₗ levelInvariantsSubtype A ψ hψ _) v =
+    (smoothLevelInvariantsSubtype A φ hφ V ∘ₗ smoothLevelInvariantsSubtype A ψ hψ _) v =
       Subtype.val (Subtype.val v) :=
-  (LinearMap.comp_apply _ _ v).trans <| (levelInvariantsSubtype_apply A φ hφ V _).trans <|
-    congrArg Subtype.val (levelInvariantsSubtype_apply A ψ hψ _ v)
+  (LinearMap.comp_apply _ _ v).trans <| (smoothLevelInvariantsSubtype_apply A φ hφ V _).trans <|
+    congrArg Subtype.val (smoothLevelInvariantsSubtype_apply A ψ hψ _ v)
 
 include h in
 /-- A vector of `V^{ker φ}` that is fixed by the kernel of `ψ`, seen as a vector of `V`, is acted on
 by `x ∈ U'` as by `χ x`. -/
-private theorem levelInvariantsSubtype_comp_ρ_apply (V : SmoothRep.{w} A G) (x : U')
+private theorem smoothLevelInvariantsSubtype_comp_ρ_apply (V : SmoothRep.{w} A G) (x : U')
     (v : ((smoothLevelInvariantsFunctor A ψ hψ).obj
       ((smoothLevelInvariantsFunctor A φ hφ).obj V)).obj) :
-    (levelInvariantsSubtype A φ hφ V ∘ₗ levelInvariantsSubtype A ψ hψ _)
+    (smoothLevelInvariantsSubtype A φ hφ V ∘ₗ smoothLevelInvariantsSubtype A ψ hψ _)
         (((smoothLevelInvariantsFunctor A ψ hψ).obj
           ((smoothLevelInvariantsFunctor A φ hφ).obj V)).obj.ρ (χ x) v) =
-      V.obj.ρ x ((levelInvariantsSubtype A φ hφ V ∘ₗ levelInvariantsSubtype A ψ hψ _) v) := by
+      V.obj.ρ x
+        ((smoothLevelInvariantsSubtype A φ hφ V ∘ₗ smoothLevelInvariantsSubtype A ψ hψ _) v) := by
   obtain ⟨hx, hχx⟩ := h x
   rw [hχx]
   -- `rw` cannot use the lemmas on values: the composites of functors in the types block it.
-  refine (levelInvariantsSubtype_comp_apply hφ hψ V _).trans (Eq.trans ?_
-    (congrArg (V.obj.ρ (x : G)) (levelInvariantsSubtype_comp_apply hφ hψ V v)).symm)
+  refine (smoothLevelInvariantsSubtype_comp_apply hφ hψ V _).trans (Eq.trans ?_
+    (congrArg (V.obj.ρ (x : G)) (smoothLevelInvariantsSubtype_comp_apply hφ hψ V v)).symm)
   exact (congrArg Subtype.val (coe_smoothLevelInvariantsFunctor_obj_ρ_apply A ψ hψ _
     ⟨_, hx⟩ v)).trans (coe_smoothLevelInvariantsFunctor_obj_ρ_apply A φ hφ V _ v.val)
 
@@ -88,8 +89,8 @@ private noncomputable def smoothLevelInvariantsCompMap (V : SmoothRep.{w} A G) :
     (smoothLevelInvariantsFunctor A ψ hψ).obj ((smoothLevelInvariantsFunctor A φ hφ).obj V) ⟶
       (smoothLevelInvariantsFunctor A χ hχ).obj V :=
   smoothLevelInvariantsLift A χ hχ
-    (levelInvariantsSubtype A φ hφ V ∘ₗ levelInvariantsSubtype A ψ hψ _)
-      (levelInvariantsSubtype_comp_ρ_apply hφ hψ hU h V)
+    (smoothLevelInvariantsSubtype A φ hφ V ∘ₗ smoothLevelInvariantsSubtype A ψ hψ _)
+      (smoothLevelInvariantsSubtype_comp_ρ_apply hφ hψ hU h V)
 
 /-- The map `smoothLevelInvariantsCompMap` does not change vectors of `V`. -/
 private theorem coe_smoothLevelInvariantsCompMap_hom_hom_apply (V : SmoothRep.{w} A G)
@@ -98,8 +99,8 @@ private theorem coe_smoothLevelInvariantsCompMap_hom_hom_apply (V : SmoothRep.{w
     Subtype.val ((smoothLevelInvariantsCompMap hφ hψ hχ hU h V).hom.hom v) =
       (Subtype.val (Subtype.val v) : V.obj) :=
   (coe_smoothLevelInvariantsLift_hom_hom_apply A χ hχ _
-    (levelInvariantsSubtype_comp_ρ_apply hφ hψ hU h V) v).trans
-      (levelInvariantsSubtype_comp_apply hφ hψ V v)
+    (smoothLevelInvariantsSubtype_comp_ρ_apply hφ hψ hU h V) v).trans
+      (smoothLevelInvariantsSubtype_comp_apply hφ hψ V v)
 
 include hS in
 /-- The map `smoothLevelInvariantsCompMap` is an isomorphism if `U'` contains the preimage of `S`
@@ -109,27 +110,30 @@ private theorem isIso_smoothLevelInvariantsCompMap (V : SmoothRep.{w} A G) :
   have key := coe_smoothLevelInvariantsCompMap_hom_hom_apply hφ hψ hχ hU h V
   refine (isIso_iff_of_reflects_iso _ (ι A R)).1 <| (ConcreteCategory.isIso_iff_bijective _).2
     ⟨fun v v' hv ↦ ?_, fun x ↦ ?_⟩
-  · exact Subtype.ext <| Subtype.ext <|
+  · exact smoothLevelInvariantsFunctor_obj_ext (hφ := hψ) <|
+      smoothLevelInvariantsFunctor_obj_ext (hφ := hφ) <|
       (key v).symm.trans ((congrArg Subtype.val hv).trans (key v'))
   · -- The vector `x` of `V` is fixed by every element of `U` that `φ` sends into the kernel of `ψ`,
     -- so by the kernel of `φ`, and then as a vector of `V^{ker φ}` by the kernel of `ψ`.
-    -- By definition a vector of a value of `smoothLevelInvariantsFunctor` is in `invariants _`,
-    -- that is, a vector with a proof that every element of the kernel fixes it. The proofs
-    -- `x.property`, `fun y ↦ _` and `fun s ↦ _` below are used in this form.
     have hx (y : U) (hy : φ y ∈ S) (hy' : ψ ⟨φ y, hy⟩ = 1) :
-        V.obj.ρ (y : G) x.val = x.val := by
+        V.obj.ρ (y : G) (smoothLevelInvariantsSubtype A χ hχ V x) =
+          smoothLevelInvariantsSubtype A χ hχ V x := by
       obtain ⟨_, hz⟩ := h ⟨y, hS y hy⟩
-      exact x.property ⟨⟨y, hS y hy⟩, MonoidHom.mem_ker.2 (hz.trans hy')⟩
-    let w : ((smoothLevelInvariantsFunctor A φ hφ).obj V).obj := ⟨x.val, fun y ↦ by
-      have hy : φ (y : U) = 1 := MonoidHom.mem_ker.1 y.property
-      exact hx y (hy ▸ S.one_mem) ((congrArg ψ (Subtype.ext hy)).trans (map_one ψ))⟩
-    refine ⟨⟨w, fun s ↦ ?_⟩, Subtype.ext (key _)⟩
-    obtain ⟨y, hy⟩ := hφ.surjective (s : S)
-    have hyS : φ y ∈ S := hy ▸ s.val.property
-    refine Subtype.ext ((congrArg (fun q ↦ Subtype.val
-      (((smoothLevelInvariantsFunctor A φ hφ).obj V).obj.ρ q w)) hy.symm).trans ?_)
-    exact (coe_smoothLevelInvariantsFunctor_obj_ρ_apply A φ hφ V y w).trans
-      (hx y hyS ((congrArg ψ (Subtype.ext hy)).trans (MonoidHom.mem_ker.1 s.property)))
+      exact ρ_smoothLevelInvariantsSubtype_apply A χ hχ V (x := ⟨y, hS y hy⟩) (hz.trans hy') x
+    obtain ⟨w, hw⟩ := (mem_range_smoothLevelInvariantsSubtype_iff (hφ := hφ)).2 fun y hy ↦
+      hx y (hy ▸ S.one_mem) ((congrArg ψ (Subtype.ext hy)).trans (map_one ψ))
+    rw [smoothLevelInvariantsSubtype_apply, smoothLevelInvariantsSubtype_apply] at hw
+    obtain ⟨v, rfl⟩ := (mem_range_smoothLevelInvariantsSubtype_iff (hφ := hψ) (v := w)).2
+      fun s hs ↦ by
+        obtain ⟨y, hy⟩ := hφ.surjective (s : Q)
+        have hyS : φ y ∈ S := hy ▸ s.property
+        have hyx := hx y hyS ((congrArg ψ (Subtype.ext hy)).trans hs)
+        rw [smoothLevelInvariantsSubtype_apply, ← hw] at hyx
+        rw [← hy]
+        exact smoothLevelInvariantsFunctor_obj_ext <|
+          (coe_smoothLevelInvariantsFunctor_obj_ρ_apply A φ hφ V y w).trans hyx
+    rw [smoothLevelInvariantsSubtype_apply] at hw
+    exact ⟨v, smoothLevelInvariantsFunctor_obj_ext (hφ := hχ) ((key v).trans hw)⟩
 
 /-- **Invariants in two steps.** Let `φ : U → Q` be an open quotient map on a subgroup `U` of `G`,
 let `U'` be the preimage in `U` of a subgroup `S` of `Q`, and let `ψ : S → R` be an open quotient
@@ -181,9 +185,9 @@ end Functor
 
 section Derived
 
-variable {A : Type u} [CommRing A] {G Q R : Type v} [Group G] [TopologicalSpace G]
+variable {A : Type u} [CommRing A] {G Q : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [Group Q] [TopologicalSpace Q] [SeparatelyContinuousMul Q]
-  [Group R] [TopologicalSpace R]
+  {R : Type v₂} [Group R] [TopologicalSpace R]
   {U U' : Subgroup G} {φ : U →ₜ* Q} (hφ : IsOpenQuotientMap φ)
 
 variable [SeparatelyContinuousMul R] [HasDerivedCategory.{w₁} (SmoothRep.{max u v} A G)]

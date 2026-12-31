@@ -58,10 +58,9 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 /-- **Invariants of a subgroup of the first factor.** For a subgroup `K` of `G`, this functor sends
 a smooth representation `V` of `G × J` to the smooth representation `V^K` of `J` on the vectors
 fixed by `K × 1`. -/
--- In this file, but not outside it, the definition unfolds: a vector of `V^K` is an invariant
--- vector of `V`, `prodInvariantsInclusion` is `Subtype.val`, and `V^K` as a representation is the
--- value of `levelInvariantsFunctor` (`prodInvariantsFunctor_comp_ι`). The proofs below that use one
--- of these equalities say so; other files use the lemmas on `prodInvariantsInclusion`.
+-- In this file, but not outside it, the definition unfolds (`prodInvariantsFunctor_def`), and
+-- `prodInvariantsInclusion` has the values of `smoothLevelInvariantsSubtype`. The proofs below that
+-- use one of these equalities say so; other files use the lemmas on `prodInvariantsInclusion`.
 noncomputable def prodInvariantsFunctor : SmoothRep.{w} A (G × J) ⥤ SmoothRep.{w} A J :=
   smoothLevelInvariantsFunctor A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J)
 
@@ -92,23 +91,27 @@ along `J → G × J`. -/
 noncomputable def prodInvariantsInclusion :
     prodInvariantsFunctor.{w} A K J ⟶ resFunctor A (.inr G J) where
   app V := ObjectProperty.homMk <| Rep.ofHom
-    ⟨Submodule.subtype (invariants (((resFunctor A
-        ⟨(K.prod (⊤ : Subgroup J)).subtype, continuous_subtypeVal⟩).obj V).obj.ρ.comp
-          (K.prodTopSnd J : K.prod (⊤ : Subgroup J) →* J).ker.subtype)), fun j ↦ by
+    ⟨smoothLevelInvariantsSubtype A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V,
+      fun j ↦ by
       refine LinearMap.ext fun v ↦ ?_
       -- The element `j` is the image of `(1, j)` under the projection `K × J → J`. The action on
-      -- `V^K` is by definition that on the value of `levelInvariantsFunctor`.
+      -- `V^K` is by definition that on the value of `smoothLevelInvariantsFunctor`.
       let x : K.prod (⊤ : Subgroup J) := ⟨(1, j), ⟨K.one_mem, Subgroup.mem_top j⟩⟩
-      exact (congrArg (fun q ↦ Subtype.val (((levelInvariantsFunctor A (K.prodTopSnd J)
-        (K.isOpenQuotientMap_prodTopSnd J)).obj V).ρ q v)) (K.prodTopSnd_apply x).symm).trans <|
-          (coe_levelInvariantsFunctor_obj_ρ_apply A (K.prodTopSnd J) _ V x v).trans
-            congr($(resFunctor_obj_obj_ρ_apply (.inr G J) V j) v.val).symm⟩
+      let i := smoothLevelInvariantsSubtype A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
+      refine (congrArg (fun q ↦ i (((smoothLevelInvariantsFunctor A (K.prodTopSnd J)
+        (K.isOpenQuotientMap_prodTopSnd J)).obj V).obj.ρ q v)) (K.prodTopSnd_apply x).symm).trans ?_
+      refine Eq.trans ?_ congr($(resFunctor_obj_obj_ρ_apply (.inr G J) V j) (i v)).symm
+      exact (smoothLevelInvariantsSubtype_apply A (K.prodTopSnd J) _ V _).trans <|
+        (coe_smoothLevelInvariantsFunctor_obj_ρ_apply A (K.prodTopSnd J) _ V x v).trans
+          (congrArg (V.obj.ρ (1, j)) (smoothLevelInvariantsSubtype_apply A _ _ V v)).symm⟩
   -- Both composites apply the underlying map of the morphism to a vector.
   naturality _ _ f := hom_ext_apply fun v ↦ by
     rw [comp_hom_hom_apply, comp_hom_hom_apply]
-    exact (coe_smoothLevelInvariantsFunctor_map_hom_hom_apply A (K.prodTopSnd J)
-      (K.isOpenQuotientMap_prodTopSnd J) f v).trans
-        (resFunctor_map_hom_hom_apply (.inr G J) f v.val).symm
+    exact (smoothLevelInvariantsSubtype_apply A (K.prodTopSnd J) _ _ _).trans <|
+      (coe_smoothLevelInvariantsFunctor_map_hom_hom_apply A (K.prodTopSnd J)
+        (K.isOpenQuotientMap_prodTopSnd J) f v).trans <|
+          ((resFunctor_map_hom_hom_apply (.inr G J) f _).trans
+            (congrArg f.hom.hom (smoothLevelInvariantsSubtype_apply A _ _ _ v))).symm
 
 variable {A K J}
 
@@ -120,14 +123,16 @@ theorem prodInvariantsInclusion_app_apply_eq_levelInvariantsSubtype
       levelInvariantsSubtype A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
         (((eqToHom (prodInvariantsFunctor_comp_ι A K J)).app V).hom v) :=
   -- In this file the two functors are equal by definition, so the transport does not change `v`,
-  -- and the inclusion of `V^K` is `Subtype.val`.
-  (levelInvariantsSubtype_apply A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V v).symm
+  -- and the inclusion of `V^K` has the values of `smoothLevelInvariantsSubtype`.
+  (smoothLevelInvariantsSubtype_apply A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
+    v).trans (levelInvariantsSubtype_apply A (K.prodTopSnd J)
+      (K.isOpenQuotientMap_prodTopSnd J) V v).symm
 
 /-- The inclusion of the invariants of a subgroup of the first factor is injective. -/
 theorem prodInvariantsInclusion_app_hom_hom_injective (V : SmoothRep.{w} A (G × J)) :
     Function.Injective ((prodInvariantsInclusion A K J).app V).hom.hom :=
-  -- The inclusion is `Subtype.val` by definition.
-  Subtype.val_injective
+  -- The inclusion has the values of `smoothLevelInvariantsSubtype` by definition.
+  smoothLevelInvariantsSubtype_injective A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
 
 instance mono_prodInvariantsInclusion_app (V : SmoothRep.{w} A (G × J)) :
     Mono ((prodInvariantsInclusion A K J).app V) :=
@@ -168,23 +173,21 @@ theorem ρ_prodInvariantsInclusion_app_apply (V : SmoothRep.{w} A (G × J)) {k :
     V.obj.ρ (k, 1) (((prodInvariantsInclusion A K J).app V).hom.hom v) =
       ((prodInvariantsInclusion A K J).app V).hom.hom v :=
   let x : K.prod (⊤ : Subgroup J) := ⟨(k, 1), ⟨hk, Subgroup.mem_top 1⟩⟩
-  -- By definition `v` is an invariant vector of `V`, and the inclusion sends it to `v.val`.
-  congr($(resFunctor_obj_obj_ρ_apply _ V x) v.val).symm.trans
-    ((mem_invariants _ _).1 v.property ⟨x, MonoidHom.mem_ker.2 (by simp [x])⟩)
+  -- The inclusion has the values of `smoothLevelInvariantsSubtype` by definition.
+  ρ_smoothLevelInvariantsSubtype_apply A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
+    (x := x) (by simp [x]) v
 
 /-- The image of `V^K` in `V` consists of the vectors fixed by `K × 1`. -/
 theorem mem_range_prodInvariantsInclusion_app_iff (V : SmoothRep.{w} A (G × J)) (v : V.obj) :
     v ∈ Set.range ((prodInvariantsInclusion A K J).app V).hom.hom ↔
       ∀ k ∈ K, V.obj.ρ (k, 1) v = v := by
-  -- By definition a vector of `V^K` is an invariant vector of `V`, which the inclusion preserves.
-  refine ⟨?_, fun h ↦ ⟨⟨v, fun x ↦ ?_⟩, rfl⟩⟩
-  · rintro ⟨w, rfl⟩ k hk
-    exact ρ_prodInvariantsInclusion_app_apply V hk w
-  · refine congr($(resFunctor_obj_obj_ρ_apply _ V x.val) v).trans <| Eq.trans ?_
-      (h _ x.val.property.1)
-    have hx : x.val.val = (x.val.val.1, 1) :=
-      Prod.ext rfl (by simpa using MonoidHom.mem_ker.1 x.property)
-    exact congr(V.obj.ρ $hx v)
+  -- The inclusion has the values of `smoothLevelInvariantsSubtype` by definition.
+  refine (mem_range_smoothLevelInvariantsSubtype_iff (φ := K.prodTopSnd J)
+    (hφ := K.isOpenQuotientMap_prodTopSnd J)).trans
+      ⟨fun h k hk ↦ h ⟨(k, 1), ⟨hk, Subgroup.mem_top 1⟩⟩ (by simp), fun h x hx ↦ ?_⟩
+  have hx' : x.val = (x.val.1, 1) := Prod.ext rfl (by simpa using hx)
+  rw [hx']
+  exact h _ x.property.1
 
 /-- **The universal property of the invariants of a subgroup of the first factor.** A morphism `f`
 from a smooth representation `M` of `J` to the restriction of `V` to `J`, with values fixed by
@@ -212,10 +215,11 @@ theorem prodInvariantsInclusion_app_prodInvariantsLift_apply {M : SmoothRep.{w} 
     (hf : ∀ k ∈ K, ∀ m, V.obj.ρ (k, 1) (f.hom.hom m) = f.hom.hom m) (m : M.obj) :
     ((prodInvariantsInclusion A K J).app V).hom.hom ((prodInvariantsLift f hf).hom.hom m) =
       f.hom.hom m :=
-  -- By definition the inclusion is `Subtype.val`, and `prodInvariantsLift` is
-  -- `smoothLevelInvariantsLift`.
-  coe_smoothLevelInvariantsLift_hom_hom_apply A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J)
-    (V := V) f.hom.hom.toLinearMap _ m
+  -- By definition the inclusion has the values of `smoothLevelInvariantsSubtype`, and
+  -- `prodInvariantsLift` is `smoothLevelInvariantsLift`.
+  (smoothLevelInvariantsSubtype_apply A (K.prodTopSnd J) (K.isOpenQuotientMap_prodTopSnd J) V
+    _).trans <| coe_smoothLevelInvariantsLift_hom_hom_apply A (K.prodTopSnd J)
+      (K.isOpenQuotientMap_prodTopSnd J) (V := V) f.hom.hom.toLinearMap _ m
 
 /-- The map to `V^K` attached to `f`, followed by the inclusion of `V^K`, is `f`. -/
 @[reassoc (attr := simp)]
