@@ -257,6 +257,14 @@ theorem baseChange₂_tmul_tmul (p : M →ₗ[R] N →ₗ[R] L) (a b : S) (m : M
     p.baseChange₂ S (a ⊗ₜ m) (b ⊗ₜ n) = (a * b) ⊗ₜ p m n := by
   simp [baseChange₂, TensorProduct.smul_tmul']
 
+/-- Fixing the first argument of an extended bilinear map at `1 ⊗ m` gives the scalar
+extension of the linear map obtained by fixing the original argument at `m`. -/
+@[simp]
+theorem baseChange₂_one_tmul (p : M →ₗ[R] N →ₗ[R] L) (m : M) :
+    p.baseChange₂ S (1 ⊗ₜ[R] m) = (p m).baseChange S := by
+  ext n
+  simp
+
 /-- When the two sides agree, the extended bilinear map is Mathlib's. -/
 theorem BilinMap.baseChange_eq_baseChange₂ (p : BilinMap R M L) :
     BilinMap.baseChange S p = p.baseChange₂ S := by

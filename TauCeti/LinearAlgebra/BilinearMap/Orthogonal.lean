@@ -31,16 +31,6 @@ open TensorProduct
 
 variable {R P M N : Type*}
 
-/-- Fixing the first argument of an extended bilinear map at `1 ⊗ p` gives the scalar
-extension of the linear map obtained by fixing the original argument at `p`. -/
-@[simp]
-theorem LinearMap.baseChange₂_one_tmul [CommSemiring R] [AddCommMonoid P] [Module R P]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-    (S : Type*) [CommSemiring S] [Algebra R S] (B : P →ₗ[R] M →ₗ[R] N) (p : P) :
-    B.baseChange₂ S (1 ⊗ₜ[R] p) = (B p).baseChange S := by
-  ext m
-  simp
-
 namespace Submodule
 
 section
@@ -51,6 +41,7 @@ variable [CommSemiring R] [AddCommMonoid P] [Module R P] [AddCommMonoid M] [Modu
 
 /-- The common kernel after extending the parameter submodule can be tested on the
 original parameters. This test needs no flatness. -/
+@[simp high]
 theorem mem_orthogonalBilin_baseChange_iff {x : S ⊗[R] M} :
     x ∈ (I.baseChange S).orthogonalBilin (B.baseChange₂ S) ↔
       ∀ p ∈ I, (B p).baseChange S x = 0 := by
@@ -80,11 +71,15 @@ noncomputable def orthogonalBilinBaseChangeEquiv [Module.Flat R S] (hI : I.FG) :
   (toBaseChange.toLinearEquiv S _).trans
     (LinearEquiv.ofEq _ _ (orthogonalBilin_baseChange_of_flat S B hI).symm)
 
+/-- In the ambient tensor product the comparison is the scalar extension of the inclusion. -/
 @[simp]
-theorem coe_orthogonalBilinBaseChangeEquiv_tmul [Module.Flat R S] (hI : I.FG)
-    (s : S) (x : I.orthogonalBilin B) :
-    (orthogonalBilinBaseChangeEquiv S B hI (s ⊗ₜ[R] x) : S ⊗[R] M) = s ⊗ₜ[R] (x : M) :=
-  (rfl)
+theorem coe_orthogonalBilinBaseChangeEquiv_apply [Module.Flat R S] (hI : I.FG)
+    (z : S ⊗[R] I.orthogonalBilin B) :
+    (orthogonalBilinBaseChangeEquiv S B hI z : S ⊗[R] M) =
+      (I.orthogonalBilin B).subtype.baseChange S z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul s x => simp [orthogonalBilinBaseChangeEquiv]
+  | add x y hx hy => simp [hx, hy]
 
 /-- The comparison respects the filtration induced on the common kernel. Here `F` is
 any one step of the filtration on `M`. -/
@@ -94,7 +89,7 @@ theorem comap_orthogonalBilinBaseChangeEquiv [Module.Flat R S] (hI : I.FG)
         (orthogonalBilinBaseChangeEquiv S B hI).toLinearMap =
       (F.comap (I.orthogonalBilin B).subtype).baseChange S := by
   rw [baseChange_comap_of_flat, ← comap_comp]
-  -- The comparison followed by inclusion is the scalar extension of the inclusion.
-  congr 1
+  apply congrArg (F.baseChange S).comap
+  exact LinearMap.ext (coe_orthogonalBilinBaseChangeEquiv_apply S B hI)
 
 end Submodule
