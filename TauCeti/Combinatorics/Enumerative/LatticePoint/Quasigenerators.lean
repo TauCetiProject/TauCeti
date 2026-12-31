@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.Combinatorics.Enumerative.LatticePoint.Parallelepiped
@@ -76,7 +77,7 @@ theorem isQuasigenerators_iff :
 
 /-- Unfolding of `IsQuasigenerators`: `α` is a family of quasigenerators of `F` if and only if
 `α` is linearly independent over `ℚ` and `F` is the simplicial monoid of `α`. -/
-theorem isQuasigenerators_def :
+theorem IsQuasigenerators_def :
     IsQuasigenerators F α ↔
       LinearIndependent ℚ (fun k i => (α k i : ℚ)) ∧ F = simplicialMonoid α :=
   isQuasigenerators_iff
