@@ -812,8 +812,9 @@ theorem isSheafy_restrict_of_isSheafyRing_ratLoc (hA : IsSheafyRing (ratLoc P T 
     (ObjectProperty.prop_of_iso PreAdicSpace.isSheafy
       (presentationLimitPreAdicSpaceLocIso P Aplus T s (Localization.Away s) hden
         hAplus hP hT).symm
-      (isSheaf_presentationLimitPresheaf_of_isSheafyRing _ hplus
-        (P.completionLocalization_ringOfDefinition_le_completedPlusSubring Aplus hP T s _ hden) hA))
+      (isAdic_presentationLimitPreAdicSpace_of_isSheafyRing _ hplus
+        (P.completionLocalization_ringOfDefinition_le_completedPlusSubring Aplus hP T s _ hden)
+        hA).isSheafy)
 
 end RatLoc
 

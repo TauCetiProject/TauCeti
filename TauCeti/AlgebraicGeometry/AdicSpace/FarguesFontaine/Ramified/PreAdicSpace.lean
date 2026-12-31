@@ -67,6 +67,8 @@ with interval rings: see
 
 ## Main results
 
+* `TauCeti.FarguesFontaine.isPreAdic_ramifiedSpaYPreAdicSpace`: `𝒴` is locally isomorphic to adic
+  spectra.
 * `TauCeti.FarguesFontaine.isUnit_ramifiedSpaYStructureHom_iff`: an element of `W_π(R)` is
   invertible on an open of `𝒴` exactly when it vanishes at none of its points. In particular `π` is
   invertible on `𝒴`.
@@ -74,7 +76,9 @@ with interval rings: see
   of `𝒴` pulls the function given by `x ∈ W_π(R)` back to the one given by the Frobenius of `x`.
 * `TauCeti.FarguesFontaine.ramifiedQuotientPresheafedHom_base_eq_iff`: the points of `X` are the
   Frobenius orbits of `𝒴`.
-* `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaXPreAdicSpace`: `X` is sheafy when `𝒴` is.
+* `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaXPreAdicSpace` and
+  `TauCeti.FarguesFontaine.isAdic_ramifiedSpaXPreAdicSpace`: `X` is sheafy, and it is an adic space,
+  when `𝒴` is sheafy.
 * `TauCeti.FarguesFontaine.isOpenImmersion_ofRestrict_comp_ramifiedQuotientPreAdicHom` and
   `TauCeti.FarguesFontaine.exists_isWanderingOpen_ramifiedQuotientPreAdicHom_base_eq`: wandering
   opens of `𝒴` are charts of `X`, and they cover it.
@@ -145,6 +149,12 @@ theorem ramifiedSpaYι_eq_ofRestrict : ramifiedSpaYι P hI =
 theorem ramifiedSpaYι_base_apply_val (y : ramifiedSpaY π ϖ) :
     ((ramifiedSpaYι P hI).base y).val = y.val :=
   ramifiedSpaYInclusion_apply_val ϖ y
+
+/-- **`𝒴` is a pre-adic space in Wedhorn's sense**, locally isomorphic to adic spectra, as an open
+subspace of `Spa(W_π(R), W_π(R))`. No hypothesis on `R` is needed. -/
+theorem isPreAdic_ramifiedSpaYPreAdicSpace :
+    PreAdicSpace.isPreAdic (ramifiedSpaYPreAdicSpace P hI) :=
+  PreAdicSpace.isPreAdic_restrict _ (isPreAdic_presentationLimitPreAdicSpace P _ _ le_top)
 
 /-! ### Frobenius -/
 
@@ -458,6 +468,13 @@ theorem ramifiedQuotientPreAdicHom_base_eq_iff {y z : ramifiedSpaY π ϖ} :
 theorem isSheafy_ramifiedSpaXPreAdicSpace :
     PreAdicSpace.isSheafy (ramifiedSpaXPreAdicSpace P hI hπ hR h) :=
   PreAdicSpace.isSheafy_cyclicQuotient _ _ _
+
+/-- **The curve `X = 𝒴 / φ^ℤ` is an adic space** when `𝒪_𝒴` is a sheaf, since `𝒴` is locally
+affinoid (`isPreAdic_ramifiedSpaYPreAdicSpace`). -/
+theorem isAdic_ramifiedSpaXPreAdicSpace :
+    PreAdicSpace.isAdic (ramifiedSpaXPreAdicSpace P hI hπ hR h) :=
+  PreAdicSpace.isAdic_cyclicQuotient _ _ _
+    (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid
 
 /-- **The wandering-window charts of `X`.** When `𝒪_𝒴` is a sheaf, an open `V` of `𝒴` that is
 disjoint from its translates by the nontrivial powers of Frobenius is a chart of `X`: the inclusion

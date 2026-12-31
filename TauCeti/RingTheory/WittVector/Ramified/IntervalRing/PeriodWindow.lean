@@ -50,11 +50,13 @@ the radius `θ`.
 By `TauCeti.Huber.ratLocEquiv` there are two points. The image of `W_π(R)[1/s₀]` in `B_[r,s]` is
 dense because it contains `1 / π` and all elements `V ^ i [α]`, for the Verschiebung `V`. The
 localisation topology is induced from `B_[r,s]` because an element `y` of `W_π(R)[1/s₀]` of norm at
-most `1` becomes an element of `W_π(R)[T/s₀]` after multiplication by `π ^ (a + a') [ϖ] ^ 2`. For
-this, write `y` as a finite sum of elements with images `π ^ i [α_i]`, plus a multiple of a power of
+most `1` becomes an element of `W_π(R)[T/s₀]` after multiplication by `π ^ (a + a') [ϖ]`. For this,
+write `y` as a finite sum of elements with images `π ^ i [α_i]`, plus a multiple of a power of
 `π ^ a' / [ϖ] ^ b'`. Each `π ^ i [α_i]` has norm at most `1` because the norm of a sum of monomials
-is the largest norm of its terms, and it is a power of one of the two fractions times a Teichmüller
-representative, up to `π ^ (a + a') [ϖ] ^ 2`. No noetherian hypothesis is needed.
+is the largest norm of its terms. So for some `n ≤ a + a'`, which depends on `i`, the product of the
+`i`-th element with `π ^ n [ϖ]` is a power of one of the two fractions times the Teichmüller
+representative of an element of `R`. Hence its product with `π ^ (a + a') [ϖ]` lies in
+`W_π(R)[T/s₀]` for every `i`. No noetherian hypothesis is needed.
 
 ## Main definitions
 
@@ -217,15 +219,15 @@ variable [IsReduced R] [IsLocalization.Away ϖ A] {D : Subring S} {y : S} {b : R
 
 omit [Algebra O A] [IsScalarTower O R A] in
 /-- A monomial which is small enough at the lower radius `r` is a power of `[ϖ] ^ b / π ^ a` times a
-Teichmüller representative, up to `π ^ n [ϖ] ^ 2`. -/
-private theorem pow_mul_sq_mul_mem_of_lower (h : IsAwayGauge (A := A) f θ ϖ)
+Teichmüller representative, up to `π ^ n [ϖ]`. -/
+private theorem pow_mul_mul_mem_of_lower (h : IsAwayGauge (A := A) f θ ϖ)
     (hθ : θ ∈ Set.Ioo 0 1) (hr : r ≠ 0) (hW : ∀ x, algebraMap (W R) S x ∈ D)
     (hT : ∀ x ∈ windowNumerators π ϖ r s, (divBy x (windowDenominator π ϖ r s) : S) ∈ D)
     (hα : algebraMap R A ϖ ^ k * α = algebraMap R A b)
     (hy : algebraMap (W R) S (algebraMap O (W R) π) ^ m * algebraMap (W R) S (teichmuller ϖ) ^ k *
       y = algebraMap (W R) S (algebraMap O (W R) π) ^ i * algebraMap (W R) S (teichmuller b))
     (h1 : θ ^ i * f α ^ (r : ℝ) ≤ θ ^ m) (hm : m = i + j * r.num + n) :
-    algebraMap (W R) S (algebraMap O (W R) π) ^ n * algebraMap (W R) S (teichmuller ϖ) ^ 2 * y ∈
+    algebraMap (W R) S (algebraMap O (W R) π) ^ n * algebraMap (W R) S (teichmuller ϖ) * y ∈
       D := by
   have hθ0 := hθ.1
   set p : S := algebraMap (W R) S (algebraMap O (W R) π)
@@ -240,32 +242,32 @@ private theorem pow_mul_sq_mul_mem_of_lower (h : IsAwayGauge (A := A) f θ ϖ)
     refine le_of_mul_le_mul_left (h1.trans ?_) (pow_pos hθ0 i)
     rw [← pow_add]
     exact pow_le_pow_of_le_one hθ0.le hθ.2.le (by rw [hm, mul_comm]; omega)
-  obtain ⟨c, hc⟩ := h.exists_sq_mul_eq_pow_mul (n := k + r.den * j) (a := b) hθ <| by
+  obtain ⟨c, hc⟩ := h.exists_mul_eq_pow_mul (n := k + r.den * j) (a := b) hθ <| by
     rw [← hα, h.map_algebraMap_pow_mul, pow_add]
     gcongr
-  have hc' : x ^ 2 * algebraMap (W R) S (teichmuller b) =
+  have hc' : x * algebraMap (W R) S (teichmuller b) =
       x ^ (k + r.den * j) * algebraMap (W R) S (teichmuller c) := by
     simp only [x, ← map_pow, ← map_mul, hc]
   convert D.mul_mem (D.pow_mem (hT _ (mem_windowNumerators_iff.2 (.inl rfl))) j)
     (hW (teichmuller c)) using 1
   refine ((hp.pow (m + r.num * j)).mul (hx.pow k)).mul_left_cancel ?_
-  calc _ = p ^ (r.num * j + n) * x ^ 2 * (p ^ m * x ^ k * y) := by ring
-    _ = p ^ (r.num * j + n + i) * (x ^ 2 * algebraMap (W R) S (teichmuller b)) := by rw [hy]; ring
+  calc _ = p ^ (r.num * j + n) * x * (p ^ m * x ^ k * y) := by ring
+    _ = p ^ (r.num * j + n + i) * (x * algebraMap (W R) S (teichmuller b)) := by rw [hy]; ring
     _ = p ^ m * x ^ k * (x ^ r.den) ^ j * algebraMap (W R) S (teichmuller c) := by
       rw [hc', hm]; ring
     _ = _ := by rw [← hu]; ring
 
 omit [Algebra O A] [IsScalarTower O R A] in
 /-- A monomial which is small enough at the upper radius `s` is a power of `π ^ a' / [ϖ] ^ b'` times
-a Teichmüller representative, up to `π ^ n [ϖ] ^ 2`. -/
-private theorem pow_mul_sq_mul_mem_of_upper (h : IsAwayGauge (A := A) f θ ϖ)
+a Teichmüller representative, up to `π ^ n [ϖ]`. -/
+private theorem pow_mul_mul_mem_of_upper (h : IsAwayGauge (A := A) f θ ϖ)
     (hθ : θ ∈ Set.Ioo 0 1) (hr : r ≠ 0) (hs : s ≠ 0) (hW : ∀ x, algebraMap (W R) S x ∈ D)
     (hT : ∀ x ∈ windowNumerators π ϖ r s, (divBy x (windowDenominator π ϖ r s) : S) ∈ D)
     (hα : algebraMap R A ϖ ^ k * α = algebraMap R A b)
     (hy : algebraMap (W R) S (algebraMap O (W R) π) ^ m * algebraMap (W R) S (teichmuller ϖ) ^ k *
       y = algebraMap (W R) S (algebraMap O (W R) π) ^ i * algebraMap (W R) S (teichmuller b))
     (h1 : θ ^ i * f α ^ (s : ℝ) ≤ θ ^ m) (hm : i + n = m + j * s.num) :
-    algebraMap (W R) S (algebraMap O (W R) π) ^ n * algebraMap (W R) S (teichmuller ϖ) ^ 2 * y ∈
+    algebraMap (W R) S (algebraMap O (W R) π) ^ n * algebraMap (W R) S (teichmuller ϖ) * y ∈
       D := by
   have hθ0 := hθ.1
   set p : S := algebraMap (W R) S (algebraMap O (W R) π)
@@ -286,17 +288,17 @@ private theorem pow_mul_sq_mul_mem_of_upper (h : IsAwayGauge (A := A) f θ ϖ)
           gcongr
           exact pow_le_one₀ hθ0.le hθ.2.le
       _ = θ ^ m * 1 := mul_comm _ _
-  obtain ⟨c, hc⟩ := h.exists_sq_mul_eq_pow_mul (n := k) (a := ϖ ^ (s.den * j) * b) hθ <| by
+  obtain ⟨c, hc⟩ := h.exists_mul_eq_pow_mul (n := k) (a := ϖ ^ (s.den * j) * b) hθ <| by
     rw [map_mul, map_pow, ← hα, mul_left_comm, h.map_algebraMap_pow_mul]
     exact mul_le_of_le_one_right (by positivity) hfα
-  have hc' : x ^ 2 * (x ^ (s.den * j) * algebraMap (W R) S (teichmuller b)) =
+  have hc' : x * (x ^ (s.den * j) * algebraMap (W R) S (teichmuller b)) =
       x ^ k * algebraMap (W R) S (teichmuller c) := by
     simp only [x, ← map_pow, ← map_mul, hc]
   convert D.mul_mem (D.pow_mem (hT _ (mem_windowNumerators_iff.2 (.inr rfl))) j)
     (hW (teichmuller c)) using 1
   refine ((hp.pow m).mul (hx.pow (k + s.den * j))).mul_left_cancel ?_
-  calc _ = p ^ n * x ^ 2 * x ^ (s.den * j) * (p ^ m * x ^ k * y) := by ring
-    _ = p ^ (i + n) * (x ^ 2 * (x ^ (s.den * j) * algebraMap (W R) S (teichmuller b))) := by
+  calc _ = p ^ n * x * x ^ (s.den * j) * (p ^ m * x ^ k * y) := by ring
+    _ = p ^ (i + n) * (x * (x ^ (s.den * j) * algebraMap (W R) S (teichmuller b))) := by
       rw [hy]; ring
     _ = p ^ m * (p ^ s.num) ^ j * x ^ k * algebraMap (W R) S (teichmuller c) := by
       rw [hc', hm]; ring
@@ -354,7 +356,7 @@ local notation "V[" n ", " a "]" => algebraMap Wᵇ B
 
 omit [IsScalarTower O R A] in
 /-- **The estimate for one monomial**: if `y` corresponds to a monomial of norm at most `1` in
-`B_[r,s]`, then `π ^ (a + a') [ϖ] ^ 2 y` lies in every subring which contains `W_π(R)` and the two
+`B_[r,s]`, then `π ^ (a + a') [ϖ] y` lies in every subring which contains `W_π(R)` and the two
 fractions of the presentation. -/
 private theorem pow_mul_mem_of_norm_le_one [IsReduced R] [IsLocalization.Away ϖ A]
     (h : IsAwayGauge (A := A) f θ ϖ) {D : Subring S} (hW : ∀ x, algebraMap (W R) S x ∈ D)
@@ -364,105 +366,86 @@ private theorem pow_mul_mem_of_norm_le_one [IsReduced R] [IsLocalization.Away ϖ
     (hy : algebraMap (W R) S (algebraMap O (W R) π) ^ m * algebraMap (W R) S (teichmuller ϖ) ^ k *
       y = algebraMap (W R) S (algebraMap O (W R) π) ^ i * algebraMap (W R) S (teichmuller b))
     (h1 : ‖t (i - m) α‖ ≤ 1) :
-    algebraMap (W R) S (algebraMap O (W R) π ^ (r.num + s.num) * teichmuller ϖ ^ 2) * y ∈ D := by
+    algebraMap (W R) S (algebraMap O (W R) π ^ (r.num + s.num) * teichmuller ϖ) * y ∈ D := by
   have hr : r ≠ 0 := by rintro rfl; simp at hρ
   have hs : s ≠ 0 := by rintro rfl; simp at hσ
   rw [norm_teichmullerMonomial_natCast_sub_le_one_iff] at h1
   obtain ⟨j, n, hn, hjn⟩ := Nat.exists_le_add_and_eq_add_mul_add_or
     (Nat.pos_of_ne_zero (NNRat.num_ne_zero.2 hr)) (Nat.pos_of_ne_zero (NNRat.num_ne_zero.2 hs)) m i
   have hD : algebraMap (W R) S (algebraMap O (W R) π) ^ n *
-      algebraMap (W R) S (teichmuller ϖ) ^ 2 * y ∈ D := hjn.elim
-    (pow_mul_sq_mul_mem_of_lower h hθ hr hW hT hα hy h1.1)
-    (pow_mul_sq_mul_mem_of_upper h hθ hr hs hW hT hα hy h1.2)
+      algebraMap (W R) S (teichmuller ϖ) * y ∈ D := hjn.elim
+    (pow_mul_mul_mem_of_lower h hθ hr hW hT hα hy h1.1)
+    (pow_mul_mul_mem_of_upper h hθ hr hs hW hT hα hy h1.2)
   convert D.mul_mem (hW (algebraMap O (W R) π ^ (r.num + s.num - n))) hD using 1
   simp only [map_mul, map_pow]
   rw [← mul_assoc, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hn]
 
-variable (hf : ∀ a, f (algebraMap R A a) ≤ 1)
-
-local notation "ι" => toIntervalRing hpow hπ hθ hρ hσ hf
-
-omit [IsLocalization.Away (windowDenominator π ϖ r s) S] in
-/-- An element `y` with `π ^ m [ϖ] ^ k y = π ^ i [b]` and `b = ϖ ^ k α` maps to the monomial
-`π ^ (i - m) [α]`. -/
-private theorem apply_eq_teichmullerMonomial {ψ : S →+* B}
-    (hψ : ∀ x, ψ (algebraMap (W R) S x) = ι x) (hϖ : IsUnit (algebraMap R A ϖ))
-    {y : S} {b : R} {α : A} {i m k : ℕ} (hα : algebraMap R A ϖ ^ k * α = algebraMap R A b)
-    (hy : algebraMap (W R) S (algebraMap O (W R) π) ^ m * algebraMap (W R) S (teichmuller ϖ) ^ k *
-      y = algebraMap (W R) S (algebraMap O (W R) π) ^ i * algebraMap (W R) S (teichmuller b)) :
-    ψ y = t (i - m) α := by
-  have hu : IsUnit (t 0 (algebraMap R A ϖ ^ k)) := by
-    rw [teichmullerMonomial_zero_left]
-    exact isUnit_teichmuller_intervalRing hpow hπ hθ hρ hσ (hϖ.pow k)
-  refine (((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hθ hρ hσ).isUnit.pow
-    m).mul hu).mul_left_cancel ?_
-  have h := congrArg ψ hy
-  simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller,
-    ← teichmullerMonomial_zero_left, teichmullerMonomial_pow,
-    algebraMap_self_pow_mul_teichmullerMonomial] at h
-  rw [algebraMap_self_pow_mul_teichmullerMonomial, teichmullerMonomial_mul_teichmullerMonomial, hα]
-  simpa using h
-
 /-- **The two fractions of the presentation have norm at most `1` in `B_[r,s]`.** -/
 private theorem norm_apply_divBy_le_one [IsLocalization.Away ϖ A] (h : IsAwayGauge (A := A) f θ ϖ)
-    (hrs : r ≤ s) {ψ : S →+* B} (hψ : ∀ x, ψ (algebraMap (W R) S x) = ι x) {x : W R}
-    (hx : x ∈ windowNumerators π ϖ r s) :
+    (hrs : r ≤ s) {ψ : S →+* B}
+    (hψ : ∀ x, ψ (algebraMap (W R) S x) =
+      toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one x)
+    {x : W R} (hx : x ∈ windowNumerators π ϖ r s) :
     ‖ψ (divBy x (windowDenominator π ϖ r s))‖ ≤ 1 := by
-  have hϖ : IsUnit (algebraMap R A ϖ) := IsLocalization.Away.algebraMap_isUnit ϖ
   have hθ0 := hθ.1
   have hrs' : (r : ℝ) ≤ s := by exact_mod_cast hrs
-  have h1 : f 1 ≤ 1 := by simpa using hpow.map_one_le_one
   have hden (r : ℚ≥0) : (θ ^ r.den) ^ (r : ℝ) = θ ^ r.num := by
     simpa using Real.pow_den_mul_rpow_nnratCast hθ0.le r 1
   rcases mem_windowNumerators_iff.1 hx with rfl | rfl
-  · rw [apply_eq_teichmullerMonomial hf hψ hϖ (i := 0) (m := r.num) (k := 0) (b := ϖ ^ r.den)
-      (α := algebraMap R A ϖ ^ r.den) (by simp) (by simp),
-      norm_teichmullerMonomial_natCast_sub_le_one_iff, pow_zero, one_mul, one_mul]
-    have hle := h.map_algebraMap_pow_le hθ0.le r.den
-    refine ⟨?_, ?_⟩
-    · exact (Real.rpow_le_rpow (apply_nonneg f _) hle hρ.le).trans_eq (hden r)
-    · refine (Real.rpow_le_rpow (apply_nonneg f _) hle hσ.le).trans ?_
-      rw [← hden r]
-      exact Real.rpow_le_rpow_of_exponent_ge (by positivity) (pow_le_one₀ hθ0.le hθ.2.le) hrs'
-  · obtain ⟨β, hβ⟩ := (hϖ.pow s.den).exists_right_inv
-    rw [apply_eq_teichmullerMonomial hf hψ hϖ (i := s.num) (m := 0) (k := s.den) (b := 1)
-      (α := β) (by simpa using hβ) (by simp), norm_teichmullerMonomial_natCast_sub_le_one_iff,
-      pow_zero]
-    have hle : θ ^ s.den * f β ≤ 1 := by rwa [← h.map_algebraMap_pow_mul, hβ]
-    have hfβ := apply_nonneg f β
-    have key {τ : ℝ} (hτ : 0 < τ) (hτs : τ ≤ s) : θ ^ s.num * f β ^ τ ≤ 1 := by
-      rw [← hden s]
-      calc (θ ^ s.den) ^ (s : ℝ) * f β ^ τ ≤ (θ ^ s.den) ^ τ * f β ^ τ := by
-            exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_ge (by positivity)
-              (pow_le_one₀ hθ0.le hθ.2.le) hτs) (by positivity)
-        _ = (θ ^ s.den * f β) ^ τ := (Real.mul_rpow (by positivity) hfβ).symm
-        _ ≤ 1 := Real.rpow_le_one (by positivity) hle hτ.le
-    exact ⟨key hρ hrs', key hσ le_rfl⟩
+  · have hu := congrArg (‖ψ ·‖)
+      (algebraMap_self_pow_mul_divBy_windowDenominator (π := π) (ϖ := ϖ) (r := r) (s := s) S)
+    simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller,
+      norm_algebraMap_self_pow_mul_intervalRing] at hu
+    rw [← map_pow (algebraMap Wᵇ B), ← map_pow (boundedTeichmuller _ _ hπ)] at hu
+    refine le_of_mul_le_mul_left ?_ (pow_pos hθ0 r.num)
+    rw [hu, mul_one, ← hden]
+    exact norm_teichmuller_intervalRing_le_rpow hpow hπ hθ hρ hσ hrs' (pow_le_one₀ hθ0.le hθ.2.le)
+      (h.map_algebraMap_pow_le hθ0.le _)
+  · obtain ⟨β, hβ⟩ :=
+      ((IsLocalization.Away.algebraMap_isUnit (S := A) ϖ).pow s.den).exists_left_inv
+    have hv := congrArg ψ
+      (teichmuller_pow_mul_divBy_windowDenominator (π := π) (ϖ := ϖ) (r := r) (s := s) S)
+    simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller] at hv
+    -- `[β]` is inverse to `[ϖ] ^ b'`, so the fraction maps to `π ^ a' [β]`
+    have hβ' : algebraMap Wᵇ B (boundedTeichmuller _ _ hπ β) *
+        algebraMap Wᵇ B (boundedTeichmuller _ _ hπ (algebraMap R A ϖ)) ^ s.den = 1 := by
+      rw [← map_pow, ← map_pow, ← map_mul, ← map_mul, hβ, map_one, map_one]
+    rw [← one_mul (ψ _), ← hβ', mul_assoc, hv, mul_comm,
+      norm_algebraMap_self_pow_mul_intervalRing, ← hden]
+    refine rpow_mul_norm_teichmuller_intervalRing_le_one hpow hπ hθ hρ hσ hrs'
+      ⟨pow_nonneg hθ0.le _, pow_le_one₀ hθ0.le hθ.2.le⟩ ?_
+    rw [← h.map_algebraMap_pow_mul, mul_comm, hβ]
+    simpa using h.map_algebraMap_le_one 1
 
-/-- **The key estimate**: if `y` has norm at most `1` in `B_[r,s]`, then `π ^ (a + a') [ϖ] ^ 2 y`
+/-- **The key estimate**: if `y` has norm at most `1` in `B_[r,s]`, then `π ^ (a + a') [ϖ] y`
 lies in every subring which contains `W_π(R)` and the two fractions of the presentation. -/
 private theorem mul_mem_of_norm_apply_le_one [IsLocalization.Away ϖ A]
     (h : IsAwayGauge (A := A) f θ ϖ) (hπR : algebraMap O R π = 0) [IsReduced R]
     (hR : Function.Surjective fun a : R ↦ a ^ q)
-    (hrs : r ≤ s) {ψ : S →+* B} (hψ : ∀ x, ψ (algebraMap (W R) S x) = ι x)
+    (hrs : r ≤ s) {ψ : S →+* B}
+    (hψ : ∀ x, ψ (algebraMap (W R) S x) =
+      toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one x)
     {D : Subring S} (hW : ∀ x, algebraMap (W R) S x ∈ D)
     (hT : ∀ x ∈ windowNumerators π ϖ r s, (divBy x (windowDenominator π ϖ r s) : S) ∈ D)
     {y : S} (hy : ‖ψ y‖ ≤ 1) :
-    algebraMap (W R) S (algebraMap O (W R) π ^ (r.num + s.num) * teichmuller ϖ ^ 2) * y ∈ D := by
+    algebraMap (W R) S (algebraMap O (W R) π ^ (r.num + s.num) * teichmuller ϖ) * y ∈ D := by
   have hϖ : IsUnit (algebraMap R A ϖ) := IsLocalization.Away.algebraMap_isUnit ϖ
   have hvT := mem_windowNumerators_iff (π := π) (ϖ := ϖ) (r := r) (s := s).2 (.inr rfl)
   obtain ⟨N, c, e, k, b, Y, z, hY, rfl⟩ := exists_eq_sum_add (ϖ := ϖ) (r := r) (s := s) hπR hR y
   choose α hα using fun i : ℕ ↦ (hϖ.pow e).dvd (a := algebraMap R A (b i))
+  have hmon (i : ℕ) : ψ (Y i) = t (i - c) (α i) := by
+    have hi := congrArg ψ (hY i)
+    simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller, hα i] at hi
+    exact eq_teichmullerMonomial_of_mul_eq (hϖ.pow e) (by simpa using hi)
   -- the remainder has norm at most `1`, hence so do the sum of monomials and each of its terms
   have htail : ‖ψ (divBy (algebraMap O (W R) π ^ (r.num + s.num)) (windowDenominator π ϖ r s) ^ k *
       algebraMap (W R) S z)‖ ≤ 1 := by
     rw [map_mul, map_pow, hψ, ← isPowerBounded_iff_norm_le_one_intervalRing]
     exact (((isPowerBounded_iff_norm_le_one_intervalRing ..).2
-      (norm_apply_divBy_le_one hf h hrs hψ hvT)).pow k).mul
+      (norm_apply_divBy_le_one h hrs hψ hvT)).pow k).mul
       ((isPowerBounded_iff_norm_le_one_intervalRing ..).2 (norm_toIntervalRing_le_one ..))
   have hmain : ‖∑ i ∈ Finset.range N, t (i - c) (α i)‖ ≤ 1 := by
-    rw [← Finset.sum_congr rfl fun i _ ↦
-      apply_eq_teichmullerMonomial hf hψ hϖ (hα i).symm (hY i), ← map_sum]
+    rw [← Finset.sum_congr rfl fun i _ ↦ hmon i, ← map_sum]
     rw [map_add] at hy
     simpa using (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le hy htail)
   rw [mul_add, Finset.mul_sum]
@@ -473,30 +456,24 @@ private theorem mul_mem_of_norm_apply_le_one [IsLocalization.Away ϖ A]
       (fun i _ j _ hij ↦ by simpa using hij) α hi).trans hmain)
 
 /-- **`W_π(R)[1/s₀]` has dense image in `B_[r,s]`**, since the image contains `1 / π` and all
-elements `V ^ i [α]`: for `ϖ ^ k α = b ∈ R`, the product `[ϖ] ^ k V ^ i [α]` is the image of
-`V ^ i [ϖ ^ (k (q ^ i - 1)) b]`. -/
+elements `V ^ i [α]`: some product `[ϖ] ^ k V ^ i [α]` is the image of `V ^ i [b]` with
+`b ∈ R`. -/
 private theorem denseRange_of_apply_algebraMap [IsLocalization.Away ϖ A]
-    {ψ : S →+* B} (hψ : ∀ x, ψ (algebraMap (W R) S x) = ι x) : DenseRange ψ := by
+    (hf : ∀ a, f (algebraMap R A a) ≤ 1) {ψ : S →+* B}
+    (hψ : ∀ x, ψ (algebraMap (W R) S x) = toIntervalRing hpow hπ hθ hρ hσ hf x) :
+    DenseRange ψ := by
   have hr : r ≠ 0 := by rintro rfl; simp at hρ
   -- the image contains the quotient of two of its elements if the denominator is a unit of `S`
   have hdiv {y : S} (hy : IsUnit y) {x : B} (h : ψ y * x ∈ ψ.range) : x ∈ ψ.range := by
     obtain ⟨y', hy'⟩ := hy.exists_left_inv
     simpa [← mul_assoc, ← map_mul, hy'] using ψ.range.mul_mem ⟨y', rfl⟩ h
   have hmem (i : ℕ) (α : A) : V[i, α] ∈ ψ.range := by
-    obtain ⟨k, b, hb⟩ := IsLocalization.Away.surj ϖ α
-    have hb' : algebraMap R A (ϖ ^ k) ^ q ^ i * α =
-        algebraMap R A (ϖ ^ (k * (q ^ i - 1)) * b) := by
-      obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (pow_pos Nat.card_pos i : 0 < q ^ i).ne'
-      rw [hm, Nat.add_sub_cancel, map_mul, map_pow, map_pow, ← hb]
-      ring
+    obtain ⟨k, b, hb⟩ :=
+      exists_boundedTeichmuller_pow_mul_boundedVerschiebung_pow_eq (f := f) _ _ hπ ϖ i α
     refine hdiv ((isUnit_algebraMap_teichmuller_of_away_windowDenominator (π := π) (ϖ := ϖ) r s
-      S).pow k) ⟨algebraMap (W R) S ((verschiebung ^ i) (teichmuller (ϖ ^ (k * (q ^ i - 1)) * b))),
-        ?_⟩
-    rw [map_pow, hψ, hψ, toIntervalRing_verschiebung_pow_teichmuller, ← map_pow, ← map_pow,
-      toIntervalRing_teichmuller, ← map_mul]
-    refine congrArg _ (Subtype.ext ?_)
-    simp only [Subalgebra.coe_mul, coe_boundedVerschiebung_pow, coe_boundedTeichmuller]
-    rw [teichmuller_mul_verschiebung_pow, ← map_mul, ← hb']
+      S).pow k) ⟨algebraMap (W R) S ((verschiebung ^ i) (teichmuller b)), ?_⟩
+    rw [map_pow, hψ, hψ, toIntervalRing_verschiebung_pow_teichmuller, toIntervalRing_teichmuller,
+      ← map_pow, ← map_mul, hb]
   refine Metric.denseRange_iff.2 fun x ε hε ↦ ?_
   obtain ⟨N, n, a, h⟩ := exists_norm_algebraMap_self_pow_mul_sub_sum_lt x hε
   have hu := (isUnit_algebraMap_self_of_away_windowDenominator (π := π) ϖ s S hr).pow N
@@ -579,10 +556,9 @@ theorem isInducing_lift_toIntervalRing :
   have : IsReduced R := isReduced_of_perfectRing_of_ne_one (n := q) Finite.one_lt_card.ne'
   have hx := isUnit_algebraMap_teichmuller_of_away_windowDenominator (π := π) (ϖ := ϖ) r s S
   have hu : IsUnit (algebraMap (W R) S
-      (algebraMap O (W R) π ^ (r.num + s.num) * teichmuller ϖ ^ 2)) := by
-    rw [map_mul, map_pow, map_pow]
-    exact ((isUnit_algebraMap_self_of_away_windowDenominator (π := π) ϖ s S hr).pow _).mul
-      (hx.pow _)
+      (algebraMap O (W R) π ^ (r.num + s.num) * teichmuller ϖ)) := by
+    rw [map_mul, map_pow]
+    exact ((isUnit_algebraMap_self_of_away_windowDenominator (π := π) ϖ s S hr).pow _).mul hx
   -- We may use all of `W_π(R)` as the ring of definition.
   have hfg : (Ideal.span {algebraMap O (W R) π, teichmuller ϖ}).FG :=
     Submodule.fg_span (Set.toFinite _)
@@ -597,14 +573,14 @@ theorem isInducing_lift_toIntervalRing :
       (h.map_algebraMap_lt_one (Set.Ioo_subset_Ico_self hθ))).congr
       fun x ↦ (hψ x).symm)
     (fun x hx ↦ (isPowerBounded_iff_norm_le_one_intervalRing ..).2
-      (norm_apply_divBy_le_one _ h hrs hψ hx))
+      (norm_apply_divBy_le_one h hrs hψ hx))
     (U := (c * ·) ⁻¹' Metric.closedBall 0 1)
     ((continuous_const_mul c).continuousAt.preimage_mem_nhds
       (by simpa using Metric.closedBall_mem_nhds (0 : B) one_pos)) fun y hy ↦ ?_
   obtain ⟨y, rfl⟩ := hu.dvd (a := y)
   rw [Set.mem_preimage, Set.mem_preimage, map_mul, ← mul_assoc, hc, one_mul,
     mem_closedBall_zero_iff] at hy
-  exact mul_mem_of_norm_apply_le_one _ h hπR hR.surjective hrs hψ
+  exact mul_mem_of_norm_apply_le_one h hπR hR.surjective hrs hψ
     (fun x ↦ P₀.algebraMap_mem_locSubring _ _ _ (hP₀ ▸ Subring.mem_top x))
     (fun x hx ↦ P₀.divBy_mem_locSubring _ _ _ hx) hy
 

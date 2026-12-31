@@ -46,17 +46,21 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {p :
 variable
     (hq : Nat.card (ResidueField O) = p) (hv : v.Integers B)
     (hpow : IsPowMul f) (hπ : algebraMap O K (p : O) = 0)
-    (hB : ∀ a : B, f (algebraMap B K a) ≤ 1) (hf : ∀ a : B, f a = (v (algebraMap B K a) : ℝ))
+    (hf : ∀ a : B, f (algebraMap B K a) = (v (algebraMap B K a) : ℝ))
     (hc : (c : ℝ) ∈ Set.Ioo 0 1) (hr : 0 < r) (hs : 0 < s) (hrs : r ≤ s)
     (hϖ : ϖ ≠ 0) (hϖ' : v (algebraMap B K ϖ) < 1)
     (h₁ : c ^ r⁻¹ ∈ Set.Ioo 0 1) (h₂ : c ^ s⁻¹ ∈ Set.Ioo 0 1)
 
 local notation "P" => WittVector.IntervalRing p hv hϖ hϖ' h₁ h₂
-local notation "ι" => toIntervalRing hpow hπ hc hr hs hB
 
-include hf hrs in
+/-- The map to the ramified interval ring. The bound `f ≤ 1` on `B` holds because `f` agrees there
+with the valuation `v`, whose integers are `B`. -/
+local notation "ι" => toIntervalRing hpow hπ hc hr hs
+  fun a ↦ Eq.trans_le (hf a) (Iff.mpr NNReal.coe_le_one (Valuation.Integers.map_le_one hv a))
+
+include hrs in
 /-- For residue cardinality p, let `B` be the integers of `v` and let `f` be power-multiplicative
-and agree with `v` on `B`, where `f ≤ 1`. Assume p vanishes in the field and has assigned value
+and agree with `v` on `B`. Assume p vanishes in the field and has assigned value
 `c ∈ (0,1)`. For `0 < r ≤ s` and a nonzero `ϖ` of value below one, the ramified interval norm
 of the image of an integral Witt vector lies between the s-th and r-th powers of its p-typical
 interval norm at the radii `c ^ r⁻¹` and `c ^ s⁻¹`. -/
@@ -65,7 +69,7 @@ theorem norm_toIntervalRing_bounds (x : RamifiedWittVector (p : O) B) :
       ‖ι x‖ ≤ ‖algebraMap (_root_.WittVector p B) P (ringEquivWittVector hq x)‖ ^ r := by
   have hc' : c < 1 := by exact_mod_cast hc.2
   have he : (f : K → ℝ) ∘ IsScalarTower.toAlgHom O B K = fun a ↦ (v (algebraMap B K a) : ℝ) :=
-    funext fun a ↦ by simpa using hf a
+    funext hf
   rw [toIntervalRing_apply, norm_algebraMap_intervalRing, WittVector.norm_algebraMap_intervalRing,
     coe_mapBounded, gaussNorm_map, gaussNorm_map]
   rw [he, gaussNorm_eq_gaussValuation_rpow_inv_rpow hq hv hc' hr,
@@ -82,7 +86,6 @@ theorem norm_toIntervalRing_bounds (x : RamifiedWittVector (p : O) B) :
 
 open Filter Topology
 
-include hf in
 /-- For integral Witt vectors, the ramified and p-typical interval norms tend to zero
 along the same filters at reciprocal radii. -/
 theorem tendsto_norm_toIntervalRing_zero_iff
@@ -107,10 +110,10 @@ theorem tendsto_norm_toIntervalRing_zero_iff
         (h.rpow_const_nhds_zero ha)
   rcases le_total r s with hrs | hsr
   · exact transfer hr hs fun t ↦
-      norm_toIntervalRing_bounds hq hv hpow hπ hB hf hc hr hs hrs hϖ hϖ' h₁ h₂ (x t)
+      norm_toIntervalRing_bounds hq hv hpow hπ hf hc hr hs hrs hϖ hϖ' h₁ h₂ (x t)
   · refine transfer hs hr fun t ↦ ?_
     simpa only [toIntervalRing_apply, norm_algebraMap_intervalRing,
       WittVector.norm_algebraMap_intervalRing, max_comm] using
-      norm_toIntervalRing_bounds hq hv hpow hπ hB hf hc hs hr hsr hϖ hϖ' h₂ h₁ (x t)
+      norm_toIntervalRing_bounds hq hv hpow hπ hf hc hs hr hsr hϖ hϖ' h₂ h₁ (x t)
 
 end TauCeti.RamifiedWittVector

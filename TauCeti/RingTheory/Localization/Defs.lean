@@ -261,6 +261,7 @@ variable {R : Type*} [CommSemiring R] (M : Submonoid R) (S : Type*) [CommSemirin
   [IsLocalization M S] {n : ℕ}
 
 /-- The map of localizations induced by the `n`-th power map is the `n`-th power map. -/
+@[simp]
 theorem toLocalizationMap_map_powMonoidHom [IsLocalization (M.map (powMonoidHom n)) S] :
     (toLocalizationMap M S).map (Submonoid.apply_coe_mem_map (powMonoidHom n) M)
       (toLocalizationMap (M.map (powMonoidHom n)) S) = powMonoidHom n :=

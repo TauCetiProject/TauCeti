@@ -12,8 +12,7 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.RingTheory.Ideal.Span.Pair
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -64,6 +63,8 @@ uniform and its power-bounded elements form the unit ball.
   vectors.
 * `TauCeti.RamifiedWittVector.exists_algebraMap_self_pow_mul_coe_eq`: the elements of the dense
   subring are bounded vectors divided by powers of `π`.
+* `TauCeti.RamifiedWittVector.exists_norm_algebraMap_self_pow_mul_sub_sum_lt`: finite sums of
+  elements `V ^ k [x_k]`, divided by powers of `π`, are dense, for every `A`.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing_le_one`: `‖a‖ ≤ 1` for `a : O`;
   `TauCeti.RamifiedWittVector.algebraMap_intervalRing_eq_zero_or_isUnit`: `a` is zero or invertible
   in `B_[r,s]`.
@@ -72,6 +73,9 @@ uniform and its power-bounded elements form the unit ball.
   integers `n`.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
+* `TauCeti.RamifiedWittVector.norm_teichmuller_intervalRing_le_rpow`,
+  `TauCeti.RamifiedWittVector.rpow_mul_norm_teichmuller_intervalRing_le_one`: for `r ≤ s` and
+  `y ∈ [0, 1]`, the bounds `‖[a]‖ ≤ y ^ r` if `f(a) ≤ y`, and `y ^ s ‖[a]‖ ≤ 1` if `y f(a) ≤ 1`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
   `TauCeti.RamifiedWittVector.isPseudoUniformizer_teichmuller_intervalRing`: `π` and `[a]` are
   pseudouniformizers.
@@ -296,6 +300,33 @@ theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
   RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
     (norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs) n x
 
+variable {hpow hπ hc hr hs} in
+/-- **Truncated expansions are dense** in `B_[r,s]`: every element is arbitrarily close to a finite
+sum of elements `V ^ k [x_k]`, divided by a power of `π`. Here `A` need not be perfect. -/
+theorem exists_norm_algebraMap_self_pow_mul_sub_sum_lt (b : B) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (N n : ℕ) (x : ℕ → A), ‖algebraMap O B π ^ N * b - algebraMap Wᵇ B (∑ k ∈ Finset.range n,
+      (boundedVerschiebung _ _ hπ ^ k) (boundedTeichmuller _ _ hπ (x k)))‖ < c ^ N * ε := by
+  obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
+  obtain ⟨x, N, hxy⟩ := exists_algebraMap_self_pow_mul_coe_eq y
+  rw [dist_eq_norm] at hy
+  have hcN := pow_pos hc.1 N
+  -- Truncate the expansion of `x`, with an error that is small after division by `π ^ N`.
+  obtain ⟨n, hn⟩ := exists_mul_pow_lt
+    (max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A))) hc.2 (mul_pos hcN hε)
+  obtain ⟨z, hxz, hz⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ x n
+  refine ⟨N, n, (x : W A).coeff, ?_⟩
+  rw [← sub_add_sub_cancel _ (algebraMap O B π ^ N * (y : B)), ← mul_sub, hxy, ← map_sub,
+    sub_eq_of_eq_add' hxz.symm]
+  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
+  · rw [norm_algebraMap_self_pow_mul_intervalRing]
+    gcongr
+  rw [norm_algebraMap_intervalRing]
+  calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
+      ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
+        rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
+        exact max_le_max (hz hc.1.le hc.2.le hr) (hz hc.1.le hc.2.le hs)
+    _ < c ^ N * ε := by rwa [mul_comm]
+
 /-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
 vectors. -/
 theorem intervalRing_ringHom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]
@@ -376,6 +407,29 @@ theorem norm_intervalRingUniformizer_inv_pow_mul (n : ℕ) (x : B) :
 theorem norm_teichmuller_intervalRing (a : A) :
     ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ = max (f a ^ r) (f a ^ s) := by
   simp [hr, hs]
+
+/-- If `r ≤ s` and `f(a) ≤ y ≤ 1`, then `‖[a]‖ ≤ y ^ r` in `B_[r,s]`: the bound for the smaller
+exponent is the weaker one. -/
+theorem norm_teichmuller_intervalRing_le_rpow (hrs : r ≤ s) {a : A} {y : ℝ} (hy : y ≤ 1)
+    (ha : f a ≤ y) : ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ ≤ y ^ r := by
+  have h0 := apply_nonneg f a
+  rw [norm_teichmuller_intervalRing]
+  exact max_le (Real.rpow_le_rpow h0 ha hr.le) ((Real.rpow_le_rpow h0 ha hs.le).trans
+    (Real.rpow_le_rpow_of_exponent_ge' (h0.trans ha) hy hr.le hrs))
+
+/-- If `r ≤ s`, `y ∈ [0, 1]` and `y f(a) ≤ 1`, then `y ^ s ‖[a]‖ ≤ 1` in `B_[r,s]`: the bound for
+the larger exponent is the weaker one. -/
+theorem rpow_mul_norm_teichmuller_intervalRing_le_one (hrs : r ≤ s) {a : A} {y : ℝ}
+    (hy : y ∈ Set.Icc 0 1) (ha : y * f a ≤ 1) :
+    y ^ s * ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ ≤ 1 := by
+  have h0 := apply_nonneg f a
+  have key {σ : ℝ} (hσ : 0 < σ) (hσs : σ ≤ s) : y ^ s * f a ^ σ ≤ 1 :=
+    calc y ^ s * f a ^ σ ≤ y ^ σ * f a ^ σ := mul_le_mul_of_nonneg_right
+          (Real.rpow_le_rpow_of_exponent_ge' hy.1 hy.2 hσ.le hσs) (Real.rpow_nonneg h0 σ)
+      _ = (y * f a) ^ σ := (Real.mul_rpow hy.1 h0).symm
+      _ ≤ 1 := Real.rpow_le_one (mul_nonneg hy.1 h0) ha hσ.le
+  rw [norm_teichmuller_intervalRing, mul_max_of_nonneg _ _ (Real.rpow_nonneg hy.1 s)]
+  exact max_le (key hr hrs) (key hs le_rfl)
 
 /-- The norm in `B_[r,s]` of `V ^ n [a]`, which is `πⁿ` times the Teichmüller representative of the
 `qⁿ`-th root of `a` if `A` is perfect. -/
@@ -519,30 +573,45 @@ both `π` and `[ϖ]` have topologically nilpotent images. -/
 theorem continuous_toIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
     (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
     (hϖ : f (algebraMap R A ϖ) < 1) : Continuous (toIntervalRing hpow hπ hc hr hs hR) := by
-  have : IsTopologicalRing (W R) := hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
-  refine continuous_of_tendsto_nhds_zero (toIntervalRing hpow hπ hc hr hs hR) ?_
-  rw [hI.hasBasis_nhds_zero.tendsto_iff Metric.nhds_basis_ball]
-  intro ε hε
-  have hsmall {z : W R} (hz : IsTopologicallyNilpotent (toIntervalRing hpow hπ hc hr hs hR z)) :
-      ∃ n, ∀ y, ‖toIntervalRing hpow hπ hc hr hs hR (y * z ^ n)‖ < ε := by
-    obtain ⟨n, hn⟩ := (isBounded_closedBall_zero 1).exists_pow_mul_subset hz
-      (Metric.ball_mem_nhds 0 hε)
-    refine ⟨n, fun y ↦ mem_ball_zero_iff.1 ?_⟩
-    rw [map_mul, map_pow, mul_comm]
-    exact hn (Set.mul_mem_mul rfl (mem_closedBall_zero_iff.2
-      (norm_toIntervalRing_le_one ..)))
-  obtain ⟨n, hn⟩ := hsmall (z := algebraMap O (W R) π) <| by
-    rw [AlgHom.commutes]
-    exact
-      (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isTopologicallyNilpotent
-  obtain ⟨m, hm⟩ := hsmall (z := teichmuller ϖ) <| tendsto_pow_atTop_nhds_zero_of_norm_lt_one <| by
-    rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
+  -- the topology of the power-bounded subring `B°`, which contains the image, is the `π`-adic one
+  have hπB := isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
+  have hJ := (powerBoundedSubring B).isAdic_span_singleton_of_isOpen_of_isBounded
+    (isOpen_powerBoundedSubring B) IsUniform.isBounded_powerBoundedSubring hπB
+    (mem_powerBoundedSubring.2 (.of_isTopologicallyNilpotent hπB.isTopologicallyNilpotent))
+  let g : W R →+* powerBoundedSubring B :=
+    (toIntervalRing hpow hπ hc hr hs hR).toRingHom.codRestrict _ fun x ↦
+      mem_powerBoundedSubring.2 <|
+        (isPowerBounded_iff_norm_le_one_intervalRing ..).2 (norm_toIntervalRing_le_one ..)
+  have hg {x : W R} (hx : IsTopologicallyNilpotent (toIntervalRing hpow hπ hc hr hs hR x)) :
+      g x ∈ (Ideal.span {(⟨algebraMap O B π, _⟩ : powerBoundedSubring B)}).radical :=
+    hJ.isTopologicallyNilpotent_iff_mem_radical.1 (isTopologicallyNilpotent_mk _ hx)
+  refine continuous_subtypeVal.comp <| hI.continuous_of_map_le_radical hJ
+    (Submodule.fg_span (by simp)) (f := g) ?_
+  rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
+  refine ⟨hg ?_, hg (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_)⟩
+  · rw [AlgHom.commutes]
+    exact hπB.isTopologicallyNilpotent
+  · rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
     exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hϖ hr)
       (Real.rpow_lt_one (apply_nonneg f _) hϖ hs)
-  refine ⟨n + m, trivial, fun x hx ↦ ?_⟩
-  obtain ⟨y, z, rfl⟩ := Ideal.mem_span_pair.1 (Ideal.span_pair_pow_add_le_span_pow_pair _ _ n m hx)
-  rw [mem_ball_zero_iff, map_add]
-  exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt (hn y) (hm z))
+
+/-- **Denominators.** Suppose that the image of `R` in `A` contains `{f < 1}`, and let `f(ϖ) < 1`.
+Every element of the ring of bounded vectors with `π` inverted becomes a bounded vector after
+multiplication by a power of `π`, and the image of an element of `W_π(R)` after further
+multiplication by the same power of `[ϖ]`. -/
+theorem exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
+    (hR' : ∀ a, f a < 1 → a ∈ (algebraMap R A).range) {ϖ : A} (h1 : f ϖ < 1) (l : L) :
+    ∃ (n : ℕ) (y : Wᵇ) (w : W R), algebraMap O L π ^ n * l = algebraMap Wᵇ L y ∧
+      boundedTeichmuller _ _ hπ ϖ ^ n * y = mapBounded _ _ hπ hR w := by
+  obtain ⟨m, y, hy⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) l
+  obtain ⟨n, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded _ _ hπ hR hR' h1 y
+  obtain ⟨ϖ, rfl⟩ := hR' ϖ h1
+  rw [← IsScalarTower.algebraMap_apply O Wᵇ L] at hy
+  refine ⟨m + n, algebraMap O Wᵇ π ^ n * y, algebraMap O _ π ^ n * teichmuller ϖ ^ m * w, ?_, ?_⟩
+  · simp only [map_mul, map_pow, ← hy, ← IsScalarTower.algebraMap_apply O Wᵇ L]
+    ring
+  · simp only [map_mul, map_pow, ← hw, mapBounded_teichmuller, AlgHom.commutes]
+    ring
 
 variable {A' : Subalgebra O A} (hA' : ∀ a : A', f (algebraMap A' A a) ≤ 1)
 
@@ -557,24 +626,6 @@ theorem toIntervalRing_map_inclusion {A₁ : Subalgebra O A} (hle : A₁ ≤ A')
   congr 1
   ext n
   simp
-
-/-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
-ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power
-of `π`, and an integral one after further multiplication by the same power of `[ϖ]`. -/
-theorem exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
-    (hA'' : ∀ a, f a < 1 → a ∈ A') {ϖ : A} (h1 : f ϖ < 1) (l : L) :
-    ∃ (n : ℕ) (y : Wᵇ) (w : W A'), algebraMap O L π ^ n * l = algebraMap Wᵇ L y ∧
-      boundedTeichmuller _ _ hπ ϖ ^ n * y = mapBounded _ _ hπ hA' w := by
-  obtain ⟨m, y, hy⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) l
-  obtain ⟨n, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded _ _ hπ hA' hA'' h1 y
-  rw [← IsScalarTower.algebraMap_apply O Wᵇ L] at hy
-  refine ⟨m + n, algebraMap O Wᵇ π ^ n * y,
-    algebraMap O _ π ^ n * teichmuller ⟨ϖ, hA'' ϖ h1⟩ ^ m * w, ?_, ?_⟩
-  · simp only [map_mul, map_pow, ← hy, ← IsScalarTower.algebraMap_apply O Wᵇ L]
-    ring
-  · simp only [map_mul, map_pow, ← hw, mapBounded_teichmuller, Subalgebra.algebraMap_mk,
-      Algebra.algebraMap_self_apply, AlgHom.commutes]
-    ring
 
 end Integral
 

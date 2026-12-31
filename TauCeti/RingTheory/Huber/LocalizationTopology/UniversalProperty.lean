@@ -288,7 +288,8 @@ some topologically nilpotent `a : A` becomes a unit of `Aₛ`. If `A` is a Tate 
 pseudouniformizer; for a general Huber ring `A`, it can be a topologically nilpotent divisor of a
 power of `s`. -/
 theorem isInducing_locTopology_of_preimage_subset {B : Type*} [Ring B] [TopologicalSpace B]
-    [NonarchimedeanRing B] [IsTopologicalRing A] (P : PairOfDefinition A)
+    [NonarchimedeanAddGroup B] [SeparatelyContinuousMul B] [IsTopologicalRing A]
+    (P : PairOfDefinition A)
     (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S) {a : A} (ha : IsTopologicallyNilpotent a)
     (ha' : IsUnit (algebraMap A S a)) (f : S →+* B)

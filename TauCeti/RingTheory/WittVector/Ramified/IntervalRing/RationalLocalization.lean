@@ -475,40 +475,31 @@ private theorem exists_eq_divBy_and_norm_le_one
   have hr' := hr.trans_le h₁
   have hs' := hr'.trans_le h₁₂
   have hϖ0 := apply_nonneg f ϖ
+  have hϖ1 (k : ℕ) : f ϖ ^ k ≤ 1 := pow_le_one₀ hϖ0 h.map_lt_one.le
+  -- the restriction maps preserve `π` and Teichmüller representatives
+  have hu' := congrArg res hu
+  have hv' := congrArg res hv
+  simp only [IsScalarTower.algebraMap_apply O Wᵇ B, map_mul, map_pow, AlgHom.commutes,
+    ← IsScalarTower.algebraMap_apply O Wᵇ B'] at hu' hv'
   rcases mem_subintervalNumerators_iff.1 ht with rfl | rfl
   · refine ⟨u, (divBy_teichmuller_pow_subintervalDenominator S hu).symm,
-      (norm_intervalRingRestrict_le_one_iff h₁ h₁₂ h₂ (m := a) (l := 0) (n := 0) (α := ϖ ^ b)
-        (by simpa using hu)).2 ?_⟩
-    have hle {σ : ℝ} (hσ : 0 < σ) (hσ' : r' ≤ σ) : f (ϖ ^ b) ^ σ ≤ c ^ a :=
-      calc f (ϖ ^ b) ^ σ ≤ (f ϖ ^ b) ^ σ :=
-            Real.rpow_le_rpow (apply_nonneg f _) (map_pow_le_pow' hf1 ϖ b) hσ.le
-        _ = f ϖ ^ (σ * b) := by rw [← Real.rpow_natCast_mul hϖ0, mul_comm]
-        _ ≤ f ϖ ^ (r' * b) := Real.rpow_le_rpow_of_exponent_ge' hϖ0 h.map_lt_one.le
-            (by positivity) (by gcongr)
-        _ = c ^ a := h.lower_eq
-    simpa using ⟨hle hr' le_rfl, hle hs' h₁₂⟩
+      le_of_mul_le_mul_left ?_ (pow_pos hc.1 a)⟩
+    rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr' hs', hu', mul_one, ← h.lower_eq,
+      mul_comm r', Real.rpow_natCast_mul hϖ0, ← map_pow, ← map_pow]
+    exact norm_teichmuller_intervalRing_le_rpow hpow hπ hc hr' hs' h₁₂ (hϖ1 b)
+      (map_pow_le_pow' hf1 ϖ b)
   · obtain ⟨β, hβ⟩ := (h.isUnit.pow b').exists_right_inv
-    refine ⟨v, (divBy_algebraMap_pow_subintervalDenominator S hv).symm,
-      (norm_intervalRingRestrict_le_one_iff h₁ h₁₂ h₂ (m := 0) (l := a') (n := 0) (α := β) ?_).2 ?_⟩
-    · have h0 : V[0, β] = τ[β] := by simp
-      have hβ' : τ[ϖ] ^ b' * τ[β] = 1 := by simp only [← map_pow, ← map_mul, hβ, map_one]
-      rw [h0]
-      linear_combination τ[β] * hv - v * hβ'
-    · have hle {σ : ℝ} (hσ : 0 < σ) (hσ' : σ ≤ s') : c ^ a' * f β ^ σ ≤ 1 :=
-        calc c ^ a' * f β ^ σ = f ϖ ^ (s' * b') * f β ^ σ := by rw [h.upper_eq]
-          _ ≤ f ϖ ^ (σ * b') * f β ^ σ := by
-              have := Real.rpow_nonneg (apply_nonneg f β) σ
-              gcongr ?_ * _
-              exact Real.rpow_le_rpow_of_exponent_ge' hϖ0 h.map_lt_one.le (by positivity)
-                (by gcongr)
-          _ = f 1 ^ σ := by
-              rw [← hβ, pow_mul_apply_eq_pow_mul f h.map_mul,
-                Real.mul_rpow (pow_nonneg hϖ0 b') (apply_nonneg f β),
-                ← Real.rpow_natCast_mul hϖ0, mul_comm σ]
-          _ ≤ 1 := Real.rpow_le_one (apply_nonneg f 1) hf1 hσ.le
-      simp only [add_zero, pow_zero, div_one]
-      rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le a')]
-      exact max_le (hle hr' h₁₂) (hle hs' le_rfl)
+    -- `[β]` is inverse to `[ϖ] ^ b'`, so `v` restricts to `π ^ a' [β]`
+    have hv1 : res v = algebraMap O B' π ^ a' *
+        algebraMap Wᵇ B' (boundedTeichmuller _ _ hπ β) := by
+      rw [← hv', mul_right_comm, ← map_pow, ← map_pow, ← map_mul, ← map_mul, hβ, map_one, map_one,
+        one_mul]
+    refine ⟨v, (divBy_algebraMap_pow_subintervalDenominator S hv).symm, ?_⟩
+    rw [hv1, norm_algebraMap_self_pow_mul_intervalRing, ← h.upper_eq, mul_comm s',
+      Real.rpow_natCast_mul hϖ0]
+    refine rpow_mul_norm_teichmuller_intervalRing_le_one hpow hπ hc hr' hs' h₁₂
+      ⟨pow_nonneg hϖ0 b', hϖ1 b'⟩ ?_
+    rwa [← pow_mul_apply_eq_pow_mul f h.map_mul, hβ]
 
 /-- **The localization topology is induced from the subinterval**: along the extension
 `B_[r,s][1/s₀] → B_[r',s']` of the restriction map. -/

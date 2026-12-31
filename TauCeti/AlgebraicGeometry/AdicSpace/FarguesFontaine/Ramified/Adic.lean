@@ -26,9 +26,10 @@ structure presheaf `𝒪_𝒴` of the period domain
 𝒴 = {v ∈ Spa(W_π(R), W_π(R)) : v(π) ≠ 0, v([ϖ]) ≠ 0}
 ```
 
-is a sheaf. Hence `𝒴` and the Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` are adic spaces. There is no
-further hypothesis on `R` or `ϖ`; in particular `R` need not be a valuation ring, and the curve is
-the relative one: for an affinoid perfectoid space `S = Spa(A, A⁺)` over `𝔽_q`, with `R = A⁺` and
+is a sheaf. Hence `𝒴` and the Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` are adic spaces, and `X` is the
+quotient of `𝒴` by Frobenius in the category `(Adic)` of adic spaces. There is no further
+hypothesis on `R` or `ϖ`; in particular `R` need not be a valuation ring, and the curve is the
+relative one: for an affinoid perfectoid space `S = Spa(A, A⁺)` over `𝔽_q`, with `R = A⁺` and
 `ϖ` a pseudouniformiser, `X` is the curve `X_S` over `E`.
 
 The proof is local on windows. For rationals `0 < r ≤ s` the window
@@ -44,6 +45,11 @@ affinoid subspaces.
 
 * `TauCeti.FarguesFontaine.ramifiedSpaYAdicSpace`, `TauCeti.FarguesFontaine.ramifiedSpaXAdicSpace`:
   `𝒴` and `X = 𝒴 / φ^ℤ` as objects of `(Adic)`.
+* `TauCeti.FarguesFontaine.ramifiedSpaYAdicFrobeniusIso` and
+  `TauCeti.FarguesFontaine.ramifiedQuotientAdicHom`: Frobenius as an automorphism of the adic space
+  `𝒴`, and the projection `𝒴 ⟶ X` as a morphism of adic spaces.
+* `TauCeti.FarguesFontaine.isColimitRamifiedQuotientAdicCofork`: `X` is the coequalizer of the
+  identity and Frobenius on `𝒴` in `(Adic)`.
 
 ## Main results
 
@@ -52,8 +58,8 @@ affinoid subspaces.
 * `TauCeti.FarguesFontaine.isSheafyRing_ratLoc_windowNumerators`: its coordinate ring is a sheafy
   Huber ring.
 * `TauCeti.FarguesFontaine.isSheafy_ramifiedSpaYPreAdicSpace`: `𝒪_𝒴` is a sheaf.
-* `TauCeti.FarguesFontaine.isAdic_ramifiedSpaYPreAdicSpace`: `𝒴` is an adic space.
-* `TauCeti.FarguesFontaine.isAdic_ramifiedSpaXPreAdicSpace`: `X = 𝒴 / φ^ℤ` is an adic space.
+* `TauCeti.FarguesFontaine.isAdic_ramifiedSpaYPreAdicSpace`: `𝒴` is an adic space. Hence so is
+  `X = 𝒴 / φ^ℤ`, by `TauCeti.FarguesFontaine.isAdic_ramifiedSpaXPreAdicSpace`.
 
 ## References
 
@@ -108,12 +114,6 @@ variable [IsTopologicalRing (RamifiedWittVector π R)]
   (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
 
 /-! ### `𝒴` as an adic space -/
-
-/-- **`𝒴` is a pre-adic space in Wedhorn's sense**, locally isomorphic to adic spectra, as an open
-subspace of `Spa(W_π(R), W_π(R))`. No hypothesis on `R` is needed. -/
-theorem isPreAdic_ramifiedSpaYPreAdicSpace :
-    PreAdicSpace.isPreAdic (ramifiedSpaYPreAdicSpace P hI) :=
-  PreAdicSpace.isPreAdic_restrict _ (isPreAdic_presentationLimitPreAdicSpace P _ _ le_top)
 
 variable (hπ : algebraMap O R π = 0)
   (hR : Function.Bijective fun a : R ↦ a ^ Nat.card (ResidueField O))
@@ -179,9 +179,8 @@ theorem isAdic_ramifiedSpaYPreAdicSpace :
   PreAdicSpace.isAdic_iff.mpr ⟨isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR,
     (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid⟩
 
--- The object is exposed, as `ramifiedSpaYPreAdicSpace` is. As `(Adic)` is a full subcategory, the
--- morphisms of pre-adic spaces `ramifiedSpaYFrobeniusIso` and `ramifiedQuotientPreAdicHom` are then
--- morphisms of adic spaces.
+-- The object is exposed, as `ramifiedSpaYPreAdicSpace` is: its underlying pre-adic space must be
+-- `𝒴` by definition for the morphisms out of it to typecheck.
 /-- **`𝒴` as an adic space**, an object of `(Adic)`. -/
 @[expose]
 def ramifiedSpaYAdicSpace : AdicSpace.{v} :=
@@ -195,17 +194,9 @@ theorem ramifiedSpaYAdicSpace_obj :
 
 /-! ### The curve as an adic space -/
 
-/-- **The Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` is an adic space.** The proof `h` that `𝒪_𝒴` is a
-sheaf, on which the pre-adic space `X` depends, is `isSheafy_ramifiedSpaYPreAdicSpace`. -/
-theorem isAdic_ramifiedSpaXPreAdicSpace
-    (h : PreAdicSpace.isSheafy (ramifiedSpaYPreAdicSpace P hI)) :
-    PreAdicSpace.isAdic (ramifiedSpaXPreAdicSpace P hI hπ hR h) :=
-  PreAdicSpace.isAdic_cyclicQuotient _ _ _
-    (isPreAdic_ramifiedSpaYPreAdicSpace P hI).isLocallyAffinoid
-
 -- The object is exposed for the same reason as `ramifiedSpaYAdicSpace`.
 /-- **The Fargues–Fontaine curve `X = 𝒴 / φ^ℤ` as an adic space**, an object of `(Adic)`.
-Its projection from `𝒴` is `ramifiedQuotientPreAdicHom`. -/
+Its projection from `𝒴` is `ramifiedQuotientAdicHom`. -/
 @[expose]
 def ramifiedSpaXAdicSpace : AdicSpace.{v} :=
   ⟨ramifiedSpaXPreAdicSpace P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR),
@@ -217,5 +208,65 @@ theorem ramifiedSpaXAdicSpace_obj :
     (ramifiedSpaXAdicSpace P hI hπ hR).obj =
       ramifiedSpaXPreAdicSpace P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR) :=
   (rfl)
+
+/-! ### The quotient in `(Adic)` -/
+
+/-- **Frobenius as an automorphism of the adic space `𝒴`**: the automorphism
+`ramifiedSpaYFrobeniusIso` of pre-adic spaces, read in the full subcategory `(Adic)`. -/
+def ramifiedSpaYAdicFrobeniusIso :
+    ramifiedSpaYAdicSpace P hI hπ hR ≅ ramifiedSpaYAdicSpace P hI hπ hR :=
+  ObjectProperty.isoMk _ (ramifiedSpaYFrobeniusIso P hI hπ hR)
+
+/-- The morphism of pre-adic spaces underlying Frobenius of the adic space `𝒴` is Frobenius of the
+pre-adic space `𝒴`. -/
+@[simp]
+theorem ramifiedSpaYAdicFrobeniusIso_hom_hom :
+    (ramifiedSpaYAdicFrobeniusIso P hI hπ hR).hom.hom = (ramifiedSpaYFrobeniusIso P hI hπ hR).hom :=
+  (rfl)
+
+/-- The morphism of pre-adic spaces underlying the inverse of Frobenius of the adic space `𝒴` is the
+inverse of Frobenius of the pre-adic space `𝒴`. -/
+@[simp]
+theorem ramifiedSpaYAdicFrobeniusIso_inv_hom :
+    (ramifiedSpaYAdicFrobeniusIso P hI hπ hR).inv.hom = (ramifiedSpaYFrobeniusIso P hI hπ hR).inv :=
+  (rfl)
+
+/-- **The projection `𝒴 ⟶ X` as a morphism of adic spaces**: the morphism
+`ramifiedQuotientPreAdicHom` of pre-adic spaces, read in the full subcategory `(Adic)`. -/
+def ramifiedQuotientAdicHom :
+    ramifiedSpaYAdicSpace P hI hπ hR ⟶ ramifiedSpaXAdicSpace P hI hπ hR :=
+  ObjectProperty.homMk
+    (ramifiedQuotientPreAdicHom P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR))
+
+/-- The morphism of pre-adic spaces underlying the projection of adic spaces is
+`ramifiedQuotientPreAdicHom`. -/
+@[simp]
+theorem ramifiedQuotientAdicHom_hom :
+    (ramifiedQuotientAdicHom P hI hπ hR).hom =
+      ramifiedQuotientPreAdicHom P hI hπ hR (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR) :=
+  (rfl)
+
+/-- **The projection `𝒴 ⟶ X` is Frobenius-invariant** as a morphism of adic spaces. -/
+@[reassoc (attr := simp)]
+theorem ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom :
+    (ramifiedSpaYAdicFrobeniusIso P hI hπ hR).hom ≫ ramifiedQuotientAdicHom P hI hπ hR =
+      ramifiedQuotientAdicHom P hI hπ hR :=
+  ObjectProperty.hom_ext _ (PreAdicSpace.comp_toCyclicQuotient
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR)
+    (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR)
+    (nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR))
+
+/-- **`X = 𝒴 / φ^ℤ` is the quotient of `𝒴` by Frobenius in `(Adic)`**: the adic space `X` is the
+coequalizer of the identity and Frobenius on the adic space `𝒴`. The inclusion of `(Adic)` into
+`𝒱^pre` is fully faithful, so it reflects the universal property
+`isColimitRamifiedQuotientPreAdicCofork` of `X` in `𝒱^pre`. -/
+def isColimitRamifiedQuotientAdicCofork :
+    IsColimit (Cofork.ofπ (f := 𝟙 _) (g := (ramifiedSpaYAdicFrobeniusIso P hI hπ hR).hom)
+      (ramifiedQuotientAdicHom P hI hπ hR)
+      ((Category.id_comp _).trans
+        (ramifiedSpaYAdicFrobeniusIso_hom_comp_ramifiedQuotientAdicHom P hI hπ hR).symm)) :=
+  isColimitOfIsColimitCoforkMap (ObjectProperty.ι _) _
+    (isColimitRamifiedQuotientPreAdicCofork P hI hπ hR
+      (isSheafy_ramifiedSpaYPreAdicSpace P hI hπ hR))
 
 end TauCeti.FarguesFontaine

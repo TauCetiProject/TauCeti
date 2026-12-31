@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
-import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Data.Int.Interval
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -34,11 +33,11 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.eq_teichmullerMonomial_of_mul_eq`: an element `z` with
+  `πᵐ [e] z = πⁱ [e a]`, for a unit `e` of `A`, is the monomial `πⁱ⁻ᵐ [a]`.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`;
   `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_natCast_sub_le_one_iff` says when a monomial
   `πⁱ⁻ᵐ [a]` lies in the unit ball.
-* `TauCeti.RamifiedWittVector.exists_norm_algebraMap_self_pow_mul_sub_sum_lt`: finite sums of
-  elements `V ^ k [x_k]`, divided by powers of `π`, are dense, for every `A`.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_le_norm_sum`: the norm of a finite sum of
   monomials with different exponents of `π` is at least the norm of each term;
   `TauCeti.RamifiedWittVector.norm_sum_teichmullerMonomial`: it is the largest of these norms;
@@ -161,6 +160,19 @@ theorem algebraMap_self_pow_mul_teichmullerMonomial (n : ℕ) (i : ℤ) (a : A) 
 theorem intervalRingUniformizer_zpow_mul_teichmullerMonomial (n i : ℤ) (a : A) :
     ((u ^ n : Bˣ) : B) * t i a = t (n + i) a := by
   rw [← teichmullerMonomial_one_right, teichmullerMonomial_mul_teichmullerMonomial, one_mul]
+
+/-- **A fraction of monomials is a monomial**: if `e` is a unit of `A` and `πᵐ [e] z = πⁱ [e a]`,
+then `z = πⁱ⁻ᵐ [a]`. -/
+theorem eq_teichmullerMonomial_of_mul_eq {e a : A} (he : IsUnit e) {i m : ℕ} {z : B}
+    (hz : algebraMap O B π ^ m * algebraMap Wᵇ B (τ e) * z =
+      algebraMap O B π ^ i * algebraMap Wᵇ B (τ (e * a))) : z = t (i - m) a := by
+  refine (((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.pow m).mul
+    (isUnit_teichmuller_intervalRing hpow hπ hc hr hs he)).mul_left_cancel (hz.trans ?_)
+  rw [← teichmullerMonomial_zero_left, ← teichmullerMonomial_zero_left,
+    algebraMap_self_pow_mul_teichmullerMonomial, algebraMap_self_pow_mul_teichmullerMonomial,
+    teichmullerMonomial_mul_teichmullerMonomial]
+  congr 1
+  ring
 
 /-- For `n : ℕ`, the monomial `πⁿ [a]` is the bounded vector `V ^ n [a ^ (qⁿ)]`. -/
 theorem teichmullerMonomial_natCast (n : ℕ) (a : A) :
@@ -298,32 +310,6 @@ theorem norm_teichmullerMonomial_le_norm_tsum {d : ℤ → A} (h : Summable fun 
 theorem norm_tsum_teichmullerMonomial {d : ℤ → A} (h : Summable fun i ↦ t i (d i)) :
     ‖∑' i, t i (d i)‖ = ⨆ i, ‖t i (d i)‖ :=
   (IsUltrametricDist.norm_tsum_le _).antisymm (ciSup_le (norm_teichmullerMonomial_le_norm_tsum h))
-
-/-- **Truncated expansions are dense** in `B_[r,s]`: every element is arbitrarily close to a finite
-sum of elements `V ^ k [x_k]`, divided by a power of `π`. Here `A` need not be perfect. -/
-theorem exists_norm_algebraMap_self_pow_mul_sub_sum_lt (b : B) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (N n : ℕ) (x : ℕ → A), ‖algebraMap O B π ^ N * b -
-      algebraMap Wᵇ B (∑ k ∈ Finset.range n, (V ^ k) (τ (x k)))‖ < c ^ N * ε := by
-  obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
-  obtain ⟨x, N, hxy⟩ := exists_algebraMap_self_pow_mul_coe_eq y
-  rw [dist_eq_norm] at hy
-  have hcN := pow_pos hc.1 N
-  -- Truncate the expansion of `x`, with an error that is small after division by `π ^ N`.
-  obtain ⟨n, hn⟩ := exists_mul_pow_lt
-    (max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A))) hc.2 (mul_pos hcN hε)
-  obtain ⟨z, hxz, hz⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ x n
-  refine ⟨N, n, (x : W A).coeff, ?_⟩
-  rw [← sub_add_sub_cancel _ (algebraMap O B π ^ N * (y : B)), ← mul_sub, hxy, ← map_sub,
-    sub_eq_of_eq_add' hxz.symm]
-  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
-  · rw [norm_algebraMap_self_pow_mul_intervalRing]
-    gcongr
-  rw [norm_algebraMap_intervalRing]
-  calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
-      ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
-        rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
-        exact max_le_max (hz hc.1.le hc.2.le hr) (hz hc.1.le hc.2.le hs)
-    _ < c ^ N * ε := by rwa [mul_comm]
 
 /-- **Finite sums of monomials are dense** in `B_[r,s]` if the `q`-th power map of `A` is
 surjective, for instance if `A` is perfect. The coefficients are chosen to be zero outside the set

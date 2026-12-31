@@ -141,8 +141,8 @@ end Nonarchimedean
 
 /-- **A continuous homomorphism with bounded preimage of the power-bounded elements is inducing**,
 if its source has a pseudouniformiser and its target is a Huber ring. -/
-theorem isInducing_of_isBounded_preimage_powerBoundedSubring {A D : Type*} [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [CommRing D] [TopologicalSpace D]
+theorem isInducing_of_isBounded_preimage_powerBoundedSubring {A D : Type*} [Ring A]
+    [TopologicalSpace A] [IsTopologicalAddGroup A] [CommRing D] [TopologicalSpace D]
     [IsTopologicalRing D] [IsHuberRing D] {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {ψ : A →+* D}
     (hψ : Continuous ψ) (hb : IsBounded (ψ ⁻¹' powerBoundedSubring D)) : IsInducing ψ :=
   isInducing_of_isBounded_preimage hϖ hψ ((isOpen_powerBoundedSubring D).mem_nhds (zero_mem _)) hb

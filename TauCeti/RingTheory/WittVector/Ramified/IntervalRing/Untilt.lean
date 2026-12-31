@@ -177,9 +177,9 @@ private theorem IsDistinguishedAt.mem_span_pow_of_gaussNorm_le
   have hle := (gaussTerm_le_iff hc.1 hρ (pow_nonneg hc.1.le _) _ i).1 ((hw.gaussTerm_le i).trans hn)
   have hroot : c ^ ρ⁻¹ = f (ξ.coeff 0 : A) := by
     rw [← h.map_coeff_zero_rpow, Real.rpow_rpow_inv h0.le hρ.ne']
-  rw [coeff_map, IsScalarTower.coe_toAlgHom', Subalgebra.algebraMap_apply, div_eq_mul_inv,
-    ← pow_sub₀ _ hc.1.ne' (by omega : i ≤ n + 1), ← Real.rpow_pow_comm hc.1.le, hroot,
-    ← pow_mul] at hle
+  simp only [coeff_map, IsScalarTower.coe_toAlgHom', Subalgebra.algebraMap_apply] at hle
+  rw [div_eq_mul_inv, ← pow_sub₀ _ hc.1.ne' (by omega : i ≤ n + 1), ← Real.rpow_pow_comm hc.1.le,
+    hroot, ← pow_mul] at hle
   refine hle.trans (pow_le_pow_of_le_one h0.le h1.le ?_)
   rw [Nat.sub_add_comm hi.le, add_mul, one_mul]
   exact Nat.add_le_add_left (Nat.pow_pos Nat.card_pos) _
@@ -199,7 +199,7 @@ private theorem exists_eq_of_norm_le
   -- after multiplication by powers of `π` and `[ξ₀]`, `z` becomes an integral Witt vector `w` whose
   -- size puts it into a power of `(π, [ξ₀])`
   obtain ⟨n, y, w, hy, hw⟩ := exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
-    hpow hπ hc hr hs hA' hA'' (h.map_coeff_zero_lt_one hc.2 hρ0.le) z
+    hpow hπ hc hr hs hA' (fun a ha ↦ ⟨⟨a, hA'' a ha⟩, rfl⟩) (h.map_coeff_zero_lt_one hc.2 hρ0.le) z
   have hbdd (x : Wᵇ) {σ : ℝ} (hσ : 0 < σ) : HasGaussNorm f c σ (x : W A) :=
     hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property hc.1.le hc.2.le hσ.le
   have hyρ : gaussNorm f c ρ (y : W A) ≤ c ^ (n + k + 1) := by
@@ -249,7 +249,8 @@ private theorem mem_span_of_toIntervalLocalization_eq_mul
   let := (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ).toRingHom.toAlgebra
   have hmap := AlgHom.algebraMap_toAlgebra_apply (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ)
   have : IsLocalization.Away (teichmuller (ξ.coeff 0) : W A') Wᵇ :=
-    isLocalizationAway_boundedSubalgebra _ _ hπ hA' hA'' h.isUnit_coeff_zero
+    isLocalizationAway_boundedSubalgebra _ _ hπ hA' (FaithfulSMul.algebraMap_injective A' A)
+      (fun a ha ↦ ⟨⟨a, hA'' a ha⟩, rfl⟩) h.isUnit_coeff_zero
       (h.map_coeff_zero_lt_one hc.2 hρ.le)
   rw [toIntervalLocalization_apply, toIntervalLocalization_apply] at hx
   -- `ξ` divides `[ξ₀] ^ n π ^ m x` in `W(A')`
