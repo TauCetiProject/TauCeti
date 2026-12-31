@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Invariants.Scalar
 import TauCeti.RingTheory.Semisimple.Burnside
 

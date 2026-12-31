@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.AsModule
 
 /-!
 # Density for irreducible representations of arbitrary dimension
