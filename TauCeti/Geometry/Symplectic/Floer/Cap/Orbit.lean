@@ -288,6 +288,25 @@ theorem congrOrbit_refl (h : ∀ t, x.val t = x.val t) (q : OrbitCapClass ω c x
   toSphericalCapClass.injective (by
     rw [toSphericalCapClass_congrOrbit, SphericalCapClass.congrLoop_refl])
 
+/-- Identifying the cap classes of orbits which are the same curve twice is identifying them
+once. -/
+@[simp]
+theorem congrOrbit_trans {X'' : ℝ → (x : M) → TangentSpace I x}
+    {x'' : contractiblePeriodicSolutions X'' 1} (h : ∀ t, x'.val t = x.val t)
+    (h' : ∀ t, x''.val t = x'.val t) (q : OrbitCapClass ω c x) :
+    congrOrbit h' (congrOrbit h q) = congrOrbit (fun t ↦ (h' t).trans (h t)) q :=
+  toSphericalCapClass.injective (by
+    rw [toSphericalCapClass_congrOrbit, toSphericalCapClass_congrOrbit,
+      toSphericalCapClass_congrOrbit, SphericalCapClass.congrLoop_trans])
+
+/-- The inverse of the identification of the cap classes of two orbits which are the same curve is
+the identification in the other direction. -/
+@[simp]
+theorem congrOrbit_symm (h : ∀ t, x'.val t = x.val t) :
+    (congrOrbit (ω := ω) (c := c) h).symm = congrOrbit fun t ↦ (h t).symm :=
+  Equiv.ext fun q ↦ (congrOrbit h).injective (by
+    rw [Equiv.apply_symm_apply, congrOrbit_trans, congrOrbit_refl])
+
 /-- Identifying the cap classes of orbits which are the same curve preserves the classes by which
 they differ. -/
 @[simp]

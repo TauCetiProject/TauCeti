@@ -595,18 +595,27 @@ theorem exchange_bijective : Bijective (exchange (ω := ω) (c := c) hx) := by
     transportAlong_bijective _
   refine ⟨fun κ κ' h ↦ funext fun q ↦ ?_, fun κ' ↦ ?_⟩
   · cases q
-    · exact (congrOrbit _).injective (congrFun h .one)
-    · exact (congrOrbit _).injective (congrFun h .zero)
-    · exact hrot.1 (congrFun h .inf)
+    · have h := congrFun h .one
+      rw [exchange_one, exchange_one] at h
+      exact (congrOrbit _).injective h
+    · have h := congrFun h .zero
+      rw [exchange_zero, exchange_zero] at h
+      exact (congrOrbit _).injective h
+    · have h := congrFun h .inf
+      rw [exchange_inf, exchange_inf] at h
+      exact hrot.1 h
   · obtain ⟨κ, hκ⟩ := hrot.2 (κ' .inf)
     refine ⟨fun
       | .zero => (congrOrbit fun t ↦ by rw [hx, exchangeEndData_one]).symm (κ' .one)
       | .one => (congrOrbit fun t ↦ by rw [hx, exchangeEndData_zero]).symm (κ' .zero)
       | .inf => κ, funext fun q ↦ ?_⟩
     cases q
-    · exact Equiv.apply_symm_apply _ _
-    · exact Equiv.apply_symm_apply _ _
-    · exact hκ
+    · rw [exchange_zero]
+      exact Equiv.apply_symm_apply _ _
+    · rw [exchange_one]
+      exact Equiv.apply_symm_apply _ _
+    · rw [exchange_inf]
+      exact hκ
 
 section Recapping
 
