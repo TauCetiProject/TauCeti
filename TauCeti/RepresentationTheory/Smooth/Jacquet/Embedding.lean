@@ -67,14 +67,10 @@ theorem exists_surjective_intertwiningMap_charTwist {P : Type v} [Group P] [Topo
   have hπ : Function.Surjective π := T.mkQ_surjective.comp (Coinvariants.mk_surjective _)
   -- `N` acts trivially on the twist of this quotient by `δ⁻¹`, so the `P`-action descends to `M`.
   let θ := charTwist δ⁻¹ T.quotient
-  have : IsTrivial (θ.comp N.subtype) := ⟨fun n ↦ LinearMap.ext fun x ↦ by
-    obtain ⟨y, rfl⟩ := T.mkQ_surjective x
-    have h : T.quotient (n : P) (T.mkQ y) = T.mkQ y :=
-      (T.mkQ.isIntertwining _ _ (n : P) y).symm.trans
-        (congrArg T.mkQ (isTrivial_apply ((X.obj.ρ.toCoinvariants N).comp N.subtype) n y))
-    have hn : δ⁻¹ (n : P) = 1 := by rw [inv_apply, hδφ n n.property, inv_one]
-    refine (charTwist_apply_apply δ⁻¹ T.quotient (n : P) _).trans ?_
-    rw [hn, h, Units.val_one, one_smul, LinearMap.id_apply]⟩
+  have : IsTrivial (θ.comp N.subtype) := (isTrivial_comp_subtype_iff_le_ker _).mpr <|
+    (le_inf (fun n hn ↦ by rw [MonoidHom.mem_ker, inv_apply, hδφ n hn, inv_one])
+      (((isTrivial_comp_subtype_iff_le_ker _).mp inferInstance).trans T.ker_le_ker_quotient)).trans
+      (ker_inf_ker_le_ker_charTwist δ⁻¹ T.quotient)
   let τ := θ.ofSurjective (φ : P →* M) hφ.surjective
   have hτ : τ.comp (φ : P →* M) = θ := θ.ofSurjective_comp _ hφ.surjective
   have : IsSmooth T.quotient := .of_surjective π hπ
@@ -125,24 +121,18 @@ theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [Topolog
     (resIndHomEquiv_apply_hom_hom_apply_val_val _ x 1).trans
       (congrArg π (by rw [map_one, one_apply_eq_self]))
   refine ⟨σ, hσ, f, ?_, fun y ↦ (hπ y).imp fun x hx ↦ (hf x).trans hx⟩
-  -- By Schur's lemma `f` is injective or zero, and `f x` has the value `π x` at `1`.
-  suffices h : Function.Injective (IntertwiningMap.equivLinearMapAsModule _ _ f.hom.hom) by
-    refine (injective_iff_map_eq_zero f.hom.hom).mpr fun x hx ↦ ?_
-    have hx' : X.obj.ρ.asModuleEquiv.symm x ∈
-        LinearMap.ker (IntertwiningMap.equivLinearMapAsModule _ _ f.hom.hom) :=
-      (IntertwiningMap.mem_ker_equivLinearMapAsModule_iff _).mpr
-        (by rwa [LinearEquiv.apply_symm_apply])
-    rwa [LinearMap.ker_eq_bot.mpr h, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff] at hx'
-  refine (LinearMap.injective_or_eq_zero _).resolve_right fun h ↦ ?_
+  -- By Schur's lemma `f` is injective or zero: by definition, the `A[G]`-linear map attached to `f`
+  -- has the same underlying function (`IntertwiningMap.equivLinearMapAsModule_apply`).
+  refine (LinearMap.injective_or_eq_zero
+    (IntertwiningMap.equivLinearMapAsModule _ _ f.hom.hom)).resolve_right fun h ↦ ?_
+  -- It is not zero, because `f x` has the value `π x` at `1` and `σ ≠ 0`.
   have : Nontrivial σ.obj := (Submodule.nontrivial_iff A).mp
     (Subrepresentation.toSubmodule_injective (ρ := σ.obj.ρ)).nontrivial
   obtain ⟨y, hy⟩ := exists_ne (0 : σ.obj)
   obtain ⟨x, rfl⟩ := hπ y
-  have hf₀ : f = 0 := ObjectProperty.hom_ext _ <| Rep.hom_ext <| by
-    rw [(IntertwiningMap.equivLinearMapAsModule _ _).map_eq_zero_iff.mp h, ObjectProperty.zero_hom,
-      Rep.zero_hom]
-  exact hy <| (hf x).symm.trans <|
-    (congrArg (fun k : X ⟶ (indFunctor A P).obj Y ↦ (k.hom.hom x).val.val 1) hf₀).trans
-      (zero_hom_hom_apply_val_val (Y := Y) x 1)
+  refine hy ((hf x).symm.trans ((indEvalOne_hom_apply Y _).symm.trans ?_))
+  rw [(IntertwiningMap.equivLinearMapAsModule _ _).map_eq_zero_iff.mp h, IntertwiningMap.coe_zero,
+    Pi.zero_apply]
+  exact map_zero (indEvalOne P Y).hom
 
 end TauCeti.SmoothRep

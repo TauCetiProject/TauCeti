@@ -22,10 +22,12 @@ V` is a quotient of the image of `H` in `G / N`. It follows that taking the topo
 neither creates nor destroys the pro-`p` property. This closure form is useful when a subgroup is
 first generated algebraically and then promoted to a profinite subgroup.
 
-In a compact pro-`p` group the powers `g ^ (p ^ n)` converge to the identity, and a topological
-group with this property is pro-`p`. The convergence can be tested after a homomorphism that induces
-the topology of its source. So the pro-`p` property passes to each subgroup of a pro-`p` group and
-to the preimages of pro-`p` subgroups under such homomorphisms.
+In a compact, totally disconnected pro-`p` group the powers `g ^ (p ^ n)` converge to the identity,
+and a topological group with this property is pro-`p`. The convergence can be tested after a
+homomorphism that induces the topology of its source. So, for a profinite group `G`, the pro-`p`
+property passes from a subgroup of `G` to its subgroups and to its preimages under such
+homomorphisms to `G`. Total disconnectedness is needed: the circle group is pro-`p` for every `p`,
+because it has no proper open subgroups, but its finite subgroups need not be.
 
 Closedness of `H` is not needed for these results. It is needed only when the subgroup itself must
 inherit the profinite typeclass stack.
@@ -34,15 +36,15 @@ inherit the profinite typeclass stack.
 
 * `Subgroup.isProP_iff_isPGroup_map_mk'`: a subgroup is pro-`p` exactly when all its images
   in the ambient finite continuous quotients are `p`-groups.
-* `IsProP.subgroup`, `IsProP.mono`: the pro-`p` property passes to subgroups.
+* `IsProP.subgroup`, `IsProP.mono`: in a profinite group, the pro-`p` property passes to subgroups.
 * `IsProP.of_isInducing`: a topological group with the topology induced by a homomorphism to a
   profinite group is pro-`p` if the image lies in a pro-`p` subgroup.
 * `IsProP.comap_of_isInducing`: the preimage of a pro-`p` subgroup under such a homomorphism is
   pro-`p`.
-* `IsProP.topologicalAbelianization`: the topological abelianization of a subgroup of a pro-`p`
-  group is pro-`p`.
-* `IsProP.topologicalClosure`, `Subgroup.isProP_topologicalClosure_iff`: the topological closure
-  of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
+* `IsProP.topologicalAbelianization`: the topological abelianization of a subgroup of a profinite
+  pro-`p` group is pro-`p`.
+* `IsProP.topologicalClosure`, `Subgroup.isProP_topologicalClosure_iff`: in a profinite group, the
+  topological closure of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
 * `IsProP.tendsto_pow_pow_of_mem`: if `g` belongs to a compact, totally disconnected
   pro-`p` subgroup, the powers `g ^ (p ^ n)` converge to the identity.
 * `IsProP.exists_relIndex_eq_pow`: the index of an open subgroup in a compact pro-`p` subgroup is a
@@ -135,7 +137,7 @@ theorem comap_of_isInducing {P : Subgroup G} (hP : IsProP p P) {H : Type*} [Grou
     rintro _ ⟨x, rfl⟩
     exact x.property
 
-/-- The topological abelianization of a subgroup of a pro-`p` group is pro-`p`. -/
+/-- The topological abelianization of a subgroup of a profinite pro-`p` group is pro-`p`. -/
 theorem topologicalAbelianization (hG : IsProP p G) (N : Subgroup G) :
     IsProP p (TopologicalAbelianization N) :=
   (hG.subgroup N).quotient _

@@ -28,8 +28,10 @@ Let `G` be an affine group of finite type over a field.
 * If `P` is a parabolic subgroup of `G`, then every parabolic subgroup of `P` is a parabolic
   subgroup of `G` (`TauCeti.HopfIdeal.IsParabolic.comapOfSurjective`).
 
-For a parabolic subgroup `P` with unipotent radical `U`, the two statements together show that the
-inverse image in `P` of a parabolic subgroup of `P/U` is a parabolic subgroup of `G`.
+The two statements together show the following for a parabolic subgroup `P` of `G` and a quotient
+homomorphism `P → Q` with smooth kernel: the inverse image in `P` of a parabolic subgroup of `Q` is
+a parabolic subgroup of `G` (`TauCeti.HopfIdeal.IsParabolic.comapOfSurjective_map`). This applies to
+`Q = P/U` for the unipotent radical `U` of `P`.
 
 Over an algebraically closed field a smooth subgroup is parabolic exactly when it contains a Borel
 subgroup. The image in `Q` of a Borel subgroup `B` of `G` is smooth, connected and solvable, so a
@@ -122,5 +124,22 @@ theorem IsParabolic.comapOfSurjective (f : G.obj ⟶ Q.obj) (hf : Function.Surje
     CommHopfAlgCat.baseChangeHopfIdeal_bot, comapOfSurjective_bot] at hI'
   exact hI'.comapOfSurjective _ _
     ((isParabolic_iff_isParabolicOverAlgClosed_baseChange k Q.obj J).mp hJ)
+
+/-- **Inverse images in a parabolic subgroup are parabolic.** Let `P` be a parabolic subgroup of
+`G`, and let `p` be the coordinate map of a quotient homomorphism `P → Q` with smooth kernel, for
+instance a Levi quotient. The inverse image in `P` of a parabolic subgroup of `Q` is a parabolic
+subgroup of `G`. -/
+theorem IsParabolic.comapOfSurjective_map {I : HopfIdeal k G} (hI : I.IsParabolic k G.obj)
+    {p : Q.obj ⟶ CommHopfAlgCat.quotient G.obj I} (hp : Function.Injective p.hom)
+    (hN : smoothCommHopfAlgProperty k
+      (CommHopfAlgCat.quotient _ (CommHopfAlgCat.kernelHopfIdeal p)))
+    {J : HopfIdeal k Q} (hJ : J.IsParabolic k Q.obj) :
+    ((J.map p.hom).comapOfSurjective (CommHopfAlgCat.mkQuotient G.obj I).hom
+      (CommHopfAlgCat.mkQuotient_surjective _ _)).IsParabolic k G.obj := by
+  have hI' : (kerOfSurjective (CommHopfAlgCat.mkQuotient G.obj I).hom
+      (CommHopfAlgCat.mkQuotient_surjective _ _)).IsParabolic k G.obj := by
+    simpa only [CommHopfAlgCat.hom_mkQuotient, kerOfSurjective_mkBialgHom] using hI
+  exact IsParabolic.comapOfSurjective (Q := FiniteTypeCommHopfAlgCat.quotient G I) _ _ hI'
+    (IsParabolic.map (G := FiniteTypeCommHopfAlgCat.quotient G I) hJ p hp hN)
 
 end TauCeti.HopfIdeal

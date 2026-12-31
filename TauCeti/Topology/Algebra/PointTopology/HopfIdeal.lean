@@ -34,8 +34,8 @@ zero sets of the continuous evaluations at the elements of `I`.
   `TauCeti.PointTopology.quotientPointsMap_mem_quotientPointsSubgroup_iff` computes inverse images
   of closed subgroups, `TauCeti.PointTopology.ker_quotientPointsMap` computes its kernel, and
   `TauCeti.PointTopology.isQuotientMap_quotientPointsMap` says that it is a quotient map if it is
-  surjective, for groups of finite type and a `σ`-compact locally compact Hausdorff topological
-  ring `A`.
+  surjective, for a `σ`-compact locally compact Hausdorff topological ring `A` and groups whose base
+  changes to `A` are of finite type.
 * `TauCeti.PointTopology.isClosed_quotientPointsSubgroup` gives closedness over a T1 space.
 -/
 
@@ -232,13 +232,15 @@ instance instLocallyCompactSpaceQuotientPointsSubgroup {H : _root_.CommHopfAlgCa
 
 variable {A}
 
+open scoped TensorProduct in
 omit [T1Space A] in
-/-- **Surjective homomorphisms on points are quotient maps**, for points of affine groups `P` and
-`M` of finite type in a `σ`-compact locally compact Hausdorff topological ring, for instance a
-second countable one, by the open mapping theorem for `σ`-compact groups. -/
+/-- **Surjective homomorphisms on points are quotient maps**, for points in a `σ`-compact locally
+compact Hausdorff topological ring `A`, for instance a second countable one, of affine groups `P`
+and `M` whose base changes to `A` are of finite type, in particular if `P` and `M` are. This is the
+open mapping theorem for `σ`-compact groups. -/
 theorem isQuotientMap_quotientPointsMap [IsTopologicalRing A] [T2Space A] [LocallyCompactSpace A]
     [SigmaCompactSpace A] {H K : _root_.CommHopfAlgCat.{u} R} {I : HopfIdeal R H}
-    [Algebra.FiniteType R (CommHopfAlgCat.quotient H I)] [Algebra.FiniteType R K]
+    [Algebra.FiniteType A (A ⊗[R] CommHopfAlgCat.quotient H I)] [Algebra.FiniteType A (A ⊗[R] K)]
     (p : K ⟶ CommHopfAlgCat.quotient H I) (hp : Function.Surjective (quotientPointsMap A p)) :
     Topology.IsQuotientMap (quotientPointsMap A p) := by
   have h : ⇑(quotientPointsMap A p) = BialgHom.mapDomain (A := A) p.hom ∘

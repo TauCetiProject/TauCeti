@@ -45,16 +45,7 @@ of `G`. -/
 theorem isParabolic_comapOfSurjective_map (hp : I.IsLeviQuotient p) (hI : I.IsParabolic F G.obj)
     {J : HopfIdeal F M} (hJ : J.IsParabolic F M.obj) :
     ((J.map p.hom).comapOfSurjective (CommHopfAlgCat.mkQuotient G.obj I).hom
-      (CommHopfAlgCat.mkQuotient_surjective _ _)).IsParabolic F G.obj := by
-  have hN := FiniteTypeCommHopfAlgCat.isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal
-    (FiniteTypeCommHopfAlgCat.quotient G I)
-  rw [← hp.kernelHopfIdeal_eq] at hN
-  have hJ' := IsParabolic.map (G := FiniteTypeCommHopfAlgCat.quotient G I) hJ p hp.injective
-    ((smoothCommHopfAlgProperty_iff _).mpr
-      ((smoothUnipotentCommHopfAlgProperty_iff _ _).mp hN.smoothUnipotent).1)
-  have hI' : (kerOfSurjective (CommHopfAlgCat.mkQuotient G.obj I).hom
-      (CommHopfAlgCat.mkQuotient_surjective _ _)).IsParabolic F G.obj := by
-    simpa only [CommHopfAlgCat.hom_mkQuotient, kerOfSurjective_mkBialgHom] using hI
-  exact IsParabolic.comapOfSurjective (Q := FiniteTypeCommHopfAlgCat.quotient G I) _ _ hI' hJ'
+      (CommHopfAlgCat.mkQuotient_surjective _ _)).IsParabolic F G.obj :=
+  hI.comapOfSurjective_map hp.injective hp.smooth_kernel hJ
 
 end TauCeti.HopfIdeal.IsLeviQuotient

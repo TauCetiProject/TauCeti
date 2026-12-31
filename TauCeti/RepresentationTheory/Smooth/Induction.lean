@@ -136,11 +136,6 @@ theorem indFunctor_map_hom_hom_apply_val_val {X Y : SmoothRep.{max v w} A H} (f 
     (((indFunctor A H).map f).hom.hom x).val.val g = f.hom.hom (x.val.val g) := by
   simp
 
-/-- The zero map to a smooth induction takes every vector to the zero function. -/
-theorem zero_hom_hom_apply_val_val {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A H}
-    (x : X.obj) (g : G) : ((0 : X ⟶ (indFunctor A H).obj Y).hom.hom x).val.val g = 0 := by
-  simp
-
 /-- The group acts on smooth induction by right translation. -/
 theorem indFunctor_obj_ρ_apply_val_val (X : SmoothRep.{max v w} A H) (g : G)
     (f : ((indFunctor A H).obj X).obj) (x : G) :

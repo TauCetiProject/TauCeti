@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
@@ -67,11 +69,9 @@ homomorphism is a connected normal smooth solvable subgroup of the target. Coord
 reverse: injectivity of `f : D ⟶ H` expresses dominance of `Spec H ⟶ Spec D`. -/
 theorem comap_of_injective (hI : IsSolvableRadicalCandidate H I)
     (f : D.obj ⟶ H.obj) (hf : Function.Injective f.hom) :
-    IsSolvableRadicalCandidate D (I.comap f.hom) := by
-  have h := (IsBorelCandidate.mk ((smoothCommHopfAlgProperty_iff _).mpr hI.smooth)
-    hI.geometricallyConnected hI.geometricallySolvable).comap f
-  exact .mk (hI.isNormal.comap_of_injective f.hom hf) h.geometricallyConnected
-    ((smoothCommHopfAlgProperty_iff _).mp h.smooth) h.geometricallySolvable
+    IsSolvableRadicalCandidate D (I.comap f.hom) :=
+  (hI.isBorelCandidate.comap f).isSolvableRadicalCandidate_of_isNormal
+    (hI.isNormal.comap_of_injective f.hom hf)
 
 end HopfIdeal.IsSolvableRadicalCandidate
 

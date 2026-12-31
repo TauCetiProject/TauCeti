@@ -170,16 +170,10 @@ radical of `G`. -/
 @[simp]
 theorem unipotentRadical_bot : (⊥ : HopfIdeal k G).unipotentRadical =
     FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G := by
-  ext x
-  rw [mem_unipotentRadical,
-    ← FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal
-      (FiniteTypeCommHopfAlgCat.quotientBotIso G), mem_comapOfSurjective,
-    FiniteTypeCommHopfAlgCat.quotientBotIso_hom, CommHopfAlgCat.mkQuotient_apply]
-  -- The isomorphism `G ⧸ ⊥ ≅ G` is the lift of the identity, so it sends the class of `x` to `x`.
-  have h : (CommHopfAlgCat.liftQuotient ⊥ (𝟙 G.obj) bot_le).hom
-      (Ideal.Quotient.mkₐ k (⊥ : HopfIdeal k G).toIdeal x) = x :=
-    CommHopfAlgCat.liftQuotient_mk ⊥ (𝟙 G.obj) bot_le x
-  exact iff_of_eq (congrArg (· ∈ _) h)
+  have h := FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal
+    (FiniteTypeCommHopfAlgCat.quotientBotIso G).symm
+  simp only [CategoryTheory.Iso.symm_hom, FiniteTypeCommHopfAlgCat.quotientBotIso_inv] at h
+  exact (unipotentRadical_def _).trans h
 
 /-- **Unipotent radicals of images.** Let `f` be the coordinate map of a homomorphism `G → Q`, and
 let `I` cut out a closed subgroup `B` of `G`. The homomorphism maps `R_u(B)` into the unipotent

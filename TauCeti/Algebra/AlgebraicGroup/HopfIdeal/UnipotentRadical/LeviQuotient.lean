@@ -33,6 +33,7 @@ Parabolic subgroups of `M` and their inverse images in `P` are the subject of
 
 * `TauCeti.HopfIdeal.IsLeviQuotient.unipotentRadicalDefiningIdeal_eq_augmentation`: the group `M`
   has trivial unipotent radical.
+* `TauCeti.HopfIdeal.IsLeviQuotient.smooth_kernel`: the kernel of `P → M` is smooth.
 * `TauCeti.HopfIdeal.IsLeviQuotient.ker_quotientPointsMap`: the kernel of `P(F) → M(F)` is
   `R_u(P)(F)`.
 * `TauCeti.HopfIdeal.IsLeviQuotient.quotientPointsMap_surjective`: the map `P(F) → M(F)` is
@@ -79,6 +80,20 @@ theorem unipotentRadicalDefiningIdeal_eq_augmentation (hp : I.IsLeviQuotient p) 
     (G := FiniteTypeCommHopfAlgCat.quotient G I) p (p.faithfullyFlat_of_injective hp.injective)
     hp.kernelHopfIdeal_eq
 
+/-- The kernel of a Levi quotient is smooth and unipotent, because it is the unipotent radical. -/
+theorem smoothUnipotent_kernel (hp : I.IsLeviQuotient p) :
+    smoothUnipotentCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.quotient
+      (FiniteTypeCommHopfAlgCat.quotient G I) (CommHopfAlgCat.kernelHopfIdeal p)) := by
+  rw [hp.kernelHopfIdeal_eq]
+  exact FiniteTypeCommHopfAlgCat.smoothUnipotent_unipotentRadical _
+
+/-- The kernel of a Levi quotient is smooth. -/
+theorem smooth_kernel (hp : I.IsLeviQuotient p) :
+    smoothCommHopfAlgProperty F (CommHopfAlgCat.quotient (CommHopfAlgCat.quotient G.obj I)
+      (CommHopfAlgCat.kernelHopfIdeal p)) :=
+  (smoothCommHopfAlgProperty_iff _).mpr
+    ((smoothUnipotentCommHopfAlgProperty_iff _ _).mp hp.smoothUnipotent_kernel).1
+
 /-- The kernel of the map `P(F) → M(F)` given by a Levi quotient consists of the rational points of
 the unipotent radical of `P`. -/
 theorem ker_quotientPointsMap [TopologicalSpace F] (hp : I.IsLeviQuotient p) :
@@ -90,14 +105,12 @@ theorem ker_quotientPointsMap [TopologicalSpace F] (hp : I.IsLeviQuotient p) :
 Levi quotient, then `P(F) → M(F)` is surjective. -/
 theorem quotientPointsMap_surjective [CharZero F] [TopologicalSpace F] (hp : I.IsLeviQuotient p) :
     Function.Surjective (quotientPointsMap F p) := by
-  have hN := (FiniteTypeCommHopfAlgCat.isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal
-    (FiniteTypeCommHopfAlgCat.quotient G I)).smoothUnipotent
-  rw [← hp.kernelHopfIdeal_eq] at hN
   have : Algebra.FiniteType F (CommHopfAlgCat.quotient G.obj I) :=
     (FiniteTypeCommHopfAlgCat.quotient G I).property
   intro y
   obtain ⟨x, rfl⟩ := p.mapDomain_surjective_of_unipotent_kernel hp.injective
-    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp hN).2 y
+    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
+      hp.smoothUnipotent_kernel).2 y
   exact ⟨PointTopology.quotientPointsSubgroupContinuousMulEquiv F G.obj I x,
     PointTopology.quotientPointsMap_quotientPointsSubgroupContinuousMulEquiv p x⟩
 
