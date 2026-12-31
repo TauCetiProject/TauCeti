@@ -23,8 +23,7 @@ For `x ≥ 0` and `T > 0`, `TauCeti.integral_div_add_eq_sub_mul_log_add_mul_log`
 For `T ≥ 1` the last term lies between zero and `x log x + 1`. Its integral therefore tends to
 zero for any finite measure on `[0, ∞)` for which `x log x` is integrable. For two such measures
 with equal masses and equal means, comparing the means of `(x + t)⁻¹` for all `t > 0` suffices
-to compare the means of `x log x`. A finite moment of some order `p > 1` suffices for
-integrability by `MeasureTheory.MemLp.integrable_mul_log`.
+to compare the means of `x log x`.
 
 ## Main results
 

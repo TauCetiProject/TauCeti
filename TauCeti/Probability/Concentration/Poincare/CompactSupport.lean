@@ -128,8 +128,7 @@ theorem integrable_sq_mul_log_sq_and_entropy_sq_le_of_forall_hasCompactSupport {
     (fun n ↦ ((hg n).1.continuous_fderiv hm0).memLp_of_hasCompactSupport
       ((hg n).2.fderiv ℝ)) hgrad
   have hlog (n : ℕ) : Integrable (fun x ↦ g n x ^ 2 * Real.log (g n x ^ 2)) μ :=
-    ((hg n).1.continuous.memLp_of_hasCompactSupport (hg n).2).integrable_sq_mul_log_sq (p := 4)
-      (by norm_num)
+    ((hg n).1.continuous.memLp_of_hasCompactSupport (hg n).2).integrable_sq_mul_log_sq
   simpa only [Real.norm_eq_abs, sq_abs] using
     μ.integrable_norm_sq_mul_log_norm_sq_and_entropy_le_of_tendsto_eLpNorm
       (.of_forall fun n ↦ (hg n).1.continuous.memLp_of_hasCompactSupport (hg n).2)

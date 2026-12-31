@@ -83,6 +83,6 @@ theorem LogSobolevInequality.poincareInequality [FiniteDimensional ℝ E]
   exact h.apply g hg (.of_bound (hg.continuous_fderiv (by simp)).norm.aestronglyMeasurable K
     (.of_forall fun x ↦ by rw [norm_norm]; exact hK x))
     (hg₄.mono_exponent (by norm_num : (2 : ENNReal) ≤ 4)).integrable_sq
-    (hg₄.integrable_sq_mul_log_sq (by norm_num))
+    hg₄.integrable_sq_mul_log_sq
 
 end MeasureTheory.Measure

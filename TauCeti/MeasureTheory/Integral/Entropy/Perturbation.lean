@@ -79,7 +79,7 @@ theorem tendsto_entropy_sq_affine_div_sq (μ : Measure Ω) [IsProbabilityMeasure
   have hg : MemLp (fun x ↦ 1 + t * f x) 4 μ := (memLp_const 1).add (hf.const_mul t)
   -- The affine terms subtracted in `klFun` cancel between the integral and the mean.
   rw [TauCeti.integral_klFun_comp (h := fun x ↦ (1 + t * f x) ^ 2)
-    (hg.aestronglyMeasurable.pow 2) (hg.integrable_sq_mul_log_sq (by norm_num)), probReal_univ]
+    (hg.aestronglyMeasurable.pow 2) hg.integrable_sq_mul_log_sq, probReal_univ]
   rw [entropy_def, TauCeti.integral_add_mul_sq hf₂, one_pow, mul_one, klFun_apply]
   ring
 

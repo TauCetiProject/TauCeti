@@ -181,33 +181,17 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_l
   linarith only [hbound,
     mul_le_mul_of_nonneg_left (le_abs_self (Real.log (f x))) (abs_nonneg (f x))]
 
-/-- On a finite measure space, the entropy integrand `f * log f` of a real function in `Lᵖ` with
-`p > 1` is integrable. -/
-theorem _root_.MeasureTheory.MemLp.integrable_mul_log {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → ℝ} {p : ℝ≥0∞} (hp : 1 < p) (hf : MemLp f p μ) :
-    Integrable (fun x ↦ f x * Real.log (f x)) μ := by
-  -- Replace `p` by the finite exponent `min p 2`.
-  have hq : 1 < min p 2 := lt_min hp ENNReal.one_lt_two
-  have hqt : min p 2 ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top (min_le_right p 2)
-  have hr : 1 < (min p 2).toReal := by simpa using ENNReal.toReal_strict_mono hqt hq
-  have hfq := (hf.mono_exponent (min_le_left p 2)).integrable_norm_rpow
-    (zero_lt_one.trans hq).ne' hqt
-  refine ((integrable_const (1 : ℝ)).add (hfq.div_const ((min p 2).toReal - 1))).mono'
-    (Real.continuous_mul_log.comp_aestronglyMeasurable hf.aestronglyMeasurable) ?_
-  exact .of_forall fun x ↦ by
-    simpa only [Real.norm_eq_abs, Pi.add_apply] using
-      Real.abs_mul_log_le_one_add_rpow_div (f x) hr
-
-/-- On a finite measure space, the entropy integrand of the square of a real function in `Lᵖ` with
-`p > 2` is integrable. -/
+/-- A fourth moment suffices for integrability of the entropy integrand of a square on a
+finite measure space. -/
 theorem _root_.MeasureTheory.MemLp.integrable_sq_mul_log_sq {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → ℝ} {p : ℝ≥0∞} (hp : 2 < p) (hf : MemLp f p μ) :
+    {μ : Measure Ω} [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : MemLp f 4 μ) :
     Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ := by
-  have hsq : MemLp (fun x ↦ f x ^ 2) (p / 2) μ := by
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
-      hf.norm_rpow_div (q := 2) (.inr two_ne_zero) ENNReal.ofNat_ne_top
-  exact hsq.integrable_mul_log
-    ((ENNReal.lt_div_iff_mul_lt (by simp) (by simp)).2 (by simpa using hp))
+  refine ((integrable_const (1 : ℝ)).add (hf.integrable_norm_pow' (p := 4))).mono'
+    (Real.continuous_mul_log.comp_aestronglyMeasurable (hf.aestronglyMeasurable.pow 2))
+    (.of_forall fun x ↦ ?_)
+  rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_eq_abs, (by decide : Even 4).pow_abs,
+    show (4 : ℕ) = 2 * 2 by norm_num, pow_mul]
+  exact Real.abs_mul_log_le_one_add_sq _
 
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/
