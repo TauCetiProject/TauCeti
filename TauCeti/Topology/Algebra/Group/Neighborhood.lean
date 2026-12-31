@@ -21,9 +21,10 @@ of the subgroup, for use both in exponential charts and in subgroup atlases.
 * `TauCeti.isInducing_iff_nhds_one` characterises inducing group homomorphisms by the neighbourhood
   filters at the identity, assuming only continuous left translations on both groups.
 * `TauCeti.isInducing_iff_nhds_zero` is the additive counterpart.
-* `TauCeti.continuous_of_tendsto_nhds_one` proves continuity of a monoid homomorphism tending to
-  `1` at `1`, assuming only continuous left translations on both domain and codomain;
-  `TauCeti.continuous_of_tendsto_nhds_zero` is the additive counterpart.
+* `TauCeti.continuous_of_tendsto_nhds_one` proves continuity of a homomorphism from a group to a
+  monoid tending to `1` at `1`, assuming only continuous left translations on both domain and
+  codomain; `TauCeti.continuous_of_tendsto_nhds_zero` is the additive counterpart, with an additive
+  group as domain.
 * `TauCeti.preimage_mul_mem_nhds_one` and `TauCeti.frontier_preimage_mul` move a neighbourhood
   of `p` to one of the identity, and a frontier, along left multiplication by `p`;
   `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_preimage_add` are the additive
