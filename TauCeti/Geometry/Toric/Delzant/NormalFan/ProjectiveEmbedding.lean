@@ -77,7 +77,8 @@ instance isClosedImmersion_polytopeProjectiveMap :
   refine Fan.isClosedImmersion_divisorProjectiveMap R _
     (fun τ ↦ (hΔ.exists_mem_divisorWeights_polytopeDivisor_forall_ray_le_eq_neg hi τ).imp
       fun _ h ↦ h.2) fun m hm ↦ ?_
-  have hx : hi.realCharacter m = (hi.realCharacter m).toContinuousLinearMap := rfl
+  have hx : hi.realCharacter m = (hi.realCharacter m).toContinuousLinearMap :=
+    (LinearMap.coe_toContinuousLinearMap _).symm
   have hxP := (hΔ.mem_divisorWeights_polytopeDivisor_iff_mem_facetPolyhedron hi hx).1 hm
   exact ⟨⟨_, hΔ.normalCone_mem_normalFan_cones hi hxP⟩,
     fun _ ↦ hΔ.toCone_le_normalCone_iff_apply_eq_neg_polytopeDivisor hi hx hxP,

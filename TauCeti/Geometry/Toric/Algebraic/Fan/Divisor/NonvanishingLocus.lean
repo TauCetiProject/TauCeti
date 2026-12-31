@@ -189,7 +189,8 @@ theorem nonvanishingLocus_divisorSheafCharacterSection_eq_opensRange
   obtain ⟨m, hm⟩ := hD τ
   -- On the chart of `τ`, the locus is the chart of the face of `τ` exposed by `u - m`.
   have hy : y ∈ Φ.affineChartι R τ ⁻¹ᵁ
-      (Φ.divisorSheaf R a).nonvanishingLocus (Φ.divisorSheafCharacterSection R hu) := hx
+      (Φ.divisorSheaf R a).nonvanishingLocus (Φ.divisorSheafCharacterSection R hu) :=
+    (Scheme.Hom.mem_preimage _).mpr hx
   rw [preimage_affineChartι_nonvanishingLocus_divisorSheafCharacterSection R hu hm] at hy
   set p : dualSemigroup Φ.lattice τ.val := ⟨u - m, _⟩
   have hface := PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup Φ.lattice p.val).1 p.property)
@@ -199,7 +200,7 @@ theorem nonvanishingLocus_divisorSheafCharacterSection_eq_opensRange
   -- The rays of that face satisfy the Cartier equation for `u`, so the face lies in `σ`.
   have hδσ : δ ≤ σ := (Φ.le_iff_forall_ray_le).2 fun ρ hρ ↦ (hσ ρ).2 <| by
     have h : Φ.lattice.realCharacter p.val (i ρ.primitiveGenerator) = 0 :=
-      (hρ ρ.primitiveGenerator_mem).2
+      LinearMap.mem_ker.1 (hρ ρ.primitiveGenerator_mem).2
     rw [IsIntegralLattice.realCharacter_apply, Int.cast_eq_zero] at h
     exact (sub_eq_zero.1 h).trans (hm ρ (hρ.trans hface.le))
   refine ⟨faceAffineChartMap R Φ.lattice (Φ.isFaceOf_of_le σ.property δ.property hδσ) z, ?_⟩

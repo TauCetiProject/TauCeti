@@ -20,10 +20,11 @@ with `φ_D^* O(1) ≅ O(D)` carrying `x_u` to `χ^u`
 
 If `u ∈ W_Φ(D)` satisfies the Cartier equations `u v_ρ = -a ρ` on the rays of a cone `σ`, then `φ_D`
 maps the chart `U_σ = Spec R[P_σ]` to the standard open set `D₊(x_u)`, by `x_w / x_u ↦ χ^{w - u}`.
-If the rays of `σ` are all the rays on which `u` satisfies the Cartier equation, then `U_σ` is the
-whole locus where `χ^u` generates `O(D)`, that is, the whole preimage of `D₊(x_u)`. So `φ_D` is a
-closed immersion when every `u ∈ W_Φ(D)` has such a cone `σ` and the differences `w - u`,
-`w ∈ W_Φ(D)`, generate the semigroup `P_σ`
+Suppose that every cone has a local Cartier character. If the rays of `σ` are all the rays on which
+`u` satisfies the Cartier equation, then `U_σ` is the whole locus where `χ^u` generates `O(D)`, that
+is, the whole preimage of `D₊(x_u)`. So, still assuming local Cartier characters on every cone,
+`φ_D` is a closed immersion when every `u ∈ W_Φ(D)` has such a cone `σ` and the differences
+`w - u`, `w ∈ W_Φ(D)`, generate the semigroup `P_σ`
 (`TauCeti.Toric.Fan.isClosedImmersion_divisorProjectiveMap`).
 
 ## Main declarations
@@ -131,6 +132,12 @@ variable (Φ) in
 private def coefficientHom : R →+* Γ(Φ.finiteFanScheme R, ⊤) :=
   ((Scheme.ΓSpecIso (.of R)).inv ≫ (Φ.finiteFanSchemeToSpec R).appTop).hom
 
+omit [Nonempty Φ.cones] in
+variable (Φ) in
+private theorem coefficientHom_def :
+    Φ.coefficientHom R = ((Scheme.ΓSpecIso (.of R)).inv ≫ (Φ.finiteFanSchemeToSpec R).appTop).hom :=
+  rfl
+
 /-- On the chart of `σ` on whose rays `u` satisfies the Cartier equations, a polynomial in the
 ratios `χ^w / χ^u` is its value at the monomials `χ^{w - u}`. -/
 private theorem appLE_coordinateRingHom {σ : Φ.cones} (u : Φ.divisorWeights a)
@@ -163,8 +170,8 @@ private theorem appLE_coordinateRingHom {σ : Φ.cones} (u : Φ.divisorWeights a
     rw [InvertibleSheaf.coordinateRingHom_C, Iso.inv_hom_id_apply, MvPolynomial.aeval_C]
     refine (congrArg _ ?_).trans (Iso.inv_hom_id_apply _ _)
     refine Eq.trans ?_ hr
-    exact ConcreteCategory.congr_hom ((Φ.affineChartι R σ).map_appLE h (homOfLE le_top).op)
-      (Φ.coefficientHom R r)
+    rw [coefficientHom_def, CommRingCat.hom_comp, RingHom.comp_apply]
+    exact ConcreteCategory.congr_hom ((Φ.affineChartι R σ).map_appLE h (homOfLE le_top).op) _
 
 /-- The coordinate homomorphism at `u ∈ W_Φ(D)` is surjective when the differences `w - u`,
 `w ∈ W_Φ(D)`, generate the dual semigroup of the cone of the rays on which `u` satisfies the Cartier
@@ -280,10 +287,10 @@ theorem affineChartι_comp_divisorProjectiveMap_appLE_awayXRatio {σ : Φ.cones}
     (appLE_sectionRatio_divisorSheafCharacterSection R u w hu h')
 
 /-- **Toric closed immersions to projective space.** The morphism to projective space given by the
-character sections of `O(D)` is a closed immersion if every `u ∈ W_Φ(D)` satisfies the following two
-conditions: the rays on which `u` satisfies the Cartier equation `u v_ρ = -a ρ` are the rays of a
-cone `σ`, and the differences `w - u`, `w ∈ W_Φ(D)`, generate the dual semigroup of `σ`. No
-completeness of the fan is assumed. -/
+character sections of `O(D)` is a closed immersion if every cone has a local Cartier character and
+every `u ∈ W_Φ(D)` satisfies the following two conditions: the rays on which `u` satisfies the
+Cartier equation `u v_ρ = -a ρ` are the rays of a cone `σ`, and the differences `w - u`,
+`w ∈ W_Φ(D)`, generate the dual semigroup of `σ`. No completeness of the fan is assumed. -/
 theorem isClosedImmersion_divisorProjectiveMap
     (hD : ∀ τ : Φ.cones, ∃ m : N →+ ℤ,
       ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → m ρ.primitiveGenerator = -a ρ)
@@ -291,6 +298,7 @@ theorem isClosedImmersion_divisorProjectiveMap
       (∀ ρ : Φ.Ray, ρ.toCone ≤ σ ↔ u ρ.primitiveGenerator = -a ρ) ∧
         AddSubmonoid.closure ((· - u) '' Φ.divisorWeights a) = dualSemigroup Φ.lattice σ.val) :
     IsClosedImmersion (divisorProjectiveMap R hcover) := by
+  rw [divisorProjectiveMap_def, ← coefficientHom_def]
   refine InvertibleSheaf.isClosedImmersion_projectiveMap_of_surjective _ _ _ hcover
     (fun u ↦ ?_) fun u ↦ ?_
   · obtain ⟨σ, hσ, -⟩ := h u u.property
