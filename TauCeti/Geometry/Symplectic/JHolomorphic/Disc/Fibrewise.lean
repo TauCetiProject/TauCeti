@@ -35,7 +35,8 @@ balls (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`). The smallnes
 structures that is needed for this depends only on `F` and a bound for `‖A‖` and `‖A⁻¹‖`, as for
 Beltrami discs (`TauCeti.exists_pos_forall_beltramiDisc_apply_eq`). This uniform version is used in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Bundle` to show that the discs in the fibres of a
-complex vector bundle form one family, jointly `C¹` in the base point, the first jet and the point.
+complex vector bundle form one family, jointly smooth in the base point, the first jet and the
+point.
 
 If `J` is of class `C²` near `0`, with `J(0) = i` and `J(x)² = -1` near `0`, then for small `t > 0`
 and `‖ξ‖ ≤ 1` the disc is `C¹` on the disc of radius `t / 2`, has first jet `ξ` and solves the
@@ -54,8 +55,8 @@ parameter (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`).
 * `TauCeti.exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann`: for small rescaling factors
   `t > 0` and `‖ξ‖ ≤ 1` the disc is, on the disc of radius `t / 2`, a `C¹` solution of the
   Cauchy–Riemann equation with first jet `ξ`.
-* `TauCeti.exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc`: for `J` of class `C³` near
-  `0`, the discs are jointly `C¹` in the first jet and the point.
+* `TauCeti.exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc`: for `J` of class `C^(n+2)`
+  near `0`, `n ≠ 0`, the discs are jointly `C^n` in the first jet and the point.
 * `TauCeti.exists_pos_forall_norm_pseudoholomorphicDisc_sub_sub_le`: the difference of the discs
   with first jets `ξ` and `ξ'` is within `|z| ‖ξ - ξ'‖ / 8` of `z (ξ - ξ')`.
 * `TauCeti.exists_pos_forall_pseudoholomorphicDisc_eq_smul`: if the complex line `z ↦ z ξ` is
@@ -470,67 +471,48 @@ theorem exists_pos_forall_pseudoholomorphicDisc_cauchyRiemann {J : F → F →L[
 /-- **Smooth families of pseudoholomorphic discs.** Let the structures `J p`, for `p` in an open
 subset `U` of a finite-dimensional space, be small after rescaling by `t` and such that
 `(p, x) ↦ J p x` is of class `C^(n+2)`, `n ≠ 0`, at `(p, t x)` for `‖x‖ ≤ 4`. Then, for first
-jets `‖ξ‖ < 1` and points `|z| < t / 2`, the discs are jointly `C¹` in the parameter, the first jet
-and the point, and for a fixed point `C^n` in the parameter and the first jet. -/
+jets `‖ξ‖ < 1` and points `|z| < t / 2`, the discs are jointly `C^n` in the parameter, the first
+jet and the point. -/
 private theorem exists_pos_forall_contDiffOn_pseudoholomorphicDisc (F : Type u)
     [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F] :
     ∃ η > 0, ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
       {J : E → F → F →L[ℝ] F} {t : ℝ} {U : Set E} {n : ℕ}, 0 < t → IsOpen U → n ≠ 0 →
       (∀ p ∈ U, RescaledSmall (J p) η t) →
       (∀ p ∈ U, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry J) (p, t • x)) →
-      ContDiffOn ℝ 1 (fun x : (E × F) × ℂ ↦ pseudoholomorphicDisc (J x.1.1) t x.1.2 x.2)
-          ((U ×ˢ ball 0 1) ×ˢ ball 0 (t / 2)) ∧
-        ∀ z ∈ ball (0 : ℂ) (t / 2),
-          ContDiffOn ℝ n (fun q : E × F ↦ pseudoholomorphicDisc (J q.1) t q.2 z)
-            (U ×ˢ ball 0 1) := by
+      ContDiffOn ℝ n (fun x : (E × F) × ℂ ↦ pseudoholomorphicDisc (J x.1.1) t x.1.2 x.2)
+        ((U ×ˢ ball 0 1) ×ˢ ball 0 (t / 2)) := by
   have := FiniteDimensional.completeSpace ℂ F
   obtain ⟨η, hη, -, -, hdisc, -, -, -, hsmooth⟩ :=
     exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le (F := F)
   refine ⟨η, hη, fun {E} _ _ _ {J t U n} ht hU hn hJ hJs ↦ ?_⟩
-  -- Read the parameters in coordinates `e : E ≃ P` with `P` in the universe of `F`.
-  let e : E ≃L[ℝ] ULift.{u} (Fin (Module.finrank ℝ E) → ℝ) :=
-    (Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv.trans ContinuousLinearEquiv.ulift.symm
-  have hQs : ∀ p ∈ U, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2)
-      (uncurry fun p x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) (p, x) :=
-    fun p hp x hx ↦ (((analyticAt_cayleyCoord (𝕜 := ℝ)
-      ((hJ p hp).structure_apply x hx).2).contDiffAt.comp (p, t • x) (hJs p hp x hx)).comp
-        (p, x) (contDiff_fst.prodMk (contDiff_snd.const_smul t)).contDiffAt).neg
-  have hQb := fun p (hp : p ∈ U) ↦ And.intro (hJ p hp).map_zero
-    (And.intro (hJ p hp).norm_fderiv_le (hJ p hp).lipschitz_fderiv)
-  have hprops := fun p (hp : p ∈ U) ↦ (hdisc _ (hJ p hp).map_zero (hJ p hp).differentiableAt
-    (hJ p hp).norm_fderiv_le (hJ p hp).lipschitz_fderiv).1
-  refine ⟨contDiffOn_one_uncurry_rescaled_disc e hU ht hn hQs hQb
-    (fun Q' p' ξ' hξ' ↦ hsmooth Q' p' ξ' n hn hξ') fun p hp ξ hξ ↦ (hprops p hp ξ hξ.le).1,
-    fun z hz ↦ (contDiffOn_rescaled_disc e hU ht hQs hQb
-      (fun Q' p' ξ' hξ' ↦ hsmooth Q' p' ξ' n hn hξ') (fun p hp ξ hξ z hz ↦ ?_) hz).1⟩
-  obtain ⟨hC, h0, h1, hb, heq⟩ := hprops p hp ξ hξ.le
-  exact ((rescaled_disc ht hC h0 h1 hb heq fun x hx ↦ (hJ p hp).structure_apply x
-    (closedBall_subset_closedBall (by norm_num) hx)).2.2.2 z hz).2.1
+  exact (contDiffOn_rescaled_disc_of_forall_contDiffAt hU ht rfl
+    (fun p hp x hx ↦ ⟨hJs p hp x hx, (hJ p hp).structure_apply x hx⟩)
+    (fun p hp ↦ ⟨(hJ p hp).map_zero, (hJ p hp).norm_fderiv_le, (hJ p hp).lipschitz_fderiv⟩)
+    (fun Q' p' ξ' hξ' ↦ hsmooth Q' p' ξ' n hn hξ')
+    fun p hp ξ hξ ↦ (hdisc _ (hJ p hp).map_zero (hJ p hp).differentiableAt
+      (hJ p hp).norm_fderiv_le (hJ p hp).lipschitz_fderiv).1 ξ hξ.le).2
 
-/-- **Joint regularity of the discs of one structure.** If `J` is of class `C³` near `0`, with
-`J(0) = i` and `J(x)² = -1` near `0`, then for every sufficiently small rescaling factor `t > 0` the
-discs `u_ξ = pseudoholomorphicDisc J t ξ` are jointly `C¹` in the first jet and the point, for
-`‖ξ‖ < 1` and `|z| < t / 2`. -/
-theorem exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc {J : F → F →L[ℝ] F}
-    (hJ : ContDiffAt ℝ 3 J 0) (hJ0 : ∀ v, J 0 v = I • v)
+/-- **Joint regularity of the discs of one structure.** If `J` is of class `C^(n+2)` near `0`,
+`n ≠ 0`, with `J(0) = i` and `J(x)² = -1` near `0`, then for every sufficiently small rescaling
+factor `t > 0` the discs `u_ξ = pseudoholomorphicDisc J t ξ` are jointly `C^n` in the first jet and
+the point, for `‖ξ‖ < 1` and `|z| < t / 2`. -/
+theorem exists_pos_forall_contDiffOn_uncurry_pseudoholomorphicDisc {n : ℕ} (hn : n ≠ 0)
+    {J : F → F →L[ℝ] F} (hJ : ContDiffAt ℝ (n + 2) J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J x (J x v) = -v) :
-    ∃ t₀ > 0, ∀ t ∈ Ioc 0 t₀, ContDiffOn ℝ 1 (uncurry (pseudoholomorphicDisc J t))
+    ∃ t₀ > 0, ∀ t ∈ Ioc 0 t₀, ContDiffOn ℝ n (uncurry (pseudoholomorphicDisc J t))
       (ball 0 1 ×ˢ ball 0 (t / 2)) := by
   have := FiniteDimensional.completeSpace ℂ F
   obtain ⟨η, hη, h⟩ := exists_pos_forall_contDiffOn_pseudoholomorphicDisc F
   -- Regard `J` as a family over `ℝ` that does not depend on the parameter.
-  obtain ⟨r, hr, t₀, ht₀, hsmall⟩ := exists_pos_forall_rescaledSmall (n := 1)
+  obtain ⟨r, hr, t₀, ht₀, hsmall⟩ := exists_pos_forall_rescaledSmall
     (J := fun _ : ℝ ↦ J) (p₀ := 0)
-    (by
-      have h3 : ((1 : ℕ) : WithTop ℕ∞) + 2 = 3 := by norm_num
-      rw [h3]
-      exact ContDiffAt.comp ((0 : ℝ), (0 : F)) (g := J) hJ contDiffAt_snd)
+    (ContDiffAt.comp ((0 : ℝ), (0 : F)) (g := J) hJ contDiffAt_snd)
     (.of_forall fun _ ↦ hJ0) ((continuous_snd.tendsto ((0 : ℝ), (0 : F))).eventually hJJ) hη
   refine ⟨t₀, ht₀, fun t ht ↦ ?_⟩
-  have hC := (h (J := fun _ : ℝ ↦ J) (U := ball 0 r) (n := 1) ht.1 isOpen_ball one_ne_zero
+  have hC := h (J := fun _ : ℝ ↦ J) (U := ball 0 r) ht.1 isOpen_ball hn
     (fun p hp ↦ (hsmall t ht p (ball_subset_closedBall hp)).1)
-    fun p hp ↦ (hsmall t ht p (ball_subset_closedBall hp)).2).1
-  have hι : ContDiff ℝ 1 fun q : F × ℂ ↦ (((0 : ℝ), q.1), q.2) :=
+    fun p hp ↦ (hsmall t ht p (ball_subset_closedBall hp)).2
+  have hι : ContDiff ℝ n fun q : F × ℂ ↦ (((0 : ℝ), q.1), q.2) :=
     (contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd
   exact hC.comp hι.contDiffOn fun q hq ↦ ⟨⟨mem_ball_self hr, hq.1⟩, hq.2⟩
 

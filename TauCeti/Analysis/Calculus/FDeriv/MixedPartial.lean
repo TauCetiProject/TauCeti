@@ -36,6 +36,12 @@ differentiability of `u` is needed.
   continuous at `(x, t)`, then the spatial derivative `D_y u (x, ·)` has time derivative
   `D_y ∂ₜ u (x, t)` within `s` at `t`.
 
+The same argument applies to a function of two variables in arbitrary real normed spaces:
+
+* `TauCeti.hasFDerivAt_fderiv_flip_of_continuousAt`: if `D_x D_y u` is jointly continuous at
+  `(x, y)`, then `D_x u (x, ·)` has derivative `D_x D_y u (x, y)` at `y`, with the two arguments
+  exchanged.
+
 Iterating these one-step statements shows that all orders of a family of mixed derivatives agree.
 Index the candidate mixed derivatives by a family `Q r y t`, where `Q r y t n` stands for the
 `n`-multilinear map `∂ₜ^r D_y^n u (y, t)`, and the admissible orders `(r, n)` by a lower set
@@ -72,8 +78,8 @@ namespace TauCeti
 open Set Filter Metric
 open scoped Topology
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 /-- **Peano's theorem on mixed partial derivatives**, differentiating a time derivative in space.
 Let `u : E → ℝ → F`, let `s ⊆ ℝ` be convex, and let `t ∈ s` be a point at which derivatives within
@@ -171,6 +177,44 @@ theorem hasDerivWithinAt_spatialDeriv_of_continuousWithinAt {u : E → ℝ → F
     abel
   · rw [Real.norm_eq_abs]
     ring
+
+/-- **Mixed partial derivatives in two normed spaces.** Let `u : E → G → F` be a function of two
+variables in real normed spaces. Suppose that `v η` is the derivative of `u(·, η)` at `x` for `η`
+near `y`, and that near `(x, y)` the function `u(ξ, ·)` has derivative `g(ξ, η)` at `η`, whose
+derivative in `ξ` is `w(ξ, η)`, with `w` continuous at `(x, y)`. Then `v` is
+differentiable at `y`, and its derivative is `w(x, y)` with the two arguments exchanged. -/
+theorem hasFDerivAt_fderiv_flip_of_continuousAt {u : E → G → F} {v : G → E →L[ℝ] F}
+    {g : E → G → G →L[ℝ] F} {w : E → G → E →L[ℝ] G →L[ℝ] F} {x : E} {y : G}
+    (hv : ∀ᶠ η in 𝓝 y, HasFDerivAt (u · η) (v η) x)
+    (hg : ∀ᶠ p in 𝓝 (x, y), HasFDerivAt (u p.1) (g p.1 p.2) p.2)
+    (hw : ∀ᶠ p in 𝓝 (x, y), HasFDerivAt (g · p.2) (w p.1 p.2) p.1)
+    (hwc : ContinuousAt (fun p : E × G ↦ w p.1 p.2) (x, y)) :
+    HasFDerivAt v (w x y).flip y := by
+  rw [hasFDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
+  intro c hc
+  obtain ⟨δ, hδ, hbox⟩ := Metric.eventually_nhds_iff_ball.1
+    ((hg.and hw).and (hwc.eventually_mem (ball_mem_nhds (w x y) hc)))
+  simp only [← ball_prod_same, mem_prod, Prod.forall, and_imp] at hbox
+  filter_upwards [hv, ball_mem_nhds y hδ] with η hη hηδ
+  set W := w x y
+  have hψ : HasFDerivAt (fun ξ ↦ u ξ η - u ξ y - W.flip (η - y) ξ)
+      (v η - v y - W.flip (η - y)) x :=
+    (hη.sub hv.self_of_nhds).sub (W.flip (η - y)).hasFDerivAt
+  refine hψ.le_of_lip' (by positivity) ?_
+  filter_upwards [ball_mem_nhds x hδ] with ξ hξ
+  have hfst : ∀ ζ ∈ ball y δ, ‖(g ξ ζ - g x ζ) - W (ξ - x)‖ ≤ c * ‖ξ - x‖ := fun ζ hζ ↦
+    (convex_ball x δ).norm_image_sub_le_of_norm_hasFDerivWithin_le' (f := (g · ζ))
+      (fun z hz ↦ (hbox z ζ hz hζ).1.2.hasFDerivWithinAt)
+      (fun z hz ↦ (mem_ball_iff_norm.1 (hbox z ζ hz hζ).2).le) (mem_ball_self hδ) hξ
+  have hsnd := (convex_ball y δ).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+    (f := fun ζ ↦ u ξ ζ - u x ζ)
+    (fun ζ hζ ↦ ((hbox ξ ζ hξ hζ).1.1.sub
+      (hbox x ζ (mem_ball_self hδ) hζ).1.1).hasFDerivWithinAt) hfst (mem_ball_self hδ) hηδ
+  convert hsnd using 1
+  · congr 1
+    simp only [ContinuousLinearMap.flip_apply, map_sub, sub_apply]
+    abel
+  · ring
 
 section Iterated
 
