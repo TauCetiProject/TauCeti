@@ -10,6 +10,9 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Differentia
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.DirectSum
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 
@@ -184,6 +187,45 @@ theorem variation_eq_zero_iff {σ : Γ(Λ¹⊕W⁺)} :
   · refine ContMDiffSection.ext fun x ↦ ?_
     rw [ContMDiffSection.sndLinearMap_apply, map_zero]
     exact congrFun hφ x
+
+omit [FiniteDimensional ℝ EB] [T2Space B]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
+/-- Every smooth one-form and smooth positive spinor are the components of a smooth variation. -/
+theorem exists_variation_eq (θ : SmoothForm IB B ℝ 1) (φ : Γ(W⁺)) :
+    ∃ σ : Γ(Λ¹⊕W⁺), θ[σ] = θ ∧ (fun x ↦ (σ x).2) = φ := by
+  obtain ⟨σ, hσ⟩ := (ContMDiffSection.prodLinearEquiv ℝ IB _ _ ∞ _ _).surjective
+    (SmoothBundleForm.toContMDiffSection θ, φ)
+  rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
+  refine ⟨σ, ?_, funext fun x ↦ ?_⟩
+  · rw [hσ.1, SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
+  · rw [← hσ.2, ContMDiffSection.sndLinearMap_apply]
+
+/-! ### A metric on the target bundle -/
+
+omit [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
+  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] in
+/-- **A smooth metric on `(ℝ ⊕ Λ⁺_s) ⊕ W⁻`**: the pairing of `u` with `w` is
+`w₁ u₁ + ⟪w₂, u₂⟫ + Re⟪w₃, u₃⟫`. -/
+theorem exists_contMDiffRiemannianMetric_gaugeFixedTargetBundle :
+    ∃ g : ContMDiffRiemannianMetric IB ∞ ((ℝ × Λ⁺) × S⁻) (s.gaugeFixedTargetBundle o hQ b ρ hρ),
+      ∀ x (u w : s.gaugeFixedTargetBundle o hQ b ρ hρ x),
+        g.inner x u w = w.1.1 * u.1.1 + ⟪w.1.2, u.1.2⟫_ℝ + (⟪w.2, u.2⟫_ℂ).re := by
+  let : InnerProductSpace ℝ S⁻ := InnerProductSpace.complexToReal
+  refine ⟨((Bundle.Trivial.contMDiffRiemannianMetric IB ∞ B ℝ).prod
+    (ContMDiffRiemannianMetric.ofInnerProductSpace IB ∞ Λ⁺ (s.selfDualTwoFormBundle o hQ b))).prod
+      (ContMDiffRiemannianMetric.ofInnerProductSpace IB ∞ S⁻
+        (s.halfSpinorBundle o hQ b ρ hρ (-1))), fun x u w ↦ ?_⟩
+  rw [ContMDiffRiemannianMetric.prod_inner, ContMDiffRiemannianMetric.prod_inner,
+    Bundle.Trivial.contMDiffRiemannianMetric_inner_apply,
+    ContMDiffRiemannianMetric.ofInnerProductSpace_inner,
+    ContMDiffRiemannianMetric.ofInnerProductSpace_inner]
+  exact congrArg₂ (· + ·)
+    (congrArg₂ (· + ·) ((Real.inner_apply _ _).trans (mul_comm _ _)) (real_inner_comm _ _))
+    ((inner_real_eq_re_inner ℂ _ _).trans (inner_re_symm (𝕜 := ℂ) _ _))
 
 /-! ### The zeroth-order part -/
 

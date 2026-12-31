@@ -57,16 +57,9 @@ theorem IsLocallyPlanar.exists_finite_triangulation [CompactSpace X] (hX : IsLoc
     ∃ (ι : Type u) (_ : Finite ι) (K : AbstractSimplicialComplex ι),
       (∀ s ∈ K, s.card ≤ 3) ∧ Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) := by
   obtain ⟨ι, hι, n, _, D, hmono, hn, -⟩ := hX.exists_regularCellDecomposition
-  refine ⟨ι, hι, AbstractSimplicialComplex.orderComplex ι, fun s hs ↦ ?_,
+  exact ⟨ι, hι, AbstractSimplicialComplex.orderComplex ι,
+    fun s hs ↦ AbstractSimplicialComplex.card_le_of_mem_orderComplex hmono hn hs,
     ⟨D.realizationHomeomorph⟩⟩
-  -- The simplices are chains of cells, on which the dimension is injective.
-  have hinj : InjOn n s := fun i hi j hj hij ↦ by
-    by_contra hne
-    rcases AbstractSimplicialComplex.le_or_le_of_mem_orderComplex hs hi hj with h | h
-    exacts [(hmono (h.lt_of_ne hne)).ne hij, (hmono (h.lt_of_ne' hne)).ne' hij]
-  exact (Finset.card_le_card_of_injOn (t := Finset.range 3) n
-    (fun i _ ↦ by simpa using (hn i).trans_lt (by decide : 2 < 3)) hinj).trans
-      (Finset.card_range 3).le
 
 /-- A compact Hausdorff space that is locally planar is triangulable. -/
 theorem IsLocallyPlanar.isTriangulable [CompactSpace X] (hX : IsLocallyPlanar X) :
