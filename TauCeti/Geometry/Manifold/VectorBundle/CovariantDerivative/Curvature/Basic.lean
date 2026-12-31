@@ -50,7 +50,8 @@ of a connection on the tangent bundle.
   `CovariantDerivative.curvatureOperator_congr_of_eventuallyEq_of_mdifferentiableAt` only asks
   for differentiability near the point.
 * `CovariantDerivative.curvatureOperator_congr_covariantDerivative`: two connections which agree
-  on differentiable sections have the same curvature on differentiable inputs.
+  on differentiable sections have the same curvature at a point, on a section differentiable near
+  that point.
 
 ## References
 
@@ -129,22 +130,25 @@ theorem curvatureOperator_self (X : Π x : M, TangentSpace I x) (σ : Π x : M, 
   simp
 
 /-- Two connections which agree on every section differentiable at the point of evaluation have
-the same curvature on a section which is differentiable everywhere, at every point where the
-covariant derivatives of that section along the two vector fields are differentiable. A connection
+the same curvature at `x` on a section which is differentiable near `x`, if the covariant
+derivatives of that section along the two vector fields are differentiable at `x`. A connection
 is unconstrained on sections which are not differentiable, so this is the form in which a
 connection determined by other data, such as a Levi-Civita connection, is compared with an
 explicit one. -/
 theorem curvatureOperator_congr_covariantDerivative {cov' : _root_.CovariantDerivative I F V}
     (h : ∀ ⦃σ : Π x : M, V x⦄ ⦃y : M⦄, MDiffAt (T% σ) y → cov σ y = cov' σ y)
-    {X Y : Π x : M, TangentSpace I x} {σ : Π x : M, V x} {x : M} (hσ : MDiff (T% σ))
+    {X Y : Π x : M, TangentSpace I x} {σ : Π x : M, V x} {x : M}
+    (hσ : ∀ᶠ y in 𝓝 x, MDiffAt (T% σ) y)
     (hXσ : MDiffAt (T% (fun y ↦ cov' σ y (X y))) x)
     (hYσ : MDiffAt (T% (fun y ↦ cov' σ y (Y y))) x) :
     curvatureOperator cov X Y σ x = curvatureOperator cov' X Y σ x := by
-  have hinner (Z : Π x : M, TangentSpace I x) :
-      (fun y ↦ cov σ y (Z y)) = fun y ↦ cov' σ y (Z y) :=
-    funext fun y ↦ by rw [h (hσ y)]
-  rw [curvatureOperator_apply, curvatureOperator_apply, hinner X, hinner Y, h hYσ, h hXσ,
-    h (hσ x)]
+  -- The covariant derivatives of `σ` for the two connections have the same germ at `x`.
+  have hinner {Z : Π x : M, TangentSpace I x} (hZσ : MDiffAt (T% (fun y ↦ cov' σ y (Z y))) x) :
+      cov (fun y ↦ cov σ y (Z y)) x = cov' (fun y ↦ cov' σ y (Z y)) x := by
+    have heq : ∀ᶠ y in 𝓝 x, cov' σ y (Z y) = cov σ y (Z y) := hσ.mono fun y hy ↦ by rw [h hy]
+    rw [← h hZσ, cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem hZσ heq]
+  rw [curvatureOperator_apply, curvatureOperator_apply, hinner hXσ, hinner hYσ,
+    h hσ.self_of_nhds]
 
 variable [VectorBundle 𝕜 F V]
 
