@@ -40,11 +40,11 @@ generated extension of `E` is split over `E`. There is no dimension restriction 
 automorphisms over some finitely generated extension of `E` span the algebra, then the elements
 fixed by all of `Gal(Ω/E)` are an `E`-form of it.
 
-The extension `L` has to be the same for all vectors, and `Ω / E` must have infinite transcendence
-degree. The Kähler differentials of `Ω / E` are spanned by the differentials `dt`, and `dt` is fixed
-by the automorphisms over `E(t)`, but no nonzero differential is invariant under all automorphisms.
-If `Ω / E` has transcendence degree one and `t` is transcendental, this space is `Ω dt`, and the
-single field `L = E(t)` works for all vectors.
+The extension `L` has to be the same for all vectors, and the statement fails if `Ω / E` has
+transcendence degree one. The Kähler differentials of `Ω / E` are spanned by the differentials `dt`,
+and `dt` is fixed by the automorphisms over `E(t)`, but no nonzero differential is invariant under
+all automorphisms. If `Ω / E` has transcendence degree one and `t` is transcendental, this space is
+`Ω dt`, and the single field `L = E(t)` works for all vectors.
 
 ## Main results
 
