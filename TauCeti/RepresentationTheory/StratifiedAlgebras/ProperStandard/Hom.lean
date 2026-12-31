@@ -8,15 +8,18 @@ module
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Head
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.End
 public import TauCeti.CategoryTheory.Abelian.Projective.SimpleHead
+public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
 /-!
 # Maps between proper standards
 
 The comparison induces an additive Hom equivalence for targets with strictly lower
-radical. The simple head detects maps to a proper standard from all labels outside
-its strict lower set. This gives a ring isomorphism on endomorphisms without a
-finite-length or splitness assumption. As for `standardHeadEndHom`, the ring map
-comes from `IsEssentialEpi.simpleHeadEndHom`.
+radical. The simple head detects maps to a proper standard from modules filtered
+by quotients of projectives outside its strict lower set. In particular it detects
+maps from standards at those labels. This gives a ring isomorphism on endomorphisms
+without a finite-length or splitness assumption. As for `standardHeadEndHom`, the
+ring map comes from `IsEssentialEpi.simpleHeadEndHom`.
 -/
 
 public section
@@ -24,6 +27,8 @@ public section
 open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti.StratifiedAlgebras
+
+open ExactStructure
 
 universe u v w
 
@@ -67,18 +72,33 @@ theorem properStandardLift_comp {M : ModuleCat.{v} R}
 
 end Lift
 
+/-- The head detects maps to the proper standard from any module filtered by quotients
+of labelled projectives outside the strictly lower strata. Different factors can use the
+same projective, and zero factors need no tests. -/
+theorem eq_zero_of_comp_properStandardHead_of_hasFiniteFlag
+    {E : ExactStructure (ModuleCat.{v} R)} {J : Type*} {W : J → ModuleCat.{v} R} {s : Set J}
+    {M : ModuleCat.{v} R} (hM : E.hasFiniteFlag (ObjectProperty.ofObjOn W s) M)
+    (label : J → I) (hs : ∀ j ∈ s, ¬ IsZero (W j) → ¬ label j < i)
+    (hq : ∀ j ∈ s, ¬ IsZero (W j) → ∃ q : D.P (label j) ⟶ W j, Epi q)
+    {f : M ⟶ properStandard D i} (hf : f ≫ properStandardHead D i = 0) : f = 0 := by
+  obtain ⟨g, hg⟩ := KernelFork.IsLimit.lift' (ModuleCat.kernelIsLimit (properStandardHead D i))
+    f hf
+  have hr := supportedOn_jacobson_properStandard D i
+  rw [← ker_properStandardHead] at hr
+  have hg0 : g = 0 := hM.hom_eq_zero_of_quotients (P := fun j ↦ D.P (label j)) hq
+    (fun j hj hn ↦ (D.supportedOn_iff _ _).mp hr (label j) (hs j hj hn)) g
+  rw [← hg, hg0, zero_comp]
+
 /-- A map from a standard to a proper standard vanishes if it induces zero on the
 target head and the source label is not strictly lower. -/
 theorem eq_zero_of_comp_properStandardHead {j : I} (hji : ¬ j < i)
     {f : standardQuotient D.P j ⟶ properStandard D i} (hf : f ≫ properStandardHead D i = 0) :
     f = 0 := by
-  have h := supportedOn_jacobson_properStandard D i
-  rw [← ker_properStandardHead] at h
-  obtain ⟨g, hg⟩ := KernelFork.IsLimit.lift' (ModuleCat.kernelIsLimit (properStandardHead D i))
-    f hf
-  have hz := (D.supportedOn_iff _ _).1 h j hji (standardQuotientπ D.P j ≫ g)
-  have hg0 : g = 0 := (comp_eq_zero_iff_of_epi (standardQuotientπ D.P j)).1 hz
-  rw [← hg, hg0, zero_comp]
+  refine eq_zero_of_comp_properStandardHead_of_hasFiniteFlag D i
+    (filteredBy_apply (L := standardQuotient D.P) (Set.mem_singleton j)) id ?_
+    (fun k _ _ ↦ ⟨standardQuotientπ D.P k, inferInstance⟩) hf
+  intro k hk _
+  rwa [Set.mem_singleton_iff.mp hk]
 
 /-- Every nonzero map from a standard to a proper standard at a different label
 strictly increases the label, even for preorders. -/

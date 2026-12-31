@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Head
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.QuotientFlag
 import TauCeti.Algebra.Module.ProjectiveCover.Filtration
-import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
+import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Hom
 
 /-!
 # Recognizing proper standards from flags
@@ -56,14 +56,8 @@ theorem le_properStandardKernel_of_hasFiniteFlag (i : I)
   have hz : (k ≫ properStandardπ D i) ≫ properStandardHead D i = 0 := by
     rw [Category.assoc, properStandardπ_properStandardHead]
     exact ModuleCat.hom_ext (LinearMap.le_ker_iff_comp_subtype_eq_zero.mp hK)
-  obtain ⟨g, hg⟩ := KernelFork.IsLimit.lift' (ModuleCat.kernelIsLimit (properStandardHead D i))
-    (k ≫ properStandardπ D i) hz
-  have hr := supportedOn_jacobson_properStandard D i
-  rw [← ker_properStandardHead] at hr
-  have hg0 : g = 0 := hk.hom_eq_zero_of_quotients hq
-    (fun j hj hn ↦ (D.supportedOn_iff _ _).mp hr j (hs j hj hn)) g
+  have hzero := eq_zero_of_comp_properStandardHead_of_hasFiniteFlag D i hk id hs hq hz
   rw [← ker_properStandardπ, LinearMap.le_ker_iff_comp_subtype_eq_zero]
-  have hzero : k ≫ properStandardπ D i = 0 := by rw [← hg, hg0, zero_comp]
   simpa only [ModuleCat.hom_comp, ModuleCat.hom_zero, k, ModuleCat.hom_ofHom] using
     congrArg ModuleCat.Hom.hom hzero
 

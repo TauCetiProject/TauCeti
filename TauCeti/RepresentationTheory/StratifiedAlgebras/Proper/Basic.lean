@@ -79,6 +79,16 @@ theorem isWeaklyProperlyStratified_iff_filteredBy_le :
       fun _ hij _ hjk ↦ ⟨hij.1.trans hjk.1, hjk.2.trans hij.2⟩
     exact h _ hs _ (filteredBy_apply (Set.mem_Icc.mpr ⟨le_rfl, le_rfl⟩))
 
+/-- If each standard is already its proper standard, one-step flags witness weak
+proper stratification, even when a stratum contains several labels. -/
+theorem IsPrestandardlyStratified.isWeaklyProperlyStratified_of_isIso_properStandardπ
+    {D : LabelledCovers.{u, v} R I} (h : IsPrestandardlyStratified D)
+    (he : ∀ i, IsIso (properStandardπ D i)) : IsWeaklyProperlyStratified D := by
+  refine ⟨h, fun i ↦ ?_⟩
+  have := he i
+  exact (filteredBy (properStandard D) (Set.Icc i i)).prop_of_iso (asIso (properStandardπ D i)).symm
+    (filteredBy_apply ⟨le_rfl, le_rfl⟩)
+
 end Preorder
 
 variable [PartialOrder I] (D : LabelledCovers.{u, v} R I)
@@ -98,9 +108,7 @@ with one factor at each label witnesses proper stratification. -/
 theorem IsQuasihereditary.isProperlyStratified {D : LabelledCovers.{u, v} R I}
     (h : IsQuasihereditary D) : IsProperlyStratified D := by
   obtain ⟨hs, he⟩ := (isQuasihereditary_def D).mp h
-  refine (isProperlyStratified_iff D).mpr ⟨hs, fun i ↦ ?_⟩
-  have := (hasDivisionStandardEnds_iff_isIso_properStandardπ D).mp he i
-  exact (filteredBy (properStandard D) {i}).prop_of_iso (asIso (properStandardπ D i)).symm
-    (filteredBy_apply (Set.mem_singleton i))
+  exact hs.isWeaklyProperlyStratified_of_isIso_properStandardπ
+    ((hasDivisionStandardEnds_iff_isIso_properStandardπ D).mp he)
 
 end TauCeti.StratifiedAlgebras
