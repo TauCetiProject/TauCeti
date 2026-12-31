@@ -10,13 +10,18 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.LeviDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Connected.Extension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.PseudoReductive.Basic
-import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
+import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Coconnected
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Connected
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Splitting
 
@@ -39,7 +44,7 @@ split over `k`. In positive characteristic a Levi decomposition need not exist.
 ## Main declarations
 
 * `TauCeti.FiniteTypeCommHopfAlgCat.exists_isComplement_unipotentRadicalDefiningIdeal`: in
-  characteristic zero the unipotent radical of a geometrically connected group has a complement.
+  characteristic zero the unipotent radical has a complement.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.reductive_coinvariants`: `P ⧸ N` is reductive.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.geometricallyConnected_iff`: `P` is geometrically connected
   if and only if `N` is, and in characteristic zero both are
@@ -73,19 +78,27 @@ variable {k : Type u} [Field k]
 
 namespace FiniteTypeCommHopfAlgCat
 
-/-- **Levi complements in characteristic zero.** The unipotent radical of a geometrically connected
-finite-type affine group over a field of characteristic zero has a complement defined over that
-field. -/
+/-- **Levi complements in characteristic zero.** The unipotent radical of a finite-type affine group
+over a field of characteristic zero has a complement defined over that field. The group need not be
+connected. -/
 theorem exists_isComplement_unipotentRadicalDefiningIdeal [CharZero k]
-    (G : FiniteTypeCommHopfAlgCat.{u, u} k)
-    (hG : geometricallyConnectedCommHopfAlgProperty k G.obj) :
+    (G : FiniteTypeCommHopfAlgCat.{u, u} k) :
     ∃ J : HopfIdeal k G, (unipotentRadicalDefiningIdeal G).IsComplement J := by
   have := HopfAlgebra.smooth_of_charZero k G
-  have hR := isNormal_unipotentRadicalDefiningIdeal G
-  exact hR.exists_isComplement_of_linearlyReductive (G := G.obj)
-    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
-      (smoothUnipotent_unipotentRadical G)).2
-    (reductive_coinvariants_unipotentRadical G hG).linearlyReductive
+  let Q := coinvariants (isNormal_unipotentRadicalDefiningIdeal G)
+  -- The quotient `Q` has trivial unipotent radical, so its geometric identity component is
+  -- reductive, and in characteristic zero this makes `Q` linearly reductive.
+  have hQ : linearlyReductiveCommHopfAlgProperty k Q.obj := by
+    have hred (H : FiniteTypeCommHopfAlgCat.{u, u} (AlgebraicClosure k)) : IsReduced H :=
+      HopfAlgebra.isReduced_of_charZero (AlgebraicClosure k) H
+    have := hred (baseChange Q)
+    exact (linearlyReductiveCommHopfAlgProperty_iff_reductive_identityComponent Q).mpr
+      (reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmentation _
+        ((unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff Q).mpr
+          (unipotentRadicalDefiningIdeal_coinvariants_eq_augmentation G)))
+  exact (isNormal_unipotentRadicalDefiningIdeal G).exists_isComplement_of_linearlyReductive
+    (G := G.obj) ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
+      (smoothUnipotent_unipotentRadical G)).2 hQ
 
 end FiniteTypeCommHopfAlgCat
 
@@ -211,7 +224,7 @@ theorem exists_isLeviDecomposition_unipotentRadical [CharZero k]
   have hr : Function.Surjective r.hom := CommHopfAlgCat.mkQuotient_surjective _ _
   have hR := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal H
   have := HopfAlgebra.smooth_of_charZero k H
-  obtain ⟨J, hJ⟩ := FiniteTypeCommHopfAlgCat.exists_isComplement_unipotentRadicalDefiningIdeal H hP
+  obtain ⟨J, hJ⟩ := FiniteTypeCommHopfAlgCat.exists_isComplement_unipotentRadicalDefiningIdeal H
   have hPJ : P ≤ J.comapOfSurjective r.hom hr := CommHopfAlgCat.le_comapOfSurjective_mkQuotient J
   have hmapJ : (J.comapOfSurjective r.hom hr).map r.hom = J := map_comapOfSurjective _ _ hr
   have hmapR : P.unipotentRadical.map r.hom =
