@@ -8,8 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.AlgebraicGeometry.Over.Opens
+import TauCeti.AlgebraicGeometry.Sites.MorphismProperty
 import TauCeti.CategoryTheory.Sites.Over.Basic
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
+import TauCeti.CategoryTheory.Sites.Pair
 
 /-!
 # Two-member Zariski covers
@@ -29,34 +30,17 @@ universe w u
 
 namespace AlgebraicGeometry.Scheme
 
-/-- The inclusions of two opens that cover a scheme generate a Zariski covering sieve. -/
-theorem ofTwoArrows_mem_zariskiTopology {X : Scheme.{u}} {U V : X.Opens} (h : U ⊔ V = ⊤) :
-    Sieve.ofTwoArrows U.ι V.ι ∈ zariskiTopology X := by
-  let opens := pairFunction U V
-  have cover : TopologicalSpace.IsOpenCover opens := by
-    unfold TopologicalSpace.IsOpenCover
-    rw [← WalkingPair.equivBool.symm.surjective.iSup_comp opens]
-    simpa only [iSup_bool_eq, Function.comp_apply, WalkingPair.equivBool_symm_apply_true,
-      WalkingPair.equivBool_symm_apply_false, opens, pairFunction_left, pairFunction_right] using h
-  let 𝒰 := X.openCoverOfIsOpenCover opens cover
-  refine GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.mpr ?_)
-    𝒰.mem_grothendieckTopology
-  intro j
-  cases j
-  · exact Sieve.ofArrows_mk _ _ WalkingPair.left
-  · exact Sieve.ofArrows_mk _ _ WalkingPair.right
-
 /-- Two open immersions whose images cover a scheme generate a Zariski covering sieve. -/
 theorem ofTwoArrows_mem_zariskiTopology_of_isOpenImmersion {U V X : Scheme.{u}} (f : U ⟶ X)
     (g : V ⟶ X) [IsOpenImmersion f] [IsOpenImmersion g] (h : f.opensRange ⊔ g.opensRange = ⊤) :
-    Sieve.ofTwoArrows f g ∈ zariskiTopology X := by
-  refine GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.mpr ?_)
-    (ofTwoArrows_mem_zariskiTopology h)
-  rintro (_ | _)
-  · exact (Sieve.mem_ofArrows_iff _ _ _).mpr
-      ⟨.left, f.isoOpensRange.inv, (f.isoOpensRange_inv_comp).symm⟩
-  · exact (Sieve.mem_ofArrows_iff _ _ _).mpr
-      ⟨.right, g.isoOpensRange.inv, (g.isoOpensRange_inv_comp).symm⟩
+    Sieve.ofTwoArrows f g ∈ zariskiTopology X :=
+  ofTwoArrows_mem_grothendieckTopology f g ‹_› ‹_› (by
+    simpa using congrArg (fun W : X.Opens ↦ (W : Set X)) h)
+
+/-- The inclusions of two opens that cover a scheme generate a Zariski covering sieve. -/
+theorem ofTwoArrows_mem_zariskiTopology {X : Scheme.{u}} {U V : X.Opens} (h : U ⊔ V = ⊤) :
+    Sieve.ofTwoArrows U.ι V.ι ∈ zariskiTopology X :=
+  ofTwoArrows_mem_zariskiTopology_of_isOpenImmersion U.ι V.ι (by simpa using h)
 
 /-- **Gluing along two open immersions.** Let `J` be a topology on schemes finer than the Zariski
 topology, `P` a sheaf on the big site `J.over S` and `g₁ : T₁ ⟶ T`, `g₂ : T₂ ⟶ T` open immersions of
@@ -70,25 +54,13 @@ theorem existsUnique_map_eq_of_opensRange_sup_eq_top {J : GrothendieckTopology S
     (h : ∀ ⦃Y : Over S⦄ (k₁ : Y ⟶ T₁) (k₂ : Y ⟶ T₂),
       k₁ ≫ g₁ = k₂ ≫ g₂ → P.map k₁.op s₁ = P.map k₂.op s₂) :
     ∃! t : P.obj (op T), P.map g₁.op t = s₁ ∧ P.map g₂.op t = s₂ := by
-  let g : ∀ k, pairFunction T₁ T₂ k ⟶ T := fun k ↦ WalkingPair.casesOn k g₁ g₂
-  have hg : Sieve.ofArrows (fun k ↦ (pairFunction T₁ T₂ k).left) (fun k ↦ (g k).left) ∈
-      J T.left := by
-    refine GrothendieckTopology.superset_covering _ (Sieve.ofArrows_le_iff.mpr fun k ↦ ?_)
-      (hJ _ (ofTwoArrows_mem_zariskiTopology_of_isOpenImmersion g₁.left g₂.left hT))
-    cases k
-    · exact Sieve.ofArrows_mk _ _ WalkingPair.left
-    · exact Sieve.ofArrows_mk _ _ WalkingPair.right
-  have hsheaf := (Presieve.isSheafFor_arrows_iff _ _).1
-    (hP.isSheafFor_ofArrows_over g hg)
-  obtain ⟨t, ht, huniq⟩ := hsheaf (fun k ↦ WalkingPair.casesOn k s₁ s₂) (by
-    have : Mono g₁ := Over.mono_of_mono_left g₁
-    have : Mono g₂ := Over.mono_of_mono_left g₂
-    rintro (_ | _) (_ | _) Y k₁ k₂ hk
-    · exact congrArg (fun k ↦ P.map (Quiver.Hom.op k) s₁) ((cancel_mono g₁).1 hk)
-    · exact h k₁ k₂ hk
-    · exact (h k₂ k₁ hk.symm).symm
-    · exact congrArg (fun k ↦ P.map (Quiver.Hom.op k) s₂) ((cancel_mono g₂).1 hk))
-  exact ⟨t, ⟨ht .left, ht .right⟩, fun t' ht' ↦ huniq t' (by rintro (_ | _); exacts [ht'.1, ht'.2])⟩
+  have : Mono g₁ := Over.mono_of_mono_left g₁
+  have : Mono g₂ := Over.mono_of_mono_left g₂
+  refine hP.existsUnique_map_eq_of_ofTwoArrows_mem ((J.ofTwoArrows_mem_over_iff g₁ g₂).2
+    (hJ _ (ofTwoArrows_mem_zariskiTopology_of_isOpenImmersion g₁.left g₂.left hT)))
+    (fun Y k₁ k₂ hk ↦ ?_) s₁ s₂ h
+  rw [(cancel_mono g₂).1 hk, Sieve.equalizer_self, top_sup_eq]
+  exact GrothendieckTopology.top_mem _ _
 
 /-- **Gluing along two opens.** Let `J` be a topology on schemes finer than the Zariski topology,
 `P` a sheaf on the big site `J.over S` and `W₁`, `W₂` opens covering an `S`-scheme `T`. Sections of
