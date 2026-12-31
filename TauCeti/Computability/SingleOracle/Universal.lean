@@ -73,7 +73,7 @@ private theorem exists_universal : ∃ u : Code, ∀ (O : ℕ → ℕ) (e x : �
     eval (O : ℕ →. ℕ) u (Nat.pair e x) =
       eval (O : ℕ →. ℕ) (ofNat Code e) x := by
   obtain ⟨u, hu⟩ := exists_code_rfindOpt_answers (g := fun p => (run p).map Halt.output)
-    (option_map₁ Halt.primrec_output |>.comp primrec_run)
+    (option_map₁ Halt.primrec_output |>.comp primrec_run).to_comp
   refine ⟨u, fun O e x => ?_⟩
   rw [hu O (Nat.pair e x)]
   ext y

@@ -827,6 +827,39 @@ theorem mem_eval_iff_exists_evaln_range_map {O : ℕ → ℕ} {c : Code} {n y : 
   simp_rw [evaln_range_map]
   exact mem_eval_iff_exists_evaln (σ := fun z => some (O z)) (by simp [eq_comm])
 
+/-- **Halting through finite initial segments.** For a total oracle `O`, a program halts on `n`
+if and only if its bounded run succeeds at some fuel `k` against the finite oracle string
+`O 0, …, O (k - 1)`. -/
+theorem dom_eval_iff_exists_evaln_range_map {O : ℕ → ℕ} {c : Code} {n : ℕ} :
+    (eval (O : ℕ →. ℕ) c n).Dom ↔
+      ∃ k, (evaln (fun z => ((List.range k).map O)[z]?) k c n).isSome := by
+  rw [Part.dom_iff_mem]
+  constructor
+  · rintro ⟨_, hy⟩
+    obtain ⟨k, d, hd, -⟩ := mem_eval_iff_exists_evaln_range_map.1 hy
+    exact ⟨k, by rw [hd]; rfl⟩
+  · rintro ⟨k, hk⟩
+    obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hk
+    exact ⟨d.output, mem_eval_iff_exists_evaln_range_map.2 ⟨k, d, hd, rfl⟩⟩
+
+/-- If a bounded run with fuel `l₂.length` against a finite oracle string `l₂` fails to halt,
+then it also fails with fuel `l₁.length` against any prefix `l₁` of `l₂`. -/
+theorem evaln_eq_none_of_prefix {c : Code} {n : ℕ} {l₁ l₂ : List ℕ} (hp : l₁ <+: l₂)
+    (h : evaln (fun z => l₂[z]?) l₂.length c n = none) :
+    evaln (fun z => l₁[z]?) l₁.length c n = none := by
+  cases hl : evaln (fun z => l₁[z]?) l₁.length c n with
+  | none => rfl
+  | some d =>
+    obtain ⟨t, rfl⟩ := hp
+    have huse : d.use ≤ l₁.length := evaln_use_le hl
+    have heq : Set.EqOn (fun z => l₁[z]?) (fun z => (l₁ ++ t)[z]?) (Set.Iio d.use) :=
+      fun z hz => by
+        have hzl : z < l₁.length := lt_of_lt_of_le (Set.mem_Iio.1 hz) huse
+        simp [List.getElem?_append_left hzl]
+    have hmono := evaln_mono (k₂ := (l₁ ++ t).length) (by simp) (evaln_eq_some_of_eqOn hl heq)
+    rw [h] at hmono
+    cases hmono
+
 /-- **Evaluation through finite oracle sets.** For a set oracle `A`, the values of a program
 relative to `A` are exactly the outputs of its successful runs against finite sets `F` agreeing
 with `A` below the run's use. -/

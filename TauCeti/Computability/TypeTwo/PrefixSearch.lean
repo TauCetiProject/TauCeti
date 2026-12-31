@@ -263,7 +263,7 @@ theorem exists_prefixSearch :
           Code.eval (join p x : ℕ →. ℕ) e n = Part.some (p (Nat.pair n (prefixCode x m)) - 1)) ∧
       ∀ p x n, (∀ m, p (Nat.pair n (prefixCode x m)) = 0) →
         Code.eval (join p x : ℕ →. ℕ) e n = Part.none := by
-  obtain ⟨c, hc⟩ := Code.exists_code_rfindOpt_answers primrec_prefixSearchStep
+  obtain ⟨c, hc⟩ := Code.exists_code_rfindOpt_answers primrec_prefixSearchStep.to_comp
   exact ⟨c, fun p x n _ hpos hzero => (hc _ n).trans (rfindOpt_prefixSearchStep_eq_some hpos hzero),
     fun p x n h => (hc _ n).trans (rfindOpt_prefixSearchStep_eq_none h)⟩
 

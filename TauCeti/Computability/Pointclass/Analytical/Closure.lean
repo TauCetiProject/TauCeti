@@ -11,7 +11,7 @@ import TauCeti.Computability.SingleOracle.Domain
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 import TauCeti.Computability.SingleOracle.Universal
 import TauCeti.Computability.TypeTwo.Domain
-import TauCeti.Computability.TypeTwo.Join
+import TauCeti.Computability.TypeTwo.Join.Basic
 import TauCeti.Data.PFun.Basic
 
 /-!
