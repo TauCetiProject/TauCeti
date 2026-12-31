@@ -103,7 +103,8 @@ theorem exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {b : I → β} {π
   -- The differences of the exponents `n • a` at `i` and `j` are at least `n` if `b i < b j`.
   have h := hnil.tendsto_diagonal_zpow_mul_mul_inv_of_mem_unitriangularSubgroup (l := atTop)
     (e := fun (n : ℕ) i ↦ (n • a) (b i)) (fun i j hij ↦ tendsto_atTop_mono
-      (fun n ↦ ha.natCast_le_nsmul_sub_nsmul n ⟨i, rfl⟩ ⟨j, rfl⟩ hij) tendsto_natCast_atTop_atTop) hu
+      (fun n ↦ ha.natCast_le_nsmul_sub_nsmul n ⟨i, rfl⟩ ⟨j, rfl⟩ hij)
+      tendsto_natCast_atTop_atTop) hu
   simpa only [blockCocharacter_def, SetLike.mem_coe] using
     (h.eventually_mem ((isOpen_map_ker_map_quotientMk r).mem_nhds (one_mem _))).exists
 
