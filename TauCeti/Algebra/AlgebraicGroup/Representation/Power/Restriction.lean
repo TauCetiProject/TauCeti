@@ -169,6 +169,14 @@ theorem repDiagonalRestrictProjective_obj_coact_apply (m : V.obj) :
       (fun _ : I ↦ ())).hom.toCoalgHom.toLinearMap
     (Comodule.coact (R := R) (C := tensorPower R H I) m)).symm
 
+/-- Restriction to the diagonal subgroup does not change the underlying linear map. -/
+theorem repDiagonalRestrictProjective_map_toLinearMap {W : PowerRep R H I} (g : V ⟶ W) :
+    ((repDiagonalRestrictProjective n I).map g).hom.hom.toLinearMap = g.hom.hom.toLinearMap := by
+  simp only [repDiagonalRestrictProjective, Functor.comp_map,
+    repRestrictProjective_map_toLinearMap, PowerRep.diagonal, repPullbackProjective_map_hom,
+    repPullback_map_toLinearMap]
+  rfl
+
 /-- Evaluation at one identifies maps from the unit with invariant vectors. -/
 noncomputable def diagonalVectorEquiv :
     (𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) ≃ₗ[R]
@@ -201,6 +209,15 @@ theorem diagonalVectorEquiv_symm_apply_one
     ((diagonalVectorEquiv n V).symm m).hom.hom.toLinearMap (1 : R) = m.val :=
   (diagonalVectorEquiv_apply n V _).symm.trans (congrArg Subtype.val
     ((diagonalVectorEquiv n V).apply_symm_apply m))
+
+/-- The invariant vector of a composite with a morphism of representations is its image. -/
+theorem diagonalVectorEquiv_comp_map {W : PowerRep R H I} (g : V ⟶ W)
+    (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) :
+    (diagonalVectorEquiv n W (α ≫ (repDiagonalRestrictProjective n I).map g)).val =
+      g.hom.hom.toLinearMap (diagonalVectorEquiv n V α).val := by
+  rw [diagonalVectorEquiv_apply, diagonalVectorEquiv_apply, ObjectProperty.FullSubcategory.comp_hom,
+    FGComoduleCat.toLinearMap_comp, repDiagonalRestrictProjective_map_toLinearMap]
+  rfl
 
 -- Transporting the restricted comodule instance uses the noncomputable restriction functor.
 noncomputable section
@@ -261,5 +278,15 @@ theorem diagonalFunctionalEquiv_symm_apply
     ((diagonalFunctionalEquiv n V).symm φ).hom.hom.toLinearMap = φ.val :=
   (diagonalFunctionalEquiv_apply n V _).symm.trans (congrArg Subtype.val
     ((diagonalFunctionalEquiv n V).apply_symm_apply φ))
+
+/-- The invariant functional of a composite with a morphism of representations is its pullback. -/
+theorem diagonalFunctionalEquiv_map_comp {W : PowerRep R H I} (g : V ⟶ W)
+    (β : (repDiagonalRestrictProjective n I).obj W ⟶ 𝟙_ _) :
+    (diagonalFunctionalEquiv n V ((repDiagonalRestrictProjective n I).map g ≫ β)).val =
+      (diagonalFunctionalEquiv n W β).val ∘ₗ g.hom.hom.toLinearMap := by
+  rw [diagonalFunctionalEquiv_apply, diagonalFunctionalEquiv_apply,
+    ObjectProperty.FullSubcategory.comp_hom, FGComoduleCat.toLinearMap_comp,
+    repDiagonalRestrictProjective_map_toLinearMap]
+  rfl
 
 end CommHopfAlgCat

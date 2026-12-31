@@ -60,12 +60,6 @@ noncomputable def excursionPairing (γ : I → Γ) :
     (diagonalFunctionalEquiv n ⟨V, hV⟩).symm.toLinearMap
   naturality {V W} hV hW i m φ := by
     let g : (⟨V, hV⟩ : PowerRep R H I) ⟶ ⟨W, hW⟩ := ObjectProperty.homMk (FGComoduleCat.ofHom i)
-    have hg : ((repDiagonalRestrictProjective n I).map g).hom.hom.toLinearMap =
-        i.toLinearMap := by
-      simp only [repDiagonalRestrictProjective, Functor.comp_map,
-        repRestrictProjective_map_toLinearMap, PowerRep.diagonal, repPullbackProjective_map_hom,
-        repPullback_map_toLinearMap]
-      exact LinearMap.ext (FGComoduleCat.ofHom_apply i)
     simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap]
     refine Eq.trans ?_ ((L.excursion_comp_map h hp g γ ((diagonalVectorEquiv n ⟨V, hV⟩).symm m)
       ((diagonalFunctionalEquiv n ⟨W, hW⟩).symm φ)).trans ?_)
@@ -73,16 +67,14 @@ noncomputable def excursionPairing (γ : I → Γ) :
       apply (diagonalVectorEquiv n ⟨W, hW⟩).injective
       rw [LinearEquiv.apply_symm_apply]
       apply Subtype.ext
-      rw [diagonalVectorEquiv_apply, ObjectProperty.FullSubcategory.comp_hom,
-        FGComoduleCat.toLinearMap_comp, hg]
-      exact congrArg i (diagonalVectorEquiv_symm_apply_one n ⟨V, hV⟩ m).symm
+      rw [diagonalVectorEquiv_comp_map, LinearEquiv.apply_symm_apply]
+      rfl
     · apply congrArg
-      apply isProjective_hom_ext
-      rw [ObjectProperty.FullSubcategory.comp_hom, FGComoduleCat.toLinearMap_comp, hg]
-      exact (congrArg (fun ψ : Module.Dual R W ↦ ψ ∘ₗ i.toLinearMap)
-        (diagonalFunctionalEquiv_symm_apply n ⟨W, hW⟩ φ)).trans
-        (diagonalFunctionalEquiv_symm_apply n ⟨V, hV⟩
-          ⟨φ.val ∘ₗ i.toLinearMap, i.comp_mem_semiInvariantFunctionals φ.property⟩).symm
+      apply (diagonalFunctionalEquiv n ⟨V, hV⟩).injective
+      rw [LinearEquiv.apply_symm_apply]
+      apply Subtype.ext
+      rw [diagonalFunctionalEquiv_map_comp, LinearEquiv.apply_symm_apply]
+      rfl
 
 /-- At the vector and functional of a datum the pairing gives its excursion operator. -/
 @[simp↓]
