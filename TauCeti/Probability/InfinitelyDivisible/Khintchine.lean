@@ -75,13 +75,6 @@ private theorem norm_prod_sub_exp_sum_sub_one_le {ι : Type*} (s : Finset ι) {z
       (norm_sub_le _ _).trans (by linarith [hz i hi, hexp i hi])
     nlinarith
 
-private theorem integrable_of_continuous_bound {α E : Type*} [MeasurableSpace α]
-    [TopologicalSpace α] [OpensMeasurableSpace α] [NormedAddCommGroup E]
-    [SecondCountableTopologyEither α E]
-    {μ : Measure α} [IsFiniteMeasure μ] {f : α → E} (hf : Continuous f)
-    (C : ℝ) (h : ∀ x, ‖f x‖ ≤ C) : Integrable f μ :=
-  Integrable.of_bound hf.aestronglyMeasurable C (.of_forall h)
-
 /-- Clipping of a real number to the interval `[-1, 1]`. -/
 private def clip (x : ℝ) : ℝ := max (-1) (min 1 x)
 
@@ -112,30 +105,27 @@ private def center (μ : Measure ℝ) : ℝ := ∫ x, clip x ∂μ
 private def dispersion (μ : Measure ℝ) : ℝ :=
   ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ
 
-private theorem min_one_sq_nonneg (x : ℝ) : 0 ≤ min 1 (x ^ 2) :=
-  le_min zero_le_one (sq_nonneg x)
-
 private theorem integrable_min_one_sq_sub {μ : Measure ℝ} [IsFiniteMeasure μ] (c : ℝ) :
     Integrable (fun x : ℝ ↦ min 1 ((x - c) ^ 2)) μ :=
-  integrable_of_continuous_bound (by fun_prop) 1 fun x ↦ by
-    rw [Real.norm_eq_abs, abs_of_nonneg (min_one_sq_nonneg _)]
+  Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun x ↦ by
+    rw [Real.norm_eq_abs, abs_of_nonneg (le_min zero_le_one (sq_nonneg _))]
     exact min_le_left _ _
 
 private theorem integrable_clip {μ : Measure ℝ} [IsFiniteMeasure μ] :
     Integrable clip μ :=
-  integrable_of_continuous_bound continuous_clip 1 fun x ↦ by
+  Integrable.of_bound continuous_clip.aestronglyMeasurable 1 <| .of_forall fun x ↦ by
     simpa [Real.norm_eq_abs] using abs_clip_le x
 
 private theorem integrable_inner_dispersion {μ : Measure ℝ} [IsProbabilityMeasure μ] :
     Integrable (fun y : ℝ ↦ ∫ x, min 1 ((x - y) ^ 2) ∂μ) μ := by
   have hp : Integrable (fun p : ℝ × ℝ ↦ min 1 ((p.1 - p.2) ^ 2)) (μ.prod μ) :=
-    integrable_of_continuous_bound (by fun_prop) 1 fun p ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (min_one_sq_nonneg _)]
+    Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun p ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (le_min zero_le_one (sq_nonneg _))]
       exact min_le_left _ _
   exact hp.integral_prod_right
 
 private theorem dispersion_nonneg (μ : Measure ℝ) : 0 ≤ dispersion μ :=
-  integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ min_one_sq_nonneg _
+  integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
 
 private theorem abs_center_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {ε : ℝ} (hε : 0 ≤ ε) :
     |center μ| ≤ ε + μ.real {x | ε < |x|} := by
@@ -180,7 +170,7 @@ private theorem inner_dispersion_ge {μ : Measure ℝ} [IsProbabilityMeasure μ]
       rw [← sq_abs (x - y)]
       nlinarith
     · rw [indicator_of_notMem hx]
-      exact min_one_sq_nonneg _
+      exact le_min zero_le_one (sq_nonneg _)
   have := integral_mono ((integrable_const (1 / 16 : ℝ)).indicator hA)
     (integrable_min_one_sq_sub (μ := μ) y) hpt
   rw [integral_indicator_const _ hA, smul_eq_mul] at this
@@ -198,7 +188,9 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
   have hsq (y : ℝ) : (clip y - c) ^ 2 ≤ 4 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
     have hf : Integrable (fun x ↦ clip x - clip y) μ := integrable_clip.sub (integrable_const _)
     have hf2 : Integrable (fun x ↦ (clip x - clip y) ^ 2) μ :=
-      integrable_of_continuous_bound (by have := continuous_clip; fun_prop) 4 fun x ↦ by
+      Integrable.of_bound
+          (Continuous.aestronglyMeasurable (by have := continuous_clip; fun_prop)) 4 <|
+          .of_forall fun x ↦ by
         rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
         have h : |clip x - clip y| ≤ 2 :=
           (abs_sub _ _).trans (by linarith [abs_clip_le x, abs_clip_le y])
@@ -229,7 +221,7 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
   have hquad (y : ℝ) : min 1 ((y - c) ^ 2) ≤
       (clip y - c) ^ 2 + 32 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
     have hn : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
-      integral_nonneg fun _ ↦ min_one_sq_nonneg _
+      integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
     by_cases hy : 1 / 2 < |y|
     · have := inner_dispersion_ge hp hy
       nlinarith [min_le_left (1 : ℝ) ((y - c) ^ 2), sq_nonneg (clip y - c)]
@@ -238,7 +230,7 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
   have hlin (y : ℝ) : |clip (y - c) - clip y + c| ≤
       64 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
     have : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
-      integral_nonneg fun _ ↦ min_one_sq_nonneg _
+      integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
     by_cases hy : 1 / 2 < |y|
     · have h1 := abs_clip_sub_clip_le (y - c) y
       rw [sub_sub_cancel_left, abs_neg] at h1
@@ -281,11 +273,11 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
         _ ≤ B := by dsimp [B]; nlinarith [sq_nonneg t]
   have hcc := continuous_clip
   have hie : Integrable (fun y : ℝ ↦ Complex.exp (t * (y - c) * Complex.I)) μ :=
-    integrable_of_continuous_bound (by fun_prop) 1 fun y ↦ by
+    Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
       have : (t : ℂ) * ((y : ℂ) - (c : ℂ)) = ((t * (y - c) : ℝ) : ℂ) := by push_cast; ring
       rw [this, Complex.norm_exp_ofReal_mul_I]
   have hic : Integrable (fun y : ℝ ↦ clip (y - c)) μ :=
-    integrable_of_continuous_bound (by fun_prop) 1 fun y ↦ by
+    Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
       simpa [Real.norm_eq_abs] using abs_clip_le (y - c)
   have hil : Integrable (fun y : ℝ ↦ clip (y - c) - clip y + c) μ :=
     (hic.sub integrable_clip).add (integrable_const _)
@@ -368,7 +360,8 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
       have : IsFiniteMeasure (volume.restrict (uIoc (0 : ℝ) 1)) := by
         rw [uIoc_of_le zero_le_one]
         infer_instance
-      refine integrable_of_continuous_bound (by fun_prop) 2 fun p ↦ ?_
+      refine Integrable.of_bound
+          (Continuous.aestronglyMeasurable (by fun_prop)) 2 (.of_forall fun p ↦ ?_)
       change ‖1 - Real.cos ((r * p.1) * p.2)‖ ≤ 2
       rw [Real.norm_eq_abs]
       linarith [abs_sub (1 : ℝ) (Real.cos ((r * p.1) * p.2)),
@@ -380,8 +373,8 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
     exact (one_sub_norm_charFun_sq_eq_integral (μ := μ) (r * u)).symm
   have hdisp : dispersion μ = ∫ w, min 1 (w ^ 2) ∂ρ := by
     have hp : Integrable (fun p : ℝ × ℝ ↦ min 1 ((p.1 - p.2) ^ 2)) (μ.prod μ) :=
-      integrable_of_continuous_bound (by fun_prop) 1 fun p ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (min_one_sq_nonneg _)]
+      Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun p ↦ by
+        rw [Real.norm_eq_abs, abs_of_nonneg (le_min zero_le_one (sq_nonneg _))]
         exact min_le_left _ _
     rw [show ρ = (μ.prod μ).map (fun p : ℝ × ℝ ↦ p.1 - p.2) from rfl,
       integral_map (by fun_prop) (by fun_prop), integral_prod_symm _ hp]
@@ -391,14 +384,14 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
     rcases le_total 1 ((r * w) ^ 2) with h | h
     · rw [min_eq_left h, mul_one, inv_pow, ← one_div, le_div_iff₀ hr2]
       have : r ^ 2 ≤ 1 := by nlinarith
-      nlinarith [min_le_left (1 : ℝ) (w ^ 2), min_one_sq_nonneg w]
+      nlinarith [min_le_left (1 : ℝ) (w ^ 2), le_min zero_le_one (sq_nonneg w)]
     · rw [min_eq_right h, mul_pow, inv_pow]
       field_simp
       exact min_le_right _ _
   have hi1 : Integrable (fun w : ℝ ↦ min 1 (w ^ 2)) ρ := by
     simpa using integrable_min_one_sq_sub (μ := ρ) 0
   have hi2 : Integrable (fun w : ℝ ↦ 1 - Real.sinc (r * w)) ρ :=
-    integrable_of_continuous_bound (by fun_prop) 2 fun w ↦ by
+    Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 2 <| .of_forall fun w ↦ by
       rw [Real.norm_eq_abs]
       linarith [abs_sub (1 : ℝ) (Real.sinc (r * w)), Real.abs_sinc_le_one (r * w),
         show |(1 : ℝ)| = 1 by norm_num]
@@ -554,7 +547,7 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
             ∫ u in (0 : ℝ)..1, ∑ j, (1 - ‖charFun (ρ n j) (r * u)‖ ^ 2) := by
           rw [← Finset.mul_sum, intervalIntegral.integral_finsetSum
             fun j _ ↦ (hci j).intervalIntegrable _ _]
-      _ ≤ (14 * r⁻¹ ^ 2) * ∫ u in (0 : ℝ)..1, (2 : ℝ) := by
+      _ ≤ (14 * r⁻¹ ^ 2) * ∫ _ in (0 : ℝ)..1, (2 : ℝ) := by
           gcongr
           exact intervalIntegral.integral_mono_on zero_le_one
             ((continuous_finsetSum _ fun j _ ↦ hci j).intervalIntegrable _ _)
@@ -583,7 +576,7 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
   let z : ∀ n, Fin (m n) → ℂ := fun n j ↦
     charFun ((ρ n j).map fun x ↦ x - center (ρ n j)) t
   let B : ℝ := (t ^ 2 / 2 + 2 + |t|) * 36 + |t| * 64
-  have hB : 0 ≤ B := by dsimp [B]; positivity
+  have : 0 ≤ B := by dsimp [B]; positivity
   have herr (n : ℕ) :
       ‖(∏ j, charFun (ρ n j) t) - charFun (κ n : Measure ℝ) t‖ ≤
         2 * ∑ j, ‖z n j - 1‖ ^ 2 := by
@@ -612,7 +605,7 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
     intro η hη
     rw [← eventually_atTop]
     let D : ℝ := 28 * r⁻¹ ^ 2
-    have hD : 0 ≤ D := by dsimp [D]; positivity
+    have : 0 ≤ D := by dsimp [D]; positivity
     let η' : ℝ := η / (2 * (B * D + 1) + 1)
     have hη' : 0 < η' := by dsimp [η']; positivity
     let ε : ℝ := min (1 / 8) (η' / (4 * (|t| + 1)))
