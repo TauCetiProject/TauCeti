@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.Gram.Rank
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Equiangular families of vectors and their Seidel matrices
@@ -54,11 +54,14 @@ switching, and its spectrum is determined (`SimpleGraph.charpoly_seidelMatrix_sw
 
 * `TauCeti.IsEquiangular.ne_zero`: a family with more members than the dimension of the space
   has nonzero angle.
-* `TauCeti.IsEquiangular.gram_eq`: the Gram matrix of a real equiangular family is `I + α S`.
+* `TauCeti.IsEquiangular.gram_eq`: the Gram matrix of a real equiangular family is `I + α S`, and
+  for `α ≠ 0`, `TauCeti.IsEquiangular.seidelMatrix_sub_smul_one_eq` and
+  `TauCeti.IsEquiangular.seidelMatrix_add_inv_smul_one_eq` express affine shifts of `S` in terms
+  of the Gram matrix.
 * `TauCeti.IsEquiangular.posSemidef_seidelMatrix_add_inv_smul_one`: `S + α⁻¹ I` is positive
   semidefinite when `α > 0`.
-* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`: the eigenvalue `-1/α` of `S` has
-  multiplicity `n - r`.
+* `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`: for `α ≠ 0`, the eigenspace of `-1/α`
+  in `S` has dimension `n - r` (so `-1/α` is an eigenvalue when `r < n`).
 * `TauCeti.signGraph_piecewise_neg`: changing signs switches the sign graph.
 * `TauCeti.IsEquiangular.linearIndependent_norm_inner_sq`: for `α < 1`, the rows of the real
   matrix `(‖⟪x i, x j⟫‖ ^ 2)` are linearly independent, for any index type.
@@ -263,14 +266,27 @@ theorem IsEquiangular.gram_eq (hx : IsEquiangular ℝ x α) :
   · simp [hij, hneg, ← h, abs_of_neg hneg]
   · simp [hij, not_lt.2 hnonneg, ← h, abs_of_nonneg hnonneg]
 
+/-- For an equiangular family of a real inner product space with nonzero angle `α`,
+`S - ρ I = α⁻¹ (G - (1 + α ρ) I)`. -/
+theorem IsEquiangular.seidelMatrix_sub_smul_one_eq (hx : IsEquiangular ℝ x α) (hα : α ≠ 0)
+    (ρ : ℝ) :
+    (signGraph x).seidelMatrix ℝ - ρ • 1 = α⁻¹ • (gram ℝ x - (1 + α * ρ) • 1) := by
+  rw [hx.gram_eq]
+  match_scalars <;> field_simp [hα]
+  ring
+
+/-- For an equiangular family of a real inner product space with nonzero angle `α`,
+`S + α⁻¹ I = α⁻¹ G`. -/
+theorem IsEquiangular.seidelMatrix_add_inv_smul_one_eq (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) :
+    (signGraph x).seidelMatrix ℝ + α⁻¹ • 1 = α⁻¹ • gram ℝ x := by
+  simpa [sub_neg_eq_add, mul_inv_cancel₀ hα] using hx.seidelMatrix_sub_smul_one_eq hα (-α⁻¹)
+
 /-- For an equiangular family of a real inner product space with positive angle `α`, the matrix
 `S + α⁻¹ I` is positive semidefinite, where `S` is the Seidel matrix of the sign graph: the
 quadratic form of `S` is bounded below by `-1/α` times the squared norm. -/
 theorem IsEquiangular.posSemidef_seidelMatrix_add_inv_smul_one (hx : IsEquiangular ℝ x α)
     (hα : 0 < α) : ((signGraph x).seidelMatrix ℝ + α⁻¹ • 1).PosSemidef := by
-  have h : (signGraph x).seidelMatrix ℝ + α⁻¹ • 1 = α⁻¹ • gram ℝ x := by
-    simp [hx.gram_eq, smul_add, smul_smul, hα.ne', add_comm]
-  rw [h]
+  rw [hx.seidelMatrix_add_inv_smul_one_eq hα.ne']
   exact (posSemidef_gram ℝ x).smul (inv_nonneg.2 hα.le)
 
 variable [Fintype ι]
@@ -297,8 +313,8 @@ variable [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι �
   [DecidableRel (signGraph x).Adj]
 
 /-- For an equiangular family of `n` vectors of a real inner product space with nonzero angle
-`α`, spanning a subspace of dimension `r`, the eigenvalue `-1/α` of the Seidel matrix of the sign
-graph has multiplicity `n - r`. -/
+`α`, spanning a subspace of dimension `r`, the eigenspace of `-1/α` in the Seidel matrix of the
+sign graph has dimension `n - r` (so `-1/α` is an eigenvalue when `r < n`). -/
 theorem IsEquiangular.finrank_eigenspace_seidelMatrix (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) :
     finrank ℝ (Module.End.eigenspace ((signGraph x).seidelMatrix ℝ).mulVecLin (-α⁻¹)) =
       Fintype.card ι - finrank ℝ (Submodule.span ℝ (Set.range x)) := by
@@ -349,25 +365,26 @@ end Trace
 
 section RelativeBound
 
-variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
+variable [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
   {α : ℝ} [DecidableRel (signGraph x).Adj]
 
-/-- For an equiangular family of a real inner product space with angle `α` and more members than
-the dimension of its span, `-1/α` is an eigenvalue of the Seidel matrix of the sign graph. -/
+/-- For an equiangular family of a real seminormed inner product space with angle `α` and more
+members than the dimension of its span, `-1/α` is an eigenvalue of the Seidel matrix of the sign
+graph. -/
 theorem IsEquiangular.hasEigenvalue_seidelMatrix_neg_inv (hx : IsEquiangular ℝ x α)
     (h : finrank ℝ (Submodule.span ℝ (Set.range x)) < Fintype.card ι) :
     Module.End.HasEigenvalue (toLin' ((signGraph x).seidelMatrix ℝ)) (-α⁻¹) := by
-  rw [toLin'_apply', Module.End.hasEigenvalue_iff]
-  intro hbot
-  have := hx.finrank_eigenspace_seidelMatrix (hx.ne_zero_of_finrank_span_lt_card h)
-  rw [hbot, finrank_bot] at this
-  omega
+  have hα : α ≠ 0 := hx.ne_zero_of_finrank_span_lt_card h
+  have hrank : (gram ℝ x).rank < Fintype.card ι := (rank_gram_le x).trans_lt h
+  rw [toLin'_apply', Module.End.hasEigenvalue_iff, hx.eigenspace_seidelMatrix_eq_ker_gram hα]
+  apply Submodule.one_le_finrank_iff.mp
+  rw [Matrix.finrank_ker_mulVecLin]
+  exact Nat.sub_pos_iff_lt.mpr hrank
 
-/-- If the Seidel matrix `S` of the sign graph of an equiangular family with more members than
-the dimension of its span has exactly two eigenvalues, `-1/α` and `ρ`, then
-`(S + α⁻¹ I)(S - ρ I) = 0`, which makes the Gram matrix `G = I + α S` a multiple of an
-idempotent: `G * G = (1 + α ρ) • G`. -/
-private theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular ℝ x α)
+/-- If the Seidel matrix of the sign graph of an equiangular family with more members than the
+dimension of its span has exactly two eigenvalues, then there exists a real scalar `c` such that
+its Gram matrix `G` satisfies `G * G = c • G`. -/
+theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular ℝ x α)
     (h : finrank ℝ (Submodule.span ℝ (Set.range x)) < Fintype.card ι)
     (h2 : {θ : ℝ | Module.End.HasEigenvalue
       (toLin' ((signGraph x).seidelMatrix ℝ)) θ}.ncard = 2) :
@@ -400,15 +417,19 @@ private theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular �
     simpa [Algebra.algebraMap_eq_smul_one] using h0
   -- Both factors are affine in the Gram matrix `1 + α • S`.
   have h1 : S - (-α⁻¹) • 1 = α⁻¹ • gram ℝ x := by
-    rw [hx.gram_eq]
-    match_scalars <;> field_simp
-  have h2 : S - ρ • 1 = α⁻¹ • (gram ℝ x - (1 + α * ρ) • 1) := by
-    rw [hx.gram_eq]
-    match_scalars <;> field_simp
-    ring
+    simpa [sub_neg_eq_add] using hx.seidelMatrix_add_inv_smul_one_eq hα
+  have h2 : S - ρ • 1 = α⁻¹ • (gram ℝ x - (1 + α * ρ) • 1) :=
+    hx.seidelMatrix_sub_smul_one_eq hα ρ
   refine ⟨1 + α * ρ, ?_⟩
   rw [h1, h2, smul_mul_smul_comm] at hquad
   simpa [mul_sub, sub_eq_zero, hα] using hquad
+
+end RelativeBound
+
+section RelativeBoundNormed
+
+variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
+  {α : ℝ} [DecidableRel (signGraph x).Adj]
 
 /-- **Two Seidel eigenvalues give equality in the relative bound.** Let `x` be an equiangular
 family of `n` unit vectors of a real inner product space with angle `α`, spanning a subspace of
@@ -430,12 +451,7 @@ theorem IsEquiangular.card_mul_eq_finrank_span_mul_of_ncard_eigenvalues_seidelMa
     rwa [hc, trace_smul, hx.trace_gram, smul_eq_mul] at h
   have hc' : c = 1 + (Fintype.card ι - 1) * α ^ 2 :=
     mul_right_cancel₀ hn0.ne' (by rw [htr]; ring)
-  -- The trace of an essentially idempotent map is its scalar times the rank of its range.
-  have hnd := LinearMap.trace_eq_mul_finrank_range (f := (gram ℝ x).mulVecLin) (a := c) (by
-    rw [Module.End.mul_eq_comp, ← mulVecLin_mul, hc]
-    -- `Matrix.mulVecLin` abbreviates `mulVecBilin R R`, so scalar linearity applies.
-    exact (map_smul (mulVecBilin ℝ ℝ) c (gram ℝ x)))
-  rw [trace_mulVecLin_eq, finrank_range_mulVecLin, rank_gram, hx.trace_gram] at hnd
+  have hnd := card_eq_mul_finrank_span_of_gram_mul_gram hx.norm_eq_one hc
   rw [hc'] at hnd
   linear_combination hnd
 
@@ -454,6 +470,6 @@ theorem IsEquiangular.card_mul_eq_of_ncard_eigenvalues_seidelMatrix_eq_two
   rw [← hrank] at hn ⊢
   exact hx.card_mul_eq_finrank_span_mul_of_ncard_eigenvalues_seidelMatrix_eq_two hn h2
 
-end RelativeBound
+end RelativeBoundNormed
 
 end TauCeti

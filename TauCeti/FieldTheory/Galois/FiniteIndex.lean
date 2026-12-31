@@ -48,6 +48,8 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
   minimal polynomial.
 * `IntermediateField.natDegree_minpoly_fixedField_eq_index_stabilizer`: the degree of `x` over
   `M^U` is the index of its stabilizer in `U`.
+* `IntermediateField.natDegree_minpoly_eq_index_stabilizer`: in a Galois extension `M / K`, the
+  degree of `x` over `K` is the index of its stabilizer in `Gal(M/K)`.
 * `IntermediateField.isSeparable_fixedField_of_isIntegral`: every element integral over `M^U` is
   separable over it.
 * `IntermediateField.isGalois_fixedField_of_isAlgebraic`: if `M` is algebraic over `M^U` (in
@@ -186,6 +188,13 @@ theorem natDegree_minpoly_fixedField_eq_index_stabilizer :
     simp
   · rw [minpoly.eq_zero (mt finite_orbit_of_isIntegral_fixedField hx), natDegree_zero,
       Set.Infinite.ncard hx]
+
+/-- **The degree of an element of a Galois extension is the index of its stabilizer** in the Galois
+group. The extension may be infinite. -/
+theorem natDegree_minpoly_eq_index_stabilizer [IsGalois K M] (x : M) :
+    (minpoly K x).natDegree = (stabilizer Gal(M/K) x).index := by
+  rw [← adjoin.finrank (Algebra.IsIntegral.isIntegral x), finrank_eq_fixingSubgroup_index,
+    fixingSubgroup_adjoin_simple]
 
 /-- **Elements integral over a fixed field are separable over it**, whatever the
 characteristic: the minimal polynomial is a product of distinct linear factors. -/

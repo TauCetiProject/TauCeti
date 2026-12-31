@@ -41,6 +41,8 @@ Every element of the kernel is then neat by the congruence criteria of
 * `TauCeti.exists_normal_finiteIndex_isNeat_toLin_map`: a finitely generated subgroup of `GLₙ(R)`,
   for a commutative ring `R` with a homomorphism to a field, has a normal subgroup of finite index
   consisting of neat elements.
+* `MonoidHom.exists_normal_finiteIndex_forall_isNeat`: the same for a finitely generated subgroup of
+  any group acting linearly on a finite-dimensional vector space.
 * `TauCeti.exists_normal_finiteIndex_isMulTorsionFree`: **Selberg's lemma**, for a domain `R` of
   characteristic zero: a finitely generated subgroup of `GLₙ(R)` has a torsion-free normal subgroup
   of finite index.
@@ -163,6 +165,35 @@ theorem exists_normal_finiteIndex_isMulTorsionFree [IsDomain R] [CharZero R]
   exact ⟨Λ', hle, hnormal, hindex, isMulTorsionFree_of_forall_isNeat_toLin_map hinj hneat⟩
 
 end Ring
+
+/-- **Finitely generated groups of automorphisms are virtually neat.** Let `ρ` be a representation
+of a group `G` on a finite-dimensional vector space over a field `K`. A finitely generated subgroup
+`Λ` of `G` has a normal subgroup of finite index whose elements all act by neat automorphisms. -/
+theorem _root_.MonoidHom.exists_normal_finiteIndex_forall_isNeat {G K V : Type*} [Group G]
+    [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+    (ρ : G →* LinearMap.GeneralLinearGroup K V) {Λ : Subgroup G} (hΛ : Λ.FG) :
+    ∃ Λ' ≤ Λ, (Λ'.subgroupOf Λ).Normal ∧ (Λ'.subgroupOf Λ).FiniteIndex ∧
+      ∀ g ∈ Λ', IsNeat (ρ g) := by
+  -- The matrices of the representation in a basis form a finitely generated group.
+  let e := congrLinearEquiv (Module.finBasis K V).equivFun
+  let σ : G →* GL (Fin (Module.finrank K V)) K :=
+    (toLin.symm.toMonoidHom.comp e.toMonoidHom).comp ρ
+  have hσ (g : G) : toLin (σ g) = e (ρ g) := toLin.apply_symm_apply _
+  have : Group.FG Λ := (Group.fg_iff_subgroup_fg Λ).mpr hΛ
+  have hfg : (Λ.map σ).FG :=
+    (Group.fg_iff_subgroup_fg _).mp (Group.fg_of_surjective (σ.subgroupMap_surjective Λ))
+  obtain ⟨Δ, -, hnormal, hindex, hneat⟩ := exists_normal_finiteIndex_isNeat_toLin_map K hfg
+  refine ⟨Δ.comap σ ⊓ Λ, inf_le_right, ?_, ?_, fun g hg ↦ ?_⟩
+  · have hcomap : (Δ.comap σ).subgroupOf Λ = (Δ.subgroupOf (Λ.map σ)).comap (σ.subgroupMap Λ) := by
+      ext
+      simp [Subgroup.mem_subgroupOf]
+    rw [Subgroup.inf_subgroupOf_right, hcomap]
+    exact hnormal.comap _
+  · rwa [Subgroup.inf_subgroupOf_right, ← Subgroup.isFiniteRelIndex_iff_finiteIndex,
+      Subgroup.isFiniteRelIndex_comap_iff, Subgroup.isFiniteRelIndex_iff_finiteIndex]
+  · have h := hneat (σ g) hg.1
+    rwa [Algebra.algebraMap_self, map_id, MonoidHom.id_apply, hσ,
+      isNeat_congrLinearEquiv_iff] at h
 
 /-- **Selberg's lemma in eigenvalue form.** A finitely generated subgroup `Λ` of `GLₙ(F)`, for a
 field `F`, has a normal subgroup `Λ'` of finite index such that for every `g ∈ Λ'` the subgroup of

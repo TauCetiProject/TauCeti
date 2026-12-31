@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle.Between
 import TauCeti.Analysis.Complex.Inner
+import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine.FixedPointVieta
 
 /-!
 # Common perpendicular to the imaginary axis and a semicircle
@@ -17,6 +18,9 @@ The two feet have distinct real parts, so every common perpendicular is semicirc
 angle at the axis forces its center to be zero. At the second foot, the geodesic velocities are
 perpendicular exactly when the Euclidean radii are perpendicular, which fixes the axis foot height.
 
+If a real invertible matrix `A` fixes both finite ideal endpoints and its off-diagonal entries
+have opposite signs, the realized foot height is `Real.sqrt (-A 0 1 / A 1 0)`.
+
 ## Main declarations
 
 * `TauCeti.UpperHalfPlane.geodesicPerpendicularAt_one_iff_circleCenter_eq_zero` characterizes
@@ -25,14 +29,19 @@ perpendicular exactly when the Euclidean radii are perpendicular, which fixes th
   perpendicular and its two feet.
 * `TauCeti.UpperHalfPlane.im_eq_sqrt_mul_of_commonPerpendicular_imaginaryAxis` gives the height of
   any such foot on the imaginary axis.
+* `TauCeti.UpperHalfPlane.exists_commonPerpendicular_imaginaryAxis_im_eq_matrix_iff`
+  characterizes the realized heights in terms of matrix entries.
 
 ## References
 
 * Imayoshi and Taniguchi, *An Introduction to Teichmüller Spaces*, Chapter 3, §3.2.
 * The gpt-lean-low-dimensional-topology authors give the circle calculation for the foot height.
   [VerticalCommonPerpendicularFoot.lean][foot], [Apache License, Version 2.0][license].
+* The gpt-lean-low-dimensional-topology authors give the common foot height in matrix entries.
+  [HyperbolicCommonFootParameter.lean][matrix-foot], [Apache License, Version 2.0][license].
 
 [foot]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Hyperbolic/Geodesic/VerticalCommonPerpendicularFoot.lean#L18-L64
+[matrix-foot]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Teichmuller/HyperbolicCommonFootParameter.lean#L32-L91
 [license]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE
 -/
 
@@ -182,5 +191,27 @@ theorem im_eq_sqrt_mul_of_commonPerpendicular_imaginaryAxis {a b : ℝ} {g n : P
       zero_mul, zero_add] at hp_norm
     rw [pow_two, hp_norm]
   rw [hp_sq, Real.sqrt_sq_eq_abs, abs_of_pos p.im_pos]
+
+/-- If `A` fixes the two finite ideal endpoints of `geodesicLine g` and has off-diagonal
+entries of opposite signs, a common perpendicular with imaginary-axis foot height `h`
+exists exactly when `h = Real.sqrt (-A 0 1 / A 1 0)`. -/
+theorem exists_commonPerpendicular_imaginaryAxis_im_eq_matrix_iff {g : PSL(2, ℝ)}
+    {A : GL (Fin 2) ℝ} {a b h : ℝ} (hA : A 0 1 * A 1 0 < 0)
+    (hg₀ : g • ((0 : ℝ) : OnePoint ℝ) = a) (hg₁ : g • (∞ : OnePoint ℝ) = b)
+    (ha : A • (a : OnePoint ℝ) = a) (hb : A • (b : OnePoint ℝ) = b) :
+    (∃ (n : PSL(2, ℝ)) (p q : ℍ), GeodesicPerpendicularAt 1 n p ∧
+      GeodesicPerpendicularAt n g q ∧ p.im = h) ↔ h = Real.sqrt (-A 0 1 / A 1 0) := by
+  have hab : a ≠ b := by
+    rintro rfl
+    exact OnePoint.coe_ne_infty 0 (smul_left_cancel g (hg₀.trans hg₁.symm))
+  have hratio := (A.add_mul_eq_of_smul_eq_self (right_ne_zero_of_mul hA.ne) hab ha hb).2
+  have hprod : 0 < a * b := by
+    rwa [hratio, neg_div, neg_pos, div_neg_iff, ← mul_neg_iff]
+  rw [← hratio]
+  constructor
+  · rintro ⟨n, p, q, hp, hq, rfl⟩
+    exact im_eq_sqrt_mul_of_commonPerpendicular_imaginaryAxis hprod hg₀ hg₁ hp hq
+  · rintro rfl
+    exact exists_commonPerpendicular_imaginaryAxis hprod hg₀ hg₁
 
 end TauCeti.UpperHalfPlane

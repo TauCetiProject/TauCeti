@@ -17,7 +17,8 @@ import TauCeti.NumberTheory.LSeries.Zeta.Pow
 For `k : ℕ` the Dirichlet-convolution power `ζ ^ (k + 1)` of the arithmetic function
 `ArithmeticFunction.zeta` counts the ordered factorizations of `n` into `k + 1` factors. Its
 Dirichlet series is the power `ζ(s) ^ (k + 1)` of the Riemann zeta function, which has a pole of
-order `k + 1` at `s = 1` with leading coefficient `1`. Delange's theorem then gives
+order `k + 1` at `s = 1` with leading coefficient `1`. Delange's counting theorem at abscissa one
+(`TauCeti.HigherPoleTauberian.delangeDirichlet`) then gives
 `∑_{n ≤ X} (ζ ^ (k + 1)) n ∼ X (log X) ^ k / k!`.
 
 ## Main results
@@ -43,15 +44,15 @@ namespace ArithmeticFunction
 theorem tendsto_sum_Ioc_zeta_pow_succ_div (k : ℕ) :
     Tendsto (fun X : ℝ ↦ (∑ n ∈ Ioc 0 ⌊X⌋₊, ((ζ ^ (k + 1)) n : ℝ)) / (X * Real.log X ^ k)) atTop
       (𝓝 (k.factorial : ℝ)⁻¹) := by
-  have h := TauCeti.HigherPoleTauberian.delangeDirichlet_positiveAbscissa
-    (c := fun n ↦ ((ζ ^ (k + 1)) n : ℝ)) one_pos (.of_forall fun n ↦ Nat.cast_nonneg _)
+  have h := TauCeti.HigherPoleTauberian.delangeDirichlet
+    (c := fun n ↦ ((ζ ^ (k + 1)) n : ℝ)) (.of_forall fun n ↦ Nat.cast_nonneg _)
     (fun s hs ↦ by simpa using LSeriesHasSum_zeta_pow (k + 1) hs)
     (TauCeti.HigherPoleTauberian.poleBoundary_riemannZeta_pow k)
-  rw [one_mul, one_div] at h
+  rw [one_div] at h
   refine h.congr fun X ↦ ?_
   have hI : Icc 1 ⌊X⌋₊ = Ioc 0 ⌊X⌋₊ := by
     simpa only [zero_add] using Finset.Icc_add_one_left_eq_Ioc 0 ⌊X⌋₊
-  rw [Real.rpow_one, TauCeti.summatory_id_eq_sum_Icc (by simp), hI]
+  rw [TauCeti.summatory_id_eq_sum_Icc (by simp), hI]
   exact congrArg (· / _) (sum_congr rfl fun n hn ↦ ite_eq_right (mem_Ioc.mp hn).1.ne')
 
 end ArithmeticFunction

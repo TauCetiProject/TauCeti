@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
-import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Base change of abelian-variety homomorphisms
@@ -30,7 +30,10 @@ Base change also respects the pointwise group law on homomorphisms of
 `AbelianVariety.Hom.baseChange_one`, `baseChange_mul`, `baseChange_inv`, `baseChange_div` and
 `baseChange_zpow` its unbundled forms. It is injective (`AbelianVariety.Hom.baseChange_injective`,
 `AbelianVariety.Hom.baseChange_inj`), since pullback along the faithfully flat `Spec L ⟶ Spec K` is
-faithful.
+faithful. So `AbelianVariety.baseChangeFunctor` is faithful.
+
+A homomorphism `D ⟶ B.baseChange L` over `L` is determined by its composite with the projection
+`B.baseChange L ⟶ B`; `AbelianVariety.compBaseChangeπMonoidHom` is this embedding of groups.
 
 This lets base-change comparisons of abelian varieties be stated as isomorphisms of abelian
 varieties, not merely as isomorphisms of their underlying schemes.
@@ -318,6 +321,13 @@ lemma Hom.baseChangeMonoidHom_apply {A B : AbelianVariety K} (f : A ⟶ B)
     Hom.baseChangeMonoidHom A B L f = Hom.baseChange f L :=
   (rfl)
 
+/-- `AbelianVariety.Hom.baseChange_injective` for the bundled homomorphism
+`AbelianVariety.Hom.baseChangeMonoidHom`. -/
+lemma Hom.baseChangeMonoidHom_injective (A B : AbelianVariety K) (L : Type u) [Field L]
+    [Algebra K L] : Function.Injective (Hom.baseChangeMonoidHom A B L) := by
+  simpa only [Function.Injective, Hom.baseChangeMonoidHom_apply] using
+    Hom.baseChange_injective A B L
+
 /-- Base change preserves pointwise inverses of homomorphisms. -/
 @[simp]
 lemma Hom.baseChange_inv {A B : AbelianVariety K} (f : A ⟶ B) (L : Type u) [Field L] [Algebra K L] :
@@ -426,6 +436,58 @@ lemma baseChangePointMulEquiv_postcomp {A B : AbelianVariety K} (f : A ⟶ B)
   simpa only [Category.assoc] using
     (Over.mapPullbackAdj _).homEquiv_naturality_right_symm
       (p ≫ eqToHom (baseChange_toOver A L)) (Hom.toOverHom f)
+
+/-- Composition of a homomorphism `f : D ⟶ B_L` of abelian varieties over `L` with the projection
+`B_L ⟶ B`, as a morphism of schemes over `K`. It identifies the group of homomorphisms `D ⟶ B_L`
+with a subgroup of the group of `K`-morphisms `D ⟶ B`
+(`AbelianVariety.compBaseChangeπMonoidHom_injective`). -/
+def compBaseChangeπMonoidHom {L : Type u} [Field L] [Algebra K L] (D : AbelianVariety L)
+    (B : AbelianVariety K) :
+    (D ⟶ B.baseChange L) →* ((Over.map (Spec.algebraMap K L)).obj D.toOver ⟶ B.toOver) :=
+  (baseChangePointMulEquiv B L D.toOver).toMonoidHom.comp
+    { toFun := Hom.toOverHom, map_one' := Hom.toOverHom_one, map_mul' := Hom.toOverHom_mul }
+
+/-- `compBaseChangeπMonoidHom` is the point comparison applied to the morphism over `Spec L`
+underlying a homomorphism. -/
+lemma compBaseChangeπMonoidHom_apply {L : Type u} [Field L] [Algebra K L]
+    {D : AbelianVariety L} {B : AbelianVariety K} (f : D ⟶ B.baseChange L) :
+    compBaseChangeπMonoidHom D B f =
+      baseChangePointMulEquiv B L D.toOver (Hom.toOverHom f) := (rfl)
+
+/-- The scheme morphism underlying `compBaseChangeπMonoidHom D B f` is `D ⟶ B_L ⟶ B`. -/
+@[simp]
+lemma compBaseChangeπMonoidHom_apply_left {L : Type u} [Field L] [Algebra K L]
+    {D : AbelianVariety L} {B : AbelianVariety K} (f : D ⟶ B.baseChange L) :
+    (compBaseChangeπMonoidHom D B f).left = Hom.toSchemeHom f ≫ B.baseChangeπ L :=
+  baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ B L _ _
+
+/-- A homomorphism `D ⟶ B_L` is determined by the morphism `D ⟶ B_L ⟶ B` over `K`. -/
+lemma compBaseChangeπMonoidHom_injective {L : Type u} [Field L] [Algebra K L]
+    (D : AbelianVariety L) (B : AbelianVariety K) :
+    Function.Injective (compBaseChangeπMonoidHom D B) :=
+  (baseChangePointMulEquiv B L D.toOver).injective.comp fun _ _ h ↦ Hom.toOverHom_injective h
+
+open MonoidalCategory in
+/-- The zero section of `A_L` lies over the zero section of `A`. -/
+@[reassoc (attr := simp)]
+lemma zeroSection_comp_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    (A.baseChange L).zeroSection ≫ A.baseChangeπ L = Spec.algebraMap K L ≫ A.zeroSection := by
+  have h := baseChangePointMulEquiv_apply_left_eq_comp_baseChangeπ A L (𝟙_ _) 1
+  rw [map_one] at h
+  simpa [CategoryTheory.Hom.one_def] using h.symm
+
+/-- Homomorphisms into `B_L` are equal if their composites with the projection `B_L ⟶ B` are. -/
+lemma Hom.ext_of_comp_baseChangeπ {B : AbelianVariety K} {L : Type u} [Field L] [Algebra K L]
+    {D : AbelianVariety L} {f g : D ⟶ B.baseChange L}
+    (h : Hom.toSchemeHom f ≫ B.baseChangeπ L = Hom.toSchemeHom g ≫ B.baseChangeπ L) : f = g :=
+  Hom.toOverHom_injective (Over.hom_ext_of_isPullback (B.isPullback_baseChangeπ L) h)
+
+/-- Extension of scalars is faithful on abelian varieties. -/
+instance faithful_baseChangeFunctor (L : Type u) [Field L] [Algebra K L] :
+    (baseChangeFunctor (K := K) L).Faithful where
+  map_injective h := by
+    rwa [baseChangeFunctor_map, baseChangeFunctor_map, cancel_epi, cancel_mono,
+      Hom.baseChange_inj] at h
 
 end
 

@@ -34,6 +34,8 @@ continuity of the path `x.runningSup` are in `RunningSup`.
 ## Main declarations
 
 * `TauCeti.Cadlag.continuous_runningSup`: J1-continuity of the running supremum.
+* `TauCeti.Cadlag.measurable_runningSup₂`: joint measurability of the running supremum in the path
+  and the time.
 * `TauCeti.Cadlag.continuousAt_runningSup_apply`: continuity of the running supremum at a fixed
   time.
 * `MeasureTheory.TendstoInDistribution.cadlag_eval_prodMk_runningSup`: joint convergence in law of
@@ -83,6 +85,11 @@ theorem continuous_runningSup : Continuous (runningSup : Cadlag ℝ → Cadlag �
   exact (edist_runningSup_le (timeChange y (clocks y)) x t).trans
     (iSup₂_le fun s (hs : s ≤ t) ↦ le_iSup₂_of_le s (hs.trans ht)
       (by rw [timeChange_apply, id_eq]))
+
+/-- The running supremum is jointly Borel in the path and the time. -/
+theorem measurable_runningSup₂ : Measurable fun p : Cadlag ℝ × ℝ≥0 ↦ p.1.runningSup p.2 :=
+  measurable_eval₂.comp ((continuous_runningSup.measurable.comp measurable_fst).prodMk
+    measurable_snd)
 
 /-- Evaluation of the running supremum at `t` is J1-continuous at every path continuous at
 `t`. -/

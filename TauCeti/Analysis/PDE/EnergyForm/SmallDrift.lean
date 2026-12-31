@@ -16,7 +16,8 @@ Facts about the energy form `TauCeti.PDE.energyFormH1` of
 
 * `TauCeti.PDE.energyFormH1_eq_energyFormH1_zero_add_setIntegral`: with bounded coefficients,
   `a_{b,c}(u, v) = a_{b,0}(u, v) + ∫_Ω c u v`, so the mass term can be moved to the right-hand
-  side of an equation.
+  side of an equation: `TauCeti.PDE.forall_energyFormH1_eq_add_setIntegral_iff_zero_mass` is this
+  equivalence of weak equations.
 * `TauCeti.PDE.energyFormH1_add_const_left_eq_add_setIntegral`: consequently, on a domain of
   finite measure, `a_{b,c}(u + δ, v) = a_{b,c}(u, v) + ∫_Ω c δ v` for every constant `δ`.
 * `TauCeti.PDE.energyFormH1_add_const_left_eq_of_ae_mul_eq`: the shift can instead be absorbed
@@ -68,6 +69,32 @@ theorem energyFormH1_eq_energyFormH1_zero_add_setIntegral {a : EuclideanSpace �
   simp only [energyIntegrand_apply, jetField_apply, driftForm_apply, massForm_apply,
     Pi.zero_apply]
   ring
+
+/-- **The mass term as a datum.** With an essentially bounded energy density for the principal and
+drift coefficients and a bounded mass coefficient `c`, a function `u ∈ H¹(Ω)` satisfies the weak
+equation of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` with the right-hand side `ℓ(v) + ∫_Ω f v` if and only if
+it satisfies that of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu` with the right-hand side `ℓ(v) + ∫_Ω (f - c u) v`. Here
+`ℓ` is any function on `H¹₀(Ω)`, and `f` only has to have integrable products with the functions of
+`H¹₀(Ω)`. -/
+theorem forall_energyFormH1_eq_add_setIntegral_iff_zero_mass
+    (hab : MemLp (fun x => energyIntegrand (a x) (b x) 0) ⊤ (mu.restrict Omega))
+    (hc : MemLp c ⊤ (mu.restrict Omega)) {f : EuclideanSpace ℝ ι → ℝ} {ℓ : W1p0 mu Omega 2 → ℝ}
+    (u : W1p mu Omega 2)
+    (hf : ∀ v : W1p0 mu Omega 2,
+      Integrable (fun x => f x * W1p.value (v : W1p mu Omega 2) x) (mu.restrict Omega)) :
+    (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ℓ v + ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) ↔
+      ∀ v : W1p0 mu Omega 2, energyFormH1 a b 0 u (v : W1p mu Omega 2) =
+        ℓ v + ∫ x in Omega, (f x - c x * W1p.value u x) *
+          W1p.value (v : W1p mu Omega 2) x ∂mu := by
+  refine forall_congr' fun v => ?_
+  have hC : MemLp (fun x => c x * W1p.value u x) 2 (mu.restrict Omega) :=
+    hc.fun_mul (Lp.memLp _)
+  have hcv : Integrable (fun x => c x * W1p.value u x * W1p.value (v : W1p mu Omega 2) x)
+      (mu.restrict Omega) := hC.integrable_mul (Lp.memLp _)
+  simp_rw [sub_mul]
+  rw [integral_sub (hf v) hcv, energyFormH1_eq_energyFormH1_zero_add_setIntegral hab hc,
+    ← add_sub_assoc, eq_sub_iff_add_eq]
 
 /-- **Shifting by a constant in the presence of a mass term.** On a domain of finite measure, with
 an essentially bounded energy density for the principal and drift coefficients and a bounded mass

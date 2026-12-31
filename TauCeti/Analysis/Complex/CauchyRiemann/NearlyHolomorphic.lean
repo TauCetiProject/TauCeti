@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -28,18 +29,27 @@ For a scalar nearly holomorphic map the similarity principle writes `b`, near a 
 holomorphic function times a continuous nonvanishing one, so its zeros count positively: a map `f`
 agreeing with `A ∘ b`, for a real-linear `A` of positive determinant, up to an error `o(‖b‖)` has
 positive local index at a zero of `b` unless it vanishes identically near it
-(`TauCeti.HomologicalOrientation.localIndex_pos_of_isLittleO_of_norm_le`). This is how the zeros of
-the normal component of a pseudoholomorphic disc, read through any oriented normal coordinate of
-another disc, acquire positive multiplicities.
+(`TauCeti.HomologicalOrientation.localIndex_pos_of_isLittleO_of_norm_le`). The index is the order
+to which `f` vanishes
+(`TauCeti.HomologicalOrientation.exists_localIndex_eq_and_isTheta_of_isLittleO_of_norm_le`), so it
+is `1` exactly when `f` has nonzero derivative there
+(`TauCeti.HomologicalOrientation.localIndex_eq_one_iff_of_isLittleO_of_norm_le`). This is how the
+zeros of the normal component of a pseudoholomorphic disc, read through any oriented normal
+coordinate of another disc, acquire positive multiplicities.
 
 ## Main results
 
 * `TauCeti.eqOn_zero_of_frequently_eq_zero_of_norm_add_I_smul_le`: a `C¹` solution of
   `‖∂ₛb + i ∂ₜb‖ ≤ M ‖b‖` on a connected open set, `M` locally bounded above, whose zeros
   accumulate at a point of the set vanishes on the set.
-* `TauCeti.HomologicalOrientation.localIndex_pos_of_isLittleO_of_norm_le`: a map agreeing to first
-  order with an orientation-preserving linear image of a scalar nearly holomorphic map has positive
-  local index at a zero, unless it vanishes identically near it.
+* `TauCeti.HomologicalOrientation.exists_localIndex_eq_and_isTheta_of_isLittleO_of_norm_le`: a map
+  `f` agreeing to first order with an orientation-preserving linear image of a scalar nearly
+  holomorphic map, and not vanishing identically near a zero `z₀` of it, satisfies
+  `‖f z‖ ≍ ‖z - z₀‖ ^ m` with `m ≥ 1` its local index at `z₀`.
+* `TauCeti.HomologicalOrientation.localIndex_pos_of_isLittleO_of_norm_le`: in particular its local
+  index at `z₀` is positive.
+* `TauCeti.HomologicalOrientation.localIndex_eq_one_iff_of_isLittleO_of_norm_le`: its local index at
+  `z₀` is `1` if and only if its derivative at `z₀` is nonzero.
 
 ## References
 
@@ -114,6 +124,61 @@ open TopologicalSpace Topology
 
 variable (o : HomologicalOrientation ℂ ℂ 2)
 
+/-- **The local index near a solution of a Cauchy–Riemann inequality is an order of vanishing.** Let
+`b` be of class `C¹` on an open `Ω ∋ z₀`, with `b z₀ = 0`, satisfying `‖∂ₛb + i ∂ₜb‖ ≤ M ‖b‖` for a
+function `M` bounded above near every point of `Ω`, and let `A` be a real-linear map of `ℂ` of
+positive determinant. If `f` agrees with `A ∘ b` up to an error `o(‖b‖)` at `z₀` and does not vanish
+identically near `z₀`, then `f` vanishes at `z₀` to a finite order `m ≥ 1`, in the sense that
+`‖f z‖` is comparable to `‖z - z₀‖ ^ m`, and `m` is the local index of `f` at `z₀`, for the same
+orientation `o` of `ℂ` on source and target. -/
+theorem exists_localIndex_eq_and_isTheta_of_isLittleO_of_norm_le {Ω : Set ℂ} (hΩ : IsOpen Ω)
+    {b : ℂ → ℂ} (hb : ContDiffOn ℝ 1 b Ω) {M : ℂ → ℝ} (hM : ∀ z ∈ Ω, ∃ K, ∀ᶠ w in 𝓝 z, M w ≤ K)
+    (hle : ∀ z ∈ Ω, ‖fderiv ℝ b z 1 + I • fderiv ℝ b z I‖ ≤ M z * ‖b z‖) {z₀ : ℂ} (hz₀ : z₀ ∈ Ω)
+    (hb₀ : b z₀ = 0) {A : ℂ →L[ℝ] ℂ} (hA : 0 < A.det) {f : C(ℂ, ℂ)}
+    (hf : (fun z ↦ f z - A (b z)) =o[𝓝 z₀] b) (hne : ∃ᶠ z in 𝓝 z₀, f z ≠ 0) :
+    ∃ m : ℕ, 0 < m ∧ o.localIndex o f z₀ = m ∧ f =Θ[𝓝 z₀] fun z ↦ (z - z₀) ^ m := by
+  -- Read `f` and `b` on the open set `O = Ω`, where `b` is continuous.
+  let O : Opens ℂ := ⟨Ω, hΩ⟩
+  let x : O := ⟨z₀, hz₀⟩
+  let B : C(O, ℂ) := ⟨fun z ↦ b z, hb.continuousOn.domRestrict⟩
+  let F : C(O, ℂ) := f.comp ⟨Subtype.val, continuous_subtypeVal⟩
+  have hF : (o.comap O.isOpenEmbedding').localIndex o F x = o.localIndex o f z₀ :=
+    o.localIndex_comap_comp o Complex.finrank_real_complex O.isOpenEmbedding' f x
+  -- `F` is `A ∘ B` up to `o(B)` and `A` preserves orientation, so `F` has the local index of `B`.
+  -- By the definitions of `B` and `x`, `B x` is `b z₀`.
+  have hB₀ : B x = 0 := hb₀
+  rw [← hF, (o.comap O.isOpenEmbedding').localIndex_eq_sign_det_mul_of_isLittleO o
+    Complex.finrank_real_complex (F := B) hB₀ hA.ne'
+    (hf.comp_tendsto (continuous_subtypeVal.tendsto x)), sign_pos hA, SignType.coe_one, one_mul]
+  -- By the similarity principle, `b` is near `z₀` a holomorphic function `σ` times a nonvanishing
+  -- one, so its local index is the order of `σ`.
+  obtain ⟨v, σ, hv, hv₀, hσ, hbvσ⟩ := exists_eventually_eq_mul_of_norm_le hΩ hb hM hle hz₀
+  have hσ₀ : σ z₀ = 0 := (mul_eq_zero.1 (hbvσ.self_of_nhds.symm.trans hb₀)).resolve_left hv₀
+  have key := o.localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul O.isOpenEmbedding'
+    IsOpenEmbedding.id (f := B) (φ := b) (x := x) (Eventually.of_forall fun _ ↦ rfl) hv hv₀ hσ hσ₀
+    hbvσ
+  rw [HomologicalOrientation.comap_id] at key
+  -- `f` is comparable to `A ∘ b`, hence to `b` and to `σ`.
+  let A' := (LinearMap.equivOfDetNeZero (A : ℂ →ₗ[ℝ] ℂ) hA.ne').toContinuousLinearEquiv
+  have hAb : (fun z ↦ A (b z)) =Θ[𝓝 z₀] b :=
+    ⟨A'.isBigO_comp b (𝓝 z₀), A'.isBigO_comp_rev b (𝓝 z₀)⟩
+  have hfσ : f =Θ[𝓝 z₀] σ := by
+    have h₀ : f =ᶠ[𝓝 z₀] (fun z ↦ f z - A (b z)) + fun z ↦ A (b z) :=
+      Eventually.of_forall fun z ↦ (sub_add_cancel (f z) _).symm
+    have h₁ : f =Θ[𝓝 z₀] b :=
+      h₀.trans_isTheta
+        (((hf.trans_isTheta hAb.symm).add_isTheta (Asymptotics.isTheta_refl _ _)).trans hAb)
+    have h₂ : b =Θ[𝓝 z₀] σ := by
+      simpa using (EventuallyEq.isTheta hbvσ).trans
+        ((hv.isTheta hv₀).mul (Asymptotics.isTheta_refl σ _))
+    exact h₁.trans h₂
+  have htop : analyticOrderAt σ z₀ ≠ ⊤ := fun htop ↦ by
+    obtain ⟨z, hfz, hz, hσz⟩ :=
+      (hne.and_eventually (hfσ.eq_zero_iff.and (analyticOrderAt_eq_top.1 htop))).exists
+    exact hfz (hz.2 hσz)
+  exact ⟨_, ENat.toNat_pos (hσ.analyticOrderAt_ne_zero.2 hσ₀) htop, key,
+    hfσ.trans (AnalyticAt.isTheta_pow_sub hσ htop)⟩
+
 /-- **Positivity of the local index near a solution of a Cauchy–Riemann inequality.** Let `b` be of
 class `C¹` on an open `Ω ∋ z₀`, with `b z₀ = 0`, satisfying `‖∂ₛb + i ∂ₜb‖ ≤ M ‖b‖` for a function
 `M` bounded above near every point of `Ω`, and let `A` be a real-linear map of `ℂ` of positive
@@ -126,29 +191,48 @@ theorem localIndex_pos_of_isLittleO_of_norm_le {Ω : Set ℂ} (hΩ : IsOpen Ω) 
     (hb₀ : b z₀ = 0) {A : ℂ →L[ℝ] ℂ} (hA : 0 < A.det) {f : C(ℂ, ℂ)}
     (hf : (fun z ↦ f z - A (b z)) =o[𝓝 z₀] b) (hne : ∃ᶠ z in 𝓝 z₀, f z ≠ 0) :
     0 < o.localIndex o f z₀ := by
-  -- Read `f` and `b` on the open set `O = Ω`, where `b` is continuous.
-  let O : Opens ℂ := ⟨Ω, hΩ⟩
-  let x : O := ⟨z₀, hz₀⟩
-  let B : C(O, ℂ) := ⟨fun z ↦ b z, hb.continuousOn.domRestrict⟩
-  let F : C(O, ℂ) := f.comp ⟨Subtype.val, continuous_subtypeVal⟩
-  have hF : (o.comap O.isOpenEmbedding').localIndex o F x = o.localIndex o f z₀ := by
-    simpa [HomologicalOrientation.comap_id] using
-      o.localIndex_comap o Complex.finrank_real_complex O.isOpenEmbedding' IsOpenEmbedding.id
-        (f := F) (g := f) (x := x) (Eventually.of_forall fun _ ↦ rfl)
-  -- `F` is `A ∘ B` up to `o(B)` and `A` preserves orientation, so `F` has the local index of `B`.
-  -- By the definitions of `B` and `x`, `B x` is `b z₀`.
-  have hB₀ : B x = 0 := hb₀
-  rw [← hF, (o.comap O.isOpenEmbedding').localIndex_eq_sign_det_mul_of_isLittleO o
-    Complex.finrank_real_complex (F := B) hB₀ hA.ne'
-    (hf.comp_tendsto (continuous_subtypeVal.tendsto x)), sign_pos hA, SignType.coe_one, one_mul]
-  -- Near `z₀`, `b` vanishes only where `f` does, and it is a holomorphic function times a
-  -- nonvanishing one by the similarity principle.
-  have hne' : ∃ᶠ z in 𝓝 z₀, b z ≠ 0 :=
-    hne.mp ((hf.bound one_pos).mono fun z hz hfz hbz ↦ hfz (by simpa [hbz] using hz))
-  obtain ⟨v, σ, hv, hv₀, hσ, hbvσ⟩ := exists_eventually_eq_mul_of_norm_le hΩ hb hM hle hz₀
-  have key := o.localIndex_comap_pos_of_eventually_eq_mul O.isOpenEmbedding' IsOpenEmbedding.id
-    (f := B) (φ := b) (x := x) (Eventually.of_forall fun _ ↦ rfl) hv hv₀ hσ hb₀ hne' hbvσ
-  rwa [HomologicalOrientation.comap_id] at key
+  obtain ⟨m, hm, h, -⟩ :=
+    o.exists_localIndex_eq_and_isTheta_of_isLittleO_of_norm_le hΩ hb hM hle hz₀ hb₀ hA hf hne
+  rw [h]
+  exact_mod_cast hm
+
+/-- **The local index near a solution of a Cauchy–Riemann inequality is `1` exactly at a zero of
+nonzero derivative.** Let `b`, `M` and `A` be as in
+`TauCeti.HomologicalOrientation.localIndex_pos_of_isLittleO_of_norm_le`, and let `f` agree with
+`A ∘ b` up to an error `o(‖b‖)` at `z₀`. If `f` has derivative `f'` at `z₀`, its local index there
+is `1` if and only if `f' ≠ 0`. So a zero of zero derivative near which `f` does not vanish
+identically has local index at least `2`. -/
+theorem localIndex_eq_one_iff_of_isLittleO_of_norm_le {Ω : Set ℂ} (hΩ : IsOpen Ω) {b : ℂ → ℂ}
+    (hb : ContDiffOn ℝ 1 b Ω) {M : ℂ → ℝ} (hM : ∀ z ∈ Ω, ∃ K, ∀ᶠ w in 𝓝 z, M w ≤ K)
+    (hle : ∀ z ∈ Ω, ‖fderiv ℝ b z 1 + I • fderiv ℝ b z I‖ ≤ M z * ‖b z‖) {z₀ : ℂ} (hz₀ : z₀ ∈ Ω)
+    (hb₀ : b z₀ = 0) {A : ℂ →L[ℝ] ℂ} (hA : 0 < A.det) {f : C(ℂ, ℂ)}
+    (hf : (fun z ↦ f z - A (b z)) =o[𝓝 z₀] b) {f' : ℂ →L[ℝ] ℂ} (hd : HasFDerivAt f f' z₀) :
+    o.localIndex o f z₀ = 1 ↔ f' ≠ 0 := by
+  have hf₀ : f z₀ = 0 := by simpa [hb₀] using (hf.bound one_pos).self_of_nhds
+  by_cases hne : ∃ᶠ z in 𝓝 z₀, f z ≠ 0
+  · obtain ⟨m, hm, h, hΘ⟩ :=
+      o.exists_localIndex_eq_and_isTheta_of_isLittleO_of_norm_le hΩ hb hM hle hz₀ hb₀ hA hf hne
+    have hd0 : f' = 0 ↔ f =o[𝓝 z₀] fun z ↦ z - z₀ := by
+      refine ⟨fun h0 ↦ by simpa [hf₀, h0] using hd.isLittleO, fun h0 ↦ hd.unique ?_⟩
+      simpa [hasFDerivAt_iff_isLittleO, hf₀] using h0
+    rw [h, Nat.cast_eq_one, ne_eq, hd0, hΘ.isLittleO_congr_left]
+    refine ⟨?_, fun h1 ↦ by_contra fun hm1 ↦ h1 ?_⟩
+    · rintro rfl
+      have hz : ∃ᶠ z in 𝓝 z₀, ‖z - z₀‖ ≠ 0 := by
+        have h : ∀ᶠ z in 𝓝[≠] z₀, ‖z - z₀‖ ≠ 0 := by
+          filter_upwards [self_mem_nhdsWithin] with z hz using norm_ne_zero_iff.2 (sub_ne_zero.2 hz)
+        exact h.frequently.filter_mono nhdsWithin_le_nhds
+      simpa using Asymptotics.isLittleO_irrefl' hz
+    · exact Asymptotics.isLittleO_norm_left.1
+        (by simpa using Asymptotics.isLittleO_pow_sub_sub z₀ (by omega : 1 < m))
+  · -- If `f` vanishes near `z₀`, its derivative and its local index are zero.
+    rw [not_frequently] at hne
+    simp only [ne_eq, not_not] at hne
+    have h0 : f' = 0 := hd.unique ((hasFDerivAt_const (0 : ℂ) z₀).congr_of_eventuallyEq hne)
+    have hne' : ∀ᶠ z in 𝓝[≠] z₀, f z = f z₀ :=
+      nhdsWithin_le_nhds (hne.mono fun z hz ↦ hz.trans hf₀.symm)
+    rw [o.localIndex_of_frequently_eq o f hne'.frequently]
+    simp [h0]
 
 end HomologicalOrientation
 

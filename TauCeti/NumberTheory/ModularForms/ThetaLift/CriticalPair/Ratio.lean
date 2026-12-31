@@ -269,11 +269,13 @@ theorem ratioProd_one (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZ
     (p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one) p.weightToDefault_negWeight_ne_zero
     hϖ Q.finite_toSet p.point
 
-/-- **The L-value product of a twisted pair.** For uniformizers `ϖ`, a critical pair `(ν, z)` with
-tame support `Q` and a tame character `ϑ` whose modulus `T` is disjoint from `Q`,
+/-- **The L-value product of a twisted pair.** For uniformizers `ϖ` normalized outside `Q` and
+its conjugates, a critical pair `(ν, z)` with tame support `Q` and a tame character `ϑ` whose
+modulus `T` is disjoint from `Q`,
 `L_*(Q ∪ T, (ν ϑ)⁻¹, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`. -/
 theorem normOnePartialLValueProd_union_mul_inv
-    (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
+    (hϖ : ∀ v ∉ (↑Q : Set _) ∪ HeightOneSpectrum.conjPlace ⁻¹' ↑Q,
+      Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
     (p : CriticalPair Φ Q t B) (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
     (hQT : Disjoint Q T) :
     normOnePartialLValueProd (p.automorphicCharacter * ϑ.automorphicCharacter)⁻¹ ϖ (↑Q ∪ ↑T)
@@ -285,11 +287,13 @@ theorem normOnePartialLValueProd_union_mul_inv
     Q.finite_toSet _ T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset,
     ratioProd_def]
 
-/-- **The L-value product of a twisted pair.** For uniformizers `ϖ`, a critical pair `(ν, z)` with
-tame support `Q` and a tame character `ϑ` whose modulus `T` is disjoint from `Q`,
+/-- **The L-value product of a twisted pair.** For uniformizers `ϖ` normalized outside `Q` and
+its conjugates, a critical pair `(ν, z)` with tame support `Q` and a tame character `ϑ` whose
+modulus `T` is disjoint from `Q`,
 `L_*(Q ∪ T, ν ϑ, z) = L_*(Q, ν, z) (∏_{v ∈ T} N(v))^{z²} Λ(ν, z; ϑ)²`. -/
 theorem normOnePartialLValueProd_union_mul
-    (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
+    (hϖ : ∀ v ∉ (↑Q : Set _) ∪ HeightOneSpectrum.conjPlace ⁻¹' ↑Q,
+      Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
     (p : CriticalPair Φ Q t B) (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
     (hQT : Disjoint Q T) :
     normOnePartialLValueProd (p.automorphicCharacter * ϑ.automorphicCharacter) ϖ (↑Q ∪ ↑T)
