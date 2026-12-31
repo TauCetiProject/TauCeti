@@ -9,6 +9,7 @@ public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
 import TauCeti.ModelTheory.Semantics
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fin.SuccAbove
 import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
@@ -681,6 +682,55 @@ preserving the final witness slot. -/
     (φ : BoundedFormula L2 α β (n + 1) s) :
     φ.leastWitness.renameS τ = (φ.renameS τ).leastWitness := by
   simp [leastWitness_def, insertN_def, renameS_substBoundN]
+
+/-- Binding free variables commutes with `leastWitness`. -/
+@[simp] theorem bindFree_leastWitness {p q n s : ℕ}
+    (φ : BoundedFormula L2 (Fin p) (Fin q) (n + 1) s) :
+    φ.leastWitness.bindFree = φ.bindFree.leastWitness := by
+  have hlast : finSumFinEquiv (Sum.inr (Fin.last n) : Fin p ⊕ Fin (n + 1)) =
+      Fin.last (p + n) := Fin.ext (by simp [finSumFinEquiv_apply_right])
+  have hterm {k : ℕ} (r : Fin (k + 1)) (t : L2.Term (Fin p ⊕ Fin k)) :
+      (t.subst (Sum.elim (Term.var ∘ Sum.inl) fun i => &(r.succAbove i))).relabel
+          (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin (k + 1) → Empty ⊕ Fin (p + (k + 1))) =
+        (t.relabel (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin k → Empty ⊕ Fin (p + k))).subst
+          (Sum.elim (Term.var ∘ Sum.inl) fun i => &((Fin.natAdd p r).succAbove i)) := by
+    rw [Term.relabel_subst, Term.subst_relabel]; congr 1; funext x
+    rcases x with j | i <;> simp [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
+      Fin.natAdd_succAbove_castAdd, Fin.natAdd_succAbove_natAdd]
+  have hlift {k : ℕ} {γ : Type} (r : Fin (k + 1)) :
+      (Term.liftSubst (L := L2) (α := γ) fun i : Fin k => &(r.succAbove i)) =
+        fun i => &(r.castSucc.succAbove i) := by
+    funext i; induction i using Fin.lastCases with
+    | last => simp [Fin.succAbove_castSucc_of_le r (Fin.last k) (Fin.le_last r)]
+    | cast j => simp [Fin.castSucc_succAbove_castSucc]
+  have hinsert {m t : ℕ} (r : Fin (m + 1)) (ψ : BoundedFormula L2 (Fin p) (Fin q) m t) :
+      (ψ.insertN r).bindFree = ψ.bindFree.insertN (Fin.natAdd (m := m + 1) p r) := by
+    revert r; induction ψ with
+    | falsum => intro _; simp [insertN_def]
+    | equal => intro r; simp only [insertN_def, substBoundN_equal, bindFree_equal]; exact
+        congrArg₂ _ (hterm r _) (hterm r _)
+    | rel => intro r; simp only [insertN_def, substBoundN_rel, bindFree_rel]; exact
+        congrArg _ (funext fun i => hterm r _)
+    | mem => intro r; simp only [insertN_def, substBoundN_mem, bindFree_mem]; exact
+        congrArg (BoundedFormula.mem · _) (hterm r _)
+    | imp _ _ ih₁ ih₂ => intro r; rw [insertN_def, substBoundN_imp, bindFree_imp, ← insertN_def,
+        ← insertN_def, ih₁ r, ih₂ r, bindFree_imp, insertN_def, insertN_def, insertN_def,
+        substBoundN_imp]
+    | allN _ ih =>
+      intro r
+      have hc : Fin.natAdd (m := _ + 2) p r.castSucc = (Fin.natAdd (m := _ + 1) p r).castSucc :=
+        Fin.ext rfl
+      rw [insertN_def, substBoundN_allN, bindFree_allN, hlift, ← insertN_def, ih r.castSucc,
+        hc, bindFree_allN, insertN_def, insertN_def, substBoundN_allN, hlift]; rfl
+    | allS _ ih => intro r; rw [insertN_def, substBoundN_allS, bindFree_allS, ← insertN_def, ih r,
+        bindFree_allS, insertN_def, insertN_def, substBoundN_allS]
+  have hnat : Fin.natAdd (m := n + 2) p (Fin.last n).castSucc = (Fin.last (p + n)).castSucc :=
+    Fin.ext (by simp)
+  rw [leastWitness_def, leastWitness_def, bindFree_inf, L2.bindFree_allLtN, bindFree_not,
+    hinsert, hnat]
+  change φ.bindFree ⊓ L2.allLtN (&(finSumFinEquiv (Sum.inr (Fin.last n) :
+      Fin p ⊕ Fin (n + 1)))) _ = _
+  rw [hlast]; rfl
 
 /-- `φ.leastWitness` holds at `xs` iff `φ` holds at `xs` and fails at every smaller value in the
 last bound number slot. -/
