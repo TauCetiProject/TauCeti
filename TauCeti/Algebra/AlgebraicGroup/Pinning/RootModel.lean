@@ -184,12 +184,6 @@ def characterAut : P.Aut →* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ �
     M.characterAut g (.ofAdd x) = .ofAdd (M.characterEquiv (g • M.characterEquiv.symm x)) := by
   simp [characterAut]
 
-/-- The identification of weights with characters is equivariant for the automorphisms of the root
-datum. -/
-theorem characterAut_apply_characterEquiv (g : P.Aut) (x : X) :
-    M.characterAut g (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (g • x)) := by
-  rw [characterAut_apply, LinearEquiv.symm_apply_apply]
-
 /-- The inverse of the action of an automorphism of the root datum on the characters is the action
 of the inverse automorphism. -/
 @[simp] theorem characterAut_symm_apply (g : P.Aut) (x : ULift.{u} (Fin r) →₀ ℤ) :
