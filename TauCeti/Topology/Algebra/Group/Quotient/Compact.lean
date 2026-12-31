@@ -16,10 +16,8 @@ import TauCeti.Topology.Compactness.LocallyCompact
 # Compact lifts along subgroup quotient maps
 
 The open-map lifting lemmas give `QuotientGroup.exists_isCompact_subset_image_mk` for compact
-subsets of coset spaces, and `QuotientGroup.exists_isCompact_image_mk_eq` gives exact compact lifts
-when the coset space is Hausdorff. Conversely, if `C` is compact, every subset of `C * H` has
-relatively compact image in `G ⧸ H` (`IsCompact.closure_image_mk_of_subset_mul`), if this space is
-preregular, for instance if `G` is a topological group. These results have additive versions.
+subsets of coset spaces, and `QuotientGroup.exists_isCompact_image_mk_eq` gives exact compact
+lifts when the coset space is Hausdorff. Both results have additive versions.
 
 For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
 (`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
@@ -43,7 +41,6 @@ the compact counterpart of `Subgroup.quotientSubgroupOfEquivMap`, which treats a
 public section
 
 open Set
-open scoped Pointwise
 
 namespace QuotientGroup
 
@@ -72,17 +69,6 @@ theorem exists_isCompact_image_mk_eq {G : Type*} [Group G] [TopologicalSpace G]
   have hKc : IsClosed K := hK.isClosed
   have hKr : K ⊆ range (mk : G → G ⧸ H) := fun x _ ↦ mk_surjective x
   exact isOpenMap_coe.exists_isCompact_image_eq continuous_mk hK hKc hKr
-
-/-- A subset of `C * H`, where `C` is compact and `H` is a subgroup, has relatively compact image in
-`G ⧸ H`, if `G ⧸ H` is preregular (`R1Space`). This holds for every topological group `G`. -/
-@[to_additive /-- A subset of `C + H`, where `C` is compact and `H` is an additive subgroup, has
-relatively compact image in `G ⧸ H`, if `G ⧸ H` is preregular (`R1Space`). This holds for every
-additive topological group `G`. -/]
-theorem _root_.IsCompact.closure_image_mk_of_subset_mul {G : Type*} [Group G] [TopologicalSpace G]
-    {H : Subgroup G} [R1Space (G ⧸ H)] {S C : Set G} (hC : IsCompact C)
-    (hS : S ⊆ C * (H : Set G)) : IsCompact (closure ((mk : G → G ⧸ H) '' S)) := by
-  refine (hC.image continuous_mk).closure_of_subset (image_subset_iff.2 ?_)
-  rwa [preimage_image_mk_eq_mul]
 
 /-- In a compact group, the image of a closed subgroup in the quotient by a closed normal subgroup
 is closed, because the projection is a closed map. -/

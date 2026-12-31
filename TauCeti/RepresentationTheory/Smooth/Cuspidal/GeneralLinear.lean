@@ -20,7 +20,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.ModCenter
 import TauCeti.RepresentationTheory.Smooth.Jacquet.CartanDecomposition
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical.Contraction
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
@@ -219,9 +218,7 @@ theorem IsQuasiCuspidal.isCompact_closure_image_support_smoothAverage_generalLin
         support fun g ↦ smoothAverage (ρ.comp K.toSubgroup.subtype) hK (ρ g v))) := by
   obtain ⟨C, hC, h⟩ :=
     IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinear (ρ := ρ) K v
-  refine hC.closure_image_mk_of_subset_mul (support_subset_iff'.2 fun g hg ↦ ?_)
-  rw [← LinearMap.mem_ker, ker_smoothAverage]
-  exact h g hg
+  exact isCompact_closure_image_support_smoothAverage_of_forall_apply_mem_coinvariantsKer K hK hC h
 
 /-- **Quasi-cuspidal representations of `GLₙ` are compact modulo the centre**: over a nonarchimedean
 local field, the matrix coefficients of a quasi-cuspidal representation for smooth linear forms are

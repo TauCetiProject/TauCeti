@@ -44,6 +44,8 @@ In the namespace `Representation`:
   the implication for all smooth representations over a commutative ring.
 * `HasCompactMatrixCoefficientsModCenter.of_forall_apply_mem_coinvariantsKer`: the sufficient
   condition in terms of `V(K)` for all open subgroups `K`.
+* `isCompact_closure_image_support_smoothAverage_of_forall_apply_mem_coinvariantsKer`: the same
+  condition for one subgroup `K` and one vector `v` gives the statement on `g ↦ e_K (ρ(g) v)`.
 * `HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_coinvariantsMk`: the
   support of the classes of `ρ(g) v` in `V_K` for an open subgroup `K`.
 * `hasCompactMatrixCoefficientsModCenter_smoothDual_iff`: an admissible representation is compact
@@ -84,12 +86,33 @@ theorem HasCompactMatrixCoefficientsModCenter.of_forall_apply_mem_coinvariantsKe
     obtain ⟨K, hK⟩ :=
       (ρ.mem_smoothVectors_dual_iff_exists_openSubgroup_coinvariantsKer_le).1 hl
     obtain ⟨C, hC, h⟩ := h K v
-    have hcl := isClosed_image_mk_support_matrixCoefficient hl v (Subgroup.center G)
-    rw [hcl.closure_eq]
-    refine (hC.image QuotientGroup.continuous_mk).of_isClosed_subset hcl (image_subset_iff.2 ?_)
-    rw [QuotientGroup.preimage_image_mk_eq_mul]
-    refine support_subset_iff'.2 fun g hg ↦ ?_
+    rw [(isClosed_image_mk_support_matrixCoefficient hl v _).closure_eq]
+    refine hC.image_mk_of_isOpen_stabilizer (isOpen_stabilizer_support_matrixCoefficient hl v)
+      (support_subset_iff'.2 fun g hg ↦ ?_)
     rw [matrixCoefficient_apply, LinearMap.mem_ker.1 (hK (h g hg))]
+
+/-- Let `K` be a compact open subgroup of invertible pro-order and `V(K)` the span of the vectors
+`k w - w` with `k ∈ K`. If `ρ(g) v` lies in `V(K)` for all `g` outside the product of a compact set
+and a subgroup `N`, for instance the centre, then the support of `g ↦ e_K (ρ(g) v)` has relatively
+compact image in `G ⧸ N`. -/
+theorem isCompact_closure_image_support_smoothAverage_of_forall_apply_mem_coinvariantsKer
+    [SeparatelyContinuousMul G] (K : OpenSubgroup G) [CompactSpace K]
+    (hK : TauCeti.HasUnitProOrder A K) {v : V} {C : Set G} {N : Subgroup G} (hC : IsCompact C)
+    (h : ∀ g ∉ C * (N : Set G), ρ g v ∈ Coinvariants.ker (ρ.comp K.toSubgroup.subtype)) :
+    IsCompact (closure ((QuotientGroup.mk : G → G ⧸ N) ''
+      support fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v))) := by
+  -- The average `e_K (ρ(g) v)` does not change when `g` is multiplied by an element of `K`.
+  have hst : IsOpen (MulAction.stabilizer G (support fun g ↦
+      smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v)) : Set G) := by
+    refine Subgroup.isOpen_mono (H₁ := K.toSubgroup) (fun k hk ↦ ?_) K.isOpen
+    refine MulAction.mem_stabilizer_set.2 fun g ↦ ?_
+    have hkg := smoothAverage_apply_apply (ρ.comp (K : Subgroup G).subtype) hK ⟨k, hk⟩ (ρ g v)
+    rw [mem_support, mem_support, smul_eq_mul, map_mul, mul_apply_eq_comp, ← hkg]
+    simp
+  rw [(QuotientGroup.isClopen_image_mk_of_isOpen_stabilizer N hst).isClosed.closure_eq]
+  refine hC.image_mk_of_isOpen_stabilizer hst (support_subset_iff'.2 fun g hg ↦ ?_)
+  rw [← LinearMap.mem_ker, ker_smoothAverage]
+  exact h g hg
 
 /-- Suppose that some compact open subgroup of `G` has invertible pro-order in `A`. If, for every
 such subgroup `K`, the supports of all the functions `g ↦ e_K (ρ(g) v)` of a smooth representation

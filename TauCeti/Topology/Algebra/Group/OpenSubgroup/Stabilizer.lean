@@ -32,6 +32,8 @@ the inversion is continuous (`IsCompact.isOpen_stabilizer`).
   the coset space of any subgroup is clopen. The special cases of an open subgroup and of the
   inverse of a coset of one are `OpenSubgroup.isClopen_image_mk` and
   `QuotientGroup.isClopen_image_mk_inv_mul_openSubgroup`.
+* `IsCompact.image_mk_of_isOpen_stabilizer`: if a set with open stabilizer is contained in `C * N`
+  for a compact set `C` and a subgroup `N`, then its image in `G ⧸ N` is compact.
 * `QuotientGroup.isOpen_stabilizer_image_mk`: the image of a set with open stabilizer in the
   quotient by a normal subgroup has open stabilizer.
 
@@ -90,6 +92,18 @@ theorem QuotientGroup.isClopen_image_mk_of_isOpen_stabilizer (N : Subgroup G)
   rw [← (isQuotientMap_mk N).isClopen_preimage, preimage_image_mk_eq_mul]
   refine .of_isOpen_stabilizer (Subgroup.isOpen_mono (fun g hg ↦ ?_) h)
   rw [MulAction.mem_stabilizer_iff, ← smul_mul_assoc, MulAction.mem_stabilizer_iff.1 hg]
+
+/-- Let `S` be a subset of `G` with open left translation stabilizer. If `S` is contained in `C * N`
+for a compact set `C` and a subgroup `N`, then the image of `S` in `G ⧸ N` is compact. -/
+@[to_additive IsCompact.image_mk_of_isOpen_addStabilizer /-- Let `S` be a subset of `G` with open
+left translation stabilizer. If `S` is contained in `C + N` for a compact set `C` and an additive
+subgroup `N`, then the image of `S` in `G ⧸ N` is compact. -/]
+theorem IsCompact.image_mk_of_isOpen_stabilizer {C : Set G} {N : Subgroup G} (hC : IsCompact C)
+    (h : IsOpen (MulAction.stabilizer G S : Set G)) (hS : S ⊆ C * (N : Set G)) :
+    IsCompact ((QuotientGroup.mk : G → G ⧸ N) '' S) := by
+  refine (hC.image QuotientGroup.continuous_mk).of_isClosed_subset
+    (QuotientGroup.isClopen_image_mk_of_isOpen_stabilizer N h).isClosed (image_subset_iff.2 ?_)
+  rwa [QuotientGroup.preimage_image_mk_eq_mul]
 
 /-- If the left translation stabilizer of a subset of `G` is open, then so is that of its image in
 the quotient by a normal subgroup. -/
