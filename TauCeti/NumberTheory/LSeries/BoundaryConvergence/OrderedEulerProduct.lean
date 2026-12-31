@@ -110,7 +110,7 @@ theorem norm_sum_log_one_sub_inv_sub_sum_div_le (N : ℕ) :
     ‖∑ p ∈ Nat.primesLE N, log (1 - c p / p)⁻¹ - ∑ n ∈ Icc 1 N, a n / n‖ ≤
       ∑ p ∈ Nat.primesLE N, 2 * ((p : ℝ) ^ (p.log N + 1))⁻¹ := by
   rw [Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log (f := fun n ↦ a n / n)
-    (fun n hn ↦ by simp [ha n hn]) N, ← sum_sub_distrib]
+    (fun n _ hn ↦ by simp [ha n hn]), ← sum_sub_distrib]
   refine (norm_sum_le _ _).trans (sum_le_sum fun p hp ↦ ?_)
   have hpp := Nat.prime_of_mem_primesLE hp
   have key := norm_log_one_sub_div_inv_sub_sum_Icc_le hpp.two_le (hc p hpp) (p.log N)

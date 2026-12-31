@@ -152,6 +152,8 @@ star-convex about every negative real, hence connected.
 * `Complex.isOpen_setOf_sub_one_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_sub_one_mem_slitPlane`,
   `Complex.isConnected_setOf_sub_one_mem_slitPlane`
+* `TauCeti.positiveRayCompl`, `TauCeti.mem_positiveRayCompl`: the plane cut along the
+  nonnegative real ray and its membership criterion.
 * `Complex.isOpen_setOf_neg_mem_slitPlane`,
   `Complex.starConvex_ofReal_setOf_neg_mem_slitPlane`,
   `Complex.isConnected_setOf_neg_mem_slitPlane`
@@ -915,6 +917,13 @@ theorem tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane :
     rw [← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane]
     exact sub_pos.mpr (Set.mem_Iio.mp hx)
 
+open Filter Topology in
+/-- As `x → 1⁺` along the real axis, `x → 1` in `ℂ` with `x - 1` in the slit plane. -/
+theorem tendsto_ofReal_nhdsGT_one_nhdsWithin_setOf_sub_one_mem_slitPlane :
+    Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[>] 1) (𝓝[{z | z - 1 ∈ slitPlane}] 1) := by
+  refine (continuous_ofReal.tendsto' 1 1 ofReal_one).inf (tendsto_principal_principal.2 ?_)
+  exact fun x hx => by simpa [← ofReal_one, ← ofReal_sub] using hx
+
 /-- The plane minus `0` and the ray `[1, ∞)`, `{z | z ≠ 0 ∧ 1 - z ∈ slitPlane}`, is
 path-connected: removing the point `0` from the open preconnected principal cut plane
 `{z | 1 - z ∈ slitPlane}` leaves it preconnected. -/
@@ -1315,5 +1324,20 @@ theorem eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane (w : ℂ) :
 end Rotation
 
 end Complex
+
+namespace TauCeti
+
+open Complex TopologicalSpace
+
+/-- The complex plane cut along the nonnegative real ray. -/
+abbrev positiveRayCompl : Opens ℂ :=
+  ⟨{z : ℂ | -z ∈ slitPlane}, isOpen_setOf_neg_mem_slitPlane⟩
+
+/-- The removed ray consists of points with zero imaginary part and nonnegative real part. -/
+@[simp↓] theorem mem_positiveRayCompl {z : ℂ} :
+    z ∈ positiveRayCompl ↔ z.re < 0 ∨ z.im ≠ 0 := by
+  simp [positiveRayCompl, Complex.slitPlane]
+
+end TauCeti
 
 end

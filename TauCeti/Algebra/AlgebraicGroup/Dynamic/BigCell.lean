@@ -368,11 +368,8 @@ theorem mulTensor_tripleBigCellCoordinateMap (μ₁ : ConvolutionDual R
   rw [← AlgHom.toLinearMap_apply, tripleBigCellCoordinateMap_toLinearMap]
   rw [← LinearMap.comp_apply, he, hi]
   rw [toConv_ofConv]
-  have hq (I : Ideal H) [(I.restrictScalars R).IsCoideal] :
-      (Bialgebra.Quotient.mkBialgHom I).toLinearMap = (Ideal.Quotient.mkₐ R I).toLinearMap :=
-    (BialgHom.toAlgHom_toLinearMap _).symm.trans
-      (congrArg AlgHom.toLinearMap (Bialgebra.Quotient.mkBialgHom_toAlgHom I))
-  rw [hq, hq, hq]
+  simp only [CoalgHom.toLinearMap_eq_ofClass,
+    Bialgebra.Quotient.mkBialgHom_toCoalgHom_toLinearMap]
 
 /-- The identity of the product maps to the identity of the group under big-cell multiplication. -/
 @[simp]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.RingTheory.WittVector.Dieudonne.Ring
 
 /-!
@@ -29,7 +30,10 @@ action of `D_k` on the Witt group schemes.
 * `TauCeti.DieudonneModule p k`: the category of Dieudonné modules over `k`; morphisms
   (`TauCeti.DieudonneModule.Hom`) are `W`-linear maps commuting with `F` and `V`.
 * `TauCeti.DieudonneModule.isoMk`: an isomorphism of Dieudonné modules from a linear equivalence
-  commuting with `F` and `V`.
+  commuting with `F` and `V`; conversely, `TauCeti.DieudonneModule.isoToLinearEquiv` is the linear
+  equivalence underlying an isomorphism.
+* `TauCeti.DieudonneModule.isFiniteLength`, `TauCeti.DieudonneModule.isFiniteProjective`: the
+  Dieudonné modules which are of finite length, respectively finite projective, over `W`.
 * `TauCeti.DieudonneModule.instModuleDieudonneRing`: the left `D_k`-module structure of a
   Dieudonné module, in which `C ξ`, `F` and `V` act by `ξ • ·`, `M.F` and `M.V`
   (`TauCeti.DieudonneModule.C_smul`, `TauCeti.DieudonneModule.F_smul`,
@@ -145,6 +149,50 @@ def isoMk (e : M ≃ₗ[𝕎 k] N) (hF : ∀ x, e (M.F x) = N.F (e x))
     fun y ↦ e.injective (by simp [hF]), fun y ↦ e.injective (by simp [hV])⟩
   hom_inv_id := by ext; simp
   inv_hom_id := by ext; simp
+
+/-- The `𝕎 k`-linear equivalence underlying an isomorphism of Dieudonné modules. -/
+def isoToLinearEquiv (e : M ≅ N) : M ≃ₗ[𝕎 k] N :=
+  .ofLinearMap e.hom.hom e.inv.hom (by rw [← comp_hom]; simp) (by rw [← comp_hom]; simp)
+
+@[simp]
+theorem isoToLinearEquiv_apply (e : M ≅ N) (x : M) : isoToLinearEquiv e x = e.hom.hom x := by
+  simp [isoToLinearEquiv]
+
+@[simp]
+theorem isoToLinearEquiv_symm_apply (e : M ≅ N) (y : N) :
+    (isoToLinearEquiv e).symm y = e.inv.hom y := by
+  simp [isoToLinearEquiv]
+
+variable (p k) in
+/-- The Dieudonné modules of finite length over `𝕎 k`. -/
+def isFiniteLength : ObjectProperty (DieudonneModule.{v} p k) :=
+  fun M ↦ IsFiniteLength (𝕎 k) M
+
+@[simp]
+theorem isFiniteLength_iff (M : DieudonneModule.{v} p k) :
+    isFiniteLength p k M ↔ IsFiniteLength (𝕎 k) M :=
+  Iff.rfl
+
+instance : (isFiniteLength p k).IsClosedUnderIsomorphisms where
+  of_iso e h := (isFiniteLength_iff _).2
+    ((isoToLinearEquiv e).isFiniteLength ((isFiniteLength_iff _).1 h))
+
+variable (p k) in
+/-- The Dieudonné modules which are finite projective over `𝕎 k`. Over a perfect field these are
+the ones which are free of finite rank, the Dieudonné modules of `p`-divisible groups. -/
+def isFiniteProjective : ObjectProperty (DieudonneModule.{v} p k) :=
+  fun M ↦ Module.Finite (𝕎 k) M ∧ Module.Projective (𝕎 k) M
+
+@[simp]
+theorem isFiniteProjective_iff (M : DieudonneModule.{v} p k) :
+    isFiniteProjective p k M ↔ Module.Finite (𝕎 k) M ∧ Module.Projective (𝕎 k) M :=
+  Iff.rfl
+
+instance : (isFiniteProjective p k).IsClosedUnderIsomorphisms where
+  of_iso e h := by
+    obtain ⟨_, _⟩ := (isFiniteProjective_iff _).1 h
+    exact (isFiniteProjective_iff _).2
+      ⟨.equiv (isoToLinearEquiv e), .of_equiv (isoToLinearEquiv e)⟩
 
 /-! ### The image of the Frobenius and of the Verschiebung -/
 

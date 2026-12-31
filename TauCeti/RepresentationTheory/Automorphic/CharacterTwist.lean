@@ -9,8 +9,11 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.CharacterTwist
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
-public import TauCeti.Analysis.Asymptotics.ModerateGrowth
-public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
+import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
+import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import TauCeti.RepresentationTheory.Automorphic.Form
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Twist
 
 /-!
@@ -44,10 +47,18 @@ automorphic.
 
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.mem_smoothCharacters_iff_continuous`: a character of `G × D` is
+  smooth of finite level exactly when it is continuous.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulCharacter`,
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mulInvariantExp_smul_zero`: the differential of
   `χ` at `X` is the derivative of `s ↦ χ(exp(sX), 1)` at `0`.
+* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_mulCharacter_iff`,
+  `TauCeti.adelicSmoothFunctions.map_mulCharacter_automorphicForms`: for a nonnegative height,
+  respectively one that is at least one, multiplication by a character that is trivial on `Γ` and
+  has moderate growth together with its inverse preserves and reflects automorphic forms.
+* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_characterUnit_iff`: which characters are
+  automorphic forms.
 * `isIrreducibleAdmissibleSubquotientOf_twist_iff_of_mulCharacter_mem_range_iff`, in the namespace
   `TauCeti.adelicSmoothFunctions`: twisting preserves the irreducible admissible subquotients of a
   space of functions stable under `χ`.
@@ -349,6 +360,60 @@ theorem hasModerateGrowth_mulCharacter_iff {ht : G × D → ℝ} (h₀ : ∀ x, 
     HasModerateGrowth ht (mulCharacter χ f).val ↔ HasModerateGrowth ht f.val :=
   ⟨fun hf ↦ (hχ'.mul hf h₀).of_norm_le fun p ↦ by simp, hasModerateGrowth_mulCharacter h₀ hχ⟩
 
+section AutomorphicForm
+
+variable [LieGroup I ∞ G] [CompleteSpace E] [ContinuousConstSMul (ConjAct D) D]
+  {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ} {f : adelicSmoothFunctions I G D}
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- **Multiplication by a character of the automorphic quotient preserves and reflects automorphic
+forms.** The height is nonnegative, the character is trivial on `Γ`, and it and its inverse have
+moderate growth. -/
+theorem isAutomorphicForm_mulCharacter_iff (h₀ : ∀ x, 0 ≤ height x) {χ : smoothCharacters I G D}
+    (hΓ : Γ ≤ χ.val.ker) (hχ : HasModerateGrowth height fun p ↦ (χ.val p : ℂ))
+    (hχ' : HasModerateGrowth height fun p ↦ (χ.val p : ℂ)⁻¹) :
+    IsAutomorphicForm Γ K height (mulCharacter χ f) ↔ IsAutomorphicForm Γ K height f :=
+  ⟨fun hf ↦ ⟨(mulCharacter_mem_leftInvariant_iff hΓ).1 hf.left,
+      (isGFinite_mulCharacter_iff _ χ).1 hf.compactFinite,
+      (isCenterFinite_mulCharacter_iff χ).1 hf.centerFinite,
+      (hasModerateGrowth_mulCharacter_iff h₀ hχ hχ').1 hf.growth⟩,
+    fun hf ↦ ⟨(mulCharacter_mem_leftInvariant_iff hΓ).2 hf.left,
+      (isGFinite_mulCharacter_iff _ χ).2 hf.compactFinite,
+      (isCenterFinite_mulCharacter_iff χ).2 hf.centerFinite,
+      (hasModerateGrowth_mulCharacter_iff h₀ hχ hχ').2 hf.growth⟩⟩
+
+/-- **Multiplication by a character of the automorphic quotient maps the space of automorphic forms
+onto itself**, if the character is trivial on `Γ` and it and its inverse have moderate growth. -/
+theorem map_mulCharacter_automorphicForms {h : ∀ x, 1 ≤ height x} {χ : smoothCharacters I G D}
+    (hΓ : Γ ≤ χ.val.ker) (hχ : HasModerateGrowth height fun p ↦ (χ.val p : ℂ))
+    (hχ' : HasModerateGrowth height fun p ↦ (χ.val p : ℂ)⁻¹) :
+    (automorphicForms I Γ K h).map (mulCharacter χ).toLinearMap = automorphicForms I Γ K h := by
+  ext f
+  rw [Submodule.mem_map_equiv, mem_automorphicForms, mem_automorphicForms,
+    ← isAutomorphicForm_mulCharacter_iff (fun x ↦ zero_le_one.trans (h x)) hΓ hχ hχ',
+    LinearEquiv.apply_symm_apply]
+
+/-- **A smooth character is an automorphic form exactly when it is trivial on `Γ` and has moderate
+growth.** Finiteness under `K` and under the centre of the enveloping algebra hold for every
+character. -/
+theorem isAutomorphicForm_characterUnit_iff {χ : smoothCharacters I G D} :
+    IsAutomorphicForm Γ K height (characterUnit χ : adelicSmoothFunctions I G D) ↔
+      Γ ≤ χ.val.ker ∧ HasModerateGrowth height fun p ↦ (χ.val p : ℂ) := by
+  have h1 : (characterUnit χ : adelicSmoothFunctions I G D) = mulCharacter χ 1 := by
+    rw [mulCharacter_eq_mul, mul_one]
+  constructor
+  · refine fun hf ↦ ⟨fun γ hγ ↦ MonoidHom.mem_ker.2 (Units.ext ?_),
+      hf.growth.of_norm_le fun p ↦ by simp⟩
+    simpa using mem_leftInvariant_iff.1 hf.left γ hγ 1
+  · rintro ⟨hΓ, hχ⟩
+    have one := IsAutomorphicForm.one (I := I) (D := D) (Γ := Γ) (K := K) (height := height)
+    refine ⟨h1 ▸ (mulCharacter_mem_leftInvariant_iff hΓ).2 one.left,
+      h1 ▸ (isGFinite_mulCharacter_iff _ χ).2 one.compactFinite,
+      h1 ▸ (isCenterFinite_mulCharacter_iff χ).2 one.centerFinite, hχ.of_norm_le fun p ↦ by simp⟩
+
+end AutomorphicForm
+
 /-! ### Twists of spaces of functions -/
 
 /-- The finite part of a smooth character, as a homomorphism on the group of smooth characters. -/
@@ -367,6 +432,27 @@ theorem isSmoothCharacter_finitePart [SeparatelyContinuousMul D] (χ : smoothCha
   have h' := mem_rightTranslationStabilizer.mp ((mem_level_iff.mp h).2 1 ht) 1
   refine MonoidHom.mem_ker.mpr (Units.ext ?_)
   simpa [← Prod.one_eq_mk] using h'
+
+/-- **A character of `G × D` is smooth of finite level exactly when it is continuous**, for a
+finite-dimensional real Lie group `G` and a nonarchimedean group `D`. -/
+theorem mem_smoothCharacters_iff_continuous [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+    [NonarchimedeanGroup D] {χ : G × D →* ℂˣ} :
+    χ ∈ smoothCharacters I G D ↔ Continuous χ := by
+  refine ⟨fun h ↦ Units.isEmbedding_val₀.continuous_iff.2
+    (adelicSmoothFunctions.continuous ⟨_, mem_smoothCharacters.1 h⟩), fun h ↦ ?_⟩
+  have hval (x : G) (t : D) : χ (x, t) = χ (x, 1) * χ (1, t) := by simp [← map_mul]
+  -- the finite part has open kernel, and the infinite part is a smooth homomorphism of Lie groups
+  let f : D →ₜ* ℂˣ := ⟨χ.comp (MonoidHom.inr G D), h.comp (.prodMk_right 1)⟩
+  have hinf : ContMDiff I 𝓘(ℝ, ℂ) ∞ (χ.comp (MonoidHom.inl G D)) :=
+    Lie.contMDiff_of_continuous_monoidHom _ (h.comp (.prodMk_left 1))
+  refine mem_smoothCharacters.2 (mem_iff.2 ⟨⟨f.ker, isSmoothCharacter_iff.1 f.isSmoothCharacter⟩,
+    mem_level_iff.2 ⟨fun t ↦ ?_, fun x u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ ?_⟩⟩)
+  · refine ((Units.contMDiff_val.comp hinf).mul
+      (contMDiff_const (c := (χ (1, t) : ℂ)))).congr fun x ↦ ?_
+    rw [hval x t]
+    simp
+  · have hu : χ (1, u) = 1 := MonoidHom.mem_ker.1 hu
+    rw [show (x, t * u) = (x, t) * (1, u) by simp, map_mul, hu, mul_one]
 
 section Twist
 
