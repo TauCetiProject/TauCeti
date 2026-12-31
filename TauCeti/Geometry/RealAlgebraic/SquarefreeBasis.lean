@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.SquarefreeBasis.Basic
 public import TauCeti.Geometry.RealAlgebraic.SignInvariant
+public import TauCeti.Geometry.RealAlgebraic.Stack.Delineation
 import TauCeti.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Basic.Sign.Basic
@@ -22,8 +23,10 @@ content and the basis, together with the scalar sign, determine the sign of the 
 The distinguished variable is coordinate zero, through `MvPolynomial.finSuccEquiv`.
 The content is evaluated at the remaining coordinates. Constant signs for the basis and
 contents transfer to the original family. The statements include zero inputs, vanishing
-contents, and empty bases. The corresponding ambient-order reconstruction and transfer
-are in `TauCeti.RingTheory.MvPolynomial.SquarefreeBasis.Basic`.
+contents, and empty bases. In particular, over a base on which the contents are sign-invariant,
+every input is sign-invariant on each cell of the stack of a delineation of the basis. The
+corresponding ambient-order reconstruction and transfer are in
+`TauCeti.RingTheory.MvPolynomial.SquarefreeBasis.Basic`.
 
 ## References
 
@@ -85,5 +88,23 @@ theorem signInvariant_eval (hB : F.IsSquarefreeBasis B)
     congrArg (· ^ e b) (hb b hmem a ha a' ha'))
 
 end Signs
+
+/-- Let `D` be a delineation of a squarefree basis over `S`. An input whose content is
+sign-invariant on `S` is sign-invariant on every cell of the stack of `D`. Basis members may be
+nullified, and the content may vanish. -/
+theorem signInvariant_eval_of_mem_stackCells [NormalizedGCDMonoid (MvPolynomial (Fin n) ℝ)]
+    {F B : Finset (Polynomial (MvPolynomial (Fin n) ℝ))} (hB : F.IsSquarefreeBasis B)
+    {S : Set (Fin n → ℝ)}
+    (D : TauCeti.Delineation fun (b : B) (x : S) ↦ b.val.map (MvPolynomial.eval x.val))
+    {f : Polynomial (MvPolynomial (Fin n) ℝ)} (hf : f ∈ F)
+    (hc : TauCeti.SignInvariant (fun x ↦ MvPolynomial.eval x f.content) S)
+    {E : Set (Fin (n + 1) → ℝ)} (hE : E ∈ TauCeti.stackCells S D.root) :
+    TauCeti.SignInvariant (fun y ↦ MvPolynomial.eval y ((finSuccEquiv ℝ n).symm f)) E := by
+  refine hB.signInvariant_eval hf (hc.comp fun y hy ↦ ?_) fun b hb ↦ ?_
+  · rw [← TauCeti.image_tail_of_mem_stackCells D.strictMono_root hE]
+    exact Set.mem_image_of_mem Fin.tail hy
+  · simpa only [AlgEquiv.apply_symm_apply, MvPolynomial.eval₂_id] using
+      D.signInvariant_eval₂_of_mem_stackCells (φ := RingHom.id ℝ)
+        (f := (finSuccEquiv ℝ n).symm b) (by simpa using hb) hE
 
 end Finset.IsSquarefreeBasis

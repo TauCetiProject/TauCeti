@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 -- Private: the dual numbers appear only in the construction below, never in a statement.
 import Mathlib.Algebra.DualNumber
+import TauCeti.RingTheory.Derivation.TwistedLeibniz
 
 /-!
 # Lifting a Lie derivation to the enveloping algebra
@@ -57,6 +58,9 @@ agree are closed under products and contain the scalars; this is
   `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation_ι'` its `simp`-normal form.
 * `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation_mul`: **the associative Leibniz rule**
   `Dᵁ (a * b) = Dᵁ a * b + a * Dᵁ b`.
+* `TauCeti.UniversalEnvelopingAlgebra.algHom_envelopingDerivation`: an algebra homomorphism
+  `φ : U(L) → A` intertwines `Dᵁ` with a derivation `δ` of `A` as soon as it does so on the
+  canonical Lie generators.
 * `TauCeti.UniversalEnvelopingAlgebra.map_envelopingDerivation`: **naturality**, that a Lie
   homomorphism `f : L → L'` intertwining `D` with `E` intertwines `Dᵁ` with `Eᵁ`.
 * `TauCeti.UniversalEnvelopingAlgebra.envelopingDerivation_inner`: the extension of the inner
@@ -329,26 +333,31 @@ theorem envelopingDerivationHom_apply (D : LieDerivation R L L) :
 
 /-! ### Naturality -/
 
+/-- An algebra homomorphism `φ : U(L) → A` with `δ (φ (ι x)) = φ (ι (D x))` for all `x : L`
+intertwines the extension `Dᵁ` with the derivation `δ` of `A`. -/
+theorem algHom_envelopingDerivation {A : Type*} [Ring A] [Algebra R A] (φ : U →ₐ[R] A)
+    (D : LieDerivation R L L) (δ : derivationLieAlgebra R A)
+    (hδ : ∀ x : L, (δ : Module.End R A) (φ (_root_.UniversalEnvelopingAlgebra.ι R x))
+      = φ (_root_.UniversalEnvelopingAlgebra.ι R (D x))) (a : U) :
+    φ ((envelopingDerivation R L D : Module.End R U) a) = (δ : Module.End R A) (φ a) := by
+  have h : φ.toLinearMap ∘ₗ (envelopingDerivation R L D : Module.End R U)
+      = (δ : Module.End R A) ∘ₗ φ.toLinearMap :=
+    eq_of_twistedLeibniz_of_adjoin_eq_top φ φ (by simp [add_comm]) (by simp [add_comm])
+      (adjoin_range_ι R L) (Set.forall_mem_range.2 fun x ↦ by
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+          AlgHom.toLinearMap_apply, envelopingDerivation_ι, hδ])
+  exact LinearMap.congr_fun h a
+
 /-- **Naturality of the extension**: a homomorphism of Lie algebras `f : L → L'` intertwining `D`
-with `E` induces an algebra homomorphism `U(L) → U(L')` intertwining `Dᵁ` with `Eᵁ`.  Both sides are
-additive and multiplicative in the same way, so the identity is read off the extension property on
-the canonical generators. -/
+with `E` induces an algebra homomorphism `U(L) → U(L')` intertwining `Dᵁ` with `Eᵁ`. -/
 theorem map_envelopingDerivation {L' : Type w} [LieRing L'] [LieAlgebra R L']
     (f : L →ₗ⁅R⁆ L') (D : LieDerivation R L L) (E : LieDerivation R L' L')
     (hf : ∀ x : L, f (D x) = E (f x)) (a : U) :
     map R f ((envelopingDerivation R L D : Module.End R U) a)
       = (envelopingDerivation R L' E :
-          Module.End R (_root_.UniversalEnvelopingAlgebra R L')) (map R f a) := by
-  induction a using induction_ι R L with
-  | ι x => rw [envelopingDerivation_ι, map_ι, map_ι, envelopingDerivation_ι, hf]
-  | algebraMap r =>
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, derivationLieAlgebra.apply_one_eq_zero,
-      smul_zero, map_zero, map_smul, map_one, map_smul,
-      derivationLieAlgebra.apply_one_eq_zero, smul_zero]
-  | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
-  | mul a b ha hb =>
-    rw [derivationLieAlgebra.leibniz, map_add, map_mul, map_mul, ha, hb, map_mul,
-      derivationLieAlgebra.leibniz]
+          Module.End R (_root_.UniversalEnvelopingAlgebra R L')) (map R f a) :=
+  algHom_envelopingDerivation R L (map R f) D (envelopingDerivation R L' E)
+    (fun x ↦ by rw [map_ι, map_ι, envelopingDerivation_ι, hf]) a
 
 /-! ### Inner derivations -/
 

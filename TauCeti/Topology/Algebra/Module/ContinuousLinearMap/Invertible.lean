@@ -19,9 +19,10 @@ import Mathlib.Tactic.Abel
 # Invertibility of continuous linear maps: persistence, products, and completeness
 
 The totalized inverse of a continuous linear map is zero when the map is not invertible.
-Consequently, convergence of inverse maps to any nonzero map forces eventual invertibility.
-The inverse of an invertible map also suffices, including on trivial spaces. These results apply
-without completeness or continuity of the original family, and are useful when differentiating
+Consequently, for maps with a Hausdorff domain, convergence of inverse maps to any nonzero map
+forces eventual invertibility. The inverse of an invertible map also suffices, including on trivial
+spaces. These results apply without completeness or continuity of the original family, and are
+useful when differentiating
 inverse families. The difference of two inverses satisfies the resolvent identity, which
 controls variation of inverse operators by variation of the original operators.
 
@@ -41,8 +42,9 @@ A one-sided inverse of an invertible map is its inverse
 (`ContinuousLinearMap.isInvertible_comp_iff_of_injective_left`), without any dimension or
 completeness assumption; this is how invertibility of a derivative of a composite passes to
 the factors. Composing `g` and `h` with the same invertible map does not change `g.inverse ∘L h`
-(`ContinuousLinearMap.IsInvertible.inverse_comp_comp_comp`). A coordinate space `ι → R` with an
-invertible map to a finite module has finite `ι` (`ContinuousLinearMap.IsInvertible.finite_of_pi`).
+(`ContinuousLinearMap.IsInvertible.inverse_comp_comp_comp`). Over a semiring with the strong rank
+condition, a coordinate space `ι → R` with an invertible map to a finite module has finite `ι`
+(`ContinuousLinearMap.IsInvertible.finite_of_pi`).
 
 An invertible map is a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`
 (`ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv`), so it can be used with API stated for
@@ -65,8 +67,9 @@ coordinate is block lower triangular, and it is invertible exactly when its diag
 `M₂ → M₃` is. This is the shape of the differential of a fibre-preserving map between vector
 bundles over the same base, read in bundle charts. Symmetrically, a map `M₁ × M₂ → M₃ × M₂` which
 preserves the second coordinate is invertible exactly when its diagonal block `M₁ → M₃` is
-(`ContinuousLinearMap.isInvertible_iff_of_snd_comp_eq`). Two invertible maps on `M₁ × M₂` which
-agree on `M₁` have mutually inverse diagonal blocks `M₂ → M₂`
+(`ContinuousLinearMap.isInvertible_iff_of_snd_comp_eq`). For two invertible maps `d₀` and `d₁` on
+`M₁ × M₂` which agree on `M₁`, the diagonal blocks `M₂ → M₂` of the transition maps `d₀⁻¹ ∘ d₁` and
+`d₁⁻¹ ∘ d₀` are mutually inverse
 (`ContinuousLinearMap.IsInvertible.snd_comp_inverse_comp_inr_comp_snd_comp_inverse_comp_inr`).
 Pairing a map with the zero map into a one-point module does not change its invertibility
 (`ContinuousLinearMap.isInvertible_zero_prod_iff`).
@@ -77,8 +80,9 @@ is invertible
 Between uniformly topologized modules an invertible continuous linear map transfers
 completeness from the codomain to the domain, because its inverse is a uniform homeomorphism.
 
-An invertible map restricts to an invertible map between submodules `p` and `q` as soon as its
-inverse maps `q` into `p` (`ContinuousLinearMap.IsInvertible.restrictOfTower`), and the inverse of
+An invertible map which maps a submodule `p` into a submodule `q` restricts to an invertible map
+`p → q` as soon as its inverse maps `q` into `p`
+(`ContinuousLinearMap.IsInvertible.restrictOfTower`), and the inverse of
 the restriction is the restriction of the inverse
 (`ContinuousLinearMap.IsInvertible.coe_inverse_restrictOfTower_apply`). The same holds for a map
 `f` defined only on a larger submodule `P ⊇ p`, composed with the inclusion of `p` and corestricted
@@ -206,8 +210,8 @@ theorem IsInvertible.restrictOfTower {f : M →L[R] N} (hf : f.IsInvertible) {p 
   · simpa using hf.self_apply_inverse (y : N)
   · simpa using hf.inverse_apply_self (y : M)
 
-/-- The inverse of the restriction of an invertible map `f` to submodules `p` and `q` is the
-restriction of the inverse of `f`. -/
+/-- Let the invertible map `f` map `p` into `q` and its inverse map `q` into `p`. Then the inverse
+of the restriction `p →L[R] q` of `f` is the restriction of the inverse of `f`. -/
 @[simp]
 theorem IsInvertible.coe_inverse_restrictOfTower_apply {f : M →L[R] N} (hf : f.IsInvertible)
     {p : Submodule S M} {q : Submodule S N} (h : ∀ x ∈ p, f x ∈ q)
@@ -240,8 +244,9 @@ theorem IsInvertible.codRestrictOfTower_comp {P p : Submodule S X} {f : P →L[R
   · exact Subtype.ext <| by simp [hg, hf.self_apply_inverse]
   · exact hinj <| by simp [hg, hf.inverse_apply_self]
 
-/-- The inverse of the corestriction of `f ∘L ι`, for `f` invertible on `P` and `ι` the inclusion
-of `p ≤ P`, is the inverse of `f`. -/
+/-- Let `f` be invertible on `P` and `ι` the inclusion of `p ≤ P`, and let `f` map `p` into `q` and
+its inverse map `q` into `p`. Then the inverse of the corestriction `p →L[R] q` of `f ∘L ι` is the
+restriction of the inverse of `f`. -/
 @[simp]
 theorem IsInvertible.coe_inverse_codRestrictOfTower_comp_apply {P p : Submodule S X}
     {f : P →L[R] N} (hf : f.IsInvertible) {ι : p →L[R] P} (hι : ∀ x, (ι x : X) = x)
@@ -335,7 +340,8 @@ theorem IsInvertible.inverse_comp_comp_comp {M₄ : Type*} [TopologicalSpace M�
     (f ∘L g).inverse ∘L (f ∘L h) = g.inverse ∘L h := by
   rw [hf.inverse_comp_of_left, comp_assoc, ← comp_assoc _ _ h, hf.inverse_comp_self, id_comp]
 
-/-- If `ι → R` is isomorphic to a finite module, then `ι` is finite. -/
+/-- Over a semiring `R` with the strong rank condition, if `ι → R` is isomorphic to a finite module,
+then `ι` is finite. -/
 theorem IsInvertible.finite_of_pi {ι : Type*} [TopologicalSpace R] [StrongRankCondition R]
     [Module.Finite R M₁] {f : (ι → R) →L[R] M₁} (hf : f.IsInvertible) : Finite ι := by
   classical
@@ -364,9 +370,9 @@ variable {𝕜 E F ι : Type*} [NormedField 𝕜]
   [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [T2Space E]
   [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousSMul 𝕜 F]
 
-/-- If the inverses of a family converge to a nonzero map, then the family is eventually
-invertible. Convergence uses the topology of bounded convergence; neither completeness nor
-convergence of the original family is required. -/
+/-- If the inverses of a family of maps with Hausdorff domain converge to a nonzero map, then the
+family is eventually invertible. Convergence uses the topology of bounded convergence; neither
+completeness nor convergence of the original family is required. -/
 theorem eventually_isInvertible_of_tendsto_inverse {A : ι → E →L[𝕜] F} {B : F →L[𝕜] E}
     {l : Filter ι} (h : Tendsto (fun i => (A i).inverse) l (𝓝 B)) (hB : B ≠ 0) :
     ∀ᶠ i in l, (A i).IsInvertible := by
@@ -374,9 +380,9 @@ theorem eventually_isInvertible_of_tendsto_inverse {A : ι → E →L[𝕜] F} {
   by_contra hA
   exact hi (inverse_of_not_isInvertible hA)
 
-/-- If the inverses of a family converge to the inverse of an invertible map, then the family
-is eventually invertible. Convergence uses the topology of bounded convergence; neither
-completeness nor convergence of the original family is required. -/
+/-- If the inverses of a family of maps with Hausdorff domain converge to the inverse of an
+invertible map, then the family is eventually invertible. Convergence uses the topology of bounded
+convergence; neither completeness nor convergence of the original family is required. -/
 theorem IsInvertible.eventually_of_tendsto_inverse {A : ι → E →L[𝕜] F} {B : E →L[𝕜] F}
     (hB : B.IsInvertible) {l : Filter ι}
     (h : Tendsto (fun i => (A i).inverse) l (𝓝 B.inverse)) :

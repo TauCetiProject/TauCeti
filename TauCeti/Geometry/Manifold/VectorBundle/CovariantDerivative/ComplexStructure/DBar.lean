@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.LinearAlgebra.Complex.LinearPart
+import TauCeti.Analysis.Normed.Operator.AntilinearPart
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -76,21 +77,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section `α` of a bundle with a field `J` of complex structures, over a manifold with an almost
 complex structure `j`. -/
 def covariantDBar (α : Π x : M, V x) (x : M) : TangentSpace I x →L[ℝ] V x :=
-  (2⁻¹ : ℝ) • (cov α x + (J x).comp ((cov α x).comp (j.toEndomorphism x)))
+  (j.toEndomorphism x).antilinearPart (J x) (cov α x)
 
 /-- `∂bar_∇ α` evaluated on a vector. -/
 @[simp]
 theorem covariantDBar_apply (α : Π x : M, V x) (x : M) (v : TangentSpace I x) :
     cov.covariantDBar J j α x v = (2⁻¹ : ℝ) • (cov α x v + J x (cov α x (j x v))) := by
-  simp [covariantDBar]
+  simp [covariantDBar, ContinuousLinearMap.antilinearPart_apply]
 
 /-- Pointwise, `∂bar_∇ α` is the complex-antilinear part `TauCeti.complexAntilinearPart` of
 `∇α` for `j` and `J`. -/
 theorem toLinearMap_covariantDBar (α : Π x : M, V x) (x : M) :
     (cov.covariantDBar J j α x).toLinearMap = TauCeti.complexAntilinearPart
       (j.toEndomorphism x).toLinearMap (J x).toLinearMap (cov α x).toLinearMap := by
-  ext v
-  simp [covariantDBar_apply, TauCeti.complexAntilinearPart_apply]
+  rw [covariantDBar, ContinuousLinearMap.toLinearMap_antilinearPart]
 
 /-- `∂bar_∇ α` is antilinear: `∂bar_∇ α (j v) = -J ∂bar_∇ α (v)`. -/
 theorem covariantDBar_apply_apply (α : Π x : M, V x) {x : M} (hJ : ∀ a, J x (J x a) = -a)
@@ -190,6 +190,7 @@ theorem contMDiff_covariantDBar
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x
         (cov.covariantDBar J j α x)) := by
   have hD := cov.contMDiff_covariantDerivative (n := ∞) (by simpa using hα)
+  simp only [covariantDBar, ContinuousLinearMap.antilinearPart_def]
   exact (hD.add_section (hJ.clm_bundle_comp (hD.clm_bundle_comp
     j.toEndomorphism.contMDiff))).const_smul_section
 
