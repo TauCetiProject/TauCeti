@@ -46,8 +46,8 @@ In the namespace `TauCeti.SymplecticSimilitude`:
 * `splitDualRootModel_characterEquiv`, `splitDualRootModel_torusPoints` and
   `splitDualRootModel_simpleRootVector`: `splitDualRootModel` has the same characters, torus
   embedding and simple root vectors as `dualRootModel`.
-* `dualRootModel_eq_map` and `splitDualRootModel_eq_map`: the two dual models as transports, the form
-  in which `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.map` lifts an action to them.
+* `dualRootModel_eq_map` and `splitDualRootModel_eq_map`: the two dual models as transports. An
+  action lifts to them in this form, by `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.map`.
 
 ## References
 
