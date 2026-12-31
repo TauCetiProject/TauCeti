@@ -118,14 +118,13 @@ theorem rank_invariants_le_one_of_uncountable [Uncountable k] [Countable (G ⧸ 
   obtain ⟨v, hv, hv0⟩ :=
     Submodule.exists_mem_ne_zero_of_ne_bot (Submodule.nontrivial_iff_ne_bot.1 hV)
   -- The translates of `v` are indexed by `G ⧸ U` and span `V`.
-  have hrank := IsIrreducible.lift_rank_le_mk_quotient_of_forall_apply_mem_span ‹_› U hv0
+  have hrank := IsIrreducible.rank_le_aleph0_of_forall_apply_mem_span ‹_› U hv0
     fun g hg ↦ by
       rw [mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hv hg)]
       exact Submodule.mem_span_singleton_self v
   refine rank_invariants_le_one_of_lift_rank_lt hUo hU <|
-    (Cardinal.lift_le_aleph0.2 ?_).trans_lt (Cardinal.aleph0_lt_lift.2 Cardinal.aleph0_lt_mk)
-  exact (Submodule.rank_le _).trans <|
-    Cardinal.lift_le_aleph0.1 (hrank.trans (Cardinal.lift_le_aleph0.2 Cardinal.mk_le_aleph0))
+    (Cardinal.lift_le_aleph0.2 ((Submodule.rank_le _).trans hrank)).trans_lt
+      (Cardinal.aleph0_lt_lift.2 Cardinal.aleph0_lt_mk)
 
 /-- The finite-dimensional `U`-invariants of an irreducible representation, at a level with
 commutative Hecke algebra, are a line exactly when they are nonzero. -/

@@ -133,13 +133,18 @@ theorem weightLattice_chevalleyTwist : D.chevalleyTwist.weightLattice = D.weight
     congrArg Set.range (D.weight_chevalleyTwist.trans (Pi.neg_def _))
   rw [weightLattice_def, h, ← Set.neg_range, Submodule.span_neg, weightLattice_def]
 
+/-- The chosen basis of the weight lattice of the twist is the negative of the basis chosen for the
+datum, read in the weight lattice of the twist. -/
+theorem weightLatticeBasis_chevalleyTwist :
+    D.chevalleyTwist.weightLatticeBasis = (D.weightLatticeBasis.map (LinearEquiv.neg ℤ)).map
+      (LinearEquiv.ofEq _ _ D.weightLattice_chevalleyTwist.symm) := (rfl)
+
 /-- The chosen basis of the weight lattice of the twist consists of the negatives of the vectors
 chosen for the datum. -/
 @[simp]
 theorem coe_weightLatticeBasis_chevalleyTwist (i : Fin t.rank) :
     (D.chevalleyTwist.weightLatticeBasis i : Fin t.rank → ℤ) = -D.weightLatticeBasis i := by
-  rw [chevalleyTwist, Module.Basis.map_apply, Module.Basis.map_apply]
-  simp
+  simp [weightLatticeBasis_chevalleyTwist]
 
 /-- Read in the weight lattice of the datum, the chosen basis vectors of the twist are the negatives
 of those of the datum. -/
@@ -180,9 +185,11 @@ theorem points_chevalleyTwist (A : Type v) [CommRing A] :
   refine congrArg (fun I ↦ GeneralLinear.hopfIdealPointsSubgroup D.dim I A) ?_
   refine kostantToralDefiningIdeal_eq_of_operator_eq_units_smul _ _ _ _ _ _ _ _ _ _
     (Equiv.sumComm _ _) (fun _ ↦ -1) _ _ _ _ (fun i ↦ ?_) ?_
-  · refine (D.chevalleyTwist_representation_ι _).trans ?_
-    rw [chevalleyInvolution_rootGenerator, map_neg, map_neg]
-    exact (neg_one_zsmul _).symm
+  · have h : D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ
+        (t.chevalleyInvolution ht ((t.lieBasis ht).rootGenerator i))) =
+        ((-1 : ℤˣ) : ℤ) • D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ
+          ((t.lieBasis ht).rootGenerator (Equiv.sumComm _ _ i))) := by simp
+    exact (D.chevalleyTwist_representation_ι _).trans h
   · rw [coordinateWeight_chevalleyTwist]
 
 /-- The root subgroup of `γ` in the twist is the root subgroup of `-γ` in the datum, with the
