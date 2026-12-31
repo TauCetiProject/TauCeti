@@ -38,6 +38,8 @@ requires; for `d` coordinates use `ULift (Fin d)`.
   étale coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.baseChange`: étale coordinates pull back to
   étale coordinates on a base change.
+* `AlgebraicGeometry.AffineSpace.etale_homOfVector_of_etale_aeval`: étale coordinates of an
+  `A`-algebra give étale coordinates of its spectrum over any `S` over which `Spec A` is étale.
 * `AlgebraicGeometry.AffineSpace.isEtaleCoordinates_coord`: the standard coordinates of affine
   space are étale coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.mono`: étale coordinates restrict to étale
@@ -87,6 +89,19 @@ theorem comp_homOfVector_ι_eq_iff (f : X ⟶ S) (U : X.Opens) (z : n → Γ(X, 
   refine and_congr_right fun _ ↦ forall_congr' fun i ↦ ?_
   rw [Function.comp_apply, Scheme.Hom.sectionValue_comp_ι]
   exact ⟨fun h ↦ by rw [h]; simp, fun h ↦ by rw [← h]; simp⟩
+
+/-- If the elements `vᵢ` of `T` make `T` étale over `A[Xᵢ]`, they are étale coordinates of `Spec T`
+over any `S` over which `Spec A` is étale, for instance if `Spec A` is an open subscheme of `S`. -/
+theorem etale_homOfVector_of_etale_aeval {A T : Type u} [CommRing A] [CommRing T] [Algebra A T]
+    {v : n → T} (hv : (MvPolynomial.aeval (R := A) v).toRingHom.Etale) (a : Spec (.of A) ⟶ S)
+    [Etale a] :
+    Etale (homOfVector (Spec.map (CommRingCat.ofHom (algebraMap A T)) ≫ a)
+      ((Scheme.ΓSpecIso (.of T)).inv ∘ v)) := by
+  have : Etale (Spec.map (CommRingCat.ofHom (MvPolynomial.aeval (R := A) v).toRingHom)) :=
+    HasRingHomProperty.Spec_iff.2 hv
+  have : Etale (map n a) := MorphismProperty.of_isPullback (isPullback_map a).flip ‹Etale a›
+  rw [← homOfVector_map, ← homOfAlgebra_eq_homOfVector, homOfAlgebra_def]
+  infer_instance
 
 end AffineSpace
 
