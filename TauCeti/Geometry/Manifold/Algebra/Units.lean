@@ -21,8 +21,9 @@ are the `C^n` maps from `M` to `Rˣ`.
 ## Main declarations
 
 * `ContMDiffMap.isUnit_iff_forall_isUnit`: a `C^n` function is a unit exactly when its values are.
-* `ContMDiffMap.unitsMulEquiv`: the group isomorphism
-  `C^n⟮I, M; 𝓘(𝕜, R), R⟯ˣ ≃* C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯`.
+* `ContMDiffMap.unitsLift`: the group isomorphism
+  `C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯ ≃* C^n⟮I, M; 𝓘(𝕜, R), R⟯ˣ`, the `C^n` analogue of
+  `ContinuousMap.unitsLift`.
 -/
 
 public noncomputable section
@@ -50,31 +51,31 @@ theorem isUnit_iff_forall_isUnit [HasSummableGeomSeries R] {f : C^n⟮I, M; 𝓘
 
 variable [CompleteSpace R]
 
-/-- The invertible elements of the algebra of `C^n` functions `M → R` are the `C^n` maps from `M` to
-the Lie group `Rˣ`. -/
-def unitsMulEquiv : (C^n⟮I, M; 𝓘(𝕜, R), R⟯)ˣ ≃* C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯ where
-  toFun u := ⟨fun x ↦ evalUnitsHom x u,
-    .of_comp_isOpenEmbedding Units.isOpenEmbedding_val
-      (u.val.contMDiff.congr fun x ↦ coe_evalUnitsHom_apply x u)⟩
-  invFun g :=
+/-- The `C^n` maps from `M` to the Lie group `Rˣ` are the invertible elements of the algebra of
+`C^n` functions `M → R`. -/
+def unitsLift : C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯ ≃* (C^n⟮I, M; 𝓘(𝕜, R), R⟯)ˣ where
+  toFun g :=
     { val := ⟨fun x ↦ g x, Units.contMDiff_val.comp g.contMDiff⟩
       inv := ⟨fun x ↦ (g⁻¹) x, Units.contMDiff_val.comp (g⁻¹).contMDiff⟩
       val_inv := ext fun x ↦ (g x).mul_inv
       inv_val := ext fun x ↦ (g x).inv_mul }
-  left_inv u := Units.ext <| ext fun x ↦ coe_evalUnitsHom_apply x u
-  right_inv _ := ext fun x ↦ Units.ext <| coe_evalUnitsHom_apply x _
-  map_mul' u v := ext fun x ↦ map_mul (evalUnitsHom x) u v
+  invFun u := ⟨fun x ↦ evalUnitsHom x u,
+    .of_comp_isOpenEmbedding Units.isOpenEmbedding_val
+      (u.val.contMDiff.congr fun x ↦ coe_evalUnitsHom_apply x u)⟩
+  left_inv _ := ext fun x ↦ Units.ext <| coe_evalUnitsHom_apply x _
+  right_inv u := Units.ext <| ext fun x ↦ coe_evalUnitsHom_apply x u
+  map_mul' _ _ := Units.ext <| ext fun _ ↦ rfl
 
 /-- The `C^n` map `M → Rˣ` given by a unit takes the value of the unit at each point. -/
 @[simp]
-theorem unitsMulEquiv_apply (u : (C^n⟮I, M; 𝓘(𝕜, R), R⟯)ˣ) (x : M) :
-    unitsMulEquiv u x = evalUnitsHom x u :=
+theorem unitsLift_symm_apply (u : (C^n⟮I, M; 𝓘(𝕜, R), R⟯)ˣ) (x : M) :
+    unitsLift.symm u x = evalUnitsHom x u :=
   (rfl)
 
 /-- The unit given by a `C^n` map `g : M → Rˣ` is the function `x ↦ g x`. -/
 @[simp]
-theorem val_unitsMulEquiv_symm_apply (g : C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯) (x : M) :
-    (unitsMulEquiv.symm g : C^n⟮I, M; 𝓘(𝕜, R), R⟯) x = g x :=
+theorem val_unitsLift_apply (g : C^n⟮I, M; 𝓘(𝕜, R), Rˣ⟯) (x : M) :
+    (unitsLift g : C^n⟮I, M; 𝓘(𝕜, R), R⟯) x = g x :=
   (rfl)
 
 end ContMDiffMap

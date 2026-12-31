@@ -24,8 +24,8 @@ sheaf of abelian groups, so that its cohomology is available as `CategoryTheory.
 * `TauCeti.holomorphicUnitsSheaf I X`: the sheaf `𝒪ˣ` of abelian groups.
 * `TauCeti.holomorphicStructureSheaf.unitOfForallNeZero`: the unit given by a nowhere vanishing
   holomorphic function.
-* `TauCeti.holomorphicStructureSheaf.unitsMulEquiv I X U`: the group `𝒪(U)ˣ` is that of
-  holomorphic maps `U → ℂˣ`.
+* `TauCeti.holomorphicStructureSheaf.unitsLift I X U`: the group of holomorphic maps `U → ℂˣ` is
+  `𝒪(U)ˣ`.
 * `TauCeti.holomorphicUnitsSheaf.comap`: the pullback `𝒪_Yˣ ⟶ f_* 𝒪_Xˣ` along a holomorphic map.
 
 ## Main results
@@ -64,27 +64,26 @@ namespace holomorphicStructureSheaf
 variable {U : Opens X}
 
 variable (U) in
-/-- The units of the ring of holomorphic functions on `U` are the holomorphic maps from `U` to the
-complex Lie group `ℂˣ`. -/
-def unitsMulEquiv :
-    ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ ≃* C^ω⟮I, U; 𝓘(ℂ), ℂˣ⟯ :=
-  (Units.mapEquiv (sectionsRingEquiv I X U).toMulEquiv).trans ContMDiffMap.unitsMulEquiv
+/-- The holomorphic maps from `U` to the complex Lie group `ℂˣ` are the units of the ring of
+holomorphic functions on `U`. -/
+def unitsLift :
+    C^ω⟮I, U; 𝓘(ℂ), ℂˣ⟯ ≃* ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ :=
+  ContMDiffMap.unitsLift.trans (Units.mapEquiv (sectionsRingEquiv I X U).symm.toMulEquiv)
 
 variable {I X}
 
-/-- The holomorphic map `U → ℂˣ` given by a unit takes the value of the unit at each point. -/
-@[simp]
-theorem val_unitsMulEquiv_apply (u : ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ) (x : U) :
-    (unitsMulEquiv I X U u x : ℂ) = toFun I X (op U) u.val x := by
-  rw [unitsMulEquiv, MulEquiv.trans_apply, ContMDiffMap.unitsMulEquiv_apply,
-    ContMDiffMap.coe_evalUnitsHom_apply, Units.coe_mapEquiv]
-  exact sectionsRingEquiv_apply_apply u.val x
-
 /-- The unit given by a holomorphic map `g : U → ℂˣ` is the function `x ↦ g x`. -/
 @[simp]
-theorem val_unitsMulEquiv_symm_apply (g : C^ω⟮I, U; 𝓘(ℂ), ℂˣ⟯) (x : U) :
-    toFun I X (op U) ((unitsMulEquiv I X U).symm g).val x = g x := by
-  rw [← val_unitsMulEquiv_apply, MulEquiv.apply_symm_apply]
+theorem val_unitsLift_apply (g : C^ω⟮I, U; 𝓘(ℂ), ℂˣ⟯) (x : U) :
+    toFun I X (op U) (unitsLift I X U g).val x = g x := by
+  rw [unitsLift, MulEquiv.trans_apply, Units.coe_mapEquiv]
+  exact (sectionsRingEquiv_symm_apply_apply _ x).trans (ContMDiffMap.val_unitsLift_apply g x)
+
+/-- The holomorphic map `U → ℂˣ` given by a unit takes the value of the unit at each point. -/
+@[simp]
+theorem val_unitsLift_symm_apply (u : ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ) (x : U) :
+    ((unitsLift I X U).symm u x : ℂ) = toFun I X (op U) u.val x := by
+  rw [← val_unitsLift_apply, MulEquiv.apply_symm_apply]
 
 /-- A holomorphic function is a unit exactly when it vanishes nowhere. -/
 theorem isUnit_iff_forall_ne_zero (s : (holomorphicStructureSheaf I X).obj.obj (op U)) :

@@ -183,11 +183,11 @@ constructed. -/
 private theorem expTwoPiIMul_app_eq_of_forall {U : Opens X}
     (f : (holomorphicStructureSheafModules I X).obj.obj (op U))
     (g : ((holomorphicStructureSheaf I X).obj.obj (op U))ˣ)
-    (h : ∀ x, (expTwoPiIMulHom (f x)).toMul = unitsMulEquiv I X U g x) :
+    (h : ∀ x, (expTwoPiIMulHom (f x)).toMul = (unitsLift I X U).symm g x) :
     (expTwoPiIMul I X).hom.app (op U) f = Additive.ofMul g :=
   (expTwoPiIMul_app_eq_iff f g).2 fun x ↦ (congrArg (fun u ↦ (u.toMul : ℂ))
     (expTwoPiIMulHom_apply (f x))).symm.trans
-      ((congrArg Units.val (h x)).trans (val_unitsMulEquiv_apply g x))
+      ((congrArg Units.val (h x)).trans (val_unitsLift_symm_apply g x))
 
 /-- **Local holomorphic logarithms.** Every nowhere vanishing holomorphic function is near every
 point of its domain of the form `exp(2πif)` with `f` holomorphic. -/
@@ -195,7 +195,7 @@ theorem isLocallySurjective_expTwoPiIMul :
     TopCat.Presheaf.IsLocallySurjective (expTwoPiIMul I X).hom := by
   rw [TopCat.Presheaf.isLocallySurjective_iff]
   intro U t x hx
-  let g := unitsMulEquiv I X U t.toMul
+  let g := (unitsLift I X U).symm t.toMul
   obtain ⟨z, hz⟩ := surjective_expTwoPiIMulHom (.ofMul (g ⟨x, hx⟩))
   have hψ := isLocalDiffeomorph_expTwoPiIMulHom (n := ω) z
   let W : Opens X := ⟨Subtype.val '' (g ⁻¹' hψ.localInverse.source),
@@ -216,8 +216,8 @@ theorem isLocallySurjective_expTwoPiIMul :
     (Sheaf.additiveUnitsFunctor_obj_map_apply _ _ (homOfLE hWU).op t).symm
   rw [holomorphicStructureSheafModules.ofContMDiff_apply]
   refine (hψ.localInverse_right_inv (hmem y)).trans (Units.ext ?_)
-  exact (val_unitsMulEquiv_apply t.toMul _).trans <|
-    ((val_unitsMulEquiv_apply _ y).trans (map_apply (homOfLE hWU).op t.toMul.val y)).symm
+  exact (val_unitsLift_symm_apply t.toMul _).trans <|
+    ((val_unitsLift_symm_apply _ y).trans (map_apply (homOfLE hWU).op t.toMul.val y)).symm
 
 /-- **Holomorphic logarithms over simply connected open sets.** Every nowhere vanishing holomorphic
 function on a simply connected open set `U` is `exp(2πif)` for a holomorphic function `f` on
@@ -226,7 +226,7 @@ theorem expTwoPiIMul_app_surjective {U : Opens X} [SimplyConnectedSpace U] :
     Function.Surjective ((expTwoPiIMul I X).hom.app (op U)) := by
   intro t
   have := I.locallyPathConnectedSpace_of_chartedSpace U
-  let g := unitsMulEquiv I X U t.toMul
+  let g := (unitsLift I X U).symm t.toMul
   obtain ⟨x₀⟩ := (inferInstance : Nonempty U)
   obtain ⟨z, hz⟩ := surjective_expTwoPiIMulHom (.ofMul (g x₀))
   obtain ⟨f, hf, hfg, -⟩ := isCoveringMap_expTwoPiIMulHom.exists_contMDiff_lift
@@ -301,7 +301,7 @@ holomorphic function `f` on `U`: it is locally constant by the maximum principle
 theorem expTwoPiIMul_app_surjective_of_compactSpace {U : Opens X} [CompactSpace U] :
     Function.Surjective ((expTwoPiIMul I X).hom.app (op U)) := by
   intro t
-  let g := unitsMulEquiv I X U t.toMul
+  let g := (unitsLift I X U).symm t.toMul
   have hg : IsLocallyConstant g := by
     refine .desc _ Units.val ?_ Units.val_injective
     exact ((Units.contMDiff_val.comp g.contMDiff).mdifferentiable (by simp)).isLocallyConstant
