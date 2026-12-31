@@ -685,7 +685,7 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
     (Primrec.bool_toNat.comp <|
       Primrec.option_casesOn (Primrec.decode₂.comp Primrec.fst) (Primrec.const false) htest).of_eq
       fun q => by cases hd : Encodable.decode₂ (List Bool) q.1 <;> simp [g, hd]
-  obtain ⟨ca, hca⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply hg
+  obtain ⟨ca, hca⟩ := TauCeti.Oracle.Single.Code.exists_code_answers_apply hg.to_comp
   obtain ⟨cp, hcp⟩ := TauCeti.Oracle.Single.Code.exists_code_of_computable (g := fun n =>
     Nat.pair n ((Encodable.decode₂ (List Bool) n).elim 0 List.length)) <|
     Primrec.to_comp <| Primrec₂.natPair.comp Primrec.id <|

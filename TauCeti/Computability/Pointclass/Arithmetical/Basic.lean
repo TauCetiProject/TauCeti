@@ -366,18 +366,4 @@ theorem isDelta_const_real_iff {p : α → Prop} :
     (and_congr isSigma_const_real_iff isPi_const_real_iff).trans
       TauCeti.ArithmeticalHierarchy.isDelta_iff.symm
 
-/-- On zero-real pointsets, `Σ⁰ₙ` agrees with `TauCeti.ArithmeticalHierarchy.IsSigma ∅ n`. -/
-theorem isSigma_unjoinFin_zero_iff {R : α × (Fin 0 → ℕ → ℕ) → Prop} :
-    IsSigma n (fun q : α × (ℕ → ℕ) => R (q.1, unjoinFin 0 q.2)) ↔
-      TauCeti.ArithmeticalHierarchy.IsSigma ∅ n (fun a => R (a, Fin.elim0)) := by
-  simpa only [unjoinFin_zero] using
-    (isSigma_const_real_iff (n := n) (p := fun a => R (a, Fin.elim0)))
-
-/-- On zero-real pointsets, `Π⁰ₙ` agrees with `TauCeti.ArithmeticalHierarchy.IsPi ∅ n`. -/
-theorem isPi_unjoinFin_zero_iff {R : α × (Fin 0 → ℕ → ℕ) → Prop} :
-    IsPi n (fun q : α × (ℕ → ℕ) => R (q.1, unjoinFin 0 q.2)) ↔
-      TauCeti.ArithmeticalHierarchy.IsPi ∅ n (fun a => R (a, Fin.elim0)) := by
-  simpa only [unjoinFin_zero] using
-    (isPi_const_real_iff (n := n) (p := fun a => R (a, Fin.elim0)))
-
 end TauCeti.ArithmeticalPointset

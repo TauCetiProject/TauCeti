@@ -67,9 +67,7 @@ theorem UniformComputable.apply_real {f : α × (ℕ → ℕ) → ℕ} (hf : Uni
 computable length `f p` is uniformly computable. -/
 theorem UniformComputable.range_map {f : α × (ℕ → ℕ) → ℕ} (hf : UniformComputable f) :
     UniformComputable (fun p => (List.range (f p)).map p.2) := by
-  obtain ⟨t, ht⟩ := Code.exists_code_answers_apply
-    (g := fun q : ℕ × ℕ × List ℕ => encode q.2.2)
-    (Primrec.encode.comp (Primrec.snd.comp Primrec.snd))
+  obtain ⟨t, ht⟩ := Code.exists_code_answers
   have hbase : UniformComputable (fun p : ℕ × (ℕ → ℕ) => (List.range p.1).map p.2) :=
     uniformComputable_iff.2 ⟨t.curry 0, fun k x => by
       rw [Code.eval_curry, encode_nat, ht x 0 k]⟩

@@ -233,7 +233,7 @@ theorem CantorComputableIn.exists_modulus {p : ℕ → ℕ} {F : (ℕ → Bool) 
   have hex := exists_test he
   refine ⟨fun n => Nat.find (hex n), ?_, fun x y n hxy => eq_of_test he (Nat.find_spec (hex n)) hxy⟩
   -- the search for the first passing length is one program relative to `p`
-  obtain ⟨c, hc⟩ := Code.exists_code_rfindOpt_answers (primrec_searchStage e)
+  obtain ⟨c, hc⟩ := Code.exists_code_rfindOpt_answers (primrec_searchStage e).to_comp
   have hμ : Code.eval (p : ℕ →. ℕ) c = ((fun n => Nat.find (hex n) : ℕ → ℕ) : ℕ →. ℕ) := by
     funext n
     rw [hc, PFun.coe_val, Part.eq_some_iff, Nat.rfindOpt]

@@ -324,13 +324,12 @@ oracle-computable Boolean matrix. -/
 theorem isSigma_one_iff : IsSigma Z 1 p ↔
     ∃ b : α × ℕ → Bool, ComputableIn {Z.oracle} b ∧
       ∀ x, p x ↔ ∃ y, b (x, y) = true := by
-  rw [isSigma_succ_iff]
+  rw [IsSigma, Uniform.isSigma_one_iff]
   constructor
-  · rintro ⟨q, hq, heq⟩
-    obtain ⟨b, hb, hdec⟩ := isSigma_zero_iff.1 (isPi_zero_iff.1 hq)
-    exact ⟨b, hb, fun x => (heq x).trans (exists_congr fun y => (hdec (x, y)).symm)⟩
   · rintro ⟨b, hb, heq⟩
-    exact ⟨fun a => b a = true, isPi_zero_iff.2 (isSigma_zero_iff.2 ⟨b, hb, fun _ => Iff.rfl⟩), heq⟩
+    exact ⟨fun q => b (q, ()), hb.section (), fun x => heq (x, ())⟩
+  · rintro ⟨b, hb, heq⟩
+    exact ⟨fun q => b q.1, uniformComputable_unit_iff_computableIn.2 hb, fun q => heq q.1⟩
 
 /-- Quantifier-free predicates are Σ⁰₁, by adding an unused number variable. -/
 theorem IsSigma.one_of_zero (h : IsSigma Z 0 p) : IsSigma Z 1 p :=

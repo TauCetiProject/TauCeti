@@ -28,14 +28,17 @@ presented partial function.
   (`eval_searchStagesIndex_bool`, `dom_eval_searchStagesIndex_bool_iff`,
   `eval_searchStagesIndex_bool_eq_some`): least-nonzero-stage search and least-witness search for
   total Boolean programs, valid for arbitrary partial oracles.
+* `TauCeti.Oracle.Single.Code.exists_code_answers`: a single oracle program computes the encoded
+  finite oracle prefix `O 0, …, O (k - 1)` from `Nat.pair a k`, uniformly for every total oracle
+  `O`.
 * `TauCeti.Oracle.Single.Code.exists_code_answers_apply`: a single oracle program applies any
-  primitive recursive function to `(n, k)` and the finite oracle prefix `O 0, …, O (k - 1)`,
+  computable function to `(n, k)` and the finite oracle prefix `O 0, …, O (k - 1)`,
   uniformly for every total oracle `O`.
 * `TauCeti.Oracle.Single.Code.exists_code_rfindOpt_answers`: a single oracle program evaluates to
-  the option-valued least search `Nat.rfindOpt` of a primitive recursive function on `(n, k)` and
+  the option-valued least search `Nat.rfindOpt` of a computable function on `(n, k)` and
   `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
 * `TauCeti.Oracle.Single.Code.exists_code_rfind_answers`: a single oracle program evaluates to the
-  least witness `k` satisfying a primitive recursive predicate on `(n, k)` and
+  least witness `k` satisfying a computable predicate on `(n, k)` and
   `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
 * `TauCeti.Oracle.Single.Code.exists_code_dom_iff_exists_answers`: domain characterization of
   `exists_code_rfind_answers`.
@@ -174,7 +177,7 @@ theorem eval_searchStagesIndex_bool {c : Code} {a : ℕ} {b : ℕ → Bool}
   congr 1
   funext y
   rw [hc y, Part.map_some]
-  cases b y <;> rfl
+  cases b y <;> simp
 
 /-- `c.searchStagesIndex` halts on `a` iff the total Boolean predicate `b` holds at some `y`. -/
 theorem dom_eval_searchStagesIndex_bool_iff {c : Code} {a : ℕ} {b : ℕ → Bool}
@@ -199,7 +202,7 @@ theorem eval_searchStagesIndex_bool_eq_some {c : Code} {a : ℕ} {b : ℕ → Bo
 
 /-- A program sending `Nat.pair a k` to the code of the string `O 0, …, O (k - 1)`, relative to
 every total oracle `O`. -/
-private theorem exists_code_answers : ∃ c : Code, ∀ (O : ℕ → ℕ) a k,
+theorem exists_code_answers : ∃ c : Code, ∀ (O : ℕ → ℕ) a k,
     eval (O : ℕ →. ℕ) c (Nat.pair a k) =
       Part.some (encode ((List.range k).map O)) := by
   open Primrec in
@@ -215,48 +218,49 @@ private theorem exists_code_answers : ∃ c : Code, ∀ (O : ℕ → ℕ) a k,
     rw [eval_prec_succ, ih]
     simp [hcs, Seq.seq, List.range_succ]
 
-/-- A program applying a primitive recursive function `g` to `(n, k, [O 0, …, O (k - 1)])` on the
+/-- A program applying a computable function `g` to `(n, k, [O 0, …, O (k - 1)])` on the
 input `Nat.pair n k`, relative to every total oracle `O`. -/
-theorem exists_code_answers_apply {g : ℕ × ℕ × List ℕ → ℕ} (hg : Primrec g) :
+theorem exists_code_answers_apply {g : ℕ × ℕ × List ℕ → ℕ} (hg : Computable g) :
     ∃ c : Code, ∀ (O : ℕ → ℕ) n k, eval (O : ℕ →. ℕ) c (Nat.pair n k) =
       Part.some (g (n, k, (List.range k).map O)) := by
   open Primrec in
   obtain ⟨ca, hca⟩ := exists_code_answers
-  obtain ⟨cg, hcg⟩ := exists_code_of_computable (g := fun m =>
-      g (m.unpair.1.unpair.1, m.unpair.1.unpair.2, Denumerable.ofNat (List ℕ) m.unpair.2)) <|
-    Primrec.to_comp <| hg.comp <| (fst.comp (Primrec.unpair.comp (fst.comp Primrec.unpair))).pair <|
+  have hdec : Primrec fun m : ℕ =>
+      (m.unpair.1.unpair.1, m.unpair.1.unpair.2, Denumerable.ofNat (List ℕ) m.unpair.2) :=
+    (fst.comp (Primrec.unpair.comp (fst.comp Primrec.unpair))).pair <|
       (snd.comp (Primrec.unpair.comp (fst.comp Primrec.unpair))).pair <|
         (Primrec.ofNat _).comp (snd.comp Primrec.unpair)
+  obtain ⟨cg, hcg⟩ := exists_code_of_computable (hg.comp hdec.to_comp)
   refine ⟨comp cg (pair (pair left right) ca), fun O n k => ?_⟩
   rw [eval_comp, eval_pair, eval_pair_left_right, hca]
   simp [hcg, Seq.seq]
 
 /-- A single program whose evaluation on `n`, relative to every total oracle `O`, is the
-option-valued least search `Nat.rfindOpt` of a primitive recursive function `g` on `(n, k)` and
+option-valued least search `Nat.rfindOpt` of a computable function `g` on `(n, k)` and
 the finite oracle string `O 0, …, O (k - 1)`. -/
-theorem exists_code_rfindOpt_answers {g : ℕ × ℕ × List ℕ → Option ℕ} (hg : Primrec g) :
+theorem exists_code_rfindOpt_answers {g : ℕ × ℕ × List ℕ → Option ℕ} (hg : Computable g) :
     ∃ c : Code, ∀ (O : ℕ → ℕ) n,
       eval (O : ℕ →. ℕ) c n =
         Nat.rfindOpt fun k => g (n, k, (List.range k).map O) := by
   obtain ⟨t, ht⟩ := exists_code_answers_apply (g := fun q => encode (g q))
-    (Primrec.encode.comp hg)
+    (Primrec.encode.to_comp.comp hg)
   exact ⟨t.searchStages, fun O n => eval_searchStages (ht O n)⟩
 
 /-- A single program whose evaluation on `n`, relative to every total oracle `O`, is the least
-witness `k` at which a primitive recursive predicate holds of `(n, k)` and the finite oracle string
+witness `k` at which a computable predicate holds of `(n, k)` and the finite oracle string
 `O 0, …, O (k - 1)`. -/
-theorem exists_code_rfind_answers {p : ℕ × ℕ × List ℕ → Bool} (hp : Primrec p) :
+theorem exists_code_rfind_answers {p : ℕ × ℕ × List ℕ → Bool} (hp : Computable p) :
     ∃ c : Code, ∀ (O : ℕ → ℕ) n,
       eval (O : ℕ →. ℕ) c n =
         Nat.rfind fun k => Part.some (p (n, k, (List.range k).map O)) := by
   obtain ⟨t, ht⟩ := exists_code_answers_apply (g := fun q => encode (p q))
-    (Primrec.encode.comp hp)
+    (Primrec.encode.to_comp.comp hp)
   exact ⟨t.searchStagesIndex, fun O n => eval_searchStagesIndex_bool (ht O n)⟩
 
 /-- A single program whose domain on `n`, relative to every total oracle `O`, is the set of inputs
-admitting a witness `k` at which a primitive recursive predicate holds of `(n, k)` and the finite
+admitting a witness `k` at which a computable predicate holds of `(n, k)` and the finite
 oracle string `O 0, …, O (k - 1)`. -/
-theorem exists_code_dom_iff_exists_answers {p : ℕ × ℕ × List ℕ → Bool} (hp : Primrec p) :
+theorem exists_code_dom_iff_exists_answers {p : ℕ × ℕ × List ℕ → Bool} (hp : Computable p) :
     ∃ c : Code, ∀ (O : ℕ → ℕ) n,
       (eval (O : ℕ →. ℕ) c n).Dom ↔ ∃ k, p (n, k, (List.range k).map O) = true := by
   obtain ⟨c, hc⟩ := exists_code_rfind_answers hp

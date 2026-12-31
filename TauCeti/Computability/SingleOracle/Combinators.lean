@@ -179,13 +179,13 @@ theorem exists_parityJoin :
 def boundedBoolFold (init : Code) (op : Code → Code → Code) (c : Code) : Code :=
   prec init (op (comp right right) (comp c (pair left (comp left right))))
 
-/-- Bounded Boolean folding is primitive recursive on codes whenever the step combinator is
-primitive recursive in both operands. -/
-theorem primrec_boundedBoolFold (init : Code) {op : Code → Code → Code} (hop : Primrec₂ op) :
-    Primrec (boundedBoolFold init op) :=
-  primrec₂_prec.comp (Primrec.const init) <|
+/-- Bounded Boolean folding is primitive recursive jointly in the initializer and body codes
+whenever the step combinator is primitive recursive in both operands. -/
+theorem primrec₂_boundedBoolFold {op : Code → Code → Code} (hop : Primrec₂ op) :
+    Primrec₂ fun init c => boundedBoolFold init op c :=
+  (primrec₂_prec.comp Primrec.fst <|
     hop.comp (Primrec.const (comp right right)) <|
-      primrec₂_comp.comp Primrec.id (Primrec.const (pair left (comp left right)))
+      primrec₂_comp.comp Primrec.snd (Primrec.const (pair left (comp left right)))).to₂
 
 /-- Evaluating `boundedBoolFold init op c` on `Nat.pair a k` (for `k ≤ m`) computes the left fold
 of `f` over `(List.range k).map v` starting from `b₀`. -/
@@ -227,7 +227,7 @@ def boundedAnd (c : Code) : Code :=
 
 /-- Bounded Boolean conjunction is primitive recursive on codes. -/
 theorem primrec_boundedAnd : Primrec boundedAnd :=
-  primrec_boundedBoolFold _ primrec₂_boolAnd
+  (primrec₂_boundedBoolFold primrec₂_boolAnd).comp (Primrec.const _) Primrec.id
 
 /-- Evaluating `boundedAnd c` on `Nat.pair a k` (for `k ≤ m`) returns
 `encode ((List.range k).all v)`. -/
@@ -250,7 +250,7 @@ def boundedOr (c : Code) : Code :=
 
 /-- Bounded Boolean disjunction is primitive recursive on codes. -/
 theorem primrec_boundedOr : Primrec boundedOr :=
-  primrec_boundedBoolFold _ primrec₂_boolOr
+  (primrec₂_boundedBoolFold primrec₂_boolOr).comp (Primrec.const _) Primrec.id
 
 /-- Evaluating `boundedOr c` on `Nat.pair a k` (for `k ≤ m`) returns
 `encode ((List.range k).any v)`. -/

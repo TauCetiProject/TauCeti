@@ -54,17 +54,12 @@ theorem mem_haltingTree {c : Code} {n : ℕ} {l : List ℕ} :
 
 /-- Membership in `haltingTree` is uniformly primitive recursive in `(c, n, l)`. -/
 theorem primrecPred_mem_haltingTree :
-    PrimrecPred (fun p : (Code × ℕ) × List ℕ => p.2 ∈ haltingTree p.1.1 p.1.2) := by
-  have hprim : Primrec fun p : (Code × ℕ) × List ℕ =>
-      !(evaln (fun z => p.2[z]?) p.2.length p.1.1 p.1.2).isSome :=
-    Primrec.not.comp <| Primrec.option_isSome.comp <| primrec_evaln_list.comp <|
+    PrimrecPred (fun p : (Code × ℕ) × List ℕ => p.2 ∈ haltingTree p.1.1 p.1.2) :=
+  (Primrec.eq.comp
+    (primrec_evaln_list.comp <|
       Primrec.snd.pair <| (Primrec.list_length.comp Primrec.snd).pair <|
-        (Primrec.fst.comp Primrec.fst).pair (Primrec.snd.comp Primrec.fst)
-  exact (Primrec.primrecPred (p := fun p : (Code × ℕ) × List ℕ =>
-      evaln (fun z => p.2[z]?) p.2.length p.1.1 p.1.2 = none)
-    (hprim.of_eq fun p => by
-      cases evaln (fun z => p.2[z]?) p.2.length p.1.1 p.1.2 <;> simp)).of_eq fun _ =>
-    mem_haltingTree.symm
+        (Primrec.fst.comp Primrec.fst).pair (Primrec.snd.comp Primrec.fst))
+    (Primrec.const none)).of_eq fun _ => mem_haltingTree.symm
 
 /-- Membership in `haltingTree` is uniformly computable in `(c, n, l)`. -/
 theorem computablePred_mem_haltingTree :

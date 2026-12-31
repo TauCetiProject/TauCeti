@@ -246,16 +246,11 @@ theorem IsDelta.preimage_fst (h : IsDelta O n P) {f : β → α} (hf : Computabl
 
 /-- Fixing the oracle index sends `Σ⁰ₙ` over `O` to `Σ⁰ₙ` over the singleton family `{O i}`. -/
 theorem IsSigma.section (h : IsSigma O n P) (i : ι) :
-    IsSigma (fun _ : Unit => O i) n (fun q : α × Unit => P (q.1, i)) := by
-  induction n generalizing α with
-  | zero =>
-    obtain ⟨b, hb, heq⟩ := h
-    obtain ⟨cb, hcb⟩ := uniformComputable_iff.1 hb
-    exact ⟨fun q => b (q.1, i), uniformComputable_iff.2 ⟨cb, fun a _ => hcb a i⟩,
-      fun q => heq (q.1, i)⟩
-  | succ n ih =>
-    obtain ⟨R, hR, heq⟩ := h
-    exact ⟨fun q => R (q.1, i), ih hR, fun q => heq (q.1, i)⟩
+    IsSigma (fun _ : Unit => O i) n (fun q : α × Unit => P (q.1, i)) :=
+  h.preimage (O := fun _ : Unit => O i) (f := Prod.fst) (F := fun _ => i)
+    UniformComputable.fst
+    ⟨Code.comp Code.oracle Code.right, fun _ _ => funext fun _ => by
+      simp [Code.eval_curry, PFun.some_bind]⟩
 
 /-- Fixing the oracle index sends `Π⁰ₙ` over `O` to `Π⁰ₙ` over the singleton family `{O i}`. -/
 theorem IsPi.section (h : IsPi O n P) (i : ι) :
@@ -722,7 +717,7 @@ private theorem isSigma_one_of_exists_code {O : ι → ℕ → ℕ} {P : α × �
       Code.primrec_evaln_list.comp <|
         (Primrec.snd.comp Primrec.snd).pair <|
           (Primrec.fst.comp Primrec.snd).pair <| (Primrec.const c).pair Primrec.fst
-  obtain ⟨t, ht⟩ := Code.exists_code_answers_apply hg
+  obtain ⟨t, ht⟩ := Code.exists_code_answers_apply hg.to_comp
   let b : (α × ℕ) × ι → Bool := fun q =>
     (Code.evaln (fun z => ((List.range q.1.2).map (O q.2))[z]?) q.1.2 c (encode q.1.1)).isSome
   refine isSigma_one_iff.2 ⟨b, uniformComputable_iff.2 ⟨t, fun p i => ?_⟩, fun p => ?_⟩
