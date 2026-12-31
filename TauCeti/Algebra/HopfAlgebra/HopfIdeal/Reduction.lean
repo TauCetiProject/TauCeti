@@ -35,8 +35,10 @@ commutative-algebra input.
   reduced quotient.
 * `BialgHom.map_reduction_le`: a morphism of Hopf algebras maps the reduction into the
   reduction.
-* `AlgEquiv.reduction_toIdeal_eq_ker`: in a product of a connected and a reduced affine group, the
-  reduced factor is the reduction.
+* `AlgEquiv.reduction_toIdeal_eq_ker`: over a reduced ring of Krull dimension at most zero, for
+  instance a field, in a product of a connected affine monoid with integral coordinate algebra, for
+  instance a finite connected group, and a reduced affine monoid, the reduced factor is the
+  reduction.
 
 ## References
 

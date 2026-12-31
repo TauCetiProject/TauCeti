@@ -118,8 +118,10 @@ variable {p : Q ⟶ G} {i : G ⟶ N}
 /-- In a short exact sequence, the Hopf ideal cutting out the subgroup is the kernel Hopf ideal
 of the quotient map. -/
 theorem kerOfSurjective_eq_kernelHopfIdeal (h : IsShortExact p i) :
-    HopfIdeal.kerOfSurjective i.hom h.surjective = kernelHopfIdeal p :=
-  i.kerOfSurjective_eq_kernelHopfIdeal h.surjective h.ker_eq
+    HopfIdeal.kerOfSurjective i.hom h.surjective = kernelHopfIdeal p := by
+  ext x
+  rw [HopfIdeal.mem_kerOfSurjective, ← HopfIdeal.mem_toIdeal, ← h.ker_eq, RingHom.mem_ker,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom]
 
 /-- The composite `N → G → Q` of a short exact sequence is the trivial homomorphism. -/
 @[reassoc (attr := simp)]
@@ -168,7 +170,8 @@ quotient `Q`. -/
 theorem mapDomain_hom_mapDomain_hom_eq_one (h : IsShortExact p i) {A : Type w} [CommRing A]
     [Algebra R A] (n : WithConv (N →ₐ[R] A)) :
     BialgHom.mapDomain p.hom (BialgHom.mapDomain i.hom n) = 1 :=
-  i.mapDomain_mapDomain_eq_one_of_kernelHopfIdeal_le h.ker_eq.ge n
+  MonoidHom.mem_ker.mp <|
+    (h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R A)).ge ⟨n, rfl⟩
 
 /-- The quotient map of a short exact sequence is an isogeny exactly when the subgroup is
 finite over the base. -/

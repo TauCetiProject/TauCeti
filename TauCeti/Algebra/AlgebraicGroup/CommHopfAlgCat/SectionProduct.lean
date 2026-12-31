@@ -26,7 +26,7 @@ N × Q → G,   (n, g) ↦ ν(n) · s(g).
 On coordinate algebras it is the algebra map `(i ⊗ s) ∘ Δ : O(G) → O(N) ⊗ O(Q)`. The name comes from
 the case where `N` is the kernel of a quotient map `G → Q` and `s` is a regular section of it; then
 the morphism is an isomorphism
-(`CommHopfAlgCat.Hom.sectionProductAlgEquiv`).
+(`TauCeti.CommHopfAlgCat.IsShortExact.sectionProductAlgEquiv`).
 
 ## Main declarations
 

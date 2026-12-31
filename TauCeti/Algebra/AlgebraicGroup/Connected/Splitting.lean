@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Retraction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Reduction
 -- Not used below: it supplies the instance by which the results apply over a perfect field.
@@ -103,8 +102,8 @@ theorem reductionSection_comp_mkQuotient :
 @[simp↓]
 theorem mk_reductionSection (y : quotient H (HopfIdeal.reduction k H)) :
     Ideal.Quotient.mk (HopfIdeal.reduction k H).toIdeal ((reductionSection H).hom y) = y := by
-  rw [← Ideal.Quotient.mkₐ_eq_mk k, ← mkQuotient_apply]
-  exact ConcreteCategory.congr_hom (reductionSection_comp_mkQuotient H) y
+  rw [← Ideal.Quotient.mkₐ_eq_mk k, ← mkQuotient_apply, ← CommHopfAlgCat.comp_apply,
+    reductionSection_comp_mkQuotient, CommHopfAlgCat.id_apply]
 
 variable {H}
 
@@ -209,8 +208,8 @@ commutative. -/
 noncomputable def identityComponentReductionAlgEquiv :
     H ≃ₐ[k] quotient H (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) ⊗[k]
       quotient H (HopfIdeal.reduction k H) :=
-  (mkQuotient H _).sectionProductAlgEquiv (isShortExact_reductionSection H).surjective
-    (isShortExact_reductionSection H).ker_eq (mkQuotient H (HopfIdeal.reduction k H)).hom.toAlgHom
+  (isShortExact_reductionSection H).sectionProductAlgEquiv
+    (mkQuotient H (HopfIdeal.reduction k H)).hom.toAlgHom
     (toAlgHom_comp_eq_id_of_comp_eq_id (reductionSection_comp_mkQuotient H))
 
 /-- The isomorphism `H ≃ (H ⧸ I⁰) ⊗ (H ⧸ nilradical H)` of algebras is the coordinate map of the
@@ -220,7 +219,7 @@ theorem identityComponentReductionAlgEquiv_apply (x : H) :
       (mkQuotient H (HopfAlgebra.identityComponentHopfIdeal
         (k := k) (H := H))).sectionProductAlgHom
           (mkQuotient H (HopfIdeal.reduction k H)).hom.toAlgHom x :=
-  Hom.sectionProductAlgEquiv_apply ..
+  IsShortExact.sectionProductAlgEquiv_apply ..
 
 -- The next five lemmas rewrite before `simp` normalizes the carriers of the two quotients.
 /-- The component of the isomorphism of algebras in the identity component is the quotient map. -/
@@ -255,7 +254,7 @@ factor. -/
 theorem identityComponentReductionAlgEquiv_symm_one_tmul
     (y : quotient H (HopfIdeal.reduction k H)) :
     (identityComponentReductionAlgEquiv H).symm (1 ⊗ₜ[k] y) = (reductionSection H).hom y :=
-  Hom.sectionProductAlgEquiv_symm_one_tmul ..
+  IsShortExact.sectionProductAlgEquiv_symm_one_tmul ..
 
 /-- The isomorphism `H ≃ (H ⧸ I⁰) ⊗ (H ⧸ nilradical H)` of algebras is the inclusion of the second
 factor on the image of the section of the reduction. -/
@@ -290,16 +289,15 @@ bialgebras: it is the coordinate map of the isomorphism of groups `G⁰ × G_red
 noncomputable def identityComponentReductionBialgEquiv :
     H ≃ₐc[k] quotient H (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) ⊗[k]
       quotient H (HopfIdeal.reduction k H) :=
-  (mkQuotient H _).sectionProductBialgEquiv (isShortExact_reductionSection H).surjective
-    (isShortExact_reductionSection H).ker_eq (mkQuotient H (HopfIdeal.reduction k H))
-    (reductionSection_comp_mkQuotient H)
+  (isShortExact_reductionSection H).sectionProductBialgEquiv
+    (mkQuotient H (HopfIdeal.reduction k H)) (reductionSection_comp_mkQuotient H)
 
 /-- The isomorphism of algebras underlying the splitting of a commutative affine group is the one
 which exists for every finite affine group whose reduction is a subgroup. -/
 @[simp]
 theorem toAlgEquiv_identityComponentReductionBialgEquiv :
     (identityComponentReductionBialgEquiv H : H ≃ₐ[k] _) = identityComponentReductionAlgEquiv H :=
-  Hom.toAlgEquiv_sectionProductBialgEquiv ..
+  IsShortExact.toAlgEquiv_sectionProductBialgEquiv ..
 
 /-- The splitting `H ≃ (H ⧸ I⁰) ⊗ (H ⧸ nilradical H)` is the coordinate map of the multiplication
 `G⁰ × G_red → G`. -/
@@ -308,7 +306,7 @@ theorem identityComponentReductionBialgEquiv_apply (x : H) :
       (mkQuotient H (HopfAlgebra.identityComponentHopfIdeal
         (k := k) (H := H))).sectionProductAlgHom
           (mkQuotient H (HopfIdeal.reduction k H)).hom.toAlgHom x :=
-  Hom.sectionProductBialgEquiv_apply ..
+  IsShortExact.sectionProductBialgEquiv_apply ..
 
 -- The next four lemmas rewrite before `simp` normalizes the carriers of the two quotients.
 /-- The component of the splitting in the identity component is the quotient map. -/
@@ -317,7 +315,7 @@ theorem projectLeft_identityComponentReductionBialgEquiv (x : H) :
     TauCeti.Bialgebra.TensorProduct.projectLeft (R := k)
         (identityComponentReductionBialgEquiv H x) =
       (mkQuotient H (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))).hom x :=
-  Hom.projectLeft_sectionProductBialgEquiv ..
+  IsShortExact.projectLeft_sectionProductBialgEquiv ..
 
 /-- The component of the splitting in the reduction is the quotient map. -/
 @[simp↓]
@@ -325,7 +323,7 @@ theorem projectRight_identityComponentReductionBialgEquiv (x : H) :
     TauCeti.Bialgebra.TensorProduct.projectRight (R := k)
         (identityComponentReductionBialgEquiv H x) =
       (mkQuotient H (HopfIdeal.reduction k H)).hom x :=
-  Hom.projectRight_sectionProductBialgEquiv ..
+  IsShortExact.projectRight_sectionProductBialgEquiv ..
 
 /-- The splitting is the inclusion of the second factor on the image of the section of the
 reduction. -/
@@ -333,14 +331,14 @@ reduction. -/
 theorem identityComponentReductionBialgEquiv_reductionSection
     (y : quotient H (HopfIdeal.reduction k H)) :
     identityComponentReductionBialgEquiv H ((reductionSection H).hom y) = 1 ⊗ₜ[k] y :=
-  Hom.sectionProductBialgEquiv_hom_apply ..
+  IsShortExact.sectionProductBialgEquiv_hom_apply ..
 
 /-- The inverse of the splitting is the section of the reduction on the second factor. -/
 @[simp↓]
 theorem identityComponentReductionBialgEquiv_symm_one_tmul
     (y : quotient H (HopfIdeal.reduction k H)) :
     (identityComponentReductionBialgEquiv H).symm (1 ⊗ₜ[k] y) = (reductionSection H).hom y :=
-  Hom.sectionProductBialgEquiv_symm_one_tmul ..
+  IsShortExact.sectionProductBialgEquiv_symm_one_tmul ..
 
 /-- The splitting is natural in the finite commutative affine group. -/
 theorem Hom.map_identityComponentReductionBialgEquiv {H K : CommHopfAlgCat.{v} k}
@@ -353,7 +351,8 @@ theorem Hom.map_identityComponentReductionBialgEquiv {H K : CommHopfAlgCat.{v} k
         (quotientMap _ _ f f.hom.map_reduction_le).hom
         (identityComponentReductionBialgEquiv H x) =
       identityComponentReductionBialgEquiv K (f.hom x) :=
-  Hom.map_sectionProductBialgEquiv _ _ _ _ _ _ _ _ _ _ f _ _
+  (isShortExact_reductionSection H).map_sectionProductBialgEquiv _ _
+    (isShortExact_reductionSection K) _ _ f _ _
     (mkQuotient_comp_quotientMap _ _ _ _) (mkQuotient_comp_quotientMap _ _ _ _) x
 
 end Commutative
