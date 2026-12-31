@@ -36,7 +36,7 @@ near `0` and `ψ ∘ φ` is the identity near `0` in `G`, so does `e`, which is 
 
 For a chart `(φ, ψ)` of a compact commutative topological group `G` as above:
 
-* `finiteDimensional_of_chart`: `V` is finite-dimensional.
+* `finiteDimensional_of_chart`: `V` is finite-dimensional; here `G` need only be locally compact.
 * `isOpenMap_chartExp`: `chartExp ψ` is an open map.
 * `range_chartExp`: the image of `chartExp ψ` is the identity component of `G`;
   `finiteIndex_range_chartExp`: it has finite index in `G`.
@@ -78,21 +78,24 @@ theorem mem_chartExpLattice {ψ : V → G} {v : V} : v ∈ chartExpLattice ψ �
 
 section Chart
 
-/- The hypotheses on the chart, as in `TauCeti.tendsto_nsmul_chartExp`: `G` is compact, `φ 0 = 0`,
-`ψ ∘ φ = id` near `0`, `φ` is continuous near `0`, `ψ` is continuous at `0`, and addition in the
-chart satisfies `‖φ (ψ p + ψ q) - p - q‖ ≤ C ‖p‖ ‖q‖` near `0`. -/
-variable [IsTopologicalAddGroup G] [CompactSpace G] {φ : G → V} {ψ : V → G}
+/- The hypotheses on the chart, as in `TauCeti.tendsto_nsmul_chartExp`: `φ 0 = 0`, `ψ ∘ φ = id`
+near `0`, `φ` is continuous near `0`, `ψ` is continuous at `0`, and addition in the chart satisfies
+`‖φ (ψ p + ψ q) - p - q‖ ≤ C ‖p‖ ‖q‖` near `0`. -/
+variable {φ : G → V} {ψ : V → G}
   (hφ0 : φ 0 = 0) (hψφ : ∀ᶠ x in 𝓝 (0 : G), ψ (φ x) = x)
   (hφ : ∀ᶠ x in 𝓝 (0 : G), ContinuousAt φ x) (hψ : ContinuousAt ψ 0)
   (hm : ∃ C : ℝ, ∀ᶠ x : V × V in 𝓝 0, ‖φ (ψ x.1 + ψ x.2) - x.1 - x.2‖ ≤ C * ‖x.1‖ * ‖x.2‖)
 include hφ0 hψφ hφ hψ hm
 
-/-- **A real normed space carrying a chart of a compact commutative topological group is
-finite-dimensional**, for a chart `(φ, ψ)` as in `tendsto_nsmul_chartExp`. -/
-theorem finiteDimensional_of_chart : FiniteDimensional ℝ V := by
+/-- **A real normed space carrying a chart of a locally compact commutative group is
+finite-dimensional**, for a chart `(φ, ψ)` as in `tendsto_nsmul_chartExp`. The addition of `G` need
+not be continuous. -/
+theorem finiteDimensional_of_chart [LocallyCompactSpace G] : FiniteDimensional ℝ V := by
   have hψ0 : ψ 0 = 0 := by simpa only [hφ0] using hψφ.self_of_nhds
   exact finiteDimensional_of_eventually_leftInverse ℝ hψ (by rwa [hψ0])
     (ChartExponential.eventually_φ_ψ hψ0 hm)
+
+variable [IsTopologicalAddGroup G] [CompactSpace G]
 
 /-- **The exponential of a compact commutative group with one chart is an open map**, for a chart
 as in `tendsto_nsmul_chartExp`. -/

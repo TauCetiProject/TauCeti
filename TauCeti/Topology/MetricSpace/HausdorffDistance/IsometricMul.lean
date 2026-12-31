@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
-import TauCeti.Topology.MetricSpace.HausdorffDistance.Image2
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Distances to products and sums of sets
@@ -16,8 +16,8 @@ When left and right translations are isometries, as in every seminormed commutat
 extended distance from `x + y` to a Minkowski sum `s + t` is at most `infEDist x s + infEDist y t`,
 and the Hausdorff extended distance between Minkowski sums `s₁ + s₂` and `t₁ + t₂` is at most
 `hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂`. These are cases of the bounds for maps that are
-Lipschitz in each variable, in `TauCeti.Topology.MetricSpace.HausdorffDistance.Image2`, and so is
-the subadditivity of the distance to a set closed under addition. All results are stated for a
+Lipschitz in each variable, in `TauCeti.Topology.MetricSpace.HausdorffDistance`, and so is the
+subadditivity of the distance to a set closed under addition. All results are stated for a
 multiplication, with additive versions.
 
 ## Main results
@@ -58,7 +58,8 @@ theorem infEDist_mul_mul_le (x y : E) (s t : Set E) :
   simpa only [image2_mul, ENNReal.coe_one, one_mul] using
     infEDist_image2_le (f := (· * ·)) (s := s) (t := t)
       (isometry_mul_right y).lipschitzWith.lipschitzOnWith
-      (fun a _ ↦ (isometry_mul_left a).lipschitzWith.lipschitzOnWith) one_ne_zero one_ne_zero
+      (fun a _ ↦ (isometry_mul_left a).lipschitzWith.lipschitzOnWith)
+      (absurd · one_ne_zero) (absurd · one_ne_zero)
 
 /-- When left and right multiplications are isometries, the Hausdorff extended distance between
 pointwise products is at most the sum of the Hausdorff extended distances of the factors. -/
@@ -70,7 +71,8 @@ theorem hausdorffEDist_mul_mul_le (s₁ s₂ t₁ t₂ : Set E) :
   simpa only [image2_mul, ENNReal.coe_one, one_mul] using
     hausdorffEDist_image2_le (f := (· * ·)) (s₁ := s₁) (t₁ := t₁) (s₂ := s₂) (t₂ := t₂)
       (fun b _ ↦ (isometry_mul_right b).lipschitzWith.lipschitzOnWith)
-      (fun a _ ↦ (isometry_mul_left a).lipschitzWith.lipschitzOnWith) one_ne_zero one_ne_zero
+      (fun a _ ↦ (isometry_mul_left a).lipschitzWith.lipschitzOnWith)
+      (absurd · one_ne_zero) (absurd · one_ne_zero)
 
 end Metric
 

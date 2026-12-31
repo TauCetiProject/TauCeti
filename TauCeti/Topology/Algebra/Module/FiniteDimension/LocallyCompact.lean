@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.Topology.Algebra.Module.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension.CompactNhds
 
 /-!

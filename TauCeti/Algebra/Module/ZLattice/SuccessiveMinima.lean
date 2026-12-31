@@ -14,7 +14,7 @@ import TauCeti.Algebra.Module.ZLattice.GaugeBasis
 import TauCeti.Algebra.Order.BigOperators.Factorial
 import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
-import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
 # Successive minima of a lattice with respect to a convex body, and a basis from the minima
@@ -310,20 +310,21 @@ end successiveMinNat
 
 /-! ### Attainment and thresholds for discrete spanning lattices -/
 
-/-- **Gauge sublevels of a lattice are finite.** For a discrete `ℤ`-submodule `L` of a real normed
-space `E` and a convex body `K` with `0` in its interior, only finitely many vectors of `L` have
-gauge at most `r`. The body need not be symmetric. -/
-theorem finite_setOf_gauge_le (L : Submodule ℤ E) [DiscreteTopology L]
-    (hK : 0 ∈ interior (K : Set E)) (r : ℝ) :
+/-- **Gauge sublevels of a lattice are finite.** For a discrete `ℤ`-submodule `L` of a real
+topological vector space `E` and a convex body `K` with `0` in its interior, only finitely many
+vectors of `L` have gauge at most `r`. The body need not be symmetric. -/
+theorem finite_setOf_gauge_le {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {K : ConvexBody E} (L : Submodule ℤ E)
+    [DiscreteTopology L] (hK : 0 ∈ interior (K : Set E)) (r : ℝ) :
     {x : E | x ∈ L ∧ gauge (K : Set E) x ≤ r}.Finite := by
-  have := ConvexBody.finiteDimensional_of_mem_interior hK
-  -- The sublevel lies in the bounded dilate `c • K` with `c = max r 0 + 1`.
-  have hc : 0 < max r 0 + 1 := by positivity
-  refine (AddSubgroup.finite_inter L.toAddSubgroup (K.isBounded.smul₀ (max r 0 + 1))).subset ?_
+  -- The sublevel lies in the compact dilate `(max r 0 + 1) • K`.
+  refine ((L.toAddSubgroup.finite_preimage_coe_of_isCompact
+    (K.isCompact.smul (max r 0 + 1))).image Subtype.val).subset ?_
   rintro x ⟨hxL, hx⟩
-  refine ⟨?_, hxL⟩
-  rw [← ConvexBody.gauge_le_iff_mem_smul hK hc]
-  linarith [le_max_left r 0]
+  have hx' : x ∈ {x | gauge (K : Set E) x ≤ max r 0} := hx.trans (le_max_left r 0)
+  rw [setOfPred_gauge_le_eq K.convex (interior_subset hK)
+    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hK)) (le_max_right r 0)] at hx'
+  exact ⟨⟨x, hxL⟩, Set.mem_iInter₂.1 hx' _ (lt_add_one _), rfl⟩
 
 /-- Let `L` be a discrete `ℤ`-submodule spanning a real normed space `E`, and let `K` be a convex
 body with `0` in its interior. Outside any proper subspace `V`, `L` has a vector of least gauge
