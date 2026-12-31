@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Pi.Coordinates
+import TauCeti.Order.Interval.Finset.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -214,13 +215,6 @@ variable {𝕜 : Type*} [RCLike 𝕜] {κ : Type*} {l : Filter κ} {m : Type*} [
 
 /-! ### Counting the eigenvalues beyond a point -/
 
-/-- If at least as many values of `f` exceed `b` as exceed `a ≤ b`, then none lies in `(a, b]`. -/
-private theorem notMem_Ioc_of_card_le_card {α : Type*} [Fintype α] {f : α → ℝ} {a b : ℝ}
-    (hab : a ≤ b) (h : #{j | a < f j} ≤ #{j | b < f j}) (j : α) : f j ∉ Set.Ioc a b := fun hj ↦ by
-  have heq := eq_of_subset_of_card_le
-    (monotone_filter_right univ fun j _ (h : b < f j) ↦ hab.trans_lt h) h
-  exact hj.2.not_gt (by simpa using heq.ge ((mem_filter_univ j).2 hj.1))
-
 variable {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
   {H : ∀ k, Matrix (ι k) (ι k) 𝕜} (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m 𝕜}
   {θ : m → ℝ} {b x σ : ℝ} {s : ℝ → ℝ}
@@ -356,8 +350,8 @@ theorem eventually_forall_eigenvalues_ne_of_tendsto_resolvent {y : ℝ} (hyx : y
         (hy.mono fun k hk j ↦ (hk j).trans hyt₂) ht₂)).prod_mk (Ioo_mem_nhds hlt₁ hlt₂)).mono ?_
   rintro ⟨k, t⟩ ⟨⟨hk₁, hk₂⟩, hlt, hgt⟩ j hj
   rw [← hj, ← (hB k).eigenvalues₀_equivOfCardEq_symm] at hlt hgt
-  exact notMem_Ioc_of_card_le_card (hlt₁.trans hlt₂).le ((card_le_card (monotone_filter_right _
-    fun _ _ h ↦ le_of_lt h)).trans (hk₁.trans (hle.trans hk₂))) _ ⟨hlt, hgt.le⟩
+  exact apply_notMem_Ioc_of_card_filter_le ((card_le_card (monotone_filter_right _
+    fun _ _ h ↦ le_of_lt h)).trans (hk₁.trans (hle.trans hk₂))) (mem_univ _) ⟨hlt, hgt.le⟩
 
 /-! ### Locating the outliers
 
@@ -414,7 +408,7 @@ theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} 
       (hneg · _ hby₁) (hpos · _ hby₁) hρy₁,
     eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB (hb _ hby₂) (hiso _ hby₂)
       (hneg · _ hby₂) (hpos · _ hby₂) hρy₂] with k hk₁ hk₂ j hj
-  exact notMem_Ioc_of_card_le_card hlt.le (by rw [hk₁, hk₂, hρ]) j ⟨hj.1, hj.2.le⟩
+  exact apply_notMem_Ioc_of_card_filter_le (by rw [hk₁, hk₂, hρ]) (mem_univ j) ⟨hj.1, hj.2.le⟩
 
 /-- **The ordered eigenvalues of a finite-rank perturbation** (Benaych-Georges–Nadakuditi,
 Theorem 2.1). Under the hypotheses on `H k`, `U k` and `ρ` of

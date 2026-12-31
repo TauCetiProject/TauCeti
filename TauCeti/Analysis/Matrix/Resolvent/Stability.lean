@@ -45,11 +45,16 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
 * `Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_inv_mul_sub_le`: the error of a difference
   quotient of the compressed resolvent `x ↦ Uᴴ R_A(x) U` at a real `ρ` away from the eigenvalues, as
   a multiple of the norm of its derivative `Uᴴ R_A(ρ)² U`.
+* `Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_le`: a bound for the difference
+  `Uᴴ R_A(z) U - Uᴴ R_A(ρ) U` as a multiple of the norm of the same derivative.
 * `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: for Hermitian matrices whose
   eigenvalues eventually stay away from `ρ`, if the compressed resolvents `Uᴴ R_A(x) U` tend to
   `L x` at every real `x` near `ρ` and `L` is differentiable at `ρ`, then `Uᴴ R_A(ρ)² U` tends to
   the derivative of `L` at `ρ`. The matrices `U` need not be bounded. The case `L x = s x • 1` is
   `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one`.
+* `Matrix.ne_zero_of_tendsto_conjTranspose_mul_inv_sub_smul_one_mul`: in this case the derivative of
+  `s` at `ρ` is not `0` if `s` takes another value than `s ρ` at some real point away from the
+  eigenvalues.
 
 ## References
 
@@ -277,3 +282,73 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_o
   refine tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul hH hδ hgap hs ?_
   let := Matrix.l2OpNormedSpaceReal (m := m) (n := m) (𝕜 := 𝕜)
   simpa only [RCLike.real_smul_eq_coe_smul (K := 𝕜)] using hs'.smul_const (1 : Matrix m m 𝕜)
+
+open Matrix in
+/-- For a Hermitian matrix `A` whose eigenvalues have distance at least `δ > 0` from the real number
+`ρ` and at least `δ' > 0` from the number `z`, the norm of the difference of the compressed
+resolvents `Uᴴ (A - z)⁻¹ U` and `Uᴴ (A - ρ)⁻¹ U` is at most `‖z - ρ‖ (1 + ‖z - ρ‖ / δ')` times the
+norm of `Uᴴ (A - ρ)⁻² U`. -/
+theorem Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_le {𝕜 n m : Type*}
+    [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) (U : Matrix n m 𝕜) {δ δ' ρ : ℝ} {z : 𝕜} (hδ : 0 < δ)
+    (hρ : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - (ρ : 𝕜)‖) (hδ' : 0 < δ')
+    (hz : ∀ j, δ' ≤ ‖(hA.eigenvalues j : 𝕜) - z‖) :
+    ‖Uᴴ * (A - z • 1)⁻¹ * U - Uᴴ * (A - (ρ : 𝕜) • 1)⁻¹ * U‖ ≤
+      ‖z - ρ‖ * (1 + ‖z - ρ‖ * δ'⁻¹) *
+        ‖Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U‖ := by
+  have hiff := iff_of_true
+    (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ' hz))
+    (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ hρ))
+  have h₁ := Matrix.inv_sub_smul_one_sub_inv_sub_smul_one_eq hiff
+  have h₂ := Matrix.inv_sub_smul_one_sub_inv_sub_smul_one_eq hiff.symm
+  have hR' := hA.l2_opNorm_inv_sub_smul_one_le_inv hδ' hz
+  have hR : (A - (ρ : 𝕜) • 1)⁻¹ᴴ = (A - (ρ : 𝕜) • 1)⁻¹ := by
+    rw [hA.conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]
+  rw [← neg_sub, ← neg_sub z, neg_smul, neg_inj] at h₂
+  set R := (A - (ρ : 𝕜) • 1)⁻¹
+  set R' := (A - z • 1)⁻¹
+  set c := z - ρ
+  -- With `W = R U`, the difference is `c • Wᴴ (1 + c R') W`, and the compressed square is `Wᴴ W`.
+  have hdiff : Uᴴ * R' * U - Uᴴ * R * U = c • ((R * U)ᴴ * (1 + c • R') * (R * U)) := by
+    have h : R' = R * (1 + c • R') := by
+      rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, ← h₂, add_sub_cancel]
+    rw [← Matrix.sub_mul, ← Matrix.mul_sub, h₁]
+    nth_rw 1 [h]
+    simp only [conjTranspose_mul, hR, Matrix.mul_assoc, Matrix.mul_smul, Matrix.smul_mul]
+  have hS : Uᴴ * (R * R) * U = (R * U)ᴴ * (R * U) := by
+    simp only [conjTranspose_mul, hR, Matrix.mul_assoc]
+  rw [hdiff, norm_smul, hS, l2_opNorm_conjTranspose_mul_self, mul_assoc ‖c‖]
+  gcongr
+  exact (l2_opNorm_conjTranspose_mul_mul_le le_rfl (norm_add_le_of_le l2_opNorm_one_le
+    ((norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hR' (norm_nonneg _)))) le_rfl).trans_eq
+      (by ring)
+
+open Filter Matrix Topology in
+/-- **The derivative of an isotropic limit of compressed resolvents does not vanish.** Let the
+eigenvalues of the Hermitian matrices `H k` eventually have distance at least `δ > 0` from the real
+number `ρ` and at least `δ' > 0` from the real number `x`. Let `Uᴴ (H k - y)⁻¹ U` tend to `s y • 1`
+for `y = x` and for every real `y` in a neighbourhood of `ρ`, and let `s` have derivative `s'` at
+`ρ`. If `s x ≠ s ρ`, then `s' ≠ 0`. -/
+theorem Matrix.ne_zero_of_tendsto_conjTranspose_mul_inv_sub_smul_one_mul {𝕜 κ m : Type*} [RCLike 𝕜]
+    [Finite m] [Nonempty m] [DecidableEq m] {l : Filter κ} [l.NeBot] {ι : κ → Type*}
+    [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)] {H : ∀ k, Matrix (ι k) (ι k) 𝕜}
+    (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m 𝕜} {δ δ' ρ x s' : ℝ} {s : ℝ → ℝ}
+    (hδ : 0 < δ) (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ : 𝕜)‖)
+    (hs : ∀ᶠ y : ℝ in 𝓝 ρ,
+      Tendsto (fun k ↦ (U k)ᴴ * (H k - (y : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s y : 𝕜) • 1)))
+    (hs' : HasDerivAt s s' ρ) (hδ' : 0 < δ')
+    (hgap' : ∀ᶠ k in l, ∀ j, δ' ≤ ‖((hH k).eigenvalues j : 𝕜) - (x : 𝕜)‖)
+    (hx : Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : 𝕜) • 1)⁻¹ * U k) l (𝓝 ((s x : 𝕜) • 1)))
+    (hne : s x ≠ s ρ) : s' ≠ 0 := by
+  have := Fintype.ofFinite m
+  rintro rfl
+  have hS := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one hH hδ hgap hs hs'
+  rw [RCLike.ofReal_zero, zero_smul] at hS
+  -- The difference of the compressed resolvents at `x` and `ρ` is at most a multiple of the
+  -- compressed square of the resolvent at `ρ`, which tends to `0`.
+  have hdiff := squeeze_zero_norm' ((hgap.and hgap').mono fun k hk ↦
+    (hH k).norm_conjTranspose_mul_inv_mul_sub_le (U k) hδ hk.1 hδ' hk.2)
+    (by simpa using hS.norm.const_mul (‖(x : 𝕜) - ρ‖ * (1 + ‖(x : 𝕜) - ρ‖ * δ'⁻¹)))
+  have h₀ := tendsto_nhds_unique (hx.sub hs.self_of_nhds) hdiff
+  rw [← sub_smul, smul_eq_zero_iff_left one_ne_zero, sub_eq_zero] at h₀
+  exact hne (RCLike.ofReal_injective h₀)

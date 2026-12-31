@@ -36,9 +36,10 @@ family is its frame operator `x ↦ ∑ₖ ⟪vₖ, x⟫ vₖ`
 (`Orthonormal.toLinearMap_starProjection_eq_frameOperator`), whose matrix is `∑ₖ vₖ vₖᴴ`.
 
 More generally, `cfc (Ω.indicator f) A` is the part of `f(A)` on these eigenspaces. Its norm is at
-most the largest value of `|f|` at the eigenvalues in `Ω`. For `f(x) = x - ρ` it is the product of
-the projector and `A - ρ`. For `ρ ∈ Ω` the complementary projector is the product of `g(A)` and
-`A - ρ`, where `g(x) = (x - ρ)⁻¹` for `x ∉ Ω` and `g(x) = 0` for `x ∈ Ω`.
+most the largest value of `|f|` at the eigenvalues in `Ω`. Its compression by a matrix `U` does not
+change if `U` is replaced by the product of the projector and `U`. For `f(x) = x - ρ` it is the
+product of the projector and `A - ρ`. For `ρ ∈ Ω` the complementary projector is the product of
+`g(A)` and `A - ρ`, where `g(x) = (x - ρ)⁻¹` for `x ∉ Ω` and `g(x) = 0` for `x ∈ Ω`.
 
 ## Main statements
 
@@ -57,6 +58,10 @@ the projector and `A - ρ`. For `ρ ∈ Ω` the complementary projector is the p
   norm of `cfc (Ω.indicator f) A` is small if `f` is small at the eigenvalues in `Ω`.
 * `Matrix.cfc_indicator_one_mul_cfc`: the product of the spectral projector on `Ω` and `cfc f A` is
   `cfc (Ω.indicator f) A`.
+* `Matrix.cfc_indicator_mul_eq`, `Matrix.conjTranspose_mul_cfc_indicator_eq`,
+  `Matrix.conjTranspose_mul_cfc_indicator_mul_eq`: the products of `cfc (Ω.indicator f) A` with `U`,
+  with `Uᴴ`, and with both do not change if `U` is replaced by its product with the spectral
+  projector on `Ω`.
 * `Matrix.IsHermitian.cfc_indicator_one_mul_sub_smul_one`,
   `Matrix.IsHermitian.sub_smul_one_mul_cfc_indicator_one`,
   `Matrix.IsHermitian.one_sub_cfc_indicator_one`: products of the projectors with `A - ρ`.
@@ -184,6 +189,32 @@ theorem _root_.Matrix.cfc_indicator_one_mul_cfc (A : Matrix n n 𝕜) (Ω : Set 
     cfc (Ω.indicator 1) A * cfc f A = cfc (Ω.indicator f) A :=
   TauCeti.cfc_indicator_one_mul_cfc A (A.finite_real_spectrum.continuousOn _)
     (A.finite_real_spectrum.continuousOn _)
+
+/-- If a function of `A`, cut off outside `Ω`, is multiplied by `U` on the right, then `U` may be
+replaced by the product `P U` with the spectral projector `P` of `A` on `Ω`. -/
+theorem _root_.Matrix.cfc_indicator_mul_eq {m : Type*} (A : Matrix n n 𝕜) (Ω : Set ℝ) (f : ℝ → ℝ)
+    (U : Matrix n m 𝕜) :
+    cfc (Ω.indicator f) A * U = cfc (Ω.indicator f) A * (cfc (Ω.indicator 1) A * U) := by
+  rw [← Matrix.mul_assoc, (cfc_commute_cfc _ _ A).eq, cfc_indicator_one_mul_cfc,
+    Set.indicator_indicator, Set.inter_self]
+
+/-- If a function of `A`, cut off outside `Ω`, is multiplied by `Uᴴ` on the left, then `U` may be
+replaced by the product `P U` with the spectral projector `P` of `A` on `Ω`. -/
+theorem _root_.Matrix.conjTranspose_mul_cfc_indicator_eq {m : Type*} (A : Matrix n n 𝕜) (Ω : Set ℝ)
+    (f : ℝ → ℝ) (U : Matrix n m 𝕜) :
+    Uᴴ * cfc (Ω.indicator f) A = (cfc (Ω.indicator 1) A * U)ᴴ * cfc (Ω.indicator f) A := by
+  have hP : (cfc (Ω.indicator 1) A).IsHermitian := cfc_predicate _ _
+  rw [conjTranspose_mul, hP.eq, Matrix.mul_assoc, cfc_indicator_one_mul_cfc,
+    Set.indicator_indicator, Set.inter_self]
+
+/-- The compression by `U` of a function of `A` cut off outside `Ω` is its compression by the
+product `P U`, where `P` is the spectral projector of `A` on `Ω`. -/
+theorem _root_.Matrix.conjTranspose_mul_cfc_indicator_mul_eq {m : Type*} (A : Matrix n n 𝕜)
+    (Ω : Set ℝ) (f : ℝ → ℝ) (U : Matrix n m 𝕜) :
+    Uᴴ * cfc (Ω.indicator f) A * U = (cfc (Ω.indicator 1) A * U)ᴴ * cfc (Ω.indicator f) A *
+      (cfc (Ω.indicator 1) A * U) := by
+  rw [conjTranspose_mul_cfc_indicator_eq A Ω f U, Matrix.mul_assoc, cfc_indicator_mul_eq A Ω f U,
+    ← Matrix.mul_assoc]
 
 /-- The product of the spectral projector on `Ω` and the shift `A - ρ` is the function `x ↦ x - ρ`
 of `A`, cut off outside `Ω`. -/

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.SpectralProjector
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.Topology.Instances.Matrix
@@ -99,6 +100,16 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.I
 private def secSum₂ (u : n → 𝕜) (y : ℝ) : ℝ :=
   ∑ j, ‖((hA.eigenvectorUnitary : Matrix n n 𝕜)ᴴ *ᵥ u) j‖ ^ 2 / (hA.eigenvalues j - y) ^ 2
 
+/-- At a real point `y` that is no eigenvalue, the derivative of the secular sum is the quadratic
+form of the square of the resolvent. -/
+private theorem star_dotProduct_inv_mul_inv_mulVec_eq_secSum₂ {y : ℝ}
+    (hy : (y : 𝕜) ∉ spectrum 𝕜 A) (u : n → 𝕜) :
+    star u ⬝ᵥ ((A - (y : 𝕜) • 1)⁻¹ * (A - (y : 𝕜) • 1)⁻¹) *ᵥ u = (secSum₂ hA u y : 𝕜) := by
+  have h := star_dotProduct_conjTranspose_mul_mulVec (A - (y : 𝕜) • 1)⁻¹ (A - (y : 𝕜) • 1)⁻¹ u u
+  rw [hA.conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal,
+    hA.star_inv_sub_smul_one_mulVec_dotProduct hy] at h
+  simp only [h, secSum₂, RCLike.ofReal_sum, ← RCLike.ofReal_sub, RCLike.norm_ofReal, sq_abs]
+
 end Fixed
 
 /-- A rank-one perturbation in the form of a finite-rank perturbation, with a single column. -/
@@ -165,18 +176,12 @@ private theorem tendsto_secSum₂ (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (
     ((eventually_gt_nhds hx).mono fun y hy ↦ by
       simpa only [conjTranspose_replicateCol_mul_mul_replicateCol] using (hiso y hy).smul_const _)
     hs.hasDerivAt
+  simp only [conjTranspose_replicateCol_mul_mul_replicateCol] at h
   replace h := (RCLike.continuous_re.tendsto _).comp (tendsto_iff_tendsto_apply.1 h () ())
-  rw [Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, RCLike.ofReal_re] at h
-  refine h.congr' ?_
-  filter_upwards [hb x hx] with k hk
-  have hR : (H k - (x : 𝕜) • 1)⁻¹ᴴ = (H k - (x : 𝕜) • 1)⁻¹ := by
-    rw [(hH k).conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]
-  rw [Function.comp_apply, conjTranspose_replicateCol_mul_mul_replicateCol, Matrix.smul_apply,
-    one_apply_eq, smul_eq_mul, mul_one, ← mulVec_mulVec, dotProduct_mulVec, ← hR, ← star_mulVec,
-    hR, (hH k).star_inv_sub_smul_one_mulVec_dotProduct
-      ((hH k).ofReal_notMem_spectrum_of_forall_eigenvalues_lt hk), ← RCLike.ofReal_sum,
-    RCLike.ofReal_re]
-  simp only [← RCLike.ofReal_sub, RCLike.norm_ofReal, sq_abs, secSum₂]
+  refine (h.congr' ((hb x hx).mono fun k hk ↦ ?_)).trans_eq (by simp)
+  rw [Function.comp_apply, star_dotProduct_inv_mul_inv_mulVec_eq_secSum₂ (hH k)
+    ((hH k).ofReal_notMem_spectrum_of_forall_eigenvalues_lt hk)]
+  simp
 
 /-- **The largest eigenvalue of a rank-one perturbation in the limit** (Benaych-Georges–Nadakuditi,
 Theorem 2.1). Let the largest eigenvalue of the Hermitian matrices `H k` tend to `b`, and let the
@@ -292,13 +297,16 @@ theorem tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent
       ((hb y hby).mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by
         linarith [hk j]) hiso hs hs' (Ici_mem_nhds hyρ) (fun ε hε ↦ ?_) (f := 1)
           continuousAt_const) () ())
-  · rw [diagonal_apply_eq, ite_eq_left hsec, RCLike.ofReal_re, Pi.one_apply, one_div] at key
+  · simp only [diagonal_apply_eq, hsec, ite_true, RCLike.ofReal_re, Pi.one_apply, one_div] at key
     refine key.congr' ?_
     filter_upwards [hy, he, he₁] with k ⟨hyk, hk⟩ hek hek₁
-    rw [Function.comp_apply, (hB k).cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hek₁ hek hyk hk,
-      conjTranspose_replicateCol_mul_mul_replicateCol, vecMulVec_mulVec, op_smul_eq_smul,
-      dotProduct_smul, Matrix.smul_apply, one_apply_eq, smul_eq_mul, mul_one, smul_eq_mul,
-      star_dotProduct, RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+    have hP := (hB k).cfc_indicator_eq_vecMulVec_of_mulVec_eq_smul hek₁ hek hyk hk
+    -- The quadratic form of `e eᴴ` at `u` is the squared overlap.
+    have hq : star (u k) ⬝ᵥ vecMulVec (e k) (star (e k)) *ᵥ u k =
+        ((‖star (u k) ⬝ᵥ e k‖ ^ 2 : ℝ) : 𝕜) := by
+      simp [vecMulVec_mulVec, star_dotProduct (e k), RCLike.conj_mul]
+    rw [Function.comp_apply, hP, conjTranspose_replicateCol_mul_mul_replicateCol, hq]
+    simp
   · filter_upwards [hy, hμB, hμ.eventually (Metric.closedBall_mem_nhds ρ hε)]
       with k ⟨hyk, hk⟩ ⟨i, hi⟩ hμk j hj
     rwa [Finset.card_le_one.1 hk j ((Finset.mem_filter_univ j).2 hj) i
