@@ -18,9 +18,10 @@ Let a finite group of invertible order act on a smooth linearly reductive affine
 of finite type over a field. Then the fixed subgroup is linearly reductive
 (`linearlyReductiveCommHopfAlgProperty_fixedPoints`). Over an algebraically closed field,
 its identity component is reductive (`reductive_identityComponent_fixedPoints`).
-This covers connected reductive groups in characteristic zero. In positive characteristic
-the identity component of a linearly reductive group over an algebraically closed field
-is a torus, so this result does not cover general connected reductive groups.
+This covers connected reductive groups in characteristic zero. Over an algebraically closed
+field of positive characteristic, the identity component of a smooth linearly reductive affine
+group of finite type is a torus. Thus this result does not cover general connected reductive
+groups in positive characteristic.
 
 ## References
 

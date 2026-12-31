@@ -22,8 +22,8 @@ coaction, so every subcomodule has a complement. `H` need not be commutative.
 
 * `TauCeti.Coalgebra.isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one`: the
   criterion by normalized left cointegrals.
-* `TauCeti.Coalgebra.isLinearlyReductive_of_injective_trivial`: a commutative Hopf algebra
-  over a field is linearly reductive if the trivial comodule is injective.
+* `TauCeti.Coalgebra.isLinearlyReductive_of_injective_trivial`: a Hopf algebra over a field
+  is linearly reductive if the trivial comodule is injective.
 
 ## References
 
@@ -75,9 +75,9 @@ open TauCeti.Comodule
 
 attribute [local instance] Comodule.cofree
 
-/-- A commutative Hopf algebra over a field is linearly reductive if its trivial
-one-dimensional comodule is injective. -/
-theorem isLinearlyReductive_of_injective_trivial {Q : Type u} [CommRing Q] [HopfAlgebra k Q]
+/-- A Hopf algebra over a field is linearly reductive if its trivial one-dimensional
+comodule is injective. -/
+theorem isLinearlyReductive_of_injective_trivial {Q : Type u} [Semiring Q] [HopfAlgebra k Q]
     [Comodule k Q k] (hV : CategoryTheory.Injective (ComoduleCat.of k Q k))
     (htriv : ∀ x : k, coact (R := k) (C := Q) x = x ⊗ₜ[k] (1 : Q)) :
     IsLinearlyReductive.{u, u, u} k Q := by
