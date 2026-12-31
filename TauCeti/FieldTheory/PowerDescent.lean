@@ -184,7 +184,7 @@ private theorem powerClassHom_eq_of_div_eq_sq {n : ℕ} {ρ : L ≃ₐ[K] L}
     (hfix : ∀ z : L, ρ z = z → z ∈ Set.range (algebraMap K L))
     (hinv : ∀ ζ : L, ζ ^ n = 1 → ρ ζ = ζ⁻¹) {u₁ u₂ : Kˣ} {y₁ y₂ η : L}
     (hy₁ : y₁ ^ n = algebraMap K L u₁) (hy₂ : y₂ ^ n = algebraMap K L u₂) (hη : η ^ n = 1)
-    (h : η ^ 2 = (ρ y₂ / y₂) / (ρ y₁ / y₁)) :
+    (h : η ^ 2 = (ρ y₁ / y₁)⁻¹ * (ρ y₂ / y₂)) :
     powerClassHom Kˣ n u₁ = powerClassHom Kˣ n u₂ := by
   rcases eq_or_ne n 0 with rfl | hn
   · -- For `n = 0`, both units are `1`.
@@ -244,8 +244,8 @@ theorem natCard_ker_powerClassMap_eq_one_or_eq_two {n : ℕ} {ρ : L ≃ₐ[K] L
     obtain ⟨η, hη⟩ := QuotientGroup.eq.1 h
     have hη1 : ((η : Lˣ) : L) ^ n = 1 := by
       simpa using congrArg (fun c : Lˣ ↦ (c : L)) ((mem_rootsOfUnity n _).1 η.property)
-    have hη2 : ((η : Lˣ) : L) ^ 2 = (ρ (y q₂) / y q₂) / (ρ (y q₁) / y q₁) := by
-      simpa [ε, div_eq_inv_mul, mul_comm] using congrArg (fun c : C ↦ ((c : Lˣ) : L)) hη
+    have hη2 : ((η : Lˣ) : L) ^ 2 = (ρ (y q₁) / y q₁)⁻¹ * (ρ (y q₂) / y q₂) := by
+      simpa [ε] using congrArg (fun c : C ↦ ((c : Lˣ) : L)) hη
     rw [Subtype.ext_iff, ← hu q₁, ← hu q₂]
     exact powerClassHom_eq_of_div_eq_sq hfix hinv (hy q₁) (hy q₂) hη1 hη2
   -- The `n`-th roots of unity form a cyclic group, whose squares have index at most two.
