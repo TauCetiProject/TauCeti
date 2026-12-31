@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Meromorphic.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Haar
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Radial
 
@@ -18,7 +19,7 @@ Let `K` be a number field, `ν` a Haar measure on the idele class group and `χ`
 with `|χ (c)| = ‖c‖ ^ σ`. For `σ > 0` the integral `∫_{‖c‖ < 1} χ (c) dν(c)` converges
 absolutely (`integrableOn_setOf_ideleClassNorm_lt_one`). It vanishes if `χ` is nontrivial on the
 norm-one classes. Otherwise `χ = ‖·‖ ^ w` for a unique complex number `w`, and the integral is
-`κ / w`, where `κ` is the volume `ideleClassNormVolume ν` of the norm-one classes. Both cases are
+`κ / w`, where `κ` is the volume `ν.ideleClassNormOneVolume` of the norm-one classes. Both cases are
 contained in `setIntegral_ideleClassNorm_lt_one`.
 
 The value `κ / w` or `0` makes sense for every `χ`, and is called the polar term of `χ`
@@ -58,19 +59,25 @@ variable {K : Type*} [Field K] [NumberField K] [MeasurableSpace (IdeleClassGroup
 
 open scoped Classical in
 /-- **The polar term of a Hecke character** `χ` for a measure `ν` on the idele class group: it is
-`κ / w` if `χ = ‖·‖ ^ w`, where `κ = ideleClassNormVolume ν`, and `0` if `χ` is not a power of the
-norm. For `χ = 1`, where the continued integral has its pole, the value is `0`. -/
+`κ / w` if `χ = ‖·‖ ^ w`, where `κ = ν.ideleClassNormOneVolume`, and `0` if `χ` is not a power of
+the norm. For `χ = 1`, where the continued integral has its pole, the value is `0`. -/
 def polarTerm (ν : Measure (IdeleClassGroup (𝓞 K) K)) (χ : HeckeCharacter K) : ℂ :=
-  if h : ∃ w : ℂ, χ = normPow K w then ideleClassNormVolume ν / h.choose else 0
+  if h : ∃ w : ℂ, χ = normPow K w then ν.ideleClassNormOneVolume / h.choose else 0
 
 variable (ν : Measure (IdeleClassGroup (𝓞 K) K))
 
 /-- The polar term of `‖·‖ ^ w` is `κ / w`. -/
 @[simp]
 theorem polarTerm_normPow (w : ℂ) :
-    polarTerm ν (normPow K w) = ideleClassNormVolume ν / w := by
+    polarTerm ν (normPow K w) = ν.ideleClassNormOneVolume / w := by
   have h : ∃ w' : ℂ, normPow K w = normPow K w' := ⟨w, rfl⟩
   rw [polarTerm, dite_eq_left h, ← normPow_injective h.choose_spec]
+
+/-- The polar term of the trivial character is `0`, by convention: the continued integral has its
+pole there. -/
+@[simp]
+theorem polarTerm_one : polarTerm ν (1 : HeckeCharacter K) = 0 := by
+  rw [← normPow_zero, polarTerm_normPow, div_zero]
 
 /-- The polar term of a Hecke character which is nontrivial on the norm-one classes is `0`. -/
 theorem polarTerm_eq_zero {χ : HeckeCharacter K} (hχ : ∃ x : normOne K, χ x ≠ 1) :
@@ -151,19 +158,18 @@ theorem setIntegral_ideleClassNorm_lt_one {χ : HeckeCharacter K} (hχ : 0 < χ.
     have hpre : {c : IdeleClassGroup (𝓞 K) K | ((ideleClassNorm c : ℝ≥0) : ℝ) < 1} =
         (fun c ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ)) ⁻¹' Set.Iio 0 := by
       ext c
-      exact (Real.log_neg_iff (coe_ideleClassNorm_pos c)).symm
+      simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Iio,
+        Real.log_neg_iff (coe_ideleClassNorm_pos c)]
     have hexp (c : IdeleClassGroup (𝓞 K) K) : (normPow K w c : ℂ) =
         Complex.exp (w * (Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) : ℂ)) := by
-      rw [normPow_apply, Complex.cpow_def_of_ne_zero
-        (Complex.ofReal_ne_zero.2 (coe_ideleClassNorm_pos c).ne'),
-        ← Complex.ofReal_log (coe_ideleClassNorm_pos c).le, mul_comm]
+      rw [normPow_apply, mul_comm, ← ofReal_exp_cpow, Real.exp_log (coe_ideleClassNorm_pos c)]
     simp only [hexp]
     rw [hpre, ← setIntegral_map (g := fun c : IdeleClassGroup (𝓞 K) K ↦
         Real.log ((ideleClassNorm c : ℝ≥0) : ℝ)) (f := fun x : ℝ ↦ Complex.exp (w * x))
         measurableSet_Iio (by fun_prop) hL.measurable.aemeasurable, ν.map_log_ideleClassNorm,
       Measure.restrict_smul, integral_smul_measure, ← integral_Iic_eq_integral_Iio,
       integral_exp_mul_complex_Iic hχ, polarTerm_normPow]
-    rw [ENNReal.toReal_ofReal (ideleClassNormVolume_pos ν).le]
+    rw [ENNReal.toReal_ofReal ν.ideleClassNormOneVolume_pos.le]
     simp [div_eq_mul_inv]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

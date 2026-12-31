@@ -529,16 +529,6 @@ theorem adelePiFourier_of_isEmpty [IsEmpty ι] (f : (ι → 𝔸[K]) → ℂ) : 
   rw [adelePiFourier_apply, Measure.pi_of_empty _ y, integral_dirac]
   simp
 
-/-- The transform of `x ↦ f (-x)` is `y ↦ 𝓕 f (-y)`. No integrability hypothesis is needed. -/
-theorem adelePiFourier_comp_neg (f : (ι → 𝔸[K]) → ℂ) (y : ι → 𝔸[K]) :
-    adelePiFourier K ι (fun x ↦ f (-x)) y = adelePiFourier K ι f (-y) := by
-  have : (Measure.pi fun _ : ι ↦ adeleSelfDualHaar K).Regular :=
-    .of_sigmaCompactSpace_of_isLocallyFiniteMeasure _
-  have : (Measure.pi fun _ : ι ↦ adeleSelfDualHaar K).IsNegInvariant :=
-    Measure.IsAddHaarMeasure.isNegInvariant_of_regular _
-  rw [adelePiFourier_apply, adelePiFourier_apply, ← integral_neg_eq_self]
-  simp only [Pi.neg_apply, neg_mul, mul_neg, neg_neg]
-
 /-- **The Fourier transform of `x ↦ f (x g)`**, for `g ∈ GL_ι(𝔸_K)`: it is
 `y ↦ |det g|⁻¹ • 𝓕 f (g⁻¹ y)`, where `|·|` is the idele norm and `g⁻¹` acts on column vectors. No
 integrability hypothesis is needed. -/
@@ -559,10 +549,15 @@ theorem adelePiFourier_comp_vecMul [DecidableEq ι] (g : GL ι 𝔸[K]) (f : (ι
     (Matrix.GeneralLinearGroup.inverseTranspose g)⁻¹
   simp only [Matrix.GeneralLinearGroup.coe_inv_inverseTranspose, Matrix.mulVec_transpose, map_inv,
     Matrix.GeneralLinearGroup.det_inverseTranspose, inv_inv] at hμ
-  exact VectorFourier.fourierIntegral_comp_of_map_eq_smul _ _ _ f e.measurableEmbedding
-    (c := ((ideleNorm (Matrix.GeneralLinearGroup.det g) : ℝ≥0)⁻¹ : ℝ≥0)) hμ fun x ↦ by
+  rw [ENNReal.smul_def] at hμ
+  have h := VectorFourier.fourierIntegral_comp_of_map_eq_smul (adeleAddChar K) _
+    (dotProductBilin 𝔸[K] 𝔸[K]) f e.measurableEmbedding hμ (y := y)
+    (z := (↑g⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ y) fun x ↦ by
       simp only [e, Homeomorph.homeomorph_mk_coe, Equiv.coe_fn_mk, dotProductBilin_apply_apply,
         Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, Units.mul_inv, Matrix.vecMul_one]
+  rw [ENNReal.coe_toReal, NNReal.coe_inv] at h
+  simpa only [adelePiFourier, Function.comp_def, e, Homeomorph.homeomorph_mk_coe,
+    Equiv.coe_fn_mk] using h
 
 /-- **The Fourier transform of a dilation by an idele** on `𝔸_K^ι`:
 `𝓕 (f (a ·)) (y) = |a| ^ (-#ι) • 𝓕 f (a⁻¹ y)`, where `|a|` is the idele norm. No integrability
@@ -583,6 +578,15 @@ theorem adelePiFourier_comp_smul (a : IdeleGroup (𝓞 K) K) (f : (ι → 𝔸[K
     simp [Units.smul_def]
   simpa only [hs, hs', Matrix.GeneralLinearGroup.det_scalar, map_pow, Units.val_pow_eq_pow_val,
     NNReal.coe_pow] using h
+
+/-- The transform of `x ↦ f (-x)` is `y ↦ 𝓕 f (-y)`. No integrability hypothesis is needed. -/
+theorem adelePiFourier_comp_neg (f : (ι → 𝔸[K]) → ℂ) (y : ι → 𝔸[K]) :
+    adelePiFourier K ι (fun x ↦ f (-x)) y = adelePiFourier K ι f (-y) := by
+  -- `-1` is a principal idele, so its norm is `1`
+  have hu : IdeleGroup.unitEmbedding (𝓞 K) K (-1) = -1 := Units.ext (by simp)
+  have h := adelePiFourier_comp_smul (IdeleGroup.unitEmbedding (𝓞 K) K (-1)) f y
+  rw [ideleNorm_unitEmbedding] at h
+  simpa [hu] using h
 
 /-- Splitting `𝔸_K^ι` into `K_∞^ι × 𝔸_f^ι` carries the product of the self-dual measures to the
 product of the measures `μ_∞` times the product of the finite self-dual measures. -/

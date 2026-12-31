@@ -134,15 +134,14 @@ theorem adelePiTheta_comp_smul (f : (ι → 𝔸[K]) → ℂ) (z : IdeleGroup (�
 /-- The theta functions of `f` and of `x ↦ f (-x)` agree. -/
 theorem adelePiTheta_comp_neg (f : (ι → 𝔸[K]) → ℂ) :
     adelePiTheta K (fun x ↦ f (-x)) = adelePiTheta K f := by
+  -- `-1` is a principal idele, so its class is trivial
+  have hu : IdeleGroup.unitEmbedding (𝓞 K) K (-1) = -1 := Units.ext (by simp)
+  have h1 : ((-1 : IdeleGroup (𝓞 K) K) : IdeleClassGroup (𝓞 K) K) = 1 :=
+    (QuotientGroup.eq_one_iff _).2 ⟨-1, hu⟩
   ext c
-  induction c using QuotientGroup.induction_on with
-  | H a =>
-    let e : {ξ : ι → K // ξ ≠ 0} ≃ {ξ : ι → K // ξ ≠ 0} :=
-      (Equiv.neg (ι → K)).subtypeEquiv fun ξ ↦ (neg_ne_zero (a := ξ)).symm
-    rw [adelePiTheta_mk, adelePiTheta_mk, ← e.tsum_eq]
-    refine tsum_congr fun ξ ↦ congrArg f (funext fun i ↦ ?_)
-    have he : (e ξ).val = -ξ.val := congrArg Subtype.val (Equiv.subtypeEquiv_apply _ _ ξ)
-    simp [he, Units.smul_def]
+  have h := adelePiTheta_comp_smul f (-1) c
+  rw [h1, one_mul c] at h
+  simpa using h
 
 /-- For a type `ι` with one element, the theta function on `𝔸^ι` is the theta function
 `adelicTheta` on `𝔸`. -/

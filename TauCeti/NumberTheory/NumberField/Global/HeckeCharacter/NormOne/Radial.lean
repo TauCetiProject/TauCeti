@@ -88,12 +88,6 @@ theorem coe_apply_ideleClassNormSection_of_isComplex (χ : HeckeCharacter K)
   rw [hval, ← Complex.cpow_mul_ofReal_nonneg (by positivity), div_eq_inv_mul, Complex.ofReal_inv,
     Complex.ofReal_ofNat]
 
-/-- The exponent of a complex power of the idele class norm is unique. -/
-theorem normPow_injective : Function.Injective (normPow K) := fun s t h ↦ by
-  refine sub_eq_zero.1 (isFiniteOrder_normPow_iff (K := K).1 ?_)
-  rw [sub_eq_add_neg, normPow_add, normPow_neg, h, mul_inv_cancel]
-  exact IsOfFinOrder.one
-
 /-- A Hecke character is trivial on the norm-one idele class subgroup exactly when it is a
 complex power of the idele class norm. -/
 theorem forall_apply_normOne_eq_one_iff (χ : HeckeCharacter K) :

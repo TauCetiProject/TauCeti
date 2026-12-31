@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The idele norm of the determinant of an adelic matrix
@@ -56,7 +57,6 @@ theorem ideleNorm_det_scalar_cpow (z : IdeleGroup (𝓞 K) K) (s : ℂ) :
     (((ideleNorm (det (scalar ι z)) : ℝ≥0) : ℝ) : ℂ) ^ s =
       (((ideleNorm z : ℝ≥0) : ℝ) : ℂ) ^ (Fintype.card ι * s) := by
   rw [det_scalar, map_pow, Units.val_pow_eq_pow_val, NNReal.coe_pow, Complex.ofReal_pow,
-    Complex.cpow_nat_mul'] <;>
-  simp [Complex.arg_ofReal_of_nonneg, Real.pi_pos, Real.pi_pos.le]
+    TauCeti.ofReal_pow_cpow (NNReal.coe_nonneg _)]
 
 end Matrix.GeneralLinearGroup

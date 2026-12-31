@@ -7,10 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta.Pi
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PolarTerm
-import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.Meromorphic.Continuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Radial
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 
 /-!
@@ -93,6 +92,12 @@ theorem adelePiThetaMellinTail_const_mul (ν : Measure (IdeleClassGroup (𝓞 K)
     (f : (ι → 𝔸[K]) → ℂ) (χ : HeckeCharacter K) :
     adelePiThetaMellinTail ν (fun x ↦ r * f x) χ = r * adelePiThetaMellinTail ν f χ := by
   simp only [adelePiThetaMellinTail, adelePiTheta_const_mul, mul_left_comm _ r, integral_const_mul]
+
+/-- The integral over `‖c‖ ≥ 1` for the zero function is `0`. -/
+@[simp]
+theorem adelePiThetaMellinTail_zero (ν : Measure (IdeleClassGroup (𝓞 K) K)) (χ : HeckeCharacter K) :
+    adelePiThetaMellinTail ν (fun _ : ι → 𝔸[K] ↦ (0 : ℂ)) χ = 0 := by
+  simpa using adelePiThetaMellinTail_const_mul ν 0 (fun _ : ι → 𝔸[K] ↦ (0 : ℂ)) χ
 
 section Tail
 
@@ -179,6 +184,12 @@ theorem adelePiThetaMellin_const_mul (ν : Measure (IdeleClassGroup (𝓞 K) K))
   simp only [adelePiThetaMellin, h, adelePiThetaMellinTail_const_mul]
   ring
 
+/-- The continued Mellin transform of the zero function is `0`. -/
+@[simp]
+theorem adelePiThetaMellin_zero (ν : Measure (IdeleClassGroup (𝓞 K) K)) (χ : HeckeCharacter K) :
+    adelePiThetaMellin ν (fun _ : ι → 𝔸[K] ↦ (0 : ℂ)) χ = 0 := by
+  simpa using adelePiThetaMellin_const_mul ν 0 (fun _ : ι → 𝔸[K] ↦ (0 : ℂ)) χ
+
 /-- For empty `ι` the continued Mellin transform is `0`: the two polar terms cancel. -/
 theorem adelePiThetaMellin_of_isEmpty [IsEmpty ι] (ν : Measure (IdeleClassGroup (𝓞 K) K))
     (f : (ι → 𝔸[K]) → ℂ) (χ : HeckeCharacter K) : adelePiThetaMellin ν f χ = 0 := by
@@ -236,7 +247,7 @@ private theorem setIntegral_lt_one_comp_inv (F : IdeleClassGroup (𝓞 K) K → 
     (MeasurableEquiv.inv (IdeleClassGroup (𝓞 K) K)).measurableEmbedding]
   -- the two sets differ by the null set of norm-one classes
   refine setIntegral_congr_set ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_normOne ν)] with c hc
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 ν.measure_normOne] with c hc
   have hc1 : (1 : ℝ) ≠ ((ideleClassNorm c : ℝ≥0) : ℝ) := fun h ↦
     hc (IdeleClassGroup.mem_normOne_iff.2 (Units.ext (NNReal.coe_injective h.symm)))
   exact ⟨fun h ↦ le_of_lt h, fun h ↦ lt_of_le_of_ne h hc1⟩
@@ -361,12 +372,6 @@ theorem adelePiThetaMellin_comp_vecMul_map [DecidableEq ι] (ν : Measure (Idele
   simp only [adelePiThetaMellin, adelePiThetaMellinTail, hF, adelePiTheta_comp_vecMul_map,
     zero_vecMul]
 
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
-/-- At most one twist of `χ` by a power of the norm is trivial. -/
-private theorem subsingleton_setOf_mul_normPow_eq_one (χ : HeckeCharacter K) :
-    {s | χ * normPow K s = 1}.Subsingleton := fun _ hs _ ht ↦ normPow_injective
-  ((eq_inv_of_mul_eq_one_right hs).trans (eq_inv_of_mul_eq_one_right ht).symm)
-
 /-- `adelePiThetaMellin_comp_smul` in the range of absolute convergence. -/
 private theorem adelePiThetaMellin_comp_smul_of_lt (hf : f ∈ adelePiSchwartzBruhat K ι)
     (z : IdeleGroup (𝓞 K) K) {χ : HeckeCharacter K} (hχ : Fintype.card ι < χ.shift) :
@@ -386,18 +391,9 @@ theorem adelePiThetaMellin_comp_smul (hf : f ∈ adelePiSchwartzBruhat K ι)
     (h1 : χ * normPow K (-Fintype.card ι) ≠ 1) :
     adelePiThetaMellin ν (fun x ↦ f (z • x)) χ =
       (χ (z : IdeleClassGroup (𝓞 K) K) : ℂ)⁻¹ * adelePiThetaMellin ν f χ := by
-  set n : ℕ := Fintype.card ι
   have hz : (fun x ↦ f (z • x)) ∈ adelePiSchwartzBruhat K ι :=
     comp_linearEquiv_mem_adelePiSchwartzBruhat (LinearEquiv.smulOfUnit z) hf
-  -- both sides are holomorphic along `χ ‖·‖ ^ s` away from the at most two poles
-  let P : Set ℂ := {s | χ * normPow K s = 1} ∪ {s | χ * normPow K (s - n) = 1}
-  have hP : P.Finite := (subsingleton_setOf_mul_normPow_eq_one χ).finite.union
-    ((subsingleton_setOf_mul_normPow_eq_one χ).preimage sub_left_injective).finite
-  have hU : IsOpen Pᶜ := hP.isClosed.isOpen_compl
-  have hd {F : (ι → 𝔸[K]) → ℂ} (hF : F ∈ adelePiSchwartzBruhat K ι) :
-      DifferentiableOn ℂ (fun s ↦ adelePiThetaMellin ν F (χ * normPow K s)) Pᶜ := fun s hs ↦
-    (differentiableAt_adelePiThetaMellin ν hF (fun h ↦ hs (.inl h))
-      fun h ↦ hs (.inr h)).differentiableWithinAt
+  -- both sides are meromorphic along `χ ‖·‖ ^ s`, and agree for large `Re s`
   have hv : Differentiable ℂ fun s ↦ (((χ * normPow K s) z : ℂˣ) : ℂ)⁻¹ := by
     have hz0 : (((ideleClassNorm (z : IdeleClassGroup (𝓞 K) K) : ℝ≥0) : ℝ) : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.2 (coe_ideleClassNorm_pos _).ne'
@@ -405,26 +401,20 @@ theorem adelePiThetaMellin_comp_smul (hf : f ∈ adelePiSchwartzBruhat K ι)
     intro s
     refine ((differentiableAt_id.const_cpow (.inl hz0)).const_mul _).inv ?_
     exact mul_ne_zero (Units.ne_zero _) (by simp [Complex.cpow_eq_zero_iff])
-  obtain ⟨t, ht⟩ : ∃ t : ℝ, n < χ.shift + t := ⟨n - χ.shift + 1, by linarith⟩
-  have key : Set.EqOn (fun s ↦ adelePiThetaMellin ν (fun x ↦ f (z • x)) (χ * normPow K s))
-      (fun s ↦ (((χ * normPow K s) z : ℂˣ) : ℂ)⁻¹ * adelePiThetaMellin ν f (χ * normPow K s))
-      Pᶜ := by
-    have hlt {s : ℂ} (hs : t ≤ s.re) : (n : ℝ) < (χ * normPow K s).shift := by
-      rw [shift_mul, shift_normPow]; linarith
-    have hne {s : ℂ} (hs : t < s.re) : s ∈ Pᶜ := by
-      rintro (h | h) <;> have := congrArg shift h <;> simp at this <;>
-        have := n.cast_nonneg (α := ℝ) <;> linarith
-    refine ((hd hz).analyticOnNhd hU).eqOn_of_preconnected_of_eventuallyEq
-      ((hv.differentiableOn.mul (hd hf)).analyticOnNhd hU)
-      (Set.Countable.isConnected_compl_of_one_lt_rank (by simp) hP.countable).isPreconnected
-      (z₀ := (t + 1 : ℝ)) (hne (by simp)) ?_
-    filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds
-      (show t < ((t + 1 : ℝ) : ℂ).re by simp)] with s hs
-    exact adelePiThetaMellin_comp_smul_of_lt ν hf z (hlt (le_of_lt hs))
-  have h := key (x := 0) (by
-    rintro (h | h)
-    · exact h0 (by rwa [Set.mem_ofPred_eq, normPow_zero, mul_one χ] at h)
-    · exact h1 (by rwa [Set.mem_ofPred_eq, zero_sub] at h))
+  have hmz := meromorphic_adelePiThetaMellin ν hz χ
+  have hmf : Meromorphic fun s ↦ (((χ * normPow K s) z : ℂˣ) : ℂ)⁻¹ *
+      adelePiThetaMellin ν f (χ * normPow K s) := fun s ↦
+    (hv.analyticAt s).meromorphicAt.mul (meromorphic_adelePiThetaMellin ν hf χ s)
+  have hd {F : (ι → 𝔸[K]) → ℂ} (hF : F ∈ adelePiSchwartzBruhat K ι) :
+      DifferentiableAt ℂ (fun s ↦ adelePiThetaMellin ν F (χ * normPow K s)) 0 :=
+    differentiableAt_adelePiThetaMellin ν hF (by rwa [normPow_zero, mul_one χ])
+      (by rwa [zero_sub])
+  have h := eq_of_meromorphic_of_eqOn_halfPlane (σ := Fintype.card ι - χ.shift) hmz hmf
+    (fun s hs ↦ adelePiThetaMellin_comp_smul_of_lt ν hf z (by
+      rw [shift_mul, shift_normPow]
+      exact sub_lt_iff_lt_add'.1 hs))
+    ((hmz 0).analyticAt (hd hz).continuousAt)
+    ((hmf 0).analyticAt ((hv 0).mul (hd hf)).continuousAt)
   simpa only [normPow_zero, mul_one χ] using h
 
 end Haar

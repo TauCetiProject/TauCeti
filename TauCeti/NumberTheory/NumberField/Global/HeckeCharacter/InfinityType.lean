@@ -451,6 +451,12 @@ theorem isFiniteOrder_normPow_iff {s : ℂ} : (normPow K s).IsFiniteOrder ↔ s 
   · simpa using congrArg (fun t : ContinuousInfinityType K ↦ t.realExponent ⟨w, hw⟩) ht
   · simpa using congrArg (fun t : ContinuousInfinityType K ↦ t.complexExponent ⟨w, hw⟩) ht
 
+/-- The exponent of a complex power of the idele class norm is unique. -/
+theorem normPow_injective : Function.Injective (normPow K) := fun s t h ↦ by
+  refine sub_eq_zero.1 (isFiniteOrder_normPow_iff (K := K).1 ?_)
+  rw [sub_eq_add_neg, normPow_add, normPow_neg, h, mul_inv_cancel]
+  exact IsOfFinOrder.one
+
 /-! ### Absolute values of the components and the shift -/
 
 /-- **The absolute value of an infinite component is the shift-th power of the normalized

@@ -36,8 +36,8 @@ integrable for `a < 0 < b`: the class group is covered by the compact shells
 
 The logarithm of the norm pushes a Haar measure on the class group forward to a multiple of
 Lebesgue measure (`MeasureTheory.Measure.map_log_ideleClassNorm`). The factor
-`ideleClassNormVolume` is the volume of the norm-one classes, which appears in the residues of
-global zeta integrals and of Eisenstein series.
+`MeasureTheory.Measure.ideleClassNormOneVolume` is the volume of the norm-one classes, which appears
+in the residues of global zeta integrals and of Eisenstein series.
 
 A Haar measure on the ideles, restricted to a fundamental domain for the principal ideles, also
 induces a Haar measure on the class group
@@ -47,7 +47,7 @@ induces a Haar measure on the class group
 public noncomputable section
 
 open MeasureTheory Measure NumberField
-open scoped NNReal NumberField
+open scoped ENNReal NNReal NumberField
 
 namespace TauCeti.GlobalNumberFields
 
@@ -147,18 +147,6 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_ideleClassNorm (ν : Meas
   simpa only [Function.comp_def, normOneProdEquiv_snd] using
     measurePreserving_snd.comp (ν.measurePreserving_normOneProdEquiv w)
 
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
-/-- The idele class norm, read as a real number, is continuous. -/
-theorem continuous_coe_ideleClassNorm :
-    Continuous fun c : IdeleClassGroup (𝓞 K) K ↦ ((ideleClassNorm c : ℝ≥0) : ℝ) :=
-  NNReal.continuous_coe.comp (Units.continuous_val.comp continuous_ideleClassNorm)
-
-omit [MeasurableSpace (IdeleClassGroup (𝓞 K) K)] [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
-/-- The logarithm of the idele class norm is continuous. -/
-theorem continuous_log_ideleClassNorm :
-    Continuous fun c : IdeleClassGroup (𝓞 K) K ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) :=
-  continuous_coe_ideleClassNorm.log fun c ↦ (coe_ideleClassNorm_pos c).ne'
-
 /-- **Integrability of a function decaying at both ends of the idele class group.** For any Haar
 measure on `C_K` and reals `a < 0 < b`, the function `c ↦ min (‖c‖ ^ a) (‖c‖ ^ b)` is integrable. A
 measurable function which is `O(‖c‖ ^ a)` and `O(‖c‖ ^ b)` is thus integrable. -/
@@ -220,23 +208,60 @@ omit [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
 /-- **The volume of the norm-one idele classes** for a Haar measure `ν` on the idele class group,
 relative to the measure `dt / t` on the norms: the measure of the shell `1 ≤ ‖c‖ ≤ e`, on which
 `log ‖c‖` runs through an interval of length `1`. If `ν` is the product of a measure on the
-norm-one classes and `dt / t`, it is the volume `vol (K^× \ 𝔸¹)` for that measure;
-`ideleClassNormVolume_ideleClassHaar` is the case of a measure of mass one. -/
-def ideleClassNormVolume (ν : Measure (IdeleClassGroup (𝓞 K) K)) : ℝ :=
+norm-one classes and `dt / t`, it is the volume `vol (K^× \ 𝔸¹)` for that measure, by
+`MeasureTheory.Measure.ideleClassNormOneVolume_map_normOneProdEquiv_symm`. -/
+def _root_.MeasureTheory.Measure.ideleClassNormOneVolume
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) : ℝ :=
   ν.real {c | Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Icc 0 1}
 
 omit [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
-theorem ideleClassNormVolume_def (ν : Measure (IdeleClassGroup (𝓞 K) K)) :
-    ideleClassNormVolume ν =
+theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_def
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) :
+    ν.ideleClassNormOneVolume =
       ν.real {c | Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Icc 0 1} := by
-  rw [ideleClassNormVolume]
+  rw [ideleClassNormOneVolume]
+
+omit [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
+/-- The volume of the norm-one idele classes scales with the measure. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_ennreal_smul (r : ℝ≥0∞)
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) :
+    (r • ν).ideleClassNormOneVolume = r.toReal * ν.ideleClassNormOneVolume := by
+  simp only [ideleClassNormOneVolume_def, measureReal_ennreal_smul_apply]
+
+omit [BorelSpace (IdeleClassGroup (𝓞 K) K)] in
+/-- The volume of the norm-one idele classes scales with the measure, for a factor in `ℝ≥0`. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_nnreal_smul (r : ℝ≥0)
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) :
+    (r • ν).ideleClassNormOneVolume = r * ν.ideleClassNormOneVolume := by
+  simp only [ideleClassNormOneVolume_def, measureReal_nnreal_smul_apply]
+
+/-- **The volume of the norm-one classes for a product measure.** If a measure on the idele class
+group is the product of a measure `μ` on the norm-one classes and a measure `ν` on the norms, then
+`ideleClassNormOneVolume` is the total mass of `μ` times the `ν`-measure of the interval `[1, e]`.
+-/
+theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_map_normOneProdEquiv_symm
+    (μ : Measure (normOne K)) (ν : Measure ℝ≥0ˣ) [SFinite ν] (w : InfinitePlace K) :
+    ((μ.prod ν).map (normOneProdEquiv w).symm).ideleClassNormOneVolume =
+      μ.real Set.univ * ν.real {t | Real.log ((t : ℝ≥0) : ℝ) ∈ Set.Icc 0 1} := by
+  have hpre : (normOneProdEquiv w).symm ⁻¹'
+      {c | Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Icc 0 1} =
+        Set.univ ×ˢ {t : ℝ≥0ˣ | Real.log ((t : ℝ≥0) : ℝ) ∈ Set.Icc 0 1} := by
+    ext p
+    simp [mem_normOne_iff.1 p.1.property]
+  have hs : MeasurableSet {c : IdeleClassGroup (𝓞 K) K |
+      Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) ∈ Set.Icc 0 1} :=
+    measurableSet_Icc.preimage continuous_log_ideleClassNorm.measurable
+  have he : Measurable (normOneProdEquiv w).symm := (normOneProdEquiv w).symm.continuous.measurable
+  rw [ideleClassNormOneVolume_def, map_measureReal_apply he hs, hpre, measureReal_prod_prod]
 
 /-- **The distribution of `log ‖c‖`.** A Haar measure `ν` on the idele class group is pushed forward
-by `c ↦ log ‖c‖` to `ideleClassNormVolume ν` times Lebesgue measure. -/
+by `c ↦ log ‖c‖` to `ν.ideleClassNormOneVolume` times Lebesgue measure. -/
 theorem _root_.MeasureTheory.Measure.map_log_ideleClassNorm
     (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] :
     ν.map (fun c ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ)) =
-      ENNReal.ofReal (ideleClassNormVolume ν) • volume := by
+      ENNReal.ofReal ν.ideleClassNormOneVolume • volume := by
   set L : IdeleClassGroup (𝓞 K) K → ℝ := fun c ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) with hL
   have hc : Continuous L := continuous_log_ideleClassNorm
   have hmul (c d) : L (c * d) = L c + L d := by
@@ -253,10 +278,9 @@ theorem _root_.MeasureTheory.Measure.map_log_ideleClassNorm
     exact (hpre a b).measure_lt_top⟩
   have : IsAddLeftInvariant (ν.map L) := ⟨fun x ↦ by
     obtain ⟨c, hcx⟩ := ideleClassNorm_surjective (K := K)
-      (Units.mk0 ⟨Real.exp x, (Real.exp_pos x).le⟩ (NNReal.coe_ne_zero.1 (Real.exp_pos x).ne'))
+      (Units.mk0 (Real.exp x).toNNReal (Real.toNNReal_pos.2 (Real.exp_pos x)).ne')
     have hx : L c = x := by
-      simp only [hL, hcx]
-      exact Real.log_exp x
+      simp only [hL, hcx, Units.val_mk0, Real.coe_toNNReal _ (Real.exp_pos x).le, Real.log_exp]
     rw [map_map (measurable_const_add x) hc.measurable]
     have : (x + ·) ∘ L = L ∘ (c * ·) := by ext d; simp [hmul, hx]
     rw [this, ← map_map hc.measurable (measurable_const_mul c), map_mul_left_eq_self]⟩
@@ -265,13 +289,15 @@ theorem _root_.MeasureTheory.Measure.map_log_ideleClassNorm
   have h1 := congrArg (fun μ : Measure ℝ ↦ μ (Set.Icc 0 1)) h
   simp only [map_apply hc.measurable measurableSet_Icc, smul_apply, Real.volume_Icc, sub_zero,
     ENNReal.ofReal_one, ENNReal.smul_def, smul_eq_mul, mul_one] at h1
-  have h2 : ENNReal.ofReal (ideleClassNormVolume ν) = ν (L ⁻¹' Set.Icc 0 1) :=
-    ENNReal.ofReal_toReal (hpre 0 1).measure_lt_top.ne
+  have h2 : ENNReal.ofReal ν.ideleClassNormOneVolume = ν (L ⁻¹' Set.Icc 0 1) := by
+    rw [ideleClassNormOneVolume_def]
+    exact ofReal_measureReal (hpre 0 1).measure_lt_top.ne
   rw [h2, h1, Measure.coe_nnreal_smul]
 
 /-- The volume of the norm-one idele classes is positive. -/
-theorem ideleClassNormVolume_pos (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] :
-    0 < ideleClassNormVolume ν := by
+theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_pos
+    (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] :
+    0 < ν.ideleClassNormOneVolume := by
   refine (ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 fun h ↦ ?_))
   have := ν.map_log_ideleClassNorm
   rw [h, zero_smul, Measure.map_eq_zero_iff continuous_log_ideleClassNorm.measurable.aemeasurable]
@@ -280,24 +306,22 @@ theorem ideleClassNormVolume_pos (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν
 
 /-- The norm-one idele classes are a null set of the idele class group. -/
 @[simp]
-theorem measure_normOne (ν : Measure (IdeleClassGroup (𝓞 K) K)) [ν.IsHaarMeasure] :
-    ν (normOne K) = 0 := by
+theorem _root_.MeasureTheory.Measure.measure_normOne (ν : Measure (IdeleClassGroup (𝓞 K) K))
+    [ν.IsHaarMeasure] : ν (normOne K) = 0 := by
   have h := congrArg (fun μ : Measure ℝ ↦ μ {0}) (ν.map_log_ideleClassNorm)
   simp only [map_apply continuous_log_ideleClassNorm.measurable (measurableSet_singleton _),
     smul_apply, Real.volume_singleton, smul_zero] at h
   refine measure_mono_null (fun c hc ↦ ?_) h
   simp [mem_normOne_iff.1 hc]
 
-/-- For the measure `ideleClassHaar K ν`, which gives the norm-one classes mass one, the volume of
-the norm-one classes is the `ν`-measure of the interval `[1, e]`. It is `1` for `ν = dt / t`. -/
-theorem ideleClassNormVolume_ideleClassHaar (ν : Measure ℝ≥0ˣ) [SFinite ν] :
-    ideleClassNormVolume (ideleClassHaar K ν) =
+/-- For `ideleClassHaar K ν`, the product of the probability Haar measure on the norm-one classes
+and a measure `ν` on the norms, `ideleClassNormOneVolume` is the `ν`-measure of the interval
+`[1, e]`. It is `1` for `ν = dt / t`. -/
+theorem _root_.MeasureTheory.Measure.ideleClassNormOneVolume_ideleClassHaar (ν : Measure ℝ≥0ˣ)
+    [SFinite ν] :
+    (ideleClassHaar K ν).ideleClassNormOneVolume =
       ν.real {t | Real.log ((t : ℝ≥0) : ℝ) ∈ Set.Icc 0 1} := by
-  have hm : MeasurableSet {t : ℝ≥0ˣ | Real.log ((t : ℝ≥0) : ℝ) ∈ Set.Icc 0 1} :=
-    measurableSet_Icc.preimage
-      (Real.measurable_log.comp
-        (NNReal.continuous_coe.comp Units.continuous_val).measurable)
-  exact ν.measurePreserving_ideleClassNorm.measureReal_preimage hm.nullMeasurableSet
+  rw [ideleClassHaar_def, ideleClassNormOneVolume_map_normOneProdEquiv_symm, probReal_univ, one_mul]
 
 /-- An integrable function of the idele class is integrated by first averaging on each norm
 fibre and then integrating in the norm coordinate. -/
