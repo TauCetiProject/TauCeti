@@ -59,8 +59,11 @@ On a complete filtration, random times almost surely equal to `⊤` form a local
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
 
 Deterministic times increasing to infinity form a localizing sequence
-(`ProbabilityTheory.isLocalizingSequence_coe`). Joint strong measurability of a process is stable
-under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
+(`ProbabilityTheory.isLocalizingSequence_coe`). On every nonempty time set with a countable cofinal
+subset, with or without a greatest element, some localizing sequence consists of deterministic
+times, each of which cuts the times at a time of the index
+(`ProbabilityTheory.exists_isLocalizingSequence_const`). Joint strong measurability of a process is
+stable under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
@@ -197,6 +200,18 @@ theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι
   isStoppingTime n := isStoppingTime_const ℱ (v n)
   tendsto_top := .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hv_top
   mono := .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hv hmn)
+
+/-- If `atTop` on a nonempty time set `ι` is countably generated, there is a localizing sequence of
+deterministic times `T n` such that, for each `n`, taking the minimum with `T n` is taking the
+minimum with an element of `ι`. The time set may have a greatest element. -/
+theorem exists_isLocalizingSequence_const {ι Ω : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
+    {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) :
+    ∃ T : ℕ → WithTop ι, IsLocalizingSequence ℱ (fun n _ ↦ T n) P ∧
+      ∀ n, ∃ w : ι, ∀ t : ι, min (t : WithTop ι) (T n) = (min w t : ι) := by
+  obtain ⟨T, hT_mono, hT_top, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
+  exact ⟨T, ⟨⟨fun n ↦ by simp [IsStoppingTime], .of_forall fun _ ↦ hT_top⟩,
+    .of_forall fun _ ↦ hT_mono⟩, hT⟩
 
 /-- Cutting a localizing sequence off at the initial time outside increasing initial-measurable
 events which eventually contain almost every sample point preserves localization. -/

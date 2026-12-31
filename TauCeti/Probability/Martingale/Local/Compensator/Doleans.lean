@@ -21,10 +21,13 @@ predictable `H`, where the inner integrals are for the Stieltjes measures of the
 if `A` has locally integrable variation and `C` is predictable with nondecreasing right-continuous
 paths and `C ⊥ = 0`, then each of these two properties implies that `C` is a compensator of `A`.
 
-The measure `P` is finite. The time index is linearly ordered with a least element; it may have gaps
-or a last element, and the filtration need be neither right-continuous nor complete. The initial
-value `A ⊥` need not be integrable, since Doléans measures do not charge `{⊥} × Ω` and compensators
-vanish at `⊥`.
+The measure `P` is finite. The time index is linearly ordered with a least element. Its order
+topology is second-countable, its closed intervals are compact and it carries its Borel σ-algebra.
+It may have gaps or a last element, and the filtration need be neither right-continuous nor
+complete. Compactness matters for the converse: with nonnegative rational times, a deterministic
+unit step across an irrational number has Doléans measure `0`, but this step is not a local
+martingale, so `0` is not a compensator of it. The initial value `A ⊥` need not be integrable, since
+Doléans measures do not charge `{⊥} × Ω` and compensators vanish at `⊥`.
 
 Local integrability of the variation only has to be known for one of the two processes: the expected
 variation of a process stopped at `τ` is the Doléans mass of the predictable set
