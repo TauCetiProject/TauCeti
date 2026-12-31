@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Hautus
 public import Mathlib.Data.Matrix.Block
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -25,7 +26,8 @@ an algebraically closed field the characteristic polynomials of `x` and of `x.to
 therefore coprime exactly when neither kind of eigenvector exists
 (`Matrix.isCoprime_charpoly_toBlocks₁₁_iff`). By the Hautus test this says that `e` is a cyclic
 vector of both `xᵀ` and `x`: the pair `(x, eᵀ)` is observable and the pair `(x, e)` is
-controllable (`Matrix.isCoprime_charpoly_toBlocks₁₁_iff_isObservable_and_isControllable`).
+controllable. In this form the criterion holds over every field
+(`Matrix.isCoprime_charpoly_toBlocks₁₁_iff_isObservable_and_isControllable`).
 
 These are the linear-algebra criteria of Nelson and Venkatesh for the unitary Gan–Gross–Prasad
 pair over an algebraically closed field. Its standard model is `GL(k^ι) ⊂ GL(k^ι ⊕ k)`, where
@@ -35,9 +37,8 @@ pair over an algebraically closed field. Its standard model is `GL(k^ι) ⊂ GL(
 `V_H` with eigenvalue `c` is an eigenvector in the dual copy of `V_H` with eigenvalue `-c`. In
 this language the first result is [NV21, Lemma 14.4] and the last one is the cyclicity criterion
 of [NV21, Lemma 14.8], `k₁[x]e = V`, for the condition that `x` and `x_H` have no common
-eigenvalue. Nelson and Venkatesh show that this condition characterizes the elements `x` whose
-`GL(k^ι)`-orbit is closed with finite stabilizer [NV21, Theorem 14.2]; that equivalence is not
-proved here.
+eigenvalue. This condition characterizes the elements `x` whose `GL(k^ι)`-orbit is closed with
+finite stabilizer [NV21, Theorem 14.2]; see `Matrix.isStable_iff_isCoprime_unitary`.
 
 ## Main results
 
@@ -133,20 +134,37 @@ theorem isCoprime_charpoly_toBlocks₁₁_iff (x : Matrix (ι ⊕ Unit) (ι ⊕ 
   refine and_congr (forall_congr' fun c => forall_congr' fun v => ?_)
     (forall_congr' fun c => forall_congr' fun w => ?_) <;> tauto
 
+end IsAlgClosed
+
+section Field
+
+variable [Field K] [DecidableEq ι]
+
 /-- **The cyclicity criterion for disjoint spectra** (Nelson–Venkatesh, Lemma 14.8, unitary case).
-Let `e` be the last standard basis vector. Over an algebraically closed field, the characteristic
-polynomials of `x` and of its leading block `x.toBlocks₁₁` are coprime if and only if `e` is a
-cyclic vector of both `xᵀ` and `x`: the pair `(x, eᵀ)` is observable and the pair `(x, e)` is
-controllable. -/
+Let `e` be the last standard basis vector. Over a field, the characteristic polynomials of `x` and
+of its leading block `x.toBlocks₁₁` are coprime if and only if `e` is a cyclic vector of both `xᵀ`
+and `x`: the pair `(x, eᵀ)` is observable and the pair `(x, e)` is controllable. -/
 theorem isCoprime_charpoly_toBlocks₁₁_iff_isObservable_and_isControllable
     (x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) K) :
     IsCoprime x.charpoly x.toBlocks₁₁.charpoly ↔
       IsObservable x (replicateRow Unit (Pi.single (Sum.inr ()) 1)) ∧
         IsControllable x (replicateCol Unit (Pi.single (Sum.inr ()) 1)) := by
-  rw [isCoprime_charpoly_toBlocks₁₁_iff, isObservable_iff_forall_mulVec_eq_smul,
+  -- All three conditions are insensitive to extending scalars to an algebraic closure.
+  let f := algebraMap K (AlgebraicClosure K)
+  have hrow : replicateRow Unit (Pi.single (Sum.inr ()) 1) =
+      (replicateRow Unit (Pi.single (Sum.inr ()) 1) : Matrix Unit (ι ⊕ Unit) K).map f := by
+    ext i j
+    simp [Pi.single_apply, apply_ite f]
+  have hcol : replicateCol Unit (Pi.single (Sum.inr ()) 1) =
+      (replicateCol Unit (Pi.single (Sum.inr ()) 1) : Matrix (ι ⊕ Unit) Unit K).map f := by
+    ext i j
+    simp [Pi.single_apply, apply_ite f]
+  rw [← isCoprime_map f, ← charpoly_map, ← charpoly_map, ← toBlocks₁₁_map,
+    ← f.isObservable_map_iff, ← f.isControllable_map_iff, ← hrow, ← hcol,
+    isCoprime_charpoly_toBlocks₁₁_iff, isObservable_iff_forall_mulVec_eq_smul,
     isControllable_iff_forall_vecMul_eq_smul]
   simp [replicateRow_mulVec_eq_const, mulVec_replicateCol_eq_const, funext_iff]
 
-end IsAlgClosed
+end Field
 
 end Matrix
