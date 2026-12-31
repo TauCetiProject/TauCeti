@@ -115,8 +115,10 @@ theorem hasDerivAt_regularizedWhittakerM (κ μ : ℂ) {z : ℂ} (hz : z ∈ sli
       (((1 / 2 + μ) / z - 1 / 2) * regularizedWhittakerM κ μ z +
         exp (-(z / 2)) * z ^ (1 / 2 + μ) *
           ((1 / 2 + μ - κ) * regularizedHGFun {1 / 2 + μ - κ + 1} {1 + 2 * μ + 1} z)) z := by
-  convert hasDerivAt_exp_mul_cpow_mul
-    (hasDerivAt_regularizedHGFun_singleton (1 / 2 + μ - κ) (1 + 2 * μ) z) hz using 1
+  have hprod := hasDerivAt_exp_mul_cpow_mul (-1) (p := 1 / 2 + μ)
+    (hasDerivAt_regularizedHGFun_singleton (1 / 2 + μ - κ) (1 + 2 * μ) z) hz
+  simp only [neg_one_mul, neg_div] at hprod
+  convert hprod using 1
   · funext w
     rw [regularizedWhittakerM_def, neg_div]
   · rw [regularizedWhittakerM_def, neg_div]

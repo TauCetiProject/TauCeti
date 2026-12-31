@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+public import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
@@ -48,8 +48,6 @@ forms and of non-holomorphic Poincaré series on the upper half-plane.
 * `Complex.whittakerM_eq_integral` — the Euler-type integral representation (DLMF 13.16.1).
 * `Complex.whittakerM_sq_eq_integral` — its form at `z = t²` for real `t ≥ 0`, an integral over
   `(0, t)` of `x^{μ - κ - 1/2} (t - x)^{μ + κ - 1/2} e^{t x}`.
-* `Complex.hasDerivAt_exp_mul_cpow_mul` — the derivative of `e^{-w/2} w^p f(w)` on the slit
-  plane, the reduction step from Kummer's equation to Whittaker's equation.
 * `Complex.wronskian_exp_mul_cpow_mul` — the Wronskian of `e^{-w/2} w^p f(w)` and
   `e^{-w/2} w^p g(w)` on the slit plane is `(e^{-z/2} z^p)²` times that of `f` and `g`.
 * `Complex.exp_mul_cpow_mul_whittaker_ode` — Whittaker's equation for `e^{-w/2} w^{1/2 + μ} f(w)`
@@ -190,24 +188,6 @@ theorem whittakerM_sq_eq_integral {κ μ : ℂ} (h₁ : 0 < (1 / 2 + μ + κ).re
     ← hexp]
   ring
 
-/-- The derivative of `e^{-w/2} w^p f(w)` at a point `z` of the slit plane, for a function `f`
-with derivative `f'` at `z`: it is `e^{-z/2} z^p ((p / z - 1/2) f(z) + f')`. This is the step that
-turns Kummer-type equations for `f` into Whittaker's equation for `e^{-w/2} w^p f(w)`. -/
-theorem hasDerivAt_exp_mul_cpow_mul {f : ℂ → ℂ} {f' p z : ℂ} (hf : HasDerivAt f f' z)
-    (hz : z ∈ slitPlane) :
-    HasDerivAt (fun w => exp (-(w / 2)) * w ^ p * f w)
-      (exp (-(z / 2)) * z ^ p * ((p / z - 1 / 2) * f z + f')) z := by
-  have hz0 := slitPlane_ne_zero hz
-  have he : HasDerivAt (fun w : ℂ => exp (-(w / 2))) (exp (-(z / 2)) * -(1 / 2)) z := by
-    simpa using ((hasDerivAt_id z).div_const 2).neg.cexp
-  have hc : HasDerivAt (fun w : ℂ => w ^ p) (p * z ^ (p - 1) * 1) z :=
-    (hasDerivAt_id z).cpow_const hz
-  convert (he.mul hc).mul hf using 1
-  simp only [Pi.mul_apply]
-  rw [cpow_sub _ _ hz0, cpow_one]
-  field_simp
-  ring
-
 /-- The Wronskian of `e^{-w/2} w^p f(w)` and `e^{-w/2} w^p g(w)` at a point `z` of the slit plane
 is the square of the prefactor `e^{-z/2} z^p` times the Wronskian `f g′ − f′ g` of `f` and `g`. -/
 theorem wronskian_exp_mul_cpow_mul {f g : ℂ → ℂ} {p z : ℂ} (hf : DifferentiableAt ℂ f z)
@@ -235,7 +215,8 @@ theorem exp_mul_cpow_mul_whittaker_ode {f : ℂ → ℂ} {κ μ z : ℂ} (hz : z
   have hD : deriv (fun w => exp (-(w / 2)) * w ^ (1 / 2 + μ) * f w) =ᶠ[𝓝 z] fun w =>
       exp (-(w / 2)) * w ^ (1 / 2 + μ) * (((1 / 2 + μ) / w - 1 / 2) * f w + deriv f w) := by
     filter_upwards [isOpen_slitPlane.mem_nhds hz, hf.eventually_analyticAt] with w hw hfw
-    exact (hasDerivAt_exp_mul_cpow_mul hfw.differentiableAt.hasDerivAt hw).deriv
+    simpa only [neg_one_mul, neg_div, sub_eq_add_neg] using
+      (hasDerivAt_exp_mul_cpow_mul (-1) (p := 1 / 2 + μ) hfw.differentiableAt.hasDerivAt hw).deriv
   have hH : HasDerivAt (fun w => ((1 / 2 + μ) / w - 1 / 2) * f w + deriv f w)
       (-((1 / 2 + μ) / z ^ 2) * f z + ((1 / 2 + μ) / z - 1 / 2) * deriv f z +
         deriv (deriv f) z) z := by
@@ -243,7 +224,9 @@ theorem exp_mul_cpow_mul_whittaker_ode {f : ℂ → ℂ} {κ μ z : ℂ} (hz : z
       simpa [div_eq_mul_inv] using ((hasDerivAt_inv hz0).const_mul (1 / 2 + μ)).sub_const (1 / 2)
     exact (hinv.mul hf.differentiableAt.hasDerivAt).add hf.deriv.differentiableAt.hasDerivAt
   rw [Function.iterate_succ_apply', Function.iterate_one] at hK ⊢
-  rw [hD.deriv_eq, (hasDerivAt_exp_mul_cpow_mul hH hz).deriv]
+  have hD₂ := (hasDerivAt_exp_mul_cpow_mul (-1) (p := 1 / 2 + μ) hH hz).deriv
+  simp only [neg_one_mul, neg_div] at hD₂
+  rw [hD.deriv_eq, hD₂]
   -- The left side is `e^{-z/2} z^p / z` times Kummer's equation.
   calc _ = exp (-(z / 2)) * z ^ (1 / 2 + μ) / z *
         (z * deriv (deriv f) z + (1 + 2 * μ - z) * deriv f z - (1 / 2 + μ - κ) * f z) := by
@@ -259,9 +242,10 @@ theorem hasDerivAt_whittakerM (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       (((1 / 2 + μ) / z - 1 / 2) * whittakerM κ μ z +
         Gamma (1 + 2 * μ) * exp (-(z / 2)) * z ^ (1 / 2 + μ) *
           ((1 / 2 + μ - κ) * regularizedHGFun {1 / 2 + μ - κ + 1} {1 + 2 * μ + 1} z)) z := by
-  have h := (hasDerivAt_exp_mul_cpow_mul (p := 1 / 2 + μ)
+  have h := (hasDerivAt_exp_mul_cpow_mul (-1) (p := 1 / 2 + μ)
     (hasDerivAt_regularizedHGFun_singleton (1 / 2 + μ - κ) (1 + 2 * μ) z) hz).const_mul
     (Gamma (1 + 2 * μ))
+  simp only [neg_one_mul, neg_div] at h
   convert h using 1
   · funext w
     rw [whittakerM_def]
