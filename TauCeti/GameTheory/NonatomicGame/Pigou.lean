@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GameTheory.NonatomicGame
+public import TauCeti.GameTheory.NonatomicGame.TwoLinks
 
 /-!
 # Sharpness of the affine Wardrop bound
@@ -18,6 +18,9 @@ The flow `(u, v)` costs `u + v * ℓ v` by `TauCeti.NonatomicGame.totalLatency_p
 characterize feasibility and equilibrium in terms of the two route flows.
 Sending all demand along the second link is a Wardrop equilibrium exactly when `ℓ 1 ≤ 1`
 (`TauCeti.NonatomicGame.isWardrop_pigou_zero_one_iff`).
+`TauCeti.NonatomicGame.isNashFlow_pigou_iff` characterizes the flows at Nash equilibrium, and by
+`TauCeti.NonatomicGame.not_isNashFlow_pigou` there are none if `ℓ` is less than `1` at positive
+loads below `1` and greater than `1` at load `1`.
 
 For `ℓ = id`, the flow `(0, 1)` is therefore a Wardrop equilibrium
 (`TauCeti.NonatomicGame.isWardrop_pigou`). The total latency is `1` at this equilibrium
@@ -35,7 +38,8 @@ flows of zero total latency.
 
 * A. C. Pigou, *The Economics of Welfare* (1920), for the two-road model.
 * T. Roughgarden and É. Tardos, *How Bad Is Selfish Routing?* (2002), for the affine bound.
-  See also T. Roughgarden, *Selfish Routing* (2002), Theorem 3.2.6.
+  See also T. Roughgarden, *Selfish Routing* (2002), Theorem 3.2.6, and Proposition B.1.1 for a
+  network without a flow at Nash equilibrium. The thesis was not consulted for the latter.
 -/
 
 public section
@@ -46,41 +50,42 @@ variable (ℓ : ℝ → ℝ)
 
 /-- Pigou's network has unit demand and two parallel links with latencies `1` and `ℓ x`
 at load `x`. -/
-def pigou : NonatomicGame Unit (Fin 2) (fun _ ↦ Fin 2) where
-  uses _ p := {p}
-  demand _ := 1
-  latency e x := if e = 0 then 1 else ℓ x
+def pigou : NonatomicGame Unit (Fin 2) (fun _ ↦ Fin 2) :=
+  twoLinks fun e x ↦ if e = 0 then 1 else ℓ x
 
 /-- Each route in Pigou's network uses just the corresponding link. -/
 @[simp]
-theorem pigou_uses (k : Unit) (p : Fin 2) : (pigou ℓ).uses k p = {p} := (rfl)
+theorem pigou_uses (k : Unit) (p : Fin 2) : (pigou ℓ).uses k p = {p} := by
+  simp [pigou]
 
 /-- The single commodity in Pigou's network has unit demand. -/
 @[simp]
-theorem pigou_demand (k : Unit) : (pigou ℓ).demand k = 1 := (rfl)
+theorem pigou_demand (k : Unit) : (pigou ℓ).demand k = 1 := by
+  simp [pigou]
 
 /-- The first link has constant latency one and the second has latency function `ℓ`. -/
 @[simp]
 theorem pigou_latency (e : Fin 2) (x : ℝ) :
-    (pigou ℓ).latency e x = if e = 0 then 1 else ℓ x := (rfl)
+    (pigou ℓ).latency e x = if e = 0 then 1 else ℓ x := by
+  simp [pigou]
 
 /-- Each link in Pigou's network carries exactly the flow on its own route. -/
 @[simp]
 theorem load_pigou (f : Unit → Fin 2 → ℝ) (e : Fin 2) : (pigou ℓ).load f e = f () e := by
-  simp [load_def, Finset.filter_eq]
+  simp [pigou]
 
 /-- Each route costs the latency of its single link at the flow on that route. -/
 @[simp]
 theorem routeLatency_pigou (f : Unit → Fin 2 → ℝ) (k : Unit) (p : Fin 2) :
     (pigou ℓ).routeLatency f k p = (pigou ℓ).latency p (f () p) := by
-  simp [routeLatency_def]
+  simp [pigou]
 
 /-- A flow in Pigou's network is feasible exactly when the two route flows are nonnegative
 and sum to one. -/
 @[simp]
 theorem isFeasible_pigou_iff (f : Unit → Fin 2 → ℝ) :
     (pigou ℓ).IsFeasible f ↔ 0 ≤ f () 0 ∧ 0 ≤ f () 1 ∧ f () 0 + f () 1 = 1 := by
-  simp [isFeasible_iff, Unique.forall_iff, Fin.forall_fin_two, Fin.sum_univ_two, and_assoc]
+  simp [pigou]
 
 /-- An equal split meets the unit demand in Pigou's network. -/
 theorem isFeasible_pigou_half : (pigou ℓ).IsFeasible (fun _ _ ↦ 1 / 2) := by
@@ -92,7 +97,36 @@ and each link carrying positive flow costs at most as much per unit as the other
 theorem isWardrop_pigou_iff (f : Unit → Fin 2 → ℝ) :
     (pigou ℓ).IsWardrop f ↔ (pigou ℓ).IsFeasible f ∧
       (0 < f () 0 → 1 ≤ ℓ (f () 1)) ∧ (0 < f () 1 → ℓ (f () 1) ≤ 1) := by
-  simp [isWardrop_iff, Unique.forall_iff, Fin.forall_fin_two]
+  simp [pigou]
+
+/-- A flow in Pigou's network is at Nash equilibrium exactly when it is feasible, moving flow to
+the second link never makes that link cheaper than the first, and the second link, if used, costs
+at most as much per unit as the first. -/
+@[simp]
+theorem isNashFlow_pigou_iff (f : Unit → Fin 2 → ℝ) :
+    (pigou ℓ).IsNashFlow f ↔ (pigou ℓ).IsFeasible f ∧
+      (∀ t ∈ Set.Ioc 0 (f () 0), 1 ≤ ℓ (f () 1 + t)) ∧ (0 < f () 1 → ℓ (f () 1) ≤ 1) := by
+  simp only [pigou, isNashFlow_twoLinks_iff, Set.mem_Ioc]
+  grind
+
+variable {ℓ} in
+/-- Pigou's network has no flow at Nash equilibrium if the latency of the second link is less than
+`1` at the positive loads below the demand and greater than `1` at the demand. -/
+theorem not_isNashFlow_pigou (hlt : ∀ x ∈ Set.Ioo 0 1, ℓ x < 1) (h1 : 1 < ℓ 1)
+    (f : Unit → Fin 2 → ℝ) : ¬ (pigou ℓ).IsNashFlow f := by
+  rw [isNashFlow_pigou_iff, isFeasible_pigou_iff]
+  rintro ⟨⟨h0, h1', hsum⟩, hfirst, hsecond⟩
+  rcases h0.eq_or_lt with h | h
+  · have hone : f () 1 = 1 := by linarith
+    rw [hone] at hsecond
+    linarith [hsecond one_pos]
+  · have h2 := hlt (f () 1 + f () 0 / 2) ⟨by linarith, by linarith⟩
+    linarith [hfirst (f () 0 / 2) ⟨by linarith, by linarith⟩]
+
+/-- The latency of the second link in `not_isNashFlow_pigou` can be nondecreasing: here it is `x`
+below load `1` and `2` from load `1` on. -/
+example (f : Unit → Fin 2 → ℝ) : ¬ (pigou fun x ↦ if x < 1 then x else 2).IsNashFlow f :=
+  not_isNashFlow_pigou (fun x hx ↦ by simp [hx.2]) (by norm_num) f
 
 /-- Sending all demand along the second link is a Wardrop equilibrium exactly when its
 latency at unit load is at most the cost of the first link. -/
@@ -109,7 +143,7 @@ theorem isWardrop_pigou : (pigou id).IsWardrop (fun _ ↦ ![0, 1]) :=
 @[simp]
 theorem totalLatency_pigou (f : Unit → Fin 2 → ℝ) :
     (pigou ℓ).totalLatency f = f () 0 + f () 1 * ℓ (f () 1) := by
-  simp [totalLatency_def, Fin.sum_univ_two]
+  simp [pigou]
 
 /-- The Wardrop flow `(0, 1)` in `pigou id` costs one. -/
 theorem totalLatency_pigou_zero_one : (pigou id).totalLatency (fun _ ↦ ![0, 1]) = 1 := by
