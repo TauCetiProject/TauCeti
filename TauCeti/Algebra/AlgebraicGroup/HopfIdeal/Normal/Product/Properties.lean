@@ -13,10 +13,11 @@ public import TauCeti.CategoryTheory.Monoidal.SemidirectProduct.Equivariance
 /-!
 # Containment and normality of normal-subgroup products
 
-Let `I` and `J` be Hopf ideals of a commutative Hopf algebra `H`. If `I` is normal, multiplication
-from the conjugation semidirect product has a scheme-theoretic image in `Spec H`. This file proves
-that the image contains the closed subgroups cut out by both `I` and `J`. If `J` is normal as well,
-then the product image is normal.
+Let `I` and `J` be Hopf ideals of a commutative Hopf algebra `H` over a commutative ring, with `I`
+normal. This file proves that multiplication from the conjugation semidirect product restricts on
+the two factors to the inclusions of the closed subgroups cut out by `I` and `J`. Over a field,
+multiplication has a scheme-theoretic image in `Spec H`, cut out by a Hopf ideal, and this image
+contains both closed subgroups. If `J` is normal as well, then the product image is normal.
 
 Containment is contravariant: the kernel Hopf ideal of the product coordinate map lies below each
 of `I` and `J`. Normality follows by translating simultaneous-conjugation equivariance of
@@ -33,9 +34,9 @@ separate steps.
   `TauCeti.CommHopfAlgCat.productMapOfNormal_comp_coordinateInr`: multiplication restricts to the
   two original closed-subgroup inclusions.
 * `TauCeti.CommHopfAlgCat.ker_productMapOfNormal_le_left` and
-  `TauCeti.CommHopfAlgCat.ker_productMapOfNormal_le_right`: the product image contains both
-  factors.
-* `TauCeti.CommHopfAlgCat.isNormal_ker_productMapOfNormal`: the product of two normal
+  `TauCeti.CommHopfAlgCat.ker_productMapOfNormal_le_right`: over a field, the product image
+  contains both factors.
+* `TauCeti.CommHopfAlgCat.isNormal_ker_productMapOfNormal`: over a field, the product of two normal
   closed affine subgroups is normal.
 
 ## References
@@ -122,8 +123,8 @@ end
 
 variable {k : Type u} [Field k]
 
-/-- The defining Hopf ideal of the multiplication image lies below the ideal of the normal
-factor. Equivalently, the product image contains that factor as a closed subgroup scheme. -/
+/-- Over a field, the defining Hopf ideal of the multiplication image lies below the ideal of the
+normal factor. Equivalently, the product image contains that factor as a closed subgroup scheme. -/
 theorem ker_productMapOfNormal_le_left
     (H : _root_.CommHopfAlgCat.{u} k) (I J : HopfIdeal k H) (hI : I.IsNormal) :
     HopfIdeal.ker (productMapOfNormal H I J hI).hom ≤ I := by
@@ -137,8 +138,8 @@ theorem ker_productMapOfNormal_le_left
         productMapOfNormal_comp_coordinateInl]
     _ = I := HopfIdeal.ker_mkBialgHom I
 
-/-- The defining Hopf ideal of the multiplication image lies below the ideal of the acting
-factor. Equivalently, the product image contains that factor as a closed subgroup scheme. -/
+/-- Over a field, the defining Hopf ideal of the multiplication image lies below the ideal of the
+acting factor. Equivalently, the product image contains that factor as a closed subgroup scheme. -/
 theorem ker_productMapOfNormal_le_right
     (H : _root_.CommHopfAlgCat.{u} k) (I J : HopfIdeal k H) (hI : I.IsNormal) :
     HopfIdeal.ker (productMapOfNormal H I J hI).hom ≤ J := by
@@ -218,8 +219,9 @@ private theorem productMapOfNormal_conjugation_equivariant
     rfl
   exact hleft.symm.trans (hunop.trans hright)
 
-/-- If both factors are normal, the Hopf ideal defining their scheme-theoretic multiplication
-image is normal. Thus the product image is a normal closed affine subgroup of the ambient group. -/
+/-- Over a field, if both factors are normal, the Hopf ideal defining their scheme-theoretic
+multiplication image is normal. Thus the product image is a normal closed affine subgroup of the
+ambient group. -/
 theorem isNormal_ker_productMapOfNormal
     (H : _root_.CommHopfAlgCat.{u} k) (I J : HopfIdeal k H)
     (hI : I.IsNormal) (hJ : J.IsNormal) :

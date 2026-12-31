@@ -35,6 +35,9 @@ imposed on `c`. For harmonic functions this is `IsCompact.harnack_inequality`.
   `-∂ᵢ(aⁱʲ ∂ⱼu)` only through a bound for `Λ / λ`
   (`TauCeti.PDE.exists_ae_ae_value_le_mul_value_of_isCompact_of_isUniformlyEllipticAE`).
 
+For `c ≥ 0` and a right-hand side `f + ∂ᵢFⁱ`, the Harnack inequality on compact subsets is in
+`TauCeti.Analysis.PDE.Regularity.InverseCoercive.CompactSubset`.
+
 Connectedness of `Ω` is needed: on the union of two disjoint balls, a function equal to `1` on one
 ball and to `0` on the other is a nonnegative weak solution of `-Δu = 0`, and no constant compares
 its values on a compact set meeting both balls.

@@ -39,6 +39,8 @@ a genuine positive natural number.
 * `TauCeti.Place.finiteDimensional_residueField_of_finiteDimensional_adjoin` and
   `TauCeti.Place.finiteDimensional_residueField`: the residue field of a place of an algebraic
   function field is a finite extension of the constants.
+* `TauCeti.Place.finite_residueField`: over a finite field of constants every residue field is
+  finite.
 * `TauCeti.Place.degree_le_finrank_over_adjoin`: `deg P ≤ [F : k(x)]` for every `x` with
   `ord_P x ≠ 0`.
   The lower bound `1 ≤ deg P` is `TauCeti.Place.one_le_degree_of_isFunctionField`.
@@ -215,6 +217,12 @@ theorem finiteDimensional_residueField (hF : IsFunctionField k F) :
   obtain ⟨x, hx⟩ := hF.exists_transcendental
   have := hF.finiteDimensional_adjoin hx
   exact P.finiteDimensional_residueField_of_finiteDimensional_adjoin x
+
+variable (P) in
+/-- The residue fields of an algebraic function field over a finite field are finite. -/
+theorem finite_residueField [Finite k] (hF : IsFunctionField k F) : Finite P.ResidueField :=
+  have := P.finiteDimensional_residueField hF
+  Module.finite_of_finite k
 
 variable (P) in
 /-- **Stichtenoth, Proposition 1.1.15**: the degree of a place is bounded by `[F : k(x)]` for

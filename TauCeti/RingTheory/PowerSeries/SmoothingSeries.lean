@@ -53,7 +53,7 @@ for `F_a` are the case of the integer exponent `a`.
 
 The proof avoids every formal inverse of `X`: after substitution, `(exp X - 1) q_r (exp X - 1)` is
 `exp (r X) - 1`, which is `X` times a unit when `r` is a unit, so it can be cancelled. The
-factorisation of `exp X - 1` itself is `PowerSeries.exists_isUnit_exp_sub_one_eq_X_mul`.
+factorisation of `exp X - 1` itself is `PowerSeries.exp_sub_one_eq_X_mul_expSubOneDivX`.
 
 ## Main definitions
 
@@ -184,8 +184,8 @@ theorem X_mul_subst_exp_sub_one_binomialSmoothingSeries (r : R)
   have hB : B * E = X := bernoulliPowerSeries_mul_exp_sub_one A
   have hBc : rescale c B * (rescale c (exp A) - 1) = C c * X := by
     simpa [E, rescale_X] using congrArg (rescale c) hB
-  -- `E = X U` with `U` a unit, and `g` is a unit since its constant coefficient is `r`.
-  obtain ⟨U, hU⟩ := exists_isUnit_exp_sub_one_eq_X_mul (R := A)
+  -- `E = X U` with the unit `U = expSubOneDivX A`, and `g` is a unit since its constant coefficient
+  -- is `r`.
   have hg : IsUnit g := by
     rw [isUnit_iff_constantCoeff]
     have h0 : constantCoeff E = 0 := by simp [E]
@@ -194,9 +194,9 @@ theorem X_mul_subst_exp_sub_one_binomialSmoothingSeries (r : R)
     rw [constantCoeff_binomialCyclotomicSeries, Algebra.algebraMap_self, RingHom.id_apply] at hc
     exact hc ▸ hr
   -- Multiply both sides by the non-zero-divisor `E g = exp (r X) - 1`.
-  refine X_mul_cancel <| hU.1.mul_left_cancel <| hg.mul_left_cancel ?_
+  refine X_mul_cancel <| (isUnit_expSubOneDivX (R := A)).mul_left_cancel <| hg.mul_left_cancel ?_
   linear_combination X * hspec - g * hB + hBc + rescale c B * hE -
-    (X * g * G - g * (B - rescale c B)) * hU.2
+    (X * g * G - g * (B - rescale c B)) * exp_sub_one_eq_X_mul_expSubOneDivX (R := A)
 
 /-- **The binomial smoothing series at `exp X - 1`, coefficientwise**: the `n`-th coefficient of
 `F_r (exp X - 1)` is `(1 - r ^ (n + 1)) B_(n+1) / (n + 1)!`. -/

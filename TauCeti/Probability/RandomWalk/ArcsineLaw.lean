@@ -39,6 +39,8 @@ law, and such frequencies converge to the success probability.
 * `TauCeti.Probability.IsSimpleRandomWalk.hasLaw_lastZero`,
   `TauCeti.Probability.IsSimpleRandomWalk.hasLaw_timePositive`: the common law of the last zero
   and of the time spent positive.
+* `TauCeti.Probability.IsSimpleRandomWalk.ae_even_timePositive`: the time spent positive up to
+  an even horizon is almost surely even.
 * `TauCeti.Probability.IsSimpleRandomWalk.tendstoInDistribution_lastZero_div`,
   `TauCeti.Probability.IsSimpleRandomWalk.tendstoInDistribution_timePositive_div`: the arcsine
   laws, as convergence in distribution.
@@ -147,6 +149,13 @@ theorem hasLaw_timePositive (h : IsSimpleRandomWalk P ξ) (n : ℕ) :
   have := (h.hasLaw 0).isProbabilityMeasure
   hasLaw_two_mul_betaBinomialMeasure_half (h.aemeasurable_timePositive _)
     fun _ hk ↦ h.measure_timePositive_eq_centralBinom hk
+
+/-- Almost surely, the time a simple random walk spends positive up to time `2 * n` is even. -/
+theorem ae_even_timePositive (h : IsSimpleRandomWalk P ξ) (n : ℕ) :
+    ∀ᵐ ω ∂P, Even (timePositive ξ (2 * n) ω) := by
+  rw [(h.hasLaw_timePositive n).ae_iff Measurable.of_discrete,
+    ae_map_iff (measurable_const_mul 2).aemeasurable MeasurableSet.of_discrete]
+  exact .of_forall even_two_mul
 
 /-- **The arcsine law for the last zero** (Durrett, Theorem 4.9.5). The last zero of a simple random
 walk up to time `2 * n`, divided by `2 * n`, converges in distribution to the arcsine law on

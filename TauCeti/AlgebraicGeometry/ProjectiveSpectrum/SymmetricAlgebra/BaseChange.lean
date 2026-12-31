@@ -28,6 +28,8 @@ No finite generation or freeness is needed for the comparison of projective spec
 One side is `Proj` of the scalar-extended graded ring. Composing with `Proj.baseChangeIso`
 gives `Proj.symmetricAlgebraBaseChangeIso`, identifying the scheme fiber product over
 `Spec R` for arbitrary coefficient extensions, with lemmas for both projections.
+Its projection to `Proj(Sym M)` is natural in linear equivalences of coordinate modules
+(`Proj.symmetricAlgebraMapIso_baseChange_projection`).
 Stated with the structure morphisms `TauCeti.SymmetricAlgebra.projToSpec`, this says that
 `Proj(Sym(S ⊗[R] M))` is the base change of `Proj(Sym M)` along `Spec S ⟶ Spec R`
 (`Proj.isPullback_symmetricAlgebra_baseChange`).
@@ -127,6 +129,29 @@ theorem symmetricAlgebraBaseChangeIso_hom_fst :
       (symmetricAlgebraScalarTensorIso R S M).hom ≫
         baseChangeProjection (homogeneousSubmodule R M) S := by
   simp [symmetricAlgebraBaseChangeIso]
+
+/-- Projective pullback along a scalar-extended linear equivalence commutes with projection
+to the original projective space. -/
+@[reassoc]
+theorem symmetricAlgebraMapIso_baseChange_projection
+    {N : Type u} [AddCommMonoid N] [Module R N] (e : M ≃ₗ[R] N) :
+    (symmetricAlgebraMapIso S (e.baseChange R S)).hom ≫
+        (symmetricAlgebraBaseChangeIso R S M).hom ≫ pullback.fst _ _ =
+      (symmetricAlgebraBaseChangeIso R S N).hom ≫ pullback.fst _ _ ≫
+        (symmetricAlgebraMapIso R e).hom := by
+  -- The reduction to graded maps follows `Proj.symmetricAlgebraParameterMap_baseChangeProjection`
+  -- in `SymmetricAlgebra/ParameterMap.lean`; the graded identity is the naturality theorem
+  -- `LinearMap.scalarTensorBialgEquiv_comp_map`.
+  rw [symmetricAlgebraBaseChangeIso_hom_fst,
+    symmetricAlgebraBaseChangeIso_hom_fst_assoc]
+  simp only [← Category.assoc, symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection]
+  rw [symmetricAlgebraMapIso_hom, symmetricAlgebraMapIso_hom, ← map_comp, ← map_comp]
+  apply map_congr
+  apply GradedRingHom.ext
+  intro x
+  simpa [TauCeti.GradedAlgebra.baseChangeMap_apply] using
+    (AlgHom.congr_fun (e.toLinearMap.scalarTensorBialgEquiv_comp_map (S := S))
+      (1 ⊗ₜ[R] x)).symm
 
 /-- The parameter projection of the comparison is the coefficient structure morphism. -/
 @[reassoc (attr := simp)]

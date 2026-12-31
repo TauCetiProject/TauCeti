@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalBasis
 
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -114,6 +115,17 @@ theorem IsEffectiveCartier.pullback_mk_toInvertibleSheaf (hI : I.IsEffectiveCart
     toInvertibleSheaf_obj]
   have := isIso_pullbackSheafHom I g hI hI'
   exact ⟨asIso (I.pullbackSheafHom g)⟩
+
+open TauCeti.AlgebraicGeometry in
+variable {I g} in
+/-- If the inverse image along `g` of the ideal `I` of an effective Cartier divisor is the unit
+ideal, then the line-bundle class of `I` pulls back to `1`. -/
+theorem IsEffectiveCartier.pullback_mk_toInvertibleSheaf_eq_one (hI : I.IsEffectiveCartier)
+    (h : I.comap g = ⊤) :
+    LineBundleClass.pullback g (LineBundleClass.mk hI.toInvertibleSheaf) = 1 := by
+  rw [hI.pullback_mk_toInvertibleSheaf (h ▸ isEffectiveCartier_top X),
+    LineBundleClass.mk_toInvertibleSheaf_congr _ (isEffectiveCartier_top X) h,
+    LineBundleClass.mk_toInvertibleSheaf_top]
 
 variable {I g} in
 /-- **The invertible ideal sheaf of an effective Cartier divisor commutes with pullback.** If `I`

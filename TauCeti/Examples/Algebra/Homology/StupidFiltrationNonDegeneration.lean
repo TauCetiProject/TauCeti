@@ -12,11 +12,11 @@ import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 /-!
 # Non-degeneration check for the stupid filtration on `[R —1→ R]`
 
-For any nontrivial commutative ring `R`, consider the two-term cochain complex `K = [R —1→ R]`
+For any nontrivial ring `R`, consider the two-term cochain complex `K = [R —1→ R]`
 concentrated in degrees `0` and `1` with differential `id_R`, and its stupid subcomplex
 `F¹ K = [0 → R]` in degree `1`. Then `H¹(K) = 0` (`K` is exact at degree `1`), while
-`H¹(F¹ K) ≅ R` is nonzero, so the induced map `H¹(F¹ K) → H¹(K)` is not a monomorphism.
-This demonstrates the failure of `E₁`-degeneration when `d₁ = id ≠ 0`.
+`H¹(F¹ K)` is nonzero, so the induced map `H¹(F¹ K) → H¹(K)` is not a monomorphism.
+This example does not calculate the first page or its differential.
 
 ## Main results
 
@@ -28,7 +28,7 @@ This demonstrates the failure of `E₁`-degeneration when `d₁ = id ≠ 0`.
 public section
 open CategoryTheory Limits
 namespace TauCeti.Examples.StupidFiltrationNonDegeneration
-variable (R : Type*) [CommRing R]
+variable (R : Type*) [Ring R]
 
 /-- The cochain complex `K = [R —1→ R]` in degrees `0, 1` over `R`. -/
 def complex : CochainComplex (ModuleCat R) ℕ where
@@ -74,7 +74,7 @@ theorem isZero_homology_one : IsZero ((complex R).homology 1) := by
     exact fun x _ ↦ ⟨x, rfl⟩
   exact hex.isZero_homology
 
-/-- For nontrivial `R`, `H¹(F¹ K)` is isomorphic to `R`, hence nonzero. -/
+/-- For nontrivial `R`, `H¹(F¹ K)` is nonzero. -/
 theorem not_isZero_stupidTruncOne_homology_one [Nontrivial R] :
     ¬IsZero ((stupidTruncOne R).homology 1) := by
   have hiso : (stupidTruncOne R).homology 1 ≅ ModuleCat.of R R :=
@@ -82,12 +82,7 @@ theorem not_isZero_stupidTruncOne_homology_one [Nontrivial R] :
         ((ComplexShape.up ℕ).prev_eq' (rfl : (ComplexShape.up ℕ).Rel 0 1))
         ((ComplexShape.up ℕ).next_eq' (rfl : (ComplexShape.up ℕ).Rel 1 2)) ≪≫
       (ShortComplex.LeftHomologyData.ofZeros _ rfl rfl).homologyIso
-  intro hz
-  have hzR : IsZero (ModuleCat.of R R) := hz.of_iso hiso.symm
-  have h01 : (1 : R) = 0 := by
-    have := congrArg (fun f : ModuleCat.of R R ⟶ ModuleCat.of R R ↦ f 1) (hzR.eq_of_src (𝟙 _) 0)
-    simp at this
-  exact one_ne_zero h01
+  exact fun hz ↦ not_subsingleton R (ModuleCat.isZero_of_iff_subsingleton.mp (hz.of_iso hiso.symm))
 /-- For nontrivial `R`, `H¹(F¹ K) → H¹(K)` is not a monomorphism. -/
 theorem not_mono_homologyMap_one [Nontrivial R] :
     ¬Mono (HomologicalComplex.homologyMap (incl R) 1) := fun _ ↦

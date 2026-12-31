@@ -25,11 +25,15 @@ A nilpotent ideal of a nontrivial ring, at the other extreme, kills a nonzero el
 nonzero power does. By contrast, if no nonzero element kills an ideal, then none kills a power of
 it; this applies to invertible ideals. The top ideal is faithful, a product of faithful ideals is
 faithful. For a submodule and its quotient, the product of their annihilators annihilates the
-ambient module.
+ambient module. The annihilator of an `R`-module `M` vanishes in every `R`-algebra `A` acting
+faithfully on the linear maps `M → A`.
 
 Two proper ideals, each the annihilator of the other, are determined in a ring in which two primes
 intersect in zero: they are these two primes. For instance, on a reduced curve with two irreducible
 components the only such pair consists of the ideals of the components.
+
+In a reduced ring the annihilator of an ideal consists of the functions on the spectrum that vanish
+outside the zeros of the ideal.
 
 ## Main results
 
@@ -37,8 +41,14 @@ components the only such pair consists of the ideals of the components.
   together with its annihilator contains a nonzerodivisor.
 * `Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent`: a nilpotent ideal of a nontrivial
   ring kills a nonzero element.
+* `Ideal.vanishingIdeal_compl_zeroLocus`: in a reduced ring, the vanishing ideal of the
+  complement of the zero locus of an ideal is the annihilator of the ideal.
 * `Ideal.faithfulSMul_mul`: a product of faithful ideals is faithful.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
+* `Module.annihilator_le_ker_algebraMap`: if an `R`-algebra `A` acts faithfully on the `R`-linear
+  maps `M → A`, the annihilator of `M` vanishes in `A`;
+  `LinearEquiv.annihilator_le_ker_algebraMap` is the variant for a faithful `A`-module
+  isomorphic to these linear maps.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
 * `Ideal.eq_or_eq_of_annihilator_eq`: in a semiring in which two prime left ideals intersect in
   zero, two proper left ideals, each the annihilator of the other, are these two primes.
@@ -106,6 +116,25 @@ theorem Ideal.annihilator_pow_eq_bot {R : Type*} [CommSemiring R] (I : Ideal R) 
   rw [Submodule.coe_smul, zero_smul, Submodule.coe_zero]
   exact Submodule.mem_annihilator.1 hb _ a.property
 
+/-- If an `R`-algebra `A`, not necessarily commutative, acts faithfully on the module of `R`-linear
+maps `M → A`, then the annihilator of `M` vanishes in `A`. -/
+theorem Module.annihilator_le_ker_algebraMap {R A M : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [FaithfulSMul A (M →ₗ[R] A)] :
+    annihilator R M ≤ RingHom.ker (algebraMap R A) := by
+  refine fun r hr ↦ RingHom.mem_ker.2 (FaithfulSMul.eq_of_smul_eq_smul (α := M →ₗ[R] A) fun φ ↦ ?_)
+  ext x
+  rw [LinearMap.smul_apply, algebraMap_smul, ← φ.map_smul, mem_annihilator.1 hr, φ.map_zero,
+    zero_smul, LinearMap.zero_apply]
+
+/-- If an `R`-algebra `A` acts faithfully on a module isomorphic to that of the `R`-linear maps
+`M → A`, then the annihilator of `M` vanishes in `A`. -/
+theorem LinearEquiv.annihilator_le_ker_algebraMap {R A M N : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module A N]
+    [FaithfulSMul A N] (e : (M →ₗ[R] A) ≃ₗ[A] N) :
+    Module.annihilator R M ≤ RingHom.ker (algebraMap R A) :=
+  have : FaithfulSMul A (M →ₗ[R] A) := .of_injective e.symm e.symm.injective
+  Module.annihilator_le_ker_algebraMap
+
 /-- The product of the annihilators of a submodule and its quotient annihilates the
 ambient module. -/
 theorem Submodule.annihilator_mul_annihilator_quotient_le {R M : Type*} [Ring R]
@@ -154,5 +183,20 @@ theorem eq_or_eq_of_annihilator_eq {R : Type*} [Semiring R] {P Q I J : Ideal R}
   · exact .inr ⟨le_antisymm h₂ ((hmul hQ hQP h₁).trans hJ.le),
       le_antisymm h₁ ((hmul hP hPQ.le h₂).trans hI.le)⟩
   · exact absurd ⟨h₁, h₂⟩ (hne hJ hI')
+
+/-- In a reduced ring, the vanishing ideal of the complement of the zero locus of an ideal `I` is
+the annihilator of `I`. -/
+@[simp]
+theorem vanishingIdeal_compl_zeroLocus {R : Type*} [CommSemiring R] [IsReduced R] (I : Ideal R) :
+    PrimeSpectrum.vanishingIdeal (PrimeSpectrum.zeroLocus (I : Set R))ᶜ = I.annihilator := by
+  have h (K : Ideal R) : PrimeSpectrum.zeroLocus (K : Set R) = Set.univ ↔ K = ⊥ := by
+    simp [PrimeSpectrum.zeroLocus_eq_univ_iff, nilradical_eq_zero, Submodule.eq_bot_iff]
+  refine eq_of_forall_le_iff fun K ↦ ?_
+  calc K ≤ PrimeSpectrum.vanishingIdeal (PrimeSpectrum.zeroLocus (I : Set R))ᶜ
+      ↔ (PrimeSpectrum.zeroLocus (I : Set R))ᶜ ⊆ PrimeSpectrum.zeroLocus K :=
+        (PrimeSpectrum.subset_zeroLocus_iff_le_vanishingIdeal _ _).symm
+    _ ↔ PrimeSpectrum.zeroLocus ((K * I : Ideal R) : Set R) = Set.univ := by
+        simp [PrimeSpectrum.zeroLocus_mul, Set.compl_subset_iff_union, Set.union_comm]
+    _ ↔ K ≤ I.annihilator := by rw [h, Submodule.le_annihilator_iff, smul_eq_mul]
 
 end Ideal

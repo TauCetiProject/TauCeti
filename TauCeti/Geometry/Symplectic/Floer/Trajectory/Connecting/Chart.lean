@@ -42,8 +42,11 @@ second countable, is a topological manifold of dimension `d`
 (`TauCeti.SymplecticForm.nonempty_chartedSpace_connectingModuliSpace`).
 
 For `d = 1` this is the one-dimensional moduli space in which each broken trajectory is one end
-(`TauCeti.SymplecticForm.exists_isOpenEmbedding_connectingModuliSpace`). This file does not show
-that there are no other ends, nor count the ends.
+(`TauCeti.SymplecticForm.exists_isOpenEmbedding_connectingModuliSpace`). If trajectories break at
+most once, there are finitely many once-broken trajectories, and their members lie in the same
+compact set and are regular with one-dimensional kernels, adding the broken trajectories gives a
+compact one-manifold with boundary
+(`TauCeti.SymplecticForm.exists_chartedSpace_compactifiedModuliSpace_boundary_eq`).
 
 The proof takes a slice of the translation action.
 
@@ -259,7 +262,7 @@ theorem exists_pos_forall_eq_of_comp_add_eq (hq : 2 < q) (hqt : q ≠ ∞)
     (hw : ω.IsConnectingTrajectory H J K x₀ x₁ w)
     (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) (hne : x₀ ≠ x₁)
     {z₀ : ℝ × ℝ} {l : V →L[ℝ] ℝ} (hl : l (fderiv ℝ w z₀ (1, 0)) ≠ 0) :
@@ -283,8 +286,8 @@ theorem exists_pos_forall_eq_of_comp_add_eq (hq : 2 < q) (hqt : q ≠ ∞)
     simp only [add_zero, sub_zero] at h
     exact h.congr fun n ↦ sub_eq_of_eq_add (hc n z).symm
   -- They vanish, since the trajectories cross the hyperplane `l = l (w z₀)` once near `z₀`.
-  have hd := tendstoLocallyUniformly_fderiv hwη hH hHper hJ hJper hK hJt hx₀ hx₁ (hw.contDiff_nat 1)
-    fun z ↦ by simpa using (hsmall hη fun _ ↦ z).const_add (w z)
+  have hd := tendstoLocallyUniformly_fderiv hwη hH hHper hJ hK hJt hx₀ hx₁ fun z ↦ by
+    simpa using (hsmall hη fun _ ↦ z).const_add (w z)
   obtain ⟨n, hn⟩ := (hd.eventually_eq_zero_of_apply_add_smul_eq
     ((hw.contDiff_nat 1).continuous_fderiv one_ne_zero).continuousAt hl hc0
     (.of_forall fun n ↦ by
@@ -433,7 +436,7 @@ theorem exists_openPartialHomeomorph_connectingModuliSpace (hq : 2 < q) (hqt : q
       hJ hJper hK hJt hL hK₀ hK₀K hx₀ hnd₀ hx₁ hnd₁ { hwK with mem := hw } hs hd hl).mono
         fun _ h ↦ h.2)
     (hwK.exists_pos_forall_eq_of_comp_add_eq hq hqt (hH.of_le (hle 2)) hHper (hJ.of_le (hle 2))
-      hJper hK hJt hx₀ hx₁ hne hl)
+      hK hJt hx₀ hx₁ hne hl)
     (fun ρ hρ ↦ hwK.exists_pos_forall_exists_comp_add_eq_add_continuousValue hq hqt
       (hH.of_le (hle 3)) hHper (hJ.of_le (hle 2)) hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
       ((LinearMap.range_eq_top.2 hs).symm ▸ isClosed_univ) hl hρ)

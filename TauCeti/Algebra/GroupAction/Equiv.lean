@@ -10,11 +10,15 @@ public import Mathlib.Algebra.Group.Equiv.Basic
 public import Mathlib.GroupTheory.GroupAction.Hom
 
 /-!
-# Equivariant equivalences of additive groups
+# Equivalences and scalar actions
 
-This file records elementary facts about additive equivalences that intertwine group actions.
+This file treats equivalences of scalar types that preserve the action on a fixed type,
+and additive equivalences that intertwine group actions.
 
 ## Main results
+
+* `Equiv.symm_apply_smul_eq`: if an equivalence of scalar types preserves the action,
+  its inverse also preserves the action.
 
 * `AddEquiv.symm_map_smul_of_map_smul_of_rightInverse`: if `e (φ h • m) = h • e m` for a map
   `φ : H → G` with a right inverse `ψ`, then `e.symm (ψ g • n) = g • e.symm n`. This covers a
@@ -27,6 +31,13 @@ This file records elementary facts about additive equivalences that intertwine g
 -/
 
 public section
+
+/-- An equivalence of scalar types that preserves scalar multiplication has an inverse
+that also preserves scalar multiplication. -/
+theorem Equiv.symm_apply_smul_eq {M N A : Type*} [SMul M A] [SMul N A] (e : M ≃ N)
+    (he : ∀ (m : M) (a : A), e m • a = m • a) (n : N) (a : A) :
+    e.symm n • a = n • a := by
+  rw [← he, e.apply_symm_apply]
 
 namespace AddEquiv
 

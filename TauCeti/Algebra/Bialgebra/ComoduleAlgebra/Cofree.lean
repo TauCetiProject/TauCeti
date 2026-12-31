@@ -123,7 +123,7 @@ theorem coact_cofreeLift (q : A →ₐ[R] S) (a : A) :
     coact (R := R) (C := H) (cofreeLift (H := H) q a) =
       Algebra.TensorProduct.map (cofreeLift q) (AlgHom.id R H) (coact (R := R) (C := H) a) :=
   letI := cofree R H S
-  coact_apply_of_toLinearMap_eq (toLinearMap_cofreeLift q).symm a
+  AlgHom.coact_apply_of_toLinearMap_eq _ (toLinearMap_cofreeLift q).symm a
 
 variable (R H S) in
 /-- The counit projection `s ⊗ h ↦ ε(h) s`, as an algebra map: the restriction of functions on
@@ -166,10 +166,8 @@ theorem cofreeLift_cofreeCounitAlgHom_comp (φ : A →ₐ[R] S ⊗[R] H)
     cofreeLift ((cofreeCounitAlgHom R H S).comp φ) = φ := by
   let := cofree R H S
   refine AlgHom.toLinearMap_injective ?_
-  rw [toLinearMap_cofreeLift, AlgHom.comp_toLinearMap, toLinearMap_cofreeCounitAlgHom]
-  have h : (toComoduleHom φ hφ).toLinearMap = φ.toLinearMap :=
-    LinearMap.ext (toComoduleHom_apply φ hφ)
-  rw [← h, Comodule.Hom.cofreeLift_cofreeCounit_comp]
+  rw [toLinearMap_cofreeLift, AlgHom.comp_toLinearMap, toLinearMap_cofreeCounitAlgHom,
+    ← φ.toComoduleHom_toLinearMap hφ, Comodule.Hom.cofreeLift_cofreeCounit_comp]
 
 variable (R H A S) in
 /-- **The universal property of the cofree comodule algebra**: the algebra maps `A → S ⊗[R] H` that
@@ -452,8 +450,9 @@ theorem coact_translate (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) (x :
       Algebra.TensorProduct.map (translate θ g) (AlgHom.id R H) (coact (R := R) (C := H) x) :=
   coact_cofreeLift _ x
 
-/-- The point of `Spec S × G` given by `θ'` and `g'`, translated by `g`. -/
-private theorem lift_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[R] U))
+/-- Translation by `g` over `θ` sends the `U`-point `(θ', g')` of `Spec T × G` to the point
+`(θ'.comp θ, AlgHom.mapValue θ' g * g')` of `Spec S × G`. -/
+theorem lift_comp_translate (θ' : T →ₐ[R] U) (g' : WithConv (H →ₐ[R] U))
     (θ : S →ₐ[R] T) (g : WithConv (H →ₐ[R] T)) :
     (Algebra.TensorProduct.lift θ' g'.ofConv fun _ _ ↦ .all _ _).comp (translate θ g) =
       Algebra.TensorProduct.lift (θ'.comp θ) (AlgHom.mapValue θ' g * g').ofConv

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Multiplicity
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
@@ -68,7 +69,8 @@ By the same two orthogonality relations, `B` pairs a primitive vector of weight 
 * `TauCeti.IsSl2TripleOrZero.nondegenerate_primitiveForm`: `γ_n` is nondegenerate.
 * `LinearMap.BilinForm.isAlt_primitiveForm_of_isSymm` and
   `LinearMap.BilinForm.isAlt_primitiveForm_of_isAlt`, with their symmetric counterparts: the
-  symmetry type of `γ_n`.
+  symmetry type of `γ_n`; `LinearMap.BilinForm.isSymm_primitiveForm_iff_even` and
+  `LinearMap.BilinForm.isSymm_primitiveForm_iff_odd` are the converses for nonzero `γ_n`.
 * `TauCeti.IsSl2TripleOrZero.even_isotypicMultiplicity_of_isSymm` and
   `TauCeti.IsSl2TripleOrZero.even_isotypicMultiplicity_of_isAlt`: the parity conditions.
 
@@ -153,6 +155,43 @@ theorem isAlt_primitiveForm_of_isAlt (hB : B.lieInvariant L) (ha : B.IsAlt) (hn 
   have hk := apply_toEnd_pow_apply_of_lieInvariant hB f k ((toEnd R L M f ^ k) u) u
   rw [ha.self_eq_zero, mul_zero] at hk
   rw [pow_add, mul_apply_eq_comp, ← ha.neg_eq, hk, neg_zero]
+
+variable [NoZeroDivisors R]
+
+/-- For a symmetric or alternating invariant form `B` over a ring without zero divisors, each form
+`γ_n` is symmetric or alternating. -/
+theorem isSymm_or_isAlt_primitiveForm (hB : B.lieInvariant L) (hsa : B.IsSymm ∨ B.IsAlt) (n : ℕ) :
+    (B.primitiveForm h e f n).IsSymm ∨ (B.primitiveForm h e f n).IsAlt := by
+  rcases hsa with hs | ha <;> rcases n.even_or_odd with hn | hn
+  · exact .inl (isSymm_primitiveForm_of_isSymm hB hs hn)
+  · rcases eq_or_ne (2 : R) 0 with h2 | h2
+    · -- In characteristic two, `(-1)ⁿ = 1`.
+      have h1 : (-1 : R) = 1 := by linear_combination -h2
+      exact .inl ⟨fun u v ↦ by simp [primitiveForm_swap_of_isSymm hB hs u v, h1]⟩
+    · have : NeZero (2 : R) := ⟨h2⟩
+      exact .inr (isAlt_primitiveForm_of_isSymm hB hs hn)
+  · exact .inr (isAlt_primitiveForm_of_isAlt hB ha hn)
+  · exact .inl (isSymm_primitiveForm_of_isAlt hB ha hn)
+
+variable [NeZero (2 : R)]
+
+/-- For a symmetric invariant form `B` over a ring without zero divisors in which `2 ≠ 0`, a nonzero
+form `γ_n` is symmetric exactly when `n` is even. -/
+theorem isSymm_primitiveForm_iff_even (hB : B.lieInvariant L) (hs : B.IsSymm)
+    (h0 : B.primitiveForm h e f n ≠ 0) : (B.primitiveForm h e f n).IsSymm ↔ Even n :=
+  ⟨fun h' ↦ by_contra fun hn ↦ h0 (TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt
+    (IsRegular.of_ne_zero' two_ne_zero).left h'
+    (isAlt_primitiveForm_of_isSymm hB hs (Nat.not_even_iff_odd.mp hn))),
+    isSymm_primitiveForm_of_isSymm hB hs⟩
+
+/-- For an alternating invariant form `B` over a ring without zero divisors in which `2 ≠ 0`, a
+nonzero form `γ_n` is symmetric exactly when `n` is odd. -/
+theorem isSymm_primitiveForm_iff_odd (hB : B.lieInvariant L) (ha : B.IsAlt)
+    (h0 : B.primitiveForm h e f n ≠ 0) : (B.primitiveForm h e f n).IsSymm ↔ Odd n :=
+  ⟨fun h' ↦ by_contra fun hn ↦ h0 (TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt
+    (IsRegular.of_ne_zero' two_ne_zero).left h'
+    (isAlt_primitiveForm_of_isAlt hB ha (Nat.not_odd_iff_even.mp hn))),
+    isSymm_primitiveForm_of_isAlt hB ha⟩
 
 end CommRing
 
