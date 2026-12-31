@@ -32,7 +32,8 @@ assertion of Platonov, Rapinchuk and Rapinchuk, *Algebraic Groups and Number The
 second edition, Theorem 3.12.
 
 For a homomorphism `f : B → A` of topological rings, the image of the points over `B` in the points
-over `A` is open if `f` is an open embedding, and compact if `B` is compact and `f` is continuous.
+over `A` is open if `f` is an open embedding, and compact if `B` is compact Hausdorff and `f` is
+continuous.
 
 ## Main declarations
 

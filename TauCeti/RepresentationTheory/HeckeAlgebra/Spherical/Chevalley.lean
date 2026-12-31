@@ -24,8 +24,10 @@ By the Cartan decomposition, `𝒢(K)` is the union of the double cosets `𝒢(O
 cocharacters `l` of the split torus. The Chevalley involution `τ` maps `𝒢(O)` to itself and inverts
 the torus. So `τ g⁻¹` lies in the double coset of `g` for every `g`, and convolution of
 `𝒢(O)`-bi-invariant functions commutes. Unlike the opposition by the longest Weyl element, `τ` needs
-no assumption on the type or the isogeny class. Neither completeness of `O` nor finiteness of its
-residue field is needed.
+no assumption on the type or the isogeny class. For the algebra of Hecke functions, neither
+completeness of `O` nor finiteness of its residue field is needed. The Hecke algebra of level
+`𝒢(O)` is defined when every double coset of `𝒢(O)` is a finite union of left cosets, as it is over
+a complete `O` with finite residue field.
 
 ## Main results
 
@@ -34,7 +36,8 @@ All in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `exists_chevalleyInvolution_inv_eq_mul_mul`: `τ g⁻¹ ∈ 𝒢(O) g 𝒢(O)` for every `g ∈ 𝒢(K)`.
 * `instCommSemiringHeckeFunctionAlgebra`: the algebra of Hecke functions of `(𝒢(K), 𝒢(O))` is
   commutative.
-* `isMulCommutative_heckeAlgebraLevel`: the Hecke algebra of level `𝒢(O)` is commutative.
+* `isMulCommutative_heckeAlgebraLevel`: the Hecke algebra of level `𝒢(O)` is commutative, if every
+  double coset of `𝒢(O)` in `𝒢(K)` is a finite union of left cosets.
 
 ## References
 

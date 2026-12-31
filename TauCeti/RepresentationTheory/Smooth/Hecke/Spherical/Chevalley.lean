@@ -99,7 +99,7 @@ theorem isGelfandPair_range_map_integer [MeasurableSpace (D.points F)] [BorelSpa
     (fun _ ↦ by simp) D.exists_chevalleyInvolution_inv_eq_mul_mul
 
 variable {F} {k V : Type*} [Field k] [IsAlgClosed k] [CharZero k] [AddCommGroup V] [Module k V]
-  (ρ : Representation k (D.points F) V) [hρ : ρ.IsIrreducible]
+  (ρ : Representation k (D.points F) V) [ρ.IsIrreducible]
 
 /-- **The spherical line for a split Chevalley group of a local field.** Let `F` be a nonarchimedean
 local field and `k` an algebraically closed field of characteristic zero, such as `ℂ`. The
@@ -110,25 +110,19 @@ Admissibility is not a hypothesis. The invariants are finite-dimensional if the 
 admissible (`Representation.IsAdmissible`); if they were infinite-dimensional, `Module.finrank`
 would be `0` and the bound would say nothing. -/
 theorem finrank_spherical_le_one :
-    Module.finrank k (invariants (ρ.comp (𝒢𝒪).subtype)) ≤ 1 := by
-  rcases subsingleton_or_nontrivial (invariants (ρ.comp (𝒢𝒪).subtype)) with _ | _
-  · simp [Module.finrank_zero_of_subsingleton]
-  · have := hρ.isSmooth_of_nontrivial_invariants (D.isOpen_range_map_integer F)
-    exact HeckeAlgebraLevel.finrank_invariants_le_one (D.isOpen_range_map_integer F)
-      (hasUnitProOrder_of_algebra ℚ)
+    Module.finrank k (invariants (ρ.comp (𝒢𝒪).subtype)) ≤ 1 :=
+  HeckeAlgebraLevel.finrank_invariants_le_one (D.isOpen_range_map_integer F)
+    (hasUnitProOrder_of_algebra ℚ)
 
 /-- **The spherical line for a split Chevalley group of a local field, without admissibility.** Let
 `F` be a nonarchimedean local field and `k` an uncountable algebraically closed field of
 characteristic zero, such as `ℂ`. The `𝒢(𝒪)`-invariants of every irreducible representation of
 `𝒢(F)` over `k` have dimension at most one, so in particular they are finite-dimensional. -/
 theorem rank_spherical_le_one_of_uncountable [Uncountable k] :
-    Module.rank k (invariants (ρ.comp (𝒢𝒪).subtype)) ≤ 1 := by
-  rcases subsingleton_or_nontrivial (invariants (ρ.comp (𝒢𝒪).subtype)) with _ | _
-  · simp [rank_subsingleton']
-  · have := hρ.isSmooth_of_nontrivial_invariants (D.isOpen_range_map_integer F)
-    have : SecondCountableTopology (D.points F) :=
-      Topology.IsInducing.subtypeVal.secondCountableTopology
-    exact HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable (D.isOpen_range_map_integer F)
-      (hasUnitProOrder_of_algebra ℚ) fun _ hW ↦ QuotientGroup.countable_of_isOpen hW
+    Module.rank k (invariants (ρ.comp (𝒢𝒪).subtype)) ≤ 1 :=
+  have : SecondCountableTopology (D.points F) :=
+    Topology.IsInducing.subtypeVal.secondCountableTopology
+  HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable (D.isOpen_range_map_integer F)
+    (hasUnitProOrder_of_algebra ℚ) fun _ hW ↦ QuotientGroup.countable_of_isOpen hW
 
 end TauCeti.DynkinType.ChevalleyDatum

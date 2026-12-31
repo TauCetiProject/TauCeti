@@ -9,9 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Comparison.Topology
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.HomExt
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
-import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootNormalization
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.OperatorCongr
 
 /-!
@@ -71,33 +69,13 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
 /-! ## The twisted datum -/
 
-/-- The Chevalley involution of the Lie algebra exchanges the numbered root generators in pairs,
-with a sign. -/
-private theorem chevalleyInvolution_rootGenerator (i : Fin t.rank ⊕ Fin t.rank) :
-    t.chevalleyInvolution ht ((t.lieBasis ht).rootGenerator i) =
-      ((-1 : ℤˣ) : ℤ) • (t.lieBasis ht).rootGenerator i.swap := by
-  rcases i with i | i <;> simp
-
-/-- The Chevalley involution of the Lie algebra carries the simple-generator Kostant form to
-itself. -/
-private theorem map_chevalleyInvolution_mem_kostantForm
-    {u : _root_.UniversalEnvelopingAlgebra ℚ (t.lieAlgebra ht)}
-    (hu : u ∈
-      UniversalEnvelopingAlgebra.kostantForm (t.lieBasis ht).rootGenerator (t.lieBasis ht).h) :
-    UniversalEnvelopingAlgebra.map ℚ (t.chevalleyInvolution ht).toLieHom u ∈
-      UniversalEnvelopingAlgebra.kostantForm (t.lieBasis ht).rootGenerator (t.lieBasis ht).h := by
-  rw [← map_kostantForm_of_root_units (t.chevalleyInvolution ht).toLieHom
-    (t.lieBasis ht).rootGenerator (t.lieBasis ht).h (t.lieBasis ht).rootGenerator (t.lieBasis ht).h
-    Sum.swap id (fun _ ↦ -1) (fun _ ↦ -1) Sum.swap_rightInverse.surjective Function.surjective_id
-    chevalleyInvolution_rootGenerator (by simp)]
-  exact ⟨u, hu, rfl⟩
-
 /-- **The twist of a Chevalley datum by the Chevalley involution** `ω` of the Lie algebra: the same
 lattice with the same basis, on which the Lie algebra acts through `ω`. Since `ω` negates the
 Cartan generators, the weights change sign. The basis of the weight lattice changes sign with them,
 so that the coordinate weights stay the same. -/
--- The carrier, dimension and lattice must compute, so that the points of the twist can be compared
--- with those of the datum.
+-- The carrier, dimension and lattice must compute: the points of the twist and of the datum are
+-- subgroups of `GL (Fin D.dim) A`, and the statements below identify `Fin D.chevalleyTwist.dim`
+-- with `Fin D.dim`. The weights and their basis are only used through the lemmas about them.
 @[expose] noncomputable def chevalleyTwist : ChevalleyDatum t ht where
   carrier := D.carrier
   representation := D.representation.comp
@@ -107,7 +85,11 @@ so that the coordinate weights stay the same. -/
       simpa only [AlgHom.comp_apply, map_ι] using hxy
   lattice := D.lattice
   representation_mem_lattice u hu := by
-    exact D.representation_mem_lattice _ (map_chevalleyInvolution_mem_kostantForm hu)
+    rw [← LieAlgebra.Basis.kostantForm_def, ← kostantForm_def] at hu
+    refine D.representation_mem_lattice _ ?_
+    rw [← LieAlgebra.Basis.kostantForm_def, ← kostantForm_def,
+      ← t.map_chevalleyInvolution_kostantForm ht]
+    exact Subring.mem_map.2 ⟨u, hu, by simp⟩
   span_lattice_eq_top := D.span_lattice_eq_top
   dim := D.dim
   basis := D.basis
@@ -125,29 +107,68 @@ involution. -/
 theorem chevalleyTwist_representation_ι (x : t.lieAlgebra ht) :
     D.chevalleyTwist.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ x) =
       D.representation (_root_.UniversalEnvelopingAlgebra.ι ℚ (t.chevalleyInvolution ht x)) :=
+  -- By definition, the twist acts through the map of enveloping algebras induced by `ω`.
   congrArg D.representation (map_ι ℚ _ x)
 
+/-- The twist has the same rank. -/
+@[simp]
+theorem dim_chevalleyTwist : D.chevalleyTwist.dim = D.dim := (rfl)
+
+/-- The twist has the same lattice. -/
+@[simp]
+theorem lattice_chevalleyTwist : D.chevalleyTwist.lattice = D.lattice := (rfl)
+
+/-- The twist has the same basis of the lattice. -/
+@[simp]
+theorem basis_chevalleyTwist : D.chevalleyTwist.basis = D.basis := (rfl)
+
+/-- The weights of the twist are the negatives of the weights of the datum. -/
+@[simp]
+theorem weight_chevalleyTwist : D.chevalleyTwist.weight = -D.weight := (rfl)
+
 /-- The twist has the same weight lattice. -/
+@[simp]
 theorem weightLattice_chevalleyTwist : D.chevalleyTwist.weightLattice = D.weightLattice := by
-  rw [weightLattice_def, weightLattice_def, ← Submodule.span_neg (Set.range D.weight),
-    Set.neg_range]
-  rfl
+  have h : Set.range D.chevalleyTwist.weight = Set.range fun j ↦ -D.weight j :=
+    congrArg Set.range (D.weight_chevalleyTwist.trans (Pi.neg_def _))
+  rw [weightLattice_def, h, ← Set.neg_range, Submodule.span_neg, weightLattice_def]
 
 /-- The chosen basis of the weight lattice of the twist consists of the negatives of the vectors
 chosen for the datum. -/
+@[simp]
 theorem coe_weightLatticeBasis_chevalleyTwist (i : Fin t.rank) :
     (D.chevalleyTwist.weightLatticeBasis i : Fin t.rank → ℤ) = -D.weightLatticeBasis i := by
-  rw [chevalleyTwist, Module.Basis.map_apply, Module.Basis.map_apply]
-  rfl
+  rw [chevalleyTwist, Module.Basis.map_apply, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.neg_apply, Submodule.coe_neg]
+
+/-- The coordinates of a vector in the chosen basis of the weight lattice of the twist are the
+negatives of its coordinates in the basis chosen for the datum. -/
+theorem weightLatticeBasis_repr_chevalleyTwist (μ : D.chevalleyTwist.weightLattice) :
+    D.chevalleyTwist.weightLatticeBasis.repr μ =
+      -D.weightLatticeBasis.repr (Submodule.inclusion D.weightLattice_chevalleyTwist.le μ) := by
+  have h : D.chevalleyTwist.weightLatticeBasis.repr.toLinearMap =
+      -(D.weightLatticeBasis.repr.toLinearMap ∘ₗ
+        Submodule.inclusion D.weightLattice_chevalleyTwist.le) := by
+    refine D.chevalleyTwist.weightLatticeBasis.ext fun i ↦ ?_
+    have hi : Submodule.inclusion D.weightLattice_chevalleyTwist.le
+        (D.chevalleyTwist.weightLatticeBasis i) = -D.weightLatticeBasis i :=
+      Subtype.ext (by simp)
+    simp [hi]
+  simpa using LinearMap.congr_fun h μ
 
 /-- The twist has the same coordinate weights. -/
+@[simp]
 theorem coordinateWeight_chevalleyTwist :
     D.chevalleyTwist.coordinateWeight = D.coordinateWeight := by
-  funext j
-  rw [coordinateWeight_def]
-  refine .trans ?_ (D.coordinateWeight_def j).symm
-  exact congrArg (fun μ : D.weightLattice ↦ (D.weightLatticeBasis.repr μ : Fin t.rank → ℤ))
-    (Subtype.ext (neg_neg (D.weight j)))
+  refine funext fun j : Fin D.dim ↦ ?_
+  have h : -Submodule.inclusion D.weightLattice_chevalleyTwist.le
+      ⟨D.chevalleyTwist.weight j, D.chevalleyTwist.weight_mem_weightLattice j⟩ =
+      ⟨D.weight j, D.weight_mem_weightLattice j⟩ :=
+    Subtype.ext <| (Submodule.coe_neg _ _).trans <|
+      (congrArg Neg.neg (congrFun D.weight_chevalleyTwist j)).trans (neg_neg (D.weight j))
+  refine (D.chevalleyTwist.coordinateWeight_def j).trans <|
+    (congrArg _ (D.weightLatticeBasis_repr_chevalleyTwist _)).trans ?_
+  rw [← map_neg, h, coordinateWeight_def]
 
 /-- **The twist has the same points**, as a subgroup of `GLₙ(A)`. -/
 theorem points_chevalleyTwist (A : Type v) [CommRing A] :
@@ -157,8 +178,8 @@ theorem points_chevalleyTwist (A : Type v) [CommRing A] :
   refine kostantToralDefiningIdeal_eq_of_operator_eq_units_smul _ _ _ _ _ _ _ _ _ _
     (Equiv.sumComm _ _) (fun _ ↦ -1) _ _ _ _ (fun i ↦ ?_) ?_
   · refine (D.chevalleyTwist_representation_ι _).trans ?_
-    rw [chevalleyInvolution_rootGenerator, map_zsmul, map_zsmul]
-    rfl
+    rw [chevalleyInvolution_rootGenerator, map_neg, map_neg]
+    exact (neg_one_zsmul _).symm
   · rw [coordinateWeight_chevalleyTwist]
 
 /-- The root subgroup of `γ` in the twist is the root subgroup of `-γ` in the datum, with the
@@ -167,7 +188,8 @@ theorem subgroupCongr_rootSubgroupPoints_chevalleyTwist (γ : Fin t.numRoots) (A
     [CommRing A] (u : Multiplicative A) :
     MulEquiv.subgroupCongr (D.points_chevalleyTwist A) (D.chevalleyTwist.rootSubgroupPoints γ A u) =
       D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) A u⁻¹ := by
-  refine Subtype.ext <| (D.chevalleyTwist.coe_rootSubgroupPoints γ A u).trans <|
+  refine Subtype.ext <| (MulEquiv.subgroupCongr_apply _ _).trans <|
+    (D.chevalleyTwist.coe_rootSubgroupPoints γ A u).trans <|
     .trans ?_ (D.coe_rootSubgroupPoints _ A _).symm
   refine congrArg (Units.map _) (Units.ext ?_)
   have hop : D.chevalleyTwist.representation
@@ -187,20 +209,20 @@ theorem subgroupCongr_rootSubgroupPoints_chevalleyTwist (γ : Fin t.numRoots) (A
 theorem subgroupCongr_torusPoints_chevalleyTwist (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
     MulEquiv.subgroupCongr (D.points_chevalleyTwist A) (D.chevalleyTwist.torusPoints A s) =
       D.torusPoints A s :=
-  Subtype.ext <| (D.chevalleyTwist.coe_torusPoints A s).trans <|
+  Subtype.ext <| (MulEquiv.subgroupCongr_apply _ _).trans <|
+    (D.chevalleyTwist.coe_torusPoints A s).trans <|
     (congrArg (fun w ↦ kostantTorusMatrix D.lattice D.basis w s)
       D.coordinateWeight_chevalleyTwist).trans (D.coe_torusPoints A s).symm
 
 /-- Restriction of characters from the datum to its twist inverts torus points. -/
+@[simp]
 theorem torusRestriction_chevalleyTwist (A : Type v) [CommRing A] (s : Fin t.rank → Aˣ) :
     D.torusRestriction D.chevalleyTwist D.weightLattice_chevalleyTwist.le s = s⁻¹ := by
   funext i
-  have h : Submodule.inclusion D.weightLattice_chevalleyTwist.le
-      (D.chevalleyTwist.weightLatticeBasis i) = -D.weightLatticeBasis i :=
-    Subtype.ext (D.coe_weightLatticeBasis_chevalleyTwist i)
-  rw [torusRestriction_def, torusPointMap_apply, weightLatticeInclusion_single, h, map_neg,
-    FunLike.coe_neg, torusCharacter_neg, Module.Basis.repr_self, Finsupp.coe_single,
-    torusCharacter_single, zpow_one, Pi.inv_apply]
+  rw [torusRestriction_def, torusPointMap_apply, weightLatticeInclusion_single,
+    ← neg_eq_iff_eq_neg.2 (D.weightLatticeBasis_repr_chevalleyTwist _), FunLike.coe_neg,
+    torusCharacter_neg, Module.Basis.repr_self, Finsupp.coe_single, torusCharacter_single,
+    zpow_one, Pi.inv_apply]
 
 /-! ## The involution on points -/
 
@@ -217,7 +239,17 @@ points. -/
 theorem chevalleyInvolution_apply (A : Type v) [CommRing A] (g : D.points A) :
     D.chevalleyInvolution A g = MulEquiv.subgroupCongr (D.points_chevalleyTwist A)
       (D.comparisonPoints D.chevalleyTwist D.weightLattice_chevalleyTwist.le A g) :=
-  congrArg (MulEquiv.subgroupCongr _) (comparisonPointsEquiv_apply _ _ A g)
+  (MulEquiv.trans_apply _ _ g).trans <|
+    congrArg (MulEquiv.subgroupCongr _) (comparisonPointsEquiv_apply _ _ A g)
+
+/-- The matrix of the image of a point under the Chevalley involution is the matrix of its image
+under the comparison of the datum with its twist. -/
+theorem coe_chevalleyInvolution (A : Type v) [CommRing A] (g : D.points A) :
+    (D.chevalleyInvolution A g : GL (Fin D.dim) A) =
+      (D.comparisonPoints D.chevalleyTwist D.weightLattice_chevalleyTwist.le A g :
+        GL (Fin D.chevalleyTwist.dim) A) :=
+  (congrArg Subtype.val (D.chevalleyInvolution_apply A g)).trans
+    (MulEquiv.subgroupCongr_apply (D.points_chevalleyTwist A) _)
 
 /-- **The Chevalley involution exchanges opposite root subgroups**: `x_γ(u) ↦ x_{-γ}(-u)`. -/
 @[simp]
@@ -241,10 +273,11 @@ theorem chevalleyInvolution_map {A : Type v} {B : Type v'} [CommRing A] [CommRin
     (g : D.points A) :
     D.chevalleyInvolution B ((D.pointsPresentation A).map (D.pointsPresentation B) f g) =
       (D.pointsPresentation A).map (D.pointsPresentation B) f (D.chevalleyInvolution A g) := by
-  rw [chevalleyInvolution_apply, chevalleyInvolution_apply, comparisonPoints_map]
-  exact Subtype.ext <| (GeneralLinear.IntegralPointsPresentation.coe_map _ _ f _).trans
-    (GeneralLinear.IntegralPointsPresentation.coe_map (D.pointsPresentation A)
-      (D.pointsPresentation B) f (MulEquiv.subgroupCongr (D.points_chevalleyTwist A) _)).symm
+  refine Subtype.ext ?_
+  rw [coe_chevalleyInvolution, comparisonPoints_map,
+    GeneralLinear.IntegralPointsPresentation.coe_map,
+    GeneralLinear.IntegralPointsPresentation.coe_map]
+  exact congrArg (Matrix.GeneralLinearGroup.map f) (D.coe_chevalleyInvolution A g).symm
 
 /-- The Chevalley involution is an involution over a field, where the root subgroups and the torus
 generate the points. -/
@@ -280,12 +313,9 @@ theorem chevalleyInvolution_symm (A : Type v) [CommRing A] :
 /-- The Chevalley involution is continuous on points over a topological ring. -/
 @[fun_prop]
 theorem continuous_chevalleyInvolution (A : Type v) [CommRing A] [TopologicalSpace A]
-    [IsTopologicalRing A] : Continuous (D.chevalleyInvolution A) := by
-  have h : ⇑(D.chevalleyInvolution A) = fun g ↦ MulEquiv.subgroupCongr (D.points_chevalleyTwist A)
-      (D.comparisonPoints D.chevalleyTwist D.weightLattice_chevalleyTwist.le A g) :=
-    funext (D.chevalleyInvolution_apply A)
-  rw [h]
-  exact (continuous_subtypeVal.comp (continuous_comparisonPoints D.chevalleyTwist
-    D.weightLattice_chevalleyTwist.le A)).subtype_mk _
+    [IsTopologicalRing A] : Continuous (D.chevalleyInvolution A) :=
+  Topology.IsInducing.subtypeVal.continuous_iff.2 <|
+    (continuous_subtypeVal.comp (continuous_comparisonPoints D.chevalleyTwist
+      D.weightLattice_chevalleyTwist.le A)).congr fun g ↦ (D.coe_chevalleyInvolution A g).symm
 
 end TauCeti.DynkinType.ChevalleyDatum

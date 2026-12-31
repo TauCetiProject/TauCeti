@@ -37,13 +37,12 @@ The bound is an inequality: a representation with no nonzero `U`-invariant vecto
 When `V^U` is nonzero it is a line, spanned by each of its nonzero vectors, and `H(G, U; k)` acts
 on it through a unique character `H(G, U; k) → k`.
 
-An irreducible representation with a nonzero vector fixed by an open subgroup is smooth, so
-smoothness need not be assumed when `V^U` is nonzero.
+Smoothness of `V` is not assumed: an irreducible representation with a nonzero vector fixed by an
+open subgroup is smooth (`Representation.IsIrreducible.isSmooth_of_nontrivial_invariants`), and the
+statements are trivial or void when `V^U = 0`.
 
 ## Main results
 
-* `Representation.IsIrreducible.isSmooth_of_nontrivial_invariants`: an irreducible representation
-  with nonzero `U`-invariants, for `U` open, is smooth.
 * `TauCeti.HeckeAlgebraLevel.rank_invariants_le_one_of_lift_rank_lt`: `V^U` has dimension at most
   one if its dimension is less than the cardinality of `k`.
 * `TauCeti.HeckeAlgebraLevel.finrank_invariants_le_one`: the case of finite-dimensional `V^U`.
@@ -69,29 +68,16 @@ open Representation
 
 universe u v
 
-/-- An irreducible representation with a nonzero vector fixed by an open subgroup is smooth: the
-smooth vectors form a nonzero subrepresentation. -/
-theorem Representation.IsIrreducible.isSmooth_of_nontrivial_invariants {k G V : Type*} [Field k]
-    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommGroup V] [Module k V]
-    {ρ : Representation k G V} (hρ : ρ.IsIrreducible) {U : Subgroup G} (hU : IsOpen (U : Set G))
-    [Nontrivial (invariants (ρ.comp U.subtype))] : IsSmooth ρ := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : invariants (ρ.comp U.subtype))
-  refine smoothVectors_eq_top_iff.1 <| (eq_bot_or_eq_top _).resolve_left fun h ↦ hv ?_
-  have hmem : (v : V) ∈ ρ.smoothVectors :=
-    mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (mem_invariants_comp_subtype_iff.1 v.property) hU)
-  rw [h] at hmem
-  exact Subtype.ext hmem
-
 namespace TauCeti.HeckeAlgebraLevel
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {G : Type*} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {U : Subgroup G} [FiniteStabilizerOrbits G (G ⧸ U)]
   [CompactSpace U] [IsMulCommutative (HeckeAlgebraLevel G U k)] {V : Type v}
-  [AddCommGroup V] [Module k V] {ρ : Representation k G V} [IsSmooth ρ] [ρ.IsIrreducible]
+  [AddCommGroup V] [Module k V] {ρ : Representation k G V} [ρ.IsIrreducible]
 
 /-- **Invariants at a level with commutative Hecke algebra.** Let `U` be a compact open subgroup
 of invertible pro-order whose Hecke algebra over the algebraically closed field `k` is commutative.
-If the `U`-invariants of an irreducible smooth representation over `k` have dimension less than the
+If the `U`-invariants of an irreducible representation over `k` have dimension less than the
 cardinality of `k`, then they have dimension at most one. -/
 theorem rank_invariants_le_one_of_lift_rank_lt (hUo : IsOpen (U : Set G))
     (hU : HasUnitProOrder k U)
@@ -100,15 +86,16 @@ theorem rank_invariants_le_one_of_lift_rank_lt (hUo : IsOpen (U : Set G))
     Module.rank k (invariants (ρ.comp U.subtype)) ≤ 1 := by
   rcases subsingleton_or_nontrivial (invariants (ρ.comp U.subtype)) with hV | hV
   · simp [rank_subsingleton']
+  have := IsIrreducible.isSmooth_of_nontrivial_invariants ‹_› hUo (ρ := ρ)
   have := isSimpleModule_invariants hUo hU (ρ := ρ)
   exact (Module.rank_eq_one_iff_finrank_eq_one.2 <|
     IsSimpleModule.finrank_eq_one_of_isMulCommutative_of_lift_rank_lt k
       (A := (HeckeAlgebraLevel G U k)ᵐᵒᵖ) h).le
 
 /-- **Invariants at a level with commutative Hecke algebra, finite-dimensional case.** If the
-`U`-invariants of an irreducible smooth representation are finite-dimensional, for instance because
-the representation is admissible, then they have dimension at most one. Finite-dimensionality is
-not a hypothesis because `Module.finrank` is `0` on an infinite-dimensional space, about which the
+`U`-invariants of an irreducible representation are finite-dimensional, for instance because the
+representation is admissible, then they have dimension at most one. Finite-dimensionality is not a
+hypothesis because `Module.finrank` is `0` on an infinite-dimensional space, about which the
 bound says nothing. -/
 theorem finrank_invariants_le_one (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrder k U) :
     Module.finrank k (invariants (ρ.comp U.subtype)) ≤ 1 := by
@@ -122,17 +109,20 @@ theorem finrank_invariants_le_one (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrd
 
 /-- **Invariants at a level with commutative Hecke algebra, uncountable field.** Over an
 uncountable algebraically closed field, such as `ℂ`, and for a group whose open subgroups all have
-countable index, the `U`-invariants of every irreducible smooth representation have dimension at
-most one. In particular they are finite-dimensional, which is not assumed. -/
+countable index, the `U`-invariants of every irreducible representation have dimension at most
+one. In particular they are finite-dimensional, which is not assumed. -/
 theorem rank_invariants_le_one_of_uncountable [Uncountable k] (hUo : IsOpen (U : Set G))
     (hU : HasUnitProOrder k U)
     (hG : ∀ W : Subgroup G, IsOpen (W : Set G) → Countable (G ⧸ W)) :
     Module.rank k (invariants (ρ.comp U.subtype)) ≤ 1 := by
+  rcases subsingleton_or_nontrivial (invariants (ρ.comp U.subtype)) with hV | hV
+  · simp [rank_subsingleton']
+  have := IsIrreducible.isSmooth_of_nontrivial_invariants ‹_› hUo (ρ := ρ)
   refine rank_invariants_le_one_of_lift_rank_lt hUo hU <|
     (Cardinal.lift_le_aleph0.2 ?_).trans_lt (Cardinal.aleph0_lt_lift.2 Cardinal.aleph0_lt_mk)
   exact (Submodule.rank_le _).trans (IsIrreducible.rank_le_aleph0_of_isSmooth (ρ := ρ) hG)
 
-/-- The finite-dimensional `U`-invariants of an irreducible smooth representation, at a level with
+/-- The finite-dimensional `U`-invariants of an irreducible representation, at a level with
 commutative Hecke algebra, are a line exactly when they are nonzero. -/
 theorem finrank_invariants_eq_one_iff (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrder k U)
     [Module.Finite k (invariants (ρ.comp U.subtype))] :
@@ -143,7 +133,7 @@ theorem finrank_invariants_eq_one_iff (hUo : IsOpen (U : Set G)) (hU : HasUnitPr
   omega
 
 /-- **The spherical line.** At a level with commutative Hecke algebra, every nonzero `U`-invariant
-vector of an irreducible smooth representation with finite-dimensional `U`-invariants spans them. -/
+vector of an irreducible representation with finite-dimensional `U`-invariants spans them. -/
 theorem invariants_eq_span_singleton (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrder k U)
     [Module.Finite k (invariants (ρ.comp U.subtype))] {v : V}
     (hv : v ∈ invariants (ρ.comp U.subtype)) (hv0 : v ≠ 0) :
@@ -155,7 +145,7 @@ theorem invariants_eq_span_singleton (hUo : IsOpen (U : Set G)) (hU : HasUnitPro
 
 /-- **The Hecke character of the spherical line.** At a level with commutative Hecke algebra, the
 right action of `H(G, U; k)` on the nonzero finite-dimensional `U`-invariants of an irreducible
-smooth representation is through a unique character. -/
+representation is through a unique character. -/
 theorem existsUnique_algHom_smul_invariants (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrder k U)
     [Module.Finite k (invariants (ρ.comp U.subtype))]
     [Nontrivial (invariants (ρ.comp U.subtype))] :

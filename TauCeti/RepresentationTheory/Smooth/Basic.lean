@@ -76,6 +76,8 @@ case.
 * `Representation.mem_smoothVectors_comp_iff_of_isQuotientMap`: the same for a homomorphism that is
   a quotient map.
 * `Representation.smoothVectors_eq_top_iff`: `V^∞ = V` exactly when the representation is smooth.
+* `Representation.IsIrreducible.isSmooth_of_nontrivial_invariants`: an irreducible representation
+  with a nonzero vector fixed by an open subgroup is smooth.
 * `Representation.isSmooth_of_iSup_range_eq_top`: a representation spanned by the images of
   intertwining maps out of smooth representations is smooth.
 * `Representation.IsSmooth.of_injective`, `Representation.IsSmooth.of_surjective`: smoothness
@@ -812,6 +814,17 @@ theorem toSubmodule_smoothVectors_eq_iSup_invariants (ρ : Representation A G V)
 theorem invariants_le_toSubmodule_smoothVectors {U : Subgroup G} (hU : IsOpen (U : Set G)) :
     invariants (ρ.comp U.subtype) ≤ ρ.smoothVectors.toSubmodule := fun _ hv ↦
   mem_smoothVectors_iff_exists_openSubgroup_mem_invariants.mpr ⟨⟨U, hU⟩, hv⟩
+
+/-- An irreducible representation with a nonzero vector fixed by an open subgroup is smooth: the
+smooth vectors form a nonzero subrepresentation. -/
+theorem IsIrreducible.isSmooth_of_nontrivial_invariants {k V : Type*} [Field k] [AddCommGroup V]
+    [Module k V] {ρ : Representation k G V} (hρ : ρ.IsIrreducible) {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) [Nontrivial (invariants (ρ.comp U.subtype))] : IsSmooth ρ := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : invariants (ρ.comp U.subtype))
+  refine smoothVectors_eq_top_iff.1 <| (eq_bot_or_eq_top _).resolve_left fun h ↦ hv ?_
+  have hmem := invariants_le_toSubmodule_smoothVectors hU v.property
+  rw [h, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at hmem
+  exact Subtype.ext hmem
 
 variable (ρ) in
 /-- For an open subgroup `U`, the `U`-invariants of the smooth part of `ρ` are the `U`-invariants of

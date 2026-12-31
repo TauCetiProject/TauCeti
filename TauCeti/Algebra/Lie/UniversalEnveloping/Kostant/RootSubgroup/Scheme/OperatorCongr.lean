@@ -23,10 +23,15 @@ The root operators need only match up to signs
 (`kostantToralDefiningIdeal_eq_of_operator_eq_units_smul`): the operator `-X` has the same root
 subgroup as `X`, with the opposite parameter. This covers a twist by the Chevalley involution.
 
-The coordinate-map comparison `kostantRootSubgroupCoordinateMap_eq_of_operator_eq` compares
-the polynomial coactions on the lattice. The common-kernel universal property then identifies
-the toral defining ideals. No faithfulness, field-valued
-point generation, or specialization equality is assumed.
+If a root operator is the multiple `z • X` of another one, its exponential matrix at a point is the
+`z`-th power of that of `X` (`kostantRootSubgroupMatrix_eq_zpow_of_operator_eq_zsmul`). At the
+universal point of `𝔾ₐ` this says that the coordinate map of `z • X` kills every function that the
+coordinate map of `X` kills (`ker_kostantRootSubgroupCoordinateMap_le_of_operator_eq_zsmul`). For a
+sign `z` the two kernels agree, and since the toral defining ideal is the largest Hopf ideal in the
+common kernel of the root and torus coordinate maps, the ideals agree. For equal operators the
+coordinate maps themselves agree (`kostantRootSubgroupCoordinateMap_eq_of_operator_eq`), which gives
+the equality of matrices `kostantRootSubgroupMatrix_eq_of_operator_eq`. No faithfulness,
+field-valued point generation, or specialization equality is assumed.
 
 ## References
 
