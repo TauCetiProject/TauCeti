@@ -52,7 +52,7 @@ is stated with the latter. `Set.isPolytope_iff_isConvexPolytope` says that the t
 * `Set.IsConvexPolytope.finite_setOf_convex_isExtreme`: a polytope has finitely many convex
   extreme subsets, in particular finitely many faces.
 * `Set.IsConvexPolytope.mem_toExposed_of_forall_extremePoints_le`: a functional maximal at a
-  vertex among all vertices is maximal there on the whole polytope.
+  point among all vertices is maximal there on the whole polytope.
 * `Set.IsConvexPolytope.ncard_extremePoints_eq_two`: a polytope of dimension one has exactly
   two vertices.
 * `Set.IsConvexPolytope.isConvexPolyhedron` and
@@ -195,14 +195,16 @@ theorem of_isExposed (hP : IsConvexPolytope P) (hF : IsExposed ℝ P F) : IsConv
 theorem finite_setOf_isExposed (hP : IsConvexPolytope P) : {F | IsExposed ℝ P F}.Finite :=
   hP.finite_setOf_convex_isExtreme.subset fun _ hF => ⟨hF.convex hP.convex, hF.isExtreme⟩
 
-/-- If a continuous linear functional is at most its value at a vertex `v` of a convex polytope
+/-- If a continuous linear functional is at most its value at a point `v` of a convex polytope
 `P` on all vertices of `P`, then `v` is a maximizer of the functional on `P`. -/
 theorem mem_toExposed_of_forall_extremePoints_le (hP : IsConvexPolytope P) {v : E}
-    (hv : v ∈ P.extremePoints ℝ) {m : StrongDual ℝ E}
+    (hv : v ∈ P) {m : StrongDual ℝ E}
     (h : ∀ w ∈ P.extremePoints ℝ, m w ≤ m v) : v ∈ m.toExposed P := by
-  have h' := subset_convexHull ℝ _
-    (show v ∈ m.toExposed (P.extremePoints ℝ) from ⟨hv, h⟩)
-  rwa [← m.toExposed_convexHull, hP.convexHull_extremePoints] at h'
+  refine ⟨hv, fun y hy => ?_⟩
+  have hsub : P ⊆ {y | m y ≤ m v} := by
+    rw [← hP.convexHull_extremePoints]
+    exact convexHull_min h (convex_halfSpace_le m.toLinearMap.isLinear _)
+  exact hsub hy
 
 variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
 

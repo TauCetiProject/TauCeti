@@ -224,7 +224,7 @@ private theorem exists_face_of_nonempty_inter_hyperplane
         linarith [hβmax _ hpQ]
       exact (lineMap_le_left_iff_le ht.1).1 hmp
   have hvm : v ∈ m.toExposed P :=
-    mem_toExposed_of_forall_extremePoints_le hP hv hm_le_vertex
+    mem_toExposed_of_forall_extremePoints_le hP hv.1 hm_le_vertex
   exact ⟨m.toExposed P, ContinuousLinearMap.toExposed.isExposed, hvm,
     inter_hyperplane_eq_of_toExposed hGb hx0 hm_apply hmv hvm⟩
 
@@ -242,7 +242,7 @@ theorem existsUnique_face_of_inter_hyperplane (hP : IsConvexPolytope P)
         · exact le_rfl
         · exact ((hlt w hw hwv).trans hlv).le
       have hvl : v ∈ l.toExposed P :=
-        mem_toExposed_of_forall_extremePoints_le hP hv hl_le_vertex
+        mem_toExposed_of_forall_extremePoints_le hP hv.1 hl_le_vertex
       refine ⟨l.toExposed P, ContinuousLinearMap.toExposed.isExposed, hvl, ?_⟩
       ext x
       simp only [mem_inter_iff, mem_ofPred_eq, l.mem_toExposed_iff_of_mem hvl, mem_empty_iff_false,
@@ -272,13 +272,8 @@ theorem vertexFigure_faces [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2S
             ∃! F, IsExposed ℝ P F ∧ v ∈ F ∧ F ∩ {x | l x = c} = G :=
   ⟨exists_separating_hyperplane_vertex hP hv, fun l c hlv hlt =>
     ⟨hP.inter_hyperplane l c,
-      fun F hF hvF =>
-        ⟨by
-            have heq : F ∩ (P ∩ {x | l x = c}) = F ∩ {x | l x = c} := by
-              ext x
-              exact ⟨fun hx => ⟨hx.1, hx.2.2⟩, fun hx => ⟨hx.1, hF.subset hx.1, hx.2⟩⟩
-            rw [← heq]
-            exact hF.inter_of_subset inter_subset_left,
+      fun _ hF hvF =>
+        ⟨hF.inter_inter (IsExposed.refl _),
           faceRank_inter_hyperplane_add_one hP hlv hlt hF hvF⟩,
       fun _ hG => existsUnique_face_of_inter_hyperplane hP hv hlv hlt hG⟩⟩
 
