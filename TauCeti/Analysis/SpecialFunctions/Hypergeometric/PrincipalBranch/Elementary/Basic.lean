@@ -55,7 +55,7 @@ In 15.4.6 and 15.4.17–15.4.19 the regularized forms hold for every `a`.
 The punctured parameter limits in 15.4.17–15.4.19 extend the ordinary identities across exceptional
 lower parameters. At zero in 15.4.19 we take the limit after multiplication by the lower parameter.
 
-The identities with a factor in front of `F` hold for all `z` of the domain, including `z = 0`,
+The identities with a factor of `z` in front of `F` hold throughout the domain, including `z = 0`,
 where the quotient form of the elementary side would be Lean's junk value `0` while
 `F(a, b; c; 0) = 1`; the quotient forms are stated for `z ≠ 0` (and `a ≠ 1/2` in 15.4.9). Off the
 domain `F` is the junk value `0` of `Complex.gaussHypergeometric`: at `a = 1/2`, `z = −2` the left
@@ -92,7 +92,8 @@ and 15.4.19 to a polynomial of degree at most one.
   DLMF 15.4.17.
 * `Complex.regularizedGaussHypergeometric_15_4_18`, `Complex.gaussHypergeometric_15_4_18`:
   DLMF 15.4.18.
-* `Complex.regularizedGaussHypergeometric_15_4_19`, `Complex.gaussHypergeometric_15_4_19`:
+* `Complex.regularizedGaussHypergeometric_15_4_19`, `Complex.mul_gaussHypergeometric_15_4_19`,
+  `Complex.gaussHypergeometric_15_4_19`:
   DLMF 15.4.19.
 
 ## References
@@ -443,6 +444,15 @@ theorem gaussHypergeometric_15_4_19 {a : ℂ} (b : ℂ) {z : ℂ} (ha : ∀ k : 
   rw [gaussHypergeometric_def, regularizedGaussHypergeometric_15_4_19 a b hz, Gamma_add_one a ha₀]
   field_simp
 
+/-- **DLMF 15.4.19** multiplied by the lower parameter `a` on the cut plane, for
+`a ∉ {0, −1, −2, …}`. -/
+theorem mul_gaussHypergeometric_15_4_19 {a : ℂ} (b : ℂ) {z : ℂ} (ha : ∀ k : ℕ, a ≠ -k)
+    (hz : 1 - z ∈ slitPlane) :
+    a * gaussHypergeometric (a + 1) b a z = (a - (a - b) * z) * (1 - z) ^ (-1 - b) := by
+  have ha₀ : a ≠ 0 := by simpa using ha 0
+  rw [gaussHypergeometric_15_4_19 b ha hz]
+  field_simp
+
 /-- **DLMF 15.4.17** as a parameter limit, including when `1 + 2a` is a nonpositive integer. -/
 theorem tendsto_gaussHypergeometric_15_4_17 (a : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
     Tendsto (fun u => gaussHypergeometric u (1 / 2 + u) (1 + 2 * u) z) (𝓝[≠] a)
@@ -476,9 +486,7 @@ theorem tendsto_mul_gaussHypergeometric_15_4_19 (a b : ℂ) {z : ℂ} (hz : 1 - 
   refine (hc.continuousWithinAt (x := a)).tendsto.congr' ?_
   filter_upwards [eventually_Gamma_ne_zero_nhdsNE a] with u hu
   have h : ∀ k : ℕ, u ≠ -k := by simpa only [Ne, Gamma_eq_zero_iff, not_exists] using hu
-  have hu₀ : u ≠ 0 := by simpa using h 0
-  rw [gaussHypergeometric_15_4_19 b h hz]
-  field_simp
+  exact (mul_gaussHypergeometric_15_4_19 b h hz).symm
 
 /-- **DLMF 15.4.19** as a parameter limit at any nonzero `a`, including negative integers. -/
 theorem tendsto_gaussHypergeometric_15_4_19 {a : ℂ} (b : ℂ) {z : ℂ} (ha : a ≠ 0)
