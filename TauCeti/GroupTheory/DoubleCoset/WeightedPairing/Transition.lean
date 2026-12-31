@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Index
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.Data.Setoid.Basic
-import TauCeti.LinearAlgebra.Pi.FunLeft
+import TauCeti.LinearAlgebra.Pi.FunLeft.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Finiteness.Cardinality
 

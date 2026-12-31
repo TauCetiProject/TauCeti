@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Pi.BlockTuple
-public import TauCeti.LinearAlgebra.Pi.FunLeft
+public import TauCeti.LinearAlgebra.Pi.FunLeft.Basic
 public import TauCeti.NumberTheory.LocalField.SigmaAnalyticCharacter
 import TauCeti.LinearAlgebra.Pi
 
