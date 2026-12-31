@@ -74,14 +74,9 @@ private theorem explicitCoeff1_kummerCoeffPow_residueH2 (r : ℕ)
       w.residueH2 (hℓ.natCast_pow r) (explicitCoeff2 (AbsoluteGaloisGroup K)
         (PadicTateTwistTwo ℓ (SeparableClosure K)) (tateTwistTwoProj ℓ K r)
         (continuous_tateTwistTwoProj r) x) := by
-  have h : (mapDistribMulActionHom 2 (kummerCoeffPow K (pow_dvd_pow ℓ r.le_succ))).comp
-      (tateTwistTwoProj ℓ K (r + 1)) = tateTwistTwoProj ℓ K r :=
-    DistribMulActionHom.ext fun z ↦ (mapDistribMulActionHom_apply _ _).trans
-      (map_kummerCoeffPow_tateTwistTwoProj r.le_succ z)
   rw [← w.residueH2_explicitCoeff2_kummerCoeffPow (hℓ.natCast_pow (r + 1))
-    (pow_dvd_pow ℓ r.le_succ)]
-  refine congrArg _ ((DFunLike.congr_fun (explicitCoeff2_comp _ _ _ _ _ _) x).symm.trans ?_)
-  simp only [h]
+    (pow_dvd_pow ℓ r.le_succ), explicitCoeff2_kummerCoeffPow_explicitCoeff2_tateTwistTwoProj
+    r.le_succ]
 
 /-- The residues of the reductions of a class in `H²(K, ℤ_ℓ(2))` come from `H¹(k, ℤ_ℓ(1))`. -/
 private theorem exists_forall_explicitCoeff1_eq_residueH2
@@ -213,10 +208,8 @@ private theorem exists_unitGroup_kummerMap_eq
         1 := by
       rw [map_div, map_div, div_eq_one]
       refine Multiplicative.toAdd.injective (.trans ?_ hu.symm)
-      rw [← explicitCoeff1_kummerCoeffPow_kummerMap (hk (r + 1)) (pow_dvd_pow ℓ r.le_succ), hv]
-      exact explicitCoeff1_explicitCoeff1 _ _ _ _ _ _ _ _
-        (fun z ↦ by
-          simpa only [tateTwistProj_apply] using kummerCoeffPow_padicTateTwistProj r.le_succ z) y
+      rw [← explicitCoeff1_kummerCoeffPow_kummerMap (hk (r + 1)) (pow_dvd_pow ℓ r.le_succ), hv,
+        explicitCoeff1_kummerCoeffPow_explicitCoeff1_tateTwistProj r.le_succ]
     obtain ⟨c, hc⟩ := (kummerMap_eq_one_iff (hk r) _).1 hvu
     obtain ⟨c, rfl⟩ := O.surjective_unitGroupToResidueFieldUnits c
     refine ⟨⟨u * c ^ ℓ ^ r, ?_⟩, c, rfl⟩

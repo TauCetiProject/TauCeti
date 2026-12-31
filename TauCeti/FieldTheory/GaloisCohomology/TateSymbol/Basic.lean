@@ -49,6 +49,8 @@ of `h_K` to level `ℓʳ` is the Galois symbol modulo `ℓʳ`. No finiteness con
 * `TauCeti.adicTateSymbol_symbol`: `h_K {a, b} = (a) ⌣ (b)`.
 * `TauCeti.tateTwistTwoProj_surjective`, `TauCeti.tateTwistTwoProj_eq_zero_iff`: the reduction
   `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is surjective with kernel `ℓʳ ℤ_ℓ(2)`.
+* `TauCeti.explicitCoeff2_kummerCoeffPow_explicitCoeff2_tateTwistTwoProj`: the reductions of a class
+  in `H²(G_K, ℤ_ℓ(2))` are compatible with the change of level.
 * `TauCeti.explicitCoeff2_tateTwistTwoProj_explicitCup11`: the reduction of the cup product along
   `ℤ_ℓ(1) × ℤ_ℓ(1) → ℤ_ℓ(2)` to level `ℓʳ`.
 * `TauCeti.explicitH2AddEquivContinuousCohomology_explicitCoeff2_adicTateSymbol`: the reduction of
@@ -191,6 +193,23 @@ theorem continuous_tateTwistTwoProj (r : ℕ) : Continuous (tateTwistTwoProj ℓ
   (PadicInt.isLocallyConstant_of_pow_nsmul_eq_zero (r := r)
     (DiagonalTensorPower.nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero _) two_ne_zero)
     (tateTwistTwoProj ℓ K r).toAddMonoidHom).continuous
+
+/-- **The reductions of a class in `H²(G_K, ℤ_ℓ(2))` are compatible with the change of level**: for
+`r ≤ s`, the tensor square of the power map `μ_{ℓˢ} → μ_{ℓʳ}` sends its image in
+`H²(G_K, μ_{ℓˢ}^{⊗2})` to its image in `H²(G_K, μ_{ℓʳ}^{⊗2})`. -/
+@[simp]
+theorem explicitCoeff2_kummerCoeffPow_explicitCoeff2_tateTwistTwoProj {r s : ℕ} (h : r ≤ s)
+    (x : H2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))) :
+    explicitCoeff2 _ _ (mapDistribMulActionHom 2 (kummerCoeffPow K (pow_dvd_pow ℓ h)))
+        continuous_of_discreteTopology
+        (explicitCoeff2 _ _ (tateTwistTwoProj ℓ K s) (continuous_tateTwistTwoProj s) x) =
+      explicitCoeff2 _ _ (tateTwistTwoProj ℓ K r) (continuous_tateTwistTwoProj r) x := by
+  have hc : (mapDistribMulActionHom 2 (kummerCoeffPow K (pow_dvd_pow ℓ h))).comp
+      (tateTwistTwoProj ℓ K s) = tateTwistTwoProj ℓ K r :=
+    DistribMulActionHom.ext fun z ↦ (mapDistribMulActionHom_apply _ _).trans
+      (map_kummerCoeffPow_tateTwistTwoProj h z)
+  rw [← AddMonoidHom.comp_apply, ← explicitCoeff2_comp]
+  simp only [hc]
 
 /-- **The reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is surjective.** If `ℓ = 0` in `K`, both sides vanish. -/
 theorem tateTwistTwoProj_surjective (r : ℕ) :

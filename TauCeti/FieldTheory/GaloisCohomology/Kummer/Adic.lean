@@ -43,7 +43,8 @@ completion of `Kˣ`; its inverse and the adic Kummer map both reduce to the Kumm
   Kummer class.
 * `TauCeti.explicitCoeff1_tateTwistProj_padicTateTwistKummerMap`: the reduction of the adic
   Kummer class to level `ℓʳ` is the Kummer class.
-* `TauCeti.H1_padicTateTwist_ext`, `TauCeti.exists_forall_explicitCoeff1_tateTwistProj_eq`:
+* `TauCeti.explicitCoeff1_kummerCoeffPow_explicitCoeff1_tateTwistProj`,
+  `TauCeti.H1_padicTateTwist_ext`, `TauCeti.exists_forall_explicitCoeff1_tateTwistProj_eq`:
   `H¹(G_K, ℤ_ℓ(1))` is the inverse limit of the groups `H¹(G_K, μ_{ℓʳ})` along the power maps.
 * `TauCeti.exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk`: the adic Kummer class of an
   `ℓʳ`-th root of unity, computed from a lift to `ℤ_ℓ(1)`.
@@ -133,6 +134,18 @@ theorem kummerCoeffPow_padicTateTwistProj {r s : ℕ} (h : r ≤ s)
   refine Additive.toMul.injective (Subtype.ext ?_)
   rw [coe_toMul_kummerCoeffPow, Nat.pow_div h hℓ, PadicTateTwist.coe_proj,
     PadicTateTwist.coe_proj, TateModule.coe_proj_eq_pow_sub_nsmul x h, toMul_nsmul]
+
+/-- **The reductions of a class in `H¹(G_K, ℤ_ℓ(1))` are compatible with the change of level**: for
+`r ≤ s`, the power map `μ_{ℓˢ} → μ_{ℓʳ}` sends its image in `H¹(G_K, μ_{ℓˢ})` to its image in
+`H¹(G_K, μ_{ℓʳ})`. -/
+@[simp]
+theorem explicitCoeff1_kummerCoeffPow_explicitCoeff1_tateTwistProj {r s : ℕ} (h : r ≤ s)
+    (x : H1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))) :
+    explicitCoeff1 _ _ (kummerCoeffPow K (pow_dvd_pow ℓ h)) continuous_of_discreteTopology
+        (explicitCoeff1 _ _ (tateTwistProj ℓ K s) (continuous_tateTwistProj s) x) =
+      explicitCoeff1 _ _ (tateTwistProj ℓ K r) (continuous_tateTwistProj r) x :=
+  explicitCoeff1_explicitCoeff1 _ _ _ _ _ _ _ _
+    (fun z ↦ by simpa only [tateTwistProj_apply] using kummerCoeffPow_padicTateTwistProj h z) x
 
 /-- **The projection `ℤ_ℓ(1) → μ_{ℓʳ}` is surjective.** It is not necessary that `ℓ` is prime or
 invertible in `K`, but the statement fails for `ℓ = 0`. -/
