@@ -45,9 +45,13 @@ maxima as an upper bound for this rank.
 
 * `LE.le.covBy_iff_grade_eq_add_one`: for `a ≤ b`, `b` covers `a` exactly when its grade is one
   more.
+* `LE.le.grade_sub_grade_eq_zero_iff`: a closed interval has length zero exactly when its endpoints
+  are equal.
 * `LE.le.exists_mem_Icc_grade_eq`: a closed interval has an element of each intermediate grade.
 * `TauCeti.grade_eq_add_of_forall_covBy` gives the grade after a sequence of covers by adding
   its length to the initial grade.
+* `TauCeti.grade_le_of_forall_isMax`: in an order without infinite strictly increasing sequences,
+  for instance a finite one, a bound for the grades of the maximal elements bounds all grades.
 * `Function.Injective.exists_embedding_grade_add_one_of_covBy`: an injective map sending each
   element to a cover restricts to an embedding into the next grade.
 * `TauCeti.strictMono_of_covBy`: a function from a strongly coatomic order to a well-founded order
@@ -58,15 +62,22 @@ maxima as an upper bound for this rank.
   takes every value between the grades of two comparable elements.
 * `OrderEmbedding.grade_apply_eq_add_card`, `OrderIso.grade_eq_add_card`: along an interval
   isomorphic to the lattice of subsets of a finite set, the grade increases by the cardinality.
+* `OrderIso.grade_eq_add_card_apply`: the grade of an element of an interval isomorphic to the
+  lattice of finite subsets of a type, in terms of the corresponding subset.
 * `GradeOrder.isStronglyCoatomic`: in an `ℕ`-graded order, if `a < b` then some element `≥ a` is
   covered by `b`.
 * `TauCeti.exists_le_grade_eq`, `TauCeti.exists_isChain_image_grade_eq`: if minimal elements have
   grade `0`, every `k ≤ grade ℕ x` is the grade of an element below `x`, and every finite set of
   such `k` is the set of grades of a chain below `x`.
 * `Pi.gradeOrder`, `Pi.gradeMinOrder`: the coordinate-sum grading of a finite product.
-* `Prod.gradeOrder`: the grading of a product of two graded orders by the sum of the grades.
+* `Prod.gradeOrder`, `Prod.gradeMinOrder`: the grading of a product of two graded orders by the
+  sum of the grades.
+* `Prod.grade_eq_add_of_isMax`: if the maximal elements of the two factors have grades `m` and
+  `n`, those of the product have grade `m + n`.
 * `TauCeti.grade_piFin_le`: the grade of a product of finite chains is at most the sum of the
   coordinate maxima.
+* `TauCeti.covBy_piFin_iff`: in a product of finite chains, `y` covers `x` exactly when it is
+  obtained from `x` by increasing one coordinate by one.
 * `RelSeries.grade_apply_of_covBy`: along a saturated chain `RelSeries {(a, b) | a ⋖ b}`, the
   grade increases by one at each step.
 * `RelSeries.length_eq_grade_last_sub_grade_head`: the length of a saturated chain equals the
@@ -76,7 +87,8 @@ maxima as an upper bound for this rank.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.1, p. 281.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.1, p. 281, and
+  §3.2, pp. 283–284 (products).
 * `TauCeti.strictMono_of_covBy` and `GradeMinOrder.ofCovBy` are adapted from
   `EnumerativeCombinatorics/Poset/Graded.lean` by Colin Defant in
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
@@ -97,6 +109,13 @@ theorem LE.le.covBy_iff_grade_eq_add_one {α : Type*} [PartialOrder α] [GradeOr
     ⟨h.lt_of_ne ?_, Nat.covBy_iff_add_one_eq.2 hab.symm⟩⟩
   rintro rfl
   omega
+
+/-- In an `ℕ`-graded partial order, an interval `[a, b]` with `a ≤ b` has length zero exactly when
+its endpoints are equal. -/
+theorem LE.le.grade_sub_grade_eq_zero_iff {α : Type*} [PartialOrder α] [GradeOrder ℕ α]
+    {a b : α} (h : a ≤ b) : grade ℕ b - grade ℕ a = 0 ↔ a = b := by
+  refine ⟨fun hab ↦ h.eq_of_not_lt fun hlt ↦ ?_, by rintro rfl; exact Nat.sub_self _⟩
+  exact (Nat.sub_pos_of_lt (grade_strictMono hlt)).ne' hab
 
 /-- For `a ≤ b` in an `ℕ`-graded partial order, the interval `[a, b]` has an element of each grade
 between the grades of `a` and `b`. -/
@@ -174,6 +193,17 @@ theorem WCovBy.grade_le_add_one {α : Type*} [PartialOrder α] [GradeOrder ℕ �
   · exact h.grade_eq_add_one.le
   · exact Nat.le_succ _
 
+/-- If every maximal element of a graded order without infinite strictly increasing sequences, for
+instance a finite one, has grade at most `m`, then all grades are at most `m`. -/
+theorem TauCeti.grade_le_of_forall_isMax {𝕆 α : Type*} [Preorder 𝕆] [Preorder α] [GradeOrder 𝕆 α]
+    [WellFoundedGT α] {m : 𝕆} (hm : ∀ a : α, IsMax a → grade 𝕆 a ≤ m) (a : α) :
+    grade 𝕆 a ≤ m := by
+  obtain ⟨c, hac, hc⟩ := exists_maximal_ge_of_wellFoundedGT (fun _ : α ↦ True) a trivial
+  rw [maximal_true] at hc
+  by_cases hca : c ≤ a
+  · exact hm a (hc.mono hca)
+  · exact (grade_strictMono (hac.lt_of_not_ge hca)).le.trans (hm c hc)
+
 /-- An injective map sending each element of grade `i` to an element covering it restricts
 to an embedding into grade `i + 1` with the same underlying values. -/
 theorem Function.Injective.exists_embedding_grade_add_one_of_covBy {α : Type*}
@@ -240,6 +270,19 @@ theorem OrderIso.grade_eq_add_card {α P : Type*} [Fintype α] [Preorder P] [Gra
   obtain ⟨f, hf, rfl, rfl⟩ := e.exists_orderEmbedding_range_eq_Icc
   simpa only [Finset.top_eq_univ, Finset.bot_eq_empty, Finset.card_univ] using
     f.grade_apply_eq_add_card (hf ▸ Set.ordConnected_Icc) Finset.univ
+
+/-- If an interval `[a, b]` of an `ℕ`-graded preorder is isomorphic to the lattice of finite subsets
+of `α`, then the grade of an element of `[a, b]` is the grade of `a` plus the cardinality of the
+corresponding subset. -/
+theorem OrderIso.grade_eq_add_card_apply {α P : Type*} [Preorder P] [GradeOrder ℕ P] {a b : P}
+    (e : Set.Icc a b ≃o Finset α) (s : Set.Icc a b) :
+    grade ℕ (s : P) = grade ℕ a + (e s).card := by
+  let f : Finset α ↪o P := e.symm.toOrderEmbedding.trans (OrderEmbedding.subtype _)
+  have hf : (Set.range f).OrdConnected :=
+    ((e.symm.surjective.range_comp Subtype.val).trans Subtype.range_coe) ▸ Set.ordConnected_Icc
+  have hab : a ≤ b := s.property.1.trans s.property.2
+  have h0 : e ⟨a, le_rfl, hab⟩ = ∅ := e.map_bot' (fun x => x.property.1) fun _ => bot_le
+  simpa [f, ← h0] using f.grade_apply_eq_add_card hf (e s)
 
 /-- Let `c` be a set in an `ℕ`-graded order that is saturated: two of its elements with no
 element of `c` strictly between them are related by `⋖`. Then the grade takes every value between
@@ -338,6 +381,21 @@ instance gradeOrder : GradeOrder ℕ (α × β) where
 /-- The natural grade of a pair is the sum of the grades of its coordinates. -/
 @[simp] theorem grade_eq_add (x : α × β) : grade ℕ x = grade ℕ x.1 + grade ℕ x.2 := rfl
 
+/-- If all maximal elements of `α` have grade `m` and all maximal elements of `β` have grade `n`,
+then all maximal elements of the product have grade `m + n`. -/
+theorem grade_eq_add_of_isMax {m n : ℕ} (hm : ∀ a : α, IsMax a → grade ℕ a = m)
+    (hn : ∀ b : β, IsMax b → grade ℕ b = n) {x : α × β} (hx : IsMax x) : grade ℕ x = m + n := by
+  rw [grade_eq_add, hm _ hx.fst, hn _ hx.snd]
+
+/-- In a product of two graded orders, minimal elements have grade zero if they do in both
+factors. -/
+instance gradeMinOrder {α β : Type*} [PartialOrder α] [PartialOrder β] [GradeMinOrder ℕ α]
+    [GradeMinOrder ℕ β] : GradeMinOrder ℕ (α × β) where
+  isMin_grade x hx := by
+    have h₁ : grade ℕ x.1 = 0 := isMin_iff_eq_bot.1 (hx.fst.grade ℕ)
+    have h₂ : grade ℕ x.2 = 0 := isMin_iff_eq_bot.1 (hx.snd.grade ℕ)
+    exact isMin_iff_eq_bot.2 ((grade_eq_add x).trans (by simp [h₁, h₂]))
+
 end Prod
 
 namespace Pi
@@ -372,6 +430,11 @@ theorem grade_piFin_le [Fintype ι] (x : (i : ι) → Fin (t i + 1)) : grade ℕ
   simp only [Pi.grade_eq_sum, Fin.grade_eq_val]
   exact Finset.sum_le_sum fun i _ ↦ Nat.le_of_lt_succ (x i).isLt
 
+/-- In a product of finite chains, `y` covers `x` exactly when `y` is obtained from `x` by
+increasing a single coordinate by one. -/
+theorem covBy_piFin_iff {n : ι → ℕ} {x y : (i : ι) → Fin (n i)} :
+    x ⋖ y ↔ ∃ i, (x i : ℕ) + 1 = y i ∧ ∀ j ≠ i, x j = y j := by
+  simp only [Pi.covBy_iff, Fin.covBy_iff, Nat.covBy_iff_add_one_eq]
 
 end TauCeti
 

@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Localization.Monoidal.Braided
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 public import TauCeti.RingTheory.Almost.Elements
+import TauCeti.CategoryTheory.Localization.Monoidal.Preadditive
+import TauCeti.CategoryTheory.Monoidal.Braided.Reflection
 
 /-!
 # The symmetric monoidal structure on almost modules
@@ -122,10 +124,9 @@ private noncomputable def tensorLeftIso (X : Module S) :
   Functor.isoWhiskerLeft _ ((tensoringLeft _).mapIso ((toAlmost S).objObjPreimageIso X)).symm ≪≫
     Functor.Monoidal.commTensorLeft (toAlmost S) _
 
-/-- Tensoring on the left with an almost module is additive. -/
-instance tensorLeft_additive (X : Module S) : (tensorLeft X).Additive :=
-  (Localization.functor_additive_iff (toAlmost S) S.almostZero.isoModSerre _).mpr
-    (Functor.additive_of_iso (tensorLeftIso X).symm)
+/-- The tensor product of almost modules is additive in each variable. -/
+instance instMonoidalPreadditive : MonoidalPreadditive (Module S) :=
+  Localization.Monoidal.monoidalPreadditive (toAlmost S) S.almostZero.isoModSerre
 
 /-- Tensoring on the left with an almost module is `V`-linear. -/
 instance tensorLeft_linear (X : Module S) : (tensorLeft X).Linear V :=
@@ -141,10 +142,6 @@ instance preservesFiniteColimits_tensorLeft (X : Module S) :
   (ObjectProperty.SerreClassLocalization.preservesFiniteColimits_comp_iff (toAlmost S)
     S.almostZero _).mp (preservesFiniteColimits_of_natIso (tensorLeftIso X).symm)
 
-/-- Tensoring on the right with an almost module is additive. -/
-instance tensorRight_additive (X : Module S) : (tensorRight X).Additive :=
-  Functor.additive_of_iso (BraidedCategory.tensorLeftIsoTensorRight X)
-
 /-- Tensoring on the right with an almost module is `V`-linear. -/
 instance tensorRight_linear (X : Module S) : (tensorRight X).Linear V :=
   Functor.linear_of_iso _ (BraidedCategory.tensorLeftIsoTensorRight X)
@@ -153,13 +150,6 @@ instance tensorRight_linear (X : Module S) : (tensorRight X).Linear V :=
 instance preservesFiniteColimits_tensorRight (X : Module S) :
     PreservesFiniteColimits (tensorRight X) :=
   preservesFiniteColimits_of_natIso (BraidedCategory.tensorLeftIsoTensorRight X)
-
-/-- The tensor product of almost modules is additive in each variable. -/
-instance instMonoidalPreadditive : MonoidalPreadditive (Module S) where
-  whiskerLeft_zero {X _ _} := (tensorLeft X).map_zero _ _
-  zero_whiskerRight {X _ _} := (tensorRight X).map_zero _ _
-  whiskerLeft_add {X _ _} f g := (tensorLeft X).map_add (f := f) (g := g)
-  add_whiskerRight {X _ _} f g := (tensorRight X).map_add (f := f) (g := g)
 
 /-- The tensor product of almost modules is `V`-linear in each variable. -/
 instance instMonoidalLinear : MonoidalLinear V (Module S) where
@@ -244,20 +234,13 @@ theorem tensorIsoElements_inv (M N : Module S) :
   simp [tensorIsoElements]
 
 /-- The unit comparison `V → (𝟙_)_*` of almost elements is an almost isomorphism. -/
-theorem isAlmostIso_elements_ε : S.IsAlmostIso (ε (elements S)).hom := by
-  have := (isIso_toAlmost_map_iff S _).mpr (isAlmostIso_adjElements_unit_app S (𝟙_ _))
-  rw [← isIso_toAlmost_map_iff, ← Adjunction.unit_app_unit_comp_map_η (adjElements S),
-    Functor.map_comp]
-  infer_instance
+theorem isAlmostIso_elements_ε : S.IsAlmostIso (ε (elements S)).hom :=
+  (isIso_toAlmost_map_iff S _).1 (adjElements S).isIso_map_ε
 
 /-- The tensor comparison `M_* ⊗[V] N_* → (M ⊗ N)_*` of almost elements is an almost
 isomorphism. -/
-theorem isAlmostIso_elements_μ (M N : Module S) : S.IsAlmostIso (μ (elements S) M N).hom := by
-  rw [← isIso_toAlmost_map_iff]
-  have : IsIso ((toAlmost S).map (μ (elements S) M N) ≫ (adjElements S).counit.app (M ⊗ N)) := by
-    rw [← tensorIsoElements_inv]
-    infer_instance
-  exact IsIso.of_isIso_comp_right _ ((adjElements S).counit.app (M ⊗ N))
+theorem isAlmostIso_elements_μ (M N : Module S) : S.IsAlmostIso (μ (elements S) M N).hom :=
+  (isIso_toAlmost_map_iff S _).1 ((adjElements S).isIso_map_μ M N)
 
 /-- **`M ↦ M_!` is oplax monoidal**, as the left adjoint of the monoidal functor `M ↦ M^a`
 (Gabber–Ramero, (2.2.20)–(2.2.24)). Its tensor comparison `(M ⊗ N)_! → M_! ⊗[V] N_!` is an

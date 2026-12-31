@@ -20,6 +20,9 @@ coordinate is `0`. Then
   the slice (`OpenPartialHomeomorph.zeroSliceProdChart`), which is the inclusion on `{0} × C`
   (`OpenPartialHomeomorph.zeroSliceProdChart_mk_zero`).
 
+If an open partial homeomorphism `Ψ` matches a set `D` with `C`, then `Ψ` followed by `e` cuts out
+`D` in the same way (`OpenPartialHomeomorph.IsImage.mem_iff_fst_trans_eq_zero`).
+
 These are the charts in which a space is the product of a slice with its normal directions.
 -/
 
@@ -34,6 +37,16 @@ namespace OpenPartialHomeomorph
 variable {T V F : Type*} [TopologicalSpace T] [TopologicalSpace V] [Zero V] [TopologicalSpace F]
   (e : OpenPartialHomeomorph T (V × F)) {C : Set T} [Nonempty C]
   (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0)
+
+omit [Nonempty C] in
+/-- If `Ψ : S ⇀ T` matches `D ⊆ S` with the slice `C` which `e` cuts out by its first coordinate,
+then `Ψ` followed by `e` cuts out `D` by its first coordinate. -/
+theorem IsImage.mem_iff_fst_trans_eq_zero {S : Type*} [TopologicalSpace S]
+    {Ψ : OpenPartialHomeomorph S T} {D : Set S} (hΨ : Ψ.IsImage D C)
+    {e : OpenPartialHomeomorph T (V × F)} (hC : ∀ y ∈ e.source, y ∈ C ↔ (e y).1 = 0) :
+    ∀ y ∈ (Ψ.trans e).source, y ∈ D ↔ (Ψ.trans e y).1 = 0 := fun y hy ↦ by
+  rw [trans_source] at hy
+  rw [trans_apply, ← hC _ hy.2, hΨ.apply_mem_iff hy.1]
 
 /-- The chart `c ↦ (e c).2` of the slice `C` which a chart `e : T ⇀ V × F` cuts out by the
 vanishing of its first coordinate. -/

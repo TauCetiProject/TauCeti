@@ -491,8 +491,10 @@ of convergence. -/
 theorem _root_.Filter.Tendsto.le_radius_ofScalars {𝕜 : Type*}
     [NontriviallyNormedField 𝕜] {c : ℕ → 𝕜} {z l : 𝕜}
     (h : Tendsto (fun n ↦ c n * z ^ n) atTop (𝓝 l)) : ‖z‖ₑ ≤ (ofScalars 𝕜 c).radius := by
-  apply (ofScalars 𝕜 c).le_radius_of_tendsto (l := ‖l‖)
-  simpa only [ofScalars_norm, coe_nnNorm, norm_mul, norm_pow] using h.norm
+  have h' : Tendsto (fun n ↦ z ^ n • c n) atTop (𝓝 l) := by
+    simpa only [smul_eq_mul, mul_comm] using h
+  simpa only [TauCeti.mkPiRingSeries_eq_ofScalars] using
+    TauCeti.le_radius_mkPiRingSeries_of_tendsto h'
 
 /-- **Convergence at a point bounds the radius below.** If the scalar series converges at `z`,
 then `‖z‖₊` is at most the radius of convergence. -/
@@ -888,6 +890,17 @@ theorem hasDerivAt_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] [C
   refine tsum_congr fun n ↦ ?_
   rw [Nat.descFactorial_one]
   ring
+
+/-- At a nonzero point inside the disc of convergence, the derivative of a scalar power
+series is the sum with each coefficient weighted by its index, multiplied by the inverse point. -/
+theorem hasDerivAt_tsum_mul_pow_of_ne_zero {L : Type*} [NontriviallyNormedField L]
+    [CompleteSpace L] (a : ℕ → L) {x : L} (hx : x ≠ 0)
+    (hr : ‖x‖ₑ < (FormalMultilinearSeries.ofScalars L a).radius) :
+    HasDerivAt (fun z ↦ ∑' n, a n * z ^ n)
+      ((∑' n : ℕ, (n : L) * a n * x ^ n) * x⁻¹) x := by
+  have hp := hasFPowerSeriesOnBall_tsum_mul_pow a (zero_le.trans_lt hr) le_rfl
+  rw [(hp.hasSum_mul_deriv_ofScalars hr).tsum_eq, mul_comm x, mul_inv_cancel_right₀ hx]
+  exact (hp.analyticAt_of_mem (mem_eball_zero_iff.mpr hr)).differentiableAt.hasDerivAt
 
 /-- **The iterated derivatives of the sum of a scalar power series.** Over a complete nontrivially
 normed field, inside the disc of convergence of `∑ cₙ zⁿ`, the `j`-th termwise derivative series

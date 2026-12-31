@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Sequence.FiniteSlopeMultiset
-public import TauCeti.Data.Rat.NumDenDvd
 public import TauCeti.NumberTheory.NewtonPolygon.Basic
 public import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.Analysis.Convex.Sequence.Rationality
@@ -56,9 +55,11 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
   constant coefficient and a single finite slope `m` has slope multiset `d` copies of `m`.
 * `Polynomial.sum_newtonSlopes`: the sum of the finite slopes is the difference between the
   valuations of the leading and trailing coefficients.
-* `Polynomial.den_dvd_card_newtonSlopes`: for a valuation taking integer values on nonzero
-  elements, if every finite slope equals the rational `q`, then the denominator of `q` divides
+* `Polynomial.den_dvd_card_newtonSlopes`: for integer-valued finite coefficient heights,
+  if every finite slope equals the rational `q`, then the denominator of `q` divides
   the number of finite slopes.
+* `Polynomial.den_dvd_count_newtonSlopes`: under the same hypothesis, the denominator of a rational
+  `q` divides the multiplicity of `q` among the finite slopes.
 * `Polynomial.exists_rat_of_mem_newtonSlopes`: if every finite value of `v` is rational, every
   finite slope of `f.newtonPolygon v` is rational.
 * `Polynomial.exists_isFiniteFace_newtonPolygon`: a nonempty Newton polygon has a finite face
@@ -87,6 +88,10 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
   coefficients have finite valuation, every finite slope equals `m` exactly when the leading
   point lies on the line of slope `m` through the trailing point and no coefficient point lies
   below that line.
+* `Polynomial.le_of_mem_newtonSlopes`: if the line of slope `σ` through the trailing point lies
+  on or below every coefficient point, every finite slope is at least `σ`.
+* `Polynomial.nonneg_of_mem_newtonSlopes`: if no coefficient has smaller valuation than the
+  trailing coefficient, every finite slope is nonnegative.
 * `Polynomial.newtonSlopes_eq_replicate_of_eisenstein`: an Eisenstein polynomial of degree `d`
   has `d` finite slopes, all equal to `-1 / d`.
 * `Polynomial.newtonSlopes_X_pow_sub_C` and `Polynomial.newtonSlopes_X_sub_C`: for `c` of finite
@@ -353,24 +358,36 @@ theorem newtonSlopes_eq_replicate_of_forall_eq (hv : ∀ x, v x = ⊤ → x = 0)
     natTrailingDegree_eq_zero_of_constantCoeff_ne_zero (by simpa using hf), Nat.sub_zero]
 
 variable {f v} in
-/-- If the valuation takes integer values on nonzero elements and every finite slope of `f`
+/-- If all finite coefficient heights of `f` are integers, then for every rational `q` the
+denominator of `q` divides the multiplicity of `q` among the finite slopes of `f`.
+For `f = 0` the multiplicity is zero. -/
+theorem den_dvd_count_newtonSlopes
+    (hint : ∀ i, v (f.coeff i) ≠ ⊤ → ∃ z : ℤ, v (f.coeff i) = ((z : ℝ) : WithTop ℝ))
+    (q : ℚ) : q.den ∣ (f.newtonSlopes v).count (q : ℝ) := by
+  rcases eq_or_ne (f.newtonPolygon v) ⊤ with htop | htop
+  · rw [Multiset.count_eq_zero.mpr]
+    · exact dvd_zero _
+    simp [mem_newtonSlopes, htop]
+  obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon htop (q : ℝ)
+  rw [count_newtonSlopes_of_isFiniteFace hface]
+  rcases hface.left_le_right.eq_or_lt with rfl | hlu
+  · simp
+  obtain ⟨q', hq', hden⟩ :=
+    (isLowerConvexEnvelope_newtonPolygon f v).exists_rat_eq_and_den_dvd_of_isFiniteFace
+      hint hface hlu
+  obtain rfl : q' = q := by exact_mod_cast hq'
+  exact hden
+
+variable {f v} in
+/-- If all finite coefficient heights of `f` are integers and every finite slope of `f`
 equals the rational number `q`, then the denominator of `q` divides the number of finite slopes
 of `f`, that is, the horizontal length of its Newton polygon. -/
-theorem den_dvd_card_newtonSlopes (hint : ∀ x, x ≠ 0 → ∃ n : ℤ, v x = ((n : ℝ) : WithTop ℝ))
+theorem den_dvd_card_newtonSlopes
+    (hint : ∀ i, v (f.coeff i) ≠ ⊤ → ∃ z : ℤ, v (f.coeff i) = ((z : ℝ) : WithTop ℝ))
     {q : ℚ} (hf : ∀ m ∈ f.newtonSlopes v, m = q) :
     q.den ∣ (f.newtonSlopes v).card := by
-  have hv := AddValuation.eq_zero_of_eq_top_of_forall_ne_zero hint
-  rcases eq_or_ne f 0 with rfl | hf₀
-  · simp [card_newtonSlopes (0 : R[X]) v hv]
-  obtain ⟨a, ha⟩ := hint _ (leadingCoeff_ne_zero.mpr hf₀)
-  obtain ⟨b, hb⟩ := hint _ (Polynomial.trailingCoeff_ne_zero.mpr hf₀)
-  have hsum := sum_newtonSlopes f v hv
-  rw [Multiset.eq_replicate_card.mpr hf, Multiset.sum_replicate, nsmul_eq_mul,
-    ha, hb, WithTop.untop₀_coe, WithTop.untop₀_coe] at hsum
-  have hq : ((a - b : ℤ) : ℚ) = q * ((f.newtonSlopes v).card : ℤ) := by
-    rw [mul_comm]
-    exact_mod_cast hsum.symm
-  exact Int.natCast_dvd_natCast.mp (Rat.den_dvd_of_intCast_eq_mul_intCast q hq)
+  rw [← Multiset.count_eq_card.mpr fun m hm ↦ (hf m hm).symm]
+  exact den_dvd_count_newtonSlopes hint q
 
 variable {f v} in
 /-- If every finite value of `v` is rational, then every height of `f.newtonPolygon v` is
@@ -576,6 +593,42 @@ theorem forall_mem_newtonSlopes_eq_iff (htr : v f.trailingCoeff ≠ ⊤)
         exact le_top
   · rintro ⟨hlead, hle⟩
     exact forall_mem_newtonSlopes_eq_of_forall_le htr hld hlead hle
+
+/-- **Lower bound for the slopes.** If the line of slope `σ` through the trailing point of `f` lies
+on or below every coefficient point, every finite Newton slope of `f` is at least `σ`. -/
+theorem le_of_mem_newtonSlopes {σ : ℝ}
+    (h : ∀ n : ℕ, v f.trailingCoeff + ((σ * ((n : ℝ) - f.natTrailingDegree) : ℝ) : WithTop ℝ) ≤
+      v (f.coeff n)) {m : ℝ} (hm : m ∈ f.newtonSlopes v) : σ ≤ m := by
+  obtain ⟨k, hk, rfl⟩ := (mem_newtonSlopes f v).mp hm
+  have hk' := mem_finiteEdges.mp hk
+  have hak : f.natTrailingDegree ≤ k := le_of_not_gt fun hka =>
+    hk'.1 (f.newtonPolygon_eq_top_of_lt_natTrailingDegree v hka)
+  have htr : v f.trailingCoeff ≠ ⊤ := fun htr =>
+    hk'.1 (top_le_iff.mp (le_newtonPolygon isConvexSeq_top (fun n => by simpa [htr] using h n) k))
+  have ha : f.newtonPolygon v f.natTrailingDegree ≠ ⊤ := by
+    rwa [newtonPolygon_natTrailingDegree]
+  have ha1 : f.newtonPolygon v (f.natTrailingDegree + 1) ≠ ⊤ :=
+    (f.isConvexSeq_newtonPolygon v).ne_top_of_le_of_le ha hk'.2 (Nat.le_succ _)
+      (Nat.succ_le_succ hak)
+  -- the line of slope `σ` through the trailing point supports the Newton polygon
+  have hline : IsSupportingLine (f.newtonPolygon v) σ
+      ((f.newtonPolygon v f.natTrailingDegree).untop₀ - σ * f.natTrailingDegree) := by
+    rw [(f.isLowerConvexEnvelope_newtonPolygon v).isSupportingLine_iff,
+      isSupportingLine_iff_forall, newtonPolygon_natTrailingDegree]
+    intro n
+    refine le_of_eq_of_le ?_ (h n)
+    obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp htr
+    rw [← hc, WithTop.untop₀_coe, ← WithTop.coe_add]
+    congr 1
+    ring
+  exact ((((f.isConvexSeq_newtonPolygon v).isSupportingLine_iff_unitSlope ha σ).mp hline).2
+    ha1).trans ((f.isConvexSeq_newtonPolygon v).monotoneOn (mem_finiteEdges.mpr ⟨ha, ha1⟩) hk hak)
+
+/-- If no coefficient of `f` has smaller valuation than the trailing coefficient, every finite
+Newton slope of `f` is nonnegative. -/
+theorem nonneg_of_mem_newtonSlopes (h : ∀ n, v f.trailingCoeff ≤ v (f.coeff n)) {m : ℝ}
+    (hm : m ∈ f.newtonSlopes v) : 0 ≤ m :=
+  le_of_mem_newtonSlopes (fun n => by simpa using h n) hm
 
 /-- The line from `(0, 1)` to `(d, 0)` lies on or below every coefficient point of an Eisenstein
 polynomial. -/

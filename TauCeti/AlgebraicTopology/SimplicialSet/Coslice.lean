@@ -204,6 +204,13 @@ lemma homEquiv_comp_coe (f : Y ⟶ X) (F : X ⟶ coslice p) :
     ← opIso_inv_comp_opFunctor_map_homEquiv_coe, join.opIso_inv_comp_opFunctor_map_map_assoc,
     CategoryTheory.Functor.map_id]
 
+/-- The map `K ⋆ X ⟶ C` corresponding to `f : X ⟶ C_{p/}` factors through the tautological map
+`K ⋆ C_{p/} ⟶ C`, which corresponds to the identity of the coslice. -/
+@[reassoc (attr := simp)]
+lemma join_map_comp_homEquiv_id (f : X ⟶ coslice p) :
+    join.map (𝟙 K) f ≫ (homEquiv (𝟙 (coslice p))).val = (homEquiv f).val := by
+  rw [← homEquiv_comp_coe, Category.comp_id]
+
 variable (p) in
 /-- The coslice `C_{p/}` represents the presheaf of maps `K ⋆ X ⟶ C` extending `p`. -/
 noncomputable def representableBy : (functor p).RepresentableBy (coslice p) where
@@ -255,6 +262,17 @@ lemma objEquiv_map_coe {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) (σ : (coslic
   rw [Quiver.Hom.op_unop] at h
   rw [objEquiv_apply, objEquiv_apply, ← h, homEquiv_comp_coe]
 
+/-- The faces of the coslice act on a simplex `σ : K ⋆ Δ[n + 1] ⟶ C` by precomposition with the
+faces of `Δ[n + 1]`. -/
+-- `dsimp%` reduces `(op ⦋n⦌).unop` in the implicit types, as `simp` does before it uses the lemma.
+@[simp]
+lemma objEquiv_δ_coe {n : ℕ} (j : Fin (n + 2)) (σ : (coslice p) _⦋n + 1⦌) :
+    dsimp% only (objEquiv ((coslice p).δ j σ)).val =
+      join.map (𝟙 K) (stdSimplex.δ j) ≫ (objEquiv σ).val := by
+  rw [SimplicialObject.δ_def]
+  -- `stdSimplex.δ j` is `stdSimplex.map (SimplexCategory.δ j)` by definition.
+  exact objEquiv_map_coe _ σ
+
 variable (p) in
 /-- The projection `C_{p/} ⟶ C`, restricting a simplex `K ⋆ Δ[n] ⟶ C` of the coslice to `Δ[n]`
 (`SSet.coslice.π_app`). -/
@@ -265,7 +283,7 @@ noncomputable def π : coslice p ⟶ C :=
 along the inclusion `X ⟶ K ⋆ X`. -/
 @[reassoc (attr := simp)]
 lemma comp_π (F : X ⟶ coslice p) : F ≫ π p = join.inr K X ≫ (homEquiv F).val := by
-  rw [π, ← join.inr_map_assoc (𝟙 K) F, ← homEquiv_comp_coe, Category.comp_id]
+  rw [π, ← join.inr_map_assoc (𝟙 K) F, join_map_comp_homEquiv_id]
 
 variable (p) in
 /-- **The projection of the coslice is opposite to the projection of the slice**: through the
@@ -310,6 +328,13 @@ lemma π_app {n : SimplexCategoryᵒᵖ} (σ : (coslice p).obj n) :
     (π p).app n σ = yonedaEquiv (join.inr K _ ≫ (objEquiv σ).val) := by
   rw [objEquiv_apply, ← comp_π, yonedaEquiv_comp, Equiv.apply_symm_apply]
 
+/-- The map `K ⋆ Δ[n] ⟶ C` given by a simplex `σ` of the coslice sends the simplex `Δ[n]` of the
+join to the projection of `σ`. For `n = 0`, a cocone sends the cone point to its vertex. -/
+lemma objEquiv_coe_app_inr {n : SimplexCategoryᵒᵖ} (σ : (coslice p).obj n) :
+    (objEquiv σ).val.app n (yonedaEquiv (join.inr K (stdSimplex.obj n.unop))) =
+      (π p).app n σ := by
+  rw [π_app, yonedaEquiv_comp]
+
 variable {L D : SSet.{u}} {q : L ⟶ D}
 
 /-- The map of coslices `C_{p/} ⟶ D_{q/}` induced by maps `i : L ⟶ K` and `g : C ⟶ D` with
@@ -324,10 +349,8 @@ noncomputable def map (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) : cosl
 @[simp high]
 lemma homEquiv_comp_map_coe (F : X ⟶ coslice p) (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) :
     (homEquiv (F ≫ map i g h)).val = join.map i (𝟙 X) ≫ (homEquiv F).val ≫ g := by
-  have hF := homEquiv_comp_coe F (𝟙 (coslice p))
-  rw [Category.comp_id] at hF
-  rw [map, homEquiv_comp_coe, Equiv.apply_symm_apply, hF, Category.assoc,
-    ← join.map_comp_assoc, ← join.map_comp_assoc]
+  rw [map, homEquiv_comp_coe, Equiv.apply_symm_apply, ← join_map_comp_homEquiv_id F,
+    Category.assoc, ← join.map_comp_assoc, ← join.map_comp_assoc]
   simp
 
 /-- Postcomposing a family of cocones with `g` postcomposes the corresponding map with `g`. -/

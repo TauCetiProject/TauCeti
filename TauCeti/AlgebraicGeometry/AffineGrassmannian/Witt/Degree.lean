@@ -11,12 +11,16 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
+import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 import TauCeti.RingTheory.Idempotents.Combination
+import TauCeti.RingTheory.Length.Subquotient
+import Mathlib.Data.ENat.BigOperators
 
 /-!
 # The degree of a Witt vector lattice
@@ -53,6 +57,8 @@ perfect, and it fails over other reduced rings: over `A = 𝔽_p(t)` the lattice
   on `Spec A`.
 * `TauCeti.AffineGrassmannian.wittDegreeHom`: the degree as a natural transformation.
 * `TauCeti.AffineGrassmannian.wittDegreeSubfunctor p n d`: the lattices of constant degree `d`.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittDegreeSubfunctor p n k d`: the same subfunctor on
+  perfect `k`-algebras.
 * `TauCeti.AffineGrassmannian.wittOrd`: the order homomorphism on the units of `W(A)[1/p]`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctorOneIso`: on perfect rings, the functor of
   lattices of rank one is isomorphic to `A ↦ LocallyConstant (Spec A) ℤ`.
@@ -65,8 +71,13 @@ perfect, and it fails over other reduced rings: over `A = 𝔽_p(t)` the lattice
   `ord (det g) + degree Λ`.
 * `TauCeti.AffineGrassmannian.eq_of_le_of_wittDegree_eq`: nested lattices of the same degree are
   equal.
+* `TauCeti.AffineGrassmannian.exists_ideal_length_quotient_iInf_le_iff`: the colength in a lattice
+  of its intersection with a family of others is semicontinuous, so its fibres are locally closed
+  (`TauCeti.AffineGrassmannian.exists_isLocallyClosed_length_quotient_iInf_eq_iff`).
 * `TauCeti.AffineGrassmannian.map_mem_wittDegreeSubfunctor_iff`: the lattices of degree `d` form an
   open and closed subfunctor.
+* `TauCeti.AffineGrassmannian.mem_perfectAlgebraWittDegreeSubfunctor_field_iff`: over a perfect
+  field `K`, the lattices of constant degree `d` are the lattices over `W(K)` of degree `d`.
 * `TauCeti.AffineGrassmannian.schubertWittLatticeSubfunctor_le_wittDegreeSubfunctor`: the lattices
   in `Gr_{≤μ}` have degree `∑ i, μ i`.
 * `TauCeti.AffineGrassmannian.wittOrd_surjective`, `TauCeti.AffineGrassmannian.ker_wittOrd`: the
@@ -160,6 +171,46 @@ private theorem degree_le_iff (hm : Λ.IsBoundedBy (p ^ m : 𝕎 A)) (ψ : A →
   rw [wittTypeLeIdeal_relQuotient_le_ker_iff h]
   rw [degree_awayNatCastBaseChange_diagonal_const] at h0 ⊢
   lia
+
+omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
+/-- Let `F` and `Λ i` be lattices contained in `L`. At a point, `F ⧸ (F ∩ ⋂ i, Λ i)` has length at
+most `k` exactly when the cokernel of `F → ∏ i, L ⧸ Λ i` has length at least
+`∑ i, length (L ⧸ Λ i) - k`. -/
+private theorem length_quotient_iInf_le_iff_wittTypeLeIdeal {ι : Type*} [Finite ι] {κ : Type*}
+    [Fintype κ]
+    {F L : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (ι → Localization.Away (p : 𝕎 A))}
+    {Λ : κ → ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A))
+      (ι → Localization.Away (p : 𝕎 A))} (hF : F ≤ L) (hΛ : ∀ i, Λ i ≤ L) (φ : A →+* K) (k : ℕ) :
+    Module.length (𝕎 K) ((F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule ⧸
+        (⨅ i, ((Λ i).awayNatCastBaseChange (WittVector.map φ)).toSubmodule).comap
+          (F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule.subtype) ≤ k ↔
+      wittTypeLeIdeal p A ((∀ i, RelQuotient L (Λ i)) ⧸ LinearMap.range (toPiRelQuotient Λ hF))
+        (fun _ : Unit ↦ (∑ i, (((Λ i).awayNatCastBaseChange (WittVector.map φ)).degree -
+          (L.awayNatCastBaseChange (WittVector.map φ)).degree) - k).toNat) ≤ RingHom.ker φ := by
+  let := (WittVector.map (p := p) φ).toAlgebra
+  rw [wittTypeLeIdeal_unit_le_ker_iff φ (RingHom.algebraMap_toAlgebra _),
+    (quotientRangeToPiRelQuotientAwayNatCastBaseChangeEquiv
+      (WittVector.map (p := p) φ) hF hΛ).length_eq]
+  have hadd := length_quotient_iInf_add_length_quotient_range_toPiRelQuotient
+    (fun i ↦ (Λ i).awayNatCastBaseChange (WittVector.map φ))
+    (awayNatCastBaseChange_mono (WittVector.map φ) hF)
+  have hfin (i : κ) := Module.length_ne_top_iff.mpr
+    (isFiniteLength_relQuotient (Submonoid.powers (p : 𝕎 K))
+      (L.awayNatCastBaseChange (WittVector.map φ)) ((Λ i).awayNatCastBaseChange (WittVector.map φ)))
+  have hD : ∑ i, (((Λ i).awayNatCastBaseChange (WittVector.map φ)).degree -
+      (L.awayNatCastBaseChange (WittVector.map φ)).degree) = ((∑ i, Module.length (𝕎 K) (RelQuotient
+        (L.awayNatCastBaseChange (WittVector.map φ))
+          ((Λ i).awayNatCastBaseChange (WittVector.map φ)))).toNat : ℤ) := by
+    rw [ENat.toNat_sum fun i _ ↦ hfin i, Nat.cast_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ (length_relQuotient_eq_degree_sub
+      (Submonoid.powers (p : 𝕎 K)) (awayNatCastBaseChange_mono _ (hΛ i))).symm
+  have hq := WithTop.add_ne_top.mp
+    (hadd.trans_ne (ENat.sum_ne_top.mpr fun i (_ : i ∈ Finset.univ) ↦ hfin i))
+  obtain ⟨a, ha⟩ := ENat.ne_top_iff_exists.mp hq.1
+  obtain ⟨c, hc⟩ := ENat.ne_top_iff_exists.mp hq.2
+  rw [hD, ← hadd, ← ha]
+  rw [← hc, ← Nat.cast_add, ENat.toNat_natCast, Nat.cast_le, Nat.cast_le]
+  omega
 
 omit [FaithfulSMul (WittVector p A) (Localization.Away (p : WittVector p A))] in
 /-- **The degree at a point.** The degree of the base change of a Witt vector lattice over `A` along
@@ -318,6 +369,93 @@ theorem wittDegree_GL_smul (g : GL (Fin n) (Localization.Away (p : 𝕎 A.obj)))
       awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard,
       degree_GL_smul (Submonoid.powers (p : 𝕎 K))]
 
+/-- The case of finitely many lattices `Λ i` of
+`TauCeti.AffineGrassmannian.exists_ideal_length_quotient_iInf_le_iff`. -/
+private theorem exists_ideal_length_quotient_iInf_le_iff_of_finite {κ : Type*} [Finite κ]
+    (F : (wittLatticeFunctor p n).obj A) (Λ : κ → (wittLatticeFunctor p n).obj A) (k : ℕ) :
+    ∃ I : Ideal A.obj, ∀ ⦃K : Type v⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
+      I ≤ RingHom.ker φ ↔
+        Module.length (𝕎 K) ((F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule ⧸
+          (⨅ i, ((Λ i).awayNatCastBaseChange (WittVector.map φ)).toSubmodule).comap
+            (F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule.subtype) ≤ k := by
+  classical
+  let := Fintype.ofFinite κ
+  -- A lattice `L` containing `F` and all `Λ i`.
+  obtain ⟨N, hN⟩ := exists_forall_le_diagonal_const_neg (IsLocalization.Away.algebraMap_isUnit
+    (S := Localization.Away (p : 𝕎 A.obj)) (p : 𝕎 A.obj)) (fun i : Option κ ↦ i.elim F Λ)
+  set L : (wittLatticeFunctor p n).obj A := diagonal (fun _ ↦ -(N : ℤ))
+    (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 A.obj))
+  have hF : F ≤ L := hN none
+  have hΛ (i : κ) : Λ i ≤ L := hN (some i)
+  -- The total length of the quotients `L ⧸ Λ i` is locally constant, and on each of the finitely
+  -- many open and closed sets where it is constant the condition is cut out by an ideal.
+  let D : LocallyConstant (PrimeSpectrum A.obj) ℤ := ∑ i, (wittDegree (Λ i) - wittDegree L)
+  refine ⟨∏ d ∈ D.range_finite.toFinset,
+    (Ideal.span {1 - PrimeSpectrum.fiberIdempotent D.isLocallyConstant d} ⊔
+      wittTypeLeIdeal p A.obj ((∀ i, RelQuotient L (Λ i)) ⧸ LinearMap.range (toPiRelQuotient Λ hF))
+        (fun _ : Unit ↦ (d - k).toNat)), fun K _ _ _ φ ↦ ?_⟩
+  have hD : D (PrimeSpectrum.comap φ ⊥) = ∑ i, (((Λ i).awayNatCastBaseChange
+      (WittVector.map φ)).degree - (L.awayNatCastBaseChange (WittVector.map φ)).degree) := by
+    simp only [D, sum_apply, sub_apply, wittDegree_comap_bot]
+  rw [length_quotient_iInf_le_iff_wittTypeLeIdeal hF hΛ φ k, ← hD, (RingHom.ker_isPrime φ).prod_le]
+  simp only [Set.Finite.mem_toFinset, Set.mem_range, exists_exists_eq_and, sup_le_iff,
+    Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, map_sub, map_one,
+    PrimeSpectrum.map_fiberIdempotent_eq_ite, sub_eq_zero]
+  refine ⟨fun ⟨x, hx, h⟩ ↦ ?_, fun h ↦ ⟨PrimeSpectrum.comap φ ⊥, by simp, h⟩⟩
+  split_ifs at hx with hx'
+  · rwa [← hx'] at h
+  · exact absurd hx one_ne_zero
+
+/-- **The colength of an intersection is semicontinuous.** For Witt vector lattices `F` and `Λ i`
+over `A`, the condition that `F ⧸ (F ∩ ⋂ i, Λ i)` has length at most `k` at a point is closed: it is
+cut out by an ideal of `A`. The intersection is formed after base change to the point, with which it
+need not commute. -/
+theorem exists_ideal_length_quotient_iInf_le_iff {κ : Type*}
+    (F : (wittLatticeFunctor p n).obj A) (Λ : κ → (wittLatticeFunctor p n).obj A) (k : ℕ) :
+    ∃ I : Ideal A.obj, ∀ ⦃K : Type v⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
+      I ≤ RingHom.ker φ ↔
+        Module.length (𝕎 K) ((F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule ⧸
+          (⨅ i, ((Λ i).awayNatCastBaseChange (WittVector.map φ)).toSubmodule).comap
+            (F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule.subtype) ≤ k := by
+  -- The condition is the conjunction of those for the finite subfamilies.
+  choose I hI using fun s : Finset κ ↦
+    exists_ideal_length_quotient_iInf_le_iff_of_finite F (fun i : s ↦ Λ i) k
+  refine ⟨⨆ s, I s, fun K _ _ _ φ ↦ ?_⟩
+  rw [iSup_le_iff, (Submodule.quotEquivOfEq _ _ (Submodule.comap_iInf _ _)).length_eq,
+    Submodule.length_quotient_iInf_le_iff_forall_finset]
+  refine forall_congr' fun s ↦ ?_
+  rw [hI, (Submodule.quotEquivOfEq _ _ (Submodule.comap_iInf _ _)).length_eq,
+    (Submodule.quotEquivOfEq _ _ iInf_subtype').length_eq]
+
+/-- For Witt vector lattices `F` and `Λ i` over `A`, the points of `Spec A` at which
+`F ⧸ (F ∩ ⋂ i, Λ i)` has length `k` form a locally closed set. -/
+theorem exists_isLocallyClosed_length_quotient_iInf_eq_iff {κ : Type*}
+    (F : (wittLatticeFunctor p n).obj A) (Λ : κ → (wittLatticeFunctor p n).obj A) (k : ℕ) :
+    ∃ Z : Set (PrimeSpectrum A.obj), IsLocallyClosed Z ∧
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
+      PrimeSpectrum.comap φ ⊥ ∈ Z ↔
+        Module.length (𝕎 K) ((F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule ⧸
+          (⨅ i, ((Λ i).awayNatCastBaseChange (WittVector.map φ)).toSubmodule).comap
+            (F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule.subtype) = k := by
+  choose I hI using exists_ideal_length_quotient_iInf_le_iff.{u, u} F Λ
+  -- The set where the length is less than `k` is closed.
+  obtain ⟨D, hD, hDk⟩ : ∃ D : Set (PrimeSpectrum A.obj), IsClosed D ∧
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
+        PrimeSpectrum.comap φ ⊥ ∈ D ↔
+          Module.length (𝕎 K) ((F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule ⧸
+            (⨅ i, ((Λ i).awayNatCastBaseChange (WittVector.map φ)).toSubmodule).comap
+              (F.awayNatCastBaseChange (WittVector.map φ)).toSubmodule.subtype) < k := by
+    cases k with
+    | zero => exact ⟨∅, isClosed_empty, by simp⟩
+    | succ k =>
+      refine ⟨_, PrimeSpectrum.isClosed_zeroLocus (I k), fun K _ _ _ φ ↦ ?_⟩
+      rw [PrimeSpectrum.comap_bot_mem_zeroLocus_iff, hI, Nat.cast_succ, ENat.lt_natCast_add_one_iff]
+  refine ⟨PrimeSpectrum.zeroLocus (I k) ∩ Dᶜ,
+    (PrimeSpectrum.isClosed_zeroLocus _).isLocallyClosed.inter hD.isOpen_compl.isLocallyClosed,
+    fun K _ _ _ φ ↦ ?_⟩
+  rw [Set.mem_inter_iff, Set.mem_compl_iff, PrimeSpectrum.comap_bot_mem_zeroLocus_iff, hI, hDk,
+    not_lt, le_antisymm_iff]
+
 variable (p n) in
 /-- **The degree map.** The degree of Witt vector lattices, as a natural transformation from the
 functor of lattices to the functor of locally constant integer valued functions on the spectrum. -/
@@ -392,6 +530,57 @@ theorem schubertWittLatticeSubfunctor_le_wittDegreeSubfunctor (μ : Fin n → �
     schubertWittLatticeSubfunctor.{u} p n μ ≤ wittDegreeSubfunctor p n (∑ i, (μ i : ℤ)) :=
   fun _ _ hΛ ↦ mem_wittDegreeSubfunctor_iff_forall_perfectField.mpr fun _ _ _ _ φ ↦
     ((mem_schubertWittLatticeSubfunctor.mp hΛ).2 φ).degree_eq
+
+variable (p n) in
+/-- **The degree `d` part of the lattice functor on perfect `k`-algebras**: the lattices whose
+degree is constant with value `d`. This is `TauCeti.AffineGrassmannian.wittDegreeSubfunctor` with
+the `k`-algebra structure forgotten. -/
+noncomputable def perfectAlgebraWittDegreeSubfunctor (k : Type v) [CommRing k] (d : ℤ) :
+    Subfunctor (perfectAlgebraWittLatticeFunctor.{v, u} p n k) :=
+  ((wittDegreeSubfunctor p n d).whiskerLeft
+    (ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra)).whiskerLeft _
+
+section PerfectAlgebra
+
+variable {k : Type v} [CommRing k]
+  {S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory}
+
+/-- The degree `d` part over a perfect `k`-algebra `S` is that over the reduced ring `S`. -/
+theorem perfectAlgebraWittDegreeSubfunctor_obj :
+    (perfectAlgebraWittDegreeSubfunctor p n k d).obj S =
+      (wittDegreeSubfunctor p n d).obj ⟨CommRingCat.of S.obj,
+        isReducedFpAlgebra_iff.mpr ⟨inferInstance, S.property.natCast_eq_zero⟩⟩ :=
+  (Subfunctor.whiskerLeft_obj _ _ S).trans (Subfunctor.whiskerLeft_obj _ _ _)
+
+/-- A lattice over a perfect `k`-algebra lies in the degree `d` part exactly when its base change to
+every perfect field has degree `d`. This is a `simp↓` lemma so that it fires before `simp` unfolds
+the functor in the type of the membership. -/
+@[simp↓]
+theorem mem_perfectAlgebraWittDegreeSubfunctor
+    {Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+      (Fin n → Localization.Away (p : 𝕎 S.obj))} :
+    Λ ∈ (perfectAlgebraWittDegreeSubfunctor p n k d).obj S ↔
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S.obj →+* K),
+        (Λ.awayNatCastBaseChange (WittVector.map φ)).degree = d :=
+  (iff_of_eq (congrArg (Λ ∈ ·) perfectAlgebraWittDegreeSubfunctor_obj)).trans
+    mem_wittDegreeSubfunctor_iff_forall_perfectField
+
+/-- Over a perfect field `K` the degree `d` part consists of the lattices over `W(K)` of
+degree `d`. -/
+theorem mem_perfectAlgebraWittDegreeSubfunctor_field_iff {K : Type u} [Field K]
+    [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (CommAlgCat.of k K)}
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin n → Localization.Away (p : 𝕎 K))} :
+    Λ ∈ (perfectAlgebraWittDegreeSubfunctor p n k d).obj ⟨CommAlgCat.of k K, hK⟩ ↔
+      Λ.degree = d := by
+  have : CharP K p := hK.charP_of_nontrivial
+  have : PerfectRing K p := hK.perfectRing
+  refine (iff_of_eq (congrArg (Λ ∈ ·) perfectAlgebraWittDegreeSubfunctor_obj)).trans <|
+    mem_wittDegreeSubfunctor.trans ?_
+  rw [wittDegree_eq_const_degree]
+  exact ⟨fun h ↦ LocallyConstant.congr_fun h ⊥, congrArg _⟩
+
+end PerfectAlgebra
 
 end ConstantDegree
 
@@ -505,7 +694,7 @@ variable [PerfectRing A.obj p]
 theorem wittDegree_injective_fin_one :
     Function.Injective (wittDegree : (wittLatticeFunctor p 1).obj A → _) := by
   have key {Λ Λ' : (wittLatticeFunctor p 1).obj A} (h : wittDegree Λ = wittDegree Λ') : Λ ≤ Λ' :=
-    le_iff_forall_perfectField.mpr fun K _ _ _ φ ↦ by
+    (le_iff_forall_perfectField (isReducedFpAlgebra_iff.mp A.property).2).mpr fun K _ _ _ φ ↦ by
       refine ((degree_bijective_fin_one (𝕎 K) (Localization.Away (p : 𝕎 K))).injective ?_).le
       rw [← wittDegree_comap_bot, ← wittDegree_comap_bot, h]
   exact fun Λ Λ' h ↦ le_antisymm (key h) (key h.symm)

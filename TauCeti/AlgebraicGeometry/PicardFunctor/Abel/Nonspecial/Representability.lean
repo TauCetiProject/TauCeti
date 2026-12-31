@@ -6,33 +6,40 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
-public import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
-public import TauCeti.AlgebraicGeometry.Hilbert.Curve.RelativeDivisor
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.AlgebraicGeometry.Cohomology.Genus.Family
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Locus
-import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.Curves.Nonspecial.DistinctPoints
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Smooth
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Degree
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Divisor
 
 /-!
-# The nonspecial locus of the Hilbert scheme represents the nonspecial Picard classes
+# The scheme of rank-one nonspecial divisors represents the rank-one nonspecial Picard classes
 
-Let `X` be a smooth proper geometrically connected curve of genus `g` over a field `k`. The Hilbert
-scheme of finite closed subschemes of `X` of degree `g` represents the functor of relative effective
-Cartier divisors of degree `g`. Its nonspecial locus (`nonspecialDivisorScheme`) is the open
-subscheme of the divisors `D` for which `𝒪(D)` has a one-dimensional space of global sections and
-vanishing first cohomology.
+Let `f : X ⟶ S` be a smooth proper family of geometrically connected curves over a locally
+Noetherian scheme, and let `D` be a scheme over `S` representing the functor of relative effective
+Cartier divisors of degree `d`, such as the Hilbert scheme of finite closed subschemes of degree `d`
+of a curve over a field (`relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert`). Its
+rank-one nonspecial locus (`rankOneNonspecialDivisorScheme`) is the open subscheme of the divisors
+`E` for which `𝒪(E)` has a one-dimensional space of global sections and vanishing first cohomology.
+By Riemann–Roch it is empty over the points of `S` where the genus of the fibre is not `d`.
 
-By the Abel map, this open subscheme represents the functor of the classes in `Pic(X_T) / Pic(T)`
-which are rank-one nonspecial at every point of `T` (`relativePicardRankOneNonspecialSubfunctor`,
-`nonspecialDivisorSchemeRepresentableBy`). This holds over every field `k`, for every scheme `T`
-over `k`, without a rational point on `X`. The open subscheme is the locus of the Hilbert scheme
-where the class of the universal divisor is nonspecial (`range_nonspecialDivisorSchemeι`), and the
-universal class pulls back to the Abel class of the classified divisor
-(`map_nonspecialDivisorClass_eq_abelMap`).
+By the Abel map, if the curves have genus `d` this open subscheme represents the functor of the
+classes in `Pic(X_T) / Pic(T)` which are rank-one nonspecial at every point of `T`
+(`relativePicardRankOneNonspecialSubfunctor`, `rankOneNonspecialDivisorSchemeRepresentableBy`). This
+holds for every scheme `T` over `S`, without a section of `f`. The open subscheme is the locus of
+`D` where the class of the universal divisor is rank-one nonspecial
+(`range_rankOneNonspecialDivisorSchemeι`), and the universal class pulls back to the Abel class of
+the classified divisor (`map_rankOneNonspecialDivisorClass_eq_abelMap`). In genus `d` the open
+subscheme surjects onto `S` (`surjective_rankOneNonspecialDivisorScheme_hom`).
 
-The Jacobian Challenge represents its cohomology chart of the Picard functor by an open subscheme
-of the Hilbert scheme in the same way.
+The Jacobian Challenge represents its cohomology chart of the Picard functor of a curve over a field
+by an open subscheme of the Hilbert scheme in the same way.
 
 ## References
 
@@ -56,173 +63,198 @@ universe u
 
 noncomputable section
 
-section Curve
+section Family
 
-variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
-  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-  [GeometricallyConnected (X ↘ Spec (.of k))]
+variable {X S : Scheme.{u}} {f : X ⟶ S} [IsLocallyNoetherian S] [IsProper f]
+  [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] {d : ℕ} {D : Over S}
+  (rD : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D)
 
-local notation "f" => (X ↘ Spec (CommRingCat.of k))
+/-- The Abel class of the universal divisor of degree `d`. -/
+private def universalAbelClass : (relativePicardPresheaf f).obj (op D) :=
+  (abelMap f).app (op D) (ULift.up (rD.homEquiv (𝟙 D)).val)
 
-/-- The Hilbert functors of the curve are representable. -/
-local instance isRepresentable_hilbertFunctor_curve (d : ℕ) :
-    (hilbertFunctor f d).IsRepresentable :=
-  Hilbert.isRepresentable_hilbertFunctor_of_smoothOfRelativeDimension_one_of_isProper f _
+omit [IsLocallyNoetherian S] [GeometricallyConnected f] in
+private theorem map_universalAbelClass {T : Over S} (a : T ⟶ D) :
+    (relativePicardPresheaf f).map a.op (universalAbelClass rD) =
+      (abelMap f).app (op T) (ULift.up (rD.homEquiv a).val) :=
+  relativePicardPresheaf_map_abelMap_homEquiv_id f rD a
 
-private abbrev divisorScheme : Over (Spec (.of k)) := (hilbertFunctor f (X.genus k)).reprX
+/-- The open subset of the divisor scheme where the universal divisor is rank-one
+nonspecial. -/
+private def rankOneNonspecialDivisorOpens : D.left.Opens :=
+  ⟨relativePicardRankOneNonspecialLocus f (universalAbelClass rD), by
+    have := SmoothOfRelativeDimension.smooth 1 f
+    exact isOpen_relativePicardRankOneNonspecialLocus _⟩
 
-private abbrev divisorRep :
-    (relativeEffectiveCartierDegreeSubfunctor f (X.genus k)).toFunctor.RepresentableBy
-      (divisorScheme k X) :=
-  relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert f _
+/-- The scheme of rank-one nonspecial effective divisors of degree `d` on a smooth proper family of
+geometrically connected curves: the open subscheme of a scheme `D` representing the effective
+divisors of degree `d`, on which the universal divisor `E` has `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0`. -/
+def rankOneNonspecialDivisorScheme : Over S :=
+  Over.mk ((rankOneNonspecialDivisorOpens rD).ι ≫ D.hom)
 
-/-- The Abel class of the universal divisor of degree the genus. -/
-private def universalAbelClass : (relativePicardPresheaf f).obj (op (divisorScheme k X)) :=
-  (abelMap f).app (op (divisorScheme k X)) (ULift.up ((divisorRep k X).homEquiv (𝟙 _)).val)
+/-- The inclusion of the rank-one nonspecial locus in the scheme of effective divisors. -/
+def rankOneNonspecialDivisorSchemeι : rankOneNonspecialDivisorScheme rD ⟶ D :=
+  Over.homMk (rankOneNonspecialDivisorOpens rD).ι
 
-private theorem map_universalAbelClass {T : Over (Spec (.of k))} (a : T ⟶ divisorScheme k X) :
-    (relativePicardPresheaf f).map a.op (universalAbelClass k X) =
-      (abelMap f).app (op T) (ULift.up ((divisorRep k X).homEquiv a).val) := by
-  refine (relativePicardPresheaf_map_abelMap_app f a _).trans ?_
-  rw [(divisorRep k X).homEquiv_eq a]
-  -- The value of the pullback of a divisor of degree the genus is the pullback of its value.
-  rfl
+/-- The rank-one nonspecial divisors form an open subscheme of the scheme of effective divisors. -/
+instance isOpenImmersion_rankOneNonspecialDivisorSchemeι_left :
+    IsOpenImmersion (rankOneNonspecialDivisorSchemeι rD).left :=
+  inferInstanceAs (IsOpenImmersion (rankOneNonspecialDivisorOpens rD).ι)
 
-/-- The open subset of the Hilbert scheme where the universal divisor is nonspecial. -/
-private def nonspecialDivisorOpens : (divisorScheme k X).left.Opens :=
-  ⟨relativePicardRankOneNonspecialLocus f (universalAbelClass k X),
-    isOpen_relativePicardRankOneNonspecialLocus _⟩
+/-- If the effective divisors of every degree less than `d` are representable, the scheme of
+rank-one nonspecial divisors of degree `d` is smooth over the base, of relative dimension `d`. -/
+theorem smoothOfRelativeDimension_rankOneNonspecialDivisorScheme
+    (h : ∀ n < d, (relativeEffectiveCartierDegreeSubfunctor f n).toFunctor.IsRepresentable) :
+    SmoothOfRelativeDimension d (rankOneNonspecialDivisorScheme rD).hom :=
+  IsZariskiLocalAtSource.comp
+    (smoothOfRelativeDimension_of_representableBy_relativeEffectiveCartierDegreeSubfunctor d h rD)
+    (rankOneNonspecialDivisorOpens rD).ι
 
-/-- The scheme of nonspecial effective divisors of degree the genus on a smooth proper geometrically
-connected curve: the open subscheme of the Hilbert scheme of finite closed subschemes of degree the
-genus, on which the universal divisor `D` has `h⁰(𝒪(D)) = 1` and `h¹(𝒪(D)) = 0`. -/
-def nonspecialDivisorScheme : Over (Spec (.of k)) :=
-  Over.mk ((nonspecialDivisorOpens k X).ι ≫ (divisorScheme k X).hom)
+/-- The scheme of rank-one nonspecial divisors is the locus of the scheme of effective divisors
+where the Abel class of the universal divisor is rank-one nonspecial. -/
+theorem range_rankOneNonspecialDivisorSchemeι :
+    Set.range (rankOneNonspecialDivisorSchemeι rD).left = relativePicardRankOneNonspecialLocus f
+      ((abelMap f).app (op D) (ULift.up (rD.homEquiv (𝟙 D)).val)) :=
+  (rankOneNonspecialDivisorOpens rD).range_ι
 
-/-- The inclusion of the nonspecial locus in the Hilbert scheme. -/
-def nonspecialDivisorSchemeι : nonspecialDivisorScheme k X ⟶ (hilbertFunctor f (X.genus k)).reprX :=
-  Over.homMk (nonspecialDivisorOpens k X).ι
-
-/-- The nonspecial divisors form an open subscheme of the Hilbert scheme. -/
-instance isOpenImmersion_nonspecialDivisorSchemeι_left :
-    IsOpenImmersion (nonspecialDivisorSchemeι k X).left :=
-  inferInstanceAs (IsOpenImmersion (nonspecialDivisorOpens k X).ι)
-
-/-- The scheme of nonspecial divisors of degree the genus is smooth over the ground field, of
-relative dimension the genus. -/
-theorem smoothOfRelativeDimension_nonspecialDivisorScheme :
-    SmoothOfRelativeDimension (X.genus k) (nonspecialDivisorScheme k X).hom := by
-  have h := Hilbert.smoothOfRelativeDimension_reprX_hilbertFunctor_of_isProper f (X.genus k)
-  exact IsZariskiLocalAtSource.comp h (nonspecialDivisorOpens k X).ι
-
-/-- The scheme of nonspecial divisors is the locus of the Hilbert scheme where the Abel class of the
-universal divisor of degree the genus is rank-one nonspecial. -/
-theorem range_nonspecialDivisorSchemeι :
-    Set.range (nonspecialDivisorSchemeι k X).left = relativePicardRankOneNonspecialLocus f
-      ((abelMap f).app (op (hilbertFunctor f (X.genus k)).reprX) (ULift.up
-        ((relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert f (X.genus k)).homEquiv
-          (𝟙 _)).val)) :=
-  (nonspecialDivisorOpens k X).range_ι
-
-private theorem locus_eq_univ_iff {T : Over (Spec (.of k))} (a : T ⟶ divisorScheme k X) :
+/-- The Abel class of the divisor classified by `a : T ⟶ D` is rank-one nonspecial at the points of
+`T` which `a` sends to the scheme of rank-one nonspecial divisors. -/
+theorem relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv {T : Over S} (a : T ⟶ D) :
     relativePicardRankOneNonspecialLocus f
-      ((relativePicardPresheaf f).map a.op (universalAbelClass k X)) = Set.univ ↔
-        Set.range a.left ⊆ Set.range (nonspecialDivisorSchemeι k X).left := by
-  have h : Set.range (nonspecialDivisorSchemeι k X).left =
-    relativePicardRankOneNonspecialLocus f (universalAbelClass k X) :=
-      (nonspecialDivisorOpens k X).range_ι
-  rw [h, relativePicardRankOneNonspecialLocus_map, Set.preimage_eq_univ_iff]
+        ((abelMap f).app (op T) (ULift.up (rD.homEquiv a).val)) =
+      a.left ⁻¹' Set.range (rankOneNonspecialDivisorSchemeι rD).left := by
+  rw [← map_universalAbelClass, relativePicardRankOneNonspecialLocus_map,
+    range_rankOneNonspecialDivisorSchemeι, universalAbelClass]
 
-/-- The class in the relative Picard presheaf of the universal nonspecial divisor of degree the
-genus. -/
-def nonspecialDivisorClass : (relativePicardPresheaf f).obj (op (nonspecialDivisorScheme k X)) :=
-  (relativePicardPresheaf f).map (nonspecialDivisorSchemeι k X).op (universalAbelClass k X)
+/-- The class in the relative Picard presheaf of the universal rank-one nonspecial divisor. -/
+def rankOneNonspecialDivisorClass :
+    (relativePicardPresheaf f).obj (op (rankOneNonspecialDivisorScheme rD)) :=
+  (relativePicardPresheaf f).map (rankOneNonspecialDivisorSchemeι rD).op (universalAbelClass rD)
 
-private theorem map_nonspecialDivisorClass {T : Over (Spec (.of k))}
-    (a : T ⟶ nonspecialDivisorScheme k X) :
-    (relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X) =
-      (relativePicardPresheaf f).map (a ≫ nonspecialDivisorSchemeι k X).op
-        (universalAbelClass k X) := by
-  simp [nonspecialDivisorClass]
+/-- The pullback of the universal rank-one nonspecial divisor class along `a` is the Abel class of
+the divisor classified by `a ≫ rankOneNonspecialDivisorSchemeι rD`. -/
+theorem map_rankOneNonspecialDivisorClass_eq_abelMap {T : Over S}
+    (a : T ⟶ rankOneNonspecialDivisorScheme rD) :
+    (relativePicardPresheaf f).map a.op (rankOneNonspecialDivisorClass rD) =
+      (abelMap f).app (op T)
+        (ULift.up (rD.homEquiv (a ≫ rankOneNonspecialDivisorSchemeι rD)).val) := by
+  rw [← map_universalAbelClass]
+  simp [rankOneNonspecialDivisorClass]
 
-/-- The pullback of the universal nonspecial divisor class along `a` is the Abel class of the
-divisor of degree the genus classified by `a ≫ nonspecialDivisorSchemeι k X`. -/
-theorem map_nonspecialDivisorClass_eq_abelMap {T : Over (Spec (.of k))}
-    (a : T ⟶ nonspecialDivisorScheme k X) :
-    (relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X) =
-      (abelMap f).app (op T) (ULift.up
-        ((relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert f (X.genus k)).homEquiv
-          (a ≫ nonspecialDivisorSchemeι k X)).val) :=
-  (map_nonspecialDivisorClass k X a).trans (map_universalAbelClass k X _)
-
-/-- The universal nonspecial divisor class is nonspecial at every point. -/
+/-- The universal rank-one nonspecial divisor class is rank-one nonspecial at every point. -/
 @[simp]
-theorem relativePicardRankOneNonspecialLocus_nonspecialDivisorClass :
-    relativePicardRankOneNonspecialLocus f (nonspecialDivisorClass k X) = Set.univ :=
-  (locus_eq_univ_iff k X _).2 subset_rfl
+theorem relativePicardRankOneNonspecialLocus_rankOneNonspecialDivisorClass :
+    relativePicardRankOneNonspecialLocus f (rankOneNonspecialDivisorClass rD) = Set.univ := by
+  rw [rankOneNonspecialDivisorClass, map_universalAbelClass,
+    relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv, Set.preimage_range]
 
-/-- Pullbacks of the universal nonspecial divisor class along distinct morphisms are distinct. -/
-theorem map_nonspecialDivisorClass_injective (T : Over (Spec (.of k))) :
-    Function.Injective fun a : T ⟶ nonspecialDivisorScheme k X ↦
-      (relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X) := by
+variable (hd : f.HasGenus d)
+
+include hd in
+/-- Pullbacks of the universal rank-one nonspecial divisor class of degree the genus along distinct
+morphisms are distinct. -/
+theorem map_rankOneNonspecialDivisorClass_injective (T : Over S) :
+    Function.Injective fun a : T ⟶ rankOneNonspecialDivisorScheme rD ↦
+      (relativePicardPresheaf f).map a.op (rankOneNonspecialDivisorClass rD) := by
   intro a b hab
   have hloc : relativePicardRankOneNonspecialLocus f
-      ((relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X)) = Set.univ := by
+      ((relativePicardPresheaf f).map a.op (rankOneNonspecialDivisorClass rD)) = Set.univ := by
     simp
-  have h := (existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ
-    hloc).unique (map_nonspecialDivisorClass_eq_abelMap k X a).symm
-    ((map_nonspecialDivisorClass_eq_abelMap k X b).symm.trans hab.symm)
-  have h' := (divisorRep k X).homEquiv.injective h
+  have h := (existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ hd
+    hloc).unique (map_rankOneNonspecialDivisorClass_eq_abelMap rD a).symm
+    ((map_rankOneNonspecialDivisorClass_eq_abelMap rD b).symm.trans hab.symm)
+  have h' := rD.homEquiv.injective h
   apply Over.OverMorphism.ext
-  rw [← cancel_mono (nonspecialDivisorSchemeι k X).left]
+  rw [← cancel_mono (rankOneNonspecialDivisorSchemeι rD).left]
   exact congrArg (·.left) h'
 
-/-- Every relative Picard class which is nonspecial at every point is a pullback of the universal
-nonspecial divisor class. -/
-theorem exists_map_nonspecialDivisorClass_eq {T : Over (Spec (.of k))}
+include hd in
+/-- Every relative Picard class which is rank-one nonspecial at every point is a pullback of the
+universal rank-one nonspecial divisor class of degree the genus. -/
+theorem exists_map_rankOneNonspecialDivisorClass_eq {T : Over S}
     {x : (relativePicardPresheaf f).obj (op T)}
     (hx : relativePicardRankOneNonspecialLocus f x = Set.univ) :
-    ∃ a : T ⟶ nonspecialDivisorScheme k X,
-      (relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X) = x := by
-  obtain ⟨D, hD, -⟩ :=
-    existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ hx
-  let b : T ⟶ divisorScheme k X := (divisorRep k X).homEquiv.symm D
-  have hb : (relativePicardPresheaf f).map b.op (universalAbelClass k X) = x := by
-    rw [map_universalAbelClass, Equiv.apply_symm_apply, hD]
-  have hr := (locus_eq_univ_iff k X b).1 (hb ▸ hx)
-  let a : T ⟶ nonspecialDivisorScheme k X :=
-    Over.homMk (IsOpenImmersion.lift (nonspecialDivisorSchemeι k X).left b.left hr) (by
-      rw [← Over.w (nonspecialDivisorSchemeι k X), IsOpenImmersion.lift_fac_assoc, Over.w b])
-  have ha : a ≫ nonspecialDivisorSchemeι k X = b :=
-    Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ hr)
-  exact ⟨a, by rw [map_nonspecialDivisorClass, ha, hb]⟩
+    ∃ a : T ⟶ rankOneNonspecialDivisorScheme rD,
+      (relativePicardPresheaf f).map a.op (rankOneNonspecialDivisorClass rD) = x := by
+  obtain ⟨E, hE, -⟩ :=
+    existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ hd hx
+  let b : T ⟶ D := rD.homEquiv.symm E
+  have hb : (abelMap f).app (op T) (ULift.up (rD.homEquiv b).val) = x := by
+    rw [Equiv.apply_symm_apply, hE]
+  have hr : Set.range b.left ⊆ Set.range (rankOneNonspecialDivisorSchemeι rD).left := by
+    rw [← Set.preimage_eq_univ_iff, ← relativePicardRankOneNonspecialLocus_abelMap_app_homEquiv,
+      hb, hx]
+  let a : T ⟶ rankOneNonspecialDivisorScheme rD :=
+    (overHomEquivOfIsOpenImmersion (rankOneNonspecialDivisorSchemeι rD)).symm ⟨b, hr⟩
+  have ha : a ≫ rankOneNonspecialDivisorSchemeι rD = b :=
+    overHomEquivOfIsOpenImmersion_symm_comp _ ⟨b, hr⟩
+  exact ⟨a, by rw [map_rankOneNonspecialDivisorClass_eq_abelMap, ha, hb]⟩
 
-/-- On a smooth proper geometrically connected curve over a field, the scheme of nonspecial divisors
-of degree the genus represents the functor of the relative Picard classes which are rank-one
-nonspecial at every point. The universal element is the class of the universal divisor. -/
-def nonspecialDivisorSchemeRepresentableBy :
+include hd in
+/-- On a smooth proper family of geometrically connected curves of genus `d`, every point of the
+base is the image of an effective divisor `E` of degree `d` with `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0`.
+No section of the family is assumed. -/
+theorem surjective_rankOneNonspecialDivisorScheme_hom :
+    Surjective (rankOneNonspecialDivisorScheme rD).hom := by
+  refine ⟨fun s ↦ ?_⟩
+  -- Over a separable closure `K` of the residue field, some line bundle has `h⁰ = 1` and `h¹ = 0`.
+  let K := SeparableClosure (S.residueField s)
+  let g : Spec (.of K) ⟶ S := Spec.algebraMap (S.residueField s) K ≫ S.fromSpecResidueField s
+  let _ : (pullback g f).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+  have : IsProper (pullback g f ↘ Spec (.of K)) := inferInstanceAs (IsProper (pullback.fst g f))
+  have : SmoothOfRelativeDimension 1 (pullback g f ↘ Spec (.of K)) :=
+    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst g f))
+  have : GeometricallyConnected (pullback g f ↘ Spec (.of K)) :=
+    inferInstanceAs (GeometricallyConnected (pullback.fst g f))
+  have := QuasiCompact.compactSpace_of_compactSpace (pullback g f ↘ Spec (.of K))
+  have := quasiSeparatedSpace_of_quasiSeparated (pullback g f ↘ Spec (.of K))
+  obtain ⟨L, h₀, h₁⟩ := InvertibleSheaf.exists_nonspecial_finrank_cohomology_zero_eq_one
+    (k := K) (X := pullback g f)
+  have hL : relativePicardRankOneNonspecialLocus f (T := Over.mk g)
+      (QuotientGroup.mk (LineBundleClass.mk L)) = Set.univ :=
+    (relativePicardRankOneNonspecialLocus_mk f (T := Over.mk g) L).trans
+      (L.rankOneNonspecialLocus_eq_univ_of_field h₀ h₁)
+  obtain ⟨e, -⟩ := exists_map_rankOneNonspecialDivisorClass_eq rD hd hL
+  obtain ⟨y⟩ : Nonempty (Spec (.of K)) := inferInstance
+  refine ⟨e.left y, ?_⟩
+  rw [← Scheme.Hom.comp_apply, Over.w e]
+  -- The morphism `g` factors through the residue field of `s`, so its image is `s`.
+  exact S.fromSpecResidueField_apply s _
+
+include hd in
+/-- On a smooth proper family of geometrically connected curves of genus `d` over a nonempty base,
+the open scheme of effective divisors `E` of degree `d` with `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` is
+nonempty. -/
+theorem nonempty_rankOneNonspecialDivisorScheme [Nonempty S] :
+    Nonempty (rankOneNonspecialDivisorScheme rD).left :=
+  (surjective_rankOneNonspecialDivisorScheme_hom rD hd).surj.nonempty
+
+/-- On a smooth proper family of geometrically connected curves, the scheme of rank-one nonspecial
+divisors of degree the genus represents the functor of the relative Picard classes which are
+rank-one nonspecial at every point. The universal element is the class of the universal divisor. -/
+def rankOneNonspecialDivisorSchemeRepresentableBy :
     (relativePicardRankOneNonspecialSubfunctor f).toFunctor.RepresentableBy
-      (nonspecialDivisorScheme k X) where
+      (rankOneNonspecialDivisorScheme rD) where
   homEquiv {T} := Equiv.ofBijective
-    (fun a ↦ ⟨(relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X),
+    (fun a ↦ ⟨(relativePicardPresheaf f).map a.op (rankOneNonspecialDivisorClass rD),
       (relativePicardRankOneNonspecialSubfunctor f).map a.op
         ((mem_relativePicardRankOneNonspecialSubfunctor_obj_iff f).mpr
-          (relativePicardRankOneNonspecialLocus_nonspecialDivisorClass k X))⟩)
-    ⟨fun _ _ h ↦ map_nonspecialDivisorClass_injective k X T (congrArg Subtype.val h),
-      fun x ↦ (exists_map_nonspecialDivisorClass_eq k X
+          (relativePicardRankOneNonspecialLocus_rankOneNonspecialDivisorClass rD))⟩)
+    ⟨fun _ _ h ↦ map_rankOneNonspecialDivisorClass_injective rD hd T (congrArg Subtype.val h),
+      fun x ↦ (exists_map_rankOneNonspecialDivisorClass_eq rD hd
         ((mem_relativePicardRankOneNonspecialSubfunctor_obj_iff f).mp x.property)).imp
           fun _ h ↦ Subtype.ext h⟩
   homEquiv_comp a b :=
     Subtype.ext (Functor.map_comp_apply (relativePicardPresheaf f) b.op a.op _)
 
 /-- The representation sends a morphism to the pullback of the universal nonspecial class. -/
-theorem nonspecialDivisorSchemeRepresentableBy_homEquiv_apply_val {T : Over (Spec (.of k))}
-    (a : T ⟶ nonspecialDivisorScheme k X) :
-    ((nonspecialDivisorSchemeRepresentableBy k X).homEquiv a).val =
-      (relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X) :=
+theorem rankOneNonspecialDivisorSchemeRepresentableBy_homEquiv_apply_val {T : Over S}
+    (a : T ⟶ rankOneNonspecialDivisorScheme rD) :
+    ((rankOneNonspecialDivisorSchemeRepresentableBy rD hd).homEquiv a).val =
+      (relativePicardPresheaf f).map a.op (rankOneNonspecialDivisorClass rD) :=
   (rfl)
 
-end Curve
+end Family
 
 end
 

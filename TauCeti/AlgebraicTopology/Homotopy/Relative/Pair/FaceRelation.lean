@@ -24,7 +24,7 @@ The main result is the **face relation**
 (`TauCeti.NormalizedCubicalChain.relClassHom_boundary_ofCube`): if all faces of an `(n + 3)`-cube
 `c` have boundary in `B`, then
 
-`Σⱼ (-1) ^ j ([face j 0 c] - [face j 1 c]) = 0`.
+`Σⱼ (-1) ^ j ([face j 1 c] - [face j 0 c]) = 0`.
 
 This is the relation needed to invert the relative Hurewicz map. It holds in the quotient by the
 action of `π₁(B, b)`, not in `π_{n+2}(Y, B, b)`, because the faces of `c` have no common base point.
@@ -223,8 +223,8 @@ section FaceSum
 private def relFaceTerm (b : B) (c : SingularCube Y (n + 3)) (j : Fin (n + 3)) :
     Additive (RelHomotopyGroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩ ⧸
       actionSubgroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩) :=
-  (-1 : ℤ) ^ (j : ℕ) • (Additive.ofMul (relClass b (face j 0 c)) -
-    Additive.ofMul (relClass b (face j 1 c)))
+  (-1 : ℤ) ^ (j : ℕ) • (Additive.ofMul (relClass b (face j 1 c)) -
+    Additive.ofMul (relClass b (face j 0 c)))
 
 variable {c : SingularCube Y (n + 3)}
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Data.Nat.Prime.Defs
+public import TauCeti.NumberTheory.LucasSequence.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.PrimeRecurrence
 
 /-!
@@ -43,6 +44,8 @@ in particular by reduction to a residue ring, possibly with nilpotents or of cha
 * `TauCeti.IsHeckeEigensequence.apply_mul_of_coprime`: `a` is multiplicative at coprime indices.
 * `TauCeti.IsHeckeEigensequence.apply_prime_pow_add_two`: the recurrence
   `a (ℓ ^ (r + 2)) = a ℓ · a (ℓ ^ (r + 1)) - e ℓ · a (ℓ ^ r)` along the powers of a prime.
+* `TauCeti.IsHeckeEigensequence.apply_prime_pow`: over a commutative ring, the closed form
+  `a (ℓ ^ n) = lucasU (a ℓ) (e ℓ) (n + 1)` as a shifted Lucas sequence.
 * `TauCeti.IsHeckeEigensequence.apply_eq_of_forall_prime_le`: two normalized Hecke
   eigensequences for the same `e` agreeing at the primes `p ≤ B` agree at every `1 ≤ n ≤ B`.
 * `TauCeti.isHeckeEigensequence_iff_mul_of_coprime_and_prime_pow`: conversely, `a 1 = 1`,
@@ -279,5 +282,21 @@ theorem isHeckeEigensequence_iff_mul_of_coprime_and_prime_pow :
     (fun u v huv _ _ ↦ hmul u v huv) (hpow ℓ hℓ) n hn (Nat.coprime_one_right n)
 
 end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {e a : ℕ → R}
+
+/-- **Along the powers of a prime a Hecke eigensequence is a shifted Lucas sequence**:
+`a (ℓ ^ n) = lucasU (a ℓ) (e ℓ) (n + 1)`. -/
+theorem IsHeckeEigensequence.apply_prime_pow (h : IsHeckeEigensequence e a) {ℓ : ℕ}
+    (hℓ : ℓ.Prime) (n : ℕ) : a (ℓ ^ n) = lucasU (a ℓ) (e ℓ) (n + 1) := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp [h.apply_one]
+  | one => simp [lucasU_two]
+  | more n ih₀ ih₁ =>
+    rw [h.apply_prime_pow_add_two hℓ, ih₀, ih₁, lucasU_add_two _ _ (n + 1)]
+
+end CommRing
 
 end TauCeti

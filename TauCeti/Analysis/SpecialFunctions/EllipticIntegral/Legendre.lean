@@ -55,8 +55,10 @@ We prove the basic theory in the amplitude:
   (`legendreE_eq_legendreF_sub`, `legendrePi_eq_legendreF_add`).
 
 The conventions (modulus rather than parameter, argument order `(φ, k)` and `(φ, k, α2)`) are
-those of DLMF Chapter 19 and of B. Braams' `lean-codes` formalization of B. C. Carlson's
-*Special Functions of Applied Mathematics*, so that the two developments stay interoperable.
+those of B. Braams' `lean-codes` formalization of B. C. Carlson's *Special Functions of Applied
+Mathematics*, so that the two developments stay interoperable. DLMF Chapter 19 also uses the modulus
+and the order `(φ, k)`, but it puts the characteristic of the third kind before the modulus: our
+`legendrePi φ k α2` is its `Π(φ, α², k)`, and our `legendrePic k α2` is its `Π(α², k)`.
 
 ## References
 

@@ -8,8 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.TiltedLaw.Critical
 import TauCeti.Analysis.PSeries
-import TauCeti.Probability.Distributions.Geometric.Basic
-import TauCeti.Probability.Distributions.Poisson.SizeBias
+import TauCeti.Probability.GaltonWatson.GeometricOffspring
 
 /-!
 # Examples: tilted laws of weight sequences and their critical tilts
@@ -46,11 +45,6 @@ namespace TauCeti.Examples.TiltedLaw
 
 /-! ### Poisson weights -/
 
-/-- The Poisson weights tilted at `r` have mean `r`. -/
-theorem offspringMean_tiltedLaw_inv_factorial (r : ℝ≥0) :
-    (tiltedLaw (fun k ↦ (k ! : ℝ≥0∞)⁻¹) r).offspringMean = r := by
-  rw [tiltedLaw_inv_factorial, Measure.offspringMean_def, lintegral_natCast_poissonMeasure]
-
 /-- The critical parameter of the Poisson weights is `1`. -/
 theorem offspringMean_tiltedLaw_inv_factorial_eq_one_iff {t : ℝ≥0∞} :
     (tiltedLaw (fun k ↦ (k ! : ℝ≥0∞)⁻¹) t).offspringMean = 1 ↔ t = 1 := by
@@ -60,40 +54,16 @@ theorem offspringMean_tiltedLaw_inv_factorial_eq_one_iff {t : ℝ≥0∞} :
   exact eq_of_offspringMean_tiltedLaw_eq zero_ne_one (by simp) (by simp) (h.trans h1.symm)
     (by simp [h])
 
-/-- All Poisson offspring laws of positive mean have the same size-conditioned trees. -/
-theorem sizeConditionedLaw_poissonMeasure {r : ℝ≥0} (hr : r ≠ 0) (n : ℕ) :
+-- All Poisson offspring laws of positive mean have the same size-conditioned trees.
+example {r : ℝ≥0} (hr : r ≠ 0) (n : ℕ) :
     (poissonMeasure r).sizeConditionedLaw n = (poissonMeasure 1).sizeConditionedLaw n := by
-  have key (s : ℝ≥0) (hs : s ≠ 0) : (poissonMeasure s).sizeConditionedLaw n =
-      PlaneTree.simplyGeneratedLaw (fun k ↦ (k ! : ℝ≥0∞)⁻¹) n := by
-    rw [← tiltedLaw_inv_factorial]
-    exact (sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero
-      ((offspringMean_tiltedLaw_inv_factorial s).trans_ne (ENNReal.coe_ne_zero.2 hs)) n).2
-  rw [key r hr, key 1 one_ne_zero]
+  rw [sizeConditionedLaw_poissonMeasure hr, sizeConditionedLaw_poissonMeasure one_ne_zero]
 
-/-- The Poisson law of mean `0` is the point mass at `0`: its tree has one vertex, and the law
-conditioned on a size `n ≠ 1`, for instance `n = 3`, is zero. -/
-theorem sizeConditionedLaw_poissonMeasure_zero {n : ℕ} (hn : n ≠ 1) :
-    (poissonMeasure 0).sizeConditionedLaw n = 0 := by
-  rw [Measure.sizeConditionedLaw_def, PlaneTree.simplyGeneratedLaw_eq_zero_iff]
-  exact Or.inl (PlaneTree.partitionFunction_eq_zero_of_forall_ne_zero_apply_eq_zero
-    (fun k hk ↦ by simp [poissonMeasure_singleton, hk]) hn)
+-- For mean `0` the law conditioned on the size `3` is zero.
+example : (poissonMeasure 0).sizeConditionedLaw 3 = 0 :=
+  sizeConditionedLaw_poissonMeasure_zero (by norm_num)
 
 /-! ### Constant weights -/
-
-/-- The constant weights tilted at `t` have mass `t^k (1 - t)` at `k`. For `t ≥ 1` both sides are
-zero. -/
-private theorem tiltedLaw_one_singleton (t : ℝ≥0∞) (k : ℕ) :
-    tiltedLaw (fun _ ↦ 1) t {k} = t ^ k * (1 - t) := by
-  simp [tiltedLaw_singleton, ENNReal.tsum_geometric, div_eq_mul_inv]
-
-/-- The constant weights tilted at `1 - p` give the geometric law of parameter `p`. -/
-theorem tiltedLaw_one_eq_geometricMeasure {p : unitInterval} (hp : p ≠ 0) :
-    tiltedLaw (fun _ ↦ 1) (ENNReal.ofReal (1 - p)) = geometricMeasure p := by
-  have hp1 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 (unitInterval.le_one p)
-  refine Measure.ext_of_singleton fun k ↦ ?_
-  rw [tiltedLaw_one_singleton, geometricMeasure_singleton hp, ← ENNReal.ofReal_one,
-    ← ENNReal.ofReal_sub _ hp1, sub_sub_cancel, ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_pow hp1]
 
 /-- The constant weights tilted at `½` have mass `2^(-k-1)` at `k`. -/
 theorem tiltedLaw_one_half_singleton (k : ℕ) :
@@ -109,8 +79,7 @@ theorem offspringMean_tiltedLaw_one_eq_one_iff {t : ℝ≥0∞} :
     have h2 : ENNReal.ofReal (1 - p) = 2⁻¹ := by
       rw [show (1 - p : ℝ) = 2⁻¹ by norm_num [p], ENNReal.ofReal_inv_of_pos two_pos,
         ENNReal.ofReal_ofNat]
-    rw [← h2, tiltedLaw_one_eq_geometricMeasure hp, Measure.offspringMean_def,
-      lintegral_cast_geometricMeasure]
+    rw [← h2, tiltedLaw_one_eq_geometricMeasure hp, Measure.offspringMean_geometricMeasure]
     norm_num [p]
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ h1⟩
   exact eq_of_offspringMean_tiltedLaw_eq zero_ne_one (by simp) (by simp) (h.trans h1.symm)

@@ -59,7 +59,9 @@ corresponding left ideal carry the whole left ideal there
 (`TauCeti.CurrentAlgebra.orderLeftIdeal_le_comap`). In particular the level comparison
 `TauCeti.CurrentAlgebra.levelEnvelopingEquiv` matches the left ideals of the two levels
 (`TauCeti.CurrentAlgebra.levelEnvelopingEquiv_mem_orderLeftIdeal_iff`), for every level including
-zero.
+zero, and the transport `TauCeti.CurrentAlgebra.envelopingCongr` along an isomorphism of Lie
+algebras matches the left ideals of the two Lie algebras
+(`TauCeti.CurrentAlgebra.envelopingCongr_mem_orderLeftIdeal_iff`).
 
 Over a field the left ideals separate: `⋂_N I_N = 0`
 (`TauCeti.CurrentAlgebra.iInf_orderLeftIdeal`), for every value of `a`, including `a = 0`, and
@@ -104,14 +106,21 @@ nonzero element of `U(t⁻¹ L[t⁻¹])` never maps into `I₀`
 * `TauCeti.CurrentAlgebra.exists_forall_mul_mem_extensionOrderLeftIdeal`,
   `TauCeti.CurrentAlgebra.exists_forall_mul_mem_orderLeftIdeal`: the right-shift estimates
   `∀ b N, ∃ M, J_M b ⊆ J_N` and `∀ b N, ∃ M, I_M b ⊆ I_N`.
+* `TauCeti.CurrentAlgebra.mul_envelopingι_mem_orderLeftIdeal`: right multiplication by a current
+  without poles preserves every `I_M`.
 * `TauCeti.CurrentAlgebra.extensionOrderLeftIdeal_eq_span_range_ι_sub_algebraMap`: for natural `n`,
   the left ideal `J_n` is the one induced from the trivial character of the Lie subalgebra of the
   currents of order at least `n`.
+* `TauCeti.CurrentAlgebra.comap_mk_orderLeftIdeal_eq_span_range_ι_sub_algebraMap`: for natural `n`,
+  the preimage of `I_n` in `U(ĝ)` is the left ideal induced from the character
+  `TauCeti.CurrentAlgebra.orderCharacter`.
 * `TauCeti.CurrentAlgebra.smoothModules_orderLeftIdeal_iff`: smoothness for the family `I_N` is
   smoothness of the current action.
 * `TauCeti.CurrentAlgebra.smoothModules_orderLeftIdeal_natCast`: smoothness for the `I_n` of
   natural orders is smoothness for all the `I_N`.
-* `TauCeti.CurrentAlgebra.smoothModules_quotient_orderLeftIdeal`: each `U / I_N` is smooth.
+* `TauCeti.CurrentAlgebra.smoothModules_quotient_orderLeftIdeal`,
+  `TauCeti.CurrentAlgebra.smoothModules_natCast_quotient_orderLeftIdeal`: each `U / I_N` is smooth,
+  for all the left ideals `I_M` and for those of natural orders.
 * `TauCeti.CurrentAlgebra.levelEnvelopingEquiv_mem_orderLeftIdeal_iff`: the level comparison
   matches the left ideals.
 * `TauCeti.CurrentAlgebra.iInf_orderLeftIdeal`: over a field, `⋂_N I_N = 0`.
@@ -384,6 +393,27 @@ theorem exists_forall_mul_mem_orderLeftIdeal_natCast (b : UK) (n : ℕ) :
   obtain ⟨M, hM⟩ := exists_forall_mul_mem_orderLeftIdeal Φ hΦ hΦs a b n
   exact ⟨M.toNat, fun x hx ↦ hM x (orderLeftIdeal_antitone Φ hΦ hΦs a (Int.self_le_toNat M) hx)⟩
 
+/-- **Right multiplication by a current without poles preserves the left ideals `I_M`**, for every
+integer `M`. -/
+theorem mul_envelopingι_mem_orderLeftIdeal {M : ℤ} {x : C} (hx : x ∈ orderSubmodule R L 0) {b : UK}
+    (hb : b ∈ orderLeftIdeal Φ hΦ hΦs a M) :
+    b * envelopingι c a x ∈ orderLeftIdeal Φ hΦ hΦs a M := by
+  rcases lt_or_ge M 0 with hM | hM
+  · -- For `M < 0` the current `x` itself has order at least `M`.
+    exact Ideal.mul_mem_left _ b
+      (envelopingι_mem_orderLeftIdeal (orderSubmodule_antitone R L hM.le hx))
+  · suffices h : orderLeftIdeal Φ hΦ hΦs a M ≤ (orderLeftIdeal Φ hΦ hΦs a M).comap
+        (LinearMap.toSpanSingleton UK UK (envelopingι c a x)) from h hb
+    refine orderLeftIdeal_le_iff.mpr fun u hu ↦ ?_
+    -- `ι(u) ι(x) = ι(x) ι(u) + ι(⁅u, x⁆)`, with no central term.
+    have h := envelopingι_mul_sub_mul_residuePairing Φ hΦ hΦs a u x
+    rw [residuePairing_eq_zero_of_mem_orderSubmodule_zero R L Φ
+      (orderSubmodule_antitone R L hM hu) hx, mul_zero, map_zero, add_zero, sub_eq_iff_eq_add] at h
+    rw [Submodule.mem_comap, LinearMap.toSpanSingleton_apply, smul_eq_mul, h]
+    refine add_mem (envelopingι_mem_orderLeftIdeal ?_)
+      (Ideal.mul_mem_left _ _ (envelopingι_mem_orderLeftIdeal hu))
+    simpa using lie_mem_orderSubmodule R L hu hx
+
 /-- **Smoothness for `I_N` is smoothness of the current action.** A module over
 `U(ĝ) / (ι K - a)` is smooth for the family of left ideals `I_N` exactly when every vector is
 killed by all currents of some order. -/
@@ -420,6 +450,15 @@ theorem smoothModules_quotient_orderLeftIdeal (N : ℤ) :
   refine ⟨M, fun x hx ↦ ?_⟩
   rw [← Submodule.Quotient.mk_smul, smul_eq_mul, Submodule.Quotient.mk_eq_zero]
   exact hM x hx
+
+variable (Φ hΦ hΦs a) in
+/-- **Each quotient `U / I_N` is smooth** for the left ideals `I_n` of natural orders, so the
+completed enveloping algebra `Û` acts on it via `TauCeti.ModuleTower.limSmul`. -/
+theorem smoothModules_natCast_quotient_orderLeftIdeal (N : ℤ) :
+    smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)
+      (ModuleCat.of UK (UK ⧸ orderLeftIdeal Φ hΦ hΦs a N)) :=
+  (smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a).ge _
+    (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a N)
 
 end LeftIdeal
 
@@ -500,22 +539,21 @@ theorem mk_mem_orderLeftIdeal_iff {n : ℕ} {w : UE} :
 private theorem isCompl_negativeLieSubalgebra :
     IsCompl (negativeLieSubalgebra Φ hΦ hΦs : Submodule R E)
       (orderExtensionLieSubalgebra Φ hΦ hΦs 0 : Submodule R E) := by
-  have h := isCompl_truncSubmodule_orderSubmodule R L 0
-  refine ⟨Submodule.disjoint_def.mpr fun x hx hx' ↦ ?_,
-    codisjoint_iff.mpr (eq_top_iff.mpr fun x _ ↦ ?_)⟩
-  · obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
-    rw [LieSubalgebra.mem_toSubmodule, ofProd_mem_negativeLieSubalgebra] at hx
-    rw [LieSubalgebra.mem_toSubmodule, ofProd_mem_orderExtensionLieSubalgebra, Nat.cast_zero]
-      at hx'
-    obtain ⟨hu, rfl⟩ := hx
-    rw [Submodule.disjoint_def.mp h.disjoint u hu hx', Prod.mk_zero_zero, of_zero]
-  · obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
-    obtain ⟨p, hp, q, hq, rfl⟩ := Submodule.mem_sup.mp (h.sup_eq_top ▸ Submodule.mem_top (x := u))
-    have hpq : ((p + q, z) : currentAlgebra R L × _) = (p, 0) + (q, z) := by simp
-    rw [hpq, of_add]
-    refine Submodule.add_mem_sup ?_ ?_
-    · simpa using hp
-    · simpa [ofProd_mem_orderExtensionLieSubalgebra] using hq
+  simpa only [negativeLieSubalgebra_toSubmodule, Nat.cast_zero] using
+    isCompl_map_truncSubmodule_orderExtensionLieSubalgebra Φ hΦ hΦs 0
+
+/-- **The preimage of `I_n` in `U(ĝ)` is induced from a character**, the form of
+`mk_mem_orderLeftIdeal_iff` as an equality of left ideals: it is generated by the elements
+`ι x - χ x` for `x` in the central preimage of the currents of order at least `n` and the character
+`χ` which kills these currents and takes the value `a` on `K`. So `U(ĝ) / (ι K - a)` modulo `I_n` is
+the module induced from this character. -/
+theorem comap_mk_orderLeftIdeal_eq_span_range_ι_sub_algebraMap (n : ℕ) :
+    (orderLeftIdeal Φ hΦ hΦs a n).comap
+        (mkR : UE →+* CentralQuotient R (centralElement c) a).toSemilinearMap =
+      Submodule.span UE (Set.range fun x : orderExtensionLieSubalgebra Φ hΦ hΦs n ↦
+        UniversalEnvelopingAlgebra.ι R (x : E) -
+          algebraMap R UE (orderCharacter Φ hΦ hΦs a n x)) :=
+  Submodule.ext fun _ ↦ mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a
 
 /-- **The negative currents span modulo `I₀`.** Over any commutative ring, every element of
 `U(ĝ) / (ι K - a)` is congruent modulo `I₀` to the image of an element of the enveloping algebra
@@ -672,21 +710,61 @@ end Separation
 
 section Map
 
-variable {Φ Ψ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm}
-  {hΨ : Ψ.lieInvariant L} {hΨs : Ψ.IsSymm} {a b : R}
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] {Φ : LinearMap.BilinForm R L}
+  {Ψ : LinearMap.BilinForm R L'} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm}
+  {hΨ : Ψ.lieInvariant L'} {hΨs : Ψ.IsSymm} {a b : R}
 
 local notation "cΦ" => twoCocycleOfBilinear R L Φ hΦ hΦs
-local notation "cΨ" => twoCocycleOfBilinear R L Ψ hΨ hΨs
+local notation "cΨ" => twoCocycleOfBilinear R L' Ψ hΨ hΨs
 
 /-- An algebra morphism which carries the currents of order at least `N` into `I_N'` carries the
 whole left ideal `I_N` into `I_N'`. -/
 theorem orderLeftIdeal_le_comap
     {g : CentralQuotient R (centralElement cΨ) b →ₐ[R]
       CentralQuotient R (centralElement cΦ) a} {N N' : ℤ}
-    (hg : ∀ u ∈ orderSubmodule R L N,
+    (hg : ∀ u ∈ orderSubmodule R L' N,
       g (envelopingι cΨ b u) ∈ orderLeftIdeal Φ hΦ hΦs a N') :
     orderLeftIdeal Ψ hΨ hΨs b N ≤ Ideal.comap g (orderLeftIdeal Φ hΦ hΦs a N') :=
   orderLeftIdeal_le_iff.2 hg
+
+/-- An algebra isomorphism which, like its inverse, carries the currents of order at least `N` into
+the left ideal `I_N` matches the left ideals `I_N`. -/
+theorem apply_mem_orderLeftIdeal_iff_of_forall
+    (g : CentralQuotient R (centralElement cΨ) b ≃ₐ[R] CentralQuotient R (centralElement cΦ) a)
+    {N : ℤ} (hg : ∀ u ∈ orderSubmodule R L' N,
+      g (envelopingι cΨ b u) ∈ orderLeftIdeal Φ hΦ hΦs a N)
+    (hg' : ∀ u ∈ orderSubmodule R L N,
+      g.symm (envelopingι cΦ a u) ∈ orderLeftIdeal Ψ hΨ hΨs b N)
+    {x : CentralQuotient R (centralElement cΨ) b} :
+    g x ∈ orderLeftIdeal Φ hΦ hΦs a N ↔ x ∈ orderLeftIdeal Ψ hΨ hΨs b N :=
+  ⟨fun hx ↦ by simpa using orderLeftIdeal_le_comap (g := g.symm.toAlgHom) hg' hx,
+    fun hx ↦ orderLeftIdeal_le_comap (g := g.toAlgHom) hg hx⟩
+
+/-- **Transport along an isomorphism of Lie algebras matches the left ideals.** If an isomorphism
+`e : L' ≃ L` carries the form `Ψ` to the form `Φ`, the isomorphism `envelopingCongr` from
+`U(ĝ_Ψ) / (ι K - a)` to `U(ĝ_Φ) / (ι K - a)` carries each `I_N` onto `I_N`. -/
+@[simp]
+theorem envelopingCongr_mem_orderLeftIdeal_iff (e : L' ≃ₗ⁅R⁆ L)
+    (h : Φ.compl₁₂ (e : L' →ₗ[R] L) (e : L' →ₗ[R] L) = Ψ) {N : ℤ}
+    {x : CentralQuotient R (centralElement cΨ) a} :
+    envelopingCongr hΨ hΨs hΦ hΦs a e h x ∈ orderLeftIdeal Φ hΦ hΦs a N ↔
+      x ∈ orderLeftIdeal Ψ hΨ hΨs a N :=
+  apply_mem_orderLeftIdeal_iff_of_forall _
+    (fun u hu ↦ by
+      rw [envelopingCongr_envelopingι, LieEquiv.baseChange_apply]
+      exact envelopingι_mem_orderLeftIdeal (baseChange_mem_orderSubmodule _ hu))
+    (fun u hu ↦ by
+      rw [envelopingCongr_symm_envelopingι, LieEquiv.baseChange_apply]
+      exact envelopingι_mem_orderLeftIdeal (baseChange_mem_orderSubmodule _ hu))
+
+end Map
+
+section LevelMap
+
+variable {Φ Ψ : LinearMap.BilinForm R L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm}
+  {hΨ : Ψ.lieInvariant L} {hΨs : Ψ.IsSymm}
+
+local notation "cΨ" => twoCocycleOfBilinear R L Ψ hΨ hΨs
 
 /-- **The level comparison matches the left ideals.** If `Ψ = k • Φ`, the isomorphism
 `levelEnvelopingEquiv` from `U(ĝ_Ψ) / (ι K - 1)` to `U(ĝ_Φ) / (ι K - k)` carries each `I_N` onto
@@ -695,14 +773,12 @@ theorem orderLeftIdeal_le_comap
 theorem levelEnvelopingEquiv_mem_orderLeftIdeal_iff {k : R} (h : Ψ = k • Φ) {N : ℤ}
     {x : CentralQuotient R (centralElement cΨ) 1} :
     levelEnvelopingEquiv hΦ hΦs hΨ hΨs h x ∈ orderLeftIdeal Φ hΦ hΦs k N ↔
-      x ∈ orderLeftIdeal Ψ hΨ hΨs 1 N := by
-  let e := levelEnvelopingEquiv hΦ hΦs hΨ hΨs h
-  refine ⟨fun hx ↦ ?_, fun hx ↦ orderLeftIdeal_le_comap (g := e.toAlgHom) (fun u hu ↦ ?_) hx⟩
-  · simpa [e] using orderLeftIdeal_le_comap (g := e.symm.toAlgHom)
-      (fun u hu ↦ by simpa [e] using envelopingι_mem_orderLeftIdeal hu) hx
-  · simpa [e] using envelopingι_mem_orderLeftIdeal hu
+      x ∈ orderLeftIdeal Ψ hΨ hΨs 1 N :=
+  apply_mem_orderLeftIdeal_iff_of_forall _
+    (fun u hu ↦ by simpa using envelopingι_mem_orderLeftIdeal hu)
+    (fun u hu ↦ by simpa using envelopingι_mem_orderLeftIdeal hu)
 
-end Map
+end LevelMap
 
 section LevelComparisonMap
 

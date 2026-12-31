@@ -30,6 +30,11 @@ Dividing it by `(m + n)! q(z)` gives the error `eᶻ - p(z) / q(z)` of the appro
 * `TauCeti.factorial_mul_eval_padeNum_eq_integral`,
   `TauCeti.factorial_mul_eval_padeDen_eq_integral`: the integrals for numerator and denominator.
 * `TauCeti.factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum`: the remainder.
+* `TauCeti.factorial_mul_eval_padeDen_neg_ofReal` and
+  `TauCeti.factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal` give real integrals
+  for the denominator and signed residual at `z = -x` for real `x`.
+* `TauCeti.exp_neg_sub_padeNum_div_padeDen_eq` gives the signed error as a quotient of
+  integrals when `q(-x) ≠ 0`.
 
 ## Implementation notes
 
@@ -121,5 +126,69 @@ theorem factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum (m n : ℕ) (z : ℂ
     mul_pow ((1 - u : ℝ) : ℂ)]
   push_cast
   ring
+
+/-- The scaled denominator of the `[m/n]` Padé approximant of `eᶻ` at `-x` is the real integral
+`(m + n)! q(-x) = ∫₀^∞ (t + x)ⁿ tᵐ e⁻ᵗ dt`. -/
+theorem factorial_mul_eval_padeDen_neg_ofReal (m n : ℕ) (x : ℝ) :
+    ((m + n)! : ℂ) * (padeDen m n).eval (-(x : ℂ)) =
+      ((∫ t in Ioi (0 : ℝ), (t + x) ^ n * t ^ m * Real.exp (-t) : ℝ) : ℂ) := by
+  rw [factorial_mul_eval_padeDen_eq_integral, ← integral_complex_ofReal]
+  refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
+  push_cast
+  ring
+
+private theorem padeRemainder_integral_ofReal (m n : ℕ) (x : ℝ) :
+    (∫ u in (0 : ℝ)..1, (u : ℂ) ^ n * (1 - (u : ℂ)) ^ m * Complex.exp (u * -(x : ℂ))) =
+      ((∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) : ℝ) : ℂ) := by
+  rw [← intervalIntegral.integral_ofReal]
+  refine intervalIntegral.integral_congr fun u _ ↦ ?_
+  push_cast
+  ring_nf
+
+/-- The scaled residual of the `[m/n]` Padé approximant `p / q` of `eᶻ` at `-x` is the real
+integral `(m + n)! (e⁻ˣ q(-x) - p(-x)) = (-1)^(m + 1) ∫₀^x tⁿ (x - t)ᵐ e⁻ᵗ dt`. -/
+theorem factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal (m n : ℕ) (x : ℝ) :
+    ((m + n)! : ℂ) * ((Real.exp (-x) : ℂ) * (padeDen m n).eval (-(x : ℂ)) -
+        (padeNum m n).eval (-(x : ℂ))) =
+      (-1) ^ (m + 1) *
+        ((∫ t in (0 : ℝ)..x, t ^ n * (x - t) ^ m * Real.exp (-t) : ℝ) : ℂ) := by
+  have hexp : (Real.exp (-x) : ℂ) = Complex.exp (-(x : ℂ)) := by
+    rw [Complex.ofReal_exp, Complex.ofReal_neg]
+  rw [hexp, factorial_mul_exp_mul_eval_padeDen_sub_eval_padeNum]
+  -- substitute `t = u x` to pass from `[0, 1]` to `[0, x]`
+  have hsub : x ^ (m + n + 1) *
+      ∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) =
+        ∫ t in (0 : ℝ)..x, t ^ n * (x - t) ^ m * Real.exp (-t) := by
+    have h := intervalIntegral.smul_integral_comp_mul_right (a := 0) (b := 1)
+      (fun t : ℝ ↦ t ^ n * (x - t) ^ m * Real.exp (-t)) x
+    have hcongr : (∫ u in (0 : ℝ)..1, (u * x) ^ n * (x - u * x) ^ m * Real.exp (-(u * x))) =
+        x ^ (m + n) * ∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) := by
+      rw [← intervalIntegral.integral_const_mul]
+      refine intervalIntegral.integral_congr fun u _ ↦ ?_
+      rw [show x - u * x = x * (1 - u) by ring, mul_pow, mul_pow, pow_add]
+      ring
+    rw [zero_mul, one_mul, smul_eq_mul, hcongr] at h
+    rw [pow_succ', mul_assoc, h]
+  rw [padeRemainder_integral_ofReal, ← hsub]
+  push_cast
+  rw [neg_pow, neg_pow (x : ℂ)]
+  have h2 : ((-1 : ℂ) ^ n) * (-1) ^ (m + n + 1) = (-1) ^ (m + 1) := by
+    rw [← pow_add, show n + (m + n + 1) = (m + 1) + 2 * n by ring, pow_add, pow_mul, neg_one_sq,
+      one_pow, mul_one]
+  linear_combination (x : ℂ) ^ (m + n + 1) *
+    ((∫ u in (0 : ℝ)..1, u ^ n * (1 - u) ^ m * Real.exp (-(u * x)) : ℝ) : ℂ) * h2
+
+/-- **The error of the Padé approximants of `e^{-x}` on the real axis**: when `q(-x) ≠ 0`,
+the error of the `[m/n]` approximant `p / q` of `eᶻ` at `-x` is
+`e⁻ˣ - p(-x) / q(-x) = (-1)^(m + 1) ∫₀^x tⁿ (x - t)ᵐ e⁻ᵗ dt / ∫₀^∞ (t + x)ⁿ tᵐ e⁻ᵗ dt`. -/
+theorem exp_neg_sub_padeNum_div_padeDen_eq (m n : ℕ) {x : ℝ}
+    (hq : (padeDen m n).eval (-(x : ℂ)) ≠ 0) :
+    (Real.exp (-x) : ℂ) - (padeNum m n).eval (-(x : ℂ)) / (padeDen m n).eval (-(x : ℂ)) =
+      (-1) ^ (m + 1) * (((∫ t in (0 : ℝ)..x, t ^ n * (x - t) ^ m * Real.exp (-t)) /
+        ∫ t in Ioi (0 : ℝ), (t + x) ^ n * t ^ m * Real.exp (-t) : ℝ) : ℂ) := by
+  have hf : ((m + n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  rw [Complex.ofReal_div, ← factorial_mul_eval_padeDen_neg_ofReal, mul_div_assoc', ←
+    factorial_mul_exp_neg_mul_eval_padeDen_sub_eval_padeNum_neg_ofReal]
+  field_simp
 
 end TauCeti

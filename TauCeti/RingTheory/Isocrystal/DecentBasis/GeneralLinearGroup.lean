@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
-import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
@@ -157,20 +157,11 @@ theorem twistedConjClassesMk_generalLinearGroup_eq_mk_one_of_twistedNorm_eq_one 
   have key {c : GL (Fin n) L} (hc : (GeneralLinearGroup.map (n := Fin n) σ).twistedNorm r c = 1) :
       newtonVectorEquiv hσ hf hφ hπ hφπ n (.mk _ c) =
         ⟨_, isNewtonVector_intCast (antitone_const (c := 0))⟩ := by
+    -- The twisted norm of `c` is the diagonal matrix with entries `π ^ 0`, so its slopes are `0`.
+    have hslopes := TwistedConjClasses.hasNewtonSlopes_mk_of_twistedNorm_eq_diagonal
+      (π := algebraMap O L π) (b := c) (a := fun _ ↦ 0) hr (by rw [hc]; simp)
     refine (newtonVectorEquiv_mk_eq_iff hσ hf hφ hπ hφπ).mpr ?_
-    -- The twisted norm of the matrix `c` is the diagonal matrix with entries `π ^ 0`.
-    have hnorm : (σ.mapMatrix : Matrix (Fin n) (Fin n) L →+* _).toMonoidHom.twistedNorm r c =
-        diagonal fun _ ↦ algebraMap O L π ^ (0 : ℤ) := by
-      have h := map_twistedNorm (Units.coeHom (Matrix (Fin n) (Fin n) L))
-        (τ := GeneralLinearGroup.map σ)
-        (τ' := (σ.mapMatrix : Matrix (Fin n) (Fin n) L →+* _).toMonoidHom)
-        (fun _ ↦ by ext; simp) r c
-      rw [hc, map_one, Units.coeHom_apply] at h
-      rw [← h, zpow_zero, diagonal_one]
-    -- So the Newton slopes are `0 / r = 0`.
-    rw [← toMatrix_basisFun_mulVecSemilinear σ (c : Matrix (Fin n) (Fin n) L)] at hnorm
-    have hslopes := LinearMap.hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal _ hr hnorm
-    simpa only [Int.cast_zero, zero_div] using hslopes
+    simpa only [Int.cast_zero, zero_div] using TwistedConjClasses.hasNewtonSlopes_mk.1 hslopes
   exact (newtonVectorEquiv hσ hf hφ hπ hφπ n).injective
     ((key hb).trans (key (twistedNorm_one _ r)).symm)
 

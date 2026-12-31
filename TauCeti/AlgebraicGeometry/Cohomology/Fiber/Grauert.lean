@@ -15,10 +15,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
-import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Rank
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.FiberVanishing
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Fiber.Vanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
@@ -116,7 +115,7 @@ theorem isFiniteLocallyFree_higherDirectImage_of_isLocallyConstant_fiberCohomolo
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   exact ⟨hfin n, projective_cohomology_of_isLocallyConstant_finrank_cohomology_fiber _ hN hfin
     (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU n h)⟩
 
@@ -140,7 +139,7 @@ private lemma isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_or
   have H₀ := H.isPullback_resLE_preimage hU hV hVU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   exact h.elim
     (fun h ↦ bijective_cohomologyBaseChange_of_isLocallyConstant _ hN hfin
       (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU n h) H₀)
@@ -198,7 +197,7 @@ theorem isFiniteLocallyFree_pushforward_of_isLocallyConstant_fiberCohomologyFinr
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   exact ⟨hfin 0, projective_cohomology_zero_of_isLocallyConstant_finrank_cohomology_one_fiber
     _ hN hfin (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU 1 h)⟩
 
@@ -225,19 +224,11 @@ theorem isZero_higherDirectImage_of_forall_subsingleton_cohomology_fiber (n : �
   refine (f.isZero_higherDirectImage_iff_of_iSup_eq_top (fun U : S.affineOpens ↦ U.val)
     (iSup_affineOpens_eq_top S) M n).mpr fun ⟨U, hU⟩ ↦ ?_
   let W := f ⁻¹ᵁ U
-  let N := (Scheme.Modules.pullback W.ι).obj M
-  let := f.preimageOverAffineOpen hU
-  obtain ⟨_, _, _, hN, hfin⟩ :=
-    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
-  have : Subsingleton (Cohomology N n) :=
-    subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber _ hN hfin
-      (fun I _ ↦ (f.subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField
-        M hU n I).mp (h _))
   have : IsAffine U.toScheme := hU
   have : Subsingleton (Cohomology (M.restrict W.ι) n) :=
     (subsingleton_cohomology_congr ((Scheme.Modules.restrictFunctorIsoPullback W.ι).app M) n).mpr
-      inferInstance
+      (f.subsingleton_cohomology_pullback_preimage_of_isAffineOpen M hU (fun x _ ↦ hM x) n
+        fun s _ ↦ h s)
   exact (f ∣_ U).isZero_higherDirectImage_of_subsingleton_cohomology (M.restrict W.ι) n
 
 end AlgebraicGeometry.Scheme.Hom

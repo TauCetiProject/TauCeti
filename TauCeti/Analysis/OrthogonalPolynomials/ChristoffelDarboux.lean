@@ -92,6 +92,16 @@ theorem cdKernel_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) (x y : �
     cdKernel μ p n x y = ∑ ℓ ∈ range (n + 1), (p ℓ).eval x * (p ℓ).eval y / normSq μ p ℓ :=
   (rfl)
 
+/-- The monic kernel is the sum of products of orthonormal polynomial values.
+This holds even when some squared norms vanish. -/
+theorem cdKernel_monic_eq_sum_orthonormal (μ : Measure ℝ) (n : ℕ) (x y : ℝ) :
+    cdKernel μ (monic μ) n x y =
+      ∑ ℓ ∈ range (n + 1), (orthonormal μ ℓ).eval x * (orthonormal μ ℓ).eval y := by
+  rw [cdKernel_def]
+  refine sum_congr rfl fun ℓ _ ↦ ?_
+  rw [orthonormal_def, eval_mul, eval_mul, eval_C, eval_C, mul_mul_mul_comm,
+    ← sq, inv_pow, Real.sq_sqrt (normSq_nonneg _ _ _), div_eq_inv_mul]
+
 /-- `K_0(x, y) = p_0(x) p_0(y) / h_0`. -/
 @[simp]
 theorem cdKernel_zero (μ : Measure ℝ) (p : ℕ → ℝ[X]) (x y : ℝ) :

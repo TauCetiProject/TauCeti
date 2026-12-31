@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Tactic.FieldSimp
@@ -21,10 +22,14 @@ import TauCeti.Analysis.Convex.Function.Basic
 /-!
 # Limits and continuous extensions of convex functions
 
-A pointwise limit, on a set `s`, of functions that are eventually convex on `s` is convex on `s`.
-This is the closedness of the set of convex functions (`isClosed_setOfPred_convexOn`) applied to
-functions that are only known to converge on `s`. In particular, a pointwise summable series of
-convex functions is convex (`TauCeti.convexOn_tsum`).
+A pointwise limit, on a set `s`, of functions that are frequently convex on `s` is convex on `s`
+(`TauCeti.convexOn_of_tendsto`). More generally, on a convex set `s`, the functions may be convex on
+sets that vary, provided each point of `s` eventually belongs to them
+(`Convex.convexOn_of_tendsto_of_forall_eventually_mem`). In particular, a pointwise summable series
+of convex functions is convex (`TauCeti.convexOn_tsum`).
+
+The pointwise maximum of a compact, upper semicontinuous family of convex functions is convex
+(`IsCompact.convexOn_iSup`).
 
 The contact set of an affine function with a continuous function, restricted to a compact
 subset of their domain, is compact (`IsCompact.inter_affineContact`).
@@ -81,25 +86,46 @@ theorem IsCompact.inter_affineContact {E : Type*} [TopologicalSpace E] [T2Space 
     (hs.isClosed.isClosed_eq (huc.mono hsΩ) (ℓ.continuous.add continuous_const).continuousOn)
     (fun _ hy => hy.1)
 
+/-- **A pointwise maximum of convex functions is convex.** Let `K` be a nonempty compact set, let
+`φ (·) t` be convex on `s` for every `t ∈ K`, and let `φ y (·)` be upper semicontinuous on `K` for
+every `y ∈ s`. Then `f y = ⨆ t : K, φ y t` is convex on `s`. -/
+theorem IsCompact.convexOn_iSup {𝕜 E β T : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [SMul 𝕜 E] [AddCommMonoid β] [ConditionallyCompleteLinearOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] [TopologicalSpace T] {K : Set T}
+    {φ : E → T → β} {s : Set E} (hK : IsCompact K) (hne : K.Nonempty)
+    (hconv : ∀ t ∈ K, ConvexOn 𝕜 s (φ · t)) (hφ : ∀ y ∈ s, UpperSemicontinuousOn (φ y) K) :
+    ConvexOn 𝕜 s fun y ↦ ⨆ t : K, φ y t := by
+  have : Nonempty K := hne.to_subtype
+  refine TauCeti.convexOn_ciSup (fun t : K ↦ hconv t t.property) fun y hy ↦ ?_
+  have : Nonempty β := ⟨φ y hne.some⟩
+  simpa only [image_eq_range] using (hφ y hy).bddAbove_of_isCompact hK
+
 namespace TauCeti
 
 variable {𝕜 α β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [PartialOrder β]
   [TopologicalSpace β] [OrderClosedTopology β] [AddCommMonoid α] [AddCommMonoid β]
   [SMul 𝕜 α] [SMul 𝕜 β] [ContinuousConstSMul 𝕜 β] [ContinuousAdd β]
 
-/-- **A pointwise limit of convex functions is convex.** If the functions `F i` are eventually
-convex on `s` and converge to `f` at every point of `s`, then `f` is convex on `s`. -/
-theorem convexOn_of_tendsto {l : Filter ι} [l.NeBot] {F : ι → α → β} {f : α → β} {s : Set α}
-    (hF : ∀ᶠ i in l, ConvexOn 𝕜 s (F i))
+/-- **A pointwise limit of convex functions on varying domains is convex.** Let each point of a
+convex set `s` eventually belong to `S i`. If the functions `F i` are frequently convex on `S i` and
+converge to `f` at every point of `s`, then `f` is convex on `s`. -/
+theorem _root_.Convex.convexOn_of_tendsto_of_forall_eventually_mem {l : Filter ι}
+    {F : ι → α → β} {f : α → β} {S : ι → Set α} {s : Set α} (hs : Convex 𝕜 s)
+    (hS : ∀ x ∈ s, ∀ᶠ i in l, x ∈ S i) (hF : ∃ᶠ i in l, ConvexOn 𝕜 (S i) (F i))
     (hf : ∀ x ∈ s, Tendsto (fun i => F i x) l (𝓝 (f x))) : ConvexOn 𝕜 s f := by
-  classical
-  -- Replace `F i` by `f` off `s`; the modified functions converge to `f` everywhere.
-  have hlim : Tendsto (fun i => s.piecewise (F i) f) l (𝓝 f) := tendsto_pi_nhds.2 fun x => by
-    by_cases hx : x ∈ s
-    · simpa only [s.piecewise_eq_of_mem _ _ hx] using hf x hx
-    · simpa only [s.piecewise_eq_of_notMem _ _ hx] using tendsto_const_nhds
-  exact isClosed_setOfPred_convexOn.mem_of_tendsto hlim
-    (hF.mono fun i hi => hi.congr fun x hx => (s.piecewise_eq_of_mem _ _ hx).symm)
+  refine ⟨hs, fun x hx y hy a b ha hb hab =>
+    le_of_tendsto_of_tendsto_of_frequently (hf _ (hs hx hy ha hb hab))
+      (((hf x hx).const_smul a).add ((hf y hy).const_smul b)) ?_⟩
+  exact (hF.and_eventually ((hS x hx).and (hS y hy))).mono fun i ⟨hi, hxi, hyi⟩ =>
+    hi.2 hxi hyi ha hb hab
+
+/-- **A pointwise limit of convex functions is convex.** If the functions `F i` are frequently
+convex on `s` and converge to `f` at every point of `s`, then `f` is convex on `s`. -/
+theorem convexOn_of_tendsto {l : Filter ι} {F : ι → α → β} {f : α → β} {s : Set α}
+    (hF : ∃ᶠ i in l, ConvexOn 𝕜 s (F i))
+    (hf : ∀ x ∈ s, Tendsto (fun i => F i x) l (𝓝 (f x))) : ConvexOn 𝕜 s f :=
+  hF.exists.choose_spec.1.convexOn_of_tendsto_of_forall_eventually_mem
+    (fun _ hx => .of_forall fun _ => hx) hF hf
 
 section Tsum
 
@@ -113,7 +139,7 @@ sum is convex on `s`. -/
 theorem convexOn_tsum {F : ι → E → β} {s : Set E} (hs : Convex 𝕜 s)
     (hF : ∀ i, ConvexOn 𝕜 s (F i)) (hsum : ∀ x ∈ s, Summable fun i => F i x) :
     ConvexOn 𝕜 s fun x => ∑' i, F i x :=
-  convexOn_of_tendsto (l := atTop) (Eventually.of_forall fun _ => convexOn_sum hs fun i _ => hF i)
+  convexOn_of_tendsto (l := atTop) (.of_forall fun _ => convexOn_sum hs fun i _ => hF i)
     fun x hx => (hsum x hx).hasSum
 
 end Tsum

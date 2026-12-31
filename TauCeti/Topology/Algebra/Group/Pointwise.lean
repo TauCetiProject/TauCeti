@@ -29,8 +29,15 @@ neighbourhood inside any given identity neighbourhood.
 
 ## Main results
 
+* `TauCeti.interior_inv`, with its additive form `TauCeti.interior_neg`: the interior commutes
+  with pointwise inversion. Mathlib has the analogue for the closure, `inv_closure`.
+* `IsOpen.setOf_exists_prodMk_div_mem`, with its additive form `IsOpen.setOf_exists_prodMk_sub_mem`:
+  the translates of an open subset of `X × G` by a set of elements of `G` form an open set.
 * `TauCeti.closure_div_closure_subset`, with its additive form
   `TauCeti.closure_sub_closure_subset`.
+* `IsClosed.div_mem_of_mem_closure`, with its additive form `IsClosed.sub_mem_of_mem_closure`: if
+  the quotients of the values of a continuous map on a set lie in a closed set, so do those of its
+  values on the closure.
 * `TauCeti.exists_open_nhds_one_inv_eq_mul_subset`, with its additive form
   `TauCeti.exists_open_nhds_zero_neg_eq_add_subset`: open symmetric identity-neighbourhood
   splitting `V * V ⊆ U`, parallel to `exists_closed_nhds_one_inv_eq_mul_subset`.
@@ -52,7 +59,24 @@ public section
 open Set Pointwise
 open scoped Topology
 
+/-- The union of the translates of an open subset of `X × G`, in the second coordinate, by the
+elements of a subset `Λ` of `G` is open. -/
+@[to_additive IsOpen.setOf_exists_prodMk_sub_mem /-- The union of the translates of an open subset
+of `X × G`, in the second coordinate, by the elements of a subset `Λ` of `G` is open. -/]
+theorem IsOpen.setOf_exists_prodMk_div_mem {X G : Type*} [TopologicalSpace X] [TopologicalSpace G]
+    [DivInvMonoid G] [SeparatelyContinuousMul G] {O : Set (X × G)} (hO : IsOpen O) (Λ : Set G) :
+    IsOpen {z : X × G | ∃ l ∈ Λ, (z.1, z.2 / l) ∈ O} := by
+  simp only [div_eq_mul_inv, ofPred_exists, ofPred_and]
+  exact isOpen_iUnion fun l ↦ isOpen_const.inter (hO.preimage (by fun_prop))
+
 namespace TauCeti
+
+/-- The interior of the pointwise inverse of a set is the inverse of its interior. -/
+@[to_additive /-- The interior of the pointwise negation of a set is the negation of its
+interior. -/]
+theorem interior_inv {G : Type*} [TopologicalSpace G] [InvolutiveInv G] [ContinuousInv G]
+    (s : Set G) : interior s⁻¹ = (interior s)⁻¹ :=
+  ((Homeomorph.inv G).preimage_interior s).symm
 
 section Div
 
@@ -67,6 +91,16 @@ particular no negation. -/]
 theorem closure_div_closure_subset (s t : Set G) : closure s / closure t ⊆ closure (s / t) :=
   image2_subset_iff.2 fun _ ha _ hb ↦
     map_mem_closure₂ continuous_div' ha hb fun _ hx _ hy ↦ div_mem_div hx hy
+
+/-- If all quotients `f y / f z` of the values of a continuous map `f` on a set `S` lie in a closed
+set `C`, so do the quotients of its values on the closure of `S`. -/
+@[to_additive /-- If all differences `f y - f z` of the values of a continuous map `f` on a set `S`
+lie in a closed set `C`, so do the differences of its values on the closure of `S`. -/]
+theorem _root_.IsClosed.div_mem_of_mem_closure {Y : Type*} [TopologicalSpace Y] {C : Set G}
+    (hC : IsClosed C) {f : Y → G} (hf : Continuous f) {S : Set Y}
+    (hS : ∀ y ∈ S, ∀ z ∈ S, f y / f z ∈ C) :
+    ∀ y ∈ closure S, ∀ z ∈ closure S, f y / f z ∈ C := fun _ hy _ hz ↦
+  hC.closure_subset (map_mem_closure₂ (f := fun y z ↦ f y / f z) (by fun_prop) hy hz hS)
 
 end Div
 

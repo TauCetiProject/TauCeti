@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Annulus.Collar.JetRemoval
+import TauCeti.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -16,7 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
-import TauCeti.Analysis.Calculus.Deriv.CompMul
+import TauCeti.Analysis.Calculus.Deriv.Comp.Mul
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 
@@ -543,9 +544,8 @@ theorem exists_pos_forall_bijective_stripSegmentJetCorrection (hα : ContDiff �
   have hS (x y : ℝ) : 0 < 1 + t * P x * deriv α y := by
     have hα' : |deriv α y| ≤ A := by simpa using hA y
     have ht' : |t| ≤ 1 := abs_le.2 ⟨by linarith [ht.1], ht.2⟩
-    have hκA : 1 / (2 * (A + 1)) * A ≤ 1 / 2 := by
-      rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
-      linarith
+    have hκA : 1 / (2 * (A + 1)) * A ≤ 1 / 2 :=
+      (mul_comm _ _).trans_le (mul_le_half_of_le_div hA0 zero_le_one le_rfl)
     have : |t * P x * deriv α y| ≤ 1 / 2 := by
       calc |t * P x * deriv α y| = |t| * |P x| * |deriv α y| := by rw [abs_mul, abs_mul]
         _ ≤ 1 * (1 / (2 * (A + 1))) * A := by gcongr; exact hPκ x

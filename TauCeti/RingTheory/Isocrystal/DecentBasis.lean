@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.Algebra.Module.LinearMap.Iterate
@@ -16,6 +17,9 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Newton slopes of a decent basis
@@ -48,11 +52,14 @@ whether or not `σ` fixes it:
 * `LinearMap.HasNewtonSlopes.isNewtonVector`: a decreasing tuple of Newton slopes is a
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
-  semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
+  semilinear maps, such as `σ`-conjugation of the matrix of `Φ`. More generally they are transported
+  by isomorphisms of the base fields (`LinearMap.HasNewtonSlopes.of_semilinearEquiv`).
 * `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
   `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
 * `LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow`: the map `x ↦ diag(π ^ w) σ(x)` has the
   integral Newton slopes `w i`.
+* `Matrix.hasNewtonSlopes_mulVecSemilinear_of_inv_mul_mul_map_eq_diagonal`: if
+  `g⁻¹ M σ(g) = diag(π ^ d i)`, then the `d i` are Newton slopes of `x ↦ M σ(x)`.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
@@ -111,14 +118,24 @@ theorem hasNewtonSlopes_iff {Φ : V →ₛₗ[σ] V} {π : L} {s : ι → ℚ} :
       (∀ i, (a i : ℚ) = r * s i) ∧ ∀ i, Φ^[r] (e i) = π ^ a i • e i :=
   Iff.rfl
 
+/-- Newton slopes are transported by an isomorphism of the base fields: if `f` is semilinear over
+`τ : L → L'` and intertwines `Φ` and `Ψ`, the Newton slopes of `Φ` with respect to `π` are Newton
+slopes of `Ψ` with respect to `τ π`. -/
+theorem HasNewtonSlopes.of_semilinearEquiv {L' W : Type*} [Field L'] [AddCommGroup W] [Module L' W]
+    {σ' : L' →+* L'} {τ : L →+* L'} {τ' : L' →+* L} [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
+    {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛₗ[σ'] W} {π : L} {s : ι → ℚ}
+    (h : Φ.HasNewtonSlopes π s) (f : V ≃ₛₗ[τ] W) (hf : ∀ x, f (Φ x) = Ψ (f x)) :
+    Ψ.HasNewtonSlopes (τ π) s := by
+  obtain ⟨e, r, a, hr, ha, he⟩ := h
+  refine ⟨e.mapₛₗ f, r, a, hr, ha, fun i => ?_⟩
+  rw [Basis.mapₛₗ_apply, ← (Semiconj.iterate_right hf r) (e i), he, map_smulₛₗ, map_zpow₀]
+
 /-- Newton slopes are invariant under isomorphisms of semilinear maps: if `f` intertwines `Φ`
 and `Ψ`, they have the same Newton slopes. -/
 theorem HasNewtonSlopes.of_linearEquiv {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛₗ[σ] W} {π : L} {s : ι → ℚ}
     (h : Φ.HasNewtonSlopes π s) (f : V ≃ₗ[L] W) (hf : ∀ x, f (Φ x) = Ψ (f x)) :
-    Ψ.HasNewtonSlopes π s := by
-  obtain ⟨e, r, a, hr, ha, he⟩ := h
-  refine ⟨e.map f, r, a, hr, ha, fun i => ?_⟩
-  rw [Basis.map_apply, ← (Semiconj.iterate_right hf r) (e i), he, map_smul]
+    Ψ.HasNewtonSlopes π s :=
+  h.of_semilinearEquiv f hf
 
 /-- Newton slopes can be reindexed: if `s` is a tuple of Newton slopes of `Φ`, then so is
 `s ∘ ε` for any equivalence `ε` of index types, for instance one sorting the slopes. -/
@@ -172,6 +189,22 @@ theorem hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal [Fintype ι] [Decida
   rw [repr_iterate_eq_twistedNorm, h]
   obtain rfl | hij := eq_or_ne j i <;> simp [*]
 
+/-- **Newton slopes of a diagonalized semilinear map.** If a change of basis `g` brings the matrix
+`M` of the semilinear map `x ↦ M σ(x)` to the diagonal matrix with entries `π ^ d i`, that is, if
+`g⁻¹ M σ(g) = diag(π ^ d i)`, then the exponents `d i` are Newton slopes of the map. The basis of
+columns of `g` is a decent basis of period one, so no condition on `σ` and `π` is needed. -/
+theorem _root_.Matrix.hasNewtonSlopes_mulVecSemilinear_of_inv_mul_mul_map_eq_diagonal [Fintype ι]
+    [DecidableEq ι] {π : L} {M : Matrix ι ι L} {g : Matrix.GeneralLinearGroup ι L} {d : ι → ℤ}
+    (h : g⁻¹.val * M * g.val.map σ = Matrix.diagonal fun i ↦ π ^ d i) :
+    (M.mulVecSemilinear σ).HasNewtonSlopes π fun i ↦ (d i : ℚ) := by
+  rw [Matrix.mul_assoc, Units.inv_mul_eq_iff_eq_mul] at h
+  refine hasNewtonSlopes_iff.2
+    ⟨g • Pi.basisFun L ι, 1, d, one_pos, fun i ↦ by simp, fun i ↦ ?_⟩
+  rw [iterate_one, Matrix.GeneralLinearGroup.coe_smul_basisFun, Matrix.mulVecSemilinear_apply,
+    ← Matrix.col_map, ← Matrix.col_mul_eq_mulVec_col, h]
+  ext j
+  simp [mul_comm]
+
 section Coordinates
 
 /-! ### Coordinates in a basis on which an iterate of `Φ` is diagonal -/
@@ -205,7 +238,7 @@ theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x)
   have h := repr_iterate x (fun i _ ↦ he i) i
   rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
-  have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _
+  have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := v.map_iterate_eq_of_forall_map_eq hv _ _
   have hv' := congrArg v h
   rw [map_mul, map_mul, hvσ, mul_comm (v c)] at hv'
   exact hi (mul_left_cancel₀ ((map_ne_zero v).2 hxi) hv'.symm)
@@ -366,7 +399,8 @@ multiplicity of `q` among the Newton slopes of `Φ`. -/
 theorem HasNewtonSlopes.den_dvd_card_filter [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
     (hπ : v.IsUniformizer π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (q : ℚ) :
     q.den ∣ #{i | s i = q} :=
-  TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1 (hs.exists_int_card_mul_eq hv hπ) q
+  Finset.univ.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1
+    (fun i _ ↦ hs.exists_int_card_mul_eq hv hπ i) q
 
 /-- **Newton slopes form a Newton vector.** Let `π` be a uniformizer of a rank-one discrete
 valuation which `σ` preserves. Then a decreasing tuple of Newton slopes of `Φ` is a Newton

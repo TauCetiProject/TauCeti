@@ -79,6 +79,12 @@ polynomial over two alphabets.
   as an inequality between partial sums of row counts.
 * `TauCeti.SkewSemistandardYoungTableau.content_botEquiv`: the identification of straight skew
   tableaux with semistandard tableaux preserves the content.
+* `TauCeti.SkewSemistandardYoungTableau.splitShape_injective`: a skew tableau is determined by its
+  split shapes.
+* `TauCeti.SkewSemistandardYoungTableau.cells_splitShape_succ_sdiff`,
+  `TauCeti.SkewSemistandardYoungTableau.card_splitShape_succ`: the cells of the split shape at
+  `d + 1` outside the one at `d` are those with entry `d`, and their number is the multiplicity
+  of `d`.
 * `TauCeti.BoundedSkewSSYT.splitEquiv`: the tableaux in `d + e` letters with a given split shape
   `ν` are the pairs of tableaux of shapes `ν / inner` in `d` letters and `outer / ν` in `e` letters.
 * `TauCeti.BoundedSkewSSYT.sum_eq_sum_Icc`: the resulting decomposition of a sum over tableaux.
@@ -88,6 +94,14 @@ polynomial over two alphabets.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Sections 5.1 and 5.2.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
   Section 7.10.
+* C. Defant, AxiomMath/EnumerativeCombinatorics,
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0.
+  `TauCeti.SkewSemistandardYoungTableau.entry_lt_of_lt_of_le` corresponds to
+  `EnumerativeCombinatorics.entry_lt_of_lt_of_le`, and
+  `TauCeti.SkewSemistandardYoungTableau.col_lt_of_apply_le` strengthens
+  `EnumerativeCombinatorics.col_lt_of_entry_eq_of_row_lt`, both in
+  `EnumerativeCombinatorics/YoungTableau/LittlewoodRichardson/HorizontalStrip.lean`.
 -/
 
 public section
@@ -167,6 +181,20 @@ theorem entry_le_of_le (T : SkewSemistandardYoungTableau inner outer) {i₁ i₂
   · exact le_rfl
   · exact (T.col_strict hi (fun h => h₁ (inner.up_left_mem le_rfl hj h)) hc).le
 
+/-- The entries of a skew tableau increase strictly from a skew cell to a cell of the outer diagram
+in a lower row and a weakly larger column. -/
+theorem entry_lt_of_lt_of_le (T : SkewSemistandardYoungTableau inner outer) {i₁ i₂ j₁ j₂ : ℕ}
+    (hi : i₁ < i₂) (hj : j₁ ≤ j₂) (h₁ : (i₁, j₁) ∉ inner) (h₂ : (i₂, j₂) ∈ outer) :
+    T i₁ j₁ < T i₂ j₂ :=
+  (T.col_strict hi h₁ (outer.up_left_mem le_rfl hj h₂)).trans_le (T.row_weak_of_le hj h₂)
+
+/-- If an entry of a skew tableau is at most an entry in a higher row, then it lies strictly to the
+left of it. In particular equal entries lie further to the left in lower rows. -/
+theorem col_lt_of_apply_le (T : SkewSemistandardYoungTableau inner outer) {i₁ i₂ j₁ j₂ : ℕ}
+    (hi : i₁ < i₂) (h₁ : (i₁, j₁) ∉ inner) (h₂ : (i₂, j₂) ∈ outer) (h : T i₂ j₂ ≤ T i₁ j₁) :
+    j₂ < j₁ :=
+  lt_of_not_ge fun hj => (T.entry_lt_of_lt_of_le hi hj h₁ h₂).not_ge h
+
 /-- A skew tableau vanishes on the cells of the inner diagram. -/
 theorem zeros_of_mem_inner (T : SkewSemistandardYoungTableau inner outer) {i j : ℕ}
     (h : (i, j) ∈ inner) : T i j = 0 :=
@@ -184,6 +212,14 @@ theorem zeros_of_notMem_sdiff (T : SkewSemistandardYoungTableau inner outer) {i 
   by_cases ho : (i, j) ∈ outer
   · exact T.zeros_of_mem_inner (h ho)
   · exact T.zeros ho
+
+/-- Two skew tableaux that agree on the skew cells are equal. -/
+theorem ext_of_mem_sdiff {T U : SkewSemistandardYoungTableau inner outer}
+    (h : ∀ i j, (i, j) ∈ outer.cells \ inner.cells → T i j = U i j) : T = U := by
+  ext i j
+  by_cases hc : (i, j) ∈ outer.cells \ inner.cells
+  · exact h i j hc
+  · rw [T.zeros_of_notMem_sdiff hc, U.zeros_of_notMem_sdiff hc]
 
 /-! ### Content -/
 
@@ -210,6 +246,13 @@ theorem sum_content (T : SkewSemistandardYoungTableau inner outer) :
   refine (Finsupp.card_toMultiset T.content).symm.trans ?_
   rw [content, Multiset.toFinsupp_toMultiset, Multiset.card_map, ← Finset.card_def,
     YoungDiagram.card_cells_sdiff T.le]
+
+/-- The first `k` values of the content of a skew tableau count the skew cells with entry less
+than `k`. -/
+theorem sum_content_eq_card_filter (T : SkewSemistandardYoungTableau inner outer) (k : ℕ) :
+    ∑ i ∈ Finset.range k, T.content i =
+      ((outer.cells \ inner.cells).filter fun c => T c.1 c.2 < k).card := by
+  simp only [content_apply, Finset.sum_card_fiberwise_eq_card_filter, Finset.mem_range]
 
 /-- When the content of a skew tableau is bounded by the row lengths of `ν`, every entry is a row
 of `ν`: the letter of a skew cell has positive content. -/
@@ -372,15 +415,10 @@ theorem sum_range_rowCount_eq_content (T : SkewSemistandardYoungTableau inner ou
 /-- **A skew tableau is determined by its row counts.** -/
 theorem eq_of_rowCount_eq {T T' : SkewSemistandardYoungTableau inner outer}
     (h : ∀ i k, T.rowCount i k = T'.rowCount i k) : T = T' := by
-  ext i j
-  by_cases hc : (i, j) ∈ outer.cells \ inner.cells
-  · rw [mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells,
-      YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.mem_iff_lt_rowLen, not_lt] at hc
-    have key : ∀ x, T i j < x ↔ T' i j < x := fun x => by
-      rw [T.apply_lt_iff hc.2 hc.1, T'.apply_lt_iff hc.2 hc.1, sum_congr rfl fun k _ => h i k]
-    exact le_antisymm (Nat.lt_succ_iff.mp ((key _).mpr (Nat.lt_add_one _)))
-      (Nat.lt_succ_iff.mp ((key _).mp (Nat.lt_add_one _)))
-  · rw [T.zeros_of_notMem_sdiff hc, T'.zeros_of_notMem_sdiff hc]
+  refine ext_of_mem_sdiff fun i j hc => eq_of_forall_gt_iff fun x => ?_
+  rw [mem_sdiff, YoungDiagram.mem_cells, YoungDiagram.mem_cells,
+    YoungDiagram.mem_iff_lt_rowLen, YoungDiagram.mem_iff_lt_rowLen, not_lt] at hc
+  rw [T.apply_lt_iff hc.2 hc.1, T'.apply_lt_iff hc.2 hc.1, sum_congr rfl fun k _ => h i k]
 
 /-- **Column strictness in terms of row counts**: the cells of row `i + 1` holding a letter at
 most `x`, shifted by the inner diagram, end no later than the cells of row `i` holding a letter
@@ -715,11 +753,8 @@ theorem entry_lt_of_mem (T : BoundedSkewSSYT n inner outer) {i j : ℕ} (h₁ : 
 /-- A bounded skew tableau is determined by its entries on the skew cells. -/
 @[ext]
 theorem ext {T U : BoundedSkewSSYT n inner outer}
-    (h : ∀ i j, (i, j) ∈ outer.cells \ inner.cells → T.val i j = U.val i j) : T = U := by
-  refine Subtype.ext (SkewSemistandardYoungTableau.ext fun i j => ?_)
-  by_cases hc : (i, j) ∈ outer.cells \ inner.cells
-  · exact h i j hc
-  · rw [T.val.zeros_of_notMem_sdiff hc, U.val.zeros_of_notMem_sdiff hc]
+    (h : ∀ i j, (i, j) ∈ outer.cells \ inner.cells → T.val i j = U.val i j) : T = U :=
+  Subtype.ext (SkewSemistandardYoungTableau.ext_of_mem_sdiff h)
 
 /-- There are finitely many skew tableaux in a finite alphabet. -/
 instance finite (n : ℕ) (inner outer : YoungDiagram) :
@@ -1014,11 +1049,45 @@ theorem splitShape_eq_outer (T : SkewSemistandardYoungTableau inner outer) {d : 
   le_antisymm (T.splitShape_le d) fun ⟨i, j⟩ hc => mem_splitShape.mpr
     ⟨hc, or_iff_not_imp_left.mpr fun hin => h (i, j) (by simpa [hin] using hc)⟩
 
+/-- A skew cell lies in the split shape at `d` exactly when its entry is smaller than `d`. -/
+theorem mem_splitShape_of_mem_sdiff {T : SkewSemistandardYoungTableau inner outer} {d : ℕ}
+    {c : ℕ × ℕ} (hc : c ∈ outer.cells \ inner.cells) : c ∈ T.splitShape d ↔ T c.1 c.2 < d := by
+  simp only [Finset.mem_sdiff, YoungDiagram.mem_cells] at hc
+  exact mem_splitShape.trans (by simp [hc])
+
+/-- A skew tableau is determined by its split shapes. -/
+theorem splitShape_injective :
+    Function.Injective (splitShape (inner := inner) (outer := outer)) := fun T U h => by
+  refine ext_of_mem_sdiff fun i j hc => eq_of_forall_gt_iff fun d => ?_
+  rw [← mem_splitShape_of_mem_sdiff hc, ← mem_splitShape_of_mem_sdiff hc, h]
+
+/-- **The letter `d` fills the cells between consecutive split shapes**: the cells of the split
+shape at `d + 1` outside the one at `d` are the skew cells with entry `d`. -/
+theorem cells_splitShape_succ_sdiff (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) :
+    (T.splitShape (d + 1)).cells \ (T.splitShape d).cells =
+      {c ∈ outer.cells \ inner.cells | T c.1 c.2 = d} := by
+  ext ⟨i, j⟩
+  simp only [Finset.mem_sdiff, Finset.mem_filter, YoungDiagram.mem_cells, mem_splitShape]
+  grind
+
+/-- The split shape at `d + 1` has `T.content d` more cells than the split shape at `d`. -/
+theorem card_splitShape_succ (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) :
+    (T.splitShape (d + 1)).card = (T.splitShape d).card + T.content d := by
+  have hle := YoungDiagram.cells_subset_iff.mpr (T.monotone_splitShape d.le_succ)
+  rw [content_apply, ← cells_splitShape_succ_sdiff, add_comm _ (Finset.card _)]
+  exact (Finset.card_sdiff_add_card_eq_card hle).symm
+
 end SkewSemistandardYoungTableau
 
 namespace BoundedSkewSSYT
 
 variable {d e : ℕ} {inner ν outer : YoungDiagram}
+
+/-- Once the cutoff exceeds every letter of the alphabet, the split shape is the outer diagram. -/
+@[simp]
+theorem splitShape_eq_outer (T : BoundedSkewSSYT d inner outer) {k : ℕ} (hk : d ≤ k) :
+    T.val.splitShape k = outer :=
+  T.val.splitShape_eq_outer fun _ hc => (T.entry_lt hc).trans_le hk
 
 /-- Reading the defining property of `TauCeti.SkewSemistandardYoungTableau.splitShape` off an
 equation naming it. -/
@@ -1185,24 +1254,33 @@ theorem glue_apply (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e ν ou
       if (i, j) ∈ ν then U.val i j else if (i, j) ∈ outer then V.val i j + d else 0 :=
   glueTableau_apply U V i j
 
+/-- Up to the letter `d`, the split shapes of a glued tableau are those of the first tableau
+glued. -/
+theorem splitShape_glue_of_le (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e ν outer)
+    {k : ℕ} (hk : k ≤ d) : (glue U V).val.splitShape k = U.val.splitShape k := by
+  ext ⟨i, j⟩
+  simp only [YoungDiagram.mem_cells, SkewSemistandardYoungTableau.mem_splitShape, glue_apply]
+  have hν := @V.val.le (i, j)
+  have hin := @U.val.le (i, j)
+  grind
+
+/-- From the letter `d` on, the split shapes of a glued tableau are those of the second tableau
+glued. -/
+@[simp]
+theorem splitShape_glue_add (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e ν outer)
+    (k : ℕ) : (glue U V).val.splitShape (d + k) = V.val.splitShape k := by
+  ext ⟨i, j⟩
+  simp only [YoungDiagram.mem_cells, SkewSemistandardYoungTableau.mem_splitShape, glue_apply]
+  have hν := @V.val.le (i, j)
+  have hin := @U.val.le (i, j)
+  have hU := U.entry_lt_of_mem (i := i) (j := j)
+  grind
+
 /-- Gluing along the letter `d` recovers `ν` as the split shape at `d`. -/
 @[simp]
 theorem splitShape_glue (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e ν outer) :
     (glue U V).val.splitShape d = ν := by
-  ext ⟨i, j⟩
-  simp only [YoungDiagram.mem_cells, SkewSemistandardYoungTableau.mem_splitShape, glue_apply]
-  constructor
-  · rintro ⟨hout, hin | hlt⟩
-    · exact U.val.le hin
-    · by_contra hν
-      rw [ite_eq_right hν, ite_eq_left hout] at hlt
-      omega
-  · intro hν
-    refine ⟨V.val.le hν, ?_⟩
-    by_cases hin : (i, j) ∈ inner
-    · exact Or.inl hin
-    · rw [ite_eq_left hν]
-      exact Or.inr (U.entry_lt_of_mem hν hin)
+  simpa using splitShape_glue_add U V 0
 
 /-- The lower part of a glued tableau is the first tableau glued. -/
 @[simp]

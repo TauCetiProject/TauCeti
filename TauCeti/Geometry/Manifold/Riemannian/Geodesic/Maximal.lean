@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 public import TauCeti.Topology.FiberBundle.Separation
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Uniqueness
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Maximal
 
 /-!
@@ -71,8 +72,8 @@ theorem exists_geodesicCurveOnFrom [I.Boundaryless]
     (p : M) (v : TangentSpace I p) :
     ∃ s ∈ 𝓝 (0 : ℝ), ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ s p v := by
   obtain ⟨ε, hε, γ, hγ, hv⟩ :=
-    (leviCivitaConnection I M).exists_isGeodesicOn_Ioo_of_contMDiff_geodesicSpray
-      contMDiff_one_geodesicSpray p v
+    (leviCivitaConnection I M).exists_isGeodesicOn_Ioo_of_continuous_geodesicSpray
+      contMDiff_one_geodesicSpray.continuous p v
   have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
   refine ⟨Ioo (-ε) ε, isOpen_Ioo.mem_nhds h0, γ, isGeodesicCurveOn_iff_isGeodesicOn.2 hγ, h0, ?_⟩
   rw [← curveVelocityLiftWithin_apply, curveVelocityLiftWithin_of_mem_nhds (isOpen_Ioo.mem_nhds h0),
@@ -132,15 +133,11 @@ theorem IsGeodesicCurveOnFrom.eqOn_of_inter
     (hγ : IsGeodesicCurveOnFrom I γ (Ioo a b) p v)
     (hγ' : IsGeodesicCurveOnFrom I γ' (Ioo a' b') p v) :
     EqOn γ γ' (Ioo (max a a') (min b b')) := by
-  have h0 : (0 : ℝ) ∈ Ioo (max a a') (min b b') := ⟨max_lt hγ.zero_mem.1 hγ'.zero_mem.1,
-    lt_min hγ.zero_mem.2 hγ'.zero_mem.2⟩
-  have hγu := hγ.mono (uniqueDiffOn_Ioo _ _) (Ioo_subset_Ioo (le_max_left _ _) (min_le_left _ _)) h0
-  have hγ'u :=
-    hγ'.mono (uniqueDiffOn_Ioo _ _) (Ioo_subset_Ioo (le_max_right _ _) (min_le_right _ _)) h0
-  refine (isGeodesicCurveOn_iff_isGeodesicOn.1 hγu.isGeodesicCurveOn
-    ).eqOn_of_curveVelocityLiftWithin_eq_of_contMDiff_geodesicSpray contMDiff_one_geodesicSpray
-    (isGeodesicCurveOn_iff_isGeodesicOn.1 hγ'u.isGeodesicCurveOn) isPreconnected_Ioo h0 ?_
-  simpa only [curveVelocityLiftWithin_apply] using hγu.initial_eq.trans hγ'u.initial_eq.symm
+  have hinter : Ioo a b ∩ Ioo a' b' = Ioo (max a a') (min b b') := Ioo_inter_Ioo
+  intro t ht
+  rw [← hinter] at ht
+  simpa only [curveVelocityLiftWithin_proj] using congrArg TotalSpace.proj
+    (hγ.curveVelocityLiftWithin_eqOn_inter hγ' (hinter ▸ isPreconnected_Ioo) ht)
 
 /-- The maximal geodesic interval is open. -/
 theorem isOpen_geodesicInterval {p : M} {v : TangentSpace I p} :

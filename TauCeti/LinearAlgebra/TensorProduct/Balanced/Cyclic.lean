@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.LinearAlgebra.Quotient.Defs
-public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 
 import Mathlib.GroupTheory.QuotientGroup.Basic
@@ -33,6 +33,10 @@ class of `a • n`. For a left ideal `K`, taking `N = A ⧸ K` gives
 counterparts of `TensorProduct.quotTensorEquivQuotSMul` and
 `TensorProduct.quotientTensorQuotientEquiv`.
 The tensor products are formed over `ℤ`, so the isomorphisms are of abelian groups.
+
+A right module `K` which is killed by a left ideal `I` is a quotient of a direct sum of modules
+`A ⧸ I A`. So `K ⊗_A N` vanishes if `I N = N`
+(`TauCeti.BalancedTensorProduct.subsingleton_of_smul_top_eq_top`).
 
 ## Implementation notes
 
@@ -65,6 +69,22 @@ open CategoryTheory Limits Opposite Pointwise
 universe u v
 
 namespace TauCeti.BalancedTensorProduct
+
+/-- If a right module `K` is killed by a left ideal `I` and `N` is a left module with `I N = N`,
+then `K ⊗_A N` vanishes. -/
+theorem subsingleton_of_smul_top_eq_top (k : Type*) {A K N : Type*} [CommRing k] [Ring A]
+    [AddCommGroup K] [Module k K] [Module Aᵐᵒᵖ K] [AddCommGroup N] [Module k N] [Module A N]
+    {I : Ideal A} (hK : ∀ a ∈ I, ∀ x : K, MulOpposite.op a • x = 0)
+    (hN : I • (⊤ : Submodule A N) = ⊤) : Subsingleton (BalancedTensorProduct k A K N) := by
+  have h (x : K) (y : N) : tmul k A x y = 0 := by
+    have hy : y ∈ I • (⊤ : Submodule A N) := by simp [hN]
+    refine Submodule.smul_induction_on hy (fun a ha y _ ↦ ?_) fun y z hy hz ↦ ?_
+    · rw [← balance, hK a ha, zero_tmul]
+    · rw [tmul_add, hy, hz, add_zero]
+  refine subsingleton_of_forall_eq 0 fun z ↦ ?_
+  induction z using induction_on with
+  | ht x y => exact h x y
+  | ha z w hz hw => rw [hz, hw, add_zero]
 
 variable {A : Type u} [Ring A] (I : Submodule Aᵐᵒᵖ A)
 

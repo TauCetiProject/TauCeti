@@ -6,15 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.NthRoot.Defs
 public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.SpecialFunctions.Pow.NthRootLemmas
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Positivity
+import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Bounds on binomial coefficients, multichoose, and binomial-weighted power sums
@@ -38,6 +43,11 @@ polynomial of degree `m` to its Hasse derivatives, by `(1 + m A) ^ m`.
 Each term of the binomial expansion satisfies `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)`
 for nonnegative `u` and `v`.
 
+An eventual partial-sum recurrence for a nonnegative real sequence yields a binomial majorant
+`a n ≤ B * C(n + m, m)` (`TauCeti.le_mul_choose_of_natCast_mul_le_sum_range`). The same constant
+`B` bounds the finite seed and additive forcing term, and the natural exponent `m` dominates
+the recurrence coefficient `D`.
+
 ## Main results
 
 * `TauCeti.choose_mul_pow_mul_pow_le_add_pow`: the single-term binomial bound
@@ -46,9 +56,14 @@ for nonnegative `u` and `v`.
   least `n + 2` monomials of degree `d` in `n + 1` variables.
 * `Nat.le_add_choose_succ`: `n ≤ k + C(n, k + 1)`, so a set of `n` elements has at least `n - k`
   subsets of `k + 1` elements.
+* `Nat.abs_choose_succ_sub_pow_div_factorial_le`: `C(n, k + 1)` differs from its leading term
+  `n ^ (k + 1) / (k + 1)!` by at most `C(k + 1, 2) n ^ k / (k + 1)!`.
 * `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.
 * `Nat.sum_Icc_choose_mul_pow_le`: `∑_{j = k}^{d} choose j k · A ^ (j - k) ≤
   (d + 1) 2 ^ d max(1, A) ^ d` for `0 ≤ A` in a linearly ordered semiring.
+* `Nat.sum_range_choose_mul_pow_le`: `∑_{k < N} C(N + k - 1, k) yᵏ ≤ (4y)^{N-1}` for `y ≥ 1/2` in
+  a linearly ordered semifield, with strict inequality for `y > 1/2` and `N ≥ 2`
+  (`Nat.sum_range_choose_mul_pow_lt`).
 * `Nat.multichoose_le_pow`: `n.multichoose k ≤ n ^ k`.
 * `Nat.multichoose_le_add_one_pow`: `n.multichoose k ≤ (k + 1) ^ (n - 1)`.
 * `Nat.sum_range_descFactorial_mul_pow_le`: `∑_{k < N} m.descFactorial k · A ^ (m - k) ≤
@@ -97,6 +112,18 @@ theorem Nat.le_add_choose_succ (n k : ℕ) : n ≤ k + n.choose (k + 1) := by
     · have := Nat.choose_pos h
       omega
 
+/-- The binomial coefficient `C(n, k + 1)` differs from its leading term `n ^ (k + 1) / (k + 1)!` by
+at most `C(k + 1, 2) n ^ k / (k + 1)!`, which is of lower order in `n`. -/
+theorem Nat.abs_choose_succ_sub_pow_div_factorial_le {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] (n k : ℕ) :
+    |(n.choose (k + 1) : α) - (n : α) ^ (k + 1) / (k + 1).factorial| ≤
+      (k + 1).choose 2 * (n : α) ^ k / (k + 1).factorial := by
+  have hk : (0 : α) < (k + 1).factorial := mod_cast (k + 1).factorial_pos
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (Nat.choose_le_pow_div (k + 1) n)),
+    le_div_iff₀ hk, sub_mul, div_mul_cancel₀ _ hk.ne', mul_comm (n.choose (k + 1) : α),
+    ← Nat.cast_mul, ← Nat.descFactorial_eq_factorial_mul_choose]
+  exact Nat.cast_pow_succ_sub_descFactorial_succ_le n k
+
 /-- `n (n + 1) / 2 + 1 ≤ 2 ^ n`: the triangular number `n (n + 1) / 2 = C(n + 1, 2)` plus one is
 at most `2 ^ n`. -/
 theorem Nat.mul_succ_div_two_add_one_le_two_pow (n : ℕ) : n * (n + 1) / 2 + 1 ≤ 2 ^ n := by
@@ -142,6 +169,34 @@ theorem Nat.sum_Icc_choose_mul_pow_le {α : Type*} [Semiring α] [LinearOrder α
       rw [sum_const, nsmul_eq_mul, Nat.card_Icc, mul_assoc]
       refine mul_le_mul_of_nonneg_right ?_ (by positivity)
       exact_mod_cast Nat.sub_le (d + 1) k
+
+/-- The polynomial `∑_{k < N} C(N + k - 1, k) yᵏ` is at most `(4y)^{N-1}` for `y ≥ 1/2`. There is
+equality at `y = 1/2` for `N ≥ 1`. -/
+theorem Nat.sum_range_choose_mul_pow_le {K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] (N : ℕ) {y : K} (hy : 1 / 2 ≤ y) :
+    ∑ k ∈ range N, ((N + k - 1).choose k : K) * y ^ k ≤ (4 * y) ^ (N - 1) := by
+  obtain _ | n := N
+  · simp
+  have : 0 ≤ y := one_half_pos.le.trans hy
+  simp only [Nat.add_right_comm n 1, Nat.add_sub_cancel]
+  rw [← Nat.sum_range_add_choose_mul_pow_mul_two_mul_pow]
+  exact sum_le_sum fun k _ ↦ le_mul_of_one_le_right (by positivity)
+    (one_le_pow₀ ((div_le_iff₀' two_pos).1 hy))
+
+/-- The polynomial `∑_{k < N} C(N + k - 1, k) yᵏ`, `N ≥ 2`, is less than `(4y)^{N-1}` for
+`y > 1/2`. -/
+theorem Nat.sum_range_choose_mul_pow_lt {K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] {N : ℕ} (hN : 2 ≤ N) {y : K} (hy : 1 / 2 < y) :
+    ∑ k ∈ range N, ((N + k - 1).choose k : K) * y ^ k < (4 * y) ^ (N - 1) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hN
+  have : 0 < y := one_half_pos.trans hy
+  have hy2 : 1 < 2 * y := (div_lt_iff₀' two_pos).1 hy
+  rw [show n + 2 = n + 1 + 1 from rfl]
+  simp only [Nat.add_right_comm (n + 1) 1, Nat.add_sub_cancel]
+  rw [← Nat.sum_range_add_choose_mul_pow_mul_two_mul_pow]
+  exact sum_lt_sum
+    (fun k _ ↦ le_mul_of_one_le_right (by positivity) (one_le_pow₀ hy2.le))
+    ⟨0, by simp, by simpa using one_lt_pow₀ hy2 n.succ_ne_zero⟩
 
 /-- There are at most `n ^ k` multisets of size `k` drawn from `n` elements:
 `n.multichoose k ≤ n ^ k`. -/
@@ -313,3 +368,45 @@ theorem Nat.lt_add_nthRoot_factorial_mul_choose {n : ℕ} (hn : n ≠ 0) (m : �
     _ ≤ (Nat.nthRoot n (n.factorial * m) + 1).ascFactorial n := Nat.pow_succ_le_ascFactorial _ _
     _ = n.factorial * (n + Nat.nthRoot n (n.factorial * m)).choose n := by
       rw [Nat.ascFactorial_eq_factorial_mul_choose, Nat.add_comm]
+
+namespace TauCeti
+
+/-- Let `a` be a nonnegative real sequence with `a n ≤ B` for `n < N`, where `N ≥ 1`,
+and `n * a n ≤ D * ∑ k < n, a k + B` for `n ≥ N`. If `D ≤ m`, then
+`a n ≤ B * C(n + m, m)` for every `n`. Here `B` bounds both the initial terms and the forcing
+term. This gives a majorant for coefficients defined by linear recurrences. -/
+theorem le_mul_choose_of_natCast_mul_le_sum_range
+    {a : ℕ → ℝ} {D B : ℝ} {m N : ℕ}
+    (ha : ∀ n, 0 ≤ a n) (hN : 1 ≤ N) (hD : D ≤ m)
+    (hB : ∀ n < N, a n ≤ B)
+    (hrec : ∀ n, N ≤ n → (n : ℝ) * a n ≤ D * ∑ k ∈ range n, a k + B)
+    (n : ℕ) : a n ≤ B * ((n + m).choose m : ℝ) := by
+  have hB0 : 0 ≤ B := (ha 0).trans (hB 0 (by omega))
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    rcases lt_or_ge n N with hn | hn
+    · exact (hB n hn).trans
+        (le_mul_of_one_le_right hB0 (by exact_mod_cast Nat.choose_pos (by omega)))
+    obtain ⟨n, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    have hs : ∑ k ∈ range (n + 1), a k ≤
+        B * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) := by
+      rw [mul_sum]
+      exact sum_le_sum fun k hk ↦ ih k (mem_range.mp hk)
+    have hc : (1 : ℝ) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) ≤
+        (n + 1) * ((n + 1 + m).choose m : ℝ) := by
+      exact_mod_cast Nat.one_add_mul_sum_range_add_choose_le n m
+    have hkey : (n + 1 : ℝ) * a (n + 1) ≤
+        (n + 1) * (B * ((n + 1 + m).choose m : ℝ)) := by
+      calc
+        (n + 1 : ℝ) * a (n + 1) ≤ D * ∑ k ∈ range (n + 1), a k + B := by
+          simpa only [Nat.cast_add, Nat.cast_one] using hrec (n + 1) hn
+        _ ≤ m * ∑ k ∈ range (n + 1), a k + B := by
+          gcongr
+          exact sum_nonneg fun k _ ↦ ha k
+        _ ≤ m * (B * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) + B := by gcongr
+        _ = B * (1 + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ)) := by ring
+        _ ≤ B * ((n + 1) * ((n + 1 + m).choose m : ℝ)) := by gcongr
+        _ = _ := by ring
+    exact le_of_mul_le_mul_left hkey (by positivity)
+
+end TauCeti

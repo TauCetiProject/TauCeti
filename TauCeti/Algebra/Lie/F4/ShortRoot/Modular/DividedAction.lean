@@ -281,20 +281,17 @@ theorem f4DividedSquareCoeff_mod_two_eq_zero_of_long
 private theorem f4DividedSquareTable_nonzero (k : Fin 4 ⊕ Fin 4) (b : Fin 26)
     (h : (f4DividedSquareCoeff k b : ZMod 2) ≠ 0) :
     (f4DividedSquareCoeff k b : ZMod 2) = 1 ∧
-      f4Length (f4SignedSimpleRootIndex k) = 1 ∧
       f4ShortRootWeight (f4DividedSquareTarget k b) =
         f4Root (f4SignedSimpleRootIndex k) := by
   cases k with
   | inl i =>
       simp only [f4DividedSquareCoeff, f4DividedSquareTarget,
         f4SignedSimpleRootIndex_inl] at h ⊢
-      rw [f4Length_def]
       revert i b
       decide +kernel
   | inr i =>
       simp only [f4DividedSquareCoeff, f4DividedSquareTarget,
         f4SignedSimpleRootIndex_inr, f4OppositeRootIndex_castAdd] at h ⊢
-      rw [f4Length_def]
       revert i b
       decide +kernel
 
@@ -361,7 +358,7 @@ private theorem f4ModularDividedAdjointSquare_basis_root_of_coeff_eq_zero
         (f4ShortRootLieIdealBasis b : f4ModularChevalleyLieAlgebra) =
       (f4ShortRootDividedAdjointSquare k (f4ShortRootLieIdealBasis b) :
         f4ModularChevalleyLieAlgebra) := by
-  have hbvec := coe_f4ShortRootLieIdealBasis_of_weight_eq_root b i hi h
+  have hbvec := coe_f4ShortRootLieIdealBasis_of_weight_eq_root b i h
   have hneWeight := (f4DividedSquareCoeff_mod_two_eq_zero_iff k b).mp hcoeff
   have hne : i ≠ f4OppositeRootIndex (f4SignedSimpleRootIndex k) := by
     intro heq
@@ -379,13 +376,13 @@ private theorem f4ModularDividedAdjointSquare_basis_root_of_coeff_eq_zero
 
 private theorem f4ModularDividedAdjointSquare_basis_root_of_coeff_ne_zero
     (k : Fin 4 ⊕ Fin 4) (b : Fin 26) (i : Fin 48)
-    (hi : f4Length i = 1) (h : f4ShortRootWeight b = f4Root i)
+    (h : f4ShortRootWeight b = f4Root i)
     (hcoeff : ¬ (f4DividedSquareCoeff k b : ZMod 2) = 0) :
     f4ModularDividedAdjointSquare k
         (f4ShortRootLieIdealBasis b : f4ModularChevalleyLieAlgebra) =
       (f4ShortRootDividedAdjointSquare k (f4ShortRootLieIdealBasis b) :
         f4ModularChevalleyLieAlgebra) := by
-  have hbvec := coe_f4ShortRootLieIdealBasis_of_weight_eq_root b i hi h
+  have hbvec := coe_f4ShortRootLieIdealBasis_of_weight_eq_root b i h
   have hwopp : f4ShortRootWeight b =
       f4Root (f4OppositeRootIndex (f4SignedSimpleRootIndex k)) := by
     by_contra hn
@@ -393,13 +390,9 @@ private theorem f4ModularDividedAdjointSquare_basis_root_of_coeff_ne_zero
   have hiopp : i = f4OppositeRootIndex (f4SignedSimpleRootIndex k) := by
     apply f4SimplyConnectedRootDatum.root.injective
     simpa only [f4SimplyConnectedRootDatum_root] using h.symm.trans hwopp
-  have htable := f4DividedSquareTable_nonzero k b hcoeff
-  have hcoeffOne : (f4DividedSquareCoeff k b : ZMod 2) = 1 := htable.1
-  have hkshort : f4Length (f4SignedSimpleRootIndex k) = 1 := htable.2.1
-  have htarget : f4ShortRootWeight (f4DividedSquareTarget k b) =
-      f4Root (f4SignedSimpleRootIndex k) := htable.2.2
+  obtain ⟨hcoeffOne, htarget⟩ := f4DividedSquareTable_nonzero k b hcoeff
   have htargetvec := coe_f4ShortRootLieIdealBasis_of_weight_eq_root
-    (f4DividedSquareTarget k b) (f4SignedSimpleRootIndex k) hkshort htarget
+    (f4DividedSquareTarget k b) (f4SignedSimpleRootIndex k) htarget
   calc
     f4ModularDividedAdjointSquare k
         (f4ShortRootLieIdealBasis b : f4ModularChevalleyLieAlgebra) =
@@ -418,7 +411,7 @@ private theorem f4ModularDividedAdjointSquare_basis_root
         f4ModularChevalleyLieAlgebra) := by
   by_cases hcoeff : (f4DividedSquareCoeff k b : ZMod 2) = 0
   · exact f4ModularDividedAdjointSquare_basis_root_of_coeff_eq_zero k b i hi h hcoeff
-  · exact f4ModularDividedAdjointSquare_basis_root_of_coeff_ne_zero k b i hi h hcoeff
+  · exact f4ModularDividedAdjointSquare_basis_root_of_coeff_ne_zero k b i h hcoeff
 
 private theorem f4DividedSquareCoeff_cartan_eq_zero (k : Fin 4 ⊕ Fin 4) (b : Fin 26)
     (hb : b = 12 ∨ b = 13) : (f4DividedSquareCoeff k b : ZMod 2) = 0 := by

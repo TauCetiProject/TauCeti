@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
-import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -48,10 +48,15 @@ cosets takes only finitely many values at points coming from a compact set
 * `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
   compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
   compact they form a coinitial family in `OpenSubgroup G`.
+* `OpenSubgroup.isLocallyConstant_of_forall_mul_eq`: a function invariant under left
+  multiplication by an open subgroup is locally constant.
 * `MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding`, with its additive version:
   continuity of a homomorphism out of a group can be tested after composition with a homomorphism
   that is an open embedding. `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen` is the
   case of the inclusion of an open subgroup.
+* `MonoidHom.isOpenEmbedding_of_isEmbedding_prod`, with its additive version: the kernel of `d` is
+  an open subgroup of a group `W` with the topology induced by `(i, d) : W → G × D`, for `D`
+  discrete, and its topology is that induced by `i`.
 * `MonoidHom.exists_openSubgroup_forall_iff`: a property holds on an open subgroup of the target of
   a continuous open homomorphism if and only if its pullback holds on an open subgroup of the
   source.
@@ -153,6 +158,17 @@ theorem isCoinitial_isCompact_and_le [SeparatelyContinuousMul G] {U₀ : OpenSub
     IsCoinitial {V : OpenSubgroup G | IsCompact (V : Set G) ∧ V ≤ U₀} :=
   fun W ↦ ⟨U₀ ⊓ W, ⟨hU₀.of_isClosed_subset (U₀ ⊓ W).isClosed inf_le_left, inf_le_left⟩,
     inf_le_right⟩
+
+/-- A function on `G` invariant under left multiplication by an open subgroup is locally
+constant. -/
+@[to_additive /-- A function on `G` invariant under left addition by an open additive subgroup is
+locally constant. -/]
+theorem isLocallyConstant_of_forall_mul_eq [SeparatelyContinuousMul G] (U : OpenSubgroup G)
+    {α : Type*} {f : G → α} (hf : ∀ u ∈ U, ∀ g, f (u * g) = f g) : IsLocallyConstant f := by
+  refine (IsLocallyConstant.iff_eventually_eq f).2 fun x ↦ ?_
+  filter_upwards [(continuous_mul_const x⁻¹).continuousAt.preimage_mem_nhds
+    (by simpa using U.mem_nhds_one)] with y hy
+  simpa using hf _ hy x
 
 variable {H X : Type*} [Group H] [TopologicalSpace H] [TopologicalSpace X]
 
@@ -261,6 +277,26 @@ theorem MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding {H G A : Typ
   have hpull := h₁'.comp htranslate
   simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
     (continuous_const_smul (ψ x)).continuousAt.comp hpull
+
+/-- Let `W` have the topology induced by homomorphisms `i : W → G` and `d : W → D`, with `D`
+discrete. A homomorphism `j : N → W` onto the kernel of `d` is an open embedding if `i ∘ j` is an
+embedding. -/
+@[to_additive /-- Let `W` have the topology induced by homomorphisms `i : W → G` and `d : W → D`
+of additive groups, with `D` discrete. A homomorphism `j : N → W` onto the kernel of `d` is an open
+embedding if `i ∘ j` is an embedding. -/]
+theorem MonoidHom.isOpenEmbedding_of_isEmbedding_prod {N W G D : Type*} [Group N]
+    [TopologicalSpace N] [Group W] [TopologicalSpace W] [Group G] [TopologicalSpace G] [Group D]
+    [TopologicalSpace D] [DiscreteTopology D] (j : N →* W) {i : W →* G} {d : W →* D}
+    (h : Topology.IsEmbedding (i.prod d)) (hij : Topology.IsEmbedding (i.comp j))
+    (hj : j.range = d.ker) : Topology.IsOpenEmbedding j := by
+  have hi : Continuous i := continuous_fst.comp h.continuous
+  have hd : Continuous d := continuous_snd.comp h.continuous
+  have hdj (n : N) : d (j n) = 1 := d.mem_ker.1 (hj.le ⟨n, rfl⟩)
+  have hc : Continuous j := h.continuous_iff.2 <|
+    (hij.continuous.prodMk continuous_const).congr fun n ↦ Prod.ext rfl (hdj n).symm
+  refine ⟨.of_comp hc hi hij, ?_⟩
+  rw [← MonoidHom.coe_range, hj, MonoidHom.coe_ker]
+  exact (isOpen_discrete _).preimage hd
 
 /-- When left translations on the source and target are continuous, a group homomorphism is
 continuous if and only if its restriction to an open subgroup is continuous. -/
