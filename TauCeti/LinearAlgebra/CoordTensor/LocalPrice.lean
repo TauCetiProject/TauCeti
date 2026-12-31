@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.WithBot
 public import TauCeti.LinearAlgebra.CoordTensor.BlockFamily
 public import TauCeti.LinearAlgebra.CoordTensor.FlexiblePrice
-import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean
 
 /-!
 # Local prices of tensors over a valued field, and cut prices

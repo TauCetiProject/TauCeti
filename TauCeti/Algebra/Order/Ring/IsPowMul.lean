@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Basic.Real.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Algebra.Order.Archimedean.Basic
 
@@ -40,7 +39,9 @@ on the natural numbers satisfies `f (x + y) ≤ max (f x) (f y)` for commuting `
 (`IsPowMul.map_add_le_max_of_commute`). On a commutative semiring it is therefore nonarchimedean
 (`IsPowMul.isNonarchimedean_of_forall_natCast_le_one`). This applies to ring seminorms and to
 absolute values. The values may lie in any Archimedean linearly ordered strictly ordered semiring
-with `ExistsAddOfLE`.
+with `ExistsAddOfLE`. The function is not assumed to be nonnegative: this follows, without the
+Archimedean property, from a single bound `f (n ^ 2) < n ^ 2` at a natural number `n`
+(`IsPowMul.nonneg_of_apply_natCast_sq_lt`).
 -/
 
 public section
@@ -112,11 +113,39 @@ theorem IsPowMul.eq_zero_of_isNilpotent {R S : Type*} [MonoidWithZero R] [Monoid
 section Nonarchimedean
 
 variable {S : Type*} [Semiring S] [LinearOrder S] [IsStrictOrderedRing S] [ExistsAddOfLE S]
-  [Archimedean S]
+
+/-- Let `f` be a subadditive, submultiplicative and power-multiplicative function on a semiring,
+with values in a linearly ordered strictly ordered semiring with `ExistsAddOfLE`. If
+`f (n ^ 2) < n ^ 2` for some natural number `n`, for instance if `f` is at most `1` on the natural
+numbers, then `f` is nonnegative. The identity of `ℤ` shows that some such bound is needed. -/
+theorem IsPowMul.nonneg_of_apply_natCast_sq_lt {R : Type*} [Semiring R] {f : R → S}
+    (hf : IsPowMul f) (hadd : ∀ a b, f (a + b) ≤ f a + f b) (hmul : ∀ a b, f (a * b) ≤ f a * f b)
+    {n : ℕ} (hn : f ((n : R) ^ 2) < (n : S) ^ 2) (a : R) : 0 ≤ f a := by
+  by_contra! ha
+  rcases Nat.eq_zero_or_pos n with rfl | hn0
+  · rw [Nat.cast_zero, hf 0 one_le_two, Nat.cast_zero, zero_pow two_ne_zero] at hn
+    exact hn.not_ge (sq_nonneg _)
+  -- `f (n * a) ≤ n * f a < 0`, so squaring reverses the inequality.
+  have hle : f (n * a) ≤ n * f a := by
+    simpa using Finset.le_sum_nonempty_of_subadditive f hadd
+      (Finset.nonempty_range_iff.mpr hn0.ne') fun _ ↦ a
+  have hneg : (n : S) * f a ≤ 0 := mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg ha.le
+  refine lt_irrefl ((n : S) ^ 2 * f a ^ 2) ?_
+  calc (n : S) ^ 2 * f a ^ 2 = n * f a * (n * f a) := by
+        rw [← (Nat.cast_commute n (f a)).mul_pow, sq]
+    _ ≤ f (n * a) * f (n * a) := mul_le_mul_of_nonpos_of_nonpos' hle hle hneg (hle.trans hneg)
+    _ = f ((n : R) ^ 2 * a ^ 2) := by
+        rw [← sq, ← hf _ one_le_two, (Nat.cast_commute n a).mul_pow]
+    _ ≤ f ((n : R) ^ 2) * f a ^ 2 := (hmul _ _).trans_eq (by rw [hf a one_le_two])
+    _ < (n : S) ^ 2 * f a ^ 2 := mul_lt_mul_of_pos_right hn <| by
+        rw [sq]; exact mul_pos_of_neg_of_neg ha ha
+
+variable [Archimedean S]
 
 /-- **The binomial argument for the ultrametric inequality.** Let `f` be a subadditive,
-submultiplicative and power-multiplicative function on a semiring that is at most `1` on the
-natural numbers. Then `f (x + y) ≤ max (f x) (f y)` for commuting `x` and `y`: the binomial
+submultiplicative and power-multiplicative function on a semiring, with values in an Archimedean
+linearly ordered strictly ordered semiring with `ExistsAddOfLE`, that is at most `1` on the natural
+numbers. Then `f (x + y) ≤ max (f x) (f y)` for commuting `x` and `y`: the binomial
 expansion bounds `f (x + y) ^ n` by `(n + 1) * max (f x) (f y) ^ n`, and a linear factor does not
 affect the comparison of the bases.
 
@@ -126,20 +155,9 @@ division rings. -/
 theorem IsPowMul.map_add_le_max_of_commute {R : Type*} [Semiring R] {f : R → S}
     (hf : IsPowMul f) (hadd : ∀ a b, f (a + b) ≤ f a + f b) (hmul : ∀ a b, f (a * b) ≤ f a * f b)
     (hnat : ∀ n : ℕ, f n ≤ 1) {x y : R} (hxy : Commute x y) : f (x + y) ≤ max (f x) (f y) := by
-  -- Doubling an element with a negative value would increase the square of the value.
-  have h0 (a : R) : 0 ≤ f a := by
-    by_contra! ha
-    have h2 : f (a + a) < f a := (hadd a a).trans_lt (add_lt_of_neg_left _ ha)
-    have hsq : f (a + a) ^ 2 ≤ f a ^ 2 := calc
-      f (a + a) ^ 2 = f (((2 ^ 2 : ℕ) : R) * a ^ 2) := by
-        rw [← hf _ one_le_two, ← two_mul, ← Nat.cast_ofNat, (Nat.cast_commute 2 a).mul_pow,
-          Nat.cast_pow]
-      _ ≤ 1 * f a ^ 2 := (hmul _ _).trans <| by
-        rw [hf a one_le_two]; exact mul_le_mul_of_nonneg_right (hnat _) (sq_nonneg _)
-      _ = f a ^ 2 := one_mul _
-    rw [sq, sq] at hsq
-    exact ((mul_lt_mul_of_neg_right h2 ha).trans
-      (mul_lt_mul_of_neg_left h2 (h2.trans ha))).not_ge hsq
+  have h0 (a : R) : 0 ≤ f a :=
+    hf.nonneg_of_apply_natCast_sq_lt hadd hmul (n := 2) ((mod_cast hnat (2 ^ 2) :
+      f ((2 : ℕ) ^ 2) ≤ 1).trans_lt (by norm_num)) a
   set M := max (f x) (f y)
   have hM : 0 ≤ M := (h0 x).trans (le_max_left _ _)
   have hpow {z : R} (hz : f z ≤ M) (k : ℕ) : f (z ^ k) ≤ M ^ k := by
@@ -162,9 +180,10 @@ theorem IsPowMul.map_add_le_max_of_commute {R : Type*} [Semiring R] {f : R → S
     _ = M ^ n := by
         rw [mul_one, ← pow_add, Nat.add_sub_cancel' (Finset.mem_range_succ_iff.mp hk)]
 
-/-- A subadditive, submultiplicative and power-multiplicative function on a commutative semiring
-that is at most `1` on the natural numbers is nonarchimedean, for instance a power-multiplicative
-ring seminorm on a ring of positive characteristic. -/
+/-- A subadditive, submultiplicative and power-multiplicative function on a commutative semiring,
+with values in an Archimedean linearly ordered strictly ordered semiring with `ExistsAddOfLE`, that
+is at most `1` on the natural numbers is nonarchimedean, for instance a power-multiplicative ring
+seminorm on a ring of positive characteristic. -/
 theorem IsPowMul.isNonarchimedean_of_forall_natCast_le_one {R : Type*} [CommSemiring R] {f : R → S}
     (hf : IsPowMul f) (hadd : ∀ a b, f (a + b) ≤ f a + f b) (hmul : ∀ a b, f (a * b) ≤ f a * f b)
     (hnat : ∀ n : ℕ, f n ≤ 1) : IsNonarchimedean f := fun x y ↦

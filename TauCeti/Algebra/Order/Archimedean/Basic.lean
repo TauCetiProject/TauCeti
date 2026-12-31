@@ -10,11 +10,9 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Regular.Defs
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Order.CompleteLattice.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Pow
-import Mathlib.Algebra.Regular.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Cast.Order.Field
@@ -57,11 +55,13 @@ of the strip `ℝ × Y` commuting with the translation by a period `ℓ`, it giv
 period exceeding any prescribed distance. This shows that such maps are onto along horizontal
 lines, and that the inverse of a positive twist lift twists negatively.
 
-Two power inequalities hold in Archimedean linearly ordered semirings that need not be commutative
-or embed in a field. A bound `a ^ n ≤ (n + 1) * M ^ n` for every `n` forces `a ≤ M`, which turns
-the binomial expansion into the ultrametric inequality for power-multiplicative functions. For
-`r > 1` right regular, some power `R` of `r` has every `R ^ d` greater than `∑ i < d, R ^ i`, which
-shows that an absolute value trivial on a base ring is `1` at every nonzero algebraic element.
+Two power inequalities hold in Archimedean linearly ordered semirings with `ExistsAddOfLE`, which
+need not be commutative or embed in a field. If the semiring is strictly ordered
+(`IsStrictOrderedRing`), a bound `a ^ n ≤ (n + 1) * M ^ n` for every `n` forces `a ≤ M`, which turns
+the binomial expansion into the ultrametric inequality for power-multiplicative functions. If it is
+only ordered (`IsOrderedRing`) and `r > 1` is right regular, some power `R` of `r` has every `R ^ d`
+greater than `∑ i < d, R ^ i`, which shows that an absolute value trivial on a base ring is `1` at
+every nonzero algebraic element.
 
 ## Main results
 

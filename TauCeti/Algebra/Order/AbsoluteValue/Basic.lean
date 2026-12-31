@@ -33,7 +33,7 @@ costs only the factor `c` (`AbsoluteValue.apply_sub_div_mul_le`), and a maximizi
 
 The largest absolute value `⨆ i, v (f i)` of a finite nonzero family is attained at a nonzero member
 (`AbsoluteValue.exists_ne_zero_and_apply_eq_ciSup`), and a semiring carrying an absolute value into
-an Archimedean partially ordered semiring has no zero divisors
+an Archimedean partially ordered semiring (`IsOrderedRing`) has no zero divisors
 (`AbsoluteValue.noZeroDivisors_of_archimedean`).
 -/
 
@@ -128,8 +128,8 @@ theorem exists_ne_zero_and_apply_eq_ciSup {ι R S : Type*} [Finite ι] [Semiring
   obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i ↦ v (f i))
   exact ⟨i, v.pos_iff.mp ((v.pos hj).trans_le (hi ▸ Finite.le_ciSup (fun i ↦ v (f i)) j)), hi⟩
 
-/-- A semiring carrying an absolute value into an Archimedean partially ordered semiring has no
-zero divisors. -/
+/-- A semiring carrying an absolute value into an Archimedean partially ordered semiring
+(`IsOrderedRing`) has no zero divisors. -/
 theorem noZeroDivisors_of_archimedean {R S : Type*} [Semiring R] [Semiring S] [PartialOrder S]
     [IsOrderedRing S] [Archimedean S] (v : AbsoluteValue R S) : NoZeroDivisors R := by
   rcases subsingleton_or_nontrivial S with _ | _

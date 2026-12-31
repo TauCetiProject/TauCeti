@@ -24,7 +24,9 @@ numbers, completions, or field extensions.
 ## Main results
 
 * `AbsoluteValue.bddAbove_range_natCast_of_isNonarchimedean`: a nonarchimedean absolute value into
-  a linearly ordered semiring is bounded on `ℕ` by its value at `1`.
+  a linearly ordered semiring is bounded on `ℕ`.
+* `AbsoluteValue.isNonarchimedean_trivial`: the trivial absolute value on a semiring without zero
+  divisors is nonarchimedean.
 * `AbsoluteValue.isNonarchimedean_of_forall_natCast_le_one`: an absolute value on a commutative
   semiring with values in an Archimedean linearly ordered strictly ordered semiring with
   `ExistsAddOfLE` is nonarchimedean if it is at most `1` on `ℕ`.
@@ -41,12 +43,21 @@ public section
 namespace AbsoluteValue
 
 /-- A nonarchimedean absolute value into a linearly ordered semiring is bounded on the natural
-numbers by its value at `1`. -/
+numbers. -/
 theorem bddAbove_range_natCast_of_isNonarchimedean {F S : Type*} [Semiring F] [Semiring S]
     [LinearOrder S] {v : AbsoluteValue F S} (hv : IsNonarchimedean v) :
     BddAbove (Set.range fun n : ℕ ↦ v n) :=
+  -- The value at `1` is a bound.
   ⟨v 1, Set.forall_mem_range.2 fun n ↦ by
     simpa only [nsmul_one] using hv.nsmul_le (a := (1 : F)) (n := n) (by simp)⟩
+
+/-- The trivial absolute value on a semiring without zero divisors, with values in a nontrivial
+linearly ordered semiring (`IsOrderedRing`), is nonarchimedean. -/
+@[simp]
+theorem isNonarchimedean_trivial {R S : Type*} [Semiring R] [DecidablePred fun x : R ↦ x = 0]
+    [NoZeroDivisors R] [Semiring S] [LinearOrder S] [IsOrderedRing S] [Nontrivial S] :
+    IsNonarchimedean (AbsoluteValue.trivial : AbsoluteValue R S) :=
+  isNonarchimedean_of_not_isNontrivial (by simp [isNontrivial_iff_ne_trivial])
 
 section CommSemiring
 

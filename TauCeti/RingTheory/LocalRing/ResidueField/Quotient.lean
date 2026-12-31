@@ -72,6 +72,9 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
   which a generator of the maximal ideal vanishes, the image of `R` consists of solutions of
   `a ^ q = a`. So a power-multiplicative function is at most `1` on this image
   (`IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero`).
+* `IsPowMul.isNonarchimedean_of_algebraMap_eq_zero`: such a function is nonarchimedean if it is
+  also subadditive and submultiplicative, `A` is commutative, and its values lie in an Archimedean
+  linearly ordered strictly ordered semiring with `ExistsAddOfLE`.
 -/
 
 public section
@@ -218,6 +221,19 @@ theorem _root_.IsPowMul.apply_algebraMap_le_one_of_algebraMap_eq_zero {A Γ : Ty
     (h0 : algebraMap R A π = 0) (a : R) : f (algebraMap R A a) ≤ 1 :=
   hf.apply_le_one_of_pow_eq_self Finite.one_lt_card
     (algebraMap_pow_natCard_residueField_of_algebraMap_eq_zero hπ h0 a)
+
+/-- Suppose a commutative semiring `A` is an algebra over a local ring `R` with finite residue
+field and a generator of the maximal ideal of `R` vanishes in `A`. Then every subadditive,
+submultiplicative and power-multiplicative function on `A`, with values in an Archimedean linearly
+ordered strictly ordered semiring with `ExistsAddOfLE`, is nonarchimedean. This applies to
+power-multiplicative ring seminorms. -/
+theorem _root_.IsPowMul.isNonarchimedean_of_algebraMap_eq_zero {A F Γ : Type*} [CommSemiring A]
+    [Algebra R A] [Semiring Γ] [LinearOrder Γ] [IsStrictOrderedRing Γ] [ExistsAddOfLE Γ]
+    [Archimedean Γ] [FunLike F A Γ] [SubadditiveHomClass F A Γ] [SubmultiplicativeHomClass F A Γ]
+    {μ : F} (hμ : IsPowMul μ) {π : R} (hπ : maximalIdeal R ≤ Ideal.span {π})
+    (h0 : algebraMap R A π = 0) : IsNonarchimedean μ :=
+  hμ.isNonarchimedean_of_forall_natCast_le_one (map_add_le_add μ) (map_mul_le_mul μ) fun n ↦ by
+    simpa using hμ.apply_algebraMap_le_one_of_algebraMap_eq_zero hπ h0 (n : R)
 
 end FiniteResidueField
 

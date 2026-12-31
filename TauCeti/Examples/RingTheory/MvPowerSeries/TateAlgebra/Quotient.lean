@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.ClosedIdeal
 public import TauCeti.Topology.MetricSpace.Ultra.Prod
 
 import Mathlib.RingTheory.PowerSeries.Restricted
+import TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean
 
 /-!
 # Sharpness and instantiations of restricted-series quotient and lifting theorems

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Basic.Finite.Defs
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.Data.Nat.Periodic
+import TauCeti.Dynamics.PeriodicPts.Preperiodic
 
 /-!
 # Characteristic zero from a natural cast that is neither zero nor a unit
@@ -58,24 +58,14 @@ theorem charZero_of_forall_natCast_mul_ne_zero {R : Type*} [NonAssocRing R] {α 
     h n (Nat.pos_of_ne_zero hn0) (by rw [hn, zero_mul])
 
 /-- The natural numbers have finitely many images in `R` if and only if `R` does not have
-characteristic zero. If `a < b` have the same image, then the images of `a, a + 1, …` are periodic
-with period `b - a`. -/
+characteristic zero. The images are the forward orbit of `0` under `1 + ·`, which is finite if and
+only if two of its terms agree. -/
 theorem finite_range_natCast_iff {R : Type*} [AddMonoidWithOne R] :
     (Set.range (Nat.cast : ℕ → R)).Finite ↔ ¬ CharZero R := by
-  refine ⟨fun h _ ↦ Set.infinite_range_of_injective Nat.cast_injective h, fun h ↦ ?_⟩
-  obtain ⟨a, b, hab, hlt⟩ : ∃ a b : ℕ, (a : R) = b ∧ a < b := by
-    obtain ⟨a, b, hab, hne⟩ := Function.not_injective_iff.mp (mt CharZero.mk h)
-    exact hne.lt_or_gt.elim (⟨a, b, hab, ·⟩) (⟨b, a, hab.symm, ·⟩)
-  have hper : Function.Periodic (fun n : ℕ ↦ ((a + n : ℕ) : R)) (b - a) := fun n ↦ by
-    simp only [← Nat.add_assoc, Nat.add_right_comm a n, Nat.add_sub_cancel' hlt.le, Nat.cast_add,
-      hab]
-  refine ((Set.finite_Iio b).image (Nat.cast : ℕ → R)).subset ?_
-  rintro _ ⟨n, rfl⟩
-  rcases lt_or_ge n b with hn | hn
-  · exact ⟨n, hn, rfl⟩
-  · refine ⟨a + (n - a) % (b - a), ?_, ?_⟩
-    · have := Nat.mod_lt (n - a) (Nat.sub_pos_of_lt hlt)
-      simp only [Set.mem_Iio]; omega
-    · simpa only [Nat.add_sub_cancel' (hlt.le.trans hn)] using hper.map_mod_nat (n - a)
+  have horb : (fun n : ℕ ↦ (1 + ·)^[n] (0 : R)) = Nat.cast :=
+    funext fun n ↦ by rw [add_left_iterate_apply_zero, nsmul_one]
+  rw [← horb, ← Function.forwardOrbit_def, ← Function.isPreperiodicPt_iff_finite_forwardOrbit,
+    Function.isPreperiodicPt_iff_not_injective, horb]
+  exact not_congr ⟨CharZero.mk, fun _ ↦ Nat.cast_injective⟩
 
 end TauCeti

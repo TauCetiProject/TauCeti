@@ -58,8 +58,6 @@ value of a finite place of the extension.
   the restriction of a nonarchimedean absolute value along an injective ring homomorphism is
   nonarchimedean, and along a bijective ring homomorphism the pullback is nonarchimedean if and
   only if the original absolute value is.
-* `AbsoluteValue.isNonarchimedean_trivial`: the trivial absolute value on any semiring without zero
-  divisors is nonarchimedean.
 * `NormedField.isNonarchimedean_toAbsoluteValue`: the norm of a nonarchimedean normed field is a
   nonarchimedean absolute value.
 
@@ -97,13 +95,6 @@ theorem isNonarchimedean_under_of_liesOver {K L S : Type*} [CommSemiring K] [Sem
     (hw : IsNonarchimedean w) : IsNonarchimedean u := by
   rw [← LiesOver.under_eq w u, under_def]
   exact isNonarchimedean_comp hw _
-
-/-- The trivial absolute value is nonarchimedean. -/
-@[simp]
-theorem isNonarchimedean_trivial {R S : Type*} [Semiring R] [DecidablePred fun x : R ↦ x = 0]
-    [NoZeroDivisors R] [Semiring S] [LinearOrder S] [IsOrderedRing S] [Nontrivial S] :
-    IsNonarchimedean (AbsoluteValue.trivial : AbsoluteValue R S) :=
-  isNonarchimedean_of_not_isNontrivial (by simp [isNontrivial_iff_ne_trivial])
 
 section CommSemiring
 
@@ -201,7 +192,7 @@ noncomputable def nonarchRpow : AbsoluteValue R ℝ :=
 theorem nonarchRpow_apply (x : R) : v.nonarchRpow hv ht x = v x ^ t :=
   v.rpow_apply ht _ x
 
-/-- A real power of a nonarchimedean absolute value is nonarchimedean. -/
+/-- For `0 < t`, the `t`-th power of a nonarchimedean absolute value is nonarchimedean. -/
 @[simp]
 theorem isNonarchimedean_nonarchRpow : IsNonarchimedean (v.nonarchRpow hv ht) := fun x y ↦ by
   simpa using hv.rpow v.nonneg ht.le x y
@@ -224,8 +215,8 @@ theorem nonarchRpow_nonarchRpow {s : ℝ} (hs : 0 < s)
 
 end nonarchRpow
 
-/-- Restricting a real power of a nonarchimedean absolute value to the base of an algebra is the
-same as raising the restriction to that power. -/
+/-- For `0 < t`, restricting the `t`-th power of a nonarchimedean absolute value to the base of an
+algebra is the same as raising the restriction to the power `t`. -/
 @[simp]
 theorem under_nonarchRpow {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
     [FaithfulSMul K L] {w : AbsoluteValue L ℝ} (hw : IsNonarchimedean w) {t : ℝ} (ht : 0 < t) :
@@ -234,8 +225,8 @@ theorem under_nonarchRpow {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K
   ext x
   simp only [under_apply, nonarchRpow_apply]
 
-/-- Real powers of nonarchimedean absolute values preserve lying over: if `w` lies over `u`, then
-`w ^ t` lies over `u ^ t`. -/
+/-- Positive real powers of nonarchimedean absolute values preserve lying over: if `w` lies over `u`
+and `0 < t`, then `w ^ t` lies over `u ^ t`. -/
 theorem liesOver_nonarchRpow {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
     [FaithfulSMul K L] {w : AbsoluteValue L ℝ} {u : AbsoluteValue K ℝ} [w.LiesOver u]
     (hw : IsNonarchimedean w) {t : ℝ} (ht : 0 < t) :
