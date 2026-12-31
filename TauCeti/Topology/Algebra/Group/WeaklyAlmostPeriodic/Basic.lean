@@ -151,6 +151,27 @@ theorem isWeaklyAlmostPeriodic_const (c : 𝕜) : (const M c).IsWeaklyAlmostPeri
   isWeaklyAlmostPeriodic_of_totallyBounded <|
     (totallyBounded_singleton (const M c)).subset (by rintro _ ⟨x, rfl⟩; ext; simp)
 
+/-- The zero function is weakly almost periodic. -/
+@[to_additive (attr := simp) (dont_translate := 𝕜) isAddWeaklyAlmostPeriodic_zero
+  /-- The zero function is weakly almost periodic. -/]
+theorem isWeaklyAlmostPeriodic_zero : (0 : M →ᵇ 𝕜).IsWeaklyAlmostPeriodic := by
+  have h : (0 : M →ᵇ 𝕜) = const M 0 := by ext; simp
+  exact h ▸ isWeaklyAlmostPeriodic_const 0
+
+/-- The constant function `1` is weakly almost periodic. -/
+@[simp]
+theorem isWeaklyAlmostPeriodic_one : (1 : M →ᵇ 𝕜).IsWeaklyAlmostPeriodic := by
+  have h : (1 : M →ᵇ 𝕜) = const M 1 := by ext; simp
+  exact h ▸ isWeaklyAlmostPeriodic_const 1
+
+-- Stated separately because `@[to_additive]` would translate the function `1 : M →ᵇ 𝕜` to `0`.
+/-- The constant function `1` is weakly almost periodic. -/
+@[simp]
+theorem isAddWeaklyAlmostPeriodic_one {A : Type*} [Add A] [TopologicalSpace A]
+    [SeparatelyContinuousAdd A] : (1 : A →ᵇ 𝕜).IsAddWeaklyAlmostPeriodic := by
+  have h : (1 : A →ᵇ 𝕜) = const A 1 := by ext; simp
+  exact h ▸ isAddWeaklyAlmostPeriodic_const 1
+
 /-- The sum of two weakly almost periodic functions is weakly almost periodic. -/
 @[to_additive (dont_translate := 𝕜)
   /-- The sum of two weakly almost periodic functions is weakly almost periodic. -/]
@@ -177,6 +198,13 @@ theorem IsWeaklyAlmostPeriodic.neg (hf : f.IsWeaklyAlmostPeriodic) :
     (-f).IsWeaklyAlmostPeriodic := by
   simpa using hf.smul (-1)
 
+/-- A function is weakly almost periodic if and only if its negative is. -/
+@[to_additive (attr := simp) (dont_translate := 𝕜) isAddWeaklyAlmostPeriodic_neg_iff
+  /-- A function is weakly almost periodic if and only if its negative is. -/]
+theorem isWeaklyAlmostPeriodic_neg_iff :
+    (-f).IsWeaklyAlmostPeriodic ↔ f.IsWeaklyAlmostPeriodic :=
+  ⟨fun h ↦ by simpa using h.neg, .neg⟩
+
 /-- The difference of two weakly almost periodic functions is weakly almost periodic. -/
 @[to_additive (dont_translate := 𝕜)
   /-- The difference of two weakly almost periodic functions is weakly almost periodic. -/]
@@ -191,7 +219,10 @@ theorem IsWeaklyAlmostPeriodic.star (hf : f.IsWeaklyAlmostPeriodic) :
     (star f).IsWeaklyAlmostPeriodic := by
   refine isWeaklyAlmostPeriodic_iff_forall_exists_subseq.2 fun x ↦ ?_
   obtain ⟨g, σ, hσ, hlim⟩ := isWeaklyAlmostPeriodic_iff_forall_exists_subseq.1 hf x
-  exact ⟨Star.star g, σ, hσ, TauCeti.tendsto_toWeakSpace_star hlim⟩
+  have hstar (a : M) : (Star.star f).compContinuous (ContinuousMap.mulLeft a) =
+      Star.star (f.compContinuous (ContinuousMap.mulLeft a)) := by ext; simp
+  exact ⟨Star.star g, σ, hσ, by
+    simpa only [hstar] using TauCeti.tendsto_toWeakSpace_star hlim⟩
 
 /-- A function is weakly almost periodic if and only if its pointwise conjugate is. -/
 @[to_additive (attr := simp) (dont_translate := 𝕜) isAddWeaklyAlmostPeriodic_star_iff

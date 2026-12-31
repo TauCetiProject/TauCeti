@@ -50,8 +50,9 @@ general group can differ, so no `IsUniformGroup` structure is used.
   left-translation orbit tends to `f` in supremum norm as `u → 1` (or `u → 0`).
 * `TauCeti.mem_ucb_iff_uniformContinuous`, `TauCeti.mem_addUcb_iff_uniformContinuous`: the condition
   is uniform continuity for the right uniformity of `G`.
-* `TauCeti.mem_ucbSubalgebra_of_tendsto_cocompact` (and additive counterpart): bounded continuous
-  functions with a limit at infinity satisfy the condition.
+* `TauCeti.mem_ucbSubalgebra_of_tendsto_cocompact`, `TauCeti.mem_ucb_of_tendsto_cocompact` (and
+  additive counterparts): bounded continuous functions with a limit at infinity satisfy the
+  condition.
 * `TauCeti.mem_ucbSubalgebra_of_hasCompactSupport`, `TauCeti.mem_ucb_of_hasCompactSupport` (and
   additive counterparts): bounded continuous functions with compact support satisfy the condition.
 * `TauCeti.isClosed_ucb`, `TauCeti.isClosed_addUcb`: `ucb G` and `addUcb G` are closed under uniform
@@ -268,11 +269,19 @@ theorem mem_ucb_iff_uniformContinuous {f : G →ᵇ ℝ} :
        UniformContinuous f) := by
   simp only [mem_ucb_iff, ← Real.dist_eq, uniformContinuous_rightUniformSpace_iff]
 
+/-- A bounded continuous function with a limit at infinity belongs to `ucb G`. -/
+@[to_additive mem_addUcb_of_tendsto_cocompact
+  /-- A bounded continuous function with a limit at infinity belongs to `addUcb G`. -/]
+theorem mem_ucb_of_tendsto_cocompact {f : G →ᵇ ℝ} {c : ℝ} (hf : Tendsto f (cocompact G) (𝓝 c)) :
+    f ∈ ucb G := by
+  rw [ucb_eq_ucbSubalgebra]
+  exact mem_ucbSubalgebra_of_tendsto_cocompact hf
+
 /-- A bounded continuous function with compact support belongs to `ucb G`. -/
 @[to_additive mem_addUcb_of_hasCompactSupport
   /-- A bounded continuous function with compact support belongs to `addUcb G`. -/]
 theorem mem_ucb_of_hasCompactSupport {f : G →ᵇ ℝ} (hf : HasCompactSupport f) : f ∈ ucb G :=
-  mem_ucbSubalgebra_of_hasCompactSupport hf
+  mem_ucb_of_tendsto_cocompact hf.is_zero_at_infty
 
 /-- `ucb G` is closed in `G →ᵇ ℝ`: a uniform limit of functions in `ucb G` lies in `ucb G`. -/
 @[to_additive isClosed_addUcb
