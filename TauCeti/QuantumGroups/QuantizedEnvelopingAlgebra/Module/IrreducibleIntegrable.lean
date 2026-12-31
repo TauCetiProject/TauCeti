@@ -279,17 +279,14 @@ theorem hom_ext {S N : Type*} [Semiring S] {σ : QuantizedEnvelopingAlgebra D q 
 end IrreducibleIntegrable
 
 variable (D q) in
-/-- If the weight space `M_ν` is finite-dimensional, then so is `Hom_U(V(ν), M)`: a homomorphism is
-determined by the image of the highest vector. The parameter `q` and the weight `ν` are arbitrary.
--/
+/-- If the weight space `M_ν` is finite-dimensional, then so is `Hom_U(V(ν), M)`, for every
+`q` and `ν`. This is the case of `V(ν)` in `finite_linearMap_of_span_singleton_eq_top`. -/
 theorem finiteDimensional_linearMap_irreducibleIntegrable (M : Type*) [AddCommGroup M] [Module K M]
     [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
     (nu : X) [FiniteDimensional K (weightSpace D q M nu)] :
     FiniteDimensional K
       (IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q] M) :=
-  .of_injective ((LinearMap.applyₗ' K (highestVector D q nu)).codRestrict (weightSpace D q M nu)
-    fun g => map_mem_weightSpace g highestVector_mem_weightSpace) fun _ _ h =>
-      IrreducibleIntegrable.hom_ext (congrArg Subtype.val h)
+  finite_linearMap_of_span_singleton_eq_top highestVector_mem_weightSpace span_highestVector
 
 /-! ### Spanning and weights -/
 
