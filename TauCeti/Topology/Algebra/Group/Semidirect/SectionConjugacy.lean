@@ -492,7 +492,7 @@ theorem _root_.GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_in
     (t : (toGroupExtension μ).Splitting) :
     Continuous t ↔ Continuous (GroupExtension.sectionDiff t.toSection
       (inr_splitting μ).toSection) := by
-  rw [SemidirectProduct.continuous_iff, funext (sectionDiff_inr_splitting_apply t)]
+  rw [SemidirectProduct.continuous_iff, funext t.sectionDiff_inr_splitting_apply]
   rw [and_iff_left_iff_imp]
   exact fun _ ↦ continuous_id.congr fun g ↦ (right_splitting t g).symm
 
@@ -576,7 +576,7 @@ def classesEquiv (μ : Γ →* MulAut H) :
     (μ := μ) ⟨t, ht⟩) g).symm
   exact ((inr_splitting μ).toCocycleOf_apply ha t
     (t.continuous_iff_continuous_sectionDiff_inr_splitting.mp ht) g).trans
-      ((sectionDiff_inr_splitting_apply t g).trans (t.toCrossedCocycle_apply g).symm)
+      ((t.sectionDiff_inr_splitting_apply g).trans (t.toCrossedCocycle_apply g).symm)
 
 -- Compute the base point before classesEquiv_mk expands the representative.
 /-- The class of the standard splitting corresponds to the trivial cohomology class. -/

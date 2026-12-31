@@ -579,7 +579,7 @@ theorem inl_sectionDiff (g : G) : S.inl (sectionDiff σ σ' g) = σ g * (σ' g)�
 
 open SemidirectProduct in
 /-- The difference with the canonical splitting reads off the first coordinate. -/
-@[simp] theorem _root_.SemidirectProduct.sectionDiff_inr_splitting_apply
+@[simp] theorem _root_.GroupExtension.Splitting.sectionDiff_inr_splitting_apply
     {Γ H : Type*} [Group Γ] [Group H] {μ : Γ →* MulAut H}
     (t : (toGroupExtension μ).Splitting) (g : Γ) :
     sectionDiff t.toSection (inr_splitting μ).toSection g = (t g).left := by
