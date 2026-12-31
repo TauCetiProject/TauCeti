@@ -193,7 +193,8 @@ private theorem tendsto_periodizeLp_hyperbolicLaplacian_cutoff_zero
     {φ : ℕ → 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)}
     (hφ : ∀ n, Γ.periodize (restrictTestFunction (φ n)) = Γ.quotientCuspCutoff n) :
     Tendsto (fun n ↦ Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ n))) atTop (𝓝 0) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_periodize_hyperbolicLaplacianTestFunction_le
+  obtain ⟨C, hC0, hC⟩ :=
+    TauCeti.ModularGroup.exists_norm_periodize_hyperbolicLaplacianTestFunction_le
   have hbound (n : ℕ) : ∀ᵐ x ∂Γ.quotientVolume,
       ‖Γ.periodizeLp (hyperbolicLaplacianTestFunction (φ n)) x‖ ≤ C / (n + 1) := by
     filter_upwards [Γ.coeFn_periodizeLp (hyperbolicLaplacianTestFunction (φ n))] with x hx

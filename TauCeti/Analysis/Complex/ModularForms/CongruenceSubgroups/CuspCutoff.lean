@@ -43,9 +43,10 @@ are periodizations of nonnegative test functions on `ℍ`.
 * `TauCeti.ModularGroup.cuspCutoff`: the cutoffs `χ_n`, with
   `TauCeti.ModularGroup.exists_norm_hyperbolicLaplacian_cuspCutoff_le`, the bound for `Δ χ_n`.
 * `Subgroup.quotientCuspCutoff`: the cutoffs `χ_n` as functions on `Γ \ ℍ`; for `Γ` of finite index
-  they are periodizations of nonnegative test functions
-  (`Subgroup.exists_periodize_eq_quotientCuspCutoff`), with Laplacians of size `O(1 / n)`
-  (`Subgroup.exists_norm_periodize_hyperbolicLaplacianTestFunction_le`).
+  they have compact support (`Subgroup.hasCompactSupport_quotientCuspCutoff`) and are periodizations
+  of nonnegative test functions (`Subgroup.exists_periodize_eq_quotientCuspCutoff`), with Laplacians
+  of size `O(1 / n)`
+  (`TauCeti.ModularGroup.exists_norm_periodize_hyperbolicLaplacianTestFunction_le`).
 -/
 
 public section
@@ -265,6 +266,23 @@ theorem conj_quotientCuspCutoff (n : ℕ) (x : orbitRel.Quotient Γ ℍ) :
   induction x using Quotient.inductionOn with | _ z =>
   rw [quotientCuspCutoff_mk, Complex.conj_ofReal]
 
+/-- The lifts to `ℍ` of the cutoffs in the cusps of `Γ \ ℍ` are smooth. -/
+theorem isSmoothOnUpperHalfPlane_quotientCuspCutoff_mk (n : ℕ) :
+    IsSmoothOnUpperHalfPlane fun z ↦ Γ.quotientCuspCutoff n (Quotient.mk (orbitRel Γ ℍ) z) := by
+  simpa only [quotientCuspCutoff_mk] using isSmoothOnUpperHalfPlane_cuspCutoff n
+
+/-- For `Γ` of finite index, the cutoffs in the cusps of `Γ \ ℍ` have compact support. -/
+theorem hasCompactSupport_quotientCuspCutoff [Γ.FiniteIndex] (n : ℕ) :
+    HasCompactSupport (Γ.quotientCuspCutoff n) := by
+  refine .of_support_subset_isCompact
+    (Γ.isCompact_image_orbitHeight_le (Real.exp (2 * ((n : ℝ) + 1)))) fun x hx ↦ ?_
+  induction x using Quotient.inductionOn with | _ z =>
+  refine ⟨z, ?_, rfl⟩
+  by_contra hz
+  refine hx ?_
+  rw [quotientCuspCutoff_mk, cuspCutoff_eq_zero, Complex.ofReal_zero]
+  exact ((Real.lt_log_iff_exp_lt (orbitHeight_pos z)).2 (not_le.1 hz)).le
+
 /-- The cutoffs in the cusps of `Γ \ ℍ` are continuous. -/
 theorem continuous_quotientCuspCutoff (n : ℕ) : Continuous (Γ.quotientCuspCutoff n) :=
   (isSmoothOnUpperHalfPlane_cuspCutoff n).continuous.quotient_lift _
@@ -314,20 +332,18 @@ theorem exists_periodize_eq_quotientCuspCutoff [Γ.FiniteIndex] (n : ℕ) :
     ∃ φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ),
       Γ.periodize (restrictTestFunction φ) = Γ.quotientCuspCutoff n ∧
         ∀ z : ℍ, ∃ r : ℝ, 0 ≤ r ∧ φ z = r := by
-  obtain ⟨φ, hφ, hφ0⟩ := exists_periodize_restrictTestFunction_eq (u := Γ.quotientCuspCutoff n)
-    (by simpa only [quotientCuspCutoff_mk] using isSmoothOnUpperHalfPlane_cuspCutoff n)
-    (.of_support_subset_isCompact
-      (Γ.isCompact_image_orbitHeight_le (Real.exp (2 * ((n : ℝ) + 1)))) fun x hx ↦ by
-        induction x using Quotient.inductionOn with | _ z =>
-        refine ⟨z, ?_, rfl⟩
-        by_contra hz
-        refine hx ?_
-        rw [quotientCuspCutoff_mk, cuspCutoff_eq_zero, Complex.ofReal_zero]
-        exact ((Real.lt_log_iff_exp_lt (orbitHeight_pos z)).2 (not_le.1 hz)).le)
+  obtain ⟨φ, hφ, hφ0⟩ := exists_periodize_restrictTestFunction_eq
+    (Γ.isSmoothOnUpperHalfPlane_quotientCuspCutoff_mk n) (Γ.hasCompactSupport_quotientCuspCutoff n)
   refine ⟨φ, hφ, fun z ↦ ?_⟩
   obtain ⟨c, hc, hcz⟩ := hφ0 z
   exact ⟨c * cuspCutoff n z, mul_nonneg hc (cuspCutoff_nonneg n z), by
     rw [hcz, quotientCuspCutoff_mk, Complex.ofReal_mul]⟩
+
+end Subgroup
+
+namespace TauCeti.ModularGroup
+
+open scoped Distributions
 
 /-- **The cutoffs in the cusps of `Γ \ ℍ` have small Laplacian**: there is a constant `C`,
 independent of `Γ` and `n`, such that `|Δ χ_n| ≤ C / (n + 1)`, where `Δ χ_n` is the periodization of
@@ -339,11 +355,11 @@ theorem exists_norm_periodize_hyperbolicLaplacianTestFunction_le :
   obtain ⟨C, hC0, hC⟩ := exists_norm_hyperbolicLaplacian_cuspCutoff_le
   refine ⟨C, hC0, fun {Γ n φ} hφ x ↦ ?_⟩
   induction x using Quotient.inductionOn with | _ z =>
-  have h := congrFun (hyperbolicLaplacian_periodize (Γ := Γ)
+  have h := congrFun (Subgroup.hyperbolicLaplacian_periodize (Γ := Γ)
     (restrictTestFunction φ).hasCompactSupport
     (contDiffOn_two_restrictTestFunction_comp_ofComplex φ)) z
-  simp only [hφ, quotientCuspCutoff_mk] at h
+  simp only [hφ, Subgroup.quotientCuspCutoff_mk] at h
   rw [coe_hyperbolicLaplacianTestFunction, ← h]
   exact hC n z
 
-end Subgroup
+end TauCeti.ModularGroup

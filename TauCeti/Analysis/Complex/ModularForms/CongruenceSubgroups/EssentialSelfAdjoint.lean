@@ -26,7 +26,7 @@ distributions to the lift of `u` to `ℍ`, is the lift of a class `w` in `L²(Γ
 
 It suffices that a square-integrable `u` with `Δ u = -λ u` in the sense of distributions, where
 `λ > 0`, vanishes. The lift of `u` agrees almost everywhere with a smooth function `g` on `ℍ`,
-because `Δ` is hypoelliptic. Then `Δ |g|² = -2 λ |g|² - 2 y² |∇ g|² ≤ -2 λ |g|²`, and pairing with
+by elliptic regularity. Then `Δ |g|² = -2 λ |g|² - 2 y² |∇ g|² ≤ -2 λ |g|²`, and pairing with
 the cutoffs `χ_n = Subgroup.quotientCuspCutoff Γ n` gives
 `2 λ ∫ χ_n |u|² ≤ ∫ |Δ χ_n| |u|² ≤ C / (n + 1) · ∫ |u|²`. As `n → ∞` the left side tends to
 `2 λ ∫ |u|²`, so `u = 0`. The argument takes place on `ℍ`, and elliptic points of `Γ` play no
@@ -97,27 +97,20 @@ private theorem two_mul_re_integral_norm_sq_mul_le {lam : ℝ} {g : ℍ → ℂ}
     ((isSmoothOnUpperHalfPlane_iff g).1 hg).of_le (by simp)
   have hN : ContDiffOn ℝ 2 ((fun z ↦ ((‖g z‖ ^ 2 : ℝ) : ℂ)) ∘ ofComplex) upperHalfPlaneSet :=
     Complex.ofRealCLM.contDiff.comp_contDiffOn (hg2.norm_sq ℝ)
-  have hsymm := integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLaplacian
-    (fun z _ ↦ hN.contDiffAt_coe_upperHalfPlane z)
-    (contDiffOn_two_restrictTestFunction_comp_ofComplex φ)
-    (restrictTestFunction φ).hasCompactSupport
-  have h1 := integrable_mul_conj (continuous_of_contDiffOn_comp_ofComplex hN)
-    (restrictTestFunction φ)
-  have h2 := integrable_mul_conj (continuous_hyperbolicLaplacian hN) (restrictTestFunction φ)
-  simp only [restrictTestFunction_apply, ← hyperbolicLaplacianTestFunction_apply] at hsymm h1 h2
+  have hint {k : ℍ → ℂ} (hk : Continuous k) : Integrable fun z ↦ k z * conj (φ z) := by
+    simpa using integrable_mul_conj hk (restrictTestFunction φ)
+  have h1 := hint (continuous_of_contDiffOn_comp_ofComplex hN)
+  have h2 := hint (continuous_hyperbolicLaplacian hN)
   have hpoint (z : ℍ) :
       2 * lam * (((‖g z‖ ^ 2 : ℝ) : ℂ) * conj (φ z)).re ≤
         -(hyperbolicLaplacian (fun z ↦ ((‖g z‖ ^ 2 : ℝ) : ℂ)) z * conj (φ z)).re := by
     obtain ⟨r, hr, hrz⟩ := hφ z
     have hre : (hyperbolicLaplacian g z * conj (g z)).re = -lam * ‖g z‖ ^ 2 := by
-      rw [eq_neg_of_add_eq_zero_left (hΔ z), neg_mul, mul_assoc, Complex.mul_conj',
-        ← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Complex.ofReal_neg, Complex.ofReal_re,
-        neg_mul]
-    rw [hyperbolicLaplacian_norm_sq (hg2.contDiffAt_coe_upperHalfPlane z), hre, hrz,
-      Complex.conj_ofReal, ← Complex.ofReal_mul, ← Complex.ofReal_mul, Complex.ofReal_re,
-      Complex.ofReal_re]
+      simp [eq_neg_of_add_eq_zero_left (hΔ z), mul_assoc, Complex.mul_conj', ← Complex.ofReal_pow]
+    simp only [hyperbolicLaplacian_norm_sq (hg2.contDiffAt_coe_upperHalfPlane z), hre, hrz,
+      Complex.conj_ofReal, Complex.re_mul_ofReal, Complex.ofReal_re]
     nlinarith [mul_nonneg (norm_nonneg (dirichletIntegrand g g z)) hr]
-  rw [← hsymm]
+  rw [← integral_hyperbolicLaplacian_mul_conj_testFunction hN]
   refine le_trans ?_ ((neg_le_abs _).trans (Complex.abs_re_le_norm _))
   have hre1 := integral_re h1
   have hre2 := integral_re h2
@@ -149,7 +142,8 @@ private theorem exists_two_mul_re_integral_mul_quotientCuspCutoff_le {lam : ℝ}
     refine integral_congr_ae ?_
     filter_upwards [hug] with z hz
     rw [hz]
-  obtain ⟨C, -, hC⟩ := exists_norm_periodize_hyperbolicLaplacianTestFunction_le
+  obtain ⟨C, -, hC⟩ :=
+    TauCeti.ModularGroup.exists_norm_periodize_hyperbolicLaplacianTestFunction_le
   refine ⟨C, fun n ↦ ?_⟩
   obtain ⟨φ, hφ, hφ0⟩ := Γ.exists_periodize_eq_quotientCuspCutoff n
   have hle := two_mul_re_integral_norm_sq_mul_le hg hΔ hφ0
@@ -171,8 +165,8 @@ private theorem ae_eq_zero_of_forall_integral_eq_zero {lam : ℝ} (hlam : 0 < la
       ∫ z, u (Quotient.mk (orbitRel Γ ℍ) z) *
         conj (hyperbolicLaplacianTestFunction φ z + lam * φ z) = 0) :
     u =ᵐ[Γ.quotientVolume] 0 := by
-  obtain ⟨g, hg, hug, hΔ⟩ := (Γ.locallyIntegrable_comp_quotientMk
-      (hu.locallyIntegrable one_le_two)).exists_isSmooth_ae_eq_of_hyperbolicLaplacian
+  obtain ⟨g, hg, hug, hΔ⟩ := (Γ.locallyIntegrable_comp_quotientMk (hu.locallyIntegrable
+      one_le_two)).exists_isSmoothOnUpperHalfPlane_ae_eq_of_hyperbolicLaplacian
     (V := fun _ ↦ lam) contDiffOn_const (isSmoothOnUpperHalfPlane_const 0) (by simpa using h)
   have hN : Integrable (fun x ↦ ‖u x‖ ^ 2) Γ.quotientVolume := hu.integrable_norm_pow two_ne_zero
   obtain ⟨C, hC⟩ := Γ.exists_two_mul_re_integral_mul_quotientCuspCutoff_le hN hg hug hΔ
@@ -200,14 +194,13 @@ theorem deficiencySubspace_periodizedLaplacian_eq_bot {lam : ℝ} (hlam : 0 < la
   rw [LinearPMap.mem_deficiencySubspace_iff] at hw
   refine (Lp.eq_zero_iff_ae_eq_zero).2
     (Γ.ae_eq_zero_of_forall_integral_eq_zero hlam (Lp.memLp w) fun φ ↦ ?_)
-  have h := hw ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain φ⟩
-  rw [periodizedLaplacian_apply, Complex.conj_ofReal, ← map_smul, ← map_sub, ← inner_conj_symm,
-    map_eq_zero, inner_periodizeLp_left] at h
-  rw [← neg_eq_zero, ← integral_neg, ← h]
-  congr 1 with z
-  simp only [CompactlySupportedContinuousMap.sub_apply, CompactlySupportedContinuousMap.smul_apply,
-    restrictTestFunction_apply, Complex.ofReal_neg, smul_eq_mul, map_sub, map_mul, map_neg, map_add]
-  ring
+  have h : ⟪Γ.periodizeLp
+      (hyperbolicLaplacianTestFunction φ + (lam : ℂ) • restrictTestFunction φ), w⟫_ℂ = 0 := by
+    have h := hw ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain φ⟩
+    rw [← neg_eq_zero, ← inner_neg_right] at h
+    simpa [inner_eq_zero_symm] using h
+  rw [inner_periodizeLp_left] at h
+  simpa using h
 
 /-- **The maximal hyperbolic Laplacian of `Γ \ ℍ` is the Friedrichs extension**, for `Γ` of finite
 index: the adjoint of the Laplacian on periodized test functions is

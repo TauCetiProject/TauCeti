@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.Analysis.Distribution.TestFunction.Integral
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Energy
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 
 /-!
@@ -30,6 +31,8 @@ hyperbolic Laplacian `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ`. This file packages
   compact support arises in this way.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacianTestFunction`: the hyperbolic Laplacian of a test
   function, as a compactly supported continuous function on `ℍ`.
+* `TauCeti.UpperHalfPlane.integral_hyperbolicLaplacian_mul_conj_testFunction`: the symmetry
+  `∫ Δ g · conj φ = ∫ g · conj (Δ φ)` for `g` of class `C²` and a test function `φ`.
 * `TauCeti.UpperHalfPlane.ae_eq_zero_of_forall_integral_mul_conj_testFunction_eq_zero`: a locally
   integrable function `v` on `ℍ` with `∫ v * conj φ = 0` for every test function `φ` vanishes
   almost everywhere.
@@ -153,6 +156,18 @@ theorem integrable_mul_conj {k : ℍ → ℂ} (hk : Continuous k) (θ : C_c(ℍ,
     Integrable fun z ↦ k z * conj (θ z) :=
   (hk.mul (Complex.continuous_conj.comp θ.continuous)).integrable_of_hasCompactSupport
     (θ.hasCompactSupport.comp_left (map_zero _)).mul_left
+
+/-- **The hyperbolic Laplacian is symmetric against test functions**:
+`∫_ℍ (Δ g) · conj φ dμ = ∫_ℍ g · conj (Δ φ) dμ` for `g` of class `C²` on `ℍ` and a test function `φ`
+on `ℍ`. -/
+theorem integral_hyperbolicLaplacian_mul_conj_testFunction {g : ℍ → ℂ}
+    (hg : ContDiffOn ℝ 2 (g ∘ ofComplex) upperHalfPlaneSet) (φ : 𝓓(upperHalfPlaneOpens, ℂ)) :
+    ∫ z, hyperbolicLaplacian g z * conj (φ z) =
+      ∫ z, g z * conj (hyperbolicLaplacianTestFunction φ z) := by
+  simpa using integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLaplacian
+    (fun z _ ↦ hg.contDiffAt_coe_upperHalfPlane z)
+    (contDiffOn_two_restrictTestFunction_comp_ofComplex φ)
+    (restrictTestFunction φ).hasCompactSupport
 
 /-- **The fundamental lemma of the calculus of variations on `ℍ`.** A locally integrable function
 on `ℍ` that integrates to zero against every smooth compactly supported function vanishes almost

@@ -13,7 +13,7 @@ import TauCeti.Analysis.Distribution.WaveFrontSet.DivergenceForm
 import TauCeti.MeasureTheory.Function.LocalRepresentative
 
 /-!
-# Hypoellipticity of the hyperbolic Laplacian on the upper half-plane
+# Elliptic regularity for the hyperbolic Laplacian on the upper half-plane
 
 Let `Δ = -y² (∂ₓ² + ∂ᵧ²)` be the hyperbolic Laplacian on `ℍ`, `V` a smooth real function and `f` a
 smooth complex function on `ℍ`. If a locally integrable function `u` solves `Δ u + V u = f` in the
@@ -31,7 +31,7 @@ point.
 
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_add_mul_eq_of_forall_integral`: a weak solution of
   class `C²` of `Δ u + V u = f`, with `V` and `f` continuous, is a classical solution.
-* `MeasureTheory.LocallyIntegrable.exists_isSmooth_ae_eq_of_hyperbolicLaplacian`:
+* `MeasureTheory.LocallyIntegrable.exists_isSmoothOnUpperHalfPlane_ae_eq_of_hyperbolicLaplacian`:
   a locally integrable weak solution with `V` and `f` smooth is smooth.
 -/
 
@@ -39,7 +39,7 @@ public section
 
 open Complex Filter MeasureTheory Set TopologicalSpace Topology
 open UpperHalfPlane hiding I
-open scoped ComplexConjugate ContDiff Distributions InnerProductSpace Laplacian
+open scoped ComplexConjugate ContDiff Distributions Laplacian
 
 namespace TauCeti.UpperHalfPlane
 
@@ -60,33 +60,21 @@ theorem hyperbolicLaplacian_add_mul_eq_of_forall_integral {V : ℍ → ℝ} (hV 
   suffices H : ∀ᵐ z : ℍ, hyperbolicLaplacian g z + V z * g z - f z = 0 from
     sub_eq_zero.1 (congrFun ((hv.ae_eq_iff_eq volume continuous_const).1 H) z)
   refine ae_eq_zero_of_forall_integral_mul_conj_testFunction_eq_zero hv.locallyIntegrable fun φ ↦ ?_
-  have hφ := integrable_mul_conj hf (restrictTestFunction φ)
-  have hφΔ := integrable_mul_conj hΔg (restrictTestFunction φ)
-  have hφV := integrable_mul_conj hVg (restrictTestFunction φ)
+  have hint {k : ℍ → ℂ} (hk : Continuous k) : Integrable fun z ↦ k z * conj (φ z) := by
+    simpa using integrable_mul_conj hk (restrictTestFunction φ)
   have hgΔ := integrable_mul_conj hgc (hyperbolicLaplacianTestFunction φ)
-  have hsymm := integral_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_hyperbolicLaplacian
-    (fun z _ ↦ hg.contDiffAt_coe_upperHalfPlane z)
-    (contDiffOn_two_restrictTestFunction_comp_ofComplex φ)
-    (restrictTestFunction φ).hasCompactSupport
-  simp only [restrictTestFunction_apply, ← hyperbolicLaplacianTestFunction_apply] at *
   calc ∫ z, (hyperbolicLaplacian g z + V z * g z - f z) * conj (φ z)
       = (∫ z, hyperbolicLaplacian g z * conj (φ z)) + (∫ z, V z * g z * conj (φ z)) -
           ∫ z, f z * conj (φ z) := by
-        rw [← integral_add hφΔ hφV, ← integral_sub (hφΔ.fun_add hφV) hφ]
+        rw [← integral_add (hint hΔg) (hint hVg),
+          ← integral_sub ((hint hΔg).fun_add (hint hVg)) (hint hf)]
         simp only [add_mul, sub_mul]
     _ = 0 := by
-        rw [hsymm, ← integral_add hgΔ hφV, ← h φ, sub_eq_zero]
+        rw [integral_hyperbolicLaplacian_mul_conj_testFunction hg, ← integral_add hgΔ (hint hVg),
+          ← h φ, sub_eq_zero]
         congr 1 with z
         simp only [map_add, map_mul, conj_ofReal]
         ring
-
-/-- The operator with coefficients `δᵢⱼ` in the coordinates `x`, `y` is elliptic. -/
-private theorem sum_ite_mul_inner_ne_zero {ξ : ℂ} (hξ : ξ ≠ 0) :
-    ∑ i, ∑ j, (if i = j then 1 else 0) *
-      (⟪orthonormalBasisOneI i, ξ⟫_ℝ * ⟪orthonormalBasisOneI j, ξ⟫_ℝ) ≠ 0 := by
-  simp only [ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← sq]
-  rw [orthonormalBasisOneI.sum_sq_inner_right ξ]
-  exact pow_ne_zero 2 (norm_ne_zero_iff.2 hξ)
 
 /-- **The equation `Δ u + V u = f` in the coordinates of `ℂ`.** A weak solution on `ℍ`, read on an
 open set `Ω` of the upper half-plane, is a weak solution of
@@ -141,11 +129,15 @@ private theorem integral_divergenceFormCLM_smul_comp_ofComplex {V : ℍ → ℝ}
     _ = _ := setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ by
         rw [hzero _ w fun h ↦ hw (hΩ h), zero_smul]
 
-/-- **The hyperbolic Laplacian with a smooth potential is hypoelliptic.** Let `V` and `f` be smooth
-on `ℍ` and let `u` be locally integrable with
+end TauCeti.UpperHalfPlane
+
+open TauCeti TauCeti.UpperHalfPlane
+
+/-- **Weak solutions of `Δ u + V u = f` on `ℍ` are smooth.** Let `V` and `f` be smooth on `ℍ` and
+let `u` be locally integrable on `ℍ` with
 `∫ u · conj (Δ φ + V φ) dμ = ∫ f · conj φ dμ` for every test function `φ` on `ℍ`. Then `u` agrees
 almost everywhere with a smooth function `g`, and `Δ g + V g = f` at every point. -/
-theorem _root_.MeasureTheory.LocallyIntegrable.exists_isSmooth_ae_eq_of_hyperbolicLaplacian
+theorem MeasureTheory.LocallyIntegrable.exists_isSmoothOnUpperHalfPlane_ae_eq_of_hyperbolicLaplacian
     {V : ℍ → ℝ} (hV : ContDiffOn ℝ ∞ (V ∘ ofComplex) upperHalfPlaneSet) {u f : ℍ → ℂ}
     (hu : LocallyIntegrable u) (hf : IsSmoothOnUpperHalfPlane f)
     (h : ∀ φ : 𝓓(upperHalfPlaneOpens, ℂ),
@@ -167,7 +159,8 @@ theorem _root_.MeasureTheory.LocallyIntegrable.exists_isSmooth_ae_eq_of_hyperbol
     let Ω : Opens ℂ := ⟨Metric.ball w r, Metric.isOpen_ball⟩
     have hΩ : (Ω : Set ℂ) ⊆ upperHalfPlaneSet := Metric.ball_subset_closedBall.trans hrU
     obtain ⟨g, hg, hug⟩ := (hu'.mono_set hΩ).exists_contDiffOn_ae_eq_of_divergenceForm
-      orthonormalBasisOneI (fun _ _ ↦ contDiff_const) hW (fun _ _ _ ↦ sum_ite_mul_inner_ne_zero)
+      orthonormalBasisOneI (fun _ _ ↦ contDiff_const) hW
+      (fun _ _ _ ↦ orthonormalBasisOneI.sum_sum_ite_mul_inner_mul_inner_ne_zero)
       ((hinv.smul ((isSmoothOnUpperHalfPlane_iff f).1 hf)).mono hΩ)
       (integral_divergenceFormCLM_smul_comp_ofComplex h hΩ hW fun x hx ↦
         (hWr x (Metric.ball_subset_closedBall hx)).self_of_nhds)
@@ -189,5 +182,3 @@ theorem _root_.MeasureTheory.LocallyIntegrable.exists_isSmooth_ae_eq_of_hyperbol
     refine integral_congr_ae ?_
     filter_upwards [hae] with z hz
     rw [hz]
-
-end TauCeti.UpperHalfPlane
