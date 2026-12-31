@@ -824,7 +824,7 @@ private theorem contMDiff_invFunOn_sideBoundary
   refine ⟨continuous_invFunOn_sideBoundary hb hC hCo x, ?_⟩
   rw [apply_boundaryInvFunOn hb hC hCo x hy]
   exact (contMDiffAt_extChartAt (I := 𝓡 n) (n := k) (x := x)).congr_of_eventuallyEq
-    (extChartAt_invFunOn_sideBoundary_eq (n := n) (k := k) hb hC hCo x hy)
+    (extChartAt_invFunOn_sideBoundary_eq (n := n) hb hC hCo x hy)
 
 open Function in
 /-- **The boundary of a side of a `C^k` bicollar is `C^k`-diffeomorphic to `N`.**
