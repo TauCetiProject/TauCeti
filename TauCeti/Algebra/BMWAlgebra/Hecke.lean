@@ -175,7 +175,7 @@ public theorem toHecke_def (hz : algebraMap GenericRing S GenericRing.z = (q : S
     toHecke (n := n) q hz =
       lift (fun i ↦ TypeAHeckeAlgebra.unitT (R := S) q i)
         (fun _ ↦ (0 : TypeAHeckeAlgebra S q n)) (toHecke_isLiftable q hz) :=
-  rfl
+  by unfold toHecke; rfl
 
 /-- When `z = q - q⁻¹`, the Hecke quotient map sends each crossing to the corresponding Hecke
 generator. Here `q ∈ Sˣ`
@@ -321,7 +321,7 @@ public theorem quotientHeckeIdealEquiv_def
         fun i ↦ by
           simp only [AlgHom.comp_apply, RingCon.mkₐ_apply, heckeIdeal_mk_e_eq_zero, map_zero])
     ) :=
-  rfl
+  by unfold quotientHeckeIdealEquiv quotientToHecke heckeToQuotient; rfl
 
 /-- When `z = q - q⁻¹`, the isomorphism sends the class of an element to its image under `toHecke`.
 Here `q ∈ Sˣ` and
@@ -332,7 +332,10 @@ theorem quotientHeckeIdealEquiv_mk
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) (x : BMWAlgebra S n) :
     quotientHeckeIdealEquiv q hz ((x : BMWAlgebra S n) : (heckeIdeal S n).ringCon.Quotient) =
       toHecke q hz x :=
-  RingCon.liftₐ_mk _ _ _ x
+  by
+    unfold quotientHeckeIdealEquiv quotientToHecke
+    exact RingCon.liftₐ_mk (heckeIdeal S n).ringCon (toHecke q hz)
+      (heckeIdeal_ringCon_le_ker q hz) x
 
 /-- When `z = q - q⁻¹`, the inverse isomorphism sends each Hecke generator to the class of the
 corresponding crossing.
