@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Relative
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ShafarevichWeil.Basic
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
 import TauCeti.FieldTheory.Galois.Trace
@@ -38,6 +39,8 @@ to arithmetic Frobenius lifts.
   class of the extension has invariant `1/[L:K]`.
 * `TauCeti.ClassFieldTheory.nonempty_equiv_weilQuotientExtension_iff`: an extension of `Gal(L/K)` by
   `Lˣ` with the Galois action is equivalent to it exactly when its class has invariant `1/[L:K]`.
+* `TauCeti.ClassFieldTheory.nonempty_equiv_weilQuotientExtension_relativeLocalWeilExtension`: the
+  extension is equivalent to the relative Weil group of `L/K`.
 * `relBrInfl_cohomologyClass_factorSet_weilQuotientExtension_eq_finrank_nsmul`:
   the classes of the layers of a tower.
 
@@ -225,5 +228,16 @@ theorem nonempty_equiv_weilQuotientExtension_iff {E : Type*} [Group E]
       (inducesAction_weilQuotientExtension ι),
     ← invMap_relBrInfl_cohomologyClass_factorSet_weilQuotientExtension ι τ (normalizeSection_one _),
     (invMap K).injective.eq_iff, (relBrInfl_injective K L ι).eq_iff]
+
+/-- **The extension `W_K / closure [W_L, W_L]` is the relative Weil group of `L/K`**: it is
+equivalent to the extension `relativeLocalWeilExtension K L`, which is defined by the fundamental
+class of `L/K`. -/
+theorem nonempty_equiv_weilQuotientExtension_relativeLocalWeilExtension [IsGalois K L] :
+    Nonempty ((weilQuotientExtension K L ι).Equiv (relativeLocalWeilExtension K L)) := by
+  let σ := GroupExtension.normalizeSection (weilQuotientExtension K L ι).surjInvRightHom
+  refine (nonempty_equiv_relativeLocalWeilExtension_iff (inducesAction_weilQuotientExtension ι) σ
+    (GroupExtension.normalizeSection_one _)).2 ?_
+  rw [unitsInv_eq ι]
+  exact invMap_relBrInfl_cohomologyClass_factorSet_weilQuotientExtension ι σ _
 
 end TauCeti.ClassFieldTheory

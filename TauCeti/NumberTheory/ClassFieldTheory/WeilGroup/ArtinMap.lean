@@ -8,12 +8,12 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Abelianization
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Transfer
-import Mathlib.Tactic.Group
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteSubextension
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
 
 /-!
@@ -60,8 +60,12 @@ characteristic.
   kernel as `artinMap K`.
 * `TauCeti.ClassFieldTheory.mk_weilTransfer_eq_weilArtinMap_normUnits`: along a finite extension
   `L/K`, the inclusion `W_L → W_K` corresponds to the norm `Lˣ → Kˣ`.
+* `TauCeti.ClassFieldTheory.transfer_eq_weilArtinMap_unitsMap`: the transfer `W_K → W_L^ab`
+  corresponds to the inclusion `Kˣ → Lˣ`.
 * `TauCeti.ClassFieldTheory.mk_eq_weilArtinMap_smul`: for `L/K` normal, conjugation by `w ∈ W_K` on
   `W_L^ab` corresponds to the action of the image of `w` in `Gal(L/K)` on `Lˣ`.
+* `TauCeti.ClassFieldTheory.exists_forall_weilTransfer_eq_weilTransfer_weilTransfer`: in a tower
+  `K ⊆ L ⊆ M`, the inclusion `W_M → W_K` is that through `W_L` up to an inner automorphism of `G_M`.
 * `TauCeti.ClassFieldTheory.exists_weilTransfer_eq_and_mk_eq_weilArtinMap_normUnits`: in a tower
   `K ⊆ L ⊆ M`, the inclusion `W_M → W_L`, both groups inside `W_K`, corresponds to `N_{M/L}`.
 
@@ -208,6 +212,38 @@ theorem mk_weilTransfer_eq_weilArtinMap_normUnits {w : WeilGroup L} {x : Lˣ}
   rw [mk_eq_weilArtinMap_iff, weilToAbsolute_weilTransfer]
   exact artinMap_norm (K := K) L ι x _ (mk_eq_weilArtinMap_iff.1 hw)
 
+/-- **Transfer functoriality of the Artin map into the Weil group.** The image of `W_L` in `W_K` has
+finite index, so there is a transfer `W_K → W_L^ab`. If `w ∈ W_K` represents the Artin symbol of
+`x ∈ Kˣ`, then the transfer of `w` is the Artin symbol of `x` as an element of `Lˣ`. -/
+theorem transfer_eq_weilArtinMap_unitsMap {w : WeilGroup K} {x : Kˣ}
+    (hw : (w : TopologicalAbelianization (WeilGroup K)) = weilArtinMap K x) :
+    MonoidHom.transfer ((QuotientGroup.mk' (commutator (WeilGroup L)).topologicalClosure).comp
+        (MonoidHom.ofInjective (injective_weilTransfer K L ι)).symm.toMonoidHom) w =
+      weilArtinMap L (Units.map (algebraMap K L : K →* L) x) := by
+  have : FiniteDimensional K L := finite_of_valuativeExtension K L
+  apply injective_weilToAbsoluteAbelianization L
+  rw [weilToAbsoluteAbelianization_weilArtinMap,
+    ← transfer_eq_artinMap_unitsMap L ι x _ (mk_eq_weilArtinMap_iff.1 hw)]
+  refine Eq.trans ?_ (MonoidHom.transfer_comp_ofInjective_symm_apply (injective_weilTransfer K L ι)
+    (injective_absoluteGaloisGroupExtend K L ι) (f := weilToAbsolute K)
+    (ϕ := (weilToAbsoluteAbelianization L : _ →* _).comp
+      (QuotientGroup.mk' (commutator (WeilGroup L)).topologicalClosure)) ?_ ?_ ?_ w)
+  · -- The outer homomorphism is `W_L^ab → G_L^ab`, by definition of `comp`.
+    rw [MonoidHom.comp_assoc, MonoidHom.transfer_comp]
+    rfl
+  · intro q
+    -- The coset `g U` is open, so it meets the dense image of `W_K`.
+    induction q using QuotientGroup.induction_on with | H g => ?_
+    obtain ⟨x, u, hu, rfl⟩ := (denseRange_weilToAbsolute K).exists_mul_eq
+      (isOpen_range_absoluteGaloisGroupExtend K L ι) g
+    exact ⟨x, QuotientGroup.eq.2 (by simpa using hu)⟩
+  · intro g
+    rw [range_weilTransfer, Subgroup.mem_comap]
+  · intro w' τ h
+    rw [weilToAbsolute_weilTransfer] at h
+    obtain rfl := injective_absoluteGaloisGroupExtend K L ι h
+    exact (weilToAbsoluteAbelianization_mk L w').symm
+
 /-- **Equivariance of the Artin map into the Weil group.** Let `L/K` be normal. If `τ ∈ W_L`
 represents the Artin symbol of `x ∈ Lˣ`, then the conjugate of `τ` by `w ∈ W_K` represents the Artin
 symbol of `g x`, for `g` the image of `w` in `Gal(L/K)`. -/
@@ -222,20 +258,23 @@ theorem mk_eq_weilArtinMap_smul [Normal K L] {w : WeilGroup K} {τ τ' : WeilGro
   refine mk_eq_artinMap_smul ι (weilToAbsolute K w) hτ ?_
   rw [← weilToAbsolute_weilTransfer, hτ', map_mul, map_mul, map_inv, weilToAbsolute_weilTransfer]
 
-/-- **Norm functoriality in a tower.** Let `K ⊆ L ⊆ M` with `M` embedded in `Kˢ` by `κ`. If
-`w ∈ W_M` represents the Artin symbol of `x ∈ Mˣ`, then the image of `w` in `W_K` is the image of an
-element of `W_L` that represents the Artin symbol of `N_{M/L} x`. -/
-theorem exists_weilTransfer_eq_and_mk_eq_weilArtinMap_normUnits {M : Type} [Field M]
-    [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K M] [Algebra L M]
-    [IsScalarTower K L M] [ValuativeExtension K M]
-    (κ : M →ₐ[K] SeparableClosure K) {w : WeilGroup M} {x : Mˣ}
-    (hw : (w : TopologicalAbelianization (WeilGroup M)) = weilArtinMap M x) :
-    ∃ v : WeilGroup L,
-      weilTransfer K L (κ.comp (IsScalarTower.toAlgHom K L M)) v = weilTransfer K M κ w ∧
-        (v : TopologicalAbelianization (WeilGroup L)) = weilArtinMap L (Algebra.normUnits L x) := by
+section Tower
+
+variable {M : Type} [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
+  [Algebra K M] [Algebra L M] [IsScalarTower K L M] [ValuativeExtension K M]
+
+/-- **The inclusions of Weil groups in a tower.** Let `K ⊆ L ⊆ M` with `M` embedded in `Kˢ` by `κ`.
+For a suitable embedding `j` of `M` in `Lˢ`, the composite `W_M → W_L → W_K` is the inclusion
+`W_M → W_K` up to an automorphism `e` of `W_M`. The automorphism `e` is the conjugation by an
+element of `G_M`, so it is trivial on `W_M^ab`. -/
+theorem exists_forall_weilTransfer_eq_weilTransfer_weilTransfer [ValuativeExtension L M]
+    (κ : M →ₐ[K] SeparableClosure K) :
+    ∃ (j : M →ₐ[L] SeparableClosure L) (e : WeilGroup M ≃* WeilGroup M),
+      (∀ s, (e s : TopologicalAbelianization (WeilGroup M)) = s) ∧
+      ∀ s, weilTransfer K M κ (e s) =
+        weilTransfer K L (κ.comp (IsScalarTower.toAlgHom K L M)) (weilTransfer L M j s) := by
   have : FiniteDimensional K L := finite_of_valuativeExtension K L
   have : FiniteDimensional K M := finite_of_valuativeExtension K M
-  have : ValuativeExtension L M := .of_isNonarchimedeanLocalField L M
   have : FiniteDimensional L M := finite_of_valuativeExtension L M
   set σ := κ.comp (IsScalarTower.toAlgHom K L M)
   have hκ (x : L) : κ (algebraMap L M x) = σ x := by
@@ -244,20 +283,35 @@ theorem exists_weilTransfer_eq_and_mk_eq_weilArtinMap_normUnits {M : Type} [Fiel
   let j : M →ₐ[L] SeparableClosure L := σ.liftToSeparableClosure κ hκ
   obtain ⟨_, ⟨g, rfl⟩, hg⟩ := exists_absoluteGaloisGroupExtend_absoluteGaloisGroupExtend_eq_conj
     K L σ M j κ (σ.separableClosureRingEquiv_liftToSeparableClosure κ hκ)
-  -- The conjugate of `w` by `g⁻¹ ∈ G_M` lies in `W_M`, and has the same class in `G_M^ab`.
-  let w' : WeilGroup M := (weilGroupEquivLocalWeilGroup M).symm ⟨g⁻¹ * weilToAbsolute M w * g,
-    (localWeilGroup_normal M).conj_mem' _ (weilToAbsolute_mem_localWeilGroup w) g⟩
-  have hw' : weilToAbsolute M w' = g⁻¹ * weilToAbsolute M w * g :=
-    weilToAbsolute_weilGroupEquivLocalWeilGroup_symm M _
-  refine ⟨weilTransfer L M j w', injective_weilToAbsolute K ?_,
-    mk_weilTransfer_eq_weilArtinMap_normUnits j ?_⟩
-  · rw [weilToAbsolute_weilTransfer, weilToAbsolute_weilTransfer, weilToAbsolute_weilTransfer, hg,
-      hw']
-    simp only [map_mul, map_inv]
-    group
-  · rw [mk_eq_weilArtinMap_iff] at hw ⊢
-    rw [hw', QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, inv_mul_cancel_comm,
-      hw]
+  -- The two inclusions of `W_M` differ by the conjugation by `g`, under which `W_M` is stable.
+  let f := weilGroupEquivLocalWeilGroup M
+  let e : WeilGroup M ≃* WeilGroup M := (f.trans (MulAut.conjNormal g)).trans f.symm
+  have he (s : WeilGroup M) : weilToAbsolute M (e s) = g * weilToAbsolute M s * g⁻¹ := by
+    simp [e, f, MulAut.conjNormal_apply]
+  refine ⟨j, e, fun s ↦ injective_weilToAbsoluteAbelianization M ?_,
+    fun s ↦ injective_weilToAbsolute K ?_⟩
+  · rw [weilToAbsoluteAbelianization_mk, weilToAbsoluteAbelianization_mk, he, QuotientGroup.mk_mul,
+      QuotientGroup.mk_mul, QuotientGroup.mk_inv, mul_inv_cancel_comm]
+  · simp only [weilToAbsolute_weilTransfer, hg, he, map_mul, map_inv]
+
+/-- **Norm functoriality in a tower.** Let `K ⊆ L ⊆ M` with `M` embedded in `Kˢ` by `κ`. If
+`w ∈ W_M` represents the Artin symbol of `x ∈ Mˣ`, then the image of `w` in `W_K` is the image of an
+element of `W_L` that represents the Artin symbol of `N_{M/L} x`. -/
+theorem exists_weilTransfer_eq_and_mk_eq_weilArtinMap_normUnits
+    (κ : M →ₐ[K] SeparableClosure K) {w : WeilGroup M} {x : Mˣ}
+    (hw : (w : TopologicalAbelianization (WeilGroup M)) = weilArtinMap M x) :
+    ∃ v : WeilGroup L,
+      weilTransfer K L (κ.comp (IsScalarTower.toAlgHom K L M)) v = weilTransfer K M κ w ∧
+        (v : TopologicalAbelianization (WeilGroup L)) = weilArtinMap L (Algebra.normUnits L x) := by
+  have : FiniteDimensional K M := finite_of_valuativeExtension K M
+  have : ValuativeExtension L M := .of_isNonarchimedeanLocalField L M
+  obtain ⟨j, e, he, hj⟩ :=
+    exists_forall_weilTransfer_eq_weilTransfer_weilTransfer (L := L) κ
+  refine ⟨weilTransfer L M j (e.symm w), ?_, mk_weilTransfer_eq_weilArtinMap_normUnits j ?_⟩
+  · rw [← hj, e.apply_symm_apply]
+  · rw [← he, e.apply_symm_apply, hw]
+
+end Tower
 
 end Functoriality
 

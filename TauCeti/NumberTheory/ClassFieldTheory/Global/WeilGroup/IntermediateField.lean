@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Reciprocity
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.Coset.Transport
@@ -56,6 +56,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   in a tower the inclusions are compatible up to such a conjugation.
 * `exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj`: it commutes with the
   transition maps up to conjugation by `C_L`.
+* `relativeGlobalWeilTransition_relativeGlobalWeilInclusion`: the transition map
+  `W_{M/K} → W_{L/K}` restricts on `W_{M/L}` to the reciprocity map to `C_L`.
 * `transfer_relativeGlobalWeilInclusion`: the transfers are related by the norm `N_{E/K}`.
 
 ## References
@@ -371,6 +373,22 @@ theorem exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj 
     DFunLike.congr_fun hφ w
   rw [← hw, hc, map_mul, map_mul, map_inv, relativeGlobalWeilInclusion_inl]
 
+/-- **The transition map `W_{M/K} → W_{L/K}` on `W_{M/L}` is the reciprocity map.** For
+`K ⊆ L ⊆ M`, the composite `W_{M/L} → W_{M/K} → W_{L/K}` is the map `W_{M/L} → C_L` followed by the
+inclusion of `C_L`. -/
+theorem relativeGlobalWeilTransition_relativeGlobalWeilInclusion (M : Type) [Field M]
+    [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
+    [IsGalois L M] (e : RelativeGlobalWeilGroup L M) :
+    relativeGlobalWeilTransition K L M (relativeGlobalWeilInclusion K L M e) =
+      (relativeGlobalWeilExtension K L).inl (relativeGlobalWeilToIdeleClass L M e) := by
+  have hq : (AlgEquiv.restrictScalarsHom K : Gal(M/L) →* Gal(M/K)).range =
+      (AlgEquiv.restrictNormalHom L).ker :=
+    AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom ..
+  exact ((isTransferHom_relativeGlobalWeilTransition K L M).apply_eq_inl_iff_of_comp_inl_eq
+    (ideleClassExtension_injective L M) (AlgEquiv.restrictScalarsHom_injective K) hq
+    (relativeGlobalWeilInclusion_comp_inl K L M) (rightHom_comp_relativeGlobalWeilInclusion K L M)
+    e _).2 (ideleClassExtension_relativeGlobalWeilToIdeleClass e)
+
 /-- **The transfers of `W_{L/E}` and `W_{L/K}` are related by the norm `N_{E/K}`.** If the transfer
 of `w ∈ W_{L/E}` to `C_L` is the idele class `c` of `E`, then the transfer of its image in `W_{L/K}`
 is the norm `N_{E/K} c`, an idele class of `K`. -/
@@ -388,7 +406,8 @@ theorem transfer_relativeGlobalWeilInclusion (w : RelativeGlobalWeilGroup E L)
       simp only [QuotientGroup.out_eq']
       exact Function.bijective_id)
   refine (InducesAction.transfer_apply_eq_prod_smul (M := IdeleClassGroup (𝓞 L) L)
-    (inducesAction_relativeGlobalWeilExtension K L) (relativeGlobalWeilInclusion_comp_inl K E L)
+    (inducesAction_relativeGlobalWeilExtension K L) (l := .id _)
+    (relativeGlobalWeilInclusion_comp_inl K E L)
     (rightHom_comp_relativeGlobalWeilInclusion K E L) hbij w).trans ?_
   rw [hc]
   induction c using QuotientGroup.induction_on with | H a => ?_
@@ -398,6 +417,6 @@ theorem transfer_relativeGlobalWeilInclusion (w : RelativeGlobalWeilGroup E L)
       (AlgEquiv.algebraMap_norm_eq_prod_of_bijective hbij),
     QuotientGroup.mk_prod]
   exact Fintype.prod_congr _ _ fun i ↦ by
-    rw [ideleClass_smul_mk, idele_smul_eq_unitsMap_adeleEquiv]
+    rw [MonoidHom.id_apply, ideleClass_smul_mk, idele_smul_eq_unitsMap_adeleEquiv]
 
 end TauCeti.ClassFieldTheory

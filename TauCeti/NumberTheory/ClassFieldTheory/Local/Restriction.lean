@@ -51,7 +51,9 @@ subgroup (`explicitInfl2_localFormationLayerEquiv`).
   `Gal(Kˢ/iota(E))`.
 * `TauCeti.ClassFieldTheory.groundNorm_layerRestriction_localFormationMap`: for an open normal
   subgroup `V ≤ Gal(Kˢ/iota(E))` of `G_K`, the ground-level norm of the restriction of `V ◁ G_K` to
-  `Gal(Kˢ/iota(E))` is the field norm `N_{E/K}`.
+  `Gal(Kˢ/iota(E))` is the field norm `N_{E/K}`, and
+  `TauCeti.ClassFieldTheory.groundInclusion_layerRestriction_localFormationMap`: the inclusion of
+  ground levels is the inclusion `Kˣ → Eˣ`.
 
 ## References
 
@@ -177,6 +179,21 @@ theorem groundNorm_layerRestriction_localFormationMap
     (layerRestriction_localFormationMap K E iota V hV).ground_le,
     levelNorm_unitsLevelEquiv iota _ _ (fixedField_ground_ofOpenNormal K V),
     unitsLevelEquiv_apply_coe, localGroundEquiv_apply_coe]
+
+/-- For an open normal subgroup `V ≤ Gal(Kˢ/iota(E))` of `G_K`, the inclusion of the ground level of
+`V ◁ G_K` in that of its restriction to `Gal(Kˢ/iota(E))` is the inclusion `Kˣ → Eˣ`. -/
+theorem groundInclusion_layerRestriction_localFormationMap
+    (V : OpenNormalSubgroup (AbsoluteGaloisGroup K))
+    (hV : V ≤ (galoisSubgroup K E iota).toSubgroup) (x : Additive Kˣ) :
+    (layerRestriction_localFormationMap K E iota V hV).groundInclusion (unitsFormation K)
+        (localGroundEquiv K V x) =
+      unitsLevelEquiv iota (fixedField_localFormationMap_ofOpenNormal_ground K E iota _)
+        (Additive.ofMul (Units.map (algebraMap K E : K →* E) x.toMul)) := by
+  refine Subtype.ext ?_
+  rw [LayerRestriction.groundInclusion_apply_coe, unitsLevelEquiv_apply_coe,
+    localGroundEquiv_apply_coe]
+  refine congrArg _ (congrArg _ (Units.ext ?_))
+  simp
 
 end Embedding
 

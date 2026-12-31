@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Galois descent for ideles and idele classes
@@ -43,6 +44,9 @@ by `Gal(L/K)` (`mem_range_ideleClassExtension_iff`). The second statement uses H
 * `TauCeti.GlobalNumberFields.smul_ideleClassExtension_eq_ideleClassExtension_smul`: for
   `F ⊆ K ⊆ L` with `K/F` normal, `Aut(L/F)` acts on idele classes extended from `K` through its
   restriction to `K`.
+* `TauCeti.GlobalNumberFields.ideleClassExtension_ofAdicCompletion_eq_prod_smul`: for `L/K` Galois,
+  the extension to `L` of an idele class concentrated at `v` is the product of the conjugates of a
+  class concentrated at one place above `v`.
 * `TauCeti.GlobalNumberFields.ideleClassExtension_injective`: the extension map of idele classes is
   injective.
 * `TauCeti.GlobalNumberFields.mem_range_ideleClassExtension_iff`: for `L/K` Galois, an idele class
@@ -59,8 +63,8 @@ public section
 
 noncomputable section
 
-open NumberField
-open scoped AdeleGaloisAction
+open IsDedekindDomain NumberField
+open scoped AdeleGaloisAction AdicCompletionExtension Pointwise
 
 namespace TauCeti.GlobalNumberFields
 
@@ -139,6 +143,47 @@ theorem smul_ideleClassExtension (σ : L ≃ₐ[K] L) (c : IdeleClassGroup (𝓞
   rw [ideleClass_smul_eq_ideleClassEquiv,
     ideleClassEquiv_ideleClassExtension K L (e := .refl K) σ.commutes, ideleClassEquiv_refl,
     MulEquiv.refl_apply]
+
+variable {K L} in
+/-- **The extension to `L` of an idele class concentrated at `v` is a product of conjugates.** Let
+`L/K` be Galois, `w` a place of `L` above `v`, and `t i` a family of representatives of the cosets
+in `Gal(L/K)` of the decomposition group of `w`. For `u ∈ K_vˣ`, the image in `C_L` of the class of
+`u` in `C_K` is the product of the conjugates by the `t i` of the class of `u ∈ L_wˣ` at `w`. -/
+theorem ideleClassExtension_ofAdicCompletion_eq_prod_smul [IsGalois K L]
+    (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
+    {ι : Type*} [Fintype ι] {t : ι → L ≃ₐ[K] L}
+    (ht : Function.Bijective fun i ↦
+      (t i : (L ≃ₐ[K] L) ⧸ MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal))
+    (u : (v.adicCompletion K)ˣ) :
+    ideleClassExtension K L (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v u) =
+      ∏ i, t i • IdeleClassGroup.ofAdicCompletion (𝓞 L) L w
+        (Units.map (HeightOneSpectrum.adicCompletionExtension K L v w).toMonoidHom u) := by
+  have hover (g : L ≃ₐ[K] L) : (g • w).asIdeal.LiesOver v.asIdeal :=
+    HeightOneSpectrum.asIdeal_smul g w ▸ inferInstance
+  let f (i : ι) : {w' : HeightOneSpectrum (𝓞 L) // w'.asIdeal.LiesOver v.asIdeal} :=
+    ⟨t i • w, hover _⟩
+  have ht' (g g' : L ≃ₐ[K] L) :
+      (g : (L ≃ₐ[K] L) ⧸ MulAction.stabilizer _ w.asIdeal) = g' ↔ g • w = g' • w := by
+    rw [← HeightOneSpectrum.stabilizer_eq_stabilizer_asIdeal]
+    exact QuotientGroup.eq.trans (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer w g g').symm
+  have hf : Function.Bijective f := by
+    refine ⟨fun i j h ↦ ht.1 ((ht' _ _).2 (congrArg Subtype.val h)), fun ⟨w', hw'⟩ ↦ ?_⟩
+    obtain ⟨g, rfl⟩ : ∃ g : L ≃ₐ[K] L, g • w = w' :=
+      (Ideal.exists_smul_eq_of_isGaloisGroup v.asIdeal w.asIdeal w'.asIdeal (L ≃ₐ[K] L)).imp
+        fun g hg ↦ HeightOneSpectrum.ext ((HeightOneSpectrum.asIdeal_smul g w).trans hg)
+    exact (ht.2 g).imp fun i hi ↦ Subtype.ext ((ht' _ _).1 hi)
+  rw [ideleClassExtension_ofAdicCompletion, ← finprod_eq_prod_of_fintype]
+  refine (finprod_eq_of_bijective f hf fun i ↦ ?_).symm
+  have : (t i • w).asIdeal.LiesOver v.asIdeal := hover _
+  have hi := HeightOneSpectrum.asIdeal_smul (t i) w
+  rw [IdeleClassGroup.smul_ofAdicCompletion (t i)
+    (HeightOneSpectrum.valuation_apply_eq_of_asIdeal_eq_smul (t i) hi)]
+  -- The isomorphism `L_w ≃ L_{t i • w}` that extends `t i` is the identity on `K_v`.
+  refine congrArg _ (Units.ext ?_)
+  have h := (HeightOneSpectrum.completionCongr v (t i) (w := w) hi).commutes
+    (u : v.adicCompletion K)
+  rw [HeightOneSpectrum.completionCongr_apply_eq_adicCompletionCongr] at h
+  simpa [f] using h
 
 private theorem ideleClassExtension_injective_of_isGalois [IsGalois K L] :
     Function.Injective (ideleClassExtension K L) := by

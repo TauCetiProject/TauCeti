@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupExtension.Basic
+public import TauCeti.GroupTheory.GroupExtension.Transfer.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Reciprocity
@@ -40,6 +40,8 @@ The Artin map is normalized arithmetically: uniformizers correspond to arithmeti
   image of `closure [W_L, W_L]`.
 * `TauCeti.ClassFieldTheory.inducesAction_weilQuotientExtension`: the extension induces the Galois
   action on `Lˣ`.
+* `TauCeti.ClassFieldTheory.transfer_weilQuotientExtension_mk`: the transfer to `Lˣ` corresponds to
+  the inclusion `Kˣ → Lˣ`.
 * `TauCeti.ClassFieldTheory.isOpenEmbedding_weilQuotientExtension_inl`: `Lˣ` is an open subgroup of
   the middle group, with its own topology.
 * `TauCeti.ClassFieldTheory.mapOfLE_weilQuotientExtension_inl`: the projection between the
@@ -216,6 +218,32 @@ theorem inducesAction_weilQuotientExtension : (weilQuotientExtension K L ι).Ind
     weilQuotientExtension_inl_eq_mk ι hτ,
     weilQuotientExtension_inl_eq_mk ι (mk_eq_weilArtinMap_smul ι hτ hτ'), hτ', QuotientGroup.mk_mul,
     QuotientGroup.mk_mul, QuotientGroup.mk_inv]
+
+/-- **The transfer of the extension is the inclusion `Kˣ → Lˣ`.** If `w ∈ W_K` represents the Artin
+symbol of `x ∈ Kˣ`, then the transfer to `Lˣ` of the class of `w` in `W_K / closure [W_L, W_L]` is
+`x`. -/
+theorem transfer_weilQuotientExtension_mk [FiniteDimensional K L] {w : WeilGroup K} {x : Kˣ}
+    (hw : (w : TopologicalAbelianization (WeilGroup K)) = weilArtinMap K x) :
+    (weilQuotientExtension K L ι).transfer (w : WeilQuotient K L ι) =
+      Units.map (algebraMap K L : K →* L) x := by
+  apply injective_weilArtinMap L
+  have := (weilQuotientExtension K L ι).finiteIndex_range_inl
+  rw [← transfer_eq_weilArtinMap_unitsMap ι hw, GroupExtension.transfer_def]
+  refine Eq.trans ?_ (MonoidHom.transfer_comp_ofInjective_symm_apply (injective_weilTransfer K L ι)
+    (weilQuotientExtension K L ι).inl_injective (f := QuotientGroup.mk' _)
+    (ϕ' := weilArtinMap L) ?_ ?_ ?_ w).symm
+  · -- `(ϕ.comp f).transfer w` and `ϕ (f.transfer w)` agree by definition of `comp`.
+    rw [MonoidHom.transfer_comp]
+    rfl
+  · exact QuotientGroup.mk_surjective.comp QuotientGroup.mk_surjective
+  · intro g
+    rw [(weilQuotientExtension K L ι).range_inl_eq_ker_rightHom, MonoidHom.mem_ker,
+      QuotientGroup.mk'_apply, weilQuotientExtension_rightHom_mk,
+      range_weilTransfer_eq_ker_weilRestrict, MonoidHom.mem_ker]
+  · intro τ y h
+    obtain ⟨y', hy'⟩ := surjective_weilArtinMap L τ
+    rw [QuotientGroup.mk'_apply, ← weilQuotientExtension_inl_eq_mk ι hy'.symm] at h
+    rw [← (weilQuotientExtension K L ι).inl_injective h, hy', QuotientGroup.mk'_apply]
 
 /-- The projection `W_K / closure [W_L, W_L] → Gal(L/K)` is continuous. -/
 @[fun_prop]

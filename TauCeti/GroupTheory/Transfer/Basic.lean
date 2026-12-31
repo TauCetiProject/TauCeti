@@ -52,6 +52,8 @@ index to one of finite index, and in a tower `K ≤ H` the index of `H` divides 
 * `MonoidHom.existsUnique_comp_subtype_eq`: for a normal subgroup, a conjugation invariant `ϕ`
   extends uniquely to `G` if every element of the target has a unique `[G : H]`-th root.
 * `MonoidHom.transfer_transfer`: transitivity of the transfer along a tower `K ≤ H ≤ G`.
+* `MonoidHom.transfer_comp_ofInjective_symm_apply`: naturality of the transfer to the source of an
+  injective homomorphism, along a homomorphism that meets every coset.
 * `TauCeti.transfer_eq_prod_lWord`: computation with the transversal words used by
   cohomological corestriction.
 
@@ -267,6 +269,36 @@ theorem transfer_transfer {K : Subgroup G} (hKH : K ≤ H) [K.FiniteIndex] (ϕ :
   refine Fintype.prod_congr _ _ fun p ↦ Fintype.prod_congr _ _ fun k ↦ congrArg ϕ (Subtype.ext ?_)
   -- `subgroupOfEquivOfLe_apply_coe` reads off the underlying element of `G`.
   simp [mul_assoc]
+
+/-- **The transfer to the source of an injective homomorphism is natural.** Let `α : H →* G` and
+`α' : H' →* G'` be injective, the image of `α'` having finite index, and let `f : G →* G'` be a
+homomorphism whose range meets every coset of the image of `α'` and for which the image of `α` is
+the inverse image of that of `α'` (hence of finite index too). If `ϕ : H →* A` and `ϕ' : H' →* A`
+correspond to each other along `f`, then so do their transfers to `G` and to `G'`. -/
+theorem transfer_comp_ofInjective_symm_apply {H H' G' : Type*} [Group H] [Group H'] [Group G']
+    {α : H →* G} (hα : Function.Injective α) {α' : H' →* G'} (hα' : Function.Injective α')
+    [α'.range.FiniteIndex] {f : G →* G'} (hf : Function.Surjective fun g ↦ (f g : G' ⧸ α'.range))
+    (hH : ∀ g, f g ∈ α'.range ↔ g ∈ α.range) {ϕ : H →* A} {ϕ' : H' →* A}
+    (hϕ : ∀ x y, f (α x) = α' y → ϕ' y = ϕ x) (g : G) :
+    haveI : α.range.FiniteIndex := (Subgroup.ext hH : α'.range.comap f = α.range) ▸ inferInstance
+    transfer (ϕ.comp (ofInjective hα).symm.toMonoidHom) g =
+      transfer (ϕ'.comp (ofInjective hα').symm.toMonoidHom) (f g) := by
+  let _ := α'.range.fintypeQuotientOfFiniteIndex
+  -- Representatives in `G` whose images represent the cosets of `α'.range`
+  -- also represent the cosets of `α.range`.
+  choose s hs using show ∀ q, ∃ g, (f g : G' ⧸ α'.range) = q from hf
+  have hmk (x y : G) : (x : G ⧸ α.range) = y ↔ (f x : G' ⧸ α'.range) = f y := by
+    rw [QuotientGroup.eq, QuotientGroup.eq, ← hH, map_mul, map_inv]
+  have hπ (q : G' ⧸ α'.range) : (f (s (f g • q)) : G' ⧸ α'.range) = (f g * f (s q) : G') := by
+    rw [hs, ← smul_eq_mul, ← MulAction.Quotient.smul_mk, hs]
+  have hs' : Function.Bijective fun q ↦ (s q : G ⧸ α.range) :=
+    ⟨fun q q' h ↦ by simpa only [hs] using (hmk _ _).1 h,
+      QuotientGroup.mk_surjective.forall.2 fun x ↦ ⟨f x, (hmk _ _).2 (hs _)⟩⟩
+  rw [transfer_eq_prod_of_bijective _ s hs' g (f g • ·) fun q ↦ (hmk _ _).2 (by rw [hπ, map_mul]),
+    transfer_eq_prod_of_bijective _ (fun q ↦ f (s q))
+      (by simp only [hs]; exact Function.bijective_id) (f g) (f g • ·) hπ]
+  refine Fintype.prod_congr _ _ fun q ↦ (hϕ _ _ ?_).symm
+  simp
 
 end MonoidHom
 

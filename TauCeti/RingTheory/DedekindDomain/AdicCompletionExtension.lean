@@ -63,6 +63,8 @@ global étale algebra with its images in the completions passes through exactly 
   `IsDedekindDomain.HeightOneSpectrum.eq_adicCompletionExtension_of_continuous`: the extension is
   continuous, and is the only continuous ring homomorphism `K_v →+* L_w` extending `K → L`. Together
   these are its universal property, usable without unfolding the definition.
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_comp_adicCompletionExtension`: the
+  extensions of completions along a tower compose.
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_bijective_of_finrank_eq_one`: when
   the local degree `[L_w : K_v]` is `1`, the extension is bijective.
 
@@ -380,6 +382,22 @@ theorem eq_adicCompletionExtension_of_continuous {f : v.adicCompletion K →+* w
     (funext fun x ↦ by
       simp only [Function.comp_apply, algebraMap_adicCompletion, Algebra.algebraMap_self_apply]
       rw [hfK x, adicCompletionExtension_coe])
+
+/-- **The extensions of completions compose.** For a tower `K ⊆ L ⊆ M` and primes `u ∣ w ∣ v`, the
+composite `K_v → L_w → M_u` is the extension `K_v → M_u`. -/
+theorem adicCompletionExtension_comp_adicCompletionExtension {C : Type*} [CommRing C]
+    [IsDedekindDomain C] [Algebra R C] [Algebra B C] {M : Type*} [Field M] [Algebra K M]
+    [Algebra L M] [IsScalarTower K L M] [Algebra R M] [Algebra B M] [Algebra C M]
+    [IsFractionRing C M] [IsScalarTower R K M] [IsScalarTower B L M] [IsScalarTower R C M]
+    [IsScalarTower B C M] (u : HeightOneSpectrum C) [u.asIdeal.LiesOver v.asIdeal]
+    [u.asIdeal.LiesOver w.asIdeal] :
+    (adicCompletionExtension L M w u).comp (adicCompletionExtension K L v w) =
+      adicCompletionExtension K M v u :=
+  eq_adicCompletionExtension_of_continuous K M v u
+    ((continuous_adicCompletionExtension L M w u).comp (continuous_adicCompletionExtension K L v w))
+    fun x ↦ by
+      rw [RingHom.comp_apply, adicCompletionExtension_coe, adicCompletionExtension_coe,
+        ← IsScalarTower.algebraMap_apply]
 
 open WithZeroTopology in
 /-- The valuation on `L_w` restricted along `K_v → L_w` is the valuation on `K_v` raised to the
