@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Integral points of `GL_ι` over a discrete valuation ring and diagonal matrices
@@ -91,12 +90,12 @@ theorem exists_eq_mul_diagonal_zpow_mul [IsFractionRing R K] {ι : Type*} [Finty
   obtain ⟨κ, hκ⟩ := ValuationRing.exists_mul_map_blockTriangular R (id : ι → ι) (g : Matrix ι ι K)
   let b : upperTriangularGroup ι K := ⟨g * GeneralLinearGroup.map (algebraMap R K) κ,
     UpperTriangularGroup.mem_iff.2 hκ⟩
-  choose w l hwl using fun i ↦ hϖ.exists_eq_algebraMap_mul_zpow (K := K)
-    (UpperTriangularGroup.diag b i).ne_zero
+  choose l w hwl using fun i ↦ IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
+    (K := K) hϖ (UpperTriangularGroup.diag b i).ne_zero
   have hd : UpperTriangularGroup.diag b =
       (fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap R K : R →* K) (w i) := by
     ext i
-    simp [hwl, hπ, mul_comm]
+    simp [hwl, hπ, mul_comm, Units.smul_def, Algebra.smul_def]
   refine ⟨b * (GeneralLinearGroup.diagonal (UpperTriangularGroup.diag b))⁻¹,
     (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff b _).2 rfl, l,
     GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.diagonal w * κ⁻¹), ⟨_, rfl⟩, ?_⟩

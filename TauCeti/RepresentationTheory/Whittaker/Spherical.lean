@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.UpperTriangularCosets
 public import TauCeti.RepresentationTheory.Whittaker.Model
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.DominantWeight
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -212,16 +213,11 @@ private theorem two_mul_card_filter_lt (I : Finset (Fin (n + 1))) :
   have hsum : ((∑ a ∈ I, (n + 1 - 1 - (a : ℕ)) : ℕ) : ℤ) = ∑ a ∈ I, ((n : ℤ) - a) := by
     push_cast
     exact sum_congr rfl fun a _ ↦ by omega
-  have hchoose : 2 * ((#I).choose 2 : ℤ) = #I * (#I - 1) := by
-    induction #I with
-    | zero => simp
-    | succ m ih =>
-      rw [Nat.choose_succ_succ, Nat.choose_one_right, Nat.cast_add, mul_add, ih]
-      push_cast
-      ring
+  have hchoose : (#I : ℤ) ^ 2 = #I + 2 * (#I).choose 2 := by
+    exact_mod_cast Nat.sq_eq_add_two_mul_choose_two #I
   rw [hsum, Nat.cast_add, sum_sub_distrib, sum_const, nsmul_eq_mul] at h
   rw [sum_sub_distrib, sum_const, nsmul_eq_mul, ← mul_sum]
-  linarith
+  linear_combination 2 * h + hchoose
 
 /-- The powers of `s = q^{1/2}` in the Hecke recursion: with `δ^{-1/2}(ϖ^λ) = s^{∑ᵢ (n - 2 i) λᵢ}`,
 adding `1_I` to `λ` multiplies it by `q^{inv(I)}`, up to a power of `s` depending only on `#I`. -/
@@ -290,8 +286,7 @@ theorem whittakerMap_apply_diagonal_zpow_eq_diagramSchurPoly [IsDomain R]
     refine (Units.mul_right_inj (s ^ (j * (n + 1 - j)))).1 ?_
     have hz : MvPolynomial.eval (fun i ↦ (z i : k)) (MvPolynomial.esymm (Fin (n + 1)) k j) =
         (univ.val.map fun i ↦ (z i : k)).esymm j := by
-      rw [← MvPolynomial.aeval_esymm_eq_multiset_esymm (Fin (n + 1)) k]
-      exact (DFunLike.congr_fun (MvPolynomial.coe_aeval_eq_eval _) _).symm
+      rw [← MvPolynomial.aeval_eq_eval, MvPolynomial.aeval_esymm_eq_multiset_esymm]
     calc ((s ^ (j * (n + 1 - j)) : kˣ) : k) * (MvPolynomial.eval (fun i ↦ (z i : k))
             (MvPolynomial.esymm (Fin (n + 1)) k j) • f l.val)
         = ((s ^ e l.val : kˣ) : k) * ((s : k) ^ (j * (n + 1 - j)) *
