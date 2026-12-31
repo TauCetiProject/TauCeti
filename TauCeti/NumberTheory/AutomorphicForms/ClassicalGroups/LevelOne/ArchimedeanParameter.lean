@@ -19,15 +19,17 @@ weights all of one parity, so sorting them in decreasing order gives a symmetric
 algebraic cuspidal representation is recorded in Chenevier–Taïbi.
 
 The weights forget the split of the zero weight between the trivial character `1` and the sign
-character `e`, and so do not determine `U` in general: `3 · 1` and `1 + 2e` have determinant one
-and three zero weights. The main result of this file is that they do determine an effective `U` of
+character `e`, and so do not determine `U` in general: `3 · 1` and `1 + 2e` have determinant one and
+three zero weights. The main result of this file is that they do determine an effective `U` of
 determinant one as soon as its weight vector is regular
-(`TauCeti.ClassFieldTheory.RealWeilRepRing.eq_of_doubledWeights_eq_of_isRegular`). Indeed, the
-nonzero weights determine the coefficients of the `I_w`, and regularity allows the zero weight at
-most once, or twice when the dimension is divisible by four. A single zero weight is `1` or `e`,
-told apart by the determinant. A double zero weight is `2 · 1`, `1 + e` or `2e`, and when all
-weights are integral and the dimension is divisible by four, only `1 + e = I₀` has determinant one.
-The determinant enters through `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_one_iff`.
+(`TauCeti.ClassFieldTheory.RealWeilRepRing.eq_of_doubledWeights_eq_of_isRegular_of_det_eq_one`).
+Indeed, the nonzero weights determine the coefficients of the `I_w`, and regularity allows the zero
+weight at most once, or twice when the dimension is divisible by four. A single zero weight is `1`
+or `e`, told apart by the determinant, so this part holds for any fixed determinant. A double zero
+weight is `2 · 1`, `1 + e` or `2e`, and when all weights are integral and the dimension is divisible
+by four, only `1 + e = I₀` has determinant one. The determinant enters through
+`TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_det_iff` and
+`TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_one_iff`.
 
 ## Main definitions
 
@@ -39,11 +41,14 @@ The determinant enters through `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.doubledWeights_weightVector`: the weight vector
   records the doubled weights; it is the only weight vector that does
   (`TauCeti.ClassFieldTheory.RealWeilRepRing.weightVector_eq_iff`).
-* `TauCeti.ClassFieldTheory.RealWeilRepRing.eq_of_doubledWeights_eq`: effective parameters of
-  determinant one with the same doubled weights are equal when `0` is a doubled weight at most
-  once, or exactly twice with integral weights in dimension divisible by four.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.eq_of_doubledWeights_eq`: effective parameters with
+  the same determinant and the same doubled weights are equal when `0` is a doubled weight at most
+  once, or exactly twice with integral weights in dimension divisible by four and determinant one.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.eq_of_doubledWeights_eq_of_isRegular`: effective
-  parameters of determinant one with the same regular weight vector are equal.
+  parameters with the same determinant and the same regular weight vector `w ∈ W_m` are equal,
+  provided the determinant is one when `4 ∣ m`;
+  `TauCeti.ClassFieldTheory.RealWeilRepRing.eq_of_doubledWeights_eq_of_isRegular_of_det_eq_one`
+  is the case of determinant one.
 
 ## References
 
@@ -59,85 +64,25 @@ namespace TauCeti.ClassFieldTheory.RealWeilRepRing
 
 /-! ### The weight vector -/
 
-/-- The doubled weights in decreasing order. -/
-private def sortedDoubledWeights (x : RealWeilRepRing) : List ℤ :=
-  (doubledWeights x).sort (· ≥ ·)
-
-private theorem length_sortedDoubledWeights (x : RealWeilRepRing) :
-    (sortedDoubledWeights x).length = (doubledWeights x).card :=
-  Multiset.length_sort _
-
-private theorem mem_sortedDoubledWeights {x : RealWeilRepRing} {k : ℤ} :
-    k ∈ sortedDoubledWeights x ↔ k ∈ doubledWeights x :=
-  Multiset.mem_sort _
-
-private theorem pairwise_sortedDoubledWeights (x : RealWeilRepRing) :
-    (sortedDoubledWeights x).Pairwise (· ≥ ·) :=
-  Multiset.pairwise_sort _ _
-
-/-- Negating and reversing the sorted doubled weights gives them back, since the doubled weights
-are symmetric under negation. -/
-private theorem reverse_map_neg_sortedDoubledWeights (x : RealWeilRepRing) :
-    ((sortedDoubledWeights x).map Neg.neg).reverse = sortedDoubledWeights x := by
-  refine List.Perm.eq_of_pairwise' (r := (· ≥ ·)) ?_ (pairwise_sortedDoubledWeights x) ?_
-  · simpa [List.pairwise_reverse, List.pairwise_map] using pairwise_sortedDoubledWeights x
-  · rw [← Multiset.coe_eq_coe, Multiset.coe_reverse, ← Multiset.map_coe, sortedDoubledWeights,
-      Multiset.sort_eq, map_neg_doubledWeights]
-
-/-- The sorted doubled weights at mirror positions are opposite. -/
-private theorem getElem_sortedDoubledWeights_eq_neg (x : RealWeilRepRing) {i j : ℕ}
-    (hi : i < (sortedDoubledWeights x).length) (hj : j < (sortedDoubledWeights x).length)
-    (hij : i + j + 1 = (sortedDoubledWeights x).length) :
-    (sortedDoubledWeights x)[i] = -(sortedDoubledWeights x)[j] := by
-  obtain rfl : j = (sortedDoubledWeights x).length - 1 - i := by omega
-  rw [List.getElem_of_eq (reverse_map_neg_sortedDoubledWeights x).symm hi, List.getElem_reverse,
-    List.getElem_map]
-  simp
-
-/-- The doubled weights in decreasing order, indexed by `Fin m` for `m` their number. -/
-private def sortedCoords (x : RealWeilRepRing) (i : Fin (doubledWeights x).card) : ℤ :=
-  (sortedDoubledWeights x).get (i.cast (length_sortedDoubledWeights x).symm)
-
-private theorem antitone_sortedCoords (x : RealWeilRepRing) : Antitone (sortedCoords x) :=
-  fun _ _ hij ↦ (pairwise_sortedDoubledWeights x).rel_get_of_le (Fin.cast_le_cast _ |>.2 hij)
-
-private theorem sortedCoords_rev (x : RealWeilRepRing) (i : Fin (doubledWeights x).card) :
-    sortedCoords x i.rev = -sortedCoords x i :=
-  getElem_sortedDoubledWeights_eq_neg x _ _ (by
-    simp only [Fin.val_rev, length_sortedDoubledWeights]
-    omega)
-
-private theorem ofFn_sortedCoords (x : RealWeilRepRing) :
-    List.ofFn (sortedCoords x) = sortedDoubledWeights x :=
-  List.ext_getElem (by simp [length_sortedDoubledWeights]) fun _ _ _ ↦ by simp [sortedCoords]
-
-private theorem sortedCoords_mem (x : RealWeilRepRing) (i : Fin (doubledWeights x).card) :
-    sortedCoords x i ∈ doubledWeights x :=
-  mem_sortedDoubledWeights.1 (List.getElem_mem _)
-
 /-- The weight vector of a parameter on which `-1` acts by a scalar: its doubled weights in
-decreasing order. It lies in `W_m` for `m` the number of doubled weights, which for a genuine
-representation is its dimension (`card_doubledWeights`). -/
+decreasing order (`TauCeti.ModularForm.ClassicalWeightVector.ofDoubledWeights`). It lies in `W_m`
+for `m` the number of doubled weights, which for a genuine representation is its dimension
+(`card_doubledWeights`). -/
 def weightVector (x : RealWeilRepRing) (hx : x.IsNegOneScalar) :
     ClassicalWeightVector (doubledWeights x).card :=
-  .ofDoubledCoords (sortedCoords x) (antitone_sortedCoords x) (sortedCoords_rev x)
-    fun i j ↦ isNegOneScalar_iff.1 hx _ (sortedCoords_mem x i) _ (sortedCoords_mem x j)
+  .ofDoubledWeights (doubledWeights x) (map_neg_doubledWeights x) (isNegOneScalar_iff.1 hx)
 
 /-- The weight vector records the doubled weights. -/
 @[simp]
 theorem doubledWeights_weightVector (x : RealWeilRepRing) (hx : x.IsNegOneScalar) :
-    (x.weightVector hx).doubledWeights = doubledWeights x := by
-  rw [weightVector, ClassicalWeightVector.doubledWeights_def,
-    ClassicalWeightVector.doubledCoords_ofDoubledCoords, Fin.univ_val_map, ofFn_sortedCoords,
-    sortedDoubledWeights, Multiset.sort_eq]
+    (x.weightVector hx).doubledWeights = doubledWeights x :=
+  ClassicalWeightVector.doubledWeights_ofDoubledWeights ..
 
 /-- The weight vector is the only weight vector recording the doubled weights. -/
 theorem weightVector_eq_iff {x : RealWeilRepRing} (hx : x.IsNegOneScalar)
     {w : ClassicalWeightVector (doubledWeights x).card} :
     x.weightVector hx = w ↔ w.doubledWeights = doubledWeights x :=
-  ⟨by rintro rfl; exact doubledWeights_weightVector x hx, fun h ↦
-    ClassicalWeightVector.doubledWeights_injective
-      ((doubledWeights_weightVector x hx).trans h.symm)⟩
+  ClassicalWeightVector.ofDoubledWeights_eq_iff
 
 /-- If the doubled weights of `x` are those of a weight vector, then `-1` acts on `x` by a
 scalar. -/
@@ -152,37 +97,18 @@ theorem isNegOneScalar_of_doubledWeights_eq {x : RealWeilRepRing} {m : ℕ}
 
 /-! ### Reconstruction from the weights -/
 
-/-- On a genuine representation whose doubled weights are all even, `-1 ∈ ℂˣ` acts trivially:
-its trace is the dimension. -/
-private theorem eval₂_neg_one_eq_dim {x : RealWeilRepRing} (hx : x ∈ effectiveCone)
-    (h : ∀ k ∈ doubledWeights x, Even k) :
-    eval₂ (RingHom.id ℤ) (-1) (character x).1 = dim x := by
-  rw [dim_apply, ← Algebra.algebraMap_self, eval₂_eq_smeval, eval₂_eq_smeval, smeval_eq_sum,
-    smeval_eq_sum]
-  refine Finsupp.sum_congr fun k hk ↦ ?_
-  have hk : Even k := h k <| mem_doubledWeights.2 <|
-    (coeff_character_fst_nonneg hx k).lt_of_ne (Ne.symm (Finsupp.mem_support_iff.1 hk))
-  simp [hk.neg_one_zpow]
-
-/-- The trace of `j` on a genuine representation is at most the multiplicity of the doubled
-weight `0` in absolute value: it is the coefficient of `1` minus that of `e`. -/
-private theorem abs_character_snd_le {x : RealWeilRepRing} (hx : x ∈ effectiveCone) :
-    |(character x).2| ≤ (character x).1.coeff 0 := by
-  have h1 := basis_repr_one x ▸ mem_effectiveCone_iff.1 hx .one
-  have h2 := basis_repr_sign x ▸ mem_effectiveCone_iff.1 hx .sign
-  rw [abs_le]
-  omega
-
-/-- Effective parameters of determinant one with the same doubled weights are equal, provided
-`0` is a doubled weight at most once, or exactly twice with `-1` acting by a scalar and the
-dimension divisible by four. Neither proviso can be dropped: `3 · 1` and `1 + 2e` have three zero
-weights; `2 · 1` and `2e` have two in dimension two; and `2 · 1 + I₁` and `2e + I₁` have two in
-dimension four, with `-1` not acting by a scalar. -/
+/-- Effective parameters with the same determinant and the same doubled weights are equal,
+provided `0` is a doubled weight at most once, or exactly twice with `-1` acting by a scalar, the
+dimension divisible by four and determinant one. None of these provisos can be dropped: `1` and
+`e` have different determinants; `3 · 1` and `1 + 2e` have three zero weights; `2 · 1` and `2e`
+have two in dimension two; `2 · 1 + I₁` and `2e + I₁` have two in dimension four, with `-1` not
+acting by a scalar; and `2 · 1 + I₂` and `2e + I₂` have two in dimension four, with determinant
+`e`. -/
 theorem eq_of_doubledWeights_eq {x y : RealWeilRepRing} (hx : x ∈ effectiveCone)
-    (hy : y ∈ effectiveCone) (hdx : det x = 1) (hdy : det y = 1)
-    (h : doubledWeights x = doubledWeights y)
+    (hy : y ∈ effectiveCone) (hd : det x = det y) (h : doubledWeights x = doubledWeights y)
     (h0 : (doubledWeights x).count 0 ≤ 1 ∨
-      ((doubledWeights x).count 0 = 2 ∧ x.IsNegOneScalar ∧ 4 ∣ (doubledWeights x).card)) :
+      ((doubledWeights x).count 0 = 2 ∧ x.IsNegOneScalar ∧ 4 ∣ (doubledWeights x).card ∧
+        det x = 1)) :
     x = y := by
   -- The weights determine the character on the circle, so only the traces of `j` can differ.
   have hf := character_fst_eq_of_doubledWeights_eq hx hy h
@@ -191,11 +117,10 @@ theorem eq_of_doubledWeights_eq {x y : RealWeilRepRing} (hx : x ∈ effectiveCon
   have hby := abs_character_snd_le hy
   have hx0 := count_doubledWeights_of_mem_effectiveCone hx 0
   have hdim : dim x = dim y := by rw [dim_apply, dim_apply, hf]
-  rw [det_eq_one_iff] at hdx hdy
-  rw [hf, hdim] at hdx
+  rw [det_eq_det_iff, hf, hdim] at hd
   rw [hf] at hbx hx0
   rw [abs_le] at hbx hby
-  rcases h0 with h0 | ⟨h0, hs, h4⟩
+  rcases h0 with h0 | ⟨h0, hs, h4, hdx⟩
   · -- The traces of `j` are congruent mod `4` and differ by at most `2`.
     omega
   · -- All weights are even, so `-1` acts trivially and both traces of `j` vanish.
@@ -203,25 +128,37 @@ theorem eq_of_doubledWeights_eq {x y : RealWeilRepRing} (hx : x ∈ effectiveCon
       Int.even_iff.2 (isNegOneScalar_iff.1 hs k hk 0 (Multiset.count_pos.1 (by omega)))
     have htr := eval₂_neg_one_eq_dim hx hev
     have hm := card_doubledWeights hx
+    rw [det_eq_one_iff, hf, hdim] at hdx
     rw [hf, hdim] at htr
     rw [hdim] at hm
     omega
 
-/-- Effective parameters of determinant one with the same regular weight vector are equal: a
-regular weight vector determines the parameter. This is the case of `eq_of_doubledWeights_eq`
-for the weight vector `x.weightVector hx` (`doubledWeights_weightVector`). Regularity cannot be
-dropped: `3 · 1` and `1 + 2e` have the nonregular weight vector `(0, 0, 0)`. -/
+/-- Effective parameters with the same determinant and the same regular weight vector `w ∈ W_m`
+are equal, provided the determinant is one when `4 ∣ m`. This is the case of
+`eq_of_doubledWeights_eq` for the weight vector `x.weightVector hx` (`doubledWeights_weightVector`).
+Neither proviso can be dropped: `3 · 1` and `1 + 2e` have the nonregular weight vector `(0, 0, 0)`,
+and `2 · 1 + I₂` and `2e + I₂` have determinant `e` and the regular weight vector
+`(1, 0, 0, -1)`. -/
 theorem eq_of_doubledWeights_eq_of_isRegular {x y : RealWeilRepRing} (hx : x ∈ effectiveCone)
-    (hy : y ∈ effectiveCone) (hdx : det x = 1) (hdy : det y = 1) {m : ℕ}
+    (hy : y ∈ effectiveCone) (hd : det x = det y) {m : ℕ} (hdx : 4 ∣ m → det x = 1)
     {w : ClassicalWeightVector m} (hw : w.IsRegular) (hxw : doubledWeights x = w.doubledWeights)
     (hyw : doubledWeights y = w.doubledWeights) : x = y := by
-  refine eq_of_doubledWeights_eq hx hy hdx hdy (hxw.trans hyw.symm) ?_
+  refine eq_of_doubledWeights_eq hx hy hd (hxw.trans hyw.symm) ?_
   rw [hxw, ClassicalWeightVector.card_doubledWeights]
   by_cases h4 : 4 ∣ m
   · rcases (hw.count_zero_doubledWeights_le_two).lt_or_eq with h | h
     · exact .inl (by omega)
-    · exact .inr ⟨h, isNegOneScalar_of_doubledWeights_eq hxw, h4⟩
+    · exact .inr ⟨h, isNegOneScalar_of_doubledWeights_eq hxw, h4, hdx h4⟩
   · exact .inl (hw.count_zero_doubledWeights_le_one h4)
+
+/-- Effective parameters of determinant one with the same regular weight vector are equal: a
+regular weight vector determines the parameter. -/
+theorem eq_of_doubledWeights_eq_of_isRegular_of_det_eq_one {x y : RealWeilRepRing}
+    (hx : x ∈ effectiveCone) (hy : y ∈ effectiveCone) (hdx : det x = 1) (hdy : det y = 1)
+    {m : ℕ} {w : ClassicalWeightVector m} (hw : w.IsRegular)
+    (hxw : doubledWeights x = w.doubledWeights) (hyw : doubledWeights y = w.doubledWeights) :
+    x = y :=
+  eq_of_doubledWeights_eq_of_isRegular hx hy (hdx.trans hdy.symm) (fun _ ↦ hdx) hw hxw hyw
 
 /-! ### Examples -/
 
@@ -273,6 +210,25 @@ example : det (2 • 1 + ind 1) = 1 ∧ det (2 • sign + ind 1) = 1 ∧
     decide
   · rw [isNegOneScalar_iff, h1] at h
     exact absurd (h 0 (by decide) 1 (by decide)) (by decide)
+  · have := congrArg (fun x ↦ (character x).2) h
+    simp only [map_add, map_nsmul, map_one, character_sign, character_ind, Prod.snd_add,
+      Prod.smul_snd, Prod.snd_one] at this
+    norm_num at this
+
+-- With determinant `e`, two zero weights do not determine the parameter even when the weight
+-- vector `(1, 0, 0, -1)` is regular: `2 · 1 + I₂` and `2e + I₂` have determinant `e` and the
+-- doubled weights `0, 0, 2, -2`.
+example : det (2 • 1 + ind 2) = sign ∧ det (2 • sign + ind 2) = sign ∧
+    doubledWeights (2 • 1 + ind 2) = doubledWeights (2 • sign + ind 2) ∧
+    (2 • 1 + ind 2 : RealWeilRepRing) ≠ 2 • sign + ind 2 := by
+  refine ⟨?_, ?_, ?_, fun h ↦ ?_⟩
+  · rw [AddChar.map_add_eq_mul, AddChar.map_nsmul_eq_pow, det_one, det_ind_of_even even_two,
+      one_pow, one_mul]
+  · rw [AddChar.map_add_eq_mul, AddChar.map_nsmul_eq_pow, det_sign, det_ind_of_even even_two,
+      sign_sq, one_mul]
+  · rw [doubledWeights_add (nsmul_mem one_mem_effectiveCone 2) (ind_mem_effectiveCone 2),
+      doubledWeights_add (nsmul_mem sign_mem_effectiveCone 2) (ind_mem_effectiveCone 2),
+      doubledWeights_nsmul, doubledWeights_nsmul, doubledWeights_one, doubledWeights_sign]
   · have := congrArg (fun x ↦ (character x).2) h
     simp only [map_add, map_nsmul, map_one, character_sign, character_ind, Prod.snd_add,
       Prod.smul_snd, Prod.snd_one] at this

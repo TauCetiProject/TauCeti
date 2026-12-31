@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Int.ModEq
 public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 import Mathlib.Algebra.Ring.Int.Parity
+import TauCeti.Data.Sym.Basic
 
 /-!
 # Symmetric weight vectors for level-one classical groups
@@ -25,6 +26,8 @@ through the coordinates before the middle, which determine the vector.
 `TauCeti.ModularForm.ClassicalWeightVector.doubledWeights` is the multiset of doubled
 coordinates, which determines the vector; a regular vector has at most two zero coordinates, and
 at most one unless its length is divisible by four.
+`TauCeti.ModularForm.ClassicalWeightVector.ofDoubledWeights` constructs the vector from a multiset
+of integers symmetric under negation and of one parity, by sorting it.
 -/
 
 public section
@@ -289,15 +292,83 @@ theorem count_doubledWeights (w : ClassicalWeightVector m) (k : ℤ) :
   rw [doubledWeights, Multiset.count_map, Finset.card_def, Finset.filter_val]
   simp_rw [eq_comm]
 
-/-- A weight vector is determined by its multiset of doubled weights: the coordinates are that
-multiset sorted in decreasing order. -/
+/-- The negated doubled coordinates of a weight vector, read as an unordered tuple, are the
+negated doubled weights. -/
+private theorem coe_ofFn_neg_doubledCoords (w : ClassicalWeightVector m) :
+    ((Sym.ofFn fun i ↦ -w.doubledCoords i : Sym ℤ m) : Multiset ℤ) =
+      w.doubledWeights.map Neg.neg := by
+  rw [Sym.coe_ofFn, doubledWeights_def, ← Fin.univ_val_map, Multiset.map_map]
+  rfl
+
+/-- A weight vector is determined by its multiset of doubled weights: the negated coordinates are
+the weakly increasing listing of the negated doubled weights (`Sym.ofFn_injOn_monotone`). -/
 theorem doubledWeights_injective :
     Function.Injective (doubledWeights : ClassicalWeightVector m → Multiset ℤ) := by
   intro v w h
-  rw [doubledWeights, doubledWeights, Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe] at h
-  exact doubledCoords_injective <| List.ofFn_injective <|
-    h.eq_of_pairwise' (r := (· ≥ ·)) v.toDominantWeight.antitone.sortedGE_ofFn.pairwise
-      w.toDominantWeight.antitone.sortedGE_ofFn.pairwise
+  have hvw := Sym.ofFn_injOn_monotone v.toDominantWeight.antitone.neg
+    w.toDominantWeight.antitone.neg <| Sym.coe_injective <| by
+      rw [coe_ofFn_neg_doubledCoords, coe_ofFn_neg_doubledCoords, h]
+  exact doubledCoords_injective (funext fun i ↦ neg_injective (congrFun hvw i))
+
+/-! ### Weight vectors from multisets of doubled weights -/
+
+/-- The weakly increasing listing of a multiset of integers (`Sym.monotoneEquiv`). -/
+private noncomputable def sortedTuple (s : Multiset ℤ) : Fin s.card → ℤ :=
+  ((Sym.monotoneEquiv ℤ s.card).symm ⟨s, rfl⟩).val
+
+private theorem monotone_sortedTuple (s : Multiset ℤ) : Monotone (sortedTuple s) :=
+  ((Sym.monotoneEquiv ℤ s.card).symm ⟨s, rfl⟩).property
+
+/-- The weakly increasing listing of `s` lists `s`. -/
+private theorem map_univ_sortedTuple (s : Multiset ℤ) :
+    Finset.univ.val.map (sortedTuple s) = s := by
+  have h := congrArg Sym.toMultiset ((Sym.monotoneEquiv ℤ s.card).apply_symm_apply ⟨s, rfl⟩)
+  rwa [Sym.monotoneEquiv_apply, Sym.coe_ofFn, ← Fin.univ_val_map] at h
+
+/-- Negating the weakly increasing listing of a negation-symmetric multiset lists it again. -/
+private theorem map_univ_neg_sortedTuple {s : Multiset ℤ} (hs : s.map Neg.neg = s) :
+    Finset.univ.val.map (fun i ↦ -sortedTuple s i) = s := by
+  rw [show (fun i ↦ -sortedTuple s i) = Neg.neg ∘ sortedTuple s from rfl, ← Multiset.map_map,
+    map_univ_sortedTuple, hs]
+
+/-- The weakly increasing listing of a negation-symmetric multiset is odd under reversal: reversing
+and negating it gives a weakly increasing listing of the same multiset. -/
+private theorem neg_sortedTuple_rev {s : Multiset ℤ} (hs : s.map Neg.neg = s) (i : Fin s.card) :
+    -sortedTuple s i.rev = sortedTuple s i := by
+  have hmono : Monotone fun i : Fin s.card ↦ -sortedTuple s i.rev := fun i j hij ↦
+    neg_le_neg (monotone_sortedTuple s (Fin.rev_le_rev.2 hij))
+  refine congrFun (Sym.ofFn_injOn_monotone hmono (monotone_sortedTuple s)
+    (Sym.coe_injective ?_)) i
+  rw [Sym.coe_ofFn, Sym.coe_ofFn, ← Fin.univ_val_map, ← Fin.univ_val_map, map_univ_sortedTuple,
+    show (fun i ↦ -sortedTuple s i.rev) = (fun i ↦ -sortedTuple s i) ∘ Fin.revPerm from rfl,
+    ← Multiset.map_map, Multiset.map_univ_val_equiv, map_univ_neg_sortedTuple hs]
+
+/-- The weight vector with a given multiset `s` of doubled weights, which must be symmetric under
+negation and of one parity: the elements of `s` in decreasing order. It records `s`
+(`doubledWeights_ofDoubledWeights`) and is the only weight vector that does
+(`ofDoubledWeights_eq_iff`). -/
+noncomputable def ofDoubledWeights (s : Multiset ℤ) (hs : s.map Neg.neg = s)
+    (hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]) : ClassicalWeightVector s.card :=
+  have hmem (i : Fin s.card) : -sortedTuple s i ∈ s := by
+    have := Multiset.mem_map_of_mem (fun i ↦ -sortedTuple s i) (Finset.mem_univ_val i)
+    rwa [map_univ_neg_sortedTuple hs] at this
+  ofDoubledCoords (fun i ↦ -sortedTuple s i) (monotone_sortedTuple s).neg
+    (fun i ↦ by rw [neg_neg, neg_sortedTuple_rev hs]) fun i j ↦ hp _ (hmem i) _ (hmem j)
+
+/-- The weight vector built from a multiset of doubled weights records it. -/
+@[simp]
+theorem doubledWeights_ofDoubledWeights (s : Multiset ℤ) (hs : s.map Neg.neg = s)
+    (hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]) : (ofDoubledWeights s hs hp).doubledWeights = s := by
+  rw [doubledWeights_def, ofDoubledWeights, doubledCoords_ofDoubledCoords,
+    map_univ_neg_sortedTuple hs]
+
+/-- The weight vector built from a multiset of doubled weights is the only weight vector
+recording it. -/
+theorem ofDoubledWeights_eq_iff {s : Multiset ℤ} {hs : s.map Neg.neg = s}
+    {hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]} {w : ClassicalWeightVector s.card} :
+    ofDoubledWeights s hs hp = w ↔ w.doubledWeights = s :=
+  ⟨by rintro rfl; exact doubledWeights_ofDoubledWeights s hs hp, fun h ↦
+    doubledWeights_injective ((doubledWeights_ofDoubledWeights s hs hp).trans h.symm)⟩
 
 /-- Two distinct zero coordinates of a regular weight vector are the two central ones. -/
 private theorem IsRegular.val_eq_of_doubledCoords_eq_zero {w : ClassicalWeightVector m}

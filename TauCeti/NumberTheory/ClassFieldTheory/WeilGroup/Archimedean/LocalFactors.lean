@@ -55,6 +55,8 @@ the duplication formula `Complex.Gammaℝ_mul_Gammaℝ_add_one`, and `ε(1 + e) 
   `e`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_one_iff`: the determinant is trivial exactly
   when `8` divides `3 dim x - tr(-1) - 2 tr(j)`, in terms of the character.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_det_iff`: two classes have the same
+  determinant exactly when their values of `3 dim - tr(-1) - 2 tr(j)` agree mod `8`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor_ind`: `Γ(s, I_w) = Γ_ℂ(s + |w| / 2)` for
   every integer `w`, including `w = 0`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor_add`: `Γ(s, x + y) = Γ(s, x) Γ(s, y)`
@@ -119,25 +121,6 @@ theorem mem_doubledWeights {x : RealWeilRepRing} {k : ℤ} :
   rw [← Multiset.count_pos, count_doubledWeights]
   omega
 
-/-- The coefficients of `T ^ k` and `T ^ (-k)` in a character agree. -/
-private theorem coeff_character_fst_neg (x : RealWeilRepRing) (k : ℤ) :
-    (character x).1.coeff (-k) = (character x).1.coeff k := by
-  rw [← invert_apply, invert_character_fst]
-
-/-- The character of a genuine representation has nonnegative coefficients on the circle. -/
-theorem coeff_character_fst_nonneg {x : RealWeilRepRing} (hx : x ∈ effectiveCone) (k : ℤ) :
-    0 ≤ (character x).1.coeff k := by
-  rw [mem_effectiveCone_iff] at hx
-  rcases eq_or_ne k 0 with rfl | hk
-  · have h1 := basis_repr_one x ▸ hx .one
-    have h2 := basis_repr_sign x ▸ hx .sign
-    omega
-  · have h := hx (.ind k.natAbs.toPNat')
-    rw [basis_repr_ind, PNat.toPNat'_coe (Int.natAbs_pos.2 hk), Int.natCast_natAbs] at h
-    rcases abs_choice k with hk' | hk' <;> rw [hk'] at h
-    · exact h
-    · rwa [coeff_character_fst_neg] at h
-
 /-- On a genuine representation, the multiplicity of a doubled weight is the corresponding
 coefficient of the character. -/
 theorem count_doubledWeights_of_mem_effectiveCone {x : RealWeilRepRing} (hx : x ∈ effectiveCone)
@@ -191,15 +174,16 @@ theorem doubledWeights_nsmul (x : RealWeilRepRing) (n : ℕ) :
 @[simp]
 theorem doubledWeights_one : doubledWeights 1 = {0} := by
   ext k
-  simp [count_doubledWeights, Multiset.count_singleton, ← T_zero, T_apply]
-  split_ifs <;> rfl
+  simp only [count_doubledWeights, map_one, Prod.fst_one, ← T_zero, T_apply,
+    Multiset.count_singleton]
+  split_ifs <;> omega
 
 /-- The sign character has the single doubled weight `0`. -/
 @[simp]
 theorem doubledWeights_sign : doubledWeights sign = {0} := by
   ext k
-  simp [count_doubledWeights, Multiset.count_singleton, ← T_zero, T_apply]
-  split_ifs <;> rfl
+  simp only [count_doubledWeights, character_sign, ← T_zero, T_apply, Multiset.count_singleton]
+  split_ifs <;> omega
 
 /-- `I_w` has the doubled weights `w` and `-w`; for `w = 0` this is `0` twice. -/
 @[simp]
@@ -228,6 +212,37 @@ def IsNegOneScalar (x : RealWeilRepRing) : Prop :=
 theorem isNegOneScalar_iff {x : RealWeilRepRing} :
     x.IsNegOneScalar ↔ ∀ k ∈ doubledWeights x, ∀ l ∈ doubledWeights x, k ≡ l [ZMOD 2] :=
   Iff.rfl
+
+/-- `-1` acts trivially on the trivial character. -/
+@[simp]
+theorem isNegOneScalar_one : (1 : RealWeilRepRing).IsNegOneScalar := by
+  simp [isNegOneScalar_iff]
+
+/-- `-1` acts trivially on the sign character. -/
+@[simp]
+theorem isNegOneScalar_sign : sign.IsNegOneScalar := by
+  simp [isNegOneScalar_iff]
+
+/-- `-1` acts on `I_w` by the scalar `(-1) ^ w`. -/
+@[simp]
+theorem isNegOneScalar_ind (w : ℤ) : (ind w).IsNegOneScalar := by
+  have h : w ≡ -w [ZMOD 2] := Int.modEq_iff_dvd.2 ⟨-w, by ring⟩
+  simp only [isNegOneScalar_iff, doubledWeights_ind, Multiset.insert_eq_cons, Multiset.mem_cons,
+    Multiset.mem_singleton]
+  rintro k (rfl | rfl) l (rfl | rfl)
+  exacts [rfl, h, h.symm, rfl]
+
+/-- On a genuine representation whose doubled weights are all even, `-1 ∈ ℂˣ` acts trivially:
+its trace is the dimension. -/
+theorem eval₂_neg_one_eq_dim {x : RealWeilRepRing} (hx : x ∈ effectiveCone)
+    (h : ∀ k ∈ doubledWeights x, Even k) :
+    eval₂ (RingHom.id ℤ) (-1) (character x).1 = dim x := by
+  rw [dim_apply, ← Algebra.algebraMap_self, eval₂_eq_smeval, eval₂_eq_smeval, smeval_eq_sum,
+    smeval_eq_sum]
+  refine Finsupp.sum_congr fun k hk ↦ ?_
+  have hk : Even k := h k <| mem_doubledWeights.2 <|
+    (coeff_character_fst_nonneg hx k).lt_of_ne (Ne.symm (Finsupp.mem_support_iff.1 hk))
+  simp [hk.neg_one_zpow]
 
 /-! ### Determinant -/
 
@@ -366,6 +381,18 @@ theorem det_eq_one_iff (x : RealWeilRepRing) :
       (8 : ℤ) ∣ 3 * dim x - eval₂ (RingHom.id ℤ) (-1) (character x).1 - 2 * (character x).2 := by
   rw [det_apply, Units.val_eq_one, signUnit_zpow_eq_one_iff, Int.even_iff]
   have := eight_dvd_four_mul_exponent_sub x
+  omega
+
+/-- Two classes have the same determinant exactly when `8` divides the difference of their values
+of `3 dim - tr(-1) - 2 tr(j)` (`det_eq_one_iff`). -/
+theorem det_eq_det_iff (x y : RealWeilRepRing) :
+    det x = det y ↔
+      (8 : ℤ) ∣ (3 * dim x - eval₂ (RingHom.id ℤ) (-1) (character x).1 - 2 * (character x).2) -
+        (3 * dim y - eval₂ (RingHom.id ℤ) (-1) (character y).1 - 2 * (character y).2) := by
+  have := eight_dvd_four_mul_exponent_sub x
+  have := eight_dvd_four_mul_exponent_sub y
+  rw [det_apply, det_apply, Units.val_inj, ← div_eq_one, div_eq_mul_inv, ← zpow_sub,
+    signUnit_zpow_eq_one_iff, Int.even_iff]
   omega
 
 /-! ### The Γ-factor -/
