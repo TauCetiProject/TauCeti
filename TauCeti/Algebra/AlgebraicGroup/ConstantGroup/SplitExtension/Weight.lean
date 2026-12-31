@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Comodule
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Projection
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.WeightSupport
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.RepresentationTheory.FreeOfBasis
@@ -44,6 +44,10 @@ linear map, without a division by the order of `Γ`.
 
 * `TauCeti.ConstantGroup.IsSplitExtension.sumConjHom_apply_of_dual`: the sum of conjugates sends `v`
   to the chosen vector.
+* `TauCeti.ConstantGroup.IsSplitExtension.coact_convolutionAction_weightSum`: the projection onto
+  the weights in a finite `Γ`-stable set commutes with `L`.
+* `TauCeti.ConstantGroup.IsSplitExtension.fg_range_convolutionAction_weightSum`: the functions on
+  `L` which have only weights in a finite set form a finitely generated module.
 * `TauCeti.ConstantGroup.HasSplitOrbitWeight.tensor`: tensoring with a representation of which the
   weight `g'` splits off multiplies the weight of a free orbit by `g'`.
 
@@ -162,6 +166,43 @@ theorem basePointsRepresentation_mem_weightSpace (γ : Γ) {g : G} {m : M}
   rw [DiagonalizableGroup.mem_weightSpace, ← corestrictCoact_apply] at hm ⊢
   rw [h.corestrictCoact_basePointsRepresentation, hm, map_tmul, Representation.ofMulAction_single]
 
+/-- On the coset of `γ`, a function of weight `g` on `L` is a multiple of the character `γ • g`. -/
+private theorem exists_restrictMulRight_eq_single {g : G} {x : C}
+    (hx : x ∈ DiagonalizableGroup.weightSpace C f.toCoalgHom g) (γ : Γ) :
+    ∃ r : R, f.restrictMulRight (s γ) x = MonoidAlgebra.single (γ • g) r := by
+  have hγ := DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace f.toCoalgHom
+    (h.basePointsRepresentation_mem_weightSpace γ hx)
+  rw [basePointsRepresentation_regular, MonoidAlgebra.smul_single'] at hγ
+  exact ⟨_, (f.restrictMulRight_apply (s γ) x).trans hγ⟩
+
+/-- The functions on `L` which have only weights in the finite set `T` form a finitely generated
+module. This module is the image of the projection `f.toCoalgHom.weightSum T` on functions. -/
+theorem fg_range_convolutionAction_weightSum [Finite Γ] (T : Finset G) :
+    (LinearMap.range (convolutionAction (M := C) (f.toCoalgHom.weightSum T))).FG := by
+  classical
+  let := Fintype.ofFinite Γ
+  let P : Module.End R C := convolutionAction (f.toCoalgHom.weightSum T)
+  have hP : IsIdempotentElem P := (f.toCoalgHom.isIdempotentElem_weightSum T).map convolutionAction
+  -- The function which is the character `γ • g` on the coset of `γ`, and `0` elsewhere.
+  let b (p : Γ × T) : C :=
+    h.isRightTransversal.algEquiv.symm (Pi.single p.1 (MonoidAlgebra.single (p.1 • p.2.val) 1))
+  have hb : LinearMap.range P ≤ Submodule.span R (Set.range b) := by
+    rw [CoalgHom.range_convolutionAction_weightSum]
+    refine iSup₂_le fun g hg x hx ↦ ?_
+    choose r hr using h.exists_restrictMulRight_eq_single hx
+    have hxb : x = ∑ γ : Γ, r γ • b (γ, ⟨g, hg⟩) := by
+      refine h.isRightTransversal.algEquiv.injective (funext fun γ ↦ ?_)
+      rw [h.isRightTransversal.algEquiv_apply, hr]
+      simp [b, Pi.single_apply]
+    rw [hxb]
+    exact Submodule.sum_mem _ fun γ _ ↦
+      Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
+  have hPb : LinearMap.range P = (Submodule.span R (Set.range b)).map P := by
+    refine le_antisymm ?_ LinearMap.map_le_range
+    rintro - ⟨x, rfl⟩
+    exact ⟨P x, hb ⟨x, rfl⟩, LinearMap.congr_fun hP x⟩
+  exact hPb ▸ (Submodule.fg_span (Set.finite_range b)).map P
+
 section Orbit
 
 variable {ι : Type*} {b : Module.Basis (ι × Γ) R M} {wt : ι → G}
@@ -238,6 +279,25 @@ theorem convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation 
     rw [DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff, weightProj_apply,
       corestrict_coact]
   rw [hp, hp, h.corestrictCoact_basePointsRepresentation, LinearMap.tensorComponent_map, hc]
+
+/-- For a `Γ`-stable finite set `T` of weights, the projection of a representation `M` of `L` onto
+its weights in `T` commutes with the coaction, so it is an endomorphism of the representation. -/
+theorem coact_convolutionAction_weightSum [Finite Γ] {T : Finset G}
+    (hT : ∀ (γ : Γ), ∀ g ∈ T, γ • g ∈ T) (m : M) :
+    coact (R := R) (C := C) (convolutionAction (f.toCoalgHom.weightSum T) m) =
+      (convolutionAction (f.toCoalgHom.weightSum T)).rTensor C (coact (R := R) (C := C) m) := by
+  let P : Module.End R M := convolutionAction (f.toCoalgHom.weightSum T)
+  have hΓ (γ : Γ) : P ∘ₗ basePointsRepresentation (H := C) M (s γ) =
+      basePointsRepresentation (H := C) M (s γ) ∘ₗ P := by
+    ext m
+    simp only [P, CoalgHom.weightSum_eq_sum, map_sum, LinearMap.comp_apply, LinearMap.sum_apply]
+    refine (Finset.sum_equiv (MulAction.toPerm γ) (fun g ↦ ⟨hT γ g, fun hg ↦ ?_⟩) fun g _ ↦
+      (h.convolutionAction_convPrecomp_monoidCoeff_smul_basePointsRepresentation γ g m).symm).symm
+    simpa using hT γ⁻¹ _ hg
+  let F := h.homOfCommute P (LinearMap.ext fun m ↦ by
+    simp only [P, CoalgHom.weightSum_def]
+    exact (f.toCoalgHom.corestrictCoact_convolutionAction_convPrecomp _ m).symm) hΓ
+  exact F.coact_apply_of_toLinearMap_eq (LinearMap.ext (h.homOfCommute_apply _ _ _)) m
 
 /-- The linear map `sumConjHom`, which is shown below to be a morphism: the norm of the map
 `m ↦ φ (m_g) • u` for the action of `Γ` on linear maps by conjugation. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Basic
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 public import TauCeti.RingTheory.WeilRestriction.Smooth
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Weil restriction of smooth integral models
@@ -184,9 +185,9 @@ theorem basePointsMulEquiv_integralPointsHom
 theorem integralPoints_weilRestriction :
     (𝒢.weilRestriction O K).integralPoints =
       𝒢.integralPoints.comap (WeilRestriction.basePointsMulEquiv K K' H).toMonoidHom := by
-  rw [← 𝒢.range_integralPointsHom]
-  exact integralPoints_eq_comap_range_of_comp_eq
-    (f := (𝒢.weilRestrictionPointsMulEquiv O K).toMonoidHom)
+  rw [← range_integralPointsHom, ← range_integralPointsHom]
+  exact MonoidHom.range_eq_comap_range_of_comp_eq
+    (f₀ := (𝒢.weilRestrictionPointsMulEquiv O K).toMonoidHom)
     (MonoidHom.ext (𝒢.basePointsMulEquiv_integralPointsHom O K))
     (MulEquiv.injective _) (MulEquiv.surjective _)
 

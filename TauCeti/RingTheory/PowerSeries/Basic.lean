@@ -76,6 +76,8 @@ coefficients `map f` acts on the constant coefficient.
   is preserved by natural powers.
 * `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
   multiplication by constants.
+* `PowerSeries.coeff_apply_pow_mul`: the coefficients of `c (r ^ m * x)` for a multiplicative map
+  `c` to power series that sends `r` to a constant.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
 * `PowerSeries.apply_coeff_X_pow_mul_mul_pow` gives the weighted coefficient of `X ^ k * f`
@@ -475,6 +477,13 @@ theorem mk_add (f g : ℕ → R) : (mk fun n ↦ f n + g n) = mk f + mk g := by
 theorem C_mul_mk (c : R) (f : ℕ → R) : C c * mk f = mk fun n ↦ c * f n := by
   ext n
   simp
+
+/-- If a multiplicative map `c` to a power series ring sends `r` to a constant `a`, the coefficients
+of `c (r ^ m * x)` are `a ^ m` times those of `c x`. -/
+theorem coeff_apply_pow_mul {M G : Type*} [Monoid M] [FunLike G M R⟦X⟧]
+    [MonoidHomClass G M R⟦X⟧] {c : G} {r : M} {a : R} (hr : c r = C a) (m k : ℕ) (x : M) :
+    coeff k (c (r ^ m * x)) = a ^ m * coeff k (c x) := by
+  rw [map_mul, map_pow, hr, ← map_pow, coeff_C_mul]
 
 /-- For any monoid-valued function `v`, multiplication by `X ^ k` moves the coefficient
 of degree `n` to degree `n + k` and multiplies its weighted value on the right by `c ^ k`. -/

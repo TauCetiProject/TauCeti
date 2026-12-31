@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
-import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Smooth affine integral models
@@ -40,8 +39,13 @@ to `K` and to `κ`, are geometrically connected; other fibers of `Spec A → Spe
   when `O → K` is injective (`SmoothModel.Hom.instSubsingleton`);
   `SmoothModel.Hom.integralPoints_le` compares integral points along a morphism, and
   `SmoothModel.integralPointsHom` is the homomorphism `𝒢(O) → G(K)` with this range.
-* `TauCeti.IntegralModel.SmoothModel.integralPoints_eq_comap_range_of_comp_eq`: the integral
-  points in terms of a description of `𝒢(O) → G(K)` by another homomorphism of groups.
+* `TauCeti.IntegralModel.SmoothModel.ofIso`: transport of a model along an isomorphism of generic
+  fibers, with integral points `SmoothModel.integralPoints_ofIso` and points with values in a
+  subring `SmoothModel.pointsIn_ofIso`.
+* `TauCeti.IntegralModel.SmoothModel.ext_of_genericFiberIso_eq`,
+  `SmoothModel.integralPoints_eq_of_genericFiberIso_eq` and
+  `SmoothModel.mem_pointsIn_iff_of_genericFiberIso_eq`: equality of models, and the points of a
+  model, when its coordinate algebra is known up to an equality.
 * `TauCeti.IntegralModel.SmoothModel.pointsIn`: the points of a model with values in a subring `B`
   of a `K`-algebra `L`, as a subgroup of `G(L)`; `SmoothModel.integralPoints_eq_pointsIn_bot` is
   the case of the image of `O` in `K`.
@@ -143,16 +147,77 @@ theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPo
   rw [integralPointsHom, ← he', ← MonoidHom.map_range, ← IntegralModel.integralPoints_def,
     ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
 
-variable {𝒢} in
-/-- Suppose that `𝒢(O) → G(K)` is described by a homomorphism `d : N →* N'`, through a surjection
-`f : 𝒢(O) →* N` and an injection `e : G(K) →* N'`. Then a point of `G(K)` is integral exactly when
-its image under `e` lies in the range of `d`. -/
-theorem integralPoints_eq_comap_range_of_comp_eq {N N' : Type*} [Group N] [Group N']
-    {f : WithConv (𝒢.coord →ₐ[O] O) →* N} {e : WithConv (H →ₐ[K] K) →* N'} {d : N →* N'}
-    (h : e.comp 𝒢.integralPointsHom = d.comp f) (he : Function.Injective e)
-    (hf : Function.Surjective f) : 𝒢.integralPoints = d.range.comap e := by
-  rw [← range_integralPointsHom, ← MonoidHom.range_comp_of_surjective d f hf, ← h,
-    MonoidHom.range_comp, Subgroup.comap_map_eq_self_of_injective he]
+/-- Two smooth models are equal when their coordinate algebras are, compatibly with the
+identifications of the generic fibers. -/
+theorem ext_of_genericFiberIso_eq {𝒢 𝒢' : SmoothModel O K H} (h : 𝒢.coord = 𝒢'.coord)
+    (he : 𝒢.genericFiberIso =
+      eqToIso (congrArg (FiniteTypeCommHopfAlgCat.baseChange (K := K)) h) ≪≫ 𝒢'.genericFiberIso) :
+    𝒢 = 𝒢' := by
+  obtain ⟨A, _, e⟩ := 𝒢
+  obtain ⟨A', _, e'⟩ := 𝒢'
+  obtain rfl : A = A' := h
+  simpa using he
+
+/-- The integral points of a smooth model whose coordinate algebra is known to be `A` and whose
+generic fiber is identified with `Spec H` through `e : K ⊗[O] A ≅ H`: the points whose pullback
+along `e` is an integral point of `A`. -/
+theorem integralPoints_eq_of_genericFiberIso_eq {A : FiniteTypeCommHopfAlgCat.{u, u} O}
+    {e : FiniteTypeCommHopfAlgCat.baseChange (K := K) A ≅ H} (h : 𝒢.coord = A)
+    (he : 𝒢.genericFiberIso =
+      eqToIso (congrArg (FiniteTypeCommHopfAlgCat.baseChange (K := K)) h) ≪≫ e) :
+    𝒢.integralPoints = (IntegralModel.integralPoints O K A).comap
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.hom) :
+        WithConv (H →ₐ[K] K) →* WithConv (K ⊗[O] A →ₐ[K] K)) := by
+  subst h
+  rw [integralPoints_def, he, eqToIso_refl, Iso.refl_trans]
+
+/-- Transport of a smooth model along an isomorphism `e : H ≅ H'` of the coordinate Hopf algebras of
+its generic fiber: the same group scheme over `O`, with its generic fiber identified with
+`Spec H'` through `e`. -/
+noncomputable def ofIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
+    SmoothModel O K H' where
+  coord := 𝒢.coord
+  smooth := 𝒢.smooth
+  genericFiberIso := 𝒢.genericFiberIso ≪≫ e
+
+/-- Transport does not change the coordinate algebra. -/
+@[simp]
+theorem ofIso_coord {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
+    (𝒢.ofIso e).coord = 𝒢.coord :=
+  (rfl)
+
+/-- The generic fiber isomorphism of a model transported along `e` is that of the original model
+followed by `e`, transported along `ofIso_coord`. -/
+@[simp]
+theorem ofIso_genericFiberIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
+    (𝒢.ofIso e).genericFiberIso =
+      eqToIso (congrArg (FiniteTypeCommHopfAlgCat.baseChange (K := K)) (𝒢.ofIso_coord e)) ≪≫
+        𝒢.genericFiberIso ≪≫ e := by
+  -- `ofIso_coord` holds by `rfl`, so the transport `eqToHom` is the identity.
+  ext1
+  exact (Category.id_comp _).symm
+
+/-- Transport along the identity does not change a smooth model. -/
+@[simp]
+theorem ofIso_refl : 𝒢.ofIso (Iso.refl H) = 𝒢 :=
+  ext_of_genericFiberIso_eq (𝒢.ofIso_coord _) (by simp)
+
+/-- Transport along `e` and then along `e'` is transport along the composite. -/
+@[simp]
+theorem ofIso_ofIso {H' H'' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') (e' : H' ≅ H'') :
+    (𝒢.ofIso e).ofIso e' = 𝒢.ofIso (e ≪≫ e') :=
+  ext_of_genericFiberIso_eq (by rw [ofIso_coord, ofIso_coord, ofIso_coord]) (by ext1; simp)
+
+/-- The integral points of a model transported along `e : H ≅ H'` are the points whose pullback
+along `e` is an integral point of the original model. -/
+@[simp]
+theorem integralPoints_ofIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
+    (𝒢.ofIso e).integralPoints = 𝒢.integralPoints.comap
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.hom) :
+        WithConv (H' →ₐ[K] K) →* WithConv (H →ₐ[K] K)) := by
+  rw [integralPoints_eq_of_genericFiberIso_eq _ (𝒢.ofIso_coord e) (𝒢.ofIso_genericFiberIso e),
+    integralPoints_def, Subgroup.comap_comap, ← BialgHom.mapDomain_comp,
+    ← FiniteTypeCommHopfAlgCat.toBialgHom_comp, Iso.trans_hom]
 
 section PointsIn
 
@@ -172,13 +237,34 @@ theorem pointsIn_def :
       ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)) B).range :=
   (rfl)
 
+/-- A point `g` of `G(L)` lies in `𝒢(B)` exactly when it takes values in `B` on the image in `H` of
+a generating family of `O[𝒢]`. -/
+theorem mem_pointsIn_iff_of_adjoin_eq_top {s : Set 𝒢.coord} (hs : Algebra.adjoin O s = ⊤)
+    {g : WithConv (H →ₐ[K] L)} :
+    g ∈ 𝒢.pointsIn B ↔ ∀ a ∈ s,
+      g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) ∈ B := by
+  rw [pointsIn_def, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+    mem_mrange_pointsMap_iff_of_adjoin_eq_top _ _ hs,
+    ← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso, BialgEquiv.coe_toBialgHom]
+
+/-- `mem_pointsIn_iff_of_adjoin_eq_top` for a smooth model whose coordinate algebra is known to be
+`A` and whose generic fiber is identified with `Spec H` through `e : K ⊗[O] A ≅ H`. -/
+theorem mem_pointsIn_iff_of_genericFiberIso_eq {A : FiniteTypeCommHopfAlgCat.{u, u} O}
+    {e : FiniteTypeCommHopfAlgCat.baseChange (K := K) A ≅ H} (h : 𝒢.coord = A)
+    (he : 𝒢.genericFiberIso =
+      eqToIso (congrArg (FiniteTypeCommHopfAlgCat.baseChange (K := K)) h) ≪≫ e)
+    {s : Set A} (hs : Algebra.adjoin O s = ⊤) {g : WithConv (H →ₐ[K] L)} :
+    g ∈ 𝒢.pointsIn B ↔
+      ∀ a ∈ s, g (FiniteTypeCommHopfAlgCat.toBialgHom e.hom (1 ⊗ₜ[O] a)) ∈ B := by
+  subst h
+  rw [mem_pointsIn_iff_of_adjoin_eq_top _ _ hs, he, eqToIso_refl, Iso.refl_trans]
+
 /-- A point `g` of `G(L)` lies in `𝒢(B)` exactly when it takes values in `B` on the image of every
 `a ∈ O[𝒢]` in `H`. -/
 theorem mem_pointsIn_iff {g : WithConv (H →ₐ[K] L)} :
     g ∈ 𝒢.pointsIn B ↔ ∀ a : 𝒢.coord,
       g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) ∈ B := by
-  rw [pointsIn_def, MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff,
-    ← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso, BialgEquiv.coe_toBialgHom]
+  simpa using 𝒢.mem_pointsIn_iff_of_adjoin_eq_top B (Algebra.adjoin_univ O 𝒢.coord)
 
 /-- When `O → K` is injective, the integral points of a smooth model are its points with values in
 the image of `O` in `K`. -/
@@ -187,6 +273,17 @@ theorem integralPoints_eq_pointsIn_bot [FaithfulSMul O K] :
   ext g
   simp only [mem_integralPoints_iff, mem_pointsIn_iff, Algebra.mem_bot, RingHom.mem_range,
     Set.mem_range]
+
+/-- The points with values in `B` of a model transported along `e : H ≅ H'` are the points whose
+pullback along `e` is a point of the original model with values in `B`. -/
+@[simp]
+theorem pointsIn_ofIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
+    (𝒢.ofIso e).pointsIn B = (𝒢.pointsIn B).comap
+      (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.hom) :
+        WithConv (H' →ₐ[K] L) →* WithConv (H →ₐ[K] L)) := by
+  ext g
+  simp [mem_pointsIn_iff_of_genericFiberIso_eq _ _ (𝒢.ofIso_coord e)
+    (𝒢.ofIso_genericFiberIso e) (Algebra.adjoin_univ O 𝒢.coord), mem_pointsIn_iff]
 
 end PointsIn
 
