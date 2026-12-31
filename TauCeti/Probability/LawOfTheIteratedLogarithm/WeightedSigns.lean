@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.LawOfTheIteratedLogarithm.Kolmogorov
 import TauCeti.Analysis.Asymptotics.Sum.Rpow
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Weighted random signs in the law of the iterated logarithm
@@ -17,7 +18,7 @@ the squared weights. The size of the last weight relative to this clock matters.
 
 * `weighted_khinchin_lil` applies `ProbabilityTheory.iIndepFun.kolmogorov_lil` to signed weights.
 * `tendsto_sum_rpow_atTop_and_tendsto_rpow_div_sqrt_div_log_log_zero` shows that for weights
-  `(k + 1) ^ α` with `α ≥ 0`, the variance clock diverges and Kolmogorov's growth condition holds.
+  `(k + 1) ^ α` with `α > -1/2`, the variance diverges and Kolmogorov's growth condition holds.
 * `khinchin_lil_rpow` gives the resulting almost sure upper and lower limits for these weights.
 
 See `TauCeti.Examples.Probability.LawOfTheIteratedLogarithm` for the counterexample with
@@ -67,15 +68,15 @@ theorem weighted_khinchin_lil (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P)
   · simpa only [abs_zero, abs_div, abs_of_nonneg (sqrt_nonneg _)] using hm.abs
 
 open Asymptotics in
-/-- For power weights, the variance clock diverges and the last weight is negligible
-on Kolmogorov's scale. -/
-theorem tendsto_sum_rpow_atTop_and_tendsto_rpow_div_sqrt_div_log_log_zero {α : ℝ} (hα : 0 ≤ α)
+/-- For power weights with exponent above `-1/2`, the variance clock diverges and
+the last weight is negligible on Kolmogorov's scale. -/
+theorem tendsto_sum_rpow_atTop_and_tendsto_rpow_div_sqrt_div_log_log_zero {α : ℝ} (hα : -1 / 2 < α)
     (hB : ∀ n, B n = ∑ i ∈ range n, ((i : ℝ) + 1) ^ (α * 2)) :
     Tendsto B atTop atTop ∧
     Tendsto (fun k : ℕ ↦ ((k : ℝ) + 1) ^ α /
       √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0) := by
   let c := α * 2 + 1
-  have hc : 0 < c := by unfold c; positivity
+  have hc : 0 < c := by unfold c; linarith
   have hθ : B =Θ[atTop] fun n : ℕ ↦ ((n : ℝ) + 1) ^ c := by
     have h := (isTheta_sum_Ico_rpow_rpow_add_one_iff.mpr
       (by linarith : -1 < α * 2)).comp_tendsto (tendsto_add_atTop_nat 1)
@@ -96,9 +97,9 @@ theorem tendsto_sum_rpow_atTop_and_tendsto_rpow_div_sqrt_div_log_log_zero {α : 
     refine (isLittleO_log_id_atTop.comp_tendsto (tendsto_log_atTop.comp htop)).trans_isBigO ?_
     exact (h.trans_isBigO (hroot.congr_right fun _ ↦ rpow_rpow_inv (by positivity) hc.ne')).isBigO
   have hw : (fun n : ℕ ↦ (n : ℝ) ^ (α * 2)) =O[atTop] fun n : ℕ ↦ ((n : ℝ) + 1) ^ (α * 2) := by
-    refine isBigO_of_le atTop fun n ↦ ?_
-    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-    exact rpow_le_rpow (by positivity) (le_add_of_nonneg_right zero_le_one) (by positivity)
+    simpa only [Function.comp_def, one_mul, rpow_one, add_comm (1 : ℝ)] using
+      (isTheta_one_add_rpow_rpow_atTop one_pos (α * 2)).2.comp_tendsto
+        tendsto_natCast_atTop_atTop
   -- The matching lower bound absorbs the product in the squared ratio.
   have hsq : (fun n : ℕ ↦ (n : ℝ) ^ (α * 2) * log (log (B n))) =o[atTop] B := by
     refine ((hw.mul_isLittleO hlog).congr_right ?_).trans_isBigO hθ.2
@@ -111,9 +112,9 @@ theorem tendsto_sum_rpow_atTop_and_tendsto_rpow_div_sqrt_div_log_log_zero {α : 
     sqrt_sq (by positivity)]
 
 /-- Independent signs weighted by `(k + 1) ^ α` obey the law of the iterated logarithm
-for every nonnegative real exponent, including constant weights at `α = 0`. -/
+for every real exponent `α > -1/2`, including constant weights at `α = 0`. -/
 theorem khinchin_lil_rpow (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P)
-    (hindep : iIndepFun X P) {α : ℝ} (hα : 0 ≤ α)
+    (hindep : iIndepFun X P) {α : ℝ} (hα : -1 / 2 < α)
     (hB : ∀ n, B n = ∑ i ∈ range n, ((i : ℝ) + 1) ^ (α * 2)) :
     ∀ᵐ ω ∂P,
       limsup (fun n ↦ (((∑ i ∈ range n, ((i : ℝ) + 1) ^ α * X i ω) /
