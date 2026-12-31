@@ -11,7 +11,7 @@ public import TauCeti.Algebra.TemperleyLieb.Category.Kauffman.Braiding
 /-!
 # Braided functors for the Kauffman braiding
 
-Let `F` be a linear monoidal functor from the Temperley–Lieb category at
+Let `F` be an additive `R`-linear monoidal functor from the Temperley–Lieb category at
 `δ = TauCeti.TemperleyLieb.jonesDelta A` to a braided category, which sends the self-duality of one
 strand to a self-duality of `V`. If the braiding of `V` with itself is the Kauffman crossing
 `A • 𝟙 + A⁻¹ • (ε ≫ η)` of `V`, then `F` is braided for the Kauffman braiding
@@ -33,9 +33,9 @@ variable {R : Type w} [CommRing R] {δ : R} {D : Type u} [Category.{v} D] [Monoi
   {F : TLCat R δ ⥤ D} [F.Monoidal] [F.Additive] [F.Linear R] {V : D} [ExactPairing V V]
   {e : F.obj (of 1) ≅ V}
 
-/-- **A functor is braided for the Kauffman braiding** of the Temperley–Lieb category if it sends
-the self-duality of one strand to one of `V`, and the braiding of `V` with itself is the Kauffman
-crossing of `V`. -/
+/-- **An additive `R`-linear monoidal functor is braided for the Kauffman braiding** of the
+Temperley–Lieb category if it sends the self-duality of one strand to one of `V`, and the braiding
+of `V` with itself is the Kauffman crossing of `V`. -/
 @[implicit_reducible]
 noncomputable def kauffmanBraidedOfSendsSelfDuality {A : Rˣ} (hA : δ = jonesDelta A)
     (he : SendsSelfDuality F V e) (hV : (β_ V V).hom = kauffmanCrossing V A) :
