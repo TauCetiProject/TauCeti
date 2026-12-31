@@ -79,9 +79,13 @@ theorem denseRange_ofSection :
   obtain ⟨k, hk⟩ := MontelSpace.surjective_applyₗ (𝕜 := ℝ) (E := DualDensityTest I M F V)
     (f ∘L (ContinuousLinearEquiv.toCompactConvergenceCLM (RingHom.id ℝ)
       (DualDensityTest I M F V) ℝ).toContinuousLinearMap)
-  have hfk (R : BundleDistribution I M F V) : f R = R k :=
-    (DFunLike.congr_fun hk ((ContinuousLinearEquiv.toCompactConvergenceCLM (RingHom.id ℝ)
-      (DualDensityTest I M F V) ℝ).symm R)).symm
+  have hfk (R : BundleDistribution I M F V) : f R = R k := by
+    have h := DFunLike.congr_fun hk ((ContinuousLinearEquiv.toCompactConvergenceCLM (RingHom.id ℝ)
+      (DualDensityTest I M F V) ℝ).symm R)
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply] at h
+    rw [← h, ContinuousLinearMap.applyₗ_apply_apply,
+      ContinuousLinearEquiv.toCompactConvergenceCLM_symm_apply]
   have hk0 : k = 0 := BundleTest.ofSectionApplyCLM_injective <| ContinuousLinearMap.ext fun u ↦ by
     rw [BundleTest.ofSectionApplyCLM_apply, BundleTest.ofSectionApplyCLM_apply, map_zero, ← hfk]
     exact hf0 _ ⟨u, hval u⟩

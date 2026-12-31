@@ -130,7 +130,7 @@ theorem mem_testSectionSmoothingPseudodifferentialOperators_of_forall_exists_con
     (L := L') (fun φ ↦ ?_) fun u ↦ ?_
   · refine (hL (BundleTest.smulLeftCLM χ φ)).congr fun T ↦ ?_
     rw [← BundleTest.smulLeftDualCLM_apply, BundleDistribution.smulLeftDualCLM_ofSection]
-    rfl
+    simp [L']
   · have hc : BundleTest.cutoff V E (ContMDiffMap.ofReal θ) hθ' u = BundleTest.cutoff V E θ hθ u :=
       BundleTest.ext fun x ↦ by
         rw [BundleTest.cutoff_apply, BundleTest.cutoff_apply, ContMDiffMap.ofReal_apply]
@@ -184,7 +184,9 @@ theorem mem_testSectionSmoothingPseudodifferentialOperators_of_continuousOn {ι 
 /-- **Operators sending compactly supported distributions to smooth sections are locally
 smoothing.** Let `A : Γ_c(E) → Γ(F)` be a linear map with a density transpose. If `A T` is a smooth
 section for every compactly supported distributional section `T` of `E`, then `A` is locally
-smoothing. The continuity of `T ↦ A T` is automatic. -/
+smoothing. No continuity of `T ↦ A T` is assumed; for `n ≠ 0`, continuity on the distributional
+sections supported in a fixed compact set follows
+(`TauCeti.continuousOn_testSectionSmoothingExtension`). -/
 theorem mem_testSectionSmoothingPseudodifferentialOperators_of_forall_mem_range
     (hA : ∃ B, (A.restrictScalars ℝ).IsTestDensityTranspose B)
     (h : ∀ T, (A.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T ∈

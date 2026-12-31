@@ -327,6 +327,7 @@ theorem LinearMap.exists_forall_norm_apply_le_of_barrelledSpace (J : X →ₗ[�
       (ContinuousLinearMap.toUniformConvergenceCLM_continuous (RingHom.id 𝕜) 𝕜
         {S : Set (X →L[𝕜] 𝕜) | IsCompact S} fun _ hS ↦ hS.isVonNBounded 𝕜)).comp
         (ContinuousLinearMap.apply 𝕜 𝕜 : X →L[𝕜] _).continuous
-  exact ⟨_, (L ∘L ⟨J, hJc⟩).le_opNorm⟩
+  -- The norm of `x` induced by `j` is `‖j x‖` by definition, so this is the operator norm bound.
+  exact ⟨_, fun x ↦ (L ∘L ⟨J, hJc⟩).le_opNorm x⟩
 
 end Dual

@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 import TauCeti.Geometry.Manifold.Measure.SmoothDensity.CutoffPairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
-import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Cutoff
@@ -56,31 +55,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   {c : OpenPartialHomeomorph M (CoordinateSpace n)}
 
-omit [T2Space M] [SigmaCompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- For a fibre metric `g` on a complex bundle and smooth sections `s`, `w`, the real pairing of `s`
-with the multiples `z w` by complex functions `z` is `Re ⟪z, m⟫` for the smooth function
-`m = g(s, w) + i g(s, i w)`. -/
-private theorem exists_forall_inner_smul_eq_re
-    (g : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (s w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ∃ m : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ∀ (z : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M),
-        g.inner x (s x) ((z • w) x) = (⟪z x, m x⟫_ℂ).re := by
-  have hg (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℝ) ∞ fun x ↦ g.inner x (s x) (u x) :=
-    contMDiffOn_univ.1 (ContMDiffOn.clm_bundle_apply₂_trivial (b := id) g.contMDiff.contMDiffOn
-      s.contMDiff.contMDiffOn u.contMDiff.contMDiffOn)
-  refine ⟨⟨fun x ↦ Complex.equivRealProdCLM.symm (g.inner x (s x) (w x),
-    g.inner x (s x) ((Complex.I • w) x)), Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp
-      ((hg w).prodMk_space (hg (Complex.I • w)))⟩, fun z x ↦ ?_⟩
-  have h : (z • w) x = (z x).re • w x + (z x).im • (Complex.I • w) x := by
-    rw [ContMDiffSection.smul_eq_re_smul_add_im_smul_I_smul]
-    simp [ContMDiffMap.re_apply, ContMDiffMap.im_apply]
-  rw [h, map_add, map_smul, map_smul]
-  simp
-  ring
-
 /-- **Dual-density tests on sections pulled back from a chart.** For a dual-density test `φ` of a
 complex bundle `E`, a smooth section `w` of `E` and a cutoff `χ` in a chart `c`, there is a Schwartz
 function `b` on `ℝⁿ` with `∫ φ(((χ f) ∘ c) w) = Re ∫ ⟪f, b⟫ dy` for every smooth function `f` on
@@ -115,7 +89,7 @@ theorem exists_forall_ofSection_complexCutoffPullback_smul_apply_eq
   set s' := BundleTest.toSection ℝ 𝓘(ℝ, CoordinateSpace n) V E s
   have hs' : IsCompact s'.tsupport :=
     BundleTest.mem_range_toSection.1 (LinearMap.mem_range_self _ s)
-  obtain ⟨m, hm⟩ := exists_forall_inner_smul_eq_re g s' w
+  obtain ⟨m, hm⟩ := g.exists_forall_inner_smul_eq_re s' w
   obtain ⟨ψ, hψ⟩ := exists_forall_integral_inner_complexCutoffPullback_eq hc
     (hasSmoothPositiveDensity_riemannianVolume (E := CoordinateSpace n) (M := M)) χ
   refine ⟨c.cutoffPushforwardSchwartz hc ψ m, fun f ↦ ?_⟩

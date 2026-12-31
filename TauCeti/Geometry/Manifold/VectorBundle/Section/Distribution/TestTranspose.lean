@@ -505,7 +505,7 @@ theorem extendCompactlySupportedBundleDistribution_apply
 
 /-- **The action after a cutoff.** For a compactly supported smooth function `g` and a
 distributional section `T`, compactly supported or not, `(A (g T)) φ = T (g Aᵗ φ)`. In particular
-`A (g T)` depends continuously on `T`. -/
+`(A (g T)) φ` depends continuously on `T`. -/
 theorem extendCompactlySupportedBundleDistribution_cutoffDualCLM_apply
     {g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯} (hg : HasCompactSupport g) (T : BundleDistribution J N F' W)
     (φ : DualDensityTest I M F V) :
