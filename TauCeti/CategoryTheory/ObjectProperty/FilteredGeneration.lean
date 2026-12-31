@@ -27,8 +27,10 @@ The refinement (`cardinalInd_le_cardinalInd_inf`) is adapted from Joël Riou's
 
 ## References
 
-* J. Lurie, *Higher Topos Theory*, Definition A.2.6.2 and Proposition A.2.6.5, which treat the
-  case `κ₁ = ℵ₀`; here `κ₁` is any regular cardinal.
+* J. Lurie, *Higher Topos Theory*, Definition A.2.6.2 and Proposition A.2.6.3 (numbering of the
+  author's version of March 2012), which treat any regular cardinal `κ₁` in a presentable category
+  `C`. Here `C` is not assumed to have all small colimits: the refinement needs only `κ₁`-filtered
+  colimits, and the accessibility theorem needs in addition that `C` is accessible.
 -/
 
 public section
