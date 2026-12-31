@@ -130,6 +130,52 @@ def substParam : Code → Code → Code
   | rfind' cf, d =>
     comp (rfind' (comp (cf.substParam d) repackAssocRight)) repackAssocLeft
 
+/-- `substParam` maps `zero` to `zero`. -/
+@[simp]
+theorem zero_substParam (d : Code) : zero.substParam d = zero := (rfl)
+
+/-- `substParam` maps `succ` to `comp succ right`. -/
+@[simp]
+theorem succ_substParam (d : Code) : succ.substParam d = comp succ right := (rfl)
+
+/-- `substParam` maps `left` to `comp left right`. -/
+@[simp]
+theorem left_substParam (d : Code) : left.substParam d = comp left right := (rfl)
+
+/-- `substParam` maps `right` to `comp right right`. -/
+@[simp]
+theorem right_substParam (d : Code) : right.substParam d = comp right right := (rfl)
+
+/-- `substParam` replaces `oracle` by the parameterized query program `d`. -/
+@[simp]
+theorem oracle_substParam (d : Code) : oracle.substParam d = d := (rfl)
+
+/-- `substParam` distributes over `pair`. -/
+@[simp]
+theorem pair_substParam (cf cg d : Code) :
+    (pair cf cg).substParam d = pair (cf.substParam d) (cg.substParam d) := (rfl)
+
+/-- `substParam` preserves the parameter across composition. -/
+@[simp]
+theorem comp_substParam (cf cg d : Code) :
+    (comp cf cg).substParam d = comp (cf.substParam d) (pair left (cg.substParam d)) := (rfl)
+
+/-- `substParam` reassociates arguments around primitive recursion. -/
+@[simp]
+theorem prec_substParam (cf cg d : Code) :
+    (prec cf cg).substParam d =
+      comp (prec (cf.substParam d)
+        (comp (cg.substParam d) (pair (comp left left) (pair (comp right left) right))))
+        (pair (pair left (comp left right)) (comp right right)) := (rfl)
+
+/-- `substParam` reassociates arguments around unbounded search. -/
+@[simp]
+theorem rfind'_substParam (cf d : Code) :
+    (rfind' cf).substParam d =
+      comp (rfind' (comp (cf.substParam d)
+        (pair (comp left left) (pair (comp right left) right))))
+        (pair (pair left (comp left right)) (comp right right)) := (rfl)
+
 /-- Evaluating a parameterized substitution `c.substParam d` on `Nat.pair p n` runs `c` on `n`
 against the curried query program `d.curry p`. The equality includes divergence for arbitrary
 partial oracles `O`. -/
@@ -165,86 +211,35 @@ theorem eval_substParam (O : ℕ →. ℕ) (c d : Code) (p n : ℕ) :
     funext k
     rw [eval_comp, eval_repackAssocRight, PFun.some_bind, hf]
 
-private theorem primrec_lookup_subst (ctor : Code → Code → Code) (hctor : Primrec₂ ctor) :
-    Primrec₂ fun (p : Code × List Code) (cs : Code × Code) =>
-      Option.map₂ ctor p.2[encode cs.1]? p.2[encode cs.2]? := by
-  have hl : Primrec fun p : (Code × List Code) × (Code × Code) => p.1.2 :=
-    snd.comp fst
-  have hf := list_getElem?.comp hl (Primrec.encode.comp (fst.comp snd))
-  have hg := list_getElem?.comp hl (Primrec.encode.comp (snd.comp snd))
-  unfold Option.map₂
-  exact (option_bind hf (option_map (hg.comp fst) (hctor.comp (snd.comp fst) snd).to₂).to₂).to₂
-
--- The proof uses Mathlib's `Primrec.nat_strong_rec`. The recursion table is analogous to the
--- one in `Nat.Partrec.Code.primrec_recOn'` for ordinary programs.
-private theorem primrec₂_codeRec
-    (f : Code → Code → Code)
-    (c0 c1 c2 c3 : Code)
-    (bPair bComp bPrec : Code → Code → Code) (uRfind : Code → Code)
-    (hbPair : Primrec₂ bPair) (hbComp : Primrec₂ bComp) (hbPrec : Primrec₂ bPrec)
-    (huRfind : Primrec uRfind)
-    (h0 : ∀ d, f zero d = c0) (h1 : ∀ d, f succ d = c1)
-    (h2 : ∀ d, f left d = c2) (h3 : ∀ d, f right d = c3)
-    (ho : ∀ d, f oracle d = d)
-    (hp : ∀ cf cg d, f (pair cf cg) d = bPair (f cf d) (f cg d))
-    (hc : ∀ cf cg d, f (comp cf cg) d = bComp (f cf d) (f cg d))
-    (hpr : ∀ cf cg d, f (prec cf cg) d = bPrec (f cf d) (f cg d))
-    (hr : ∀ cf d, f (rfind' cf) d = uRfind (f cf d)) :
-    Primrec₂ f := by
-  let step (p : Code × List Code) : Option Code :=
-    Code.casesOn (ofNat Code p.2.length) (some c0) (some c1) (some c2) (some c3) (some p.1)
-      (fun cf cg => Option.map₂ bPair p.2[encode cf]? p.2[encode cg]?)
-      (fun cf cg => Option.map₂ bComp p.2[encode cf]? p.2[encode cg]?)
-      (fun cf cg => Option.map₂ bPrec p.2[encode cf]? p.2[encode cg]?)
-      (fun cf => p.2[encode cf]?.map uRfind)
-  have hstep : Primrec step :=
-    primrec_casesOn ((Primrec.ofNat _).comp (list_length.comp snd))
-      (const _) (const _) (const _) (const _) (option_some.comp fst)
-      (primrec_lookup_subst _ hbPair) (primrec_lookup_subst _ hbComp)
-      (primrec_lookup_subst _ hbPrec)
-      (option_map (list_getElem?.comp (snd.comp fst) (Primrec.encode.comp snd))
-        (huRfind.comp snd).to₂).to₂
-  have h := nat_strong_rec (fun d n => f (ofNat Code n) d) hstep.to₂ ?_
-  · exact (h.comp snd (Primrec.encode.comp fst)).to₂.of_eq fun c d => by simp
-  · intro d n
-    have hencode : Function.Surjective (encode : Code → ℕ) := (Denumerable.eqv Code).surjective
-    obtain ⟨c, rfl⟩ := hencode n
-    cases c with
-    | zero => simp [step, h0]
-    | succ => simp [step, h1]
-    | left => simp [step, h2]
-    | right => simp [step, h3]
-    | oracle => simp [step, ho]
-    | pair cf cg => simp [step, hp, (encode_lt_pair cf cg).1, (encode_lt_pair cf cg).2]
-    | comp cf cg => simp [step, hc, (encode_lt_comp cf cg).1, (encode_lt_comp cf cg).2]
-    | prec cf cg => simp [step, hpr, (encode_lt_prec cf cg).1, (encode_lt_prec cf cg).2]
-    | rfind' cf => simp [step, hr, encode_lt_rfind']
-
 /-- Query substitution is primitive recursive jointly in the source and query programs. -/
-theorem primrec₂_subst : Primrec₂ subst :=
-  primrec₂_codeRec subst zero succ left right pair comp prec rfind'
-    primrec₂_pair primrec₂_comp primrec₂_prec primrec_rfind'
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-    (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ => rfl)
+theorem primrec₂_subst : Primrec₂ subst := by
+  have hbin {f : Code → Code → Code} (hf : Primrec₂ f) :
+      Primrec₂ fun (_ : Code × Code) (p : Code × Code × Code × Code) => f p.2.2.1 p.2.2.2 :=
+    (hf.comp (fst.comp (snd.comp (snd.comp snd))) (snd.comp (snd.comp (snd.comp snd)))).to₂
+  refine (primrec_recOn (c := Prod.fst) fst
+    (const zero) (const succ) (const left) (const right) snd
+    (hbin primrec₂_pair) (hbin primrec₂_comp) (hbin primrec₂_prec)
+    (primrec_rfind'.comp (snd.comp snd)).to₂).to₂.of_eq fun c d => ?_
+  induction c <;> simp_all
 
 /-- Parameterized query substitution is primitive recursive jointly in the source and query
 programs. -/
-theorem primrec₂_substParam : Primrec₂ substParam :=
-  primrec₂_codeRec substParam zero (comp succ right) (comp left right) (comp right right)
-    pair
-    (fun rf rg => comp rf (pair left rg))
-    (fun rf rg => comp (prec rf (comp rg repackAssocRight)) repackAssocLeft)
-    (fun rf => comp (rfind' (comp rf repackAssocRight)) repackAssocLeft)
-    primrec₂_pair
-    (primrec₂_comp.comp fst (primrec₂_pair.comp (const left) snd)).to₂
-    (primrec₂_comp.comp
-      (primrec₂_prec.comp fst (primrec₂_comp.comp snd (const repackAssocRight)))
-      (const repackAssocLeft)).to₂
-    (primrec₂_comp.comp
-      (primrec_rfind'.comp (primrec₂_comp.comp Primrec.id (const repackAssocRight)))
-      (const repackAssocLeft))
-    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-    (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ => rfl)
+theorem primrec₂_substParam : Primrec₂ substParam := by
+  let aL : Code := pair (pair left (comp left right)) (comp right right)
+  let aR : Code := pair (comp left left) (pair (comp right left) right)
+  have hrf : Primrec fun p : (Code × Code) × (Code × Code × Code × Code) => p.2.2.2.1 :=
+    fst.comp (snd.comp (snd.comp snd))
+  have hrg : Primrec fun p : (Code × Code) × (Code × Code × Code × Code) => p.2.2.2.2 :=
+    snd.comp (snd.comp (snd.comp snd))
+  refine (primrec_recOn (c := Prod.fst) fst
+    (const zero) (const (comp succ right)) (const (comp left right)) (const (comp right right)) snd
+    (primrec₂_pair.comp hrf hrg).to₂
+    (primrec₂_comp.comp hrf (primrec₂_pair.comp (const left) hrg)).to₂
+    (primrec₂_comp.comp (primrec₂_prec.comp hrf (primrec₂_comp.comp hrg (const aR)))
+      (const aL)).to₂
+    (primrec₂_comp.comp (primrec_rfind'.comp (primrec₂_comp.comp (snd.comp snd) (const aR)))
+      (const aL)).to₂).to₂.of_eq fun c d => ?_
+  induction c <;> simp_all [aL, aR]
 
 end TauCeti.Oracle.Single.Code
 

@@ -694,7 +694,8 @@ theorem exists_code_computesCharFun_encodeTree_extendsBits :
         fun n => by cases Encodable.decode₂ (List Bool) n <;> simp
   refine ⟨.comp ca cp, fun X => TauCeti.Oracle.Single.computesCharFun_iff.2 (funext fun n => ?_)⟩
   classical
-  rw [Set.oracle_eq_indicator X, TauCeti.Oracle.Single.Code.eval_comp, hcp, PFun.some_bind, hca,
+  rw [Set.oracle_eq_indicator X, TauCeti.Oracle.Single.Code.eval_comp, hcp, PFun.some_bind,
+    hca _ (X.indicator 1) _ _ (fun _ _ => by simp),
     Set.oracle_apply, Set.indicator_apply]
   simp only [Part.some_inj]
   cases hd : Encodable.decode₂ (List Bool) n with

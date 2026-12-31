@@ -122,7 +122,7 @@ theorem unjoinFin_add_two_succ (m : ℕ) (x : ℕ → ℕ) (i : Fin (m + 1)) :
   simp [unjoinFin_add_two]
 
 /-- `unjoinFin` is a left inverse to `joinFin`. -/
-@[simp]
+@[simp↓, simp]
 theorem unjoinFin_joinFin {m : ℕ} (xs : Fin m → ℕ → ℕ) : unjoinFin m (joinFin xs) = xs := by
   induction m with
   | zero => exact Subsingleton.elim _ _

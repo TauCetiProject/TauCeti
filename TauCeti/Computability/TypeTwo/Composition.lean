@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.TypeTwo.Computable
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.TypeTwo.Uniform
 
 /-!
 # Composition with joined advice
@@ -129,13 +130,10 @@ theorem Type2ComputableIn.comp {p q : ℕ → ℕ} {F G : (ℕ → ℕ) → ℕ 
 /-- Type-2 computable maps are closed under composition. -/
 theorem Type2Computable.comp {F G : (ℕ → ℕ) → ℕ → ℕ}
     (hG : Type2Computable G) (hF : Type2Computable F) :
-    Type2Computable (G ∘ F) := by
-  obtain ⟨eG, hG⟩ := type2Computable_iff.1 hG
-  obtain ⟨eF, hF⟩ := type2Computable_iff.1 hF
-  exact type2Computable_iff.2 ⟨eG.subst eF, fun x n => by
-    have hx : Code.eval (x : ℕ →. ℕ) eF = (F x : ℕ →. ℕ) :=
-      funext fun k => (hF x k).trans (PFun.coe_val _ k).symm
-    rw [Code.eval_subst, hx, hG (F x) n]
-    rfl⟩
+    Type2Computable (G ∘ F) :=
+  uniformComputable_iff_type2Computable.1 <|
+    (uniformComputable_iff_type2Computable.2 hG).comp Oracle.Single.UniformComputable.fst <|
+      (uniformComputable_iff_type2Computable.2 hF).comp_fst
+        (Oracle.Single.UniformComputable.of_computable Computable.snd)
 
 end TauCeti.TypeTwo

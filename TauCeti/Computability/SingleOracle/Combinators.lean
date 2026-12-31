@@ -31,8 +31,8 @@ This file provides reusable, oracle-independent combinators and helper programs 
 * `TauCeti.Oracle.Single.Code.exists_parityJoin`: a primitive recursive combinator forming the
   parity join of two oracle programs, selecting the first on even inputs `2 k` and the second on
   odd inputs `2 k + 1`, each evaluated at `k = n / 2`.
-* `TauCeti.Oracle.Single.Code.boundedBoolFold`, `TauCeti.Oracle.Single.Code.boundedAnd`, and
-  `TauCeti.Oracle.Single.Code.boundedOr`: bounded Boolean fold combinators over `List.range k`.
+* `TauCeti.Oracle.Single.Code.boundedFold`, `TauCeti.Oracle.Single.Code.boundedAnd`, and
+  `TauCeti.Oracle.Single.Code.boundedOr`: bounded fold combinators over `List.range k`.
 -/
 
 public section
@@ -172,39 +172,52 @@ theorem exists_parityJoin :
     rw [eval_comp_pair (eval_pair_left_right n ▸ Part.mem_some n) (hp ▸ Part.mem_some _), hs]
     simp
 
-/-! ### Bounded Boolean folds -/
+/-! ### Bounded folds -/
 
 /-- Bounded fold over `y < k` starting from `init` and combining the accumulator with `c` on
 `Nat.pair a y` via `op`. -/
-def boundedBoolFold (init : Code) (op : Code → Code → Code) (c : Code) : Code :=
+def boundedFold (init : Code) (op : Code → Code → Code) (c : Code) : Code :=
   prec init (op (comp right right) (comp c (pair left (comp left right))))
 
-/-- Bounded Boolean folding is primitive recursive jointly in the initializer and body codes
-whenever the step combinator is primitive recursive in both operands. -/
-theorem primrec₂_boundedBoolFold {op : Code → Code → Code} (hop : Primrec₂ op) :
-    Primrec₂ fun init c => boundedBoolFold init op c :=
+/-- Defining equation for `boundedFold`. -/
+theorem boundedFold_def (init : Code) (op : Code → Code → Code) (c : Code) :
+    boundedFold init op c =
+      prec init (op (comp right right) (comp c (pair left (comp left right)))) := (rfl)
+
+/-- Bounded folding is primitive recursive jointly in the initializer and body codes whenever the
+step combinator is primitive recursive in both operands. -/
+theorem primrec₂_boundedFold {op : Code → Code → Code} (hop : Primrec₂ op) :
+    Primrec₂ fun init c => boundedFold init op c :=
   (primrec₂_prec.comp Primrec.fst <|
     hop.comp (Primrec.const (comp right right)) <|
       primrec₂_comp.comp Primrec.snd (Primrec.const (pair left (comp left right)))).to₂
 
-/-- Evaluating `boundedBoolFold init op c` on `Nat.pair a k` (for `k ≤ m`) computes the left fold
-of `f` over `(List.range k).map v` starting from `b₀`. -/
-theorem eval_boundedBoolFold {O : ℕ →. ℕ} {init c : Code} {op : Code → Code → Code}
-    {b₀ : Bool} {f : Bool → Bool → Bool} {a m : ℕ} {v : ℕ → Bool}
+/-- At zero steps, `boundedFold init op c` evaluates to `init`, even if `init` diverges. -/
+@[simp]
+theorem eval_boundedFold_zero (O : ℕ →. ℕ) (init : Code) (op : Code → Code → Code)
+    (c : Code) (a : ℕ) :
+    eval O (boundedFold init op c) (Nat.pair a 0) = eval O init a := by
+  rw [boundedFold_def, eval_prec_zero]
+
+/-- Evaluating `boundedFold init op c` on `Nat.pair a k` computes the left fold of `f` over
+`(List.range k).map v` starting from `b₀`, provided `init` yields `encode b₀` on `a` and `c`
+yields `encode (v y)` on `Nat.pair a y` for all `y < k`. -/
+theorem eval_boundedFold {O : ℕ →. ℕ} {A B : Type*} [Encodable A] [Encodable B]
+    {init c : Code} {op : Code → Code → Code}
+    {b₀ : A} {f : A → B → A} {a k : ℕ} {v : ℕ → B}
     (hinit : encode b₀ ∈ eval O init a)
-    (hop : ∀ {c₁ c₂ : Code} {n : ℕ} {x y : Bool},
+    (hop : ∀ {c₁ c₂ : Code} {n : ℕ} {x : A} {y : B},
       encode x ∈ eval O c₁ n → encode y ∈ eval O c₂ n →
         eval O (op c₁ c₂) n = Part.some (encode (f x y)))
-    (hv : ∀ y < m, encode (v y) ∈ eval O c (Nat.pair a y)) :
-    ∀ k ≤ m,
-      eval O (boundedBoolFold init op c) (Nat.pair a k) =
-        Part.some (encode (((List.range k).map v).foldl f b₀)) := by
-  intro k hk
+    (hv : ∀ y < k, encode (v y) ∈ eval O c (Nat.pair a y)) :
+    eval O (boundedFold init op c) (Nat.pair a k) =
+      Part.some (encode (((List.range k).map v).foldl f b₀)) := by
   induction k with
   | zero =>
-    simpa [boundedBoolFold, eval_prec_zero] using Part.eq_some_iff.2 hinit
+    simpa only [eval_boundedFold_zero, List.range_zero, List.map_nil, List.foldl_nil] using
+      Part.eq_some_iff.2 hinit
   | succ k ih =>
-    have hprev := ih (Nat.le_of_succ_le hk)
+    have hprev := ih fun y hy => hv y (Nat.lt_succ_of_lt hy)
     let arg := Nat.pair a (Nat.pair k (encode (((List.range k).map v).foldl f b₀)))
     have hacc : encode (((List.range k).map v).foldl f b₀) ∈
         eval O (comp right right) arg := by
@@ -215,56 +228,60 @@ theorem eval_boundedBoolFold {O : ℕ →. ℕ} {init c : Code} {op : Code → C
       have hidx : k ∈ eval O (comp left right) arg := by
         simp [arg, eval_comp, eval_right, eval_left]
       rw [eval_comp_pair hleft hidx]
-      exact hv k hk
-    rw [boundedBoolFold, eval_prec_succ]
-    rw [boundedBoolFold] at hprev
+      exact hv k (Nat.lt_succ_self k)
+    rw [boundedFold_def, eval_prec_succ]
+    rw [boundedFold_def] at hprev
     rw [hprev]
     simpa [arg, List.range_succ] using hop hacc hcur
 
 /-- Bounded Boolean conjunction over `y < k` for a Boolean-valued program `c` on `Nat.pair a y`. -/
 def boundedAnd (c : Code) : Code :=
-  boundedBoolFold (comp succ zero) boolAnd c
+  boundedFold (comp succ zero) boolAnd c
+
+/-- Defining equation for `boundedAnd`. -/
+theorem boundedAnd_def (c : Code) :
+    boundedAnd c = boundedFold (comp succ zero) boolAnd c := (rfl)
 
 /-- Bounded Boolean conjunction is primitive recursive on codes. -/
 theorem primrec_boundedAnd : Primrec boundedAnd :=
-  (primrec₂_boundedBoolFold primrec₂_boolAnd).comp (Primrec.const _) Primrec.id
+  (primrec₂_boundedFold primrec₂_boolAnd).comp (Primrec.const _) Primrec.id
 
-/-- Evaluating `boundedAnd c` on `Nat.pair a k` (for `k ≤ m`) returns
-`encode ((List.range k).all v)`. -/
-theorem eval_boundedAnd {O : ℕ →. ℕ} {c : Code} {a m : ℕ} {v : ℕ → Bool}
-    (hv : ∀ y < m, encode (v y) ∈ eval O c (Nat.pair a y)) :
-    ∀ k ≤ m,
-      eval O (boundedAnd c) (Nat.pair a k) = Part.some (encode ((List.range k).all v)) := by
-  intro k hk
-  rw [boundedAnd, eval_boundedBoolFold (b₀ := true) (f := and)
+/-- Evaluating `boundedAnd c` on `Nat.pair a k` returns `encode ((List.range k).all v)`. -/
+theorem eval_boundedAnd {O : ℕ →. ℕ} {c : Code} {a k : ℕ} {v : ℕ → Bool}
+    (hv : ∀ y < k, encode (v y) ∈ eval O c (Nat.pair a y)) :
+    eval O (boundedAnd c) (Nat.pair a k) = Part.some (encode ((List.range k).all v)) := by
+  rw [boundedAnd_def, eval_boundedFold (b₀ := true) (f := and)
     (by simp [eval_comp, eval_zero, eval_succ])
-    (fun h₁ h₂ => eval_boolAnd O _ _ _ _ _ h₁ h₂) hv k hk]
+    (fun h₁ h₂ => eval_boolAnd O _ _ _ _ _ h₁ h₂) hv]
   congr 2
+  clear hv
   induction k with
   | zero => rfl
-  | succ k ih => simp [List.range_succ, ih (Nat.le_of_succ_le hk)]
+  | succ k ih => simp [List.range_succ, ih]
 
 /-- Bounded Boolean disjunction over `y < k` for a Boolean-valued program `c` on `Nat.pair a y`. -/
 def boundedOr (c : Code) : Code :=
-  boundedBoolFold zero boolOr c
+  boundedFold zero boolOr c
+
+/-- Defining equation for `boundedOr`. -/
+theorem boundedOr_def (c : Code) :
+    boundedOr c = boundedFold zero boolOr c := (rfl)
 
 /-- Bounded Boolean disjunction is primitive recursive on codes. -/
 theorem primrec_boundedOr : Primrec boundedOr :=
-  (primrec₂_boundedBoolFold primrec₂_boolOr).comp (Primrec.const _) Primrec.id
+  (primrec₂_boundedFold primrec₂_boolOr).comp (Primrec.const _) Primrec.id
 
-/-- Evaluating `boundedOr c` on `Nat.pair a k` (for `k ≤ m`) returns
-`encode ((List.range k).any v)`. -/
-theorem eval_boundedOr {O : ℕ →. ℕ} {c : Code} {a m : ℕ} {v : ℕ → Bool}
-    (hv : ∀ y < m, encode (v y) ∈ eval O c (Nat.pair a y)) :
-    ∀ k ≤ m,
-      eval O (boundedOr c) (Nat.pair a k) = Part.some (encode ((List.range k).any v)) := by
-  intro k hk
-  rw [boundedOr, eval_boundedBoolFold (b₀ := false) (f := or)
+/-- Evaluating `boundedOr c` on `Nat.pair a k` returns `encode ((List.range k).any v)`. -/
+theorem eval_boundedOr {O : ℕ →. ℕ} {c : Code} {a k : ℕ} {v : ℕ → Bool}
+    (hv : ∀ y < k, encode (v y) ∈ eval O c (Nat.pair a y)) :
+    eval O (boundedOr c) (Nat.pair a k) = Part.some (encode ((List.range k).any v)) := by
+  rw [boundedOr_def, eval_boundedFold (b₀ := false) (f := or)
     (by simp [eval_zero])
-    (fun h₁ h₂ => eval_boolOr O _ _ _ _ _ h₁ h₂) hv k hk]
+    (fun h₁ h₂ => eval_boolOr O _ _ _ _ _ h₁ h₂) hv]
   congr 2
+  clear hv
   induction k with
   | zero => rfl
-  | succ k ih => simp [List.range_succ, ih (Nat.le_of_succ_le hk)]
+  | succ k ih => simp [List.range_succ, ih]
 
 end TauCeti.Oracle.Single.Code

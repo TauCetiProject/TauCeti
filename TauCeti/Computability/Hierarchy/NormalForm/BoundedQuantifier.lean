@@ -143,7 +143,7 @@ private theorem eval_boundedLoopCode {O : ℕ →. ℕ} (p : QuantifierPrefix) (
     rw [Code.eval_comp, Code.eval_curry, eval_adaptListBase, PFun.some_bind]
     exact hv y hy
   rw [boundedLoopCode, Code.eval_comp_pair (Code.eval_pair_left_right _ ▸ Part.mem_some _) hhead]
-  exact Code.eval_boundedAnd hstep _ le_rfl
+  exact Code.eval_boundedAnd hstep
 
 private theorem holds_of_evalList_bound {Z : Set ℕ} {nf nf' : NormalFormCode}
     (har : nf'.arity = nf.arity) (ha : nf.arity ≠ 0) (x : Fin nf'.arity → ℕ)

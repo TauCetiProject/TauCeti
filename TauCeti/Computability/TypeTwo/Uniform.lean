@@ -70,7 +70,7 @@ theorem UniformComputable.range_map {f : α × (ℕ → ℕ) → ℕ} (hf : Unif
   obtain ⟨t, ht⟩ := Code.exists_code_answers
   have hbase : UniformComputable (fun p : ℕ × (ℕ → ℕ) => (List.range p.1).map p.2) :=
     uniformComputable_iff.2 ⟨t.curry 0, fun k x => by
-      rw [Code.eval_curry, encode_nat, ht x 0 k]⟩
+      rw [Code.eval_curry, encode_nat, ht (x : ℕ →. ℕ) x 0 k fun _ _ => by simp]⟩
   exact hbase.comp_fst hf
 
 /-- On inputs `(n, x) : ℕ × (ℕ → ℕ)`, uniform computability coincides with Type-2 computability. -/
@@ -96,7 +96,8 @@ theorem UniformComputable.comp {f : β × (ℕ → ℕ) → α} {F : β × (ℕ 
     {g : α × (ℕ → ℕ) → γ} (hg : UniformComputable g) (hf : UniformComputable f)
     (hF : UniformComputable (fun p : (β × ℕ) × (ℕ → ℕ) => F (p.1.1, p.2) p.1.2)) :
     UniformComputable (fun p => g (f p, F p)) :=
-  Oracle.Single.UniformComputable.comp hg hf hF.exists_code_curry
+  let ⟨cF, hcF⟩ := hF.exists_code_curry
+  Oracle.Single.UniformComputable.comp hg hf ⟨cF, fun b x _ _ hy => by rwa [hcF b x]⟩
 
 /-- Fixing the real argument of a uniformly computable map to the indicator of a set `Z` yields a
 function computable in `Z.oracle`. -/

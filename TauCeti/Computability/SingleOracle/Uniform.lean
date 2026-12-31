@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.SingleOracle.Code
 import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.SingleOracle.Trace
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -96,13 +97,13 @@ theorem UniformComputable.pair {f : α × ι → β} {g : α × ι → γ}
   rw [Code.eval_pair_of_left_eq_some (hcf a i), hcg a i, Part.map_some, encode_prod_val]
 
 /-- General composition of uniformly computable maps over an arbitrary indexed family of partial
-oracles `O : ι → ℕ →. ℕ`, substituting a uniformly compiled family of oracles `O' (F (b, i))` into
-the oracle position. -/
+oracles `O : ι → ℕ →. ℕ`, substituting a uniformly compiled family of partial oracles extending
+`O' (F (b, i))` into the oracle position. -/
 theorem UniformComputable.comp {f : β × ι → α} {F : β × ι → ι'}
     {g : α × ι' → γ} (hg : UniformComputable O' g)
     (hf : UniformComputable O f)
-    (hF : ∃ cF : Code, ∀ (b : β) (i : ι),
-      Code.eval (O i) (cF.curry (encode b)) = O' (F (b, i))) :
+    (hF : ∃ cF : Code, ∀ (b : β) (i : ι) (k y : ℕ),
+      y ∈ O' (F (b, i)) k → y ∈ Code.eval (O i) (cF.curry (encode b)) k) :
     UniformComputable O (fun p => g (f p, F p)) := by
   obtain ⟨cg, hcg⟩ := hg
   obtain ⟨cf, hcf⟩ := hf
@@ -111,15 +112,16 @@ theorem UniformComputable.comp {f : β × ι → α} {F : β × ι → ι'}
     fun b i => ?_⟩
   rw [Code.eval_comp_pair (Code.eval_pair_left_right (encode b) ▸ Part.mem_some _)
       (hcf b i ▸ Part.mem_some _),
-    Code.eval_substParam, hcF b i, hcg (f (b, i)) (F (b, i))]
+    Code.eval_substParam, Part.eq_some_iff]
+  exact Code.mem_eval_mono_oracle (hcF b i) (hcg (f (b, i)) (F (b, i)) ▸ Part.mem_some _)
 
 /-- Precomposing a uniformly computable map with a uniformly computable discrete map while keeping
 the same oracle is uniformly computable. -/
 theorem UniformComputable.comp_fst {g : α × ι → γ} {f : β × ι → α}
     (hg : UniformComputable O g) (hf : UniformComputable O f) :
     UniformComputable O (fun p => g (f p, p.2)) :=
-  hg.comp hf ⟨Code.comp Code.oracle Code.right, fun _ _ => funext fun _ => by
-    simp [Code.eval_curry, PFun.some_bind]⟩
+  hg.comp hf ⟨Code.comp Code.oracle Code.right, fun _ _ _ _ hy => by
+    simpa [Code.eval_curry, PFun.some_bind] using hy⟩
 
 /-- Postcomposing a uniformly computable map with a computable function is uniformly
 computable. -/
@@ -134,8 +136,9 @@ theorem UniformComputable.section {f : α × ι → β}
     (hf : UniformComputable O f) (i : ι) :
     ComputableIn {O i} (fun a => f (a, i)) := by
   obtain ⟨c, hc⟩ := hf
-  have hrec := (Code.recursiveIn_eval (O i) c).comp (Primrec.encode (α := α)).computableIn
-  refine hrec.of_eq fun n => ?_
+  have henc : ComputableIn {O i} (encode : α → ℕ) := (Primrec.encode (α := α)).computableIn
+  unfold ComputableIn RecursiveIn at henc ⊢
+  refine ((Code.recursiveIn_eval (O i) c).comp henc).of_eq fun n => ?_
   cases decode (α := α) n with
   | none =>
     simp only [Part.coe_none, Part.bind_none]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.SingleOracle.Code
 import TauCeti.Computability.Partrec.Search
+import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -27,13 +28,14 @@ presented partial function.
 * `TauCeti.Oracle.Single.Code.searchStagesIndex` and its Boolean specialization
   (`eval_searchStagesIndex_bool`, `dom_eval_searchStagesIndex_bool_iff`,
   `eval_searchStagesIndex_bool_eq_some`): least-nonzero-stage search and least-witness search for
-  total Boolean programs, valid for arbitrary partial oracles.
+  Boolean programs (including partial programs terminating up to the first witness), valid for
+  arbitrary partial oracles.
 * `TauCeti.Oracle.Single.Code.exists_code_answers`: a single oracle program computes the encoded
-  finite oracle prefix `O 0, …, O (k - 1)` from `Nat.pair a k`, uniformly for every total oracle
-  `O`.
+  finite prefix `v 0, …, v (k - 1)` from `Nat.pair a k`, uniformly for every partial oracle `O`
+  supplying `v j ∈ O j` for all `j < k`.
 * `TauCeti.Oracle.Single.Code.exists_code_answers_apply`: a single oracle program applies any
-  computable function to `(n, k)` and the finite oracle prefix `O 0, …, O (k - 1)`,
-  uniformly for every total oracle `O`.
+  computable function to `(n, k)` and the finite prefix `v 0, …, v (k - 1)`, uniformly for every
+  partial oracle `O` supplying `v j ∈ O j` for all `j < k`.
 * `TauCeti.Oracle.Single.Code.exists_code_rfindOpt_answers`: a single oracle program evaluates to
   the option-valued least search `Nat.rfindOpt` of a computable function on `(n, k)` and
   `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
@@ -186,54 +188,65 @@ theorem dom_eval_searchStagesIndex_bool_iff {c : Code} {a : ℕ} {b : ℕ → Bo
   rw [eval_searchStagesIndex_bool hc]
   exact (Nat.rfind_dom (p := fun y => (Part.some (b y) : Part Bool))).trans (by simp)
 
-/-- When a witness exists, `c.searchStagesIndex` halts with the least witness `Nat.find hex`. -/
+/-- When a witness exists and `c` computes `b` on all stages up to and including `Nat.find hex`,
+`c.searchStagesIndex` halts with the least witness `Nat.find hex`. -/
 theorem eval_searchStagesIndex_bool_eq_some {c : Code} {a : ℕ} {b : ℕ → Bool}
-    (hc : ∀ y, eval O c (Nat.pair a y) = Part.some (encode (b y)))
-    (hex : ∃ y, b y = true) :
+    (hex : ∃ y, b y = true)
+    (hc : ∀ y ≤ Nat.find hex, eval O c (Nat.pair a y) = Part.some (encode (b y))) :
     eval O c.searchStagesIndex a = Part.some (Nat.find hex) := by
-  classical
-  rw [eval_searchStagesIndex_bool hc, Part.eq_some_iff,
-    Nat.mem_rfind (p := fun y => (Part.some (b y) : Part Bool))]
-  refine ⟨by simp [Nat.find_spec hex], fun {m} hm => ?_⟩
-  have hmin : b m ≠ true := Nat.find_min hex hm
-  cases hb : b m <;> simp_all
+  rw [eval_searchStagesIndex, Part.eq_some_iff]
+  refine (Nat.mem_rfind
+    (p := fun s => (eval O c (Nat.pair a s)).map (fun n => decide (n ≠ 0)))).2
+    ⟨?_, fun {m} hm => ?_⟩
+  · rw [hc _ le_rfl, Nat.find_spec hex]
+    simp
+  · rw [hc m hm.le]
+    have hmin : b m ≠ true := Nat.find_min hex hm
+    cases hb : b m <;> simp_all
 
-/-! ### Uniform prefix search over total oracles -/
+/-! ### Uniform prefix search -/
 
-/-- A program sending `Nat.pair a k` to the code of the string `O 0, …, O (k - 1)`, relative to
-every total oracle `O`. -/
-theorem exists_code_answers : ∃ c : Code, ∀ (O : ℕ → ℕ) a k,
-    eval (O : ℕ →. ℕ) c (Nat.pair a k) =
-      Part.some (encode ((List.range k).map O)) := by
-  open Primrec in
-  obtain ⟨cs, hcs⟩ := exists_code_of_computable (g := fun m =>
-      encode (Denumerable.ofNat (List ℕ) m.unpair.1 ++ [m.unpair.2])) <| Primrec.to_comp <|
-    Primrec.encode.comp <| list_append.comp ((Primrec.ofNat _).comp (fst.comp Primrec.unpair))
-      (list_cons.comp (snd.comp Primrec.unpair) (const []))
-  refine ⟨prec zero (comp cs (pair (comp right right) (comp oracle (comp left right)))),
-    fun O a k => ?_⟩
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [eval_prec_succ, ih]
-    simp [hcs, Seq.seq, List.range_succ]
+/-- A program sending `Nat.pair a k` to the code of the string `v 0, …, v (k - 1)`, relative to
+every partial oracle `O` supplying `v j ∈ O j` for all `j < k`. -/
+theorem exists_code_answers : ∃ c : Code, ∀ (O : ℕ →. ℕ) (v : ℕ → ℕ) (a k : ℕ),
+    (∀ j < k, v j ∈ O j) →
+      eval O c (Nat.pair a k) = Part.some (encode ((List.range k).map v)) := by
+  obtain ⟨cs, hcs⟩ := exists_code_of_computable₂ (Computable.list_concat (α := ℕ))
+  refine ⟨boundedFold zero (fun c₁ c₂ => comp cs (pair c₁ c₂)) (comp oracle right),
+    fun O v a k hO => ?_⟩
+  have h := eval_boundedFold (O := O) (A := List ℕ) (B := ℕ)
+    (init := zero) (op := fun c₁ c₂ => comp cs (pair c₁ c₂)) (c := comp oracle right)
+    (b₀ := []) (f := fun l x => l ++ [x]) (a := a) (k := k) (v := v)
+    (by simp [encode_list_nil])
+    (fun {c₁ c₂ n x y} hx hy => by
+      rw [eval_comp_pair hx hy, hcs O x y])
+    (fun y hy => by
+      rw [eval_comp, eval_right, Nat.unpair_pair, PFun.some_bind, eval_oracle, encode_nat]
+      exact hO y hy)
+  have hfold : ∀ (l acc : List ℕ), l.foldl (fun s x => s ++ [x]) acc = acc ++ l := fun l => by
+    induction l with
+    | nil => simp
+    | cons x xs ih => intro acc; simp [ih]
+  rwa [hfold, List.nil_append] at h
 
-/-- A program applying a computable function `g` to `(n, k, [O 0, …, O (k - 1)])` on the
-input `Nat.pair n k`, relative to every total oracle `O`. -/
+/-- A program applying a computable function `g` to `(n, k, [v 0, …, v (k - 1)])` on the
+input `Nat.pair n k`, relative to every partial oracle `O` supplying `v j ∈ O j` for all `j < k`. -/
 theorem exists_code_answers_apply {g : ℕ × ℕ × List ℕ → ℕ} (hg : Computable g) :
-    ∃ c : Code, ∀ (O : ℕ → ℕ) n k, eval (O : ℕ →. ℕ) c (Nat.pair n k) =
-      Part.some (g (n, k, (List.range k).map O)) := by
-  open Primrec in
+    ∃ c : Code, ∀ (O : ℕ →. ℕ) (v : ℕ → ℕ) (n k : ℕ),
+      (∀ j < k, v j ∈ O j) →
+        eval O c (Nat.pair n k) = Part.some (g (n, k, (List.range k).map v)) := by
   obtain ⟨ca, hca⟩ := exists_code_answers
-  have hdec : Primrec fun m : ℕ =>
-      (m.unpair.1.unpair.1, m.unpair.1.unpair.2, Denumerable.ofNat (List ℕ) m.unpair.2) :=
-    (fst.comp (Primrec.unpair.comp (fst.comp Primrec.unpair))).pair <|
-      (snd.comp (Primrec.unpair.comp (fst.comp Primrec.unpair))).pair <|
-        (Primrec.ofNat _).comp (snd.comp Primrec.unpair)
-  obtain ⟨cg, hcg⟩ := exists_code_of_computable (hg.comp hdec.to_comp)
-  refine ⟨comp cg (pair (pair left right) ca), fun O n k => ?_⟩
-  rw [eval_comp, eval_pair, eval_pair_left_right, hca]
-  simp [hcg, Seq.seq]
+  obtain ⟨cg, hcg⟩ := exists_code_of_computable₂
+    (f := fun (n : ℕ) (q : ℕ × List ℕ) => g (n, q)) hg.to₂
+  refine ⟨comp cg (pair left (pair right ca)), fun O v n k hO => ?_⟩
+  have hleft : n ∈ eval O left (Nat.pair n k) := by simp
+  have hright : eval O right (Nat.pair n k) = Part.some k := by simp
+  have hq : Nat.pair k (encode ((List.range k).map v)) ∈
+      eval O (pair right ca) (Nat.pair n k) := by
+    rw [eval_pair_of_left_eq_some hright, hca O v n k hO, Part.map_some]
+    exact Part.mem_some _
+  rw [eval_comp_pair hleft hq]
+  simpa only [encode_prod_val, encode_nat] using hcg O n (k, (List.range k).map v)
 
 /-- A single program whose evaluation on `n`, relative to every total oracle `O`, is the
 option-valued least search `Nat.rfindOpt` of a computable function `g` on `(n, k)` and
@@ -244,7 +257,8 @@ theorem exists_code_rfindOpt_answers {g : ℕ × ℕ × List ℕ → Option ℕ}
         Nat.rfindOpt fun k => g (n, k, (List.range k).map O) := by
   obtain ⟨t, ht⟩ := exists_code_answers_apply (g := fun q => encode (g q))
     (Primrec.encode.to_comp.comp hg)
-  exact ⟨t.searchStages, fun O n => eval_searchStages (ht O n)⟩
+  exact ⟨t.searchStages, fun O n =>
+    eval_searchStages fun s => ht (O : ℕ →. ℕ) O n s fun _ _ => by simp⟩
 
 /-- A single program whose evaluation on `n`, relative to every total oracle `O`, is the least
 witness `k` at which a computable predicate holds of `(n, k)` and the finite oracle string
@@ -255,7 +269,8 @@ theorem exists_code_rfind_answers {p : ℕ × ℕ × List ℕ → Bool} (hp : Co
         Nat.rfind fun k => Part.some (p (n, k, (List.range k).map O)) := by
   obtain ⟨t, ht⟩ := exists_code_answers_apply (g := fun q => encode (p q))
     (Primrec.encode.to_comp.comp hp)
-  exact ⟨t.searchStagesIndex, fun O n => eval_searchStagesIndex_bool (ht O n)⟩
+  exact ⟨t.searchStagesIndex, fun O n =>
+    eval_searchStagesIndex_bool fun s => ht (O : ℕ →. ℕ) O n s fun _ _ => by simp⟩
 
 /-- A single program whose domain on `n`, relative to every total oracle `O`, is the set of inputs
 admitting a witness `k` at which a computable predicate holds of `(n, k)` and the finite

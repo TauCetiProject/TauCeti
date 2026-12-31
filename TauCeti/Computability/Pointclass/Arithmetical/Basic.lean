@@ -178,7 +178,8 @@ theorem IsSigma.preimage (h : IsSigma n P) {f : β × (ℕ → ℕ) → α} {F :
     (hf : TypeTwo.UniformComputable f)
     (hF : TypeTwo.UniformComputable (fun p : (β × ℕ) × (ℕ → ℕ) => F (p.1.1, p.2) p.1.2)) :
     IsSigma n (fun p => P (f p, F p)) :=
-  ArithmeticalHierarchy.Uniform.IsSigma.preimage h hf hF.exists_code_curry
+  let ⟨cF, hcF⟩ := hF.exists_code_curry
+  ArithmeticalHierarchy.Uniform.IsSigma.preimage h hf ⟨cF, fun b x _ _ hy => by rwa [hcF b x]⟩
 
 /-- `Π⁰ₙ` is closed under uniformly computable substitution in both coordinates. -/
 theorem IsPi.preimage (h : IsPi n P) {f : β × (ℕ → ℕ) → α} {F : β × (ℕ → ℕ) → ℕ → ℕ}
@@ -337,6 +338,7 @@ theorem IsDelta.section_indicator (h : IsDelta n P) (Z : Set ℕ) :
 
 /-- On predicates ignoring the real coordinate, `Σ⁰ₙ` agrees with
 `TauCeti.ArithmeticalHierarchy.IsSigma ∅ n`. -/
+@[simp]
 theorem isSigma_const_real_iff {p : α → Prop} :
     IsSigma n (fun q : α × (ℕ → ℕ) => p q.1) ↔
       TauCeti.ArithmeticalHierarchy.IsSigma ∅ n p :=
@@ -346,10 +348,11 @@ theorem isSigma_const_real_iff {p : α → Prop} :
       (ArithmeticalHierarchy.isSigma_iff_uniform.1 h)
       (f := Prod.fst) (F := fun _ => ())
       UniformComputable.fst
-      ⟨Code.zero, fun _ _ => funext fun _ => by simp [Code.eval_curry]⟩⟩
+      ⟨Code.zero, fun _ _ _ _ hy => by simpa [Code.eval_curry] using hy⟩⟩
 
 /-- On predicates ignoring the real coordinate, `Π⁰ₙ` agrees with
 `TauCeti.ArithmeticalHierarchy.IsPi ∅ n`. -/
+@[simp]
 theorem isPi_const_real_iff {p : α → Prop} :
     IsPi n (fun q : α × (ℕ → ℕ) => p q.1) ↔
       TauCeti.ArithmeticalHierarchy.IsPi ∅ n p :=
@@ -359,6 +362,7 @@ theorem isPi_const_real_iff {p : α → Prop} :
 
 /-- On predicates ignoring the real coordinate, `Δ⁰ₙ` agrees with
 `TauCeti.ArithmeticalHierarchy.IsDelta ∅ n`. -/
+@[simp]
 theorem isDelta_const_real_iff {p : α → Prop} :
     IsDelta n (fun q : α × (ℕ → ℕ) => p q.1) ↔
       TauCeti.ArithmeticalHierarchy.IsDelta ∅ n p :=

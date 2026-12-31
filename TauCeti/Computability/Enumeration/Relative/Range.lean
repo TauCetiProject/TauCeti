@@ -69,7 +69,7 @@ private theorem exists_eval_rangeCode :
     (Primrec₂.natPair.comp Primrec.id
       (snd.comp (Primrec.unpair.comp (snd.comp Primrec.unpair)))).to_comp
   refine ⟨comp g reindex, fun O c a n => ?_⟩
-  rw [eval_comp, hreindex, PFun.some_bind, hg]
+  rw [eval_comp, hreindex, PFun.some_bind, hg (O : ℕ →. ℕ) O _ _ (fun _ _ => by simp)]
   simp only [Nat.unpair_pair, decodeInput, ofNat_encode, Bool.cond_eq_ite, decide_eq_true_eq,
     domStage_range_map]
 

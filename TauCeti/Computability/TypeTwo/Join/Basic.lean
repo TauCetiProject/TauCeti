@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.TypeTwo.Computable
 import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.TypeTwo.Uniform
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -108,21 +109,23 @@ theorem type2Computable_join {F G : (ℕ → ℕ) → ℕ → ℕ}
 
 /-- Pairing the even and odd addresses coordinatewise via `Nat.pair` is Type-2 computable. -/
 theorem type2Computable_pair_even_odd :
-    Type2Computable (fun z i => Nat.pair (z (2 * i)) (z (2 * i + 1))) := by
-  obtain ⟨eE, hE⟩ := type2Computable_iff.1 type2Computable_even
-  obtain ⟨eO, hO⟩ := type2Computable_iff.1 type2Computable_odd
-  exact type2Computable_iff.2 ⟨Code.pair eE eO, fun z i => by
-    rw [Code.eval_pair_of_left_eq_some (hE z i), hO z i, Part.map_some]⟩
+    Type2Computable (fun z i => Nat.pair (z (2 * i)) (z (2 * i + 1))) :=
+  uniformComputable_iff_type2Computable.1 <|
+    ((uniformComputable_iff_type2Computable.2 type2Computable_even).pair
+      (uniformComputable_iff_type2Computable.2 type2Computable_odd)).comp_computable
+      Primrec₂.natPair.to_comp
 
 /-- Unpairing a stream coordinatewise via `Nat.unpair` and joining the two components is Type-2
 computable. -/
 theorem type2Computable_join_unpair :
-    Type2Computable (fun w => join (fun i => (w i).unpair.1) (fun i => (w i).unpair.2)) := by
-  refine type2Computable_join ?_ ?_
-  · exact type2Computable_iff.2 ⟨Code.comp Code.left Code.oracle, fun w i => by
-      rw [Code.eval_comp, Code.eval_oracle, PFun.coe_val, PFun.some_bind, Code.eval_left]⟩
-  · exact type2Computable_iff.2 ⟨Code.comp Code.right Code.oracle, fun w i => by
-      rw [Code.eval_comp, Code.eval_oracle, PFun.coe_val, PFun.some_bind, Code.eval_right]⟩
+    Type2Computable (fun w => join (fun i => (w i).unpair.1) (fun i => (w i).unpair.2)) :=
+  type2Computable_join
+    (uniformComputable_iff_type2Computable.1 <|
+      (uniformComputable_iff_type2Computable.2 type2Computable_id).comp_computable
+        (g := fun n : ℕ => n.unpair.1) (Computable.fst.comp Computable.unpair))
+    (uniformComputable_iff_type2Computable.1 <|
+      (uniformComputable_iff_type2Computable.2 type2Computable_id).comp_computable
+        (g := fun n : ℕ => n.unpair.2) (Computable.snd.comp Computable.unpair))
 
 end TauCeti.TypeTwo
 
