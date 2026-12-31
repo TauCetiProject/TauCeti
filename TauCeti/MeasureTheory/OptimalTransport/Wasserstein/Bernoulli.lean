@@ -81,7 +81,7 @@ theorem wassersteinEDist_one_bernoulliMeasure_le {X : Type*} [MeasurableSpace X]
   simp [movedMass, lintegral_smul_measure, lintegral_dirac' y hmeas, edist_comm y x]
 
 /-- The `1`-Wasserstein distance of the two-point law with mass `p` at `x` and `1 - p` at `y` from
-the point mass at `y` is `p * edist x y`. -/
+the point mass at `y` is `p * edist x y`, if the distance is measurable. -/
 theorem wassersteinEDist_one_bernoulliMeasure_dirac_right {X : Type*} [MeasurableSpace X]
     [TopologicalSpace X] [WeakPseudoEMetricSpace X]
     (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (x y : X) (p : I) :
