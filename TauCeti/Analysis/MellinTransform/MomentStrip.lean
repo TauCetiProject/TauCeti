@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Basic
+import Mathlib.Analysis.Convex.Basic
 public import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Prod
@@ -223,12 +223,6 @@ private theorem laplace_aestronglyMeasurable {k : ℝ → ℝ} (hk : Measurable 
   (by fun_prop : Continuous fun s : ℝ ↦ Real.exp (-r * s)).aestronglyMeasurable.mul
     ((mellinLogKernel_measurable hk p).aestronglyMeasurable)
 
-private theorem laplace_integrable {k : ℝ → ℝ} {p h r : ℝ}
-    (hmaj : Integrable (fun s : ℝ ↦ Real.exp (h * |s|) * |mellinLogKernel k p s|))
-    (hk : Measurable k) (hr : |r| ≤ h) :
-    Integrable (fun s : ℝ ↦ Real.exp (-r * s) * mellinLogKernel k p s) :=
-  hmaj.mono' (laplace_aestronglyMeasurable hk p r) (Eventually.of_forall (norm_laplace_le hr))
-
 /-- If the measurable real kernel `k` is in a Mellin strip about `p`, there is `h > 0` such
 that `e^{h |s|} |K(s)|` is integrable, where `K` is the logarithmic kernel of `k` at `p`.
 The moment is continuous on `[p - h, p + h]`, and for every displacement `r` with `|r| ≤ h`
@@ -259,7 +253,8 @@ theorem IsMellinStrip.exists_continuousOn_mellinMoment {k : ℝ → ℝ} {p : �
       fun_prop
   · rw [mellinConvergent_neg_iff_integrable_exp_mul]
     simpa only [← mellinLogKernel_apply, mellinLogKernel_add] using
-      laplace_integrable hmaj hk (abs_le.2 hr)
+      hmaj.mono' (laplace_aestronglyMeasurable hk p r)
+        (Eventually.of_forall (norm_laplace_le (abs_le.2 hr)))
 
 /-- If `k` is in a Mellin strip about `p`, then the Mellin moment of `k` is differentiable
 at `p`. This holds for kernels of either sign. -/
@@ -302,7 +297,9 @@ private theorem strictConvexOn_of_majorant {k : ℝ → ℝ} {p h : ℝ}
     simpa only [smul_eq_mul] using convex_Ioo (p-h) (p+h) hx hy ha.le hb.le hab
   have hint : ∀ z ∈ Ioo (p - h) (p + h),
       Integrable (fun s ↦ Real.exp (-(z - p) * s) * mellinLogKernel k p s) :=
-    fun z hz ↦ laplace_integrable hmaj hk (abs_le.2 ⟨by linarith [hz.1], by linarith [hz.2]⟩)
+    fun z hz ↦ hmaj.mono' (laplace_aestronglyMeasurable hk p (z - p))
+      (Eventually.of_forall (norm_laplace_le
+        (abs_le.2 ⟨by linarith [hz.1], by linarith [hz.2]⟩)))
   have hcomb := ((hint x hx).const_mul a).add ((hint y hy).const_mul b)
   set d : ℝ → ℝ := fun s ↦
     (a * (Real.exp (-(x - p) * s) * mellinLogKernel k p s) +
@@ -349,7 +346,8 @@ theorem IsMellinStrip.exists_strictConvexOn_mellinMoment {k : ℝ → ℝ} {p : 
     ∃ h > (0 : ℝ), StrictConvexOn ℝ (Ioo (p - h) (p + h)) (mellinMoment k) := by
   obtain ⟨h, hh, hmaj⟩ := hs.exists_majorant
   have hKint : Integrable (mellinLogKernel k p) := by
-    refine (laplace_integrable hmaj hs.measurable (r := 0) (by simpa using hh.le)).congr ?_
+    refine (hmaj.mono' (laplace_aestronglyMeasurable hs.measurable p 0)
+      (Eventually.of_forall (norm_laplace_le (r := 0) (by simpa using hh.le)))).congr ?_
     exact Eventually.of_forall fun s ↦ by simp [mellinLogKernel_apply]
   have hsupp : 0 < volume (Function.support (mellinLogKernel k p)) := by
     rw [← integral_pos_iff_support_of_nonneg (mellinLogKernel_nonneg hk) hKint,
