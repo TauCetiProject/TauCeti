@@ -104,6 +104,9 @@ instance instIsTopologicalAddGroup (y : N) : IsTopologicalAddGroup (ComplexDual 
 instance instContinuousSMulReal (y : N) : ContinuousSMul ℝ (ComplexDual J W y) :=
   inferInstanceAs (ContinuousSMul ℝ (HomB y))
 
+instance instContinuousSMulComplex (y : N) : ContinuousSMul ℂ (ComplexDual J W y) :=
+  inferInstanceAs (ContinuousSMul ℂ (HomB y))
+
 /-- A complex-linear dual density at `y` is a function from the fibre `W y` to the complex
 densities at `y`. -/
 instance instFunLike (y : N) :
@@ -113,6 +116,33 @@ instance instFunLike (y : N) :
 instance instContinuousLinearMapClass (y : N) :
     ContinuousLinearMapClass (ComplexDual J W y) ℂ (W y) (ℂ ⊗[ℝ] DensityBundle J N y) :=
   inferInstanceAs (ContinuousLinearMapClass (HomB y) ℂ (W y) (ℂ ⊗[ℝ] DensityBundle J N y))
+
+variable {J W} in
+/-- Two complex-linear dual densities at `y` with the same values are equal. -/
+@[ext]
+theorem ext {y : N} {ℓ ℓ' : ComplexDual J W y} (h : ∀ w, ℓ w = ℓ' w) : ℓ = ℓ' :=
+  DFunLike.ext ℓ ℓ' h
+
+/-! The operations on complex-linear dual densities are pointwise, so the generic simp lemmas
+`zero_apply`, `add_apply`, `neg_apply`, `sub_apply` and `smul_apply` evaluate them. -/
+
+instance instIsZeroApply (y : N) : IsZeroApply (ComplexDual J W y) :=
+  inferInstanceAs (IsZeroApply (HomB y))
+
+instance instIsAddApply (y : N) : IsAddApply (ComplexDual J W y) :=
+  inferInstanceAs (IsAddApply (HomB y))
+
+instance instIsNegApply (y : N) : IsNegApply (ComplexDual J W y) :=
+  inferInstanceAs (IsNegApply (HomB y))
+
+instance instIsSubApply (y : N) : IsSubApply (ComplexDual J W y) :=
+  inferInstanceAs (IsSubApply (HomB y))
+
+instance instIsSMulApplyComplex (y : N) : IsSMulApply ℂ (ComplexDual J W y) :=
+  inferInstanceAs (IsSMulApply ℂ (HomB y))
+
+instance instIsSMulApplyReal (y : N) : IsSMulApply ℝ (ComplexDual J W y) :=
+  inferInstanceAs (IsSMulApply ℝ (HomB y))
 
 section Bundle
 
@@ -158,6 +188,19 @@ theorem realPartEquiv_apply_apply {y : N} (ℓ : ComplexDual J W y) (w : W y) :
 theorem realPartEquiv_symm_apply_apply {y : N} (r : W y →L[ℝ] DensityBundle J N y) (w : W y) :
     (realPartEquiv J W y).symm r w = 1 ⊗ₜ[ℝ] r w - Complex.I ⊗ₜ[ℝ] r (Complex.I • w) :=
   homRealPartEquiv_symm_apply_apply (W := W y) (D := DensityBundle J N y) r w
+
+/-- The complex-linear dual density with real part `r` has real part `r`. -/
+@[simp]
+theorem realPart_realPartEquiv_symm_apply {y : N} (r : W y →L[ℝ] DensityBundle J N y) (w : W y) :
+    realPart (DensityBundle J N y) ((realPartEquiv J W y).symm r w) = r w :=
+  realPart_homRealPartEquiv_symm_apply (W := W y) (D := DensityBundle J N y) r w
+
+/-- The complex-linear dual density with real part `r` has imaginary part `w ↦ -r (i w)`. -/
+@[simp]
+theorem imaginaryPart_realPartEquiv_symm_apply {y : N} (r : W y →L[ℝ] DensityBundle J N y)
+    (w : W y) :
+    imaginaryPart (DensityBundle J N y) ((realPartEquiv J W y).symm r w) = -r (Complex.I • w) :=
+  imaginaryPart_homRealPartEquiv_symm_apply (W := W y) (D := DensityBundle J N y) r w
 
 /-- Multiplying a complex-linear dual density by a complex number `c` precomposes its real part with
 multiplication by `c`. -/

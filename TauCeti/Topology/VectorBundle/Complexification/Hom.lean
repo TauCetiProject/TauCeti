@@ -20,6 +20,9 @@ commuting square. Both coefficient models may be infinite-dimensional or incompl
 The intrinsic algebraic map `homComplexificationLinearEquiv` has no model or frame parameters.
 The fibre topological-group and scalar-continuity instances form the native Hom carrier;
 they follow from `VectorBundle.isTopologicalAddGroup` and `VectorBundle.continuousSMul`.
+
+For a complex vector bundle `V`, not necessarily a complexification, the bundle `Hom_ℂ(V, ℂ ⊗ L)` is
+also a real vector bundle (`instVectorBundleRealHomComplexification`).
 -/
 
 public section
@@ -240,4 +243,24 @@ theorem coordChangeL_complexificationHom (e e' : Trivialization F (π F V))
   rfl
 
 end Topological
+
+section ComplexSource
+variable {B F G : Type*} [TopologicalSpace B]
+  [NormedAddCommGroup F] [NormedSpace ℂ F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {V L : B → Type*}
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℂ F V]
+  [∀ x, AddCommGroup (L x)] [∀ x, Module ℝ (L x)] [∀ x, TopologicalSpace (L x)]
+  [TopologicalSpace (TotalSpace G L)] [FiberBundle G L] [VectorBundle ℝ G L]
+  [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] L x)] [∀ x, IsComplexificationTopology (L x)]
+
+/-- For a complex vector bundle `V` and a real vector bundle `L`, the bundle `Hom_ℂ(V, ℂ ⊗ L)` is a
+real vector bundle, by restriction of scalars. -/
+instance instVectorBundleRealHomComplexification :
+    VectorBundle ℝ (F →L[ℂ] Complexification G) (fun x ↦ V x →L[ℂ] ℂ ⊗[ℝ] L x) :=
+  VectorBundle.restrictScalars ℝ ℂ _ _
+
+end ComplexSource
 end TauCeti

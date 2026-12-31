@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Density.DualExternalTensor.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ComplexLinear
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Products of tests of complex bundles as tests of the kernel coefficient bundle
@@ -44,7 +43,9 @@ determined by their values on the products `φ ⊗ t`
 * `TauCeti.BundleTest.toKernelCoeffComplexCLM` and `TauCeti.BundleTest.ofKernelCoeffComplexCLM`: the
   comparison maps between tests over the real and over the complex coefficient bundle.
 * `TauCeti.BundleTest.dualDensityProdComplex`: the product `φ ⊗ t`, with the bilinear form
-  `TauCeti.BundleTest.dualDensityProdComplexₗ`.
+  `TauCeti.BundleTest.dualDensityProdComplexₗ`; it is continuous in each factor
+  (`TauCeti.BundleTest.dualDensityProdComplexRightCLM`,
+  `TauCeti.BundleTest.dualDensityProdComplexLeftCLM`).
 * `TauCeti.BundleTest.dualDensityProdComplex_smul_eq_precompCLM_fiberSMulCLM` and
   `TauCeti.BundleTest.precompCLM_fiberSMulCLM_dualDensityProdComplex`: complex bilinearity.
 * `TauCeti.BundleTest.ext_dualDensityProdComplex`: continuous linear maps on tests are determined by
@@ -239,6 +240,63 @@ def dualDensityProdComplexₗ :
 theorem dualDensityProdComplexₗ_apply (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
     dualDensityProdComplexₗ I J F V G W φ t = φ.dualDensityProdComplex t := by
   simp [dualDensityProdComplexₗ, dualDensityProdComplex]
+
+/-- The product with the zero dual-density test on the left vanishes. -/
+@[simp]
+theorem zero_dualDensityProdComplex (t : BundleTest J G W) :
+    (0 : DualDensityTest I M F V).dualDensityProdComplex t = 0 := by
+  rw [← dualDensityProdComplexₗ_apply, LinearMap.map_zero₂]
+
+/-- The product with the zero test on the right vanishes. -/
+@[simp]
+theorem dualDensityProdComplex_zero (φ : DualDensityTest I M F V) :
+    φ.dualDensityProdComplex (0 : BundleTest J G W) = 0 := by
+  rw [← dualDensityProdComplexₗ_apply, map_zero]
+
+/-- The product `φ ⊗ t` is additive in `φ`. -/
+theorem add_dualDensityProdComplex (φ φ' : DualDensityTest I M F V) (t : BundleTest J G W) :
+    (φ + φ').dualDensityProdComplex t =
+      φ.dualDensityProdComplex t + φ'.dualDensityProdComplex t := by
+  simp only [← dualDensityProdComplexₗ_apply, LinearMap.map_add₂]
+
+/-- The product `φ ⊗ t` is additive in `t`. -/
+theorem dualDensityProdComplex_add (φ : DualDensityTest I M F V) (t t' : BundleTest J G W) :
+    φ.dualDensityProdComplex (t + t') =
+      φ.dualDensityProdComplex t + φ.dualDensityProdComplex t' := by
+  simp only [← dualDensityProdComplexₗ_apply, map_add]
+
+/-- The product `φ ⊗ t` is real-homogeneous in `φ`. -/
+theorem smul_dualDensityProdComplex (a : ℝ) (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
+    (a • φ).dualDensityProdComplex t = a • φ.dualDensityProdComplex t := by
+  simp only [← dualDensityProdComplexₗ_apply, LinearMap.map_smul₂]
+
+/-- The product `φ ⊗ t` is real-homogeneous in `t`. For complex scalars see
+`TauCeti.BundleTest.dualDensityProdComplex_smul_eq_precompCLM_fiberSMulCLM`. -/
+theorem dualDensityProdComplex_smul (a : ℝ) (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
+    φ.dualDensityProdComplex (a • t) = a • φ.dualDensityProdComplex t := by
+  simp only [← dualDensityProdComplexₗ_apply, map_smul]
+
+/-- The product `φ ⊗ t` of a dual-density test `φ` of `V` and a fixed test `t` of `W`
+(`TauCeti.BundleTest.dualDensityProdComplex`), as a continuous linear map in `φ`. -/
+def dualDensityProdComplexRightCLM (t : BundleTest J G W) :
+    DualDensityTest I M F V →L[ℝ] DualDensityTest (I.prod J) (M × N) PKC KerC :=
+  (2 : ℝ) • toKernelCoeffComplexCLM I J F V G W ∘L dualDensityProdRightCLM t
+
+@[simp]
+theorem dualDensityProdComplexRightCLM_apply (t : BundleTest J G W) (φ : DualDensityTest I M F V) :
+    dualDensityProdComplexRightCLM t φ = φ.dualDensityProdComplex t := by
+  simp [dualDensityProdComplexRightCLM, dualDensityProdComplex_eq_smul]
+
+/-- The product `φ ⊗ t` of a fixed dual-density test `φ` of `V` and a test `t` of `W`
+(`TauCeti.BundleTest.dualDensityProdComplex`), as a continuous linear map in `t`. -/
+def dualDensityProdComplexLeftCLM (φ : DualDensityTest I M F V) :
+    BundleTest J G W →L[ℝ] DualDensityTest (I.prod J) (M × N) PKC KerC :=
+  (2 : ℝ) • toKernelCoeffComplexCLM I J F V G W ∘L dualDensityProdLeftCLM φ
+
+@[simp]
+theorem dualDensityProdComplexLeftCLM_apply (φ : DualDensityTest I M F V) (t : BundleTest J G W) :
+    dualDensityProdComplexLeftCLM φ t = φ.dualDensityProdComplex t := by
+  simp [dualDensityProdComplexLeftCLM, dualDensityProdComplex_eq_smul]
 
 /-- The product `φ ⊗ t` is supported in the product of the supports of `φ` and `t`. -/
 theorem tsupport_dualDensityProdComplex_subset (φ : DualDensityTest I M F V)

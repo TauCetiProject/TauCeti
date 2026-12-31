@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 public import TauCeti.Topology.Algebra.Module.Complexification.RealPart
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+public import TauCeti.Topology.VectorBundle.Complexification.Hom
 
 /-!
 # The bundle of complex-linear maps into a complexified real bundle
@@ -53,11 +53,6 @@ variable {B F G : Type*} [TopologicalSpace B]
   [TopologicalSpace (TotalSpace G L)] [FiberBundle G L] [VectorBundle ℝ G L]
   [∀ x, IsTopologicalAddGroup (L x)] [∀ x, ContinuousSMul ℝ (L x)]
   [∀ x, TopologicalSpace (ℂ ⊗[ℝ] L x)] [∀ x, IsComplexificationTopology (L x)]
-
-/-- The bundle `Hom_ℂ(V, ℂ ⊗ L)` is a real vector bundle, by restriction of scalars. -/
-instance instVectorBundleRealHomComplexification :
-    VectorBundle ℝ (F →L[ℂ] Complexification G) (fun x ↦ V x →L[ℂ] ℂ ⊗[ℝ] L x) :=
-  VectorBundle.restrictScalars ℝ ℂ _ _
 
 variable {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
   {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB B] {n : ℕ∞ω}

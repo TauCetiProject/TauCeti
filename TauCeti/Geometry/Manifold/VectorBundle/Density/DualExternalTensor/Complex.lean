@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Density.ComplexDual
 public import TauCeti.Geometry.Manifold.VectorBundle.Density.DualExternalTensor
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.RealToComplex
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # The coefficient bundle of kernels between complex vector bundles

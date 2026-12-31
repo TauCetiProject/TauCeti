@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution.Complex.DualDensityProd
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.KernelOperator
-import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
 
 /-!
 # The Schwartz kernel theorem for distributional sections of complex bundles
@@ -51,7 +50,9 @@ the same value when `A` is complex-linear.
   theorem**, with its operator form
   `ContinuousLinearMap.existsUnique_sectionKernelOperatorComplex_eq`.
 * `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex`: the kernel of a continuous
-  complex-linear map between bundle tests.
+  complex-linear map between bundle tests. It depends complex-linearly on the map
+  (`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_add`,
+  `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_smul`).
 
 ## References
 
@@ -271,6 +272,13 @@ def sectionSchwartzKernelDistributionComplex (B : BundleTest J G W →L[ℂ] Bun
   (2⁻¹ : ℝ) • (ofKernelCoeffComplexCLM I J F V G W).precompCompactConvergenceCLM ℝ
     (B.restrictScalars ℝ).sectionSchwartzKernelDistribution
 
+/-- The distributional section of the multiple `c s` of a test `s` is the multiple by `c` of the
+distributional section of `s`. -/
+private theorem ofSection_smul_test (c : ℂ) (s : BundleTest I F V) :
+    ofSection I F (⇑(c • s)) = constSMulCLM c (ofSection I F (⇑s)) := by
+  rw [constSMulCLM_ofSection _ (s.contMDiff.continuous.locallyIntegrableSection I)]
+  exact congrArg (ofSection I F) (funext (BundleTest.smul_apply_of_normedAlgebra c s))
+
 /-- The defining property of the kernel of `B`: on the product `φ ⊗ t` it is the distributional
 section `B t` evaluated on `φ`. -/
 @[simp]
@@ -281,10 +289,7 @@ theorem sectionSchwartzKernelDistributionComplex_dualDensityProdComplex
       ofSection I F (⇑(B t)) φ :=
   two_inv_smul_apply_dualDensityProdComplex (A := fun t ↦ ofSection I F (⇑(B t)))
     (sectionSchwartzKernelDistribution_dualDensityProd (B.restrictScalars ℝ))
-    (fun t ↦ by
-      rw [constSMulCLM_ofSection _ ((B t).contMDiff.continuous.locallyIntegrableSection I),
-        map_smul]
-      exact congrArg (ofSection I F) (funext (BundleTest.smul_apply_of_normedAlgebra _ (B t))))
+    (fun t ↦ by rw [map_smul, ofSection_smul_test])
     φ t
 
 /-- A distributional section of `V ⊠ Hom_ℂ(W, ℂ ⊗ |Λ|_N)` is the kernel of `B` exactly when it takes
@@ -298,7 +303,33 @@ theorem eq_sectionSchwartzKernelDistributionComplex_iff
     fun h ↦ BundleDistribution.ext_dualDensityProdComplex fun φ t ↦ by
       rw [h, sectionSchwartzKernelDistributionComplex_dualDensityProdComplex]⟩
 
+/-- The kernel of a sum of operators is the sum of their kernels. -/
+theorem sectionSchwartzKernelDistributionComplex_add
+    (B B' : BundleTest J G W →L[ℂ] BundleTest I F V) :
+    (B + B').sectionSchwartzKernelDistributionComplex =
+      B.sectionSchwartzKernelDistributionComplex + B'.sectionSchwartzKernelDistributionComplex :=
+  (eq_sectionSchwartzKernelDistributionComplex_iff.2 fun _ _ ↦ by simp).symm
+
+/-- The kernel of the multiple `c B` of an operator by a complex number `c` is the multiple of the
+kernel of `B` by `c` (`TauCeti.BundleDistribution.constSMulCLM`). -/
+theorem sectionSchwartzKernelDistributionComplex_smul (c : ℂ)
+    (B : BundleTest J G W →L[ℂ] BundleTest I F V) :
+    (c • B).sectionSchwartzKernelDistributionComplex =
+      constSMulCLM c B.sectionSchwartzKernelDistributionComplex :=
+  (eq_sectionSchwartzKernelDistributionComplex_iff.2 fun φ t ↦ by
+    rw [constSMulCLM_apply, precompCLM_fiberSMulCLM_dualDensityProdComplex,
+      sectionSchwartzKernelDistributionComplex_dualDensityProdComplex, _root_.smul_apply,
+      ofSection_smul_test, constSMulCLM_apply]).symm
+
+/-- The kernel of the zero operator is zero. -/
+@[simp]
+theorem sectionSchwartzKernelDistributionComplex_zero :
+    (0 : BundleTest J G W →L[ℂ] BundleTest I F V).sectionSchwartzKernelDistributionComplex = 0 := by
+  simpa using sectionSchwartzKernelDistributionComplex_smul 0
+    (0 : BundleTest J G W →L[ℂ] BundleTest I F V)
+
 /-- The operator with the Schwartz kernel of `B` sends `t` to the distributional section `B t`. -/
+@[simp]
 theorem sectionKernelOperatorComplex_sectionSchwartzKernelDistributionComplex_apply
     (B : BundleTest J G W →L[ℂ] BundleTest I F V) (t : BundleTest J G W) :
     sectionKernelOperatorComplex I J F V G W B.sectionSchwartzKernelDistributionComplex t =
