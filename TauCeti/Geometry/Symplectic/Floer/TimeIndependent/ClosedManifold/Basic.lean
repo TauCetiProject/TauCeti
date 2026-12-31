@@ -105,7 +105,7 @@ private theorem one_sub_mul_integral_le (hε : 0 ≤ ε) (hu : ContMDiff 𝓘(�
     simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
     exact add_sub_cancel_left _ _
   have hint := intervalIntegral.integral_sub (harea.intervalIntegrable (μ := volume) 0 1)
-    ((continuous_eval₂_curveVelocity_apply (ω := ω) (J₀ := J₀) hloop).intervalIntegrable 0 1)
+    ((ω.continuous_eval₂_curveVelocity_apply J₀ hloop).intervalIntegrable 0 1)
   rw [intervalIntegral.integral_congr fun t _ ↦ hpt t, intervalIntegral.integral_const_mul] at hint
   have h := mul_le_mul_of_nonneg_left ((neg_le_neg hC).trans (neg_abs_le _)) hε
   linarith
@@ -133,9 +133,8 @@ private theorem apply_eq_of_tendsto_rectangleIntegral (hJ : ω.Tames J₀)
   have hE (s t : ℝ) := hJ.eval₂_nonneg (u (s, t)) (Manifold.curveVelocity I (fun t ↦ u (s, t)) t)
   -- The area of every loop is nonnegative and the total area vanishes, so the area of every loop
   -- does, and with it its energy.
-  have ha := intervalIntegral.eq_zero_of_nonneg_of_tendsto_integral_zero
-    (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (continuous_eval₂_mfderiv ω hu) 0 1)
+  have ha := (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+      (continuous_eval₂_mfderiv ω hu) 0 1).eq_zero_of_nonneg_of_tendsto_integral_zero
     (fun s ↦ (mul_nonneg (sub_nonneg.2 hεC.le)
       (intervalIntegral.integral_nonneg zero_le_one fun t _ ↦ hE s t)).trans (hle s))
     (harea.congr fun R ↦ by
@@ -145,8 +144,8 @@ private theorem apply_eq_of_tendsto_rectangleIntegral (hJ : ω.Tames J₀)
     one_pos ((hloop s).mdifferentiable one_ne_zero) (fun t ht ↦ ?_) t 0
   by_contra h
   have hpos := intervalIntegral.integral_pos zero_lt_one
-    (continuous_eval₂_curveVelocity_apply (ω := ω) (J₀ := J₀) (hloop s)).continuousOn
-    (fun x _ ↦ hE s x) ⟨t, ht, SmoothTwoForm.tames_iff.1 hJ _ _ h⟩
+    (ω.continuous_eval₂_curveVelocity_apply J₀ (hloop s)).continuousOn
+    (fun x _ ↦ hE s x) ⟨t, Ico_subset_Icc_self ht, SmoothTwoForm.tames_iff.1 hJ _ _ h⟩
   exact ((mul_pos (sub_pos.2 hεC) hpos).trans_le (hle s)).ne' ha
 
 /-! ### Floer trajectories of small autonomous Hamiltonians -/
@@ -190,7 +189,7 @@ theorem Tames.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul [I.Boundaryle
   have h₀ := hends (hu.left_mem_periodicSolutions hω hK (fun _ ↦ rfl) hJs (fun _ ↦ rfl) hJt)
   have h₁ := hends (hu.right_mem_periodicSolutions hω hK (fun _ ↦ rfl) hJs (fun _ ↦ rfl) hJt)
   refine ⟨h₀, h₁, apply_eq_of_tendsto_rectangleIntegral hJ hε.le hεC
-    (fun hγ h ↦ by simpa using hC hγ zero_le_one h) hu.contMDiff_one hu.apply_add_one
+    (fun hγ h ↦ by simpa using hC hγ.contMDiffOn zero_le_one h) hu.contMDiff_one hu.apply_add_one
     hu.isComplexLinearMap ?_⟩
   have h := hu.tendsto_rectangleIntegral hω hωe hK (fun _ ↦ rfl) hJs (fun _ ↦ rfl) hJt
   obtain ⟨⟨p, -, rfl⟩, q, -, rfl⟩ := And.intro h₀ h₁

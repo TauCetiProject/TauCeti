@@ -28,8 +28,9 @@ trajectories from `p` to `q` to `Wᵘ(p) ∩ Wˢ(q)`, and it descends to a homeo
 space of Floer trajectories to the space of unparametrized orbits of `φ` from `p` to `q`
 (`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_exists_homeomorph_floerTrajectorySpace`).
 
-For `H = -f` the field `J₀ X_H` is the negative gradient of `f`. When it is an adapted
-pseudo-gradient of a Morse function `f`, the theorem applies to its flow
+For `H = -f` the function `f` is nonincreasing along `J₀ X_H`, and `J₀ X_H` is the negative gradient
+of `f` when `ω(·, J₀ ·)` is a Riemannian metric. When `J₀ X_H` is an adapted pseudo-gradient of a
+Morse function `f`, the theorem applies to its flow
 `TauCeti.IsAdaptedPseudoGradient.flow`, and the spaces on the right are the Morse trajectory spaces
 of `f` from `p` to `q`.
 

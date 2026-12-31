@@ -28,13 +28,13 @@ gradient of `f` for `g` are related by
 `g(J X_f, v) = g(v, J X_f) = σ(v, J J X_f) = σ(X_f, v) = df(v)`. Only the relation at the single
 point `x` is used, and neither closedness of `σ` nor smoothness of `J` is needed.
 
-For a smooth almost complex structure `J` on `M`, with no compatibility assumed, the field `J X_f`
-of a `C^(n+1)` function `f` is `C^n`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_apply_hamiltonianVectorField`).
-
 This is the identity behind the comparison of Floer theory for a small autonomous Hamiltonian with
 Morse theory: the Floer equation `∂_s u + J (∂_t u - X_H(u)) = 0` for maps independent of `t`
 becomes the gradient equation `∂_s u = ∇H(u)` for the metric `g_J`.
+
+For a smooth almost complex structure `J` on `M`, with no compatibility assumed, the field `J X_f`
+of a `C^(n+1)` function `f` is `C^n`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_apply_hamiltonianVectorField`).
 
 ## References
 

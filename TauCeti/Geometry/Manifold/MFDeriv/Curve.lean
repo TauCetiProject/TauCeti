@@ -1318,16 +1318,16 @@ theorem _root_.MDifferentiable.apply_eq_of_curveVelocity_eq_zero {γ : ℝ → M
   ext
   exact (curveVelocity_apply ..).symm.trans (h t)
 
-/-- A differentiable `c`-periodic real curve, `c > 0`, whose velocity vanishes on `[0, c]` is
+/-- A differentiable `c`-periodic real curve, `c > 0`, whose velocity vanishes on `[0, c)` is
 constant. -/
 theorem _root_.Function.Periodic.apply_eq_of_curveVelocity_eq_zero {γ : ℝ → M} {c : ℝ}
     (hper : Function.Periodic γ c) (hc : 0 < c) (hγ : MDifferentiable 𝓘(ℝ) I γ)
-    (h : ∀ t ∈ Icc 0 c, curveVelocity I γ t = 0) (t t' : ℝ) : γ t = γ t' := by
+    (h : ∀ t ∈ Ico 0 c, curveVelocity I γ t = 0) (t t' : ℝ) : γ t = γ t' := by
   refine hγ.apply_eq_of_curveVelocity_eq_zero (fun t ↦ ?_) t t'
   have hp := (hper.zsmul (toIcoDiv hc 0 t)).curveVelocity_add (I := I) (t := toIcoMod hc 0 t)
   rw [toIcoMod_add_toIcoDiv_zsmul] at hp
   have hm := toIcoMod_mem_Ico hc 0 t
   rw [zero_add] at hm
-  exact hp.trans (h _ (Ico_subset_Icc_self hm))
+  exact hp.trans (h _ hm)
 
 end TauCeti.Manifold

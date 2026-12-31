@@ -12,12 +12,13 @@ import TauCeti.MeasureTheory.Integral.DominatedConvergence
 /-!
 # The symplectic area of a Floer trajectory
 
-Let `(M, ω)` be a closed weakly exact manifold and `u : ℝ × ℝ → M` a Floer trajectory from the
-one-periodic orbit `x₀` to the one-periodic orbit `x₁` of a time-dependent Hamiltonian `H`. The
-energy of `u` is the drop `A_H(x₀) - A_H(x₁)` of the action. This file computes its symplectic area:
-`∫ u^* ω = 𝒜(x₀) - 𝒜(x₁)`, where the cap area `𝒜(x)` is the integral of `ω` over any disc bounded by
-the loop `x`. The Hamiltonian no longer enters, so the area vanishes for a trajectory between two
-constant loops.
+Let `(M, ω)` be a closed weakly exact symplectic manifold, `H` a smooth time-dependent Hamiltonian
+and `J_t` a smooth family of almost complex structures tamed by `ω`, both of period one in `t`. Let
+`u : ℝ × ℝ → M` be a Floer trajectory of `H` and `J` from the one-periodic orbit `x₀` to the
+one-periodic orbit `x₁`. The energy of `u` is the drop `A_H(x₀) - A_H(x₁)` of the action. This file
+computes its symplectic area: `∫ u^* ω = 𝒜(x₀) - 𝒜(x₁)`, where the cap area `𝒜(x)` is the integral
+of `ω` over any disc bounded by the loop `x`. The Hamiltonian no longer enters, so the area vanishes
+for a trajectory between two constant loops.
 
 The area density `ω(∂ₛu, ∂ₜu)` has no sign, and the area over the cylinder is taken as the limit of
 the areas over `[-R, R] × [0, 1]`.
@@ -46,9 +47,10 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {x₀ x₁ : ℝ → M} {u : ℝ × ℝ → M}
 
-/-- **The area of a Floer trajectory.** On a closed weakly exact manifold the area `∫ u^* ω` of a
-Floer trajectory `u` from `x₀` to `x₁` over `[-R, R] × [0, 1]` converges, as `R → ∞`, to the
-difference of the cap areas of `x₀` and `x₁`. -/
+/-- **The area of a Floer trajectory.** Let `ω` be a nondegenerate weakly exact two-form on a closed
+manifold, `H` a smooth Hamiltonian and `J_t` a smooth family of almost complex structures tamed by
+`ω`, both of period one in `t`. The area `∫ u^* ω` of a Floer trajectory `u` from `x₀` to `x₁` over
+`[-R, R] × [0, 1]` converges, as `R → ∞`, to the difference of the cap areas of `x₀` and `x₁`. -/
 theorem tendsto_rectangleIntegral (hu : IsFloerTrajectory ω H J x₀ x₁ u) (hω : ω.IsNondegenerate)
     (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
