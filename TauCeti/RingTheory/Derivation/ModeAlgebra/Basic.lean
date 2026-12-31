@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Derivation.ModeAlgebra.Family
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
 import TauCeti.Algebra.Lie.Derivation.Completion
+import TauCeti.RingTheory.Derivation.Topology
 import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.Ring.Basic
 import TauCeti.Topology.Algebra.UniformRing
@@ -46,6 +47,7 @@ linearly topologized commutative algebra `S` are the mode families of `(V, D)` w
 
 * `Derivation.ModeAlgebra.algHom_ext`: continuous homomorphisms to a Hausdorff algebra are
   determined by their values at the modes.
+* `Derivation.ModeAlgebra.derivation_ext_of_continuous`: the same for continuous derivations.
 * `Derivation.ModeAlgebra.dense_adjoin_range_mode_of_adjoin_eq_top`: the polynomials in the modes of
   generators of the differential algebra `V` are dense.
 
@@ -149,12 +151,6 @@ private theorem tendsto_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → �
   rw [nhds_induced, tendsto_comap_iff, map_zero, nhds_discrete, tendsto_pure]
   simp [Ideal.Quotient.eq_zero_iff_mem]
 
-/-- The structure homomorphism of the completion, as a `𝒫`-algebra, is the coercion. -/
-private theorem toAlgHom_completion_apply (x : 𝒫) :
-    IsScalarTower.toAlgHom k 𝒫 (Completion 𝒫) x = x := by
-  rw [IsScalarTower.toAlgHom_apply, Completion.algebraMap_def, Algebra.algebraMap_self,
-    RingHom.id_apply]
-
 /-- Polynomials which are congruent modulo all ideals of `IsModeIdeal` have the same image in the
 completion. -/
 private theorem coe_eq_coe {x y : 𝒫} (h : ∀ I : Ideal 𝒫, IsModeIdeal I → x - y ∈ I) :
@@ -208,8 +204,9 @@ private theorem range_toAlgHom_completion :
   -- `PreModeAlgebra D` is by definition a polynomial algebra, and `v[m]` the image of `X (v, m)`.
   refine (congrArg AlgHom.range (MvPolynomial.aeval_unique (σ := V × ℤ)
     (IsScalarTower.toAlgHom k 𝒫 (Completion 𝒫)))).trans ?_
-  exact congrArg (fun f ↦ (MvPolynomial.aeval f).range) <| funext fun p ↦
-    (toAlgHom_completion_apply (gen p.2 p.1)).trans (modes_mode p.2 p.1).symm
+  refine congrArg (fun f ↦ (MvPolynomial.aeval f).range) <| funext fun p ↦ ?_
+  rw [modes_mode, ← Algebra.algebraMap_self_apply (gen p.2 p.1), ← Completion.algebraMap_def]
+  rfl
 
 /-- The derivation `v[m] ↦ (F v)[m]` of the polynomials in the symbols. -/
 private def preDerivation (F : Derivation k V V) : Derivation k 𝒫 𝒫 :=
@@ -266,19 +263,21 @@ private theorem uniformContinuous_preDerivation {F : Derivation k V V}
 commutes with `D`. -/
 private def extendDerivation (F : Derivation k V V) (hF : ∀ v, F (D v) = D (F v)) :
     Derivation k (Completion 𝒫) (Completion 𝒫) :=
+  have h : ⇑(algebraMap 𝒫 (Completion 𝒫)) = (↑) := by ext; simp [Completion.algebraMap_def]
   derivationEquivDerivationLieAlgebra.symm <|
     derivationLieAlgebra.extend (derivationEquivDerivationLieAlgebra (preDerivation F))
       (IsScalarTower.toAlgHom k 𝒫 (Completion 𝒫)).toNonUnitalAlgHom
-      (by simpa [funext toAlgHom_completion_apply] using Completion.isUniformInducing_coe 𝒫)
-      (by simpa [funext toAlgHom_completion_apply] using Completion.denseRange_coe)
-      (by simpa [toAlgHom_completion_apply, Function.comp_def] using
+      (by simpa [h] using Completion.isUniformInducing_coe 𝒫)
+      (by simpa [h] using Completion.denseRange_coe)
+      (by simpa [h, Function.comp_def] using
         (Completion.uniformContinuous_coe 𝒫).comp (uniformContinuous_preDerivation hF))
 
 private theorem extendDerivation_coe (F : Derivation k V V) (hF : ∀ v, F (D v) = D (F v)) (x : 𝒫) :
     extendDerivation F hF x = (preDerivation F x : 𝒫) := by
+  have h (y : 𝒫) : (y : Completion 𝒫) = IsScalarTower.toAlgHom k 𝒫 (Completion 𝒫) y := by
+    simp [Completion.algebraMap_def]
   rw [extendDerivation, derivationEquivDerivationLieAlgebra_symm_apply,
-    ← derivationEquivDerivationLieAlgebra_apply (preDerivation F),
-    ← toAlgHom_completion_apply, ← toAlgHom_completion_apply]
+    ← derivationEquivDerivationLieAlgebra_apply (preDerivation F), h, h]
   exact derivationLieAlgebra.extend_apply ..
 
 private theorem extendDerivation_mode (F : Derivation k V V) (hF : ∀ v, F (D v) = D (F v))
@@ -529,6 +528,15 @@ theorem mapEquiv_symm_mode (e : V ≃ₐ[k] W) (he : ∀ v, e (D v) = E (e v)) (
 
 /-! ### Derivations -/
 
+/-- Two continuous derivations of the completed mode algebra with values in a Hausdorff module are
+equal if they agree on the modes. -/
+theorem derivation_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module k M]
+    [Module D.ModeAlgebra M] [TopologicalSpace M] [T2Space M] {D₁ D₂ : Derivation k D.ModeAlgebra M}
+    (h₁ : Continuous D₁) (h₂ : Continuous D₂)
+    (h : ∀ m v, D₁ ((modes D).mode m v) = D₂ ((modes D).mode m v)) : D₁ = D₂ :=
+  Derivation.ext_of_dense_adjoin dense_adjoin_range_mode h₁ h₂ <|
+    Set.forall_mem_range.2 fun p ↦ h p.2 p.1
+
 /-- **The action of a derivation on the modes.** A derivation `F` of `V` which commutes with `D`
 induces a derivation of the completed mode algebra, with `v[m] ↦ (F v)[m]`. For `F = D` this is the
 translation operator of the completed mode algebra. -/
@@ -547,6 +555,25 @@ theorem mapDerivation_mode (F : Derivation k V V) (hF : ∀ v, F (D v) = D (F v)
     mapDerivation F hF ((modes D).mode m v) = (modes D).mode m (F v) :=
   -- `modes D` is by definition the mode family of symbols in the completion.
   PreModeAlgebra.extendDerivation_mode F hF m v
+
+/-- If a homomorphism `ψ` of differential algebras intertwines the derivations `F` and `G`, then the
+induced homomorphism of completed mode algebras intertwines the induced derivations. For `F = D` and
+`G = E` it is compatible with the translation operators. -/
+theorem map_mapDerivation (ψ : V →ₐ[k] W) (hψ : ∀ v, ψ (D v) = E (ψ v)) {F : Derivation k V V}
+    (hF : ∀ v, F (D v) = D (F v)) {G : Derivation k W W} (hG : ∀ w, G (E w) = E (G w))
+    (h : ∀ v, ψ (F v) = G (ψ v)) (x : D.ModeAlgebra) :
+    map ψ hψ (mapDerivation F hF x) = mapDerivation G hG (map ψ hψ x) := by
+  refine congrFun (Continuous.ext_on dense_adjoin_range_mode
+    ((map ψ hψ).continuous.comp (continuous_mapDerivation F hF))
+    ((continuous_mapDerivation G hG).comp (map ψ hψ).continuous) fun y hy ↦ ?_) x
+  simp only [Function.comp_apply]
+  induction hy using Algebra.adjoin_induction with
+  | mem y hy =>
+    obtain ⟨p, rfl⟩ := hy
+    simp [h]
+  | algebraMap r => simp only [AlgHomClass.commutes, Derivation.map_algebraMap, map_zero]
+  | add y z _ _ hy hz => simp only [map_add, hy, hz]
+  | mul y z _ _ hy hz => simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hy, hz]
 
 end ModeAlgebra
 
