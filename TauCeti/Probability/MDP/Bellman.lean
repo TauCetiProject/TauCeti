@@ -111,6 +111,13 @@ theorem bellman_le_iff (γ : ℝ≥0) (v : BoundedFn S) (s : S) (c : ℝ) :
   rw [bellman_apply]
   exact ciSup_le_iff (Set.finite_range _).bddAbove
 
+/-- With the two actions `true` and `false`, the Bellman value is the larger of the two one-step
+values. -/
+theorem bellman_apply_bool (M : MDP S Bool) (γ : ℝ≥0) (v : BoundedFn S) (s : S) :
+    M.bellman γ v s = max (M.reward s true + γ * M.expect v s true)
+      (M.reward s false + γ * M.expect v s false) :=
+  eq_of_forall_ge_iff fun c ↦ by rw [bellman_le_iff, Bool.forall_bool, max_le_iff, and_comm]
+
 /-- The Bellman operator preserves boundedness with the one-step reward bound. -/
 theorem norm_bellman_le [Nonempty S] (γ : ℝ≥0) (v : BoundedFn S) :
     ‖M.bellman γ v‖ ≤ M.rewardBound + γ * ‖v‖ := by
