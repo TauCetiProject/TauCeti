@@ -250,7 +250,7 @@ theorem distinctDegreeRemainder_eq_C_leadingCoeff_mul_prod {f : K[X]} (hsq : Squ
     rw [distinctDegreeRemainder_zero, h0, leadingCoeff_mul_prod_normalizedFactors]
   | succ j ih =>
     rw [distinctDegreeRemainder_succ, ih, gcd_X_pow_card_pow_succ_sub_X_C_mul_prod_filter hsq,
-      Multiset.prod_filter_lt_eq_prod_filter_succ_lt_mul _ natDegree j, ← mul_assoc]
+      Multiset.filter_lt_eq_filter_succ_lt_add _ natDegree j, Multiset.prod_add, ← mul_assoc]
     exact mul_div_cancel_right₀ _
       (prod_ne_zero_of_subset_normalizedFactors (Multiset.filter_subset _ _))
 
