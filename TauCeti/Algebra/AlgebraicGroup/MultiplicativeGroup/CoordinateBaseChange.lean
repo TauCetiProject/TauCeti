@@ -53,10 +53,9 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_T (n : ℤ) :
     ((coordinateHopfAlgebraBaseChangeIso.{u, t} R K).hom.hom :
         K ⊗[R] R[T;T⁻¹] →ₐ[K] K[T;T⁻¹]) ((1 : K) ⊗ₜ[R] (LaurentPolynomial.T n : R[T;T⁻¹])) =
       LaurentPolynomial.T n := by
-  -- By definition the isomorphism is the bialgebra equivalence `scalarTensorBialgEquiv`, bundled.
-  change AddMonoidAlgebra.scalarTensorBialgEquiv R K (G := ℤ)
-    ((1 : K) ⊗ₜ[R] (LaurentPolynomial.T n : R[T;T⁻¹])) = LaurentPolynomial.T n
-  rw [AddMonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul, LaurentPolynomial.mapAlgHom_T]
+  rw [coordinateHopfAlgebraBaseChangeIso, _root_.CommHopfAlgCat.isoMk_hom,
+    _root_.CommHopfAlgCat.hom_ofHom, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
+    AddMonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul, LaurentPolynomial.mapAlgHom_T]
 
 /-- **The base-change isomorphism of `𝔾_m` preserves the unit of a point**: a point of `𝔾_m` over
 `K` with values in a `K`-algebra `A`, and the point of `𝔾_m` over `R` that it induces, are the same
