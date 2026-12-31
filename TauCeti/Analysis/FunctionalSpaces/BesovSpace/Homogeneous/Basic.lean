@@ -401,19 +401,17 @@ theorem MemBesov.memHomogeneousBesov {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q
     exact (hG j hj').2
   · omega
 
-/-- **Operators localised in frequency act on weighted `Lᵖ` blocks.** Let `Tⱼ`, `j ∈ ℤ`, be
-operators on tempered distributions that only see the blocks `Pₖ`, `j - L ≤ k < j + L`, of their
-argument, and that are bounded on `Lᵖ` with norm at most `C 2^{jt}`. If the blocks `Pₖ u` are `Lᵖ`
-functions `fₖ`, then the `Tⱼ u` are `Lᵖ` functions `f'ⱼ`, with
+/-- **Operators localised in frequency act on weighted `Lᵖ` pieces.** Let `Tⱼ`, `j ∈ ℤ`, be
+operators on tempered distributions that are bounded on `Lᵖ` with norm at most `C 2^{jt}`, and let
+`fₖ`, `k ∈ ℤ`, be `Lᵖ` functions, such as the blocks of a tempered distribution `u`. If
+`Tⱼ u = ∑_{j - L ≤ k < j + L} Tⱼ fₖ` for every `j`, then the `Tⱼ u` are `Lᵖ` functions `f'ⱼ`, with
 `2^{j(s-t)} ‖f'ⱼ‖_p ≤ max C 0 * 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. -/
-theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (φ : ContDiffBump (0 : E)) (s : ℝ)
-    {t C : ℝ} {L : ℕ} {T : ℤ → 𝓢'(E, F) →L[ℂ] 𝓢'(E, F)}
-    (hL : ∀ (j : ℤ) (u : 𝓢'(E, F)), T j u =
-      ∑ k ∈ Finset.Ico (j - L) (j + L), T j (homogeneousLittlewoodPaleyBlock F φ k u))
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hC : ∀ (j : ℤ) (f : Lp F p (volume : Measure E)),
+theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (s : ℝ) {t C : ℝ} {L : ℕ}
+    {T : ℤ → 𝓢'(E, F) →L[ℂ] 𝓢'(E, F)} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hC : ∀ (j : ℤ) (f : Lp F p (volume : Measure E)),
       ∃ g : Lp F p (volume : Measure E), T j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖f‖)
     {u : 𝓢'(E, F)} (f : ℤ → Lp F p (volume : Measure E))
-    (hf : ∀ k, homogeneousLittlewoodPaleyBlock F φ k u = f k) :
+    (hf : ∀ j : ℤ, T j u = ∑ k ∈ Finset.Ico (j - L) (j + L), T j (f k : 𝓢'(E, F))) :
     ∃ f' : ℤ → Lp F p (volume : Measure E), (∀ j, T j u = f' j) ∧
       ∀ j : ℤ, 2 ^ ((s - t) * j) * ‖f' j‖ ≤ max C 0 * 2 ^ (|s| * L) *
         ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
@@ -421,8 +419,8 @@ theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (φ : ContDiffBump (0 :
   refine ⟨fun j ↦ ∑ i ∈ Finset.Ico (-(L : ℤ)) L, g j (j + i), fun j ↦ ?_, fun j ↦ ?_⟩
   · have hI : Finset.Ico (j - L) (j + L) = Finset.Ico (-(L : ℤ) + j) (L + j) := by
       congr 1 <;> ring
-    rw [hL j u, hI, ← Finset.sum_Ico_add]
-    simp_rw [hf, hg]
+    rw [hf j, hI, ← Finset.sum_Ico_add]
+    simp_rw [hg]
     exact (map_sum (Lp.toTemperedDistributionCLM F volume p) _ _).symm
   · -- Move the factor `2^{-jt}` onto the pieces, which are then bounded uniformly.
     set c : ℂ := (((2 : ℝ) ^ (-(t * j)) : ℝ) : ℂ)
@@ -451,9 +449,10 @@ private theorem exists_homogeneousLittlewoodPaleyBlock_eq_and_le (φ φ' : ContD
           K * ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
   obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := F) φ φ'
   obtain ⟨C, hC⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ'
-  refine ⟨max C 0 * 2 ^ (|s| * L), L, by positivity, fun f hf ↦ ?_⟩
-  simpa only [sub_zero] using exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico φ s (t := 0) hL
-    (fun j f ↦ by simpa only [zero_mul, Real.rpow_zero, mul_one] using hC j f) f hf
+  refine ⟨max C 0 * 2 ^ (|s| * L), L, by positivity, fun {p _ u} f hf ↦ ?_⟩
+  simpa only [sub_zero] using exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico s (t := 0)
+    (fun j f ↦ by simpa only [zero_mul, Real.rpow_zero, mul_one] using hC j f) f
+    fun j ↦ by simpa only [hf] using hL j u
 
 /-- **Independence of the bump function.** A tempered distribution in the homogeneous Besov
 space `\dot B^s_{p,q}` built from the Littlewood–Paley partition of `φ` lies in the homogeneous
@@ -463,13 +462,7 @@ theorem MemHomogeneousBesov.of_bump {u : 𝓢'(E, F)} (hu : u.MemHomogeneousBeso
   obtain ⟨f, hf, hmem⟩ := memHomogeneousBesov_iff.1 hu
   obtain ⟨K, L, _, hKL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_le (F := F) φ φ' s
   obtain ⟨f', hf', hle⟩ := hKL f hf
-  -- The window sums of an `ℓ^q` sequence over `ℤ` are a finite sum of its shifts.
-  have hwin : Memℓp (fun j : ℤ ↦ ∑ i ∈ Finset.Ico (-(L : ℤ)) L,
-      (2 : ℝ) ^ (s * (j + i : ℤ)) * ‖f (j + i)‖) q := by
-    have h := Memℓp.finsetSum (Finset.Ico (-(L : ℤ)) L) fun i _ ↦
-      hmem.comp_injective (add_left_injective i)
-    simpa only [Finset.sum_apply, Function.comp_def] using h
-  refine memHomogeneousBesov_iff.2 ⟨f', hf', (hwin.const_mul K).mono fun j ↦ ?_⟩
+  refine memHomogeneousBesov_iff.2 ⟨f', hf', ((hmem.sum_Ico_add L).const_mul K).mono fun j ↦ ?_⟩
   rw [Real.norm_of_nonneg (by positivity)]
   exact hle j
 
@@ -909,20 +902,10 @@ theorem exists_lp_eq_two_rpow_smul_and_norm_le_of_le_sum_Ico (u : HomogeneousBes
       K * ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖u.block (j + i)‖) :
     ∃ g : lp (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q,
       (∀ j : ℤ, g j = (((2 : ℝ) ^ (r * j) : ℝ) : ℂ) • f j) ∧ ‖g‖ ≤ K * (2 * L) * ‖u‖ := by
-  -- The weighted block norms of `u`, and their window sums, as elements of `ℓ^q(ℤ)`.
-  set b := lp.toNorm u.weightedBlocks
-  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_add_and_norm_le b L
-  have hbound (j : ℤ) : ‖(((2 : ℝ) ^ (r * j) : ℝ) : ℂ) • f j‖ ≤ (K • w) j := by
-    rw [norm_smul, Complex.norm_of_nonneg (by positivity), FunLike.coe_smul, Pi.smul_apply,
-      smul_eq_mul, hw]
-    simpa only [b, lp.coe_toNorm, norm_weightedBlocks_apply] using hf j
-  refine ⟨⟨_, (lp.memℓp (K • w)).mono hbound⟩, fun _ ↦ rfl, ?_⟩
-  -- The terms of the sequence are the weighted functions by definition; it remains to bound it.
-  calc _ ≤ ‖K • w‖ := lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦
-        (hbound j).trans (Real.le_norm_self _)
-    _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
-    _ ≤ K * (2 * L * ‖b‖) := by gcongr
-    _ = K * (2 * L) * ‖u‖ := by rw [lp.norm_toNorm, norm_weightedBlocks, mul_assoc K]
+  rw [← norm_weightedBlocks]
+  refine lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_add hK u.weightedBlocks fun j ↦ ?_
+  simpa only [norm_smul, Complex.norm_of_nonneg (Real.rpow_nonneg zero_le_two _),
+    norm_weightedBlocks_apply] using hf j
 
 end Seminormed
 
