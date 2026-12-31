@@ -215,7 +215,8 @@ theorem klDiv_compProd_eq_add_condKL_posterior [StandardBorelSpace α] [Nonempty
     klDiv (μ ⊗ₘ κ) (ν ⊗ₘ η) = klDiv (κ ∘ₘ μ) (η ∘ₘ ν) + (κ†μ).condKL (η†ν) (κ ∘ₘ μ) := by
   rw [← klDiv_compProd_eq_add_condKL, compProd_posterior_eq_map_swap,
     compProd_posterior_eq_map_swap]
-  exact (Measure.klDiv_map_measurableEquiv _ _ MeasurableEquiv.prodComm).symm
+  exact (Measure.klDiv_map_of_leftInverse _ _ measurable_swap measurable_swap
+    Prod.swap_leftInverse).symm
 
 /-! ### Mixtures over two points
 
