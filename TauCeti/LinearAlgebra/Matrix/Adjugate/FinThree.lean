@@ -12,10 +12,14 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # The trace of the adjugate of a `3 × 3` matrix
 
-For a `3 × 3` matrix `M` over a commutative ring, the trace of the adjugate is the second
-elementary symmetric function of the eigenvalues, `e₂(M)`, next to `e₁(M) = tr M` and
-`e₃(M) = det M`. This file proves Newton's identity `2 e₂(M) = e₁(M)² - tr(M²)` and the formula
-`e₂(M²) = e₂(M)² - 2 e₁(M) e₃(M)` for the square of `M`.
+For a `3 × 3` matrix `M` over a commutative ring, write its characteristic polynomial as
+`X³ - e₁(M) X² + e₂(M) X - e₃(M)`. Then `e₁(M) = tr M`, `e₃(M) = det M`, and the linear coefficient
+`e₂(M)` is the trace of the adjugate. Over a field, `eᵢ(M)` is the `i`-th elementary symmetric
+function of the eigenvalues of `M` in a splitting field of the characteristic polynomial, counted
+with multiplicity.
+
+This file works directly with the trace of the adjugate. It proves Newton's identity
+`2 e₂(M) = e₁(M)² - tr(M²)` and the formula `e₂(M²) = e₂(M)² - 2 e₁(M) e₃(M)` for the square of `M`.
 
 ## Main results
 
