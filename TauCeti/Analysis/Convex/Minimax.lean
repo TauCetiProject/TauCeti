@@ -240,12 +240,12 @@ private theorem exists_pos_weights_forall_le_sum {ι : Type*} [Fintype ι] [None
   have hrS : (r : ℝ) ≤ c / S := by
     rw [le_div_iff₀ hS, mul_comm, Finset.sum_mul]
     exact hcr.le
-  let coeHom : ℝ≥0∞ →+ EReal := ⟨⟨(↑), EReal.coe_ennreal_zero⟩, EReal.coe_ennreal_add⟩
   have hcoe : ((∑ i, ((w i / S).toNNReal : ℝ≥0∞) * g i x : ℝ≥0∞) : EReal) =
       ∑ i, ((w i / S : ℝ) : EReal) * g i x := by
-    refine (map_sum coeHom _ _).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
-    simp only [coeHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk, EReal.coe_ennreal_mul,
-      ENNReal.ofNNReal_toNNReal, EReal.coe_ennreal_ofReal, max_eq_left (hwS i).le]
+    rw [EReal.coe_ennreal_finsetSum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [EReal.coe_ennreal_mul, ENNReal.ofNNReal_toNNReal, EReal.coe_ennreal_ofReal,
+      max_eq_left (hwS i).le]
   rw [← EReal.coe_ennreal_le_coe_ennreal_iff, hcoe, EReal.coe_nnreal_eq_coe_real]
   exact (EReal.coe_le_coe_iff.2 hrS).trans hsum
 

@@ -86,15 +86,6 @@ theorem _root_.Filter.Tendsto.klDiv_le_liminf_of_tvDist {α ι : Type*} [Measura
     klDiv μ ν ≤ liminf (fun i ↦ klDiv (p i) (q i)) l := by
   rcases l.eq_or_neBot with rfl | _
   · simp
-  -- The integral of a bounded function is continuous in total variation.
-  have hint {r : ι → Measure α} {ξ : Measure α} [IsFiniteMeasure ξ] [∀ i, IsFiniteMeasure (r i)]
-      (h : Tendsto (fun i ↦ tvDist (r i) ξ) l (𝓝 0)) {g : α → ℝ} (hg : Measurable g) {C : ℝ}
-      (hC : ∀ x, ‖g x‖ ≤ C) : Tendsto (fun i ↦ ∫ x, g x ∂(r i)) l (𝓝 (∫ x, g x ∂ξ)) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦
-      norm_integral_sub_integral_le_mul_tvDist hg.aestronglyMeasurable hg.aestronglyMeasurable
-        (ae_of_all _ hC) (ae_of_all _ hC)) ?_
-    simpa using h.const_mul C
   rw [klDiv_eq_iSup_integral_sub_integral_exp_sub_one]
   refine iSup₂_le fun f hf ↦ iSup_le fun ⟨C, hC⟩ ↦ ?_
   have hexp (x : α) : ‖Real.exp (f x) - 1‖ ≤ Real.exp C + 1 := by
@@ -102,8 +93,13 @@ theorem _root_.Filter.Tendsto.klDiv_le_liminf_of_tvDist {α ι : Type*} [Measura
     rw [Real.norm_of_nonneg (Real.exp_nonneg _), norm_one]
     gcongr
     exact (le_abs_self _).trans (hC x)
-  rw [← ((ENNReal.continuous_ofReal.tendsto _).comp
-    ((hint hp hf hC).sub (hint hq (hf.exp.sub_const 1) hexp))).liminf_eq]
+  -- The integrals of the bounded functions `f` and `exp f - 1` converge.
+  have hintf := tendsto_integral_of_tendsto_tvDist (fun _ ↦ hf.aestronglyMeasurable)
+    hf.aestronglyMeasurable (fun _ ↦ ae_of_all _ hC) (ae_of_all _ hC) hp
+  have hexpm : Measurable fun x ↦ Real.exp (f x) - 1 := hf.exp.sub_const 1
+  have hintexp := tendsto_integral_of_tendsto_tvDist (fun _ ↦ hexpm.aestronglyMeasurable)
+    hexpm.aestronglyMeasurable (fun _ ↦ ae_of_all _ hexp) (ae_of_all _ hexp) hq
+  rw [← ((ENNReal.continuous_ofReal.tendsto _).comp (hintf.sub hintexp)).liminf_eq]
   refine liminf_le_liminf (Eventually.of_forall fun i ↦ ?_)
   rw [klDiv_eq_iSup_integral_sub_integral_exp_sub_one]
   exact le_iSup₂_of_le f hf (le_iSup_of_le ⟨C, hC⟩ le_rfl)
