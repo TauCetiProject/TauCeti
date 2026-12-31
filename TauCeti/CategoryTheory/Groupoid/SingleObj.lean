@@ -51,6 +51,8 @@ isomorphism class of objects (`TauCeti.Groupoid.sigmaSingleObjEquivalence`).
   the one-object categories of its vertex groups** at representatives of the isomorphism classes.
 * `TauCeti.Groupoid.functorOfEndHom`: the functor to `SingleObj G` induced by a homomorphism
   `End x₀ →* G` and a choice of morphisms out of `x₀`.
+* `TauCeti.Groupoid.functorOfEndHomDisconnected`: the same construction when `x₀` need not
+  admit a morphism to every object; morphisms in other components are sent to `1`.
 * `TauCeti.Groupoid.exists_functor_singleObj_map_injective`: for an object `x₀` of any groupoid
   there is a functor to `SingleObj (End x₀)` that separates the morphisms out of `x₀`.
 * `TauCeti.Groupoid.functor_singleObj_ext_of_map_eq`: functors from a connected groupoid to
@@ -159,30 +161,69 @@ theorem functorOfEndHom_map (τ : ∀ y : C, x₀ ⟶ y) {G : Type*} [Monoid G] 
   (rfl)
 
 open Classical in
+/-- The functor from a groupoid `C` to the one-object category `SingleObj G` induced by a monoid
+homomorphism `f : End x₀ →* G`, where `x₀` is a chosen object of `C`. For every `y` that admits a
+morphism from `x₀`, `τ y` is a chosen morphism `x₀ ⟶ y`. A morphism `g : y ⟶ z` in the component
+of `x₀` is sent to the image under `f` of `τ y ≫ g ≫ inv (τ z)`, as in `functorOfEndHom`; every
+morphism in another component is sent to `1`. -/
+noncomputable def functorOfEndHomDisconnected
+    (τ : ∀ y : C, Nonempty (x₀ ⟶ y) → (x₀ ⟶ y)) {G : Type*} [Monoid G]
+    (f : End x₀ →* G) : C ⥤ SingleObj G where
+  obj _ := SingleObj.star G
+  map {y z} g :=
+    if h : Nonempty (x₀ ⟶ y) then f (.of (τ y h ≫ g ≫ inv (τ z (h.map (· ≫ g))))) else 1
+  map_id y := by
+    by_cases h : Nonempty (x₀ ⟶ y)
+    · rw [dite_eq_left h]
+      convert map_one f
+      ext
+      simp
+    · exact dite_eq_right h
+  map_comp {y z w} g g' := by
+    by_cases h : Nonempty (x₀ ⟶ y)
+    · rw [dite_eq_left h, dite_eq_left h, dite_eq_left (h.map (· ≫ g)), SingleObj.comp_as_mul,
+        ← map_mul]
+      congr 1
+      ext
+      simp
+    · rw [dite_eq_right h, dite_eq_right h, dite_eq_right fun h' ↦ h (h'.map (· ≫ inv g)),
+        SingleObj.comp_as_mul, one_mul]
+
+@[simp]
+theorem functorOfEndHomDisconnected_obj
+    (τ : ∀ y : C, Nonempty (x₀ ⟶ y) → (x₀ ⟶ y)) {G : Type*} [Monoid G] (f : End x₀ →* G)
+    (y : C) : (functorOfEndHomDisconnected x₀ τ f).obj y = SingleObj.star G :=
+  (rfl)
+
+/-- On a morphism whose source is reachable from `x₀`, `functorOfEndHomDisconnected` conjugates by
+the chosen morphisms and applies `f`. -/
+theorem functorOfEndHomDisconnected_map
+    (τ : ∀ y : C, Nonempty (x₀ ⟶ y) → (x₀ ⟶ y)) {G : Type*} [Monoid G] (f : End x₀ →* G)
+    {y z : C} (g : y ⟶ z) (h : Nonempty (x₀ ⟶ y)) :
+    (functorOfEndHomDisconnected x₀ τ f).map g =
+      f (.of (τ y h ≫ g ≫ inv (τ z (h.map (· ≫ g))))) :=
+  dite_eq_left h
+
+open Classical in
+/-- A morphism whose source is not reachable from `x₀` is sent to `1` by
+`functorOfEndHomDisconnected`. -/
+theorem functorOfEndHomDisconnected_map_of_not_nonempty
+    (τ : ∀ y : C, Nonempty (x₀ ⟶ y) → (x₀ ⟶ y)) {G : Type*} [Monoid G] (f : End x₀ →* G)
+    {y z : C} (g : y ⟶ z) (h : ¬ Nonempty (x₀ ⟶ y)) :
+    (functorOfEndHomDisconnected x₀ τ f).map g = (1 : G) :=
+  dite_eq_right h
+
+open Classical in
 /-- The morphisms out of an object `x₀` of a groupoid are separated by a functor to the one-object
 category of the vertex group at `x₀`. The groupoid need not be connected. -/
 theorem exists_functor_singleObj_map_injective :
     ∃ F : C ⥤ SingleObj (End x₀), ∀ y : C, Function.Injective fun f : x₀ ⟶ y ↦ F.map f := by
-  -- As in `functorOfEndHom` on the component of `x₀`; all other morphisms are sent to `1`.
   let τ (y : C) (h : Nonempty (x₀ ⟶ y)) : x₀ ⟶ y := h.some
-  let m {y z : C} (g : y ⟶ z) : End x₀ := if h : Nonempty (x₀ ⟶ y) then
-    .of (τ y h ≫ g ≫ inv (τ z (h.map (· ≫ g)))) else 1
-  have hm {y z : C} (g : y ⟶ z) (h : Nonempty (x₀ ⟶ y)) :
-      m g = .of (τ y h ≫ g ≫ inv (τ z (h.map (· ≫ g)))) := dite_eq_left h
-  have hm' {y z : C} (g : y ⟶ z) (h : ¬ Nonempty (x₀ ⟶ y)) : m g = 1 := dite_eq_right h
-  have hid (y : C) : m (𝟙 y) = 1 := by
-    by_cases h : Nonempty (x₀ ⟶ y)
-    · exact (hm _ h).trans (End.ext (by simp))
-    · exact hm' _ h
-  have hcomp {y z w : C} (f : y ⟶ z) (g : z ⟶ w) : m (f ≫ g) = m g * m f := by
-    by_cases h : Nonempty (x₀ ⟶ y)
-    · rw [hm _ h, hm _ h, hm _ (h.map (· ≫ f))]
-      exact End.ext (by simp)
-    · rw [hm' _ h, hm' _ h, hm' _ fun h' ↦ h (h'.map (· ≫ inv f)), one_mul]
-  refine ⟨{ obj _ := SingleObj.star _, map := m, map_id := hid, map_comp := hcomp },
-    fun y f g h ↦ ?_⟩
+  refine ⟨functorOfEndHomDisconnected x₀ τ (MonoidHom.id _), fun y f g h ↦ ?_⟩
   have h₀ : Nonempty (x₀ ⟶ x₀) := ⟨𝟙 _⟩
-  have h' := congrArg End.asHom ((hm f h₀).symm.trans (h.trans (hm g h₀)))
+  have h' := congrArg End.asHom
+    ((functorOfEndHomDisconnected_map x₀ τ (MonoidHom.id _) f h₀).symm.trans
+      (h.trans (functorOfEndHomDisconnected_map x₀ τ (MonoidHom.id _) g h₀)))
   exact (cancel_mono _).1 ((cancel_epi _).1 h')
 
 end Groupoid

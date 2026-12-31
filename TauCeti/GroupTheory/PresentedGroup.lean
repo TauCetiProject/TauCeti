@@ -34,6 +34,8 @@ A group presented on finitely many generators is finitely generated.
 * `PresentedGroup.fg`: a group presented on finitely many generators is finitely generated.
 * `PresentedGroup.unionEquivQuotient`: the group presented by `R ∪ S` is the quotient of the
   group presented by `R` by the normal closure of the images of `S`.
+* `PresentedGroup.equivQuotientNormalClosure`: the group presented by a set of relators is the
+  quotient of the free group by the normal closure of those relators.
 * `PresentedGroup.emptyEquivFreeGroup`: the group presented without relators is free.
 * `PresentedGroup.equivCoprodFreeGroup`: if the relators only involve the generators from a part
   `α` of the generators `α ⊕ β`, the presented group is the free product of the group presented
@@ -138,6 +140,26 @@ theorem equivOfNormalClosureEq_symm_of {α : Type*} {S T : Set (FreeGroup α)}
 theorem equivPresentedGroup_mk {α β : Type*} (S : Set (FreeGroup α)) (e : α ≃ β)
     (w : FreeGroup α) :
     equivPresentedGroup S e (mk S w) = mk _ (FreeGroup.freeGroupCongr e w) :=
+  (rfl)
+
+/-- The group presented by generators `α` and relators `rels` is the quotient of the free group on
+`α` by the normal closure of `rels`. -/
+def equivQuotientNormalClosure {α : Type*} (rels : Set (FreeGroup α)) :
+    PresentedGroup rels ≃* FreeGroup α ⧸ Subgroup.normalClosure rels where
+  toFun := id
+  invFun := id
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+/-- The inverse identification sends the class of a free-group element to its image in the
+presented group. -/
+@[simp]
+theorem equivQuotientNormalClosure_symm_mk {α : Type*} (rels : Set (FreeGroup α))
+    (w : FreeGroup α) :
+    (equivQuotientNormalClosure rels).symm
+        (w : FreeGroup α ⧸ Subgroup.normalClosure rels) = mk rels w :=
+  -- `PresentedGroup rels` is defined as this quotient, and both maps send `w` to its class.
   (rfl)
 
 /-- A group presented by generators and no relators is the free group on these generators. -/
