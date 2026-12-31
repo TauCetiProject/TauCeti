@@ -220,13 +220,15 @@ namespace exteriorPower
 open TauCeti
 
 /-- The metric case of `exteriorPower.typeSubmodule_eq_bot_of_finrank_lt_two_mul_left`: for a
-skew-adjoint `J`, the forms of the complexified `k`-vectors of type `(p,q)` have type `(q,p)`. -/
+skew-adjoint `J` with `J² = -1` on an inner product space of dimension less than `2 p`, there are
+no nonzero complexified `k`-vectors of type `(p,q)`. -/
 private theorem typeSubmodule_eq_bot_of_finrank_lt_two_mul_left_of_inner {J : Module.End ℝ V}
     {p q : ℕ} (hJ : ∀ u v, ⟪J u, v⟫ = -⟪u, J v⟫) (hJJ : ∀ v, J (J v) = -v)
     (hp : finrank ℝ V < 2 * p) :
     typeSubmodule k J p q = ⊥ := by
   by_cases hpq : p + q = k
-  · refine eq_bot_iff.2 fun x hx ↦ ?_
+  · -- The form of a complexified `k`-vector of type `(p,q)` has type `(q,p)`, so it vanishes.
+    refine eq_bot_iff.2 fun x hx ↦ ?_
     have hα := (isOfType_complexAlternatingFormEquiv_iff (J := LinearMap.toContinuousLinearMap J)
       hJ (by omega)).2 hx
     rw [Submodule.mem_bot, ← map_eq_zero_iff _ (complexAlternatingFormEquiv V k).injective]
