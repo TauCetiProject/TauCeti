@@ -42,7 +42,7 @@ algebra, for which the result is strong approximation for `SL₂`.
   `D¹(F) D¹(F_v)` is `D¹(𝔸_F)`.
 * `TauCeti.QuaternionAlgebra.exists_eq_adelicUnitEmbedding_mul_finitePlaceEmbedding_mul`:
   every element of `D¹(𝔸_F)` lies in `D¹(F) D¹(F_v) U`, for every neighbourhood `U` of `1` in
-  `D¹(𝔸_F)`.
+  `D¹(𝔸_F)`, and the factor in `U` can be chosen with component `1` at `v`.
 * `TauCeti.QuaternionAlgebra.exists_eq_finitePart_mul`: the same factorization
   over the finite adeles.
 
@@ -555,9 +555,33 @@ theorem topologicalClosure_map_ker_sup_map_ker_eq_ker {v : HeightOneSpectrum (�
   · exact ker_le_of_isDomain hv
   · exact ker_le_of_algEquiv_matrix e v
 
+/-- Dividing an adelic unit by its component at `v` maps the units of reduced norm `1` to
+themselves, continuously. -/
+private theorem tendsto_inv_finitePlaceEmbedding_mul (v : HeightOneSpectrum (𝓞 F)) :
+    Tendsto (fun y : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ↦
+        (Units.map (finitePlaceEmbedding a b v) (Units.map (evalFinitePlace a b v : _ →* _) y))⁻¹ *
+          y)
+      (𝓝[(Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b))).ker] 1)
+      (𝓝[(Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0
+        (algebraMap F 𝔸[F] b))).ker] 1) := by
+  have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b)
+  let : TopologicalSpace ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)] :=
+    moduleTopology (v.adicCompletion F) _
+  have : IsModuleTopology (v.adicCompletion F)
+    ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)] := ⟨rfl⟩
+  have hc := ((Units.continuous_map (continuous_finitePlaceEmbedding (a := a) (b := b) v)).comp
+    (Units.continuous_map (f := (evalFinitePlace a b v : _ →* _))
+      (continuous_evalFinitePlace v))).inv.mul continuous_id
+  refine tendsto_nhdsWithin_iff.2 ⟨(hc.tendsto' 1 1 (by simp)).mono_left nhdsWithin_le_nhds, ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with y hy
+  refine mul_mem (inv_mem ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_)) hy
+  rw [Units.coe_map, coe_unitsMap_evalFinitePlace]
+  exact normForm_finitePlaceEmbedding_eq_one ((normForm_eq_one_iff_forall_evalPlace.1
+    ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hy)).2 v)
+
 /-- **Strong approximation as a factorization.** If `D = ℍ[F,a,b]` splits at the finite place `v`
 and `U` is a neighbourhood of `1` in the group `D¹(𝔸_F)`, then every `x ∈ D¹(𝔸_F)` is a product
-`γ d u` with `γ ∈ D¹(F)`, `d ∈ D¹(F_v)` and `u ∈ U`. -/
+`γ d u` with `γ ∈ D¹(F)`, `d ∈ D¹(F_v)` and an element `u ∈ U` with component `1` at `v`. -/
 theorem exists_eq_adelicUnitEmbedding_mul_finitePlaceEmbedding_mul
     {v : HeightOneSpectrum (𝓞 F)} (hv : ¬IsRamifiedAt a b v)
     {U : Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ}
@@ -567,10 +591,12 @@ theorem exists_eq_adelicUnitEmbedding_mul_finitePlaceEmbedding_mul
     ∃ γ : ℍ[F,(a : F),(b : F)]ˣ, normForm _ 0 _ (γ : ℍ[F,(a : F),(b : F)]) = 1 ∧
       ∃ d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ,
         normForm _ 0 _ d.val = 1 ∧
-        ∃ u ∈ U, x = adelicUnitEmbedding a b γ * Units.map (finitePlaceEmbedding a b v) d * u := by
+        ∃ u ∈ U, evalFinitePlace a b v u = 1 ∧
+          x = adelicUnitEmbedding a b γ * Units.map (finitePlaceEmbedding a b v) d * u := by
   have := _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b)
   have hx := (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 hx
-  obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
+  obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1
+    (tendsto_inv_finitePlaceEmbedding_mul v hU)
   have hx' : x ∈ closure (normOneRationalSplit a b v : Set _) := by
     rw [← Subgroup.topologicalClosure_coe, topologicalClosure_map_ker_sup_map_ker_eq_ker hv]
     exact hx
@@ -579,9 +605,20 @@ theorem exists_eq_adelicUnitEmbedding_mul_finitePlaceEmbedding_mul
   obtain ⟨y, hyV, hy⟩ := mem_closure_iff_nhds.1 hx' _ hV'
   have hyk := mul_mem (inv_mem (normOneRationalSplit_le v hy)) hx
   obtain ⟨_, ⟨γ, hγ, rfl⟩, _, ⟨d, hd, rfl⟩, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hy
-  exact ⟨γ, (mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hγ, d,
-    (mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hd, _, hVU ⟨hyV, hyk⟩,
-    (mul_inv_cancel_left _ _).symm⟩
+  obtain ⟨z, hzV, hzk, rfl⟩ : ∃ z ∈ V, z ∈ (Units.map (normFormMonoidHom (algebraMap F 𝔸[F] a) 0
+      (algebraMap F 𝔸[F] b))).ker ∧
+        x = adelicUnitEmbedding a b γ * Units.map (finitePlaceEmbedding a b v) d * z :=
+    ⟨_, hyV, hyk, (mul_inv_cancel_left _ _).symm⟩
+  -- move the component of `z` at `v` into the factor `d`
+  refine ⟨γ, (mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hγ,
+    d * Units.map (evalFinitePlace a b v : _ →* _) z, ?_, _, hVU ⟨hzV, hzk⟩, ?_, ?_⟩
+  · rw [Units.val_mul, normForm_mul, (mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hd, one_mul,
+      coe_unitsMap_evalFinitePlace]
+    exact (normForm_eq_one_iff_forall_evalPlace.1
+      ((mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hzk)).2 v
+  · rw [← coe_unitsMap_evalFinitePlace, map_mul, map_inv,
+      unitsMap_evalFinitePlace_finitePlaceEmbedding, inv_mul_cancel, Units.val_one]
+  · simp only [map_mul, mul_assoc, mul_inv_cancel_left]
 
 variable
   [TopologicalSpace ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)]]
@@ -592,8 +629,10 @@ omit [TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b
   [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]] in
 /-- **Strong approximation over the finite adeles.** If `D = ℍ[F,a,b]` splits at the finite place
 `v` and `U` is a neighbourhood of `1` in `D¹(𝔸_{F,f})`, for instance an open subgroup, then
-every `x ∈ D¹(𝔸_{F,f})` is a product `γ d u` with `γ ∈ D¹(F)`, `d ∈ D¹(F_v)` and `u ∈ U`. The first
-two factors are the finite parts of the adelic ones. -/
+every `x ∈ D¹(𝔸_{F,f})` is a product `γ d u` with `γ ∈ D¹(F)`, `d ∈ D¹(F_v)` and an element `u ∈ U`
+with component `1` at `v`. So for an open subgroup `U^v` of the group of finite adelic points away
+from `v`, one gets `D¹(𝔸_{F,f}) = D¹(F) D¹(F_v) U^v` by taking for `U` the preimage of `U^v`. The
+first two factors are the finite parts of the adelic ones. -/
 theorem exists_eq_finitePart_mul
     {v : HeightOneSpectrum (𝓞 F)} (hv : ¬IsRamifiedAt a b v)
     {U : Set ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ}
@@ -604,8 +643,13 @@ theorem exists_eq_finitePart_mul
     ∃ γ : ℍ[F,(a : F),(b : F)]ˣ, normForm _ 0 _ (γ : ℍ[F,(a : F),(b : F)]) = 1 ∧
       ∃ d : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ,
         normForm _ 0 _ d.val = 1 ∧
-        ∃ u ∈ U, x = Units.map (finitePart a b : _ →* _)
-          (adelicUnitEmbedding a b γ * Units.map (finitePlaceEmbedding a b v) d) * u := by
+        ∃ u ∈ U, map _ 0 _
+          (FiniteAdeleRing.proj F v : FiniteAdeleRing (𝓞 F) F →+* v.adicCompletion F)
+          (by rw [RingHom.coe_coe, AlgHomClass.commutes]) (map_zero _)
+          (by rw [RingHom.coe_coe, AlgHomClass.commutes]) u.val =
+            (1 : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) ∧
+          x = Units.map (finitePart a b : _ →* _)
+            (adelicUnitEmbedding a b γ * Units.map (finitePlaceEmbedding a b v) d) * u := by
   let : TopologicalSpace ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] := moduleTopology 𝔸[F] _
   have : IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] := ⟨rfl⟩
   obtain ⟨x, rfl, hx'⟩ := exists_unitsMap_finitePart_eq hx
@@ -620,9 +664,10 @@ theorem exists_eq_finitePart_mul
     refine (mem_ker_units_map_normFormMonoidHom_iff _ _ _).2 ?_
     rw [coe_unitsMap_finitePart, normForm_finitePart,
       (mem_ker_units_map_normFormMonoidHom_iff _ _ _).1 hy, Prod.snd_one]
-  obtain ⟨γ, hγ, d, hd, u, hu, rfl⟩ :=
+  obtain ⟨γ, hγ, d, hd, u, hu, huv, rfl⟩ :=
     exists_eq_adelicUnitEmbedding_mul_finitePlaceEmbedding_mul hv (hπ hU) hx'
-  exact ⟨γ, hγ, d, hd, _, hu, map_mul ..⟩
+  refine ⟨γ, hγ, d, hd, _, hu, ?_, map_mul ..⟩
+  rw [coe_unitsMap_finitePart, map_proj_finitePart, huv]
 
 end StrongApproximation
 

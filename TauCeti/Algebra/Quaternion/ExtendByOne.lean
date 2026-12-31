@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.IdempotentCut
+public import TauCeti.Algebra.Group.Idempotent
 public import TauCeti.Algebra.Quaternion.Map
 
 /-!

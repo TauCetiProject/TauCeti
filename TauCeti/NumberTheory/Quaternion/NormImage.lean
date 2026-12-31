@@ -209,9 +209,9 @@ theorem exists_reducedTrace_eq_normForm_eq_iff_forall (a b t n : F) :
       represents_comp_iff_exists (algebraMap F (v.adicCompletion F)) a b t n
   · exact represents_comp_iff_exists (InfinitePlace.embedding_of_isReal w.property) a b t n
 
-/-- For a number field `F` and `a, b, t, n ∈ F`, the algebra `ℍ[F,a,b]` contains an element of reduced
-trace `t` and reduced norm `n` if it contains one over the completion at every real place and at
-every finite place other than a given one, `v₀`, at which it splits. -/
+/-- For a number field `F` and `a, b, t, n ∈ F`, the algebra `ℍ[F,a,b]` contains an element of
+reduced trace `t` and reduced norm `n` if it contains one over the completion at every real place
+and at every finite place other than a given one, `v₀`, at which it splits. -/
 theorem exists_reducedTrace_eq_normForm_eq_of_forall_ne {a b t n : F}
     {v₀ : HeightOneSpectrum (𝓞 F)}
     (e : ℍ[v₀.adicCompletion F,algebraMap F _ a,algebraMap F _ b] ≃ₐ[v₀.adicCompletion F]
