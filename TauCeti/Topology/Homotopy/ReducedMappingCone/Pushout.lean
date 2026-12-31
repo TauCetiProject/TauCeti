@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.ReducedMappingCone.Basic
-import TauCeti.Topology.Category.TopCat.Pushout
 
 /-!
 # The reduced mapping cone as a pushout
@@ -93,46 +92,40 @@ theorem incl_attachingMap (p : reducedSuspensionLocus X.carrier X.basepoint) :
 
 /-- A pair of maps on the cylinder and on `Y` that agree along the attaching map gives a
 nullhomotopy. -/
-private def nullhomotopyOfCocone
-    (s : PushoutCocone (reducedSuspensionPair X.carrier X.basepoint).map
-      (TopCat.ofHom (attachingMap f))) :
-    (s.inr.hom.comp f.toContinuousMap).HomotopyRel (.const _ (s.inr Y.basepoint))
-      {X.basepoint} :=
-  have hs (p : reducedSuspensionLocus X.carrier X.basepoint) :
-      s.inl p.val = s.inr (attachingMap f p) :=
-    ConcreteCategory.congr_hom s.condition p
-  { toContinuousMap := s.inl.hom.comp ⟨Prod.swap, continuous_swap⟩
-    map_zero_left x := by
-      simpa using hs ⟨(x, 0), by simp⟩
-    map_one_left x := by
-      simpa using hs ⟨(x, 1), by simp⟩
-    prop' t x hx := by
-      obtain rfl := mem_singleton_iff.1 hx
-      simpa using hs ⟨(X.basepoint, t), by simp⟩ }
+private def nullhomotopyOfAgree {T : Type u} [TopologicalSpace T] (a : C(X.carrier × I, T))
+    (b : C(Y.carrier, T))
+    (hab : ∀ p : reducedSuspensionLocus X.carrier X.basepoint, a p.val = b (attachingMap f p)) :
+    (b.comp f.toContinuousMap).HomotopyRel (.const _ (b Y.basepoint)) {X.basepoint} where
+  toContinuousMap := a.comp .prodSwap
+  map_zero_left x := by simpa using hab ⟨(x, 0), by simp⟩
+  map_one_left x := by simpa using hab ⟨(x, 1), by simp⟩
+  prop' t x hx := by
+    obtain rfl := mem_singleton_iff.1 hx
+    simpa using hab ⟨(X.basepoint, t), by simp⟩
+
+private lemma nullhomotopyOfAgree_apply {T : Type u} [TopologicalSpace T]
+    (a : C(X.carrier × I, T)) (b : C(Y.carrier, T))
+    (hab : ∀ p : reducedSuspensionLocus X.carrier X.basepoint, a p.val = b (attachingMap f p))
+    (p : I × X.carrier) : nullhomotopyOfAgree f a b hab p = a p.swap :=
+  (rfl)
 
 /-- **The reduced mapping cone is a pushout.** It is the space obtained by gluing the cylinder
 `X × I` to `Y` along `TauCeti.BasedTopologicalSpace.reducedMappingCone.attachingMap`, with the cone
 lines and the inclusion of `Y` as the maps into it. -/
 theorem isPushout_attachingMap :
     IsPushout (reducedSuspensionPair X.carrier X.basepoint).map (TopCat.ofHom (attachingMap f))
-      (TopCat.ofHom ((line f).comp ⟨Prod.swap, continuous_swap⟩))
-      (TopCat.ofHom (incl f).toContinuousMap) := by
-  refine ⟨⟨by ext p; exact (incl_attachingMap f p).symm⟩, ⟨PushoutCocone.IsColimit.mk _
-    (fun s ↦ TopCat.ofHom (desc f (Z := ⟨s.pt, s.inr Y.basepoint⟩) ⟨s.inr.hom, rfl⟩
-      (nullhomotopyOfCocone f s)).toContinuousMap) (fun s ↦ ?_) (fun s ↦ ?_)
-      fun s m h₁ h₂ ↦ ?_⟩⟩
-  · ext p
-    exact desc_line f _ _ p.swap
-  · ext y
-    exact desc_incl f _ _ y
-  · ext z
-    induction z using ind f with
-    | target y =>
-      refine (ConcreteCategory.congr_hom h₂ y).trans (Eq.symm ?_)
+      (TopCat.ofHom ((line f).comp .prodSwap)) (TopCat.ofHom (incl f).toContinuousMap) := by
+  refine .of_exists_desc (by ext p; exact (incl_attachingMap f p).symm) (fun z ↦ ?_)
+    fun T a b hab ↦ ?_
+  · induction z using ind f with
+    | target y => exact .inr ⟨y, rfl⟩
+    | cone p => exact .inl ⟨p.swap, rfl⟩
+  · let N := nullhomotopyOfAgree f a.hom b.hom fun p ↦ ConcreteCategory.congr_hom hab p
+    refine ⟨TopCat.ofHom (desc f (Z := ⟨T, b Y.basepoint⟩) ⟨b.hom, rfl⟩ N).toContinuousMap, ?_, ?_⟩
+    · ext p
+      exact (desc_line f _ _ p.swap).trans (nullhomotopyOfAgree_apply f _ _ _ _)
+    · ext y
       exact desc_incl f _ _ y
-    | cone p =>
-      refine (ConcreteCategory.congr_hom h₁ p.swap).trans (Eq.symm ?_)
-      exact desc_line f _ _ p
 
 /-- **The target is a closed subspace of the reduced mapping cone** of a based map out of a `T₁`
 space. -/
