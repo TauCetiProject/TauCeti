@@ -84,10 +84,11 @@ instance isClosedImmersion_polytopeProjectiveMap :
     fun _ ↦ hΔ.toCone_le_normalCone_iff_apply_eq_neg_polytopeDivisor hi hx hxP,
     hΔ.closure_image_sub_eq_dualSemigroup hi hx hxP⟩
 
-/-- **The toric scheme of a smooth lattice polytope is projective.** The toric scheme of the normal
-fan of a lattice Delzant polytope is a closed subscheme of a projective space over `R` with finitely
-many homogeneous coordinates, one for each lattice point of the polytope. In particular it is proper
-over `R`. -/
+/-- **The toric scheme of a smooth lattice polytope is projective.** The structure morphism of the
+toric scheme of the normal fan of a lattice Delzant polytope is H-projective: the scheme is a closed
+subscheme of a projective space over `R` with finitely many homogeneous coordinates, hence proper
+over `R`. The explicit embedding by the lattice points of the polytope is
+`TauCeti.Toric.IsDelzant.isClosedImmersion_polytopeProjectiveMap`. -/
 theorem isHProjective_finiteFanSchemeToSpec_normalFan :
     IsHProjective ((hΔ.normalFan hi).finiteFanSchemeToSpec R) := by
   have := ((hΔ.isComplete_normalFan hi).finite_divisorWeights (hΔ.polytopeDivisor hi)).to_subtype

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Immersion
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.NonvanishingLocus
+import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
 
 /-!
 # The morphism to projective space given by the characters of a toric divisor
@@ -77,15 +78,10 @@ private theorem restrictAppIso_inv_map_divisorSheafCharacterSections {σ : Φ.co
         ((Scheme.ΓSpecIso (.of (affineChartRing R Φ.lattice σ.val))).inv
           (single ⟨w.val - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1
             (Φ.divisorWeights_subset_coneDivisorWeights σ a w.property)⟩ 1)) := by
-  have hw := Φ.divisorWeights_subset_coneDivisorWeights σ a w.property
-  have hres : divisorSectionsRestrict σ a
-      ⟨single w.val (1 : R), single_mem_supported (R := R) 1 w.property⟩ =
-        ⟨single w.val 1, single_mem_supported (R := R) 1 hw⟩ :=
-    Subtype.ext (coe_divisorSectionsRestrict σ _)
   rw [divisorSheafCharacterSections, (LinearEquiv.eq_symm_apply _).2
       (Φ.divisorSheafGlobalSectionsLinearEquiv_divisorSheafCharacterSection R w.property),
-    restrictAppIso_inv_map_divisorSheafGlobalSectionsLinearEquiv_symm R Φ _ hm, hres,
-    coneDivisorSectionsCartierEquiv_symm_single hm hw 1]
+    restrictAppIso_inv_map_divisorSheafGlobalSectionsLinearEquiv_symm R Φ _ hm,
+    coneDivisorSectionsCartierEquiv_symm_divisorSectionsRestrict_single R w.property hm 1]
 
 /-- **Ratios of character sections are monomials.** If `u ∈ W_Φ(D)` satisfies the Cartier equations
 on the rays of `σ`, then on the affine chart `Spec R[P_σ]` the ratio of the character sections `χ^w`
@@ -109,11 +105,7 @@ theorem appLE_sectionRatio_divisorSheafCharacterSection {σ : Φ.cones} (u w : �
       (Φ.divisorSheafCharacterSections R a u) := (ι.image_mono h).trans (ι.image_preimage_le _)
   -- In the frame `χ^u`, the sections `χ^u` and `χ^w` have the coordinates `1` and `χ^{w - u}`.
   have hone := restrictAppIso_inv_map_divisorSheafCharacterSections R hu u
-  rw [show (single ⟨u.val - u.val, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hu).1
-      (Φ.divisorWeights_subset_coneDivisorWeights σ a u.property)⟩ (1 : R) :
-        affineChartRing R Φ.lattice σ.val) = 1 from
-    (congrArg (single · (1 : R)) (Subtype.ext (sub_self u.val))).trans one_def.symm,
-    map_one] at hone
+  rw [single_sub_self_eq_one, map_one] at hone
   have hratio : (ι.appIso ⊤).inv r = _ :=
     ((Φ.divisorInvertibleSheaf R a).eq_map_sectionRatio_iff
       (Φ.divisorSheafCharacterSections R a) u w hU ((ι.appIso ⊤).inv r)).2 <| by
@@ -123,6 +115,8 @@ theorem appLE_sectionRatio_divisorSheafCharacterSection {σ : Φ.cones} (u w : �
       refine (congrArg (r • ·) hone).trans (Eq.trans ?_
         (restrictAppIso_inv_map_divisorSheafCharacterSections R hu w).symm)
       refine (Scheme.Modules.Hom.app_smul φ.hom r _).symm.trans (congrArg _ ?_)
+      -- The source of `φ` is `𝟙_ (Spec A).Modules`, which unfolds to the structure sheaf
+      -- `SheafOfModules.unit _`; on its sections the scalar action is ring multiplication.
       exact mul_one r
   rw [← Iso.inv_hom_id_apply (ι.appIso ⊤) r, hratio, ι.appIso_hom', ← CommRingCat.comp_apply,
     Scheme.Hom.map_appLE]
@@ -173,9 +167,9 @@ private theorem appLE_coordinateRingHom {σ : Φ.cones} (u : Φ.divisorWeights a
     rw [coefficientHom_def, CommRingCat.hom_comp, RingHom.comp_apply]
     exact ConcreteCategory.congr_hom ((Φ.affineChartι R σ).map_appLE h (homOfLE le_top).op) _
 
-/-- The coordinate homomorphism at `u ∈ W_Φ(D)` is surjective when the differences `w - u`,
-`w ∈ W_Φ(D)`, generate the dual semigroup of the cone of the rays on which `u` satisfies the Cartier
-equation. -/
+/-- Suppose that every cone has a local Cartier character. Then the coordinate homomorphism at
+`u ∈ W_Φ(D)` is surjective when the differences `w - u`, `w ∈ W_Φ(D)`, generate the dual semigroup
+of the cone of the rays on which `u` satisfies the Cartier equation. -/
 private theorem surjective_coordinateRingHom_divisorSheafCharacterSections
     (hD : ∀ τ : Φ.cones, ∃ m : N →+ ℤ,
       ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → m ρ.primitiveGenerator = -a ρ)
@@ -207,12 +201,7 @@ private theorem surjective_coordinateRingHom_divisorSheafCharacterSections
       rw [AddMonoidHom.map_mclosure, ← Set.range_comp, ← AddMonoidHom.mrange_eq_map,
         AddSubmonoid.mrange_subtype]
       exact (congrArg AddSubmonoid.closure (Set.image_eq_range _ _).symm).trans hgen
-    intro f
-    obtain ⟨q, rfl⟩ := AddMonoidAlgebra.mvPolynomial_aeval_of_surjective_of_closure (R := R) hg f
-    refine ⟨MvPolynomial.rename (fun t ↦ t.property.choose) q, ?_⟩
-    rw [MvPolynomial.aeval_rename]
-    exact congrArg (MvPolynomial.aeval · q) (funext fun t ↦
-      congrArg (single · (1 : R)) t.property.choose_spec)
+    exact TauCeti.aeval_single_surjective R hg
   intro f
   obtain ⟨q, hq⟩ := hsurj ((Scheme.ΓSpecIso (.of (affineChartRing R Φ.lattice σ.val))).hom
     ((Φ.affineChartι R σ).appLE _ ⊤ h.le
@@ -261,9 +250,12 @@ theorem divisorProjectiveMap_preimage_basicOpen (u : Φ.divisorWeights a) :
       (Φ.divisorSheaf R a).nonvanishingLocus (Φ.divisorSheafCharacterSection R u.property) :=
   (Φ.divisorInvertibleSheaf R a).projectiveMap_preimage_basicOpen _ _ hcover u
 
-/-- **The morphism of an invariant divisor on a chart.** If `u ∈ W_Φ(D)` satisfies the Cartier
-equations on the rays of `σ`, the morphism to projective space maps the affine chart of `σ` to
-`D₊(x_u)`, by `x_w / x_u ↦ χ^{w - u}`. -/
+/-- **The morphism of an invariant divisor on a chart.** Let `u ∈ W_Φ(D)` satisfy the Cartier
+equations on the rays of `σ`, and suppose that the morphism to projective space maps the affine
+chart of `σ` into `D₊(x_u)` (automatic from the Cartier equations, by
+`TauCeti.Toric.Fan.opensRange_affineChartι_le_nonvanishingLocus_divisorSheafCharacterSection` and
+`TauCeti.Toric.Fan.divisorProjectiveMap_preimage_basicOpen`). Then on that chart the morphism pulls
+`x_w / x_u` back to `χ^{w - u}`. -/
 theorem affineChartι_comp_divisorProjectiveMap_appLE_awayXRatio {σ : Φ.cones}
     (u w : Φ.divisorWeights a)
     (hu : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → u.val ρ.primitiveGenerator = -a ρ)
