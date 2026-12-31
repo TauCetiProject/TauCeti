@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining.Center
 import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
-import TauCeti.RepresentationTheory.Irreducible.Quotient
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # A representation over the centre of its endomorphism algebra
@@ -130,7 +130,8 @@ the centre of its endomorphism algebra, since a subrepresentation over the centr
 one over `A`. Over a field, this is `Representation.IsIrreducible.overEndCenter`. -/
 instance [IsSimpleOrder (Subrepresentation ρ)] :
     IsSimpleOrder (Subrepresentation ρ.overEndCenter) := by
-  have : Nontrivial V := Subrepresentation.nontrivial_of_isSimpleOrder ρ
+  have : Nontrivial V :=
+    Subrepresentation.nontrivial_iff.mp (inferInstance : Nontrivial (Subrepresentation ρ))
   refine ⟨fun U ↦ ?_⟩
   let U' : Subrepresentation ρ :=
     ⟨U.toSubmodule.restrictScalars A, fun g _ hv ↦ U.apply_mem_toSubmodule g hv⟩

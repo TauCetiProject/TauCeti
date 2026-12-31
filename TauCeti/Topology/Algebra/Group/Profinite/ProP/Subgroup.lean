@@ -71,52 +71,6 @@ theorem _root_.Subgroup.isProP_iff_isPGroup_map_mk' (H : Subgroup G) :
     obtain ⟨U, φ, hφ⟩ := H.exists_openNormalSubgroup_surjective_map_mk' V
     exact (himage U).of_surjective φ hφ
 
-namespace IsProP
-
-/-- Let `P` be a pro-`p` subgroup of a profinite group `G`. A topological group that carries the
-topology induced by a homomorphism to `G` with image in `P` is pro-`p`. -/
-theorem of_isInducing {P : Subgroup G} (hP : IsProP p P) {H : Type*} [Group H] [TopologicalSpace H]
-    {f : H →* G} (hf : Topology.IsInducing f) (hfP : f.range ≤ P) : IsProP p H := by
-  refine isProP_iff.mpr fun U ↦ ?_
-  obtain ⟨W, hW, hWU⟩ := hf.isOpen_iff.mp U.isOpen
-  obtain ⟨V, hV⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hW
-    (show (1 : G) ∈ W from map_one f ▸ hWU.ge U.one_mem)
-  rintro ⟨x⟩
-  have hx : f x ∈ P := hfP (MonoidHom.mem_range.mpr ⟨x, rfl⟩)
-  obtain ⟨n, hn⟩ := P.isProP_iff_isPGroup_map_mk'.mp hP V
-    ⟨QuotientGroup.mk' V.toSubgroup (f x), Subgroup.mem_map_of_mem _ hx⟩
-  refine ⟨n, (QuotientGroup.eq_one_iff (x ^ p ^ n)).mpr (hWU.le (hV ?_))⟩
-  have hn' := congr(($hn).val)
-  rw [SubmonoidClass.coe_pow, OneMemClass.coe_one, ← map_pow, ← map_pow,
-    QuotientGroup.mk'_apply] at hn'
-  exact (QuotientGroup.eq_one_iff (f (x ^ p ^ n))).mp hn'
-
-/-- The pro-`p` property is antitone on the subgroups of a profinite group. -/
-theorem mono {K H : Subgroup G} (hH : IsProP p H) (hKH : K ≤ H) : IsProP p K :=
-  hH.of_isInducing (f := K.subtype) .subtypeVal (K.range_subtype.trans_le hKH)
-
-/-- Every subgroup of a pro-`p` profinite group is pro-`p` in the subspace topology.
-
-In particular, a closed subgroup is again a profinite pro-`p` group, since closed subgroups
-inherit the remaining profinite instances. -/
-theorem subgroup (hG : IsProP p G) (H : Subgroup G) : IsProP p H :=
-  hG.top.mono le_top
-
-/-- The preimage of a pro-`p` subgroup of a profinite group under a homomorphism that induces the
-topology of its source, for instance a topological embedding, is pro-`p`. -/
-theorem comap_of_isInducing {P : Subgroup G} (hP : IsProP p P) {H : Type*} [Group H]
-    [TopologicalSpace H] {f : H →* G} (hf : Topology.IsInducing f) : IsProP p (P.comap f) :=
-  hP.of_isInducing (f := f.comp (P.comap f).subtype) (hf.comp .subtypeVal) <| by
-    rintro _ ⟨x, rfl⟩
-    exact x.property
-
-/-- The topological abelianization of a subgroup of a pro-`p` group is pro-`p`. -/
-theorem topologicalAbelianization (hG : IsProP p G) (N : Subgroup G) :
-    IsProP p (TopologicalAbelianization N) :=
-  (hG.subgroup N).quotient _
-
-end IsProP
-
 /-- Taking the topological closure of a subgroup of a profinite group preserves and reflects the
 pro-`p` property. -/
 @[simp]
@@ -148,10 +102,49 @@ theorem IsProP.tendsto_pow_pow_of_mem {H : Subgroup G} {g : G}
   simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one] using
     (continuous_subtypeVal.tendsto (1 : H)).comp hlim
 
-omit [CompactSpace G] [TotallyDisconnectedSpace G] in
-/-- If `H` is an open subgroup and `K` a compact pro-`p` subgroup of a topological group, then the
-index `[K : H ∩ K]` is a power of `p`. -/
-theorem IsProP.exists_relIndex_eq_pow [Fact p.Prime] {H K : Subgroup G} (hK : IsProP p K)
+namespace IsProP
+
+/-- Let `P` be a pro-`p` subgroup of a profinite group `G`. A topological group that carries the
+topology induced by a homomorphism to `G` with image in `P` is pro-`p`. -/
+theorem of_isInducing {P : Subgroup G} (hP : IsProP p P) {H : Type*} [Group H] [TopologicalSpace H]
+    {f : H →* G} (hf : Topology.IsInducing f) (hfP : f.range ≤ P) : IsProP p H := by
+  refine isProP_of_tendsto_pow_pow fun x ↦ hf.tendsto_nhds_iff.mpr ?_
+  -- The image of `x` lies in the closure of `P`, which is compact and pro-`p`.
+  simpa only [Function.comp_def, map_pow, map_one] using
+    hP.topologicalClosure.tendsto_pow_pow_of_mem P.isClosed_topologicalClosure.isCompact
+      (P.le_topologicalClosure (hfP ⟨x, rfl⟩))
+
+/-- The pro-`p` property is antitone on the subgroups of a profinite group. -/
+theorem mono {K H : Subgroup G} (hH : IsProP p H) (hKH : K ≤ H) : IsProP p K :=
+  hH.of_isInducing (f := K.subtype) .subtypeVal (K.range_subtype.trans_le hKH)
+
+/-- Every subgroup of a pro-`p` profinite group is pro-`p` in the subspace topology.
+
+In particular, a closed subgroup is again a profinite pro-`p` group, since closed subgroups
+inherit the remaining profinite instances. -/
+theorem subgroup (hG : IsProP p G) (H : Subgroup G) : IsProP p H :=
+  hG.top.mono le_top
+
+/-- The preimage of a pro-`p` subgroup of a profinite group under a homomorphism that induces the
+topology of its source, for instance a topological embedding, is pro-`p`. -/
+theorem comap_of_isInducing {P : Subgroup G} (hP : IsProP p P) {H : Type*} [Group H]
+    [TopologicalSpace H] {f : H →* G} (hf : Topology.IsInducing f) : IsProP p (P.comap f) :=
+  hP.of_isInducing (f := f.comp (P.comap f).subtype) (hf.comp .subtypeVal) <| by
+    rintro _ ⟨x, rfl⟩
+    exact x.property
+
+/-- The topological abelianization of a subgroup of a pro-`p` group is pro-`p`. -/
+theorem topologicalAbelianization (hG : IsProP p G) (N : Subgroup G) :
+    IsProP p (TopologicalAbelianization N) :=
+  (hG.subgroup N).quotient _
+
+end IsProP
+
+/-- If `H` is an open subgroup and `K` a compact pro-`p` subgroup of a group with separately
+continuous multiplication, for instance a topological group, then the index `[K : H ∩ K]` is a power
+of `p`. -/
+theorem IsProP.exists_relIndex_eq_pow {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [Fact p.Prime] {H K : Subgroup G} (hK : IsProP p K)
     (hKc : IsCompact (K : Set G)) (hH : IsOpen (H : Set G)) : ∃ n : ℕ, H.relIndex K = p ^ n := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
   let U : OpenSubgroup K := ⟨H.subgroupOf K, hH.preimage continuous_subtypeVal⟩

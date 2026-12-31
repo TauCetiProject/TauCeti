@@ -10,21 +10,22 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Embeddings into parabolically induced representations
 
 Let `φ : P → M` be a quotient homomorphism of topological groups with kernel `N`, for instance the
-projection of a parabolic subgroup onto its Levi quotient. A finitely generated smooth
-representation `X` of `P` with nonzero Jacquet module `X_N` has an irreducible quotient on which `N`
-acts trivially. If `P` is a cocompact subgroup of `G`, Frobenius reciprocity turns this into an
-embedding of an irreducible smooth representation of `G` into a parabolically induced
+projection of a parabolic subgroup onto its Levi quotient. If the Jacquet module `X_N` of a smooth
+representation `X` of `P` is nonzero and finitely generated, then `X` has an irreducible quotient on
+which `N` acts trivially. If `P` is a cocompact subgroup of `G`, Frobenius reciprocity turns this
+into an embedding of an irreducible smooth representation of `G` into a parabolically induced
 representation. The coefficients are an arbitrary commutative ring.
 
 ## Main results
 
-* `TauCeti.SmoothRep.exists_surjective_intertwiningMap_charTwist`: a nonzero Jacquet module of a
-  finitely generated representation has an irreducible quotient.
+* `TauCeti.SmoothRep.exists_surjective_intertwiningMap_charTwist`: a nonzero finitely generated
+  Jacquet module has an irreducible quotient.
 * `TauCeti.SmoothRep.exists_injective_hom_twistedParabolicInd`: if `G ⧸ P` is compact, an
   irreducible smooth representation of `G` with a nonzero Jacquet module embeds into the parabolic
   induction of an irreducible representation of `M`.
@@ -47,21 +48,20 @@ universe w u v v'
 variable {A : Type u} [CommRing A] {M : Type v'} [Group M] [TopologicalSpace M]
 
 /-- **Irreducible quotients of Jacquet modules.** Let `φ : P → M` be a quotient homomorphism with
-kernel `N`, and let `X` be a finitely generated smooth representation of `P` with `X_N ≠ 0`. Then
-the Jacquet module `X_N` has an irreducible quotient. The statement allows a twist by a smooth
-character `δ` of `P` that is trivial on `N`: there are an irreducible smooth representation `σ` of
-`M` and a surjection from `X` to `δ ⊗ σ`, with `σ` inflated to `P`. -/
+kernel `N`, and let `X` be a smooth representation of `P` whose Jacquet module `X_N` is nonzero and
+finitely generated, for instance because `X` is. Then `X_N` has an irreducible quotient. The
+statement allows a twist by a smooth character `δ` of `P` that is trivial on `N`: there are an
+irreducible smooth representation `σ` of `M` and a surjection from `X` to `δ ⊗ σ`, with `σ` inflated
+to `P`. -/
 theorem exists_surjective_intertwiningMap_charTwist {P : Type v} [Group P] [TopologicalSpace P]
     [SeparatelyContinuousMul P] {φ : P →ₜ* M} (hφ : IsQuotientMap φ) {δ : P →* Aˣ}
     (hδ : IsSmoothCharacter δ) (hδφ : ∀ p, φ p = 1 → δ p = 1) (X : SmoothRep.{w} A P)
-    [Module.Finite A[P] X.obj.ρ.asModule]
+    [Module.Finite A[P] (X.obj.ρ.toCoinvariants (φ : P →* M).ker).asModule]
     [Nontrivial (Coinvariants (X.obj.ρ.comp (φ : P →* M).ker.subtype))] :
     ∃ (σ : SmoothRep.{w} A M) (_ : IsSimpleOrder (Subrepresentation σ.obj.ρ))
       (π : X.obj.ρ.IntertwiningMap (charTwist δ (σ.obj.ρ.comp (φ : P →* M)))),
       Function.Surjective π := by
   let N := (φ : P →* M).ker
-  have : Module.Finite A[P] (X.obj.ρ.toCoinvariants N).asModule :=
-    finite_asModule_of_surjective (X.obj.ρ.toCoinvariantsMkQ N) (Coinvariants.mk_surjective _)
   obtain ⟨T, hT⟩ := IsCoatomic.exists_coatom (Subrepresentation (X.obj.ρ.toCoinvariants N))
   let π : X.obj.ρ.IntertwiningMap T.quotient := T.mkQ.comp (X.obj.ρ.toCoinvariantsMkQ N)
   have hπ : Function.Surjective π := T.mkQ_surjective.comp (Coinvariants.mk_surjective _)
@@ -108,11 +108,13 @@ theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [Topolog
       Function.Injective f.hom.hom ∧ Function.Surjective fun x ↦ (f.hom.hom x).val.val 1 := by
   have : IsSimpleModule A[G] X.obj.ρ.asModule := (isSimpleModule_iff _ _).mpr
     (Subrepresentation.subrepresentationSubmoduleOrderIso.isSimpleOrder_iff.mp ‹_›)
-  -- `X` is finitely generated over `P`.
+  -- `X` is finitely generated over `P`, so its Jacquet module is.
   let ρ : Representation A P X.obj := X.obj.ρ.comp P.subtype
   have : IsSmooth ρ := inferInstance
   have : Module.Finite A[P] ρ.asModule :=
     X.obj.ρ.finite_asModule_comp_subtype_of_compactSpace_quotient P
+  have : Module.Finite A[P] (ρ.toCoinvariants (φ : P →* M).ker).asModule :=
+    finite_asModule_of_surjective (ρ.toCoinvariantsMkQ _) (Coinvariants.mk_surjective _)
   obtain ⟨σ, hσ, π, hπ⟩ := exists_surjective_intertwiningMap_charTwist hφ hδ hδφ (.of ρ)
   -- By definition, the restriction of `X` to `P` has the action `ρ` (`Rep.res_obj_ρ`), and `P` acts
   -- on the twist of the inflation of `σ` by `charTwist δ (σ ∘ φ)` (`resFunctor_obj_obj`,
@@ -122,18 +124,16 @@ theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [Topolog
     (resIndHomEquiv_apply_hom_hom_apply_val_val _ x 1).trans
       (congrArg π (by rw [map_one, one_apply_eq_self]))
   refine ⟨σ, hσ, f, ?_, fun y ↦ (hπ y).imp fun x hx ↦ (hf x).trans hx⟩
-  -- By Schur's lemma, `f` is injective or zero, and it is not zero because `σ ≠ 0`.
-  refine ((IntertwiningMap.equivLinearMapAsModule _ _ f.hom.hom).injective_or_eq_zero).resolve_right
-    fun h ↦ ?_
-  have hf₀ : f = 0 := by
-    refine ObjectProperty.hom_ext _ (Rep.hom_ext ?_)
-    rw [(IntertwiningMap.equivLinearMapAsModule _ _).map_eq_zero_iff.mp h, ObjectProperty.zero_hom,
-      Rep.zero_hom]
-  -- As above, the source and the target of `Rep.ofHom π` have by definition the actions of `π`.
-  have hπ₀ : π = 0 := congr(($(resIndHomEquiv_eq_zero_iff.mp hf₀)).hom)
-  have : Nontrivial σ.obj := Subrepresentation.nontrivial_of_isSimpleOrder σ.obj.ρ
+  -- The kernel of `f` is not everything, because `f x` has the value `π x` at `1` and `σ ≠ 0`.
+  have : Nontrivial σ.obj :=
+    Subrepresentation.nontrivial_iff.mp (inferInstance : Nontrivial (Subrepresentation σ.obj.ρ))
   obtain ⟨y, hy⟩ := exists_ne (0 : σ.obj)
   obtain ⟨x, rfl⟩ := hπ y
-  exact hy (by rw [hπ₀, IntertwiningMap.coe_zero, Pi.zero_apply])
+  have hker : f.hom.hom.ker = ⊥ := (eq_bot_or_eq_top _).resolve_right fun h ↦ hy <| by
+    rw [← hf, (IntertwiningMap.mem_ker _ _ _ x).mp (h ▸ Subrepresentation.mem_top)]
+    -- The zero of the induced representation is the zero function.
+    rfl
+  exact (injective_iff_map_eq_zero f.hom.hom).mpr fun z hz ↦
+    Subrepresentation.mem_bot.mp (hker ▸ (IntertwiningMap.mem_ker _ _ _ z).mpr hz)
 
 end TauCeti.SmoothRep

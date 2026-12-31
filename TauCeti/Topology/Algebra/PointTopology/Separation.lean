@@ -25,10 +25,11 @@ points:
 * if `R` is totally disconnected, so are the points;
 * if `R` is second countable and `A` is of finite type, so are the points;
 * if `R` is locally compact and T1 and `A` is of finite type, so are the points (this is
-  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType`).
+  `TauCeti.PointTopology.locallyCompactSpace_of_finiteType`);
+* if `R` is `σ`-compact and T1 and `A` is of finite type, then the points are `σ`-compact.
 
-For the last two it is enough that the base change `R ⊗[k] A` is of finite type over `R`, because it
-has the same `R`-points as `A`.
+For the last three it is enough that the base change `R ⊗[k] A` is of finite type over `R`, because
+it has the same `R`-points as `A`.
 
 All of these are instances, both on `A →ₐ[k] R` and on the convolution type `WithConv (A →ₐ[k] R)`
 carrying the group of points of an affine group scheme. Over a nonarchimedean local field `E`, which
@@ -54,6 +55,9 @@ since translations and inversion are continuous.
   `TauCeti.PointTopology.instLocallyCompactSpaceWithConvOfFiniteTypeBaseChange`: local compactness
   when `R ⊗[k] A` is of finite type over `R`. They apply when `A` is of finite type over `k`, since
   finite type is stable under base change.
+* `TauCeti.PointTopology.instSigmaCompactSpaceOfFiniteTypeBaseChange`,
+  `TauCeti.PointTopology.instSigmaCompactSpaceWithConvOfFiniteTypeBaseChange`: `σ`-compactness under
+  the same hypothesis.
 * `TauCeti.PointTopology.instR0SpaceWithConv`: the group of `k`-points is an R₀ space.
 * `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
   of `k`-points of an affine group scheme is closed.
@@ -138,7 +142,11 @@ end CommSemiring
 section CommRing
 
 variable {k A R : Type*} [CommRing k] [CommRing A] [Algebra k A] [CommRing R] [Algebra k R]
-  [TopologicalSpace R] [IsTopologicalSemiring R] [T1Space R] [LocallyCompactSpace R]
+  [TopologicalSpace R] [IsTopologicalSemiring R] [T1Space R]
+
+section LocallyCompact
+
+variable [LocallyCompactSpace R]
 
 /-- Points with values in a locally compact T1 ring `R` form a locally compact space when the base
 change of the algebra to `R` is of finite type, in particular when the algebra is. -/
@@ -153,6 +161,24 @@ particular when the algebra is. -/
 instance instLocallyCompactSpaceWithConvOfFiniteTypeBaseChange
     [Algebra.FiniteType R (R ⊗[k] A)] : LocallyCompactSpace (WithConv (A →ₐ[k] R)) :=
   isHomeomorph_ofConv.isClosedEmbedding.locallyCompactSpace
+
+end LocallyCompact
+
+/-- Points with values in a `σ`-compact T1 ring `R` form a `σ`-compact space when the base change of
+the algebra to `R` is of finite type, in particular when the algebra is: finitely many generators
+embed them as a closed subset of a finite power of `R`. -/
+instance instSigmaCompactSpaceOfFiniteTypeBaseChange [SigmaCompactSpace R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SigmaCompactSpace (A →ₐ[k] R) := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := R ⊗[k] A)
+  exact ((isClosedEmbedding_eval_generators (a := ((↑) : s → R ⊗[k] A)) (by simpa using hs)).comp
+    (baseChangeHomeomorph k R A R).symm.isClosedEmbedding).sigmaCompactSpace
+
+/-- The convolution type `WithConv (A →ₐ[k] R)` of points with values in a `σ`-compact T1 ring `R`
+is a `σ`-compact space when the base change of the algebra to `R` is of finite type, in particular
+when the algebra is. -/
+instance instSigmaCompactSpaceWithConvOfFiniteTypeBaseChange [SigmaCompactSpace R]
+    [Algebra.FiniteType R (R ⊗[k] A)] : SigmaCompactSpace (WithConv (A →ₐ[k] R)) :=
+  isHomeomorph_ofConv.isClosedEmbedding.sigmaCompactSpace
 
 end CommRing
 

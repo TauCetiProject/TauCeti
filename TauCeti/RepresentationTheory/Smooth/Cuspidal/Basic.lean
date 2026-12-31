@@ -60,6 +60,8 @@ proper, and `J ≤ I` says that the subgroup of `I` is contained in the subgroup
   quasi-cuspidal if and only if `G` has no proper parabolic subgroup.
 * `Representation.IsQuasiCuspidal.isCuspidal`: an irreducible quasi-cuspidal representation is
   cuspidal.
+* `Representation.IsCuspidal.of_forall_mem_coinvariantsKer`: an irreducible smooth representation is
+  cuspidal if one nonzero vector maps to zero in `V_N` for every proper parabolic subgroup.
 
 ## References
 
@@ -254,6 +256,32 @@ theorem isQuasiCuspidal_iff_forall_mem_of_forall_exists_conjugate_le {S : Set (H
   rw [hgtop]
   exact coinvariantsKer_comp_le (ρ.comp I.unipotentRadicalPoints.subtype)
     (Subgroup.inclusion (hI.unipotentRadicalPoints_le_unipotentRadicalPoints hg))
+
+/-- **For an irreducible representation it suffices to test one nonzero vector.** If a nonzero
+vector of an irreducible smooth representation `V` maps to zero in `V_N` for the unipotent radical
+`N` of every proper parabolic subgroup, then `V` is cuspidal. The vectors with this property form a
+subrepresentation, since `G(F)` permutes the proper parabolic subgroups by conjugation. -/
+theorem IsCuspidal.of_forall_mem_coinvariantsKer [IsSmooth ρ] [IsSimpleOrder (Subrepresentation ρ)]
+    {v : V} (hv : v ≠ 0) (h : ∀ I : HopfIdeal F G, I.IsParabolic F G.obj → I ≠ ⊥ →
+      v ∈ Coinvariants.ker (ρ.comp I.unipotentRadicalPoints.subtype)) : IsCuspidal ρ := by
+  let S : Subrepresentation ρ :=
+    { toSubmodule := ⨅ (I : HopfIdeal F G) (_ : I.IsParabolic F G.obj) (_ : I ≠ ⊥),
+        Coinvariants.ker (ρ.comp I.unipotentRadicalPoints.subtype)
+      apply_mem_toSubmodule := fun g x hx ↦ by
+        simp only [Submodule.mem_iInf] at hx ⊢
+        intro I hI hI'
+        have hg := Submodule.mem_map_of_mem (f := ρ g)
+          (hx (I.conjugate g⁻¹) (hI.conjugate g⁻¹) (mt HopfIdeal.conjugate_eq_bot_iff.mp hI'))
+        rwa [map_coinvariantsKer_comp_subtype, ← HopfIdeal.unipotentRadicalPoints_conjugate,
+          HopfIdeal.conjugate_conjugate_inv] at hg }
+  have hvS : v ∈ S := Subrepresentation.mem_toSubmodule.mp (by simpa only [S, Submodule.mem_iInf])
+  have hS : S = ⊤ := (eq_bot_or_eq_top S).resolve_left fun hS ↦
+    hv (Subrepresentation.mem_bot.mp (hS ▸ hvS))
+  have : IsQuasiCuspidal ρ := isQuasiCuspidal_iff_coinvariantsKer_eq_top.mpr
+    ⟨inferInstance, fun I hI hI' ↦ top_le_iff.mp <| by
+      rw [← Subrepresentation.toSubmodule_top (ρ := ρ), ← hS]
+      exact iInf_le_of_le I (iInf₂_le hI hI')⟩
+  exact IsQuasiCuspidal.isCuspidal
 
 /-- If `G` has no proper parabolic `F`-subgroup, for instance if `G` is reductive and anisotropic
 modulo its centre, then every smooth representation of `G(F)` is quasi-cuspidal. -/

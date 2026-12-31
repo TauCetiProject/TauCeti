@@ -22,8 +22,6 @@ representations of Mathlib's `isSimpleModule_iff_isCoatom`.
 * `Subrepresentation.isSimpleOrder_quotient_iff_isCoatom`: over a commutative ring, `σ.quotient` has
   exactly two subrepresentations if and only if `σ` is a coatom. Over a field, the left side is
   `Representation.IsIrreducible σ.quotient` by definition.
-* `Subrepresentation.nontrivial_of_isSimpleOrder`: a representation with exactly two
-  subrepresentations is nonzero.
 -/
 
 public section
@@ -33,11 +31,6 @@ namespace Subrepresentation
 open Representation
 
 variable {k G V : Type*} [Monoid G] [AddCommGroup V]
-
-/-- A representation with exactly two subrepresentations is nonzero. -/
-theorem nontrivial_of_isSimpleOrder {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
-    (ρ : Representation A G W) [IsSimpleOrder (Subrepresentation ρ)] : Nontrivial W :=
-  (Submodule.nontrivial_iff A).mp (toSubmodule_injective (ρ := ρ)).nontrivial
 
 /-- **The quotient by a subrepresentation is simple exactly when the subrepresentation is maximal**,
 that is, a coatom of the lattice of subrepresentations. The coefficients are a commutative ring.
