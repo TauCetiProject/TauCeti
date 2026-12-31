@@ -69,10 +69,9 @@ theorem norm_mollifier_le (hφ : Integrable φ) (ε : ℝ) :
     LinearIsometryEquiv.norm_map, le_rfl]
 
 /-- A nonnegative kernel of mass one defines a contraction on `Hᵏ_Λ`. -/
-theorem norm_mollifier_le_one (hφ : Integrable φ) (hφ₀ : 0 ≤ᵐ[volume] φ)
-    (hφ₁ : ∫ z, φ z = 1) (ε : ℝ) :
-    ‖mollifier (Λ := Λ) (k := k) hφ ε‖ ≤ 1 := by
-  refine (norm_mollifier_le hφ ε).trans_eq ?_
+theorem norm_mollifier_le_one (hφ₀ : 0 ≤ᵐ[volume] φ) (hφ₁ : ∫ z, φ z = 1) (ε : ℝ) :
+    ‖mollifier (Λ := Λ) (k := k) (integrable_of_integral_eq_one hφ₁) ε‖ ≤ 1 := by
+  refine (norm_mollifier_le (integrable_of_integral_eq_one hφ₁) ε).trans_eq ?_
   rw [integral_congr_ae (hφ₀.mono fun _ hz ↦ Real.norm_of_nonneg hz), hφ₁]
 
 /-- At scale zero the translation average acts by the mass of its kernel. -/
@@ -116,33 +115,36 @@ theorem mollifier_ae_eq_convolution (hφ : Integrable φ) (hε : 0 < ε) (x : so
   have hf := convolution_congr L (EventuallyEq.rfl (f := ψ)) (ae_periodic x ha)
   simpa only [L, ψ, convolution_lsmul, add_sub_right_comm] using congrFun hf w
 
+/-- A continuous linear map between mixed Sobolev spaces that commutes with translations
+also commutes with mollification. -/
+theorem continuousLinearMap_mollifier (hφ : Integrable φ)
+    (A : sobolevSpace Λ k →L[ℝ] sobolevSpace Λ l)
+    (hcomm : ∀ a y, A (translate a y) = translate a (A y)) (x : sobolevSpace Λ k) :
+    A (mollifier hφ ε x) = mollifier hφ ε (A x) := by
+  rw [mollifier_apply, ← A.integral_comp_comm (integrable_smul_translate hφ ε x),
+    mollifier_apply]
+  simp only [map_smul, hcomm]
+
 /-- Mollification commutes with the inclusion into a lower Sobolev order. -/
 @[simp]
 theorem inclusion_mollifier (hφ : Integrable φ) (h : l ≤ k) (x : sobolevSpace Λ k) :
-    inclusion h (mollifier hφ ε x) = mollifier hφ ε (inclusion h x) := by
-  rw [mollifier_apply, ← (inclusion h).integral_comp_comm (integrable_smul_translate hφ ε x),
-    mollifier_apply]
-  simp only [map_smul, inclusion_translate]
+    inclusion h (mollifier hφ ε x) = mollifier hφ ε (inclusion h x) :=
+  continuousLinearMap_mollifier hφ (inclusion h) (inclusion_translate h) x
 
 /-- Mollification commutes with weak partial derivatives. -/
 @[simp]
 theorem weakDeriv_mollifier (hφ : Integrable φ) (i : Fin n) (x : sobolevSpace Λ (k + 1)) :
-    weakDeriv i (mollifier hφ ε x) = mollifier hφ ε (weakDeriv i x) := by
-  rw [mollifier_apply, ← (weakDeriv i).integral_comp_comm (integrable_smul_translate hφ ε x),
-    mollifier_apply]
-  simp only [map_smul, weakDeriv_translate]
+    weakDeriv i (mollifier hφ ε x) = mollifier hφ ε (weakDeriv i x) :=
+  continuousLinearMap_mollifier hφ (weakDeriv i) (weakDeriv_translate i) x
 
 /-- Mollification commutes with translation in the mixed Sobolev space. -/
 @[simp]
 theorem translate_mollifier (hφ : Integrable φ) (a : EuclideanSpace ℝ (Fin n))
     (x : sobolevSpace Λ k) : translate a (mollifier hφ ε x) = mollifier hφ ε (translate a x) := by
-  have h := (translate a).toLinearIsometry.integral_comp_comm
-    (μ := volume) (fun z ↦ φ z • translate (-(ε • z)) x)
-  simp only [LinearIsometryEquiv.coe_toLinearIsometry] at h
-  rw [mollifier_apply, ← h, mollifier_apply]
-  refine integral_congr_ae (.of_forall fun z ↦ ?_)
-  simp only [map_smul, ← translate_add]
-  rw [add_comm a]
+  refine continuousLinearMap_mollifier hφ
+    (translate a).toContinuousLinearEquiv.toContinuousLinearMap (fun b y ↦ ?_) x
+  simp only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    ← translate_add, add_comm a b]
 
 /-- An almost everywhere even kernel defines a symmetric mollifier for the mixed Sobolev
 inner product. -/
