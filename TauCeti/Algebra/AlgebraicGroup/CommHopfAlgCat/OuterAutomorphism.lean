@@ -85,8 +85,7 @@ theorem outerAutCongr_trans (e : H ≅ L) (f : L ≅ K) :
 @[simp]
 theorem outerAutCongr_symm (e : H ≅ L) : (outerAutCongr e).symm = outerAutCongr e.symm := by
   refine MulEquiv.ext fun x ↦ (MulEquiv.symm_apply_eq _).mpr ?_
-  rw [← MulEquiv.trans_apply, outerAutCongr_trans, Iso.symm_self_id, outerAutCongr_refl,
-    MulEquiv.refl_apply]
+  simp [← MulEquiv.trans_apply]
 
 /-- An inner automorphism acts trivially on the outer automorphisms. -/
 @[simp]
@@ -96,11 +95,10 @@ theorem outerAutCongr_innerConjugationIso (g : WithConv (H →ₐ[R] R)) :
   induction x using QuotientGroup.induction_on with | _ σ =>
   have hσ : (H.innerConjugationIso g).conjAut σ = H.innerAut g⁻¹ * σ * (H.innerAut g⁻¹)⁻¹ := by
     ext1
-    rw [Iso.conjAut_apply, Aut.mul_asIso, Aut.mul_asIso, Aut.inv_asIso, innerAut_asIso, inv_inv]
+    simp only [Iso.conjAut_apply, Aut.mul_asIso, Aut.inv_asIso, innerAut_asIso, inv_inv]
   have hg : (QuotientGroup.mk (H.innerAut g⁻¹) : Aut H ⧸ H.innerAut.range) = 1 :=
     (QuotientGroup.eq_one_iff _).mpr ⟨_, rfl⟩
-  rw [outerAutCongr_mk, hσ, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, hg,
-    one_mul, inv_one, mul_one, MulEquiv.refl_apply]
+  simp [hσ, hg, -map_inv]
 
 /-- **Isomorphisms which differ by an inner automorphism transport outer automorphisms in the same
 way.** -/

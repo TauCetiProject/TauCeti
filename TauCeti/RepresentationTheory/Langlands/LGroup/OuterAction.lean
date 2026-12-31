@@ -130,9 +130,9 @@ theorem outerCongr_trans :
       outerCongr hσ hσ'' (e ≪≫ e')
         (fun γ ↦ by rw [← outerAutCongr_trans, MulEquiv.trans_apply, h, h']) K :=
   MulEquiv.ext fun _ ↦ SemidirectProduct.ext
-    (by rw [MulEquiv.trans_apply, outerCongr_left, outerCongr_left, outerCongr_left,
-      ← pinnedIso_trans P P' P'', Iso.trans_inv, CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
-      MonoidHom.comp_apply]) (by simp)
+    (by simp only [MulEquiv.trans_apply, outerCongr_left, ← pinnedIso_trans P P' P'',
+      Iso.trans_inv, CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply])
+    (by simp)
 
 /-- The inverse is the isomorphism of L-groups given by the inverse of `e`. -/
 @[simp]

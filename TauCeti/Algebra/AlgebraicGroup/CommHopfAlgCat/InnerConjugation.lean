@@ -239,10 +239,12 @@ to the inner automorphism of its image. -/
 @[simp]
 theorem conjAut_innerAut {H L : CommHopfAlgCat.{u} R} (e : H ≅ L) (g : WithConv (H →ₐ[R] R)) :
     e.conjAut (H.innerAut g) = L.innerAut (BialgHom.mapDomain e.inv.hom g) := by
+  have h : e.symm ≪≫ H.innerConjugationIso g⁻¹ =
+      L.innerConjugationIso (BialgHom.mapDomain e.inv.hom g)⁻¹ ≪≫ e.symm := by
+    simpa only [Iso.symm_hom, map_inv] using trans_innerConjugationIso e.symm g⁻¹
   ext1
-  rw [Iso.conjAut_apply, innerAut_asIso, innerAut_asIso, ← map_inv, ← Iso.symm_hom,
-    ← Iso.trans_assoc, trans_innerConjugationIso, Iso.trans_assoc, Iso.symm_self_id,
-    Iso.trans_refl]
+  rw [Iso.conjAut_apply, innerAut_asIso, ← Iso.trans_assoc, h]
+  simp only [innerAut_asIso, Iso.trans_assoc, Iso.symm_self_id, Iso.trans_refl]
 
 /-- The coordinate inner automorphism induces natural inner conjugation on points over
 commutative value algebras in any universe. -/

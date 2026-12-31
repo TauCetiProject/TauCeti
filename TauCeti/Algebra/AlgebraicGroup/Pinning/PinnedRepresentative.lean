@@ -28,10 +28,10 @@ isomorphisms are equivariant for these lifts. So the lifts for two pinnings of `
 a point of `G`. This is why the L-group of a reductive group does not depend on a pinning of the
 dual group.
 
-The lifts are determined by the action on the based root datum only if the root data of the two
-pinnings are identified by an inner automorphism. If the identifications differ by an outer
-automorphism of the root datum that does not commute with the action, two lifts of one action on a
-root datum can have different outer actions. So the statements here are about outer actions.
+The statements here are about outer actions and not about actions on a based root datum. Two lifts
+of one action on a based root datum, for two pinnings of `G`, have the same outer action if the
+identifications of the root data differ by an inner automorphism, or by an outer automorphism that
+commutes with the action. Otherwise they can have different outer actions.
 
 ## Main definitions
 
@@ -155,15 +155,17 @@ theorem pinnedIso_trans (e : H ≅ L) (f : L ≅ K) :
   obtain ⟨g', hg'⟩ := Q.exists_pinnedIso_eq S f
   refine (pinnedIso_eq_iff.mpr ⟨⟨_, comapOfIso_trans_eq_reindex hψ hφ⟩,
     g * BialgHom.mapDomain e.hom.hom g', ?_⟩).symm
-  rw [hg, hg', innerConjugationIso_mul, Iso.trans_assoc, Iso.trans_assoc, ← Iso.trans_assoc e,
-    trans_innerConjugationIso, Iso.trans_assoc]
+  have h := congrArg (· ≪≫ f) (trans_innerConjugationIso e g')
+  simp only [Iso.trans_assoc] at h
+  rw [hg, hg', innerConjugationIso_mul]
+  simp only [Iso.trans_assoc, h]
 
 /-- The inverse of a pinned representative is the pinned representative of the inverse. -/
 @[simp]
 theorem pinnedIso_symm (e : H ≅ L) : (P.pinnedIso Q e).symm = Q.pinnedIso P e.symm := by
   ext1
   refine ((Iso.comp_hom_eq_id _).mp ?_).symm
-  rw [← Iso.trans_hom, pinnedIso_trans, Iso.symm_self_id, pinnedIso_refl, Iso.refl_hom]
+  simp [← Iso.trans_hom]
 
 variable {P} in
 /-- **Two pinnings of one group.** The pinned representative of the identity is the inner
@@ -199,10 +201,12 @@ theorem conjAut_pinnedIso (hσ : σ ∈ P.pinnedAut) (hτ : τ ∈ Q.pinnedAut)
     rw [← Iso.conjAut_apply, ← innerAut_asIso, hg, ← Aut.mul_asIso, mul_inv_cancel_left]
   -- Both sides are the pinned representative of `e.symm ≪≫ σ ≪≫ e`.
   ext1
-  rw [← pinnedIso_eq_self_iff.mpr (Q.mem_pinnedAut_iff.mp hτ), hτ',
-    pinnedIso_innerConjugationIso_trans, Iso.conjAut_apply, pinnedIso_symm]
-  nth_rw 1 [← pinnedIso_eq_self_iff.mpr (P.mem_pinnedAut_iff.mp hσ)]
-  rw [pinnedIso_trans, pinnedIso_trans]
+  calc ((P.pinnedIso Q e).conjAut σ).asIso
+    _ = Q.pinnedIso P e.symm ≪≫ P.pinnedIso P σ.asIso ≪≫ P.pinnedIso Q e := by
+      rw [Iso.conjAut_apply, pinnedIso_symm,
+        pinnedIso_eq_self_iff.mpr (P.mem_pinnedAut_iff.mp hσ)]
+    _ = Q.pinnedIso Q τ.asIso := by simp [hτ']
+    _ = τ.asIso := pinnedIso_eq_self_iff.mpr (Q.mem_pinnedAut_iff.mp hτ)
 
 /-- Pinned representatives are equivariant, as an equation between homomorphisms of coordinate
 rings. -/
@@ -210,8 +214,7 @@ rings. -/
 theorem hom_comp_pinnedIso_hom (hσ : σ ∈ P.pinnedAut) (hτ : τ ∈ Q.pinnedAut)
     (h : outerAutCongr e (QuotientGroup.mk σ) = QuotientGroup.mk τ) :
     σ.asIso.hom ≫ (P.pinnedIso Q e).hom = (P.pinnedIso Q e).hom ≫ τ.asIso.hom := by
-  rw [← conjAut_pinnedIso hσ hτ h, Iso.conjAut_apply, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    Iso.hom_inv_id_assoc]
+  simp [← conjAut_pinnedIso hσ hτ h, Iso.conjAut_apply, -pinnedIso_symm]
 
 end Equivariance
 

@@ -181,7 +181,8 @@ theorem exists_comapOfIso_innerAut_eq_reindex_iff_isCentralPoint {P Q : Pinning 
   have hy : (H.innerAut y).asIso =
       H.innerConjugationIso (x⁻¹ * y)⁻¹ ≪≫ (H.innerAut x).asIso := by
     rw [CommHopfAlgCat.innerAut_asIso, CommHopfAlgCat.innerAut_asIso,
-      ← CommHopfAlgCat.innerConjugationIso_mul, mul_inv_rev, inv_inv, mul_inv_cancel_right]
+      ← CommHopfAlgCat.innerConjugationIso_mul]
+    simp
   simp only [hy, comapOfIso_innerConjugationIso_trans_eq_reindex_iff hφ, exists_and_left,
     exists_eq, and_true]
   exact ⟨fun h ↦ inv_inv (x⁻¹ * y) ▸ h.inv, HopfAlgebra.IsCentralPoint.inv⟩
