@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subf
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.ExteriorPower
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Weight
 
 /-!
 # Cartan tangent vectors in a representation bound
@@ -65,8 +66,8 @@ In the namespace `TauCeti.HopfAlgebra`:
 
 public section
 
-open CategoryTheory Opposite RootPairing WithConv TrivSqZeroExt TauCeti.Cocharacter
-  TauCeti.DiagonalizableGroup TauCeti.FunctorOfPoints TauCeti.LaurentSeries
+open CategoryTheory Opposite RootPairing TauCeti.Cocharacter TauCeti.DiagonalizableGroup
+  TauCeti.FunctorOfPoints TauCeti.LaurentSeries
 open scoped DualNumber LaurentSeries PowerSeries
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
@@ -75,60 +76,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 namespace TauCeti.HopfAlgebra
 
 universe u v w
-
-/-! ### Deformations along a diagonalizable subgroup -/
-
-section Deformation
-
-variable {k : Type u} [CommRing k] {X : Type*} [CommGroup X] {ψ : X →* Multiplicative ℤ}
-
-/-- **The values of the loop `(1 + ε d) t^ψ`** of a diagonalizable group `D(X)`, for a tangent
-vector `d` of `D(X)` with values in `R⸨t⸩`. The value at a character `x` lies in `tᵃ R[ε]⟦t⟧`
-exactly when `t^⟨x, ψ⟩` lies in `tᵃ R⟦t⟧` and the differential `d(x)` of `x` lies in
-`t^(a - ⟨x, ψ⟩) R⟦t⟧`. If `R ≠ 0`, the first condition is `a ≤ ⟨x, ψ⟩`. -/
-theorem derivationMulEquivLoopTangentKer_mul_loopPoint_apply_single_mem_lattice_iff {R : Type*}
-    [CommRing R] [Algebra k R]
-    {d : Derivation k (MonoidAlgebra k X) (Bialgebra.CounitAlgebra k (MonoidAlgebra k X) R⸨X⸩)}
-    {a : ℤ} {x : X} :
-    ((derivationMulEquivLoopTangentKer k (MonoidAlgebra k X) R (.ofAdd d)).val *
-      loopPoint R[ε] ((BialgHom.id k (MonoidAlgebra k X)).cocharacter ψ)).ofConv
-        (MonoidAlgebra.single x 1) ∈ lattice k R[ε] a ↔
-      HahnSeries.single (pairing x ψ) (1 : R) ∈ lattice k R a ∧
-        Bialgebra.CounitAlgebra.algEquivSelf k (MonoidAlgebra k X) R⸨X⸩
-          (d (MonoidAlgebra.single x 1)) ∈ lattice k R (a - pairing x ψ) := by
-  have h1 (n : ℤ) : (algebraMap k R⸨X⸩ (Coalgebra.counit (MonoidAlgebra.single x (1 : k)))).coeff
-      (n - pairing x ψ) = (HahnSeries.single (pairing x ψ) (1 : R)).coeff n := by
-    rw [MonoidAlgebra.counit_single, CommSemiring.counit_apply, map_one,
-      ← HahnSeries.single_zero_one]
-    simp [HahnSeries.coeff_single, sub_eq_zero]
-  have hv : ((derivationMulEquivLoopTangentKer k (MonoidAlgebra k X) R (.ofAdd d)).val *
-      loopPoint R[ε] ((BialgHom.id k (MonoidAlgebra k X)).cocharacter ψ)).ofConv
-        (MonoidAlgebra.single x 1) = HahnSeries.single (pairing x ψ) 1 *
-          (derivationMulEquivLoopTangentKer k (MonoidAlgebra k X) R (.ofAdd d)).val.ofConv
-            (MonoidAlgebra.single x 1) := by
-    simp [AlgHom.convMul_apply, loopPoint_apply_single, mul_comm]
-  simp only [hv, mem_lattice_iff, HahnSeries.coeff_single_mul, one_mul, TrivSqZeroExt.ext_iff,
-    coeff_derivationMulEquivLoopTangentKer_apply_ofConv, toAdd_ofAdd, fst_add, snd_add, fst_inl,
-    fst_inr, snd_inl, snd_inr, add_zero, zero_add, fst_zero, snd_zero, h1, forall₂_and]
-  refine and_congr_right fun _ ↦ ⟨fun h n hn ↦ ?_, fun h n hn ↦ h _ (by omega)⟩
-  simpa using h (n + pairing x ψ) (by omega)
-
-/-- **The deformation of `t^ψ` along a diagonalizable subgroup.** Let `π` present a homomorphism
-`D(X) → G`. The deformation of the class of `t^ψ` by the image of a tangent vector `d` of `D(X)` is
-the class of the image of the loop `(1 + ε d) t^ψ` of `D(X)`. -/
-theorem loopGrassmannianDeformation_loopPoint_derivationComp {H : Type v} [CommRing H]
-    [_root_.HopfAlgebra k H] (π : H →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ)
-    {R : Type u} [CommRing R] [Algebra k R]
-    (d : Derivation k (MonoidAlgebra k X) (Bialgebra.CounitAlgebra k (MonoidAlgebra k X) R⸨X⸩)) :
-    loopGrassmannianDeformation (loopGrassmannianClass (loopPoint R (π.cocharacter ψ)))
-      (derivationComp π d) = loopGrassmannianClass (BialgHom.mapDomain π
-        ((derivationMulEquivLoopTangentKer k (MonoidAlgebra k X) R (.ofAdd d)).val *
-          loopPoint R[ε] ((BialgHom.id k (MonoidAlgebra k X)).cocharacter ψ))) := by
-  rw [loopGrassmannianDeformation_loopGrassmannianClass, mapValue_loopPoint, map_mul,
-    mapDomain_derivationMulEquivLoopTangentKer, BialgHom.mapDomain_loopPoint_cocharacter_id,
-    toAdd_ofAdd]
-
-end Deformation
 
 /-! ### Bounds on the tangent vectors of a diagonalizable subgroup -/
 
