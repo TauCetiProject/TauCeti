@@ -25,6 +25,7 @@ formula enters series with reciprocal Gamma factors.
 * `Int.inv_Gamma_one_half_sub`: `Γ(1/2 - k)⁻¹ = (-1)ᵏ Γ(1/2 + k) / π` for `k ∈ ℤ`.
 * `Complex.mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub`:
   `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π`.
+* `Complex.inv_Gamma_mul_inv_Gamma_neg`: `Γ(x)⁻¹ Γ(-x)⁻¹ = -x sin(πx)/π`.
 * `Complex.inv_Gamma_one_half_add_mul_inv_Gamma_one_half_sub`:
   `Γ(1/2 + x)⁻¹ Γ(1/2 - x)⁻¹ = cos(πx)/π`.
 * `Complex.mul_inv_Gamma_three_div_two_add_mul_inv_Gamma_three_div_two_sub`:
@@ -47,6 +48,14 @@ vanish. -/
 theorem inv_Gamma_mul_inv_Gamma_one_sub (x : ℂ) :
     (Gamma x)⁻¹ * (Gamma (1 - x))⁻¹ = sin (π * x) / π := by
   rw [← mul_inv, Gamma_mul_Gamma_one_sub, inv_div]
+
+/-- The reflection formula for opposite arguments: `Γ(x)⁻¹ Γ(-x)⁻¹ = -x sin(πx)/π` for every
+complex `x`, including the integers, where both sides vanish. -/
+theorem inv_Gamma_mul_inv_Gamma_neg (x : ℂ) :
+    (Gamma x)⁻¹ * (Gamma (-x))⁻¹ = -(x * sin (π * x)) / π := by
+  rw [one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (-x), neg_add_eq_sub, mul_left_comm,
+    inv_Gamma_mul_inv_Gamma_one_sub]
+  ring
 
 /-- The reflection formula with a shifted argument: `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π` for every
 complex `x`. Dividing by `x` gives `Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/(πx)` for `x ≠ 0`. -/

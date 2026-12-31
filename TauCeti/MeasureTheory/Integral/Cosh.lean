@@ -25,6 +25,8 @@ Picard iteration in a weighted space of bounded continuous functions on the whol
 
 In the other direction, `1 / cosh x ^ 2`, the derivative of `Real.tanh`, is integrable on the line
 with integral `2`: `TauCeti.integrable_one_div_cosh_sq` and `TauCeti.integral_one_div_cosh_sq`.
+Integration by parts then gives `∫ x sinh x / cosh x ^ 3 dx = 1`
+(`TauCeti.integral_mul_sinh_div_cosh_pow_three`).
 So `(cosh x)⁻¹` is square integrable (`TauCeti.memLp_inv_cosh`), which makes it the decaying
 solution of `v' = -tanh(s) v`. This scalar equation describes both the kernel of `d/ds + tanh` and
 the cokernel (the kernel of the formal adjoint) of `d/ds - tanh`.
@@ -105,6 +107,54 @@ from `-1` to `1`. -/
 theorem integral_one_div_cosh_sq : ∫ x : ℝ, 1 / Real.cosh x ^ 2 = 2 := by
   rw [integral_of_hasDerivAt_of_tendsto Real.hasDerivAt_tanh integrable_one_div_cosh_sq
     Real.tendsto_tanh_atBot Real.tendsto_tanh_atTop]
+  norm_num
+
+/-- `x / cosh x ^ 2` is integrable on the line: it is bounded by `4 * (1 + |x|) * exp (-2 |x|)`. -/
+theorem integrable_mul_one_div_cosh_sq : Integrable fun x : ℝ ↦ x * (1 / Real.cosh x ^ 2) := by
+  refine ((integrable_one_add_abs_rpow_mul_exp_neg_mul_abs 1 two_pos).const_mul 4).mono'
+    (by fun_prop) (.of_forall fun x ↦ ?_)
+  have h := Real.one_sub_tanh_sq_le x
+  rw [Real.one_sub_tanh_sq] at h
+  rw [norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), Real.rpow_one]
+  calc |x| * (1 / Real.cosh x ^ 2) ≤ (1 + |x|) * (4 * Real.exp (-(2 * |x|))) := by
+        gcongr
+        linarith
+    _ = _ := by ring
+
+/-- `x * sinh x / cosh x ^ 3` is integrable on the line, as `|sinh x| ≤ cosh x`. -/
+theorem integrable_mul_sinh_div_cosh_pow_three :
+    Integrable fun x : ℝ ↦ x * (Real.sinh x / Real.cosh x ^ 3) := by
+  refine integrable_mul_one_div_cosh_sq.mono (by fun_prop) (.of_forall fun x ↦ ?_)
+  have hc := Real.cosh_pos x
+  have hs : |Real.sinh x| ≤ Real.cosh x := by
+    rw [Real.abs_sinh, ← Real.cosh_abs]
+    exact (Real.sinh_lt_cosh _).le
+  rw [norm_mul, norm_mul]
+  gcongr
+  rw [norm_div, norm_div, norm_one, norm_pow, norm_pow, Real.norm_of_nonneg hc.le,
+    Real.norm_eq_abs, div_le_div_iff₀ (by positivity) (by positivity)]
+  calc |Real.sinh x| * Real.cosh x ^ 2 ≤ Real.cosh x * Real.cosh x ^ 2 := by gcongr
+    _ = _ := by ring
+
+/-- `∫ x sinh x / cosh x ^ 3 dx = 1`, by parts from `∫ dx / cosh x ^ 2 = 2`. -/
+theorem integral_mul_sinh_div_cosh_pow_three :
+    ∫ x : ℝ, x * (Real.sinh x / Real.cosh x ^ 3) = 1 := by
+  have hv (x : ℝ) : HasDerivAt (fun x ↦ -(1 / 2) * (1 / Real.cosh x ^ 2))
+      (Real.sinh x / Real.cosh x ^ 3) x := by
+    have hc := (Real.cosh_pos x).ne'
+    simp only [one_div (_ ^ 2)]
+    refine ((((Real.hasDerivAt_cosh x).fun_pow 2).fun_inv (pow_ne_zero 2 hc)).const_mul
+      (-(1 / 2))).congr_deriv ?_
+    field_simp
+    push_cast
+    ring
+  rw [integral_mul_deriv_eq_deriv_mul_of_integrable (u := fun x : ℝ ↦ x) (u' := fun _ ↦ 1)
+    (fun x _ ↦ hasDerivAt_id x) (fun x _ ↦ hv x) integrable_mul_sinh_div_cosh_pow_three
+    (by simpa [Pi.mul_def] using integrable_one_div_cosh_sq.const_mul (-(1 / 2)))
+    (by simpa only [Pi.mul_def, mul_left_comm] using
+      integrable_mul_one_div_cosh_sq.const_mul (-(1 / 2)))]
+  simp only [one_mul]
+  rw [integral_const_mul, integral_one_div_cosh_sq]
   norm_num
 
 /-- `(cosh x)⁻¹` is square integrable on the line: its square `1 / cosh x ^ 2` is integrable. -/
