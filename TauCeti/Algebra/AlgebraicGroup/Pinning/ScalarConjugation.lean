@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Conjugates of pinnings by automorphisms of the base
@@ -30,6 +31,9 @@ is a pinning whose simple root vectors are permuted by every `σ`; see
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_scalarConj_iff`,
   `TauCeti.SplitMaximalTorus.isSimpleRoot_scalarConj_iff`: the positive and the simple roots of a
   conjugate torus.
+* `TauCeti.SplitMaximalTorus.isPositiveRoot_symm_iff_of_scalarConj_eq_reindex`,
+  `TauCeti.SplitMaximalTorus.isSimpleRoot_symm_iff_of_scalarConj_eq_reindex`: an automorphism of the
+  base which preserves a torus and a subgroup permutes the positive and the simple roots.
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_scalarAction_iff`,
   `TauCeti.SplitMaximalTorus.isSimpleRoot_scalarAction_iff`: the automorphisms of the base permute
   the positive and the simple roots of a stable torus and a stable subgroup.
@@ -92,7 +96,7 @@ theorem isPositiveRoot_scalarConj_iff (B : HopfIdeal L (CommHopfAlgCat.baseChang
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
   rw [scalarConj_eq_comapOfIso_baseChange]
   exact isPositiveRoot_comapOfIso_baseChange_iff (M := L) T B σ
-    (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _)) α
+    (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply α
 
 /-- **The simple roots of a conjugate torus**, for the conjugate subgroup, have the same coordinates
 as those of the original torus. -/
@@ -102,6 +106,40 @@ theorem isSimpleRoot_scalarConj_iff (B : HopfIdeal L (CommHopfAlgCat.baseChange 
     (T.scalarConj σ).IsSimpleRoot (CommHopfAlgCat.mapBaseChangeHopfIdeal σ B) α ↔
       T.IsSimpleRoot B α := by
   simp only [isSimpleRoot_iff, isPositiveRoot_scalarConj_iff]
+
+section ScalarConjEqReindex
+
+variable {σ T} {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}
+  {B : HopfIdeal L (CommHopfAlgCat.baseChange (K := L) H)}
+
+/-- If the conjugate of a torus by `σ` is its reparametrization by `φ`, and `σ` preserves a
+subgroup, then `φ` permutes the positive roots. -/
+theorem isPositiveRoot_symm_iff_of_scalarConj_eq_reindex (hT : T.scalarConj σ = T.reindex φ)
+    (hB : CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B) (α : ULift.{u} (Fin r) →₀ ℤ) :
+    T.IsPositiveRoot B (φ.symm α) ↔ T.IsPositiveRoot B α := by
+  rw [← T.isPositiveRoot_scalarConj_iff σ B α, hB, hT, isPositiveRoot_reindex_iff]
+
+/-- If the conjugate of a torus by `σ` is its reparametrization by `φ`, and `σ` preserves a
+subgroup, then `φ` permutes the simple roots. -/
+theorem isSimpleRoot_symm_iff_of_scalarConj_eq_reindex (hT : T.scalarConj σ = T.reindex φ)
+    (hB : CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B) (α : ULift.{u} (Fin r) →₀ ℤ) :
+    T.IsSimpleRoot B (φ.symm α) ↔ T.IsSimpleRoot B α := by
+  rw [← T.isSimpleRoot_scalarConj_iff σ B α, hB, hT, isSimpleRoot_reindex_iff]
+
+/-- If the conjugate of a torus by `σ` is its reparametrization by `φ`, then the action of `σ` on
+the first factor of `L ⊗[k] Lie G` carries the vectors of weight `α` to those of weight
+`φ.symm α`. -/
+theorem cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_iff_of_scalarConj_eq_reindex
+    (hT : T.scalarConj σ = T.reindex φ) (α : ULift.{u} (Fin r) →₀ ℤ)
+    {z : L ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)} :
+    Derivation.cotangentDualBaseChangeEquiv k L H (σ • z) ∈
+        Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (φ.symm α)) ↔
+      Derivation.cotangentDualBaseChangeEquiv k L H z ∈
+        Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) := by
+  rw [← T.adjointWeightSpace_reindex, ← hT]
+  exact T.cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_scalarConj_iff σ
+
+end ScalarConjEqReindex
 
 section ScalarAction
 
@@ -114,9 +152,9 @@ subgroup, through their action on the characters. -/
 theorem isPositiveRoot_scalarAction_iff
     (hB : CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B) (α : ULift.{u} (Fin r) →₀ ℤ) :
     T.IsPositiveRoot B ((T.scalarAction hT σ).toAdd α) ↔ T.IsPositiveRoot B α := by
-  have h := T.isPositiveRoot_scalarConj_iff σ B α
-  rwa [hB, T.scalarConj_eq_reindex_scalarAction hT, isPositiveRoot_reindex_iff,
-    AddEquiv.symm_symm] at h
+  have h := isPositiveRoot_symm_iff_of_scalarConj_eq_reindex
+    (T.scalarConj_eq_reindex_scalarAction hT σ) hB α
+  rwa [AddEquiv.symm_symm] at h
 
 /-- **The automorphisms of the base permute the simple roots** of a stable torus and a stable
 subgroup, through their action on the characters. -/
@@ -124,9 +162,9 @@ subgroup, through their action on the characters. -/
 theorem isSimpleRoot_scalarAction_iff
     (hB : CommHopfAlgCat.mapBaseChangeHopfIdeal σ B = B) (α : ULift.{u} (Fin r) →₀ ℤ) :
     T.IsSimpleRoot B ((T.scalarAction hT σ).toAdd α) ↔ T.IsSimpleRoot B α := by
-  have h := T.isSimpleRoot_scalarConj_iff σ B α
-  rwa [hB, T.scalarConj_eq_reindex_scalarAction hT, isSimpleRoot_reindex_iff,
-    AddEquiv.symm_symm] at h
+  have h := isSimpleRoot_symm_iff_of_scalarConj_eq_reindex
+    (T.scalarConj_eq_reindex_scalarAction hT σ) hB α
+  rwa [AddEquiv.symm_symm] at h
 
 /-- **The automorphisms of the base permute the root spaces** of a stable torus: the action of `σ`
 on the first factor of `L ⊗[k] Lie G` carries the vectors of weight `α` to those of weight
@@ -138,10 +176,9 @@ theorem cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_scalarAction_if
           (Multiplicative.ofAdd ((T.scalarAction hT σ).toAdd α)) ↔
       Derivation.cotangentDualBaseChangeEquiv k L H z ∈
         Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) := by
-  have h := T.adjointWeightSpace_reindex (T.scalarAction hT σ).toAdd.symm α
-  rw [← T.scalarConj_eq_reindex_scalarAction hT, AddEquiv.symm_symm] at h
-  exact (SetLike.ext_iff.mp h _).symm.trans
-    (T.cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_scalarConj_iff σ)
+  have h := cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_iff_of_scalarConj_eq_reindex
+    (T.scalarConj_eq_reindex_scalarAction hT σ) α (z := z)
+  rwa [AddEquiv.symm_symm] at h
 
 end ScalarAction
 
@@ -227,7 +264,7 @@ theorem scalarConj_borel :
   let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
   rw [scalarConj_eq_baseChangeAlong]
-  exact P.baseChangeAlong_borel (M := L) σ (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _))
+  exact P.baseChangeAlong_borel (M := L) σ (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply
 
 /-- The simple roots of the conjugate pinning have the same coordinates as those of the pinning.
 The attribute is `simp↓` so that `simp` applies it before it rewrites the torus and the Borel
@@ -251,7 +288,7 @@ theorem scalarConj_rootVector (α : {α // (P.scalarConj σ).torus.IsSimpleRoot
   -- The type of `α` mentions `P.scalarConj σ`, so `scalarConj_eq_baseChangeAlong` cannot be used to
   -- rewrite the goal: `exact` unfolds `scalarConj` to `baseChangeAlong`.
   exact P.baseChangeAlong_rootVector (M := L) (σ : L →ₐ[k] L)
-    (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _)) _ _ _ _ (LinearEquiv.apply_symm_apply _ _)
+    (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply _ _ _ _ (LinearEquiv.apply_symm_apply _ _)
 
 /-- The trivializations of the conjugate pinning are the conjugates of those of the pinning, at the
 same simple roots. -/
@@ -327,8 +364,10 @@ theorem mapBaseChangeHopfIdeal_borel_of_scalarConj_eq_reindex
 roots. -/
 theorem isSimpleRoot_symm_iff_of_scalarConj_eq_reindex (hP : P.scalarConj σ = P.reindex φ)
     (α : ULift.{u} (Fin r) →₀ ℤ) :
-    P.torus.IsSimpleRoot P.borel (φ.symm α) ↔ P.torus.IsSimpleRoot P.borel α := by
-  rw [← isSimpleRoot_reindex_iff, ← hP, isSimpleRoot_scalarConj_iff]
+    P.torus.IsSimpleRoot P.borel (φ.symm α) ↔ P.torus.IsSimpleRoot P.borel α :=
+  SplitMaximalTorus.isSimpleRoot_symm_iff_of_scalarConj_eq_reindex
+    (by rw [← scalarConj_torus, hP, reindex_torus])
+    (mapBaseChangeHopfIdeal_borel_of_scalarConj_eq_reindex hP) α
 
 /-- **A stable pinning has permuted root vectors**: if the conjugate of a pinning by `σ` is its
 reindexing by `φ`, then `σ` maps the root vector at `α` to the root vector at `φ.symm α`. -/

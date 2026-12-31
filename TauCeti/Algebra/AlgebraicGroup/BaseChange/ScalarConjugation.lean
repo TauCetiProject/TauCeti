@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.Bialgebra.GaloisDescent
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 public import TauCeti.Algebra.Bialgebra.SemilinearAut
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Scalar automorphisms and conjugacy after base change
@@ -23,7 +24,8 @@ change of a point with values in the ground ring commutes with the scalar automo
 `AlgEquiv.baseChangePointsMulEquiv_mapValue_smul`.
 
 The scalar conjugate of an isomorphism is `TauCeti.CommHopfAlgCat.scalarConjIso`, functorial in the
-isomorphism. It is the base change of the isomorphism along the scalar automorphism
+isomorphism, which fixes the isomorphisms defined over the ground ring. It is the base change of the
+isomorphism along the scalar automorphism
 (`TauCeti.CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso`). For a composite of two isomorphisms
 after base change, `CategoryTheory.Iso.inv_comp_scalarConj_trans` computes the transport of scalar
 conjugation.
@@ -181,6 +183,16 @@ theorem scalarConjIso_mul (σ τ : L ≃ₐ[k] L)
   apply _root_.CommHopfAlgCat.hom_ext
   simp only [scalarConjIso_hom, hom_ofHom, BialgHom.scalarConj_mul]
 
+/-- Conjugation by a scalar automorphism fixes the isomorphisms defined over the ground ring. -/
+@[simp]
+theorem scalarConjIso_mapIso_baseChangeFunctor (σ : L ≃ₐ[k] L) (e : H ≅ H') :
+    scalarConjIso σ ((baseChangeFunctor (K := L)).mapIso e) =
+      (baseChangeFunctor (K := L)).mapIso e := by
+  ext1
+  apply _root_.CommHopfAlgCat.hom_ext
+  rw [scalarConjIso_hom, hom_ofHom, Functor.mapIso_hom, baseChangeFunctor_map, hom_baseChangeMap,
+    BialgHom.scalarConj_baseChange]
+
 /-- **Composition of geometric isomorphisms.** If `e` and `f` represent `ψ` and `η` in coordinates,
 the automorphism of `η ∘ ψ` is the composite of the transport of the automorphism of `η`
 through `ψ` with that of `ψ`. Coordinate maps reverse the order of composition. -/
@@ -241,7 +253,7 @@ theorem baseChangeTowerIso_symm_trans_mapIso (σ : K ≃ₐ[k] K)
   let _ : Algebra K K := (σ : K →ₐ[k] K).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : K →ₐ[k] K)
   exact baseChangeTowerIso_symm_trans_mapIso_eq (M := K) (σ : K →ₐ[k] K)
-    (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _)) e _ he
+    (σ : K →ₐ[k] K).algebraMap_toAlgebra_apply e _ he
 
 /-- Scalar conjugation carries the conjugate of a morphism to the conjugate of the
 transported morphism by the transported point. -/

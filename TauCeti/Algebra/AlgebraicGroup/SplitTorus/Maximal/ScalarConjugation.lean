@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Conjugates of split maximal tori by automorphisms of the base
@@ -133,7 +134,7 @@ theorem hom_scalarConj_coordinateMap_smul (x : L ⊗[k] H) :
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
   rw [← ScalarAut.algebraTensorProductMap_eq_smul, scalarConj_eq_comapOfIso_baseChange]
   exact hom_comapOfIso_baseChange_coordinateMap_map (M := L) T (σ : L →ₐ[k] L)
-    (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _)) x
+    (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply x
 
 /-- The conjugate torus restricts a function `h` defined over `k` to the restriction of `h` to the
 original torus, with `σ` applied to its coefficients. -/
@@ -194,7 +195,7 @@ theorem definingIdeal_scalarConj :
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
   rw [scalarConj_eq_comapOfIso_baseChange, definingIdeal_comapOfIso, definingIdeal_baseChange,
     CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso σ
-      (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _))]
+      (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply]
   simp only [Iso.symm_hom]
 
 /-- Conjugation is compatible with transport along isomorphisms, which are conjugated too. -/
@@ -229,7 +230,7 @@ theorem cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_scalarConj_iff
     have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
     rw [← ScalarAut.tensorProductMap_eq_smul, scalarConj_eq_comapOfIso_baseChange]
     exact cotangentDualBaseChangeEquiv_map_mem_adjointWeightSpace (M := L) T (σ : L →ₐ[k] L)
-      (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _)) hz
+      (σ : L →ₐ[k] L).algebraMap_toAlgebra_apply hz
   refine ⟨fun hz ↦ ?_, h σ T z⟩
   simpa only [ScalarAut.inv_smul_smul_tensor, ← scalarConj_mul, inv_mul_cancel, scalarConj_one]
     using h σ⁻¹ _ _ hz
@@ -253,6 +254,20 @@ theorem exists_scalarConj_eq_reindex [ConnectedSpace (PrimeSpectrum L)] {I : Hop
     ∃ φ, T.scalarConj σ = T.reindex φ :=
   exists_scalarConj_eq_reindex_iff.mpr <| by
     rw [hT, CommHopfAlgCat.mapBaseChangeHopfIdeal_baseChangeHopfIdeal]
+
+variable {σ T} in
+/-- If the conjugate of a torus by `σ` is its reparametrization by `φ`, then the restriction of
+`σ • x` to the torus is obtained from that of `x` by applying `σ` to the coefficients and the
+inverse of `φ` to the characters. -/
+theorem hom_coordinateMap_smul_of_scalarConj_eq_reindex
+    {φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)}
+    (hT : T.scalarConj σ = T.reindex φ) (x : L ⊗[k] H) :
+    T.coordinateMap.hom (σ • x) =
+      (SplitTorus.characterCoordinateRingIso L φ.symm).hom.hom
+        (MonoidAlgebra.mapAlgHom _ (σ : L →ₐ[k] L) (T.coordinateMap.hom x)) := by
+  rw [← hom_scalarConj_coordinateMap_smul, hT, reindex_coordinateMap, CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply, ← SplitTorus.characterCoordinateRingIso_symm, Iso.symm_hom,
+    _root_.CommHopfAlgCat.inv_hom_apply]
 
 section ScalarAction
 
@@ -295,10 +310,8 @@ theorem hom_coordinateMap_smul_eq_scalarAction (x : L ⊗[k] H) :
     T.coordinateMap.hom (σ • x) =
       (SplitTorus.characterCoordinateRingIso L (T.scalarAction hT σ).toAdd).hom.hom
         (MonoidAlgebra.mapAlgHom _ (σ : L →ₐ[k] L) (T.coordinateMap.hom x)) := by
-  rw [← hom_scalarConj_coordinateMap_smul, T.scalarConj_eq_reindex_scalarAction hT,
-    reindex_coordinateMap, CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
-    ← SplitTorus.characterCoordinateRingIso_symm, Iso.symm_hom,
-    _root_.CommHopfAlgCat.hom_inv_apply]
+  rw [hom_coordinateMap_smul_of_scalarConj_eq_reindex (T.scalarConj_eq_reindex_scalarAction hT σ),
+    AddEquiv.symm_symm]
 
 end ScalarAction
 

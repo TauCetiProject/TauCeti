@@ -19,8 +19,8 @@ import TauCeti.RepresentationTheory.GaloisDescent.Span
 
 Let `G` be a reductive group over a field `k` of characteristic zero, with a Borel subgroup `B` over
 `k` and a torus `T` in `B` over `k` which is a maximal torus over an algebraic closure of `k`. So
-`G` is quasi-split. Over a finite Galois extension `L` of `k` which splits `T`, the group `G_L` has a
-pinning with torus `T_L` and Borel subgroup `B_L`. This file shows that the pinning can be chosen
+`G` is quasi-split. Over a finite Galois extension `L` of `k` which splits `T`, the group `G_L` has
+a pinning with torus `T_L` and Borel subgroup `B_L`. This file shows that the pinning can be chosen
 stable under the Galois group of `L` over `k`: every automorphism `σ` of `L` over `k` permutes the
 simple root vectors.
 
