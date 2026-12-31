@@ -110,12 +110,13 @@ theorem cfc_indicator_zero_sum_eq_noncommProd (s : Finset ι) {G : ι → Matrix
   have hS : (∑ i ∈ s, G i).PosSemidef := posSemidef_sum s hG
   have hP : ∀ i ∈ s, IsStarProjection (cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) :=
     fun i _ => TauCeti.isStarProjection_cfc_indicator (G i) _
-  refine (TauCeti.isStarProjection_cfc_indicator _ _).eq_of_forall_mulVec_eq_self_iff
-    (Finset.isStarProjection_noncommProd s _ hP hC) fun v => ?_
-  rw [hS.1.cfc_indicator_zero_mulVec_eq_self_iff,
-    noncommProd_mulVec_eq_self_iff s _ (fun i hi => (hP i hi).isIdempotentElem) hC,
-    sum_mulVec_eq_zero_iff_of_posSemidef s hG]
-  exact forall₂_congr fun i hi => ((hG i hi).1.cfc_indicator_zero_mulVec_eq_self_iff v).symm
+  refine (TauCeti.isStarProjection_cfc_indicator _ _).eq_of_range_mulVecLin_eq
+    (Finset.isStarProjection_noncommProd s _ hP hC) ?_
+  rw [hS.1.range_mulVecLin_cfc_indicator_zero,
+    range_mulVecLin_noncommProd s _ (fun i hi => (hP i hi).isIdempotentElem) hC,
+    ker_mulVecLin_sum_of_posSemidef s hG]
+  exact iInf_congr fun i => iInf_congr fun hi =>
+    (hG i hi).1.range_mulVecLin_cfc_indicator_zero.symm
 
 /-- Lower bound by the sum of complementary zero-eigenspace projectors: if each positive
 semidefinite term `G i` satisfies `G i ^ 2 ≥ γ • G i`, then

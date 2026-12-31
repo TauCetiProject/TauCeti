@@ -33,6 +33,11 @@ variable {M F L S : Type*} [Fintype F]
 def coarseRegion (site : M × F ↪ L) (B : Finset M) : Finset L :=
   (B ×ˢ Finset.univ).map site
 
+/-- Unfolding lemma for `coarseRegion`. -/
+theorem coarseRegion_def (site : M × F ↪ L) (B : Finset M) :
+    coarseRegion site B = (B ×ˢ Finset.univ).map site :=
+  (rfl)
+
 /-- Membership in `coarseRegion site B` means belonging to the block of some `m ∈ B`. -/
 @[simp]
 theorem mem_coarseRegion (site : M × F ↪ L) (B : Finset M) (x : L) :
