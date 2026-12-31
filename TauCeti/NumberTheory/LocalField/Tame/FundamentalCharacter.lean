@@ -126,12 +126,13 @@ theorem exists_fundamentalCharacter_mk_eq_residue (ι : F →+* 𝓀[Unramified 
   have : NeZero (m : ℕ) := ⟨m.property.1⟩
   let z : 𝒪[Unramified K] :=
     ((rootsOfUnityMulEquiv 𝒪[Unramified K] (Unramified K) m).symm
-      ((rootsOfUnityEquivAlgebraicClosure m.property.2).symm ζ) : 𝒪[Unramified K]ˣ)
+      ((maximalUnramifiedRootsOfUnityEquiv (AlgebraicClosure K) m.property.2).symm ζ) :
+      𝒪[Unramified K]ˣ)
   have hz : algebraMap (Unramified K) (AlgebraicClosure K)
       (algebraMap 𝒪[Unramified K] (Unramified K) z) = σ α / α := by
     dsimp only [z]
     rw [algebraMap_rootsOfUnityMulEquiv_symm_apply, IntermediateField.algebraMap_apply,
-      coe_rootsOfUnityEquivAlgebraicClosure_symm_apply,
+      coe_maximalUnramifiedRootsOfUnityEquiv_symm_apply,
       coe_proj_inertiaTameCharacter_apply hσ hπ m hα]
   exact ⟨z, hz, ι.fundamentalCharacter_mk_eq_residue hσ hπ hα hz⟩
 

@@ -8,16 +8,17 @@ module
 public import TauCeti.Algebra.CharP.Lemmas
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.RootsOfUnity.TateModule
-import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
+import TauCeti.NumberTheory.LocalField.NatCastValuation
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.Topology.Algebra.Valued.RootsOfUnity
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
 # Reduction of prime-to-residue-characteristic roots of unity
 
-Every root of unity in the algebraic closure whose order is prime to the residue characteristic
-lies in the maximal unramified extension. Reduction identifies these roots with the roots of
-unity of the same order in the residue field of that extension.
+In a separably closed extension, the maximal unramified subextension contains all roots of unity
+of order prime to the residue characteristic. For the algebraic closure, reduction identifies
+these roots with the roots of unity of the same order in the unramified residue field.
 -/
 
 public section
@@ -26,60 +27,71 @@ noncomputable section
 
 open ValuativeRel IsLocalRing
 
-namespace TauCeti.MaxUnramifiedCompletion
+namespace TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
+
+section
+
+variable (Ω : Type*) [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
+
+/-- Inside a separably closed extension, the maximal unramified extension contains a primitive
+root of each order prime to the residue characteristic. -/
+theorem primitiveRoots_nonempty_unramified {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
+    (primitiveRoots m (maximalUnramifiedExtension K Ω)).Nonempty := by
+  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
+  have : NeZero (m : Ω) := ⟨by
+    rw [← map_natCast (algebraMap K Ω)]
+    exact (map_ne_zero (algebraMap K Ω)).2 (natCast_ne_zero_of_coprime_ringChar hm)⟩
+  obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω m
+  have hmem := mem_maximalUnramifiedExtension_of_pow_eq_one
+    (K := K) ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hm.symm) hz.pow_eq_one
+  let ζ : maximalUnramifiedExtension K Ω := ⟨z, hmem⟩
+  refine ⟨ζ, (mem_primitiveRoots (NeZero.pos m)).2 ?_⟩
+  exact IsPrimitiveRoot.of_map_of_injective
+    (f := algebraMap (maximalUnramifiedExtension K Ω) Ω)
+    hz (algebraMap (maximalUnramifiedExtension K Ω) Ω).injective
+
+/-- Inclusion into a separably closed extension identifies the prime-to-residue-characteristic
+roots of unity of its maximal unramified subextension with those of the ambient field. -/
+def maximalUnramifiedRootsOfUnityEquiv {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
+    rootsOfUnity m (maximalUnramifiedExtension K Ω) ≃* rootsOfUnity m Ω :=
+  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
+  rootsOfUnityEquivOfPrimitiveRoots (algebraMap (maximalUnramifiedExtension K Ω) Ω).injective
+    (primitiveRoots_nonempty_unramified Ω hm)
+
+/-- The forward equivalence sends a root of unity to its image in the ambient field. -/
+@[simp] theorem coe_maximalUnramifiedRootsOfUnityEquiv_apply {m : ℕ}
+    (hm : m.Coprime (ringChar 𝓀[K])) (ζ : rootsOfUnity m (maximalUnramifiedExtension K Ω)) :
+    ((maximalUnramifiedRootsOfUnityEquiv Ω hm ζ : Ωˣ) : Ω) =
+      (((ζ : (maximalUnramifiedExtension K Ω)ˣ) : maximalUnramifiedExtension K Ω) : Ω) := by
+  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
+  exact val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe
+    (algebraMap (maximalUnramifiedExtension K Ω) Ω).injective
+    (primitiveRoots_nonempty_unramified Ω hm) ζ
+
+/-- The inverse equivalence sends a root of unity to the same element in the maximal
+unramified extension. -/
+@[simp] theorem coe_maximalUnramifiedRootsOfUnityEquiv_symm_apply {m : ℕ}
+    (hm : m.Coprime (ringChar 𝓀[K])) (ζ : rootsOfUnity m Ω) :
+    ((((maximalUnramifiedRootsOfUnityEquiv Ω hm).symm ζ : (maximalUnramifiedExtension K Ω)ˣ) :
+      maximalUnramifiedExtension K Ω) : Ω) = ((ζ : Ωˣ) : Ω) := by
+  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
+  rw [← IntermediateField.algebraMap_apply]
+  exact rootsOfUnityEquivOfPrimitiveRoots_symm_apply
+    (algebraMap (maximalUnramifiedExtension K Ω) Ω).injective
+    (primitiveRoots_nonempty_unramified Ω hm) ζ
+
+end
+
+namespace MaxUnramifiedCompletion
 
 private theorem isUnit_natCast_unramified {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
     IsUnit (m : 𝒪[Unramified K]) := by
   have hu := (isUnit_natCast_iff_not_dvd (R := 𝒪[K])).2
     ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hm.symm)
   simpa only [map_natCast] using hu.map (algebraMap 𝒪[K] 𝒪[Unramified K])
-
-/-- The maximal unramified extension contains a primitive root of each order prime to
-the residue characteristic. -/
-theorem primitiveRoots_nonempty_unramified {m : ℕ}
-    (hm : m.Coprime (ringChar 𝓀[K])) : (primitiveRoots m (Unramified K)).Nonempty := by
-  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
-  have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K hm
-  obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
-  have hmem := mem_maximalUnramifiedExtension_of_pow_eq_one
-    (K := K) ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hm.symm) hz.pow_eq_one
-  let ζ : Unramified K := ⟨z, hmem⟩
-  refine ⟨ζ, (mem_primitiveRoots (NeZero.pos m)).2 ?_⟩
-  exact IsPrimitiveRoot.of_map_of_injective (f := algebraMap (Unramified K) (AlgebraicClosure K))
-    hz (algebraMap (Unramified K) (AlgebraicClosure K)).injective
-
-/-- The inclusion of the maximal unramified extension identifies its roots of unity of
-prime-to-residue-characteristic order with those in the algebraic closure. -/
-def rootsOfUnityEquivAlgebraicClosure {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
-    rootsOfUnity m (Unramified K) ≃* rootsOfUnity m (AlgebraicClosure K) :=
-  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
-  rootsOfUnityEquivOfPrimitiveRoots (algebraMap (Unramified K) (AlgebraicClosure K)).injective
-    (primitiveRoots_nonempty_unramified hm)
-
-/-- The forward equivalence sends a root of unity to its image in the algebraic closure. -/
-@[simp] theorem coe_rootsOfUnityEquivAlgebraicClosure_apply {m : ℕ}
-    (hm : m.Coprime (ringChar 𝓀[K])) (ζ : rootsOfUnity m (Unramified K)) :
-    ((rootsOfUnityEquivAlgebraicClosure hm ζ : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) =
-      (((ζ : (Unramified K)ˣ) : Unramified K) : AlgebraicClosure K) := by
-  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
-  exact val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe
-    (algebraMap (Unramified K) (AlgebraicClosure K)).injective
-    (primitiveRoots_nonempty_unramified hm) ζ
-
-/-- The inverse equivalence sends a root of unity to the same element in the maximal
-unramified extension. -/
-@[simp] theorem coe_rootsOfUnityEquivAlgebraicClosure_symm_apply {m : ℕ}
-    (hm : m.Coprime (ringChar 𝓀[K])) (ζ : rootsOfUnity m (AlgebraicClosure K)) :
-    ((((rootsOfUnityEquivAlgebraicClosure hm).symm ζ : (Unramified K)ˣ) :
-      Unramified K) : AlgebraicClosure K) = ((ζ : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) := by
-  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
-  rw [← IntermediateField.algebraMap_apply]
-  exact rootsOfUnityEquivOfPrimitiveRoots_symm_apply
-    (algebraMap (Unramified K) (AlgebraicClosure K)).injective
-    (primitiveRoots_nonempty_unramified hm) ζ
 
 /-- The valued structure uses the valuation of the existing valuative relation, so the two
 integer rings coincide. -/
@@ -93,7 +105,7 @@ local instance : HenselianLocalRing (Valued.integer (Unramified K)) :=
 isomorphically to roots of unity in the residue field of the maximal unramified extension. -/
 def rootsOfUnityReduction {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
     rootsOfUnity m (AlgebraicClosure K) ≃* rootsOfUnity m 𝓀[Unramified K] :=
-  (rootsOfUnityEquivAlgebraicClosure hm).symm.trans
+  (maximalUnramifiedRootsOfUnityEquiv (AlgebraicClosure K) hm).symm.trans
     (Valued.rootsOfUnityResidueEquiv (isUnit_natCast_unramified hm))
 
 /-- Reduction of a root of unity is the residue of any integer of the maximal unramified
@@ -109,7 +121,7 @@ theorem coe_rootsOfUnityReduction_apply_of_algebraMap_eq {m : ℕ}
   rw [MulEquiv.trans_apply]
   apply Valued.coe_rootsOfUnityResidueEquiv_apply_of_coe_eq
   exact (algebraMap (Unramified K) (AlgebraicClosure K)).injective
-    (hz.trans (coe_rootsOfUnityEquivAlgebraicClosure_symm_apply hm ζ).symm)
+    (hz.trans (coe_maximalUnramifiedRootsOfUnityEquiv_symm_apply (AlgebraicClosure K) hm ζ).symm)
 
 /-- Reduction evaluates as the residue of the integral representative of a root of unity. -/
 theorem coe_rootsOfUnityReduction_apply {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K]))
@@ -118,7 +130,8 @@ theorem coe_rootsOfUnityReduction_apply {m : ℕ} (hm : m.Coprime (ringChar 𝓀
       letI : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
       residue 𝒪[Unramified K]
         ((rootsOfUnityMulEquiv 𝒪[Unramified K] (Unramified K) m).symm
-          ((rootsOfUnityEquivAlgebraicClosure hm).symm ζ) : 𝒪[Unramified K]ˣ) := by
+          ((maximalUnramifiedRootsOfUnityEquiv (AlgebraicClosure K) hm).symm ζ) :
+          𝒪[Unramified K]ˣ) := by
   have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
   unfold rootsOfUnityReduction
   rw [MulEquiv.trans_apply, Valued.coe_rootsOfUnityResidueEquiv_apply]
@@ -140,7 +153,7 @@ theorem rootsOfUnityReduction_rootsOfUnityPowOfDvd {m n : ℕ}
   apply IsFractionRing.injective 𝒪[Unramified K] (Unramified K)
   apply (algebraMap (Unramified K) (AlgebraicClosure K)).injective
   simp only [map_pow, algebraMap_rootsOfUnityMulEquiv_symm_apply,
-    IntermediateField.algebraMap_apply, coe_rootsOfUnityEquivAlgebraicClosure_symm_apply,
+    IntermediateField.algebraMap_apply, coe_maximalUnramifiedRootsOfUnityEquiv_symm_apply,
     coe_rootsOfUnityPowOfDvd_apply, Units.val_pow_eq_pow_val]
 
 /-- Reduction preserves the power relation between divisible levels of the tame Tate module. -/
@@ -157,4 +170,6 @@ theorem coe_rootsOfUnityReduction_proj_pow_div
   rw [← Units.val_pow_eq_pow_val, ← coe_rootsOfUnityPowOfDvd_apply h,
     ← rootsOfUnityReduction_rootsOfUnityPowOfDvd m.property.2 n.property.2 h, hproj]
 
-end TauCeti.MaxUnramifiedCompletion
+end MaxUnramifiedCompletion
+
+end TauCeti
