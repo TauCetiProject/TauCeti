@@ -142,6 +142,7 @@ private theorem ricciRoughForm_apply_mfderiv (b : Basis ι ℂ E) {ψ : E → M}
   have hc : c ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) ∞ M := IsManifold.chart_mem_maximalAtlas _
   have hcw : ψ w ∈ c.source := mem_chart_source E _
   let τ : E → E := c ∘ ψ
+  have hτ_apply : chartAt E (ψ w) (ψ w) = τ w := (comp_apply (f := ⇑c) (g := ψ) (x := w)).symm
   have hτ : ContDiffAt ℂ ∞ τ w :=
     ((contMDiffAt_of_mem_maximalAtlas hc hcw).comp w hψ).contDiffAt
   have hτw : τ w ∈ c.target := c.map_source hcw
@@ -163,8 +164,8 @@ private theorem ricciRoughForm_apply_mfderiv (b : Basis ι ℂ E) {ψ : E → M}
   have key (a a' : E) := leviForm_logDet_apply_fderiv hg b ((finBasis ℂ E).reindex e)
     (contMDiffAt_symm_of_mem_maximalAtlas hc hτw) hτ hψτ hinj a a'
   rw [hL] at key
-  rw [hd, hd, ricciRoughForm_apply_vecCons, show chartAt E (ψ w) (ψ w) = τ w from rfl,
-    ddbarForm_modelSpace_apply, ddbarForm_modelSpace_apply, key, key]
+  rw [hd, hd, ricciRoughForm_apply_vecCons, hτ_apply, ddbarForm_modelSpace_apply,
+    ddbarForm_modelSpace_apply, key, key]
 
 include hg in
 /-- The rough Ricci form in the preferred chart at `x₀`. -/
@@ -265,6 +266,7 @@ theorem val_ricciForm_apply_of_mem_maximalAtlas (b : Basis ι ℂ E) {e : OpenPa
   rw [ddbarForm_congr_of_eventuallyEq hcomp] at h₂
   rw [ha, ha'] at h₁ h₂
   rw [h₂] at h₁
+  -- `h₁` evaluates forms on the tangent space of `M`, which is `E` by definition.
   exact h₁.trans (_root_.neg_apply _ _).symm
 
 /-- **The Ricci form is closed.** -/
@@ -279,6 +281,7 @@ theorem isClosed_ricciForm : (g.ricciForm hg).IsClosed := by
       (RoughForm.inChartAt (g.ricciForm hg).val x) (ddbarForm E (-L)) := by
     filter_upwards [(chartAt E x).open_target.mem_nhds hx] with z hz
     rw [ddbarForm_neg, val_ricciForm]
+    -- The two sides are forms on `E`, the model fibre of the tangent bundle.
     exact g.inChartAt_ricciRoughForm hg x hz
   rw [mextDeriv_eq_extDeriv_inChartAt, extChartAt_model_apply_eq_chartAt_apply]
   exact h.extDeriv_eq.trans (extDeriv_ddbarForm_eq_zero hL)
@@ -347,6 +350,7 @@ theorem mpullback_ricciForm {N : Type*} [TopologicalSpace N] [ChartedSpace E N]
   rw [SmoothForm.eval₂_mpullback, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply]
   refine Eq.trans ?_ (ricciForm_apply_mfderiv hg b hψ hbij.injective a a').symm
   rw [← ddbarForm_congr_of_eventuallyEq hL, ← ricciForm_apply_mfderiv hh b hcomp hinj a a']
+  -- The vectors are written in `E`, which is by definition the tangent space of `N`.
   exact (congrArg₂ (fun u u' : E ↦ (h.ricciForm hh).val (f (e.symm w)) ![u, u'])
     (hd a) (hd a')).symm
 
@@ -407,17 +411,12 @@ theorem ricciForm_eq_of_inner_eq_smul {c : ℝ} (h : ∀ x, g'.inner x = c • g
       finrank_zero_iff.1 (finrank_eq_zero_of_inner_eq_smul_of_nonpos (h x) (not_lt.1 hc))
     have h0 (η : E [⋀^Fin 2]→L[ℝ] ℝ) : η = 0 :=
       _root_.ContinuousAlternatingMap.ext fun v ↦ η.map_coord_zero 0 (Subsingleton.elim _ _)
+    -- `h0` is stated for forms on `E`, which is by definition the tangent space of `M` at `x`.
     exact (h0 _).trans (h0 _).symm
-  have hω : ∀ x, (g'.fundamentalForm hg').val x = c • (g.fundamentalForm hg).val x := fun x ↦ by
-    refine _root_.ContinuousAlternatingMap.ext fun (v : Fin 2 → E) ↦ ?_
-    have hs (a b : TangentSpace 𝓘(ℝ, E) x) : g'.inner x a b = c • g.inner x a b := by
-      rw [h, _root_.smul_apply, _root_.smul_apply]
-    refine (g'.fundamentalForm_apply_eq_inner_I_smul hg' x v).trans ((hs _ _).trans ?_)
-    rw [← g.fundamentalForm_apply_eq_inner_I_smul hg x v]
-    exact (_root_.smul_apply ((g.fundamentalForm hg).val x : E [⋀^Fin 2]→L[ℝ] ℝ) c v).symm
   -- The volume forms satisfy `ω'^n = e^F ω^n` for the constant function `F = n log c`.
   rw [ricciForm_eq_sub_ddbarSmoothForm hg hg' (F := fun _ ↦ finrank ℂ E * Real.log c)
     contMDiff_const fun x ↦ ?_, ddbarSmoothForm_const, sub_zero]
-  rw [hω, ContinuousAlternatingMap.wedgePow_smul, Real.exp_natCast_mul, Real.exp_log hc]
+  rw [fundamentalForm_eq_smul_of_inner_eq_smul hg hg' h, Submodule.coe_smul, Pi.smul_apply,
+    ContinuousAlternatingMap.wedgePow_smul, Real.exp_natCast_mul, Real.exp_log hc]
 
 end Bundle.ContMDiffRiemannianMetric
