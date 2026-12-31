@@ -25,7 +25,8 @@ additivity and associativity on `(0, T]` without assuming integrability on the w
 * `MeasureTheory.posConvolution_of_pos`, `MeasureTheory.posConvolution_of_nonpos`: the value at
   `x > 0`, and the value `0` at `x ≤ 0`.
 * `MeasureTheory.support_posConvolution_subset`, `MeasureTheory.posConvolution_eq_convolution`: the
-  support lies in `(0, ∞)`, and for functions supported there it is the convolution.
+  support lies in `(0, ∞)`. Forward and ordinary convolution agree when `f` is supported in `(0, ∞)`
+  and `g` in `[0, ∞)`.
 * `MeasureTheory.posConvolution_of_not_completeSpace`: it is `0` for values in an incomplete space.
 * `MeasureTheory.posConvolution_flip`: exchanging the two functions.
 * `MeasureTheory.posConvolution_eq_convolution_indicator_Ioc`: at `x ≤ T` with `ν {x} = 0`, the
@@ -65,16 +66,16 @@ theorem posConvolution_of_pos (f : ℝ → E) (g : ℝ → E') (L : E →L[ℝ] 
 theorem support_posConvolution_subset (f : ℝ → E) (g : ℝ → E') (L : E →L[ℝ] E' →L[ℝ] F)
     (ν : Measure ℝ) : support (posConvolution f g L ν) ⊆ Ioi 0 := support_indicator_subset
 
-/-- For functions supported in `(0, ∞)` the forward convolution is the convolution. -/
+/-- Forward and ordinary convolution agree when `f` is supported in `(0, ∞)` and `g` in `[0, ∞)`. -/
 theorem posConvolution_eq_convolution (L : E →L[ℝ] E' →L[ℝ] F) (ν : Measure ℝ)
-    (hf : support f ⊆ Ioi 0) (hg : support g ⊆ Ioi 0) :
+    (hf : support f ⊆ Ioi 0) (hg : support g ⊆ Ici 0) :
     posConvolution f g L ν = f ⋆[L, ν] g := by
   ext x
   have h0 : ∀ t ∉ Ioc 0 x, L (f t) (g (x - t)) = 0 := fun t ht ↦ by
     by_contra h
     have hft : f t ≠ 0 := fun h' ↦ h (by simp [h'])
     have hgt : g (x - t) ≠ 0 := fun h' ↦ h (by simp [h'])
-    exact ht ⟨hf hft, (sub_pos.1 (hg hgt)).le⟩
+    exact ht ⟨hf hft, sub_nonneg.1 (hg hgt)⟩
   rw [convolution_def, ← setIntegral_eq_integral_of_forall_compl_eq_zero h0]
   rcases le_or_gt x 0 with hx | hx
   · rw [posConvolution_of_nonpos f g L ν hx, Ioc_eq_empty hx.not_gt, setIntegral_empty]
@@ -99,7 +100,7 @@ theorem posConvolution_eq_convolution_indicator_Ioc (f : ℝ → E) (g : ℝ →
     (L : E →L[ℝ] E' →L[ℝ] F) (ν : Measure ℝ) (hx : x ≤ T) (hν : ν {x} = 0) :
     posConvolution f g L ν x = ((Ioc 0 T).indicator f ⋆[L, ν] (Ioc 0 T).indicator g) x := by
   rw [← posConvolution_eq_convolution L ν (support_indicator_subset.trans Ioc_subset_Ioi_self)
-    (support_indicator_subset.trans Ioc_subset_Ioi_self)]
+    (support_indicator_subset.trans (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self))]
   rcases le_or_gt x 0 with h | h
   · simp [h]
   rw [posConvolution_of_pos _ _ _ _ h, posConvolution_of_pos _ _ _ _ h,
@@ -206,14 +207,18 @@ theorem posConvolution_assoc_ae [CompleteSpace F] [CompleteSpace F'']
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
     exact posConvolution_eq_convolution_indicator_Ioc g k L₄ μ hx.2 (measure_singleton x)
   have huv : support (u ⋆[L, μ] v) ⊆ Ioi 0 :=
-    posConvolution_eq_convolution L μ hu hv ▸ support_posConvolution_subset u v L μ
+    posConvolution_eq_convolution L μ hu (hv.trans Ioi_subset_Ici_self) ▸
+      support_posConvolution_subset u v L μ
   have hvw : support (v ⋆[L₄, μ] w) ⊆ Ioi 0 :=
-    posConvolution_eq_convolution L₄ μ hv hw ▸ support_posConvolution_subset v w L₄ μ
+    posConvolution_eq_convolution L₄ μ hv (hw.trans Ioi_subset_Ici_self) ▸
+      support_posConvolution_subset v w L₄ μ
   filter_upwards [ae_restrict_of_ae (hui.norm.ae_convolution_exists (.mul ℝ ℝ)
     (hvi.norm.integrable_convolution (.mul ℝ ℝ) hwi.norm)), ae_restrict_mem measurableSet_Ioc]
     with x h hx
-  rw [posConvolution_congr_ae L₂ hfg hkw hx.2, posConvolution_eq_convolution L₂ μ huv hw,
-    posConvolution_congr_ae L₃ hfu hgk hx.2, posConvolution_eq_convolution L₃ μ hu hvw]
+  rw [posConvolution_congr_ae L₂ hfg hkw hx.2,
+    posConvolution_eq_convolution L₂ μ huv (hw.trans Ioi_subset_Ici_self),
+    posConvolution_congr_ae L₃ hfu hgk hx.2,
+    posConvolution_eq_convolution L₃ μ hu (hvw.trans Ioi_subset_Ici_self)]
   exact convolution_assoc L L₂ L₃ L₄ hL hui.aestronglyMeasurable hvi.aestronglyMeasurable
     hwi.aestronglyMeasurable (hui.ae_convolution_exists L hvi)
     (hvi.norm.ae_convolution_exists (.mul ℝ ℝ) hwi.norm) h
