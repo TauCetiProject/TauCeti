@@ -124,8 +124,10 @@ lemma objApp_ofSheafMap_comp_π {F : Sheaf Scheme.fppfTopology (Type u)} (α : F
     {T : LocallyDiscrete Scheme.{u}ᵒᵖ} (x : F.obj.obj T.as) :
     Pseudofunctor.StrongTrans.objApp (P := F.obj) (ofSheafMap α ≫ π 𝒢 hX) x =
       ((Stack.quotient.unit Scheme.fppfTopology 𝒢).app T).toFunctor.obj ⟨α.hom.app T.as x⟩ := by
-  rw [ofSheafMap_def]
-  rfl
+  rw [ofSheafMap_def, π_def]
+  -- The value of the composite at `x` is the value of `Stack.quotient.π` at the section `α x`, by
+  -- the definitions of the composite and of `ofPresheafMap`.
+  exact Stack.quotient.objApp_π Scheme.fppfTopology 𝒢 (α.hom.app T.as x)
 
 /-- The component of `arrowIso` at a section `r` of `R` is the image of the arrow `r` under the
 canonical map from the prestack of `𝒢` to the quotient stack. -/
@@ -153,6 +155,8 @@ lemma arrowIso_hom_as_app {T : LocallyDiscrete Scheme.{u}ᵒᵖ} (r : 𝒢.R.obj
     rw [eqToIso_refl, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
     refine ((Pseudofunctor.StrongTrans.cellApp_def _ r).symm.trans
       (Stack.quotient.cellApp_arrowIso_hom Scheme.fppfTopology 𝒢 r)).trans ?_
+    -- Both `eqToHom`s are identities: the endpoints of `h` and of `h'` agree by definition, by
+    -- `Stack.quotient.objApp_π` and the definition of `ofPresheafMap`.
     exact ((Category.id_comp _).trans (Category.comp_id _)).symm
   exact key _ _ (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩)
     (ofSheafMap_def (F := ⟨𝒢.R, isSheaf_R hX⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.t⟩)

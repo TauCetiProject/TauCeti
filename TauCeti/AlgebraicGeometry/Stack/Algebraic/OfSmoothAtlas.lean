@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.AtlasRelation
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.QuasiSection
 import TauCeti.AlgebraicGeometry.Stack.OfSheaf.TwoFiberProduct
+import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Descent
 
 /-!
 # A stack with a smooth atlas is algebraic
@@ -76,26 +77,19 @@ theorem SmoothAtlas.exists_etale_lift {X : SchPseudofunctor.{u}} {U : Scheme.{u}
           (ofScheme S').toSchPseudofunctor ⟶ (ofScheme S).toSchPseudofunctor) ≫ y ≅
         (ofSheafMap (Scheme.fppfTopology.yoneda.map t) :
           (ofScheme S').toSchPseudofunctor ⟶ (ofScheme U).toSchPseudofunctor) ≫ a) := by
-  -- `W` is a scheme, smooth and surjective over `S`, which maps to `S ×_X U`.
-  obtain ⟨F, φ, α, W, w, h, -, -, hα, -, hh, _, _⟩ := smoothAtlas_iff_forall_exists.1 ha y
-  obtain ⟨S', g, σ, hg, hg', hσ⟩ := Smooth.exists_etale_surjective_comp_eq h
-  let s : Scheme.fppfTopology.yoneda.obj S' ⟶ F := ⟨yoneda.map σ ≫ w⟩
-  let ψ : (ofScheme S').toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} y a :=
-    ofSheafMap s ≫ φ
-  obtain ⟨t, ht⟩ := exists_ofSheafMap_yoneda_map_eq (ψ ≫ Stack.twoFiberProduct.snd.{u + 1, u} y a)
-  have hs : s ≫ α = Scheme.fppfTopology.yoneda.map g :=
-    Sheaf.hom_ext (by
-      -- By definition, these are the morphisms of presheaves underlying `s` and the image of `g`.
-      change (yoneda.map σ ≫ w) ≫ α.hom = yoneda.map g
-      rw [Category.assoc, hh, ← Functor.map_comp, hσ])
-  -- The first projection of `ψ` is `g`.
-  have e : ψ ≫ Stack.twoFiberProduct.fst.{u + 1, u} y a ≅
-      ofSheafMap (Scheme.fppfTopology.yoneda.map g) :=
-    α_ _ _ _ ≪≫ whiskerLeftIso _ (eqToIso hα) ≪≫ (ofSheafMapComp s α).symm ≪≫
-      eqToIso (congrArg ofSheafMap hs)
-  exact ⟨S', g, t, hg, hg', ⟨whiskerRightIso e.symm y ≪≫ α_ _ _ _ ≪≫
-    whiskerLeftIso ψ (Stack.twoFiberProduct.iso.{u + 1, u} y a) ≪≫ (α_ _ _ _).symm ≪≫
-      whiskerRightIso (eqToIso ht) a⟩⟩
+  -- The morphism lifts on a scheme `W` which is smooth and surjective over `S`, and `W ⟶ S` has a
+  -- section étale locally on `S`.
+  obtain ⟨W, q, r, ⟨hq, hq'⟩, ⟨e⟩⟩ :=
+    (smoothAtlas_iff_representableProperty.1 ha).exists_ofSheafMap_comp_iso
+      (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) y
+  have : Smooth q := Spaces.SmoothSpace.yoneda_map_iff.1 hq
+  have : Surjective q := Spaces.SurjectiveOnPoints.yoneda_map_iff.1 hq'
+  obtain ⟨S', g, σ, hg, hg', hσ⟩ := Smooth.exists_etale_surjective_comp_eq q
+  have hσ' : Scheme.fppfTopology.yoneda.map σ ≫ Scheme.fppfTopology.yoneda.map q =
+      Scheme.fppfTopology.yoneda.map g := by
+    rw [← Functor.map_comp, hσ]
+  exact ⟨S', g, σ ≫ r, hg, hg', ⟨(ofSheafMapCompWhiskerRightIso hσ' y).symm ≪≫
+    whiskerLeftIso _ e ≪≫ ofSheafMapCompWhiskerRightIso (Functor.map_comp _ _ _).symm a⟩⟩
 
 /-- **Morphisms from schemes to a stack with a smooth atlas.** If a stack in groupoids `X` has a
 smooth atlas `a : h_U ⟶ X`, every morphism to `X` from a scheme is representable by algebraic

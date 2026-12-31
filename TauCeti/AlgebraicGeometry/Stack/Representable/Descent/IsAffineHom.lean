@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 import TauCeti.AlgebraicGeometry.Descent.Fppf.Cover
 import TauCeti.AlgebraicGeometry.Stack.LocallyEssSurj.Lift
 import TauCeti.AlgebraicGeometry.Stack.OfSheaf.TwoFiberProduct
+import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 
 /-!
 # Descent of representable properties of affine morphisms to a stack
@@ -74,21 +75,11 @@ theorem representableProperty_presheaf_of_fst_of_le_isAffineHom {Q : MorphismPro
       (asIso (hF.rep.fst (𝟙 (yoneda.obj T)))), hφ, hα, hF⟩
   obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_lift g y
   refine presheaf_of_isSheaf_of_fppfCover_of_le_isAffineHom hQ F.property α.hom 𝒰 fun i ↦ ?_
-  -- Over `𝒰.X i`, the sheaf `F` presents the base change along `t` of the projection to `Y'`.
+  -- Over `𝒰.X i`, the sheaf `F` presents the base change along `t` of the projection to `Y'`,
+  -- by the pasting law.
   obtain ⟨t, ⟨e⟩⟩ := h𝒰 i
   obtain ⟨φ', hφ', hα'⟩ := exists_presentation_pullback φ hφ hα (𝒰.f i) e
-  let r := Stack.twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g f t
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (r.app S).toFunctor.IsEquivalence :=
-    Stack.twoFiberProduct.isEquivalence_pullbackRightPullbackFst_app g f t S
-  let E := r.equivalenceOfIsEquivalence
-  have hE (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (E.inv.app S).toFunctor.IsEquivalence :=
-    E.isEquivalence_inv_app S
-  have hp := ((representableProperty_iff _ _).1 h).2 t (φ' ≫ E.inv) (pullback.fst _ _)
-    (fun S ↦ inferInstance) (by
-    rw [← hα']
-    exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫ whiskerLeftIso φ'
-      (whiskerLeftIso E.inv (Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _).symm ≪≫
-        (α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _)))
+  have hp := ((representableProperty_fst_fst_iff t g f).1 (h.baseChange t)).prop (t ≫ g) φ' _ hα'
   -- The pullback of sheaves is the pullback of presheaves, with the two factors exchanged.
   have hsq : IsPullback (pullback.snd (Scheme.fppfTopology.yoneda.map (𝒰.f i)) α).hom
       (pullback.fst (Scheme.fppfTopology.yoneda.map (𝒰.f i)) α).hom α.hom (yoneda.map (𝒰.f i)) :=

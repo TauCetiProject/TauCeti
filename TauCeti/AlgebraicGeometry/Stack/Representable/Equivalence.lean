@@ -121,15 +121,10 @@ theorem isRepresentableBySpaces_iff_of_iso {f f' : X ⟶ Y} (e : f ≅ f') :
 `Z` to `Y` has the representable property `P` for `z` exactly when it has it for `z'`. -/
 theorem representableProperty_fst_iff_of_iso {z z' : Z ⟶ Y} (e : z ≅ z') (f : X ⟶ Y) :
     RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z f) ↔
-      RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z' f) := by
-  -- Through the swaps, this is the change of the right factor by `𝟙 Z` and `e`.
-  let m := twoFiberProduct.mapRight.{u + 1, u} f (𝟙 Z) (e ≪≫ (λ_ z').symm)
-  let κ := twoFiberProduct.swap.{u + 1, u} z f ≫ m ≫ twoFiberProduct.swap.{u + 1, u} f z'
-  refine representableProperty_iff_of_sourceEquiv κ (Iso.symm ?_)
-  exact α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
-    whiskerLeftIso m (twoFiberProduct.swapCompFst.{u + 1, u} f z') ≪≫
-    twoFiberProduct.mapRightCompSnd.{u + 1, u} f (𝟙 Z) _ ≪≫ ρ_ _) ≪≫
-      twoFiberProduct.swapCompSnd.{u + 1, u} z f
+      RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} z' f) :=
+  representableProperty_iff_of_sourceEquiv
+    (twoFiberProduct.mapLeft.{u + 1, u} f (𝟙 Z) (e ≪≫ (λ_ z').symm))
+    (twoFiberProduct.mapLeftCompFst.{u + 1, u} f (𝟙 Z) _ ≪≫ ρ_ _).symm
 
 /-- **Pasting.** For `g : Z' ⟶ Z` and `z : Z ⟶ Y`, the first projection of the iterated 2-fibre
 product `Z' ×_Z (Z ×_Y X)` has the representable property `P` exactly when that of `Z' ×_Y X`

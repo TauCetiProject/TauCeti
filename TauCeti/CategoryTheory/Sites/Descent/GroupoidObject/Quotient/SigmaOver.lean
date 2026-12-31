@@ -110,14 +110,12 @@ def sigmaOverComparisonObjπIso {T : C} (a : T ⟶ S) (x : G.X.obj (op (Over.mk 
       (⟨⟨a, x⟩⟩ : Fiber.{max (v + 1) u} G.sigmaOver (op T)) := by
     rw [sigmaOverToPseudofunctor_app_toFunctor]
     exact congrArg Fiber.mk (sigmaOverFiberFunctor_obj_as y)
-  -- The projection is `ofObjects ≫ unit`, and `ofObjects` sends the section `(a, x)` to the object
-  -- `⟨⟨a, x⟩⟩` of the prestack, by definition of `ofObjectsFunctor`.
   have hπ : ((π J G.sigmaOver).app (.mk (op T))).toFunctor.obj
       ((ofPresheaf.objEquiv.{max (v + 1) u} (P := G.sigmaOver.X) (op T)).symm ⟨a, x⟩) =
         ((unit J G.sigmaOver).app (.mk (op T))).toFunctor.obj
           ((e.app (.mk (op T))).toFunctor.obj y) := by
-    rw [π_def, hy]
-    rfl
+    rw [hy]
+    exact objApp_π J G.sigmaOver _
   -- The two comparisons are components of `2`-cells between composites. The value of a composite of
   -- strong transformations at an object is by definition the iterated value. In the same way, the
   -- value of `mapStrongTrans unit` at `y = (a, ⟨x⟩)` is the pair of `a` and `unit ⟨x⟩ = π x`
