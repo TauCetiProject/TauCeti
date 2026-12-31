@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.Data.Set.Image
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
@@ -179,6 +180,20 @@ theorem countable_positiveSingletons (μ : Measure X) [SFinite μ] :
     (positiveSingletons μ).Countable := by
   simpa [positiveSingletons, pos_iff_ne_zero] using
     (Measure.countable_meas_level_set_pos (μ := μ) (g := id) measurable_id)
+
+/-- An s-finite measure with measurable singletons gives every point mass zero if it is
+preserved by an uncountable family of maps whose values at each point are pairwise distinct. -/
+theorem nullSingletonClass_of_injective_eval {ι : Type*} [Uncountable ι]
+    (μ : Measure X) [SFinite μ]
+    (f : ι → X → X) (hf : ∀ i, μ.map (f i) = μ)
+    (hinj : ∀ x, Function.Injective fun i ↦ f i x) : NullSingletonClass μ := by
+  refine ⟨fun x ↦ ?_⟩
+  by_contra hx
+  apply Set.not_countable_univ (α := ι)
+  refine (μ.countable_positiveSingletons.preimage (hinj x)).mono fun i _ ↦ ?_
+  have h := le_map_apply_image (aemeasurable_of_map_eq_self (hf i)) {x}
+  rw [hf i, Set.image_singleton] at h
+  exact (mem_positiveSingletons_iff μ _).2 (lt_of_lt_of_le (pos_of_ne_zero hx) h).ne'
 
 /-- The atoms of an s-finite measure `ν` form a null set for any measure `μ` without point
 masses: `μ`-almost every point has `ν`-mass zero. -/

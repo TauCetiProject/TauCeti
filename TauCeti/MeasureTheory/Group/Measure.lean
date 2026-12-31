@@ -293,18 +293,6 @@ theorem measureReal_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [Me
     μ.real {x} = μ.real {1} := by
   rw [measureReal_def, measure_singleton_eq_of_isMulLeftInvariant, measureReal_def]
 
-private theorem nullSingletonClass_of_injective_eval {ι X : Type*} [Uncountable ι]
-    [MeasurableSpace X] [MeasurableSingletonClass X] (μ : Measure X) [SFinite μ]
-    (f : ι → X → X) (hf : ∀ i, μ.map (f i) = μ)
-    (hinj : ∀ x, Function.Injective fun i ↦ f i x) : NullSingletonClass μ := by
-  refine ⟨fun x ↦ ?_⟩
-  by_contra hx
-  apply Set.not_countable_univ (α := ι)
-  refine (μ.countable_positiveSingletons.preimage (hinj x)).mono fun i _ ↦ ?_
-  have h := le_map_apply_image (aemeasurable_of_map_eq_self (hf i)) {x}
-  rw [hf i, Set.image_singleton] at h
-  exact (mem_positiveSingletons_iff μ _).2 (lt_of_lt_of_le (pos_of_ne_zero hx) h).ne'
-
 /-- An s-finite left-invariant measure on an uncountable type with right cancellation
 and measurable singletons gives every point mass zero. -/
 @[to_additive /-- An s-finite left-invariant measure on an uncountable type with right
