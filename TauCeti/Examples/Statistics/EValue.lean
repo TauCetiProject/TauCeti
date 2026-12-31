@@ -86,12 +86,17 @@ example : ¬ IsEVar (fun b ↦ cond b 0 (4 / 3)) (bernoulliMeasure true false ''
   rw [Bool.cond_false, ENNReal.lt_div_iff_mul_lt (by simp) (by simp)]
   norm_num
 
-example : bernoulliLikelihoodRatio half quarter true = 2 := by
+/-- The likelihood ratio of the Bernoulli laws of parameters `1/2` and `1/4` is `2` at `true`. -/
+theorem bernoulliLikelihoodRatio_half_quarter_true :
+    bernoulliLikelihoodRatio half quarter true = 2 := by
   rw [bernoulliLikelihoodRatio_true, coe_half, coe_quarter,
     ← ENNReal.ofReal_div_of_pos (by norm_num)]
   norm_num
 
-example : bernoulliLikelihoodRatio half quarter false = 2 / 3 := by
+/-- The likelihood ratio of the Bernoulli laws of parameters `1/2` and `1/4` is `2 / 3` at
+`false`. -/
+theorem bernoulliLikelihoodRatio_half_quarter_false :
+    bernoulliLikelihoodRatio half quarter false = 2 / 3 := by
   rw [bernoulliLikelihoodRatio_false, coe_half, coe_quarter, ← ENNReal.ofReal_ofNat 2,
     ← ENNReal.ofReal_ofNat 3, ← ENNReal.ofReal_div_of_pos (by norm_num),
     ← ENNReal.ofReal_div_of_pos (by norm_num)]
