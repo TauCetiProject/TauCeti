@@ -102,7 +102,8 @@ theorem hasLaplace_circleIntegral_cexp_mul_smul (F : ℂ → E) {c s : ℂ} {R :
     simp only [smul_smul, ← Complex.exp_add]
     congr 2
     ring
-  have hint := integrable_prod_cexp_neg_sub_mul_smul (continuous_circleMap c R) hre hs hG
+  have hint := integrable_prod_cexp_neg_sub_mul_smul
+    (continuous_circleMap c R).measurable.aemeasurable (.of_forall hre) hs hG
   refine .intro ?_ ?_
   · simpa only [hlap] using hint.integral_prod_left
   · rw [integral_congr_ae (.of_forall hlap), hcirc, integral_integral_swap
