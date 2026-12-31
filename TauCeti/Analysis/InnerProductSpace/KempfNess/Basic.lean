@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Adjoint.Unitary
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Geometry.Lie.Subgroup.Conjugation
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -66,6 +67,8 @@ minimal and `𝔭 = 0` (`Subgroup.minimalVectors_eq_univ_of_forall_norm_apply_eq
 * `Subgroup.norm_le_norm_apply_of_mem_minimalVectors`: for a group with a polar decomposition, a
   minimal vector has least norm in its orbit.
 * `Subgroup.minimalVectors_eq_normMinimizers`: hence the minimal vectors are the norm minimizers.
+* `Subgroup.HasPolarDecomposition.orbit_inter_minimalVectors`: under the same hypothesis the minimal
+  vectors in the orbit of a minimal vector `w` are the images of `w` under the isometries in `G`.
 * `Subgroup.norm_le_of_mem_minimalVectors_of_mem_closure_orbit`: under the same hypotheses a minimal
   vector has least norm in the closure of its orbit.
 * `Subgroup.exists_mem_closure_orbit_mem_minimalVectors_forall_norm_le`: on a finite-dimensional
@@ -295,6 +298,35 @@ theorem minimalVectors_eq_normMinimizers (hG : G.HasPolarDecomposition) :
     G.minimalVectors = {v | ∀ g ∈ G, ‖v‖ ≤ ‖(g : V →L[ℝ] V) v‖} :=
   Set.ext fun _ ↦ ⟨fun hv _ hg ↦ norm_le_norm_apply_of_mem_minimalVectors hG hv hg,
     mem_minimalVectors_of_forall_norm_le⟩
+
+/-- **The minimal vectors in an orbit form one orbit of `K`.** For a subgroup `G` of `GL(V)` with a
+polar decomposition, on a real Hilbert space `V`, the minimal vectors in the orbit of a minimal
+vector `w` are the images of `w` under the isometries in `G`. In particular this holds for every
+real reductive linear group. -/
+theorem HasPolarDecomposition.orbit_inter_minimalVectors (hG : G.HasPolarDecomposition) {w : V}
+    (hw : w ∈ MulAction.orbit G v ∩ G.minimalVectors) :
+    MulAction.orbit G v ∩ G.minimalVectors =
+      MulAction.orbit (G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ : Subgroup (V →L[ℝ] V)ˣ) w := by
+  obtain ⟨hwv, hwmin⟩ := hw
+  rw [← MulAction.orbit_eq_iff.2 hwv]
+  refine Subset.antisymm ?_ ?_
+  · rintro _ ⟨⟨⟨g, hg⟩, rfl⟩, hu⟩
+    obtain ⟨k, hk, A, hA, rfl⟩ := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG g hg
+    simp only [smul_eq_apply] at hu ⊢
+    -- Both vectors have least norm in the orbit, so `exp A` preserves the norm of `w`.
+    have h := norm_le_norm_apply_of_mem_minimalVectors hG hu (inv_mem hg)
+    rw [ContinuousLinearMap.units_inv_apply_apply, Units.val_mul, mul_apply_eq_comp,
+      TauCeti.expUnit_coe,
+      ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1 (mem_inf.1 hk).2] at h
+    have hA0 := (mem_symmetricPart.1 hA).1.isSymmetric.apply_eq_zero_of_norm_exp_apply_le
+      (mem_minimalVectors.1 hwmin A hA).ge h
+    rw [Units.val_mul, mul_apply_eq_comp, TauCeti.expUnit_coe,
+      ContinuousLinearMap.exp_apply_of_apply_eq_zero hA0]
+    exact ⟨⟨k, hk⟩, by simp only [smul_eq_apply]⟩
+  · rintro _ ⟨⟨k, hk⟩, rfl⟩
+    simp only [smul_eq_apply]
+    exact ⟨⟨⟨k, (mem_inf.1 hk).1⟩, by simp only [smul_eq_apply]⟩,
+      apply_mem_minimalVectors hwmin hk⟩
 
 /-- **A minimal vector has least norm in the closure of its orbit**, for a subgroup of `GL(V)` with
 a polar decomposition. -/

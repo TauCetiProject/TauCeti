@@ -22,9 +22,8 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 Let `G` be a real reductive linear group on a finite-dimensional real inner product space `V`, let
 `K` be the group of isometries in `G` and `𝔭` the symmetric part of `G`. This file proves that an
 orbit of `G` is closed exactly when it contains a minimal vector
-(`Subgroup.IsRealReductiveLinearGroup.isClosed_orbit_iff`), and that the minimal vectors of an orbit
-then form one orbit of `K`
-(`Subgroup.HasPolarDecomposition.orbit_inter_minimalVectors`).
+(`Subgroup.IsRealReductiveLinearGroup.isClosed_orbit_iff`). The minimal vectors of a closed orbit
+form one orbit of `K`, by `Subgroup.HasPolarDecomposition.orbit_inter_minimalVectors`.
 
 If the orbit is closed, it contains a vector of least norm, which is minimal. Conversely let `v` be
 minimal. Among the `g ∈ G` with a given value `g v`, choose one that minimizes
@@ -46,8 +45,6 @@ compactness of `K` shows that the orbit is closed. This argument does not use th
   vector is closed.
 * `Subgroup.IsRealReductiveLinearGroup.isClosed_orbit_iff`: an orbit is closed exactly when it
   contains a minimal vector.
-* `Subgroup.HasPolarDecomposition.orbit_inter_minimalVectors`: the minimal vectors in the orbit of a
-  minimal vector `w` are the elements of `K w`.
 
 ## References
 
@@ -330,35 +327,5 @@ theorem isClosed_orbit_iff (hG : G.IsRealReductiveLinearGroup) (v : V) :
     exact hG.isClosed_orbit_of_mem_minimalVectors hw
 
 end IsRealReductiveLinearGroup
-
-omit [FiniteDimensional ℝ V] in
-/-- **The minimal vectors in an orbit form one orbit of `K`.** For a subgroup `G` of `GL(V)` with a
-polar decomposition, on a real Hilbert space `V`, the minimal vectors in the orbit of a minimal
-vector `w` are the images of `w` under the isometries in `G`. In particular this holds for every
-real reductive linear group. -/
-theorem HasPolarDecomposition.orbit_inter_minimalVectors (hG : G.HasPolarDecomposition)
-    (hw : w ∈ MulAction.orbit G v ∩ G.minimalVectors) :
-    MulAction.orbit G v ∩ G.minimalVectors =
-      MulAction.orbit (G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ : Subgroup (V →L[ℝ] V)ˣ) w := by
-  obtain ⟨hwv, hwmin⟩ := hw
-  rw [← MulAction.orbit_eq_iff.2 hwv]
-  refine Subset.antisymm ?_ ?_
-  · rintro _ ⟨⟨⟨g, hg⟩, rfl⟩, hu⟩
-    obtain ⟨k, hk, A, hA, rfl⟩ := hasPolarDecomposition_iff_exists_mul_expUnit_eq.1 hG g hg
-    simp only [smul_eq_apply] at hu ⊢
-    -- Both vectors have least norm in the orbit, so `exp A` preserves the norm of `w`.
-    have h := norm_le_norm_apply_of_mem_minimalVectors hG hu (inv_mem hg)
-    rw [ContinuousLinearMap.units_inv_apply_apply, Units.val_mul, mul_apply_eq_comp,
-      TauCeti.expUnit_coe,
-      ContinuousLinearMap.mem_unitarySubgroup_iff_forall_norm_apply_eq.1 (mem_inf.1 hk).2] at h
-    have hA0 := (mem_symmetricPart.1 hA).1.isSymmetric.apply_eq_zero_of_norm_exp_apply_le
-      (mem_minimalVectors.1 hwmin A hA).ge h
-    rw [Units.val_mul, mul_apply_eq_comp, TauCeti.expUnit_coe,
-      ContinuousLinearMap.exp_apply_of_apply_eq_zero hA0]
-    exact ⟨⟨k, hk⟩, by simp only [smul_eq_apply]⟩
-  · rintro _ ⟨⟨k, hk⟩, rfl⟩
-    simp only [smul_eq_apply]
-    exact ⟨⟨⟨k, (mem_inf.1 hk).1⟩, by simp only [smul_eq_apply]⟩,
-      apply_mem_minimalVectors hwmin hk⟩
 
 end Subgroup
