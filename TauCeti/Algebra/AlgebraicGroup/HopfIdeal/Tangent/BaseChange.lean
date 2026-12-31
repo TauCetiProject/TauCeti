@@ -47,6 +47,9 @@ cotangent space of the subgroup is finite projective.
 * `TauCeti.HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff`: in `B ⊗ 𝔤`, the
   coefficient-valued tangent vectors of a closed subgroup with projective cotangent space are the
   extension of scalars of its Lie algebra.
+* `CommHopfAlgCat.cotangentDualBaseChangeEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff`: the Lie
+  algebra of `J_K` is the extension of scalars of that of `J`, if the cotangent space of the
+  subgroup is projective. No condition on `k → K` is needed.
 
 ## References
 
@@ -210,3 +213,28 @@ theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_iff (J : HopfIdeal R H)
   exact (Submodule.mem_map_equiv _).trans (by rw [LinearEquiv.symm_apply_apply])
 
 end TauCeti.HopfIdeal
+
+namespace TauCeti.CommHopfAlgCat
+
+universe u v w
+
+variable {k : Type u} {K : Type w} [CommRing k] [CommRing K] [Algebra k K]
+  {H : _root_.CommHopfAlgCat.{v} k} [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)]
+
+/-- **The Lie algebra of a base-changed closed subgroup is the extension of scalars of its Lie
+algebra**, if the cotangent space of the subgroup is projective. Nothing is assumed on `k → K`;
+along an injective map the projectivity of the cotangent space is not needed to test vectors
+`1 ⊗ x`, by `cotangentDualBaseChangeEquiv_one_tmul_mem_lieSubalgebra_baseChangeHopfIdeal_iff`. -/
+theorem cotangentDualBaseChangeEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff
+    (J : HopfIdeal k H) [Module.Projective k (Bialgebra.CotangentSpace k (H ⧸ J.toIdeal))]
+    (x : K ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)) :
+    Derivation.cotangentLinearEquiv (B := K) (Derivation.cotangentDualBaseChangeEquiv k K H x) ∈
+        (baseChangeHopfIdeal (K := K) J).lieSubalgebra (B := K) ↔
+      x ∈ ((J.lieSubalgebra (B := k)).toSubmodule.comap
+        (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap).baseChange K := by
+  rw [Derivation.cotangentLinearEquiv_cotangentDualBaseChangeEquiv,
+    tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff,
+    HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff]
+
+end TauCeti.CommHopfAlgCat

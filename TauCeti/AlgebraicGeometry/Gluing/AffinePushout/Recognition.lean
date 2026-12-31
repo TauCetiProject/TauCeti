@@ -106,7 +106,7 @@ theorem isGeometricPushout_of_isPullback_affineOpens (h : CommSq i j f g)
     let : IsAffine (f ⁻¹ᵁ U.val) := U.property.preimage f
     let : IsAffine (g ⁻¹ᵁ U.val) := U.property.preimage g
     let : IsAffine (i ⁻¹ᵁ f ⁻¹ᵁ U.val) := (U.property.preimage f).preimage i
-    have hsTop := h.isPullback_appTop_restrict U.val (hsec U)
+    have hsTop := (h.isPullback_appTop_restrict_iff U.val).mpr (hsec U)
     exact {
       toCommSq := h.restrict U.val
       isPushout_base := hsTop.isPushout_base_of_isAffine

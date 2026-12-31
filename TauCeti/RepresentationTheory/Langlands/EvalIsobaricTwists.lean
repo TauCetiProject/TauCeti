@@ -40,6 +40,12 @@ theorem mem_evalIsobaricTwists {e : α → ℂ} {r z : ℂ} {s : Multiset (α ×
       e x * r ^ k = z := by
   simp only [evalIsobaricTwists_def, mem_map, Prod.exists, mem_isobaricTwists]
 
+/-- The number of eigenvalues is the number of twists. -/
+@[simp]
+theorem card_evalIsobaricTwists (e : α → ℂ) (r : ℂ) (s : Multiset (α × ℕ)) :
+    (evalIsobaricTwists e r s).card = (isobaricTwists s).card := by
+  rw [evalIsobaricTwists_def, card_map]
+
 /-- The empty parameter has no eigenvalues. -/
 @[simp]
 theorem evalIsobaricTwists_zero (e : α → ℂ) (r : ℂ) : evalIsobaricTwists e r 0 = 0 := by
@@ -56,6 +62,13 @@ theorem evalIsobaricTwists_singleton (e : α → ℂ) (r : ℂ) (p : α × ℕ) 
 theorem evalIsobaricTwists_add (e : α → ℂ) (r : ℂ) (s t : Multiset (α × ℕ)) :
     evalIsobaricTwists e r (s + t) = evalIsobaricTwists e r s + evalIsobaricTwists e r t := by
   simp [evalIsobaricTwists_def]
+
+/-- Repeating a direct sum `m` times repeats its spectrum `m` times. -/
+@[simp]
+theorem evalIsobaricTwists_nsmul (e : α → ℂ) (r : ℂ) (m : ℕ) (s : Multiset (α × ℕ)) :
+    evalIsobaricTwists e r (m • s) = m • evalIsobaricTwists e r s :=
+  map_nsmul (⟨⟨evalIsobaricTwists e r, evalIsobaricTwists_zero e r⟩,
+    evalIsobaricTwists_add e r⟩ : Multiset (α × ℕ) →+ Multiset ℂ) m s
 
 /-- Inserting a block adds its eigenvalues to the spectrum. -/
 @[simp]

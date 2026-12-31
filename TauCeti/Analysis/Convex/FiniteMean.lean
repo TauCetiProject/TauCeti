@@ -20,8 +20,9 @@ import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
 
 The mean `m = (card ι)⁻¹ • ∑ i, z i` of a finite family `z : ι → E` in a vector space over a field
 `R` is its center of mass with equal weights, `Finset.univ.centerMass (fun _ ↦ 1) z`. Through total
-inversion, the mean of the empty family is `0`. For a nonempty family this is the affine
-`Finset.centroid`, which has no canonical value on the empty family. Mathlib's average
+inversion, the mean is `0` whenever `card ι` is `0` in `R`, in particular for the empty family. When
+`card ι` is not `0` in `R`, for instance for a nonempty family in characteristic zero, this is the
+affine `Finset.centroid`, which has no canonical value on the empty family. Mathlib's average
 `Finset.expect` needs a `ℚ≥0`-module structure, which a vector space over a general field, such
 as an inner product space over `ℝ` or `ℂ`, does not carry as an instance.
 
@@ -49,8 +50,8 @@ inequality).
 * `TauCeti.finiteMean_of_isEmpty`: the mean of the empty family is `0`.
 * `TauCeti.finiteMean_sub_mul_sub`, `TauCeti.inv_mul_sum_range_sub_mul_sub`: the empirical
   covariance of two scalar families, and of the first terms of two sequences.
-* `TauCeti.inv_mul_sum_range_const_add_const_mul`: the mean of the first terms of a scalar sequence
-  commutes with affine maps.
+* `TauCeti.inv_mul_sum_range_const_add_const_mul`: the mean of the first `n` terms of a scalar
+  sequence commutes with affine maps, if `n` is not `0` in the field.
 * `TauCeti.sum_eq_card_smul_finiteMean`: `∑ i, z i = card ι • m`.
 * `TauCeti.sum_sub_finiteMean`: `∑ i, (z i - m) = 0`.
 * `TauCeti.finiteMean_sub_finiteMean_fiber`: a family centred at the means of its groups has

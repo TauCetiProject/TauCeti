@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantMultiplication.Generators
 public import TauCeti.Algebra.Lie.E6.DoubledMinuscule.IntegralMatrix
 public import TauCeti.Algebra.Lie.E6.Minuscule.CubicForm
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.ConstantMultiplication
-public import TauCeti.LinearAlgebra.Matrix.PartialMap
+public import TauCeti.LinearAlgebra.Matrix.Step
 
 /-!
 # The cross product on the doubled type-E6 minuscule module
@@ -283,15 +283,13 @@ private theorem rootReflection_involutive (k : Fin 6 ⊕ Fin 6) :
     Function.Involutive (rootReflection k) := fun a => by
   simp [rootReflection]
 
-/-- A root-operator matrix is the signed matrix of the partial map given by its simple
-reflection, defined where the weight permits the move. -/
-private theorem rootIntMatrix_apply_eq_ite (k : Fin 6 ⊕ Fin 6) (a b : Fin 54) :
-    rootIntMatrix k a b =
-      if matrixWeight b (Sum.elim id id k) = Sum.elim (fun _ ↦ -1) (fun _ ↦ 1) k ∧
-          a = rootReflection k b
-        then summandSign (matrixIndexEquiv.symm b) else 0 := by
-  rw [rootIntMatrix_apply, rootReflection]
-  split_ifs <;> simp_all
+/-- A root-operator matrix is the step matrix of its simple reflection, with the summand sign as
+coefficient where the weight permits the move and `0` elsewhere. -/
+private theorem rootIntMatrix_isStep (k : Fin 6 ⊕ Fin 6) :
+    (rootIntMatrix k).IsStep (rootReflection k) fun b =>
+      if matrixWeight b (Sum.elim id id k) = Sum.elim (fun _ ↦ -1) (fun _ ↦ 1) k then
+        summandSign (matrixIndexEquiv.symm b) else 0 :=
+  Matrix.isStep_of_apply fun a b => by rw [rootIntMatrix_apply, rootReflection]
 
 /-- The block form of the derivation equation for a numbered root operator. On the pattern
 `V(ϖ₁) × V(ϖ₁) → V(ϖ₆)` it is the invariance of the cubic form under the operator itself, and on
@@ -334,10 +332,9 @@ private theorem rootIntMatrix_mul_crossProductMatrix (k : Fin 6 ⊕ Fin 6) (c : 
       ∑ d, rootIntMatrix k d c • crossProductMatrix d + crossProductMatrix c * rootIntMatrix k := by
   ext a b
   rw [Matrix.add_apply,
-    Matrix.mul_apply_of_apply_eq_ite_weight_left (rootReflection_involutive k)
-      (rootIntMatrix_apply_eq_ite k),
-    Matrix.sum_smul_apply_of_apply_eq_ite_weight (rootIntMatrix_apply_eq_ite k),
-    Matrix.mul_apply_of_apply_eq_ite_weight_right (rootIntMatrix_apply_eq_ite k)]
+    (rootIntMatrix_isStep k).mul_left_apply fun _ _ => (rootReflection_involutive k).eq_iff,
+    (rootIntMatrix_isStep k).sum_smul, (rootIntMatrix_isStep k).mul_right_apply,
+    Matrix.smul_apply, smul_eq_mul]
   -- Read the three matrix coordinates as block indices.
   simpa [rootReflection] using crossProductCoefficient_derivation k (matrixIndexEquiv.symm c)
     (matrixIndexEquiv.symm a) (matrixIndexEquiv.symm b)
@@ -347,10 +344,9 @@ moves by the same simple root would raise a weight coordinate to `±2`. -/
 private theorem sum_smul_crossProductMatrix_mul_rootIntMatrix (k : Fin 6 ⊕ Fin 6) (c : Fin 54) :
     (∑ d, rootIntMatrix k d c • crossProductMatrix d) * rootIntMatrix k = 0 := by
   ext a b
-  rw [Matrix.mul_apply_of_apply_eq_ite_weight_right (rootIntMatrix_apply_eq_ite k),
-    Matrix.sum_smul_apply_of_apply_eq_ite_weight (rootIntMatrix_apply_eq_ite k),
-    Matrix.zero_apply]
-  split_ifs with hb hc
+  rw [(rootIntMatrix_isStep k).mul_right_apply, (rootIntMatrix_isStep k).sum_smul,
+    Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply]
+  split_ifs with hc hb
   · rw [crossProductMatrix_apply_eq_zero_of_weight_ne, mul_zero, zero_mul]
     intro h
     have hr := congrFun h (Sum.elim id id k)
@@ -359,8 +355,7 @@ private theorem sum_smul_crossProductMatrix_mul_rootIntMatrix (k : Fin 6 ⊕ Fin
     rcases e6DoubledMinusculeWeight_apply_eq_neg_one_or_eq_zero_or_eq_one
       (matrixIndexEquiv.symm a) (Sum.elim id id k) with ha | ha | ha <;>
       rcases k with r | r <;> simp_all
-  · rw [zero_mul]
-  · rfl
+  all_goals simp only [zero_mul, mul_zero]
 
 /-! ## Invariance under the generators -/
 

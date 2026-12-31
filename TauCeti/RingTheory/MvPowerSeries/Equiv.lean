@@ -40,7 +40,8 @@ series in `X`.
 For finitely many variables, Mathlib identifies `R⟦X_σ⟧` with the adic completion of `R[X_σ]`
 along the ideal of the variables (`MvPowerSeries.toAdicCompletionAlgEquiv`). The inverse of this
 isomorphism sends the image of a polynomial in the completion to the polynomial read as a power
-series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
+series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`). If `Q F = P` for polynomials `P`, `Q`,
+the truncations of `F` give `P ≡ Q · truncTotal n F` modulo the `n`-th power of that ideal.
 
 ## Main results
 
@@ -73,6 +74,8 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
   `symm` lemmas give the action of its inverse.
 * `MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`: the inverse of Mathlib's completion
   isomorphism on the image of a polynomial.
+* `MvPowerSeries.sub_mul_truncTotal_mem_pow_idealOfVars`: if `Q F = P` for polynomials, then
+  `P − Q · truncTotal n F` lies in the `n`-th power of the ideal of the variables.
 
 ## Provenance
 
@@ -85,6 +88,16 @@ carries no elliptic content so it is recorded on its own.
 -/
 
 public section
+
+/-- Embedding a polynomial in variable `i` commutes with passing to power series. -/
+@[simp]
+theorem Polynomial.coe_toMvPolynomial {σ R : Type*} [CommSemiring R] (p : Polynomial R) (i : σ) :
+    ((p.toMvPolynomial i : MvPolynomial σ R) : MvPowerSeries σ R) =
+      (p : PowerSeries R).toMvPowerSeries i := by
+  rw [Polynomial.toMvPolynomial_eq_rename_comp, AlgHom.comp_apply,
+    PowerSeries.toMvPowerSeries_apply, ← MvPowerSeries.rename_coe]
+  exact congrArg (MvPowerSeries.rename (fun _ : Unit ↦ i))
+    Polynomial.pUnitAlgEquiv_symm_toPowerSeries.symm
 
 namespace PowerSeries
 
@@ -383,6 +396,20 @@ theorem toAdicCompletionAlgEquiv_symm_of (p : MvPolynomial σ R) :
     (toAdicCompletionAlgEquiv σ R).symm (AdicCompletion.of (MvPolynomial.idealOfVars σ R) _ p) =
       (p : MvPowerSeries σ R) := by
   rw [AlgEquiv.symm_apply_eq, toAdicCompletionAlgEquiv_apply, toAdicCompletion_coe]
+
+/-- If `Q * F = P` for polynomials `P`, `Q`, then `P − Q · truncTotal n F` lies in the `n`-th
+power of the ideal of the variables: it has no monomial of total degree below `n`. -/
+theorem sub_mul_truncTotal_mem_pow_idealOfVars {F : MvPowerSeries σ R} {P Q : MvPolynomial σ R}
+    (h : (Q : MvPowerSeries σ R) * F = P) (n : ℕ) :
+    P - Q * truncTotal n F ∈ MvPolynomial.idealOfVars σ R ^ n := by
+  -- `truncTotal n` is `R[X_σ]`-linear modulo the `n`-th power of the ideal of the variables
+  have hc (p : MvPolynomial σ R) :
+      (p : MvPowerSeries σ R) = algebraMap (MvPolynomial σ R) (MvPowerSeries σ R) p := by
+    rw [algebraMap_apply', Algebra.algebraMap_self, map_id, RingHom.id_apply]
+  have h' := congrArg (truncTotalAlgHom σ R n) h
+  rw [hc, hc, map_mul, AlgHom.commutes, AlgHom.commutes, truncTotalAlgHom_apply,
+    Ideal.Quotient.algebraMap_eq] at h'
+  rw [← Ideal.Quotient.eq, map_mul, h']
 
 end AdicCompletion
 
