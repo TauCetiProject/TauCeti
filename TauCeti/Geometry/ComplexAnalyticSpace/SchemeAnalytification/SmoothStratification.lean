@@ -30,7 +30,8 @@ locally closed layer at a time.
 
 * `range_map_smoothStratumι_base` describes the analytic image of a stratum.
 * `range_map_smoothStratumι_smoothClosedFiltration_base` identifies each analytic layer.
-* `isClosed_preimage_val_range_map_smoothStratumι_base` gives its relative closedness.
+* `isClosed_preimage_val_range_map_smoothStratumι_smoothClosedFiltration_base`
+  gives its relative closedness.
 * `smoothClosedFiltration_eq_bot_of_topologicalKrullDim_lt` and
   `exists_smoothClosedFiltration_eq_bot` give termination by dimension or Noetherianity.
 
@@ -49,10 +50,6 @@ open CategoryTheory AlgebraicGeometry TopologicalSpace
 namespace TauCeti
 
 open ComplexAnalyticSpace
-
-/-- Complex schemes locally of finite type are locally Noetherian. -/
-instance (X : LocallyOfFiniteTypeComplexScheme.{u}) : IsLocallyNoetherian X.obj.left :=
-  LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
 
 namespace complexSchemeAnalytification
 
@@ -88,7 +85,7 @@ theorem coe_smoothClosedFiltration (S : Closeds X.obj.left) (n : ℕ) :
 
 /-- The next support consists of the points over the nonsmooth remainder of the current
 reduced support. -/
-@[simp] theorem coe_smoothClosedFiltration_succ (S : Closeds X.obj.left) (n : ℕ) :
+@[simp] theorem coe_smoothClosedFiltration_succ' (S : Closeds X.obj.left) (n : ℕ) :
     (smoothClosedFiltration X S (n + 1) : Set (complexSchemeAnalytification.obj X).obj.left) =
       (comparison X).left.base ⁻¹'
         (X.obj.hom.reducedNonsmoothRemainder
@@ -129,7 +126,7 @@ variable (X : LocallyOfFiniteTypeComplexScheme.{u})
 
 /-- The smooth locus of the reduced induced closed subscheme on `S`, viewed as a complex
 scheme locally of finite type through `X`. -/
-@[expose] def smoothStratum (S : Closeds X.obj.left) : LocallyOfFiniteTypeComplexScheme.{u} :=
+def smoothStratum (S : Closeds X.obj.left) : LocallyOfFiniteTypeComplexScheme.{u} :=
   ⟨Over.mk (X.obj.hom.smoothStratumι S ≫ X.obj.hom),
     inferInstanceAs (LocallyOfFiniteType (X.obj.hom.smoothStratumι S ≫ X.obj.hom))⟩
 
@@ -152,12 +149,14 @@ instance (S : Closeds X.obj.left) : IsImmersion (smoothStratumι X S).hom.left :
 
 /-- The structure map is the stratum immersion followed by the structure map of `X`. -/
 @[simp] theorem smoothStratum_obj_hom (S : Closeds X.obj.left) :
-    (X.smoothStratum S).obj.hom = X.obj.hom.smoothStratumι S ≫ X.obj.hom :=
+    (X.smoothStratum S).obj.hom =
+      eqToHom (smoothStratum_obj_left X S) ≫ X.obj.hom.smoothStratumι S ≫ X.obj.hom :=
   (rfl)
 
 /-- The underlying scheme map is the algebraic stratum immersion. -/
 @[simp] theorem smoothStratumι_hom_left (S : Closeds X.obj.left) :
-    (X.smoothStratumι S).hom.left = X.obj.hom.smoothStratumι S := by
+    (X.smoothStratumι S).hom.left =
+      eqToHom (smoothStratum_obj_left X S) ≫ X.obj.hom.smoothStratumι S := by
   rfl
 
 end LocallyOfFiniteTypeComplexScheme
@@ -173,7 +172,6 @@ theorem range_map_smoothStratumι_base (S : Closeds X.obj.left) :
       (comparison X).left.base ⁻¹' ((S : Set X.obj.left) \
         (X.obj.hom.reducedNonsmoothRemainder S : Set X.obj.left)) := by
   let j := X.smoothStratumι S
-  have : JacobsonSpace X.obj.left := LocallyOfFiniteType.jacobsonSpace X.obj.hom
   have : LocallyOfFiniteType (j.hom.left ≫ X.obj.hom) := by
     rw [Over.w]
     infer_instance
@@ -205,16 +203,16 @@ theorem range_map_smoothStratumι_smoothClosedFiltration_base (S : Closeds X.obj
       (X.smoothStratumι (X.obj.hom.smoothClosedFiltration S n))).hom.left.base =
       (smoothClosedFiltration X S n : Set (complexSchemeAnalytification.obj X).obj.left) \
         (smoothClosedFiltration X S (n + 1) : Set _) := by
-  rw [range_map_smoothStratumι_base, coe_smoothClosedFiltration, coe_smoothClosedFiltration_succ]
+  rw [range_map_smoothStratumι_base, coe_smoothClosedFiltration, coe_smoothClosedFiltration_succ']
   exact Set.preimage_sdiff _ _ _
 
 /-- The analytic stratum is relatively closed in the open complement of the next support. -/
-theorem isClosed_preimage_val_range_map_smoothStratumι_base (S : Closeds X.obj.left) (n : ℕ) :
-    let U : Set (complexSchemeAnalytification.obj X).obj.left :=
-      (smoothClosedFiltration X S (n + 1) : Set _)ᶜ
+theorem isClosed_preimage_val_range_map_smoothStratumι_smoothClosedFiltration_base
+    (S : Closeds X.obj.left) (n : ℕ) :
     IsClosed (Subtype.val ⁻¹' Set.range (complexSchemeAnalytification.map
-      (X.smoothStratumι (X.obj.hom.smoothClosedFiltration S n))).hom.left.base : Set U) := by
-  dsimp only
+      (X.smoothStratumι (X.obj.hom.smoothClosedFiltration S n))).hom.left.base :
+        Set ↥(smoothClosedFiltration X S (n + 1) :
+          Set (complexSchemeAnalytification.obj X).obj.left)ᶜ) := by
   rw [range_map_smoothStratumι_smoothClosedFiltration_base, Set.sdiff_eq,
     Subtype.preimage_coe_inter_self]
   exact (smoothClosedFiltration X S n).isClosed.preimage continuous_subtypeVal

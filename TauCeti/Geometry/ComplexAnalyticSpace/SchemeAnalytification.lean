@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.Geometry.ComplexAnalyticSpace.Analytification
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.UniversalProperty
 public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
@@ -136,6 +137,14 @@ abbrev LocallyOfFiniteTypeComplexScheme : Type (u + 1) :=
 
 instance (X : LocallyOfFiniteTypeComplexScheme.{u}) : LocallyOfFiniteType X.obj.hom :=
   X.property
+
+/-- Complex schemes locally of finite type are locally Noetherian. -/
+instance (X : LocallyOfFiniteTypeComplexScheme.{u}) : IsLocallyNoetherian X.obj.left :=
+  LocallyOfFiniteType.isLocallyNoetherian X.obj.hom
+
+/-- The underlying space of a complex scheme locally of finite type is Jacobson. -/
+instance (X : LocallyOfFiniteTypeComplexScheme.{u}) : JacobsonSpace X.obj.left :=
+  LocallyOfFiniteType.jacobsonSpace X.obj.hom
 
 /-- The forgetful functor from complex schemes locally of finite type to locally ringed spaces over
 `ℂ`: the inclusion into schemes over `Spec ℂ`, followed by `Over.post` of
