@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.HeightRefinement
 import TauCeti.Analysis.Convex.SimplicialComplex.Weights
@@ -419,12 +420,9 @@ private theorem image_image_extend_kuhnCellVertices [DecidableEq E] {k : ℕ}
     (e : Fin (k + 1) ↪o Fin n) (a : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)) :
     ((kuhnCellVertices a).image fun y ↦ (Function.extend e (Int.cast ∘ y) 0 : Fin n → ℝ)).image
       (fun x ↦ ∑ i, x i • w i) = (kuhnCellVertices a).image fun x ↦ ∑ i, x i • (w ∘ e) i := by
-  ext p
-  simp only [image_image, mem_image, Function.comp_apply]
-  refine exists_congr fun y ↦ and_congr_right fun _ ↦ Eq.congr_left ?_
-  refine (Fintype.sum_of_injective e e.injective _ _ (fun j hj ↦ ?_) fun j ↦ ?_).symm
-  · simp [Function.extend_apply' _ _ _ hj]
-  · simp [e.injective.extend_apply, Int.cast_smul_eq_zsmul]
+  rw [image_image]
+  refine image_congr fun y _ ↦ (e.injective.sum_extend_zero_smul _ w).trans ?_
+  simp [Int.cast_smul_eq_zsmul]
 
 /-- If the heights `ω₀` are the Kuhn heights of the weights in the dilate of a face that contains no
 member of `T`, the canonical cells of this face are affinely independent lower faces for `ω₀`. -/
@@ -614,9 +612,10 @@ private theorem exists_refinement_zero [DecidableEq E] {P : Set E}
 let the finite list `w` repeat no vertex of `K`; usually `w` lists all vertices. Let `T` be a set of
 finite sets, each with a non-degenerate box point, that is, a point of `L` that is an affine
 combination of its points with no integer weight, and let no face of `K` contain two members of `T`.
-Let `c` be a multiple of the number of points of each member of `T`; the members that are faces of
-`K` have at most `finrank ℝ E + 1` points, so for those every multiple of `(finrank ℝ E + 1)!` is
-one. Then `c • P` has a lattice triangulation `K'` with the following properties.
+Let `c` be a multiple of the number of points of each member of `T`; if `d` is the dimension of the
+real span of `L`, the members that are faces of `K` have at most `d + 1` points, so for those every
+multiple of `(d + 1)!` is one. Then `c • P` has a lattice triangulation `K'` with the following
+properties.
 
 * Every face of `K'` lies in the dilate `c • conv s` of a face `s` of `K`.
 * For some heights `ω`, the faces of `K'` in the dilate of a face `s` of `K` are lower faces of the

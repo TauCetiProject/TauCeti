@@ -52,8 +52,8 @@ affinely independent.
   `f a = l a` and `f a = u a`, and the points of `A` in all the slabs `l a ≤ f a ≤ u a` form a
   finite set `s`, then `s` is a lower face for the heights `∑ a, w a * f a ^ 2` with positive
   weights `w a`.
-* `Set.IsLowerFace.const_mul_add`: multiplying the heights by a positive constant and adding a
-  constant does not change the lower faces.
+* `Set.IsLowerFace.const_mul_add`: lower faces remain lower faces when the heights are multiplied by
+  a positive constant and a constant is added.
 * `Set.IsLowerFace.image`: lower faces are preserved by maps with an affine left inverse.
 * `Set.isLowerFace_image_iff`: the lower faces of the image under an affine map with an affine left
   inverse are the images of the lower faces.
