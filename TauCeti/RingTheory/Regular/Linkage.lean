@@ -8,10 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Regular.RegularSequence
-import TauCeti.CategoryTheory.Abelian.Projective.Resolution.LiftOfProjective
+import TauCeti.Algebra.Homology.HomologicalComplex.Augmented
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
-import TauCeti.RingTheory.KoszulComplex.Regular
-import TauCeti.RingTheory.KoszulComplex.Resolution
+import TauCeti.RingTheory.KoszulComplex.QuotientAlgebra
 
 /-!
 # The colon ideal of two nested sequences
@@ -65,26 +64,18 @@ namespace Ideal
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- The Koszul complex of a weakly regular sequence `f`, as a projective resolution of
-`R ⧸ (f)`. -/
-private noncomputable abbrev koszulResolution (f : Fin n → R)
-    (hf : RingTheory.Sequence.IsWeaklyRegular R (List.ofFn f)) :
-    ProjectiveResolution (ModuleCat.of R (R ⧸ span (Set.range f))) :=
-  koszulComplex.projectiveResolution (φ := Fintype.linearCombination R f)
-    (span (Set.range f)).mkQ (Submodule.mkQ_surjective _)
-    (by rw [LinearMap.exact_iff, Submodule.ker_mkQ, Fintype.range_linearCombination])
-    (koszulComplex.exactAt_of_isWeaklyRegular f hf)
-
 /-- If `y (x) ⊆ (f)`, multiplication by `y`, from `R ⧸ (x)` to `R ⧸ (f)`, lifts to a chain map
 from the Koszul complex of `x` to the Koszul resolution of `R ⧸ (f)`: its degree-zero term,
 followed by the augmentation, is `y` times the augmentation. -/
 private theorem exists_lift_mul (f x : Fin n → R)
     (hf : RingTheory.Sequence.IsWeaklyRegular R (List.ofFn f)) {y : R}
     (hy : ∀ j, y * x j ∈ span (Set.range f)) :
-    ∃ L : koszulComplex (Fintype.linearCombination R x) ⟶ (koszulResolution f hf).complex,
-      ∀ z : ⋀[R]^0 (Fin n → R), (L.f 0 ≫ (koszulResolution f hf).π.f 0).hom z =
-        y • ((koszulResolution f hf).π.f 0).hom z := by
+    let Q := koszulComplex.quotientResolution (S := R ⧸ span (Set.range f))
+      Quotient.mk_surjective mk_ker hf
+    ∃ L : koszulComplex (Fintype.linearCombination R x) ⟶ Q.complex,
+      ∀ z : ⋀[R]^0 (Fin n → R), (L.f 0 ≫ Q.π.f 0).hom z = y • (Q.π.f 0).hom z := by
   set J := span (Set.range f)
+  intro Q
   have : ∀ k, Projective ((koszulComplex (Fintype.linearCombination R x)).X k) := fun k ↦
     (IsProjective.iff_projective _).1 (inferInstanceAs (Module.Projective R (⋀[R]^k (Fin n → R))))
   let f₀ : ⋀[R]^0 (Fin n → R) →ₗ[R] R ⧸ J :=
@@ -103,11 +94,11 @@ private theorem exists_lift_mul (f x : Fin n → R)
   have hF : (koszulComplex (Fintype.linearCombination R x)).d 1 0 ≫ F = 0 := by
     rw [koszulComplex_d]
     exact ModuleCat.hom_ext hf₀
-  refine ⟨ProjectiveResolution.liftOfProjective _ _ F hF, fun z ↦ ?_⟩
-  rw [ProjectiveResolution.liftOfProjective_f_zero_comp_π]
-  have hπ : ((koszulResolution f hf).π.f 0).hom z =
-      J.mkQ (exteriorPower.zeroEquiv R (Fin n → R) z) :=
-    koszulComplex.projectiveResolution_π_f_zero_hom_apply _ _ _ z
+  refine ⟨(koszulComplex _).liftToAugmented (Q.π.f 0) Q.complex_d_comp_π_f_zero Q.exact₀
+    Q.exact_succ F hF, fun z ↦ ?_⟩
+  rw [ChainComplex.liftToAugmented_f_zero_comp]
+  have hπ : (Q.π.f 0).hom z = J.mkQ (exteriorPower.zeroEquiv R (Fin n → R) z) :=
+    koszulComplex.quotientResolution_π_f_zero_hom_apply _ _ _ z
   refine Eq.trans ?_ (congrArg (fun b : R ⧸ J ↦ y • b) hπ).symm
   exact map_smul J.mkQ y _
 
@@ -117,16 +108,20 @@ null-homotopic, and since the Koszul complex vanishes above degree `n`, the homo
 in degree `n` only through the Koszul differential of `f`, whose values lie in `(f) ⋀ⁿ⁻¹ Rⁿ`. -/
 private theorem exteriorPowerTopEquiv_f_mem_of_comp_π_eq_zero {m : ℕ} (f : Fin (m + 1) → R)
     (hf : RingTheory.Sequence.IsWeaklyRegular R (List.ofFn f))
-    (D : (koszulResolution f hf).complex ⟶ (koszulResolution f hf).complex)
-    (hD : D ≫ (koszulResolution f hf).π = 0) (z : ⋀[R]^(m + 1) (Fin (m + 1) → R)) :
+    (D : (koszulComplex.quotientResolution (S := R ⧸ span (Set.range f))
+      Quotient.mk_surjective mk_ker hf).complex ⟶ (koszulComplex.quotientResolution
+        (S := R ⧸ span (Set.range f)) Quotient.mk_surjective mk_ker hf).complex)
+    (hD : D ≫ (koszulComplex.quotientResolution (S := R ⧸ span (Set.range f))
+      Quotient.mk_surjective mk_ker hf).π = 0) (z : ⋀[R]^(m + 1) (Fin (m + 1) → R)) :
     (Pi.basisFun R (Fin (m + 1))).exteriorPowerTopEquiv ((D.f (m + 1)).hom z) ∈
       span (Set.range f) := by
-  set J := span (Set.range f)
   have h := ProjectiveResolution.liftHomotopyZero D hD
-  have hz : h.hom (m + 1) (m + 2) ≫ (koszulResolution f hf).complex.d (m + 2) (m + 1) = 0 := by
-    have hZ : Limits.IsZero ((koszulResolution f hf).complex.X (m + 2)) :=
+  have hz : h.hom (m + 1) (m + 2) ≫ HomologicalComplex.d _ (m + 2) (m + 1) = 0 := by
+    have hZ : Limits.IsZero ((koszulComplex.quotientResolution (S := R ⧸ span (Set.range f))
+        Quotient.mk_surjective mk_ker hf).complex.X (m + 2)) :=
       koszulComplex.isZero_X_of_lt (Fintype.linearCombination R f) (by omega)
     rw [hZ.eq_of_tgt (h.hom (m + 1) (m + 2)) 0, Limits.zero_comp]
+  set J := span (Set.range f)
   have hc := h.comm (m + 1)
   rw [dNext_eq _ (show (ComplexShape.down ℕ).Rel (m + 1) m by simp),
     prevD_eq _ (show (ComplexShape.down ℕ).Rel (m + 2) (m + 1) by simp), hz] at hc
@@ -170,28 +165,27 @@ private theorem exists_det_mul_sub_mem (f x : Fin n → R) (A : Matrix (Fin n) (
   · exact ⟨y, by simp⟩
   -- The matrix `Aᵀ` induces a chain map from the Koszul complex of `f` to that of `x`.
   have hg := linearCombination_comp_mulVecLin_transpose f x A hfx
+  set Q := koszulComplex.quotientResolution (S := R ⧸ span (Set.range f))
+    Quotient.mk_surjective mk_ker hf
   obtain ⟨L, hL⟩ := exists_lift_mul f x hf hy
   -- Both `⋀ Aᵀ ≫ L` and multiplication by `y` lift multiplication by `y` on `R ⧸ (f)`, so their
   -- difference `D` lifts zero.
-  let D : (koszulResolution f hf).complex ⟶ (koszulResolution f hf).complex :=
-    koszulComplex.map Aᵀ.mulVecLin hg ≫ L - y • 𝟙 _
+  let D : Q.complex ⟶ Q.complex := koszulComplex.map Aᵀ.mulVecLin hg ≫ L - y • 𝟙 _
   -- Degreewise, `D` is `⋀ᵏ Aᵀ` followed by `L`, minus multiplication by `y`, by definition of the
   -- chain maps and of the `R`-linear structure of `ModuleCat R`.
-  have hD (k : ℕ) (z : (koszulResolution f hf).complex.X k) : (D.f k).hom z =
+  have hD (k : ℕ) (z : Q.complex.X k) : (D.f k).hom z =
       (L.f k).hom (((koszulComplex.map Aᵀ.mulVecLin hg).f k).hom z) - y • z := rfl
-  have hcomm : D ≫ (koszulResolution f hf).π = 0 := by
+  have hcomm : D ≫ Q.π = 0 := by
     refine HomologicalComplex.to_single_hom_ext (ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_))
     have hz : ((koszulComplex.map Aᵀ.mulVecLin hg).f 0).hom z = z := by
       rw [koszulComplex.map_f_zero]
       rfl
-    calc ((D ≫ (koszulResolution f hf).π).f 0).hom z
-        = ((koszulResolution f hf).π.f 0).hom ((D.f 0).hom z) := rfl
-      _ = (L.f 0 ≫ (koszulResolution f hf).π.f 0).hom z -
-          y • ((koszulResolution f hf).π.f 0).hom z := by
+    calc ((D ≫ Q.π).f 0).hom z = (Q.π.f 0).hom ((D.f 0).hom z) := rfl
+      _ = (L.f 0 ≫ Q.π.f 0).hom z - y • (Q.π.f 0).hom z := by
         rw [hD, map_sub, map_smul, hz]
         rfl
       _ = 0 := sub_eq_zero.2 (hL z)
-      _ = ((0 : (koszulResolution f hf).complex ⟶ _).f 0).hom z := rfl
+      _ = ((0 : Q.complex ⟶ _).f 0).hom z := rfl
   -- Read the top-degree terms through `⋀ᵐ⁺¹ Rᵐ⁺¹ ≅ R`, where `⋀ᵐ⁺¹ Aᵀ` is multiplication by
   -- `det A`.
   set b := Pi.basisFun R (Fin (m + 1))
