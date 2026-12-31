@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Analysis.Semigroups.GrowthBound
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Semigroups.Complexification
 import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
-import TauCeti.Analysis.Semigroups.Generator.FixedSubmodule
+import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
 import TauCeti.Analysis.Semigroups.PhaseShift
 
 /-!
@@ -55,6 +56,22 @@ private theorem mem_graph_generator_expShift_phaseShift {Y : Type*} [NormedAddCo
     ← complexGenerator_restrictScalars _ (hS.phaseShift b), LinearPMap.restrictScalars_graph,
     Submodule.restrictScalars_mem, complexGenerator_phaseShift, LinearPMap.mem_graph_subScalar_iff]
 
+/-- A semigroup with a growth bound fixes the vectors in the kernel of its generator. On a Banach
+space every semigroup has a growth bound, and this is one half of
+`TauCeti.Semigroups.StronglyContinuousSemigroup.mem_fixedSubmodule_iff_mem_graph_generator`. Here
+the growth bound replaces completeness. -/
+private theorem HasGrowthBound.apply_eq_self_of_mem_graph_generator {Y : Type*}
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] {S : StronglyContinuousSemigroup Y} {ω M : ℝ}
+    (hb : S.HasGrowthBound ω M) {y : Y} (hy : (y, 0) ∈ S.generator.graph) (t : ℝ≥0) :
+    S t y = y := by
+  obtain ⟨⟨y, hyD⟩, rfl, hy0⟩ := (LinearPMap.mem_graph_iff _).1 hy
+  rw [S.generator_domain] at hyD
+  have h := constant_of_has_deriv_right_zero (b := (t : ℝ))
+    (hb.continuous_realOperator_apply y).continuousOn
+    (fun s hs ↦ by simpa only [hy0, ContinuousLinearMap.map_zero] using
+      S.realOperator_hasDerivWithinAt_map_generator ⟨y, hyD⟩ hs.1) t ⟨t.coe_nonneg, le_rfl⟩
+  simpa only [realOperator_coe, realOperator_zero_apply] using h
+
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {S : StronglyContinuousSemigroup X} {a b : ℝ} {p q : X}
 
@@ -71,18 +88,17 @@ theorem HasGrowthBound.le_of_mem_graph_generator {ω M : ℝ} (hb : S.HasGrowthB
   -- The semigroup `t ↦ exp (-(a + b i) t) S t` on the complexification fixes `p + i q`.
   let T := (S.complexify.phaseShift hS b).expShift a
   have hT : T.HasGrowthBound (ω - a) M := (hb.complexify.phaseShift hS b).expShift
-  have hz : z ∈ T.fixedSubmodule := by
+  have hz : (z, 0) ∈ T.generator.graph := by
     have hre : (0 + a • z + (b * Complex.I) • z).re = a • p - b • q := by
       simp [z, sub_eq_add_neg]
     have him : (0 + a • z + (b * Complex.I) • z).im = b • p + a • q := by
       simp [z, add_comm]
-    rw [mem_fixedSubmodule_iff_mem_graph_generator, mem_graph_generator_expShift_phaseShift,
-      mem_complexify_complexGenerator_graph_iff, hre, him]
+    rw [mem_graph_generator_expShift_phaseShift, mem_complexify_complexGenerator_graph_iff, hre,
+      him]
     exact ⟨hp, hq⟩
-  rw [mem_fixedSubmodule_iff] at hz
   have hle (t : ℝ≥0) : ‖z‖ ≤ M * Real.exp ((ω - a) * t) * ‖z‖ := by
     have := (T.realOperator t).le_of_opNorm_le (hT.bound t t.coe_nonneg) z
-    rwa [realOperator_coe, hz] at this
+    rwa [realOperator_coe, hT.apply_eq_self_of_mem_graph_generator hz] at this
   have hlim : Tendsto (fun t : ℝ≥0 ↦ M * Real.exp ((ω - a) * t) * ‖z‖) atTop (𝓝 0) := by
     simpa using ((Real.tendsto_exp_atBot.comp ((NNReal.tendsto_coe_atTop.2
       tendsto_id).const_mul_atTop_of_neg (sub_neg.2 h))).const_mul M).mul_const ‖z‖

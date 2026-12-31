@@ -242,11 +242,10 @@ theorem incidenceSign_eq_of_bundleEquiv
   have ht : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) 1
       fun y ↦ TotalSpace.mk' G y ((Φ y).symm (s (φ y))) := by
     simp only [hs]
-    have h := (contMDiff_bundle_symm (fun y ↦ (Φ y).restrictScalars' ℝ)
-      ((contMDiff_hom_bundle_iff _).1 (hΦ.of_le (by exact_mod_cast le_top)))).comp t.contMDiff
-    exact h.congr fun y ↦ by
-      rw [Function.comp_apply, ContinuousLinearEquiv.restrictScalars'_symm,
-        ContinuousLinearEquiv.coe_restrictScalars']
+    simpa only [ContinuousLinearEquiv.restrictScalars'_symm, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.coe_restrictScalars'] using
+      ((hΦ.of_le (by exact_mod_cast le_top)).clm_bundle_equiv_symm
+        (Φ := fun y ↦ (Φ y).restrictScalars' ℝ)).clm_bundle_apply t.contMDiff
   funext y
   ext v
   have h := hDD' s ht y v

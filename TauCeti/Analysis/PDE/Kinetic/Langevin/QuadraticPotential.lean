@@ -16,7 +16,6 @@ import TauCeti.Analysis.Calculus.FDeriv.Lipschitz.Compact
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Semigroups.Generator.Eigenvalue
-import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
@@ -163,7 +162,8 @@ variable {ι : Type*} [Fintype ι] {κ α β : ℝ}
 variable [DecidableEq ι]
 
 /-- The functions `a xᵢ + b ωᵢ` have finite moments of every order `p < ∞`. -/
-theorem memLp_coord (κ β a b : ℝ) (i : ι) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+theorem memLp_coord_langevinMeasure_div_two_mul_norm_sq (κ β a b : ℝ) (i : ι)
+    {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ a * z.1 i + b * z.2 i) p
       (langevinMeasure (fun x ↦ κ / 2 * ‖x‖ ^ 2) β) := by
   have hx := (memLp_id_gibbsMeasure_div_two_mul_norm_sq (E := EuclideanSpace ℝ ι) κ
@@ -175,14 +175,16 @@ theorem memLp_coord (κ β a b : ℝ) (i : ι) {p : ℝ≥0∞} (hp : p ≠ ∞)
   exact ((hx.comp_fst _).const_mul a).add ((hω.comp_snd _).const_mul b)
 
 /-- The functions `a xᵢ + b ωᵢ` have mean zero. -/
-theorem integral_coord (κ β a b : ℝ) (i : ι) :
+theorem integral_coord_langevinMeasure_div_two_mul_norm_sq (κ β a b : ℝ) (i : ι) :
     ∫ z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι, a * z.1 i + b * z.2 i
       ∂langevinMeasure (fun x ↦ κ / 2 * ‖x‖ ^ 2) β = 0 := by
   have hx : ∫ x : EuclideanSpace ℝ ι, x i ∂gibbsMeasure (fun x ↦ κ / 2 * ‖x‖ ^ 2) = 0 := by
     rw [integral_gibbsMeasure]
     exact integral_eq_zero_of_odd (.of_forall fun x ↦ by simp)
-  have h₁ := (memLp_coord κ β a 0 i ENNReal.one_ne_top).integrable le_rfl
-  have h₂ := (memLp_coord κ β 0 b i ENNReal.one_ne_top).integrable le_rfl
+  have h₁ := (memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β a 0 i
+    ENNReal.one_ne_top).integrable le_rfl
+  have h₂ := (memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β 0 b i
+    ENNReal.one_ne_top).integrable le_rfl
   simp only [zero_mul, add_zero, zero_add] at h₁ h₂
   rw [integral_add h₁ h₂, langevinMeasure_def, integral_const_mul,
     integral_const_mul, integral_fun_fst (fun x : EuclideanSpace ℝ ι ↦ x i),
@@ -191,8 +193,10 @@ theorem integral_coord (κ β a b : ℝ) (i : ι) :
 
 /-- The classes of the functions `a xᵢ + b ωᵢ` in `Lᵖ` depend linearly on the coefficients. -/
 private theorem smul_toLp_coord_add (κ β a b a' b' c d : ℝ) (i : ι) {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    c • (memLp_coord κ β a b i hp).toLp + d • (memLp_coord κ β a' b' i hp).toLp =
-      (memLp_coord κ β (c * a + d * a') (c * b + d * b') i hp).toLp := by
+    c • (memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β a b i hp).toLp +
+        d • (memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β a' b' i hp).toLp =
+      (memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β (c * a + d * a') (c * b + d * b') i
+        hp).toLp := by
   rw [← MemLp.toLp_const_smul, ← MemLp.toLp_const_smul, ← MemLp.toLp_add]
   refine MemLp.toLp_congr _ _ (.of_forall fun z ↦ ?_)
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
@@ -201,9 +205,11 @@ private theorem smul_toLp_coord_add (κ β a b a' b' c d : ℝ) (i : ι) {p : �
 /-- The function `a xᵢ + ωᵢ` is not zero almost everywhere: at every position the Gaussian velocity
 almost surely avoids the value `-a xᵢ`. -/
 private theorem toLp_coord_ne_zero (hκ : 0 < κ) (hβ : 0 < β) (a : ℝ) (i : ι)
-    {p : ℝ≥0∞} (hp : p ≠ ∞) : (memLp_coord κ β a 1 i hp).toLp ≠ 0 := by
+    {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    (memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β a 1 i hp).toLp ≠ 0 := by
   intro h
-  have h0 := (memLp_coord κ β a 1 i hp).coeFn_toLp.symm.trans (h ▸ Lp.coeFn_zero ..)
+  have h0 := (memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β a 1 i
+    hp).coeFn_toLp.symm.trans (h ▸ Lp.coeFn_zero ..)
   have : IsProbabilityMeasure (gibbsMeasure fun x : EuclideanSpace ℝ ι ↦ κ / 2 * ‖x‖ ^ 2) :=
     (convex_univ.strongConvexOn_div_two_mul_norm_sq κ).isProbabilityMeasure_gibbsMeasure hκ
   rw [langevinMeasure_def] at h0
@@ -223,8 +229,9 @@ which sends it to `-(κ / β) b xᵢ + (a - α b) ωᵢ`. -/
 theorem mem_graph_coord
     (hT : GeneratesLangevin (fun x : EuclideanSpace ℝ ι ↦ κ / 2 * ‖x‖ ^ 2) α β T)
     (a b : ℝ) (i : ι) :
-    ((memLp_coord κ β a b i ENNReal.ofNat_ne_top).toLp,
-      (memLp_coord κ β (-(κ / β * b)) (a - α * b) i ENNReal.ofNat_ne_top).toLp) ∈
+    ((memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β a b i ENNReal.ofNat_ne_top).toLp,
+      (memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β (-(κ / β * b)) (a - α * b) i
+        ENNReal.ofNat_ne_top).toLp) ∈
         T.generator.graph := by
   have hΦ : LocallyLipschitz fun x : EuclideanSpace ℝ ι ↦ κ / 2 * ‖x‖ ^ 2 :=
     (contDiff_const.mul (contDiff_norm_sq ℝ)).locallyLipschitz
@@ -232,8 +239,8 @@ theorem mem_graph_coord
     (MemLp.coeFn_toLp _) ?_ ?_
   · exact (contDiff_const.mul ((contDiff_piLp_apply 2).comp contDiff_fst)).add
       (contDiff_const.mul ((contDiff_piLp_apply 2).comp contDiff_snd))
-  · filter_upwards [(memLp_coord κ β (-(κ / β * b)) (a - α * b) i (p := 2)
-      ENNReal.ofNat_ne_top).coeFn_toLp] with z hz
+  · filter_upwards [(memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β (-(κ / β * b))
+      (a - α * b) i (p := 2) ENNReal.ofNat_ne_top).coeFn_toLp] with z hz
     have hΦ := gradient_mul_norm_sq_add κ 0 z.1
     simp only [add_zero] at hΦ
     rw [hz, langevinOp_coord, hΦ, PiLp.smul_apply, smul_eq_mul]
@@ -261,9 +268,9 @@ theorem le_frictionRate [Nonempty ι]
   -- The functions `a xᵢ + b ωᵢ` as elements of the mean-zero subspace.
   let F (a b : ℝ) : (langevinMeasure (ι := ι)
       (fun x : EuclideanSpace ℝ ι ↦ κ / 2 * ‖x‖ ^ 2) β).meanZeroL2 ℝ (E := ℝ) :=
-    ⟨(memLp_coord κ β a b i ENNReal.ofNat_ne_top).toLp, by
+    ⟨(memLp_coord_langevinMeasure_div_two_mul_norm_sq κ β a b i ENNReal.ofNat_ne_top).toLp, by
       rw [Measure.mem_meanZeroL2_iff, integral_congr_ae (MemLp.coeFn_toLp _)]
-      exact integral_coord κ β a b i⟩
+      exact integral_coord_langevinMeasure_div_two_mul_norm_sq κ β a b i⟩
   have hF (a b a' b' c d : ℝ) : c • F a b + d • F a' b' = F (c * a + d * a') (c * b + d * b') :=
     Subtype.ext (smul_toLp_coord_add κ β a b a' b' c d i ENNReal.ofNat_ne_top)
   have hgraph (a b : ℝ) :

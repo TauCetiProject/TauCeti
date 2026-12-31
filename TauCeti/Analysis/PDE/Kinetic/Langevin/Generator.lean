@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.Kinetic.Langevin.Basic
 public import TauCeti.Analysis.Semigroups.Generator.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -55,11 +55,14 @@ square-integrable because the law of the velocity is Gaussian
 
 * `TauCeti.langevinAnti_add`, `TauCeti.langevinAnti_smul`, `TauCeti.langevinOp_add`,
   `TauCeti.langevinOp_smul`: linearity of `A` and `L`.
-* `TauCeti.langevinAnti_comp_fst`, `TauCeti.langevinOp_fst_mul_snd`, `TauCeti.langevinOp_coord`: the
-  values of `A` on functions of the position, and of `L` on products `u(x) v(ω)` and on the
-  coordinate functions `a xᵢ + b ωᵢ`.
-* `TauCeti.langevinOp_fun_mul`: the Leibniz rule
-  `L (f g) = f L g + g L f + 2 (α / β) ⟪∇_ω f, ∇_ω g⟫`.
+* `TauCeti.langevinAnti_comp_fst`, `TauCeti.langevinOp_comp_fst`, `TauCeti.langevinOp_fst_mul_snd`,
+  `TauCeti.langevinOp_coord`: the values of `A` and `L` on functions of the position, and of `L` on
+  products `u(x) v(ω)` and on the coordinate functions `a xᵢ + b ωᵢ`.
+* `TauCeti.langevinAnti_fun_mul`, `TauCeti.langevinOp_fun_mul`: the Leibniz rules
+  `A (f g) = f A g + g A f` and `L (f g) = f L g + g L f + 2 (α / β) ⟪∇_ω f, ∇_ω g⟫`.
+* `HasCompactSupport.langevinAnti`, `HasCompactSupport.langevinOp`,
+  `Continuous.measurable_langevinAnti`, `ContDiff.measurable_langevinOp`: compact support and
+  measurability of `A f` and `L f`.
 * `TauCeti.GeneratesLangevin.mem_graph_of_contDiff`: a criterion for a smooth function to lie in the
   domain of the generator.
 * `TauCeti.GeneratesLangevin.const_mem_graph`: the generator annihilates the constants.
@@ -173,6 +176,53 @@ theorem langevinAnti_comp_fst (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ) (g
   ext z
   simp [langevinAnti_def]
 
+/-- The antisymmetric part of the Langevin generator annihilates the constants. -/
+@[simp]
+theorem langevinAnti_const (Φ : EuclideanSpace ℝ ι → ℝ) (β c : ℝ) :
+    langevinAnti Φ β (fun _ ↦ c) = 0 := by
+  ext z
+  simp [langevinAnti_def]
+
+/-- **The Leibniz rule for the antisymmetric part of the Langevin generator**, a first-order
+operator: `A (f g) = f A g + g A f`. The functions are differentiable in the position, for fixed
+velocity, and in the velocity, for fixed position. -/
+theorem langevinAnti_fun_mul (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ)
+    (hf₁ : DifferentiableAt ℝ (fun x ↦ f (x, z.2)) z.1)
+    (hg₁ : DifferentiableAt ℝ (fun x ↦ g (x, z.2)) z.1)
+    (hf₂ : DifferentiableAt ℝ (fun w ↦ f (z.1, w)) z.2)
+    (hg₂ : DifferentiableAt ℝ (fun w ↦ g (z.1, w)) z.2) :
+    langevinAnti Φ β (fun y ↦ f y * g y) z =
+      f z * langevinAnti Φ β g z + g z * langevinAnti Φ β f z := by
+  simp only [langevinAnti_def, fderiv_fun_mul hf₂ hg₂, fderiv_fun_mul hf₁ hg₁, add_apply,
+    smul_apply, smul_eq_mul]
+  ring
+
+/-- If `f` has compact support, so has `A f`. -/
+theorem _root_.HasCompactSupport.langevinAnti (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ)
+    (hf : HasCompactSupport f) : HasCompactSupport (langevinAnti Φ β f) := by
+  refine hf.mono' fun z hz ↦ ?_
+  by_contra h
+  rw [notMem_tsupport_iff_eventuallyEq] at h
+  exact hz ((langevinAnti_congr Φ β h).trans (congrFun (langevinAnti_const Φ β 0) z))
+
+/-- `A f` is measurable for `f` continuous and every potential `Φ`. -/
+theorem _root_.Continuous.measurable_langevinAnti (Φ : EuclideanSpace ℝ ι → ℝ) (β : ℝ)
+    (hf : Continuous f) : Measurable (langevinAnti Φ β f) := by
+  have h₂ : Measurable fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
+      fderiv ℝ (fun w ↦ f (z.1, w)) z.2 :=
+    measurable_fderiv_with_param ℝ (f := fun x w ↦ f (x, w)) hf
+  have h₁ : Measurable fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
+      fderiv ℝ (fun x ↦ f (x, z.2)) z.1 :=
+    (measurable_fderiv_with_param ℝ (f := fun w x ↦ f (x, w))
+      (hf.comp continuous_swap)).comp measurable_swap
+  have hap {u : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] ℝ}
+      {y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hu : Measurable u)
+      (hy : Measurable y) : Measurable fun z ↦ u z (y z) :=
+    isBoundedBilinearMap_apply.continuous.measurable.comp (hu.prodMk hy)
+  simp only [funext (langevinAnti_def Φ β f)]
+  exact ((hap h₂ ((measurable_gradient Φ).comp measurable_fst)).const_mul _).sub
+    (hap h₁ measurable_snd)
+
 /-- The generator of the Langevin dynamics is additive at `z = (x, ω)` on functions that are
 differentiable in the position at `x`, for fixed velocity, and of class `C²` in the velocity at `ω`,
 for fixed position. -/
@@ -195,37 +245,30 @@ theorem langevinOp_smul (Φ : EuclideanSpace ℝ ι → ℝ) (α β c : ℝ)
   ext z
   simp [langevinOp_def, mul_sub]
 
+/-- On a function `g` of the position, `L g (x, ω) = Dg(x) ω`. -/
+@[simp]
+theorem langevinOp_comp_fst (Φ : EuclideanSpace ℝ ι → ℝ) (α β : ℝ) (g : EuclideanSpace ℝ ι → ℝ) :
+    langevinOp Φ α β (fun z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦ g z.1) =
+      fun z ↦ fderiv ℝ g z.1 z.2 := by
+  ext z
+  simp [langevinOp_def]
+
 /-- The generator of the Langevin dynamics annihilates the constants. -/
 @[simp]
 theorem langevinOp_const (Φ : EuclideanSpace ℝ ι → ℝ) (α β c : ℝ) :
-    langevinOp Φ α β (fun _ ↦ c) = 0 := by
-  ext z
-  have h : langevinSym α β (fun _ ↦ c) z = 0 :=
-    congrFun (langevinSym_comp_fst (ι := ι) α β fun _ : EuclideanSpace ℝ ι ↦ c) z
-  simp [langevinOp_def, langevinAnti_def, h]
+    langevinOp Φ α β (fun _ ↦ c) = 0 :=
+  (langevinOp_comp_fst Φ α β fun _ ↦ c).trans (by ext z; simp)
 
 /-- If `f` has compact support, so has `L f`. -/
 theorem _root_.HasCompactSupport.langevinOp (Φ : EuclideanSpace ℝ ι → ℝ) (α β : ℝ)
-    (hf : HasCompactSupport f) : HasCompactSupport (langevinOp Φ α β f) := by
-  refine hf.mono' fun z hz ↦ ?_
-  by_contra h
-  rw [notMem_tsupport_iff_eventuallyEq] at h
-  exact hz ((langevinOp_congr Φ α β h).trans (congrFun (langevinOp_const Φ α β 0) z))
+    (hf : HasCompactSupport f) : HasCompactSupport (langevinOp Φ α β f) :=
+  (hf.langevinSym α β).sub (hf.langevinAnti Φ β)
 
 /-- `L f` is measurable for `f` of class `C²` and every potential `Φ`. -/
 theorem _root_.ContDiff.measurable_langevinOp (Φ : EuclideanSpace ℝ ι → ℝ) (α β : ℝ)
-    (hf : ContDiff ℝ 2 f) : Measurable (langevinOp Φ α β f) := by
-  have h : langevinOp Φ α β f = fun z ↦ langevinSym α β f z -
-      (β⁻¹ * fderiv ℝ f z (0, ∇ Φ z.1) - fderiv ℝ f z (z.2, 0)) := by
-    ext z
-    rw [langevinOp_def, (hf.differentiable two_ne_zero z).langevinAnti_eq_fderiv]
-  have hap {u : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
-      (hu : Measurable u) : Measurable fun z ↦ fderiv ℝ f z (u z) :=
-    (measurable_fderiv_apply ℝ f).comp (measurable_id.prodMk hu)
-  rw [h]
-  exact (hf.continuous_langevinSym α β).measurable.sub
-    (((hap (measurable_const.prodMk ((measurable_gradient Φ).comp measurable_fst))).const_mul _).sub
-      (hap (measurable_snd.prodMk measurable_const)))
+    (hf : ContDiff ℝ 2 f) : Measurable (langevinOp Φ α β f) :=
+  (hf.continuous_langevinSym α β).measurable.sub
+    (hf.continuous.measurable_langevinAnti Φ β)
 
 /-- **The Leibniz rule for the generator of the Langevin dynamics**:
 `L (f g) = f L g + g L f + 2 (α / β) ⟪∇_ω f, ∇_ω g⟫`, where `∇_ω` is the gradient in the velocity.
@@ -239,9 +282,10 @@ theorem langevinOp_fun_mul (Φ : EuclideanSpace ℝ ι → ℝ) (α β : ℝ)
     langevinOp Φ α β (fun y ↦ f y * g y) z =
       f z * langevinOp Φ α β g z + g z * langevinOp Φ α β f z +
         2 * (α / β) * ⟪∇ (fun w ↦ f (z.1, w)) z.2, ∇ (fun w ↦ g (z.1, w)) z.2⟫ := by
-  simp only [langevinOp_def, langevinSym_def, langevinAnti_def, hf₂.laplacian_fun_mul hg₂,
-    fderiv_fun_mul (hf₂.differentiableAt two_ne_zero) (hg₂.differentiableAt two_ne_zero),
-    fderiv_fun_mul hf₁ hg₁, add_apply, smul_apply, smul_eq_mul]
+  have hf₂' := hf₂.differentiableAt two_ne_zero
+  have hg₂' := hg₂.differentiableAt two_ne_zero
+  simp only [langevinOp_def, langevinAnti_fun_mul Φ β hf₁ hg₁ hf₂' hg₂', langevinSym_def,
+    hf₂.laplacian_fun_mul hg₂, fderiv_fun_mul hf₂' hg₂', add_apply, smul_apply, smul_eq_mul]
   ring
 
 /-- The Leibniz rule `TauCeti.langevinOp_fun_mul` for functions of class `C²` on phase space. -/

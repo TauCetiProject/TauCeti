@@ -9,8 +9,9 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
+import TauCeti.Analysis.Sobolev.DifferentiableCutoff
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
@@ -121,50 +122,11 @@ private theorem integral_norm_mul_sq_le_of_hasCompactSupport (hv : 0 ≤ v)
   ring
 
 omit [DecidableEq ι] in
-/-- Cutting off a differentiable function `f`: for every measure `μ` with `f` and `∇ f` in `L²(μ)`,
-there are differentiable functions `g n` with compact support, bounded by `f`, that agree with `f`
-at each point for large `n`, and whose gradients converge to `∇ f` in `L²` norm. -/
-private theorem exists_seq_hasCompactSupport {μ : Measure (EuclideanSpace ℝ ι)}
-    {f : EuclideanSpace ℝ ι → ℝ} (hf : Differentiable ℝ f) (hf2 : MemLp f 2 μ)
-    (hD : MemLp (∇ f) 2 μ) :
-    ∃ g : ℕ → EuclideanSpace ℝ ι → ℝ, (∀ n, Differentiable ℝ (g n)) ∧
-      (∀ n, HasCompactSupport (g n)) ∧ (∀ n x, |g n x| ≤ |f x|) ∧
-      (∀ x, ∀ᶠ n in atTop, g n x = f x) ∧ (∀ n, MemLp (∇ (g n)) 2 μ) ∧
-      Tendsto (fun n ↦ ∫ x, ‖∇ (g n) x‖ ^ 2 ∂μ) atTop (𝓝 (∫ x, ‖∇ f x‖ ^ 2 ∂μ)) := by
-  obtain ⟨C, hC⟩ := exists_forall_contDiff_cutoff_ball_norm_laplacian_le (E := EuclideanSpace ℝ ι)
-  have hn (n : ℕ) : (1 : ℝ) ≤ n + 1 := by linarith [n.cast_nonneg (α := ℝ)]
-  choose χ hχ hχc hχ1 _ hχd _ hχI using fun n : ℕ ↦ hC (n + 1) (by linarith [hn n])
-  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hχd 0 0)
-  have hχ' (n x) : |χ n x| ≤ 1 := abs_le.2 ⟨by linarith [(hχI n x).1], (hχI n x).2⟩
-  have hχdiff (n) : Differentiable ℝ (χ n) := (hχ n).differentiable (by simp)
-  -- Near each point, `χ n f` agrees with `f` for large `n`.
-  have hev (x) : ∀ᶠ n in atTop, (fun x ↦ χ n x * f x) =ᶠ[𝓝 x] f := by
-    filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop ‖x‖] with n hx
-    filter_upwards [hχ1 n x (by linarith)] with y hy
-    rw [hy, one_mul]
-  have hleD (n x) : ‖∇ (fun x ↦ χ n x * f x) x‖ ≤ ‖∇ f x‖ + C * ‖f x‖ := by
-    rw [gradient_fun_mul (hχdiff n x) (hf x)]
-    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [norm_smul, RCLike.norm_conj]
-      exact mul_le_of_le_one_left (norm_nonneg _) (hχ' n x)
-    · rw [norm_smul, RCLike.norm_conj, mul_comm, norm_gradient_eq_norm_fderiv]
-      gcongr
-      exact (hχd n x).trans (div_le_self hC0 (hn n))
-  have hB : MemLp (fun x ↦ ‖∇ f x‖ + C * ‖f x‖) 2 μ := hD.norm.add (hf2.norm.const_mul C)
-  have hDn (n) : MemLp (∇ fun x ↦ χ n x * f x) 2 μ :=
-    hB.mono' (measurable_gradient _).aestronglyMeasurable (.of_forall (hleD n))
-  refine ⟨fun n x ↦ χ n x * f x, fun n ↦ (hχdiff n).mul hf, fun n ↦ (hχc n).mul_right,
-    fun n x ↦ ?_, fun x ↦ (hev x).mono fun n h ↦ h.self_of_nhds, hDn,
-    tendsto_integral_of_dominated_convergence _
-      (fun n ↦ (hDn n).norm.integrable_sq.aestronglyMeasurable) hB.integrable_sq
-      (fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)⟩
-  · rw [abs_mul]
-    exact mul_le_of_le_one_left (abs_nonneg _) (hχ' n x)
-  · rw [norm_pow, norm_norm]
-    gcongr
-    exact hleD n x
-  · refine tendsto_const_nhds.congr' ((hev x).mono fun n h ↦ ?_)
-    simp only [gradient, h.fderiv_eq]
+/-- The gradient and the derivative of a function are square-integrable at the same time. -/
+private theorem memLp_gradient_iff {μ : Measure (EuclideanSpace ℝ ι)}
+    (f : EuclideanSpace ℝ ι → ℝ) : MemLp (∇ f) 2 μ ↔ MemLp (fderiv ℝ f) 2 μ :=
+  memLp_congr_norm (measurable_gradient f).aestronglyMeasurable
+    (measurable_fderiv ℝ f).aestronglyMeasurable (.of_forall (norm_gradient_eq_norm_fderiv f))
 
 /-- Both conclusions for `v ≥ 0`, by cutting `f` off. -/
 private theorem integrable_and_integral_norm_mul_sq_le (hv : 0 ≤ v)
@@ -176,18 +138,24 @@ private theorem integrable_and_integral_norm_mul_sq_le (hv : 0 ≤ v)
         2 * v * Fintype.card ι * ∫ x, f x ^ 2 ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) +
           4 * v ^ 2 * ∫ x, ‖∇ f x‖ ^ 2 ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) := by
   set γ := multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ))
-  obtain ⟨g, hg, hgc, hle, hev, hDg, hlimD⟩ := exists_seq_hasCompactSupport hf hf2 hD
+  obtain ⟨g, hg, hle, hev, hDg, -, hlimD⟩ :=
+    exists_differentiable_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub ENNReal.ofNat_ne_top hf
+      hf2 ((memLp_gradient_iff f).1 hD)
+  replace hlimD := tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub ((memLp_gradient_iff f).1 hD)
+    hDg hlimD
+  simp_rw [← norm_gradient_eq_norm_fderiv] at hlimD
   have hbound (n) : ∫ x, (‖x‖ * g n x) ^ 2 ∂γ ≤
       2 * v * Fintype.card ι * ∫ x, f x ^ 2 ∂γ + 4 * v ^ 2 * ∫ x, ‖∇ (g n) x‖ ^ 2 ∂γ := by
-    refine (integral_norm_mul_sq_le_of_hasCompactSupport hv (hg n) (hgc n) (hDg n)).trans ?_
+    refine (integral_norm_mul_sq_le_of_hasCompactSupport hv (hg n).1 (hg n).2
+      ((memLp_gradient_iff _).2 (hDg n))).trans ?_
     gcongr 2 * v * _ * ?_ + _
     exact integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _) hf2.integrable_sq
       (.of_forall fun x ↦ sq_le_sq.2 (hle n x))
   have hint (n) : Integrable (fun x ↦ (‖x‖ * g n x) ^ 2) γ :=
-    ((continuous_norm.mul (hg n).continuous).memLp_of_hasCompactSupport
-      (hgc n).mul_left).integrable_sq
+    ((continuous_norm.mul (hg n).1.continuous).memLp_of_hasCompactSupport
+      (hg n).2.mul_left).integrable_sq
   have hlim (x) : Tendsto (fun n ↦ (‖x‖ * g n x) ^ 2) atTop (𝓝 ((‖x‖ * f x) ^ 2)) :=
-    tendsto_const_nhds.congr' ((hev x).mono fun n h ↦ by simp only [h])
+    tendsto_const_nhds.congr' ((hev x).mono fun n h ↦ by simp only [h.eq_of_nhds])
   -- Fatou's lemma, with every bound larger than the limit of the bounds for `g n`.
   have hfreq {ε : ℝ} (hε : 0 < ε) := ((((hlimD.const_mul (4 * v ^ 2)).const_add
     (2 * v * Fintype.card ι * ∫ x, f x ^ 2 ∂γ)).eventually_le_const
