@@ -16,19 +16,21 @@ import Mathlib.Analysis.Distribution.Distribution
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.IntegrationByParts
+import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Plane
 import TauCeti.MeasureTheory.Integral.ClosureOnCompacts
 import TauCeti.RingTheory.MvPolynomial.Polarization
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 
 /-!
-# Ridge functions with prescribed directions: necessity of the vanishing condition
+# Ridge functions with prescribed directions: the theorem of Vostrecov and Kreines
 
 Let `E` be a finite-dimensional real inner product space with an orthonormal basis `u`, and let
 `Ω ⊆ E` be a set of directions. `u.NoHomogeneousVanishingOn Ω` says that every homogeneous
 polynomial in the coordinates `⟪u i, x⟫` that vanishes at every point of `Ω` is zero. The theorem
 of Vostrecov and Kreines says that the linear span of ridge functions `x ↦ h ⟪a, x⟫` with `a ∈ Ω`
 and continuous `h` is dense on compact sets exactly under this condition. This file proves
-that the condition is necessary.
+that the condition is necessary, and combines this
+with the sufficiency criterion to obtain the full equivalence.
 
 Let `q ≠ 0` be homogeneous of degree `m` and vanish on `Ω`. By polarization `q` is a combination
 `Q x = ∑ k, c k * ⟪b k, x⟫ ^ m` of powers of linear forms. For a smooth bump `φ`, the compactly
@@ -52,6 +54,8 @@ inner product space, after restriction to the finite-dimensional span of the `b 
 * `OrthonormalBasis.noHomogeneousVanishingOn_of_denseOnCompacts_ridgeSpan`: if `ridgeSpan Ω` is
   dense on compact sets, then `u.NoHomogeneousVanishingOn Ω` (necessity in the theorem of
   Vostrecov and Kreines).
+* `OrthonormalBasis.denseOnCompacts_ridgeSpan_iff`: the theorem of Vostrecov and Kreines, that
+  `ridgeSpan Ω` is dense on compact sets if and only if `u.NoHomogeneousVanishingOn Ω`.
 
 ## References
 
@@ -226,5 +230,19 @@ theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_of_denseOnCompacts_ridg
     funext (u.orthonormal.inner_right_fintype z)
   rw [← hcoord, heval]
   exact hzero _
+
+/-- **The theorem of Vostrecov and Kreines.** Let `E` be a real inner product space and let `u`
+be an orthonormal basis of `E`, indexed by a finite type. For any set `Ω` of directions, the
+linear span of ridge functions with directions in `Ω` is dense on compact sets if and only if no
+nonzero homogeneous polynomial in the coordinates `⟪u i, x⟫` vanishes on `Ω`. -/
+theorem _root_.OrthonormalBasis.denseOnCompacts_ridgeSpan_iff {ι : Type*} [Fintype ι]
+    (u : OrthonormalBasis ι ℝ E) {Ω : Set E} :
+    DenseOnCompacts (ridgeSpan Ω : Set (E → ℝ)) ↔ u.NoHomogeneousVanishingOn Ω := by
+  refine ⟨u.noHomogeneousVanishingOn_of_denseOnCompacts_ridgeSpan, fun h => ?_⟩
+  refine u.denseOnCompacts_ridgeSpan_of_forall_eval_eq_zero_imp_eq_zero fun q hq => ?_
+  refine (u.noHomogeneousVanishingOn_iff_forall_eq_zero_of_eval_univ_smul.mp h) q ?_
+  -- Every point of the union of the lines has the form `t • a` with `a ∈ Ω`.
+  rintro _ ⟨t, -, a, ha, rfl⟩
+  exact hq a ha t
 
 end TauCeti
