@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Dual
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Free
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Split
 import TauCeti.Algebra.Coalgebra.Hom

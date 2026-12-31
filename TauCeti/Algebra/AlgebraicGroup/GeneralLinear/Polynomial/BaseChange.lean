@@ -42,9 +42,11 @@ open scoped TensorProduct
 
 namespace TauCeti.GeneralLinear
 
-universe u
+universe u v
 
-variable (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
+section Coordinate
+
+variable (R : Type u) (A : Type v) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
 
 /-- The identification of `A ⊗ O` with the coordinate ring of `GLₙ` over `A` carries
 `a ⊗ (p · det ^ m)` to `a • p · det ^ m`, for a homogeneous polynomial `p` over `R`. -/
@@ -83,6 +85,10 @@ theorem lTensor_coalgHomDesc_twistedPolynomialCoalgHom_injective (N : ℕ) (m : 
     simpa [ε, TensorProduct.tmul_sum, -twistedPolynomialCoalgHom_apply] using
       Finset.sum_congr rfl fun (d : Fin (N + 1)) _ ↦
         coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m a (p d)
+
+end Coordinate
+
+variable (R A : Type u) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ)
 
 /-- The comparison of homogeneous polynomials over `A` with the scalar extension of those over `R`
 respects the coactions of the coordinate ring of `GLₙ` over `A`. -/

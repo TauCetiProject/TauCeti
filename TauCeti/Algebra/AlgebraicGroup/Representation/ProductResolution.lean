@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.EnoughFree
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
 public import TauCeti.CategoryTheory.Monoidal.ListTensor
-public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.LeftResolution
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Diagonal

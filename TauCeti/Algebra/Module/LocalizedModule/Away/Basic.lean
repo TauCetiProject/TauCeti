@@ -174,9 +174,10 @@ open scoped Pointwise
 `R`, then so is the localization of `M` at the powers of `a`. -/
 theorem Module.Free.of_isLocalizedModule_powers {R A M M' : Type*} [CommRing R] [CommRing A]
     [Algebra R A] [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
-    [AddCommGroup M'] [Module R M'] [Module A M'] [IsScalarTower R A M'] {a : A}
+    [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M'] {a : A}
     (g : M →ₗ[A] M') [IsLocalizedModule (.powers a) g] (ha : IsSMulRegular M a)
     [Module.Free R M] [Module.Free R (QuotSMulTop a M)] : Module.Free R M' := by
+  let : AddCommGroup M' := Module.addCommMonoidToAddCommGroup A
   let s (k : ℕ) : Submonoid.powers a := ⟨a ^ k, k, rfl⟩
   -- The map `φ k` sends `m` to `m / a ^ k`. The filtration of `M'` is by the ranges of the `φ k`.
   let φ (k : ℕ) : M →ₗ[R] M' :=
@@ -216,7 +217,7 @@ theorem Module.Free.of_isLocalizedModule_powers {R A M M' : Type*} [CommRing R] 
 /-- Let `a` be a non-zero-divisor of a commutative `R`-algebra `A`. If `A` and `A / (a)` are free
 over `R`, then so is the localization `B` of `A` away from `a`. -/
 theorem Module.Free.of_isLocalization_away {R A : Type*} (B : Type*) [CommRing R] [CommRing A]
-    [CommRing B] [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B] {a : A}
+    [CommSemiring B] [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B] {a : A}
     [IsLocalization.Away a B] (ha : a ∈ nonZeroDivisors A) [Module.Free R A]
     [Module.Free R (A ⧸ Ideal.span {a})] : Module.Free R B := by
   have : Module.Free R (QuotSMulTop a A) :=

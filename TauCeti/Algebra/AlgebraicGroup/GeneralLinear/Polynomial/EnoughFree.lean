@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Twist
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProductResolution
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.TensorGenerator
 import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 import TauCeti.RingTheory.LocalProperties.Fiber.Splitting
