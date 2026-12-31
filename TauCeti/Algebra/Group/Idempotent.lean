@@ -18,7 +18,6 @@ Passing to or from the multiplicative opposite preserves idempotents.
 An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`), and a pair of
 idempotents is an idempotent of the product (`IsIdempotentElem.prodMk`).
 A pair is idempotent exactly when both coordinates are idempotent (`Prod.isIdempotentElem_iff`).
-The image of `1` under a linear section is an idempotent (`IsIdempotentElem.section_one`).
 
 If `b * a = 1` in a monoid, then `a * e * b` is idempotent whenever `e` is. In particular,
 conjugating an idempotent by a unit gives an idempotent, as does conjugating by a one-sided
@@ -82,12 +81,6 @@ theorem mul_mul_of_mul_eq_one (he : IsIdempotentElem e) (h : b * a = 1) :
     IsIdempotentElem (a * e * b) := by
   calc a * e * b * (a * e * b) = a * e * (b * a) * e * b := by simp only [mul_assoc]
     _ = a * e * b := by rw [h, mul_one, he.mul_mul_self]
-
-/-- Let `s` be a section of a map `p : R → L` with `s (p t * y) = t * s y`. Then `s 1` is an
-idempotent of `R`. -/
-theorem section_one {R L : Type*} [Mul R] [MulOneClass L] {p : R → L} {s : L → R}
-    (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y) : IsIdempotentElem (s 1) := by
-  rw [IsIdempotentElem, ← hs, hps, mul_one]
 
 /-- Idempotency is reflected by an injective multiplicative map. -/
 theorem map_iff {M N F : Type*} [Mul M] [Mul N] [FunLike F M N] [MulHomClass F M N] {f : F}

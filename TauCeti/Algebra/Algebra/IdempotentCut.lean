@@ -33,6 +33,7 @@ and `1` on the others.
   `g y = z g`, then `h · cut(y) = cut(z) · h`.
 * `IsIdempotentElem.cut_mul_cut_of_mul_eq_zero`: cuts along orthogonal idempotents multiply to the
   cut along the sum.
+* `IsIdempotentElem.section_one`: the image of `1` under a linear section is an idempotent.
 * `IsIdempotentElem.unitsMap_cut_mem_commutator`: commutators lift along a surjection to cuts.
 * `IsIdempotentElem.map_cut`: a ring homomorphism semilinear over `φ` carries the cut along `e` to
   the cut along `φ e`.
@@ -43,6 +44,12 @@ and `1` on the others.
 public section
 
 namespace IsIdempotentElem
+
+/-- Let `s` be a section of a map `p : R → L` with `s (p t * y) = t * s y`. Then `s 1` is an
+idempotent of `R`. -/
+theorem section_one {R L : Type*} [Mul R] [MulOneClass L] {p : R → L} {s : L → R}
+    (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y) : IsIdempotentElem (s 1) := by
+  rw [IsIdempotentElem, ← hs, hps, mul_one]
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {e : R}
 
