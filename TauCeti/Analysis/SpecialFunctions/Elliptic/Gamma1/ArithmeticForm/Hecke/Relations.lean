@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Hecke.Operator
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.DefinedOver
+
+/-!
+# Relations between the Hecke operators on arithmetic modular forms
+
+Let `K` be a field of characteristic zero and `N ≥ 1`. The Hecke operators `T_n`
+(`TauCeti.arithmeticHecke`) and the diamond operators `⟨d⟩` (`TauCeti.arithmeticDiamond`) on the
+arithmetic modular forms of weight `k` on `Γ₁(N)` over `K` satisfy the classical relations: they
+commute with each other, and
+
+`T_m T_n = ∑ d ∣ gcd(m,n), d^{k-1} ⟨d⟩ T_{mn/d²}`,
+
+the sum over the `d` prime to `N`. The proofs reduce to `K = ℚ`, then to `K = ℂ`, where the
+relations come from the Hecke ring of `Γ₀(N)`.
+
+The operators `T_n` preserve the cusp forms. This file also defines their restrictions
+(`TauCeti.arithmeticCuspHecke`), which satisfy the same relations.
+
+## Main definitions
+
+* `TauCeti.arithmeticCuspHecke`: the Hecke operator `T_n` on arithmetic cusp forms over `K`.
+
+## Main results
+
+* `TauCeti.commute_arithmeticHecke_arithmeticDiamond`, `TauCeti.commute_arithmeticHecke`: the Hecke
+  operators commute with the diamond operators and with each other.
+* `TauCeti.arithmeticHecke_mul`, `TauCeti.arithmeticHecke_mul_of_coprime`: the product `T_m T_n`.
+* `TauCeti.arithmeticHecke_prime_pow_succ_succ`: the recurrence for the `T_{p^r}`.
+* `TauCeti.arithmeticCuspHecke_extendScalars`,
+  `TauCeti.arithmeticCuspFormsEquivCuspForm_arithmeticCuspHecke`: on cusp forms, `T_n` commutes with
+  extension of the base field and is the classical operator over `ℂ`.
+
+## References
+
+* N. M. Katz, *p-adic properties of modular schemes and modular forms*, in *Modular functions of
+  one variable III*, Lecture Notes in Math. 350, Springer, 1973, §1.11.
+* [F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005], §5.3.
+-/
+
+public section
+
+open HeckeRing.GL2
+
+namespace TauCeti
+
+variable {K : Type} [Field K] [CharZero K] {N : ℕ} [NeZero N] {k : ℤ}
+
+/-- Two families of endomorphisms of the arithmetic modular forms, both compatible with extension
+of the base field, agree over every field of characteristic zero if they agree over `ℂ`. -/
+private theorem eq_of_eq_complex
+    {S T : ∀ (K : Type) [Field K] [CharZero K], Module.End K (arithmeticForms K N k)}
+    (hS : ∀ (K : Type) [Field K] [CharZero K] (f : arithmeticForms ℚ N k),
+      S K (arithmeticForms.extendScalars K k f) = arithmeticForms.extendScalars K k (S ℚ f))
+    (hT : ∀ (K : Type) [Field K] [CharZero K] (f : arithmeticForms ℚ N k),
+      T K (arithmeticForms.extendScalars K k f) = arithmeticForms.extendScalars K k (T ℚ f))
+    (h : ∀ f, arithmeticFormsEquivModularForm N k (S ℂ f) =
+      arithmeticFormsEquivModularForm N k (T ℂ f)) : S K = T K := by
+  ext1 f
+  induction f using arithmeticForms.extendScalars_induction (K' := K) (N := N) ℚ with
+  | extendScalars f =>
+    rw [hS, hT, arithmeticForms.extendScalars_injective ℂ (((hS ℂ f).symm.trans
+      ((arithmeticFormsEquivModularForm N k).injective (h _))).trans (hT ℂ f))]
+  | add f g hf hg => rw [map_add, map_add, hf, hg]
+  | smul a f hf => rw [map_smul, map_smul, hf]
+
+/-! ### Relations on modular forms -/
+
+/-- The junk value `T_0 = 1`. -/
+@[simp]
+theorem arithmeticHecke_zero : arithmeticHecke K N k 0 = 1 :=
+  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k 0) (T := fun _ _ _ ↦ 1)
+    (fun _ _ _ _ ↦ arithmeticHecke_extendScalars _ _ _) (fun _ _ _ _ ↦ by simp)
+    fun f ↦ by simp
+
+/-- `T_1` is the identity. -/
+@[simp]
+theorem arithmeticHecke_one : arithmeticHecke K N k 1 = 1 :=
+  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k 1) (T := fun _ _ _ ↦ 1)
+    (fun _ _ _ _ ↦ arithmeticHecke_extendScalars _ _ _) (fun _ _ _ _ ↦ by simp)
+    fun f ↦ by simp
+
+/-- **The Hecke operators commute with the diamond operators.** -/
+theorem commute_arithmeticHecke_arithmeticDiamond (n : ℕ) (d : (ZMod N)ˣ) :
+    Commute (arithmeticHecke K N k n) (arithmeticDiamond K N k d) :=
+  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k n * arithmeticDiamond K N k d)
+    (T := fun K _ _ ↦ arithmeticDiamond K N k d * arithmeticHecke K N k n)
+    (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp, ← arithmeticForms.extendScalars_arithmeticDiamond])
+    (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp, ← arithmeticForms.extendScalars_arithmeticDiamond])
+    fun f ↦ by
+      simpa [mul_apply_eq_comp] using LinearMap.congr_fun
+        (commute_heckeRingHomModularForm_diamondOp k (heckeTCompositeGamma0 N n) d).eq
+          (arithmeticFormsEquivModularForm N k f)
+
+/-- **The Hecke operators commute with each other.** -/
+theorem commute_arithmeticHecke (m n : ℕ) :
+    Commute (arithmeticHecke K N k m) (arithmeticHecke K N k n) :=
+  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k m * arithmeticHecke K N k n)
+    (T := fun K _ _ ↦ arithmeticHecke K N k n * arithmeticHecke K N k m)
+    (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp]) (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp])
+    fun f ↦ by
+      simpa [mul_apply_eq_comp] using LinearMap.congr_fun
+        (commute_heckeRingHomModularForm k (heckeTCompositeGamma0 N m)
+          (heckeTCompositeGamma0 N n)).eq (arithmeticFormsEquivModularForm N k f)
+
+/-- **The product of `T_m` and `T_n`** for `m, n ≠ 0`:
+`T_m T_n = ∑ d ∣ gcd(m,n), d^{k-1} ⟨d⟩ T_{mn/d²}`, the sum over the `d` prime to `N`. -/
+theorem arithmeticHecke_mul {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    arithmeticHecke K N k m * arithmeticHecke K N k n =
+      ∑ d ∈ (m.gcd n).divisors, if h : d.Coprime N then (d : K) ^ (k - 1) •
+        (arithmeticDiamond K N k (ZMod.unitOfCoprime d h) *
+          arithmeticHecke K N k (m * n / d ^ 2)) else 0 := by
+  refine eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k m * arithmeticHecke K N k n)
+    (T := fun K _ _ ↦ ∑ d ∈ (m.gcd n).divisors, if h : d.Coprime N then (d : K) ^ (k - 1) •
+      (arithmeticDiamond K N k (ZMod.unitOfCoprime d h) *
+        arithmeticHecke K N k (m * n / d ^ 2)) else 0)
+    (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp]) (fun K _ _ f ↦ ?_) fun f ↦ ?_
+  · simp only [LinearMap.sum_apply, map_sum]
+    refine Finset.sum_congr rfl fun d _ ↦ ?_
+    split_ifs <;> simp [mul_apply_eq_comp, ← arithmeticForms.extendScalars_arithmeticDiamond]
+  · have h := LinearMap.congr_fun (heckeRingHomModularForm_heckeTCompositeGamma0_mul k hm hn)
+      (arithmeticFormsEquivModularForm N k f)
+    rw [mul_apply_eq_comp] at h
+    simp only [mul_apply_eq_comp, arithmeticFormsEquivModularForm_arithmeticHecke, h]
+    simp only [LinearMap.sum_apply, map_sum]
+    refine Finset.sum_congr rfl fun d _ ↦ ?_
+    split_ifs with hd
+    · simp [mul_apply_eq_comp, diamondOpNat_of_coprime k hd]
+    · simp [diamondOpNat_of_not_coprime k hd]
+
+/-- `T_{mn} = T_m T_n` if `m` and `n` are coprime. -/
+theorem arithmeticHecke_mul_of_coprime {m n : ℕ} (h : m.Coprime n) :
+    arithmeticHecke K N k (m * n) = arithmeticHecke K N k m * arithmeticHecke K N k n :=
+  eq_of_eq_complex (S := fun K _ _ ↦ arithmeticHecke K N k (m * n))
+    (T := fun K _ _ ↦ arithmeticHecke K N k m * arithmeticHecke K N k n)
+    (fun _ _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp [mul_apply_eq_comp])
+    fun f ↦ by simp [mul_apply_eq_comp, heckeTCompositeGamma0_mul_of_coprime N h]
+
+/-- **The recurrence at a prime `p`**: `T_{p^{r+2}} = T_p T_{p^{r+1}} - p^{k-1} ⟨p⟩ T_{p^r}`, where
+the last term is absent if `p` divides `N`. -/
+theorem arithmeticHecke_prime_pow_succ_succ {p : ℕ} (hp : p.Prime) (r : ℕ) :
+    arithmeticHecke K N k (p ^ (r + 2)) =
+      arithmeticHecke K N k p * arithmeticHecke K N k (p ^ (r + 1)) -
+        if h : p.Coprime N then (p : K) ^ (k - 1) •
+          (arithmeticDiamond K N k (ZMod.unitOfCoprime p h) * arithmeticHecke K N k (p ^ r))
+        else 0 := by
+  have h1 : ZMod.unitOfCoprime 1 (Nat.coprime_one_left N) = 1 := Units.ext (by simp)
+  have hmul : p * p ^ (r + 1) = p ^ (r + 2) := (pow_succ' p (r + 1)).symm
+  have hdiv : p ^ (r + 2) / p ^ 2 = p ^ r := by
+    rw [pow_add, Nat.mul_div_cancel _ (pow_pos hp.pos 2)]
+  refine eq_sub_of_add_eq (G := Module.End K (arithmeticForms K N k)) ?_
+  rw [arithmeticHecke_mul hp.ne_zero (pow_ne_zero _ hp.ne_zero),
+    Nat.gcd_eq_left (dvd_pow_self p r.succ_ne_zero), hp.sum_divisors, add_comm]
+  simp [h1, hmul, hdiv]
+
+/-! ### The operators on cusp forms -/
+
+variable (K N k) in
+/-- **The Hecke operator `T_n` on arithmetic cusp forms over a field `K` of characteristic zero**,
+the restriction of `TauCeti.arithmeticHecke K N k n`. For `n = 0` it is the identity, a junk
+value. -/
+noncomputable def arithmeticCuspHecke (n : ℕ) : Module.End K (arithmeticCuspForms K N k) :=
+  ((arithmeticForms K N k).subtype ∘ₗ arithmeticHecke K N k n ∘ₗ
+    Submodule.inclusion arithmeticCuspForms_le_arithmeticForms).codRestrict _
+      fun f ↦ arithmeticHecke_mem_arithmeticCuspForms n f.property
+
+/-- The inclusion of the cusp forms into the modular forms commutes with the Hecke operators. -/
+@[simp]
+theorem inclusion_arithmeticCuspHecke (n : ℕ) (f : arithmeticCuspForms K N k) :
+    Submodule.inclusion arithmeticCuspForms_le_arithmeticForms (arithmeticCuspHecke K N k n f) =
+      arithmeticHecke K N k n (Submodule.inclusion arithmeticCuspForms_le_arithmeticForms f) :=
+  Subtype.ext <| (Submodule.coe_inclusion _ _).trans (LinearMap.codRestrict_apply _ _ _)
+
+/-- **The Hecke operators on cusp forms commute with extension of the base field.** -/
+@[simp]
+theorem arithmeticCuspHecke_extendScalars (K' : Type) [Field K'] [CharZero K'] [Algebra K K']
+    (n : ℕ) (f : arithmeticCuspForms K N k) :
+    arithmeticCuspHecke K' N k n (arithmeticCuspForms.extendScalars K' k f) =
+      arithmeticCuspForms.extendScalars K' k (arithmeticCuspHecke K N k n f) :=
+  Submodule.inclusion_injective arithmeticCuspForms_le_arithmeticForms <| by
+    simp [arithmeticCuspForms.inclusion_extendScalars]
+
+/-- **Over `ℂ` the operators on cusp forms are the classical ones.** -/
+@[simp]
+theorem arithmeticCuspFormsEquivCuspForm_arithmeticCuspHecke (n : ℕ)
+    (f : arithmeticCuspForms ℂ N k) :
+    arithmeticCuspFormsEquivCuspForm N k (arithmeticCuspHecke ℂ N k n f) =
+      heckeRingHomCuspForm k (heckeTCompositeGamma0 N n) (arithmeticCuspFormsEquivCuspForm N k f) :=
+  DFunLike.coe_injective <| by
+    rw [coe_arithmeticCuspFormsEquivCuspForm_apply, ← analyticAvatar_arithmeticHecke_cuspForm n
+      (Submodule.inclusion arithmeticCuspForms_le_arithmeticForms f)
+      (coe_arithmeticCuspFormsEquivCuspForm_apply f).symm, ← inclusion_arithmeticCuspHecke,
+      Submodule.coe_inclusion]
+
+/-- The junk value `T_0 = 1` on cusp forms. -/
+@[simp]
+theorem arithmeticCuspHecke_zero : arithmeticCuspHecke K N k 0 = 1 :=
+  LinearMap.ext fun _ ↦ Submodule.inclusion_injective arithmeticCuspForms_le_arithmeticForms <| by
+    simp
+
+/-- `T_1` is the identity on cusp forms. -/
+@[simp]
+theorem arithmeticCuspHecke_one : arithmeticCuspHecke K N k 1 = 1 :=
+  LinearMap.ext fun _ ↦ Submodule.inclusion_injective arithmeticCuspForms_le_arithmeticForms <| by
+    simp
+
+/-- **The Hecke operators on cusp forms commute with the diamond operators.** -/
+theorem commute_arithmeticCuspHecke_arithmeticCuspDiamond (n : ℕ) (d : (ZMod N)ˣ) :
+    Commute (arithmeticCuspHecke K N k n) (arithmeticCuspDiamond K N k d) :=
+  LinearMap.ext fun f ↦ Submodule.inclusion_injective arithmeticCuspForms_le_arithmeticForms <| by
+    simpa [mul_apply_eq_comp, inclusion_arithmeticCuspDiamond] using LinearMap.congr_fun
+      (commute_arithmeticHecke_arithmeticDiamond (k := k) n d).eq (Submodule.inclusion _ f)
+
+/-- **The Hecke operators on cusp forms commute with each other.** -/
+theorem commute_arithmeticCuspHecke (m n : ℕ) :
+    Commute (arithmeticCuspHecke K N k m) (arithmeticCuspHecke K N k n) :=
+  LinearMap.ext fun f ↦ Submodule.inclusion_injective arithmeticCuspForms_le_arithmeticForms <| by
+    simpa [mul_apply_eq_comp] using LinearMap.congr_fun
+      (commute_arithmeticHecke m n).eq (Submodule.inclusion _ f)
+
+/-- **The product of `T_m` and `T_n` on cusp forms** for `m, n ≠ 0`:
+`T_m T_n = ∑ d ∣ gcd(m,n), d^{k-1} ⟨d⟩ T_{mn/d²}`, the sum over the `d` prime to `N`. -/
+theorem arithmeticCuspHecke_mul {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    arithmeticCuspHecke K N k m * arithmeticCuspHecke K N k n =
+      ∑ d ∈ (m.gcd n).divisors, if h : d.Coprime N then (d : K) ^ (k - 1) •
+        (arithmeticCuspDiamond K N k (ZMod.unitOfCoprime d h) *
+          arithmeticCuspHecke K N k (m * n / d ^ 2)) else 0 := by
+  refine LinearMap.ext fun f ↦
+    Submodule.inclusion_injective arithmeticCuspForms_le_arithmeticForms ?_
+  have h := LinearMap.congr_fun (arithmeticHecke_mul (K := K) (N := N) (k := k) hm hn)
+    (Submodule.inclusion arithmeticCuspForms_le_arithmeticForms f)
+  simp only [mul_apply_eq_comp, inclusion_arithmeticCuspHecke, LinearMap.sum_apply, map_sum] at h ⊢
+  refine h.trans (Finset.sum_congr rfl fun d _ ↦ ?_)
+  split_ifs <;> simp [mul_apply_eq_comp, inclusion_arithmeticCuspDiamond]
+
+/-- `T_{mn} = T_m T_n` on cusp forms if `m` and `n` are coprime. -/
+theorem arithmeticCuspHecke_mul_of_coprime {m n : ℕ} (h : m.Coprime n) :
+    arithmeticCuspHecke K N k (m * n) = arithmeticCuspHecke K N k m * arithmeticCuspHecke K N k n :=
+  LinearMap.ext fun _ ↦ Submodule.inclusion_injective arithmeticCuspForms_le_arithmeticForms <| by
+    simp [mul_apply_eq_comp, arithmeticHecke_mul_of_coprime h]
+
+end TauCeti
+
+end
