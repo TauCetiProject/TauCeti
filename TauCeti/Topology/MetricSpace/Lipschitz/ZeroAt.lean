@@ -171,7 +171,9 @@ instance instNormedAddCommGroup : NormedAddCommGroup (LipschitzZeroAt x₀ X) :=
         simpa only [norm_def, FunLike.coe_add] using
           mod_cast f.memHolder.nnHolderNorm_add_le g.memHolder
       neg' := fun f ↦ by
-        exact congrArg ENNReal.toReal (isometry_neg.eHolderNorm_comp 1 f)
+        have h : eHolderNorm 1 (-⇑f) = eHolderNorm 1 f := by
+          simpa only [Function.comp_def, Pi.neg_def] using isometry_neg.eHolderNorm_comp 1 f
+        simp only [norm_def, nnHolderNorm, FunLike.coe_neg, h]
       eq_zero_of_map_eq_zero' := fun f hf ↦ by
         ext x
         simpa using f.memHolder.nnHolderNorm_eq_zero.1 (by simpa [norm_def] using hf) x x₀ }
