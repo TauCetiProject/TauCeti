@@ -72,8 +72,9 @@ subgroups, and inverts the measures on the factors. -/
 theorem inv_map_mul_prod (ν : Measure N) (μ : Measure M) [SFinite μ] :
     ((ν.prod μ).map fun x : N × M ↦ (x.1 : G) * x.2).inv =
       (ν.inv.prod μ.inv).map fun x : N × M ↦ (x.2 : G) * x.1 := by
-  rw [Measure.inv, Measure.inv, Measure.inv, map_prod_map _ _ measurable_inv measurable_inv,
-    Measure.map_map measurable_inv (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  rw [Measure.inv_def, Measure.inv_def, Measure.inv_def,
+    map_prod_map _ _ measurable_inv measurable_inv, Measure.map_map measurable_inv (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
   congr 1
   ext x
   simp
