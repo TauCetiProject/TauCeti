@@ -22,6 +22,8 @@ Selinger which defines *dagger compact closed categories*.
 
 * `TauCeti.daggerPivotalIsoApp_eq_drinfeldIso_iff`: the comparison for one object of a braided
   category.
+* `TauCeti.dagger_evaluation_eq_braiding_iff`: for one exact pairing, the condition on the dagger of
+  the coevaluation is equivalent to one on the dagger of the evaluation.
 * `TauCeti.pivotalCategoryOfUnitaryDual_eq_symmetricPivotalCategory_iff`: the comparison of the two
   pivotal structures.
 
@@ -53,6 +55,16 @@ theorem daggerPivotalIsoApp_eq_drinfeldIso_iff [BraidedCategory C] (X : C) [HasR
     daggerPivotalIsoApp X = drinfeldIso X ↔ dagger (η_ X Xᘁ) = (β_ X Xᘁ).hom ≫ ε_ X Xᘁ := by
   rw [← daggerPivotalIsoApp_hom_whiskerRight_evaluation, ← drinfeldIso_hom_comp_evaluation]
   exact ⟨fun h ↦ by rw [h], fun h ↦ Iso.ext (rightHom_ext (X := Xᘁ) h)⟩
+
+/-- In a braided dagger monoidal category, let `(X, Y)` be an exact pairing. The dagger of its
+evaluation is its coevaluation followed by the inverse braiding if and only if the dagger of its
+coevaluation is the braiding followed by its evaluation. Each equation says that the dagger of the
+pairing is the pairing of `Y` with `X` given by the braiding. -/
+theorem dagger_evaluation_eq_braiding_iff [BraidedCategory C] (X Y : C) [P : ExactPairing X Y] :
+    dagger (ε_ X Y) = η_ X Y ≫ (β_ Y X).inv ↔ dagger (η_ X Y) = (β_ X Y).hom ≫ ε_ X Y := by
+  rw [← P.dagger_coevaluation, ← P.dagger_evaluation, ← exactPairing_swap_coevaluation,
+    ← exactPairing_swap_evaluation]
+  exact ⟨fun h ↦ by rw [ext_of_coevaluation_eq _ _ h], fun h ↦ by rw [ext_of_evaluation_eq _ _ h]⟩
 
 /-- In a symmetric rigid dagger category, the pivotal structure induced by a unitary dual functor is
 the canonical one, given by the Drinfeld isomorphisms, if and only if the dagger of every chosen

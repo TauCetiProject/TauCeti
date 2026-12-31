@@ -116,13 +116,13 @@ instance symmetricCategory : SymmetricCategory (FDHilbertCat.{u, u} 𝕜) :=
 @[simp] theorem dagger_braiding_hom : dagger (β_ X Y).hom = (β_ X Y).inv :=
   (β_ X Y).dagger_hom_eq_inv_of_isUnitary (isUnitary_braiding_hom X Y)
 
-/-- The dagger of the inverse of the flip braiding is the braiding. -/
-@[simp] theorem dagger_braiding_inv : dagger (β_ X Y).inv = (β_ X Y).hom := by
-  rw [← dagger_braiding_hom, dagger_dagger]
-
 /-- The inverse of the flip braiding is unitary. -/
 @[simp] theorem isUnitary_braiding_inv : IsUnitary (β_ X Y).inv := by
-  rw [← dagger_braiding_hom]
-  exact (isUnitary_braiding_hom X Y).dagger
+  rw [← IsIso.Iso.inv_hom]
+  exact (isUnitary_inv_iff _).2 (isUnitary_braiding_hom X Y)
+
+/-- The dagger of the inverse of the flip braiding is the braiding. -/
+@[simp] theorem dagger_braiding_inv : dagger (β_ X Y).inv = (β_ X Y).hom :=
+  (β_ X Y).symm.dagger_hom_eq_inv_of_isUnitary (isUnitary_braiding_inv X Y)
 
 end TauCeti.FDHilbertCat

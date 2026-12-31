@@ -159,9 +159,8 @@ theorem dagger_coevaluation_eq_braiding (X : FDHilbertCat.{u, u} 𝕜) :
 /-- The dagger of the cap of `X` is the cup of `X` followed by the flip. -/
 theorem dagger_evaluation_eq_braiding (X : FDHilbertCat.{u, u} 𝕜) :
     dagger (ε_ X (dual X)) = η_ X (dual X) ≫ (β_ X (dual X)).hom := by
-  have h := congrArg dagger (dagger_coevaluation_eq_braiding X)
-  rw [dagger_dagger, dagger_comp, dagger_braiding_hom] at h
-  rw [h, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [SymmetricCategory.braiding_swap_eq_inv_braiding]
+  exact (dagger_evaluation_eq_braiding_iff X (dual X)).2 (dagger_coevaluation_eq_braiding X)
 
 /-- The pivotal structure induced by the unitary dual functor of finite-dimensional Hilbert spaces
 is the canonical one of a symmetric rigid category, given by the Drinfeld isomorphisms. -/
