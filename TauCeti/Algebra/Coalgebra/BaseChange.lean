@@ -40,6 +40,8 @@ enough, for instance from a domain to its fraction field.
   counits of tensor products and scalar extensions via `dualDistrib` and `Module.Dual.baseChange`.
 * `LinearMap.counit_rTensor`: the counit of `B ⊗[R] H` on the image of `x ∈ A ⊗[R] H` under
   `f ⊗ id`, for an `R`-linear map `f : A → B`, is `f` of the counit of `x`.
+* `TauCeti.Coalgebra.IsCocomm.of_baseChange_of_injective`: cocommutativity of `H` descends along
+  `k → K` when `H ⊗ H → K ⊗ (H ⊗ H)` is injective.
 * `TauCeti.Coalgebra.IsCocomm.of_baseChange`: cocommutativity descends along a faithfully flat
   commutative algebra.
 * `TauCeti.Coalgebra.IsCocomm.of_baseChange_of_flat`: cocommutativity of a flat coalgebra descends
@@ -200,7 +202,7 @@ variable {k : Type u} {K : Type v} {H : Type w} [CommRing k] [CommRing K] [Algeb
   [AddCommGroup H] [Module k H] [_root_.Coalgebra k H]
 
 /-- Cocommutativity descends along `k → K` as soon as `H ⊗ H → K ⊗ (H ⊗ H)` is injective. -/
-private theorem of_baseChange_of_injective
+theorem of_baseChange_of_injective
     (hinj : Function.Injective (TensorProduct.mk k K (H ⊗[k] H) 1))
     (h : _root_.Coalgebra.IsCocomm K (K ⊗[k] H)) : _root_.Coalgebra.IsCocomm k H := by
   refine ⟨LinearMap.ext fun x ↦ hinj ?_⟩

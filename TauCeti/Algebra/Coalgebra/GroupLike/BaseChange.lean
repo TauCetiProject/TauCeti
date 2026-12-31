@@ -24,6 +24,8 @@ The file also records when distinct group-like elements stay linearly independen
 ## Main results
 
 * `IsGroupLikeElem.one_tmul`: base change of a group-like element.
+* `TauCeti.isGroupLikeElem_of_one_tmul`: descent when `R → K` and `C ⊗ C → K ⊗ (C ⊗ C)` are
+  injective.
 * `TauCeti.isGroupLikeElem_one_tmul_iff`: descent along a faithfully flat extension.
 * `TauCeti.isGroupLikeElem_one_tmul_iff_of_flat`: descent for a flat coalgebra along an injective
   map of rings.
@@ -50,7 +52,7 @@ variable {R K C : Type*} [CommRing R] [CommRing K] [Algebra R K] [AddCommGroup C
 
 /-- Group-likeness descends along `R → K` as soon as `R → K` and `C ⊗ C → K ⊗ (C ⊗ C)` are
 injective. -/
-private theorem isGroupLikeElem_of_one_tmul [FaithfulSMul R K]
+theorem isGroupLikeElem_of_one_tmul [FaithfulSMul R K]
     (hinj : Function.Injective (TensorProduct.mk R K (C ⊗[R] C) 1)) {x : C}
     (hx : IsGroupLikeElem K ((1 : K) ⊗ₜ[R] x)) : IsGroupLikeElem R x where
   counit_eq_one := by

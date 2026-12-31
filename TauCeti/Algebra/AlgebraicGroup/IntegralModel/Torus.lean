@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 import TauCeti.Algebra.Coalgebra.GroupLike.DiscreteValuationRing
+import TauCeti.Algebra.Coalgebra.GroupLike.UniqueFactorizationDomain
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -226,24 +227,6 @@ theorem IsReductive.existsUnique_extend (hT : torusCommHopfAlgProperty K T) (h�
   refine ⟨ObjectProperty.homMk (_root_.CommHopfAlgCat.ofHom F), fun a ↦ (hF a).symm,
     fun F' hF' ↦ ?_⟩
   exact FiniteTypeCommHopfAlgCat.hom_ext (huniq _ fun a ↦ (hF' a).symm)
-
-/-- A homomorphism `φ : G → T` to a torus carries the integral points of any smooth model of `G` to
-integral points of a reductive model of `T`. -/
-theorem IsReductive.mapDomain_mem_integralPoints (hT : torusCommHopfAlgProperty K T)
-    (h𝒢 : 𝒢.IsReductive) {𝒢' : SmoothModel O K H} (φ : T ⟶ H) {g : WithConv (H →ₐ[K] K)}
-    (hg : g ∈ 𝒢'.integralPoints) :
-    BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom φ) g ∈ 𝒢.integralPoints := by
-  rw [mem_integralPoints_iff] at hg ⊢
-  intro a
-  obtain ⟨b, hb⟩ := h𝒢.exists_one_tmul_eq_apply_one_tmul hT (FiniteTypeCommHopfAlgCat.toBialgHom
-    (𝒢.genericFiberIso.hom ≫ φ ≫ 𝒢'.genericFiberIso.inv)) a
-  have h : FiniteTypeCommHopfAlgCat.toBialgHom 𝒢'.genericFiberIso.hom (1 ⊗ₜ[O] b) =
-      FiniteTypeCommHopfAlgCat.toBialgHom φ
-        (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) := by
-    simp only [hb, FiniteTypeCommHopfAlgCat.toBialgHom_comp, BialgHom.comp_apply]
-    exact FiniteTypeCommHopfAlgCat.toBialgHom_hom_inv_apply 𝒢'.genericFiberIso _
-  rw [BialgHom.mapDomain_apply_apply, ← h]
-  exact hg b
 
 /-- **A reductive model of a torus is terminal among its smooth models**: every smooth model of the
 torus maps to it. The morphism is unique by `SmoothModel.Hom.instSubsingleton`. -/
