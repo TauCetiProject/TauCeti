@@ -39,13 +39,15 @@ differ from those of `SO_l^J` (`TauCeti.AntidiagonalSpecialOrthogonal.shortRootM
   `ker(det) ⊆ O(q_l)`, which is `SO(q_l)` for odd `l`. For even `l ≥ 2`, where `SO(q_l)` is the
   kernel of the Dickson invariant, membership is
   `splitEvenDickson_splitPointsMulEquiv_eq_zero_of_eq_splitFormRootHom` in
-  `SplitForm/RootSubgroup/Even.lean`.
+  `SplitForm/Root/Subgroup/Even.lean`.
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonal_mul_splitFormRootMatrix_mul_diagonal_inv`: the
   action of the torus.
 * `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_splitFormShortRootMatrix_of_j_eq_i` and
   `TauCeti.AntidiagonalSpecialOrthogonal.splitFormShortRootMatrix_mul_splitFormShortRootMatrix`:
   the commutator relations involving a short root. For two long roots they are
   `TauCeti.AntidiagonalSpecialOrthogonal.rootMatrix_mul_rootMatrix_of_j_eq_i` and its companions.
+* `splitFormShortRootMatrix_mul_splitFormShortRootMatrix_opposite`, in the same namespace: the
+  relation between opposite short root matrices.
 
 ## References
 
@@ -264,6 +266,36 @@ theorem splitFormShortRootMatrix_mul_splitFormShortRootMatrix (s u : ShortRootIn
   split_ifs <;> ring
 
 end Commutator
+
+/-! ### The relation between opposite short root matrices -/
+
+/-- **The relation between opposite short root matrices**: if `c = 1 + ab` is invertible with
+inverse `c'`, then `x_i(a) x_{i'}(-b) = x_{i'}(-c' b) h x_i(c' a)`, where `h` is the diagonal
+matrix with `c²` at `i`, `c'²` at `i'`, and `1` elsewhere. -/
+theorem splitFormShortRootMatrix_mul_splitFormShortRootMatrix_opposite (s : ShortRootIndex l)
+    {a b c c' : A} (hc : c = 1 + a * b) (hcc : c * c' = 1) {d : Fin l → A} (hi : d s.i = c ^ 2)
+    (hi' : d s.i.rev = c' ^ 2) (hd : ∀ k, k ≠ s.i → k ≠ s.i.rev → d k = 1) :
+    splitFormShortRootMatrix s a * splitFormShortRootMatrix s.opposite (-b) =
+      splitFormShortRootMatrix s.opposite (-(c' * b)) * diagonal d *
+        splitFormShortRootMatrix s (c' * a) := by
+  have h1 := s.ne
+  have h2 := s.i_ne_rev
+  have h3 := s.rev_ne_m
+  have hm : d s.m = 1 := hd _ h1.symm h3.symm
+  refine mulVec_injective (funext fun x ↦ ?_)
+  rw [← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec]
+  ext p
+  simp only [splitFormShortRootMatrix_mulVec, mulVec_diagonal, ShortRootIndex.i_opposite,
+    ShortRootIndex.m_opposite, Fin.rev_rev, Pi.add_apply, Pi.single_apply, h1, h1.symm, h3,
+    h3.symm, hi, hm, ite_true, ite_false, add_zero]
+  by_cases e1 : p = s.i
+  · subst e1; simp only [h1, h2, hi, ite_true, ite_false]; grind
+  by_cases e2 : p = s.i.rev
+  · subst e2; simp only [h3, h2.symm, hi', ite_true, ite_false]; grind
+  by_cases e3 : p = s.m
+  · subst e3; simp only [h1.symm, h3.symm, hm, ite_true, ite_false]; grind
+  simp only [e1, e2, e3, hd p e1 e2, ite_false]
+  ring
 
 /-! ### Root matrices of all roots -/
 
