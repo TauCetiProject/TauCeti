@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Algebra.FiveLemma
 import Mathlib.LinearAlgebra.LeftExact
+import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Linear maps out of a finitely presented module into a flat tensor product
@@ -30,6 +32,11 @@ free case.
 
 This is the degree-zero case of the comparison `P ⊗ Extⁿ(M, Q) ≅ Extⁿ(M, P ⊗ Q)` for a finite
 module `M` over a Noetherian ring (`ModuleCat.tensorExt_bijective`).
+
+For a flat algebra `A`, the scalar extension of a space `U` of linear maps from a finitely presented
+module is thus the span over `A` of the scalar extensions of the maps in `U`. If an isomorphism
+`A ⊗ N ≃ A ⊗ P` identifies the spans of `U ⊆ Hom(M, N)` and `U' ⊆ Hom(M, P)`, it induces an
+isomorphism `A ⊗ U ≃ A ⊗ U'` (`Submodule.exists_linearEquiv_baseChange_of_comp_mem_span`).
 
 ## References
 
@@ -94,3 +101,52 @@ theorem TauCeti.dualTensorHom_bijective_of_finitePresentation_of_flat {R : Type*
   rw [hcomp]
   exact (e.bijective.comp (TensorProduct.lTensorHomToHomLTensor_bijective M N R)).comp
     (TensorProduct.comm R (Module.Dual R M) N).bijective
+
+namespace Submodule
+
+open scoped TensorProduct
+
+/-- Let `U` and `U'` be spaces of linear maps from a finitely presented module `M` to `N` and to
+`P`, and `A` a flat `R`-algebra. An isomorphism `φ : A ⊗ N ≃ A ⊗ P` such that composition with `φ`
+and with its inverse exchanges the spans of `U` and `U'` over `A` induces an isomorphism
+`A ⊗ U ≃ A ⊗ U'`. -/
+theorem exists_linearEquiv_baseChange_of_comp_mem_span {R A M N P : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [Module.Flat R A] [AddCommGroup M] [Module R M]
+    [Module.FinitePresentation R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+    {U : Submodule R (M →ₗ[R] N)} {U' : Submodule R (M →ₗ[R] P)} (φ : A ⊗[R] N ≃ₗ[A] A ⊗[R] P)
+    (h : ∀ u ∈ U, φ.toLinearMap ∘ₗ u.baseChange A ∈
+      span A (LinearMap.baseChangeHom R A M P '' U'))
+    (h' : ∀ u ∈ U', φ.symm.toLinearMap ∘ₗ u.baseChange A ∈
+      span A (LinearMap.baseChangeHom R A M N '' U)) :
+    ∃ Θ : A ⊗[R] U ≃ₗ[A] A ⊗[R] U', ∀ x,
+      (LinearMap.baseChangeHom R A M P ∘ₗ U'.subtype).liftBaseChange A (Θ x) =
+        φ.toLinearMap ∘ₗ (LinearMap.baseChangeHom R A M N ∘ₗ U.subtype).liftBaseChange A x := by
+  let j := (LinearMap.baseChangeHom R A M N ∘ₗ U.subtype).liftBaseChange A
+  let j' := (LinearMap.baseChangeHom R A M P ∘ₗ U'.subtype).liftBaseChange A
+  have hj : Function.Injective j := LinearMap.liftBaseChange_comp_injective U.injective_subtype
+    (Module.FinitePresentation.isBaseChange_map R M N A).liftBaseChange_injective
+  have hj' : Function.Injective j' := LinearMap.liftBaseChange_comp_injective U'.injective_subtype
+    (Module.FinitePresentation.isBaseChange_map R M P A).liftBaseChange_injective
+  let c : (A ⊗[R] M →ₗ[A] A ⊗[R] N) ≃ₗ[A] (A ⊗[R] M →ₗ[A] A ⊗[R] P) := .congrRight φ
+  have hc (f) : c f = φ.toLinearMap ∘ₗ f := by
+    ext
+    simp [c, LinearEquiv.congrRight]
+  have hc' (f) : c (φ.symm.toLinearMap ∘ₗ f) = f := by
+    ext
+    simp [hc]
+  have hr : (LinearMap.range j).map c.toLinearMap = LinearMap.range j' := by
+    simp only [j, j', LinearMap.range_liftBaseChange, LinearMap.range_comp, range_subtype, map_coe]
+    refine le_antisymm ((map_span_le _ _ _).2 ?_) (span_le.2 ?_)
+    · rintro _ ⟨u, hu, rfl⟩
+      rw [LinearEquiv.coe_toLinearMap, hc, LinearMap.baseChangeHom_apply]
+      exact h u hu
+    · rintro _ ⟨u, hu, rfl⟩
+      exact ⟨_, h' u hu, hc' _⟩
+  let e := LinearEquiv.ofInjective j hj
+  let e' := LinearEquiv.ofInjective j' hj'
+  refine ⟨e ≪≫ₗ c.ofSubmodules _ _ hr ≪≫ₗ e'.symm, fun x ↦ ?_⟩
+  rw [← hc, ← LinearEquiv.ofInjective_apply j (h := hj), ← LinearEquiv.ofSubmodules_apply c hr,
+    ← LinearEquiv.ofInjective_apply j' (h := hj')]
+  simp only [e, e', LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+
+end Submodule

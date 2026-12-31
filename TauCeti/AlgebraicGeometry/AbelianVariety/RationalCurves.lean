@@ -39,7 +39,8 @@ no algebraic-closure descent is needed.
 
 ## References
 
-* The Stacks Project, Tag 0BF6 (the rigidity lemma).
+* J. S. Milne, *Abelian Varieties* (course notes), Theorem 1.1 (the rigidity theorem) and
+  Proposition 3.9 (every rational map from `𝔸¹` or `ℙ¹` to an abelian variety is constant).
 * J. S. Milne, *Jacobian varieties*, Section 6 (the Albanese universal property).
 -/
 
@@ -67,8 +68,7 @@ noncomputable abbrev torusOver (k : Type u) [CommRing k] : Over (Spec (.of k)) :
 /-- The section `[1 : 1]` as a morphism in the over category. -/
 private noncomputable def oneOver (k : Type u) [CommRing k] :
     𝟙_ (Over (Spec (.of k))) ⟶ toOver k :=
-  Over.homMk (polynomialPoint k (RingHom.id k) 1 1) (by
-    simpa using polynomialPoint_over k (RingHom.id k) 1 1)
+  Over.homMk (polynomialPoint k (RingHom.id k) 1 1) (by simp)
 
 /-- The parameter section at one as a morphism in the over category. -/
 noncomputable def unitOver (k : Type u) [CommRing k] :

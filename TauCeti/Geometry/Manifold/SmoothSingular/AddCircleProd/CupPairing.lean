@@ -57,9 +57,9 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [PathConnectedSpace Y] [IsManifold I ∞ Y] [ChartedSpace E Y]
   {p : ℝ} [Fact (0 < p)] [ChartedSpace (ℝ × E) (AddCircle p × Y)]
 
-omit [ChartedSpace E Y] in
+omit [PathConnectedSpace Y] [ChartedSpace E Y] in
 /-- **The integral of a closed two-form of `(ℝ / pℤ) × Y` against a two-form of `Y` is a cup
-pairing.** Let `Y` be a closed connected three-manifold oriented by `o`, and orient
+pairing.** Let `Y` be a closed three-manifold oriented by `o`, and orient
 `X = (ℝ / pℤ) × Y` by the circle direction followed by `o`. If the periods of the closed two-forms
 `φ` on `X` and `ζ` on `Y` are the values of `u ∈ H²(X; ℤ)` and `v ∈ H²(Y; ℤ)`, then
 `∫_X φ ∧ pr₂^* ζ = ⟨u ⌣ pr₂^* v, [X]⟩`. -/
@@ -116,7 +116,6 @@ theorem exists_integralTopForm_wedge_mpullback_snd_eq_of_notMem_range
   refine ⟨ζ, _, hv, fun φ hφ ↦ ?_⟩
   have hX := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod (p := p) hY o
     hE
-  rw [even_two.neg_one_pow, one_zsmul] at hX
   exact (integralTopForm_wedge_mpullback_snd_eq_singularCupPairing hE o hφ hζ).trans
     (congrArg (fun z ↦ (((TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2)
       (n := 4) rfl z u (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd

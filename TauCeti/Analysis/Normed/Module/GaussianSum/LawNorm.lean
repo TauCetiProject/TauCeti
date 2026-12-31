@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.GaussianSum.ComplexCovariance
+import TauCeti.Analysis.Normed.Module.RingEquiv
 import TauCeti.Analysis.RCLike.Basic
 
 /-!
@@ -45,12 +46,7 @@ private theorem scaled_comparison_of_ringEquiv {𝕜' : Type*} [RCLike 𝕜'] [M
   have hnorm' (a : 𝕜') : ‖e.symm a‖ = ‖a‖ := by simpa using (hnorm (e.symm a)).symm
   have he := (AddMonoidHomClass.isometry_of_norm e hnorm).continuous
   have he' := (AddMonoidHomClass.isometry_of_norm e.symm hnorm').continuous
-  let : Module 𝕜' E := Module.compHom E e.symm.toRingHom
-  have hact (a : 𝕜') (v : E) : a • v = e.symm a • v := by
-    simp [MulAction.compHom_smul_def]
-  let : NormedSpace 𝕜' E :=
-    { norm_smul_le a v := by simpa only [hact, hnorm'] using norm_smul_le (e.symm a) v }
-  have hsmul (a : 𝕜) (v : E) : e a • v = a • v := by rw [hact, e.symm_apply_apply]
+  obtain ⟨_, hsmul⟩ := e.exists_normedSpace_forall_smul_eq hnorm E
   have := (hg.map_ringEquiv e hre).isProbabilityMeasure
   have hp : MeasurePreserving e g (g.map e) := he.measurable.measurePreserving g
   rw [← hp.lawNorm_eq_of_smul hsmul s x, ← hp.lawNorm_eq_of_smul hsmul s y]

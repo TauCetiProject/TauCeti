@@ -21,7 +21,7 @@ representations of `N`. It exists if `N` has the image `1` in `Q`.
 
 If `G` is a split extension of `Q` by `N` and `p` is the coordinate map of `n * y ↦ y`, this
 morphism represents the `N`-equivariant maps between representations of `G`. The file
-`TauCeti/Algebra/AlgebraicGroup/Representation/Power/Excursion.lean` uses this for the excursion
+`TauCeti/Algebra/AlgebraicGroup/Representation/Power/Excursion/Basic.lean` uses it for excursion
 operators. The representations of `G` are here those of its first power.
 
 ## Main definitions

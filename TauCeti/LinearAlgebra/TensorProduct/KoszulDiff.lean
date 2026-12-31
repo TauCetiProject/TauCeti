@@ -113,9 +113,10 @@ theorem projective_of_koszulDiff_injective {F : Type*} [AddCommGroup F] [Module 
   have : Module.Projective B
       (LinearMap.ker ((LinearMap.id : (F ⧸ Λ) →ₗ[R] F ⧸ Λ).liftBaseChange B)) :=
     .of_equiv ((LinearEquiv.ofInjective _ hinj).trans (LinearEquiv.ofEq _ _ hrange))
-  have := Λ.mkQ.projective_ker_of_projective_ker Λ.mkQ_surjective _
-    (LinearMap.liftBaseChange_surjective B (l := (LinearMap.id : (F ⧸ Λ) →ₗ[R] F ⧸ Λ))
-      Function.surjective_id)
+  have := Λ.mkQ.projective_ker_of_range_eq ((LinearMap.id : (F ⧸ Λ) →ₗ[R] F ⧸ Λ).liftBaseChange B)
+    (by rw [LinearMap.range_eq_top.mpr Λ.mkQ_surjective,
+      LinearMap.range_eq_top.mpr (LinearMap.liftBaseChange_surjective B
+        (l := (LinearMap.id : (F ⧸ Λ) →ₗ[R] F ⧸ Λ)) Function.surjective_id)])
   exact .of_equiv (LinearEquiv.ofEq _ _ (Submodule.ker_mkQ Λ))
 
 end TauCeti

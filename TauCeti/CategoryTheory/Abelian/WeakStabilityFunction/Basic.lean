@@ -198,6 +198,26 @@ theorem slope_eq_top_iff {X : C} : W.slope X = ⊤ ↔ (W.centralCharge (Abelian
 theorem slope_eq_of_iso {X Y : C} (e : X ≅ Y) : W.slope X = W.slope Y := by
   rw [slope_def, slope_def, AbelianK0.of_congr e]
 
+/-- A finite lower bound on the slope is a linear inequality in the two components of the
+charge. This includes real charges, which are necessarily nonpositive. -/
+theorem coe_le_slope_iff {X : C} {b : ℝ} :
+    (b : WithTop ℝ) ≤ W.slope X ↔
+      b * (W.centralCharge (AbelianK0.of X)).im ≤ -(W.centralCharge (AbelianK0.of X)).re := by
+  have hi : 0 < (⟨-b, 1⟩ : ℂ).im := zero_lt_one
+  simpa only [slope_def, Complex.chargeSlope_of_im_pos hi, neg_neg, div_one, one_mul,
+    sub_nonneg, neg_mul, le_neg] using
+    Complex.chargeSlope_le_chargeSlope_iff (Complex.arg_pos_iff.mpr (.inl hi)) (W.arg_pos X)
+
+/-- A finite upper bound on the slope requires positive imaginary part and a linear
+inequality in the two components of the charge. -/
+theorem slope_le_coe_iff {X : C} {b : ℝ} :
+    W.slope X ≤ (b : WithTop ℝ) ↔ 0 < (W.centralCharge (AbelianK0.of X)).im ∧
+      -(W.centralCharge (AbelianK0.of X)).re ≤ b * (W.centralCharge (AbelianK0.of X)).im := by
+  rcases (W.im_centralCharge_nonneg X).eq_or_lt with h | h
+  · simp [W.slope_eq_top_iff.mpr h.symm, h.not_lt]
+  · rw [slope_def, Complex.chargeSlope_of_im_pos h, WithTop.coe_le_coe, div_le_iff₀ h,
+      and_iff_right h]
+
 /-- **Slopes and the oriented determinant.** For `X` of nonzero central charge, `μ(X) ≤ μ(Y)`
 exactly when `Re Z(X) · Im Z(Y) − Im Z(X) · Re Z(Y) ≥ 0`. -/
 theorem slope_le_iff_determinant {X Y : C} (hX : W.centralCharge (AbelianK0.of X) ≠ 0) :

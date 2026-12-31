@@ -21,7 +21,8 @@ contribution of the first coordinate, then apply a left inverse on the second fa
 Given an operator `L : E →L[R] F` and an auxiliary operator `P : F →L[R] Y` with `P ∘ L`
 invertible, `ContinuousLinearMap.leftInverseAlong L P = (P ∘ L)⁻¹ P` is the left inverse of `L`
 along `ker P`: its kernel is `ker P` (`ContinuousLinearMap.ker_leftInverseAlong`), it is the only
-continuous left inverse of `L` vanishing on `ker P` (`ContinuousLinearMap.eq_leftInverseAlong`),
+continuous linear left inverse of `L` vanishing on `ker P`
+(`ContinuousLinearMap.eq_leftInverseAlong`),
 and as a linear map it is Mathlib's `LinearMap.linearProjOfIsCompl`
 (`ContinuousLinearMap.toLinearMap_leftInverseAlong`). Moreover `ker P` is a topological complement
 of the range of `L` (`ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp`), and
@@ -36,8 +37,8 @@ equation `L f + S = 0` holds exactly when `f = -(P ∘ L)⁻¹ P S` and `Π S` v
 this construction is in `TauCeti.Analysis.Normed.Operator.Splitting.RangeComplement`.
 
 A continuous linear injection of a topological vector space into a Hausdorff topological vector
-space of strictly larger `finrank` over a complete nontrivially normed field has a continuous left
-inverse and a nonzero continuous covector annihilating its range
+space of strictly larger `finrank` over a complete nontrivially normed field has a continuous linear
+left inverse and a nonzero continuous covector annihilating its range
 (`ContinuousLinearMap.exists_leftInverse_ne_zero_comp_eq_zero`).
 
 The chosen continuous linear left inverse `P` of `L` satisfies `P ∘ L = id`
@@ -119,8 +120,8 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 
 /-- A continuous linear injection of a topological vector space `F` into a Hausdorff topological
 vector space `E` of strictly larger `finrank` over a complete nontrivially normed field `𝕜` has a
-continuous left inverse and a nonzero continuous covector annihilating its range. The space `E` is
-finite-dimensional, since its `finrank` is positive. -/
+continuous linear left inverse and a nonzero continuous covector annihilating its range. The space
+`E` is finite-dimensional, since its `finrank` is positive. -/
 theorem exists_leftInverse_ne_zero_comp_eq_zero (A : F →L[𝕜] E)
     (hA : Function.Injective A) (h : Module.finrank 𝕜 F < Module.finrank 𝕜 E) :
     ∃ (P : E →L[𝕜] F) (a : E →L[𝕜] 𝕜),
@@ -197,8 +198,8 @@ theorem sub_apply_leftInverseAlong_mem_ker (h : (P ∘L L).IsInvertible) (f : F)
     f - L (leftInverseAlong L P f) ∈ P.ker := by
   simp [LinearMap.mem_ker, h]
 
-/-- **Uniqueness of the left inverse along a complement.** A left inverse of `L` that vanishes on
-`ker P` is `(P ∘ L)⁻¹ P`. -/
+/-- **Uniqueness of the left inverse along a complement.** If `P ∘ L` is invertible, a continuous
+linear left inverse of `L` that vanishes on `ker P` is `(P ∘ L)⁻¹ P`. -/
 theorem eq_leftInverseAlong (h : (P ∘L L).IsInvertible) {K : F →L[R] E}
     (hKL : K ∘L L = .id R E) (hK : P.ker ≤ K.ker) : K = leftInverseAlong L P := by
   ext f
