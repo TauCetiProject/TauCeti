@@ -73,11 +73,11 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
   group form of the Jacobi symbol on the class of `1` in
   `TauCeti/NumberTheory/LegendreSymbol/JacobiSymbol/ClassOfOne.lean`.
-* `ZMod.eq_comp_unitsMap_of_comp_unitsMap_eq` — a unit homomorphism that agrees with a lowered
-  one after restriction along `ZMod.unitsMap` is itself that lowered one, read at the smaller
-  modulus. Its consumers are the descent arguments of
-  `TauCeti/NumberTheory/ModularForms/Newforms/Descent/`, which carry a nebentypus lowered modulo
-  `M / p` along a chain of divisibilities.
+* `ZMod.eq_comp_unitsMap_of_comp_unitsMap_eq` — for `p ∣ M ∣ N' ∣ M'` with `M' ≠ 0`, a unit
+  homomorphism modulo `N'` that agrees, after restriction along `ZMod.unitsMap` to level `M'`, with
+  one modulo `M` lowered to `M / p` is itself lowered, to `N' / p`. Its consumers are the descent
+  arguments of `TauCeti/NumberTheory/ModularForms/Newforms/Descent/`, which carry a nebentypus
+  lowered modulo `M / p` along a chain of divisibilities.
 * `ZMod.unitsMap_eq_inv_unitOfCoprime_of_intCast_mul_eq` and `ZMod.unitsMap_eq_one_of_intCast_eq` —
   a unit that is the class of an integer `c` with `c n ≡ 1`, respectively `c ≡ 1`, modulo a divisor
   `Q` of the modulus reduces to `ZMod.unitOfCoprime n` inverted, respectively to `1`, modulo `Q`.
@@ -188,10 +188,11 @@ private lemma isCoprime_emod {a₁ c₁ : ℤ}
   push_cast
   exact hac.symm.add_mul_left_right _
 
-/-- **A lowered unit homomorphism is determined at the smaller modulus.** If `χM` is pulled back
-from `χ₀` modulo `M / p`, and `χ'` modulo `N'` agrees with `χM` after restriction to the units
-modulo a nonzero common multiple `M'`, then `χ'` is itself pulled back from `χ₀`, along `N' / p`.
-`ZMod.unitsMap` is surjective onto the units of a divisor, so the restriction can be cancelled. -/
+/-- **A lowered unit homomorphism is determined at the smaller modulus.** Let `p ∣ M ∣ N' ∣ M'`
+with `M' ≠ 0`. If `χM` modulo `M` is pulled back from `χ₀` modulo `M / p`, and `χ'` modulo `N'`
+agrees with `χM` after restriction to the units modulo `M'`, then `χ'` is itself pulled back from
+`χ₀`, along `N' / p`. `ZMod.unitsMap` is surjective onto the units of a divisor, so the restriction
+can be cancelled. -/
 theorem ZMod.eq_comp_unitsMap_of_comp_unitsMap_eq {G : Type*} [MulOne G] {p M M' N' : ℕ}
     [NeZero M'] (hpM : p ∣ M) (hMN' : M ∣ N') (hN'M' : N' ∣ M')
     {χM : (ZMod M)ˣ →* G} {χ₀ : (ZMod (M / p))ˣ →* G}
@@ -437,9 +438,10 @@ theorem orderOf_unitOfCoprime_pow_sub_one (q N : ℕ) (hq : 1 < q) (hN : N ≠ 0
 
 end ZMod
 
-/-- Two units `a`, `r` of `ℤ/mℤ`, with `r` a power of `a`, which both reduce to the class of `p > 1`
-modulo `N = p ^ f - 1`, where `f = φ(pⁿ)`, agree modulo `pⁿ`: modulo `N` the class of `p` has
-order exactly `f`, and `a ^ f = 1` modulo `pⁿ`. -/
+/-- Let `p > 1`, `f = φ(pⁿ)` and `N = p ^ f - 1`, and let `m` be a multiple of both `N` and `pⁿ`.
+Two units `a`, `r` of `ℤ/mℤ`, with `r` a power of `a`, which both reduce to the class of `p`
+modulo `N`, agree modulo `pⁿ`: modulo `N` the class of `p` has order exactly `f`, and `a ^ f = 1`
+modulo `pⁿ`. -/
 theorem ZMod.unitsMap_eq_of_zpow_of_unitsMap_eq {p m n : ℕ} (hp : 1 < p)
     (hdN : p ^ (p ^ n).totient - 1 ∣ m) (hdP : p ^ n ∣ m) {r a : (ZMod m)ˣ} {k : ℤ}
     (hra : r = a ^ k) (hqN : (a : ZMod m).cast = (p : ZMod (p ^ (p ^ n).totient - 1)))
