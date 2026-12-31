@@ -162,7 +162,6 @@ private theorem isWeaklyRegular_map_of_quotient {B C : Type*} [CommRing B] [Comm
   obtain ⟨_, _, _⟩ := IsLocalization.exists_algebra_isScalarTower_flat (.powers g) C (T := E) <| by
     rintro ⟨_, n, rfl⟩
     simpa using hE.1.pow n
-  have : Module.Flat (C ⧸ I) (E ⧸ I.map (algebraMap C E)) := .quotient_map E I
   have hy (i) : algebraMap C E (algebraMap B C (x i)) = algebraMap B E (x i) :=
     (IsScalarTower.algebraMap_apply B C E (x i)).symm
   have hI : Ideal.span {algebraMap B E (x 0)} = I.map (algebraMap C E) := by

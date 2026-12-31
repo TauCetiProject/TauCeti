@@ -97,7 +97,7 @@ theorem TauCeti.quotient_map_isPushout {A : Type*} (B : Type*)
 namespace Module.Flat
 
 /-- If `B` is flat over `A`, then `B ⧸ I B` is flat over `A ⧸ I`, for every ideal `I` of `A`. -/
-theorem quotient_map {A : Type*} (B : Type*) [CommRing A] [CommRing B] [Algebra A B]
+instance quotient_map {A : Type*} (B : Type*) [CommRing A] [CommRing B] [Algebra A B]
     [Module.Flat A B] (I : Ideal A) : Module.Flat (A ⧸ I) (B ⧸ I.map (algebraMap A B)) :=
   .isBaseChange A (A ⧸ I) B _ (TauCeti.quotient_map_isPushout B I).symm.out
 
@@ -106,7 +106,6 @@ theorem quotient_map {A : Type*} (B : Type*) [CommRing A] [CommRing B] [Algebra 
 theorem quotient_map_of_flat_quotient (A : Type*) {B : Type*} (C : Type*) [CommRing A] [CommRing B]
     [CommRing C] [Algebra A B] [Algebra A C] [Algebra B C] [IsScalarTower A B C] [Module.Flat B C]
     (J : Ideal B) [Module.Flat A (B ⧸ J)] : Module.Flat A (C ⧸ J.map (algebraMap B C)) := by
-  have := quotient_map C J
   have : IsScalarTower A (B ⧸ J) (C ⧸ J.map (algebraMap B C)) :=
     .of_algebraMap_eq fun a ↦ by
       rw [← Ideal.Quotient.mk_algebraMap, ← Ideal.Quotient.mk_algebraMap,
