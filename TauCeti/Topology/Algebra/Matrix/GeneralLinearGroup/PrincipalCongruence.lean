@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Pi
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.Order.Preorder.Finite
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical.Contraction
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
@@ -96,29 +97,15 @@ theorem exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {b : I → β} {π
     ∃ n : ℕ, blockCocharacter b ϖ (n • a) * u * (blockCocharacter b ϖ (n • a))⁻¹ ∈
       (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) := by
-  -- For large `n` all the products `ϖ ^ n * u i j` lie in the image of `𝓂[F] ^ r`.
-  have hJ : algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) ∈ 𝓝 (0 : F) := by
-    rw [Algebra.coe_algebraMap_ofSubsemiring]
-    exact (hasBasis_nhds_zero_maximalIdeal_pow F).mem_of_mem trivial
-  have hev (x : F) : ∀ᶠ k : ℕ in atTop, (ϖ : F) ^ k * x ∈
-      algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) := by
-    have hπ₀ : IsTopologicallyNilpotent (π : F) :=
-      ((isAdic_maximalIdeal F).isTopologicallyNilpotent_of_mem hπ).map (φ := 𝒪[F].subtype)
-        continuous_subtypeVal
-    have h : Tendsto (fun k : ℕ ↦ (π : F) ^ k * x) atTop (𝓝 0) := by
-      simpa using hπ₀.mul_const x
-    rw [← hϖ]
-    exact h hJ
-  obtain ⟨n, hn⟩ := eventually_atTop.1 <|
-    eventually_all.2 fun i : I ↦ eventually_all.2 fun j : I ↦ hev (u i j)
-  refine ⟨n, (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
-    (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu)).2 fun i j hij ↦ ?_⟩
-  -- Conjugation multiplies the entry `u i j` by `ϖ ^ k` for some `k ≥ n`.
-  have hle := ha.natCast_le_nsmul_sub_nsmul n ⟨i, rfl⟩ ⟨j, rfl⟩ hij
-  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (n.cast_nonneg.trans hle)
-  rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply, hk, zpow_natCast,
-    Units.val_pow_eq_pow_val]
-  exact hn k (Int.ofNat_le.1 (hk ▸ hle)) i j
+  have hnil : IsTopologicallyNilpotent (ϖ : F) :=
+    hϖ ▸ ((isAdic_maximalIdeal F).isTopologicallyNilpotent_of_mem hπ).map (φ := 𝒪[F].subtype)
+      continuous_subtypeVal
+  -- The differences of the exponents `n • a` at `i` and `j` are at least `n` if `b i < b j`.
+  have h := hnil.tendsto_diagonal_zpow_mul_mul_inv_of_mem_unitriangularSubgroup (l := atTop)
+    (e := fun (n : ℕ) i ↦ (n • a) (b i)) (fun i j hij ↦ tendsto_atTop_mono
+      (fun n ↦ ha.natCast_le_nsmul_sub_nsmul n ⟨i, rfl⟩ ⟨j, rfl⟩ hij) tendsto_natCast_atTop_atTop) hu
+  simpa only [blockCocharacter_def, SetLike.mem_coe] using
+    (h.eventually_mem ((isOpen_map_ker_map_quotientMk r).mem_nhds (one_mem _))).exists
 
 /-- **Strictly positive elements of `GL_m(F)`.** Let `ϖ ≠ 0` lie in the maximal ideal, for instance
 a uniformizer, and let `a` be strictly antitone on the values of `b`. Then the block-central

@@ -20,7 +20,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.ModCenter
 import TauCeti.RepresentationTheory.Smooth.Jacquet.CartanDecomposition
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical.Contraction
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
