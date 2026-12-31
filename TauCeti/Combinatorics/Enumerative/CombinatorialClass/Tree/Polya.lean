@@ -473,24 +473,30 @@ connected component of the graph induced on the remaining vertices. Each child, 
 `q`, is isomorphic to its component through an isomorphism sending the root of `q` to a neighbour
 of `p.val.2`. -/
 theorem rootedTreeChildren_apply {n : ℕ}
-    (p : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree}) :
+    (p : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree})
+    [Fintype (p.val.1.induce ({p.val.2}ᶜ : Set (Fin n))).ConnectedComponent] :
     ∃ f : (p.val.1.induce ({p.val.2}ᶜ : Set (Fin n))).ConnectedComponent →
         rootedTrees.Carrier,
-      (let C := (p.val.1.induce ({p.val.2}ᶜ : Set (Fin n))).ConnectedComponent
-       letI := Fintype.ofFinite C
-       rootedTreeChildren (⟨n, Quot.mk (RootedTreeRel n) p⟩ : rootedTrees.Carrier) =
-         (Finset.univ : Finset C).val.map f) ∧
-      ∀ c, ∃ (m : ℕ) (q : {q : SimpleGraph (Fin m) × Fin m // q.1.IsTree})
-        (v : c) (φ : q.val.1 ≃g c.toSimpleGraph),
-        f c = (⟨m, Quot.mk (RootedTreeRel m) q⟩ : rootedTrees.Carrier) ∧
-          p.val.1.Adj p.val.2 v.val.val ∧ φ q.val.2 = v := by
-  refine ⟨fun c ↦ rootedClass c.toSimpleGraph (cutRoot p c) (cut_isTree p c), ?_, ?_⟩
+      rootedTreeChildren (⟨n, Quot.mk (RootedTreeRel n) p⟩ : rootedTrees.Carrier) =
+          Finset.univ.val.map f ∧
+      ∀ c : (p.val.1.induce ({p.val.2}ᶜ : Set (Fin n))).ConnectedComponent,
+        ∃ m : ℕ, ∃ q : {q : SimpleGraph (Fin m) × Fin m // q.1.IsTree},
+          ∃ v : c, ∃ φ : q.val.1 ≃g c.toSimpleGraph,
+            f c = (⟨m, Quot.mk (RootedTreeRel m) q⟩ : rootedTrees.Carrier) ∧
+              p.val.1.Adj p.val.2 v.val.val ∧ φ q.val.2 = v := by
+  let f : (cutGraph p).ConnectedComponent → rootedTrees.Carrier :=
+    fun c ↦ rootedClass c.toSimpleGraph (cutRoot p c) (cut_isTree p c)
+  refine ⟨f, ?_, ?_⟩
   · -- The explicit representative is the packed tree of the private computation lemma.
-    exact rootedTreeChildren_pack p
+    change rootedTreeChildren (pack p) = _
+    rw [rootedTreeChildren_pack, childrenOf, enum]
+    congr 3
+    ext c
+    simp
   · intro c
     obtain ⟨φ, hφ⟩ := realizes_rootedClass (cut_isTree p c)
-    refine ⟨_, rep (rootedClass c.toSimpleGraph (cutRoot p c) (cut_isTree p c)),
-      cutRoot p c, φ.symm, (pack_rep _).symm, cutRoot_adj p c, ?_⟩
+    refine ⟨(f c).1, rep (f c), cutRoot p c, φ.symm,
+      (pack_rep (f c)).symm, cutRoot_adj p c, ?_⟩
     rw [← hφ]
     exact φ.symm_apply_apply _
 
