@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.Submodule.Map
-import TauCeti.LinearAlgebra.TensorProduct.Rearrange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -30,14 +29,12 @@ An integral basis of `L` gives a basis of the extended lattice whose vectors are
 the images under `f` of the original basis vectors. This lets one compute with
 several lattices after extending their common ambient space.
 
-Three facts need neither fields nor full lattices, only that `V` is the scalar extension
-`K ⊗[R] L` of `L`. Then `W` is the scalar extension `F ⊗[S] L'` of the extended lattice `L'`
+Two facts need neither fields nor full lattices, only that `V` is the scalar extension `K ⊗[R] L` of
+`L`. Then `W` is the scalar extension `F ⊗[S] L'` of the extended lattice `L'`
 (`IsBaseChange.subtype_span_image`). And a semilinear endomorphism of `W` compatible with one of `V`
 that maps `L` bijectively onto itself maps `L'` bijectively onto itself
 (`IsBaseChange.bijOn_span_image`), if it is semilinear for a bijective endomorphism of `F` and the
-coefficient endomorphisms of `R` and `S` are surjective. Finally, if `L` is first extended to an
-`R`-algebra `A`, and the result to an `A`-algebra `F` over `K`, one obtains the scalar extension of
-`V` from `K` to `F`, naturally in `L` (`Submodule.baseChangeBaseChangeEquiv`).
+coefficient endomorphisms of `R` and `S` are surjective.
 -/
 
 public section
@@ -197,56 +194,5 @@ theorem IsBaseChange.bijOn_span_image (hf : IsBaseChange F f) (hL : IsBaseChange
       (fun r ↦ by simp only [IsScalarTower.algebraMap_apply R K F, hτ, hσ])
       ((LinearMap.bijective_restrict_iff fun _ hx ↦ hθ.mapsTo hx).2 hθ) (fun x ↦ by simp [hΘ])
   simpa only [himage] using hbij.injective.bijOn_image (s := span S (f '' (L : Set V)))
-
-end Submodule
-
-namespace Submodule
-
-open TensorProduct
-
-variable {O K V : Type*} (R L : Type*) [CommRing O] [CommRing K] [Algebra O K] [AddCommGroup V]
-  [Module O V] [Module K V] [IsScalarTower O K V] [CommRing R] [Algebra O R] [CommRing L]
-  [Algebra O L] [Algebra K L] [Algebra R L] [IsScalarTower O K L] [IsScalarTower O R L]
-
-/-- **Extending a lattice through an intermediate ring.** Let `V` be a module over `K` which is the
-scalar extension of its `O`-submodule `S`, for instance of a free full lattice
-(`Submodule.isBaseChange_subtype`), and let `R → L` be a map of `O`-algebras with `L` a `K`-algebra.
-Then `L ⊗[R] (R ⊗[O] S)` is `L ⊗[K] V`, and `x ⊗ (r ⊗ v)` corresponds to `r x ⊗ v`. The ring `R`
-need not be contained in `L`. -/
-noncomputable def baseChangeBaseChangeEquiv (S : Submodule O V) (hS : IsBaseChange K S.subtype) :
-    L ⊗[R] (R ⊗[O] S) ≃ₗ[L] L ⊗[K] V :=
-  AlgebraTensorModule.baseChangeBaseChangeComm O R K L S ≪≫ₗ hS.equiv.baseChange K L _ _
-
-variable {R L}
-
-/-- `baseChangeBaseChangeEquiv` sends `x ⊗ (r ⊗ v)` to `r x ⊗ v`. -/
-@[simp]
-theorem baseChangeBaseChangeEquiv_tmul (S : Submodule O V) (hS : IsBaseChange K S.subtype)
-    (x : L) (r : R) (v : S) :
-    S.baseChangeBaseChangeEquiv R L hS (x ⊗ₜ (r ⊗ₜ v)) = (r • x) ⊗ₜ (v : V) := by
-  simp [baseChangeBaseChangeEquiv, IsBaseChange.equiv_tmul]
-
-/-- The inverse of `baseChangeBaseChangeEquiv` sends `x ⊗ v`, for `v` in the lattice, to
-`x ⊗ (1 ⊗ v)`. -/
-@[simp]
-theorem baseChangeBaseChangeEquiv_symm_tmul_coe (S : Submodule O V)
-    (hS : IsBaseChange K S.subtype) (x : L) (v : S) :
-    (S.baseChangeBaseChangeEquiv R L hS).symm (x ⊗ₜ (v : V)) = x ⊗ₜ (1 ⊗ₜ v) := by
-  rw [LinearEquiv.symm_apply_eq, baseChangeBaseChangeEquiv_tmul, one_smul]
-
-/-- **Naturality.** If the `K`-linear map `g` between the ambient modules restricts to a map `f`
-between two lattices, the equivalences `baseChangeBaseChangeEquiv` carry the extension of `f` to
-that of `g`. -/
-theorem baseChangeBaseChangeEquiv_baseChange {V' : Type*} [AddCommGroup V'] [Module O V']
-    [Module K V'] [IsScalarTower O K V'] {S : Submodule O V} {S' : Submodule O V'}
-    (hS : IsBaseChange K S.subtype) (hS' : IsBaseChange K S'.subtype)
-    (f : S →ₗ[O] S') (g : V →ₗ[K] V') (h : ∀ v, (f v : V') = g v) (x : L ⊗[R] (R ⊗[O] S)) :
-    S'.baseChangeBaseChangeEquiv R L hS' ((f.baseChange R).baseChange L x) =
-      g.baseChange L (S.baseChangeBaseChangeEquiv R L hS x) := by
-  suffices (S'.baseChangeBaseChangeEquiv R L hS').toLinearMap ∘ₗ (f.baseChange R).baseChange L =
-      g.baseChange L ∘ₗ (S.baseChangeBaseChangeEquiv R L hS).toLinearMap from
-    LinearMap.congr_fun this x
-  ext v
-  simp [h]
 
 end Submodule

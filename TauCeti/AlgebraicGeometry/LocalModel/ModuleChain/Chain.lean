@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Lattice.BaseChange
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.PeriodicSystem
 public import TauCeti.RepresentationTheory.LocallyIsomorphic
+import TauCeti.LinearAlgebra.TensorProduct.Rearrange
 
 /-!
 # Chains of modules of the type of an EL datum
@@ -28,7 +28,7 @@ maps are usually not injective, for example when a uniformizer of `O` vanishes i
 * `TauCeti.ELDatum.latticeSystem D`: the periodic system over `O` given by the lattices of `D`.
 * `TauCeti.ELDatum.standard D R`: the standard system `Λ ↦ R ⊗ Λ`.
 * `TauCeti.ELDatum.standardBaseChangeEquiv`: the isomorphism `L ⊗ (R ⊗ Λ) ≃ L ⊗ V` over an extension
-  `L` of `K`.
+  `L` of `K`, if `V` is the scalar extension of `Λ`, for instance if `Λ` is free.
 * `TauCeti.ELDatum.PeriodicSystem.IsLocallyStandard`: the local conditions on a periodic system.
 * `TauCeti.ELDatum.ModuleChain D R`: chains of modules of type `𝓛` over `R`.
 * `TauCeti.ELDatum.ModuleChain.standard`, `TauCeti.ELDatum.ModuleChain.baseChange`: the standard
@@ -47,8 +47,9 @@ maps are usually not injective, for example when a uniformizer of `O` vanishes i
 * `TauCeti.ELDatum.finrank_standard_obj`: the modules of the standard system over a nontrivial ring
   have rank `dim V` if the lattices are free and `K` is the fraction field of `O`.
 * `TauCeti.ELDatum.standardBaseChangeEquiv_map`, `TauCeti.ELDatum.standardBaseChangeEquiv_action`:
-  over an extension `L` of `K`, the modules of the standard system become `L ⊗ V`, its structure
-  maps multiplication by elements of `B`, and the action of `O_B` the one through `B`.
+  if `V` is the scalar extension of the lattices, then over an extension `L` of `K` the modules of
+  the standard system become `L ⊗ V`, its structure maps multiplication by elements of `B`, and the
+  action of `O_B` the one through `B`.
 
 ## References
 
@@ -169,7 +170,8 @@ end LatticeSystem
 section BaseChange
 
 -- In this section the module `(D.standard R).obj Λ` is `R ⊗[O] Λ.toSubmodule` by definition
--- (`PeriodicSystem.baseChange_obj`), so the results on lattices apply to it.
+-- (`PeriodicSystem.baseChange_obj`), so the results on the scalar extension of `Λ.toSubmodule`
+-- apply to it.
 
 variable {R L : Type*} [CommRing R] [Algebra O R] [CommRing L] [Algebra O L] [Algebra K L]
   [Algebra R L] [IsScalarTower O K L] [IsScalarTower O R L]
@@ -181,7 +183,7 @@ variable (L) in
 noncomputable def standardBaseChangeEquiv (Λ : D.Lattice)
     (hΛ : IsBaseChange K Λ.toSubmodule.subtype) :
     L ⊗[R] (D.standard R).obj Λ ≃ₗ[L] L ⊗[K] V :=
-  Λ.toSubmodule.baseChangeBaseChangeEquiv R L hΛ
+  hΛ.baseChangeBaseChangeEquiv R L
 
 /-- The isomorphism `L ⊗ (R ⊗ Λ) ≃ L ⊗ V` sends `x ⊗ (r ⊗ v)` to `r x ⊗ v`. -/
 @[simp]
@@ -189,7 +191,7 @@ theorem standardBaseChangeEquiv_tmul (Λ : D.Lattice)
     (hΛ : IsBaseChange K Λ.toSubmodule.subtype) (x : L) (r : R) (v : Λ.toSubmodule) :
     D.standardBaseChangeEquiv L Λ hΛ (x ⊗ₜ[R] (r ⊗ₜ[O] v : R ⊗[O] Λ.toSubmodule)) =
       (r • x) ⊗ₜ[K] (v : V) :=
-  Submodule.baseChangeBaseChangeEquiv_tmul ..
+  hΛ.baseChangeBaseChangeEquiv_tmul x r v
 
 /-- The inverse of the isomorphism `L ⊗ (R ⊗ Λ) ≃ L ⊗ V` sends `x ⊗ v`, for `v` in `Λ`, to
 `x ⊗ (1 ⊗ v)`. -/
@@ -198,30 +200,31 @@ theorem standardBaseChangeEquiv_symm_tmul_coe (Λ : D.Lattice)
     (hΛ : IsBaseChange K Λ.toSubmodule.subtype) (x : L) (v : Λ.toSubmodule) :
     (D.standardBaseChangeEquiv (R := R) L Λ hΛ).symm (x ⊗ₜ[K] (v : V)) =
       x ⊗ₜ[R] (1 ⊗ₜ[O] v : R ⊗[O] Λ.toSubmodule) :=
-  Submodule.baseChangeBaseChangeEquiv_symm_tmul_coe ..
+  hΛ.baseChangeBaseChangeEquiv_symm_tmul x v
 
 variable [IsScalarTower K B V]
 
-/-- Over an extension of `K`, the maps of the standard system lying over `b` become multiplication
-by `b` on `L ⊗ V`. In particular they become isomorphisms. -/
+/-- If `V` is the scalar extension of the lattices `Λ` and `Λ'`, then over an extension of `K` the
+map of the standard system from `Λ` to `Λ'` lying over `b` becomes multiplication by `b` on `L ⊗ V`.
+In particular it becomes an isomorphism. -/
 theorem standardBaseChangeEquiv_map {Λ Λ' : D.Lattice}
     (hΛ : IsBaseChange K Λ.toSubmodule.subtype) (hΛ' : IsBaseChange K Λ'.toSubmodule.subtype)
     (b : D.normalizer) (h : b • Λ ≤ Λ') (x : L ⊗[R] (D.standard R).obj Λ) :
     D.standardBaseChangeEquiv L Λ' hΛ' (((D.standard R).map b h).baseChange L x) =
       (Algebra.lsmul K K V ((b : Bˣ) : B)).baseChange L (D.standardBaseChangeEquiv L Λ hΛ x) := by
   rw [PeriodicSystem.baseChange_map]
-  exact Submodule.baseChangeBaseChangeEquiv_baseChange hΛ hΛ' (D.latticeSystem.map b h)
+  exact hΛ.baseChangeBaseChangeEquiv_baseChange hΛ' (D.latticeSystem.map b h)
     (Algebra.lsmul K K V ((b : Bˣ) : B)) (D.coe_latticeSystem_map b h) x
 
-/-- Over an extension of `K`, the action of `O_B` on the standard system becomes its action on
-`L ⊗ V` through `B`. -/
+/-- If `V` is the scalar extension of the lattice `Λ`, then over an extension of `K` the action of
+`O_B` on the module `R ⊗ Λ` of the standard system becomes its action on `L ⊗ V` through `B`. -/
 theorem standardBaseChangeEquiv_action {Λ : D.Lattice}
     (hΛ : IsBaseChange K Λ.toSubmodule.subtype) (a : D.order)
     (x : L ⊗[R] (D.standard R).obj Λ) :
     D.standardBaseChangeEquiv L Λ hΛ (((D.standard R).action Λ a).baseChange L x) =
       (Algebra.lsmul K K V (a : B)).baseChange L (D.standardBaseChangeEquiv L Λ hΛ x) := by
   rw [PeriodicSystem.baseChange_action]
-  exact Submodule.baseChangeBaseChangeEquiv_baseChange hΛ hΛ (D.latticeSystem.action Λ a)
+  exact hΛ.baseChangeBaseChangeEquiv_baseChange hΛ (D.latticeSystem.action Λ a)
     (Algebra.lsmul K K V (a : B)) (D.coe_latticeSystem_action Λ a) x
 
 end BaseChange

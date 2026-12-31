@@ -110,9 +110,9 @@ theorem map_iInf_eigenspace_eq_range_single [DecidableEq ι] (hχ : Function.Inj
     · rfl
     · simp [← hz, hj]
 
-/-- Let the `M i` be torsion-free modules over a domain. If, in the coordinates `E`, the endomorphism
-`f s` multiplies the `i`th factor of `∀ i, M i` by `χ i s`, and the families `χ i` are pairwise
-distinct, the simultaneous eigenspace of `f` for `χ i` has the rank of the `i`th factor. -/
+/-- Let the `M i` be torsion-free modules over a domain. If, in the coordinates `E`, the
+endomorphism `f s` multiplies the `i`th factor of `∀ i, M i` by `χ i s`, and the families `χ i` are
+pairwise distinct, the simultaneous eigenspace of `f` for `χ i` has the rank of the `i`th factor. -/
 theorem finrank_iInf_eigenspace_of_pi (hχ : Function.Injective χ)
     (hE : ∀ s x i, E (f s x) i = χ i s • E x i) (i : ι) :
     finrank R ↥(⨅ s, (f s).eigenspace (χ i s)) = finrank R (M i) := by
