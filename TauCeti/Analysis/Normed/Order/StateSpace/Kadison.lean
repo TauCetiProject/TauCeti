@@ -36,7 +36,7 @@ the state space of its continuous affine functions, are not treated here.
 
 * `TauCeti.OrderUnit.kadisonMap_smul_add_smul`: each evaluation `â` is affine on the state space.
 * `TauCeti.IsOrderUnitNorm.norm_kadisonMap`: `‖â‖ = ‖a‖`.
-* `TauCeti.IsOrderUnitNorm.kadisonMap_le_iff`: `a ≤ b` if and only if `â ≤ b̂`.
+* `TauCeti.IsOrderUnitNorm.kadisonMap_le_kadisonMap`: `a ≤ b` if and only if `â ≤ b̂`.
 * `TauCeti.OrderUnit.kadisonMap_orderUnit`: `ê = 1`.
 
 ## References
@@ -97,7 +97,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrde
 /-- **Kadison's representation is an order embedding.** If the norm of `E` is the order-unit norm
 of `e` (`IsOrderUnitNorm e`), then `a ≤ b` if and only if `â ≤ b̂` as continuous functions on the
 state space. -/
-theorem kadisonMap_le_iff (h : IsOrderUnitNorm e) {a b : E} :
+theorem kadisonMap_le_kadisonMap (h : IsOrderUnitNorm e) {a b : E} :
     OrderUnit.kadisonMap e a ≤ OrderUnit.kadisonMap e b ↔ a ≤ b := by
   rw [ContinuousMap.le_def]
   simp only [OrderUnit.kadisonMap_apply_apply]
@@ -111,7 +111,7 @@ theorem kadisonMap_le_iff (h : IsOrderUnitNorm e) {a b : E} :
 if and only if its evaluation is a nonnegative continuous function on the state space. -/
 theorem kadisonMap_nonneg_iff (h : IsOrderUnitNorm e) {a : E} :
     0 ≤ OrderUnit.kadisonMap e a ↔ 0 ≤ a := by
-  simpa using kadisonMap_le_iff h (a := 0) (b := a)
+  simpa using kadisonMap_le_kadisonMap h (a := 0) (b := a)
 
 /-- If the norm of `E` is the order-unit norm of `e` (`IsOrderUnitNorm e`), Kadison's
 representation is injective. -/
