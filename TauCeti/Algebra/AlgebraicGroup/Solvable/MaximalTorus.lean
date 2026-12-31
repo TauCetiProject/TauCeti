@@ -177,7 +177,7 @@ theorem IsMaximalTorus.exists_eq_conjugate (hJ : IsMaximalTorus k G.obj J)
 /-- **Functions on a diagonalizable subgroup of a solvable group extend to class functions.** Let
 `J` cut out a diagonalizable closed subgroup `D`, for instance a maximal torus, of a reduced
 connected solvable affine group `G` over an algebraically closed field. Every function on `G` agrees
-on `D` with a class function on `G`, namely with a function on the torus `G ⧸ R_u(G)`. -/
+on `D` with a class function on `G`. -/
 theorem exists_mem_classFunctions_sub_mem_of_groupLikeSpanned
     (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J)) (y : G) :
     ∃ z ∈ HopfAlgebra.classFunctions k G, z - y ∈ J := by

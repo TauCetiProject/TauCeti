@@ -104,16 +104,23 @@ theorem isIntegralElem_of_universallyClosed {R A C : CommRingCat.{u}} {X : Schem
     {φ : C ⟶ A} {ψ : R ⟶ A} {p : Spec A ⟶ X} {f : X ⟶ Spec C} (s : X ⟶ Spec R)
     [UniversallyClosed s] (hf : p ≫ f = Spec.map φ) (hs : p ≫ s = Spec.map ψ) (c : C) :
     ψ.hom.IsIntegralElem (φ.hom c) := by
-  -- Both ring maps factor through the ring of global functions `Γ(X, ⊤)`.
+  -- Up to the isomorphism `i : A → Γ(Spec A)`, both ring maps factor through `Γ(X, ⊤)`.
+  let i := Scheme.Hom.specHomRingHom (𝟙 (Spec A))
+  have hi : Function.Injective i := by
+    simp only [i, Scheme.Hom.specHomRingHom_def, Scheme.Hom.id_appTop, Category.comp_id]
+    exact (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso A).inv).1
   have key {B : CommRingCat.{u}} {g : X ⟶ Spec B} {χ : B ⟶ A} (h : p ≫ g = Spec.map χ) :
-      χ = ((Scheme.ΓSpecIso B).inv ≫ g.appTop) ≫ p.appTop ≫ (Scheme.ΓSpecIso A).hom := by
-    rw [Category.assoc, ← Scheme.Hom.comp_appTop_assoc, h, Scheme.ΓSpecIso_naturality,
-      Iso.inv_hom_id_assoc]
+      p.appTop.hom.comp g.specHomRingHom = i.comp χ.hom := by
+    rw [← Scheme.Hom.comp_specHomRingHom, h, ← Scheme.Hom.comp_SpecMap_specHomRingHom,
+      Category.id_comp, CommRingCat.ofHom_hom]
   -- The ring `Γ(X, ⊤)` is integral over `R`.
-  have hint : ((Scheme.ΓSpecIso R).inv ≫ s.appTop).hom.IsIntegral :=
-    (RingHom.isIntegral_respectsIso.cancel_left_isIso _ _).mpr
+  have hint : s.specHomRingHom.IsIntegral := by
+    rw [Scheme.Hom.specHomRingHom_def]
+    exact (RingHom.isIntegral_respectsIso.cancel_left_isIso _ _).mpr
       (isIntegral_appTop_of_universallyClosed s)
-  rw [key hf, key hs, CommRingCat.hom_comp _ (p.appTop ≫ _), CommRingCat.hom_comp _ (p.appTop ≫ _)]
-  exact (hint _).map _
+  obtain ⟨P, hP, h⟩ := (hint (f.specHomRingHom c)).map p.appTop.hom
+  refine ⟨P, hP, hi ?_⟩
+  rw [map_zero, hom_eval₂, ← key hs, ← h]
+  exact congrArg (fun x ↦ eval₂ _ x P) (congr($(key hf) c)).symm
 
 end AlgebraicGeometry

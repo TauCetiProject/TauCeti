@@ -20,6 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character
 import TauCeti.Algebra.AlgebraicGroup.Representation.StableLine
@@ -85,43 +86,40 @@ namespace HopfIdeal
 variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- **A character of a Borel subgroup has a power extending to the group when the maximal torus is
-central.** Let `D(X)` be a maximal torus of `G` contained in the smooth connected solvable subgroup
-cut out by `B`, and suppose that `D(X)` is central in `G`. Then every character `θ` of that subgroup
-has a positive power that is the restriction of a character of `G`. -/
-private theorem IsBorelCandidate.exists_mapGroupLike_eq_pow [IsAlgClosed k] {B : HopfIdeal k G}
-    (hB : IsBorelCandidate k G B) {X : Type*} [CommGroup X] {π : G →ₐc[k] MonoidAlgebra k X}
-    (hπ : Function.Surjective π) (hT : IsMaximalTorus k G.obj (kerOfSurjective π hπ))
-    (hc : π.centralizerHopfIdeal = ⊥) (hBT : B ≤ kerOfSurjective π hπ)
+central.** Let `J` cut out a maximal torus of `G` that is central in `G` and contained in the smooth
+connected solvable subgroup cut out by `B`. Then every character `θ` of that subgroup has a positive
+power that is the restriction of a character of `G`. -/
+private theorem IsBorelCandidate.exists_mapGroupLike_eq_pow [IsAlgClosed k] {B J : HopfIdeal k G}
+    (hB : IsBorelCandidate k G B) (hJ : IsMaximalTorus k G.obj J) (hc : J.IsCentral) (hBJ : B ≤ J)
     (θ : GroupLike k (G ⧸ B.toIdeal)) :
     ∃ n, 0 < n ∧ ∃ χ : GroupLike k G,
       (Bialgebra.Quotient.mkBialgHom B.toIdeal).mapGroupLike χ = θ ^ n := by
   let q := Bialgebra.Quotient.mkBialgHom (R := k) B.toIdeal
-  let πB : G ⧸ B.toIdeal →ₐc[k] MonoidAlgebra k X := Bialgebra.Quotient.liftBialgHom B.toIdeal π
-    fun y hy ↦ (mem_kerOfSurjective π hπ).mp (hBT hy)
-  have hπB (y : G) : πB (q y) = π y := by
-    rw [Bialgebra.Quotient.mkBialgHom_apply]
-    exact Bialgebra.Quotient.liftBialgHom_mk B.toIdeal π _ y
-  obtain ⟨x, hx, -⟩ := (MonoidAlgebra.isGroupLikeElem_iff_eq_single _).mp
-    (θ.isGroupLikeElem_val.map πB)
-  obtain ⟨n, hn, χ, hχ⟩ := π.exists_groupLike_map_eq_single_pow hπ hc x
-  refine ⟨n, hn, χ, ?_⟩
+  let r := Bialgebra.Quotient.mkBialgHom (R := k) (J.map q).toIdeal
   have : IsReduced (FiniteTypeCommHopfAlgCat.quotient G B) :=
     isReduced_of_smoothCommHopfAlgProperty hB.smooth
   have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.quotient G B)) :=
     hB.geometricallyConnected.connectedSpace
-  -- The two characters agree on the maximal torus.
-  have hT1 : πB.mapGroupLike (q.mapGroupLike χ * (θ ^ n)⁻¹) = 1 := by
-    rw [map_mul, map_inv, mul_inv_eq_one]
-    exact GroupLike.val_injective (by simp [hπB, hχ, hx])
-  rw [← mul_inv_eq_one]
-  refine (hT.map_of_le (H := G) hBT).groupLike_eq_one_of_sub_one_mem
-    (G := FiniteTypeCommHopfAlgCat.quotient G B) ?_
-  obtain ⟨y, hy⟩ := Bialgebra.Quotient.mkBialgHom_surjective (R := k) B.toIdeal
-    ((q.mapGroupLike χ * (θ ^ n)⁻¹).val - 1)
-  rw [← hy]
-  refine mem_map_of_mem _ ((mem_kerOfSurjective π hπ).mpr ?_)
-  rw [← hπB, hy, map_sub, ← BialgHom.val_mapGroupLike, hT1]
-  simp
+  have hJB : IsMaximalTorus k (FiniteTypeCommHopfAlgCat.quotient G B).obj (J.map q) :=
+    hJ.map_of_le (H := G) hBJ
+  have hrq : Function.Surjective (r.comp q) := by
+    rw [BialgHom.coe_comp]
+    exact (Bialgebra.Quotient.mkBialgHom_surjective _).comp
+      (Bialgebra.Quotient.mkBialgHom_surjective _)
+  have hker : kerOfSurjective (r.comp q) hrq = J := by
+    conv_rhs => rw [← comapOfSurjective_map_mkBialgHom hBJ]
+    ext x
+    rw [mem_kerOfSurjective, mem_comapOfSurjective, BialgHom.comp_apply,
+      Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.eq_zero_iff_mem, mem_toIdeal]
+  -- Extend a power of the restriction of `θ` to the torus, on which characters of `B` are
+  -- determined.
+  have hspan := (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mp
+    hJB.torus.multiplicativeType.groupLikeSpanned
+  obtain ⟨n, hn, χ, hχ⟩ := (r.comp q).exists_mapGroupLike_eq_pow hrq (by rwa [hker])
+    (by simpa using congr(($hspan).toSubmodule)) (r.mapGroupLike θ)
+  refine ⟨n, hn, χ, hJB.mapGroupLike_mkQuotient_injective ?_⟩
+  rw [CommHopfAlgCat.hom_mkQuotient, map_pow]
+  rwa [BialgHom.mapGroupLike_comp] at hχ
 
 attribute [local instance] Comodule.exteriorPower
 
@@ -138,8 +136,7 @@ theorem IsBorelOverAlgClosed.eq_bot_of_isMaximalTorus_of_isNormal
   obtain ⟨T, hT⟩ := hJ.exists_splitMaximalTorus
   rw [T.definingIdeal_eq_kerOfSurjective] at hT
   rw [← hT] at hJ hN
-  have hc := (T.coordinateMap.hom.centralizerHopfIdeal_eq_bot_iff_isCentral T.surjective).mpr
-    (BialgHom.isCentral_kerOfSurjective_of_isNormal _ T.surjective hN)
+  have hc := BialgHom.isCentral_kerOfSurjective_of_isNormal _ T.surjective hN
   have hcand := torusCommHopfAlgProperty.isBorelCandidate (H := G) hJ.torus
   have hBT : B ≤ kerOfSurjective T.coordinateMap.hom T.surjective :=
     (hcand.isSolvableRadicalCandidate_of_isNormal hN).le_of_minimal_isBorelCandidate hBmin
@@ -153,7 +150,7 @@ theorem IsBorelOverAlgClosed.eq_bot_of_isMaximalTorus_of_isNormal
   obtain ⟨v, hvL, hv0⟩ := (Submodule.ne_bot_iff _).mp
     (Submodule.isAtom_iff_finrank_eq_one.mpr hL).ne_bot
   have hLv : L = k ∙ v := eq_span_singleton_of_mem_of_finrank_eq_one hL hvL hv0
-  obtain ⟨m, hm, χ, hχ⟩ := hBmin.prop.exists_mapGroupLike_eq_pow T.surjective hJ hc hBT θ
+  obtain ⟨m, hm, χ, hχ⟩ := hBmin.prop.exists_mapGroupLike_eq_pow hJ hc hBT θ
   -- `B` acts on the line `L = k ∙ v` through `θ`, a power of which extends to `G`.
   have hbot := Submodule.stabilizerHopfIdeal_span_singleton_eq_bot_of_coinvariants_eq_bot
     (hB.coinvariants_eq_bot_of_le le_rfl) (hθ hvL) hm.ne' hχ

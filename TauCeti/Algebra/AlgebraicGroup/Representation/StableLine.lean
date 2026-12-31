@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.SubgroupWeights
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.SemiInvariant
 
 /-!
 # Lines stabilized by a subgroup without invariant functions
@@ -61,27 +62,27 @@ private theorem matrixCoefficient_mul_pow_mul_inv_eq_algebraMap {I : HopfIdeal k
         (Comodule.matrixCoefficient (R := k) (C := H) φ v ^ m * (χ⁻¹).val) =
       algebraMap k H (ψ v * φ v ^ m) := by
   -- The coaction of `N` by right translation is an algebra map `Φ`.
-  obtain ⟨Φ, hΦ⟩ : ∃ Φ : H →ₐ[k] H ⊗[k] (H ⧸ I.toIdeal), ∀ x, Φ x =
-      (Ideal.Quotient.mkₐ k I.toIdeal).toLinearMap.lTensor H (Coalgebra.comul (R := k) x) :=
-    ⟨(Algebra.TensorProduct.map (.id k H) (Ideal.Quotient.mkₐ k I.toIdeal)).comp
-      (Bialgebra.comulAlgHom k H), fun x ↦ by
-        rw [AlgHom.lTensor_toLinearMap_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]⟩
+  let Φ := (Algebra.TensorProduct.map (.id k H) (Ideal.Quotient.mkₐ k I.toIdeal)).comp
+    (Bialgebra.comulAlgHom k H)
   have hc (ψ : Module.Dual k M) : Φ (Comodule.matrixCoefficient ψ v) =
       Comodule.matrixCoefficient ψ v ⊗ₜ[k] θ.val := by
-    rw [hΦ, LinearMap.lTensor_def]
-    exact I.map_comul_matrixCoefficient_of_mem_weightSpace θ hv ψ
+    simpa only [Comodule.orbitCoordinates_ι, pow_one] using
+      I.map_comul_orbitCoordinates_of_mem_weightSpace θ hv
+        (SymmetricAlgebra.ι_mem_homogeneousSubmodule k _ ψ)
   have hΦχ : Φ (χ⁻¹).val = (χ⁻¹).val ⊗ₜ[k] (θ⁻¹ ^ (m + 1)).val := by
     rw [inv_pow, ← hχ, ← map_inv]
-    simp only [hΦ, (χ⁻¹).isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.lTensor_tmul,
-      AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, BialgHom.val_mapGroupLike,
-      Bialgebra.Quotient.mkBialgHom_apply]
+    simp only [Φ, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
+      (χ⁻¹).isGroupLikeElem_val.comul_eq_tmul_self, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      Ideal.Quotient.mkₐ_eq_mk, BialgHom.val_mapGroupLike, Bialgebra.Quotient.mkBialgHom_apply]
   have hθ : θ.val * (θ.val ^ m * (θ⁻¹ ^ (m + 1)).val) = 1 := by
     have h : θ * (θ ^ m * θ⁻¹ ^ (m + 1)) = 1 := by group
     simpa only [GroupLike.val_mul, GroupLike.val_pow, GroupLike.val_one] using congr(($h).val)
   -- So the product is invariant under `N`, hence constant, with its value at the identity.
   have hinv : Comodule.matrixCoefficient (R := k) (C := H) ψ v *
       (Comodule.matrixCoefficient (R := k) (C := H) φ v ^ m * (χ⁻¹).val) ∈ I.coinvariants := by
-    rw [HopfIdeal.coinvariants_eq_rightInvariants, AlgHom.mem_rightInvariants, ← hΦ]
+    suffices h : Φ _ = _ ⊗ₜ[k] 1 by
+      rwa [HopfIdeal.coinvariants_eq_equalizer, AlgHom.mem_equalizer,
+        Algebra.TensorProduct.includeLeft_apply]
     simp only [map_mul, map_pow, hc, hΦχ, Algebra.TensorProduct.tmul_pow,
       Algebra.TensorProduct.tmul_mul_tmul, hθ]
   rw [hI] at hinv
