@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Amplification
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Multiplier.Basic
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Vector
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
@@ -28,8 +29,13 @@ multipliers: dependence on a parameter and integration by parts.
 * `TauCeti.PartiallyPeriodicSobolev.toField_mulVecL_ae_eq`: the values of `mulVecL M w` are `M w`.
 * `TauCeti.PartiallyPeriodicSobolev.inner_mulVecL_left_eq_right_transpose`: the adjoint of
   `mulVecL M` is `mulVecL Mᵀ`.
-* `TauCeti.PartiallyPeriodicSobolev.inner_mulVecL_self_le`: a pointwise bound of the quadratic form
-  of `M` bounds the quadratic form of `mulVecL M`.
+* `TauCeti.PartiallyPeriodicSobolev.norm_mulVecL_apply_le`,
+  `TauCeti.PartiallyPeriodicSobolev.norm_mulVecL_apply_le_of_forall_abs_le`: a bound for `‖M w‖`
+  from a pointwise bound of `|M ξ|`, or from one for the entries of `M`.
+* `TauCeti.PartiallyPeriodicSobolev.inner_mulVecL_self_le`,
+  `TauCeti.PartiallyPeriodicSobolev.le_inner_mulVecL_self`,
+  `TauCeti.PartiallyPeriodicSobolev.abs_inner_mulVecL_self_le`: a pointwise bound of the quadratic
+  form of `M` bounds the quadratic form of `mulVecL M`.
 * `TauCeti.PartiallyPeriodicSobolev.tendsto_mulVecL`,
   `TauCeti.PartiallyPeriodicSobolev.continuousOn_mulVecL`,
   `TauCeti.PartiallyPeriodicSobolev.hasDerivAt_mulVecL`: strong convergence, continuity and the
@@ -179,6 +185,45 @@ theorem mulVecL_one :
   filter_upwards [toField_mulVecL_ae_eq (M := fun _ ↦ 1) (fun i j ↦ .const _) w] with x hx
   rw [hx, one_mulVec, ContinuousLinearMap.id_apply]
 
+/-- **A bound for the norm** of `mulVecL M w` from a pointwise one: if `|M ξ| ≤ κ |ξ|` almost
+everywhere, then `‖M w‖ ≤ κ ‖w‖` in `L²_Λ(ℝᴺ)`. -/
+theorem norm_mulVecL_apply_le (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j) {κ : ℝ} (hκ0 : 0 ≤ κ)
+    (hκ : ∀ᵐ x, ∀ ξ : Fin N → ℝ, (M x *ᵥ ξ) ⬝ᵥ (M x *ᵥ ξ) ≤ κ ^ 2 * (ξ ⬝ᵥ ξ))
+    (w : sobolevSpaceVec Λ 0 N) : ‖mulVecL M w‖ ≤ κ * ‖w‖ := by
+  obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
+  refine le_of_sq_le_sq ?_ (by positivity)
+  rw [mul_pow, norm_sq_eq_setIntegral_dotProduct hF, norm_sq_eq_setIntegral_dotProduct hF,
+    ← integral_const_mul]
+  refine integral_mono_ae (integrableOn_toField_dotProduct hF _ _)
+    ((integrableOn_toField_dotProduct hF w w).const_mul _) (ae_restrict_of_ae ?_)
+  filter_upwards [toField_mulVecL_ae_eq hM w, hκ] with x h₁ h₂
+  rw [h₁]
+  exact h₂ _
+
+/-- **A bound for the norm** of `mulVecL M w` from one for the entries of `M`: if `|M i j| ≤ C`
+almost everywhere, then `‖M w‖ ≤ N C ‖w‖` in `L²_Λ(ℝᴺ)`. -/
+theorem norm_mulVecL_apply_le_of_forall_abs_le {C : ℝ} (hC : ∀ i j, ∀ᵐ x, |M x i j| ≤ C)
+    (w : sobolevSpaceVec Λ 0 N) : ‖mulVecL M w‖ ≤ N * C * ‖w‖ := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp [Subsingleton.elim w 0]
+  have hC0 : 0 ≤ C := have ⟨_, hx⟩ := (hC ⟨0, hN⟩ ⟨0, hN⟩).exists; (abs_nonneg _).trans hx
+  have hi (i : Fin N) : ‖mulVecL M w i‖ ^ 2 ≤ N * C ^ 2 * ‖w‖ ^ 2 := by
+    have h : ‖mulVecL M w i‖ ≤ C * ∑ j, ‖w j‖ := by
+      rw [mulVecL_apply, Finset.mul_sum]
+      exact norm_sum_le_of_le _ fun j _ ↦ norm_mulL_apply_le (hC i j) (w j)
+    have h' : (∑ j, ‖w j‖) ^ 2 ≤ N * ‖w‖ ^ 2 := by
+      simpa only [PiLp.norm_sq_eq_of_L2, Finset.card_univ, Fintype.card_fin] using
+        sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun j ↦ ‖w j‖)
+    calc _ ≤ (C * ∑ j, ‖w j‖) ^ 2 := by gcongr
+      _ = C ^ 2 * (∑ j, ‖w j‖) ^ 2 := mul_pow _ _ _
+      _ ≤ C ^ 2 * (N * ‖w‖ ^ 2) := by gcongr
+      _ = _ := by ring
+  refine le_of_sq_le_sq ?_ (by positivity)
+  rw [PiLp.norm_sq_eq_of_L2]
+  refine (Finset.sum_le_sum fun i _ ↦ hi i).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  ring
+
 /-- **An upper bound for the quadratic form** of `mulVecL M` from a pointwise one: if
 `⟪ξ, M ξ⟫ ≤ κ |ξ|²` almost everywhere, then `⟪w, M w⟫ ≤ κ ‖w‖²` in `L²_Λ(ℝᴺ)`. -/
 theorem inner_mulVecL_self_le (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j) {κ : ℝ}
@@ -201,6 +246,18 @@ theorem le_inner_mulVecL_self (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j) 
     ← integral_const_mul]
   exact integral_mono_ae ((integrableOn_toField_dotProduct hF w w).const_mul κ)
     (integrableOn_dotProduct_mulVec hF hM w w) (ae_restrict_of_ae (hκ.mono fun x hx ↦ hx _))
+
+/-- **A two-sided bound for the quadratic form** of `mulVecL M` from a pointwise one: if
+`|⟪ξ, M ξ⟫| ≤ κ |ξ|²` almost everywhere, then `|⟪w, M w⟫| ≤ κ ‖w‖²` in `L²_Λ(ℝᴺ)`. -/
+theorem abs_inner_mulVecL_self_le (hM : ∀ i j, IsMultiplier Λ fun x ↦ M x i j) {κ : ℝ}
+    (hκ : ∀ᵐ x, ∀ ξ : Fin N → ℝ, |ξ ⬝ᵥ (M x *ᵥ ξ)| ≤ κ * (ξ ⬝ᵥ ξ)) (w : sobolevSpaceVec Λ 0 N) :
+    |⟪w, mulVecL M w⟫_ℝ| ≤ κ * ‖w‖ ^ 2 := by
+  refine abs_le.2 ⟨?_, inner_mulVecL_self_le hM
+    (hκ.mono fun x hx ξ ↦ (le_abs_self _).trans (hx ξ)) w⟩
+  rw [← neg_mul]
+  exact le_inner_mulVecL_self hM (hκ.mono fun x hx ξ ↦ by
+    rw [neg_mul]
+    exact (abs_le.1 (hx ξ)).1) w
 
 /-! ### Dependence on a parameter -/
 

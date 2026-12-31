@@ -70,7 +70,7 @@ private theorem abs_energyDeriv_le (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂
       2 * (κ / (2 * lowerBound) * S.sobolevEnergy t w +
         (√lowerBound)⁻¹ * ‖g‖ * √(S.sobolevEnergy t w)) := by
   have ht' := Ioo_subset_Icc_self ht
-  have hK := hS.abs_inner_mulVecL_energyMatrix_le ht hκ w
+  have hK := abs_inner_mulVecL_self_le (hS.isMultiplier_energyMatrix ht) (.of_forall hκ) w
   have h₁ : κ * ‖w‖ ^ 2 ≤ κ / lowerBound * S.sobolevEnergy t w := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hl, mul_assoc]
     exact mul_le_mul_of_nonneg_left
@@ -157,8 +157,7 @@ theorem eqOn_of_sobolevSource_eq (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) 
     have hr' : r ∈ Ioo t₁ t₂ :=
       ⟨(le_min hs.1 ht.1).trans_lt hr.1, hr.2.trans_le (max_le hs.2 ht.2)⟩
     simp only [S.sobolevSource_sub hV hW, hVW hr', sub_self, norm_zero]
-  rw [hint, h, sub_self, map_zero, norm_zero, abs_zero, mul_zero, mul_zero, add_zero, mul_zero]
-    at key
+  simp only [hint, h, sub_self, map_zero, norm_zero, abs_zero, mul_zero, add_zero] at key
   exact sub_eq_zero.1 (inclusionVec_injective zero_le_one
     ((norm_le_zero_iff.1 key).trans (map_zero _).symm))
 

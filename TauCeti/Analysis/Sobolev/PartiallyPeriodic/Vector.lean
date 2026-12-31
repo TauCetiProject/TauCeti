@@ -53,7 +53,8 @@ theorem toField_apply (w : sobolevSpaceVec Λ k N) (x : EuclideanSpace ℝ (Fin 
 theorem toField_ae_eq_iff {v w : sobolevSpaceVec Λ k N} :
     toField v =ᵐ[volume] toField w ↔ v = w := by
   refine ⟨fun h ↦ PiLp.ext fun j ↦ sobolevSpace.ext ?_, fun h ↦ by rw [h]⟩
-  filter_upwards [h] with x hx using congrFun hx j
+  filter_upwards [h] with x hx
+  simpa only [toField_apply] using congrFun hx j
 
 /-- The values of a sum. -/
 theorem toField_add_ae_eq (v w : sobolevSpaceVec Λ k N) :
@@ -95,7 +96,7 @@ theorem toField_finsetSum_ae_eq {ι : Type*} (s : Finset ι) (w : ι → sobolev
   ext j
   rw [toField_apply, WithLp.ofLp_sum, Finset.sum_apply, AddSubmonoidClass.coe_finsetSum, hx,
     Finset.sum_apply]
-  rfl -- `toField_apply`, under the sum
+  simp only [toField_apply]
 
 /-- The field given by a mixed Sobolev field `u` is `u`. -/
 theorem MemSobolev.toField_toSobolevSpaceVec_ae_eq (hF : IsAddFundamentalDomain Λ F volume)
@@ -132,8 +133,9 @@ theorem inclusionVec_injective (h : l ≤ k) :
 /-- The scalar product of the values of two elements is integrable over a fundamental domain. -/
 theorem integrableOn_toField_dotProduct (hF : IsAddFundamentalDomain Λ F volume)
     (v : sobolevSpaceVec Λ k N) (w : sobolevSpaceVec Λ l N) :
-    IntegrableOn (fun x ↦ toField v x ⬝ᵥ toField w x) F :=
-  integrable_finsetSum _ fun j _ ↦
+    IntegrableOn (fun x ↦ toField v x ⬝ᵥ toField w x) F := by
+  simp only [dotProduct, toField_apply]
+  exact integrable_finsetSum _ fun j _ ↦
     (memLp_two_restrict hF (v j)).integrable_mul (memLp_two_restrict hF (w j))
 
 /-- **The inner product of `L²_Λ(ℝᴺ)`** is the integral of the scalar product of the values over any

@@ -28,7 +28,8 @@ support nor integrability: `u` may be multiplied by a cutoff equal to `1` near t
 without changing the weighted energy or the weighted equation.
 
 * `LinearSystem.weight`, `LinearSystem.apply_weight`, `LinearSystem.energyMatrix_weight`: the
-  weighted system, its differential expression and its energy matrix;
+  weighted system, its differential expression and its energy matrix, which is `c K` for a constant
+  weight `c` (`LinearSystem.energyMatrix_weight_const`);
 * `LinearSystem.IsClassicalSolution.hasDerivAt_integral_weight_mul_dotProduct_A0`: on `(0, T)`,
   `E' = ∫ (∂ₜφ⟪A⁰u, u⟫ + Σⱼ ∂ⱼφ⟪Aʲu, u⟫ + φ (⟪K u, u⟫ + 2⟪u, F⟫)) dx`;
 * `LinearSystem.IsClassicalSolution.integral_weight_mul_dotProduct_A0_le`: if `φ ≥ 0`, the flux
@@ -107,6 +108,18 @@ theorem LinearSystem.energyMatrix_weight (hφt : DifferentiableAt ℝ (fun s ↦
     Matrix.sum_apply, transpose_apply, matDt_apply, matDx_apply, weight_A0, weight_A, weight_B,
     smul_eq_mul, deriv_fun_mul hφt (hA0 a b), hj, Finset.sum_add_distrib, ← Finset.mul_sum]
   ring
+
+/-- Multiplying a linear system by the constant `c` multiplies its energy matrix by `c`. Unlike
+`LinearSystem.energyMatrix_weight`, this does not ask for differentiable coefficients. -/
+theorem LinearSystem.energyMatrix_weight_const (S : LinearSystem n N) (c t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    (S.weight fun _ _ ↦ c).energyMatrix t x = c • S.energyMatrix t x := by
+  have h₀ : (S.weight fun _ _ ↦ c).A0 = fun t x ↦ c • S.A0 t x :=
+    funext₂ fun t x ↦ S.weight_A0 _ t x
+  have h (j : Fin n) : (S.weight fun _ _ ↦ c).A j = fun t x ↦ c • S.A j t x :=
+    funext₂ fun t x ↦ S.weight_A _ t x j
+  simp only [energyMatrix_def, h₀, h, weight_B, matDt_const_smul, matDx_const_smul,
+    transpose_smul, smul_sub, smul_add, Finset.smul_sum]
 
 /-- A classical solution of a system solves the weighted system with the weighted source. -/
 theorem LinearSystem.IsClassicalSolution.weight

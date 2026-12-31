@@ -99,13 +99,8 @@ theorem mul (ha : IsMultiplier Λ a) (hb : IsMultiplier Λ b) : IsMultiplier Λ 
   exact mul_le_mul h₁ h₂ (abs_nonneg _) ((abs_nonneg _).trans h₁)
 
 /-- A constant multiple of a multiplier is a multiplier. -/
-theorem const_mul (ha : IsMultiplier Λ a) (c : ℝ) : IsMultiplier Λ fun x ↦ c * a x := by
-  obtain ⟨C, hC⟩ := ha.exists_bound
-  refine ⟨ha.aestronglyMeasurable.const_mul c,
-    fun ℓ hℓ ↦ (ha.ae_periodic ℓ hℓ).fun_comp (c * ·), |c| * C, ?_⟩
-  filter_upwards [hC] with x h
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left h (abs_nonneg c)
+theorem const_mul (ha : IsMultiplier Λ a) (c : ℝ) : IsMultiplier Λ fun x ↦ c * a x :=
+  (const c).mul ha
 
 /-- The negative of a multiplier is a multiplier. -/
 theorem neg (ha : IsMultiplier Λ a) : IsMultiplier Λ fun x ↦ -a x := by
@@ -198,8 +193,7 @@ private noncomputable def mulₗ (a : EuclideanSpace ℝ (Fin n) → ℝ) :
             (AEEqFun.mk _ (ha.aestronglyMeasurable.mul (AEEqFun.aestronglyMeasurable y.val)))]
           with z h₁ h₂ h₃ h₄ h₅
         refine h₁.trans (Eq.trans ?_ h₅.symm)
-        rw [Pi.add_apply, h₂, h₃, Pi.mul_apply, Submodule.coe_add, h₄, Pi.add_apply, mul_add]
-        rfl -- the values of a product of functions
+        simp only [Pi.add_apply, h₂, h₃, Pi.mul_apply, Submodule.coe_add, h₄, mul_add]
       map_smul' c x := sobolevSpace.ext <| by
         filter_upwards [AEEqFun.coeFn_mk _ (ha.aestronglyMeasurable.mul
             (AEEqFun.aestronglyMeasurable (c • x : sobolevSpace Λ 0).val)),

@@ -39,10 +39,29 @@ variable {n N : ℕ}
 noncomputable def dampedTransport (a : Fin n → ℝ) (b : ℝ) : LinearSystem n N :=
   ⟨fun _ _ ↦ 1, fun j _ _ ↦ a j • 1, fun _ _ ↦ b • 1⟩
 
+/-- The time coefficient of damped transport. -/
+@[simp]
+theorem dampedTransport_A0 (a : Fin n → ℝ) (b : ℝ) :
+    (dampedTransport a b : LinearSystem n N).A0 = fun _ _ ↦ 1 := by
+  rw [dampedTransport]
+
+/-- The space coefficients of damped transport. -/
+@[simp]
+theorem dampedTransport_A (a : Fin n → ℝ) (b : ℝ) :
+    (dampedTransport a b : LinearSystem n N).A = fun j _ _ ↦ a j • 1 := by
+  rw [dampedTransport]
+
+/-- The zeroth-order coefficient of damped transport. -/
+@[simp]
+theorem dampedTransport_B (a : Fin n → ℝ) (b : ℝ) :
+    (dampedTransport a b : LinearSystem n N).B = fun _ _ ↦ b • 1 := by
+  rw [dampedTransport]
+
 /-- The energy matrix of damped transport is `-2 b`. -/
 theorem energyMatrix_dampedTransport (a : Fin n → ℝ) (b t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     (dampedTransport a b : LinearSystem n N).energyMatrix t x = (-(2 * b)) • 1 := by
-  simp only [LinearSystem.energyMatrix_def, dampedTransport, matDt_const, matDx_const,
+  simp only [LinearSystem.energyMatrix_def, dampedTransport_A0, dampedTransport_A,
+    dampedTransport_B, matDt_const, matDx_const,
     Finset.sum_const_zero, transpose_smul, transpose_one]
   module
 
@@ -56,12 +75,13 @@ theorem norm_eq_exp_mul_of_dampedTransport {a : Fin n → ℝ} {b : ℝ}
     (hs : s ∈ Icc t₁ t₂) (ht : t ∈ Icc t₁ t₂) :
     ‖inclusionVec N zero_le_one (W t)‖ =
       Real.exp (-b * (t - s)) * ‖inclusionVec N zero_le_one (W s)‖ := by
-  have hS : (dampedTransport a b : LinearSystem n N).HasBoundedPeriodicCoeffs Λ t₁ t₂ :=
-    LinearSystem.hasBoundedPeriodicCoeffs_const _ _ _ Λ t₁ t₂
+  have hS : (dampedTransport a b : LinearSystem n N).HasBoundedPeriodicCoeffs Λ t₁ t₂ := by
+    rw [dampedTransport]
+    exact LinearSystem.hasBoundedPeriodicCoeffs_const _ _ _ Λ t₁ t₂
   have hE (r : ℝ) : (dampedTransport a b : LinearSystem n N).sobolevEnergy r
       (inclusionVec N zero_le_one (W r)) = ‖inclusionVec N zero_le_one (W r)‖ ^ 2 := by
     rw [LinearSystem.sobolevEnergy_def]
-    simp only [dampedTransport, mulVecL_one, ContinuousLinearMap.id_apply,
+    simp only [dampedTransport_A0, mulVecL_one, ContinuousLinearMap.id_apply,
       real_inner_self_eq_norm_sq]
   -- The function `e^{2br} E(r)` is constant.
   have hcont : ContinuousOn (fun r ↦ Real.exp (2 * b * r) *
@@ -70,8 +90,9 @@ theorem norm_eq_exp_mul_of_dampedTransport {a : Fin n → ℝ} {b : ℝ}
       (hW.contDiffOn.continuousOn.norm.pow 2)
   have hderiv (r : ℝ) (hr : r ∈ Ioo t₁ t₂) : HasDerivAt (fun r ↦ Real.exp (2 * b * r) *
       ‖inclusionVec N zero_le_one (W r)‖ ^ 2) 0 r := by
-    have h₁ := hS.hasDerivAt_sobolevEnergy hW hr (fun _ ↦ isSymm_one)
-      fun j _ ↦ isSymm_one.smul (a j)
+    have h₁ := hS.hasDerivAt_sobolevEnergy hW hr
+      (fun _ ↦ by simpa only [dampedTransport_A0] using isSymm_one)
+      fun j _ ↦ by simpa only [dampedTransport_A] using isSymm_one.smul (a j)
     simp only [hE, h r hr, inner_zero_right, mul_zero, add_zero,
       show (dampedTransport a b : LinearSystem n N).energyMatrix r = fun _ ↦ (-(2 * b)) • 1 from
         funext (energyMatrix_dampedTransport a b r), mulVecL_const_smul, mulVecL_one,
@@ -99,12 +120,27 @@ theorem norm_eq_exp_mul_of_dampedTransport {a : Fin n → ℝ} {b : ℝ}
 noncomputable def shearSystem : LinearSystem 1 2 :=
   ⟨fun _ _ ↦ 1, fun _ _ _ ↦ !![0, 1; 0, 0], fun _ _ ↦ 0⟩
 
+/-- The time coefficient of the shear system. -/
+@[simp]
+theorem shearSystem_A0 : shearSystem.A0 = fun _ _ ↦ 1 := by
+  rw [shearSystem]
+
+/-- The space coefficient of the shear system. -/
+@[simp]
+theorem shearSystem_A : shearSystem.A = fun _ _ _ ↦ !![0, 1; 0, 0] := by
+  rw [shearSystem]
+
+/-- The zeroth-order coefficient of the shear system. -/
+@[simp]
+theorem shearSystem_B : shearSystem.B = fun _ _ ↦ 0 := by
+  rw [shearSystem]
+
 /-- The spatial coefficient of `shearSystem` is not symmetric, so `shearSystem` is not symmetric
 hyperbolic. -/
 theorem not_isSymmetricHyperbolic_shearSystem (lowerBound : ℝ) :
     ¬ shearSystem.IsSymmetricHyperbolic lowerBound := fun h ↦ by
   have h' := (((shearSystem.isSymmetricHyperbolic_iff lowerBound).1 h).2 0 0).2.1 0
-  simpa [shearSystem] using h'.apply 0 1
+  simpa using h'.apply 0 1
 
 variable {Γ : AddSubgroup (EuclideanSpace ℝ (Fin 1))} [DiscreteTopology Γ]
 
@@ -112,12 +148,24 @@ variable {Γ : AddSubgroup (EuclideanSpace ℝ (Fin 1))} [DiscreteTopology Γ]
 noncomputable def shearCurve (f : sobolevSpace Γ 2) (t : ℝ) : sobolevSpaceVec Γ 1 2 :=
   WithLp.toLp 2 ![-(t • weakDeriv 0 f), inclusion one_le_two f]
 
+/-- The first component of the curve `(-t ∂ₓf, f)`. -/
+@[simp]
+theorem shearCurve_apply_zero (f : sobolevSpace Γ 2) (t : ℝ) :
+    shearCurve f t 0 = -(t • weakDeriv 0 f) := by
+  simp [shearCurve]
+
+/-- The second component of the curve `(-t ∂ₓf, f)`. -/
+@[simp]
+theorem shearCurve_apply_one (f : sobolevSpace Γ 2) (t : ℝ) :
+    shearCurve f t 1 = inclusion one_le_two f := by
+  simp [shearCurve]
+
 private theorem inclusionVec_shearCurve (f : sobolevSpace Γ 2) (t : ℝ) :
     inclusionVec 2 zero_le_one (shearCurve f t) =
       WithLp.toLp 2 ![0, inclusion zero_le_two f] +
         t • WithLp.toLp 2 ![-inclusion zero_le_one (weakDeriv 0 f), 0] := by
   ext1 j
-  fin_cases j <;> simp [shearCurve]
+  fin_cases j <;> simp
 
 private theorem hasDerivAt_shearCurve (f : sobolevSpace Γ 2) (t : ℝ) :
     HasDerivAt (fun s ↦ inclusionVec 2 zero_le_one (shearCurve f s))
@@ -135,7 +183,7 @@ theorem isSobolevCurve_shearCurve (f : sobolevSpace Γ 2) (t₁ t₂ : ℝ) :
         t • WithLp.toLp 2 ![-weakDeriv 0 f, 0] := by
       ext1 t
       ext1 j
-      fin_cases j <;> simp [shearCurve]
+      fin_cases j <;> simp
     rw [h]
     fun_prop
   contDiffOn := by
@@ -153,7 +201,7 @@ theorem sobolevSource_shearCurve (f : sobolevSpace Γ 2) (ht : t ∈ Ioo t₁ t�
   rw [LinearSystem.sobolevSource_def, LinearSystem.sobolevApply_def, hd]
   ext1 j
   fin_cases j <;>
-    simp [shearSystem, mulVecL_apply, shearCurve, h₁, inclusion_weakDeriv]
+    simp [mulVecL_apply, h₁, inclusion_weakDeriv]
 
 /-- **Growth without symmetry**: the solution `(-t ∂ₓf, f)` of the shear system has
 `‖W(t)‖² = t² ‖∂ₓf‖² + ‖f‖²` in `L²`. -/
@@ -161,6 +209,6 @@ theorem norm_sq_shearCurve (f : sobolevSpace Γ 2) (t : ℝ) :
     ‖inclusionVec 2 zero_le_one (shearCurve f t)‖ ^ 2 =
       t ^ 2 * ‖inclusion zero_le_one (weakDeriv 0 f)‖ ^ 2 + ‖inclusion zero_le_two f‖ ^ 2 := by
   rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
-  simp [shearCurve, norm_smul, mul_pow]
+  simp [norm_smul, mul_pow]
 
 end TauCeti.SymmetricHyperbolic.Examples

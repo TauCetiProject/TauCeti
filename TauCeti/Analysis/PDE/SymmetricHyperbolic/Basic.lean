@@ -143,6 +143,22 @@ theorem continuous_matDx
   ext a b
   simp
 
+/-- The time derivative of a constant multiple of a matrix coefficient. -/
+theorem matDt_const_smul (c : ℝ) (M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ)
+    (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    matDt (fun t x ↦ c • M t x) t x = c • matDt M t x := by
+  ext a b
+  simp only [matDt_apply, Matrix.smul_apply, smul_eq_mul, deriv_const_mul_field]
+
+/-- The spatial derivatives of a constant multiple of a matrix coefficient. -/
+theorem matDx_const_smul (c : ℝ) (M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ)
+    (j : Fin n) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    matDx (fun t x ↦ c • M t x) j t x = c • matDx M j t x := by
+  ext a b
+  simp only [matDx_apply, Matrix.smul_apply]
+  exact congr($(fderiv_const_smul_field (𝕜 := ℝ) (f := fun y ↦ M t y a b) c) x
+    (EuclideanSpace.single j 1))
+
 /-- Coefficients of a first-order linear system for `N` unknowns in `n` spatial dimensions. -/
 @[ext] structure LinearSystem (n N : ℕ) where
   /-- The time derivative coefficient. -/

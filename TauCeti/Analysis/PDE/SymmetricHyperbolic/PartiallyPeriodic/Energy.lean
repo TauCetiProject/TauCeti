@@ -35,8 +35,10 @@ depends on the choice of `F`, and multiplying `L` by a constant multiplies both 
 * `LinearSystem.HasBoundedPeriodicCoeffs.sobolevEnergy_sub_eq_integral`: its integrated form.
 * `LinearSystem.HasBoundedPeriodicCoeffs.exists_abs_dotProduct_energyMatrix_le`: the quadratic form
   of the energy matrix is bounded.
-* `LinearSystem.sobolevEnergy_weight_const`, `LinearSystem.sobolevSource_weight_const`: the energy
-  and the operator scale by `c` when `L` is multiplied by `c`.
+* `LinearSystem.HasBoundedPeriodicCoeffs.weight_const`, `LinearSystem.sobolevEnergy_weight_const`,
+  `LinearSystem.sobolevSource_weight_const`: multiplying `L` by a constant `c` keeps the conditions
+  on the coefficients and multiplies the energy and `L W` by `c`. It also multiplies `K` by `c`, see
+  `LinearSystem.energyMatrix_weight_const`.
 
 ## References
 
@@ -108,28 +110,32 @@ namespace LinearSystem.HasBoundedPeriodicCoeffs
 /-- The energy is the integral of `⟪w, A⁰ w⟫` over any fundamental domain. -/
 theorem sobolevEnergy_eq_setIntegral (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
     (hF : IsAddFundamentalDomain Λ F volume) (ht : t ∈ Icc t₁ t₂) (w : sobolevSpaceVec Λ 0 N) :
-    S.sobolevEnergy t w = ∫ x in F, toField w x ⬝ᵥ (S.A0 t x *ᵥ toField w x) :=
-  inner_mulVecL_eq_setIntegral hF (hS.isMultiplier_A0 ht) w w
+    S.sobolevEnergy t w = ∫ x in F, toField w x ⬝ᵥ (S.A0 t x *ᵥ toField w x) := by
+  rw [sobolevEnergy_def]
+  exact inner_mulVecL_eq_setIntegral hF (hS.isMultiplier_A0 ht) w w
 
 /-- The energy bounds the squared `L²` norm if `A⁰ ≥ lowerBound` at the time `t`. -/
 theorem mul_norm_sq_le_sobolevEnergy (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) {lowerBound : ℝ}
     (ht : t ∈ Icc t₁ t₂)
     (h : ∀ x, ∀ ξ : Fin N → ℝ, lowerBound * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ))
-    (w : sobolevSpaceVec Λ 0 N) : lowerBound * ‖w‖ ^ 2 ≤ S.sobolevEnergy t w :=
-  le_inner_mulVecL_self (hS.isMultiplier_A0 ht) (.of_forall h) w
+    (w : sobolevSpaceVec Λ 0 N) : lowerBound * ‖w‖ ^ 2 ≤ S.sobolevEnergy t w := by
+  rw [sobolevEnergy_def]
+  exact le_inner_mulVecL_self (hS.isMultiplier_A0 ht) (.of_forall h) w
 
 /-- The energy is bounded by the squared `L²` norm if `A⁰ ≤ upperBound`. -/
 theorem sobolevEnergy_le_mul_norm_sq (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) {upperBound : ℝ}
     (ht : t ∈ Icc t₁ t₂)
     (h : ∀ x, ∀ ξ : Fin N → ℝ, ξ ⬝ᵥ (S.A0 t x *ᵥ ξ) ≤ upperBound * (ξ ⬝ᵥ ξ))
-    (w : sobolevSpaceVec Λ 0 N) : S.sobolevEnergy t w ≤ upperBound * ‖w‖ ^ 2 :=
-  inner_mulVecL_self_le (hS.isMultiplier_A0 ht) (.of_forall h) w
+    (w : sobolevSpaceVec Λ 0 N) : S.sobolevEnergy t w ≤ upperBound * ‖w‖ ^ 2 := by
+  rw [sobolevEnergy_def]
+  exact inner_mulVecL_self_le (hS.isMultiplier_A0 ht) (.of_forall h) w
 
 /-- The energy of a curve that is continuous in `L²_Λ` is continuous. -/
 theorem continuousOn_sobolevEnergy (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
     {w : ℝ → sobolevSpaceVec Λ 0 N} (hw : ContinuousOn w (Icc t₁ t₂)) :
-    ContinuousOn (fun t ↦ S.sobolevEnergy t (w t)) (Icc t₁ t₂) :=
-  hw.inner (hS.continuousOn_mulVecL_A0 hw)
+    ContinuousOn (fun t ↦ S.sobolevEnergy t (w t)) (Icc t₁ t₂) := by
+  simp only [sobolevEnergy_def]
+  exact hw.inner (hS.continuousOn_mulVecL_A0 hw)
 
 /-! ### The energy identity -/
 
@@ -144,8 +150,8 @@ private theorem inner_mulVecL_energyMatrix (hS : S.HasBoundedPeriodicCoeffs Λ t
   have hxs (a b : Fin N) : IsMultiplier Λ fun x ↦ (∑ j, matDx (S.A j) j t x) a b := by
     simpa only [Matrix.sum_apply] using .sum fun j hj ↦ hx j hj a b
   have hsum (a b : Fin N) :
-      IsMultiplier Λ fun x ↦ (matDt S.A0 t x + ∑ j, matDx (S.A j) j t x) a b :=
-    (hS.isMultiplier_matDt_A0 ht a b).add (hxs a b)
+      IsMultiplier Λ fun x ↦ (matDt S.A0 t x + ∑ j, matDx (S.A j) j t x) a b := by
+    simpa only [Matrix.add_apply] using (hS.isMultiplier_matDt_A0 ht a b).add (hxs a b)
   have hB := hS.isMultiplier_B ht'
   have hK : S.energyMatrix t = fun x ↦
       matDt S.A0 t x + ∑ j, matDx (S.A j) j t x - S.B t x - (S.B t x)ᵀ :=
@@ -153,7 +159,9 @@ private theorem inner_mulVecL_energyMatrix (hS : S.HasBoundedPeriodicCoeffs Λ t
   have hBt : ⟪w, mulVecL (fun x ↦ (S.B t x)ᵀ) w⟫_ℝ = ⟪w, mulVecL (S.B t) w⟫_ℝ := by
     rw [← inner_mulVecL_left_eq_right_transpose, real_inner_comm]
   rw [hK, mulVecL_sub (M := fun x ↦ matDt S.A0 t x + ∑ j, matDx (S.A j) j t x - S.B t x)
-      (M' := fun x ↦ (S.B t x)ᵀ) (fun a b ↦ (hsum a b).sub (hB a b)) (fun a b ↦ hB b a),
+      (M' := fun x ↦ (S.B t x)ᵀ)
+      (fun a b ↦ by simpa only [Matrix.sub_apply] using (hsum a b).sub (hB a b))
+      (fun a b ↦ by simpa only [transpose_apply] using hB b a),
     mulVecL_sub hsum hB,
     mulVecL_add (hS.isMultiplier_matDt_A0 ht) hxs, mulVecL_sum hx]
   simp only [_root_.sub_apply, _root_.add_apply, _root_.sum_apply, inner_sub_right, inner_add_right,
@@ -167,9 +175,9 @@ private theorem two_mul_inner_mulVecL_weakDerivVec (hS : S.HasBoundedPeriodicCoe
       -⟪inclusionVec N zero_le_one w,
         mulVecL (matDx (S.A j) j t) (inclusionVec N zero_le_one w)⟫_ℝ := by
   have h := inner_mulVecL_weakDerivVec_add j (hS.isMultiplier_A j (Ioo_subset_Icc_self ht))
-    (fun a b ↦ contDiff_pi.1 (contDiff_pi.1 (hS.contDiff_A j t ht) a) b)
+    (hS.contDiff_A_entry j ht)
     (fun a b ↦ by simpa only [matDx_apply] using hS.isMultiplier_matDx_A j ht a b) w w
-  have hsym' : (fun x ↦ (S.A j t x)ᵀ) = S.A j t := funext fun x ↦ hsym x
+  have hsym' : (fun x ↦ (S.A j t x)ᵀ) = S.A j t := funext fun x ↦ (hsym x).eq
   have hDx : (fun x ↦ of fun a b ↦ fderiv ℝ (fun y ↦ S.A j t y a b) x
       (EuclideanSpace.single j 1)) = matDx (S.A j) j t :=
     funext fun x ↦ by ext a b; rw [matDx_apply, of_apply]
@@ -195,12 +203,13 @@ theorem hasDerivAt_sobolevEnergy (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
     (fun a b ↦ eventually_of_mem (Icc_mem_nhds ht.1 ht.2) fun r hr ↦ hS.isMultiplier_A0 hr a b)
     (fun a b ↦ .of_forall fun x r hr ↦ hS.hasDerivAt_A0 hr x a b)
     (fun a b ↦ .of_forall fun x r hr ↦ hD r hr x a b) hW'
+  simp only [sobolevEnergy_def]
   refine (hW'.inner ℝ hA).congr_deriv ?_
   have hsymm : ⟪sobolevTimeDeriv t₁ t₂ W t,
       mulVecL (S.A0 t) (inclusionVec N zero_le_one (W t))⟫_ℝ =
       ⟪inclusionVec N zero_le_one (W t), mulVecL (S.A0 t) (sobolevTimeDeriv t₁ t₂ W t)⟫_ℝ := by
     rw [real_inner_comm, inner_mulVecL_left_eq_right_transpose,
-      show (fun x ↦ (S.A0 t x)ᵀ) = S.A0 t from funext hsym₀]
+      show (fun x ↦ (S.A0 t x)ᵀ) = S.A0 t from funext fun x ↦ (hsym₀ x).eq]
   rw [hsymm, hS.inner_mulVecL_energyMatrix ht, sobolevSource_def, sobolevApply_def]
   simp only [inner_add_right, inner_sum, mul_add, Finset.mul_sum,
     fun j ↦ hS.two_mul_inner_mulVecL_weakDerivVec ht j (hsym j) (W t), Finset.sum_neg_distrib]
@@ -222,19 +231,6 @@ theorem hasDerivAt_setIntegral_dotProduct_A0 (hS : S.HasBoundedPeriodicCoeffs Λ
   refine h.congr_of_eventuallyEq ?_
   filter_upwards [Icc_mem_nhds ht.1 ht.2] with s hs
   rw [hS.sobolevEnergy_eq_setIntegral hF hs, toField_inclusionVec]
-
-/-- A bound for the quadratic form of the energy matrix is one for its form on `L²_Λ`. -/
-theorem abs_inner_mulVecL_energyMatrix_le (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
-    (ht : t ∈ Ioo t₁ t₂) {κ : ℝ}
-    (hκ : ∀ x, ∀ ξ : Fin N → ℝ, |ξ ⬝ᵥ (S.energyMatrix t x *ᵥ ξ)| ≤ κ * (ξ ⬝ᵥ ξ))
-    (w : sobolevSpaceVec Λ 0 N) : |⟪w, mulVecL (S.energyMatrix t) w⟫_ℝ| ≤ κ * ‖w‖ ^ 2 := by
-  have hK := hS.isMultiplier_energyMatrix ht
-  refine abs_le.2 ⟨?_, inner_mulVecL_self_le hK
-    (.of_forall fun x ξ ↦ (le_abs_self _).trans (hκ x ξ)) w⟩
-  rw [← neg_mul]
-  exact le_inner_mulVecL_self hK (.of_forall fun x ξ ↦ by
-    rw [neg_mul]
-    exact (abs_le.1 (hκ x ξ)).1) w
 
 /-- **The integrated energy identity**: `E(t) - E(s) = ∫ₛᵗ (⟪W, K W⟫ + 2 ⟪W, L W⟫)` for all
 `s, t ∈ [t₁, t₂]`, in the inner product of `L²_Λ`. -/
@@ -268,13 +264,43 @@ theorem sobolevEnergy_sub_eq_integral (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t
         ((ae_restrict_mem measurableSet_Ioo).mono fun r hr ↦ (hE r hr).deriv))
     ((ae_restrict_mem measurableSet_Ioo).mono fun r hr ↦ ?_)
   refine (abs_add_le _ _).trans (add_le_add
-    (hS.abs_inner_mulVecL_energyMatrix_le (hO hr) (hκ r (hO hr)) _) ?_)
+    (abs_inner_mulVecL_self_le (hS.isMultiplier_energyMatrix (hO hr))
+      (.of_forall (hκ r (hO hr))) _) ?_)
   rw [abs_mul, abs_two]
   exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm _ _) zero_le_two
 
 end LinearSystem.HasBoundedPeriodicCoeffs
 
 /-! ### Scaling -/
+
+omit [DiscreteTopology Λ] in
+/-- Multiplying a linear system by a constant keeps the conditions on its coefficients. -/
+theorem LinearSystem.HasBoundedPeriodicCoeffs.weight_const
+    (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (c : ℝ) :
+    (S.weight fun _ _ ↦ c).HasBoundedPeriodicCoeffs Λ t₁ t₂ := by
+  have h₀ : (S.weight fun _ _ ↦ c).A0 = fun t x ↦ c • S.A0 t x :=
+    funext₂ fun t x ↦ S.weight_A0 _ t x
+  have h (j : Fin n) : (S.weight fun _ _ ↦ c).A j = fun t x ↦ c • S.A j t x :=
+    funext₂ fun t x ↦ S.weight_A _ t x j
+  have hB : (S.weight fun _ _ ↦ c).B = fun t x ↦ c • S.B t x :=
+    funext₂ fun t x ↦ S.weight_B _ t x
+  have hbd {M : Matrix (Fin N) (Fin N) ℝ} {C : ℝ} (hM : ∀ a b, |M a b| ≤ C) (a b : Fin N) :
+      |(c • M) a b| ≤ |c| * C := by
+    rw [Matrix.smul_apply, smul_eq_mul, abs_mul]
+    exact mul_le_mul_of_nonneg_left (hM a b) (abs_nonneg c)
+  constructor <;> simp only [h₀, h, hB, matDt_const_smul, matDx_const_smul]
+  · exact fun t ht ℓ hℓ ↦ (hS.periodic_A0 t ht ℓ hℓ).comp (c • ·)
+  · exact fun j t ht ℓ hℓ ↦ (hS.periodic_A j t ht ℓ hℓ).comp (c • ·)
+  · exact fun t ht ℓ hℓ ↦ (hS.periodic_B t ht ℓ hℓ).comp (c • ·)
+  · exact hS.contDiffOn_A0.const_smul c
+  · exact fun j ↦ (hS.continuousOn_A j).const_smul c
+  · exact fun j t ht ↦ (hS.contDiff_A j t ht).const_smul c
+  · exact hS.continuousOn_B.const_smul c
+  · exact hS.exists_bound_A0.imp' (|c| * ·) fun _ h t ht x ↦ hbd (h t ht x)
+  · exact fun j ↦ (hS.exists_bound_A j).imp' (|c| * ·) fun _ h t ht x ↦ hbd (h t ht x)
+  · exact hS.exists_bound_B.imp' (|c| * ·) fun _ h t ht x ↦ hbd (h t ht x)
+  · exact hS.exists_bound_matDt_A0.imp' (|c| * ·) fun _ h t ht x ↦ hbd (h t ht x)
+  · exact fun j ↦ (hS.exists_bound_matDx_A j).imp' (|c| * ·) fun _ h t ht x ↦ hbd (h t ht x)
 
 /-- Multiplying a linear system by the constant `c` multiplies its energy by `c`. -/
 theorem LinearSystem.sobolevEnergy_weight_const (S : LinearSystem n N) (c t : ℝ)

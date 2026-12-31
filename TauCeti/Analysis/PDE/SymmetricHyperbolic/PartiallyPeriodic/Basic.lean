@@ -31,6 +31,8 @@ the curve in `L²_Λ`, and the `∂ⱼW` are weak derivatives. This differs from
 
 * `LinearSystem.hasBoundedPeriodicCoeffs_const`: constant coefficients satisfy these conditions.
 * `LinearSystem.HasBoundedPeriodicCoeffs.toField_sobolevApply_ae_eq`: the values of `L W`.
+* `IsSobolevCurve.congr`, `sobolevTimeDeriv_congr`, `LinearSystem.sobolevSource_congr`: only the
+  values of a curve on `[t₁, t₂]` matter.
 * `LinearSystem.HasBoundedPeriodicCoeffs.continuousOn_sobolevSource`: `L W ∈ C([t₁, t₂]; L²_Λ)`.
 
 ## References
@@ -152,15 +154,18 @@ theorem isMultiplier_matDt_A0 (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (ht
     filter_upwards [Icc_mem_nhds ht.1 ht.2] with s hs
     rw [hS.periodic_A0 s hs ℓ hℓ x]
 
+/-- At the interior times the entries of `Aʲ` are `C¹` in space. -/
+theorem contDiff_A_entry (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (j : Fin n)
+    (ht : t ∈ Ioo t₁ t₂) (a b : Fin N) : ContDiff ℝ 1 fun x ↦ S.A j t x a b := by
+  simpa only [of_symm_apply] using contDiff_pi.1 (contDiff_pi.1 (hS.contDiff_A j t ht) a) b
+
 /-- The entries of `∂ⱼAʲ` are multipliers of `L²_Λ` at every interior time. -/
 theorem isMultiplier_matDx_A (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (j : Fin n)
     (ht : t ∈ Ioo t₁ t₂) (a b : Fin N) : IsMultiplier Λ fun x ↦ matDx (S.A j) j t x a b := by
   obtain ⟨C, hC⟩ := hS.exists_bound_matDx_A j
-  have hA : ContDiff ℝ 1 fun x ↦ S.A j t x a b :=
-    contDiff_pi.1 (contDiff_pi.1 (hS.contDiff_A j t ht) a) b
   refine .of_continuous ?_ (fun ℓ hℓ x ↦ ?_) fun x ↦ hC t ht x a b
   · simp only [matDx_apply]
-    exact (hA.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    exact ((hS.contDiff_A_entry j ht a b).continuous_fderiv one_ne_zero).clm_apply continuous_const
   · have h : (fun y ↦ S.A j t (y + ℓ) a b) = fun y ↦ S.A j t y a b :=
       funext fun y ↦ by rw [hS.periodic_A j t (Ioo_subset_Icc_self ht) ℓ hℓ y]
     simp only [matDx_apply]
@@ -238,13 +243,23 @@ theorem sobolevTimeDeriv_def (t₁ t₂ : ℝ) (W : ℝ → sobolevSpaceVec Λ 1
 theorem sobolevTimeDeriv_eq_of_hasDerivWithinAt {W : ℝ → sobolevSpaceVec Λ 1 N}
     {w' : sobolevSpaceVec Λ 0 N} (h : t₁ < t₂) (ht : t ∈ Icc t₁ t₂)
     (hW : HasDerivWithinAt (fun s ↦ inclusionVec N zero_le_one (W s)) w' (Icc t₁ t₂) t) :
-    sobolevTimeDeriv t₁ t₂ W t = w' :=
-  hW.derivWithin (uniqueDiffOn_Icc h t ht)
+    sobolevTimeDeriv t₁ t₂ W t = w' := by
+  rw [sobolevTimeDeriv_def]
+  exact hW.derivWithin (uniqueDiffOn_Icc h t ht)
 
 /-- Outside the interval the time derivative is zero by convention. -/
 theorem sobolevTimeDeriv_of_notMem (W : ℝ → sobolevSpaceVec Λ 1 N) (ht : t ∉ Icc t₁ t₂) :
-    sobolevTimeDeriv t₁ t₂ W t = 0 :=
-  derivWithin_zero_of_notMem_closure (by rwa [isClosed_Icc.closure_eq])
+    sobolevTimeDeriv t₁ t₂ W t = 0 := by
+  rw [sobolevTimeDeriv_def]
+  exact derivWithin_zero_of_notMem_closure (by rwa [isClosed_Icc.closure_eq])
+
+/-- The time derivative depends only on the values of the curve on `[t₁, t₂]`. -/
+theorem sobolevTimeDeriv_congr {V W : ℝ → sobolevSpaceVec Λ 1 N} (h : EqOn V W (Icc t₁ t₂))
+    (t : ℝ) : sobolevTimeDeriv t₁ t₂ V t = sobolevTimeDeriv t₁ t₂ W t := by
+  by_cases ht : t ∈ Icc t₁ t₂
+  · rw [sobolevTimeDeriv_def, sobolevTimeDeriv_def]
+    exact derivWithin_congr (fun s hs ↦ by rw [h hs]) (by rw [h ht])
+  · rw [sobolevTimeDeriv_of_notMem _ ht, sobolevTimeDeriv_of_notMem _ ht]
 
 /-- The time derivative of a constant multiple. -/
 theorem sobolevTimeDeriv_const_smul (t₁ t₂ c : ℝ) (W : ℝ → sobolevSpaceVec Λ 1 N) (t : ℝ) :
@@ -259,8 +274,9 @@ variable {V W : ℝ → sobolevSpaceVec Λ 1 N}
 /-- The time derivative of a curve is its derivative within the interval. -/
 theorem hasDerivWithinAt (hW : IsSobolevCurve t₁ t₂ W) (ht : t ∈ Icc t₁ t₂) :
     HasDerivWithinAt (fun s ↦ inclusionVec N zero_le_one (W s)) (sobolevTimeDeriv t₁ t₂ W t)
-      (Icc t₁ t₂) t :=
-  (hW.contDiffOn.differentiableOn one_ne_zero t ht).hasDerivWithinAt
+      (Icc t₁ t₂) t := by
+  rw [sobolevTimeDeriv_def]
+  exact (hW.contDiffOn.differentiableOn one_ne_zero t ht).hasDerivWithinAt
 
 /-- The time derivative of a curve is its derivative at the interior times. -/
 theorem hasDerivAt (hW : IsSobolevCurve t₁ t₂ W) (ht : t ∈ Ioo t₁ t₂) :
@@ -271,8 +287,13 @@ theorem hasDerivAt (hW : IsSobolevCurve t₁ t₂ W) (ht : t ∈ Ioo t₁ t₂) 
 theorem continuousOn_sobolevTimeDeriv (hW : IsSobolevCurve t₁ t₂ W) :
     ContinuousOn (sobolevTimeDeriv t₁ t₂ W) (Icc t₁ t₂) := by
   rcases lt_or_ge t₁ t₂ with h | h
-  · exact hW.contDiffOn.continuousOn_derivWithin (uniqueDiffOn_Icc h) le_rfl
+  · rw [funext (sobolevTimeDeriv_def t₁ t₂ W)]
+    exact hW.contDiffOn.continuousOn_derivWithin (uniqueDiffOn_Icc h) le_rfl
   · exact (subsingleton_Icc_of_ge h).continuousOn _
+
+/-- A curve that agrees on `[t₁, t₂]` with a curve of the class is in the class. -/
+theorem congr (hW : IsSobolevCurve t₁ t₂ W) (h : EqOn V W (Icc t₁ t₂)) : IsSobolevCurve t₁ t₂ V :=
+  ⟨hW.continuousOn.congr h, hW.contDiffOn.congr fun t ht ↦ by rw [h ht]⟩
 
 /-- A curve of the class on `[t₁, t₂]` is in the class on a shorter interval. -/
 theorem mono (hW : IsSobolevCurve t₁ t₂ W) {s₁ s₂ : ℝ} (h₁ : t₁ ≤ s₁) (h₂ : s₂ ≤ t₂) :
@@ -373,6 +394,12 @@ theorem LinearSystem.sobolevSource_def (S : LinearSystem n N) (t₁ t₂ : ℝ)
     S.sobolevSource t₁ t₂ W t = S.sobolevApply t (sobolevTimeDeriv t₁ t₂ W t) (W t) :=
   (rfl)
 
+/-- At a time of `[t₁, t₂]` the source depends only on the values of the curve on `[t₁, t₂]`. -/
+theorem LinearSystem.sobolevSource_congr (S : LinearSystem n N) {V W : ℝ → sobolevSpaceVec Λ 1 N}
+    (h : EqOn V W (Icc t₁ t₂)) (ht : t ∈ Icc t₁ t₂) :
+    S.sobolevSource t₁ t₂ V t = S.sobolevSource t₁ t₂ W t := by
+  rw [sobolevSource_def, sobolevSource_def, sobolevTimeDeriv_congr h, h ht]
+
 /-- The source of a sum of two curves is the sum of their sources. -/
 theorem LinearSystem.sobolevSource_add (S : LinearSystem n N) {V W : ℝ → sobolevSpaceVec Λ 1 N}
     (hV : IsSobolevCurve t₁ t₂ V) (hW : IsSobolevCurve t₁ t₂ W) (t : ℝ) :
@@ -432,6 +459,7 @@ theorem continuousOn_mulVecL_A0 (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
 theorem continuousOn_sobolevSource (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
     {W : ℝ → sobolevSpaceVec Λ 1 N} (hW : IsSobolevCurve t₁ t₂ W) :
     ContinuousOn (S.sobolevSource t₁ t₂ W) (Icc t₁ t₂) := by
+  simp only [funext (S.sobolevSource_def t₁ t₂ W), sobolevApply_def]
   obtain ⟨_, hC⟩ := hS.exists_bound_B
   refine ((hS.continuousOn_mulVecL_A0 hW.continuousOn_sobolevTimeDeriv).add
     (continuousOn_finsetSum _ fun j _ ↦ ?_)).add
