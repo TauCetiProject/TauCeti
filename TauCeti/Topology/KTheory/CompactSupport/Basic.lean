@@ -139,11 +139,12 @@ extension `OnePoint.map f : X⁺ → X'⁺`, which is continuous and sends `∞`
 noncomputable def pullback (f : X → X') (hf : IsProperMap f) :
     CompactlySupportedTopologicalKZero 𝕜 X' →+ CompactlySupportedTopologicalKZero 𝕜 X :=
   RelativeTopologicalKZero.pullback 𝕜 ⟨OnePoint.map f, continuous_onePointMap_of_isProperMap hf⟩
-    (Set.mapsTo_singleton.2 rfl)
+    (Set.mapsTo_singleton.2 (OnePoint.map_infty f))
 
 theorem pullback_def (f : X → X') (hf : IsProperMap f) :
     pullback 𝕜 f hf = RelativeTopologicalKZero.pullback 𝕜
-      ⟨OnePoint.map f, continuous_onePointMap_of_isProperMap hf⟩ (Set.mapsTo_singleton.2 rfl) :=
+      ⟨OnePoint.map f, continuous_onePointMap_of_isProperMap hf⟩
+      (Set.mapsTo_singleton.2 (OnePoint.map_infty f)) :=
   (rfl)
 
 /-- The difference class in `K⁰(X⁺)` of a pulled back class is the pullback of its difference class
@@ -258,10 +259,7 @@ theorem forgetSupport_extend (he : IsOpenEmbedding e) (a : CompactlySupportedTop
         (RelativeTopologicalKZero.toTopologicalKZero 𝕜 (OnePoint X) {∞} a) := by
   rw [forgetSupport_apply, toTopologicalKZero_extend, TopologicalKZero.pullback_pullback]
   congr 2
-  refine ContinuousMap.ext fun x ↦ congrFun (onePointCollapse_comp_of_comp_eq
-    (coe_injective.comp he.injective) he.injective (φ := id) rfl ?_) x
-  rintro x' ⟨x, hx⟩
-  exact ⟨x, coe_injective hx⟩
+  exact ContinuousMap.ext fun x ↦ onePointCollapse_coe_comp_coe e id x
 
 end Extend
 
@@ -303,11 +301,17 @@ theorem pullback_extend [T2Space X] [T2Space X'] {U : Type*} [TopologicalSpace U
   -- Both maps are the collapse along `(↑) ∘ e'` and `g`.
   refine (congrFun (onePointCollapse_comp_of_comp_eq (coe_injective.comp he.injective) hinj'
     (k := OnePoint.map f) (φ := g) ?_ ?_) x).trans (map_onePointCollapse hinj' g x).symm
-  · exact funext fun v ↦ congrArg ((↑) : X' → OnePoint X') (congrFun hcomm v)
+  · ext1 v
+    rw [Function.comp_apply, Function.comp_apply, OnePoint.map_some]
+    exact congrArg ((↑) : X' → OnePoint X') (congrFun hcomm v)
   · intro m hm
     induction m using OnePoint.rec with
-    | infty => exact (hm.elim fun u hu ↦ coe_ne_infty _ hu).elim
+    | infty =>
+      rw [Set.mem_preimage, OnePoint.map_infty] at hm
+      obtain ⟨u, hu⟩ := hm
+      exact (coe_ne_infty _ hu).elim
     | coe x =>
+      rw [Set.mem_preimage, OnePoint.map_some] at hm
       obtain ⟨u, hu⟩ := hm
       obtain ⟨v, rfl⟩ := hpre ⟨u, coe_injective hu⟩
       exact ⟨v, rfl⟩
@@ -317,10 +321,7 @@ theorem pullback_extend [T2Space X] [T2Space X'] {U : Type*} [TopologicalSpace U
 /-- The compactly supported group of the empty space vanishes: its one-point compactification is
 the point at infinity. -/
 instance [IsEmpty X] : Subsingleton (CompactlySupportedTopologicalKZero 𝕜 X) := by
-  have h : ({∞} : Set (OnePoint X)) = Set.univ :=
-    Set.eq_univ_of_forall fun m ↦ by induction m using OnePoint.rec with
-      | infty => rfl
-      | coe x => exact isEmptyElim x
+  have h : ({∞} : Set (OnePoint X)) = Set.univ := (Set.singleton_nonempty _).eq_univ
   unfold CompactlySupportedTopologicalKZero
   rw [h]
   infer_instance
