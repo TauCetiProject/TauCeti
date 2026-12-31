@@ -40,6 +40,8 @@ on the sum of the `M_μ`, since they shift the weights by `±rαᵢ` and the mul
 * `SatisfiesWeightLaws.exists_forall_dividedE_smul_eq_zero`,
   `SatisfiesWeightLaws.exists_forall_dividedF_smul_eq_zero`: with finitely many weights, the
   divided powers act locally nilpotently on the sum of the weight spaces.
+* `SatisfiesWeightLaws.exists_forall_divided_smul_eq_zero_of_finite`: with finitely many weights,
+  the divided powers of all `Eᵢ` and `Fᵢ` act locally nilpotently on a type-1 module.
 
 ## References
 
@@ -122,6 +124,17 @@ theorem SatisfiesWeightLaws.exists_forall_dividedF_smul_eq_zero (h : SatisfiesWe
     (fun μ x hx r => h.dividedF_smul_mem hx i r) hx
   simpa only [Nat.cofinite_eq_atTop, Filter.eventually_atTop] using
     hasFiniteSupport_iff_eventually_eq_zero.mp hs
+
+/-- On a type-1 module with only finitely many weights, the divided powers of all `Eᵢ` and `Fᵢ` act
+locally nilpotently. -/
+theorem SatisfiesWeightLaws.exists_forall_divided_smul_eq_zero_of_finite [DecidableEq X]
+    {G : InternalGrading k M X} (h : SatisfiesWeightLaws D M G.piece)
+    (hfin : {μ | G.piece μ ≠ ⊥}.Finite) :
+    (∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedE D k i r • x = 0) ∧
+      ∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedF D k i r • x = 0 := by
+  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
+  exact ⟨fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x),
+    fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)⟩
 
 end QuantizedEnvelopingAlgebra
 

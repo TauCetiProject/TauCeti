@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PoincareDual
 /-!
 # The curvature form integrates over the Poincaré dual of the first Chern class
 
-Let `P → X` be a smooth principal `G`-bundle over a closed connected oriented four-manifold, `A` a
+Let `P → X` be a smooth principal `G`-bundle over a closed oriented four-manifold, `A` a
 connection form on `P`, and `χ : G → U(1)` a continuous character with real weight `L_χ`. For every
 closed two-form `σ` on `X`, the central curvature form `c_χ(A) = ⟨L_χ, F_A⟩` satisfies
 
@@ -25,7 +25,9 @@ closed two-form `σ` on `X`, the central curvature form `c_χ(A) = ⟨L_χ, F_A�
 for a circle bundle and the curvature `F_A = i F`, `∫_X F ∧ σ = -2π ∫_{PD(c₁)} σ`
 (`TauCeti.PrincipalBundle.IsConnectionForm.`
 `integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom`). The sign is that of
-`c₁ = [(i / 2π) F_A] = -[F] / 2π`.
+`c₁ = [(i / 2π) F_A] = -[F] / 2π`. Equivalently, the Poincaré pairing of `[-F]` with a closed
+two-form `σ` is `⟨[-F], [σ]⟩ = 2π ∫_{PD(c₁)} σ`
+(`TauCeti.PrincipalBundle.IsConnectionForm.poincarePairing_neg_circleCurvature_eq`).
 
 The form `σ` need not have integral periods. For a symplectic form `σ` the integral on the right is
 the symplectic area `TauCeti.areaHom σ` of the class of curves dual to the line `P ×_χ ℂ`. The left
@@ -42,6 +44,8 @@ curvature forms, both representing integral classes, see
 * `TauCeti.PrincipalBundle.IsConnectionForm.`
   `integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom`: the same for the curvature two-form of
   a circle connection.
+* `TauCeti.PrincipalBundle.IsConnectionForm.poincarePairing_neg_circleCurvature_eq`: the same as a
+  Poincaré pairing, `⟨[-F], [σ]⟩ = 2π ∫_{PD(c₁)} σ`.
 
 ## References
 
@@ -67,10 +71,10 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [CompactSpace M] [ConnectedSpace M] [ChartedSpace E M]
+  [CompactSpace M] [ChartedSpace E M]
 
 /-- **Chern–Weil against a closed two-form.** Let `P` be a smooth principal `G`-bundle over a closed
-connected four-manifold `X` oriented by `o`, `A` a connection form on `P`, and `χ : G → U(1)` a
+four-manifold `X` oriented by `o`, `A` a connection form on `P`, and `χ : G → U(1)` a
 continuous character. For every closed two-form `σ`, with arbitrary real periods,
 `∫_X c_χ(A) ∧ σ = -2π ∫_{PD(c₁(P ×_χ ℂ))} σ`. -/
 theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_areaHom
@@ -107,7 +111,7 @@ theorem integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_
   exact h
 
 /-- **Chern–Weil for a circle connection against a closed two-form.** Let `P` be a principal circle
-bundle over a closed connected four-manifold `X` oriented by `o`, `A` a connection form on `P` with
+bundle over a closed four-manifold `X` oriented by `o`, `A` a connection form on `P` with
 curvature `F_A = i F`, and `l = c₁(P ×_{U(1)} ℂ)`. For every closed two-form `σ`, with arbitrary
 real periods, `∫_X F ∧ σ = -2π ∫_{PD(l)} σ`. -/
 theorem integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom
@@ -124,5 +128,29 @@ theorem integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom
   rw [circleCurvature_def, ← characterFirstChernClass_id]
   exact
     integralTopForm_wedge_curvaturePairing_groupLieAlgebraWeight_eq_neg_mul_areaHom hE o _ hA _ σ
+
+/-- **The area of a label by Chern–Weil.** Let `P` be a principal circle bundle over a closed
+four-manifold `X` oriented by `o`, `A` a connection form on `P` with curvature
+`F_A = i F`, and `l = c₁(P ×_{U(1)} ℂ)`. For every closed two-form `σ`, the Poincaré pairing of the
+closed form `-F` with `σ` is `⟨[-F], [σ]⟩ = 2π ∫_{PD(l)} σ`. -/
+theorem poincarePairing_neg_circleCurvature_eq
+    {P : M → Type} [TopologicalSpace (TotalSpace Circle P)] [∀ x, TopologicalSpace (P x)]
+    [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
+    [ContMDiffFiberBundle ∞ Circle P I (𝓡 1)]
+    {A : SmoothForm (I.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hE : finrank ℝ E = 3 + 1) (o : Manifold.Orientation I M (Fin (2 + 2)))
+    (hA : IsConnectionForm A) (σ : closedForms I M 2) :
+    poincarePairing I M o
+        (deRhamCohomology.mk I 2 ⟨_, neg_mem hA.isClosed_circleCurvature.mem_closedForms⟩)
+        (compactlySupportedDeRhamCohomology.mk I 2 ⟨σ.val, (mem_compactlySupportedClosedForms I).2
+          ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _), σ.property⟩⟩) =
+      2 * π * areaHom σ ((o.toHomologicalOrientation hE).secondPoincareDualEquiv hE rfl
+        ((TopCat.of M).uliftIntegralCohomologyEquiv 2
+          (lineFirstChernClass ℂ (AssociatedBundle Circle P ℂ) (finrank_self ℂ)))) := by
+  have h := hA.integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom hE o σ
+  rw [← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply] at h
+  rw [poincarePairing_mk, ← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply, map_neg,
+    LinearMap.neg_apply, map_neg]
+  exact neg_eq_iff_eq_neg.2 h
 
 end TauCeti.PrincipalBundle.IsConnectionForm

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
 public import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
-public import TauCeti.Analysis.Calculus.DifferentialForm.Pullback
+public import TauCeti.Analysis.Calculus.DifferentialForm.Pullback.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.UniqueDifferential
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import Mathlib.Analysis.Calculus.FDeriv.ContinuousAlternatingMap

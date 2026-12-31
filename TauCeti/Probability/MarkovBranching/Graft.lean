@@ -52,6 +52,8 @@ is an allowed split of a positive size `n`.
   the single vertex.
 * `TauCeti.ButcherTree.graftPi_singleton_node`, `TauCeti.ButcherTree.graftLaw_singleton_node`: the
   mass of a single tree, as a sum over the families of children with the given multiset.
+* `TauCeti.ButcherTree.graftPi_range_unary`, `TauCeti.ButcherTree.graftLaw_range_unary`: a graft of
+  a number of trees other than one has no unary root.
 * `TauCeti.ButcherTree.ae_rootSplit_graftPi`, `TauCeti.ButcherTree.ae_size_graftPi` and their
   forms for `graftLaw`: grafting trees of prescribed sizes gives the corresponding root split, and
   a tree of size `n` when the sizes form an allowed split of `n`.
@@ -113,6 +115,15 @@ theorem graftPi_of_unique [Unique ι] (μ : ι → Measure ButcherTree) :
   congr 1
   funext f
   simp [univ_unique, unary_def]
+
+/-- A graft of a number of trees other than one has no unary root: the new root has one child for
+each occurrence. -/
+theorem graftPi_range_unary (μ : ι → Measure ButcherTree) (h : Fintype.card ι ≠ 1) :
+    graftPi μ (Set.range unary) = 0 := by
+  rw [graftPi_apply, ← measure_empty (μ := Measure.pi μ)]
+  congr 1
+  ext f
+  simpa using h
 
 /-- Reindexing the occurrences does not change the graft. -/
 theorem graftPi_comp_equiv (μ : ι → Measure ButcherTree) (e : κ ≃ ι) :
@@ -207,6 +218,10 @@ theorem graftLaw_def (T : ℕ → Measure ButcherTree) (ℓ : List ℕ) :
   have : Unique (Fin [i].length) := (finCongr List.length_singleton).unique
   rw [graftLaw_def, graftPi_of_unique]
   simp
+
+/-- A graft along a list of sizes of length other than one has no unary root. -/
+theorem graftLaw_range_unary (h : ℓ.length ≠ 1) : graftLaw T ℓ (Set.range unary) = 0 :=
+  graftPi_range_unary _ (by simpa using h)
 
 /-- Grafting along a list of sizes with probability laws gives a probability law. -/
 theorem isProbabilityMeasure_graftLaw (hT : ∀ i ∈ ℓ, IsProbabilityMeasure (T i)) :

@@ -159,6 +159,11 @@ theorem isModular_of_subsingleton [Subsingleton M] : B.IsModular a := by
   refine ⟨0, Subsingleton.elim _ _, ⟨?_, ?_⟩⟩ <;>
     exact ⟨fun x y _ ↦ Subsingleton.elim x y, fun f ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
+/-- Transposing a modular form preserves its scale. -/
+theorem IsModular.flip (h : B.IsModular a) : B.flip.IsModular a := by
+  obtain ⟨C, rfl, hC⟩ := h
+  exact ⟨C.flip, LinearMap.ext₂ fun x y ↦ by simp, hC.flip⟩
+
 /-- Modularity is transported along a linear equivalence of the underlying modules. -/
 theorem IsModular.congr {M' : Type*} [AddCommMonoid M'] [Module R M'] (h : B.IsModular a)
     (e : M ≃ₗ[R] M') : (congr e B).IsModular a := by
@@ -298,10 +303,9 @@ theorem IsModular.exists_eq_smul_of_forall_dvd (h : B.IsModular a) (ha : a ∈ n
   have hdvd : ∀ y, r ∣ C x y := fun y ↦ by
     obtain ⟨c, hc⟩ := hx y
     exact ⟨c, (mul_cancel_left_mem_nonZeroDivisors ha).mp (by simpa [mul_assoc] using hc)⟩
-  obtain ⟨f, hf⟩ := LinearMap.exists_smul_eq_of_forall_dvd
-    (isRegular_iff_mem_nonZeroDivisors.mpr hr).left hdvd
-  obtain ⟨z, rfl⟩ := hC.bijective_left.2 f
-  exact ⟨z, hC.bijective_left.1 (by rw [map_smul, hf])⟩
+  obtain ⟨z, hz⟩ := (C.forall_dvd_apply_iff_exists_smul_eq hC.bijective_left
+    (isRegular_iff_mem_nonZeroDivisors.mpr hr).left).mp hdvd
+  exact ⟨z, hz.symm⟩
 
 /-- **Orthogonal sums of modular forms are modular.** If two orthogonal submodules carry
 `a`-modular restrictions of a symmetric form, with `a` a non-zero-divisor, so does their sum. -/

@@ -225,7 +225,7 @@ trace. -/
 theorem IsTotallyPositive.norm_le_trace [NumberField K] [IsTotallyReal K] {x : K}
     (hx : IsTotallyPositive x) (φ : K →+* ℂ) : ‖φ x‖ ≤ Algebra.trace ℚ K x := by
   have hw := IsTotallyReal.isReal (InfinitePlace.mk φ)
-  rw [← InfinitePlace.apply, ← norm_embedding_of_isReal hw, Real.norm_of_nonneg (hx _ hw).le,
+  rw [← InfinitePlace.apply, apply_eq_embedding_of_isReal_of_nonneg hw (hx _ hw).le,
     ← TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace]
   exact Finset.single_le_sum (f := fun w ↦ embedding_of_isReal (IsTotallyReal.isReal w) x)
     (fun w _ ↦ (hx w _).le) (Finset.mem_univ _)

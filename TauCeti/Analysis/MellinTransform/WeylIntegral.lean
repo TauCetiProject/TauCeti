@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Calculus.WeylFractionalIntegral.ComplexOrder
 public import TauCeti.Analysis.MellinTransform.WeightedPlancherel
 import TauCeti.Analysis.Inequalities.Hardy.Weyl
 import TauCeti.Analysis.MellinTransform.Beta
-import TauCeti.Analysis.MellinTransform.Convolution
+import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.Analysis.MellinTransform.Uniqueness
 

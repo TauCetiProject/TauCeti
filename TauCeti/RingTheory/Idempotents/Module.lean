@@ -98,6 +98,10 @@ hypothesis in the intended applications.
   module over the corner ring `eAe` (`IsIdempotentElem.Corner`), which acts by restricting the
   action of `A`, as recorded by `IsIdempotentElem.Corner.coe_smul`. This is the module structure the
   corner functor `M ↦ eM` of Morita theory is built on.
+* `IsIdempotentElem.finite_corner_smul_top`: the piece `e • M` is finitely generated over `eAe` when
+  `M` is finitely generated over `A` and `A` is a finite algebra over a commutative semiring. Some
+  finiteness of `A` is needed: over an arbitrary ring, `eA` need not be finitely generated as a left
+  module over `eAe`.
 * `TauCeti.isIdempotentElem_of_smul_eq_self`: an element `e ∈ A` that fixes `S` pointwise and
   annihilates the kernel of `Algebra.lsmul` is automatically idempotent.
 * `TauCeti.IsIndecomposableModule.forall_smul_eq_zero_or_forall_smul_eq_self`: a central
@@ -513,6 +517,24 @@ theorem coe_algebraMap_corner_smul {R : Type*} [CommSemiring R] [Algebra R A] (r
       algebraMap R A r • (x : M) := by
   rw [Corner.coe_smul, Corner.val_algebraMap, Algebra.smul_def, mul_smul,
     he.smul_eq_self_of_mem_smul_top x.property]
+
+/-- **The corner of a finitely generated module over a finite algebra is finitely generated** over
+the corner ring. -/
+theorem finite_corner_smul_top (R : Type*) [CommSemiring R] [Algebra R A] [Module.Finite R A]
+    [Module.Finite A M] : Module.Finite he.Corner ↥(e • (⊤ : Submodule S M)) := by
+  let : Module R M := Module.compHom M (algebraMap R A)
+  have : IsScalarTower R A M := .of_compHom R A M
+  have : Module.Finite R M := .trans A M
+  have : Module.Finite R ↥(e • (⊤ : Submodule R M)) := Submodule.finite_smul_top e
+  have : Module.Finite he.Corner ↥(e • (⊤ : Submodule R M)) := .of_restrictScalars_finite R _ _
+  -- the pieces formed with `R`-submodules and with `S`-submodules have the same elements
+  let f : ↥(e • (⊤ : Submodule R M)) →ₗ[he.Corner] ↥(e • (⊤ : Submodule S M)) :=
+    { toFun := fun x ↦ ⟨x.val, he.mem_smul_top_iff_smul_eq_self.2
+        (he.smul_eq_self_of_mem_smul_top x.property)⟩
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  exact .of_surjective f fun x ↦ ⟨⟨x.val, he.mem_smul_top_iff_smul_eq_self.2
+    (he.smul_eq_self_of_mem_smul_top x.property)⟩, rfl⟩
 
 section Semiring
 

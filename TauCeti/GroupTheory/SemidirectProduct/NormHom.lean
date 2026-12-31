@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
@@ -58,23 +56,22 @@ variable {N Q A : Type*} [Group N] [Group Q] [Fintype Q] [CommMonoid A]
 /-- Given a finite group `Q` acting on a group `N` via `φ : Q →* MulAut N` and a monoid
 homomorphism `ν : N →* A` into a commutative monoid `A`, the **norm homomorphism**
 `N ⋊[φ] Q →* A` sends `s` to `∏ τ : Q, ν (φ τ s.left)`. -/
-def normHom (φ : Q →* MulAut N) (ν : N →* A) : N ⋊[φ] Q →* A where
-  toFun s := ∏ τ : Q, ν (φ τ s.left)
-  map_one' := by simp
-  map_mul' a b := by
-    simp only [mul_left, map_mul, Finset.prod_mul_distrib]
-    congr 1
-    rw [← Equiv.prod_comp (Equiv.mulRight a.right) fun τ : Q ↦ ν (φ τ b.left)]
-    simp [map_mul]
+def normHom (φ : Q →* MulAut N) (ν : N →* A) : N ⋊[φ] Q →* A :=
+  liftOfInvariant (φ := φ) (∏ τ : Q, ν.comp (φ τ).toMonoidHom) fun g x ↦ by
+    simpa only [_root_.prod_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      Equiv.coe_mulRight, map_mul, MulAut.mul_apply] using
+      Equiv.prod_comp (Equiv.mulRight g) (fun τ : Q ↦ ν (φ τ x))
 
 /-- Evaluation of `MonoidHom.normHom` at `s : N ⋊[φ] Q`. -/
 @[simp]
 theorem normHom_apply (φ : Q →* MulAut N) (ν : N →* A) (s : N ⋊[φ] Q) :
-    normHom φ ν s = ∏ τ : Q, ν (φ τ s.left) := by rfl
+    normHom φ ν s = ∏ τ : Q, ν (φ τ s.left) := by
+  simp [normHom]
 
 /-- On `inl x`, `MonoidHom.normHom` is the product of `ν` over the `Q`-orbit of `x`. -/
 theorem normHom_inl (φ : Q →* MulAut N) (ν : N →* A) (x : N) :
-    normHom φ ν (SemidirectProduct.inl x) = ∏ τ : Q, ν (φ τ x) := by rfl
+    normHom φ ν (SemidirectProduct.inl x) = ∏ τ : Q, ν (φ τ x) := by
+  rw [normHom_apply, SemidirectProduct.left_inl]
 
 /-- `MonoidHom.normHom` is trivial on the acting group `Q`. -/
 theorem normHom_inr (φ : Q →* MulAut N) (ν : N →* A) (q : Q) :

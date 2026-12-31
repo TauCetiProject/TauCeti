@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Colimit
+import Mathlib.Algebra.Algebra.Shrink
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
@@ -62,6 +63,8 @@ evaluation at `ρ` depends only on the conjugacy class of `ρ`.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_eq_comp_of_smul_map_eq` and
   `TauCeti.InvariantWordAlgebra.evalOfMonoidHom_eq_comp_of_conj_eq`: the evaluation is constant
   along a curve.
+* `TauCeti.InvariantWordAlgebra.algebraMap_bijective_of_subsingleton`: for trivial `N`, and `k`
+  small in the universe of the coefficient algebras, the invariant word algebra is the base ring.
 
 ## References
 
@@ -318,6 +321,19 @@ theorem evalCocycle_eq_comp_of_smul_map_eq {T : CommAlgCat.{a} k} {f : R ⟶ S} 
   have h' := congrArg (fun d ↦ evalCocycle (hφ := hφ) d x) h
   simp only [evalCocycle_smul, evalCocycle_map, CommAlgCat.hom_comp, AlgHom.comp_apply] at h'
   exact h'.symm
+
+/-- If `N` is trivial and `k` is small in the universe of the coefficient algebras, the invariant
+word algebra is the base ring. -/
+theorem algebraMap_bijective_of_subsingleton [∀ R, Subsingleton (N.obj R)] [Small.{a} k] :
+    Function.Bijective (algebraMap k (InvariantWordAlgebra N φ hφ q)) := by
+  let K : CommAlgCat.{a} k := .of k (Shrink.{a} k)
+  let ψ := (Shrink.algEquiv k k).toAlgHom.comp
+    (evalCocycle (hφ := hφ) (q := q) (R := K) (1 : CrossedCocycle ((φ K).comp q)))
+  refine ⟨Function.LeftInverse.injective (g := ψ) ψ.commutes, fun x ↦ ?_⟩
+  induction x using induction_on with
+  | ι γ f =>
+    obtain ⟨g, rfl⟩ := componentFunctions_surjective_of_subsingleton f
+    exact ⟨_, (ι_componentFunctions N φ hφ γ g).symm⟩
 
 end Eval
 

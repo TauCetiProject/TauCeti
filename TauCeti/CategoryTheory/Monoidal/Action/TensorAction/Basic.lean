@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
+import TauCeti.CategoryTheory.Monoidal.Functor
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
@@ -94,6 +95,41 @@ instance isMonoidal_unit {S C : Type*} [Category* S] [MonoidalCategory S] [Categ
     [MonoidalCategory C] [MonoidalLeftAction S C] [TensorAction S C] :
     NatTrans.IsMonoidal (actionUnitNatIso S C).hom :=
   isMonoidal_actionUnitNatIso_hom (isMonoidal_map _) (isMonoidal_assoc _ _)
+
+section Group
+
+variable {G C : Type*} [Group G] [Category* C] [MonoidalCategory C]
+  [MonoidalLeftAction (Discrete G) C] [TensorAction (Discrete G) C]
+
+/-- The forward functor has the tensor action's monoidal structure at `g`. -/
+instance instMonoidalActionLeftEquivalenceFunctor (g : G) :
+    (actionLeftEquivalence C g).functor.Monoidal :=
+  inferInstanceAs (actionLeft C (Discrete.mk g)).Monoidal
+
+/-- The inverse functor has the tensor action's monoidal structure at `g⁻¹`. -/
+instance instMonoidalActionLeftEquivalenceInverse (g : G) :
+    (actionLeftEquivalence C g).inverse.Monoidal :=
+  inferInstanceAs (actionLeft C (Discrete.mk g⁻¹)).Monoidal
+
+/-- The action equivalence of a group element is monoidal for the tensor action structures
+on the functors of `g` and `g⁻¹`. -/
+instance isMonoidal_actionLeftEquivalence (g : G) : (actionLeftEquivalence C g).IsMonoidal := by
+  let u := (actionUnitNatIso (Discrete G) C).inv ≫
+    (curriedAction (Discrete G) C).map (Discrete.eqToIso (inv_mul_cancel g)).inv ≫
+    (actionLeftTensorIso C (Discrete.mk g⁻¹) (Discrete.mk g)).hom
+  have hu : NatTrans.IsMonoidal u := by
+    dsimp only [u]
+    infer_instance
+  have h : (actionLeftEquivalence C g).unit = u := by
+    ext d
+    simp only [u, NatTrans.comp_app, actionLeftTensorIso_hom_app]
+    exact actionLeftEquivalence_unitIso_hom_app C g d
+  have : NatTrans.IsMonoidal (actionLeftEquivalence C g).unit := by
+    rw [h]
+    exact hu
+  exact Equivalence.isMonoidal_of_isMonoidal_unit _
+
+end Group
 
 section Discrete
 

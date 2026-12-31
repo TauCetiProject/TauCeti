@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Rename
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -23,6 +24,8 @@ A basis `b` of an `R`-module `M`, indexed by `ι`, identifies the projective spe
 `Proj R[Xᵢ | i ∈ ι]` over `Spec R` (`Module.Basis.projSymmetricAlgebraIsoPolynomial`), sending the
 generator of `b i` to `Xᵢ`. For the standard basis of `σ →₀ R` this gives the closed immersion
 into the ambient scheme used by `Scheme.IsProjectiveOver`.
+Renaming the variables along a bijection `σ ≃ τ` identifies `Proj R[σ]` with `Proj R[τ]` over
+`Spec R` (`Proj.polynomialIsoOfEquiv`).
 
 For a singleton variable type the unique standard chart is the whole scheme, and its
 coefficient morphism is an isomorphism. This supplies the empty finite product of projective
@@ -251,6 +254,141 @@ theorem map_toSpecCoeff_polynomial
     ((MvPolynomial.mem_homogeneousSubmodule _ _).mp hmem).eq_C_constantCoeff
 
 end Map
+
+section Reindex
+
+variable {σ} {τ υ : Type u}
+
+/-- The isomorphism `Proj R[σ] ≅ Proj R[τ]` of polynomial projective spaces induced by a bijection
+`e : σ ≃ τ` of the coordinates: the map of projective spectra induced by the graded renamings of
+the variables along `e.symm` and `e` (`polynomialIsoOfEquiv_hom`, `polynomialIsoOfEquiv_inv`). -/
+noncomputable def polynomialIsoOfEquiv (e : σ ≃ τ) :
+    Proj (MvPolynomial.homogeneousSubmodule σ R) ≅ Proj (MvPolynomial.homogeneousSubmodule τ R) :=
+  mapIso (MvPolynomial.renameGraded R e.symm) (MvPolynomial.renameGraded R e)
+    (fun p ↦ by simp [MvPolynomial.rename_rename]) (fun p ↦ by simp [MvPolynomial.rename_rename])
+
+/-- The isomorphism induced by a bijection `e` of the coordinates is the map of projective spectra
+induced by renaming the variables along `e.symm`. -/
+theorem polynomialIsoOfEquiv_hom (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).hom =
+      map (MvPolynomial.renameGraded R e.symm)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          fun p ↦ ⟨MvPolynomial.rename e p, by simp [MvPolynomial.rename_rename]⟩) := by
+  rw [polynomialIsoOfEquiv, mapIso_hom]
+
+/-- The inverse of the isomorphism induced by a bijection `e` of the coordinates is the map of
+projective spectra induced by renaming the variables along `e`. -/
+theorem polynomialIsoOfEquiv_inv (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).inv =
+      map (MvPolynomial.renameGraded R e)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          fun p ↦ ⟨MvPolynomial.rename e.symm p, by simp [MvPolynomial.rename_rename]⟩) := by
+  rw [polynomialIsoOfEquiv, mapIso_inv]
+
+/-- Renaming the coordinates along the identity is the identity. -/
+@[simp]
+theorem polynomialIsoOfEquiv_refl : polynomialIsoOfEquiv R (Equiv.refl σ) = Iso.refl _ := by
+  ext1
+  rw [polynomialIsoOfEquiv_hom, Iso.refl_hom, ← map_id]
+  congr 1
+  exact GradedRingHom.ext fun p ↦ by simp
+
+/-- The inverse of the renaming of the coordinates along `e` is the renaming along `e.symm`. -/
+@[simp]
+theorem polynomialIsoOfEquiv_symm (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).symm = polynomialIsoOfEquiv R e.symm := by
+  ext1
+  rw [Iso.symm_hom, polynomialIsoOfEquiv_inv, polynomialIsoOfEquiv_hom]
+  simp only [Equiv.symm_symm]
+
+/-- Renaming the coordinates along `e` and then along `f` is renaming along `e.trans f`. -/
+theorem polynomialIsoOfEquiv_trans (e : σ ≃ τ) (f : τ ≃ υ) :
+    polynomialIsoOfEquiv R (e.trans f) = polynomialIsoOfEquiv R e ≪≫ polynomialIsoOfEquiv R f := by
+  ext1
+  rw [Iso.trans_hom, polynomialIsoOfEquiv_hom, polynomialIsoOfEquiv_hom, polynomialIsoOfEquiv_hom,
+    ← map_comp]
+  congr 1
+  rw [MvPolynomial.renameGraded_comp_renameGraded]
+  rfl
+
+/-- The isomorphism induced by a bijection of the coordinates lies over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem polynomialIsoOfEquiv_hom_toSpecCoeff (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).hom ≫ toSpecCoeff (MvPolynomial.homogeneousSubmodule τ R) =
+      toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) := by
+  have h : MvPolynomial.constantCoeff.comp
+      ((MvPolynomial.renameGraded R e.symm).toRingHom.comp MvPolynomial.C) = RingHom.id R :=
+    RingHom.ext fun x ↦ by simp
+  rw [polynomialIsoOfEquiv_hom, map_toSpecCoeff_polynomial, h, CommRingCat.ofHom_id, Spec.map_id,
+    Category.comp_id]
+
+/-- The inverse of the isomorphism induced by a bijection of the coordinates lies over
+`Spec R`. -/
+@[reassoc (attr := simp)]
+theorem polynomialIsoOfEquiv_inv_toSpecCoeff (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).inv ≫ toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) =
+      toSpecCoeff (MvPolynomial.homogeneousSubmodule τ R) := by
+  rw [Iso.inv_comp_eq, polynomialIsoOfEquiv_hom_toSpecCoeff]
+
+/-- The isomorphism induced by a bijection of the coordinates is a morphism of schemes over
+`Spec R`. -/
+instance isOver_polynomialIsoOfEquiv_hom (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).hom.IsOver (Spec (.of R)) :=
+  ⟨polynomialIsoOfEquiv_hom_toSpecCoeff R e⟩
+
+/-- The inverse of the isomorphism induced by a bijection of the coordinates is a morphism of
+schemes over `Spec R`. -/
+instance isOver_polynomialIsoOfEquiv_inv (e : σ ≃ τ) :
+    (polynomialIsoOfEquiv R e).inv.IsOver (Spec (.of R)) :=
+  ⟨polynomialIsoOfEquiv_inv_toSpecCoeff R e⟩
+
+/-- A polynomial lies in the homogeneous prime of the image of a point of `Proj R[σ]` under the
+renaming of the coordinates along `e` exactly when its renaming along `e.symm` lies in the prime of
+that point. -/
+@[simp]
+theorem mem_polynomialIsoOfEquiv_hom_asHomogeneousIdeal (e : σ ≃ τ)
+    (x : ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule σ R)) (p : MvPolynomial τ R) :
+    p ∈ ((polynomialIsoOfEquiv R e).hom x :
+        ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule τ R)).asHomogeneousIdeal ↔
+      MvPolynomial.rename e.symm p ∈ x.asHomogeneousIdeal := by
+  rw [polynomialIsoOfEquiv_hom, map_asHomogeneousIdeal, ← HomogeneousIdeal.mem_iff,
+    HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
+  simp [HomogeneousIdeal.mem_iff]
+
+/-- A polynomial lies in the homogeneous prime of the image of a point of `Proj R[τ]` under the
+inverse renaming of the coordinates along `e` exactly when its renaming along `e` lies in the
+prime of that point. -/
+@[simp]
+theorem mem_polynomialIsoOfEquiv_inv_asHomogeneousIdeal (e : σ ≃ τ)
+    (y : ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule τ R)) (p : MvPolynomial σ R) :
+    p ∈ ((polynomialIsoOfEquiv R e).inv y :
+        ProjectiveSpectrum (MvPolynomial.homogeneousSubmodule σ R)).asHomogeneousIdeal ↔
+      MvPolynomial.rename e p ∈ y.asHomogeneousIdeal := by
+  rw [polynomialIsoOfEquiv_inv, map_asHomogeneousIdeal, ← HomogeneousIdeal.mem_iff,
+    HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
+  simp [HomogeneousIdeal.mem_iff]
+
+/-- The standard open of the variable `X (e i)` pulls back, along the renaming of the coordinates
+along `e`, to the standard open of `X i`. -/
+@[simp]
+theorem polynomialIsoOfEquiv_hom_preimage_basicOpen (e : σ ≃ τ) (i : σ) :
+    (polynomialIsoOfEquiv R e).hom ⁻¹ᵁ
+        basicOpen (MvPolynomial.homogeneousSubmodule τ R) (MvPolynomial.X (e i)) =
+      basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) := by
+  rw [polynomialIsoOfEquiv_hom, map_preimage_basicOpen, MvPolynomial.renameGraded_apply,
+    MvPolynomial.rename_X, Equiv.symm_apply_apply]
+
+/-- The standard open of the variable `X i` pulls back, along the inverse renaming of the
+coordinates along `e`, to the standard open of `X (e i)`. -/
+@[simp]
+theorem polynomialIsoOfEquiv_inv_preimage_basicOpen (e : σ ≃ τ) (i : σ) :
+    (polynomialIsoOfEquiv R e).inv ⁻¹ᵁ
+        basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) =
+      basicOpen (MvPolynomial.homogeneousSubmodule τ R) (MvPolynomial.X (e i)) := by
+  rw [polynomialIsoOfEquiv_inv, map_preimage_basicOpen, MvPolynomial.renameGraded_apply,
+    MvPolynomial.rename_X]
+
+end Reindex
 
 /-- A polynomial projective spectrum on finitely many coordinates is projective over the base. -/
 instance isProjectiveOver_polynomial [Finite σ] :

@@ -11,7 +11,9 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Chi.Moments
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+import TauCeti.Probability.Distributions.Gaussian.SmallBall
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Moments.Basic
 
@@ -49,19 +51,28 @@ The formulas follow the standard calculation in, for example, Johnson, Kotz, and
   quadratic tail integral of `gaussianReal 0 1` by `3 / t²` and its square root by `√3 / t`.
 * `exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le` bounds the mean of the negative power
   `max v |x| ^ (-α)`, for `1 < α`, by a constant multiple of `v ^ (-(α - 1 / 2))`.
+  `exists_mul_rpow_neg_le_lintegral_max_eNorm_rpow_neg_gaussianReal` is the bound of the same order
+  from below, for a centred law of bounded variance and every `α`.
 * `integrable_abs_gaussianReal` and `integrable_abs_add_abs_gaussianReal` give absolute
   first-moment integrability for one or two Gaussian coordinates.
+* `eLpNorm_id_gaussianReal_le` bounds the `Lᵖ` norm of a real Gaussian law, `p ≥ 1`, by its standard
+  deviation and its mean.
 * `isMomentDeterminate_gaussianReal`: a real Gaussian law is determined by its moments, so the
   method of moments applies to Gaussian limits.
 -/
 
 public section
 
-open scoped Nat NNReal Real
+open scoped ENNReal Nat NNReal Real
 
-open MeasureTheory ProbabilityTheory Real
+open MeasureTheory ProbabilityTheory Real Set
 
 namespace TauCeti.Probability
+
+/-- The deviation from the mean is integrable under a Gaussian law. -/
+theorem integrable_sub_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    Integrable (fun x ↦ x - m) (gaussianReal m v) :=
+  IsGaussian.integrable_fun_id.sub (integrable_const m)
 
 /-- The absolute value is integrable under every real Gaussian law. -/
 theorem integrable_abs_gaussianReal (μ : ℝ) (v : ℝ≥0) :
@@ -193,6 +204,23 @@ theorem centralMoment_id_two_mul_add_one_gaussianReal (m : ℝ) (v : ℝ≥0) (n
   (centralMoment_eq_integral_sub_pow (X := id) integral_id_gaussianReal _).trans
     (integral_sub_pow_two_mul_add_one_gaussianReal m v n)
 
+/-- For `p ≥ 1`, the `Lᵖ` norm of the real Gaussian law `N(m, v)` is at most `√v` times that of the
+standard Gaussian law, plus `|m|`. -/
+theorem eLpNorm_id_gaussianReal_le (m : ℝ) (v : ℝ≥0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm id p (gaussianReal m v) ≤
+      ‖√(v : ℝ)‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖m‖ₑ := by
+  have hmap : gaussianReal m v = (gaussianReal 0 1).map fun x ↦ m + √(v : ℝ) * x := by
+    rw [gaussianReal_map_const_add_const_mul, mul_zero, add_zero, mul_one]
+    congr 1
+    ext
+    exact (Real.sq_sqrt v.coe_nonneg).symm
+  rw [hmap, eLpNorm_map_measure aestronglyMeasurable_id (by fun_prop), add_comm]
+  refine (eLpNorm_add_le (f := fun _ ↦ m) (g := (√(v : ℝ)) • (id : ℝ → ℝ)) hp).trans ?_
+  gcongr
+  · rw [eLpNorm_const _ (one_pos.trans_le hp).ne' (IsProbabilityMeasure.ne_zero _)]
+    simp
+  · exact eLpNorm_const_smul_le
+
 /-- **A real Gaussian law is determined by its moments**: every measure on `ℝ` with the finite
 moments of `gaussianReal m v` is `gaussianReal m v`. -/
 @[simp]
@@ -283,6 +311,55 @@ theorem exists_lintegral_max_eNorm_rpow_neg_gaussianReal_le {α : ℝ} (hα : 1 
           ← ENNReal.rpow_add _ _ hv0 ENNReal.coe_ne_top, mul_comm]
         ring_nf
     _ ≤ _ := by gcongr; exact le_add_self
+
+open scoped ENNReal in
+/-- For variances `v ≤ V`, the mean of `max v |x| ^ (-α)` under the centred real Gaussian law of
+variance `v` is at least a nonzero constant multiple of `v ^ (-(α - 1 / 2))`, and the constant
+depends only on `V`. -/
+theorem exists_mul_rpow_neg_le_lintegral_max_eNorm_rpow_neg_gaussianReal (V : ℝ≥0) :
+    ∃ c : ℝ≥0∞, c ≠ 0 ∧ ∀ (α : ℝ), ∀ v ≤ V,
+      c * (v : ℝ≥0∞) ^ (-(α - 1 / 2)) ≤ ∫⁻ x, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) ∂gaussianReal 0 v := by
+  set k : ℝ := 2 * (√(2 * π))⁻¹ * exp (-V / 2) with hk
+  have hk0 : 0 < k := by positivity
+  refine ⟨ENNReal.ofReal k, (ENNReal.ofReal_pos.2 hk0).ne', fun α v hvV ↦ ?_⟩
+  rcases eq_or_ne v 0 with rfl | hv
+  · -- at variance `0` the law is a unit mass at `0`, where the kernel is `0 ^ (-α)`
+    rcases le_or_gt α 0 with hα | hα
+    · simp [ENNReal.zero_rpow_of_pos (show 0 < 2⁻¹ - α by linarith)]
+    · simp [ENNReal.zero_rpow_of_neg (neg_neg_of_pos hα)]
+  have hv' : (0 : ℝ) < v := by positivity
+  have hv0 : (v : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hv
+  -- the kernel is `v ^ (-α)` on `[-v, v]`, an interval of mass of order `√v`
+  have hmass : ENNReal.ofReal k * (v : ℝ≥0∞) ^ (1 / 2 : ℝ) ≤ gaussianReal 0 v (Icc (-v) v) := by
+    have h := ofReal_mul_le_gaussianReal_Icc 0 0 v v
+    simp only [zero_sub, sub_self, abs_zero, zero_add] at h
+    refine le_trans ?_ h
+    rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_pos hv', ← ENNReal.ofReal_mul hk0.le,
+      ← Real.sqrt_eq_rpow]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hexp : exp (-V / 2) ≤ exp (-(v - 0) ^ 2 / (2 * v)) := by
+      have : -((v : ℝ) - 0) ^ 2 / (2 * v) = -v / 2 := by field_simp; ring
+      rw [this]
+      gcongr
+    calc k * √v = (√(2 * π) * √v)⁻¹ * exp (-V / 2) * (2 * v) := by
+          rw [hk]
+          field_simp
+          rw [Real.sq_sqrt hv'.le]
+      _ ≤ gaussianPDFReal 0 v v * (2 * v) := by
+          rw [gaussianPDFReal, Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 2 * π)]
+          gcongr
+  calc ENNReal.ofReal k * (v : ℝ≥0∞) ^ (-(α - 1 / 2))
+      = (v : ℝ≥0∞) ^ (-α) * (ENNReal.ofReal k * (v : ℝ≥0∞) ^ (1 / 2 : ℝ)) := by
+        rw [mul_left_comm, ← ENNReal.rpow_add _ _ hv0 ENNReal.coe_ne_top]
+        ring_nf
+    _ ≤ (v : ℝ≥0∞) ^ (-α) * gaussianReal 0 v (Icc (-v) v) := by gcongr
+    _ = ∫⁻ _ in Icc (-v : ℝ) v, (v : ℝ≥0∞) ^ (-α) ∂gaussianReal 0 v := by rw [setLIntegral_const]
+    _ = ∫⁻ x in Icc (-v : ℝ) v, max (v : ℝ≥0∞) ‖x‖ₑ ^ (-α) ∂gaussianReal 0 v := by
+        refine setLIntegral_congr_fun measurableSet_Icc fun x hx ↦ ?_
+        rw [max_eq_left]
+        rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_coe_nnreal]
+        exact ENNReal.ofReal_le_ofReal (abs_le.2 hx)
+    _ ≤ _ := setLIntegral_le_lintegral _ _
 
 end TauCeti.Probability
 

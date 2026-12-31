@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.Subalgebra.Fixed.Basic
 import Mathlib.Algebra.Lie.AdjointAction.Derivation
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.FixedSubmodule
@@ -57,8 +58,9 @@ operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is self-adjo
 * `LieEquiv.mem_cartanP_of_lie_apply_eq_neg`: when the centre of `L` is trivial, `Z ∈ 𝔭`
   as soon as `ad Z` anticommutes with an involution `θ`.
 * `LieEquiv.isCompl_fixedSubalgebra_cartanP`: `L = 𝔨 ⊕ 𝔭` for an involution when `2` is a unit.
-* `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`: the bracket
-  relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
+* `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`,
+  `LieEquiv.lie_lie_mem_cartanP`: the bracket relations `[𝔨, 𝔭] ⊆ 𝔭`, `[𝔭, 𝔭] ⊆ 𝔨` and
+  `[[𝔭, 𝔭], 𝔭] ⊆ 𝔭`.
 * `LieEquiv.isLieAbelian_of_le_cartanP`: a Lie subalgebra of `𝔭` is abelian when `2` is a unit.
 * `LieEquiv.apply_mem_cartanP_of_mem_centralizer`: automorphisms commuting with `θ` preserve `𝔭`.
 * `LieEquiv.killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0`.
@@ -69,6 +71,7 @@ operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is self-adjo
   twisted form of `B`.
 * `LieEquiv.twistedForm_map_map_of_intertwine`, `LieEquiv.twistedForm_map_map_of_commute`: the
   isometries of twisted forms given by isometries of `B` that intertwine or commute with `θ`.
+* `LieEquiv.nondegenerate_twistedForm_iff`: `B_θ` is nondegenerate exactly when `B` is.
 * `LieEquiv.nondegenerate_of_anisotropic_twistedForm`: `B` is nondegenerate if its twisted form is
   anisotropic.
 * `LieEquiv.twistedKillingForm_map_map_of_intertwine`,
@@ -205,6 +208,11 @@ theorem lie_mem_fixedSubalgebra_of_mem_cartanP {x y : L} (hx : x ∈ θ.cartanP)
     (hy : y ∈ θ.cartanP) : ⁅x, y⁆ ∈ θ.toLieHom.fixedSubalgebra := by
   rw [mem_cartanP] at hx hy
   rw [LieHom.mem_fixedSubalgebra, coe_toLieHom, map_lie, hx, hy, neg_lie, lie_neg, neg_neg]
+
+/-- `[[𝔭, 𝔭], 𝔭] ⊆ 𝔭`. -/
+theorem lie_lie_mem_cartanP {x y z : L} (hx : x ∈ θ.cartanP) (hy : y ∈ θ.cartanP)
+    (hz : z ∈ θ.cartanP) : ⁅⁅x, y⁆, z⁆ ∈ θ.cartanP :=
+  lie_mem_cartanP (lie_mem_fixedSubalgebra_of_mem_cartanP hx hy) hz
 
 /-- A Lie subalgebra contained in `𝔭` is abelian when `2` is a unit: `[𝔭, 𝔭] ⊆ 𝔨` and
 `𝔨 ∩ 𝔭 = 0`. -/
@@ -347,16 +355,21 @@ theorem posDef_twistedForm {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrde
       · exact (hpos p hp hp0).le
     linarith
 
+/-- The twisted form of `B` is nondegenerate exactly when `B` is. -/
+@[simp]
+theorem nondegenerate_twistedForm_iff : (θ.twistedForm B).Nondegenerate ↔ B.Nondegenerate := by
+  have h : θ.twistedForm B = -(LinearEquiv.refl R L).arrowCongr
+      (θ.toLinearEquiv.symm.arrowCongr (LinearEquiv.refl R R)) B := by
+    ext x y
+    simp [LinearEquiv.arrowCongr_apply]
+  rw [h, TauCeti.BilinForm.nondegenerate_neg_iff, LinearMap.BilinForm.Nondegenerate,
+    LinearMap.nondegenerate_congr_iff]
+
 /-- A bilinear form whose twisted form is anisotropic, for instance positive definite, is
 nondegenerate. -/
 theorem nondegenerate_of_anisotropic_twistedForm
-    (h : (θ.twistedForm B).toQuadraticMap.Anisotropic) : B.Nondegenerate := by
-  refine ⟨fun x hx ↦ h x ?_, fun y hy ↦ ?_⟩
-  · rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, hx, neg_zero]
-  · have h0 : θ.symm y = 0 := h _ <| by
-      rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, apply_symm_apply, hy,
-        neg_zero]
-    simpa using congrArg θ h0
+    (h : (θ.twistedForm B).toQuadraticMap.Anisotropic) : B.Nondegenerate :=
+  nondegenerate_twistedForm_iff.1 (LinearMap.BilinForm.nondegenerate_of_anisotropic _ h)
 
 end TwistedForm
 

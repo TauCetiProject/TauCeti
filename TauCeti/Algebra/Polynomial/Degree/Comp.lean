@@ -45,12 +45,19 @@ compositional inverse.
   multiply degrees under composition.
 * `AlgEquiv.exists_apply_X_eq_C_mul_X_add_C`: over a reduced ring every `R`-algebra automorphism
   of `R[X]` is `X ↦ a X + b` with `a` a unit.
+* `Polynomial.natDegree_map_ringEquivClass`: a ring isomorphism between polynomial rings over fields
+  preserves degrees, even when it is not linear over the coefficients.
 * `Polynomial.exists_comp_eq_X_of_natDegree_eq_one`: over a field, a polynomial of degree one has
   a two-sided compositional inverse of degree one.
 * `Polynomial.exists_eq_C_mul_X_add_C_of_natDegree_eq_one`: over a field, a polynomial of degree
   one is a translation followed by a scaling, `k (X + b)`.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
+* `Polynomial.natDegree_dvd_natDegree_comp`: over a semiring without zero divisors, the degree of
+  `p.comp q` is a multiple of the degree of `q`.
+* `Polynomial.exists_natDegree_comp_eq_leadingCoeff_comp_eq`: conversely, over a division ring every
+  multiple of the degree of a nonconstant `q`, with every nonzero leading coefficient, occurs for
+  some `p.comp q`.
 * `Polynomial.Monic.natDegree_comp`, `Polynomial.Monic.leadingCoeff_comp`,
   `Polynomial.Monic.comp_eq_zero_iff`: over any semiring, composition on the right with a monic
   polynomial multiplies degrees and, in positive degree, keeps the leading coefficient, so
@@ -123,6 +130,26 @@ theorem comp_right_cancel [NoZeroDivisors R] {p q h : R[X]} (hpq : p.comp h = q.
     (hh : 0 < h.natDegree) : p = q :=
   comp_left_injective hh hpq
 
+/-- Over a semiring without zero divisors, the degree of a composite is a multiple of the degree of
+its inner factor. -/
+theorem natDegree_dvd_natDegree_comp {S : Type*} [Semiring S] [NoZeroDivisors S] (p q : S[X]) :
+    q.natDegree ∣ (p.comp q).natDegree := by
+  simp [natDegree_comp]
+
+/-- Over a division ring, every multiple `k` of the degree of a nonconstant polynomial `q` and every
+nonzero `a` are the degree and the leading coefficient of a composite `p.comp q`. Conversely, the
+degree of a composite is such a multiple, by `Polynomial.natDegree_dvd_natDegree_comp`. -/
+theorem exists_natDegree_comp_eq_leadingCoeff_comp_eq {K : Type*} [DivisionRing K] {q : K[X]}
+    (hq : q.natDegree ≠ 0) {k : ℕ} (hk : q.natDegree ∣ k) {a : K} (ha : a ≠ 0) :
+    ∃ p : K[X], (p.comp q).natDegree = k ∧ (p.comp q).leadingCoeff = a := by
+  obtain ⟨j, rfl⟩ := hk
+  have hlc : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr fun h ↦ hq (by simp [h])
+  have hc : a / q.leadingCoeff ^ j ≠ 0 := div_ne_zero ha (pow_ne_zero _ hlc)
+  refine ⟨C (a / q.leadingCoeff ^ j) * X ^ j, ?_, ?_⟩
+  · rw [natDegree_comp, natDegree_C_mul_X_pow _ _ hc, mul_comm]
+  · rw [leadingCoeff_comp hq, leadingCoeff_C_mul_X_pow, natDegree_C_mul_X_pow _ _ hc,
+      div_mul_cancel₀ _ (pow_ne_zero _ hlc)]
+
 /-- Composition with a monic polynomial multiplies degrees. Unlike `Polynomial.natDegree_comp`,
 no assumption on zero divisors of `S` is needed. -/
 theorem Monic.natDegree_comp {S : Type*} [Semiring S] {q : S[X]} (hq : q.Monic) (P : S[X]) :
@@ -186,6 +213,30 @@ theorem _root_.AlgEquiv.exists_apply_X_eq_C_mul_X_add_C [IsReduced R] (e : R[X] 
   have hunit : (e.symm X).coeff 1 * (e X).coeff 1 = 1 := by
     simpa [mul_add, coeff_C] using congrArg (fun q ↦ q.coeff 1) h₁
   exact ⟨(IsUnit.of_mul_eq_one_right _ hunit).unit, (e X).coeff 0, he⟩
+
+/-- A ring isomorphism between polynomial rings over fields preserves degrees. It need not be linear
+over the coefficients. Over a domain this fails: exchanging the two variables of `ℚ[Y][X]` does not
+preserve the degree in `X`. -/
+@[simp]
+theorem natDegree_map_ringEquivClass {K L F : Type*} [Field K] [Field L] [EquivLike F K[X] L[X]]
+    [RingEquivClass F K[X] L[X]] (φ : F) (p : K[X]) : (φ p).natDegree = p.natDegree := by
+  -- The constants are the units together with `0`, so `φ` carries them to constants.
+  let σ : K →+* L := constantCoeff.comp ((φ : K[X] →+* L[X]).comp C)
+  have hσ (c : K) : φ (C c) = C (σ c) := by
+    refine eq_C_of_natDegree_eq_zero ?_
+    obtain rfl | hc := eq_or_ne c 0
+    · simp
+    · exact natDegree_eq_zero_of_isUnit ((isUnit_C.2 hc.isUnit).map φ)
+  have key (p : K[X]) : (φ p).natDegree = p.natDegree * (φ X).natDegree := by
+    have h : φ p = (p.map σ).comp (φ X) := by
+      induction p using Polynomial.induction_on' with
+      | add p q hp hq => simp [hp, hq]
+      | monomial n a => simp [← C_mul_X_pow_eq_monomial, hσ]
+    rw [h, natDegree_comp, natDegree_map]
+  -- The factor `(φ X).natDegree` divides the degree of `φ (φ⁻¹ X) = X`, so it is one.
+  have h := key (EquivLike.inv φ X)
+  rw [EquivLike.apply_inv_apply, natDegree_X] at h
+  rw [key, Nat.eq_one_of_mul_eq_one_left h.symm, mul_one]
 
 /-- Every nonconstant polynomial over a field becomes monic with value `0` at `0` after
 composition on the left with a suitable polynomial of degree one. -/
