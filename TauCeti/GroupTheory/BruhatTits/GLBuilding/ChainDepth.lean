@@ -25,6 +25,8 @@ decreasing grading then recovers each lattice as the set of vectors of value at 
   vector by maximizing a length index.
 * `IsChain.exists_forall_mem_iff_grade_le` recovers each member as the closed ball at its grade.
   The value at zero is `⊤`.
+* `IsChain.exists_forall_mem_iff_grade_le_and_isLeast` also recovers the grade of each member
+  as its least vector value when the ambient space is nonzero.
 
 ## References
 
@@ -120,3 +122,44 @@ theorem IsChain.exists_forall_mem_iff_grade_le (hC : IsChain (· ≤ ·) C)
     ⟨fun hm ↦ hmin.2 ⟨hM, hm⟩, fun h ↦ h hmin.1.2⟩
   simpa only [Function.comp_apply, OrderDual.toDual_le_toDual] using
     hmem.trans (hC.le_iff_le_of_strictMonoOn hc.dual_right hmin.1.1 hM)
+
+variable [Nontrivial V]
+
+/-- In a nonzero space, the values from the least containing members of a nonempty
+scalar-stable chain of full lattices recover each lattice as a closed ball. The least
+value on that ball is its prescribed grade, for any strictly decreasing real grading. -/
+theorem IsChain.exists_forall_mem_iff_grade_le_and_isLeast (hC : IsChain (· ≤ ·) C)
+    (hne : C.Nonempty) (hs : ∀ a : Kˣ, ∀ L ∈ C, a • L ∈ C)
+    (c : fullLattices O K V → ℝ) (hc : StrictAntiOn c C) :
+    ∃ α : V → WithTop ℝ, α 0 = ⊤ ∧
+      (∀ x ≠ 0, ∃ L, IsLeast {M ∈ C | x ∈ (M : Submodule O V)} L ∧ α x = c L) ∧
+      (∀ L ∈ C, ∀ x, x ∈ (L : Submodule O V) ↔ (c L : WithTop ℝ) ≤ α x) ∧
+      ∀ L ∈ C, IsLeast (α '' ((L : Submodule O V) : Set V)) (c L : WithTop ℝ) := by
+  obtain ⟨α, hzero, hleast, hball⟩ := hC.exists_forall_mem_iff_grade_le hne hs c hc
+  refine ⟨α, hzero, hleast, hball, ?_⟩
+  intro L hL
+  obtain ⟨s, hfin, hgen⟩ := fg_def.mp (IsLattice.fg K (L : Submodule O V))
+  have hspan : span O (s \ {0}) = (L : Submodule O V) := by
+    rw [span_sdiff_singleton_zero, hgen]
+  have hne' : (s \ {0}).Nonempty := by
+    refine Set.ne_empty_iff_nonempty.mp fun he ↦ ?_
+    have hfull : span K ((L : Submodule O V) : Set V) = ⊤ := IsFullLattice.span_eq_top
+    rw [← hspan, span_span_of_tower, he, span_empty] at hfull
+    exact bot_ne_top hfull
+  obtain ⟨x, hx, hmin⟩ := Set.exists_min_image (s \ {0}) α hfin.sdiff hne'
+  have hxL : x ∈ (L : Submodule O V) := by
+    rw [← hspan]
+    exact subset_span hx
+  obtain ⟨M, hM, hxα⟩ := hleast x hx.2
+  -- The closed ball at the minimum generator value contains the whole lattice.
+  have hLM : (L : Submodule O V) ≤ (M : Submodule O V) := by
+    rw [← hspan, span_le]
+    intro y hy
+    apply (hball M hM.1.1 y).mpr
+    rw [← hxα]
+    exact hmin y hy
+  have heq : M = L := le_antisymm (hM.2 ⟨hL, hxL⟩) hLM
+  subst M
+  refine ⟨⟨x, hxL, hxα⟩, ?_⟩
+  rintro _ ⟨y, hy, rfl⟩
+  exact (hball L hL y).mp hy
