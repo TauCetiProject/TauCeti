@@ -201,19 +201,16 @@ theorem _root_.TauCeti.subset_schwartzSubmodule {S : Set C^∞⟮I, G; 𝓘(ℝ,
 `TauCeti.LieSchwartzFunction.const_mem_schwartzSubmodule_iff`. -/
 theorem const_mem_schwartzSubmodule (hH : BddAbove (range H)) (c : ℂ) :
     ContMDiffMap.const c ∈ schwartzSubmodule I H := by
-  have h0 (V : GroupLieAlgebra I G → Π g : G, TangentSpace I g) (X : GroupLieAlgebra I G) (c : ℂ) :
-      frameDeriv I V X (fun _ ↦ c) = fun _ ↦ 0 := funext fun g ↦ by
-    rw [frameDeriv_apply, mvfderiv_const, zero_apply]
   refine subset_schwartzSubmodule
     (S := range ContMDiffMap.const) ?_ ?_ ?_ ⟨c, rfl⟩
   · rintro X _ ⟨c, rfl⟩
     refine ⟨0, ContMDiffMap.coe_injective ?_⟩
     rw [coe_smoothLeftDeriv]
-    exact (h0 _ X c).symm
+    exact (frameDeriv_const _ X c).symm
   · rintro X _ ⟨c, rfl⟩
     refine ⟨0, ContMDiffMap.coe_injective ?_⟩
     rw [coe_smoothRightDeriv]
-    exact (h0 _ X c).symm
+    exact (frameDeriv_const _ X c).symm
   · rintro _ ⟨c, rfl⟩ r
     obtain ⟨B, hB⟩ := hH
     exact ⟨B ^ r * ‖c‖, fun g ↦ mul_le_mul_of_nonneg_right

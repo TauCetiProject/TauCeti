@@ -21,6 +21,7 @@ operations on the function `f`.
   `V j` to `V' (σ j)`, then `L_{V, w} (f ∘ φ) = (L_{V', σ w} f) ∘ φ`.
 * `TauCeti.frameDerivWord_frameDerivWord_comp`: the same for iterated derivatives along two
   families of vector fields.
+* `TauCeti.frameDeriv_const`: the derivative of a constant function is zero.
 * `TauCeti.frameDeriv_zero`, `TauCeti.frameDerivWord_zero`: derivatives of the zero function.
 * `TauCeti.frameDeriv_add`, `TauCeti.frameDerivWord_add`: derivatives of a sum.
 * `TauCeti.frameDeriv_sub`, `TauCeti.frameDerivWord_sub`: derivatives of a difference.
@@ -96,12 +97,18 @@ theorem frameDerivWord_frameDerivWord_comp [IsManifold J ∞ N] {κ κ' : Type*}
 
 /-! ### Linear operations -/
 
+/-- The derivative of a constant function along a vector field is zero. -/
+@[simp]
+theorem frameDeriv_const (V : ι → Π x : M, TangentSpace I x) (j : ι) (c : F) :
+    frameDeriv I V j (fun _ : M ↦ c) = 0 := by
+  funext x
+  rw [frameDeriv_apply, mvfderiv_const, zero_apply, Pi.zero_apply]
+
 /-- The derivative of the zero function along a vector field is zero. -/
 @[simp]
 theorem frameDeriv_zero (V : ι → Π x : M, TangentSpace I x) (j : ι) :
-    frameDeriv I V j (0 : M → F) = 0 := by
-  funext x
-  rw [frameDeriv_apply, mvfderiv_zero, zero_apply, Pi.zero_apply]
+    frameDeriv I V j (0 : M → F) = 0 :=
+  frameDeriv_const V j 0
 
 /-- Iterated derivatives of the zero function along vector fields are zero. -/
 @[simp]
