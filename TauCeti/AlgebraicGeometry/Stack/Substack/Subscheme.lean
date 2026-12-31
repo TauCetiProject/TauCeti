@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Substack.Subsheaf
 import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 
 /-!
 # Substacks and invariant subschemes of an atlas

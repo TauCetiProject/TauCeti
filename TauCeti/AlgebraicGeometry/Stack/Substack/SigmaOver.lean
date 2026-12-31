@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Stack.SigmaOver
 public import TauCeti.AlgebraicGeometry.Stack.Substack
 public import TauCeti.CategoryTheory.Bicategory.Functor.SigmaOver.Map
 import TauCeti.AlgebraicGeometry.Stack.Substack.Subscheme
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 
 /-!
 # Substacks of a stack over a scheme

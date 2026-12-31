@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
-public import TauCeti.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.ObjectProperty
 import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 

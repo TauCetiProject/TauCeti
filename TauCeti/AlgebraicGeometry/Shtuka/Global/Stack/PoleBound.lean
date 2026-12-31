@@ -123,6 +123,7 @@ lemma boundedSubstack_mono {b₁ b₁' : I → ℕ} (hb : b ≤ b₁) (hb' : b' 
 variable (ha c n x b b') in
 /-- The bounded stack of global shtukas is the inverse image of the bounded Hecke stack under the
 projection which sends a shtuka to its chain of modifications. -/
+@[simp]
 theorem comap_boundedSubstack :
     (heckeStack.boundedSubstack c n x b b').comap
         (X := StackInGroupoids.sigmaOver (heckeStack c n x))
