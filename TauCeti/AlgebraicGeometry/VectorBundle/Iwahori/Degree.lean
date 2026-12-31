@@ -69,13 +69,10 @@ theorem vectorBundleDegree_toFixedRank_obj (k : Type u) [Field k] [X.Over (Spec 
   have : (D i).subschemeι.IsOver (Spec (.of k)) := ⟨rfl⟩
   have : IsFinite ((D i).subscheme ↘ Spec (.of k)) :=
     (E.property.isEffectiveCartier i).isFinite_subschemeι_comp
-  have hj : (E.toFixedRankMap (homOfLE hle)).hom.hom.IsElementaryModification (D i).subschemeι := by
-    rw [toFixedRankMap_hom_hom]
-    -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
-    exact E.isElementaryModification_map i (homOfLE hle) h
   -- The structure morphism of `(D i).subscheme` is `(D i).subschemeι ≫ X ↘ Spec (.of k)` by the
   -- choice of the instance above.
-  exact hj.vectorBundleDegree_eq_add_finrank k s
+  exact (E.isElementaryModification_toFixedRankMap i
+    (homOfLE hle) h).vectorBundleDegree_eq_add_finrank k s
 
 /-- On a proper scheme of dimension at most one over `k`, passing from `E(d)` to `E(d + i)` in an
 Iwahori bundle raises the degree by one if `Dᵢ` is a rational point. -/
@@ -103,12 +100,8 @@ theorem fiberDegree_toFixedRank_obj {g : X ⟶ S} [IsProper g] (E : IwahoriBundl
           ((D i).subschemeι ≫ g).finrank s := by
     have hle : d ≤ d + Finsupp.single i 1 :=
       le_add_of_nonneg_right (Finsupp.single_nonneg.mpr zero_le_one)
-    have hj : (E.toFixedRankMap (homOfLE hle)).hom.hom.IsElementaryModification
-        (D i).subschemeι := by
-      rw [toFixedRankMap_hom_hom]
-      -- The modules underlying the values of `toFixedRank` are the members `E(d)` by definition.
-      exact E.isElementaryModification_map i (homOfLE hle) rfl
-    exact hj.fiberDegree_eq_add_finrank s
+    exact (E.isElementaryModification_toFixedRankMap i
+      (homOfLE hle) rfl).fiberDegree_eq_add_finrank s
   have h (i : σ) [IsFinite ((D i).subschemeι ≫ g)] [Flat ((D i).subschemeι ≫ g)] (a : ℤ)
       (d : σ →₀ ℤ) :
       FixedRank.fiberDegree g ((toFixedRank D n (d + Finsupp.single i a)).obj E) s =

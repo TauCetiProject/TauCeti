@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
+import TauCeti.Data.ZMod.Periodic
 
 /-!
 # Families of divisors permuted by Frobenius
@@ -124,14 +125,10 @@ def ofPeriodicPoint [IsSeparated f] (N : ℕ) [NeZero N] (y : S ⟶ Over.mk f)
           (End.of (qPowerFrobeniusOver k a ha S) ^ j).asHom ≫ y =
             (End.of (qPowerFrobeniusOver k a ha S) ^ (j + 1)).asHom ≫ y := by
         rw [pow_succ, End.mul_asHom, Category.assoc]
-      rw [key]
-      obtain rfl | hi := eq_or_ne i 0
-      · obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne N)
-        rw [zero_sub, ZMod.val_neg_one, hy, ZMod.val_zero, pow_zero, End.one_asHom,
-          Category.id_comp]
-      · have h : 1 ≤ i.val := Nat.one_le_iff_ne_zero.mpr ((ZMod.val_ne_zero i).mpr hi)
-        have hc : i - 1 = ((i.val - 1 : ℕ) : ZMod N) := by simp [Nat.cast_sub h]
-        rw [hc, ZMod.val_natCast_of_lt ((Nat.sub_le _ _).trans_lt i.val_lt), Nat.sub_add_cancel h]
+      rw [key, add_comm, ZMod.one_add_val_sub_one]
+      split_ifs with hi
+      · rw [hy, hi, ZMod.val_zero, pow_zero, End.one_asHom, Category.id_comp]
+      · rfl
 
 /-- The divisors of `ofPeriodicPoint` are the graphs of the points `Frob_S^i ≫ y`. -/
 @[simp]

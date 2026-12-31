@@ -25,8 +25,9 @@ The inverse images may be indexed differently: for a map `e : σ' → σ`, the i
 `d ↦ g^* E(e_* d)`,  where `(e_* d)_j = ∑_{e i = j} dᵢ`,
 
 along it. If `e` is not injective, the family `g⁻¹ D_{e i}` has repetitions. The case needed for
-shtukas is that `g` permutes a family of divisors, for instance if `g` is the Frobenius of the base
-and the `Dᵢ` are the graphs of the conjugates of a point over a residue field.
+shtukas is that `g` permutes a family of divisors, for instance if `g = Frob_S × id_X` is the base
+change of the Frobenius of the base `S` and the `Dᵢ` are the graphs in `S × X` of the conjugates of
+a point over a residue field.
 
 ## Main declarations
 

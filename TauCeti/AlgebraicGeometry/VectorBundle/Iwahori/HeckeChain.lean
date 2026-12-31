@@ -164,21 +164,32 @@ theorem shiftFunctor_map_hom_app {C C' : IwahoriHeckeChain D n U c γ μ} (φ : 
 
 /-- The Iwahori bundles of the twist of a chain by `v` are the fractional twists by `v` of its
 Iwahori bundles. -/
+@[simp]
 theorem bundleFunctor_obj_shiftFunctor_obj (C : IwahoriHeckeChain D n U c γ μ) (v : σ →₀ ℤ)
     (j : Fin (m + 1)) : (bundleFunctor D n U c γ μ j).obj (C⟦v⟧) =
       ((bundleFunctor D n U c γ μ j).obj C)⟦v⟧ :=
   (rfl)
 
+/-- The twist by `v` of a morphism of chains acts on the `j`-th Iwahori bundle by the fractional
+twist by `v`. -/
+@[simp]
+theorem bundleFunctor_map_shiftFunctor_map {C C' : IwahoriHeckeChain D n U c γ μ} (φ : C ⟶ C')
+    (v : σ →₀ ℤ) (j : Fin (m + 1)) : (bundleFunctor D n U c γ μ j).map (φ⟦v⟧') =
+      ((bundleFunctor D n U c γ μ j).map φ)⟦v⟧' :=
+  (rfl)
+
 /-- The comparison `C⟦0⟧ ≅ C` is given by the maps between the members of `C`. -/
 theorem shiftFunctorZero_hom_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {d : σ →₀ ℤ}
     (f : d + 0 ⟶ d) :
-    ((shiftFunctorZero (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)).hom.app C).hom.app d = C.obj.map f :=
+    ((shiftFunctorZero (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)).hom.app C).hom.app d =
+      C.obj.map f :=
   Shift.fullSubcategory_shiftFunctorZero_hom_app_hom_app _ C f
 
 /-- The comparison `C ≅ C⟦0⟧` is given by the maps between the members of `C`. -/
 theorem shiftFunctorZero_inv_app_hom_app (C : IwahoriHeckeChain D n U c γ μ) {d : σ →₀ ℤ}
     (f : d ⟶ d + 0) :
-    ((shiftFunctorZero (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)).inv.app C).hom.app d = C.obj.map f :=
+    ((shiftFunctorZero (IwahoriHeckeChain D n U c γ μ) (σ →₀ ℤ)).inv.app C).hom.app d =
+      C.obj.map f :=
   Shift.fullSubcategory_shiftFunctorZero_inv_app_hom_app _ C f
 
 /-- The comparison `C⟦v + w⟧ ≅ C⟦v⟧⟦w⟧` is given by the maps between the members of `C`. -/
@@ -283,8 +294,16 @@ theorem const_map_hom_app [IsEmpty I] {E F : IwahoriBundle D n} (φ : E ⟶ F) (
   (rfl)
 
 /-- Every Iwahori bundle of the constant chain of `E` is `E`. -/
+@[simp]
 theorem bundleFunctor_obj_const_obj [IsEmpty I] (E : IwahoriBundle D n) (j : Fin (m + 1)) :
     (bundleFunctor D n U c γ μ j).obj ((const D n U c γ μ).obj E) = E :=
+  (rfl)
+
+/-- The constant chain of a morphism `φ` acts on every Iwahori bundle by `φ`. -/
+@[simp]
+theorem bundleFunctor_map_const_map [IsEmpty I] {E F : IwahoriBundle D n} (φ : E ⟶ F)
+    (j : Fin (m + 1)) :
+    (bundleFunctor D n U c γ μ j).map ((const D n U c γ μ).map φ) = φ :=
   (rfl)
 
 end IwahoriHeckeChain

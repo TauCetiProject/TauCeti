@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Shtuka.Twisted.Basic
+import TauCeti.Algebra.CharP.Two
 import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Degree
 
 /-!
@@ -130,11 +131,9 @@ theorem even_card_iff [Nonempty S.left] (hc : c.Injective)
     (hδ : ∀ i ∈ δ.support, IsIso ((𝔇.divisor i).subschemeι ≫ pullback.fst S.hom f))
     (E : TwistedShtuka 𝔇 c n x μ δ) :
     Even (Fintype.card I) ↔ Even (δ.sum fun _ b ↦ b) := by
-  have hμ (i : I) : ((μ i : ℤ) : ZMod 2) = 1 := by
-    obtain h | h := Int.units_eq_one_or (μ i) <;> simp [h]
   have h := congrArg (Int.cast : ℤ → ZMod 2) (E.sum_eq_sum hc hδ)
   rw [← ZMod.natCast_eq_zero_iff_even, ← ZMod.intCast_eq_zero_iff_even, ← h]
-  simp [hμ]
+  simp
 
 /-- **Without fractional twist the signs add up to zero**, as for shtukas without level structure,
 if `X` is proper, `S` is nonempty and there is at most one leg in each step. There is no condition

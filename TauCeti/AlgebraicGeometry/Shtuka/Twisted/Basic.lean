@@ -162,6 +162,8 @@ def homMk {E F : TwistedShtuka 𝔇 c n x μ δ} (φ : E.chain ⟶ F.chain)
     (h : E.frobeniusIso.hom ≫ (IwahoriHeckeChain.bundleFunctor _ _ _ _ _ _ (Fin.last m)).map φ =
       ((𝔇.frobeniusTwist n).map ((IwahoriHeckeChain.bundleFunctor _ _ _ _ _ _ 0).map φ))⟦δ⟧' ≫
         F.frobeniusIso.hom) : E ⟶ F :=
+  -- `frobeniusIso` is the structure morphism of the inserter (`frobeniusIso_hom`), and `h` is the
+  -- condition on its morphisms by evaluating the composites of functors that define the inserter.
   ObjectProperty.homMk ⟨φ, h.symm⟩
 
 /-- The morphism of chains underlying `homMk φ h` is `φ`. -/
@@ -176,6 +178,7 @@ def isoMk {E F : TwistedShtuka 𝔇 c n x μ δ} (e : E.chain ≅ F.chain)
         (IwahoriHeckeChain.bundleFunctor _ _ _ _ _ _ (Fin.last m)).map e.hom =
       ((𝔇.frobeniusTwist n).map ((IwahoriHeckeChain.bundleFunctor _ _ _ _ _ _ 0).map e.hom))⟦δ⟧' ≫
         F.frobeniusIso.hom) : E ≅ F :=
+  -- As in `homMk`, `h` is the condition of the inserter by evaluating composites of functors.
   Inserter.IsoInserter.isoMk e h.symm
 
 /-- The morphism of chains underlying `isoMk e h` is that of `e`. -/
@@ -254,6 +257,10 @@ def rotateFrobeniusIso (E : TwistedShtuka 𝔇 c n x μ δ) :
       Shift.translation (v.mapDomain 𝔇.index) ≅ Shift.translation (v.mapDomain 𝔇.index) ⋙
         Shift.translation δ ⋙ (Finsupp.mapDomain_mono (f := 𝔇.index)).functor :=
     NatIso.ofComponents fun d ↦ eqToIso (rotate_index_eq h d)
+  -- Fractional twists are composites with `Shift.translation`, and `τE₀` is the composite of `ψ_*`,
+  -- the functor `E₀` and the pullback, by definition. Hence the functors underlying the two sides
+  -- are, by definition, the source and the target of the composite below; on objects, see
+  -- `IwahoriBundle.shiftFunctor_obj_obj_obj` and `FrobeniusDivisors.frobeniusTwist_obj_obj_obj`.
   ObjectProperty.isoMk _
     (Functor.isoWhiskerRight r ((E.bundle 0).obj ⋙ Scheme.Modules.pullback _) ≪≫
       Functor.isoWhiskerLeft (Shift.translation (v.mapDomain 𝔇.index))
@@ -433,6 +440,8 @@ theorem rotateCompIsoId_inv_app_hom_hom {w : σ →₀ ℤ} (h' : δ + w = δ' +
     (hw : v + w = 0) (E : TwistedShtuka 𝔇 c n x μ δ) :
     ((rotateCompIsoId h h' hw).inv.app E).hom.hom = (shiftFunctorCompIsoId _ _ _
       (by rw [← Finsupp.mapDomain_add, hw, Finsupp.mapDomain_zero])).inv.app E.chain :=
+  -- The two morphisms of `(forget _ _).mapIso (e.app E)` are the morphisms of chains underlying
+  -- those of `e.app E`, by definition (`Functor.mapIso_hom`, `Functor.mapIso_inv`).
   congrArg Iso.inv (Iso.ext (rotateCompIsoId_hom_app_hom_hom h h' hw E) :
     (Inserter.IsoInserter.forget _ _).mapIso ((rotateCompIsoId h h' hw).app E) =
       (shiftFunctorCompIsoId _ _ _ _).app E.chain)
