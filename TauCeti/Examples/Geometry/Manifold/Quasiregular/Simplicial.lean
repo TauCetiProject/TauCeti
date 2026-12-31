@@ -14,9 +14,8 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
 Checks for `TauCeti.IsSmoothTriangulation.outerDistortion_simplicialManifoldMap` and for the weak
 differential of a piecewise `C¹` map (`TauCeti.IsSmoothTriangulation.ae_eq_mfderiv`).
 
-* For the identity simplicial map of a nonempty triangulated manifold, the supremum `K_p` of the
-  pointwise outer distortions is one
-  (`TauCeti.SimplicialQuasiregularChecks.simplicialOuterDistortion_id_eq_one`).
+* For the identity simplicial map of a nonempty triangulated manifold, `K_p = 1`, so the formula
+  `K_O(p) = max(1, K_p)` gives the outer distortion one of the identity.
 * A simplicial map which identifies some, but not all, of the vertices of a top simplex is not
   quasiregular (`TauCeti.SimplicialQuasiregularChecks.not_isQuasiregularMap`): on the open simplex
   its Jacobian vanishes and its differential does not. So degenerate simplicial maps are in general
@@ -68,17 +67,12 @@ variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {κ₁ : Realization K₁ ≃ₜ M} {κ₂ : Realization K₂ ≃ₜ N}
   {s : SimplicialMap K₁.toPreAbstractSimplicialComplex K₂.toPreAbstractSimplicialComplex}
 
-/-- For the identity simplicial map of a nonempty triangulated manifold, the supremum `K_p` of the
-pointwise outer distortions is one. -/
-theorem simplicialOuterDistortion_id_eq_one [DecidableEq α] [Nonempty M]
-    (h₁ : IsSmoothTriangulation I 1 κ₁) :
-    oM.simplicialOuterDistortion oM κ₁ κ₁ (.id K₁.toPreAbstractSimplicialComplex) = 1 := by
-  refine le_antisymm ?_
-    (isOrientationPreservingSimplicialMap_id oM κ₁).one_le_simplicialOuterDistortion
-  have h := h₁.outerDistortion_simplicialManifoldMap (oM := oM) (oN := oM)
-    (s := .id K₁.toPreAbstractSimplicialComplex) h₁
-  rw [simplicialManifoldMap_id, ContinuousMap.coe_id, outerDistortion_id] at h
-  exact (le_max_right _ _).trans h.ge
+/-- The formula `K_O(p) = max(1, K_p)` for the identity simplicial map of a nonempty triangulated
+manifold agrees with the direct computation of the outer distortion of the identity. -/
+example [DecidableEq α] [Nonempty M] (h₁ : IsSmoothTriangulation I 1 κ₁) :
+    oM.outerDistortion oM (simplicialManifoldMap κ₁ κ₁ (.id K₁.toPreAbstractSimplicialComplex)) =
+      1 := by
+  rw [h₁.outerDistortion_simplicialManifoldMap h₁, simplicialOuterDistortion_id, max_self]
 
 /-- **Partially degenerate simplicial maps are not quasiregular.** If a simplicial map identifies
 some of the vertices of a simplex with `dim M + 1` vertices, but not all of them, then it is not

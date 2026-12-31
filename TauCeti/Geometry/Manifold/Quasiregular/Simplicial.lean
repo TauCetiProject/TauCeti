@@ -55,6 +55,8 @@ The points of the open simplices with `n + 1` vertices are written as the points
   simplicial map as suprema of pointwise distortions.
 * `TauCeti.IsSmoothTriangulation.isKQuasiregularMap_simplicialManifoldMap`: a simplicial map with
   `K_p < ∞` is `max(1, K_p)`-quasiregular.
+* `TauCeti.Manifold.Orientation.simplicialOuterDistortion_id`: `K_p = 1` for the identity of a
+  nonempty manifold.
 * `TauCeti.IsOrientationPreservingSimplicialMap.simplicialOuterDistortion_lt_top`: `K_p < ∞`
   for finitely many top simplices.
 * `TauCeti.IsOrientationPreservingSimplicialMap.isQuasiregularMap`: an orientation-preserving
@@ -344,5 +346,21 @@ theorem isQuasiregularMap [CompactSpace M]
   h.isQuasiregularMap_of_finite h₁ h₂ (Set.toFinite _)
 
 end IsOrientationPreservingSimplicialMap
+
+/-! ### The identity -/
+
+omit [NeZero n] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- For the identity simplicial map of a nonempty triangulated manifold, the supremum `K_p` of the
+pointwise outer distortions is one. -/
+@[simp]
+theorem Manifold.Orientation.simplicialOuterDistortion_id [DecidableEq α] [Nonempty M]
+    (oM : Manifold.Orientation I M (Fin n)) (κ₁ : Realization K₁ ≃ₜ M) :
+    oM.simplicialOuterDistortion oM κ₁ κ₁ (.id K₁.toPreAbstractSimplicialComplex) = 1 := by
+  refine le_antisymm ?_
+    (isOrientationPreservingSimplicialMap_id oM κ₁).one_le_simplicialOuterDistortion
+  rw [simplicialOuterDistortion_le_iff, simplicialManifoldMap_id, ContinuousMap.coe_id]
+  intro y _
+  simp only [id_eq, mfderiv_id, ContinuousLinearMap.coe_id, _root_.Orientation.outerDistortion_id,
+    le_refl]
 
 end TauCeti

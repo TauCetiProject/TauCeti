@@ -44,8 +44,6 @@ classical one.
 
 ## Main results
 
-* `TauCeti.IsSmoothTriangulation.contMDiffOn_image_range_faceInclusion_iff`: a map is `Cⁿ` on `κ(σ)`
-  exactly when its composite with `κ` is `Cⁿ` within `σ` in barycentric coordinates.
 * `TauCeti.IsSmoothTriangulation.contMDiffHolder_zero_one`: a map which is `C¹` on every closed top
   simplex is locally Lipschitz in charts.
 * `TauCeti.IsSmoothTriangulation.ae_eq_mfderiv`: a weak differential of a map which is `C¹` on every
@@ -72,37 +70,6 @@ variable {ι : Type*} {K : AbstractSimplicialComplex ι}
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {κ : Realization K ≃ₜ M} {p : M → N}
-
-/-- **Regularity on a closed top simplex in barycentric coordinates.** Let `κ` be a `Cⁿ`
-triangulation, `n ≤ ∞`, of a manifold modelled on a finite-dimensional space `E`, and `σ` a face
-with `dim E + 1` vertices. A map `p` is `Cⁿ` on `κ(σ)`, boundary points included, exactly when
-`p ∘ κ` is, in barycentric coordinates on `σ`, the restriction of a map which is `Cⁿ` within the
-standard simplex. -/
-theorem contMDiffOn_image_range_faceInclusion_iff {n : ℕ∞} [IsManifold I n M]
-    (h : IsSmoothTriangulation I n κ) (σ : Face K) (hcard : σ.val.card = finrank ℝ E + 1) :
-    ContMDiffOn I J n p (κ '' range (faceInclusion K σ)) ↔
-      ∃ P : (σ.val → ℝ) → N,
-        (∀ x : StandardSimplex σ.val, P (fun a ↦ x.val a) = p (κ (faceInclusion K σ x))) ∧
-          ContMDiffOn 𝓘(ℝ, σ.val → ℝ) J n P
-            (range fun t : Convexity.StdSimplex ℝ σ.val ↦ ⇑t.weights) := by
-  constructor
-  · intro hp
-    obtain ⟨Φ, hΦg, hΦ, -⟩ := isSimplexImmersion_iff.mp (isSmoothTriangulation_iff.mp h σ)
-    refine ⟨p ∘ Φ, fun x ↦ congrArg p (hΦg x), hp.comp hΦ ?_⟩
-    rw [← Finset.range_standardSimplex_coordinates]
-    rintro _ ⟨x, rfl⟩
-    exact ⟨_, mem_range_self x, (hΦg x).symm⟩
-  · rintro ⟨P, hPg, hP⟩
-    have hco (x : StandardSimplex σ.val) :
-        (fun a : σ.val ↦ (κ.symm (κ (faceInclusion K σ x))).val a) = fun a : σ.val ↦ x.val a := by
-      simp only [Homeomorph.symm_apply_apply, faceInclusion_val]
-    refine (hP.comp (h.contMDiffOn_coordinates_symm_image_range_faceInclusion σ hcard)
-      ?_).congr ?_
-    · rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
-      rw [mem_preimage, hco]
-      exact Finset.standardSimplex_coordinates_mem_range_weights x
-    · rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
-      rw [comp_apply, hco, hPg]
 
 /-- A map which is `Cⁿ` on every closed simplex with `dim E + 1` vertices is `Cⁿ` on the union of
 the open ones. -/
