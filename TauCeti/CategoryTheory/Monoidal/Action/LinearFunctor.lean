@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
+public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
 
 /-!
 # Composition, natural transformations and equivalences of left-linear functors
@@ -844,3 +845,27 @@ theorem actionHomRight_μₗ_associativity (c c' c'' : C) (F : D ⥤ D') [F.LaxL
   (map_of% μₗ_associativity F c' c'' x) (actionLeft D' c)
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+/- Actor-opposite transport aided by Muse Spark, Codex, and Claude. -/
+namespace CategoryTheory.Functor.LaxRightLinear
+open MonoidalCategory
+open scoped MonoidalLeftAction MonoidalRightAction
+open MonoidalOpposite
+variable (C : Type*) [Category* C] [MonoidalCategory C]
+  {T V : Type*} [Category* T] [Category* V]
+  [MonoidalRightAction C T] [MonoidalRightAction C V]
+
+attribute [local instance] MonoidalLeftAction.monoidalOppositeLeftAction
+
+/-- Turn coherent lax right lineators into lax left lineators for the monoidal opposite actor.
+The source and target categories, and hence scalar linearity and right exactness, stay fixed. -/
+@[expose, instance_reducible] def monoidalOppositeLaxLeftLinear (F : T ⥤ V) [F.LaxRightLinear C] :
+    F.LaxLeftLinear Cᴹᵒᵖ where
+  μₗ a x := Functor.LaxRightLinear.μᵣ F x (unmop a)
+  μₗ_naturality_left f x := Functor.LaxRightLinear.μᵣ_naturality_right F x f.unmop
+  μₗ_naturality_right a {_x _y} f := Functor.LaxRightLinear.μᵣ_naturality_left F f (unmop a)
+  μₗ_associativity a b x :=
+    Functor.LaxRightLinear.μᵣ_associativity F x (unmop b) (unmop a)
+  μₗ_unitality x := Functor.LaxRightLinear.μᵣ_unitality F x
+
+end CategoryTheory.Functor.LaxRightLinear
