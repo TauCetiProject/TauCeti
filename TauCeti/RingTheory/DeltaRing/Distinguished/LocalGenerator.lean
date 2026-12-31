@@ -15,6 +15,7 @@ import TauCeti.RingTheory.DeltaRing.Pi
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Jacobson.Pi
 import TauCeti.RingTheory.Localization.Jacobson.FaithfullyFlat
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Local distinguished generators of an ideal of a δ-ring
@@ -81,13 +82,7 @@ theorem exists_indZariski_isDistinguished (hpJ : (p : A) ∈ Ring.jacobson A)
       (p : B) ∈ Ring.jacobson B ∧ d ∈ Ring.jacobson B ∧
       I.map (algebraMap A B) = Ideal.span {d} ∧ IsDistinguished p d := by
   -- A finite cover by principal opens on which `I` is principal.
-  have hspan :
-      Ideal.span {s : A | (I.map (algebraMap A (Localization.Away s))).IsPrincipal} = ⊤ := by
-    by_contra hne
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-    obtain ⟨s, hsm, hs⟩ := hI m hm
-    exact hsm (hle (Ideal.subset_span hs))
-  obtain ⟨t, ht, hts⟩ := (Ideal.span_eq_top_iff_finite _).mp hspan
+  obtain ⟨t, ht, hcover⟩ := exists_finset_faithfullyFlat_pi_localizationAway hI
   let J : Ideal A := Ideal.span {(p : A)} ⊔ I
   have hpJ' : (p : A) ∈ J := Ideal.mem_sup_left (Ideal.mem_span_singleton_self _)
   have hJ : J ≤ Ring.jacobson A := sup_le ((Ideal.span_singleton_le_iff_mem _).mpr hpJ) hIJ
@@ -97,16 +92,19 @@ theorem exists_indZariski_isDistinguished (hpJ : (p : A) ∈ Ring.jacobson A)
   choose δ hδ _ using fun s ↦ (M s).existsUnique_isDeltaMap_algebraMap_addIdeal (B s) hpJ'
   -- `I` is principal in each of them, since they are algebras over `A[1/s]`.
   have hprin (s : t) : (I.map (algebraMap A (B s))).IsPrincipal := by
-    have := (ht s.property).map_ringHom <| IsLocalization.Away.lift (s : A) <|
+    have := (ht s s.property).map_ringHom <| IsLocalization.Away.lift (s : A) <|
       IsLocalization.map_units (B s) ⟨(s : A), (M s).le_addIdeal J (Submonoid.mem_powers _)⟩
     rwa [Ideal.map_map, IsLocalization.Away.lift_comp] at this
   choose d hd using fun s ↦ (hprin s).principal
   have hflat : Module.FaithfullyFlat A (∀ s, B s) :=
     Submonoid.faithfullyFlat_pi_of_addIdeal (S := M) hJ B fun m hm ↦ by
-      by_contra! hne
-      refine hm.ne_top (top_unique (hts ▸ Ideal.span_le.mpr fun s hs ↦ ?_))
-      by_contra hsm
-      exact hne ⟨s, hs⟩ ((Ideal.disjoint_powers_iff_notMem_of_isPrime _).mpr hsm)
+      -- Some prime `q` of some `A[1/s]` lies over `m`, so `s ∉ m`.
+      obtain ⟨s, q, hq⟩ := ((faithfullyFlat_pi_iff fun s : t ↦
+        algebraMap A (Localization.Away (s : A))).mp
+          (RingHom.faithfullyFlat_algebraMap_iff.mpr hcover)).2 ⟨m, hm.isPrime⟩
+      have hs : (⟨m, hm.isPrime⟩ : PrimeSpectrum A) ∈ PrimeSpectrum.basicOpen (s : A) :=
+        (PrimeSpectrum.localization_away_comap_range (Localization.Away (s : A)) (s : A)).le ⟨q, hq⟩
+      exact ⟨s, (Ideal.disjoint_powers_iff_notMem_of_isPrime _).mpr hs⟩
   have hpB (s : t) : (p : B s) ∈ Ring.jacobson (B s) :=
     (M s).natCast_mem_jacobson_of_addIdeal (B s) hpJ'
   have hdB (s : t) : d s ∈ Ring.jacobson (B s) :=
@@ -119,7 +117,9 @@ theorem exists_indZariski_isDistinguished (hpJ : (p : A) ∈ Ring.jacobson A)
   refine ⟨∀ s, B s, inferInstance, inferInstance, inferInstance, d, .pi hδ,
     .pi_of_isLocalization (fun s ↦ (M s).addIdeal J) B, hflat,
     Pi.mem_ringJacobson_iff.mpr hpB, Pi.mem_ringJacobson_iff.mpr hdB, ?_,
-    isDistinguished_iff.mpr (Pi.isUnit_iff.mpr fun s ↦ isDistinguished_iff.mp (hdist s))⟩
+    isDistinguished_iff.mpr (Pi.isUnit_iff.mpr fun s ↦ by
+      rw [pi_delta_apply]
+      exact isDistinguished_iff.mp (hdist s))⟩
   have hev (s : t) : (Pi.evalRingHom B s).comp (algebraMap A (∀ s, B s)) = algebraMap A (B s) :=
     RingHom.ext fun a ↦ by rw [RingHom.comp_apply, Pi.evalRingHom_apply, Pi.algebraMap_apply]
   -- An ideal of a finite product is the product of its extensions to the factors.
