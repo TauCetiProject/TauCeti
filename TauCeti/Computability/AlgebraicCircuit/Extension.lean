@@ -31,19 +31,6 @@ section CommSemiring
 
 variable [CommSemiring R]
 
-/-- A family of variables and constants can be computed with one input gate per index. -/
-theorem computesAll_of_isProjEntry [Fintype ι] {f : ι → MvPolynomial V R}
-    (hf : ∀ i, IsProjEntry (f i)) : ComputesAll f (Fintype.card ι) := by
-  let e := Fintype.equivFin ι
-  have h (k : Fin (Fintype.card ι)) :
-      ∃ g : Gate V R k, ∀ l, g.eval l = f (e.symm k) := by
-    rcases isProjEntry_iff.mp (hf (e.symm k)) with ⟨v, hv⟩ | ⟨a, ha⟩
-    · exact ⟨.var v, fun l ↦ (Gate.eval_var v l).trans hv.symm⟩
-    · exact ⟨.const a, fun l ↦ (Gate.eval_const a l).trans ha.symm⟩
-  choose c hc using h
-  refine computesAll_iff.mpr ⟨c, fun i ↦ ⟨e i, ?_⟩⟩
-  rw [Circuit.val_apply, hc, e.symm_apply_apply]
-
 namespace Circuit
 
 /-- If each output can be added with `t` gates to any circuit retaining the values of `c`,

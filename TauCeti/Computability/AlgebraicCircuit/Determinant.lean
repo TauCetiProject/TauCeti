@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import TauCeti.Computability.AlgebraicCircuit.Valiant
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Resolvent
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.Computability.AlgebraicCircuit.Extension
 import TauCeti.Algebra.MvPolynomial.Degrees
 import Mathlib.Tactic.Ring
