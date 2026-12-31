@@ -68,6 +68,9 @@ parities agree and a Klein bottle otherwise (`TauCeti.NilPreFoam.surface_comp_an
   composite.
 * `TauCeti.NilPreFoam.twist_eq_twist_comp`: a prefoam whose components match those of the
   composite has the same relative attachment parities, given one compatible system of parities.
+* `TauCeti.NilPreFoam.IsGluedOrientable.exists_isGluedOrientation_eq`: on an orientable component
+  of the composite, parities of its own boundary circles which compute its relative attachment
+  parities extend to compatible parities of the boundary circles of all its pieces.
 * `TauCeti.NilPreFoam.eulerChar_comp`: Euler characteristics add under gluing.
 * `TauCeti.NilPreFoam.surface_comp_annulus`: closing an annulus by an annulus gives a torus or
   a Klein bottle, according to the two attachment parities.
@@ -242,6 +245,18 @@ theorem IsGluedOrientation.xor_eq {K : Quot (F.Glued G)} {s s' : (A ⊕ B) ⊕ (
   obtain ⟨w, hw⟩ := (F.glueGraph G K).coboundary_eq_zero_iff.mp h0
   have hδxy := (congrFun hw ⟨_, hx⟩).trans (congrFun hw ⟨_, hy⟩).symm
   rwa [hc hx rfl, hc hy rfl] at hδxy
+
+/-- Reversing every parity of a compatible system of boundary parities gives a compatible system:
+this is the reversal of the orientation of a component. -/
+theorem IsGluedOrientation.xor_const {K : Quot (F.Glued G)} {s : (A ⊕ B) ⊕ (B ⊕ C) → Bool}
+    (hs : F.IsGluedOrientation G K s) (δ : Bool) :
+    F.IsGluedOrientation G K (fun x ↦ s x ^^ δ) := by
+  rw [isGluedOrientation_iff] at hs ⊢
+  refine ⟨fun x y hxy hx ↦ ?_, fun b hb ↦ ?_⟩
+  · rw [hs.1 x y hxy hx]
+    cases s x <;> cases s y <;> cases δ <;> rfl
+  · rw [hs.2 b hb]
+    cases s (.inr (.inl b)) <;> cases δ <;> rfl
 
 variable (F G) in
 /-- **A component with no handles is orientable.** If every piece in `K` is a sphere with holes
@@ -441,6 +456,27 @@ theorem twist_eq_twist_comp {H : NilPreFoam (A ⊕ C)} (e : (F.comp G).Component
         H.twist_eq_false_of_not_isOrientable a b (by rwa [he, ho])]
   · rw [H.twist_eq_false_of_component_ne a b hab,
       (F.comp G).twist_eq_false_of_component_ne a b fun h ↦ hab (by rw [he, he, h])]
+
+/-- On an orientable component `K` of the composite `F.comp G`, parities `σ` of the boundary
+circles of `K` which compute the relative attachment parities of `K` extend to compatible
+parities of the boundary circles of all its pieces. -/
+theorem IsGluedOrientable.exists_isGluedOrientation_eq {K : (F.comp G).Component}
+    (hK : F.IsGluedOrientable G K) {σ : A ⊕ C → Bool}
+    (hσ : ∀ c d, (F.comp G).component c = K → (F.comp G).component d = K →
+      (F.comp G).twist c d = (σ c ^^ σ d)) :
+    ∃ s, F.IsGluedOrientation G K s ∧
+      ∀ c, (F.comp G).component c = K → s (Sum.map .inl .inr c) = σ c := by
+  obtain ⟨s, hs⟩ := hK.2
+  by_cases h : ∃ c₀, (F.comp G).component c₀ = K
+  · -- Reverse the orientation `s` if needed, so that it agrees with `σ` at one circle `c₀`.
+    obtain ⟨c₀, hc₀⟩ := h
+    refine ⟨fun x ↦ s x ^^ (s (Sum.map .inl .inr c₀) ^^ σ c₀), hs.xor_const _, fun c hc ↦ ?_⟩
+    have h₁ := (twist_comp_of_isGluedOrientation hK hs hc₀ hc).symm.trans (hσ c₀ c hc₀ hc)
+    beta_reduce
+    revert h₁
+    generalize s (Sum.map .inl .inr c₀) = a, s (Sum.map .inl .inr c) = b, σ c₀ = x, σ c = y
+    cases a <;> cases b <;> cases x <;> cases y <;> simp
+  · exact ⟨s, hs, fun c hc ↦ (h ⟨c, hc⟩).elim⟩
 
 /-! ### Euler characteristic -/
 
