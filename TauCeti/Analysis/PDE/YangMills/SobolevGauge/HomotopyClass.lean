@@ -321,7 +321,7 @@ variable [NormedSpace ℝ E]
 omit [MeasurableSpace E] in
 /-- The restriction of a continuous `G`-valued map on an annulus to the sphere of radius
 `r ∈ (a, b)`, as a continuous map from the unit sphere to `G`. -/
-private theorem exists_continuousMap_sphere_coe_eq (ha : 0 ≤ a)
+theorem exists_continuousMap_sphere_coe_eq (ha : 0 ≤ a)
     (hO : ContinuousOn O ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a b))
     (hG : ∀ x : E, ‖x‖ ∈ Ioo a b →
       O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) {r : ℝ} (hr : r ∈ Ioo a b) :
@@ -797,24 +797,20 @@ theorem MemWkpLoc.eventually_sphereClass_eq_of_tendstoWkpLoc {k : ℕ} (hk : 1 �
   have hlim₁ : TendstoWkpLoc (0 + 1) (finrank ℝ E) Ω O' O l μ := by
     simpa only [Nat.cast_one, div_one] using tendstoWkpLoc_critical_of_le le_rfl hk hkd hO' h hlim
   obtain ⟨D, hD, -⟩ := (h₁.memW1pLoc le_rfl).exists_hasWeakFDerivOn
-  have hex (i : ι) : ∃ D', G.MemWkpLoc 1 (finrank ℝ E) Ω (O' i) μ →
-      TauCeti.HasWeakFDerivOn μ Ω (O' i) D' := by
-    by_cases hi : G.MemWkpLoc 1 (finrank ℝ E) Ω (O' i) μ
-    · obtain ⟨D', hD', -⟩ := (hi.memW1pLoc le_rfl).exists_hasWeakFDerivOn
-      exact ⟨D', fun _ ↦ hD'⟩
-    · exact ⟨0, fun h ↦ (hi h).elim⟩
-  choose D' hD' using hex
+  obtain ⟨D', hD'⟩ := Filter.skolem.1 <|
+    hO'₁.mono fun _ hi ↦ (hi.memW1pLoc le_rfl).exists_hasWeakFDerivOn
   obtain ⟨a', haa', hab'⟩ := exists_between hab
   obtain ⟨b', hab'', hbb'⟩ := exists_between hab'
   obtain ⟨ε, hε, hεO⟩ := h₁.exists_pos_forall_sphereClass_eq ha haa'.le hab'' hbb'.le hΩ D
   have hcl : closure (normShell E a' b' : Set E) ⊆ Ω :=
     (closure_normShell_subset_normShell haa' hbb').trans ((coe_normShell E a b).subset.trans hΩ)
   have h0 := (hlim₁.tendstoWkp isCompact_closure_normShell hcl).tendsto_eLpNorm
-  have h1 := ((hlim₁.of_hasWeakFDerivOn (hO'₁.mono hD') hD).tendstoWkp
+  have h1 := ((hlim₁.of_hasWeakFDerivOn (hD'.mono fun _ hi ↦ hi.1) hD).tendstoWkp
     isCompact_closure_normShell hcl).tendsto_eLpNorm
   rw [coe_normShell] at h0 h1
-  filter_upwards [hO'₁, h0.eventually_lt_const hε, h1.eventually_lt_const hε] with i hi hi₀ hi₁
-  exact hεO hi (hD' i hi) hi₀ hi₁
+  filter_upwards [hO'₁, hD', h0.eventually_lt_const hε, h1.eventually_lt_const hε]
+    with i hi hDi hi₀ hi₁
+  exact hεO hi hDi.1 hi₀ hi₁
 
 /-- **A critical gauge transformation on the whole ball has the class of a constant map.** If
 `O ∈ G^{1,d}_loc(Ω)` and the open set `Ω` contains the ball `‖x‖ < b`, then the class of `O` on

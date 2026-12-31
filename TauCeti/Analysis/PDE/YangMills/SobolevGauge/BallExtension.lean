@@ -29,14 +29,14 @@ That the class of a map on the ball is that of a constant is
 `ClosedSubgroup.MemWkpLoc.exists_sphereClass_eq_mk_const`. For the converse, `O` is approximated in
 `W^{k,d/k}` by maps with values in `G` that are smooth on a shell inside `{a₀ < ‖x‖ < a}` and equal
 to `O` off this shell (`ClosedSubgroup.MemWkpLoc.exists_seq_contDiffOn_tendstoWkpLoc`). Close
-approximations have the class of `O`. A smooth map on a shell with the class of a constant map
-extends smoothly over the ball after a change near the inner sphere of the shell
+approximations have the class of `O`. A `C^m` map on a shell, `m ≤ ∞`, with the class of a constant
+map extends to a `C^m` map on the ball after a change near the inner sphere of the shell
 (`ClosedSubgroup.exists_contDiffOn_ball_of_sphereClass_eq_mk_const`): a null-homotopy fills the ball
-continuously, and the filling is made smooth with the nearest-point retraction onto `G`.
+continuously, and the filling is made `C^m` with the nearest-point retraction onto `G`.
 
 ## Main results
 
-* `ClosedSubgroup.exists_contDiffOn_ball_of_sphereClass_eq_mk_const`: extension of smooth maps.
+* `ClosedSubgroup.exists_contDiffOn_ball_of_sphereClass_eq_mk_const`: extension of `C^m` maps.
 * `ClosedSubgroup.MemWkpLoc.exists_memWkpLoc_sup_ballOpens`,
   `ClosedSubgroup.MemWkp.exists_memWkp_sup_ballOpens`: an element of `G^{k,d/k}_loc(Ω)` or of
   `G^{k,d/k}(Ω)`, where `Ω` contains the annulus, whose homotopy class there is that of a constant
@@ -54,7 +54,7 @@ continuously, and the filling is made smooth with the nearest-point retraction o
 public section
 
 open Filter MeasureTheory Metric Module Set TopologicalSpace TauCeti
-open scoped ContDiff ENNReal Topology Matrix.Norms.Frobenius
+open scoped ENNReal Topology Matrix.Norms.Frobenius
 
 namespace ClosedSubgroup
 
@@ -98,11 +98,12 @@ private theorem exists_continuous_eqOn_of_nullhomotopic
   simp only [hF hx, hfc hx, hc, domRestrict_apply]
 
 omit [DecidableEq n] in
-/-- A smooth map `V` and a map `O` that is smooth on `t < ‖x‖ < b` and equal to `V` on
-`t ≤ ‖x‖ < c`, `t < c`, glue to a smooth map on the ball `‖x‖ < b`. -/
-private theorem contDiffOn_ball_ite {V : E → Matrix n n 𝕜} {t c : ℝ} (hV : ContDiff ℝ ∞ V)
-    (hO : ContDiffOn ℝ ∞ O (normShell E t b)) (htc : t < c) (hVO : ∀ x, ‖x‖ ∈ Ico t c → V x = O x) :
-    ContDiffOn ℝ ∞ (fun x ↦ if ‖x‖ < c then V x else O x) (ball 0 b) := by
+/-- A `C^m` map `V` and a map `O` that is `C^m` on `t < ‖x‖ < b` and equal to `V` on
+`t ≤ ‖x‖ < c`, `t < c`, glue to a `C^m` map on the ball `‖x‖ < b`. -/
+private theorem contDiffOn_ball_ite {m : WithTop ℕ∞} {V : E → Matrix n n 𝕜} {t c : ℝ}
+    (hV : ContDiff ℝ m V) (hO : ContDiffOn ℝ m O (normShell E t b)) (htc : t < c)
+    (hVO : ∀ x, ‖x‖ ∈ Ico t c → V x = O x) :
+    ContDiffOn ℝ m (fun x ↦ if ‖x‖ < c then V x else O x) (ball 0 b) := by
   refine ((hV.contDiffOn (s := ball 0 c)).congr fun x hx ↦
     ite_eq_left (mem_ball_zero_iff.1 hx)).union_of_isOpen (hO.congr fun x hx ↦ ?_) isOpen_ball
       (normShell E t b).isOpen |>.mono fun x hx ↦ ?_
@@ -115,15 +116,15 @@ private theorem contDiffOn_ball_ite {V : E → Matrix n n 𝕜} {t c : ℝ} (hV 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
-/-- **Smooth extension from a shell to the ball.** Let `O` be smooth on the shell `a₀ < ‖x‖ < b`,
-`0 ≤ a₀`, with values in `G`, and suppose that its class is that of a constant map. Then for every
-`a > a₀` there is a map, smooth on the ball `‖x‖ < b` with values in `G`, that is equal to `O`
-wherever `a ≤ ‖x‖`. -/
-theorem exists_contDiffOn_ball_of_sphereClass_eq_mk_const (ha₀ : 0 ≤ a₀) (ha : a₀ < a) (hb : a₀ < b)
-    (hO : ContDiffOn ℝ ∞ O (normShell E a₀ b))
+/-- **`C^m` extension from a shell to the ball.** Let `O` be `C^m`, `m ≤ ∞`, on the shell
+`a₀ < ‖x‖ < b`, `0 ≤ a₀`, with values in `G`, and suppose that its class is that of a constant map.
+Then for every `a > a₀` there is a map, `C^m` on the ball `‖x‖ < b` with values in `G`, that is
+equal to `O` wherever `a ≤ ‖x‖`. -/
+theorem exists_contDiffOn_ball_of_sphereClass_eq_mk_const {m : ℕ∞} (ha₀ : 0 ≤ a₀) (ha : a₀ < a)
+    (hb : a₀ < b) (hO : ContDiffOn ℝ m O (normShell E a₀ b))
     (hG : ∀ x ∈ normShell E a₀ b, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
     {g : G} (hg : G.sphereClass a₀ b O μ = HomotopyClassGroup.mk _ G (ContinuousMap.const _ g)) :
-    ∃ O' : E → Matrix n n 𝕜, ContDiffOn ℝ ∞ O' (ball 0 b) ∧
+    ∃ O' : E → Matrix n n 𝕜, ContDiffOn ℝ m O' (ball 0 b) ∧
       (∀ x ∈ ball (0 : E) b, O' x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) ∧
       ∀ x, a ≤ ‖x‖ → O' x = O x := by
   classical
@@ -136,22 +137,22 @@ theorem exists_contDiffOn_ball_of_sphereClass_eq_mk_const (ha₀ : 0 ≤ a₀) (
   have hrs : r < s := hrc.trans hcs
   have hrI : r ∈ Ioo a₀ b := ⟨hr, hrs.trans hsb⟩
   -- The restriction to the sphere of radius `r` is null-homotopic.
-  obtain ⟨γ, hγ⟩ := exists_continuousMap_coe_eq (G := G)
-    (hO.continuousOn.comp_continuous (f := fun θ : sphere (0 : E) 1 ↦ r • (θ : E)) (by fun_prop)
-      fun θ ↦ (coe_normShell E a₀ b).superset (norm_smul_mem_Ioo_of_mem_sphere ha₀ hrI θ))
-    fun θ ↦ hG _ ((coe_normShell E a₀ b).superset (norm_smul_mem_Ioo_of_mem_sphere ha₀ hrI θ))
+  have hOc : ContinuousOn O ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a₀ b) :=
+    hO.continuousOn.mono (coe_normShell E a₀ b).superset
+  have hOG (x : E) (hx : ‖x‖ ∈ Ioo a₀ b) :
+      O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := hG x (mem_normShell.2 hx)
+  obtain ⟨γ, hγ⟩ := exists_continuousMap_sphere_coe_eq ha₀ hOc hOG hrI
   have hnull : γ.Nullhomotopic := by
     refine ⟨g, HomotopyClassGroup.mk_eq_mk_iff.1 ?_⟩
     rw [← hg]
-    exact (sphereClass_eq_mk_of_continuousOn ha₀
-      (hO.continuousOn.mono (coe_normShell E a₀ b).superset)
-      (fun x hx ↦ hG x (mem_normShell.2 hx)) hrI hγ).symm
+    exact (sphereClass_eq_mk_of_continuousOn ha₀ hOc hOG hrI hγ).symm
   obtain ⟨F, hF, hFG, hFO⟩ :=
     exists_continuous_eqOn_of_nullhomotopic hO.continuousOn hG hr0 hr hsb hγ hrs.le hnull
-  -- Smooth the filling, keeping it fixed on `t ≤ ‖x‖ ≤ c`.
+  -- Make the filling `C^m`, keeping it fixed on `t ≤ ‖x‖ ≤ c`.
   obtain ⟨ε, hε, hπ, -, -⟩ := G.exists_pos_contDiffOn_matrixNearestPoint
-  obtain ⟨V, hV, hVG, hVF, -⟩ := hF.exists_contDiff_mem_eqOn_of_retraction (n := ⊤) hFG
-    isOpen_thickening (self_subset_thickening hε _) hπ (fun M _ ↦ G.matrixNearestPoint_mem M)
+  obtain ⟨V, hV, hVG, hVF, -⟩ := hF.exists_contDiff_mem_eqOn_of_retraction (n := m) hFG
+    isOpen_thickening (self_subset_thickening hε _)
+    (hπ.of_le (by exact_mod_cast le_top)) (fun M _ ↦ G.matrixNearestPoint_mem M)
     (by rintro _ ⟨g, hg, rfl⟩; exact G.matrixNearestPoint_coe hg)
     (S := (fun x : E ↦ ‖x‖) ⁻¹' Icc t c) (U := normShell E r s)
     (isClosed_Icc.preimage continuous_norm)
