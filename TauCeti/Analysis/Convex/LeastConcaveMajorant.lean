@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Analysis.Convex.Slope
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Convex.Deriv
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Strong
@@ -40,9 +40,10 @@ inner point `t`, such as the nondecreasing step functions of statistics.
   `TauCeti.exists_affine_eqOn_leastConcaveMajorant_of_le`: the majorant is affine where it does not
   touch.
 
-The file is written for Tau Ceti with AI assistance (Claude). The same notion is
+The file is written for Tau Ceti with AI assistance (Claude). A related construction is
 `leastConcaveMajorant` in `CKSD/Nonparametric/Density/Grenander.lean` of B. Braams, `lean-CKSD`,
-defined there as the infimum of the concave majorants.
+defined there as the infimum of the concave majorants. When an affine majorant exists,
+the two infima agree at positive arguments but can differ at zero as illustrated above.
 
 ## References
 
@@ -119,12 +120,15 @@ theorem concaveOn_leastConcaveMajorant (F : ℝ → ℝ) :
     let A := {ab : ℝ × ℝ // ∀ s, 0 ≤ s → F s ≤ ab.1 + ab.2 * s}
     have : Nonempty A := ⟨⟨(a, b), hab⟩⟩
     let f (z : A) := AffineMap.const ℝ ℝ z.val.1 + z.val.2 • AffineMap.id ℝ ℝ
+    have eval (z : A) (x : ℝ) : f z x = z.val.1 + z.val.2 * x := by simp [f, smul_eq_mul]
     have hc := uniformConcaveOn_ciInf (f := fun z ↦ ⇑(f z))
       (fun z ↦ ((f z).concaveOn (convex_Ici 0)).uniformConcaveOn_zero)
-      (fun x hx ↦ ⟨F x, by rintro _ ⟨z, rfl⟩; exact z.property x hx⟩)
+      (fun x hx ↦ ⟨F x, by
+        rintro _ ⟨z, rfl⟩
+        simpa only [eval] using (z.property x hx : F x ≤ z.val.1 + z.val.2 * x)⟩)
     refine (uniformConcaveOn_zero.mp hc).congr fun x hx ↦ ?_
     rw [leastConcaveMajorant_def, ite_eq_left ⟨hx, a, b, hab⟩]
-    rfl
+    exact iInf_congr fun z ↦ eval z x
   · rw [funext (leastConcaveMajorant_of_not_exists hF)]
     exact concaveOn_const 0 (convex_Ici 0)
 
@@ -145,19 +149,12 @@ theorem exists_eq_leastConcaveMajorant (hF : ∃ a b : ℝ, ∀ s, 0 ≤ s → F
   exact ⟨leastConcaveMajorant F t - b * t, b,
     fun s hs ↦ by linarith [le_leastConcaveMajorant hF hs, hb s hs], by ring⟩
 
-/-- The three-point inequality for the least concave majorant. -/
-private theorem leastConcaveMajorant_three_point (F : ℝ → ℝ) {x y z : ℝ} (hx : 0 ≤ x)
-    (hxy : x ≤ y) (hyz : y ≤ z) :
-    (z - y) * leastConcaveMajorant F x + (y - x) * leastConcaveMajorant F z ≤
-      (z - x) * leastConcaveMajorant F y := by
-  rcases hxy.eq_or_lt with rfl | hxy
-  · simp
-  rcases hyz.eq_or_lt with rfl | hyz
-  · simp
-  have h := ConcaveOn.slope_anti_adjacent (concaveOn_leastConcaveMajorant F) (mem_Ici.2 hx)
-    (mem_Ici.2 (hx.trans (hxy.trans hyz).le)) hxy hyz
-  rw [div_le_div_iff₀ (sub_pos.2 hyz) (sub_pos.2 hxy)] at h
-  linarith
+/-- The gap between an affine line and the majorant is convex. -/
+private theorem convexOn_affine_sub_majorant (F : ℝ → ℝ) (a b : ℝ) :
+    ConvexOn ℝ (Ici 0) (fun s ↦ a + b * s - leastConcaveMajorant F s) := by
+  let f := AffineMap.const ℝ ℝ a + b • AffineMap.id ℝ ℝ
+  exact ((f.convexOn (convex_Ici 0)).sub (concaveOn_leastConcaveMajorant F)).congr
+    fun s _ ↦ by simp [f, smul_eq_mul]
 
 /-- For `0 ≤ u`, suppose `F u ≤ F w`, `F t ≤ F w`, and `F` is bounded by `F u` on `[u, t)` and
 by `max (F u) (F t)` on `[t, w)`. An affine bound on `[0, u]` and `[w, ∞)` then holds on
@@ -185,33 +182,23 @@ private theorem forall_le_of_outside (h1 : ∀ s ∈ Ico u t, F s ≤ F u)
     · exact h.trans (key hu' (hFuw.trans hw') hus.le hsw.le)
     · exact key h (hFtw.trans hw') hts hsw.le
 
-/-- Choose `e > 0` with `e * p ≤ x` and, when `y > 0`, `e * q ≤ y`. -/
-private theorem exists_pos_mul_le {x y p q : ℝ} (hx : 0 < x) (hp : 0 < p) (hq : 0 < q) :
-    ∃ e > 0, e * p ≤ x ∧ (0 < y → e * q ≤ y) := by
-  by_cases hy : 0 < y
-  · refine ⟨min (x / p) (y / q), by positivity, ?_, fun _ ↦ ?_⟩
-    · exact (le_div_iff₀ hp).1 (min_le_left _ _)
-    · exact (le_div_iff₀ hq).1 (min_le_right _ _)
-  · exact ⟨x / p, by positivity, (div_mul_cancel₀ x hp.ne').le, fun h ↦ absurd h hy⟩
-
 /-- A line below the majorant at an interior point and above it at both endpoints
 dominates it on the two exterior rays in the nonnegative half-line. -/
 private theorem majorant_le_outside (hu : 0 ≤ u) (hut : u < t) (htw : t < w)
     (hl : leastConcaveMajorant F u ≤ a + b * u) (hr : leastConcaveMajorant F w ≤ a + b * w)
-    (hm : a + b * t ≤ leastConcaveMajorant F t) :
+    (hm : a + b * t < leastConcaveMajorant F t) :
     (∀ s, 0 ≤ s → s ≤ u → leastConcaveMajorant F s ≤ a + b * s) ∧
     (∀ s, w ≤ s → leastConcaveMajorant F s ≤ a + b * s) := by
+  have hc := ((convexOn_affine_sub_majorant F a b).convex_lt 0).ordConnected
+  have ht := hu.trans hut.le
   constructor
   · intro s hs hsu
-    apply le_of_mul_le_mul_left _ (sub_pos.mpr hut)
-    have := hsu.trans hut.le
-    linear_combination leastConcaveMajorant_three_point F hs hsu hut.le +
-      (t - s) * hl + (u - s) * hm
+    exact le_of_not_gt fun h ↦ hl.not_gt (sub_neg.mp
+      (hc.out ⟨hs, sub_neg.mpr h⟩ ⟨ht, sub_neg.mpr hm⟩ ⟨hsu, hut.le⟩).2)
   · intro s hws
-    apply le_of_mul_le_mul_left _ (sub_pos.mpr htw)
-    have := htw.le.trans hws
-    linear_combination leastConcaveMajorant_three_point F (hu.trans hut.le) htw.le hws +
-      (s - t) * hr + (s - w) * hm
+    exact le_of_not_gt fun h ↦ hr.not_gt (sub_neg.mp
+      (hc.out ⟨ht, sub_neg.mpr hm⟩ ⟨ht.trans (htw.le.trans hws), sub_neg.mpr h⟩
+        ⟨htw.le, hws⟩).2)
 
 /-- The case `u < t < w` of `TauCeti.exists_affine_eqOn_leastConcaveMajorant`, for a function with
 an affine majorant. -/
@@ -226,7 +213,7 @@ private theorem exists_affine_eqOn_of_lt_of_lt
   have lower {c d : ℝ} (hl : leastConcaveMajorant F u ≤ c + d * u)
       (hr : leastConcaveMajorant F w ≤ c + d * w) (hm : c + d * t < leastConcaveMajorant F t)
       (hf : F t ≤ F u ∨ F t ≤ c + d * t) : False := by
-    obtain ⟨left, right⟩ := majorant_le_outside hu hut htw hl hr hm.le
+    obtain ⟨left, right⟩ := majorant_le_outside hu hut htw hl hr hm
     exact hm.not_ge (leastConcaveMajorant_le (forall_le_of_outside h1 h2 hu hFuw hFtw
       (fun s hs hsu ↦ (le_leastConcaveMajorant hF hs).trans (left s hs hsu))
       (fun s hws ↦ (le_leastConcaveMajorant hF (ht.le.trans (htw.le.trans hws))).trans
@@ -235,7 +222,7 @@ private theorem exists_affine_eqOn_of_lt_of_lt
   have hw : a + b * w ≤ leastConcaveMajorant F w := by
     by_contra! hlt
     obtain ⟨e, he, he1, he2⟩ := exists_pos_mul_le (y := leastConcaveMajorant F t - F t)
-      (sub_pos.2 hlt) (sub_pos.2 (hut.trans htw)) (sub_pos.2 hut)
+      (p := w - u) (q := t - u) (sub_pos.2 hlt)
     apply lower (c := a + e * u) (d := b - e)
     · linarith [hle u hu]
     · linarith
@@ -245,18 +232,16 @@ private theorem exists_affine_eqOn_of_lt_of_lt
   have hu' : a + b * u ≤ leastConcaveMajorant F u := by
     by_contra! hlt
     obtain ⟨e, he, he1, he2⟩ := exists_pos_mul_le (y := leastConcaveMajorant F t - F t)
-      (sub_pos.2 hlt) (sub_pos.2 (hut.trans htw)) (sub_pos.2 htw)
+      (p := w - u) (q := w - t) (sub_pos.2 hlt)
     apply lower (c := a - e * w) (d := b + e)
     · linarith
     · linarith [hle w (ht.le.trans htw.le)]
     · nlinarith [mul_pos he (sub_pos.2 htw)]
     · exact h.imp_right fun h ↦ by linarith [he2 (sub_pos.2 h)]
   refine ⟨a, b, fun s hs ↦ (hle s (hu.trans hs.1)).antisymm ?_⟩
-  have h3 := leastConcaveMajorant_three_point F hu hs.1 hs.2
-  have h4 : (a + b * s) * (w - u) ≤ leastConcaveMajorant F s * (w - u) := by
-    nlinarith [mul_le_mul_of_nonneg_left hw (sub_nonneg.2 hs.1),
-      mul_le_mul_of_nonneg_left hu' (sub_nonneg.2 hs.2)]
-  exact le_of_mul_le_mul_right h4 (sub_pos.2 (hut.trans htw))
+  have hc := ((convexOn_affine_sub_majorant F a b).convex_le 0).ordConnected
+  exact sub_nonpos.mp (hc.out ⟨hu, sub_nonpos.mpr hu'⟩
+    ⟨ht.le.trans htw.le, sub_nonpos.mpr hw⟩ hs).2
 
 /-- The least concave majorant is affine on `[u, w]`, `0 ≤ u`, if `F` is at most `F u` on
 `[u, w)` and `F u ≤ F w`. -/

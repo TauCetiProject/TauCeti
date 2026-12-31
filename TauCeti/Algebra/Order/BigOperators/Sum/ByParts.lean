@@ -90,16 +90,18 @@ theorem sum_range_smul_le_sum_range_smul [AddCommGroup M] [Preorder M] [IsOrdere
   rw [← neg_sub, neg_smul, neg_nonpos]
   exact smul_nonneg (sub_nonneg.2 (hw i (by grind))) (hD (i + 1) (by grind))
 
+omit [Preorder R] [IsOrderedAddMonoid R] in
 /-- If each partial value times the corresponding weight decrement is nonnegative and
 `d 0 = 0`, summation by parts bounds the weighted increments below by the boundary term. -/
-theorem mul_le_sum_sub_mul {d e : ℕ → R} (h0 : d 0 = 0) {n : ℕ}
-    (h : ∀ k < n - 1, 0 ≤ d (k + 1) * (e k - e (k + 1))) :
-    d n * e (n - 1) ≤ ∑ k ∈ range n, (d (k + 1) - d k) * e k := by
+theorem smul_le_sum_sub_smul [AddCommGroup M] [Preorder M] [IsOrderedAddMonoid M]
+    [Module R M] {d : ℕ → R} {e : ℕ → M} (h0 : d 0 = 0) {n : ℕ}
+    (h : ∀ k < n - 1, 0 ≤ d (k + 1) • (e k - e (k + 1))) :
+    d n • e (n - 1) ≤ ∑ k ∈ range n, (d (k + 1) - d k) • e k := by
   have heq := sum_range_by_parts' (fun k ↦ d (k + 1) - d k) e n
-  simp only [smul_eq_mul, sum_range_sub, h0, sub_zero] at heq
+  simp only [sum_range_sub, h0, sub_zero] at heq
   rw [heq]
   refine (sub_zero _).ge.trans (sub_le_sub_left (sum_nonpos fun k hk ↦ ?_) _)
-  rw [← neg_sub (e k), mul_neg, neg_nonpos]
+  rw [← neg_sub (e k), smul_neg, neg_nonpos]
   exact h k (mem_range.mp hk)
 
 variable [PosMulMono R]

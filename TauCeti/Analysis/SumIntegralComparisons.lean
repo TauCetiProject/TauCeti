@@ -301,6 +301,25 @@ theorem intervalIntegrable_of_le {c u v : ℝ} (hf : AntitoneOn f (Ici c)) (hu :
     (hv : c ≤ v) : IntervalIntegrable f volume u v :=
   (hf.mono fun _ (ht : _ ∈ uIcc u v) => (le_inf hu hv).trans ht.1).intervalIntegrable
 
+/-- The right endpoint sum on a nondecreasing grid in a ray is a lower bound for
+the integral of a decreasing function on that grid's interval. -/
+theorem sum_mul_sub_le_integral {c : ℝ} (hf : AntitoneOn f (Ici c)) {x : ℕ → ℝ} {n : ℕ}
+    (hx : c ≤ x 0) (hmono : ∀ k < n, x k ≤ x (k + 1)) :
+    ∑ k ∈ Finset.range n, f (x (k + 1)) * (x (k + 1) - x k) ≤
+      ∫ t in x 0..x n, f t := by
+  have hle (k : ℕ) (hk : k ≤ n) : c ≤ x k := by
+    induction k with
+    | zero => exact hx
+    | succ k ih => exact (ih (by omega)).trans (hmono k hk)
+  have hint (k : ℕ) (hk : k < n) := hf.intervalIntegrable_of_le (hle k hk.le) (hle (k + 1) hk)
+  rw [← intervalIntegral.sum_integral_adjacent_intervals (a := x) hint]
+  refine Finset.sum_le_sum fun k hk ↦ ?_
+  have hk := Finset.mem_range.1 hk
+  calc f (x (k + 1)) * (x (k + 1) - x k)
+      = ∫ _ in x k..x (k + 1), f (x (k + 1)) := by simp [mul_comm]
+    _ ≤ _ := intervalIntegral.integral_mono_on (hmono k hk) (by simp) (hint k hk) fun t ht ↦
+      hf ((hle k hk.le).trans ht.1) (hle _ hk) ht.2
+
 /-- For `f` decreasing on `[a, ∞)`, the differences `∑_{a < n ≤ N} f n - ∫_a^N f` decrease
 for natural `N ≥ a`. -/
 theorem antitoneOn_sum_Ioc_sub_integral (hf : AntitoneOn f (Ici (a : ℝ))) :
