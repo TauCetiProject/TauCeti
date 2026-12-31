@@ -112,7 +112,6 @@ theorem dense_span_universalComul_mul_includeLeft :
 section Antipode
 
 open MulOpposite
-open scoped _root_.CStarAlgebra
 
 variable (hS : Function.Involutive (HopfAlgebra.antipode ℂ : A → A))
 
@@ -132,12 +131,8 @@ private theorem antipodeHom_of (a : A) :
   rfl
 
 private theorem antipodeHom_involutive :
-    Function.Involutive (unop ∘ antipodeHom hA hS) := by
-  have hc := continuous_unop.comp (map_continuous (antipodeHom hA hS))
-  intro x
-  refine (denseRange_of hA).induction_on x (isClosed_eq (hc.comp hc) continuous_id) ?_
-  intro a
-  simp only [Function.comp_apply, antipodeHom_of, unop_op, hS a]
+    Function.Involutive (unop ∘ antipodeHom hA hS) :=
+  antipode_involutive_of_denseRange (denseRange_of hA) (antipodeHom_of hA hS) hS
 
 /-- The bounded antipode of the universal completion in the Kac case. As a star algebra
 equivalence onto the opposite C*-algebra it is isometric by `StarAlgEquiv.norm_map`. -/
@@ -172,12 +167,9 @@ theorem universalAntipode_symm_apply (x : Uᵐᵒᵖ) :
 /-- The extended counit is invariant under the completed antipode. -/
 @[simp]
 theorem universalCounit_unop_universalAntipode (x : U) :
-    universalCounit hA (universalAntipode hA hS x).unop = universalCounit hA x := by
-  have hc := map_continuous (universalCounit hA)
-  have hs := continuous_unop.comp (map_continuous (universalAntipode hA hS))
-  refine (denseRange_of hA).induction_on x (isClosed_eq (hc.comp hs) hc) ?_
-  intro a
-  simp
+    universalCounit hA (universalAntipode hA hS x).unop = universalCounit hA x :=
+  counit_unop_antipode_of_denseRange (denseRange_of hA) (antipodeHom_of hA hS)
+    (universalCounit_of hA) x
 
 end Antipode
 
