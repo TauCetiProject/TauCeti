@@ -153,16 +153,17 @@ namespace IsBordism
 
 variable {R : T → S → Prop}
 
-/-- A bordism `R : T ⇸ S` is **invertible** if there is a bordism `R' : S ⇸ T` in the opposite
-direction such that both relational composites are identity bordisms:
-`R' ∘ R` is the face order of `T` and `R ∘ R'` is the face order of `S`. For coordinate
-1-trusses this means that the corresponding morphism of `TBord` is an isomorphism. -/
+/-- A bordism is **invertible** if there is a bordism in the opposite direction such that
+both relational composites are identity bordisms. For a bordism `R` from `T` to `S` and an
+inverse `R'` from `S` to `T`, `R' ∘ R` is the face order of `T` and `R ∘ R'` is the face order
+of `S`. For coordinate 1-trusses this means that the corresponding morphism of `TBord` is an
+isomorphism. -/
 def IsInvertible (_h : t.IsBordism s R) : Prop :=
   ∃ (R' : S → T → Prop) (_h' : s.IsBordism t R'),
     Comp R R' = (· ≤ ·) ∧ Comp R' R = (· ≤ ·)
 
-/-- A bordism `R : T ⇸ S` is invertible exactly when some bordism `R' : S ⇸ T` satisfies
-that the relational composites `R' ∘ R` and `R ∘ R'` are the face orders of `T` and of
+/-- A bordism `R` from `T` to `S` is invertible exactly when some bordism `R'` from `S` to `T`
+satisfies that the relational composites `R' ∘ R` and `R ∘ R'` are the face orders of `T` and of
 `S`, respectively. -/
 lemma isInvertible_iff (h : t.IsBordism s R) :
     h.IsInvertible ↔ ∃ (R' : S → T → Prop) (_h' : s.IsBordism t R'),
