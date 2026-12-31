@@ -16,6 +16,14 @@ its open image or its exterior.  On the first homology of the boundary it negate
 coordinate and fixes the longitude coordinate.  Consequently it negates every slope value and,
 when the first two reduced integral homology groups of the ambient space vanish, negates the
 framing number while fixing the preferred longitude.
+
+## Module map
+
+* `TauCeti.LowDimTopology.DehnSurgery.Reflection.Basic` (this file): the reflected
+  neighbourhood, its boundary homology identification, and the negation of slope values, of the
+  framing number and of filling-slope values.
+* `TauCeti.LowDimTopology.DehnSurgery.Reflection.Consumers`: the reflected unknot framing and
+  the lens-space filling theorem read through the reflected boundary framing.
 -/
 
 public section
@@ -242,8 +250,8 @@ theorem framingNumber_comp_conjDisc (h : IsSolidTorusNeighborhood f Φ) :
   rw [h.boundaryHomologyMap_framedBoundaryTorus_basis_one h₁ h₂]
   rw [zsmul_neg, neg_zsmul, neg_neg]
 
-/-- Under the homology identification, reflection fixes the preferred longitude. -/
-@[simp]
+/-- Under the homology identification, reflection fixes the preferred longitude.  This is not a
+simp lemma: simp already unfolds the preferred framings on its left-hand side. -/
 theorem boundaryHomologyEquivCompConjDisc_preferred_basis_one
     (h : IsSolidTorusNeighborhood f Φ) :
     h.boundaryHomologyEquivCompConjDisc
@@ -255,8 +263,8 @@ theorem boundaryHomologyEquivCompConjDisc_preferred_basis_one
     boundaryHomologyEquivCompConjDisc_basis_zero, framingNumber_comp_conjDisc h₁ h₂ h]
   simp only [zsmul_neg, neg_zsmul, neg_neg]
 
-/-- In preferred framings, reflection still acts in coordinates by `(a,b) ↦ (-a,b)`. -/
-@[simp]
+/-- In preferred framings, reflection still acts in coordinates by `(a,b) ↦ (-a,b)`.  This is not
+a simp lemma: simp already unfolds the preferred framings on its left-hand side. -/
 theorem coord_preferred_boundaryHomologyEquivCompConjDisc
     (h : IsSolidTorusNeighborhood f Φ) (x : (h.comp_conjDisc).framedBoundaryTorus.H) :
     (h.preferredFramedBoundaryTorus h₁ h₂).coord (h.boundaryHomologyEquivCompConjDisc x) =

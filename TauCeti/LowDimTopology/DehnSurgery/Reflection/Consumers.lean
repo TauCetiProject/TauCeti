@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.DehnSurgery.LensSpace
-public import TauCeti.LowDimTopology.DehnSurgery.Reflection
+public import TauCeti.LowDimTopology.DehnSurgery.Reflection.Basic
 public import TauCeti.LowDimTopology.DehnSurgery.Unknot
 
 /-!
