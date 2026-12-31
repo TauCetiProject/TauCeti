@@ -57,8 +57,10 @@ property with modulus `0`, but `F` is not metrically regular with modulus `0`.
   radii below some positive bound.
 * `TauCeti.MetricallyRegularAt.exists_dist_lt`: on pseudometric spaces, metric regularity as
   removal of residuals by moving the point less than `k` times the residual, for any `k > κ`.
+* `TauCeti.exists_forall_mul_dist_lt_of_not_metricallyRegularAt`: on pseudometric spaces, failure of
+  metric regularity with a positive modulus gives nearby points whose solutions are all far away.
 
-The results hold on pseudo-extended-metric spaces, except the last one, which is stated with real
+The results hold on pseudo-extended-metric spaces, except the last two, which are stated with real
 distances.
 
 ## References
@@ -343,5 +345,21 @@ theorem MetricallyRegularAt.exists_dist_lt (hF : MetricallyRegularAt F x₀ y₀
       (mul_pos (κ.coe_nonneg.trans_lt hk) ht)).2 (mul_lt_mul_of_pos_right hk ht)
   obtain ⟨u', hu', huu'⟩ := infEDist_lt_iff.1 hlt
   exact ⟨u', hu', edist_lt_ofReal.1 huu'⟩
+
+/-- If `F` is not metrically regular at `x₀` for `y₀ ∈ F x₀` with the positive modulus `κ`, then
+arbitrarily near `x₀` and `y₀` there are points `x`, `y ∈ F x` and `z` such that every solution `x'`
+of `z ∈ F x'` has distance more than `κ * dist y z` from `x`. -/
+theorem exists_forall_mul_dist_lt_of_not_metricallyRegularAt (hκ : 0 < κ)
+    (hy₀ : y₀ ∈ F x₀) (h : ¬MetricallyRegularAt F x₀ y₀ κ) {ρ : ℝ} (hρ : 0 < ρ) :
+    ∃ x ∈ ball x₀ ρ, ∃ y ∈ ball y₀ ρ, ∃ z ∈ ball y₀ ρ, y ∈ F x ∧
+      ∀ x', z ∈ F x' → κ * dist y z < dist x x' := by
+  rw [metricallyRegularAt_iff_hasAubinPropertyAt hκ, hasAubinPropertyAt_def, not_and] at h
+  have h' := h hy₀
+  push Not at h'
+  obtain ⟨z, hz, y, hy, x, ⟨hxy, hx⟩, hlt⟩ := h' _ (ball_mem_nhds x₀ hρ) _ (ball_mem_nhds y₀ hρ)
+  refine ⟨x, hx, y, hy, z, hz, hxy, fun x' hx' ↦ ?_⟩
+  have := hlt.trans_le (infEDist_le_edist_of_mem (s := {x | z ∈ F x}) hx')
+  rw [eDist_nnDist, eDist_nnDist] at this
+  exact_mod_cast this
 
 end TauCeti
