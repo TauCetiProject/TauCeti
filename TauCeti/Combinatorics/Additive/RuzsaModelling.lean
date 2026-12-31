@@ -15,6 +15,7 @@ import Mathlib.Combinatorics.Pigeonhole
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.Algebra.Group.Pointwise.Finset.Basic
 import TauCeti.Algebra.Group.Pointwise.Set.Pow
 import TauCeti.Combinatorics.Additive.FreimanHom
 import TauCeti.LinearAlgebra.LinearMap.Avoidance
@@ -187,14 +188,6 @@ private theorem exists_isAddFreimanIso_zmod_of_int (A : Finset ℤ) {k : ℕ} (h
     (by simpa using fun x hx ↦ (Finset.mem_filter.1 (hs hx)).2)
     (by simpa using fun x hx ↦ (Finset.mem_filter.1 (ht hx)).2) (by simpa) (by simpa)
 
-/-- The image under a homomorphism of an iterated difference set. -/
-private theorem image_nsmul_sub_nsmul {F G H : Type*} [AddCommGroup G] [AddCommGroup H]
-    [DecidableEq G] [DecidableEq H] [FunLike F G H] [AddMonoidHomClass F G H] (f : F)
-    (A : Finset G) (k : ℕ) :
-    (k • A - k • A).image f = k • A.image f - k • A.image f := by
-  rw [← Finset.image_nsmul]
-  exact Finset.image_image₂_distrib (map_sub f)
-
 namespace Finset
 
 /-! ### Torsion-free groups -/
@@ -226,9 +219,9 @@ theorem exists_isAddFreimanIso_zmod {G : Type*} [AddCommGroup G] [IsAddTorsionFr
     rw [AddMonoidHomClass.isAddFreimanIso_image_iff _ hk]
     exact fun x hx hfx ↦ hf' x (by rw [← mem_coe]; push_cast; exact hx) hfx
   have hcard : #(k • A₀.image f - k • A₀.image f) ≤ q := by
-    rw [← image_nsmul_sub_nsmul f]
+    rw [← image_nsmul, ← image_sub]
     refine card_image_le.trans (le_trans (le_of_eq ?_) hq)
-    rw [← hA₀, ← image_nsmul_sub_nsmul, card_image_of_injective _ H.subtype_injective]
+    rw [← hA₀, ← image_nsmul, ← image_sub, card_image_of_injective _ H.subtype_injective]
   obtain ⟨B, hBA, φ, hB, hφ⟩ := exists_isAddFreimanIso_zmod_of_int _ hk hcard
   -- pull `B` back to `A` along `f` and the inclusion of `H`
   let A₁ := A₀.filter (f · ∈ B)
