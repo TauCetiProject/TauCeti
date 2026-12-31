@@ -76,7 +76,7 @@ theorem wellFoundedGT_iff_exists_lieSpan_eq_top :
 
 /-- **A Harish-Chandra module is an admissible module with the ascending chain condition** on
 `(𝔤, K)`-submodules. -/
-theorem isHarishChandraModule_iff_wellFoundedGT :
+theorem isHarishChandraModule_iff_hasFiniteMultiplicities_and_wellFoundedGT :
     M.IsHarishChandraModule ↔ M.ρ.HasFiniteMultiplicities ∧ WellFoundedGT (GKSubmodule M) := by
   rw [isHarishChandraModule_iff, wellFoundedGT_iff_exists_lieSpan_eq_top]
 
@@ -92,7 +92,7 @@ semisimple. -/
 theorem wellFoundedLT_iff_isHarishChandraModule_contragredient
     (hM : M.ρ.HasFiniteMultiplicities) :
     WellFoundedLT (GKSubmodule M) ↔ M.contragredient.IsHarishChandraModule := by
-  rw [isHarishChandraModule_iff_wellFoundedGT,
+  rw [isHarishChandraModule_iff_hasFiniteMultiplicities_and_wellFoundedGT,
     and_iff_right (M.hasFiniteMultiplicities_contragredient hM), ← wellFoundedLT_dual_iff]
   let e := contragredientAnnihilatorOrderIso hM
   exact ⟨fun _ ↦ e.symm.strictMono.wellFoundedLT, fun _ ↦ e.strictMono.wellFoundedLT⟩
@@ -104,7 +104,8 @@ theorem wellFoundedLT_and_wellFoundedGT_iff (hM : M.ρ.HasFiniteMultiplicities) 
     WellFoundedLT (GKSubmodule M) ∧ WellFoundedGT (GKSubmodule M) ↔
       M.IsHarishChandraModule ∧ M.contragredient.IsHarishChandraModule := by
   rw [wellFoundedLT_iff_isHarishChandraModule_contragredient hM,
-    isHarishChandraModule_iff_wellFoundedGT (M := M), and_iff_right hM, and_comm]
+    isHarishChandraModule_iff_hasFiniteMultiplicities_and_wellFoundedGT (M := M),
+    and_iff_right hM, and_comm]
 
 /-- **A composition series.** If `M` and its contragredient are Harish-Chandra modules and the
 action of `K` is semisimple, then there is a finite chain of `(𝔤, K)`-submodules from `⊥` to `⊤` in

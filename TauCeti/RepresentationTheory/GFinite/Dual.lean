@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Admissible
 import TauCeti.RepresentationTheory.Admissible.Quotient
+import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Irreducible.Dual
 import TauCeti.RepresentationTheory.Isotypic
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -72,18 +73,11 @@ theorem IsGFinite.exists_dual_apply_ne_zero [ρ.IsSemisimpleRepresentation] {v :
 
 /-! ### Restriction to finite-dimensional spaces of linear forms -/
 
-/-- For a finite-dimensional space `U` of linear forms on `V`, every linear form on `U` is
-evaluation at a vector of `V`. -/
-private theorem dualHomEquiv_surjective [FiniteDimensional k U] {i : IntertwiningMap τ ρ.dual}
-    (hi : Function.Injective i) : Function.Surjective (dualHomEquiv τ ρ i) := by
-  intro φ
-  obtain ⟨v, hv⟩ := (LinearMap.flip_surjective_iff₁ (B := i.toLinearMap)).2 hi φ
-  exact ⟨v, LinearMap.ext fun u ↦ by simpa using LinearMap.congr_fun hv u⟩
-
 private theorem isSemisimpleRepresentation_of_injective_dual_of_finiteDimensional
     [ρ.IsSemisimpleRepresentation] [FiniteDimensional k U] {i : IntertwiningMap τ ρ.dual}
     (hi : Function.Injective i) : τ.IsSemisimpleRepresentation :=
-  have := (dualHomEquiv τ ρ i).isSemisimpleRepresentation_of_surjective (dualHomEquiv_surjective hi)
+  have := (dualHomEquiv τ ρ i).isSemisimpleRepresentation_of_surjective
+    (dualHomEquiv_surjective_iff.2 hi)
   (dualDualEquiv τ).isSemisimpleRepresentation_iff.2 inferInstance
 
 /-- **Locally finite spaces of linear forms on a semisimple representation are semisimple.** -/
@@ -121,7 +115,9 @@ theorem of_injective_dual [ρ.IsSemisimpleRepresentation] (hρ : ρ.HasFiniteMul
   refine Module.Finite.of_injective ((dualHomEquiv S.toRepresentation ρ).toLinearMap ∘ₗ
     IntertwiningMap.llcomp S.toRepresentation _ _ i)
     ((dualHomEquiv S.toRepresentation ρ).injective.comp fun φ φ' h ↦ ?_)
-  exact IntertwiningMap.ext (LinearMap.ext fun u ↦ hi congr($h u))
+  rw [← IntertwiningMap.comp_def, ← IntertwiningMap.comp_def] at h
+  refine DFunLike.ext _ _ fun u ↦ hi ?_
+  simpa only [IntertwiningMap.comp_apply] using DFunLike.congr_fun h u
 
 /-- **The `G`-finite linear forms on a locally finite space `U` of linear forms on `V` are the
 evaluations at the vectors of `V`**, if the representation on `V` is semisimple with finite
@@ -150,7 +146,7 @@ theorem exists_forall_apply_eq [ρ.IsSemisimpleRepresentation] (hρ : ρ.HasFini
   -- vanishes.
   let j : IntertwiningMap P.toRepresentation ρ.dual := i.comp P.subtype
   obtain ⟨s, hs⟩ := (dualHomEquiv _ ρ j).exists_comp_eq_id_of_surjective
-    (dualHomEquiv_surjective fun _ _ h ↦ Subtype.ext (hi (by simpa [j] using h)))
+    (dualHomEquiv_surjective_iff.2 fun _ _ h ↦ Subtype.ext (hi (by simpa [j] using h)))
   let ψ : IntertwiningMap E.toRepresentation P.toRepresentation.dual :=
     P.subtype.dualMap.comp E.subtype
   let e : E.toSubmodule := ⟨l, hlE⟩

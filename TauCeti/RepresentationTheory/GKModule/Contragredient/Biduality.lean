@@ -23,6 +23,11 @@ the `(𝔤, K)`-submodules of an admissible `M` correspond to those of `M^∨` w
 a submodule corresponding to the forms which vanish on it. In particular `M^∨` is irreducible
 exactly when `M` is.
 
+The evaluation map and the annihilators follow the analogues for the smooth dual,
+`Representation.smoothDualEval` (`TauCeti/RepresentationTheory/Smooth/Dual/Basic.lean`) and
+`Representation.IsAdmissible.smoothDualAnnihilatorOrderIso`
+(`TauCeti/RepresentationTheory/Smooth/Dual/Annihilator.lean`).
+
 ## Main definitions
 
 * `TauCeti.GKModule.contragredientEval M`: the evaluation map `M → M^∨∨`, a morphism of
@@ -39,6 +44,8 @@ exactly when `M` is.
   `M` is.
 * `TauCeti.GKModule.contragredientEval_bijective`: an admissible `M` is isomorphic to `M^∨∨` by
   evaluation.
+* `TauCeti.GKSubmodule.contragredientAnnihilator_gc`: annihilators and coannihilators form an
+  antitone Galois connection, for every `M`.
 * `TauCeti.GKModule.isIrreducible_contragredient_iff`: for admissible `M`, the contragredient is
   irreducible exactly when `M` is.
 
@@ -175,30 +182,39 @@ theorem mem_contragredientCoannihilator {T : GKSubmodule M.contragredient} {v : 
     v ∈ T.contragredientCoannihilator ↔ ∀ f ∈ T, (f : Dual k V) v = 0 := by
   simp [contragredientCoannihilator]
 
+variable (M) in
+/-- Annihilators in `M^∨` and coannihilators in `M` form an antitone Galois connection. -/
+theorem contragredientAnnihilator_gc :
+    GaloisConnection (OrderDual.toDual ∘ (contragredientAnnihilator : GKSubmodule M → _))
+      (contragredientCoannihilator ∘ OrderDual.ofDual) := by
+  intro N T
+  induction T using OrderDual.rec with | toDual T
+  simp only [Function.comp_apply, OrderDual.toDual_le_toDual, OrderDual.ofDual_toDual,
+    IsMemLE.le_iff_mem_imp_mem, mem_contragredientCoannihilator, mem_contragredientAnnihilator]
+  exact ⟨fun h v hv f hf ↦ h hf v hv, fun h f hf v hv ↦ h hv f hf⟩
+
 /-- A submodule `N` of `M` lies in the coannihilator of `T` exactly when `T` lies in the annihilator
 of `N`. -/
 theorem le_contragredientCoannihilator_iff_le_contragredientAnnihilator {N : GKSubmodule M}
     {T : GKSubmodule M.contragredient} :
-    N ≤ T.contragredientCoannihilator ↔ T ≤ N.contragredientAnnihilator := by
-  simp only [IsMemLE.le_iff_mem_imp_mem, mem_contragredientCoannihilator,
-    mem_contragredientAnnihilator]
-  exact ⟨fun h f hf v hv ↦ h hv f hf, fun h v hv f hf ↦ h hf v hv⟩
+    N ≤ T.contragredientCoannihilator ↔ T ≤ N.contragredientAnnihilator :=
+  (contragredientAnnihilator_gc M).le_iff_le.symm
 
 /-- A larger submodule has a smaller annihilator. -/
 @[gcongr]
 theorem contragredientAnnihilator_anti {N N' : GKSubmodule M} (h : N ≤ N') :
-    N'.contragredientAnnihilator ≤ N.contragredientAnnihilator := fun _ hf ↦
-  mem_contragredientAnnihilator.2 fun v hv ↦ mem_contragredientAnnihilator.1 hf v (h hv)
+    N'.contragredientAnnihilator ≤ N.contragredientAnnihilator :=
+  (contragredientAnnihilator_gc M).monotone_l h
 
 /-- A larger submodule of the contragredient has a smaller coannihilator. -/
 @[gcongr]
 theorem contragredientCoannihilator_anti {T T' : GKSubmodule M.contragredient} (h : T ≤ T') :
-    T'.contragredientCoannihilator ≤ T.contragredientCoannihilator := fun _ hv ↦
-  mem_contragredientCoannihilator.2 fun f hf ↦ mem_contragredientCoannihilator.1 hv f (h hf)
+    T'.contragredientCoannihilator ≤ T.contragredientCoannihilator :=
+  (contragredientAnnihilator_gc M).monotone_u h
 
 @[simp]
 theorem contragredientAnnihilator_bot : (⊥ : GKSubmodule M).contragredientAnnihilator = ⊤ :=
-  ext fun f ↦ by simp
+  (contragredientAnnihilator_gc M).l_bot
 
 @[simp]
 theorem contragredientAnnihilator_top : (⊤ : GKSubmodule M).contragredientAnnihilator = ⊥ :=
@@ -208,15 +224,16 @@ theorem contragredientAnnihilator_top : (⊤ : GKSubmodule M).contragredientAnni
 @[simp]
 theorem contragredientCoannihilator_bot :
     (⊥ : GKSubmodule M.contragredient).contragredientCoannihilator = ⊤ :=
-  ext fun v ↦ by simp
+  (contragredientAnnihilator_gc M).u_top
 
-/-- **A submodule is the coannihilator of its annihilator**, if the action of `K` is semisimple: the
-`K`-finite linear forms on the quotient separate points. -/
+/-- **A submodule is the coannihilator of its annihilator**, if the action of `K` is
+semisimple. -/
 @[simp]
-theorem contragredientCoannihilator_contragredientAnnihilator [M.ρ.IsSemisimpleRepresentation]
+theorem contragredientAnnihilator_contragredientCoannihilator_eq [M.ρ.IsSemisimpleRepresentation]
     (N : GKSubmodule M) : N.contragredientAnnihilator.contragredientCoannihilator = N := by
   refine le_antisymm (fun v hv ↦ ?_)
     (le_contragredientCoannihilator_iff_le_contragredientAnnihilator.2 le_rfl)
+  -- The `K`-finite linear forms on the quotient `M ⧸ N` separate points.
   have : (M.quotient N).ρ.IsSemisimpleRepresentation :=
     N.mkQ.toIntertwiningMap.isSemisimpleRepresentation_of_surjective
       (by simpa only [GKModule.Hom.coe_toIntertwiningMap] using N.mkQ_surjective)
@@ -235,18 +252,18 @@ theorem contragredientCoannihilator_contragredientAnnihilator [M.ρ.IsSemisimple
 @[simp]
 theorem contragredientCoannihilator_top [M.ρ.IsSemisimpleRepresentation] :
     (⊤ : GKSubmodule M.contragredient).contragredientCoannihilator = ⊥ := by
-  rw [← contragredientAnnihilator_bot, contragredientCoannihilator_contragredientAnnihilator]
+  rw [← contragredientAnnihilator_bot, contragredientAnnihilator_contragredientCoannihilator_eq]
 
 /-- **A submodule of the contragredient of an admissible module is the annihilator of its
 coannihilator**, if the action of `K` is semisimple. -/
-theorem contragredientAnnihilator_contragredientCoannihilator [M.ρ.IsSemisimpleRepresentation]
+theorem contragredientCoannihilator_contragredientAnnihilator_eq [M.ρ.IsSemisimpleRepresentation]
     (hM : M.ρ.HasFiniteMultiplicities) (T : GKSubmodule M.contragredient) :
     T.contragredientCoannihilator.contragredientAnnihilator = T := by
   refine le_antisymm (fun f hf ↦ ?_)
     (le_contragredientCoannihilator_iff_le_contragredientAnnihilator.1 le_rfl)
   -- By the previous result for `M^∨`, it is enough that every `K`-finite linear form on `M^∨` which
   -- vanishes on `T` vanishes at `f`. By biduality it is evaluation at a vector of `M`.
-  rw [← contragredientCoannihilator_contragredientAnnihilator T, mem_contragredientCoannihilator]
+  rw [← contragredientAnnihilator_contragredientCoannihilator_eq T, mem_contragredientCoannihilator]
   intro l hl
   obtain ⟨v, rfl⟩ := (GKModule.contragredientEval_bijective hM).2 l
   simp only [mem_contragredientAnnihilator, GKModule.coe_contragredientEval_apply] at hl ⊢
@@ -266,9 +283,9 @@ def contragredientAnnihilatorOrderIso [M.ρ.IsSemisimpleRepresentation]
   Equiv.toOrderIso
     { toFun N := OrderDual.toDual N.contragredientAnnihilator
       invFun T := (OrderDual.ofDual T).contragredientCoannihilator
-      left_inv N := N.contragredientCoannihilator_contragredientAnnihilator
+      left_inv N := N.contragredientAnnihilator_contragredientCoannihilator_eq
       right_inv T := congrArg OrderDual.toDual
-        ((OrderDual.ofDual T).contragredientAnnihilator_contragredientCoannihilator hM) }
+        ((OrderDual.ofDual T).contragredientCoannihilator_contragredientAnnihilator_eq hM) }
     (fun _ _ ↦ GKSubmodule.contragredientAnnihilator_anti)
     (fun _ _ ↦ GKSubmodule.contragredientCoannihilator_anti)
 

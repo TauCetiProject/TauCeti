@@ -157,15 +157,18 @@ theorem finiteDimensional_intertwiningMap_right [ρ.IsSemisimpleRepresentation]
   have : FiniteDimensional k (IntertwiningMap σ σ) :=
     Module.Finite.of_injective (IntertwiningMap.llcomp σ σ ρ s) <|
       Function.LeftInverse.injective (g := IntertwiningMap.llcomp σ ρ σ φ) fun f ↦ by
-        ext v
-        exact congr($hs (f v))
+        rw [← IntertwiningMap.comp_def, ← IntertwiningMap.comp_def]
+        refine DFunLike.ext _ _ fun v ↦ ?_
+        simpa only [IntertwiningMap.comp_apply, IntertwiningMap.id_apply] using
+          DFunLike.congr_fun hs (f v)
   -- An intertwining map `ρ → σ` is determined by its composites with the maps `σ → ρ`.
   refine Module.Finite.of_injective (IntertwiningMap.llcomp σ ρ σ)
     ((injective_iff_map_eq_zero _).2 fun ψ hψ ↦ ?_)
   by_contra h0
   obtain ⟨s, hs⟩ := hsection ψ h0
-  refine h0 (IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_))
-  exact congr($hs (ψ v)).symm.trans congr($hψ s (ψ v))
+  have hψs : ψ.comp s = 0 := by rw [IntertwiningMap.comp_def, hψ, LinearMap.zero_apply]
+  refine h0 (DFunLike.ext _ _ fun v ↦ ?_)
+  simpa [hψs] using (DFunLike.congr_fun hs (ψ v)).symm
 
 end HasFiniteMultiplicities
 
