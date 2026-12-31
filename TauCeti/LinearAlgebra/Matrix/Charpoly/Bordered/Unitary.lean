@@ -78,7 +78,7 @@ private theorem isControllable_of_isCoprime {x : Matrix (ι ⊕ Unit) (ι ⊕ Un
     IsControllable x (replicateCol Unit (Pi.single (Sum.inr ()) 1)) :=
   ((isCoprime_charpoly_toBlocks₁₁_iff_isObservable_and_isControllable x).1 h).2
 
-/-- **Conjugacy on the stable locus.** Let `x` be a bordered matrix over a field whose
+/-- **Conjugacy over a coprime pair of invariants.** Let `x` be a bordered matrix over a field whose
 characteristic polynomial is coprime to that of its leading block. A bordered matrix `x'` with the
 same characteristic polynomial and the same characteristic polynomial of the leading block is
 conjugate to `x` through `diag(h, 1)` for exactly one `h` in the general linear group. -/
@@ -89,8 +89,9 @@ theorem existsUnique_ggpBlock_mul_mul_ggpBlock_inv_eq_of_isCoprime
   existsUnique_ggpBlock_mul_mul_ggpBlock_inv_eq (isControllable_of_isCoprime hx)
     (isControllable_of_isCoprime (h ▸ h₁₁ ▸ hx)) h h₁₁
 
-/-- The orbit of a point of the stable locus consists of the matrices with the same two
-characteristic polynomials. -/
+/-- Let `x` be a bordered matrix over a field whose characteristic polynomial is coprime to that of
+its leading block. The orbit of `x` consists of the bordered matrices with the same characteristic
+polynomial and the same characteristic polynomial of the leading block. -/
 theorem setOf_ggpBlock_mul_mul_ggpBlock_inv_eq {x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) K}
     (hx : IsCoprime x.charpoly x.toBlocks₁₁.charpoly) :
     {w | ∃ h : GL ι K, w = ggpBlock (h : Matrix ι ι K) * x * ggpBlock (h⁻¹ : GL ι K)} =
@@ -313,7 +314,7 @@ theorem jointFiber_nonempty_unitary (y : Matrix (ι ⊕ Unit) (ι ⊕ Unit) K) (
       InvariantlyEquivalent Set.univ {g | IsUnit g} x y ∧
       InvariantlyEquivalent Set.univ {g | IsUnit g} x.toBlocks₁₁ z := by
   simp only [invariantlyEquivalent_univ_iff_charpoly_eq]
-  exact exists_charpoly_eq_and_charpoly_toBlocks₁₁_eq y.charpoly_monic z.charpoly_monic
+  exact y.charpoly_monic.exists_charpoly_eq_and_charpoly_toBlocks₁₁_eq z.charpoly_monic
     (charpoly_natDegree_eq_dim y) (charpoly_natDegree_eq_dim z)
 
 /-- **Stable fibres are torsors, unitary case** (Nelson–Venkatesh, Theorem 14.5). Over an infinite

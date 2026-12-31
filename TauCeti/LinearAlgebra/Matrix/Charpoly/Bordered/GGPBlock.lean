@@ -26,7 +26,7 @@ Over every commutative ring this file shows the following.
 
 * The two invariants take all values: monic polynomials `p` and `q` of the right degrees are the
   characteristic polynomials of some `x` and its leading block
-  (`Matrix.exists_charpoly_eq_and_charpoly_toBlocks₁₁_eq`).
+  (`Polynomial.Monic.exists_charpoly_eq_and_charpoly_toBlocks₁₁_eq`).
 * When `e` is a cyclic vector of `x`, that is when the pair `(x, e)` is controllable, they are the
   only invariants: two such matrices with the same invariants are conjugate by `ggpBlock h` for
   exactly one `h` (`Matrix.existsUnique_ggpBlock_mul_mul_ggpBlock_inv_eq`). In particular the
@@ -177,12 +177,13 @@ variable [Fintype ι] [DecidableEq ι] [CommRing R]
 /-- **The two characteristic polynomials of a bordered matrix are arbitrary.** Over a commutative
 ring, any two monic polynomials `p` and `q` whose degrees are the sizes of a bordered matrix and of
 its leading block are the characteristic polynomials of such a matrix and of its leading block. -/
-theorem exists_charpoly_eq_and_charpoly_toBlocks₁₁_eq {p q : R[X]} (hp : p.Monic) (hq : q.Monic)
-    (hpd : p.natDegree = Fintype.card (ι ⊕ Unit)) (hqd : q.natDegree = Fintype.card ι) :
+theorem _root_.Polynomial.Monic.exists_charpoly_eq_and_charpoly_toBlocks₁₁_eq {p q : R[X]}
+    (hp : p.Monic) (hq : q.Monic) (hpd : p.natDegree = Fintype.card (ι ⊕ Unit))
+    (hqd : q.natDegree = Fintype.card ι) :
     ∃ x : Matrix (ι ⊕ Unit) (ι ⊕ Unit) R, x.charpoly = p ∧ x.toBlocks₁₁.charpoly = q := by
   obtain ⟨A, b, hA, hc⟩ : ∃ (A : Matrix ι ι R) (b : ι → R),
       A.charpoly = q ∧ IsControllable A (replicateCol Unit b) :=
-    exists_charpoly_eq_and_isControllable hq hqd
+    hq.exists_charpoly_eq_and_isControllable hqd
   let x₀ : Matrix (ι ⊕ Unit) (ι ⊕ Unit) R := fromBlocks A (replicateCol Unit b) 0 0
   obtain ⟨f, hf, -⟩ := existsUnique_charpoly_add_vecMulVec x₀ (Pi.single (Sum.inr ()) 1)
     ((isControllable_single_inr_iff x₀).2 (by simpa [x₀] using hc)) p hp hpd

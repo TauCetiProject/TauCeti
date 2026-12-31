@@ -22,8 +22,9 @@ For a single input, the characteristic polynomial is the only invariant: two con
 `(A, b)` and `(A', b')` with the same characteristic polynomial are related by exactly one
 invertible `g` (`Matrix.IsControllable.existsUnique_units_conj_eq_and_mulVec_eq`). It sends the
 basis `b, A b, …, A ^ (N - 1) b` to `b', A' b', …, A' ^ (N - 1) b'`. Every monic polynomial of
-degree `N` occurs as this invariant (`Matrix.exists_charpoly_eq_and_isControllable`). Everything
-holds over an arbitrary commutative ring.
+degree `N` occurs as this invariant
+(`Polynomial.Monic.exists_charpoly_eq_and_isControllable`). Everything holds over an arbitrary
+commutative ring.
 
 ## References
 
@@ -114,7 +115,7 @@ theorem IsControllable.existsUnique_units_conj_eq_and_mulVec_eq
 /-- **Realization of a characteristic polynomial by a controllable single-input pair.** Every monic
 polynomial of degree `Fintype.card n` is the characteristic polynomial of the state matrix of a
 controllable single-input pair with states indexed by `n`. -/
-theorem exists_charpoly_eq_and_isControllable {q : R[X]} (hq : q.Monic)
+theorem _root_.Polynomial.Monic.exists_charpoly_eq_and_isControllable {q : R[X]} (hq : q.Monic)
     (hqd : q.natDegree = Fintype.card n) :
     ∃ (A : Matrix n n R) (b : n → R),
       A.charpoly = q ∧ IsControllable A (replicateCol Unit b) := by
