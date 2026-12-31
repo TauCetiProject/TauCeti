@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.EquivariantCohomology.Restriction
+public import TauCeti.AlgebraicTopology.EquivariantCohomology.Pair
+public import TauCeti.AlgebraicTopology.EquivariantCohomology.Torus.BettiNumber
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EquivariantFormality
 public import TauCeti.GroupTheory.GroupAction.SubMulAction.Sublevel
 import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Associated.Map
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
-import TauCeti.Geometry.Manifold.Morse.BettiNumber
-import TauCeti.Geometry.Manifold.Morse.Bott.Perfect
+import TauCeti.AlgebraicTopology.EquivariantCohomology.Restriction
+import TauCeti.Geometry.Manifold.Morse.Bott.Family.Homology
+import TauCeti.Geometry.Manifold.Morse.Generic.Inequalities
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.EquivariantFormality.Rational
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect.Sublevel
 
@@ -52,7 +54,8 @@ surjective (`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect.Sublevel`
 equivariantly formal, so `H_T^*(M) → H^*(M)` is surjective. Therefore every class of `M^a` extends
 to `ET ×_T M`, which makes `H_T^*(M) → H_T^*(M^a)` surjective by the Leray–Hirsch theorem
 (`TauCeti.AlgebraicTopology.EquivariantCohomology.Restriction`). This map factors through
-`H_T^*(M^b)`, so the long exact sequence of the pair breaks up. No equivariant Thom class or Euler
+`H_T^*(M^b)`, so the long exact sequence of the pair breaks up
+(`TauCeti.AlgebraicTopology.EquivariantCohomology.Pair`). No equivariant Thom class or Euler
 class is used. Closedness of `σ` is not used either.
 
 ## Main results
@@ -154,18 +157,16 @@ private theorem surjective_singularCohomologyMap_fiberInclusion_comp_sublevel
   exact (h.surjective_singularCohomologyMap_sublevel_of_charZero hσ hσG K ha m).comp
     (h.surjective_singularCohomologyMap_fiberInclusion_of_charZero hσ hσG K φ hφ hφM p m)
 
-omit [Finite ι] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M] hφ hφM in
+omit [CompactSpace G] [Finite ι] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M] [CharZero K]
+  hσ hσG hφ hφM in
 /-- The homology of a sublevel at a regular value is finite-dimensional. -/
 private theorem finite_singularHomology_sublevel :
     Module.Finite K (((singularHomologyFunctor (ModuleCat.{u} K) m).obj (ModuleCat.of K K)).obj
-      (TopCat.of Sub[a])) := by
-  have := I'.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H' M
-  have := FiniteCWType.of_isManifold M I'
-  have := (TopCat.finite_singularCohomology_iff (k := K) (TopCat.of M) m).2
-    (finite_singularHomology_of_finiteCWType M (ModuleCat.of K K) m)
-  exact (TopCat.finite_singularCohomology_iff (k := K) _ m).1 (Module.Finite.of_surjective _
-    (h.surjective_singularCohomologyMap_sublevel_of_charZero hσ hσG K ha m))
+      (TopCat.of Sub[a])) :=
+  -- The space of the invariant subset is the sublevel `{x | μ x ξ ≤ a}`, by definition.
+  finite_singularHomology_sublevel_of_contMDiff (ModuleCat.of K K) (h.contMDiff ξ)
+    (h.contMDiff ξ).continuous.isProperMap (isCompact_range (h.contMDiff ξ).continuous).bddBelow
+    ha m
 
 /-- **Restriction to a sublevel is surjective in equivariant cohomology.** Let a compact Lie group
 `G` act smoothly by symplectomorphisms of a compact manifold `M`, with moment map `μ`, and let the
@@ -183,7 +184,7 @@ theorem surjective_singularCohomologyMap_borelInclusion_sublevel :
     TopCat.ext borelInclusion_apply
   rw [hi]
   exact EquivariantCohomology.surjective_singularCohomologyMap_borelConstruction_totalSpaceMap
-    (fun d _ ↦ h.finite_singularHomology_sublevel hσ hσG K hμ ha d) p _ continuous_subtypeVal
+    (fun d _ ↦ h.finite_singularHomology_sublevel K hμ ha d) p _ continuous_subtypeVal
     fun d _ ↦ h.surjective_singularCohomologyMap_fiberInclusion_comp_sublevel hσ hσG K φ hφ hφM hμ
       ha d p
 
@@ -229,13 +230,10 @@ theorem bettiNumber_borelConstruction_eq_sum_of_charZero :
     bettiNumber K (BorelConstruction (ι → sphere (0 : ℂ) 1) M) m =
       ∑ j with hi.index j ≤ m, bettiNumber K
         (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1) × S j) (m - hi.index j) := by
-  have := I'.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H' M
-  have := FiniteCWType.of_isManifold M I'
   obtain ⟨p⟩ : Nonempty (TotalSpace (ι → sphere (0 : ℂ) 1)
     (MilnorBundleFiber (ι → sphere (0 : ℂ) 1))) := inferInstance
   exact EquivariantCohomology.bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum
-    (fun d _ ↦ finite_singularHomology_of_finiteCWType M (ModuleCat.of K K) d) p
+    (fun d _ ↦ finite_singularHomology_of_compactSpace M I' (ModuleCat.of K K) d) p
     (fun d _ ↦ h.surjective_singularCohomologyMap_fiberInclusion_of_charZero hσ hσG K φ hφ hφM p d)
     Finset.univ S hi.index (fun j _ d _ ↦ hi.finite_singularHomology_piece K j d)
     fun q _ ↦ h.bettiNumber_eq_sum_of_charZero hσ hσG hi K q
@@ -256,7 +254,7 @@ theorem bettiNumber_borelConstruction_sublevel_eq_sum_of_charZero :
     (MilnorBundleFiber (ι → sphere (0 : ℂ) 1))) := inferInstance
   rw [← Finset.filter_filter]
   refine EquivariantCohomology.bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum
-    (fun d _ ↦ h.finite_singularHomology_sublevel hσ hσG K hμ ha d) p
+    (fun d _ ↦ h.finite_singularHomology_sublevel K hμ ha d) p
     (fun d _ ↦ AssociatedBundle.surjective_singularCohomologyMap_fiberInclusion_of_comp p _ _
       (h.surjective_singularCohomologyMap_fiberInclusion_comp_sublevel hσ hσG K φ hφ hφM hμ ha d p))
     _ S hi.index (fun j _ d _ ↦ hi.finite_singularHomology_piece K j d) fun q _ ↦ ?_
@@ -280,7 +278,7 @@ theorem finrank_singularCohomology_borelPair_sublevel_eq_sum_of_charZero
   have hfin := (TopCat.finite_singularCohomology_iff (k := K)
     (TopCat.of (BorelConstruction (ι → sphere (0 : ℂ) 1) Sub[b])) m).2
     (EquivariantCohomology.finite_singularHomology_borelConstruction fun d _ ↦
-      h.finite_singularHomology_sublevel hσ hσG K hμ hb d)
+      h.finite_singularHomology_sublevel K hμ hb d)
   have hadd := @ShortComplex.ShortExact.moduleCat_finrank_eq_add K _ _ _ _ hex hfin
   have hBb := (finrank_singularCohomology_eq_bettiNumber _ m).trans
     (h.bettiNumber_borelConstruction_sublevel_eq_sum_of_charZero hσ hσG K φ hφ hφM hμ hb m hi)

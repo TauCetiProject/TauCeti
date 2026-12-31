@@ -94,9 +94,11 @@ theorem isNConnected_totalSpaceBaseMap
   have h : (sq.fiberMap b).hom = ((e.trans (Homeomorph.smul g)).trans e'.symm).toContinuousMap := by
     refine ContinuousMap.ext fun x ↦ e'.injective ?_
     obtain ⟨⟨_, w⟩, rfl⟩ := x
-    refine Eq.trans (congrArg (fun z ↦ (trivializationAt F (AssociatedBundle G Q F) _ z).2)
-      (sq.fiberMap_apply_coe _ _)) ?_
-    exact (hg w).trans (e'.apply_symm_apply _).symm
+    rw [Homeomorph.coe_toContinuousMap, Homeomorph.trans_apply, Homeomorph.apply_symm_apply,
+      Homeomorph.trans_apply, Homeomorph.smul_apply,
+      Trivialization.preimageSingletonHomeomorph_apply,
+      Trivialization.preimageSingletonHomeomorph_apply, sq.fiberMap_apply_coe]
+    exact hg w
   rw [h]
   exact ((e.trans (Homeomorph.smul g)).trans e'.symm).isWeakHomotopyEquivalence.isNConnected n
 

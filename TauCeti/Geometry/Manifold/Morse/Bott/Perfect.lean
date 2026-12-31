@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities.Untwisted
 import TauCeti.Algebra.Category.ModuleCat.Finrank
-import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.AlgebraicTopology.Singular.Empty
-import TauCeti.Geometry.Manifold.Morse.CWModel
 
 /-!
 # Sublevels of perfect Morse–Bott functions
@@ -39,8 +37,6 @@ perfect. All the inequalities are then equalities, and the first map is injectiv
 
 All are in the namespace `TauCeti.IsMorseBottFamily`.
 
-* `finite_singularHomology_piece`: the pieces of a Morse–Bott family on a compact manifold have
-  finite-dimensional homology.
 * `injective_singularHomologyMap_sublevel_of_isThomClass`: the homology of a sublevel injects.
 * `surjective_singularCohomologyMap_sublevel_of_isThomClass`: restriction to a sublevel is
   surjective on cohomology.
@@ -64,29 +60,6 @@ universe u
 namespace TauCeti
 
 namespace IsMorseBottFamily
-
-section Finite
-
-variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [T2Space M] [CompactSpace M] {ι : Type*} {E' H' : ι → Type*} {S : ι → Type u}
-  [∀ j, NormedAddCommGroup (E' j)] [∀ j, NormedSpace ℝ (E' j)] [∀ j, TopologicalSpace (H' j)]
-  {J : ∀ j, ModelWithCorners ℝ (E' j) (H' j)} [∀ j, (J j).Boundaryless]
-  [∀ j, TopologicalSpace (S j)] [∀ j, ChartedSpace (H' j) (S j)] [∀ j, IsManifold (J j) ∞ (S j)]
-  {n : ℕ∞ω} {f : M → ℝ} {i : ∀ j, SmoothEmbedding (J j) I n (S j) M}
-
-/-- **The pieces of a Morse–Bott family on a compact manifold have finite-dimensional homology**
-over every field `K`: each piece is a compact boundaryless manifold, so it has finite CW type. -/
-theorem finite_singularHomology_piece (h : IsMorseBottFamily i f) (K : Type u) [Field K] (j : ι)
-    (m : ℕ) :
-    Module.Finite K (((singularHomologyFunctor (ModuleCat.{u} K) m).obj (ModuleCat.of K K)).obj
-      (TopCat.of (S j))) := by
-  have : CompactSpace (S j) := h.compactSpace_of_range_subset isCompact_univ (subset_univ _)
-  have := (i j).isEmbedding.t2Space
-  have := FiniteCWType.of_isManifold (S j) (J j)
-  exact finite_singularHomology_of_finiteCWType (S j) (ModuleCat.of K K) m
-
-end Finite
 
 variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

@@ -46,8 +46,9 @@ by instance search over a field.
 * `TopCat.finrank_singularCohomology` and `TopCat.finite_singularCohomology_iff`: cohomology and
   homology over a field have the same `finrank` (zero when infinite-dimensional) and are
   finite-dimensional together; `TauCeti.finrank_singularCohomology_eq_bettiNumber` reads this
-  `finrank` as a Betti number, and `TauCeti.bettiNumber_eq_of_isIso` equates the Betti numbers of
-  spaces related by a map inducing an isomorphism on cohomology.
+  `finrank` as a Betti number. `TauCeti.bettiNumber_eq_of_isIso` equates the Betti numbers of
+  spaces related by a map inducing an isomorphism on cohomology, and
+  `TauCeti.finite_singularHomology_of_isIso` transfers finite-dimensionality of homology along it.
 * `TopPair.singularCohomologyDualEquiv`, its naturality
   `TopPair.singularCohomologyDualEquiv_singularCohomologyMap`, `TopPair.finrank_singularCohomology`
   and `TopPair.finite_singularCohomology_iff`: the same for relative cohomology of a pair.
@@ -168,6 +169,22 @@ theorem finite_singularCohomology_iff (n : ℕ) :
       Module.Finite k
         (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj X) :=
   (Module.Finite.equiv_iff (X.singularCohomologyDualEquiv n)).trans (finite_dual_iff k)
+
+/-- Over a field, a continuous map inducing an isomorphism on cohomology in a degree transfers
+finite-dimensionality of homology in that degree from its source to its target. This is the
+finiteness companion of `TauCeti.bettiNumber_eq_of_isIso`. -/
+theorem _root_.TauCeti.finite_singularHomology_of_isIso {Y Z : Type w} [TopologicalSpace Y]
+    [TopologicalSpace Z] (f : C(Y, Z)) (n : ℕ)
+    (hf : IsIso (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
+      (M := ModuleCat.of k k) (TopCat.ofHom f) n))
+    (hY : Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj
+      (ModuleCat.of k k)).obj (TopCat.of Y))) :
+    Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj
+      (TopCat.of Z)) := by
+  have := (finite_singularCohomology_iff (TopCat.of Y) n).2 hY
+  exact (finite_singularCohomology_iff _ n).1 (Module.Finite.equiv
+    (asIso (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
+      (M := ModuleCat.of k k) (TopCat.ofHom f) n)).toLinearEquiv.symm)
 
 variable {X} in
 /-- **The determinant of `𝟙 - g^*` is that of `𝟙 - g_*`**: over a field, for a continuous
