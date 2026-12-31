@@ -10,7 +10,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.Analysis.Fourier.Stieltjes
-public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Cumulant.Recursion
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Hermite.FourierStieltjes
@@ -37,11 +36,11 @@ obtained from `-r_r` by replacing each `Xᵏ` with `Heₖ₋₁`, so that `p_r �
 This file develops the algebra of these polynomials, over a field, and the properties of the
 approximation that a smoothing inequality needs: its limits at `±∞`, its derivative, and the
 integrability, total mass and Fourier–Stieltjes transform of the derivative. The sequence `κ` is
-arbitrary. For a law `P` on `ℝ` we take `κ = cumulant P`.
+arbitrary. For a law `P` on `ℝ` we take `κ = cumulant P` from
+`TauCeti.Probability.Moments.Cumulant`.
 
 ## Main definitions
 
-* `TauCeti.cumulant P`: the cumulant sequence of the moments of `P`.
 * `TauCeti.edgeworthCharPoly κ r`: the polynomial `r_r`, by its recursion.
 * `TauCeti.edgeworthPoly κ r`: the Edgeworth polynomial `p_r`.
 * `TauCeti.edgeworthApproximation p j n`: the function `Φ + φ ∑_{r=1}^j n^(-r/2) p_r` for any
@@ -94,29 +93,6 @@ open Filter Finset MeasureTheory Polynomial ProbabilityTheory
 open scoped Nat Topology
 
 namespace TauCeti
-
-/-! ### Cumulants of a real law -/
-
-/-- The cumulants of a law on `ℝ`, computed from its raw moments. For a probability law with
-finite moment of order `k`, the entries through order `k` are its usual cumulants. Higher entries
-may use the value zero assigned to nonintegrable moments. -/
-def cumulant (P : Measure ℝ) : ℕ → ℝ :=
-  cumulantSeq fun k ↦ ∫ x, x ^ k ∂P
-
-/-- Express the cumulants of a law in terms of its moment sequence. -/
-theorem cumulant_def (P : Measure ℝ) :
-    cumulant P = cumulantSeq (fun k ↦ ∫ x, x ^ k ∂P) := by rfl
-
-/-- The zeroth cumulant is zero by convention. -/
-@[simp]
-theorem cumulant_zero (P : Measure ℝ) : cumulant P 0 = 0 :=
-  cumulantSeq_zero _
-
-/-- Compute the next cumulant from the moments and the preceding cumulants. -/
-theorem cumulant_succ (P : Measure ℝ) (n : ℕ) :
-    cumulant P (n + 1) = (∫ x, x ^ (n + 1) ∂P) -
-      ∑ k ∈ range n, (n.choose k : ℝ) * cumulant P (k + 1) * ∫ x, x ^ (n - k) ∂P :=
-  cumulantSeq_succ (fun k ↦ ∫ x, x ^ k ∂P) n
 
 section Field
 
