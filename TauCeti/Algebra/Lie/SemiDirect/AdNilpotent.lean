@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.SemiDirect.Basic
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 
 /-!
 # Adjoint nilpotence in a split ideal extension
@@ -56,15 +57,17 @@ theorem isNilpotent_ad_right (x : I ⋊⁅ψ⁆ H)
 
 /-- An element of the ideal is adjoint-nilpotent in the semidirect sum exactly when it is
 adjoint-nilpotent in the ideal. -/
+@[simp]
 theorem isNilpotent_ad_inl_iff (ψ : H →ₗ⁅R⁆ LieDerivation R I I) (x : I) :
     IsNilpotent (LieAlgebra.ad R (I ⋊⁅ψ⁆ H) (inl ψ x)) ↔ IsNilpotent (LieAlgebra.ad R I x) := by
-  refine ⟨(inl ψ).isNilpotent_ad_of_injective (inl_injective ψ), fun ⟨n, hn⟩ ↦
-    ⟨n + 1, LinearMap.ext fun ⟨y, h⟩ ↦ ?_⟩⟩
-  -- The bracket with an element of the ideal lies in the ideal.
-  have h1 : LieAlgebra.ad R (I ⋊⁅ψ⁆ H) (inl ψ x) ⟨y, h⟩ = inl ψ (⁅x, y⁆ - ψ h x) := by
-    simp
-  rw [pow_succ, mul_apply_eq_comp, h1, ← LieHom.map_ad_pow, hn, LinearMap.zero_apply, map_zero,
-    LinearMap.zero_apply]
+  have hideal : (inl ψ).IsIdealMorphism :=
+    (LieHom.isIdealMorphism_iff _).2 fun ⟨y, h⟩ x ↦ ⟨⁅y, x⁆ + ψ h x, by simp⟩
+  have hrange (S : LieSubalgebra R (I ⋊⁅ψ⁆ H)) (hS : (inl ψ).idealRange.toLieSubalgebra = S)
+      (y : S) : IsNilpotent (LieAlgebra.ad R (I ⋊⁅ψ⁆ H) y) ↔ IsNilpotent (LieAlgebra.ad R S y) := by
+    subst hS
+    exact (LieIdeal.isNilpotent_ad_iff (inl ψ).idealRange).symm
+  exact (hrange _ hideal.eq (LieEquiv.ofInjective _ (inl_injective ψ) x)).trans
+    (LieEquiv.isNilpotent_ad_apply_iff _ x)
 
 /-- If a complementary element has nilpotent adjoint action on a semidirect sum, its defining
 derivation on the ideal is nilpotent. No finiteness assumption is required. -/

@@ -14,6 +14,7 @@ import TauCeti.Algebra.Lie.Oper.Miura.Regular
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Basis
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.DifferentialSystem.Module
+import TauCeti.RingTheory.PowerSeries.MapAlgHom
 
 /-!
 # The infinitesimal gauge action on differential polynomials
@@ -297,10 +298,8 @@ private theorem exists_derivative_add_lie_eq
       ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⟦X⟧ :=
     ExtendScalars.map_mem_baseChange _ le_rfl hx
   refine ⟨_, hφx, ?_, ?_⟩
-  · have hcomp : (PowerSeries.constantCoeffAlgHom K).comp (PowerSeries.mapAlgHom φ) =
-        φ.comp (PowerSeries.constantCoeffAlgHom K) :=
-      AlgHom.ext fun F ↦ by simp [PowerSeries.mapAlgHom_apply]
-    rw [ExtendScalars.map_map, hcomp, ← ExtendScalars.map_map, hx0]
+  · rw [ExtendScalars.map_map, PowerSeries.constantCoeffAlgHom_comp_mapAlgHom,
+      ← ExtendScalars.map_map, hx0]
     simp
   · rw [← map_genericMiuraConnection f _ y, ← LieHom.map_lie, Lie.Derivation.ofDerivation_map _
       (PowerSeries.derivative_restrictScalars_mapAlgHom φ), ← map_add, ← hxD,

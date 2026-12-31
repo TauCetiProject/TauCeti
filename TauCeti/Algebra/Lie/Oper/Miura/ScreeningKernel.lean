@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.DifferentialEquation
+import TauCeti.RingTheory.PowerSeries.MapAlgHom
 
 /-!
 # The image of the Miura pullback is the intersection of the screening kernels
@@ -26,7 +27,7 @@ coordinates `q j` of the normal form to the differential polynomials in the coor
 centralizer of `h`. This file computes its image.
 
 **The image consists of the invariants of the infinitesimal gauge action** of the elements of weight
-at least `2` (`IsSl2Triple.range_miuraPullback_eq_iInf_gaugeDerivation`). The normal form is
+at least `2` (`IsSl2Triple.range_miuraPullback_eq_iInf_kerSubalgebra_gaugeDerivation`). The normal form is
 invariant under gauge transformations. Over the dual numbers this says that the infinitesimal gauge
 action kills the image. Conversely, let `P` be invariant. The regular Miura transformation is
 surjective over the differential polynomials in the `q j`, so the generic normal form lifts to a
@@ -51,7 +52,7 @@ in every split semisimple type.
 
 * `IsSl2Triple.gaugeDerivation_miuraPullback`: the infinitesimal gauge action kills the image of the
   Miura pullback.
-* `IsSl2Triple.range_miuraPullback_eq_iInf_gaugeDerivation`: the image of the Miura pullback is the
+* `IsSl2Triple.range_miuraPullback_eq_iInf_kerSubalgebra_gaugeDerivation`: the image of the Miura pullback is the
   algebra of invariants.
 * `IsSl2Triple.gaugeDerivation_eq_screening`: the screening derivations are infinitesimal gauge
   transformations.
@@ -134,7 +135,7 @@ action.** Let `1` not be an eigenvalue of `ad h` and let `a` be a basis of the c
 differential polynomial in the coordinates of the centralizer is a differential polynomial in the
 coordinates of the normal form if and only if it is killed by the derivations attached to the
 elements of weight at least `2`. -/
-theorem range_miuraPullback_eq_iInf_gaugeDerivation :
+theorem range_miuraPullback_eq_iInf_kerSubalgebra_gaugeDerivation :
     (t.miuraPullback p fun j ↦ (a j : 𝔤)).range =
       ⨅ z, (t.gaugeDerivation h1 a z).kerSubalgebra := by
   refine le_antisymm ?_ fun P hP ↦ ?_
@@ -146,11 +147,8 @@ theorem range_miuraPullback_eq_iInf_gaugeDerivation :
     fun j ↦ (deriv K ν).formalTaylor (MvPolynomial.X (j, 0))
   refine ⟨PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars K) y P), ?_⟩
   let g := t.miuraPullback p fun j ↦ (a j : 𝔤)
-  have hcc (F : (DifferentialPolynomial K ν)⟦X⟧) : g (PowerSeries.constantCoeff F) =
-      PowerSeries.constantCoeff (PowerSeries.mapAlgHom g F) := by
-    simp [PowerSeries.mapAlgHom_apply]
   have hg := PowerSeries.derivative_restrictScalars_mapAlgHom g
-  refine (hcc _).trans ?_
+  refine (PowerSeries.constantCoeff_mapAlgHom g _).symm.trans ?_
   rw [map_lift _ (PowerSeries.mapAlgHom g) fun F ↦ (hg F).symm,
     t.constantCoeff_lift_eq_of_miura_eq h1 a
       (fun z ↦ Derivation.mem_kerSubalgebra.1 (Algebra.mem_iInf.1 hP z))
@@ -307,7 +305,7 @@ theorem range_miuraPullback :
     have h := hxf i
     rw [h0, zero_lie, eq_comm, ZeroMemClass.coe_eq_zero] at h
     exact (rootSystem H).flip.ne_zero i h
-  rw [← funext ha, t.range_miuraPullback_eq_iInf_gaugeDerivation p
+  rw [← funext ha, t.range_miuraPullback_eq_iInf_kerSubalgebra_gaugeDerivation p
     b.eigenspace_ad_twoWeylVector_flip_one_eq_bot a]
   ext P
   simp only [Algebra.mem_iInf, Derivation.mem_kerSubalgebra, ← hz]
