@@ -31,10 +31,11 @@ comparison.
   (`TauCeti.Toric.apply_le_apply_of_mem_normalCone`). At a smooth vertex the converse holds
   (`TauCeti.Toric.IsSmoothVertex.mem_normalCone_iff`): if some coefficient of `w` in the basis of
   active normals were negative, moving from the vertex along the corresponding edge would lower
-  the pairing. At an arbitrary point `x` of `Δ`, a direction minimized at `x` is at least a linear
-  combination of the normals of the facets through `x`
-  (`TauCeti.Toric.mem_span_image_activeSet_of_forall_le`), since `x` can be moved in both
-  directions along every vector on which these normals vanish.
+  the pairing. For a Delzant polytope the converse holds at every point `x` of `Δ`
+  (`TauCeti.Toric.IsDelzant.mem_normalCone_iff`), since the minimum is also attained at a vertex.
+  In general, a direction minimized at `x` is at least a linear combination of the normals of the
+  facets through `x` (`TauCeti.Toric.mem_span_image_activeSet_of_forall_le`), since `x` can be
+  moved in both directions along every vector on which these normals vanish.
 * **Intersections.** For two points `x` and `y` of `Δ`, the pairing with `y - x` is nonnegative
   on the normal cone at `x` and nonpositive on the one at `y`. So the two normal cones meet in the
   face of the first one cut out by `y - x`, which is spanned by the normals of the facets through
@@ -76,8 +77,10 @@ comparison.
 
 ## Main results
 
+* `TauCeti.Toric.mem_dualSemigroup_normalCone_iff`: the dual semigroup of a normal cone.
 * `TauCeti.Toric.IsSmoothVertex.mem_normalCone_iff`: at a smooth vertex, the normal cone is the
   set of directions minimized there.
+* `TauCeti.Toric.IsDelzant.mem_normalCone_iff`: the same at every point of a Delzant polytope.
 * `TauCeti.Toric.mem_span_image_activeSet_of_forall_le`: at any point, a minimized direction lies
   in the span of the normals of the facets through it.
 * `TauCeti.Toric.normalCone_inf_normalCone`: intersections of normal cones.
@@ -132,6 +135,13 @@ theorem normalCone_mono
     (h : activeSet (facetPairing i u) c x ⊆ activeSet (facetPairing i u) c y) :
     normalCone i u c x ≤ normalCone i u c y :=
   Submodule.span_mono (image_mono h)
+
+/-- An integral character lies in the dual semigroup of the normal cone at a point exactly when it
+is nonnegative on the normals of the facets through the point. -/
+theorem mem_dualSemigroup_normalCone_iff {m : N →+ ℤ} (hi : IsIntegralLattice i) :
+    m ∈ dualSemigroup hi (normalCone i u c x) ↔
+      ∀ j ∈ activeSet (facetPairing i u) c x, 0 ≤ m (u j) := by
+  rw [normalCone_def, ← image_image, mem_dualSemigroup_hull_image, forall_mem_image]
 
 /-- **Directions of a normal cone are minimized at its point.** If `w` lies in the normal cone at
 `x`, then `⟨x, w⟩ ≤ ⟨z, w⟩` for every point `z` of the polyhedron. -/
@@ -301,6 +311,26 @@ namespace IsDelzant
 
 variable (hΔ : IsDelzant i u c)
 include hΔ
+
+/-- **Normal cones of a Delzant polytope.** A direction `w` lies in the normal cone at a point `x`
+of a Delzant polytope exactly when the pairing `z ↦ ⟨z, w⟩` attains its minimum over the polytope
+at `x`. -/
+theorem mem_normalCone_iff [Finite ι] (hi : IsIntegralLattice i) (hx : x ∈ facetPolyhedron i u c) :
+    w ∈ normalCone i u c x ↔ ∀ z ∈ facetPolyhedron i u c, x w ≤ z w := by
+  refine ⟨fun hw z hz ↦ apply_le_apply_of_mem_normalCone hz hw, fun h ↦ ?_⟩
+  have := hi.finiteDimensional
+  -- The minimum is also attained at a vertex `v`, and `w` lies in the face of the normal cone at
+  -- `v` on which the pairing with `x - v` vanishes.
+  obtain ⟨v, hv, hmin⟩ := hΔ.isCompact.exists_mem_extremePoints_isMinOn hΔ.nonempty
+    (ContinuousLinearMap.apply ℝ ℝ w)
+  have hvw : ∀ z ∈ facetPolyhedron i u c, v w ≤ z w := fun z hz ↦ by simpa using hmin hz
+  have hwv := ((hΔ.isSmoothVertex v hv).mem_normalCone_iff hi (extremePoints_subset hv)).2 hvw
+  have hker : w ∈ normalCone i u c v ⊓
+      PointedCone.ofSubmodule (LinearMap.ker ((x - v : StrongDual ℝ V) : V →ₗ[ℝ] ℝ)) := by
+    refine ⟨hwv, ?_⟩
+    simpa [sub_eq_zero] using (h v (extremePoints_subset hv)).antisymm (hvw x hx)
+  rw [normalCone_inf_ker hx] at hker
+  exact Submodule.span_mono (image_mono inter_subset_right) hker
 
 /-- **Normal cones determine the facets.** For points `x` and `y` of a Delzant polytope, the
 normal cone at `x` lies in the normal cone at `y` exactly when every facet through `x` passes
