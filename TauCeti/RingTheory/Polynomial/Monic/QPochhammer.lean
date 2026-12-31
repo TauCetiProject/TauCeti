@@ -15,6 +15,7 @@ import TauCeti.Logic.Equiv.Basic
 import TauCeti.RingTheory.Polynomial.Monic.EulerProduct
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.QCalculus.EulerProduct
+import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
@@ -44,7 +45,6 @@ derived from the formal statement.
   monic irreducible polynomials.
 * `TauCeti.hasProd_expand_rescale_qPochhammerInvSeries_monicIrreducible_ne_X`: the product over
   those other than `X`.
-* `TauCeti.isUnit_one_sub_inv_natCard_pow_pow`: `1 - (q ^ (-d)) ^ (n + 1)` is a unit.
 * `TauCeti.hasProd_inv_one_sub_X`: the product formula for `(1 - X)⁻¹`.
 * `TauCeti.hasProd_tprod_inv_one_sub_X`: the same as a double product over a normed field.
 
@@ -68,18 +68,6 @@ open scoped PowerSeries.WithPiTopology
 namespace TauCeti
 
 open _root_.TauCeti.Polynomial (MonicIrreducible)
-
-/-- For a nontrivial type with `q` elements and `d ≠ 0`, every `1 - (q ^ (-d)) ^ (n + 1)` is a unit
-in a division ring of characteristic zero: the condition on `u = q ^ (-d)` under which the
-`u`-Pochhammer series `U_u` is defined. For an infinite type, `q = 0` and the element is `1`. -/
-theorem isUnit_one_sub_inv_natCard_pow_pow (F : Type*) [Nontrivial F] {K : Type*}
-    [DivisionRing K] [CharZero K] {d : ℕ} (hd : d ≠ 0) (n : ℕ) :
-    IsUnit (1 - ((Nat.card F : K) ^ d)⁻¹ ^ (n + 1)) := by
-  rw [isUnit_iff_ne_zero, sub_ne_zero, ne_comm, inv_pow, inv_ne_one, ← pow_mul, ← Nat.cast_pow,
-    Nat.cast_ne_one]
-  cases finite_or_infinite F
-  · exact (Nat.one_lt_pow (mul_ne_zero hd n.succ_ne_zero) Finite.one_lt_card).ne'
-  · simp [Nat.card_eq_zero_of_infinite, hd]
 
 variable (F : Type*) [Field F] [Finite F]
 
@@ -155,8 +143,7 @@ theorem hasProd_inv_one_sub_X (K : Type*) [Field K] [CharZero K] [TopologicalSpa
       (1 - X : K⟦X⟧)⁻¹ := by
   have hq : (Nat.card F : K) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
   set u : K := (Nat.card F : K)⁻¹
-  have hu (n : ℕ) : IsUnit (1 - u ^ (n + 1)) := by
-    simpa only [pow_one] using isUnit_one_sub_inv_natCard_pow_pow F (K := K) one_ne_zero n
+  have hu (n : ℕ) : IsUnit (1 - u ^ (n + 1)) := isUnit_one_sub_inv_natCard_pow F n.succ_ne_zero
   -- The product over the `f ≠ X` is `E_u(u X) U_u(X)`, the geometric series.
   have hval : rescale u (qPochhammerSeries u) * qPochhammerInvSeries u = (1 - X)⁻¹ := by
     rw [PowerSeries.eq_inv_iff_mul_eq_one (by simp)]

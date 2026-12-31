@@ -19,8 +19,8 @@ import TauCeti.Analysis.SpecialFunctions.QPochhammer.PowerSeries
 import TauCeti.LinearAlgebra.End.Centralizer.HallIdentity
 import TauCeti.LinearAlgebra.End.OrbitType.Charpoly
 import TauCeti.LinearAlgebra.End.OrbitType.Realization
+import TauCeti.LinearAlgebra.Matrix.Charpoly.CycleIndex
 import TauCeti.RingTheory.Polynomial.Monic.CycleIndex
-import TauCeti.RingTheory.Polynomial.Monic.QPochhammer
 
 /-!
 # The cycle index of the matrix algebra over a finite field
@@ -352,24 +352,20 @@ theorem hasProd_cycleIndex_pow [TopologicalSpace A] (t : MonicIrreducible K → 
     HasProd
       (fun f : MonicIrreducible K ↦ PowerSeries.expand f.val.natDegree
         f.property.2.natDegree_pos.ne'
-        (PowerSeries.rescale (algebraMap ℚ A ((Nat.card K : ℚ) ^ f.val.natDegree)⁻¹ * t f)
-          (TauCeti.qPochhammerInvSeries (algebraMap ℚ A ((Nat.card K : ℚ) ^ f.val.natDegree)⁻¹))))
+        (PowerSeries.rescale (algebraMap ℚ A ((Nat.card K : ℚ)⁻¹ ^ f.val.natDegree) * t f)
+          (TauCeti.qPochhammerInvSeries (algebraMap ℚ A ((Nat.card K : ℚ)⁻¹ ^ f.val.natDegree)))))
       (PowerSeries.mk fun n ↦ cycleIndex K (Fin n → K) fun f μ ↦ t f ^ μ.1) := by
   convert hasProd_cycleIndex (t := fun f μ ↦ t f ^ μ.1) (fun f μ hμ ↦ by rw [hμ, pow_zero])
     using 1
   funext f
   -- The factor of `f` is `∑ₖ (∑_{μ ⊢ k} 1 / c_f(μ)) t_f ^ k X ^ (d k)`, and the inner sum is
   -- `uᵏ / (u; u)ₖ`.
-  have hu := TauCeti.isUnit_one_sub_inv_natCard_pow_pow K (K := ℚ) f.property.2.natDegree_pos.ne'
   ext m
   rw [PowerSeries.coeff_mk, PowerSeries.coeff_expand]
   split_ifs
   · dsimp only
-    rw [← TauCeti.map_qPochhammerInvSeries _ hu, ← Finset.sum_smul,
-      f.sum_inv_centralizerCount_eq_qPochhammer]
-    simp only [PowerSeries.coeff_rescale, PowerSeries.coeff_map, TauCeti.coeff_qPochhammerInvSeries,
-      Ring.inverse_eq_inv', Algebra.smul_def, div_eq_mul_inv, map_mul, map_pow, mul_pow]
-    ring
+    rw [TauCeti.coeff_rescale_qPochhammerInvSeries, ← Finset.sum_smul,
+      f.sum_inv_centralizerCount_eq_qPochhammer, ← inv_pow, Algebra.smul_def, mul_comm]
   · rfl
 
 /-- **The cycle index for weights that depend only on the size of the partition, as a double
@@ -384,13 +380,13 @@ theorem hasProd_tprod_cycleIndex_pow {𝕜 : Type*} [NormedField 𝕜] [CharZero
     (hq : ‖(Nat.card K : 𝕜)⁻¹‖ < 1) (t : MonicIrreducible K → 𝕜) :
     HasProd
       (fun f : MonicIrreducible K ↦ ∏' r : ℕ, (1 - PowerSeries.C
-        (((Nat.card K : 𝕜) ^ f.val.natDegree)⁻¹ ^ (r + 1) * t f) *
+        (((Nat.card K : 𝕜)⁻¹ ^ f.val.natDegree) ^ (r + 1) * t f) *
           PowerSeries.X ^ f.val.natDegree : PowerSeries 𝕜)⁻¹)
       (PowerSeries.mk fun n ↦ cycleIndex K (Fin n → K) fun f μ ↦ t f ^ μ.1) := by
   convert hasProd_cycleIndex_pow t using 1
   funext f
-  have hu : ‖((Nat.card K : 𝕜) ^ f.val.natDegree)⁻¹‖ < 1 := by
-    rw [← inv_pow, norm_pow]
+  have hu : ‖(Nat.card K : 𝕜)⁻¹ ^ f.val.natDegree‖ < 1 := by
+    rw [norm_pow]
     exact pow_lt_one₀ (norm_nonneg _) hq f.property.2.natDegree_pos.ne'
   rw [(TauCeti.hasProd_inv_one_sub_pow_mul_C_mul_X_pow hu (t f)
     f.property.2.natDegree_pos.ne').tprod_eq]

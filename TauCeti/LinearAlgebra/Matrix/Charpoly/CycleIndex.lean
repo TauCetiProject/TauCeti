@@ -38,6 +38,8 @@ Corollary 1.10.10.
 
 ## Main results
 
+* `TauCeti.coeff_rescale_qPochhammerInvSeries`: the coefficients of the factor of the product at
+  `f`.
 * `TauCeti.hasProd_mk_finsum_finprod_pow_multiplicity_charpoly`: the cycle index at the weights
   `t_f ^ |λ|`.
 
@@ -72,7 +74,7 @@ omit [Finite F] in
 /-- The coefficients of the factor of the product at `f`: with `u = q ^ (-deg f)` and
 `U_u(y) = ∑_k yᵏ / (u; u)_k`, the coefficient of `xᵏ` in `U_u(u t_f x)` is
 `t_f ^ k * (uᵏ / (u; u)ₖ)`. -/
-private theorem coeff_rescale_qPochhammerInvSeries (f : MonicIrreducible F) (k : ℕ) :
+theorem coeff_rescale_qPochhammerInvSeries (f : MonicIrreducible F) (k : ℕ) :
     coeff k (rescale (algebraMap ℚ A ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) * t f)
         (qPochhammerInvSeries (algebraMap ℚ A ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree)))) =
       t f ^ k * algebraMap ℚ A (((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ^ k /
