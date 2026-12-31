@@ -72,7 +72,10 @@ of `9` is `3`, and the even conductor at `k = 6` is `3`.
 * `TauCeti.kloostermanOddConductor_one`, `TauCeti.kloostermanOddConductor_three`,
   `TauCeti.kloostermanEvenConductor_eq_one_of_le_four`: `N_1 = 1`, `N_3 = 3`, and `N'_k = 1` for
   `k ≤ 4`.
-* `TauCeti.kloostermanMiddleDim_of_odd`: for odd `k` the dimension is `(k - 1)/2`.
+* `TauCeti.kloostermanMiddleDim_of_four_dvd`, `TauCeti.kloostermanMiddleDim_of_not_four_dvd`,
+  `TauCeti.kloostermanMiddleDim_of_odd`: the dimension is `(k - 1)/2 - 1` if `4 ∣ k` and
+  `(k - 1)/2` otherwise, in particular for odd `k`; `d_2 = d_4 = 0`
+  (`TauCeti.kloostermanMiddleDim_two`, `TauCeti.kloostermanMiddleDim_four`).
 
 ## References
 
@@ -420,10 +423,30 @@ theorem kloostermanMiddleDim_def (k : ℕ) :
     kloostermanMiddleDim k = (k - 1) / 2 - if 4 ∣ k then 1 else 0 :=
   (rfl)
 
+/-- For `4 ∣ k` the dimension of the moment motive is `(k - 1)/2 - 1`. -/
+theorem kloostermanMiddleDim_of_four_dvd (hk : 4 ∣ k) :
+    kloostermanMiddleDim k = (k - 1) / 2 - 1 := by
+  rw [kloostermanMiddleDim_def, ite_eq_left hk]
+
+/-- For `¬ 4 ∣ k` the dimension of the moment motive is `(k - 1)/2`. -/
+theorem kloostermanMiddleDim_of_not_four_dvd (hk : ¬ 4 ∣ k) :
+    kloostermanMiddleDim k = (k - 1) / 2 := by
+  rw [kloostermanMiddleDim_def, ite_eq_right hk, Nat.sub_zero]
+
 /-- For odd `k` the dimension of the moment motive is `(k - 1)/2`. -/
 theorem kloostermanMiddleDim_of_odd (hk : Odd k) :
-    kloostermanMiddleDim k = (k - 1) / 2 := by
-  rw [kloostermanMiddleDim_def, ite_eq_right fun h ↦ (Nat.not_even_iff_odd.mpr hk)
-    (even_iff_two_dvd.mpr ((by norm_num : 2 ∣ 4).trans h)), Nat.sub_zero]
+    kloostermanMiddleDim k = (k - 1) / 2 :=
+  kloostermanMiddleDim_of_not_four_dvd fun h ↦ (Nat.not_even_iff_odd.mpr hk)
+    (even_iff_two_dvd.mpr ((by norm_num : 2 ∣ 4).trans h))
+
+/-- For `k = 2` the moment motive is zero: `d_2 = 0`. -/
+@[simp]
+theorem kloostermanMiddleDim_two : kloostermanMiddleDim 2 = 0 :=
+  kloostermanMiddleDim_of_not_four_dvd (by norm_num)
+
+/-- For `k = 4` the moment motive is zero: `d_4 = 0`. -/
+@[simp]
+theorem kloostermanMiddleDim_four : kloostermanMiddleDim 4 = 0 :=
+  kloostermanMiddleDim_of_four_dvd dvd_rfl
 
 end TauCeti
