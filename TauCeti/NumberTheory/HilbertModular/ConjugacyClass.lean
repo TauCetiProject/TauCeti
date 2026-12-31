@@ -122,10 +122,12 @@ theorem isQuotientMap_conjugatePoint (e : A ≃A[ℝ] (ι → ℝ)) :
   have h : E ∘ conjugatePoint e.toAlgEquiv.toRingHom =
       (fun g : ι → GL (Fin 2) ℝ ↦ g • (fun _ : ι ↦ I)) ∘ S := by
     funext g i
-    simp only [Function.comp_apply, E, Homeomorph.piCongrRight_apply, gl2.coe_pointHomeomorph]
-    -- Both splittings evaluate the matrix entries by the same ring homomorphism.
-    exact (pointEquiv_conjugatePoint _ g i).trans
-      (congrArg (· • I) (piContinuousMulEquiv_apply e g i).symm)
+    have he : e.toAlgEquiv.toRingHom = (e : A →+* (ι → ℝ)) := by
+      ext x
+      simp [ContinuousAlgEquiv.coe_toAlgEquiv]
+    simp only [Function.comp_apply, E, Homeomorph.piCongrRight_apply, gl2.coe_pointHomeomorph,
+      pointEquiv_conjugatePoint, he, S, Homeomorph.coe_ofClass, Pi.smul_apply',
+      piContinuousMulEquiv_apply]
   refine isQuotientMap_iff_isStrictMap_surjective.mpr
     ⟨?_, conjugatePoint_surjective e.toAlgEquiv.toRingEquiv⟩
   rw [← E.comp_isStrictMap_iff, h]
@@ -146,10 +148,11 @@ theorem isStrictMap_conjugatePoint_star (e : A ≃A[ℝ] (ι → ℝ)) :
   have h := isQuotientMap_smul_const_I_starDomain.comp S.isQuotientMap
   refine (congrArg IsStrictMap ?_).mp (IsEmbedding.subtypeVal.isStrictMap_iff.mp h.isStrictMap)
   funext p i
-  simp only [Function.comp_apply, E, Homeomorph.piCongrRight_apply, gl2.coe_pointHomeomorph]
-  -- The projection from the pullback is the matrix coordinate of the splitting.
-  exact (congrArg (· • I) (detScalarContinuousMulEquivCommonDeterminant_apply e p i)).trans
-    ((congrArg (· • I) (piContinuousMulEquiv_apply e p.val.1 i)).trans
-      (pointEquiv_conjugatePoint e.toAlgEquiv.toRingHom p.val.1 i).symm)
+  have he : e.toAlgEquiv.toRingHom = (e : A →+* (ι → ℝ)) := by
+    ext x
+    simp [ContinuousAlgEquiv.coe_toAlgEquiv]
+  simp only [Function.comp_apply, E, Homeomorph.piCongrRight_apply, gl2.coe_pointHomeomorph,
+    pointEquiv_conjugatePoint, he, S, Homeomorph.coe_ofClass, Subgroup.smul_def, Pi.smul_apply',
+    detScalarContinuousMulEquivCommonDeterminant_apply, piContinuousMulEquiv_apply]
 
 end TauCeti.HilbertModular

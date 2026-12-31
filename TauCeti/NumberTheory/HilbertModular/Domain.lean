@@ -68,6 +68,11 @@ theorem piMap_ofUpperHalfPlane_mem_starDomain (τ : ι → ℍ) :
 theorem piMap_diagGL_smul_ofUpperHalfPlane_mem_starDomain (τ : ι → ℍ) :
     Pi.map (fun _ ↦ fun z : ℍ ↦ C • ofUpperHalfPlane z) τ ∈ starDomain ι := by
   let c : commonDeterminantSubgroup ι (R := ℝ) (n := Fin 2) := ⟨fun _ ↦ C, by simp⟩
+  have h : c • Pi.map (fun _ ↦ ofUpperHalfPlane) τ =
+      Pi.map (fun _ ↦ fun z : ℍ ↦ C • ofUpperHalfPlane z) τ := by
+    funext i
+    simp only [Subgroup.smul_def, c, Pi.smul_apply', Pi.map_apply]
+  rw [← h]
   exact mem_orbit_of_mem_orbit c (piMap_ofUpperHalfPlane_mem_starDomain τ)
 
 /-- A tuple is in the star orbit exactly when its imaginary parts are all positive or
