@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 
 /-!
@@ -44,7 +43,8 @@ In the namespace `TauCeti.ThetaLift.DescentPair`:
 * `isConjFree_levelModulus`: the level modulus is conjugation-free.
 * `support_levelModulus`: for `c ≠ 0` its support is the set of level places.
 * `levelModulusResidue`: for `c ≠ 0`, the reduction `Ô ⧸ (M^c Q)Ô →+* 𝔽_w` at each level place `w`,
-  together with its monotonicity and quotient-factoring lemmas `finitePart_levelModulus_le_asIdeal`,
+  together with its defining equality, monotonicity, and quotient-factoring lemmas
+  `levelModulusResidue_def`, `finitePart_levelModulus_le_asIdeal`,
   `finitePart_levelModulus_le_of_le`, `levelModulusResidue_mk`, and `levelModulusResidue_factor`.
 
 ## Provenance
@@ -134,6 +134,14 @@ def levelModulusResidue {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
       𝔽 (columnFixingPlaces O.chosen O.twist i) :=
   (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue E
     (O.finitePart_levelModulus_le_asIdeal hc i)
+
+/-- `levelModulusResidue` is the quotient-completed-ideal residue homomorphism at the
+corresponding level place. -/
+theorem levelModulusResidue_def {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
+    O.levelModulusResidue hc i =
+      (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue E
+        (O.finitePart_levelModulus_le_asIdeal hc i) :=
+  (rfl)
 
 /-- Reducing the class of `x ∈ Ô` modulo `M^c Q` at a level place `w` gives the local residue of
 `x` at `w`. -/

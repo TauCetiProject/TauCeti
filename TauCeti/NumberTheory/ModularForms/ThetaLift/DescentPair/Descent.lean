@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
-public import TauCeti.Logic.Equiv.Set
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Fock
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.LevelModulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.CoefficientMap
@@ -17,7 +15,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 public import TauCeti.NumberTheory.ThetaLift.DescentBlock.Basic
-import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 
 /-!
@@ -150,6 +147,20 @@ def residueBlockDatum
       (X (.inl w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
     (fun w : O.twist ↦
       (X (.inr w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
+
+/-- `residueBlockDatum` is `descentBlockDatum` evaluated after reindexing the rows by
+`Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective`. -/
+theorem residueBlockDatum_eq_descentBlockDatum
+    (X : ∀ i : O.chosen ⊕ O.twist, Matrix (Fin n) r (𝔽 (columnFixingPlaces O.chosen O.twist i))) :
+    O.residueBlockDatum X =
+      descentBlockDatum
+        (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
+        (fun w : O.chosen ↦
+          (X (.inl w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
+        (fun w : O.twist ↦
+          (X (.inr w)).submatrix
+            (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id) :=
+  (rfl)
 
 /-- The defining formula of `residueBlockDatum`. -/
 theorem residueBlockDatum_def

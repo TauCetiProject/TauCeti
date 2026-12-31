@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.ColumnDiagram
-public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.MixedCartan
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Poly
