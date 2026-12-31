@@ -8,10 +8,10 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
-public import TauCeti.NumberTheory.HeckeRing.ContractingSubmonoid
+public import TauCeti.NumberTheory.HeckeRing.Associativity
 
-import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.NumberTheory.HeckeRing.Algebra
+import TauCeti.NumberTheory.HeckeRing.ExactMul
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
 /-!
@@ -39,7 +39,8 @@ contracting for `𝒬` and the block upper unitriangular subgroup `N` of `GL_I(L
 (`TauCeti.positiveCocharacterSubmonoid_le_contractingSubmonoid`): `ν_a(ϖ)` normalizes `N`,
 conjugation by it maps `N ∩ 𝒬` into itself, and `𝒬 ν_a(ϖ) 𝒬 = (N ∩ 𝒬) ν_a(ϖ) 𝒬`. The double cosets
 of contracting elements multiply like the elements, with multiplicity one
-(`HeckeCosetModule.single_mul_single_of_mem_contractingSubmonoid`).
+(`DoubleCoset.IsExactMul.of_mem_contractingSubmonoid`,
+`HeckeCosetModule.single_mul_single_of_isExactMul`).
 
 In the setting of Caraiani–Newton, `O` is the valuation ring of the completion of the totally real
 field at a place above `p` that splits in the CM field, `K = (ϖ)`, and the ranking `b` describes the
@@ -58,8 +59,6 @@ of `Q` is `TauCeti.positiveParahoricLeviHeckeAlgEquiv`.
 
 * `TauCeti.isHeckeTriple_positiveParahoricMonoid`: `(Δ, 𝒬)` is a Hecke pair when `O` has finite
   quotients, `L` is its fraction field and `K ≠ ⊥`.
-* `TauCeti.positiveCocharacterSubmonoid_le_contractingSubmonoid`: for antitone `a`, `ν_a(ϖ)` is
-  contracting for `𝒬` and the block upper unitriangular subgroup.
 * `TauCeti.exists_antitone_eq_mk_blockCocharacter`: every double coset of `Δ` is `𝒬 ν_a(ϖ) 𝒬`
   for some antitone `a`.
 * `TauCeti.positiveParahoricHeckeElem_mul`: `T_a * T_{a'} = T_{a + a'}`.
@@ -124,36 +123,6 @@ end HeckePair
 section Cosets
 
 variable {L : Type*} [CommRing L] [Algebra O L] {π : O} {ϖ : Lˣ} {a a' : β → ℤ}
-
-/-- **Positive cocharacters are contracting for the parahoric.** If `K` lies in the Jacobson radical
-and `ϖ` is the image of `π ∈ O`, then for antitone `a` the element `ν_a(ϖ)` is contracting for the
-parahoric `𝒬` and the block upper unitriangular subgroup of `GL_I(L)`. -/
-theorem positiveCocharacterSubmonoid_le_contractingSubmonoid (hK : K ≤ Ring.jacobson O)
-    (hπ : algebraMap O L π = ϖ) :
-    positiveCocharacterSubmonoid b ϖ ≤ Subgroup.contractingSubmonoid
-      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
-      (unitriangularSubgroup b L) := by
-  intro t ht
-  obtain ⟨a, ha, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.mp ht
-  have hN : unitriangularSubgroup b O ≤ blockCongruenceSubgroup b ⊤ K :=
-    (unitriangularSubgroup_le_blockTriangularGroup b).trans
-      blockTriangularGroup_le_blockCongruenceSubgroup
-  have hmap := map_generalLinearGroupMap_unitriangularSubgroup b (algebraMap O L)
-  refine Subgroup.mem_contractingSubmonoid_iff.mpr
-    ⟨blockTriangularGroup_le_normalizer_unitriangularSubgroup L b
-      (leviSubgroup_le_blockTriangularGroup (blockCocharacter_mem_leviSubgroup ϖ a)), ?_, ?_⟩
-  · intro x hx
-    obtain ⟨u, hu, rfl⟩ := hmap.ge ⟨Subgroup.map_le_range _ _ hx.1, hx.2⟩
-    exact Subgroup.map_mono hN (blockCocharacter_mul_map_mul_inv_mem hπ ha hu)
-  · rintro _ ⟨q, hq, rfl⟩
-    -- `q ν_a(ϖ) = u ν_a(ϖ) q'` with `u` integral block upper unitriangular and `q' ∈ 𝒬`.
-    obtain ⟨u, hu, q', hq', h⟩ :=
-      exists_map_mul_blockCocharacter_mul_map_eq (L := L) hK hπ hq (one_mem _) ha
-    have hu' := Subgroup.mem_map_of_mem (GeneralLinearGroup.map (algebraMap O L)) hu
-    refine ⟨_, ⟨Subgroup.map_mono hN hu', (hmap.le hu').2⟩, q', hq', ?_⟩
-    rw [map_one, mul_one] at h
-    rw [mul_assoc, mul_assoc, h]
-    group
 
 /-- If `g = q₁ ν_a(ϖ) q₂` with `q₁, q₂ ∈ 𝒬`, the double coset `𝒬 g 𝒬` of `Δ` is that of
 `ν_a(ϖ)`. -/
@@ -240,11 +209,11 @@ theorem positiveParahoricHeckeElem_mul
       positiveParahoricHeckeElem b K R ϖ (a := a + a') (ha.add ha') := by
   rw [positiveParahoricHeckeElem_def, positiveParahoricHeckeElem_def,
     positiveParahoricHeckeElem_def,
-    HeckeCosetModule.single_mul_single_of_mem_contractingSubmonoid R
+    HeckeCosetModule.single_mul_single_of_isExactMul R (.of_mem_contractingSubmonoid
       (positiveCocharacterSubmonoid_le_contractingSubmonoid hK hπ
         (mem_positiveCocharacterSubmonoid_iff.mpr ⟨a, ha, rfl⟩))
       (positiveCocharacterSubmonoid_le_contractingSubmonoid hK hπ
-        (mem_positiveCocharacterSubmonoid_iff.mpr ⟨a', ha', rfl⟩))]
+        (mem_positiveCocharacterSubmonoid_iff.mpr ⟨a', ha', rfl⟩)))]
   congr 1
   exact HeckeCoset.mk_congr_val (blockCocharacter_add ϖ a a').symm
 

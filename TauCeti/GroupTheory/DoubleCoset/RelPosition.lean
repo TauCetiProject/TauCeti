@@ -36,6 +36,8 @@ Iwahori–Weyl group whose lengths add.
 * `DoubleCoset.relPosition_eq_of_mul_subset`: composition of two steps when `(HuK)(KvL) ⊆ HwL`.
 * `DoubleCoset.IsExactMul`: the product `(IuI)(IvI) = IuvI` is exact.
 * `DoubleCoset.IsExactMul.existsUnique_relPosition_eq`: the intermediate coset is unique.
+* `DoubleCoset.IsExactMul.mk_eq_mk_of_mk_mul_eq_mk`: the coset of a product determines the coset of
+  the first factor.
 * `DoubleCoset.IsExactMul.map_mul_of_mem_normalizer`: exactness passes to the image under a
   homomorphism `ι` whose kernel lies in `I`, also after multiplication on the right by elements `s`
   and `t` normalizing `ι(I)`, where `v` is replaced by an element `v'` with `ι(v) = s ι(v') s⁻¹`.
@@ -166,6 +168,23 @@ theorem existsUnique_relPosition_eq (h : IsExactMul I u v) {p q : G ⧸ I}
       rw [mul_inv_rev, mul_assoc _ g⁻¹, hij]
       group
   exact ⟨r₀, hr₀, fun r hr ↦ (key hr).trans (key hr₀).symm⟩
+
+/-- **For an exact product, the coset of a product determines the coset of the first factor.** If
+`y, y' ∈ IuI` and `z, z' ∈ IvI` satisfy `y z I = y' z' I`, then `y I = y' I`. -/
+theorem mk_eq_mk_of_mk_mul_eq_mk (h : IsExactMul I u v) {y y' z z' : G}
+    (hy : y ∈ doubleCoset u I I) (hy' : y' ∈ doubleCoset u I I) (hz : z ∈ doubleCoset v I I)
+    (hz' : z' ∈ doubleCoset v I I) (hyz : ((y * z : G) : G ⧸ I) = ((y' * z' : G) : G ⧸ I)) :
+    (y : G ⧸ I) = y' := by
+  -- Both are the intermediate coset between `I` and `y z I`.
+  have hmem {x w : G} (hx : x ∈ doubleCoset u I I) (hw : w ∈ doubleCoset v I I) :
+      relPosition ((1 : G) : G ⧸ I) (x : G ⧸ I) = DoubleCoset.mk I I u ∧
+        relPosition (x : G ⧸ I) ((x * w : G) : G ⧸ I) = DoubleCoset.mk I I v := by
+    simpa only [relPosition_mk_mk_eq_mk_iff, inv_one, one_mul, inv_mul_cancel_left] using
+      And.intro hx hw
+  refine (h.existsUnique_relPosition_eq (relPosition_eq_of_mul_subset h.mul_subset (hmem hy hz).1
+    (hmem hy hz).2)).unique (hmem hy hz) ?_
+  rw [hyz]
+  exact hmem hy' hz'
 
 /-- The product of `I = I1I` and `IvI` is exact. -/
 theorem one_left (I : Subgroup G) (v : G) : IsExactMul I 1 v where

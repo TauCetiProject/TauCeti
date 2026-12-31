@@ -195,21 +195,17 @@ theorem map_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S]
   rintro _ ⟨⟨q, rfl⟩, hq⟩
   replace hq := (mem_unitriangularSubgroup _).mp hq
   -- Keep the entries of `q` above the diagonal blocks, and replace the others by those of `1`.
-  set U : Matrix n n R := of fun i j ↦ if lev i < lev j then q i j else (1 : Matrix n n R) i j
-  have hU : U.BlockUnitriangular lev := blockUnitriangular_iff.mpr
-    ⟨fun i j h ↦ by simp [U, h.not_gt, one_apply_ne (ne_of_apply_ne lev h.ne')],
-      fun i j h ↦ by simp [U, h]⟩
-  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, (mem_unitriangularSubgroup _).mpr <| by
-    rwa [GeneralLinearGroup.val_mk''], Units.ext <| Matrix.ext fun i j ↦ ?_⟩
-  rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.val_mk'']
-  rcases lt_trichotomy (lev i) (lev j) with h | h | h
-  · simp [U, h]
-  · rw [hq.apply_of_eq h]
-    obtain rfl | hij := eq_or_ne i j
-    · simp [U]
-    · simp [U, h, one_apply_ne hij]
-  · rw [hq.blockTriangular h]
-    simp [U, h.not_gt, one_apply_ne (ne_of_apply_ne lev h.ne')]
+  have hU := blockUnitriangular_unitDiagonalMatrixOfEntries (b := lev)
+    (P := fun p ↦ lev p.1 < lev p.2) (fun _ h ↦ h) fun p ↦ q p.val.1 p.val.2
+  refine ⟨GeneralLinearGroup.mk'' _ hU.isUnit_det, (mem_unitriangularSubgroup _).mpr <| by
+    rwa [GeneralLinearGroup.val_mk''], Units.ext ?_⟩
+  rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'']
+  ext i j
+  by_cases h : lev i < lev j
+  · rw [Matrix.map_apply, unitDiagonalMatrixOfEntries_apply_of_mem _ _ (ne_of_apply_ne lev h.ne) h,
+      GeneralLinearGroup.map_apply]
+  · rw [blockUnitriangular_iff_forall_le.mp (hU.map f) i j (not_lt.mp h),
+      blockUnitriangular_iff_forall_le.mp hq i j (not_lt.mp h)]
 
 variable {lev}
 

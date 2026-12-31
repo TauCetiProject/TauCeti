@@ -12,14 +12,16 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 -- `Matrix.GeneralLinearGroup.diagonal` and conjugation by diagonal matrices.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
--- `AntitoneOn.exists_antitone_extension`.
-import Mathlib.Order.Monotone.Extension
+-- `Subgroup.contractingSubmonoid`.
+public import TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid
 -- `TauCeti.commute_diagonal_of_apply_eq_zero`.
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 -- `Finset.prod_zpow_eq_zpow_sum`.
 import TauCeti.Algebra.BigOperators.ZPow
 -- `AddSubmonoid.fg_iInf_comap_nonneg`, Gordan's lemma for integral inequalities.
 import TauCeti.Algebra.Group.Submonoid.Finiteness
+-- `TauCeti.exists_antitone_comp_eq_iff`.
+import TauCeti.Order.Monotone.Factorization
 
 /-!
 # Block-central cocharacters and the positive parahoric monoid
@@ -76,11 +78,13 @@ submonoid; see the examples file for `diag(1, ϖ)`.
   block `i` of a block-diagonal matrix by `ϖ ^ a i`.
 * `TauCeti.blockCocharacter_mul_mul_inv_apply`: conjugation by `ν_a(ϖ)` multiplies the entry
   `(i, j)` by `ϖ ^ (a (b i) - a (b j))`.
-* `TauCeti.fg_positiveCocharacterSubmonoid`: the monoid of positive cocharacters is finitely
-  generated.
+* `TauCeti.fg_positiveCocharacterSubmonoid`: the monoid of the values `ν_a(ϖ)` with `a` antitone is
+  finitely generated.
 * `TauCeti.blockCocharacter_mul_map_mul_inv_mem`, `TauCeti.inv_blockCocharacter_mul_map_mul_mem`:
   positivity, `ν_a(ϖ) N₀ ν_a(ϖ)⁻¹ ⊆ N₀` and `ν_a(ϖ)⁻¹ (N⁻ ∩ 𝒬) ν_a(ϖ) ⊆ N⁻ ∩ 𝒬` for antitone `a`,
   where `N⁻` is the block lower unitriangular group.
+* `TauCeti.positiveCocharacterSubmonoid_le_contractingSubmonoid`: for antitone `a`, `ν_a(ϖ)` is
+  contracting for `𝒬` and the block upper unitriangular subgroup of `GL_I(L)`.
 * `TauCeti.exists_map_mul_blockCocharacter_mul_map_eq`: `𝒬 ν_a(ϖ) 𝒬 = N₀ ν_a(ϖ) 𝒬`.
 * `TauCeti.exists_blockCocharacter_mul_map_mul_blockCocharacter`: for positive `a`, `a'` and
   `q ∈ 𝒬`, `ν_a(ϖ) q ν_{a'}(ϖ) ∈ 𝒬 ν_{a + a'}(ϖ) 𝒬`.
@@ -239,7 +243,7 @@ end BlockDiagonal
 
 end Cocharacter
 
-/-! ### The monoid of positive cocharacters -/
+/-! ### The monoid of the values of positive cocharacters -/
 
 section PositiveCocharacters
 
@@ -255,7 +259,7 @@ def positiveCocharacterSubmonoid : Submonoid (GL I L) where
     rintro _ _ ⟨a, ha, rfl⟩ ⟨a', ha', rfl⟩
     exact ⟨a + a', ha.add ha', blockCocharacter_add ϖ a a'⟩
 
-/-- Membership in the monoid of positive cocharacters. -/
+/-- Membership in the monoid of the values of positive cocharacters. -/
 @[simp]
 theorem mem_positiveCocharacterSubmonoid_iff {g : GL I L} :
     g ∈ positiveCocharacterSubmonoid b ϖ ↔ ∃ a : β → ℤ, Antitone a ∧ blockCocharacter b ϖ a = g :=
@@ -269,32 +273,12 @@ theorem commute_of_mem_positiveCocharacterSubmonoid {g h : GL I L}
   obtain ⟨a', -, rfl⟩ := hh
   exact commute_blockCocharacter (blockCocharacter_mem_leviSubgroup ϖ a') ϖ a
 
-omit [Fintype I] [DecidableEq I] in
-/-- An integer vector `e` on a finite index set is `a ∘ b` for an antitone `a` exactly when it is
-antitone along the ranking `b`. -/
-private theorem exists_antitone_comp_eq_iff [Finite I] {e : I → ℤ} :
-    (∃ a : β → ℤ, Antitone a ∧ a ∘ b = e) ↔ ∀ i j, b i ≤ b j → e j ≤ e i := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨a, ha, rfl⟩ i j hij
-    exact ha hij
-  -- Extend `e` along `b`, after replacing `β` by the partial order of its antisymmetrization.
-  set c : I → Antisymmetrization β (· ≤ ·) := toAntisymmetrization (· ≤ ·) ∘ b
-  have hc {i j : I} (hij : c i ≤ c j) : e j ≤ e i :=
-    h i j (toAntisymmetrization_le_toAntisymmetrization_iff.mp hij)
-  have he (i : I) : Function.extend c e 0 (c i) = e i :=
-    Function.FactorsThrough.extend_apply (fun _ _ hij ↦ (hc hij.ge).antisymm (hc hij.le)) _ i
-  have hanti : AntitoneOn (Function.extend c e 0) (Set.range c) := by
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
-    rw [he, he]
-    exact hc hij
-  have hfin := (Set.finite_range c).image (Function.extend c e 0)
-  obtain ⟨a, ha, hae⟩ := hanti.exists_antitone_extension hfin.bddBelow hfin.bddAbove
-  exact ⟨a ∘ toAntisymmetrization (· ≤ ·), ha.comp_monotone toAntisymmetrization_mono,
-    funext fun i ↦ (hae ⟨i, rfl⟩).symm.trans (he i)⟩
-
 variable (b ϖ) in
-/-- **The monoid of positive cocharacters is finitely generated**: the exponents of its elements are
-the integer vectors solving finitely many homogeneous linear inequalities. -/
+/-- **The monoid of the values `ν_a(ϖ)` of the positive cocharacters is finitely generated.** The
+value `ν_a(ϖ)` depends only on the row exponents `e = a ∘ b`, and the row exponents of antitone `a`
+are the integer vectors `e` with `e j ≤ e i` whenever `b i ≤ b j`, that is the solutions of finitely
+many homogeneous linear inequalities. The monoid of antitone functions `a` itself need not be
+finitely generated. -/
 theorem fg_positiveCocharacterSubmonoid : (positiveCocharacterSubmonoid b ϖ).FG := by
   let f (p : {p : I × I // b p.1 ≤ b p.2}) : (I → ℤ) →+ ℤ :=
     Pi.evalAddMonoidHom (fun _ ↦ ℤ) p.val.1 - Pi.evalAddMonoidHom (fun _ ↦ ℤ) p.val.2
@@ -459,6 +443,36 @@ theorem exists_map_mul_blockCocharacter_mul_map_eq (hK : K ≤ Ring.jacobson O) 
   simp only [mul_assoc]
   rw [← mul_assoc (blockCocharacter b ϖ a) (f d), hdν.eq]
   group
+
+/-- **Positive cocharacters are contracting for the parahoric.** If `K` lies in the Jacobson radical
+and `ϖ` is the image of `π ∈ O`, then for antitone `a` the element `ν_a(ϖ)` is contracting for the
+parahoric `𝒬` and the block upper unitriangular subgroup of `GL_I(L)`. -/
+theorem positiveCocharacterSubmonoid_le_contractingSubmonoid (hK : K ≤ Ring.jacobson O)
+    {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ) :
+    positiveCocharacterSubmonoid b ϖ ≤ Subgroup.contractingSubmonoid
+      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
+      (unitriangularSubgroup b L) := by
+  intro t ht
+  obtain ⟨a, ha, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.mp ht
+  have hN : unitriangularSubgroup b O ≤ blockCongruenceSubgroup b ⊤ K :=
+    (unitriangularSubgroup_le_blockTriangularGroup b).trans
+      blockTriangularGroup_le_blockCongruenceSubgroup
+  have hmap := map_generalLinearGroupMap_unitriangularSubgroup b (algebraMap O L)
+  refine Subgroup.mem_contractingSubmonoid_iff.mpr
+    ⟨blockTriangularGroup_le_normalizer_unitriangularSubgroup L b
+      (leviSubgroup_le_blockTriangularGroup (blockCocharacter_mem_leviSubgroup ϖ a)), ?_, ?_⟩
+  · intro x hx
+    obtain ⟨u, hu, rfl⟩ := hmap.ge ⟨Subgroup.map_le_range _ _ hx.1, hx.2⟩
+    exact Subgroup.map_mono hN (blockCocharacter_mul_map_mul_inv_mem hπ ha hu)
+  · rintro _ ⟨q, hq, rfl⟩
+    -- `q ν_a(ϖ) = u ν_a(ϖ) q'` with `u` integral block upper unitriangular and `q' ∈ 𝒬`.
+    obtain ⟨u, hu, q', hq', h⟩ :=
+      exists_map_mul_blockCocharacter_mul_map_eq (L := L) hK hπ hq (one_mem _) ha
+    have hu' := Subgroup.mem_map_of_mem (GeneralLinearGroup.map (algebraMap O L)) hu
+    refine ⟨_, ⟨Subgroup.map_mono hN hu', (hmap.le hu').2⟩, q', hq', ?_⟩
+    rw [map_one, mul_one] at h
+    rw [mul_assoc, mul_assoc, h]
+    group
 
 /-- **Monoid property of the double cosets.** If `K` lies in the Jacobson radical and `ϖ` is the
 image of an element of `O`, then for positive cocharacters `a`, `a'` and `q ∈ 𝒬`, the product
