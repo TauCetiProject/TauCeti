@@ -38,7 +38,8 @@ subgroup. Let `B` be a Borel subgroup of `G`; it contains `T`. By Chevalley's th
 stabilizer of a line `L` in a representation of `G`, on which it acts through a character `θ`. Since
 `T` is central, a positive power of `θ|_T` extends to a character `χ` of `G`. Characters of `B` are
 determined by their restrictions to `T`, so `χ|_B` is a power of `θ`. As every function on `G/B` is
-constant, `G` stabilizes `L` (`Submodule.stabilizerHopfIdeal_span_singleton_eq_bot`). Hence `B = G`.
+constant, `G` stabilizes `L`
+(`Submodule.stabilizerHopfIdeal_span_singleton_eq_bot_of_coinvariants_eq_bot`). Hence `B = G`.
 
 The centralizer `Z(T)` is the dynamic Levi subgroup `Z(ψ)` of a regular cocharacter `ψ` of `T`, so
 it is smooth and connected, and `T` is a central maximal torus in it. Some Borel subgroup of `G`
@@ -154,7 +155,7 @@ theorem IsBorelOverAlgClosed.eq_bot_of_isMaximalTorus_of_isNormal
   have hLv : L = k ∙ v := eq_span_singleton_of_mem_of_finrank_eq_one hL hvL hv0
   obtain ⟨m, hm, χ, hχ⟩ := hBmin.prop.exists_mapGroupLike_eq_pow T.surjective hJ hc hBT θ
   -- `B` acts on the line `L = k ∙ v` through `θ`, a power of which extends to `G`.
-  have hbot := Submodule.stabilizerHopfIdeal_span_singleton_eq_bot
+  have hbot := Submodule.stabilizerHopfIdeal_span_singleton_eq_bot_of_coinvariants_eq_bot
     (hB.coinvariants_eq_bot_of_le le_rfl) (hθ hvL) hm.ne' hχ
   rw [← hLv] at hbot
   refine le_bot_iff.mp ((le_iff_forall_quotientPointsSubgroup_le _ _).mpr fun A g _ ↦ ?_)

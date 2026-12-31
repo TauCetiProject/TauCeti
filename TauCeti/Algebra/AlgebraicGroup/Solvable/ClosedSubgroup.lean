@@ -35,8 +35,8 @@ modulo its unipotent radical is commutative.
   `Lie N + Lie T = Lie G` when `G` itself is smooth, connected and solvable.
 * `TauCeti.HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra`:
   `Lie N + Lie T = Lie B`.
-* `BialgHom.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup`: `N_B(D) = Z_B(D)` on
-  rational points.
+* `BialgHom.mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup`:
+  `N_B(D) = Z_B(D)` on rational points.
 
 ## References
 
@@ -111,7 +111,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {H : CommHopfAlgCat.{u} k} [Alge
 centralizes it.** Here `B` is a smooth connected solvable subgroup, for instance a Borel subgroup,
 of an affine group of finite type over an algebraically closed field, and `B` contains the closed
 subgroup `D(X)`, for instance a maximal torus. So `N_B(D(X)) = Z_B(D(X))` on rational points. -/
-theorem mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup
+theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup
     {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) {B : HopfIdeal k H}
     (hB : HopfIdeal.IsBorelCandidate k (FiniteTypeCommHopfAlgCat.of k H) B)
     (hBπ : B ≤ HopfIdeal.kerOfSurjective π hπ) {n : WithConv (H →ₐ[k] k)}

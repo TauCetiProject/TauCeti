@@ -41,9 +41,9 @@ conjugate by a point `b` of `B`, and the argument applies to `n = b g`.
 
 A rational point of `B` that normalizes a diagonalizable subgroup of `B` centralizes it, since `B`
 modulo its unipotent radical is commutative
-(`BialgHom.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup`); this applies to `T`. So a
-rational point normalizing `T` and `B` lies in `Z(T)`: the Weyl group acts freely on the Borel
-subgroups containing `T`.
+(`BialgHom.mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup`); this
+applies to `T`. So a rational point normalizing `T` and `B` lies in `Z(T)`: the Weyl group acts
+freely on the Borel subgroups containing `T`.
 
 ## Main declarations
 
@@ -171,8 +171,8 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self (T : SplitMaximalToru
   obtain ⟨_, hBmin⟩ := (HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB
   have hn := T.mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le hB hBT hnT hnB
   rw [T.definingIdeal_eq_kerOfSurjective] at hBT hnT
-  exact BialgHom.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup T.surjective
-    hBmin.prop hBT hnT hn
+  exact BialgHom.mem_centralizerPointsSubgroup_of_conjugate_eq_self_of_mem_quotientPointsSubgroup
+    T.surjective hBmin.prop hBT hnT hn
 
 omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it lies in the
