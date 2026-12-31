@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Semisimple.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.ReductiveCartanDatum
+import TauCeti.Geometry.Lie.RealReductive.Isotropy
 
 /-!
 # The Killing metric on `G ⧸ K`
@@ -50,12 +52,15 @@ Hadamard manifold.
 * `TauCeti.Lie.CartanInvolution.killingMetric_inner_tangentEquiv`: the metric is `B` on
   `𝔭 = T_o(G ⧸ K)`.
 * `TauCeti.Lie.CartanInvolution.ricciTensor_killingMetric`: the Einstein equation.
+* `TauCeti.Lie.CartanInvolution.exists_pos_inner_eq_mul_killingMetric_inner`: if the Lie algebra
+  of `G` is simple, every `G`-invariant Riemannian metric on `G ⧸ K` is a positive multiple of the
+  Killing metric.
 
 ## References
 
 * J.-H. Eschenburg, *Lecture Notes on Symmetric Spaces*, §6.
-* S. Helgason, *Differential Geometry, Lie Groups, and Symmetric Spaces*, Chapter IV, §§3–4 and
-  Chapter V, §3.
+* S. Helgason, *Differential Geometry, Lie Groups, and Symmetric Spaces*, Chapter IV, §§3–4,
+  Chapter V, §3 and Chapter VIII, §5.
 * Anthony W. Knapp, *Lie Groups Beyond an Introduction*, second edition, Progress in Mathematics
   140, Birkhäuser, 2002, Chapter VI.
 -/
@@ -128,5 +133,78 @@ theorem ricciTensor_killingMetric :
     (ReductiveCartanDatum.ofKillingForm D).invariantMetric_inner_mfderiv_smul
     (fun X Y ↦ (D.killingMetric_inner_tangentEquiv X Y).trans (one_mul _).symm) x u v
   rwa [one_mul] at h
+
+end TauCeti.Lie.CartanInvolution
+
+/-! ### Simple Lie algebras -/
+
+namespace TauCeti.Lie.CartanInvolution
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  [LieAlgebra.IsSimple ℝ (LeftInvariantDerivation I G)] (D : CartanInvolution I G)
+
+/-- The model with corners of `G ⧸ K`. -/
+local notation "𝓘K[" I ", " D "]" =>
+  𝓘(ℝ, Subgroup.QuotientModelSpace I (CartanInvolution.fixedSubgroup D))
+
+/-- **The invariant metrics of an irreducible symmetric space are the multiples of the Killing
+metric.** If the Lie algebra of `G` is simple, every `G`-invariant Riemannian metric on `G ⧸ K`
+is a positive constant multiple of the Killing metric. -/
+theorem exists_pos_inner_eq_mul_killingMetric_inner
+    (m : RiemannianMetric (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x))
+    (hm : ∀ (g : G) (x : G ⧸ D.fixedSubgroup) (v w : TangentSpace 𝓘K[I, D] x),
+      m.inner (g • x) (mfderiv 𝓘K[I, D] 𝓘K[I, D] (fun y : G ⧸ D.fixedSubgroup ↦ g • y) x v)
+        (mfderiv 𝓘K[I, D] 𝓘K[I, D] (fun y : G ⧸ D.fixedSubgroup ↦ g • y) x w) =
+        m.inner x v w) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (x : G ⧸ D.fixedSubgroup) (v w : TangentSpace 𝓘K[I, D] x),
+      m.inner x v w = c * D.killingMetric.inner x v w := by
+  set 𝔭 := D.differential.cartanP
+  set B := killingForm ℝ (LeftInvariantDerivation I G)
+  have hθ := D.isCartanInvolution_differential
+  -- the value of `m` at the base point `o`, as a form on `𝔭 ≃ T_o(G ⧸ K)`
+  let β : LinearMap.BilinForm ℝ 𝔭 := LinearMap.BilinForm.congr D.isSymmetricPair.tangentEquiv.symm
+    (m.inner ((1 : G) : G ⧸ D.fixedSubgroup)).toBilinForm
+  have hβ (X Y : 𝔭) : β X Y = m.inner ((1 : G) : G ⧸ D.fixedSubgroup)
+      (D.isSymmetricPair.tangentEquiv X) (D.isSymmetricPair.tangentEquiv Y) := by
+    rw [LinearMap.BilinForm.congr_apply, LinearEquiv.symm_symm,
+      ContinuousLinearMap.toBilinForm_apply]
+  -- `β` is `Ad(K)`-invariant, hence a multiple of `B`
+  obtain ⟨c, hc⟩ := D.exists_eq_smul_killingForm_restrict (β := β)
+    ⟨fun X Y ↦ by rw [hβ, hβ, m.symm]⟩ fun k hk X Y ↦ by
+      have hko : k • ((1 : G) : G ⧸ D.fixedSubgroup) = ((1 : G) : G ⧸ D.fixedSubgroup) := by
+        rw [MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
+        exact QuotientGroup.eq.2 (by simp [hk])
+      have h := hm k _ (D.isSymmetricPair.tangentEquiv X) (D.isSymmetricPair.tangentEquiv Y)
+      rw [D.isSymmetricPair.mfderiv_smul_tangentEquiv hk,
+        D.isSymmetricPair.mfderiv_smul_tangentEquiv hk, hko] at h
+      rw [hβ, hβ, h]
+  -- the constant is positive, or can be taken to be `1` when `𝔭 = 0`
+  obtain ⟨c, hc0, hc⟩ : ∃ c : ℝ, 0 < c ∧ β = c • B.restrict 𝔭 := by
+    by_cases hp : ∃ X : 𝔭, X ≠ 0
+    · obtain ⟨X, hX⟩ := hp
+      have hmX := m.pos _ _ (D.isSymmetricPair.tangentEquiv.map_ne_zero_iff.2 hX)
+      have hBX := hθ.killingForm_restrict_pos le_rfl X hX
+      have hcX := LinearMap.congr_fun₂ hc X X
+      rw [hβ, LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul] at hcX
+      exact ⟨c, pos_of_mul_pos_left (hcX ▸ hmX) hBX.le, hc⟩
+    · push Not at hp
+      exact ⟨1, one_pos, LinearMap.ext₂ fun X Y ↦ by simp [hp X]⟩
+  refine ⟨c, hc0, fun x v w ↦ ?_⟩
+  -- translate `x`, `v` and `w` to the base point
+  let _ : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) := ⟨m⟩
+  -- By definition, `m` gives the inner products of the Riemannian bundle, so `hm` applies.
+  obtain ⟨g, rfl, -, hsurj⟩ :=
+    D.isSymmetricPair.exists_isLocalRiemannianIsometry_smul_mk_one_eq x hm
+  obtain ⟨X, rfl⟩ := hsurj v
+  obtain ⟨Y, rfl⟩ := hsurj w
+  rw [hm, (ReductiveCartanDatum.ofKillingForm D).invariantMetric_inner_mfderiv_smul,
+    killingMetric_inner_tangentEquiv, ← hβ, hc]
+  simp only [LinearMap.smul_apply, smul_eq_mul, LinearMap.BilinForm.restrict_apply,
+    LinearMap.domRestrict_apply, B]
 
 end TauCeti.Lie.CartanInvolution
