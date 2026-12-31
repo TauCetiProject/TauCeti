@@ -450,7 +450,7 @@ theorem floerBrokenTrajectorySpaceComp_mem_floerBrokenTrajectorySpaceBoundary
   rw [hs.trans hs'.symm] at h₁
   have hle := (hb.strictAnti_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀).antitone
     (Fin.le_last j.succ)
-  exact (h.1.trans_le hle).ne (congrArg _ (h₁.right_unique h₂))
+  exact (h.1.trans_le hle).ne (congrArg _ (h₁.right_unique h₂.toIsFreeLoopFloerTrajectory))
 
 /-! ### Compactness -/
 

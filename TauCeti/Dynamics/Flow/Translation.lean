@@ -44,13 +44,14 @@ uniformly in `t`, that is, along the filter `atBot ×ˢ ⊤`.
   (`Function.Periodic.exists_periodic_iff_of_tendsto_atBot`): translations act freely, and the
   stabilizer of the action of `ℝ × ℝ / ℤ` is finite.
 
-Translation along `s` alone acts on the maps that are periodic in `s`. Its rest points are the maps
-that do not depend on `s` (`ContinuousMap.forall_translationFlow_apply_eq_iff`). If the translates
-of `u` converge to `v` as the time runs along a filter `l`, then the loops of `u` converge to the
-loop of `v` along `l` (`ContinuousMap.tendsto_of_tendsto_translationFlow`). For `G` as above and
-any vector of `G`, converging translates of maps `G → X` converge pointwise, and locally uniformly
-after a continuous map into a uniform space
-(`ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow`,
+Translation along `s` alone sends `u` to `z ↦ u (z + (τ, 0))`
+(`ContinuousMap.coe_translationFlow_one_zero`), and it acts on the maps that are periodic in `s`.
+Its rest points are the maps that do not depend on `s`
+(`ContinuousMap.forall_translationFlow_apply_eq_iff`). If the translates of `u` converge to `v` as
+the time runs along a filter `l`, then the loops of `u` converge to the loop of `v` along `l`
+(`ContinuousMap.tendsto_of_tendsto_translationFlow`). For `G` as above and any vector of `G`,
+converging translates of maps `G → X` converge pointwise, and locally uniformly after a continuous
+map into a uniform space (`ContinuousMap.tendsto_apply_add_of_tendsto_translationFlow`,
 `ContinuousMap.tendstoLocallyUniformly_comp_of_tendsto_translationFlow`). Let `X` be a T₁
 space, so that a periodic map that depends on `s` has a least positive period. A map `u` of period
 `T > 0` in `s` that depends on `s` is a periodic trajectory of this flow
@@ -342,6 +343,12 @@ open TauCeti
 section CylinderTranslation
 
 variable {X : Type*} [TopologicalSpace X] {u : C(ℝ × ℝ, X)} {T : ℝ}
+
+/-- The translate of a map on the cylinder by `τ` along the first coordinate `s`, as a function:
+`z ↦ u (z + (τ, 0))`. -/
+theorem coe_translationFlow_one_zero (τ : ℝ) :
+    ⇑(translationFlow ((1, 0) : ℝ × ℝ) τ u) = fun z ↦ u (z + (τ, 0)) :=
+  funext fun z ↦ by simp
 
 /-- The translation by `τ` along the first coordinate `s` of the cylinder fixes a map exactly when
 `τ` is a period of the map in `s`. -/
