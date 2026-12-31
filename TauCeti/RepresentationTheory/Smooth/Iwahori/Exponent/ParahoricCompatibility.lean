@@ -27,17 +27,26 @@ ring homomorphism `e : R →+* L` and an `L`-algebra `A`, two elements `F, T : A
   normalized torus character `TauCeti.normalizedTorusChar δ θ` with `ℓ z ≠ 0` such that
   `∏ i, (X - C (e (θ i ϖ * d i ^ b)))` annihilates `F * T ^ b` for every `b : ℕ`.
 
-When `d` separates the bottom coordinate `⊥` from the others (`d i = 1` for `i ≠ ⊥`,
-`e (d ⊥) ≠ 0`, and the first `#m` powers of `e (d ⊥)` are distinct — for instance when
-`e (d ⊥) ^ (#m)! ≠ 1`, by `TauCeti.injective_pow_fin_of_pow_factorial_ne_one`), parahoric
-compatibility forces `F * (T - 1) = e (θ ⊥ ϖ) • (T - 1)`
-(`Representation.IsParahoricCompatible.exists_exponent_mul_sub_one_eq_smul_sub_one`). Combining
-this with the action of the first diagonal double coset operator
-`U = [I₁ diag(ϖ, 1, …, 1) I₁]` through an exponent yields the polynomial Hecke–Frobenius identity
-along any semilinear functional
-(`Representation.smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible`)
-and, for matrices over `L`, the trace-weighted identity
-`e.symm ((T - 1) * M).trace • G(U) y = e.symm (G(F) * (T - 1) * M).trace • y`
+When `L` is an integral domain (`[IsDomain L]`), `A` is torsion-free over `L`
+(`[Module.IsTorsionFree L A]`), and `d` separates the bottom coordinate `⊥` from the others
+(`e (d i) = 1` for `i ≠ ⊥`, `e (d ⊥) ≠ 0`, and the first `#m` powers of `e (d ⊥)` are distinct —
+for instance when `e (d ⊥) ^ (#m)! ≠ 1`, by `TauCeti.injective_pow_fin_of_pow_factorial_ne_one`),
+parahoric compatibility forces `F * (T - 1) = e (θ ⊥ ϖ) • (T - 1)`
+(`Representation.IsParahoricCompatible.exists_exponent_mul_sub_one_eq_smul_sub_one`).
+
+When moreover `[Algebra R L] [Algebra R A] [IsScalarTower R L A]`, `ϖ` is a uniformizer,
+`(Nat.card (ResidueField 𝒪) : R) * δ ϖ = 1`, `y` is fixed by `I₁`, `U = [I₁ diag(ϖ, 1, …, 1) I₁]`,
+`φ : A →ₗ[R] R` is an `R`-linear functional, and every nonzero discrepancy
+`φ (b * (T - 1)) • U y - φ (b * F * (T - 1)) • y` (as `b : A` varies) is parahoric-compatible with
+`(F, T)` for `d`, combining scalar extraction with the action of `U` through an exponent yields
+the polynomial Hecke–Frobenius identity `φ (b * (T - 1)) • aeval U G y =
+φ (b * aeval F G * (T - 1)) • y`
+(`Representation.smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible`). Specializing to a
+ring equivalence `e : R ≃+* L` and `F, T, M : Matrix n n L` yields the trace-weighted identity
+`e.symm ((T - 1) * M).trace • aeval U G y = e.symm (aeval F (G.map e) * (T - 1) * M).trace • y`
+when every nonzero discrepancy
+`e.symm (B * (T - 1) * M).trace • U y - e.symm (B * F * (T - 1) * M).trace • y` is
+parahoric-compatible with `(F, T)` for `d`
 (`Representation.trace_mul_smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible`).
 
 ## Main definitions
@@ -49,12 +58,12 @@ and, for matrices over `L`, the trace-weighted identity
 
 * `Representation.IsParahoricCompatible.trivial`: witness on the trivial representation.
 * `Representation.IsParahoricCompatible.exists_exponent_mul_sub_one_eq_smul_sub_one`:
-  extracting `F * (T - 1) = e (θ ⊥ ϖ) • (T - 1)` from parahoric compatibility when `d i = 1` for
-  `i ≠ ⊥`.
+  extracting `F * (T - 1) = e (θ ⊥ ϖ) • (T - 1)` from parahoric compatibility when `e (d i) = 1`
+  for `i ≠ ⊥`.
 * `Representation.smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible`:
-  polynomial comparison between `[I₁ diag(ϖ, 1, …, 1) I₁]` and `F` along a semilinear functional.
+  polynomial comparison between `[I₁ diag(ϖ, 1, …, 1) I₁]` and `F` along an `R`-linear functional.
 * `Representation.trace_mul_smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible`:
-  specialization to matrix traces.
+  specialization to matrix traces via a ring equivalence `e : R ≃+* L`.
 
 ## Provenance
 
@@ -149,8 +158,8 @@ variable {R L A K Γ₀ V m : Type*} [CommRing R] [CommRing L] [IsDomain L]
   [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
   [AddCommGroup V] [Module R V] [Fintype m] [LinearOrder m] [OrderBot m]
 
-/-- If `F, T : A` are parahoric-compatible with `z` for a diagonal `d` equal to `1` off `⊥`, with
-`e (d ⊥) ≠ 0` and the first `#m` powers of `e (d ⊥)` distinct, then there are characters `θ` and an
+/-- If `F, T : A` are parahoric-compatible with `z` for a diagonal `d` with `e (d i) = 1` off `⊥`,
+`e (d ⊥) ≠ 0`, and the first `#m` powers of `e (d ⊥)` distinct, then there are characters `θ` and an
 exponent `ℓ` not vanishing at `z` such that `F * (T - 1) = e (θ ⊥ ϖ) • (T - 1)`. -/
 theorem IsParahoricCompatible.exists_exponent_mul_sub_one_eq_smul_sub_one
     {ρ : Representation R (GL m K) V} [IsSmooth ρ]
@@ -161,7 +170,7 @@ theorem IsParahoricCompatible.exists_exponent_mul_sub_one_eq_smul_sub_one
         (GeneralLinearGroup.map (algebraMap _ K)))}
     {δ : Kˣ →* Rˣ} {e : R →+* L} {z : V} {ϖ : Kˣ} {d : m → R} {F T : A}
     (h : IsParahoricCompatible ρ hI δ e z ϖ d F T)
-    (hd : ∀ i : m, i ≠ ⊥ → d i = 1) (hd_ne : e (d ⊥) ≠ 0)
+    (hd : ∀ i : m, i ≠ ⊥ → e (d i) = 1) (hd_ne : e (d ⊥) ≠ 0)
     (hζ_inj : Function.Injective fun b : Fin (Fintype.card m) ↦ e (d ⊥) ^ b.val) :
     ∃ θ : m → Kˣ →* Rˣ,
       (∃ ℓ : V →ₗ[R] R,
@@ -182,16 +191,15 @@ theorem IsParahoricCompatible.exists_exponent_mul_sub_one_eq_smul_sub_one
       by_cases hi : i = ⊥
       · simp [hi]
       · simp [hd i hi]
-    have h0 := hT _ h_roots
-    rw [map_mul, map_sub, map_sub, aeval_X, map_one, aeval_C, Algebra.algebraMap_eq_smul_one,
-      mul_sub, mul_smul_comm, mul_one, sub_eq_zero] at h0
+    have h0 : (T - 1) * (T - algebraMap L A (e (d ⊥))) = 0 := by
+      simpa using hT _ h_roots
+    rw [mul_sub, sub_eq_zero, ← Algebra.commutes, ← Algebra.smul_def] at h0
     exact h0
   have hmul : F * (T - 1) = e (θ (eₘ 0) ϖ : R) • (T - 1) := by
     refine TauCeti.mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero
       (α := fun i : Fin (Fintype.card m) ↦ e (θ (eₘ i) ϖ : R))
       (d := fun i : Fin (Fintype.card m) ↦ e (d (eₘ i)))
-      (fun i hi ↦ by
-        rw [hd (eₘ i) (fun h0 ↦ hi (eₘ.injective (h0.trans heₘ_zero.symm))), map_one])
+      (fun i hi ↦ hd (eₘ i) (fun h0 ↦ hi (eₘ.injective (h0.trans heₘ_zero.symm))))
       (by simpa [heₘ_zero] using hd_ne)
       (by simpa [heₘ_zero] using hζ_inj)
       (fun i _ ↦ (Units.isUnit (θ (eₘ i) ϖ)).map e |>.ne_zero)
@@ -207,29 +215,32 @@ theorem IsParahoricCompatible.exists_exponent_mul_sub_one_eq_smul_sub_one
   rw [heₘ_zero] at hmul
   exact ⟨θ, h_exp, hmul⟩
 
-/-- Polynomial Hecke–Frobenius comparison along a semilinear functional: let `ϖ` be a uniformizer
-(`hϖ`, `hmax`), `δ : Kˣ →* Rˣ` satisfy `(Nat.card (ResidueField 𝒪) : R) * δ ϖ = 1`, `d : m → R`
-satisfy `d i = 1` for `i ≠ ⊥`, `e (d ⊥) ≠ 0`, and the first `#m` powers of `e (d ⊥)` be pairwise
-distinct. If `y` is fixed by `I₁`, `U = [I₁ diag(ϖ, 1, …, 1) I₁]`, and every nonzero
-`φ (b * (T - 1)) • U y - φ (b * F * (T - 1)) • y` is parahoric-compatible with `(F, T)` for `d`,
-then `φ (b * (T - 1)) • aeval U G y = φ (b * aeval F (G.map e) * (T - 1)) • y` for every
-`G : R[X]` and `b : A`. -/
+/-- Polynomial Hecke–Frobenius comparison along an `R`-linear functional: let `[Algebra R L]`,
+`[Algebra R A]`, `[IsScalarTower R L A]`, let `ϖ` be a uniformizer (`hϖ`, `hmax`),
+`δ : Kˣ →* Rˣ` satisfy `(Nat.card (ResidueField 𝒪) : R) * δ ϖ = 1`, and `d : m → R` satisfy
+`algebraMap R L (d i) = 1` for `i ≠ ⊥`, `algebraMap R L (d ⊥) ≠ 0`, and distinct first `#m` powers
+of `algebraMap R L (d ⊥)`. If `y` is fixed by `I₁`, `U = [I₁ diag(ϖ, 1, …, 1) I₁]`, and every
+nonzero `φ (b * (T - 1)) • U y - φ (b * F * (T - 1)) • y` is parahoric-compatible with `(F, T)` for
+`d` via `algebraMap R L`, then
+`φ (b * (T - 1)) • aeval U G y = φ (b * aeval F G * (T - 1)) • y` for every `G : R[X]` and
+`b : A`. -/
 theorem smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible
+    [Algebra R L] [Algebra R A] [IsScalarTower R L A]
     {ρ : Representation R (GL m K) V} [IsSmooth ρ]
     [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))]
     {hI : TauCeti.HasUnitProOrder R
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))}
-    {δ : Kˣ →* Rˣ} (e : R ≃+* L) {ϖ : Kˣ} {d : m → R} {F T : A}
+    {δ : Kˣ →* Rˣ} {ϖ : Kˣ} {d : m → R} {F T : A}
     (hϖ : (Valued.v (R := K)).valuationSubring.valuation (ϖ : K) < 1)
     (hmax : ∀ x : K, (Valued.v (R := K)).valuationSubring.valuation x < 1 →
       (Valued.v (R := K)).valuationSubring.valuation x ≤
         (Valued.v (R := K)).valuationSubring.valuation (ϖ : K))
     (hδ : (Nat.card (ResidueField (Valued.v (R := K)).valuationSubring) : R) * (δ ϖ : R) = 1)
-    (hd : ∀ i : m, i ≠ ⊥ → d i = 1) (hd_ne : e (d ⊥) ≠ 0)
-    (hζ_inj : Function.Injective fun b : Fin (Fintype.card m) ↦ e (d ⊥) ^ b.val)
-    (φ : A →ₛₗ[e.symm.toRingHom] R) {y : V}
+    (hd : ∀ i : m, i ≠ ⊥ → algebraMap R L (d i) = 1) (hd_ne : algebraMap R L (d ⊥) ≠ 0)
+    (hζ_inj : Function.Injective fun b : Fin (Fintype.card m) ↦ algebraMap R L (d ⊥) ^ b.val)
+    (φ : A →ₗ[R] R) {y : V}
     (hy : y ∈ invariants (ρ.comp
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype))
@@ -239,14 +250,14 @@ theorem smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible
           (GeneralLinearGroup.map (algebraMap _ K)))
         (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ))
       let z := φ (b * (T - 1)) • U y - φ (b * F * (T - 1)) • y
-      z ≠ 0 → IsParahoricCompatible ρ hI δ e.toRingHom z ϖ d F T)
+      z ≠ 0 → IsParahoricCompatible ρ hI δ (algebraMap R L) z ϖ d F T)
     (G : R[X]) (b : A) :
     let U := ρ.doubleCosetOperator
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))
       (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ))
     φ (b * (T - 1)) • aeval U G y =
-      φ (b * aeval F (G.map e.toRingHom) * (T - 1)) • y := by
+      φ (b * aeval F G * (T - 1)) • y := by
   intro U
   have hdeg1 (b' : A) : φ (b' * (T - 1)) • U y = φ (b' * F * (T - 1)) • y := by
     let z := φ (b' * (T - 1)) • U y - φ (b' * F * (T - 1)) • y
@@ -256,27 +267,19 @@ theorem smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible
     have hℓU : ℓ (U y) = (θ ⊥ ϖ : R) • ℓ y :=
       hℓ.map_doubleCosetOperator_diagGL_mulSingle_bot_apply hϖ hmax hδ (fun t ht ↦ by simp) hy
     have hφF : φ (b' * F * (T - 1)) = (θ ⊥ ϖ : R) * φ (b' * (T - 1)) := by
-      rw [mul_assoc, hFT, mul_smul_comm, map_smulₛₗ]
-      simp [smul_eq_mul]
+      rw [mul_assoc, hFT, algebraMap_smul, mul_smul_comm, map_smul, smul_eq_mul]
     exact hℓz (by
       rw [map_sub, map_smul, map_smul, hℓU, hφF]
       simp only [smul_eq_mul]
       ring)
-  let ψ : A →ₛₗ[e.symm.toRingHom] R :=
-    { toFun := fun b' ↦ φ (b' * (T - 1))
-      map_add' := fun b₁ b₂ ↦ by rw [add_mul, map_add]
-      map_smul' := fun a b' ↦ by rw [smul_mul_assoc, map_smulₛₗ] }
-  have hG : (G.map e.toRingHom).map e.symm.toRingHom = G := by
-    rw [Polynomial.map_map, e.symm_toRingHom_comp_toRingHom, Polynomial.map_id]
-  have hψ (b' : A) : ψ b' = φ (b' * (T - 1)) := rfl
-  simpa only [hψ, hG] using
-    LinearMap.smul_aeval_apply_eq_of_smul_apply_eq ψ U y F hdeg1 (G.map e.toRingHom) b
+  let ψ : A →ₗ[R] R := φ.comp (LinearMap.mulRight R (T - 1))
+  simpa [ψ] using LinearMap.smul_aeval_apply_eq_of_smul_apply_eq ψ U y F hdeg1 G b
 
 /-- Matrix-trace form of `smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible`
-(specialized to `φ B = e.symm (B * M).trace`): for a uniformizer `ϖ` (`hϖ`, `hmax`),
-`δ : Kˣ →* Rˣ` with `(Nat.card (ResidueField 𝒪) : R) * δ ϖ = 1`, `F, T, M : Matrix n n L`,
-`d : m → R` with `d i = 1` for `i ≠ ⊥`, `e (d ⊥) ≠ 0`, and the first `#m` powers of `e (d ⊥)`
-distinct, if `y` is fixed by `I₁` and every nonzero
+(specialized to a ring equivalence `e : R ≃+* L` and `φ B = e.symm (B * M).trace`): for a
+uniformizer `ϖ` (`hϖ`, `hmax`), `δ : Kˣ →* Rˣ` with `(Nat.card (ResidueField 𝒪) : R) * δ ϖ = 1`,
+`F, T, M : Matrix n n L`, `d : m → R` with `d i = 1` for `i ≠ ⊥`, `e (d ⊥) ≠ 0`, and the first
+`#m` powers of `e (d ⊥)` distinct, if `y` is fixed by `I₁` and every nonzero
 `e.symm (B * (T - 1) * M).trace • U y - e.symm (B * F * (T - 1) * M).trace • y` is
 parahoric-compatible with `(F, T)` for `d`, then
 `e.symm ((T - 1) * M).trace • aeval U G y = e.symm (aeval F (G.map e) * (T - 1) * M).trace • y`. -/
@@ -313,14 +316,19 @@ theorem trace_mul_smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible
       (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ))
     e.symm ((T - 1) * M).trace • aeval U G y =
       e.symm (aeval F (G.map e.toRingHom) * (T - 1) * M).trace • y := by
-  let φ : Matrix n n L →ₛₗ[e.symm.toRingHom] R :=
-    { toFun := fun B ↦ e.symm (B * M).trace
-      map_add' := fun B C ↦ by simp [add_mul]
-      map_smul' := fun a B ↦ by simp [trace_smul, smul_eq_mul] }
+  let : Algebra R L := e.toRingHom.toAlgebra
+  let : Algebra R (Matrix n n L) := Algebra.compHom (Matrix n n L) e.toRingHom
+  have : IsScalarTower R L (Matrix n n L) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  let φ : Matrix n n L →ₗ[R] R :=
+    (AlgEquiv.ofCommutes e fun _ ↦ rfl).symm.toLinearMap.comp
+      (((Matrix.traceLinearMap n L L).comp (LinearMap.mulRight L M)).restrictScalars R)
   have hφ (B : Matrix n n L) : φ B = e.symm (B * M).trace := rfl
+  have hG : aeval F (G.map e.toRingHom) = aeval F G :=
+    aeval_map_algebraMap L F G
+  rw [hG]
   simpa only [hφ, one_mul] using
-    smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible e hϖ hmax hδ hd hd_ne
-      hζ_inj φ hy hcompat G 1
+    smul_aeval_doubleCosetOperator_eq_of_isParahoricCompatible (L := L) hϖ hmax hδ
+      (fun i hi ↦ by rw [hd i hi, map_one]) hd_ne hζ_inj φ hy hcompat G 1
 
 end ScalarAction
 

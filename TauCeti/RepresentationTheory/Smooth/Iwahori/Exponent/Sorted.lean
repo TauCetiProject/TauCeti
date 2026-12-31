@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TorusChar
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TorusCharacter
+public import TauCeti.RepresentationTheory.Iwahori.Parahoric.Eigenspace
 public import TauCeti.RepresentationTheory.Smooth.Exponent
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
-public import TauCeti.RepresentationTheory.Smooth.UOperator.Eigenspace
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
@@ -34,7 +34,8 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 Let `K` be a discretely valued field (`Valued K ℤᵐ⁰`) with valuation subring `𝒪`, uniformizer `ϖ`
 and finite residue field of cardinality `q`, let `δ` be a character of `Kˣ` trivial on units with
 `q * δ ϖ = 1`, and let `ρ` be a smooth complex representation of `GL_N(K)` carrying a
-`ρ`-invariant anisotropic sesquilinear form `B` (for instance a unitary representation). Let
+`ρ`-invariant sesquilinear form `B` anisotropic on the `I₁`-invariants of the cyclic
+subrepresentation of `x` (for instance a unitary representation). Let
 `x ≠ 0` be fixed by the pro-`p` Iwahori subgroup `I₁`, let the unit diagonal matrices act on `x` by
 `τ`, let every permutation matrix whose permutation preserves the values of `τ` on units act on `x`
 by a scalar, and let the `I₁`-invariants of the cyclic subrepresentation of `x` be finite
@@ -233,24 +234,28 @@ private theorem map_ne_zero_of_isExponent_normalizedTorusChar
       rwa [hχ_unit, hχ_unit] at h)
     hw hw_ne
 
-/-- Let `ρ` be a smooth complex representation of `GL_N(K)` with a `ρ`-invariant anisotropic
-sesquilinear form `B`, `ϖ` a uniformizer, and `δ` a character of `Kˣ` trivial on units with
-`q * δ ϖ = 1`. Let `x ≠ 0` be fixed by `I₁`, let the unit diagonal matrices act on `x` by `τ`, let
-every permutation matrix whose permutation preserves `τ` on units act on `x` by a scalar, and let
-the `I₁`-invariants of the cyclic subrepresentation of `x` be finite dimensional. Then there are
-characters `θ i` of `Kˣ` with `θ i ε = τ (Pi.mulSingle i ε)` for units `ε`, a pro-`p` Iwahori
-exponent for `normalizedTorusChar δ θ` not vanishing at `x`, and a permutation `σ` with
-`‖θ (σ i) ϖ‖` non-increasing such that the cyclic subrepresentation of `x` contains a nonzero
-`I₁`-invariant `y` with `U_t y = normalizedTorusChar δ (θ ∘ σ) t • y` for every dominant diagonal
-`t`. -/
+/-- Let `ρ` be a smooth complex representation of `GL_N(K)` with a `ρ`-invariant sesquilinear form
+`B` anisotropic on `(ρ.cyclicSubrepresentation x)^{I₁}`, `ϖ` a uniformizer, and `δ` a character of
+`Kˣ` trivial on units with `q * δ ϖ = 1`. Let `x ≠ 0` be fixed by `I₁`, let the unit diagonal
+matrices act on `x` by `τ`, let every permutation matrix whose permutation preserves `τ` on units
+act on `x` by a scalar, and let the `I₁`-invariants of the cyclic subrepresentation of `x` be
+finite dimensional. Then there are characters `θ i` of `Kˣ` with `θ i ε = τ (Pi.mulSingle i ε)`
+for units `ε`, a pro-`p` Iwahori exponent for `normalizedTorusChar δ θ` not vanishing at `x`, and
+a permutation `σ` with `‖θ (σ i) ϖ‖` non-increasing such that the cyclic subrepresentation of `x`
+contains a nonzero `I₁`-invariant `y` with `U_t y = normalizedTorusChar δ (θ ∘ σ) t • y` for every
+dominant diagonal `t`. -/
 theorem exists_antitone_normalizedTorusChar_uOperator_eigenvector
     (δ : Kˣ →* ℂˣ) {ϖ : Kˣ} (hϖ : Valued.v (ϖ : K) = exp (-1))
     (hδ_one : ∀ u : Kˣ, Valued.v (u : K) = 1 → δ u = 1)
     (hδ_unif : (Nat.card (IsLocalRing.ResidueField
       (Valued.v (R := K)).valuationSubring) : ℂ) * (δ ϖ : ℂ) = 1)
-    (B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ) (hB : ∀ g v w, B (ρ g v) (ρ g w) = B v w)
-    (hB_aniso : ∀ v, v ≠ 0 → B v v ≠ 0)
-    {x : V} (hx : x ∈ invariants (ρ.comp
+    {x : V} (B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ) (hB : ∀ g v w, B (ρ g v) (ρ g w) = B v w)
+    (hB_aniso : ∀ v ∈ ρ.cyclicSubrepresentation x,
+      v ∈ invariants (ρ.comp
+        ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+          (GeneralLinearGroup.map (algebraMap _ K))).subtype) →
+      v ≠ 0 → B v v ≠ 0)
+    (hx : x ∈ invariants (ρ.comp
       ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype))
     (hx_ne : x ≠ 0)
@@ -290,8 +295,7 @@ theorem exists_antitone_normalizedTorusChar_uOperator_eigenvector
     exists_normalizedTorusChar_uOperator_eigenvector δ hδ_one hs hs_bij hx hx_ne τ hτ
   -- the form `B w` is an exponent for `θ`, and it does not vanish at `x`
   obtain ⟨w, hwW, -, hww, hexp⟩ :=
-    ρ.exists_isExponent_sesquilinear_of_uOperator_eigenvector _ hI B hB _
-      (fun v _ _ hv ↦ hB_aniso v hv) _
+    ρ.exists_isExponent_sesquilinear_of_uOperator_eigenvector _ hI B hB _ hB_aniso _
       (fun s t ↦ LinearMap.ext fun v ↦ Subtype.ext (by
         simpa [coe_invariantsUOperator_apply] using (uOperator_comm_iwahori ρ hI s t v.prop)))
       _ hyW hy_ne hy_eig
@@ -310,8 +314,9 @@ theorem exists_antitone_normalizedTorusChar_uOperator_eigenvector
 
 /-- Specialization of `exists_antitone_normalizedTorusChar_uOperator_eigenvector` to a parahoric
 eigenspace: let `ρ` be a smooth complex representation of `GL_N(K)` over a discretely valued field
-(`Valued K ℤᵐ⁰`) with a `ρ`-invariant anisotropic sesquilinear form `B`, `ϖ` a uniformizer
-(`Valued.v (ϖ : K) = exp (-1)`), and `δ` a character of `Kˣ` trivial on units with `q * δ ϖ = 1`.
+(`Valued K ℤᵐ⁰`) with a `ρ`-invariant sesquilinear form `B` anisotropic on
+`(ρ.cyclicSubrepresentation y)^{I₁}`, `ϖ` a uniformizer (`Valued.v (ϖ : K) = exp (-1)`), and `δ`
+a character of `Kˣ` trivial on units with `q * δ ϖ = 1`.
 Let `y ≠ 0` lie in `ρ.parahoricEigenspace f c` with finite-dimensional `I₁`-invariants in
 `ρ.cyclicSubrepresentation y`, and suppose `f` is constant on slots `i, k` where
 `c (GeneralLinearGroup.diagonal (Pi.mulSingle i ε))` and
@@ -327,9 +332,13 @@ theorem exists_antitone_normalizedTorusChar_uOperator_eigenvector_of_mem_parahor
     (hδ_one : ∀ ε : Kˣ, Valued.v (ε : K) = 1 → δ ε = 1)
     (hδ_unif : (Nat.card (IsLocalRing.ResidueField
       (Valued.v (R := K)).valuationSubring) : ℂ) * (δ ϖ : ℂ) = 1)
-    (B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ) (hB : ∀ g v w, B (ρ g v) (ρ g w) = B v w)
-    (hB_aniso : ∀ v, v ≠ 0 → B v v ≠ 0)
-    {y : V} (hy_ne : y ≠ 0)
+    {y : V} (B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ) (hB : ∀ g v w, B (ρ g v) (ρ g w) = B v w)
+    (hB_aniso : ∀ v ∈ ρ.cyclicSubrepresentation y,
+      v ∈ invariants (ρ.comp
+        ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+          (GeneralLinearGroup.map (algebraMap _ K))).subtype) →
+      v ≠ 0 → B v v ≠ 0)
+    (hy_ne : y ≠ 0)
     [Module.Finite ℂ ((ρ.cyclicSubrepresentation y).toSubmodule.submoduleOf (invariants (ρ.comp
       ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype)))]
