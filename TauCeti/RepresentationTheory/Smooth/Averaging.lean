@@ -143,7 +143,7 @@ theorem exists_isOpen_forall_relNorm_eq_zero {C : Type*} [Group C] [TopologicalS
     refine ⟨stabilizer σ (σ c w) ⊓ stabilizer σ w,
       (IsSmooth.isOpen_stabilizer _).inter (IsSmooth.isOpen_stabilizer _), fun T' hT' _ ↦ ?_⟩
     rw [map_sub, sub_eq_zero]
-    exact relNorm_apply_apply σ (fun t ↦ mem_stabilizer.1 (hT' t.property).2)
+    exact relNorm_self_apply σ (fun t ↦ mem_stabilizer.1 (hT' t.property).2)
       fun t ↦ mem_stabilizer.1 (hT' t.property).1
   | zero => exact ⟨⊤, isOpen_univ, fun _ _ _ ↦ map_zero _⟩
   | add x y _ _ hx hy =>

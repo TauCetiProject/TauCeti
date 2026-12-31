@@ -69,7 +69,7 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   `Representation.inverse_index_smul_relNorm_apply_of_le`: along a tower `H' ≤ H`, on `H`-fixed
   vectors the relative norm of `H'` is `[H : H']` times the relative norm of `H`, so the relative
   norm normalized by the index does not depend on the subgroup.
-* `Representation.relNorm_apply_apply`: on `H`-fixed vectors in the same orbit the relative norm
+* `Representation.relNorm_self_apply`: on `H`-fixed vectors in the same orbit the relative norm
   takes the same value.
 * `Representation.relNorm_sub_index_nsmul_mem`: modulo the augmentation submodule of `G` the
   relative norm is `[G : H] • ·`.
@@ -340,7 +340,7 @@ theorem inverse_index_smul_relNorm_apply_of_le {H' : Subgroup G} [Fintype (G ⧸
 
 /-- **The relative norm is constant on the `H`-fixed vectors of an orbit.** If `H` fixes both `x` and
 `ρ g x`, their relative norms agree. The element `g` need not normalize `H`. -/
-theorem relNorm_apply_apply {x : V} {g : G} (hx : ∀ h : H, ρ h x = x)
+theorem relNorm_self_apply {x : V} {g : G} (hx : ∀ h : H, ρ h x = x)
     (hgx : ∀ h : H, ρ h (ρ g x) = ρ g x) : relNorm ρ H (ρ g x) = relNorm ρ H x := by
   have hS : H ≤ ρ.stabilizer x := fun h hh ↦ mem_stabilizer.2 (hx ⟨h, hh⟩)
   have hS' : H ≤ ρ.stabilizer (ρ g x) := fun h hh ↦ mem_stabilizer.2 (hgx ⟨h, hh⟩)
