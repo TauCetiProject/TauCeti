@@ -58,7 +58,9 @@ itself: `toEllipticCurveGeomIso` is an isomorphism of group schemes over `Spec R
   `j`-invariant `W.j` of the equation.
 * `WeierstrassCurve.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange`: the elliptic curve
   of `W.map φ` is a base change of that of `W` along `Spec φ`, through the base change morphism of
-  projective models.
+  projective models; in
+  `WeierstrassCurve.isPullback_projModelBaseChange_comp_toEllipticCurveGeomIso_inv`, the same
+  square has the projective model of `W.map φ` itself as the total space.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_iso_toEllipticCurveGeom`: every elliptic curve
   over a local ring `R` is isomorphic, over `Spec R` and compatibly with the zero sections, to
   `toEllipticCurveGeom W` for an elliptic Weierstrass curve `W` over `R`.
@@ -211,9 +213,10 @@ theorem j_toEllipticCurveGeom :
 
 variable {R' : Type u} [CommRing R'] (φ : R →+* R')
 
--- The projective model of `W.map φ` is a pullback of the structure morphism of
--- `toEllipticCurveGeom W` along `Spec φ`.
-private theorem isPullback_projModelBaseChange_comp_toEllipticCurveGeomIso_inv :
+/-- The projective model of `W.map φ` is a pullback of the structure morphism of
+`toEllipticCurveGeom W` along `Spec φ : Spec R' ⟶ Spec R`, through the base change morphism
+`W.projModelBaseChange φ` followed by `toEllipticCurveGeomIso W`. -/
+theorem isPullback_projModelBaseChange_comp_toEllipticCurveGeomIso_inv :
     IsPullback (W.projModelBaseChange φ ≫ (toEllipticCurveGeomIso W).inv) (W.map φ).projModelOver
       (toEllipticCurveGeom W).structureMap (Spec.map (CommRingCat.ofHom φ)) :=
   (W.isPullback_projModelBaseChange φ).of_iso (.refl _) (toEllipticCurveGeomIso W).symm (.refl _)

@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
+public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 public import TauCeti.RingTheory.Derivation.Lie
 import TauCeti.LinearAlgebra.End.Restrict
@@ -26,7 +30,16 @@ The action is the Lie module structure on `adelicSmoothFunctions`. Use
 `TauCeti.UniversalEnvelopingAlgebra.representation` for its extension to the enveloping
 algebra. The formula `representation_eq_onSlices` identifies this extension with the
 archimedean differential operator applied to each slice. The submodule
-`leftInvariantLieSubmodule` is stable under every such operator.
+`leftInvariantLieSubmodule` is stable under every such operator. A finite-dimensional space of
+functions stable under right translation by a one-parameter subgroup of the archimedean group is
+stable under the derivative in its direction
+(`derivedAction_mem_of_forall_rightTranslate_mem`).
+
+On a slice, the monomials in a family of real tangent vectors act as the iterated derivatives along
+the corresponding left-invariant vector fields (`slice_representation_pbwMonomial`). An element of
+the enveloping algebra acts on constants through the augmentation (`representation_algebraMap`), and
+right translation by `y` intertwines the action with its twist by the adjoint action of the
+archimedean component of `y` (`rightTranslate_representation`, `representation_rightTranslate`).
 
 ## References
 
@@ -156,6 +169,24 @@ theorem slice_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
   rw [derivedAction, LieHom.comp_apply, LieHom.comp_apply, Derivation.toLinearMapLieHom_apply]
   exact slice_onSlices _ _ _
 
+/-- On a slice, the derivative along a monomial of the enveloping algebra in real tangent vectors
+`X j` is the iterated derivative along the corresponding left-invariant vector fields. -/
+theorem slice_representation_pbwMonomial {ι : Type*}
+    (X : ι → GroupLieAlgebra I G) (w : List ι) (f : adelicSmoothFunctions I G D)
+    (t : D) :
+    ⇑(slice I G t (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions I G D)
+      (UniversalEnvelopingAlgebra.pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+        (fun j ↦ 1 ⊗ₜ[ℝ] X j) w) f)) =
+      frameDerivWord I (fun j ↦ mulInvariantVectorField (X j)) w (slice I G t f) := by
+  induction w with
+  | nil => simp
+  | cons j w ih =>
+    funext x
+    simp only [UniversalEnvelopingAlgebra.pbwMonomial_cons, map_mul, mul_apply_eq_comp,
+      UniversalEnvelopingAlgebra.representation_ι_apply, lie_eq_derivedAction,
+      slice_derivedAction,
+      Lie.complexLeftInvariantDerivation_one_tmul_apply, ih, frameDerivWord_cons, frameDeriv_apply]
+
 /-- The differentiated action satisfies Leibniz's rule for the pointwise product. -/
 theorem derivedAction_mul (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
     (f g : adelicSmoothFunctions I G D) :
@@ -163,6 +194,25 @@ theorem derivedAction_mul (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
       f * derivedAction I G D X g + g * derivedAction I G D X f := by
   refine ext fun t ↦ ?_
   simp only [map_mul, map_add, slice_derivedAction, Derivation.leibniz, smul_eq_mul]
+
+/-- The complexified Lie algebra annihilates the constants. -/
+@[simp]
+theorem derivedAction_algebraMap (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) (c : ℂ) :
+    derivedAction I G D X (algebraMap ℂ (adelicSmoothFunctions I G D) c) = 0 := by
+  refine ext fun t ↦ ?_
+  rw [slice_derivedAction, AlgHom.commutes, Derivation.map_algebraMap, map_zero]
+
+/-- The enveloping algebra acts on constants through the augmentation, which is its counit. -/
+@[simp]
+theorem representation_algebraMap (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (c : ℂ) :
+    representation ℂ _ (adelicSmoothFunctions I G D) u
+        (algebraMap ℂ (adelicSmoothFunctions I G D) c) =
+      Coalgebra.counit (R := ℂ) u • algebraMap ℂ (adelicSmoothFunctions I G D) c := by
+  rw [← Bialgebra.counitAlgHom_apply, UniversalEnvelopingAlgebra.counitAlgHom_eq_lift_zero]
+  apply LieHom.representation_apply_of_lie_eq_smul
+  intro X
+  rw [lie_eq_derivedAction, derivedAction_algebraMap, zero_apply, zero_smul]
 
 /-- At a real tangent vector, the action evaluates to the directional derivative
 along the corresponding left-invariant vector field on the fixed slice. -/
@@ -191,6 +241,20 @@ theorem hasDerivAt_apply_mul_mulInvariantExp_smul_zero (X : GroupLieAlgebra I G)
     |>.hasDerivAt_comp_mul_mulInvariantExp_smul_zero X
   simp only [slice_apply] at ha
   exact ha
+
+/-- Differentiate `f` along `x exp(s X)` at any time `s`, keeping the finite component `t` fixed. -/
+theorem hasDerivAt_apply_mul_mulInvariantExp_smul (X : GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) (x : G) (t : D) (s : ℝ) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    HasDerivAt (fun s : ℝ ↦ f.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
+      ((derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val
+        (x * mulInvariantExp (I := I) (G := G) (s • X), t)) s := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  have h := hasDerivAt_apply_mul_mulInvariantExp_smul_zero X f
+    (x * mulInvariantExp (I := I) (G := G) (s • X)) t
+  rw [← sub_self s] at h
+  refine (h.comp_sub_const s s).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
+  simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
 
 section Translation
 
@@ -239,6 +303,51 @@ theorem rightTranslate_representation (y : G × D)
     (fun X a ↦ by
       rw [lie_eq_derivedAction, lie_eq_derivedAction]
       exact rightTranslate_derivedAction y X a) u f
+
+/-- **Derivatives of a right translate**: `R(u) R(y) f = R(y) R(Ad(y∞⁻¹) u) f`. -/
+theorem representation_rightTranslate (y : G × D)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : adelicSmoothFunctions I G D) :
+    representation ℂ _ (adelicSmoothFunctions I G D) u (rightTranslate I G D y f) =
+      rightTranslate I G D y (representation ℂ _ (adelicSmoothFunctions I G D)
+        (UniversalEnvelopingAlgebra.map ℂ
+          ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u) f) := by
+  have h := rightTranslate_representation y⁻¹ u (rightTranslate I G D y f)
+  rw [Representation.inv_self_apply, Prod.fst_inv] at h
+  rw [← h, Representation.self_inv_apply]
+
+/-- Right translation preserves finiteness under the centre of the enveloping algebra. The
+translation may act nontrivially on the centre, if the group is not connected. -/
+theorem isCenterFinite_rightTranslate
+    {f : adelicSmoothFunctions I G D}
+    (hf : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) (y : G × D) :
+    IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (rightTranslate I G D y f) :=
+  hf.map_of_map_lie ((Lie.tangentAd (I := I) y.1).baseChange ℂ) (rightTranslate I G D y)
+    fun X v ↦ by
+    rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction]
+
+/-- **A finite-dimensional space of functions stable under right translation by the one-parameter
+subgroup `exp (s X)` is stable under the derivative in the direction `X`.** The derivative is a
+pointwise limit of difference quotients in the space, and a finite-dimensional space of functions is
+closed for pointwise convergence. -/
+theorem derivedAction_mem_of_forall_rightTranslate_mem [T2Space G]
+    {W : Submodule ℂ (adelicSmoothFunctions I G D)} [FiniteDimensional ℂ W]
+    {X : GroupLieAlgebra I G} (hW : ∀ s : ℝ, ∀ w ∈ W,
+      rightTranslate I G D (mulInvariantExp (I := I) (G := G) (s • X), 1) w ∈ W)
+    {w : adelicSmoothFunctions I G D} (hw : w ∈ W) :
+    derivedAction I G D (1 ⊗ₜ[ℝ] X) w ∈ W := by
+  -- `W`, as a finite-dimensional space of functions, is closed for pointwise convergence.
+  let W' := W.map (adelicSmoothFunctions I G D).val.toLinearMap
+  have hW' : IsClosed (W' : Set (G × D → ℂ)) := W'.isClosed_of_finiteDimensional
+  suffices h : (derivedAction I G D (1 ⊗ₜ[ℝ] X) w).val ∈ W' by
+    obtain ⟨v, hv, hvw⟩ := h
+    rwa [← Subtype.ext hvw]
+  refine hW'.mem_of_tendsto (b := nhdsWithin (0 : ℝ) {0}ᶜ) (tendsto_pi_nhds.2 fun p ↦
+    hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_apply_mul_mulInvariantExp_smul_zero X w p.1 p.2))
+    (.of_forall fun s ↦ ?_)
+  refine ⟨((s : ℂ)⁻¹) • (rightTranslate I G D (mulInvariantExp (I := I) (G := G) (s • X), 1) w - w),
+    W.smul_mem _ (W.sub_mem (hW s _ hw) hw), funext fun p ↦ ?_⟩
+  simp [slope_def_module]
 
 end Translation
 

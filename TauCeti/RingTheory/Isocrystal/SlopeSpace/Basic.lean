@@ -9,12 +9,16 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearMap.FixedPoints
+import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.Order.SupIndep
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -46,9 +50,17 @@ of an affine group.
 
 ## Main results
 
+* `LinearMap.slopeSpace_zero`: the slope space of slope `0` is spanned by the periodic vectors of
+  `Φ`, and does not depend on `π`.
+* `LinearMap.slopeSpace_zero_eq_span_fixedPoints`: if `σ` has elements of every period, then the
+  slope space of slope `0` is spanned by the fixed vectors.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
+* `LinearMap.eq_mul_of_iterate_eq_zpow_smul`: if `Φ` shifts a filtration by `q`, then `q` is the
+  slope of every eigenvector of an iterate of `Φ` that lies in some but not all steps.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
+* `LinearMap.slopeSpace_tensorProductMap`: if `σ` fixes `π ≠ 0` and the slope spaces of `Ψ` span,
+  the slope spaces of `Φ ⊗ Ψ` are the sums of the tensor products of those of `Φ` and `Ψ`.
 * `LinearMap.gradedMonoid_slopeSpace`: if `σ` fixes `π ≠ 0`, the slope spaces of a multiplicative
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
 * `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π` and the slope spaces of `Φ`
@@ -110,6 +122,15 @@ theorem mem_slopeSpace_of_iterate_eq {r : ℕ} {a : ℤ} {x : V} (hr : 0 < r) (h
     (hx : Φ^[r] x = π ^ a • x) : x ∈ Φ.slopeSpace π q :=
   Submodule.subset_span ⟨r, a, hr, ha, hx⟩
 
+/-- The slope space of slope `0` is the span of the vectors `x` with `Φ ^ r x = x` for some `r > 0`.
+In particular it does not depend on `π`. -/
+theorem slopeSpace_zero (Φ : V →ₛₗ[σ] V) (π : L) :
+    Φ.slopeSpace π 0 = Submodule.span L (periodicPts Φ) := by
+  rw [slopeSpace_def]
+  congr 1
+  ext x
+  simp [mem_periodicPts, IsPeriodicPt, IsFixedPt]
+
 /-- A vector with `Φ x = π ^ m • x` has slope `m`. -/
 theorem mem_slopeSpace_intCast_of_apply_eq {m : ℤ} {x : V} (hx : Φ x = π ^ m • x) :
     x ∈ Φ.slopeSpace π m :=
@@ -124,6 +145,45 @@ theorem slopeSpace_le_iff {U : Submodule L V} : Φ.slopeSpace π q ≤ U ↔
     ∀ (r : ℕ) (a : ℤ) (x : V), 0 < r → (a : ℚ) = r * q → Φ^[r] x = π ^ a • x → x ∈ U :=
   Submodule.span_le.trans
     ⟨fun h r a _ hr ha hx ↦ h ⟨r, a, hr, ha, hx⟩, fun h x ⟨r, a, hr, ha, hx⟩ ↦ h r a x hr ha hx⟩
+
+/-- **Slopes from a filtration.** Let `F` be a decreasing family of subsets of `V` indexed by `ℚ`,
+such that `π • x ∈ F (t + 1)` if and only if `x ∈ F t`, and `Φ x ∈ F (t + q)` if and only if
+`x ∈ F t`. If a vector `x` lies in some but not all members of `F` and satisfies
+`Φ ^ r x = π ^ a • x`, then `a = r * q`. So if every nonzero vector lies in some but not all
+members, `q` is the only possible slope of `Φ`. The members need not be stable under addition. -/
+theorem eq_mul_of_iterate_eq_zpow_smul {F : ℚ → Set V} (hF : Antitone F)
+    (hπF : ∀ t x, π • x ∈ F (t + 1) ↔ x ∈ F t) (hΦF : ∀ t x, Φ x ∈ F (t + q) ↔ x ∈ F t) {x : V}
+    (hx : ∃ t, x ∈ F t) (hx' : ∃ t, x ∉ F t) {r : ℕ} {a : ℤ} (h : Φ^[r] x = π ^ a • x) :
+    (a : ℚ) = r * q := by
+  -- The property `x ∈ F t` of `t` is antitone and not constant, so it has no nonzero period.
+  have hper {d : ℚ} (hd : ∀ t, x ∈ F (t + d) ↔ x ∈ F t) : d = 0 := by
+    obtain ⟨t, ht⟩ := hx
+    obtain ⟨t', ht'⟩ := hx'
+    by_contra hd₀
+    have hP : Periodic (x ∈ F ·) d := fun t ↦ propext (hd t)
+    exact ht' ((hP.apply_eq_of_antitone (fun _ _ h h' ↦ hF h h') hd₀ t t').mp ht)
+  have hπ : π ≠ 0 := by
+    rintro rfl
+    -- otherwise `x ∈ F (t + 1)` and `x ∈ F t` are both equivalent to `0 ∈ F (t + 1)`
+    refine one_ne_zero (hper fun t ↦ ?_)
+    rw [← hπF t x, ← hπF (t + 1) x, zero_smul, ← hπF (t + 1) 0, smul_zero]
+  have hstep (t : ℚ) (m : ℤ) : π ^ (m + 1) • x ∈ F (t + (m + 1 : ℤ)) ↔ π ^ m • x ∈ F (t + m) := by
+    have ht : t + (m + 1 : ℤ) = t + m + 1 := by push_cast; ring
+    rw [zpow_add_one₀ hπ, mul_comm (π ^ m) π, mul_smul, ht, hπF]
+  have hπF' (t : ℚ) (a : ℤ) : π ^ a • x ∈ F (t + a) ↔ x ∈ F t := by
+    induction a with
+    | zero => simp
+    | succ n ih => exact (hstep t n).trans ih
+    | pred n ih => exact (hstep t (-n - 1)).symm.trans (by rwa [sub_add_cancel])
+  have hΦF' (t : ℚ) (r : ℕ) : Φ^[r] x ∈ F (t + r * q) ↔ x ∈ F t := by
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      have ht : t + (r + 1 : ℕ) * q = t + r * q + q := by push_cast; ring
+      rw [iterate_succ_apply', ht, hΦF, ih]
+  refine (sub_eq_zero.1 (hper fun t ↦ ?_)).symm
+  have ht : t + (r * q - a) + a = t + r * q := by ring
+  rw [← hπF' _ a, ← h, ht, hΦF']
 
 /-- The slope spaces of `Φ` together span the span of the vectors `x` with `Φ ^ r x = π ^ c • x`
 for some `r > 0` and `c ∈ ℤ`. -/
@@ -223,6 +283,48 @@ theorem apply_apply_mem_slopeSpace_add (hσπ : σ π = π) (hπ : π ≠ 0) (B 
     (by rw [Int.cast_add, hc, hd, mul_add]) ?_
   rw [hiter, hx, hy, B.map_smul₂, map_smul, smul_smul, zpow_add₀ hπ]
 
+/-- **Slopes of a tensor product.** Let `σ` fix `π ≠ 0`, and let the slope spaces of `Ψ` span `W`.
+Then the slope space of slope `q` of `Φ ⊗ Ψ` is spanned by the tensors `x ⊗ y` such that the slopes
+of `x` and `y` have the sum `q`. -/
+theorem slopeSpace_tensorProductMap (hσπ : σ π = π) (hπ : π ≠ 0)
+    (hΨ : ⨆ r, Ψ.slopeSpace π r = ⊤) (q : ℚ) :
+    (TensorProduct.map Φ Ψ).slopeSpace π q = ⨆ r, Submodule.map₂ (TensorProduct.mk L V W)
+      (Φ.slopeSpace π r) (Ψ.slopeSpace π (q - r)) := by
+  classical
+  refine le_antisymm (slopeSpace_le_iff.2 fun n a z hn ha hz ↦ ?_) (iSup_le fun r ↦
+    Submodule.map₂_le.2 fun x hx y hy ↦ ?_)
+  · -- Expand `z` in a basis `e` of `W` with `Ψ ^ (r i) (e i) = π ^ (c i) • e i`.
+    let := Module.addCommMonoidToAddCommGroup L (M := W)
+    rw [iSup_slopeSpace] at hΨ
+    obtain ⟨e, he⟩ := (Module.Free.chooseBasis L W).exists_forall_mem_of_span_eq_top hΨ
+    choose r c hr hrc using he
+    obtain ⟨s, rfl⟩ := (TensorProduct.equivFinsuppOfBasisRight (M := V) e).symm.surjective z
+    rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hz ⊢
+    -- `N = n * m` is a common period of `z` and of the `e i` that occur in it.
+    let m := ∏ i ∈ s.support, r i
+    have hN : 0 < n * m := Nat.mul_pos hn (Finset.prod_pos fun i _ ↦ hr i)
+    have he (i) (hi : i ∈ s.support) : ∃ b : ℤ, Ψ^[n * m] (e i) = π ^ b • e i := by
+      obtain ⟨l, hl⟩ := (Finset.dvd_prod_of_mem r hi).mul_left n
+      exact ⟨c i * l, hl ▸ iterate_mul_apply_eq_zpow_smul hσπ (hrc i) l⟩
+    choose! b he using he
+    -- Comparing coefficients, each coefficient of `z` has a slope.
+    have hs (i) : Φ^[n * m] (s i) = π ^ (a * m - b i) • s i := by
+      rw [zpow_sub₀ hπ, div_eq_inv_mul, mul_smul,
+        ← TensorProduct.smul_iterate_apply_of_iterate_map_sum he
+          (iterate_mul_apply_eq_zpow_smul hσπ hz m) i, inv_smul_smul₀ (zpow_ne_zero _ hπ)]
+    have hN' : ((n * m : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
+    refine Submodule.sum_mem _ fun i hi ↦ Submodule.mem_iSup_of_mem
+      (((a * m - b i : ℤ) : ℚ) / (n * m : ℕ)) (Submodule.apply_mem_map₂ _
+        (mem_slopeSpace_of_iterate_eq hN (mul_div_cancel₀ _ hN').symm (hs i))
+        (mem_slopeSpace_of_iterate_eq hN ?_ (he i hi)))
+    rw [mul_sub, mul_div_cancel₀ _ hN']
+    push_cast
+    rw [ha]
+    ring
+  · simpa only [TensorProduct.mk_apply, add_sub_cancel] using
+      apply_apply_mem_slopeSpace_add hσπ hπ (TensorProduct.mk L V W)
+        (fun x y ↦ (TensorProduct.map_tmul ..).symm) hx hy
+
 end Bilinear
 
 /-! ### Semilinear ring endomorphisms -/
@@ -243,6 +345,18 @@ section AddCommGroup
 
 variable {L V : Type*} [Field L] [AddCommGroup V] [Module L V] {σ : L →+* L} {Φ : V →ₛₗ[σ] V}
   {π : L} {q : ℚ}
+
+/-- **The slope space of slope `0` is spanned by the fixed vectors**, if `σ` has an element of every
+minimal period `n > 0`. This assumption cannot be dropped. If `σ = id` and `Φ = -1` on `V = L`, with
+`2 ≠ 0` in `L`, then the slope space is `V` and `0` is the only fixed vector. -/
+theorem slopeSpace_zero_eq_span_fixedPoints (hper : ∀ n ≠ 0, ∃ x, minimalPeriod σ x = n) :
+    Φ.slopeSpace π 0 = Submodule.span L (fixedPoints Φ) := by
+  rw [slopeSpace_zero]
+  refine le_antisymm (Submodule.span_le.2 fun v hv ↦ ?_) (Submodule.span_mono fun v hv ↦
+    mk_mem_periodicPts one_pos ((mem_fixedPoints.1 hv).isPeriodicPt 1))
+  obtain ⟨n, hn, hv⟩ := mem_periodicPts.1 hv
+  obtain ⟨c, rfl⟩ := hper n hn.ne'
+  exact mem_span_fixedPoints_of_isPeriodicPt (minimalPeriod_pos_iff_mem_periodicPts.1 hn) hv
 
 /-! ### Subobjects -/
 
@@ -313,8 +427,7 @@ private theorem exists_iterate_eq_smul_of_dvd (hv : ∀ x, v (σ x) = v x) (hπ 
   | succ m ih =>
     obtain ⟨c, d, hc, hd, h⟩ := ih
     refine ⟨a + c, σ^[r * m] (π ^ a) * d, by push_cast at hc ⊢; rw [hc, ha]; ring, ?_, ?_⟩
-    · have hvσ : v (σ^[r * m] (π ^ a)) = v (π ^ a) :=
-        congrFun (iterate_invariant (funext hv) _) _
+    · have hvσ : v (σ^[r * m] (π ^ a)) = v (π ^ a) := v.map_iterate_eq_of_forall_map_eq hv _ _
       rw [map_mul, hvσ, hd, map_zpow₀, zpow_add₀ ((map_ne_zero v).2 hπ)]
     · rw [Nat.mul_succ, iterate_add_apply, hx, TauCeti.iterate_map_smulₛₗ, h, smul_smul]
 
@@ -350,7 +463,7 @@ private theorem mem_span_image_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ :
   refine Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
     (Submodule.subset_span ⟨i, ?_, rfl⟩)
   have h := sub_eq_zero.1 (linearIndependent_iff'.1 hli _ _ hsum i hi)
-  have hvσ : v (σ^[N] (c i)) = v (c i) := congrFun (iterate_invariant (funext hv) _) _
+  have hvσ : v (σ^[N] (c i)) = v (c i) := v.map_iterate_eq_of_forall_map_eq hv _ _
   have heA : e i = A := v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ
     (Finsupp.mem_support_iff.1 hi) hvσ (hd i hi) hD h
   exact mul_left_cancel₀ hN (by rw [← he i hi, heA, hA])

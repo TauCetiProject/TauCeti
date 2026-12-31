@@ -55,7 +55,7 @@ Descartes bound `V_{a,b}(f)` is the number of roots of `f` in `(a, b)`, counted 
 plus a nonnegative even number. -/
 theorem exists_intervalSignVariations_eq_countP_add_two_mul (f : R[X]) {a b : R} (hab : a ≤ b) :
     ∃ k : ℕ, intervalSignVariations f a b = f.roots.countP (fun x => a < x ∧ x < b) + 2 * k := by
-  rw [intervalSignVariations_def, ← countP_pos_roots_homogSubst f hab]
+  rw [intervalSignVariations_def, ← countP_pos_roots_homogSubst le_rfl hab]
   exact exists_signVariations_eq_countP_pos_add_two_mul _
 
 /-- Over a real closed field and for `a ≤ b`, a polynomial with Descartes bound `V_{a,b}(f) ≤ 1`

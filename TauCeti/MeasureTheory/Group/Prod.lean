@@ -19,9 +19,11 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 On a product `G × H` of right invariant s-finite measures, a skew translation
 `(x, y) ↦ (x * a, y * g x)` with measurable `g` preserves the product measure, since it translates
-the base and each fibre. Likewise, on a product `μ.prod P` with `μ` right invariant and `P`
-arbitrary, translating the first coordinate by a constant or by a further variable preserves almost
-everywhere strong measurability.
+the base and each fibre. For the same reason a skew product `(x, z) ↦ (T x, f x * z)`, for a
+measure-preserving map `T` between two base spaces and a left invariant measure on the fibre,
+carries the product measure over the first base to the one over the second. Likewise, on a product
+`μ.prod P` with `μ` right invariant and `P` arbitrary, translating the first coordinate by a
+constant or by a further variable preserves almost everywhere strong measurability.
 
 Suppose `G` is a σ-compact group with measurable multiplication `MeasurableMul₂ G` and measurable
 inversion, and `F` is a σ-compact space, where both are R₁ spaces (for instance Hausdorff) whose
@@ -63,6 +65,9 @@ product measures without `MeasurableMul₂ G`.
 * `TauCeti.measurePreserving_skew_mul_right`: for right invariant s-finite measures,
   `(x, y) ↦ (x * a, y * g x)` preserves the product measure for measurable `g`; its additive form
   is `TauCeti.measurePreserving_skew_add_right`.
+* `TauCeti.measurePreserving_skew_mul_left`: if `T` carries `μ` to `μ'` and `ν` is left invariant,
+  the skew product `(x, z) ↦ (T x, f x * z)` carries `μ.prod ν` to `μ'.prod ν` for measurable `f`;
+  its additive form is `TauCeti.measurePreserving_skew_add_left`.
 * `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv`: for s-finite measures invariant
   under inversion, `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves the product measure when `φ` is jointly
   measurable and every `φ h` preserves the first measure; its additive form is
@@ -330,6 +335,20 @@ theorem measurePreserving_skew_mul_right {G H : Type*} [MeasurableSpace G] [Mul 
   (measurePreserving_mul_right μ a).skew_product (g := fun x y ↦ y * g x)
     (measurable_snd.mul (hg.comp measurable_fst))
     (Filter.Eventually.of_forall fun x ↦ (measurePreserving_mul_right ν (g x)).map_eq)
+
+/-- If `T : X → Y` carries the s-finite measure `μ` to `μ'`, the skew product
+`(x, z) ↦ (T x, f x * z)` carries `μ.prod ν` to `μ'.prod ν` for every s-finite measure `ν` on the
+fibre that is invariant under left translations. -/
+@[to_additive /-- If `T : X → Y` carries the s-finite measure `μ` to `μ'`, the skew product
+`(x, z) ↦ (T x, f x + z)` carries `μ.prod ν` to `μ'.prod ν` for every s-finite measure `ν` on the
+fibre that is invariant under left translations. -/]
+theorem measurePreserving_skew_mul_left {X Y G : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    [MeasurableSpace G] [Mul G] [MeasurableMul₂ G] {μ : Measure X} [SFinite μ] {μ' : Measure Y}
+    {ν : Measure G} [SFinite ν] [ν.IsMulLeftInvariant] {T : X → Y} {f : X → G}
+    (hT : MeasurePreserving T μ μ') (hf : Measurable f) :
+    MeasurePreserving (fun q : X × G ↦ (T q.1, f q.1 * q.2)) (μ.prod ν) (μ'.prod ν) :=
+  hT.skew_product (g := fun x z ↦ f x * z) (by fun_prop)
+    (.of_forall fun x ↦ (measurePreserving_mul_left ν (f x)).map_eq)
 
 end TauCeti
 

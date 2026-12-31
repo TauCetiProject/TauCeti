@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.TorusBorel
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Borel.Free
+import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
 
 /-!
 # The cohomology of the finite Borel constructions of a principal torus space
@@ -90,20 +91,12 @@ variable (n) in
 /-- **The Borel construction of a principal torus space approximates its quotient.** The map
 `ETₙ ×_T M → B`, `[x, v] ↦ p v`, is `(2n + 1)`-connected: it is a Serre fibration whose fibre
 `ETₙ = (S²ⁿ⁺¹)^ι` is `2n`-connected. -/
-theorem isNConnected_torusBorelLift : (torusBorelLift n p hp).IsNConnected (2 * n + 1) := by
-  refine (TopCat.isNConnected_iff_of_mem_serreFibrations
-    (mem_serreFibrations_torusBorelLift n hp htriv) _).2 fun b ↦ ?_
-  -- Every fibre is homeomorphic to `ETₙ`, which is nonempty and `2n`-connected.
-  obtain ⟨e, hb⟩ := exists_trivialization_torusBorelLift n hp htriv b
-  -- The fibre of `TopCat.ofHom f` over `b` is the preimage `f ⁻¹' {b}`.
-  let h : (TopCat.ofHom (torusBorelLift n p hp)).fiber b ≃ₜ
-      (ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :=
-    (Homeomorph.setCongr (by ext; rw [mem_preimage, mem_preimage, TopCat.ofHom_apply])).trans
-      (e.preimageSingletonHomeomorph hb)
-  refine ⟨⟨h.symm fun _ ↦ ⟨_, (NormedSpace.sphere_nonempty.2 zero_le_one).some_mem⟩⟩,
-    fun x k hk ↦ ?_⟩
-  have := subsingleton_homotopyGroup_torusModel_of_lt (N := Fin k) (by simpa using hk) (h x)
-  exact (HomotopyGroup.homeomorphEquiv h x).subsingleton
+theorem isNConnected_torusBorelLift : (torusBorelLift n p hp).IsNConnected (2 * n + 1) :=
+  -- The map is locally trivial with fibre `ETₙ`, which is nonempty and `2n`-connected.
+  have : Nonempty (ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :=
+    ⟨fun _ ↦ ⟨_, (NormedSpace.sphere_nonempty.2 zero_le_one).some_mem⟩⟩
+  isNConnected_of_exists_trivialization (exists_trivialization_torusBorelLift n hp htriv)
+    fun x k hk ↦ subsingleton_homotopyGroup_torusModel_of_lt (N := Fin k) (by simpa using hk) x
 
 variable {R : Type u} [Ring R] {k : Type*} [Ring k] [Linear k (ModuleCat.{u} R)]
   {A : ModuleCat.{u} R}

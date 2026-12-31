@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.AlmostComplex
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
@@ -62,13 +63,14 @@ Seiberg–Witten equations `D_A⁺ ψ = 0`, `F_A⁺ = q(ψ) + η_r`:
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection`: Taubes's canonical connection.
 * `TauCeti.OrthonormalFrameBundle.canonicalPerturbation`: the two-vector `F_A⁺ - (r / 4) ω`.
 
-## Smoothness assumptions
+## Smoothness of the canonical `Spinᶜ` structure
 
-The principal bundle of `s_ω` and its frame map `hs` are assumed smooth wherever the `Spinᶜ`
-connection or the Dirac operator occurs; `TauCeti.OrthonormalFrameBundle.canonicalPerturbation` and
-the curvature equation need only the first assumption. Taubes's 1994 paper does not make these
-assumptions, and the library does not yet prove them, although `j` is smooth here. The module
-docstring of `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` explains why.
+The curvature of a connection on the determinant circle bundle is defined when the principal bundle
+of `s_ω` is smooth, and the `Spinᶜ` connection and the Dirac operator also need its frame map to be
+smooth. Neither is a hypothesis in this file: both hold because `j` and the metric are smooth
+(`TauCeti.SmoothAlmostComplexStructure.contMDiffFiberBundle_canonicalSpinCStructure`,
+`TauCeti.SmoothAlmostComplexStructure.`
+`contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure`).
 
 ## References
 
@@ -84,19 +86,10 @@ noncomputable section
 
 open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
   TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
-open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open CovariantDerivative (leviCivitaConnection isMetricCompatible_leviCivitaConnection)
 open scoped ContDiff Manifold InnerProductSpace RealInnerProductSpace
 
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
-local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
-
-local notation "EuclideanOrthogonal" =>
-  unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
 /-- The real inner product `Re ⟪·, ·⟫` of the model half-spinors, through which the half-spinor
 fibres carry their real inner products. -/
@@ -158,6 +151,11 @@ local notation "𝔰" => (canonicalSpinCStructure (F := EB) (E := fun x : B ↦ 
   (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂ :
     SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4)
 
+/-- The frame map of the canonical `Spinᶜ` structure is smooth. -/
+local notation "h𝔰" =>
+  SmoothAlmostComplexStructure.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure _ hj hJ₀
+    hF e h₀ h₂
+
 /-- The bundle `W⁺`, abbreviated in this file. -/
 local notation "W⁺" => SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 𝔰
 
@@ -168,13 +166,6 @@ local notation "𝔲[" u "]" => canonicalSpinor
   o hQ b ρ hρ u
 
 variable (u : o.HalfSpinModel hQ b ρ hρ 1)
-  [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC]
-  (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
-    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
-      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).frameFiber))
   (A' : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
@@ -184,12 +175,12 @@ variable (u : o.HalfSpinModel hQ b ρ hρ 1)
 /-- The `Spinᶜ` connection `∇_A` on `W⁺`, over the Levi-Civita connection. -/
 local notation "∇⁺[" A "]" => AssociatedBundle.covariantDerivative
   (F := Orientation.HalfSpinModel o hQ b ρ hρ 1)
-  (SpinCStructure.connectionForm 𝔰 hs (CovariantDerivative.orthonormalFrameConnectionForm
+  (SpinCStructure.connectionForm 𝔰 h𝔰 (CovariantDerivative.orthonormalFrameConnectionForm
     (EuclideanSpace ℝ (Fin 4)) (leviCivitaConnection IB B)
       (isMetricCompatible_leviCivitaConnection IB)) A)
 
 /-- The chiral Dirac operator `D_A⁺`, over the Levi-Civita connection. -/
-local notation "D⁺[" A "]" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ 𝔰 hs A
+local notation "D⁺[" A "]" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ 𝔰 h𝔰 A
   (leviCivitaConnection IB B) rfl (isMetricCompatible_leviCivitaConnection IB)
 
 /-- Multiplication by `i` on `W⁺`. -/
@@ -211,10 +202,7 @@ This predicate is about the connection on the determinant circle bundle. The con
 the principal `Spinᶜ(4)`-bundle built in
 `TauCeti.OrthonormalFrameBundle.`
 `exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection_canonicalSpinor` is the one
-this connection induces together with a connection on the frame bundle.
-
-The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+this connection induces together with a connection on the frame bundle. -/
 structure IsCanonicalConnection : Prop where
   /-- `A₀` is a connection form. -/
   isConnectionForm : IsConnectionForm A'
@@ -239,20 +227,13 @@ variable {A'} in
 determinant circle bundle, as a two-vector at `x`: `F_A⁺ = (F♯ + ⋆F♯) / 2` is the self-dual part of
 the curvature two-form `F` of `A`, `F_A = i F`, and `ω` is the Kähler two-vector of `j`. For the
 canonical connection `A = A₀` the curvature equation `F_A⁺ = q(ψ) + η_r` is solved by
-`(A₀, √r u₀)`.
-
-The principal bundle of the canonical `Spinᶜ` structure is assumed smooth, which the library does
-not yet prove; see the module docstring. -/
+`(A₀, √r u₀)`. -/
 def canonicalPerturbation (hA' : IsConnectionForm A') (r : ℝ) (x : B) :
     ⋀[ℝ]^2 (TangentSpace IB x) :=
   (2 : ℝ)⁻¹ • (F♯[hA', x] + ⋆[x] F♯[hA', x]) - (r / 4) • (j.almostComplexStructureAt x).kahlerForm
 
-omit [T2Space B] [SigmaCompactSpace B] [IsContMDiffRiemannianBundle IB ∞ EB
-  (fun x : B ↦ TangentSpace IB x)] [Fact (finrank ℝ V = 4)] in
-/-- Taubes's perturbation is `(F♯ + ⋆F♯) / 2 - (r / 4) ω`.
-
-The principal bundle of the canonical `Spinᶜ` structure is assumed smooth, which the library does
-not yet prove; see the module docstring. -/
+omit [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] [Fact (finrank ℝ V = 4)] in
+/-- Taubes's perturbation is `(F♯ + ⋆F♯) / 2 - (r / 4) ω`. -/
 theorem canonicalPerturbation_def (hA' : IsConnectionForm A') (r : ℝ) (x : B) :
     canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA' r x =
       (2 : ℝ)⁻¹ • (F♯[hA', x] + ⋆[x] F♯[hA', x]) -
@@ -269,12 +250,9 @@ variable {JV : AlmostComplexStructure V}
 include hJV hu hu₁ in
 /-- **Taubes's canonical connection exists and is unique**: for a unit model spinor `u` on the
 canonical line of the model complex structure `JV`, exactly one connection form on the determinant
-circle bundle has vanishing phase form `⟪i u₀, ∇ u₀⟫` on the canonical spinor.
-
-The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+circle bundle has vanishing phase form `⟪i u₀, ∇ u₀⟫` on the canonical spinor. -/
 theorem existsUnique_isCanonicalConnection :
-    ∃! A₀, IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A₀ := by
+    ∃! A₀, IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u A₀ := by
   have hLC := isMetricCompatible_leviCivitaConnection IB (M := B)
   have hsmooth := contMDiff_canonicalSpinor (IB := IB) (n := ∞)
     (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
@@ -282,15 +260,15 @@ theorem existsUnique_isCanonicalConnection :
   obtain ⟨A', hA'⟩ := exists_isConnectionForm (IB := IB) (IG := 𝓡 1) (G := Circle)
     (P := spinCDetCircleBundle 4 hpos (OrthonormalFrameLift.P 𝔰))
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ 1) (SpinCStructure.isConnectionForm_connectionForm 𝔰 hs _ A'
+    (F := o.HalfSpinModel hQ b ρ hρ 1) (SpinCStructure.isConnectionForm_connectionForm 𝔰 h𝔰 _ A'
       (CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm
         (leviCivitaConnection IB B) hLC) hA') ⊤
   obtain ⟨θ, hθ⟩ := (∇⁺[A']).exists_smoothForm_eq_phaseForm 𝐢 𝔲[u]
     contMDiff_smulIEquiv_bundle hsmooth
-  have hA₀ : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs (A' +ᵢ ((-2 : ℝ) • θ)) :=
+  have hA₀ : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u (A' +ᵢ ((-2 : ℝ) • θ)) :=
     ⟨hA'.add_mpullback_proj _, fun x ↦
       phaseForm_covariantDerivative_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_zero
-        _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hs A' (leviCivitaConnection IB B) hu₁ hLC θ (hθ x)⟩
+        _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ h𝔰 A' (leviCivitaConnection IB B) hu₁ hLC θ (hθ x)⟩
   refine ⟨_, hA₀, fun A₁ hA₁ ↦ ?_⟩
   -- Another canonical connection is a translate of the first by a one-form `ϑ`, half of which is
   -- the difference of the two phase forms.
@@ -303,7 +281,7 @@ theorem existsUnique_isCanonicalConnection :
     have h₀' := DFunLike.congr_fun (hA₀.phaseForm_eq_zero x) (v 0)
     have hcov :=
       SpinCStructure.covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_eq_addOneForm
-        𝔰 hs (CovariantDerivative.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4))
+        𝔰 h𝔰 (CovariantDerivative.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4))
           (leviCivitaConnection IB B) hLC) (A' +ᵢ ((-2 : ℝ) • θ)) ϑ (o := o) (hQ := hQ) (b := b)
         (ρ := ρ) (hρ := hρ) (ε := 1) (J := 𝐢) (fun y ψ ↦ by simp)
     have hn : ‖(𝐢 x) (𝔲[u] x)‖ = 1 := by
@@ -317,7 +295,7 @@ theorem existsUnique_isCanonicalConnection :
   rw [hϑ]
   simp
 
-variable {u A'} {hs}
+variable {u A'}
 
 omit [IB.Boundaryless] [T2Space B] [SigmaCompactSpace B]
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
@@ -345,19 +323,16 @@ private theorem diracHypotheses_kahlerTwoForm (hω : (j.kahlerTwoForm hj).IsClos
 omit [IB.Boundaryless] in
 include hJV hu hu₁ in
 /-- **Taubes's identity `D⁺_{A₀} u₀ = 0`**: when the Kähler form of `(B, j)` is closed, the
-canonical spinor solves the Dirac equation of the canonical connection.
-
-The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+canonical spinor solves the Dirac equation of the canonical connection. -/
 theorem IsCanonicalConnection.halfSpinorDiracOperator_canonicalSpinor_eq_zero
-    (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A')
+    (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u A')
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hω : (j.kahlerTwoForm hj).IsClosed) (x : B) :
     D⁺[A'] 𝔲[u] x = 0 := by
   obtain ⟨htor, hJT, hφ, hφJ, hdφ⟩ := diracHypotheses_kahlerTwoForm hj hω x
   exact halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero _ _ hJ₀ hF e h₀ h₂ o
-    hQ b ρ hρ hJV hu hs A' (leviCivitaConnection IB B) hW he hu₁
+    hQ b ρ hρ hJV hu h𝔰 A' (leviCivitaConnection IB B) hW he hu₁
     (isMetricCompatible_leviCivitaConnection IB) hA.isConnectionForm htor hJT hφ hφJ hdφ
     (hA.phaseForm_eq_zero x)
 
@@ -368,12 +343,9 @@ Kähler form of `(B, j)` be closed, `A₀` the canonical connection and `A = A�
 one-form `θ`. If `χ = α u₀ + β` solves `D⁺_A χ = 0` at `x`, for a function `α : B → ℂ` and a section
 `β` of `W⁺` that are differentiable at `x`, then the antiholomorphic derivative of `α` for the
 connection `d + i θ` on the trivial line is bounded at `x` by the covariant derivative of `β` for
-the `Spinᶜ` connection of `A`.
-
-The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+the `Spinᶜ` connection of `A`. -/
 theorem IsCanonicalConnection.norm_covariantDBar_le
-    (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A')
+    (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u A')
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1)
@@ -397,7 +369,7 @@ theorem IsCanonicalConnection.norm_covariantDBar_le
   let e' : OrthonormalBasis (Fin 4) ℝ (TangentSpace IB x) :=
     (stdOrthonormalBasis ℝ (TangentSpace IB x)).reindex (finCongr Fact.out)
   refine (norm_le_sqrt_sum_norm_sq_of_halfSpinorDiracOperator_add_eq_zero _ _ hJ₀ hF e h₀ h₂ o hQ b
-    ρ hρ hJV hu hs A' (leviCivitaConnection IB B) hW he hu₁
+    ρ hρ hJV hu h𝔰 A' (leviCivitaConnection IB B) hW he hu₁
     (isMetricCompatible_leviCivitaConnection IB) hA.isConnectionForm htor hJT hφ hφJ hdφ
     (hA.phaseForm_eq_zero x) θ (f := fun y ↦ (α y).re) (g := fun y ↦ (α y).im)
     (Complex.reCLM.differentiableAt.mdifferentiableAt.comp x hα)
@@ -413,12 +385,9 @@ theorem IsCanonicalConnection.norm_covariantDBar_le
 omit [IB.Boundaryless] in
 include hJV hu hu₁ in
 /-- **The Dirac equation of the canonical solution**: `D⁺_{A₀} (c u₀) = 0` for every real `c`, in
-particular for `c = √r`.
-
-The principal bundle of the canonical `Spinᶜ` structure and its frame map `hs` are assumed smooth,
-which the library does not yet prove; see the module docstring. -/
+particular for `c = √r`. -/
 theorem IsCanonicalConnection.halfSpinorDiracOperator_smul_canonicalSpinor_eq_zero
-    (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A')
+    (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u A')
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hω : (j.kahlerTwoForm hj).IsClosed) (c : ℝ) (x : B) :
@@ -431,17 +400,13 @@ theorem IsCanonicalConnection.halfSpinorDiracOperator_smul_canonicalSpinor_eq_ze
     ((contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
       x).mdifferentiableAt (by simp)), h, smul_zero]
 
-omit [T2Space B] [SigmaCompactSpace B] [IsContMDiffRiemannianBundle IB ∞ EB
-  (fun x : B ↦ TangentSpace IB x)] in
+omit [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] in
 include hJV hu hu₁ in
 /-- **The curvature equation of the canonical solution**: `F_A⁺ = q(√r u₀) + η_r` for
 `η_r = F_A⁺ - (r / 4) ω`, since `q(√r u₀) = (r / 4) ω`. With
 `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
 `halfSpinorDiracOperator_smul_canonicalSpinor_eq_zero`, for `A = A₀` the canonical connection, the
-pair `(A₀, √r u₀)` solves the Seiberg–Witten equations perturbed by `η_r`.
-
-The principal bundle of the canonical `Spinᶜ` structure is assumed smooth, which the library does
-not yet prove; see the module docstring. -/
+pair `(A₀, √r u₀)` solves the Seiberg–Witten equations perturbed by `η_r`. -/
 theorem selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add
     (hA' : IsConnectionForm A') (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o) {r : ℝ} (hr : 0 ≤ r) (x : B) :

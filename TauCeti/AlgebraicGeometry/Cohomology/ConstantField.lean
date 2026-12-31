@@ -37,6 +37,9 @@ both sides use Mathlib's `finrank`, which is zero on an infinite-dimensional spa
 
 ## Main results
 
+* `finrank_cohomology_zero_trivial_eq_one_of_geometricallyReduced_of_geometricallyConnected`:
+  `dim_k H⁰(X, 𝒪_X) = 1` for a universally closed, geometrically reduced and geometrically
+  connected scheme.
 * `AlgebraicGeometry.Scheme.Modules.finiteDimensional_cohomology_zero_trivial_of_universallyClosed`:
   `H⁰(X, 𝒪_X)` is finite-dimensional for integral schemes universally closed and locally of
   finite type over a field.
@@ -51,8 +54,10 @@ both sides use Mathlib's `finrank`, which is zero on an infinite-dimensional spa
 
 ## References
 
-* [The Stacks Project, Section 55.8](https://stacks.math.columbia.edu/tag/0C6Y), for the weights
-  `wᵢ = [κᵢ : k]` and genera `gᵢ = dim_{κᵢ} H¹(Cᵢ, 𝒪_{Cᵢ})` of the components of a numerical type.
+* [The Stacks Project, Section 55.3](https://stacks.math.columbia.edu/tag/0C6Y), for numerical
+  types with weights `wᵢ` and genera `gᵢ`, and
+  [Lemma 55.11.3](https://stacks.math.columbia.edu/tag/0CA4), for the numerical type of a regular
+  model, in which `wᵢ = [κᵢ : k]` and `gᵢ` is the genus of `Cᵢ`.
 -/
 
 public section
@@ -63,6 +68,23 @@ open Module (finrank)
 universe u
 
 noncomputable section
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.Modules
+
+/-- A universally closed, for instance proper, geometrically reduced and geometrically connected
+scheme `X` over a field `k` has only constant global functions: `dim_k H⁰(X, 𝒪_X) = 1`. -/
+@[simp↓]
+theorem finrank_cohomology_zero_trivial_eq_one_of_geometricallyReduced_of_geometricallyConnected
+    (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    [UniversallyClosed (X ↘ Spec (.of k))] [GeometricallyReduced (X ↘ Spec (.of k))]
+    [GeometricallyConnected (X ↘ Spec (.of k))] :
+    Module.finrank k (Cohomology (InvertibleSheaf.trivial X).obj 0) = 1 :=
+  (finrank_cohomology_zero_trivial_eq_one_iff_bijective k).mpr
+    (X.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected k)
+
+end TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Modules
 
