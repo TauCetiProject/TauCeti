@@ -260,6 +260,14 @@ theorem exsLast_mem {k : ℕ} {φ : L.BoundedFormulaω Empty (n + k)}
   | zero => simpa only [exsLast_zero, Nat.add_zero] using h
   | succ k ih => simpa only [exsLast_succ] using ih (hA.ex_mem h)
 
+/-- Universally quantifying the last positions of a member leaves a member. -/
+theorem allsLast_mem {k : ℕ} {φ : L.BoundedFormulaω Empty (n + k)}
+    (h : (⟨n + k, φ⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ A) :
+    (⟨n, φ.allsLast⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ A := by
+  induction k with
+  | zero => simpa only [allsLast_zero, Nat.add_zero] using h
+  | succ k ih => simpa only [allsLast_succ] using ih (hA.all_mem h)
+
 /-- Weakening a member of a formation-closed fragment to more bound positions gives a member. -/
 theorem castLE_mem {m : ℕ} {φ : L.BoundedFormulaω Empty m} (hmn : m ≤ n)
     (h : (⟨m, φ⟩ : Σ n, L.BoundedFormulaω Empty n) ∈ A) :

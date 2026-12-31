@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Order.Group.Action
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Projection
 import TauCeti.Algebra.Group.Subgroup.Normalizer
@@ -108,6 +109,13 @@ theorem idempotent_def (P : BrauerPair R G p) : P.idempotent =
 theorem brauerProjection_idempotent (P : BrauerPair R G p) :
     brauerProjection P.subgroup P.idempotent = P.block := by
   simp [idempotent_def]
+
+/-- The augmentation of the block `f` of a Brauer pair `(Q, f)` is the same in `R[C_G(Q)]` and in
+`R[G]`. -/
+theorem augmentation_idempotent (P : BrauerPair R G p) :
+    augmentation R G P.idempotent = augmentation R (Subgroup.centralizer (P.subgroup : Set G))
+      (P.block : MonoidAlgebra R (Subgroup.centralizer (P.subgroup : Set G))) := by
+  rw [idempotent_def, ← RingHom.comp_apply, augmentation_comp_mapDomainRingHom]
 
 /-- A Brauer pair is determined by its subgroup and its block idempotent read in `R[G]`. -/
 @[ext]

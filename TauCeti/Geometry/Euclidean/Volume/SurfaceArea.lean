@@ -37,10 +37,10 @@ derivative at `t = 0` of its outer parallel volume:
 
 This is the classical definition of the surface area of a convex body as the first variation of
 its volume under outer parallel enlargement. The De Giorgi perimeter `P(K)` has the same right
-derivative (`Convex.hasDerivWithinAt_measureReal_add_smul_closedBall`), so uniqueness of the
-derivative identifies the perimeter of a convex body with the Hausdorff measure of its frontier
+derivative (`Convex.hasDerivWithinAt_measureReal_add_smul_closedBall`), in accordance with the
+identity of the perimeter of a convex set with the Hausdorff measure of its frontier
 (`Convex.perimeter_eq_euclideanHausdorffMeasure_frontier` in
-`TauCeti.Analysis.BoundedVariation.ParallelVolume`). Isoperimetric and Brunn–Minkowski arguments
+`TauCeti.Analysis.BoundedVariation.SurfaceArea`). Isoperimetric and Brunn–Minkowski arguments
 phrased with perimeter thus apply to Hausdorff surface area on convex bodies, and conversely.
 
 ## Main results

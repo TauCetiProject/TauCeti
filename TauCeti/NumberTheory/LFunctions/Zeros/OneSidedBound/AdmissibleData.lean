@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.PrimeBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
@@ -407,6 +408,53 @@ theorem three_pow_add_one_sub_two_pow_pos (D : AdmissibleData P vacuumBound x) :
     0 < 3 ^ D.e' + 1 - 2 ^ D.e := by
   have := D.chainLength_le_rank
   omega
+
+/-- The rank `n_j = k + j (t + 1)` of the `j`-th definite unitary space `X_j`, where
+`k = 3 ^ D.e' + 1 - 2 ^ D.e` is the source rank and `t = 5 · 3 ^ D.e'`. Defined by cases so
+that stage `0` is definitionally the source rank `3 ^ D.e' + 1 - 2 ^ D.e`. -/
+abbrev upperChainRank (D : AdmissibleData P vacuumBound x) : ℕ → ℕ
+  | 0 => 3 ^ D.e' + 1 - 2 ^ D.e
+  | j + 1 => (3 ^ D.e' + 1 - 2 ^ D.e) + (j + 1) * (5 * 3 ^ D.e' + 1)
+
+/-- Unfolding lemma for `upperChainRank`. -/
+theorem upperChainRank_def (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    D.upperChainRank j = (3 ^ D.e' + 1 - 2 ^ D.e) + j * (5 * 3 ^ D.e' + 1) := by
+  cases j <;> simp [upperChainRank]
+
+/-- At stage `0`, the upper chain rank is the source rank `k = 3 ^ D.e' + 1 - 2 ^ D.e`. -/
+theorem upperChainRank_zero (D : AdmissibleData P vacuumBound x) :
+    D.upperChainRank 0 = 3 ^ D.e' + 1 - 2 ^ D.e := (rfl)
+
+/-- Advancing one stage adds `5 · 3 ^ D.e' + 1` to the rank. -/
+theorem upperChainRank_succ (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    D.upperChainRank (j + 1) = D.upperChainRank j + (5 * 3 ^ D.e' + 1) := by
+  rw [upperChainRank_def, upperChainRank_def, Nat.add_mul, one_mul, add_assoc]
+
+/-- Every upper chain rank is at least the source rank `k`. -/
+theorem sourceRank_le_upperChainRank (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    3 ^ D.e' + 1 - 2 ^ D.e ≤ D.upperChainRank j := by
+  rw [upperChainRank_def]
+  exact Nat.le_add_right _ _
+
+/-- Every upper chain rank is positive. -/
+theorem upperChainRank_pos (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    0 < D.upperChainRank j :=
+  D.three_pow_add_one_sub_two_pow_pos.trans_le (D.sourceRank_le_upperChainRank j)
+
+/-- The upper chain ranks are strictly increasing. -/
+theorem upperChainRank_strictMono (D : AdmissibleData P vacuumBound x) :
+    StrictMono D.upperChainRank :=
+  strictMono_nat_of_lt_succ fun j ↦ by
+    rw [upperChainRank_succ]
+    omega
+
+/-- Every upper chain rank `n_j` is even, as both `k` and `5 · 3 ^ D.e' + 1` are even. -/
+theorem even_upperChainRank (D : AdmissibleData P vacuumBound x) (j : ℕ) :
+    Even (D.upperChainRank j) := by
+  have hstep : Even (5 * 3 ^ D.e' + 1) :=
+    ((by decide : Odd 5).mul (by decide : Odd 3).pow).add_odd (by decide : Odd 1)
+  rw [upperChainRank_def]
+  exact (even_sourceRank_of_pow D.e_pos.ne').add (hstep.mul_left j)
 
 /-- Twice the dyadic chain length is at most the target rank. -/
 theorem two_mul_chainLength_le_rank (D : AdmissibleData P vacuumBound x) :

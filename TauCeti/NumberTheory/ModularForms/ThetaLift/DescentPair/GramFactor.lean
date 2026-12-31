@@ -222,21 +222,11 @@ theorem relIndex_levelGroup_mul_natCard :
           ((1 : Matrix (Fin n) (Fin n) (𝔽 (columnFixingPlaces O.chosen O.twist i))).submatrix
             id O.embedding)).index := by
   classical
-  let H : ∀ i : O.chosen ⊕ O.twist, Subgroup (O.residueGL i)
-    | .inl w => columnRowFixingSubgroup (𝔽 w.val) (Set.range O.embedding) ∅
-    | .inr w => blockTriangularGroup (𝔽 w.val) (descentLabel (Set.range O.embedding))
-  have hsub : O.residueLevelGroup = Subgroup.pi Set.univ H := by
-    ext h
-    rw [mem_columnFixingResidueSubgroup_iff, Subgroup.mem_pi]
-    simp only [Set.mem_univ, true_implies, Sum.forall, H]
-    -- The places `columnFixingPlaces O.chosen O.twist (.inl w)` and `w.val` (resp. `.inr w`)
-    -- agree by definition, matching the dependent residue-field types on both sides.
-    exact Iff.rfl
   rw [levelGroup_eq_residueLevel,
     relIndex_residueLevel (columnFixingPlaces_injective O.disjoint)
       (fun i j h ↦ O.conjPlace_notMem_levelPlaces (O.columnFixingPlaces_mem_levelPlaces i)
         (h ▸ O.columnFixingPlaces_mem_levelPlaces j)),
-    hsub, subgroup_index_pi_univ, Nat.card_pi,
+    residueLevelGroup, columnFixingResidueSubgroup_eq_pi, subgroup_index_pi_univ, Nat.card_pi,
     Fintype.prod_sum_type, Fintype.prod_sum_type, mul_assoc, ← Finset.prod_mul_distrib]
   congr 1
   · refine Finset.prod_congr rfl fun w _ ↦ ?_
@@ -245,10 +235,8 @@ theorem relIndex_levelGroup_mul_natCard :
         fun i : Fin n ↦ decide (i ∈ Set.range O.embedding) :=
       funext fun i ↦ Bool.eq_iff_iff.mpr (by simp)
     refine Finset.prod_congr rfl fun w _ ↦ ?_
-    have hH : H (.inr w) =
-        blockTriangularGroup (𝔽 w.val) (fun i : Fin n ↦ decide (i ∈ Set.range O.embedding)) :=
-      congrArg (blockTriangularGroup (𝔽 w.val)) hdl
-    rw [hH]
+    dsimp only
+    rw [hdl]
     exact index_blockTriangularGroup_mem_range_mul_card (𝔽 w.val) O.embedding
 
 /-- **Factorization of the normalized Gram factor.** Dividing `O.gramFactor` by the number of
