@@ -418,8 +418,7 @@ theorem HasFiniteFixedTypes.multiplicity_lt_top_of_mem_killedInvariants
     (hJ : IsCompact (J : Set G)) (I : Ideal Z) [FiniteDimensional k (Z ⧸ I)] {w : W} (hw : w ≠ 0)
     (hwI : w ∈ B.killedInvariants J.toSubgroup I) : A.multiplicity B < ⊤ := by
   let C := cyclicSubrepresentation N.ρ w
-  have : FiniteDimensional k C.toSubmodule :=
-    (N.isGFinite w).finiteDimensional_cyclicSubrepresentation
+  have : FiniteDimensional k C.toSubmodule := N.finiteDimensional_cyclicSubrepresentation w
   have := hA.finiteDimensional_of_finiteDimensional C.toRepresentation J hJ I
   refine multiplicity_lt_top_iff.2 <| hB.finiteDimensional_jointHom
     (subtype_cyclicSubrepresentation_mem_fixedTypeHom hwI)

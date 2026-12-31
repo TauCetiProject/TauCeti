@@ -134,7 +134,9 @@ theorem exists_finiteDimensional_hull {J : Subgroup G} {u : V}
   let Y := cyclicSubrepresentation (A.ρ.comp J.subtype) u
   let W := ⨆ a, Y.toSubmodule.map (M.ρ a)
   let X := Submodule.map₂ (centralAction k 𝔤 V).toLinearMap ⊤ W
-  have : Module.Finite k Y.toSubmodule := hJ.finiteDimensional_cyclicSubrepresentation
+  have : Module.Finite k Y.toSubmodule := by
+    rw [toSubmodule_cyclicSubrepresentation]
+    exact (isGFinite_iff _ u).1 hJ
   have hYc : Y.toSubmodule ≤ (centerFiniteSubmodule k 𝔤 V).toSubmodule := by
     rw [toSubmodule_cyclicSubrepresentation, Submodule.span_le, Set.range_subset_iff]
     refine fun g ↦ mem_centerFiniteSubmodule.2 ?_

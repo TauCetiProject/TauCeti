@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.GKModule.CommutingAction.FixedType
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Semisimple
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 import TauCeti.Algebra.Lie.UniversalEnveloping.Antipode
-import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -209,8 +209,7 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
   -- `F` consists of the values at `v` of the `K`-maps from the span `C` of the orbit of `v`.
   let C := cyclicSubrepresentation M.ρ v
   let v₀ : C.toSubmodule := ⟨v, mem_cyclicSubrepresentation_self v⟩
-  have : FiniteDimensional ℂ C.toSubmodule :=
-    (M.isGFinite v).finiteDimensional_cyclicSubrepresentation
+  have : FiniteDimensional ℂ C.toSubmodule := M.finiteDimensional_cyclicSubrepresentation v
   have := hA.finiteDimensional_of_finiteDimensional C.toRepresentation J hJ I
   let F := (A.fixedTypeHom C.toRepresentation J.toSubgroup I).map
     (LinearMap.applyₗ v₀ ∘ₗ IntertwiningMap.toLinearMapl C.toRepresentation M.ρ)
@@ -232,14 +231,14 @@ theorem isCompl_orthogonal (h : A.IsInvariantSesqForm P) [P.IsPosDef]
   -- The projection `π` to `X` commutes with `K`, `J` and the centre, so it preserves `F`.
   have hX := IsPosDef.isCompl_orthogonalBilin P X
   let π := X.projection _ hX
-  have hπK (a : K) : Commute π (M.ρ a) := Submodule.commute_projection_orthogonalBilin hX
+  have hπK (a : K) : Commute π (M.ρ a) := commute_projection_orthogonalBilin hX
     (fun v w ↦ by rw [h.gkModule_ρ.apply_left, inv_inv]) (hXK a) (hXK a⁻¹)
-  have hπJ (g : J.toSubgroup) : Commute π (A.ρ g) := Submodule.commute_projection_orthogonalBilin hX
+  have hπJ (g : J.toSubgroup) : Commute π (A.ρ g) := commute_projection_orthogonalBilin hX
     (fun v w ↦ by rw [h.action_ρ.apply_left, inv_inv]) (hXJ g g.property)
     (hXJ _ (J.toSubgroup.inv_mem g.property))
   have hπZ (z : Z) : Commute π (centralAction ℂ 𝔤 V z) := by
     obtain ⟨z', hz'⟩ := h.exists_apply_centralAction z
-    exact Submodule.commute_projection_orthogonalBilin hX hz' (hXZ z) (hXZ z')
+    exact commute_projection_orthogonalBilin hX hz' (hXZ z) (hXZ z')
   rintro _ ⟨f, hf, rfl⟩
   let e : IntertwiningMap M.ρ M.ρ := ⟨π, fun a ↦ (hπK a).eq⟩
   have he (w : V) : e w = π w := congrFun (IntertwiningMap.coe_mk ..) w

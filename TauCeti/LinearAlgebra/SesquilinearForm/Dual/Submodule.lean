@@ -60,6 +60,8 @@ spans `V` over a field `K` with `B e e ≠ 0`, the dual of the line `R e` is the
   forms.
 * `LinearMap.apply_projection_of_le_orthogonalBilin`: `B z (P v) = B z v` for `z ∈ Z` and the
   projection `P` onto `Z` along a complement orthogonal to `Z`.
+* `LinearMap.commute_projection_orthogonalBilin`: the orthogonal projection to a submodule that is
+  stable under an operator and its adjoint commutes with the operator.
 * `LinearMap.dualSubmodule_map_projectionOnto`: the dual of the projection of `N` to `Z` along a
   complement orthogonal to `Z` is `N^∨ ∩ Z`.
 * `LinearMap.map_projectionOnto_le_dualSubmodule_comap_subtype`: the projection of an integral
@@ -213,6 +215,20 @@ theorem apply_projection_of_le_orthogonalBilin {K V : Type*} [CommRing K] [AddCo
     {z : V} (hz : z ∈ Z) (v : V) : B z (Z.projection Q h v) = B z v := by
   have hv := Submodule.mem_orthogonalBilin.1 (hQ (Submodule.sub_projection_mem h v)) z hz
   exact (sub_eq_zero.mp (by simpa only [map_sub] using hv)).symm
+
+/-- Let `T'` be adjoint to `T` for the form `B`, and let the submodule `X` be complemented by its
+orthogonal for `B`. If `T` and `T'` preserve `X`, the orthogonal projection to `X` commutes with
+`T`. -/
+theorem commute_projection_orthogonalBilin {R K V P : Type*} [CommSemiring R] [CommRing K]
+    [AddCommGroup V] [Module K V] [AddCommMonoid P] [Module R P] {σ τ : K →+* R}
+    {B : V →ₛₗ[σ] V →ₛₗ[τ] P} {X : Submodule K V} (hX : IsCompl X (X.orthogonalBilin B))
+    {T T' : Module.End K V} (h : ∀ v w, B (T' v) w = B v (T w)) (hT : ∀ x ∈ X, T x ∈ X)
+    (hT' : ∀ x ∈ X, T' x ∈ X) : Commute (X.projection _ hX) T := by
+  rw [LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection _),
+    Submodule.range_projection, Submodule.ker_projection, Module.End.mem_invtSubmodule,
+    Module.End.mem_invtSubmodule]
+  exact ⟨hT, fun y hy ↦ Submodule.mem_orthogonalBilin.2 fun x hx ↦
+    (h x y).symm.trans (Submodule.mem_orthogonalBilin.1 hy _ (hT' x hx))⟩
 
 variable {R K V : Type*} [CommSemiring R] [CommRing K] [Algebra R K]
   [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V] {σ : K →+* K}

@@ -53,6 +53,8 @@ its `K`-action has finite multiplicities, `Representation.HasFiniteMultiplicitie
 
 * `Representation.IsGFinite.lie`: for a finite-dimensional `𝔤` and a covariant representation of
   `K`, the `K`-finite vectors are stable under `𝔤`.
+* `TauCeti.GKModule.finiteDimensional_cyclicSubrepresentation`: every vector generates a
+  finite-dimensional subrepresentation of `K`.
 * `TauCeti.GKModule.hasFiniteMultiplicities_submodule`,
   `TauCeti.GKModule.hasFiniteMultiplicities_directSum`: admissibility passes to `(𝔤, K)`-submodules
   and to finite direct sums.
@@ -289,6 +291,12 @@ end GKSubmodule
 namespace GKModule
 
 variable (M : GKModule Ad V)
+
+/-- Every vector of a `(𝔤, K)`-module generates a finite-dimensional subrepresentation of `K`. -/
+theorem finiteDimensional_cyclicSubrepresentation (v : V) :
+    FiniteDimensional k (cyclicSubrepresentation M.ρ v).toSubmodule := by
+  rw [toSubmodule_cyclicSubrepresentation]
+  exact (M.ρ.isGFinite_iff v).1 (M.isGFinite v)
 
 /-! ### Submodules and quotients -/
 
