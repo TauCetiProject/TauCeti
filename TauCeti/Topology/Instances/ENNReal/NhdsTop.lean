@@ -43,13 +43,10 @@ instance neZero_top : NeZero (∞ : ℝ≥0∞) := ⟨top_ne_zero⟩
 /-- A real `x` tends to `+∞` if and only if `ENNReal.ofReal x` tends to `∞` through finite values:
 the filter `atTop` on `ℝ` is the preimage of `𝓝[<] ∞` under `ENNReal.ofReal`. -/
 theorem comap_ofReal_nhdsLT_top : comap ENNReal.ofReal (𝓝[<] ∞) = atTop := by
-  refine le_antisymm (fun t ht ↦ ?_) (tendsto_iff_comap.1 (tendsto_nhdsWithin_iff.2
+  refine le_antisymm ?_ (tendsto_iff_comap.1 (tendsto_nhdsWithin_iff.2
     ⟨tendsto_ofReal_atTop, .of_forall fun _ ↦ ofReal_lt_top⟩))
-  obtain ⟨c, hc⟩ := mem_atTop_sets.1 ht
-  refine ⟨Ioi (ENNReal.ofReal (max c 0)), mem_nhdsWithin_of_mem_nhds
-    (Ioi_mem_nhds ofReal_lt_top), fun x hx ↦ hc x ?_⟩
-  have hx' : max c 0 < x := (ofReal_lt_ofReal_iff_of_nonneg (le_max_right _ _)).1 hx
-  exact (le_max_left _ _).trans hx'.le
+  exact tendsto_id'.1 ((tendsto_ofReal_nhds_top (f := id)).1
+    (tendsto_comap.mono_right nhdsWithin_le_nhds))
 
 /-- The filter `𝓝[<] ∞` of left neighbourhoods of `∞` in `ℝ≥0∞` is the image under `ENNReal.ofReal`
 of the filter `atTop` on `ℝ`. -/

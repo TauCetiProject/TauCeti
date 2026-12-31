@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Analysis.Convex.Recession.Constant
 import Mathlib.Order.Filter.ENNReal
 import TauCeti.Analysis.Convex.ENNReal
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Instances.ENNReal.NhdsTop
 
 /-!
@@ -125,20 +126,11 @@ variable {f g : ℝ≥0∞ → ℝ≥0∞}
 /-- The growth bound with the lower limit of `f z / z`; the upper limit is then the same. -/
 private theorem apply_le_add_liminf_mul_sub (hf : ConvexOn ℝ≥0 (Iio ∞) f) {x y : ℝ≥0∞} (hyx : y ≤ x)
     (hx : x ≠ ∞) : f x ≤ f y + liminf (fun z ↦ f z / z) (𝓝[<] ∞) * (x - y) := by
-  set L := liminf (fun z ↦ f z / z) (𝓝[<] ∞)
-  rcases hyx.eq_or_lt with rfl | hlt
-  · simp
-  by_cases hL : L = ∞
-  · simp [hL, ENNReal.top_mul (tsub_pos_of_lt hlt).ne']
-  have key : ∀ l > L, f x ≤ f y + l * (x - y) := by
-    intro l hl
-    have hlim : Tendsto (fun z ↦ (z - y) / z * f x) (𝓝[<] ∞) (𝓝 (f x)) := by
-      simpa using ENNReal.Tendsto.mul_const (b := f x)
-        (ENNReal.tendsto_sub_div_self_nhdsLT_top (ne_top_of_le_ne_top hx hyx)) (Or.inl one_ne_zero)
-    refine le_of_tendsto_of_frequently hlim ?_
-    refine ((frequently_lt_of_liminf_lt (by isBoundedDefault) hl).and_eventually
-      (Ioo_mem_nhdsLT hx.lt_top)).mono ?_
-    rintro z ⟨hzl, hxz, hz⟩
+  have hlim : Tendsto (fun z ↦ (z - y) / z * f x) (𝓝[<] ∞) (𝓝 (f x)) := by
+    simpa using ENNReal.Tendsto.mul_const (b := f x)
+      (ENNReal.tendsto_sub_div_self_nhdsLT_top (ne_top_of_le_ne_top hx hyx)) (Or.inl one_ne_zero)
+  have hle : ∀ᶠ z in 𝓝[<] ∞, (z - y) / z * f x ≤ f y + f z / z * (x - y) := by
+    filter_upwards [Ioo_mem_nhdsLT hx.lt_top] with z ⟨hxz, hz⟩
     calc (z - y) / z * f x = (z - y) * f x / z := ENNReal.mul_div_right_comm.symm
       _ ≤ ((z - x) * f y + (x - y) * f z) / z := by
         gcongr
@@ -146,15 +138,17 @@ private theorem apply_le_add_liminf_mul_sub (hf : ConvexOn ℝ≥0 (Iio ∞) f) 
       _ = (z - x) / z * f y + f z / z * (x - y) := by
         rw [ENNReal.add_div, ENNReal.mul_div_right_comm, mul_comm (x - y),
           ENNReal.mul_div_right_comm]
-      _ ≤ 1 * f y + l * (x - y) := by
+      _ ≤ 1 * f y + f z / z * (x - y) := by
         gcongr
         exact ENNReal.div_le_of_le_mul (by simp)
-      _ = f y + l * (x - y) := by rw [one_mul]
-  have : (𝓝[>] L).NeBot := nhdsGT_neBot_of_exists_gt ⟨∞, lt_top_iff_ne_top.2 hL⟩
-  have hlim : Tendsto (fun l ↦ f y + l * (x - y)) (𝓝[>] L) (𝓝 (f y + L * (x - y))) :=
-    tendsto_const_nhds.add <| ENNReal.Tendsto.mul_const
-      (tendsto_id.mono_left nhdsWithin_le_nhds) (Or.inr (ENNReal.sub_ne_top hx))
-  exact ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono key)
+      _ = f y + f z / z * (x - y) := by rw [one_mul]
+  have hmono : Monotone fun l : ℝ≥0∞ ↦ f y + l * (x - y) := fun _ _ h ↦ by dsimp only; gcongr
+  have hcont : Continuous fun l : ℝ≥0∞ ↦ f y + l * (x - y) :=
+    continuous_const.add (ENNReal.continuous_mul_const (ENNReal.sub_ne_top hx))
+  calc f x = liminf (fun z ↦ (z - y) / z * f x) (𝓝[<] ∞) := hlim.liminf_eq.symm
+    _ ≤ liminf (fun z ↦ f y + f z / z * (x - y)) (𝓝[<] ∞) := liminf_le_liminf hle
+    _ = f y + liminf (fun z ↦ f z / z) (𝓝[<] ∞) * (x - y) :=
+      (hmono.map_liminf_of_continuousAt (fun z ↦ f z / z) hcont.continuousAt).symm
 
 /-- If `f` is convex on `[0, ∞)`, then `f y / y` tends to the slope at infinity of `f` as
 `y → ∞`. -/
@@ -192,9 +186,7 @@ theorem tendsto_div_sub_derivAtTop (hf : ConvexOn ℝ≥0 (Iio ∞) f) {a : ℝ�
       (ENNReal.tendsto_sub_div_self_nhdsLT_top ha) (Or.inl ENNReal.one_ne_top)
   refine h.congr' ?_
   filter_upwards [Ioo_mem_nhdsLT ha.lt_top] with y hy
-  have hy0 : y ≠ 0 := (bot_le.trans_lt hy.1).ne'
-  rw [div_eq_mul_inv, ENNReal.inv_div (Or.inl hy.2.ne) (Or.inl hy0),
-    ENNReal.div_mul_div_cancel hy0 hy.2.ne]
+  exact ENNReal.div_div_div_cancel_right (bot_le.trans_lt hy.1).ne' hy.2.ne
 
 /-- A function which is convex on `[0, ∞)` grows there at most at the rate of its slope at infinity:
 `f x ≤ f y + f'(∞) * (x - y)` for `y ≤ x < ∞`. -/

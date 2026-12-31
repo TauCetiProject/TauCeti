@@ -38,7 +38,7 @@ inequality and convergence theorems apply directly.
 
 ## Main results
 
-* `TauCeti.lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart`: the two terms of an
+* `Measurable.lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart`: the two terms of an
   `f`-divergence as a single integral for `μ + ν`.
 * `TauCeti.mixtureFun_mono`, `TauCeti.mixtureFun_const_mul`, `ConvexOn.mixtureFun_add`: monotonicity
   and linearity in `f`.
@@ -123,21 +123,26 @@ theorem mixtureFun_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : ℝ≥0∞ �
   · rw [mixtureFun_of_lt_one hp, mixtureFun_of_lt_one hp, mul_left_comm]
   · rw [mixtureFun_of_one_le hp, mixtureFun_of_one_le hp, derivAtTop_const_mul hc]
 
-theorem measurable_mixtureFun (hf : Measurable f) : Measurable (mixtureFun f) := by
+end TauCeti
+
+open TauCeti
+
+namespace Measurable
+
+variable {f : ℝ≥0∞ → ℝ≥0∞}
+
+/-- The mixture function of a measurable function is measurable. -/
+protected theorem mixtureFun (hf : Measurable f) : Measurable (mixtureFun f) := by
   have hsub : Measurable fun p : ℝ≥0∞ ↦ 1 - p := measurable_const.sub measurable_id
   exact Measurable.ite measurableSet_Iio (hsub.mul (hf.comp (measurable_id.div hsub)))
     measurable_const
-
-section Integral
-
-variable {α : Type*} [MeasurableSpace α]
 
 /-- **An `f`-divergence as a single integral.** For σ-finite measures, the sum of the integral of
 `f` along the density of `μ` with respect to `ν` and of the slope at infinity of `f` times the mass
 of the singular part of `μ` is the integral, for `μ + ν`, of the mixture function of `f` along the
 density of `μ` with respect to `μ + ν`. -/
 theorem lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart (hf : Measurable f)
-    (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν] :
+    {α : Type*} [MeasurableSpace α] (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν] :
     ∫⁻ x, f (μ.rnDeriv ν x) ∂ν + derivAtTop f * μ.singularPart ν univ =
       ∫⁻ x, mixtureFun f (μ.rnDeriv (μ + ν) x) ∂(μ + ν) := by
   have hμ : μ ≪ μ + ν := Measure.AbsolutelyContinuous.rfl.add_right ν
@@ -169,11 +174,7 @@ theorem lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart (hf : Measurable 
   · rw [mixtureFun_of_add_eq_one hx hqx]
     simp [hqx]
 
-end Integral
-
-end TauCeti
-
-open TauCeti
+end Measurable
 
 namespace ConvexOn
 
@@ -216,10 +217,9 @@ theorem continuous_mixtureFun (hf : ConvexOn ℝ≥0 (Iio ∞) f) (hc : Continuo
     rw [one_mul] at h
     refine h.congr' ?_
     filter_upwards [Ioo_mem_nhdsLT (zero_lt_one' ℝ≥0∞)] with q hq
-    have h1q : (1 : ℝ≥0∞) - q ≠ 0 := (tsub_pos_of_lt hq.2).ne'
-    rw [mixtureFun_of_lt_one hq.2, Function.comp_apply, div_eq_mul_inv (f _),
-      ENNReal.inv_div (Or.inl (ENNReal.sub_ne_top ENNReal.one_ne_top)) (Or.inl h1q), mul_left_comm,
-      ENNReal.mul_div_cancel hq.1.ne' (hq.2.trans ENNReal.one_lt_top).ne, mul_comm]
+    rw [mixtureFun_of_lt_one hq.2, Function.comp_apply, ← mul_div_assoc,
+      ENNReal.mul_div_right_comm,
+      ENNReal.div_div_cancel hq.1.ne' (hq.2.trans ENNReal.one_lt_top).ne]
   · exact continuousAt_const.congr
       (eventuallyEq_of_mem (Ioi_mem_nhds hp) fun q hq ↦ (mixtureFun_of_one_le hq.le).symm)
 
@@ -312,7 +312,7 @@ theorem lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart_le (hf : ConvexOn
   have hν : ν ≪ μ + ν := Measure.AbsolutelyContinuous.rfl.add_right' μ
   calc ∫⁻ x, f (μ.rnDeriv ν x) ∂ν + derivAtTop f * μ.singularPart ν univ
       = ∫⁻ x, mixtureFun f (μ.rnDeriv (μ + ν) x) ∂(μ + ν) :=
-        lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart hf.measurable_ennreal μ ν
+        hf.measurable_ennreal.lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart μ ν
     _ ≤ ∫⁻ x, (ν.rnDeriv (μ + ν) x * f 0 + μ.rnDeriv (μ + ν) x * derivAtTop f) ∂(μ + ν) :=
         lintegral_mono_ae <| (Measure.ae_rnDeriv_add_rnDeriv_eq_one μ ν).mono
           fun x hx ↦ hf.mixtureFun_le hx

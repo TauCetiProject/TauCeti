@@ -115,18 +115,13 @@ open TauCeti
 `s → ∞`. -/
 theorem ConvexOn.tendsto_div_recessionConstant {U : ℝ → ℝ} {a : ℝ} (hU : ConvexOn ℝ (Ici a) U) :
     Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 (recessionConstant U)) := by
-  -- The secant slope from `a`, read off at times `≥ a + 1` so that it is monotone on all of `ℝ`.
-  set g : ℝ → EReal := fun s ↦ (((U (max s (a + 1)) - U a) / (max s (a + 1) - a) : ℝ) : EReal)
-    with hg_def
-  have hg_mono : Monotone g := fun s t hst ↦ by
-    have h₁ (r : ℝ) : a < max r (a + 1) := lt_max_of_lt_right (lt_add_one a)
-    exact EReal.coe_le_coe_iff.2 <| hU.secant_mono self_mem_Ici (mem_Ici.2 (h₁ s).le)
-      (mem_Ici.2 (h₁ t).le) (h₁ s).ne' (h₁ t).ne' (max_le_max_right (a + 1) hst)
-  have hlim : Tendsto (fun s : ℝ ↦ ((U s / s : ℝ) : EReal)) atTop (𝓝 (⨆ s, g s)) := by
-    refine (tendsto_sub_div_sub_atTop_iff (c := U a) (a := a)).1
-      ((tendsto_atTop_iSup hg_mono).congr' ?_)
-    filter_upwards [eventually_ge_atTop (a + 1)] with s hs
-    simp only [hg_def, max_eq_left hs]
+  -- The secant slopes from `a` are monotone on `(a, ∞)`, so they converge to their supremum.
+  have hslope := tendsto_atTop_iSup (f := fun s : Ioi a ↦ ((slope U a s : ℝ) : EReal))
+    fun ⟨s, hs⟩ ⟨t, ht⟩ hst ↦ EReal.coe_le_coe_iff.2 <|
+      hU.monotoneOn_slope_gt self_mem_Ici ⟨le_of_lt hs, hs⟩ ⟨le_of_lt ht, ht⟩ hst
+  rw [tendsto_comp_val_Ioi_atTop (f := fun s ↦ ((slope U a s : ℝ) : EReal))] at hslope
+  simp only [slope_def_field] at hslope
+  have hlim := tendsto_sub_div_sub_atTop_iff.1 hslope
   rwa [recessionConstant_eq_of_tendsto hlim]
 
 /-- For `U` convex on a half-line, the right derivative of `U` tends to the recession constant. -/
