@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Integral.Lebesgue.OrdConnected
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Integrating densities along a rectifiable curve
@@ -26,10 +27,10 @@ problem, even for the zero density.
 
 For absolutely continuous curves the density in the original parameter is weighted by the
 metric derivative. The nonnegative speed and multiplicity formulas hold for arbitrary
-densities. In Euclidean spaces the area formula for curves gives the Hausdorff integral
+densities. In extended metric spaces the area formula for curves gives the Hausdorff integral
 weighted by fibre cardinality. The Bochner version `TauCeti.arclengthIntegral` uses the same
-natural parametrization on compact intervals. Its speed formula assumes almost everywhere
-strong measurability of the pullback along that parametrization.
+natural parametrization on compact intervals. Its speed formula also holds for arbitrary
+densities because cumulative length is injective off a set of zero arclength measure.
 
 The key to additivity is that the length interval of a subarc is a translate of the
 corresponding interval in the cumulative arclength of the entire curve.
@@ -463,8 +464,7 @@ end Normed
 
 section Multiplicity
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] {η : ℝ → V}
+variable {V : Type*} [EMetricSpace V] [MeasurableSpace V] [BorelSpace V] {η : ℝ → V}
 
 /-- **Multiplicity formula for rectifiable curves.** The density is integrated against
 one-dimensional Hausdorff measure with multiplicity in the original parameter interval. -/
@@ -646,6 +646,47 @@ theorem _root_.BoundedVariationOn.arclengthIntegral_add_adjacent_intervals
     (hi.mono_set (uIcc_subset_uIcc left_mem_uIcc ht))
     (hi.mono_set (uIcc_subset_uIcc ht right_mem_uIcc))
 
+/-- Integration against a measure of increments of cumulative length computes the Bochner
+arclength integral. Repeated levels have zero measure, so the density can be arbitrary. -/
+theorem _root_.BoundedVariationOn.arclengthIntegral_eq_setIntegral
+    (hbv : BoundedVariationOn γ (Icc a b)) (hc : ContinuousOn γ (Icc a b)) {μ : Measure ℝ}
+    (hμ : ∀ t ∈ Icc a b, μ (Ioc a t) = eVariationOn γ (Icc a t)) (f : X → F) :
+    arclengthIntegral γ a b f = ∫ t in Ioc a b, f (γ t) ∂μ := by
+  rcases le_or_gt a b with hab | hba
+  case inr => simp [arclengthIntegral_def, Ioc_eq_empty_of_le hba.le, Icc_eq_empty_of_lt hba]
+  let s := variationOnFromTo γ (Icc a b) a
+  have ha := left_mem_Icc.2 hab
+  have hs : ContinuousOn s (Icc a b) :=
+    hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc ha subset_rfl hc
+  have hm : MonotoneOn s (Icc a b) :=
+    variationOnFromTo.monotoneOn hbv.locallyBoundedVariationOn ha
+  let C := {y | ∃ t ∈ Icc a b, ∃ u ∈ Icc a b, t < u ∧ s t = s u ∧ s t = y}
+  have hC : C.Countable := hm.countable_setOf_eq_comp (g := id) (γ := s) (fun _ _ ↦ rfl)
+  have hmap := hbv.map_variationOnFromTo_restrict_Ioc hc hμ
+  have hnull : ∀ᵐ y ∂(μ.restrict (Ioc a b)).map s, y ∉ C := by
+    rw [hmap]
+    exact measure_eq_zero_iff_ae_notMem.mp (hC.measure_zero _)
+  have hfull : ∀ᵐ t ∂μ.restrict (Ioc a b), t ∈ Icc a b \ s ⁻¹' C :=
+    ((ae_restrict_mem measurableSet_Ioc).mono fun _ ht ↦ Ioc_subset_Icc_self ht).and
+      (ae_of_ae_map ((hs.mono Ioc_subset_Icc_self).aemeasurable measurableSet_Ioc) hnull)
+  obtain ⟨T, hT, hTm, hsub⟩ := Filter.IsMeasurablyGenerated.exists_measurable_subset
+    (Filter.eventually_mem_set.mp hfull)
+  have ht : T ⊆ Icc a b := fun _ hx ↦ (hsub hx).1
+  have hinj : InjOn s T := by
+    intro x hx y hy he
+    rcases lt_trichotomy x y with h | h | h
+    · exact ((hsub hx).2 ⟨x, ht hx, y, ht hy, h, he, rfl⟩).elim
+    · exact h
+    · exact ((hsub hy).2 ⟨y, ht hy, x, ht hx, h, he.symm, rfl⟩).elim
+  have he := ContinuousOn.measurableEmbedding hTm (hs.mono ht) hinj
+  have hr := Measure.restrict_eq_self_of_ae_mem (Filter.eventually_mem_set.mpr hT)
+  rw [arclengthIntegral_def, ← hmap, ← hr]
+  rw [← Measure.map_domRestrict_comap_subtypeVal _ hTm ((hs.mono ht).aemeasurable hTm),
+    he.integral_map,
+    ← integral_subtype_comap hTm (fun t ↦ f (γ t))]
+  exact integral_congr_ae (.of_forall fun t ↦ congrArg f
+    (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha (ht t.property)))
+
 end EMetric
 
 variable [MetricSpace X]
@@ -654,41 +695,26 @@ variable [MetricSpace X]
 assumption on the integral of the norm is needed, since change of measure preserves
 integrability and both Bochner integrals vanish in the nonintegrable case. -/
 theorem _root_.AbsolutelyContinuousOnInterval.arclengthIntegral_eq_integral_metricDerivative_smul
-    {f : X → F}
-    (hγ : AbsolutelyContinuousOnInterval γ a b)
-    (hf : AEStronglyMeasurable (f ∘ naturalParameterization γ (Icc a b) a)
-      (volume.restrict (Icc 0 (eVariationOn γ (Icc a b)).toReal))) :
+    (hγ : AbsolutelyContinuousOnInterval γ a b) (f : X → F) :
     arclengthIntegral γ a b f =
       ∫ t in Icc a b, (metricDerivative γ t).toReal • f (γ t) := by
   rcases le_or_gt a b with hab | hba
   case inr => simp [arclengthIntegral_def, Icc_eq_empty_of_lt hba]
   have hbv : BoundedVariationOn γ (Icc a b) := hγ.boundedVariationOn'.mono Icc_subset_uIcc
   have hc : ContinuousOn γ (Icc a b) := hγ.continuousOn'.mono Icc_subset_uIcc
-  have hμ := hγ.withDensity_metricDerivative_Ioc
-  have ha := left_mem_Icc.2 hab
-  have hs := hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc ha subset_rfl hc
   have hm := hγ.aemeasurable_metricDerivative
   have hfin := ae_lt_top' hm hγ.lintegral_metricDerivative_lt_top.ne
   rw [uIoc_of_le hab] at hm hfin
-  rw [arclengthIntegral_def, ← hbv.map_variationOnFromTo_restrict_Ioc hc hμ,
+  rw [hbv.arclengthIntegral_eq_setIntegral hc hγ.withDensity_metricDerivative_Ioc,
     ← restrict_Ioc_eq_restrict_Icc, ← integral_withDensity_eq_integral_toReal_smul₀ hm hfin,
     ← restrict_withDensity measurableSet_Ioc]
-  rw [integral_map ((hs.mono Ioc_subset_Icc_self).aemeasurable measurableSet_Ioc)]
-  · exact setIntegral_congr_fun measurableSet_Ioc fun _ ht ↦ congrArg f
-      (hbv.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo ha
-        (Ioc_subset_Icc_self ht))
-  · rw [hbv.map_variationOnFromTo_restrict_Ioc hc hμ]
-    exact hf
 
 /-- In finite dimensions the Bochner speed formula uses the norm of the derivative. -/
 theorem _root_.AbsolutelyContinuousOnInterval.arclengthIntegral_eq_integral_norm_deriv_smul
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    {η : ℝ → V} {f : V → F}
-    (hη : AbsolutelyContinuousOnInterval η a b)
-    (hf : AEStronglyMeasurable (f ∘ naturalParameterization η (Icc a b) a)
-      (volume.restrict (Icc 0 (eVariationOn η (Icc a b)).toReal))) :
+    {η : ℝ → V} (hη : AbsolutelyContinuousOnInterval η a b) (f : V → F) :
     arclengthIntegral η a b f = ∫ t in Icc a b, ‖deriv η t‖ • f (η t) := by
-  rw [hη.arclengthIntegral_eq_integral_metricDerivative_smul hf]
+  rw [hη.arclengthIntegral_eq_integral_metricDerivative_smul]
   apply integral_congr_ae
   filter_upwards [ae_restrict_mem measurableSet_Icc,
     ae_restrict_of_ae hη.boundedVariationOn.ae_metricDerivative_eq_enorm_deriv] with t ht he
@@ -698,8 +724,7 @@ end Bochner
 
 section Injective
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] {η : ℝ → V}
+variable {V : Type*} [EMetricSpace V] [MeasurableSpace V] [BorelSpace V] {η : ℝ → V}
 
 /-- For a simple arc or simple closed curve the arclength integral is just the Hausdorff
 integral over the trace. No measurability of the density is required. -/

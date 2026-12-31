@@ -8,12 +8,12 @@ module
 public import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 public import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.MeasureTheory.Integral.FiberCardinality
+import TauCeti.MeasureTheory.Integral.Hausdorff.FiberCardinality
 import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.Topology.EMetricSpace.CurveLength
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -30,7 +30,7 @@ When the curve is injective on the open interval `(a, b)` — covering both inje
 simple closed curves — pushing forward the speed-weighted interval measure `(‖deriv γ ·‖ₑ) dt` on
 `[a, b]` along `γ` yields `μHE[1].restrict (γ '' Icc a b)`
 (`LipschitzOnWith.map_withDensity_enorm_deriv_eq_euclideanHausdorffMeasure_restrict`). For a curve
-of constant speed `l`, this becomes
+of constant speed `l` in any extended metric space, this becomes
 `(l : ℝ≥0∞) • (volume.restrict (Icc a b)).map γ = μHE[1].restrict (γ '' Icc a b)`
 (`HasConstantSpeedOnWith.smul_map_restrict_Icc_eq_euclideanHausdorffMeasure_restrict`). For a
 unit-speed curve `HasUnitSpeedOn γ (Icc a b)`, Lebesgue measure on `[a, b]` (or on `(a, b)` via
@@ -150,8 +150,40 @@ end LipschitzOnWith
 
 namespace HasConstantSpeedOnWith
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] {l : ℝ≥0} {γ : ℝ → V} {a b : ℝ}
+variable {V : Type*} [EMetricSpace V] [MeasurableSpace V] [BorelSpace V]
+  {l : ℝ≥0} {γ : ℝ → V} {a b : ℝ}
+
+/-- Restricting the curve to the parameters over a closed set bounds its integrated
+multiplicity there by the Lipschitz constant times the measure of those parameters. -/
+private theorem _root_.LipschitzOnWith.setLIntegral_encard_le
+    (hγ : LipschitzOnWith l γ (Icc a b)) {S : Set V} (hS : IsClosed S) :
+    (∫⁻ y in S, ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[1]) ≤
+      l * volume (Icc a b ∩ γ ⁻¹' S) := by
+  let T := Icc a b ∩ γ ⁻¹' S
+  have hT : IsClosed T := hγ.continuousOn.preimage_isClosed_of_isClosed isClosed_Icc hS
+  have := hT.locallyCompactSpace
+  have h := (hγ.mono (show T ⊆ Icc a b from inter_subset_left)).to_restrict
+    |>.lintegral_toENNReal_encard_fiber_comp_le continuous_id 1
+  have hvol : μHE[1] (univ : Set T) = volume T := by
+    rw [Measure.euclideanHausdorffMeasure_one,
+      ← isometry_subtypeVal.hausdorffMeasure_image (.inl zero_le_one) univ]
+    simp [hausdorffMeasure_real]
+  rw [lintegral_toENNReal_encard_fiber_id, pow_one, hvol,
+    Measure.euclideanHausdorffMeasure_one] at h
+  rw [Measure.euclideanHausdorffMeasure_one]
+  refine le_trans ?_ h
+  rw [← lintegral_indicator hS.measurableSet]
+  apply lintegral_mono
+  intro y
+  by_cases hy : y ∈ S
+  · have he : T ∩ γ ⁻¹' {y} = Icc a b ∩ γ ⁻¹' {y} := by
+      unfold T
+      rw [inter_assoc, inter_eq_self_of_subset_right
+        (preimage_mono (singleton_subset_iff.mpr hy))]
+    rw [indicator_of_mem hy, ← he]
+    simp only [Function.comp_id, domRestrict_eq, preimage_comp,
+      ← Subtype.image_preimage_val, Subtype.val_injective.injOn.encard_image, le_refl]
+  · simp [hy]
 
 /-- For a curve of constant speed `l`, the pushforward of Lebesgue measure scaled by `l`
 is one-dimensional Hausdorff measure weighted by the number of visits to each point. -/
@@ -160,16 +192,28 @@ theorem smul_map_restrict_Icc_eq_withDensity_encard (hγ : HasConstantSpeedOnWit
       μHE[1].withDensity fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞) := by
   rcases lt_or_ge b a with hab | hab
   · simp [Icc_eq_empty_of_lt hab]
-  have hγu : HasConstantSpeedOnWith γ (uIcc a b) l := by rwa [uIcc_of_le hab]
-  rw [← hγ.lipschitzOnWith.map_withDensity_enorm_deriv_eq_withDensity_encard,
-    ← Measure.map_smul _ (hγ.lipschitzOnWith.continuousOn.aemeasurable measurableSet_Icc)]
-  congr 1
-  have hae : (fun t => ‖deriv γ t‖ₑ) =ᵐ[volume.restrict (Icc a b)] fun _ => (l : ℝ≥0∞) := by
-    have hnorm := hγu.ae_norm_deriv_eq
-    rw [uIcc_of_le hab] at hnorm
-    filter_upwards [hnorm] with t ht
-    rw [← ofReal_norm, ht.2, ENNReal.ofReal_coe_nnreal]
-  rw [withDensity_congr_ae hae, withDensity_const]
+  have hc := hγ.lipschitzOnWith.continuousOn
+  have hm := hc.aemeasurable (μ := volume) measurableSet_Icc
+  let ν := μHE[1].withDensity fun y ↦ ((Icc a b ∩ γ ⁻¹' {y}).encard : ℝ≥0∞)
+  have hmass : ν univ = ((l : ℝ≥0∞) • (volume.restrict (Icc a b)).map γ) univ := by
+    have hv := hγ (left_mem_Icc.mpr hab) (right_mem_Icc.mpr hab)
+    rw [inter_self] at hv
+    unfold ν
+    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+      Measure.euclideanHausdorffMeasure_one, ← hc.eVariationOn_eq_lintegral_encard, hv]
+    rw [smul_apply, smul_eq_mul, Measure.map_apply_of_aemeasurable hm MeasurableSet.univ]
+    simp [Real.volume_Icc, ENNReal.ofReal_mul l.coe_nonneg]
+  have := Measure.smul_finite ((volume.restrict (Icc a b)).map γ) (c := l) ENNReal.coe_ne_top
+  have : IsFiniteMeasure ν := ⟨hmass.trans_lt (measure_lt_top _ _)⟩
+  refine (Measure.eq_of_le_of_measure_univ_eq (Measure.le_iff.mpr ?_) hmass).symm
+  intro S hS
+  rw [hS.measure_eq_iSup_isClosed_of_ne_top (measure_ne_top ν S)]
+  refine iSup_le fun K ↦ iSup_le fun hKS ↦ iSup_le fun hK ↦ le_trans ?_ (measure_mono hKS)
+  unfold ν
+  rw [withDensity_apply _ hK.measurableSet, smul_apply, smul_eq_mul,
+    Measure.map_apply_of_aemeasurable hm hK.measurableSet,
+    Measure.restrict_apply' measurableSet_Icc, inter_comm]
+  exact hγ.lipschitzOnWith.setLIntegral_encard_le hK
 
 /-- For a curve of constant speed `l` on `[a, b]` injective on `(a, b)`, `l` times the pushforward
 of Lebesgue measure on `[a, b]` equals `μHE[1]` restricted to `γ '' Icc a b`. -/
@@ -185,7 +229,7 @@ end HasConstantSpeedOnWith
 
 namespace HasUnitSpeedOn
 
-variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+variable {V F : Type*} [EMetricSpace V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F]
   {γ : ℝ → V} {a b : ℝ}
 
@@ -211,7 +255,21 @@ theorem setLIntegral_eq_lintegral_encard_mul (hγ : HasUnitSpeedOn γ (Icc a b))
     rw [← isFiniteMeasure_withDensity_iff, ← hγ.map_restrict_Icc_eq_withDensity_encard]
     infer_instance
   have hm := hc.aemeasurable (μ := volume) measurableSet_Icc
-  refine (hm.lintegral_comp_of_standardBorel rfl f).trans ?_
+  -- The compact trace is countably separated even when the ambient space is not.
+  let T := γ '' Icc a b
+  have hT : IsCompact T := isCompact_Icc.image_of_continuousOn hc
+  have : CompactSpace T := isCompact_iff_compactSpace.mp hT
+  let g := (mapsTo_image γ (Icc a b)).restrict γ (Icc a b) T
+  have hg : Measurable g := (hc.mapsToRestrict (mapsTo_image γ (Icc a b))).measurable
+  have hmap : (∫⁻ t in Icc a b, f (γ t)) = ∫⁻ y, f y ∂(volume.restrict (Icc a b)).map γ := by
+    rw [← Measure.map_domRestrict_comap_subtypeVal volume measurableSet_Icc hm,
+      domRestrict_eq, ← (mapsTo_image γ (Icc a b)).restrict_commutes,
+      ← Measure.map_map measurable_subtypeVal hg]
+    rw [(MeasurableEmbedding.subtypeVal hT.measurableSet).lintegral_map,
+      ← hg.aemeasurable.lintegral_comp_of_standardBorel rfl,
+      ← lintegral_subtype_comap measurableSet_Icc (fun t ↦ f (γ t))]
+    simp only [g, MapsTo.val_restrict_apply]
+  refine hmap.trans ?_
   rw [hγ.map_restrict_Icc_eq_withDensity_encard]
   exact lintegral_withDensity_eq_lintegral_mul_non_measurable _ hn (ae_lt_top hn hfin) f
 
