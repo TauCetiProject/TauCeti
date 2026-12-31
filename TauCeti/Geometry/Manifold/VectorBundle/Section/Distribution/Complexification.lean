@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ComplexLinear
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap
 
@@ -54,7 +53,11 @@ which act on distributional sections through a density transpose.
 
 * `TauCeti.BundleDistribution.oneTmulCLM_realPartCLM_add_constSMulCLM_I`: the decomposition
   `u = 1 ⊗ Re u + i (1 ⊗ Im u)`.
-* `TauCeti.BundleDistribution.conjCLM_eq_self_iff`: `ū = u` exactly when `u = 1 ⊗ v` for some `v`.
+* `TauCeti.BundleDistribution.ext_realPartCLM_imaginaryPartCLM`: `u` is determined by `Re u` and
+  `Im u`.
+* `TauCeti.BundleDistribution.conjCLM_eq_self_iff`,
+  `TauCeti.BundleDistribution.conjCLM_eq_self_iff_imaginaryPartCLM_eq_zero`: `ū = u` exactly when
+  `u = 1 ⊗ v` for some `v`, and exactly when `Im u = 0`.
 * `TauCeti.BundleDistribution.waveFrontSet_oneTmulCLM`,
   `TauCeti.BundleDistribution.sobolevWaveFrontSet_oneTmulCLM`,
   `TauCeti.BundleDistribution.singularSupport_oneTmulCLM`: `1 ⊗ v` is as regular as `v`.
@@ -166,22 +169,14 @@ theorem oneTmulCLM_apply (v : BundleDistribution I M F V U)
 /-- Conjugation of distributional sections is an involution. -/
 @[simp]
 theorem conjCLM_conjCLM (u : BundleDistribution I M (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) U) :
-    conjCLM (conjCLM u) = u := by
-  ext τ
-  rw [conjCLM_apply, conjCLM_apply]
-  congr 1
-  ext x : 2
-  simp
+    conjCLM (conjCLM u) = u :=
+  mapCLM_mapCLM_of_leftInverse _ contMDiff_tmulConjCLM_bundle (fun _ _ ↦ by simp) u
 
 /-- The real part of `1 ⊗ v` is `v`. -/
 @[simp]
 theorem realPartCLM_oneTmulCLM (v : BundleDistribution I M F V U) :
-    realPartCLM (oneTmulCLM v) = v := by
-  ext τ
-  rw [realPartCLM_apply, oneTmulCLM_apply]
-  congr 1
-  ext x : 2
-  simp
+    realPartCLM (oneTmulCLM v) = v :=
+  mapCLM_mapCLM_of_leftInverse _ contMDiff_realPartCLM_bundle (fun _ _ ↦ by simp) v
 
 /-- The imaginary part of `1 ⊗ v` vanishes. -/
 @[simp]
@@ -259,6 +254,7 @@ section Real
 
 /-- **Conjugation of distributional sections is conjugate-linear**: `(c u)‾ = conj c • ū`, for
 the action of the complex numbers on distributional sections through the fibres. -/
+@[simp]
 theorem conjCLM_constSMulCLM (c : ℂ)
     (u : BundleDistribution I M (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
     conjCLM (constSMulCLM c u) = constSMulCLM (conj c) (conjCLM u) := by
@@ -270,6 +266,7 @@ theorem conjCLM_constSMulCLM (c : ℂ)
 
 /-- **Real and imaginary parts.** `u = 1 ⊗ Re u + i (1 ⊗ Im u)` for every distributional section `u`
 of `ℂ ⊗ V`. -/
+@[simp]
 theorem oneTmulCLM_realPartCLM_add_constSMulCLM_I
     (u : BundleDistribution I M (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
     oneTmulCLM (realPartCLM u) + constSMulCLM Complex.I (oneTmulCLM (imaginaryPartCLM u)) = u := by
@@ -283,9 +280,98 @@ theorem oneTmulCLM_realPartCLM_add_constSMulCLM_I
     TauCeti.imaginaryPartCLM_apply, TauCeti.oneTmulCLM_apply, ← map_add]
   exact congrArg (τ x) (complexification_ext (by simp) (by simp))
 
-/-! ### Smooth sections -/
+/-- The real part of `c u` is `re c • Re u - im c • Im u`. -/
+@[simp]
+theorem realPartCLM_constSMulCLM (c : ℂ)
+    (u : BundleDistribution I M (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
+    realPartCLM (constSMulCLM c u) = c.re • realPartCLM u - c.im • imaginaryPartCLM u := by
+  ext τ
+  rw [realPartCLM_apply, constSMulCLM_apply, _root_.sub_apply, _root_.smul_apply,
+    _root_.smul_apply, realPartCLM_apply, imaginaryPartCLM_apply, ← map_smul u, ← map_smul u,
+    ← map_sub u]
+  congr 1
+  refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun w ↦ ?_
+  simp [fiberSMulCLM_apply]
+
+/-- The imaginary part of `c u` is `re c • Im u + im c • Re u`. -/
+@[simp]
+theorem imaginaryPartCLM_constSMulCLM (c : ℂ)
+    (u : BundleDistribution I M (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
+    imaginaryPartCLM (constSMulCLM c u) = c.re • imaginaryPartCLM u + c.im • realPartCLM u := by
+  ext τ
+  rw [imaginaryPartCLM_apply, constSMulCLM_apply, _root_.add_apply, _root_.smul_apply,
+    _root_.smul_apply, realPartCLM_apply, imaginaryPartCLM_apply, ← map_smul u, ← map_smul u,
+    ← map_add u]
+  congr 1
+  refine BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun w ↦ ?_
+  simp [fiberSMulCLM_apply]
+
+/-- A distributional section of `ℂ ⊗ V` is determined by its real and imaginary parts. -/
+theorem ext_realPartCLM_imaginaryPartCLM
+    {u u' : BundleDistribution I M (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x}
+    (hre : realPartCLM u = realPartCLM u') (him : imaginaryPartCLM u = imaginaryPartCLM u') :
+    u = u' := by
+  rw [← oneTmulCLM_realPartCLM_add_constSMulCLM_I u,
+    ← oneTmulCLM_realPartCLM_add_constSMulCLM_I u', hre, him]
+
+/-- A distributional section of `ℂ ⊗ V` is fixed by conjugation exactly when its imaginary part
+vanishes. -/
+theorem conjCLM_eq_self_iff_imaginaryPartCLM_eq_zero
+    {u : BundleDistribution I M (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x} :
+    conjCLM u = u ↔ imaginaryPartCLM u = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ext_realPartCLM_imaginaryPartCLM (realPartCLM_conjCLM u)
+    (by rw [imaginaryPartCLM_conjCLM, h, neg_zero])⟩
+  have h' := imaginaryPartCLM_conjCLM u
+  rw [h, eq_neg_iff_add_eq_zero, ← two_smul ℝ] at h'
+  exact (smul_eq_zero.1 h').resolve_left two_ne_zero
+
+/-! ### Locally integrable and smooth sections -/
 
 variable [SigmaCompactSpace M] [MeasurableSpace E] [BorelSpace E]
+
+/-- The conjugate of the distributional section of a locally integrable section `u` of `ℂ ⊗ V` is
+the distributional section of the pointwise conjugate of `u`. -/
+theorem conjCLM_ofSection_of_locallyIntegrableSection {u : (x : M) → ℂ ⊗[ℝ] V x}
+    (hu : LocallyIntegrableSection I (Complexification F) u) :
+    conjCLM (ofSection I (Complexification F) u) =
+      ofSection I (Complexification F) fun x ↦ tmulConj (V x) (u x) := by
+  rw [conjCLM_eq_mapCLM, mapCLM_ofSection _ hu]
+  congr 1
+  ext x
+  simp
+
+/-- The real part of the distributional section of a locally integrable section `u` of `ℂ ⊗ V` is
+the distributional section of the pointwise real part of `u`. -/
+theorem realPartCLM_ofSection_of_locallyIntegrableSection {u : (x : M) → ℂ ⊗[ℝ] V x}
+    (hu : LocallyIntegrableSection I (Complexification F) u) :
+    realPartCLM (ofSection I (Complexification F) u) =
+      ofSection I F fun x ↦ realPart (V x) (u x) := by
+  rw [realPartCLM_eq_mapCLM, mapCLM_ofSection _ hu]
+  congr 1
+  ext x
+  simp
+
+/-- The imaginary part of the distributional section of a locally integrable section `u` of
+`ℂ ⊗ V` is the distributional section of the pointwise imaginary part of `u`. -/
+theorem imaginaryPartCLM_ofSection_of_locallyIntegrableSection {u : (x : M) → ℂ ⊗[ℝ] V x}
+    (hu : LocallyIntegrableSection I (Complexification F) u) :
+    imaginaryPartCLM (ofSection I (Complexification F) u) =
+      ofSection I F fun x ↦ imaginaryPart (V x) (u x) := by
+  rw [imaginaryPartCLM_eq_mapCLM, mapCLM_ofSection _ hu]
+  congr 1
+  ext x
+  simp
+
+/-- The inclusion of the distributional section of a locally integrable section `u` of `V` is the
+distributional section of `x ↦ 1 ⊗ u x`. -/
+theorem oneTmulCLM_ofSection_of_locallyIntegrableSection {u : (x : M) → V x}
+    (hu : LocallyIntegrableSection I F u) :
+    oneTmulCLM (ofSection I F u) =
+      ofSection I (Complexification F) fun x ↦ (1 : ℂ) ⊗ₜ[ℝ] u x := by
+  rw [oneTmulCLM_eq_mapCLM, mapCLM_ofSection _ hu]
+  congr 1
+  ext x
+  simp
 
 /-- The conjugate of the distributional section of a smooth section `s` of `ℂ ⊗ V` is the
 distributional section of the conjugate of `s`. -/
@@ -293,7 +379,8 @@ distributional section of the conjugate of `s`. -/
 theorem conjCLM_ofSection (s : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :
     conjCLM (ofSection I (Complexification F) s) =
       ofSection I (Complexification F) (ContMDiffSection.conjEquiv I F ∞ V s) := by
-  rw [conjCLM_eq_mapCLM, mapCLM_ofSection _ (s.contMDiff.continuous.locallyIntegrableSection I)]
+  rw [conjCLM_ofSection_of_locallyIntegrableSection
+    (s.contMDiff.continuous.locallyIntegrableSection I)]
   congr 1
   ext x
   simp
@@ -304,8 +391,8 @@ distributional section of the real part of `s`. -/
 theorem realPartCLM_ofSection (s : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :
     realPartCLM (ofSection I (Complexification F) s) =
       ofSection I F (ContMDiffSection.realPartLinearMap I F ∞ V s) := by
-  rw [realPartCLM_eq_mapCLM,
-    mapCLM_ofSection _ (s.contMDiff.continuous.locallyIntegrableSection I)]
+  rw [realPartCLM_ofSection_of_locallyIntegrableSection
+    (s.contMDiff.continuous.locallyIntegrableSection I)]
   congr 1
   ext x
   simp
@@ -316,8 +403,8 @@ distributional section of the imaginary part of `s`. -/
 theorem imaginaryPartCLM_ofSection (s : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :
     imaginaryPartCLM (ofSection I (Complexification F) s) =
       ofSection I F (ContMDiffSection.imaginaryPartLinearMap I F ∞ V s) := by
-  rw [imaginaryPartCLM_eq_mapCLM,
-    mapCLM_ofSection _ (s.contMDiff.continuous.locallyIntegrableSection I)]
+  rw [imaginaryPartCLM_ofSection_of_locallyIntegrableSection
+    (s.contMDiff.continuous.locallyIntegrableSection I)]
   congr 1
   ext x
   simp
@@ -328,8 +415,8 @@ distributional section of `1 ⊗ s`. -/
 theorem oneTmulCLM_ofSection (s : Cₛ^∞⟮I; F, V⟯) :
     oneTmulCLM (ofSection I F s) =
       ofSection I (Complexification F) (ContMDiffSection.oneTmulLinearMap I F ∞ V s) := by
-  rw [oneTmulCLM_eq_mapCLM,
-    mapCLM_ofSection _ (s.contMDiff.continuous.locallyIntegrableSection I)]
+  rw [oneTmulCLM_ofSection_of_locallyIntegrableSection
+    (s.contMDiff.continuous.locallyIntegrableSection I)]
   congr 1
   ext x
   simp

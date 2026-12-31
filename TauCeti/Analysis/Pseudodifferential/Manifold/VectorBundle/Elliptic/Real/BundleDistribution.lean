@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Conjugation.BundleDistribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.BundleDistribution
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.BesselPotential.Solvability
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.WaveFrontSet.BundleDistribution
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.DoubleDual
 
 /-!
 # Real elliptic equations in distributional sections
@@ -45,6 +47,9 @@ All results are in the namespace `TauCeti.IsSectionClassicalElliptic`.
 * `mem_range_extendBundleDistributionCLM_real_iff`: if `M` is compact, the equation `D v = S` has a
   solution `v ∈ 𝓓'(V)` exactly when `S` vanishes at every dual-density test `φ` of `W` with
   `Dᵗ φ = 0`.
+* `finiteDimensional_ker_densityTranspose_realSectionPseudodifferentialCLM`,
+  `finrank_quotient_range_extendBundleDistributionCLM_real`: if `M` is compact, these `φ` form a
+  finite-dimensional space, of the dimension of the cokernel of `D` on distributional sections.
 
 ## The argument
 
@@ -104,8 +109,10 @@ theorem waveFrontSet_extendBundleDistributionCLM_real
     waveFrontSet 𝓘(ℝ, CoordinateSpace n)
         ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v) =
       waveFrontSet 𝓘(ℝ, CoordinateSpace n) v := by
-  rw [← waveFrontSet_oneTmulCLM, ← extendBundleDistributionCLM_complexifyLinearMap_oneTmulCLM,
-    hDe.waveFrontSet_extendBundleDistributionCLM hD, waveFrontSet_oneTmulCLM]
+  refine (waveFrontSet_extendBundleDistributionCLM_realSectionPseudodifferentialCLM_subset hD
+    v).antisymm ?_
+  simpa [sectionClassicalCharacteristicSet_eq_empty_iff.2 hDe] using
+    waveFrontSet_subset_waveFrontSet_extendBundleDistributionCLM_real_union hD v
 
 /-- **Real elliptic operators shift Sobolev wave front sets of distributional sections exactly**:
 `WF_{s - m}(D v) = WF_s(v)`. -/
@@ -116,9 +123,11 @@ theorem sobolevWaveFrontSet_extendBundleDistributionCLM_real
     sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
         ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v) =
       sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s v := by
-  rw [← sobolevWaveFrontSet_oneTmulCLM,
-    ← extendBundleDistributionCLM_complexifyLinearMap_oneTmulCLM,
-    hDe.sobolevWaveFrontSet_extendBundleDistributionCLM hD, sobolevWaveFrontSet_oneTmulCLM]
+  refine (sobolevWaveFrontSet_extendBundleDistributionCLM_realSectionPseudodifferentialCLM_subset hD
+    s v).antisymm ?_
+  simpa [sectionClassicalCharacteristicSet_eq_empty_iff.2 hDe] using
+    sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionCLM_real_union hD (s - m)
+      v
 
 /-- **Real elliptic operators preserve singular supports of distributional sections.** -/
 theorem singularSupport_extendBundleDistributionCLM_real
@@ -156,7 +165,7 @@ private theorem extendBundleDistributionCLM_real_ofContMDiffSection
     (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM.toLinearMap
         (ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) F V u) =
       ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) G W (D u) := by
-  simpa using extendBundleDistributionCLM_realSectionPseudodifferentialCLM_ofSection hD u
+  simp
 
 /-- **The kernel of a real elliptic operator on distributional sections is smooth**: the
 distributional sections `v` of `V` with `D v = 0` are the smooth solutions of `D v = 0`. -/
@@ -253,10 +262,36 @@ theorem finiteDimensional_quotient_range_extendBundleDistributionCLM_real
     (hDe.range_extendBundleDistributionCLM_real_sup_range_ofContMDiffSection_eq_top
       hD)).finiteDimensional
 
+/-- **The compatibility conditions for real elliptic equations are finitely many.** On a compact
+manifold of positive dimension, the dual-density tests `φ` of `W` with `Dᵗ φ = 0` form a
+finite-dimensional real vector space. -/
+theorem finiteDimensional_ker_densityTranspose_realSectionPseudodifferentialCLM
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) :
+    FiniteDimensional ℝ (realSectionPseudodifferentialCLM D hD).densityTranspose.ker := by
+  have := hDe.finiteDimensional_ker_densityTranspose_sectionPseudodifferentialCLM hD
+  -- `φ ↦ φ ∘ Re` maps the kernel of `Dᵗ` to that of `D_ℂᵗ`, with left inverse `ψ ↦ ψ ∘ (1 ⊗ ·)`.
+  have hmaps : ∀ φ ∈ (realSectionPseudodifferentialCLM D hD).densityTranspose.ker,
+      precompCLM contMDiff_realPartCLM_bundle φ ∈
+        (sectionPseudodifferentialCLM (complexifyLinearMap D) hD).densityTranspose.ker :=
+    fun φ hφ ↦ by
+      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hφ ⊢
+      rw [← precompCLM_realPartCLM_densityTranspose_realSectionPseudodifferentialCLM, hφ, map_zero]
+  have hleft (φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M G W) :
+      precompCLM contMDiff_oneTmulCLM_bundle (precompCLM contMDiff_realPartCLM_bundle φ) = φ :=
+    BundleTest.ext fun x ↦ ContinuousLinearMap.ext fun w ↦ by simp [precompCLM_apply]
+  refine Module.Finite.of_injective
+    ((precompCLM contMDiff_realPartCLM_bundle).toLinearMap.restrict hmaps) fun φ ψ h ↦ ?_
+  have h' := congrArg (precompCLM contMDiff_oneTmulCLM_bundle) (congrArg Subtype.val h)
+  exact Subtype.ext (by simpa [hleft] using h')
+
 /-- **Solvability of real elliptic equations in distributional sections.** On a compact manifold of
 positive dimension, a distributional section `S` of `W` is `D v` for a distributional section `v` of
 `V` exactly when it vanishes at every dual-density test `φ` of `W` with `Dᵗ φ = 0`, for the density
-transpose `Dᵗ` of `D`. -/
+transpose `Dᵗ` of `D`. These `φ` form a finite-dimensional space
+(`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_densityTranspose_realSectionPseudodifferentialCLM`),
+whose dimension is that of the cokernel
+(`TauCeti.IsSectionClassicalElliptic.finrank_quotient_range_extendBundleDistributionCLM_real`). -/
 theorem mem_range_extendBundleDistributionCLM_real_iff
     (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
     (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
@@ -279,5 +314,36 @@ theorem mem_range_extendBundleDistributionCLM_real_iff
     rw [ContinuousLinearMap.coe_coe] at hu ⊢
     rw [← realPartCLM_extendBundleDistributionCLM_complexifyLinearMap, hu,
       BundleDistribution.realPartCLM_oneTmulCLM]
+
+/-- **The dimension of the cokernel of a real elliptic operator on distributional sections.** On a
+compact manifold of positive dimension, the cokernel of the action of `D` on distributional
+sections has the real dimension of the space of dual-density tests `φ` of `W` with `Dᵗ φ = 0`: the
+compatibility conditions of
+`TauCeti.IsSectionClassicalElliptic.mem_range_extendBundleDistributionCLM_real_iff` are
+independent. -/
+theorem finrank_quotient_range_extendBundleDistributionCLM_real
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) :
+    Module.finrank ℝ (BundleDistribution 𝓘(ℝ, CoordinateSpace n) M G W ⧸ LinearMap.range
+      (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM.toLinearMap) =
+        Module.finrank ℝ (realSectionPseudodifferentialCLM D hD).densityTranspose.ker := by
+  have := hDe.finiteDimensional_ker_densityTranspose_realSectionPseudodifferentialCLM hD
+  -- The pairing `(φ, S) ↦ S φ` of the kernel of `Dᵗ` with the distributional sections of `W`.
+  let B : (realSectionPseudodifferentialCLM D hD).densityTranspose.ker →ₗ[ℝ]
+      BundleDistribution 𝓘(ℝ, CoordinateSpace n) M G W →ₗ[ℝ] ℝ :=
+    LinearMap.mk₂ ℝ (fun φ S ↦ S φ) (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
+      (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)
+  -- It is nondegenerate on the kernel, since the bundle tests separate the dual-density tests.
+  have hB : Function.Injective B := fun φ ψ h ↦ Subtype.ext <|
+    BundleTest.ofSectionApplyCLM_injective <| ContinuousLinearMap.ext fun u ↦ by
+      simpa [B] using LinearMap.congr_fun h (ofSection 𝓘(ℝ, CoordinateSpace n) G ⇑u)
+  -- By the solvability criterion, the kernel of `S ↦ B · S` is the range of `D`.
+  have hker : LinearMap.ker B.flip = LinearMap.range
+      (realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM.toLinearMap := by
+    ext S
+    rw [hDe.mem_range_extendBundleDistributionCLM_real_iff hD, LinearMap.mem_ker]
+    exact ⟨fun h φ hφ ↦ LinearMap.congr_fun h ⟨φ, hφ⟩, fun h ↦ LinearMap.ext fun φ ↦ h φ φ.property⟩
+  rw [← hker, (B.flip.quotKerEquivOfSurjective (LinearMap.flip_surjective_iff₁.2 hB)).finrank_eq,
+    Subspace.dual_finrank_eq]
 
 end TauCeti.IsSectionClassicalElliptic
