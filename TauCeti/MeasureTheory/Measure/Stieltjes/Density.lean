@@ -61,13 +61,15 @@ public section
 open Filter MeasureTheory Set TauCeti
 open scoped ENNReal Topology
 
-variable {ι F : Type*} [ConditionallyCompleteLinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
-  [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {f h : ι → F} {v : ι → ℝ}
-
 namespace TauCeti
 
 namespace HasRNP
+
+section Existence
+
+variable {ι F : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [CompactIccSpace ι]
+  [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ι → F} {v : ι → ℝ}
 
 /-- Existence of the density for the function stopped at a horizon `b`. -/
 private theorem exists_setIntegral_Ioc_eq_sub_min (hF : HasRNP F) (hv_rc : IsRightContinuous v)
@@ -139,19 +141,30 @@ theorem exists_setIntegral_Ioc_stieltjesMeasureOfMono_eq_sub (hF : HasRNP F)
     fun m hm ↦ (hu n m hm (hust.2.trans hn)).symm).limUnder_eq
   rw [hgu, ite_eq_left (h1 n u)]
 
+end Existence
+
+section LeftStep
+
+variable {ι F α : Type*} [ConditionallyCompleteLinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+  [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ι → F} {v : ι → ℝ} {l : Filter α}
+
 /-- **The density as a limit along left steps.** Let `v` be right-continuous, and let `f` take
 values in a space with the Radon–Nikodým property, with `‖f t - f s‖ ≤ v t - v s` for `s ≤ t`, so
-that `v` is nondecreasing. Let `p n t` be the left step of `t` along finite sets `S n`, and assume
-that `p n t` is eventually the immediate predecessor of `t` if there is one, and increases to `t`
-otherwise. If `g t` is the limit of `(v t - v (p n t))⁻¹ • (f t - f (p n t))` whenever this limit
-exists and has norm at most one, then `f t - f s = ∫ u in (s, t], g u dv` for all `s ≤ t`. The value
-of `g` at the other times is not constrained: they form a null set for `dv`. -/
+that `v` is nondecreasing. Let `p n t` be the left step of `t` along a family of finite sets `S n`,
+indexed by a filter. Assume that `p n t` is eventually the immediate predecessor of `t` if there is
+one, and that it converges to `t` strictly from the left if `t ≠ ⊥` has no predecessor. At the
+initial time `p n ⊥ = ⊥`, and nothing is assumed.
+
+If `g t` is the limit of `(v t - v (p n t))⁻¹ • (f t - f (p n t))` whenever this limit exists and
+has norm at most one, then `f t - f s = ∫ u in (s, t], g u dv` for all `s ≤ t`. The value of `g` at
+the other times is not constrained: they form a null set for `dv`. -/
 theorem setIntegral_Ioc_eq_sub_of_tendsto_leftStep (hF : HasRNP F)
     (hv_rc : IsRightContinuous v) (hfv : ∀ s t, s ≤ t → ‖f t - f s‖ ≤ v t - v s)
-    {S : ℕ → Finset ι} (hS : ∀ p t, p ⋖ t → ∀ᶠ n in atTop, (S n).leftStep t = p)
-    (hS' : ∀ t, t ≠ ⊥ → (∀ p, ¬ p ⋖ t) → Tendsto (fun n ↦ (S n).leftStep t) atTop (𝓝[<] t))
+    {S : α → Finset ι} (hS : ∀ p t, p ⋖ t → ∀ᶠ n in l, (S n).leftStep t = p)
+    (hS' : ∀ t, t ≠ ⊥ → (∀ p, ¬ p ⋖ t) → Tendsto (fun n ↦ (S n).leftStep t) l (𝓝[<] t))
     {g : ι → F} (hg : ∀ t c, ‖c‖ ≤ 1 → Tendsto (fun n ↦ (v t - v ((S n).leftStep t))⁻¹ •
-      (f t - f ((S n).leftStep t))) atTop (𝓝 c) → g t = c) {s t : ι} (hst : s ≤ t) :
+      (f t - f ((S n).leftStep t))) l (𝓝 c) → g t = c) {s t : ι} (hst : s ≤ t) :
     ∫ u in Ioc s t, g u ∂stieltjesMeasureOfMono v = f t - f s := by
   have := hF.completeSpace
   have hv := monotone_of_norm_sub_le hfv
@@ -161,13 +174,15 @@ theorem setIntegral_Ioc_eq_sub_of_tendsto_leftStep (hF : HasRNP F)
   rw [← hint s t hst]
   refine setIntegral_congr_ae measurableSet_Ioc ?_
   filter_upwards [hv.ae_tendsto_inv_smul_sub_nhdsLT hv_rc hloc hint,
-    hv.ae_inv_smul_sub_eq_of_covBy hv_rc hint] with u hu hup hus
+    hv.ae_inv_smul_sub_eq_of_covBy hv_rc fun p t hp ↦ hint p t hp.le] with u hu hup hus
   refine hg u _ (h1 u) ?_
   by_cases hcov : ∃ p, p ⋖ u
   · obtain ⟨p, hp⟩ := hcov
     refine tendsto_const_nhds.congr' ((hS p u hp).mono fun n hn ↦ ?_)
     simp only [hn, hup p hp]
   · exact hu.comp (hS' u hus.1.ne_bot (not_exists.1 hcov))
+
+end LeftStep
 
 end HasRNP
 

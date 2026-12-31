@@ -16,14 +16,15 @@ import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 # Densities of a path for its variation
 
 Let `A` be a process whose path at `ω` is right-continuous and of locally bounded variation, on a
-time axis with a least element and compact closed intervals, which may have gaps, and let `V` be its
-variation process. Suppose that `dA = g dV` along this path, in the sense that
+time axis with compact closed intervals, which may have gaps, and let `V` be its variation process
+from some time `a`. Suppose that `dA = g dV` along this path, in the sense that
 `A t - A s = ∫ u in (s, t], g u dV` for all `s ≤ t`. If `‖g‖ ≤ 1` almost everywhere for `dV`, then
-`‖g‖ = 1` almost everywhere.
+`‖g‖ = 1` almost everywhere. The time axis need not have a least element.
 
-For a real path, let the density be a sign `K`, with values `1` and `-1` almost everywhere. Then
-`{K = 1}` and its complement form a Hahn decomposition of the path: the positive variation is the
-restriction of `dV` to `{K = 1}`, and the negative variation is its restriction to the complement.
+For a real path on a time axis with a least element, let the density be a sign `K`, with values `1`
+and `-1` almost everywhere. Then `{K = 1}` and its complement form a Hahn decomposition of the path:
+the positive variation is the restriction of `dV` to `{K = 1}`, and the negative variation is its
+restriction to the complement.
 
 These are statements about one path, without measurability in `ω`. The existence of densities and
 signs which are predictable processes is proved in
@@ -43,7 +44,7 @@ public section
 open Filter MeasureTheory Set TauCeti
 open scoped ENNReal
 
-variable {ι Ω F : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [CompactIccSpace ι]
+variable {ι Ω F : Type*} [LinearOrder ι] [TopologicalSpace ι] [CompactIccSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {A : ι → Ω → F}
 
@@ -52,42 +53,48 @@ namespace LocallyBoundedVariationOn
 variable {ω : Ω}
 
 /-- **The density of a path for its variation has norm one.** Let `g` be a density of a
-right-continuous path of locally bounded variation for its accumulated variation, with `‖g‖ ≤ 1`
-almost everywhere. Then `‖g‖ = 1` almost everywhere. -/
-theorem ae_norm_eq_one_of_setIntegral_Ioc_variationProcess
+right-continuous path of locally bounded variation for its accumulated variation from a time `a`,
+with `‖g‖ ≤ 1` almost everywhere. Then `‖g‖ = 1` almost everywhere. The time axis need not have a
+least element. -/
+theorem ae_norm_eq_one_of_setIntegral_Ioc_variationProcess {a : ι}
     (hA : LocallyBoundedVariationOn (A · ω) univ) (hc : IsRightContinuous (A · ω)) {g : ι → F}
-    (hgm : AEStronglyMeasurable g (stieltjesMeasureOfMono (variationProcess A ⊥ · ω)))
-    (hg : ∀ᵐ t ∂stieltjesMeasureOfMono (variationProcess A ⊥ · ω), ‖g t‖ ≤ 1)
-    (hint : ∀ s t, s ≤ t → ∫ u in Ioc s t, g u ∂stieltjesMeasureOfMono (variationProcess A ⊥ · ω) =
+    (hgm : AEStronglyMeasurable g (stieltjesMeasureOfMono (variationProcess A a · ω)))
+    (hg : ∀ᵐ t ∂stieltjesMeasureOfMono (variationProcess A a · ω), ‖g t‖ ≤ 1)
+    (hint : ∀ s t, s ≤ t → ∫ u in Ioc s t, g u ∂stieltjesMeasureOfMono (variationProcess A a · ω) =
       A t ω - A s ω) :
-    ∀ᵐ t ∂stieltjesMeasureOfMono (variationProcess A ⊥ · ω), ‖g t‖ = 1 := by
-  set V := (variationProcess A ⊥ · ω)
+    ∀ᵐ t ∂stieltjesMeasureOfMono (variationProcess A a · ω), ‖g t‖ = 1 := by
+  set V := (variationProcess A a · ω)
   set μ := stieltjesMeasureOfMono V
-  have hV : Monotone V := hA.monotone_variationProcess ⊥
-  have hV_rc : IsRightContinuous V := hA.isRightContinuous_variationProcess hc ⊥
-  have hb (b : ι) : ∀ᵐ t ∂μ, t ∈ Ioc ⊥ b → ‖g t‖ = 1 := by
-    have hfin : μ (Ioc ⊥ b) ≠ ∞ := stieltjesMeasureOfMono_Ioc_ne_top _ _ _
-    have hgi : IntegrableOn g (Ioc ⊥ b) μ :=
+  have hV : Monotone V := hA.monotone_variationProcess a
+  have hV_rc : IsRightContinuous V := hA.isRightContinuous_variationProcess hc a
+  have key (s b : ι) : ∀ᵐ t ∂μ, t ∈ Ioc s b → ‖g t‖ = 1 := by
+    rcases le_total b s with hbs | hsb
+    · simp [Ioc_eq_empty_of_le hbs]
+    have hfin : μ (Ioc s b) ≠ ∞ := stieltjesMeasureOfMono_Ioc_ne_top _ _ _
+    have hgi : IntegrableOn g (Ioc s b) μ :=
       .of_bound hfin.lt_top hgm.restrict 1 (ae_restrict_of_ae hg)
-    -- The variation of the path up to `b` is at most the integral of `‖g‖`.
-    have hle : V b - V ⊥ ≤ ∫ t in Ioc ⊥ b, ‖g t‖ ∂μ := by
+    -- The variation of the path on `[s, b]` is at most the integral of `‖g‖`.
+    have hle : V b - V s ≤ ∫ t in Ioc s b, ‖g t‖ ∂μ := by
       refine (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ norm_nonneg _)).1 ?_
-      rw [← hA.eVariationOn_Icc_eq_ofReal_variationProcess_sub ⊥ ⊥ b, Icc_bot]
-      refine (eVariationOn.le_of_edist_le fun s _ t _ _ ↦ ?_).trans
-        hgi.eVariationOn_integral_Ioc_le
-      rw [hint _ _ bot_le, hint _ _ bot_le, edist_sub_right]
-    have hone : ∫ t in Ioc ⊥ b, ‖g t‖ ∂μ = ∫ _ in Ioc ⊥ b, (1 : ℝ) ∂μ := by
+      rw [← hA.eVariationOn_Icc_eq_ofReal_variationProcess_sub a s b]
+      refine (eVariationOn.le_of_edist_le fun x hx y hy _ ↦ ?_).trans
+        ((eVariationOn.mono _ Icc_subset_Iic_self).trans hgi.eVariationOn_integral_Ioc_le)
+      rw [hint _ _ hx.1, hint _ _ hy.1, edist_sub_right]
+    have hone : ∫ t in Ioc s b, ‖g t‖ ∂μ = ∫ _ in Ioc s b, (1 : ℝ) ∂μ := by
       refine le_antisymm (integral_mono_ae hgi.norm (integrableOn_const hfin)
         (ae_restrict_of_ae hg)) ?_
-      rwa [setIntegral_const, hV.measureReal_stieltjesMeasureOfMono_Ioc hV_rc bot_le, smul_eq_mul,
+      rwa [setIntegral_const, hV.measureReal_stieltjesMeasureOfMono_Ioc hV_rc hsb, smul_eq_mul,
         mul_one]
     exact (ae_restrict_iff' measurableSet_Ioc).1 <| (integral_eq_iff_of_ae_le hgi.norm
       (integrableOn_const hfin) (ae_restrict_of_ae hg)).1 hone
-  obtain ⟨b, -, hbt⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-  filter_upwards [ae_all_iff.2 fun n ↦ hb (b n),
-    measure_eq_zero_iff_ae_notMem.1 (stieltjesMeasureOfMono_singleton_bot V)] with t ht hbot
-  obtain ⟨n, hn⟩ := (hbt.eventually_ge_atTop t).exists
-  exact ht n ⟨bot_lt_iff_ne_bot.2 hbot, hn⟩
+  have : Nonempty ι := ⟨a⟩
+  obtain ⟨x, y, -, hxy⟩ := exists_monotone_Ioc_iUnion_eq_compl_botSet (R := ι)
+  filter_upwards [ae_all_iff.2 fun n ↦ key (x n) (y n),
+    measure_eq_zero_iff_ae_notMem.1 (stieltjesMeasureOfMono_botSet V)] with t ht hbot
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (hxy.ge hbot)
+  exact ht n hn
+
+variable [OrderBot ι]
 
 /-- **The positive variation from a sign.** Let `K` be a sign, with values `1` and `-1` almost
 everywhere, which is a density of a real right-continuous path `X` of locally bounded variation for

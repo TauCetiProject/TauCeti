@@ -35,11 +35,18 @@ filtration, and the time axis may have gaps, as `ℕ` does.
 
 ## Proof
 
-By differentiation from the left for Stieltjes measures, the density at `t` is the limit of the
-quotients `(A t - A s) / (V t - V s)` as `s` increases to `t`, for `dV`-almost every `t`. Take for
-`s` the left steps of `t` along an increasing sequence of finite sets of times. The values of `A`
-and `V` at `s` are then predictable, as they are sampled in the strict past, and the values at `t`
-are predictable by assumption. So the limit is a predictable process.
+By differentiation from the left for Stieltjes measures, for `dV`-almost every `t` the density at
+`t` is given by the quotients `(A t - A s) / (V t - V s)`. If `t` has no immediate predecessor, it
+is their limit as `s` converges to `t` strictly from the left. If `t` has an immediate predecessor
+`p`, it is the quotient at `s = p`. The initial time has no mass for `dV`.
+
+Take for `s` the left step of `t` along the sets of an increasing sequence of finite sets of times.
+For a suitable sequence the left steps converge to `t` strictly from the left if `t ≠ ⊥` has no
+predecessor, and are eventually equal to the predecessor if there is one, so the quotients converge
+to the density in both cases. At `t = ⊥` the left step is `⊥` itself. The values of `A` and `V` at
+the left steps are predictable, as they are sampled in the strict past for `t ≠ ⊥` and at the
+initial time for `t = ⊥`, and the values at `t` are predictable by assumption. So the limit is a
+predictable process.
 
 ## Main results
 

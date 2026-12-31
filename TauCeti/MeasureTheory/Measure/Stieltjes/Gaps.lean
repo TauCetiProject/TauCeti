@@ -37,7 +37,7 @@ not hold here, and the measure is described instead by its values on the interva
   of `{a}` at a point without predecessor), `toMeasure_botSet`. A singleton is an atom exactly when
   its mass is positive.
 * `StieltjesFunction.tendsto_nhdsLT_of_toMeasure_singleton_eq_zero`: `f` is continuous from the left
-  at a point without mass and without predecessor.
+  at a point without mass.
 * `StieltjesFunction.eq_toMeasure_of_measure_Ioc`: the Stieltjes measure is the only measure with
   these masses on the intervals `(a, b]` which gives no mass to a bottom element.
 * `StieltjesFunction.toMeasure_eq_measure`: on a densely ordered index, `f.toMeasure` is Mathlib's
@@ -380,9 +380,14 @@ theorem toMeasure_singleton_of_forall_not_covBy {a : R} (ha' : ∀ b, ¬ b ⋖ a
     have hpq : a ∈ Ioc p q := h ⟨rfl, ha⟩
     exact ENNReal.ofReal_le_ofReal (sub_le_sub (f.mono hpq.2) (f.mono.le_leftLim hpq.1))
 
-/-- At a point without mass and without predecessor, `f` is continuous from the left. -/
-theorem tendsto_nhdsLT_of_toMeasure_singleton_eq_zero {a : R} (ha : ∀ b, ¬ b ⋖ a)
-    (h0 : f.toMeasure {a} = 0) : Tendsto f (𝓝[<] a) (𝓝 (f a)) := by
+/-- At a point without mass, `f` is continuous from the left. If the point has a predecessor, there
+are no times arbitrarily close to it on the left, and the statement is void. -/
+theorem tendsto_nhdsLT_of_toMeasure_singleton_eq_zero {a : R} (h0 : f.toMeasure {a} = 0) :
+    Tendsto f (𝓝[<] a) (𝓝 (f a)) := by
+  by_cases ha : ∃ b, b ⋖ a
+  · obtain ⟨b, hb⟩ := ha
+    simp [hb.nhdsLT]
+  rw [not_exists] at ha
   rw [f.toMeasure_singleton_of_forall_not_covBy ha, ENNReal.ofReal_eq_zero, sub_nonpos] at h0
   exact (f.mono.leftLim_le le_rfl).antisymm h0 ▸ f.mono.tendsto_leftLim a
 

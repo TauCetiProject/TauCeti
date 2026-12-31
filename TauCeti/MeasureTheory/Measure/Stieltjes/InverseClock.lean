@@ -29,8 +29,9 @@ ordered time axis it is Mathlib's `StieltjesFunction.measure`, by
 * `StieltjesFunction.map_hittingAfter_Ioi`: the image of Lebesgue measure under the inverse clock.
 * `StieltjesFunction.lintegral_toMeasure_eq_lintegral_hittingAfter_Ioi`,
   `StieltjesFunction.integral_toMeasure_eq_integral_hittingAfter_Ioi`: the substitution formulas.
-* `StieltjesFunction.setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi`: the substitution
-  formula on an interval `(a, b]`.
+* `StieltjesFunction.setLIntegral_Ioc_toMeasure_eq_setLIntegral_hittingAfter_Ioi`,
+  `StieltjesFunction.setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi`: the substitution
+  formulas on an interval `(a, b]`.
 * `StieltjesFunction.apply_eq_of_hittingAfter_Ioi_eq`: `f (T x) = x` for every level `x ≥ f ⊥` with
   `T x ≠ ⊤`, if `T x` is not an atom.
 * `StieltjesFunction.ae_apply_of_ae_volume`: a property of almost every level holds at the level
@@ -111,8 +112,20 @@ theorem integral_toMeasure_eq_integral_hittingAfter_Ioi {E : Type*} [NormedAddCo
   rw [← f.map_hittingAfter_Ioi] at hg ⊢
   exact integral_map (measurable_untopA_hittingAfter_Ioi f ⊥).aemeasurable hg
 
-/-- **Substitution of the inverse clock** on an interval:
-`∫ t in (a, b], g t df = ∫ s in (f a, f b], g (T s) ds`, with `T s = inf {t | s < f t}`. -/
+/-- **Substitution of the inverse clock** on an interval, for nonnegative functions:
+`∫ t in (a, b], g t df = ∫ s in (f a, f b], g (T s) ds`, with `T s = inf {t | s < f t}`. The
+integrals can be infinite. -/
+theorem setLIntegral_Ioc_toMeasure_eq_setLIntegral_hittingAfter_Ioi (f : StieltjesFunction R)
+    {g : R → ℝ≥0∞} {a b : R} (hg : AEMeasurable g (f.toMeasure.restrict (Ioc a b))) :
+    ∫⁻ t in Ioc a b, g t ∂f.toMeasure =
+      ∫⁻ s in Ioc (f a) (f b), g (hittingAfter f (Ioi s) ⊥).untopA := by
+  have hm := measurable_untopA_hittingAfter_Ioi f ⊥
+  rw [← f.map_hittingAfter_Ioi, Measure.restrict_map hm measurableSet_Ioc] at hg ⊢
+  rw [lintegral_map' hg hm.aemeasurable, Measure.restrict_restrict (hm measurableSet_Ioc)]
+  exact setLIntegral_congr (f.preimage_hittingAfter_Ioi_Ioc_ae_eq a b)
+
+/-- **Substitution of the inverse clock** on an interval, for functions with values in a normed
+space: `∫ t in (a, b], g t df = ∫ s in (f a, f b], g (T s) ds`, with `T s = inf {t | s < f t}`. -/
 theorem setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] (f : StieltjesFunction R) {g : R → E} {a b : R}
     (hg : AEStronglyMeasurable g (f.toMeasure.restrict (Ioc a b))) :

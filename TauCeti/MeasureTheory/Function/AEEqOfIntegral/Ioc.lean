@@ -15,16 +15,19 @@ import TauCeti.MeasureTheory.Integral.PiSystem
 
 On a second-countable linear order with its Borel σ-algebra, the intervals `(s, t]` form a π-system
 which generates the σ-algebra. They cover the order up to its least element, if it has one. So if a
-measure gives no mass to the least element, a function is determined almost everywhere by its
-integrals over these intervals. The statement here is local: up to a point `b`, the function is
-determined by its integrals over the intervals `(s, t]` with `t ≤ b`. It applies to the densities
-of a function `f` with `f t - f s = ∫ u in (s, t], h u ∂μ`, for instance when `μ` is a Stieltjes
-measure.
+measure gives no mass to the least element, a function that is integrable on each of these intervals
+is determined almost everywhere by its integrals over them. The statement here is local: up to a
+point `b`, among the functions that are integrable on `(s, b]` for every `s`, a function is
+determined by its integrals over the intervals `(s, t]` with `t ≤ b`. Integrability is needed: if
+every interval that is not empty has infinite measure, all the constant functions have the integrals
+zero. The result applies to the densities of a function `f` with
+`f t - f s = ∫ u in (s, t], h u ∂μ`, for instance when `μ` is a Stieltjes measure.
 
 ## Main results
 
-* `TauCeti.ae_eq_on_Iic_of_forall_setIntegral_Ioc_eq`: two functions with the same integrals over
-  the intervals `(s, t]` with `t ≤ b` are equal almost everywhere up to `b`.
+* `TauCeti.ae_eq_on_Iic_of_forall_setIntegral_Ioc_eq`: for a measure without mass at a least
+  element, two functions that are integrable on every interval `(s, b]`, and have the same integrals
+  over the intervals `(s, t]` with `t ≤ b`, are equal almost everywhere up to `b`.
 -/
 
 public section

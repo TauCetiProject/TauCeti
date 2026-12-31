@@ -114,13 +114,10 @@ private theorem ae_tendsto_setAverage_Ioc_nhdsLT_of_integrable (f : StieltjesFun
   filter_upwards [f.ae_apply_of_ae_volume (hD.and hC)] with t ht
   by_cases h0 : f.toMeasure {t} = 0
   · obtain ⟨⟨hd, hinj⟩, hT⟩ := ht h0
-    by_cases hp : ∃ p, p ⋖ t
-    · obtain ⟨p, hp⟩ := hp
-      simp [hp.nhdsLT]
     have hlt {s : R} (hs : s < t) : f s < f t :=
       (f.mono hs.le).lt_of_ne fun he ↦ hinj ⟨s, t, mem_univ _, mem_univ _, hs, he, rfl⟩
     have hlim : Tendsto f (𝓝[<] t) (𝓝[≠] f t) := tendsto_nhdsWithin_iff.2
-      ⟨f.tendsto_nhdsLT_of_toMeasure_singleton_eq_zero (not_exists.1 hp) h0,
+      ⟨f.tendsto_nhdsLT_of_toMeasure_singleton_eq_zero h0,
         eventually_mem_nhdsWithin.mono fun s hs ↦ (hlt hs).ne⟩
     simp only [hHh _ (f.mono bot_le) (hT.trans_ne WithTop.coe_ne_top), hT, WithTop.untopD_coe] at hd
     refine ((hasDerivAt_iff_tendsto_slope.1 (hd 0)).comp hlim).congr' ?_
@@ -162,19 +159,20 @@ variable {ι F : Type*} [ConditionallyCompleteLinearOrder ι] [TopologicalSpace 
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f h : ι → F} {v : ι → ℝ}
 
-/-- Let `v` be nondecreasing and right-continuous. If `f` has a density `h` for the Stieltjes
-measure of `v`, then at almost every time `t` with an immediate predecessor `p`, the quotient
+/-- Let `v` be nondecreasing and right-continuous. If the jumps of `f` over the gaps `(p, t] = {t}`
+of the time axis are the integrals of `h` for the Stieltjes measure of `v`, as when `h` is a density
+of `f`, then at almost every time `t` with an immediate predecessor `p`, the quotient
 `(v t - v p)⁻¹ • (f t - f p)` is `h t`. Closed intervals need not be compact. -/
 theorem ae_inv_smul_sub_eq_of_covBy {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
     [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
     [CompleteSpace F] {f h : ι → F} {v : ι → ℝ} (hv : Monotone v) (hv_rc : IsRightContinuous v)
-    (hf : ∀ s t, s ≤ t → ∫ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = f t - f s) :
+    (hf : ∀ p t, p ⋖ t → ∫ u in Ioc p t, h u ∂stieltjesMeasureOfMono v = f t - f p) :
     ∀ᵐ t ∂stieltjesMeasureOfMono v, ∀ p, p ⋖ t → (v t - v p)⁻¹ • (f t - f p) = h t := by
   filter_upwards [ae_setAverage_Ioc_eq_of_covBy (μ := stieltjesMeasureOfMono v) h] with t ht p hp
   have hmass : (stieltjesMeasureOfMono v).real (Ioc p t) = v t - v p := by
     rw [hp.Ioc_eq, measureReal_def, hv.stieltjesMeasureOfMono_singleton_of_covBy hv_rc hp,
       ENNReal.toReal_ofReal (sub_nonneg.2 (hv hp.le))]
-  rw [← ht p hp, setAverage_eq, hf p t hp.le, hmass]
+  rw [← ht p hp, setAverage_eq, hf p t hp, hmass]
 
 /-- If `f` has a density for the Stieltjes measure of `v`, its difference quotients are averages. -/
 private theorem setAverage_Ioc_eq_inv_smul_sub (hv : Monotone v) (hv_rc : IsRightContinuous v)

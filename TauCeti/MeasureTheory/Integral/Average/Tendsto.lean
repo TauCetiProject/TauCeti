@@ -145,14 +145,15 @@ open scoped ENNReal Topology
 variable {R E : Type*} [MeasurableSpace R] {μ : Measure R} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {h : R → E} {a t : R}
 
-variable [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [OpensMeasurableSpace R]
+variable [LinearOrder R] [TopologicalSpace R] [OrderTopology R]
 
 /-- **Averages over `(s, t]` at an atom.** If `h` is integrable on an interval `(a, t]` of finite
 measure and `t` is an atom, then the averages of `h` over `(s, t]` converge to its average over
 `{t}` as `s` increases to `t`. In a complete space the limit is `h t`, by
 `MeasureTheory.setAverage_singleton`. -/
-theorem IntegrableOn.tendsto_setAverage_Ioc_nhdsLT [FirstCountableTopology R]
-    (hh : IntegrableOn h (Ioc a t) μ) (hat : a < t) (hfin : μ (Ioc a t) ≠ ∞) (h0 : μ {t} ≠ 0) :
+theorem IntegrableOn.tendsto_setAverage_Ioc_nhdsLT [OpensMeasurableSpace R]
+    [FirstCountableTopology R] (hh : IntegrableOn h (Ioc a t) μ) (hat : a < t)
+    (hfin : μ (Ioc a t) ≠ ∞) (h0 : μ {t} ≠ 0) :
     Tendsto (fun s ↦ ⨍ u in Ioc s t, h u ∂μ) (𝓝[<] t) (𝓝 (⨍ u in {t}, h u ∂μ)) := by
   have htop : μ {t} ≠ ∞ :=
     measure_ne_top_of_subset (singleton_subset_iff.2 (right_mem_Ioc.2 hat)) hfin
@@ -171,9 +172,10 @@ theorem IntegrableOn.tendsto_setAverage_Ioc_nhdsLT [FirstCountableTopology R]
     rw [sub_eq_iff_eq_add', setIntegral_Ioc_add_setIntegral_Ioc hs.1.le hs.2.le hh]
 
 /-- **Averages over the gaps of a linear order.** Let `μ` be σ-finite. For almost every point `t`,
-if `t` has an immediate predecessor `p`, then the average of `h` over `(p, t] = {t}` is `h t`. -/
-theorem ae_setAverage_Ioc_eq_of_covBy [SecondCountableTopology R] [SigmaFinite μ] [CompleteSpace E]
-    (h : R → E) :
+if `t` has an immediate predecessor `p`, then the average of `h` over `(p, t] = {t}` is `h t`. Only
+the singletons need to be measurable. -/
+theorem ae_setAverage_Ioc_eq_of_covBy [SecondCountableTopology R] [MeasurableSingletonClass R]
+    [SigmaFinite μ] [CompleteSpace E] (h : R → E) :
     ∀ᵐ t ∂μ, ∀ p, p ⋖ t → ⨍ u in Ioc p t, h u ∂μ = h t := by
   have hnull : μ ({t | 𝓝[<] t = ⊥} ∩ {t | μ {t} = 0}) = 0 :=
     (measure_null_iff_singleton (countable_setOfPred_isolated_left.mono inter_subset_left)).2
