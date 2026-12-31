@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
@@ -29,7 +30,7 @@ derivative of `I.tangentChartInv p x` at `x` is the identity.
 
 When the translated chart coordinate lies in `interior (extChartAt I p).target`,
 `I.tangentChart p x` is `Cⁿ` at `v` under `[IsManifold I n M]` and its manifold derivative is given
-by the chain rule (and is injective when `x ∈ (extChartAt I p).source`). At an interior point
+by the chain rule (and is invertible when `x ∈ (extChartAt I p).source`). At an interior point
 `x : M` (`I.IsInteriorPoint x`) in the chart source, the manifold derivative of `I.tangentChart p x`
 at `0` is the identity; a map `g : M → M'` read in linearized charts is `Cⁿ` at `0` when `g` is
 `Cⁿ` at `x`, and when `g` is continuous at `x`, `fderiv` of the chart expression at `0` equals
@@ -58,7 +59,7 @@ is open.
   `fderiv` formulas for a map `g : M → M'` read in linearized charts.
 * `ModelWithCorners.contMDiffOn_tangentChart`, `ModelWithCorners.contMDiffAt_tangentChart`,
   `ModelWithCorners.hasMFDerivAt_tangentChart`, `ModelWithCorners.mfderiv_tangentChart_zero`,
-  `ModelWithCorners.mfderiv_tangentChart_injective`: regularity and derivatives of
+  `ModelWithCorners.isInvertible_mfderiv_tangentChart`: regularity and derivatives of
   `I.tangentChart` over `ℝ` (pointwise and derivative results assume interior target membership or
   `I.IsInteriorPoint x`).
 * `ModelWithCorners.contMDiffOn_tangentChartInv`, `ModelWithCorners.contMDiffAt_tangentChartInv`,
@@ -401,14 +402,14 @@ theorem mfderiv_tangentChart_zero {p x : M}
     TangentBundle.continuousLinearMapAt_trivializationAt hx]
   exact mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt' hx'
 
-/-- The manifold derivative of `I.tangentChart p x` is injective at a displacement `v` whose
+/-- The manifold derivative of `I.tangentChart p x` is invertible at a displacement `v` whose
 translated model coordinate lies in `interior (extChartAt I p).target`, when `x` lies in the
 extended chart source. -/
-theorem mfderiv_tangentChart_injective {p x : M} {v : TangentSpace I x}
+theorem isInvertible_mfderiv_tangentChart {p x : M} {v : TangentSpace I x}
     (hx : x ∈ (extChartAt I p).source)
     (hv : extChartAt I p x + (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x v ∈
       interior (extChartAt I p).target) :
-    Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I x) I (I.tangentChart p x) v) := by
+    (mfderiv 𝓘(ℝ, TangentSpace I x) I (I.tangentChart p x) v).IsInvertible := by
   rw [(I.hasMFDerivAt_tangentChart hv).mfderiv,
     TangentBundle.continuousLinearMapAt_trivializationAt (extChartAt_source I p ▸ hx)]
   have hv' := hv
@@ -417,7 +418,7 @@ theorem mfderiv_tangentChart_injective {p x : M} {v : TangentSpace I x}
   have hrange : range I ∈ 𝓝 _ :=
     Filter.mem_of_superset (mem_interior_iff_mem_nhds.1 hv') (extChartAt_target_subset_range p)
   rw [mfderivWithin_of_mem_nhds hrange] at hinv
-  exact hinv.injective.comp (isInvertible_mfderiv_extChartAt hx).injective
+  exact hinv.comp (isInvertible_mfderiv_extChartAt hx)
 
 end ModelWithCorners
 

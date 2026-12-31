@@ -18,30 +18,37 @@ import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 # Uniform linearized chart bounds for diffeomorphisms on compact invariant sets
 
 For a `C¹` diffeomorphism `f` preserving a compact subset `Λ` of `I.interior M` on a manifold `M`
-equipped with uniform charts `A : TauCeti.Manifold.UniformCharts g Λ`, the assigned chart centres
-`A.center : Λ → M` satisfy `Diffeomorph.HasTangentChartUniformBounds`:
+equipped with uniform charts `A : TauCeti.Manifold.UniformCharts g Λ`, there is a finite-range
+family of chart centres `A.center : Λ → M` satisfying `Diffeomorph.HasTangentChartUniformBounds`:
 
-* a uniform admissible-displacement and bi-Lipschitz radius against the ambient distance;
-* uniform `C¹` derivative bounds for `f` and `f.symm` read in linearized charts;
-* optional replacement of the tangent-bundle metric by any other continuous Riemannian metric `g`.
+* a uniform admissible-displacement and bi-Lipschitz radius against the ambient extended distance
+  `edist`;
+* uniform `C¹` derivative bounds for `f` and `f.symm` read in linearized charts.
+
+`TauCeti.exists_tangentChart_uniform_bounds` allows tangent norms to be measured by any continuous
+Riemannian metric `g` on the tangent bundle (defaulting to the ambient metric).
 
 ## Main definitions
 
 * `Diffeomorph.HasTangentChartUniformBounds`: packages the uniform finite chart cover, `C¹`
-  derivative bounds for `f` and `f.symm`, and bi-Lipschitz estimates against `dist`.
+  derivative bounds for `f` and `f.symm`, and bi-Lipschitz estimates against `edist`.
 
 ## Main results
 
 * `Diffeomorph.HasTangentChartUniformBounds.symm`: passing to `f.symm` preserves the uniform
   bounds with the same centres, radii, and constants.
+* `Diffeomorph.HasTangentChartUniformBounds.dist_biLipschitz` and
+  `Diffeomorph.HasTangentChartUniformBounds.inv_mem_ball_of_dist_lt`: real-distance corollaries
+  on a pseudometric space.
 * `TauCeti.Manifold.UniformCharts.hasTangentChartUniformBounds`: derives uniform linearized chart
   bounds directly from `TauCeti.Manifold.UniformCharts`.
 * `TauCeti.exists_tangentChart_uniform_bounds_of_locallyBiLipschitz`: existence of uniform
-  linearized chart bounds for any pseudometric satisfying `I.LocallyBiLipschitzExtChart M`.
+  linearized chart bounds for any extended pseudometric satisfying
+  `I.LocallyBiLipschitzExtChart M`.
 * `TauCeti.exists_tangentChart_uniform_bounds`: existence of a uniform finite chart cover for any
-  pseudometric agreeing with `Manifold.riemannianEDist I` at distances below a positive threshold
-  and any continuous Riemannian metric on the tangent bundle (defaulting to the ambient Riemannian
-  metric).
+  extended pseudometric agreeing with `Manifold.riemannianEDist I` at distances below a positive
+  threshold and any continuous Riemannian metric on the tangent bundle (defaulting to the ambient
+  Riemannian metric).
 -/
 
 public section
@@ -49,18 +56,18 @@ public section
 noncomputable section
 
 open Bundle Metric Set
-open scoped ContDiff Manifold Topology
+open scoped ContDiff ENNReal Manifold Topology
 
 namespace Diffeomorph
 
 /-- Uniform linearized chart bounds for a `C¹` diffeomorphism `f` preserving a subset `Λ`:
 a finite-range family of chart centres `p : Λ → M`, positive radii `r_ch`, `r_dist`, constants
 `L, B ≥ 1`, uniform `C¹` derivative-variation bounds for `f` and `f.symm` in linearized charts,
-and uniform `L`-bi-Lipschitz comparisons against `dist`. -/
+and uniform `L`-bi-Lipschitz comparisons against `edist`. -/
 structure HasTangentChartUniformBounds
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
     [RiemannianBundle (TangentSpace I : M → Type _)]
     (f : M ≃ₘ^1⟮I, I⟯ M) {Λ : Set M} (hfΛ : ⇑f '' Λ = Λ)
     (p : Λ → M) (r_ch r_dist L B : ℝ) : Prop where
@@ -97,13 +104,15 @@ structure HasTangentChartUniformBounds
     (∀ v ∈ ball (0 : TangentSpace I (x : M)) r, ‖fderiv ℝ F v - mfderiv I I f x‖ ≤ δ) ∧
     (∀ w ∈ ball (0 : TangentSpace I (x : M)) r, ‖fderiv ℝ Finv w - mfderiv I I f.symm x‖ ≤ δ)
   /-- Uniform `L`-bi-Lipschitz comparison for `I.tangentChart` on `ball 0 r_dist`. -/
-  biLipschitz : ∀ x : Λ, ∀ v ∈ ball (0 : TangentSpace I (x : M)) r_dist,
+  edist_biLipschitz : ∀ x : Λ, ∀ v ∈ ball (0 : TangentSpace I (x : M)) r_dist,
     ∀ w ∈ ball (0 : TangentSpace I (x : M)) r_dist,
-      L⁻¹ * ‖v - w‖ ≤ dist (I.tangentChart (p x) x v) (I.tangentChart (p x) x w) ∧
-      dist (I.tangentChart (p x) x v) (I.tangentChart (p x) x w) ≤ L * ‖v - w‖
+      ENNReal.ofReal (L⁻¹ * ‖v - w‖) ≤
+        edist (I.tangentChart (p x) x v) (I.tangentChart (p x) x w) ∧
+      edist (I.tangentChart (p x) x v) (I.tangentChart (p x) x w) ≤
+        ENNReal.ofReal (L * ‖v - w‖)
   /-- Nearby points lie in the chart source and map into `ball 0 r_dist` under
   `I.tangentChartInv`. -/
-  inv_mem_ball : ∀ x : Λ, ∀ y : M, dist (x : M) y < r_dist / L →
+  inv_mem_ball_of_edist_lt : ∀ x : Λ, ∀ y : M, edist (x : M) y < ENNReal.ofReal (r_dist / L) →
     y ∈ (extChartAt I (p x)).source ∧
     I.tangentChartInv (p x) x y ∈ ball (0 : TangentSpace I (x : M)) r_dist
 
@@ -112,7 +121,7 @@ the same centres, radii, and constants. -/
 theorem HasTangentChartUniformBounds.symm
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
     [RiemannianBundle (TangentSpace I : M → Type _)]
     {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M} {hfΛ : ⇑f '' Λ = Λ}
     {p : Λ → M} {r_ch r_dist L B : ℝ}
@@ -133,8 +142,47 @@ theorem HasTangentChartUniformBounds.symm
     refine ⟨r, hr, fun x ↦ ?_⟩
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hrad x
     exact ⟨h2, h1, h4, h3, h6, h5, h8, h7⟩
-  biLipschitz := h.biLipschitz
-  inv_mem_ball := h.inv_mem_ball
+  edist_biLipschitz := h.edist_biLipschitz
+  inv_mem_ball_of_edist_lt := h.inv_mem_ball_of_edist_lt
+
+/-- Real-distance `L`-bi-Lipschitz comparison derived from
+`Diffeomorph.HasTangentChartUniformBounds.edist_biLipschitz` on a pseudometric space. -/
+theorem HasTangentChartUniformBounds.dist_biLipschitz
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [RiemannianBundle (TangentSpace I : M → Type _)]
+    {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M} {hfΛ : ⇑f '' Λ = Λ}
+    {p : Λ → M} {r_ch r_dist L B : ℝ}
+    (h : f.HasTangentChartUniformBounds hfΛ p r_ch r_dist L B)
+    (x : Λ) {v w : TangentSpace I (x : M)}
+    (hv : v ∈ ball (0 : TangentSpace I (x : M)) r_dist)
+    (hw : w ∈ ball (0 : TangentSpace I (x : M)) r_dist) :
+    L⁻¹ * ‖v - w‖ ≤ dist (I.tangentChart (p x) x v) (I.tangentChart (p x) x w) ∧
+    dist (I.tangentChart (p x) x v) (I.tangentChart (p x) x w) ≤ L * ‖v - w‖ := by
+  have hLpos : 0 < L := zero_lt_one.trans_le h.one_le_L
+  obtain ⟨hlo, hup⟩ := h.edist_biLipschitz x v hv w hw
+  rw [edist_dist] at hlo hup
+  exact ⟨(ENNReal.ofReal_le_ofReal_iff dist_nonneg).1 hlo,
+    (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hup⟩
+
+/-- Real-distance version of `Diffeomorph.HasTangentChartUniformBounds.inv_mem_ball_of_edist_lt`
+on a pseudometric space. -/
+theorem HasTangentChartUniformBounds.inv_mem_ball_of_dist_lt
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [RiemannianBundle (TangentSpace I : M → Type _)]
+    {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M} {hfΛ : ⇑f '' Λ = Λ}
+    {p : Λ → M} {r_ch r_dist L B : ℝ}
+    (h : f.HasTangentChartUniformBounds hfΛ p r_ch r_dist L B)
+    (x : Λ) {y : M} (hxy : dist (x : M) y < r_dist / L) :
+    y ∈ (extChartAt I (p x)).source ∧
+    I.tangentChartInv (p x) x y ∈ ball (0 : TangentSpace I (x : M)) r_dist := by
+  have hLpos : 0 < L := zero_lt_one.trans_le h.one_le_L
+  refine h.inv_mem_ball_of_edist_lt x y ?_
+  rw [edist_dist]
+  exact (ENNReal.ofReal_lt_ofReal_iff (div_pos h.r_dist_pos hLpos)).2 hxy
 
 end Diffeomorph
 
@@ -144,7 +192,7 @@ section UniformBounds
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
 
 private theorem norm_trivializationAt_le_of_uniformCharts
     {g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)}
@@ -270,12 +318,16 @@ private theorem biLipschitz_of_uniformCharts
     let r₀ : ℝ := A.radius / M₀
     let L : ℝ := M₀ * M₀
     ∀ v ∈ ball (0 : TangentSpace I (x : M)) r₀, ∀ w ∈ ball (0 : TangentSpace I (x : M)) r₀,
-      L⁻¹ * ‖v - w‖ ≤ dist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w) ∧
-      dist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w) ≤ L * ‖v - w‖ := by
+      ENNReal.ofReal (L⁻¹ * ‖v - w‖) ≤
+        edist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w) ∧
+      edist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w) ≤
+        ENNReal.ofReal (L * ‖v - w‖) := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   let M₀ : ℝ := max 1 (A.K : ℝ)
   have hM₀pos : 0 < M₀ := zero_lt_one.trans_le (le_max_left _ _)
-  have hK_le : (A.K : ℝ) ≤ M₀ := le_max_right _ _
+  have hK_le : (A.K : ℝ≥0∞) ≤ ENNReal.ofReal M₀ := by
+    rw [ENNReal.ofReal_eq_coe_nnreal hM₀pos.le]
+    exact_mod_cast le_max_right (1 : ℝ) (A.K : ℝ)
   let e := trivializationAt E (TangentSpace I) (A.center x)
   have hbase : (x : M) ∈ e.baseSet := by
     rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]; exact A.mem_source x
@@ -291,40 +343,37 @@ private theorem biLipschitz_of_uniformCharts
         hAp 0 A.radius hu
   have hdiff : av - aw = e.continuousLinearMapAt ℝ x (v - w) := by
     simp only [av, aw, add_sub_add_left_eq_sub, map_sub]
-  have h1 : dist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w) ≤
-      M₀ * ‖av - aw‖ := by
-    have he := A.edist_symm_le x av (hball hv) aw (hball hw)
-    rw [edist_dist, edist_dist, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul (NNReal.coe_nonneg _), dist_eq_norm] at he
-    have hr := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 he
-    rw [ModelWithCorners.tangentChart_def, ModelWithCorners.tangentChart_def]
-    exact hr.trans (mul_le_mul_of_nonneg_right hK_le (norm_nonneg _))
-  have h2 : ‖av - aw‖ ≤
-      M₀ * dist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w) := by
-    have he := A.edist_le x av (hball hv) aw (hball hw)
-    rw [edist_dist, edist_dist, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul (NNReal.coe_nonneg _), dist_eq_norm] at he
-    have hr := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 he
-    rw [ModelWithCorners.tangentChart_def, ModelWithCorners.tangentChart_def]
-    exact hr.trans (mul_le_mul_of_nonneg_right hK_le dist_nonneg)
+  have hnorm_edist : edist av aw = ENNReal.ofReal ‖av - aw‖ := by rw [edist_dist, dist_eq_norm]
   refine ⟨?_, ?_⟩
-  · rw [inv_mul_le_iff₀ (mul_pos hM₀pos hM₀pos)]
-    calc ‖v - w‖ = ‖e.symmL ℝ x (av - aw)‖ := by rw [hdiff, e.symmL_continuousLinearMapAt hbase]
-      _ ≤ M₀ * ‖av - aw‖ := (e.symmL ℝ x).le_of_opNorm_le hBq _
-      _ ≤ M₀ * (M₀ * dist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w)) :=
-          by gcongr
-      _ = M₀ * M₀ * dist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w) :=
-          by ring
-  · calc dist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w)
-        ≤ M₀ * ‖av - aw‖ := h1
-      _ ≤ M₀ * (M₀ * ‖v - w‖) := by
-          gcongr; rw [hdiff]; exact (e.continuousLinearMapAt ℝ x).le_of_opNorm_le hAp _
-      _ = M₀ * M₀ * ‖v - w‖ := by ring
+  · have hvw : ‖v - w‖ ≤ M₀ * ‖av - aw‖ := by
+      calc ‖v - w‖ = ‖e.symmL ℝ x (av - aw)‖ := by rw [hdiff, e.symmL_continuousLinearMapAt hbase]
+        _ ≤ M₀ * ‖av - aw‖ := (e.symmL ℝ x).le_of_opNorm_le hBq _
+    rw [ENNReal.ofReal_mul' (norm_nonneg _), ENNReal.ofReal_inv_of_pos (mul_pos hM₀pos hM₀pos),
+      ENNReal.inv_mul_le_iff (ENNReal.ofReal_pos.2 (mul_pos hM₀pos hM₀pos)).ne'
+        ENNReal.ofReal_ne_top]
+    have h2 := (A.edist_le x av (hball hv) aw (hball hw)).trans (mul_le_mul' hK_le le_rfl)
+    rw [hnorm_edist] at h2
+    calc ENNReal.ofReal ‖v - w‖ ≤ ENNReal.ofReal (M₀ * ‖av - aw‖) := ENNReal.ofReal_le_ofReal hvw
+      _ = ENNReal.ofReal M₀ * ENNReal.ofReal ‖av - aw‖ := ENNReal.ofReal_mul hM₀pos.le
+      _ ≤ ENNReal.ofReal M₀ * (ENNReal.ofReal M₀ *
+            edist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w)) := by
+          rw [ModelWithCorners.tangentChart_def, ModelWithCorners.tangentChart_def]; gcongr
+      _ = ENNReal.ofReal (M₀ * M₀) *
+            edist (I.tangentChart (A.center x) x v) (I.tangentChart (A.center x) x w) := by
+          rw [← mul_assoc, ← ENNReal.ofReal_mul hM₀pos.le]
+  · have h1 := (A.edist_symm_le x av (hball hv) aw (hball hw)).trans (mul_le_mul' hK_le le_rfl)
+    rw [hnorm_edist, ← ENNReal.ofReal_mul hM₀pos.le] at h1
+    rw [ModelWithCorners.tangentChart_def, ModelWithCorners.tangentChart_def]
+    exact h1.trans <| ENNReal.ofReal_le_ofReal <| by
+      calc M₀ * ‖av - aw‖ ≤ M₀ * (M₀ * ‖v - w‖) := by
+            gcongr; rw [hdiff]; exact (e.continuousLinearMapAt ℝ x).le_of_opNorm_le hAp _
+        _ = M₀ * M₀ * ‖v - w‖ := by ring
 
 private theorem tangentChartInv_mem_ball_of_uniformCharts
     {g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)}
     {Λ : Set M} (A : Manifold.UniformCharts g Λ) (x : Λ) {y : M}
-    (hxy : dist (x : M) y < A.radius / max 1 (A.K : ℝ) / (max 1 (A.K : ℝ) * max 1 (A.K : ℝ))) :
+    (hxy : edist (x : M) y <
+      ENNReal.ofReal (A.radius / max 1 (A.K : ℝ) / (max 1 (A.K : ℝ) * max 1 (A.K : ℝ)))) :
     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
     y ∈ (extChartAt I (A.center x)).source ∧
     I.tangentChartInv (A.center x) x y ∈ ball (0 : TangentSpace I (x : M))
@@ -333,33 +382,38 @@ private theorem tangentChartInv_mem_ball_of_uniformCharts
   let M₀ : ℝ := max 1 (A.K : ℝ)
   have hM₀1 : 1 ≤ M₀ := le_max_left _ _
   have hM₀pos : 0 < M₀ := zero_lt_one.trans_le hM₀1
-  have hK_le : (A.K : ℝ) ≤ M₀ := le_max_right _ _
+  have hK_le : (A.K : ℝ≥0∞) ≤ ENNReal.ofReal M₀ := by
+    rw [ENNReal.ofReal_eq_coe_nnreal hM₀pos.le]
+    exact_mod_cast le_max_right (1 : ℝ) (A.K : ℝ)
   let r₀ : ℝ := A.radius / M₀
   have hr₀pos : 0 < r₀ := div_pos A.radius_pos hM₀pos
   let L : ℝ := M₀ * M₀
   have hL1 : 1 ≤ L := by nlinarith
-  have hlt : edist (x : M) y < ENNReal.ofReal A.radius := by
-    rw [edist_dist]
-    refine ENNReal.ofReal_lt_ofReal_iff A.radius_pos |>.2 (hxy.trans_le ?_)
-    exact (div_le_self hr₀pos.le hL1).trans (div_le_self A.radius_pos.le hM₀1)
+  have hlt : edist (x : M) y < ENNReal.ofReal A.radius :=
+    hxy.trans_le (ENNReal.ofReal_le_ofReal <|
+      (div_le_self hr₀pos.le hL1).trans (div_le_self A.radius_pos.le hM₀1))
   obtain ⟨hysrc, hedist⟩ := A.edist_extChartAt_le x y hlt
-  rw [edist_dist, edist_dist, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul (NNReal.coe_nonneg _), dist_eq_norm] at hedist
-  have hnorm_ext :
-      ‖extChartAt I (A.center x) y - extChartAt I (A.center x) x‖ ≤ M₀ * dist (x : M) y := by
-    have hr := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hedist
-    rw [norm_sub_rev] at hr
-    exact hr.trans (mul_le_mul_of_nonneg_right hK_le dist_nonneg)
+  have hnorm_lt : ‖extChartAt I (A.center x) y - extChartAt I (A.center x) x‖ < r₀ / M₀ := by
+    have h1 : ENNReal.ofReal ‖extChartAt I (A.center x) y - extChartAt I (A.center x) x‖ <
+        ENNReal.ofReal (r₀ / M₀) := by
+      calc ENNReal.ofReal ‖extChartAt I (A.center x) y - extChartAt I (A.center x) x‖
+          = edist (extChartAt I (A.center x) x) (extChartAt I (A.center x) y) := by
+              rw [edist_dist, dist_eq_norm, norm_sub_rev]
+        _ ≤ (A.K : ℝ≥0∞) * edist (x : M) y := hedist
+        _ ≤ ENNReal.ofReal M₀ * edist (x : M) y := by gcongr
+        _ < ENNReal.ofReal M₀ * ENNReal.ofReal (r₀ / L) :=
+            ENNReal.mul_lt_mul_right (ENNReal.ofReal_pos.2 hM₀pos).ne' ENNReal.ofReal_ne_top hxy
+        _ = ENNReal.ofReal (M₀ * (r₀ / L)) := (ENNReal.ofReal_mul hM₀pos.le).symm
+        _ = ENNReal.ofReal (r₀ / M₀) := by congr 1; dsimp only [L]; field_simp
+    exact (ENNReal.ofReal_lt_ofReal_iff (div_pos hr₀pos hM₀pos)).1 h1
   refine ⟨hysrc, mem_ball_zero_iff.2 ?_⟩
   rw [ModelWithCorners.tangentChartInv_def]
   calc ‖(trivializationAt E (TangentSpace I) (A.center x)).symmL ℝ x
           (extChartAt I (A.center x) y - extChartAt I (A.center x) x)‖
       ≤ M₀ * ‖extChartAt I (A.center x) y - extChartAt I (A.center x) x‖ :=
         ContinuousLinearMap.le_of_opNorm_le _ (norm_trivializationAt_le_of_uniformCharts A x).2 _
-    _ ≤ M₀ * (M₀ * dist (x : M) y) := by gcongr
-    _ = L * dist (x : M) y := by ring
-    _ < L * (r₀ / L) := mul_lt_mul_of_pos_left hxy (zero_lt_one.trans_le hL1)
-    _ = r₀ := mul_div_cancel₀ _ (zero_lt_one.trans_le hL1).ne'
+    _ < M₀ * (r₀ / M₀) := mul_lt_mul_of_pos_left hnorm_lt hM₀pos
+    _ = r₀ := mul_div_cancel₀ r₀ hM₀pos.ne'
 
 /-- Derive `Diffeomorph.HasTangentChartUniformBounds` directly from
 `TauCeti.Manifold.UniformCharts`, using the same chart centres `A.center`. -/
@@ -411,8 +465,8 @@ theorem Manifold.UniformCharts.hasTangentChartUniformBounds
 
 /-- **Uniform linearized chart bounds from local bi-Lipschitz chart comparison.** For a `C¹`
 diffeomorphism `f` preserving a compact set `Λ ⊆ I.interior M` on a manifold equipped with a
-continuous Riemannian tangent bundle and a pseudometric satisfying `I.LocallyBiLipschitzExtChart M`,
-`Diffeomorph.HasTangentChartUniformBounds` holds. -/
+continuous Riemannian tangent bundle and an extended pseudometric satisfying
+`I.LocallyBiLipschitzExtChart M`, `Diffeomorph.HasTangentChartUniformBounds` holds. -/
 theorem exists_tangentChart_uniform_bounds_of_locallyBiLipschitz
     [hR : RiemannianBundle (TangentSpace I : M → Type _)]
     [hcont : IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
@@ -431,15 +485,15 @@ theorem exists_tangentChart_uniform_bounds_of_locallyBiLipschitz
 
 /-- **Uniform linearized chart bounds over a compact invariant set.** For a `C¹` diffeomorphism `f`
 preserving a compact set `Λ ⊆ I.interior M` on a manifold equipped with a continuous Riemannian
-metric and a pseudometric agreeing with `Manifold.riemannianEDist I` at distances `< ε`,
+metric and an extended pseudometric agreeing with `Manifold.riemannianEDist I` at distances `< ε`,
 `Diffeomorph.HasTangentChartUniformBounds` holds for any continuous Riemannian metric `g` on the
 tangent bundle (defaulting to the ambient metric), with tangent-space norms measured by `g` and
-manifold distances measured by the ambient `dist`. -/
+manifold distances measured by the ambient `edist`. -/
 theorem exists_tangentChart_uniform_bounds
     [RiemannianBundle (TangentSpace I : M → Type _)]
     [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
-    {ε : ℝ} (hε : 0 < ε)
-    (hd : ∀ x y : M, dist x y < ε → edist x y = Manifold.riemannianEDist I x y)
+    {ε : ℝ≥0∞} (hε : 0 < ε)
+    (hd : ∀ x y : M, edist x y < ε → edist x y = Manifold.riemannianEDist I x y)
     (f : M ≃ₘ^1⟮I, I⟯ M) {Λ : Set M} (hΛ : IsCompact Λ) (hΛint : Λ ⊆ I.interior M)
     (hfΛ : ⇑f '' Λ = Λ)
     (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _) :=
@@ -448,7 +502,7 @@ theorem exists_tangentChart_uniform_bounds
     ∃ (p : Λ → M) (r_ch r_dist L B : ℝ),
       f.HasTangentChartUniformBounds hfΛ p r_ch r_dist L B := by
   obtain ⟨A⟩ := Manifold.nonempty_uniformCharts_of_locallyBiLipschitz
-    (Manifold.locallyBiLipschitzExtChart_of_dist (I := I) hε hd) g hΛ hΛint
+    (Manifold.locallyBiLipschitzExtChart_of_edist (I := I) hε hd) g hΛ hΛint
   obtain ⟨r_ch, r_dist, L, B, h⟩ := A.hasTangentChartUniformBounds f hΛ hfΛ
   exact ⟨A.center, r_ch, r_dist, L, B, h⟩
 

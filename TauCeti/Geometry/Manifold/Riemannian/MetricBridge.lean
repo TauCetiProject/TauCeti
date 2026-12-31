@@ -74,10 +74,11 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
 * `TauCeti.Manifold.locallyLipschitzOn_extChartAt_symm`: the inverse of an extended chart is locally
   Lipschitz on the chart target, including at boundary and corner points.
 * `TauCeti.Manifold.exists_open_biLipschitz_extChartAt_riemannianEDist`,
+  `TauCeti.Manifold.exists_open_biLipschitz_extChartAt_edist`,
   `TauCeti.Manifold.exists_open_biLipschitz_extChartAt_dist`, and
-  `TauCeti.Manifold.locallyBiLipschitzExtChart_of_dist`: local bi-Lipschitz comparisons
-  between an extended chart and the Riemannian extended distance or a pseudometric agreeing with it
-  at distances below a positive threshold.
+  `TauCeti.Manifold.locallyBiLipschitzExtChart_of_edist`: local bi-Lipschitz comparisons
+  between an extended chart and the Riemannian extended distance or an extended pseudometric (or
+  pseudometric) agreeing with it at distances below a positive threshold.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
@@ -660,6 +661,35 @@ theorem exists_open_biLipschitz_extChartAt_riemannianEDist
   · rw [ENNReal.ofReal_mul hCpos.le, ENNReal.ofReal_eq_coe_nnreal (norm_nonneg _)]
     exact hrev.trans (mul_le_mul' hK₂C' le_rfl)
 
+/-- Local bi-Lipschitz comparison between `extChartAt I p` and an extended pseudometric agreeing
+with `Manifold.riemannianEDist I` at distances `< ε`. -/
+theorem exists_open_biLipschitz_extChartAt_edist
+    {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    [RiemannianBundle (TangentSpace I : M → Type _)]
+    [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
+    {ε : ℝ≥0∞} (hε : 0 < ε)
+    (hd : ∀ x y : M, edist x y < ε → edist x y = Manifold.riemannianEDist I x y)
+    {p q : M} (hq : q ∈ (extChartAt I p).source) :
+    ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
+      ∃ C : ℝ, 1 ≤ C ∧ ∀ y ∈ W, ∀ z ∈ W,
+        ENNReal.ofReal (C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖) ≤ edist y z ∧
+        edist y z ≤ ENNReal.ofReal (C * ‖extChartAt I p y - extChartAt I p z‖) := by
+  obtain ⟨W₀, hW₀open, hqW₀, hW₀sub, C, hC1, hbi⟩ :=
+    exists_open_biLipschitz_extChartAt_riemannianEDist (I := I) hq
+  let c : ℝ≥0∞ := min ε 1
+  have hc : 0 < c := lt_min hε zero_lt_one
+  have hc2 : 0 < c / 2 := ENNReal.div_pos hc.ne' (by norm_num)
+  refine ⟨W₀ ∩ Metric.eball q (c / 2), hW₀open.inter Metric.isOpen_eball,
+    ⟨hqW₀, Metric.mem_eball_self hc2⟩, inter_subset_left.trans hW₀sub,
+    C, hC1, fun y hy z hz ↦ ?_⟩
+  have hedist_lt : edist y z < ε := by
+    calc edist y z ≤ edist y q + edist z q := edist_triangle_right y z q
+      _ < c / 2 + c / 2 := ENNReal.add_lt_add (Metric.mem_eball.1 hy.2) (Metric.mem_eball.1 hz.2)
+      _ = c := ENNReal.add_halves c
+      _ ≤ ε := min_le_left ε 1
+  rw [hd y z hedist_lt]
+  exact hbi y hy.1 z hz.1
+
 /-- Local bi-Lipschitz comparison between `extChartAt I p` and a pseudometric agreeing with
 `Manifold.riemannianEDist I` at distances `< ε`. -/
 theorem exists_open_biLipschitz_extChartAt_dist
@@ -673,34 +703,30 @@ theorem exists_open_biLipschitz_extChartAt_dist
       ∃ C : ℝ, 1 ≤ C ∧ ∀ y ∈ W, ∀ z ∈ W,
         C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ ≤ dist y z ∧
         dist y z ≤ C * ‖extChartAt I p y - extChartAt I p z‖ := by
-  obtain ⟨W₀, hW₀open, hqW₀, hW₀sub, C, hC1, hbi⟩ :=
-    exists_open_biLipschitz_extChartAt_riemannianEDist (I := I) hq
-  refine ⟨W₀ ∩ Metric.ball q (ε / 2), hW₀open.inter Metric.isOpen_ball,
-    ⟨hqW₀, Metric.mem_ball_self (half_pos hε)⟩, inter_subset_left.trans hW₀sub,
-    C, hC1, fun y hy z hz ↦ ?_⟩
-  have hdist_lt : dist y z < ε := by
-    calc dist y z ≤ dist y q + dist z q := dist_triangle_right y z q
-      _ < ε / 2 + ε / 2 := add_lt_add (Metric.mem_ball.1 hy.2) (Metric.mem_ball.1 hz.2)
-      _ = ε := add_halves ε
-  have hdeq : dist y z = (Manifold.riemannianEDist I y z).toReal := by
-    rw [dist_edist, hd y z hdist_lt]
-  obtain ⟨hlo, hup⟩ := hbi y hy.1 z hz.1
-  rw [hdeq]
-  exact ⟨(ENNReal.ofReal_le_iff_le_toReal (hup.trans_lt ENNReal.ofReal_lt_top).ne).1 hlo,
-    ENNReal.toReal_le_of_le_ofReal (by positivity) hup⟩
+  obtain ⟨W, hWo, hqW, hWs, C, hC1, hbi⟩ :=
+    exists_open_biLipschitz_extChartAt_edist (I := I) (ENNReal.ofReal_pos.2 hε)
+      (fun x y hxy ↦ hd x y (by
+        rw [edist_dist] at hxy
+        exact (ENNReal.ofReal_lt_ofReal_iff hε).1 hxy))
+      hq
+  refine ⟨W, hWo, hqW, hWs, C, hC1, fun y hy z hz ↦ ?_⟩
+  obtain ⟨hlo, hup⟩ := hbi y hy z hz
+  rw [edist_dist] at hlo hup
+  exact ⟨(ENNReal.ofReal_le_ofReal_iff dist_nonneg).1 hlo,
+    (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hup⟩
 
-/-- A pseudometric agreeing with `Manifold.riemannianEDist I` at distances `< ε` (for some
-`ε > 0`) makes every extended chart locally bi-Lipschitz. -/
-theorem locallyBiLipschitzExtChart_of_dist
-    {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+/-- An extended pseudometric agreeing with `Manifold.riemannianEDist I` at distances `< ε` (for
+some `ε > 0`) makes every extended chart locally bi-Lipschitz. -/
+theorem locallyBiLipschitzExtChart_of_edist
+    {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
     [RiemannianBundle (TangentSpace I : M → Type _)]
     [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
-    {ε : ℝ} (hε : 0 < ε)
-    (hd : ∀ x y : M, dist x y < ε → edist x y = Manifold.riemannianEDist I x y) :
+    {ε : ℝ≥0∞} (hε : 0 < ε)
+    (hd : ∀ x y : M, edist x y < ε → edist x y = Manifold.riemannianEDist I x y) :
     I.LocallyBiLipschitzExtChart M :=
   (I.locallyBiLipschitzExtChart_iff M).2 fun _ _ hq ↦
     let ⟨W, hWo, hqW, hWs, C, hC1, hbi⟩ :=
-      exists_open_biLipschitz_extChartAt_dist (I := I) hε hd hq
+      exists_open_biLipschitz_extChartAt_edist (I := I) hε hd hq
     ⟨W, hWo, hqW, hWs, C, zero_lt_one.trans_le hC1, hbi⟩
 
 end LocalComparison

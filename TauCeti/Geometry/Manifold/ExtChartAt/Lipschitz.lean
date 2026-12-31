@@ -17,9 +17,10 @@ with a function that is `C¹` in those coordinates. In particular this applies t
 of charts, even at corners, since the model has convex range.
 
 This file also defines `ModelWithCorners.LocallyBiLipschitzExtChart`, expressing that every
-extended chart is locally bi-Lipschitz with respect to the manifold pseudometric, together with
-its characterization `ModelWithCorners.locallyBiLipschitzExtChart_iff` and elimination lemma
-`ModelWithCorners.LocallyBiLipschitzExtChart.exists_open`.
+extended chart is locally bi-Lipschitz with respect to the manifold extended pseudometric `edist`,
+together with its characterization `ModelWithCorners.locallyBiLipschitzExtChart_iff` and
+elimination lemmas `ModelWithCorners.LocallyBiLipschitzExtChart.exists_open` and
+`ModelWithCorners.LocallyBiLipschitzExtChart.exists_open_dist`.
 -/
 
 public section
@@ -86,16 +87,17 @@ section LocallyBiLipschitz
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
-  (M : Type*) [PseudoMetricSpace M] [ChartedSpace H M]
+  (M : Type*) [PseudoEMetricSpace M] [ChartedSpace H M]
 
-/-- Local bi-Lipschitz equivalence between extended charts and the manifold pseudometric `dist`.
-This property depends only on the manifold pseudometric and not on any tangent-bundle norm. -/
+/-- Local bi-Lipschitz equivalence between extended charts and the manifold extended pseudometric
+`edist`. This property depends only on the manifold extended pseudometric and not on any
+tangent-bundle norm. -/
 def ModelWithCorners.LocallyBiLipschitzExtChart : Prop :=
   ∀ p q : M, q ∈ (extChartAt I p).source →
     ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
       ∃ C : ℝ, 0 < C ∧ ∀ y ∈ W, ∀ z ∈ W,
-        C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ ≤ dist y z ∧
-        dist y z ≤ C * ‖extChartAt I p y - extChartAt I p z‖
+        ENNReal.ofReal (C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖) ≤ edist y z ∧
+        edist y z ≤ ENNReal.ofReal (C * ‖extChartAt I p y - extChartAt I p z‖)
 
 /-- Characterization of `ModelWithCorners.LocallyBiLipschitzExtChart`. -/
 theorem ModelWithCorners.locallyBiLipschitzExtChart_iff :
@@ -103,19 +105,35 @@ theorem ModelWithCorners.locallyBiLipschitzExtChart_iff :
       ∀ p q : M, q ∈ (extChartAt I p).source →
         ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
           ∃ C : ℝ, 0 < C ∧ ∀ y ∈ W, ∀ z ∈ W,
-            C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ ≤ dist y z ∧
-            dist y z ≤ C * ‖extChartAt I p y - extChartAt I p z‖ :=
+            ENNReal.ofReal (C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖) ≤ edist y z ∧
+            edist y z ≤ ENNReal.ofReal (C * ‖extChartAt I p y - extChartAt I p z‖) :=
   Iff.rfl
 
 /-- Extract a local bi-Lipschitz neighborhood around `q ∈ (extChartAt I p).source` from
 `ModelWithCorners.LocallyBiLipschitzExtChart`. -/
 theorem ModelWithCorners.LocallyBiLipschitzExtChart.exists_open {I : ModelWithCorners 𝕜 E H}
+    {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
+    (h : I.LocallyBiLipschitzExtChart M) {p q : M} (hq : q ∈ (extChartAt I p).source) :
+    ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
+      ∃ C : ℝ, 0 < C ∧ ∀ y ∈ W, ∀ z ∈ W,
+        ENNReal.ofReal (C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖) ≤ edist y z ∧
+        edist y z ≤ ENNReal.ofReal (C * ‖extChartAt I p y - extChartAt I p z‖) :=
+  h p q hq
+
+/-- Extract a local real-distance bi-Lipschitz neighborhood around `q ∈ (extChartAt I p).source`
+from `ModelWithCorners.LocallyBiLipschitzExtChart` on a pseudometric space. -/
+theorem ModelWithCorners.LocallyBiLipschitzExtChart.exists_open_dist {I : ModelWithCorners 𝕜 E H}
     {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
     (h : I.LocallyBiLipschitzExtChart M) {p q : M} (hq : q ∈ (extChartAt I p).source) :
     ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
       ∃ C : ℝ, 0 < C ∧ ∀ y ∈ W, ∀ z ∈ W,
         C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ ≤ dist y z ∧
-        dist y z ≤ C * ‖extChartAt I p y - extChartAt I p z‖ :=
-  h p q hq
+        dist y z ≤ C * ‖extChartAt I p y - extChartAt I p z‖ := by
+  obtain ⟨W, hWo, hqW, hWs, C, hCpos, hbi⟩ := h.exists_open hq
+  refine ⟨W, hWo, hqW, hWs, C, hCpos, fun y hy z hz ↦ ?_⟩
+  obtain ⟨hlo, hup⟩ := hbi y hy z hz
+  rw [edist_dist] at hlo hup
+  exact ⟨(ENNReal.ofReal_le_ofReal_iff dist_nonneg).1 hlo,
+    (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hup⟩
 
 end LocallyBiLipschitz

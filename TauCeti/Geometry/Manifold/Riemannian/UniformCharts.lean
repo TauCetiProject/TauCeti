@@ -31,10 +31,10 @@ the estimates used in local arguments hold with constants that do not depend on 
 
 These data are collected in `TauCeti.Manifold.UniformCharts`, and exist by
 `TauCeti.Manifold.nonempty_uniformCharts` (for the Riemannian distance) or
-`TauCeti.Manifold.nonempty_uniformCharts_of_locallyBiLipschitz` (for any pseudometric satisfying
-`ModelWithCorners.LocallyBiLipschitzExtChart`). If `h` is a `C¹` map of `M` which maps `Λ` into
-itself, its expressions in the charts at `x` and at `h x` are `C¹` near the image of `x`, and their
-derivatives are uniformly close to that at the image of `x`
+`TauCeti.Manifold.nonempty_uniformCharts_of_locallyBiLipschitz` (for any extended pseudometric
+satisfying `ModelWithCorners.LocallyBiLipschitzExtChart`). If `h` is a `C¹` map of `M` which maps
+`Λ` into itself, its expressions in the charts at `x` and at `h x` are `C¹` near the image of `x`,
+and their derivatives are uniformly close to that at the image of `x`
 (`TauCeti.Manifold.UniformCharts.eventually_norm_fderiv_writtenInCharts_sub_lt`).
 
 The chart `chartAt H x` at `x` itself has no such uniformity, since it need not depend on `x` in any
@@ -118,8 +118,11 @@ private theorem nonempty_uniformCharts_of_exists_open
     rw [edist_comm]
     exact hy.trans_le (ENNReal.ofReal_le_ofReal hρ.2.le)
   obtain ⟨ρ, hρ, hρ₀⟩ := (((eventually_all_finite T.finite_toSet).2 fun p hp ↦
-    ((hN p).eventually_ball_extChartAt_subset (I := I) (hNint p hp) (hO p) (hNO p)
-      ((hNO p).trans (hOs p))).and (hedist p)).and self_mem_nhdsWithin).exists
+    ((hN p).eventually_ball_extChartAt_subset (I := I) (hO p) (hNO p)
+      ((hNO p).trans (hOs p)) fun x hx ↦
+        (I.isInteriorPoint_iff_of_mem_atlas (n := 1) one_ne_zero (chart_mem_atlas H p)
+          (extChartAt_source I p ▸ (hNO p).trans (hOs p) hx)).1 (hNint p hp hx)).and
+      (hedist p)).and self_mem_nhdsWithin).exists
   have hK (x : Λ) : K (c x) ≤ T.sup K := Finset.le_sup (hcT x)
   have hball (x : Λ) {a : E} (ha : a ∈ ball (extChartAt I (c x) x) ρ) :
       a ∈ (extChartAt I (c x)).target ∧ (extChartAt I (c x)).symm a ∈ O (c x) :=
@@ -152,10 +155,9 @@ theorem nonempty_uniformCharts
     g.exists_extChartAt_bilipschitz_and_norm_mvfderiv_le
 
 /-- **Uniform charts exist from local bi-Lipschitz chart comparison.** On a `C¹` manifold equipped
-with a pseudometric satisfying `I.LocallyBiLipschitzExtChart M`, every compact subset of
+with an extended pseudometric satisfying `I.LocallyBiLipschitzExtChart M`, every compact subset of
 `I.interior M` has uniform charts for every continuous Riemannian metric `g`. -/
-theorem nonempty_uniformCharts_of_locallyBiLipschitz {M : Type*} [PseudoMetricSpace M]
-    [ChartedSpace H M] [IsManifold I 1 M] (hloc : I.LocallyBiLipschitzExtChart M)
+theorem nonempty_uniformCharts_of_locallyBiLipschitz (hloc : I.LocallyBiLipschitzExtChart M)
     (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) {Λ : Set M}
     (hΛ : IsCompact Λ) (hΛint : Λ ⊆ I.interior M) : Nonempty (UniformCharts g Λ) := by
   refine nonempty_uniformCharts_of_exists_open g hΛ hΛint fun p ↦ ?_
@@ -164,14 +166,18 @@ theorem nonempty_uniformCharts_of_locallyBiLipschitz {M : Type*} [PseudoMetricSp
   obtain ⟨U₁, hU₁sub, hU₁o, hpU₁⟩ := _root_.mem_nhds_iff.1 h₁
   refine ⟨max K₁ C.toNNReal, U₁ ∩ W, hU₁o.inter hWo, ⟨hpU₁, hpW⟩, inter_subset_right.trans hWs,
     fun y hy z hz ↦ ?_, fun y hy v ↦ ?_⟩
-  · have hKC : C ≤ ((max K₁ C.toNNReal : ℝ≥0) : ℝ) :=
-      (Real.le_coe_toNNReal C).trans (NNReal.coe_le_coe.2 (le_max_right K₁ C.toNNReal))
+  · have hKC : ENNReal.ofReal C ≤ (max K₁ C.toNNReal : ℝ≥0) := by
+      rw [ENNReal.ofReal]
+      exact ENNReal.coe_le_coe.2 (le_max_right K₁ C.toNNReal)
     obtain ⟨hlo, hup⟩ := hbi y hy.2 z hz.2
-    rw [edist_dist, edist_dist, dist_eq_norm,
-      ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul (NNReal.coe_nonneg _), ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-    exact ⟨ENNReal.ofReal_le_ofReal (((inv_mul_le_iff₀ hCpos).1 hlo).trans (by gcongr)),
-      ENNReal.ofReal_le_ofReal (hup.trans (by gcongr))⟩
+    have hnorm_edist : ENNReal.ofReal ‖extChartAt I p y - extChartAt I p z‖ =
+        edist (extChartAt I p y) (extChartAt I p z) := by
+      rw [edist_dist, dist_eq_norm]
+    rw [ENNReal.ofReal_mul' (norm_nonneg _), ENNReal.ofReal_inv_of_pos hCpos,
+      ENNReal.inv_mul_le_iff (ENNReal.ofReal_pos.2 hCpos).ne' ENNReal.ofReal_ne_top,
+      hnorm_edist] at hlo
+    rw [ENNReal.ofReal_mul hCpos.le, hnorm_edist] at hup
+    exact ⟨hlo.trans (by gcongr), hup.trans (by gcongr)⟩
   · exact ⟨(hU₁sub hy.1 v).1.trans (by gcongr; exact le_max_left _ _),
       (hU₁sub hy.1 v).2.trans (by gcongr; exact le_max_left _ _)⟩
 

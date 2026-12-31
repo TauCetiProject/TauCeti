@@ -40,14 +40,14 @@ points of a compact subset of the chart target which the inverse chart maps into
 closed balls of a common radius, intersected with the range of the model, with the same property
 (`IsCompact.exists_pos_forall_closedBall_inter_range_subset`). A continuous map on
 `M` is uniformly continuous in the chart coordinates of the points whose coordinates lie in a
-the chart coordinates lie in a
-closed ball inside the chart target
-(`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`). For a compact subset of the
-interior of a `C¹` manifold, the balls of a small radius around the coordinates of its points lie
-in the chart target and are mapped into a given open neighbourhood of the set
-(`IsCompact.eventually_ball_extChartAt_subset`). Over `ℝ`, on a compact subset of the interior of
-the manifold, a `C¹` map written in two charts has values and derivatives on these balls which are
-uniformly close to those at the centres (`IsCompact.eventually_norm_fderiv_writtenInCharts_sub_lt`).
+closed ball inside the chart target, when `E` is proper
+(`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`). For a compact subset of a chart
+source whose chart image lies in the interior of the chart target, the balls of a small radius
+around the coordinates of its points lie in the chart target and are mapped into a given open
+neighbourhood of the set (`IsCompact.eventually_ball_extChartAt_subset`). Over `ℝ`, on a compact
+subset of the interior of the manifold, a `C¹` map written in two charts has values and derivatives
+on these balls which are uniformly close to those at the centres
+(`IsCompact.eventually_norm_fderiv_writtenInCharts_sub_lt`).
 
 For a map `Φ` of a set `s` into `M`, for any model, the image `Φ '' s` read in an extended chart is
 the image of the part of `s` over the chart source under `Φ` read in the chart
@@ -187,13 +187,14 @@ theorem IsCompact.exists_pos_forall_closedBall_inter_range_subset {K : Set E} (h
     ((Metric.closedBall_subset_cthickening hz R).trans hRW)⟩
 
 omit [I.Boundaryless] in
-/-- **Uniform balls in a chart.** On a `C¹` manifold, let `O` be open in `M` and let `N` be a
-compact subset of `I.interior M`, of `O`, and of the source of the extended chart at `p`. The balls
-of every small radius around the coordinates of the points of `N` lie in the chart target and are
-mapped into `O` by the inverse chart. -/
-theorem IsCompact.eventually_ball_extChartAt_subset [IsManifold I 1 M] {N O : Set M}
-    (hN : IsCompact N) (hNint : N ⊆ I.interior M) (hO : IsOpen O) (hNO : N ⊆ O) {p : M}
-    (hNs : N ⊆ (extChartAt I p).source) :
+/-- **Uniform balls in a chart.** Let `O` be open in `M` and let `N` be a compact subset of `O` and
+of the source of the extended chart at `p` whose chart coordinates lie in
+`interior (extChartAt I p).target`. The balls of every small radius around the coordinates of the
+points of `N` lie in the chart target and are mapped into `O` by the inverse chart. -/
+theorem IsCompact.eventually_ball_extChartAt_subset {N O : Set M}
+    (hN : IsCompact N) (hO : IsOpen O) (hNO : N ⊆ O) {p : M}
+    (hNs : N ⊆ (extChartAt I p).source)
+    (hNt : MapsTo (extChartAt I p) N (interior (extChartAt I p).target)) :
     ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ N,
       Metric.ball (extChartAt I p x) ρ ⊆ (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O := by
   let W : Set E := interior (extChartAt I p).target ∩ (extChartAt I p).symm ⁻¹' O
@@ -203,8 +204,7 @@ theorem IsCompact.eventually_ball_extChartAt_subset [IsManifold I 1 M] {N O : Se
   obtain ⟨R, hR, hRW⟩ := (hN.image_of_continuousOn
     ((continuousOn_extChartAt p).mono hNs)).exists_cthickening_subset_open hW (by
       rintro _ ⟨x, hx, rfl⟩
-      refine ⟨(I.isInteriorPoint_iff_of_mem_atlas (n := 1) one_ne_zero (chart_mem_atlas H p)
-        (extChartAt_source I p ▸ hNs hx)).1 (hNint hx), ?_⟩
+      refine ⟨hNt hx, ?_⟩
       rw [mem_preimage, (extChartAt I p).left_inv (hNs hx)]
       exact hNO hx)
   filter_upwards [Ioo_mem_nhdsGT hR] with ρ hρ x hx a ha
