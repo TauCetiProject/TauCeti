@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.HyperplaneCl
 public import TauCeti.Topology.VectorBundle.Projectivization.Chern.Basic
 import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Tensor
 import TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernClass
-import TauCeti.Topology.VectorBundle.Projectivization.Chern.WhitneySum
 
 /-!
 # Integral Chern classes of ordered projective twist sums
@@ -105,7 +104,6 @@ theorem evenHyperplaneClass_def (n : ℕ) :
       ((TopCat.of (ℙ ℂ (Fin (n + 1) → ℂ))).uliftIntegralCohomologyEquiv 2 (hyperplaneClass n)) :=
   (rfl)
 
-local instance : Fact (finrank ℂ ℂ = finrank ℂ ℂ) := ⟨rfl⟩
 local instance : Fact (finrank ℂ (EuclideanSpace ℂ (Fin 2)) = finrank ℂ (ℂ × ℂ)) :=
   ⟨by simp⟩
 local instance : Fact (finrank ℂ (EuclideanSpace ℂ (Fin 3)) = finrank ℂ (ℂ × (ℂ × ℂ))) :=

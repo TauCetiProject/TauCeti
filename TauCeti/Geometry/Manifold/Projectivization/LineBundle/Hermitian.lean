@@ -205,6 +205,7 @@ coordinate-projection maps. It lies over the identity of projective space. -/
 theorem continuous_twistSumHermitianEquiv (k : Fin 3 → ℤ) :
     Continuous fun p : TotalSpace (Fin 3 → ℂ) (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber ↦
       TotalSpace.mk' (ℂ × (ℂ × ℂ)) p.proj (twistSumHermitianEquiv k p.proj p.snd) := by
+  simp only [twistSumHermitianEquiv_apply]
   apply FiberBundle.Prod.continuous_iff.mpr
   refine ⟨(contMDiff_twistSumCore_apply k 0 (r := 0)).continuous, ?_⟩
   exact FiberBundle.Prod.continuous_iff.mpr
