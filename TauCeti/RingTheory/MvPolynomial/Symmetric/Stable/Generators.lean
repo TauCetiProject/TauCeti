@@ -44,6 +44,8 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 * `TauCeti.stablePsum_one_eq_stableEsymm`: `p₁ = e₁`.
 * `TauCeti.aeval_snoc_zero_esymm`: setting the last variable to `0` turns `e_d` in `n + 1`
   variables into `e_d` in `n` variables.
+* `TauCeti.stableSymmetricMul_stablePsumPart`: `p_μ p_ν = p_ρ` when the parts of `ρ` are those of
+  `μ` together with those of `ν`.
 * `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`;
   `TauCeti.SymmetricFunction.map_of_stablePsumPart` gives the value of a multiplicative map
   on `p_μ`, and `TauCeti.SymmetricFunction.of_stablePsumPart_eq_prod_map_psumOrZero` writes `p_μ`
@@ -178,6 +180,15 @@ theorem coe_stableSymmetricProj_stablePsumPart {n : ℕ} (μ : n.Partition) (d :
     (stableSymmetricProj R n d (stablePsumPart R μ) : MvPolynomial (Fin d) R) =
       psumPart (Fin d) R μ := by
   rw [stablePsumPart, stableSymmetricProj_mk]
+
+/-- **The product of two power-sum products** is the power-sum product of the union of their
+partitions: `p_μ p_ν = p_ρ` whenever the parts of `ρ` are those of `μ` together with those of
+`ν`. -/
+theorem stableSymmetricMul_stablePsumPart {m n : ℕ} {μ : m.Partition} {ν : n.Partition}
+    {ρ : (m + n).Partition} (h : ρ.parts = μ.parts + ν.parts) :
+    stableSymmetricMul R m n (stablePsumPart R μ) (stablePsumPart R ν) = stablePsumPart R ρ :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [psumPart, h, Multiset.prod_add]
 
 /-- The power-sum product of the (unique, empty) partition of `0` is the unit of the symmetric
 functions. -/
