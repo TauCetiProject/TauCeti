@@ -135,6 +135,14 @@ theorem coe_slCriticalTraceMode (k : ℕ) (r : ℤ) :
       vacuumMode r (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k) :=
   (rfl)
 
+/-- The only nonzero mode of `S₀ = n |0⟩` is `S₀[-1] = n`. -/
+@[simp]
+theorem slCriticalTraceMode_zero (r : ℤ) :
+    slCriticalTraceMode hΦ hΦs h 0 r = if r = -1 then ↑(Fintype.card n) else 0 :=
+  Subtype.ext <| by
+    rw [coe_slCriticalTraceMode, traceSugawaraVacuum_zero, map_smul, vacuumMode_vacuum]
+    split_ifs <;> simp [Nat.cast_smul_eq_nsmul]
+
 /-- The modes of `S₁` vanish. -/
 @[simp]
 theorem slCriticalTraceMode_one (r : ℤ) : slCriticalTraceMode hΦ hΦs h 1 r = 0 :=
@@ -427,6 +435,7 @@ theorem slCentralCharacter_homothety {R : Type*} [CommRing R] [Algebra K R] (u :
 variable [NeZero m]
 
 /-- **The oper coordinate of `χ_q`** is `3 / (n (n ^ 2 - 1)) q 0`, for `n = m + 1 ≥ 2`. -/
+@[simp]
 theorem sugawaraOperCoordinate_slCentralCharacter [TopologicalSpace K] [DiscreteTopology K]
     (q : Fin m → K⸨X⸩) :
     sugawaraOperCoordinate (hΦ := hΦ) (hΦs := hΦs) h (slCentralCharacter h q)
