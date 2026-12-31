@@ -8,9 +8,12 @@ module
 public import TauCeti.Analysis.Complex.Summability.Convolution
 public import TauCeti.Analysis.Complex.Summability.RayNbhd
 public import TauCeti.Analysis.LaplaceTransform.Ray
-import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Topology.Order.ProjIcc
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.LaplaceTransform.Convolution
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # The Borel convolution along a ray and its Laplace integral
@@ -38,11 +41,10 @@ one-sided Laplace transforms, `TauCeti.HasLaplace.posConvolution`.
 ## Main results
 
 * `DifferentiableOn.borelConv`: the convolution of two functions holomorphic on an open set
-  star-shaped about `0` is holomorphic there.
-* `TauCeti.norm_borelConv_le`: the bound `K₁ K₂ |ξ| exp (A |ξ|)` from exponential bounds on the
-  segment `(0, ξ)`.
+  star-shaped about `0` is holomorphic there, by the compact-parameter theorem
+  `TauCeti.analyticAt_integral_smul`.
 * `TauCeti.exists_norm_borelConv_le_of_mem_rayNbhd`: exponential growth of every rate `A' > A`
-  on the sector.
+  on the sector, from the bound `TauCeti.norm_borelConv_le`.
 * `TauCeti.rayLaplace_borelConv_of_integrableOn`: the product formula wherever the two Laplace
   integrals along the ray converge absolutely.
 * `TauCeti.rayLaplace_borelConv`: the three statements together under the hypotheses of the
@@ -61,20 +63,6 @@ public section
 
 open Complex MeasureTheory Metric Set
 
-/-- A function continuous on a set `U` star-shaped about `0` is bounded on the segments `[0, ξ]`
-with `ξ` in a closed ball contained in `U`. -/
-private theorem exists_bound_ofReal_mul_of_starConvex {ϕ : ℂ → ℂ} {U : Set ℂ}
-    (hϕ : ContinuousOn ϕ U) (hU₀ : StarConvex ℝ 0 U) {ξ₀ : ℂ} {r : ℝ}
-    (hr : closedBall ξ₀ r ⊆ U) :
-    ∃ M, ∀ ξ ∈ closedBall ξ₀ r, ∀ t ∈ Icc (0 : ℝ) 1, ‖ϕ (t * ξ)‖ ≤ M := by
-  set S := (fun p : ℂ × ℝ ↦ (p.2 : ℂ) * p.1) '' (closedBall ξ₀ r ×ˢ Icc 0 1)
-  have hS : IsCompact S := ((isCompact_closedBall _ _).prod isCompact_Icc).image (by fun_prop)
-  have hSU : S ⊆ U := by
-    rintro _ ⟨⟨ξ, t⟩, ⟨hξ, ht⟩, rfl⟩
-    simpa [real_smul] using hU₀.smul_mem (hr hξ) ht.1 ht.2
-  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn (hϕ.mono hSU)
-  exact ⟨M, fun ξ hξ t ht ↦ hM _ ⟨(ξ, t), ⟨hξ, ht⟩, rfl⟩⟩
-
 /-- **Holomorphy of the Borel convolution.** If `ϕ` and `ψ` are holomorphic on an open set `U`
 that is star-shaped about `0`, then so is `borelConv ϕ ψ`: for `ξ ∈ U` the convolution only
 evaluates `ϕ` and `ψ` on the segment `[0, ξ] ⊆ U`. -/
@@ -82,87 +70,33 @@ theorem DifferentiableOn.borelConv {ϕ ψ : ℂ → ℂ} {U : Set ℂ} (hϕ : Di
     (hψ : DifferentiableOn ℂ ψ U) (hU : IsOpen U) (hU₀ : StarConvex ℝ 0 U) :
     DifferentiableOn ℂ (TauCeti.borelConv ϕ ψ) U := by
   intro ξ₀ hξ₀
-  -- The segment from `0` to a point of `U` stays in `U`.
-  have hseg : ∀ ξ ∈ U, ∀ t ∈ Icc (0 : ℝ) 1, (t : ℂ) * ξ ∈ U := fun ξ hξ t ht ↦ by
-    simpa [real_smul] using hU₀.smul_mem hξ ht.1 ht.2
-  have h1t : ∀ t ∈ Icc (0 : ℝ) 1, 1 - t ∈ Icc (0 : ℝ) 1 := fun t ht ↦
-    ⟨sub_nonneg.2 ht.2, by linarith [ht.1]⟩
-  have hseg' : ∀ ξ ∈ U, ∀ t ∈ Icc (0 : ℝ) 1, (1 - (t : ℂ)) * ξ ∈ U := fun ξ hξ t ht ↦ by
-    simpa using hseg ξ hξ (1 - t) (h1t t ht)
-  -- Near `ξ₀`, the integrand is bounded uniformly in `t`.
-  obtain ⟨r, hr, hrU⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hξ₀)
-  obtain ⟨M₁, hM₁⟩ := exists_bound_ofReal_mul_of_starConvex hϕ.continuousOn hU₀ hrU
-  obtain ⟨M₂, hM₂⟩ := exists_bound_ofReal_mul_of_starConvex hψ.continuousOn hU₀ hrU
-  have heq : TauCeti.borelConv ϕ ψ =
-      fun ξ ↦ ∫ t in Ioc (0 : ℝ) 1, ξ * (ϕ (t * ξ) * ψ ((1 - t) * ξ)) :=
-    funext fun ξ ↦ by rw [TauCeti.borelConv_def, intervalIntegral.integral_of_le zero_le_one]
-  refine DifferentiableAt.differentiableWithinAt ?_
-  rw [heq]
-  refine (TauCeti.hasDerivAt_integral_of_dominated_of_differentiableOn
-    (F := fun ξ (t : ℝ) ↦ ξ * (ϕ (t * ξ) * ψ ((1 - t) * ξ))) (U := ball ξ₀ r)
-    (bound := fun _ ↦ (‖ξ₀‖ + r) * (M₁ * M₂)) isOpen_ball (mem_ball_self hr) (fun w hw ↦ ?_)
-    ?_ (integrable_const _) ?_).differentiableAt
-  · have hw' : w ∈ U := hrU (ball_subset_closedBall hw)
-    refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioc
-    exact continuousOn_const.mul
-      ((hϕ.continuousOn.comp (by fun_prop) fun t ht ↦ hseg w hw' t (Ioc_subset_Icc_self ht)).mul
-        (hψ.continuousOn.comp (by fun_prop) fun t ht ↦ hseg' w hw' t (Ioc_subset_Icc_self ht)))
-  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht w hw
-    have ht' := Ioc_subset_Icc_self ht
-    have hw' : w ∈ closedBall ξ₀ r := ball_subset_closedBall hw
-    have h₁ := hM₁ w hw' t ht'
-    have h₂ := hM₂ w hw' (1 - t) (h1t t ht')
-    push_cast at h₂
-    rw [norm_mul, norm_mul]
-    exact mul_le_mul (norm_le_of_mem_closedBall hw')
-      (mul_le_mul h₁ h₂ (norm_nonneg _) ((norm_nonneg _).trans h₁)) (by positivity)
-      (by positivity)
-  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-    have ht' := Ioc_subset_Icc_self ht
-    exact differentiableOn_id.mul
-      ((hϕ.comp (by fun_prop : Differentiable ℂ fun w : ℂ ↦ (t : ℂ) * w).differentiableOn
-          fun w hw ↦ hseg w (hrU (ball_subset_closedBall hw)) t ht').mul
-        (hψ.comp (by fun_prop : Differentiable ℂ fun w : ℂ ↦ (1 - (t : ℂ)) * w).differentiableOn
-          fun w hw ↦ hseg' w (hrU (ball_subset_closedBall hw)) t ht'))
+  -- Clamp the integration variable to `[0, 1]`, which does not change the integral, so that the
+  -- compact-parameter theorem applies with the compact set `[0, 1] ⊆ ℂ`.
+  let φ : ℝ → ℂ := fun t ↦ ((projIcc 0 1 zero_le_one t : ℝ) : ℂ)
+  have hφ : Continuous φ := continuous_ofReal.comp (continuous_subtypeVal.comp continuous_projIcc)
+  have hφK (t : ℝ) : φ t ∈ ofReal '' Icc (0 : ℝ) 1 :=
+    ⟨_, (projIcc 0 1 zero_le_one t).property, rfl⟩
+  -- The segment from `0` to `ξ₀` stays in `U`, where `ϕ` and `ψ` are analytic.
+  have hseg : ∀ t ∈ Icc (0 : ℝ) 1, (t : ℂ) * ξ₀ ∈ U := fun t ht ↦ by
+    simpa [real_smul] using hU₀.smul_mem hξ₀ ht.1 ht.2
+  have hkernel : ∀ y ∈ ofReal '' Icc (0 : ℝ) 1, AnalyticAt ℂ
+      (fun q : ℂ × ℂ ↦ q.1 * (ϕ (q.2 * q.1) * ψ ((1 - q.2) * q.1))) (ξ₀, y) := by
+    rintro _ ⟨t, ht, rfl⟩
+    have h1 : (1 - (t : ℂ)) * ξ₀ ∈ U := by
+      simpa using hseg (1 - t) ⟨sub_nonneg.2 ht.2, by linarith [ht.1]⟩
+    exact analyticAt_fst.mul
+      ((((hϕ.analyticOnNhd hU) _ (hseg t ht)).comp_of_eq (analyticAt_snd.mul analyticAt_fst)
+        rfl).mul (((hψ.analyticOnNhd hU) _ h1).comp_of_eq
+          ((analyticAt_const.sub analyticAt_snd).mul analyticAt_fst) rfl))
+  have h := TauCeti.analyticAt_integral_smul (μ := volume.restrict (Ioc (0 : ℝ) 1)) (g := 1)
+    (isCompact_Icc.image continuous_ofReal) hφ hφK hkernel (integrable_const _)
+  refine (h.differentiableAt.congr_of_eventuallyEq (.of_forall fun ξ ↦ ?_)).differentiableWithinAt
+  rw [TauCeti.borelConv_def, intervalIntegral.integral_of_le zero_le_one]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+  simp only [φ, projIcc_of_mem zero_le_one (Ioc_subset_Icc_self ht), Pi.one_apply, one_smul]
 
 namespace TauCeti
-
-/-- **The growth of the Borel convolution.** If `‖ϕ (t ξ)‖ ≤ K₁ exp (A |t ξ|)` and
-`‖ψ (t ξ)‖ ≤ K₂ exp (A |t ξ|)` for `0 < t < 1`, then
-`‖borelConv ϕ ψ ξ‖ ≤ K₁ K₂ |ξ| exp (A |ξ|)`: the exponentials of the two factors multiply to
-`exp (A |ξ|)` all along the segment. -/
-theorem norm_borelConv_le {ϕ ψ : ℂ → ℂ} {K₁ K₂ A : ℝ} {ξ : ℂ}
-    (hϕ : ∀ t ∈ Ioo (0 : ℝ) 1, ‖ϕ (t * ξ)‖ ≤ K₁ * Real.exp (A * ‖(t : ℂ) * ξ‖))
-    (hψ : ∀ t ∈ Ioo (0 : ℝ) 1, ‖ψ (t * ξ)‖ ≤ K₂ * Real.exp (A * ‖(t : ℂ) * ξ‖)) :
-    ‖borelConv ϕ ψ ξ‖ ≤ K₁ * K₂ * ‖ξ‖ * Real.exp (A * ‖ξ‖) := by
-  have hhalf : (2⁻¹ : ℝ) ∈ Ioo 0 1 := ⟨by norm_num, by norm_num⟩
-  have hK₁ : 0 ≤ K₁ := by
-    have := (norm_nonneg _).trans (hϕ _ hhalf)
-    exact nonneg_of_mul_nonneg_left this (Real.exp_pos _)
-  have hnorm : ∀ t : ℝ, 0 ≤ t → ‖(t : ℂ) * ξ‖ = t * ‖ξ‖ := fun t ht ↦ by
-    rw [norm_mul, norm_real, Real.norm_of_nonneg ht]
-  have h := intervalIntegral.norm_integral_le_of_norm_le_const_ae (a := 0) (b := 1)
-    (f := fun t : ℝ ↦ ξ * (ϕ (t * ξ) * ψ ((1 - t) * ξ)))
-    (C := K₁ * K₂ * ‖ξ‖ * Real.exp (A * ‖ξ‖)) ?_
-  · simpa [borelConv_def] using h
-  filter_upwards [Measure.ae_ne volume (1 : ℝ)] with t ht1 ht
-  rw [uIoc_of_le zero_le_one] at ht
-  have ht' : t ∈ Ioo (0 : ℝ) 1 := ⟨ht.1, lt_of_le_of_ne ht.2 ht1⟩
-  have h₁ := hϕ t ht'
-  have h₂ := hψ (1 - t) ⟨by linarith [ht'.2], by linarith [ht'.1]⟩
-  rw [hnorm t ht'.1.le] at h₁
-  rw [hnorm (1 - t) (by linarith [ht'.2])] at h₂
-  push_cast at h₂
-  have hexp : Real.exp (A * (t * ‖ξ‖)) * Real.exp (A * ((1 - t) * ‖ξ‖)) =
-      Real.exp (A * ‖ξ‖) := by
-    rw [← Real.exp_add]
-    ring_nf
-  calc ‖ξ * (ϕ (t * ξ) * ψ ((1 - t) * ξ))‖
-      = ‖ξ‖ * (‖ϕ (t * ξ)‖ * ‖ψ ((1 - t) * ξ)‖) := by rw [norm_mul, norm_mul]
-    _ ≤ ‖ξ‖ * (K₁ * Real.exp (A * (t * ‖ξ‖)) * (K₂ * Real.exp (A * ((1 - t) * ‖ξ‖)))) := by
-        gcongr
-    _ = K₁ * K₂ * ‖ξ‖ * (Real.exp (A * (t * ‖ξ‖)) * Real.exp (A * ((1 - t) * ‖ξ‖))) := by ring
-    _ = K₁ * K₂ * ‖ξ‖ * Real.exp (A * ‖ξ‖) := by rw [hexp]
 
 /-- **Exponential growth of the Borel convolution on a sector.** If `ϕ` and `ψ` grow at most
 like `exp (A |ξ|)` on the sector `rayNbhd θ δ`, then their convolution grows at most like
@@ -189,21 +123,6 @@ theorem exists_norm_borelConv_le_of_mem_rayNbhd {ϕ ψ : ℂ → ℂ} {θ δ K�
         rw [Real.exp_add]
         ring
     _ = K₁ * K₂ / (A' - A) * Real.exp (A' * ‖ξ‖) := by ring_nf
-
-/-- **The Borel convolution along a line through `0`.** At `ξ = r c` with `r` real, the
-convolution is `c` times the convolution `∫₀ʳ ϕ(u c) ψ((r - u) c) du` of the restrictions of
-`ϕ` and `ψ` to the line `ℝ c`. -/
-theorem borelConv_ofReal_mul (ϕ ψ : ℂ → ℂ) (r : ℝ) (c : ℂ) :
-    borelConv ϕ ψ (r * c) = c * ∫ u in (0 : ℝ)..r, ϕ (u * c) * ψ ((r - u : ℝ) * c) := by
-  have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := 1)
-    (fun u : ℝ ↦ c * (ϕ (u * c) * ψ ((r - u : ℝ) * c))) r
-  simp only [mul_zero, mul_one] at h
-  rw [borelConv_def, ← intervalIntegral.integral_const_mul, ← h, ← intervalIntegral.integral_smul]
-  refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  have h₁ : (t : ℂ) * (r * c) = ((r * t : ℝ) : ℂ) * c := by push_cast; ring
-  have h₂ : (1 - (t : ℂ)) * (r * c) = ((r - r * t : ℝ) : ℂ) * c := by push_cast; ring
-  simp only [h₁, h₂, real_smul]
-  ring
 
 /-- **The Laplace integral of a Borel convolution.** If the Laplace integrals of `ϕ` and `ψ`
 along the ray of argument `θ` converge absolutely at `z`, then the Laplace integral of
@@ -260,16 +179,26 @@ theorem rayLaplace_borelConv {θ δ R K₁ K₂ A : ℝ} {ϕ ψ : ℂ → ℂ} (
   refine ⟨hϕ.borelConv hψ (isOpen_ball.union (isOpen_rayNbhd θ δ))
     (starConvex_ball_union_rayNbhd hR θ δ),
     fun A' hA' ↦ exists_norm_borelConv_le_of_mem_rayNbhd hϕg hψg hA', fun z hz ↦ ?_⟩
+  set w := cexp (z + θ * I)
   have hray : MapsTo (fun r : ℝ ↦ (r : ℂ) * cexp (θ * I)) (Ioi 0) (ball 0 R ∪ rayNbhd θ δ) :=
     fun r hr ↦ Or.inr (ofReal_mul_cexp_mem_rayNbhd hr hδ)
-  have hbound : ∀ {χ : ℂ → ℂ} {K : ℝ}, (∀ ξ ∈ rayNbhd θ δ, ‖χ ξ‖ ≤ K * Real.exp (A * ‖ξ‖)) →
-      ∀ r : ℝ, 0 < r → ‖χ (r * cexp (θ * I))‖ ≤ K * Real.exp (A * r) := fun hχ r hr ↦ by
-    have h := hχ _ (ofReal_mul_cexp_mem_rayNbhd hr hδ)
-    rwa [norm_ofReal_mul_exp_mul_I hr.le] at h
-  exact rayLaplace_borelConv_of_integrableOn
-    (integrableOn_cexp_neg_mul_smul_ray_of_norm_le (hϕ.continuousOn.comp (by fun_prop) hray)
-      (hbound hϕg) hz)
-    (integrableOn_cexp_neg_mul_smul_ray_of_norm_le (hψ.continuousOn.comp (by fun_prop) hray)
-      (hbound hψg) hz)
+  -- Along the ray, the integrands are continuous and bounded by `K exp (-(Re w - A) r)`.
+  have hint : ∀ {χ : ℂ → ℂ} {K : ℝ}, DifferentiableOn ℂ χ (ball 0 R ∪ rayNbhd θ δ) →
+      (∀ ξ ∈ rayNbhd θ δ, ‖χ ξ‖ ≤ K * Real.exp (A * ‖ξ‖)) →
+      IntegrableOn (fun r : ℝ ↦ cexp (-(w * r)) • χ (r * cexp (θ * I))) (Ioi 0) := by
+    intro χ K hχ hχg
+    refine integrableOn_Ioi_of_norm_le_mul_exp_neg_mul (C := K) (sub_pos.2 hz)
+      (((by fun_prop : Continuous fun r : ℝ ↦ cexp (-(w * r))).continuousOn.smul
+        (hχ.continuousOn.comp (by fun_prop) hray)).aestronglyMeasurable measurableSet_Ioi)
+      fun r (hr : 0 < r) ↦ ?_
+    have h := hχg _ (ofReal_mul_cexp_mem_rayNbhd hr hδ)
+    rw [norm_ofReal_mul_exp_mul_I hr.le] at h
+    rw [norm_smul, norm_exp, neg_re, re_mul_ofReal]
+    calc Real.exp (-(w.re * r)) * ‖χ (r * cexp (θ * I))‖
+        ≤ Real.exp (-(w.re * r)) * (K * Real.exp (A * r)) := by gcongr
+      _ = K * Real.exp (-((w.re - A) * r)) := by
+        rw [show -((w.re - A) * r) = -(w.re * r) + A * r by ring, Real.exp_add]
+        ring
+  exact rayLaplace_borelConv_of_integrableOn (hint hϕ hϕg) (hint hψ hψg)
 
 end TauCeti

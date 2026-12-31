@@ -19,7 +19,7 @@ defines that sector,
 `rayNbhd θ δ = {ξ ≠ 0 | |arg (ξ e^{-iθ})| < δ}`,
 the points of argument within `δ` of `θ`. The point `0` is excluded, so that the condition does
 not depend on the junk value `arg 0 = 0`. For `δ > π` the sector is the punctured plane
-(`TauCeti.rayNbhd_of_pi_lt`).
+(`TauCeti.rayNbhd_eq_compl_singleton_of_pi_lt`).
 
 The sector is a cone: it is stable under multiplication by positive reals
 (`TauCeti.ofReal_mul_mem_rayNbhd_iff`). So its union with a disc about `0` is star-shaped
@@ -34,6 +34,8 @@ functions holomorphic there a holomorphic function there.
 ## Main results
 
 * `TauCeti.isOpen_rayNbhd`: the sector is open, for every `δ`.
+* `TauCeti.rayNbhd_mono`, `TauCeti.mul_cexp_mem_rayNbhd_iff`: the sector grows with `δ`, and
+  rotating by `φ` moves the sector about `θ` to the sector about `θ + φ`.
 * `TauCeti.ofReal_mul_mem_rayNbhd_iff`, `TauCeti.ofReal_mul_cexp_mem_rayNbhd`: the sector is a
   cone, and for `δ > 0` it contains the open ray of argument `θ`.
 * `TauCeti.starConvex_ball_union_rayNbhd`: the union of a disc about `0` with the sector is
@@ -65,32 +67,47 @@ theorem mem_rayNbhd {θ δ : ℝ} {ξ : ℂ} :
 theorem zero_notMem_rayNbhd (θ δ : ℝ) : (0 : ℂ) ∉ rayNbhd θ δ := fun h ↦ h.1 rfl
 
 /-- A sector of nonpositive half-opening is empty. -/
-theorem rayNbhd_of_nonpos {θ δ : ℝ} (hδ : δ ≤ 0) : rayNbhd θ δ = ∅ :=
+theorem rayNbhd_eq_empty_of_nonpos {θ δ : ℝ} (hδ : δ ≤ 0) : rayNbhd θ δ = ∅ :=
   eq_empty_of_forall_notMem fun _ h ↦ (abs_nonneg _).not_gt (h.2.trans_le hδ)
 
 /-- A sector of half-opening larger than `π` is the punctured plane. -/
-theorem rayNbhd_of_pi_lt {θ δ : ℝ} (hδ : π < δ) : rayNbhd θ δ = {0}ᶜ := by
+theorem rayNbhd_eq_compl_singleton_of_pi_lt {θ δ : ℝ} (hδ : π < δ) : rayNbhd θ δ = {0}ᶜ := by
   ext ξ
   simp only [mem_rayNbhd, mem_compl_iff, mem_singleton_iff, and_iff_left_iff_imp]
   exact fun _ ↦ (abs_arg_le_pi _).trans_lt hδ
 
-/-- The sector `rayNbhd θ δ` is open. For `δ ≤ π` it avoids the ray of argument `θ + π`, on
-which `arg (ξ e^{-iθ})` jumps; for `δ > π` it is the punctured plane. -/
+/-- The sector `rayNbhd θ δ` is open. For `δ ≤ π` it is the preimage under the rotation by
+`e^{-iθ}` of the open sector `{w ∈ slitPlane | |arg w| < δ}`; for `δ > π` it is the punctured
+plane. -/
 theorem isOpen_rayNbhd (θ δ : ℝ) : IsOpen (rayNbhd θ δ) := by
   rcases lt_or_ge π δ with hδ | hδ
-  · rw [rayNbhd_of_pi_lt hδ]
+  · rw [rayNbhd_eq_compl_singleton_of_pi_lt hδ]
     exact isOpen_compl_singleton
-  rw [isOpen_iff_mem_nhds]
-  rintro ξ ⟨hξ, harg⟩
-  have hw : ξ * cexp (-(θ * I)) ∈ slitPlane := by
-    refine mem_slitPlane_iff_arg.2 ⟨fun h ↦ ?_, mul_ne_zero hξ (exp_ne_zero _)⟩
+  have h : rayNbhd θ δ =
+      (· * cexp (-(θ * I))) ⁻¹' {w : ℂ | w ∈ slitPlane ∧ |arg w| < δ} := by
+    ext ξ
+    simp only [mem_rayNbhd, mem_preimage, mem_ofPred_eq, mem_slitPlane_iff_arg]
+    refine ⟨fun ⟨hξ, harg⟩ ↦ ⟨⟨fun h ↦ ?_, mul_ne_zero hξ (exp_ne_zero _)⟩, harg⟩,
+      fun ⟨⟨_, h0⟩, harg⟩ ↦ ⟨left_ne_zero_of_mul h0, harg⟩⟩
     rw [h, abs_of_pos Real.pi_pos] at harg
     exact harg.not_ge hδ
-  have hcont : ContinuousAt (fun ζ : ℂ ↦ |arg (ζ * cexp (-(θ * I)))|) ξ :=
-    continuous_abs.continuousAt.comp
-      ((continuousAt_arg hw).comp (f := fun ζ : ℂ ↦ ζ * cexp (-(θ * I))) (by fun_prop))
-  exact Filter.inter_mem (isOpen_compl_singleton.mem_nhds hξ)
-    (hcont.preimage_mem_nhds (isOpen_Iio.mem_nhds harg))
+  rw [h]
+  exact (isOpen_slitPlane_inter_abs_arg_lt δ).preimage (by fun_prop)
+
+/-- The sector `rayNbhd θ δ` grows with its half-opening `δ`. -/
+theorem rayNbhd_mono (θ : ℝ) : Monotone (rayNbhd θ) :=
+  fun _ _ hδ _ hξ ↦ ⟨hξ.1, hξ.2.trans_le hδ⟩
+
+/-- Rotating by the angle `φ` maps the sector about the ray of argument `θ` onto the sector of the
+same half-opening about the ray of argument `θ + φ`. -/
+theorem mul_cexp_mem_rayNbhd_iff {θ φ δ : ℝ} {ξ : ℂ} :
+    ξ * cexp (φ * I) ∈ rayNbhd (θ + φ) δ ↔ ξ ∈ rayNbhd θ δ := by
+  have h : ξ * cexp (φ * I) * cexp (-((θ + φ : ℝ) * I)) = ξ * cexp (-(θ * I)) := by
+    rw [mul_assoc, ← exp_add]
+    congr 2
+    push_cast
+    ring
+  simp only [mem_rayNbhd, h, ne_eq, mul_eq_zero, exp_ne_zero, or_false]
 
 /-- The sector `rayNbhd θ δ` is a cone: multiplying by a positive real keeps the argument. -/
 theorem ofReal_mul_mem_rayNbhd_iff {θ δ r : ℝ} (hr : 0 < r) {ξ : ℂ} :
@@ -108,16 +125,12 @@ theorem ofReal_mul_cexp_mem_rayNbhd {θ δ r : ℝ} (hr : 0 < r) (hδ : 0 < δ) 
 disc is, and the sector is a cone. -/
 theorem starConvex_ball_union_rayNbhd {R : ℝ} (hR : 0 < R) (θ δ : ℝ) :
     StarConvex ℝ 0 (Metric.ball (0 : ℂ) R ∪ rayNbhd θ δ) := by
-  intro ξ hξ a b _ hb hab
+  intro ξ hξ a b ha hb hab
+  rcases hξ with hξ | hξ
+  · exact Or.inl ((convex_ball 0 R).starConvex (Metric.mem_ball_self hR) hξ ha hb hab)
   rw [smul_zero, zero_add, real_smul]
   rcases hb.eq_or_lt with rfl | hb
   · exact Or.inl (by simpa using hR)
-  rcases hξ with hξ | hξ
-  · refine Or.inl ?_
-    rw [mem_ball_zero_iff] at hξ ⊢
-    rw [norm_mul, norm_real, Real.norm_of_nonneg hb.le]
-    calc b * ‖ξ‖ ≤ 1 * ‖ξ‖ := by gcongr; linarith
-      _ < R := by rwa [one_mul]
   · exact Or.inr ((ofReal_mul_mem_rayNbhd_iff hb).2 hξ)
 
 end TauCeti

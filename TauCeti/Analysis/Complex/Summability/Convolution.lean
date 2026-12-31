@@ -41,6 +41,10 @@ there to `a₀ ψ + b₀ ϕ + ϕ ∗ ψ`.
 * `TauCeti.hasSum_minor_mul`: the minor of a Cauchy product converges to
   `a 0 * ψ ξ + b 0 * ϕ ξ + borelConv ϕ ψ ξ`.
 * `TauCeti.borelConv_comm`: the convolution is commutative.
+* `TauCeti.norm_borelConv_le`: the bound `K₁ K₂ |ξ| exp (A |ξ|)` from exponential bounds on the
+  segment `(0, ξ)`.
+* `TauCeti.borelConv_ofReal_mul`: along a line `ℝ c`, the convolution is `c` times the
+  convolution of the restrictions of `ϕ` and `ψ` to the line.
 
 ## References
 
@@ -119,6 +123,58 @@ theorem borelConv_comm (ϕ ψ : ℂ → ℂ) (ξ : ℂ) : borelConv ϕ ψ ξ = b
   simp only [ofReal_sub, ofReal_one, sub_sub_cancel, sub_self, sub_zero] at h
   rw [borelConv_def, borelConv_def, ← h]
   exact intervalIntegral.integral_congr fun t _ ↦ by rw [mul_comm (ψ _)]
+
+/-- **The growth of the Borel convolution.** If `‖ϕ (t ξ)‖ ≤ K₁ exp (A |t ξ|)` and
+`‖ψ (t ξ)‖ ≤ K₂ exp (A |t ξ|)` for `0 < t < 1`, then
+`‖borelConv ϕ ψ ξ‖ ≤ K₁ K₂ |ξ| exp (A |ξ|)`: the exponentials of the two factors multiply to
+`exp (A |ξ|)` all along the segment. -/
+theorem norm_borelConv_le {ϕ ψ : ℂ → ℂ} {K₁ K₂ A : ℝ} {ξ : ℂ}
+    (hϕ : ∀ t ∈ Set.Ioo (0 : ℝ) 1, ‖ϕ (t * ξ)‖ ≤ K₁ * Real.exp (A * ‖(t : ℂ) * ξ‖))
+    (hψ : ∀ t ∈ Set.Ioo (0 : ℝ) 1, ‖ψ (t * ξ)‖ ≤ K₂ * Real.exp (A * ‖(t : ℂ) * ξ‖)) :
+    ‖borelConv ϕ ψ ξ‖ ≤ K₁ * K₂ * ‖ξ‖ * Real.exp (A * ‖ξ‖) := by
+  have hhalf : (2⁻¹ : ℝ) ∈ Set.Ioo 0 1 := ⟨by norm_num, by norm_num⟩
+  have hK₁ : 0 ≤ K₁ := by
+    have := (norm_nonneg _).trans (hϕ _ hhalf)
+    exact nonneg_of_mul_nonneg_left this (Real.exp_pos _)
+  have hnorm : ∀ t : ℝ, 0 ≤ t → ‖(t : ℂ) * ξ‖ = t * ‖ξ‖ := fun t ht ↦ by
+    rw [norm_mul, norm_real, Real.norm_of_nonneg ht]
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const_ae (a := 0) (b := 1)
+    (f := fun t : ℝ ↦ ξ * (ϕ (t * ξ) * ψ ((1 - t) * ξ)))
+    (C := K₁ * K₂ * ‖ξ‖ * Real.exp (A * ‖ξ‖)) ?_
+  · simpa [borelConv_def] using h
+  filter_upwards [Measure.ae_ne volume (1 : ℝ)] with t ht1 ht
+  rw [Set.uIoc_of_le zero_le_one] at ht
+  have ht' : t ∈ Set.Ioo (0 : ℝ) 1 := ⟨ht.1, lt_of_le_of_ne ht.2 ht1⟩
+  have h₁ := hϕ t ht'
+  have h₂ := hψ (1 - t) ⟨by linarith [ht'.2], by linarith [ht'.1]⟩
+  rw [hnorm t ht'.1.le] at h₁
+  rw [hnorm (1 - t) (by linarith [ht'.2])] at h₂
+  push_cast at h₂
+  have hexp : Real.exp (A * (t * ‖ξ‖)) * Real.exp (A * ((1 - t) * ‖ξ‖)) =
+      Real.exp (A * ‖ξ‖) := by
+    rw [← Real.exp_add]
+    ring_nf
+  calc ‖ξ * (ϕ (t * ξ) * ψ ((1 - t) * ξ))‖
+      = ‖ξ‖ * (‖ϕ (t * ξ)‖ * ‖ψ ((1 - t) * ξ)‖) := by rw [norm_mul, norm_mul]
+    _ ≤ ‖ξ‖ * (K₁ * Real.exp (A * (t * ‖ξ‖)) * (K₂ * Real.exp (A * ((1 - t) * ‖ξ‖)))) := by
+        gcongr
+    _ = K₁ * K₂ * ‖ξ‖ * (Real.exp (A * (t * ‖ξ‖)) * Real.exp (A * ((1 - t) * ‖ξ‖))) := by ring
+    _ = K₁ * K₂ * ‖ξ‖ * Real.exp (A * ‖ξ‖) := by rw [hexp]
+
+/-- **The Borel convolution along a line through `0`.** At `ξ = r c` with `r` real, the
+convolution is `c` times the convolution `∫₀ʳ ϕ(u c) ψ((r - u) c) du` of the restrictions of
+`ϕ` and `ψ` to the line `ℝ c`. -/
+theorem borelConv_ofReal_mul (ϕ ψ : ℂ → ℂ) (r : ℝ) (c : ℂ) :
+    borelConv ϕ ψ (r * c) = c * ∫ u in (0 : ℝ)..r, ϕ (u * c) * ψ ((r - u : ℝ) * c) := by
+  have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := 1)
+    (fun u : ℝ ↦ c * (ϕ (u * c) * ψ ((r - u : ℝ) * c))) r
+  simp only [mul_zero, mul_one] at h
+  rw [borelConv_def, ← intervalIntegral.integral_const_mul, ← h, ← intervalIntegral.integral_smul]
+  refine intervalIntegral.integral_congr fun t _ ↦ ?_
+  have h₁ : (t : ℂ) * (r * c) = ((r * t : ℝ) : ℂ) * c := by push_cast; ring
+  have h₂ : (1 - (t : ℂ)) * (r * c) = ((r - r * t : ℝ) : ℂ) * c := by push_cast; ring
+  simp only [h₁, h₂, real_smul]
+  ring
 
 /-- The convolution integrand of two monomials, integrated over the segment. -/
 private theorem integral_mul_pow_mul_pow (c d ξ : ℂ) (p q : ℕ) :
