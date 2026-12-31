@@ -46,11 +46,11 @@ subtracted.
 * `TauCeti.ADLV.HasDimensionAdvantage.two_mul_dimension_add_eq`: if `w ⇒ v` and `v ⇒ w`, then the
   dimensions differ by the difference of the virtual dimensions.
 * `TauCeti.ADLV.hasDimensionAdvantage_of_twistedReduces`: **if `w` reduces to `v` by conjugations
-  with adjacent transpositions that do not increase the length, and `ℓ(η(w)) ≤ ℓ(η(v))`, then
-  `w ⇒ v`.** The case of one conjugation is
-  `TauCeti.ADLV.hasDimensionAdvantage_swap_mul_mul_swap_right`.
-* `TauCeti.ADLV.hasDimensionAdvantage_swap_mul_right`: if `ℓ(s w s) < ℓ(w)` for an adjacent
-  transposition `s`, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`.
+  with simple reflections of the affine Weyl group that do not increase the length, and
+  `ℓ(η(w)) ≤ ℓ(η(v))`, then `w ⇒ v`.** The case of one conjugation is
+  `TauCeti.ADLV.hasDimensionAdvantage_affineSimpleReflection_mul_mul_affineSimpleReflection_right`.
+* `TauCeti.ADLV.hasDimensionAdvantage_affineSimpleReflection_mul_right`: if `ℓ(s w s) < ℓ(w)` for a
+  simple reflection `s` of the affine Weyl group, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`.
 * `TauCeti.ADLV.hasDimensionAdvantage_inr_mul_inl_mul_inr`: `x t_a y` and `y x t_a` have advantage
   over each other, if `a` is decreasing, no inversion of `y⁻¹` is orthogonal to `a`, and
   `ℓ(y x) + ℓ(y) = ℓ(x)`.
@@ -259,11 +259,11 @@ theorem hasDimensionAdvantage_of_dimension_le
   gcongr
 
 /-- **Reductions and dimension advantage.** Suppose that `w` is carried to `v` by conjugations with
-adjacent transpositions, none of which increases the length, for example because all of them
-preserve it. If `ℓ(η(w)) ≤ ℓ(η(v))`, then `w ⇒ v`. -/
+simple reflections of the affine Weyl group, none of which increases the length, for example because
+all of them preserve it. If `ℓ(η(w)) ≤ ℓ(η(v))`, then `w ⇒ v`. -/
 theorem hasDimensionAdvantage_of_twistedReduces
     (h : (MonoidHom.id _).TwistedReduces (fun w ↦ ℓ(w))
-      (fun j : Fin n ↦ inr (swap j.castSucc j.succ)) w v)
+      (affineSimpleReflection n) w v)
     (hη : ℓη(w) ≤ ℓη(v)) : HasDimensionAdvantage p r k w v := by
   refine hasDimensionAdvantage_iff_forall_exists_natCast_le.2 fun b d hd ↦ ?_
   obtain ⟨d', hd', hle⟩ :=
@@ -272,26 +272,29 @@ theorem hasDimensionAdvantage_of_twistedReduces
 
 section SimpleReflection
 
-variable {j : Fin n}
+variable {t : Option (Fin n)}
 
-/-- The transposition of the indices `j` and `j + 1`, in the Iwahori–Weyl group. -/
-local notation "s" => (inr (swap j.castSucc j.succ) :
-  PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
+/-- The simple reflection of the node `t`, in the Iwahori–Weyl group. -/
+local notation "s" => affineSimpleReflection n t
 
-/-- **Advantage over `s w`**: if `ℓ(s w s) < ℓ(w)` for the transposition `s` of two adjacent
-indices, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`. -/
-theorem hasDimensionAdvantage_swap_mul_right (hw : ℓ(s * w * s) < ℓ(w))
+/-- **Advantage over `s w`**: if `ℓ(s w s) < ℓ(w)` for a simple reflection `s` of the affine Weyl
+group, possibly the affine one, and `ℓ(η(w)) ≤ ℓ(η(s w)) + 1`, then `w ⇒ s w`. -/
+theorem hasDimensionAdvantage_affineSimpleReflection_mul_right (hw : ℓ(s * w * s) < ℓ(w))
     (hη : ℓη(w) ≤ ℓη(s * w) + 1) : HasDimensionAdvantage p r k w (s * w) := by
-  have hℓ := iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_swap_mul_eq_or.{0} j w
+  have hn : n ≠ 0 := by
+    rintro rfl
+    simp at hw
+  have hℓ := iwahoriWeylLength_affineSimpleReflection_mul_eq_or.{0} hn t w
   exact hasDimensionAdvantage_iff_forall_exists_natCast_le.2 fun b d hd ↦
     ⟨d + 1, natCast_add_one_le_dimension_wittIwahoriLocus_of_lt hw (.inl hd), by omega⟩
 
-/-- **Advantage over `s w s`**: if `ℓ(s w s) ≤ ℓ(w)` for the transposition `s` of two adjacent
-indices, and `ℓ(η(w)) ≤ ℓ(η(s w s))`, then `w ⇒ s w s`. -/
-theorem hasDimensionAdvantage_swap_mul_mul_swap_right (hw : ℓ(s * w * s) ≤ ℓ(w))
-    (hη : ℓη(w) ≤ ℓη(s * w * s)) : HasDimensionAdvantage p r k w (s * w * s) :=
+/-- **Advantage over `s w s`**: if `ℓ(s w s) ≤ ℓ(w)` for a simple reflection `s` of the affine Weyl
+group, possibly the affine one, and `ℓ(η(w)) ≤ ℓ(η(s w s))`, then `w ⇒ s w s`. -/
+theorem hasDimensionAdvantage_affineSimpleReflection_mul_mul_affineSimpleReflection_right
+    (hw : ℓ(s * w * s) ≤ ℓ(w)) (hη : ℓη(w) ≤ ℓη(s * w * s)) :
+    HasDimensionAdvantage p r k w (s * w * s) :=
   hasDimensionAdvantage_of_twistedReduces ((MonoidHom.TwistedReduces.refl w).conj_of_mul_self_eq_one
-    (k := j) (by rw [← map_mul, Equiv.swap_mul_self, map_one]) hw) hη
+    (affineSimpleReflection_mul_self t) hw) hη
 
 end SimpleReflection
 
@@ -318,11 +321,13 @@ theorem dimension_wittIwahoriLocus_inr_mul_inl_mul_inr
     dimension (wittIwahoriLocus.{u} r b (inr x * inl a * inr y)).toFunctor =
       dimension (wittIwahoriLocus.{u} r b (inr (y * x) * inl a)).toFunctor := by
   classical
-  refine dimension_wittIwahoriLocus_eq_of_twistedReduces.{0}
-    ((twistedReduces_inr_mul_inl_mul_inr_iff ha x hy).2 hxy) ?_
   have h₁ := iwahoriWeylLength_inr_mul_inl_mul_inr_add_length.{0} ha x hy
   have h₂ := iwahoriWeylLength_inr_mul_inl.{0} ha (y * x)
-  omega
+  have hle : ℓ(inr x * inl a * inr y) ≤ ℓ(inr (y * x) * inl a) := by omega
+  -- The reduction preserves the length, and adjacent transpositions are affine simple reflections.
+  have h := ((twistedReduces_inr_mul_inl_mul_inr_iff.{0} ha x hy).2 hxy).hasReductionPath hle
+  exact dimension_wittIwahoriLocus_eq_of_twistedReduces.{0}
+    (h.of_forall_exists_eq fun j ↦ ⟨some j, affineSimpleReflection_some j⟩).twistedReduces hle
 
 /-- **`x t_a y` and `y x t_a` have advantage over each other**, for a decreasing vector `a` and
 permutations `x` and `y` such that no inversion of `y⁻¹` is orthogonal to `a` and
@@ -361,9 +366,9 @@ theorem hasDimensionAdvantage_inr_swap_mul_mul_inl {j : Fin n} (hj : a j.castSuc
       CoxeterSystem.length_simple]
   have h₁ := iwahoriWeylLength_inr_mul_inl_mul_inr_add_length.{0} ha x hinv
   have h₂ := iwahoriWeylLength_inr_mul_inl.{0} ha (swap j.castSucc j.succ * x)
-  have h := hasDimensionAdvantage_swap_mul_right (p := p) (r := r) (k := k) (j := j)
-    (w := inr (swap j.castSucc j.succ * x) * inl a)
-  rw [hmul,
+  have h := hasDimensionAdvantage_affineSimpleReflection_mul_right (p := p) (r := r) (k := k)
+    (t := some j) (w := inr (swap j.castSucc j.succ * x) * inl a)
+  rw [affineSimpleReflection_some, hmul,
     ncard_inversions_finiteFactor_inr_mul_inl ha,
     ncard_inversions_finiteFactor_inr_mul_inl ha] at h
   exact h (by omega) hx.le

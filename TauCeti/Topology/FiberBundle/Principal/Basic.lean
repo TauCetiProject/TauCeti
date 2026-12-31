@@ -62,6 +62,8 @@ the fibre `G` of the trivial bundle cannot also be a torsor for the right action
 * `TauCeti.PrincipalBundle`: every trivialization of the atlas is equivariant.
 * `TauCeti.PrincipalBundle.division`: the division map of a principal bundle, with
   `TauCeti.PrincipalBundle.smul_division` and `TauCeti.PrincipalBundle.division_eq_iff`.
+* `TauCeti.PrincipalBundle.map_division`: a map between fibres of principal bundles, equivariant
+  along a map of the structure groups, carries the division map to the division map.
 * `Bundle.Trivialization.coordChange_eq_mul`: transition maps are left multiplications.
 * `Bundle.Trivialization.coordChange_one_mul_coordChange_one`: the transition functions form a
   cocycle, and `Bundle.Trivialization.coordChange_one_inv`: they invert each other.
@@ -290,6 +292,17 @@ omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 @[simp]
 theorem inv_division (p q : P b) : (division G p q)⁻¹ = division G q p := by
   rw [inv_eq_iff_mul_eq_one, division_mul_division, division_self]
+
+/-- **Equivariant maps preserve division.** If a map `φ` from a fibre of a principal `H`-bundle to a
+fibre of a principal `G`-bundle is equivariant along `ψ : H → G`, then `ψ` sends the element of `H`
+carrying `p` to `q` to the element of `G` carrying `φ p` to `φ q`. -/
+theorem map_division {B' H : Type*} [TopologicalSpace B'] [Group H] [TopologicalSpace H]
+    {Q : B' → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+    [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
+    {b' : B'} {φ : Q b' → P b} {ψ : H → G}
+    (hφ : ∀ (q : Q b') (h : H), φ (op h • q) = op (ψ h) • φ q) (p q : Q b') :
+    ψ (division H p q) = division G (φ p) (φ q) :=
+  (division_eq_iff.2 <| (hφ _ _).symm.trans <| congrArg φ (smul_division p q)).symm
 
 end PrincipalBundle
 
