@@ -98,6 +98,7 @@ end IsStarNormal
 
 /-- **Approximation numbers of powers of the modulus.** Between Hilbert spaces,
 `aₙ(|T|ᵐ) = aₙ(T)ᵐ` for `m ≠ 0`. -/
+@[simp]
 theorem ContinuousLinearMap.singularValue_modulus_pow (T : E →L[𝕜] F) {m : ℕ} (hm : m ≠ 0)
     (n : ℕ) : (T.modulus ^ m).singularValue n = T.singularValue n ^ m := by
   rw [T.isSelfAdjoint_modulus.isStarNormal.singularValue_pow hm, singularValue_modulus]

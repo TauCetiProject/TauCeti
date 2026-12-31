@@ -319,23 +319,12 @@ theorem isSelfAdjoint_greenOperator : IsSelfAdjoint (A.greenOperator hA h) := by
         rw [inner_sub_left,
           Submodule.inner_right_of_mem_orthogonal (A.ker.starProjection_apply_mem f) hGg, sub_zero]
 
-/-- The Green operator is compact: `G = R(i) (i G - 1 + Π)` for the compact resolvent `R(i)`. -/
+/-- The Green operator is compact: `G = (i G - (1 - Π)) R(i)` for the compact resolvent `R(i)`. -/
 theorem isCompactOperator_greenOperator : IsCompactOperator (A.greenOperator hA h) := by
   have := h.hasOrthogonalProjection_ker
   have hi := hA.I_mem_continuousResolventSet
-  have hG : A.greenOperator hA h = A.resolvent Complex.I ∘L
-      (Complex.I • A.greenOperator hA h - ContinuousLinearMap.id ℂ H + A.ker.starProjection) := by
-    ext f
-    set g : A.domain := ⟨A.greenOperator hA h f, A.greenOperator_mem_domain hA h f⟩
-    have hf : Complex.I • (g : H) - A g =
-        Complex.I • A.greenOperator hA h f - f + A.ker.starProjection f := by
-      rw [apply_greenOperator]
-      abel
-    simp only [ContinuousLinearMap.comp_apply, _root_.add_apply, _root_.sub_apply,
-      _root_.smul_apply, ContinuousLinearMap.id_apply]
-    rw [← hf, resolvent_smul_sub_apply hi]
-  rw [hG, ContinuousLinearMap.coe_comp]
-  exact (h.isCompactOperator_resolvent hi).comp_clm _
+  rw [A.greenOperator_eq_comp_resolvent hA h hi, ContinuousLinearMap.coe_comp]
+  exact (h.isCompactOperator_resolvent hi).clm_comp _
 
 /-- **Norm bound.** If `c ‖u‖ ≤ ‖A u‖` on `D(A) ∩ (ker A)ᗮ` with `c > 0`, for instance for `c` the
 least absolute value of a nonzero eigenvalue, then `‖G‖ ≤ c⁻¹`. -/
