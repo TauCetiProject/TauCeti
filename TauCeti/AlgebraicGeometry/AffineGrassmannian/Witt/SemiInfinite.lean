@@ -119,6 +119,7 @@ noncomputable def semiInfiniteLEWittLatticeSubfunctor (a : Fin n → ℤ) :
 
 /-- A lattice lies in `S_a` exactly when its base change to every perfect field has semi-infinite
 position `a`. -/
+@[simp]
 theorem mem_semiInfiniteWittLatticeSubfunctor :
     Λ ∈ (semiInfiniteWittLatticeSubfunctor p a).obj A ↔
       ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
@@ -128,6 +129,7 @@ theorem mem_semiInfiniteWittLatticeSubfunctor :
 
 /-- A lattice lies in `S_{≤a}` exactly when its base change to every perfect field has semi-infinite
 position at most `a`. -/
+@[simp]
 theorem mem_semiInfiniteLEWittLatticeSubfunctor :
     Λ ∈ (semiInfiniteLEWittLatticeSubfunctor p a).obj A ↔
       ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A.obj →+* K),
@@ -310,7 +312,7 @@ theorem mem_semiInfiniteWittLatticeSubfunctor_iff_hasSemiInfinitePosition [Perfe
     Λ ∈ (semiInfiniteWittLatticeSubfunctor p a).obj A ↔ HasSemiInfinitePosition hξ a Λ := by
   refine ⟨fun h ↦ hasSemiInfinitePosition_iff_forall_minorSpan_eq.mpr fun s hs ↦ ?_,
     fun h _ _ _ _ φ ↦ h.awayNatCastBaseChange _ _⟩
-  exact minorSpan_eq_span_zpow_of_forall_perfectField (isReducedFpAlgebra_iff.mp A.property).2 hξ
+  exact minorSpan_eq_span_singleton_zpow_of_forall_perfectField (isReducedFpAlgebra_iff.mp A.property).2 hξ
     fun _ _ _ _ φ ↦ (h φ).minorSpan_eq hs
 
 /-- Over a nonzero ring, a lattice in `S_a` lies in `S_{≤b}` exactly when `a` is below `b` in the

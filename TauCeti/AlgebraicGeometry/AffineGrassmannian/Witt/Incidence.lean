@@ -12,7 +12,6 @@ import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
-import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Units
 
 /-!

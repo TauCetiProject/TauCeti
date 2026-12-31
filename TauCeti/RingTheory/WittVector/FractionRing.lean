@@ -76,7 +76,7 @@ Frobenius.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
 * `WittVector.FractionRing.exists_minimalPeriod_frobenius_eq`: for an algebraically closed field
   `k`, the Frobenius of `K(p, k)` has elements of every minimal period.
-* `Localization.Away.exists_ideal_awayNatCastMap_mem_span_zpow_iff`: divisibility of an element of
+* `Localization.Away.exists_ideal_awayNatCastMap_mem_span_singleton_zpow_iff`: divisibility of an element of
   `W(A)[1/p]` by a power of `p` is a closed condition on `Spec A`, as tested by perfect rings.
 * `TauCeti.WittVector.awayAddVal`: the additive `p`-adic valuation of `W(k)[1/p]`, normalized by
   `v(p) = 1`; its ring of integers is `W(k)` (`TauCeti.WittVector.integers_awayAddVal`), and maps
@@ -325,7 +325,7 @@ local notation "𝕎" => WittVector p
 /-- **Divisibility by a power of `p` is a closed condition.** For `d ∈ W(A)[1/p]` and an integer `m`
 there is an ideal `I` of `A` such that a ring map `f : A → A'` to a perfect ring with `p = 0`
 carries `d` into `p ^ m W(A')` exactly when it kills `I`. -/
-theorem _root_.Localization.Away.exists_ideal_awayNatCastMap_mem_span_zpow_iff
+theorem _root_.Localization.Away.exists_ideal_awayNatCastMap_mem_span_singleton_zpow_iff
     (d : Localization.Away (p : 𝕎 A)) (m : ℤ) :
     ∃ I : Ideal A, ∀ {A' : Type*} [CommRing A'] [PerfectRing A' p] (_ : (p : A') = 0)
       (f : A →+* A') (hξ : IsUnit (algebraMap (𝕎 A') (Localization.Away (p : 𝕎 A')) p)),

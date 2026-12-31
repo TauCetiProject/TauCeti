@@ -211,7 +211,7 @@ theorem diagonal_le_diagonal_iff (hξ' : ¬IsUnit ξ) {a b : n → ℤ}
         exact ⟨1, by simp⟩
       · exact ⟨0, by simp [hj]⟩
     obtain ⟨c, hc⟩ := mem_diagonal.mp (h hv) i
-    refine hlt.not_ge ((hξ.span_unit_zpow_le_iff hξ').mp ?_)
+    refine hlt.not_ge ((hξ.span_singleton_zpow_le_iff hξ').mp ?_)
     rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_span_singleton]
     exact ⟨c, by rw [Algebra.smul_def, mul_comm, ← hc, Pi.single_eq_same]⟩
 

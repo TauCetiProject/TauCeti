@@ -69,7 +69,7 @@ standard lattice it is `TauCeti.ProjectiveLattice.HasQuotientTypeLE`.
   position `(m, …, m)` differ by the scalar `ξ ^ m`.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.exists_det_eq`: the determinants of the two
   frames differ by a unit times `ξ ^ ∑ᵢ aᵢ`.
-* `TauCeti.ProjectiveLattice.HasRelativePosition.minorSpan_le_span_zpow`: a bound on the minors of
+* `TauCeti.ProjectiveLattice.HasRelativePosition.minorSpan_le_span_singleton_zpow`: a bound on the minors of
   a lattice in relative position `a` to the standard lattice.
 * `TauCeti.ProjectiveLattice.HasRelativePosition.baseChange`,
   `TauCeti.ProjectiveLattice.HasRelativePositionLE.baseChange`: preservation under base change of
@@ -256,7 +256,7 @@ theorem hasRelativePosition_standard_map_smul_iff (g : GL n B) :
 /-- **Minors of a lattice in relative position `a` to the standard lattice.** If every sum of `#κ`
 entries of `a` is at least `m`, then all minors of size `κ` of the lattice are multiples of
 `ξ ^ m`. -/
-theorem HasRelativePosition.minorSpan_le_span_zpow {κ : Type*} [Fintype κ] [DecidableEq κ]
+theorem HasRelativePosition.minorSpan_le_span_singleton_zpow {κ : Type*} [Fintype κ] [DecidableEq κ]
     (h : HasRelativePosition hξ a (standard B K n) Λ) {m : ℤ}
     (hm : ∀ s : Finset n, s.card = Fintype.card κ → m ≤ ∑ i ∈ s, a i) (f : κ → n) :
     minorSpan Λ f ≤ Submodule.span B {((hξ.unit ^ m : Kˣ) : K)} := by
@@ -264,7 +264,7 @@ theorem HasRelativePosition.minorSpan_le_span_zpow {κ : Type*} [Fintype κ] [De
   refine minorSpan_map_smul_le (fun f ↦ ?_) g f
   by_cases hf : Function.Injective f
   · rw [minorSpan_diagonal a hξ hf]
-    refine hξ.span_unit_zpow_antitone ((hm (Finset.univ.map ⟨f, hf⟩) (by simp)).trans_eq ?_)
+    refine hξ.span_singleton_zpow_antitone ((hm (Finset.univ.map ⟨f, hf⟩) (by simp)).trans_eq ?_)
     exact Finset.sum_map _ _ _
   · rw [minorSpan_eq_bot_of_not_injective _ hf]
     exact bot_le
