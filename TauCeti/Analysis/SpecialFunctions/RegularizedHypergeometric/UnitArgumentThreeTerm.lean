@@ -33,6 +33,8 @@ sum up to `N` is a single boundary term, which tends to `0` by the size of the c
   (d - c) 𝐅({a, b + 1, c}; {d + 1, e}; 1)`.
 * `Complex.regularizedHGFun_three_term_16_4_12`, `Complex.regularizedHGFun_three_term_16_4_13`:
   DLMF 16.4.12 and 16.4.13 for `Γ(d) Γ(e) 𝐅(…; 1)`.
+* `Complex.hasSum_regularizedHGFunCoeff_one`: for `Re(u + v - x - y - z) > 0` the coefficients of
+  `𝐅({x, y, z}; {u, v}; ·)` sum to its value at `1`.
 
 ## References
 
@@ -116,9 +118,9 @@ private theorem regularizedHGFunCoeff_three_term_lower (a b c d e : ℂ) (n : �
   field_simp
   ring
 
-/-- The series of `𝐅({x, y, z}; {u, v}; 1)` converges to its value when
+/-- The coefficients of `𝐅({x, y, z}; {u, v}; ·)` sum to its value at `1` when
 `Re(u + v - x - y - z) > 0`. -/
-private theorem hasSum_regularizedHGFunCoeff_one {x y z u v : ℂ}
+theorem hasSum_regularizedHGFunCoeff_one {x y z u v : ℂ}
     (h : 0 < (u + v - x - y - z).re) :
     HasSum (regularizedHGFunCoeff {x, y, z} {u, v}) (regularizedHGFun {x, y, z} {u, v} 1) := by
   have hγ : 0 < (({u, v} : Multiset ℂ).sum - ({x, y, z} : Multiset ℂ).sum).re := by
