@@ -198,7 +198,8 @@ theorem mem_of_forall_polar_splitForm_eq_zero_of_trace_eq_zero (htr : M.trace = 
   let f (p : Fin l × Fin l) : Matrix (Fin l) (Fin l) A := single p.1 p.2 (M p.1 p.2)
   let σ : Fin l × Fin l ≃ Fin l × Fin l :=
     (Equiv.prodComm _ _).trans (Fin.revPerm.prodCongr Fin.revPerm)
-  have hσ (p : Fin l × Fin l) : σ p = (p.2.rev, p.1.rev) := by simp [σ]
+  have hσ (p : Fin l × Fin l) : σ p = (p.2.rev, p.1.rev) :=
+    Prod.ext (by simp [σ]) (by simp [σ])
   -- Entries at `(i, i')` vanish.
   have hzero (p : Fin l × Fin l) (hp : p.1 = p.2.rev) : f p = 0 := by
     simp only [f, hp]

@@ -278,23 +278,27 @@ theorem pointsMulEquiv_mapPointsFunctor_splitDicksonKernelRestriction {A : Type 
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply (CommHopfAlgCat.mkQuotient _ _)] at hO
   rw [← pointsMulEquiv_coe, CommHopfAlgCat.quotientPointsHom_apply _ _ _ p, hO]
 
-/-- Functions on `GL_{2n}` vanishing on `ker(det) ⊆ O(q_{2n})` vanish on `SO(q_{2n})`: the points of
-`SO(q_{2n})` have determinant one. -/
+/-- The defining ideal of `ker(det) ⊆ O(q_{2n})` lies in the kernel of the restriction of functions
+to `SO(q_{2n})`: the points of `SO(q_{2n})` have determinant one. -/
+private theorem toIdeal_detKernelHopfIdeal_le_ker_splitDicksonKernelRestriction :
+    (detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))).toIdeal ≤
+      RingHom.ker (splitDicksonKernelRestriction R n).hom.toAlgHom.toRingHom := by
+  rw [← GeneralLinear.pointToGeneralLinear_mem_hopfIdealPointsSubgroup_iff_toIdeal_le_ker,
+    hopfIdealPointsSubgroup_detKernelHopfIdeal, ← GeneralLinear.pointsMulEquiv_apply]
+  -- The generic point of `SO(q_{2n})`.
+  have h := pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup
+    (n := n) (toConv (AlgHom.id R _))
+  rwa [← pointsMulEquiv_mapPointsFunctor_splitDicksonKernelRestriction,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv, AlgHom.id_comp] at h
+
+/-- Functions on `GL_{2n}` vanishing on `ker(det) ⊆ O(q_{2n})` vanish on `SO(q_{2n})`. -/
 theorem splitDicksonKernelRestriction_eq_zero_of_mem
     {x : GeneralLinear.coordinateHopfAlgebra R (2 * n)}
     (hx : x ∈ detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))) :
     (splitDicksonKernelRestriction R n).hom x = 0 := by
-  have hdet : (detKernelHopfIdeal R (2 * n) (splitForm R (2 * n))).toIdeal ≤
-      RingHom.ker (splitDicksonKernelRestriction R n).hom.toAlgHom.toRingHom := by
-    rw [← GeneralLinear.pointToGeneralLinear_mem_hopfIdealPointsSubgroup_iff_toIdeal_le_ker,
-      hopfIdealPointsSubgroup_detKernelHopfIdeal,
-      ← GeneralLinear.pointsMulEquiv_apply]
-    -- The generic point of `SO(q_{2n})`.
-    have h := pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup
-      (n := n) (toConv (AlgHom.id R _))
-    rwa [← pointsMulEquiv_mapPointsFunctor_splitDicksonKernelRestriction,
-      CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ofConv_toConv, AlgHom.id_comp] at h
-  simpa using RingHom.mem_ker.mp (hdet (HopfIdeal.mem_toIdeal.mpr hx))
+  simpa using RingHom.mem_ker.mp
+    (toIdeal_detKernelHopfIdeal_le_ker_splitDicksonKernelRestriction R n
+      (HopfIdeal.mem_toIdeal.mpr hx))
 
 /-- **Restriction of functions from `ker(det) ⊆ O(q_{2n})` to `SO(q_{2n})`**: the coordinate
 morphism of the closed immersion of the kernel of the Dickson invariant into `ker(det)`. -/
@@ -302,7 +306,7 @@ noncomputable def detKernelSplitDicksonKernelRestriction :
     detKernelCoordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)) ⟶
       splitDicksonKernelCoordinateHopfAlgebra R n :=
   CommHopfAlgCat.liftQuotient _ (splitDicksonKernelRestriction R n)
-    fun _ hx ↦ splitDicksonKernelRestriction_eq_zero_of_mem R n hx
+    (toIdeal_detKernelHopfIdeal_le_ker_splitDicksonKernelRestriction R n)
 
 /-- Restricting functions from `GL_{2n}` to `ker(det)` and then to `SO(q_{2n})` is restricting them
 to `SO(q_{2n})`. -/

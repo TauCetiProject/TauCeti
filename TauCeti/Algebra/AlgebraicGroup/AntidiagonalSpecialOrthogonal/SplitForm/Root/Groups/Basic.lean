@@ -158,7 +158,7 @@ private theorem tangentMap_apply (z : Module.Dual R (Bialgebra.CotangentSpace R 
 variable {ρ} in
 private theorem tangentMap_injective (hρ : Function.Surjective ρ.hom) :
     Function.Injective (tangentMap ρ) := by
-  rw [tangentMap, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [tangentMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   refine GeneralLinear.cotangentDualMatrixEquiv.injective.comp
     (BialgHom.dualCotangentMap_injective_of_surjective _ ?_)
   rw [restriction, BialgHom.coe_comp]

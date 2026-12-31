@@ -69,8 +69,9 @@ private theorem exists_oddRootDatum_root_eq_iff_of_odd (hl : Odd l)
 
 variable (R l) in
 /-- The identity morphism of the coordinate algebra of `ker(det)` is surjective. -/
-private theorem id_detKernelCoordinateHopfAlgebra_surjective : Function.Surjective
-    (𝟙 (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R l (splitForm R l))).hom := by
+private theorem id_detKernelCoordinateHopfAlgebra_surjective :
+    Function.Surjective (_root_.CommHopfAlgCat.Hom.hom
+      (𝟙 (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R l (splitForm R l)))) := by
   rw [CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.coe_id]
   exact Function.surjective_id
 
