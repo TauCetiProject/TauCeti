@@ -27,6 +27,8 @@ automorphism of `L` induces. A semilinear action `ρ` of the group on a differen
 with `ρ (γ g) ∘ Φ = Φ ∘ ρ g` restricts the difference operator `Φ` to the invariant vectors. The
 identity automorphism `γ` gives the actions that commute with `Φ`. Extending
 scalars on the descended module recovers the original module by a horizontal isomorphism.
+The instance `isIso_extendScalarsDescendHom` gives invertibility in the finite case, and
+`descendIso_hom` identifies the forward map with the general comparison.
 The descended module has the same rank over `K` as the original module has over `L`.
 Equivariant horizontal maps restrict to the fixed vectors, and every horizontal map between
 descended modules extends uniquely to an equivariant map.
@@ -397,7 +399,9 @@ respective fields. -/
 theorem finrank_descend : Module.finrank K (D.descend h).carrier = Module.finrank L M.carrier :=
   GaloisDescent.finrank_invariants_eq D.map_smul
 
-private theorem isIso_restrictToSubmoduleComparison_invariants :
+/-- For a finite Galois group, scalar extension of the invariant module recovers the original
+difference module via the comparison map. -/
+instance isIso_extendScalarsDescendHom :
     IsIso (D.extendScalarsDescendHom h) :=
   (D.isIso_extendScalarsDescendHom_iff h).mpr
     (IsBaseChange.iff_liftBaseChange_bijective.mpr
@@ -405,12 +409,11 @@ private theorem isIso_restrictToSubmoduleComparison_invariants :
 
 /-- Extending scalars on the invariant difference module recovers the original module. -/
 def descendIso : (extendScalars (algebraMap K L) h).obj (D.descend h) ≅ M :=
-  letI := D.isIso_restrictToSubmoduleComparison_invariants h
   asIso (D.extendScalarsDescendHom h)
 
-private theorem descendIso_hom : (D.descendIso h).hom = D.extendScalarsDescendHom h := by
-  have := D.isIso_restrictToSubmoduleComparison_invariants h
-  exact asIso_hom _
+/-- The forward map of finite Galois descent is the scalar extension comparison. -/
+theorem descendIso_hom : (D.descendIso h).hom = D.extendScalarsDescendHom h :=
+  asIso_hom _
 
 /-- The comparison sends a pure tensor to scalar multiplication on invariant vectors. -/
 @[simp]
