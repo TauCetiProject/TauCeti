@@ -236,9 +236,9 @@ theorem map_orbitEquivLevelClass_mk {H' : Type*} [Group H'] {σ' : H' →* H'} {
 
 /-! ### The levels -/
 
-/-- **The level at the point `gI`.** Let `t = g⁻¹ * b * σ g`. Conjugation by `g` identifies the
-elements of `I` fixed by the inner twist `x ↦ t * σ x * t⁻¹` with the stabilizer of `gI` in the
-`σ`-centralizer of `b`. -/
+/-- **The level at the point `gI`.** Let `τ` be the restriction of `σ` to `I`, and let
+`t = g⁻¹ * b * σ g`. Conjugation by `g` identifies the elements of `I` fixed by the inner twist
+`x ↦ t * τ x * t⁻¹` with the stabilizer of `gI` in the `σ`-centralizer of `b`. -/
 noncomputable def fixedSubgroupEquivStabilizerPoint {p : affineDeligneLusztigSubMulAction σ I b 1}
     (hp : (p : H ⧸ I) = g) (ht : (t : H) = g⁻¹ * b * σ g) :
     fixedSubgroup ((MulAut.conj t : I →* I).comp τ) ≃*
@@ -334,8 +334,8 @@ theorem mem_level_iff {β : LevelClass hτ b} {j : @stabilizer H H _ σ.twistedC
     j ∈ r.level β ↔ (r.frame β)⁻¹ * j * r.frame β ∈ I :=
   mem_stabilizer_iff_of_coe_eq (r.coe_point β)
 
-/-- The level of `β` is the group of elements of `I` fixed by the inner twist of `σ` by the
-representative `twist β`. -/
+/-- Conjugation by `frame β` identifies the elements of `I` fixed by the inner twist of `τ` by the
+representative `twist β` with the level of `β`. -/
 noncomputable def levelEquiv (β : LevelClass hτ b) :
     fixedSubgroup ((MulAut.conj (r.twist β) : I →* I).comp τ) ≃* r.level β :=
   fixedSubgroupEquivStabilizerPoint hτ (r.coe_point β) (r.coe_twist β)
@@ -464,11 +464,12 @@ section ComponentGroup
 variable {C Ω : Type*} [Group C] [Group Ω] {σC : C →* C} {σΩ : Ω →* Ω} {ρ : I →* C} {κ : H →* Ω}
   {ι : C →* Ω}
 
-/-- **The orbits and the component group of the level.** Let `ρ : I → C` induce a bijection on
-twisted conjugacy classes, and let `κ : H → Ω` and `ι : C → Ω` be compatible with `ρ`. Suppose that
-an element of `I` is `σ`-conjugate to `b` as soon as its image under `κ` is `σΩ`-conjugate to
-`κ b`. Then the orbits on the locus without modification correspond to the classes of `H¹(σC, C)`
-over the class of `κ b` in `H¹(σΩ, Ω)`. -/
+/-- **The orbits and the component group of the level.** Let `ρ : I → C`, `κ : H → Ω` and
+`ι : C → Ω` be homomorphisms that intertwine the endomorphisms `τ`, `σ`, `σC` and `σΩ` of `I`, `H`,
+`C` and `Ω`, and let `ι ∘ ρ` be the restriction of `κ` to `I`. Suppose that `ρ` induces a bijection
+on twisted conjugacy classes, and that an element of `I` is `σ`-conjugate to `b` as soon as its
+image under `κ` is `σΩ`-conjugate to `κ b`. Then the orbits on the locus without modification
+correspond to the classes of `H¹(σC, C)` over the class of `κ b` in `H¹(σΩ, Ω)`. -/
 noncomputable def orbitEquivComponentClass (hρ : ρ.comp τ = σC.comp ρ)
     (hbij : Function.Bijective (TwistedConjClasses.map ρ hρ))
     (hκ : κ.comp σ = σΩ.comp κ) (hι : ι.comp σC = σΩ.comp ι) (hικ : ι.comp ρ = κ.comp I.subtype)

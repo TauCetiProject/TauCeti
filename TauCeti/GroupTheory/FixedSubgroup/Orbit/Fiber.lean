@@ -230,9 +230,10 @@ namespace MonoidHom
 
 variable {G A X : Type*} [Group G] [Group A] [MulAction G X] {x₀ : X} {b : G}
 
-/-- **The twisted centralizer of `b` at the point `y • x₀`.** Suppose that `κ t = y⁻¹ * b * σ y`.
-Then `a ↦ y * κ a * y⁻¹` identifies the points of `A` fixed by the inner twist of `τ` by `t` with
-the stabilizer of `y • x₀` in the twisted centralizer of `b`. -/
+/-- **The twisted centralizer of `b` at the point `y • x₀`.** Let the injective homomorphism `κ`
+identify `A`, with its endomorphism `τ`, with the stabilizer of `x₀`, on which `σ` acts. Suppose
+that `κ t = y⁻¹ * b * σ y`. Then `a ↦ y * κ a * y⁻¹` identifies the points of `A` fixed by the inner
+twist of `τ` by `t` with the stabilizer of `y • x₀` in the twisted centralizer of `b`. -/
 noncomputable def fixedSubgroupEquivStabilizer (κ : A →* G) {τ : A →* A} {σ : G →* G}
     (hκ : κ.comp τ = σ.comp κ) (hinj : Function.Injective κ) (hrange : κ.range = stabilizer G x₀)
     {y : G} {t : A} (ht : κ t = y⁻¹ * b * σ y) :

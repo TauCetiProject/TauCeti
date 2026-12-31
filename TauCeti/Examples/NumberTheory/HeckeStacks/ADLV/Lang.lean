@@ -75,7 +75,7 @@ theorem mapsTo_swapEnd (hε : ε.comp φ = ε) :
   rw [SetLike.mem_coe, mem_ker, diffHom_swapEnd hε]
   exact hg
 
-/-- The restriction of `(x, y) ↦ (φ y, φ x)` to the pairs with `ε x = ε y`. -/
+/-- If `ε ∘ φ = ε`, the restriction of `(x, y) ↦ (φ y, φ x)` to the pairs with `ε x = ε y`. -/
 noncomputable def levelEnd (hε : ε.comp φ = ε) : diagLevel ε →* diagLevel ε :=
   MonoidHom.restrict (M' := (diagLevel ε).toSubmonoid) (N' := (diagLevel ε).toSubmonoid)
     (mapsTo_swapEnd hε)
@@ -126,7 +126,8 @@ theorem smul_eq_self (hε : ε.comp φ = ε) (j : @stabilizer _ _ _ (swapEnd φ)
   have hjI : j ∈ diagLevel ε := fixedSubgroup_swapEnd_le hε (mem_fixedSubgroup.mpr hj.symm)
   rw [SubMulAction.val_smul, Subgroup.mk_smul, smul_quotient_eq_self_of_mem hjI]
 
-/-- Two classes of `H¹(σ, I)` become trivial in `H¹(σ, T × T)`, one for each point of the locus. -/
+/-- If `ε` is surjective, exactly two classes of `H¹(σ, I)` become trivial in `H¹(σ, T × T)`, one
+for each point of the locus. -/
 theorem natCard_levelClass (hε : ε.comp φ = ε) (hs : Function.Surjective ε) :
     Nat.card (LevelClass (subtype_comp_levelEnd hε) 1) = 2 := by
   have hbij : Function.Bijective (Quotient.mk'' :

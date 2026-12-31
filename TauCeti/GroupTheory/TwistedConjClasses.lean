@@ -476,11 +476,12 @@ theorem map_mk'_bijective (N : Subgroup G) [N.Normal] (hN : N ≤ N.comap σ)
   ⟨(map_injective_iff _ (QuotientGroup.mk'_surjective N)).mpr (by rwa [QuotientGroup.ker_mk']),
     map_surjective _ (QuotientGroup.mk'_surjective N)⟩
 
-/-- **Comparison of fibres.** Let `κ : G → G'` induce a bijection on twisted conjugacy classes, and
-let `ι : G → B` and `ι' : G' → B'` be compatible with `κ` and `ξ : B → B'`. Suppose that an element
-of `ι(G)` is twisted conjugate to `b` as soon as its image under `ξ` is twisted conjugate to `ξ b`.
-Then `κ` identifies the fibre of `H¹(G) → H¹(B)` over the class of `b` with the fibre of
-`H¹(G') → H¹(B')` over the class of `ξ b`. -/
+/-- **Comparison of fibres.** Let `κ : G → G'`, `ι : G → B`, `ι' : G' → B'` and `ξ : B → B'` be
+homomorphisms that intertwine the given endomorphisms of these groups, with `ι' ∘ κ = ξ ∘ ι`. Let
+`κ` induce a bijection on twisted conjugacy classes, and suppose that an element of `ι(G)` is
+twisted conjugate to `b` as soon as its image under `ξ` is twisted conjugate to `ξ b`. Then `κ`
+identifies the fibre of `H¹(G) → H¹(B)` over the class of `b` with the fibre of `H¹(G') → H¹(B')`
+over the class of `ξ b`. -/
 noncomputable def mapFiberEquiv {B B' : Type*} [Group B] [Group B'] {β : B →* B} {β' : B' →* B'}
     {ι : G →* B} (hι : ι.comp σ = β.comp ι) {ι' : G' →* B'} (hι' : ι'.comp τ = β'.comp ι')
     (hκ : κ.comp σ = τ.comp κ) (hbij : Function.Bijective (map κ hκ)) {ξ : B →* B'}
