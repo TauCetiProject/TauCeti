@@ -77,7 +77,7 @@ theorem character_one_comp_eq (hb : IsDecentPoint σ π b r l) (hσπ : (σ : L 
   -- Compare the values at the elements `f i` of a basis, which have weight `a i` for `l`.
   have key (i) : (character L 1).comp l (f i) =
       (scale L r).comp (newtonHom π.ne_zero hσπ h) (f i) := by
-    obtain ⟨hl, hΦ⟩ := hf i
+    obtain ⟨hl, hΦ, -⟩ := hf i
     rw [← weightSpace_character_comp _ l one_ne_zero, Comodule.baseChange_self] at hl
     have hl' := DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace _ hl
     rw [BialgHom.toCoalgHom_apply] at hl'
