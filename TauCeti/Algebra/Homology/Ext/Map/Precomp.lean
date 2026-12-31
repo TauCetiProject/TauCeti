@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import TauCeti.Algebra.Homology.DerivedCategory.MapShiftedHomSingle
 public import TauCeti.Algebra.Homology.Ext.Basic
 import Mathlib.Algebra.FiveLemma
 
@@ -26,6 +27,7 @@ that need not be fully faithful or preserve injective objects.
 ## Main declarations
 
 * `CategoryTheory.Functor.mapExtPrecomp`: the map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)`.
+* `CategoryTheory.Functor.mapExtPrecomp_hom`: its description in the derived categories.
 * `CategoryTheory.Functor.mapExtPrecomp_id`: the identity functor and the identity morphism give
   the identity.
 * `CategoryTheory.Functor.mapExtPrecomp_comp`: naturality for `Ext` classes in the second variable.
@@ -64,6 +66,19 @@ noncomputable def mapExtPrecomp (Y : C) (n : ℕ) :
 lemma mapExtPrecomp_apply {Y : C} {n : ℕ} (x : Ext.{w} P Y n) :
     F.mapExtPrecomp c Y n x = (Ext.mk₀ c).comp (x.mapExactFunctor F) (zero_add n) :=
   (rfl)
+
+/-- The map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)` is given in the derived categories by
+`CategoryTheory.Functor.mapShiftedHomSingle`, up to the identification of the derived functor of `F`
+on `Y` placed in degree `0` with `F Y`. -/
+lemma mapExtPrecomp_hom [HasDerivedCategory.{w₁} C] [HasDerivedCategory.{w₂} D] {Y : C} {n : ℕ}
+    (x : Ext.{w} P Y n) :
+    (F.mapExtPrecomp c Y n x : Ext.{w'} Q (F.obj Y) n).hom ≫
+        ((F.mapDerivedCategorySingleFunctor 0).inv.app Y)⟦(n : ℤ)⟧' =
+      F.mapShiftedHomSingle c _ n x.hom := by
+  rw [mapExtPrecomp_apply, Ext.comp_hom, Ext.mk₀_hom, ShiftedHom.mk₀_comp, Ext.mapExactFunctor_hom,
+    mapShiftedHomSingle_apply]
+  simp only [Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app]
+  simp
 
 /-- The map `Extⁿ(P, Y) ⟶ Extⁿ(P, Y)` given by the identity functor and the identity of `P` is the
 identity. -/

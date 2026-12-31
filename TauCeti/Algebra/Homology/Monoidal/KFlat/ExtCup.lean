@@ -235,10 +235,7 @@ lemma mapExtUnit_hom [F.Monoidal] [HasDerivedCategory.{w₁} C] [HasDerivedCateg
     (F.mapExtUnit x : Ext.{w'} (𝟙_ D) (F.obj A) n).hom ≫
         ((F.mapDerivedCategorySingleFunctor 0).inv.app A)⟦(n : ℤ)⟧' =
       F.mapShiftedHomUnit x.hom := by
-  rw [mapExtPrecomp_apply, Ext.comp_hom, Ext.mk₀_hom, ShiftedHom.mk₀_comp, Ext.mapExactFunctor_hom,
-    mapShiftedHomUnit_eq, mapDerivedUnitIso_hom]
-  simp only [Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app]
-  simp
+  rw [mapExtPrecomp_hom, mapShiftedHomUnit_eq_mapShiftedHomSingle]
 
 /-- For the identity functor, the map `Hⁿ(A) → Hⁿ(F A)` is the identity. -/
 @[simp]

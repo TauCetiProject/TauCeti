@@ -247,8 +247,8 @@ lemma pullback_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x 
   have hS := cokernelSequence_shortExact ((freeYonedaSheafFunctor J).map i)
   have hS' := cokernelSequence_shortExact ((freeYonedaSheafFunctor K).map i')
   let φ := relativeFreeYonedaSequenceToPullback pb c i i' a b w
-  -- `H'AddEquivExt` is the identity, and it reads `x` as an extension. The two forms of pullback are
-  -- `mapExtPrecomp` for the components `φ.τ₃` and `φ.τ₁`, by definition.
+  -- `H'AddEquivExt` is the identity, and it reads `x` as an extension. The two forms of pullback
+  -- are `mapExtPrecomp` for the components `φ.τ₃` and `φ.τ₁`, by definition.
   rw [H'.pullback_eq_mapExtPrecomp]
   refine (congrArg (pullback pb c G i i' a b w n₁) (δ_apply G i h x)).trans
     (Eq.trans ?_ (δ_apply (pb.obj G) i' h _).symm)

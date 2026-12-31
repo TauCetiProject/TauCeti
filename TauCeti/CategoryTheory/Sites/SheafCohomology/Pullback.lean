@@ -522,7 +522,7 @@ lemma δ_comp_pullback (G : Sheaf J AddCommGrpCat.{v}) (n₀ n₁ : ℕ) (h : n�
   have hS' := S'.shortComplex_shortExact
   refine AddCommGrpCat.ext fun (x : Ext S.shortComplex.X₁ G n₀) ↦ ?_
   -- The connecting maps are precomposition with the extension classes of the short exact sequences
-  -- of free sheaves, and `pullback` is `mapExtPrecomp` for `φ.τ₁` and for `φ.τ₃`, all by definition.
+  -- of free sheaves, and `pullback` is `mapExtPrecomp` for `φ.τ₁` and `φ.τ₃`, all by definition.
   exact pb.mapExtPrecomp_extClass_comp hS hS' φ (by lia) x
 
 /-- The pullback as a morphism from the Mayer-Vietoris sequence of `G` for `S` to the
