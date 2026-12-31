@@ -50,7 +50,8 @@ abbrev linearOrderAmalgamCarrier (g : A ↪[Language.order] C) : Type w :=
   B ⊕ {c : C // c ∉ range g}
 
 omit [LinearOrder A] [LinearOrder B] [LinearOrder C] [Language.order.Structure B] in
-/-- The carrier of the strong amalgam is the sum of the first factor and the new points of the second. -/
+/-- The carrier of the strong amalgam is the sum of the first factor and the new points of the
+second. -/
 theorem linearOrderAmalgamCarrier_def (g : A ↪[Language.order] C) :
     linearOrderAmalgamCarrier (B := B) g = (B ⊕ {c : C // c ∉ range g}) :=
   (rfl)
