@@ -7,18 +7,22 @@ module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.ApproximateInverse
+import TauCeti.Geometry.Manifold.ContMDiff.ContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -38,10 +42,19 @@ to the given one near a closed set where the given frame is already `C^n`:
 * `TauCeti.exists_contMDiff_frame_eventuallyEq_of_frame`: if moreover `φ₀` is `C^n` over an open
   set `U` containing a closed set `S`, then `φ` can be taken equal to `φ₀` near `S`.
 
-Two `C^n` frames along `f` differ by a `C^n` family of automorphisms of `G`
+In a frame along a map, given only through its values `y ↦ φ y v` on fixed vectors, a `C^n` section
+along the map has `C^n` coordinates (`ContMDiffWithinAt.inverse_frame_apply`,
+`ContMDiffAt.inverse_frame_apply`), and a differentiable one has differentiable coordinates
+(`MDifferentiableWithinAt.inverse_frame_apply`, `MDifferentiableAt.inverse_frame_apply`). This holds
+over any complete field, at any point where `φ y` is invertible. In contrast,
+`ContMDiffAt.clm_bundle_inverse` treats inverses of `C^n` morphisms of vector bundles.
+
+Consequently two `C^n` frames along `f` differ by a `C^n` family of automorphisms of `G`
 (`TauCeti.contMDiffAt_trans_symm_of_contMDiffAt_frame`). A `C^n` frame along `f` over an open
 subset of `Y`, as a manifold, extends to a frame along `f` which is `C^n` over that subset
-(`TauCeti.exists_contMDiffOn_frame_extension`).
+(`TauCeti.exists_contMDiffOn_frame_extension`). A family `Θ` of linear maps `G → E b` over a set `W`
+of pairs `(p, b)`, `C^n` into the total space and invertible, gives frames `Θ_(a y)(f y)` along `f`,
+`C^n` where `a` and `f` are (`TauCeti.exists_contMDiffOn_frame_eq_of_isInvertible`).
 
 For `ε ≤ 1` the segment from `1` to `φ₀(y)⁻¹ ∘ φ(y)` stays in the ball of radius one about the
 identity, where every endomorphism is invertible, so composing it with `φ₀(y)` gives a homotopy of
@@ -76,6 +89,114 @@ open scoped ContDiff Manifold Topology
 
 noncomputable section
 
+section Coordinates
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {EB HB B : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] [TopologicalSpace HB]
+  {IB : ModelWithCorners 𝕜 EB HB} [TopologicalSpace B] [ChartedSpace HB B]
+  {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace 𝕜 EP] [TopologicalSpace HP]
+  {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+  {F G : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [FiniteDimensional 𝕜 G]
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle 𝕜 F V]
+  {n : WithTop ℕ∞} {b : P → B} {Φ : ∀ p, G →L[𝕜] V (b p)} {s : ∀ p, V (b p)} {u : Set P}
+  {p₀ : P}
+
+/-- **Coordinates in a frame along a map are regular, within a set.** Let `s` be a section of the
+vector bundle `V` along `b`, and `Φ p : G →L[𝕜] V (b p)` a family of linear maps from a
+finite-dimensional space, such that `s` and all `p ↦ Φ p v` are `C^n` within `u` at `p₀` as maps
+into the total space. If `Φ p₀` is invertible, then the coordinates `(Φ p)⁻¹ (s p)` of `s` are `C^n`
+within `u` at `p₀`. -/
+theorem ContMDiffWithinAt.inverse_frame_apply
+    (hs : ContMDiffWithinAt IP (IB.prod 𝓘(𝕜, F)) n (fun p ↦ TotalSpace.mk' F (b p) (s p)) u p₀)
+    (hΦ : ∀ v,
+      ContMDiffWithinAt IP (IB.prod 𝓘(𝕜, F)) n (fun p ↦ TotalSpace.mk' F (b p) (Φ p v)) u p₀)
+    (hi : (Φ p₀).IsInvertible) :
+    ContMDiffWithinAt IP 𝓘(𝕜, G) n (fun p ↦ (Φ p).inverse (s p)) u p₀ := by
+  have : CompleteSpace G := FiniteDimensional.completeSpace 𝕜 G
+  set e := trivializationAt F V (b p₀)
+  have hb₀ : b p₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (b p₀)
+  have hbase : ∀ᶠ p in 𝓝[u] p₀, b p ∈ e.baseSet :=
+    (contMDiffWithinAt_totalSpace_iff.1 hs).1.continuousWithinAt.eventually
+      (e.open_baseSet.mem_nhds hb₀)
+  -- A section which is `C^n` into the total space has a `C^n` reading in `e`.
+  have hread {t : ∀ p, V (b p)}
+      (ht : ContMDiffWithinAt IP (IB.prod 𝓘(𝕜, F)) n (fun p ↦ TotalSpace.mk' F (b p) (t p)) u p₀) :
+      ContMDiffWithinAt IP 𝓘(𝕜, F) n (fun p ↦ e.continuousLinearMapAt 𝕜 (b p) (t p)) u p₀ :=
+    (contMDiffWithinAt_totalSpace_iff.1 ht).2.congr_of_eventuallyEq
+      (hbase.mono fun p hp ↦ e.continuousLinearMapAt_apply_of_mem 𝕜 hp _)
+      (e.continuousLinearMapAt_apply_of_mem 𝕜 hb₀ _)
+  have hT : ContMDiffWithinAt IP 𝓘(𝕜, G →L[𝕜] F) n
+      (fun p ↦ (e.continuousLinearMapAt 𝕜 (b p)).comp (Φ p)) u p₀ :=
+    TauCeti.contMDiffWithinAt_clm_apply.2 fun v ↦ hread (hΦ v)
+  have hinv := hT.clm_inverse ((e.isInvertible_continuousLinearMapAt_comp_iff hb₀).2 hi)
+  exact (hinv.clm_apply (hread hs)).congr_of_eventuallyEq
+    (hbase.mono fun p hp ↦ (e.inverse_continuousLinearMapAt_comp_apply hp _ _).symm)
+    (e.inverse_continuousLinearMapAt_comp_apply hb₀ _ _).symm
+
+/-- **Coordinates in a frame along a map are regular.** Let `s` be a section of the vector bundle
+`V` along `b`, and `Φ p : G →L[𝕜] V (b p)` a family of linear maps from a finite-dimensional space,
+such that `s` and all `p ↦ Φ p v` are `C^n` at `p₀` as maps into the total space. If `Φ p₀` is
+invertible, then the coordinates `(Φ p)⁻¹ (s p)` of `s` are `C^n` at `p₀`. -/
+theorem ContMDiffAt.inverse_frame_apply
+    (hs : ContMDiffAt IP (IB.prod 𝓘(𝕜, F)) n (fun p ↦ TotalSpace.mk' F (b p) (s p)) p₀)
+    (hΦ : ∀ v, ContMDiffAt IP (IB.prod 𝓘(𝕜, F)) n (fun p ↦ TotalSpace.mk' F (b p) (Φ p v)) p₀)
+    (hi : (Φ p₀).IsInvertible) :
+    ContMDiffAt IP 𝓘(𝕜, G) n (fun p ↦ (Φ p).inverse (s p)) p₀ :=
+  contMDiffWithinAt_univ.1 <|
+    hs.contMDiffWithinAt.inverse_frame_apply (fun v ↦ (hΦ v).contMDiffWithinAt) hi
+
+/-- **Coordinates in a frame along a map are differentiable, within a set.** If a section `s` of `V`
+along `b` and all `p ↦ Φ p v`, for a family `Φ p : G →L[𝕜] V (b p)` of linear maps from a
+finite-dimensional space, are differentiable within `u` at `p₀` as maps into the total space, and
+`Φ p₀` is invertible, then the coordinates `(Φ p)⁻¹ (s p)` of `s` are differentiable within `u` at
+`p₀`. -/
+theorem MDifferentiableWithinAt.inverse_frame_apply
+    (hs : MDifferentiableWithinAt IP (IB.prod 𝓘(𝕜, F)) (fun p ↦ TotalSpace.mk' F (b p) (s p)) u p₀)
+    (hΦ : ∀ v,
+      MDifferentiableWithinAt IP (IB.prod 𝓘(𝕜, F)) (fun p ↦ TotalSpace.mk' F (b p) (Φ p v)) u p₀)
+    (hi : (Φ p₀).IsInvertible) :
+    MDifferentiableWithinAt IP 𝓘(𝕜, G) (fun p ↦ (Φ p).inverse (s p)) u p₀ := by
+  have : CompleteSpace G := FiniteDimensional.completeSpace 𝕜 G
+  set e := trivializationAt F V (b p₀)
+  have hb₀ : b p₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (b p₀)
+  have hbase : ∀ᶠ p in 𝓝[u] p₀, b p ∈ e.baseSet :=
+    ((mdifferentiableWithinAt_totalSpace_iff IB _).1 hs).1.continuousWithinAt.eventually
+      (e.open_baseSet.mem_nhds hb₀)
+  -- A section which is differentiable into the total space has a differentiable reading in `e`.
+  have hread {t : ∀ p, V (b p)}
+      (ht : MDifferentiableWithinAt IP (IB.prod 𝓘(𝕜, F))
+        (fun p ↦ TotalSpace.mk' F (b p) (t p)) u p₀) :
+      MDifferentiableWithinAt IP 𝓘(𝕜, F) (fun p ↦ e.continuousLinearMapAt 𝕜 (b p) (t p)) u p₀ :=
+    ((mdifferentiableWithinAt_totalSpace_iff IB _).1 ht).2.congr_of_eventuallyEq
+      (hbase.mono fun p hp ↦ e.continuousLinearMapAt_apply_of_mem 𝕜 hp _)
+      (e.continuousLinearMapAt_apply_of_mem 𝕜 hb₀ _)
+  have hT : MDifferentiableWithinAt IP 𝓘(𝕜, G →L[𝕜] F)
+      (fun p ↦ (e.continuousLinearMapAt 𝕜 (b p)).comp (Φ p)) u p₀ :=
+    TauCeti.mdifferentiableWithinAt_clm_apply.2 fun v ↦ hread (hΦ v)
+  have hinv : MDifferentiableWithinAt IP 𝓘(𝕜, F →L[𝕜] G)
+      (fun p ↦ ((e.continuousLinearMapAt 𝕜 (b p)).comp (Φ p)).inverse) u p₀ :=
+    ((((e.isInvertible_continuousLinearMapAt_comp_iff hb₀).2 hi).contDiffAt_map_inverse
+      (n := 1)).differentiableAt one_ne_zero).mdifferentiableAt.comp_mdifferentiableWithinAt p₀ hT
+  exact (hinv.clm_apply (hread hs)).congr_of_eventuallyEq
+    (hbase.mono fun p hp ↦ (e.inverse_continuousLinearMapAt_comp_apply hp _ _).symm)
+    (e.inverse_continuousLinearMapAt_comp_apply hb₀ _ _).symm
+
+/-- **Coordinates in a frame along a map are differentiable.** If a section `s` of `V` along `b`
+and all `p ↦ Φ p v`, for a family `Φ p : G →L[𝕜] V (b p)` of linear maps from a finite-dimensional
+space, are differentiable at `p₀` as maps into the total space, and `Φ p₀` is invertible, then the
+coordinates `(Φ p)⁻¹ (s p)` of `s` are differentiable at `p₀`. -/
+theorem MDifferentiableAt.inverse_frame_apply
+    (hs : MDifferentiableAt IP (IB.prod 𝓘(𝕜, F)) (fun p ↦ TotalSpace.mk' F (b p) (s p)) p₀)
+    (hΦ : ∀ v, MDifferentiableAt IP (IB.prod 𝓘(𝕜, F)) (fun p ↦ TotalSpace.mk' F (b p) (Φ p v)) p₀)
+    (hi : (Φ p₀).IsInvertible) :
+    MDifferentiableAt IP 𝓘(𝕜, G) (fun p ↦ (Φ p).inverse (s p)) p₀ :=
+  mdifferentiableWithinAt_univ.1 <|
+    hs.mdifferentiableWithinAt.inverse_frame_apply (fun v ↦ (hΦ v).mdifferentiableWithinAt) hi
+
+end Coordinates
+
 namespace TauCeti
 
 variable
@@ -100,23 +221,9 @@ theorem contMDiffAt_trans_symm_of_contMDiffAt_frame {φ ψ : ∀ y, G ≃L[ℝ] 
     (hφ : ∀ v, ContMDiffAt IY (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (φ y v)) y₀)
     (hψ : ∀ v, ContMDiffAt IY (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y) (ψ y v)) y₀) :
     ContMDiffAt IY 𝓘(ℝ, G →L[ℝ] G) n (fun y ↦ ((φ y).trans (ψ y).symm : G →L[ℝ] G)) y₀ := by
-  have : CompleteSpace G := FiniteDimensional.completeSpace ℝ G
-  have := VectorBundle.isTopologicalAddGroup ℝ F E
-  have := VectorBundle.continuousSMul ℝ F E
-  have hf : ContMDiffAt IY IB n f y₀ := (contMDiffAt_totalSpace_iff.1 (hφ 0)).1
-  -- The frame `ψ` is a `C^n` section along `f` of the Hom bundle from the trivial bundle to `E`.
-  have hψ' : ContMDiffAt IY (IB.prod 𝓘(ℝ, G →L[ℝ] F)) n (fun y ↦ TotalSpace.mk' (G →L[ℝ] F)
-      (E := fun b ↦ Trivial B G b →L[ℝ] E b) (f y) (ψ y : G →L[ℝ] E (f y))) y₀ := by
-    refine (contMDiffAt_hom_bundle _).2 ⟨hf, contMDiffAt_clm_apply.2 fun v ↦ ?_⟩
-    refine (contMDiffAt_totalSpace_iff.1 (hψ v)).2.congr_of_eventuallyEq ?_
-    filter_upwards [hf.continuousAt.eventually ((trivializationAt F E (f y₀)).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt' (f y₀)))] with y hy
-    simp [ContinuousLinearMap.inCoordinates,
-      Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hy]
-  have hinv := ContMDiffAt.clm_bundle_inverse (E₁ := Trivial B G)
-    (ϕ := fun y ↦ (ψ y : G →L[ℝ] E (f y))) hψ' ContinuousLinearMap.isInvertible_equiv
-  refine contMDiffAt_clm_apply.2 fun v ↦ ?_
-  simpa using (Bundle.Trivial.contMDiffAt_mk_iff.1 (hinv.clm_bundle_apply (hφ v))).2
+  exact contMDiffAt_clm_apply.2 fun v ↦ by
+    simpa using (hφ v).inverse_frame_apply (Φ := fun y ↦ (ψ y : G →L[ℝ] E (f y))) hψ
+      ContinuousLinearMap.isInvertible_equiv
 
 omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
   [VectorBundle ℝ F E] [ContMDiffVectorBundle n F E IB] [FiniteDimensional ℝ G] in
@@ -149,6 +256,38 @@ theorem exists_contMDiffOn_frame_extension (φ₀ : ∀ y, G ≃L[ℝ] E (f y))
   simp only [Function.comp_apply, hφ hp.1]
   exact congrArg (fun y : U ↦ TotalSpace.mk' F (f y) (χ y p.2))
     (PartialDiffeomorph.subtypeVal_symm_apply U _ hp.1).symm
+
+omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
+  [VectorBundle ℝ F E] [FiniteDimensional ℝ G] in
+/-- **Frames along a map read from a family of linear maps.** Let `Θ p b : G → E b` be linear maps
+over a subset `W` of `P × B`, `C^n` into the total space of `E`. Let `a : Y → P` and `f` be `C^n` on
+a set `S`, with `(a y, f y) ∈ W` and `Θ (a y) (f y)` invertible for `y ∈ S`. Then there is a frame
+`ψ` of `E` along `f` which over `S` is `Θ (a y) (f y)` and `C^n` into the total space; off `S` it
+takes the values of any given frame `φ₀`. -/
+theorem exists_contMDiffOn_frame_eq_of_isInvertible {n : WithTop ℕ∞}
+    {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+    {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+    (φ₀ : ∀ y, G ≃L[ℝ] E (f y)) {W : Set (P × B)} {Θ : P → ∀ b, G →L[ℝ] E b}
+    (hΘ : ContMDiffOn ((IP.prod IB).prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+      (fun q : (P × B) × G ↦ TotalSpace.mk' F q.1.2 (Θ q.1.1 q.1.2 q.2)) (W ×ˢ univ))
+    {a : Y → P} {S : Set Y} (ha : ContMDiffOn IY IP n a S) (hf : ContMDiffOn IY IB n f S)
+    (hW : ∀ y ∈ S, (a y, f y) ∈ W) (hΘi : ∀ y ∈ S, (Θ (a y) (f y)).IsInvertible) :
+    ∃ ψ : ∀ y, G ≃L[ℝ] E (f y),
+      ContMDiffOn (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+        (fun q : Y × G ↦ TotalSpace.mk' F (f q.1) (ψ q.1 q.2)) (S ×ˢ univ) ∧
+      ∀ y ∈ S, ∀ v, ψ y v = Θ (a y) (f y) v := by
+  classical
+  let ψ (y : Y) : G ≃L[ℝ] E (f y) :=
+    if h : (Θ (a y) (f y)).IsInvertible then h.toContinuousLinearEquiv else φ₀ y
+  have hψ (y : Y) (hy : y ∈ S) (v : G) : ψ y v = Θ (a y) (f y) v := by
+    simp only [ψ, hΘi y hy, ↓reduceDIte,
+      ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply]
+  have hc : ContMDiffOn (IY.prod 𝓘(ℝ, G)) ((IP.prod IB).prod 𝓘(ℝ, G)) n
+      (fun q : Y × G ↦ ((a q.1, f q.1), q.2)) (S ×ˢ univ) :=
+    ((ha.comp (contMDiffOn_fst (s := S ×ˢ univ)) fun _ hq ↦ hq.1).prodMk
+      (hf.comp (contMDiffOn_fst (s := S ×ˢ univ)) fun _ hq ↦ hq.1)).prodMk contMDiffOn_snd
+  refine ⟨ψ, (hΘ.comp hc fun q hq ↦ ⟨hW q.1 hq.1, mem_univ _⟩).congr fun q hq ↦ ?_, hψ⟩
+  simp only [comp_apply, hψ q.1 hq.1]
 
 omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y] in
 /-- **The local frames of the proof.** Near every point `y₀`, the frame `φ₀ y₀` read in the

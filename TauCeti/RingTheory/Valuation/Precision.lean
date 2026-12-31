@@ -29,6 +29,8 @@ the order of `p` is the ramification index `e` of the extension.
 
 * `Valuation.map_mul_sub_mul_le`, `Valuation.map_inv_sub_inv_le`, `Valuation.map_div_sub_div_le`:
   the errors of products, inverses and quotients.
+* `Valuation.map_mul_sub_mul_lt_one`, `Valuation.map_inv_sub_inv_lt_one`: congruences modulo
+  `v < 1` multiply between integral elements and invert at units.
 * `Valuation.map_add_sub_add_le_exp`, `Valuation.map_mul_sub_mul_le_exp`: sums have precision
   `min N M`, and products have precision `min (N + b) (M + a)`.
 * `Valuation.map_le_exp_of_map_sub_le_exp`: a lower bound for the order from an approximation.
@@ -63,6 +65,14 @@ theorem map_mul_sub_mul_le {x y c d : R} {γ δ : Γ₀} (hx : v (x - c) ≤ γ)
   rw [h]
   refine (v.map_add _ _).trans (max_le_max ?_ ?_) <;> rw [map_mul] <;> gcongr
 
+/-- Congruences modulo `v < 1` between integral elements multiply: if `x ≡ c` and `y ≡ d` with `c`
+and `d` integral, then `x * y ≡ c * d`. -/
+theorem map_mul_sub_mul_lt_one {x y c d : R} (hx : v (x - c) < 1)
+    (hy : v (y - d) < 1) (hc : v c ≤ 1) (hd : v d ≤ 1) : v (x * y - c * d) < 1 := by
+  have hvx : v x ≤ 1 := by simpa using v.map_add_le hx.le hc
+  exact (v.map_mul_sub_mul_le le_rfl le_rfl).trans_lt
+    (max_lt ((mul_le_of_le_one_left' hvx).trans_lt hy) ((mul_le_of_le_one_right' hd).trans_lt hx))
+
 end Ring
 
 section DivisionRing
@@ -85,6 +95,12 @@ theorem map_inv_sub_inv_le {x c : K} {γ : Γ₀} (hx : v (x - c) ≤ γ) (hγ :
     _ ≤ γ / v c ^ 2 := by
         gcongr
         exact zero_le
+
+/-- Congruences modulo `v < 1` to units invert: if `x ≡ c` with `v c = 1`, then `x⁻¹ ≡ c⁻¹`. -/
+theorem map_inv_sub_inv_lt_one {x c : K} (hx : v (x - c) < 1) (hc : v c = 1) :
+    v (x⁻¹ - c⁻¹) < 1 := by
+  refine (v.map_inv_sub_inv_le le_rfl (hx.trans_eq hc.symm)).trans_lt ?_
+  rwa [hc, one_pow, div_one]
 
 /-- The error of a quotient: if `c` and `d` approximate `x` and `y` up to `γ` and `δ < v d`, then
 `c / d` approximates `x / y` up to `max (v x * (δ / v d ^ 2)) (γ / v d)`. -/

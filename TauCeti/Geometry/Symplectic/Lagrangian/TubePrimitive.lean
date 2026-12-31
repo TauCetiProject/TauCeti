@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.NearestPoint
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
+import TauCeti.Analysis.Calculus.DifferentialForm.Taming
 import TauCeti.Geometry.Manifold.TubularNeighborhood.NormalFrame
-import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The tube primitive of a totally real submanifold
@@ -236,26 +236,9 @@ private theorem exists_pos_forall_mul_norm_sq_le_extDeriv_tubePrimitive {K U : S
     (hpos : ∀ y ∈ K, ∀ v, v ≠ 0 → 0 < extDeriv (tubePrimitive J p) y ![v, J y v]) :
     ∃ δ > 0, cthickening δ K ⊆ U ∧ ∃ c > 0, ∀ q ∈ cthickening δ K, ∀ v,
       c * ‖v‖ ^ 2 ≤ extDeriv (tubePrimitive J p) q ![v, J q v] := by
-  have hL : ContDiffOn ℝ 1 (tubeCovector J p) U :=
-    contDiffOn_tubeCovector hU (by simpa [one_add_one_eq_two] using hp) hJp
-  -- The bilinear forms `b q (v, w) = dβ_q(v, J q w)`, continuous on `U`.
-  set D := fderiv ℝ (tubeCovector J p)
-  set b : V → V →L[ℝ] V →L[ℝ] ℝ := fun q ↦
-    ((ContinuousLinearMap.compL ℝ V V ℝ).flip (J q)).comp (D q - (D q).flip)
-  have hb (q v : V) :
-      b q v v = extDeriv (tubePrimitive J p) q ![v, J q v] := by
-    rw [tubePrimitive_eq_ofSubsingletonLIE, extDeriv_ofSubsingletonLIE_apply_pair]
-    simp [b, D]
-  have hbc : ContinuousOn b U := by
-    -- Supply the existing topological instance for the nested operator space explicitly.
-    let : ContinuousSub (V →L[ℝ] V →L[ℝ] ℝ) :=
-      IsTopologicalAddGroup.to_continuousSub (G := V →L[ℝ] V →L[ℝ] ℝ)
-    have hD : ContinuousOn D U := hL.continuousOn_fderiv_of_isOpen hU le_rfl
-    exact ((ContinuousLinearMap.compL ℝ V V ℝ).flip.continuous.comp_continuousOn hJ).clm_comp
-      (hD.sub ((ContinuousLinearMap.flipₗᵢ ℝ V V ℝ).continuous.comp_continuousOn hD))
-  obtain ⟨δ, hδ, hsub, c, hc, hle⟩ := hK.exists_pos_cthickening_subset_forall_mul_norm_sq_le hU
-    hKU hbc fun y hy v hv ↦ by simpa [hb y] using hpos y hy v hv
-  exact ⟨δ, hδ, hsub, c, hc, fun q hq v ↦ by simpa [hb q] using hle q hq v⟩
+  rw [tubePrimitive_eq_ofSubsingletonLIE] at hpos ⊢
+  exact hK.exists_pos_cthickening_subset_forall_mul_norm_sq_le_extDeriv hU hKU
+    (contDiffOn_tubeCovector hU (by simpa [one_add_one_eq_two] using hp) hJp) hJ hpos
 
 end Retraction
 

@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -27,7 +28,10 @@ diffeomorphism `TauCeti.radialContractionPartialDiffeomorph` with source `univ` 
 neighbourhood of an interior point of a `C^n` manifold (`n ≤ ∞`) to an open submanifold `C^n`
 diffeomorphic to the entire model space `E`
 (`TauCeti.exists_diffeomorph_modelSpace_of_isInteriorPoint` and
-`TauCeti.exists_diffeomorph_modelSpace`).
+`TauCeti.exists_diffeomorph_modelSpace`). On a manifold without boundary, every neighbourhood of
+a point therefore contains a small embedded ball, the image of an injective local diffeomorphism
+from any normed space of the same dimension
+(`TauCeti.exists_isLocalDiffeomorph_injective_apply_zero_eq`).
 -/
 
 public section
@@ -166,5 +170,28 @@ theorem exists_diffeomorph_modelSpace
     ∃ (W : TopologicalSpace.Opens M) (hx₀W : x₀ ∈ W) (Φ : W ≃ₘ^n⟮I, 𝓘(ℝ, E)⟯ E),
       (W : Set M) ⊆ U ∧ Φ ⟨x₀, hx₀W⟩ = 0 :=
   exists_diffeomorph_modelSpace_of_isInteriorPoint hn BoundarylessManifold.isInteriorPoint hU
+
+/-- **Small embedded balls.** Every neighbourhood `U` of a point `p` of a `C^n` manifold without
+boundary (`n ≤ ∞`) contains the image of an injective `C^n` local diffeomorphism from any given
+normed space of the dimension of the manifold, sending `0` to `p`. -/
+theorem exists_isLocalDiffeomorph_injective_apply_zero_eq
+    {H M : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I n M] [BoundarylessManifold I M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    (hn : n ≤ ∞) (hF : Module.finrank ℝ F = Module.finrank ℝ E) (p : M) {U : Set M}
+    (hU : U ∈ 𝓝 p) :
+    ∃ κ : F → M, IsLocalDiffeomorph 𝓘(ℝ, F) I n κ ∧ Function.Injective κ ∧ range κ ⊆ U ∧
+      κ 0 = p := by
+  obtain ⟨W, hpW, Φ, hWU, hΦ⟩ := exists_diffeomorph_modelSpace (I := I) hn p hU
+  let L : F ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq hF
+  let Ψ : F ≃ₘ^n⟮𝓘(ℝ, F), I⟯ W := (L.toContDiffDiffeomorph n).trans Φ.symm
+  refine ⟨Subtype.val ∘ Ψ, ?_, Subtype.val_injective.comp Ψ.injective, ?_, ?_⟩
+  · exact (Ψ.isLocalDiffeomorph_comp_diffeomorph_iff le_rfl).2 isLocalDiffeomorph_subtype_val
+  · rintro _ ⟨x, rfl⟩
+    exact hWU (Ψ x).property
+  · have : Ψ 0 = ⟨p, hpW⟩ := by
+      rw [← Φ.symm_apply_apply ⟨p, hpW⟩, hΦ]
+      simp [Ψ]
+    rw [Function.comp_apply, this]
 
 end TauCeti

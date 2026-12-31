@@ -7,12 +7,18 @@ module
 
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Fintype.Perm
+import Mathlib.Data.Set.Card
 
 /-!
 # Counting equivalences between finite types
 
 Two finite types of the same cardinality `n` have `n!` equivalences between them, and two finite
 types of different cardinalities have none (`Nat.card_equiv`).
+
+If `k` of the values of an equivalence are prescribed, at distinct points and with distinct values,
+then the remaining points can be matched arbitrarily, so there are `(n - k)!` equivalences with
+these values (`Nat.card_subtype_equiv_forall_apply_eq`). In particular there are `(n - 1)!`
+equivalences sending a given point to a given point (`Nat.card_subtype_equiv_apply_eq`).
 -/
 
 public section
@@ -30,5 +36,35 @@ theorem card_equiv (α β : Type*) [Finite α] [Finite β] :
   · simp only [Nat.card_eq_fintype_card] at h ⊢
     rw [Fintype.card_equiv (Fintype.equivOfCardEq h), h]
   · exact Nat.card_eq_zero.2 <| Or.inl ⟨fun e ↦ h (Nat.card_congr e)⟩
+
+/-- Let `α` and `β` be finite types of the same cardinality. If the points `a i` of `α` are distinct
+and the points `b i` of `β` are distinct, then the equivalences `α ≃ β` sending `a i` to `b i` for
+every `i` are counted by the factorial of the number of remaining points. -/
+theorem card_subtype_equiv_forall_apply_eq {ι α β : Type*} [Finite α] [Finite β]
+    (hαβ : Nat.card α = Nat.card β) {a : ι → α} {b : ι → β} (ha : Function.Injective a)
+    (hb : Function.Injective b) :
+    Nat.card {e : α ≃ β // ∀ i, e (a i) = b i} = (Nat.card α - Nat.card ι).factorial := by
+  classical
+  let e₀ : Set.range a ≃ Set.range b := (Equiv.ofInjective a ha).symm.trans (Equiv.ofInjective b hb)
+  -- An equivalence with the prescribed values is one between the complements of the two ranges.
+  let E : {e : α ≃ β // ∀ i, e (a i) = b i} ≃ (↥(Set.range a)ᶜ ≃ ↥(Set.range b)ᶜ) :=
+    (Equiv.subtypeEquivRight fun e ↦ by simp [e₀]).trans (Equiv.Set.compl e₀)
+  have hca := Set.ncard_compl (Set.range a)
+  have hcb := Set.ncard_compl (Set.range b)
+  rw [Set.ncard_range_of_injective ha] at hca
+  rw [Set.ncard_range_of_injective hb] at hcb
+  rw [Nat.card_congr E, card_equiv]
+  simp [Nat.card_coe_set_eq, hca, hcb, hαβ]
+
+/-- Between two finite types of the same cardinality, the equivalences sending `a` to `b` are
+counted by the factorial of the number of remaining points. -/
+theorem card_subtype_equiv_apply_eq {α β : Type*} [Finite α]
+    (hαβ : Nat.card α = Nat.card β) (a : α) (b : β) :
+    Nat.card {e : α ≃ β // e a = b} = (Nat.card α - 1).factorial := by
+  have : Nonempty α := ⟨a⟩
+  have : Finite β := Nat.finite_of_card_ne_zero (hαβ ▸ Nat.card_pos.ne')
+  simpa using card_subtype_equiv_forall_apply_eq hαβ
+    (Function.injective_of_subsingleton fun _ : Unit ↦ a)
+    (Function.injective_of_subsingleton fun _ : Unit ↦ b)
 
 end Nat

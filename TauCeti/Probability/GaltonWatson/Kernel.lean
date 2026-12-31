@@ -76,6 +76,9 @@ the moments and the extinction of the process.
 * `MeasureTheory.Measure.gwKernel_pow_apply`: after `n` generations, `j` individuals have the
   descendants of `j` independent individuals.
 * `MeasureTheory.Measure.gwKernel_pow_apply_zero`: the state `0` is absorbing.
+* `MeasureTheory.Measure.ae_mul_le_gwKernel`, `MeasureTheory.Measure.ae_pow_mul_le_gwKernel_pow`: if
+  every individual has at least `b` children, then `j` individuals have at least `b * j` children,
+  and at least `b ^ n * j` descendants after `n` generations.
 * `MeasureTheory.Measure.markovChainLaw_conv_gwKernel`,
   `MeasureTheory.Measure.markovChainLaw_dirac_add_gwKernel`: the branching property of the path
   law, the chain started from `j + k` individuals being the sum of independent chains started from
@@ -125,6 +128,11 @@ theorem offspringMean_eq_zero_iff : ν.offspringMean = 0 ↔ ν {0}ᶜ = 0 := by
 /-- The mean of an offspring law is the sum of its masses weighted by the number of offspring. -/
 theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : ℕ, k * ν {k} := by
   rw [offspringMean_def, lintegral_countable']
+
+/-- The zero measure has mean `0`. -/
+@[simp]
+theorem offspringMean_zero : (0 : Measure ℕ).offspringMean = 0 := by
+  rw [offspringMean_def, lintegral_zero_measure]
 
 /-- The point mass at `n` has mean `n`. -/
 @[simp]
@@ -417,6 +425,40 @@ theorem gwKernel_pow_apply (n j : ℕ) :
   induction j with
   | zero => simp
   | succ j ih => rw [gwKernel_pow_apply_add, ih, convolutionPower_succ]
+
+/-- One more generation: summing as many independent offspring numbers of law `ν` as there are
+descendants of `j` individuals in generation `n` gives their descendants in generation `n + 1`. -/
+theorem gwKernel_pow_apply_bind_convolutionPower (n j : ℕ) :
+    ((ν.gwKernel ^ n) j).bind ν.convolutionPower = (ν.gwKernel ^ (n + 1)) j := by
+  rw [Nat.add_comm, Kernel.pow_add, pow_one, Kernel.comp_apply]
+  exact bind_congr_right (.of_forall fun k ↦ (gwKernel_apply ν k).symm)
+
+/-- If every individual has at least `b` children, then `j` individuals have at least `b * j`
+children. -/
+theorem ae_mul_le_gwKernel {b : ℕ} (h : ∀ᵐ k ∂ν, b ≤ k) (j : ℕ) :
+    ∀ᵐ t ∂ν.gwKernel j, b * j ≤ t := by
+  rw [gwKernel_apply]
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [convolutionPower_succ]
+    refine ae_mem_conv_of_ae_mem (S := Set.Ici (b * j)) (T := Set.Ici b)
+      (C := Set.Ici (b * (j + 1))) .of_discrete ?_ ih h
+    exact Set.add_subset_iff.2 fun x hx y hy ↦ (mul_add_one b j).trans_le (add_le_add hx hy)
+
+/-- If every individual has at least `b` children, then `j` individuals have at least `b ^ n * j`
+descendants after `n` generations. -/
+theorem ae_pow_mul_le_gwKernel_pow {b : ℕ} (h : ∀ᵐ k ∂ν, b ≤ k) (n j : ℕ) :
+    ∀ᵐ t ∂(ν.gwKernel ^ n) j, b ^ n * j ≤ t := by
+  induction n with
+  | zero => simp [Kernel.one_def, Kernel.id_apply, ae_dirac_eq]
+  | succ n ih =>
+    rw [Nat.add_comm n 1, Kernel.pow_add, pow_one]
+    refine Kernel.ae_comp_of_ae_ae .of_discrete ?_
+    filter_upwards [ih] with c hc
+    filter_upwards [ae_mul_le_gwKernel h c] with t ht
+    rw [Nat.add_comm, pow_succ', mul_assoc]
+    exact (Nat.mul_le_mul_left b hc).trans ht
 
 /-- At a point `w` of `𝕜 = ℝ` or `ℂ`, the generating function of the offspring of `n` individuals
 is the `n`th power of the offspring generating function `f w = ∫ k, w ^ k ∂ν`. -/

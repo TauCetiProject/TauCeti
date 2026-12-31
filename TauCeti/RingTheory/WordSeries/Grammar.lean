@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Computability.ContextFreeGrammar
 public import TauCeti.RingTheory.WordSeries.ProperSystem
-public import TauCeti.RingTheory.WordSeries.Support
 
 /-!
 # The context-free grammar of an algebraic system

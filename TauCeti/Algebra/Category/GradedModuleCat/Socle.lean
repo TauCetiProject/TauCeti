@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.FiniteLength
+public import TauCeti.Algebra.Category.GradedModuleCat.Submodule
 
 /-!
 # Socles of graded modules
@@ -97,64 +98,36 @@ theorem socleSubmodule_eq_top (M : GradedModuleCat.{v} 𝒜) [Simple M] :
   simpa using range_le_socleSubmodule (𝟙 M)
 
 /-- The graded socle, equipped with the grading induced from its ambient module. -/
-abbrev socle (M : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{v} 𝒜 where
-  carrier := socleSubmodule M
-  grading := M.grading.submodule _ (isHomogeneous_socleSubmodule M)
-  gradedSMul := ⟨fun {_ _} _ _ ha hx ↦ by
-    rw [InternalGrading.mem_submodule_piece] at hx ⊢
-    exact SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hx⟩
+abbrev socle (M : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{v} 𝒜 :=
+  M.submoduleObj (socleSubmodule M) (isHomogeneous_socleSubmodule M)
 
 /-- The inclusion of the graded socle in the original module. -/
 def socleι (M : GradedModuleCat.{v} 𝒜) : socle M ⟶ M :=
-  ofHom (socleSubmodule M).subtype
-    (M.grading.isHomogeneous_subtype _ (isHomogeneous_socleSubmodule M))
+  M.submoduleι (socleSubmodule M) (isHomogeneous_socleSubmodule M)
 
 @[simp]
 theorem hom_socleι (M : GradedModuleCat.{v} 𝒜) :
     (socleι M).hom = (socleSubmodule M).subtype :=
-  (rfl)
+  M.hom_submoduleι _ _
 
 instance (M : GradedModuleCat.{v} 𝒜) : Mono (socleι M) :=
-  (mono_iff_injective _).2 Subtype.val_injective
-
-/-- A graded morphism whose range lies in the graded socle, viewed as a morphism into the
-socle. -/
-def socleCodRestrict {X : GradedModuleCat.{v} 𝒜} (f : X ⟶ M)
-    (hf : LinearMap.range f.hom ≤ socleSubmodule M) : X ⟶ socle M :=
-  ofHom (LinearMap.codRestrict _ f.hom fun x ↦ hf (LinearMap.mem_range_self _ x))
-    (LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
-      rw [InternalGrading.mem_submodule_piece]
-      simpa only [add_zero, LinearMap.codRestrict_apply] using map_mem f (p := p) hx)
-
-@[simp]
-theorem socleCodRestrict_apply {X : GradedModuleCat.{v} 𝒜} (f : X ⟶ M)
-    (hf : LinearMap.range f.hom ≤ socleSubmodule M) (x : X) :
-    ((socleCodRestrict f hf).hom x : M) = f.hom x :=
-  (rfl)
-
-@[reassoc (attr := simp)]
-theorem socleCodRestrict_comp_socleι {X : GradedModuleCat.{v} 𝒜} (f : X ⟶ M)
-    (hf : LinearMap.range f.hom ≤ socleSubmodule M) :
-    socleCodRestrict f hf ≫ socleι M = f := by
-  ext x
-  rfl
+  inferInstanceAs (Mono (M.submoduleι _ _))
 
 /-- The restriction of a graded morphism to the socles. -/
 def socleMap (f : M ⟶ N) : socle M ⟶ socle N :=
-  socleCodRestrict (socleι M ≫ f) <| by
-    rintro _ ⟨x, rfl⟩
-    exact map_socleSubmodule_le f (Submodule.mem_map_of_mem x.property)
+  submoduleLift (isHomogeneous_socleSubmodule N) (socleι M ≫ f) <| by
+    rw [hom_comp, LinearMap.range_comp, hom_socleι, Submodule.range_subtype]
+    exact map_socleSubmodule_le f
 
 @[simp]
 theorem socleMap_apply (f : M ⟶ N) (x : socle M) :
-    ((socleMap f).hom x : N) = f.hom x :=
-  (rfl)
+    ((socleMap f).hom x : N) = f.hom x := by
+  simp [socleMap]
 
 @[reassoc (attr := simp)]
 theorem socleMap_comp_socleι (f : M ⟶ N) :
     socleMap f ≫ socleι N = socleι M ≫ f := by
-  ext x
-  rfl
+  simp [socleMap, socleι]
 
 /-- The graded socle functor. Its object part reduces to `socle`, so that functorial
 constructions such as `Functor.mapIso` have the concrete socles as their endpoints. -/
@@ -162,8 +135,8 @@ constructions such as `Functor.mapIso` have the concrete socles as their endpoin
 def socleFunctor (𝒜 : ℤ → Submodule k A) : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{v} 𝒜 where
   obj := socle
   map := socleMap
-  map_id M := by ext x; rfl
-  map_comp f g := by ext x; rfl
+  map_id M := (cancel_mono (socleι M)).1 (by simp)
+  map_comp {_ _ P} f g := (cancel_mono (socleι P)).1 (by simp)
 
 /-- The natural inclusion of the graded socle into the identity functor. -/
 def socleInclusion (𝒜 : ℤ → Submodule k A) : socleFunctor 𝒜 ⟶ 𝟭 _ where
@@ -186,18 +159,17 @@ theorem socleInclusion_app (M : GradedModuleCat.{v} 𝒜) :
 
 /-- Every map from a simple graded module factors through the socle. -/
 def socleLift {S : GradedModuleCat.{v} 𝒜} [Simple S] (f : S ⟶ M) : S ⟶ socle M :=
-  socleCodRestrict f (range_le_socleSubmodule f)
+  submoduleLift (isHomogeneous_socleSubmodule M) f (range_le_socleSubmodule f)
 
 @[simp]
 theorem socleLift_apply {S : GradedModuleCat.{v} 𝒜} [Simple S] (f : S ⟶ M) (s : S) :
-    ((socleLift f).hom s : M) = f.hom s :=
-  (rfl)
+    ((socleLift f).hom s : M) = f.hom s := by
+  simp [socleLift]
 
 @[reassoc (attr := simp)]
 theorem socleLift_comp_socleι {S : GradedModuleCat.{v} 𝒜} [Simple S] (f : S ⟶ M) :
     socleLift f ≫ socleι M = f := by
-  ext x
-  rfl
+  simp [socleLift, socleι]
 
 /-- Factorization of a map from a simple module through the socle is unique. -/
 theorem socleLift_unique {S : GradedModuleCat.{v} 𝒜} [Simple S] (f : S ⟶ M)

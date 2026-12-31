@@ -19,6 +19,10 @@ of `∇σ`, regarded as a section of `Hom(TM, V)` with the connection induced by
 identification connects the tensor `∇²σ` with the product rule for a bundle map acting on a
 field along a curve. The bundle `V` need not have finite rank or a norm.
 
+The defining formula `∇²σ(u, Y) = ∇_u (∇_Y σ) - ∇_{∇ᵀ_u Y} σ` therefore holds at `x` for every
+vector field `Y` that is differentiable at `x`, such as a member of a local frame
+(`CovariantDerivative.secondCovariantDerivative_apply_of_mdifferentiableAt`).
+
 Through this identification, the covariant derivative of `∇σ` is additive and homogeneous on
 smooth sections (`CovariantDerivative.hom_covariantDerivative_add`,
 `CovariantDerivative.hom_covariantDerivative_const_smul`), and its double commutator with
@@ -81,6 +85,18 @@ theorem secondCovariantDerivative_eq_hom_apply (hσ : CMDiff ∞ (T% σ))
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
   rw [secondCovariantDerivative_apply cov covT hσ x hY,
     hom_apply covT cov (hD.mdifferentiable (by simp) x) (hY.mdifferentiable (by simp) x)]
+
+/-- The second covariant derivative of a smooth section, evaluated on a vector field `Y` that is
+only assumed to be differentiable at the point: `∇²σ(u, Y) = ∇_u (∇_Y σ) - ∇_{∇ᵀ_u Y} σ`. For `Y`
+smooth on all of `M` this is `CovariantDerivative.secondCovariantDerivative_apply`. -/
+theorem secondCovariantDerivative_apply_of_mdifferentiableAt
+    (hσ : CMDiff ∞ (T% σ)) {x : M} {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x)
+    (u : TangentSpace I x) :
+    cov.secondCovariantDerivative covT σ x u (Y x) =
+      cov (fun y ↦ cov σ y (Y y)) x u - cov σ x (covT Y x u) := by
+  rw [secondCovariantDerivative_eq_hom_apply cov covT hσ, hom_apply covT cov
+    ((cov.contMDiff_covariantDerivative (n := ∞) (by simpa using hσ)).mdifferentiable (by simp) x)
+    hY]
 
 /-- The second covariant derivative of a smooth section, as a bilinear map, is the underlying
 bilinear map of the induced Hom covariant derivative of its first covariant derivative. -/

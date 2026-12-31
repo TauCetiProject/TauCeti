@@ -26,6 +26,9 @@ bidual embeddings. Consequently a real seminormed space is reflexive if and only
 its complexification is reflexive, where reflexivity means surjectivity of the
 canonical continuous bidual embedding.
 
+`TauCeti.Complexification.conjFunctional` is the conjugation `ℓ ↦ (w ↦ conj (ℓ (conj w)))` of
+complex functionals on a complexification, a continuous conjugate-linear involution.
+
 The construction reuses Mathlib's norm-preserving `StrongDual.extendRCLike`.
 
 ## References
@@ -208,5 +211,31 @@ theorem surjective_inclusionInDoubleDual_iff :
     refine ⟨⟨x, y⟩, ?_⟩
     rw [← strongBidualEquiv_complexify_inclusionInDoubleDual, heq]
     exact (strongBidualEquiv X).apply_symm_apply Φ
+
+open scoped ComplexConjugate
+
+/-- The **conjugate functional** `w ↦ conj (ℓ (conj w))` of a continuous complex-linear functional
+`ℓ` on the complexification of a real seminormed space, again complex-linear. The assignment
+`ℓ ↦ conjFunctional X ℓ` is a continuous conjugate-linear involution, obtained from
+`ContinuousLinearEquiv.arrowCongrSL` applied to the conjugations of `Complexification X` and `ℂ`. -/
+def conjFunctional : (Complexification X →L[ℂ] ℂ) ≃L⋆[ℂ] (Complexification X →L[ℂ] ℂ) :=
+  (conjCLE X).arrowCongrSL (starL ℂ : ℂ ≃L⋆[ℂ] ℂ)
+
+variable {X}
+
+@[simp]
+theorem conjFunctional_apply (ℓ : Complexification X →L[ℂ] ℂ) (w : Complexification X) :
+    conjFunctional X ℓ w = conj (ℓ (Complexification.conj X w)) := by
+  simp [conjFunctional]
+
+@[simp]
+theorem conjFunctional_conjFunctional (ℓ : Complexification X →L[ℂ] ℂ) :
+    conjFunctional X (conjFunctional X ℓ) = ℓ :=
+  ContinuousLinearMap.ext fun w ↦ by simp
+
+@[simp]
+theorem conjFunctional_symm : (conjFunctional X).symm = conjFunctional X :=
+  ContinuousLinearEquiv.ext <| funext fun ℓ ↦ by
+    rw [ContinuousLinearEquiv.symm_apply_eq, conjFunctional_conjFunctional]
 
 end TauCeti.Complexification

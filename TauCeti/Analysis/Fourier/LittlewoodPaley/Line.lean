@@ -9,12 +9,8 @@ public import TauCeti.Analysis.Fourier.Haar.Grid.Multiplier
 public import TauCeti.Analysis.Fourier.Haar.Randomized
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Duality
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Haar.UMDBound
-import TauCeti.Analysis.Fourier.Multiplier.Bidual
-import TauCeti.Analysis.Normed.Module.UMD.Duality
-import TauCeti.Analysis.Normed.Module.UMD.Randomized.Comparison
-import TauCeti.Analysis.Normed.Module.UMD.ScalarField
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Projection
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Order.SuccPred.IntervalSucc
@@ -243,21 +239,13 @@ theorem FourierMultiplierBound.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyad
         (fun i ↦ 𝓕⁻ (a i) x)) (.ofReal p) volume := by
   let q := Real.conjExponent p
   have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent hp
-  have : (ENNReal.ofReal q).HolderConjugate (.ofReal p) := hpq.symm.ennrealOfReal
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp.le⟩
-  have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.mpr hpq.symm.lt.le⟩
-  have hdual : FourierMultiplierBound (.ofReal q)
-      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ X)) C := by
-    rw [fourierMultiplierBound_iff_norm_le,
-      fourierMultiplierNorm_scalar_dual (p := .ofReal p)
-        (measurable_rieszSymbol _).aestronglyMeasurable ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top]
-    exact h.norm_le
+  obtain ⟨hdual, hBdual⟩ := h.hilbert_and_cubeBound_dual hB hpq
   refine eLpNorm_sum_fourierInv_le_of_dual_randomized_bound hpq
     (fun i ↦ (isOpen_dyadicLineBand (b i)).measurableSet) ?_ ha hs hap
   intro v hv _ hvq
   simp_rw [neg_dyadicLineBand]
   refine hdual.eLpNorm_steinhausMoment_dyadicLineBand_le
-    (UMD.cubeBound_dual_iff.mpr hB) hpq.symm.lt.le ?_ hv hvq
+    hBdual hpq.symm.lt.le ?_ hv hvq
   intro i j hij
   apply hb
   simpa [Prod.ext_iff] using hij
@@ -277,26 +265,16 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_dyadicLineBa
     let S := eLpNorm (fun x ↦ ∑ i, 𝓕⁻ (a i) x) (.ofReal p) volume
     let R := eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ 𝓕⁻ (a i) x)) (.ofReal p) volume
     S ≤ K * R ∧ R ≤ K * S := by
-  have hp1 := ENNReal.one_le_ofReal.mpr hp.le
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨hp1⟩
-  have hβ := (UMD.beta_complex_ne_top_iff_real hp1).mpr hX
-  have hB := UMD.cubeBound_beta_toNNReal hβ
-  have hr := hB.randomBound hp1 ENNReal.ofReal_ne_top
-  have hH := (fourierMultiplierBound_hilbert_two_mul_of_randomBound
-    (hr false) (hr true) ENNReal.ofReal_ne_top).norm_le.trans_lt ENNReal.coe_lt_top
-  have h := fourierMultiplierBound_norm_toNNReal hH.ne
-  have hi : Integrable (∑ i, a i) := integrable_finsetSum' _ fun i _ ↦ ha i
-  have he := Real.fourierInv_finsetSum Finset.univ (g := a) (fun i _ ↦ ha i)
-  have hm : MemLp (𝓕⁻ (∑ i, a i)) (.ofReal p) volume := by
-    rw [he]
-    exact memLp_finsetSum' _ fun i _ ↦ hap i
-  have hu := h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb hi hm
+  obtain ⟨hβ, hB, hH, h⟩ := cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top
+    (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
+  have hd : Pairwise (Disjoint on fun i ↦ dyadicLineBand (b i)) :=
+    pairwise_disjoint_dyadicLineBand.comp_of_injective hb
+  have hu := hd.eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound ha hs
+    (memLp_finsetSum' _ fun i _ ↦ hap i)
+    (fun _ hg hgp ↦ h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb hg hgp)
   have hl := h.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyadicLineBand hB hp hb ha hs hap
-  simp only [Real.fourierInv_indicator_sum_of_pairwise_disjoint
-    (B := fun i ↦ dyadicLineBand (b i))
-    (pairwise_disjoint_dyadicLineBand.comp_of_injective hb) hs, he] at hu
-  simp only [Finset.sum_fn, ENNReal.coe_mul, ENNReal.coe_ofNat,
-    ENNReal.coe_toNNReal hH.ne, ENNReal.coe_toNNReal hβ] at hu hl
+  simp only [ENNReal.coe_mul, ENNReal.coe_ofNat,
+    ENNReal.coe_toNNReal hH, ENNReal.coe_toNNReal hβ] at hu hl
   exact ⟨hl, hu⟩
 
 end TauCeti

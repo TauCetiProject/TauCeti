@@ -148,17 +148,10 @@ private theorem ofReal_exp_mul_densityRatio_eq [IsFiniteMeasureOnCompacts V] {s 
     ENNReal.ofReal (exp (Λ * s)) * (weight V).densityRatio k x s =
       ENNReal.ofReal (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal)) /
         TauCeti.unitBallVolume k := by
-  -- Clear `toReal` and the negative power on the right.
-  have hR : ENNReal.ofReal (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal)) =
-      ENNReal.ofReal (exp (Λ * s)) * ((ENNReal.ofReal s ^ k)⁻¹ * weight V (ball x s)) := by
-    rw [ENNReal.ofReal_mul (exp_pos _).le, ENNReal.ofReal_mul (zpow_nonneg hs.le _),
-      ENNReal.ofReal_toReal (weight_ball_ne_top hsW), zpow_neg, zpow_natCast,
-      ENNReal.ofReal_inv_of_pos (pow_pos hs k), ENNReal.ofReal_pow hs.le]
-  -- Write both sides as products of inverses.
-  rw [hR, Measure.densityRatio_eq_measure_ball_div]
-  simp only [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (TauCeti.unitBallVolume_ne_zero k))
-    (Or.inl (TauCeti.unitBallVolume_ne_top k))]
-  ring
+  have hball : eball x (ENNReal.ofReal s) = ball x s := Metric.eball_ofReal
+  have h := Measure.ofReal_mul_densityRatio_eq (μ := weight V) (k := k) (x := x)
+    (exp_pos (Λ * s)).le hs (by rw [hball]; exact weight_ball_ne_top hsW)
+  rwa [hball, measureReal_def, ← zpow_natCast, ← zpow_neg] at h
 
 /-! ### Monotonicity of the mass ratio -/
 

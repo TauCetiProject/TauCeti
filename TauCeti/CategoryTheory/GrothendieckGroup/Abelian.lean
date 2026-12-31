@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Functor
 public import TauCeti.CategoryTheory.GrothendieckGroup.Exact
 public import TauCeti.CategoryTheory.ObjectProperty.AdditiveFunction
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Abelian `K₀` of an essentially small abelian category
@@ -55,6 +58,8 @@ coimage and its image and uses that the two agree.
   `[X] - [Y] = [ker f] - [coker f]`.
 * `TauCeti.AbelianK0.lift`: the universal property. Invariants additive on short exact
   sequences correspond bijectively to homomorphisms `AbelianK0 C →+ G`.
+* `TauCeti.AbelianK0.exists_isAdditiveOn_of`: the class in abelian `K₀` of the full subcategory of
+  a class `P` of objects extends to a function which is additive on short exact sequences in `P`.
 * `TauCeti.AbelianK0.map_comp_fromSplit`: naturality of the comparison out of split `K₀` in an
   exact functor.
 
@@ -161,6 +166,12 @@ variable {G : Type*} [AddMonoid G]
 theorem hom_ext {f g : AbelianK0 C →+ G} (h : ∀ X : C, f (of X) = g (of X)) : f = g :=
   ExactK0.hom_ext h
 
+/-- Two biadditive maps on abelian `K₀` agreeing on the classes of pairs of objects are equal. -/
+theorem hom_ext₂ {D : Type*} [Category* D] [Abelian D] [EssentiallySmall.{w'} D] {G : Type*}
+    [AddCommMonoid G] {f g : AbelianK0 C →+ AbelianK0 D →+ G}
+    (h : ∀ (X : C) (Y : D), f (of X) (of Y) = g (of X) (of Y)) : f = g :=
+  hom_ext fun X ↦ hom_ext (h X)
+
 end HomExt
 
 /-- A homomorphism into abelian `K₀` whose range contains the class of every object is
@@ -254,6 +265,45 @@ lemma AdditiveInvariant.isAdditiveOn (a : AdditiveInvariant C G) (P : ObjectProp
   (ObjectProperty.isAdditiveOn_iff P a.obj).2 fun _ hS _ _ _ ↦ a.map_shortExact hS
 
 omit [EssentiallySmall.{w} C] in
+/-- The class in `K₀` of the full subcategory of `P` of an object satisfying `P` extends to a
+function on all objects which is additive on the short exact sequences with terms in `P`. This makes
+the results on additive functions available for classes in `K₀` of the subcategory. -/
+theorem exists_isAdditiveOn_of {A : Type*} [Category* A] [Abelian A] (P : ObjectProperty A)
+    [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
+    [P.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} P.FullSubcategory] :
+    ∃ v : A → AbelianK0 P.FullSubcategory,
+      P.IsAdditiveOn v ∧ ∀ (X : A) (h : P X), v X = of ⟨X, h⟩ := by
+  obtain ⟨v, hv, hvP⟩ := P.ι.exists_isAdditiveOn_essImage (of : _ → AbelianK0 P.FullSubcategory)
+    of_congr fun _ hS ↦ of_shortExact (ShortExact.reflects_shortExact_of_faithful P.ι hS)
+  rw [P.essImage_ι, P.isoClosure_eq_self] at hv
+  exact ⟨v, hv, fun X h ↦ hvP ⟨X, h⟩⟩
+
+/-- The alternating sum of the classes in `K₀` of a family of objects does not depend on the finite
+set of degrees over which it is taken, as long as the objects are zero outside it. -/
+theorem sum_negOnePow_of_eq_of_isZero {X : ℤ → C} {s t : Finset ℤ} (hs : ∀ n ∉ s, IsZero (X n))
+    (ht : ∀ n ∉ t, IsZero (X n)) :
+    ∑ n ∈ s, (n.negOnePow : ℤ) • (of (X n) : AbelianK0 C) =
+      ∑ n ∈ t, (n.negOnePow : ℤ) • of (X n) := by
+  simpa only [finiteEulerSum_def] using finiteEulerSum_eq_of_eq_zero
+    (fun n ↦ (of (X n) : AbelianK0 C)) (fun n _ hn ↦ of_eq_zero_of_isZero (hs n hn))
+    (fun n _ hn ↦ of_eq_zero_of_isZero (ht n hn))
+
+omit [EssentiallySmall.{w} C] in
+/-- The alternating sum of the classes in `K₀` of the full subcategory of `P` of a family of objects
+satisfying `P` does not depend on the finite set of degrees over which it is taken, as long as the
+objects are zero outside it. -/
+theorem sum_negOnePow_of_eq_of_isZero_of_prop {A : Type*} [Category* A] [Abelian A]
+    {P : ObjectProperty A} [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
+    [P.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} P.FullSubcategory] {X : ℤ → A}
+    (hX : ∀ n, P (X n)) {s t : Finset ℤ} (hs : ∀ n ∉ s, IsZero (X n))
+    (ht : ∀ n ∉ t, IsZero (X n)) :
+    ∑ n ∈ s, (n.negOnePow : ℤ) • (of ⟨X n, hX n⟩ : AbelianK0 P.FullSubcategory) =
+      ∑ n ∈ t, (n.negOnePow : ℤ) • of ⟨X n, hX n⟩ :=
+  sum_negOnePow_of_eq_of_isZero
+    (fun n hn ↦ .of_full_of_faithful_of_isZero P.ι ⟨X n, hX n⟩ (hs n hn))
+    (fun n hn ↦ .of_full_of_faithful_of_isZero P.ι ⟨X n, hX n⟩ (ht n hn))
+
+omit [EssentiallySmall.{w} C] in
 /-- An additive invariant for abelian `K₀` vanishes on zero objects. -/
 theorem AdditiveInvariant.obj_eq_zero_of_isZero (a : AdditiveInvariant C G) {X : C}
     (hX : IsZero X) : a.obj X = 0 :=
@@ -310,6 +360,16 @@ variable (C) in
 @[simp]
 theorem map_id : map (𝟭 C) = AddMonoidHom.id (AbelianK0 C) :=
   hom_ext fun X => by rw [map_of, AddMonoidHom.id_apply, Functor.id_obj]
+
+/-- The inclusion of a full subcategory in itself induces the identity of abelian `K₀`. -/
+@[simp]
+theorem map_ιOfLE_refl {A : Type*} [Category* A] [Abelian A] {P : ObjectProperty A}
+    [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
+    [P.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} P.FullSubcategory] (h : P ≤ P) :
+    map (ObjectProperty.ιOfLE h) = AddMonoidHom.id (AbelianK0 P.FullSubcategory) :=
+  hom_ext fun X ↦ by
+    rw [map_of, AddMonoidHom.id_apply,
+      ObjectProperty.FullSubcategory.ext (ObjectProperty.ιOfLE_obj_obj h X)]
 
 attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits in
 /-- The induced maps of a composite of exact functors compose. -/
