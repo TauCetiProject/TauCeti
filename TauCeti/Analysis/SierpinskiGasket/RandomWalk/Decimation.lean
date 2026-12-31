@@ -71,9 +71,6 @@ private theorem coe_succInclusion (x : ↥(vertices n)) :
     (succInclusion n x : Plane) = x :=
   (rfl)
 
-private theorem measurable_succInclusion : Measurable (succInclusion n) :=
-  measurable_of_countable _
-
 /-- The first time at which a path is at a vertex of level `n` other than its starting point. -/
 private def nextLevelHit (n : ℕ) (ω : ℕ → ↥(vertices (n + 1))) : WithTop ℕ :=
   hittingAfter ω (levelSet n (n + 1) \ {ω 0}) 0
@@ -279,7 +276,8 @@ private theorem map_stoppedValue_nextLevelHit_eq_prod (x : ↥(vertices n)) :
       (stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ ω, τ ω) :=
     hY.prodMk hτ
   rw [Measure.map_apply hpair (measurableSet_singleton _), ← singleton_prod_singleton,
-    Measure.prod_prod, Measure.map_apply measurable_succInclusion (measurableSet_singleton _)]
+    Measure.prod_prod, Measure.map_apply (measurable_of_countable (succInclusion n))
+      (measurableSet_singleton _)]
   have hpre : (fun ω ↦ (stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ ω, τ ω)) ⁻¹'
       ({y} ×ˢ {t}) =
       {ω | τ ω = t ∧ stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ ω = y} := by
@@ -407,11 +405,11 @@ theorem map_skeleton_durations_succ (n : ℕ) (x : ↥(vertices n)) (x' : ↥(ve
     Measure.markovChainLaw_map_prodMk_iterate_stoppedValue_eq_prod
       (κ := (levelNetwork (n + 1)).walk) (η := (levelNetwork n).walk)
       (τ := nextLevelHit n) (ι := succInclusion n) (ρ := crossingLaw)
-      (Measure.dirac x) (isStoppingTime_nextLevelHit n) measurable_succInclusion
+      (Measure.dirac x) (isStoppingTime_nextLevelHit n) (measurable_of_countable (succInclusion n))
       fun b ↦ by
         simpa [walkLaw_def] using map_stoppedValue_nextLevelHit_eq_prod b
   have hdirac : (Measure.dirac x).map (succInclusion n) = Measure.dirac (succInclusion n x) :=
-    Measure.map_dirac' measurable_succInclusion x
+    Measure.map_dirac' (measurable_of_countable (succInclusion n)) x
   have hleft :
       (walkLaw (n + 1) (succInclusion n x)).map
           (fun ω ↦
