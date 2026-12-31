@@ -20,6 +20,12 @@ is `g K g⁻¹` (`TauCeti.stabilizer_quotientGroup_mk K g`), for any subgroup `K
 Consequently an action for which some orbit map `g ↦ g • x` is a quotient map onto the whole space
 is proper as soon as the stabilizer of `x` is compact
 (`Topology.IsQuotientMap.properSMul_of_isCompact_stabilizer`).
+
+A subgroup `N` of `G` may act properly on `G ⧸ K` even if `K` is not compact. This holds when
+`G = N K`, the intersection `N ∩ K` is compact and the open mapping theorem applies to the orbit map
+`N → G ⧸ K` (`QuotientGroup.properSMul_of_mul_eq_univ_of_isCompact_inf`): then `G ⧸ K` is the
+quotient of `N` by `N ∩ K`. An example is `G = ℝ × ℝ` with `K = 0 × ℝ` and `N` a line other than
+`K`.
 -/
 
 public section
@@ -54,3 +60,25 @@ theorem Topology.IsQuotientMap.properSMul_of_isCompact_stabilizer {G X : Type*} 
     (QuotientGroup.isProperMap_mk_of_isCompact hx) using 1
   ext g
   simp
+
+open MulAction in
+open scoped Pointwise in
+/-- **Proper actions of a complementary subgroup.** Let `N` and `K` be subgroups of a topological
+group `G` with `N K = G` and `N ∩ K` compact. If `N` is σ-compact and `G ⧸ K` is a Hausdorff Baire
+space, for instance if `G` is locally compact and `K` is closed, then `N` acts properly on
+`G ⧸ K`. -/
+theorem QuotientGroup.properSMul_of_mul_eq_univ_of_isCompact_inf {G : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] {N K : Subgroup G} [SigmaCompactSpace N]
+    [BaireSpace (G ⧸ K)] [T2Space (G ⧸ K)] (h : (N : Set G) * (K : Set G) = Set.univ)
+    (hNK : IsCompact ((N ⊓ K : Subgroup G) : Set G)) : ProperSMul N (G ⧸ K) := by
+  have : IsPretransitive N (G ⧸ K) := by
+    refine (isPretransitive_iff_base ((1 : G) : G ⧸ K)).2 (QuotientGroup.mk_surjective.forall.2 ?_)
+    intro g
+    obtain ⟨n, hn, k, hk, rfl⟩ := Set.mem_mul.1 (h ▸ Set.mem_univ g)
+    exact ⟨⟨n, hn⟩, by simp [Subgroup.smul_def, QuotientGroup.mk_mul_of_mem n hk]⟩
+  refine (TauCeti.isOpenQuotientMap_smul_of_sigmaCompact (G := N)
+    ((1 : G) : G ⧸ K)).isQuotientMap.properSMul_of_isCompact_stabilizer ?_
+  rw [Topology.IsEmbedding.subtypeVal.isCompact_iff]
+  convert hNK
+  ext n
+  simp [Subgroup.smul_def, and_comm]

@@ -42,7 +42,10 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.levelSubgroup U K_∞`: the subgroup `K_∞ × U` of `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.levelSubgroup U K_∞`: the subgroup `K_∞ × U` of `G(𝔸_K)`. It is closed or
+  compact when `K_∞` and `U` are (`TauCeti.AdelicPoints.isClosed_levelSubgroup`,
+  `TauCeti.AdelicPoints.isCompact_levelSubgroup`), and `[K_∞ × U : K_∞ × U'] = [U : U']`
+  (`TauCeti.AdelicPoints.relIndex_levelSubgroup`).
 * `TauCeti.AdelicPoints.LevelQuotient U K_∞`: the double quotient `G(K)\G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.LevelQuotient.mk`: the projection `G(𝔸_K) → X_U`, an open quotient map,
   with `TauCeti.AdelicPoints.LevelQuotient.mk_diagonal_mul`: `[γ x] = [x]` for `γ ∈ G(K)`, and
@@ -96,6 +99,42 @@ theorem levelSubgroup_mono (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
     levelSubgroup U' Kinf' ≤ levelSubgroup U Kinf :=
   fun _ hx ↦ mem_levelSubgroup_iff.2
     ⟨hK (mem_levelSubgroup_iff.1 hx).1, hU (mem_levelSubgroup_iff.1 hx).2⟩
+
+/-- The splitting `G(𝔸_K) ≃ G(K_∞) × G(𝔸_{K,f})` identifies `K_∞ × U` with the product of `K_∞` and
+`U`. -/
+theorem coe_levelSubgroup (U : Subgroup (FiniteAdelicPoints R K H))
+    (Kinf : Subgroup (InfinitePoints K H)) :
+    (levelSubgroup U Kinf : Set (AdelicPoints R K H)) =
+      prodContinuousMulEquiv R K H ⁻¹' ((Kinf : Set _) ×ˢ (U : Set _)) := by
+  ext x
+  simp
+
+/-- `K_∞ × U` is closed when `K_∞` and `U` are. -/
+theorem isClosed_levelSubgroup (hU : IsClosed (U : Set (FiniteAdelicPoints R K H)))
+    (hK : IsClosed (Kinf : Set (InfinitePoints K H))) :
+    IsClosed (levelSubgroup U Kinf : Set (AdelicPoints R K H)) :=
+  coe_levelSubgroup U Kinf ▸ (hK.prod hU).preimage (prodContinuousMulEquiv R K H).continuous
+
+/-- `K_∞ × U` is compact when `K_∞` and `U` are. -/
+theorem isCompact_levelSubgroup (hU : IsCompact (U : Set (FiniteAdelicPoints R K H)))
+    (hK : IsCompact (Kinf : Set (InfinitePoints K H))) :
+    IsCompact (levelSubgroup U Kinf : Set (AdelicPoints R K H)) :=
+  coe_levelSubgroup U Kinf ▸
+    (prodContinuousMulEquiv R K H).toHomeomorph.isCompact_preimage.2 (hK.prod hU)
+
+/-- For a fixed archimedean level, the index of `K_∞ × U'` in `K_∞ × U` is that of `U'` in `U`. -/
+theorem relIndex_levelSubgroup (U U' : Subgroup (FiniteAdelicPoints R K H))
+    (Kinf : Subgroup (InfinitePoints K H)) :
+    (levelSubgroup U' Kinf).relIndex (levelSubgroup U Kinf) = U'.relIndex U := by
+  have h₁ : levelSubgroup U' Kinf ⊓ levelSubgroup U Kinf =
+      U'.comap (finiteProjection R K H) ⊓ levelSubgroup U Kinf := by
+    ext
+    simp only [Subgroup.mem_inf, mem_levelSubgroup_iff, Subgroup.mem_comap]
+    tauto
+  have h₂ : (levelSubgroup U Kinf).map (finiteProjection R K H) = U :=
+    le_antisymm (Subgroup.map_le_iff_le_comap.2 inf_le_right) fun u hu ↦
+      ⟨finiteEmbed R K H u, by simpa [Kinf.one_mem] using hu, finiteProjection_finiteEmbed u⟩
+  rw [← Subgroup.inf_relIndex_right, h₁, Subgroup.inf_relIndex_right, Subgroup.relIndex_comap, h₂]
 
 /-! ### The level quotient -/
 
@@ -190,6 +229,12 @@ theorem mk_mul_finiteEmbed_of_mem {x : AdelicPoints R K H} {u : FiniteAdelicPoin
 noncomputable def levelMap (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
     LevelQuotient U' Kinf' → LevelQuotient U Kinf :=
   DoubleCoset.quotientMapOfLERight _ (levelSubgroup_mono hU hK)
+
+/-- The level map is the map of double cosets induced by `K_∞' × U' ≤ K_∞ × U`. -/
+theorem levelMap_def (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
+    levelMap hU hK (R := R) =
+      DoubleCoset.quotientMapOfLERight (diagonal R K H).range (levelSubgroup_mono hU hK) :=
+  (rfl)
 
 /-- The level map sends the class of `x` to the class of `x`. -/
 @[simp]
