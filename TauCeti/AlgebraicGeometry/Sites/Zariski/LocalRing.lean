@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.CategoryTheory.Sites.LocalSite
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.LocalSite
 import TauCeti.Topology.Sheaves.Stalks.OnePoint
 
 /-!

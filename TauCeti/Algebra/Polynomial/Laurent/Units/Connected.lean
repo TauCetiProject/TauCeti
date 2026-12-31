@@ -124,8 +124,13 @@ noncomputable def unitsMulEquiv : (R[T;T⁻¹])ˣ ≃* Rˣ × Multiplicative ℤ
 theorem val_unitsMulEquiv_symm_apply (x : Rˣ × Multiplicative ℤ) :
     ((unitsMulEquiv R).symm x : R[T;T⁻¹]) = C (x.1 : R) * T x.2.toAdd := by
   rw [unitsMulEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, MulEquiv.ofBijective_apply,
-    AddMonoidAlgebra.coe_unitsSingle, ← single_eq_C_mul_T]
-  rfl
+    AddMonoidAlgebra.coe_unitsSingle]
+  -- `MulEquiv.prodCongr` has no evaluation lemma, so unfold it to `Equiv.prodCongr`.
+  simp only [MulEquiv.prodCongr, MulEquiv.toEquiv_eq_coe, MulEquiv.symm_mk, Equiv.prodCongr_symm,
+    MulEquiv.coe_mk, Equiv.prodCongr_apply, MulEquiv.coe_toEquiv_symm, MulEquiv.refl_symm,
+    MulEquiv.coe_refl, Prod.map_fst, Prod.map_snd, id_eq,
+    AddEquiv.toMultiplicative_apply_symm_apply, AddEquiv.symm_symm, toAdd_ofAdd,
+    val_toAddUnits_apply, single_eq_C_mul_T]
 
 /-- The unit attached to `(1, m)` is the `m`-th power of the generic unit `T`. -/
 @[simp]
@@ -133,6 +138,24 @@ theorem unitsMulEquiv_symm_one_ofAdd (m : ℤ) :
     (unitsMulEquiv R).symm (1, .ofAdd m) = genericUnit R ^ m :=
   Units.ext (by rw [val_unitsMulEquiv_symm_apply, genericUnit_zpow_val, Units.val_one, map_one,
     one_mul, toAdd_ofAdd])
+
+/-- A unit equal to the monomial `C r * T m` is attached to the pair `(r, m)`. -/
+theorem unitsMulEquiv_apply_of_val_eq {u : (R[T;T⁻¹])ˣ} {r : Rˣ} {m : ℤ}
+    (h : (u : R[T;T⁻¹]) = C (r : R) * T m) : unitsMulEquiv R u = (r, .ofAdd m) :=
+  (MulEquiv.eq_symm_apply _).1 <| Units.ext <| by
+    rw [h, val_unitsMulEquiv_symm_apply, toAdd_ofAdd]
+
+/-- The generic unit `T` is attached to the pair `(1, 1)`. -/
+@[simp]
+theorem unitsMulEquiv_genericUnit : unitsMulEquiv R (genericUnit R) = (1, .ofAdd 1) :=
+  unitsMulEquiv_apply_of_val_eq R <| by rw [genericUnit_val, Units.val_one, map_one, one_mul]
+
+/-- The constant unit `C r` is attached to the pair `(r, 1)`. -/
+@[simp]
+theorem unitsMulEquiv_map_C (r : Rˣ) :
+    unitsMulEquiv R (Units.map ((C : R →+* R[T;T⁻¹]) : R →* R[T;T⁻¹]) r) = (r, 1) := by
+  rw [unitsMulEquiv_apply_of_val_eq R (m := 0) (by rw [Units.coe_map, MonoidHom.coe_ofClass, T_zero,
+    mul_one]), ofAdd_zero]
 
 /-- A unit of `R[T;T⁻¹]` is the monomial attached to its pair. -/
 @[simp]

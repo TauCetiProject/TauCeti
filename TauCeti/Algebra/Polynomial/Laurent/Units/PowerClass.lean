@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
-public import TauCeti.Algebra.Group.PowerClassGroup.Basic
+public import TauCeti.Algebra.Group.PowerClassGroup.Int
 public import TauCeti.Algebra.Polynomial.Laurent.Units.Connected
 
 /-!
@@ -36,52 +35,41 @@ namespace LaurentPolynomial
 
 variable (R : Type*) [CommRing R] [IsReduced R] [ConnectedSpace (PrimeSpectrum R)] (n : ℕ)
 
-/-- The `n`-th powers of `Multiplicative ℤ` are the multiples of `n`, the kernel of the reduction
-modulo `n`. -/
-private theorem powerSubgroup_multiplicative_int :
-    TauCeti.powerSubgroup (Multiplicative ℤ) n =
-      (Int.castAddHom (ZMod n)).toMultiplicative.ker := by
-  rw [TauCeti.powerSubgroup_eq_range_powMonoidHom, MonoidHom.coe_toMultiplicative_ker,
-    ZMod.ker_intCastAddHom, ← Int.range_nsmulAddMonoidHom]
-  rfl
-
 /-- **Power classes of Laurent units.** Over a reduced ring `R` with connected spectrum, the units
 of `R[T;T⁻¹]` modulo `n`-th powers are the units of `R` modulo `n`-th powers times `ℤ/n`: the class
 of `C r * T m` is the pair of the class of `r` and `m mod n` (`powerClassUnitsMulEquiv_mk`). -/
 noncomputable def powerClassUnitsMulEquiv :
     TauCeti.powerClassQuotient (R[T;T⁻¹])ˣ n ≃*
       TauCeti.powerClassQuotient Rˣ n × Multiplicative (ZMod n) :=
-  (QuotientGroup.congr _ _ (unitsMulEquiv R) (by
-      simpa only [TauCeti.powerSubgroup_eq_range_powMonoidHom] using
-        (unitsMulEquiv R).map_range_powMonoidHom n)).trans <|
-    (QuotientGroup.quotientMulEquivOfEq (by
-      simp only [TauCeti.powerSubgroup_eq_range_powMonoidHom, ← MonoidHom.range_prodMap]
-      rfl)).trans <|
-    (QuotientGroup.prodMulEquiv _ _).trans <|
-      .prodCongr (.refl _) (QuotientGroup.liftEquiv _
-        (fun x ↦ by
-          obtain ⟨k, hk⟩ := ZMod.intCast_surjective x.toAdd
-          exact ⟨.ofAdd k, hk⟩)
-        (powerSubgroup_multiplicative_int n))
+  (TauCeti.powerClassCongr n (unitsMulEquiv R)).trans <|
+    (TauCeti.powerClassProdMulEquiv n).trans <|
+      .prodCongr (.refl _) (TauCeti.powerClassIntMulEquiv n)
+
+/-- The class of a unit `u` is the pair of the class of its coefficient and its exponent mod `n`,
+read off from `unitsMulEquiv R u`. -/
+theorem powerClassUnitsMulEquiv_mk_apply (u : (R[T;T⁻¹])ˣ) :
+    powerClassUnitsMulEquiv R n (QuotientGroup.mk u) =
+      (QuotientGroup.mk (unitsMulEquiv R u).1, .ofAdd ((unitsMulEquiv R u).2.toAdd : ZMod n)) := by
+  rw [powerClassUnitsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    TauCeti.powerClassCongr_mk, TauCeti.powerClassProdMulEquiv_mk]
+  have h := TauCeti.powerClassIntMulEquiv_mk n (unitsMulEquiv R u).2.toAdd
+  rw [ofAdd_toAdd] at h
+  -- `MulEquiv.prodCongr` has no evaluation lemma: it acts componentwise by definition.
+  exact Prod.ext rfl h
 
 /-- The class of the unit `C r * T m` is the pair of the class of `r` and `m mod n`. -/
 @[simp]
 theorem powerClassUnitsMulEquiv_mk (r : Rˣ) (m : ℤ) :
     powerClassUnitsMulEquiv R n (QuotientGroup.mk ((unitsMulEquiv R).symm (r, .ofAdd m))) =
       (QuotientGroup.mk r, .ofAdd (m : ZMod n)) := by
-  simp only [powerClassUnitsMulEquiv, MulEquiv.trans_apply, QuotientGroup.congr_mk,
-    MulEquiv.apply_symm_apply, QuotientGroup.quotientMulEquivOfEq_mk,
-    QuotientGroup.prodMulEquiv_apply]
-  -- `MulEquiv.prodCongr` has no evaluation lemma: it acts componentwise by definition, and
-  -- `QuotientGroup.liftEquiv` sends the class of `ofAdd m` to `ofAdd (m : ZMod n)` by definition.
-  rfl
+  rw [powerClassUnitsMulEquiv_mk_apply, MulEquiv.apply_symm_apply, toAdd_ofAdd]
 
 /-- The class of the generic unit `T` is the pair of the trivial class and `1 mod n`. -/
 @[simp]
 theorem powerClassUnitsMulEquiv_mk_genericUnit :
     powerClassUnitsMulEquiv R n (QuotientGroup.mk (genericUnit R)) = (1, .ofAdd 1) := by
-  rw [← zpow_one (genericUnit R), ← unitsMulEquiv_symm_one_ofAdd, powerClassUnitsMulEquiv_mk,
-    QuotientGroup.mk_one, Int.cast_one]
+  rw [powerClassUnitsMulEquiv_mk_apply, unitsMulEquiv_genericUnit, QuotientGroup.mk_one,
+    toAdd_ofAdd, Int.cast_one]
 
 /-- The inverse equivalence sends the pair of the class of `r` and `m mod n` to the class of the
 unit `C r * T m`. -/
