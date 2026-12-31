@@ -23,7 +23,7 @@ public section
 
 namespace AlgEquiv
 
-open MulOpposite TauCeti TauCeti.BimoduleRightDual
+open TauCeti TauCeti.BimoduleRightDual
 open scoped TauCeti.BimoduleRightDual
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
@@ -34,7 +34,7 @@ variable {k S B V W : Type*} [CommSemiring k] [Semiring S] [Semiring B]
   [Algebra k S] [Algebra k B] [AddCommMonoid V] [AddCommMonoid W]
   [Module Sᵐᵒᵖ V] [Module Bᵐᵒᵖ W]
   (b : S ≃ₐ[k] B) (e : V ≃+ W)
-  (hr : ∀ (s : S) v, e (op s • v) = op (b s) • e v)
+  (hr : ∀ (s : S) v, e (MulOpposite.op s • v) = MulOpposite.op (b s) • e v)
 
 /-- Transport a right-linear functional along compatible coefficient and module equivalences. -/
 def bimoduleRightDualCongr : BimoduleRightDual S V ≃ₗ[k] BimoduleRightDual B W := by
@@ -70,7 +70,8 @@ variable [Module S V] [Module B W] [SMulCommClass S Sᵐᵒᵖ V] [SMulCommClass
 /-- Transport respects the action on functionals given by precomposition with left scalars. -/
 theorem bimoduleRightDualCongr_op_smul (hl : ∀ (s : S) v, e (s • v) = b s • e v)
     (s : S) (f : BimoduleRightDual S V) :
-    bimoduleRightDualCongr b e hr (op s • f) = op (b s) • bimoduleRightDualCongr b e hr f := by
+    bimoduleRightDualCongr b e hr (MulOpposite.op s • f) =
+      MulOpposite.op (b s) • bimoduleRightDualCongr b e hr f := by
   ext w
   have he : e.symm (b s • w) = s • e.symm w := e.injective (by simp [hl])
   simp only [bimoduleRightDualCongr_apply, op_smul_apply, he]
@@ -89,9 +90,9 @@ variable {k S B X Y X' Y' : Type*} [CommRing k] [Ring S] [Ring B] [Algebra k S] 
   [AddCommGroup Y'] [Module k Y'] [Module B Y'] [Module Bᵐᵒᵖ Y']
   [IsScalarTower k B Y'] [IsScalarTower k Bᵐᵒᵖ Y'] [SMulCommClass B Bᵐᵒᵖ Y']
   (b : S ≃ₐ[k] B) (e : X ≃ₗ[k] X') (j : Y ≃ₗ[k] Y')
-  (he : ∀ (s : S) x, e (op s • x) = op (b s) • e x)
+  (he : ∀ (s : S) x, e (MulOpposite.op s • x) = MulOpposite.op (b s) • e x)
   (hjₗ : ∀ (s : S) y, j (s • y) = b s • j y)
-  (hjᵣ : ∀ (s : S) y, j (op s • y) = op (b s) • j y)
+  (hjᵣ : ∀ (s : S) y, j (MulOpposite.op s • y) = MulOpposite.op (b s) • j y)
 
 local notation "D" => BimoduleRightDual
 local notation "C" => BalancedTensorProduct.congrAlong b.toEquiv e j he hjₗ
