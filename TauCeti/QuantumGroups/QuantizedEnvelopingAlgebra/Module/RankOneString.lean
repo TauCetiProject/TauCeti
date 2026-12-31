@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.End.OperatorString
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.Algebra.GroupWithZero.ZPow
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation

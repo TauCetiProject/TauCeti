@@ -76,17 +76,40 @@ theorem apply_mem_smul_map₂_right (f : M →ₗ[R] N →ₗ[R] P) {I : Ideal R
     {q : Submodule R N} {m : M} {n : N} (hm : m ∈ p) (hn : n ∈ I • q) : f m n ∈ I • map₂ f p q :=
   map₂_smul_right f I p q ▸ apply_mem_map₂ f hm hn
 
+end CommSemiring
+
+section AddCommGroup
+
+variable {R M N P : Type*} [CommSemiring R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] [AddCommGroup P] [Module R P] (f : M →ₗ[R] N →ₗ[R] P) {I : Ideal R}
+  {p : Submodule R M} {q : Submodule R N}
+
 /-- If `m ≡ m'` modulo `I • p` and `n ≡ n'` modulo `I • q`, for `m' ∈ p` and `n ∈ q`, then
 `f m n ≡ f m' n'` modulo `I • map₂ f p q`. -/
-theorem apply_sub_apply_mem_smul_map₂ {R M N P : Type*} [CommSemiring R] [AddCommGroup M]
-    [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
-    (f : M →ₗ[R] N →ₗ[R] P) {I : Ideal R} {p : Submodule R M} {q : Submodule R N} {m m' : M}
-    {n n' : N} (hm : m - m' ∈ I • p) (hn : n - n' ∈ I • q) (hm' : m' ∈ p) (hnq : n ∈ q) :
+theorem apply_sub_apply_mem_smul_map₂ {m m' : M} {n n' : N} (hm : m - m' ∈ I • p)
+    (hn : n - n' ∈ I • q) (hm' : m' ∈ p) (hnq : n ∈ q) :
     f m n - f m' n' ∈ I • map₂ f p q := by
-  have h := add_mem (apply_mem_smul_map₂_left f hm hnq) (apply_mem_smul_map₂_right f hm' hn)
+  have h := add_mem (f.apply_mem_smul_map₂_left hm hnq) (f.apply_mem_smul_map₂_right hm' hn)
   rwa [map_sub, LinearMap.sub_apply, map_sub, sub_add_sub_cancel] at h
 
-end CommSemiring
+/-- Let `m ∈ p` and `n ∈ q` lie in sets `s` and `t`. Let `m'` be congruent to `0` or to a member of
+`s` modulo `I • p`, and `n'` to `0` or to a member of `t` modulo `I • q`. If `z` is congruent to
+`f m' n` or to `f m n'` modulo `I • map₂ f p q`, then it is congruent to `0` or to a value of `f` on
+`s × t`. -/
+theorem mem_smul_map₂_or_exists_sub_mem {s : Set M} {t : Set N} {c : Prop} [Decidable c] {z : P}
+    {m m' : M} {n n' : N} (hmp : m ∈ p) (hnq : n ∈ q) (hms : m ∈ s) (hnt : n ∈ t)
+    (h : z - (if c then f m' n else f m n') ∈ I • map₂ f p q)
+    (hm' : m' ∈ I • p ∨ ∃ b ∈ s, m' - b ∈ I • p) (hn' : n' ∈ I • q ∨ ∃ b ∈ t, n' - b ∈ I • q) :
+    z ∈ I • map₂ f p q ∨ ∃ b ∈ Set.image2 (fun m n => f m n) s t, z - b ∈ I • map₂ f p q := by
+  split_ifs at h
+  · refine hm'.imp (fun h0 => by simpa using add_mem h (f.apply_mem_smul_map₂_left h0 hnq))
+      fun ⟨b, hb, hc⟩ => ⟨_, ⟨b, hb, n, hnt, rfl⟩, ?_⟩
+    simpa using add_mem h (f.apply_mem_smul_map₂_left hc hnq)
+  · refine hn'.imp (fun h0 => by simpa using add_mem h (f.apply_mem_smul_map₂_right hmp h0))
+      fun ⟨b, hb, hc⟩ => ⟨_, ⟨m, hms, b, hb, rfl⟩, ?_⟩
+    simpa using add_mem h (f.apply_mem_smul_map₂_right hmp hc)
+
+end AddCommGroup
 
 section CommRing
 
@@ -114,23 +137,6 @@ theorem apply_sub_ite_mem_smul_map₂ {G : Module.End R P} {G₁ : Module.End R 
   · have h' := sub_mem h (f.apply_sub_apply_mem_smul_map₂ hm
       (map_sub G₂ n n' ▸ map_mem_smul hG₂ hn) hm' (hG₂ _ hnq))
     rwa [sub_sub_sub_cancel_right] at h'
-
-/-- Let `m ∈ p` and `n ∈ q` lie in sets `s` and `t`. Let `m'` be congruent to `0` or to a member of
-`s` modulo `I • p`, and `n'` to `0` or to a member of `t` modulo `I • q`. If `z` is congruent to
-`f m' n` or to `f m n'` modulo `I • map₂ f p q`, then it is congruent to `0` or to a value of `f` on
-`s × t`. -/
-theorem mem_smul_map₂_or_exists_sub_mem {s : Set M} {t : Set N} {c : Prop} [Decidable c] {z : P}
-    {m m' : M} {n n' : N} (hmp : m ∈ p) (hnq : n ∈ q) (hms : m ∈ s) (hnt : n ∈ t)
-    (h : z - (if c then f m' n else f m n') ∈ I • map₂ f p q)
-    (hm' : m' ∈ I • p ∨ ∃ b ∈ s, m' - b ∈ I • p) (hn' : n' ∈ I • q ∨ ∃ b ∈ t, n' - b ∈ I • q) :
-    z ∈ I • map₂ f p q ∨ ∃ b ∈ Set.image2 (fun m n => f m n) s t, z - b ∈ I • map₂ f p q := by
-  split_ifs at h
-  · refine hm'.imp (fun h0 => (sub_mem_iff_left _ (f.apply_mem_smul_map₂_left h0 hnq)).1 h)
-      fun ⟨b, hb, hc⟩ => ⟨_, ⟨b, hb, n, hnt, rfl⟩, ?_⟩
-    simpa using add_mem h (f.apply_mem_smul_map₂_left hc hnq)
-  · refine hn'.imp (fun h0 => (sub_mem_iff_left _ (f.apply_mem_smul_map₂_right hmp h0)).1 h)
-      fun ⟨b, hb, hc⟩ => ⟨_, ⟨m, hms, b, hb, rfl⟩, ?_⟩
-    simpa using add_mem h (f.apply_mem_smul_map₂_right hmp hc)
 
 end CommRing
 

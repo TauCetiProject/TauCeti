@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.String.Lift
 
-import TauCeti.Algebra.GroupWithZero.ZPow
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!

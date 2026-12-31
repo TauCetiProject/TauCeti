@@ -290,8 +290,8 @@ private theorem E_sub_mem_of_F_sub_mem (i : ι) {x y : T}
     exists_string_tmul h₁ hC₁ hS₁ h₂ hC₂ hS₂ i hx
   have hw := hs.F_sub_mem i v m u l hv hu hv₀ hu₀ b hb a ha
   rw [(hC₁ i v m hv).left_apply_eq, (hC₂ i u l hu).left_apply_eq] at hw
-  refine apply_sub_mem_of_apply_sub_mem (fun _ => map_mem_smul hF) (fun _ => map_mem_smul hE) hxw hw
-    ?_ h
+  refine End.apply_sub_mem_of_apply_sub_mem (fun _ => map_mem_smul hF) (fun _ => map_mem_smul hE)
+    hxw hw ?_ h
   split_ifs at hw ⊢ with hab
   · have hp := hs.E_sub_mem i v m u l hv hu hv₀ hu₀ (b + 1) (by omega) a ha
     rwa [ite_eq_left (by omega), (hC₁ i v m hv).right_apply_succ b (by omega)] at hp
@@ -313,8 +313,8 @@ private theorem F_sub_mem_of_E_sub_mem (i : ι) {x y : T}
   obtain ⟨v, m, b, u, l, a, hv, hu, hv₀, hu₀, hb, ha, hxw⟩ :=
     exists_string_tmul h₁ hC₁ hS₁ h₂ hC₂ hS₂ i hx
   have hw := hs.E_sub_mem i v m u l hv hu hv₀ hu₀ b hb a ha
-  refine apply_sub_mem_of_apply_sub_mem (fun _ => map_mem_smul hE) (fun _ => map_mem_smul hF) hxw hw
-    ?_ h
+  refine End.apply_sub_mem_of_apply_sub_mem (fun _ => map_mem_smul hE) (fun _ => map_mem_smul hF)
+    hxw hw ?_ h
   split_ifs at hw ⊢ with hab
   · rcases b with _ | b
     · -- `v 0` is the first vector of its string, so `Eᵢ x ≡ 0`.
@@ -391,7 +391,7 @@ theorem exists_pow_E_mem_tensor (i : ι) (z : T)
     ∃ n : ℕ, (E i ^ n) z ∈ maximalIdeal O • Λ := by
   have hpow (n : ℕ) {x y : T} (hxy : x - y ∈ maximalIdeal O • Λ) :
       (E i ^ n) x ∈ maximalIdeal O • Λ ↔ (E i ^ n) y ∈ maximalIdeal O • Λ :=
-    pow_apply_mem_iff_of_sub_mem
+    End.pow_apply_mem_iff_of_sub_mem
       (fun _ => map_mem_smul (E_tensor_mem h₁ hC₁ hS₁ h₂ hC₂ hS₂ hs i)) hxy n
   obtain ⟨v, m, b, u, l, a, hv, hu, hv₀, hu₀, hb, ha, hzw⟩ :=
     exists_string_tmul h₁ hC₁ hS₁ h₂ hC₂ hS₂ i hz

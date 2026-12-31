@@ -259,7 +259,7 @@ theorem E_sub_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x x' y
 theorem pow_F_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}
     (hxy : x - y ∈ maximalIdeal O • L) (j : ℕ) :
     (F k ^ j) x ∈ maximalIdeal O • L ↔ (F k ^ j) y ∈ maximalIdeal O • L :=
-  Submodule.pow_apply_mem_iff_of_sub_mem (fun _ => h.F_mem_smul k) hxy j
+  End.pow_apply_mem_iff_of_sub_mem (fun _ => h.F_mem_smul k) hxy j
 
 /-- If `x ≡ y` modulo `𝔪 L`, then `Eₖʲ x ∈ 𝔪 L` exactly when `Eₖʲ y ∈ 𝔪 L`. -/
 theorem pow_E_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}

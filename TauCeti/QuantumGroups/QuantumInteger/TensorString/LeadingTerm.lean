@@ -128,8 +128,9 @@ end IsTensorStringF
 
 /-! ### The lower half of a string -/
 
-/-- In a tensor ladder, let `x` and `x'` be congruent to the same vector `p a b` modulo `𝔪` times
-the span of the ladder. If `x = c x'`, then `c` is the image of an element of `1 + 𝔪`. -/
+/-- In a tensor ladder, let `x` and `x'` be congruent to the same vector `p a b`, for `a ≤ l` and
+`b ≤ m`, modulo `𝔪` times the span of the ladder. If `x = c x'`, then `c` is the image of an element
+of `1 + 𝔪`. -/
 private theorem hasLeadingZPow_of_eq_smul {F E : End K P} (h : IsTensorLadder Q l m p F E)
     (ht : algebraMap O K t ≠ 0) {a b : ℕ} (ha : a ≤ l) (hb : b ≤ m) {x x' : P} {c : K}
     (hc : x = c • x')
