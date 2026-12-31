@@ -40,6 +40,8 @@ structure with `[CharZero E]` as a parameter, so it cannot be stated in positive
   element `(h, w)` if `ρ(1, w)` is semisimple and `E` is perfect.
 * `TauCeti.Langlands.LHom.isAdmissible_iff_forall_isSemisimple`: an L-homomorphism is admissible
   exactly when its point homomorphism preserves semisimple elements.
+* `TauCeti.Langlands.LHom.isAdmissible_of_forall_isSemisimplePoint`: if all points of `G₂` are
+  semisimple, then every L-homomorphism is admissible.
 * `TauCeti.Langlands.LHom.isAdmissible_id`, `TauCeti.Langlands.LHom.IsAdmissible.comp`,
   `TauCeti.Langlands.LHom.isAdmissible_smul_iff`, `TauCeti.Langlands.LHom.IsAdmissible.comap`:
   identities, composites, conjugates and pull-backs.
@@ -78,9 +80,7 @@ theorem isSemisimple_pointHom [PerfectField E] [Finite σ.range] [Finite τ.rang
   have hdecomp : x ^ n = inl (x ^ n).left * inr (x.right ^ n) := by
     rw [← pow_right, ← mk_eq_inl_mul_inr]
   have hcomm : Commute (inl (x ^ n).left : LGroup σ E) (inr (x.right ^ n)) :=
-    (commute_inr_inl (by
-      rw [← pow_right, MonoidHom.mem_ker.mp (ker_le_ker_pointsAction σ E hσn),
-        MulAut.one_apply])).symm
+    LGroup.commute_inl_inr_of_mem_ker (MonoidHom.mem_ker.mpr (by rwa [pow_right] at hσn)) _
   rw [← LGroup.isSemisimple_pow_iff hn0, ← map_pow, hdecomp, map_mul]
   refine .mul_of_commute ?_ ?_ (hcomm.map φ.pointHom)
   · rw [pointHom_inl, LGroup.isSemisimple_inl_iff]
@@ -112,6 +112,13 @@ theorem isAdmissible_iff_forall_isSemisimple [Finite σ.range] [Finite τ.range]
     φ.IsAdmissible ↔
       ∀ x : LGroup σ E, LGroup.IsSemisimple x → LGroup.IsSemisimple (φ.pointHom x) :=
   ⟨fun hφ _ ↦ hφ.isSemisimple_pointHom, fun h ↦ ⟨fun w ↦ h _ (LGroup.isSemisimple_inr w)⟩⟩
+
+/-- If all points of the target group are semisimple, as for a torus, then every L-homomorphism is
+admissible. -/
+theorem isAdmissible_of_forall_isSemisimplePoint [Finite τ.range]
+    (h : ∀ g : WithConv (B →ₐ[E] E), HopfAlgebra.IsSemisimplePoint g) (φ : LHom σ τ) :
+    φ.IsAdmissible :=
+  isAdmissible_iff.mpr fun _ ↦ LGroup.forall_isSemisimple_iff.mpr h _
 
 /-- The L-homomorphism of an equivariant homomorphism of affine groups is admissible. -/
 @[simp]
@@ -147,16 +154,8 @@ variable {W' : Type*} [Group W'] [TopologicalSpace W'] {ι : W' →ₜ* W}
 the Galois form to the Weil form and to restriction to a place. -/
 theorem IsAdmissible.comap [Finite τ.range] {φ : LHom σ τ}
     (hφ : φ.IsAdmissible) : (φ.comap ι).IsAdmissible := isAdmissible_iff.mpr fun w ↦ by
-  have hτ : (orderOf (τ (ι w)) : E) ≠ 0 := by
-    simpa only [pointHom_right, right_inr] using
-      (hφ.isSemisimple_pointHom_inr (ι w)).natCast_orderOf_apply_right_ne_zero
-  have h := map_pointHom_comap_apply φ ι (inr w)
-  rw [LGroup.map_inr] at h
-  refine (LGroup.isSemisimple_map_iff_of_surjective (σ' := τ) (φ := 𝟙 B) (f := (ι : W' →* W))
-    (x := (φ.comap ι).pointHom (inr w)) (fun _ ↦ by simp) Function.surjective_id ?_).mp ?_
-  · rwa [pointHom_right, right_inr]
-  · rw [h]
-    exact hφ.isSemisimple_pointHom_inr (ι w)
+  rw [← LGroup.isSemisimple_map_id_left_iff, map_pointHom_comap_apply, LGroup.map_inr]
+  exact hφ.isSemisimple_pointHom_inr (ι w)
 
 end Comap
 

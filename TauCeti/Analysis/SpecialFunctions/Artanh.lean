@@ -50,6 +50,7 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
   `(-1, 1)`, with `Real.deriv_artanh`, `Real.differentiableAt_artanh`,
   `Real.differentiableOn_artanh`, `Real.contDiffAt_artanh`, `Real.continuousAt_artanh` and
   `Real.continuousOn_artanh` as companions, and `HasDerivAt.artanh` as the chain-rule form.
+* `TauCeti.tendsto_artanh_nhdsLT_one` — the limit at the right endpoint from below.
 * `Real.tendsto_artanh_div_nhdsNE_zero` — `artanh t / t` tends to `1` as `t` tends to
   `0` through nonzero values: the derivative at the origin, read as a limit of slopes. This is
   what turns a closed-form hyperbolic distance into an infinitesimal one.
@@ -274,6 +275,14 @@ theorem _root_.HasDerivAt.artanh {f : ℝ → ℝ} {f' x : ℝ} (hf : HasDerivAt
   (Real.hasDerivAt_artanh hx).comp x hf
 
 /-! ### The derivative at the origin, as a limit of slopes -/
+
+open Filter Real in
+/-- The inverse hyperbolic tangent tends to infinity from inside its real domain. -/
+theorem tendsto_artanh_nhdsLT_one : Tendsto artanh (𝓝[<] 1) atTop := by
+  refine tendsto_atTop.2 fun b => ?_
+  filter_upwards [Ioo_mem_nhdsLT (tanh_lt_one b)] with x hx
+  exact (artanh_tanh b).symm.le.trans
+    (artanh_le_artanh (neg_one_lt_tanh b) hx.2 hx.1.le)
 
 /-- **The infinitesimal form of `Real.artanh` at the origin.** Since `artanh 0 = 0` and the
 derivative of `Real.artanh` at `0` is `1`, the quotient `artanh t / t` tends to `1` as `t`
