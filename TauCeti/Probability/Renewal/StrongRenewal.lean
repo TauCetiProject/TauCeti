@@ -11,11 +11,14 @@ public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 public import TauCeti.Probability.Renewal.Lattice.Window
 public import TauCeti.Probability.Renewal.Measure
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
+import TauCeti.Basic.NNReal.Interval
 import TauCeti.Probability.Distributions.Stable.NegativeMoments
 import TauCeti.Probability.Renewal.Lattice.Renewal
 import TauCeti.Probability.Renewal.MiddleRange
 import TauCeti.Probability.Renewal.SmallIndices
 import TauCeti.Probability.Renewal.TailSum
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The strong renewal theorem with infinite mean
@@ -73,18 +76,10 @@ variable {F : Measure ℝ≥0} [IsProbabilityMeasure F] {α : ℝ} {h : ℝ≥0}
 
 /-! ### Windows ending at `x` and windows starting at `x - h` -/
 
-/-- The window `(x - h, x]` lies in the window of length `h` that starts at `x - h`. -/
-private theorem preimage_Ioc_sub_subset_Icc (h : ℝ≥0) (x : ℝ) :
-    ((↑) : ℝ≥0 → ℝ) ⁻¹' Ioc (x - h) x ⊆ Icc (x - h).toNNReal ((x - h).toNNReal + h) := by
-  intro p hp
-  refine ⟨Real.toNNReal_le_iff_le_coe.2 hp.1.le, ?_⟩
-  rw [← NNReal.coe_le_coe, NNReal.coe_add]
-  linarith [hp.2, Real.le_coe_toNNReal (x - h)]
-
 /-- The renewal measure gives the window `(x - h, x]` finite mass. -/
 private theorem renewalMeasure_preimage_Ioc_ne_top (hF0 : F {0} < 1) (h : ℝ≥0) (x : ℝ) :
     F.renewalMeasure ((↑) ⁻¹' Ioc (x - h) x) ≠ ∞ :=
-  ((measure_mono ((preimage_Ioc_sub_subset_Icc h x).trans Icc_subset_Iic_self)).trans_lt
+  ((measure_mono ((NNReal.preimage_coe_Ioc_sub_subset_Icc x h).trans Icc_subset_Iic_self)).trans_lt
     (F.renewalMeasure_Iic_lt_top hF0 _)).ne
 
 private theorem tendsto_toNNReal_sub (h : ℝ≥0) :
@@ -113,6 +108,8 @@ private theorem exists_sum_convolutionPower_Ioc_le (hα : α ∈ Ioo (1 / 2) 1)
   refine ⟨δ / 2, half_pos hδ, ?_⟩
   filter_upwards [(tendsto_toNNReal_sub h).eventually hsmall, eventually_ge_atTop (2 * h : ℝ),
     eventually_ge_atTop 0] with x hx hhx hx0
+  have hsub := NNReal.preimage_coe_Ioc_sub_subset_Icc x h
+  rw [Real.toNNReal_coe] at hsub
   set y := (x - h).toNNReal with hy
   have hcut : δ / 2 * x ≤ δ * y := by
     rw [hy, Real.coe_toNNReal _ (by linarith [h.coe_nonneg])]
@@ -125,14 +122,8 @@ private theorem exists_sum_convolutionPower_Ioc_le (hα : α ∈ Ioo (1 / 2) 1)
       exact (Finset.sum_le_sum_of_subset_of_nonneg
         (Finset.range_mono (Nat.succ_le_succ (natFloor_inv_tailFn_mono hF hcut)))
         fun _ _ _ ↦ measureReal_nonneg).trans
-          (Finset.sum_le_sum fun n _ ↦ measureReal_mono (preimage_Ioc_sub_subset_Icc h x))
+          (Finset.sum_le_sum fun n _ ↦ measureReal_mono hsub)
     _ ≤ ε := by linarith
-
-/-- The masses of a bounded window under the convolution powers are summable. -/
-private theorem summable_convolutionPower_Icc (hF0 : F {0} < 1)
-    (x y : ℝ≥0) : Summable fun n ↦ (F.convolutionPower n).real (Icc x y) :=
-  summable_convolutionPower_real
-    ((measure_mono Icc_subset_Iic_self).trans_lt (F.renewalMeasure_Iic_lt_top hF0 y)).ne
 
 /-- Large indices contribute at most a multiple of `δ`, for the windows `(x - h, x]`. -/
 private theorem exists_mul_tsum_convolutionPower_Ioc_le (hα : α ∈ Ioo 0 1)
@@ -144,27 +135,28 @@ private theorem exists_mul_tsum_convolutionPower_Ioc_le (hα : α ∈ Ioo 0 1)
   refine ⟨2 * C, fun δ hδ ↦ ?_⟩
   filter_upwards [(tendsto_toNNReal_sub h).eventually (hlarge δ hδ),
     eventually_ge_atTop (2 * h : ℝ)] with x hx hhx
+  have hsub := NNReal.preimage_coe_Ioc_sub_subset_Icc x h
+  rw [Real.toNNReal_coe] at hsub
   set y := (x - h).toNNReal with hy
-  have hsum (N : ℕ) : Summable fun n ↦ (F.convolutionPower (n + N)).real (Icc y (y + h)) :=
-    (summable_nat_add_iff N).2 <|
-      summable_convolutionPower_Icc hF.measure_singleton_zero_lt_one y (y + h)
+  have hsum : Summable fun n ↦ (F.convolutionPower n).real (Icc y (y + h)) :=
+    summable_convolutionPower_real ((measure_mono Icc_subset_Iic_self).trans_lt
+      (F.renewalMeasure_Iic_lt_top hF.measure_singleton_zero_lt_one _)).ne
+  have hsum' := (summable_nat_add_iff (⌊(tailFn F (x / δ))⁻¹⌋₊ + 1)).2 hsum
   have hcut : (y : ℝ) / δ ≤ x / δ := by
     rw [hy, Real.coe_toNNReal _ (by linarith [h.coe_nonneg])]
     gcongr
     linarith [h.coe_nonneg]
-  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (natFloor_inv_tailFn_mono hF hcut)
+  have htail := hsum.antitone_tsum_Ioi (fun _ ↦ measureReal_nonneg)
+    (natFloor_inv_tailFn_mono hF hcut)
+  simp only [tsum_Ioi_eq_tsum_nat_add fun n ↦ (F.convolutionPower n).real (Icc y (y + h))] at htail
   calc
     _ ≤ 2 * (y * tailFn F y) * ∑' n : ℕ,
         (F.convolutionPower (n + (⌊(tailFn F (y / δ))⁻¹⌋₊ + 1))).real (Icc y (y + h)) := by
       refine mul_le_mul (mul_tailFn_le F hhx) ?_ (tsum_nonneg fun _ ↦ measureReal_nonneg)
         (mul_nonneg zero_le_two (mul_nonneg y.coe_nonneg (tailFn_nonneg F y)))
-      refine (Summable.tsum_le_tsum (fun n ↦ measureReal_mono (preimage_Ioc_sub_subset_Icc h x))
-        ((hsum _).of_nonneg_of_le (fun _ ↦ measureReal_nonneg)
-          fun n ↦ measureReal_mono (preimage_Ioc_sub_subset_Icc h x)) (hsum _)).trans
-        (le_of_eq_of_le (tsum_congr fun n ↦ ?_) (tsum_comp_le_tsum_of_inj
-          (hsum (⌊(tailFn F (y / δ))⁻¹⌋₊ + 1)) (fun _ ↦ measureReal_nonneg) (add_left_injective j)))
-      rw [Function.comp_apply, hj, show n + (⌊(tailFn F (y / δ))⁻¹⌋₊ + j + 1) =
-        n + j + (⌊(tailFn F (y / δ))⁻¹⌋₊ + 1) by lia]
+      exact ((hsum'.of_nonneg_of_le (fun _ ↦ measureReal_nonneg)
+        fun _ ↦ measureReal_mono hsub).tsum_le_tsum (fun _ ↦ measureReal_mono hsub) hsum').trans
+          htail
     _ ≤ 2 * C * δ := by linarith
 
 /-! ### The strong renewal theorem -/

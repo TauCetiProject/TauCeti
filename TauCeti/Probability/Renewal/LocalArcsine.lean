@@ -13,6 +13,8 @@ public import TauCeti.Probability.Renewal.Lattice.Basic
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Probability.Renewal.Excess.LastRenewal
 import TauCeti.Probability.Renewal.StrongRenewal
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # The local arcsine law
@@ -74,16 +76,16 @@ private theorem div_rpow_mul_one_sub_div_rpow {n k : ℝ} (hk : 0 < k) (hkn : k 
     Real.div_rpow hsub.le hk.le]
   field_simp
 
-/-- On the central range `ε n ≤ k ≤ (1 - ε) n` the ratios `(n - k) / k` and `n / k` are bounded. -/
+/-- On the central range `ε n ≤ k ≤ (1 - ε) n` the ratio `(n - k) / k` is bounded. -/
 private theorem central_bounds {ε n k : ℝ} (hε : 0 < ε) (hn : 0 < n) (h1 : ε * n ≤ k)
     (h2 : k ≤ (1 - ε) * n) :
-    0 < k ∧ k < n ∧ (n - k) / k ∈ Icc ε ε⁻¹ ∧ n / k ≤ ε⁻¹ := by
+    0 < k ∧ k < n ∧ (n - k) / k ∈ Icc ε ε⁻¹ := by
   have hk : 0 < k := (mul_pos hε hn).trans_le h1
   have hkn : k < n := by nlinarith
   have hnk : n / k ≤ ε⁻¹ := by
     rw [div_le_iff₀ hk, inv_mul_eq_div, le_div_iff₀ hε]
     linarith
-  refine ⟨hk, hkn, ⟨(le_div_iff₀ hk).2 (by nlinarith), le_trans ?_ hnk⟩, hnk⟩
+  refine ⟨hk, hkn, ⟨(le_div_iff₀ hk).2 (by nlinarith), le_trans ?_ hnk⟩⟩
   gcongr
   linarith
 
@@ -91,45 +93,27 @@ private theorem central_bounds {ε n k : ℝ} (hε : 0 < ε) (hn : 0 < n) (h1 : 
 function `G`: the convergence `G(k h (n - k) / k) / G(k h) → ((n - k) / k) ^ (-α)` is uniform over
 the central range. -/
 private theorem eventually_abs_mul_ratio_sub_le {G : ℝ → ℝ} (hG : IsRegularlyVarying (-α) G)
-    (hGm : Measurable G) (hα : 0 ≤ α) {u : ℕ → ℝ} {s : ℝ} (hu : Tendsto u atTop (𝓝 s))
+    (hGm : Measurable G) {u : ℕ → ℝ} {s : ℝ} (hu : Tendsto u atTop (𝓝 s))
     (hh : 0 < h) {ε η : ℝ} (hε : 0 < ε) (hη : 0 < η) :
     ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, ε * n ≤ k → k ≤ (1 - ε) * n →
       |n / k * (u k * (G (k * h * ((n - k) / k)) / G (k * h))) -
         s * (n / k * ((n - k) / k : ℝ) ^ (-α))| ≤ η := by
-  -- For `γ` small, an error `γ` in both limits gives an error at most `η` in the product.
-  have hγ : Tendsto (fun γ : ℝ ↦ ε⁻¹ * ((|s| + γ) * γ + γ * ε ^ (-α))) (𝓝[>] 0) (𝓝 0) := by
-    have : Continuous fun γ : ℝ ↦ ε⁻¹ * ((|s| + γ) * γ + γ * ε ^ (-α)) := by fun_prop
-    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-  obtain ⟨γ, hγη, (hγ0 : 0 < γ)⟩ := ((hγ.eventually_le_const hη).and self_mem_nhdsWithin).exists
-  have hev := (Metric.tendsto_nhds.1 hu γ hγ0).and
-    ((tendsto_natCast_atTop_atTop.atTop_mul_const (NNReal.coe_pos.2 hh)).eventually
-      (Metric.tendstoUniformlyOn_iff.1 (hG.tendstoUniformlyOn (b := ε⁻¹) hGm hε) γ hγ0))
-  obtain ⟨K, hK⟩ := eventually_atTop.1 hev
+  have hunif := isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous
+    (P := fun p : ℝ × ℝ × ℝ ↦ (1 + p.1) * (p.2.1 * p.2.2)) (by fun_prop)
+    (continuousOn_const.prodMk (continuousOn_id.rpow_const fun x hx ↦ .inl (hε.trans_le hx.1).ne'))
+    ((hu.tendstoUniformlyOn_const (Icc ε ε⁻¹)).prodMk_same
+      ((hG.tendstoUniformlyOn hGm hε).comp_tendsto
+        (tendsto_natCast_atTop_atTop.atTop_mul_const (NNReal.coe_pos.2 hh))))
+  obtain ⟨K, hK⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hunif η hη)
   filter_upwards [eventually_gt_atTop 0, (tendsto_natCast_atTop_atTop.const_mul_atTop
     hε).eventually_ge_atTop (K : ℝ)] with n hn hKn k h1 h2
-  obtain ⟨hk, -, hmem, hnk⟩ := central_bounds hε (Nat.cast_pos.2 hn) h1 h2
-  obtain ⟨huk, hrk⟩ := hK k (Nat.cast_le.1 (hKn.trans h1))
-  specialize hrk _ hmem
-  rw [Real.dist_eq] at huk
-  rw [dist_comm, Real.dist_eq] at hrk
-  have hρ : |((n - k) / k : ℝ) ^ (-α)| ≤ ε ^ (-α) := by
-    rw [abs_of_nonneg (Real.rpow_nonneg (hε.le.trans hmem.1) _)]
-    exact Real.rpow_le_rpow_of_nonpos hε hmem.1 (by linarith)
-  have huk' : |u k| ≤ |s| + γ := by linarith [abs_sub_abs_le_abs_sub (u k) s]
-  set r := G (k * h * ((n - k) / k)) / G (k * h)
-  set ρ := ((n - k) / k : ℝ) ^ (-α)
-  calc
-    _ = |(n : ℝ) / k| * |u k * (r - ρ) + (u k - s) * ρ| := by
-      rw [← abs_mul]
-      congr 1
-      ring
-    _ ≤ ε⁻¹ * ((|s| + γ) * γ + γ * ε ^ (-α)) := by
-      rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ n / k)]
-      gcongr
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_mul]
-      gcongr
-    _ ≤ η := hγη
+  obtain ⟨hk, -, hmem⟩ := central_bounds hε (Nat.cast_pos.2 hn) h1 h2
+  have hbound := (hK k (Nat.cast_le.1 (hKn.trans h1)) _ hmem).le
+  have hnk : 1 + (n - k) / k = (n / k : ℝ) := by
+    field_simp
+    ring
+  rw [dist_comm, Real.dist_eq] at hbound
+  simpa only [Function.comp_apply, id, hnk, mul_left_comm s] using hbound
 
 /-- **The local arcsine law.** For independent nonnegative increments whose common law has a
 regularly varying tail of index `-α`, `1/2 < α < 1`, and greatest lattice span `h`, let `G` be the
@@ -151,8 +135,8 @@ theorem eventually_abs_mul_measureReal_lastRenewal_eq_sub_le (hindep : iIndepFun
   have hzero := hF.measure_singleton_zero_lt_one
   rw [Measure.map_apply_of_aemeasurable hT (measurableSet_singleton 0)] at hzero
   filter_upwards [eventually_gt_atTop 0, eventually_abs_mul_ratio_sub_le hF (measurable_tailFn _)
-    (one_half_pos.trans hα.1).le (Measure.tendsto_mul_renewalMeasure_real_singleton_mul_tailFn _ hα
-      hF hh) hh.1.pos hε hη] with n hn hbound k h1 h2
+    (Measure.tendsto_mul_renewalMeasure_real_singleton_mul_tailFn _ hα hF hh) hh.1.pos hε hη]
+    with n hn hbound k h1 h2
   obtain ⟨hk, hkn, -⟩ := central_bounds hε (Nat.cast_pos.2 hn) h1 h2
   have hkn' : k ≤ n := Nat.cast_le.1 hkn.le
   rw [measureReal_lastRenewal_eq hindep hid hzero (by gcongr), mul_renewalMeasure_real_mul_eq _
