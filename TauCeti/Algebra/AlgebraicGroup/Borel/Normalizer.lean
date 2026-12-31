@@ -39,9 +39,9 @@ weight space of `χ` lies in `Lie P(ψᵢ) ⊆ Lie B`. Hence `Lie P(μ) ⊆ Lie 
 arbitrary rational point `g` normalizing `B`, the maximal tori `T` and `g T g⁻¹` of `B` are
 conjugate by a point `b` of `B`, and the argument applies to `n = b g`.
 
-A rational point of `B` that normalizes `T` centralizes `T`, since `B` modulo its unipotent radical
-is commutative. So a rational point normalizing `T` and `B` lies in `Z(T)`: the Weyl group acts
-freely on the Borel subgroups containing `T`.
+A rational point of `B` that normalizes a diagonalizable subgroup of `B` centralizes it, since `B`
+modulo its unipotent radical is commutative; this applies to `T`. So a rational point normalizing
+`T` and `B` lies in `Z(T)`: the Weyl group acts freely on the Borel subgroups containing `T`.
 
 ## Main declarations
 
@@ -56,9 +56,9 @@ freely on the Borel subgroups containing `T`.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.
     normalizer_quotientPointsSubgroup_of_le_of_smooth_of_connectedSpace`: the rational points of a
   closed subgroup containing a Borel subgroup form a self-normalizing subgroup.
-* `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup`: a
-  rational point of a connected solvable subgroup that normalizes a maximal torus of it centralizes
-  the torus.
+* `BialgHom.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup`: a rational point of a
+  connected solvable subgroup that normalizes a diagonalizable subgroup of it centralizes the
+  latter.
 * `TauCeti.SplitMaximalTorus.mem_centralizerPointsSubgroup_of_conjugate_eq_self`: a rational point
   normalizing a maximal torus and a Borel subgroup containing it centralizes the torus.
 * `TauCeti.SplitMaximalTorus.mem_quotientPointsSubgroup_definingIdeal_of_conjugate_eq_self`: for a
@@ -77,6 +77,77 @@ public section
 open CategoryTheory TauCeti.Cocharacter
 
 universe u
+
+namespace BialgHom
+
+open TauCeti
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  {X : Type*} [CommGroup X]
+
+/-- **A rational point of a connected solvable subgroup that normalizes a diagonalizable subgroup
+centralizes it.** Here `B` is a smooth connected solvable subgroup, for instance a Borel subgroup,
+of an affine group of finite type over an algebraically closed field, and `B` contains the closed
+subgroup `D(X)`, for instance a maximal torus. So `N_B(D(X)) = Z_B(D(X))` on rational points. -/
+theorem mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup
+    {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π) {B : HopfIdeal k H}
+    (hB : HopfIdeal.IsBorelCandidate k (FiniteTypeCommHopfAlgCat.of k H) B)
+    (hBπ : B ≤ HopfIdeal.kerOfSurjective π hπ) {n : WithConv (H →ₐ[k] k)}
+    (hnπ : (HopfIdeal.kerOfSurjective π hπ).conjugate n = HopfIdeal.kerOfSurjective π hπ)
+    (hnB : n ∈ CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) :
+    n ∈ π.centralizerPointsSubgroup (CommAlgCat.of k k) := by
+  let Q := FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B
+  have : IsReduced Q := isReduced_of_smoothCommHopfAlgProperty hB.smooth
+  have : ConnectedSpace (PrimeSpectrum Q) := hB.geometricallyConnected.connectedSpace
+  have : Group.IsSolvable (WithConv (Q →ₐ[k] k)) := hB.geometricallySolvable.isSolvable
+  let q : H →ₐc[k] Q := Bialgebra.Quotient.mkBialgHom B.toIdeal
+  have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective (R := k) B.toIdeal
+  let πB : Q →ₐc[k] MonoidAlgebra k X := Bialgebra.Quotient.liftBialgHom B.toIdeal π
+    fun x hx ↦ (HopfIdeal.mem_kerOfSurjective π hπ).mp (hBπ hx)
+  have hπq (y : H) : πB (q y) = π y := by
+    rw [Bialgebra.Quotient.mkBialgHom_apply]
+    exact Bialgebra.Quotient.liftBialgHom_mk B.toIdeal π _ y
+  have hπB : Function.Surjective πB := .of_comp (g := q) (by simpa only [Function.comp_def, hπq])
+  obtain ⟨m, hmn⟩ := hnB
+  obtain rfl : BialgHom.mapDomain q m = n := by
+    rw [← hmn, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
+  lift BialgHom.mapDomain q m to π.normalizerPoints hπ using
+    (mem_normalizerPoints ..).mpr hnπ with g hgm
+  have hg := normalizerCharacterHom_comp π hπ g⁻¹
+  rw [InvMemClass.coe_inv, inv_inv, hgm] at hg
+  rw [hgm]
+  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker ..).mpr <|
+    (centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq _ _).mpr
+      (AlgHom.ext fun x ↦ ?_)
+  -- Replace `x` by a function `y` with the same restriction to `D(X)`, whose restriction to `B` is
+  -- a class function.
+  have hspan : DiagonalizableGroup.groupLikeSpannedProperty k
+      (FiniteTypeCommHopfAlgCat.quotient Q (HopfIdeal.kerOfSurjective πB hπB)) :=
+    (DiagonalizableGroup.groupLikeSpannedProperty_iff k _).mpr <|
+      (Subcoalgebra.groupLikeSetSpan_eq_top_iff_of_coalgEquiv
+        (HopfIdeal.kerLiftBialgEquiv πB hπB).toCoalgEquiv).mpr
+          (MonoidAlgebra.groupLikeSetSpan_eq_top k X)
+  obtain ⟨c, hc, hcx⟩ :=
+    HopfIdeal.exists_mem_classFunctions_sub_mem_of_groupLikeSpanned hspan (q x)
+  rw [HopfIdeal.mem_kerOfSurjective, map_sub, hπq, sub_eq_zero] at hcx
+  obtain ⟨y, rfl⟩ := hq c
+  have hgz (z : H) : π (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) z) =
+      MonoidAlgebra.domCongr k k (normalizerCharacterHom π hπ g⁻¹) (π z) := by
+    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom] using
+      DFunLike.congr_fun hg z
+  have hm : q (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) =
+      HopfAlgebra.pointConjugationAlgHom m (q y) := by
+    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom] using
+      DFunLike.congr_fun (comp_pointConjugationAlgHom_mapDomain q m) y
+  -- Conjugation by `n` acts on `D(X)` through its characters, and fixes the restriction of `y`.
+  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom]
+  calc π (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) x)
+      = π (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) := by
+        rw [hgz, hgz, ← hπq y, hcx]
+    _ = πB (HopfAlgebra.pointConjugationAlgHom m (q y)) := by rw [← hm, hπq]
+    _ = π x := by rw [HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions hc, hcx]
+
+end BialgHom
 
 namespace TauCeti
 
@@ -160,68 +231,6 @@ private theorem mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le
   refine (BialgHom.conjCocharacter_eq_self_iff _ _).mp ?_
   rw [BialgHom.conjCocharacter_cocharacter, hμw]
 
-omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
-/-- **A rational point of a connected solvable subgroup that normalizes a maximal torus centralizes
-it.** Here `B` is a smooth connected solvable subgroup, for instance a Borel subgroup, of an affine
-group of finite type over an algebraically closed field, and `B` contains the maximal torus `T`. So
-`N_B(T) = Z_B(T)` on rational points. -/
-theorem mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup [IsAlgClosed k]
-    (T : SplitMaximalTorus k H r) {B : HopfIdeal k H}
-    (hB : HopfIdeal.IsBorelCandidate k (FiniteTypeCommHopfAlgCat.of k H) B)
-    (hBT : B ≤ T.definingIdeal) {n : WithConv (H →ₐ[k] k)}
-    (hnT : T.definingIdeal.conjugate n = T.definingIdeal)
-    (hnB : n ∈ CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) :
-    n ∈ BialgHom.centralizerPointsSubgroup T.coordinateMap.hom (CommAlgCat.of k k) := by
-  let Q := FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B
-  have : IsReduced Q := isReduced_of_smoothCommHopfAlgProperty hB.smooth
-  have : ConnectedSpace (PrimeSpectrum Q) := hB.geometricallyConnected.connectedSpace
-  have : Group.IsSolvable (WithConv (Q →ₐ[k] k)) := hB.geometricallySolvable.isSolvable
-  let q : H →ₐc[k] Q := Bialgebra.Quotient.mkBialgHom B.toIdeal
-  have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective (R := k) B.toIdeal
-  let πB : Q →ₐc[k] _ := Bialgebra.Quotient.liftBialgHom B.toIdeal T.coordinateMap.hom
-    fun x hx ↦ (T.mem_definingIdeal x).mp (hBT hx)
-  have hπ : πB.comp q = T.coordinateMap.hom := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
-  have hπq (y : H) : πB (q y) = T.coordinateMap.hom y := DFunLike.congr_fun hπ y
-  obtain ⟨m, hmn⟩ := hnB
-  obtain rfl : BialgHom.mapDomain q m = n := by
-    rw [← hmn, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
-  obtain ⟨g, hgm⟩ : ∃ g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective,
-      (g : WithConv (H →ₐ[k] k)) = BialgHom.mapDomain q m :=
-    CanLift.prf _ <| (BialgHom.mem_normalizerPoints _ T.surjective _).mpr
-      (T.definingIdeal_eq_kerOfSurjective ▸ hnT)
-  have hg := BialgHom.normalizerCharacterHom_comp _ T.surjective g⁻¹
-  rw [InvMemClass.coe_inv, inv_inv, hgm] at hg
-  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker ..).mpr <|
-    (BialgHom.centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq _ _).mpr
-      (AlgHom.ext fun x ↦ ?_)
-  -- Replace `x` by a function `y` with the same restriction to `T`, whose restriction to `B` is a
-  -- class function.
-  obtain ⟨c, hc, hcx⟩ := (HopfIdeal.IsMaximalTorus.map_of_le (H := .of k H)
-    T.isMaximalTorus_definingIdeal hBT).exists_mem_classFunctions_sub_mem (q x)
-  obtain ⟨z, hz, hzc⟩ := (HopfIdeal.mem_map_iff_of_surjective hq).mp hcx
-  have hcT : πB c = T.coordinateMap.hom x := by
-    simpa only [← hπq, hzc, map_sub, sub_eq_zero] using (T.mem_definingIdeal z).mp hz
-  obtain ⟨y, hy⟩ := hq c
-  have hgz (z : H) :
-      T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) z) =
-        MonoidAlgebra.domCongr k k (BialgHom.normalizerCharacterHom _ T.surjective g⁻¹)
-          (T.coordinateMap.hom z) := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom] using
-      DFunLike.congr_fun hg z
-  have hm : q (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) =
-      HopfAlgebra.pointConjugationAlgHom m (q y) := by
-    simpa only [AlgHom.comp_apply, BialgHom.coe_toAlgHom] using
-      DFunLike.congr_fun (BialgHom.comp_pointConjugationAlgHom_mapDomain q m) y
-  -- Conjugation by `n` acts on `T` through its character group, and fixes the restriction of `y`.
-  have hxy : T.coordinateMap.hom y = T.coordinateMap.hom x := by rw [← hπq, hy, hcT]
-  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom]
-  calc T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) x)
-      = T.coordinateMap.hom (HopfAlgebra.pointConjugationAlgHom (BialgHom.mapDomain q m) y) := by
-        rw [hgz, hgz, hxy]
-    _ = πB (HopfAlgebra.pointConjugationAlgHom m (q y)) := by rw [← hm, hπq]
-    _ = T.coordinateMap.hom x := by
-        rw [hy, HopfAlgebra.pointConjugationAlgHom_apply_of_mem_classFunctions hc, hcT]
-
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it centralizes
 the torus.** So the Weyl group acts freely on the Borel subgroups containing `T`. Here the group is
 smooth and connected, over an algebraically closed field of any characteristic. -/
@@ -232,8 +241,10 @@ theorem mem_centralizerPointsSubgroup_of_conjugate_eq_self (T : SplitMaximalToru
     (hnT : T.definingIdeal.conjugate n = T.definingIdeal) (hnB : B.conjugate n = B) :
     n ∈ BialgHom.centralizerPointsSubgroup T.coordinateMap.hom (CommAlgCat.of k k) := by
   obtain ⟨_, hBmin⟩ := (HopfIdeal.isBorelOverAlgClosed_iff ..).mp hB
-  exact T.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup hBmin.prop hBT hnT
-    (T.mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le hB hBT hnT hnB)
+  have hn := T.mem_quotientPointsSubgroup_of_conjugate_eq_self_of_le hB hBT hnT hnB
+  rw [T.definingIdeal_eq_kerOfSurjective] at hBT hnT
+  exact BialgHom.mem_centralizerPointsSubgroup_of_mem_quotientPointsSubgroup T.surjective
+    hBmin.prop hBT hnT hn
 
 omit [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] in
 /-- **A rational point normalizing a maximal torus and a Borel subgroup containing it lies in the

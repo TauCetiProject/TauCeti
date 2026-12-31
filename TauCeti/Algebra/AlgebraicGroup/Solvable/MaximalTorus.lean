@@ -63,8 +63,8 @@ In the `TauCeti.HopfIdeal` namespace:
   `IsMaximalTorus.exists_conjugate_le_of_multiplicativeType`: diagonalizable subgroups, that is,
   subgroups of multiplicative type, are conjugate into `T` by a rational point of `U`.
 * `IsMaximalTorus.exists_eq_conjugate`: maximal tori are conjugate by a rational point of `U`.
-* `IsMaximalTorus.exists_mem_classFunctions_sub_mem`: every function on `T` extends to a class
-  function on `G`.
+* `exists_mem_classFunctions_sub_mem_of_groupLikeSpanned`: every function on a diagonalizable closed
+  subgroup, for instance on `T`, extends to a class function on `G`.
 
 ## References
 
@@ -174,18 +174,18 @@ theorem IsMaximalTorus.exists_eq_conjugate (hJ : IsMaximalTorus k G.obj J)
   have hJy : IsMaximalTorus k G.obj (J.conjugate y) := hJ.conjugate y
   exact ⟨y, hy, le_antisymm (hJT.2 _ hJy.torus hle) hle⟩
 
-/-- **Functions on a maximal torus of a solvable group extend to class functions.** Let `J` cut out
-a maximal torus `T` of a reduced connected solvable affine group `G` over an algebraically closed
-field. Every function on `G` agrees on `T` with a class function on `G`, namely with a function on
-the torus `G ⧸ R_u(G)`. -/
-theorem IsMaximalTorus.exists_mem_classFunctions_sub_mem (hJ : IsMaximalTorus k G.obj J) (y : G) :
+/-- **Functions on a diagonalizable subgroup of a solvable group extend to class functions.** Let
+`J` cut out a diagonalizable closed subgroup `D`, for instance a maximal torus, of a reduced
+connected solvable affine group `G` over an algebraically closed field. Every function on `G` agrees
+on `D` with a class function on `G`, namely with a function on the torus `G ⧸ R_u(G)`. -/
+theorem exists_mem_classFunctions_sub_mem_of_groupLikeSpanned
+    (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J)) (y : G) :
     ∃ z ∈ HopfAlgebra.classFunctions k G, z - y ∈ J := by
   obtain ⟨K, ι, _, hι⟩ : ∃ (K : _root_.CommHopfAlgCat.{u} k) (ι : K ⟶ G.obj),
       Coalgebra.IsCocomm k K ∧ Function.Surjective (ι ≫ CommHopfAlgCat.mkQuotient G.obj J).hom :=
     ⟨_, CommHopfAlgCat.coinvariantsι (isNormal_unipotentRadicalDefiningIdeal G),
       torusCommHopfAlgProperty.isCocomm k _ (torus_coinvariants_unipotentRadical G),
-      coinvariantsι_unipotentRadical_comp_mkQuotient_surjective_of_groupLikeSpanned G
-        ((torusCommHopfAlgProperty.split k _ hJ.torus).groupLikeSpanned k _)⟩
+      coinvariantsι_unipotentRadical_comp_mkQuotient_surjective_of_groupLikeSpanned G hJ⟩
   obtain ⟨c, hc⟩ := hι ((CommHopfAlgCat.mkQuotient G.obj J).hom y)
   rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hc
   exact ⟨ι.hom c, HopfAlgebra.map_mem_classFunctions ι.hom

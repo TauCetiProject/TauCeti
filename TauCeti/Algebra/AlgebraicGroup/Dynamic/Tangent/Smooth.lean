@@ -214,21 +214,21 @@ theorem le_parabolicDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le
         (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap ≤
           (I.lieSubalgebra (B := k)).toSubmodule) :
     I ≤ parabolicDefiningHopfIdeal (π.cocharacter ψ) := by
-  let q : H →ₐc[k] H ⧸ I.toIdeal := Bialgebra.Quotient.mkBialgHom I.toIdeal
-  have hq : Function.Surjective q := Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal
+  let f := CommHopfAlgCat.mkQuotient H.obj I
+  have hf : Function.Surjective f.hom := CommHopfAlgCat.mkQuotient_surjective H.obj I
+  have hfI : f.hom = Bialgebra.Quotient.mkBialgHom I.toIdeal := CommHopfAlgCat.hom_mkQuotient ..
   let πI := Bialgebra.Quotient.liftBialgHom I.toIdeal π hI
-  have hπ : πI.comp q = π := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
+  have hπ : πI.comp f.hom = π := hfI ▸ Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
   -- `I ∩ P(ψ)` is the dynamic parabolic subgroup of `ψ` in `I`, so it is smooth.
-  have hsup : (parabolicDefiningHopfIdeal (πI.cocharacter ψ)).comapOfSurjective q hq =
+  have hsup : (parabolicDefiningHopfIdeal (πI.cocharacter ψ)).comapOfSurjective f.hom hf =
       parabolicDefiningHopfIdeal (π.cocharacter ψ) ⊔ I := by
-    rw [comapOfSurjective_parabolicDefiningHopfIdeal, cocharacter_comp, hπ,
-      HopfIdeal.kerOfSurjective_mkBialgHom]
+    rw [comapOfSurjective_parabolicDefiningHopfIdeal, cocharacter_comp, hπ]
+    simp only [hfI, HopfIdeal.kerOfSurjective_mkBialgHom]
   have : Algebra.Smooth k
       (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ) ⊔ I).toIdeal) := by
     rw [← hsup]
-    -- The morphism `mkQuotient H.obj I` of the category is `q`, and its `quotient` is `H ⧸ I`.
-    exact ((CommHopfAlgCat.mkQuotient H.obj I).smooth_quotient_comapOfSurjective_iff hq _).mpr
-      inferInstance
+    exact (f.smooth_quotient_comapOfSurjective_iff hf _).mpr
+      (smooth_quotient_parabolicDefiningHopfIdeal _)
   refine HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected_of_smooth
     (K := _root_.CommHopfAlgCat.of k H) (π.cocharacter ψ
       |>.geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal) ?_
