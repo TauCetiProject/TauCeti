@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
@@ -15,6 +16,7 @@ public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -47,6 +49,11 @@ Combining the symmetrizing right factor over a valuation pair
   valuation are those over its valuation subring.
 * `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
   `integralGL v.integer F n` over a commutative ring is commutative, for a valuation `v` of `F`.
+
+For a valuation ring `R` with fraction field `K` the file also has:
+
+* `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition for a
+  standard parabolic subgroup.
 
 For the ring of integers of a valuation the file also has:
 
@@ -239,6 +246,18 @@ theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq
   refine forall_congr' fun i ↦ ?_
   rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_inv₀,
     inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t i).ne_zero)), ← le_antisymm_iff]
+
+/-- **The Iwasawa decomposition** for a standard parabolic subgroup of `GL_m(K)`, where `K` is the
+fraction field of a valuation ring `R`: every `g` is `k * p` with `k ∈ GL_m(R)` and `p` block upper
+triangular. -/
+theorem _root_.TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup (R : Type*) {K : Type*}
+    [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m K) :
+    ∃ k ∈ integralGL R K m, ∃ p ∈ blockTriangularGroup K b, g = k * p := by
+  obtain ⟨k, hk⟩ := ValuationRing.exists_mul_map_blockTriangular R b (g⁻¹ : GL m K).val
+  exact ⟨GeneralLinearGroup.map (algebraMap R K) k, ⟨k, rfl⟩,
+    (g⁻¹ * GeneralLinearGroup.map (algebraMap R K) k)⁻¹,
+    inv_mem (mem_blockTriangularGroup_iff.2 hk), by group⟩
 
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and

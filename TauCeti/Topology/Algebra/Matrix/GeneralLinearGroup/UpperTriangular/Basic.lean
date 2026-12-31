@@ -28,6 +28,8 @@ ranking.
 * `TauCeti.isClosed_upperTriangularGroup`: the instance that the upper triangular subgroup is
   closed.
 * `TauCeti.locallyCompactSpace_upperTriangularGroup`: it is locally compact if `GL ι R` is.
+* `TauCeti.UpperTriangularGroup.continuous_diag`: the projection to the diagonal is continuous, for
+  every topology on `R`.
 -/
 
 public section
@@ -59,5 +61,19 @@ field. -/
 instance locallyCompactSpace_upperTriangularGroup [LocallyCompactSpace (GL ι R)] :
     LocallyCompactSpace (upperTriangularGroup ι R) :=
   (isClosed_upperTriangularGroup ι R).locallyCompactSpace
+
+/-- **The projection of the upper triangular subgroup to the diagonal is continuous**, for the
+topology of `Units` on the diagonal entries. -/
+@[continuity, fun_prop]
+theorem UpperTriangularGroup.continuous_diag {ι R : Type*} [Fintype ι] [LinearOrder ι] [CommRing R]
+    [TopologicalSpace R] : Continuous (diag : upperTriangularGroup ι R →* (ι → Rˣ)) := by
+  refine continuous_pi fun i ↦ Units.continuous_iff.2 ⟨?_, ?_⟩
+  · simp only [Function.comp_def, diag_apply_val]
+    exact (Units.continuous_val.comp continuous_subtypeVal).matrix_elem i i
+  · have (b : upperTriangularGroup ι R) :
+        ((diag b i)⁻¹).val = (b⁻¹ : GL ι R).val i i := by
+      rw [← Pi.inv_apply, ← map_inv, diag_apply_val, Subgroup.coe_inv]
+    simp only [this]
+    exact (Units.continuous_coe_inv.comp continuous_subtypeVal).matrix_elem i i
 
 end TauCeti

@@ -46,6 +46,8 @@ Hecke character along that homomorphism.
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasSphericalCharacter_detRepresentation_iff`:
   `μ ∘ det` has a spherical character at `v` exactly when `μ` is unramified at `v`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.hasSatakeParameterAt_detRepresentation_fin_one_iff`:
+  the Satake parameters of `μ` as a representation of `GL_1`.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_map_heckeSatake`: its Satake
   parameters, and `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_eq_prod_iff`: it has no
   others.
@@ -121,6 +123,20 @@ theorem exists_hasSphericalCharacter_detRepresentation_iff [Nonempty ι] (μ : H
     Representation.exists_hasSphericalCharacter_ofLinearCharacter_iff,
     integralGL_le_ker_finiteComponent_comp_det_iff]
 
+/-- **The Satake parameters of a Hecke character.** As a representation of `GL₁(𝔸ᶠ)`, the Hecke
+character `χ` has the Satake parameter `t` at the finite place `v` exactly if it is unramified at
+`v` and `t = χ_v(ϖ)`, for any uniformizer `ϖ` at `v`. -/
+theorem hasSatakeParameterAt_detRepresentation_fin_one_iff {χ : HeckeCharacter K}
+    {v : HeightOneSpectrum (𝓞 K)} {t : GL (Fin 1) ℂ} {ϖ : v.adicCompletionIntegers K}
+    {π : (v.adicCompletion K)ˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) ϖ = π) :
+    (χ.detRepresentation (Fin 1)).HasSatakeParameterAt v t ↔
+      χ.conductorExponent v = 0 ∧ GeneralLinearGroup.det t = χ.finiteComponent v π := by
+  rw [detRepresentation_def,
+    Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ,
+    conductorExponent_eq_zero_iff, ← v.range_unitsMap_adicCompletionIntegers_eq_unitFiltration_zero]
+  simp [finitePart_unitsOfAdicCompletion, -finitePart_apply, -finiteComponent_apply]
+
 end TauCeti.GlobalNumberFields.HeckeCharacter
 
 namespace TauCeti.Langlands
@@ -188,15 +204,7 @@ theorem hasSatakeParameterAt_detRepresentation_fin_one_iff {t : GL (Fin 1) ℂ} 
       (v.adicCompletion K)
   have hval : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1) :=
     hπ ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ
-  have hu : (∀ u : (v.adicCompletionIntegers K)ˣ, μ.finiteComponent v
-      (Units.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) :
-        v.adicCompletionIntegers K →* v.adicCompletion K) u) = 1) ↔ μ.conductorExponent v = 0 := by
-    rw [HeckeCharacter.conductorExponent_eq_zero_iff,
-      ← v.range_unitsMap_adicCompletionIntegers_eq_unitFiltration_zero]
-    simp
-  rw [HeckeCharacter.detRepresentation_def,
-    Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ]
-  simp only [MonoidHom.coe_ofClass, HeckeCharacter.finitePart_unitsOfAdicCompletion, hu]
+  rw [HeckeCharacter.hasSatakeParameterAt_detRepresentation_fin_one_iff hϖ hπ]
   exact and_congr_right fun hv ↦ by
     rw [HeckeCharacter.finiteComponent_eq_apply_primeIdeleClass hv hval]
 

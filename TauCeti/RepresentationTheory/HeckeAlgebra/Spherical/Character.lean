@@ -20,8 +20,11 @@ double coset operators. `Representation.hasSphericalCharacter_iff_of_isCosetSyst
 only a family of representatives covering all double cosets, using a finite system of
 left cosets for each. For the level algebra, the kernel of `x ↦ f x⁻¹` must act on the
 right as the scalar `χ f` for every Hecke function `f`
-(`Representation.hasSphericalCharacter_iff_rightAction`). The character passes to every
-subrepresentation with nonzero fixed vectors (`Representation.HasSphericalCharacter.of_injective`).
+(`Representation.hasSphericalCharacter_iff_rightAction`). A character passes from `σ` to `π` along
+a family of intertwining maps `π → σ` that separates the vectors of `π`, if `π` has nonzero fixed
+vectors (`Representation.HasSphericalCharacter.of_forall_intertwiningMap`). In particular it passes
+to every subrepresentation with nonzero fixed vectors
+(`Representation.HasSphericalCharacter.of_injective`).
 
 On a torsion-free module over a commutative ring without zero divisors, for instance a vector space,
 the algebra acts through a unique character exactly when the fixed space is nonzero and every
@@ -76,16 +79,27 @@ theorem HasSphericalCharacter.unique
   AlgHom.ext fun f ↦ eq_of_smul_eq_smul fun v : ↥(weightSpace (π.comp K.subtype) 1) ↦
     (h.heckeAction_apply f v).symm.trans (h'.heckeAction_apply f v)
 
+/-- **Spherical characters pull back along jointly injective families of intertwining maps.** If the
+Hecke algebra acts through `χ` on the fixed vectors of `σ`, and the intertwining maps `Φ i : π → σ`
+separate the vectors of `π`, then it acts through `χ` on the fixed vectors of `π`, provided that
+there are nonzero ones. For a single map this is
+`Representation.HasSphericalCharacter.of_injective`. -/
+theorem HasSphericalCharacter.of_forall_intertwiningMap {ι : Sort*}
+    (h : σ.HasSphericalCharacter K χ) (Φ : ι → π.IntertwiningMap σ)
+    (hΦ : ∀ v w, (∀ i, Φ i v = Φ i w) → v = w)
+    (hπ : Nontrivial (weightSpace (π.comp K.subtype) 1)) : π.HasSphericalCharacter K χ := by
+  rw [hasSphericalCharacter_iff] at h ⊢
+  refine ⟨hπ, fun f v hv ↦ hΦ _ _ fun i ↦ ?_⟩
+  rw [(Φ i).apply_heckeOp, map_smul]
+  refine h.2 f _ (mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun g hg ↦ ?_)
+  rw [← (Φ i).isIntertwining, mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv g hg]
+
 /-- **The character passes to every subrepresentation with nonzero `K`-fixed vectors**, and more
 generally to a representation with an injective intertwining map to `π`. -/
 theorem HasSphericalCharacter.of_injective (h : π.HasSphericalCharacter K χ)
     (hσ : Nontrivial (weightSpace (σ.comp K.subtype) 1)) (T : IntertwiningMap σ π)
-    (hT : Function.Injective T) : σ.HasSphericalCharacter K χ := by
-  rw [hasSphericalCharacter_iff] at h ⊢
-  refine ⟨hσ, fun f w hw ↦ hT ?_⟩
-  rw [T.apply_heckeOp, map_smul]
-  refine h.2 f _ (mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun g hg ↦ ?_)
-  rw [← T.isIntertwining, mem_weightSpace_comp_subgroup_subtype_one_iff.1 hw g hg]
+    (hT : Function.Injective T) : σ.HasSphericalCharacter K χ :=
+  h.of_forall_intertwiningMap (fun _ : Unit ↦ T) (fun _ _ hvw ↦ hT (hvw ())) hσ
 
 /-- Transport the character through an equivalence of representations. -/
 theorem HasSphericalCharacter.map (h : π.HasSphericalCharacter K χ)
