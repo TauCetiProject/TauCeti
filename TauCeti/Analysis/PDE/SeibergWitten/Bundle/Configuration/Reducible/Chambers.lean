@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Reducible.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Adjoint
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -71,6 +72,18 @@ def wallCoordinate (γ η : Ω) : ℝ :=
 /-- The coordinate is the real L² pairing of the curvature difference with the normal. -/
 theorem wallCoordinate_def (γ η : Ω) :
     wallCoordinate A γ η = ⟪L (A.isConnectionForm.circleCurvature - η), L γ⟫_ℝ := (rfl)
+
+/-- The wall coordinate as an integral, including for nonclosed perturbations. -/
+theorem wallCoordinate_eq_integralTopForm (γ η : Ω) :
+    wallCoordinate A γ η = integralTopForm o (fun x ↦
+      alternatingFormInner (TangentSpace I x) 2
+        ((A.isConnectionForm.circleCurvature - η).val x) (γ.val x) • riemannianVolumeForm o x) := by
+  have hcont := IsSmoothForm.continuous_alternatingFormInner
+    ((A.isConnectionForm.circleCurvature - η).isSmoothForm.of_le (by simp))
+    (γ.isSmoothForm.of_le (by simp))
+  rw [wallCoordinate_def, integralTopForm_smul_riemannianVolumeForm o hcont
+    (HasCompactSupport.of_compactSpace _)]
+  exact inner_toL2Form_ofCompactSpace _ _
 
 /-- Translating the perturbation subtracts its displacement paired with the normal. -/
 theorem wallCoordinate_add (γ η ξ : Ω) :
@@ -157,17 +170,6 @@ local instance : IsContinuousRiemannianBundle EB
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := EB)
     (V := fun x : B ↦ TangentSpace I x)
-
-/-- The wall coordinate as an integral, including for nonclosed perturbations. -/
-theorem wallCoordinate_eq_integralTopForm (γ η : Ω) :
-    wallCoordinate A γ η = integralTopForm o (fun x ↦
-      alternatingFormInner (TangentSpace I x) 2
-        ((A.isConnectionForm.circleCurvature - η).val x) (γ.val x) • riemannianVolumeForm o x) := by
-  rw [wallCoordinate_def]
-  simpa only [coe_ofCompactSpace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
-    (integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o
-      (ofCompactSpace I B 2 (A.isConnectionForm.circleCurvature - η))
-      (ofCompactSpace I B 2 γ)).symm
 
 variable [T2Space B]
 
