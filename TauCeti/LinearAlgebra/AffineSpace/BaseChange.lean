@@ -23,19 +23,15 @@ For instance, an affine automorphism of a lattice extends to its rational vector
 ## Main definitions
 
 * `AffineMap.baseChange`: the base change of an affine map.
+* `AffineEquiv.baseChangeHom`: the base change of affine automorphisms, as a group homomorphism.
 
 ## Main results
 
 * `AffineMap.baseChange_one_tmul`: the base change extends the given map.
-* `AffineMap.baseChange_apply_add`: the base change moves `y + z` to the image of `y` plus the image
-  of `z` under the linear part.
 * `AffineMap.ext_one_tmul`, `AffineMap.eq_baseChange_iff`: an `S`-affine map on `S ⊗ M` is
   determined by its values at the vectors `1 ⊗ x`, so the base change is the only such extension.
 * `AffineMap.baseChange_toAffineMap`: the base change of a linear map.
 * `AffineMap.baseChange_comp`, `AffineMap.baseChange_id`: functoriality.
-* `AffineEquiv.baseChange_toAffineMap_one`, `AffineEquiv.baseChange_toAffineMap_mul`,
-  `AffineEquiv.baseChange_toAffineMap_inv`: the base changes of the identity, of a product and of an
-  inverse of affine automorphisms.
 * `AffineMap.baseChange_constVAdd`: the base change of a translation.
 -/
 
@@ -66,12 +62,6 @@ theorem baseChange_linear (f : M →ᵃ[R] N) : (f.baseChange S).linear = f.line
 @[simp]
 theorem baseChange_apply_zero (f : M →ᵃ[R] N) : f.baseChange S 0 = 1 ⊗ₜ f 0 := by
   simp [baseChange_apply]
-
-/-- The value of the base change at a sum `y + z` is its value at `y` plus the value of its linear
-part at `z`. -/
-theorem baseChange_apply_add (f : M →ᵃ[R] N) (y z : S ⊗[R] M) :
-    f.baseChange S (y + z) = f.baseChange S y + f.linear.baseChange S z := by
-  rw [baseChange_apply, baseChange_apply, map_add, add_right_comm]
 
 /-- The base change of `f` extends `f`. -/
 @[simp]
@@ -123,37 +113,25 @@ namespace AffineEquiv
 
 variable {R M : Type*} (S : Type*) [CommRing R] [Ring S] [Algebra R S] [AddCommGroup M] [Module R M]
 
-/-- The base change of the identity automorphism is the identity. -/
+/-- **The base change of affine automorphisms** of `M` to `S ⊗ M`, as a group homomorphism. The affine
+map of the image of `f` is the base change of the affine map of `f`. -/
+noncomputable def baseChangeHom : (M ≃ᵃ[R] M) →* (S ⊗[R] M ≃ᵃ[S] S ⊗[R] M) :=
+  equivUnitsAffineMap.symm.toMonoidHom.comp <| MonoidHom.toHomUnits
+    { toFun f := f.toAffineMap.baseChange S
+      map_one' := AffineMap.baseChange_id S
+      map_mul' f g := AffineMap.baseChange_comp S f.toAffineMap g.toAffineMap }
+
+/-- The affine map of the base change of `f` is the base change of the affine map of `f`. -/
 @[simp]
-theorem baseChange_toAffineMap_one :
-    (1 : M ≃ᵃ[R] M).toAffineMap.baseChange S = (1 : S ⊗[R] M ≃ᵃ[S] S ⊗[R] M).toAffineMap := by
-  rw [one_def, coe_refl_to_affineMap, AffineMap.baseChange_id, one_def, coe_refl_to_affineMap]
+theorem toAffineMap_baseChangeHom (f : M ≃ᵃ[R] M) :
+    (baseChangeHom S f).toAffineMap = f.toAffineMap.baseChange S :=
+  (rfl)
 
-/-- The base change of the affine map of a product of affine automorphisms is the composite of the
-base changes. -/
-theorem baseChange_toAffineMap_mul (f g : M ≃ᵃ[R] M) :
-    (f * g).toAffineMap.baseChange S =
-      (f.toAffineMap.baseChange S).comp (g.toAffineMap.baseChange S) := by
-  rw [mul_def, coe_trans_to_affineMap, AffineMap.baseChange_comp]
-
-/-- The base change of a product of affine automorphisms acts on a point by the base changes of the
-two factors, one after the other. -/
-theorem baseChange_toAffineMap_mul_apply (f g : M ≃ᵃ[R] M) (y : S ⊗[R] M) :
-    (f * g).toAffineMap.baseChange S y =
-      f.toAffineMap.baseChange S (g.toAffineMap.baseChange S y) := by
-  rw [baseChange_toAffineMap_mul, AffineMap.comp_apply]
-
-variable {S} in
-/-- If the base change of an affine automorphism `f` is the affine automorphism `g`, the base change
-of `f⁻¹` is `g⁻¹`. -/
-theorem baseChange_toAffineMap_inv {f : M ≃ᵃ[R] M} {g : S ⊗[R] M ≃ᵃ[S] S ⊗[R] M}
-    (h : f.toAffineMap.baseChange S = g.toAffineMap) :
-    f⁻¹.toAffineMap.baseChange S = g⁻¹.toAffineMap := by
-  -- the two maps agree at every value `g y`
-  refine AffineMap.ext fun y ↦ ?_
-  obtain ⟨y, rfl⟩ := g.surjective y
-  have hy := baseChange_toAffineMap_mul_apply S f⁻¹ f y
-  rw [inv_mul_cancel, baseChange_toAffineMap_one, h] at hy
-  simpa [inv_def] using hy.symm
+/-- The base change of `f` as an affine automorphism has the same values as its base change as an
+affine map. -/
+@[simp]
+theorem baseChangeHom_apply (f : M ≃ᵃ[R] M) (y : S ⊗[R] M) :
+    baseChangeHom S f y = f.toAffineMap.baseChange S y := by
+  rw [← toAffineMap_baseChangeHom, coe_toAffineMap]
 
 end AffineEquiv

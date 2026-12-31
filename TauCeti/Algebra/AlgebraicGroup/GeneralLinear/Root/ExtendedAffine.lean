@@ -76,9 +76,7 @@ The coordinates also give:
   (`TauCeti.GeneralLinear.iwahoriWeylLift_inv_mul_transvectionUnit_mul_iwahoriWeylLift`), and a
   sufficient condition on the entries of an integral matrix for conjugation by a lift to map it into
   the Iwahori subgroup (`TauCeti.GeneralLinear.iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori`);
-* the Kottwitz invariant of the class of a lift
-  (`MonoidHom.TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift`), and the map from the
-  conjugacy classes of the group to the `σ`-conjugacy classes of `GL_n`
+* the map from the conjugacy classes of the group to the `σ`-conjugacy classes of `GL_n`
   (`TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`), for which the translation by `x` is lifted to the
   diagonal matrix with entries `u ^ x i`. In particular conjugate elements have `σ`-conjugate lifts
   (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`). If `σ` preserves a discrete valuation
@@ -785,18 +783,6 @@ theorem map_iwahoriWeylLift_of_apply_eq {f : k →+* k} {u : kˣ} (hu : f u = u)
   have : Units.map (f : k →* k) u = u := Units.ext hu
   rw [map_iwahoriWeylLift, this]
 
-/-- **The Kottwitz invariant of a lift.** Let `v u = exp (-1)`, so that `u` is a normalized
-uniformizer. Then the class of the lift of `w` for `u` has the Kottwitz invariant `-∑ i, xᵢ`, where
-`x` is the translation part of `w`. -/
-theorem _root_.MonoidHom.TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift {σ : k →+* k}
-    {v : Valuation k ℤᵐ⁰} {u : kˣ} (hv : ∀ x, v (σ x) = v x) (hvu : v u = WithZero.exp (-1))
-    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
-    MonoidHom.TwistedConjClasses.kottwitzInvariant hv (.mk _ (iwahoriWeylLift u w)) =
-      -∑ i, (w.left i).toAdd := by
-  rw [MonoidHom.TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift,
-    Valuation.ord_def, hvu]
-  simp
-
 end Lift
 
 /-! ### The map on conjugacy classes -/
@@ -852,27 +838,37 @@ theorem mapIwahoriWeylLiftInv_mk_cocharacterTranslation (x : ULift.{u} (Fin n) �
       .mk _ (Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ x (.up i)) := by
   simp
 
-/-- **The map on classes preserves Kottwitz classes**, if `σ` preserves the valuation. If the Kottwitz class of `c` in
-`π₁(GL_n) = ℤ ^ n ⧸ ℤΦ^∨` is that of the cocharacter `x`, the image of `c` for a uniformizer `u` has
-the Kottwitz invariant `∑ i, x i`. -/
+/-- The image of the class of `f` has the Kottwitz invariant `(∑ i, x i) * ord u`, where `x` is the
+translation part of `f`. -/
+theorem kottwitzInvariant_mapIwahoriWeylLiftInv_mk {v : Valuation R ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x)
+    (f : (diagonalRootDatum.{u} n).extendedAffineWeylGroup) :
+    TwistedConjClasses.kottwitzInvariant hv (mapIwahoriWeylLiftInv n σ hu (.mk _ f)) =
+      (∑ i, f.val 0 i) * v.ord (u : R) := by
+  have hord : v.ord ((u⁻¹ : Rˣ) : R) = -v.ord (u : R) := by simp [Valuation.ord_def, map_units_inv]
+  have hsum : ∑ i : Fin n, f.val 0 (.up i) = ∑ i, f.val 0 i :=
+    Equiv.ulift.{u}.symm.sum_comp (f.val 0)
+  rw [mapIwahoriWeylLiftInv_mk, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift,
+    hord, neg_mul_neg, ← hsum]
+  simp
+
+/-- **The map on classes and the Kottwitz classes.** Let `σ` preserve the valuation. If the Kottwitz
+class of `c` in `π₁(GL_n) = ℤ ^ n ⧸ ℤΦ^∨` is that of the cocharacter `x`, the image of `c` has the
+Kottwitz invariant `(∑ i, x i) * ord u`. So the map preserves Kottwitz classes if `ord u = 1`. The
+group `π₁(GL_n)` arises here as the coinvariants for any monoid `Γ` which acts trivially. -/
 theorem kottwitzInvariant_mapIwahoriWeylLiftInv {Γ : Type*} [Monoid Γ] {v : Valuation R ℤᵐ⁰}
-    (hv : ∀ x, v (σ x) = v x) (hvu : v u = WithZero.exp (-1))
+    (hv : ∀ x, v (σ x) = v x)
     {c : (MonoidHom.id (diagonalRootDatum.{u} n).extendedAffineWeylGroup).TwistedConjClasses}
     {x : ULift.{u} (Fin n) → ℤ}
     (h : RootPairing.twistedConjClassesToCoinvariants
       (μ := (1 : Γ →* (diagonalRootDatum.{u} n).Aut)) (fun _ ↦ rfl) c =
         (diagonalRootDatum.{u} n).hodgeSharp 1 x) :
-    TwistedConjClasses.kottwitzInvariant hv (mapIwahoriWeylLiftInv n σ hu c) = ∑ i, x i := by
+    TwistedConjClasses.kottwitzInvariant hv (mapIwahoriWeylLiftInv n σ hu c) =
+      (∑ i, x i) * v.ord (u : R) := by
   obtain ⟨f, rfl⟩ := TwistedConjClasses.mk_surjective _ c
   rw [RootPairing.twistedConjClassesToCoinvariants_mk, ← sub_eq_zero, ← map_sub,
     hodgeSharp_diagonalRootDatum_one_eq_zero_iff] at h
-  have hsum : ∑ i : Fin n, f.val 0 (.up i) = ∑ i, x i :=
-    (Fintype.sum_equiv Equiv.ulift.{u}.symm _ (f.val 0) fun i ↦ by simp).trans
-      (by simpa [sub_eq_zero] using h)
-  have hord : v.ord ((u⁻¹ : Rˣ) : R) = -1 := by simp [Valuation.ord_def, map_units_inv, hvu]
-  rw [mapIwahoriWeylLiftInv_mk, TwistedConjClasses.kottwitzInvariant_mk, ord_det_iwahoriWeylLift,
-    hord]
-  simpa using hsum
+  have hsum : ∑ i, f.val 0 i = ∑ i, x i := by simpa [sub_eq_zero] using h
+  rw [kottwitzInvariant_mapIwahoriWeylLiftInv_mk, hsum]
 
 end Classes
 

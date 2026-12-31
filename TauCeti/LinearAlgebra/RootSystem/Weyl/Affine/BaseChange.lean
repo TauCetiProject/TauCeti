@@ -15,15 +15,15 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 Let `P` be a root pairing over `R` with weight space `M` and coweight space `N`, and let `S` be a
 faithful `R`-algebra. The base change to `S ⊗ N` of an affine reflection of `N` is an affine
 reflection for the extension `P.baseChange S`. It follows that the affine Weyl group of the
-extension consists of base changes of elements of the affine Weyl group of `P`.
+extension is the image of the affine Weyl group of `P` under base change.
 
 ## Main results
 
-* `RootPairing.baseChange_affineCoreflection`: the base change of an affine reflection.
+* `RootPairing.baseChangeHom_affineCoreflection`: the base change of an affine reflection.
 * `RootPairing.root'_baseChange_apply_eq_add`: the values of the roots on the image of a point under
   the base change of an affine map.
-* `RootPairing.exists_mem_affineWeylGroup_baseChange_eq`: every element of the affine Weyl group of
-  the extension is a base change.
+* `RootPairing.affineWeylGroup_baseChange`: the affine Weyl group of the extension is the image of
+  the affine Weyl group.
 
 ## References
 
@@ -43,10 +43,10 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 /-- The base change of the reflection in the hyperplane `αᵢ = c` is the reflection in the hyperplane
 `αᵢ = c` of the extension. -/
 @[simp]
-theorem baseChange_affineCoreflection (i : ι) (c : R) :
-    (P.affineCoreflection i c).toAffineMap.baseChange S =
-      ((P.baseChange S).affineCoreflection i (algebraMap R S c)).toAffineMap := by
-  refine (AffineMap.eq_baseChange_iff.mpr fun x ↦ ?_).symm
+theorem baseChangeHom_affineCoreflection (i : ι) (c : R) :
+    AffineEquiv.baseChangeHom S (P.affineCoreflection i c) =
+      (P.baseChange S).affineCoreflection i (algebraMap R S c) := by
+  refine AffineEquiv.toAffineMap_injective (AffineMap.ext_one_tmul fun x ↦ ?_)
   simp [affineCoreflection_apply, tmul_add]
 
 /-- If the affine map `f` carries the root functional `αᵢ` to `αⱼ + c`, so does its base
@@ -66,25 +66,11 @@ theorem root'_baseChange_apply_eq_add {f : N →ᵃ[R] N} {i j : ι} {c : R}
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
   · simp [h0]
 
-/-- Every element of the affine Weyl group of the extension is the base change of an element of the
-affine Weyl group. -/
-theorem exists_mem_affineWeylGroup_baseChange_eq {f : S ⊗[R] N ≃ᵃ[S] S ⊗[R] N}
-    (hf : f ∈ (P.baseChange S).affineWeylGroup) :
-    ∃ g ∈ P.affineWeylGroup, g.toAffineMap.baseChange S = f.toAffineMap := by
-  rw [affineWeylGroup_def] at hf
-  induction hf using Subgroup.closure_induction with
-  | mem f hf =>
-    obtain ⟨⟨i, k⟩, rfl⟩ := hf
-    exact ⟨_, P.affineCoreflection_mem_affineWeylGroup i k, by simp⟩
-  | one => exact ⟨1, one_mem _, AffineEquiv.baseChange_toAffineMap_one S⟩
-  | mul f g _ _ hf hg =>
-    obtain ⟨f', hf', hf⟩ := hf
-    obtain ⟨g', hg', hg⟩ := hg
-    refine ⟨f' * g', mul_mem hf' hg', ?_⟩
-    rw [AffineEquiv.baseChange_toAffineMap_mul, hf, hg, AffineEquiv.mul_def,
-      AffineEquiv.coe_trans_to_affineMap]
-  | inv f _ hf =>
-    obtain ⟨g, hg, hf⟩ := hf
-    exact ⟨g⁻¹, inv_mem hg, AffineEquiv.baseChange_toAffineMap_inv hf⟩
+/-- **The affine Weyl group of the extension** is the image of the affine Weyl group under base
+change. -/
+theorem affineWeylGroup_baseChange :
+    (P.baseChange S).affineWeylGroup = P.affineWeylGroup.map (AffineEquiv.baseChangeHom S) := by
+  rw [affineWeylGroup_def, affineWeylGroup_def, MonoidHom.map_closure, ← range_comp]
+  exact congrArg (fun s ↦ Subgroup.closure (range s)) (funext fun p ↦ by simp)
 
 end RootPairing

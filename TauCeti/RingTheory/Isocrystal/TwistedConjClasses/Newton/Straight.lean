@@ -101,7 +101,8 @@ theorem bijOn_mapIwahoriWeylLiftInv_isStraight (hu : σ u = u)
     rw [← hw'] at hg hν
     refine ⟨_, IsStraight.mk hg, ?_⟩
     rw [mapIwahoriWeylLiftInv_mk, MulEquiv.symm_apply_apply,
-      (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff hu' hper hv hvu' b).mpr hν]
+      (mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_dominantNewtonPoint_eq hu' hper hv hvu' b).mpr
+        hν]
     exact hw.eq_of_hasNewtonSlopes hu' hper hs'
 
 end GeneralLinear

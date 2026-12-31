@@ -112,8 +112,9 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   the fundamental alcove contains a point at which every root `α` takes the value
   `ht(α) / (ht(θ) + 1)`.
 * `RootPairing.fundamentalAlcove_nonempty`: so the fundamental alcove is nonempty.
-* `RootPairing.Base.exists_forall_isPos_root'_mem_Ioo`: for a root pairing which may be reducible,
-  there is a point at which every positive root takes a value in `(0, 1)`.
+* `RootPairing.Base.exists_forall_isPos_root'_mem_Ioo`: for a finite root pairing over a linearly
+  ordered field, which may be reducible, there is a point at which every positive root takes a value
+  in `(0, 1)`.
 
 ## References
 

@@ -32,9 +32,9 @@ are `σ`-conjugate in `GL_n(L)` exactly when the elements are conjugate in the I
 * `TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLiftInv`: the coordinates of the dominant
   Newton point of a class are a tuple of Newton slopes of its image under
   `TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`, the map given by the lifts for `u⁻¹`.
-* `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff`: if `σ` has elements of
-  every minimal period, the lifts of two elements are `σ`-conjugate if and only if the elements have
-  the same dominant Newton point.
+* `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_dominantNewtonPoint_eq`: if
+  `σ` preserves a valuation `v` with `v u ≠ 1` and has elements of every minimal period, the lifts of
+  two elements are `σ`-conjugate if and only if the elements have the same dominant Newton point.
 * `TauCeti.GeneralLinear.newtonLE_mk_iwahoriWeylLift_iff`: the class of the lift of `w` lies
   below that of the lift of `w'` in the Newton order if and only if the dominant Newton point of `w`
   is below that of `w'`.
@@ -167,7 +167,8 @@ theorem hasNewtonSlopes_mapIwahoriWeylLiftInv (b : (diagonalRootDatum.{v} n).Bas
 /-- **Two lifts are `σ`-conjugate in `GL_n(L)` exactly when the elements have the same dominant
 Newton point.** Here `σ` fixes the element `u` which defines the lifts, preserves a valuation `v`
 with `v u ≠ 1`, and has elements of every minimal period. -/
-theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff (hper : ∀ m ≠ 0, ∃ x, minimalPeriod σ x = m)
+theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_dominantNewtonPoint_eq
+    (hper : ∀ m ≠ 0, ∃ x, minimalPeriod σ x = m)
     {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
     (hv : ∀ x, v (σ x) = v x) (hvu : v u ≠ 1) (b : (diagonalRootDatum.{v} n).Base) :
     TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w) =

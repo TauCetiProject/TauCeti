@@ -58,7 +58,7 @@ theorem kottwitzInvariant_eq_of_affineDeligneLusztigPoints_nonempty {O : Type*} 
     (hI.trans (GeneralLinearGroup.range_map_le_ker_kottwitzHom hvO)) h
   rw [twistedConjugate_apply, MonoidHom.id_apply, mul_right_comm, inv_mul_cancel, one_mul] at hx
   rw [TwistedConjClasses.kottwitzInvariant_mk, ← GeneralLinearGroup.toAdd_kottwitzHom_apply, hx,
-    GeneralLinearGroup.toAdd_kottwitzHom_apply, ← TwistedConjClasses.kottwitzInvariant_mk hv,
-    TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift hv hvu]
+    GeneralLinearGroup.toAdd_kottwitzHom_apply, ord_det_iwahoriWeylLift, Valuation.ord_def, hvu]
+  simp
 
 end TauCeti.ADLV

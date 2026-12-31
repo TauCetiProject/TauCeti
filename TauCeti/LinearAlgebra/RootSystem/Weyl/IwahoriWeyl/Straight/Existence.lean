@@ -155,13 +155,14 @@ private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
       (y := w.val.toAffineMap.baseChange ℚ (F a))
       (finite_separatingAffineRoots (fun _ ↦ exists_int_gt _) fun _ ↦ exists_int_lt _)
   obtain ⟨hfW, hfq, hfν⟩ := (hG f).mp hf
-  obtain ⟨g, hg, hgf⟩ := P.exists_mem_affineWeylGroup_baseChange_eq ℚ hfW
+  obtain ⟨g, hg, hgf⟩ := Subgroup.mem_map.mp (P.affineWeylGroup_baseChange ℚ ▸ hfW)
   let u : P.extendedAffineWeylGroup := ⟨g, P.affineWeylGroup_le_extendedAffineWeylGroup hg⟩
   have huf (y) : u.val.toAffineMap.baseChange ℚ y = f y := by
-    simpa using congr($hgf y)
+    rw [← hgf, AffineEquiv.baseChangeHom_apply]
   have huw (y) : (u * w).val.toAffineMap.baseChange ℚ y =
       f (w.val.toAffineMap.baseChange ℚ y) := by
-    rw [Subgroup.coe_mul, AffineEquiv.baseChange_toAffineMap_mul_apply, huf]
+    simp only [← huf, ← AffineEquiv.baseChangeHom_apply, Subgroup.coe_mul, map_mul,
+      AffineEquiv.coe_mul, Function.comp_apply]
   have hν := hF.newtonPoint_mul_eq (hF.exists_isNormTranslation (u * w))
     (by rwa [Subgroup.subtype_apply]) (by rw [Subgroup.subtype_apply, huf, hfq])
     (by rw [Subgroup.subtype_apply, huf, hfν])
@@ -205,9 +206,10 @@ theorem exists_isStraight_inclusion_affineWeylGroup_mul_and_dominantNewtonPoint_
   obtain ⟨-, p, hp⟩ := (hF.newtonPoint_eq_iff (hF.exists_isNormTranslation w)).mp rfl
   obtain ⟨f, hf, hsep⟩ :=
     (P.baseChange ℚ).exists_mem_affineWeylGroup_separatingAffineRoots_eq_empty a p
-  obtain ⟨g₀, hg₀, hgf⟩ := P.exists_mem_affineWeylGroup_baseChange_eq ℚ hf
+  obtain ⟨g₀, hg₀, hgf⟩ := Subgroup.mem_map.mp (P.affineWeylGroup_baseChange ℚ ▸ hf)
   let g : P.extendedAffineWeylGroup := ⟨g₀, P.affineWeylGroup_le_extendedAffineWeylGroup hg₀⟩
-  have hgp : g.val.toAffineMap.baseChange ℚ p = f p := by simpa using congr($hgf p)
+  have hgp : g.val.toAffineMap.baseChange ℚ p = f p := by
+    rw [← hgf, AffineEquiv.baseChangeHom_apply]
   obtain ⟨u, hu, hs, hν⟩ := exists_isStraight_mul_of_apply_eq hδ hσ hF ha hFδ
     (hgp.symm ▸ hsep) (by
       simpa only [Subgroup.subtype_apply] using
