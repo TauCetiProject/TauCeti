@@ -32,6 +32,11 @@ that line bundles also act on the vector bundles `FixedRank X r` of rank `r`.
   (`FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree_actionObj`).
 * `InvertibleSheaf.tensorPullbackIsoOfEq`: for a morphism `g : P ⟶ Q` over `X`, the tensor product
   of an isomorphism `g^* A ≅ B` with a line bundle on `X`.
+* `InvertibleSheaf.pullbackToModulesCompIsoOfEq`: for such a `g`, the isomorphism `g^* L_Q ≅ L_P` of
+  the modules underlying the pullbacks of a line bundle `L` on `X`, as an isomorphism of monoidal
+  functors;
+* `InvertibleSheaf.pullbackTensorModulesIsoOfEq`: for such a `g`, the isomorphism
+  `g^*(L_Q ⊗ M) ≅ L_P ⊗ g^* M` for an `𝒪_Q`-module `M`.
 -/
 
 public section
@@ -377,6 +382,155 @@ theorem pullbackCompIsoOfEq_hom_app_comp_pullbackLineBundleTensorIso_hom (L : In
   rw [FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom,
     FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom, Functor.map_comp, Category.assoc, hr,
     pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, ← hL, ← hl, reassoc_of% h]
+
+/-- For a morphism `g : P ⟶ Q` over `X`, the isomorphism `g^* L_Q ≅ L_P` of modules, naturally in
+the line bundle `L` on `X`. -/
+def pullbackToModulesCompIsoOfEq :
+    (pullbackToFiniteLocallyFree q ⋙ (Scheme.Modules.isFiniteLocallyFree Q).ι) ⋙
+        Scheme.Modules.pullback g ≅
+      pullbackToFiniteLocallyFree p ⋙ (Scheme.Modules.isFiniteLocallyFree P).ι :=
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (pullbackToFiniteLocallyFree q)
+      (FiniteLocallyFreeSheaf.pullbackCompιIso g).symm ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (pullbackToFiniteLocallyFreeCompIsoOfEq w) _
+
+/-- The isomorphism `g^* L_Q ≅ L_P` of modules is the comparison `g^* q^* L ≅ p^* L` of line
+bundles, on the underlying modules. -/
+theorem pullbackToModulesCompIsoOfEq_hom_app (L : InvertibleSheaf X) :
+    (pullbackToModulesCompIsoOfEq w).hom.app L =
+      eqToHom (InvertibleSheaf.pullback_obj_obj g _).symm ≫
+        ((pullbackCompIsoOfEq w).hom.app L).hom := by
+  simp [pullbackToModulesCompIsoOfEq]
+
+/-- The inverse of `pullbackToModulesCompIsoOfEq` at a line bundle. -/
+theorem pullbackToModulesCompIsoOfEq_inv_app (L : InvertibleSheaf X) :
+    (pullbackToModulesCompIsoOfEq w).inv.app L =
+      ((pullbackCompIsoOfEq w).inv.app L).hom ≫
+        eqToHom (InvertibleSheaf.pullback_obj_obj g _) :=
+  congrArg Iso.inv (Iso.ext (pullbackToModulesCompIsoOfEq_hom_app w L) :
+    (pullbackToModulesCompIsoOfEq w).app L =
+      eqToIso (InvertibleSheaf.pullback_obj_obj g _).symm ≪≫
+        (SheafOfModules.isInvertible P).ι.mapIso ((pullbackCompIsoOfEq w).app L))
+
+/-- The comparison `pullbackToModulesCompIsoOfEq` is an isomorphism of monoidal functors. -/
+instance isMonoidal_pullbackToModulesCompIsoOfEq_hom :
+    NatTrans.IsMonoidal (pullbackToModulesCompIsoOfEq w).hom := by
+  simp only [pullbackToModulesCompIsoOfEq, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
+    Functor.isoWhiskerRight_hom, Iso.symm_hom]
+  -- Without the regrouping, instance search does not find the fourfold composite.
+  rw [← Category.assoc]
+  exact .comp _ _
+
+/-- For a morphism `g : P ⟶ Q` over `X`, pullback along `g` takes tensoring an `𝒪_Q`-module `M` with
+`L_Q` to tensoring `g^* M` with `L_P`. -/
+def pullbackTensorModulesIsoOfEq (L : InvertibleSheaf X) (M : Q.Modules) :
+    (Scheme.Modules.pullback g).obj (((pullback q).obj L).obj ⊗ M) ≅
+      ((pullback p).obj L).obj ⊗ (Scheme.Modules.pullback g).obj M :=
+  Functor.tensorObjIso (Scheme.Modules.pullback g) (𝟭 _) ((pullbackToModulesCompIsoOfEq w).app L)
+    (Iso.refl _)
+
+/-- The isomorphism `pullbackTensorModulesIsoOfEq` is the tensor comparison of `g^*`, followed by
+the comparison `g^* L_Q ≅ L_P`. -/
+theorem pullbackTensorModulesIsoOfEq_hom (L : InvertibleSheaf X) (M : Q.Modules) :
+    (pullbackTensorModulesIsoOfEq w L M).hom =
+      δ (Scheme.Modules.pullback g) ((pullback q).obj L).obj M ≫
+        (pullbackToModulesCompIsoOfEq w).hom.app L ▷ (Scheme.Modules.pullback g).obj M :=
+  (Functor.tensorObjIso_hom _ _).trans
+    ((Functor.tensorObjHom_id_right _ _).trans (congrArg (_ ≫ ·) (tensorHom_id _ _)))
+
+/-- The inverse of `pullbackTensorModulesIsoOfEq` is the comparison `L_P ≅ g^* L_Q`, followed by the
+tensor comparison of `g^*`. -/
+theorem pullbackTensorModulesIsoOfEq_inv (L : InvertibleSheaf X) (M : Q.Modules) :
+    (pullbackTensorModulesIsoOfEq w L M).inv =
+      (pullbackToModulesCompIsoOfEq w).inv.app L ▷ (Scheme.Modules.pullback g).obj M ≫
+        μ (Scheme.Modules.pullback g) ((pullback q).obj L).obj M :=
+  (Functor.tensorObjIso_inv _ _).trans
+    ((Functor.tensorObjHom_id_left _ _).trans (congrArg (· ≫ _) (tensorHom_id _ _)))
+
+/-- The tensor comparison of pullback of line bundles, as a functor to modules. -/
+private theorem δ_pullbackToModules (p : P ⟶ X) (L L' : InvertibleSheaf X) :
+    δ (pullbackToFiniteLocallyFree p ⋙ (Scheme.Modules.isFiniteLocallyFree P).ι) L L' =
+      (δ (pullback p) L L').hom := by
+  rw [comp_δ, comp_δ, toFiniteLocallyFree_δ, Category.comp_id, ObjectProperty.ι_δ]
+  -- The inclusions of the full subcategories do not change the underlying morphism.
+  exact Category.comp_id _
+
+/-- The unit comparison of pullback of line bundles, as a functor to modules. -/
+private theorem η_pullbackToModules (p : P ⟶ X) :
+    η (pullbackToFiniteLocallyFree p ⋙ (Scheme.Modules.isFiniteLocallyFree P).ι) =
+      (η (pullback p)).hom := by
+  rw [comp_η, comp_η, toFiniteLocallyFree_η, Category.comp_id, ObjectProperty.ι_η]
+  -- As above.
+  exact Category.comp_id _
+
+private theorem pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom (L : InvertibleSheaf X)
+    (M : Q.Modules) : (pullbackTensorModulesIsoOfEq w L M).hom =
+      Functor.tensorObjHom (Scheme.Modules.pullback g) (𝟭 _)
+        ((pullbackToModulesCompIsoOfEq w).hom.app L) (𝟙 _) :=
+  Functor.tensorObjIso_hom _ _
+
+/-- The isomorphism `pullbackTensorModulesIsoOfEq` is natural in the line bundle. -/
+@[reassoc]
+theorem pullbackTensorModulesIsoOfEq_hom_naturality_left {L L' : InvertibleSheaf X} (u : L ⟶ L')
+    (M : Q.Modules) :
+    (Scheme.Modules.pullback g).map (((pullback q).map u).hom ▷ M) ≫
+        (pullbackTensorModulesIsoOfEq w L' M).hom =
+      (pullbackTensorModulesIsoOfEq w L M).hom ≫ ((pullback p).map u).hom ▷ _ := by
+  simp only [pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom]
+  -- The lemma has `(𝟭 _).map` around the right-hand factor, which is the identity by definition.
+  exact (Functor.tensorObjHom_app_comp_map_whiskerRight (G := 𝟭 _)
+    (K := pullbackToFiniteLocallyFree p ⋙ ObjectProperty.ι _)
+    (pullbackToModulesCompIsoOfEq w).hom u _).symm
+
+/-- The isomorphism `pullbackTensorModulesIsoOfEq` is natural in the module. -/
+@[reassoc]
+theorem pullbackTensorModulesIsoOfEq_hom_naturality_right (L : InvertibleSheaf X) {M N : Q.Modules}
+    (φ : M ⟶ N) :
+    (Scheme.Modules.pullback g).map (((pullback q).obj L).obj ◁ φ) ≫
+        (pullbackTensorModulesIsoOfEq w L N).hom =
+      (pullbackTensorModulesIsoOfEq w L M).hom ≫
+        ((pullback p).obj L).obj ◁ (Scheme.Modules.pullback g).map φ := by
+  simp only [pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom]
+  -- As above, `(𝟭 _).map` is the identity by definition.
+  exact (Functor.tensorObjHom_comp_map_whiskerLeft (F := Scheme.Modules.pullback g) (G := 𝟭 _) _
+    ((Category.id_comp _).trans (Category.comp_id _).symm)).symm
+
+/-- The isomorphism `pullbackTensorModulesIsoOfEq` for `L ⊗ L'` is the one for `L` at `L'_Q ⊗ M`,
+followed by the one for `L'`, up to the associators and the tensor comparisons of the pullbacks. -/
+theorem pullbackTensorModulesIsoOfEq_tensor (L L' : InvertibleSheaf X) (M : Q.Modules) :
+    (pullbackTensorModulesIsoOfEq w (L ⊗ L') M).hom ≫
+        (δ (pullback p) L L').hom ▷ _ ≫ (α_ _ _ _).hom =
+      (Scheme.Modules.pullback g).map ((δ (pullback q) L L').hom ▷ M ≫ (α_ _ _ M).hom) ≫
+        (pullbackTensorModulesIsoOfEq w L _).hom ≫
+          ((pullback p).obj L).obj ◁ (pullbackTensorModulesIsoOfEq w L' M).hom := by
+  have h := Functor.tensorObjHom_id_app_tensor (pullbackToModulesCompIsoOfEq w).hom
+    (𝟙 ((Scheme.Modules.pullback g).obj M)) L L'
+  have h' : (pullbackTensorModulesIsoOfEq w L _).hom ≫
+      ((pullback p).obj L).obj ◁ (pullbackTensorModulesIsoOfEq w L' M).hom =
+        Functor.tensorObjHom (Scheme.Modules.pullback g) (𝟭 _)
+          ((pullbackToModulesCompIsoOfEq w).hom.app L)
+            (pullbackTensorModulesIsoOfEq w L' M).hom := by
+    rw [pullbackTensorModulesIsoOfEq_hom, Functor.tensorObjHom_id_right, tensorHom_def,
+      Category.assoc]
+    -- The two sides differ in how the module underlying `L_P` is written.
+    rfl
+  rw [δ_pullbackToModules, δ_pullbackToModules,
+    ← pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom,
+    ← pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom] at h
+  -- As above, `h` differs from the goal in how the modules underlying the pullbacks are written.
+  exact h.trans (congrArg (_ ≫ ·) h'.symm)
+
+/-- The isomorphism `pullbackTensorModulesIsoOfEq` for the trivial line bundle is the identity, up
+to the unitors and the unit comparisons of the pullbacks. -/
+theorem pullbackTensorModulesIsoOfEq_unit (M : Q.Modules) :
+    (pullbackTensorModulesIsoOfEq w (𝟙_ _) M).hom ≫ (η (pullback p)).hom ▷ _ ≫ (λ_ _).hom =
+      (Scheme.Modules.pullback g).map ((η (pullback q)).hom ▷ M ≫ (λ_ M).hom) := by
+  have h := Functor.tensorObjHom_id_app_unit (pullbackToModulesCompIsoOfEq w).hom
+    (𝟙 ((Scheme.Modules.pullback g).obj M))
+  rw [η_pullbackToModules, η_pullbackToModules, Category.comp_id,
+    ← pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom] at h
+  exact h
 
 end InvertibleSheaf
 

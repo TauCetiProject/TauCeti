@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Shift.Translation
-import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
+import TauCeti.CategoryTheory.Category.Basic
 import TauCeti.CategoryTheory.Monoidal.Action.Basic
 import TauCeti.CategoryTheory.Thin
 
@@ -40,6 +40,7 @@ with `𝒪_X(Dᵢ)` for `n = 1`, and the square of the unit twist is tensoring w
 * the instance `HasShift (IwahoriBundle D n) (σ →₀ ℤ)`: the fractional twists;
 * the instance `MonoidalLeftAction (InvertibleSheaf X) (IwahoriBundle D n)`: tensoring with line
   bundles;
+* `IwahoriBundle.shiftFunctorLeftLinear`: the fractional twists are left-linear for this action;
 * `IwahoriBundle.actionLeftIsoShiftNeg`: tensoring with `𝒪_X(-Dᵢ)` is the twist by `-n·i`;
 * `IwahoriBundle.shiftIsoActionLeftDual`: the twist by `n·i` is tensoring with `𝒪_X(Dᵢ)`, compatibly
   with the inclusions of `E(d)` (`IwahoriBundle.map_shiftIsoActionLeftDual_hom_app`);
@@ -93,13 +94,9 @@ theorem comp_tensorLeft (hF : IsIwahoriChain D n F) (L : InvertibleSheaf X) :
     rw [hF.rank_eq, InvertibleSheaf.rank_toFiniteLocallyFree_apply, one_mul] at h
     -- The tensor product of finite locally free sheaves is that of the underlying modules.
     exact h
-  exists_cokernel_iso {d d'} i f h := by
-    obtain ⟨M, hM, ⟨e⟩⟩ := hF.exists_cokernel_iso i f h
-    refine ⟨(Scheme.Modules.pullback (D i).subschemeι).obj L.obj ⊗ M, inferInstance, ⟨?_⟩⟩
-    exact (PreservesCokernel.iso (tensorLeft L.obj) (F.map f)).symm ≪≫
-      whiskerLeftIso L.obj e ≪≫
-      asIso ((D i).subschemeι.tensorPushforwardHom
-        ((InvertibleSheaf.toFiniteLocallyFree X).obj L).obj M)
+  exists_cokernel_iso i f h :=
+    (((⟨hF.mono_map f, hF.exists_cokernel_iso i f h⟩ :
+      (F.map f).IsElementaryModification (D i).subschemeι)).whiskerLeft L).exists_cokernel_iso
   hasZeroIdeal_map i f h := (hF.hasZeroIdeal_map i f h).whiskerLeft L.obj
 
 end IsIwahoriChain
@@ -199,7 +196,7 @@ instance : MonoidalLeftAction (InvertibleSheaf X) (IwahoriBundle D n) where
   leftUnitor_actionHom _ _ := by ext d : 3; simp
   rightUnitor_actionHom _ _ := by ext d : 3; simp
 
-open MonoidalLeftAction
+open MonoidalLeftAction Functor.LaxLeftLinear Functor.OplaxLeftLinear
 
 /-- The members of the chain `L ⊙ₗ E` are `L ⊗ E(d)`. -/
 @[simp]
@@ -337,6 +334,48 @@ theorem commShiftIso_actionLeft_inv_app_hom_app (L : InvertibleSheaf X) (v : σ 
     (E : IwahoriBundle D n) (d : σ →₀ ℤ) :
     (((actionLeft (IwahoriBundle D n) L).commShiftIso v).inv.app E).hom.app d =
       𝟙 (L.obj ⊗ E.obj.obj (d + v)) :=
+  (rfl)
+
+/-- The fractional twists are left-linear for the action of line bundles. The lineators are the
+commutation isomorphisms of tensoring with fractional twists. -/
+-- On every member the lineators are identities, by definition, so that naturality is
+-- `φ ≫ 𝟙 = 𝟙 ≫ φ` and the coherence axioms compare a morphism with itself.
+@[no_expose]
+instance shiftFunctorLeftLinear (v : σ →₀ ℤ) :
+    (shiftFunctor (IwahoriBundle D n) v).LeftLinear (InvertibleSheaf X) where
+  μₗ L E := ((actionLeft (IwahoriBundle D n) L).commShiftIso v).inv.app E
+  δₗ L E := ((actionLeft (IwahoriBundle D n) L).commShiftIso v).hom.app E
+  μₗ_comp_δₗ L E := ((actionLeft (IwahoriBundle D n) L).commShiftIso v).inv_hom_id_app E
+  δₗ_comp_μₗ L E := ((actionLeft (IwahoriBundle D n) L).commShiftIso v).hom_inv_id_app E
+  μₗ_naturality_left _ _ := by
+    ext d : 3; exact (Category.comp_id _).trans (Category.id_comp _).symm
+  μₗ_naturality_right _ _ _ _ := by
+    ext d : 3; exact (Category.comp_id _).trans (Category.id_comp _).symm
+  μₗ_associativity _ _ _ := by
+    ext d : 3; exact Category.comp_eq_comp_comp_of_eq_id rfl (whiskerLeft_id _ _) rfl rfl
+  μₗ_unitality _ := by ext d : 3; exact (Category.id_comp _).symm
+  δₗ_naturality_left _ _ := by
+    ext d : 3; exact (Category.comp_id _).trans (Category.id_comp _).symm
+  δₗ_naturality_right _ _ _ _ := by
+    ext d : 3; exact (Category.comp_id _).trans (Category.id_comp _).symm
+  δₗ_associativity _ _ _ := by
+    ext d : 3; exact Category.comp_eq_comp_comp_of_eq_id rfl rfl (whiskerLeft_id _ _) rfl
+  δₗ_unitality_inv _ := by ext d : 3; exact (Category.comp_id _).symm
+
+/-- The lineator `L ⊙ₗ E⟦v⟧ ⟶ (L ⊙ₗ E)⟦v⟧` of a fractional twist is the identity on every
+member. -/
+@[simp]
+theorem shiftFunctor_μₗ_hom_app (v : σ →₀ ℤ) (L : InvertibleSheaf X) (E : IwahoriBundle D n)
+    (d : σ →₀ ℤ) :
+    (μₗ (shiftFunctor (IwahoriBundle D n) v) L E).hom.app d = 𝟙 (L.obj ⊗ E.obj.obj (d + v)) :=
+  (rfl)
+
+/-- The lineator `(L ⊙ₗ E)⟦v⟧ ⟶ L ⊙ₗ E⟦v⟧` of a fractional twist is the identity on every
+member. -/
+@[simp]
+theorem shiftFunctor_δₗ_hom_app (v : σ →₀ ℤ) (L : InvertibleSheaf X) (E : IwahoriBundle D n)
+    (d : σ →₀ ℤ) :
+    (δₗ (shiftFunctor (IwahoriBundle D n) v) L E).hom.app d = 𝟙 (L.obj ⊗ E.obj.obj (d + v)) :=
   (rfl)
 
 private theorem add_neg_single_le (i : σ) (d : σ →₀ ℤ) : d + -Finsupp.single i (n : ℤ) ≤ d :=
