@@ -22,7 +22,7 @@ import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Matching functions on `GL₂` and on a quaternion algebra
+# Reduction of matching functions on `GL₂` to a single function
 
 Let `D` be a quaternion division algebra over a nonarchimedean local field `K` such that every
 elliptic element of `GL₂(K)` matches an element of `D`. The global Jacquet–Langlands correspondence
@@ -30,7 +30,8 @@ compares the trace formulas of `D` and of `GL₂`. For this one needs at each pl
 ramified, for a test function `f` on `Dˣ`, a test function `φ` on `GL₂(K)` whose orbital integrals
 agree with those of `f` at matching elliptic elements, up to a constant, and vanish at the
 hyperbolic elements. This file reduces the existence of `φ`, for all `f`, to the existence of a
-single function `ζ` on `GL₂(K)` with known orbital integrals.
+single function `ζ` on `GL₂(K)` with known orbital integrals. It does not construct such a `ζ`: the
+results hold for every locally constant `ζ`, and for `ζ = 0` they only give `φ = 0`.
 
 Let `Z` be a central subgroup of `Dˣ` with compact quotient. The orbital integral
 
@@ -45,17 +46,17 @@ integral of `ζ` at `g` times `I(u)`, and at an element where the orbital integr
 so does the one of `φ`
 (`TauCeti.QuaternionAlgebra.exists_integral_orbitalMeasure_eq_of_isMatching`).
 
-One takes for `ζ` an Euler–Poincaré function on `GL₂(K)`. Its orbital integrals vanish at the
-hyperbolic elements, and at an elliptic element they are, up to a constant, the inverse of the
-volume of the centralizer modulo the centre. This is the factor by which `I(u)` differs from the
-integral of `f` over the quotient of `Dˣ` by the centralizer of `u`.
+To get a function `φ` which matches `f`, one takes for `ζ` an Euler–Poincaré function on `GL₂(K)`.
+Its orbital integrals vanish at the hyperbolic elements, and at an elliptic element they are, up to
+a constant, the inverse of the volume of the centralizer modulo the centre. This is the factor by
+which `I(u)` differs from the integral of `f` over the quotient of `Dˣ` by the centralizer of `u`.
 
 ## Main results
 
 * `TauCeti.QuaternionAlgebra.exists_isLocallyConstant_eq_integral_orbitalMeasure`: orbital integrals
   on `Dˣ` extend to a locally constant function on `GL₂(K)`.
 * `TauCeti.QuaternionAlgebra.exists_integral_orbitalMeasure_eq_of_isMatching`: multiplying `ζ` by
-  this function transfers the orbital integrals of `f`.
+  this function multiplies its orbital integrals by those of `f` at matching elements.
 * `TauCeti.QuaternionAlgebra.exists_integral_orbitalMeasure_center_eq_of_isMatching`: the same for
   `D = ℍ[K,a,b]`, if `2` is invertible in `K`, with Haar measures and `Z` the centre of `Dˣ`.
 
@@ -131,18 +132,23 @@ theorem exists_isLocallyConstant_eq_integral_orbitalMeasure (𝕜 : Type*) [Norm
     (measurableEmbedding_mulLeft _).integral_map, ← integral_smul]
   simp only [hz]
 
-/-- **Transfer of orbital integrals from `Dˣ` to `GL₂(K)`.** Let `D` be a quaternion division
-algebra over a nonarchimedean local field `K` such that every elliptic element of `GL₂(K)` matches
-an element of `D`, let `Z` be a central subgroup of `Dˣ` with compact quotient, and let `ζ` be a
-locally constant scalar function on `GL₂(K)`. For every locally constant function `f` on `Dˣ` there
-is a locally constant function `φ` on `GL₂(K)`, supported in the support of `ζ`, such that
+/-- **Reduction of matching functions to a single function `ζ` on `GL₂(K)`.** Let `D` be a
+quaternion division algebra over a nonarchimedean local field `K` such that every elliptic element
+of `GL₂(K)` matches an element of `D`, let `Z` be a central subgroup of `Dˣ` with compact quotient,
+and let `ζ` be a locally constant scalar function on `GL₂(K)`. For every locally constant function
+`f` on `Dˣ` there is a locally constant function `φ` on `GL₂(K)`, supported in the support of `ζ`,
+such that
 
 * at an element `g` matching `u ∈ Dˣ`, the orbital integral of `φ` is the one of `ζ` times the
   integral of `f (x⁻¹ * u * x)` over `x ∈ Z \ Dˣ`;
 * wherever the orbital integral of `ζ` vanishes, so does the one of `φ`;
 * `φ` transforms under translation by scalars by the product of the factors for `ζ` and `f`.
 
-The function `φ` does not depend on the measures used for the orbital integrals on `GL₂(K)`. -/
+The function `φ` does not depend on the measures used for the orbital integrals on `GL₂(K)`.
+
+The function `ζ` is arbitrary, and `φ = 0` if `ζ = 0`. For `φ` to match `f` in the sense of the
+Jacquet–Langlands correspondence, `ζ` has to be chosen suitably, for instance as an Euler–Poincaré
+function, whose orbital integrals vanish at the hyperbolic but not at the elliptic elements. -/
 theorem exists_integral_orbitalMeasure_eq_of_isMatching {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
     [MeasurableSpace (GL (Fin 2) K)] [BorelSpace (GL (Fin 2) K)]
     {ζ : GL (Fin 2) K → 𝕜} (hζ : IsLocallyConstant ζ) :
@@ -187,7 +193,7 @@ variable [Invertible (2 : K)] {a b : Kˣ} [TopologicalSpace ℍ[K,(a : K),(b : K
   [MeasurableSpace ℍ[K,(a : K),(b : K)]ˣ] [BorelSpace ℍ[K,(a : K),(b : K)]ˣ]
   [MeasurableSpace (GL (Fin 2) K)] [BorelSpace (GL (Fin 2) K)]
 
-/-- **Matching functions for a quaternion division algebra over a local field.** Let
+/-- **Reduction of matching functions to a single function `ζ`, for Haar measures.** Let
 `D = ℍ[K,a,b]` be a division algebra over a nonarchimedean local field `K` in which `2` is
 invertible, and let `ζ` be a locally constant function on `GL₂(K)`. For every locally constant
 function `f` on `Dˣ` there is a locally constant function `φ` on `GL₂(K)`, supported in the support
@@ -195,7 +201,9 @@ of `ζ`, whose orbital integral at an element matching `u ∈ Dˣ` is the one of
 of `f (x⁻¹ * u * x)` over `Dˣ` modulo its centre, and is zero wherever the one of `ζ` is zero.
 
 This is `TauCeti.QuaternionAlgebra.exists_integral_orbitalMeasure_eq_of_isMatching` for Haar
-measures and the centre of `Dˣ`. -/
+measures and the centre of `Dˣ`. As there, `ζ` is arbitrary, and it has to be chosen suitably, for
+instance as an Euler–Poincaré function, for `φ` to match `f` in the sense of the Jacquet–Langlands
+correspondence. -/
 theorem exists_integral_orbitalMeasure_center_eq_of_isMatching {𝕜 : Type*} [RCLike 𝕜]
     [NormedSpace 𝕜 E]
     (μ : Measure ℍ[K,(a : K),(b : K)]ˣ) [μ.IsHaarMeasure]
