@@ -56,10 +56,9 @@ theorem exists_linearEquiv_periodLattice_prod : ∃ F :
         h.linearLift B.isUniformization_uniformization (toOverHom (prod.snd A B)) v) := by
     rw [LinearMap.coe_prod, Function.prod_apply]
   have hG (v) : v ∈ (A.prod B).periodLattice ↔ G v ∈ A.periodLattice.prod B.periodLattice := by
-    rw [hG_apply, mem_periodLattice_iff, Submodule.mem_prod, mem_periodLattice_iff,
-      mem_periodLattice_iff, h.apply_linearLift, h.apply_linearLift, ofMul_eq_zero, ofMul_eq_zero,
-      ← toMul_eq_one, point_tensorObj_eq_one_iff, mapMonoidHom_apply, mapMonoidHom_apply]
-    simp only [prod.toOverHom_fst, prod.toOverHom_snd]
+    simp only [hG_apply, Submodule.mem_prod, mem_periodLattice_iff, h.apply_linearLift,
+      ← toMul_eq_one, toMul_ofMul, point_tensorObj_eq_one_iff, mapMonoidHom_apply,
+      prod.toOverHom_fst, prod.toOverHom_snd]
   -- A line in the kernel of `G` consists of periods, so it is zero.
   have hinj : Function.Injective G := by
     refine (injective_iff_map_eq_zero G).2 fun v hv ↦ ?_

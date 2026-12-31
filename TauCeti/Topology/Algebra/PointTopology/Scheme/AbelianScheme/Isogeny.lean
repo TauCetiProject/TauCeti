@@ -54,9 +54,7 @@ theorem IsIsogeny.natCard_ker_mapMonoidHom_eq_deg (Ω : Type u) [Field Ω] [Alge
   have key : AbelianVariety.Points.mapHom Ω (toAbelianVarietyHom f) (.ofMul P) = 0 ↔
       (mapMonoidHom (R := Ω) (toOverHom f)).toAdditive (A.pointsEquiv Ω (.ofMul P)) = 0 := by
     rw [← pointsEquiv_mapHom, EmbeddingLike.map_eq_zero_iff (f := B.pointsEquiv Ω)]
-  rw [← toMul_eq_one, AbelianVariety.Points.toMul_mapHom, toMul_ofMul,
-    MonoidHom.toAdditive_apply_apply, ofMul_eq_zero] at key
-  simpa only [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, Equiv.trans_apply,
-    AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv] using key
+  rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply]
+  simpa [← toMul_eq_one] using key
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

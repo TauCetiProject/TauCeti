@@ -46,9 +46,9 @@ The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
   tangent space.
 * `faltingsForm_self_pos`: the hermitian form is positive definite.
 * `faltingsForm_self_eq_inv_two_pow_mul_norm_wedgeConj`: `‖α‖² = 2⁻ᵍ |(α ∧ conj α)(λ₁, …, λ₂g)|`.
-* `faltingsForm_self_eq_normSq_mul_abs_det`, `faltingsForm_self_eq_normSq_mul_abs_det_im`: the
-  metric in terms of a period matrix, `‖α‖² = |α(b)|² |det (Im τ)|` for a period lattice with the
-  `ℤ`-basis `(b, bτ)`.
+* `faltingsForm_self_eq_normSq_mul_abs_det_fromRows_re_im`,
+  `faltingsForm_self_eq_normSq_mul_abs_det_im`: the metric in terms of a period matrix,
+  `‖α‖² = |α(b)|² |det (Im τ)|` for a period lattice with the `ℤ`-basis `(b, bτ)`.
 
 ## References
 
@@ -147,8 +147,7 @@ theorem faltingsForm_eq_topFormInner {V : Type*} [NormedAddCommGroup V] [NormedS
   have hΛ : e.ker.toIntSubmodule =
       A.periodLattice.comap (F.toLinearMap.restrictScalars ℤ) := by
     ext v
-    rw [AddSubgroup.mem_toIntSubmodule, AddMonoidHom.mem_ker, hF, Submodule.mem_comap,
-      LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, mem_periodLattice_iff]
+    simp [hF]
   rw [faltingsForm_def, hα, hα, topFormInner_compLinearMap_of_eq F hΛ]
 
 /-- **The Faltings metric is hermitian.** -/
@@ -228,7 +227,7 @@ theorem faltingsForm_self_eq_normSq_mul_basisCovolume {n : ℕ}
 /-- **The Faltings metric of a period matrix.** For a `ℂ`-basis `b` of `T₀A` and a `ℤ`-basis `l` of
 the period lattice whose vectors have coordinates `x k + i y k` in `b`, one has
 `⟨α, α⟩ = |α(b)|² |det (x, y)|`. -/
-theorem faltingsForm_self_eq_normSq_mul_abs_det {n : ℕ}
+theorem faltingsForm_self_eq_normSq_mul_abs_det_fromRows_re_im {n : ℕ}
     (b : Basis (Fin n) ℂ A.toAbelianVariety.TangentSpace)
     (l : Basis (Fin n ⊕ Fin n) ℤ A.tangentPeriodLattice)
     (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
@@ -236,7 +235,7 @@ theorem faltingsForm_self_eq_normSq_mul_abs_det {n : ℕ}
       |(fromRows (of fun i k ↦ (b.repr (l k : A.toAbelianVariety.TangentSpace) i).re)
         (of fun i k ↦ (b.repr (l k : A.toAbelianVariety.TangentSpace) i).im)).det| : ℝ) : ℂ) := by
   rw [faltingsForm_self_eq_normSq_mul_basisCovolume b,
-    basisCovolume_eq_abs_det _ _ (l.map A.periodLatticeEquiv.symm)]
+    basisCovolume_eq_abs_det_fromRows_re_im _ _ (l.map A.periodLatticeEquiv.symm)]
   simp only [Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm, Basis.map_apply,
     coe_periodLatticeEquiv_symm_apply, LinearEquiv.apply_symm_apply]
 

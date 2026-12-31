@@ -61,12 +61,10 @@ private theorem faltingsForm_prod_of_ne {m n : ℕ}
   · have hd := (relativeDimension_prod A B _).symm.trans hs
     -- One of the two degrees exceeds the relative dimension, so one of the factors is zero.
     rcases lt_or_ge (A.relativeDimension (IsLocalRing.closedPoint ℂ)) m with h | h
-    · rw [AbelianVariety.exteriorPower_cotangentSpace_eq_zero_of_finrank_lt
-        (by rwa [finrank_tangentSpace_toAbelianVariety]) α, map_zero, map_zero,
-        LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
-    · rw [AbelianVariety.exteriorPower_cotangentSpace_eq_zero_of_finrank_lt
-        (by rw [finrank_tangentSpace_toAbelianVariety]; omega) β, map_zero, map_zero, map_zero,
-        LinearMap.zero_apply]
+    · simp only [AbelianVariety.exteriorPower_cotangentSpace_eq_zero_of_finrank_lt
+        (by rwa [finrank_tangentSpace_toAbelianVariety]) α, map_zero, LinearMap.zero_apply]
+    · simp only [AbelianVariety.exteriorPower_cotangentSpace_eq_zero_of_finrank_lt
+        (by rw [finrank_tangentSpace_toAbelianVariety]; omega) β, map_zero, LinearMap.zero_apply]
   · simp [faltingsForm_eq_zero hs]
 
 /-- **The Faltings metric of a product of abelian schemes**: for the two projections `p` and `q`,

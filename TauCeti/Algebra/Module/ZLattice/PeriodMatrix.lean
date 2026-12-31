@@ -12,9 +12,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Algebra.Module.ZLattice.Prod.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.ChangeOfVariables
 import TauCeti.Algebra.Module.ZLattice.Prod.Covolume
-import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.Analysis.Complex.Euclidean.Space
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
@@ -46,8 +46,8 @@ Lebesgue covolume of `Λ` in `ι → ℂ` (with the product of the Lebesgue meas
   `ZLattice.basisCovolume Λ b` is the covolume of `Λ` in the coordinates of `b`. A change of basis
   with determinant `d` divides it by `|d|²` (`ZLattice.normSq_det_mul_basisCovolume`), it is
   multiplicative on products (`ZLattice.basisCovolume_prod`), and it is given by the same formulas
-  in terms of period matrices (`ZLattice.basisCovolume_eq_abs_det`). If `Λ` has the `ℤ`-basis
-  `(b, bτ)`, it is `|det (Im τ)|` (`ZLattice.basisCovolume_eq_abs_det_im`).
+  in terms of period matrices (`ZLattice.basisCovolume_eq_abs_det_fromRows_re_im`). If `Λ`
+  has the `ℤ`-basis `(b, bτ)`, it is `|det (Im τ)|` (`ZLattice.basisCovolume_eq_abs_det_im`).
 
 For an abelian variety `A(ℂ) = ℂ^g / Λ` with linear coordinates `z₁, …, z_g`, the integral of
 `(i^(g²) / 2^g) dz₁ ∧ ⋯ ∧ dz_g ∧ conj (dz₁ ∧ ⋯ ∧ dz_g)` over `A(ℂ)` is the covolume of `Λ`, so
@@ -207,19 +207,6 @@ theorem basisCovolume_basisFun (Λ : Submodule ℤ (ι → ℂ)) :
     simp [ZLattice.comap]
   rw [basisCovolume_def, h]
 
-/-- A discrete subgroup of a complex vector space of dimension `g` with a `ℤ`-basis of `2g` elements
-is a full lattice. -/
-private theorem isZLattice_of_basis {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [Finite ι] (Λ : Submodule ℤ V) [DiscreteTopology Λ] (b : Basis ι ℂ V)
-    (l : Basis (ι ⊕ ι) ℤ Λ) : IsZLattice ℝ Λ := by
-  have := Fintype.ofFinite ι
-  have := Module.Finite.of_basis b
-  have := Module.Finite.of_basis l
-  have : FiniteDimensional ℝ V := .complexToReal V
-  refine ⟨Submodule.eq_top_of_finrank_eq ?_⟩
-  rw [← TauCeti.discreteTopology_iff_finrank_eq_finrank_span.1 ‹_›, finrank_eq_card_basis l,
-    finrank_real_of_complex, finrank_eq_card_basis b, Fintype.card_sum, two_mul]
-
 section Lattice
 
 variable (Λ : Submodule ℤ V) [DiscreteTopology Λ] [IsZLattice ℝ Λ] (b : Basis ι ℂ V)
@@ -257,10 +244,14 @@ omit [IsZLattice ℝ Λ] in
 /-- **The covolume from a period matrix**: if the vectors `l k` of a `ℤ`-basis of `Λ` have
 coordinates `x k + i y k` in the basis `b`, the covolume of `Λ` in these coordinates is the absolute
 value of the determinant with rows `x` and `y`. -/
-theorem basisCovolume_eq_abs_det [DecidableEq ι] (l : Basis (ι ⊕ ι) ℤ Λ) :
+theorem basisCovolume_eq_abs_det_fromRows_re_im [DecidableEq ι] (l : Basis (ι ⊕ ι) ℤ Λ) :
     basisCovolume Λ b = |(fromRows (of fun i k ↦ (b.repr (l k : V) i).re)
       (of fun i k ↦ (b.repr (l k : V) i).im)).det| := by
-  have := isZLattice_of_basis Λ b l
+  have := Module.Finite.of_basis b
+  have : FiniteDimensional ℝ V := .complexToReal V
+  have : IsZLattice ℝ Λ := .of_finrank_eq <| by
+    rw [finrank_eq_card_basis l, finrank_real_of_complex, finrank_eq_card_basis b,
+      Fintype.card_sum, two_mul]
   rw [basisCovolume_def]
   exact covolume_eq_abs_det_fromRows_re_im _ (of fun i k ↦ b.repr (l k : V) i)
     (l.ofZLatticeComap ℝ Λ
@@ -278,7 +269,7 @@ theorem basisCovolume_eq_abs_det_im [DecidableEq ι] (l : Basis (ι ⊕ ι) ℤ 
     rcases k with j | j
     · simp [h₁, Finsupp.single_apply, Matrix.one_apply]
     · rw [h₂, b.repr_sum_self, fromCols_apply_inr]
-  rw [basisCovolume_eq_abs_det Λ b l, ← det_fromRows_re_im_fromCols_one]
+  rw [basisCovolume_eq_abs_det_fromRows_re_im Λ b l, ← det_fromRows_re_im_fromCols_one]
   congr 3 <;> ext i k <;> simp [h]
 
 /-- The covolume does not depend on the indexing of the basis. -/

@@ -68,9 +68,7 @@ theorem IsIsogeny.relIndex_periodLattice_eq_deg {f : A ⟶ B} (hf : IsIsogeny f)
       B.uniformization.ker.comap (A.isUniformization_uniformization.linearLift
         B.isUniformization_uniformization (toOverHom f)).toAddMonoidHom := by
     ext v
-    rw [Submodule.mem_toAddSubgroup, Submodule.mem_comap, LinearMap.restrictScalars_apply,
-      mem_periodLattice_iff, AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe,
-      AddMonoidHom.mem_ker]
+    simp [mem_periodLattice_iff]
   rw [h, AddSubgroup.toIntSubmodule_toAddSubgroup, IsUniformization.relIndex_ker_linearLift,
     hf.natCard_ker_mapMonoidHom_eq_deg ℂ]
 

@@ -134,22 +134,11 @@ theorem topFormInner_self_eq_inv_two_pow_mul_norm_wedgeConj [DecidableEq ι] (l 
     rw [TauCeti.ZLattice.finrank_eq_two_mul_finrank_complex, Fintype.card_sum] at h
     omega
   let b : Basis ι ℂ V := (finBasisOfFinrankEq ℂ V hV).reindex (Fintype.equivFin ι).symm
-  rw [topFormInner_self Λ b, α.wedgeConj_apply b, basisCovolume_eq_abs_det Λ b l]
+  rw [topFormInner_self Λ b, α.wedgeConj_apply b, basisCovolume_eq_abs_det_fromRows_re_im Λ b l]
   congr 1
   rw [Complex.mul_conj, norm_mul, norm_mul, norm_pow, Complex.norm_real, Complex.norm_real,
     Real.norm_of_nonneg (Complex.normSq_nonneg _), Real.norm_eq_abs]
   simp [mul_assoc]
-
-variable {Λ} in
-/-- A discrete subgroup containing the image of a full lattice under a linear isomorphism is a full
-lattice. -/
-private theorem isZLattice_of_le_comap {Λ' : Submodule ℤ V'} [DiscreteTopology Λ'] (F : V ≃ₗ[ℂ] V')
-    (hF : Λ ≤ Λ'.comap (F.toLinearMap.restrictScalars ℤ)) : IsZLattice ℝ Λ' := by
-  refine ⟨top_unique ?_⟩
-  rw [← LinearMap.range_eq_top.2 (F.restrictScalars ℝ).surjective, LinearMap.range_eq_map,
-    ← IsZLattice.span_top (K := ℝ) (L := Λ), Submodule.map_span, Submodule.span_le]
-  rintro _ ⟨v, hv, rfl⟩
-  exact Submodule.subset_span (hF hv)
 
 variable {Λ} in
 /-- **Behaviour under a linear isomorphism.** If a `ℂ`-linear isomorphism `F : V ≃ V'` maps the
@@ -161,7 +150,8 @@ theorem topFormInner_compLinearMap {Λ' : Submodule ℤ V'} [DiscreteTopology Λ
     topFormInner ι Λ (α.compLinearMap F.toLinearMap) (β.compLinearMap F.toLinearMap) =
       Λ.toAddSubgroup.relIndex (Λ'.comap (F.toLinearMap.restrictScalars ℤ)).toAddSubgroup *
         topFormInner ι Λ' α β := by
-  have := isZLattice_of_le_comap F hF
+  have : IsZLattice ℝ Λ' :=
+    .of_le_comap (f := (F.restrictScalars ℝ).toLinearMap) F.surjective hF
   by_cases h : Nonempty (Basis ι ℂ V)
   · obtain ⟨b⟩ := h
     let L := ZLattice.comap ℝ Λ

@@ -143,13 +143,15 @@ private theorem wedgeConj_apply_eq_det (b : Basis ι ℂ V) (α β : V [⋀^ι]�
   have hdet (f : ι → ι → ℂ) : (Pi.basisFun ℂ ι).det f = (of fun i k ↦ f k i).det := by
     rw [Basis.det_apply]
     exact congrArg det (Matrix.ext fun i k ↦ by simp [Basis.toMatrix_apply])
+  have hconj (f : ι → ι → ℂ) : (starRingEnd ℂ).mapMatrix (of f) = of fun i k ↦ conj (f i k) := by
+    ext
+    rw [RingHom.mapMatrix_apply, map_apply, of_apply, of_apply]
   rw [← mul'_domCoprod_det_fst_snd, wedgeConj_def, LinearMap.compAlternatingMap_apply]
   refine mul'_domCoprod_apply_eq_mul fun σ ↦ ?_
   simp only [LinearMap.compAlternatingMap_apply, restrictScalars_apply, compLinearMap_apply,
     LinearMap.fst_apply, LinearMap.snd_apply, AlgEquiv.toLinearMap_apply, Complex.conjAe_coe,
     hdet, col_apply, of_apply]
-  rw [hγ α, hγ β, map_mul, RingHom.map_det, mul_mul_mul_comm]
-  congr 3
+  rw [hγ α, hγ β, map_mul, RingHom.map_det, hconj, mul_mul_mul_comm]
 
 /-- **The form `α ∧ conj β` in coordinates.** For a basis `b` of `V`, with coordinates
 `z = x + i y`, the form `α ∧ conj β` takes on the vectors `w k` the value

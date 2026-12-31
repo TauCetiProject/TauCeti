@@ -414,9 +414,7 @@ theorem relIndex_ker_linearLift (h : IsUniformization e) (h' : IsUniformization 
   have hker : e'.ker.comap (h.linearLift h' g).toAddMonoidHom =
       (mapMonoidHom (R := R) g).toAdditive.ker.comap e := by
     ext v
-    rw [AddSubgroup.mem_comap, AddMonoidHom.mem_ker, LinearMap.toAddMonoidHom_coe,
-      apply_linearLift, AddSubgroup.mem_comap, AddMonoidHom.mem_ker,
-      MonoidHom.toAdditive_apply_apply, mapMonoidHom_apply]
+    simp
   rw [hker, AddSubgroup.relIndex_ker, AddSubgroup.map_comap_eq_self_of_surjective h.surjective]
   exact Nat.card_congr (Additive.toMul.subtypeEquiv fun x ↦ by
     rw [AddMonoidHom.mem_ker, MonoidHom.mem_ker, MonoidHom.toAdditive_apply_apply, ofMul_eq_zero])
