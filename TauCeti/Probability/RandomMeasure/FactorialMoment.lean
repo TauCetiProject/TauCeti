@@ -470,7 +470,7 @@ theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
   rw [← two_mul]
   exact (mul_le_mul_left h _).trans (by
     rw [← sq]
-    exact (Z a).sq_le_factorialMeasure_two_add (hA.inter (measurableSet_spanningSets _ _)))
+    exact (Z a).sq_le_factorialMeasure_two_add (B n))
 
 /-- Finite second factorial moment on a window gives square integrability of its real mass. -/
 theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
@@ -491,7 +491,7 @@ theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
   have hm : AEMeasurable (fun a ↦ Z a A) Q := (Measure.measurable_coe hA).comp_aemeasurable hZ
   rw [factorialMomentMeasure_def, bind_apply hbox hp, intensity_apply hZ hA,
     ← lintegral_add_right' _ hm]
-  exact lintegral_mono_ae (hσ.mono fun a ha ↦ (Z a).sq_le_factorialMeasure_two_add hA)
+  exact lintegral_mono_ae (hσ.mono fun a ha ↦ (Z a).sq_le_factorialMeasure_two_add A)
 
 /-- The second moment of the real count equals the second factorial moment plus the intensity. -/
 theorem _root_.AEMeasurable.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity

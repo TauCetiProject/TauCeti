@@ -184,17 +184,30 @@ theorem factorialMeasure_two_eq_pi_sub_map [SigmaFinite μ] :
     fin_cases i <;> rfl
   rw [factorialMeasure_two, hp, hd, (measurePreserving_finTwoArrow μ).symm.map_eq]
 
-/-- On a measurable window, the second factorial power plus the window mass bounds
-the squared mass from above, even for noninteger measures. -/
-theorem sq_le_factorialMeasure_two_add [SigmaFinite μ] {A : Set X} (hA : MeasurableSet A) :
+/-- On any window of an s-finite measure, the second factorial power plus the window mass
+bounds the squared mass from above, even for noninteger measures. -/
+theorem sq_le_factorialMeasure_two_add [SFinite μ] (A : Set X) :
     μ A ^ 2 ≤ μ.factorialMeasure 2 (univ.pi fun _ ↦ A) + μ A := by
-  have hb : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
-  have hd : (fun (x : X) (_ : Fin 2) ↦ x) ⁻¹' (univ.pi fun _ ↦ A) = A := by ext; simp
-  have h := Measure.le_sub_add (Measure.pi fun _ : Fin 2 ↦ μ)
-    (μ.map fun x _ ↦ x) (univ.pi fun _ ↦ A)
-  rw [add_apply, ← factorialMeasure_two_eq_pi_sub_map, map_apply (by fun_prop) hb,
-    hd, pi_pi, Fin.prod_univ_two, ← sq] at h
-  exact h
+  have hp : Measurable (fun p : X × X ↦ ![p.1, p.2]) := by
+    apply Measurable.of_eval
+    intro i
+    fin_cases i
+    · exact measurable_fst
+    · exact measurable_snd
+  have hd : Measurable (fun x : X ↦ ![x, x]) := hp.comp (measurable_id.prodMk measurable_id)
+  have hpre : (fun p : X × X ↦ ![p.1, p.2]) ⁻¹' (univ.pi fun _ ↦ A) = A ×ˢ A := by
+    ext p
+    simp [Fin.forall_fin_two]
+  have h := Measure.le_sub_add ((μ.prod μ).map fun p ↦ ![p.1, p.2])
+    (μ.map fun x ↦ ![x, x]) (univ.pi fun _ ↦ A)
+  rw [add_apply, ← factorialMeasure_two] at h
+  rw [sq, ← prod_prod, ← hpre]
+  refine (le_map_apply hp.aemeasurable _).trans (h.trans (add_le_add_right ?_ _))
+  have he := le_map_apply (μ := μ.map fun x ↦ ![x, x]) (measurable_pi_apply 0).aemeasurable A
+  rw [map_map (measurable_pi_apply 0) hd, show (fun z : Fin 2 → X ↦ z 0) ∘
+    (fun x ↦ ![x, x]) = id from rfl, map_id] at he
+  refine le_trans (measure_mono ?_) he
+  exact fun z hz ↦ hz 0 (mem_univ _)
 
 /-- **Pairs of points of an integer-valued measure.** For a σ-finite integer-valued measure `μ`, the
 product `μ ⊗ μ`, which counts all pairs of points of `μ`, is the sum of the second factorial power,
