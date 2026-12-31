@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.NumberTheory.PrimeCounting
+public import Mathlib.Data.Nat.Nth
+public import Mathlib.Data.Nat.Prime.Defs
 
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
