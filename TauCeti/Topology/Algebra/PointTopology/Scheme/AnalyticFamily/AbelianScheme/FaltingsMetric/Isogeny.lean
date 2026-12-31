@@ -8,10 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.FaltingsMetric.Basic
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
-import TauCeti.Topology.Algebra.PointTopology.Scheme.AbelianScheme.AbelianVariety
+import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Isogeny
 
 /-!
 # The Faltings metric and isogenies
@@ -29,8 +27,6 @@ In particular isomorphisms are isometries.
 
 The names are in the namespace `TauCeti.AlgebraicGeometry.AbelianScheme`.
 
-* `IsIsogeny.natCard_ker_mapMonoidHom_eq_deg`: the kernel of an isogeny on complex points has
-  `deg f` elements.
 * `IsIsogeny.faltingsForm_map`: an isogeny multiplies the Faltings metric by its degree.
 * `faltingsForm_map_of_isIso`: isomorphisms preserve the Faltings metric.
 
@@ -51,50 +47,6 @@ open TauCeti.SchemePointTopology
 
 variable {A B : AbelianScheme (Spec (.of ℂ))}
 
-/-- **The kernel of an isogeny on complex points** has as many elements as the degree. -/
-theorem IsIsogeny.natCard_ker_mapMonoidHom_eq_deg {f : A ⟶ B} (hf : IsIsogeny f) :
-    Nat.card (mapMonoidHom (R := ℂ) (toOverHom f)).ker =
-      AbelianVariety.deg (toAbelianVarietyHom f) := by
-  have hf' := (isIsogeny_toAbelianVarietyHom_iff f).2 hf
-  have := hf'.etale_of_charZero
-  rw [← hf'.natCard_ker_eq_deg ℂ]
-  -- The group `Points` is the group of morphisms over `Spec ℂ`, written additively.
-  refine (Nat.card_congr (Equiv.subtypeEquiv
-    (Additive.ofMul.trans (A.pointsEquiv ℂ).toEquiv) fun P ↦ ?_)).symm
-  have h : AbelianVariety.Points.mapHom ℂ (toAbelianVarietyHom f) (.ofMul P) = 0 ↔
-      (A.pointsEquiv ℂ (.ofMul P)).toMul ∈ (mapMonoidHom (R := ℂ) (toOverHom f)).ker := by
-    rw [← EmbeddingLike.map_eq_zero_iff (f := B.pointsEquiv ℂ), pointsEquiv_mapHom]
-    exact .rfl
-  have h' : AbelianVariety.Points.mapHom ℂ (toAbelianVarietyHom f) (.ofMul P) = 0 ↔
-      P ≫ AbelianVariety.Hom.toOverHom (toAbelianVarietyHom f) = 1 := by
-    rw [← toMul_eq_one, AbelianVariety.Points.toMul_mapHom, toMul_ofMul]
-  refine Iff.trans ?_ h
-  rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply]
-  exact h'.symm
-
-/-- The index of the period lattice of `A` in the preimage of the period lattice of `B` under the
-linear lift of an isogeny is the degree. -/
-private theorem relIndex_periodLattice_eq_deg {f : A ⟶ B} (hf : IsIsogeny f)
-    (F : (Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) →ₗ[ℂ]
-      Fin (B.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ)
-    (hF : ∀ v, B.uniformization (F v) =
-      .ofMul (mapMonoidHom (R := ℂ) (toOverHom f) (A.uniformization v).toMul)) :
-    A.periodLattice.toAddSubgroup.relIndex
-        (B.periodLattice.comap (F.restrictScalars ℤ)).toAddSubgroup =
-      AbelianVariety.deg (toAbelianVarietyHom f) := by
-  have h : (B.periodLattice.comap (F.restrictScalars ℤ)).toAddSubgroup =
-      (mapMonoidHom (R := ℂ) (toOverHom f)).toAdditive.ker.comap A.uniformization := by
-    ext v
-    have hv : F v ∈ B.periodLattice ↔ A.uniformization v ∈
-        (mapMonoidHom (R := ℂ) (toOverHom f)).toAdditive.ker := by
-      rw [mem_periodLattice_iff, hF, AddMonoidHom.mem_ker]
-      rfl
-    exact hv
-  rw [h, AddSubgroup.toIntSubmodule_toAddSubgroup, AddSubgroup.relIndex_ker,
-    AddSubgroup.map_comap_eq_self_of_surjective A.isUniformization_uniformization.surjective,
-    ← hf.natCard_ker_mapMonoidHom_eq_deg]
-  rfl
-
 /-- **An isogeny multiplies the Faltings metric by its degree**: for an isogeny `f : A ⟶ B` of
 complex abelian schemes, `⟨f^* α, f^* β⟩ = deg f ⟨α, β⟩`. -/
 theorem IsIsogeny.faltingsForm_map {f : A ⟶ B} (hf : IsIsogeny f) {n : ℕ}
@@ -113,7 +65,7 @@ theorem IsIsogeny.faltingsForm_map {f : A ⟶ B} (hf : IsIsogeny f) {n : ℕ}
       rw [Function.comp_apply, Function.comp_apply, LinearEquiv.eq_symm_apply,
         toAbelianVarietyTangentSpaceEquiv_linearLift]
     rw [h]
-    exact (LinearEquiv.bijective _).comp ((hf'.bijective_tangentSpaceMap
+    exact (LinearEquiv.bijective _).comp ((hf'.tangentSpaceMap_bijective
       (Nat.cast_ne_zero.2 (AbelianVariety.deg_pos hf').ne')).comp (LinearEquiv.bijective _))
   let F := LinearEquiv.ofBijective _ hbij
   have hpull (x : ⋀[ℂ]^n B.toAbelianVariety.CotangentSpace) :
@@ -126,14 +78,12 @@ theorem IsIsogeny.faltingsForm_map {f : A ⟶ B} (hf : IsIsogeny f) {n : ℕ}
       uniformizationFormEquiv_apply]
     exact congrArg _ (funext fun i ↦
       (toAbelianVarietyTangentSpaceEquiv_linearLift hA hB f (v i)).symm)
-  have hF (v) : B.uniformization (F v) =
-      .ofMul (mapMonoidHom (R := ℂ) (toOverHom f) (A.uniformization v).toMul) := by
-    rw [mapMonoidHom_apply]
-    exact hA.apply_linearLift hB (toOverHom f) v
+  have hF : F.toLinearMap = hA.linearLift hB (toOverHom f) :=
+    LinearMap.ext fun v ↦ LinearEquiv.ofBijective_apply _ v
   have hle : A.periodLattice ≤ B.periodLattice.comap (F.toLinearMap.restrictScalars ℤ) :=
     fun v hv ↦ hA.linearLift_mem_ker hB (toOverHom f) hv
   rw [faltingsForm_def, faltingsForm_def, hpull, hpull, topFormInner_compLinearMap F hle,
-    relIndex_periodLattice_eq_deg hf F.toLinearMap hF]
+    hF, hf.relIndex_periodLattice_eq_deg]
 
 /-- **Isomorphisms preserve the Faltings metric.** -/
 theorem faltingsForm_map_of_isIso (f : A ⟶ B) [IsIso f] {n : ℕ}

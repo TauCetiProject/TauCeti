@@ -71,34 +71,6 @@ theorem wedgeConj_compLinearMap {W : Type*} [AddCommGroup W] [Module ℂ W]
   induction σ using Quotient.inductionOn with | h σ
   simp [domCoprod.summand_mk'', Function.comp_def]
 
-/-- The exterior product of the determinants of the two blocks of rows of a square matrix, as a
-function of its columns, is the determinant of the matrix. -/
-private theorem mul'_domCoprod_det (P Q : Matrix ι (ι ⊕ ι) ℂ) :
-    LinearMap.mul' ℂ ℂ
-      (((Pi.basisFun ℂ ι).det.compLinearMap (LinearMap.fst ℂ (ι → ℂ) (ι → ℂ))).domCoprod
-        ((Pi.basisFun ℂ ι).det.compLinearMap (LinearMap.snd ℂ (ι → ℂ) (ι → ℂ)))
-        fun k ↦ (P.col k, Q.col k)) = (fromRows P Q).det := by
-  let E := (Pi.basisFun ℂ ι).prod (Pi.basisFun ℂ ι)
-  let D₁ := (Pi.basisFun ℂ ι).det.compLinearMap (LinearMap.fst ℂ (ι → ℂ) (ι → ℂ))
-  let D₂ := (Pi.basisFun ℂ ι).det.compLinearMap (LinearMap.snd ℂ (ι → ℂ) (ι → ℂ))
-  -- In top degree a form is its value on a basis times the determinant.
-  have hE : (E : ι ⊕ ι → (ι → ℂ) × (ι → ℂ)) =
-      Sum.elim (fun i ↦ (Pi.basisFun ℂ ι i, 0)) fun i ↦ (0, Pi.basisFun ℂ ι i) := by
-    ext k <;> rcases k with k | k <;> simp [E]
-  have h1 : (LinearMap.mul' ℂ ℂ).compAlternatingMap (D₁.domCoprod D₂) E = 1 := by
-    rw [hE, LinearMap.compAlternatingMap_apply, domCoprod_apply_sumElim]
-    · simp only [D₁, D₂, compLinearMap_apply, LinearMap.fst_apply, LinearMap.snd_apply,
-        LinearMap.mul'_apply, Basis.det_self, mul_one]
-    · intro w i j hw
-      exact (Pi.basisFun ℂ ι).det.map_coord_zero i (by simp [hw])
-  have hD := eq_smul_basis_det E ((LinearMap.mul' ℂ ℂ).compAlternatingMap (D₁.domCoprod D₂))
-  rw [h1, one_smul] at hD
-  refine (congrArg (· fun k ↦ (P.col k, Q.col k)) hD).trans ?_
-  rw [Basis.det_apply]
-  congr 1
-  ext k l
-  rcases k with k | k <;> simp [E, Basis.toMatrix_apply]
-
 /-- The determinant of the change of coordinates from `(x, y)` to `(x + iy, x - iy)`. -/
 private theorem det_fromBlocks_one_I :
     (fromBlocks (1 : Matrix ι ι ℂ) (Complex.I • 1 : Matrix ι ι ℂ) 1 (-(Complex.I • 1))).det =
@@ -124,7 +96,7 @@ theorem wedgeConj_apply (b : Basis ι ℂ V) (α β : V [⋀^ι]→ₗ[ℂ] ℂ)
     congr 2
   -- Every shuffle summand is that of the determinants of the coordinates and their conjugates.
   have h1 : wedgeConj α β w = α b * conj (β b) * (fromRows P (P.map conj)).det := by
-    rw [← mul'_domCoprod_det, wedgeConj_def]
+    rw [← mul'_domCoprod_det_fst_snd, wedgeConj_def]
     simp only [LinearMap.compAlternatingMap_apply, domCoprod_apply, _root_.sum_apply, map_sum,
       Finset.mul_sum]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_

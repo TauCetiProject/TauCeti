@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 public import TauCeti.Algebra.Module.ZLattice.TopForm
 public import TauCeti.AlgebraicGeometry.AbelianVariety.CotangentSpace
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Tangent.Space
-import TauCeti.Algebra.Module.ZLattice.PeriodMatrix
+import TauCeti.Algebra.Module.Submodule.Lattice
 
 /-!
 # The Faltings metric of a complex abelian scheme
@@ -142,9 +142,8 @@ theorem faltingsForm_eq_topFormInner {V : Type*} [NormedAddCommGroup V] [NormedS
   have hΛ : e.ker.toIntSubmodule =
       A.periodLattice.comap (F.toLinearMap.restrictScalars ℤ) := by
     ext v
-    have hv : v ∈ e.ker ↔ F v ∈ A.periodLattice := by
-      rw [AddMonoidHom.mem_ker, mem_periodLattice_iff, hF]
-    exact hv
+    rw [AddSubgroup.mem_toIntSubmodule, AddMonoidHom.mem_ker, hF, Submodule.mem_comap,
+      LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, mem_periodLattice_iff]
   rw [faltingsForm_def, hα, hα, topFormInner_compLinearMap_of_eq F hΛ]
 
 /-- **The Faltings metric is hermitian.** -/
@@ -164,13 +163,13 @@ theorem faltingsForm_eq_zero {n : ℕ}
     (hn : A.relativeDimension (IsLocalRing.closedPoint ℂ) ≠ n) : A.faltingsForm n = 0 := by
   refine LinearMap.ext₂ fun α β ↦ ?_
   rw [faltingsForm_def, topFormInner_of_isEmpty _ ⟨fun b ↦ hn ?_⟩]
-  · rfl
+  · simp
   · simpa using finrank_eq_card_basis b
 
 variable (A) in
 /-- **The inner product of the Faltings metric** on the top exterior power of the cotangent space at
 zero. -/
-@[expose, reducible]
+@[reducible]
 noncomputable def faltingsCore :
     InnerProductSpace.Core ℂ (⋀[ℂ]^(A.relativeDimension (IsLocalRing.closedPoint ℂ))
       A.toAbelianVariety.CotangentSpace) where
@@ -186,7 +185,28 @@ noncomputable def faltingsCore :
     by_contra h
     exact (faltingsForm_self_pos rfl h).ne' (by simp [hα])
 
+/-- The inner product of `faltingsCore` is the Faltings metric. -/
+@[simp]
+theorem faltingsCore_inner (α β : ⋀[ℂ]^(A.relativeDimension (IsLocalRing.closedPoint ℂ))
+    A.toAbelianVariety.CotangentSpace) :
+    A.faltingsCore.inner α β = A.faltingsForm _ α β :=
+  (rfl)
+
 /-! ### Period matrices -/
+
+/-- The squared norm in terms of the covolume of the period lattice, in the coordinates of a
+`ℂ`-basis of the tangent space. -/
+private theorem faltingsForm_self_eq_basisCovolume {n : ℕ}
+    (b : Basis (Fin n) ℂ A.toAbelianVariety.TangentSpace)
+    (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
+    A.faltingsForm n α α = ((Complex.normSq (A.toAbelianVariety.exteriorPowerCotangentEquiv n α b) *
+      basisCovolume A.periodLattice
+        (b.map (toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).symm) : ℝ) :
+          ℂ) := by
+  rw [faltingsForm_def, topFormInner_self A.periodLattice
+    (b.map (toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).symm),
+    uniformizationFormEquiv_apply]
+  simp only [Basis.map_apply, LinearEquiv.apply_symm_apply]
 
 /-- **The Faltings metric in a basis of the tangent space.** For a `ℂ`-basis `b` of `T₀A` and a
 `ℤ`-basis `l` of the period lattice whose vectors have coordinates `x k + i y k` in `b`, one has
@@ -197,14 +217,10 @@ theorem faltingsForm_self_eq_abs_det {n : ℕ} (b : Basis (Fin n) ℂ A.toAbelia
     A.faltingsForm n α α = ((Complex.normSq (A.toAbelianVariety.exteriorPowerCotangentEquiv n α b) *
       |(fromRows (of fun i k ↦ (b.repr (l k : A.toAbelianVariety.TangentSpace) i).re)
         (of fun i k ↦ (b.repr (l k : A.toAbelianVariety.TangentSpace) i).im)).det| : ℝ) : ℂ) := by
-  let T := toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization
-  have hl (k : Fin n ⊕ Fin n) : T (A.periodLatticeEquiv.symm (l k) : A.periodLattice) = l k := by
-    rw [← coe_periodLatticeEquiv_apply, LinearEquiv.apply_symm_apply]
-  have hb : (fun i ↦ T (b.map T.symm i)) = b := funext fun i ↦ by simp
-  rw [faltingsForm_def, topFormInner_self A.periodLattice (b.map T.symm),
-    basisCovolume_eq_abs_det _ _ (l.map A.periodLatticeEquiv.symm), uniformizationFormEquiv_apply,
-    hb]
-  simp only [Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm, Basis.map_apply, hl]
+  rw [faltingsForm_self_eq_basisCovolume b,
+    basisCovolume_eq_abs_det _ _ (l.map A.periodLatticeEquiv.symm)]
+  simp only [Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm, Basis.map_apply,
+    coe_periodLatticeEquiv_symm_apply, LinearEquiv.apply_symm_apply]
 
 /-- **The Faltings metric of a normalised period matrix.** Let `b` be a `ℂ`-basis of `T₀A` and `τ` a
 complex matrix, such that the vectors `b j` and `∑ i, τ i j • b i` are a `ℤ`-basis of the period
@@ -217,15 +233,10 @@ theorem faltingsForm_self_eq_abs_det_im {n : ℕ}
     (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) :
     A.faltingsForm n α α = ((Complex.normSq (A.toAbelianVariety.exteriorPowerCotangentEquiv n α b) *
       |(τ.map Complex.im).det| : ℝ) : ℂ) := by
-  have h (i : Fin n) (k : Fin n ⊕ Fin n) :
-      b.repr (l k : A.toAbelianVariety.TangentSpace) i = fromCols 1 τ i k := by
-    rcases k with j | j
-    · simp [h₁, Finsupp.single_apply, Matrix.one_apply]
-    · rw [h₂, b.repr_sum_self]
-      rfl
-  rw [faltingsForm_self_eq_abs_det b l, ← det_fromRows_re_im_fromCols_one]
-  simp only [h]
-  rfl
+  rw [faltingsForm_self_eq_basisCovolume b,
+    basisCovolume_eq_abs_det_im _ _ (l.map A.periodLatticeEquiv.symm) τ (fun j ↦ ?_) fun j ↦ ?_]
+  · rw [Basis.map_apply, coe_periodLatticeEquiv_symm_apply, h₁, Basis.map_apply]
+  · simp only [Basis.map_apply, coe_periodLatticeEquiv_symm_apply, h₂, map_sum, map_smul]
 
 /-- **The Faltings metric and `α ∧ conj α`**: for a `ℤ`-basis `l` of the period lattice in the
 tangent space, `⟨α, α⟩ = 2⁻ⁿ |(α ∧ conj α)(l)|`. The number `|(α ∧ conj α)(l)|` is the volume of
@@ -247,11 +258,10 @@ theorem faltingsForm_self_eq_norm_wedgeConj {n : ℕ}
       T.toLinearMap ∘ fun k ↦ ((l' k : A.periodLattice) :
         Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) := by
     funext k
-    refine Eq.trans ?_ (coe_periodLatticeEquiv_apply (l' k))
-    rw [Basis.map_apply, LinearEquiv.apply_symm_apply]
+    simp only [l', T, Function.comp_apply, Basis.map_apply, coe_periodLatticeEquiv_symm_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   rw [faltingsForm_def, topFormInner_self_eq_norm_wedgeConj A.periodLattice
     ((Pi.basisFun ℂ _).reindex (finCongr hn)) l', Fintype.card_fin, hl,
-    ← AlternatingMap.wedgeConj_compLinearMap]
-  rfl
+    ← AlternatingMap.wedgeConj_compLinearMap, uniformizationFormEquiv_eq_compLinearMap]
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

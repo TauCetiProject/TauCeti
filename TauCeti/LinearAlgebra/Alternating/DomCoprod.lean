@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Alternating.DomCoprod
+public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.GroupTheory.Perm.Finite
 
 /-!
@@ -22,11 +24,13 @@ factor, is `ContinuousAlternatingMap.pairedWedge_apply_append_of_forall`.
 ## Main results
 
 * `AlternatingMap.domCoprod_apply_sumElim`: the value `a u ⊗ b v`.
+* `AlternatingMap.mul'_domCoprod_det_fst_snd`: the exterior product of the determinants of two
+  blocks of rows is the determinant of the matrix with these rows.
 -/
 
 public section
 
-open Equiv TensorProduct
+open Equiv Matrix Module TensorProduct
 
 namespace AlternatingMap
 
@@ -56,5 +60,36 @@ theorem domCoprod_apply_sumElim (a : M [⋀^ιa]→ₗ[R] N₁) (b : M [⋀^ιb]
     · exact absurd hi (hne i j)
   have h0 : a (fun i ↦ Sum.elim u v (σ (.inl i))) = 0 := h _ i j (by simp [hij])
   simp [domCoprod.summand_mk'', h0]
+
+/-- **The exterior product of two determinants is a determinant.** For matrices `P` and `Q` whose
+rows are the two blocks of rows of a square matrix, the exterior product of the determinant of the
+coordinates in the first block and the determinant of the coordinates in the second one, evaluated
+on the columns, is the determinant of the square matrix. -/
+theorem mul'_domCoprod_det_fst_snd {S : Type*} [CommRing S] (P : Matrix ιa (ιa ⊕ ιb) S)
+    (Q : Matrix ιb (ιa ⊕ ιb) S) :
+    LinearMap.mul' S S
+      (((Pi.basisFun S ιa).det.compLinearMap (LinearMap.fst S (ιa → S) (ιb → S))).domCoprod
+        ((Pi.basisFun S ιb).det.compLinearMap (LinearMap.snd S (ιa → S) (ιb → S)))
+        fun k ↦ (P.col k, Q.col k)) = (fromRows P Q).det := by
+  let E := (Pi.basisFun S ιa).prod (Pi.basisFun S ιb)
+  let D₁ := (Pi.basisFun S ιa).det.compLinearMap (LinearMap.fst S (ιa → S) (ιb → S))
+  let D₂ := (Pi.basisFun S ιb).det.compLinearMap (LinearMap.snd S (ιa → S) (ιb → S))
+  -- In top degree a form is its value on a basis times the determinant.
+  have hE : (E : ιa ⊕ ιb → (ιa → S) × (ιb → S)) =
+      Sum.elim (fun i ↦ (Pi.basisFun S ιa i, 0)) fun i ↦ (0, Pi.basisFun S ιb i) := by
+    ext k <;> rcases k with k | k <;> simp [E]
+  have h1 : (LinearMap.mul' S S).compAlternatingMap (D₁.domCoprod D₂) E = 1 := by
+    rw [hE, LinearMap.compAlternatingMap_apply, domCoprod_apply_sumElim]
+    · simp only [D₁, D₂, compLinearMap_apply, LinearMap.fst_apply, LinearMap.snd_apply,
+        LinearMap.mul'_apply, Basis.det_self, mul_one]
+    · intro w i j hw
+      exact (Pi.basisFun S ιa).det.map_coord_zero i (by simp [hw])
+  have hD := eq_smul_basis_det E ((LinearMap.mul' S S).compAlternatingMap (D₁.domCoprod D₂))
+  rw [h1, one_smul] at hD
+  refine (congrArg (· fun k ↦ (P.col k, Q.col k)) hD).trans ?_
+  rw [Basis.det_apply]
+  congr 1
+  ext k l
+  rcases k with k | k <;> simp [E, Basis.toMatrix_apply]
 
 end AlternatingMap

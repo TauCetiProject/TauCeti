@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
+public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # The cotangent space of an abelian variety and its exterior powers
@@ -114,7 +115,7 @@ theorem exteriorPowerCotangentEquiv_apply {n : ℕ} (ω : ⋀[K]^n A.CotangentSp
     (v : Fin n → A.TangentSpace) :
     A.exteriorPowerCotangentEquiv n ω v =
       pairingDual K A.CotangentSpace n (ιMulti K n (A.tangentSpaceEquivDual ∘ v)) ω :=
-  toDualAlternatingEquiv_apply_eq_pairingDual ω (A.tangentSpaceEquivDual ∘ v)
+  toDualAlternatingEquiv_apply ω (A.tangentSpaceEquivDual ∘ v)
 
 /-- The alternating form of `ω₁ ∧ ⋯ ∧ ωₙ` is `(v₁, …, vₙ) ↦ det ⟨vⱼ, ωᵢ⟩`. -/
 @[simp]

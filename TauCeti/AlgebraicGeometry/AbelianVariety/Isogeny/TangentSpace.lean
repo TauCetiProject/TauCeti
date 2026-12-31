@@ -34,7 +34,7 @@ instead on an ample line bundle and the theorem of the cube (`AbelianVariety.isI
   differential at the identity is finite.
 * `AbelianVariety.isIsogeny_of_injective_tangentSpaceMap`: such a homomorphism is an isogeny if
   the target has dimension at most that of the source.
-* `AbelianVariety.IsIsogeny.bijective_tangentSpaceMap`: the differential of an isogeny whose degree
+* `AbelianVariety.IsIsogeny.tangentSpaceMap_bijective`: the differential of an isogeny whose degree
   is invertible in `K` is bijective.
 
 ## References
@@ -83,7 +83,7 @@ theorem isIsogeny_of_injective_tangentSpaceMap (f : A ⟶ B)
 /-- **The differential of an isogeny of invertible degree is bijective.** An isogeny `f` has a
 quasi-inverse `g` for which `f ≫ g` and `g ≫ f` are multiplication by `deg f`, so the differentials
 of `f` and `g` are inverse to each other up to the scalar `deg f`. -/
-theorem IsIsogeny.bijective_tangentSpaceMap {f : A ⟶ B} (hf : IsIsogeny f)
+theorem IsIsogeny.tangentSpaceMap_bijective {f : A ⟶ B} (hf : IsIsogeny f)
     (hd : (deg f : K) ≠ 0) : Function.Bijective (tangentSpaceMap f) := by
   obtain ⟨g, h₁, h₂⟩ := hf.exists_comp_eq_mulBy_deg
   have h₁' (v : A.TangentSpace) : tangentSpaceMap g (tangentSpaceMap f v) = (deg f : K) • v := by

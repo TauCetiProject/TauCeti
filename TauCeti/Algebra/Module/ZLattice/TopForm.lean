@@ -78,8 +78,12 @@ theorem basisCovolume_def (Λ : Submodule ℤ V) (b : Basis ι ℂ V) :
 @[simp]
 theorem basisCovolume_basisFun (Λ : Submodule ℤ (ι → ℂ)) :
     basisCovolume Λ (Pi.basisFun ℂ ι) = covolume Λ := by
-  rw [basisCovolume_def]
-  congr 1
+  have h : ZLattice.comap ℝ Λ
+      ((Pi.basisFun ℂ ι).equivFun.symm.restrictScalars ℝ).toContinuousLinearEquiv.toLinearMap =
+        Λ := by
+    ext x
+    simp [ZLattice.comap]
+  rw [basisCovolume_def, h]
 
 section Lattice
 
@@ -134,8 +138,7 @@ theorem basisCovolume_eq_abs_det_im [DecidableEq ι] (l : Basis (ι ⊕ ι) ℤ 
   have h (i : ι) (k : ι ⊕ ι) : b.repr (l k : V) i = fromCols 1 τ i k := by
     rcases k with j | j
     · simp [h₁, Finsupp.single_apply, Matrix.one_apply]
-    · rw [h₂, b.repr_sum_self]
-      rfl
+    · rw [h₂, b.repr_sum_self, fromCols_apply_inr]
   rw [basisCovolume_eq_abs_det Λ b l, ← det_fromRows_re_im_fromCols_one]
   congr 3 <;> ext i k <;> simp [h]
 

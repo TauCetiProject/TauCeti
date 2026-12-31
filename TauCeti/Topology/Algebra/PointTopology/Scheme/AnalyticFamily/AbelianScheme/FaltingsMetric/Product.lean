@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Product
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.FaltingsMetric.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Lattice.Product
 
 /-!
 # The Faltings metric of a product
@@ -39,68 +41,17 @@ open TauCeti.SchemePointTopology
 
 variable {A B : AbelianScheme (Spec (.of ℂ))}
 
-/-- A complex point of a product is trivial exactly when its two projections are. -/
-private theorem prod_point_eq_one_iff (x : Points (R := ℂ) (A.prod B).toOver.hom) :
-    x = 1 ↔ mapMonoidHom (R := ℂ) (toOverHom (prod.fst A B)) x = 1 ∧
-      mapMonoidHom (R := ℂ) (toOverHom (prod.snd A B)) x = 1 := by
-  refine ⟨fun h ↦ by rw [h, map_one, map_one]; exact ⟨rfl, rfl⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
-  obtain ⟨φ, rfl⟩ := (overHomMulEquiv ℂ (A.prod B).toOver).surjective x
-  rw [mapMonoidHom_apply, coe_overHomMulEquiv, ← overHomEquiv_comp, ← coe_overHomMulEquiv,
-    EmbeddingLike.map_eq_one_iff] at h₁ h₂
-  rw [EmbeddingLike.map_eq_one_iff]
-  refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
-  · rw [← prod.toOverHom_fst, h₁, MonObj.one_comp]
-  · rw [← prod.toOverHom_snd, h₂, MonObj.one_comp]
+/-- The exterior powers of the cotangent space vanish above the relative dimension. -/
+private theorem eq_zero_of_relativeDimension_lt {n : ℕ}
+    (hn : A.relativeDimension (IsLocalRing.closedPoint ℂ) < n)
+    (α : ⋀[ℂ]^n A.toAbelianVariety.CotangentSpace) : α = 0 :=
+  eq_zero_of_finrank_lt n (by
+    rwa [AbelianVariety.finrank_cotangentSpace, finrank_tangentSpace_toAbelianVariety]) α
 
-/-- The uniformising space of a product is the product of the uniformising spaces: there is an
-isomorphism that identifies the period lattices and is compatible with the tangent maps of the two
-projections. -/
-private theorem exists_linearEquiv_prod : ∃ F :
-    (Fin ((A.prod B).relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) ≃ₗ[ℂ]
-      (Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) ×
-        (Fin (B.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ),
-    (∀ v, v ∈ (A.prod B).periodLattice ↔ F v ∈ A.periodLattice.prod B.periodLattice) ∧
-    (∀ z, AbelianVariety.tangentSpaceMap (toAbelianVarietyHom (prod.fst A B))
-      (toAbelianVarietyTangentSpaceEquiv (A.prod B).isUniformization_uniformization (F.symm z)) =
-        toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization z.1) ∧
-    ∀ z, AbelianVariety.tangentSpaceMap (toAbelianVarietyHom (prod.snd A B))
-      (toAbelianVarietyTangentSpaceEquiv (A.prod B).isUniformization_uniformization (F.symm z)) =
-        toAbelianVarietyTangentSpaceEquiv B.isUniformization_uniformization z.2 := by
-  have h := (A.prod B).isUniformization_uniformization
-  let G := (h.linearLift A.isUniformization_uniformization (toOverHom (prod.fst A B))).prod
-      (h.linearLift B.isUniformization_uniformization (toOverHom (prod.snd A B)))
-  have hG (v) : v ∈ (A.prod B).periodLattice ↔ G v ∈ A.periodLattice.prod B.periodLattice := by
-    have hv : G v = (h.linearLift A.isUniformization_uniformization (toOverHom (prod.fst A B)) v,
-      h.linearLift B.isUniformization_uniformization (toOverHom (prod.snd A B)) v) := rfl
-    rw [hv, mem_periodLattice_iff, Submodule.mem_prod, mem_periodLattice_iff,
-      mem_periodLattice_iff, h.apply_linearLift, h.apply_linearLift, ← mapMonoidHom_apply,
-      ← mapMonoidHom_apply]
-    exact prod_point_eq_one_iff ((A.prod B).uniformization v).toMul
-  -- A line in the kernel of `G` consists of periods, so it is zero.
-  have hinj : Function.Injective G := by
-    refine (injective_iff_map_eq_zero G).2 fun v hv ↦ ?_
-    have h0 : LinearMap.toSpanSingleton ℂ _ v = 0 := h.linearMap_ext fun z ↦ by
-      have hz : z • v ∈ (A.prod B).periodLattice := by
-        rw [hG, map_smul, hv, smul_zero]
-        exact Submodule.zero_mem _
-      rw [LinearMap.toSpanSingleton_apply, LinearMap.zero_apply, map_zero]
-      exact (A.prod B).mem_periodLattice_iff.1 hz
-    simpa using LinearMap.congr_fun h0 1
-  let F := LinearEquiv.ofInjectiveOfFinrankEq G hinj <| by
-    rw [Module.finrank_prod, finrank_fin_fun, finrank_fin_fun, finrank_fin_fun]
-    exact relativeDimension_prod A B _
-  have hF (z) : G (F.symm z) = z := F.apply_symm_apply z
-  refine ⟨F, hG, fun z ↦ ?_, fun z ↦ ?_⟩
-  · rw [← toAbelianVarietyTangentSpaceEquiv_linearLift h A.isUniformization_uniformization]
-    exact congrArg _ (congrArg Prod.fst (hF z))
-  · rw [← toAbelianVarietyTangentSpaceEquiv_linearLift h B.isUniformization_uniformization]
-    exact congrArg _ (congrArg Prod.snd (hF z))
-
-/-- **The Faltings metric of a product of abelian schemes** of relative dimensions `m` and `n`: for
-the two projections `p` and `q`, one has
-`⟨p^* α ∧ q^* β, p^* α' ∧ q^* β'⟩ = ⟨α, α'⟩ ⟨β, β'⟩`. -/
-theorem faltingsForm_prod {m n : ℕ} (hm : A.relativeDimension (IsLocalRing.closedPoint ℂ) = m)
-    (hn : B.relativeDimension (IsLocalRing.closedPoint ℂ) = n)
+/-- In degrees other than the relative dimensions, both sides of the product formula are zero. -/
+private theorem faltingsForm_prod_of_ne {m n : ℕ}
+    (hmn : ¬(A.relativeDimension (IsLocalRing.closedPoint ℂ) = m ∧
+      B.relativeDimension (IsLocalRing.closedPoint ℂ) = n))
     (α α' : ⋀[ℂ]^m A.toAbelianVariety.CotangentSpace)
     (β β' : ⋀[ℂ]^n B.toAbelianVariety.CotangentSpace) :
     (A.prod B).faltingsForm (m + n)
@@ -111,11 +62,42 @@ theorem faltingsForm_prod {m n : ℕ} (hm : A.relativeDimension (IsLocalRing.clo
           (map m (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom (prod.fst A B))) α')
           (map n (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom (prod.snd A B))) β')) =
       A.faltingsForm m α α' * B.faltingsForm n β β' := by
-  subst hm hn
+  have hr : A.faltingsForm m α α' * B.faltingsForm n β β' = 0 := by
+    rcases not_and_or.1 hmn with h | h <;> simp [faltingsForm_eq_zero h]
+  rw [hr]
+  by_cases hs : (A.prod B).relativeDimension (IsLocalRing.closedPoint ℂ) = m + n
+  · have hd := (relativeDimension_prod A B _).symm.trans hs
+    -- One of the two degrees exceeds the relative dimension, so one of the factors is zero.
+    rcases lt_or_ge (A.relativeDimension (IsLocalRing.closedPoint ℂ)) m with h | h
+    · rw [eq_zero_of_relativeDimension_lt h α, map_zero, map_zero, LinearMap.zero_apply, map_zero,
+        LinearMap.zero_apply]
+    · rw [eq_zero_of_relativeDimension_lt (by omega) β, map_zero, map_zero, map_zero,
+        LinearMap.zero_apply]
+  · simp [faltingsForm_eq_zero hs]
+
+/-- **The Faltings metric of a product of abelian schemes**: for the two projections `p` and `q`,
+one has `⟨p^* α ∧ q^* β, p^* α' ∧ q^* β'⟩ = ⟨α, α'⟩ ⟨β, β'⟩`. This holds in all degrees `m` and `n`,
+and both sides are zero unless these are the relative dimensions of the two factors. -/
+theorem faltingsForm_prod {m n : ℕ}
+    (α α' : ⋀[ℂ]^m A.toAbelianVariety.CotangentSpace)
+    (β β' : ⋀[ℂ]^n B.toAbelianVariety.CotangentSpace) :
+    (A.prod B).faltingsForm (m + n)
+        (wedge ℂ _ m n
+          (map m (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom (prod.fst A B))) α)
+          (map n (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom (prod.snd A B))) β))
+        (wedge ℂ _ m n
+          (map m (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom (prod.fst A B))) α')
+          (map n (AbelianVariety.cotangentSpaceMap (toAbelianVarietyHom (prod.snd A B))) β')) =
+      A.faltingsForm m α α' * B.faltingsForm n β β' := by
+  by_cases hmn : A.relativeDimension (IsLocalRing.closedPoint ℂ) = m ∧
+      B.relativeDimension (IsLocalRing.closedPoint ℂ) = n
+  swap
+  · exact faltingsForm_prod_of_ne hmn α α' β β'
+  obtain ⟨rfl, rfl⟩ := hmn
   have hA := A.isUniformization_uniformization
   have hB := B.isUniformization_uniformization
   have h := (A.prod B).isUniformization_uniformization
-  obtain ⟨F, hΛ, h₁, h₂⟩ := exists_linearEquiv_prod (A := A) (B := B)
+  obtain ⟨F, hΛ, h₁, h₂⟩ := exists_linearEquiv_periodLattice_prod (A := A) (B := B)
   let T := toAbelianVarietyTangentSpaceEquiv h
   let b := Pi.basisFun ℂ (Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)))
   let b' := Pi.basisFun ℂ (Fin (B.relativeDimension (IsLocalRing.closedPoint ℂ)))

@@ -324,6 +324,14 @@ theorem coe_periodLatticeEquiv_apply (l : A.periodLattice) :
         (l : Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) :=
   (rfl)
 
+/-- The inverse of the isomorphism of period lattices is the identification of `T₀A` with `ℂᵍ`. -/
+@[simp]
+theorem coe_periodLatticeEquiv_symm_apply (l : A.tangentPeriodLattice) :
+    (A.periodLatticeEquiv.symm l : Fin (A.relativeDimension (IsLocalRing.closedPoint ℂ)) → ℂ) =
+      (toAbelianVarietyTangentSpaceEquiv A.isUniformization_uniformization).symm
+        (l : A.toAbelianVariety.TangentSpace) := by
+  rw [LinearEquiv.eq_symm_apply, ← coe_periodLatticeEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- The tangent map of a homomorphism takes periods to periods. -/
 theorem tangentSpaceMap_mem_tangentPeriodLattice (f : A ⟶ B)
     {v : A.toAbelianVariety.TangentSpace} (hv : v ∈ A.tangentPeriodLattice) :

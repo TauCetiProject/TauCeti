@@ -8,26 +8,38 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Lattice
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.QuasiInverse
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
+import TauCeti.Topology.Algebra.PointTopology.Scheme.AbelianScheme.AbelianVariety
 
 /-!
 # Isogenies of complex abelian schemes on period lattices
 
 An isogeny `f : A ⟶ B` of abelian schemes over `Spec ℂ` has a quasi-inverse `g : B ⟶ A`: both
 composites are multiplication by the degree of `f`. On the period lattices, `f` is therefore
-invertible up to a nonzero integer.
+invertible up to a nonzero integer. The `ℂ`-linear lift of `f` to the uniformising spaces carries
+the period lattice of `A` into the period lattice of `B`, and its index there is the order `deg f`
+of the kernel of `A(ℂ) → B(ℂ)`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.exists_periodLatticeMap_comp_eq_deg_zsmul`: an
   isogeny is invertible up to its degree on the period lattices.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.natCard_ker_mapMonoidHom_eq_deg`: the kernel of
+  an isogeny on complex points has `deg f` elements.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.IsIsogeny.relIndex_periodLattice_eq_deg`: the index of
+  the period lattices under an isogeny is its degree.
 -/
 
 public section
 
 open CategoryTheory AlgebraicGeometry
+open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianScheme
+
+open TauCeti.SchemePointTopology
 
 variable {A B : AbelianScheme (Spec (.of ℂ))}
 
@@ -43,5 +55,41 @@ theorem IsIsogeny.exists_periodLatticeMap_comp_eq_deg_zsmul {f : A ⟶ B} (hf : 
   refine ⟨g, ?_, ?_⟩
   · rw [← periodLatticeMap_comp, periodLatticeMap_eq_zsmul_iff, h₁]
   · rw [← periodLatticeMap_comp, periodLatticeMap_eq_zsmul_iff, h₂]
+
+/-- **The kernel of an isogeny on complex points** has as many elements as the degree. -/
+theorem IsIsogeny.natCard_ker_mapMonoidHom_eq_deg {f : A ⟶ B} (hf : IsIsogeny f) :
+    Nat.card (mapMonoidHom (R := ℂ) (toOverHom f)).ker =
+      AbelianVariety.deg (toAbelianVarietyHom f) := by
+  have hf' := (isIsogeny_toAbelianVarietyHom_iff f).2 hf
+  have := hf'.etale_of_charZero
+  rw [← hf'.natCard_ker_eq_deg ℂ]
+  refine (Nat.card_congr (Equiv.subtypeEquiv
+    (Additive.ofMul.trans ((A.pointsEquiv ℂ).toEquiv.trans Additive.toMul)) fun P ↦ ?_)).symm
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, IsMonHom.monoidHom_apply, Equiv.trans_apply,
+    Equiv.trans_apply, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv,
+    ← ofMul_eq_zero (x := mapMonoidHom _ _), ← MonoidHom.toAdditive_apply_apply,
+    ← pointsEquiv_mapHom, EmbeddingLike.map_eq_zero_iff, ← toMul_eq_one,
+    AbelianVariety.Points.toMul_mapHom, toMul_ofMul]
+
+/-- **The index of the period lattices under an isogeny is its degree**: the period lattice of `A`
+has index `deg f` in the preimage of the period lattice of `B` under the `ℂ`-linear lift of `f` to
+the uniformising spaces. -/
+theorem IsIsogeny.relIndex_periodLattice_eq_deg {f : A ⟶ B} (hf : IsIsogeny f) :
+    A.periodLattice.toAddSubgroup.relIndex
+        (B.periodLattice.comap ((A.isUniformization_uniformization.linearLift
+          B.isUniformization_uniformization (toOverHom f)).restrictScalars ℤ)).toAddSubgroup =
+      AbelianVariety.deg (toAbelianVarietyHom f) := by
+  have h : (B.periodLattice.comap ((A.isUniformization_uniformization.linearLift
+      B.isUniformization_uniformization (toOverHom f)).restrictScalars ℤ)).toAddSubgroup =
+      (mapMonoidHom (R := ℂ) (toOverHom f)).toAdditive.ker.comap A.uniformization := by
+    ext v
+    rw [Submodule.mem_toAddSubgroup, Submodule.mem_comap, LinearMap.restrictScalars_apply,
+      mem_periodLattice_iff, IsUniformization.apply_linearLift, AddSubgroup.mem_comap,
+      AddMonoidHom.mem_ker, MonoidHom.toAdditive_apply_apply, mapMonoidHom_apply]
+  rw [h, AddSubgroup.toIntSubmodule_toAddSubgroup, AddSubgroup.relIndex_ker,
+    AddSubgroup.map_comap_eq_self_of_surjective A.isUniformization_uniformization.surjective,
+    ← hf.natCard_ker_mapMonoidHom_eq_deg]
+  exact Nat.card_congr (Additive.toMul.subtypeEquiv fun x ↦ by
+    rw [AddMonoidHom.mem_ker, MonoidHom.mem_ker, MonoidHom.toAdditive_apply_apply, ofMul_eq_zero])
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
