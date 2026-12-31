@@ -35,6 +35,8 @@ expressed by a Frobenius element of `Gal(L/K)`.
   place `v`, with the action of `φ`.
 * `AlgHom.exists_heightOneSpectrum_isEquiv_comap_valuation_breve`: the place `w` of `L` determined
   by an embedding.
+* `TauCeti.apply_mem_integer_breve_iff_of_isEquiv_comap`: the elements of `L` with integral image
+  are those which are integral at `w`.
 * `TauCeti.isArithFrobAt_of_frobenius_comp_eq`: the automorphism by which `φ` acts on `L` is an
   arithmetic Frobenius element at `w`.
 
@@ -64,6 +66,7 @@ theorem exists_algHom_breve_of_notMem_ramifiedSupport [IsGalois K L] {v : Height
   let φ : L →ₐ[K] AlgebraicClosure E := IsAlgClosed.lift
   obtain ⟨M, hM⟩ := φ.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
   -- `L` embeds into the maximal unramified extension, and is stable there since it is normal.
+  -- `Unramified E` and its underlying `K`-subalgebra have the same elements by definition.
   let ψ : L →ₐ[K] Unramified E :=
     φ.codRestrict ((Unramified E).toSubalgebra.restrictScalars K)
       fun x ↦ M.le_maximalUnramifiedExtension (hM x)
@@ -76,7 +79,8 @@ theorem exists_algHom_breve_of_notMem_ramifiedSupport [IsGalois K L] {v : Height
     F.restrictNormal L, fun x ↦ ?_⟩
   have h : ψ (F.restrictNormal L x) = unramifiedFrobenius E (ψ x) := by
     rw [← halg, ← halg, F.restrictNormal_commutes, AlgEquiv.restrictScalars_apply]
-  exact (frobenius_coe (ψ x)).trans (congrArg (algebraMap (Unramified E) (Breve E)) h).symm
+  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, coe_toAlgHom, frobenius_coe]
+  exact congrArg ((↑) : Unramified E → Breve E) h.symm
 
 variable {v : HeightOneSpectrum (𝓞 K)}
 
@@ -87,13 +91,28 @@ private theorem comap_valuation_breve_algebraMap_lt_one_iff (ι : L →ₐ[K] Br
     (x : 𝓞 K) :
     (valuation (Breve (v.adicCompletion K))).comap ι.toRingHom
       (algebraMap (𝓞 L) L (algebraMap (𝓞 K) (𝓞 L) x)) < 1 ↔ x ∈ v.asIdeal := by
-  rw [Valuation.comap_apply, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L,
-    IsScalarTower.algebraMap_apply (𝓞 K) K L, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ι.commutes,
-    IsScalarTower.algebraMap_apply K (v.adicCompletion K) (Breve (v.adicCompletion K)),
+  have hι : ι (algebraMap (𝓞 L) L (algebraMap (𝓞 K) (𝓞 L) x)) =
+      algebraMap (v.adicCompletion K) _ (algebraMap K _ (algebraMap (𝓞 K) K x)) := by
+    rw [← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L, IsScalarTower.algebraMap_apply (𝓞 K) K L,
+      ι.commutes, IsScalarTower.algebraMap_apply K (v.adicCompletion K)]
+  have hv : Valued.v (algebraMap K (v.adicCompletion K) (algebraMap (𝓞 K) K x)) =
+      v.valuation K (algebraMap (𝓞 K) K x) := by
+    rw [HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
+      v.valuedAdicCompletion_eq_valuation', Algebra.algebraMap_self_apply]
+  rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hι,
     Valuation.HasExtension.val_map_lt_one_iff (valuation (v.adicCompletion K)),
-    (ValuativeRel.isEquiv (valuation (v.adicCompletion K)) Valued.v).lt_one_iff_lt_one,
-    ← v.valuation_lt_one_iff_mem (K := K)]
-  exact iff_of_eq (congrArg (· < 1) (v.valuedAdicCompletion_eq_valuation' (x : K)))
+    (ValuativeRel.isEquiv (valuation (v.adicCompletion K)) Valued.v).lt_one_iff_lt_one, hv,
+    v.valuation_lt_one_iff_mem]
+
+/-- Let `ι` be an embedding of `L` over `K` into the completed maximal unramified extension of
+`K_v`, and let `w` be a place of `L` whose valuation is equivalent to the restriction along `ι`. An
+element of `L` has integral image under `ι` exactly when it is integral at `w`. -/
+theorem apply_mem_integer_breve_iff_of_isEquiv_comap {ι : L →ₐ[K] Breve (v.adicCompletion K)}
+    {w : HeightOneSpectrum (𝓞 L)}
+    (hw : (w.valuation L).IsEquiv ((valuation (Breve (v.adicCompletion K))).comap ι.toRingHom))
+    {x : L} : ι x ∈ 𝒪[Breve (v.adicCompletion K)] ↔ w.valuation L x ≤ 1 := by
+  rw [hw.le_one_iff_le_one, Valuation.comap_apply, Valuation.mem_integer_iff,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- Let `ι` be an embedding of `L` over `K` into the completed maximal unramified extension of
 `K_v`. A place `w` of `L` whose valuation is equivalent to the restriction along `ι` lies above `v`.
@@ -140,14 +159,15 @@ theorem isArithFrobAt_of_frobenius_comp_eq {ι : L →ₐ[K] Breve (v.adicComple
   have := liesOver_of_isEquiv_comap_valuation_breve hw
   intro x
   have hx : ι x ∈ 𝒪[Breve (v.adicCompletion K)] :=
-    hw.le_one_iff_le_one.1 (w.valuation_le_one x)
+    (apply_mem_integer_breve_iff_of_isEquiv_comap hw).2 (w.valuation_le_one x)
   have hcard : Nat.card (𝓞 K ⧸ w.asIdeal.under (𝓞 K)) = Nat.card 𝓀[v.adicCompletion K] := by
     rw [← w.asIdeal.over_def v.asIdeal]
     exact Nat.card_congr (v.residueFieldEquivAdicCompletion (K := K)).toEquiv
   rw [hcard, ← w.valuation_lt_one_iff_mem (K := L), hw.lt_one_iff_lt_one]
   have h := frobenius_congr hx
   rw [hσ, ← map_pow, ← map_sub] at h
-  rwa [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, algebraMap.coe_sub,
-    algebraMap.coe_pow, MulSemiringAction.toAlgHom_apply, algebraMap.coe_smul', AlgEquiv.smul_def]
+  simpa only [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, algebraMap.coe_sub,
+    algebraMap.coe_pow, MulSemiringAction.toAlgHom_apply, algebraMap.coe_smul',
+    AlgEquiv.smul_def] using h
 
 end TauCeti

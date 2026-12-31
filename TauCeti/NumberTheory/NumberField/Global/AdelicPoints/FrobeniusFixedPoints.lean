@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Form
-public import TauCeti.NumberTheory.LocalField.Unramified.Completion
+public import TauCeti.NumberTheory.LocalField.Unramified.Points
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
@@ -30,7 +29,7 @@ Frobenius element `σ` at a place of `L` above `v` such that `G(K_v)` is isomorp
 `{x ∈ G'(Breve K_v) | φ ∘ x = x ∘ γ σ}`, and the integral points `𝓗(𝒪_v)` correspond to the points
 in this group which lie in `𝓗'(𝒪[Breve K_v])`. So the pair `(G(K_v), 𝓗(𝒪_v))` is determined by
 `G'`, its integral model and the automorphism `γ σ`: it consists of the fixed points of the twisted
-Frobenius on `G'(Breve K_v)` and on `𝓗'(𝒪[Breve K_v])`.
+Frobenius `BialgEquiv.twistedFrobenius` on `G'(Breve K_v)` and on `𝓗'(𝒪[Breve K_v])`.
 
 Besides `S` and `S'`, the excluded places are those which ramify in `L` and those where the
 isomorphism over `L` or its inverse has denominators with respect to the models. The models are
@@ -39,7 +38,6 @@ coordinate algebras matter.
 
 ## Main definitions
 
-* `BialgEquiv.twistedFrobenius γ v`: the endomorphism `x ↦ φ ∘ x ∘ γ⁻¹` of `G(Breve K_v)`.
 * `IsDedekindDomain.HeightOneSpectrum.breveIntegersSubalgebra`: the ring `𝒪[Breve K_v]`, for
   `v ∉ S`, as a subalgebra of `Breve K_v` over the `S`-integers.
 * `TauCeti.IntegralModel.SIntegerModel.brevePoints`: the points of a model with values in
@@ -69,44 +67,6 @@ public section
 open Filter IsDedekindDomain NumberField TauCeti TauCeti.MaxUnramifiedCompletion ValuativeRel
 open scoped TensorProduct
 
-/-! ### The twisted Frobenius -/
-
-namespace BialgEquiv
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotients R] [Field K]
-  [Algebra R K] [IsFractionRing R K] {H : Type*} [Semiring H] [Bialgebra K H]
-
-/-- The endomorphism `x ↦ φ ∘ x ∘ γ⁻¹` of the points of `G = Spec H` with values in the completed
-maximal unramified extension of `K_v`, where `φ` is the Frobenius and `γ` is an automorphism of
-`G`. -/
-noncomputable def twistedFrobenius (γ : H ≃ₐc[K] H) (v : HeightOneSpectrum R) :
-    WithConv (H →ₐ[K] Breve (v.adicCompletion K)) →*
-      WithConv (H →ₐ[K] Breve (v.adicCompletion K)) :=
-  γ.twistedMapValue
-    ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom
-
-/-- The twisted Frobenius is an instance of `BialgEquiv.twistedMapValue`. -/
-theorem twistedFrobenius_def (γ : H ≃ₐc[K] H) (v : HeightOneSpectrum R) :
-    γ.twistedFrobenius v = γ.twistedMapValue
-      ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom :=
-  (rfl)
-
-@[simp]
-theorem twistedFrobenius_apply (γ : H ≃ₐc[K] H) (v : HeightOneSpectrum R)
-    (x : WithConv (H →ₐ[K] Breve (v.adicCompletion K))) (h : H) :
-    (γ.twistedFrobenius v x).ofConv h =
-      MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (x.ofConv (γ.symm h)) :=
-  BialgEquiv.twistedMapValue_apply _ _ _ _
-
-/-- A point `x` is fixed by the twisted Frobenius exactly when `x ∘ γ = φ ∘ x`. -/
-theorem twistedFrobenius_eq_self_iff {γ : H ≃ₐc[K] H} {v : HeightOneSpectrum R}
-    {x : WithConv (H →ₐ[K] Breve (v.adicCompletion K))} :
-    γ.twistedFrobenius v x = x ↔
-      ∀ h, x.ofConv (γ h) = MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (x.ofConv h) :=
-  BialgEquiv.twistedMapValue_eq_self_iff
-
-end BialgEquiv
-
 /-! ### The integers of the completed unramified extension over the `S`-integers -/
 
 namespace IsDedekindDomain.HeightOneSpectrum
@@ -114,12 +74,12 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotients R] [Field K]
   [Algebra R K] [IsFractionRing R K]
 
-private theorem algebraMap_mem_integer_breve_iff {v : HeightOneSpectrum R}
-    {x : v.adicCompletion K} :
+/-- An element of `K_v` lies in `𝒪_v` exactly when its image in `Breve K_v` is integral. -/
+theorem algebraMap_mem_integer_breve_iff {v : HeightOneSpectrum R} {x : v.adicCompletion K} :
     algebraMap (v.adicCompletion K) (Breve (v.adicCompletion K)) x ∈
       𝒪[Breve (v.adicCompletion K)] ↔ x ∈ v.adicCompletionIntegers K := by
-  rw [v.mem_adicCompletionIntegers_iff_valuation_le_one, Valuation.mem_integer_iff]
-  exact Valuation.HasExtension.val_map_le_one_iff _ _ x
+  rw [MaxUnramifiedCompletion.algebraMap_mem_integer_breve_iff, Valuation.mem_integer_iff,
+    v.mem_adicCompletionIntegers_iff_valuation_le_one]
 
 variable {S : Set (HeightOneSpectrum R)}
 
@@ -220,8 +180,8 @@ private theorem exists_finset_forall_formPointsMulEquiv_mem_brevePoints :
 /-- Let `M` and `N` be models of `G` and `G'` away from `S` and `S'`, and let `e` be an isomorphism
 of `G` with `G'` over `L`. There is a finite subset of `L` such that, for every `v` outside `S` and
 `S'` and every embedding of `L` over `K` into `Breve K_v` which maps this subset to `𝒪[Breve K_v]`,
-the isomorphism of `G(Breve K_v)` with `G'(Breve K_v)` given by `e` identifies the points of `M` with
-values in `𝒪[Breve K_v]` with those of `N`. -/
+the isomorphism of `G(Breve K_v)` with `G'(Breve K_v)` given by `e` identifies the points of `M`
+with values in `𝒪[Breve K_v]` with those of `N`. -/
 theorem exists_finset_forall_map_brevePoints :
     ∃ t : Finset L, ∀ (v : HeightOneSpectrum R) (hv : v ∉ S) (hv' : v ∉ S')
       [Algebra L (Breve (v.adicCompletion K))] [IsScalarTower K L (Breve (v.adicCompletion K))],
@@ -261,7 +221,8 @@ theorem eventually_map_localPoints_eq_fixedSubgroup_inf [NumberField K]
     (hγ : ∀ σ h, e.symm (1 ⊗ₜ γ σ h) = σ • e.symm (1 ⊗ₜ h)) :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ (hv : v ∉ S) (hv' : v ∉ S'),
       ∃ (w : HeightOneSpectrum (𝓞 L)) (σ : L ≃ₐ[K] L) (ι : L →ₐ[K] Breve (v.adicCompletion K))
-        (Φ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ* fixedSubgroup ((γ σ).twistedFrobenius v)),
+        (Φ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ*
+          fixedSubgroup ((γ σ).twistedFrobenius (v.adicCompletion K))),
         w.asIdeal.LiesOver v.asIdeal ∧ IsArithFrobAt (𝓞 K) σ w.asIdeal ∧
           (∀ l, MaxUnramifiedCompletion.frobenius (v.adicCompletion K) (ι l) = ι (σ l)) ∧
           (∀ x h, (Φ x : WithConv (H' →ₐ[K] Breve (v.adicCompletion K))).ofConv h =
@@ -269,7 +230,7 @@ theorem eventually_map_localPoints_eq_fixedSubgroup_inf [NumberField K]
               (Breve (v.adicCompletion K))).comp x.ofConv) (fun _ _ ↦ .all _ _)
                 (e.symm (1 ⊗ₜ h))) ∧
           (M.localPoints v hv).map ((fixedSubgroup _).subtype.comp Φ.toMonoidHom) =
-            fixedSubgroup ((γ σ).twistedFrobenius v) ⊓ N.brevePoints v hv' := by
+            fixedSubgroup ((γ σ).twistedFrobenius (v.adicCompletion K)) ⊓ N.brevePoints v hv' := by
   obtain ⟨t, ht⟩ := exists_finset_forall_map_brevePoints M N e
   filter_upwards [t.eventually_forall_liesOver_valuation_le_one (A := 𝓞 K) (B := 𝓞 L),
     (TauCeti.NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvt hvr hv hv'
@@ -287,11 +248,17 @@ theorem eventually_map_localPoints_eq_fixedSubgroup_inf [NumberField K]
       ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom
         (algebraMap L _ l) = algebraMap L _ (σ l) := by
     rw [halg, halg, ← hσ, AlgEquiv.coe_toAlgHom, AlgEquiv.restrictScalars_apply]
-  -- `twistedFrobenius` is `twistedMapValue` of the Frobenius by definition.
-  let Φ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ* fixedSubgroup ((γ σ).twistedFrobenius v) :=
-    e.fixedPointsContinuousMulEquiv (j := j) (hγ σ) hφ
+  have hj : Topology.IsEmbedding j := by
+    simpa only [j, IsScalarTower.coe_toAlgHom'] using
       (MaxUnramifiedCompletion.isClosedEmbedding_algebraMap (v.adicCompletion K)).isEmbedding
-      (fixedPoints_frobenius (v.adicCompletion K))
+  have hfix : {b | ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars
+      K).toAlgHom b = b} = Set.range j := by
+    simpa only [j, IsScalarTower.coe_toAlgHom', AlgEquiv.coe_toAlgHom,
+      AlgEquiv.restrictScalars_apply] using fixedPoints_frobenius (v.adicCompletion K)
+  -- `twistedFrobenius` is `twistedMapValue` of the Frobenius by definition.
+  let Φ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ*
+      fixedSubgroup ((γ σ).twistedFrobenius (v.adicCompletion K)) :=
+    e.fixedPointsContinuousMulEquiv (hγ σ) hφ hj hfix
   have hΦ (x) : (Φ x : WithConv (H' →ₐ[K] Breve (v.adicCompletion K))) =
       e.formPointsMulEquiv _ (AlgHom.mapValue j x) :=
     (e.coe_fixedPointsContinuousMulEquiv _ _ _ _ x).trans (e.formPointsHom_apply j x)
@@ -302,8 +269,8 @@ theorem eventually_map_localPoints_eq_fixedSubgroup_inf [NumberField K]
     | tmul l h => simp [Algebra.smul_def, halg]
     | add y z hy hz => rw [map_add, map_add, hy, hz]
   have hbreve := ht v hv hv' fun l hl ↦ by
-    rw [halg]
-    exact hwι.le_one_iff_le_one.1 (hvt w hw l hl)
+    rw [halg, apply_mem_integer_breve_iff_of_isEquiv_comap hwι]
+    exact hvt w hw l hl
   refine ⟨w, σ, ι, Φ, hw, isArithFrobAt_of_frobenius_comp_eq hwι hσ, hσ, fun x h ↦ ?_, ?_⟩
   · rw [hΦ, BialgEquiv.formPointsMulEquiv_apply, hlift]
   rw [← hbreve]

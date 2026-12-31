@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 
 /-!
 # Base change of bialgebra points
@@ -143,25 +144,23 @@ theorem exists_finset_forall_baseChangePointsMulEquiv_apply_mem {X : Set A}
       [IsScalarTower k K R] (C : Subsemiring R), (∀ s ∈ t, algebraMap K R s ∈ C) →
         ∀ f : WithConv (A →ₐ[k] R), (∀ a ∈ X, f.ofConv a ∈ C) →
           (baseChangePointsMulEquiv f).ofConv y ∈ C := by
-  classical
   have hy : y ∈ Algebra.adjoin K ((fun a : A ↦ (1 : K) ⊗ₜ[k] a) '' X) :=
     Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := K) _ hX ▸ Algebra.mem_top
+  obtain ⟨t, ht⟩ := Algebra.exists_finset_forall_mem_adjoin hy
+  refine ⟨t, fun R _ _ _ _ C hC f hf ↦ ?_⟩
+  -- The scalars with image in `C` form a subsemiring `O`, and `X` generates `y` over `O`.
+  let O := C.comap (algebraMap K R)
+  replace hy := ht O fun s hs ↦ ⟨⟨s, hC s hs⟩, rfl⟩
+  clear ht
   induction hy using Algebra.adjoin_induction with
   | mem y hy =>
     obtain ⟨a, ha, rfl⟩ := hy
-    exact ⟨∅, fun R _ _ _ _ C _ f hf ↦ by simpa using hf a ha⟩
+    simpa using hf a ha
   | algebraMap s =>
-    exact ⟨{s}, fun R _ _ _ _ C hC f _ ↦ by simpa [Algebra.algebraMap_eq_smul_one] using hC⟩
-  | add y z _ _ hy hz =>
-    obtain ⟨⟨s, hs⟩, t, ht⟩ := And.intro hy hz
-    refine ⟨s ∪ t, fun R _ _ _ _ C hC f hf ↦ ?_⟩
-    rw [Finset.forall_mem_union] at hC
-    simpa only [map_add] using add_mem (hs R C hC.1 f hf) (ht R C hC.2 f hf)
-  | mul y z _ _ hy hz =>
-    obtain ⟨⟨s, hs⟩, t, ht⟩ := And.intro hy hz
-    refine ⟨s ∪ t, fun R _ _ _ _ C hC f hf ↦ ?_⟩
-    rw [Finset.forall_mem_union] at hC
-    simpa only [map_mul] using mul_mem (hs R C hC.1 f hf) (ht R C hC.2 f hf)
+    rw [IsScalarTower.algebraMap_apply O K, AlgHom.commutes]
+    exact s.property
+  | add y z _ _ hy hz => simpa only [map_add] using add_mem hy hz
+  | mul y z _ _ hy hz => simpa only [map_mul] using mul_mem hy hz
 
 end AlgHom
 

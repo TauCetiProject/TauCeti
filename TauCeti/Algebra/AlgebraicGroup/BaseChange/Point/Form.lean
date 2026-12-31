@@ -31,7 +31,7 @@ the latter, `G(A) = {x ∈ G'(B) | φ ∘ x = x ∘ γ}`, also as topological gr
 The main case is that of a quasi-split reductive group `G` over a local field `A` which splits over
 an unramified extension. Then `B` is the completion of the maximal unramified extension of `A`, `φ`
 is its Frobenius, `G'` is a split group and `γ` is an automorphism of `G'` which preserves a
-pinning. The untwisted case `G' = G` is
+pinning. This twisted Frobenius is `BialgEquiv.twistedFrobenius`, and the untwisted case `G' = G` is
 `TauCeti.MaxUnramifiedCompletion.rationalPointsContinuousMulEquiv`.
 
 For a finite set of functions on `G'`, only finitely many elements of `L` are needed to express
@@ -109,8 +109,9 @@ theorem twistedMapValue_comp (γ δ : H ≃ₐc[k] H) (φ ψ : B →ₐ[k] B) :
       (δ.trans γ).twistedMapValue (φ.comp ψ) := by
   ext x h
   obtain ⟨h, rfl⟩ := EquivLike.surjective (δ.trans γ) h
-  rw [MonoidHom.comp_apply, twistedMapValue_apply, twistedMapValue_apply, twistedMapValue_apply,
-    symm_apply_apply, trans_apply, symm_apply_apply, symm_apply_apply, AlgHom.comp_apply]
+  rw [twistedMapValue_apply (δ.trans γ), symm_apply_apply]
+  simp only [MonoidHom.comp_apply, twistedMapValue_apply, trans_apply, symm_apply_apply,
+    AlgHom.comp_apply]
 
 /-- A point `x` is fixed by the twisted endomorphism exactly when `x ∘ γ = φ ∘ x`. -/
 theorem twistedMapValue_eq_self_iff {γ : H ≃ₐc[k] H} {φ : B →ₐ[k] B} {x : WithConv (H →ₐ[k] B)} :
@@ -164,6 +165,13 @@ theorem formPointsMulEquiv_apply (x : WithConv (H →ₐ[k] B)) (h : H') :
       (AlgHom.baseChangePointsMulEquiv x).ofConv (e.symm (1 ⊗ₜ h)) := by
   rw [← baseChangePointsMulEquiv_formPointsMulEquiv_apply,
     AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul]
+
+/-- The identity identifies the points of `Spec H` with themselves. -/
+@[simp]
+theorem formPointsMulEquiv_refl :
+    (BialgEquiv.refl L (L ⊗[k] H)).formPointsMulEquiv B = MulEquiv.refl _ := by
+  rw [formPointsMulEquiv, restrictPointsMulEquiv_refl, MulEquiv.symm_symm,
+    MulEquiv.self_trans_symm]
 
 /-- The inverse of `formPointsMulEquiv` belongs to the inverse isomorphism. -/
 @[simp]
@@ -344,9 +352,9 @@ universe w
 
 /-- **Integral points of a form correspond to integral points, up to finitely many denominators.**
 Let `X` generate the `k`-algebra `H`, and let `Y` be a finite subset of `H'`. There are finitely
-many elements of `L` such that, for every `L`-algebra `B` and every subsemiring `C` of `B` containing
-them, a point of `G` with values in `C` on `X` corresponds under `formPointsMulEquiv` to a point of
-`G'` with values in `C` on `Y`. -/
+many elements of `L` such that, for every `L`-algebra `B` and every subsemiring `C` of `B`
+containing them, a point of `G` with values in `C` on `X` corresponds under `formPointsMulEquiv` to
+a point of `G'` with values in `C` on `Y`. -/
 theorem exists_finset_forall_formPointsMulEquiv_apply_mem [Bialgebra k H] [Bialgebra k H']
     (e : L ⊗[k] H ≃ₐc[L] L ⊗[k] H') {X : Set H} (hX : Algebra.adjoin k X = ⊤) (Y : Finset H') :
     ∃ t : Finset L, ∀ (B : Type w) [CommSemiring B] [Algebra L B] [Algebra k B]
