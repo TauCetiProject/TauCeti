@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PrimesInProgressions
-import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Ideal.Quotient.Representative
@@ -147,11 +146,9 @@ theorem isArithFrobAt_iff_eq_restrictScalars_periodMatrixArtinHom
     (Q : Ideal (𝓞 (rayClassField (Modulus.spanNat K N)))) [Q.IsPrime]
     [Q.LiesOver (Ideal.span {π})] {σ : Gal(rayClassField (Modulus.spanNat K N)/K)} :
     IsArithFrobAt (𝓞 K) σ Q ↔ σ = (periodMatrixArtinHom e N M).restrictScalars K := by
-  have hM := isArithFrobAt_restrictScalars_periodMatrixArtinHom e N hπ0 hπ Q
-  refine ⟨fun hσ ↦ ?_, fun hσ ↦ hσ ▸ hM⟩
-  -- `(π)` is prime to `N`, hence unramified in `K_(N)`, where Frobenius elements are unique.
   have hJ := span_singleton_mem_integralIdealsPrimeTo_spanNat_of_periodMulMatrix_eq e N hπ0 hπ
-  have := (isAdmissibleModulus_rayClassField _).isUnramifiedAt_of_integralIdealsPrimeTo ⟨_, hJ⟩ Q
-  exact isArithFrobAt_eq_of_isUnramifiedAt hσ hM
+  rw [restrictScalars_periodMatrixArtinHom_eq_rayClassArtinEquiv_idealClass e N hπ hJ,
+    rayClassArtinEquiv_apply]
+  exact isArithFrobAt_iff_eq_rayClassArtinMap_idealClass _ ⟨_, hJ⟩ Q
 
 end TauCeti.ClassFieldTheory
