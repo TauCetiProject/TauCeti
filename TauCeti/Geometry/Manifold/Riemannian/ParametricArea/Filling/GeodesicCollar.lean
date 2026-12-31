@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling
+public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling.Basic
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Analysis.Normed.MulAction
@@ -92,7 +92,7 @@ theorem geodesicCollar_apply_of_ne_zero (r : ℝ) (u v : sphere (0 : F) 1 → M)
 
 /-- The inner trace of the geodesic collar is the first sphere map. -/
 @[simp]
-theorem geodesicCollar_half_smul [I.Boundaryless] [T2Space M]
+theorem geodesicCollar_half_smul
     (r : ℝ) (u v : sphere (0 : F) 1 → M)
     (p : sphere (0 : F) 1) : geodesicCollar I r u v ((2 : ℝ)⁻¹ • (p : F)) = u p := by
   rw [← one_div]
@@ -171,7 +171,7 @@ theorem contMDiffAt_geodesicCollar
   have hd := hnormal (u (dir xU)) (huW (dir xU))
   have hp := hd.mem_image_riemannianExp_ball_of_edist_lt subset_rfl (hclose (dir xU))
   have hgeo := contMDiffAt_riemannianExp_smul_riemannianLog hWo hnormal (huW (dir xU)) hp
-    (hd.subset_expDomain (hd.smul_mem (riemannianLog_mem hp) ht.1 ht.2))
+    (hd.smul_riemannianLog_mem_expDomain hp ht)
   apply (contMDiffAt_subtype_iff (x := xU)).1
   have hpair := (hu.comp hdir).contMDiffAt.prodMk ((hv.comp hdir).contMDiffAt (x := xU))
   exact ((hgeo.of_le (by simp)).comp xU (hpair.prodMk htime)).congr_of_eventuallyEq

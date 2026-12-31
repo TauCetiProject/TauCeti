@@ -7,13 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
+import TauCeti.LinearAlgebra.Basis.IntegralCharacter
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Bases of root pairings
 
 This file records basic properties of `RootPairing.Base` that depend only on the definition of a
-base in Mathlib and `RootPairing.corootKer`, and how bases are transported along automorphisms of
-a root pairing.
+base in Mathlib and `RootPairing.corootKer`, and how bases are transported along equivalences and
+automorphisms of root pairings.
 
 ## Main definitions
 
@@ -27,10 +29,17 @@ a root pairing.
   killed by every coroot.
 * `RootPairing.Base.iInf_ker_coroot'_support_eq_corootKer`: the common kernel of the simple coroot
   functionals equals `P.corootKer`.
+* `RootPairing.Base.existsUnique_monoidHom_apply_ofAdd_root`: when the coefficient ring has
+  characteristic zero and the roots span the lattice, a homomorphism out of it is freely determined
+  by its values on the simple roots.
+* `RootPairing.Base.map_id` and `RootPairing.Base.map_comp`: transport of bases along equivalences
+  is functorial.
 * `RootPairing.Base.map_one` and `RootPairing.Base.map_mul`: transporting bases is an action of the
   automorphism group. `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
   permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
   it preserves simple-root membership in both directions.
+* `RootPairing.Base.map_eq_of_indexEquiv_apply`: an equivalence of root pairings that matches the
+  simple roots of two bases carries one base to the other.
 -/
 
 public section
@@ -48,6 +57,10 @@ theorem Base.ext {P : RootPairing ι R M N} {b b' : P.Base} (h : b.support = b'.
   cases b'
   subst h
   rfl
+
+/-- A root pairing with finitely many roots has only finitely many bases. -/
+instance {P : RootPairing ι R M N} [Finite ι] : Finite P.Base :=
+  Finite.of_injective Base.support fun _ _ ↦ Base.ext
 
 /-- **A weight killed by the simple coroots is killed by every coroot**, since every coroot is an
 integer combination of the simple coroots. -/
@@ -67,31 +80,61 @@ namespace Base
 
 variable {P : RootPairing ι R M N}
 
-/-! ### Transport along automorphisms -/
+/-! ### Transport along equivalences and automorphisms -/
 
-/-- Transporting a base along the identity automorphism does nothing. -/
-@[simp]
-protected theorem map_one (b : P.Base) : b.map (1 : P.Aut) = b := by
-  classical
-  ext i
-  simp
-
-/-- Transporting a base along a product of automorphisms transports it along each factor in turn,
-the right-hand factor first. -/
-protected theorem map_mul (b : P.Base) (g h : P.Aut) : b.map (g * h) = (b.map h).map g := by
+/-- Transporting a base along a composite of equivalences transports it along each factor in
+turn. -/
+protected theorem map_comp {ι₂ M₂ N₂ ι₃ M₃ N₃ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
+    {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃} (b : P.Base) (f : Q.Equiv S)
+    (e : P.Equiv Q) : b.map (RootPairing.Equiv.comp f e) = (b.map e).map f := by
   classical
   ext i
   simp [Finset.image_image]
 
-/-- Reversal in a numbering of the simple roots preserves the support. -/
-theorem indexEquiv_mem_support_of_rev {b : P.Base} {σ : P.Aut}
-    {m : ℕ} {d : Fin m ≃ b.support}
-    (hr : ∀ i, σ.indexEquiv (d i) = d i.rev) (j : ι) (hj : j ∈ b.support) :
+/-- Transporting a base along the identity equivalence does nothing. -/
+@[simp]
+protected theorem map_id (b : P.Base) : b.map (RootPairing.Equiv.id P) = b := by
+  classical
+  ext i
+  simp
+
+/-- Transporting a base along the identity automorphism does nothing. -/
+@[simp]
+protected theorem map_one (b : P.Base) : b.map (1 : P.Aut) = b := by
+  rw [Equiv.one_eq_id, Base.map_id]
+
+/-- Transporting a base along a product of automorphisms transports it along each factor in turn,
+the right-hand factor first. -/
+protected theorem map_mul (b : P.Base) (g h : P.Aut) : b.map (g * h) = (b.map h).map g := by
+  rw [Equiv.mul_eq_comp, Base.map_comp]
+
+/-- An automorphism acting on a numbering of the simple roots through a map of the labels, for
+instance reversal of a chain, preserves the support. -/
+theorem indexEquiv_mem_support_of_apply_eq {b : P.Base} {σ : P.Aut}
+    {κ : Type*} {d : κ ≃ b.support} {π : κ → κ}
+    (hπ : ∀ i, σ.indexEquiv (d i) = d (π i)) (j : ι) (hj : j ∈ b.support) :
     σ.indexEquiv j ∈ b.support := by
   obtain ⟨i, hi⟩ := d.surjective ⟨j, hj⟩
   have hij : (d i : ι) = j := congrArg Subtype.val hi
-  rw [← hij, hr]
-  exact (d i.rev).property
+  rw [← hij, hπ]
+  exact (d (π i)).property
+
+/-- An equivalence of root pairings that restricts to a bijection from the simple roots of `b` to
+those of `c` carries `b` to `c`. -/
+theorem map_eq_of_indexEquiv_apply {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {b : P.Base} {c : Q.Base}
+    {e : P.Equiv Q} (σ : b.support ≃ c.support) (h : ∀ i : b.support, e.indexEquiv i = σ i) :
+    b.map e = c := by
+  classical
+  refine ext ?_
+  rw [support_map_eq]
+  ext j
+  rw [Finset.mem_image]
+  refine ⟨?_, fun hj ↦ ⟨σ.symm ⟨j, hj⟩, (σ.symm ⟨j, hj⟩).property, by simp [h]⟩⟩
+  rintro ⟨i, hi, rfl⟩
+  rw [h ⟨i, hi⟩]
+  exact (σ ⟨i, hi⟩).property
 
 /-- An automorphism carrying every simple root of `b` to a simple root fixes `b`. -/
 theorem map_eq_of_forall_mem_support {b : P.Base} {u : P.Aut}
@@ -135,5 +178,18 @@ the same cycle of `σ`. -/
     rw [← Subtype.coe_inj, supportPerm, Equiv.Perm.subtypePerm_zpow, Equiv.Perm.subtypePerm_apply]
 
 end Base
+
+/-- **Characters of the root lattice are prescribed freely on the simple roots.** Let `P` be a
+root pairing with a base over a ring of characteristic zero. If the roots span the lattice `M` over
+`ℤ`, then a homomorphism from `M` to a commutative group is determined by its values on the simple
+roots, and these values can be arbitrary. -/
+theorem Base.existsUnique_monoidHom_apply_ofAdd_root {ι R M N G : Type*} [CommRing R]
+    [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [CommGroup G] {P : RootPairing ι R M N} (b : P.Base) (hspan : P.rootSpan ℤ = ⊤)
+    (ψ : b.support → G) :
+    ∃! χ : Multiplicative M →* G, ∀ i : b.support, χ (Multiplicative.ofAdd (P.root i)) = ψ i := by
+  let B := b.toWeightBasisInt.map (LinearEquiv.ofTop _ hspan)
+  have hB (i : b.support) : B i = P.root i := by simp [B]
+  simpa only [funext_iff, B.charEquiv_apply, hB] using (B.charEquiv G).bijective.existsUnique ψ
 
 end RootPairing

@@ -8,7 +8,9 @@ module
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.CategoryTheory.Abelian.Subcategory
+public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -95,6 +97,17 @@ theorem phase_eq_zero_of_isZero (Z : StabilityFunction C) {X : C} (hX : IsZero X
     Z.phase X = 0 := by
   simp only [phase_apply, AbelianK0.of_eq_zero_of_isZero hX, map_zero, Complex.arg_zero, zero_div]
 
+/-- Every object, zero or not, has nonnegative phase. -/
+theorem phase_nonneg (Z : StabilityFunction C) (X : C) : 0 ≤ Z.phase X := by
+  by_cases hX : IsZero X
+  · exact (Z.phase_eq_zero_of_isZero hX).ge
+  · exact (Z.phase_mem_Ioc hX).1.le
+
+/-- An object of larger phase than some object is nonzero. -/
+theorem not_isZero_of_phase_lt (Z : StabilityFunction C) {X Y : C} (h : Z.phase Y < Z.phase X) :
+    ¬ IsZero X :=
+  fun hX ↦ ((Z.phase_nonneg Y).trans_lt h).ne' (Z.phase_eq_zero_of_isZero hX)
+
 /-- Isomorphic objects have equal `phase`. -/
 theorem phase_eq_of_iso (Z : StabilityFunction C) {X Y : C} (e : X ≅ Y) :
     Z.phase X = Z.phase Y := by
@@ -116,6 +129,18 @@ theorem isSemistable_iff_of_iso (Z : StabilityFunction C) {X Y : C} (e : X ≅ Y
     rw [← Z.phase_eq_of_iso i]
     exact hA.phase_le_of_mono (m ≫ i.inv) hW
   exact ⟨transport e, transport e.symm⟩
+
+/-- Semistability is invariant under isomorphism. -/
+instance (Z : StabilityFunction C) : ObjectProperty.IsClosedUnderIsomorphisms Z.IsSemistable :=
+  ⟨fun e h => (Z.isSemistable_iff_of_iso e).1 h⟩
+
+/-- A simple object is semistable. -/
+theorem isSemistable_of_simple (Z : StabilityFunction C) (X : C) [Simple X] :
+    Z.IsSemistable X where
+  not_isZero := Simple.not_isZero X
+  phase_le_of_mono Y i _ hY := by
+    have : IsIso i := isIso_of_mono_of_ne_zero fun h => hY (IsZero.of_mono_eq_zero i h)
+    exact (Z.phase_eq_of_iso (asIso i)).le
 
 /-- In a short exact sequence with nonzero quotient, the subobject has phase at most that of
 the middle term if and only if the middle term has phase at most that of the quotient. -/
@@ -217,6 +242,19 @@ theorem phase_X₂_eq_phase_X₃_of_isZero_X₁ (Z : StabilityFunction C) {S : S
     (hS : S.ShortExact) (h₁ : IsZero S.X₁) : Z.phase S.X₂ = Z.phase S.X₃ := by
   have : IsIso S.g := hS.isIso_g_iff.2 h₁
   exact Z.phase_eq_of_iso (asIso S.g)
+
+/-- The quotient of `Y` by a subobject `X` of larger phase than `Y` is nonzero. -/
+theorem not_isZero_cokernel_of_phase_lt (Z : StabilityFunction C) {X Y : C} (i : X ⟶ Y) [Mono i]
+    (h : Z.phase Y < Z.phase X) : ¬ IsZero (cokernel i) :=
+  -- The terms of `ShortComplex.cokernelSequence i` are `X`, `Y` and `cokernel i`, by definition.
+  mt (Z.phase_X₂_eq_phase_X₁_of_isZero_X₃ (cokernelSequence_shortExact i)) h.ne
+
+/-- The quotient of `Y` by a subobject `X` of larger phase than `Y` has smaller phase than `Y`. -/
+theorem phase_cokernel_lt (Z : StabilityFunction C) {X Y : C} (i : X ⟶ Y) [Mono i]
+    (h : Z.phase Y < Z.phase X) : Z.phase (cokernel i) < Z.phase Y :=
+  -- The terms of `ShortComplex.cokernelSequence i` are `X`, `Y` and `cokernel i`, by definition.
+  (lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_of_shortExact (cokernelSequence_shortExact i)
+    (Z.not_isZero_cokernel_of_phase_lt i h))).1 h
 
 /-- A nonzero middle term of a short exact sequence has phase at most `φ` when each nonzero outer
 term does. -/

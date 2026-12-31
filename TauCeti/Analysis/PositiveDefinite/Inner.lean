@@ -17,7 +17,9 @@ Methods*, Theorem 4.1.1. All observations have the same norm
 (`TauCeti.IsInnerStationary.norm_apply_eq`), and the distance between two observations depends
 only on the lag (`TauCeti.IsInnerStationary.norm_sub_eq`), so a stationary family indexed by a
 group with separately continuous addition is continuous as soon as it is continuous at `0`
-(`TauCeti.IsInnerStationary.continuous_of_continuousAt_zero`).
+(`TauCeti.IsInnerStationary.continuous_of_continuousAt_zero`). The orbit of a vector under the
+powers of a linear isometric equivalence is stationary
+(`LinearIsometryEquiv.isInnerStationary_zpow_apply`).
 -/
 
 public section
@@ -54,6 +56,14 @@ theorem IsInnerStationary.posSemidef (h : IsInnerStationary 𝕜 X) {ι : Type*}
     exact (h (t i) (t j)).symm
   rw [heq]
   exact Matrix.posSemidef_gram _ _
+
+/-- The orbit `t ↦ Uᵗ x` of a vector under a linear isometric equivalence `U` is
+inner-stationary. -/
+theorem _root_.LinearIsometryEquiv.isInnerStationary_zpow_apply (U : H ≃ₗᵢ[𝕜] H) (x : H) :
+    IsInnerStationary 𝕜 fun t : ℤ ↦ (U ^ t) x :=
+  isInnerStationary_iff.mpr fun s t ↦ by
+    have hst : U ^ t = U ^ s * U ^ (t - s) := by rw [← zpow_add, add_sub_cancel]
+    simp [hst, LinearIsometryEquiv.inner_map_map]
 
 /-- The complex lag function of a stationary family is positive definite. -/
 theorem IsInnerStationary.isPositiveDefiniteSub {G : Type*} [AddCommGroup G]

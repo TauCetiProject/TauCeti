@@ -292,9 +292,7 @@ theorem isDomain_of_isCycloAdjConnected_of_irreducible {S : Set ℕ}
     (faithfulSMul_iff_algebraMap_injective _ _).2 <| by
       rw [IsScalarTower.algebraMap_eq R F]
       exact (algebraMap F _).injective.comp (FaithfulSMul.algebraMap_injective R F)
-  have hζ : aeval (AdjoinRoot.root (cyclotomic n F)) (cyclotomic n R) = 0 := by
-    rw [← aeval_map_algebraMap F, map_cyclotomic, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
-  exact (taylorAt_injective_of_irreducible hS hn hirr hζ).isDomain _
+  exact (taylorAt_injective_of_irreducible hS hn hirr (aeval_root_cyclotomic R F n)).isDomain _
 
 end CycloCompletion
 

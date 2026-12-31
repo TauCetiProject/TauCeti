@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Prod
+public import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
+import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.HalfSpinor
 
 /-!
 # Clifford multiplication and the `Spinᶜ` connection on the spinor bundle `W = W⁺ ⊕ W⁻`
@@ -64,8 +67,14 @@ the Hermitian metric of its half-spinor bundle (`TauCeti.AssociatedBundle.mvfder
 * `TauCeti.SpinCStructure.spinorCliffordMul_spinorCliffordMul`: the Clifford relation.
 * `TauCeti.SpinCStructure.inner_fst_add_inner_snd_spinorCliffordMul_left`: skew-adjointness.
 * `TauCeti.SpinCStructure.spinorCliffordMul_apply_neg_snd`: anticommutation with the chirality.
+* `TauCeti.SpinCStructure.spinorCovariantDerivative_def`: the `Spinᶜ` connection on `W` as a
+  direct-sum connection.
+* `TauCeti.SpinCStructure.contMDiffCovariantDerivative_spinorCovariantDerivative`: the `Spinᶜ`
+  connection on `W` is smooth.
 * `TauCeti.SpinCStructure.isCliffordCompatible_spinorCovariantDerivative`: the `Spinᶜ`
   connection on `W` is Clifford compatible.
+* `TauCeti.SpinCStructure.hom_spinorCovariantDerivative_smulIEquiv_eq_zero`: multiplication by `i`
+  is parallel for the `Spinᶜ` connection on `W`.
 
 ## References
 
@@ -97,7 +106,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {b : OrthonormalBasis (Fin 4) ℝ V}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ}
 
 /-! ### Clifford multiplication on `W = W⁺ ⊕ W⁻` -/
 
@@ -232,6 +241,19 @@ def spinorCovariantDerivative (hcov : cov.IsMetricCompatible) :
       (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
         A'))
 
+/-- The `Spinᶜ` connection on `W = W⁺ ⊕ W⁻` is the direct-sum connection
+(`CovariantDerivative.prod`) of the covariant derivatives of `ω` on the half-spinor bundles, so the
+calculus of direct-sum connections applies to it. -/
+theorem spinorCovariantDerivative_def (hcov : cov.IsMetricCompatible) :
+    s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov =
+      (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+        (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+          A')).prod
+      (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ)))
+        (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+          A')) :=
+  (rfl)
+
 /-- The `Spinᶜ` connection on `W = W⁺ ⊕ W⁻` is `∇^ω (ψ⁺, ψ⁻) = (∇^ω ψ⁺, ∇^ω ψ⁻)`. -/
 @[simp]
 theorem spinorCovariantDerivative_apply (hcov : cov.IsMetricCompatible)
@@ -246,16 +268,25 @@ theorem spinorCovariantDerivative_apply (hcov : cov.IsMetricCompatible)
             A') (fun y ↦ (ψ y).2) x v) :=
   CovariantDerivative.prod_apply _ _ ψ x v
 
+/-- **The `Spinᶜ` connection on `W = W⁺ ⊕ W⁻` is smooth**, for a smooth metric connection `∇` on `E`
+and a connection form `A'` on the determinant circle bundle. -/
+theorem contMDiffCovariantDerivative_spinorCovariantDerivative
+    (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') :
+    (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).ContMDiffCovariantDerivative ∞ := by
+  have := s.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ 1 hs A' cov hcov hA'
+  have := s.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ (-(1 : ℂ)) hs A' cov hcov hA'
+  rw [spinorCovariantDerivative_def]
+  exact CovariantDerivative.contMDiffCovariantDerivative_prod _ _
+
 /-- **The `Spinᶜ` connection on `W = W⁺ ⊕ W⁻` is Clifford compatible.** Let `∇` be a metric
 connection on the rank-four Riemannian bundle `E`, such as the Levi-Civita connection of a
-Riemannian four-manifold, and `A'` a connection form on the determinant circle bundle. The
-`Spinᶜ` connection `∇^ω` on `W` (`TauCeti.SpinCStructure.spinorCovariantDerivative`) is Clifford
-compatible with Clifford multiplication `c` on `W` and with `∇`: for sections `Y` of `E` and `ψ`
-of `W` differentiable at the base point,
+Riemannian four-manifold, and `A'` a one-form, such as a connection form, on the determinant circle
+bundle. The `Spinᶜ` connection `∇^ω` on `W` (`TauCeti.SpinCStructure.spinorCovariantDerivative`) is
+Clifford compatible with Clifford multiplication `c` on `W` and with `∇`: for sections `Y` of `E`
+and `ψ` of `W` differentiable at the base point,
 
 `∇^ω_X (c(Y) ψ) = c(∇_X Y) ψ + c(Y) ∇^ω_X ψ`. -/
-theorem isCliffordCompatible_spinorCovariantDerivative
-    (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') :
+theorem isCliffordCompatible_spinorCovariantDerivative (hcov : cov.IsMetricCompatible) :
     (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).IsCliffordCompatible cov
       (s.spinorCliffordMul o hQ b ρ hρ) := by
   rw [spinorCovariantDerivative]
@@ -264,7 +295,21 @@ theorem isCliffordCompatible_spinorCovariantDerivative
     (fun y w ψ ↦ by simp only [spinorCliffordMul_apply, cliffordMulL_apply_apply]) ?_ ?_ <;>
   · intro Y ψ x hY hψ X
     simp only [cliffordMulL_apply_apply]
-    exact covariantDerivative_cliffordMul_connectionForm s hs A' cov hcov hA' _ hY hψ X
+    exact covariantDerivative_cliffordMul_connectionForm s hs A' cov hcov _ hY hψ X
+
+/-- **Multiplication by `i` is parallel** for the `Spinᶜ` connection on `W⁺ ⊕ W⁻`. -/
+theorem hom_spinorCovariantDerivative_smulIEquiv_eq_zero (hcov : cov.IsMetricCompatible) (x : B) :
+    (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).hom
+      (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov)
+      (fun y ↦ (Complex.smulIEquiv (s.halfSpinorBundle o hQ b ρ hρ 1 y ×
+        s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) y)).toContinuousLinearMap) x = 0 := by
+  refine CovariantDerivative.hom_smulIEquiv_eq_zero _ fun σ hσ ↦ ?_
+  have hσ' := mdifferentiableAt_section_prod_iff.1 hσ
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [smul_apply, spinorCovariantDerivative_apply, spinorCovariantDerivative_apply]
+  simp only [Pi.smul_apply, Prod.smul_fst, Prod.smul_snd, Prod.smul_mk]
+  rw [AssociatedBundle.covariantDerivative_const_smul (𝕜 := ℂ) _ hσ'.1 Complex.I v,
+    AssociatedBundle.covariantDerivative_const_smul (𝕜 := ℂ) _ hσ'.2 Complex.I v]
 
 end Connection
 

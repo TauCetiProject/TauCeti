@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCoefficients
+import TauCeti.GroupTheory.Torsion.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
 # Cohomological dimension tested on torsion coefficients
@@ -34,6 +36,9 @@ by its torsion hypothesis on `M`, which is why the two are kept apart.
   vanishes for every `i > n` and every discrete torsion `G`-module `M`.
 * `TauCeti.cohomologicalDimensionAt_le_iff_torsion`: the same characterization of
   `cd_p G ≤ n`.
+* `TauCeti.subsingleton_continuousCohomology_of_forall_addOrderOf_eq`: `Hⁱ(G, M)` vanishes for
+  `i > n` and a discrete torsion module `M` if `cd_p G ≤ n` for every prime `p` which is the order
+  of an element of `M`.
 
 ## References
 
@@ -80,14 +85,16 @@ private theorem CohomologicalDimensionLE.nsmul_eq_zero {n : ℕ}
     ext m
     rfl
   -- `Hⁱ(G, -)` is additive, so it sends `c • 𝟙` to `c • 𝟙`
-  have hmap : ContinuousCohomology.coeffMap (c • 𝟙 (ofDiscreteModule ℤ G M)) i = c • 𝟙 _ :=
-    (ContinuousCohomology.continuousCohomologyFunctor ℤ G i).map_nsmul.trans
-      (congrArg (c • ·) ((ContinuousCohomology.continuousCohomologyFunctor ℤ G i).map_id _))
-  rw [hfac, ContinuousCohomology.coeffMap_comp] at hmap
+  have hmap : (continuousCohomologyFunctor ℤ G i).map (c • 𝟙 (ofDiscreteModule ℤ G M)) = c • 𝟙 _ :=
+    (continuousCohomologyFunctor ℤ G i).map_nsmul.trans
+      (congrArg (c • ·) ((continuousCohomologyFunctor ℤ G i).map_id _))
+  rw [hfac, CategoryTheory.Functor.map_comp] at hmap
   have hx := congrArg (fun f ↦ (f : continuousCohomology i _ ⟶ _) x) hmap
-  simp only [ConcreteCategory.comp_apply, Subsingleton.elim (ContinuousCohomology.coeffMap _ i x) 0,
-    map_zero] at hx
-  simpa using hx.symm
+  simp only [ConcreteCategory.comp_apply,
+    Subsingleton.elim (α := continuousCohomology i (ofDiscreteModule ℤ G K))
+      ((continuousCohomologyFunctor _ _ i).map _ x) 0, map_zero, TopModuleCat.hom_nsmul, smul_apply,
+    continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] at hx
+  exact hx.symm
 
 variable [CompactSpace G]
 
@@ -112,8 +119,9 @@ theorem cohomologicalDimensionLE_iff_torsion (hp : p.Prime) {n : ℕ} :
       Nat.exists_eq_pow_mul_and_not_dvd (Nat.card_pos (α := N)).ne' p hp.ne_one
     have hcy : c • y = 0 := h.nsmul_eq_zero
       (fun m ↦ ⟨b, by rw [smul_smul, ← hcard, card_nsmul_eq_zero']⟩) hi y
-    have hcx : c • ContinuousCohomology.coeffMap (ofDiscreteModuleMap N.subtype.toIntLinearMap
-        (N.restrictDistribMulAction_coe_smul hN)) i y = 0 := by
+    have hcx : c • (continuousCohomologyFunctor _ _ i).map
+      (ofDiscreteModuleMap N.subtype.toIntLinearMap
+        (N.restrictDistribMulAction_coe_smul hN)) y = 0 := by
       rw [← map_nsmul, hcy, map_zero]
     -- the class is killed by the coprime integers `p ^ k` and `c`
     exact (nsmul_eq_zero_iff_of_coprime ((hp.coprime_iff_not_dvd.2 hc).pow_left k)).1 ⟨hk, hcx⟩
@@ -132,5 +140,33 @@ theorem cohomologicalDimensionAt_le_iff_torsion (hp : p.Prime) (n : ℕ) :
         [DistribMulAction G M] [ContinuousSMul G M], IsAddTorsion M → ∀ i : ℕ, n < i →
         AddCommGroup.primaryComponent (continuousCohomology i (ofDiscreteModule ℤ G M)) p = ⊥ := by
   rw [cohomologicalDimensionAt_le_iff, cohomologicalDimensionLE_iff_torsion hp]
+
+/-- **Vanishing above the cohomological dimensions of the primes of `M`.** Let `M` be a discrete
+torsion `G`-module such that `cd_p G ≤ n` for every prime `p` which is the order of an element of
+`M`. Then `Hⁱ(G, M)` vanishes for every `i > n`. -/
+theorem subsingleton_continuousCohomology_of_forall_addOrderOf_eq {n : ℕ} {M : Type (max u v)}
+    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [ContinuousSMul G M] (hM : IsAddTorsion M)
+    (h : ∀ p : ℕ, p.Prime → (∃ x : M, addOrderOf x = p) → cohomologicalDimensionAt.{v} p G ≤ n)
+    {i : ℕ} (hi : n < i) : Subsingleton (continuousCohomology i (ofDiscreteModule ℤ G M)) := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hi)
+  refine (ContinuousCohomology.isAddTorsion_continuousCohomology
+    j).subsingleton_of_forall_primaryComponent_eq_bot fun p hp ↦ ?_
+  by_cases hpM : ∃ x : M, addOrderOf x = p
+  · exact (cohomologicalDimensionAt_le_iff_torsion hp n).1 (h p hp hpM) M hM _ hi
+  refine (AddSubgroup.eq_bot_iff_forall _).2 fun x ⟨k, hk⟩ ↦ ?_
+  -- `x` comes from a finite `G`-stable subgroup `N`, whose order is prime to `p` and kills `x`
+  obtain ⟨N, hN, hfin, y, rfl⟩ :=
+    ContinuousCohomology.exists_finite_addSubgroup_coeffMap_eq hM (j + 1) x
+  let := N.restrictDistribMulAction hN
+  have : ContinuousSMul G N := N.restrictDistribMulAction_continuousSMul hN
+  have hy : Nat.card N • y = 0 :=
+    ContinuousCohomology.nsmul_continuousCohomology_eq_zero (fun _ ↦ card_nsmul_eq_zero') _ y
+  have hpN : ¬ p ∣ Nat.card N := fun hdvd ↦ by
+    have : Fact p.Prime := ⟨hp⟩
+    obtain ⟨z, hz⟩ := exists_prime_addOrderOf_dvd_card' p hdvd
+    exact hpM ⟨z, by rw [AddSubgroup.addOrderOf_coe, hz]⟩
+  exact (nsmul_eq_zero_iff_of_coprime ((hp.coprime_iff_not_dvd.2 hpN).pow_left k)).1
+    ⟨hk, by rw [← map_nsmul, hy, map_zero]⟩
 
 end TauCeti

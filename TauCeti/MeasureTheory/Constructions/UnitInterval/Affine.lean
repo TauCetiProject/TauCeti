@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -16,6 +18,9 @@ The affine map `s ↦ b + L s`, `L > 0`, carries the unit interval `I` onto the 
 forward to `L⁻¹` times Lebesgue measure on the half-open cell `[b, b + L)`. Since the right
 endpoint of `I` is a null set, almost every point of `I` lies in `[0, 1)`.
 
+Pullback to `I` preserves `Lᵖ` membership and the constant in an `Lᵖ` estimate because it
+rescales both seminorms by the same factor.
+
 ## Main results
 
 * `TauCeti.unitInterval.ae_coe_lt_one`: almost every point of `I` is below `1`.
@@ -23,12 +28,16 @@ endpoint of `I` is a null set, almost every point of `I` lies in `[0, 1)`.
   `s ↦ b + L s` is `L⁻¹` times Lebesgue measure on `[b, b + L)`.
 * `TauCeti.measurableEmbedding_unitInterval_add_mul`: `s ↦ b + L s` is a measurable embedding
   of `I` into the line.
+* `TauCeti.memLp_comp_unitInterval_add_mul_iff`: a function belongs to `Lᵖ` on `[b, b + L)`
+  if and only if its pullback belongs to `Lᵖ` on `I`.
+* `TauCeti.eLpNorm_comp_unitInterval_add_mul_le_mul_iff`: the bound `‖f‖ₚ ≤ C ‖g‖ₚ` on the cell
+  is equivalent to the same bound on `I` for the two pullbacks.
 -/
 
 public section
 
 open MeasureTheory Set
-open scoped unitInterval
+open scoped ENNReal unitInterval
 
 namespace TauCeti
 
@@ -62,5 +71,30 @@ theorem measurableEmbedding_unitInterval_add_mul (b : ℝ) {L : ℝ} (hL : 0 < L
     MeasurableEmbedding (fun s : I ↦ b + L * (s : ℝ)) :=
   ((measurableEmbedding_addLeft b).comp (measurableEmbedding_mulLeft₀ hL.ne')).comp
     unitInterval.measurableEmbedding_subtypeVal
+
+variable {X Y : Type*} [TopologicalSpace X] [ContinuousENorm X] [TopologicalSpace Y]
+  [ContinuousENorm Y] {f : ℝ → X} {g : ℝ → Y} {p : ℝ≥0∞} {b L : ℝ}
+
+/-- The affine pullback to the unit interval belongs to `Lᵖ` exactly when the original
+function belongs to `Lᵖ` on the cell `[b, b + L)`. -/
+theorem memLp_comp_unitInterval_add_mul_iff (hL : 0 < L) :
+    MemLp (f ∘ fun s : I ↦ b + L * (s : ℝ)) p volume ↔
+      MemLp f p (volume.restrict (Ico b (b + L))) := by
+  rw [← (measurableEmbedding_unitInterval_add_mul b hL).memLp_map_measure_iff,
+    map_volume_unitInterval_add_mul hL, ← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul]
+  exact memLp_smul_measure_nnreal_iff (Real.toNNReal_pos.mpr (inv_pos.mpr hL)).ne'
+
+/-- Affine pullback from a cell to the unit interval preserves `Lᵖ` comparisons with the
+same constant, since both seminorms acquire the same factor. -/
+theorem eLpNorm_comp_unitInterval_add_mul_le_mul_iff (hL : 0 < L) {C : ℝ≥0∞} :
+    eLpNorm (f ∘ fun s : I ↦ b + L * (s : ℝ)) p volume ≤
+      C * eLpNorm (g ∘ fun s : I ↦ b + L * (s : ℝ)) p volume ↔
+    eLpNorm f p (volume.restrict (Ico b (b + L))) ≤
+      C * eLpNorm g p (volume.restrict (Ico b (b + L))) := by
+  have he := measurableEmbedding_unitInterval_add_mul b hL
+  have hc : ENNReal.ofReal L⁻¹ ≠ 0 := by positivity
+  simp only [← he.eLpNorm_map_measure, map_volume_unitInterval_add_mul hL,
+    eLpNorm_smul_measure_of_ne_zero hc, smul_eq_mul]
+  rw [mul_left_comm C, ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)]
 
 end TauCeti

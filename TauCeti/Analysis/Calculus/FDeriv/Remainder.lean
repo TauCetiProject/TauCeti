@@ -12,12 +12,13 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -51,9 +52,15 @@ For a family that is jointly `C²` at the graph of `x` the remainder is quadrati
 (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`). This is the bound on the nonlinear
 part of a map that a Newton iteration needs.
 
-All of these assume regularity only at the points `(p, x p)`, `p ∈ K`. Since `C^k` regularity at
-a point holds near it, it then holds on a neighbourhood of uniform radius about the compact graph,
-which is where the mean value inequality is applied.
+All of these compact-family results assume regularity only at the points `(p, x p)`, `p ∈ K`.
+Since `C^k` regularity at a point holds near it, it then holds on a neighbourhood of uniform radius
+about the compact graph, which is where the mean value inequality is applied.
+
+The same two-point bound holds for a single map `g` that is differentiable on a closed ball about
+`c` and whose derivative is Lipschitz at the centre there, `‖Dg(y) - Dg(c)‖ ≤ L ‖y - c‖`
+(`TauCeti.norm_sub_sub_fderiv_sub_le_mul`, from the quadratic mean value inequality
+`Convex.norm_image_sub_sub_le_of_norm_fderiv_sub_le`); applied to a gradient whose Hessian is
+Lipschitz at a minimizer it bounds the secant error of a quasi-Newton step.
 
 If `g` has derivative `g'` within `s` and `g'` is `α`-Hölder with constant `H` on `s`, then along
 a segment from `x` to `x + w` in `s` the first-order remainder is at most `H ‖w‖^(1 + α)`
@@ -63,13 +70,19 @@ For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainder
 globally, with an explicit constant: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
 (`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`), and between two points
 of a convex set on which the derivative is `L`-Lipschitz the remainder is at most `L ‖y - x‖²`
-(`LipschitzOnWith.norm_sub_sub_fderiv_le`). More generally, if
+(`LipschitzOnWith.norm_sub_sub_fderiv_le`). If `g` moreover has compact support, the bound
+improves by the factor `1 / (1 + ‖a‖²)`, up to the constant
+(`HasCompactSupport.exists_norm_add_sub_sub_fderiv_le`): for large `a` both `g a` and `Dg(a)`
+vanish, and `g (a + b)` can be nonzero only if `b` is at least comparable to `a`. This decay
+compensates a quadratic growth in `a` of the squared increments. More generally, if
 `g` is differentiable on the closed ball of radius `‖b‖` about `a` and `‖Dg(a + w) - M‖ ≤ φ ‖w‖`
 for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, ‖b‖]`, then
 `‖g (a + b) - g a - M b‖ ≤ ∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_le_integral`). The case
 `M = Dg(a)` bounds the remainder (`TauCeti.norm_add_sub_sub_fderiv_le_integral`), and `M = 0`
-bounds the increment `‖g (a + b) - g a‖`. A `C²` map with
-bounded second derivative has a Lipschitz derivative (`ContDiff.exists_lipschitzWith_fderiv`). If
+bounds the increment `‖g (a + b) - g a‖`. A map with differentiable derivative and second
+derivative bounded by `C` has a `C`-Lipschitz derivative
+(`TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le`; `ContDiff.exists_lipschitzWith_fderiv`
+is the case of a `C²` map). If
 `g` is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
 `L ‖b‖²`-Lipschitz, because the second derivative is symmetric
 (`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`).
@@ -256,6 +269,32 @@ theorem IsCompact.exists_pos_forall_norm_sub_le_mul (hK : IsCompact K)
   refine ⟨δ, hδ, L, fun p hp y hy => ?_⟩
   simpa using hL p hp (y - x p) 0 hy (by simpa using hδ.le)
 
+/-- **Two-point quadratic remainder from a Lipschitz derivative at a point.** If `g` is
+differentiable on the closed ball of radius `r` about `c` and
+`‖Dg(y) - Dg(c)‖ ≤ L ‖y - c‖` there, then for increments `a`, `b` of norm at most `r`,
+`‖g (c + a) - g (c + b) - Dg(c) (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖`. Only the derivative at the
+centre `c` is compared with the others, so no Lipschitz bound between two other points is
+needed. -/
+theorem TauCeti.norm_sub_sub_fderiv_sub_le_mul {g : E → G} {c : E} {r L : ℝ}
+    (hd : ∀ y ∈ closedBall c r, DifferentiableAt ℝ g y)
+    (hL : ∀ y ∈ closedBall c r, ‖fderiv ℝ g y - fderiv ℝ g c‖ ≤ L * ‖y - c‖) {a b : E}
+    (ha : ‖a‖ ≤ r) (hb : ‖b‖ ≤ r) :
+    ‖g (c + a) - g (c + b) - fderiv ℝ g c (a - b)‖ ≤ L * max ‖a‖ ‖b‖ * ‖a - b‖ := by
+  have hca : c + a ∈ closedBall c r := by simpa [mem_closedBall, dist_eq_norm] using ha
+  have hcb : c + b ∈ closedBall c r := by simpa [mem_closedBall, dist_eq_norm] using hb
+  rcases lt_or_ge L 0 with hL0 | hL0
+  · -- A negative constant forces `a = b = 0`.
+    have h0 {v : E} (hv : c + v ∈ closedBall c r) : v = 0 := by
+      have h := (norm_nonneg _).trans (hL _ hv)
+      rw [add_sub_cancel_left] at h
+      exact norm_eq_zero.1 (le_antisymm (nonpos_of_mul_nonneg_right h hL0) (norm_nonneg v))
+    simp [h0 hca, h0 hcb]
+  have h := (convex_closedBall c r).norm_image_sub_sub_le_of_norm_fderiv_sub_le hd hL hcb hca
+  rw [add_sub_add_left_eq_sub, add_sub_cancel_left, add_sub_cancel_left] at h
+  -- The arithmetic mean of `‖a‖` and `‖b‖` is at most their maximum.
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  nlinarith [le_max_left ‖a‖ ‖b‖, le_max_right ‖a‖ ‖b‖]
+
 /-- **Uniform quadratic remainder over a compact parameter set.** Let `F : P → E → G` be jointly
 `C²` at the points `(p, x p)`, where `x : P → E` is continuous on a compact set `K` and `p ∈ K`.
 Then there are `δ > 0` and `L` such that for every `p ∈ K` and all increments `a`, `b` of norm at
@@ -272,24 +311,11 @@ theorem IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul (hK : IsCompa
     (fun p hp => contDiffAt_fderiv_uncurry (hF p hp) (by norm_num)) hx
   obtain ⟨r, hr, hdiff⟩ :=
     hK.exists_pos_forall_differentiableAt (fun p hp => (hF p hp).of_le one_le_two) hx
-  set ρ := min δ (r / 2)
-  refine ⟨ρ, by positivity, max L 0, fun p hp a b ha hb => ?_⟩
-  set m := max ‖a‖ ‖b‖
-  have hm : m ≤ ρ := max_le ha hb
-  have hxa : x p + a ∈ closedBall (x p) m := by simp [mem_closedBall, dist_eq_norm, m]
-  have hxb : x p + b ∈ closedBall (x p) m := by simp [mem_closedBall, dist_eq_norm, m]
-  have hbound (y : E) (hy : y ∈ closedBall (x p) m) :
-      ‖fderiv ℝ (F p) y - fderiv ℝ (F p) (x p)‖ ≤ max L 0 * m := by
-    rw [mem_closedBall, dist_eq_norm] at hy
-    calc ‖fderiv ℝ (F p) y - fderiv ℝ (F p) (x p)‖ ≤ L * ‖y - x p‖ :=
-          hL p hp y (hy.trans (hm.trans (min_le_left _ _)))
-      _ ≤ max L 0 * ‖y - x p‖ := mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
-      _ ≤ max L 0 * m := mul_le_mul_of_nonneg_left hy (le_max_right _ _)
-  have hdiff' (y : E) (hy : y ∈ closedBall (x p) m) : DifferentiableAt ℝ (F p) y := by
-    rw [mem_closedBall, dist_eq_norm] at hy
-    exact hdiff p hp y (by linarith [min_le_right δ (r / 2)])
-  simpa [add_sub_add_left_eq_sub] using
-    (convex_closedBall (x p) m).norm_image_sub_le_of_norm_fderiv_le' hdiff' hbound hxb hxa
+  refine ⟨min δ (r / 2), by positivity, L, fun p hp a b ha hb => ?_⟩
+  refine TauCeti.norm_sub_sub_fderiv_sub_le_mul (fun y hy => ?_) (fun y hy => ?_) ha hb
+  all_goals rw [mem_closedBall, dist_eq_norm] at hy
+  · exact hdiff p hp y (by linarith [min_le_right δ (r / 2)])
+  · exact hL p hp y (hy.trans (min_le_left _ _))
 
 /-- **Quadratic remainder at a point.** If `f : E → G` is `C²` at `x₀`, there are `δ > 0` and `L`
 such that `‖f (x₀ + a) - f (x₀ + b) - fderiv ℝ f x₀ (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖` for all
@@ -357,6 +383,54 @@ theorem LipschitzWith.norm_add_sub_sub_fderiv_le (hL : LipschitzWith L (fderiv �
   simpa [sq, mul_assoc] using (hL.lipschitzOnWith (s := univ)).norm_sub_sub_fderiv_le
     (fun y _ ↦ hg y) convex_univ (mem_univ a) (mem_univ (a + b))
 
+/-- The derivative of a compactly supported `C²` map is Lipschitz. -/
+theorem HasCompactSupport.exists_lipschitzWith_fderiv (hgc : HasCompactSupport g)
+    (hg : ContDiff ℝ 2 g) : ∃ L : ℝ≥0, LipschitzWith L (fderiv ℝ g) :=
+  ContDiff.lipschitzWith_of_hasCompactSupport (hgc.fderiv ℝ)
+    (hg.fderiv_right (m := 1) one_add_one_eq_two.le) one_ne_zero
+
+/-- **The Taylor remainder of a compactly supported map.** If `g` is differentiable with compact
+support and a Lipschitz derivative, then for some constant `C`, all points `x` and all increments
+`h`, `‖g (x + h) - g x - Dg(x) h‖ ≤ C ‖h‖² / (1 + ‖x‖²)`. -/
+theorem HasCompactSupport.exists_norm_add_sub_sub_fderiv_le (hgc : HasCompactSupport g)
+    (hg : Differentiable ℝ g) (hL : LipschitzWith L (fderiv ℝ g)) :
+    ∃ C, 0 ≤ C ∧ ∀ x h, ‖g (x + h) - g x - fderiv ℝ g x h‖ ≤ C * ‖h‖ ^ 2 / (1 + ‖x‖ ^ 2) := by
+  obtain ⟨M, hM⟩ := hgc.exists_bound_of_continuous hg.continuous
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  obtain ⟨R, hR, hsupp⟩ := hgc.isCompact.isBounded.subset_closedBall_lt 0 0
+  refine ⟨L * (1 + 4 * R ^ 2) + 8 * M + M * R⁻¹ ^ 2, by positivity, fun x h ↦ ?_⟩
+  rw [le_div_iff₀ (by positivity)]
+  rcases le_or_gt ‖x‖ (2 * R) with hx | hx
+  · -- Near the support the derivative is Lipschitz.
+    have h1 := hL.norm_add_sub_sub_fderiv_le hg x h
+    have h2 : ‖x‖ ^ 2 ≤ 4 * R ^ 2 := by nlinarith [norm_nonneg x]
+    calc ‖g (x + h) - g x - fderiv ℝ g x h‖ * (1 + ‖x‖ ^ 2)
+        ≤ (L * ‖h‖ * ‖h‖) * (1 + 4 * R ^ 2) := by gcongr
+      _ = L * (1 + 4 * R ^ 2) * ‖h‖ ^ 2 := by ring
+      _ ≤ _ := by gcongr; linarith [show 0 ≤ 8 * M + M * R⁻¹ ^ 2 by positivity]
+  · -- Away from it only `g (x + h)` can be nonzero, and only for `‖h‖ ≥ ‖x‖ / 2`.
+    have hxs : x ∉ tsupport g := fun hxs ↦ by
+      have := mem_closedBall_zero_iff.1 (hsupp hxs)
+      linarith
+    rw [image_eq_zero_of_notMem_tsupport hxs, fderiv_of_notMem_tsupport ℝ hxs]
+    by_cases hxh : g (x + h) = 0
+    · simp only [hxh, sub_zero, FunLike.coe_zero, Pi.zero_apply, norm_zero, zero_mul]
+      positivity
+    have h1 : ‖x + h‖ ≤ R := mem_closedBall_zero_iff.1 (hsupp (subset_tsupport g hxh))
+    have h2 : ‖x‖ ≤ 2 * ‖h‖ := by linarith [norm_sub_le_norm_add x h]
+    have h3 : 1 ≤ R⁻¹ ^ 2 * ‖h‖ ^ 2 := by
+      rw [← mul_pow]
+      exact one_le_pow₀ (by rw [inv_mul_eq_div, one_le_div hR]; linarith)
+    have h4 : ‖x‖ ^ 2 ≤ 8 * ‖h‖ ^ 2 := by nlinarith [norm_nonneg x]
+    simp only [sub_zero, FunLike.coe_zero, Pi.zero_apply]
+    calc ‖g (x + h)‖ * (1 + ‖x‖ ^ 2) ≤ M * (R⁻¹ ^ 2 * ‖h‖ ^ 2 + 8 * ‖h‖ ^ 2) := by
+          gcongr
+          exact hM _
+      _ = (8 * M + M * R⁻¹ ^ 2) * ‖h‖ ^ 2 := by ring
+      _ ≤ _ := by
+          gcongr
+          linarith [show 0 ≤ L * (1 + 4 * R ^ 2) by positivity]
+
 /-- **The remainder of an affine approximation under a modulus.** Let `f` be differentiable at
 every point of the closed ball of radius `‖v‖` about `ω`, let `L` be a continuous linear map with
 `‖f'(ω + w) - L‖ ≤ φ ‖w‖` for `‖w‖ ≤ ‖v‖`, and let `φ` be monotone on `[0, ‖v‖]`. Then
@@ -410,14 +484,21 @@ theorem TauCeti.norm_add_sub_sub_fderiv_le_integral {f : E → F} (ω v : E) {φ
     ‖f (ω + v) - f ω - fderiv ℝ f ω v‖ ≤ ∫ t in (0 : ℝ)..‖v‖, φ t :=
   TauCeti.norm_add_sub_sub_le_integral ω v _ hf hφ hφf
 
+/-- If the derivative of `g` is differentiable and the second iterated derivative of `g` is bounded
+by `C`, then the derivative of `g` is Lipschitz with constant `C`. The second derivative need not be
+continuous. -/
+theorem TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le {C : ℝ}
+    (hg : Differentiable ℝ (fderiv ℝ g)) (hC : ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) :
+    LipschitzWith C.toNNReal (fderiv ℝ g) :=
+  TauCeti.lipschitzWith_of_norm_fderiv_le hg fun y ↦ by
+    rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
+    exact hC y
+
 /-- A `C²` map whose second iterated derivative is bounded has a Lipschitz derivative. -/
 theorem ContDiff.exists_lipschitzWith_fderiv (hg : ContDiff ℝ 2 g)
-    (hb : ∃ C, ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) : ∃ L : ℝ≥0, LipschitzWith L (fderiv ℝ g) := by
-  obtain ⟨C, hC⟩ := hb
-  refine ⟨C.toNNReal, lipschitzWith_of_nnNorm_fderiv_le
-    ((hg.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)) fun y ↦ ?_⟩
-  rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-  exact (hC y).trans (Real.le_coe_toNNReal C)
+    (hb : ∃ C, ∀ y, ‖iteratedFDeriv ℝ 2 g y‖ ≤ C) : ∃ L : ℝ≥0, LipschitzWith L (fderiv ℝ g) :=
+  hb.elim fun C hC ↦ ⟨C.toNNReal, TauCeti.lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
+    ((hg.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)) hC⟩
 
 /-- For a `C²` map whose second derivative is `L`-Lipschitz, the first-order Taylor remainder
 `p ↦ g (p + b) - g p - Dg(p) b` is `L ‖b‖²`-Lipschitz. -/

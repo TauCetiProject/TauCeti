@@ -8,18 +8,23 @@ module
 -- Public: `Mathlib.RingTheory.TensorProduct.Basic` carries the `L`-algebra structure
 -- `Algebra.TensorProduct.leftAlgebra` on `L ⊗[K] A`, which occurs in both types below.
 -- `Mathlib.LinearAlgebra.TensorProduct.Opposite` carries the algebra structures on `Aᵐᵒᵖ` and
--- `(L ⊗[K] A)ᵐᵒᵖ` in the type of `baseChangeOpAlgEquiv`, and the compiler needs
--- `Algebra.TensorProduct.opAlgEquiv`, used in its body, to be public.
+-- `(L ⊗[K] A)ᵐᵒᵖ` in the types of `baseChangeOpAlgEquiv` and `AlgEquiv.baseChangeOp`, and the
+-- compiler needs `Algebra.TensorProduct.opAlgEquiv`, used in the body of the former, to be public.
 public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 public import Mathlib.RingTheory.TensorProduct.Basic
 -- `Tower` supplies the underlying linear scalar-extension equivalences.
-import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 -- Public: `Algebra.TensorProduct.congr` supplies the scalar-automorphism action exported below,
 -- and `TensorProduct.map` occurs in the type of `ScalarAut.comul_smul` downstream.
 public import Mathlib.RingTheory.TensorProduct.Maps
--- Proof-only: `LinearMap.baseChangeₛₗ` defines `ScalarAut.semilinearMap`.
+-- Proof-only: `tensorProductMap_toLinearMap_eq_smul` proves `ScalarAut.tensorProductMap_eq_smul`
+-- and `Algebra.TensorProduct.comm_smul_eq_map`.
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+-- Proof-only: `LinearMap.baseChangeₛₗ` defines `ScalarAut.semilinearMap`, and
+-- `LinearEquiv.baseChangeₛₗ` defines `ScalarAut.semilinearEquiv`.
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change is compatible with `⊗`, with `ᵐᵒᵖ`, and with itself
@@ -39,24 +44,36 @@ with passing to the opposite algebra, and composes in stages:
   acts as the tensor of its submodule inclusion.
 * `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv`:
   `L ⊗[K] (A ⊗[K] B) ≃ₐ[L] (L ⊗[K] A) ⊗[L] (L ⊗[K] B)`;
+* `Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_tmul_eq_mul`: its inverse multiplies
+  the images of the two factors in `L ⊗[K] (A ⊗[K] B)`;
 * `TauCeti.Algebra.mulBaseChange`: the map
   `(L ⊗[K] A) ⊗[K] (L ⊗[K] B) →ₐ[L] L ⊗[K] (A ⊗[K] B)` multiplying the scalar factors;
 * `TauCeti.Algebra.TensorProduct.baseChangeOpAlgEquiv`: `L ⊗[K] Aᵐᵒᵖ ≃ₐ[L] (L ⊗[K] A)ᵐᵒᵖ`;
+* `AlgEquiv.baseChangeOp`: the base change `R ⊗[F] A ≃ₐ[R] (R ⊗[F] A')ᵐᵒᵖ`, `r ⊗ a ↦ r ⊗ e a`,
+  of an anti-isomorphism `e : A ≃ₐ[F] A'ᵐᵒᵖ`; the base change of an involutive anti-automorphism
+  is involutive (`AlgEquiv.baseChangeOp_unop_baseChangeOp`, `AlgEquiv.baseChangeOp_symm_apply`);
 * `TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv`:
   `M ⊗[L] (L ⊗[K] A) ≃ₐ[M] M ⊗[K] A` for a tower `K → L → M`.
 * `TauCeti.Algebra.TensorProduct.baseChangeTowerRightAlgEquiv`: the same tower comparison as an
   `M`-algebra equivalence with tensor factors in coordinate-ring order,
   `(L ⊗[K] A) ⊗[L] M ≃ₐ[M] A ⊗[K] M`.
+* `Algebra.TensorProduct.comm_smul_eq_map`: exchanging the factors of `L ⊗[K] A` turns the action of
+  a monoid on the left factor into the map that it induces on the right factor.
 * `Algebra.TensorProduct.rightMulSemiringAction`: a monoid acting on `L` by
   `K`-algebra endomorphisms acts on `A ⊗[K] L` through the right factor.
 * `TauCeti.Algebra.TensorProduct.baseChangeAutHom`: the base change `σ ↦ id ⊗ σ` of
   automorphisms of `L` along a commutative algebra `A`, acting on `A ⊗[K] L`; it is
   `MulSemiringAction.toAlgAut` of the right-factor action
   (`rightMulSemiringAction_smul_eq_baseChangeAutHom`).
+* `TauCeti.ScalarAut.smul_add_tensor`, `TauCeti.ScalarAut.mul_smul_tensor`,
+  `TauCeti.ScalarAut.smul_inv_smul_tensor`, `TauCeti.ScalarAut.inv_smul_smul_tensor`: the laws of
+  the scalar action, for the `SMul` instance of the tensor product.
 * `TauCeti.ScalarAut.semilinearMap`: the scalar action as a semilinear map over `L`.
+* `TauCeti.ScalarAut.semilinearEquiv`: the scalar action as a semilinear equivalence over `L`.
 * `TauCeti.ScalarAut.tensorProductMap_eq_smul`, `TauCeti.ScalarAut.algebraTensorProductMap_eq_smul`:
   the scalar-factor action of `σ` is both `TensorProduct.map σ id` and
-  `Algebra.TensorProduct.map σ id`.
+  `Algebra.TensorProduct.map σ id`; `TauCeti.ScalarAut.rTensor_toLinearMap_eq_smul`: it is
+  `LinearMap.rTensor` of `σ`.
 * `TauCeti.ScalarAut.map_smul_eq_of_forall_one_tmul`: an `L`-linear map out of `L ⊗[K] A`
   intertwines the action of `σ` with a `σ`-semilinear map fixing the images of the tensors `1 ⊗ a`.
 * `TauCeti.ScalarAut.toAlgAut` and `TauCeti.ScalarAut.instMulSemiringAction`: scalar
@@ -223,6 +240,31 @@ theorem baseChangeTensorAlgEquiv_symm_comp_includeRight :
   refine Algebra.TensorProduct.ext' fun l b ↦ ?_
   rw [AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.one_def]
   simp
+
+/-- The inverse base change distribution sends `x ⊗ y` to the product of the images of `x` and `y`
+under the base changes of the two inclusions. Here `x` and `y` need not be pure tensors. -/
+theorem _root_.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_tmul_eq_mul
+    (x : L ⊗[K] A) (y : L ⊗[K] B) :
+    (baseChangeTensorAlgEquiv K L A B).symm (x ⊗ₜ[L] y) =
+      Algebra.TensorProduct.map (AlgHom.id L L) Algebra.TensorProduct.includeLeft x *
+        Algebra.TensorProduct.map (AlgHom.id L L) Algebra.TensorProduct.includeRight y := by
+  rw [← baseChangeTensorAlgEquiv_symm_comp_includeLeft,
+    ← baseChangeTensorAlgEquiv_symm_comp_includeRight]
+  simp [← map_mul]
+
+/-- The distribution of scalar extension over the tensor product sends the scalar extension of
+`a ↦ a ⊗ 1` to `z ↦ z ⊗ 1`. -/
+theorem baseChangeTensorAlgEquiv_comp_map_includeLeft :
+    (baseChangeTensorAlgEquiv K L A B).toAlgHom.comp
+        (Algebra.TensorProduct.map (AlgHom.id L L)
+          (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] B)) =
+      Algebra.TensorProduct.includeLeft (R := L) (S := L) (A := L ⊗[K] A) (B := L ⊗[K] B) := by
+  refine AlgHom.ext fun z ↦ ?_
+  rw [AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply, AlgHom.coe_tensorProduct_map_id,
+    Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq,
+    AlgEquiv.coe_toAlgHom, ← AlgEquiv.coe_toLinearEquiv,
+    baseChangeTensorAlgEquiv_toLinearEquiv]
+  exact TensorProduct.AlgebraTensorModule.distribBaseChange_baseChange_mk_flip (1 : B) z
 
 end Algebra.TensorProduct
 
@@ -441,14 +483,36 @@ theorem smul_tmul (σ : L ≃ₐ[K] L) (a : L) (x : A) :
 theorem smul_add_tensor (σ : L ≃ₐ[K] L) (x y : L ⊗[K] A) : σ • (x + y) = σ • x + σ • y :=
   smul_add σ x y
 
+/-- The scalar-factor action of a product is the composite of the actions. This is `mul_smul` for
+the `SMul` instance of the tensor product, as in `smul_add_tensor`. -/
+theorem mul_smul_tensor (σ τ : L ≃ₐ[K] L) (x : L ⊗[K] A) : (σ * τ) • x = σ • τ • x :=
+  mul_smul σ τ x
+
+/-- The scalar-factor action of `σ⁻¹` is a right inverse of the action of `σ`. This is
+`smul_inv_smul` for the `SMul` instance of the tensor product, as in `smul_add_tensor`. -/
+@[simp]
+theorem smul_inv_smul_tensor (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) : σ • σ⁻¹ • x = x :=
+  smul_inv_smul σ x
+
+/-- The scalar-factor action of `σ⁻¹` is a left inverse of the action of `σ`. This is
+`inv_smul_smul` for the `SMul` instance of the tensor product, as in `smul_add_tensor`. -/
+@[simp]
+theorem inv_smul_smul_tensor (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) : σ⁻¹ • σ • x = x :=
+  inv_smul_smul σ x
+
 /-- The scalar-factor action of `σ` is `TensorProduct.map σ id`, the form in which Galois
 equivariance of maps between scalar extensions is stated. -/
 theorem tensorProductMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
     TensorProduct.map σ.toLinearMap LinearMap.id x = σ • x := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, hx, hy, smul_add_tensor]
-  | tmul a x => rw [TensorProduct.map_tmul, smul_tmul, AlgEquiv.toLinearMap_apply,
-      LinearMap.id_apply]
+  have h : σ.toLinearMap = DistribSMul.toLinearMap K L σ := by
+    ext l
+    rw [AlgEquiv.toLinearMap_apply, DistribSMul.toLinearMap_apply, AlgEquiv.smul_def]
+  rw [h, TauCeti.tensorProductMap_toLinearMap_eq_smul]
+
+/-- The scalar-factor action of `σ` is the base change of `σ` as an algebra homomorphism. -/
+theorem rTensor_toLinearMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
+    (σ : L →ₐ[K] L).toLinearMap.rTensor A x = σ • x := by
+  rw [AlgEquiv.toAlgHom_toLinearMap, LinearMap.rTensor_def, tensorProductMap_eq_smul]
 
 /-- The scalar action as a semilinear map over `L`. -/
 noncomputable def semilinearMap (σ : L ≃ₐ[K] L) :
@@ -460,6 +524,43 @@ noncomputable def semilinearMap (σ : L ≃ₐ[K] L) :
 theorem semilinearMap_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
     semilinearMap (A := A) σ x = σ • x := by
   rw [semilinearMap, LinearMap.coe_baseChangeₛₗ σ.toLinearMap fun _ ↦ rfl, tensorProductMap_eq_smul]
+
+section SemilinearEquiv
+
+-- `LinearEquiv.baseChangeₛₗ` needs the inverse pair of the scalar automorphism. Mathlib does not
+-- register this pair globally.
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- The scalar action as a semilinear equivalence over `L`: the scalar extension of the identity of
+`A` along `σ`. -/
+noncomputable def semilinearEquiv (σ : L ≃ₐ[K] L) :
+    L ⊗[K] A ≃ₛₗ[(σ.toRingEquiv : L →+* L)] L ⊗[K] A :=
+  (LinearEquiv.refl K A).baseChangeₛₗ (τ := (σ.toRingEquiv : L →+* L)) fun r ↦ by simp
+
+/-- The semilinear map underlying the semilinear scalar equivalence is the semilinear scalar
+map. -/
+@[simp]
+theorem semilinearEquiv_toLinearMap (σ : L ≃ₐ[K] L) :
+    (semilinearEquiv (A := A) σ).toLinearMap = semilinearMap σ := by
+  rw [semilinearEquiv, LinearEquiv.coe_baseChangeₛₗ, LinearEquiv.refl_toLinearMap]
+  rfl
+
+/-- The semilinear scalar equivalence agrees pointwise with the scalar action. -/
+@[simp]
+theorem semilinearEquiv_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
+    semilinearEquiv (A := A) σ x = σ • x := by
+  rw [← LinearEquiv.coe_toLinearMap, semilinearEquiv_toLinearMap]
+  exact semilinearMap_apply σ x
+
+/-- The inverse of the semilinear scalar equivalence is the scalar action of the inverse
+automorphism. -/
+@[simp]
+theorem semilinearEquiv_symm_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
+    (semilinearEquiv (A := A) σ).symm x = σ⁻¹ • x := by
+  rw [LinearEquiv.symm_apply_eq, semilinearEquiv_apply]
+  exact (smul_inv_smul σ x).symm
+
+end SemilinearEquiv
 
 /-- The scalar-factor action is semilinear for the corresponding automorphism of `L`. -/
 theorem smul_smulₛₗ (σ : L ≃ₐ[K] L) (a : L) (x : L ⊗[K] A) :
@@ -576,6 +677,63 @@ end Algebra.TensorProduct
 
 end TauCeti
 
+/-! ### Base change of anti-automorphisms
+
+An anti-isomorphism `e : A ≃ₐ[F] A'ᵐᵒᵖ` extends to `r ⊗ a ↦ r ⊗ e a`; this is the base change of
+`e` followed by `TauCeti.Algebra.TensorProduct.baseChangeOpAlgEquiv`, which is the case
+`e = AlgEquiv.refl`. The API is stated in Mathlib's root `AlgEquiv` namespace. -/
+
+namespace AlgEquiv
+
+open MulOpposite
+open scoped TensorProduct
+
+section General
+
+variable {F A A' : Type*} [CommSemiring F] [Semiring A] [Algebra F A] [Semiring A'] [Algebra F A']
+  (e : A ≃ₐ[F] A'ᵐᵒᵖ) (R : Type*) [CommSemiring R] [Algebra F R]
+
+/-- The **base change of an anti-isomorphism** `e : A ≃ₐ[F] A'ᵐᵒᵖ` of `F`-algebras along a
+commutative `F`-algebra `R`: the anti-isomorphism `r ⊗ a ↦ r ⊗ e a` from `R ⊗[F] A` to
+`R ⊗[F] A'`. For `A' = A` this is the base change of an anti-automorphism of `A`. -/
+noncomputable def baseChangeOp : R ⊗[F] A ≃ₐ[R] (R ⊗[F] A')ᵐᵒᵖ :=
+  (Algebra.TensorProduct.congr AlgEquiv.refl e).trans
+    (TauCeti.Algebra.TensorProduct.baseChangeOpAlgEquiv F R A')
+
+/-- The base change of an anti-isomorphism on pure tensors: `(r ⊗ a)* = r ⊗ a*`. -/
+@[simp]
+theorem baseChangeOp_tmul (r : R) (a : A) :
+    e.baseChangeOp R (r ⊗ₜ a) = MulOpposite.op (r ⊗ₜ (e a).unop) := by
+  simp [baseChangeOp]
+
+/-- The inverse of the base change of an anti-isomorphism on pure tensors. -/
+@[simp]
+theorem baseChangeOp_symm_tmul (r : R) (a : A') :
+    (e.baseChangeOp R).symm (MulOpposite.op (r ⊗ₜ a)) = r ⊗ₜ e.symm (MulOpposite.op a) := by
+  rw [AlgEquiv.symm_apply_eq, baseChangeOp_tmul, apply_symm_apply, unop_op]
+
+end General
+
+variable {F A : Type*} [CommSemiring F] [Semiring A] [Algebra F A] {e : A ≃ₐ[F] Aᵐᵒᵖ}
+  (R : Type*) [CommSemiring R] [Algebra F R]
+
+/-- The base change of an involutive anti-automorphism is involutive: `t** = t`. -/
+theorem baseChangeOp_unop_baseChangeOp (he : ∀ a, e (e a).unop = MulOpposite.op a)
+    (t : R ⊗[F] A) :
+    e.baseChangeOp R (e.baseChangeOp R t).unop = MulOpposite.op t := by
+  induction t using TensorProduct.inductionOn with
+  | add t t' ht ht' => simp only [map_add, unop_add, ht, ht', op_add]
+  | tmul r a => simp [he]
+
+/-- The inverse of the base change of an involutive anti-automorphism, read in the opposite
+algebra, is the base change itself. -/
+theorem baseChangeOp_symm_apply (he : ∀ a, e (e a).unop = MulOpposite.op a)
+    (t : (R ⊗[F] A)ᵐᵒᵖ) :
+    (e.baseChangeOp R).symm t = (e.baseChangeOp R t.unop).unop := by
+  rw [AlgEquiv.symm_apply_eq, baseChangeOp_unop_baseChangeOp R he, op_unop]
+
+end AlgEquiv
+
 namespace AlgHom
 
 open scoped TensorProduct
@@ -645,6 +803,22 @@ API is stated about the Mathlib type `A ⊗[K] L`. -/
 open scoped TensorProduct
 
 namespace Algebra.TensorProduct
+
+section Comm
+
+attribute [local instance] SMulCommClass.symm
+
+/-- Let a monoid act on the algebra `L` by `R`-linear maps. Exchanging the factors of `L ⊗[R] A`
+turns the action of `g` on the left factor into the map that `g` induces on the right factor. -/
+theorem comm_smul_eq_map {R G L A : Type*} [CommSemiring R] [Semiring L] [Algebra R L] [Semiring A]
+    [Algebra R A] [Monoid G] [DistribMulAction G L] [SMulCommClass G R L] (g : G) (x : L ⊗[R] A) :
+    Algebra.TensorProduct.comm R L A (g • x) =
+      _root_.TensorProduct.map LinearMap.id (DistribSMul.toLinearMap R L g)
+        (Algebra.TensorProduct.comm R L A x) := by
+  rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul, ← AlgEquiv.coe_toLinearEquiv,
+    Algebra.TensorProduct.comm_toLinearEquiv, _root_.TensorProduct.map_comm]
+
+end Comm
 
 variable {K : Type*} [CommSemiring K] (A L G : Type*) [CommSemiring A] [Algebra K A] [Semiring L]
   [Algebra K L] [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
@@ -721,6 +895,30 @@ theorem baseChangeAutHom_tmul (σ : L ≃ₐ[K] L) (a : A) (x : L) :
 theorem _root_.Algebra.TensorProduct.rightMulSemiringAction_smul_eq_baseChangeAutHom
     (σ : L ≃ₐ[K] L) (z : A ⊗[K] L) : σ • z = baseChangeAutHom A L σ z :=
   (rfl)
+
+/-- The right inclusion intertwines an automorphism and its base change. -/
+theorem _root_.AlgEquiv.includeRightRingHom_comp_eq_baseChangeAutHom_comp
+    (σ : L ≃ₐ[K] L) (A : Type*) [CommSemiring A] [Algebra K A] :
+    (Algebra.TensorProduct.includeRightRingHom (R := K) (A := A) (B := L)).comp
+      σ.toRingEquiv.toRingHom =
+      (baseChangeAutHom A L σ).toRingEquiv.toRingHom.comp
+        (Algebra.TensorProduct.includeRightRingHom (R := K) (A := A) (B := L)) := by
+  ext x
+  simp only [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, baseChangeAutHom_tmul]
+
+/-- Tensoring an algebra map on the left factor intertwines the base-changed automorphisms. -/
+theorem _root_.AlgEquiv.rTensor_toRingHom_comp_baseChangeAutHom (σ : L ≃ₐ[K] L)
+    {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra K R] [Algebra K S] (f : R →ₐ[K] S) :
+    (Algebra.TensorProduct.rTensor L f).toRingHom.comp
+        (baseChangeAutHom R L σ).toRingEquiv.toRingHom =
+      (baseChangeAutHom S L σ).toRingEquiv.toRingHom.comp
+        (Algebra.TensorProduct.rTensor L f).toRingHom := by
+  apply Algebra.TensorProduct.ringHom_ext <;>
+    ext x <;>
+    simp [RingHom.comp_apply, Algebra.TensorProduct.rTensor,
+      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.TensorProduct.includeRight_apply,
+      baseChangeAutHom_tmul]
 
 end AutHom
 

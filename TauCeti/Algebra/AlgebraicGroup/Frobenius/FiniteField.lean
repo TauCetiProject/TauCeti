@@ -158,11 +158,8 @@ variable (K) in
 /-- The `n`-th iterate of the `q ^ m`-Frobenius on points is the `q ^ (m * n)`-Frobenius. -/
 theorem coe_frobeniusPoints_iterate (m n : ℕ) :
     (⇑(frobeniusPoints K m (H := H) (A := A)))^[n] = ⇑(frobeniusPoints K (m * n)) := by
-  induction n with
-  | zero => rw [Function.iterate_zero, mul_zero, frobeniusPoints_zero, MonoidHom.coe_id]
-  | succ n ih =>
-    rw [Function.iterate_succ', ih, Nat.mul_succ, add_comm, frobeniusPoints_add,
-      MonoidHom.coe_comp]
+  rw [frobeniusPoints_eq_mapValue, AlgHom.iterate_mapValue, ← pow_mul,
+    ← frobeniusPoints_eq_mapValue]
 
 /-- The Frobenius on points is natural in the coordinate bialgebra: it commutes with the map on
 points induced by any bialgebra morphism, that is, with every morphism of group schemes over
@@ -173,6 +170,12 @@ theorem mapDomain_comp_frobeniusPoints {H₁ : Type*} [Semiring H₁] [_root_.Bi
       (frobeniusPoints K n).comp (BialgHom.mapDomain φ) :=
   BialgHom.mapValue_mapDomain φ _
 
+/-- The Frobenius on points is natural in the coordinate bialgebra, at a point. -/
+theorem mapDomain_frobeniusPoints_apply {H₁ : Type*} [Semiring H₁] [_root_.Bialgebra K H₁]
+    (φ : H₁ →ₐc[K] H) (n : ℕ) (x : WithConv (H →ₐ[K] A)) :
+    BialgHom.mapDomain φ (frobeniusPoints K n x) = frobeniusPoints K n (BialgHom.mapDomain φ x) :=
+  DFunLike.congr_fun (mapDomain_comp_frobeniusPoints φ n) x
+
 /-- The Frobenius on points is natural in the value algebra. -/
 theorem mapValue_comp_frobeniusPoints {B : Type*} [CommRing B] [Algebra K B] (φ : A →ₐ[K] B)
     (n : ℕ) :
@@ -181,6 +184,12 @@ theorem mapValue_comp_frobeniusPoints {B : Type*} [CommRing B] [Algebra K B] (φ
   MonoidHom.ext fun f => ofConv_injective (AlgHom.ext fun h => by
     simp only [MonoidHom.comp_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
       frobeniusPoints_apply_apply, map_pow])
+
+/-- The Frobenius on points is natural in the value algebra, at a point. -/
+theorem mapValue_frobeniusPoints_apply {B : Type*} [CommRing B] [Algebra K B] (φ : A →ₐ[K] B)
+    (n : ℕ) (x : WithConv (H →ₐ[K] A)) :
+    AlgHom.mapValue φ (frobeniusPoints K n x) = frobeniusPoints K n (AlgHom.mapValue φ x) :=
+  DFunLike.congr_fun (mapValue_comp_frobeniusPoints φ n) x
 
 /-- **Every point over a reduced algebraic `K`-algebra is fixed by a positive iterate of the
 Frobenius.** For a bialgebra `H` of finite type over `K`, the values of a point on finitely many

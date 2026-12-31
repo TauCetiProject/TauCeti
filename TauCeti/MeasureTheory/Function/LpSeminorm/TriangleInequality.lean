@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
@@ -37,15 +38,19 @@ For every exponent `p`, including the quasi-normed range `0 < p < 1`, the `Lᵖ`
 (`TauCeti.eLpNorm_add_rpow_min_le`), and the same holds for finite sums when `p ≠ 0`
 (`TauCeti.eLpNorm_sum_rpow_min_le`). Unlike the quasi-triangle inequality with the constant
 `ENNReal.LpAddConst p`, this bound does not deteriorate when it is iterated over many summands.
-That constant is at least `1` (`ENNReal.one_le_LpAddConst`).
+That constant is at least `1` (`ENNReal.one_le_LpAddConst`). For the `Lᵖ` distance the
+quasi-triangle inequality is `TauCeti.eLpNorm_sub_le_LpAddConst_mul_add`.
 
 For every exponent `p`, the `Lᵖ` distance to a fixed function is continuous along `Lᵖ`
 convergence: if `‖U - Xᵢ‖_{Lᵖ} → 0`, then `‖Xᵢ - Y‖_{Lᵖ} → ‖U - Y‖_{Lᵖ}` in `[0, ∞]`, for every
 `Y` (`TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub`); for `p < 1` the squeeze runs on the
 `ρ`-th powers. Neither side needs to be finite and no
-measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space.
+measurability is assumed, so this applies to functions that lie in no common `Lᵖ` space. Hence an
+equality of the seminorms of two convergent sequences, possibly on different spaces, passes to
+their limits (`TauCeti.eLpNorm_eq_of_tendsto_eLpNorm_sub`).
 An `Lᵖ` limit of a.e. strongly measurable functions is a.e. strongly measurable
-(`TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub`).
+(`TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub`). If two sequences tend to `0` in `Lᵖ`, so
+does their sum (`TauCeti.tendsto_eLpNorm_add_of_tendsto`), by the quasi-triangle inequality.
 
 Distances measured by the sum of an `Lᵖ` and an `L^q` seminorm, for `1 ≤ p` and `1 ≤ q`, satisfy
 the triangle inequality: `‖a - c‖_{Lᵖ} + ‖f - h‖_{L^q}` is at most the sum of the corresponding
@@ -53,6 +58,9 @@ distances through `(b, g)` (`TauCeti.eLpNorm_sub_add_eLpNorm_sub_le`).
 
 Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
 (`TauCeti.eLpNorm_nsmul_le`).
+
+For `1 ≤ p`, convex combinations preserve bounds on the `Lᵖ` seminorm
+(`Convexity.StdSimplex.eLpNorm_sum_weights_smul_le`).
 
 For every exponent `p`, adding a function in `Lᵖ` does not change membership in `Lᵖ`: if `g` is in
 `Lᵖ`, then `f + g` and `f - g` are in `Lᵖ` exactly when `f` is
@@ -64,6 +72,26 @@ public section
 
 open MeasureTheory Filter Topology
 open scoped ENNReal NNReal
+
+/-- A convex combination of functions whose `Lᵖ` seminorm is at most `C`, for `1 ≤ p`, has `Lᵖ`
+seminorm at most `C`. -/
+theorem Convexity.StdSimplex.eLpNorm_sum_weights_smul_le {α E ι : Type*}
+    {_ : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (w : Convexity.StdSimplex ℝ ι) {p : ℝ≥0∞} (hp : 1 ≤ p) {f : ι → α → E} {C : ℝ≥0∞}
+    (hf : ∀ i, w.weights i ≠ 0 → eLpNorm (f i) p μ ≤ C) :
+    eLpNorm (w.weights.sum fun i c ↦ c • f i) p μ ≤ C := by
+  calc eLpNorm (w.weights.sum fun i c ↦ c • f i) p μ
+      ≤ ∑ i ∈ w.weights.support, eLpNorm (w.weights i • f i) p μ := eLpNorm_sum_le hp
+    _ ≤ ∑ i ∈ w.weights.support, ENNReal.ofReal (w.weights i) * C := by
+        refine Finset.sum_le_sum fun i hi ↦ ?_
+        rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (w.weights_nonneg i)]
+        gcongr
+        exact hf i (Finsupp.mem_support_iff.1 hi)
+    _ = C := by
+        rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ w.weights_nonneg i]
+        have := w.total
+        rw [Finsupp.sum] at this
+        simp [this]
 
 namespace ENNReal
 
@@ -215,6 +243,14 @@ theorem eLpNorm_sum_rpow_min_le (hp : p ≠ 0) {ι : Type*} (s : Finset ι) (f :
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
     exact (eLpNorm_add_rpow_min_le _ _).trans (add_le_add_right ih _)
 
+/-- **The quasi-triangle inequality for the `Lᵖ` distance**, through an intermediate function `g`:
+`‖f - h‖_{Lᵖ} ≤ K (‖f - g‖_{Lᵖ} + ‖g - h‖_{Lᵖ})` with `K = ENNReal.LpAddConst p`, for every exponent
+`p`. -/
+theorem eLpNorm_sub_le_LpAddConst_mul_add (p : ℝ≥0∞) (f g h : α → E) :
+    eLpNorm (f - h) p μ ≤
+      ENNReal.LpAddConst p * (eLpNorm (f - g) p μ + eLpNorm (g - h) p μ) := by
+  simpa only [sub_add_sub_cancel] using eLpNorm_add_le' (f := f - g) (g := g - h) (μ := μ) p
+
 /-- A limit in `Lᵖ` of a.e. strongly measurable functions is a.e. strongly measurable,
 for every exponent `p`, along any nontrivial filter. -/
 theorem aestronglyMeasurable_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι} [l.NeBot]
@@ -266,6 +302,32 @@ theorem tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
         _ = _ := by rw [eLpNorm_neg]
   simpa [Function.comp_def, ENNReal.rpow_rpow_inv hρ.ne'] using
     ((ENNReal.continuous_rpow_const (y := ρ⁻¹)).tendsto _).comp key
+
+/-- **Equality of seminorms passes to limits.** If `‖Xᵢ - U‖_{Lᵖ(μ)} → 0` and
+`‖Yᵢ - V‖_{L^q(μ')} → 0`, and `‖Xᵢ‖_{Lᵖ(μ)} = ‖Yᵢ‖_{L^q(μ')}` for all `i`, then
+`‖U‖_{Lᵖ(μ)} = ‖V‖_{L^q(μ')}`. So an isometry on a dense subspace is one on the limits. -/
+theorem eLpNorm_eq_of_tendsto_eLpNorm_sub {ι β : Type*} {mβ : MeasurableSpace β} {μ' : Measure β}
+    {q : ℝ≥0∞} {l : Filter ι} [l.NeBot] {X : ι → α → E} {U : α → E} {Y : ι → β → F} {V : β → F}
+    (hX : Tendsto (fun i ↦ eLpNorm (X i - U) p μ) l (𝓝 0))
+    (hY : Tendsto (fun i ↦ eLpNorm (Y i - V) q μ') l (𝓝 0))
+    (h : ∀ i, eLpNorm (X i) p μ = eLpNorm (Y i) q μ') : eLpNorm U p μ = eLpNorm V q μ' := by
+  have hU := tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
+    (hX.congr fun i ↦ eLpNorm_sub_comm _ _ _ _)
+  have hV := tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
+    (hY.congr fun i ↦ eLpNorm_sub_comm _ _ _ _)
+  simp only [sub_zero] at hU hV
+  exact tendsto_nhds_unique hU (hV.congr fun i ↦ (h i).symm)
+
+/-- **Sums of `Lᵖ`-null sequences are `Lᵖ`-null.** If `‖f j‖_{Lᵖ} → 0` and `‖g j‖_{Lᵖ} → 0`, then
+`‖f j + g j‖_{Lᵖ} → 0`, for every exponent `p`, by the quasi-triangle inequality. -/
+theorem tendsto_eLpNorm_add_of_tendsto {ι : Type*} {l : Filter ι} {f g : ι → α → E}
+    (hf : Tendsto (fun j ↦ eLpNorm (f j) p μ) l (𝓝 0))
+    (hg : Tendsto (fun j ↦ eLpNorm (g j) p μ) l (𝓝 0)) :
+    Tendsto (fun j ↦ eLpNorm (f j + g j) p μ) l (𝓝 0) := by
+  have h := ENNReal.Tendsto.const_mul (hf.add hg) (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
+  rw [add_zero, mul_zero] at h
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun _ ↦ eLpNorm_add_le' p
 
 /-- **The triangle inequality for a sum of two seminorm distances.** For `1 ≤ p` and `1 ≤ q`,
 the distance `‖a - c‖_{Lᵖ} + ‖f - h‖_{L^q}` between the pairs `(a, f)` and `(c, h)` is at most the

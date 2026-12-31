@@ -15,6 +15,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Retract
 import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.CategoryTheory.Abelian.Subcategory
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
@@ -47,6 +48,8 @@ feeds the Grothendieck-group computation for finite-dimensional vector spaces.
   `FGModuleCat.preservesEpimorphisms_ι`, `FGModuleCat.epi_iff_surjective`, `FGModuleCat.balanced`:
   monomorphisms and epimorphisms in `FGModuleCat R` are precisely the injective and surjective
   linear maps, so `FGModuleCat R` is a balanced category over any ring.
+* `FGModuleCat.preservesLimitsOfSize_ι`: over any ring, the inclusion of `FGModuleCat R` into
+  `ModuleCat R` preserves all limits that exist in `FGModuleCat R`.
 * `FGModuleCat.biprodIsoProd`: the biproduct of two finitely generated modules is their product,
   the analogue of Mathlib's `ModuleCat.biprodIsoProd`, with its projection lemmas
   `FGModuleCat.biprodIsoProd_inv_comp_fst` and `FGModuleCat.biprodIsoProd_inv_comp_snd`.
@@ -70,7 +73,7 @@ public section
 
 open CategoryTheory CategoryTheory.Limits
 
-universe u v w
+universe u v w w'
 
 namespace ModuleCat
 
@@ -222,6 +225,38 @@ instance preservesMonomorphisms_ι (R : Type u) [Ring R] :
   preserves f _ :=
     (ModuleCat.mono_iff_injective _).2 ((FGModuleCat.mono_iff_injective f).1 inferInstance)
 
+/-- **Limits of finitely generated modules are computed in all modules**: over any ring `R`, the
+inclusion `FGModuleCat R ⥤ ModuleCat R` preserves every limit that exists in `FGModuleCat R`. -/
+instance preservesLimitsOfSize_ι (R : Type u) [Ring R] :
+    PreservesLimitsOfSize.{w', w} (ModuleCat.isFG.{v} R).ι where
+  preservesLimitsOfShape := { preservesLimit {K} := ⟨fun {c} hc ↦ by
+      have hzero (a : c.pt.obj) (ha : ∀ j, (c.π.app j).hom.hom a = 0) : a = 0 :=
+        (span_singleton_subtype_eq_zero_iff c.pt a).1 <| hc.hom_ext fun j ↦
+          ((span_singleton_subtype_comp_eq_zero_iff c.pt a _).2 (ha j)).trans zero_comp.symm
+      have hinj (a b : c.pt.obj) (hab : ∀ j, (c.π.app j).hom.hom a = (c.π.app j).hom.hom b) :
+          a = b := sub_eq_zero.1 <| hzero _ fun j ↦ by rw [map_sub, hab, sub_self]
+      have hex (s : Cone (K ⋙ (ModuleCat.isFG.{v} R).ι)) (x : s.pt) :
+          ∃ a : c.pt.obj, ∀ j, (c.π.app j).hom.hom a = (s.π.app j).hom x := by
+        -- The cone `s` restricts to the finitely generated submodule `R ∙ x`; lift it there.
+        let N := Submodule.span R {x}
+        let t : Cone K :=
+          { pt := FGModuleCat.of R N
+            π := { app := fun j ↦ ObjectProperty.homMk (ModuleCat.ofHom N.subtype ≫ s.π.app j)
+                   naturality := fun i j f ↦ ObjectProperty.hom_ext _ (by simp [← s.w f]) } }
+        let y : N := ⟨x, Submodule.mem_span_singleton_self x⟩
+        exact ⟨(hc.lift t).hom.hom y, fun j ↦ by
+          rw [← LinearMap.comp_apply, ← FGModuleCat.hom_hom_comp, hc.fac]
+          simp [t, y]⟩
+      choose l hl using hex
+      exact ⟨{
+        lift s := ModuleCat.ofHom
+          { toFun := l s
+            map_add' x y := hinj _ _ fun j ↦ by simp only [map_add, hl]
+            map_smul' r x := hinj _ _ fun j ↦ by simp only [map_smul, hl, RingHom.id_apply] }
+        fac s j := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ by simpa using hl s x j
+        uniq s m hm := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ hinj _ _ fun j ↦ by
+          simpa [hl] using congr(($(hm j)).hom x) }⟩⟩ }
+
 /-- **An epimorphism of finitely generated modules is surjective**: the inclusion
 `FGModuleCat R ⥤ ModuleCat R` preserves epimorphisms, over any ring `R`. -/
 instance preservesEpimorphisms_ι (R : Type u) [Ring R] :
@@ -233,6 +268,17 @@ into `ModuleCat R` preserves and reflects epimorphisms. -/
 theorem epi_iff_surjective {X Y : FGModuleCat.{v} R} (f : X ⟶ Y) :
     Epi f ↔ Function.Surjective f.hom.hom :=
   ((ModuleCat.isFG.{v} R).ι.epi_map_iff_epi f).symm.trans (ModuleCat.epi_iff_surjective f.hom)
+
+/-- An epimorphism onto a finitely generated module remains epic after precomposition
+with a suitable map from a finitely generated module. -/
+theorem exists_epi_comp (X : FGModuleCat.{v} R) {Y : ModuleCat.{v} R}
+    (f : Y ⟶ X.obj) [Epi f] : ∃ (P : FGModuleCat.{v} R) (i : P.obj ⟶ Y), Epi (i ≫ f) := by
+  have : Module.Finite R X.obj := X.property
+  have htop := (ModuleCat.epi_iff_range_eq_top f).mp inferInstance
+  obtain ⟨N, hN, hmap⟩ := Module.Finite.fg_top.exists_fg_map_eq_of_le_range htop.ge
+  have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
+  exact ⟨of R N, ModuleCat.ofHom N.subtype, (ModuleCat.epi_iff_range_eq_top _).mpr
+    ((LinearMap.range_domRestrict N f.hom).trans hmap)⟩
 
 /-- **Finitely generated modules form a balanced category**: a morphism of finitely generated
 modules that is both a monomorphism and an epimorphism is an isomorphism, over any ring. -/

@@ -8,15 +8,11 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Cohomology.Affine
-public import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Functor
 public import TauCeti.Topology.Sheaves.Leray.Basic
-import Mathlib.Algebra.Category.Grp.Zero
-import TauCeti.AlgebraicGeometry.Modules.Biprod
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 
 /-!
 # Čech cohomology of quasi-coherent sheaves for affine covers
@@ -54,11 +50,7 @@ structures of both sides over the ring of global functions, and hence over any b
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPushforwardCechIso_naturality`: its naturality
   in `M`;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPushforwardCechIso_hom_smul`: its compatibility with the
-  action of global functions;
-* `AlgebraicGeometry.Scheme.Modules.exists_mono_isQuasicoherent_subsingleton_cohomology`: on a
-  quasi-compact scheme with affine diagonal, every quasi-coherent sheaf embeds into a
-  quasi-coherent sheaf with no cohomology in positive degrees, the step of a dimension-shifting
-  argument.
+  action of global functions.
 
 ## Cohomology along affine morphisms
 
@@ -66,7 +58,7 @@ Let `f : X ⟶ Y` be an affine morphism and `U` an affine open cover of `Y` whos
 intersections are affine. The preimages `f⁻¹ U i` form an affine open cover of `X` with
 affine finite intersections, and the sections of `f_* M` over a finite intersection of members of
 `U` are the sections of `M` over its preimage. So the Čech complex of `f_* M` for `U` is the Čech
-complex of `M` for `f⁻¹ U` (`TauCeti.CategoryTheory.cechComplexCompIso`), and computing both sides
+complex of `M` for `f⁻¹ U` (`CategoryTheory.Functor.cechComplexCompIso`), and computing both sides
 by Čech cohomology gives `Hⁿ(Y, f_* M) ≅ Hⁿ(X, M)`. This is the computation of cohomology along an
 affine morphism suggested by Hartshorne, Exercise III.4.1; it lets finiteness of cohomology be
 transferred from `Y` to schemes finite over `Y`. The isomorphism
@@ -101,7 +93,7 @@ variable {X : Scheme.{u}} {ι : Type u} (U : ι → X.Opens)
 include hU in
 /-- A quasi-coherent sheaf has no cohomology in positive degrees on a nonempty finite intersection
 of members of `U`, which is affine. -/
-private lemma subsingleton_cohomologyOn_inf_succ (M : X.Modules) [M.IsQuasicoherent]
+lemma subsingleton_cohomologyOn_inf_succ (M : X.Modules) [M.IsQuasicoherent]
     (s : Finset ι) (hs : s.Nonempty) (k : ℕ) : Subsingleton (cohomologyOn M (k + 1) (s.inf U)) :=
   subsingleton_cohomologyOn_succ_of_isAffineOpen M (hU s hs) k
 
@@ -176,7 +168,7 @@ private def cechComplexPushforwardIso (M : X.Modules) :
       (cechComplexFunctor fun i ↦ f ⁻¹ᵁ U i).obj
         ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj :=
   -- the sections of `f_* M` over `V` are by definition the sections of `M` over `f⁻¹ V`
-  (TauCeti.CategoryTheory.cechComplexCompIso (Opens.map f.base) U
+  (CategoryTheory.Functor.cechComplexCompIso (Opens.map f.base) U
     ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj
     fun _ _ ↦ inferInstance).symm
 
@@ -188,7 +180,7 @@ private lemma cechComplexPushforwardIso_naturality {M N : X.Modules} (α : M ⟶
       (cechComplexPushforwardIso f U M).hom ≫ (cechComplexFunctor fun i ↦ f ⁻¹ᵁ U i).map
         ((SheafOfModules.toSheaf X.ringCatSheaf).map α).hom :=
   (Iso.eq_inv_comp _).2 <| (Category.assoc _ _ _).symm.trans <| (Iso.comp_inv_eq _).2 <|
-    (TauCeti.CategoryTheory.cechComplexFunctor_map_comp_cechComplexCompIso_hom (Opens.map f.base)
+    (CategoryTheory.Functor.cechComplexFunctor_map_comp_cechComplexCompIso_hom (Opens.map f.base)
       U _ (fun _ _ ↦ inferInstance)
       ((SheafOfModules.toSheaf X.ringCatSheaf).map α).hom).symm
 
@@ -204,7 +196,7 @@ private lemma cechComplexPushforwardIso_hom_comp_cechComplexMap {κ : Type u} (V
           ((SheafOfModules.toSheaf Y.ringCatSheaf).obj ((pushforward f).obj M)).obj φ ≫
         (cechComplexPushforwardIso f U M).hom :=
   (Iso.inv_comp_eq _).2 <| ((Iso.eq_comp_inv _).2 <|
-    TauCeti.CategoryTheory.cechComplexMap_comp_cechComplexCompIso_hom (Opens.map f.base) U
+    CategoryTheory.Functor.cechComplexMap_comp_cechComplexCompIso_hom (Opens.map f.base) U
       ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj (fun _ _ ↦ inferInstance) φ
       fun _ _ ↦ inferInstance).trans (Category.assoc _ _ _)
 
@@ -312,7 +304,7 @@ theorem homologyCechComplexIsoCohomology_hom_comp_cohomologyPushforwardCechIso_h
     (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) :
     (homologyCechComplexIsoCohomology U (fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ hU i)
         hcover ((pushforward f).obj M) n).hom ≫ (cohomologyPushforwardCechIso f M n).hom =
-      HomologicalComplex.homologyMap (TauCeti.CategoryTheory.cechComplexCompIso (Opens.map f.base)
+      HomologicalComplex.homologyMap (CategoryTheory.Functor.cechComplexCompIso (Opens.map f.base)
           U ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj fun _ _ ↦ inferInstance).inv n ≫
         (homologyCechComplexIsoCohomology (fun i ↦ f ⁻¹ᵁ U i)
           (f.isAffineOpen_finset_inf_preimage fun s hs ↦
@@ -341,7 +333,8 @@ theorem homologyCechComplexIsoCohomology_hom_comp_cohomologyPushforwardCechIso_h
     homologyCechComplexPreimageIsoCohomology, homologyCechComplexIsoCohomology, Iso.trans_hom,
     Iso.symm_hom, HomologicalComplex.homologyMapIso_hom]
   rw [← hX, reassoc_of% hC, reassoc_of% hY', Iso.hom_inv_id_assoc]
-  -- `cechComplexPushforwardIso` is by definition the inverse of `cechComplexCompIso`, and the two
+  -- `cechComplexPushforwardIso` is by definition the inverse of
+  -- `CategoryTheory.Functor.cechComplexCompIso`, and the two
   -- Leray comparisons for the preimages differ only in their vanishing witnesses
   rfl
 
@@ -361,65 +354,3 @@ lemma cohomologyPushforwardCechIso_hom_smul (M : X.Modules) [M.IsQuasicoherent] 
   exact h
 
 end AlgebraicGeometry.Scheme.Hom
-
-namespace AlgebraicGeometry.Scheme.Modules
-
-open TauCeti TauCeti.AlgebraicGeometry.Scheme.Modules
-
-variable {X : Scheme.{u}}
-
-open TauCeti.AlgebraicGeometry in
-/-- Every quasi-coherent sheaf `M` on a quasi-compact scheme with affine diagonal embeds into a
-quasi-coherent sheaf with no cohomology in positive degrees, namely the direct sum of the
-pushforwards of the restrictions of `M` to the members of a finite affine open cover. -/
-lemma exists_mono_isQuasicoherent_subsingleton_cohomology [CompactSpace X]
-    [IsAffineHom (pullback.diagonal (terminal.from X))] (M : X.Modules) [M.IsQuasicoherent] :
-    ∃ (I : X.Modules) (i : M ⟶ I), I.IsQuasicoherent ∧ Mono i ∧
-      ∀ k, Subsingleton (Cohomology I (k + 1)) := by
-  let 𝒰 := X.affineCover.finiteSubcover
-  let U : 𝒰.I₀ → X.Opens := fun i ↦ (𝒰.f i).opensRange
-  have hU (i : 𝒰.I₀) : IsAffineOpen (U i) := isAffineOpen_opensRange (𝒰.f i)
-  have hcover : ⨆ i, U i = ⊤ := 𝒰.iSup_opensRange
-  -- An affine open of a scheme with affine diagonal is an affine morphism.
-  have hι (i : 𝒰.I₀) : IsAffineHom (U i).ι := (hU i).isAffineHom_ι
-  let F : 𝒰.I₀ → X.Modules := fun i ↦
-    (pushforward (U i).ι).obj ((restrictFunctor (U i).ι).obj M)
-  have hF (i : 𝒰.I₀) : (F i).IsQuasicoherent := by
-    have := isQuasicoherent_restrictFunctor (U i).ι M
-    infer_instance
-  refine ⟨⨁ F, biproduct.lift fun i ↦ (restrictAdjunction (U i).ι).unit.app M,
-    isQuasicoherent_of_isColimit (K := Discrete.functor F) (fun j ↦ hF j.as)
-      (biproduct.isColimit F), ⟨fun {T} a b hab ↦ ?_⟩, fun k ↦ ?_⟩
-  · -- A section of `M` is determined by its restrictions to the members of the cover.
-    ext W t
-    refine TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
-      (fun i ↦ (U i).ι ''ᵁ ((U i).ι ⁻¹ᵁ W)) W (fun i ↦ homOfLE ((U i).ι.image_preimage_le W))
-      ?_ _ _ fun i ↦ ?_
-    · intro x hx
-      have hx' : x ∈ ⨆ i, U i := hcover.symm ▸ trivial
-      obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hx'
-      refine Opens.mem_iSup.mpr ⟨i, ?_⟩
-      rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
-      exact ⟨hi, hx⟩
-    · have := congrArg (fun φ ↦ (φ ≫ biproduct.π F i).app W t) hab
-      simp only [Category.assoc, biproduct.lift_π, Scheme.Modules.Hom.comp_app,
-        restrictAdjunction_unit_app_app] at this
-      exact this
-  · -- Each summand has no higher cohomology, being pushed forward from an affine scheme along an
-    -- affine morphism; so neither has their direct sum.
-    have hzero (i : 𝒰.I₀) : IsZero ((cohomologyFunctor X (k + 1)).obj (F i)) := by
-      have : IsAffine (U i).toScheme := hU i
-      have := isQuasicoherent_restrictFunctor (U i).ι M
-      have : Subsingleton (Cohomology (F i) (k + 1)) :=
-        ((U i).ι.cohomologyPushforwardIsoOfIsAffineHom _
-          (k + 1)).addCommGroupIsoToAddEquiv.toEquiv.subsingleton_congr.mpr
-            (subsingleton_cohomology_succ_of_isAffine _ k)
-      exact @AddCommGrpCat.isZero_of_subsingleton _ this
-    refine AddCommGrpCat.subsingleton_of_isZero (G := (cohomologyFunctor X (k + 1)).obj (⨁ F)) ?_
-    rw [IsZero.iff_id_eq_zero, ← CategoryTheory.Functor.map_id, ← biproduct.total,
-      Functor.map_sum]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [CategoryTheory.Functor.map_comp, (hzero i).eq_of_tgt ((cohomologyFunctor X (k + 1)).map
-      (biproduct.π F i)) 0, zero_comp]
-
-end AlgebraicGeometry.Scheme.Modules

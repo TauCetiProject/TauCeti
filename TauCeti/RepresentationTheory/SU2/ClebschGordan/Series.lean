@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.SU2.ClebschGordan.ThreeJ.Basic
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Jacobi
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Finset.SumComm
+import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
+import TauCeti.Analysis.SpecialFunctions.Legendre.Orthogonality
 import TauCeti.RepresentationTheory.SU2.MatrixElement.Orthogonality
 
 /-!
@@ -20,7 +22,7 @@ The product of two matrix elements of the unitary models of `SU(2)` of spins `j�
 of two Clebsch–Gordan coefficients as weights. Taking traces gives the Clebsch–Gordan series of
 the characters, integrating against a third matrix element gives the product of two 3-j
 symbols, and restricting to the zonal matrix elements gives the linearization of products of
-Legendre polynomials.
+Legendre polynomials and, with Legendre orthogonality, the integral of three of them.
 
 ## Main results
 
@@ -38,6 +40,8 @@ Legendre polynomials.
   [Edmonds, (4.6.2)].
 * `TauCeti.SU2.jacobi_mul_jacobi`: `P_{l₁} P_{l₂} = Σ_l (2l + 1) (l₁ l₂ l; 0 0 0)² P_l` for the
   Legendre polynomials `P_l = P_l^{(0,0)}` (DLMF 34.3.19).
+* `TauCeti.SU2.integral_jacobi_mul_mul`: `∫_{-1}^{1} P_{l₁} P_{l₂} P_{l₃} = 2 (l₁ l₂ l₃; 0 0 0)²`
+  [Edmonds, (4.6.4)] (DLMF 34.3.21).
 
 ## Implementation notes
 
@@ -46,16 +50,19 @@ vectors: the second is expanded in the coupled basis (`tmul_single_eq_sum_couple
 coupled vector transforms as a standard basis vector (`tprod_coupledVector`), and its product
 coordinates are the Clebsch–Gordan coefficients. The integral of three matrix elements follows by
 writing the third as a signed conjugate (`conj_matrixElement`) and using Schur orthogonality.
+The integral of three Legendre polynomials integrates the linearization term by term against the
+third polynomial (`TauCeti.Real.integral_legP_mul_legP`).
 
 ## References
 
 * A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press, 1957,
-  (4.3.1), p. 60, and (4.6.2), p. 62.
+  (4.3.1), p. 60, (4.6.2), p. 62, and (4.6.4), p. 63.
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §8.2.4, (1), p. 507.
 * A. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel, 1984, (8.7.2), p. 305,
   and (8.7.7)–(8.7.8), p. 306.
-* NIST Digital Library of Mathematical Functions, §34.3, (34.3.19), <https://dlmf.nist.gov/34.3>.
+* NIST Digital Library of Mathematical Functions, §34.3, (34.3.19) and (34.3.21),
+  <https://dlmf.nist.gov/34.3>.
 
 The statements of `matrixElement_mul_matrixElement`, `character_mul_character` and
 `integral_matrixElement_mul_mul`, with these names, follow the prior formalization lean-SFVK of
@@ -66,7 +73,10 @@ linearization is `legendrePolynomialP_mul_legendrePolynomialP` in `SFVK/ClebschG
 of the same commit, for the Legendre polynomial of the prior formalization lean-DLMF of B. Braams
 (<https://github.com/bjbraams/lean-DLMF>, Apache-2.0). It is deduced there from `linearization` in
 the lean-DLMF file `DLMF/WignerSymbols/LegendreProducts.lean` (commit `28bd7999`), which specializes
-the product formula of the Gegenbauer polynomials. The proofs here are new.
+the product formula of the Gegenbauer polynomials. The integral of three Legendre polynomials is
+`integral_legendrePolynomialP_mul_mul` in the same lean-SFVK file, also for the lean-DLMF Legendre
+polynomial, deduced there from `triple_integral` in the same lean-DLMF file. The proofs here are
+new.
 -/
 
 noncomputable section
@@ -278,5 +288,29 @@ theorem jacobi_mul_jacobi (l₁ l₂ : ℕ) :
   set T := threeJ (2 * l₁) (2 * l₂) (2 * l) l₁ l₂ l
   linear_combination (σ ^ 2 * T ^ 2 * wignerSmallD (2 * l) l l β) * hq +
     (T ^ 2 * wignerSmallD (2 * l) l l β * (2 * l + 1)) * hσ
+
+/-- **The integral of three Legendre polynomials** [Edmonds, (4.6.4)] (DLMF 34.3.21):
+`∫_{-1}^{1} P_{l₁}(x) P_{l₂}(x) P_{l₃}(x) dx = 2 (l₁ l₂ l₃; 0 0 0)²` for the Legendre polynomials
+`P_l = P_l^{(0,0)}`. In particular the integral vanishes unless `(l₁, l₂, l₃)` satisfies the
+triangle inequalities and `l₁ + l₂ + l₃` is even. -/
+theorem integral_jacobi_mul_mul (l₁ l₂ l₃ : ℕ) :
+    ∫ x in (-1 : ℝ)..1, (Polynomial.jacobi (0 : ℝ) 0 l₁).eval x *
+        (Polynomial.jacobi (0 : ℝ) 0 l₂).eval x * (Polynomial.jacobi (0 : ℝ) 0 l₃).eval x =
+      2 * threeJ (2 * l₁) (2 * l₂) (2 * l₃) l₁ l₂ l₃ ^ 2 := by
+  -- Legendre orthogonality, `∫_{-1}^{1} P_l P_{l₃} = δ_{l l₃} 2 / (2l₃ + 1)`
+  have horth (l : ℕ) : ∫ x in (-1 : ℝ)..1,
+      (Polynomial.jacobi (0 : ℝ) 0 l).eval x * (Polynomial.jacobi (0 : ℝ) 0 l₃).eval x =
+        if l = l₃ then 2 / (2 * (l₃ : ℝ) + 1) else 0 := by
+    simpa [Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp, Polynomial.eval_comp,
+      div_eq_mul_inv, mul_comm] using TauCeti.Real.integral_legP_mul_legP l l₃
+  -- expand `P_{l₁} P_{l₂}` by the linearization formula and integrate term by term
+  simp_rw [← Polynomial.eval_mul, jacobi_mul_jacobi, Polynomial.eval_mul, Polynomial.eval_finsetSum,
+    Polynomial.eval_smul, smul_eq_mul, sum_mul, mul_assoc]
+  rw [intervalIntegral.integral_finsetSum fun l _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _]
+  simp_rw [intervalIntegral.integral_const_mul, horth, mul_ite, mul_zero, sum_ite_eq']
+  split_ifs with h
+  · field_simp
+  · rw [threeJ_eq_zero_of_notMem_support fun h' ↦ h (mem_range.2 (by
+      have := h'.1.le_add; omega)), zero_pow two_ne_zero, mul_zero]
 
 end TauCeti.SU2

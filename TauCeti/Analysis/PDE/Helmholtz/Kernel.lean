@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import TauCeti.Analysis.PDE.Helmholtz.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
+import TauCeti.Analysis.Calculus.FDeriv.Add
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
 
@@ -44,7 +48,13 @@ and three come from `ν = 0` and from the elementary Bessel functions of order `
 
 * `TauCeti.contDiffAt_helmholtzKernel`, `TauCeti.contDiffOn_helmholtzKernel`: `Φ_k` is smooth
   away from the origin.
-* `TauCeti.laplacian_helmholtzKernel`: `ΔΦ_k = −k²Φ_k` away from the origin.
+* `TauCeti.hasFDerivAt_helmholtzKernel`, `TauCeti.fderiv_helmholtzKernel_apply`: the derivative
+  of `Φ_k` away from the origin, in terms of `H⁽¹⁾_{ν+1}(k|x|)`.
+* `TauCeti.fderiv_helmholtzKernel_sub_apply`: the derivative in `y` of `Φ_k(y − x)` is
+  `−DΦ_k(x − y)`.
+* `TauCeti.laplacian_helmholtzKernel`: `ΔΦ_k = −k²Φ_k` away from the origin, and
+  `TauCeti.isHelmholtzOn_helmholtzKernel_sub`: every translate `Φ_k(· − y)` is a classical
+  solution away from its pole `y`.
 * `TauCeti.helmholtzKernel_of_finrank_eq_two`: `Φ_k(x) = (i/4) H⁽¹⁾_0(k|x|)` in the plane.
 * `TauCeti.helmholtzKernel_of_finrank_eq_three`: `Φ_k(x) = e^{ik|x|}/(4π|x|)` in space.
 
@@ -61,7 +71,7 @@ and three come from `ν = 0` and from the elementary Bessel functions of order `
 public section
 
 open Filter Topology Module Complex
-open scoped Real Laplacian
+open scoped Real Laplacian RealInnerProductSpace
 
 namespace TauCeti
 
@@ -104,15 +114,23 @@ theorem helmholtzKernel_of_ne_zero (k : ℝ) {x : V} (hx : x ≠ 0) :
       hankelH1 (besselIndex V) (k * ‖x‖) := by
   simp [helmholtzKernel, hx]
 
+/-- The fundamental solution is radial: `Φ_k(x)` depends only on `|x|`. -/
+theorem helmholtzKernel_eq_of_norm_eq (k : ℝ) {x y : V} (h : ‖x‖ = ‖y‖) :
+    helmholtzKernel V k x = helmholtzKernel V k y := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [norm_zero, eq_comm, norm_eq_zero] at h
+    rw [h]
+  · have hy : y ≠ 0 := norm_ne_zero_iff.1 (h ▸ norm_ne_zero_iff.2 hx)
+    rw [helmholtzKernel_of_ne_zero k hx, helmholtzKernel_of_ne_zero k hy, h]
+
 /-- The fundamental solution is even, since it depends only on `|x|`. -/
 @[simp]
-theorem helmholtzKernel_neg (k : ℝ) (x : V) : helmholtzKernel V k (-x) = helmholtzKernel V k x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [neg_zero]
-  · rw [helmholtzKernel_of_ne_zero k (neg_ne_zero.2 hx), helmholtzKernel_of_ne_zero k hx, norm_neg]
+theorem helmholtzKernel_neg (k : ℝ) (x : V) : helmholtzKernel V k (-x) = helmholtzKernel V k x :=
+  helmholtzKernel_eq_of_norm_eq k (norm_neg x)
 
-/-- Away from the origin, `Φ_k(x)` is a constant times `w(|x|)`, `w(z) = z^{−ν} H⁽¹⁾_ν(kz)`. -/
-private theorem helmholtzKernel_eq_mul_cpow {k : ℝ} (hk : 0 ≤ k) {x : V} (hx : x ≠ 0) :
+/-- Away from the origin, `Φ_k(x)` is the constant `(i/4) (k/(2π))^ν` times `w(|x|)`, where
+`w(z) = z^{−ν} H⁽¹⁾_ν(kz)` is the radial profile. -/
+theorem helmholtzKernel_eq_mul_cpow {k : ℝ} (hk : 0 ≤ k) {x : V} (hx : x ≠ 0) :
     helmholtzKernel V k x = I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ) *
       ((‖x‖ : ℂ) ^ (-(besselIndex V : ℂ)) * hankelH1 (besselIndex V) (k * ‖x‖)) := by
   have hr : 0 < ‖x‖ := norm_pos_iff.2 hx
@@ -146,6 +164,53 @@ theorem contDiffAt_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0)
 theorem contDiffOn_helmholtzKernel {k : ℝ} (hk : 0 < k) {n : WithTop ℕ∞} :
     ContDiffOn ℝ n (helmholtzKernel V k) {0}ᶜ :=
   fun _ hx ↦ (contDiffAt_helmholtzKernel hk hx).contDiffWithinAt
+
+/-- **The derivative of the fundamental solution**: for `k > 0` and `x ≠ 0`, `Φ_k` has derivative
+`v ↦ (x·v/|x|) c w′(|x|)` at `x`, where `c = (i/4) (k/(2π))^ν` and
+`w′(r) = −k r^{−ν} H⁽¹⁾_{ν+1}(kr)` is the derivative of the radial profile
+`w(r) = r^{−ν} H⁽¹⁾_ν(kr)`. -/
+theorem hasFDerivAt_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) :
+    HasFDerivAt (helmholtzKernel V k)
+      ((‖x‖⁻¹ • innerSL ℝ x).smulRight
+        (I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ) *
+          -(k * ((‖x‖ : ℂ) ^ (-(besselIndex V : ℂ)) *
+            hankelH1 (besselIndex V + 1) (k * ‖x‖))))) x := by
+  have hr : (‖x‖ : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.2 (norm_pos_iff.2 hx)
+  have hw := ((hasDerivAt_cpow_neg_mul_hankelH1_const_mul (besselIndex V : ℂ) hr
+    (ofReal_mul_mem_slitPlane hk hr)).comp_ofReal.const_mul
+      (I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ))).hasFDerivAt.comp x
+        (hasFDerivAt_norm_of_ne hx)
+  refine (hw.congr_fderiv ?_).congr_of_eventuallyEq ?_
+  · ext v
+    simp [mul_assoc]
+  · filter_upwards [isOpen_ne.mem_nhds hx] with y hy
+    exact helmholtzKernel_eq_mul_cpow hk.le hy
+
+/-- The derivative of the fundamental solution at `x ≠ 0` in the direction `v`, for `k > 0`:
+`∂_v Φ_k(x) = −(x·v/|x|) (i/4) (k/(2π))^ν k |x|^{−ν} H⁽¹⁾_{ν+1}(k|x|)`. -/
+theorem fderiv_helmholtzKernel_apply {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) (v : V) :
+    fderiv ℝ (helmholtzKernel V k) x v =
+      ((‖x‖⁻¹ * ⟪x, v⟫ : ℝ) : ℂ) * (I / 4 * (((k / (2 * π)) ^ besselIndex V : ℝ) : ℂ) *
+        -(k * ((‖x‖ : ℂ) ^ (-(besselIndex V : ℂ)) *
+          hankelH1 (besselIndex V + 1) (k * ‖x‖)))) := by
+  rw [(hasFDerivAt_helmholtzKernel hk hx).fderiv, ContinuousLinearMap.smulRight_apply,
+    smul_apply, coe_innerSL_apply, smul_eq_mul, real_smul]
+
+/-- The outward radial derivative of the fundamental solution depends only on `|x|`:
+`∂_r Φ_k(x) = ∂_r Φ_k(y)` whenever `|x| = |y|`, for every real `k`. -/
+theorem fderiv_helmholtzKernel_inv_norm_smul_eq_of_norm_eq (k : ℝ) {x y : V} (h : ‖x‖ = ‖y‖) :
+    fderiv ℝ (helmholtzKernel V k) x (‖x‖⁻¹ • x) =
+      fderiv ℝ (helmholtzKernel V k) y (‖y‖⁻¹ • y) :=
+  fderiv_inv_norm_smul_eq_of_norm_eq (fun _ _ ↦ helmholtzKernel_eq_of_norm_eq k) h
+
+/-- The derivative in `y` of the kernel `Φ_k(y − x)` with pole `x` is `−DΦ_k(x − y)`, since `Φ_k`
+is even. This holds for every real `k`, also at the pole. -/
+theorem fderiv_helmholtzKernel_sub_apply (k : ℝ) (x y v : V) :
+    fderiv ℝ (fun z ↦ helmholtzKernel V k (z - x)) y v =
+      -fderiv ℝ (helmholtzKernel V k) (x - y) v := by
+  have h : (fun z ↦ helmholtzKernel V k (z - x)) = fun z ↦ helmholtzKernel V k (x - z) :=
+    funext fun z ↦ by rw [← neg_sub x z, helmholtzKernel_neg]
+  simp [h, fderiv_comp_const_sub]
 
 variable [FiniteDimensional ℝ V]
 
@@ -181,6 +246,16 @@ theorem laplacian_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) 
     hd.self_of_nhds, real_smul, hcoef, heq.self_of_nhds]
   linear_combination c * hode
 
+/-- **Translates of the fundamental solution are solutions**: for `k > 0` and every pole `y`,
+`x ↦ Φ_k(x − y)` solves the Helmholtz equation `Δu + k²u = 0` on `V ∖ {y}`. -/
+theorem isHelmholtzOn_helmholtzKernel_sub {k : ℝ} (hk : 0 < k) (y : V) :
+    IsHelmholtzOn k (fun x ↦ helmholtzKernel V k (x - y)) {y}ᶜ := by
+  refine ⟨(contDiffOn_helmholtzKernel hk).comp (contDiffOn_id.sub contDiffOn_const)
+    fun x hx ↦ sub_ne_zero.2 hx, fun x hx ↦ ?_⟩
+  have h := congrFun (laplacian_comp_add_right (helmholtzKernel V k) (-y)) x
+  simp only [← sub_eq_add_neg] at h
+  rw [h, laplacian_helmholtzKernel hk (sub_ne_zero.2 hx)]
+
 omit [FiniteDimensional ℝ V]
 
 /-- **The fundamental solution in the plane**: if `V` has dimension two, then
@@ -202,12 +277,6 @@ theorem helmholtzKernel_of_finrank_eq_three (hV : finrank ℝ V = 3) {k : ℝ} (
   have harg : ((k : ℂ) * ‖x‖).arg ≠ π := by
     rw [← ofReal_mul, arg_ofReal_of_nonneg (by positivity)]
     exact Real.pi_ne_zero.symm
-  -- DLMF 10.16.1: `H⁽¹⁾_{1/2}(z) = −i (2/(πz))^{1/2} e^{iz}` off the negative real axis.
-  have hH : hankelH1 (1 / 2) ((k : ℂ) * ‖x‖) =
-      -I * (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) * cexp (I * (k * ‖x‖)) := by
-    rw [hankelH1_def, besselJ_one_half harg, besselY_one_half harg,
-      mul_comm I ((k : ℂ) * ‖x‖), exp_mul_I]
-    linear_combination (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) * sin (k * ‖x‖) * I_sq
   -- For `z = k|x| > 0` the factor `(2/(πz))^{1/2}` is real, and multiplies `(k/(2π|x|))^{1/2}`
   -- to `(π|x|)⁻¹`.
   have hB : (2 / (π * ((k : ℂ) * ‖x‖))) ^ (1 / 2 : ℂ) =
@@ -222,8 +291,8 @@ theorem helmholtzKernel_of_finrank_eq_three (hV : finrank ℝ V = 3) {k : ℝ} (
       Real.sqrt_sq (by positivity)]
   have hAB' := congrArg (fun t : ℝ ↦ (t : ℂ)) hAB
   push_cast at hAB'
-  rw [helmholtzKernel_of_ne_zero k hx, hν, ofReal_div, ofReal_one, ofReal_ofNat, hH, hB,
-    mul_assoc I]
+  rw [helmholtzKernel_of_ne_zero k hx, hν, ofReal_div, ofReal_one, ofReal_ofNat,
+    hankelH1_one_half harg, hB, mul_assoc I]
   linear_combination (-(cexp (I * (k * ‖x‖)) * ((k / (2 * π * ‖x‖)) ^ (1 / 2 : ℝ) : ℝ) *
     ((2 / (π * (k * ‖x‖))) ^ (1 / 2 : ℝ) : ℝ) / 4)) * I_sq + cexp (I * (k * ‖x‖)) / 4 * hAB'
 

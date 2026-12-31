@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
@@ -39,10 +40,12 @@ the other ends and the bubbling points of a limit of Floer solutions.
 In the namespace `TauCeti.Floer`:
 
 * `movingEndsDomain c` is the plane minus the centers, in real coordinates; it is open
-  (`isOpen_movingEndsDomain`).
+  (`isOpen_movingEndsDomain`). With input ends at `0` and `1` it is the pair of pants
+  (`movingEndsDomain_zero_one`).
 * `movingEndCoord` and `movingEndChart` give the longitudinal coordinate and chart for each
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
+  On the pair of pants the charts are the positive end charts (`movingEndChart_zero_one`).
 * `movingEndCenter` gives the center of each end: `c i` for the input end `i` and `0` for the
   output end.
 * `movingEndCoord_some_eq_fst_positiveEndCoord` reads the coordinate of an input end through the
@@ -52,6 +55,8 @@ In the namespace `TauCeti.Floer`:
 * `measurable_movingEndCoord`: the coordinate of every end is measurable.
 * `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
   `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
+  `det_fderiv_movingEndChart_nonneg` and, for nonzero scales, `det_fderiv_movingEndChart_pos` say
+  that they preserve the orientation,
   `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
   `exists_mem_Ico_movingEndChart_eq` recovers a point of positive height in such a band.
 * `movingEndCutoff c a e s₀ s₁` is the cutoff `ψ((s_e - s₀) / (s₁ - s₀))` of the end `e` along the
@@ -64,7 +69,8 @@ In the namespace `TauCeti.Floer`:
   on every half-cylinder.
 * `movingEndCoord_some_le_iff` characterizes an input height bound by distance from the center.
   `movingEndCoord_some_eq_zero` gives the height at the center or at zero scale.
-* `movingEndCoord_le_one_of_ne` separates the ends beyond height one.
+* `movingEndCoord_le_one_of_ne` separates the ends beyond height one, and
+  `movingEndCoord_movingEndChart_le_of_ne` reads this in the end charts.
   `mem_preimage_puncturedSphereTruncation_iff` bounds the height on every end to describe `Σ_T`.
 * `subset_preimage_puncturedSphereTruncation_union`: the sphere is covered by `Σ_T` and the images
   of the bands `(T, ∞) × [0, 1)` of its ends.
@@ -111,6 +117,12 @@ theorem mem_movingEndsDomain {z : ℝ × ℝ} :
 /-- The plane minus finitely many centers is open. -/
 theorem isOpen_movingEndsDomain [Finite ι] (c : ι → ℂ) : IsOpen (movingEndsDomain c) :=
   isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
+
+/-- The sphere with input ends centered at `0` and `1` is the pair of pants `ℂ ∖ {0, 1}`. -/
+@[simp]
+theorem movingEndsDomain_zero_one : movingEndsDomain ![0, 1] = thricePuncturedSphereReal := by
+  ext z
+  simp [mem_thricePuncturedSphereReal_iff]
 
 /-! ### The ends of a sphere with moving input ends -/
 
@@ -171,6 +183,20 @@ theorem movingEndChart_none (c a : ι → ℂ) : movingEndChart c a none = posit
 theorem movingEndChart_some (c a : ι → ℂ) (i : ι) :
     movingEndChart c a (some i) = realChart fun z ↦ c i + a i * zero.cylindricalEndLift z :=
   (rfl)
+
+/-- For input ends centered at `0` and `1`, of scales `1` and `-1`, the end charts are the positive
+end charts of the pair of pants: `φ'_0` and `φ'_1` for the input ends and `φ'_∞` for the output
+end. -/
+theorem movingEndChart_zero_one (e : Option (Fin 2)) :
+    movingEndChart ![0, 1] ![1, -1] e = positiveEndChart (e.elim inf ![zero, one]) := by
+  rcases e with _ | i
+  · simp
+  · funext z
+    fin_cases i
+    · simp [realChart_apply, positiveEndChart_apply, endChart_apply]
+    · simp [realChart_apply, positiveEndChart_apply, endChart_apply,
+        ← one_sub_cylindricalEndLift_zero, ← sub_eq_add_neg, -cylindricalEndLift_zero,
+        -cylindricalEndLift_one]
 
 /-- The center of the end `e` of a sphere with moving input ends: the center `c i` of the input
 end `i`, and `0` for the output end, the center of the positive end chart `φ'_∞`. -/
@@ -347,6 +373,17 @@ theorem movingEndCoord_le_one_of_ne
       have := hsep hij
       linarith [norm_sub_le_norm_sub_add_norm_sub (c i) w (c j), norm_sub_rev (c i) w]
 
+/-- **The ends are disjoint beyond the height `1`, in the end charts.** Beyond the height `1` of
+the end `e`, read in its chart `movingEndChart c a e`, of nonzero scale for an input end,
+a point lies below the height `T ≥ 1` of every other end. -/
+theorem movingEndCoord_movingEndChart_le_of_ne {e e' : Option ι} (ha : ∀ i, e = some i → a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (hee' : e ≠ e')
+    {T : ℝ} (hT : 1 ≤ T) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
+    movingEndCoord c a e' (movingEndChart c a e ζ) ≤ T :=
+  (movingEndCoord_le_one_of_ne hsep hout hee'
+    (by rwa [movingEndCoord_movingEndChart ha])).trans hT
+
 /-- A point of the truncation `Σ_T`, `T ≥ 0`, lies in the sphere and has longitudinal coordinate
 at most `T` on every end, and conversely. -/
 theorem mem_preimage_puncturedSphereTruncation_iff (ha : ∀ i, a i ≠ 0) {T : ℝ} (hT : 0 ≤ T)
@@ -405,6 +442,27 @@ theorem isComplexLinearMap_fderiv_movingEndChart (c a : ι → ℂ) (e : Option 
   | some i =>
     rw [movingEndChart_some]
     exact isComplexLinearMap_fderiv_realChart (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
+
+/-- The end charts of a sphere with moving input ends preserve the orientation. -/
+theorem det_fderiv_movingEndChart_nonneg (c a : ι → ℂ) (e : Option ι) (ζ : ℝ × ℝ) :
+    0 ≤ (fderiv ℝ (movingEndChart c a e) ζ).det := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact (det_fderiv_positiveEndChart_pos inf ζ).le
+  | some i =>
+    rw [movingEndChart_some]
+    exact TauCeti.Complex.det_fderiv_realChart_nonneg (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
+
+/-- An end chart of a sphere with moving input ends, of nonzero scale for an input end, is a local
+diffeomorphism which preserves the orientation. -/
+theorem det_fderiv_movingEndChart_pos {e : Option ι} (ha : ∀ i, e = some i → a i ≠ 0)
+    (ζ : ℝ × ℝ) : 0 < (fderiv ℝ (movingEndChart c a e) ζ).det := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact det_fderiv_positiveEndChart_pos inf ζ
+  | some i =>
+    have := norm_pos_iff.2 (ha i rfl)
+    rw [movingEndChart_some, det_fderiv_realChart_add_mul_cylindricalEndLift,
+      norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
+    positivity
 
 /-- An end chart of a sphere with moving input ends, of nonzero scale for an input end, is injective
 on every band `P × [0, 1)`. -/
@@ -631,6 +689,25 @@ theorem subset_preimage_puncturedSphereTruncation_union (ha : ∀ i, a i ≠ 0) 
       exact (lt_fst_positiveEndCoord_inf_iff hw0).2 hout
     · rw [endCenter_inf]
       exact norm_pos_iff.1 (lt_of_le_of_lt (by positivity) hout)
+
+/-- Two functions on the plane that agree beyond the height `T` in the chart
+`realChart (z ↦ c i + a i φ₀(z))` of every input end and in the positive end chart of the output
+end agree at every point of the plane minus the centers off the truncation `Σ_T`. -/
+theorem eq_of_notMem_preimage_puncturedSphereTruncation {X : Type*} (ha : ∀ i, a i ≠ 0)
+    {T : ℝ} {f f' : ℝ × ℝ → X}
+    (hf : ∀ i (ζ : ℝ × ℝ), T < ζ.1 →
+      f (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) =
+        f' (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ))
+    (hfout : ∀ ζ : ℝ × ℝ, T < ζ.1 → f (positiveEndChart inf ζ) = f' (positiveEndChart inf ζ))
+    {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
+    (hzK : z ∉ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T) :
+    f z = f' z := by
+  rcases subset_preimage_puncturedSphereTruncation_union ha T hz with hK | (hin | hout)
+  · exact absurd hK hzK
+  · obtain ⟨i, ζ, hζ, rfl⟩ := mem_iUnion.1 hin
+    exact hf i ζ hζ.1
+  · obtain ⟨ζ, hζ, rfl⟩ := hout
+    exact hfout ζ hζ.1
 
 /-! ### Ends read through affine maps far out -/
 

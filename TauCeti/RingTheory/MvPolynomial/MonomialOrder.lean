@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.Algebra.MvPolynomial.Variables
 public import TauCeti.Data.Finsupp.MonomialOrder.Refinement
+public import TauCeti.Data.Finsupp.Weight
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 
@@ -55,6 +57,11 @@ the images of the generators of the Lazard ring in a polynomial ring.
   is at most its degree.
 * `MonomialOrder.withBotDegree_sub_lt`: if `q` has degree at most that of `f ≠ 0` and the same
   coefficient of `X^(deg f)`, then `f - q` has smaller degree than `f`.
+* `MonomialOrder.degree_monomial_sub_monomial_of_lt`, `leadingCoeff_monomial_sub_monomial_of_lt`:
+  if `w ≺ u` and `c ≠ 0`, then `c X^u - d X^w` has leading exponent `u`, leading coefficient `c`.
+* `MonomialOrder.exists_monic_monomial_sub_monomial_sub_C`: if `X^d` does not divide `X^e`, because
+  some variable has a larger exponent in `d`, then `X^d - b X^e - c` is monic with leading monomial
+  `X^d` for some monomial order.
 * `MvPolynomial.monomial_mem_iff_monomial_one_mem`: a set closed under scalar multiplication
   contains `c X^a` for a unit `c` if and only if it contains `X^a`.
 * `MvPolynomial.X_pow_ne_zero`, `MonomialOrder.degree_X_pow`, `MonomialOrder.leadingCoeff_X_pow`
@@ -64,6 +71,9 @@ the images of the generators of the Lazard ring in a polynomial ring.
   leading term of a polynomial with unit leading coefficient if and only if it contains its
   leading monomial.
 * `MonomialOrder.toSyn_degree_monomial_mul_le`: `c X^a * b` has degree at most `a + deg b`.
+* `MonomialOrder.coeff_prod_sum_of_degree_le`, `MonomialOrder.coeff_pow_nsmul_of_degree_le`: for
+  factors of degree at most `aᵢ`, the coefficient of a product at `∑ aᵢ` is the product of the
+  coefficients at the `aᵢ`, and similarly for powers.
 * `MonomialOrder.monomial_one_mul_sub_smul_eq_monomial_mul_sPolynomial`: if `b₀` has a unit
   leading coefficient, then `X^a * b` minus `lc b` times the product of `b₀` of the same degree
   normalized to leading coefficient one is a monomial multiple of the S-polynomial
@@ -249,11 +259,75 @@ theorem degree_sub_lt [CommRing R] {f q : MvPolynomial σ R} (hfq : f - q ≠ 0)
     sub_self] at hmem
   exact hmem rfl
 
+/-- If `w ≺ u` and `c ≠ 0`, then the binomial `c X^u - d X^w` has leading exponent `u`. -/
+theorem degree_monomial_sub_monomial_of_lt [CommRing R] {u w : σ →₀ ℕ} {c : R} (hc : c ≠ 0)
+    (d : R) (h : w ≺[m] u) : m.degree (monomial u c - monomial w d) = u := by
+  have hu : m.degree (monomial u c) = u := by classical rw [degree_monomial, ite_eq_right hc]
+  rw [degree_sub_of_lt (by rw [hu]; exact (m.degree_monomial_le d).trans_lt h), hu]
+
+/-- If `w ≺ u` and `c ≠ 0`, then the binomial `c X^u - d X^w` has leading coefficient `c`. -/
+theorem leadingCoeff_monomial_sub_monomial_of_lt [CommRing R] {u w : σ →₀ ℕ} {c : R} (hc : c ≠ 0)
+    (d : R) (h : w ≺[m] u) : m.leadingCoeff (monomial u c - monomial w d) = c := by
+  classical simp [leadingCoeff, m.degree_monomial_sub_monomial_of_lt hc d h, coeff_monomial,
+    ne_of_apply_ne m.toSyn h.ne']
+
+/-- If the exponent of some variable is larger in `d` than in `e`, then `X^d - b X^e - c` is monic
+with leading monomial `X^d` for some monomial order. -/
+theorem exists_monic_monomial_sub_monomial_sub_C {σ : Type u} [Finite σ] [CommRing R] [Nontrivial R]
+    {d e : σ →₀ ℕ} {i : σ} (h : e i < d i) (b c : R) :
+    ∃ o : MonomialOrder.{u, u} σ, o.Monic (monomial d 1 - monomial e b - C c) ∧
+      o.degree (monomial d 1 - monomial e b - C c) = d := by
+  obtain ⟨n, ⟨f⟩⟩ := Finite.exists_equiv_fin σ
+  have : NeZero n := ⟨by rintro rfl; exact (f i).elim0⟩
+  -- the lexicographic order for a linear order of the variables in which `i` comes first
+  let : LinearOrder σ := .lift' _ (f.trans (Equiv.swap (f i) 0)).injective
+  have hi (j : σ) : i ≤ j := by
+    -- the order is pulled back along this composite, by definition
+    change Equiv.swap (f i) 0 (f i) ≤ _
+    rw [Equiv.swap_apply_left]
+    exact Fin.zero_le _
+  have : WellFoundedGT σ := Finite.to_wellFoundedGT
+  let o : MonomialOrder σ := .lex
+  have hed : e ≺[o] d :=
+    lex_lt_iff.2 (Finsupp.Lex.lt_iff.2 ⟨i, fun j hj ↦ absurd (hi j) hj.not_ge, h⟩)
+  have hdeg := o.degree_monomial_sub_monomial_of_lt (one_ne_zero' R) b hed
+  have hC : o.degree (C c) ≺[o] o.degree (monomial d 1 - monomial e b) := by
+    rw [o.degree_C, hdeg, map_zero, o.toSyn_lt_iff_ne_zero]
+    rintro rfl
+    exact Nat.not_lt_zero _ h
+  exact ⟨o, (o.leadingCoeff_sub_of_lt hC).trans
+    (o.leadingCoeff_monomial_sub_monomial_of_lt (one_ne_zero' R) b hed),
+    (o.degree_sub_of_lt hC).trans hdeg⟩
+
 /-- A monomial multiple `c X^a * b` has degree at most `a + deg b`. -/
 theorem toSyn_degree_monomial_mul_le [CommSemiring R] (a : σ →₀ ℕ) (c : R)
     (b : MvPolynomial σ R) : m.toSyn (m.degree (monomial a c * b)) ≤ m.toSyn (a + m.degree b) := by
   rw [map_add]
   exact m.toSyn_degree_mul_le.trans (by gcongr; exact m.degree_monomial_le c)
+
+/-- If each `P i` has degree at most `a i`, then the coefficient of `∏ i ∈ s, P i` at
+`∑ i ∈ s, a i` is the product of the coefficients of the `P i` at the `a i`. -/
+theorem coeff_prod_sum_of_degree_le [CommSemiring R] {ι : Type*} (P : ι → MvPolynomial σ R)
+    (a : ι → σ →₀ ℕ) (s : Finset ι) (h : ∀ i ∈ s, m.degree (P i) ≼[m] a i) :
+    (∏ i ∈ s, P i).coeff (∑ i ∈ s, a i) = ∏ i ∈ s, (P i).coeff (a i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    have hs (i : ι) (hi : i ∈ s) := h i (Finset.mem_insert_of_mem hi)
+    have hprod : m.degree (∏ i ∈ s, P i) ≼[m] ∑ i ∈ s, a i := by
+      refine m.degree_prod_le.trans ?_
+      rw [map_sum, map_sum]
+      exact Finset.sum_le_sum hs
+    rw [Finset.prod_insert hj, Finset.sum_insert hj, Finset.prod_insert hj,
+      m.coeff_mul_of_add_of_degree_le (h j (Finset.mem_insert_self j s)) hprod, ih hs]
+
+/-- If `f` has degree at most `a`, then the coefficient of `f ^ k` at `k • a` is the `k`-th power
+of the coefficient of `f` at `a`. For `a = m.degree f` this is
+`MonomialOrder.coeff_pow_nsmul_degree`. -/
+theorem coeff_pow_nsmul_of_degree_le [CommSemiring R] {f : MvPolynomial σ R} {a : σ →₀ ℕ}
+    (h : m.degree f ≼[m] a) (k : ℕ) : (f ^ k).coeff (k • a) = f.coeff a ^ k := by
+  simpa using m.coeff_prod_sum_of_degree_le (fun _ ↦ f) (fun _ ↦ a) (Finset.range k) fun _ _ ↦ h
 
 /-- A set of polynomials closed under scalar multiplication (for example a submodule or a
 subalgebra) contains the leading term of a polynomial with unit leading coefficient if and only
@@ -551,6 +625,36 @@ theorem degree_weightRefinement_zero (f : MvPolynomial σ R) :
     simp [Finsupp.weight_apply])
 
 end WeightRefinement
+
+open Finsupp in
+/-- For a weighted homogeneous polynomial, the leading term for the order refined by the weight
+away from `i` has the smallest exponent of `i`, provided the original weight of `i` is nonzero. -/
+theorem degree_weightRefinement_update_zero_apply_le_of_mem_support [CommSemiring R] [DecidableEq σ]
+    (w : σ → ℕ) (i : σ) (hwi : w i ≠ 0)
+    {f : MvPolynomial σ R} {d : ℕ} (hf : f.IsWeightedHomogeneous w d)
+    {u : σ →₀ ℕ} (hu : u ∈ f.support) :
+    ((m.weightRefinement (Function.update w i 0)).degree f) i ≤ u i := by
+  let n := m.weightRefinement (Function.update w i 0)
+  have hfu := hf (MvPolynomial.mem_support_iff.1 hu)
+  have hf0 : f ≠ 0 := by rintro rfl; simp at hu
+  have hfd := hf (MvPolynomial.mem_support_iff.1 (n.degree_mem_support hf0))
+  have hw := m.weight_le_of_weightRefinement_le (Function.update w i 0) (n.le_degree hu)
+  have hwu := weight_update_zero_add_smul w i u
+  have hwd := weight_update_zero_add_smul w i (n.degree f)
+  rw [Nat.nsmul_eq_mul, hfu] at hwu
+  rw [Nat.nsmul_eq_mul, hfd] at hwd
+  have hmul : (n.degree f) i * w i ≤ u i * w i := by omega
+  exact le_of_mul_le_mul_right hmul (Nat.pos_of_ne_zero hwi)
+
+/-- If the leading term for the order refined by the weight away from `i` contains `X i`, then
+the weighted homogeneous polynomial itself is divisible by `X i` when its original weight at
+`i` is nonzero. -/
+theorem X_dvd_of_degree_weightRefinement_update_zero_apply_ne_zero [CommSemiring R] [DecidableEq σ]
+    (w : σ → ℕ) (i : σ) (hwi : w i ≠ 0)
+    {f : MvPolynomial σ R} {d : ℕ} (hf : f.IsWeightedHomogeneous w d)
+    (hpos : ((m.weightRefinement (Function.update w i 0)).degree f) i ≠ 0) : X i ∣ f :=
+  X_dvd_iff.2 fun _ hv ↦ ((Nat.pos_of_ne_zero hpos).trans_le
+    (m.degree_weightRefinement_update_zero_apply_le_of_mem_support w i hwi hf hv)).ne'
 
 section Relation
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Torsion
 
@@ -48,6 +49,7 @@ unity `ζ`, the root identifies the trivial coefficients `ℤ/n` with `μₙ`, a
 * `range_invMap_comp_h2MuToBr`: the Kummer classes have precisely the `n`-torsion invariants.
 * `toRatAddCircle_h2MuEquivZMod`, `toRatAddCircle_explicitH2MuEquivZMod`: the forward
   identifications respect the Brauer invariant.
+* `explicitH2MuEquivZMod_kummerCoeffPow`: the power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m`.
 * `invMap_h2MuToBr_h2MuEquivZMod_symm`: the inverse has the prescribed Brauer invariant.
 * `h2MuEquivZMod_eq_iff`: the invariant characterizes each residue.
 * `h2MuEquivZMod_mixed`: the identification exists for every nonzero exponent in
@@ -172,6 +174,25 @@ theorem toRatAddCircle_explicitH2MuEquivZMod (hn : IsUnit (n : F))
       invMap F (h2MuToBr n F (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) x)) := by
   rw [explicitH2MuEquivZMod_apply, toRatAddCircle_h2MuEquivZMod]
 
+/-- **The power map `μₙ → μₘ` is the reduction `ℤ/n → ℤ/m` on invariants**, for `m ∣ n`
+and `n` invertible in `F`. -/
+theorem explicitH2MuEquivZMod_kummerCoeffPow {m : ℕ} (hn : IsUnit (n : F))
+    (h : m ∣ n) (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
+    explicitH2MuEquivZMod F (isUnit_of_dvd_unit (Nat.cast_dvd_cast h) hn)
+      (ContCohomology.explicitCoeff2 _ _ (kummerCoeffPow F h)
+        continuous_of_discreteTopology x) =
+        ZMod.castHom h (ZMod m) (explicitH2MuEquivZMod F hn x) := by
+  have hm : IsUnit (m : F) := isUnit_of_dvd_unit (Nat.cast_dvd_cast h) hn
+  have hm0 : NeZero m := hm.neZero_natCast
+  have hn0 : NeZero n := hn.neZero_natCast
+  refine ZMod.toRatAddCircle_injective m ?_
+  rw [toRatAddCircle_explicitH2MuEquivZMod, h2MuToBr_galRepOfModuleH2Equiv_eq_explicitCoeff2,
+    explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow, map_nsmul, map_nsmul,
+    ← h2MuToBr_galRepOfModuleH2Equiv_eq_explicitCoeff2, ← toRatAddCircle_explicitH2MuEquivZMod F hn]
+  obtain ⟨k, hk⟩ := ZMod.natCast_zmod_surjective (explicitH2MuEquivZMod F hn x)
+  rw [← hk, map_natCast (ZMod.castHom h (ZMod m)), ZMod.nsmul_toRatAddCircle, ← Nat.cast_mul,
+    ZMod.toRatAddCircle_natCast_div_mul m h]
+
 /-! ### Coefficients identified with roots of unity -/
 
 open CategoryTheory in
@@ -181,19 +202,23 @@ coefficients is essential: an arbitrary coefficient object, such as the zero mod
 `H²` isomorphic to `ℤ/n`. -/
 def h2EquivZModOfMuNRepIso (hn : IsUnit (n : F)) {T : GalRep n F} (e : muNRep n F ≅ T) :
     continuousCohomology 2 T ≃+ ZMod n :=
-  ((TauCeti.ContinuousCohomology.continuousCohomologyFunctor (ZMod n) _ 2).mapIso
+  ((continuousCohomologyFunctor (ZMod n) _ 2).mapIso
     e).toContinuousLinearEquiv.toLinearEquiv.toAddEquiv.symm.trans (h2MuEquivZMod F hn)
 
+-- The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
+-- an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up.
 open CategoryTheory in
 /-- The transported invariant of the image of a roots-of-unity class under the coefficient
 isomorphism is its roots-of-unity invariant. -/
 @[simp]
 theorem h2EquivZModOfMuNRepIso_coeffMap (hn : IsUnit (n : F)) {T : GalRep n F}
     (e : muNRep n F ≅ T) (x : continuousCohomology 2 (muNRep n F)) :
-    h2EquivZModOfMuNRepIso F hn e (TauCeti.ContinuousCohomology.coeffMap e.hom 2 x) =
+    h2EquivZModOfMuNRepIso F hn e
+        ((dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+          ((continuousCohomologyFunctor.{0, 0, 0} (ZMod n) _ 2).map e.hom)) x) =
       h2MuEquivZMod F hn x :=
   (h2MuEquivZMod F hn).congr_arg
-    (((TauCeti.ContinuousCohomology.continuousCohomologyFunctor (ZMod n) _ 2).mapIso
+    (((continuousCohomologyFunctor (ZMod n) _ 2).mapIso
       e).toContinuousLinearEquiv.toLinearEquiv.symm_apply_apply x)
 
 open CategoryTheory in
@@ -203,8 +228,10 @@ inverse roots-of-unity invariant. -/
 theorem h2EquivZModOfMuNRepIso_symm_apply (hn : IsUnit (n : F)) {T : GalRep n F}
     (e : muNRep n F ≅ T) (z : ZMod n) :
     (h2EquivZModOfMuNRepIso F hn e).symm z =
-      TauCeti.ContinuousCohomology.coeffMap e.hom 2 ((h2MuEquivZMod F hn).symm z) := by
-  rw [AddEquiv.symm_apply_eq, h2EquivZModOfMuNRepIso_coeffMap, AddEquiv.apply_symm_apply]
+      (continuousCohomologyFunctor _ _ 2).map e.hom ((h2MuEquivZMod F hn).symm z) := by
+  rw [AddEquiv.symm_apply_eq]
+  exact ((h2EquivZModOfMuNRepIso_coeffMap F hn e _).trans
+    (AddEquiv.apply_symm_apply _ z)).symm
 
 /-! ### Trivial coefficients -/
 

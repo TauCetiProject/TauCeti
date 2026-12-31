@@ -10,6 +10,8 @@ public import Mathlib.FieldTheory.Minpoly.Field
 public import TauCeti.Algebra.Group.FrobeniusOrbit
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.Data.Nat.ModEq
+import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # The Frobenius orbit of an element algebraic over a finite field
@@ -53,12 +55,20 @@ polynomial be irreducible.
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
 * `Irreducible.pow_card_pow_natDegree_sub_one_eq_one`: a root of an irreducible `P` with
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
+* `TauCeti.FiniteField.exists_pow_card_pow_sub_one_eq_one`: a nonzero root of a nonzero
+  polynomial `c` in a domain is a `(q ^ d - 1)`-th root of unity for some `1 ≤ d ≤ deg c`.
 * `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
   `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
+* `TauCeti.FiniteField.notMem_range_algebraMap_of_orderOf_eq`: such an element with `r ≥ 2`
+  does not lie in the base field.
+* `TauCeti.FiniteField.exists_pow_eq_add_algebraMap_of_orderOf_eq`: for such an element `x`
+  with `r ≥ 2`, every translate `x + c` by the base field is a power of `x`.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
   `x ^ q ^ i`, `i < deg (P ^ j)`.
+* `TauCeti.FiniteField.pow_geom_sum_eq_prod_aroots`: the product of the roots of an irreducible
+  `P` in a domain containing a root `x` is `x ^ (1 + q + ⋯ + q ^ (deg P - 1))`.
 * `TauCeti.FiniteField.aeval_pow_card_pow_eq_zero`,
   `TauCeti.FiniteField.pow_card_pow_injOn_of_aeval_eq_zero`,
   `TauCeti.FiniteField.card_frobeniusOrbit_of_aeval_eq_zero`,
@@ -87,6 +97,14 @@ polynomial be irreducible.
 * [S. Lang, *Algebra*][serge_lang_algebra], Chapter V, §5.
 * J. A. Green, *The characters of the finite general linear groups*, Trans. Amer. Math. Soc. **80**
   (1955), 402–447.
+* `TauCeti.FiniteField.exists_pow_card_pow_sub_one_eq_one` and
+  `TauCeti.FiniteField.pow_geom_sum_eq_prod_aroots` are adapted from the root-order step of
+  `New.Selmer.IsLiftSetting.exists_isCommonRootPower`
+  (`src/New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels.lean`) and from
+  `New.IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots`
+  (`src/New/UpperBound/Objects/LabelsAndIndexTypes.lean`) of
+  https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
+  Copyright 2026 Anthropic, PBC).
 * The roots of an irreducible polynomial with multiplicity are adapted from
   `src/Lib/General/NumberTheory/FrobeniusOrbits.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
@@ -204,6 +222,18 @@ theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 
 end RootOfUnity
 
 omit [Fintype k] in
+/-- A nonzero root `x` of a nonzero polynomial `c` over a finite field `k` with `q` elements, in a
+domain, has `x ^ (q ^ d - 1) = 1` for some `1 ≤ d ≤ deg c`. -/
+theorem exists_pow_card_pow_sub_one_eq_one [Finite k] [Ring K] [IsDomain K] [Algebra k K]
+    {c : k[X]} {x : K} (hc : c ≠ 0) (hx : aeval x c = 0) (hx0 : x ≠ 0) :
+    ∃ d ∈ Finset.Icc 1 c.natDegree, x ^ (Nat.card k ^ d - 1) = 1 := by
+  have hint : IsIntegral k x := (show IsAlgebraic k x from ⟨c, hc, hx⟩).isIntegral
+  exact ⟨(minpoly k x).natDegree, Finset.mem_Icc.2 ⟨minpoly.natDegree_pos hint,
+    natDegree_le_of_dvd (minpoly.dvd k x hx) hc⟩,
+    (minpoly.irreducible hint).pow_card_pow_natDegree_sub_one_eq_one (minpoly.aeval k x)
+      (minpoly.coeff_zero_ne_zero hint hx0)⟩
+
+omit [Fintype k] in
 /-- For an irreducible polynomial `P ∈ k[X]` and a root `x : K` of `P` in a nontrivial `k`-algebra
 `K`, the first `P.natDegree` Frobenius powers `x ^ (q ^ i)` (`i < P.natDegree`, `q = Nat.card k`)
 are pairwise distinct. -/
@@ -219,13 +249,16 @@ theorem pow_card_pow_injOn_of_aeval_eq_zero [Finite k] [Ring K] [Nontrivial K] [
 
 omit [Fintype k] in
 /-- Iterated `q`-th powers (`q = Nat.card k`) preserve roots of any polynomial `P ∈ k[X]` in a
-commutative `k`-algebra `K`. -/
-theorem aeval_pow_card_pow_eq_zero [Finite k] [CommRing K] [Algebra k K] {x : K}
+`k`-algebra `K`, commutative or not. -/
+theorem aeval_pow_card_pow_eq_zero [Finite k] [Semiring K] [Algebra k K] {x : K}
     (hx : aeval x P = 0) (i : ℕ) : aeval (x ^ Nat.card k ^ i) P = 0 := by
   have := Fintype.ofFinite k
   rw [Nat.card_eq_fintype_card]
-  simpa [_root_.FiniteField.coe_frobeniusAlgHom, hx] using
-    aeval_algHom_apply (_root_.FiniteField.frobeniusAlgHom k K ^ i) x P
+  induction i with
+  | zero => simpa using hx
+  | succ i ih =>
+    rw [pow_succ, pow_mul, ← expand_aeval, _root_.FiniteField.Polynomial.expand_card, map_pow, ih,
+      zero_pow Fintype.card_ne_zero]
 
 variable [CommRing K] [IsDomain K] [Algebra k K] (hP : Irreducible P) {x : K}
   (hx : aeval x P = 0)
@@ -249,6 +282,13 @@ theorem aroots_eq_map_pow_card_pow :
       Nat.card_eq_fintype_card (α := k) ▸ aeval_pow_card_pow_eq_zero hx i⟩
   exact (Multiset.eq_of_le_of_card_le h_le
     (by simpa using card_roots' (P.map (algebraMap k K)))).symm
+
+/-- The product of the roots of `P` in `K`, with multiplicity, is
+`x ^ (1 + q + ⋯ + q ^ (deg P - 1))`. -/
+theorem pow_geom_sum_eq_prod_aroots :
+    x ^ ∑ i ∈ Finset.range P.natDegree, Fintype.card k ^ i = (P.aroots K).prod := by
+  rw [aroots_eq_map_pow_card_pow hP hx, ← Finset.prod_pow_eq_pow_sum, Finset.prod_eq_multiset_prod,
+    Finset.range_val]
 
 /-- The roots of `P ^ j` in `K`, with multiplicity, are `x ^ q ^ i` for `i < deg (P ^ j)`. -/
 theorem aroots_pow_eq_map_pow_card_pow (j : ℕ) :
@@ -294,37 +334,19 @@ theorem map_minpoly_eq_prod_orbit (x : E) :
     (minpoly F x).map (algebraMap F E)
       = ∏ β ∈ (finite_orbit F x).toFinset, (X - C β) := by
   classical
-  set φ := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E with hφ
+  set φ := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E
   set s := (finite_orbit F x).toFinset with hs
   set P : E[X] := ∏ β ∈ s, (X - C β) with hP
   have hx : IsIntegral F x := (Algebra.IsAlgebraic.isAlgebraic (R := F) x).isIntegral
   have hPmonic : P.Monic := monic_prod_of_monic _ _ fun β _ => monic_X_sub_C β
-  -- an orbit of the group generated by the Frobenius is stable under the Frobenius
-  have hmem : ∀ (g : Subgroup.zpowers φ) {β : E}, β ∈ orbit (Subgroup.zpowers φ) x →
-      (g : E ≃ₐ[F] E) β ∈ orbit (Subgroup.zpowers φ) x := by
-    rintro g β ⟨h, rfl⟩
-    exact ⟨g * h, mul_smul g h x⟩
-  have hstable : s.image (φ : E → E) = s := by
-    ext β
-    simp only [hs, Finset.mem_image, Set.Finite.mem_toFinset]
-    refine ⟨?_, fun hβ => ⟨φ.symm β, ?_, φ.apply_symm_apply β⟩⟩
-    · rintro ⟨γ, hγ, rfl⟩
-      exact hmem ⟨φ, Subgroup.mem_zpowers φ⟩ hγ
-    · simpa using hmem ⟨φ, Subgroup.mem_zpowers φ⟩⁻¹ hβ
-  -- so the product of `X - β` over the orbit is invariant under the Frobenius
-  have hmapP : P.map φ.toRingEquiv.toRingHom = P := by
-    rw [hP, Polynomial.map_prod]
-    simp only [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
-    conv_rhs => rw [← hstable]
-    rw [Finset.prod_image fun a _ b _ h => φ.injective h]
-    rfl
-  -- hence its coefficients are fixed by the `q`-th power map, and therefore lie in `F`
-  have hcoeff : ∀ n, P.coeff n ∈ Set.range (algebraMap F E) := fun n => by
-    rw [← pow_card_eq_self_iff_mem_range_algebraMap]
-    simpa [Polynomial.coeff_map, hφ, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic] using
-      congrArg (fun p : E[X] => p.coeff n) hmapP
-  obtain ⟨Q, hQmap, -, _⟩ :=
-    lifts_and_natDegree_eq_and_monic ((lifts_iff_coeff_lifts P).mpr hcoeff) hPmonic
+  -- the elements of `E` fixed by the Frobenius are those of `F`
+  have : Algebra.IsInvariant F E (Subgroup.zpowers φ) := ⟨fun y hy ↦
+    (pow_card_eq_self_iff_mem_range_algebraMap y).1 (hy ⟨φ, Subgroup.mem_zpowers φ⟩)⟩
+  -- the orbit is stable under the Frobenius, so the product of `X - β` over it descends to `F`
+  have hlifts : P ∈ lifts (algebraMap F E) :=
+    Algebra.IsInvariant.prod_X_sub_C_mem_lifts (G := Subgroup.zpowers φ) fun g β hβ ↦
+      (Set.Finite.mem_toFinset _).2 (mem_orbit_of_mem_orbit g ((Set.Finite.mem_toFinset _).1 hβ))
+  obtain ⟨Q, hQmap, -, _⟩ := lifts_and_natDegree_eq_and_monic hlifts hPmonic
   have hxs : x ∈ s := by simp [hs, mem_orbit_self]
   have hPx : P.eval x = 0 := by
     rw [hP, eval_prod]
@@ -479,6 +501,40 @@ theorem isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
       (hirr.pow_card_pow_natDegree_sub_one_eq_one (minpoly.aeval K x)
         (minpoly.coeff_zero_ne_zero hint hx0))
   exact ⟨hint, Nat.dvd_antisymm hdeg ((Nat.pow_sub_one_dvd_pow_sub_one_iff hq).1 horder)⟩
+
+/-- Over a finite field with `q` elements, an element of order `q ^ r - 1` with `r ≥ 2` in an
+algebra that is a domain does not lie in the base field: its minimal polynomial has degree
+`r ≠ 1`. -/
+theorem notMem_range_algebraMap_of_orderOf_eq
+    {K L : Type*} [Field K] [Finite K] [Ring L] [IsDomain L] [Algebra K L] {x : L} {r : ℕ}
+    (hr : 1 < r) (hx : orderOf x = Nat.card K ^ r - 1) :
+    x ∉ Set.range (algebraMap K L) := fun h => by
+  have hdeg := (isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by omega) hx).2
+  rw [minpoly.natDegree_eq_one_iff.2 (RingHom.mem_range.2 h)] at hdeg
+  omega
+
+/-- Over a finite field with `q` elements, let `x` have order `q ^ r - 1` with `r ≥ 2` in a
+commutative domain. Then every translate `x + c` by an element `c` of the base field is a power
+`x ^ i` with `i < q ^ r - 1`. -/
+theorem exists_pow_eq_add_algebraMap_of_orderOf_eq
+    {K L : Type*} [Field K] [Finite K] [CommRing L] [IsDomain L] [Algebra K L] {x : L} {r : ℕ}
+    (hr : 1 < r) (hx : orderOf x = Nat.card K ^ r - 1) (c : K) :
+    ∃ i < Nat.card K ^ r - 1, x ^ i = x + algebraMap K L c := by
+  obtain ⟨hint, hdeg⟩ := isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by omega) hx
+  have hint_add : IsIntegral K (x + algebraMap K L c) := hint.add isIntegral_algebraMap
+  have hdeg_add : (minpoly K (x + algebraMap K L c)).natDegree = r := by
+    simp [minpoly.add_algebraMap, natDegree_comp, hdeg]
+  have hy0 : x + algebraMap K L c ≠ 0 := by
+    intro hz
+    simp only [hz, minpoly.zero, natDegree_X] at hdeg_add
+    omega
+  have hp : (x + algebraMap K L c) ^ (Nat.card K ^ r - 1) = 1 := by
+    simpa only [hdeg_add] using
+      (minpoly.irreducible hint_add).pow_card_pow_natDegree_sub_one_eq_one
+        (minpoly.aeval K _) (minpoly.coeff_zero_ne_zero hint_add hy0)
+  have : NeZero (Nat.card K ^ r - 1) :=
+    ⟨(Nat.sub_pos_of_lt (Nat.one_lt_pow (by omega) Finite.one_lt_card)).ne'⟩
+  exact (IsPrimitiveRoot.iff_orderOf.2 hx).eq_pow_of_pow_eq_one hp
 
 section RingFrobeniusOrbit
 

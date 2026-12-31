@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Logic.Equiv.List
+public import Mathlib.Data.List.Defs
+import Mathlib.Data.List.GetD
 
 /-!
 # Codes of lists
@@ -16,7 +18,9 @@ a function that preserves their codes preserves the code of the list. Conversely
 of a list as a list of natural numbers returns the codes of its entries. If decoding along a map
 `f` of the entries is decoding in the target and keeping the elements that pass a test `p`, then
 decoding lists along `List.map f` is decoding lists in the target and keeping those all of whose
-entries pass `p` (`Encodable.map_listMap_decode`).
+entries pass `p` (`Encodable.map_listMap_decode`). For a denumerable inhabited type, finite-domain
+choice can be encoded as a single natural number decoded as a list
+(`Denumerable.exists_forall_lt_getI_ofNat_list_iff`).
 -/
 
 public section
@@ -64,12 +68,25 @@ end Encodable
 
 namespace Denumerable
 
-variable {α : Type*} [Encodable α]
-
 /-- Reading the code of a list as a list of natural numbers gives the codes of its entries. -/
 @[simp]
-theorem ofNat_encode_list (l : List α) :
+theorem ofNat_encode_list {α : Type*} [Encodable α] (l : List α) :
     ofNat (List ℕ) (Encodable.encode l) = l.map Encodable.encode := by
   rw [← Encodable.encode_list_map_encode, ofNat_encode]
+
+/-- Finite-domain choice via list coding: a family of witnesses for `y < b` in a denumerable
+inhabited type can be encoded as a single natural number whose decoded list supplies each witness
+at index `y`. -/
+theorem exists_forall_lt_getI_ofNat_list_iff {α : Type*} [Denumerable α] [Inhabited α]
+    {b : ℕ} {P : ℕ → α → Prop} :
+    (∃ w : ℕ, ∀ y < b, P y ((ofNat (List α) w).getI y)) ↔ ∀ y < b, ∃ a : α, P y a := by
+  refine ⟨fun ⟨w, hw⟩ y hy => ⟨(ofNat (List α) w).getI y, hw y hy⟩, fun hP => ?_⟩
+  choose! f hf using hP
+  refine ⟨Encodable.encode ((List.range b).map f), fun y hy => ?_⟩
+  have hget : (ofNat (List α) (Encodable.encode ((List.range b).map f))).getI y = f y := by
+    rw [ofNat_encode, List.getI_eq_getElem _ (by simp [hy])]
+    simp
+  rw [hget]
+  exact hf y hy
 
 end Denumerable

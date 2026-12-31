@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -30,6 +32,8 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   sends `(s, t)` to the norm `2 exp (-2πs)`, so the part `s ≥ -ρ` lies in the disc
   `‖w‖ ≤ 2 exp (2πρ)` (`TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_inf_le`); its signed
   longitudinal coordinate is `-s` (`TauCeti.Floer.endSign_mul_re_endCoord_endChart_inf`).
+* `TauCeti.Floer.positiveEndChart_inf_add_half`: half a period along `φ'_∞` is the half turn
+  `w ↦ -w` of the plane.
 * `TauCeti.Floer.mem_image_positiveEndChart_inf_of_two_lt_norm`: off the disc `‖w‖ ≤ 2` the plane
   lies in the image of the band `(0, ∞) × [0, 1)` under `φ'_∞`.
 * `TauCeti.Floer.exists_positiveEndChart_inf_eq_add`: a point beyond the height `T + 1` of `φ'_∞`
@@ -53,6 +57,9 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   (`exists_lt_fst_positiveEndCoord_or_eq_positiveEndChart_inf_add_of_notMem_truncation`).
 * `TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add`: a map vanishing on
   the output end recentred at `c` beyond some height vanishes there with its derivative.
+* `TauCeti.Floer.contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add`: end structures
+  that agree, at one height of the output end recentred at `c`, with structures `Cⁿ` on a set
+  containing that circle are `Cⁿ`.
 * `TauCeti.Floer.smul_realChart_inv_endChart_inf`: the end chart `φ_∞` of the output end followed
   by the chart `y ↦ λ_R y⁻¹` at the pole, with `λ_R = 4 exp (2π (R + 3))`, is `φ'_∞` translated by
   `R + 3`.
@@ -60,6 +67,9 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   followed by the translation `w ↦ c + 1 w` is `ζ ↦ φ_∞(-ζ) + (c, 0)`; so a map read through it is
   `ζ ↦ u(φ_∞(-ζ) + (c, 0))`
   (`TauCeti.Floer.comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf`).
+* `TauCeti.Floer.endOffset`: the translation of each end when the output end is recentred at `c`.
+  The positive end charts moved by it are `TauCeti.Floer.recenteredEndChart`, in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Exchange`.
 -/
 
 public section
@@ -227,6 +237,18 @@ theorem equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two {c : ℂ} (
     {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠ c :=
   ne_of_apply_ne norm (hc.trans_le (two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ)).ne'
 
+/-- Half a period along the output end is the half turn `w ↦ -w` of the plane. -/
+theorem positiveEndChart_inf_add_half (s t : ℝ) :
+    positiveEndChart inf (s, t + 1 / 2) = -positiveEndChart inf (s, t) := by
+  have h := cylindricalEndLift_inf_add_I_div_two
+    (Complex.equivRealProdCLM.symm (-s, -(t + 1 / 2)))
+  have hz : Complex.equivRealProdCLM.symm (-s, -(t + 1 / 2)) + Complex.I / 2 =
+      Complex.equivRealProdCLM.symm (-s, -t) := by
+    apply Complex.ext <;> simp
+  rw [hz] at h
+  rw [positiveEndChart_inf, positiveEndChart_inf, endChart_apply, endChart_apply, h, map_neg,
+    neg_neg]
+
 /-- A point beyond the height `0` of the output end, translated by `c` with `|c| ≤ 1`, lies on
 the pair of pants `S`: the point `w = φ'_∞(ζ)` has `|w| > 2`, so `w + c` is neither `0` nor `1`. -/
 theorem positiveEndChart_inf_add_mem_thricePuncturedSphereReal {c : ℝ} (hc : |c| ≤ 1)
@@ -341,6 +363,25 @@ theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add {V : Type*
     (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz) hR
   exact ⟨h₀, by rwa [fderiv_comp_add_right] at h₁⟩
 
+/-- **End structures agreeing with regular ones along the recentred output end are as regular.**
+If the structures `J` are `Cⁿ` jointly in `(z, y)` on `U × V` and, at some height `s` of the output
+end recentred at `c`, the chart `t ↦ φ'_∞(s, t) + (c, 0)` lands in `U` and `J` there is the end
+structure `J_e(t)`, then `J_e` is `Cⁿ` jointly in `(t, y)`. This is the counterpart, for the output
+end recentred at `c` and structures regular on `U` only, of
+`TauCeti.Floer.PSSPlane.contDiff_uncurry_endStructure_of_eq`. -/
+theorem contDiff_uncurry_endStructure_of_eq_positiveEndChart_inf_add {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {U : Set (ℝ × ℝ)} {c s : ℝ} {n : WithTop ℕ∞}
+    (hJ : ContDiffOn ℝ n (Function.uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (U ×ˢ univ))
+    (hU : ∀ t, positiveEndChart inf (s, t) + (c, 0) ∈ U)
+    (hJeq : ∀ t, J (positiveEndChart inf (s, t) + (c, 0)) = Je t) :
+    ContDiff ℝ n (Function.uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) :=
+  contDiff_uncurry_of_comp_eq hJ (((contDiff_positiveEndChart inf n).comp
+    (contDiff_const.prodMk contDiff_id)).add contDiff_const) hU
+    fun t ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap) (hJeq t)
+
 /-- **The pole chart of the output plane at the long-neck end.** The end chart
 `φ_∞(z) = 2 exp (-2π z)` of the output end, followed by the chart `y ↦ λ_R y⁻¹` with
 `λ_R = 4 exp (2π (R + 3))`, is the positive end chart of the output end translated by `R + 3`. -/
@@ -380,5 +421,26 @@ theorem comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf {α : Type*}
     (u ∘ TauCeti.Complex.realChart fun w ↦ c + 1 * w) ∘ positiveEndChart inf =
       fun ζ ↦ u (endChart inf (-ζ) + (c, 0)) :=
   funext fun ζ ↦ congrArg u (realChart_ofReal_add_one_mul_positiveEndChart_inf c ζ)
+
+/-! ### The output end recentred at `c` -/
+
+/-- **The offset of an end** when the output end is recentred at `c`: the translation `(c, 0)` on
+the output end, and `0` on the two input ends. -/
+noncomputable def endOffset (c : ℝ) (r : Puncture) : ℝ × ℝ :=
+  (Pi.single inf (c, 0) : Puncture → ℝ × ℝ) r
+
+/-- The offset of the output end is `(c, 0)`. -/
+@[simp]
+theorem endOffset_inf (c : ℝ) : endOffset c inf = (c, 0) :=
+  Pi.single_eq_same _ _
+
+/-- The input ends are not moved. -/
+theorem endOffset_of_ne {c : ℝ} {r : Puncture} (hr : r ≠ inf) : endOffset c r = 0 :=
+  Pi.single_eq_of_ne hr _
+
+/-- Recentring at `0` moves no end. -/
+@[simp]
+theorem endOffset_zero (r : Puncture) : endOffset 0 r = 0 := by
+  rw [endOffset, Prod.mk_zero_zero, Pi.single_zero, Pi.zero_apply]
 
 end TauCeti.Floer

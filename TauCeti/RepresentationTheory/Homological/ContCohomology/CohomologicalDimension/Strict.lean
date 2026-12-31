@@ -9,11 +9,12 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
 # The strict cohomological dimension exceeds the ordinary one by at most one
 
-For a compact group `G` and a natural number `p`, the strict `p`-cohomological dimension is at
+For a topological group `G` and a natural number `p`, the strict `p`-cohomological dimension is at
 most one more than the ordinary one, `scd_p G ≤ cd_p G + 1` (NSW (3.3.3)). Together with
 `TauCeti.cohomologicalDimensionAt_le_strictCohomologicalDimensionAt` this pins `scd_p G` to one
 of the two values `cd_p G` and `cd_p G + 1`; both occur, `ℤ_p` having `cd_p = 1` and `scd_p = 2`.
@@ -33,9 +34,11 @@ by `p` on `Hⁱ(G, M)`, which is therefore injective, so no nonzero class of `H�
 a power of `p`: the `p`-primary component of `Hⁱ(G, M)` vanishes.
 
 The long exact sequence of continuous cohomology is available for coefficients in the universe of
-`G`, so the statements here fix the auxiliary universe parameter of the predicates of
-`TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic` to that of
-`G`, as in `TauCeti.cohomologicalDimensionLE_iff_forall_subsingleton_succ`.
+`G`, so the statements that compare the two dimensions fix the auxiliary universe parameter of the
+predicates of `TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic`
+to that of `G`, as in `TauCeti.cohomologicalDimensionLE_iff_forall_subsingleton_succ`. The vanishing
+theorem `TauCeti.subsingleton_continuousCohomology_of_forall_strictCohomologicalDimensionLE` needs
+no such restriction.
 
 ## Main results
 
@@ -48,6 +51,9 @@ The long exact sequence of continuous cohomology is available for coefficients i
 * `TauCeti.StrictCohomologicalDimensionLE.primaryComponent_eq_bot_of_isSmoothDiscrete`: the strict
   vanishing predicate read on a smooth discrete object of `TopRep ℤ G`, such as the trivial
   module `ℤ`.
+* `TauCeti.subsingleton_continuousCohomology_of_forall_strictCohomologicalDimensionLE`: if
+  `G` is compact and `StrictCohomologicalDimensionLE p G n` holds for every prime `p`, then
+  `Hⁱ(G, M) = 0` for every `i > n` and every discrete `M`.
 
 ## References
 
@@ -61,12 +67,10 @@ namespace TauCeti
 
 open CategoryTheory ContCohomology
 
-universe u
+universe u v
 
 variable {p : ℕ} {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [CompactSpace G]
 
-omit [CompactSpace G] in
 attribute [local instance] TopRep.distribMulAction in
 /-- **The strict vanishing predicate on a smooth discrete coefficient object.** Under
 `StrictCohomologicalDimensionLE p G n`, the `p`-primary component of `Hⁱ(G, X)` vanishes for every
@@ -86,7 +90,23 @@ theorem StrictCohomologicalDimensionLE.primaryComponent_eq_bot_of_isSmoothDiscre
   rw [← hXX]
   exact strictCohomologicalDimensionLE_iff.1 h X.V i hi
 
-/-- **Multiplication by `p` is injective above `cd_p + 1`.** For a compact group `G` with
+/-- **Vanishing above the strict cohomological dimension.** If
+`StrictCohomologicalDimensionLE p G n` holds for every prime `p`, then the whole group `Hⁱ(G, M)`
+vanishes for every `i > n` and every discrete `G`-module `M` with continuous action, provided `G`
+is compact: it is then a torsion group with trivial `p`-primary component for every prime `p`. No
+long exact sequence is used, so `M` can live in any universe that contains the one of `G`. -/
+theorem subsingleton_continuousCohomology_of_forall_strictCohomologicalDimensionLE
+    [CompactSpace G] {n : ℕ}
+    (h : ∀ p : ℕ, p.Prime → StrictCohomologicalDimensionLE.{v} p G n) (M : Type (max u v))
+    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [ContinuousSMul G M] {i : ℕ} (hi : n < i) :
+    Subsingleton (continuousCohomology i (ofDiscreteModule ℤ G M)) := by
+  obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
+  exact (ContinuousCohomology.isAddTorsion_continuousCohomology
+    j).subsingleton_of_forall_primaryComponent_eq_bot
+    fun p hp ↦ strictCohomologicalDimensionLE_iff.1 (h p hp) M (j + 1) hi
+
+/-- **Multiplication by `p` is injective above `cd_p + 1`.** For a topological group `G` with
 `CohomologicalDimensionLE p G n`, multiplication by `p` is injective on `Hⁱ(G, M)` for every
 `i > n + 1` and every discrete `G`-module `M` with continuous action, `p`-primary or not. -/
 theorem CohomologicalDimensionLE.nsmul_right_injective {n : ℕ}
@@ -132,38 +152,15 @@ theorem CohomologicalDimensionLE.nsmul_right_injective {n : ℕ}
     | H m => exact ⟨1, (QuotientAddGroup.eq_zero_iff _).2 (by simp [I])⟩
   have := cohomologicalDimensionLE_iff.1 h K hKp (j + 1) (by omega)
   have := cohomologicalDimensionLE_iff.1 h (M ⧸ I) hQp j (by omega)
-  -- `Hʲ⁺¹(G, M) → Hʲ⁺¹(G, pM)` and `Hʲ⁺¹(G, pM) → Hʲ⁺¹(G, M)` are injective
-  have hinj₁ := S₁.coeffMap_proj_injective (n := j + 1)
-  have hinj₂ := S₂.coeffMap_incl_injective (n := j)
-  -- multiplication by `p` on `M`, as the composite `M → pM → M`
-  have hfac : p • 𝟙 (ofDiscreteModule ℤ G M) =
-      ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant ≫
-        ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant := by
-    -- Both sides send `m` to `p • m`: the left-hand side by definition, since Mathlib's `TopRep`
-    -- states no lemma for `(p • f).hom` (the `ℕ`-action on morphisms is transported from
-    -- `ContIntertwiningMap`), and the right-hand side because `S₂.incl` is the inclusion of `pM`.
-    ext m
-    exact (congrArg (fun f : I →+ M ↦ f (S₁.proj m))
-      (DiscreteShortExact.ofAddSubgroup_incl I hI)).symm
-  -- `Hⁱ(G, -)` is additive, so it sends `p • 𝟙` to `p • 𝟙`
-  have hmap : ContinuousCohomology.coeffMap (p • 𝟙 (ofDiscreteModule ℤ G M)) (j + 1) = p • 𝟙 _ :=
-    (ContinuousCohomology.continuousCohomologyFunctor ℤ G (j + 1)).map_nsmul.trans
-      (congrArg (p • ·) ((ContinuousCohomology.continuousCohomologyFunctor ℤ G (j + 1)).map_id _))
-  rw [hfac, ContinuousCohomology.coeffMap_comp] at hmap
-  have hcomp (x : continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :
-      p • x = ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant) (j + 1)
-          (ContinuousCohomology.coeffMap
-            (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant) (j + 1) x) := by
-    simpa using (congrArg (fun f ↦ (f : continuousCohomology (j + 1) _ ⟶ _) x) hmap).symm
-  refine fun x y hxy ↦ hinj₁ (hinj₂ ?_)
-  rw [← hcomp, ← hcomp]
-  exact hxy
+  refine S₁.nsmul_right_injective_of_shortExact S₂ (fun m ↦ ?_) j
+  simp only [S₂, DiscreteShortExact.ofAddSubgroup_incl, S₁, AddSubgroup.coe_subtype]
+  exact (AddMonoidHom.coe_rangeRestrict (nsmulAddMonoidHom p : M →+ M) m).trans
+    (nsmulAddMonoidHom_apply p m)
 
-/-- **`cd_p ≤ n` implies `scd_p ≤ n + 1`** (NSW (3.3.3)). For a compact group `G`, if `Hⁱ(G, A)`
+/-- **`cd_p ≤ n` implies `scd_p ≤ n + 1`** (NSW (3.3.3)). For a topological group `G`, if `Hⁱ(G, A)`
 vanishes for every `i > n` and every discrete `p`-primary torsion `G`-module `A`, then the
-`p`-primary component of `Hⁱ(G, M)` vanishes for every `i > n + 1` and every discrete
-`G`-module `M`. -/
+`p`-primary component of `Hⁱ(G, M)` vanishes for every `i > n + 1` and every discrete `G`-module
+`M`. -/
 theorem CohomologicalDimensionLE.strictCohomologicalDimensionLE_add_one {n : ℕ}
     (h : CohomologicalDimensionLE.{u} p G n) : StrictCohomologicalDimensionLE.{u} p G (n + 1) := by
   refine strictCohomologicalDimensionLE_iff.2 fun M _ _ _ _ _ i hi ↦ ?_
@@ -175,9 +172,9 @@ theorem CohomologicalDimensionLE.strictCohomologicalDimensionLE_add_one {n : ℕ
 
 variable (p G)
 
-/-- **`scd_p ≤ cd_p + 1`** (NSW (3.3.3)): over a compact group, the strict `p`-cohomological
-dimension exceeds the `p`-cohomological dimension by at most one. The case `cd_p G = ⊤` is
-included, the right-hand side then being `⊤ + 1 = ⊤`. -/
+/-- **`scd_p ≤ cd_p + 1`** (NSW (3.3.3)): the strict `p`-cohomological dimension of a topological
+group exceeds the `p`-cohomological dimension by at most one. The case `cd_p G = ⊤` is included, the
+right-hand side then being `⊤ + 1 = ⊤`. -/
 theorem strictCohomologicalDimensionAt_le_cohomologicalDimensionAt_add_one :
     strictCohomologicalDimensionAt.{u} p G ≤ cohomologicalDimensionAt.{u} p G + 1 := by
   induction hcd : cohomologicalDimensionAt.{u} p G using ENat.recTopCoe with

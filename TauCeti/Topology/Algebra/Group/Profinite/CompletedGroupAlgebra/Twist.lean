@@ -10,6 +10,8 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContinuousLift
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
+
 /-!
 # Twisting the completed group algebra by a continuous character, and its involution
 
@@ -178,18 +180,17 @@ variable (R : Type u) [CommRing R] {Γ : Type v} [CommGroup Γ] [TopologicalSpac
 inversion, the `R`-algebra automorphism `ι` of `R[[Γ]]` induced by inversion, sending each group
 element `γ` to `γ⁻¹` (`involution_of`). It is its own inverse (`involution_involution`). -/
 noncomputable def involution : completedGroupAlgebra R Γ ≃ₐ[R] completedGroupAlgebra R Γ :=
-  domCongr R
-    { MulEquiv.inv Γ with continuous_toFun := continuous_inv, continuous_invFun := continuous_inv }
+  domCongr R (ContinuousMulEquiv.inv Γ)
 
 /-- The involution sends the group element `γ` to `γ⁻¹`. -/
 @[simp]
-theorem involution_of (γ : Γ) : involution R (of R Γ γ) = of R Γ γ⁻¹ :=
-  domCongr_of R _ γ
+theorem involution_of (γ : Γ) : involution R (of R Γ γ) = of R Γ γ⁻¹ := by
+  rw [involution, domCongr_of, ContinuousMulEquiv.inv_apply]
 
 /-- The involution is its own inverse. -/
 @[simp]
 theorem involution_symm : (involution R).symm = involution R (Γ := Γ) :=
-  (domCongr_symm R _).trans <| congrArg (domCongr R) <| ContinuousMulEquiv.ext fun _ ↦ rfl
+  (domCongr_symm R _).trans <| congrArg (domCongr R) <| ContinuousMulEquiv.symm_inv Γ
 
 /-- The involution is involutive. -/
 @[simp]

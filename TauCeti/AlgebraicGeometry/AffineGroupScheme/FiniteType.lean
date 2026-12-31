@@ -41,6 +41,8 @@ that the two predicates correspond.
   after both inclusions, the forward functor is Mathlib's `AlgebraicGeometry.hopfSpec`.
 * `TauCeti.finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat.functorObjIso`:
   the corresponding object-level isomorphism with the bundled Hopf spectrum.
+* `TauCeti.FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso`: a finite-type
+  affine group scheme is the Hopf spectrum of its finite-type coordinate Hopf algebra.
 * `TauCeti.finiteType_objectProperty_iff_coordinate`: transport of an isomorphism-invariant
   object property through the finite-type anti-equivalence.
 
@@ -110,6 +112,13 @@ theorem algebraFiniteType_iff_locallyOfFiniteType_hopfSpec
     (P := @LocallyOfFiniteType) (eqToHom (hopfSpec_obj_X_left R H))]
   rw [HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)]
   exact RingHom.finiteType_algebraMap.symm
+
+/-- The structural morphism of the Hopf spectrum of a finitely generated Hopf algebra is locally of
+finite type. -/
+instance locallyOfFiniteType_hopfSpec_obj_X_hom
+    (R : Type u) [CommRing R] (H : CommHopfAlgCat.{u} R) [Algebra.FiniteType R H] :
+    LocallyOfFiniteType (((hopfSpec (CommRingCat.of R)).obj (op H)).X.hom) :=
+  (algebraFiniteType_iff_locallyOfFiniteType_hopfSpec R H).1 inferInstance
 
 /-- Under the affine Hopf/group-scheme anti-equivalence, the inverse image of the finite-type
 scheme property is the finite-type coordinate-algebra property. -/
@@ -206,6 +215,19 @@ noncomputable def
   (finiteTypeAffineGroupSchemeProperty (CommRingCat.of R)).ι.preimageIso
     ((affineGroupSchemeProperty (CommRingCat.of R)).ι.preimageIso
       ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat.functorCompιIso R).app H))
+
+/-- A finite-type affine group scheme is the Hopf spectrum of its coordinate Hopf algebra, the
+finite-type Hopf algebra supplied by the finite-type anti-equivalence. -/
+noncomputable def FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso
+    (R : Type u) [CommRing R] (G : FiniteTypeAffineGroupSchemeCat (CommRingCat.of R)) :
+    (hopfSpec (CommRingCat.of R)).obj
+        (op ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat R).inverse.obj
+          G).unop.obj) ≅ G.obj.obj :=
+  let E := finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat R
+  ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat.functorCompιIso R).app
+      (E.inverse.obj G)).symm ≪≫
+    ((finiteTypeAffineGroupSchemeProperty (CommRingCat.of R)).ι ⋙
+      (affineGroupSchemeProperty (CommRingCat.of R)).ι).mapIso (E.counitIso.app G)
 
 /-- An isomorphism-invariant property of affine group schemes can be tested on the coordinate
 Hopf algebra of a finite-type affine group scheme whenever the unrestricted anti-equivalence

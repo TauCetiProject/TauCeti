@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.DividedDifference
 public import TauCeti.LinearAlgebra.Finsupp.LMapDomain
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.NonZeroDivisors
 import TauCeti.Algebra.MvPolynomial.Rename
+public import TauCeti.RingTheory.MvPolynomial.Prime
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Ring
@@ -94,6 +95,11 @@ theorem X_sub_X_mul_demazure (h : i ≠ j) (f : MvPolynomial σ R) :
   simpa only [map_mul, map_sub, SymmetricAlgebra.equivMvPolynomial_ι_apply,
     AlgEquiv.apply_symm_apply, AlgEquiv.coe_symm_toLinearEquiv, demazure,
     LinearEquiv.conj_apply_apply, AlgEquiv.toLinearEquiv_apply, e] using key
+
+/-- Renaming along a transposition subtracts a multiple of the divided difference. -/
+theorem rename_swap_eq_sub (h : i ≠ j) (f : MvPolynomial σ R) :
+    rename (Equiv.swap i j) f = f - (X i - X j) * demazure R h f := by
+  rw [X_sub_X_mul_demazure, sub_sub_cancel]
 
 /-- A polynomial is the divided difference exactly when it satisfies the defining identity. -/
 theorem demazure_eq_iff (h : i ≠ j) {f g : MvPolynomial σ R} :
@@ -199,6 +205,13 @@ theorem rename_demazure {τ : Type*} [DecidableEq τ] {e : σ → τ} (h : i ≠
   apply (demazure_eq_iff (he.ne h)).2
   have key := congrArg (rename e) (X_sub_X_mul_demazure h f)
   simpa only [map_mul, map_sub, rename_X, rename_rename, ← he.swap_comp] using key
+
+/-- Divided differences commute with coefficient ring maps. -/
+@[simp]
+theorem demazure_map {S : Type*} [CommRing S] (φ : R →+* S) (h : i ≠ j) (f : MvPolynomial σ R) :
+    demazure S h (map φ f) = map φ (demazure R h f) := by
+  rw [demazure_eq_iff, ← map_rename, ← map_sub, ← X_sub_X_mul_demazure h f]
+  simp
 
 /-- **A divided difference on one block of variables.** If `i` and `j` are renamed along an
 injection `e`, and the variables of `q` are renamed along `g` away from `e i` and `e j`, the

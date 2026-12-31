@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.WeightShift
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
@@ -93,6 +94,10 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 
 * `TauCeti.toBlocks₁₁_mem_unitaryGroup_of_mem_gradedBesselGroup`: the `X`-block of an element of
   the Bessel group is unitary.
+* `TauCeti.mem_gradedBesselGroup_iff_of_eq_submatrix`: membership in the Bessel group is invariant
+  under relabelling the block `X`.
+* `TauCeti.gradedBesselGroup_eq_top_of_eq_zero`: for an empty string (`s = 0`) the Bessel group is
+  the whole unitary group.
 * `TauCeti.gradedBesselProj_gradedBesselInclusion`: the projection is the identity on `U(X)`.
 * `TauCeti.gradedBesselProj_surjective`: the projection is surjective.
 * `TauCeti.ker_gradedBesselProj`: its kernel is `U`, when `N` is not a zero divisor.
@@ -106,11 +111,14 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `TauCeti.mul_apply_eq_add_of_mem_gradedUnipotent`: entries of a product of elements of `U` in
   adjacent grades add up.
 * `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
-  grade by at least `0`.
+  grade by at least `0`; `Matrix.Grading.raisesDegree_grade_of_mem_gradedBesselGroup` is the version
+  for the isometries of a matrix with a grading.
 * `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
   `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`,
   `TauCeti.splitGramGrading_unitaryGroupEquiv_splitInclusion`: the comparison with
   `besselU` and `splitInclusion`.
+* `TauCeti.besselUEquivGradedUnipotent`: `besselU` of the split form of `diag(1_X, -N)` is
+  isomorphic to the unipotent group of the grades of the string of length `2ϱ + 1`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
@@ -256,6 +264,27 @@ theorem splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff {ϱ : ℕ}
       g ∈ gradedUnipotent X (2 * ϱ + 1) N := by
   rw [← splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff, MulEquiv.apply_symm_apply]
 
+/-- The unipotent Bessel group of the split form of `diag(1_X, -N)` is the unipotent group of the
+grades of the string of length `2ϱ + 1`, through `(splitGramGrading X ϱ N).unitaryGroupEquiv`. -/
+def besselUEquivGradedUnipotent (ϱ : ℕ) (N : R) :
+    besselU ϱ (middleGram (κ := X) N) ≃* gradedUnipotent X (2 * ϱ + 1) N :=
+  Subgroup.congrOfMapEq (splitGramGrading X ϱ N).unitaryGroupEquiv <| _root_.Subgroup.ext fun _ ↦
+    _root_.Subgroup.mem_map_equiv.trans splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff
+
+@[simp]
+theorem coe_besselUEquivGradedUnipotent_apply (ϱ : ℕ) (N : R)
+    (u : besselU ϱ (middleGram (κ := X) N)) :
+    (besselUEquivGradedUnipotent ϱ N u : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) =
+      (splitGramGrading X ϱ N).unitaryGroupEquiv u :=
+  Subgroup.coe_congrOfMapEq_apply _ _ _
+
+@[simp]
+theorem coe_besselUEquivGradedUnipotent_symm_apply (ϱ : ℕ) (N : R)
+    (g : gradedUnipotent X (2 * ϱ + 1) N) :
+    ((besselUEquivGradedUnipotent ϱ N).symm g : unitaryGroupOf (splitGram ϱ (middleGram N))) =
+      (splitGramGrading X ϱ N).unitaryGroupEquiv.symm g :=
+  Subgroup.coe_congrOfMapEq_symm_apply _ _ _
+
 /-- Change coefficients in the graded unipotent group along an involution-preserving ring map. -/
 def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]
     (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) :
@@ -275,40 +304,43 @@ theorem gradedUnipotent.val_map_apply {S : Type*} [CommRing S] [StarRing S]
     ((gradedUnipotent.map f hf g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
   GeneralLinearGroup.val_map_apply _ _
 
+/-- The isomorphism `besselUEquivGradedUnipotent` commutes with change of coefficients. -/
+theorem besselUEquivGradedUnipotent_map {S : Type*} [CommRing S] [StarRing S] {ϱ : ℕ}
+    (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) (N : R)
+    (u : besselU ϱ (middleGram (κ := X) N)) :
+    besselUEquivGradedUnipotent ϱ (f N) (besselU.map f hf (map_middleGram f N) u) =
+      gradedUnipotent.map f hf (besselUEquivGradedUnipotent ϱ N u) := by
+  refine Subtype.ext (unitaryGroupOf.ext ?_)
+  simp [Matrix.submatrix_map]
+
 /-! ### The degree filtration of the unipotent group -/
 
 variable (X s N) in
 /-- The **`d`-th term of the degree filtration** of the unipotent group of the grades: the
 isometries `g` of the graded Gram matrix for which `g - 1` raises the grade by at least `max d 1`.
 It is the unipotent group of the grades for `d ≤ 1` and decreases with `d`. -/
-def gradedUnipotentFiltration (d : ℤ) : Subgroup (unitaryGroupOf (gradedGram X s N)) where
-  carrier := {g | RaisesDegree (gradedGrade X s) (max d 1)
-    (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1)}
-  one_mem' := by simp
-  mul_mem' {g h} hg hh := by
-    simpa using RaisesDegree.mul_sub_one hg hh (by omega)
-  inv_mem' {g} hg := by
-    -- `g⁻¹ - 1 = -(g⁻¹ (g - 1))`, and `g⁻¹` raises the grade by at least `0`, as `g` does.
-    have hinv : RaisesDegree (gradedGrade X s) 0
-        (((g⁻¹ : unitaryGroupOf (gradedGram X s N)) : GL (X ⊕ Fin s) R) :
-          Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) := by
-      simpa [Matrix.coe_units_inv] using (RaisesDegree.of_sub_one (hg.mono (by omega))).inv
-    have h : (((g⁻¹ : unitaryGroupOf (gradedGram X s N)) : GL (X ⊕ Fin s) R) :
-          Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1 =
-        -((((g⁻¹ : unitaryGroupOf (gradedGram X s N)) : GL (X ⊕ Fin s) R) :
-          Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) *
-            (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1)) := by
-      simp [Matrix.mul_sub]
-    rw [Set.mem_ofPred_eq, h]
-    simpa using (hinv.mul hg).neg
+def gradedUnipotentFiltration (d : ℤ) : Subgroup (unitaryGroupOf (gradedGram X s N)) :=
+  (weightShiftSubgroup (gradedGrade X s) (Set.Ici (max d 1))
+    ((IsUpperSet.Ici _).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 (by omega)))).comap
+      (unitaryGroupOf (gradedGram X s N)).subtype
+
+/-- The degree filtration is the preimage of the shift subgroup along the isometry inclusion. -/
+theorem gradedUnipotentFiltration_eq_comap (d : ℤ) :
+    gradedUnipotentFiltration X s N d =
+    (weightShiftSubgroup (gradedGrade X s) (Set.Ici (max d 1))
+      ((IsUpperSet.Ici _).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 (by omega)))).comap
+        (unitaryGroupOf (gradedGram X s N)).subtype :=
+  Subgroup.ext fun _ => Iff.rfl
 
 /-- An isometry `g` of the graded Gram matrix lies in the `d`-th term of the degree filtration
 exactly when `g - 1` raises the grade by at least `max d 1`. -/
 theorem mem_gradedUnipotentFiltration_iff_raisesDegree {d : ℤ}
     {g : unitaryGroupOf (gradedGram X s N)} :
     g ∈ gradedUnipotentFiltration X s N d ↔ RaisesDegree (gradedGrade X s) (max d 1)
-      (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1) :=
-  Iff.rfl
+      (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1) := by
+  rw [gradedUnipotentFiltration_eq_comap, Subgroup.mem_comap, Subgroup.subtype_apply,
+    mem_weightShiftSubgroup_iff_of_zero_notMem (by simp),
+    raisesDegree_iff_hasWeightShift]
 
 /-- An isometry `g` of the graded Gram matrix lies in the `d`-th term of the degree filtration
 exactly when it lies in the unipotent group of the grades and `g - 1` raises the grade by at
@@ -416,6 +448,24 @@ theorem mem_gradedBesselGroup_iff {g : unitaryGroupOf (gradedGram X s N)} :
   refine ⟨fun h i b hb hib ↦ h i _ ⟨rfl, hb, hib⟩, fun h i k ⟨hk, hk0, hik⟩ ↦ ?_⟩
   obtain ⟨b, rfl⟩ := Sum.isRight_iff.mp hk
   exact h i b hk0 hik
+
+/-- **The Bessel group does not see a relabelling of the block `X`**: if the matrix of `g'` is that
+of `g` relabelled along `e : X ≃ X'`, then `g'` lies in the Bessel group exactly when `g` does. The
+defining condition concerns only the columns of the string vectors. -/
+theorem mem_gradedBesselGroup_iff_of_eq_submatrix {X' : Type*} [Fintype X'] [DecidableEq X']
+    {e : X ≃ X'} {g : unitaryGroupOf (gradedGram X s N)} {g' : unitaryGroupOf (gradedGram X' s N)}
+    (h : g'.val.val = g.val.val.submatrix
+      (e.sumCongr (Equiv.refl _)).symm (e.sumCongr (Equiv.refl _)).symm) :
+    g' ∈ gradedBesselGroup X' s N ↔ g ∈ gradedBesselGroup X s N := by
+  simp only [mem_gradedBesselGroup_iff, h, ← (e.sumCongr (Equiv.refl (Fin s))).forall_congr_right]
+  refine forall₂_congr fun i b ↦ ?_
+  rcases i with i | i <;> simp [Matrix.one_apply]
+
+/-- For an empty string (`s = 0`) the Bessel group is the whole unitary group: its defining
+condition concerns only the columns of the string vectors. -/
+theorem gradedBesselGroup_eq_top_of_eq_zero (hs : s = 0) : gradedBesselGroup X s N = ⊤ :=
+  (Subgroup.eq_top_iff' _).mpr fun _ ↦
+    mem_gradedBesselGroup_iff.mpr fun _ b ↦ (Fin.cast hs b).elim0
 
 /-- The graded Bessel subgroup is closed: its prescribed matrix entries are closed conditions. -/
 theorem isClosed_gradedBesselGroup [TopologicalSpace R] [T2Space R] :
@@ -736,6 +786,17 @@ theorem raisesDegree_of_mem_gradedBesselGroup
   · rw [apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg hlt.le,
       one_apply_ne (fun h ↦ by rw [h] at hlt; omega)] at hik
     exact hik rfl
+
+/-- **Isometries in the Bessel group of a grading do not lower the grade**: if an isometry `γ` of
+`J`, read in the coordinates of a grading of `J`, lies in the Bessel group, its entry `(i, k)`
+vanishes whenever the grade of `i` is less than that of `k`. -/
+theorem _root_.Matrix.Grading.raisesDegree_grade_of_mem_gradedBesselGroup {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {J : Matrix ι ι R} {c : R} (Y : J.Grading X s N c) {γ : unitaryGroupOf J}
+    (hγ : Y.unitaryGroupEquiv γ ∈ gradedBesselGroup X s N) :
+    RaisesDegree Y.grade 0 ((γ : GL ι R) : Matrix ι ι R) := by
+  have h := (raisesDegree_of_mem_gradedBesselGroup hγ).submatrix Y.indexEquiv
+  rwa [Grading.coe_unitaryGroupEquiv, submatrix_submatrix, Equiv.symm_comp_self,
+    submatrix_id_id, ← Grading.grade_def] at h
 
 /-- The image of `U(X)` raises the grade by at least `0`: it is block diagonal for the
 grades. -/

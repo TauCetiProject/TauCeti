@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Analysis.PDE.HopfLax.Basic
-import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Convex.Superlinear
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # The Hopf–Lax formula for Lipschitz initial data
@@ -41,7 +41,8 @@ convex `L`:
   open half-space `t > 0` of `ℝ × E`;
 * by the general lemmas, the formula is monotone in the datum and the Lagrangian, commutes with
   adding constants to the datum, and is a contraction for the supremum distance of data;
-* on a proper space, for a continuous superlinear Lagrangian, the infimum is attained.
+* on a proper space, the infimum is attained if `L` is lower semicontinuous and grows at least
+  linearly with slope strictly greater than `K`.
 
 ## Main results
 
@@ -51,9 +52,13 @@ convex `L`:
   `g x - t M ≤ u (t, x) ≤ g x + t L 0`.
 * `LipschitzWith.lipschitzWith_hopfLax`: `u (t, ·)` is `K`-Lipschitz.
 * `LipschitzWith.hopfLax_hopfLax`: the semigroup property.
-* `LipschitzWith.abs_hopfLax_sub_hopfLax_le_mul`, `LipschitzWith.lipschitzOnWith_uncurry_hopfLax`:
-  Lipschitz continuity in time and jointly in space and time on `t > 0`.
-* `LipschitzWith.exists_isMinOn_hopfLax`: attainment of the infimum.
+* `LipschitzWith.abs_hopfLax_sub_hopfLax_le_mul`, `LipschitzWith.lipschitzOnWith_uncurry_hopfLax`,
+  `LipschitzWith.lipschitzOnWith_uncurry_update_hopfLax`:
+  Lipschitz continuity in time, jointly in space and time on `t > 0`, and on `[0, ∞) × E` when
+  extended by the datum at time `0`.
+* `LipschitzWith.exists_isMinOn_hopfLax_of_mul_norm_sub_le`: attainment under linear growth.
+* `LipschitzWith.exists_isMinOn_hopfLax`: attainment for superlinear Lagrangians.
+* `LipschitzWith.dist_le_of_isMinOn_hopfLax`: a uniform bound on minimizing velocities.
 
 ## References
 
@@ -66,7 +71,7 @@ public section
 noncomputable section
 
 open Set Filter Function
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -232,28 +237,90 @@ theorem _root_.LipschitzWith.lipschitzOnWith_uncurry_hopfLax (hg : LipschitzWith
   simp only [uncurry_apply_pair]
   linarith [mul_le_mul_of_nonneg_left hd₁ K.coe_nonneg, mul_le_mul_of_nonneg_left hd₂ hC]
 
-/-- **Attainment in the Hopf–Lax formula.** On a proper space, for a Lipschitz datum and a
-continuous superlinear Lagrangian, the infimum defining the Hopf–Lax value at a time `t > 0` is
-attained. -/
-theorem _root_.LipschitzWith.exists_isMinOn_hopfLax [ProperSpace E] (hg : LipschitzWith K g)
-    (hLc : Continuous L) (hLs : Tendsto (fun w ↦ L w / ‖w‖) (cocompact E) atTop) (ht : 0 < t)
+/-- **The Hopf–Lax value is Lipschitz up to time `0`.** For a `K`-Lipschitz datum `g` and a convex
+Lagrangian with `K ‖w‖ - M ≤ L w`, the Hopf–Lax value extended by `g` at time `0` is Lipschitz on
+`[0, ∞) × E`, with constant `K + max M (L 0)`. -/
+theorem _root_.LipschitzWith.lipschitzOnWith_uncurry_update_hopfLax (hg : LipschitzWith K g)
+    (hL : ∀ w, K * ‖w‖ - M ≤ L w) (hLc : ConvexOn ℝ univ L) :
+    LipschitzOnWith (Real.toNNReal (K + max M (L 0))) (uncurry (update (hopfLax L g) 0 g))
+      (Ici 0 ×ˢ univ) := by
+  have hpos : LipschitzOnWith (Real.toNNReal (K + max M (L 0)))
+      (uncurry (update (hopfLax L g) 0 g)) (Ioi 0 ×ˢ univ) := fun p hp q hq ↦ by
+    simp only [uncurry_def, update_of_ne hp.1.ne', update_of_ne hq.1.ne']
+    exact hg.lipschitzOnWith_uncurry_hopfLax hL hLc hp hq
+  have hcl : closure (Ioi (0 : ℝ) ×ˢ (univ : Set E)) = Ici 0 ×ˢ univ := by
+    rw [closure_prod_eq, closure_Ioi, closure_univ]
+  rw [← hcl]
+  refine hpos.closure_of_continuousWithinAt fun ⟨t, x⟩ hp ↦ ?_
+  have ht : t = 0 := by
+    rw [hcl] at hp
+    exact le_antisymm (not_lt.1 fun h ↦ hp.2 ⟨h, mem_univ x⟩) hp.1.1
+  subst ht
+  rw [ContinuousWithinAt, uncurry_apply_pair, update_self]
+  have hgx : Tendsto (fun q : ℝ × E ↦ g q.2) (𝓝[Ioi 0 ×ˢ univ] (0, x)) (𝓝 (g x)) :=
+    (hg.continuous.comp continuous_snd).continuousWithinAt
+  refine hgx.congr_dist
+    (squeeze_zero' (g := fun q : ℝ × E ↦ q.1 * max M (L 0))
+      (Eventually.of_forall fun _ ↦ dist_nonneg) ?_ ?_)
+  · filter_upwards [self_mem_nhdsWithin] with q hq
+    simp only [uncurry_def, update_of_ne hq.1.ne']
+    rw [dist_comm, Real.dist_eq]
+    exact hg.abs_hopfLax_sub_le hL hq.1 q.2
+  · have hfst : Tendsto (fun q : ℝ × E ↦ q.1 * max M (L 0)) (𝓝[Ioi 0 ×ˢ univ] (0, x))
+        (𝓝 (0 * max M (L 0))) :=
+      (continuous_fst.mul continuous_const).continuousWithinAt
+    simpa using hfst
+
+/-- **Attainment in the Hopf–Lax formula.** On a proper space, the infimum at time `t > 0`
+is attained if the lower semicontinuous Lagrangian grows at least linearly with slope
+greater than the Lipschitz constant of the datum. -/
+theorem _root_.LipschitzWith.exists_isMinOn_hopfLax_of_mul_norm_sub_le [ProperSpace E]
+    (hg : LipschitzWith K g) (hLc : LowerSemicontinuous L) {K' : ℝ}
+    (hK : (K : ℝ) < K') (hL : ∀ w, K' * ‖w‖ - M ≤ L w) (ht : 0 < t)
     (x : E) : ∃ y, IsMinOn (fun z ↦ g z + t * L (t⁻¹ • (x - z))) univ y ∧
       hopfLax L g t x = g y + t * L (t⁻¹ • (x - y)) := by
-  -- `L` grows with slope `K + 1`, so the penalized values grow like `‖x - y‖` and are coercive.
-  obtain ⟨M, hM⟩ := hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hLs
-    ((K : ℝ) + 1)
-  have hf : Continuous fun z ↦ g z + t * L (t⁻¹ • (x - z)) :=
-    hg.continuous.add (continuous_const.mul
-      (hLc.comp (continuous_const.smul (continuous_const.sub continuous_id))))
-  have hcoe : Tendsto (fun z ↦ g z + t * L (t⁻¹ • (x - z))) (cocompact E) atTop := by
+  let f := fun z ↦ g z + t * L (t⁻¹ • (x - z))
+  have hf : LowerSemicontinuous f :=
+    hg.continuous.lowerSemicontinuous.add <|
+      (continuous_const.mul continuous_id).comp_lowerSemicontinuous
+        (hLc.comp (continuous_const.smul (continuous_const.sub continuous_id)))
+        (fun _ _ h ↦ mul_le_mul_of_nonneg_left h ht.le)
+  have hcoe : Tendsto f (cocompact E) atTop := by
     refine tendsto_atTop_mono (fun z ↦ ?_)
-      (tendsto_atTop_add_const_left _ (g x - ‖x‖ - t * M) tendsto_norm_cocompact_atTop)
-    have hz := norm_sub_le x (x - z)
-    rw [sub_sub_cancel] at hz
-    linarith [add_mul_sub_mul_le_penalty_of_lipschitzWith hg hM ht x z]
-  obtain ⟨y, hy⟩ := hf.exists_forall_le hcoe
+      (tendsto_atTop_add_const_left _ (g x - t * M)
+        ((tendsto_dist_left_cocompact_atTop x).const_mul_atTop (sub_pos.mpr hK)))
+    rw [dist_eq_norm, sub_add_eq_add_sub]
+    exact add_mul_sub_mul_le_penalty_of_lipschitzWith hg hL ht x z
+  obtain ⟨s, hs, hfar⟩ := mem_cocompact.1 (hcoe.eventually_ge_atTop (f x))
+  obtain ⟨y, _, hmin⟩ := (hf.lowerSemicontinuousOn _).exists_isMinOn
+    (insert_nonempty x s) (hs.insert x)
+  have hy (z : E) : f y ≤ f z := by
+    by_cases hz : z ∈ s
+    · exact hmin (Or.inr hz)
+    · exact (hmin (Or.inl rfl)).trans (hfar hz)
   refine ⟨y, isMinOn_univ_iff.2 hy, le_antisymm
     (hopfLax_le ⟨_, forall_mem_range.2 hy⟩ y)
     (le_hopfLax hy)⟩
+
+/-- On a proper space, a lower semicontinuous superlinear Lagrangian ensures attainment
+of the Hopf–Lax infimum for every Lipschitz datum at positive times. -/
+theorem _root_.LipschitzWith.exists_isMinOn_hopfLax [ProperSpace E] (hg : LipschitzWith K g)
+    (hLc : LowerSemicontinuous L) (hLs : Tendsto (fun w ↦ L w / ‖w‖) (cocompact E) atTop)
+    (ht : 0 < t) (x : E) : ∃ y, IsMinOn (fun z ↦ g z + t * L (t⁻¹ • (x - z))) univ y ∧
+      hopfLax L g t x = g y + t * L (t⁻¹ • (x - y)) := by
+  obtain ⟨M, hM⟩ := hLc.exists_forall_mul_norm_sub_le_of_superlinear hLs ((K : ℝ) + 1)
+  exact hg.exists_isMinOn_hopfLax_of_mul_norm_sub_le hLc (lt_add_one _) hM ht x
+
+/-- If `L w ≥ K' * ‖w‖ - M` with `K'` greater than the Lipschitz constant `K` of the datum,
+every Hopf–Lax minimizer lies within distance `t * ((M + L 0) / (K' - K))` of its endpoint. -/
+theorem _root_.LipschitzWith.dist_le_of_isMinOn_hopfLax {K' : ℝ} {x y : E}
+    (hg : LipschitzWith K g) (hK : (K : ℝ) < K') (hL : ∀ w, K' * ‖w‖ - M ≤ L w)
+    (ht : 0 < t) (hy : IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (x - a))) univ y) :
+    dist y x ≤ t * ((M + L 0) / (K' - K)) := by
+  have hlo := add_mul_sub_mul_le_penalty_of_lipschitzWith hg hL ht x y
+  have hhi := isMinOn_univ_iff.1 hy x
+  rw [sub_self, smul_zero] at hhi
+  rw [dist_comm, dist_eq_norm, ← mul_div_assoc, le_div_iff₀ (sub_pos.mpr hK)]
+  linarith
 
 end TauCeti

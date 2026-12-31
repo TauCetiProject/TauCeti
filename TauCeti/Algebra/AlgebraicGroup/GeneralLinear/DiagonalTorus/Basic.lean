@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
+public import TauCeti.Algebra.Group.FreeAbelianCharacter
 
 /-!
 # The diagonal torus of the general linear group scheme
@@ -39,6 +40,8 @@ by the same equation required of a pinned Chevalley--Demazure group scheme.
 * `TauCeti.GeneralLinear.diagonalTorusPoints`: the diagonal embedding on algebra-valued points.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap`: its coordinate Hopf-algebra morphism.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_X`: its value on each generic matrix entry.
+* `TauCeti.GeneralLinear.map_genericMatrix_diagonalTorusCoordinateMap`: the generic matrix
+  restricts to the diagonal matrix of coordinate characters.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_baseChange`: compatibility with scalar
   extension and the canonical coordinate Hopf-algebra base-change isomorphisms.
 * `TauCeti.GeneralLinear.diagonalTorus`: the corresponding group-scheme morphism.
@@ -50,6 +53,8 @@ by the same equation required of a pinned Chevalley--Demazure group scheme.
   diagonal points of their coordinates.
 * `TauCeti.GeneralLinear.schemePointsMulEquiv_diagonalTorus`: on scheme-valued points, composing
   with the diagonal torus morphism is the diagonal matrix of the coordinates.
+* `TauCeti.GeneralLinear.tupleCocharacter`: the homomorphism `x ↦ ∑ xₐ νₐ` on the characters of the
+  diagonal torus that a tuple `ν` defines.
 
 ## References
 
@@ -365,6 +370,17 @@ theorem diagonalTorusCoordinateMap_X (i j : Fin N) :
   dsimp only [p, WithConv.toConv_ofConv, AlgHom.id_apply] at h
   exact h
 
+/-- The generic matrix restricts to the diagonal matrix of the coordinate characters. -/
+-- Match the mapped matrix before simplifying the coordinate morphism's coercion.
+@[simp↓]
+theorem map_genericMatrix_diagonalTorusCoordinateMap :
+    (genericMatrix R N).map (diagonalTorusCoordinateMap (R := R) (N := N)).hom =
+      Matrix.diagonal fun i ↦ MonoidAlgebra.single
+        (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) 1 := by
+  ext i j : 1
+  rw [Matrix.map_apply, genericMatrix_apply, Matrix.diagonal_apply]
+  exact diagonalTorusCoordinateMap_X (R := R) i j
+
 /-- **The diagonal-torus coordinate morphism commutes with base change.** After identifying the
 base changes of the general-linear and split-torus coordinate Hopf algebras with their direct
 constructions over the new base, scalar extension of the diagonal embedding is the diagonal
@@ -498,5 +514,33 @@ theorem schemePointsMulEquiv_diagonalTorus
 end SchemePoints
 
 end Scheme
+
+section TupleCocharacter
+
+variable {n : ℕ} {M : Type*} [AddCommGroup M]
+
+/-- The homomorphism `x ↦ ∑ xₐ νₐ` on the characters `x = (x₀, …, xₙ₋₁)` of the diagonal torus of
+`GLₙ` that a tuple `ν` in an additive group defines. For an integral tuple it is the cocharacter
+`t ↦ diag(t ^ ν₀, …, t ^ νₙ₋₁)`, and for a rational tuple a rational cocharacter. -/
+noncomputable def tupleCocharacter (ν : Fin n → M) :
+    Multiplicative (ULift.{u} (Fin n) →₀ ℤ) →* Multiplicative M :=
+  freeAbelianCharEquiv.symm fun a : ULift.{u} (Fin n) ↦ Multiplicative.ofAdd (ν a.down)
+
+/-- The value of the homomorphism of `ν` at the character `x` is `∑ xₐ νₐ`. -/
+theorem toAdd_tupleCocharacter (ν : Fin n → M) (x : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :
+    (tupleCocharacter ν x).toAdd = ∑ a, x.toAdd (ULift.up a) • ν a := by
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+  rw [tupleCocharacter, freeAbelianCharEquiv_symm_apply_ofAdd,
+    Finsupp.prod_fintype _ _ fun _ ↦ zpow_zero _, toAdd_prod]
+  exact (Equiv.sum_comp Equiv.ulift.symm fun a : ULift.{u} (Fin n) ↦ x a • ν a.down).symm
+
+/-- The value of the homomorphism of `ν` at the `a`-th coordinate character is `νₐ`. -/
+@[simp]
+theorem tupleCocharacter_ofAdd_single (ν : Fin n → M) (a : ULift.{u} (Fin n)) :
+    tupleCocharacter ν (Multiplicative.ofAdd (Finsupp.single a 1)) =
+      Multiplicative.ofAdd (ν a.down) :=
+  freeAbelianCharEquiv_symm_apply_ofAdd_single _ a
+
+end TupleCocharacter
 
 end TauCeti.GeneralLinear

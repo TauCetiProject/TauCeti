@@ -12,6 +12,9 @@ public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.NumberTheory.RamificationInertia.Galois
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 import TauCeti.GroupTheory.Index.Basic
+import TauCeti.NumberTheory.LocalField.Henselian
+import TauCeti.RingTheory.Valuation.Henselian
+import TauCeti.RingTheory.Valuation.ValuativeRel.RingEquiv
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -51,6 +54,10 @@ subgroup `Gal(L/K') ≤ Gal(L/K)` of a tower `L/K'/K`.
   `Ideal.ramificationGroup` of the maximal ideal of `𝒪[L]`.
 * `TauCeti.LocalFieldsRamification.lowerRamificationGroup_zero_eq_map_inertiaSubgroup`: `G_0` is
   Mathlib's `ValuationSubring.inertiaSubgroup` of the valuation subring of `L`.
+* `lowerRamificationGroup_eq_map_ramificationGroup_decompositionSubgroup`, in the namespace
+  `TauCeti.LocalFieldsRamification`: every `G_i` is the image of the lower ramification group of
+  the decomposition group of any prolongation of the valuation subring of `K`, acting on that
+  prolongation.
 * `TauCeti.LocalFieldsRamification.natCard_lowerRamificationGroup_zero` and
   `TauCeti.LocalFieldsRamification.index_lowerRamificationGroup_zero`: `#G_0 = e(L/K)` and
   `[Gal(L/K) : G_0] = f(L/K)`.
@@ -232,6 +239,33 @@ theorem lowerRamificationGroup_zero_eq_map_inertiaSubgroup :
   refine ⟨fun h ↦ ⟨⟨σ, hσ⟩, (hI _).2 ((hG σ).1 h), rfl⟩, ?_⟩
   rintro ⟨τ, hτ, rfl⟩
   exact (hG _).2 ((hI τ).1 hτ)
+
+variable {K L} in
+/-- **The lower filtration through a prolongation of the valuation subring.** Let `L` be a finite
+extension of a nonarchimedean local field `K`, and `B` a valuation subring of `L` lying over the
+valuation subring of `K` (necessarily that of `L`). Then the lower ramification group `G_i` of
+`L / K` is the image of the lower ramification group of the decomposition group of `B` (here all
+of `L ≃ₐ[K] L`) acting on `B`. -/
+theorem lowerRamificationGroup_eq_map_ramificationGroup_decompositionSubgroup
+    {B : ValuationSubring L} (hB : B.comap (algebraMap K L) = (valuation K).valuationSubring)
+    (i : ℤ) :
+    lowerRamificationGroup K L i =
+      (TauCeti.IsLocalRing.ramificationGroup (B.decompositionSubgroup K) B i).map
+        (B.decompositionSubgroup K).subtype := by
+  obtain rfl := TauCeti.eq_valuationSubring_of_comap_eq hB
+  have hD := TauCeti.decompositionSubgroup_valuationSubring_eq_top K L
+  -- `Valuation.valuationSubring` is built on `Valuation.integer`, so the valuation subring of `L`
+  -- and `𝒪[L]` are the same subring of `L`, and both actions apply the automorphism to elements
+  -- of `L`.
+  have he : TauCeti.IsLocalRing.ramificationGroup
+      ((valuation L).valuationSubring.decompositionSubgroup K) (valuation L).valuationSubring i =
+      (TauCeti.IsLocalRing.ramificationGroup (L ≃ₐ[K] L) 𝒪[L] i).comap
+        ((valuation L).valuationSubring.decompositionSubgroup K).subtype :=
+    TauCeti.IsLocalRing.ramificationGroup_eq_comap_of_ringEquiv
+      (φ := ((valuation L).valuationSubring.decompositionSubgroup K).subtype)
+      (e := RingEquiv.refl 𝒪[L]) (fun _ _ ↦ rfl) i
+  rw [he, Subgroup.map_comap_eq_self_of_surjective
+      (fun σ ↦ ⟨⟨σ, hD ▸ Subgroup.mem_top σ⟩, rfl⟩), lowerRamificationGroup_def]
 
 /-! ### Eventual triviality and the largest jump -/
 
@@ -479,11 +513,8 @@ theorem comap_algAutCongr_lowerRamificationGroup_of_vle_iff
       lowerRamificationGroup K L i := by
   have hvle (x y : L) : eL x ≤ᵥ eL y ↔ x ≤ᵥ y :=
     eL.toRingHom.map_vle_map_iff_of_vle_iff e.toRingHom he heL x y
-  have hmem (x : L) : x ∈ 𝒪[L] ↔ eL x ∈ 𝒪[L'] := by
-    rw [Valuation.mem_integer_iff, Valuation.mem_integer_iff, ← map_one (valuation L),
-      ← map_one (valuation L'), ← (valuation L).vle_iff_le, ← (valuation L').vle_iff_le,
-      ← map_one eL, hvle]
-  let fInt : 𝒪[L] ≃+* 𝒪[L'] := eL.restrict 𝒪[L] 𝒪[L'] hmem
+  let fInt : 𝒪[L] ≃+* 𝒪[L'] :=
+    eL.restrict 𝒪[L] 𝒪[L'] fun _ ↦ (eL.map_mem_integer_iff_of_vle_iff hvle).symm
   have hpow (n : ℕ) :
       (IsLocalRing.maximalIdeal 𝒪[L'] ^ n).comap (fInt : 𝒪[L] →+* 𝒪[L']) =
         IsLocalRing.maximalIdeal 𝒪[L] ^ n := by

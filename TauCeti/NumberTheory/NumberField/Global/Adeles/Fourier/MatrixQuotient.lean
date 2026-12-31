@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Integral.AddChar
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Algebra.Group.AddChar.Quotient
 import TauCeti.Analysis.Fourier.CompactAbelian
@@ -35,6 +36,10 @@ Fourier coefficients `mean over x of ψ(tr(R x)) F(x)` vanish, is zero. Its coro
 `eq_smul_of_forall_quotientMean_adeleAddChar_matrixProdTracePairing_smul_eq_smul` says that two
 such functions whose Fourier coefficients are proportional, with a common factor `c`, satisfy
 `F₁ = c • F₂`.
+
+`adeleAddChar_matrixProdTracePairing_indicatorOne_smul` reads the character `ψ(tr(R x))` at a set of
+finite places: at finite adelic matrices supported there it is the induced character of the ring of
+components (`TauCeti.ReadsAt.addChar`) at the trace of the product of the components.
 
 This is the Fourier extraction in `New.Space.Splitting.centreCoeff_integral_eq_tsum` in
 [lsernau/grh-lean, `Lib/Weil/Periods/DescentVanishing.lean` at `72fead1`][short-proof].
@@ -147,6 +152,19 @@ theorem adeleAddChar_matrixProdTracePairing_add_of_mem (R : Matrix n m K)
       adeleAddChar K (matrixProdTracePairing R x) := by
   rw [map_add, AddChar.map_add_eq_mul,
     (mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one h).mp hh R, mul_one]
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing in
+/-- For a ring homomorphism `π : 𝔸_f → F` reading the components at a set `S` of finite places, the
+adelic character at `tr(R e_S N)` is the character of `F` at `tr(π(R) π(N))`. -/
+theorem adeleAddChar_matrixProdTracePairing_indicatorOne_smul {F : Type*} [Ring F]
+    [TopologicalSpace F] {O : Subring F} {S : Set (HeightOneSpectrum (𝓞 K))} {π : 𝔸ᶠ[K] →+* F}
+    (hπ : ReadsAt O S π) (R : Matrix n m K) (N : Matrix m n 𝔸ᶠ[K]) :
+    adeleAddChar K (matrixProdTracePairing R (0, indicatorOne (K := K) S • N)) =
+      hπ.addChar (finiteAdeleAddChar K)
+        (((R.map (algebraMap K 𝔸ᶠ[K])).map π) * N.map π).trace := by
+  rw [← Matrix.map_mul, ← AddMonoidHom.map_trace, ReadsAt.addChar_apply_map,
+    matrixProdTracePairing_apply, adeleAddChar_apply]
+  simp
 
 /-- `x ↦ ψ(tr(R x))`, as a complex-valued function, is continuous. -/
 @[fun_prop]

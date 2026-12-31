@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: Codex, The Tau Ceti contributors
 -/
 module
 
@@ -10,8 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.Lie.Filtration.Eigenvalue
 import Mathlib.Algebra.DirectSum.Decomposition
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Order.SupIndep
 
 /-!
@@ -23,26 +27,41 @@ sum of the strictly positive weight spaces, and that of its dynamic Levi subgrou
 zero adjoint weight space. The coefficient of infinitesimal conjugation extracts the
 corresponding weight component.
 
+Over an arbitrary, not necessarily flat, coefficient algebra `B` the Lie algebras of the dynamic
+parabolic and unipotent subgroups are the scalar extensions of the corresponding steps of the weight
+filtration of the adjoint representation
+(`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
+`BialgHom.tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
+
 Consequently the dynamic parabolic has the full Lie algebra exactly when the cocharacter has no
-negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`), and
-the dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter has no nontrivial
-adjoint weights (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff`). Dually, the dynamic
-unipotent subgroup has zero Lie algebra exactly when the cocharacter has no positive adjoint weights
+negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`). The
+dynamic Levi subgroup is the centralizer of the cocharacter
+(`BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal`), so it has the full Lie algebra exactly
+when the cocharacter has no nontrivial adjoint weights
+(`BialgHom.lieSubalgebra_centralizerHopfIdeal_eq_top_iff`). Dually, the dynamic unipotent subgroup
+has zero Lie algebra exactly when the cocharacter has no positive adjoint weights
 (`BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_eq_bot_iff`). The opposite
 cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`),
 so the Lie algebras of the dynamic unipotent subgroup and the opposite dynamic parabolic are
 complementary (`BialgHom.isCompl_lieSubalgebra_unipotent_parabolic_oppositeCocharacter`).
 
+A homomorphism whose differential is injective detects membership in the Lie algebras of the
+dynamic parabolic and unipotent subgroups
+(`BialgHom.derivationComp_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff`,
+`BialgHom.derivationComp_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff`).
+
 These statements use the existing adjoint comodule and its internal weight decomposition.
 They assume finite projectivity of the augmentation cotangent module, but impose no field,
 characteristic, reducedness or smoothness assumption. Over a characteristic-zero domain `R`,
 characters of `𝔾ₘ` are separated by the unit tangent vector
-(`BialgHom.weightSpace_cocharacter_eq_eigenspace` in `MultiplicativeGroup.Differential`),
+(`BialgHom.cocharacterWeightSpace_eq_eigenspace` in `MultiplicativeGroup.Differential`),
 identifying each `m`-adjoint weight space on `Lie(G)` with the `(m : R)`-eigenspace of the
 cocharacter's unit tangent differential (`BialgHom.adjointWeightSpace_cocharacter_eq_eigenspace`,
 `BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_iSup_eigenspace`,
 `BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_eq_iSup_eigenspace`,
-`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_eigenspace`).
+`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_eigenspace`), and the weight filtration of `𝔤` with
+its filtration by the integer eigenvalues of this differential
+(`BialgHom.weightFiltration_dual_cotangentSpace_eq_ofEigenspaceAd_layer`).
 
 ## References
 
@@ -78,22 +97,10 @@ private theorem adDerivation_genericPoint_of_mem_adjointWeightSpace
       (LaurentPolynomial.T m : LaurentPolynomial R) •
         Derivation.mapValue (Algebra.ofId R (LaurentPolynomial R))
           (Derivation.cotangentLinearEquiv (B := R) x) := by
-  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
-  let π := e.toBialgHom.comp l
-  let f := e.symm.toAlgEquiv.toAlgHom
-  have hp : f.comp π.toAlgHom = (genericPoint R l).ofConv := by
-    ext a : 1
-    simp only [f, π, BialgHom.comp_toAlgHom, AlgHom.comp_apply,
-      AlgEquiv.coe_toAlgHom, genericPoint_ofConv]
-    ext n
-    simp
-  have ht : f (MonoidAlgebra.single (Multiplicative.ofAdd m) (1 : R)) =
-      LaurentPolynomial.T m := by
-    apply e.injective
-    rw [← AddMonoidAlgebra.toMultiplicativeBialgEquiv_single (R := R) (A := R) (M := ℤ) m 1]
-    exact e.apply_symm_apply _
-  have ha := Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace π f 1 hx
-  rw [hp, one_mul, ht] at ha
+  rw [l.adjointWeightSpace_eq_cocharacterWeightSpace] at hx
+  have ha := l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace
+    (1 : LaurentPolynomial R) hx
+  rw [one_mul] at ha
   have hd := congrArg (Derivation.tangentScalarExtensionEquiv
     (R := R) (A := H) (B := LaurentPolynomial R)) ha
   rw [Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint
@@ -169,6 +176,141 @@ private theorem cotangentLinearEquiv_decompose_adjointWeightSpace_apply
   | add y z _ _ hy hz =>
     simpa only [map_add, _root_.add_apply, DirectSum.decompose_add,
       DirectSum.add_apply, Submodule.coe_add] using congrArg₂ (· + ·) hy hz
+
+section ScalarExtension
+
+variable {B : Type*} [CommRing B] [Algebra R B]
+
+/-- Differentiating the `n`th universal conjugation coefficient along a `B`-valued tangent vector
+extracts its component of weight `n`. -/
+theorem tangentScalarExtensionEquiv_coeff_conjugationAlgHom (l : H →ₐc[R] LaurentPolynomial R)
+    (x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) (h : H) (n : ℤ) :
+    Derivation.tangentScalarExtensionEquiv x ((Cocharacter.conjugationAlgHom l h).coeff n) =
+      Derivation.tangentScalarExtensionEquiv ((l.cocharacterWeightProj
+        (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x) h := by
+  induction x using TensorProduct.inductionOn_iSup (l.iSup_cocharacterWeightSpace_eq_top
+    (Module.Dual R (Bialgebra.CotangentSpace R H))) with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, _root_.add_apply, hx, hy]
+  | tmul m c v hv =>
+    have hc := cotangentLinearEquiv_coeff_conjugationAlgHom_of_mem_adjointWeightSpace l
+      (l.adjointWeightSpace_eq_cocharacterWeightSpace m ▸ hv) h n
+    apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+    simp only [LinearMap.baseChange_tmul, Derivation.tangentScalarExtensionEquiv_tmul,
+      TauCeti.algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply, hc]
+    split_ifs with hnm
+    · rw [hnm, l.cocharacterWeightProj_of_mem hv]
+    · rw [l.cocharacterWeightProj_of_mem_of_ne hnm hv, map_zero, _root_.zero_apply]
+
+/-- The `n`th conjugation coefficients of a `B`-valued tangent vector all vanish exactly when its
+component of weight `n` does. -/
+private theorem forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} {n : ℤ} :
+    (∀ h, Derivation.tangentScalarExtensionEquiv x
+        ((Cocharacter.conjugationAlgHom l h).coeff n) = 0) ↔
+      (l.cocharacterWeightProj (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x =
+        0 := by
+  simp only [tangentScalarExtensionEquiv_coeff_conjugationAlgHom]
+  refine ⟨fun h ↦ Derivation.tangentScalarExtensionEquiv.injective (Derivation.ext fun y ↦ ?_),
+    fun h y ↦ by rw [h, map_zero, _root_.zero_apply]⟩
+  rw [h y, map_zero, _root_.zero_apply]
+
+/-- **The Lie algebra of the dynamic parabolic subgroup over any coefficient algebra** `B` is the
+scalar extension to `B` of the filtration step of nonnegative weights of the adjoint
+representation. No flatness of `B` is assumed. -/
+theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    Derivation.tangentScalarExtensionEquiv x ∈
+        (parabolicDefiningHopfIdeal l).lieSubalgebra (B := B) ↔
+      x ∈ (l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) 0).baseChange B := by
+  rw [mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff,
+    forall_comm]
+  simp only [forall_comm (α := H),
+    forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
+
+/-- **The Lie algebra of the dynamic unipotent subgroup over any coefficient algebra** `B` is the
+scalar extension to `B` of the filtration step of positive weights of the adjoint representation.
+No flatness of `B` is assumed. -/
+theorem tangentScalarExtensionEquiv_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    Derivation.tangentScalarExtensionEquiv x ∈
+        l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) ↔
+      x ∈ (l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) 1).baseChange B := by
+  have hlt (n : ℤ) : n < 1 ↔ n ≤ 0 := Int.lt_add_one_iff (b := 0)
+  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff, mem_baseChange_weightFiltration_iff,
+    forall_comm]
+  simp only [forall_comm (α := H), hlt,
+    forall_tangentScalarExtensionEquiv_coeff_conjugationAlgHom_eq_zero_iff]
+
+/-- A homomorphism with injective differential detects the vanishing of a weight component of a
+tangent vector. -/
+private theorem forall_derivationComp_coeff_conjugationAlgHom_eq_zero_iff {H' : Type*}
+    [CommRing H'] [HopfAlgebra R H'] {φ : H' →ₐc[R] H}
+    (hφ : Function.Injective (derivationComp (B := B) φ))
+    (l : H →ₐc[R] LaurentPolynomial R) {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    {n : ℤ} :
+    (∀ h, derivationComp (B := B) φ A ((conjugationAlgHom (l.comp φ) h).coeff n) = 0) ↔
+      ∀ h, A ((conjugationAlgHom l h).coeff n) = 0 := by
+  have hA (k : H') : Bialgebra.CounitAlgebra.algEquivSelf R H' B
+      (derivationComp (B := B) φ A ((conjugationAlgHom (l.comp φ) k).coeff n)) =
+        Bialgebra.CounitAlgebra.algEquivSelf R H B
+          (A ((conjugationAlgHom l (φ k)).coeff n)) := by
+    rw [algEquivSelf_derivationComp_apply, φ.coeff_conjugationAlgHom_map, BialgHom.coe_toAlgHom]
+  refine ⟨fun h ↦ ?_, fun h k ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective A
+    -- The component `y` of weight `n` is a tangent vector killed by the differential.
+    let y := (l.cocharacterWeightProj
+      (Module.Dual R (Bialgebra.CotangentSpace R H)) n).baseChange B x
+    have hy : Derivation.tangentScalarExtensionEquiv (A := H) y = 0 := by
+      refine hφ (Derivation.ext fun k ↦ ?_)
+      apply (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective
+      rw [map_zero (derivationComp (B := B) φ), _root_.zero_apply, ← h k, hA,
+        algEquivSelf_derivationComp_apply, tangentScalarExtensionEquiv_coeff_conjugationAlgHom,
+        BialgHom.coe_toAlgHom]
+    intro k
+    rw [tangentScalarExtensionEquiv_coeff_conjugationAlgHom, hy, _root_.zero_apply]
+  · apply (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective
+    rw [hA, h, map_zero, map_zero]
+
+/-- **A homomorphism with injective differential detects the Lie algebra of a dynamic parabolic**:
+let `l` be a cocharacter of `Spec H`, and let `φ : H' →ₐc[R] H` represent a homomorphism
+`Spec H → Spec H'` whose differential is injective on `B`-valued tangent vectors. Then `A` lies in
+the Lie algebra of the dynamic parabolic of `l` exactly when its image lies in that of the dynamic
+parabolic of the image of `l`. -/
+theorem derivationComp_mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff {H' : Type*}
+    [CommRing H'] [HopfAlgebra R H'] {φ : H' →ₐc[R] H}
+    (hφ : Function.Injective (derivationComp (B := B) φ))
+    (l : H →ₐc[R] LaurentPolynomial R) {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    derivationComp (B := B) φ A ∈
+        (parabolicDefiningHopfIdeal (l.comp φ)).lieSubalgebra (B := B) ↔
+      A ∈ (parabolicDefiningHopfIdeal l).lieSubalgebra (B := B) := by
+  rw [mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff,
+    mem_lieSubalgebra_parabolicDefiningHopfIdeal_iff]
+  have hiff (n : ℤ) :=
+    forall_derivationComp_coeff_conjugationAlgHom_eq_zero_iff hφ l (A := A) (n := n)
+  exact ⟨fun h k n hn ↦ (hiff n).mp (fun k ↦ h k n hn) k,
+    fun h k n hn ↦ (hiff n).mpr (fun k ↦ h k n hn) k⟩
+
+/-- A homomorphism with injective differential detects the Lie algebra of the dynamic unipotent
+subgroup of a cocharacter. -/
+theorem derivationComp_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff {H' : Type*}
+    [CommRing H'] [HopfAlgebra R H'] {φ : H' →ₐc[R] H}
+    (hφ : Function.Injective (derivationComp (B := B) φ))
+    (l : H →ₐc[R] LaurentPolynomial R) {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    derivationComp (B := B) φ A ∈
+        (l.comp φ).unipotentDefiningHopfIdeal.lieSubalgebra (B := B) ↔
+      A ∈ l.unipotentDefiningHopfIdeal.lieSubalgebra (B := B) := by
+  rw [mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff,
+    mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff]
+  have hiff (n : ℤ) :=
+    forall_derivationComp_coeff_conjugationAlgHom_eq_zero_iff hφ l (A := A) (n := n)
+  exact ⟨fun h k n hn ↦ (hiff n).mp (fun k ↦ h k n hn) k,
+    fun h k n hn ↦ (hiff n).mpr (fun k ↦ h k n hn) k⟩
+
+end ScalarExtension
 
 /-- The sum of a set of adjoint weight spaces is characterized by vanishing of the
 infinitesimal conjugation coefficients at all weights outside that set. -/
@@ -261,14 +403,6 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_toSubmodule
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
         (Multiplicative.ofAdd (0 : ℤ))).map
         (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap := by
-  have hopp (h : H) (n : ℤ) :
-      (Cocharacter.conjugationAlgHom l.oppositeCocharacter h).coeff n =
-        (Cocharacter.conjugationAlgHom l h).coeff (-n) := by
-    have hc := congrArg (fun p : WithConv (H →ₐ[R] LaurentPolynomial H) ↦ (p.ofConv h).coeff n)
-      (Cocharacter.conjugate_oppositeCocharacter l (toConv (AlgHom.id R H)))
-    simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-      AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, LaurentPolynomial.invert_apply,
-      Cocharacter.coeff_conjugate, AlgHom.id_apply] using hc
   ext d
   obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).surjective d
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, LieSubalgebra.mem_toSubmodule,
@@ -282,10 +416,11 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_toSubmodule
   · rintro ⟨h₁, h₂⟩ h n hn
     rcases lt_or_gt_of_ne hn with hlt | hgt
     · exact h₁ h n hlt
-    · simpa only [hopp, neg_neg] using h₂ h (-n) (neg_neg_of_pos hgt)
+    · simpa only [coeff_conjugationAlgHom_oppositeCocharacter, neg_neg] using
+        h₂ h (-n) (neg_neg_of_pos hgt)
   · intro h
     refine ⟨fun a n hn ↦ h a n hn.ne, fun a n hn ↦ ?_⟩
-    rw [hopp]
+    rw [coeff_conjugationAlgHom_oppositeCocharacter]
     exact h a (-n) (neg_pos.mpr hn).ne'
 
 /-- **The dynamic parabolic has the full Lie algebra exactly when the cocharacter has no negative
@@ -307,16 +442,6 @@ theorem lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] La
     Derivation.iSup_adjointWeightSpace_eq_top_iff]
   exact ⟨fun h n hn ↦ h (Multiplicative.ofAdd n) (not_le.mpr hn),
     fun h α hα ↦ h α.toAdd (not_le.mp hα)⟩
-
-/-- **The dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter has no
-nontrivial adjoint weights**, that is, when it acts trivially on the Lie algebra. -/
-theorem lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] LaurentPolynomial R) :
-    (leviDefiningHopfIdeal l).lieSubalgebra (B := R) = ⊤ ↔
-      Derivation.nontrivialAdjointWeights
-        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l) = ∅ := by
-  rw [← LieSubalgebra.toSubmodule_inj, lieSubalgebra_leviDefiningHopfIdeal_toSubmodule,
-    LieSubalgebra.top_toSubmodule, Submodule.map_eq_top_iff, ofAdd_zero,
-    Derivation.nontrivialAdjointWeights_eq_empty_iff]
 
 /-- **The dynamic unipotent subgroup has zero Lie algebra exactly when the cocharacter has no
 positive adjoint weights.** -/
@@ -374,10 +499,23 @@ theorem adjointWeightSpace_cocharacter_eq_eigenspace [IsDomain R] [CharZero R]
       Module.End.eigenspace (ad R (Module.Dual R (Bialgebra.CotangentSpace R H))
         ((Derivation.cotangentDualLieEquiv (R := R) (H := H)).symm (derivationComp (B := R) l
           ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)))) (m : R) := by
-  rw [Derivation.adjointWeightSpace_eq_weightSpace,
-    l.weightSpace_cocharacter_eq_eigenspace (Module.Dual R (Bialgebra.CotangentSpace R H)) m]
+  rw [l.adjointWeightSpace_eq_cocharacterWeightSpace,
+    l.cocharacterWeightSpace_eq_eigenspace (Module.Dual R (Bialgebra.CotangentSpace R H)) m]
   exact congrArg (Module.End.eigenspace · (m : R))
     (LinearMap.ext fun x ↦ Derivation.differential_adjointComodule _ x)
+
+/-- **The weight filtration of the adjoint representation as an eigenvalue filtration.** For a
+cocharacter `l`, step `n` of the weight filtration of `𝔤` is layer `n` of the filtration by the
+integer eigenvalues of `ad h`, where `h` is the unit tangent differential of `l`. -/
+theorem weightFiltration_dual_cotangentSpace_eq_ofEigenspaceAd_layer [IsDomain R] [CharZero R]
+    (l : H →ₐc[R] LaurentPolynomial R) (n : ℤ) :
+    l.weightFiltration (Module.Dual R (Bialgebra.CotangentSpace R H)) n =
+      (LieFiltration.ofEigenspaceAd R ((Derivation.cotangentDualLieEquiv (R := R) (H := H)).symm
+        (derivationComp (B := R) l
+          ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)))).layer n := by
+  simp only [weightFiltration_def, LieFiltration.ofEigenspaceAd_layer,
+    ← l.adjointWeightSpace_cocharacter_eq_eigenspace,
+    l.adjointWeightSpace_eq_cocharacterWeightSpace, ge_iff_le]
 
 /-- Transporting the `n`-adjoint weight space of `l : H →ₐc[R] R[T;T⁻¹]` across
 `Derivation.cotangentLinearEquiv` yields the `(n : R)`-eigenspace of `ad` of its unit tangent

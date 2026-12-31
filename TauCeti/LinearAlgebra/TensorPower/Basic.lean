@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.LinearAlgebra.PiTensorProduct.Map
 public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
+import Mathlib.Algebra.Algebra.Bilinear
 
 /-!
 # Basic operations on tensor powers
@@ -33,6 +34,12 @@ identifies `⨂[R]^n M ⊗[R] M` with `⨂[R]^(n + 1) M` by appending one factor
 
 * `TauCeti.TensorPower.mulEquiv_comp_map`: `TensorPower.mulEquiv` intertwines tensor-power maps
   with the tensor-power map of the appended family.
+* `TensorPower.apply_mulEquiv_eq_mul`: a linear map with values in an algebra which is
+  multiplicative on concatenations of pure tensors is multiplicative on concatenations of tensors.
+* `TauCeti.TensorPower.assoc_trans_lTensor_mulEquiv_comp_rTensor`: the identification
+  `(P ⊗ ⨂^k M) ⊗ ⨂^m M ≅ P ⊗ ⨂^(k + m) M` carries `(f ⊗ 1) ⊗ 1` to `f ⊗ 1`.
+* `TauCeti.TensorPower.lTensor_isEmptyEquiv_trans_rid_comp_rTensor`: the identification
+  `P ⊗ ⨂^0 M ≅ P` carries `f ⊗ 1` to `f`.
 * `TensorPower.algebraMap₀_symm_map`, `TensorPower.oneEquiv_map`: a tensor-power map along
   `σ : R →+* S` is `σ` in degree `0` and its unique factor in degree `1`, under the
   identifications of `⨂[R]^0 M` with `R` and of `⨂[R]^1 M` with `M`.
@@ -124,11 +131,45 @@ theorem mulEquiv_conj_map {d e : ℕ} (f : Fin d → M →ₗ[R] M) (g : Fin e �
   rw [LinearEquiv.conj_apply, mulEquiv_comp_map, LinearMap.comp_assoc,
     LinearEquiv.comp_symm, LinearMap.comp_id]
 
+/-- The identifications `(P ⊗ ⨂^k M) ⊗ ⨂^m M ≅ P ⊗ ⨂^(k + m) M`, by the associator followed by
+`TensorPower.mulEquiv`, carry `(f ⊗ 1) ⊗ 1` to `f ⊗ 1` for a linear map `f : P → Q`. -/
+theorem assoc_trans_lTensor_mulEquiv_comp_rTensor (k m : ℕ) {P Q : Type*} [AddCommMonoid P]
+    [Module R P] [AddCommMonoid Q] [Module R Q] (f : P →ₗ[R] Q) :
+    ((TensorProduct.assoc R Q _ _).trans (TensorPower.mulEquiv.lTensor Q)).toLinearMap ∘ₗ
+        (f.rTensor (⨂[R]^k M)).rTensor (⨂[R]^m M) =
+      f.rTensor (⨂[R]^(k + m) M) ∘ₗ
+        ((TensorProduct.assoc R P _ _).trans (TensorPower.mulEquiv.lTensor P)).toLinearMap :=
+  TensorProduct.ext_threefold fun _ _ _ ↦ by simp
+
+/-- The identifications `P ⊗ ⨂^0 M ≅ P`, by `PiTensorProduct.isEmptyEquiv` followed by the right
+unitor, carry `f ⊗ 1` to `f` for a linear map `f : P → Q`. -/
+theorem lTensor_isEmptyEquiv_trans_rid_comp_rTensor {P Q : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid Q] [Module R Q] (f : P →ₗ[R] Q) :
+    (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor Q).trans (TensorProduct.rid R Q)).toLinearMap
+        ∘ₗ f.rTensor (⨂[R]^0 M) =
+      f ∘ₗ (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor P).trans
+        (TensorProduct.rid R P)).toLinearMap :=
+  TensorProduct.ext' fun _ _ ↦ by simp
+
 end map
 
 end TauCeti.TensorPower
 
 namespace TensorPower
+
+variable {R M} in
+/-- If a linear map `H` to an algebra sends the concatenation of any two pure tensors to the product
+of their values under `F` and `G`, then it does so for the concatenation of any two tensors. -/
+theorem apply_mulEquiv_eq_mul {A : Type*} [Semiring A] [Algebra R A] {h k : ℕ}
+    {F : ⨂[R]^h M →ₗ[R] A} {G : ⨂[R]^k M →ₗ[R] A} {H : ⨂[R]^(h + k) M →ₗ[R] A}
+    (hH : ∀ x y, H (PiTensorProduct.tprod R (Fin.append x y)) =
+      F (PiTensorProduct.tprod R x) * G (PiTensorProduct.tprod R y))
+    (s : ⨂[R]^h M) (t : ⨂[R]^k M) : H (mulEquiv (s ⊗ₜ t)) = F s * G t := by
+  have hFG : (TensorProduct.mk R _ _).compr₂ (H ∘ₗ mulEquiv.toLinearMap) =
+      (LinearMap.mul R A).compl₁₂ F G := by
+    ext x y
+    simpa [← gMul_def, tprod_mul_tprod] using hH x y
+  exact LinearMap.congr_fun₂ hFG s t
 
 /-- Split a tensor power after its first `k` factors. -/
 noncomputable def splitAt (n k : ℕ) (hk : k ≤ n) :

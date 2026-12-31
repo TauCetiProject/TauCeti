@@ -12,6 +12,7 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
@@ -33,6 +34,8 @@ embeddings `τ_w`.
 
 * `TauCeti.NumberField.algebraMap_trace_eq_sum_embeddings`: `Tr_{K/ℚ} x = ∑_φ φ x` over the complex
   embeddings `φ`.
+* `Finset.sum_trace_mul_mul_eq_sum_embeddings`: the linear form
+  `η ↦ ∑ᵢ Tr_{K/ℚ}(η bᵢ) ℓᵢ` is `η ↦ ∑_φ φ η * ∑ᵢ φ bᵢ * ℓᵢ`.
 * `TauCeti.NumberField.sum_re_embeddings_eq_trace`: `∑_σ Re (σ x) = Tr_{K/ℚ} x`, over the complex
   embeddings `σ`.
 * `TauCeti.NumberField.finrank_mul_abs_norm_rpow_le_trace`: the trace of an element nonnegative
@@ -84,12 +87,9 @@ theorem sum_mult_mul_re_embedding_eq_trace (x : K) :
     ∑ w : InfinitePlace K, (mult w : ℝ) * (w.embedding x).re = Algebra.trace ℚ K x := by
   rw [← sum_re_embeddings_eq_trace, ← Finset.sum_fiberwise univ InfinitePlace.mk]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  -- The embeddings above `w` are `w.embedding` and its conjugate, which have the same real part.
-  have hφ (φ) (hφ : φ ∈ ({φ | InfinitePlace.mk φ = w} : Finset _)) :
-      (φ x).re = (w.embedding x).re := by
-    rw [← (mem_filter.mp hφ).2]
-    rcases embedding_mk_eq φ with h | h <;> simp [h]
-  rw [Finset.sum_congr rfl hφ, Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
+  -- The embeddings above `w` have the real part of `w.embedding`.
+  rw [Finset.sum_congr rfl fun φ hφ ↦ re_apply_eq_re_embedding (mem_filter.mp hφ).2 x,
+    Finset.sum_const, card_filter_mk_eq, nsmul_eq_mul]
 
 /-- **The trace form on `K⁺` over the infinite places.** For a totally complex `K` and
 `a, b ∈ K⁺`, `∑_v Re Φ_v(a) Re Φ_v(b) = Tr_{K/ℚ}(ab) / 2`, as every place counts twice in the
@@ -162,3 +162,18 @@ theorem finrank_mul_abs_norm_rpow_le_trace [CharZero K] {x : K}
   simpa [Embeddings.card, hre] using hmean
 
 end TauCeti.NumberField
+
+namespace Finset
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- The linear form `η ↦ ∑ᵢ Tr_{K/ℚ}(η bᵢ) ℓᵢ`, for a family `b` in `K` and complex
+coefficients `ℓ`, written through the complex embeddings: it is `∑_φ φ η * ∑ᵢ φ bᵢ * ℓᵢ`. -/
+theorem sum_trace_mul_mul_eq_sum_embeddings {ι : Type*} (s : Finset ι) (b : ι → K) (l : ι → ℂ)
+    (η : K) : ∑ i ∈ s, (Algebra.trace ℚ K (η * b i) : ℂ) * l i =
+      ∑ φ : K →+* ℂ, φ η * ∑ i ∈ s, φ (b i) * l i := by
+  simp_rw [← eq_ratCast (algebraMap ℚ ℂ), TauCeti.NumberField.algebraMap_trace_eq_sum_embeddings,
+    sum_mul, mul_sum, map_mul, mul_assoc]
+  exact sum_comm
+
+end Finset

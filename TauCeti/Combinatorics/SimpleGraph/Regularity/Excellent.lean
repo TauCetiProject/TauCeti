@@ -11,6 +11,8 @@ public import Mathlib.Data.Finset.Card
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Combinatorics.Pigeonhole
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -60,6 +62,13 @@ itself, so the bridge needs a vertex.
   good, and forms a uniform pair with every good set.
 * `SimpleGraph.isExcellent_singleton`: a singleton is excellent at every positive tolerance.
 * `SimpleGraph.IsGood.pos`: on a nonempty vertex type the tolerance of a good set is positive.
+* `SimpleGraph.card_disagree_union_lt` and `SimpleGraph.IsGood.union`: adding a set `L` to `P`
+  costs a vote on `P` at most `#L` disagreements, so if `P` is `η`-good then `P ∪ L` is
+  `(η + #L / #P)`-good.
+* `SimpleGraph.IsUniformPair.pos` and `SimpleGraph.IsUniformPair.nonempty`: the tolerance of a
+  uniform pair is positive and its first set is nonempty.
+* `SimpleGraph.exists_le_card_of_not_isGood`: a set that is not `η`-good has a vertex whose
+  neighbours and non-neighbours in it both number at least `η · #X`.
 * `SimpleGraph.IsGood.isExcellent`: on a nonempty vertex type, for `η ≤ δ (1 - 2 δ)`, every
   `η`-good set is `δ`-excellent.
 
@@ -110,6 +119,16 @@ theorem mem_disagree {P : Finset V} {a b : V} {v : Bool} :
     a ∈ G.disagree P b v ↔ a ∈ P ∧ decide (G.Adj a b) ≠ v :=
   mem_filter
 
+/-- The vertices disagreeing with the vote `false` are those adjacent to `b`. -/
+@[simp]
+theorem disagree_false (P : Finset V) (b : V) : G.disagree P b false = {a ∈ P | G.Adj a b} :=
+  filter_congr fun _ _ => by simp
+
+/-- The vertices disagreeing with the vote `true` are those not adjacent to `b`. -/
+@[simp]
+theorem disagree_true (P : Finset V) (b : V) : G.disagree P b true = {a ∈ P | ¬ G.Adj a b} :=
+  filter_congr fun _ _ => by simp
+
 /-- The disagreement set lies in the set. -/
 theorem disagree_subset (P : Finset V) (b : V) (v : Bool) : G.disagree P b v ⊆ P :=
   filter_subset _ _
@@ -123,6 +142,17 @@ theorem disagree_mono {P Q : Finset V} (h : P ⊆ Q) (b : V) (v : Bool) :
 theorem disagree_union [DecidableEq V] (P Q : Finset V) (b : V) (v : Bool) :
     G.disagree (P ∪ Q) b v = G.disagree P b v ∪ G.disagree Q b v :=
   filter_union _ _ _
+
+/-- **A vote survives the addition of vertices**: a vote `v` of `b` on `P` at tolerance `η` has
+fewer than `η · #P + #L` disagreements on `P ∪ L`. -/
+theorem card_disagree_union_lt [DecidableEq V] {η : ℝ} {P : Finset V} {b : V} {v : Bool}
+    (hv : (#(G.disagree P b v) : ℝ) < η * #P) (L : Finset V) :
+    (#(G.disagree (P ∪ L) b v) : ℝ) < η * #P + #L := by
+  have h : #(G.disagree (P ∪ L) b v) ≤ #(G.disagree P b v) + #L := by
+    rw [disagree_union]
+    exact (card_union_le _ _).trans (Nat.add_le_add_left (card_le_card (disagree_subset _ _ _)) _)
+  calc (#(G.disagree (P ∪ L) b v) : ℝ) ≤ #(G.disagree P b v) + #L := by exact_mod_cast h
+    _ < η * #P + #L := by linarith
 
 /-- Each vertex of `P` disagrees with exactly one of the two votes. -/
 theorem card_disagree_add_card_disagree_not (P : Finset V) (b : V) (v : Bool) :
@@ -164,6 +194,16 @@ theorem IsGood.mono {η η' : ℝ} {P : Finset V} (h : G.IsGood η P) (hη : η 
     G.IsGood η' P :=
   fun b => (h b).imp fun _ hv => hv.trans_le (mul_le_mul_of_nonneg_right hη (by positivity))
 
+/-- A set `X` that is not `η`-good has a vertex `b` without a vote: both its neighbours and its
+non-neighbours in `X` number at least `η · #X`. -/
+theorem exists_le_card_of_not_isGood {η : ℝ} {X : Finset V} (h : ¬ G.IsGood η X) :
+    ∃ b, η * #X ≤ #{a ∈ X | G.Adj b a} ∧ η * #X ≤ #{a ∈ X | ¬ G.Adj b a} := by
+  simp only [isGood_iff, not_forall, not_exists, not_lt] at h
+  obtain ⟨b, hb⟩ := h
+  refine ⟨b, ?_, ?_⟩
+  · simpa [G.adj_comm] using hb false
+  · simpa [G.adj_comm] using hb true
+
 /-- On a nonempty vertex type a good set is nonempty: a vote on the empty set would need fewer than
 `0` disagreements. -/
 theorem IsGood.nonempty [Nonempty V] {η : ℝ} {P : Finset V} (h : G.IsGood η P) : P.Nonempty := by
@@ -181,6 +221,31 @@ theorem IsGood.pos [Nonempty V] {η : ℝ} {P : Finset V} (h : G.IsGood η P) : 
   have h0 : (0 : ℝ) ≤ #(G.disagree P (Classical.arbitrary V) v) := Nat.cast_nonneg _
   by_contra hη
   nlinarith [hP, h0]
+
+/-- **Goodness survives the addition of vertices**: if `P` is `η`-good, then `P ∪ L` is
+`(η + #L / #P)`-good. -/
+theorem IsGood.union [DecidableEq V] {η : ℝ} {P : Finset V} (h : G.IsGood η P) (L : Finset V) :
+    G.IsGood (η + #L / #P) (P ∪ L) := by
+  intro b
+  have : Nonempty V := ⟨b⟩
+  have hη := h.pos
+  have hP : (0 : ℝ) < #P := by exact_mod_cast h.nonempty.card_pos
+  obtain ⟨v, hv⟩ := h b
+  refine ⟨v, (card_disagree_union_lt hv L).trans_le ?_⟩
+  calc η * #P + #L = (η + #L / #P) * #P := by field_simp
+    _ ≤ (η + #L / #P) * #(P ∪ L) := by gcongr; exact subset_union_left
+
+/-- The tolerance of a uniform pair is positive. -/
+theorem IsUniformPair.pos {ε : ℝ} {A B : Finset V} (h : G.IsUniformPair ε A B) : 0 < ε := by
+  obtain ⟨σ, hσ⟩ := h
+  exact pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hσ) (Nat.cast_nonneg _)
+
+/-- The first set of a uniform pair is nonempty. -/
+theorem IsUniformPair.nonempty {ε : ℝ} {A B : Finset V} (h : G.IsUniformPair ε A B) :
+    A.Nonempty := by
+  obtain ⟨σ, hσ⟩ := id h
+  have : (0 : ℝ) < #A := pos_of_mul_pos_right ((Nat.cast_nonneg _).trans_lt hσ) h.pos.le
+  exact card_pos.1 (mod_cast this)
 
 /-- An excellent set is good. -/
 theorem IsExcellent.isGood {ε : ℝ} {A : Finset V} (hA : G.IsExcellent ε A) : G.IsGood ε A :=

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Star.Rat
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
@@ -147,6 +148,11 @@ theorem mul_quadraticExponent_sub_mul_sum (c b : K) (x : ι → K) :
   rw [this]
   ring
 
+/-- Scaling `A`, `B` and `C` scales the quadratic exponent. -/
+theorem quadraticExponent_smul_smul_mul (c : K) (x : ι → K) :
+    quadraticExponent (c • A) (c • B) (c * C) x = c * quadraticExponent A B C x := by
+  simpa [← Pi.zero_def] using (mul_quadraticExponent_sub_mul_sum A B C c 0 x).symm
+
 /-- Transposing `A` does not change the quadratic exponent. -/
 @[simp]
 theorem quadraticExponent_transpose (x : ι → K) :
@@ -263,13 +269,13 @@ section toReal
 
 /-- The real analytic datum underlying a rational analytic datum. -/
 @[expose, simps -fullyApplied]
-noncomputable def toReal [Finite ι] (D : NahmDatum ℚ ι) : NahmDatum ℝ ι where
+noncomputable def toReal (D : NahmDatum ℚ ι) : NahmDatum ℝ ι where
   A := D.A.map (↑)
   B := (↑) ∘ D.B
   C := D.C
-  posDef := TauCeti.Matrix.posDef_map_ratCast_iff.2 D.posDef
+  posDef := Matrix.posDef_map_ratCast_iff.2 D.posDef
 
-theorem toReal_injective [Finite ι] :
+theorem toReal_injective :
     Function.Injective (toReal : NahmDatum ℚ ι → NahmDatum ℝ ι) := by
   intro D D' h
   have hA := congrArg NahmDatum.A h
@@ -282,7 +288,7 @@ theorem toReal_injective [Finite ι] :
   · exact hC
 
 @[simp]
-theorem toReal_inj [Finite ι] {D D' : NahmDatum ℚ ι} : D.toReal = D'.toReal ↔ D = D' :=
+theorem toReal_inj {D D' : NahmDatum ℚ ι} : D.toReal = D'.toReal ↔ D = D' :=
   toReal_injective.eq_iff
 
 theorem quadraticExponent_toReal [Fintype ι] (D : NahmDatum ℚ ι) (x : ι → ℚ) :
@@ -290,11 +296,11 @@ theorem quadraticExponent_toReal [Fintype ι] (D : NahmDatum ℚ ι) (x : ι →
       ((quadraticExponent D.A D.B D.C x : ℚ) : ℝ) :=
   quadraticExponent_map D.A D.B D.C (Rat.castHom ℝ) x
 
-theorem toReal_reindex [Finite ι] [Finite κ] (e : ι ≃ κ) (D : NahmDatum ℚ ι) :
+theorem toReal_reindex (e : ι ≃ κ) (D : NahmDatum ℚ ι) :
     (D.reindex e).toReal = D.toReal.reindex e := by
   ext <;> simp
 
-theorem toReal_blockSum [Finite ι] [Finite κ] (D : NahmDatum ℚ ι) (D' : NahmDatum ℚ κ) :
+theorem toReal_blockSum (D : NahmDatum ℚ ι) (D' : NahmDatum ℚ κ) :
     (D.blockSum D').toReal = D.toReal.blockSum D'.toReal := by
   ext (i | i) (j | j) <;> simp
 
@@ -343,7 +349,7 @@ def toNahmDatum (F : FormalNahmDatum ι) (hF : F.A.PosDef) : NahmDatum ℚ ι wh
   A := F.A.map (↑)
   B := 0
   C := 0
-  posDef := TauCeti.Matrix.posDef_map_intCast hF
+  posDef := Matrix.posDef_map_intCast_iff.2 hF
 
 /-- Passing from positive definite formal data to analytic data is injective. -/
 @[simp]
@@ -457,6 +463,18 @@ theorem of_dvd (h : IsQuadraticDenominator A B C d) {d' : ℕ} (hdd' : d ∣ d')
   refine ⟨hd', fun n ↦ ?_⟩
   obtain ⟨k, hk⟩ := h.exists_intCast_eq n
   exact ⟨t * k, by push_cast; rw [hk]; ring⟩
+
+/-- If `d` is a denominator of `Q` and `m > 0`, then `m d` is a denominator of `(a / m) Q` for every
+integer `a`. -/
+theorem intCast_div_smul (h : IsQuadraticDenominator A B C d) (a : ℤ) {m : ℕ} (hm : 0 < m) :
+    IsQuadraticDenominator ((a / m : ℚ) • A) ((a / m : ℚ) • B) (a / m * C) (m * d) := by
+  refine ⟨Nat.mul_pos hm h.pos, fun n ↦ ?_⟩
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n
+  refine ⟨a * k, ?_⟩
+  rw [quadraticExponent_smul_smul_mul]
+  push_cast
+  rw [hk]
+  field_simp
 
 /-- Twice a denominator is a strong period. This holds for every rational matrix, symmetric or
 not. -/

@@ -163,7 +163,7 @@ private theorem map_coeffMap_smoothTensorInducedDiagonalClass
     {n : ℕ} (z : (TopRep.homogeneousCochains X.obj).X n)
     (hz : ((TopRep.homogeneousCochains X.obj).d n (n + 1)).hom z = 0) :
     _root_.ContinuousCohomology.resMap φ f (Fintype.card (G ⧸ U.toSubgroup) * n)
-        (ContinuousCohomology.coeffMap P (Fintype.card (G ⧸ U.toSubgroup) * n)
+        ((continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map P
           (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen'
             (s.map (φ : H →* G) e he) X hX (X.obj.cochainToGradedResolution n z)
             (X.obj.cochainToGradedResolution_mem n z)
@@ -171,7 +171,7 @@ private theorem map_coeffMap_smoothTensorInducedDiagonalClass
             (by rw [TopRep.gradedResolutionDifferential_cochainToGradedResolution, hz,
               map_zero]))) =
       (ContinuousCohomology.degreeCast N (by rw [Fintype.card_congr e])).hom
-        (ContinuousCohomology.coeffMap Q (Fintype.card (H ⧸ V.toSubgroup) * n)
+        ((continuousCohomologyFunctor _ _ (Fintype.card (H ⧸ V.toSubgroup) * n)).map Q
           (smoothTensorInducedDiagonalClass.{0, u, u} V.toSubgroup V.isOpen' s Y hY
             (Y.obj.cochainToGradedResolution n
               (((_root_.ContinuousCohomology.cochainsResMap ψ F).f n).hom z))
@@ -190,7 +190,8 @@ private theorem map_coeffMap_smoothTensorInducedDiagonalClass
   -- Move the push-forward past the degree transport.
   refine (ConcreteCategory.comp_apply _ _ _).symm.trans <|
     (ConcreteCategory.congr_hom (ContinuousCohomology.degreeCast_naturality
-      (fun k ↦ ContinuousCohomology.coeffMap Q k) (by rw [Fintype.card_congr e])).symm _).trans
+      (fun k ↦ (continuousCohomologyFunctor _ _ k).map Q) (by rw [Fintype.card_congr e])).symm
+        _).trans
       ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   -- Pulling back the included cocycle is including the pulled-back cocycle.
   simp only [TopRep.gradedResolutionMap_cochainToGradedResolution]

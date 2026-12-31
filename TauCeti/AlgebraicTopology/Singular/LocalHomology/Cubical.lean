@@ -57,6 +57,12 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   complement `∂X` is compact and collared, the map `Hₙ(X) → Hₙ(X, ∂X)` on top-degree normalized
   cubical homology is injective, the cubical form of
   `TauCeti.injective_singularHomologyπ_of_isCollared`.
+* `TauCeti.cubicalHomology_compl_range_ext_of_isCollared`: for a compact space with collared
+  boundary, a relative class of top degree `n`, the dimension of the interior, is determined by its
+  images in the local homology at the interior points.
+* `TauCeti.IsFundamentalClassRel.exists_units_smul_eq`: with coefficients in a Dedekind-finite ring,
+  such as a commutative ring, two fundamental classes relative to a collared boundary differ by a
+  unit when the interior is connected.
 * `TauCeti.isFundamentalClassRel_iff_span_homologyMap_eq_top`: fundamental classes relative to a
   subspace, read in local cubical homology.
 * `TauCeti.isFundamentalClassRel_smul_iff`: unit multiples of fundamental classes relative to a
@@ -74,6 +80,8 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   relative fundamental class of an orientation is a fundamental class relative to the boundary.
 * `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel_congr`: it does not depend on the
   collared map presenting the boundary.
+* `TauCeti.HomologicalOrientation.homologyMap_ofSubsetMap_id_cubicalFundamentalClassRel`: nor is
+  it changed by the identity map of pairs.
 -/
 
 public section
@@ -457,6 +465,53 @@ theorem existsUnique_isFundamentalClassRel [IsDedekindFiniteMonoid k] [Subsingle
     exact hγ q
   · rw [← huniq _ ((isFundamentalClassRel_compl_range_iff ν).1 hν), ModuleCat.hom_inv_apply]
 
+/-- **Relative cubical classes are determined by their interior local classes.** Let `ι : M → X` be
+an open embedding of an `n`-manifold `M` without boundary into a compact `T₁` space `X`, whose
+complement is collared. Two classes of the relative cubical homology `Hₙ(X, X ∖ ι(M); k)` with the
+same image in the local homology `Hₙ(X, X ∖ {ι q}; k)` at every interior point `ι q` are equal. This
+is the cubical form of `TauCeti.localHomology_range_ext_of_isCollared`. -/
+theorem cubicalHomology_compl_range_ext_of_isCollared {X : TopCat.{u}} [T1Space X] [CompactSpace X]
+    {M : Type u} [TopologicalSpace M] [T2Space M] {E : Type u} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ} (hn : finrank ℝ E = n)
+    {ι : M → X} (hι : IsOpenEmbedding ι)
+    (hcol : IsCollared (Subtype.val : ↥(range ι)ᶜ → X))
+    {μ μ' : ((TopPair.ofSubset (range ι)ᶜ).cubicalChainComplex k).homology n}
+    (h : ∀ q : M, localHomologyRestriction (ModuleCat.of k k)
+        (singleton_subset_iff.2 (mem_range_self q)) n
+          ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range ι)ᶜ) n).inv.hom μ) =
+      localHomologyRestriction (ModuleCat.of k k) (singleton_subset_iff.2 (mem_range_self q)) n
+        ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range ι)ᶜ) n).inv.hom μ')) :
+    μ = μ' :=
+  (ModuleCat.mono_iff_injective
+    (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range ι)ᶜ) n).inv).1 inferInstance
+      (localHomology_range_ext_of_isCollared _ hn hι (by rw [Subtype.range_coe, compl_compl]) hcol
+        h)
+
+/-- **Relative fundamental classes over a connected interior differ by a unit.** Let `X` be a
+compact Hausdorff space and `B ⊆ X` a collared subspace whose complement is the range of an open
+embedding `ι : M → X` of a connected `n`-manifold `M` without boundary. With coefficients in a ring
+`k` in which one-sided inverses are inverses, such as a commutative ring, two fundamental classes of
+`Hₙ(X, B; k)` relative to `B` are unit multiples of one another; over `ℤ` they agree up to sign.
+When `1` is the only unit of `k` they are equal, whether or not `M` is connected
+(`TauCeti.existsUnique_isFundamentalClassRel`). -/
+theorem IsFundamentalClassRel.exists_units_smul_eq [IsDedekindFiniteMonoid k] {X : TopCat.{u}}
+    [T2Space X] [CompactSpace X] {M : Type u} [TopologicalSpace M] [PreconnectedSpace M]
+    {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E M] {n : ℕ} (hn : finrank ℝ E = n) {ι : M → X} (hι : IsOpenEmbedding ι)
+    {B : Set X} (hιB : range ι = Bᶜ) (hB : IsCollared (Subtype.val : B → X))
+    {ν ν' : ((TopPair.ofSubset B).cubicalChainComplex k).homology n}
+    (hν : IsFundamentalClassRel ν) (hν' : IsFundamentalClassRel ν') :
+    ∃ u : kˣ, ν' = (u : k) • ν := by
+  obtain rfl : B = (range ι)ᶜ := by rw [hιB, compl_compl]
+  have : T2Space M := hι.isEmbedding.t2Space
+  obtain ⟨u, hu⟩ := exists_units_smul_eq_of_forall_span_eq_top hn hι
+    (by rw [Subtype.range_coe, compl_compl]) k hB
+    ((isFundamentalClassRel_compl_range_iff ν).1 hν)
+    ((isFundamentalClassRel_compl_range_iff ν').1 hν')
+  refine ⟨u, (ModuleCat.mono_iff_injective
+    (TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range ι)ᶜ) n).inv).1 inferInstance ?_⟩
+  exact hu.trans (map_smul _ _ _).symm
+
 /-- **A fundamental class is a fundamental class relative to every subspace.** If `μ` is a
 fundamental class of `Hₙ(M; k)` (`TauCeti.IsFundamentalClass`), with coefficients in any ring `k`,
 then for every subspace `B` the relative cubical homology `Hₙ(M, B; k)` has a fundamental class
@@ -510,6 +565,18 @@ theorem cubicalFundamentalClassRel_congr {N' : Type*} [TopologicalSpace N'] {f' 
     o.cubicalFundamentalClassRel hn hι hιf' hf' = o.cubicalFundamentalClassRel hn hι hιf hf := by
   rw [cubicalFundamentalClassRel, cubicalFundamentalClassRel,
     o.fundamentalClassRel_congr hn hι hιf hf hιf' hf']
+
+/-- Carried along the identity of `X`, as a map from the pair `(X, ∂X)` to itself, the cubical
+relative fundamental class is unchanged, whichever collared maps `f` and `f'` present the boundary.
+This identifies the classes of the two presentations before a change of coefficients. -/
+theorem homologyMap_ofSubsetMap_id_cubicalFundamentalClassRel {N' : Type*} [TopologicalSpace N']
+    {f' : N' → X} (hιf' : range ι = (range f')ᶜ) (hf' : IsCollared f')
+    (h : MapsTo (𝟙 (TopCat.of X)) ((range ι)ᶜ : Set (TopCat.of X)) (range ι)ᶜ) :
+    (homologyMap (cubicalChainComplexMap ℤ (ofSubsetMap (𝟙 (TopCat.of X)) h)) n).hom
+        (o.cubicalFundamentalClassRel hn hι hιf' hf') =
+      o.cubicalFundamentalClassRel hn hι hιf hf := by
+  rw [ofSubsetMap_id, cubicalChainComplexMap_id, homologyMap_id, ModuleCat.id_apply,
+    o.cubicalFundamentalClassRel_congr hn hι hιf hf hιf' hf']
 
 /-- **The cubical relative fundamental class is a fundamental class relative to the boundary**: its
 image generates the integral local homology at every interior point, since the relative

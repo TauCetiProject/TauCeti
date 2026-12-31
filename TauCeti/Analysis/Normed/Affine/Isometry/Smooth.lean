@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
-public import Mathlib.Topology.OpenPartialHomeomorph.Composition
+public import TauCeti.Topology.OpenPartialHomeomorph.EMetric
 public import TauCeti.Analysis.Normed.Affine.Isometry.StrictConvex
 
 /-!
@@ -55,13 +55,5 @@ theorem OpenPartialHomeomorph.contDiffOn_trans_symm_of_edist_eq
     ContDiffOn ℝ n (a.trans b.symm) (a.trans b.symm).source := by
   refine (a.trans b.symm).open_source.contDiffOn_of_dist_eq ?_
   intro x hx y hy
-  simp only [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source,
-    mem_inter_iff, mem_preimage] at hx hy
-  have he : edist ((a.trans b.symm) x) ((a.trans b.symm) y) = edist x y := by
-    simp only [OpenPartialHomeomorph.trans_apply]
-    calc
-      edist (b.symm (a x)) (b.symm (a y)) = edist (a x) (a y) := by
-        simpa only [b.right_inv hx.2, b.right_inv hy.2] using
-          (hb _ (b.map_target hx.2) _ (b.map_target hy.2)).symm
-      _ = edist x y := ha x hx.1 y hy.1
-  simpa only [dist_edist] using congrArg ENNReal.toReal he
+  simpa only [dist_edist] using
+    congrArg ENNReal.toReal (a.edist_trans_symm_eq_of_edist_eq b ha hb hx hy)

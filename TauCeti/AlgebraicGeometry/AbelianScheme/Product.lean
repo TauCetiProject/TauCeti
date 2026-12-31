@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
+public import TauCeti.AlgebraicGeometry.Morphisms.Proper.Over
 import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
@@ -31,8 +32,13 @@ with the identity abelian scheme is canonically the other factor.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prod`: the product `A ×_S B`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prod.isLimit`: the product with its projections is a
   limit cone, so abelian schemes over `S` have finite products.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.prodMapIso`: isomorphisms of the factors induce an
+  isomorphism of the products, whose underlying morphism over `S` is the tensor product
+  (`TauCeti.AlgebraicGeometry.AbelianScheme.toOverHom_prodMapIso_hom`).
 * `TauCeti.AlgebraicGeometry.AbelianScheme.identityIsTerminal`: the identity abelian scheme is
   terminal.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj_prod`: the product of commutative abelian
+  schemes is commutative.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prodPointsAddEquiv`: the points of `A ×_S B` are the
   pairs of points of `A` and `B`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.pow`: the fibre power `Aⁿ`, with its projections
@@ -78,9 +84,7 @@ It is reducible so that instance search sees the componentwise group law of
 @[expose, reducible] def prod (A B : AbelianScheme S) : AbelianScheme S where
   toOver := A.toOver ⊗ B.toOver
   grpObj := inferInstance
-  isProper := by
-    rw [Over.tensorObj_hom]
-    exact MorphismProperty.comp_mem @IsProper _ _ inferInstance A.isProper
+  isProper := isProper_tensorObj_hom _ _
   smooth := by
     rw [Over.tensorObj_hom]
     exact MorphismProperty.comp_mem @Smooth _ _ inferInstance A.smooth
@@ -180,6 +184,61 @@ def isLimit (A B : AbelianScheme S) : IsLimit (BinaryFan.mk (fst A B) (snd A B))
 
 end prod
 
+/-- Isomorphisms of the factors induce an isomorphism of the products of abelian schemes. -/
+def prodMapIso {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
+    A.prod A' ≅ B.prod B' :=
+  IsLimit.conePointsIsoOfNatIso (prod.isLimit A A') (prod.isLimit B B') (mapPairIso e e')
+
+/-- The first component of `prodMapIso e e'` is `e` on the first factor. -/
+@[reassoc (attr := simp)]
+lemma prodMapIso_hom_fst {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
+    (prodMapIso e e').hom ≫ prod.fst B B' = prod.fst A A' ≫ e.hom :=
+  IsLimit.conePointsIsoOfNatIso_hom_comp (prod.isLimit A A') (prod.isLimit B B') (mapPairIso e e')
+    ⟨.left⟩
+
+/-- The second component of `prodMapIso e e'` is `e'` on the second factor. -/
+@[reassoc (attr := simp)]
+lemma prodMapIso_hom_snd {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
+    (prodMapIso e e').hom ≫ prod.snd B B' = prod.snd A A' ≫ e'.hom :=
+  IsLimit.conePointsIsoOfNatIso_hom_comp (prod.isLimit A A') (prod.isLimit B B') (mapPairIso e e')
+    ⟨.right⟩
+
+/-- The first component of the inverse of `prodMapIso e e'` is the inverse of `e`. -/
+@[reassoc (attr := simp)]
+lemma prodMapIso_inv_fst {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
+    (prodMapIso e e').inv ≫ prod.fst A A' = prod.fst B B' ≫ e.inv :=
+  IsLimit.conePointsIsoOfNatIso_inv_comp (prod.isLimit A A') (prod.isLimit B B') (mapPairIso e e')
+    ⟨.left⟩
+
+/-- The second component of the inverse of `prodMapIso e e'` is the inverse of `e'`. -/
+@[reassoc (attr := simp)]
+lemma prodMapIso_inv_snd {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
+    (prodMapIso e e').inv ≫ prod.snd A A' = prod.snd B B' ≫ e'.inv :=
+  IsLimit.conePointsIsoOfNatIso_inv_comp (prod.isLimit A A') (prod.isLimit B B') (mapPairIso e e')
+    ⟨.right⟩
+
+/-- The morphism over `S` underlying `prodMapIso e e'` is the tensor product of the morphisms
+underlying `e` and `e'`. -/
+@[simp]
+lemma toOverHom_prodMapIso_hom {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
+    toOverHom (prodMapIso e e').hom = toOverHom e.hom ⊗ₘ toOverHom e'.hom := by
+  apply CartesianMonoidalCategory.hom_ext
+  · rw [tensorHom_fst, ← prod.toOverHom_fst, ← toOverHom_comp, prodMapIso_hom_fst, toOverHom_comp,
+      prod.toOverHom_fst]
+  · rw [tensorHom_snd, ← prod.toOverHom_snd, ← toOverHom_comp, prodMapIso_hom_snd, toOverHom_comp,
+      prod.toOverHom_snd]
+
+/-- The morphism over `S` underlying the inverse of `prodMapIso e e'` is the tensor product of the
+morphisms underlying the inverses of `e` and `e'`. -/
+@[simp]
+lemma toOverHom_prodMapIso_inv {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
+    toOverHom (prodMapIso e e').inv = toOverHom e.inv ⊗ₘ toOverHom e'.inv := by
+  apply CartesianMonoidalCategory.hom_ext
+  · rw [tensorHom_fst, ← prod.toOverHom_fst, ← toOverHom_comp, prodMapIso_inv_fst, toOverHom_comp,
+      prod.toOverHom_fst]
+  · rw [tensorHom_snd, ← prod.toOverHom_snd, ← toOverHom_comp, prodMapIso_inv_snd, toOverHom_comp,
+      prod.toOverHom_snd]
+
 instance hasBinaryProduct (A B : AbelianScheme S) : HasBinaryProduct A B :=
   HasLimit.mk ⟨_, prod.isLimit A B⟩
 
@@ -197,6 +256,15 @@ morphism: the group of points of the identity abelian scheme is trivial. -/
 instance subsingleton_hom_identity_toOver (T : Over S) :
     Subsingleton (T ⟶ (identity S).toOver) :=
   ⟨toUnit_unique (C := Over S)⟩
+
+/-- The identity abelian scheme `S` is commutative. -/
+instance isCommMonObj_identity : IsCommMonObj (identity S).toOver :=
+  inferInstanceAs (IsCommMonObj (𝟙_ (Over S)))
+
+/-- The product of commutative abelian schemes is commutative. -/
+instance isCommMonObj_prod (A B : AbelianScheme S) [IsCommMonObj A.toOver]
+    [IsCommMonObj B.toOver] : IsCommMonObj (A.prod B).toOver :=
+  inferInstanceAs (IsCommMonObj (A.toOver ⊗ B.toOver))
 
 instance hasTerminal : HasTerminal (AbelianScheme S) :=
   identityIsTerminal.hasTerminal

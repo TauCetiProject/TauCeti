@@ -40,6 +40,8 @@ the integers.
 * `TauCeti.expCircle_eq_one_iff` and `TauCeti.expCircle_injective`: it is faithful.
 * `TauCeti.expCircle_neg`: its value at `-x` is the complex conjugate of its value at `x`.
 * `TauCeti.norm_expCircle`: its values have norm one.
+* `TauCeti.expCircleToCircle`: the same character with values in `Circle`. Its value at an element
+  killed by `k` is a `k`-th root of unity (`TauCeti.expCircleToCircle_pow_eq_one`).
 * `TauCeti.expCircle_one_div_two` and `TauCeti.expCircle_one_div_four`: `e^{2πi/2} = -1` and
   `e^{2πi/4} = i`.
 * `TauCeti.isPrimitiveRoot_expCircle`: its value at the class of `1 / n` is a primitive `n`-th
@@ -54,6 +56,7 @@ the integers.
   neighbourhoods of `ω`.
 * `Real.fourierChar_eq_one_iff`: the real Fourier character `x ↦ e^{2πi x}` takes the value `1`
   exactly at the integers; `Real.preimage_fourierChar_one` is the same fact as a preimage.
+* `Real.fourierChar_eq_exp_two_pi_I_mul`: the real Fourier character is `t ↦ exp (2πi t)`.
 
 ## References
 
@@ -128,6 +131,22 @@ theorem norm_expCircle (x : AddCircle (1 : ℚ)) : ‖expCircle x‖ = 1 := by
   induction x using QuotientAddGroup.induction_on with | H r =>
   rw [expCircle_coe, norm_exp]
   simp
+
+/-- `expCircle` as a character with values in the unit circle. -/
+noncomputable def expCircleToCircle : AddChar (AddCircle (1 : ℚ)) Circle where
+  toFun r := (⟨expCircle r, mem_sphere_zero_iff_norm.2 (norm_expCircle r)⟩ : Submonoid.unitSphere ℂ)
+  map_zero_eq_one' := Circle.ext (AddChar.map_zero_eq_one expCircle)
+  map_add_eq_mul' a b := Circle.ext (AddChar.map_add_eq_mul expCircle a b)
+
+/-- The complex number under `expCircleToCircle r` is `expCircle r`. -/
+@[simp]
+theorem coe_expCircleToCircle (r : AddCircle (1 : ℚ)) : (expCircleToCircle r : ℂ) = expCircle r :=
+  (rfl)
+
+/-- If `k • r = 0`, then `expCircleToCircle r` is a `k`-th root of unity in the circle. -/
+theorem expCircleToCircle_pow_eq_one {k : ℕ} {r : AddCircle (1 : ℚ)} (hr : k • r = 0) :
+    expCircleToCircle r ^ k = 1 := by
+  rw [← AddChar.map_nsmul_eq_pow, hr, AddChar.map_zero_eq_one]
 
 /-- `e^{2πi/2} = -1`. -/
 theorem expCircle_one_div_two : expCircle ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) = -1 := by
@@ -233,5 +252,12 @@ theorem preimage_fourierChar_one :
   ext t
   simp only [Set.mem_preimage, Set.mem_singleton_iff, fourierChar_eq_one_iff, Set.mem_range]
   exact exists_congr fun _ ↦ eq_comm
+
+/-- The real Fourier character is `𝐞 t = exp (2πi t)`, with the factor `2πi` written first. -/
+theorem fourierChar_eq_exp_two_pi_I_mul (t : ℝ) :
+    (fourierChar t : ℂ) = Complex.exp (2 * π * Complex.I * t) := by
+  rw [fourierChar_apply]
+  push_cast
+  ring_nf
 
 end Real

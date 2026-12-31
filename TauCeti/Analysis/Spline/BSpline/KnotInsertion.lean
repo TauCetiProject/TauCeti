@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Spline.BSpline.Basic
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Order.Interval.Set.Union
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -34,10 +35,16 @@ B-splines are defined by the Cox–de Boor recurrence with the convention `x / 0
 
 * `TauCeti.monotone_insertKnot`: inserting `u ∈ [t l, t (l + 1)]` keeps a knot sequence
   nondecreasing.
+* `TauCeti.insertKnot_le`, `TauCeti.le_insertKnot_add_one`: the refined knots interlace the
+  coarse ones, `t' i ≤ t i ≤ t' (i + 1)`.
 * `TauCeti.boehmWeight_mem_Icc`: for `u ∈ [t l, t (l + 1)]`, the weights lie in `[0, 1]`.
 * `TauCeti.bSpline_eq_boehm`: Boehm's knot insertion formula.
 * `TauCeti.sum_mul_bSpline_eq_sum_insertKnot`: the coefficients of a spline after knot
   insertion.
+* `TauCeti.insertKnot_induction`: a property of knot sequences that passes from `insertKnot t l u`
+  to `t` holds for every nondecreasing knot sequence once it holds for those with `k + 1` knots
+  between any two of the given strictly increasing sites `τ r < τ s` of which the later lies inside
+  the knots (`t 0 ≤ τ s < t m` for some `m`).
 
 ## References
 
@@ -96,6 +103,26 @@ theorem monotone_insertKnot {t : ℕ → ℝ} (ht : Monotone t) {l : ℕ} {u : �
       exact hu.2
     · rw [insertKnot_add_one_of_lt t u hm]
       exact ht (Nat.le_succ m)
+
+/-- For `u ≤ t (l + 1)` and nondecreasing `t`, each knot of `insertKnot t l u` is at most the knot
+of `t` with the same index. -/
+theorem insertKnot_le {t : ℕ → ℝ} (ht : Monotone t) {l : ℕ} {u : ℝ} (hu : u ≤ t (l + 1))
+    (i : ℕ) : insertKnot t l u i ≤ t i := by
+  rw [insertKnot_def]
+  split_ifs with h₁ h₂
+  · exact le_rfl
+  · exact h₂ ▸ hu
+  · exact ht (Nat.sub_le i 1)
+
+/-- For `t l ≤ u` and nondecreasing `t`, each knot of `t` is at most the next knot of
+`insertKnot t l u`. Together with `TauCeti.insertKnot_le`, the two sequences interlace. -/
+theorem le_insertKnot_add_one {t : ℕ → ℝ} (ht : Monotone t) {l : ℕ} {u : ℝ} (hu : t l ≤ u)
+    (i : ℕ) : t i ≤ insertKnot t l u (i + 1) := by
+  rw [insertKnot_def]
+  split_ifs with h₁ h₂
+  · exact ht (Nat.le_succ i)
+  · rwa [show i = l by omega]
+  · simp
 
 /-- Boehm's weight of the B-spline `j` of degree `k` for inserting `u ∈ [t l, t (l + 1))`:
 `1` for `j + k ≤ l`, `0` for `j > l`, and `(u - t j) / (t (j + k) - t j)` in between. -/
@@ -322,5 +349,145 @@ theorem sum_mul_bSpline_eq_sum_insertKnot {t : ℕ → ℝ} (ht : Monotone t) (k
   simp only [mem_range.mp hj, ↓reduceIte]
   rw [bSpline_eq_boehm_aux ht hu k j x]
   ring
+
+/-! ### Refining the knots between given sites -/
+
+section Refinement
+
+variable {P : (ℕ → ℝ) → Prop} {t : ℕ → ℝ}
+
+/-- `t` has the `j + 1` consecutive knots `t m ≤ ⋯ ≤ t (m + j)` in `(a, b]`. -/
+private def KnotsIn (t : ℕ → ℝ) (a b : ℝ) (j : ℕ) : Prop :=
+  ∃ m, a < t m ∧ t (m + j) ≤ b
+
+/-- `x` lies in `[t 0, t m)` for some `m`, so that a knot can be inserted at `x`. -/
+private def Inside (t : ℕ → ℝ) (x : ℝ) : Prop :=
+  t 0 ≤ x ∧ ∃ m, x < t m
+
+/-- Inserting a knot keeps `j + 1` knots in `(a, b]`. -/
+private theorem knotsIn_insertKnot (ht : Monotone t) {l : ℕ} {u : ℝ}
+    (hu : u ∈ Icc (t l) (t (l + 1))) {a b : ℝ} {j : ℕ} (h : KnotsIn t a b j) :
+    KnotsIn (insertKnot t l u) a b j := by
+  obtain ⟨m, hm, hmj⟩ := h
+  rcases le_or_gt m l with hml | hml
+  · exact ⟨m, by rwa [insertKnot_of_le t u hml], (insertKnot_le ht hu.2 _).trans hmj⟩
+  · refine ⟨m + 1, by rwa [insertKnot_add_one_of_lt t u hml], ?_⟩
+    rwa [show m + 1 + j = m + j + 1 by omega, insertKnot_add_one_of_lt t u (by omega)]
+
+/-- Inserting a knot `u ∈ (a, b]` turns `j + 1` knots in `(a, b]` into `j + 2`. -/
+private theorem knotsIn_insertKnot_add_one (ht : Monotone t) {l : ℕ} {u : ℝ}
+    (hu : u ∈ Icc (t l) (t (l + 1))) {a b : ℝ} (hab : u ∈ Ioc a b) {j : ℕ}
+    (h : KnotsIn t a b j) : KnotsIn (insertKnot t l u) a b (j + 1) := by
+  obtain ⟨m, hm, hmj⟩ := h
+  rcases lt_or_ge l m with hlm | hlm
+  · refine ⟨l + 1, by simpa using hab.1, ?_⟩
+    rw [show l + 1 + (j + 1) = l + 1 + j + 1 by omega, insertKnot_add_one_of_lt t u (by omega)]
+    exact (ht (by omega)).trans hmj
+  · refine ⟨m, by rwa [insertKnot_of_le t u hlm], ?_⟩
+    rcases lt_trichotomy (m + j) l with h | h | h
+    · rw [insertKnot_of_le t u (by omega)]
+      exact (ht (by omega)).trans (hu.1.trans hab.2)
+    · rw [show m + (j + 1) = l + 1 by omega, insertKnot_self_add_one]
+      exact hab.2
+    · rw [show m + (j + 1) = m + j + 1 by omega, insertKnot_add_one_of_lt t u h]
+      exact hmj
+
+/-- A point lies inside the knots after inserting a knot exactly when it did before. -/
+private theorem inside_insertKnot_iff (ht : Monotone t) {l : ℕ} {u : ℝ}
+    (hu : u ∈ Icc (t l) (t (l + 1))) {x : ℝ} : Inside (insertKnot t l u) x ↔ Inside t x := by
+  simp only [Inside, insertKnot_of_le t u (Nat.zero_le l)]
+  exact and_congr_right fun _ ↦ ⟨fun ⟨m, hm⟩ ↦ ⟨m, hm.trans_le (insertKnot_le ht hu.2 m)⟩,
+    fun ⟨m, hm⟩ ↦ ⟨m + 1, hm.trans_le (le_insertKnot_add_one ht hu.1 m)⟩⟩
+
+/-- `t'` is obtained from the nondecreasing `t` by inserting knots, as far as the induction on
+knot insertion needs: the property `P` passes from `t'` to `t`, knots in an interval are kept, and
+the points inside the knots are the same. -/
+private structure Refines (P : (ℕ → ℝ) → Prop) (t t' : ℕ → ℝ) : Prop where
+  monotone : Monotone t'
+  imp : P t' → P t
+  knotsIn {a b : ℝ} {j : ℕ} : KnotsIn t a b j → KnotsIn t' a b j
+  inside {x : ℝ} : Inside t' x ↔ Inside t x
+
+/-- A knot sequence refines itself. -/
+private theorem Refines.refl (ht : Monotone t) : Refines P t t :=
+  ⟨ht, id, id, Iff.rfl⟩
+
+/-- Refinement is transitive. -/
+private theorem Refines.trans {t' t'' : ℕ → ℝ} (h : Refines P t t') (h' : Refines P t' t'') :
+    Refines P t t'' :=
+  ⟨h'.monotone, h.imp ∘ h'.imp, h'.knotsIn ∘ h.knotsIn, h'.inside.trans h.inside⟩
+
+/-- A knot can be inserted at every point inside the knots. -/
+private theorem exists_refines_insertKnot
+    (hP : ∀ (t : ℕ → ℝ) (l : ℕ) (u : ℝ), Monotone t → u ∈ Ico (t l) (t (l + 1)) →
+      P (insertKnot t l u) → P t)
+    (ht : Monotone t) {u : ℝ} (hu : Inside t u) :
+    ∃ l, u ∈ Ico (t l) (t (l + 1)) ∧ Refines P t (insertKnot t l u) := by
+  obtain ⟨h0, m, hm⟩ := hu
+  obtain ⟨l, -, hl⟩ := mem_iUnion₂.1 (Ico_subset_biUnion_Ico m t ⟨h0, hm⟩)
+  have hl' := Ico_subset_Icc_self hl
+  exact ⟨_, hl, monotone_insertKnot ht hl', hP t l u ht hl, knotsIn_insertKnot ht hl',
+    inside_insertKnot_iff ht hl'⟩
+
+/-- Inserting a point `b` inside the knots `j + 1` times gives `j + 1` knots in `(a, b]`. -/
+private theorem exists_refines_knotsIn
+    (hP : ∀ (t : ℕ → ℝ) (l : ℕ) (u : ℝ), Monotone t → u ∈ Ico (t l) (t (l + 1)) →
+      P (insertKnot t l u) → P t)
+    (ht : Monotone t) {a b : ℝ} (hab : a < b) (hb : Inside t b) (j : ℕ) :
+    ∃ t', Refines P t t' ∧ KnotsIn t' a b j := by
+  induction j with
+  | zero =>
+    obtain ⟨l, -, hr⟩ := exists_refines_insertKnot hP ht hb
+    exact ⟨_, hr, l + 1, by simpa using hab, by simp⟩
+  | succ j ih =>
+    obtain ⟨t', h', hj⟩ := ih
+    obtain ⟨l, hl, hr⟩ := exists_refines_insertKnot hP h'.monotone (h'.inside.2 hb)
+    exact ⟨_, h'.trans hr,
+      knotsIn_insertKnot_add_one h'.monotone (Ico_subset_Icc_self hl) ⟨hab, le_rfl⟩ hj⟩
+
+/-- Inserting knots puts `k + 1` knots between any two sites of which the second lies inside the
+knots. -/
+private theorem exists_refines_forall_knotsIn
+    (hP : ∀ (t : ℕ → ℝ) (l : ℕ) (u : ℝ), Monotone t → u ∈ Ico (t l) (t (l + 1)) →
+      P (insertKnot t l u) → P t)
+    (ht : Monotone t) (k : ℕ) {q : ℕ} {τ : Fin q → ℝ} (hτ : StrictMono τ) :
+    ∃ t', Refines P t t' ∧ ∀ r s, r < s → Inside t (τ s) → KnotsIn t' (τ r) (τ s) k := by
+  classical
+  suffices ∀ S : Finset (Fin q × Fin q), ∃ t', Refines P t t' ∧
+      ∀ p ∈ S, p.1 < p.2 → Inside t (τ p.2) → KnotsIn t' (τ p.1) (τ p.2) k by
+    obtain ⟨t', h', hk⟩ := this univ
+    exact ⟨t', h', fun r s ↦ hk (r, s) (mem_univ _)⟩
+  intro S
+  induction S using Finset.induction_on with
+  | empty => exact ⟨t, .refl ht, by simp⟩
+  | insert p S _ ih =>
+    obtain ⟨t', h', hS⟩ := ih
+    by_cases hp : p.1 < p.2 ∧ Inside t (τ p.2)
+    · obtain ⟨t'', h'', hp'⟩ :=
+        exists_refines_knotsIn hP h'.monotone (hτ hp.1) (h'.inside.2 hp.2) k
+      refine ⟨t'', h'.trans h'', fun p' hp'' ↦ ?_⟩
+      rcases mem_insert.1 hp'' with rfl | hp''
+      · exact fun _ _ ↦ hp'
+      · exact fun h₁ h₂ ↦ h''.knotsIn (hS p' hp'' h₁ h₂)
+    · refine ⟨t', h', fun p' hp'' ↦ ?_⟩
+      rcases mem_insert.1 hp'' with rfl | hp''
+      · exact fun h₁ h₂ ↦ absurd ⟨h₁, h₂⟩ hp
+      · exact hS p' hp''
+
+/-- **Induction on knot insertion.** Fix sites `τ 0 < ⋯ < τ (q - 1)` and a property `P` of knot
+sequences that passes from `insertKnot t l u` to every nondecreasing `t` with
+`u ∈ [t l, t (l + 1))`. Suppose that `P` holds for every nondecreasing knot sequence `t` with
+`k + 1` consecutive knots `t m ≤ ⋯ ≤ t (m + k)` in `(τ r, τ s]` whenever `r < s` and `τ s` lies in
+`[t 0, t m')` for some `m'`. Then `P` holds for every nondecreasing knot sequence. -/
+theorem insertKnot_induction (k : ℕ) {q : ℕ} {τ : Fin q → ℝ} (hτ : StrictMono τ)
+    (hP : ∀ (t : ℕ → ℝ) (l : ℕ) (u : ℝ), Monotone t → u ∈ Ico (t l) (t (l + 1)) →
+      P (insertKnot t l u) → P t)
+    (base : ∀ t, Monotone t → (∀ r s, r < s → t 0 ≤ τ s → (∃ m, τ s < t m) →
+      ∃ m, τ r < t m ∧ t (m + k) ≤ τ s) → P t)
+    (ht : Monotone t) : P t := by
+  obtain ⟨t', h', hk⟩ := exists_refines_forall_knotsIn hP ht k hτ
+  exact h'.imp (base t' h'.monotone fun r s hrs h0 hm ↦ hk r s hrs (h'.inside.1 ⟨h0, hm⟩))
+
+end Refinement
 
 end TauCeti

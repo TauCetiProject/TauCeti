@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Data.EReal.PosNegPart
 import TauCeti.Topology.Semicontinuity.Approximation
 import TauCeti.Topology.Semicontinuity.Basic
 
@@ -28,6 +29,10 @@ whatever `∫⁻ f⁺` is, because `x - ⊤ = ⊥` for every `x : EReal`. This i
 of a function with values in `[-∞, ∞)`, such as an upper semicontinuous subharmonic function, over
 a sphere or a ball: the mean is `-∞` as soon as the negative part is not integrable.
 
+The predicate `MeasureTheory.EIntegrable f μ` says that `f` is almost everywhere measurable and that
+one of `∫⁻ f⁺` and `∫⁻ f⁻` is finite, so that `∫⁻ f⁺ - ∫⁻ f⁻` is not of the form `⊤ - ⊤`. The
+integral of such a function may still be `⊤` or `⊥`.
+
 On a compact pseudometrizable space with a finite measure, the integral of an upper semicontinuous
 function that never takes the value `⊤` is the infimum of the integrals of its continuous real
 majorants (`UpperSemicontinuous.erealIntegral_eq_iInf_integral`). This follows from the monotone
@@ -38,6 +43,8 @@ decreasing sequence of continuous majorants that converges pointwise to the func
 ## Main declarations
 
 * `MeasureTheory.erealIntegral`: the integral of an extended-real function.
+* `MeasureTheory.EIntegrable`: almost everywhere measurable functions with a positive or a negative
+  part of finite integral.
 * `MeasureTheory.erealIntegral_eq_bot_iff`: the integral is `⊥` exactly when the negative part
   has infinite lower integral.
 * `MeasureTheory.erealIntegral_eq_top_iff`: the integral is `⊤` exactly when the positive part
@@ -47,15 +54,19 @@ decreasing sequence of continuous majorants that converges pointwise to the func
 * `MeasureTheory.ae_ne_bot_of_erealIntegral_ne_bot`: a function whose integral is not `⊥` is
   almost everywhere not `⊥`.
 * `MeasureTheory.erealIntegral_coe`: for an integrable real function it is the Bochner integral.
+* `MeasureTheory.erealIntegral_coe_ennreal`: for a function with values in `ℝ≥0∞` it is the lower
+  integral.
 * `MeasureTheory.integrable_toReal_of_erealIntegral_ne_bot_of_ne_top`,
   `MeasureTheory.erealIntegral_eq_integral_toReal`: conversely, a function whose integral is finite
   has integrable real part, and its integral is the Bochner integral of that real part.
-* `MeasureTheory.erealIntegral_const`: the integral of a constant over a finite measure.
+* `MeasureTheory.erealIntegral_const_eq_measure_univ_mul`: the integral of a constant, over an
+  arbitrary measure. `MeasureTheory.erealIntegral_const` is the case of a finite measure.
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
-* `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless the latter
-  is `⊥`.
+* `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless both parts of
+  `f` have infinite lower integral.
 * `MeasureTheory.erealIntegral_neg_eq_self`: the integral over a negation-invariant measure is
   invariant under `x ↦ -x`.
+* `MeasurableEmbedding.erealIntegral_map`: the change of variables along a measurable embedding.
 * `MeasureTheory.erealIntegral_iInf`: the monotone convergence theorem for a decreasing sequence
   whose first term has a positive part of finite lower integral.
 * `UpperSemicontinuous.erealIntegral_eq_iInf_integral`: on a compact space, the integral of an
@@ -67,6 +78,16 @@ decreasing sequence of continuous majorants that converges pointwise to the func
 ## References
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter I, §4.
+
+## Provenance
+
+`MeasureTheory.EIntegrable`, its basic properties and `MeasureTheory.erealIntegral_coe_ennreal` are
+adapted from Statlib (https://github.com/stat-lib/statlib), commit
+`8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2025 Gaëtan Serré:
+files `Statlib/ForMathlib/MeasureTheory/Integral/EReal/EIntegrable.lean` and
+`Statlib/ForMathlib/MeasureTheory/Integral/EReal/EIntegral.lean` by Gaëtan Serré and Rémy Degenne,
+declarations `EIntegrable`, `eintegrable_congr`, `EIntegrable.neg` and `eintegral_coe_ennreal`.
+There `EIntegrable` does not include measurability.
 -/
 
 public section
@@ -135,17 +156,14 @@ theorem erealIntegral_mono (h : ∀ x, f x ≤ g x) :
 theorem erealIntegral_congr_ae (h : f =ᵐ[μ] g) : erealIntegral μ f = erealIntegral μ g :=
   (erealIntegral_mono_ae h.le).antisymm (erealIntegral_mono_ae h.symm.le)
 
-/-- The integral of `-f` is minus the integral of `f`, provided the integral of `f` is not `⊥`,
-that is, its negative part has finite lower integral. The hypothesis is needed: if both parts of
-`f` have infinite lower integral, then the integrals of `f` and `-f` are both `⊥`, because
-`⊤ - ⊤ = ⊥` in `EReal`. -/
-theorem erealIntegral_neg (h : erealIntegral μ f ≠ ⊥) :
+/-- The integral of `-f` is minus the integral of `f`, provided that the positive or the negative
+part of `f` has finite lower integral. The hypothesis is needed: if both parts of `f` have infinite
+lower integral, then the integrals of `f` and `-f` are both `⊥`, because `⊤ - ⊤ = ⊥` in `EReal`. -/
+theorem erealIntegral_neg
+    (h : ∫⁻ x, (f x).toENNReal ∂μ ≠ ∞ ∨ ∫⁻ x, (-f x).toENNReal ∂μ ≠ ∞) :
     erealIntegral μ (-f) = -erealIntegral μ f := by
-  have hfin : ((∫⁻ x, (-f x).toENNReal ∂μ : ℝ≥0∞) : EReal) ≠ ⊤ :=
-    EReal.coe_ennreal_eq_top_iff.not.2 (erealIntegral_eq_bot_iff.not.1 h)
-  rw [erealIntegral_def, erealIntegral_def,
-    EReal.neg_sub (Or.inl (EReal.coe_ennreal_ne_bot _)) (Or.inr hfin)]
-  simp [sub_eq_add_neg, add_comm]
+  rw [erealIntegral_def, erealIntegral_def, EReal.neg_coe_ennreal_sub_coe_ennreal h]
+  simp
 
 /-- The integral of an extended-real function with respect to a negation-invariant measure is
 invariant under the change of variables `x ↦ -x`. -/
@@ -153,6 +171,14 @@ theorem erealIntegral_neg_eq_self [InvolutiveNeg α] [MeasurableNeg α] [μ.IsNe
     (f : α → EReal) : erealIntegral μ (fun x ↦ f (-x)) = erealIntegral μ f := by
   rw [erealIntegral_def, erealIntegral_def, lintegral_neg_eq_self fun x ↦ (f x).toENNReal,
     lintegral_neg_eq_self fun x ↦ (-f x).toENNReal]
+
+/-- **Change of variables along a measurable embedding.** The integral of an extended-real
+function against the image measure `μ.map e` is the integral of its composite with `e` against
+`μ`; no measurability of the function is needed. -/
+theorem _root_.MeasurableEmbedding.erealIntegral_map {β : Type*} [MeasurableSpace β] {e : α → β}
+    (he : MeasurableEmbedding e) (g : β → EReal) :
+    erealIntegral (μ.map e) g = erealIntegral μ (fun x ↦ g (e x)) := by
+  rw [erealIntegral_def, erealIntegral_def, he.lintegral_map, he.lintegral_map]
 
 /-- For an integrable real function, the integral of its coercion to `EReal` is the Bochner
 integral. -/
@@ -207,20 +233,81 @@ theorem erealIntegral_eq_integral_toReal (hf : AEMeasurable f μ) (hbot : erealI
   rw [erealIntegral_congr_ae hae,
     erealIntegral_coe (integrable_toReal_of_erealIntegral_ne_bot_of_ne_top hf hbot htop)]
 
+/-- The integral of a constant is the total mass, which may be infinite, times the constant. -/
+@[simp low]
+theorem erealIntegral_const_eq_measure_univ_mul (μ : Measure α) (c : EReal) :
+    erealIntegral μ (fun _ ↦ c) = (μ univ : EReal) * c := by
+  rw [erealIntegral_def, lintegral_const, lintegral_const, EReal.coe_ennreal_mul,
+    EReal.coe_ennreal_mul, mul_comm (μ univ : EReal)]
+  rcases le_total c 0 with hc | hc
+  · simp [EReal.toENNReal_of_nonpos hc, EReal.coe_toENNReal (EReal.neg_nonneg.2 hc)]
+  · simp [EReal.toENNReal_of_nonpos (EReal.neg_le_zero.2 hc), EReal.coe_toENNReal hc]
+
 /-- The integral of a constant over a finite measure is the total mass times the constant; for the
 constant `⊥` it is `⊥` unless the measure vanishes. -/
 @[simp]
 theorem erealIntegral_const [IsFiniteMeasure μ] (c : EReal) :
     erealIntegral μ (fun _ ↦ c) = (μ.real univ : EReal) * c := by
-  induction c using EReal.rec with
-  | coe a => rw [erealIntegral_coe (integrable_const a), integral_const, smul_eq_mul, EReal.coe_mul]
-  | bot | top =>
-    rcases eq_or_ne μ 0 with rfl | hμ
-    · simp [erealIntegral_def]
-    have : NeZero μ := ⟨hμ⟩
-    have hpos : 0 < μ.real univ := measureReal_univ_pos
-    simp [erealIntegral_def, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hμ),
-      EReal.coe_mul_bot_of_pos hpos, EReal.coe_mul_top_of_pos hpos]
+  rw [erealIntegral_const_eq_measure_univ_mul, measureReal_def,
+    EReal.coe_ennreal_toReal (measure_ne_top μ univ)]
+
+/-- The integral of a function with values in `ℝ≥0∞` is its lower integral. -/
+@[simp]
+theorem erealIntegral_coe_ennreal (u : α → ℝ≥0∞) :
+    erealIntegral μ (fun x ↦ (u x : EReal)) = ((∫⁻ x, u x ∂μ : ℝ≥0∞) : EReal) := by
+  simp [erealIntegral_def]
+
+/-! ### Integrable extended-real functions -/
+
+/-- An extended-real function is `EIntegrable` if it is almost everywhere measurable and its
+positive or its negative part has finite integral. Its integral `MeasureTheory.erealIntegral μ f`
+may be `⊤` or `⊥`, but it is not of the indeterminate form `⊤ - ⊤`. -/
+@[mk_iff eintegrable_iff]
+structure EIntegrable (f : α → EReal) (μ : Measure α := by volume_tac) : Prop where
+  /-- An `EIntegrable` function is almost everywhere measurable. -/
+  aemeasurable : AEMeasurable f μ
+  /-- One of the two parts of an `EIntegrable` function has finite integral. -/
+  lintegral_ne_top_or : ∫⁻ x, (f x).toENNReal ∂μ ≠ ∞ ∨ ∫⁻ x, (-f x).toENNReal ∂μ ≠ ∞
+
+/-- An almost everywhere measurable function whose integral is not `⊥` is `EIntegrable`. -/
+theorem eintegrable_of_erealIntegral_ne_bot (hf : AEMeasurable f μ) (h : erealIntegral μ f ≠ ⊥) :
+    EIntegrable f μ :=
+  ⟨hf, .inr (erealIntegral_eq_bot_iff.not.1 h)⟩
+
+/-- The integral of an almost everywhere measurable function that is not `EIntegrable` is `⊥`. -/
+theorem erealIntegral_of_not_eintegrable (hf : AEMeasurable f μ) (h : ¬ EIntegrable f μ) :
+    erealIntegral μ f = ⊥ :=
+  not_imp_comm.1 (eintegrable_of_erealIntegral_ne_bot hf) h
+
+theorem EIntegrable.congr (hf : EIntegrable f μ) (h : f =ᵐ[μ] g) : EIntegrable g μ := by
+  refine ⟨hf.aemeasurable.congr h, ?_⟩
+  rw [← lintegral_congr_ae (h.mono fun x hx ↦ congrArg EReal.toENNReal hx),
+    ← lintegral_congr_ae (h.mono fun x hx ↦ congrArg (fun y ↦ (-y).toENNReal) hx)]
+  exact hf.lintegral_ne_top_or
+
+theorem eintegrable_congr (h : f =ᵐ[μ] g) : EIntegrable f μ ↔ EIntegrable g μ :=
+  ⟨fun hf ↦ hf.congr h, fun hg ↦ hg.congr h.symm⟩
+
+/-- An almost everywhere measurable function with values in `ℝ≥0∞` is `EIntegrable`, even if its
+integral is `∞`. -/
+theorem _root_.AEMeasurable.eintegrable_coe_ennreal {u : α → ℝ≥0∞} (hu : AEMeasurable u μ) :
+    EIntegrable (fun x ↦ (u x : EReal)) μ :=
+  ⟨hu.coe_ereal_ennreal, .inr (by simp)⟩
+
+/-- An integrable real function is `EIntegrable`. -/
+theorem Integrable.eintegrable_coe {f : α → ℝ} (hf : Integrable f μ) :
+    EIntegrable (fun x ↦ (f x : EReal)) μ :=
+  eintegrable_of_erealIntegral_ne_bot hf.aemeasurable.coe_real_ereal
+    (by simp [erealIntegral_coe hf])
+
+theorem EIntegrable.neg (hf : EIntegrable f μ) : EIntegrable (-f) μ :=
+  ⟨hf.aemeasurable.neg, by simpa using hf.lintegral_ne_top_or.symm⟩
+
+@[simp]
+theorem eintegrable_neg_iff : EIntegrable (-f) μ ↔ EIntegrable f μ :=
+  ⟨fun h ↦ by simpa using h.neg, .neg⟩
+
+/-! ### Monotone convergence -/
 
 /-- **The monotone convergence theorem for a decreasing sequence.** If almost everywhere
 measurable functions `g n : α → EReal` decrease almost everywhere and the positive part of `g 0`

@@ -8,14 +8,14 @@ module
 public import TauCeti.Statistics.Nonparametric.GoodnessOfFit
 import TauCeti.Algebra.BigOperators.Fin.IncreasingPairs
 import TauCeti.Probability.Distributions.Uniform.Basic
-import TauCeti.Probability.Quantile
 
 /-!
 # The order-statistic formula for the Cramér–von Mises statistic
 
 For a probability law `P` on the line with continuous distribution function `F` and a sample `x`
-of size `n`, the Cramér–von Mises statistic `n ∫ (F_x - F)² dP` is a polynomial in the values
-`F (x i)`. For a sorted sample `x 0 ≤ ⋯ ≤ x (n - 1)` it is
+of size `n`, the Cramér–von Mises statistic `n ∫ (F_x - F)² dP` is a function of the values
+`F (x i)` that is piecewise polynomial: a polynomial for each ordering of the values. For `n > 0`
+and a sorted sample `x 0 ≤ ⋯ ≤ x (n - 1)` it is
 `1 / (12 n) + ∑ᵢ (F (x i) - (2 i + 1) / (2 n))²`, with a zero-based index `i`.
 
 The proof substitutes `u = F t`. For continuous `F` the law of `F` under `P` is the uniform law on
@@ -26,16 +26,15 @@ by expanding the square: `∫₀¹ (1[a ≤ v] - v) (1[b ≤ v] - v) dv = 1/3 + 
 
 ## Main results
 
-* `MeasureTheory.Measure.empiricalCdf_cdf_comp_ae_eq`: for continuous `F`, the empirical
-  distribution function of `F ∘ x` at `F t` is that of `x` at `t`, for `P`-almost every `t`.
 * `MeasureTheory.Measure.cvmStatistic_eq_cvmStatistic_cdf_comp`: for continuous `F`, the
   Cramér–von Mises statistic of `x` for `P` is the statistic of `F ∘ x` for the uniform law on
   `[0, 1]`.
 * `TauCeti.cvmStatistic_volume_restrict_Icc`: for a sample `c` in `[0, 1]` of size `n`, the
   statistic for the uniform law is `∑ᵢ c i ² + n / 3 - n⁻¹ ∑ᵢ ∑ⱼ max (c i) (c j)`.
 * `MeasureTheory.Measure.cvmStatistic_eq`: the order-statistic formula
-  `1 / (12 n) + ∑ᵢ (F (x i) - (2 i + 1) / (2 n))²` for a sorted sample. For `n = 0` both sides
-  are `0`, the left by definition and the right through the junk value `1 / 0 = 0`.
+  `1 / (12 n) + ∑ᵢ (F (x i) - (2 i + 1) / (2 n))²` for continuous `F` and a sorted sample. For
+  `n = 0` both sides are `0`, the left by definition and the right through the junk value
+  `1 / 0 = 0`.
 
 ## References
 
@@ -157,25 +156,6 @@ end TauCeti
 namespace MeasureTheory.Measure
 
 open TauCeti
-
-/-- For a probability law `P` with continuous distribution function `F`, the empirical
-distribution function of the transformed sample `F ∘ x` at `F t` is the empirical distribution
-function of `x` at `t`, for `P`-almost every `t`: almost surely `F t` differs from every
-`F (x i)`, and then `x i ≤ t` exactly when `F (x i) ≤ F t`. -/
-theorem empiricalCdf_cdf_comp_ae_eq (P : Measure ℝ) [IsProbabilityMeasure P]
-    (hP : Continuous (cdf P)) (x : κ → ℝ) :
-    (fun t ↦ empiricalCdf (fun i ↦ cdf P (x i)) (cdf P t)) =ᵐ[P] empiricalCdf x := by
-  have := (continuous_cdf_iff P).1 hP
-  -- The law of `F` under `P` is uniform on `[0, 1]`, which has no atoms.
-  have hne : ∀ i, ∀ᵐ t ∂P, cdf P t ≠ cdf P (x i) := fun i ↦
-    ae_of_ae_map (p := fun v ↦ v ≠ cdf P (x i)) (cdf P).mono.measurable.aemeasurable
-      (by rw [cdf_map_eq_volume_restrict]; exact Measure.ae_ne _ _)
-  filter_upwards [ae_all_iff.2 hne] with t ht
-  rw [empiricalCdf_eq_card_filter_div, empiricalCdf_eq_card_filter_div]
-  congr 3
-  refine Finset.filter_congr fun i _ ↦ ⟨fun h ↦ ?_, fun h ↦ monotone_cdf P h⟩
-  by_contra hlt
-  exact ht i (le_antisymm (monotone_cdf P (not_le.1 hlt).le) h)
 
 /-- **The Cramér–von Mises statistic after the probability integral transform.** For a
 probability law `P` with continuous distribution function `F`, the Cramér–von Mises statistic of

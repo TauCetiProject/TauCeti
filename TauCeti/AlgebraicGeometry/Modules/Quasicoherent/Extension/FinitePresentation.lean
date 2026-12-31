@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GeneratingSections
+import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Extension of finitely presented modules
@@ -26,6 +29,20 @@ presentation one affine `W` at a time. On `W` it applies the affine approximatio
 `Scheme.Modules.exists_isFinitePresentation_isIso_restrict`, and it extends the result along
 `W ⟶ X` by `Scheme.Modules.exists_isQuasicoherent_restrictFunctor_map_eq`, which changes nothing
 over the region already treated.
+
+For an affine morphism `f : X ⟶ Y` to a quasi-compact quasi-separated scheme, every quasi-coherent
+`𝒪_X`-module `E` of finite type is a quotient of the pullback of a finitely presented `𝒪_Y`-module
+(`Scheme.Modules.exists_isFinitePresentation_epi_pullback`). Over an affine open of `Y`, finitely
+many sections generating `E` are a morphism from a free module to `f_* E`, which extends to a
+morphism from a finitely presented `𝒪_Y`-module as above; the direct sum of these over a finite
+affine open cover works.
+
+The same extension argument shows that finitely many sections of a quasi-coherent sheaf `H` over
+quasi-compact opens all lie in the image of one morphism from a finitely presented module
+(`Scheme.Modules.exists_isFinitePresentation_forall_exists_app_eq`), and that an epimorphism
+`G ⟶ E` of quasi-coherent sheaves with `E` of finite type stays an epimorphism after composition
+with some morphism `P ⟶ G` from a finitely presented module
+(`Scheme.Modules.exists_isFinitePresentation_epi_comp`).
 
 ## References
 
@@ -186,5 +203,123 @@ theorem exists_isFinitePresentation_restrict_iso [CompactSpace X] [QuasiSeparate
   let φ : F ⟶ ((pushforward j).obj F).restrict j := inv ((restrictAdjunction j).counit.app F)
   obtain ⟨G, _, -, e, -⟩ := exists_isFinitePresentation_restrictFunctor_map_eq j φ
   exact ⟨G, inferInstance, ⟨e⟩⟩
+
+section Sections
+
+open Limits
+
+/-- The one-section case of `exists_isFinitePresentation_forall_exists_app_eq`. The open `U` is
+written as the image of the top open of `U`, which is how sections of a restriction to `U` are
+sections over an open of `X`. -/
+private theorem exists_isFinitePresentation_exists_app_eq [CompactSpace X] [QuasiSeparatedSpace X]
+    (H : X.Modules) [H.IsQuasicoherent] {U : X.Opens} (hU : IsCompact (U : Set X))
+    (s : Γ(H, U.ι ''ᵁ ⊤)) :
+    ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ : G ⟶ H) (w : Γ(G, U.ι ''ᵁ ⊤)),
+      ψ.app (U.ι ''ᵁ ⊤) w = s := by
+  have : CompactSpace U.toScheme := isCompact_iff_compactSpace.1 hU
+  let F : U.toScheme.Modules := SheafOfModules.free PUnit.{u + 1}
+  let t (_ : PUnit.{u + 1}) : Γ(H.restrict U.ι, ⊤) := (H.restrictAppIso U.ι ⊤).inv s
+  let φ : F ⟶ H.restrict U.ι :=
+    (H.restrict U.ι).freeHomEquiv.symm fun k ↦ (H.restrict U.ι).sectionsEquivTop.symm (t k)
+  have : F.IsFinitePresentation := inferInstance
+  obtain ⟨G, hG, ψ, e, hψ⟩ := exists_isFinitePresentation_restrictFunctor_map_eq U.ι φ
+  let z := e.inv.app ⊤ (F.sectionsEquivTop (SheafOfModules.freeSection ⟨⟩))
+  refine ⟨G, hG, ψ, (G.restrictAppIso U.ι ⊤).hom z, ?_⟩
+  have h1 : ((restrictFunctor U.ι).map ψ).app ⊤ z = φ.app ⊤ (e.hom.app ⊤ z) := by
+    rw [hψ, Hom.comp_app, ConcreteCategory.comp_apply]
+  have h2 : e.hom.app ⊤ z = F.sectionsEquivTop (SheafOfModules.freeSection ⟨⟩) := by
+    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, e.inv_hom_id, Hom.id_app,
+      ConcreteCategory.id_apply]
+  have h3 : φ.app ⊤ (F.sectionsEquivTop (SheafOfModules.freeSection ⟨⟩)) = t ⟨⟩ :=
+    app_freeHomEquiv_symm_freeSection _ t ⟨⟩
+  rw [← ConcreteCategory.comp_apply, ← restrictFunctor_map_app_restrictAppIso_hom,
+    ConcreteCategory.comp_apply, h1, h2, h3, ← ConcreteCategory.comp_apply, Iso.inv_hom_id,
+    ConcreteCategory.id_apply]
+
+/-- On a quasi-compact quasi-separated scheme, finitely many sections of a quasi-coherent module
+`H`, each over some quasi-compact open, come from one morphism to `H` from a finitely presented
+module. -/
+theorem exists_isFinitePresentation_forall_exists_app_eq [CompactSpace X] [QuasiSeparatedSpace X]
+    (H : X.Modules) [H.IsQuasicoherent] {κ : Type*} [Finite κ] (U : κ → X.Opens)
+    (hU : ∀ k, IsCompact (U k : Set X)) (s : ∀ k, Γ(H, U k)) :
+    ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ : G ⟶ H),
+      ∀ k, ∃ w : Γ(G, U k), ψ.app (U k) w = s k := by
+  have key (k : κ) : ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ : G ⟶ H)
+      (w : Γ(G, U k)), ψ.app (U k) w = s k := by
+    have h := exists_isFinitePresentation_exists_app_eq H (hU k)
+    rw [Scheme.Opens.ι_image_top] at h
+    exact h (s k)
+  choose G hG ψ w hw using key
+  refine ⟨⨁ G, isFinitePresentation_biproduct G, biproduct.desc ψ, fun k ↦
+    ⟨(biproduct.ι G k).app _ (w k), ?_⟩⟩
+  rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, biproduct.ι_desc, hw]
+
+/-- Let `E` be a quasi-coherent module of finite type and `U` a finite affine open cover. There are
+finitely many sections of `E` over the members of `U` such that every morphism to `E` reaching all
+of them is an epimorphism. -/
+private theorem exists_forall_epi_of_forall_exists_app_eq (E : X.Modules) [E.IsQuasicoherent]
+    [E.IsFiniteType] {κ : Type*} (U : κ → X.Opens) (hU : ∀ k, IsAffineOpen (U k))
+    (hcover : ⨆ k, U k = ⊤) :
+    ∃ (n : κ → ℕ) (s : ∀ k : Σ k, Fin (n k), Γ(E, U k.1)), ∀ ⦃F : X.Modules⦄ (q : F ⟶ E),
+      (∀ k, ∃ w : Γ(F, U k.1), q.app (U k.1) w = s k) → Epi q := by
+  have hfin (k : κ) := E.finite_sections_of_isAffineOpen _ (hU k)
+  choose n s hs using fun k ↦ (hfin k).exists_fin
+  refine ⟨n, fun k ↦ s k.1 k.2, fun F q hq ↦ q.epi_of_forall_surjective_app hU hcover fun k y ↦ ?_⟩
+  refine Hom.exists_app_eq_of_mem_span _ (s := Set.range (s k)) ?_ (hs k ▸ Submodule.mem_top)
+  rintro _ ⟨i, rfl⟩
+  exact hq ⟨k, i⟩
+
+/-- On a quasi-compact quasi-separated scheme, let `p : G ⟶ E` be an epimorphism of quasi-coherent
+modules with `E` of finite type. Then some morphism `q : P ⟶ G` from a finitely presented module
+has `q ≫ p` an epimorphism. -/
+theorem exists_isFinitePresentation_epi_comp [CompactSpace X] [QuasiSeparatedSpace X]
+    {G E : X.Modules} [G.IsQuasicoherent] [E.IsQuasicoherent] [E.IsFiniteType] (p : G ⟶ E)
+    [Epi p] : ∃ (P : X.Modules) (_ : P.IsFinitePresentation) (q : P ⟶ G), Epi (q ≫ p) := by
+  obtain ⟨c, hc, hcover⟩ :=
+    (isCompact_iff_finite_and_eq_biUnion_affineOpens (U := (⊤ : X.Opens))).mp isCompact_univ
+  have := hc.to_subtype
+  obtain ⟨n, s, hs⟩ := exists_forall_epi_of_forall_exists_app_eq E (fun U : c ↦ U.val.val)
+    (fun U ↦ U.val.property) (by rw [iSup_subtype]; exact hcover.symm)
+  -- Lift the generators of `E` over the members of the cover to `G`, and then to `P`.
+  choose t ht using fun k ↦
+    p.app_surjective_of_epi_of_isAffineOpen _ k.1.val.property (s k)
+  obtain ⟨P, hP, q, hq⟩ := exists_isFinitePresentation_forall_exists_app_eq G
+    (fun k : Σ U : c, Fin (n U) ↦ k.1.val.val) (fun k ↦ k.1.val.property.isCompact) t
+  refine ⟨P, hP, q, hs _ fun k ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hq k
+  exact ⟨w, by rw [Hom.comp_app, ConcreteCategory.comp_apply, hw]; exact ht k⟩
+
+end Sections
+
+section AffinePullback
+
+variable {Y : Scheme.{u}}
+
+/-- **Finitely presented modules on the base generate along an affine morphism.** Let `f : X ⟶ Y` be
+an affine morphism to a quasi-compact quasi-separated scheme. Every quasi-coherent `𝒪_X`-module of
+finite type is a quotient of the pullback of a finitely presented `𝒪_Y`-module. For `f = 𝟙 Y` this
+writes a quasi-coherent module of finite type as a quotient of a finitely presented one. -/
+theorem exists_isFinitePresentation_epi_pullback (f : X ⟶ Y) [IsAffineHom f] [CompactSpace Y]
+    [QuasiSeparatedSpace Y] (E : X.Modules) [E.IsQuasicoherent] [E.IsFiniteType] :
+    ∃ (G : Y.Modules) (_ : G.IsFinitePresentation) (q : (pullback f).obj G ⟶ E), Epi q := by
+  obtain ⟨c, hc, hcover⟩ :=
+    (isCompact_iff_finite_and_eq_biUnion_affineOpens (U := (⊤ : Y.Opens))).mp isCompact_univ
+  have := hc.to_subtype
+  obtain ⟨n, s, hs⟩ := exists_forall_epi_of_forall_exists_app_eq E (fun U : c ↦ f ⁻¹ᵁ U.val.val)
+    (fun U ↦ U.val.property.preimage f)
+    (f.iSup_preimage_eq_top (by rw [iSup_subtype]; exact hcover.symm))
+  have : ((pushforward f).obj E).IsQuasicoherent := isQuasicoherent_pushforward E f
+  -- The sections of `f_* E` over an open are those of `E` over its preimage, by
+  -- `pushforward_obj_obj`.
+  obtain ⟨G, hG, ψ, hψ⟩ := exists_isFinitePresentation_forall_exists_app_eq ((pushforward f).obj E)
+    (fun k : Σ U : c, Fin (n U) ↦ k.1.val.val) (fun k ↦ k.1.val.property.isCompact) s
+  refine ⟨G, hG, ((pullbackPushforwardAdjunction f).homEquiv G E).symm ψ, hs _ fun k ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hψ k
+  refine ⟨f.pullbackSections G k.1.val w, ?_⟩
+  refine (pullbackPushforwardAdjunction_homEquiv_app_apply f _ _ w).symm.trans ?_
+  rw [Equiv.apply_symm_apply]
+  exact hw
+
+end AffinePullback
 
 end AlgebraicGeometry.Scheme.Modules

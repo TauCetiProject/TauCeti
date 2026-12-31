@@ -129,7 +129,7 @@ private theorem isLocalMin_max_half_sq_norm_inverse_riemannianExp
   have hws : w ∈ ew.source := hwlocal.localInverse_mem_target
   have hev : EqOn (riemannianExp I M p) ev ev.source := hbranch v hvlocal
   have hew : EqOn (riemannianExp I M p) ew ew.source := hbranch w hwlocal
-  have hnorm := norm_eq_of_minimal_collision hv hw heq hne ev ew hvs hws hev hew hmin
+  have hnorm := norm_eq_of_minimal_collision hv hw heq ev ew hvs hws hev hew hmin
   let q := riemannianExp I M p v
   have hm : IsLocalMin (fun z ↦ max ‖hvlocal.localInverse z‖ ‖hwlocal.localInverse z‖) q := by
     simpa only [ev, ew, OpenPartialHomeomorph.symm_symm,
@@ -188,7 +188,7 @@ theorem norm_eq_and_mfderiv_eq_neg_of_minimal_riemannianExp_collision
   let g := RiemannianBundle.g (E := fun x : M ↦ TangentSpace I x)
   refine ⟨hnorm, hm.eq_neg_of_max_hasFDerivAt_bilin
     (g.inner (riemannianExp I M p v)).toLinearMap
-    (fun a b ↦ g.symm _ a b) (fun a ha ↦ g.pos _ a ha) hdv hdw ?_⟩
+    (fun a ha ↦ (g.pos _ a ha).ne') hdv hdw ?_⟩
   have hgv := inner_mfderiv_riemannianExp_radial hvd (w := v)
   have hgw := inner_mfderiv_riemannianExp_radial hwd (w := w)
   rw [← heq] at hgw

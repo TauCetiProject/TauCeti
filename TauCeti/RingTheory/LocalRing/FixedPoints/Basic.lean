@@ -29,6 +29,10 @@ instance instIsLocalHomSubtypeFixedPointsSubmonoid [Monoid B] [MulDistribMulActi
 instance instIsLocalHomSubtypeFixedPointsSubring [Ring B] [MulSemiringAction G B] :
     IsLocalHom (FixedPoints.subring B G).subtype :=
   ⟨fun _ ↦ isUnit_coe_fixedPoints_subring_iff.mp⟩
+/-- The structure map of a commutative ring over its fixed-point subring is a local homomorphism. -/
+instance instIsLocalHomAlgebraMapFixedPointsSubring [CommRing B] [MulSemiringAction G B] :
+    IsLocalHom (algebraMap (FixedPoints.subring B G) B) :=
+  ⟨fun _ ↦ isUnit_coe_fixedPoints_subring_iff.mp⟩
 /-- The fixed-point subring of a local ring under any monoid action is a local ring. -/
 instance instIsLocalRingFixedPointsSubring [Ring B] [IsLocalRing B] [MulSemiringAction G B] :
     IsLocalRing (FixedPoints.subring B G) :=

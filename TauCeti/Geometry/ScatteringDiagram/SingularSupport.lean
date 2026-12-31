@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Boundary
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # Singular support of wall families

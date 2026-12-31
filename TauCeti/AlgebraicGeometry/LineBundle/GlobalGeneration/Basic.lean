@@ -23,7 +23,10 @@ Global generation is equivalent to the existence of Mathlib's
 line bundle; more generally, any indexed family of global sections whose nonvanishing loci cover
 `X` determines morphisms out of the invertible sheaf and induces an epimorphism from the free
 sheaf (`TauCeti.AlgebraicGeometry.hom_ext_of_iSup_nonvanishingLocus_eq_top`,
-`TauCeti.AlgebraicGeometry.epi_freeHomEquiv_symm_of_iSup_nonvanishingLocus_eq_top`). The trivial
+`TauCeti.AlgebraicGeometry.epi_freeHomEquiv_symm_of_iSup_nonvanishingLocus_eq_top`). A line bundle
+with such a family is globally generated
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.isGloballyGenerated_of_iSup_nonvanishingLocus_eq_top`),
+and on a quasi-compact scheme a globally generated line bundle has a finite one. The trivial
 line bundle is globally generated
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.isGloballyGenerated_trivial`), and so is every line
 bundle on an affine scheme
@@ -36,7 +39,7 @@ bundle on an affine scheme
 
 public section
 
-open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace
+open CategoryTheory AlgebraicGeometry MonoidalCategory Opposite TopologicalSpace
 
 universe u
 
@@ -206,6 +209,23 @@ theorem isGloballyGenerated_iff_iSup_nonvanishingLocus_eq_top {L : InvertibleShe
   · intro h x
     exact Opens.mem_iSup.mp (h.symm ▸ Opens.mem_top x)
 
+/-- A line bundle with a family of global sections without common zero is globally generated. -/
+theorem isGloballyGenerated_of_iSup_nonvanishingLocus_eq_top {L : InvertibleSheaf X} {ι : Sort*}
+    {s : ι → Γ(L.obj, ⊤)} (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) :
+    L.IsGloballyGenerated := fun x ↦
+  let ⟨i, hi⟩ := Opens.mem_iSup.mp (hs.ge (Opens.mem_top x))
+  ⟨s i, hi⟩
+
+/-- A globally generated line bundle on a quasi-compact scheme has finitely many global sections
+without common zero. -/
+theorem IsGloballyGenerated.exists_finite_iSup_nonvanishingLocus_eq_top
+    [CompactSpace X] {L : InvertibleSheaf X} (hL : L.IsGloballyGenerated) :
+    ∃ (n : ℕ) (s : Fin n → Γ(L.obj, ⊤)), ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤ := by
+  choose t ht using isGloballyGenerated_iff.mp hL
+  obtain ⟨T, hT⟩ := L.obj.exists_finset_iSup_nonvanishingLocus_eq_top t ht
+  refine ⟨T.card, fun i ↦ t (T.equivFin.symm i), ?_⟩
+  exact (T.equivFin.symm.iSup_comp (g := fun x : T ↦ L.obj.nonvanishingLocus (t x))).trans hT
+
 /-- Global generation is invariant under isomorphism of line bundles. -/
 theorem isGloballyGenerated_iff_of_iso {L N : InvertibleSheaf X} (e : L.obj ≅ N.obj) :
     L.IsGloballyGenerated ↔ N.IsGloballyGenerated := by
@@ -277,6 +297,14 @@ theorem isGloballyGenerated_iff_nonempty_generatingSections {L : InvertibleSheaf
   rw [Scheme.Modules.sectionsEquivTop_sectionsMap, Scheme.Modules.sectionsEquivTop_sectionsMap,
     htop, Scheme.Modules.Hom.zero_app]
   simp only [AddCommGrpCat.hom_zero, zero_apply]
+
+/-- Functions without common zero, as sections of the trivial line bundle, have no common zero. -/
+theorem iSup_nonvanishingLocus_tensorUnit_eq_top {ι : Sort*} {v : ι → Γ(X, ⊤)}
+    (hv : ⨆ i, X.basicOpen (v i) = ⊤) :
+    ⨆ i, (𝟙_ (InvertibleSheaf X)).obj.nonvanishingLocus (v i) = ⊤ :=
+  -- The underlying module of the unit line bundle is by definition the structure sheaf, whose
+  -- global sections are the functions `Γ(X, ⊤)`.
+  (iSup_congr fun i ↦ Scheme.Modules.nonvanishingLocus_unit (v i)).trans hv
 
 /-- The trivial line bundle on a scheme is globally generated. -/
 @[simp]

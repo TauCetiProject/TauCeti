@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalInvariant
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.NumberTheory.ClassFieldTheory.Local.CyclicClass
-import TauCeti.NumberTheory.ClassFieldTheory.Local.TameSymbol
+import TauCeti.NumberTheory.ClassFieldTheory.Local.Tame.Symbol
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic

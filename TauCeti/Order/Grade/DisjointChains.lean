@@ -8,6 +8,7 @@ module
 public import TauCeti.Order.Grade.Operator
 import TauCeti.LinearAlgebra.Matrix.Determinant.Paths
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.Order.Grade
 
 /-!
@@ -39,10 +40,7 @@ private theorem exists_chains_of_minor [Fintype α] (hU : U.IsOrderRaising)
     (hd : ((LinearMap.toMatrix' (U ^ n)).submatrix r c).det ≠ 0) :
     ∃ (p : ℕ → ι ↪ α) (σ : Equiv.Perm ι), (∀ x, p 0 x = c (σ x)) ∧ (∀ x, p n x = r x) ∧
       (∀ t ≤ n, ∀ x, grade ℕ (p t x) = i + t) ∧ ∀ t < n, ∀ x, p t x ⋖ p (t + 1) x := by
-  -- The algebra equivalence has underlying map `LinearMap.toMatrix'`.
-  have hpow : LinearMap.toMatrix' (U ^ n) = LinearMap.toMatrix' U ^ n :=
-    map_pow LinearMap.toMatrixAlgEquiv' U n
-  rw [hpow] at hd
+  rw [LinearMap.toMatrix'_pow] at hd
   obtain ⟨p, σ, h₀, hn, hs⟩ := exists_embedding_of_det_submatrix_pow_ne_zero hd
   have hstep (t) (ht : t < n) (x) : p t x ⋖ p (t + 1) x :=
     hU.covBy (by simpa using hs t ht x)

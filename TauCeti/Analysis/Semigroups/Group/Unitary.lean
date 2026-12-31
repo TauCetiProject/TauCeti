@@ -50,7 +50,8 @@ completes the generator direction of Stone's theorem; the converse construction 
 * `TauCeti.Semigroups.StronglyContinuousGroup.complexGenerator`: the generator as a complex
   `LinearPMap`.
 * `TauCeti.Semigroups.StronglyContinuousGroup.stoneGenerator`: the self-adjoint Stone generator,
-  `-i` times the complex generator, with matching domain and an explicit application lemma.
+  `-i` times the complex generator, with matching domain and an explicit application lemma;
+  `generator_eq_I_smul_stoneGenerator`: the real generator is `i` times the Stone generator.
 * `TauCeti.Semigroups.StronglyContinuousGroup.isUnitary_of_isComplexLinear_of_opNorm_le_one`:
   a contractive C₀-group whose forward semigroup is complex linear is unitary;
   `isUnitary_toGroupOfInverse`: a complex-linear contraction semigroup and an inverse
@@ -125,6 +126,23 @@ theorem norm_map (hU : U.IsUnitary) (t : ℝ) (x : H) : ‖U t x‖ = ‖x‖ :=
   have h := hU.inner_map_map t x x
   rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
   exact_mod_cast h
+
+/-- Uniform norm bound on matrix elements `⟪U s x, C (V r y)⟫` of a bounded operator `C`
+sandwiched between two unitary strongly continuous groups. -/
+theorem norm_inner_apply_apply_le {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    {U : StronglyContinuousGroup E} (hU : U.IsUnitary)
+    {V : StronglyContinuousGroup F} (hV : V.IsUnitary)
+    (C : F →L[ℂ] E) (x : E) (y : F) (s r : ℝ) :
+    ‖⟪U s x, C (V r y)⟫_ℂ‖ ≤ ‖C‖ * (‖x‖ * ‖y‖) :=
+  calc ‖⟪U s x, C (V r y)⟫_ℂ‖
+      ≤ ‖U s x‖ * ‖C (V r y)‖ := norm_inner_le_norm _ _
+    _ ≤ ‖x‖ * (‖C‖ * ‖y‖) := by
+        rw [hU.norm_map]
+        exact mul_le_mul_of_nonneg_left
+          ((C.le_opNorm _).trans_eq (by rw [hV.norm_map]))
+          (norm_nonneg _)
+    _ = ‖C‖ * (‖x‖ * ‖y‖) := by ring
 
 /-- Every operator of a unitary strongly continuous group is an isometry. -/
 theorem isometry (hU : U.IsUnitary) (t : ℝ) : Isometry (U t) :=
@@ -310,6 +328,16 @@ theorem complexGenerator_eq_I_smul_stoneGenerator (U : StronglyContinuousGroup H
     U.complexGenerator hU = Complex.I • U.stoneGenerator hU := by
   rw [stoneGenerator_def, smul_smul]
   simp only [mul_neg, Complex.I_mul_I, neg_neg, one_smul]
+
+/-- On the generator domain, the real generator of a unitary group is `i` times its Stone
+generator. -/
+theorem generator_eq_I_smul_stoneGenerator (U : StronglyContinuousGroup H) (hU : U.IsUnitary)
+    (x : H) (hx : x ∈ U.domain) :
+    U.generator ⟨x, by rw [U.generator_domain]; exact hx⟩ =
+      Complex.I • U.stoneGenerator hU
+        ⟨x, by rw [U.stoneGenerator_domain, U.mem_complexDomain_iff]; exact hx⟩ := by
+  rw [U.stoneGenerator_apply, smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul,
+    U.complexGenerator_apply]
 
 /-- The real generator of a unitary C₀-group is the real restriction of its complex generator. -/
 @[simp]

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.BrokenLimit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Limit
-import TauCeti.Geometry.Symplectic.Floer.Breaking.Levels
+import TauCeti.Topology.Sequences.Levels
 import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -44,14 +44,14 @@ a uniform Lipschitz bound
 The levels are first located at regular action values separating the finitely many orbit actions
 (`TauCeti.SymplecticForm.exists_subseq_forall_hamiltonianAction_eq_of_floer`); there are finitely
 many because nondegenerate orbits in a compact set are finite in number
-(`TauCeti.SymplecticForm.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt`). Consecutive
+(`TauCeti.SymplecticForm.finite_periodicOrbitsIn`). Consecutive
 normalized limits are translates of one another or meet at a neck orbit
 (`exists_subseq_forall_tendstoLocallyUniformly_comp_add_and_tendstoUniformly`), and
 the first and the last ones reach the end orbits
 (`TauCeti.SymplecticForm.tendstoUniformly_atBot_of_forall_tendstoUniformly_atBot`,
 `TauCeti.SymplecticForm.tendstoUniformly_atTop_of_forall_tendstoUniformly_atTop`). Keeping one
 limit out of each run of translates gives the levels
-(`TauCeti.Floer.exists_levels_of_translate_or_neck`). A locally uniform limit of smooth Floer
+(`TauCeti.exists_levels_of_translate_or_neck`). A locally uniform limit of smooth Floer
 trajectories with a Lipschitz bound is a `C¹` Floer trajectory whose energy is the difference of
 the actions at its ends
 (`setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub_of_tendstoUniformly`).
@@ -177,8 +177,7 @@ private theorem exists_subseq_levels (hH : ContDiff ℝ 3 (uncurry H)) (hHper : 
         TendstoUniformly (fun s t ↦ g j (s, t)) (y j.succ) atTop := by
   have hH1 : ContDiff ℝ 1 (uncurry H) := hH.of_le (by norm_num)
   -- The orbits in `K` are nondegenerate, so they have finitely many actions.
-  have hfin := (ω.finite_setOf_periodic_hasDerivAt_of_isNondegenerateFixedPt hL' hK hnd).image
-    (ω.hamiltonianAction H)
+  have hfin := (ω.finite_periodicOrbitsIn hL' hK hnd).image (ω.hamiltonianAction H)
   -- Normalize the trajectories at regular action values `b 0 < ⋯ < b m` separating the orbit
   -- actions between the common end actions `a₀ < a₁`.
   obtain ⟨c, hc, M, hcM⟩ :=
@@ -215,7 +214,7 @@ private theorem exists_subseq_levels (hH : ContDiff ℝ 3 (uncurry H)) (hHper : 
     fun z ↦ (hg (Fin.last m)).1.tendsto_at z
   -- Keep one normalized limit out of each run of translates.
   obtain ⟨ℓ, r, y, hy0, hyl, hy, hends', hdiv, -⟩ :=
-    Floer.exists_levels_of_translate_or_neck (P := fun x ↦ Periodic x 1 ∧
+    exists_levels_of_translate_or_neck (P := fun x ↦ Periodic x 1 ∧
         ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
       (S := fun g x ↦ TendstoUniformly (fun s t ↦ g (s, t)) x atBot)
       (T := fun g x ↦ TendstoUniformly (fun s t ↦ g (s, t)) x atTop) m
@@ -297,23 +296,10 @@ theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer
   have hLu (k : ℕ) : LipschitzWith L (u k) :=
     hL (hu k) (fun s t ↦ hper k s t) (hfloer k) (huK k) (hE k)
   -- So the energy of `u k` is the difference of the actions of its end orbits.
-  have hEu (k : ℕ) : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z) =
-        ENNReal.ofReal (ω.hamiltonianAction H x₁ - ω.hamiltonianAction H x₀) := by
-    have hukper (s : ℝ) : u k (s, 1) = u k (s, 0) := by simpa using hper k s 0
-    have hu2 : ContDiff ℝ 2 (u k) := (hu k).of_le (WithTop.coe_le_coe.2 le_top)
-    have hend {x : ℝ → V} {l : Filter ℝ} [l.IsCountablyGenerated] (hxper : Periodic x 1)
-        (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-        (hl : TendstoUniformly (fun s t ↦ u k (s, t)) x l) :=
-      ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hH1.continuous (hu2.of_le one_le_two)
-        hukper (fun z ↦ norm_fderiv_le_of_lipschitz ℝ (hLu k))
-        (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField hH1 hx) (by simpa using hxper 0) hl
-    exact ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction
-      (J := fun z ↦ J z.2 (u k z)) (fun z _ ↦ hJt _ _ (huK k z)) hH1 isOpen_univ hu2.contDiffOn
-      (subset_univ _) hukper
-      (fun z _ ↦ by
-        simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ _ z).1 (hfloer k z))
-      (hend hx₀per hx₀ (hbot k)) (hend hx₁per hx₁ (htop k))
+  have hEu (k : ℕ) := ω.lintegral_floerEnergyDensity_eq_of_tendstoUniformly
+    (J := fun z ↦ J z.2 (u k z)) hH1 ((hu k).of_le (WithTop.coe_le_coe.2 le_top))
+    (fun s ↦ by simpa using hper k s 0) (fun z ↦ norm_fderiv_le_of_lipschitz ℝ (hLu k))
+    (fun z ↦ hJt _ _ (huK k z)) (hfloer k) hx₀ hx₁ (hbot k) (htop k)
   obtain ⟨φ, hφ, ℓ, τ, g, y, hy0, hyl, hy, hconv, hdiv, hns', hends⟩ :=
     exists_subseq_levels hH hHper hJ hJper hK hJt hL' hnd
       (fun k ↦ (hu k).of_le (WithTop.coe_le_coe.2 le_top)) hper huK (fun k z _ ↦ hfloer k z) hLu

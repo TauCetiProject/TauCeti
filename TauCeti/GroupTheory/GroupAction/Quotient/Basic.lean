@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.GroupWithZero.Action.End
 public import Mathlib.GroupTheory.GroupAction.Quotient
 
@@ -19,12 +20,15 @@ on the left cosets `G ⧸ H` of a subgroup: exactly when the normal core of `H` 
 
 A monoid acting on a group `B` by endomorphisms acts on the left cosets of a subgroup it preserves,
 through Mathlib's `MulAction.quotient`; a later section supplies the `MulAction.QuotientAction`
-this needs.
+this needs. If the subgroup is normal, this is an action by endomorphisms of the quotient group.
 
 A `G`-equivariant map `f : G ⧸ H → X` out of a coset space is determined by `f [1]`: it sends the
 coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`. In particular an operator on
 `G ⧸ H` commuting with the left action of `G` is determined by where it sends the base coset: if it
 sends `[1]` to `[a]`, it is right multiplication by `a`.
+
+An element of the normal core of `H`, in particular a central element of `H`, acts trivially on
+`G ⧸ H`.
 
 Let `r : G →* H` be a surjective group homomorphism and `M` a `G`-module on which the kernel of `r`
 acts trivially. Then `H` acts on `M` by `r g • m = g • m` (`MonoidHom.distribMulActionOfSurjective`,
@@ -49,10 +53,23 @@ subgroups carries `L` into `L'`.
 * `MulAction.quotientAction_of_smul_mem` and `MonoidHom.quotientAction_range`: a monoid acting on
   `B` by endomorphisms acts on the left cosets of every subgroup it preserves, for instance of the
   range of an equivariant homomorphism. The subgroup need not be normal.
+* `QuotientGroup.smulDistribClass`: this action is compatible with left multiplication:
+  `m • (b • x) = (m • b) • (m • x)` for `x : B ⧸ H`.
+* `QuotientGroup.mulDistribMulAction`: if the subgroup is a normal subgroup `N`, this is an action
+  by endomorphisms of the group `B ⧸ N`.
+* `QuotientGroup.map_mk'_pointwise_smul`: the image in `B ⧸ N` of the translate `m • H` of a
+  subgroup `H` is the translate by `m` of the image of `H`.
 * `TauCeti.apply_mk_eq_smul` and `TauCeti.range_eq_orbit`: a `G`-equivariant map `G ⧸ H → X`
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
+* `TauCeti.range_ofQuotientStabilizer`: the orbit map `[g] ↦ g • x` of `G ⧸ G_x` has range the
+  orbit of `x`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
   of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
+* `TauCeti.smul_eq_self_of_mem_of_mk_smul_eq`: if the action of `G` factors through `G ⧸ U`, then
+  `U` acts trivially.
+* `QuotientGroup.smul_eq_self_of_mem_normalCore`: an element of the normal core of `H` acts
+  trivially on `G ⧸ H`, so two elements whose quotient lies in the normal core of `H` act alike
+  (`QuotientGroup.smul_eq_smul_of_mul_inv_mem_normalCore`).
 * `MonoidHom.distribMulActionOfSurjective`: the action of `H` on `M` through a surjection
   `r : G →* H` whose kernel acts trivially, characterised by
   `MonoidHom.smul_distribMulActionOfSurjective`: `r g • m = g • m`.
@@ -128,6 +145,38 @@ theorem MonoidHom.quotientAction_range {A : Type*} [Group A] [MulDistribMulActio
     MulAction.QuotientAction M f.range :=
   MulAction.quotientAction_of_smul_mem fun m _ ⟨a, ha⟩ ↦ ⟨m • a, by rw [hf, ha]⟩
 
+/-- For a monoid `M` acting on `B` by endomorphisms and on the left cosets `B ⧸ H`, the action of
+`B` on `B ⧸ H` by left multiplication is compatible with the actions of `M`:
+`m • (b • x) = (m • b) • (m • x)`. -/
+instance QuotientGroup.smulDistribClass {H : Subgroup B} [MulAction.QuotientAction M H] :
+    SMulDistribClass M B (B ⧸ H) where
+  smul_distrib_smul m b x := by
+    obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective x
+    simp only [MulAction.Quotient.smul_mk, smul_eq_mul, smul_mul']
+
+/-- An action of a monoid on a group `B` by endomorphisms that preserves a normal subgroup `N`
+descends to an action by endomorphisms on the quotient group `B ⧸ N`. The action on cosets is
+Mathlib's `MulAction.quotient`; its hypothesis is supplied by `MulAction.quotientAction_of_smul_mem`
+from `m • b ∈ N` for `b ∈ N`. -/
+instance QuotientGroup.mulDistribMulAction (N : Subgroup B) [N.Normal]
+    [MulAction.QuotientAction M N] : MulDistribMulAction M (B ⧸ N) where
+  smul_mul m x y := by
+    obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective x
+    obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective y
+    simp only [← QuotientGroup.mk_mul, MulAction.Quotient.smul_mk, smul_mul']
+  smul_one m := by rw [← QuotientGroup.mk_one, MulAction.Quotient.smul_mk, smul_one]
+
+open scoped Pointwise in
+/-- The quotient map `B → B ⧸ N` by a normal subgroup `N` that `M` preserves carries the translate
+`m • H` of a subgroup `H` to the translate by `m` of the image of `H`. -/
+@[simp]
+theorem QuotientGroup.map_mk'_pointwise_smul (N : Subgroup B) [N.Normal]
+    [MulAction.QuotientAction M N] (m : M) (H : Subgroup B) :
+    (m • H).map (QuotientGroup.mk' N) = m • H.map (QuotientGroup.mk' N) := by
+  refine SetLike.coe_injective ?_
+  simp only [Subgroup.coe_map, Subgroup.coe_pointwise_smul, QuotientGroup.coe_mk']
+  exact Set.image_smul_comm _ _ _ fun b => (MulAction.Quotient.smul_mk N m b).symm
+
 end QuotientAction
 
 namespace TauCeti
@@ -151,6 +200,11 @@ theorem range_eq_orbit (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f
   induction q using QuotientGroup.induction_on with
   | H g => exact ⟨g, (apply_mk_eq_smul hsmul g).symm⟩
 
+variable (G) in
+/-- The orbit map `[g] ↦ g • x` of `G ⧸ G_x` has the orbit of `x` as its range. -/
+theorem range_ofQuotientStabilizer (x : X) : range (ofQuotientStabilizer G x) = orbit G x := by
+  rw [range_eq_orbit (ofQuotientStabilizer_smul G x), ofQuotientStabilizer_mk, one_smul]
+
 /-- If an operator `m` on `G ⧸ H` commuting with the left action of `G` moves the base coset `[1]`
 to `[a]`, then it acts on every coset as right multiplication by `a`. -/
 theorem smul_mk_eq_mk_mul_of_smul_mk_one {M : Type*} [SMul M (G ⧸ H)] [SMulCommClass G M (G ⧸ H)]
@@ -159,7 +213,38 @@ theorem smul_mk_eq_mk_mul_of_smul_mk_one {M : Type*} [SMul M (G ⧸ H)] [SMulCom
   rw [apply_mk_eq_smul (f := (m • ·)) (fun g q ↦ (smul_comm g m q).symm) g, h,
     MulAction.Quotient.smul_mk, smul_eq_mul]
 
+/-- If the action of `G` on `Y` factors through `G ⧸ U`, then `U` acts trivially. -/
+theorem smul_eq_self_of_mem_of_mk_smul_eq {Y : Type*} [MulAction G Y] {U : Subgroup G} [U.Normal]
+    [MulAction (G ⧸ U) Y] (hW : ∀ (g : G) (y : Y), (g : G ⧸ U) • y = g • y) {u : G} (hu : u ∈ U)
+    (y : Y) : u • y = y := by
+  rw [← hW, (QuotientGroup.eq_one_iff u).2 hu, one_smul]
+
 end TauCeti
+
+namespace QuotientGroup
+
+variable {G : Type*} [Group G] {H : Subgroup G}
+
+/-- An element of the normal core of `H`, the kernel of the action of `G` on its left cosets
+(`Subgroup.normalCore_eq_ker`), acts trivially on `G ⧸ H`. -/
+@[to_additive /-- An element of the normal core of an additive subgroup `H`, the kernel of the
+action of `G` on its cosets (`AddSubgroup.normalCore_eq_ker`), acts trivially on `G ⧸ H`. -/]
+theorem smul_eq_self_of_mem_normalCore {g : G} (hg : g ∈ H.normalCore) (q : G ⧸ H) :
+    g • q = q := by
+  induction q using QuotientGroup.induction_on with
+  | H x =>
+    simpa [QuotientGroup.eq, mul_assoc] using
+      H.normalCore_le (H.normalCore_normal.conj_mem _ (inv_mem hg) x⁻¹)
+
+/-- Two elements whose quotient `a * b⁻¹` lies in the normal core of `H` act in the same way on
+the left cosets `G ⧸ H`. -/
+@[to_additive /-- Two elements whose difference `a + -b` lies in the normal core of an additive
+subgroup `H` act in the same way on the cosets `G ⧸ H`. -/]
+theorem smul_eq_smul_of_mul_inv_mem_normalCore {a b : G} (hab : a * b⁻¹ ∈ H.normalCore)
+    (q : G ⧸ H) : a • q = b • q := by
+  rw [← smul_eq_self_of_mem_normalCore hab (b • q), smul_smul, inv_mul_cancel_right]
+
+end QuotientGroup
 
 namespace MonoidHom
 

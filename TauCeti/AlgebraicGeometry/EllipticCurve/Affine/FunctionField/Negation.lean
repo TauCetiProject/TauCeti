@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Neg
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
@@ -52,6 +53,37 @@ theorem negFunctionFieldEquiv_apply_apply (f : W.FunctionField) :
         W.autGroupToAlgEquiv (C * C) f := by
       rw [map_mul, AlgEquiv.mul_apply, negFunctionFieldEquiv]
     _ = f := by rw [hC, map_one, AlgEquiv.one_apply]
+
+/-- Negation squares to the identity automorphism of the function field. -/
+theorem negFunctionFieldEquiv_mul_self :
+    W.negFunctionFieldEquiv * W.negFunctionFieldEquiv = 1 := by
+  ext f
+  simp [AlgEquiv.mul_apply]
+
+/-- Negation fixes the generic `x`-coordinate. -/
+@[simp]
+theorem negFunctionFieldEquiv_genericX : W.negFunctionFieldEquiv W.genericX = W.genericX := by
+  rw [negFunctionFieldEquiv_apply, fieldPullback_negIsogeny_genericX]
+
+/-- Negation sends the generic `y`-coordinate to `-y - a₁x - a₃`. -/
+@[simp]
+theorem negFunctionFieldEquiv_genericY :
+    W.negFunctionFieldEquiv W.genericY =
+      (W⁄W.FunctionField).toAffine.negY W.genericX W.genericY := by
+  rw [negFunctionFieldEquiv_apply, fieldPullback_negIsogeny_genericY]
+
+/-- **Pullback by negation commutes with extension of the coefficient field.** -/
+@[simp]
+theorem map_negFunctionFieldEquiv {K : Type*} [Field K] (f : F →+* K) (g : W.FunctionField) :
+    FunctionField.map W f (W.negFunctionFieldEquiv g) =
+      (W.map f).negFunctionFieldEquiv (FunctionField.map W f g) := by
+  suffices h : (FunctionField.map W f).comp (W.negFunctionFieldEquiv : W.FunctionField →+* _) =
+      ((W.map f).negFunctionFieldEquiv : (W.map f).FunctionField →+* _).comp
+        (FunctionField.map W f) from congr($h g)
+  refine FunctionField.ringHom_ext (fun a ↦ ?_) ?_ ?_
+  · simp
+  · simp
+  · simp [negY, ← FunctionField.map_algebraMap]
 
 /-- Pullback by negation moves the place of a rational point to the place of its negative. -/
 @[simp]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Basic
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.LinearAlgebra.Quotient.Prod
@@ -46,6 +47,13 @@ of the four sets at `v` are in general position. This is preserved by rotating t
 (`TauCeti.IsTreeTransverseAt.snd_bot_rotate`), and it makes the tree map of any `Φ` with
 `Φ x = v`, whose derivative at `x` is the identity on `0 × T_v M`, transverse with a moving length
 (`TauCeti.IsTreeTransverseAt.of_snd_bot`).
+
+Transversality of a tree map is unchanged by exchanging the two sets at the root vertex or at the
+inner vertex (`TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`).
+If `Ψ (t, Φ (t, v)) = v`, the tree `(t, v)` of `Φ`, with root vertex `v` and inner vertex
+`Φ (t, v)`, is the tree `(t, Φ (t, v))` of `Ψ`, with the two vertices exchanged, and transversality
+of the tree map of `Φ` to `A × B × C × C'` gives that of `Ψ` to `C × C' × A × B`
+(`TauCeti.IsTreeTransverseAt.of_leftInverse`).
 
 **The Morse–Smale condition for trees.** The data are **Morse–Smale for trees**
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree`) when at every point `(t, v)` of every tree
@@ -99,15 +107,29 @@ family of maps.
   `TauCeti.IsTreeTransverseAt.finrank_quotient_add_le`,
   `TauCeti.IsTreeTransverseAt.eq_zero_of_mem_mtangentConeAt` and
   `TauCeti.IsTreeTransverseAt.not_accPt`.
+* `TauCeti.snd_prod_snd_prod_mfderiv_prod_mfderiv_apply`: the derivative of a tree map, stated in
+  `E × E × E × E`.
 * `TauCeti.IsTreeTransverseAt.of_snd_bot` and `TauCeti.IsTreeTransverseAt.snd_bot_rotate`:
   transversality at a four-valent vertex.
+* `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root`,
+  `TauCeti.IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner`: the two root sets of a
+  transverse tree map are transverse, and so are its two inner sets.
+* `TauCeti.IsTreeTransverseAt.map_sup_inf_eq_top`: the derivative of `Φ` carries
+  `P × (T A ∩ T B)` onto a subspace transverse to `T C ∩ T C'`.
+* `TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`: exchanging
+  the two sets at the root vertex or at the inner vertex.
+* `TauCeti.IsTreeTransverseAt.of_leftInverse`: reading a tree from its inner vertex, with the
+  inverse tree map.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `IsMorseSmaleTree`: the Morse–Smale condition for metric flow trees, with its unfolding
   `isMorseSmaleTree_iff` and its pointwise forms
   `IsMorseSmaleTree.isTreeTransverseAt_of_fst_neg`, `IsMorseSmaleTree.isTreeTransverseAt_of_fst_pos`
-  and `IsMorseSmaleTree.isTreeTransverseAt_of_fst_eq_zero`.
+  and `IsMorseSmaleTree.isTreeTransverseAt_of_fst_eq_zero`, and
+  `IsMorseSmaleTree.isTreeTransverseAt_of_fst_nonneg`, which extends the second to length zero.
+* `IsMorseSmaleTree.isMorseSmaleTriple_omit_second_leaf`: the root and the first and third leaves
+  of Morse–Smale tree data form a Morse–Smale triple.
 * `IsMorseSmaleTree.manifoldMorseIndex_add_le`,
   `IsMorseSmaleTree.manifoldMorseIndex_add_le_of_fst_eq_zero`,
   `IsMorseSmaleTree.morseTreeSlice_eq_empty`: the index count.
@@ -176,6 +198,17 @@ theorem isTreeTransverseAt_iff :
               (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x))))) = ⊤ :=
   Iff.rfl
 
+/-- **The derivative of a tree map.** The derivative of the tree map of `Ψ` at `x` sends `v` to
+`(v.2, v.2, dΨ v, dΨ v)`. The last two components lie in the tangent space at `Ψ x`, which is `E`
+only by definition; the right side states the tuple in `E × E × E × E`. -/
+theorem snd_prod_snd_prod_mfderiv_prod_mfderiv_apply {Ψ : ℝ × M → M} (v : ℝ × E) :
+    ((LinearMap.snd ℝ ℝ E).prod ((LinearMap.snd ℝ ℝ E).prod
+      ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap)) : ℝ × E →ₗ[ℝ] E × E × E × E) v =
+      ((v.2, v.2, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x v,
+        mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x v) : E × E × E × E) :=
+  rfl
+
 /-- **The derivative of a tree map on `(0, w)`.** If the derivative of `Ψ` at `x` is the identity
 on `0 × E`, then the derivative `(τ, w) ↦ (w, w, dΨ (τ, w), dΨ (τ, w))` of the tree map of `Ψ` at
 `x` sends `(0, w)` to `(w, w, w, w)`. -/
@@ -183,13 +216,8 @@ theorem snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk {Ψ : ℝ × M → 
     (hΨ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w) = w) (w : E) :
     ((LinearMap.snd ℝ ℝ E).prod ((LinearMap.snd ℝ ℝ E).prod
       ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod
-        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap))) ((0 : ℝ), w) = (w, w, w, w) := by
-  -- By definition of `LinearMap.prod`, the left side is `(w, w, dΨ (0, w), dΨ (0, w))`. Its last
-  -- two components lie in the tangent space at `Ψ x`, which is `E` only by definition, so `hΨ`
-  -- can be rewritten only once the tuple is restated in `E × E × E × E`.
-  change ((w, w, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w),
-    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w)) : E × E × E × E) = (w, w, w, w)
-  rw [hΨ]
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap))) ((0 : ℝ), w) = (w, w, w, w) :=
+  (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply ((0 : ℝ), w)).trans (by rw [hΨ])
 
 /-- **Transversality at a four-valent vertex for a tree map extending it.** If the tree map of
 `Prod.snd` is transverse at `x` to `A × B × C × C'` with a fixed length, so that the tangent spaces
@@ -233,6 +261,81 @@ theorem IsTreeTransverseAt.snd_bot_rotate (h : IsTreeTransverseAt E Prod.snd ⊥
   refine Submodule.mem_sup.2 ⟨_, ⟨((0 : ℝ), w), hv, rfl⟩, (z₁, z₄, z₂, z₃),
     ⟨hz.1, hz.2.2.2, hz.2.1, hz.2.2.1⟩, ?_⟩
   exact congrArg (· + (z₁, z₄, z₂, z₃)) (hsnd w)
+
+/-- **The root sets of a transverse tree map are transverse.** If the tree map is transverse at
+`x = (t, v)` to `A × B × C × C'`, then the tangent spaces of `A` and `B` at `v` span `E`. -/
+theorem IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_root
+    (h : IsTreeTransverseAt E Φ P A B C C' x) :
+    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2) = ⊤ := by
+  refine eq_top_iff.2 fun e _ ↦ ?_
+  -- Write `(e, 0, 0, 0)` as the image of a vector under the derivative of the tree map plus a
+  -- vector of the product of the tangent spaces: then `e` is the difference of the first two
+  -- tangent components.
+  have hmem : ((e, 0, 0, 0) : E × E × E × E) ∈ (⊤ : Submodule ℝ (E × E × E × E)) := trivial
+  rw [← isTreeTransverseAt_iff.1 h] at hmem
+  obtain ⟨_, ⟨w, -, rfl⟩, z, hz, hwz⟩ := Submodule.mem_sup.1 hmem
+  simp only [Submodule.mem_prod] at hz
+  have h₁ : w.2 + z.1 = e := congrArg Prod.fst hwz
+  have h₂ : w.2 + z.2.1 = 0 := congrArg (fun u ↦ u.2.1) hwz
+  rw [← h₁, eq_neg_of_add_eq_zero_left h₂]
+  exact add_mem (Submodule.mem_sup_right (neg_mem hz.2.1)) (Submodule.mem_sup_left hz.1)
+
+/-- **The inner sets of a transverse tree map are transverse.** If the tree map is transverse at
+`x` to `A × B × C × C'`, then the tangent spaces of `C` and `C'` at `Φ x` span `E`. -/
+theorem IsTreeTransverseAt.span_mtangentConeAt_sup_eq_top_inner
+    (h : IsTreeTransverseAt E Φ P A B C C' x) :
+    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C (Φ x)) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x)) = ⊤ := by
+  refine eq_top_iff.2 fun e _ ↦ ?_
+  -- The derivative of `Φ`, read as a linear map of the model spaces.
+  set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x).toLinearMap
+  -- Write `(0, 0, e, 0)` through the transversality: `e` is the difference of the last two tangent
+  -- components.
+  have hmem : ((0, 0, e, 0) : E × E × E × E) ∈ (⊤ : Submodule ℝ (E × E × E × E)) := trivial
+  rw [← isTreeTransverseAt_iff.1 h] at hmem
+  obtain ⟨_, ⟨w, -, rfl⟩, z, hz, hwz⟩ := Submodule.mem_sup.1 hmem
+  simp only [Submodule.mem_prod] at hz
+  have h₃ : d w + z.2.2.1 = e :=
+    congrArg (fun u ↦ u.2.2.1) hwz
+  have h₄ : d w + z.2.2.2 = 0 :=
+    congrArg (fun u ↦ u.2.2.2) hwz
+  rw [← h₃, eq_neg_of_add_eq_zero_left h₄]
+  exact add_mem (Submodule.mem_sup_right (neg_mem hz.2.2.2)) (Submodule.mem_sup_left hz.2.2.1)
+
+/-- **A transverse tree map is transverse to the inner intersection.** If the tree map is
+transverse at `x = (t, v)` to `A × B × C × C'` with parameter directions `P`, then the derivative of
+`Φ` carries `P × (T_v A ∩ T_v B)` onto a subspace which, with `T_{Φ x} C ∩ T_{Φ x} C'`, spans `E`.
+This is the transversality of `Φ`, restricted to `ℝ × (A ∩ B)`, to `C ∩ C'`. -/
+theorem IsTreeTransverseAt.map_sup_inf_eq_top (h : IsTreeTransverseAt E Φ P A B C C' x) :
+    ((P.prod (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2) ⊓
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2))).map
+        ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x).toLinearMap : ℝ × E →ₗ[ℝ] E) :
+        Submodule ℝ E) ⊔
+      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C (Φ x)) ⊓
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x)) : Submodule ℝ E) = ⊤ := by
+  refine eq_top_iff.2 fun e _ ↦ ?_
+  -- The derivative of `Φ`, read as a linear map of the model spaces.
+  set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x).toLinearMap
+  -- Write `(0, 0, e, e)` through the transversality, as the image of `w` plus a tangent vector
+  -- `z`: then `w.2` is tangent to `A` and to `B`, and the last two components of `z` agree.
+  have hmem : ((0, 0, e, e) : E × E × E × E) ∈ (⊤ : Submodule ℝ (E × E × E × E)) := trivial
+  rw [← isTreeTransverseAt_iff.1 h] at hmem
+  obtain ⟨_, ⟨w, hw, rfl⟩, z, hz, hwz⟩ := Submodule.mem_sup.1 hmem
+  simp only [Submodule.mem_prod] at hz hw
+  have h₁ : w.2 + z.1 = 0 := congrArg Prod.fst hwz
+  have h₂ : w.2 + z.2.1 = 0 := congrArg (fun u ↦ u.2.1) hwz
+  have h₃ : d w + z.2.2.1 = e :=
+    congrArg (fun u ↦ u.2.2.1) hwz
+  have h₄ : d w + z.2.2.2 = e :=
+    congrArg (fun u ↦ u.2.2.2) hwz
+  have hzz : z.2.2.1 = z.2.2.2 := add_left_cancel (h₃.trans h₄.symm)
+  rw [← h₃]
+  refine Submodule.add_mem_sup (Submodule.mem_map_of_mem ⟨hw.1, ?_, ?_⟩) ⟨hz.2.2.1, hzz ▸ hz.2.2.2⟩
+  · rw [eq_neg_of_add_eq_zero_left h₁]
+    exact neg_mem hz.1
+  · rw [eq_neg_of_add_eq_zero_left h₂]
+    exact neg_mem hz.2.1
 
 /-- **Rearranging a transverse tree map.** Let `π` be an additive surjection of `E × E × E × E`.
 If the tree map of `Φ` is transverse at `x` to `A × B × C × C'`, and `π` carries the image of its
@@ -307,13 +410,9 @@ theorem IsTreeTransverseAt.of_leftInverse {G G' : ℝ × M → M}
     have hd : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x) (τ, u) = w :=
       DFunLike.congr_fun ((hG'.hasMFDerivAt.comp x hκ).mfderiv.symm.trans hsnd.mfderiv) (τ, w)
     -- The image of `(τ, u)` under the tree map of `G'` is `(u, u, w, w)`, a rearrangement of the
-    -- image `(w, w, u, u)` of `(τ, w)` under the tree map of `G`. Its last two components lie in
-    -- the tangent space at `G' (x.1, G x)`, which is `E` only by definition, hence the type
-    -- ascription.
+    -- image `(w, w, u, u)` of `(τ, w)` under the tree map of `G`.
     refine ⟨(τ, u), ⟨hv.1, trivial⟩, ?_⟩
-    change ((u, u, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x) (τ, u),
-      mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x) (τ, u)) : E × E × E × E) = (u, u, w, w)
-    rw [hd]
+    rw [snd_prod_snd_prod_mfderiv_prod_mfderiv_apply, hd]
     rfl
   · intro _ hz
     rw [hinv x]
@@ -487,6 +586,41 @@ theorem isTreeTransverseAt_of_fst_eq_zero (h : IsMorseSmaleTree hX₀ hX₁ hX�
       (hX₂.flow.stableSet c) (hX₃.flow.stableSet d) x :=
   (h hx).2.2 ht
 
+/-- **Transversality of the second shape down to length zero.** At a tree of nonnegative length the
+tree map of `(t, v) ↦ Φ_{Y'}^t(v)` is transverse to
+`W^u_{X₀}(a) × W^s_{X₁}(b) × W^s_{X₂}(c) × W^s_{X₃}(d)`: at length zero this follows from the
+general position of the four tangent spaces at the four-valent vertex. -/
+theorem isTreeTransverseAt_of_fst_nonneg (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
+    (hx : x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a b c d) (ht : 0 ≤ x.1) :
+    IsTreeTransverseAt E (fun y : ℝ × M ↦ hY'.flow y.1 y.2) ⊤ (hX₀.flow.unstableSet a)
+      (hX₁.flow.stableSet b) (hX₂.flow.stableSet c) (hX₃.flow.stableSet d) x := by
+  rcases ht.eq_or_lt with ht | ht
+  · obtain ⟨t, v⟩ := x
+    obtain rfl : 0 = t := ht
+    have hd := (hY'.contMDiff_flow_uncurry.mdifferentiable (by simp)) ((0 : ℝ), v)
+    exact (h.isTreeTransverseAt_of_fst_eq_zero hx rfl).of_snd_bot (by simp)
+      (hd.mfderiv_apply_zero_mk_of_forall_eq (by simp))
+  · exact h.isTreeTransverseAt_of_fst_pos hx ht
+
+/-- **Omitting the second leaf of Morse–Smale tree data.** The root `X₀` and the leaves `X₁` and
+`X₃` of Morse–Smale tree data form a Morse–Smale triple. -/
+theorem isMorseSmaleTriple_omit_second_leaf (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY') :
+    IsMorseSmaleTriple hX₀ hX₁ hX₃ := by
+  refine isMorseSmaleTriple_iff.2 fun a b d y hy ↦ ?_
+  obtain ⟨ha, hb, hd⟩ := (hX₀.mem_morseYSlice hX₁ hX₃).1 hy
+  -- `y` lies on the stable manifold of some `c`, so it is a four-valent vertex.
+  obtain ⟨c, -, hc⟩ := hX₂.exists_mem_stableSet y
+  have h' := h.isTreeTransverseAt_of_fst_eq_zero (x := (0, y))
+    ((hX₀.mk_zero_mem_morseTreeSlice_iff hX₁ hX₂ hX₃ hY hY').2 ⟨ha, hb, hc, hd⟩) rfl
+  -- At a tree of length zero the derivative of `Φ = Prod.snd` maps `0 × (T A ∩ T B)` into
+  -- `T A ∩ T B`.
+  refine ⟨h'.span_mtangentConeAt_sup_eq_top_root, eq_top_mono (sup_le_sup
+    (Submodule.map_le_iff_le_comap.2 fun v hv ↦ ?_) inf_le_right) h'.map_sup_inf_eq_top⟩
+  refine Submodule.mem_comap.2 ?_
+  rw [mfderiv_snd]
+  -- The second projection of the model spaces applies as `Prod.snd` does.
+  exact hv.2
+
 end IsMorseSmaleTree
 
 /-- The codimensions of the tangent spaces of an unstable manifold `W^u(a)` and of three stable
@@ -603,8 +737,7 @@ theorem not_accPt_morseTreeSlice (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ h
     obtain ⟨ha, hd, hb, hc⟩ :=
       (hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht.le).1 hx
     refine (h.isTreeTransverseAt_of_fst_neg hx ht).not_accPt ?_
-      ((hY.contMDiff_flow_uncurry.comp ((contMDiff_fst.neg).prodMk contMDiff_snd)).mdifferentiable
-        (by simp) _)
+      (hY.contMDiff_flow_neg_fst.mdifferentiable (by simp) _)
       ((isOpen_lt continuous_fst continuous_const).mem_nhds ht) ?_
     · have := finrank_quotient_add_finrank_quotient_add_finrank_quotient_add hX₀ hX₃ hX₁ hX₂ hf₀ ha
         hd hb hc
@@ -665,8 +798,7 @@ private theorem mem_closure_of_mem_closure_left
     x.1 ≤ 0 ∧ x.2 ∈ closure (hX₀.flow.unstableSet p) ∧ x.2 ∈ closure (hX₃.flow.stableSet s) ∧
       hY.flow (-x.1) x.2 ∈ closure (hX₁.flow.stableSet q) ∧
       hY.flow (-x.1) x.2 ∈ closure (hX₂.flow.stableSet r) := by
-  have hΦ : Continuous fun y : ℝ × M ↦ hY.flow (-y.1) y.2 :=
-    hY.contMDiff_flow_uncurry.continuous.comp (continuous_fst.neg.prodMk continuous_snd)
+  have hΦ : Continuous fun y : ℝ × M ↦ hY.flow (-y.1) y.2 := hY.contMDiff_flow_neg_fst.continuous
   have ht := closure_minimal (fun y hy ↦ (hS y hy).1)
     (isClosed_le continuous_fst continuous_const) hx
   have hp := map_mem_closure continuous_snd hx fun y hy ↦ (hS y hy).2.1

@@ -45,7 +45,8 @@ shifting.
   of the resolution of `X` whose values lie in the range of an injective morphism `Y ⟶ X` comes
   from the resolution of `Y`.
 * `TauCeti.ContinuousCohomology.exists_finite_forall_mem_range_coeffMap`: each class of
-  `Hⁿ(G, X)` has a finite set of values `S ⊆ X` such that it lies in the range of `coeffMap ι n`
+  `Hⁿ(G, X)` has a finite set of values `S ⊆ X` such that it lies in the range of
+  `(continuousCohomologyFunctor _ _ n).map ι`
   for every injective `ι : Y ⟶ X` whose range contains `S`.
 * `TauCeti.ContinuousCohomology.exists_finite_addSubgroup_coeffMap_eq`: each class of `Hⁿ(G, M)`,
   for a discrete torsion `G`-module `M`, comes from a finite `G`-stable subgroup of `M`.
@@ -128,18 +129,6 @@ section Lift
 
 variable {Y X : TopRep.{max v w} k G} (ι : Y ⟶ X)
 
-/-- The maps induced on the coinduced resolutions by an inducing morphism of representations are
-inducing in every degree: each term of the resolution of `Y` carries the topology induced from the
-corresponding term of the resolution of `X`. -/
-theorem resolutionMap_isInducing (hι : IsInducing ι.hom) :
-    ∀ n : ℕ, IsInducing (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom
-  | 0 => hι
-  | n + 1 =>
-    -- in degree `n + 1` the map is `F ↦ (resolutionResMap _ ι n) ∘ F`, by definition
-    ContinuousMap.isInducing_postcomp
-      ⟨_, map_continuous (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom⟩
-      (resolutionMap_isInducing hι n)
-
 variable [DiscreteTopology X.V]
 
 /-- An element of the coinduced resolution of `X` all of whose values lie in the range of an
@@ -163,7 +152,7 @@ theorem exists_resolutionMap_eq_of_resolutionValues_subset (hι : Function.Injec
       simp only [nhds_discrete, Filter.comap_pure, ← Set.image_singleton, hι.preimage_image,
         Filter.principal_singleton]
     have hcont : Continuous y :=
-      (resolutionMap_isInducing ι hind n).continuous_iff.2 <|
+      (hind.resolutionMap_id n).continuous_iff.2 <|
         (map_continuous (F : C(G, (resolutionX X n).V))).congr fun g ↦ (hy g).symm
     refine ⟨⟨y, hcont⟩, ?_⟩
     ext g
@@ -197,11 +186,13 @@ variable [CompactSpace G] {X : TopRep.{max v w} k G} [DiscreteTopology X.V]
 
 /-- **Every continuous cohomology class of a discrete representation of a compact group comes
 from finitely many values.** For each class `x ∈ Hⁿ(G, X)` there is a finite set `S ⊆ X` such that
-`x` lies in the image of `Hⁿ(G, Y)` under `coeffMap ι n` for every injective morphism `ι : Y ⟶ X`
+`x` lies in the image of `Hⁿ(G, Y)` under `(continuousCohomologyFunctor _ _ n).map ι` for every
+injective morphism `ι : Y ⟶ X`
 from a discrete representation whose range contains `S`. -/
 theorem exists_finite_forall_mem_range_coeffMap (n : ℕ) (x : continuousCohomology n X) :
     ∃ S : Set X.V, S.Finite ∧ ∀ (Y : TopRep.{max v w} k G) [DiscreteTopology Y.V] (ι : Y ⟶ X),
-      Function.Injective ι.hom → S ⊆ Set.range ι.hom → x ∈ Set.range (coeffMap ι n).hom := by
+      Function.Injective ι.hom → S ⊆ Set.range ι.hom →
+        x ∈ Set.range ((continuousCohomologyFunctor _ _ n).map ι).hom := by
   set K := homogeneousCochains X
   obtain ⟨c, rfl⟩ := K.homologyπ_surjective n x
   refine ⟨resolutionValues X (n + 1) (K.iCycles n c).val, finite_resolutionValues X _ _,
@@ -237,7 +228,7 @@ theorem exists_finite_forall_mem_range_coeffMap (n : ℕ) (x : continuousCohomol
   refine ⟨L.homologyπ n z, ?_⟩
   have h := ConcreteCategory.congr_hom (π_resMap (ContinuousMonoidHom.id G) ι n) z
   simp only [ConcreteCategory.comp_apply] at h
-  rw [coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   exact h.trans (congrArg _ hzc)
 
 end Cohomology
@@ -260,8 +251,8 @@ theorem exists_finite_addSubgroup_coeffMap_eq (hM : IsAddTorsion M) (n : ℕ)
     ∃ (N : AddSubgroup M) (hN : ∀ g : G, ∀ m ∈ N, g • m ∈ N), Finite N ∧
       letI := N.restrictDistribMulAction hN
       ∃ y : continuousCohomology n (ofDiscreteModule ℤ G N),
-        coeffMap (ofDiscreteModuleMap N.subtype.toIntLinearMap
-          (N.restrictDistribMulAction_coe_smul hN)) n y = x := by
+        (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap N.subtype.toIntLinearMap
+          (N.restrictDistribMulAction_coe_smul hN)) y = x := by
   obtain ⟨S, hS, h⟩ := exists_finite_forall_mem_range_coeffMap n x
   -- the values, read in `M` itself rather than in the underlying type of the representation
   let S' : Set M := S

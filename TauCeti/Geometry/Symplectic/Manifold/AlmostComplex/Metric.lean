@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.ComplexStructure
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
+public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Orientation
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
@@ -41,6 +42,8 @@ symplectic form on an oriented four-manifold, these are exactly the metrics of t
 ## Main results
 
 * `TauCeti.SmoothTwoForm.inner_innerOperator_apply`: its defining property.
+* `TauCeti.SmoothTwoForm.norm_innerOperator_le`: a bound `|σ(u, w)| ≤ C |u| |w|` bounds its
+  operator norm by `C`.
 * `TauCeti.SmoothAlmostComplexStructure.toEndomorphism_eq_innerOperator` and
   `TauCeti.SmoothAlmostComplexStructure.eq_of_inner_eq`: a smooth `J` with
   `g(u, v) = σ(u, J v)` is the operator of `σ`, so it is unique.
@@ -61,6 +64,9 @@ symplectic form on an oriented four-manifold, these are exactly the metrics of t
 * `TauCeti.SmoothAlmostComplexStructure.isCompatibleOrientation_of_symplectic`: when `σ` is
   nondegenerate, `g(u, v) = σ(u, J v)`, and `o` agrees fibrewise with the symplectic orientation of
   `σ`, `J` satisfies `IsCompatibleOrientation`.
+* `TauCeti.SmoothAlmostComplexStructure.isCompatibleOrientation_orientation`: in particular such a
+  `J` is compatible with the symplectic orientation of `σ`, for instance an orthogonal `J` with the
+  symplectic orientation of its Kähler two-form.
 
 ## References
 
@@ -156,6 +162,13 @@ theorem innerOperator_apply (σ : SmoothTwoForm I M) (x : M) (u : TangentSpace I
       twoVectorContraction ((alternatingFormEquiv (TangentSpace I x) 2).symm (σ.val x)) u :=
   (rfl)
 
+/-- If `|σ(u, w)| ≤ C |u| |w|` at `x`, the operator of `σ` at `x` has norm at most `C`. -/
+theorem norm_innerOperator_le (σ : SmoothTwoForm I M) {x : M} {C : ℝ} (hC : 0 ≤ C)
+    (hσ : ∀ u w : TangentSpace I x, |σ.eval₂ x u w| ≤ C * ‖u‖ * ‖w‖) :
+    ‖σ.innerOperator x‖ ≤ C :=
+  ContinuousLinearMap.opNorm_le_of_re_inner_le hC fun u w hu hw ↦ by
+    simpa [inner_innerOperator_apply, hu, hw] using (le_abs_self _).trans (hσ u w)
+
 end SmoothTwoForm
 
 /-! ### Almost complex structures with `g(u, v) = σ(u, J v)` -/
@@ -176,6 +189,16 @@ theorem inner_apply_left_eq_neg_swap
       (fun a b ↦ by
         simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using
           hJ x a b) u v)
+
+omit [FiniteDimensional ℝ E] in
+variable (J) in
+/-- An orthogonal smooth almost complex structure is skew-adjoint on each fibre:
+`⟪J u, v⟫ = -⟪u, J v⟫`. -/
+theorem inner_apply_left_eq_neg
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), inner ℝ (J x u) (J x v) = inner ℝ u v)
+    (x : M) (u v : TangentSpace I x) :
+    inner ℝ (J x u) v = -inner ℝ u (J x v) := by
+  rw [J.inner_apply_left_eq_neg_swap hJ, real_inner_comm u]
 
 omit [FiniteDimensional ℝ E] in
 /-- A smooth almost complex structure with `g(u, v) = σ(u, J v)` is orthogonal. -/
@@ -369,6 +392,17 @@ theorem isCompatibleOrientation_of_symplectic {J : SmoothAlmostComplexStructure 
       hg'
   rw [almostComplexStructureAt_apply] at h₀ h₂
   exact ⟨e, he.trans (ho x), h₀, h₂⟩
+
+/-- **An almost complex structure is compatible with the symplectic orientation of a compatible
+form.** On a Riemannian four-manifold, if the metric is `g(u, v) = σ(u, J v)` for a nondegenerate
+two-form `σ`, then `J` is compatible with the symplectic orientation of `σ`. For an orthogonal `J`
+this applies to its Kähler two-form (`SmoothAlmostComplexStructure.inner_eq_eval₂_kahlerTwoForm`).
+-/
+theorem isCompatibleOrientation_orientation {J : SmoothAlmostComplexStructure I M}
+    {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) (hk : finrank ℝ E = 4)
+    (hg : ∀ (x : M) (v w : TangentSpace I x), ⟪v, w⟫ = σ.eval₂ x v (J x w)) :
+    J.IsCompatibleOrientation (hσ.orientation hk) :=
+  isCompatibleOrientation_of_symplectic _ hσ hg fun x ↦ (hσ.orientationAt_orientation hk x).symm
 
 end SmoothAlmostComplexStructure
 

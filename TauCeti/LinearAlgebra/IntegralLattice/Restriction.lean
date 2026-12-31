@@ -10,10 +10,12 @@ public import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.PrimitiveEmbedding
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
+public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -39,6 +41,8 @@ The rationalization uses `IntegralLattice.ofIntegralForm` and Mathlib's
 
 ## Main declarations
 
+* `TauCeti.IntegralLattice.integralForm_restrict_injective` embeds a nondegenerate restriction
+  into its dual via the integral pairing.
 * `TauCeti.IntegralLattice.restrict`: restriction in the submodule's own rational ambient space.
 * `TauCeti.IntegralLattice.restrictCarrierEquiv`: the canonical integral carrier equivalence.
 * `TauCeti.IntegralLattice.exists_ne_zero_smul_restrictMap_eq`: clearing denominators in the
@@ -360,6 +364,19 @@ theorem restrictFull_form (L : IntegralLattice V) (N : Submodule ℤ V) (hN : N 
     [N.IsFullLattice ℚ] : (L.restrictFull N hN).form = L.form :=
   ofSubmodule_form _ _ _ _
 
+/-- The restricted pairing is injective when the restricted lattice is nondegenerate. -/
+theorem integralForm_restrict_injective
+    {W : Type*} [AddCommGroup W] [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
+    [(E'.restrict S).IsNondegenerate] : Function.Injective (E'.integralForm.restrict S) := by
+  intro x y hxy
+  apply (E'.restrictCarrierEquiv S).injective
+  apply (E'.restrict S).integralForm_injective
+  ext z
+  obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
+  rw [integralForm_restrictCarrierEquiv, integralForm_restrictCarrierEquiv]
+  simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using
+    LinearMap.congr_fun hxy t
+
 /-- Full restriction of a nondegenerate lattice is nondegenerate, since the form is unchanged. -/
 instance instIsNondegenerateRestrictFull (L : IntegralLattice V) [L.IsNondegenerate]
     (N : Submodule ℤ V) (hN : N ≤ L.carrier) [N.IsFullLattice ℚ] :
@@ -444,6 +461,27 @@ theorem restrictFullIsometry_apply (L : IntegralLattice V) (S : Submodule ℤ L)
   -- Unfold only the comparison constructor to use its carrier-extension characterization.
   simp only [restrictFullIsometry, Isometry.ofCarrierEquiv_apply]
   exact (LinearEquiv.congr_fun he x).symm
+
+/-- The rationalized image of `S` has rational rank equal to the integral rank of `S`. -/
+theorem finrank_range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) :
+    Module.finrank ℚ (LinearMap.range (L.restrictMap S)) = Module.finrank ℤ S := by
+  rw [LinearMap.finrank_range_of_inj (L.restrictMap_injective S),
+    ← (L.restrict S).finrank_carrier, (L.restrictCarrierEquiv S).symm.finrank_eq]
+
+/-- Restricting an even lattice to any submodule preserves evenness. -/
+theorem IsEven.restrict {L : IntegralLattice V} (hL : L.IsEven) (S : Submodule ℤ L) :
+    (L.restrict S).IsEven :=
+  (L.isEven_restrict_iff S).mpr fun x ↦
+    (L.even_integralNorm_iff x.val).mpr (hL.exists_norm_eq_two_mul x.val)
+
+/-- Restricting a negative definite integral lattice to any submodule yields a negative definite
+lattice. -/
+theorem IsNegDef.restrict {L : IntegralLattice V} (hL : L.IsNegDef) (S : Submodule ℤ L) :
+    (L.restrict S).IsNegDef := by
+  rw [isNegDef_iff] at hL ⊢
+  intro x hx
+  rw [← L.form_restrictMap S]
+  exact hL (L.restrictMap S x) (fun h ↦ hx (L.restrictMap_injective S (by simpa using h)))
 
 end IntegralLattice
 end TauCeti

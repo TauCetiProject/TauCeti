@@ -38,7 +38,8 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
 * `TauCeti.continuationMap R M ν`: the map `(P → M) →ₗ[R] (Q → M)` of a matrix `ν`, and
   `TauCeti.continuationMapₗ`: the same map as an `R`-linear map in the matrix.
 * `TauCeti.ContinuationCocycle mP mQ`: continuation cocycles between twisting cocycles, with
-  `refl` and `comp`.
+  `refl` and `comp`, and `TauCeti.ContinuationCocycle.reindex`, a continuation cocycle read along
+  bijections of the generators that move both gradings by the same constant.
 
 ## Main results
 
@@ -743,6 +744,44 @@ theorem continuationMap_twistedDifferential (ν : ContinuationCocycle mP mQ)
     continuationMap R M ν.ν (twistedDifferential mP.m ℳ dM f) =
       twistedDifferential mQ.m ℳ dM (continuationMap R M ν.ν f) :=
   TauCeti.continuationMap_twistedDifferential ν.ν mP.m mQ.m dM ν.mem_graded ν.continuation hM f
+
+section Reindex
+
+variable {P' : Type*} {Q' : Type*} [Fintype P'] [Fintype Q'] {ind' : P' → ℤ} {indQ' : Q' → ℤ}
+  {mP' : TwistingCocycle 𝒜 d P' ind'} {mQ' : TwistingCocycle 𝒜 d Q' indQ'}
+
+/-- **Reindexing a continuation cocycle.** Let `eP : P' ≃ P` and `eQ : Q' ≃ Q` identify the
+generators of twisting cocycles `mP'` and `mQ'` with those of `mP` and `mQ`, carrying the entries of
+`mP'` and `mQ'` to those of `mP` and `mQ`, and the gradings to those of `mP` and `mQ` moved by the
+same constant `c`. Then the entries `ν (eP x) (eQ y)` of a continuation cocycle `ν` from `mP` to
+`mQ` form a continuation cocycle from `mP'` to `mQ'`: the degree conditions and the signs of the
+continuation equation involve the gradings only through differences. -/
+def reindex (ν : ContinuationCocycle mP mQ) (eP : P' ≃ P) (eQ : Q' ≃ Q) (c : ℤ)
+    (hind : ∀ x, ind' x = ind (eP x) + c) (hindQ : ∀ y, indQ' y = indQ (eQ y) + c)
+    (hmP : ∀ x x', mP'.m x x' = mP.m (eP x) (eP x'))
+    (hmQ : ∀ y y', mQ'.m y y' = mQ.m (eQ y) (eQ y')) :
+    ContinuationCocycle mP' mQ' where
+  ν x y := ν.ν (eP x) (eQ y)
+  mem_graded x y := by
+    rw [hindQ, hind, add_sub_add_right_eq_sub]
+    exact ν.mem_graded _ _
+  continuation x y := by
+    rw [ν.continuation]
+    congr 1
+    · exact (Fintype.sum_equiv eP _ _ fun z ↦ by rw [hmP]).symm
+    · exact (Fintype.sum_equiv eQ _ _ fun z ↦ by
+        rw [hmQ, hind, hindQ, add_sub_add_right_eq_sub]).symm
+
+omit [GradedAlgebra 𝒜] in
+@[simp]
+theorem reindex_ν (ν : ContinuationCocycle mP mQ) (eP : P' ≃ P) (eQ : Q' ≃ Q) (c : ℤ)
+    (hind : ∀ x, ind' x = ind (eP x) + c) (hindQ : ∀ y, indQ' y = indQ (eQ y) + c)
+    (hmP : ∀ x x', mP'.m x x' = mP.m (eP x) (eP x'))
+    (hmQ : ∀ y y', mQ'.m y y' = mQ.m (eQ y) (eQ y')) (x : P') (y : Q') :
+    (ν.reindex eP eQ c hind hindQ hmP hmQ).ν x y = ν.ν (eP x) (eQ y) :=
+  (rfl)
+
+end Reindex
 
 end ContinuationCocycle
 

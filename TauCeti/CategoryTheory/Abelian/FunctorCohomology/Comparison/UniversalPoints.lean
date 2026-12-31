@@ -20,7 +20,8 @@ abelian functors to be bijective in every degree:
 
 * `CategoryTheory.Functor.bijectiveUpTo_extComparison_free_of_witnessed`: Čech descent for
   `extComparison` along a relation with everywhere-existent witnesses, via
-  `CategoryTheory.Witnessed`.
+  `CategoryTheory.Witnessed`. In degree `0` the comparison of witnessed chains is the comparison
+  along `v` (`CategoryTheory.Functor.whiskerRight_functorZeroIso_inv_comp_freeComparisonMap`).
 * `CategoryTheory.Functor.isExtComparisonBijective_of_fibers`: if `v : E' ⟶ φ ⋙ E` is the
   pullback of `u : Y' ⟶ φ ⋙ Y` along `t : E ⟶ Y` and the comparison is bijective along the fibre
   projection of `u` over `t(x)` for every point `x` of `E`, then the comparison is bijective along
@@ -31,6 +32,15 @@ abelian functors to be bijective in every degree:
   (`HasUniversalPoints.isExtComparisonBijective_of_isPullback`), along `u` itself
   (`HasUniversalPoints.isExtComparisonBijective`), and along the restriction of `u` over every
   subfunctor of `Y` (`HasUniversalPoints.isExtComparisonBijective_subfunctor`).
+
+The Čech descent uses maps `v : E' ⟶ φ ⋙ E` and `v₁ : L' ⟶ φ ⋙ L` carrying a witness relation
+`R' ⊆ E' ⊗ L'` into `R ⊆ E ⊗ L`. They induce comparisons of witnessed points, which commute with
+reindexing the witnesses (`CategoryTheory.Functor.witnessedComparison_reindex`). On points
+without witnesses they are `CategoryTheory.Functor.freeComparisonMap φ v`
+(`CategoryTheory.Functor.whiskerRight_functorZeroIso_hom_comp_freeComparisonMap`). For `φ = 𝟭 C`,
+after the quotient projections and `CategoryTheory.Witnessed.fromRelative`, the comparison of
+points without witnesses agrees with the map `ℤ[E'] / ℤ[U'] ⟶ ℤ[E] / ℤ[U]` of relative free
+functors induced by `v` (`CategoryTheory.Functor.cokernel_π_relativeFreeMap_comp_fromRelative`).
 
 ## References
 
@@ -77,6 +87,66 @@ lemma witnessedComparison_reindex (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : 
     (funext fun i ↦ by
       rw [witnessedComparison_app_val_snd, Witnessed.reindex_app_snd,
         Witnessed.reindex_app_snd, witnessedComparison_app_val_snd]))
+
+/-- In degree `0`, the comparison of witnessed points along `(v, v₁)` is
+`freeComparisonMap φ v` on the points without witnesses, through `Witnessed.functorZeroIso`. -/
+@[reassoc]
+lemma whiskerRight_functorZeroIso_hom_comp_freeComparisonMap (φ : C' ⥤ C) {E L : C ⥤ Type w}
+    {E' L' : C' ⥤ Type w} (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
+    (hrel : ∀ (D : C') (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj (φ.obj D)) :
+    Functor.whiskerRight (Witnessed.functorZeroIso R').hom AddCommGrpCat.free ≫
+        freeComparisonMap φ v =
+      freeComparisonMap φ (witnessedComparison φ R R' v v₁ hrel 0) ≫
+        φ.whiskerLeft (Functor.whiskerRight (Witnessed.functorZeroIso R).hom AddCommGrpCat.free) :=
+  whiskerRight_comp_freeComparisonMap_of_app φ fun D t ↦ by
+    rw [Witnessed.functorZeroIso_hom_app, Witnessed.functorZeroIso_hom_app,
+      witnessedComparison_app_val_fst]
+
+/-- In degree `0` and for `φ = 𝟭 C`, the comparison of witnessed points along `(v, v₁)` agrees,
+after the quotient projections and `Witnessed.fromRelative`, with the map
+`ℤ[E'] / ℤ[U'] ⟶ ℤ[E] / ℤ[U]` induced by `v`. -/
+lemma cokernel_π_relativeFreeMap_comp_fromRelative {E L E' L' : C ⥤ Type w}
+    (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ 𝟭 C ⋙ E) (v₁ : L' ⟶ 𝟭 C ⋙ L)
+    (hrel : ∀ (D : C) (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj ((𝟭 C).obj D))
+    {U' : Subfunctor E'} {U : Subfunctor E} (hv : U' ≤ U.preimage v)
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A) :
+    cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free) ≫ U'.relativeFreeMap U v hv ≫
+        (𝟭 _).map (Witnessed.fromRelative hU) =
+      Functor.whiskerRight (Witnessed.functorZeroIso R').inv AddCommGrpCat.free ≫
+        Functor.whiskerRight (witnessedComparison (𝟭 C) R R' v v₁ hrel 0) AddCommGrpCat.free ≫
+          (𝟭 _).map (cokernel.π (Witnessed.boundary R 0)) := by
+  -- For `φ = 𝟭 C`, `freeComparisonMap` is `Functor.whiskerRight · AddCommGrpCat.free`; pass to
+  -- the inverses of the isomorphisms `Witnessed.functorZeroIso`.
+  have h : Functor.whiskerRight v AddCommGrpCat.free ≫
+      Functor.whiskerRight (Witnessed.functorZeroIso R).inv AddCommGrpCat.free =
+      Functor.whiskerRight (Witnessed.functorZeroIso R').inv AddCommGrpCat.free ≫
+        Functor.whiskerRight (witnessedComparison (𝟭 C) R R' v v₁ hrel 0) AddCommGrpCat.free := by
+    rw [← Functor.isoWhiskerRight_inv, ← Functor.isoWhiskerRight_inv, Iso.comp_inv_eq,
+      Category.assoc, Iso.eq_inv_comp]
+    exact whiskerRight_functorZeroIso_hom_comp_freeComparisonMap (𝟭 C) R R' v v₁ hrel
+  simp only [Functor.id_map, Subfunctor.π_comp_relativeFreeMap_assoc,
+    Witnessed.cokernel_π_fromRelative, reassoc_of% h]
+
+/-- In degree `0`, the free-functor comparison on witnessed chains is the comparison along `v`,
+transported along `Witnessed.functorZeroIso`. -/
+@[reassoc]
+lemma whiskerRight_functorZeroIso_inv_comp_freeComparisonMap (φ : C' ⥤ C) {E L : C ⥤ Type w}
+    {E' L' : C' ⥤ Type w} (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
+    (hrel : ∀ (D : C') (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj (φ.obj D)) :
+    Functor.whiskerRight (Witnessed.functorZeroIso R').inv AddCommGrpCat.free ≫
+        freeComparisonMap φ (witnessedComparison φ R R' v v₁ hrel 0) =
+      freeComparisonMap φ v ≫
+        φ.whiskerLeft (Functor.whiskerRight (Witnessed.functorZeroIso R).inv AddCommGrpCat.free) :=
+  whiskerRight_comp_freeComparisonMap_of_app φ fun _ _ ↦ Subtype.ext (Prod.ext
+    (by rw [witnessedComparison_app_val_fst, Witnessed.functorZeroIso_inv_app_fst,
+      Witnessed.functorZeroIso_inv_app_fst])
+    (funext fun i : Fin 0 ↦ i.elim0))
 
 /-- **Witnessed Čech descent for `extComparison`.** Given relations `R ⊆ E ⊗ L` and `R' ⊆ E' ⊗ L'`
 with everywhere-existent witnesses and maps `(v, v₁)` preserving the relation, if the comparison on
@@ -138,9 +208,7 @@ theorem bijectiveUpTo_extComparison_free_of_witnessed
       freeComparisonMap φ v =
       α 0 ≫ φ.whiskerLeft
         (Functor.whiskerRight (Witnessed.functorZeroIso R).hom AddCommGrpCat.free) :=
-    whiskerRight_comp_freeComparisonMap_of_app φ fun D t ↦ by
-      rw [Witnessed.functorZeroIso_hom_app, Witnessed.functorZeroIso_hom_app,
-        witnessedComparison_app_val_fst]
+    whiskerRight_functorZeroIso_hom_comp_freeComparisonMap φ R R' v v₁ hrel
   simp only [Iso.trans_hom, asIso_hom, Functor.isoWhiskerRight_hom, Category.assoc]
   rw [h0_eq, ← Category.assoc, hc_bd 0, Category.assoc, Functor.whiskerLeft_comp]
 
@@ -329,14 +397,14 @@ theorem isExtComparisonBijective_of_isPullback (hu : HasUniversalPoints φ β u)
   refine isExtComparisonBijective_of_fibers φ β t hpb fun A x ↦ ?_
   obtain ⟨B, z, s, huniv⟩ := hu A (t.app A x)
   let eA : (uliftCoyoneda.{max u w}.obj (Opposite.op A)).CorepresentableBy A :=
-    Functor.corepresentableByUliftFunctorEquiv.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op A))
+    Functor.CorepresentableBy.uliftCoyoneda (Opposite.op A)
   rw [eA.isExtComparisonBijective_iff_of_corepresentable huniv.corepresentableBy φ β
     (fiberOverProj φ u (t.app A x))]
   have h2 : eA.homEquiv.symm ((fiberOverProj φ u (t.app A x)).app B
       (huniv.corepresentableBy.homEquiv (𝟙 B))) = s := by
+    refine (Functor.CorepresentableBy.uliftCoyoneda_homEquiv_symm_apply _ _).trans ?_
     rw [fiberOverProj_app_apply]
-    simp [eA]
+    simp
   simpa only [h2] using huniv.coeff_bijective
 
 /-- If `u : Y' ⟶ φ ⋙ Y` has universal points for `(φ, β)`, then the comparison is bijective in all

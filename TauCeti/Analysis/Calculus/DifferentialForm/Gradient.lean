@@ -50,12 +50,16 @@ So the derivative of a differentiable gradient field is symmetric, `∂ⱼ hᵢ 
 (`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm`).
 
 On the dual `E*` of a finite-dimensional space, write a gradient as `dF(c) = b ↦ b (k c)` for a
-map `k : E* → E`. A smooth such gradient on an open set `W` can be cut off to a gradient on all of
-`E*` which agrees with it near a closed subset of `W` and vanishes outside a closed subset of `W`
+map `k : E* → E`. Its derivative is symmetric, `b' (dk b) = b (dk b')`
+(`TauCeti.apply_fderiv_comm_of_eventually_hasFDerivAt`), and `F` is `Cⁿ⁺¹` where `k` is `Cⁿ`
+(`TauCeti.contDiffOn_succ_of_forall_hasFDerivAt`). A smooth such gradient on an open set `W` can be
+cut off to a gradient on all of `E*` which agrees with it near a closed subset of `W` and vanishes
+outside a closed subset of `W`
 (`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`), by cutting off the potential `F`
 (`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`). Translating the argument of such a
 gradient `k = ∇F` gives the gradient of the translate of `F`
-(`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`).
+(`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`), and adding a constant `d` to `k` gives the gradient
+of `F + (c ↦ c d)` (`HasFDerivAt.add_inclusionInDoubleDual`).
 
 ## References
 
@@ -72,19 +76,19 @@ open scoped ContDiff
 
 namespace TauCeti
 
-/-- **Covector fields with symmetric derivative have closed one-forms.** If `L : E → E →L[𝕜] F`
-is differentiable at `x` with symmetric derivative there, `dL(v)(w) = dL(w)(v)`, then the one-form
-`ofSubsingletonLIE 0 ∘ L` has exterior derivative zero at `x`. -/
+/-- **Covector fields with symmetric derivative have closed one-forms.** If the derivative
+of `L : E → E →L[𝕜] F` at `x` is symmetric, `dL(v)(w) = dL(w)(v)`, then the one-form
+`ofSubsingletonLIE 0 ∘ L` has exterior derivative zero at `x`. Where `L` is not differentiable, both
+derivatives take the value zero. -/
 theorem extDeriv_ofSubsingletonLIE_eq_zero {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    {L : E → E →L[𝕜] F} {x : E} (hL : DifferentiableAt 𝕜 L x)
-    (hsym : ∀ v w, fderiv 𝕜 L x v w = fderiv 𝕜 L x w v) :
+    {L : E → E →L[𝕜] F} {x : E} (hsym : ∀ v w, fderiv 𝕜 L x v w = fderiv 𝕜 L x w v) :
     extDeriv (fun y ↦ ofSubsingletonLIE (0 : Fin 1) (L y)) x = 0 := by
   ext m
   have hm : m = ![m 0, m 1] := by
     ext i
     fin_cases i <;> rfl
-  rw [hm, extDeriv_ofSubsingletonLIE_apply_pair hL]
+  rw [hm, extDeriv_ofSubsingletonLIE_apply_pair]
   simp [hsym]
 
 variable {ι : Type*} [Fintype ι] {h : (ι → ℝ) → ι → ℝ} {c : ι → ℝ}
@@ -115,6 +119,33 @@ theorem fderiv_dotProduct_comm_of_eventually_hasFDerivAt {S : (ι → ℝ) → �
   rw [← fderiv_sum_smul_proj_apply hh, ← fderiv_sum_smul_proj_apply hh]
   exact second_derivative_symmetric_of_eventually_of_real hS hL.hasFDerivAt v w
 
+/-- **The derivative of a gradient on a dual space is symmetric.** If a function `F` on the dual of
+`E` has differential `b ↦ b (k c')` at every `c'` near `c`, for a map `k` with values in `E` which
+is differentiable at `c`, then `b' (dk b) = b (dk b')` at `c`: both sides are second derivatives of
+`F`. -/
+theorem apply_fderiv_comm_of_eventually_hasFDerivAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ} {c : StrongDual ℝ E}
+    (hF : ∀ᶠ c' in 𝓝 c, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c')) c')
+    (hk : DifferentiableAt ℝ k c) (b b' : StrongDual ℝ E) :
+    b' (fderiv ℝ k c b) = b (fderiv ℝ k c b') := by
+  have hk' : HasFDerivAt (fun c ↦ NormedSpace.inclusionInDoubleDual ℝ E (k c))
+      ((NormedSpace.inclusionInDoubleDual ℝ E).comp (fderiv ℝ k c)) c :=
+    (NormedSpace.inclusionInDoubleDual ℝ E).hasFDerivAt.comp _ hk.hasFDerivAt
+  simpa using second_derivative_symmetric_of_eventually_of_real hF hk' b b'
+
+/-- **A function with a `Cⁿ` gradient is `Cⁿ⁺¹`.** If a function `F` on an open set `W` of the dual
+of `E` has differential `b ↦ b (k c)` at every `c ∈ W`, for a map `k` with values in `E` which is
+`Cⁿ` on `W`, then `F` is `Cⁿ⁺¹` on `W`. In particular `F` is smooth where `k` is. -/
+theorem contDiffOn_succ_of_forall_hasFDerivAt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {W : Set (StrongDual ℝ E)} (hW : IsOpen W) {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ}
+    {n : ℕ∞} (hk : ContDiffOn ℝ n k W)
+    (hF : ∀ c ∈ W, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) :
+    ContDiffOn ℝ (n + 1) F W :=
+  (contDiffOn_succ_iff_fderiv_of_isOpen hW).2
+    ⟨fun c hc ↦ (hF c hc).differentiableAt.differentiableWithinAt, by simp,
+      ((NormedSpace.inclusionInDoubleDual ℝ E).contDiff.comp_contDiffOn hk).congr
+        fun c hc ↦ by rw [(hF c hc).fderiv, Function.comp_apply]⟩
+
 section Cutoff
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -132,15 +163,11 @@ theorem exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed {W K : Set (StrongDu
       IsOpen O ∧ K ⊆ O ∧ IsClosed D ∧ D ⊆ W ∧ ContDiff ℝ ∞ k' ∧
       (∀ c, HasFDerivAt F' (NormedSpace.inclusionInDoubleDual ℝ E (k' c)) c) ∧
       EqOn k' k O ∧ ∀ c ∉ D, k' c = 0 := by
-  -- `F` is smooth on `W`, its differential being the smooth map `c ↦ b ↦ b (k c)`.
-  have hFs : ContDiffOn ℝ ∞ F W := by
-    refine (contDiffOn_infty_iff_fderiv_of_isOpen hW).2
-      ⟨fun c hc ↦ (hF c hc).differentiableAt.differentiableWithinAt, ?_⟩
-    exact ((NormedSpace.inclusionInDoubleDual ℝ E).contDiff.comp_contDiffOn hk).congr
-      fun c hc ↦ by rw [(hF c hc).fderiv, Function.comp_apply]
   -- Cut `F` off to a smooth `G`, equal to `F` near `K` and vanishing off `tsupport G ⊆ W`; then
   -- `k'` is the gradient of `G`.
-  obtain ⟨G, hG, hGW, -, hGF⟩ := hFs.exists_contDiff_eventuallyEq_on_isClosed hK hW hKW
+  obtain ⟨G, hG, hGW, -, hGF⟩ :=
+    (contDiffOn_succ_of_forall_hasFDerivAt hW hk hF).exists_contDiff_eventuallyEq_on_isClosed
+      hK hW hKW
   refine ⟨fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ G c), G,
     {c | G =ᶠ[𝓝 c] F} ∩ W, tsupport G, isOpen_setOfPred_eventually_nhds.inter hW,
     fun c hc ↦ ⟨hGF c hc, hKW hc⟩, isClosed_tsupport G, hGW,
@@ -170,6 +197,16 @@ theorem contDiffOn_and_hasFDerivAt_comp_sub {E : Type*} [NormedAddCommGroup E] [
   ⟨hk.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
     hF.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
     fun _ hc ↦ (hasFDerivAt_comp_sub d).2 (hkF _ (hWV hc))⟩
+
+/-- **Shifting a gradient by a constant.** If `k = ∇F` at `c`, then `k + d` is the gradient of
+`F + (c ↦ c d)` at `c`. -/
+theorem _root_.HasFDerivAt.add_inclusionInDoubleDual {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ} {c : StrongDual ℝ E}
+    (hF : HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) (d : E) :
+    HasFDerivAt (fun c ↦ F c + NormedSpace.inclusionInDoubleDual ℝ E d c)
+      (NormedSpace.inclusionInDoubleDual ℝ E (k c + d)) c := by
+  rw [map_add]
+  exact hF.add (NormedSpace.inclusionInDoubleDual ℝ E d).hasFDerivAt
 
 end TauCeti
 
@@ -245,11 +282,9 @@ theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric_of_subset
     (hD : StarConvex ℝ c₀ D) (hDo : IsOpen D) {C : Set E} (hC : StarConvex ℝ c₀ C) (hCD : C ⊆ D)
     (hr : 1 ≤ r) (hL : ContDiffOn ℝ r L D)
     (hsym : ∀ c ∈ C, ∀ v w, fderiv ℝ L c v w = fderiv ℝ L c w v) :
-    ∃ S : E → F, ContDiffOn ℝ r S D ∧ ∀ c ∈ C, HasFDerivAt S (L c) c := by
-  have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
-  exact hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero_of_subset hDo hC hCD hr hL
-    fun c hc ↦ TauCeti.extDeriv_ofSubsingletonLIE_eq_zero
-      ((hL.differentiableOn hr' c (hCD hc)).differentiableAt (hDo.mem_nhds (hCD hc))) (hsym c hc)
+    ∃ S : E → F, ContDiffOn ℝ r S D ∧ ∀ c ∈ C, HasFDerivAt S (L c) c :=
+  hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero_of_subset hDo hC hCD hr hL
+    fun c hc ↦ TauCeti.extDeriv_ofSubsingletonLIE_eq_zero (hsym c hc)
 
 /-- **Covector fields with symmetric derivative on star-convex sets are gradients.** Let `D` be an
 open set, star-convex with respect to `c₀`, and let `L : E → E →L[ℝ] F` be `Cʳ` on `D`, `r ≥ 1`,
@@ -260,11 +295,9 @@ theorem exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric (hD : StarConve
     (hDo : IsOpen D) (hr : 1 ≤ r) (hL : ContDiffOn ℝ r L D)
     (hsym : ∀ c ∈ D, ∀ v w, fderiv ℝ L c v w = fderiv ℝ L c w v) :
     ∃ S : E → F, ContDiffOn ℝ (r + 1) S D ∧ ∀ c ∈ D, HasFDerivAt S (L c) c := by
-  have hr' : (r : ℕ∞ω) ≠ 0 := (lt_of_lt_of_le zero_lt_one (by exact_mod_cast hr)).ne'
   -- The one-form of `L` is closed, since the derivative of `L` is symmetric.
   exact hD.exists_contDiffOn_forall_hasFDerivAt_of_extDeriv_eq_zero hDo hr hL fun c hcD ↦
-    TauCeti.extDeriv_ofSubsingletonLIE_eq_zero
-      ((hL.differentiableOn hr' c hcD).differentiableAt (hDo.mem_nhds hcD)) (hsym c hcD)
+    TauCeti.extDeriv_ofSubsingletonLIE_eq_zero (hsym c hcD)
 
 end General
 

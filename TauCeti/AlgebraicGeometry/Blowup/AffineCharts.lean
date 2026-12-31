@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
+
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ReesAlgebra
 public import TauCeti.RingTheory.ReesAlgebra.AffineBlowup
@@ -31,6 +34,8 @@ with blowups, such as the blowup of the node `xy = πⁿ` at its singular point,
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.mul_divBy_eq_one_of_comp_affineBlowupι_eq`: on the overlap
+  of the charts of `a` and `b`, the pulled-back ratios `b/a` and `a/b` are reciprocal.
 * `TauCeti.AlgebraicGeometry.opensRange_affineBlowupι`: the chart of `a` is an open immersion onto
   the standard open `D₊(a t)`.
 * `TauCeti.AlgebraicGeometry.affineBlowupι_preimage_basicOpen`: on the chart of `a`, the chart of
@@ -174,5 +179,35 @@ theorem comap_affineBlowupι_toSpecCoeff {a : R} (S : Type u) [CommRing S] [Alge
         (Scheme.ΓSpecIso (.of (I.affineBlowup a S))).inv.hom) := by
   rw [← comap_comp, affineBlowupι_toSpecCoeff,
     comap_ofIdealSpec, CommRingCat.hom_ofHom]
+
+/-- On the overlap of two affine blowup charts, the pulled-back ratios b/a and a/b
+are reciprocal. -/
+theorem mul_divBy_eq_one_of_comp_affineBlowupι_eq
+    {A : Type u} [CommRing A] {I : Ideal A} {a b : A}
+    (Sa Sb : Type u) [CommRing Sa] [CommRing Sb] [Algebra A Sa] [Algebra A Sb]
+    [IsLocalization.Away a Sa] [IsLocalization.Away b Sb]
+    (ha : a ∈ I) (hb : b ∈ I) {P : Scheme.{u}}
+    (p₀ : P ⟶ Spec (.of (I.affineBlowup a Sa)))
+    (p₁ : P ⟶ Spec (.of (I.affineBlowup b Sb)))
+    (heq : p₀ ≫ affineBlowupι Sa ha = p₁ ≫ affineBlowupι Sb hb) :
+    p₀.specHomRingHom ⟨TauCeti.Localization.divBy b a, Ideal.divBy_mem_affineBlowup hb⟩ *
+      p₁.specHomRingHom ⟨TauCeti.Localization.divBy a b, Ideal.divBy_mem_affineBlowup ha⟩ = 1 := by
+  let q₀ : P ⟶ Spec (.of (HomogeneousLocalization.Away (grade I) (monomialDegreeOne ha))) :=
+    p₀ ≫ Spec.map (awayEquivAffineBlowup Sa ha).toRingEquiv.toCommRingCatIso.hom
+  let q₁ : P ⟶ Spec (.of (HomogeneousLocalization.Away (grade I) (monomialDegreeOne hb))) :=
+    p₁ ≫ Spec.map (awayEquivAffineBlowup Sb hb).toRingEquiv.toCommRingCatIso.hom
+  have ha' := monomialDegreeOne_mem_grade ha
+  have hb' := monomialDegreeOne_mem_grade hb
+  have hcharts : q₀ ≫ Proj.awayι (grade I) (monomialDegreeOne ha) ha' one_pos =
+      q₁ ≫ Proj.awayι (grade I) (monomialDegreeOne hb) hb' one_pos := by
+    simpa only [q₀, q₁, affineBlowupι_def, Category.assoc] using heq
+  have h := Proj.appTop_awayMk_mul_appTop_awayMk_eq_one (grade I) one_pos ha' hb' q₀ q₁ hcharts
+  rw [mul_comm] at h
+  simp only [← Scheme.Hom.specHomRingHom_def] at h
+  simp only [q₀, q₁, RingEquiv.toCommRingCatIso_hom, Scheme.Hom.comp_SpecMap_specHomRingHom,
+    RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] at h
+  rw [awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sa ha hb,
+    awayEquivAffineBlowup_apply_mk_monomialDegreeOne Sb hb ha] at h
+  exact h
 
 end TauCeti.AlgebraicGeometry

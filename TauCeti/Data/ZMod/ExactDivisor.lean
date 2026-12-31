@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.Units
 public import TauCeti.Algebra.Ring.Idempotent.Units
-public import TauCeti.Data.ZMod.Divisibility
+public import TauCeti.Data.ZMod.ChineseRemainder
 public import TauCeti.Data.Nat.ExactDivisor
 public import Mathlib.Algebra.Group.Prod
 

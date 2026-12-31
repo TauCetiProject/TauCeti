@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology.Commutative
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.SecondCohomology.Basic
 public import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
@@ -35,31 +35,29 @@ invariant under gauge transformations
 
 * **Surjectivity.** For a nondegenerate `κ`, every nonzero parallel section `ξ` pairs nontrivially
   with some class: some two-form `c` has `∫_Σ κ(c, ξ) ≠ 0`, by the nondegeneracy of the integrated
-  pairing of tensorial forms (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`).
+  pairing of tensorial forms
+  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_zero_right_ne_zero`).
   So the pairing separates the parallel sections
   (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_separatingRight`), and since
   `H⁰_A(Σ; ad P)` is finite-dimensional, `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is onto
   (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_surjective`).
-* **Commutative structure group.** For a commutative group, `dim H²_A = dim 𝔤 = dim H⁰_A` on a
-  closed connected oriented surface
-  (`finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative`, in the namespace
-  `TauCeti.PrincipalBundle`), so the surjective pairing is an isomorphism
-  (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairingEquivOfIsMulCommutative`): this is
-  the duality `H²_A ≃ (H⁰_A)*` of the deformation complex. For `U(1)` both sides are lines
-  (`TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`).
 
-For a flat connection the pairing is injective for every structure group, which is twisted
-Poincaré duality in top degree for the local system `ad P`
-(`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`). Twisted Poincaré duality only
-needs the connection that `A` induces on `ad P` to be flat; injectivity under that weaker
-hypothesis, for instance at a nonzero central constant-curvature level, is not proved here.
+When the curvature of `A` takes values in the centre of `𝔤`, for instance for a flat connection or
+at a constant central curvature level `X ⊗ vol_Σ`, the connection that `A` induces on `ad P` is
+flat and the pairing is injective for every structure group, which is twisted Poincaré duality in
+top degree for the local system `ad P`
+(`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality`). This covers every connection
+when the structure group is commutative, as its Lie algebra is abelian
+(`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`); there,
+over a closed connected oriented surface, `dim H²_A = dim 𝔤 = dim H⁰_A`
+(`finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative`, in the namespace
+`TauCeti.PrincipalBundle`), and for `U(1)` both sides are lines
+(`TauCeti.PrincipalBundle.finrank_adCohomologyTwo_circle`).
 
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing`: the pairing
   `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*`, `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))`.
-* `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairingEquivOfIsMulCommutative`: for a
-  commutative structure group, the pairing as an isomorphism `H²_A ≃ (H⁰_A)*`.
 
 ## Main results
 
@@ -69,8 +67,6 @@ hypothesis, for instance at a nonzero central constant-curvature level, is not p
   `κ`, every nonzero parallel section pairs nontrivially with some class.
 * `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_surjective`: for a nondegenerate `κ`,
   `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is surjective.
-* `TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`: for a
-  commutative structure group over a closed connected oriented surface, it is bijective.
 
 ## References
 
@@ -162,12 +158,9 @@ theorem poincarePairing_separatingRight (hκs : ∀ u v, κ u v = κ v u)
     (poincarePairing hκ o hβ hκs hA).SeparatingRight := by
   intro ξ hξ
   by_contra hne
-  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_ne_zero (hκ := hκ) (l := 2) o rfl hκ'
-    (η := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hne (Subtype.ext h)
-  have h := hξ (mk hβ hA c)
-  rw [poincarePairing_mk_apply] at h
-  rw [LinearEquiv.cast_refl_apply, adPairing_swap_zero hκs, LinearEquiv.cast_refl_apply] at hc
-  exact hc h
+  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_zero_right_ne_zero (hκ := hκ) o hκs hκ'
+    (ξ := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hne (Subtype.ext h)
+  exact hc ((poincarePairing_mk_apply hκ o hβ hκs hA c ξ).symm.trans (hξ (mk hβ hA c)))
 
 /-- **The pairing `H²_A → (H⁰_A)*` is surjective** for a symmetric nondegenerate `κ`, whenever the
 space `H⁰_A(Σ; ad P)` of parallel sections is finite-dimensional, as it is on a connected surface
@@ -178,46 +171,6 @@ theorem poincarePairing_surjective (hκs : ∀ u v, κ u v = κ v u)
     Surjective (poincarePairing hκ o hβ hκs hA) :=
   LinearMap.flip_injective_iff₂.1
     (poincarePairing_separatingRight hκ o hβ hκs hκ' hA).flip_injective
-
-/-! ### Commutative structure group -/
-
-section Commutative
-
-variable [ConnectedSpace B] [IsMulCommutative G]
-
-/-- **Duality `H²_A ≃ (H⁰_A)*` for a commutative structure group**: over a closed connected
-oriented surface, for a symmetric nondegenerate `κ`, the pairing
-`H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*`, `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))`, is bijective. -/
-theorem poincarePairing_bijective_of_isMulCommutative (hκs : ∀ u v, κ u v = κ v u)
-    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A) :
-    Bijective (poincarePairing hκ o hβ hκs hA) := by
-  have := IG.t2Space_of_lieGroup (G := G) ∞
-  have : FiniteDimensional ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) :=
-    hA.finiteDimensional_ker_adCovariantDeriv hβ
-  have := finiteDimensional_adCohomologyTwo_of_isMulCommutative hβ o hA
-  have : FiniteDimensional ℝ (Module.Dual ℝ (LinearMap.ker (adCovariantDeriv hβ hA))) :=
-    Subspace.instModuleDualFiniteDimensional
-  have hsurj := poincarePairing_surjective hκ o hβ hκs hκ' hA
-  refine ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).2 hsurj, hsurj⟩
-  rw [Subspace.dual_finrank_eq,
-    finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative hβ o hA]
-
-/-- The **duality isomorphism `H²_A ≃ (H⁰_A)*` for a commutative structure group**, given by the
-pairing `[c] ↦ (ξ ↦ ∫_Σ κ(c, ξ))` over a closed connected oriented surface, for a symmetric
-nondegenerate `κ`. -/
-def poincarePairingEquivOfIsMulCommutative (hκs : ∀ u v, κ u v = κ v u)
-    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A) :
-    adCohomologyTwo hβ hA ≃ₗ[ℝ] Module.Dual ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) :=
-  .ofBijective _ (poincarePairing_bijective_of_isMulCommutative hκ o hβ hκs hκ' hA)
-
-@[simp]
-theorem poincarePairingEquivOfIsMulCommutative_apply (hκs : ∀ u v, κ u v = κ v u)
-    (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A) (x : adCohomologyTwo hβ hA) :
-    poincarePairingEquivOfIsMulCommutative hκ o hβ hκs hκ' hA x =
-      poincarePairing hκ o hβ hκs hA x :=
-  (rfl)
-
-end Commutative
 
 end adCohomologyTwo
 

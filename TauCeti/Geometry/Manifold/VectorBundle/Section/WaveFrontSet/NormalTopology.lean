@@ -15,31 +15,32 @@ import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 
 Let `M` be a manifold without boundary modelled on a finite-dimensional real inner product space
 `E`, and let `Γ` be a set of covectors of `M`, typically a closed cone of nonzero covectors. This
-file defines Hörmander's space `𝓓'_Γ` of the continuous linear functionals `T` on the bundle tests
-`TauCeti.BundleTest I F V` whose wave front set lies in `Γ`, with its *normal topology*, and
-specializes it to the space `𝓓'_Γ(M)` of the scalar distributions on `M`
-(`TauCeti.BundleDistribution.ScalarWaveFrontSpace Γ`).
+file defines Hörmander's space `𝓓'_Γ` of the continuous real-linear functionals `T` on the bundle
+tests `TauCeti.BundleTest I F V`, with values in a field `𝕜` between `ℝ` and `ℂ`, whose wave front
+set lies in `Γ`, with its *normal topology*, and specializes it to the space `𝓓'_Γ(M)` of the
+scalar distributions on `M` with values in `𝕜`
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace 𝕜 Γ`).
 
 The topology is read in charts. The set `Γ` is read in the preferred chart `c_α` at each point `α`
-as the set `Γ_α` of the pairs `(c_α y, ξ ∘ D(c_α⁻¹)(c_α y))` for the covectors `ξ ∈ Γ` at points
-`y` of the chart domain (`TauCeti.BundleDistribution.chartCone`), a covector of `E` being
-identified with a vector through the inner product. When `Γ` is a closed cone of nonzero
-covectors, `Γ_α` is a closed cone of nonzero vectors over the chart target
-(`TauCeti.BundleDistribution.isOpen_diff_chartCone`). A functional `T` is read in `c_α` as a
-complex distribution `T_α` on the chart target, through readings
-(`TauCeti.BundleTest.ChartReadings`) which are linear, read the wave front set of `T` into `Γ_α`,
-and determine `T`. So `T_α` lies in the Euclidean space `𝓓'_{Γ_α}(c_α(dom c_α))` with its normal
-topology (`TauCeti.WaveFrontSpace`) when the wave front set of `T` lies in `Γ`. The normal topology
-of `𝓓'_Γ` (`TauCeti.BundleTest.ChartWaveFrontSpace`) is the coarsest topology making all these
-readings continuous (`TauCeti.BundleTest.ChartWaveFrontSpace.readingCLM`): a net converges in
-`𝓓'_Γ` exactly when its readings converge in the normal topologies of the charts
-(`TauCeti.BundleTest.ChartWaveFrontSpace.tendsto_nhds_iff`). This is how Hörmander transfers
-`𝓓'_Γ` to manifolds. It makes `𝓓'_Γ` a Hausdorff real topological vector space, since a
-functional is determined by its readings. The topology is induced by the readings in all the
-preferred charts together (`TauCeti.BundleTest.ChartWaveFrontSpace.isInducing_pi_readingCLM`), so
-the topology of bounded convergence of continuous linear maps into `𝓓'_Γ` is induced by composing
-with them (`ContinuousLinearMap.isInducing_postcomp`): a family of such maps is continuous
-exactly when its compositions with all the readings are
+as the set `Γ_α` of the pairs `(c_α y, ξ ∘ D(c_α⁻¹)(c_α y))` for the covectors `ξ ∈ Γ` at points `y`
+of the chart domain (`TauCeti.BundleDistribution.chartCone`), a covector of `E` being identified
+with a vector through the inner product. When `Γ` is a closed cone of nonzero covectors, `Γ_α` is a
+closed cone of nonzero vectors over the chart target
+(`TauCeti.BundleDistribution.isOpen_diff_chartCone`). A functional `T` is read in `c_α` as a complex
+distribution `T_α` on the chart target, through readings (`TauCeti.BundleTest.ChartReadings`) which
+are linear over `𝕜`, read the wave front set of `T` into `Γ_α`, and determine `T`. So `T_α` lies in
+the Euclidean space `𝓓'_{Γ_α}(c_α(dom c_α))` with its normal topology (`TauCeti.WaveFrontSpace`)
+when the wave front set of `T` lies in `Γ`. The normal topology of `𝓓'_Γ`
+(`TauCeti.BundleTest.ChartWaveFrontSpace`) is the coarsest topology making all these readings
+continuous (`TauCeti.BundleTest.ChartWaveFrontSpace.readingCLM`): a net converges in `𝓓'_Γ` exactly
+when its readings converge in the normal topologies of the charts
+(`TauCeti.BundleTest.ChartWaveFrontSpace.tendsto_nhds_iff`). This is how Hörmander transfers `𝓓'_Γ`
+to manifolds. It makes `𝓓'_Γ` a Hausdorff topological vector space over `𝕜`, since a functional is
+determined by its readings. The topology is induced by the readings in all the preferred charts
+together (`TauCeti.BundleTest.ChartWaveFrontSpace.isInducing_pi_readingCLM`), so the topology of
+bounded convergence of continuous linear maps into `𝓓'_Γ` is induced by composing with them
+(`ContinuousLinearMap.isInducing_postcomp`): a family of such maps is continuous exactly when its
+compositions with all the readings are
 (`TauCeti.BundleTest.ChartWaveFrontSpace.continuous_clm_iff`). A scalar distribution is read as its
 chart reading (`TauCeti.BundleDistribution.chartReading`,
 `TauCeti.BundleDistribution.scalarChartReadings`), whose wave front set lies in `Γ_α`
@@ -78,8 +79,9 @@ result is a Euclidean operation applied to readings of the arguments.
   `TauCeti.BundleTest.ChartWaveFrontSpace.continuous_iff`,
   `TauCeti.BundleTest.ChartWaveFrontSpace.tendsto_nhds_iff`: the topology, continuity and
   convergence are read in the charts.
-* `TauCeti.BundleTest.ChartWaveFrontSpace.continuous_clm_iff`: continuity into the continuous
-  linear maps with values in `𝓓'_Γ` is read in the charts.
+* `TauCeti.BundleTest.ChartWaveFrontSpace.continuous_clm_iff`,
+  `TauCeti.BundleTest.ChartWaveFrontSpace.continuous_clm_iff_restrictScalars`: continuity into the
+  continuous linear maps with values in `𝓓'_Γ`, over `ℝ` and over `𝕜`, is read in the charts.
 * `TauCeti.BundleTest.ChartWaveFrontSpace.continuous_of_forall_exists_restrictCLM`: continuity
   into `𝓓'_Γ` is local in the charts.
 * `TauCeti.BundleTest.ChartWaveFrontSpace.inclusionCLM`: the inclusion `𝓓'_Γ → 𝓓'_Γ'` for
@@ -268,29 +270,30 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
-variable (I F V) in
-/-- **Readings in the preferred charts** of the continuous linear functionals `T` on the bundle
-tests `TauCeti.BundleTest I F V`: for each point `α`, a linear map `T ↦ T_α` to the complex
-distributions on the target of the preferred chart `c_α` at `α`, such that the wave front set of
-`T_α` lies in the reading `Γ_α` of the wave front set of `T`
+variable (I F V 𝕜) in
+/-- **Readings in the preferred charts** of the continuous real-linear functionals `T` on the bundle
+tests `TauCeti.BundleTest I F V` with values in a field `𝕜` between `ℝ` and `ℂ`: for each point
+`α`, a `𝕜`-linear map `T ↦ T_α` to the complex distributions on the target of the preferred chart
+`c_α` at `α`, such that the wave front set of `T_α` lies in the reading `Γ_α` of that of `T`
 (`TauCeti.BundleDistribution.chartCone`), and such that a functional is determined by its readings.
 They define the normal topology of `TauCeti.BundleTest.ChartWaveFrontSpace`. -/
 structure ChartReadings where
-  /-- The reading `T ↦ T_α` in the preferred chart at `α`. -/
-  read (α : M) : (BundleTest I F V →L_c[ℝ] ℝ) →ₗ[ℝ]
+  /-- The reading `T ↦ T_α` in the preferred chart at `α`, semilinear over the embedding `𝕜 → ℂ`. -/
+  read (α : M) : (BundleTest I F V →L_c[ℝ] 𝕜) →ₛₗ[algebraMap 𝕜 ℂ]
     𝓓'(⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩, ℂ)
   /-- The wave front set of the reading of `T` lies in the reading of the wave front set of `T`. -/
-  waveFrontSet_read_subset (T : BundleTest I F V →L_c[ℝ] ℝ) (α : M) :
+  waveFrontSet_read_subset (T : BundleTest I F V →L_c[ℝ] 𝕜) (α : M) :
     (read α T).waveFrontSet ⊆ chartCone I (waveFrontSet I T) α
   /-- A functional is determined by its readings. -/
-  eq_of_forall_read_eq {S T : BundleTest I F V →L_c[ℝ] ℝ} (h : ∀ α, read α S = read α T) : S = T
+  eq_of_forall_read_eq {S T : BundleTest I F V →L_c[ℝ] 𝕜} (h : ∀ α, read α S = read α T) : S = T
 
-variable (I F V) in
-/-- The continuous linear functionals on `TauCeti.BundleTest I F V` whose wave front set lies in
-`Γ`, as a submodule. -/
+variable (I F V 𝕜) in
+/-- The continuous real-linear functionals on `TauCeti.BundleTest I F V` with values in `𝕜` whose
+wave front set lies in `Γ`, as a `𝕜`-submodule. -/
 def waveFrontSubmodule (Γ : Set (CotangentBundle I M)) :
-    Submodule ℝ (BundleTest I F V →L_c[ℝ] ℝ) where
+    Submodule 𝕜 (BundleTest I F V →L_c[ℝ] 𝕜) where
   carrier := {T | waveFrontSet I T ⊆ Γ}
   add_mem' {S T} hS hT := (waveFrontSet_add_subset S T).trans (union_subset hS hT)
   zero_mem' := by simp
@@ -298,7 +301,7 @@ def waveFrontSubmodule (Γ : Set (CotangentBundle I M)) :
 
 @[simp]
 theorem mem_waveFrontSubmodule {Γ : Set (CotangentBundle I M)}
-    {T : BundleTest I F V →L_c[ℝ] ℝ} : T ∈ waveFrontSubmodule I F V Γ ↔ waveFrontSet I T ⊆ Γ :=
+    {T : BundleTest I F V →L_c[ℝ] 𝕜} : T ∈ waveFrontSubmodule I F V 𝕜 Γ ↔ waveFrontSet I T ⊆ Γ :=
   Iff.rfl
 
 /-- **Hörmander's space `𝓓'_Γ`** of the continuous linear functionals on the bundle tests
@@ -308,17 +311,17 @@ continuous into the Euclidean spaces `𝓓'_{Γ_α}` of the chart targets
 (`TauCeti.BundleTest.ChartWaveFrontSpace.readingCLM`). The readings only enter through this
 topology. The scalar distributions and the distribution densities with their readings give
 `TauCeti.BundleDistribution.ScalarWaveFrontSpace` and `TauCeti.BundleTest.DensityWaveFrontSpace`. -/
-structure ChartWaveFrontSpace (R : ChartReadings I F V) (Γ : Set (CotangentBundle I M)) where
+structure ChartWaveFrontSpace (R : ChartReadings I F V 𝕜) (Γ : Set (CotangentBundle I M)) where
   /-- A functional with wave front set in `Γ` as an element of `𝓓'_Γ`. -/
   mk ::
   /-- The underlying functional of an element of `𝓓'_Γ`. -/
-  toFunctional : BundleTest I F V →L_c[ℝ] ℝ
+  toFunctional : BundleTest I F V →L_c[ℝ] 𝕜
   /-- The wave front set of an element of `𝓓'_Γ` lies in `Γ`. -/
   waveFrontSet_toFunctional_subset : waveFrontSet I toFunctional ⊆ Γ
 
 namespace ChartWaveFrontSpace
 
-variable {R : ChartReadings I F V} {Γ Γ' : Set (CotangentBundle I M)}
+variable {R : ChartReadings I F V 𝕜} {Γ Γ' : Set (CotangentBundle I M)}
 
 theorem toFunctional_injective : Injective (toFunctional : ChartWaveFrontSpace R Γ → _) :=
   fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by cases h; rfl
@@ -337,7 +340,7 @@ wave front set in `Γ`, through which `𝓓'_Γ` inherits its linear structure. 
 because the instances below unfold it; use its linear version
 `TauCeti.BundleTest.ChartWaveFrontSpace.equivWaveFrontSubmodule` instead. -/
 @[expose] def equivWaveFrontSubmoduleAux :
-    ChartWaveFrontSpace R Γ ≃ waveFrontSubmodule I F V Γ where
+    ChartWaveFrontSpace R Γ ≃ waveFrontSubmodule I F V 𝕜 Γ where
   toFun u := ⟨u.toFunctional, mem_waveFrontSubmodule.2 u.waveFrontSet_toFunctional_subset⟩
   invFun T := ⟨T, mem_waveFrontSubmodule.1 T.property⟩
   left_inv _ := rfl
@@ -349,8 +352,11 @@ in `Γ`, through the bijection `u ↦ u.toFunctional`. Its linear version is
 instance : AddCommGroup (ChartWaveFrontSpace R Γ) :=
   equivWaveFrontSubmoduleAux.addCommGroup
 
-instance : Module ℝ (ChartWaveFrontSpace R Γ) :=
-  AddEquiv.module ℝ equivWaveFrontSubmoduleAux.addEquiv
+/-- `𝓓'_Γ` is a vector space over the field of values `𝕜`, and over any smaller field of scalars
+`S`, in particular over `ℝ`. -/
+instance {S : Type*} [Semiring S] [SMul S 𝕜] [Module S (BundleTest I F V →L_c[ℝ] 𝕜)]
+    [IsScalarTower S 𝕜 (BundleTest I F V →L_c[ℝ] 𝕜)] : Module S (ChartWaveFrontSpace R Γ) :=
+  AddEquiv.module S equivWaveFrontSubmoduleAux.addEquiv
 
 @[simp]
 theorem toFunctional_zero : (0 : ChartWaveFrontSpace R Γ).toFunctional = 0 :=
@@ -371,41 +377,47 @@ theorem toFunctional_sub (u v : ChartWaveFrontSpace R Γ) :
   (rfl)
 
 @[simp]
-theorem toFunctional_smul (a : ℝ) (u : ChartWaveFrontSpace R Γ) :
+theorem toFunctional_smul {S : Type*} [Semiring S] [SMul S 𝕜]
+    [Module S (BundleTest I F V →L_c[ℝ] 𝕜)] [IsScalarTower S 𝕜 (BundleTest I F V →L_c[ℝ] 𝕜)]
+    (a : S) (u : ChartWaveFrontSpace R Γ) :
     (a • u).toFunctional = a • u.toFunctional :=
   (rfl)
 
+/-- The scalar actions of `ℝ` and of the field of values `𝕜` on `𝓓'_Γ` are compatible. -/
+instance : IsScalarTower ℝ 𝕜 (ChartWaveFrontSpace R Γ) :=
+  ⟨fun a b u ↦ ext (by simp only [toFunctional_smul, smul_assoc])⟩
+
 /-- `𝓓'_Γ` is linearly equivalent to the submodule of the functionals with wave front set in
 `Γ`. -/
-def equivWaveFrontSubmodule : ChartWaveFrontSpace R Γ ≃ₗ[ℝ] waveFrontSubmodule I F V Γ :=
-  equivWaveFrontSubmoduleAux.addEquiv.linearEquiv ℝ
+def equivWaveFrontSubmodule : ChartWaveFrontSpace R Γ ≃ₗ[𝕜] waveFrontSubmodule I F V 𝕜 Γ :=
+  equivWaveFrontSubmoduleAux.addEquiv.linearEquiv 𝕜
 
 @[simp]
 theorem coe_equivWaveFrontSubmodule_apply (u : ChartWaveFrontSpace R Γ) :
-    (equivWaveFrontSubmodule u : BundleTest I F V →L_c[ℝ] ℝ) = u.toFunctional :=
+    (equivWaveFrontSubmodule u : BundleTest I F V →L_c[ℝ] 𝕜) = u.toFunctional :=
   (rfl)
 
 @[simp]
-theorem equivWaveFrontSubmodule_symm_apply (T : waveFrontSubmodule I F V Γ) :
+theorem equivWaveFrontSubmodule_symm_apply (T : waveFrontSubmodule I F V 𝕜 Γ) :
     (equivWaveFrontSubmodule (R := R)).symm T = mk T (mem_waveFrontSubmodule.1 T.property) :=
   (rfl)
 
 /-- The underlying functional of an element of `𝓓'_Γ`, as a linear map. -/
-def toFunctionalₗ : ChartWaveFrontSpace R Γ →ₗ[ℝ] (BundleTest I F V →L_c[ℝ] ℝ) where
+def toFunctionalₗ : ChartWaveFrontSpace R Γ →ₗ[𝕜] (BundleTest I F V →L_c[ℝ] 𝕜) where
   toFun := toFunctional
   map_add' := toFunctional_add
   map_smul' := toFunctional_smul
 
 @[simp]
 theorem coe_toFunctionalₗ :
-    ⇑(toFunctionalₗ : ChartWaveFrontSpace R Γ →ₗ[ℝ] _) = toFunctional :=
+    ⇑(toFunctionalₗ : ChartWaveFrontSpace R Γ →ₗ[𝕜] _) = toFunctional :=
   (rfl)
 
 /-- The functionals underlying the elements of `𝓓'_Γ` are exactly those with wave front set in
 `Γ`. -/
 theorem range_toFunctionalₗ :
-    LinearMap.range (toFunctionalₗ : ChartWaveFrontSpace R Γ →ₗ[ℝ] _) =
-      waveFrontSubmodule I F V Γ := by
+    LinearMap.range (toFunctionalₗ : ChartWaveFrontSpace R Γ →ₗ[𝕜] _) =
+      waveFrontSubmodule I F V 𝕜 Γ := by
   ext T
   exact ⟨fun ⟨u, hu⟩ ↦ hu ▸ u.waveFrontSet_toFunctional_subset, fun hT ↦ ⟨mk T hT, rfl⟩⟩
 
@@ -428,8 +440,11 @@ def readingₗ (α : M) :
       (chartCone_mono u.waveFrontSet_toFunctional_subset α))
   map_add' u v := TauCeti.WaveFrontSpace.ext (by simp)
   map_smul' a u := TauCeti.WaveFrontSpace.ext (by
+    have h : R.read α (a • u.toFunctional) = (a : ℂ) • R.read α u.toFunctional := by
+      rw [← algebraMap_smul 𝕜 a u.toFunctional, map_smulₛₗ, ← IsScalarTower.algebraMap_apply,
+        Complex.coe_algebraMap]
     ext φ
-    simp [Complex.real_smul])
+    simp [h, Complex.real_smul])
 
 /-- The **normal topology** on `𝓓'_Γ`: the coarsest topology for which the readings in the
 preferred charts are continuous for the normal topologies of the chart targets. -/
@@ -476,6 +491,19 @@ readings in the charts. -/
 instance instContinuousSMul : ContinuousSMul ℝ (ChartWaveFrontSpace R Γ) :=
   continuousSMul_induced (LinearMap.pi fun α : M ↦ readingₗ (R := R) (Γ := Γ) α)
 
+/-- The readings are homogeneous over the field of values `𝕜`. -/
+@[simp]
+theorem readingCLM_smul (α : M) (a : 𝕜) (u : ChartWaveFrontSpace R Γ) :
+    readingCLM α (a • u) = algebraMap 𝕜 ℂ a • readingCLM α u :=
+  TauCeti.WaveFrontSpace.ext (by simp [-algebraMap_smul])
+
+/-- `𝓓'_Γ` is a topological vector space over the field of values `𝕜`. -/
+instance instContinuousSMulValues : ContinuousSMul 𝕜 (ChartWaveFrontSpace R Γ) where
+  continuous_smul := continuous_iff.2 fun α ↦ by
+    simp only [readingCLM_smul]
+    exact ((continuous_algebraMap 𝕜 ℂ).comp continuous_fst).smul
+      ((readingCLM α).continuous.comp continuous_snd)
+
 /-- **Continuity into continuous linear maps with values in `𝓓'_Γ`**, for the topology of uniform
 convergence on bounded sets, is continuity of their compositions with the readings in all the
 preferred charts, into the continuous linear maps with values in the Euclidean spaces `𝓓'_{Γ_α}`
@@ -484,6 +512,17 @@ theorem continuous_clm_iff {D X : Type*} [AddCommGroup D] [Module ℝ D] [Topolo
     [TopologicalSpace X] {Φ : X → D →L[ℝ] ChartWaveFrontSpace R Γ} :
     Continuous Φ ↔ ∀ α, Continuous fun x ↦ (readingCLM α).comp (Φ x) :=
   ContinuousLinearMap.continuous_iff_forall_continuous_comp isInducing_pi_readingCLM
+
+/-- **Continuity into `𝕜`-linear maps with values in `𝓓'_Γ`**, for the topology of uniform
+convergence on bounded sets, is read in the preferred charts, as for real-linear maps
+(`TauCeti.BundleTest.ChartWaveFrontSpace.continuous_clm_iff`). The readings are real-linear, so they
+are composed with the underlying real-linear maps. -/
+theorem continuous_clm_iff_restrictScalars {D X : Type*} [AddCommGroup D] [Module ℝ D] [Module 𝕜 D]
+    [IsScalarTower ℝ 𝕜 D] [TopologicalSpace D] [ContinuousSMul 𝕜 D] [TopologicalSpace X]
+    {Φ : X → D →L[𝕜] ChartWaveFrontSpace R Γ} :
+    Continuous Φ ↔ ∀ α, Continuous fun x ↦ (readingCLM α).comp ((Φ x).restrictScalars ℝ) := by
+  let : NontriviallyNormedField 𝕜 := { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
+  exact (ContinuousLinearMap.isEmbedding_restrictScalars ℝ).continuous_iff.trans continuous_clm_iff
 
 /-- A functional is determined by its readings in the preferred charts
 (`TauCeti.BundleTest.ChartReadings.eq_of_forall_read_eq`), so `𝓓'_Γ` is Hausdorff. -/
@@ -513,7 +552,7 @@ theorem continuous_of_forall_exists_restrictCLM {X : Type*} [TopologicalSpace X]
     fun z ↦ hcont z z.property
 
 /-- The inclusion `𝓓'_Γ → 𝓓'_Γ'` for `Γ ⊆ Γ'`, a continuous linear map. -/
-def inclusionCLM (h : Γ ⊆ Γ') : ChartWaveFrontSpace R Γ →L[ℝ] ChartWaveFrontSpace R Γ' where
+def inclusionCLM (h : Γ ⊆ Γ') : ChartWaveFrontSpace R Γ →L[𝕜] ChartWaveFrontSpace R Γ' where
   toFun u := mk u.toFunctional (u.waveFrontSet_toFunctional_subset.trans h)
   map_add' _ _ := (rfl)
   map_smul' _ _ := (rfl)
@@ -533,7 +572,7 @@ variable {C : Set M}
 variable (R Γ C) in
 /-- The members of `𝓓'_Γ` supported in `C`, with the topology induced by the normal topology. For
 distribution densities, this is the carrier of the pushforward along a map proper on `C`. -/
-def supportedIn : Submodule ℝ (ChartWaveFrontSpace R Γ) where
+def supportedIn : Submodule 𝕜 (ChartWaveFrontSpace R Γ) where
   carrier := {u | dsupport ⇑u.toFunctional ⊆ C}
   add_mem' {u v} hu hv := by
     simp only [mem_ofPred_eq, toFunctional_add] at hu hv ⊢
@@ -558,19 +597,19 @@ end TauCeti.BundleTest
 
 namespace TauCeti.BundleDistribution
 
-variable (I) in
+variable {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+
+variable (I 𝕜) in
 /-- The **readings of scalar distributions in the preferred charts**
 (`TauCeti.BundleDistribution.chartReading`), which define the normal topology of
 `TauCeti.BundleDistribution.ScalarWaveFrontSpace`. -/
 def scalarChartReadings :
     BundleTest.ChartReadings I (ℝ →L[ℝ] ℝ)
-      (fun x : M ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) where
+      (fun x : M ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) 𝕜 where
   read α :=
     { toFun T := chartReading T α
       map_add' S T := chartReading_add S T α
-      map_smul' a T := by
-        ext φ
-        simp [Complex.real_smul] }
+      map_smul' a T := chartReading_smul a T α }
   waveFrontSet_read_subset T α := waveFrontSet_chartReading_subset_chartCone T α
   eq_of_forall_read_eq h := ext_restrictCLM_chartReading (W := fun α ↦
     ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩) (fun _ ↦ le_rfl)
@@ -580,15 +619,16 @@ def scalarChartReadings :
     fun α ↦ congrArg _ (h α)
 
 @[simp]
-theorem scalarChartReadings_read (α : M) (T : BundleDistribution I M ℝ (Trivial M ℝ)) :
-    (scalarChartReadings I).read α T = T.chartReading α :=
+theorem scalarChartReadings_read (α : M) (T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜) :
+    (scalarChartReadings I 𝕜).read α T = T.chartReading α :=
   (rfl)
 
-/-- **Hörmander's space `𝓓'_Γ(M)`** of the scalar distributions on `M` whose wave front set lies
-in `Γ`, with the *normal topology*: the coarsest topology for which the readings in the preferred
-charts (`TauCeti.BundleDistribution.chartReading`) are continuous into the Euclidean spaces
-`𝓓'_{Γ_α}` of the chart targets (`TauCeti.BundleTest.ChartWaveFrontSpace.readingCLM`). -/
+variable (𝕜) in
+/-- **Hörmander's space `𝓓'_Γ(M)`** of the scalar distributions on `M` with values in `𝕜` whose wave
+front set lies in `Γ`, with the *normal topology*: the coarsest topology for which the readings in
+the preferred charts (`TauCeti.BundleDistribution.chartReading`) are continuous into the Euclidean
+spaces `𝓓'_{Γ_α}` of the chart targets (`TauCeti.BundleTest.ChartWaveFrontSpace.readingCLM`). -/
 abbrev ScalarWaveFrontSpace (Γ : Set (CotangentBundle I M)) : Type _ :=
-  BundleTest.ChartWaveFrontSpace (scalarChartReadings I) Γ
+  BundleTest.ChartWaveFrontSpace (scalarChartReadings I 𝕜) Γ
 
 end TauCeti.BundleDistribution

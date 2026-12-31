@@ -51,7 +51,10 @@ identities used by the half-space Green kernel, and the splitting of the squared
 point of the hyperplane into the squared distance to the foot of a point and its squared height
 (`TauCeti.norm_sub_sq_eq_of_inner_eq_zero`). For a
 linear isometry `ι : ℂ → F`, the reflection in the hyperplane perpendicular to `ι i` is complex
-conjugation on the plane `ι ℂ` (`LinearIsometry.reflection_orthogonal_singleton_map_I`).
+conjugation on the plane `ι ℂ` (`LinearIsometry.reflection_orthogonal_singleton_map_I`). In
+dimension at least three, for `v ≠ 0` orthogonal to `u`, some such `ι` takes values in `u^⊥` and
+intertwines conjugation with the reflection in the hyperplane perpendicular to `v`
+(`TauCeti.exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero`).
 
 In dimension at least two, every vector `v` is sent to `-v` by a linear isometry of determinant
 `1` (`TauCeti.exists_det_eq_one_apply_eq_neg`). For nonzero `v`, this is the composition of the
@@ -108,7 +111,8 @@ already maps `Kᗮ` into `K`, so `reflection K (A v) = -A (reflection K v)`
 inner product this says that a Lagrangian subspace, such as `ℝⁿ ⊆ ℂⁿ` for multiplication by `i`,
 has a reflection anticommuting with it; total reality, `A K ∩ K = 0`, alone does not suffice. This
 is the form in which elliptic estimates up to a totally real boundary condition, which reflect a
-solution across the boundary, take the boundary condition.
+solution across the boundary, take the boundary condition. The reflections in two disjoint such
+subspaces agree only at `0` (`Submodule.eq_zero_of_reflection_eq_of_disjoint`).
 -/
 
 public section
@@ -124,6 +128,11 @@ theorem coe_reflection (K : Submodule 𝕜 E) [K.HasOrthogonalProjection] :
     (K.reflection : E →L[𝕜] E) = 2 • K.starProjection - 1 := by
   ext x
   simp [reflection_apply]
+
+/-- The sum of a vector and its reflection across `K` lies in `K`. -/
+theorem add_reflection_mem (K : Submodule 𝕜 E) [K.HasOrthogonalProjection] (x : E) :
+    x + K.reflection x ∈ K :=
+  (K.reflection_eq_self_iff _).1 (by rw [map_add, K.reflection_reflection, add_comm])
 
 /-- A linear isometry equivalence fixing `K` pointwise commutes with reflection across `K`. -/
 theorem reflection_apply_of_eqOn (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
@@ -431,6 +440,44 @@ theorem _root_.LinearIsometry.reflection_orthogonal_singleton_map_I (ι : ℂ �
   apply Complex.ext <;> simp [Complex.inner]
   ring
 
+/-- **A plane isometry intertwining conjugation with a reflection.** In dimension at least three,
+if `v ≠ 0` is orthogonal to `u`, some linear isometry `j : ℂ → F` with values in `u^⊥` satisfies
+`ρ ∘ j = j ∘ conj` for the reflection `ρ` across `v^⊥`: it sends `1` to a unit vector orthogonal to
+`u` and `v`, and `i` to `v / ‖v‖`. -/
+theorem exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero
+    (hF : 3 ≤ Module.finrank ℝ F) {u v : F} (hv : v ≠ 0) (huv : ⟪v, u⟫_ℝ = 0) :
+    ∃ j : ℂ →ₗᵢ[ℝ] F,
+      (∀ z, (ℝ ∙ v)ᗮ.reflection (j z) = j (starRingEnd ℂ z)) ∧ ∀ z, ⟪j z, u⟫_ℝ = 0 := by
+  -- A nonzero vector `w₀` orthogonal to `u` and `v`.
+  obtain ⟨w₀, hw₀, hw₀0⟩ := exists_ne_zero_mem_orthogonal_pair hF u v
+  have hw₀u : ⟪u, w₀⟫_ℝ = 0 :=
+    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (by simp)) hw₀
+  have hw₀v : ⟪v, w₀⟫_ℝ = 0 :=
+    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (by simp)) hw₀
+  -- The images `w` of `1` and `v'` of `i` form an orthonormal pair.
+  set w := ‖w₀‖⁻¹ • w₀
+  set v' := ‖v‖⁻¹ • v
+  have hwu : ⟪w, u⟫_ℝ = 0 := by rw [real_inner_comm]; simp [w, inner_smul_right, hw₀u]
+  have hv'u : ⟪v', u⟫_ℝ = 0 := by simp [v', inner_smul_left, huv]
+  have hwv' : ⟪w, v'⟫_ℝ = 0 := by
+    simp [w, v', inner_smul_left, inner_smul_right, real_inner_comm, hw₀v]
+  have hon : Orthonormal ℝ ![w, v'] := by
+    refine ⟨fun i ↦ ?_, fun i k hik ↦ ?_⟩
+    · fin_cases i
+      exacts [norm_smul_inv_norm hw₀0, norm_smul_inv_norm hv]
+    · fin_cases i <;> fin_cases k <;> simp_all [real_inner_comm v' w]
+  -- `ρ` is the reflection across `(j i)^⊥`, as `j i = v'` spans the line `ℝ ∙ v`.
+  have hspan : ℝ ∙ v' = ℝ ∙ v := Submodule.span_singleton_smul_eq
+    (isUnit_iff_ne_zero.2 (inv_ne_zero (norm_ne_zero_iff.2 hv))) v
+  let j : ℂ →ₗᵢ[ℝ] F :=
+    (Complex.reLm.smulRight w + Complex.imLm.smulRight v').isometryOfOrthonormal
+      (v := Complex.orthonormalBasisOneI.toBasis) (by simp)
+      (by convert hon; ext i; fin_cases i <;> simp)
+  have hjI : j Complex.I = v' := by simp [j]
+  refine ⟨j, fun z ↦ ?_, fun z ↦ ?_⟩
+  · simpa only [hjI, hspan] using j.reflection_orthogonal_singleton_map_I z
+  · simp [j, inner_add_left, inner_smul_left, hwu, hv'u]
+
 /-- Both points in the positive half-space are closer to each other than to the image pole. -/
 theorem norm_sub_lt_norm_sub_reflection_orthogonal_singleton {v x y : F}
     (hx : 0 < ⟪v, x⟫_ℝ) (hy : 0 < ⟪v, y⟫_ℝ) :
@@ -606,10 +653,10 @@ theorem _root_.ContinuousOn.reflection_orthogonal_singleton_apply {X : Type*} [T
     fun x hx => pow_ne_zero 2 (norm_ne_zero_iff.2 (hc₀ x hx)))).smul hc)
 
 /-- Reflecting in the hyperplane orthogonal to `a` and then in the hyperplane orthogonal to a
-nonvanishing analytic normal `c t` is analytic jointly in the time and the vector. -/
-private theorem contDiff_reflection_trans_reflection {a : F} {c : ℝ → F} (hc : ContDiff ℝ ω c)
-    (hc₀ : ∀ t, c t ≠ 0) :
-    ContDiff ℝ ω fun p : ℝ × F => ((ℝ ∙ a)ᗮ.reflection.trans (ℝ ∙ c p.1)ᗮ.reflection) p.2 :=
+nonvanishing `C^k` normal `c t` is `C^k` jointly in the time and the vector. -/
+private theorem contDiff_reflection_trans_reflection {k : ℕ∞ω} {a : F} {c : ℝ → F}
+    (hc : ContDiff ℝ k c) (hc₀ : ∀ t, c t ≠ 0) :
+    ContDiff ℝ k fun p : ℝ × F => ((ℝ ∙ a)ᗮ.reflection.trans (ℝ ∙ c p.1)ᗮ.reflection) p.2 :=
   contDiff_reflection_orthogonal_singleton_apply (hc.comp contDiff_fst)
     ((ℝ ∙ a)ᗮ.reflection.toContinuousLinearEquiv.contDiff.comp contDiff_snd) fun p => hc₀ p.1
 
@@ -1018,6 +1065,26 @@ theorem reflection_apply_eq_neg_apply_reflection [FiniteDimensional 𝕜 E] (K :
     simpa [hA] using K.neg_mem hx
   simpa using congrArg (fun T ↦ T v)
     (K.reflection_mul_eq_neg_mul_of_maps_orthogonal (LinearMap.toContinuousLinearMap A) hAK hAKo)
+
+/-- **Reflections in disjoint subspaces anticommuting with the same injective map agree only at
+`0`.** For a complex structure `A` this applies to the reflections in two transverse Lagrangian
+subspaces, by `Submodule.reflection_apply_eq_neg_apply_reflection`. -/
+theorem eq_zero_of_reflection_eq_of_disjoint {K L : Submodule 𝕜 E} [K.HasOrthogonalProjection]
+    [L.HasOrthogonalProjection] {A : E →ₗ[𝕜] E} (hA : Function.Injective A)
+    (hK : ∀ v, K.reflection (A v) = -A (K.reflection v))
+    (hL : ∀ v, L.reflection (A v) = -A (L.reflection v)) (hKL : Disjoint K L) {v : E}
+    (hv : K.reflection v = L.reflection v) : v = 0 := by
+  -- `v + R v` and `A v + R (A v) = A (v - R v)` lie in `K ⊓ L`, where `R` is either reflection.
+  have h₁ : v + K.reflection v = 0 :=
+    disjoint_def.1 hKL _ (K.add_reflection_mem v) (hv ▸ L.add_reflection_mem v)
+  have h₂ : A v + K.reflection (A v) = 0 :=
+    disjoint_def.1 hKL _ (K.add_reflection_mem _)
+      (by rw [hK, hv, ← hL]; exact L.add_reflection_mem _)
+  have h₃ : v - K.reflection v = 0 := hA <| by
+    rw [map_sub, map_zero, sub_eq_add_neg, ← hK, h₂]
+  have h₄ : (2 : 𝕜) • v = (v + K.reflection v) + (v - K.reflection v) := by module
+  rw [h₁, h₃, add_zero] at h₄
+  exact (smul_eq_zero.1 h₄).resolve_left two_ne_zero
 
 /-- The symmetric product of two subspace reflections is
 `R_V R_U + R_U R_V = 2 I - 4 (P_U - P_V)²`.

@@ -34,6 +34,12 @@ In the namespace `TauCeti.DeRhamHodge`, it provides:
   in intermediate degrees and, with the zero operator in place of the missing neighbour, in degree
   `0` and in the top degree.
 
+In the namespace `TauCeti.ComplexFormMetric`, it provides scoped instances putting on every
+`ℂ ⊗ Λʲ T*M` the Hermitian metric complexifying `TauCeti.DeRhamHodge.gramMetric`, with the real
+structure, the smooth real bundle structure and the continuity of the norm read off it, for all `j`
+at once. Opening them gives the form bundles the structures of the elliptic theory of complex
+bundles in the statements of declarations, where the tactic described below cannot be used.
+
 Each of these files, this one included, declares the local tactic `complexified_gram_metrics n M`,
 which installs the measurable structure of `M` and the Hermitian metrics of the bundles
 `ℂ ⊗ Λʲ T*M` in the local context before an application of the elliptic theory; library code
@@ -140,6 +146,61 @@ theorem isSectionClassicalElliptic_comp_add_zero (hkl : k + 1 + 0 = m) :
 end DeRhamHodge
 
 open DeRhamHodge
+
+/-! ### The Hermitian metrics of the complexified form bundles -/
+
+namespace ComplexFormMetric
+
+omit [CompactSpace M]
+
+omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
+/-- Smoothness for the real structure of `ℂ ⊗[ℝ] Λʲ T*ₓM` as a tensor product. -/
+private theorem contMDiffVectorBundle_tensorProduct (j : ℕ) :
+    ContMDiffVectorBundle ∞ (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
+      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) I₀ :=
+  inferInstance
+
+/-- The norm of a fibre of `ℂ ⊗ Λʲ T*M` for the complexified Gram metric. -/
+scoped instance instNormedAddCommGroup (j : ℕ) (x : M) :
+    NormedAddCommGroup (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
+  (gramMetric (n := n) M j).complexificationNormedAddCommGroup x
+
+/-- The Hermitian inner product of a fibre of `ℂ ⊗ Λʲ T*M`, the complexified Gram metric. -/
+scoped instance instInnerProductSpace (j : ℕ) (x : M) :
+    InnerProductSpace ℂ (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
+  (gramMetric (n := n) M j).complexificationInnerProductSpace x
+
+/-- The real structure of a fibre of `ℂ ⊗ Λʲ T*M` read off its Hermitian metric, as the elliptic
+theory of complex bundles does. It is that of the tensor product `ℂ ⊗[ℝ] Λʲ T*ₓM` definitionally,
+but not reducibly. -/
+scoped instance instModuleReal (j : ℕ) (x : M) :
+    Module ℝ (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
+  (NormedSpace.complexToReal
+    (E := ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x))).toModule
+
+/-- `ℂ ⊗ Λʲ T*M` is a real vector bundle for the real structure read off the Hermitian metric. -/
+scoped instance instVectorBundleReal (j : ℕ) :
+    VectorBundle ℝ (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
+      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
+  VectorBundle.restrictScalars ℝ ℂ _ _
+
+/-- `ℂ ⊗ Λʲ T*M` is a smooth real vector bundle for the real structure read off the Hermitian
+metric. -/
+scoped instance instContMDiffVectorBundle (j : ℕ) :
+    ContMDiffVectorBundle ∞ (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
+      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) I₀ :=
+  contMDiffVectorBundle_tensorProduct j
+
+/-- The norm of `ℂ ⊗ Λʲ T*M` is continuous on the total space. -/
+scoped instance instContinuousFiberNorm (j : ℕ) :
+    ContinuousFiberNorm (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
+      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
+  (gramMetric (n := n) M j).continuousFiberNorm_complexification
+
+end ComplexFormMetric
+
 
 /-- Puts the complexified de Rham complex of `M` (written `M` and `n` in the arguments) into the
 setting of the elliptic theory of complex bundles: gives `M` its Borel σ-algebra, and the fibres of

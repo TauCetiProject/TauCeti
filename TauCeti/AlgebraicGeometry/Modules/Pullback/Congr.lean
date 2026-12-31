@@ -18,15 +18,30 @@ equations between composites of pullback comparisons. This file records coherenc
 the comparisons `Scheme.Modules.pullbackCompIsoOfCommSq` of commutative squares, in the forms
 used to transport a compatibility of morphisms of modules from one presentation of the morphisms
 of schemes to another. They are used to glue modules level by level along the levels of an open
-cover of an adic thickening system.
+cover of an adic thickening system. It also records the right unitality of the pullback
+pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to compare it levelwise.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfEq`: the comparison `f^* g^* ≅ h^*` along a
+  commutative triangle `f ≫ g = h`.
+* `AlgebraicGeometry.Scheme.Modules.pullbackComp_id_left_hom_app`: the composition isomorphism for
+  `𝟙 X ≫ f` is the identity comparison `Scheme.Modules.pullbackId`, transported along
+  `𝟙 X ≫ f = f`.
 * `AlgebraicGeometry.Scheme.Modules.pullbackCongr_hom_app_comp_pullbackComp_inv_app_comp_map_comp`:
   the two ways of pulling a morphism back around a commutative square agree.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackCongr_hom_app_comp_comp_of_commSq` and
   `AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackCongr_hom_app_comp_comp_of_comp_eq`:
   transport of a compatibility of morphisms of modules along equalities of morphisms of schemes.
+* `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_id` and
+  `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp`: the
+  unit and cocycle conditions for the identifications `f₁^* M ⟶ g^* f₂^* M` of factorizations
+  `g ≫ f₂ = f₁`. For a morphism `f : Y ⟶ X` they make every pullback `f^* M` equivariant for the
+  automorphisms of `Y` over `X`.
+* `AlgebraicGeometry.Scheme.Modules.pullbackCongr_hom_app_pullbackComp_inv_app_map_of_eq`: the
+  composites of pullback comparisons along `A ≫ m ≫ p` do not depend on the bracketing.
+* `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_eqToHom`: the inverse of
+  `Scheme.Modules.pullbackCongr` cancels against the `eqToHom` between the same pullbacks.
 -/
 
 public section
@@ -36,6 +51,49 @@ open CategoryTheory
 namespace AlgebraicGeometry.Scheme.Modules
 
 universe u
+
+/-- The composition comparison `f^* g^* ≅ h^*` of pullback of modules along a commutative triangle
+`f ≫ g = h`. -/
+noncomputable def pullbackCompIsoOfEq {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (w : f ≫ g = h) : pullback g ⋙ pullback f ≅ pullback h :=
+  pullbackComp f g ≪≫ pullbackCongr w
+
+/-- The comparison `pullbackCompIsoOfEq` is `pullbackComp`, followed by `pullbackCongr`. -/
+lemma pullbackCompIsoOfEq_def {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (w : f ≫ g = h) : pullbackCompIsoOfEq w = pullbackComp f g ≪≫ pullbackCongr w :=
+  (rfl)
+
+/-- The components of `pullbackCompIsoOfEq` are those of `pullbackComp`, followed by those of
+`pullbackCongr`. -/
+@[simp]
+lemma pullbackCompIsoOfEq_hom_app {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (w : f ≫ g = h) (M : Z.Modules) :
+    (pullbackCompIsoOfEq w).hom.app M =
+      (pullbackComp f g).hom.app M ≫ (pullbackCongr w).hom.app M := (rfl)
+
+/-- The inverse components of `pullbackCompIsoOfEq` are those of `pullbackCongr`, followed by those
+of `pullbackComp`. -/
+@[simp]
+lemma pullbackCompIsoOfEq_inv_app {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
+    (w : f ≫ g = h) (M : Z.Modules) :
+    (pullbackCompIsoOfEq w).inv.app M =
+      (pullbackCongr w).inv.app M ≫ (pullbackComp f g).inv.app M := (rfl)
+
+/-- For the triangle `f ≫ g = f ≫ g`, the comparison `pullbackCompIsoOfEq` is `pullbackComp`. -/
+@[simp]
+lemma pullbackCompIsoOfEq_rfl {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
+  simp [pullbackCompIsoOfEq_def, pullbackCongr]
+
+/-- The composition isomorphism of pullback for `𝟙 X ≫ f` is the identity comparison
+`pullbackId X` on the pullback along `f`, transported along `𝟙 X ≫ f = f`: the right unitality of
+the pullback pseudofunctor, solved for `pullbackComp`. -/
+@[reassoc]
+lemma pullbackComp_id_left_hom_app {X Y : Scheme.{u}} (f : X ⟶ Y) (M : Y.Modules) :
+    (pullbackComp (𝟙 X) f).hom.app M =
+      (pullbackId X).hom.app ((pullback f).obj M) ≫ eqToHom (by simp) := by
+  rw [← cancel_epi ((pullbackComp (𝟙 X) f).inv.app M), pseudofunctor_right_unitality_app_assoc]
+  simp
 
 /-- A coherence of the composition isomorphisms of pullback around a commutative square
 `lᵢ ≫ a' = a ≫ lⱼ` whose composites with morphisms `Lᵢ` and `Lⱼ` to `Y` are written as `Gᵢ` and
@@ -110,5 +168,73 @@ lemma pullback_map_pullbackCongr_hom_app_comp_comp_of_comp_eq {A B Y : Scheme.{u
         (pullbackCongr hᵢ).hom.app M ≫ ρᵢ := by
   subst hⱼ hᵢ h
   simp [pullbackCongr]
+
+/-- The inverse of `pullbackCongr` followed by the `eqToHom` between the same pullbacks is the
+identity. -/
+@[reassoc]
+lemma pullbackCongr_inv_app_comp_eqToHom {X Y : Scheme.{u}} {f f' : X ⟶ Y} (p : f = f')
+    (M : Y.Modules) (h : (pullback f).obj M = (pullback f').obj M) :
+    (pullbackCongr p).inv.app M ≫ eqToHom h = 𝟙 _ := by
+  subst p
+  simp [pullbackCongr]
+
+section CompEq
+
+variable {X Y₁ Y₂ Y₃ : Scheme.{u}} {f₁ : Y₁ ⟶ X} {f₂ : Y₂ ⟶ X} {f₃ : Y₃ ⟶ X}
+
+/-- **The unit condition** for the identifications `f₁^* M ⟶ g^* f₂^* M` of a factorization
+`g ≫ f₂ = f₁` through `(g ≫ f₂)^* M`: along the identity it is the inverse of the identity
+comparison `pullbackId`. -/
+@[reassoc]
+lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_id (M : X.Modules) :
+    (pullbackCongr (Category.id_comp f₁)).inv.app M ≫ (pullbackComp (𝟙 Y₁) f₁).inv.app M =
+      (pullbackId Y₁).inv.app ((pullback f₁).obj M) := by
+  rw [← cancel_mono ((pullbackId Y₁).hom.app ((pullback f₁).obj M)), Category.assoc,
+    pseudofunctor_right_unitality_app]
+  simp [pullbackCongr]
+
+/-- **The cocycle condition** for the identifications `f₁^* M ⟶ g^* f₂^* M` of a factorization
+`g ≫ f₂ = f₁` through `(g ≫ f₂)^* M`: for factorizations `g ≫ f₂ = f₁` and `h ≫ f₃ = f₂`, the
+identification of the composite factorization `(g ≫ h) ≫ f₃ = f₁` is the identification for `g`
+followed by the pullback along `g` of the identification for `h`, read through
+`g^* h^* ≅ (g ≫ h)^*`. For an endomorphism `g` of a scheme `Y` over `X` these make every pullback
+`f^* M` equivariant for the automorphisms of `Y` over `X`. -/
+@[reassoc]
+lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp {g : Y₁ ⟶ Y₂} {h : Y₂ ⟶ Y₃}
+    (hg : g ≫ f₂ = f₁) (hh : h ≫ f₃ = f₂) (M : X.Modules) :
+    (pullbackCongr (by rw [Category.assoc, hh, hg] : (g ≫ h) ≫ f₃ = f₁)).inv.app M ≫
+        (pullbackComp (g ≫ h) f₃).inv.app M =
+      (pullbackCongr hg).inv.app M ≫ (pullbackComp g f₂).inv.app M ≫
+        (pullback g).map ((pullbackCongr hh).inv.app M ≫ (pullbackComp h f₃).inv.app M) ≫
+          (pullbackComp g h).hom.app ((pullback f₃).obj M) := by
+  subst hg hh
+  simp only [pullbackCongr, eqToIso_refl, Iso.refl_inv, NatTrans.id_app, Category.id_comp]
+  rw [pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc, Iso.inv_hom_id_app]
+  simp
+
+variable {T P₁ P₂ P₃ : Scheme.{u}}
+
+/-- Composing comparisons of pullbacks along `A ≫ m ≫ p`, bracketed as `(A ≫ m) ≫ p` or as
+`A ≫ b` for `b = m ≫ p`, gives the same result. This is the associativity of the composites
+underlying `Scheme.Modules.pullbackObjIsoOfEqComp`, for morphisms `u` and `v` that need not be
+isomorphisms. -/
+@[reassoc]
+theorem pullbackCongr_hom_app_pullbackComp_inv_app_map_of_eq {A : T ⟶ P₁} {m : P₁ ⟶ P₂}
+    {p : P₂ ⟶ P₃} {b : P₁ ⟶ P₃} (hb : b = m ≫ p) {c : T ⟶ P₃}
+    (H : c = A ≫ b) (H' : c = (A ≫ m) ≫ p) (O : P₃.Modules) {O₂ : P₂.Modules} {O₁ : P₁.Modules}
+    (u : (pullback p).obj O ⟶ O₂) (v : (pullback m).obj O₂ ⟶ O₁) :
+    (pullbackCongr H').hom.app O ≫ (pullbackComp (A ≫ m) p).inv.app O ≫
+        (pullback (A ≫ m)).map u ≫ (pullbackComp A m).inv.app O₂ ≫ (pullback A).map v =
+      (pullbackCongr H).hom.app O ≫ (pullbackComp A b).inv.app O ≫
+        (pullback A).map ((pullbackCongr hb).hom.app O ≫ (pullbackComp m p).inv.app O ≫
+          (pullback m).map u ≫ v) := by
+  subst hb H
+  rw [pullbackCongr_refl, pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp,
+    Iso.refl_hom, NatTrans.id_app, Category.id_comp, Functor.map_comp, Functor.map_comp,
+    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc]
+  simp only [pullbackCongr, eqToIso.hom, eqToHom_app]
+  rw [← Functor.comp_map, ← NatTrans.naturality_assoc]
+
+end CompEq
 
 end AlgebraicGeometry.Scheme.Modules

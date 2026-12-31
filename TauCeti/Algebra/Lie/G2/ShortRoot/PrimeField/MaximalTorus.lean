@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.ClosedGenerators
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.TorusCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 
 /-!
 # The maximal torus of the short-root G₂ carrier over 𝔽₃
@@ -158,19 +159,12 @@ theorem eq_baseChangeHopfIdeal_weightTorusDefiningIdeal_of_le_of_isCocomm
 /-- The weight torus is maximal after extension to an algebraically closed field. -/
 theorem isMaximalTorus_baseChangeHopfIdeal_weightTorusDefiningIdeal :
     HopfIdeal.IsMaximalTorus k (CommHopfAlgCat.baseChange (K := k) carrierAlgebra)
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := k) weightTorusDefiningIdeal) := by
-  have hq := CommHopfAlgCat.quotientBaseChangeIso weightTorusDefiningIdeal (K := k)
-  have hT : torusCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient
-        ⟨CommHopfAlgCat.baseChange (K := k) carrierAlgebra,
-          (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
-        (CommHopfAlgCat.baseChangeHopfIdeal (K := k) weightTorusDefiningIdeal)) := by
-    exact ((splitTorusCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _ hq.symm)
-      (splitTorusCommHopfAlgProperty_quotient_weightTorusDefiningIdeal.baseChange k)).torus k _
-  exact HopfIdeal.isMaximalTorus_of_maximal_points
-    (CommHopfAlgCat.baseChangeHopfIdeal (K := k) weightTorusDefiningIdeal) hT
-    (baseChangePointsEquiv k).toMonoidHom (baseChangePointsEquiv k).injective
-    (map_quotientPointsSubgroup_baseChangeHopfIdeal_weightTorusDefiningIdeal k)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := k) weightTorusDefiningIdeal) :=
+  HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points k weightTorusDefiningIdeal
+    splitTorusCommHopfAlgProperty_quotient_weightTorusDefiningIdeal
+    (pointsMulEquiv (CommAlgCat.of (ZMod 3) k)).toMonoidHom
+    (pointsMulEquiv (CommAlgCat.of (ZMod 3) k)).injective
+    (map_quotientPointsSubgroup_weightTorusDefiningIdeal k)
     (fun P _ hP ↦ eq_range_weightTorusPoints_of_le_of_isMulCommutative P hP)
 
 end AlgebraicallyClosed

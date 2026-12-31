@@ -47,6 +47,9 @@ Monticone.
   `Πʳ i, [R i, A i]` when every `C i` is open and `A i ⊆ C i` cofinitely, and compact in
   `Πʳ i, [R i, A i]_[𝓕]` when every `C i` is compact and `C i ⊆ A i` `𝓕`-eventually, with no
   openness assumption on `A i`.
+* `RestrictedProduct.isClopen_forall_imp_mem`: the points of `Πʳ i, [R i, A i]` whose coordinates
+  at a given set of indices lie in the reference sets form a clopen set, if these reference sets
+  are clopen.
 * `RestrictedProduct.hasBasis_nhds_open_box` and
   `RestrictedProduct.isTopologicalBasis_cofiniteOpenBoxes`: when `A i` is open for cofinitely many
   `i`, the open cofinitely-`A i` boxes form a neighbourhood basis at every point and a topological
@@ -342,6 +345,72 @@ theorem isOpen_box {C : ∀ i, Set (R i)} (hC : ∀ i, IsOpen (C i))
   simp_rw +instances [topologicalSpace_eq_iSup cofinite, isOpen_iSup_iff, isOpen_coinduced,
     preimage_inclusion_box]
   exact fun _ hS ↦ isOpen_box_of_principal hS hC hAC
+
+/-- If the reference sets `A i` are clopen for all `i` satisfying `p`, the points `x` with
+`x i ∈ A i` for all such `i` form a clopen subset of the restricted product. -/
+theorem isClopen_forall_imp_mem {p : ι → Prop} (hA : ∀ i, p i → IsClopen (A i)) :
+    IsClopen {x : Πʳ i, [R i, A i] | ∀ i, p i → x i ∈ A i} := by
+  classical
+  have h : {x : Πʳ i, [R i, A i] | ∀ i, p i → x i ∈ A i} =
+      box fun i ↦ if p i then A i else univ := by
+    ext x
+    rw [mem_box]
+    refine forall_congr' fun i ↦ ?_
+    by_cases hi : p i <;> simp [hi]
+  have hC (i) : IsClopen (if p i then A i else univ) := by
+    split_ifs with hi
+    exacts [hA i hi, isClopen_univ]
+  rw [h]
+  exact ⟨isClosed_box fun i ↦ (hC i).isClosed, isOpen_box (fun i ↦ (hC i).isOpen)
+    (.of_forall fun i ↦ by split_ifs <;> simp)⟩
+
+/-- Outside a finite set of indices, all coordinates of a compact subset of a restricted
+product belong to every open set containing the corresponding reference set. -/
+theorem eventually_forall_mem_open_of_isCompact {K : Set (Πʳ i, [R i, A i])}
+    (hK : IsCompact K) :
+    ∀ᶠ i in cofinite, ∀ x ∈ K, ∀ U : Set (R i), IsOpen U → A i ⊆ U → x i ∈ U := by
+  classical
+  have hchoose (i : ι) : ∃ U : Set (R i), IsOpen U ∧ A i ⊆ U ∧
+      ((∀ x ∈ K, ∀ V : Set (R i), IsOpen V → A i ⊆ V → x i ∈ V) ∨
+        ∃ x ∈ K, x i ∉ U) := by
+    by_cases h : ∀ x ∈ K, ∀ V : Set (R i), IsOpen V → A i ⊆ V → x i ∈ V
+    · exact ⟨univ, isOpen_univ, subset_univ _, Or.inl h⟩
+    · push Not at h
+      obtain ⟨x, hx, V, hVo, hAV, hxV⟩ := h
+      exact ⟨V, hVo, hAV, Or.inr ⟨x, hx, hxV⟩⟩
+  choose U hUo hAU hU using hchoose
+  let V (S : Finset ι) : Set (Πʳ i, [R i, A i]) :=
+    box fun i ↦ if i ∈ S then univ else U i
+  have hVo (S : Finset ι) : IsOpen (V S) := by
+    apply isOpen_box
+    · intro i
+      split_ifs
+      · exact isOpen_univ
+      · exact hUo i
+    · exact .of_forall fun i ↦ by
+        split_ifs
+        · exact subset_univ _
+        · exact hAU i
+  have hcover : K ⊆ ⋃ S, V S := by
+    intro x _
+    refine mem_iUnion.mpr ⟨(mem_cofinite.mp x.eventually).toFinset, mem_box.mpr fun i ↦ ?_⟩
+    split_ifs with hi
+    · exact mem_univ _
+    · exact hAU i (by simpa using hi)
+  have hmono : Monotone V := by
+    intro S T hST
+    apply box_mono
+    intro i
+    by_cases hi : i ∈ T
+    · simp [hi]
+    · have hiS : i ∉ S := fun h ↦ hi (hST h)
+      simp [hi, hiS]
+  obtain ⟨S, hS⟩ := hK.elim_directed_cover V hVo hcover hmono.directed_le
+  filter_upwards [S.finite_toSet.compl_mem_cofinite] with i hi
+  rcases hU i with h | ⟨x, hx, hxU⟩
+  · exact h
+  · have hiS : i ∉ S := hi
+    exact (hxU (by simpa [V, hiS] using mem_box.mp (hS hx) i)).elim
 
 /-- A box `box C` in `Πʳ i, [R i, A i]` with open factors `C i` satisfying `C i = A i` cofinitely
 is open. -/

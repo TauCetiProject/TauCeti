@@ -89,7 +89,7 @@ theorem packingNumber_mul_le_measure_cthickening
   · simp
   rcases eq_or_ne (μ (cthickening (ε / 2) A)) ∞ with hμ | hμ
   · simp [hμ]
-  have h := packingNumber_le_of_forall_finset_card_le (ENNReal.div_ne_top hμ hm₀)
+  have h := packingNumber_le_of_forall_finset_card_le
     fun s hsA hs ↦ (ENNReal.le_div_iff_mul_le (.inl hm₀) (.inr hμ)).2 <|
       hs.card_mul_le_measure_cthickening hsA fun x hx ↦ hm x (hsA hx)
   exact (ENNReal.le_div_iff_mul_le (.inl hm₀) (.inr hμ)).1 h

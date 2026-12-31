@@ -29,7 +29,7 @@ The sector statements are `TauCeti.cexp_neg_isLittleO_one_sector` and
 `TauCeti.not_cexp_neg_isLittleO_one_rightHalfPlane` of
 `TauCeti.Analysis.SpecialFunctions.Exp.Decay`. DLMF 2.1.7, `e^{ix} = O(1)` on `ℝ`, is
 `Complex.norm_exp_ofReal_mul_I`. DLMF 2.1.8, that the tail from index `n` of a power series
-converging near `0` is `O(zⁿ)`, is `TauCeti.tsum_tail_isBigO_pow` of
+is `O(zⁿ)`, is `TauCeti.tsum_tail_isBigO_pow` of
 `TauCeti.Analysis.Analytic.OfScalars`, recorded here for `𝕜 = ℂ`. DLMF 2.1.9,
 `e^z = 1 + z + O(z²)` as `z → 0`, is the case `n = 2` of Mathlib's
 `Complex.exp_sub_sum_range_isBigO_pow`.
@@ -79,11 +79,11 @@ example : (fun n : ℤ => Real.sin (π * n + (n : ℝ)⁻¹)) =O[atTop ⊔ atBot
 example : (fun x : ℝ => exp (x * I)) =O[⊤] fun _ => (1 : ℝ) :=
   isBigO_top.mpr ⟨1, fun x => by simp [norm_exp_ofReal_mul_I]⟩
 
-/-- DLMF 2.1.8 over `ℂ`: if `∑ aₛ zˢ` converges for all sufficiently small `|z|`, then for each
-`n`, `∑_{s ≥ n} aₛ zˢ = O(zⁿ)` as `z → 0`; the case `𝕜 = ℂ` of `TauCeti.tsum_tail_isBigO_pow`. -/
-example {a : ℕ → ℂ} (ha : ∀ᶠ z in 𝓝 0, Summable fun s => a s * z ^ s) (n : ℕ) :
+/-- DLMF 2.1.8 over `ℂ`: for each `n`, `∑_{s ≥ n} aₛ zˢ = O(zⁿ)` as `z → 0`; the case `𝕜 = ℂ` of
+`TauCeti.tsum_tail_isBigO_pow`, which needs no convergence hypothesis. -/
+example (a : ℕ → ℂ) (n : ℕ) :
     (fun z : ℂ => ∑' s, a (s + n) * z ^ (s + n)) =O[𝓝 0] fun z => z ^ n :=
-  tsum_tail_isBigO_pow ha n
+  tsum_tail_isBigO_pow a n
 
 /-- DLMF 2.1.9: `e^z = 1 + z + O(z²)` as `z → 0` in `ℂ`, the case `n = 2` of Mathlib's
 `Complex.exp_sub_sum_range_isBigO_pow`. -/

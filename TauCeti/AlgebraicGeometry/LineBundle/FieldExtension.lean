@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
-public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
+public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Dual
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -31,9 +31,9 @@ change `X ×_k T` along any nonempty `k`-scheme `T`, by passing to the residue f
 of `T`.
 
 Over a field extension, flat base change in degree zero gives nonzero global sections of both
-the line bundle and its dual. Their composition is a nonzero global function, hence a unit
-because `Γ(X, 𝒪_X)` is a field. The resulting isomorphism trivializes the line bundle. No
-dimension bound or cohomological finiteness assumption is needed.
+the line bundle and its dual, which trivialize it
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField`), because
+`Γ(X, 𝒪_X)` is a field. No dimension bound or cohomological finiteness assumption is needed.
 
 The scheme need not be smooth, geometrically integral or have a rational point, and `X_K` need
 not be reduced or irreducible. Without universal closedness the statement fails: the Picard group
@@ -41,9 +41,12 @@ of the affine real conic `x² + y² = 1` has order two, while its base change to
 whose Picard group is trivial.
 
 This gives the injectivity of `Pic(X)` into the `k`-points of the relative Picard sheaf,
-in particular for curves without rational points. For a universally closed, quasi-separated
-morphism with geometrically integral fibres, it also shows that a line-bundle class is trivial on
-every residue fibre exactly when it is trivial on every geometric fibre
+in particular for curves without rational points. Along a tower of field extensions `k → L → K`
+over a point `g : Spec k ⟶ S` of the base of `f : X ⟶ S`, it gives the injectivity of pullback
+from the fibre `X_L` to the fibre `X_K`
+(`TauCeti.AlgebraicGeometry.pullback_fiberTowerMap_injective`). For a universally closed,
+quasi-separated morphism with geometrically integral fibres, it also shows that a line-bundle
+class is trivial on every residue fibre exactly when it is trivial on every geometric fibre
 (`TauCeti.AlgebraicGeometry.LineBundleClass.fiberwise_trivial_iff_geometrically_fiberwise_trivial`).
 Pointwise, triviality on the fibre over a field-valued point depends only on the image of that
 point (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one`),
@@ -59,7 +62,7 @@ and fibrewise triviality is compatible with every base change of the morphism
 
 public section
 
-open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Module TensorProduct
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Module
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
@@ -73,8 +76,8 @@ variable {k K : Type u} [Field k] [Field K] [Algebra k K]
   [IsIntegral X] [UniversallyClosed fX] [QuasiSeparated fX]
 
 include H in
-private theorem exists_nonzero_unitHom_of_pullback_eq_one (L : InvertibleSheaf X)
-    (hL : pullback g (mk L) = 1) : ∃ s : 𝟙_ X.Modules ⟶ L.obj, s ≠ 0 := by
+private theorem exists_section_ne_zero_of_pullback_eq_one (L : InvertibleSheaf X)
+    (hL : pullback g (mk L) = 1) : ∃ s : Γ(L.obj, ⊤), s ≠ 0 := by
   let : X.Over (Spec (.of k)) := ⟨fX⟩
   let : Y.Over (Spec (.of K)) := ⟨fY⟩
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace fX
@@ -84,22 +87,13 @@ private theorem exists_nonzero_unitHom_of_pullback_eq_one (L : InvertibleSheaf X
   obtain ⟨e⟩ := mk_eq_one_iff.mp (by rwa [pullback_mk] at hL)
   have : Nontrivial (Scheme.Modules.Cohomology (InvertibleSheaf.trivial Y).obj 0) :=
     Module.nontrivial_of_finrank_pos (R := Γ(Y, ⊤)) (by simp)
-  let eL := linearEquivTensorCohomologyZeroPullback (R := k) (R' := K)
-    (X := X) (Y := Y) H L.obj
   let eT := Scheme.Modules.cohomologyBaseLinearEquivOfIso K
     (e ≪≫ (InvertibleSheaf.trivialObjIsoUnit Y).symm) 0
-  have : Nontrivial (K ⊗[k] Scheme.Modules.Cohomology L.obj 0) :=
-    (eL.trans eT).toEquiv.nontrivial
-  have : Nontrivial (Scheme.Modules.Cohomology L.obj 0) := by
-    by_contra h
-    have := not_nontrivial_iff_subsingleton.mp h
-    exact not_subsingleton (K ⊗[k] Scheme.Modules.Cohomology L.obj 0) inferInstance
-  obtain ⟨x, hx⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
-  refine ⟨L.obj.unitHomEquivTop.symm (Scheme.Modules.cohomologyZeroEquiv L.obj x), ?_⟩
-  intro hz
-  have := congrArg L.obj.unitHomEquivTop hz
-  simp only [Equiv.apply_symm_apply, Scheme.Modules.unitHomEquivTop_zero] at this
-  exact hx (by simpa using this)
+  have : Nontrivial Γ((Scheme.Modules.pullback g).obj L.obj, ⊤) :=
+    ((Scheme.Modules.cohomologyZeroEquiv _).symm.toEquiv.trans eT.toEquiv).nontrivial
+  have : Nontrivial Γ(L.obj, ⊤) :=
+    (nontrivial_globalSections_pullback_iff_of_isPullback (R := k) (R' := K) H L.obj).mp this
+  exact exists_ne 0
 
 include H in
 /-- The case of `pullback_injective` where the base change is along a field extension `K / k`. -/
@@ -109,32 +103,13 @@ private theorem pullback_injective_of_algebraMap : Function.Injective (pullback 
     exact mul_inv_eq_one.mp (key _ (by rw [pullback_mul, pullback_inv, hab, mul_inv_cancel]))
   intro a ha
   obtain ⟨L, rfl⟩ := mk_surjective a
-  -- Flat base change gives nonzero global sections `s` of `L` and `t` of its dual.
-  obtain ⟨s, hs⟩ := exists_nonzero_unitHom_of_pullback_eq_one H L ha
   have hdual : pullback g (mk L.dual) = 1 := by
     rw [← inv_mk, pullback_inv, ha, inv_one]
-  obtain ⟨t, ht⟩ := exists_nonzero_unitHom_of_pullback_eq_one H L.dual hdual
-  -- The section `s` is a nonzero functional `β` on the dual, which is mono since `X` is integral.
-  let eD : L.dual.obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) :=
-    eqToIso (InvertibleSheaf.dual_obj L)
-  let β : L.dual.obj ⟶ 𝟙_ X.Modules :=
-    eD.hom ≫ (Scheme.Modules.dualHomUnitEquiv L.obj).symm s
-  have hβ : β ≠ 0 := by
-    rwa [Ne, Preadditive.IsIso.comp_left_eq_zero, Equiv.symm_apply_eq,
-      Scheme.Modules.dualHomUnitEquiv_zero]
-  have : Mono β := L.dual.mono_of_ne_zero_to_unit β hβ
-  -- The composite `t ≫ β` is a nonzero global function, hence an isomorphism because
-  -- `Γ(X, 𝒪_X)` is a field. So `β` is also epi, and it trivializes the dual of `L`.
-  have hcomp : t ≫ β ≠ 0 := by
-    intro hz
-    apply ht
-    exact (cancel_mono β).mp (hz.trans (zero_comp).symm)
-  have : IsIso (t ≫ β) :=
-    (t ≫ β).isIso_of_ne_zero_of_isField_of_isInvertible (isField_of_universallyClosed k fX) hcomp
-  have : Epi β := epi_of_epi t β
-  have : IsIso β := isIso_of_mono_of_epi β
-  have : mk L.dual = 1 := mk_eq_one_iff.mpr ⟨asIso β⟩
-  simpa only [← inv_mk, inv_eq_one] using this
+  -- Flat base change gives nonzero global sections of `L` and of its dual.
+  exact (InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField (isField_of_universallyClosed k fX)
+    (by rw [← inv_mk, mul_inv_cancel])).mpr
+      ⟨exists_section_ne_zero_of_pullback_eq_one H L ha,
+        exists_section_ne_zero_of_pullback_eq_one H L.dual hdual⟩
 
 omit [Algebra k K] in
 /-- **Line-bundle classes are detected after any nonempty base change.** Let `X` be integral,
@@ -171,19 +146,9 @@ residue fibre along the field extension `K / κ(t)` induced by `b`. -/
 theorem pullback_eq_one_iff_pullback_fiberι_eq_one {K : Type u} [Field K] {Y : Scheme.{u}}
     {g : Y ⟶ X} {fY : Y ⟶ Spec (.of K)} {b : Spec (.of K) ⟶ S} (H : IsPullback g fY f b) :
     pullback g c = 1 ↔ pullback (f.fiberι (b (IsLocalRing.closedPoint K))) c = 1 := by
-  let t := b (IsLocalRing.closedPoint K)
-  let p := f.fiberToSpecResidueField t
-  let k : Spec (.of K) ⟶ Spec (S.residueField t) :=
-    Spec.map (S.descResidueField (Scheme.stalkClosedPointTo b))
-  have hk : k ≫ S.fromSpecResidueField t = b :=
-    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S b
-  -- `Y` is the base change of the residue fibre along `k`, by cancelling the residue-fibre square.
-  have H₂ : IsPullback (f.fiberι t) p f (S.fromSpecResidueField t) :=
-    IsPullback.of_hasPullback f (S.fromSpecResidueField t)
-  rw [← hk] at H
-  have hw : g ≫ f = (fY ≫ k) ≫ S.fromSpecResidueField t := by rw [H.w, Category.assoc]
-  rw [← H₂.lift_fst g (fY ≫ k) hw, ← pullback_comp, ← pullback_one (H₂.lift g (fY ≫ k) hw)]
-  exact (pullback_injective (k := S.residueField t) (H.of_right' H₂)).eq_iff
+  obtain ⟨l, rfl, Hl⟩ := H.exists_isPullback_fiberToSpecResidueField
+  rw [← pullback_comp, ← pullback_one l]
+  exact (pullback_injective (k := S.residueField (b (IsLocalRing.closedPoint K))) Hl).eq_iff
 
 /-- **Fibrewise triviality is stable under base change.** For a universally closed,
 quasi-separated morphism `f : X ⟶ S` with geometrically integral fibres and a base change
@@ -219,3 +184,23 @@ theorem fiberwise_trivial_iff_geometrically_fiberwise_trivial {X S : Scheme.{u}}
   rwa [hb] at h
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of k) ⟶ S)
+  (L K : Type u) [Field L] [Field K] [Algebra k L] [Algebra k K] [Algebra L K]
+  [IsScalarTower k L K]
+
+/-- If the fibre `X_L` is integral, universally closed and quasi-separated over `L`, then pulling
+back line-bundle classes along `X_K ⟶ X_L` is injective. -/
+lemma pullback_fiberTowerMap_injective [IsIntegral (pullback (Spec.algebraMap k L ≫ g) f)]
+    [UniversallyClosed (pullback.fst (Spec.algebraMap k L ≫ g) f)]
+    [QuasiSeparated (pullback.fst (Spec.algebraMap k L ≫ g) f)] :
+    Function.Injective (LineBundleClass.pullback (fiberTowerMap f g L K)) :=
+  LineBundleClass.pullback_injective (isPullback_fiberTowerMap f g L K)
+
+end TauCeti.AlgebraicGeometry

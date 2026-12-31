@@ -55,21 +55,14 @@ lemma nonempty_iso_of_comp_fullEnhancedSubcategory_ι {K : QCat.{u}} [Quasicateg
         (X.fullEnhancedSubcategory P).ι ≅
       v ≫ ObjectProperty.homMk (X.fullEnhancedSubcategory P).ι) :
     Nonempty (u ≅ v) := by
-  obtain ⟨α, hα⟩ := exists_isEquivalence_of_iso e
+  obtain ⟨α, hα, -⟩ := exists_isEquivalence_of_iso e
   -- The homotopy `H` from `u` to `v` in `X` takes its vertices in the image of `u` or of `v`,
   -- hence lies in the full subcategory.
   let H := ihomEdgeEquiv _ _ α
   have hH : Subcomplex.range H.h ≤ X.fullEnhancedSubcategory P := by
-    rw [range_le_fullEnhancedSubcategory_iff]
-    rintro ⟨k, i⟩
-    obtain ⟨j, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective i
-    fin_cases j
-    · have h₀ := congr($(H.h₀).app _ k)
-      exact (congrArg P h₀).mpr ((mem_fullEnhancedSubcategory_obj_zero_iff _ _).1
-        (u.hom.app _ k).property)
-    · have h₁ := congr($(H.h₁).app _ k)
-      exact (congrArg P h₁).mpr ((mem_fullEnhancedSubcategory_obj_zero_iff _ _).1
-        (v.hom.app _ k).property)
+    rw [range_cylinder_le_fullEnhancedSubcategory_iff, H.h₀, H.h₁]
+    exact ⟨(Subfunctor.range_comp_le u.hom _).trans (Subfunctor.range_ι _).le,
+      (Subfunctor.range_comp_le v.hom _).trans (Subfunctor.range_ι _).le⟩
   let H' : Homotopy u.hom v.hom := Homotopy.mk' (Subcomplex.lift H.h hH)
     (by rw [← cancel_mono (X.fullEnhancedSubcategory P).ι, Category.assoc, Subcomplex.lift_ι]
         exact H.h₀)
@@ -111,7 +104,7 @@ theorem fullEnhancedSubcategory_map {f : X ⟶ Y}
   -- The quasi-inverse `g` sends `P` into the preimage of `P`, since `f (g y)` is equivalent
   -- to `y` by the counit `ε`.
   have hg (y : Y _⦋0⦌) (hy : P y) : P (f.app _ (g.hom.app _ y)) := by
-    obtain ⟨α, hα⟩ := exists_isEquivalence_of_iso ε.symm
+    obtain ⟨α, hα, -⟩ := exists_isEquivalence_of_iso ε.symm
     have h := hP (α.map (evalAt y Y)) (hα.map _)
     simp only [evalAt_app_ihomObj₀Equiv_symm] at h
     exact h hy

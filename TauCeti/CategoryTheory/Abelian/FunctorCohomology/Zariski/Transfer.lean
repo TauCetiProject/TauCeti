@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Transfer
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense.Transfer
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 import TauCeti.Algebra.Homology.Ext.Transfer
 
 /-!
@@ -23,12 +23,11 @@ For a category `C` equipped with a ring functor `ι : C ⥤ CommRingCat`, we pro
 `Subfunctor.range p` and the permuted-pairs subfunctor `permutedPairs f p` are Zariski-locally
 everything (`CategoryTheory.Subfunctor.IsZariskiLocallyTop ι`), then:
 
-* `CategoryTheory.isZariskiLocallyZero_cokernel_transferDescent` and
-  `CategoryTheory.isZariskiLocallyZero_kernel_transferDescent`: the cokernel and kernel of
-  `transferDescent f p` are Zariski-locally zero.
 * `CategoryTheory.isExtEquivFor_transferDescent_of_isZariskiLocallyTop`: for every coefficient
   functor `F` with Zariski descent (`CategoryTheory.HasZariskiDescent ι F`),
-  `transferDescent f p` is an `Ext`-equivalence for `F`.
+  `transferDescent f p` is an `Ext`-equivalence for `F`. Zariski descent makes both subfunctors
+  dense for `F`, so this is the density form
+  `CategoryTheory.isExtEquivFor_transferDescent_of_isDenseFor`.
 * `CategoryTheory.precomp_free_injective_of_isZariskiLocallyTop`: for `F` with
   `HasZariskiDescent ι F`, when `J` is finite, `f i ≫ p' = p` for every `i`, and multiplication
   by `Fintype.card J` is injective on `Extⁿ(ℤ[V], F)`, pullback along `ℤ[p']` is injective on
@@ -59,43 +58,6 @@ namespace CategoryTheory
 section ZariskiTransfer
 
 variable {C : Type u} [Category.{v} C] (ι : C ⥤ CommRingCat.{w'})
-variable {V V' V'' : C ⥤ Type w} {J : Type*} (f : J → (V' ⟶ V'')) (p : V' ⟶ V)
-
-/-- If `Subfunctor.range p` is Zariski-locally everything, then the cokernel of
-`transferDescent f p` is Zariski-locally zero. -/
-theorem isZariskiLocallyZero_cokernel_transferDescent
-    (hsurj : (Subfunctor.range p).IsZariskiLocallyTop ι) :
-    IsZariskiLocallyZero ι (cokernel (transferDescent f p)) :=
-  isZariskiLocallyZero_cokernel_of_epi_free ι (transferDescent f p)
-    (𝟙 (V ⋙ AddCommGrpCat.free)) (Subfunctor.range p) hsurj fun _ _ hy ↦ by
-      rw [NatTrans.id_app, ConcreteCategory.id_apply, AddCommGrpCat.freeMk_eq_of]
-      exact mem_range_transferDescent_of_mem_range f p hy
-
-/-- If `permutedPairs f p` is Zariski-locally everything, then two generators of `ℤ[V'(c)]` with
-the same image under `p` have difference in `zariskiLocallyZeroSubgroup` after `transferProj`. -/
-private theorem transferProj_sub_mem_zariskiLocallyZeroSubgroup
-    (hperm : (permutedPairs f p).IsZariskiLocallyTop ι)
-    {c : C} {w₀ w₁ : V'.obj c} (hw : p.app c w₀ = p.app c w₁) :
-    (transferProj f p).app c (AddCommGrpCat.freeMk w₀ - AddCommGrpCat.freeMk w₁) ∈
-      zariskiLocallyZeroSubgroup ι (transferQuot f p) c :=
-  mem_zariskiLocallyZeroSubgroup_of_isZariskiLocallyTop ι hperm
-    (⟨(w₀, w₁), hw⟩ : (fiberPairFunctor p).obj c) _ fun d g hg ↦ by
-      rw [AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.freeMk_eq_of]
-      exact transferProj_sub_map_eq_zero_of_mem_permutedPairs f p ⟨(w₀, w₁), hw⟩ g hg
-
-/-- If `permutedPairs f p` is Zariski-locally everything, then the kernel of `transferDescent f p`
-is Zariski-locally zero. -/
-theorem isZariskiLocallyZero_kernel_transferDescent
-    (hperm : (permutedPairs f p).IsZariskiLocallyTop ι) :
-    IsZariskiLocallyZero ι (kernel (transferDescent f p)) :=
-  isZariskiLocallyZero_kernel_of_factor ι (transferDescent f p) fun c ↦ by
-    obtain ⟨ψ, hfac, _⟩ := exists_freeDesc_mod_zariskiLocallyZero ι p c ((transferProj f p).app c)
-      fun w₀ w₁ hw ↦ by
-        rw [← map_sub]
-        exact transferProj_sub_mem_zariskiLocallyZeroSubgroup ι f p hperm hw
-    refine ⟨ψ, (cancel_epi ((transferProj f p).app c)).mp ?_⟩
-    rw [← Category.assoc, ← NatTrans.comp_app, transferProj_comp_transferDescent]
-    exact hfac
 
 /-- **Zariski descent for the transfer map.** If `Subfunctor.range p` and `permutedPairs f p` are
 Zariski-locally everything for `ι`, then `transferDescent f p` is an `Ext`-equivalence for every
@@ -107,9 +69,8 @@ theorem isExtEquivFor_transferDescent_of_isZariskiLocallyTop
     (hsurj : (Subfunctor.range p).IsZariskiLocallyTop ι)
     (hperm : (permutedPairs f p).IsZariskiLocallyTop ι) :
     IsExtEquivFor.{t} F (transferDescent f p) :=
-  isExtEquivFor_of_isZariskiLocallyZero ι hF (transferDescent f p)
-    (isZariskiLocallyZero_kernel_transferDescent ι f p hperm)
-    (isZariskiLocallyZero_cokernel_transferDescent ι f p hsurj)
+  isExtEquivFor_transferDescent_of_isDenseFor f p ((hasZariskiDescent_iff ι F).1 hF _ hsurj)
+    ((hasZariskiDescent_iff ι F).1 hF _ hperm)
 
 /-- **Injectivity of pullback via Zariski transfer.** Given a finite family `f : J → (V' ⟶ V'')`
 with `f i ≫ p' = p` for every `i`, if `F` has Zariski descent for `ι`, `Subfunctor.range p` and

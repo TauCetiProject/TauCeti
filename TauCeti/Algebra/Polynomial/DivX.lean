@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.Ideal.Span
+import Mathlib.Algebra.Polynomial.Div
 
 /-!
 # Iterated division by `X`
@@ -20,7 +23,9 @@ Horner recursion `divX^[m] p = divX^[m + 1] p * X + C (p.coeff m)`, whose values
 the partial Horner sums of `p`. It also records that the iterates commute with coefficient maps,
 that the derivative is the sum of the Horner tails weighted by powers of `X`,
 and that `y * (divX p)(y) = p(y) - p(0)`, in particular for powers `p ^ a`, for which also
-`X * divX (p ^ a) = p ^ a - p(0) ^ a`.
+`X * divX (p ^ a) = p ^ a - p(0) ^ a`. Since `p = X * divX p + C (p.coeff 0)`, every polynomial `p`
+acts on an element `y` of an `R[X]`-module killed by `X` as its constant term `C (p.coeff 0)`,
+and in particular `p` and `C (p.coeff 0)` agree in `R[X] ⧸ (X)`.
 
 In terms of Laurent polynomials, `divX^[m] (Xᵐ * p)` is `p`, while the reflection
 `reflect m q = Xᵐ q(X⁻¹)` of a polynomial `q` of degree at most `m` keeps only its constant
@@ -161,6 +166,13 @@ theorem derivative_eq_sum_X_pow_mul_iterate_divX (p : R[X]) (n : ℕ)
     intro i _
     simp only [← mul_assoc, ← pow_succ', Function.iterate_succ_apply]
 
+/-- On an element `y` of an `R[X]`-module killed by `X`, every polynomial `p` acts through its
+constant term: `p • y = C (p.coeff 0) • y`. -/
+theorem smul_eq_C_coeff_zero_smul {M : Type*} [AddCommMonoid M] [Module R[X] M] {y : M}
+    (hy : (X : R[X]) • y = 0) (p : R[X]) : p • y = C (p.coeff 0) • y := by
+  conv_lhs => rw [← X_mul_divX_add p]
+  rw [add_smul, X_mul, mul_smul, hy, smul_zero, zero_add]
+
 end Semiring
 
 /-- For a polynomial normalized by `p(0) = 1`, the correction `-p.divX` satisfies
@@ -188,6 +200,12 @@ theorem iterate_divX_sub [Ring R] (m : ℕ) (p q : R[X]) :
     divX^[m] (p - q) = divX^[m] p - divX^[m] q := by
   ext n
   simp
+
+/-- Modulo `X`, a polynomial agrees with its constant term. -/
+theorem mk_span_X_C_coeff_zero [CommRing R] (p : R[X]) :
+    Ideal.Quotient.mk (Ideal.span {(X : R[X])}) (C (p.coeff 0)) =
+      Ideal.Quotient.mk (Ideal.span {(X : R[X])}) p :=
+  (Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 X_dvd_sub_C)).symm
 
 /-- Multiplying `divX (p ^ a)` by `X` gives `p ^ a - p(0) ^ a`. -/
 theorem X_mul_divX_pow [Ring R] (p : R[X]) (a : ℕ) :

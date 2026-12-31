@@ -20,7 +20,10 @@ the span of `e_b`, `b < l`. Over a normed field with involution, if `e_b` is ort
 for all `b ≤ a`, `c < a`, and `e_a` has a dual `ζ` (orthogonal to `e_b`, `b < a`, with
 `⟨e_a, ζ⟩ = 1`), then `𝔡_a(x, y)` is the disc `{c | ‖c‖² * realDepth J e a x (x * y) < 1}`
 (`TauCeti.stableProducts_euclideanClosePairs`), and over `ℂ` its inverse Lebesgue area is
-`realDepth / π` (`TauCeti.stableDepth_euclideanClosePairs`).
+`realDepth / π` (`TauCeti.stableDepth_euclideanClosePairs`). The set of close pairs is open
+(`TauCeti.isOpen_euclideanClosePairs`) and has compact closure
+(`TauCeti.isCompact_closure_euclideanClosePairs`); the entries of the vectors of a close pair have
+norm at most `1` (`TauCeti.norm_apply_le_one_of_mem_euclideanClosePairs`).
 
 ## Provenance
 
@@ -31,6 +34,10 @@ Follows grh-lean (https://github.com/lsernau/grh-lean, commit
 `New.Floors.RealPlaceSizes.mem_stableProducts_iff`, `New.Floors.RealPlaceSizes.stableProducts_eq`,
 `New.Floors.RealPlaceSizes.depth_eq`). Here `J` and `e` are arbitrary, the metric statements hold
 over a seminormed commutative ring or normed field, and existence of a dual is a hypothesis.
+
+The topological properties of the close pairs are adapted from the proofs in
+`New.Floors.RealPlaceSizes.complexData` in the same file of leanprover-community/riemann-hypothesis
+at commit bc0e48a9c6 (Apache 2.0, descended from grh-lean).
 -/
 
 public section
@@ -48,6 +55,30 @@ def euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup �
 @[simp] theorem mem_euclideanClosePairs_iff {ι 𝕜 : Type*} [Fintype ι] [SeminormedAddCommGroup 𝕜]
     {p : (ι → 𝕜) × (ι → 𝕜)} :
     p ∈ euclideanClosePairs ι 𝕜 ↔ ‖toLp 2 p.1‖ ^ 2 + ‖toLp 2 p.2‖ ^ 2 < 1 := Iff.rfl
+
+/-- The entries of the vectors of a close pair have norm at most `1`. -/
+theorem norm_apply_le_one_of_mem_euclideanClosePairs {ι 𝕜 : Type*} [Fintype ι]
+    [SeminormedAddCommGroup 𝕜] {p : (ι → 𝕜) × (ι → 𝕜)} (hp : p ∈ euclideanClosePairs ι 𝕜)
+    (i : ι) : ‖p.1 i‖ ≤ 1 ∧ ‖p.2 i‖ ≤ 1 := by
+  rw [mem_euclideanClosePairs_iff] at hp
+  have h₁ : ‖toLp 2 p.1‖ ≤ 1 := by nlinarith [sq_nonneg ‖toLp 2 p.2‖]
+  have h₂ : ‖toLp 2 p.2‖ ≤ 1 := by nlinarith [sq_nonneg ‖toLp 2 p.1‖]
+  exact ⟨(PiLp.norm_apply_le (toLp 2 p.1) i).trans h₁, (PiLp.norm_apply_le (toLp 2 p.2) i).trans h₂⟩
+
+/-- The set of close pairs is open. -/
+theorem isOpen_euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup 𝕜] :
+    IsOpen (euclideanClosePairs ι 𝕜) :=
+  isOpen_lt (by fun_prop) continuous_const
+
+/-- The set of close pairs has compact closure, since both vectors have entries of norm at most
+`1`. -/
+theorem isCompact_closure_euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup 𝕜]
+    [ProperSpace 𝕜] : IsCompact (closure (euclideanClosePairs ι 𝕜)) := by
+  refine ((isBounded_closedBall (x := 0) (r := 1)).subset fun p hp ↦ ?_).isCompact_closure
+  simp only [mem_closedBall_zero_iff, Prod.norm_def, sup_le_iff,
+    pi_norm_le_iff_of_nonneg zero_le_one]
+  exact ⟨fun i ↦ (norm_apply_le_one_of_mem_euclideanClosePairs hp i).1,
+    fun i ↦ (norm_apply_le_one_of_mem_euclideanClosePairs hp i).2⟩
 
 section
 

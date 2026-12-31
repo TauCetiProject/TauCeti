@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.PosPart.Isometric
 public import TauCeti.Analysis.CStarAlgebra.Quotient
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
 
 /-!
 # Norm-preserving lifts through `⋆`-homomorphisms
@@ -18,6 +19,9 @@ contractive, so every preimage `a` of `b` has `‖b‖ ≤ ‖a‖`. This file s
 range of `φ` the bound is attained, and that order-theoretic properties of `b` can be lifted along
 with its norm:
 
+* `NonUnitalStarAlgHom.exists_apply_eq_zero_norm_compress_le`: for `s ≥ 0`, a self-adjoint `u` in
+  the kernel of `φ` such that the compression of `s` by `1 - u` has norm at most any given
+  `r > 0` with `‖φ s‖ ≤ r`;
 * `NonUnitalStarAlgHom.exists_apply_eq_norm_eq`: every `b` in the range of `φ` has a preimage of
   the same norm;
 * `NonUnitalStarAlgHom.exists_isSelfAdjoint_apply_eq_norm_eq`: every self-adjoint `b` in the
@@ -35,8 +39,9 @@ the non-unital continuous functional calculus with the function clamping the spe
 `[-‖b‖, ‖b‖]`, and the positive lift is the positive part of the self-adjoint lift. Both functions
 are the identity on the quasispectrum of `b`, and `⋆`-homomorphisms commute with the functional
 calculus (`NonUnitalStarAlgHomClass.map_cfcₙ`). For an arbitrary `b = φ c` with `r = ‖b‖ > 0`, the
-preimage is `c - c * h(c⋆c)` where `h t = max 0 (√t - r) / √t`: the function `h` vanishes on
-`[0, r ^ 2] ⊇ σₙ(b⋆b)`, while `t * (1 - h t) ^ 2 = min t (r ^ 2)` bounds the norm.
+preimage is `c - c * g(c⋆c)` for the norm cutoff `g` of
+`TauCeti.exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le`: the function `g` vanishes on
+`(-∞, r ^ 2] ⊇ σₙ(b⋆b)`, while `‖c - c * g(c⋆c)‖ ≤ r`.
 
 ## References
 
@@ -90,79 +95,40 @@ theorem exists_isSelfAdjoint_apply_eq_norm_eq (φ : F) {b : B} (hbφ : b ∈ Set
     exact ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
   · exact norm_le_of_apply_eq φ hfa
 
-/-- The cutoff `t ↦ max 0 (√t - r) / √t` is continuous for `r > 0`: it vanishes on
-`(-∞, r ^ 2)`, a neighbourhood of every `t ≤ 0`, where `√t` vanishes. -/
-private theorem continuous_cutoff {r : ℝ} (hr : 0 < r) :
-    Continuous fun t : ℝ ↦ max 0 (√t - r) / √t := by
-  refine continuous_iff_continuousAt.2 fun t ↦ ?_
-  rcases lt_or_ge 0 t with ht | ht
-  · exact (continuous_const.max (Real.continuous_sqrt.sub continuous_const)).continuousAt.div
-      Real.continuous_sqrt.continuousAt (Real.sqrt_pos.2 ht).ne'
-  · refine ContinuousAt.congr (f := fun _ ↦ (0 : ℝ)) continuousAt_const ?_
-    filter_upwards [eventually_lt_nhds (ht.trans_lt (pow_pos hr 2))] with u hu
-    rw [max_eq_left (sub_nonpos.2 ((Real.sqrt_lt' hr).2 hu).le), zero_div]
+/-- If `g` vanishes on `(-∞, r]` and `‖φ s‖ ≤ r`, then `φ` kills `cfcₙ g s`. -/
+private theorem apply_cfcₙ_eq_zero (φ : F) (s : A) {g : ℝ → ℝ} {r : ℝ} (hg₀ : ∀ t ≤ r, g t = 0)
+    (h : ‖φ s‖ ≤ r) : φ (cfcₙ g s) = 0 := by
+  -- Otherwise `cfcₙ g s` is the junk value `0`.
+  by_cases hs : ¬IsSelfAdjoint s
+  · rw [cfcₙ_apply_of_not_predicate s hs, map_zero]
+  by_cases hg : ¬ContinuousOn g (quasispectrum ℝ s)
+  · rw [cfcₙ_apply_of_not_continuousOn s hg, map_zero]
+  rw [not_not] at hs hg
+  rw [NonUnitalStarAlgHomClass.map_cfcₙ (S := ℂ) φ g s hg (hg₀ 0 ((norm_nonneg _).trans h))
+    (map_continuous φ) hs (hs.map φ), cfcₙ_congr (g := 0) fun t ht ↦ hg₀ t ?_, cfcₙ_zero]
+  exact (Real.le_norm_self t).trans <| (quasispectrum.norm_le_norm_of_mem ht).trans h
 
-/-- For `t ≥ 0` and `r > 0`, damping `t` by the cutoff gives `t * (1 - h t) ^ 2 = min t (r ^ 2)`,
-which is at most `r ^ 2`. -/
-private theorem mul_one_sub_cutoff_sq_le {r t : ℝ} (hr : 0 < r) (ht : 0 ≤ t) :
-    t * (1 - max 0 (√t - r) / √t) ^ 2 ≤ r ^ 2 := by
-  rcases le_or_gt √t r with hle | hlt
-  · rw [max_eq_left (sub_nonpos.2 hle), zero_div, sub_zero, one_pow, mul_one]
-    exact (Real.sqrt_le_left hr.le).1 hle
-  · have hu : 0 < √t := hr.trans hlt
-    have : 1 - (√t - r) / √t = r / √t := by field_simp; ring
-    rw [max_eq_right (sub_nonneg.2 hlt.le), this, div_pow, Real.sq_sqrt ht]
-    exact (mul_div_cancel₀ _ (Real.sqrt_pos.1 hu).ne').le
+/-- If `s ≥ 0` and `‖φ s‖ ≤ r` with `r > 0`, there is a self-adjoint `u` in the kernel of `φ` such
+that `(1 - u) s (1 - u)`, computed in the unitization, has norm at most `r`. -/
+theorem exists_apply_eq_zero_norm_compress_le [PartialOrder A] [StarOrderedRing A] (φ : F) {s : A}
+    (hs : 0 ≤ s) {r : ℝ} (hr : 0 < r) (h : ‖φ s‖ ≤ r) :
+    ∃ u, IsSelfAdjoint u ∧ φ u = 0 ∧ ‖s - u * s - s * u + u * s * u‖ ≤ r := by
+  obtain ⟨g, -, hg₀, hnorm⟩ := TauCeti.exists_continuous_norm_compress_cfcₙ_le hs hr
+  exact ⟨cfcₙ g s, cfcₙ_predicate _ s, apply_cfcₙ_eq_zero φ s hg₀ h, hnorm⟩
 
 /-- Every element of the range of a `⋆`-homomorphism of C⋆-algebras has a preimage of the same
 norm. For a quotient map this says that the quotient norm is attained. -/
 theorem exists_apply_eq_norm_eq (φ : F) {b : B} (hbφ : b ∈ Set.range φ) :
     ∃ a, φ a = b ∧ ‖a‖ = ‖b‖ := by
   obtain ⟨c, rfl⟩ := hbφ
-  set r := ‖φ c‖
   rcases (norm_nonneg (φ c)).eq_or_lt with hr | hr
-  · exact ⟨0, by simp [norm_eq_zero.1 hr.symm], by simp [r, ← hr]⟩
-  -- `A` carries no order here; the spectral order provides the `StarOrderedRing` structure
-  -- needed below for `star_mul_self_nonneg` and `quasispectrum_nonneg_of_nonneg`.
-  let _ := CStarAlgebra.spectralOrder A
-  have _ := CStarAlgebra.spectralOrderedRing A
-  -- Make the cutoff opaque, so that the `cfcₙ` side goals and `simp` do not unfold its body;
-  -- `hdef` recovers the formula where it is needed.
-  obtain ⟨h, hh, hdef⟩ : ∃ h : ℝ → ℝ, Continuous h ∧ ∀ t, h t = max 0 (√t - r) / √t :=
-    ⟨_, continuous_cutoff hr, fun _ ↦ rfl⟩
-  -- The cutoff vanishes at `0`, as the non-unital calculus requires.
-  have : h 0 = 0 := by simp [hdef]
-  have hsa : IsSelfAdjoint (star c * c) := .star_mul_self c
-  set H := cfcₙ h (star c * c)
-  have hH : IsSelfAdjoint H := cfcₙ_predicate h _
-  -- `φ` maps the cutoff of `c⋆c` to the cutoff of `b⋆b`, which vanishes.
-  have hφH : φ H = 0 := by
-    rw [NonUnitalStarAlgHomClass.map_cfcₙ (S := ℂ) φ h _ (hφ := map_continuous φ)
-      (hφa := hsa.map φ), map_mul, map_star]
-    refine (cfcₙ_congr (g := 0) fun t ht ↦ ?_).trans (cfcₙ_zero ℝ _)
-    have ht' : t ≤ r ^ 2 := by
-      have := (Real.le_norm_self t).trans (quasispectrum.norm_le_norm_of_mem ht)
-      rwa [CStarRing.norm_star_mul_self, ← sq] at this
-    rw [Pi.zero_apply, hdef, max_eq_left (sub_nonpos.2 ((Real.sqrt_le_left hr.le).2 ht')),
-      zero_div]
-  -- `(c - c * H)⋆ (c - c * H)` is `cfcₙ (fun t ↦ t * (1 - h t) ^ 2) (c⋆c)`, of norm at most `r²`.
-  have hnorm : ‖star (c - c * H) * (c - c * H)‖ ≤ r ^ 2 := by
-    have key : star (c - c * H) * (c - c * H) =
-        cfcₙ (fun t ↦ t - t * h t - h t * t + h t * t * h t) (star c * c) := by
-      rw [cfcₙ_add .., cfcₙ_sub .., cfcₙ_sub .., cfcₙ_mul .., cfcₙ_mul .., cfcₙ_mul ..,
-        cfcₙ_mul .., cfcₙ_id' ℝ (star c * c)]
-      simp only [star_sub, star_mul, hH.star_eq]
-      noncomm_ring
-    rw [key]
-    refine norm_cfcₙ_le fun t ht ↦ ?_
-    have ht₀ : 0 ≤ t := quasispectrum_nonneg_of_nonneg _ (star_mul_self_nonneg c) t ht
-    rw [show t - t * h t - h t * t + h t * t * h t = t * (1 - h t) ^ 2 by ring, Real.norm_eq_abs,
-      abs_of_nonneg (by positivity), hdef]
-    exact mul_one_sub_cutoff_sq_le hr ht₀
-  have hφa : φ (c - c * H) = φ c := by simp [hφH]
-  refine ⟨c - c * H, hφa, le_antisymm ?_ (norm_le_of_apply_eq φ hφa)⟩
-  rw [← sq_le_sq₀ (norm_nonneg _) hr.le, sq, ← CStarRing.norm_star_mul_self]
-  exact hnorm
+  · exact ⟨0, by simp [norm_eq_zero.1 hr.symm], by simp [← hr]⟩
+  -- Cut `c` down to norm `‖φ c‖`; the cutoff vanishes on `σₙ(φ (c⋆c)) ⊆ (-∞, ‖φ c‖ ^ 2]`.
+  obtain ⟨g, -, hg₀, hnorm⟩ := TauCeti.exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le c hr
+  have hφu : φ (cfcₙ g (star c * c)) = 0 :=
+    apply_cfcₙ_eq_zero φ _ hg₀ (by rw [map_mul, map_star, CStarRing.norm_star_mul_self, sq])
+  have hφa : φ (c - c * cfcₙ g (star c * c)) = φ c := by simp [hφu]
+  exact ⟨_, hφa, le_antisymm hnorm (norm_le_of_apply_eq φ hφa)⟩
 
 variable [PartialOrder A] [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B]
 

@@ -173,18 +173,21 @@ section ProductChart
 
 attribute [local instance] prodEuclideanChartedSpace
 
+-- The real structures of the fibres of `E₀` and `E₁` are their underlying real structures, as for
+-- the fibres of `E` in the section on `1 ⊗ Q`, so that the real structures of the external tensor
+-- products, and the lemmas of both sections, agree on the same bundles over `M × N`.
 variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
   [T2Space M] [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N]
   {V₀ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
   {E₀ : M → Type*} [TopologicalSpace (TotalSpace V₀ E₀)] [∀ x, AddCommGroup (E₀ x)]
-  [∀ x, Module ℝ (E₀ x)] [∀ x, Module ℂ (E₀ x)] [∀ x, TopologicalSpace (E₀ x)]
+  [∀ x, Module ℂ (E₀ x)] [∀ x, TopologicalSpace (E₀ x)]
   [FiberBundle V₀ E₀] [VectorBundle ℝ V₀ E₀] [VectorBundle ℂ V₀ E₀]
   [ContMDiffVectorBundle ∞ V₀ E₀ 𝓘(ℝ, CoordinateSpace n)]
   {V₁ : Type*} [NormedAddCommGroup V₁] [NormedSpace ℂ V₁] [FiniteDimensional ℂ V₁]
   {E₁ : M → Type*} [TopologicalSpace (TotalSpace V₁ E₁)] [∀ x, AddCommGroup (E₁ x)]
-  [∀ x, Module ℝ (E₁ x)] [∀ x, Module ℂ (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
+  [∀ x, Module ℂ (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
   [FiberBundle V₁ E₁] [VectorBundle ℝ V₁ E₁] [VectorBundle ℂ V₁ E₁]
   [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n)]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
@@ -192,8 +195,7 @@ variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   [∀ y, Module ℂ (F y)] [∀ y, TopologicalSpace (F y)] [FiberBundle G F] [VectorBundle ℂ G F]
   {m : ℝ}
 
-omit [T2Space M] [T2Space N] [∀ x, Module ℝ (E₀ x)] [VectorBundle ℝ V₀ E₀] [∀ x, Module ℝ (E₁ x)]
-  [VectorBundle ℝ V₁ E₁] in
+omit [T2Space M] [T2Space N] [VectorBundle ℝ V₀ E₀] [VectorBundle ℝ V₁ E₁] in
 /-- Over the base sets, the frames `t₀ ⊠ τ` and `t₁ ⊠ τ` read the operator `r (A ⊗ 1)` of the
 model fibres as `r t₁⁻¹ A t₀ ⊗ 1` on pure tensors. -/
 private theorem externalTensor_symm_smul_mapL_id_continuousLinearMapAt_tmul
@@ -217,7 +219,8 @@ private theorem externalTensor_symm_smul_mapL_id_continuousLinearMapAt_tmul
     Trivialization.externalTensor_symm_apply_tmul ⟨hx₁, hy⟩, ← τ.symmL_apply (R := ℂ) hy,
     τ.symmL_continuousLinearMapAt hy, ExternalTensor.smul_tmul']
 
-variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)]
+variable [∀ p, Module ℝ (ExternalTensor ℂ E₀ F p)] [∀ p, Module ℝ (ExternalTensor ℂ E₁ F p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)
     𝓘(ℝ, CoordinateSpace (n + n'))]
   [VectorBundle ℝ (ProjectiveTensor ℂ V₁ G) (ExternalTensor ℂ E₁ F)]
@@ -717,7 +720,8 @@ private theorem externalTensor_symm_smul_mapL_id_left_continuousLinearMapAt_tmul
     Trivialization.externalTensor_symm_apply_tmul ⟨hx, hy₁⟩, ← t.symmL_apply (R := ℂ) hx,
     t.symmL_continuousLinearMapAt hx, ExternalTensor.tmul_smul]
 
-variable [VectorBundle ℝ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)]
+variable [∀ p, Module ℝ (ExternalTensor ℂ E F₀ p)] [∀ p, Module ℝ (ExternalTensor ℂ E F₁ p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)
     𝓘(ℝ, CoordinateSpace (n + n'))]
   [VectorBundle ℝ (ProjectiveTensor ℂ V G₁) (ExternalTensor ℂ E F₁)]

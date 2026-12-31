@@ -9,9 +9,10 @@ public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
-public import TauCeti.CategoryTheory.EffectiveEpi.Descent
+public import TauCeti.CategoryTheory.EffectiveEpi.Descent.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
 public import TauCeti.RingTheory.Flat.EffectiveDescent
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 
 /-!
 # Effective faithfully flat descent for affine schemes
@@ -73,19 +74,12 @@ namespace Algebra
 
 namespace DescentDatum
 
+open TauCeti.AlgebraicGeometry (SpecMap_ofHom_comp)
+
 universe u
 
 variable {R S B : Type u} [CommRing R] [CommRing S] [Algebra R S]
   [CommRing B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
-
-/-- `Spec.map` turns a composite of ring homomorphisms into a composite of morphisms of schemes;
-this normalises the `Spec.map (CommRingCat.ofHom _)` chains appearing throughout this file. -/
-@[reassoc]
-private theorem spec_map_ofHom_comp {A A' A'' : Type u} [CommRing A] [CommRing A'] [CommRing A'']
-    (f : A' →+* A'') (g : A →+* A') :
-    Spec.map (CommRingCat.ofHom f) ≫ Spec.map (CommRingCat.ofHom g) =
-      Spec.map (CommRingCat.ofHom (f.comp g)) := by
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
 
 /-- Ring homomorphisms that agree pointwise have the same `Spec.map`. -/
 private theorem spec_map_ofHom_congr {A A' : Type u} [CommRing A] [CommRing A'] {f g : A →+* A'}
@@ -102,7 +96,7 @@ theorem isPullback_spec_tensorProduct (R S B : Type u) [CommRing R] [CommRing S]
         (Algebra.TensorProduct.includeRight : B →ₐ[R] S ⊗[R] B).toRingHom))
       (Spec.algebraMap R S) ((Over.mk (Spec.algebraMap S B)).hom ≫ Spec.algebraMap R S) := by
   have h := isPullback_SpecMap_of_isPushout _ _ _ _ (CommRingCat.isPushout_tensorProduct R S B)
-  rw [IsScalarTower.algebraMap_eq R S B, ← spec_map_ofHom_comp] at h
+  rw [IsScalarTower.algebraMap_eq R S B, ← SpecMap_ofHom_comp rfl] at h
   exact h
 
 variable (R S B) in
@@ -152,7 +146,7 @@ private theorem isPullback_spec_tensorProduct₃ :
   refine (isPullback_SpecMap_of_isPushout _ _ _ _
     (CommRingCat.isPushout_tensorProduct R S (S ⊗[R] B))).of_iso (Iso.refl _) (Iso.refl _)
     (tensorIso R S B) (Iso.refl _) (by simp) (by simp) (by simp) ?_
-  rw [Iso.refl_hom, Category.comp_id, tensorIso_hom_fst_assoc, spec_map_ofHom_comp]
+  rw [Iso.refl_hom, Category.comp_id, tensorIso_hom_fst_assoc, SpecMap_ofHom_comp rfl]
 
 /-- The identification of `Spec (S ⊗[R] (S ⊗[R] B))` with `Spec S ×_{Spec R} (Spec S ×_{Spec R}
 Spec B)`. -/
@@ -175,10 +169,10 @@ private theorem tensorIso₃_hom_lift (θ : B →ₐ[R] S ⊗[R] B)
   subst ha
   refine pullback.hom_ext ?_ ?_
   · simp only [tensorIso₃, Category.assoc, pullback.lift_fst, IsPullback.isoPullback_hom_fst,
-      tensorIso_hom_fst, spec_map_ofHom_comp]
+      tensorIso_hom_fst, SpecMap_ofHom_comp rfl]
     exact spec_map_ofHom_congr fun s ↦ by simp
   · simp only [tensorIso₃, Category.assoc, pullback.lift_snd, IsPullback.isoPullback_hom_snd_assoc,
-      Iso.hom_inv_id_assoc, tensorIso_hom_snd, spec_map_ofHom_comp]
+      Iso.hom_inv_id_assoc, tensorIso_hom_snd, SpecMap_ofHom_comp rfl]
     exact spec_map_ofHom_congr fun b ↦ by simp
 
 /-- The normalisation `π x · x = x` of a descent datum on `Spec B` acting through `Spec` of `θ`
@@ -192,12 +186,12 @@ private theorem lift_act_iff (θ : B →ₐ[S] S ⊗[R] B) (h) :
         (Algebra.TensorProduct.mulLeft : S ⊗[R] B →ₐ[S] B).toRingHom) := by
     rw [Iso.comp_inv_eq]
     refine pullback.hom_ext ?_ ?_
-    · simp only [pullback.lift_fst, Category.assoc, tensorIso_hom_fst, spec_map_ofHom_comp]
+    · simp only [pullback.lift_fst, Category.assoc, tensorIso_hom_fst, SpecMap_ofHom_comp rfl]
       exact spec_map_ofHom_congr fun s ↦ by simp
-    · simp only [pullback.lift_snd, Category.assoc, tensorIso_hom_snd, spec_map_ofHom_comp]
+    · simp only [pullback.lift_snd, Category.assoc, tensorIso_hom_snd, SpecMap_ofHom_comp rfl]
       exact (Spec.map_id (.of B)).symm.trans
         (spec_map_ofHom_congr (f := RingHom.id B) fun b ↦ by simp)
-  rw [reassoc_of% hlift, spec_map_ofHom_comp]
+  rw [reassoc_of% hlift, SpecMap_ofHom_comp rfl]
   simp only [Over.mk_left]
   rw [← Spec.map_id, Spec.map_injective.eq_iff]
   refine ⟨fun h b ↦ congr($h b), fun h ↦ ?_⟩
@@ -221,7 +215,7 @@ private theorem act_assoc_iff (θ : B →ₐ[S] S ⊗[R] B)
   rw [← cancel_epi (tensorIso₃ (R := R) (S := S) (B := B)).hom]
   simp only [tensorIso₃_hom_lift_assoc (θ.restrictScalars R) a ha,
     tensorIso₃_hom_lift_assoc Algebra.TensorProduct.includeRight _ tensorIso_inv_snd.symm]
-  simp only [ha, Iso.hom_inv_id_assoc, spec_map_ofHom_comp, Spec.map_injective.eq_iff]
+  simp only [ha, Iso.hom_inv_id_assoc, SpecMap_ofHom_comp rfl, Spec.map_injective.eq_iff]
   refine ⟨fun h b ↦ congr($h b), fun h ↦ ?_⟩
   ext b
   exact h b
@@ -236,7 +230,7 @@ noncomputable def spec (D : DescentDatum R S B) :
     have : Spec.map (CommRingCat.ofHom D.coaction.toRingHom) ≫ Spec.algebraMap S B =
         Spec.map (CommRingCat.ofHom
           (Algebra.TensorProduct.includeLeftRingHom : S →+* S ⊗[R] B)) := by
-      rw [spec_map_ofHom_comp]
+      rw [SpecMap_ofHom_comp rfl]
       exact spec_map_ofHom_congr fun s ↦ by simp [Algebra.TensorProduct.algebraMap_apply]
     exact (Category.assoc _ _ _).trans ((congrArg _ this).trans tensorIso_inv_fst)
   lift_act := (lift_act_iff D.coaction _).2 D.counit_coaction
@@ -350,10 +344,10 @@ private theorem tensorIso_hom_map (f : B →ₐ[S] B')
   subst hg
   refine pullback.hom_ext ?_ ?_
   · simp only [Category.assoc, pullback.lift_fst, Category.comp_id, tensorIso_hom_fst,
-      spec_map_ofHom_comp]
+      SpecMap_ofHom_comp rfl]
     exact spec_map_ofHom_congr fun s ↦ by simp
   · simp only [Category.assoc, pullback.lift_snd, tensorIso_hom_snd_assoc, tensorIso_hom_snd,
-      spec_map_ofHom_comp]
+      SpecMap_ofHom_comp rfl]
     exact spec_map_ofHom_congr fun b ↦ by simp
 
 /-- A morphism of descent data on algebras induces a morphism, in the opposite direction, of the
@@ -362,13 +356,14 @@ noncomputable def Hom.spec (f : Hom D D') : TauCeti.DescentDatum.Hom D'.spec D.s
   hom := Over.homMk (Spec.map (CommRingCat.ofHom f.toAlgHom.toRingHom)) <| by
     have : Spec.map (CommRingCat.ofHom f.toAlgHom.toRingHom) ≫ Spec.algebraMap S B =
         Spec.algebraMap S B' := by
-      rw [spec_map_ofHom_comp]
+      rw [SpecMap_ofHom_comp rfl]
       exact spec_map_ofHom_congr fun b ↦ by simp
     exact this
   map_act := by
     rw [← cancel_epi (tensorIso R S B').hom]
     simp only [tensorIso_hom_map_assoc f.toAlgHom _ (Over.homMk_left _ _)]
-    simp only [spec_act, Category.assoc, Iso.hom_inv_id_assoc, Over.homMk_left, spec_map_ofHom_comp]
+    simp only [spec_act, Category.assoc, Iso.hom_inv_id_assoc, Over.homMk_left,
+      SpecMap_ofHom_comp rfl]
     exact spec_map_ofHom_congr fun b ↦ (f.coaction_toAlgHom b).symm
 
 @[simp]
@@ -387,7 +382,7 @@ theorem Hom.id_spec : (Hom.id D).spec = TauCeti.DescentDatum.Hom.id D.spec :=
 theorem Hom.comp_spec (g : Hom D' D'') (f : Hom D D') : (g.comp f).spec = f.spec.comp g.spec := by
   refine TauCeti.DescentDatum.Hom.ext (Over.OverMorphism.ext ?_)
   simp only [spec_hom_left, TauCeti.DescentDatum.Hom.comp_hom, Over.comp_left,
-    spec_map_ofHom_comp]
+    SpecMap_ofHom_comp rfl]
   exact spec_map_ofHom_congr fun b ↦ by simp
 
 end Hom
@@ -409,7 +404,7 @@ noncomputable def specBaseChangeHom :
     have h₁ : Spec.map (CommRingCat.ofHom (baseChange R S A).coaction.toRingHom) ≫
         (pullbackSpecIso R S A).inv ≫ pullback.fst _ _ = Spec.map (CommRingCat.ofHom
           (Algebra.TensorProduct.includeLeftRingHom : S →+* S ⊗[R] (S ⊗[R] A))) := by
-      rw [pullbackSpecIso_inv_fst, spec_map_ofHom_comp]
+      rw [pullbackSpecIso_inv_fst, SpecMap_ofHom_comp rfl]
       exact spec_map_ofHom_congr fun s ↦ by simp [Algebra.TensorProduct.one_def]
     have h₂ : Spec.map (CommRingCat.ofHom (baseChange R S A).coaction.toRingHom) ≫
         (pullbackSpecIso R S A).inv ≫ pullback.snd _ _ = Spec.map (CommRingCat.ofHom
@@ -417,7 +412,7 @@ noncomputable def specBaseChangeHom :
             S ⊗[R] A →ₐ[R] S ⊗[R] (S ⊗[R] A)).toRingHom) ≫
           Spec.map (CommRingCat.ofHom
             (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A).toRingHom) := by
-      rw [pullbackSpecIso_inv_snd, spec_map_ofHom_comp, spec_map_ofHom_comp]
+      rw [pullbackSpecIso_inv_snd, SpecMap_ofHom_comp rfl, SpecMap_ofHom_comp rfl]
       exact spec_map_ofHom_congr fun a ↦ by simp
     have h₃ : (pullbackSpecIso R S A).hom ≫ Spec.map (CommRingCat.ofHom
         (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A).toRingHom) =

@@ -25,7 +25,9 @@ supports commutes with restriction to a smaller open set
 of its restrictions to the members of a cover (`TopCat.Presheaf.sectionSupport_eq_iUnion`).
 
 For a sheaf, the support detects vanishing. A section restricts to zero on an open subset `V`
-exactly when `V` misses its support (`TopCat.Presheaf.map_eq_zero_iff_disjoint_sectionSupport`).
+exactly when `V` misses its support (`TopCat.Presheaf.map_eq_zero_iff_disjoint_sectionSupport`),
+that is, when its germs at the points of `V` vanish
+(`TopCat.Presheaf.map_eq_zero_iff_forall_germ_eq_zero`).
 In particular a section vanishes exactly when its support is empty, and its restriction to the
 complement `U ∖ S` of a closed set vanishes exactly when its support lies in `S`
 (`TopCat.Presheaf.map_eq_zero_iff_sectionSupport_subset`). This is the kernel criterion
@@ -170,6 +172,14 @@ theorem map_eq_zero_iff_disjoint_sectionSupport (i : V ⟶ U) (s : ToType (F.obj
     exact Set.disjoint_iff_inter_eq_empty.mpr this.symm
   · rw [germ_res_apply, map_zero]
     exact (notMem_sectionSupport_iff (i.le hx)).mp (Set.disjoint_left.mp h hx)
+
+/-- A section of a sheaf restricts to zero on an open subset `V` of `U` exactly when its germs at
+the points of `V` vanish. -/
+theorem map_eq_zero_iff_forall_germ_eq_zero (i : V ⟶ U) (s : ToType (F.obj.obj (op U))) :
+    F.presheaf.map i.op s = 0 ↔ ∀ x (hx : x ∈ U), x ∈ V → F.presheaf.germ U x hx s = 0 := by
+  rw [map_eq_zero_iff_disjoint_sectionSupport, Set.disjoint_left]
+  exact ⟨fun h x hx hxV ↦ (notMem_sectionSupport_iff hx).mp (h hxV),
+    fun h x hxV ↦ (notMem_sectionSupport_iff (i.le hxV)).mpr (h x _ hxV)⟩
 
 /-- A section of a sheaf vanishes exactly when its support is empty. -/
 @[simp]

@@ -10,10 +10,8 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
-import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.InverseFunction
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Topology.Instances.Shrink
 
 /-!
 # Surfaces of genus one are complex tori
@@ -159,24 +157,18 @@ complex torus `ℂ ⧸ L` for a lattice `L ⊂ ℂ`: the lattice of periods of a
 theorem exists_zlattice_nonempty_diffeomorph_of_eulerChar_eq_zero (hχ : eulerChar X = 0) :
     ∃ (L : Submodule ℤ ℂ) (_ : DiscreteTopology L) (_ : IsZLattice ℝ L),
       Nonempty (X ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ AddAction.orbitRel.Quotient L ℂ) := by
-  -- `X` is biholomorphic to `X₀ = Shrink.{0} X` with the pulled-back charts, a Riemann surface in
-  -- `Type` of the same Euler characteristic, which carries a nowhere vanishing holomorphic form
-  have := ChartedSpace.small_of_lindelof.{0} ℂ X
-  let e : X ≃ₜ Shrink.{0} X := Shrink.homeomorph X
-  let : ChartedSpace ℂ (Shrink.{0} X) := e.symm.pullbackChartedSpace
-  have : IsManifold 𝓘(ℂ) 1 (Shrink.{0} X) := e.symm.pullback_isManifold 𝓘(ℂ) 1
-  have : ConnectedSpace (Shrink.{0} X) := e.surjective.connectedSpace e.continuous
-  have hχ₀ : eulerChar (Shrink.{0} X) = 0 := by
-    rw [← hχ, (e.trans Homeomorph.ulift.symm).eulerChar_eq, eulerChar_ulift]
+  -- `X` is biholomorphic to a Riemann surface `X₀` in `Type` of the same Euler characteristic,
+  -- which carries a nowhere vanishing holomorphic form
+  obtain ⟨X₀, _, _, _, _, _, hX₀, hχ₀, ⟨φ⟩⟩ := exists_eulerChar_eq_nonempty_diffeomorph X
+  rw [hχ] at hχ₀
   obtain ⟨η, hη, hη₀⟩ :=
     exists_mem_holomorphicOneForms_forall_apply_ne_zero_iff_eulerChar_eq_zero.2 hχ₀
   have hhol := mem_holomorphicOneForms.1 hη
-  obtain ⟨x₀⟩ := ‹ConnectedSpace (Shrink.{0} X)›.toNonempty
+  obtain ⟨x₀⟩ := hX₀.toNonempty
   have : DiscreteTopology (periodHom η.toRoughForm x₀).range.toIntSubmodule :=
     OneForm.discreteTopology_range_periodHom_toRoughForm hhol hη₀ x₀
   exact ⟨_, this, OneForm.isZLattice_range_periodHom_toRoughForm hhol hη₀ x₀,
-    ⟨(e.symm.pullbackDiffeomorph 𝓘(ℂ) ∞).symm.trans
-      (OneForm.integralModPeriodsDiffeomorph hhol hη₀ x₀ _)⟩⟩
+    ⟨φ.symm.trans (OneForm.integralModPeriodsDiffeomorph hhol hη₀ x₀ _)⟩⟩
 
 open scoped ContDiff in
 /-- **Classification of compact Riemann surfaces of genus one.** A compact connected Riemann

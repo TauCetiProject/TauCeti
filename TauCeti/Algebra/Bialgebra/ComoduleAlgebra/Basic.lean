@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 import TauCeti.Algebra.TensorProduct.MapLinear
 
@@ -17,17 +18,18 @@ import TauCeti.Algebra.TensorProduct.MapLinear
 # Comodule algebras and coinvariants
 
 Let `H` be an `R`-bialgebra. A (right) `H`-comodule algebra is an `R`-algebra `A` with a right
-`H`-comodule structure whose coaction `ρ : A → A ⊗[R] H` is a homomorphism of algebras. When `H`
-and `A` are commutative this is a right action `X × G → X` of the affine monoid scheme
+`H`-comodule structure whose coaction `ρ : A → A ⊗[R] H` is a homomorphism of algebras. When `R`,
+`H` and `A` are commutative rings this is a right action `X × G → X` of the affine monoid scheme
 `G = Spec H` on the affine scheme `X = Spec A`, over `Spec R`; the regular comodule algebra `H`
 is the action of `G` on itself by right translation.
 
-The **coinvariants** `A^{co H}` are the elements `a` with `ρ a = a ⊗ 1`, the functions on `X`
-which are invariant under `G`. They form a subalgebra of `A`. For the action of a closed subgroup
-on the ambient group by right translation, the analogous constructions are the coinvariants
+The **coinvariants** `A^{co H}` are the elements `a` with `ρ a = a ⊗ 1`; in the commutative case
+above they are the functions on `X` which are invariant under `G`. They form a subalgebra of `A`.
+For the action of a closed subgroup on the ambient group by right translation, the analogous
+constructions are the coinvariants
 `TauCeti.HopfIdeal.coinvariants` of a Hopf ideal and its canonical map
 `TauCeti.HopfIdeal.canonicalMap`. For the Galois map and Hopf–Galois descent, see
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois`.
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic`.
 
 ## Main definitions
 
@@ -56,8 +58,14 @@ on the ambient group by right translation, the analogous constructions are the c
   coinvariants to coinvariants.
 * `TauCeti.ComoduleAlgebra.coact_apply_of_toLinearMap_eq`: an algebra map whose linear map is a
   morphism of comodules intertwines the coactions.
-* `TauCeti.ComoduleAlgebra.eqLocus_coactAlgHom`: the coinvariants are the equalizer of the
-  projection and the action `Spec (A ⊗[R] H) ⇉ Spec A`.
+* `TauCeti.ComoduleAlgebra.coact_comp_apply`: the composite of two algebra maps that intertwine the
+  coactions intertwines the coactions.
+* `TauCeti.ComoduleAlgebra.coact_symm_apply`: the inverse of an isomorphism of algebras that
+  intertwines the coactions intertwines the coactions.
+* `TauCeti.ComoduleAlgebra.eqLocus_coactAlgHom`: for a commutative ring `A`, the coinvariants are
+  the equalizer of the two algebra maps `A ⇉ A ⊗[R] H`, `a ↦ a ⊗ 1` and the coaction. When
+  `R` and `H` are commutative rings these are the pullbacks along the projection and the action
+  `Spec (A ⊗[R] H) ⇉ Spec A`.
 
 ## References
 
@@ -75,8 +83,8 @@ universe u v w x
 
 /-- A right **comodule algebra** over an `R`-bialgebra `H`: an `R`-algebra `A` with a right
 `H`-comodule structure whose coaction `A → A ⊗[R] H` is multiplicative and unital, so that it is
-a homomorphism of `R`-algebras. For commutative `H` and `A` it is an action of the affine monoid
-scheme `Spec H` on the affine scheme `Spec A`. -/
+a homomorphism of `R`-algebras. When `R`, `H` and `A` are commutative rings it is an action of
+the affine monoid scheme `Spec H` on the affine scheme `Spec A`. -/
 class ComoduleAlgebra (R : Type u) (H : Type v) (A : Type w) [CommSemiring R] [Semiring H]
     [Bialgebra R H] [Semiring A] [Algebra R A] extends Comodule R H A where
   /-- The coaction is unital. -/
@@ -114,6 +122,13 @@ Its underlying comodule reduces to `Comodule.trivial`; use
 @[instance_reducible]
 def ComoduleAlgebra.trivial : ComoduleAlgebra R H A :=
   Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra
+
+/-- The coaction of the trivial comodule algebra sends `a` to `a ⊗ₜ[R] 1`. -/
+@[simp]
+theorem ComoduleAlgebra.trivial_coact_apply (a : A) :
+    letI := ComoduleAlgebra.trivial (R := R) (H := H) (A := A)
+    Comodule.coact (R := R) (C := H) a = a ⊗ₜ[R] (1 : H) :=
+  Comodule.trivial_coact_apply a
 
 /-- Two comodule algebra structures are equal when their underlying comodules are equal: the
 multiplicativity and unit laws are propositions. -/
@@ -182,8 +197,9 @@ theorem coact_algebraMap (r : R) :
   rw [← coactAlgHom_apply, AlgHom.commutes, Algebra.TensorProduct.algebraMap_apply]
 
 /-- The **coinvariants** `A^{co H}` of a comodule algebra: the subalgebra of elements `a` with
-`coact a = a ⊗ 1`, the equalizer of the coaction and `a ↦ a ⊗ 1`. These are the functions on
-`Spec A` invariant under the action of `Spec H`. Its underlying set is the fixed subcomodule
+`coact a = a ⊗ 1`, the equalizer of the coaction and `a ↦ a ⊗ 1`. When `R`, `H` and `A` are
+commutative rings, these are the functions on `Spec A` invariant under the action of `Spec H`. Its
+underlying set is the fixed subcomodule
 `TauCeti.Comodule.fixedSubcomodule` (`TauCeti.ComoduleAlgebra.coe_coinvariants`). -/
 noncomputable def coinvariants : Subalgebra R A :=
   AlgHom.equalizer (coactAlgHom R H A) Algebra.TensorProduct.includeLeft
@@ -219,6 +235,28 @@ theorem toSubmodule_coinvariants :
   ext a
   simp
 
+variable (R H A) in
+/-- Identify the coinvariant subalgebra with the fixed subcomodule as an `R`-module. -/
+noncomputable def coinvariantsEquivFixedSubcomodule :
+    coinvariants R H A ≃ₗ[R] Comodule.fixedSubcomodule R H A :=
+  (Subalgebra.toSubmoduleEquiv _).symm ≪≫ₗ LinearEquiv.ofEq _ _ toSubmodule_coinvariants
+
+/-- The identification with the fixed subcomodule preserves the underlying element. -/
+@[simp]
+theorem coe_coinvariantsEquivFixedSubcomodule_apply (r : coinvariants R H A) :
+    (coinvariantsEquivFixedSubcomodule R H A r : A) = r := by
+  exact (LinearEquiv.coe_ofEq_apply toSubmodule_coinvariants
+    ((coinvariants R H A).toSubmoduleEquiv.symm r)).trans
+      (Subalgebra.coe_toSubmoduleEquiv_symm_apply _ r)
+
+/-- The inverse identification preserves the underlying element. -/
+@[simp]
+theorem coe_coinvariantsEquivFixedSubcomodule_symm_apply (x : Comodule.fixedSubcomodule R H A) :
+    ((coinvariantsEquivFixedSubcomodule R H A).symm x : A) = x := by
+  exact (Subalgebra.coe_toSubmoduleEquiv_apply (coinvariants R H A)
+    (LinearEquiv.ofEq _ _ toSubmodule_coinvariants.symm x)).trans
+      (LinearEquiv.coe_ofEq_apply toSubmodule_coinvariants.symm x)
+
 /-- Left multiplication by an invariant element of a comodule algebra, as a comodule
 endomorphism. -/
 noncomputable def mulLeftHom (a : A) (ha : a ∈ coinvariants R H A) :
@@ -238,9 +276,10 @@ theorem mulLeftHom_apply (a : A) (ha : a ∈ coinvariants R H A) (b : A) :
   (rfl)
 
 /-- A coaction-stable ideal as a subcomodule: an ideal `I` whose image under the coaction lies in
-the ideal it generates in `A ⊗[R] H`, so that the closed subscheme it cuts out is stable under the
-action. Its body is exposed because its quotient is the ideal quotient `A ⧸ I` by definition,
-which `TauCeti.ComoduleAlgebra.quotient` uses. -/
+the ideal it generates in `A ⊗[R] H`. When `R`, `H` and `A` are commutative rings, this says that
+the closed subscheme it cuts out is stable under the action. Its body is exposed
+because its quotient is the ideal quotient `A ⧸ I` by definition, which
+`TauCeti.ComoduleAlgebra.quotient` uses. -/
 @[expose] noncomputable def idealSubcomodule (I : Ideal A)
     (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
       I.map (Algebra.TensorProduct.includeLeft (R := R) (S := R) (A := A) (B := H))) :
@@ -257,8 +296,9 @@ theorem mem_idealSubcomodule {I : Ideal A} {hI} {a : A} :
   Iff.rfl
 
 /-- **An ideal generated by coinvariants is stable under the coaction.** The coaction carries the
-ideal generated by a set of coinvariants into the ideal it generates in `A ⊗[R] H`: the closed
-subscheme cut out by invariant functions is stable under the action. -/
+ideal generated by a set of coinvariants into the ideal it generates in `A ⊗[R] H`. When `R`, `H`
+and `A` are commutative rings, this says that the closed subscheme cut out by invariant functions
+is stable under the action. -/
 theorem coact_mem_map_includeLeft_span {S : Set A} (hS : S ⊆ coinvariants R H A) {a : A}
     (ha : a ∈ Ideal.span S) :
     Comodule.coact (R := R) (C := H) a ∈
@@ -354,10 +394,37 @@ theorem coact_apply_of_toLinearMap_eq {B : Type x} [Semiring B] [Algebra R B]
   rw [hf] at h
   simpa [Algebra.TensorProduct.map_apply_eq_map] using h.symm
 
+/-- The composite of two algebra maps that intertwine the coactions intertwines the coactions. -/
+theorem coact_comp_apply {B C : Type*} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    [Semiring C] [Algebra R C] [ComoduleAlgebra R H C] {ψ : B →ₐ[R] C} {φ : A →ₐ[R] B}
+    (hψ : ∀ b : B, Comodule.coact (R := R) (C := H) (ψ b) =
+      Algebra.TensorProduct.map ψ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) b))
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a)) (a : A) :
+    Comodule.coact (R := R) (C := H) (ψ.comp φ a) =
+      Algebra.TensorProduct.map (ψ.comp φ) (AlgHom.id R H)
+        (Comodule.coact (R := R) (C := H) a) := by
+  rw [AlgHom.comp_apply, hψ, hφ, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp,
+    AlgHom.id_comp]
+
+/-- The inverse of an isomorphism of algebras that intertwines the coactions intertwines the
+coactions. -/
+theorem coact_symm_apply {B : Type*} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    {e : A ≃ₐ[R] B}
+    (he : ∀ a : A, Comodule.coact (R := R) (C := H) (e a) =
+      Algebra.TensorProduct.map (e : A →ₐ[R] B) (AlgHom.id R H)
+        (Comodule.coact (R := R) (C := H) a)) (b : B) :
+    Comodule.coact (R := R) (C := H) (e.symm b) =
+      Algebra.TensorProduct.map (e.symm : B →ₐ[R] A) (AlgHom.id R H)
+        (Comodule.coact (R := R) (C := H) b) := by
+  obtain ⟨a, rfl⟩ := e.surjective b
+  rw [e.symm_apply_apply, he, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, e.symm_comp,
+    AlgHom.id_comp, Algebra.TensorProduct.map_id, AlgHom.id_apply]
+
 variable (R H) in
 /-- The **regular comodule algebra**: a bialgebra is a comodule algebra over itself, with
-coaction the comultiplication. It is the action of a monoid scheme on itself by right
-translation. -/
+coaction the comultiplication. When `R` and `H` are commutative rings it is the action of the
+affine monoid scheme `Spec H` on itself by right translation. -/
 instance instSelf : ComoduleAlgebra R H H where
   toComodule := Comodule.instSelf R H
   coact_one := Bialgebra.comul_one
@@ -374,8 +441,9 @@ section Ring
 variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
 
-/-- The invariants `{a : a ⊗ 1 = coact a}` of the projection and the action
-`Spec (A ⊗[R] H) ⇉ Spec A` are the coinvariants. -/
+/-- The equalizer `{a : a ⊗ 1 = coact a}` of the two maps `A ⇉ A ⊗[R] H` is the set of
+coinvariants. When `R` and `H` are commutative rings the two maps are the pullbacks along the
+projection and the action `Spec (A ⊗[R] H) ⇉ Spec A`. -/
 theorem eqLocus_coactAlgHom :
     ((algebraMap A (A ⊗[R] H)).eqLocus (coactAlgHom R H A).toRingHom : Set A) =
       coinvariants R H A := by

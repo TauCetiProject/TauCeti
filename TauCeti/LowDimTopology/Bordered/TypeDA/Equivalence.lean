@@ -374,6 +374,16 @@ theorem exists_forall_ge_comp_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB) {g : 
   let ⟨K', hK'⟩ := hg
   ⟨K + K', fun _ hk => comp_coeff_eq_zero hdB hK hK' hk⟩
 
+/-- If a condition `p` holds or the coefficients of `f` and `g` vanish from some arity on, then `p`
+holds or those of `g ∘ f` do; as for mapping cones
+(`TauCeti.TypeDAHom.or_exists_forall_ge_cone_coeff_eq_zero`), `p` is a boundedness condition on the
+other factor of a box tensor product. -/
+theorem or_exists_forall_ge_comp_coeff_eq_zero {p : Prop} (hdB : IsUngradedDGAlgebra dB)
+    {g : TypeDAHom P' P''} {f : TypeDAHom P P'} (hf : p ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hg : p ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0 :=
+  hf.elim .inl fun hf => hg.imp_right (exists_forall_ge_comp_coeff_eq_zero hdB hf)
+
 /-- **`M ⊠ –` respects composites**: `M ⊠ (g ∘ f) = (M ⊠ g) ∘ (M ⊠ f)` as morphisms of `A∞`
 modules from `M ⊠ P` to `M ⊠ P''`. -/
 theorem boxModuleHom_comp (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'')
@@ -554,6 +564,44 @@ theorem exists_forall_ge_compConeHom_coeff_eq_zero (hf : ∃ K, ∀ k, K ≤ k �
   ⟨K₁ + K₂, fun k hk => MultilinearMap.ext fun a => by
     simp [h₁ k (by omega), h₂ k (by omega)]⟩
 
+section CompConeLevel
+
+omit [Fintype Y] [Fintype Y'] [Fintype Y''] [DecidableEq Y'']
+
+variable (Y Y' Y'') in
+/-- The level of the generators of the mapping cone of `fromBlocks (g ∘ f) 0 0 g`, from the
+mapping cone of `f : P → P'` to that of the identity of `P''`: `0` on those of `P`, `1` on the
+first copy of `P''`, `2` on those of `P'` and `3` on the second copy of `P''`. -/
+def compConeLevel : (Y ⊕ Y') ⊕ (Y'' ⊕ Y'') → ℕ :=
+  Sum.elim (Sum.elim (fun _ => 0) fun _ => 2) (Sum.elim (fun _ => 1) fun _ => 3)
+
+@[simp]
+theorem compConeLevel_inl_inl (y : Y) : compConeLevel Y Y' Y'' (.inl (.inl y)) = 0 :=
+  (rfl)
+
+@[simp]
+theorem compConeLevel_inr_inl (y'' : Y'') : compConeLevel Y Y' Y'' (.inr (.inl y'')) = 1 :=
+  (rfl)
+
+@[simp]
+theorem compConeLevel_inl_inr (y' : Y') : compConeLevel Y Y' Y'' (.inl (.inr y')) = 2 :=
+  (rfl)
+
+@[simp]
+theorem compConeLevel_inr_inr (y'' : Y'') : compConeLevel Y Y' Y'' (.inr (.inr y'')) = 3 :=
+  (rfl)
+
+end CompConeLevel
+
+/-- **The mapping cone of `fromBlocks (g ∘ f) 0 0 g` does not lower its level**
+`TauCeti.TypeDAHom.compConeLevel`. -/
+theorem compConeHom_cone_coeff_eq_zero_of_lt (n : ℕ) (a : Fin n → A)
+    (v v' : (Y ⊕ Y') ⊕ (Y'' ⊕ Y''))
+    (h : compConeLevel Y Y' Y'' v' < compConeLevel Y Y' Y'' v) :
+    (compConeHom hdB hι hdι g f).cone.coeff n a v v' = 0 := by
+  rcases v with (v | v) | (v | v) <;> rcases v' with (v' | v') | (v' | v') <;>
+    simp_all
+
 end CompCone
 
 end Comp
@@ -700,13 +748,13 @@ private theorem lift_comp_coeff_iteratedCoeff (hdB : IsUngradedDGAlgebra dB) (g 
 
 /-- **The box tensor product of a composite is the product of the box tensor products**:
 `(g ∘ f) ⊠ N = (f ⊠ N) * (g ⊠ N)` for homomorphisms `f : P → P'` and `g : P' → P''` of type `DA`
-bimodules, when `dB` is a differential, over a ring of characteristic two, and `N` is bounded or
-the coefficients of `f` and `g` vanish from some arity on. In the matrix convention of morphisms of
-type `D` structures, the product `(f ⊠ N) * (g ⊠ N)` is the composite of `f ⊠ N` followed by
-`g ⊠ N`. Unlike the composites of morphisms in the type `D` argument
-(`TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy_of_coeff_eq_zero`), this holds on
-the nose: a path along `N` of length `i + j` is a path of length `i`, seen by `fᵢ`, followed by one
-of length `j`, seen by `gⱼ`. -/
+bimodules, when `dB` is a differential, over a ring of characteristic two, and `N` is bounded or the
+coefficients of `f` and `g` vanish from some arity on. In the matrix convention of morphisms of type
+`D` structures, the product `(f ⊠ N) * (g ⊠ N)` is the composite of `f ⊠ N` followed by `g ⊠ N`.
+Unlike the composites of morphisms in the type `D` argument
+(`TauCeti.TypeDAStructure.morphismDifferential_boxCompHomotopy`), this holds on the nose: a path
+along `N` of length `i + j` is a path of length `i`, seen by `fᵢ`, followed by one of length `j`,
+seen by `gⱼ`. -/
 theorem boxMorphism_comp (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'')
     (f : TypeDAHom P P') (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
     (hg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
@@ -791,7 +839,7 @@ theorem Homotopy.morphismDifferential_boxMorphism_eq_mul_add_idMorphism
     TypeDStructure.morphismDifferential (P.boxTypeD N hdB hP) (P.boxTypeD N hdB hP)
       (H.boxMorphism N) = f.boxMorphism N * g.boxMorphism N + (P.boxTypeD N hdB hP).idMorphism := by
   have hgf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (g.comp f hdB).coeff k = 0 :=
-    hf.elim Or.inl fun hf => hg.imp_right (exists_forall_ge_comp_coeff_eq_zero hdB hf)
+    or_exists_forall_ge_comp_coeff_eq_zero hdB hf hg
   rw [H.morphismDifferential_boxMorphism_eq_add N hι hdι hdB hP hP hgf
     (Or.inr (exists_forall_ge_id_coeff_eq_zero P hι hdι)) hH,
     boxMorphism_comp N hdB g f hf hg, boxMorphism_id P hι hdι N hdB hP]

@@ -60,6 +60,8 @@ from that of the `S`-ideles and the `S`-units.
 
 * `TauCeti.GlobalNumberFields.smul_unitEmbedding`: the action on principal ideles is the action
   on `Lˣ`.
+* `TauCeti.GlobalNumberFields.smul_mem_principalSubgroup_iff`: `σ • x` is a principal idele if
+  and only if `x` is.
 * `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_smul`: the finite coordinates of `σ • x`.
 * `IsDedekindDomain.HeightOneSpectrum.smul_ofAdicCompletion`: `σ` sends an idele concentrated at
   one finite place to an idele concentrated at the image of this place.
@@ -67,6 +69,8 @@ from that of the `S`-ideles and the `S`-units.
   `K`-isomorphism is Galois equivariant.
 * `TauCeti.GlobalNumberFields.isHomeomorph_ideleClassEquiv`: transport of idele classes along a
   field isomorphism is a homeomorphism.
+* `TauCeti.GlobalNumberFields.ideleClass_restrictScalars_smul`: for `F ⊆ K ⊆ L`, the groups
+  `Aut(L/K)` and `Aut(L/F)` act compatibly on idele classes.
 * `TauCeti.GlobalNumberFields.continuous_idele_smul` and
   `TauCeti.GlobalNumberFields.continuous_ideleClass_smul`: the Galois actions on ideles and idele
   classes are continuous.
@@ -182,6 +186,11 @@ theorem smul_mem_principalSubgroup (σ : L ≃ₐ[K] L) {x : IdeleGroup (𝓞 L)
     σ • x ∈ IdeleGroup.principalSubgroup (𝓞 L) L := by
   obtain ⟨a, rfl⟩ := hx
   exact ⟨σ • a, (smul_unitEmbedding σ a).symm⟩
+
+/-- An idele `σ • x` is principal if and only if `x` is. -/
+theorem smul_mem_principalSubgroup_iff (σ : L ≃ₐ[K] L) {x : IdeleGroup (𝓞 L) L} :
+    σ • x ∈ IdeleGroup.principalSubgroup (𝓞 L) L ↔ x ∈ IdeleGroup.principalSubgroup (𝓞 L) L :=
+  ⟨fun h ↦ by simpa using smul_mem_principalSubgroup σ⁻¹ h, smul_mem_principalSubgroup σ⟩
 
 variable (K L) in
 /-- **The Galois action on idele classes**, induced by the Galois action on ideles, which
@@ -404,6 +413,15 @@ theorem ideleClass_smul_eq_ideleClassEquiv (σ : L ≃ₐ[K] L) (c : IdeleClassG
     rw [coe_idele_smul, adeleGaloisAction_apply, Units.coe_map]
     -- `RingEquiv.toMonoidHom` is an abbreviation, so its coercion is that of the ring equivalence
     rfl
+
+/-- For `F ⊆ K ⊆ L`, an element of `Aut(L/K)` and its restriction of scalars in `Aut(L/F)` act in
+the same way on the idele classes of `L`. -/
+@[simp]
+theorem ideleClass_restrictScalars_smul (F : Type*) [Field F] [Algebra F K] [Algebra F L]
+    [IsScalarTower F K L] (σ : L ≃ₐ[K] L) (c : IdeleClassGroup (𝓞 L) L) :
+    σ.restrictScalars F • c = σ • c := by
+  rw [ideleClass_smul_eq_ideleClassEquiv, ideleClass_smul_eq_ideleClassEquiv]
+  exact congrArg (ideleClassEquiv · c) (RingEquiv.ext fun x ↦ σ.restrictScalars_apply F x)
 
 /-- **The Galois action on ideles is continuous**: each `σ ∈ Aut(L/K)` acts on the ideles by
 `Units.map` of the continuous ring automorphism `adeleGaloisAction K L σ` of the adeles, which is

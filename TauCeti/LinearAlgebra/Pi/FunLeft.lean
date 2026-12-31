@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Pi
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Tuples in a submodule up to tuples constant on blocks
@@ -36,6 +38,7 @@ block (`κ = Unit`) these are the characters smooth up to a twist `ψ₀ ∘ det
 
 ## Main results
 
+* `LinearMap.funLeft_eq_comp`: `LinearMap.funLeft R M b u` is the composite `u ∘ b`.
 * `LinearMap.mem_range_funLeft_iff`: a tuple is of the form `u ∘ b` exactly when it factors
   through `b`, that is, when it is constant on each block.
 * `Submodule.mem_pi_sup_range_funLeft_iff`: a tuple `v` lies in
@@ -73,12 +76,27 @@ namespace LinearMap
 
 variable (R : Type*) (M : Type*) {ι κ : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 
+/-- `LinearMap.funLeft R M b` is precomposition with `b`. -/
+theorem funLeft_eq_comp (b : ι → κ) (u : κ → M) : funLeft R M b u = u ∘ b :=
+  rfl
+
 /-- A tuple `v : ι → M` is of the form `u ∘ b` exactly when it factors through `b`, that is, when
 `v i = v j` whenever `b i = b j`. -/
 theorem mem_range_funLeft_iff (b : ι → κ) {v : ι → M} :
     v ∈ range (funLeft R M b) ↔ v.FactorsThrough b := by
   rw [factorsThrough_iff, mem_range]
   exact ⟨fun ⟨u, hu⟩ ↦ ⟨u, hu.symm⟩, fun ⟨u, hu⟩ ↦ ⟨u, hu.symm⟩⟩
+
+/-- A tuple factors through `b` exactly when every permutation preserving each fibre of `b`
+fixes the tuple. -/
+theorem mem_range_funLeft_iff_forall_perm (b : ι → κ) {v : ι → M} :
+    v ∈ range (funLeft R M b) ↔ ∀ σ ∈ TauCeti.fiberSubgroup b, v ∘ σ = v := by
+  classical
+  rw [mem_range_funLeft_iff]
+  constructor
+  · exact fun hv _ hσ ↦ funext fun i ↦ hv (TauCeti.mem_fiberSubgroup.mp hσ i)
+  · intro hv i k hik
+    exact TauCeti.comp_swap_eq_self_iff.mp (hv _ (TauCeti.swap_mem_fiberSubgroup hik))
 
 end LinearMap
 

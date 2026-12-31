@@ -30,6 +30,7 @@ The circular law is the uniform probability measure on the open unit disc of `�
 
 * `TauCeti.Probability.circularLaw_eq_smul_restrict`: the law is `π⁻¹` times the area measure
   restricted to the disc.
+* `TauCeti.Probability.circularLaw_eq_withDensity`: its density `π⁻¹ 1_{|z| < 1}`.
 * `TauCeti.Probability.isProbabilityMeasure_circularLaw`: total mass one.
 * `TauCeti.Probability.ae_mem_ball_circularLaw`: the law is carried by the open unit disc.
 * `TauCeti.Probability.integrable_posLog_norm_circularLaw`: `log⁺ ‖w‖` is integrable.
@@ -73,6 +74,12 @@ theorem circularLaw_eq_smul_restrict :
     simp [← NNReal.coe_real_pi, ENNReal.ofReal_coe_nnreal]
   rw [circularLaw_def, uniformBallMeasure_of_ne_zero one_ne_zero, ProbabilityTheory.cond, hvol,
     ENNReal.ofReal_inv_of_pos Real.pi_pos]
+
+/-- The circular law has density `π⁻¹ 1_{|z| < 1}` with respect to area measure. -/
+theorem circularLaw_eq_withDensity :
+    circularLaw = volume.withDensity
+      ((ball (0 : ℂ) 1).indicator fun _ ↦ ENNReal.ofReal Real.pi⁻¹) := by
+  rw [withDensity_indicator measurableSet_ball, withDensity_const, circularLaw_eq_smul_restrict]
 
 /-- The circular law is a probability measure. -/
 instance isProbabilityMeasure_circularLaw : IsProbabilityMeasure circularLaw :=

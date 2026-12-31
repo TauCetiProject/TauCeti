@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 
 /-!
@@ -128,9 +129,7 @@ theorem det_eq_of_smul_kVec {g : adelicUnitaryGroup E s}
         IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.2)) *
         adelicUnitaryGroup.det E s₀ g₀ := by
   -- A purely imaginary unit of `E` names the unipotent elements.
-  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
-    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  obtain ⟨j, hj⟩ := exists_unit_star_eq_neg (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
   obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj hk hcore
   rw [map_mul, det_adelicUnipotent, one_mul, det_adelicLevi]
 

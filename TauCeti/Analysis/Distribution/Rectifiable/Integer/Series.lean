@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Integral.IntegerSeries
 import TauCeti.Analysis.Distribution.Rectifiable.Mass
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Summable series of integer-rectifiable currents
@@ -17,7 +18,9 @@ import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
 A series of integer-rectifiable currents of locally summable mass has an integer-rectifiable
 sum (`Distribution.IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top`). This reassembles a
 current from countably many integer-rectifiable pieces, such as the boundaries of the superlevel
-sets of an integer-valued function of locally bounded variation.
+sets of an integer-valued function of locally bounded variation. If the masses are summable, the
+series converges on every test form, and a series of currents supported in a closed set `K` has
+its sum supported in `K` (`Distribution.exists_isIntegerRectifiable_hasSum_of_tsum_mass_ne_top`).
 
 The union of the carriers has locally finite Hausdorff measure, and its approximate tangent
 plane agrees almost everywhere with the planes of the summands. A measurable frame identifies
@@ -74,32 +77,10 @@ private theorem hasSum_frameCurrent_aligned {ι : Type*} [Countable ι]
       (fun j ↦ ((hwo i x hx).norm_eq_one j).le)
     simp only [Finset.prod_const_one, mul_one] at hb
     exact hb.trans (hC x)
-  have hwgb (i : ι) (x : E) :
-      ‖(w i x : ℝ) * g x‖ₑ ≤ ENNReal.ofReal C * ‖(w i x : ℝ)‖ₑ := by
-    by_cases hx : (w i x : ℝ) = 0
-    · simp [hx]
-    · rw [eNorm_mul, mul_comm]
-      gcongr
-      rw [← ofReal_norm]
-      exact ENNReal.ofReal_le_ofReal (hgb i hx)
-  -- The mass bound makes the integrals of the norms summable.
-  have hi (i : ι) : Integrable (fun x ↦ (w i x : ℝ) * g x) ν :=
-    (integrable_frameCurrent_integrand (hwloc i) hσm (hwo i) φ).restrict
-  have hbnd : (∑' i, ∫⁻ x, ‖(w i x : ℝ) * g x‖ₑ ∂ν) ≠ ∞ := by
-    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top
-      (a := ENNReal.ofReal C) ENNReal.ofReal_ne_top (hwfin K hK hKΩ)) ?_
-    rw [← ENNReal.tsum_mul_left]
-    refine tsum_le_tsum fun i ↦ ?_
-    rw [← lintegral_const_mul'' _ (hwmeas i).aemeasurable.eNorm]
-    exact lintegral_mono (hwgb i)
-  have hnorm : Summable (fun i ↦ ∫ x, ‖(w i x : ℝ) * g x‖ ∂ν) := by
-    have H := (tsum_eNorm_ne_top_iff_summable_norm (f := fun i ↦ ∫ x,
-      ‖(w i x : ℝ) * g x‖ ∂ν)).mp (by
-        simpa only [eNorm_integral_norm_eq_lintegral_eNorm (hi _)] using hbnd)
-    simpa only [Real.norm_of_nonneg (integral_nonneg (fun _ ↦ norm_nonneg _))] using H
-  -- Restrict to the test support and integrate the pointwise series.
-  have hvsum' : (∫ x, ∑' i, (w i x : ℝ) * g x ∂ν) = ∫ x, (v x : ℝ) * g x ∂ν :=
-    integral_congr_ae ((hloc K hK hKΩ).mono fun x hx ↦ (hx.mul_right (g x)).tsum_eq)
+  have hEval : Continuous (fun p : Form × (Fin k → E) ↦ p.1 p.2) := by fun_prop
+  have hg : AEStronglyMeasurable g ν :=
+    hEval.comp_aestronglyMeasurable
+      (φ.continuous.aestronglyMeasurable.prodMk hσm.aestronglyMeasurable)
   have hrestrict (a : E → ℝ) (τ' : E → Fin k → E) :
       (∫ x, a x * φ x (τ' x) ∂μHE[k]) = ∫ x, a x * φ x (τ' x) ∂ν :=
     (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
@@ -108,7 +89,10 @@ private theorem hasSum_frameCurrent_aligned {ι : Type*} [Countable ι]
       ∫ x, (w i x : ℝ) * g x ∂ν := by
     rw [frameCurrent_apply (hwloc i) hσm (hwo i), hrestrict]
   rw [frameCurrent_apply hv hσm hvo, hrestrict]
-  simpa only [htest, hvsum'] using hasSum_integral_of_summable_integral_norm hi hnorm
+  simp only [htest]
+  simpa only [smul_eq_mul] using hasSum_integral_smul_of_tsum_lintegral_ne_top
+    (fun i ↦ (hwmeas i).aestronglyMeasurable) (hwfin K hK hKΩ) (hloc K hK hKΩ) hg
+    (fun i ↦ ae_of_all _ fun _ ↦ hgb i)
 
 omit [FiniteDimensional ℝ E] in
 private theorem ae_densityZeroOutsideCones_frame_iUnion {ι : Type*} [Countable ι]
@@ -241,5 +225,30 @@ theorem IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top {T : Cur} {ι : 
       exact (hT φ).unique (by simp)
     exact hzero.symm ▸ isIntegerRectifiable_zero
   · exact isIntegerRectifiable_of_hasSum_of_tsum_localMass_ne_top_of_nonempty hTn hfin hT
+
+/-- **Series of summable mass.** A series of integer-rectifiable currents supported in a closed
+set `K`, with summable masses, converges on every test form to an integer-rectifiable current
+supported in `K`, of mass at most the sum of the masses. -/
+theorem exists_isIntegerRectifiable_hasSum_of_tsum_mass_ne_top {K : Set E} (hK : IsClosed K)
+    {ι : Type*} (Tn : ι → Cur) (hTn : ∀ i, IsIntegerRectifiable (Tn i))
+    (hTnK : ∀ i, dsupport (Tn i) ⊆ K) (h : ∑' i, mass (Tn i) ≠ ⊤) :
+    ∃ T : Cur, IsIntegerRectifiable T ∧ mass T ≤ ∑' i, mass (Tn i) ∧ dsupport T ⊆ K ∧
+      ∀ φ, HasSum (fun i ↦ Tn i φ) (T φ) := by
+  obtain ⟨T, hm, hs⟩ := exists_hasSum_of_tsum_mass_ne_top Tn h
+  -- Only the countably many summands of nonzero mass contribute to the sum.
+  set s := Function.support fun i ↦ mass (Tn i)
+  have : Countable s := (Summable.countable_support_ennreal h).to_subtype
+  have hss (φ) : (Function.support fun i ↦ Tn i φ) ⊆ s :=
+    Function.support_subset_iff'.2 fun i hi ↦ by
+      simp [(mass_eq_zero_iff (Tn i)).1 (Function.notMem_support.1 hi)]
+  refine ⟨T, IsIntegerRectifiable.of_hasSum_of_tsum_localMass_ne_top (fun i : s ↦ hTn i)
+    (fun φ ↦ (hasSum_subtype_iff_of_support_subset (hss φ)).2 (hs φ)) fun _ _ _ ↦
+    ne_top_of_le_ne_top h ((tsum_le_tsum fun _ ↦ localMass_le_mass).trans
+      (tsum_comp_le_tsum_of_injective Subtype.coe_injective fun i ↦ mass (Tn i))), hm, ?_, hs⟩
+  -- Each summand vanishes on the tests supported off `K`, hence so does the sum.
+  refine IsVanishingOn.dsupport_subset (fun φ hφ ↦ ?_) hK
+  have h0 : (fun i ↦ Tn i φ) = 0 := funext fun i ↦
+    map_eq_zero_of_disjoint_dsupport (Tn i) (Disjoint.mono hφ (hTnK i) disjoint_compl_left)
+  exact (hs φ).unique (h0 ▸ hasSum_zero)
 
 end Distribution

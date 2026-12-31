@@ -85,7 +85,10 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
 * `Matrix.complexFrame`: the real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` of two real
   matrices, on which `Im ⟪·, ·⟫` reads `⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`
   (`Matrix.im_inner_complexFrame`). The frame `x ↦ X x + i Y x` sends exactly the kernel of `Y`
-  into `ℝⁿ` (`Matrix.comap_complexFrame_realSubspace`).
+  into `ℝⁿ` (`Matrix.comap_complexFrame_realSubspace`), and on real vectors it is multiplication by
+  the complex matrix `X + i Y` (`Matrix.toLp_mulVec_eq_complexFrame`).
+* `Matrix.exists_isUnit_and_map_ofReal_add_I_smul_eq_mul`: an injective frame `x ↦ X x + i Y x`
+  with values in `U ℝⁿ` is `U g` for an invertible real matrix `g`.
 * `Matrix.realImage_one_add_I_smul_eq_range_complexFrame`: the graph `{x + i A x}` of a real
   matrix `A` is the range of the frame `x ↦ x + i A x`.
 * `Matrix.realImage_one_add_I_smul_inf_realImage_one_add_I_smul`,
@@ -854,6 +857,13 @@ theorem comap_complexFrame_realSubspace (X Y : Matrix n n ℝ) :
   ext x
   simp [mem_realSubspace, funext_iff]
 
+/-- On real vectors, the frame `x ↦ X x + i Y x` is multiplication by the complex matrix
+`X + i Y`. -/
+theorem toLp_mulVec_eq_complexFrame (X Y : Matrix n n ℝ) (x : n → ℝ) :
+    WithLp.toLp 2 ((X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map (↑)) *ᵥ fun k ↦ (x k : ℂ)) =
+      complexFrame X Y x := by
+  refine PiLp.ext fun i ↦ Complex.ext ?_ ?_ <;> simp [add_mulVec, smul_mulVec]
+
 /-! ### Intersections of graphs -/
 
 variable [DecidableEq n]
@@ -881,9 +891,7 @@ theorem realImage_one_add_I_smul_eq_range_complexFrame (A : Matrix n n ℝ) :
   ext v
   rw [mem_realImage_iff_exists_mulVec, LinearMap.mem_range]
   refine exists_congr fun x ↦ ?_
-  suffices h : WithLp.toLp 2 ((1 + Complex.I • A.map ((↑) : ℝ → ℂ)) *ᵥ fun k ↦ (x k : ℂ)) =
-      complexFrame 1 A x by rw [h]
-  refine PiLp.ext fun i ↦ Complex.ext ?_ ?_ <;> simp [add_mulVec, smul_mulVec]
+  rw [← map_ofReal_one, toLp_mulVec_eq_complexFrame]
 
 /-- **The intersection of two graphs.** The graphs `{x + i A x}` and `{x + i B x}` of real
 matrices meet in the image of the kernel of `A - B` under the frame `x ↦ x + i A x`. -/
@@ -910,5 +918,28 @@ theorem finrank_realImage_one_add_I_smul_inf_realImage_one_add_I_smul (A B : Mat
       Module.finrank ℝ (LinearMap.ker (A - B).mulVecLin) := by
   rw [realImage_one_add_I_smul_inf_realImage_one_add_I_smul]
   exact (Submodule.equivMapOfInjective _ (complexFrame_one_injective A) _).finrank_eq.symm
+
+/-- **Frames of the same subspace differ by an invertible real matrix.** If the frame
+`x ↦ X x + i Y x` is injective and takes values in the image `U ℝⁿ` of `ℝⁿ` under a complex matrix
+`U`, then `X + i Y = U g` for an invertible real matrix `g`. Unlike
+`Matrix.exists_eq_mul_map_ofReal`, neither `U` nor `X + i Y` is assumed to be invertible. -/
+theorem exists_isUnit_and_map_ofReal_add_I_smul_eq_mul {U : Matrix n n ℂ} {X Y : Matrix n n ℝ}
+    (hinj : Function.Injective (complexFrame X Y))
+    (h : LinearMap.range (complexFrame X Y) ≤ U.realImage) :
+    ∃ g : Matrix n n ℝ, IsUnit g ∧
+      X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map (↑) = U * g.map (↑) := by
+  -- The `j`-th column of `X + i Y` is `U (y j)` for a real vector `y j`.
+  choose y hy using fun j : n ↦
+    mem_realImage_iff_exists_mulVec.1 (h (LinearMap.mem_range_self _ (Pi.single j 1)))
+  have hg : X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map (↑) =
+      U * (Matrix.of fun i j ↦ y j i).map (↑) := by
+    ext i j
+    have hij := congrArg (fun v : EuclideanSpace ℂ n ↦ v i)
+      ((hy j).trans (toLp_mulVec_eq_complexFrame X Y _).symm)
+    simpa [Matrix.mul_apply, mulVec, dotProduct, Pi.single_apply, apply_ite] using hij.symm
+  refine ⟨_, mulVec_injective_iff_isUnit.1 fun x x' hxx' ↦ hinj ?_, hg⟩
+  -- `g x = g x'` gives `X x + i Y x = U (g x) = U (g x') = X x' + i Y x'`.
+  rw [← toLp_mulVec_eq_complexFrame, ← toLp_mulVec_eq_complexFrame, hg, ← mulVec_mulVec,
+    ← mulVec_mulVec, map_ofReal_mulVec, map_ofReal_mulVec, hxx']
 
 end Matrix

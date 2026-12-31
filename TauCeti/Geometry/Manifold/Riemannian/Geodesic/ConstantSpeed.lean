@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.ConstantSpeed
 
 /-!
 # Constant speed of geodesics
@@ -29,6 +31,8 @@ directly with `curveVelocity`.
   and `TauCeti.Manifold.IsGeodesicCurveOn.norm_curveVelocityWithin_eq_of_mem_connectedComponentIn`:
   on an arbitrary parameter set, squared speed and speed are constant on each connected
   component.
+* `TauCeti.Manifold.IsGeodesicCurveOn.eqOn_const_of_curveVelocity_eq_zero`: a geodesic on an open
+  preconnected parameter set whose velocity vanishes once is constant there.
 * `TauCeti.Manifold.IsGeodesicCurveOn.energy_eq`: the energy of a geodesic segment is
   `(b - a) ‖curveVelocityWithin I γ s a‖² / 2`, on any parameter set `s` containing the segment.
 * `TauCeti.Manifold.IsGeodesicCurve.inner_curveVelocity_self_eq`: an all-time geodesic has the
@@ -167,6 +171,21 @@ theorem IsGeodesicCurveOn.curveVelocityWithin_ne_zero
   h.curveVelocityWithin_ne_zero_of_mem_connectedComponentIn
     (hconn.subset_connectedComponentIn ha Subset.rfl hb) hv
 
+/-- A geodesic on an open preconnected parameter set whose velocity vanishes at one parameter is
+constant there. -/
+theorem IsGeodesicCurveOn.eqOn_const_of_curveVelocity_eq_zero (h : IsGeodesicCurveOn I γ s)
+    (hs : IsOpen s) (hconn : IsPreconnected s) {t : ℝ} (ht : t ∈ s)
+    (h0 : curveVelocity I γ t = 0) : EqOn γ (fun _ ↦ γ t) s := by
+  have hzero (r : ℝ) (hr : r ∈ s) : mfderiv 𝓘(ℝ) I γ r = 0 := by
+    have hv := h.norm_curveVelocityWithin_eq hconn hr ht
+    rw [curveVelocityWithin_of_mem_nhds (hs.mem_nhds hr),
+      curveVelocityWithin_of_mem_nhds (hs.mem_nhds ht), h0, norm_zero, norm_eq_zero] at hv
+    -- A linear map out of the tangent line `TangentSpace 𝓘(ℝ, ℝ) r = ℝ` is determined by its
+    -- value at `1`, which is the velocity.
+    exact ContinuousLinearMap.ext_ring
+      ((curveVelocity_apply (I := I) (γ := γ) (t := r)).symm.trans hv)
+  exact fun r hr ↦ h.mdifferentiableOn.apply_eq_of_mfderiv_eq_zero hs hconn hzero hr ht
+
 /-- **The energy of a geodesic segment.** A geodesic has constant speed, so its energy between
 `a` and `b` is `(b - a) ‖curveVelocityWithin I γ s a‖² / 2` whenever the parameter set `s`
 contains the interval between them. The speed is that of the within-set velocity, so `s` need not
@@ -237,17 +256,14 @@ theorem inner_curveVelocity_maximalGeodesic_self [T2Space M]
     (ht : t ∈ geodesicInterval I M p v) :
     inner ℝ (curveVelocity I (maximalGeodesic I M p v) t)
         (curveVelocity I (maximalGeodesic I M p v) t) = inner ℝ v v := by
-  have hgeo := isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v
-  have hsquared := hgeo.isGeodesicCurveOn.inner_curveVelocityWithin_self_eq
-    isPreconnected_geodesicInterval ht zero_mem_geodesicInterval
-  have ht_nhds := isOpen_geodesicInterval.mem_nhds ht
-  have hzero_nhds := isOpen_geodesicInterval.mem_nhds
-    (zero_mem_geodesicInterval (I := I) (M := M) (p := p) (v := v))
-  rw [curveVelocityWithin_of_mem_nhds ht_nhds,
-    curveVelocityWithin_of_mem_nhds hzero_nhds] at hsquared
-  have hinitial := congrArg (fun z : TangentBundle I M ↦ inner ℝ z.snd z.snd) hgeo.initial_eq
-  rw [curveVelocityWithin_of_mem_nhds hzero_nhds] at hinitial
-  exact hsquared.trans hinitial
+  open ContMDiffNondegenerateMetric in
+  have h := (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+    I M).isMetricCompatible.apply_curveVelocity_maximalGeodesic_self (by simp)
+      (by rwa [← geodesicInterval_eq_geodesicInterval_leviCivitaConnection] :
+        t ∈ (leviCivitaConnection I M).geodesicInterval p v)
+  rwa [ContMDiffNondegenerateMetric.ofRiemannianBundle_apply,
+    ContMDiffNondegenerateMetric.ofRiemannianBundle_apply,
+    ← maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection] at h
 
 /-- The speed of a maximal geodesic equals the norm of its initial velocity throughout its
 maximal interval. -/

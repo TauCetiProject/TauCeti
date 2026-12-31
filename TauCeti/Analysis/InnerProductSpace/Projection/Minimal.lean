@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Bounded
 
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
@@ -36,6 +35,10 @@ for some `w` of norm at most `R`: the sets of approximate preimages are nested, 
 bounded. This realizes limits of approximations with controlled norms, for instance in a Sobolev
 space defined as a completion.
 
+Convexity is not needed to select a Cauchy sequence from a decreasing sequence of sets: it is enough
+that any two points `x, y` of `K n` have a "midpoint" `z ∈ K n` with `‖z‖ ^ 2 ≤ ⟪x, y⟫`, and that
+every `K n` meets a fixed ball.
+
 Applying the nested-intersection result to the closed tail convex hulls
 `closure (convexHull ℝ (f '' Set.Ici n))`
 of a bounded sequence `f : ℕ → E` in a complete real inner product space yields a Hilbert-space form
@@ -45,20 +48,24 @@ finite tail convex combinations `w n ∈ convexHull ℝ (f '' Set.Ici n)` that c
 A point `p ∈ K` of a convex set is a nearest point of `K` to `x` exactly when it satisfies the
 variational inequality `⟪x - p, w - p⟫ ≤ 0` for every `w ∈ K` (Mathlib's
 `norm_eq_iInf_iff_real_inner_le_zero`). Two solutions of such variational inequalities are no
-farther apart than the points they solve for, so the nearest point is unique and a nonempty
-complete convex set has a `1`-Lipschitz nearest-point map. Lipschitz maps do not increase
-Hausdorff measures, so this map compares the boundary areas of nested convex sets.
+farther apart than the points they solve for, so the nearest point is unique and the metric
+projection onto a nonempty complete convex set is `1`-Lipschitz
+(`IsComplete.lipschitzWith_one_metricProj` in
+`TauCeti.Analysis.InnerProductSpace.Projection.MetricProj`).
 
 ## Main results
 
-* `TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero`: solutions of variational inequalities are
-  nonexpansive.
+* `TauCeti.norm_sub_sq_le_inner_of_inner_sub_le_zero`,
+  `TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero`: solutions of variational inequalities are
+  firmly nonexpansive, hence nonexpansive.
+* `TauCeti.norm_sub_sq_add_norm_sub_sq_le_of_inner_sub_le_zero`: a solution `p` of the
+  variational inequality at `x` satisfies `‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2`.
 * `Convex.isMinOn_norm_sub_iff_real_inner_le_zero`: for convex `K` and `v ∈ K`, `v` is a nearest
   point of `K` to `x` if and only if it satisfies the variational inequality.
-* `Convex.exists_lipschitzWith_one_forall_inner_le_zero`: a nonempty complete convex set has a
-  `1`-Lipschitz nearest-point map.
 * `TauCeti.cauchySeq_of_antitone_convex_norm_sub_le`: metric projections onto a decreasing sequence
   of convex sets with bounded distances form a Cauchy sequence.
+* `Antitone.exists_forall_mem_cauchySeq_of_norm_sq_le_inner`: a decreasing sequence of sets which
+  meet a fixed ball and have midpoints with `‖z‖ ^ 2 ≤ ⟪x, y⟫` has a Cauchy selection.
 * `TauCeti.exists_tendsto_of_antitone_isClosed_convex_norm_sub_le`: in a complete real inner product
   space, those metric projections converge in norm to a point of `⋂ n, K n`.
 * `TauCeti.nonempty_iInter_of_antitone_isClosed_convex`: nested nonempty closed convex sets, the
@@ -85,17 +92,33 @@ section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- **Solutions of variational inequalities are firmly nonexpansive.** If `p` and `p'` satisfy
+the variational inequalities `⟪x - p, p' - p⟫ ≤ 0` and `⟪x' - p', p - p'⟫ ≤ 0`, as nearest points
+`p` of a convex set to `x` and `p'` to `x'` do, then `‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫`. -/
+theorem norm_sub_sq_le_inner_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p, p' - p⟫ ≤ 0)
+    (h' : ⟪x' - p', p - p'⟫ ≤ 0) : ‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫ := by
+  have hxx : x - x' = (x - p) - (x' - p') + (p - p') := by abel
+  rw [← neg_sub p p', inner_neg_right] at h
+  rw [hxx, inner_add_left, inner_sub_left, real_inner_self_eq_norm_sq]
+  linarith
+
 /-- **Solutions of variational inequalities are nonexpansive.** If `p` and `p'` satisfy the
 variational inequalities `⟪x - p, p' - p⟫ ≤ 0` and `⟪x' - p', p - p'⟫ ≤ 0`, as nearest points
 `p` of a convex set to `x` and `p'` to `x'` do, then `‖p - p'‖ ≤ ‖x - x'‖`. -/
 theorem norm_sub_le_norm_sub_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p, p' - p⟫ ≤ 0)
     (h' : ⟪x' - p', p - p'⟫ ≤ 0) : ‖p - p'‖ ≤ ‖x - x'‖ := by
-  have hxx : x - x' = (x - p) - (x' - p') + (p - p') := by abel
-  rw [← neg_sub p p', inner_neg_right] at h
-  have hsq : ‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫ := by
-    rw [hxx, inner_add_left, inner_sub_left, real_inner_self_eq_norm_sq]
-    linarith
-  nlinarith [real_inner_le_norm (x - x') (p - p'), norm_nonneg (p - p'), norm_nonneg (x - x')]
+  nlinarith [norm_sub_sq_le_inner_of_inner_sub_le_zero h h',
+    real_inner_le_norm (x - x') (p - p'), norm_nonneg (p - p'), norm_nonneg (x - x')]
+
+/-- **The projection inequality of a variational inequality.** If `⟪x - p, u - p⟫ ≤ 0`, as for a
+nearest point `p` of a convex set to `x` and a point `u` of the set, then
+`‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2`. No set is involved. -/
+theorem norm_sub_sq_add_norm_sub_sq_le_of_inner_sub_le_zero {x p u : E}
+    (h : ⟪x - p, u - p⟫ ≤ 0) : ‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2 := by
+  have hneg : ⟪x - p, p - u⟫ = -⟪x - p, u - p⟫ := by rw [← inner_neg_right, neg_sub]
+  have hsplit : x - u = (x - p) + (p - u) := by abel
+  rw [hsplit, norm_add_sq_real, hneg]
+  linarith
 
 /-- **Nearest points of a convex set by the variational inequality.** For a convex set `K` in a
 real inner product space and `v ∈ K`, `v` is a nearest point of `K` to `x` if and only if
@@ -109,20 +132,6 @@ theorem _root_.Convex.isMinOn_norm_sub_iff_real_inner_le_zero {K : Set E} (hK : 
   rw [← norm_eq_iInf_iff_real_inner_le_zero hK hv, isMinOn_iff]
   exact ⟨fun h ↦ le_antisymm (le_ciInf fun w ↦ h w w.property) (ciInf_le hbdd ⟨v, hv⟩),
     fun h w hw ↦ h ▸ ciInf_le hbdd ⟨w, hw⟩⟩
-
-/-- **The nearest-point map of a convex set is `1`-Lipschitz.** A nonempty complete convex set
-`K` in a real inner product space admits a `1`-Lipschitz map `P` sending each point `x` to a point
-`P x ∈ K` satisfying the variational inequality `⟪x - P x, w - P x⟫ ≤ 0` for every `w ∈ K`, so
-that `P x` is the nearest point of `K` to `x`. -/
-theorem _root_.Convex.exists_lipschitzWith_one_forall_inner_le_zero {K : Set E}
-    (hK : Convex ℝ K) (hKc : IsComplete K) (hne : K.Nonempty) :
-    ∃ P : E → E, LipschitzWith 1 P ∧ ∀ x, P x ∈ K ∧ ∀ w ∈ K, ⟪x - P x, w - P x⟫ ≤ 0 := by
-  choose P hPK hP using exists_norm_eq_iInf_of_complete_convex hne hKc hK
-  have hvar (x : E) : ∀ w ∈ K, ⟪x - P x, w - P x⟫ ≤ 0 :=
-    (norm_eq_iInf_iff_real_inner_le_zero hK (hPK x)).1 (hP x)
-  refine ⟨P, LipschitzWith.of_dist_le_mul fun x y => ?_, fun x => ⟨hPK x, hvar x⟩⟩
-  simpa [dist_eq_norm] using
-    norm_sub_le_norm_sub_of_inner_sub_le_zero (hvar x _ (hPK y)) (hvar y _ (hPK x))
 
 /-- Let `K : ℕ → Set E` be a decreasing sequence of convex sets in a real inner product space, and
 suppose `p n ∈ K n` minimizes `‖u - w‖` over `w ∈ K n`. If the minimal distances `‖u - p n‖` are
@@ -179,6 +188,46 @@ theorem cauchySeq_of_antitone_convex_norm_sub_le {K : ℕ → Set E} (hanti : An
         exact le_abs_self _
       linarith [hpar hnm, hN n hn m hm]
   exact lt_of_pow_lt_pow_left₀ 2 hε.le hsq_lt
+
+/-- **Cauchy selection from a decreasing sequence of sets.** Let `D n` be a decreasing sequence of
+sets in a real inner product space which all meet the ball of radius `C`, such that any `x, y ∈ D n`
+have a "midpoint" `z ∈ D n` with `‖z‖ ^ 2 ≤ ⟪x, y⟫`. Then there are points `x n ∈ D n` that form a
+Cauchy sequence. -/
+theorem _root_.Antitone.exists_forall_mem_cauchySeq_of_norm_sq_le_inner {D : ℕ → Set E}
+    (hD : Antitone D) {C : ℝ} (hbdd : ∀ n, ∃ x ∈ D n, ‖x‖ ≤ C)
+    (hmid : ∀ n, ∀ x ∈ D n, ∀ y ∈ D n, ∃ z ∈ D n, ‖z‖ ^ 2 ≤ ⟪x, y⟫) :
+    ∃ x : ℕ → E, (∀ n, x n ∈ D n) ∧ CauchySeq x := by
+  have hne (n : ℕ) : (D n).Nonempty := (hbdd n).imp fun _ h ↦ h.1
+  let I (n : ℕ) : ℝ := sInf ((fun x ↦ ‖x‖ ^ 2) '' D n)
+  have hbelow (n : ℕ) : BddBelow ((fun x ↦ ‖x‖ ^ 2) '' D n) :=
+    ⟨0, forall_mem_image.2 fun x _ ↦ sq_nonneg ‖x‖⟩
+  have hI_le {n : ℕ} {x : E} (hx : x ∈ D n) : I n ≤ ‖x‖ ^ 2 :=
+    csInf_le (hbelow n) (mem_image_of_mem _ hx)
+  have hI_mono : Monotone I := fun m n hmn ↦
+    csInf_le_csInf (hbelow m) ((hne n).image _) (image_mono (hD hmn))
+  have hI_bdd : BddAbove (range I) := by
+    refine ⟨C ^ 2, forall_mem_range.2 fun n ↦ ?_⟩
+    obtain ⟨x, hx, hxC⟩ := hbdd n
+    exact (hI_le hx).trans (pow_le_pow_left₀ (norm_nonneg x) hxC 2)
+  have hI_lim : Tendsto I atTop (𝓝 (⨆ n, I n)) := tendsto_atTop_ciSup hI_mono hI_bdd
+  have hx (n : ℕ) : ∃ x ∈ D n, ‖x‖ ^ 2 < I n + 1 / ((n : ℝ) + 1) := by
+    simpa using exists_lt_of_csInf_lt ((hne n).image _)
+      (lt_add_of_pos_right (I n) (Nat.one_div_pos_of_nat (α := ℝ) (n := n)))
+  choose x hxD hxI using hx
+  refine ⟨x, hxD, Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_⟩
+  -- the bound on `‖x n - x N‖ ^ 2` for `N ≤ n` tends to `0` as `N → ∞`
+  have hlim : Tendsto (fun N : ℕ ↦ (⨆ n, I n) - I N + 2 * (1 / ((N : ℝ) + 1))) atTop (𝓝 0) := by
+    simpa only [sub_self, mul_zero, add_zero] using (hI_lim.const_sub (⨆ n, I n)).add
+      ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul 2)
+  obtain ⟨N, hN⟩ := (hlim.eventually_lt_const (sq_pos_of_pos hε)).exists
+  refine ⟨N, fun n hn ↦ ?_⟩
+  obtain ⟨z, hz, hz_le⟩ := hmid N _ (hD hn (hxD n)) _ (hxD N)
+  have h1 : 1 / ((n : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) := Nat.one_div_le_one_div hn
+  have h2 : I n ≤ ⨆ n, I n := le_ciSup hI_bdd n
+  rw [dist_eq_norm]
+  refine lt_of_pow_lt_pow_left₀ 2 hε.le ?_
+  rw [norm_sub_sq_real]
+  linarith [hxI n, hxI N, hI_le hz]
 
 section Complete
 

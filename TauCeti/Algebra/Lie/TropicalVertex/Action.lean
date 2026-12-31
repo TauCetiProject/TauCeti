@@ -146,6 +146,19 @@ theorem action_single_apply (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
   rw [action_single_of_mem d ρ Q hQ hn]
   exact monomialDerivation_single _ _ _ _
 
+/-- On a coefficient of degree `p`, the field `single n m` acts by multiplication by the
+monomial of degree `n` scaled by `m.val (ρ p)`. -/
+theorem action_single_apply_of_mem_gradeBy (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
+    (m : characters d ρ R n) {p : Γ} {a : R[Q]} (ha : a ∈ gradeBy R Q.subtype p) :
+    action d ρ Q hQ (single d ρ n m) a =
+      m.val (ρ p) • (AddMonoidAlgebra.single (⟨n, hn⟩ : Q) 1 * a) := by
+  rw [← sum_coeff_single a, Finsupp.sum, map_sum, Finset.mul_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun q hq => ?_
+  have hqp : (q : Γ) = p :=
+    (AddMonoidAlgebra.mem_gradeBy_iff R Q.subtype p a).mp ha hq
+  rw [action_single_apply d ρ Q hQ hn, hqp]
+  simp [single_mul_single, smul_single]
+
 /-- The action of a homogeneous field on a homogeneous coefficient adds their degrees. -/
 theorem action_mem_grade (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
     {x : tropicalVertexLieAlgebra R d ρ} (hx : x ∈ grading d ρ n)
@@ -183,5 +196,29 @@ theorem coeff_action_apply_single {Γ : Type*} [AddCancelCommMonoid Γ]
     · have hzero := character_eq_zero_of_notMem_or_degree_eq_zero d ρ
           (Or.inl fun h => hjQ (hQ h)) m
       simp [hzero]
+
+section GradedAction
+
+open scoped TauCeti.TropicalVertex
+
+variable [Fact (d.monoid ≤ Q)]
+
+/-- Homogeneous tropical vertex fields shift the ambient `Γ`-degree of coefficients in `R[Q]`
+additively. -/
+scoped instance instGradedBracketCoefficient :
+    SetLike.GradedBracket (grading (R := R) d ρ) (gradeBy R Q.subtype) where
+  bracket_mem {n p x a} hx ha := by
+    by_cases hn : n ∈ d.monoid
+    · obtain ⟨m, rfl⟩ := (mem_grading_iff d ρ).mp hx
+      rw [lie_eq_action, action_single_apply_of_mem_gradeBy d ρ Q Fact.out
+        ((Fact.out : d.monoid ≤ Q) hn) m ha]
+      exact Submodule.smul_mem _ _ (SetLike.mul_mem_graded
+        (single_mem_gradeBy (R := R) Q.subtype ⟨n, (Fact.out : d.monoid ≤ Q) hn⟩ 1) ha)
+    · have hx0 : x = 0 := by
+        simpa only [IsPositiveGrading.eq_bot (d := d) (ℒ := grading (R := R) d ρ) n (Or.inl hn),
+          Submodule.mem_bot] using hx
+      simp [hx0]
+
+end GradedAction
 
 end TauCeti.TropicalVertex

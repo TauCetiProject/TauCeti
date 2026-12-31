@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.BackAndForth.Unary
+public import TauCeti.ModelTheory.RelationalConfiguration.BackAndForth
 public import TauCeti.ModelTheory.RelationalConfiguration.EZero
-public import TauCeti.ModelTheory.RelationalConfiguration.LopezEscobar
+public import TauCeti.ModelTheory.Infinitary.Count
 public import TauCeti.ModelTheory.RelationalConfiguration.Topology
 public import TauCeti.ModelTheory.Scott.Unary
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Data.Set.Card
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.ModelTheory.RelationalConfiguration.BorelIsomorphism
 
@@ -25,16 +28,23 @@ permutation `σ` moves this set along `σ`, so classes of configurations defined
 
 The class of configurations in which `P` holds of only finitely many elements is a standard example
 of an invariant Borel class that is not Gδ. On a countable carrier it is measurable, and so, by
-López–Escobar's theorem, the model class of an `L_{ω₁ω}` sentence. On an infinite carrier it is
-dense and its complement is a dense Gδ set, so by the Baire category theorem it is not Gδ. Hence
-the first-order bound on the complexity of model classes (`∀∃` sentences have Gδ model classes)
-does not extend to `L_{ω₁ω}`.
+López–Escobar's theorem, the model class of an `L_{ω₁ω}` sentence. Explicitly, on every carrier it
+is the model class of the negation of the sentence `FirstOrder.Language.Formula.cardEq` saying
+that infinitely many elements satisfy `P`. On an infinite carrier it is dense and its complement
+is a dense Gδ set, so by the Baire category theorem it is not Gδ. Hence the first-order bound on
+the complexity of model classes (`∀∃` sentences have Gδ model classes) does not extend to
+`L_{ω₁ω}`. More generally, the configurations in which exactly `k : ℕ∞` elements satisfy `P`, or
+exactly `k` elements fail it, form the model class of a sentence `cardEq`.
 
 In the language `TauCeti.unaryPredicateLanguage` of a single unary predicate a configuration is
 nothing but its subset, so the coding space is homeomorphic to Cantor space `V → Bool` and the
 logic action permutes coordinates. Two configurations are then isomorphic exactly when their
-subsets and the complements of these have the same cardinalities. On a countable carrier this
-leaves countably many isomorphism classes. On a countably infinite carrier the configurations with
+subsets and the complements of these have the same cardinalities. On a countable carrier these
+cardinalities are read in `ℕ∞`: the isomorphism classes correspond to the pairs `(m, n)` in `ℕ∞`
+with `m + n` the cardinality of the carrier, and the class of `(m, n)` is the model class of the
+explicit sentence saying that exactly `m` elements satisfy the predicate and exactly `n` fail it.
+So there are countably many isomorphism classes. On a countably infinite carrier the configurations
+with
 a finite subset form a countable class, the union over `k : ℕ` of the isomorphism classes with
 exactly `k` elements in the predicate.
 
@@ -56,14 +66,25 @@ class of configurations of one unary predicate is Borel complete.
   `TauCeti.unaryPredicateSymb`.
 * `TauCeti.RelationalConfiguration.unaryPredicateHomeomorph`: the homeomorphism between its coding
   space and Cantor space.
+* `TauCeti.RelationalConfiguration.quotientIsoSetoidUnaryPredicateLanguageEquiv`: on a countable
+  carrier, the isomorphism classes of its configurations correspond to the pairs in `ℕ∞` adding up
+  to the cardinality of the carrier.
 
 ## Main results
 
+* `TauCeti.RelationalConfiguration.bfEquivSetoid_natCast_iff_of_unary` compares the counts of
+  exact unary profiles up to a finite level. For one predicate,
+  `TauCeti.RelationalConfiguration.bfEquivSetoid_unaryPredicateLanguage_natCast_iff` compares the
+  sizes of the coded sets and of their complements up to that level.
 * `TauCeti.RelationalConfiguration.codeSet_perm_smul`: relabelling moves the coded subset.
-* `TauCeti.RelationalConfiguration.isomorphismInvariant_setOf_finite_codeSet`,
-  `TauCeti.RelationalConfiguration.measurableSet_setOf_finite_codeSet` and
-  `TauCeti.RelationalConfiguration.exists_modelsOf_eq_setOf_finite_codeSet`: the configurations
-  with finitely many elements in `P` form an invariant Borel class, the model class of a sentence.
+* `TauCeti.RelationalConfiguration.isomorphismInvariant_setOf_finite_codeSet` and
+  `TauCeti.RelationalConfiguration.measurableSet_setOf_finite_codeSet`: the configurations
+  with finitely many elements in `P` form an invariant Borel class.
+* `TauCeti.RelationalConfiguration.modelsOf_cardEq_formula₁`,
+  `TauCeti.RelationalConfiguration.modelsOf_cardEq_not_formula₁` and
+  `TauCeti.RelationalConfiguration.modelsOf_not_cardEq_top_formula₁`: the configurations in which
+  exactly `k` elements satisfy `P`, exactly `k` fail it, or finitely many satisfy it, are the models
+  of explicit `L_{ω₁ω}` sentences.
 * `TauCeti.RelationalConfiguration.dense_setOf_finite_codeSet`,
   `TauCeti.RelationalConfiguration.dense_setOf_infinite_codeSet` and
   `TauCeti.RelationalConfiguration.isGδ_setOf_infinite_codeSet`: this class is dense and its
@@ -77,6 +98,14 @@ class of configurations of one unary predicate is Borel complete.
 * `TauCeti.RelationalConfiguration.isoSetoid_unaryPredicateLanguage_iff`: configurations of one
   unary predicate are isomorphic exactly when their subsets and complements have equal
   cardinalities.
+* `TauCeti.RelationalConfiguration.isoSetoid_unaryPredicateLanguage_iff_encard`: on a countable
+  carrier, they are isomorphic exactly when as many elements satisfy the predicate in both, and as
+  many fail it, counted in `ℕ∞`.
+* `TauCeti.RelationalConfiguration.setOf_isoSetoid_unaryPredicateLanguage_eq_modelsOf`: on a
+  countable carrier, each isomorphism class is the model class of the sentence fixing these two
+  numbers.
+* `TauCeti.RelationalConfiguration.range_encard_codeSet_unaryPredicateSymb`: these numbers can be
+  any pair in `ℕ∞` adding up to the cardinality of the carrier.
 * `TauCeti.RelationalConfiguration.countable_quotient_isoSetoid_unaryPredicateLanguage`: on a
   countable carrier there are countably many isomorphism classes.
 * `TauCeti.RelationalConfiguration.isoSetoid_unaryPredicateLanguage_iff_of_finite` and
@@ -107,7 +136,7 @@ class of configurations of one unary predicate is Borel complete.
 
 public section
 
-universe u v w
+universe u v w o
 
 open FirstOrder FirstOrder.Language Set Cardinal
 
@@ -237,13 +266,74 @@ theorem isomorphismInvariant_setOf_finite_codeSet (P : L.Relations 1) :
   rintro σ _ ⟨c, hc, rfl⟩
   simpa only [mem_ofPred_eq, codeSet_perm_smul] using hc.smul_set
 
-/-- On a countable carrier, the configurations in which `P` holds of only finitely many elements
-are the models of a single `L_{ω₁ω}` sentence. By `not_isGδ_setOf_finite_codeSet` this model class
-is not Gδ when the carrier is infinite. -/
-theorem exists_modelsOf_eq_setOf_finite_codeSet [Countable V] (P : L.Relations 1) :
-    ∃ θ : L.Sentenceω, modelsOf (V := V) θ = {c | (codeSet P c).Finite} :=
-  exists_modelsOf_eq_iff.2
-    ⟨measurableSet_setOf_finite_codeSet P, isomorphismInvariant_setOf_finite_codeSet P⟩
+/-- In a language of arity at most one, finite back-and-forth equivalence of codes compares
+the nullary bits and the number of realizations of each exact unary profile up to the level.
+The set of predicates may be uncountable. -/
+theorem bfEquivSetoid_natCast_iff_of_unary [∀ n, IsEmpty (L.Relations (n + 2))]
+    (k : ℕ) {c d : RelationalConfiguration L V} :
+    bfEquivSetoid L V (k : Ordinal.{o}) c d ↔
+      (∀ R : L.Relations 0, c.eval (atom R ![]) = d.eval (atom R ![])) ∧
+      ∀ p : Set (L.Relations 1),
+        min {x | ∀ R, x ∈ codeSet R c ↔ R ∈ p}.encard k =
+          min {x | ∀ R, x ∈ codeSet R d ↔ R ∈ p}.encard k := by
+  rw [bfEquivSetoid_apply, @bfEquiv_natCast_iff_of_unary L _ V V c.toStructure d.toStructure]
+  refine and_congr ?_ ?_
+  · rw [@sameAtomicType_iff L 0 V V c.toStructure d.toStructure]
+    constructor
+    · rintro ⟨-, h⟩ R
+      rw [Bool.eq_iff_iff]
+      simpa only [toStructure_relMap, Subsingleton.elim (Fin.elim0 ∘ ![] : Fin 0 → V) (![])]
+        using h R ![]
+    · refine fun h => ⟨fun i => i.elim0, ?_⟩
+      intro n R f
+      cases n with
+      | zero =>
+        rw [toStructure_relMap, toStructure_relMap,
+          Subsingleton.elim (Fin.elim0 ∘ f : Fin 0 → V) ![], h]
+      | succ n => exact (f 0).elim0
+  · simp only [range_eq_empty, sdiff_empty, Set.ext_iff, mem_unaryProfile, toStructure_relMap,
+      mem_codeSet]
+
+/-! ### Sentences counting the elements of a unary predicate -/
+
+/-- In the decoded structure of `c`, the elements satisfying the atomic formula `P(x)` form the
+subset coded for `P`. -/
+theorem setOf_realize_formula₁_eq_codeSet (P : L.Relations 1) (c : RelationalConfiguration L V) :
+    {x : V | @Formula.Realize L V c.toStructure (Fin 1) (P.formula₁ (Term.var 0)) fun _ => x} =
+      codeSet P c := by
+  ext x
+  simp only [mem_ofPred_eq, Formula.realize_rel₁, Term.realize_var, toStructure_relMap,
+    mem_codeSet]
+
+/-- The configurations in which exactly `k : ℕ∞` elements satisfy `P` are the models of the
+`L_{ω₁ω}` sentence saying so, on every carrier. -/
+@[simp]
+theorem modelsOf_cardEq_formula₁ (P : L.Relations 1) (k : ℕ∞) :
+    modelsOf (V := V) ((P.formula₁ (Term.var 0)).cardEq k) = {c | (codeSet P c).encard = k} := by
+  ext c
+  rw [mem_modelsOf, @Formula.realize_cardEq L V c.toStructure, setOf_realize_formula₁_eq_codeSet,
+    mem_ofPred_eq]
+
+/-- The configurations in which exactly `k : ℕ∞` elements fail `P` are the models of the
+`L_{ω₁ω}` sentence saying so, on every carrier. -/
+@[simp]
+theorem modelsOf_cardEq_not_formula₁ (P : L.Relations 1) (k : ℕ∞) :
+    modelsOf (V := V) ((P.formula₁ (Term.var 0)).not.cardEq k) =
+      {c | (codeSet P c)ᶜ.encard = k} := by
+  ext c
+  rw [mem_modelsOf, @Formula.realize_cardEq L V c.toStructure]
+  simp only [Formula.realize_not, ← compl_ofPred]
+  rw [setOf_realize_formula₁_eq_codeSet, mem_ofPred_eq]
+
+/-- **An explicit sentence for finitely many elements in a unary predicate.** On every carrier,
+the configurations in which `P` holds of only finitely many elements are the models of the
+negation of the `L_{ω₁ω}` sentence saying that infinitely many elements satisfy `P`. -/
+theorem modelsOf_not_cardEq_top_formula₁ (P : L.Relations 1) :
+    modelsOf (V := V) ((P.formula₁ (Term.var 0)).cardEq ⊤).not =
+      {c | (codeSet P c).Finite} := by
+  rw [modelsOf_not, modelsOf_cardEq_formula₁]
+  ext c
+  simp only [mem_compl_iff, mem_ofPred_eq, encard_eq_top_iff, not_infinite]
 
 end TauCeti.RelationalConfiguration
 
@@ -342,6 +432,27 @@ theorem unaryPredicateHomeomorph_perm_smul (σ : Equiv.Perm V)
   rw [unaryPredicateHomeomorph_apply, eval_perm_smul, Atom.map_atom_unary, Function.comp_apply,
     unaryPredicateHomeomorph_apply]
 
+/-- Two codes of one predicate agree at level `k` exactly when both the sizes of their coded
+subsets and the sizes of their complements agree after truncation at `k`. -/
+theorem bfEquivSetoid_unaryPredicateLanguage_natCast_iff (k : ℕ)
+    {c d : RelationalConfiguration unaryPredicateLanguage V} :
+    bfEquivSetoid unaryPredicateLanguage V (k : Ordinal.{o}) c d ↔
+      min (codeSet unaryPredicateSymb c).encard k = min (codeSet unaryPredicateSymb d).encard k ∧
+      min (codeSet unaryPredicateSymb c)ᶜ.encard k =
+        min (codeSet unaryPredicateSymb d)ᶜ.encard k := by
+  let _ := uniqueOfSubsingleton unaryPredicateSymb
+  rw [bfEquivSetoid_natCast_iff_of_unary, and_iff_right (fun R => isEmptyElim R)]
+  simp only [Unique.forall_iff, Subsingleton.elim (default : unaryPredicateLanguage.Relations 1)
+    unaryPredicateSymb]
+  constructor
+  · intro h
+    exact ⟨by simpa only [mem_univ, iff_true, ofPred_mem_eq] using h univ,
+      by simpa only [notMem_empty, iff_false, ← compl_ofPred, ofPred_mem_eq] using h ∅⟩
+  · rintro ⟨hp, hn⟩ p
+    by_cases h : unaryPredicateSymb ∈ p
+    · simpa only [h, iff_true, ofPred_mem_eq] using hp
+    · simpa only [h, iff_false, ← compl_ofPred, ofPred_mem_eq] using hn
+
 /-- **Isomorphism of configurations of one unary predicate.** Two configurations are isomorphic
 exactly when their coded subsets have the same cardinality and so do the complements of these. -/
 theorem isoSetoid_unaryPredicateLanguage_iff
@@ -373,24 +484,76 @@ theorem isoSetoid_unaryPredicateLanguage_iff
     by_contra hu
     exact hsc _ hu (by rwa [σ.apply_symm_apply])
 
+/-- **Isomorphism of configurations of one unary predicate on a countable carrier.** Two
+configurations are isomorphic exactly when as many elements satisfy the predicate in both, and as
+many fail it, counted in `ℕ∞`. -/
+theorem isoSetoid_unaryPredicateLanguage_iff_encard [Countable V]
+    {c d : RelationalConfiguration unaryPredicateLanguage V} :
+    isoSetoid unaryPredicateLanguage V c d ↔
+      (codeSet unaryPredicateSymb c).encard = (codeSet unaryPredicateSymb d).encard ∧
+        (codeSet unaryPredicateSymb c)ᶜ.encard = (codeSet unaryPredicateSymb d)ᶜ.encard := by
+  -- Two countable cardinalities agree exactly when their images in `ℕ∞` do.
+  simp only [isoSetoid_unaryPredicateLanguage_iff, ← ENat.card_coe_set_eq, ← toENat_mk,
+    toENat_eq_iff_of_le_aleph0 mk_le_aleph0 mk_le_aleph0]
+
+/-- **The isomorphism classes of one unary predicate are model classes of explicit sentences.**
+On a countable carrier, the configurations isomorphic to `c` are the models of the `L_{ω₁ω}`
+sentence saying that as many elements satisfy the predicate as in `c`, and as many fail it. -/
+theorem setOf_isoSetoid_unaryPredicateLanguage_eq_modelsOf [Countable V]
+    (c : RelationalConfiguration unaryPredicateLanguage V) :
+    {d | isoSetoid unaryPredicateLanguage V c d} =
+      modelsOf ((unaryPredicateSymb.formula₁ (Term.var 0)).cardEq
+          (codeSet unaryPredicateSymb c).encard ⊓
+        (unaryPredicateSymb.formula₁ (Term.var 0)).not.cardEq
+          (codeSet unaryPredicateSymb c)ᶜ.encard) := by
+  ext d
+  rw [modelsOf_inf, modelsOf_cardEq_formula₁, modelsOf_cardEq_not_formula₁, mem_ofPred_eq,
+    isoSetoid_unaryPredicateLanguage_iff_encard]
+  exact and_congr eq_comm eq_comm
+
+/-- On every carrier, the configurations of one unary predicate realize, as the numbers of
+elements satisfying and failing the predicate, exactly the pairs in `ℕ∞` adding up to the
+cardinality of the carrier. -/
+theorem range_encard_codeSet_unaryPredicateSymb :
+    range (fun c : RelationalConfiguration unaryPredicateLanguage V =>
+      ((codeSet unaryPredicateSymb c).encard, (codeSet unaryPredicateSymb c)ᶜ.encard)) =
+      {p : ℕ∞ × ℕ∞ | p.1 + p.2 = ENat.card V} := by
+  classical
+  ext ⟨m, n⟩
+  refine ⟨?_, fun h => ?_⟩
+  · rintro ⟨c, hc⟩
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj hc
+    exact encard_add_encard_compl _
+  · obtain ⟨s, hs, hsc⟩ := exists_encard_eq_and_encard_compl_eq_iff.2 h
+    refine ⟨unaryPredicateHomeomorph.symm fun v => decide (v ∈ s), ?_⟩
+    simp only [codeSet_unaryPredicateHomeomorph_symm, decide_eq_true_eq, ofPred_mem_eq, hs, hsc]
+
+/-- **Classification of configurations of one unary predicate up to isomorphism.** On a countable
+carrier, the isomorphism class of a configuration is determined by the numbers, in `ℕ∞`, of
+elements satisfying and failing the predicate, and every pair adding up to the cardinality of the
+carrier occurs. -/
+noncomputable def quotientIsoSetoidUnaryPredicateLanguageEquiv [Countable V] :
+    Quotient (isoSetoid unaryPredicateLanguage V) ≃ {p : ℕ∞ × ℕ∞ // p.1 + p.2 = ENat.card V} :=
+  (Quotient.congrRight fun _ _ =>
+      isoSetoid_unaryPredicateLanguage_iff_encard.trans Prod.mk_inj.symm).trans
+    ((Setoid.quotientKerEquivRange _).trans
+      (equivOfEq range_encard_codeSet_unaryPredicateSymb))
+
+/-- The class of a configuration corresponds to the numbers of elements satisfying and failing
+the predicate. -/
+@[simp]
+theorem quotientIsoSetoidUnaryPredicateLanguageEquiv_mk [Countable V]
+    (c : RelationalConfiguration unaryPredicateLanguage V) :
+    quotientIsoSetoidUnaryPredicateLanguageEquiv ⟦c⟧ =
+      ⟨((codeSet unaryPredicateSymb c).encard, (codeSet unaryPredicateSymb c)ᶜ.encard),
+        encard_add_encard_compl _⟩ :=
+  (rfl)
+
 /-- On a countable carrier there are only countably many isomorphism classes of configurations
 of one unary predicate. -/
 instance countable_quotient_isoSetoid_unaryPredicateLanguage [Countable V] :
-    Countable (Quotient (isoSetoid unaryPredicateLanguage V)) := by
-  -- Two countable cardinalities agree when their images in `ℕ∞` do.
-  let F : Quotient (isoSetoid unaryPredicateLanguage V) → ℕ∞ × ℕ∞ :=
-    Quotient.lift
-      (fun c => (toENat #(codeSet unaryPredicateSymb c),
-        toENat #↥(codeSet unaryPredicateSymb c)ᶜ))
-      fun _ _ h => by
-        obtain ⟨h₁, h₂⟩ := isoSetoid_unaryPredicateLanguage_iff.1 h
-        rw [h₁, h₂]
-  refine Function.Injective.countable (f := F) fun p q h => ?_
-  induction p using Quotient.inductionOn
-  induction q using Quotient.inductionOn
-  obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
-  exact Quotient.sound (isoSetoid_unaryPredicateLanguage_iff.2
-    ⟨toENat_injOn mk_le_aleph0 mk_le_aleph0 h₁, toENat_injOn mk_le_aleph0 mk_le_aleph0 h₂⟩)
+    Countable (Quotient (isoSetoid unaryPredicateLanguage V)) :=
+  quotientIsoSetoidUnaryPredicateLanguageEquiv.injective.countable
 
 /-- On a countable carrier, only countably many configurations of one unary predicate have a finite
 coded subset. -/

@@ -13,25 +13,32 @@ import TauCeti.Data.Fin.Tuple.Basic
 /-!
 # Homotopy invariance of `P ⊠ Q` in its second factor
 
-For type `DA` bimodules `^B P_A`, `^A Q_C` and `^A Q'_C` over a ring of characteristic two, the
-operations of `P` vanishing from some arity on, a homomorphism `g : Q → Q'` (`TauCeti.TypeDAHom`)
-induces a homomorphism `P ⊠ g` from the box tensor product `P ⊠ Q` to `P ⊠ Q'`
-(`TauCeti.TypeDAStructure.boxTypeDA`). This is the action of `P ⊠ –` on homomorphisms in the
-second factor; the first factor is `TauCeti.LowDimTopology.Bordered.TypeDA.Box.Hom`. Restricted to
-the box tensor products over the idempotents `P ⊠_I Q`
-(`TauCeti.TypeDAStructure.boxTensorTypeDA`), these maps send identities to identities, homotopies
-to homotopies and composites to composites up to homotopy, so a homotopy equivalence from `Q` to
-`Q'` induces one from `P ⊠_I Q` to `P ⊠_I Q'`.
+For type `DA` bimodules `^B P_A`, `^A Q_C` and `^A Q'_C` over a ring of characteristic two, a
+homomorphism `g : Q → Q'` (`TauCeti.TypeDAHom`) induces a homomorphism `P ⊠ g` from the box tensor
+product `P ⊠ Q` to `P ⊠ Q'` (`TauCeti.TypeDAStructure.boxTypeDA`). This is the action of `P ⊠ –` on
+homomorphisms in the second factor; the first factor is
+`TauCeti.LowDimTopology.Bordered.TypeDA.Box.Hom`. Restricted to the box tensor products over the
+idempotents `P ⊠_I Q` (`TauCeti.TypeDAStructure.boxTensorTypeDA`), these maps send identities to
+identities, homotopies to homotopies and composites to composites up to homotopy, so a homotopy
+equivalence from `Q` to `Q'` induces one from `P ⊠_I Q` to `P ⊠_I Q'`.
+
+All of this holds under the hypotheses that define the box tensor products involved: either the
+bimodules in the second factor are left bounded (`TauCeti.TypeDAStructure.IsLeftBounded`), with no
+condition on `P`, or the operations of `P` vanish from some arity on, with no condition on the
+second factor. No bound is asked of the homomorphisms and homotopies: the mapping cone of a
+homomorphism is left bounded as soon as its source and target are
+(`TauCeti.TypeDAHom.isLeftBounded_cone_iff`), and `P ⊠ g` and `P ⊠_I H` are read off box tensor
+products with mapping cones.
 
 * **Boxing a mapping cone.** The mapping cone of `g` (`TauCeti.TypeDAHom.cone`) is the type `DA`
   bimodule on `Z ⊕ Z'` with the coefficient matrices `fromBlocks δₙ gₙ 0 δ'ₙ`, so its block matrix
   has the blocks of `Q` and `Q'` on the diagonal, those of `g` in the corner and none from `Z'` to
   `Z` (`TauCeti.TypeDAHom.blockMatrix_cone_inl_inl` and its companions). The coefficients of
   `P ⊠ cone g`, on the generators `Y × (Z ⊕ Z')`, are sums over paths of generators of the cone
-  (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum`). A path can never return from `Z'` to `Z`, so
-  the paths from `Z` to `Z` stay in `Z`, those from `Z'` to `Z'` stay in `Z'`, and there are none
-  from `Z'` to `Z`: the diagonal blocks of `P ⊠ cone g` are `P ⊠ Q` and `P ⊠ Q'`, and its lower
-  corner vanishes (`TauCeti.TypeDAStructure.boxTypeDACoeff_cone_inl_inl`,
+  (`TauCeti.TypeDAStructure.exists_forall_ge_boxTypeDACoeff_eq_sum`). A path can never return from
+  `Z'` to `Z`, so the paths from `Z` to `Z` stay in `Z`, those from `Z'` to `Z'` stay in `Z'`, and
+  there are none from `Z'` to `Z`: the diagonal blocks of `P ⊠ cone g` are `P ⊠ Q` and `P ⊠ Q'`, and
+  its lower corner vanishes (`TauCeti.TypeDAStructure.boxTypeDACoeff_cone_inl_inl`,
   `TauCeti.TypeDAStructure.boxTypeDACoeff_cone_inr_inr`,
   `TauCeti.TypeDAStructure.boxTypeDACoeff_cone_inr_inl`).
 * **The homomorphism `P ⊠ g`** (`TauCeti.TypeDAStructure.boxTypeDAHom`) is therefore the corner of
@@ -39,11 +46,11 @@ to homotopies and composites to composites up to homotopy, so a homotopy equival
   relabelling `Y × (Z ⊕ Z') ≃ (Y × Z) ⊕ (Y × Z')`, the mapping cone of `P ⊠ g`
   (`TauCeti.TypeDAStructure.boxTypeDACoeff_cone_eq_cone_coeff`). Its coefficient from `(y, z)` to
   `(y', z')` is the sum, over the cuts of `c₁, …, cₙ` into consecutive blocks and the paths of
-  generators of the cone from `z` to `z'` along them, of the operation of `P` on the entries of
-  the block matrix of the cone (`TauCeti.TypeDAStructure.boxTypeDAHom_coeff_eq_sum`). Only the
-  paths crossing from `Z` to `Z'` in exactly one step contribute: at that step the operation of
-  `P` reads a coefficient of `g`, and elsewhere coefficients of `Q` and `Q'`. This is the
-  formula `δ¹_{k+1}(y, δ_Q, …, δ_Q, g, δ_{Q'}, …, δ_{Q'})` of Lipshitz, Ozsváth and Thurston.
+  generators of the cone from `z` to `z'` along them, of the operation of `P` on the entries of the
+  block matrix of the cone (`TauCeti.TypeDAStructure.exists_forall_ge_boxTypeDAHom_coeff_eq_sum`).
+  Only the paths crossing from `Z` to `Z'` in exactly one step contribute: at that step the
+  operation of `P` reads a coefficient of `g`, and elsewhere coefficients of `Q` and `Q'`. This is
+  the formula `δ¹_{k+1}(y, δ_Q, …, δ_Q, g, δ_{Q'}, …, δ_{Q'})` of Lipshitz, Ozsváth and Thurston.
 * **Sums.** Since the operations of `P` are multilinear and only one input of each contributing
   term involves `g`, `P ⊠ (g₁ + g₂) = P ⊠ g₁ + P ⊠ g₂`
   (`TauCeti.TypeDAStructure.boxTypeDAHom_add`) and `P ⊠ 0 = 0`
@@ -104,8 +111,9 @@ to homotopies and composites to composites up to homotopy, so a homotopy equival
 
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_cone_eq_cone_coeff`: `P ⊠ cone g` is the mapping cone of
   `P ⊠ g`.
-* `TauCeti.TypeDAStructure.boxTypeDAHom_coeff_eq_sum`: the coefficients of `P ⊠ g` as sums over
-  cuts and paths.
+* `TauCeti.TypeDAStructure.exists_forall_ge_boxTypeDAHom_coeff_eq_sum` and
+  `TauCeti.TypeDAStructure.boxTypeDAHom_coeff_eq_sum`: the coefficients of `P ⊠ g` as sums over cuts
+  and paths, under either hypothesis and for a bounded `P`.
 * `TauCeti.TypeDAStructure.boxTypeDAHom_add`, `TauCeti.TypeDAStructure.boxTypeDAHom_zero` and
   `TauCeti.TypeDAStructure.boxTensorTypeDAHom_add`: `P ⊠ –` and `P ⊠_I –` are additive.
 * `TauCeti.TypeDAStructure.IsStrictlyUnital.boxTypeDAHom_id_coeff_apply` and
@@ -152,14 +160,15 @@ namespace TypeDAStructure
 
 variable [Fintype Y] [DecidableEq Y] [Fintype Z] [DecidableEq Z] [Fintype Z'] [DecidableEq Z']
   [CharP R 2] (P : TypeDAStructure dA dB ιB Y) (hdB : IsUngradedDGAlgebra dB)
-  (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) {Q : TypeDAStructure dC dA ιA Z}
-  {Q' : TypeDAStructure dC dA ιA Z'} (g : TypeDAHom Q Q')
+  {Q : TypeDAStructure dC dA ιA Z} {Q' : TypeDAStructure dC dA ιA Z'}
+  (hQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+  (hQ' : Q'.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (g : TypeDAHom Q Q')
 
 /-! ### The box tensor product of a mapping cone -/
 
 section ConeBlocks
 
-include hP in
+include hQ hQ' in
 /-- **The block of `P ⊠ cone g` on the generators of `P ⊠ Q` is `P ⊠ Q`**: a path of generators of
 the cone from `Z` to `Z` either stays in `Z` or steps back from `Z'` to `Z`, where the block matrix
 of the cone vanishes. -/
@@ -167,11 +176,12 @@ theorem boxTypeDACoeff_cone_inl_inl (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z 
     P.boxTypeDACoeff g.cone hdB n c (y, .inl z) (y₁, .inl z₁) =
       P.boxTypeDACoeff Q hdB n c (y, z) (y₁, z₁) :=
   P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB Sum.isRight
-    (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h) hP Sum.inl_injective
+    (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h)
+    (g.isLeftBounded_cone_or hQ hQ') hQ Sum.inl_injective
     (fun _ _ _ _ => by simp) n c y y₁ z z₁
     (by rintro (v | v) _ h; exacts [⟨v, rfl⟩, by simp [Bool.le_iff_imp] at h])
 
-include hP in
+include hQ hQ' in
 /-- **The block of `P ⊠ cone g` on the generators of `P ⊠ Q'` is `P ⊠ Q'`**: a path of generators
 of the cone from `Z'` to `Z'` either stays in `Z'` or steps back from `Z'` to `Z`, where the block
 matrix of the cone vanishes. -/
@@ -179,18 +189,20 @@ theorem boxTypeDACoeff_cone_inr_inr (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z'
     P.boxTypeDACoeff g.cone hdB n c (y, .inr z') (y₁, .inr z₁') =
       P.boxTypeDACoeff Q' hdB n c (y, z') (y₁, z₁') :=
   P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB Sum.isRight
-    (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h) hP Sum.inr_injective
+    (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h)
+    (g.isLeftBounded_cone_or hQ hQ') hQ' Sum.inr_injective
     (fun _ _ _ _ => by simp) n c y y₁ z' z₁'
     (by rintro (v | v) h _; exacts [by simp [Bool.le_iff_imp] at h, ⟨v, rfl⟩])
 
-include hP in
+include hQ hQ' in
 /-- **`P ⊠ cone g` has no coefficients from the generators of `P ⊠ Q'` to those of `P ⊠ Q`**: a
 path of generators of the cone from `Z'` to `Z` steps back from `Z'` to `Z`, where the block matrix
 of the cone vanishes. -/
 theorem boxTypeDACoeff_cone_inr_inl (n : ℕ) (c : Fin n → C) (y y₁ : Y) (z' : Z') (z₁ : Z) :
     P.boxTypeDACoeff g.cone hdB n c (y, .inr z') (y₁, .inl z₁) = 0 :=
   P.boxTypeDACoeff_eq_zero_of_lt hdB Sum.isRight
-    (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h) hP n c (by simp)
+    (fun _ c _ _ h => g.cone_coeff_eq_zero_of_isRight_lt c h) (g.isLeftBounded_cone_or hQ hQ') n c
+    (by simp)
 
 end ConeBlocks
 
@@ -199,19 +211,23 @@ end ConeBlocks
 section Hom
 
 /-- **The homomorphism `P ⊠ g` induced on box tensor products of type `DA` bimodules** by a
-homomorphism `g : Q → Q'` in the second factor, from `P ⊠ Q` to `P ⊠ Q'`, for `P` with operations
-vanishing from some arity on. It is the corner of the box tensor product of `P` with the mapping
-cone of `g`, whose diagonal blocks are `P ⊠ Q` and `P ⊠ Q'`; its coefficients are the sums over
-cuts and paths of `TauCeti.TypeDAStructure.boxTypeDAHom_coeff_eq_sum`. -/
-noncomputable def boxTypeDAHom : TypeDAHom (P.boxTypeDA Q hdB hP) (P.boxTypeDA Q' hdB hP) :=
-  TypeDAHom.ofCorner (P.boxTypeDA g.cone hdB hP) (Equiv.prodSumDistrib Y Z Z').symm
+homomorphism `g : Q → Q'` in the second factor, from `P ⊠ Q` to `P ⊠ Q'`, when `Q` and `Q'` are left
+bounded or the operations of `P` vanish from some arity on. It is the corner of the box tensor
+product of `P` with the mapping cone of `g`, whose diagonal blocks are `P ⊠ Q` and `P ⊠ Q'`; its
+coefficients are the sums over cuts and paths of
+`TauCeti.TypeDAStructure.exists_forall_ge_boxTypeDAHom_coeff_eq_sum`. -/
+noncomputable def boxTypeDAHom : TypeDAHom (P.boxTypeDA Q hdB hQ) (P.boxTypeDA Q' hdB hQ') :=
+  TypeDAHom.ofCorner (P.boxTypeDA g.cone hdB (g.isLeftBounded_cone_or hQ hQ'))
+    (Equiv.prodSumDistrib Y Z Z').symm
     (fun _ => by simp) (fun _ => by simp)
-    (fun n c p p₁ => by simpa using P.boxTypeDACoeff_cone_inl_inl hdB hP g n c p.1 p₁.1 p.2 p₁.2)
-    (fun n c p p₁ => by simpa using P.boxTypeDACoeff_cone_inr_inr hdB hP g n c p.1 p₁.1 p.2 p₁.2)
+    (fun n c p p₁ => by
+      simpa using P.boxTypeDACoeff_cone_inl_inl hdB hQ hQ' g n c p.1 p₁.1 p.2 p₁.2)
+    (fun n c p p₁ => by
+      simpa using P.boxTypeDACoeff_cone_inr_inr hdB hQ hQ' g n c p.1 p₁.1 p.2 p₁.2)
 
 /-- The coefficients of `P ⊠ g` are the corner of `P ⊠ cone g`. -/
 theorem boxTypeDAHom_coeff_apply (n : ℕ) (c : Fin n → C) (p : Y × Z) (q : Y × Z') :
-    (P.boxTypeDAHom hdB hP g).coeff n c p q =
+    (P.boxTypeDAHom hdB hQ hQ' g).coeff n c p q =
       P.boxTypeDACoeff g.cone hdB n c (p.1, .inl p.2) (q.1, .inr q.2) := by
   simp [boxTypeDAHom]
 
@@ -221,24 +237,44 @@ cones. -/
 theorem boxTypeDACoeff_cone_eq_cone_coeff (n : ℕ) (c : Fin n → C) (i j : (Y × Z) ⊕ (Y × Z')) :
     P.boxTypeDACoeff g.cone hdB n c ((Equiv.prodSumDistrib Y Z Z').symm i)
         ((Equiv.prodSumDistrib Y Z Z').symm j) =
-      (P.boxTypeDAHom hdB hP g).cone.coeff n c i j := by
+      (P.boxTypeDAHom hdB hQ hQ' g).cone.coeff n c i j := by
   rcases i with ⟨y, z⟩ | ⟨y, z'⟩ <;> rcases j with ⟨y₁, z₁⟩ | ⟨y₁, z₁'⟩
-  · simpa using P.boxTypeDACoeff_cone_inl_inl hdB hP g n c y y₁ z z₁
+  · simpa using P.boxTypeDACoeff_cone_inl_inl hdB hQ hQ' g n c y y₁ z z₁
   · simp [boxTypeDAHom_coeff_apply]
-  · simpa using P.boxTypeDACoeff_cone_inr_inl hdB hP g n c y y₁ z' z₁
-  · simpa using P.boxTypeDACoeff_cone_inr_inr hdB hP g n c y y₁ z' z₁'
+  · simpa using P.boxTypeDACoeff_cone_inr_inl hdB hQ hQ' g n c y y₁ z' z₁
+  · simpa using P.boxTypeDACoeff_cone_inr_inr hdB hQ hQ' g n c y y₁ z' z₁'
 
-/-- **The coefficients of `P ⊠ g` as sums over cuts and paths.** If the operations of `P` vanish
-from arity `K` on, the coefficient of `P ⊠ g` on `c₁, …, cₙ` from `(y, z)` to `(y', z')` is the
-sum, over the lengths `k < K`, the paths `0 = x₀ → x₁ → ⋯ → x_k = n` and the paths
-`inl z = w₀ → w₁ → ⋯ → w_k = inr z'` of generators of the mapping cone of `g`, of the entry from
-`y` to `y'` of `δ_k` of `P` on the entries from `wₜ` to `wₜ₊₁` of the block matrix of the cone from
-`xₜ` to `xₜ₊₁`. Only the paths crossing from `Z` to `Z'` in exactly one step contribute, the
-block matrix of the cone giving a coefficient of `g` at that step and coefficients of `Q` and `Q'`
-before and after it (`TauCeti.TypeDAHom.blockMatrix_cone_inl_inl` and its companions). -/
+/-- **The coefficients of `P ⊠ g` as finite sums over cuts and paths.** If `Q` and `Q'` are left
+bounded or the operations of `P` vanish from some arity on, then for each `n` there is a `K₀` such
+that, for every `K ≥ K₀`, the coefficient of `P ⊠ g` on `c₁, …, cₙ` from `(y, z)` to `(y', z')` is
+the sum, over the lengths `k < K`, the paths `0 = x₀ → x₁ → ⋯ → x_k = n` and the paths
+`inl z = w₀ → w₁ → ⋯ → w_k = inr z'` of generators of the mapping cone of `g`, of the entry from `y`
+to `y'` of `δ_k` of `P` on the entries from `wₜ` to `wₜ₊₁` of the block matrix of the cone from `xₜ`
+to `xₜ₊₁`. Only the paths crossing from `Z` to `Z'` in exactly one step contribute, the block matrix
+of the cone giving a coefficient of `g` at that step and coefficients of `Q` and `Q'` before and
+after it (`TauCeti.TypeDAHom.blockMatrix_cone_inl_inl` and its companions). When the operations of
+`P` vanish from arity `K` on, this holds for that `K` and all `n`
+(`TauCeti.TypeDAStructure.boxTypeDAHom_coeff_eq_sum`). -/
+theorem exists_forall_ge_boxTypeDAHom_coeff_eq_sum (n : ℕ) :
+    ∃ K₀, ∀ K, K₀ ≤ K → ∀ (c : Fin n → C) (p : Y × Z) (q : Y × Z'),
+      (P.boxTypeDAHom hdB hQ hQ' g).coeff n c p q =
+        ∑ k ∈ range K, ∑ x : Fin (k + 1) → Fin (n + 1), ∑ w : Fin (k + 1) → Z ⊕ Z',
+          if x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w 0 = .inl p.2 ∧ w (Fin.last k) = .inr q.2 then
+            P.coeff k
+              (fun t => g.cone.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ))
+              p.1 q.1
+          else 0 := by
+  obtain ⟨K₀, hK₀⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum g.cone hdB
+    (g.isLeftBounded_cone_or hQ hQ') n
+  exact ⟨K₀, fun K hK c p q => by rw [boxTypeDAHom_coeff_apply, hK₀ K hK]⟩
+
+/-- **The coefficients of `P ⊠ g` as sums over cuts and paths, for a bounded `P`.** If the
+operations of `P` vanish from arity `K` on, the formula of
+`TauCeti.TypeDAStructure.exists_forall_ge_boxTypeDAHom_coeff_eq_sum` holds for that `K` in every
+arity. -/
 theorem boxTypeDAHom_coeff_eq_sum {K : ℕ} (hK : ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
     (c : Fin n → C) (p : Y × Z) (q : Y × Z') :
-    (P.boxTypeDAHom hdB hP g).coeff n c p q =
+    (P.boxTypeDAHom hdB hQ hQ' g).coeff n c p q =
       ∑ k ∈ range K, ∑ x : Fin (k + 1) → Fin (n + 1), ∑ w : Fin (k + 1) → Z ⊕ Z',
         if x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w 0 = .inl p.2 ∧ w (Fin.last k) = .inr q.2 then
           P.coeff k
@@ -253,16 +289,18 @@ end Hom
 
 section Add
 
-include hP in
+include hQ hQ' in
 /-- **`P ⊠ –` is additive**: `P ⊠ (g₁ + g₂) = P ⊠ g₁ + P ⊠ g₂`. -/
 @[simp]
 theorem boxTypeDAHom_add (g₁ g₂ : TypeDAHom Q Q') :
-    P.boxTypeDAHom hdB hP (g₁ + g₂) = P.boxTypeDAHom hdB hP g₁ + P.boxTypeDAHom hdB hP g₂ := by
-  obtain ⟨K, hK⟩ := hP
+    P.boxTypeDAHom hdB hQ hQ' (g₁ + g₂) =
+      P.boxTypeDAHom hdB hQ hQ' g₁ + P.boxTypeDAHom hdB hQ hQ' g₂ := by
   ext n c p q
-  rw [TypeDAHom.add_coeff, add_apply, Matrix.add_apply, boxTypeDAHom_coeff_eq_sum P _ _ _ hK,
-    boxTypeDAHom_coeff_eq_sum P _ _ _ hK, boxTypeDAHom_coeff_eq_sum P _ _ _ hK,
-    ← sum_add_distrib]
+  obtain ⟨K₁, h₁⟩ := P.exists_forall_ge_boxTypeDAHom_coeff_eq_sum hdB hQ hQ' (g₁ + g₂) n
+  obtain ⟨K₂, h₂⟩ := P.exists_forall_ge_boxTypeDAHom_coeff_eq_sum hdB hQ hQ' g₁ n
+  obtain ⟨K₃, h₃⟩ := P.exists_forall_ge_boxTypeDAHom_coeff_eq_sum hdB hQ hQ' g₂ n
+  rw [TypeDAHom.add_coeff, add_apply, Matrix.add_apply, h₁ (K₁ + K₂ + K₃) (by omega),
+    h₂ (K₁ + K₂ + K₃) (by omega), h₃ (K₁ + K₂ + K₃) (by omega), ← sum_add_distrib]
   refine sum_congr rfl fun k _ => ?_
   rw [← sum_add_distrib]
   refine sum_congr rfl fun x _ => ?_
@@ -274,14 +312,15 @@ theorem boxTypeDAHom_add (g₁ g₂ : TypeDAHom Q Q') :
       Matrix.add_apply]
   · rw [add_zero]
 
-include hP in
+include hQ hQ' in
 /-- **`P ⊠ 0 = 0`**: along each path of generators of the mapping cone of `0` from `Z` to `Z'`,
 the block matrix vanishes at a step crossing from `Z` to `Z'`. -/
 @[simp]
-theorem boxTypeDAHom_zero : P.boxTypeDAHom hdB hP (0 : TypeDAHom Q Q') = 0 := by
-  obtain ⟨K, hK⟩ := hP
+theorem boxTypeDAHom_zero : P.boxTypeDAHom hdB hQ hQ' (0 : TypeDAHom Q Q') = 0 := by
   ext n c p q
-  rw [TypeDAHom.zero_coeff, zero_apply, Matrix.zero_apply, boxTypeDAHom_coeff_eq_sum P _ _ _ hK]
+  obtain ⟨K, hK⟩ :=
+    P.exists_forall_ge_boxTypeDAHom_coeff_eq_sum hdB hQ hQ' (0 : TypeDAHom Q Q') n
+  rw [TypeDAHom.zero_coeff, zero_apply, Matrix.zero_apply, hK K le_rfl]
   refine sum_eq_zero fun k _ => sum_eq_zero fun x _ => sum_eq_zero fun w _ => ?_
   split_ifs with hc
   · obtain ⟨t, ht₁, ht₂⟩ := Fin.exists_isLeft_castSucc_and_isRight_succ w (by simp [hc.2.2.1])
@@ -302,7 +341,7 @@ section Identity
 variable [DecidableEq T] {idemA : Y → T} (hι : ∀ s, IsIdempotentElem (ιA s))
   (hdι : ∀ s, dA (ιA s) = 0)
 
-include hP in
+include hQ in
 /-- **`P ⊠ id` for a strictly unital bimodule.** If `P` is strictly unital with right idempotents
 `idemA` and the idempotents `ιA s` are idempotent cycles, the coefficient of `P ⊠ id` on
 `c₁, …, cₙ` from `(y, z)` to `(y', z')` is `ιB (idem y)` when `n = 0`, the two generators agree
@@ -312,10 +351,11 @@ crosses to the target in a step whose entry is `0` or an idempotent `ιA s`, whi
 survives. So `P ⊠ id` is the identity on the generators with matching idempotents. -/
 theorem IsStrictlyUnital.boxTypeDAHom_id_coeff_apply (hPu : P.IsStrictlyUnital ιA idemA) (n : ℕ)
     (c : Fin n → C) (p q : Y × Z) :
-    (P.boxTypeDAHom hdB hP (TypeDAHom.id Q hι hdι)).coeff n c p q =
+    (P.boxTypeDAHom hdB hQ hQ (TypeDAHom.id Q hι hdι)).coeff n c p q =
       if n = 0 ∧ p = q ∧ idemA p.1 = Q.idem p.2 then ιB (P.idem p.1) else 0 := by
-  obtain ⟨K, hK⟩ := hP
-  rw [boxTypeDAHom_coeff_eq_sum P hdB _ _ (K := K + 2) (fun k hk => hK k (by omega)),
+  obtain ⟨K, hK⟩ :=
+    P.exists_forall_ge_boxTypeDAHom_coeff_eq_sum hdB hQ hQ (TypeDAHom.id Q hι hdι) n
+  rw [hK (K + 2) (by omega),
     sum_eq_single 1 (fun k _ hk1 => ?_) (by simp)]
   · -- The single step from `inl z` to `inr z'`, through the whole tuple `c`.
     set x₀ : Fin 2 → Fin (n + 1) := ![0, Fin.last n]
@@ -395,8 +435,9 @@ private theorem coe_boxTensorConeEquiv_inr {Y : Type*} {idemA : Y → T} (f : Ty
     (boxTensorConeEquiv idemA f (.inr p) : Y × (Z ⊕ Z')) = (p.val.1, .inr p.val.2) :=
   rfl
 
-variable (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (f : TypeDAHom Q Q')
-include hP
+variable (hQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+  (hQ' : Q'.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (f : TypeDAHom Q Q')
+include hQ hQ'
 
 /-! ### Restriction to the box tensor products over the idempotents -/
 
@@ -410,66 +451,72 @@ variable [DecidableEq T] (hPc : P.IsRightIdemCompatible ιA idemA)
 /-- The block of `P ⊠_I cone f` on the generators of `P ⊠_I Q` is `P ⊠_I Q`. -/
 private theorem boxTensorTypeDA_cone_coeff_inl_inl (n : ℕ) (c : Fin n → C)
     (p p' : {p : Y × Z // idemA p.1 = Q.idem p.2}) :
-    (P.boxTensorTypeDA f.cone hPc hιA hdB hP).coeff n c (boxTensorConeEquiv idemA f (.inl p))
+    (P.boxTensorTypeDA f.cone hPc hιA hdB (f.isLeftBounded_cone_or hQ hQ')).coeff n c
+        (boxTensorConeEquiv idemA f (.inl p))
         (boxTensorConeEquiv idemA f (.inl p')) =
-      (P.boxTensorTypeDA Q hPc hιA hdB hP).coeff n c p p' := by
-  simpa using P.boxTypeDACoeff_cone_inl_inl hdB hP f n c p.val.1 p'.val.1 p.val.2 p'.val.2
+      (P.boxTensorTypeDA Q hPc hιA hdB hQ).coeff n c p p' := by
+  simpa using P.boxTypeDACoeff_cone_inl_inl hdB hQ hQ' f n c p.val.1 p'.val.1 p.val.2 p'.val.2
 
 /-- The block of `P ⊠_I cone f` on the generators of `P ⊠_I Q'` is `P ⊠_I Q'`. -/
 private theorem boxTensorTypeDA_cone_coeff_inr_inr (n : ℕ) (c : Fin n → C)
     (q q' : {p : Y × Z' // idemA p.1 = Q'.idem p.2}) :
-    (P.boxTensorTypeDA f.cone hPc hιA hdB hP).coeff n c (boxTensorConeEquiv idemA f (.inr q))
+    (P.boxTensorTypeDA f.cone hPc hιA hdB (f.isLeftBounded_cone_or hQ hQ')).coeff n c
+        (boxTensorConeEquiv idemA f (.inr q))
         (boxTensorConeEquiv idemA f (.inr q')) =
-      (P.boxTensorTypeDA Q' hPc hιA hdB hP).coeff n c q q' := by
-  simpa using P.boxTypeDACoeff_cone_inr_inr hdB hP f n c q.val.1 q'.val.1 q.val.2 q'.val.2
+      (P.boxTensorTypeDA Q' hPc hιA hdB hQ').coeff n c q q' := by
+  simpa using P.boxTypeDACoeff_cone_inr_inr hdB hQ hQ' f n c q.val.1 q'.val.1 q.val.2 q'.val.2
 
 /-- **The homomorphism `P ⊠_I f` of box tensor products over the idempotents** induced by a
 homomorphism `f : Q → Q'` of the second factor, from `P ⊠_I Q` to `P ⊠_I Q'`
-(`TauCeti.TypeDAStructure.boxTensorTypeDA`), when `P` is compatible with right idempotents
-`idemA`, the idempotents of `A` are orthogonal and the operations of `P` vanish from some arity on.
-It is the corner of `P ⊠_I cone f`, whose generators are those of `P ⊠_I Q` and of `P ⊠_I Q'`; its
-coefficients are those of `P ⊠ f` (`TauCeti.TypeDAStructure.boxTensorTypeDAHom_coeff_apply`). -/
+(`TauCeti.TypeDAStructure.boxTensorTypeDA`), when `P` is compatible with right idempotents `idemA`,
+the idempotents of `A` are orthogonal, and `Q` and `Q'` are left bounded or the operations of `P`
+vanish from some arity on. It is the corner of `P ⊠_I cone f`, whose generators are those of
+`P ⊠_I Q` and of `P ⊠_I Q'`; its coefficients are those of `P ⊠ f`
+(`TauCeti.TypeDAStructure.boxTensorTypeDAHom_coeff_apply`). -/
 noncomputable def boxTensorTypeDAHom :
-    TypeDAHom (P.boxTensorTypeDA Q hPc hιA hdB hP) (P.boxTensorTypeDA Q' hPc hιA hdB hP) :=
-  TypeDAHom.ofCorner (P.boxTensorTypeDA f.cone hPc hιA hdB hP) (boxTensorConeEquiv idemA f)
-    (fun _ => by simp) (fun _ => by simp) (P.boxTensorTypeDA_cone_coeff_inl_inl hdB hP f hPc hιA)
-    (P.boxTensorTypeDA_cone_coeff_inr_inr hdB hP f hPc hιA)
+    TypeDAHom (P.boxTensorTypeDA Q hPc hιA hdB hQ) (P.boxTensorTypeDA Q' hPc hιA hdB hQ') :=
+  TypeDAHom.ofCorner (P.boxTensorTypeDA f.cone hPc hιA hdB (f.isLeftBounded_cone_or hQ hQ'))
+    (boxTensorConeEquiv idemA f)
+    (fun _ => by simp) (fun _ => by simp)
+    (P.boxTensorTypeDA_cone_coeff_inl_inl hdB hQ hQ' f hPc hιA)
+    (P.boxTensorTypeDA_cone_coeff_inr_inr hdB hQ hQ' f hPc hιA)
 
 /-- The coefficients of `P ⊠_I f` are those of `P ⊠ f` between the generators with matching
 idempotents. -/
 @[simp]
 theorem boxTensorTypeDAHom_coeff_apply (n : ℕ) (c : Fin n → C)
     (p : {p : Y × Z // idemA p.1 = Q.idem p.2}) (q : {p : Y × Z' // idemA p.1 = Q'.idem p.2}) :
-    (P.boxTensorTypeDAHom hdB hP f hPc hιA).coeff n c p q =
-      (P.boxTypeDAHom hdB hP f).coeff n c p q := by
+    (P.boxTensorTypeDAHom hdB hQ hQ' f hPc hιA).coeff n c p q =
+      (P.boxTypeDAHom hdB hQ hQ' f).coeff n c p q := by
   simp [boxTensorTypeDAHom, boxTypeDAHom_coeff_apply]
 
 /-- **`P ⊠_I –` is additive**: `P ⊠_I (f + g) = P ⊠_I f + P ⊠_I g`. -/
 @[simp]
 theorem boxTensorTypeDAHom_add (g : TypeDAHom Q Q') :
-    P.boxTensorTypeDAHom hdB hP (f + g) hPc hιA =
-      P.boxTensorTypeDAHom hdB hP f hPc hιA + P.boxTensorTypeDAHom hdB hP g hPc hιA := by
+    P.boxTensorTypeDAHom hdB hQ hQ' (f + g) hPc hιA =
+      P.boxTensorTypeDAHom hdB hQ hQ' f hPc hιA + P.boxTensorTypeDAHom hdB hQ hQ' g hPc hιA := by
   ext n c p q
   simp [boxTypeDAHom_add]
 
 /-- `P ⊠_I 0 = 0`. -/
 @[simp]
 theorem boxTensorTypeDAHom_zero :
-    P.boxTensorTypeDAHom hdB hP (0 : TypeDAHom Q Q') hPc hιA = 0 := by
+    P.boxTensorTypeDAHom hdB hQ hQ' (0 : TypeDAHom Q Q') hPc hιA = 0 := by
   ext n c p q
   simp
 
+omit hQ' in
 /-- **The identity induces the identity**: for a strictly unital `P`, idempotents `ιA t` of `A`
 that are idempotent cycles and idempotents `ιB s` of `B` that are idempotent cycles, `P ⊠_I id` is
 the identity homomorphism of `P ⊠_I Q`. -/
 theorem boxTensorTypeDAHom_id (hι : ∀ t, IsIdempotentElem (ιA t)) (hdι : ∀ t, dA (ιA t) = 0)
     (hιB : ∀ s, IsIdempotentElem (ιB s)) (hdιB : ∀ s, dB (ιB s) = 0)
     (hPu : P.IsStrictlyUnital ιA idemA) :
-    P.boxTensorTypeDAHom hdB hP (TypeDAHom.id Q hι hdι) hPc hιA =
-      TypeDAHom.id (P.boxTensorTypeDA Q hPc hιA hdB hP) hιB hdιB := by
+    P.boxTensorTypeDAHom hdB hQ hQ (TypeDAHom.id Q hι hdι) hPc hιA =
+      TypeDAHom.id (P.boxTensorTypeDA Q hPc hιA hdB hQ) hιB hdιB := by
   ext n c p q
   rw [boxTensorTypeDAHom_coeff_apply,
-    IsStrictlyUnital.boxTypeDAHom_id_coeff_apply P hdB hP hι hdι hPu, TypeDAHom.id_coeff_apply]
+    IsStrictlyUnital.boxTypeDAHom_id_coeff_apply P hdB hQ hι hdι hPu, TypeDAHom.id_coeff_apply]
   by_cases hn : n = 0
   · simp [hn, Matrix.diagonal_apply, Subtype.ext_iff, p.property]
   · simp [hn]
@@ -485,15 +532,11 @@ private theorem boxTensorTypeDAHom_coeff_eq [DecidableEq T] {idemA : Y → T}
     (hPc : P.IsRightIdemCompatible ιA idemA) (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
     (f : TypeDAHom Q Q') (n : ℕ) (c : Fin n → C)
     (p : {p : Y × Z // idemA p.1 = Q.idem p.2}) (q : {p : Y × Z' // idemA p.1 = Q'.idem p.2}) :
-    (P.boxTensorTypeDAHom hdB hP f hPc hιA).coeff n c p q =
-      (P.boxTensorTypeDA f.cone hPc hιA hdB hP).coeff n c (boxTensorConeEquiv idemA f (.inl p))
+    (P.boxTensorTypeDAHom hdB hQ hQ' f hPc hιA).coeff n c p q =
+      (P.boxTensorTypeDA f.cone hPc hιA hdB (f.isLeftBounded_cone_or hQ hQ')).coeff n c
+        (boxTensorConeEquiv idemA f (.inl p))
         (boxTensorConeEquiv idemA f (.inr q)) :=
   TypeDAHom.ofCorner_coeff_apply _ _ _ _ _ _ n c p q
-
-/-- The level of the generators of the mapping cone of `(id, h) : Q → cone (f + g)`: `0` on those
-of `Q`, `1` on those of the copy of `Q` in `cone (f + g)`, and `2` on those of `Q'`. -/
-private def toConeLevel (Z Z' : Type*) : Z ⊕ (Z ⊕ Z') → ℕ :=
-  Sum.elim (fun _ => 0) (Sum.elim (fun _ => 1) fun _ => 2)
 
 variable [DecidableEq T] {idemA : Y → T} (hPc : P.IsRightIdemCompatible ιA idemA)
   (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hι : ∀ t, IsIdempotentElem (ιA t))
@@ -507,25 +550,29 @@ private theorem boxTypeDACoeff_toConeHom_cone_inl (n : ℕ) (c : Fin n → C) (y
     (z z' : Z) :
     P.boxTypeDACoeff (H.toConeHom hι hdι).cone hdB n c (y, .inl z) (y', .inr (.inl z')) =
       P.boxTypeDACoeff (TypeDAHom.id Q hι hdι).cone hdB n c (y, .inl z) (y', .inr z') :=
-  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (toConeLevel Z Z')
-    (by rintro n c (v | v | v) (v' | v' | v') h <;> simp_all [toConeLevel]) hP
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (TypeDAHom.Homotopy.toConeLevel Z Z')
+    (H.toConeHom_cone_coeff_eq_zero_of_lt hι hdι)
+    ((H.toConeHom hι hdι).isLeftBounded_cone_or hQ ((f + g).isLeftBounded_cone_or hQ hQ'))
+    ((TypeDAHom.id Q hι hdι).isLeftBounded_cone_or hQ hQ)
     (e := Sum.map _root_.id Sum.inl) (Function.injective_id.sumMap Sum.inl_injective)
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z) (.inr z')
     (by
       rintro (v | v | v) _ h
       · exact ⟨.inl v, rfl⟩
       · exact ⟨.inr v, rfl⟩
-      · simp [toConeLevel] at h)
+      · simp at h)
 
 /-- The columns of `P ⊠_I (id, h)` on the generators of `P ⊠_I Q` are those of the identity. -/
 private theorem boxTensorTypeDAHom_toConeHom_coeff_inl (hPu : P.IsStrictlyUnital ιA idemA)
     (n : ℕ) (c : Fin n → C) (p q : {p : Y × Z // idemA p.1 = Q.idem p.2}) :
-    (P.boxTensorTypeDAHom hdB hP (H.toConeHom hι hdι) hPc hιA).coeff n c p
+    (P.boxTensorTypeDAHom hdB hQ
+        ((f + g).isLeftBounded_cone_or hQ hQ') (H.toConeHom hι hdι) hPc hιA).coeff n c p
         (boxTensorConeEquiv idemA (f + g) (.inl q)) =
       if n = 0 ∧ p = q then ιB (P.idem p.val.1) else 0 := by
   rw [boxTensorTypeDAHom_coeff_apply, boxTypeDAHom_coeff_apply, coe_boxTensorConeEquiv_inl]
-  rw [P.boxTypeDACoeff_toConeHom_cone_inl hdB hP hι hdι H, ← P.boxTypeDAHom_coeff_apply hdB hP,
-    IsStrictlyUnital.boxTypeDAHom_id_coeff_apply P hdB hP hι hdι hPu]
+  rw [P.boxTypeDACoeff_toConeHom_cone_inl hdB hQ hQ' hι hdι H,
+    ← P.boxTypeDAHom_coeff_apply hdB hQ hQ,
+    IsStrictlyUnital.boxTypeDAHom_id_coeff_apply P hdB hQ hι hdι hPu]
   simp [Subtype.ext_iff, p.property]
 
 /-- **The homotopy `P ⊠_I H` between `P ⊠_I f` and `P ⊠_I g`** induced by a homotopy `H` between
@@ -536,30 +583,36 @@ of `A` that are idempotent cycles. Its coefficients are the columns on the gener
 `∂(P ⊠_I H) + (P ⊠_I id) ∘ (P ⊠_I (f + g)) = 0`, and `P ⊠_I id` is the identity
 (`TauCeti.TypeDAStructure.boxTensorTypeDAHom_id`). -/
 noncomputable def boxTensorTypeDAHomotopy (hPu : P.IsStrictlyUnital ιA idemA) :
-    (P.boxTensorTypeDAHom hdB hP f hPc hιA).Homotopy (P.boxTensorTypeDAHom hdB hP g hPc hιA) where
+    (P.boxTensorTypeDAHom hdB hQ hQ' f hPc hιA).Homotopy
+      (P.boxTensorTypeDAHom hdB hQ hQ' g hPc hιA) where
   coeff n := (Matrix.submatrixLinearMap R _root_.id
     (boxTensorConeEquiv idemA (f + g) ∘ .inr)).compMultilinearMap
-      ((P.boxTensorTypeDAHom hdB hP (H.toConeHom hι hdι) hPc hιA).coeff n)
+      ((P.boxTensorTypeDAHom hdB hQ
+        ((f + g).isLeftBounded_cone_or hQ hQ') (H.toConeHom hι hdι) hPc hιA).coeff n)
   idem_mul_coeff n c p q := by
-    simpa using (P.boxTensorTypeDAHom hdB hP (H.toConeHom hι hdι) hPc hιA).idem_mul_coeff n c p
+    simpa using (P.boxTensorTypeDAHom hdB hQ
+        ((f + g).isLeftBounded_cone_or hQ hQ') (H.toConeHom hι hdι) hPc hιA).idem_mul_coeff n c p
       (boxTensorConeEquiv idemA (f + g) (.inr q))
   coeff_mul_idem n c p q := by
-    simpa using (P.boxTensorTypeDAHom hdB hP (H.toConeHom hι hdι) hPc hιA).coeff_mul_idem n c p
+    simpa using (P.boxTensorTypeDAHom hdB hQ
+        ((f + g).isLeftBounded_cone_or hQ hQ') (H.toConeHom hι hdι) hPc hιA).coeff_mul_idem n c p
       (boxTensorConeEquiv idemA (f + g) (.inr q))
   morphismDifferential_eq n c := by
     -- The relation of `P ⊠_I (id, h)` in the columns of `P ⊠_I Q'`.
-    set U := P.boxTensorTypeDA (f + g).cone hPc hιA hdB hP
+    set U := P.boxTensorTypeDA (f + g).cone hPc hιA hdB
+      ((f + g).isLeftBounded_cone_or hQ hQ')
     set e := boxTensorConeEquiv idemA (f + g)
     ext p q
-    have h := congrFun (congrFun ((P.boxTensorTypeDAHom hdB hP (H.toConeHom hι hdι) hPc
+    have h := congrFun (congrFun ((P.boxTensorTypeDAHom hdB hQ
+        ((f + g).isLeftBounded_cone_or hQ hQ') (H.toConeHom hι hdι) hPc
       hιA).morphismDifferential_eq_zero n c) p) (e (.inr q))
-    rw [(P.boxTensorTypeDA Q hPc hιA hdB hP).morphismDifferential_apply_inr U
-        (P.boxTensorTypeDA Q' hPc hιA hdB hP) e
-        (P.boxTensorTypeDA_cone_coeff_inr_inr hdB hP (f + g) hPc hιA), Matrix.zero_apply,
+    rw [(P.boxTensorTypeDA Q hPc hιA hdB hQ).morphismDifferential_apply_inr U
+        (P.boxTensorTypeDA Q' hPc hιA hdB hQ') e
+        (P.boxTensorTypeDA_cone_coeff_inr_inr hdB hQ hQ' (f + g) hPc hιA), Matrix.zero_apply,
       add_eq_zero_iff_eq_of_charTwo R] at h
     rw [h]
     -- Only the coefficient of length zero of the identity contributes, at `p` itself.
-    simp only [e, P.boxTensorTypeDAHom_toConeHom_coeff_inl hdB hP hPc hιA hι hdι H hPu,
+    simp only [e, P.boxTensorTypeDAHom_toConeHom_coeff_inl hdB hQ hQ' hPc hιA hι hdι H hPu,
       Fin.val_eq_zero_iff, ite_mul, zero_mul]
     rw [sum_eq_single (0 : Fin (n + 1)) (fun k _ hk => sum_eq_zero fun p' _ => by simp [hk])
       (by simp)]
@@ -576,8 +629,10 @@ noncomputable def boxTensorTypeDAHomotopy (hPu : P.IsStrictlyUnital ιA idemA) :
 theorem boxTensorTypeDAHomotopy_coeff_apply (hPu : P.IsStrictlyUnital ιA idemA) (n : ℕ)
     (c : Fin n → C) (p : {p : Y × Z // idemA p.1 = Q.idem p.2})
     (q : {p : Y × Z' // idemA p.1 = Q'.idem p.2}) :
-    (P.boxTensorTypeDAHomotopy hdB hP hPc hιA hι hdι H hPu).coeff n c p q =
-      (P.boxTypeDAHom hdB hP (H.toConeHom hι hdι)).coeff n c p (q.val.1, .inr q.val.2) := by
+    (P.boxTensorTypeDAHomotopy hdB hQ hQ' hPc hιA hι hdι H hPu).coeff n c p q =
+      (P.boxTypeDAHom hdB hQ
+        ((f + g).isLeftBounded_cone_or hQ hQ') (H.toConeHom hι hdι)).coeff n c p
+        (q.val.1, .inr q.val.2) := by
   simp [boxTensorTypeDAHomotopy]
 
 end Homotopy
@@ -586,24 +641,10 @@ end Homotopy
 
 section Comp
 
-/-- The level of the generators of the mapping cone of `fromBlocks (g ∘ f) 0 0 g`, from the
-mapping cone of `f : Q → Q'` to that of the identity of `Q''`: `0` on those of `Q`, `1` on the first
-copy of `Q''`, `2` on those of `Q'` and `3` on the second copy of `Q''`. -/
-private def compConeLevel (Z Z' Z'' : Type*) : (Z ⊕ Z') ⊕ (Z'' ⊕ Z'') → ℕ :=
-  Sum.elim (Sum.elim (fun _ => 0) fun _ => 2) (Sum.elim (fun _ => 1) fun _ => 3)
-
 variable {Z'' : Type*} [Fintype Z''] [DecidableEq Z''] {Q'' : TypeDAStructure dC dA ιA Z''}
   (hdA : IsUngradedDGAlgebra dA) (hι : ∀ t, IsIdempotentElem (ιA t)) (hdι : ∀ t, dA (ιA t) = 0)
-  (g : TypeDAHom Q' Q'')
-
-omit [DecidableEq Y] [DecidableEq Z] [DecidableEq Z'] hP in
-/-- The mapping cone of `fromBlocks (g ∘ f) 0 0 g` does not lower its level. -/
-private theorem compConeHom_cone_coeff_eq_zero_of_lt (n : ℕ) (c : Fin n → C)
-    (v v' : (Z ⊕ Z') ⊕ (Z'' ⊕ Z''))
-    (h : compConeLevel Z Z' Z'' v' < compConeLevel Z Z' Z'' v) :
-    (TypeDAHom.compConeHom hdA hι hdι g f).cone.coeff n c v v' = 0 := by
-  rcases v with (v | v) | (v | v) <;> rcases v' with (v' | v') | (v' | v') <;>
-    simp_all [compConeLevel]
+  (g : TypeDAHom Q' Q'') (hQ'' : Q''.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+include hQ''
 
 /-- **The block of `P ⊠ fromBlocks (g ∘ f) 0 0 g` from `Q` to the first copy of `Q''` is
 `P ⊠ (g ∘ f)`.** The generators of `Q` and of the first copy of `Q''` span the interval of levels
@@ -613,16 +654,19 @@ private theorem boxTypeDACoeff_compConeHom_cone_inl_inl (n : ℕ) (c : Fin n →
     P.boxTypeDACoeff (TypeDAHom.compConeHom hdA hι hdι g f).cone hdB n c (y, .inl (.inl z))
         (y', .inr (.inl z'')) =
       P.boxTypeDACoeff (g.comp f hdA).cone hdB n c (y, .inl z) (y', .inr z'') :=
-  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (compConeLevel Z Z' Z'')
-    (compConeHom_cone_coeff_eq_zero_of_lt f hdA hι hdι g) hP (e := Sum.map Sum.inl Sum.inl)
-    (Sum.inl_injective.sumMap Sum.inl_injective)
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (TypeDAHom.compConeLevel Z Z' Z'')
+    (TypeDAHom.compConeHom_cone_coeff_eq_zero_of_lt hdA hι hdι g f)
+    ((TypeDAHom.compConeHom hdA hι hdι g f).isLeftBounded_cone_or (f.isLeftBounded_cone_or hQ hQ')
+      (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ''))
+    ((g.comp f hdA).isLeftBounded_cone_or hQ hQ'')
+    (e := Sum.map Sum.inl Sum.inl) (Sum.inl_injective.sumMap Sum.inl_injective)
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z) (.inr z'')
     (by
       rintro ((v | v) | (v | v)) _ h
       · exact ⟨.inl v, rfl⟩
-      · simp [compConeLevel] at h
+      · simp at h
       · exact ⟨.inr v, rfl⟩
-      · simp [compConeLevel] at h)
+      · simp at h)
 
 /-- **The block of `P ⊠ fromBlocks (g ∘ f) 0 0 g` from `Q'` to the second copy of `Q''` is
 `P ⊠ g`.** The generators of `Q'` and of the second copy of `Q''` span the interval of levels
@@ -632,15 +676,18 @@ private theorem boxTypeDACoeff_compConeHom_cone_inr_inr (n : ℕ) (c : Fin n →
     P.boxTypeDACoeff (TypeDAHom.compConeHom hdA hι hdι g f).cone hdB n c (y, .inl (.inr z'))
         (y', .inr (.inr z'')) =
       P.boxTypeDACoeff g.cone hdB n c (y, .inl z') (y', .inr z'') :=
-  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (compConeLevel Z Z' Z'')
-    (compConeHom_cone_coeff_eq_zero_of_lt f hdA hι hdι g) hP (e := Sum.map Sum.inr Sum.inr)
-    (Sum.inr_injective.sumMap Sum.inr_injective)
+  P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (TypeDAHom.compConeLevel Z Z' Z'')
+    (TypeDAHom.compConeHom_cone_coeff_eq_zero_of_lt hdA hι hdι g f)
+    ((TypeDAHom.compConeHom hdA hι hdι g f).isLeftBounded_cone_or (f.isLeftBounded_cone_or hQ hQ')
+      (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ''))
+    (g.isLeftBounded_cone_or hQ' hQ'')
+    (e := Sum.map Sum.inr Sum.inr) (Sum.inr_injective.sumMap Sum.inr_injective)
     (by rintro n c (u | u) (u' | u') <;> simp) n c y y' (.inl z') (.inr z'')
     (by
       rintro ((v | v) | (v | v)) h _
-      · simp [compConeLevel] at h
+      · simp at h
       · exact ⟨.inl v, rfl⟩
-      · simp [compConeLevel] at h
+      · simp at h
       · exact ⟨.inr v, rfl⟩)
 
 variable [DecidableEq T] {idemA : Y → T} (hPc : P.IsRightIdemCompatible ιA idemA)
@@ -651,23 +698,27 @@ variable [DecidableEq T] {idemA : Y → T} (hPc : P.IsRightIdemCompatible ιA id
 `P ⊠_I Q''` is `P ⊠_I (g ∘ f)`. -/
 private theorem boxTensorTypeDAHom_compConeHom_coeff_inl_inl (n : ℕ) (c : Fin n → C)
     (p : {p : Y × Z // idemA p.1 = Q.idem p.2}) (q : {p : Y × Z'' // idemA p.1 = Q''.idem p.2}) :
-    (P.boxTensorTypeDAHom hdB hP (TypeDAHom.compConeHom hdA hι hdι g f) hPc hιA).coeff n c
+    (P.boxTensorTypeDAHom hdB (f.isLeftBounded_cone_or hQ hQ')
+        (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ'')
+        (TypeDAHom.compConeHom hdA hι hdι g f) hPc hιA).coeff n c
         (boxTensorConeEquiv idemA f (.inl p))
         (boxTensorConeEquiv idemA (TypeDAHom.id Q'' hι hdι) (.inl q)) =
-      (P.boxTensorTypeDAHom hdB hP (g.comp f hdA) hPc hιA).coeff n c p q := by
+      (P.boxTensorTypeDAHom hdB hQ hQ'' (g.comp f hdA) hPc hιA).coeff n c p q := by
   simp only [boxTensorTypeDAHom_coeff_apply, boxTypeDAHom_coeff_apply, coe_boxTensorConeEquiv_inl]
-  exact P.boxTypeDACoeff_compConeHom_cone_inl_inl hdB hP f hdA hι hdι g n c _ _ _ _
+  exact P.boxTypeDACoeff_compConeHom_cone_inl_inl hdB hQ hQ' f hdA hι hdι g hQ'' n c _ _ _ _
 
 /-- The block of `P ⊠_I fromBlocks (g ∘ f) 0 0 g` from `P ⊠_I Q'` to the second copy of
 `P ⊠_I Q''` is `P ⊠_I g`. -/
 private theorem boxTensorTypeDAHom_compConeHom_coeff_inr_inr (n : ℕ) (c : Fin n → C)
     (p : {p : Y × Z' // idemA p.1 = Q'.idem p.2}) (q : {p : Y × Z'' // idemA p.1 = Q''.idem p.2}) :
-    (P.boxTensorTypeDAHom hdB hP (TypeDAHom.compConeHom hdA hι hdι g f) hPc hιA).coeff n c
+    (P.boxTensorTypeDAHom hdB (f.isLeftBounded_cone_or hQ hQ')
+        (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ'')
+        (TypeDAHom.compConeHom hdA hι hdι g f) hPc hιA).coeff n c
         (boxTensorConeEquiv idemA f (.inr p))
         (boxTensorConeEquiv idemA (TypeDAHom.id Q'' hι hdι) (.inr q)) =
-      (P.boxTensorTypeDAHom hdB hP g hPc hιA).coeff n c p q := by
+      (P.boxTensorTypeDAHom hdB hQ' hQ'' g hPc hιA).coeff n c p q := by
   simp only [boxTensorTypeDAHom_coeff_apply, boxTypeDAHom_coeff_apply, coe_boxTensorConeEquiv_inr]
-  exact P.boxTypeDACoeff_compConeHom_cone_inr_inr hdB hP f hdA hι hdι g n c _ _ _ _
+  exact P.boxTypeDACoeff_compConeHom_cone_inr_inr hdB hQ hQ' f hdA hι hdι g hQ'' n c _ _ _ _
 
 include hιB hdιB hPu in
 /-- **The homotopy between `(P ⊠_I g) ∘ (P ⊠_I f)` and `P ⊠_I (g ∘ f)`** for homomorphisms
@@ -680,18 +731,24 @@ homotopy are its corner. Unlike the first factor, the second factor sees composi
 homotopy: `P ⊠_I (g ∘ f)` feeds the outputs of `f` and `g` to one operation of `P`, while
 `(P ⊠_I g) ∘ (P ⊠_I f)` feeds them to two. -/
 noncomputable def boxTensorTypeDAHomCompHomotopy :
-    ((P.boxTensorTypeDAHom hdB hP g hPc hιA).comp (P.boxTensorTypeDAHom hdB hP f hPc hιA)
-      hdB).Homotopy (P.boxTensorTypeDAHom hdB hP (g.comp f hdA) hPc hιA) where
+    ((P.boxTensorTypeDAHom hdB hQ' hQ'' g hPc hιA).comp (P.boxTensorTypeDAHom hdB hQ hQ' f hPc hιA)
+      hdB).Homotopy (P.boxTensorTypeDAHom hdB hQ hQ'' (g.comp f hdA) hPc hιA) where
   coeff n := (Matrix.submatrixLinearMap R (boxTensorConeEquiv idemA f ∘ .inl)
     (boxTensorConeEquiv idemA (TypeDAHom.id Q'' hι hdι) ∘ .inr)).compMultilinearMap
-      ((P.boxTensorTypeDAHom hdB hP (TypeDAHom.compConeHom hdA hι hdι g f) hPc hιA).coeff n)
+      ((P.boxTensorTypeDAHom hdB (f.isLeftBounded_cone_or hQ hQ')
+        (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ'')
+        (TypeDAHom.compConeHom hdA hι hdι g f) hPc hιA).coeff n)
   idem_mul_coeff n c p q := by
-    simpa using (P.boxTensorTypeDAHom hdB hP (TypeDAHom.compConeHom hdA hι hdι g f) hPc
-      hιA).idem_mul_coeff n c (boxTensorConeEquiv idemA f (.inl p))
+    simpa using (P.boxTensorTypeDAHom hdB (f.isLeftBounded_cone_or hQ hQ')
+        (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ'')
+        (TypeDAHom.compConeHom hdA hι hdι g f) hPc hιA).idem_mul_coeff n c
+        (boxTensorConeEquiv idemA f (.inl p))
         (boxTensorConeEquiv idemA (TypeDAHom.id Q'' hι hdι) (.inr q))
   coeff_mul_idem n c p q := by
-    simpa using (P.boxTensorTypeDAHom hdB hP (TypeDAHom.compConeHom hdA hι hdι g f) hPc
-      hιA).coeff_mul_idem n c (boxTensorConeEquiv idemA f (.inl p))
+    simpa using (P.boxTensorTypeDAHom hdB (f.isLeftBounded_cone_or hQ hQ')
+        (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ'')
+        (TypeDAHom.compConeHom hdA hι hdι g f) hPc hιA).coeff_mul_idem n c
+        (boxTensorConeEquiv idemA f (.inl p))
         (boxTensorConeEquiv idemA (TypeDAHom.id Q'' hι hdι) (.inr q))
   morphismDifferential_eq n c := by
     set Ψ := TypeDAHom.compConeHom hdA hι hdι g f
@@ -699,27 +756,29 @@ noncomputable def boxTensorTypeDAHomCompHomotopy :
     set e₂ := boxTensorConeEquiv idemA (TypeDAHom.id Q'' hι hdι)
     -- The corner of the target `P ⊠_I cone id` is the identity.
     have hU₂ (m : ℕ) (b : Fin m → C) (q₁ q₂ : {p : Y × Z'' // idemA p.1 = Q''.idem p.2}) :
-        (P.boxTensorTypeDA (TypeDAHom.id Q'' hι hdι).cone hPc hιA hdB hP).coeff m b
+        (P.boxTensorTypeDA (TypeDAHom.id Q'' hι hdι).cone hPc hιA hdB
+            (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ'')).coeff m b
             (e₂ (.inl q₁)) (e₂ (.inr q₂)) =
-          (TypeDAHom.id (P.boxTensorTypeDA Q'' hPc hιA hdB hP) hιB hdιB).coeff m b q₁ q₂ := by
-      rw [← P.boxTensorTypeDAHom_id hdB hP hPc hιA hι hdι hιB hdιB hPu,
+          (TypeDAHom.id (P.boxTensorTypeDA Q'' hPc hιA hdB hQ'') hιB hdιB).coeff m b q₁ q₂ := by
+      rw [← P.boxTensorTypeDAHom_id hdB hQ'' hPc hιA hι hdι hιB hdιB hPu,
         boxTensorTypeDAHom_coeff_eq]
     -- The relation of `P ⊠_I Ψ` in its corner.
     ext p q
-    have h := congrFun (congrFun ((P.boxTensorTypeDAHom hdB hP Ψ hPc
-      hιA).morphismDifferential_eq_zero n c) (e₁ (.inl p))) (e₂ (.inr q))
-    rw [(P.boxTensorTypeDA Q hPc hιA hdB hP).morphismDifferential_apply_inl_inr _ _
-        (P.boxTensorTypeDA Q'' hPc hιA hdB hP) e₁ e₂
-        (P.boxTensorTypeDA_cone_coeff_inl_inl hdB hP f hPc hιA)
-        (P.boxTensorTypeDA_cone_coeff_inr_inr hdB hP _ hPc hιA), Matrix.zero_apply] at h
-    simp only [e₁, ← boxTensorTypeDAHom_coeff_eq, e₂, hU₂, Ψ,
-      P.boxTensorTypeDAHom_compConeHom_coeff_inl_inl hdB hP f hdA hι hdι g hPc hιA,
-      P.boxTensorTypeDAHom_compConeHom_coeff_inr_inr hdB hP f hdA hι hdι g hPc hιA] at h
+    have h := congrFun (congrFun ((P.boxTensorTypeDAHom hdB (f.isLeftBounded_cone_or hQ hQ')
+        (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ'') Ψ
+        hPc hιA).morphismDifferential_eq_zero n c) (e₁ (.inl p))) (e₂ (.inr q))
+    rw [(P.boxTensorTypeDA Q hPc hιA hdB hQ).morphismDifferential_apply_inl_inr _ _
+        (P.boxTensorTypeDA Q'' hPc hιA hdB hQ'') e₁ e₂
+        (P.boxTensorTypeDA_cone_coeff_inl_inl hdB hQ hQ' f hPc hιA)
+        (P.boxTensorTypeDA_cone_coeff_inr_inr hdB hQ'' hQ'' _ hPc hιA), Matrix.zero_apply] at h
+    simp only [e₁, ← P.boxTensorTypeDAHom_coeff_eq hdB hQ hQ' hPc hιA, e₂, hU₂, Ψ,
+      P.boxTensorTypeDAHom_compConeHom_coeff_inl_inl hdB hQ hQ' f hdA hι hdι g hQ'' hPc hιA,
+      P.boxTensorTypeDAHom_compConeHom_coeff_inr_inr hdB hQ hQ' f hdA hι hdι g hQ'' hPc hιA] at h
     -- The two composites are those of `(P ⊠_I g) ∘ (P ⊠_I f)` and of `id ∘ P ⊠_I (g ∘ f)`.
     rw [add_assoc, add_eq_zero_iff_eq_of_charTwo R] at h
     rw [h, Matrix.add_apply]
     conv_rhs => rw [TypeDAHom.comp_coeff_apply,
-      ← TypeDAHom.id_comp hιB hdιB hdB (P.boxTensorTypeDAHom hdB hP (g.comp f hdA) hPc hιA),
+      ← TypeDAHom.id_comp hιB hdιB hdB (P.boxTensorTypeDAHom hdB hQ hQ'' (g.comp f hdA) hPc hιA),
       TypeDAHom.comp_coeff_apply]
     simp only [Matrix.sum_apply, Matrix.mul_apply]
 
@@ -729,29 +788,35 @@ of those of `P ⊠ Q''`. -/
 @[simp]
 theorem boxTensorTypeDAHomCompHomotopy_coeff_apply (n : ℕ) (c : Fin n → C)
     (p : {p : Y × Z // idemA p.1 = Q.idem p.2}) (q : {p : Y × Z'' // idemA p.1 = Q''.idem p.2}) :
-    (P.boxTensorTypeDAHomCompHomotopy hdB hP f hdA hι hdι g hPc hιA hιB hdιB hPu).coeff n c p q =
-      (P.boxTypeDAHom hdB hP (TypeDAHom.compConeHom hdA hι hdι g f)).coeff n c
+    (P.boxTensorTypeDAHomCompHomotopy hdB hQ hQ' f hdA hι hdι g hQ'' hPc hιA hιB hdιB
+      hPu).coeff n c p q =
+      (P.boxTypeDAHom hdB (f.isLeftBounded_cone_or hQ hQ')
+        (TypeDAHom.isLeftBounded_cone_or _ hQ'' hQ'')
+        (TypeDAHom.compConeHom hdA hι hdι g f)).coeff n c
         (p.val.1, .inl p.val.2) (q.val.1, .inr q.val.2) := by
   simp [boxTensorTypeDAHomCompHomotopy]
 
+omit [Fintype Z''] [DecidableEq Z''] hQ'' in
 include hPu in
-/-- **Homotopy invariance of `P ⊠_I Q` in `Q`.** Let `f : Q → Q'` and `g : Q' → Q` be
-homomorphisms of type `DA` bimodules and `H` a homotopy between `g ∘ f` and the identity of `Q`.
-For a strictly unital `P` compatible with right idempotents, whose operations vanish from some
-arity on, over orthogonal idempotents of `A` that are idempotent cycles and idempotents of `B` that
-are idempotent cycles, `(P ⊠_I g) ∘ (P ⊠_I f)` is homotopic to the identity of `P ⊠_I Q`: compose
-the homotopy to `P ⊠_I (g ∘ f)` (`TauCeti.TypeDAStructure.boxTensorTypeDAHomCompHomotopy`) with
-`P ⊠_I H` (`TauCeti.TypeDAStructure.boxTensorTypeDAHomotopy`), and use `P ⊠_I id = id`
+/-- **Homotopy invariance of `P ⊠_I Q` in `Q`.** Let `f : Q → Q'` and `g : Q' → Q` be homomorphisms
+of type `DA` bimodules and `H` a homotopy between `g ∘ f` and the identity of `Q`. For a strictly
+unital `P` compatible with right idempotents, over orthogonal idempotents of `A` that are idempotent
+cycles and idempotents of `B` that are idempotent cycles, with `Q` and `Q'` left bounded or the
+operations of `P` vanishing from some arity on, `(P ⊠_I g) ∘ (P ⊠_I f)` is homotopic to the identity
+of `P ⊠_I Q`: compose the homotopy to `P ⊠_I (g ∘ f)`
+(`TauCeti.TypeDAStructure.boxTensorTypeDAHomCompHomotopy`) with `P ⊠_I H`
+(`TauCeti.TypeDAStructure.boxTensorTypeDAHomotopy`), and use `P ⊠_I id = id`
 (`TauCeti.TypeDAStructure.boxTensorTypeDAHom_id`). Applied with `Q` and `Q'` in both orders, a
 homotopy equivalence from `Q` to `Q'` induces one from `P ⊠_I Q` to `P ⊠_I Q'`. -/
 theorem nonempty_homotopy_comp_boxTensorTypeDAHom_id {g : TypeDAHom Q' Q}
     (H : (g.comp f hdA).Homotopy (TypeDAHom.id Q hι hdι)) :
-    Nonempty (((P.boxTensorTypeDAHom hdB hP g hPc hιA).comp
-      (P.boxTensorTypeDAHom hdB hP f hPc hιA) hdB).Homotopy
-        (TypeDAHom.id (P.boxTensorTypeDA Q hPc hιA hdB hP) hιB hdιB)) := by
-  have H' := P.boxTensorTypeDAHomotopy hdB hP hPc hιA hι hdι H hPu
-  rw [P.boxTensorTypeDAHom_id hdB hP hPc hιA hι hdι hιB hdιB hPu] at H'
-  exact ⟨(P.boxTensorTypeDAHomCompHomotopy hdB hP f hdA hι hdι g hPc hιA hιB hdιB hPu).trans H'⟩
+    Nonempty (((P.boxTensorTypeDAHom hdB hQ' hQ g hPc hιA).comp
+      (P.boxTensorTypeDAHom hdB hQ hQ' f hPc hιA) hdB).Homotopy
+        (TypeDAHom.id (P.boxTensorTypeDA Q hPc hιA hdB hQ) hιB hdιB)) := by
+  have H' := P.boxTensorTypeDAHomotopy hdB hQ hQ hPc hιA hι hdι H hPu
+  rw [P.boxTensorTypeDAHom_id hdB hQ hPc hιA hι hdι hιB hdιB hPu] at H'
+  exact ⟨(P.boxTensorTypeDAHomCompHomotopy hdB hQ hQ' f hdA hι hdι g hQ hPc hιA hιB hdιB
+    hPu).trans H'⟩
 
 end Comp
 

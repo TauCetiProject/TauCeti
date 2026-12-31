@@ -24,6 +24,13 @@ homotopies, sums to sums and the identity to the identity. The corresponding sta
 type `D` argument are `TauCeti.LowDimTopology.Bordered.TypeDA.Morphism` and
 `TauCeti.LowDimTopology.Bordered.TypeDA.Invariance`.
 
+The inputs `a₁, …, aₙ` range over all of `A`, and a morphism need not vanish when an input is the
+unit. Lipshitz, Ozsváth and Thurston (*Bimodules*, after (2.2.44)) take the inputs of a morphism in
+the augmentation ideal `A₊`, so the morphisms here form a larger, unreduced complex. Already for the
+identity bimodule over `𝔽₂`, where `A₊ = 0`, the family with the single map `f¹₃(x, a, b) = ab ⊗ x`
+(`x` the generator) is a homomorphism here. No reduced complex is defined here, since `A` has no
+augmentation.
+
 * **The differential of morphisms** (`TauCeti.TypeDAStructure.morphismDifferential`) of a family
   `φ` of coefficient matrices is, in length `n`,
   `∑_{i + j = n} (δᵢ * φⱼ + φᵢ * δ'ⱼ) + dB φₙ + ∑_l φₙ(…, dA aₗ, …) + ∑_l φₙ₋₁(…, aₗ aₗ₊₁, …)`,
@@ -326,7 +333,8 @@ end TypeDAStructure
 and `^B P'_A` with generators `Y` and `Y'`. Its coefficient matrices `coeff n a` describe the maps
 `f¹_{n+1}(y, a₁, …, aₙ) = ∑ y', coeff n a y y' ⊗ y'`, multilinear in the inputs and compatible with
 the idempotents of the generators, and its differential of morphisms
-(`TauCeti.TypeDAStructure.morphismDifferential`) vanishes in every length. -/
+(`TauCeti.TypeDAStructure.morphismDifferential`) vanishes in every length. The inputs range over all
+of `A`, not over an augmentation ideal, and no vanishing on the unit is required. -/
 @[ext]
 structure TypeDAHom (P : TypeDAStructure dA dB ιB Y) (P' : TypeDAStructure dA dB ιB Y') where
   /-- The coefficient matrices: `f¹_{n+1}(y, a₁, …, aₙ) = ∑ y', coeff n a y y' ⊗ y'`. -/
@@ -422,6 +430,17 @@ theorem exists_forall_ge_cone_coeff_eq_zero (hP : ∃ K, ∀ k, K ≤ k → P.co
   obtain ⟨K₃, h₃⟩ := hf
   exact ⟨K₁ + K₂ + K₃, fun k hk => MultilinearMap.ext fun a => by
     simp [h₁ k (by omega), h₂ k (by omega), h₃ k (by omega)]⟩
+
+/-- **One-sided boundedness passes to mapping cones.** The bimodules and the homomorphism enter a
+box tensor product with a second factor when a condition `p` on that factor holds, such as its
+boundedness, or their operations and coefficients vanish from some arity on. If this holds for `P`,
+`P'` and `f`, it holds for the mapping cone of `f`. -/
+theorem or_exists_forall_ge_cone_coeff_eq_zero {p : Prop}
+    (hP : p ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hP' : p ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
+    (hf : p ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → f.cone.coeff k = 0 :=
+  hP.elim .inl fun hP => hP'.elim .inl fun hP' =>
+    hf.imp_right (f.exists_forall_ge_cone_coeff_eq_zero hP hP')
 
 variable {f}
 
@@ -564,19 +583,11 @@ theorem boxMorphism_mul_idem (p : Y × X) (q : Y' × X) :
   rw [boxMorphism_eq_boxMatrix]
   exact boxMatrix_mul_idem f.coeff N (ι' := fun y => ιB (P'.idem y)) f.coeff_mul_idem p q
 
-/-- The mapping cone is bounded in the sense of the box tensor product when `P`, `P'` and `f`
-are. -/
-private theorem cone_bound (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
-    (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
-    (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
-    N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.cone.coeff k = 0 :=
-  hP.elim Or.inl fun hP => hP'.elim Or.inl fun hP' =>
-    hf.imp_right (f.exists_forall_ge_cone_coeff_eq_zero hP hP')
-
 variable [CharP R 2]
 
 /-- **`f ⊠ N` is a morphism** from `P ⊠ N` to `P' ⊠ N`: its coefficients are compatible with the
-idempotents. -/
+idempotents. The hypotheses are those under which `TauCeti.TypeDAStructure.boxTypeD` defines the two
+box tensor products. -/
 theorem boxMorphism_mem_morphisms (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
@@ -596,7 +607,8 @@ theorem morphismDifferential_boxMorphism_eq_zero (hdB : IsUngradedDGAlgebra dB)
     (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
     TypeDStructure.morphismDifferential (P.boxTypeD N hdB hP) (P'.boxTypeD N hdB hP')
       (f.boxMorphism N) = 0 := by
-  have h := f.cone.map_boxCoeff_add_boxCoeff_mul_boxCoeff N hdB (f.cone_bound N hP hP' hf)
+  have h := f.cone.map_boxCoeff_add_boxCoeff_mul_boxCoeff N hdB
+    (f.or_exists_forall_ge_cone_coeff_eq_zero hP hP' hf)
   ext p q
   have hpq := congrFun (congrFun h (Sum.inl p.1, p.2)) (Sum.inr q.1, q.2)
   simp only [Matrix.add_apply, Matrix.map_apply, Matrix.mul_apply, Fintype.sum_prod_type,
@@ -652,6 +664,15 @@ theorem exists_forall_ge_add_coeff_eq_zero {f g : TypeDAHom P P'}
   let ⟨Kf, hKf⟩ := hf
   let ⟨Kg, hKg⟩ := hg
   ⟨Kf + Kg, fun k hk => by rw [add_coeff, hKf k (by omega), hKg k (by omega), add_zero]⟩
+
+/-- If a condition `p` holds or the coefficients of `f` and `g` vanish from some arity on, then `p`
+holds or those of `f + g` do; as for mapping cones
+(`TauCeti.TypeDAHom.or_exists_forall_ge_cone_coeff_eq_zero`), `p` is a boundedness condition on the
+other factor of a box tensor product. -/
+theorem or_exists_forall_ge_add_coeff_eq_zero {p : Prop} {f g : TypeDAHom P P'}
+    (hf : p ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) (hg : p ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (f + g).coeff k = 0 :=
+  hf.elim .inl fun hf => hg.imp_right (exists_forall_ge_add_coeff_eq_zero hf)
 
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
@@ -811,7 +832,8 @@ theorem boxMorphism_id_apply (p q : Y × X) :
   · simp [hx, id_coeff_apply, Matrix.diagonal_apply]
   · simp [hx]
 
-/-- `id ⊠ N` is the identity morphism of `P ⊠ N`. -/
+/-- `id ⊠ N` is the identity morphism of `P ⊠ N`, when `dB` is a differential and `N` is bounded or
+the operations of `P` vanish from some arity on. -/
 theorem boxMorphism_id (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     (id P hι hdι).boxMorphism N = (P.boxTypeD N hdB hP).idMorphism := by
@@ -950,7 +972,8 @@ theorem boxMorphism_mul_idem (p : Y × X) (q : Y' × X) :
   exact boxMatrix_mul_idem H.coeff N (ι' := fun y => ιB (P'.idem y)) H.coeff_mul_idem p q
 
 /-- **`H ⊠ N` is a morphism** from `P ⊠ N` to `P' ⊠ N`: its coefficients are compatible with the
-idempotents. -/
+idempotents. The hypotheses are those under which `TauCeti.TypeDAStructure.boxTypeD` defines the two
+box tensor products. -/
 theorem boxMorphism_mem_morphisms [CharP R 2] (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
@@ -1036,6 +1059,37 @@ theorem exists_forall_ge_toConeHom_coeff_eq_zero (hH : ∃ K, ∀ k, K ≤ k →
     rw [toConeHom_coeff_apply, id_coeff_eq_zero P hι hdι (by omega), hK k (by omega)]
     simp⟩
 
+section ToConeLevel
+
+omit [Fintype Y] [Fintype Y'] [DecidableEq Y]
+
+variable (Y Y') in
+/-- The level of the generators of the mapping cone of `(id, h) : P → cone (f + g)`: `0` on those
+of `P`, `1` on those of the copy of `P` in `cone (f + g)`, and `2` on those of `P'`. -/
+def toConeLevel : Y ⊕ (Y ⊕ Y') → ℕ :=
+  Sum.elim (fun _ => 0) (Sum.elim (fun _ => 1) fun _ => 2)
+
+@[simp]
+theorem toConeLevel_inl (y : Y) : toConeLevel Y Y' (.inl y) = 0 :=
+  (rfl)
+
+@[simp]
+theorem toConeLevel_inr_inl (y : Y) : toConeLevel Y Y' (.inr (.inl y)) = 1 :=
+  (rfl)
+
+@[simp]
+theorem toConeLevel_inr_inr (y' : Y') : toConeLevel Y Y' (.inr (.inr y')) = 2 :=
+  (rfl)
+
+end ToConeLevel
+
+/-- **The mapping cone of `(id, h)` does not lower its level**
+`TauCeti.TypeDAHom.Homotopy.toConeLevel`. -/
+theorem toConeHom_cone_coeff_eq_zero_of_lt (n : ℕ) (a : Fin n → A) (v v' : Y ⊕ (Y ⊕ Y'))
+    (h : toConeLevel Y Y' v' < toConeLevel Y Y' v) :
+    (H.toConeHom hι hdι).cone.coeff n a v v' = 0 := by
+  rcases v with v | v | v <;> rcases v' with v' | v' | v' <;> simp_all
+
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
 
@@ -1077,11 +1131,11 @@ theorem morphismDifferential_boxMorphism_eq_add (hι : ∀ s, IsIdempotentElem (
       (H.boxMorphism N) = f.boxMorphism N + g.boxMorphism N := by
   classical
   have hfg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (f + g).coeff k = 0 :=
-    hf.elim Or.inl fun hf => hg.imp_right fun hg => exists_forall_ge_add_coeff_eq_zero hf hg
+    or_exists_forall_ge_add_coeff_eq_zero hf hg
   have hΦ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (H.toConeHom hι hdι).coeff k = 0 :=
     hH.imp_right (exists_forall_ge_toConeHom_coeff_eq_zero H hι hdι)
   have h := (H.toConeHom hι hdι).morphismDifferential_boxMorphism_eq_zero N hdB hP
-    ((f + g).cone_bound N hP hP' hfg) hΦ
+    ((f + g).or_exists_forall_ge_cone_coeff_eq_zero hP hP' hfg) hΦ
   ext p q
   have hpq := congrFun (congrFun h p) (Sum.inr q.1, q.2)
   rw [TypeDStructure.morphismDifferential_apply, TypeDAStructure.boxTypeD_coeff,
@@ -1249,7 +1303,8 @@ theorem isRightIdemCompatibleFamily_id [DecidableEq Y] (hι : ∀ s, IsIdempoten
 variable [DecidableEq T]
 
 /-- **`f ⊠_I N` is a morphism** from `P ⊠_I N` to `P' ⊠_I N`: its coefficients are compatible
-with the idempotents. -/
+with the idempotents. The hypotheses are those under which `TauCeti.TypeDAStructure.boxTensorTypeD`
+defines the two box tensor products. -/
 theorem boxTensorMorphism_mem_morphisms (f : TypeDAHom P P')
     (hP : P.IsRightIdemCompatible ιA idemA) (hP' : P'.IsRightIdemCompatible ιA idemA')
     (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
@@ -1284,7 +1339,8 @@ theorem morphismDifferential_boxTensorMorphism_eq_zero (f : TypeDAHom P P')
   simp only [Matrix.submatrix_zero, Pi.zero_apply]
 
 /-- **The identity induces the identity over the idempotents**: `id ⊠_I N` is the identity
-morphism of `P ⊠_I N`. -/
+morphism of `P ⊠_I N`, under the hypotheses with which `TauCeti.TypeDAStructure.boxTensorTypeD`
+defines `P ⊠_I N`. -/
 theorem boxTensorMorphism_id [DecidableEq Y] (hι : ∀ s, IsIdempotentElem (ιB s))
     (hdι : ∀ s, dB (ιB s) = 0) (hP : P.IsRightIdemCompatible ιA idemA)
     (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
@@ -1298,7 +1354,8 @@ namespace Homotopy
 
 variable {f g : TypeDAHom P P'} (H : f.Homotopy g)
 
-/-- **`H ⊠_I N` is a morphism** from `P ⊠_I N` to `P' ⊠_I N`. -/
+/-- **`H ⊠_I N` is a morphism** from `P ⊠_I N` to `P' ⊠_I N`. The hypotheses are those under which
+`TauCeti.TypeDAStructure.boxTensorTypeD` defines the two box tensor products. -/
 theorem boxTensorMorphism_mem_morphisms (hP : P.IsRightIdemCompatible ιA idemA)
     (hP' : P'.IsRightIdemCompatible ιA idemA') (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
     (hdB : IsUngradedDGAlgebra dB) (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)

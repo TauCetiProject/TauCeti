@@ -20,7 +20,10 @@ restricting scalars, is a `C^n` vector bundle
 (`ContMDiffVectorBundle.externalTensor_restrictScalars`), and the section `(x, y) ↦ s x ⊗ t y` of
 `C^n` sections `s` of `V` and `t` of `W` is `C^n`
 (`TauCeti.ExternalTensor.contMDiff_totalSpace_tmul_complex`), so it is a `C^n` section of `V ⊠ W`
-(`ContMDiffSection.externalTensorComplex`).
+(`ContMDiffSection.externalTensorComplex`), supported in the product of the supports of `s` and `t`
+(`ContMDiffSection.tsupport_externalTensorComplex_subset`). It is complex-bilinear in `s` and `t`,
+so it is a complex-linear map on the algebraic tensor product of the spaces of `C^n` sections
+(`ContMDiffSection.externalTensorComplexₗ`).
 
 The `C^n` structure of `TauCeti.ExternalTensor 𝕜 V W` requires the fibres to be vector spaces
 over the field of the base models, so over real bases it covers only real external tensor
@@ -70,6 +73,8 @@ theorem ContMDiffVectorBundle.externalTensor_restrictScalars [∀ x, Module ℝ 
     let : VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) :=
       VectorBundle.restrictScalars ℝ ℂ _ _
     ContMDiffVectorBundle n (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) (I.prod J) :=
+  let : VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
   -- `V ⊠ W` is the complex tensor product of the pullbacks of `V` and `W` along the projections,
   -- which are `C^n` complex bundles over the real manifold `M × N`.
   ContMDiffVectorBundle.tensorProduct_restrictScalars
@@ -106,3 +111,41 @@ theorem ContMDiffSection.externalTensorComplex_apply (s : Cₛ^n⟮I; F, V⟯) (
     (p : M × N) :
     s.externalTensorComplex t p = (s p.1 ⊗ₜ[ℂ] t p.2 : ExternalTensor ℂ V W p) :=
   (rfl)
+
+/-- The external tensor product of sections of complex bundles is supported in the product of the
+supports of the factors. -/
+theorem ContMDiffSection.tsupport_externalTensorComplex_subset (s : Cₛ^n⟮I; F, V⟯)
+    (t : Cₛ^n⟮J; G, W⟯) :
+    (s.externalTensorComplex t).tsupport ⊆ s.tsupport ×ˢ t.tsupport := by
+  rw [tsupport_def, tsupport_def, tsupport_def, ← closure_prod_eq]
+  refine closure_mono fun p hp ↦ ⟨fun h ↦ hp ?_, fun h ↦ hp ?_⟩
+  · rw [externalTensorComplex_apply, h, ExternalTensor.zero_tmul]
+  · rw [externalTensorComplex_apply, h, ExternalTensor.tmul_zero]
+
+section Linear
+
+variable [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [∀ y, Module ℝ (W y)] [VectorBundle ℝ G W]
+  [∀ p, Module ℝ (ExternalTensor ℂ V W p)]
+  [VectorBundle ℝ (ProjectiveTensor ℂ F G) (ExternalTensor ℂ V W)]
+
+/-- The **external tensor product of sections as a linear map**: the complex-linear map
+`s ⊗ t ↦ ((x, y) ↦ s x ⊗ t y)` from the algebraic tensor product of the spaces of `C^n` sections of
+the complex bundles `V` over `M` and `W` over `N` to the `C^n` sections of the complex external
+tensor product `V ⊠ W` over `M × N`, lifted from `ContMDiffSection.externalTensorComplex`. -/
+def ContMDiffSection.externalTensorComplexₗ :
+    Cₛ^n⟮I; F, V⟯ ⊗[ℂ] Cₛ^n⟮J; G, W⟯ →ₗ[ℂ]
+      Cₛ^n⟮I.prod J; ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯ :=
+  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun s t ↦ s.externalTensorComplex t)
+    (fun s s' t ↦ by ext p; simp [ExternalTensor.add_tmul])
+    (fun c s t ↦ by ext p; simp [ExternalTensor.smul_tmul'])
+    (fun s t t' ↦ by ext p; simp [ExternalTensor.tmul_add])
+    (fun c s t ↦ by ext p; simp)
+
+/-- The external tensor product of sections as a linear map sends `s ⊗ t` to
+`(x, y) ↦ s x ⊗ t y`. -/
+@[simp]
+theorem ContMDiffSection.externalTensorComplexₗ_tmul (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :
+    ContMDiffSection.externalTensorComplexₗ (s ⊗ₜ[ℂ] t) = s.externalTensorComplex t :=
+  TensorProduct.lift.tmul _ _
+
+end Linear

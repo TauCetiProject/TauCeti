@@ -13,13 +13,15 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.CriticalPoints
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.OmegaLimit
 import TauCeti.Topology.Order.Monotone.Convergence
 
 /-!
 # Convergence of negative gradient trajectories trapped in a compact set
 
-Let `f` be a `C²` function on a boundaryless finite-dimensional manifold `M` carrying a `C¹`
+Let `f` be a `C²` function on a finite-dimensional Hausdorff manifold `M` carrying a `C¹`
 Riemannian metric, and let `γ` be the maximal integral curve of the negative gradient `-grad f`
 through a point `x`. Neither `M` nor the sublevels of `f` need be compact, and the metric need not
 be complete. Along `γ` the function `f` decreases with derivative `-‖grad f‖²`
@@ -27,25 +29,21 @@ be complete. Along `γ` the function `f` decreases with derivative `-‖grad f�
 identity, whose integrated form identifies the total energy `∫ ‖grad f (γ t)‖² dt` with the drop
 of `f` (`TauCeti.integral_Ioi_norm_mgradient_sq_maximalIntegralCurve`).
 
-Suppose that the forward trajectory of `x` stays in a compact set `K`. Then it exists for all
-positive time, every cluster point of `γ t` as `t → ∞` is a critical point of `f`, and if `K`
-contains only finitely many critical points the trajectory converges to one of them
+Suppose that `M` is boundaryless and the forward trajectory of `x` stays in a compact set `K`.
+Then it exists for all positive time, every cluster point of `γ t` as `t → ∞` is a critical point of
+`f`, and if `K` contains only finitely many critical points the trajectory converges to one of them
 (`TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient`). This is the manifold counterpart,
 for an arbitrary Riemannian metric, of the vector-space theorem
 `IsIntegralCurveOn.exists_tendsto_atTop`. The ω-limit set of the trajectory is nonempty,
 connected and invariant under the local flow, and `f` is constant on it, so the gradient vanishes
 there.
 
-A trajectory cannot linger where the gradient is long. If `‖grad f‖² ≥ c` along `γ` on `[0, t]`,
-then `f (γ t) ≤ f x - c t` (`TauCeti.comp_maximalIntegralCurve_neg_mgradient_le_sub_mul`). Hence
-if `‖grad f‖² ≥ c` on a band `f⁻¹[a, b]` and `f x ≤ b`, then `f (γ t) < a` as soon as
-`c t > b - a` (`TauCeti.comp_maximalIntegralCurve_neg_mgradient_lt`). On a compact band without
-critical points `‖grad f‖²` has a positive lower bound, so the trajectories of all points of
-`{f ≤ b}` pass below `a` within a common time
-(`TauCeti.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt`). No nondegeneracy is
-involved: only the critical points in the band matter, not their type elsewhere.
+For quantitative decrease and crossing a band, see
+`TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory`. Its band-crossing estimates also
+apply when solutions are not unique.
 
-A proper Morse function bounded below traps each forward trajectory in its initial compact
+On a boundaryless manifold a proper Morse function bounded below traps each forward
+trajectory in its initial compact
 sublevel, so every forward negative gradient trajectory of such a function converges to a critical
 point (`TauCeti.IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient`). The metric is
 arbitrary: it need not be adapted to the Morse charts of `f`.
@@ -68,17 +66,10 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 * `TauCeti.integrableOn_Ioi_norm_mgradient_sq_maximalIntegralCurve` and
   `TauCeti.integral_Ioi_norm_mgradient_sq_maximalIntegralCurve`: the energy of a forward
   trajectory along which `f` has a limit is finite, and equals the drop of `f`.
-* `TauCeti.comp_maximalIntegralCurve_neg_mgradient_le_sub_mul`,
-  `TauCeti.comp_maximalIntegralCurve_neg_mgradient_lt` and
-  `TauCeti.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt`: a trajectory crosses a band
-  on which the gradient is bounded away from zero in bounded time.
-* `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
-  the sublevel of its initial point.
-* `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`,
-  `TauCeti.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient` and
-  `TauCeti.antitone_comp_apply_of_isMIntegralCurve_neg_mgradient`: the orbits of a flow `φ` of
-  `-grad f`, such as `TauCeti.globalFlow` on a compact manifold, are the negative gradient
-  trajectories, critical points are rest points of `φ`, and `f` decreases along its orbits.
+* `TauCeti.apply_eq_maximalIntegralCurve_neg_mgradient`: a flow orbit solving the negative
+  gradient equation is the maximal trajectory if `f` is C² along that orbit.
+* `ContMDiffAt.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient`:
+  a critical point where `f` is `C²` is fixed if its own orbit solves the gradient equation.
 * `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto`: a forward
   trajectory converging to a critical point exists for all positive time.
 * `TauCeti.le_comp_maximalIntegralCurve_neg_mgradient` and
@@ -91,9 +82,10 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
 * `TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient`: a trapped forward trajectory
   converges to a critical point when only finitely many critical points lie in the trap.
 * `TauCeti.IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient`: every forward negative
-  gradient trajectory of a proper Morse function bounded below converges to a critical point.
-* `TauCeti.maximalIntegralCurve_neg_mgradient_eq_self`: the trajectory through a critical point is
-  constant.
+  gradient trajectory of a proper Morse function bounded below on a boundaryless manifold
+  converges to a critical point.
+* `ContMDiffAt.maximalIntegralCurve_neg_mgradient_eq_self`: the trajectory through a critical point
+  is constant.
 * `TauCeti.negGradientStableSet`: the stable set of a set `C`, the points whose trajectory
   converges to a point of `C`; `TauCeti.limUnder_mem_of_mem_negGradientStableSet` and
   `TauCeti.tendsto_limUnder_of_mem_negGradientStableSet` describe the limit of such a trajectory,
@@ -138,6 +130,10 @@ theorem contMDiffOn_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(�
     (isMIntegralCurveOn_maximalIntegralCurve (contMDiff_neg_mgradient_one hf))
     fun _ _ ↦ (contMDiff_neg_mgradient_one hf).contMDiffAt).of_le one_le_two
 
+section OnInterval
+
+omit [BoundarylessManifold I M]
+
 /-- **Reversing time in a global negative gradient trajectory.** If the maximal integral curve of
 `-grad f` through `x` is defined for all time, then run backwards it is the maximal integral curve
 of `-grad (-f)` through `x`. -/
@@ -152,7 +148,7 @@ theorem maximalIntegralCurve_neg_mgradient_neg (hf : ContMDiff I 𝓘(ℝ) 2 f)
     simp [mgradient_neg]
   funext t
   simpa only [Function.comp_apply, zero_mul, maximalIntegralCurve_zero] using
-    hrev.maximalIntegralCurve_eq (contMDiff_neg_mgradient_one (f := -f) hf.neg) t
+    hrev.maximalIntegralCurve_eq (fun _ ↦ contMDiff_neg_mgradient_one (f := -f) hf.neg _) t
 
 /-- **Reversing time in a forward negative gradient trajectory.** If the maximal integral curve of
 `-grad f` through `x` is defined for all positive time, then for `t ≤ 0` the maximal integral curve
@@ -178,7 +174,7 @@ theorem maximalIntegralCurve_neg_mgradient_neg_of_nonpos (hf : ContMDiff I 𝓘(
     rw [h2] at h
     exact h.mono fun s hs ↦ by rw [mem_ofPred_eq, mem_Ioi]; linarith [mem_Iio.1 hs]
   have h := (hcurve.mono (Ioo_subset_Iio_self (a := t - 1) (b := -l))).eqOn_maximalIntegralCurve
-    (x := x) (contMDiff_neg_mgradient_one (f := -f) hf.neg) ⟨by linarith, by linarith⟩
+    (x := x) (fun _ _ ↦ contMDiff_neg_mgradient_one (f := -f) hf.neg _) ⟨by linarith, by linarith⟩
     (by simp [maximalIntegralCurve_zero])
     (show t ∈ Ioo (t - 1) (-l) from ⟨by linarith, by linarith⟩)
   simpa only [Function.comp_apply, mul_neg_one] using h
@@ -201,63 +197,32 @@ theorem hasDerivAt_comp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I �
 negative gradient. -/
 theorem antitoneOn_comp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     AntitoneOn (fun s ↦ f (maximalIntegralCurve (-mgradient I f) x s))
-      (maximalIntegralCurveInterval (-mgradient I f) x) := by
-  have hderiv := fun s (hs : s ∈ maximalIntegralCurveInterval (-mgradient I f) x) ↦
-    hasDerivAt_comp_maximalIntegralCurve_neg_mgradient hf hs
-  have hint : interior (maximalIntegralCurveInterval (-mgradient I f) x) =
-      maximalIntegralCurveInterval (-mgradient I f) x :=
-    isOpen_maximalIntegralCurveInterval.interior_eq
-  refine antitoneOn_of_deriv_nonpos ordConnected_maximalIntegralCurveInterval.convex
-    (fun s hs ↦ (hderiv s hs).continuousAt.continuousWithinAt) ?_ ?_ <;> rw [hint]
-  · exact fun s hs ↦ (hderiv s hs).differentiableAt.differentiableWithinAt
-  · intro s hs
-    rw [(hderiv s hs).deriv, neg_nonpos]
-    positivity
-
-/-- **A forward trajectory stays in the sublevel of its initial point.** The forward part of the
-maximal integral curve of `-grad f` through `x` lies in the sublevel `{y | f y ≤ f x}`. -/
-theorem mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic (hf : ContMDiff I 𝓘(ℝ) 2 f) :
-    MapsTo (maximalIntegralCurve (-mgradient I f) x)
-      (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) (f ⁻¹' Iic (f x)) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  rintro s ⟨hs, hs0⟩
-  have h0 := zero_mem_maximalIntegralCurveInterval (x := x)
-    (contMDiff_neg_mgradient_one hf).contMDiffAt
-  have h : f (maximalIntegralCurve (-mgradient I f) x s) ≤
-      f (maximalIntegralCurve (-mgradient I f) x 0) :=
-    antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf h0 hs hs0
-  rwa [maximalIntegralCurve_zero] at h
+      (maximalIntegralCurveInterval (-mgradient I f) x) :=
+  (isMIntegralCurveOn_maximalIntegralCurve
+    (contMDiff_neg_mgradient_one hf)).antitoneOn_comp_neg_mgradient
+      isPreconnected_maximalIntegralCurveInterval fun _ _ ↦ hf.mdifferentiableAt two_ne_zero
 
 section Flow
 
 variable {φ : Flow ℝ M}
 
-/-- **The orbits of a flow of `-grad f` are the negative gradient trajectories.** If the orbits
-`t ↦ φ t x` of a flow `φ` are integral curves of `-grad f`, then they are the maximal integral
-curves of `-grad f`. -/
-theorem apply_eq_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) (x : M) :
+/-- A flow orbit solving the negative gradient equation is the maximal negative gradient
+trajectory through its initial point if `f` is C² at every point of the orbit. -/
+theorem apply_eq_maximalIntegralCurve_neg_mgradient
+    (hf : ∀ u, ContMDiffAt I 𝓘(ℝ) 2 f (φ u x))
+    (hφ : IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (t : ℝ) :
     φ t x = maximalIntegralCurve (-mgradient I f) x t :=
-  Flow.apply_eq_maximalIntegralCurve (contMDiff_neg_mgradient_one hf) hφ t x
+  Flow.apply_eq_maximalIntegralCurve (fun u ↦ (hf u).neg_mgradient_one) hφ t
 
-omit [T2Space M] [BoundarylessManifold I M] in
-/-- For a `C²` function and a `C¹` Riemannian metric, a flow fixes a critical point
-if the orbit of that point is an integral curve of the negative gradient. -/
-theorem apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
-    {p : M} (hf : ContMDiff I 𝓘(ℝ) 2 f)
+omit [T2Space M] in
+/-- A critical point where `f` is `C²` is fixed by a flow if its orbit is an integral curve of
+the negative gradient for a `C¹` metric. -/
+theorem _root_.ContMDiffAt.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient
+    {p : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f p)
     (hφ : IsMIntegralCurve (fun t ↦ φ t p) (-mgradient I f)) (hp : p ∈ criticalPoints I f)
     (t : ℝ) : φ t p = p :=
-  Flow.apply_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf).contMDiffAt hφ
+  Flow.apply_eq_self_of_eq_zero hf.neg_mgradient_one hφ
     (neg_mgradient_eq_zero_of_mem_criticalPoints hp) t
-
-/-- **Energy monotonicity along a flow of `-grad f`.** If the orbits of a flow `φ` are integral
-curves of `-grad f`, then `f` decreases along them. -/
-theorem antitone_comp_apply_of_isMIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) (-mgradient I f)) (x : M) :
-    Antitone fun t ↦ f (φ t x) := by
-  have h := antitoneOn_comp_maximalIntegralCurve_neg_mgradient (x := x) hf
-  rw [(hφ x).maximalIntegralCurveInterval_eq_univ (Flow.map_zero_apply φ x), antitoneOn_univ] at h
-  simpa only [apply_eq_maximalIntegralCurve_neg_mgradient hf hφ] using h
 
 end Flow
 
@@ -306,82 +271,6 @@ theorem energy_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(ℝ) 2 
   rw [curveVelocity_maximalIntegralCurve_neg_mgradient hf (hab hs), norm_neg]
   exact hasDerivAt_neg_comp_maximalIntegralCurve_neg_mgradient hf (hab hs)
 
-/-! ### Crossing a band -/
-
-/-- **Linear decrease where the gradient is long.** If `‖grad f‖² ≥ c` along the maximal integral
-curve `γ` of `-grad f` through `x` at all times of `[0, t]`, then `f (γ t) ≤ f x - c t`. -/
-theorem comp_maximalIntegralCurve_neg_mgradient_le_sub_mul (hf : ContMDiff I 𝓘(ℝ) 2 f) {c : ℝ}
-    (ht : t ∈ maximalIntegralCurveInterval (-mgradient I f) x) (ht0 : 0 ≤ t)
-    (hc : ∀ s ∈ Icc 0 t,
-      c ≤ ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x s)‖ ^ 2) :
-    f (maximalIntegralCurve (-mgradient I f) x t) ≤ f x - c * t := by
-  set γ := maximalIntegralCurve (-mgradient I f) x
-  have hsub : Icc 0 t ⊆ maximalIntegralCurveInterval (-mgradient I f) x :=
-    ordConnected_maximalIntegralCurveInterval.out (zero_mem_maximalIntegralCurveInterval_of_mem ht)
-      ht
-  -- On `[0, t]` the derivative `-‖grad f (γ s)‖²` of `s ↦ f (γ s)` is at most `-c`.
-  have hderiv : ∀ s ∈ Icc 0 t, HasDerivAt (fun s ↦ f (γ s)) (-‖mgradient I f (γ s)‖ ^ 2) s :=
-    fun s hs ↦ hasDerivAt_comp_maximalIntegralCurve_neg_mgradient hf (hsub hs)
-  have h := (convex_Icc 0 t).image_sub_le_mul_sub_of_deriv_le (C := -c)
-    (fun s hs ↦ (hderiv s hs).continuousAt.continuousWithinAt)
-    (fun s hs ↦ (hderiv s (interior_subset hs)).differentiableAt.differentiableWithinAt)
-    (fun s hs ↦ by
-      rw [(hderiv s (interior_subset hs)).deriv]
-      linarith [hc s (interior_subset hs)])
-    0 ⟨le_rfl, ht0⟩ t ⟨ht0, le_rfl⟩ ht0
-  simp only [γ, maximalIntegralCurve_zero] at h
-  linarith
-
-/-- **Crossing a band where the gradient is long.** Suppose that `‖grad f‖² ≥ c` on the band
-`f⁻¹[a, b]` and that `f x ≤ b`. Then at every time `t ≥ 0` of its interval with `c t > b - a`, the
-maximal integral curve of `-grad f` through `x` lies strictly below the level `a`: it cannot stay
-in the band for that long, since there `f` decreases at rate at least `c` along it. -/
-theorem comp_maximalIntegralCurve_neg_mgradient_lt (hf : ContMDiff I 𝓘(ℝ) 2 f) {a b c : ℝ}
-    (hc : ∀ y, a ≤ f y → f y ≤ b → c ≤ ‖mgradient I f y‖ ^ 2) (hx : f x ≤ b)
-    (ht : t ∈ maximalIntegralCurveInterval (-mgradient I f) x) (ht0 : 0 ≤ t)
-    (hct : b - a < c * t) :
-    f (maximalIntegralCurve (-mgradient I f) x t) < a := by
-  have hsub : Icc 0 t ⊆ maximalIntegralCurveInterval (-mgradient I f) x :=
-    ordConnected_maximalIntegralCurveInterval.out (zero_mem_maximalIntegralCurveInterval_of_mem ht)
-      ht
-  by_contra! h
-  -- Up to the time `t` the trajectory stays in the band `f⁻¹[a, b]`, since `f` decreases along it.
-  have hband : ∀ s ∈ Icc 0 t,
-      c ≤ ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x s)‖ ^ 2 := by
-    intro s hs
-    have hle : f (maximalIntegralCurve (-mgradient I f) x s) ≤ f x :=
-      mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf ⟨hsub hs, hs.1⟩
-    exact hc _ (h.trans (antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf (hsub hs) ht hs.2))
-      (hle.trans hx)
-  linarith [comp_maximalIntegralCurve_neg_mgradient_le_sub_mul hf ht ht0 hband]
-
-/-- **Crossing a compact band without critical points.** If the band `f⁻¹[a, b]` is compact and
-contains no critical point of `f`, there is a time `T` such that, for every point `x` with
-`f x ≤ b`, the maximal integral curve of `-grad f` through `x` lies strictly below the level `a` at
-every time `t ≥ T` of its interval. The time is uniform in `x`: on the band, `‖grad f‖²` is bounded
-below by a positive constant `c`, and any `T > max 0 ((b - a) / c)` will do. -/
-theorem exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt (hf : ContMDiff I 𝓘(ℝ) 2 f)
-    {a b : ℝ} (hcompact : IsCompact (f ⁻¹' Icc a b))
-    (hreg : ∀ y, a ≤ f y → f y ≤ b → mfderiv I 𝓘(ℝ) f y ≠ 0) :
-    ∃ T, ∀ x, f x ≤ b → ∀ t ∈ maximalIntegralCurveInterval (-mgradient I f) x, T ≤ t →
-      f (maximalIntegralCurve (-mgradient I f) x t) < a := by
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-  -- On the compact band, `‖grad f‖²` attains a positive minimum `c`.
-  obtain ⟨c, hc0, hc⟩ : ∃ c > 0, ∀ y, a ≤ f y → f y ≤ b → c ≤ ‖mgradient I f y‖ ^ 2 := by
-    rcases (f ⁻¹' Icc a b).eq_empty_or_nonempty with he | hne
-    · exact ⟨1, one_pos, fun y ha hb ↦ (he.subset (mem_preimage.2 ⟨ha, hb⟩)).elim⟩
-    obtain ⟨y₀, hy₀, hmin⟩ := hcompact.exists_isMinOn hne
-      (continuous_norm_sq_mgradient (hf.of_le one_le_two)).continuousOn
-    have hne₀ : mgradient I f y₀ ≠ 0 := by
-      rw [Ne, mgradient_eq_zero_iff, ← mem_criticalPoints, mem_criticalPoints_iff_mfderiv_eq_zero]
-      exact hreg y₀ hy₀.1 hy₀.2
-    exact ⟨_, pow_pos (norm_pos_iff.2 hne₀) 2, fun y ha hb ↦ isMinOn_iff.1 hmin y ⟨ha, hb⟩⟩
-  refine ⟨max 0 ((b - a) / c) + 1, fun x hx t ht hTt ↦
-    comp_maximalIntegralCurve_neg_mgradient_lt hf hc hx ht ?_ ?_⟩
-  · linarith [le_max_left 0 ((b - a) / c)]
-  · exact (div_lt_iff₀' hc0).1 (by linarith [le_max_right 0 ((b - a) / c)])
-
 variable (hx : Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x) {c : ℝ}
   (hc : Tendsto (fun s ↦ f (maximalIntegralCurve (-mgradient I f) x s)) atTop (𝓝 c))
 include hx hc
@@ -408,7 +297,7 @@ theorem integral_Ioi_norm_mgradient_sq_maximalIntegralCurve (hf : ContMDiff I �
 
 omit hx hc
 
-omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
+omit [T2Space M] [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E fun x : M ↦ TangentSpace I x] in
 /-- **A forward trajectory converging to a critical point exists for all positive time.** If the
 maximal integral curve of `-grad f` through `x` converges to a critical point `p` of `f`, it is
@@ -447,6 +336,8 @@ theorem tendsto_comp_maximalIntegralCurve_neg_mgradient (hf : ContMDiff I 𝓘(�
   have hne : NeBot (𝓝 (f z) ⊓ 𝓝 (⨅ s : Ici (0 : ℝ), f (γ s))) :=
     NeBot.mono (hz.continuousAt_comp hf.continuous.continuousAt) (inf_le_inf_left _ hg)
   rwa [eq_of_nhds_neBot hne]
+
+end OnInterval
 
 /-! ### Trapped trajectories -/
 
@@ -518,24 +409,22 @@ theorem IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient
     (hf : IsMorse I f) (hp : IsProperMap f) (hbdd : BddBelow (range f)) (x : M) :
     ∃ p ∈ criticalPoints I f, Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p) := by
   have hf2 : ContMDiff I 𝓘(ℝ) 2 f := hf.contMDiff.of_le (by norm_cast)
-  obtain ⟨m, hm⟩ := hbdd
-  -- The forward trajectory stays in the compact band `m ≤ f ≤ f x`.
-  have hmem : MapsTo (maximalIntegralCurve (-mgradient I f) x)
-      (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) (f ⁻¹' Icc m (f x)) :=
-    fun s hs ↦
-      ⟨hm (mem_range_self _), mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2 hs⟩
+  -- The forward trajectory stays in the compact sublevel set `f ≤ f x`.
   obtain ⟨p, hp, htend⟩ := TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient
-    (hp.isCompact_preimage isCompact_Icc) hmem hf2
-    (hf.finite_criticalPoints_inter (hp.isCompact_preimage isCompact_Icc))
+    (hp.isCompact_preimage_Iic hbdd (f x))
+    ((hf2.mdifferentiable two_ne_zero).mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic
+      |>.mono_left inter_subset_right) hf2
+    (hf.finite_criticalPoints_inter_preimage_Iic hp hbdd (f x))
   exact ⟨p, hp.1, htend⟩
 
 omit [T2Space M] [BoundarylessManifold I M] in
-/-- **The trajectory through a critical point is constant.** For a `C²` function and a `C¹`
-metric, the maximal integral curve of `-grad f` through a critical point `p` of `f` stays at `p`. -/
-theorem maximalIntegralCurve_neg_mgradient_eq_self (hf : ContMDiff I 𝓘(ℝ) 2 f) {p : M}
+/-- **The trajectory through a critical point is constant.** For a `C¹` metric, if `f` is `C²`
+at a critical point `p`, the maximal integral curve of `-grad f` through `p` stays at `p`. -/
+theorem _root_.ContMDiffAt.maximalIntegralCurve_neg_mgradient_eq_self {p : M}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f p)
     (hp : p ∈ criticalPoints I f) (t : ℝ) : maximalIntegralCurve (-mgradient I f) p t = p := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  rw [(contMDiff_neg_mgradient_one hf).contMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero
+  rw [hf.neg_mgradient_one.maximalIntegralCurve_eq_const_of_eq_zero
     (neg_mgradient_eq_zero_of_mem_criticalPoints hp)]
 
 /-! ### The stable set of a set for the negative gradient flow -/
@@ -599,12 +488,13 @@ theorem disjoint_negGradientStableSet [T2Space M] {D : Set M} (h : Disjoint C D)
 end StableSet
 
 omit [T2Space M] [BoundarylessManifold I M] in
-/-- For a `C²` function and a `C¹` metric, a set of critical points of `f` lies in its own stable
-set: the trajectory through a critical point is constant. -/
-theorem subset_negGradientStableSet (hf : ContMDiff I 𝓘(ℝ) 2 f) {C : Set M}
+/-- For a `C¹` metric, a set `C` of critical points of `f` lies in its own stable set if `f` is
+`C²` at each point of `C`. Every trajectory through such a point is constant. -/
+theorem subset_negGradientStableSet {C : Set M} (hf : ∀ p ∈ C, ContMDiffAt I 𝓘(ℝ) 2 f p)
     (hC : C ⊆ criticalPoints I f) : C ⊆ negGradientStableSet I f C := fun p hp ↦
   have hconv : Tendsto (maximalIntegralCurve (-mgradient I f) p) atTop (𝓝 p) :=
-    tendsto_const_nhds.congr fun t ↦ (maximalIntegralCurve_neg_mgradient_eq_self hf (hC hp) t).symm
+    tendsto_const_nhds.congr fun t ↦
+      ((hf p hp).maximalIntegralCurve_neg_mgradient_eq_self (hC hp) t).symm
   ⟨Ici_subset_maximalIntegralCurveInterval_of_tendsto
     (neg_mgradient_eq_zero_of_mem_criticalPoints (hC hp)) hconv, p, hp, hconv⟩
 

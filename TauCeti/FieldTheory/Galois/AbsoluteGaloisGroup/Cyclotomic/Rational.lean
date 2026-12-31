@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 import TauCeti.NumberTheory.Padics.PrincipalUnits
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Surjectivity of rational cyclotomic characters
@@ -38,6 +39,10 @@ particular, the fixing subgroup of a finite extension `E / ℚ`), its image unde
 realization of independently specified `p`-adic units at different primes is the profinite
 statement, since `(Additive zHat)ˣ` is the product of the groups `ℤ_[p]ˣ`
 (`TauCeti.zHat.unitsEquivPiPadicInt`).
+
+Over a number field the image contains `1 + p^f` for some `f ≥ 1`, which is not a root of unity,
+so some value of the character has no nonzero power equal to `1`
+(`TauCeti.exists_forall_localCyclotomicCharacter_zpow_ne_one`).
 
 ## References
 
@@ -91,6 +96,34 @@ theorem isOpen_range_localCyclotomicCharacter_of_numberField (p : ℕ) [Fact p.P
     simp [Subgroup.finiteIndex_iff,
       MonoidHom.range_eq_top.mpr (surjective_localCyclotomicCharacter_rat p)]
   exact isOpen_range_localCyclotomicCharacter_of_finiteIndex p ℚ K
+
+/-- The kernel of the `p`-adic cyclotomic character of a number field has empty interior. -/
+theorem interior_ker_localCyclotomicCharacter_eq_empty (p : ℕ) [Fact p.Prime]
+    (K : Type*) [Field K] [NumberField K] :
+    interior ((localCyclotomicCharacter p K).ker : Set (Field.absoluteGaloisGroup K)) = ∅ := by
+  let χ := localCyclotomicCharacter p K
+  have : Finite (ℤ_[p]ˣ ⧸ χ.range) := χ.range.quotient_finite_of_isOpen
+    (isOpen_range_localCyclotomicCharacter_of_numberField p K)
+  have : χ.range.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have hinf : (χ.range : Set ℤ_[p]ˣ).Infinite :=
+    Set.infinite_coe_iff.mp (Subgroup.infinite_of_finiteIndex χ.range)
+  refine Set.eq_empty_iff_forall_notMem.2 fun g hg ↦ ?_
+  have hopen := χ.ker.isOpen_of_mem_nhds (mem_interior_iff_mem_nhds.mp hg)
+  exact hinf (χ.finite_range_of_isOpen_ker hopen)
+
+/-- Over a number field `K`, some element of the absolute Galois group has `p`-adic cyclotomic
+character which is not a root of unity: none of its nonzero powers is `1`. -/
+theorem exists_forall_localCyclotomicCharacter_zpow_ne_one (p : ℕ) [Fact p.Prime]
+    (K : Type*) [Field K] [NumberField K] :
+    ∃ σ : Field.absoluteGaloisGroup K, ∀ i : ℤ, i ≠ 0 → localCyclotomicCharacter p K σ ^ i ≠ 1 := by
+  obtain ⟨f, hf⟩ := exists_unitsPrincipal_le_of_isOpen
+    (isOpen_range_localCyclotomicCharacter_of_numberField p K)
+  have hv : (p : ℤ_[p]) ^ (f + 1) ∣ (1 + (p : ℤ_[p]) ^ (f + 1)) - 1 := by simp
+  obtain ⟨σ, hσ⟩ :=
+    hf (unitsPrincipal_antitone p f.le_succ (unitsPrincipalMk f.succ_ne_zero hv).property)
+  refine ⟨σ, fun i hi ↦ ?_⟩
+  rw [hσ]
+  exact zpow_ne_one_of_coe_eq_one_add_pow (coe_unitsPrincipalMk _ _) hi
 
 /-- Mathlib's `p`-adic cyclotomic character on ring automorphisms of `AlgebraicClosure ℚ`
 is surjective for every prime `p`. -/

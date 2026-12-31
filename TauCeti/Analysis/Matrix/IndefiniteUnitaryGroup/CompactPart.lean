@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
-import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Strict accretivity of `a_g⁻¹ g` in an indefinite unitary group
@@ -30,6 +30,8 @@ strictly accretive one is what makes the products of principal minors
 
 * `Matrix.isStrictlyAccretive_inv_compactPart_mul`: if `gᴴ * J * g = J`, then
   `(compactPart ε g)⁻¹ * g` is strictly accretive.
+* `Matrix.IsStrictlyAccretive.eventually_nhds_inv_compactPart_mul`: this normalization is
+  strictly accretive near any matrix where it is strictly accretive.
 
 ## References
 
@@ -60,15 +62,9 @@ theorem isStrictlyAccretive_inv_compactPart_mul (ε : n → ℤˣ) {g : Matrix n
   have hJJ : J * J = 1 := TauCeti.diagonal_intCast_units_mul_self ε
   have hJ_star : Jᴴ = J := by simp [hJ, diagonal_conjTranspose]
   -- The compact part keeps the entries on which `g` and `J * g * J` agree.
-  have hc : compactPart ε g = (2 : ℂ)⁻¹ • (g + J * g * J) := by
-    have h := compactPart_add_noncompactPart ε (J * g * J)
-    rw [hJ, compactPart_diagonal_mul_mul_diagonal, noncompactPart_diagonal_mul_mul_diagonal] at h
-    rw [hJ, ← h]
-    calc compactPart ε g = (2 : ℂ)⁻¹ • ((compactPart ε g + noncompactPart ε g) +
-          (compactPart ε g + -noncompactPart ε g)) := by module
-      _ = _ := by rw [compactPart_add_noncompactPart]
-  have hleft : J * gᴴ * J * g = 1 := by
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc gᴴ, hg, hJJ]
+  have hc : compactPart ε g = (2 : ℂ)⁻¹ • (g + J * g * J) :=
+    compactPart_eq_inv_two_smul ε g
+  have hleft : J * gᴴ * J * g = 1 := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε hg
   have hleft' : J * (gᴴ * (J * g)) = 1 := by simpa only [Matrix.mul_assoc] using hleft
   have hJJ' (M : Matrix n n ℂ) : J * (J * M) = M := by rw [← Matrix.mul_assoc, hJJ, Matrix.one_mul]
   have key : g⁻¹ * compactPart ε g = (2 : ℂ)⁻¹ • (1 + (g * J)ᴴ * (g * J)) := by
@@ -79,5 +75,16 @@ theorem isStrictlyAccretive_inv_compactPart_mul (ε : n → ℤˣ) {g : Matrix n
     rw [key]
     exact (PosDef.one.add_posSemidef (posSemidef_conjTranspose_mul_self _)).smul (by norm_num)
   exact isStrictlyAccretive_inv_mul_comm.mp hpos.isStrictlyAccretive
+
+open scoped Matrix.Norms.Operator Topology in
+/-- Strict accretivity of the compact-part normalization persists in a neighborhood. -/
+theorem IsStrictlyAccretive.eventually_nhds_inv_compactPart_mul {ε : n → ℤˣ} {g : Matrix n n ℂ}
+    (hg : ((compactPart ε g)⁻¹ * g).IsStrictlyAccretive) :
+    ∀ᶠ x in 𝓝 g, ((compactPart ε x)⁻¹ * x).IsStrictlyAccretive := by
+  have hc : Continuous (compactPart ε : Matrix n n ℂ → Matrix n n ℂ) := by
+    simp only [funext (compactPart_eq_inv_two_smul ε)]
+    fun_prop
+  exact ((ContinuousAt.matrix_inv hc.continuousAt hg.det_ne_zero_of_inv_mul).mul
+    continuousAt_id).eventually hg.eventually_nhds
 
 end Matrix

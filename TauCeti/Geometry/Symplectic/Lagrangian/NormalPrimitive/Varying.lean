@@ -10,8 +10,8 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 public import TauCeti.Geometry.Symplectic.Lagrangian.NormalPrimitive.Basic
 
+import TauCeti.Analysis.Calculus.DifferentialForm.Taming
 import TauCeti.Analysis.Normed.Module.Quotient
-import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The normal primitive of a totally real subspace for a varying almost complex structure
@@ -62,8 +62,8 @@ only near `L`:
   subset `K` of `L` on which these conditions hold, then `dβ` tames `J` on a uniform
   neighbourhood of `K`: there is `δ > 0` with `dβ_x(v, J(x) v) > 0` for `v ≠ 0` whenever `x` lies
   within `δ` of `K` (`Submodule.IsTopCompl.exists_pos_forall_extDeriv_normalPrimitiveForm_pos`).
-  The proof is continuity of `dβ` and `J`, openness of the taming condition and compactness of
-  `K`.
+  This is uniform taming near a compact set
+  (`IsCompact.exists_pos_cthickening_subset_forall_mul_norm_sq_le_extDeriv`).
 
 In the model `L = ℝ ⊆ ℂ = V`, `F = i ℝ`, `J = i` and `G` the Euclidean product, `β = -y dx`,
 `dβ = dx ∧ dy` and `|β| = |y|` is the distance to `L`.
@@ -225,12 +225,12 @@ theorem normalPrimitiveForm_apply (x : V) (v : Fin 1 → V) :
   (rfl)
 
 /-- The exterior derivative of the normal primitive is the alternation of its derivative:
-`dβ_x(v, w) = dβ_x(v)(w) - dβ_x(w)(v)`. -/
-theorem extDeriv_normalPrimitiveForm_apply {x : V}
-    (hβ : DifferentiableAt ℝ (h.normalPrimitive J G) x) (v w : V) :
+`dβ_x(v, w) = dβ_x(v)(w) - dβ_x(w)(v)`. This formula also respects the derivative's junk-value
+convention. -/
+theorem extDeriv_normalPrimitiveForm_apply (x v w : V) :
     extDeriv (h.normalPrimitiveForm J G) x ![v, w] =
       fderiv ℝ (h.normalPrimitive J G) x v w - fderiv ℝ (h.normalPrimitive J G) x w v :=
-  TauCeti.extDeriv_ofSubsingletonLIE_apply_pair hβ v w
+  TauCeti.extDeriv_ofSubsingletonLIE_apply_pair x v w
 
 /-- **The exterior derivative of the normal primitive along `L`.** At `y ∈ L`,
 `dβ_y(v, w) = G(y)(P (J(y) (v - P v)), P w) - G(y)(P (J(y) (w - P w)), P v)`. -/
@@ -239,10 +239,7 @@ theorem extDeriv_normalPrimitiveForm_of_mem {y : V} (hy : y ∈ L) (hJ : Differe
     extDeriv (h.normalPrimitiveForm J G) y ![v, w] =
       G y (L.projectionL F h (J y (v - L.projectionL F h v))) (L.projectionL F h w) -
         G y (L.projectionL F h (J y (w - L.projectionL F h w))) (L.projectionL F h v) := by
-  have hPy : L.projectionL F h y = y := (projectionL_eq_self_iff h y).2 hy
-  have hJ' : DifferentiableAt ℝ J (L.projectionL F h y) := by rwa [hPy]
-  have hG' : DifferentiableAt ℝ G (L.projectionL F h y) := by rwa [hPy]
-  rw [h.extDeriv_normalPrimitiveForm_apply (h.differentiableAt_normalPrimitive hJ' hG'),
+  rw [h.extDeriv_normalPrimitiveForm_apply,
     h.fderiv_normalPrimitive_apply_of_mem hy hJ hG, h.fderiv_normalPrimitive_apply_of_mem hy hJ hG]
 
 /-- **The taming identity along `L`.** At `y ∈ L`, if `J(y)` maps `L` into `F` and `F` into `L`
@@ -309,44 +306,21 @@ theorem exists_pos_forall_extDeriv_normalPrimitiveForm_pos [FiniteDimensional �
     ∃ δ > 0, ∀ x ∈ thickening δ K, ∀ v ≠ 0,
       0 < extDeriv (h.normalPrimitiveForm J G) x ![v, J x v] := by
   set P := L.projectionL F h
-  set β := h.normalPrimitive J G
-  have hβ : ContDiffOn ℝ 1 β (P ⁻¹' W) := h.contDiffOn_normalPrimitive hJ hG
-  have hPW : IsOpen (P ⁻¹' W) := hW.preimage P.continuous
-  -- The bilinear form `B x = dβ_x - (dβ_x)ᵀ`, so that `dβ_x(v, w) = B x v w`, is continuous on
-  -- `U = W ∩ P⁻¹ W`.
-  set U := W ∩ P ⁻¹' W
-  set B : V → V →L[ℝ] V →L[ℝ] ℝ := fun x ↦ fderiv ℝ β x - (fderiv ℝ β x).flip
-  have hd : ContinuousOn (fderiv ℝ β) U :=
-    (hβ.continuousOn_fderiv_of_isOpen hPW le_rfl).mono inter_subset_right
-  -- `B` is `dβ` followed by the continuous linear map `id - flip`.
-  have hB : ContinuousOn B U :=
-    (ContinuousLinearMap.id ℝ _ -
-      (ContinuousLinearMap.flipₗᵢ ℝ V V ℝ).toContinuousLinearEquiv.toContinuousLinearMap
-      ).continuous.comp_continuousOn hd
-  have hdβ {x : V} (hx : x ∈ U) (v : V) :
-      extDeriv (h.normalPrimitiveForm J G) x ![v, J x v] = B x v (J x v) := by
-    rw [h.extDeriv_normalPrimitiveForm_apply
-      ((hβ.differentiableOn one_ne_zero x hx.2).differentiableAt (hPW.mem_nhds hx.2))]
-    simp [B, β]
-  -- Taming of `J(x)` by `B x` is an open condition on `(B x, J x)`, and it holds on `K`.
-  set O := U ∩ (fun x ↦ (B x, J x)) ⁻¹' {p | ∀ u, u ≠ 0 → 0 < p.1 u (p.2 u)}
-  have hO : IsOpen O :=
-    (hB.prodMk (hJ.continuousOn.mono inter_subset_left)).isOpen_inter_preimage (hW.inter hPW)
-      TauCeti.isOpen_setOf_forall_bilinear_apply_endomorphism_pos
-  have hKO : K ⊆ O := by
-    intro y hy
-    have hyW : y ∈ W := hKW hy
-    have hyU : y ∈ U := ⟨hyW, by rwa [mem_preimage, (projectionL_eq_self_iff h y).2 (hKL hy)]⟩
-    refine ⟨hyU, fun v hv ↦ ?_⟩
-    rw [← hdβ hyU]
-    exact h.extDeriv_normalPrimitiveForm_pos_of_mem (hKL hy)
-      ((hJ.differentiableOn one_ne_zero y hyW).differentiableAt (hW.mem_nhds hyW))
-      ((hG.differentiableOn one_ne_zero y hyW).differentiableAt (hW.mem_nhds hyW))
-      (hJL y hy) (hJF y hy) (hJJ y hy) (hGpos y hy) hv
-  obtain ⟨δ, hδ, hδO⟩ := hK.exists_thickening_subset_open hO hKO
+  obtain ⟨δ, hδ, -, c, hc, htame⟩ :=
+    hK.exists_pos_cthickening_subset_forall_mul_norm_sq_le_extDeriv (U := W ∩ P ⁻¹' W)
+      (hW.inter (hW.preimage P.continuous))
+      (fun y hy ↦ ⟨hKW hy, by
+        rw [mem_preimage, (projectionL_eq_self_iff h y).2 (hKL hy)]
+        exact hKW hy⟩)
+      ((h.contDiffOn_normalPrimitive hJ hG).mono inter_subset_right)
+      (hJ.continuousOn.mono inter_subset_left) fun y hy v hv ↦
+        h.extDeriv_normalPrimitiveForm_pos_of_mem (hKL hy)
+          ((hJ.differentiableOn one_ne_zero).differentiableAt (hW.mem_nhds (hKW hy)))
+          ((hG.differentiableOn one_ne_zero).differentiableAt (hW.mem_nhds (hKW hy)))
+          (hJL y hy) (hJF y hy) (hJJ y hy) (hGpos y hy) hv
   refine ⟨δ, hδ, fun x hx v hv ↦ ?_⟩
-  rw [hdβ (hδO hx).1]
-  exact (hδO hx).2 v hv
+  exact (mul_pos hc (pow_pos (norm_pos_iff.2 hv) 2)).trans_le
+    (htame x (thickening_subset_cthickening _ _ hx) v)
 
 /-- **The constant model.** For a constant almost complex structure `J₀`, with `L` maximal totally
 real and `F = J₀ L`, and a constant bilinear form `g`, the normal primitive is the normal primitive

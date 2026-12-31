@@ -6,6 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondexpL1
+public import TauCeti.MeasureTheory.Function.Lp.Norm
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.Algebra.Order.Group.Lattice
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
+import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # Conditional expectation on `L¹` for arbitrary measures
@@ -15,13 +21,15 @@ sub-σ-algebra `m` requires the trimmed measure `μ.trim hm` to be σ-finite. Th
 conditional expectation `TauCeti.condExpL1Proj G hm μ` on `L¹(μ; G)` for an arbitrary measure
 `μ` and an arbitrary sub-σ-algebra `m ≤ m0`, with values in a real Banach space `G`.
 
-The starting point is the orthogonal projection `MeasureTheory.condExpL2` of `L²(μ)` onto the
-`m`-measurable classes. Mathlib bounds its `L¹` norm on every `m`-measurable set of finite measure.
-An `m`-measurable class in `L²(μ)` vanishes off an `m`-measurable set on which the trimmed measure
-is σ-finite, so these local bounds give the global contraction
-`∫⁻ ‖condExpL2 f‖ₑ ≤ ∫⁻ ‖f‖ₑ` (`TauCeti.lintegral_eNorm_condExpL2_le`). In particular the projection
-of the indicator of a set of finite measure is integrable, with `L¹` norm at most the measure of the
-set. As in Mathlib's construction of `condExpL1CLM`, the projection of indicators then extends by
+The starting point is the orthogonal projection `MeasureTheory.condExpL2` of `L²(μ; E)`, for a
+Hilbert space `E` over `ℝ` or `ℂ`, onto the `m`-measurable classes. On every `m`-measurable set of
+finite measure it is Mathlib's conditional expectation for the restricted measure
+(`MeasureTheory.condExpL2_ae_eq_restrict_condExp_restrict`), which contracts the `L¹` seminorm. An
+`m`-measurable class in `L²(μ; E)` vanishes off an `m`-measurable set on which the trimmed measure
+is σ-finite, so these local bounds give the global contraction `∫⁻ ‖condExpL2 f‖ₑ ≤ ∫⁻ ‖f‖ₑ`
+(`TauCeti.lintegral_eNorm_condExpL2_le`). In particular the projection of the indicator of a set of
+finite measure is integrable, with `L¹` norm at most the measure of the set. As in Mathlib's
+construction of `condExpL1CLM`, the projection of indicators then extends by
 `MeasureTheory.L1.setToL1` to a contraction of `L¹(μ; G)`.
 
 The result is the unique continuous linear map of `L¹(μ; G)` that takes values in `m`-measurable
@@ -30,8 +38,15 @@ classes and preserves integrals over `m`-measurable sets of *finite measure*
 preserved: for Lebesgue measure on `ℝ` and the trivial σ-algebra, the only integrable constant is
 zero, so the projection vanishes (`TauCeti.condExpL1Proj_bot`), although the integral of the
 indicator of `[0, 1]` over `ℝ` is one. When `μ.trim hm` is σ-finite the projection is Mathlib's
-`condExpL1CLM` (`TauCeti.condExpL1Proj_eq_condExpL1CLM`), and on real classes in `L¹ ∩ L²` it agrees
-with the `L²` projection (`TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`).
+`condExpL1CLM` (`TauCeti.condExpL1Proj_eq_condExpL1CLM`).
+
+For a Hilbert space `E` it is also the unique continuous extension to `L¹(μ; E)` of the `L²`
+projection on `L¹ ∩ L²` (`TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`,
+`Continuous.eq_condExpL1Proj_of_forall_toL1_ae_eq_condExpL2`). For every Banach space `G` the
+conditional expectation `P` satisfies the modulus inequality `‖P f‖ ≤ P ‖f‖` almost everywhere
+(`TauCeti.normLp_condExpL1Proj_le`), because it is the extension to `L¹(μ; G)` of a positive
+operator on `L¹(μ)`. For values in a Banach lattice it also satisfies `|P f| ≤ P |f|` for the
+lattice absolute value (`TauCeti.abs_condExpL1Proj_le`), because it is positive.
 
 ## Main definitions
 
@@ -40,7 +55,8 @@ with the `L²` projection (`TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`).
 
 ## Main results
 
-* `TauCeti.lintegral_eNorm_condExpL2_le`: the `L²` projection contracts the `L¹` seminorm.
+* `TauCeti.lintegral_eNorm_condExpL2_le`: the `L²` projection contracts the `L¹` seminorm, for
+  values in a Hilbert space.
 * `TauCeti.norm_condExpL1Proj_le`: the conditional expectation is a contraction.
 * `TauCeti.setIntegral_condExpL1Proj` and `TauCeti.aestronglyMeasurable_condExpL1Proj`: it preserves
   integrals over `m`-measurable sets of finite measure and takes values in `m`-measurable classes.
@@ -50,12 +66,20 @@ with the `L²` projection (`TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`).
   their set integrals over the `m`-measurable subsets of the pieces of a countable cover.
 * `TauCeti.condExpL1Proj_of_aestronglyMeasurable`, `TauCeti.condExpL1Proj_condExpL1Proj` and
   `TauCeti.range_condExpL1Proj`: it is a projection onto the `m`-measurable classes.
-* `TauCeti.condExpL1Proj_nonneg`, `TauCeti.condExpL1Proj_mono` and `TauCeti.abs_condExpL1Proj_le`:
-  positivity and the modulus inequality for real classes.
+* `TauCeti.condExpL1Proj_nonneg` and `TauCeti.condExpL1Proj_mono`: positivity, for values in an
+  ordered Banach space.
+* `ContinuousLinearMap.condExpL1Proj_compLp`: it commutes with continuous real-linear maps.
+* `TauCeti.normLp_condExpL1Proj_le`: the modulus inequality `‖P f‖ ≤ P ‖f‖` for Banach-valued
+  classes.
+* `TauCeti.abs_condExpL1Proj_le`: the modulus inequality `|P f| ≤ P |f|` for values in a Banach
+  lattice.
 * `TauCeti.condExpL1Proj_condExpL1Proj_of_le`: the tower property for nested σ-algebras.
 * `TauCeti.condExpL1Proj_eq_condExpL1CLM`: agreement with Mathlib's conditional expectation when the
   trimmed measure is σ-finite.
-* `TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`: agreement with the `L²` projection on `L¹ ∩ L²`.
+* `TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`: agreement with the `L²` projection on `L¹ ∩ L²`, for
+  values in a Hilbert space.
+* `Continuous.eq_condExpL1Proj_of_forall_toL1_ae_eq_condExpL2`: it is the only continuous map with
+  this property.
 
 ## References
 
@@ -95,28 +119,40 @@ theorem lintegral_eNorm_le_of_forall_fin_meas_trim_le {E : Type*} [NormedAddComm
   rw [Measure.restrict_apply (hm s hs)] at hμs
   exact hC _ (hs.inter ht) hμs
 
-/-- **The `L²` conditional expectation contracts the `L¹` seminorm**, for an arbitrary measure and
-an arbitrary sub-σ-algebra. This is the global form of Mathlib's
-`MeasureTheory.lintegral_nnNorm_condExpL2_le` on `m`-measurable sets of finite measure. -/
-theorem lintegral_eNorm_condExpL2_le (hm : m ≤ m0) (f : Lp ℝ 2 μ) :
-    ∫⁻ x, ‖(condExpL2 ℝ ℝ hm f : α → ℝ) x‖ₑ ∂μ ≤ ∫⁻ x, ‖f x‖ₑ ∂μ := by
+section Hilbert
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+
+/-- **The `L²` conditional expectation contracts the `L¹` seminorm**, for an arbitrary measure, an
+arbitrary sub-σ-algebra and values in a Hilbert space. For real functions this is the global form of
+Mathlib's `MeasureTheory.lintegral_nnNorm_condExpL2_le` on `m`-measurable sets of finite measure. -/
+theorem lintegral_eNorm_condExpL2_le (hm : m ≤ m0) (f : Lp E 2 μ) :
+    ∫⁻ x, ‖(condExpL2 E 𝕜 hm f : α → E) x‖ₑ ∂μ ≤ ∫⁻ x, ‖f x‖ₑ ∂μ := by
+  let _ : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
   obtain ⟨g, hg, hfg⟩ :=
-    lpMeas.ae_fin_strongly_measurable' hm (condExpL2 ℝ ℝ hm f) ENNReal.ofNat_ne_top
-  have hfg' : (fun x => ‖(condExpL2 ℝ ℝ hm f : α → ℝ) x‖ₑ) =ᵐ[μ] fun x => ‖g x‖ₑ :=
+    lpMeas.ae_fin_strongly_measurable' hm (condExpL2 E 𝕜 hm f) ENNReal.ofNat_ne_top
+  have hfg' : (fun x => ‖(condExpL2 E 𝕜 hm f : α → E) x‖ₑ) =ᵐ[μ] fun x => ‖g x‖ₑ :=
     hfg.mono fun x hx => by simp only [hx]
   rw [lintegral_congr_ae hfg']
   refine lintegral_eNorm_le_of_forall_fin_meas_trim_le hm hg _ fun s hs hμs => ?_
-  calc ∫⁻ x in s, ‖g x‖ₑ ∂μ = ∫⁻ x in s, ‖(condExpL2 ℝ ℝ hm f : α → ℝ) x‖ₑ ∂μ :=
-        (lintegral_congr_ae (ae_restrict_of_ae hfg')).symm
+  -- On `s` the projection is the conditional expectation for the finite measure `μ.restrict s`,
+  -- which contracts the `L¹` seminorm.
+  have hfs := condExpL2_ae_eq_restrict_condExp_restrict (𝕜 := 𝕜) hm f hs hμs
+  calc ∫⁻ x in s, ‖g x‖ₑ ∂μ = ∫⁻ x in s, ‖(μ.restrict s)[f | m] x‖ₑ ∂μ :=
+        lintegral_congr_ae ((hfg.symm.restrict.trans hfs).fun_comp (‖·‖ₑ))
     _ ≤ ∫⁻ x in s, ‖f x‖ₑ ∂μ := by
-        simpa only [eNorm_eq_nnNorm] using lintegral_nnNorm_condExpL2_le hs hμs f
+        simpa only [eLpNorm_one_eq_lintegral_eNorm integrable_condExp.aestronglyMeasurable,
+          eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable f).restrict] using
+          eLpNorm_condExp_le_eLpNorm (m := m) (μ := μ.restrict s) f le_rfl
     _ ≤ ∫⁻ x, ‖f x‖ₑ ∂μ := setLIntegral_le_lintegral _ _
 
-/-- The `L²` conditional expectation of an integrable class in `L²(μ)` is integrable, for an
-arbitrary measure and an arbitrary sub-σ-algebra. -/
-theorem integrable_condExpL2_of_integrable (hm : m ≤ m0) {f : Lp ℝ 2 μ} (hf : Integrable f μ) :
-    Integrable (condExpL2 ℝ ℝ hm f : α → ℝ) μ :=
+/-- The `L²` conditional expectation of an integrable class in `L²(μ; E)`, for a Hilbert space `E`,
+is integrable, for an arbitrary measure and an arbitrary sub-σ-algebra. -/
+theorem integrable_condExpL2_of_integrable (hm : m ≤ m0) {f : Lp E 2 μ} (hf : Integrable f μ) :
+    Integrable (condExpL2 E 𝕜 hm f : α → E) μ :=
   ⟨Lp.aestronglyMeasurable _, (lintegral_eNorm_condExpL2_le hm f).trans_lt hf.2⟩
+
+end Hilbert
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
@@ -395,6 +431,19 @@ theorem condExpL1Proj_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜
     setIntegral_congr_ae (hm s hs) ((Lp.coeFn_smul _ _).mono fun x hx _ => hx), Pi.smul_def,
     Pi.smul_def, integral_smul, integral_smul, setIntegral_condExpL1Proj f hs hμs.ne]
 
+/-- **The conditional expectation on `L¹` commutes with continuous real-linear maps**: conditioning
+`L ∘ f` is applying `L` to the conditional expectation of `f`. -/
+theorem _root_.ContinuousLinearMap.condExpL1Proj_compLp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] (L : F →L[ℝ] G) (f : α →₁[μ] F) :
+    condExpL1Proj G hm μ (L.compLp f) = L.compLp (condExpL1Proj F hm μ f) := by
+  refine condExpL1Proj_eq_iff.2 ⟨(L.continuous.comp_aestronglyMeasurable
+    (aestronglyMeasurable_condExpL1Proj f)).congr (EventuallyEq.symm (L.coeFn_compLp _)),
+    fun s hs hμs => ?_⟩
+  rw [L.setIntegral_compLp _ (hm s hs), L.setIntegral_compLp _ (hm s hs),
+    L.integral_comp_comm (L1.integrable_coeFn _).integrableOn,
+    L.integral_comp_comm (L1.integrable_coeFn _).integrableOn,
+    setIntegral_condExpL1Proj f hs hμs.ne]
+
 /-- **Tower property**: conditioning first on `m₂` and then on a smaller `m₁` is conditioning on
 `m₁`. -/
 theorem condExpL1Proj_condExpL1Proj_of_le {m₁ m₂ : MeasurableSpace α} (hm₁₂ : m₁ ≤ m₂)
@@ -424,44 +473,105 @@ theorem condExpL1Proj_bot (hμ : μ univ = ∞) : condExpL1Proj G bot_le μ = 0 
 
 end Projection
 
-section Real
+section Hilbert
 
-variable {hm : m ≤ m0}
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedSpace ℝ E] {hm : m ≤ m0}
 
-/-- The conditional expectation on `L¹` agrees with the `L²` conditional expectation on real
-classes in `L¹ ∩ L²`, for an arbitrary measure. -/
-theorem condExpL1Proj_toL1_ae_eq_condExpL2 {f : Lp ℝ 2 μ} (hf : Integrable f μ) :
-    condExpL1Proj ℝ hm μ (hf.toL1 f) =ᵐ[μ] condExpL2 ℝ ℝ hm f := by
-  have hg := integrable_condExpL2_of_integrable hm hf
-  have h : condExpL1Proj ℝ hm μ (hf.toL1 f) = hg.toL1 _ := by
+/-- The conditional expectation on `L¹` agrees with the `L²` conditional expectation on classes in
+`L¹ ∩ L²` with values in a Hilbert space, for an arbitrary measure. -/
+theorem condExpL1Proj_toL1_ae_eq_condExpL2 {f : Lp E 2 μ} (hf : Integrable f μ) :
+    condExpL1Proj E hm μ (hf.toL1 f) =ᵐ[μ] condExpL2 E 𝕜 hm f := by
+  have hg := integrable_condExpL2_of_integrable (𝕜 := 𝕜) hm hf
+  have h : condExpL1Proj E hm μ (hf.toL1 f) = hg.toL1 _ := by
     refine condExpL1Proj_eq_iff.2 ⟨(aestronglyMeasurable_condExpL2 hm f).congr
       hg.coeFn_toL1.symm, fun s hs hμs => ?_⟩
     rw [setIntegral_congr_ae (hm s hs) (hg.coeFn_toL1.mono fun x hx _ => hx),
       setIntegral_congr_ae (hm s hs) (hf.coeFn_toL1.mono fun x hx _ => hx)]
-    exact integral_condExpL2_eq_of_fin_meas_real f hs hμs.ne
+    exact integral_condExpL2_eq hm f hs hμs.ne
   rw [h]
   exact hg.coeFn_toL1
 
-/-- The conditional expectation on real `L¹` is positive. -/
-theorem condExpL1Proj_nonneg {f : α →₁[μ] ℝ} (hf : 0 ≤ f) : 0 ≤ condExpL1Proj ℝ hm μ f := by
-  rw [← Lp.coeFn_nonneg] at hf ⊢
-  refine ae_nonneg_of_forall_setIntegral_nonneg_of_aestronglyMeasurable hm (L1.integrable_coeFn _)
-    (aestronglyMeasurable_condExpL1Proj f) fun s hs hμs => ?_
-  rw [setIntegral_condExpL1Proj f hs hμs.ne]
-  exact setIntegral_nonneg_of_ae_restrict (ae_restrict_of_ae hf)
+/-- **Uniqueness of the extension from `L¹ ∩ L²`.** A continuous map of `L¹(μ; E)`, for a Hilbert
+space `E`, that agrees with the `L²` conditional expectation on `L¹ ∩ L²` is the conditional
+expectation on `L¹`. No linearity is assumed. The conditional expectation has this property by
+`TauCeti.condExpL1Proj_toL1_ae_eq_condExpL2`. -/
+theorem _root_.Continuous.eq_condExpL1Proj_of_forall_toL1_ae_eq_condExpL2
+    {T : (α →₁[μ] E) → α →₁[μ] E} (hT : Continuous T)
+    (h : ∀ (f : Lp E 2 μ) (hf : Integrable f μ), T (hf.toL1 f) =ᵐ[μ] condExpL2 E 𝕜 hm f) :
+    T = condExpL1Proj E hm μ := by
+  refine hT.ext_on (Lp.dense_setOf_memLp ENNReal.one_ne_top 2)
+    (condExpL1Proj E hm μ).continuous fun g (hg : MemLp g 2 μ) => ?_
+  -- `g` is the class of an integrable function in `L²(μ; E)`.
+  have hf : Integrable (hg.toLp g) μ := (L1.integrable_coeFn g).congr hg.coeFn_toLp.symm
+  have hfg : hf.toL1 _ = g := Lp.ext (hf.coeFn_toL1.trans hg.coeFn_toLp)
+  rw [← hfg]
+  exact Lp.ext ((h _ hf).trans (condExpL1Proj_toL1_ae_eq_condExpL2 hf).symm)
 
-/-- The conditional expectation on real `L¹` is monotone. -/
-theorem condExpL1Proj_mono {f g : α →₁[μ] ℝ} (hfg : f ≤ g) :
-    condExpL1Proj ℝ hm μ f ≤ condExpL1Proj ℝ hm μ g := by
+end Hilbert
+
+section Order
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [PartialOrder E]
+  [ClosedIciTopology E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] {hm : m ≤ m0}
+
+/-- The conditional expectation on `L¹` is positive, for values in an ordered Banach space. -/
+theorem condExpL1Proj_nonneg {f : α →₁[μ] E} (hf : 0 ≤ f) : 0 ≤ condExpL1Proj E hm μ f := by
+  rw [condExpL1Proj]
+  refine L1.setToL1_nonneg _ (fun s hs hμs x hx => ?_) hf
+  -- The projection of the real indicator of `s` has nonnegative set integrals.
+  have h0 : 0 ≤ᵐ[μ] (condExpL2 ℝ ℝ hm (indicatorConstLp 2 hs hμs.ne 1) : α → ℝ) := by
+    refine ae_nonneg_of_forall_setIntegral_nonneg_of_aestronglyMeasurable hm
+      (integrable_condExpL2_of_integrable hm (integrable_indicatorConstLp hs hμs.ne 1))
+      (aestronglyMeasurable_condExpL2 hm _) fun t ht hμt => ?_
+    rw [setIntegral_condExpL2_indicator ht hs hμt.ne hμs.ne]
+    exact measureReal_nonneg
+  rw [← Lp.coeFn_nonneg]
+  filter_upwards [condExpL1ProjInd_ae_eq hm hs hμs.ne x, condExpIndSMul_ae_eq_smul hm hs hμs.ne x,
+    h0] with a h₁ h₂ h₃
+  rw [h₁, h₂]
+  exact smul_nonneg h₃ hx
+
+/-- The conditional expectation on `L¹` is monotone, for values in an ordered Banach space. -/
+theorem condExpL1Proj_mono {f g : α →₁[μ] E} (hfg : f ≤ g) :
+    condExpL1Proj E hm μ f ≤ condExpL1Proj E hm μ g := by
   rw [← sub_nonneg, ← map_sub]
   exact condExpL1Proj_nonneg (sub_nonneg.2 hfg)
 
-/-- **Modulus inequality** for the conditional expectation on real `L¹`. -/
-theorem abs_condExpL1Proj_le (f : α →₁[μ] ℝ) :
-    |condExpL1Proj ℝ hm μ f| ≤ condExpL1Proj ℝ hm μ |f| :=
-  abs_le'.2 ⟨condExpL1Proj_mono (le_abs_self f), by
-    rw [← map_neg]; exact condExpL1Proj_mono (neg_le_abs f)⟩
+end Order
 
-end Real
+section Modulus
+
+variable {hm : m ≤ m0}
+
+/-- **Modulus inequality**: `‖P f‖ ≤ P ‖f‖` almost everywhere, for the conditional expectation `P`
+on `L¹(μ; G)` of a Banach space `G`, an arbitrary measure and an arbitrary sub-σ-algebra. Here
+`MeasureTheory.Lp.normLp` is the pointwise norm of a class. -/
+theorem normLp_condExpL1Proj_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] (f : α →₁[μ] G) :
+    Lp.normLp (condExpL1Proj G hm μ f) ≤ condExpL1Proj ℝ hm μ (Lp.normLp f) := by
+  -- The projection on `L¹(μ; G)` is the tensor extension of the positive projection on `L¹(μ)`.
+  have hG : condExpL1Proj G hm μ = (condExpL1Proj ℝ hm μ).tensorExtension G :=
+    ContinuousLinearMap.eq_tensorExtension_of_forall ENNReal.one_ne_top fun φ _ =>
+      ContinuousLinearMap.condExpL1Proj_compLp _ φ
+  have hpos : (condExpL1Proj ℝ hm μ).IsPositiveOnLp :=
+    ContinuousLinearMap.isPositiveOnLp_iff.2 fun φ hφ =>
+      (Lp.coeFn_nonneg _).2 (condExpL1Proj_nonneg ((Lp.coeFn_nonneg φ).1 hφ))
+  rw [← Lp.coeFn_le, hG]
+  filter_upwards [Lp.coeFn_normLp ((condExpL1Proj ℝ hm μ).tensorExtension G f),
+    hpos.ae_norm_tensorExtension_le ENNReal.one_ne_top (f := f)
+      ((Lp.coeFn_normLp f).mono fun x hx => hx.ge)] with x h₁ h₂
+  rw [h₁]
+  simpa only [RCLike.ofReal_real_eq_id, id_eq] using h₂
+
+/-- **Modulus inequality** for the lattice absolute value: `|P f| ≤ P |f|`, for the conditional
+expectation `P` on `L¹(μ; E)` of a Banach lattice `E`, an arbitrary measure and an arbitrary
+sub-σ-algebra. -/
+theorem abs_condExpL1Proj_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [Lattice E] [HasSolidNorm E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] (f : α →₁[μ] E) :
+    |condExpL1Proj E hm μ f| ≤ condExpL1Proj E hm μ |f| :=
+  abs_apply_le_apply_abs (condExpL1Proj E hm μ) (fun _ _ => condExpL1Proj_mono) f
+
+end Modulus
 
 end TauCeti

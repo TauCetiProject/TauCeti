@@ -22,16 +22,18 @@ starting point of a descent that removes such elements one at a time. For a tran
 element is minimal or lies above a minimal element. On a finite type every strict total order is a
 well-order.
 
-Finite dependency sets along a well-founded relation admit natural-number levels that are
+Finite dependency sets along a well-founded relation have natural-number levels that are
 strictly increasing along each dependency.
 
 ## Main results
 
 * `WellFounded.exists_nat_level_of_finset`: finite dependency sets along a well-founded
-  relation admit natural-number levels strictly increasing along dependencies.
+  relation have natural-number levels strictly increasing along dependencies.
 * `WellFounded.exists_forall_of_forall_exists`: if an admissible value exists at every point as
   soon as the values at its `r`-predecessors are admissible, then some function takes admissible
   values everywhere.
+* `TauCeti.exists_forall_of_forall_exists_Iio`: the same along `<` on a type with `WellFoundedLT`,
+  where the condition at `j` depends only on the values below `j`.
 * `WellFounded.exists_mem_forall_not_rel`: a nonempty finite set has an element `a` with `r a b`
   for no `b` in the set.
 * `WellFounded.exists_minimal_eq_or_rel`: for a transitive `r`, every element is `r`-minimal or
@@ -105,7 +107,7 @@ theorem exists_minimal_eq_or_rel {α : Type u} {r : α → α → Prop} (hr : We
   rcases hb with rfl | hb
   exacts [.inr h, .inr (htrans h hb)]
 
-/-- Finite dependency sets below each index in a well-founded relation admit natural-number
+/-- Finite dependency sets below each index in a well-founded relation have natural-number
 levels strictly increasing along every dependency. -/
 theorem exists_nat_level_of_finset {ι : Type*} {r : ι → ι → Prop}
     (hr : WellFounded r)
@@ -123,6 +125,22 @@ theorem exists_nat_level_of_finset {ι : Type*} {r : ι → ι → Prop}
       (Finset.mem_attach _ ⟨j, hj⟩))
 
 end WellFounded
+
+namespace TauCeti
+
+/-- **Choices along a well-founded order.** If, whenever values have been chosen at all indices
+below `j` satisfying `P`, a value at `j` satisfying `P` exists, then a function satisfying `P`
+at every index exists. Here `P j f x` may depend only on the earlier values `f`. -/
+theorem exists_forall_of_forall_exists_Iio {J X : Type*} [Preorder J] [WellFoundedLT J]
+    [Nonempty X] (P : ∀ j : J, (Set.Iio j → X) → X → Prop)
+    (h_step : ∀ (f : J → X) (j : J), (∀ i : J, i < j → P i (fun k : Set.Iio i ↦ f k) (f i)) →
+      ∃ x : X, P j (fun k : Set.Iio j ↦ f k) x) :
+    ∃ f : J → X, ∀ j : J, P j (fun i : Set.Iio j ↦ f i) (f j) :=
+  wellFounded_lt.exists_forall_of_forall_exists (X := fun _ ↦ X) (fun f j ↦ P j fun i ↦ f i)
+    (fun j v _ _ h ↦ (congrArg (P j · v) (funext fun i ↦ h i.val i.property)).mp)
+    fun j f ↦ h_step f j
+
+end TauCeti
 
 namespace Finite
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Meromorphic.Rescale
 public import TauCeti.RingTheory.LaurentSeries.Level.Kummer
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.RingTheory.RootsOfUnity.PowFiber
 
 /-!
 # Ramification of meromorphic germs
@@ -46,6 +47,13 @@ theorem rescale_pullbackPow (p : 𝕜ˣ) (d : ℕ+) (f : meromorphicGerms 𝕜 0
   rw [laurentSeries_rescale, laurentSeries_pullbackPow, LaurentSeries.rescale_expand,
     laurentSeries_pullbackPow, laurentSeries_rescale]
 
+/-- The dilation commutes with power substitution when the multipliers are compatible. -/
+theorem pullbackPow_comp_rescale {q : 𝕜ˣ} (d : ℕ+) (p : 𝕜ˣ) (hp : p ^ (d : ℕ) = q) :
+    (pullbackPow (𝕜 := 𝕜) d).toRingHom.comp (rescale q).toRingEquiv.toRingHom =
+      (rescale p).toRingEquiv.toRingHom.comp (pullbackPow d).toRingHom := by
+  subst q
+  exact RingHom.ext fun x ↦ (rescale_pullbackPow p d x).symm
+
 section Complete
 
 variable [CompleteSpace 𝕜]
@@ -57,13 +65,11 @@ private theorem exists_laurentSeries_contract_mk {f : 𝕜 → 𝕜} (hf : Analy
   obtain ⟨p, hp⟩ := hf
   let c (n : ℕ) := p.coeff ((d : ℕ) * n + (r : ℕ))
   let s := FormalMultilinearSeries.ofScalars 𝕜 c
-  obtain ⟨ρ, hρpos, hρ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hp.radius_pos
-  have hρ' : 0 < ρ := by exact_mod_cast hρpos
-  have hs : ((ρ ^ (d : ℕ) : ℝ≥0) : ℝ≥0∞) ≤ s.radius :=
-    p.le_radius_ofScalars_comp_mul_add d r hρ' hρ
-  have hpos : (0 : ℝ≥0∞) < ((ρ ^ (d : ℕ) : ℝ≥0) : ℝ≥0∞) := by
-    exact_mod_cast pow_pos hρ' (d : ℕ)
-  have hg := (s.hasFPowerSeriesOnBall (hpos.trans_le hs)).hasFPowerSeriesAt
+  have hs : p.radius ^ (d : ℕ) ≤ s.radius := by
+    rw [← FormalMultilinearSeries.ofScalars_coeff p]
+    exact FormalMultilinearSeries.radius_pow_le_radius_ofScalars_comp_mul_add p.coeff d r
+  have hg :=
+    (s.hasFPowerSeriesOnBall ((ENNReal.pow_pos hp.radius_pos _).trans_le hs)).hasFPowerSeriesAt
   refine ⟨mk s.sum hg.analyticAt.meromorphicAt, ?_⟩
   ext k
   rw [laurentSeries_mk_of_analyticAt hg.analyticAt, LaurentSeries.coeff_contract,
@@ -497,6 +503,21 @@ theorem toLaurentLevel_kummer (η : rootsOfUnity (d : ℕ) 𝕜) (f : Ramified �
       LaurentSeries.Level.kummer 𝕜 d η (toLaurentLevel 𝕜 d f) := by
   apply (LaurentSeries.Level.ringEquivLaurentSeries 𝕜 d).injective
   simp
+
+open Filter Topology in
+variable {𝕜 d} in
+/-- The deck transformation given by `η` sends the Laurent expansion of `f` to that of `g`
+exactly when `f (η • z) = g z` on a punctured neighbourhood of zero. -/
+theorem _root_.MeromorphicAt.kummer_toLaurentLevel_eq_iff {f g : 𝕜 → 𝕜}
+    (hf : MeromorphicAt f 0) (hg : MeromorphicAt g 0)
+    (η : rootsOfUnity (d : ℕ) 𝕜) :
+    LaurentSeries.Level.kummer 𝕜 d η (toLaurentLevel 𝕜 d (.ofGerm (mk f hf))) =
+      toLaurentLevel 𝕜 d (.ofGerm (mk g hg)) ↔
+        (fun z ↦ f (η • z)) =ᶠ[𝓝[≠] 0] g := by
+  simp only [rootsOfUnity.smul_eq_mul]
+  rw [← toLaurentLevel_kummer, (toLaurentLevel 𝕜 d).injective.eq_iff,
+    ← (ringEquivGerm 𝕜 d).injective.eq_iff, ringEquivGerm_kummer, ringEquivGerm_ofGerm,
+    ringEquivGerm_ofGerm, rescale_mk, mk_eq_mk_iff]
 
 /-- The deck transformations commute with the ramified shift, for any choice of its parameter. -/
 theorem commute_rescale_kummer (p : 𝕜ˣ) (η : rootsOfUnity (d : ℕ) 𝕜) :

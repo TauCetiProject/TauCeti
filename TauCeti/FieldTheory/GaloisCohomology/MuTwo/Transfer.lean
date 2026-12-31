@@ -317,7 +317,7 @@ of `H²(G_K, 𝔽₂)` to `G_L` and then carrying it to `H²(G_L, (Lˢ)ˣ)` is c
 theorem galoisRes_comp_h2MuToUnits :
     galoisRes K L σ 2 ≫ h2MuToUnits L = h2MuToUnits K ≫ galoisResUnits K L σ 2 := by
   rw [galoisRes_eq_map, galoisSubgroup_comp_eq_fixingSubgroup_comp]
-  simp only [h2MuToUnits_def, h2KummerToUnits_def, ← ContinuousCohomology.coeffMap_comp,
+  simp only [h2MuToUnits_def, h2KummerToUnits_def, ← CategoryTheory.Functor.map_comp,
     galoisResUnits_def, trivialF2Map_def]
   exact ContinuousCohomology.map_comp_coeffMap _ _ _ _ _
     (resFunctor_map_comp_ofDiscreteModulePair K L σ) 2

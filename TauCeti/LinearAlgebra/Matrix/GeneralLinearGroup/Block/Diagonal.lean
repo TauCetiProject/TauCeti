@@ -29,11 +29,18 @@ invertible matrices so they act independently on the two summands.
   element.
 * `TauCeti.blockDiagonal'GL`: the block-diagonal embedding `(∀ i, GL (m' i) R) →* GL (Σ i, m' i) R`
   with blocks of varying sizes.
-* `TauCeti.coe_fromBlocksGL` describes the underlying matrix.
+* `TauCeti.coe_fromBlocksGL` describes the underlying matrix, and
+  `TauCeti.coe_fromBlocksGL_mul_fromRows` its product with a matrix split into two row blocks.
 * `TauCeti.fromBlocksGL_injective` and `TauCeti.mem_range_fromBlocksGL_iff` identify the product
   with the block diagonal subgroup.
+* `TauCeti.fromBlocksGL_conj_one`: a conjugate placed in the upper left block is a conjugate by a
+  block diagonal matrix.
 * `TauCeti.det_fromBlocksGL` computes the determinant as the product of the block determinants.
+* `TauCeti.fromBlocksGL_scalar`: a scalar matrix is the block diagonal matrix of two scalar
+  matrices.
 * `TauCeti.exists_fromBlocksGL_one_eq` recovers the second unit when the first block is one.
+* `Matrix.GeneralLinearGroup.det_fromBlocksGL` computes the determinant, as a unit, as the product
+  of the block determinants.
 * `Matrix.GeneralLinearGroup.toLin_fromBlocksGL` gives the induced action on pairs of vectors.
 -/
 
@@ -131,6 +138,13 @@ theorem coe_fromBlocksGL (u : GL m A × GL k A) :
     (fromBlocksGL u : Matrix (m ⊕ k) (m ⊕ k) A) = fromBlocks u.1 0 0 u.2 :=
   (rfl)
 
+/-- A block diagonal invertible matrix multiplies a matrix split into two row blocks blockwise. -/
+theorem coe_fromBlocksGL_mul_fromRows {p : Type*} (u : GL m A × GL k A) (B : Matrix m p A)
+    (C : Matrix k p A) :
+    (fromBlocksGL u : Matrix (m ⊕ k) (m ⊕ k) A) * fromRows B C =
+      fromRows ((u.1 : Matrix m m A) * B) ((u.2 : Matrix k k A) * C) := by
+  simp [fromBlocks_mul_fromRows]
+
 /-- The block diagonal homomorphism is injective. -/
 theorem fromBlocksGL_injective :
     Function.Injective (fromBlocksGL : GL m A × GL k A →* GL (m ⊕ k) A) := by
@@ -139,6 +153,14 @@ theorem fromBlocksGL_injective :
   rw [coe_fromBlocksGL, coe_fromBlocksGL] at h
   obtain ⟨h₁, -, -, h₂⟩ := fromBlocks_inj.1 h
   exact Prod.ext (Units.ext h₁) (Units.ext h₂)
+
+/-- Placing a conjugate `g e g⁻¹` in the upper left block, with the identity in the lower right
+block, conjugates `e ⊕ 1` by `g ⊕ v`, for any invertible matrix `v`. -/
+theorem fromBlocksGL_conj_one (g e : GL m A) (v : GL k A) :
+    fromBlocksGL (g * e * g⁻¹, 1) =
+      fromBlocksGL (g, v) * fromBlocksGL (e, 1) * (fromBlocksGL (g, v))⁻¹ := by
+  rw [← map_inv, ← map_mul, ← map_mul]
+  simp
 
 /-- An invertible matrix lies in the range of `fromBlocksGL` if and only if both of its
 off-diagonal blocks vanish. -/
@@ -167,6 +189,12 @@ theorem det_fromBlocksGL {R a b : Type*} [CommRing R]
     (fromBlocksGL (h, k) : Matrix (b ⊕ a) (b ⊕ a) R).det = h.val.det * k.val.det := by
   rw [coe_fromBlocksGL, det_fromBlocks_zero₂₁]
 
+/-- The block diagonal matrix of two scalar matrices `z` is the scalar matrix `z`. -/
+@[simp]
+theorem fromBlocksGL_scalar (z : Aˣ) :
+    fromBlocksGL (GeneralLinearGroup.scalar m z, GeneralLinearGroup.scalar k z) =
+      GeneralLinearGroup.scalar (m ⊕ k) z :=
+  Units.ext (by simp [fromBlocks_diagonal])
 
 /-- An invertible matrix of the block form `fromBlocks 1 0 0 D` is the block diagonal matrix of
 the identity and an invertible matrix with underlying matrix `D`. -/
@@ -186,6 +214,14 @@ namespace Matrix.GeneralLinearGroup
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- The determinant, as a unit, of a block-diagonal invertible matrix is the product of the
+determinants of the blocks. -/
+@[simp]
+theorem det_fromBlocksGL (u : GL n R × GL m R) :
+    GeneralLinearGroup.det (TauCeti.fromBlocksGL u) =
+      GeneralLinearGroup.det u.1 * GeneralLinearGroup.det u.2 :=
+  Units.ext (by simp [val_det_apply])
 
 /-- Under `Matrix.GeneralLinearGroup.toLin`, a block-diagonal invertible matrix is the product
 automorphism of the blocks, transported along `(n → R) × (m → R) ≃ (n ⊕ m → R)`. -/

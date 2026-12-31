@@ -40,7 +40,7 @@ positive definite function on `W`.
   nonnegative function is positive definite.
 * `TauCeti.isPositiveDefiniteSub_of_fourier_nonneg`: a continuous integrable function with
   nonnegative Fourier transform is positive definite, by Gaussian regularization
-  (`TauCeti.fourierInv_fourier_mul_gaussian`).
+  (`TauCeti.tendsto_fourierInv_fourier_mul_gaussian`).
 * `TauCeti.isPositiveDefiniteSub_iff_fourier_nonneg`: the full Fourier criterion.
 * `TauCeti.isPositiveDefiniteSub_iff_ae_exists_fourier_fst`: the partial-Fourier criterion on a
   product.
@@ -108,10 +108,8 @@ theorem isPositiveDefiniteSub_of_fourier_nonneg {f : V → ℂ} (hf : Integrable
     exact isPositiveDefiniteSub_fourierInv_of_nonneg fun w ↦ by
       rw [← Complex.ofReal_exp]
       exact mul_nonneg (hn w) (Complex.zero_le_real.mpr (Real.exp_pos _).le)
-  · -- Mathlib's Gaussian approximation recovers the original function pointwise.
-    apply (Real.tendsto_integral_gaussian_smul' hf hc.continuousAt).congr'
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with c hcp
-    exact (fourierInv_fourier_mul_gaussian hf hcp v).symm
+  · -- Gaussian damping recovers the original function pointwise.
+    exact tendsto_fourierInv_fourier_mul_gaussian hf hc.continuousAt
 
 /-- A continuous integrable function is positive definite exactly when its Fourier transform
 is nonnegative everywhere. -/
@@ -139,11 +137,10 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
   let G : WithLp 2 (V × W) → ℂ := C ∘ e
   let P (ξ : V) (u : W) := 𝓕 (fun h ↦ C (h, u)) ξ
   have hGc : Continuous G := hc.comp WithLp.continuous_addEquiv_prod
-  have hGi : Integrable G := hi.comp_withLp_addEquiv
   have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ :=
     Real.fourier_comp_addEquiv_symm_apply hi ξ τ
   have hpd : IsPositiveDefiniteSub G := (IsPositiveDefiniteSub.comp_addEquiv_iff e).mpr h
-  have hint := integrable_fourier_of_posSemidef G hpd.posSemidef hGi hGc
+  have hint := integrable_fourier_of_posSemidef G hpd.posSemidef hGc
   have hprod : Integrable (fun q : V × W ↦ 𝓕 G (e.symm q))
       ((volume : Measure V).prod (volume : Measure W)) := by
     simpa only [e, WithLp.addEquiv_symm_apply] using hint.comp_toLp_prod

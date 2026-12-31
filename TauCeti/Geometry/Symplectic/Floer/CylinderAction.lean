@@ -11,7 +11,9 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Action.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -37,8 +39,11 @@ its two boundary loops `γ_a = u(a, ·)` and `γ_b = u(b, ·)`:
 
 `E(u) = ∫ u^* ω + ∫₀¹ H(t, γ_b(t)) dt - ∫₀¹ H(t, γ_a(t)) dt`
 
-(`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cylindrical`). This file
-rewrites the right-hand side as a difference of actions of the two loops, in five settings.
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cylindrical`). For a Floer
+cylinder defined only on a band `(a, b) × ℝ`, with structures tamed by `ω`, the same identity
+holds for the lower Lebesgue integral of the energy density over `[s₁, s₂] × [0, 1]` inside the
+band (`TauCeti.SmoothTwoForm.IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq`). This
+file rewrites the right-hand side as a difference of actions of the two loops, in five settings.
 
 * For an arbitrary nondegenerate form, such as the symplectic form of a closed monotone
   manifold, and a `C¹` map `v` with `v (0, ·) = γ_b`, the energy is
@@ -178,6 +183,9 @@ the whole cylinder.
   `H₀ - H₁ ≤ B`.
 * `TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le_integral`: the same bound is `∫₀¹ B` for
   a profile which is `0` for `s ≤ a` and `1` for `s ≥ b`.
+* `TauCeti.Floer.setIntegral_abs_fderiv_linearHomotopy_le`,
+  `TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le_of_abs_le`: for any `C¹` profile and
+  `|H₁ - H₀| ≤ B`, the integrated curvature of a linear homotopy is at most `(∫_a^b |β'|) ∫₀¹ B`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_zero_left`: the energy of a
   map over `[a, b] × [0, 1]` for a perturbation `K = G_z dt`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cylindrical`: the energy of a
@@ -326,6 +334,19 @@ theorem neg_setIntegral_fderiv_le_setIntegral {G : ℝ × ℝ → M → ℝ}
     simpa using setIntegral_Icc_prod_comp_fst c zero_le_one
   rwa [integral_neg, hrhs] at hle
 
+/-- The `s`-derivative of the linear homotopy `H₀ + β(s) (H₁ - H₀)` of two `C¹` time-dependent
+Hamiltonians on a manifold, at a point `x` of the target, is `β'(s) (H₁ - H₀)(t, x)`. -/
+private theorem fderiv_linearHomotopy_stdComplexLineReal_of_contMDiff {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) (β : ℝ → ℝ) (z : ℝ × ℝ) (x : M) :
+    fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w x) z stdComplexLineReal =
+      deriv β z.1 * (H₁ z.2 x - H₀ z.2 x) := by
+  have hd {K : ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry K)) :
+      DifferentiableAt ℝ (fun t ↦ K t x) z.2 :=
+    (contMDiff_iff_contDiff.mp (hK.comp (contMDiff_id.prodMk contMDiff_const))).differentiable
+      one_ne_zero z.2
+  exact fderiv_linearHomotopy_stdComplexLineReal (hd hH₀) (hd hH₁)
+
 /-- **The integrated curvature of a linear homotopy along a map.** Let `H₀` and `H₁` be `C¹`
 time-dependent Hamiltonians on a manifold, `β` a monotone `C¹` profile and `u` a continuous map.
 If `H₀ - H₁ ≤ B` along `u` on `[a, b] × [0, 1]` for a function `B` integrable on `[0, 1]`, then
@@ -340,15 +361,8 @@ theorem neg_setIntegral_fderiv_linearHomotopy_le {H₀ H₁ : ℝ → M → ℝ}
     -∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z
         stdComplexLineReal ≤
       (β b - β a) * ∫ t in Icc 0 1, B t := by
-  have hd {K : ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry K)) (t : ℝ) (x : M) :
-      DifferentiableAt ℝ (fun t ↦ K t x) t :=
-    (contMDiff_iff_contDiff.mp (hK.comp (contMDiff_id.prodMk contMDiff_const))).differentiable
-      one_ne_zero t
-  have hcurv (z : ℝ × ℝ) :
-      fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z stdComplexLineReal =
-        deriv β z.1 * (H₁ z.2 (u z) - H₀ z.2 (u z)) :=
-    fderiv_linearHomotopy_stdComplexLineReal (hd hH₀ _ _) (hd hH₁ _ _)
-  simp only [hcurv]
+  simp only [fun z : ℝ × ℝ ↦
+    fderiv_linearHomotopy_stdComplexLineReal_of_contMDiff hH₀ hH₁ β z (u z)]
   have hp : Continuous fun z : ℝ × ℝ ↦ (z.2, u z) := continuous_snd.prodMk hu
   have hle := neg_mul_setIntegral_le_setIntegral_deriv_mul
     (f := fun z ↦ H₁ z.2 (u z) - H₀ z.2 (u z)) hβ hβm hab
@@ -372,6 +386,42 @@ theorem neg_setIntegral_fderiv_linearHomotopy_le_integral {H₀ H₁ : ℝ → M
   have h := neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu
     (le_of_forall_le_eq_of_forall_ge_eq hβ₀ hβ₁ zero_ne_one) hB hHB
   rwa [hβ₀ a le_rfl, hβ₁ b le_rfl, sub_zero, one_mul] at h
+
+/-- **The integrated curvature of a linear homotopy with any profile.** Let `H₀` and `H₁` be `C¹`
+time-dependent Hamiltonians on a manifold, `β` a `C¹` profile and `u` a continuous map. If
+`|H₁ - H₀| ≤ B` along `u` on `[a, b] × [0, 1]` for a function `B` integrable on `[0, 1]`, then the
+integral of `|∂_s H(u)| = |β'(s) (H₁ - H₀)(t, u)|` over the rectangle, for the linear homotopy
+`H = H₀ + β(s) (H₁ - H₀)`, is at most `(∫_a^b |β'|) ∫₀¹ B`. Unlike
+`TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le`, the profile need not be monotone: its
+total variation over `[a, b]` takes the place of its increment. -/
+theorem setIntegral_abs_fderiv_linearHomotopy_le {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
+    {u : ℝ × ℝ → M} (hu : Continuous u) {a b : ℝ} {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, |H₁ z.2 (u z) - H₀ z.2 (u z)| ≤ B z.2) :
+    ∫ z in Icc a b ×ˢ Icc 0 1,
+        |fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z stdComplexLineReal| ≤
+      (∫ s in Icc a b, |deriv β s|) * ∫ t in Icc 0 1, B t := by
+  simp only [fun z : ℝ × ℝ ↦
+    fderiv_linearHomotopy_stdComplexLineReal_of_contMDiff hH₀ hH₁ β z (u z)]
+  have hp : Continuous fun z : ℝ × ℝ ↦ (z.2, u z) := continuous_snd.prodMk hu
+  exact setIntegral_abs_mul_le (hβ.continuous_deriv le_rfl).continuousOn
+    ((hH₁.continuous.comp hp).sub (hH₀.continuous.comp hp)).continuousOn hB hHB
+
+/-- **The integrated curvature of a linear homotopy with any profile, signed.** Under the
+hypotheses of `TauCeti.Floer.setIntegral_abs_fderiv_linearHomotopy_le`, minus the integral of
+`∂_s H(u)` over `[a, b] × [0, 1]` is at most `(∫_a^b |β'|) ∫₀¹ B`: the curvature term of the
+energy identity of a linear homotopy is bounded by the total variation of its profile. -/
+theorem neg_setIntegral_fderiv_linearHomotopy_le_of_abs_le {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
+    {u : ℝ × ℝ → M} (hu : Continuous u) {a b : ℝ} {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, |H₁ z.2 (u z) - H₀ z.2 (u z)| ≤ B z.2) :
+    -∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z
+        stdComplexLineReal ≤
+      (∫ s in Icc a b, |deriv β s|) * ∫ t in Icc 0 1, B t := by
+  refine (neg_le_abs _).trans ((abs_integral_le_integral_abs).trans ?_)
+  exact setIntegral_abs_fderiv_linearHomotopy_le hH₀ hH₁ hβ hu hB hHB
 
 end TauCeti.Floer
 
@@ -452,6 +502,51 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cylindrical (hω : ω.IsNond
         ∫ t in 0..1, H t (u (a, t)) := by
   rw [hω.integral_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH) hu hab]
   simp [fderiv_cylindrical_apply_stdComplexLineReal]
+
+/-- **The energy identity for a Floer cylinder on a band.** For a `C¹` solution `u` of the Floer
+equation on a band `(a, b) × ℝ`, of period one in `t`, for structures tamed by `ω`, the energy over
+`[s₁, s₂] × [0, 1]`, for `a < s₁ ≤ s₂ < b`, is the area `∫ u^* ω` plus the Hamiltonian term of the
+loop at `s₂` minus that of the loop at `s₁`. -/
+theorem IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a b s₁ s₂ : ℝ}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (Ioo a b ×ˢ univ))
+    (hper : ∀ s ∈ Ioo a b, Periodic (fun t ↦ u (s, t)) 1)
+    (hfl : ∀ z ∈ Ioo a b ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
+    (hs₁ : a < s₁) (hs₂ : s₂ < b) (hs : s₁ ≤ s₂) :
+    ∫⁻ z in Icc s₁ s₂ ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (rectangleIntegral ω.val u (s₁, 0) (s₂, 1) +
+        ((∫ t in 0..1, H t (u (s₂, t))) - ∫ t in 0..1, H t (u (s₁, t)))) := by
+  -- Extend `u` to the whole cylinder from a slightly larger band.
+  obtain ⟨m, ham, hm⟩ := exists_between hs₁
+  obtain ⟨m', hm', hmb⟩ := exists_between hs₂
+  obtain ⟨u', hu', -, heq⟩ := exists_contMDiff_periodic_eq_of_contMDiffOn_Ioo_prod (n := 1) ham hmb
+    hu hper
+  have hdens : ∀ z ∈ Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z =
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u' z := fun z hz ↦
+    ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (eventuallyEq_nhds_of_forall_mem_Ioo_fst
+      (fun w hw ↦ (heq w (Ioo_subset_Icc_self hw)).symm) ⟨hm.trans_le hz.1.1, hz.1.2.trans_lt hm'⟩)
+  have hnonneg : ∀ z ∈ Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1,
+      0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u' z := fun z hz ↦ by
+    rw [← hdens z hz]
+    exact floerEnergyDensity_nonneg hω (hJt _ _)
+      (hfl z ⟨⟨hs₁.trans_le hz.1.1, hz.1.2.trans_lt hs₂⟩, mem_univ _⟩)
+  have hmeas : MeasurableSet (Icc s₁ s₂ ×ˢ Icc (0 : ℝ) 1) :=
+    measurableSet_Icc.prod measurableSet_Icc
+  have hloop {s : ℝ} (h : s ∈ Icc s₁ s₂) (t : ℝ) : u' (s, t) = u (s, t) :=
+    heq (s, t) ⟨hm.le.trans h.1, h.2.trans hm'.le⟩
+  rw [setLIntegral_congr_fun hmeas fun z hz ↦ congrArg ENNReal.ofReal (hdens z hz),
+    ← ofReal_integral_eq_lintegral_ofReal
+      ((hω.continuous_floerEnergyDensity_zero_left (Floer.contMDiff_uncurry_comp_snd hH)
+        hu').continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
+      (ae_restrict_of_forall_mem hmeas hnonneg),
+    hω.integral_floerEnergyDensity_cylindrical hH hu' hs,
+    rectangleIntegral_congr (v := u) fun z hz ↦ hloop (uIcc_of_le hs ▸ hz.1) z.2]
+  simp only [hloop (left_mem_Icc.2 hs), hloop (right_mem_Icc.2 hs), add_sub_assoc]
 
 /-- **The energy of a Floer cylinder for a perturbation without `ds` component, with caps.** Let
 `G_z`, `z = (s, t)`, be a `C¹` family of Hamiltonians on a finite-dimensional manifold with a

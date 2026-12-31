@@ -43,6 +43,7 @@ up to roots of unity.
 * `TauCeti.ModularForm.siegelFunction_eq_qTheta`,
   `TauCeti.ModularForm.siegelFunction_eq_mul_tprod_mul_tprod`: `g_r` as a phase times the theta
   product `θ_q(w)`, and as a phase times `1 - w` and its two half products.
+* `TauCeti.ModularForm.siegelFunction_zero`: `g_0` vanishes identically.
 * `TauCeti.ModularForm.hasProdLocallyUniformlyOn_siegelFunction`: the defining product
   `∏_{n ≥ 1} (1 - qⁿ w) (1 - qⁿ w⁻¹)` converges locally uniformly on the upper half-plane.
 * `TauCeti.ModularForm.differentiableOn_siegelFunction`,
@@ -50,8 +51,13 @@ up to roots of unity.
   half-plane, as a function on `upperHalfPlaneSet` and as a function on `ℍ`.
 * `TauCeti.ModularForm.siegelFunction_ne_zero`: for `r ∉ ℤ²`, `g_r` has no zero on the upper
   half-plane.
+* `TauCeti.ModularForm.siegelFunction_ne_zero_of_apply_eq_half`,
+  `TauCeti.ModularForm.siegelFunction_ne_zero_of_apply_eq_third`: in particular `g_r` has no zero
+  on the upper half-plane when a coordinate of `r` is `1/2`, or is `1/3` or `2/3`.
 * `TauCeti.ModularForm.siegelFunction_add_intCast`: for `s ∈ ℤ²`,
   `g_{r + s} = (-1)^{s₁ s₂ + s₁ + s₂} e^{-π i (s₁ r₂ - s₂ r₁)} g_r`.
+* `TauCeti.ModularForm.siegelFunction_eq_zero_iff`: on the upper half-plane, `g_r` has a zero
+  exactly when `r ∈ ℤ²`.
 * `TauCeti.ModularForm.siegelFunction_apply_add_one`:
   `g_r(τ + 1) = e^{π i / 6} g_{(r₁, r₁ + r₂)}(τ)`, the transformation under the translation
   `T = [[1, 1], [0, 1]]` acting on the row vector `r` on the right.
@@ -120,6 +126,13 @@ theorem siegelFunction_eq_qTheta (r : Fin 2 → ℝ) (τ : ℂ) :
         qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * (r 0 * τ + r 1))) := by
   rw [siegelFunction_def, qTheta_def, Complex.exp_neg]
   ring
+
+/-- At the index `r = 0` the Siegel function vanishes identically: its factor `1 - w` is
+`1 - e^0 = 0`. -/
+@[simp]
+theorem siegelFunction_zero : siegelFunction 0 = 0 := by
+  ext τ
+  simp [siegelFunction_def]
 
 section Analytic
 
@@ -204,6 +217,30 @@ theorem siegelFunction_ne_zero {r : Fin 2 → ℝ} (hr : ∀ s : Fin 2 → ℤ, 
   · push_cast at h0
     simpa using (neg_add_eq_zero.mp h0).symm
   · simpa using h1
+
+/-- A Siegel function `g_r` with a coordinate of `r` equal to `1/2` has no zero on the upper
+half-plane, since then `r ∉ ℤ²`. -/
+theorem siegelFunction_ne_zero_of_apply_eq_half {r : Fin 2 → ℝ} {i : Fin 2} (hr : r i = 1 / 2)
+    {τ : ℂ} (hτ : 0 < τ.im) : siegelFunction r τ ≠ 0 :=
+  siegelFunction_ne_zero (fun s hs ↦ by
+    have hi := congrFun hs i
+    rw [hr] at hi
+    have h2 : ((2 * s i : ℤ) : ℝ) = 1 := by push_cast; linarith
+    norm_cast at h2
+    omega) hτ
+
+/-- A Siegel function `g_r` with a coordinate of `r` equal to `1/3` or `2/3` has no zero on the
+upper half-plane, since then `r ∉ ℤ²`. -/
+theorem siegelFunction_ne_zero_of_apply_eq_third {r : Fin 2 → ℝ} {i : Fin 2}
+    (hr : r i = 1 / 3 ∨ r i = 2 / 3) {τ : ℂ} (hτ : 0 < τ.im) : siegelFunction r τ ≠ 0 :=
+  siegelFunction_ne_zero (fun s hs ↦ by
+    have hi := congrFun hs i
+    have h3 : ((3 * s i : ℤ) : ℝ) = 1 ∨ ((3 * s i : ℤ) : ℝ) = 2 := by
+      push_cast
+      rcases hr with hr | hr
+      exacts [.inl (by linarith), .inr (by linarith)]
+    norm_cast at h3
+    omega) hτ
 
 end Analytic
 
@@ -325,6 +362,16 @@ theorem siegelFunction_add_intCast (r : Fin 2 → ℝ) (s : Fin 2 → ℤ) {τ :
     ring
   rw [hpow]
   linear_combination ((-1) ^ s 0 * (-1) ^ s 1 * siegelFunction r τ) * hexp
+
+/-- **The zeros of the Siegel functions**: `g_r` vanishes at a given point of the upper half-plane
+exactly when `r ∈ ℤ²`, and it is then identically zero there. -/
+theorem siegelFunction_eq_zero_iff {r : Fin 2 → ℝ} {τ : ℂ} (hτ : 0 < τ.im) :
+    siegelFunction r τ = 0 ↔ ∃ s : Fin 2 → ℤ, r = fun i ↦ (s i : ℝ) := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_contra! hr
+    exact siegelFunction_ne_zero hr hτ h
+  · rintro ⟨s, rfl⟩
+    simpa using siegelFunction_add_intCast 0 s hτ
 
 /-- **The translation `τ ↦ τ + 1`**: `g_r(τ + 1) = e^{π i / 6} g_{r T}(τ)`, where
 `r T = (r₁, r₁ + r₂)` is the row vector `r` multiplied on the right by `T = [[1, 1], [0, 1]]`. -/

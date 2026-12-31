@@ -130,16 +130,9 @@ theorem exists_toLp_eq_and_dirichletForm_le_of_tendsto {v : ℕ → SobolevH1 I 
     (hv : Tendsto (fun n ↦ toLp (v n)) atTop (𝓝 f)) (hc : Tendsto c atTop (𝓝 c₀))
     (hvc : ∀ n, dirichletForm (v n) (v n) ≤ c n) :
     ∃ x : SobolevH1 I M, toLp x = f ∧ dirichletForm x x ≤ c₀ := by
-  -- Since `‖v n‖² = D(v n, v n) + ‖toLp (v n)‖²`, the sequence `v` is bounded in `H¹(M)`.
-  have hb : IsBounded (range v) := by
-    obtain ⟨R₁, hR₁⟩ := isBounded_iff_forall_norm_le.1 (Metric.isBounded_range_of_tendsto _ hv)
-    obtain ⟨R₂, hR₂⟩ := isBounded_iff_forall_norm_le.1 (Metric.isBounded_range_of_tendsto _ hc)
-    refine isBounded_iff_forall_norm_le.2 ⟨R₂ + R₁ ^ 2 + 1, ?_⟩
-    rintro _ ⟨n, rfl⟩
-    have h1 := hR₁ _ (mem_range_self n)
-    have h2 := (le_abs_self (c n)).trans (hR₂ _ (mem_range_self n))
-    nlinarith [norm_sq_eq_dirichletForm_add (v n), hvc n, norm_nonneg (toLp (v n)),
-      sq_nonneg (‖v n‖ - 1)]
+  obtain ⟨C, hC⟩ := hc.bddAbove_range
+  have hb := isBounded_range_of_isBounded_toLp_of_dirichletForm_le
+    (Metric.isBounded_range_of_tendsto _ hv) fun n ↦ (hvc n).trans (hC (mem_range_self n))
   -- A subsequence converges weakly in the Hilbert space `H¹(M)`.
   obtain ⟨x, φ, hφ, hx⟩ := TauCeti.tendsto_subseq_toWeakSpace_of_isBounded (𝕜 := ℝ)
     TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace hb

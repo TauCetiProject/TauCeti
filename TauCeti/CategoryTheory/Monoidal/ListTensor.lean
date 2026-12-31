@@ -20,6 +20,10 @@ labels give tensor products of the same family. This is the form in which tensor
 the fibers of a map of finite sets appear in the category of operators of a symmetric monoidal
 category.
 
+Families of morphisms `f i : X i ⟶ Y i` and of isomorphisms `e i : X i ≅ Y i` give their ordered
+tensor products `TauCeti.listTensorMap f l` and `TauCeti.listTensorMapIso e l`, which are
+functorial in the family.
+
 The structural isomorphisms are built from the unitors and associators:
 
 * `TauCeti.listTensorAppendIso X l₁ l₂`, from `listTensor X (l₁ ++ l₂)` to
@@ -105,6 +109,49 @@ lemma listTensorMap_comp {X Y Z : ι → C} (f : ∀ i, X i ⟶ Y i) (g : ∀ i,
   induction l with
   | nil => simp
   | cons a l ih => simp [tensorHom_comp_tensorHom, ih]
+
+/-- The tensor product over a list of a family of isomorphisms `e i : X i ≅ Y i`, with components
+the tensor products `TauCeti.listTensorMap` of the components. -/
+def listTensorMapIso {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (l : List ι) :
+    listTensor X l ≅ listTensor Y l where
+  hom := listTensorMap (fun i ↦ (e i).hom) l
+  inv := listTensorMap (fun i ↦ (e i).inv) l
+
+@[simp]
+lemma listTensorMapIso_hom {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (l : List ι) :
+    (listTensorMapIso e l).hom = listTensorMap (fun i ↦ (e i).hom) l :=
+  (rfl)
+
+@[simp]
+lemma listTensorMapIso_inv {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (l : List ι) :
+    (listTensorMapIso e l).inv = listTensorMap (fun i ↦ (e i).inv) l :=
+  (rfl)
+
+@[simp]
+lemma listTensorMapIso_nil {X Y : ι → C} (e : ∀ i, X i ≅ Y i) :
+    listTensorMapIso e [] = Iso.refl (𝟙_ C) :=
+  Iso.ext (listTensorMap_nil fun i ↦ (e i).hom)
+
+@[simp]
+lemma listTensorMapIso_cons {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (a : ι) (l : List ι) :
+    listTensorMapIso e (a :: l) = e a ⊗ᵢ listTensorMapIso e l :=
+  Iso.ext (listTensorMap_cons (fun i ↦ (e i).hom) a l)
+
+@[simp]
+lemma listTensorMapIso_refl (X : ι → C) (l : List ι) :
+    listTensorMapIso (fun i ↦ Iso.refl (X i)) l = Iso.refl (listTensor X l) :=
+  Iso.ext (listTensorMap_id X l)
+
+@[simp]
+lemma listTensorMapIso_trans {X Y Z : ι → C} (e : ∀ i, X i ≅ Y i) (e' : ∀ i, Y i ≅ Z i)
+    (l : List ι) :
+    listTensorMapIso (fun i ↦ e i ≪≫ e' i) l = listTensorMapIso e l ≪≫ listTensorMapIso e' l :=
+  Iso.ext (listTensorMap_comp _ _ l).symm
+
+@[simp]
+lemma listTensorMapIso_symm {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (l : List ι) :
+    listTensorMapIso (fun i ↦ (e i).symm) l = (listTensorMapIso e l).symm :=
+  (rfl)
 
 /-- The ordered tensor product over a concatenation `l₁ ++ l₂` is the tensor product of the
 ordered tensor products over `l₁` and over `l₂`. -/

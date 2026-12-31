@@ -30,9 +30,9 @@ for `γ < 2` when `d ≥ 2`. Its gradient `∇w(x) = -‖x‖ ^ (-γ) x / (d - �
 `‖x‖ ^ (1 - γ) / (d - γ)`. These solutions show that the interior Schauder estimate for
 divergence-form equations with a scalar datum,
 `exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm_of_memLp`,
-is sharp in its datum: for `f ∈ Lᵠ` with `q > d` and `q ≥ 2` (automatic from `q > d` when `d ≥ 2`),
-it makes `∇u` Hölder continuous with every exponent `β < 1` with `β ≤ 1 - d / q` (and `β ≤ α`, the
-coefficient exponent, which for the Laplacian is arbitrary).
+is sharp in its datum: for `f ∈ Lᵠ` with `q > d`, it makes `∇u` Hölder continuous with every
+exponent `β < 1` with `β ≤ 1 - d / q` (and `β ≤ α`, the coefficient exponent, which for the
+Laplacian is arbitrary).
 
 * **The exponent `1 - d / q` cannot be raised.** The datum `‖x‖ ^ (-γ)` lies in `Lᵠ(Ω)` when
   `γ q < d`, while `∇w` vanishes at the origin and has length `t ^ (1 - γ) / (d - γ)` at distance
@@ -264,7 +264,7 @@ Then there are a datum `f ∈ Lᵠ(Ω)` and a weak solution `u ∈ H¹(Ω)` of P
 `-Δu = f`, that is `∫_Ω ∇φ · ∇u = ∫_Ω f φ` for every test function `φ`, such that no
 representative of `∇u` is `β`-Hölder on any ball about the origin contained in `Ω`.
 
-For `q > d` with `q ≥ 2`, the Schauder estimate
+For `q > d`, the Schauder estimate
 `exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm_of_memLp`
 gives a `β`-Hölder representative of `∇u` for every `β < 1` with `β ≤ 1 - d / q` (the coefficient
 `a = 1` being `α`-Hölder for every `α`); this theorem shows that `1 - d / q` cannot be replaced by
@@ -457,7 +457,7 @@ private theorem exists_one_lt_and_mul_two_sub_lt_and_mul_lt {d : ℝ} (hd : 2 �
   refine ⟨r.toNNReal, by rwa [Real.one_lt_toNNReal], ?_⟩
   rw [Real.coe_toNNReal _ (by linarith)]
   rw [lt_div_iff₀ hγ0, mul_comm] at hr₂
-  exact ⟨mul_two_sub_lt_two_mul_of_lt_two_mul (by linarith) hr1 (by linarith), hr₂⟩
+  exact ⟨mul_two_sub_lt_two_mul_of_lt_two_mul (by linarith) hr1.le (by linarith), hr₂⟩
 
 /-- **The Dirichlet problem on the unit ball with a radial power datum.** For `d ≥ 2` and
 `0 < γ < 2`, the shifted radial solution `(1 - ‖x‖ ^ (2 - γ)) / ((2 - γ) (d - γ))` lies in
@@ -496,7 +496,7 @@ private theorem exists_mem_w1p0Submodule_ball_one_radialSolution_add [DecidableE
   -- for some `r > 2d / (d + 2)`.
   obtain ⟨r, hr1, hrn, hrγ⟩ := exists_one_lt_and_mul_two_sub_lt_and_mul_lt hd2 hγ0 hγ2
   refine (forall_energyFormH1_eq_setIntegral_iff_forall_testFunction_of_memLp
-    (memLp_energyIntegrand_const_zero_zero 1) hb.measure_lt_top.ne hr1 hrn
+    (memLp_energyIntegrand_const_zero_zero 1) hb.measure_lt_top.ne hr1.le hrn
     (hb.memLp_norm_rpow_restrict ENNReal.coe_ne_top ?_) _).2 fun φ ↦ ?_
   · rw [finrank_euclideanSpace, ENNReal.coe_toReal]
     linarith

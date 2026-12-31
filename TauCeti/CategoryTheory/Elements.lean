@@ -24,7 +24,16 @@ of the total arrows of `C` and the total space, along the source and the anchor
 topology of action categories of families in `TauCeti.Topology.CategoryTheory.Elements.Basic`.
 
 An element `x : F.obj X` such that every element of `F` is the image of `x` under a unique arrow
-of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`).
+of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`); for
+instance the identity of `Z` for the corepresentable functor `Hom(Z, -)`
+(`CategoryTheory.Functor.Elements.isInitialCoyonedaObj`). For a corepresentation of `F`, the
+morphisms attached to the elements are compatible with the arrows of `F.Elements`
+(`CategoryTheory.Functor.Elements.homEquiv_symm_val_comp_hom`).
+
+A functor `F : C ⥤ D` with a transformation `W ⟶ F ⋙ V` induces a functor on the categories of
+elements (`CategoryTheory.Functor.Elements.mapElementsAlong`). If `F` is fully faithful and the
+transformation is an isomorphism, it is an equivalence onto the elements over the essential image of
+`F` (`CategoryTheory.Functor.Elements.mapElementsAlongEquivalence`).
 
 ## References
 
@@ -121,6 +130,35 @@ noncomputable def isInitialOfExistsUnique {X : C} (x : F.obj X)
       apply Functor.Elements.hom_ext
       exact (h e.obj e.val).unique f.map_val (h e.obj e.val).exists.choose_spec)
 
+open Limits in
+/-- The arrow from the universal element of a corepresentation `h` of `F` to an element `e` is the
+morphism that `h` attaches to `e`. -/
+@[simp]
+theorem isInitialOfCorepresentableBy_to_hom {X : C} (h : F.CorepresentableBy X) (e : F.Elements) :
+    ((isInitialOfCorepresentableBy h).to e).hom = h.homEquiv.symm e.val :=
+  congrArg Hom.hom ((isInitialOfCorepresentableBy h).hom_ext _
+    (homMk (h.homEquiv.symm e.val) (by simp [← h.homEquiv_comp])))
+
+/-- For a corepresentation `h` of `F` and an arrow `g : p ⟶ q` of elements, the morphism that `h`
+attaches to `p`, followed by `g`, is the morphism that `h` attaches to `q`. -/
+theorem homEquiv_symm_val_comp_hom {X : C} (h : F.CorepresentableBy X) {p q : F.Elements}
+    (g : p ⟶ q) : h.homEquiv.symm p.val ≫ g.hom = h.homEquiv.symm q.val := by
+  rw [h.homEquiv_symm_comp, g.map_val]
+
+open Limits Opposite in
+/-- The identity of `Z` is an initial element of the corepresentable functor `Hom(Z, -)`. This is
+the analogue for `coyoneda` of Mathlib's
+`CategoryTheory.Functor.Elements.isInitialShrinkCoyonedaObj`. -/
+def isInitialCoyonedaObj (Z : C) : IsInitial ((coyoneda.obj (op Z)).elementsMk Z (𝟙 Z)) :=
+  isInitialOfCorepresentableBy (Functor.CorepresentableBy.coyoneda (op Z))
+
+open Opposite in
+/-- The arrow from the identity of `Z` to an element `e` of `Hom(Z, -)` is `e` itself. -/
+@[simp]
+theorem isInitialCoyonedaObj_to_hom (Z : C) (e : (coyoneda.obj (op Z)).Elements) :
+    ((isInitialCoyonedaObj Z).to e).hom = e.val :=
+  isInitialOfCorepresentableBy_to_hom _ e
+
 end Initial
 
 section BaseChange
@@ -171,6 +209,9 @@ variable {W : C ⥤ Type w} {V : D ⥤ Type w}
 
 /-- A natural transformation to a weight restricted along `F` induces a functor
 on the categories of elements over `F`. -/
+-- The body is exposed because the statement of `Functor.actionCategoryToElements_map_hom` needs the
+-- values on objects by definition.
+@[expose]
 def mapElementsAlong (F : C ⥤ D) (α : W ⟶ F ⋙ V) : W.Elements ⥤ V.Elements :=
   α.mapElements ⋙ Functor.Elements.precomp F V
 
@@ -217,6 +258,47 @@ theorem mapElementsAlongProjectionIso_hom_app (F : C ⥤ D) (α : W ⟶ F ⋙ V)
       eqToHom (congrArg Elements.obj (mapElementsAlong_obj F α a)) := by
   unfold mapElementsAlongProjectionIso
   rfl
+
+variable (F : C ⥤ D) (α : W ⟶ F ⋙ V)
+
+/-- The induced functor of elements is faithful if the base functor is faithful. -/
+instance faithful_mapElementsAlong [F.Faithful] : (mapElementsAlong F α).Faithful where
+  map_injective h := hom_ext (F.map_injective (congrArg (fun f ↦ f.hom) h))
+
+/-- The induced functor of elements is full if the base functor is full and the weight
+transformation is injective. -/
+instance full_mapElementsAlong [F.Full] [∀ X, Mono (α.app X)] : (mapElementsAlong F α).Full where
+  map_surjective {a b} f := by
+    obtain ⟨g, hg⟩ := F.map_surjective f.hom
+    refine ⟨homMk g (injective_of_mono (α.app b.obj) ?_), hom_ext hg⟩
+    rw [NatTrans.naturality_apply, Functor.comp_map, hg]
+    exact f.map_val
+
+/-- If the weight transformation is surjective, the essential image of the induced functor of
+elements consists of the elements over the essential image of the base functor. -/
+@[simp]
+theorem essImage_mapElementsAlong [∀ X, Epi (α.app X)] :
+    (mapElementsAlong F α).essImage = F.essImage.inverseImage (π V) := by
+  ext e
+  refine ⟨fun ⟨a, ⟨i⟩⟩ ↦ ⟨a.obj, ⟨(π V).mapIso i⟩⟩, fun ⟨X, ⟨i⟩⟩ ↦ ?_⟩
+  obtain ⟨x, hx⟩ := surjective_of_epi (α.app X) (V.map i.inv e.val)
+  exact ⟨W.elementsMk X x, ⟨isoMk i ((congrArg (V.map i.hom) hx).trans
+    (V.map_inv_hom'_apply i e.val))⟩⟩
+
+/-- For a fully faithful functor `F` and an isomorphism `W ≅ F ⋙ V`, the elements of `W` are
+equivalent to the elements of `V` over the essential image of `F`. -/
+noncomputable def mapElementsAlongEquivalence [F.Full] [F.Faithful] [IsIso α] :
+    W.Elements ≌ (F.essImage.inverseImage (π V)).FullSubcategory :=
+  (mapElementsAlong F α).toEssImage.asEquivalence.trans
+    (ObjectProperty.fullSubcategoryCongr (essImage_mapElementsAlong F α))
+
+/-- The functor of `mapElementsAlongEquivalence` is `mapElementsAlong`. -/
+@[simp]
+theorem mapElementsAlongEquivalence_functor [F.Full] [F.Faithful] [IsIso α] :
+    (mapElementsAlongEquivalence F α).functor =
+      (F.essImage.inverseImage (π V)).lift (mapElementsAlong F α)
+        (fun a ↦ F.obj_mem_essImage a.obj) :=
+  (rfl)
 
 end BaseChange
 

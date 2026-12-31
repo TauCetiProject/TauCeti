@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.CharZero.Infinite
 public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Product
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
@@ -135,13 +136,29 @@ theorem isAbelianGalois : IsAbelianGalois K L :=
   { is_comm.comm σ τ := E.galEquiv.injective (by simp [mul_comm]) }
 
 include E in
+/-- The Galois group of a multivariate Zp-extension is pro-p. -/
+theorem isProP : IsProP p Gal(L/K) :=
+  (isProP_multiplicative_pi_padicInt p ι).of_equiv E.galEquiv.symm
+
+include E in
+/-- The Galois group of a multivariate Zp-extension with at least one coordinate is
+infinite. -/
+theorem infinite_gal [Nonempty ι] : Infinite Gal(L/K) :=
+  Infinite.of_surjective E.galEquiv E.galEquiv.surjective
+
+include E in
+/-- With no coordinates the Galois group of a multivariate Zp-extension is trivial. -/
+theorem subsingleton_gal [IsEmpty ι] : Subsingleton Gal(L/K) :=
+  E.galEquiv.injective.subsingleton
+
+include E in
 /-- The product has no coordinates exactly when the extension is trivial, i.e. its algebra map is
 surjective (and hence bijective). -/
 theorem isEmpty_iff_surjective_algebraMap : IsEmpty ι ↔ Function.Surjective (algebraMap K L) := by
   have := E.isGalois
   constructor
   · intro h
-    have hsub : Subsingleton Gal(L/K) := E.galEquiv.injective.subsingleton
+    have := E.subsingleton_gal
     intro x
     exact IntermediateField.mem_bot.mp <| (InfiniteGalois.mem_bot_iff_fixed x).mpr fun σ ↦ by
       rw [Subsingleton.elim σ 1, AlgEquiv.one_apply]
@@ -151,33 +168,25 @@ theorem isEmpty_iff_surjective_algebraMap : IsEmpty ι ↔ Function.Surjective (
     have hsub : Subsingleton Gal(L/K) := ⟨fun σ τ ↦ AlgEquiv.ext fun x ↦ by
       obtain ⟨y, rfl⟩ := h x
       simp⟩
-    have hprod : Subsingleton (Multiplicative (ι → ℤ_[p])) :=
-      E.galEquiv.surjective.subsingleton
-    have : Subsingleton ℤ_[p] :=
-      (ofAdd.injective.comp (Function.const_injective (α := ι) (β := ℤ_[p]))).subsingleton
-    exact zero_ne_one (Subsingleton.elim (0 : ℤ_[p]) 1)
+    have := E.infinite_gal
+    exact not_finite Gal(L/K)
 
 include E in
-/-- The prime of a multivariate extension with at least one coordinate is intrinsic. -/
+/-- The prime of a multivariate Zp-extension with at least one coordinate is intrinsic. -/
 theorem prime_eq [Nonempty ι] {q : ℕ} [Fact q.Prime] {ι' : Type*}
     (E' : MvZpExtension q ι' K L) : p = q := by
   have := E.isGalois
   by_contra hpq
-  have hp := (isProP_multiplicative_pi_padicInt p ι).of_equiv E.galEquiv.symm
-  have hq := (isProP_multiplicative_pi_padicInt q ι').of_equiv E'.galEquiv.symm
-  have := hp.subsingleton_of_ne hq hpq
-  exact not_subsingleton (Multiplicative (ι → ℤ_[p])) E.galEquiv.surjective.subsingleton
+  have := E.isProP.subsingleton_of_ne E'.isProP hpq
+  have := E.infinite_gal
+  exact not_finite Gal(L/K)
 
 include E in
-/-- A multivariate p-adic extension with at least one coordinate has infinite degree. -/
+/-- A multivariate Zp-extension with at least one coordinate has infinite degree. -/
 theorem not_finiteDimensional [Nonempty ι] : ¬ FiniteDimensional K L := by
   intro h
-  have : Finite (Multiplicative (ι → ℤ_[p])) :=
-    Finite.of_surjective E.galEquiv E.galEquiv.surjective
-  have : Finite ℤ_[p] := Finite.of_injective (fun z : ℤ_[p] ↦ ofAdd (Function.const ι z))
-    (ofAdd.injective.comp Function.const_injective)
-  have : Finite ℕ := Finite.of_injective (Nat.cast : ℕ → ℤ_[p]) Nat.cast_injective
-  exact not_finite ℕ
+  have := E.infinite_gal
+  exact not_finite Gal(L/K)
 
 /-! ## Uniform layers -/
 
@@ -266,11 +275,16 @@ theorem iInf_layerSubgroup : ⨅ n, (E.layerSubgroup n).toSubgroup = ⊥ := by
 noncomputable def layer (n : ℕ) : IntermediateField K L :=
   fixedField (E.layerSubgroup n).toSubgroup
 
+/-- The `n`-th uniform layer is the fixed field of the closed subgroup of
+`pⁿ`-th powers of automorphisms. -/
+theorem layer_def (n : ℕ) : E.layer n = fixedField (E.layerSubgroup n).toSubgroup :=
+  (rfl)
+
 /-- An element of the extension belongs to the uniform layer exactly when every pⁿ-th power
 of an automorphism fixes it. -/
 theorem mem_layer_iff {n : ℕ} {x : L} :
     x ∈ E.layer n ↔ ∀ σ : Gal(L/K), (σ ^ p ^ n) x = x := by
-  rw [layer, mem_fixedField_iff]
+  rw [layer_def, mem_fixedField_iff]
   constructor
   · intro h σ
     exact h _ (E.mem_layerSubgroup_iff_exists_pow_eq.mpr ⟨σ, rfl⟩)
@@ -281,7 +295,7 @@ theorem mem_layer_iff {n : ℕ} {x : L} :
 /-- Uniform layers are independent of the realization of the multivariate extension. -/
 theorem layer_eq {q : ℕ} [Fact q.Prime] {ι' : Type*} (E' : MvZpExtension q ι' K L) (n : ℕ) :
     E.layer n = E'.layer n := by
-  rw [layer, layer, E.layerSubgroup_eq E' n]
+  rw [layer_def, layer_def, E.layerSubgroup_eq E' n]
 
 /-- The subgroup fixing a uniform layer is precisely its defining closed subgroup. -/
 theorem fixingSubgroup_layer (n : ℕ) :
@@ -293,7 +307,7 @@ theorem fixingSubgroup_layer (n : ℕ) :
 @[simp]
 theorem layer_zero : E.layer 0 = ⊥ := by
   have := E.isGalois
-  rw [layer, layerSubgroup_zero, InfiniteGalois.fixedField_bot]
+  rw [layer_def, layerSubgroup_zero, InfiniteGalois.fixedField_bot]
 
 /-- Every uniform layer of a rank-zero extension is the base field. -/
 @[simp]
@@ -301,7 +315,7 @@ theorem layer_eq_bot_of_isEmpty [IsEmpty ι] (n : ℕ) : E.layer n = ⊥ := by
   have := E.isGalois
   have htop : (E.layerSubgroup n).toSubgroup = ⊤ :=
     eq_top_iff.mpr fun σ _ ↦ E.mem_layerSubgroup_iff.mpr fun i ↦ isEmptyElim i
-  rw [layer, htop, InfiniteGalois.fixedField_bot]
+  rw [layer_def, htop, InfiniteGalois.fixedField_bot]
 
 /-- The uniform layers increase with the layer index. -/
 theorem layer_mono : Monotone E.layer := fun _ _ hmn ↦
@@ -350,7 +364,7 @@ theorem toZpExtension_layerSubgroup_toSubgroup [Unique ι] (n : ℕ) :
 theorem toZpExtension_layer [Unique ι] (n : ℕ) : E.toZpExtension.layer n = E.layer n := by
   have := E.isGalois
   rw [← InfiniteGalois.fixedField_fixingSubgroup (E.toZpExtension.layer n),
-    ZpExtension.fixingSubgroup_layer, toZpExtension_layerSubgroup_toSubgroup, layer]
+    ZpExtension.fixingSubgroup_layer, toZpExtension_layerSubgroup_toSubgroup, layer_def]
 
 /-- Reindexing preserves every uniform layer. -/
 @[simp]

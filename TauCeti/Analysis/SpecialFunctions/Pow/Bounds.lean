@@ -51,7 +51,9 @@ The pointwise bound `TauCeti.one_add_abs_rpow_mul_exp_neg_le` controls an expone
 under a logarithmic lower bound by a real power of `1 + |x|`.
 
 For any `θ < 1` and any exponent `β`, some base `τ ∈ (0, 1)` has `θ < τ ^ β`. This is how a
-geometric ratio is chosen in iteration arguments, such as the absorption lemma.
+geometric ratio is chosen in iteration arguments, such as the absorption lemma. Dually, for any
+`ρ < 1` and any base `b`, some exponent `θ ∈ (0, 1)` has `b ^ θ * ρ < 1`: the factor `b ^ θ` lost
+by interpolating with a small parameter `θ` does not destroy a contraction constant `ρ`.
 
 A real number `A < √x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`, since `x ^ a` is
 continuous in `a` at `1 / 2` for `x ≠ 0`. This turns a strict gain over a square-root bound into a
@@ -59,7 +61,9 @@ power bound with exponent strictly below `1 / 2`, as in the finite tests for Rad
 cotype.
 
 For `0 < α` and `0 < b`, every multiple `c r ^ α` is at most `b` for some `r ∈ (0, 1]`. This is
-how a small scale is chosen to absorb a term `c r ^ α X` into `X` in a priori estimates. Likewise,
+how a small scale is chosen to absorb a term `c r ^ α X` into `X` in a priori estimates. The
+bound can be had at every small scale at once: some `ε₀ > 0` has `c ε ^ α ≤ b` for all
+`0 < ε ≤ ε₀`, as when one remainder term must be small uniformly in a parameter. Likewise,
 for `0 < α`, every `c (ε ^ (1 + α) + ε ^ α)` is at most `b > 0` at some scale `ε ∈ (0, ε₀]`, as
 when interpolation inequalities absorb a Hölder constant.
 
@@ -72,7 +76,9 @@ For `1 ≤ p`, the graph of `u ↦ u ^ p` on `[0, ∞)` lies above each of its t
 for `0 ≤ p ≤ 1`, `u ≥ 0`, and `v > 0`, concavity reverses the inequality:
 `u ^ p ≤ v ^ p + p * v ^ (p - 1) * (u - v)`. These are the convex and concave forms of
 Bernoulli's inequality made homogeneous, giving first-order optimality tests and secant-tangent
-comparisons for real powers.
+comparisons for real powers. Dropping a negative term from the concave form gives
+`u ^ p ≤ v ^ p + v ^ (p - 1) * u`, which splits a Hölder modulus of continuity into a uniform error
+and a Lipschitz modulus at the scale `v`.
 
 For `t ∈ [0, 1]` and any exponent `r`, the sum `(1 - t) ^ r + t ^ r` is positive, so it can be
 used as the normalizing denominator of a pair of weights.
@@ -159,6 +165,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.rpow_neg_div_pow`: `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p` for `b ≥ 0` and `q ≠ 0`.
 * `Real.rpow_neg_div_lt_iff` and `Real.lt_rpow_neg_div_iff`: `b ^ (-p / q) < u ↔ 1 < u ^ q * b ^ p`
   and `u < b ^ (-p / q) ↔ u ^ q * b ^ p < 1` for `b > 0`, `u ≥ 0`, and `q ≠ 0`.
+* `Real.rpow_neg_inv_natCast_mem_ball`: `x ^ (-1 / n)` lies in the ball of radius `r > 0` about `0`
+  for `x > (r ^ n)⁻¹` and `n ≠ 0`.
 * `Real.sum_Icc_floor_rpow_one_div_le`:
   `∑ k ∈ Finset.Icc a ⌊y⌋₊, x ^ ((1 : ℝ) / k) ≤ max (y + 1 - a) 0 * x ^ ((1 : ℝ) / a)` for
   `x ≥ 0`, `a > 0`, and either `1 ≤ x` or `⌊y⌋₊ < a`.
@@ -171,14 +179,22 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.finsetProd_rpow_add_le`: a positive lower bound for a product of nonnegative factors
   bounds the nonpositive part of a split exponent.
 * `Real.exists_pos_lt_one_lt_rpow`: for `θ < 1` and any `β`, some `τ ∈ (0, 1)` has `θ < τ ^ β`.
+* `Real.exists_mem_Ioo_rpow_mul_lt_one`: for `ρ < 1` and any `b`, some `θ ∈ (0, 1)` has
+  `b ^ θ * ρ < 1`.
 * `Real.exists_pos_lt_one_half_le_rpow_of_lt_sqrt`: for `A < √x`, some `a ∈ (0, 1 / 2)` has
   `A ≤ x ^ a`.
+* `Real.exists_pos_forall_mul_rpow_le`: for `0 < α` and `0 < b`, some `ε₀ > 0` has
+  `c ε ^ α ≤ b` for every `0 < ε ≤ ε₀`.
+* `Real.exists_forall_mul_le_mul_rpow`: for `α < 1` and `0 < ε`, some `δ > 0` has
+  `K ℓ ≤ ε ℓ ^ α` for every `0 ≤ ℓ ≤ δ`.
 * `Real.exists_mul_rpow_le_rpow_mul`: for `0 < c` and `1 < X₀`, some `D` has `K X ^ B ≤ X ^ D y`
   whenever `X₀ ≤ X` and `c ≤ y`.
 * `Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow`,
   `Real.rpow_add_mul_rpow_sub_one_mul_sub_lt_rpow`, and
   `Real.rpow_le_rpow_add_mul_rpow_sub_one_mul_sub`: convex and concave tangent-line inequalities
   for `u ↦ u ^ p`.
+* `Real.rpow_le_rpow_add_rpow_sub_one_mul`: `u ^ p ≤ v ^ p + v ^ (p - 1) * u` for `0 ≤ p ≤ 1`,
+  `0 ≤ u` and `0 < v`.
 * `Real.one_sub_rpow_add_rpow_pos`: `0 < (1 - t) ^ r + t ^ r` for `t ∈ [0, 1]`.
 * `Real.floor_mul_add_one_pow_lt`: `(⌊C B⌋₊ + 1) ^ D < (B + 1) ^ n` for `1 ≤ C`, `D < n` and
   `C ^ (D / (n - D)) < B + 1`.
@@ -283,6 +299,16 @@ theorem lt_rpow_neg_div_iff {b u : ℝ} {p q : ℕ} (hb : 0 < b) (hu : 0 ≤ u) 
   rw [← pow_lt_pow_iff_left₀ hu (by positivity) hq, rpow_neg_div_pow hb.le hq,
     lt_div_iff₀ (pow_pos hb p)]
 
+/-- For `r > 0`, `n ≠ 0` and `x > (r ^ n)⁻¹`, the point `x ^ (-1 / n)` lies in the ball of
+radius `r` about `0`. -/
+theorem rpow_neg_inv_natCast_mem_ball {r x : ℝ} {n : ℕ} (hr : 0 < r) (hn : n ≠ 0)
+    (hx : (r ^ n)⁻¹ < x) : x ^ (-(n : ℝ)⁻¹) ∈ Metric.ball (0 : ℝ) r := by
+  have hx0 : 0 < x := (inv_pos.mpr (pow_pos hr n)).trans hx
+  rw [mem_ball_zero_iff, norm_of_nonneg (rpow_nonneg hx0.le _),
+    ← pow_lt_pow_iff_left₀ (rpow_nonneg hx0.le _) hr.le hn, rpow_neg hx0.le, inv_pow,
+    rpow_inv_natCast_pow hx0.le hn]
+  exact inv_lt_of_inv_lt₀ (pow_pos hr n) hx
+
 /-- If `2 ≤ y` and `1 ≤ s`, then `y ^ (-s) ≤ 1 / 2`. -/
 theorem rpow_neg_le_half {y s : ℝ} (hy : 2 ≤ y) (hs : 1 ≤ s) : y ^ (-s) ≤ 1 / 2 :=
   calc y ^ (-s) ≤ (2 : ℝ) ^ (-s) := rpow_le_rpow_of_nonpos two_pos hy (by linarith)
@@ -310,6 +336,34 @@ theorem rpow_neg_le_mul_rpow_neg {x y a q : ℝ} (hx : 0 < x) (ha : 0 ≤ a) (hq
         (mul_inv_cancel_left₀ (rpow_pos_of_pos ha q).ne' _).symm
     _ ≤ a ^ q * x ^ (-q) := by gcongr
 
+/-- If `0 ≤ G` and `0 < H ≤ X * Y ≤ X`, a bound on `G * (X ^ r * Y ^ n)` by a multiple of
+`X ^ (r - n - δ)` gives a bound on `G` by the same multiple of `H ^ (-n - δ)` for `δ ≥ 0`. -/
+theorem le_mul_rpow_of_mul_pow_mul_pow_le {n r : ℕ} {G H X Y C δ : ℝ}
+    (hG : 0 ≤ G) (hH : 0 < H) (hHX : H ≤ X * Y) (hle : X * Y ≤ X)
+    (hδ : 0 ≤ δ)
+    (h : G * (X ^ r * Y ^ n) ≤ C * X ^ ((r : ℝ) - n - δ)) :
+    G ≤ C * H ^ (-(n : ℝ) - δ) := by
+  have hXH : H ≤ X := hHX.trans hle
+  have hX := hH.trans_le hXH
+  have hY := pos_of_mul_pos_right (hH.trans_le hHX) hX.le
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left (le_trans (by positivity) h) (by positivity)
+  apply le_of_mul_le_mul_right _ (mul_pos (pow_pos hH n)
+    (rpow_pos_of_pos hX ((r : ℝ) - n)))
+  calc
+    _ ≤ G * ((X * Y) ^ n * X ^ ((r : ℝ) - n)) := by gcongr
+    _ = G * (X ^ r * Y ^ n) := by
+      rw [mul_pow, mul_right_comm, ← rpow_natCast X n, ← rpow_add hX,
+        add_sub_cancel, rpow_natCast]
+    _ ≤ C * X ^ ((r : ℝ) - n - δ) := h
+    _ = C * X ^ (-δ) * X ^ ((r : ℝ) - n) := by
+      rw [mul_assoc, ← rpow_add hX, sub_eq_add_neg _ δ, add_comm (-δ)]
+    _ ≤ C * H ^ (-δ) * X ^ ((r : ℝ) - n) := by
+      refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hC) (by positivity)
+      exact rpow_le_rpow_of_nonpos hH hXH (neg_nonpos.mpr hδ)
+    _ = _ := by
+      rw [← mul_assoc, mul_assoc C _ (H ^ n), ← rpow_natCast H n, ← rpow_add hH]
+      ring_nf
+
 /-- If a product of nonnegative factors is at least `t > 0`, the nonpositive part `b` of the
 exponent `a + b` contributes at most `t ^ b` to the product of powers. -/
 theorem finsetProd_rpow_add_le {ι : Type*} (s : Finset ι) {x : ι → ℝ} {a b t : ℝ}
@@ -331,6 +385,17 @@ theorem exists_pos_lt_one_lt_rpow {θ : ℝ} (hθ : θ < 1) (β : ℝ) :
     refine ⟨c ^ β⁻¹, rpow_pos_of_pos hc0 _, rpow_lt_one hc0.le hc1 (inv_pos.2 hβ), ?_⟩
     rw [← rpow_mul hc0.le, inv_mul_cancel₀ hβ.ne', rpow_one]
     exact lt_max_of_lt_left (by linarith)
+
+/-- For `ρ < 1` and any real base `b`, some exponent `θ ∈ (0, 1)` has `b ^ θ * ρ < 1`. For `b ≠ 0`
+this holds for all small `θ > 0`, since `b ^ θ → 1` as `θ → 0`; for `b = 0` the product is `0`. -/
+theorem exists_mem_Ioo_rpow_mul_lt_one (b : ℝ) {ρ : ℝ} (hρ : ρ < 1) :
+    ∃ θ ∈ Set.Ioo (0 : ℝ) 1, b ^ θ * ρ < 1 := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · exact ⟨1 / 2, by norm_num, by simp⟩
+  have hlim : Filter.Tendsto (fun θ : ℝ => b ^ θ * ρ) (nhdsWithin 0 (Set.Ioi 0)) (nhds ρ) := by
+    simpa using (((continuous_const_rpow hb).tendsto 0).mul_const ρ).mono_left nhdsWithin_le_nhds
+  obtain ⟨θ, h, hθ⟩ := ((hlim.eventually_lt_const hρ).and (Ioo_mem_nhdsGT zero_lt_one)).exists
+  exact ⟨θ, hθ, h⟩
 
 /-- A real number below `√x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`. -/
 theorem exists_pos_lt_one_half_le_rpow_of_lt_sqrt {x A : ℝ} (h : A < √x) :
@@ -357,6 +422,28 @@ theorem exists_pos_le_one_mul_rpow_le (c : ℝ) {α b : ℝ} (hα : 0 < α) (hb 
     (s := Set.Ioi 0) ((ht.eventually (eventually_le_nhds hb)).and (eventually_le_nhds one_pos))).and
     self_mem_nhdsWithin).exists
   exact ⟨r, hr, hr1, hrb⟩
+
+/-- For `0 < α` and `0 < b`, some `ε₀ > 0` has `c ε ^ α ≤ b` for every `0 < ε ≤ ε₀`: take
+`ε₀ ∈ (0, 1]` with `max c 0 * ε₀ ^ α ≤ b`. -/
+theorem exists_pos_forall_mul_rpow_le (c : ℝ) {α b : ℝ} (hα : 0 < α) (hb : 0 < b) :
+    ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → c * ε ^ α ≤ b := by
+  obtain ⟨r, hr, -, hcr⟩ := exists_pos_le_one_mul_rpow_le (max c 0) hα hb
+  exact ⟨r, hr, fun ε hε hεr ↦ (mul_le_mul (le_max_left c 0) (rpow_le_rpow hε.le hεr hα.le)
+    (rpow_nonneg hε.le α) (le_max_right c 0)).trans hcr⟩
+
+/-- For `α < 1` and `ε > 0`, `K * ℓ ≤ ε * ℓ ^ α` for all small enough `ℓ ≥ 0`: then
+`K * ℓ ^ (1 - α) ≤ ε`. -/
+theorem exists_forall_mul_le_mul_rpow {α : ℝ} (hα : α < 1) (K : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > (0 : ℝ), ∀ ℓ, 0 ≤ ℓ → ℓ ≤ δ → K * ℓ ≤ ε * ℓ ^ α := by
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_mul_rpow_le K (sub_pos.2 hα) hε
+  refine ⟨δ, hδ, fun ℓ hℓ0 hℓ ↦ ?_⟩
+  rcases hℓ0.eq_or_lt with rfl | hℓ0
+  · simpa using mul_nonneg hε.le (rpow_nonneg le_rfl α)
+  calc K * ℓ = K * ℓ ^ (1 - α) * ℓ ^ α := by
+        rw [mul_assoc, ← rpow_add hℓ0, sub_add_cancel, rpow_one]
+    _ ≤ ε * ℓ ^ α := by
+        gcongr
+        exact h ℓ hℓ0 hℓ
 
 /-- For `0 < α`, `0 < b` and `0 < ε₀`, every `c (ε ^ (1 + α) + ε ^ α)` is at most `b` for some
 scale `ε ∈ (0, ε₀]`. -/
@@ -447,6 +534,15 @@ theorem rpow_le_rpow_add_mul_rpow_sub_one_mul_sub {p u v : ℝ} (hp₀ : 0 ≤ p
   rw [rpow_sub_one hv.ne']
   calc u ^ p ≤ (1 + p * ((u - v) / v)) * v ^ p := h
     _ = v ^ p + p * (v ^ p / v) * (u - v) := by field_simp
+
+/-- **Comparing a power with a linear function at a scale.** For `0 ≤ p ≤ 1` and `0 < v`, the power
+`u ^ p` is at most `v ^ p + v ^ (p - 1) * u`. -/
+theorem rpow_le_rpow_add_rpow_sub_one_mul {p u v : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (hu : 0 ≤ u)
+    (hv : 0 < v) : u ^ p ≤ v ^ p + v ^ (p - 1) * u := by
+  refine (rpow_le_rpow_add_mul_rpow_sub_one_mul_sub hp₀ hp₁ hu hv).trans ?_
+  have h₁ : p * (u - v) ≤ u := by nlinarith [mul_nonneg hp₀ hv.le]
+  have h₂ := mul_le_mul_of_nonneg_left h₁ (rpow_nonneg hv.le (p - 1))
+  linarith
 
 /-- **A Lipschitz bound for real powers away from zero.** For `p ≤ 1` and `0 < a`, the power
 `t ↦ t ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`, the largest absolute value

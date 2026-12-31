@@ -31,6 +31,8 @@ its mirror image.
   when the rectangle is a fully blocked rectangle of the original diagram.
 * `TauCeti.GridDiagram.fullyBlockedRectangleCount_mirror`: the matrix coefficients of the two
   differentials agree with source and target exchanged.
+* `TauCeti.GridDiagram.fullyBlockedDifferential_mirror_single_apply`: the same statement for the
+  coefficients of the differentials on single grid states.
 * `TauCeti.GridDiagram.toMatrix_fullyBlockedDifferential_mirror`: the matrix of the fully blocked
   differential of `G.mirror` in the basis of grid states is the transposed matrix of that of `G`,
   reindexed by the reflection of grid states.
@@ -69,6 +71,15 @@ theorem fullyBlockedRectangleCount_mirror (x y : GridState n) :
   exact (Finset.card_equiv (GridRectangleBetween.mirrorEquiv x y) fun R =>
     (G.mem_fullyBlockedRectangles_mirror x y R).symm).symm
 
+/-- The coefficient of `x` in the fully blocked differential of `y` for the reflected diagram is
+the coefficient of `y.mirror` in the differential of `x.mirror` for the original diagram. -/
+theorem fullyBlockedDifferential_mirror_single_apply (x y : GridState n) :
+    G.mirror.fullyBlockedDifferential (Finsupp.single y 1) x =
+      G.fullyBlockedDifferential (Finsupp.single x.mirror 1) y.mirror := by
+  rw [fullyBlockedDifferential_single_apply, fullyBlockedDifferential_single_apply,
+    ← G.fullyBlockedRectangleCount_mirror x.mirror y.mirror, GridState.mirror_mirror,
+    GridState.mirror_mirror]
+
 /-- **The fully blocked complex of the mirror image is the dual complex.** In the basis of grid
 states, the matrix of the fully blocked differential of `G.mirror` is the transpose of the matrix
 of the fully blocked differential of `G`, with rows and columns reindexed by the reflection of
@@ -80,10 +91,8 @@ theorem toMatrix_fullyBlockedDifferential_mirror :
         G.fullyBlockedDifferential).transpose.submatrix GridState.mirror GridState.mirror := by
   ext y x
   simp only [Matrix.submatrix_apply, Matrix.transpose_apply, LinearMap.toMatrix_apply,
-    Finsupp.basisSingleOne_repr, Finsupp.coe_basisSingleOne, LinearEquiv.refl_apply,
-    fullyBlockedDifferential_single_apply]
-  rw [← G.fullyBlockedRectangleCount_mirror y.mirror x.mirror, GridState.mirror_mirror,
-    GridState.mirror_mirror]
+    Finsupp.basisSingleOne_repr, Finsupp.coe_basisSingleOne, LinearEquiv.refl_apply]
+  exact G.fullyBlockedDifferential_mirror_single_apply y x
 
 end GridDiagram
 

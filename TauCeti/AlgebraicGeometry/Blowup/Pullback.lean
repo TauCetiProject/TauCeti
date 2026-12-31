@@ -267,6 +267,11 @@ theorem isPullback_blowupMapOfEq_of_flat {J : X'.IdealSheafData} (h : J = I.coma
     IsPullback J.blowupToBase (I.blowupMapOfEq h) g I.blowupToBase :=
   I.isPullback_blowupMapOfEq_of_isIso h
 
+/-- The map of blowups over a flat preimmersion is a preimmersion. -/
+instance isPreimmersion_blowupMap [IsPreimmersion g] : IsPreimmersion (I.blowupMap g) :=
+  MorphismProperty.IsStableUnderBaseChange.of_isPullback
+    (I.isPullback_blowupMap_of_flat g) inferInstance
+
 end Flat
 
 section Iso

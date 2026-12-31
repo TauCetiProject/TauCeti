@@ -41,9 +41,13 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
 * `TauCeti.mem_edgeSet_latticeGraph_iff` — every edge joins some `x` to `x + eᵢ`;
 * `TauCeti.latticeGraph_neighborSet` — the neighbours of `x` are the `2d` points `x ± eᵢ`;
 * `TauCeti.latticeGraph_degree` — every point has exactly `2d` neighbours;
+* `TauCeti.sum_neighborFinset_latticeGraph` — a sum over the neighbours of `x` as a sum over the
+  points `x ± eᵢ`;
 * `TauCeti.degree_eq_card_filter_of_le_latticeGraph` — in a subgraph `H` of `ℤ^d`, the degree of
   `x` counts the points `x ± eᵢ` adjacent to `x` in `H`;
 * `TauCeti.connected_latticeGraph` — the lattice is connected;
+* `SimpleGraph.Walk.latticeGraph_sum_abs_sub_le_length` — a walk is at least as long as the
+  `ℓ¹` distance between its endpoints;
 * `TauCeti.latticeGraph_zero` — `ℤ^0` is a single point and its lattice has no edge;
 * `TauCeti.latticeGraph_comap_extend` — extending by zero along an injection of coordinates embeds
   `ℤ^d` into `ℤ^{d'}` as an induced subgraph;
@@ -51,6 +55,8 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
   `2d (2d - 1) ^ (n - 1)` paths of length `n` start at `x`;
 * `TauCeti.latticeGraph_encard_setOfPred_isPath_length_getVert_one_le` — at most
   `(2d - 1) ^ (n - 1)` of the paths of length `n` from `x` have second vertex `y`;
+* `TauCeti.latticeGraph_encard_setOfPred_isCycle_length_snd_le` — at most `(2d - 1) ^ (n - 2)`
+  cycles of length `n` start at `x` with second vertex `y`;
 * `TauCeti.finite_ball_of_le_latticeGraph` — in a subgraph of `ℤ^d`, every ball of finite radius
   is finite.
 
@@ -123,6 +129,26 @@ theorem latticeGraph_apply_eq_of_ne_of_ne {x y : Fin d → ℤ} (h : (latticeGra
 
 end SimpleGraph.Adj
 
+namespace SimpleGraph.Walk
+
+open TauCeti
+
+variable {d : ℕ}
+
+/-- A walk in `ℤ^d` is at least as long as the `ℓ¹` distance between its endpoints. -/
+theorem latticeGraph_sum_abs_sub_le_length {x y : Fin d → ℤ}
+    (p : (latticeGraph d).Walk x y) : ∑ i, |y i - x i| ≤ p.length := by
+  induction p with
+  | nil => simp
+  | @cons x y z h p ih =>
+    calc ∑ i, |z i - x i| ≤ ∑ i, (|z i - y i| + |x i - y i|) :=
+          sum_le_sum fun i _ => (abs_sub_le _ _ _).trans_eq (by rw [abs_sub_comm (y i)])
+      _ ≤ _ := by
+          rw [sum_add_distrib, latticeGraph_adj.1 h, length_cons]
+          omega
+
+end SimpleGraph.Walk
+
 namespace TauCeti
 
 variable {d : ℕ}
@@ -191,6 +217,19 @@ theorem latticeGraph_degree (x : Fin d → ℤ) : (latticeGraph d).degree x = 2 
   rw [card_image_of_injective _ (injective_sumElim_add_sub_single x), card_univ,
     Fintype.card_sum, Fintype.card_fin, two_mul]
 
+/-- A sum over the neighbours of `x` in `ℤ^d` is the sum over the points `x + eᵢ` and `x - eᵢ`. -/
+theorem sum_neighborFinset_latticeGraph {M : Type*} [AddCommMonoid M] (x : Fin d → ℤ)
+    (f : (Fin d → ℤ) → M) : ∑ y ∈ (latticeGraph d).neighborFinset x, f y =
+      ∑ i, (f (x + Pi.single i 1) + f (x - Pi.single i 1)) := by
+  have h : (latticeGraph d).neighborFinset x =
+      univ.image (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1) := by
+    ext y
+    rw [mem_neighborFinset, ← mem_neighborSet, latticeGraph_neighborSet]
+    simp
+  rw [h, sum_image (injective_sumElim_add_sub_single x).injOn, Fintype.sum_sum_type,
+    sum_add_distrib]
+  simp only [Sum.elim_inl, Sum.elim_inr]
+
 /-- In a subgraph `H` of `ℤ^d`, the neighbours of `x` are those of the `2d` points `x ± eᵢ` that
 are adjacent to `x` in `H`. -/
 theorem neighborFinset_eq_image_filter_of_le_latticeGraph {H : SimpleGraph (Fin d → ℤ)}
@@ -251,6 +290,13 @@ theorem latticeGraph_encard_setOfPred_isPath_length_getVert_one_le (x y : Fin d 
     {q : Σ z, (latticeGraph d).Walk x z | q.2.IsPath ∧ q.2.length = n ∧ q.2.getVert 1 = y}.encard ≤
       ((2 * d - 1) ^ (n - 1) : ℕ) :=
   encard_setOfPred_isPath_length_getVert_one_le (fun _ => by simp) x y n
+
+/-- At most `(2d - 1) ^ (n - 2)` cycles of length `n` in `ℤ^d` start with the step
+from `x` to `y`. -/
+theorem latticeGraph_encard_setOfPred_isCycle_length_snd_le (x y : Fin d → ℤ) (n : ℕ) :
+    {c : (latticeGraph d).Walk x x | c.IsCycle ∧ c.length = n ∧ c.snd = y}.encard ≤
+      ((2 * d - 1) ^ (n - 2) : ℕ) :=
+  encard_setOfPred_isCycle_length_snd_le (fun _ => by simp) x y n
 
 /-- In a subgraph of `ℤ^d`, every ball of finite radius is finite. -/
 theorem finite_ball_of_le_latticeGraph {G : SimpleGraph (Fin d → ℤ)}

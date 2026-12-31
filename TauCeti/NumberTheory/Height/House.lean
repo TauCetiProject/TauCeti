@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.Global.Places.Height
 import TauCeti.NumberTheory.Height.SInteger
 import TauCeti.NumberTheory.NumberField.AdjoinPair
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -57,6 +58,8 @@ of bounded degree and bounded house.
 * `TauCeti.one_le_house`, `TauCeti.house_eq_one_iff`: a nonzero algebraic integer has house at
   least `1`, and Kronecker's theorem, an algebraic integer has house `1` exactly when it is a root
   of unity.
+* `TauCeti.exists_ringHom_one_le_norm`: a nonzero algebraic integer of an algebraic extension `K`
+  of `ℚ` has an image under some embedding `K →+* ℂ` of modulus at least `1`.
 * `TauCeti.exists_algEquiv_one_le_norm`: a nonzero algebraic integer of a finite normal subfield
   `L` of `ℂ` has a Galois conjugate over `ℚ` of modulus at least `1`.
 * `TauCeti.house_le_mahlerMeasure`,
@@ -90,7 +93,7 @@ of bounded degree and bounded house.
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), ch. 3, §3.4 and
   Exercises 3.5, 3.6; ch. 3, Lemma 3.6, p. 42, for the Galois conjugate of modulus at least `1`;
   ch. 3, Exercise 3.7, p. 60, for the lower bound `‖z‖ ≥ den(z)⁻ᵈ ⌈z⌉¹⁻ᵈ`.
-* C. Smyth, *The Mahler measure of algebraic numbers: a survey* (2008), §3.
+* C. Smyth, *The Mahler measure of algebraic numbers: a survey* (2008), §§3, 5.1 and 8.1.
 -/
 
 public section
@@ -276,9 +279,8 @@ theorem house_sum_le {ι : Type*} (s : Finset ι) {f : ι → F}
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih =>
-    have halg_sum : IsAlgebraic ℚ (∑ i ∈ s, f i) := by
-      rw [← mem_algebraicClosure_iff]
-      exact sum_mem fun i hi ↦ mem_algebraicClosure_iff.mpr (hf i (Finset.mem_cons_of_mem hi))
+    have halg_sum : IsAlgebraic ℚ (∑ i ∈ s, f i) :=
+      IsAlgebraic.sum fun i hi ↦ hf i (Finset.mem_cons_of_mem hi)
     rw [Finset.sum_cons, Finset.sum_cons]
     linarith [house_add_le (hf a (Finset.mem_cons_self a s)) halg_sum,
       ih fun i hi ↦ hf i (Finset.mem_cons_of_mem hi)]
@@ -302,6 +304,16 @@ theorem one_le_house {x : F} (hx : IsIntegral ℤ x) (h0 : x ≠ 0) : 1 ≤ hous
   rw [house_coe]
   rw [← IntermediateField.algebraMap_apply, isIntegral_algebraMap_iff] at hx
   exact NumberField.one_le_house_of_isIntegral hx (by simpa using h0)
+
+/-- **A conjugate in `ℂ` of modulus at least `1`.** In an algebraic extension `K` of `ℚ`, a
+nonzero algebraic integer `x` has a conjugate `σ x`, for some embedding `σ : K →+* ℂ`, of modulus
+at least `1`. For a number field `K` this is `NumberField.exists_conjugate_one_le_norm`. -/
+theorem exists_ringHom_one_le_norm {K : Type*} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K]
+    {x : K} (hx : IsIntegral ℤ x) (h0 : x ≠ 0) : ∃ σ : K →+* ℂ, 1 ≤ ‖σ x‖ := by
+  obtain ⟨z, hz, hzx⟩ := exists_mem_rootSet_norm_eq_house (Algebra.IsAlgebraic.isAlgebraic x)
+  rw [← Algebra.IsAlgebraic.range_eval_eq_rootSet_minpoly] at hz
+  obtain ⟨ψ, rfl⟩ := hz
+  exact ⟨ψ.toRingHom, (one_le_house hx h0).trans_eq hzx.symm⟩
 
 /-- **A Galois conjugate of modulus at least `1`.** A nonzero algebraic integer `x` of a finite
 normal subfield `L` of `ℂ` has a Galois conjugate `τ x`, for some `τ ∈ Gal(L/ℚ)`, of modulus at
@@ -352,6 +364,18 @@ theorem house_le_mahlerMeasure (x : F) : house x ≤ mahlerMeasure x := by
   rw [mahlerMeasure_eq_leadingCoeff_mul_prod]
   exact ((le_max_right 1 ‖z‖).trans h).trans
     (le_mul_of_one_le_left (zero_le_one.trans ((le_max_left 1 ‖z‖).trans h)) ha₀)
+
+/-- A real algebraic integer at least one is its own house if every other conjugate
+has modulus at most one. -/
+theorem _root_.IsIntegral.house_eq_of_forall_ne_norm_le_one {x : ℝ}
+    (hx : IsIntegral ℤ x) (h1 : 1 ≤ x)
+    (h : ∀ z ∈ (minpoly ℤ x).aroots ℂ, z ≠ x → ‖z‖ ≤ 1) : house x = x := by
+  refine le_antisymm ((house_le_mahlerMeasure x).trans_eq
+    (hx.mahlerMeasure_eq_of_forall_ne_norm_le_one h1 h)) ?_
+  have hle := norm_le_house (x := (x : ℂ)) (hx.algebraMap.tower_top (A := ℚ)).isAlgebraic
+  rw [Complex.norm_of_nonneg (zero_le_one.trans h1), ← Complex.ofRealHom_eq_coe,
+    house_map] at hle
+  exact hle
 
 /-- The Mahler measure is at most `a₀ max(1, ⌈x⌉)ᵈ`, where `a₀` is the leading coefficient of the
 primitive minimal polynomial and `d` the degree of `x`. -/
@@ -426,8 +450,9 @@ nonzero integer. -/
 theorem _root_.NumberField.one_le_norm_mul_house_pow {K : Type*} [Field K] [NumberField K]
     {x : K} (hx : IsIntegral ℤ x) (h0 : x ≠ 0) (σ : K →+* ℂ) :
     1 ≤ ‖σ x‖ * NumberField.house x ^ (Module.finrank ℚ K - 1) := by
-  have h1 : (1 : ℝ) ≤ |(Algebra.norm ℚ x : ℝ)| :=
-    NumberField.RingOfIntegers.one_le_abs_norm (α := ⟨x, hx⟩) fun h ↦ h0 (congr_arg Subtype.val h)
+  have h1 : (1 : ℝ) ≤ |(Algebra.norm ℚ x : ℝ)| := by
+    exact_mod_cast NumberField.RingOfIntegers.one_le_abs_norm (α := ⟨x, hx⟩)
+      fun h ↦ h0 (congr_arg Subtype.val h)
   rw [← Real.norm_eq_abs, Rat.norm_cast_real] at h1
   exact h1.trans (NumberField.norm_norm_le_norm_mul_house_pow x σ)
 

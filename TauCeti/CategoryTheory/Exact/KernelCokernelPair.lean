@@ -40,12 +40,15 @@ category with homology the notion coincides with Mathlib's
 
 ## Main results
 
+* `CategoryTheory.ShortComplex.ShortExact.of_map`: a functor reflecting the relevant
+  (co)limits reflects short exactness.
 * `TauCeti.IsKernelCokernelPair.of_iso` and `TauCeti.isKernelCokernelPair_iff_of_iso`: the
   class of kernel–cokernel pairs is closed under isomorphism of short complexes, as an exact
   structure requires.
 * `TauCeti.IsKernelCokernelPair.map`: a functor preserving the two relevant (co)limits carries
   kernel–cokernel pairs to kernel–cokernel pairs, and
-  `TauCeti.IsKernelCokernelPair.of_map`: a fully faithful functor reflects them.
+  `TauCeti.IsKernelCokernelPair.of_map`: a functor reflecting the relevant (co)limits
+  reflects them.
 * `TauCeti.IsKernelCokernelPair.op`, `TauCeti.isKernelCokernelPair_op_iff` and
   `TauCeti.isKernelCokernelPair_unop_iff`: the notion is self-dual, which is what makes the
   Bühler axioms transport to the opposite category.
@@ -278,11 +281,10 @@ theorem map {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (h : IsKernelCo
     [PreservesColimit (parallelPair S.f 0) F] : IsKernelCokernelPair (S.map F) :=
   ⟨⟨KernelFork.mapIsLimit _ h.fIsKernel F⟩, ⟨CokernelCofork.mapIsColimit _ h.gIsCokernel F⟩⟩
 
-/-- A fully faithful functor preserving zero morphisms *reflects* kernel–cokernel pairs. This
-is what makes a full subcategory inherit the kernel–cokernel pairs of its ambient category: the
-universal properties only have to be tested against objects of the subcategory. -/
+/-- A functor reflecting the kernel and cokernel diagrams detects kernel–cokernel pairs. -/
 theorem of_map {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (F : C ⥤ D)
-    [F.PreservesZeroMorphisms] [F.Full] [F.Faithful] (h : IsKernelCokernelPair (S.map F)) :
+    [F.PreservesZeroMorphisms] [ReflectsLimit (parallelPair S.g 0) F]
+    [ReflectsColimit (parallelPair S.f 0) F] (h : IsKernelCokernelPair (S.map F)) :
     IsKernelCokernelPair S :=
   ⟨⟨isLimitOfReflects F ((isLimitMapConeForkEquiv' F S.zero).symm h.fIsKernel)⟩,
     ⟨isColimitOfReflects F ((isColimitMapCoconeCoforkEquiv' F S.zero).symm h.gIsCokernel)⟩⟩
@@ -434,5 +436,16 @@ theorem isKernelCokernelPair_iff_shortExact [Balanced C] (S : ShortComplex C) [S
   ⟨fun h => h.shortExact, fun h => .of_shortExact h⟩
 
 end Preadditive
+
+/-- A zero-preserving functor to a balanced preadditive category reflects short exactness
+when it reflects the kernel and cokernel diagrams of the complex. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.of_map [HasZeroMorphisms C] [HasZeroObject C]
+    {S : ShortComplex C}
+    {D : Type u'} [Category.{v'} D] [Preadditive D] [Balanced D] (F : C ⥤ D)
+    [F.PreservesZeroMorphisms] [ReflectsLimit (parallelPair S.g 0) F]
+    [ReflectsColimit (parallelPair S.f 0) F] (h : (S.map F).ShortExact) : S.ShortExact := by
+  have hp := IsKernelCokernelPair.of_map F (IsKernelCokernelPair.of_shortExact h)
+  have := hp.hasHomology
+  exact hp.shortExact
 
 end TauCeti

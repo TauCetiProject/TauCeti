@@ -88,6 +88,8 @@ The orbits and fixed points of the model, its infinitesimal action, and the acti
 * `TauCeti.contDiff_weightRotation`, `TauCeti.fderiv_weightRotation_apply`: the rotation is
   jointly smooth in the angles and the point, and varying the angles by `a` moves the rotated point
   by the generator of `a`.
+* `TauCeti.frequently_halfSqRadii_eq`: there are points arbitrarily close to `0` with equal
+  positive half squared radii on a given set of coordinates, and vanishing elsewhere.
 * `TauCeti.halfSqRadii_weightRotation`, `TauCeti.contDiff_halfSqRadii`,
   `TauCeti.fderiv_halfSqRadii_apply`: the half squared radii are invariant under every rotation
   and smooth, with derivative `(δq, δp) ↦ (q_i δq_i + p_i δp_i)_i`.
@@ -107,6 +109,8 @@ The orbits and fixed points of the model, its infinitesimal action, and the acti
   particular `μ` takes values in the span of the weights (`TauCeti.weightMomentMap_mem_span`).
 * `Module.Basis.range_weightMomentMap_neg`: when the negated weights form a basis `b` of `𝔱*`,
   the image of `μ` is the cone of covectors with nonnegative coordinates in `b`.
+* `Module.Basis.range_weightMomentMap_of_repr`: when the weights are the coordinates in a basis `b`
+  of `𝔱`, the image of `μ` is the cone of covectors which are nonpositive on `b`.
 * `TauCeti.exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq`: if two families of
   weights give the same image modulo the annihilator of a set `S`, then on `S` every weight of
   either family is a nonnegative combination of the weights of the other.
@@ -186,6 +190,35 @@ theorem range_halfSqRadii : Set.range (halfSqRadii (ι := ι)) = Set.Ici 0 := by
   simp only [halfSqRadii_apply, PiLp.zero_apply]
   rw [sq_sqrt (mul_nonneg zero_le_two (hs i))]
   ring
+
+open Filter Topology in
+/-- **Points of `ℂ^ι` supported on given coordinates.** For an injective family `κ` of coordinates
+and a finite set `S` of its indices, there are points `z` of `ℂ^ι` arbitrarily close to `0` whose
+coordinates `κ i`, `i ∈ S`, have the same half squared radius `ε > 0`, and whose other coordinates
+vanish. -/
+theorem frequently_halfSqRadii_eq {ι' : Type*} [DecidableEq ι'] {κ : ι' → ι}
+    (hκ : Function.Injective κ) (S : Finset ι') :
+    ∃ᶠ z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι in 𝓝 0, ∃ ε > 0,
+      (∀ i, halfSqRadii z (κ i) = if i ∈ S then ε else 0) ∧
+      ∀ k, (z.1 k ≠ 0 ∨ z.2 k ≠ 0) → ∃ i ∈ S, κ i = k := by
+  classical
+  let w₁ : ι → ℝ := fun k ↦ if k ∈ S.image κ then 1 else 0
+  let w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι := (WithLp.toLp 2 w₁, 0)
+  -- `t • w` is continuous in `t`, read in the product topology of `ℝ^ι`.
+  have hc : Continuous fun t : ℝ ↦ t • w := by
+    have : (fun t : ℝ ↦ t • w) = fun t ↦ (WithLp.toLp 2 (t • w₁), 0) := by
+      ext t <;> simp [w]
+    rw [this]
+    exact ((PiLp.continuous_toLp 2 _).comp (continuous_id.smul continuous_const)).prodMk
+      continuous_const
+  have ht : Tendsto (fun t : ℝ ↦ t • w) (𝓝[>] 0) (𝓝 0) :=
+    (hc.tendsto' 0 0 (zero_smul ℝ w)).mono_left nhdsWithin_le_nhds
+  refine ht.frequently (Eventually.frequently ?_)
+  filter_upwards [self_mem_nhdsWithin] with t (htpos : 0 < t)
+  refine ⟨t ^ 2 / 2, by positivity, fun i ↦ ?_, fun k hk ↦ ?_⟩
+  · by_cases hi : i ∈ S <;> simp [halfSqRadii_apply, w, w₁, hκ.eq_iff, hi]
+  · by_contra hne
+    simp [w, w₁, hne] at hk
 
 section Smooth
 
@@ -659,6 +692,22 @@ theorem _root_.Module.Basis.range_weightMomentMap_neg (b : Module.Basis ι ℝ (
   ext ν
   exact b.mem_pointedCone_hull_range_iff ν
 
+/-- **The image of the weight model with a basis of weights is a simplicial cone.** If the weights
+`α k` are the coordinates in a basis `b` of `𝔱`, the image of the moment map is the cone
+`{ν | ν (b k) ≤ 0 for all k}`. -/
+theorem _root_.Module.Basis.range_weightMomentMap_of_repr {α : ι → StrongDual ℝ 𝔱}
+    (b : Module.Basis ι ℝ 𝔱) (hα : ∀ ξ k, b.repr ξ k = α k ξ) :
+    Set.range (weightMomentMap α) = {ν | ∀ k, ν (b k) ≤ 0} := by
+  classical
+  have := Module.Finite.of_basis b
+  -- The negated weights are the dual basis of `b`, read in `𝔱*`.
+  let b' := (b.dualBasis.map LinearMap.toContinuousLinearMap).map (LinearEquiv.neg ℝ)
+  have hb' : -⇑b' = α := funext fun k ↦ ContinuousLinearMap.ext fun ξ ↦ by
+    simp [b', hα]
+  rw [← hb', b'.range_weightMomentMap_neg]
+  ext ν
+  simp [b', Module.Basis.dualBasis_repr]
+
 open scoped Pointwise in
 /-- **Weights with the same cone modulo an annihilator.** If the annihilator of a set `S` plus the
 image of the weight model of `α'` equals the annihilator of `S` plus the image of the weight model
@@ -685,12 +734,12 @@ theorem exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq {κ : 
 
 open scoped Pointwise in
 /-- **Weights with the same cone, lattice and count agree.** Let `α` and `α'` be families of
-weights on a finite-dimensional `𝔱`, indexed by finite types of the same cardinality, which
-separate the points of a subspace `S` and each have at most `dim S` members not vanishing on `S`.
-If the annihilator of `S` plus the image of the weight model is the same for `α` and `α'`, and a
-point of `S` has all values `α i ξ` in `2πℤ` exactly when it has all values `α' j ξ` in `2πℤ`, then
-`α` and `α'` agree on `S` after reindexing. -/
-theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq [FiniteDimensional ℝ 𝔱]
+weights on `𝔱`, indexed by finite types of the same cardinality, which separate the points of a
+subspace `S` and each have at most `dim S` members not vanishing on `S`. If the annihilator of `S`
+plus the image of the weight model is the same for `α` and `α'`, and a point of `S` has all values
+`α i ξ` in `2πℤ` exactly when it has all values `α' j ξ` in `2πℤ`, then `α` and `α'` agree on `S`
+after reindexing. -/
+theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq
     {κ : Type*} [Fintype κ] {S : Submodule ℝ 𝔱} {α : ι → StrongDual ℝ 𝔱}
     {α' : κ → StrongDual ℝ 𝔱} (hcard : Fintype.card ι = Fintype.card κ)
     (hsep : ∀ ξ ∈ S, (∀ i, α i ξ = 0) → ξ = 0) (hsep' : ∀ ξ ∈ S, (∀ j, α' j ξ = 0) → ξ = 0)

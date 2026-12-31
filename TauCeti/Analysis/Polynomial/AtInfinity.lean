@@ -11,8 +11,8 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.MeasureTheory.Integral.Asymptotics
 
@@ -81,11 +81,8 @@ variable {P : Polynomial ℂ}
 `P z / z ^ m → 1` in the cocompact filter. -/
 theorem Monic.tendsto_eval_div_pow_natDegree_cocompact (hP : P.Monic) :
     Tendsto (fun z ↦ P.eval z / z ^ P.natDegree) (cocompact ℂ) (𝓝 1) := by
-  have hz : ∀ᶠ z : ℂ in cocompact ℂ, z ≠ 0 :=
-    (isCompact_singleton (x := (0 : ℂ))).compl_mem_cocompact
-  have he := Polynomial.isEquivalent_cobounded_leading_monomial (P := P)
-  simp only [hP.leadingCoeff, one_mul, Metric.cobounded_eq_cocompact] at he
-  exact (isEquivalent_iff_tendsto_one (hz.mono fun z hz ↦ pow_ne_zero _ hz)).mp he
+  simpa [hP.leadingCoeff, Metric.cobounded_eq_cocompact] using
+    tendsto_eval_div_pow_natDegree_cobounded P
 
 -- Polynomial growth bounds at infinity: `‖z‖ ^ m ≤ c ‖P z‖` for `m ≥ 1`, and
 -- `‖A z‖ ≤ c ‖z‖ ^ (deg A)`, `‖B z‖ ≤ c ‖z‖ ^ (deg B)`.

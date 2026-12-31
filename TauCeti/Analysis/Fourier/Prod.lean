@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Prod
@@ -21,7 +22,8 @@ transforms of `f` and `g` (`Real.fourier_prod_smul`, and `Real.fourier_prod_mul`
 `g`), by Fubini's theorem: the character `𝐞 (-⟪(x, y), (ξ, η)⟫)` is `𝐞 (-⟪x, ξ⟫) 𝐞 (-⟪y, η⟫)`.
 The same holds for a tensor product read through a linear isometry `e : Z ≃ WithLp 2 (E × D)`,
 such as `ℝⁿ⁺ᵐ ≃ WithLp 2 (ℝⁿ × ℝᵐ)` (`Real.fourier_comp_linearIsometryEquiv_prod_smul` and
-`Real.fourier_comp_linearIsometryEquiv_prod_mul`).
+`Real.fourier_comp_linearIsometryEquiv_prod_mul`), in particular for Schwartz functions
+(`SchwartzMap.fourier_apply_eq_mul_of_forall_apply_eq_mul`).
 
 The partial Fourier transforms take the Fourier transform in one variable only:
 `Real.partialFourierSnd f (x, η) = 𝓕 (f (x, ·)) η` and
@@ -472,3 +474,25 @@ theorem partialFourierFst_partialFourierFst {f : WithLp 2 (E × D) → F} {p : W
 end Partial
 
 end Real
+
+namespace SchwartzMap
+
+variable {E D Z : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D]
+  [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+  [MeasurableSpace Z] [BorelSpace Z]
+
+open scoped SchwartzMap
+
+/-- The Fourier transform of a Schwartz tensor product read through a linear isometry
+`e : Z ≃ WithLp 2 (E × D)` is the tensor product of the Fourier transforms: if
+`U z = u (e z).1 * v (e z).2`, then `𝓕 U ζ = 𝓕 u (e ζ).1 * 𝓕 v (e ζ).2`. -/
+theorem fourier_apply_eq_mul_of_forall_apply_eq_mul (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D))
+    {u : 𝓢(E, ℂ)} {v : 𝓢(D, ℂ)} {U : 𝓢(Z, ℂ)} (hU : ∀ z, U z = u (e z).fst * v (e z).snd)
+    (ζ : Z) : 𝓕 U ζ = 𝓕 u (e ζ).fst * 𝓕 v (e ζ).snd := by
+  rw [fourier_coe, show (U : Z → ℂ) = _ from funext hU,
+    Real.fourier_comp_linearIsometryEquiv_prod_mul, fourier_coe, fourier_coe]
+
+end SchwartzMap

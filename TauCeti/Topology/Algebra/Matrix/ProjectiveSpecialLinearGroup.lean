@@ -1,17 +1,19 @@
 /-
-Copyright (c) 2026 The Tau Ceti authors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti authors and The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti authors
+Authors: The Tau Ceti authors, The Tau Ceti contributors
 -/
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Dilation
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
 # Topology on projective special linear groups
@@ -23,7 +25,8 @@ the image of `SL(2, ℤ)` in `PSL(2, R)` is discrete when the integer cast is a 
 embedding. In a discrete subgroup, convergent lifts eventually lift their limit. Finally, the
 translations `Matrix.ProjectiveSpecialLinearGroup.upperRightHom x` and the lower transvections
 `Matrix.ProjectiveSpecialLinearGroup.lowerLeftHom c` depend continuously on their parameter for any
-topology on the coefficient ring.
+topology on the coefficient ring. The projective dilation family is continuous in its real
+parameter.
 
 ## Main results
 
@@ -41,6 +44,8 @@ topology on the coefficient ring.
   translations depend continuously on their parameter.
 * `Matrix.ProjectiveSpecialLinearGroup.continuous_lowerLeftHom`: so do the projective lower
   transvections.
+* `Matrix.ProjectiveSpecialLinearGroup.continuous_mk_dilation` gives continuity of the projective
+  real dilation family.
 -/
 
 public section
@@ -160,15 +165,8 @@ namespace Matrix.ProjectiveSpecialLinearGroup
 theorem continuous_mk_transvection {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     [TopologicalSpace R] {i j : n} (h : i ≠ j) :
     Continuous fun c : R ↦
-      (SpecialLinearGroup.transvection h c : ProjectiveSpecialLinearGroup n R) := by
-  have hc : Continuous fun c : R ↦ (SpecialLinearGroup.transvection h c : Matrix n n R) := by
-    refine continuous_matrix fun k l ↦ ?_
-    simp only [SpecialLinearGroup.transvection_coe, Matrix.add_apply, Matrix.single_apply]
-    by_cases hkl : i = k ∧ j = l
-    · obtain ⟨rfl, rfl⟩ := hkl
-      simpa [h] using continuous_id'
-    · simpa [hkl] using continuous_const
-  exact continuous_quot_mk.comp (Topology.IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr hc)
+      (SpecialLinearGroup.transvection h c : ProjectiveSpecialLinearGroup n R) :=
+  continuous_quot_mk.comp (SpecialLinearGroup.continuous_transvection h)
 
 /-- The translation `upperRightHom x ∈ PSL(2, R)` depends continuously on `x` for any topology
 on `R`. -/
@@ -183,5 +181,10 @@ topology on `R`. -/
 theorem continuous_lowerLeftHom {R : Type*} [CommRing R] [TopologicalSpace R] :
     Continuous (lowerLeftHom : R → PSL(2, R)) :=
   (continuous_mk_transvection _).congr fun c ↦ (lowerLeftHom_apply c).symm
+
+/-- The class of the dilation matrix depends continuously on its signed real parameter. -/
+@[fun_prop]
+theorem continuous_mk_dilation : Continuous fun s : ℝ ↦ (↑(dilation s) : PSL(2, ℝ)) :=
+  QuotientGroup.continuous_mk.comp SpecialLinearGroup.continuous_dilation
 
 end Matrix.ProjectiveSpecialLinearGroup

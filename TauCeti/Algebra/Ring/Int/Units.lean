@@ -32,10 +32,12 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 
 ## Main results
 
+* `Int.not_isUnit_iff_one_lt_natAbs` detects nonunit Smith entries by their absolute values.
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
 * `Int.units_ne_iff_mul_eq_neg_one`: `u ≠ v ↔ u * v = -1` for signs `u v : ℤˣ`.
 * `Int.units_eq_one_iff_eq_one_iff_eq`: `(u = 1 ↔ v = 1) ↔ u = v` for signs `u v : ℤˣ`.
 * `Int.units_eq_one_neg_or_neg_one`: two distinct signs in `ℤˣ` are `(1, -1)` or `(-1, 1)`.
+* `Int.units_coe_lt_coe_iff`: `(s : ℤ) < t ↔ s = -1 ∧ t = 1` for signs `s t : ℤˣ`.
 * `Int.units_eq_iff_eq_of_mul_eq_mul`: if `u * v = u' * v'` then `u = v ↔ u' = v'`.
 * `Int.cast_units_sq`, `Int.cast_units_mul_self`, `Int.cast_units_mul_mul_cast`: the square of a
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
@@ -85,6 +87,14 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 
 public section
 
+/-- A nonzero integer is a nonunit exactly when its absolute value exceeds one. -/
+theorem Int.not_isUnit_iff_one_lt_natAbs {a : ℤ} (ha : a ≠ 0) :
+    ¬ IsUnit a ↔ 1 < a.natAbs := by
+  rw [Int.isUnit_iff_natAbs_eq]
+  have := Int.natAbs_pos.mpr ha
+  omega
+
+
 namespace Int
 
 /-- Two signs are equal exactly when their product is `1`. -/
@@ -106,6 +116,11 @@ theorem units_eq_one_neg_or_neg_one {u v : ℤˣ} (h : u ≠ v) :
     (u = 1 ∧ v = -1) ∨ (u = -1 ∧ v = 1) := by
   have hv : v = -u := Int.units_ne_iff_eq_neg.mp h.symm
   rcases Int.units_eq_one_or u with rfl | rfl <;> simp [hv]
+
+/-- One sign is less than another, as integers, exactly when they are `-1` and `1`. -/
+theorem units_coe_lt_coe_iff {s t : ℤˣ} : (s : ℤ) < t ↔ s = -1 ∧ t = 1 := by
+  rcases Int.units_eq_one_or s with rfl | rfl <;> rcases Int.units_eq_one_or t with rfl | rfl <;>
+    decide
 
 /-- Two pairs of signs with the same product agree in the same cases: if `u * v = u' * v'` then
 `u = v` exactly when `u' = v'`. -/

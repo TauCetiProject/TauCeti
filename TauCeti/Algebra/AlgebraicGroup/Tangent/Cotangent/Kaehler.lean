@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
@@ -41,7 +42,10 @@ over `R`. For a finite locally free group `G = Spec H` this is Fargues's identit
   `x ↦ ∑ S(x₍₁₎) d x₍₂₎`.
 * `TauCeti.HopfAlgebra.kaehlerDifferentialEquivTensorCotangentSpace`: the `H`-linear equivalence
   `Ω[H⁄R] ≃ₗ[H] H ⊗[R] ω`.
-* The instance `Module.Finite H Ω[H⁄R]` when `ω` is finite over `R`.
+* The instances `Module.Finite H Ω[H⁄R]` and `Module.Free H Ω[H⁄R]` when `ω` is finite, respectively
+  free, over `R`.
+* `TauCeti.HopfAlgebra.D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem`: the differential of a
+  homomorphism to the additive group vanishes exactly when it vanishes at the identity.
 * `TauCeti.HopfAlgebra.fittingIdeal_kaehlerDifferential`: `Fitt_k(Ω[H⁄R]) = Fitt_k(ω) H`.
 
 ## References
@@ -261,10 +265,33 @@ theorem kaehlerDifferentialEquivTensorCotangentSpace_invariantDifferential (x : 
   rw [← one_smul H (invariantDifferential R H x),
     ← kaehlerDifferentialEquivTensorCotangentSpace_symm_tmul, LinearEquiv.apply_symm_apply]
 
+/-- The invariant differential of a primitive element, that is, of a homomorphism to the additive
+group, is its differential. -/
+theorem invariantDifferential_of_isPrimitiveElem {x : H}
+    (hx : _root_.Bialgebra.IsPrimitiveElem R x) :
+    invariantDifferential R H x = KaehlerDifferential.D R H x := by
+  simp [invariantDifferential, hx.comul_eq_tmul_add_tmul]
+
+/-- The differential of a primitive element vanishes if and only if it vanishes at the identity. -/
+theorem D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem {x : H}
+    (hx : _root_.Bialgebra.IsPrimitiveElem R x) :
+    KaehlerDifferential.D R H x = 0 ↔ cotangentMap R H x = 0 := by
+  rw [← invariantDifferential_of_isPrimitiveElem hx,
+    ← (kaehlerDifferentialEquivTensorCotangentSpace R H).map_eq_zero_iff,
+    kaehlerDifferentialEquivTensorCotangentSpace_invariantDifferential]
+  -- The counit sends `1 ⊗ [x]` back to `[x]`.
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, tmul_zero]⟩
+  simpa using congrArg (TensorProduct.lid R _) (congrArg ((counit (R := R) (A := H)).rTensor _) h)
+
 /-- If the cotangent space at the identity is finite over `R`, the Kähler differentials are
 finite over `H`. -/
 instance [Module.Finite R (CotangentSpace R H)] : Module.Finite H Ω[H⁄R] :=
   Module.Finite.equiv (kaehlerDifferentialEquivTensorCotangentSpace R H).symm
+
+/-- If the cotangent space at the identity is free over `R`, the Kähler differentials are free
+over `H`. -/
+instance [Module.Free R (CotangentSpace R H)] : Module.Free H Ω[H⁄R] :=
+  .of_equiv (kaehlerDifferentialEquivTensorCotangentSpace R H).symm
 
 variable (R H) in
 /-- **The Fitting ideals of the Kähler differentials of a Hopf algebra.** If the cotangent space

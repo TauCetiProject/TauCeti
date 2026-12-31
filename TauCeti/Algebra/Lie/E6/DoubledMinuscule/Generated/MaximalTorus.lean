@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.E6.DoubledMinuscule.Generated.WeightTorus
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.Lie.E6.DoubledMinuscule.MaximalTorus
 import TauCeti.Algebra.Lie.E6.DoubledMinuscule.StandardComodule
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
@@ -13,6 +14,7 @@ import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.Ring.Pushout
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -41,9 +43,19 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fpqcTopology`: a faithfully flat map covers;
   conversely `TauCeti.CommAlgCat.comap_surjective_of_generate_singleton_mem_fpqcTopology`: a
   single map that covers is surjective on prime spectra.
+* `TauCeti.CommAlgCat.map_injective_of_isSeparated_fpqcTopology`: the sections of a separated
+  presheaf are determined by their images along a faithfully flat map.
+* `TauCeti.CommAlgCat.eq_of_isSeparated_fpqcTopology_of_forall_map_eq`: the same for finitely many
+  algebras with faithfully flat product.
+* `TauCeti.CommAlgCat.fpqcTopology_le_iff` characterizes the topology by faithfully flat
+  singletons and finite product decompositions.
+* `TauCeti.CommAlgCat.bot_mem_fpqcTopology_iff`: the empty family covers exactly the zero algebra.
+* `TauCeti.CommAlgCat.wEqualsLocallyBijective_fpqcTopology`: on presheaves of large enough types,
+  fpqc sheafification inverts precisely the locally bijective morphisms.
 
 The algebraic fppf topology is in `TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fppf`, and the
-check that `ℤ → ℚ` is flat but not an fpqc cover in
+checks that `ℤ → ℚ` is flat but not an fpqc cover, and that `{ℤ → ℤ[1/p], ℤ → ℤ_(p)}` is an fpqc
+but not a Zariski cover, in
 `TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Examples`.
 -/
 
@@ -51,7 +63,7 @@ public section
 
 open CategoryTheory Limits Opposite
 
-universe u
+universe u v
 
 namespace TauCeti.CommAlgCat
 
@@ -77,6 +89,15 @@ variable (R) in
 theorem fpqcTopology_def : fpqcTopology R = (fpqcPrecoverage R).toGrothendieck := by
   unfold fpqcTopology
   rfl
+
+variable (R) in
+/-- For presheaves of types in a universe `max (u + 1) v` at least as large as that of the affine
+site, fpqc sheafification inverts precisely the fpqc locally bijective morphisms. This is
+`GrothendieckTopology.wEqualsLocallyBijective_type_max` with its universes specialized, because
+instance search does not find `v` there. -/
+instance wEqualsLocallyBijective_fpqcTopology :
+    (fpqcTopology R).WEqualsLocallyBijective (Type (max (u + 1) v)) :=
+  GrothendieckTopology.wEqualsLocallyBijective_type_max.{v} _
 
 /-- Membership in the fpqc precoverage, for an arbitrary presieve. -/
 theorem mem_fpqcPrecoverage_iff {X : (CommAlgCat.{u} R)ᵒᵖ} {S : Presieve X} :
@@ -113,36 +134,25 @@ theorem ofArrows_mem_fpqcPrecoverage_iff {ι : Type*} {S : (CommAlgCat.{u} R)ᵒ
   · rintro ⟨hflat, s, hs⟩
     refine ⟨fun _ _ hg ↦ by obtain ⟨i⟩ := hg; exact hflat i, s.card,
       fun k ↦ (X (s.equivFin.symm k)).unop, fun k ↦ (f (s.equivFin.symm k)).unop, fun k ↦ ⟨_⟩, ?_⟩
-    refine (TauCeti.faithfullyFlat_pi_iff _).mpr ⟨fun k ↦ hflat _, fun p ↦ ?_⟩
-    obtain ⟨i, hi, q, hq⟩ := hs p
-    have key (j : s) (hj : (j : ι) = i) :
-        ∃ q : PrimeSpectrum (X j).unop, q.comap (f j).unop.hom.toRingHom = p := by
-      subst hj
-      exact ⟨q, hq⟩
-    obtain ⟨k, hk⟩ := s.equivFin.symm.surjective ⟨i, hi⟩
-    exact ⟨k, key _ (congrArg Subtype.val hk)⟩
+    exact (TauCeti.faithfullyFlat_pi_comp_iff_of_surjective s.equivFin.symm.surjective
+      fun i : s ↦ (f i).unop.hom.toRingHom).mpr
+        ((TauCeti.faithfullyFlat_pi_finset_iff _ s).mpr ⟨fun i _ ↦ hflat i, hs⟩)
 
 /-- A finite family covers iff its product map is faithfully flat. -/
 theorem ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat {ι : Type*} [_root_.Finite ι]
     {S : (CommAlgCat.{u} R)ᵒᵖ} {X : ι → (CommAlgCat.{u} R)ᵒᵖ} (f : ∀ i, X i ⟶ S) :
     Presieve.ofArrows X f ∈ fpqcPrecoverage R S ↔
       (RingHom.pi fun i ↦ (f i).unop.hom.toRingHom).FaithfullyFlat := by
-  classical
-  cases nonempty_fintype ι
-  rw [ofArrows_mem_fpqcPrecoverage_iff, TauCeti.faithfullyFlat_pi_iff]
-  refine and_congr_right fun _ ↦ ⟨fun ⟨s, hs⟩ p ↦ ?_, fun h ↦ ⟨Finset.univ, fun p ↦ ?_⟩⟩
-  · obtain ⟨i, -, hi⟩ := hs p
-    exact ⟨i, hi⟩
-  · obtain ⟨i, hi⟩ := h p
-    exact ⟨i, Finset.mem_univ i, hi⟩
+  rw [ofArrows_mem_fpqcPrecoverage_iff, TauCeti.faithfullyFlat_pi_iff_exists_finset]
+  exact and_congr_right fun h ↦ exists_congr fun s ↦ ((TauCeti.faithfullyFlat_pi_finset_iff
+    (fun i ↦ (f i).unop.hom.toRingHom) s).trans (and_iff_right fun i _ ↦ h i)).symm
 
 /-- A single map covers iff it is faithfully flat. -/
 @[simp]
 theorem singleton_mem_fpqcPrecoverage_iff {S X : (CommAlgCat.{u} R)ᵒᵖ} (f : X ⟶ S) :
     Presieve.singleton f ∈ fpqcPrecoverage R S ↔ f.unop.hom.toRingHom.FaithfullyFlat := by
   rw [← Presieve.ofArrows_pUnit.{0}, ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat,
-    TauCeti.faithfullyFlat_pi_iff, RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
-  simp [Function.Surjective]
+    TauCeti.faithfullyFlat_pi_iff_of_unique]
 
 /-- **Replacing a finite family by its product.** A finite family `A ⟶ Bᵢ` is an fpqc covering
 family iff the single map `A ⟶ ∏ Bᵢ` is. -/
@@ -170,9 +180,7 @@ instance : (fpqcPrecoverage R).IsStableUnderBaseChange where
     refine (ofArrows_mem_fpqcPrecoverage_iff p₁).mpr
       ⟨fun i ↦ CommRingCat.flat.of_isPushout (hpo i).flip (hflat i), s, ?_⟩
     have hs' : (RingHom.pi fun i : s ↦ (f i).unop.hom.toRingHom).FaithfullyFlat :=
-      (TauCeti.faithfullyFlat_pi_iff _).mpr ⟨fun i ↦ hflat i, fun p ↦ by
-        obtain ⟨i, hi, hq⟩ := hs p
-        exact ⟨⟨i, hi⟩, hq⟩⟩
+      (TauCeti.faithfullyFlat_pi_finset_iff _ s).mpr ⟨fun i _ ↦ hflat i, hs⟩
     intro p
     obtain ⟨i, q, hq⟩ := ((TauCeti.faithfullyFlat_pi_iff _).mp
       (hs'.pi_of_isPushout fun i : s ↦ hpo i)).2 p
@@ -221,6 +229,60 @@ theorem generate_singleton_op_mem_fpqcTopology {A B : CommAlgCat.{u} R} (φ : A 
     Sieve.generate (Presieve.singleton φ.op) ∈ fpqcTopology R (op A) :=
   Precoverage.generate_mem_toGrothendieck ((singleton_mem_fpqcPrecoverage_iff φ.op).mpr hφ)
 
+/-- For a presheaf which is separated for the fpqc topology, a section over `A` is determined by its
+image over a faithfully flat `A`-algebra `B`. -/
+theorem map_injective_of_isSeparated_fpqcTopology {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type v}
+    (hF : Presieve.IsSeparated (fpqcTopology R) F) {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
+    (hφ : φ.hom.toRingHom.FaithfullyFlat) : Function.Injective (F.map φ.op.op) :=
+  Presieve.isSeparatedFor_singleton.mp <| Presieve.isSeparatedFor_iff_generate.mpr <|
+    hF _ (generate_singleton_op_mem_fpqcTopology φ hφ)
+
+/-- For a presheaf which is separated for the fpqc topology, a section over `A` is determined by its
+images over finitely many `A`-algebras `B i` with faithfully flat product. -/
+theorem eq_of_isSeparated_fpqcTopology_of_forall_map_eq {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type v}
+    (hF : Presieve.IsSeparated (fpqcTopology R) F) {ι : Type*} [_root_.Finite ι]
+    {A : CommAlgCat.{u} R} {B : ι → CommAlgCat.{u} R} (f : ∀ i, A ⟶ B i)
+    (hf : (RingHom.pi fun i ↦ (f i).hom.toRingHom).FaithfullyFlat) {x y : F.obj (op (op A))}
+    (h : ∀ i, F.map (f i).op.op x = F.map (f i).op.op y) : x = y :=
+  (Presieve.isSeparatedFor_iff_generate.mpr
+    (hF _ (generate_ofArrows_mem_fpqcTopology f hf))).ext fun _ _ ⟨i⟩ ↦ h i
+
+/-- The affine fpqc topology is generated by faithfully flat singleton covers and finite
+product decompositions, including the empty decomposition of the zero algebra. -/
+theorem fpqcTopology_le_iff {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ} :
+    fpqcTopology R ≤ J ↔
+      (∀ {A B : CommAlgCat.{u} R} (f : A ⟶ B), f.hom.toRingHom.FaithfullyFlat →
+        Sieve.generate (Presieve.singleton f.op) ∈ J (op A)) ∧
+      ∀ {n : ℕ} {A : CommAlgCat.{u} R} {B : Fin n → CommAlgCat.{u} R} (π : ∀ i, A ⟶ B i),
+        Function.Bijective (RingHom.pi fun i ↦ (π i).hom.toRingHom) →
+          Sieve.ofArrows (fun i ↦ op (B i)) (fun i ↦ (π i).op) ∈ J (op A) := by
+  refine ⟨fun h ↦ ⟨fun f hf ↦ h _ (generate_singleton_op_mem_fpqcTopology f hf),
+    fun π hπ ↦ h _ (generate_ofArrows_mem_fpqcTopology π (.of_bijective hπ))⟩, ?_⟩
+  rintro ⟨hs, hp⟩ X S hS
+  obtain ⟨n, B, f, hf, hmem⟩ := mem_fpqcTopology_iff.mp hS
+  let C : CommAlgCat.{u} R := .of R (∀ i, B i)
+  let g : X.unop ⟶ C := CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom)
+  let π (i : Fin n) : C ⟶ B i := CommAlgCat.ofHom (Pi.evalAlgHom R (fun i ↦ B i) i)
+  have hπ : Function.Bijective (RingHom.pi fun i ↦ (π i).hom.toRingHom) := by
+    -- The underlying ring map of AlgHom.pi is RingHom.pi.
+    have he : (RingHom.pi fun i ↦ (π i).hom.toRingHom) = RingHom.id C :=
+      congrArg AlgHom.toRingHom (AlgHom.pi_evalAlgHom R (fun i ↦ B i))
+    rw [he]
+    exact Function.bijective_id
+  -- The underlying ring map of g is likewise the product map in hf.
+  refine J.transitive (hs g hf) S ?_
+  rintro Y _ ⟨_, k, _, ⟨⟩, rfl⟩
+  rw [Sieve.pullback_comp]
+  apply J.pullback_stable
+  refine J.superset_covering ?_ (hp π hπ)
+  rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+  intro i
+  have he : g ≫ π i = f i := by
+    ext x
+    exact AlgHom.pi_apply (R := R) (fun i ↦ (f i).hom) x i
+  rw [Sieve.pullback_apply, ← op_comp, he]
+  exact hmem i
+
 /-- **A single map that is an fpqc cover is surjective on prime spectra.** -/
 theorem comap_surjective_of_generate_singleton_mem_fpqcTopology {A B : CommAlgCat.{u} R}
     (φ : A ⟶ B) (hφ : Sieve.generate (Presieve.singleton φ.op) ∈ fpqcTopology R (op A)) :
@@ -236,5 +298,19 @@ theorem comap_surjective_of_generate_singleton_mem_fpqcTopology {A B : CommAlgCa
     rw [← Quiver.Hom.unop_op (f i), hfac, unop_comp, _root_.CommAlgCat.Hom.toRingHom_comp,
       Quiver.Hom.unop_op]
   exact ⟨q.comap h.unop.hom.toRingHom, by rw [hf, PrimeSpectrum.comap_comp_apply]⟩
+
+/-- The empty sieve covers `A` for the fpqc topology iff `A` is the zero algebra. -/
+theorem bot_mem_fpqcTopology_iff {A : CommAlgCat.{u} R} :
+    (⊥ : Sieve (op A)) ∈ fpqcTopology R (op A) ↔ Subsingleton A := by
+  rw [mem_fpqcTopology_iff, ← PrimeSpectrum.isEmpty_iff_subsingleton]
+  refine ⟨fun ⟨n, B, f, hff, hS⟩ ↦ ⟨fun p ↦ ?_⟩, fun _ ↦ ⟨0, nofun, nofun, ?_, nofun⟩⟩
+  · obtain ⟨i, -⟩ := ((TauCeti.faithfullyFlat_pi_iff _).mp hff).2 p
+    exact (Sieve.bot_apply _).mp (hS i)
+  · exact (TauCeti.faithfullyFlat_pi_iff _).mpr ⟨nofun, isEmptyElim⟩
+
+/-- The empty family covers the zero algebra for the fpqc topology. -/
+theorem bot_mem_fpqcTopology {A : CommAlgCat.{u} R} [Subsingleton A] :
+    (⊥ : Sieve (op A)) ∈ fpqcTopology R (op A) :=
+  bot_mem_fpqcTopology_iff.mpr ‹_›
 
 end TauCeti.CommAlgCat

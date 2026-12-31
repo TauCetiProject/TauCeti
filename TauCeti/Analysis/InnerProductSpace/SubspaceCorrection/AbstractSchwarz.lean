@@ -40,10 +40,23 @@ which is exempt from the strengthened Cauchy–Schwarz inequalities.
 * `TauCeti.isLeast_inner_ringInverse_sum_schwarzOp`: when the additive operator `P` is
   invertible, `⟪P⁻¹ u, u⟫` is the least value of `∑ i, ‖w i‖²` over the decompositions
   `u = ∑ i, Rt i (w i)`.
+* `TauCeti.norm_sq_le_mul_inner_sum_schwarzOp`: a splitting `u = ∑ i, Rt i (w i)` of one vector with
+  `∑ i, ‖w i‖² ≤ K ‖u‖²` gives `‖u‖² ≤ K ⟪P u, u⟫`.
 * `TauCeti.IsStableDecomposition.inv_mul_norm_sq_le`: under a stable decomposition,
   `(C₀²)⁻¹ ‖u‖² ≤ ⟪P u, u⟫`.
 * `TauCeti.norm_schwarzOp_le` and `TauCeti.norm_sum_schwarzOp_le`: `‖schwarzOp Rt i‖ ≤ ω`, and
   `‖∑ i, schwarzOp Rt i‖ ≤ ω ‖ε‖` for a family satisfying the strengthened inequalities.
+* `TauCeti.IsLocallyStable.norm_schwarzOp_apply_sq_le`,
+  `TauCeti.IsLocallyStable.norm_schwarzOp_apply_le` and
+  `TauCeti.IsLocallyStable.mul_inner_schwarzOp_apply_le`: one correction under local stability,
+  `‖Pᵢ x‖² ≤ ω ⟪Pᵢ x, x⟫`, `‖Pᵢ x‖ ≤ √ω ‖(Rt i)† x‖` and `(2 - ω) ⟪Pᵢ x, x⟫ ≤ ‖x‖² - ‖x - Pᵢ x‖²`.
+* `TauCeti.IsStrengthenedCauchySchwarz.apply_self_eq_one_or_eq_zero`,
+  `TauCeti.IsStrengthenedCauchySchwarz.inner_adjoint_le` and
+  `TauCeti.IsStrengthenedCauchySchwarz.norm_schwarzOp_apply_sq_le`: `ε k k = 1` unless the
+  extension map of the local space `k + 1` is zero, which bounds the local inner products and
+  `‖Pᵢ x‖²`.
+* `TauCeti.IsStrengthenedCauchySchwarz.norm_sum_schwarzOp_succ_apply_sq_le`:
+  `‖∑ k, P (k + 1) u‖² ≤ ‖ε‖² ω ∑ k, ‖(Rt (k + 1))† u‖²`.
 * `TauCeti.schwarz_upper`: `⟪P u, u⟫ ≤ ω (‖ε‖ + 1) ‖u‖²`.
 * `TauCeti.spectrum_schwarz_subset`: the spectrum of `P` lies in `[(C₀²)⁻¹, ω (‖ε‖ + 1)]`.
 
@@ -87,6 +100,13 @@ theorem schwarzOp_def (Rt : ∀ i, Vi i →L[ℝ] V) (i : ι) :
     schwarzOp Rt i = Rt i ∘L adjoint (Rt i) :=
   (rfl)
 
+/-- For subspace inclusions, the Schwarz operator is the orthogonal projection. -/
+@[simp]
+theorem schwarzOp_subtypeL (W : ι → Submodule ℝ V) [∀ i, CompleteSpace (W i)] (i : ι) :
+    schwarzOp (fun j ↦ (W j).subtypeL) i = (W i).starProjection := by
+  rw [schwarzOp_def, Submodule.adjoint_subtypeL]
+  rfl
+
 /-- The value of `schwarzOp Rt i` at `u` is `Rt i ((Rt i)† u)`. -/
 @[simp]
 theorem schwarzOp_apply (Rt : ∀ i, Vi i →L[ℝ] V) (i : ι) (u : V) :
@@ -115,14 +135,10 @@ theorem inner_schwarzOp_apply_self (Rt : ∀ i, Vi i →L[ℝ] V) (i : ι) (u : 
 theorem norm_schwarzOp_le {Rt : ∀ i, Vi i →L[ℝ] V} {i : ι} {ω : ℝ} (hω0 : 0 ≤ ω)
     (hω : ∀ u ∈ Set.range (adjoint (Rt i)), ‖Rt i u‖ ^ 2 ≤ ω * ‖u‖ ^ 2) :
     ‖schwarzOp Rt i‖ ≤ ω := by
-  refine ContinuousLinearMap.opNorm_le_bound _ hω0 fun u ↦ ?_
-  have h1 : ‖schwarzOp Rt i u‖ ^ 2 ≤ ω * (‖schwarzOp Rt i u‖ * ‖u‖) :=
-    (hω _ ⟨u, rfl⟩).trans (mul_le_mul_of_nonneg_left
-      ((inner_schwarzOp_apply_self Rt i u).symm.le.trans (real_inner_le_norm _ _)) hω0)
-  rcases (norm_nonneg (schwarzOp Rt i u)).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact mul_nonneg hω0 (norm_nonneg u)
-  · exact le_of_mul_le_mul_left (by linarith) hpos
+  apply ContinuousLinearMap.norm_le_of_norm_sq_le_mul_re_inner _ hω0
+  intro u
+  rw [RCLike.re_to_real, inner_schwarzOp_apply_self]
+  exact hω _ ⟨u, rfl⟩
 
 section Fintype
 
@@ -195,20 +211,28 @@ theorem isStableDecomposition_iff {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ : ℝ} :
       ∀ u : V, ∃ w : ∀ i, Vi i, u = ∑ i, Rt i (w i) ∧ ∑ i, ‖w i‖ ^ 2 ≤ C₀ ^ 2 * ‖u‖ ^ 2 :=
   Iff.rfl
 
-/-- Under a stable decomposition with constant `C₀`, `‖u‖² ≤ C₀² ⟪P u, u⟫` for the additive
-Schwarz operator `P = ∑ i, Pᵢ`. -/
-theorem IsStableDecomposition.norm_sq_le {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ : ℝ}
-    (h : IsStableDecomposition Rt C₀) (u : V) :
-    ‖u‖ ^ 2 ≤ C₀ ^ 2 * ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ := by
-  obtain ⟨w, hu, hw⟩ := h u
+/-- **The lower bound from one stable splitting.** If `u = ∑ i, Rt i (w i)` with
+`∑ i, ‖w i‖² ≤ K ‖u‖²`, then `‖u‖² ≤ K ⟪P u, u⟫` for the additive Schwarz operator `P = ∑ i, Pᵢ`.
+Only the vector `u` is split, so the ranges of the `Rt i` need not span the space. -/
+theorem norm_sq_le_mul_inner_sum_schwarzOp {Rt : ∀ i, Vi i →L[ℝ] V} {K : ℝ} {u : V}
+    {w : ∀ i, Vi i} (hu : u = ∑ i, Rt i (w i)) (hw : ∑ i, ‖w i‖ ^ 2 ≤ K * ‖u‖ ^ 2) :
+    ‖u‖ ^ 2 ≤ K * ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ := by
   have hP := inner_sum_schwarzOp_apply_self_nonneg Rt u
   have key := inner_sum_apply_sq_le Rt u w
   rw [← hu, real_inner_self_eq_norm_sq] at key
   rcases (sq_nonneg ‖u‖).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact mul_nonneg (sq_nonneg _) hP
-  · have h2 := key.trans (mul_le_mul_of_nonneg_right hw hP)
-    exact le_of_mul_le_mul_left (by linarith) hpos
+  · have : u = 0 := by simpa using h0.symm
+    simp [this]
+  · refine le_of_mul_le_mul_left ?_ hpos
+    linarith [mul_le_mul_of_nonneg_right hw hP]
+
+/-- Under a stable decomposition with constant `C₀`, `‖u‖² ≤ C₀² ⟪P u, u⟫` for the additive
+Schwarz operator `P = ∑ i, Pᵢ`. -/
+theorem IsStableDecomposition.norm_sq_le {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ : ℝ}
+    (h : IsStableDecomposition Rt C₀) (u : V) :
+    ‖u‖ ^ 2 ≤ C₀ ^ 2 * ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ :=
+  have ⟨_, hu, hw⟩ := h u
+  norm_sq_le_mul_inner_sum_schwarzOp hu hw
 
 /-- **The lower bound of the additive Schwarz operator** (Toselli–Widlund, Lemma 2.5, (2.13)):
 under a stable decomposition with constant `C₀`, `(C₀²)⁻¹ ‖u‖² ≤ ⟪P u, u⟫`. -/
@@ -252,6 +276,36 @@ theorem IsLocallyStable.norm_schwarzOp_le {Rt : ∀ i, Vi i →L[ℝ] V} {ω : �
     (h : IsLocallyStable Rt ω) (i : ι) : ‖schwarzOp Rt i‖ ≤ ω :=
   TauCeti.norm_schwarzOp_le h.1.le (h.2 i)
 
+omit [Fintype ι] in
+/-- Under local stability with constant `ω`, `‖Pᵢ x‖² ≤ ω ⟪Pᵢ x, x⟫`. -/
+theorem IsLocallyStable.norm_schwarzOp_apply_sq_le {Rt : ∀ i, Vi i →L[ℝ] V} {ω : ℝ}
+    (h : IsLocallyStable Rt ω) (i : ι) (x : V) :
+    ‖schwarzOp Rt i x‖ ^ 2 ≤ ω * ⟪schwarzOp Rt i x, x⟫_ℝ := by
+  rw [inner_schwarzOp_apply_self, schwarzOp_apply]
+  exact (isLocallyStable_iff.1 h).2 i _ ⟨x, rfl⟩
+
+omit [Fintype ι] in
+/-- Under local stability with constant `ω`, `‖Pᵢ x‖ ≤ √ω ‖(Rt i)† x‖`. -/
+theorem IsLocallyStable.norm_schwarzOp_apply_le {Rt : ∀ i, Vi i →L[ℝ] V} {ω : ℝ}
+    (h : IsLocallyStable Rt ω) (i : ι) (x : V) :
+    ‖schwarzOp Rt i x‖ ≤ √ω * ‖adjoint (Rt i) x‖ := by
+  have hx := h.norm_schwarzOp_apply_sq_le i x
+  rw [inner_schwarzOp_apply_self] at hx
+  rw [← Real.sqrt_sq (norm_nonneg (schwarzOp Rt i x)), ← Real.sqrt_sq (norm_nonneg (adjoint _ x)),
+    ← Real.sqrt_mul (isLocallyStable_iff.1 h).1.le]
+  exact Real.sqrt_le_sqrt hx
+
+omit [Fintype ι] in
+/-- **The energy decrease of one correction**: under local stability with constant `ω`,
+`(2 - ω) ⟪Pᵢ x, x⟫ ≤ ‖x‖² - ‖x - Pᵢ x‖²`. -/
+theorem IsLocallyStable.mul_inner_schwarzOp_apply_le {Rt : ∀ i, Vi i →L[ℝ] V} {ω : ℝ}
+    (h : IsLocallyStable Rt ω) (i : ι) (x : V) :
+    (2 - ω) * ⟪schwarzOp Rt i x, x⟫_ℝ ≤ ‖x‖ ^ 2 - ‖x - schwarzOp Rt i x‖ ^ 2 := by
+  have hx := h.norm_schwarzOp_apply_sq_le i x
+  have hc := real_inner_comm x (schwarzOp Rt i x)
+  rw [norm_sub_sq_real]
+  linarith
+
 open scoped Matrix.Norms.L2Operator
 
 /-- If the ranges of the extension maps satisfy the strengthened Cauchy–Schwarz inequalities
@@ -263,25 +317,19 @@ theorem norm_sum_schwarzOp_le [DecidableEq ι] {Rt : ∀ i, Vi i →L[ℝ] V} {�
     (hε : ∀ i j (u : Vi i) (v : Vi j), ⟪Rt i u, Rt j v⟫_ℝ ≤ ε i j * ‖Rt i u‖ * ‖Rt j v‖)
     (hω : ∀ i, ∀ u ∈ Set.range (adjoint (Rt i)), ‖Rt i u‖ ^ 2 ≤ ω * ‖u‖ ^ 2) :
     ‖∑ i, schwarzOp Rt i‖ ≤ ω * ‖ε‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hω0 (norm_nonneg ε)) fun u ↦ ?_
-  have h1 : ‖(∑ i, schwarzOp Rt i) u‖ ^ 2 ≤
-      ω * ‖ε‖ * (‖(∑ i, schwarzOp Rt i) u‖ * ‖u‖) := by
-    calc ‖(∑ i, schwarzOp Rt i) u‖ ^ 2 = ‖∑ i, schwarzOp Rt i u‖ ^ 2 := by
-          rw [sum_apply]
-      _ ≤ ‖ε‖ * ∑ i, ‖schwarzOp Rt i u‖ ^ 2 :=
-          ε.norm_sum_sq_le_l2_opNorm_mul_of_inner_le _ fun i j ↦ hε i j _ _
-      _ ≤ ‖ε‖ * ∑ i, ω * ‖adjoint (Rt i) u‖ ^ 2 :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hω i _ ⟨u, rfl⟩)
-            (norm_nonneg ε)
-      _ = ω * ‖ε‖ * ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ := by
-          rw [inner_sum_schwarzOp_apply_self, ← Finset.mul_sum]
-          ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left (real_inner_le_norm _ _)
-          (mul_nonneg hω0 (norm_nonneg ε))
-  rcases (norm_nonneg ((∑ i, schwarzOp Rt i) u)).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact mul_nonneg (mul_nonneg hω0 (norm_nonneg ε)) (norm_nonneg u)
-  · exact le_of_mul_le_mul_left (by linarith) hpos
+  apply ContinuousLinearMap.norm_le_of_norm_sq_le_mul_re_inner _
+    (mul_nonneg hω0 (norm_nonneg ε))
+  intro u
+  calc ‖(∑ i, schwarzOp Rt i) u‖ ^ 2 = ‖∑ i, schwarzOp Rt i u‖ ^ 2 := by
+        rw [sum_apply]
+    _ ≤ ‖ε‖ * ∑ i, ‖schwarzOp Rt i u‖ ^ 2 :=
+        ε.norm_sum_sq_le_l2_opNorm_mul_of_inner_le _ fun i j ↦ hε i j _ _
+    _ ≤ ‖ε‖ * ∑ i, ω * ‖adjoint (Rt i) u‖ ^ 2 :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hω i _ ⟨u, rfl⟩)
+          (norm_nonneg ε)
+    _ = ω * ‖ε‖ * RCLike.re ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ := by
+        rw [RCLike.re_to_real, inner_sum_schwarzOp_apply_self, ← Finset.mul_sum]
+        ring
 
 end Fintype
 
@@ -334,10 +382,70 @@ theorem spectrum_schwarz_subset {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ ω : ℝ}
     {ε : Matrix (Fin N) (Fin N) ℝ} (h₀ : IsStableDecomposition Rt C₀)
     (hε : IsStrengthenedCauchySchwarz Rt ε) (hω : IsLocallyStable Rt ω) :
     spectrum ℝ (∑ i, schwarzOp Rt i) ⊆ Set.Icc ((C₀ ^ 2)⁻¹) (ω * (‖ε‖ + 1)) := fun _ hc ↦
-  ⟨ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner _
-      h₀.inv_mul_norm_sq_le hc,
-    ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq _
-      (schwarz_upper hε hω) hc⟩
+  by simpa only [Set.mem_Icc, Set.mem_ofPred_eq, RCLike.re_to_real] using
+    And.intro (ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner _
+      (fun u ↦ by simpa only [RCLike.re_to_real] using h₀.inv_mul_norm_sq_le u) hc)
+      (ContinuousLinearMap.spectrum_subset_re_le_of_re_inner_le _
+        (fun u ↦ by simpa only [RCLike.re_to_real] using schwarz_upper hε hω u) hc)
+
+omit [CompleteSpace V] [∀ i, CompleteSpace (Vi i)] in
+/-- Under the strengthened Cauchy–Schwarz inequalities, each diagonal entry `ε k k` is `1`
+unless the extension map of the local space of index `k + 1` is zero. -/
+theorem IsStrengthenedCauchySchwarz.apply_self_eq_one_or_eq_zero {Rt : ∀ i, Vi i →L[ℝ] V}
+    {ε : Matrix (Fin N) (Fin N) ℝ} (hε : IsStrengthenedCauchySchwarz Rt ε) (k : Fin N) :
+    ε k k = 1 ∨ Rt k.succ = 0 := by
+  obtain ⟨h01, hcs⟩ := isStrengthenedCauchySchwarz_iff.1 hε
+  refine or_iff_not_imp_left.2 fun hk ↦ ContinuousLinearMap.ext fun v ↦ ?_
+  have hlt : ε k k < 1 := lt_of_le_of_ne (h01 k k).2 hk
+  have h := hcs k k v v
+  rw [real_inner_self_eq_norm_sq, abs_of_nonneg (sq_nonneg _), mul_assoc, ← sq] at h
+  have h0 : ‖Rt k.succ v‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖Rt k.succ v‖]
+  simpa using h0
+
+/-- Under the strengthened Cauchy–Schwarz inequalities, the local inner product on the local
+space of index `k + 1` satisfies `⟪(Rt i)† x, (Rt i)† y⟫ ≤ ε k k ‖(Rt i)† x‖ ‖(Rt i)† y‖`,
+`i = k + 1`. -/
+theorem IsStrengthenedCauchySchwarz.inner_adjoint_le {Rt : ∀ i, Vi i →L[ℝ] V}
+    {ε : Matrix (Fin N) (Fin N) ℝ} (hε : IsStrengthenedCauchySchwarz Rt ε) (k : Fin N) (x y : V) :
+    ⟪adjoint (Rt k.succ) x, adjoint (Rt k.succ) y⟫_ℝ ≤
+      ε k k * ‖adjoint (Rt k.succ) x‖ * ‖adjoint (Rt k.succ) y‖ := by
+  rcases hε.apply_self_eq_one_or_eq_zero k with h | h
+  · rw [h, one_mul]
+    exact real_inner_le_norm _ _
+  · simp [h]
+
+/-- Under the strengthened Cauchy–Schwarz inequalities and local stability with constant `ω`,
+the Schwarz operator of the local space of index `i = k + 1` satisfies
+`‖Pᵢ x‖² ≤ ‖ε‖ ω ‖(Rt i)† x‖²`. -/
+theorem IsStrengthenedCauchySchwarz.norm_schwarzOp_apply_sq_le {Rt : ∀ i, Vi i →L[ℝ] V}
+    {ε : Matrix (Fin N) (Fin N) ℝ} {ω : ℝ} (hε : IsStrengthenedCauchySchwarz Rt ε)
+    (hω : IsLocallyStable Rt ω) (k : Fin N) (x : V) :
+    ‖schwarzOp Rt k.succ x‖ ^ 2 ≤ ‖ε‖ * (ω * ‖adjoint (Rt k.succ) x‖ ^ 2) := by
+  rcases hε.apply_self_eq_one_or_eq_zero k with h | h
+  · have h1 : 1 ≤ ‖ε‖ := by simpa [h] using ε.norm_apply_le_l2_opNorm k k
+    have h2 := hω.norm_schwarzOp_apply_sq_le k.succ x
+    rw [inner_schwarzOp_apply_self] at h2
+    exact h2.trans (le_mul_of_one_le_left
+      (mul_nonneg (isLocallyStable_iff.1 hω).1.le (sq_nonneg _)) h1)
+  · simp [h]
+
+/-- Under the strengthened Cauchy–Schwarz inequalities and local stability with constant `ω`,
+the local Schwarz operators satisfy `‖∑ k, P (k + 1) u‖² ≤ ‖ε‖² ω ∑ k, ‖(Rt (k + 1))† u‖²`. -/
+theorem IsStrengthenedCauchySchwarz.norm_sum_schwarzOp_succ_apply_sq_le
+    {Rt : ∀ i, Vi i →L[ℝ] V} {ε : Matrix (Fin N) (Fin N) ℝ} {ω : ℝ}
+    (hε : IsStrengthenedCauchySchwarz Rt ε) (hω : IsLocallyStable Rt ω) (u : V) :
+    ‖∑ k : Fin N, schwarzOp Rt k.succ u‖ ^ 2 ≤
+      ‖ε‖ ^ 2 * (ω * ∑ k : Fin N, ‖adjoint (Rt k.succ) u‖ ^ 2) := by
+  obtain ⟨-, hcs⟩ := isStrengthenedCauchySchwarz_iff.1 hε
+  have h := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) ↦ hε.norm_schwarzOp_apply_sq_le hω k u
+  rw [← Finset.mul_sum, ← Finset.mul_sum] at h
+  calc _ ≤ ‖ε‖ * ∑ k : Fin N, ‖schwarzOp Rt k.succ u‖ ^ 2 :=
+        ε.norm_sum_sq_le_l2_opNorm_mul_of_inner_le _ fun k m ↦ by
+          simpa only [schwarzOp_apply] using (le_abs_self _).trans
+            (hcs k m (adjoint (Rt k.succ) u) (adjoint (Rt m.succ) u))
+    _ ≤ ‖ε‖ * (‖ε‖ * (ω * ∑ k : Fin N, ‖adjoint (Rt k.succ) u‖ ^ 2)) :=
+        mul_le_mul_of_nonneg_left h (norm_nonneg ε)
+    _ = _ := by ring
 
 end Coarse
 

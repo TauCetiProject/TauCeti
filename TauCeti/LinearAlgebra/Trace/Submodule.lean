@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Trace.Exact
+import Mathlib.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
 # Traces on spanning and complementary invariant submodules
 
 When two invariant subspaces span a finite-dimensional vector space, the sum of the traces
-on them is the ambient trace plus the trace on their intersection. Over any commutative ring `R`,
+on them is the ambient trace plus the trace on their intersection, and an endomorphism that acts as
+the identity on one member of a spanning family of subspaces and as zero on all others has trace
+equal to that member's dimension. Over any commutative ring `R`,
 when two finite free invariant submodules are complementary, the ambient trace is the sum of the
 traces on the two summands; over an integral domain `R`, on a rank-one invariant line `R ∙ v`
 (`v ≠ 0`) in a torsion-free module, the trace is the eigenvalue on `v`.
@@ -25,6 +28,25 @@ namespace LinearMap
 section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- **Trace of a projection onto one summand of a spanning family.** If a family of subspaces
+`W i` spans a finite-dimensional vector space `V` and an endomorphism `f` acts as the identity on
+`W q` and as `0` on `W i` for every `i ≠ q`, then `f` is a projection onto `W q`, so its trace is
+`Module.finrank K (W q)`. -/
+theorem trace_eq_finrank_of_iSup_eq_top {ι : Type*} {W : ι → Submodule K V} {f : V →ₗ[K] V}
+    (q : ι) (hspan : ⨆ i, W i = ⊤)
+    (hq : ∀ x ∈ W q, f x = x) (hzero : ∀ i ≠ q, ∀ x ∈ W i, f x = 0) :
+    trace K V f = (Module.finrank K (W q) : K) := by
+  have hle : (⊤ : Submodule K V) ≤ (W q).comap f := by
+    rw [← hspan]
+    refine iSup_le fun i x hx ↦ ?_
+    by_cases hi : i = q
+    · subst hi
+      rw [Submodule.mem_comap, hq x hx]
+      exact hx
+    · rw [Submodule.mem_comap, hzero i hi x hx]
+      exact zero_mem _
+  exact LinearMap.IsProj.trace (p := W q) ⟨fun _ ↦ hle Submodule.mem_top, hq⟩
 
 /-- **Inclusion-exclusion for traces.** If two invariant subspaces span the whole space,
 the sum of their traces equals the ambient trace plus the trace on their intersection. -/
@@ -55,12 +77,8 @@ theorem trace_eq_trace_restrict_add_trace_restrict
     [Module.Free R B] [Module.Finite R B] (hAB : IsCompl A B) (f : M →ₗ[R] M)
     (hA : ∀ x ∈ A, f x ∈ A) (hB : ∀ x ∈ B, f x ∈ B) :
     trace R M f = trace R A (f.restrict hA) + trace R B (f.restrict hB) := by
-  have h : (Submodule.prodEquivOfIsCompl A B hAB).conj
-      (prodMap (f.restrict hA) (f.restrict hB)) = f := by
-    refine ext fun v ↦ ?_
-    obtain ⟨⟨a, b⟩, rfl⟩ := (Submodule.prodEquivOfIsCompl A B hAB).surjective v
-    simp [LinearEquiv.conj_apply]
-  exact (congrArg (trace R M) h.symm).trans ((trace_conj' _ _).trans (trace_prodMap' _ _))
+  rw [← trace_prodMap', ← Submodule.conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict hAB hA hB,
+    trace_conj']
 
 /-- **Trace on a spanned invariant line.** Over an integral domain `R`, if `v ≠ 0` in a torsion-free
 `R`-module `M` is an eigenvector of `f` with eigenvalue `c`, then the restriction of `f` to `R ∙ v`

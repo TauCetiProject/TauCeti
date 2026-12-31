@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExactCocha
 /-!
 # The long exact sequence of continuous cohomology for topological coefficients
 
-Let `G` be a locally compact group (for instance a profinite group) and let
+Let `G` be a topological group (for instance a profinite group) and let
 `0 → X₁ → X₂ → X₃ → 0` be a topologically short exact sequence of topological representations
 (`CategoryTheory.ShortComplex.TopShortExact`): `X₁ → X₂` is a topological embedding, the sequence
 is exact at `X₂`, `X₂ → X₃` has a continuous set-theoretic section, and `G` acts jointly
@@ -28,7 +28,8 @@ sequence. This applies to compact coefficients, for which the section exists whe
 modules are profinite as additive groups
 (`AddMonoidHom.exists_continuous_section_of_surjective`), and to sequences such as
 `0 → T → V → V/T → 0` for a lattice `T` in a `ℚ_p`-vector space, where the quotient is discrete.
-For discrete coefficients it is the long exact sequence of
+For compact `G` and discrete coefficients the sequence agrees, after forgetting topologies, with the
+long exact sequence of
 `TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence`.
 
 The connecting map `δ` is the snake-lemma connecting map of the short exact sequence of
@@ -72,7 +73,7 @@ open _root_.ContinuousCohomology TauCeti.ContinuousCohomology
 universe u v
 
 variable {R : Type u} [Ring R] [TopologicalSpace R]
-  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {S : ShortComplex (TopRep.{v} R G)} (hS : S.TopShortExact)
 
 /-- **The connecting map of continuous cohomology** `δ : Hⁿ(G, X₃) ⟶ Hⁿ⁺¹(G, X₁)` attached to a
@@ -115,11 +116,13 @@ theorem delta_apply (n : ℕ) (z₃ : cocycles S.X₃ n)
         (S.X₁.homogeneousCochains.iCycles (n + 1) z₁) =
       (S.X₂.homogeneousCochains.d n (n + 1)).hom x₂) :
     hS.delta n (π S.X₃ n z₃) = π S.X₁ (n + 1) z₁ := by
+  -- Mathlib's cochain functor acts by the compatible-pair cochain maps at `φ = id`.
+  simp only [cochainsResMap_id_eq] at hx₂ hx₁
   let F := forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R)
   let hS' := hS.cochains_shortExact_moduleCat
   -- The snake lemma in `ModuleCat R`, on the cycles built from `z₃` and `z₁`, which are the images
   -- of `z₃` and `z₁` under `mapCyclesIso`.
-  let S' := (S.map (continuousCochainsFunctor R G)).map (F.mapHomologicalComplex (.up ℕ))
+  let S' := (S.map (homogeneousCochainsFunctor R G)).map (F.mapHomologicalComplex (.up ℕ))
   have hx₃ : (forget₂ (ModuleCat R) AddCommGrpCat).map (S'.X₃.d n (n + 1))
       (S.X₃.homogeneousCochains.iCycles n z₃) = 0 :=
     ConcreteCategory.congr_hom (S.X₃.homogeneousCochains.iCycles_d n (n + 1)) z₃
@@ -178,7 +181,8 @@ theorem exists_delta_witness (n : ℕ) (z : cocycles S.X₃ n) :
 the kernel of the coefficient map induced by `X₁ → X₂`. -/
 theorem longExact_exact₁ (n : ℕ) :
     Function.Exact (hS.delta n)
-      ((forget₂ (TopModuleCat R) (ModuleCat R)).map (coeffMap S.f (n + 1))) := by
+      ((forget₂ (TopModuleCat R) (ModuleCat R)).map
+        ((continuousCohomologyFunctor _ _ (n + 1)).map S.f)) := by
   -- Transport the snake-lemma exactness along the three `mapHomologyIso`s. Both maps are
   -- conjugates `e.inv ≫ φ ≫ e'.hom` (`delta_def`, `forget₂_map_coeffMap`), so each ladder square
   -- `e.hom ≫ (e.inv ≫ φ ≫ e'.hom) = φ ≫ e'.hom` is read off by `Iso.inv_comp_eq`.
@@ -194,7 +198,10 @@ theorem longExact_exact₁ (n : ℕ) :
 include hS in
 /-- **Exactness at `Hⁿ(G, X₂)`**: the image of the coefficient map induced by `X₁ → X₂` is the
 kernel of the coefficient map induced by `X₂ → X₃`. -/
-theorem longExact_exact₂ (n : ℕ) : Function.Exact (coeffMap S.f n) (coeffMap S.g n) :=
+theorem longExact_exact₂ (n : ℕ) :
+    Function.Exact (M := continuousCohomology n S.X₁) (N := continuousCohomology n S.X₂)
+      (P := continuousCohomology n S.X₃) ((continuousCohomologyFunctor R G n).map S.f)
+      ((continuousCohomologyFunctor R G n).map S.g) :=
   TopModuleCat.exact_of_forget₂_map_eq (forget₂_map_coeffMap _ _) (forget₂_map_coeffMap _ _)
     ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
       (hS.cochains_shortExact_moduleCat.homology_exact₂ n))
@@ -202,7 +209,8 @@ theorem longExact_exact₂ (n : ℕ) : Function.Exact (coeffMap S.f n) (coeffMap
 /-- **Exactness at `Hⁿ(G, X₃)`**: the image of the coefficient map induced by `X₂ → X₃` is the
 kernel of the connecting map `Hⁿ(G, X₃) ⟶ Hⁿ⁺¹(G, X₁)`. -/
 theorem longExact_exact₃ (n : ℕ) :
-    Function.Exact ((forget₂ (TopModuleCat R) (ModuleCat R)).map (coeffMap S.g n))
+    Function.Exact
+      ((forget₂ (TopModuleCat R) (ModuleCat R)).map ((continuousCohomologyFunctor _ _ n).map S.g))
       (hS.delta n) := by
   -- Transport the snake-lemma exactness along the three `mapHomologyIso`s, as in
   -- `longExact_exact₁`.
@@ -214,16 +222,24 @@ theorem longExact_exact₃ (n : ℕ) :
     (congrArg ModuleCat.Hom.hom ((Iso.inv_comp_eq _).1 (forget₂_map_coeffMap S.g n).symm).symm)
     (congrArg ModuleCat.Hom.hom ((Iso.inv_comp_eq _).1 (hS.delta_def n).symm).symm)
 
+-- The `simp` lemmas below state their coefficient maps through `dsimp% only`: Mathlib's
+-- `continuousCohomologyFunctor` is an `abbrev`, which `simp` unfolds to a `homologyMap` before it
+-- looks a term up, so the plain `(continuousCohomologyFunctor _ _ n).map f` form is never found.
 /-- The connecting map kills the image of `Hⁿ(G, X₂) → Hⁿ(G, X₃)`. -/
 @[reassoc (attr := simp)]
 theorem coeffMap_g_comp_delta (n : ℕ) :
-    (forget₂ (TopModuleCat R) (ModuleCat R)).map (coeffMap S.g n) ≫ hS.delta n = 0 :=
+    (forget₂ (TopModuleCat R) (ModuleCat R)).map
+      (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+        ((continuousCohomologyFunctor.{u, v, v} R G n).map S.g)) ≫ hS.delta n = 0 :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (hS.longExact_exact₃ n).apply_apply_eq_zero x
 
 /-- The coefficient map `Hⁿ⁺¹(G, X₁) → Hⁿ⁺¹(G, X₂)` kills the image of the connecting map. -/
 @[reassoc (attr := simp)]
 theorem delta_comp_coeffMap_f (n : ℕ) :
-    hS.delta n ≫ (forget₂ (TopModuleCat R) (ModuleCat R)).map (coeffMap S.f (n + 1)) = 0 :=
+    hS.delta n ≫
+      (forget₂ (TopModuleCat R) (ModuleCat R)).map
+        (dsimp% only [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
+          ((continuousCohomologyFunctor.{u, v, v} R G (n + 1)).map S.f)) = 0 :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (hS.longExact_exact₁ n).apply_apply_eq_zero x
 
 /-- **Naturality of the connecting map.** A morphism `φ` from one topologically short exact
@@ -240,12 +256,15 @@ Hⁿ(G, X₃') --δ--> Hⁿ⁺¹(G, X₁')
 @[reassoc]
 theorem delta_naturality {S' : ShortComplex (TopRep.{v} R G)} (hS' : S'.TopShortExact)
     (φ : S ⟶ S') (n : ℕ) :
-    hS.delta n ≫ (forget₂ (TopModuleCat R) (ModuleCat R)).map (coeffMap φ.τ₁ (n + 1)) =
-      (forget₂ (TopModuleCat R) (ModuleCat R)).map (coeffMap φ.τ₃ n) ≫ hS'.delta n := by
+    hS.delta n ≫
+      (forget₂ (TopModuleCat R) (ModuleCat R)).map
+        ((continuousCohomologyFunctor _ _ (n + 1)).map φ.τ₁) =
+      (forget₂ (TopModuleCat R) (ModuleCat R)).map ((continuousCohomologyFunctor _ _ n).map φ.τ₃) ≫
+        hS'.delta n := by
   -- The morphism of short exact sequences of homogeneous-cochain complexes induced by `φ`, and
   -- its image on the forgotten complexes.
   let Φ := ((forget₂ (TopModuleCat R) (ModuleCat R)).mapHomologicalComplex _).mapShortComplex.map
-    ((continuousCochainsFunctor R G).mapShortComplex.map φ)
+    ((homogeneousCochainsFunctor R G).mapShortComplex.map φ)
   -- Three commuting squares in `ModuleCat R`: the snake-lemma naturality in the middle, and the
   -- coefficient maps read through `mapHomologyIso` on either side (`forget₂_map_coeffMap`).
   have h := HomologicalComplex.HomologySequence.δ_naturality Φ

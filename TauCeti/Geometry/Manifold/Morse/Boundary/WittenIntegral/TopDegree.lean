@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Witten
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.NullSet
 public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
+public import TauCeti.Geometry.Manifold.Morse.Boundary.TopDegree
 import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
@@ -32,7 +33,11 @@ is `ε_p ∫_M 1_{W^u(p)} e^{t f} ω` (`TauCeti.IsAdaptedPseudoGradient.wittenIn
 `𝔬` and `ε_p oM` orient `W^u(p)` in the same way at each of its points
 (`TauCeti.IsAdaptedPseudoGradient.map_unstableFrame_eq_orientationAt_iff`), this is the integral of
 `e^{t f} ω` over `W^u(p)` oriented by `𝔬`. Reversing `oM` reverses both `ε_p` and the integral, so
-it does not change the map (`TauCeti.IsAdaptedPseudoGradient.wittenIntegralTop_neg`).
+it does not change the map (`TauCeti.IsAdaptedPseudoGradient.wittenIntegralTop_neg`). Under the
+Morse–Smale condition it is the case `k = n` of the map
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral`, defined in every degree `k` without
+an orientation of `M`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_eq_wittenIntegralTop`).
 
 **The fundamental cycle.** Every point of `M` flows backwards to a critical point, so `M` is the
 disjoint union of the unstable manifolds. Those of the critical points of index `k < n` are images
@@ -49,9 +54,19 @@ Stokes' theorem the right-hand side vanishes when `e^{t f} ω` is exact, that is
 `d_t`-exact (`TauCeti.exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms`); on a connected
 manifold this characterizes the `d_t`-exact top forms, since there top-degree de Rham cohomology is
 detected by integration. So `ω ↦ I_t(ω)([M])` induces an injective map from the top cohomology of
-`d_t` to `ℝ`, for every `t`. This is the pairing of the top-degree comparison with the
-fundamental cycle; the cochain identity of `I_t` with the Morse coboundary into the top degree,
-which needs Stokes' theorem on the compactified unstable manifolds of index `n`, is not proved here.
+`d_t` to `ℝ`, for every `t`.
+
+**The comparison in top degree.** With real coefficients, a Morse cochain of top degree is a
+coboundary exactly when it vanishes on `[M]`, on a connected manifold
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.mem_range_signedMorseCochainComplex_d_finrank_iff`).
+So a top form `φ` is `d_t`-exact exactly when `I_t φ` is a Morse coboundary
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegralTop_mem_range_signedMorseCochainComplex_d_iff`),
+and every Morse cochain of top degree is `I_t φ` up to a coboundary
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_sub_wittenIntegralTop_mem_range_signedMorseCochainComplex_d`).
+Hence `I_t` induces an isomorphism from the top cohomology of `d_t` onto the Morse cohomology of top
+degree, for every `t`, and not only for large `t`. This comparison does not use the cochain identity
+of `I_t` with the Morse coboundary into the top degree, which is
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_wittenExtDerivₗ`.
 
 ## Main definitions
 
@@ -68,6 +83,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   manifold, `I_t(ω)([M]) = 0` exactly when `e^{t f} ω` is exact.
 * `wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_surjective`: on a nonempty
   manifold, `ω ↦ I_t(ω)([M])` is onto `ℝ`.
+* `IsMorseSmale.wittenIntegralTop_mem_range_signedMorseCochainComplex_d_iff`: on a connected
+  manifold, `ω` is `d_t`-exact exactly when `I_t ω` is a Morse coboundary.
+* `IsMorseSmale.exists_sub_wittenIntegralTop_mem_range_signedMorseCochainComplex_d`: on a connected
+  manifold, every Morse cochain of top degree is `I_t ω` up to a coboundary.
 
 ## References
 
@@ -97,27 +116,20 @@ section NullSet
 
 variable {f : M → ℝ} (hX : IsAdaptedPseudoGradient f X)
 
-/-- Off the unstable manifolds of the critical points of index less than `dim M`, a point lies on
-the unstable manifold of exactly one critical point of index `dim M`: the restrictions of a form to
-these unstable manifolds add up to the form there. -/
+/-- A point of the unstable manifold of a critical point of index `dim M` lies on the unstable
+manifold of no other critical point: the restrictions of a form to the unstable manifolds of the
+critical points of index `dim M` add up to the form there. -/
 private theorem sum_indicator_unstableSet_apply
     [Fintype {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E}]
     {k : ℕ} (η : RoughForm 𝓘(ℝ, E) M ℝ k) {y : M}
-    (hy : y ∉ ⋃ x ∈ {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
-      manifoldMorseIndex 𝓘(ℝ, E) f x < finrank ℝ E}, hX.flow.unstableSet x) :
+    (hy : y ∈ ⋃ p : {p : criticalPoints 𝓘(ℝ, E) f //
+      manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E}, hX.flow.unstableSet p.val.val) :
     ∑ p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E},
       η.indicator (hX.flow.unstableSet p.val.val) y = η y := by
-  obtain ⟨x, hx, hyx⟩ := hX.exists_tendsto_atBot y
-  have hind : manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E :=
-    (manifoldMorseIndex_le_finrank).antisymm <| not_lt.1 fun h ↦
-      hy <| mem_biUnion ⟨hx, h⟩ (Flow.mem_unstableSet.2 hyx)
-  let p₀ : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E} :=
-    ⟨⟨x, mem_criticalPoints_iff_mfderiv_eq_zero.2 hx⟩, hind⟩
+  obtain ⟨p₀, hyp⟩ := mem_iUnion.1 hy
   rw [Finset.sum_eq_single p₀ (fun p _ hp ↦ RoughForm.indicator_apply_of_notMem η fun h ↦ ?_)
-    (fun h ↦ absurd (Finset.mem_univ p₀) h),
-    RoughForm.indicator_apply_of_mem η (Flow.mem_unstableSet.2 hyx)]
-  refine Flow.disjoint_unstableSet (fun hpx ↦ hp ?_) |>.ne_of_mem h (Flow.mem_unstableSet.2 hyx) rfl
-  exact Subtype.ext (Subtype.ext hpx)
+    (fun h ↦ absurd (Finset.mem_univ p₀) h), RoughForm.indicator_apply_of_mem η hyp]
+  exact (Flow.disjoint_unstableSet fun hpp ↦ hp (Subtype.ext (Subtype.ext hpp))).ne_of_mem h hyp rfl
 
 end NullSet
 
@@ -217,17 +229,11 @@ theorem wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain (t : ℝ)
     rw [wittenIntegralTop_single, Finsupp.subtypeDomain_apply, signedMorseFundamentalChain_apply,
       Int.cast_id, ← mul_assoc, fundamentalSign_mul_self p.property, one_mul]
   rw [hL, ← integralTopForm_sum oM c Finset.univ fun p _ ↦ hc p]
-  -- Off the null union of the unstable manifolds of smaller index, the restrictions add up to `φ`.
-  have hN : IsNullSet 𝓘(ℝ, E) (⋃ x ∈ {x : M | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0 ∧
-      manifoldMorseIndex 𝓘(ℝ, E) f x < finrank ℝ E}, hX.flow.unstableSet x) :=
-    IsNullSet.biUnion (hf.finite_criticalPoints.subset
-      fun _ hx ↦ mem_criticalPoints_iff_mfderiv_eq_zero.2 (by exact hx.1)).countable
-      fun x hx ↦ hX.isNullSet_unstableSet hf hx.1 hx.2
+  -- Off a null set, the restrictions add up to `φ`.
   let b := Module.finBasisOfFinrankEq ℝ E (rfl : finrank ℝ E = finrank ℝ E)
   refine integralTopForm_congr_of_isNullSet oM (IntegrableTopForm.sum b c _ fun p _ ↦ hc p)
     ((expSMulEquiv _ f t φ).isSmoothForm.integrableTopForm (isClosed_tsupport _).isCompact b)
-    (hN.mono fun y hy ↦ ?_)
-  by_contra hyN
+    ((hX.isNullSet_compl_iUnion_unstableSet hf).mono fun y hy hyN ↦ ?_)
   refine hy ?_
   rw [Finset.sum_apply]
   exact sum_indicator_unstableSet_apply hX _ hyN
@@ -273,6 +279,42 @@ theorem wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_surjective [
   beta_reduce
   rw [wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain, map_smul, ← expSMulEquiv_symm,
     LinearEquiv.apply_symm_apply, Submodule.coe_smul, integralTopForm_smul, hψ, mul_one]
+
+/-- **The Witten comparison in top degree: exactness.** On a compact connected manifold oriented
+by `oM`, for a Morse–Smale pseudo-gradient adapted to a Morse function `f` and orientation data
+`𝔬`, a top form `φ` is `d_t`-exact, that is `e^{t f} φ` is exact, exactly when its Witten integral
+`I_t φ` is a coboundary of the real Morse cochain complex. So `I_t` induces an injective map from
+the top cohomology of `d_t` to the Morse cohomology of top degree, for every `t`. -/
+theorem IsMorseSmale.wittenIntegralTop_mem_range_signedMorseCochainComplex_d_iff
+    [ConnectedSpace M] (h : hX.IsMorseSmale) {t : ℝ} {φ : SmoothForm 𝓘(ℝ, E) M ℝ (finrank ℝ E)} :
+    hX.wittenIntegralTop 𝔬 oM hf t φ ∈ LinearMap.range
+        ((h.signedMorseCochainComplex 𝔬 hf ℝ).d (finrank ℝ E - 1) (finrank ℝ E)).hom ↔
+      expSMulEquiv _ f t φ ∈ exactForms 𝓘(ℝ, E) M (finrank ℝ E) := by
+  rw [h.mem_range_signedMorseCochainComplex_d_finrank_iff hf 𝔬 oM,
+    signedMorseCochainExtension_signedMorseFundamentalChain,
+    wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff]
+
+/-- **The Witten comparison in top degree: surjectivity.** On a compact connected manifold
+oriented by `oM`, for a Morse–Smale pseudo-gradient adapted to a Morse function and orientation
+data, every real Morse cochain `b` of top degree differs from the Witten integral `I_t φ` of some
+top form `φ` by a coboundary. Together with
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegralTop_mem_range_signedMorseCochainComplex_d_iff`,
+`I_t` induces an isomorphism from the top cohomology of `d_t` onto the Morse cohomology of top
+degree, for every `t`. -/
+theorem IsMorseSmale.exists_sub_wittenIntegralTop_mem_range_signedMorseCochainComplex_d
+    [ConnectedSpace M] (h : hX.IsMorseSmale) (t : ℝ)
+    (b : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E} →₀ ℤ) →ₗ[ℤ]
+      ℝ) :
+    ∃ φ : SmoothForm 𝓘(ℝ, E) M ℝ (finrank ℝ E), b - hX.wittenIntegralTop 𝔬 oM hf t φ ∈
+      LinearMap.range
+        ((h.signedMorseCochainComplex 𝔬 hf ℝ).d (finrank ℝ E - 1) (finrank ℝ E)).hom := by
+  obtain ⟨φ, hφ⟩ := hX.wittenIntegralTop_subtypeDomain_signedMorseFundamentalChain_surjective 𝔬 oM
+    hf t (b ((hX.signedMorseFundamentalChain 𝔬 oM hf ℤ).subtypeDomain
+      fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p = finrank ℝ E))
+  refine ⟨φ, ?_⟩
+  rw [h.mem_range_signedMorseCochainComplex_d_finrank_iff hf 𝔬 oM,
+    signedMorseCochainExtension_signedMorseFundamentalChain, LinearMap.sub_apply, sub_eq_zero]
+  exact hφ.symm
 
 end Top
 

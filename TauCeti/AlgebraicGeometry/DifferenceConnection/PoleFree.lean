@@ -145,7 +145,8 @@ private lemma pullback_top_iso_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (h : X' �
   let I : X.IdealSheafData := ⊤
   let c := (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
     ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).symm
-  rw [pullback_obj_iso, pullbackIso_hom, E.iso_eq_mapIso_globalIso, Functor.mapIso_hom,
+  rw [pullback_obj_iso, pullbackIso_hom_eq_pullbackOpenHom, Scheme.Hom.pullbackOpenHom_def,
+    E.iso_eq_mapIso_globalIso, Functor.mapIso_hom,
     Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
     pullbackCompIsoOfCommSq_inv_eq_flip]
   refine Eq.trans ?_ ((FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι
@@ -170,9 +171,7 @@ lemma pullbackTop_obj_globalIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶
   let I := (⊤ : X.IdealSheafData).comap h
   have hl : (⊤ : X'.IdealSheafData).support.compl ≤ I.support.compl := by
     rw [show I = ⊤ from Scheme.IdealSheafData.comap_top h]
-  let c := (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-    (X'.homOfLE_ι hl))).symm ≪≫
-    (FiniteLocallyFreeSheaf.pullbackComp (X'.homOfLE hl) (Scheme.Opens.ι I.support.compl)).symm
+  let c := FiniteLocallyFreeSheaf.restrictOpenIso hl
   let j := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (⊤ : X'.IdealSheafData).support.compl)
   have : j.Faithful := (topComplPullbackFullyFaithful X').faithful
   have hn := NatIso.naturality_2 c ((FiniteLocallyFreeSheaf.pullback h).mapIso E.globalIso ≪≫
@@ -184,9 +183,9 @@ lemma pullbackTop_obj_globalIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶
   unfold j
   rw [← iso_eq_mapIso_globalIso]
   dsimp only [pullbackTop, Functor.comp_obj]
-  rw [enlarge_obj_iso, enlargeIso_hom, pullback_top_iso_hom]
-  -- At each sheaf the component of c is the inverse transport along homOfLE_ι followed by
-  -- the inverse pullback composition comparison, exactly the two factors from enlargeIso.
+  rw [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom,
+    FiniteLocallyFreeSheaf.restrictOpenHom_def, pullback_top_iso_hom]
+  -- The comparison c is the one used by enlargeIso.
   convert hn using 2
   rfl
 

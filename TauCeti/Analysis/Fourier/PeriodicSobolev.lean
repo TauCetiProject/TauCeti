@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Sobolev.Circle.Basic
 import TauCeti.Algebra.Ring.Basic
 import TauCeti.Analysis.Fourier.FourierCoeffOn
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -51,14 +50,16 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 /-- The periodic Sobolev seminorm `|u|_m = (∑ₖ |k|^{2m} |cₖ(u)|²)^{1/2}`, in `ℝ≥0∞`, with the
-Fourier coefficients `cₖ(u)` of `u` on `[0, 2π]`. -/
+Fourier coefficients `cₖ(u)` of `u` on `[0, 2π]`. If `u` is not integrable there, all coefficients
+are `0` by convention, and so is the value. -/
 def fourierSobolevSeminorm (m : ℕ) (u : ℝ → ℂ) : ℝ≥0∞ :=
   (∑' k : ℤ, ((‖(k : ℂ)‖₊ : ℝ≥0∞) ^ (2 * m) *
     (‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖₊ : ℝ≥0∞) ^ 2)) ^ (1 / 2 : ℝ)
 
 /-- The periodic Sobolev norm `‖u‖_l = (∑ₖ (1 + |k|^{2l}) |cₖ(u)|²)^{1/2}`, in `ℝ≥0∞`, with the
-Fourier coefficients `cₖ(u)` of `u` on `[0, 2π]`. At `k = 0` the weight is `1 + 0^{2l}`, which
-is `2` for `l = 0`. -/
+Fourier coefficients `cₖ(u)` of `u` on `[0, 2π]`. At `k = 0` the weight is `1 + 0^{2l}`, which is
+`2` for `l = 0`. If `u` is not integrable on `[0, 2π]`, all coefficients are `0` by convention, and
+so is the value. -/
 def fourierSobolevNorm (l : ℕ) (u : ℝ → ℂ) : ℝ≥0∞ :=
   (∑' k : ℤ, ((1 + (‖(k : ℂ)‖₊ : ℝ≥0∞) ^ (2 * l)) *
     (‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖₊ : ℝ≥0∞) ^ 2)) ^ (1 / 2 : ℝ)
@@ -86,9 +87,8 @@ theorem fourierSobolevSeminorm_eq_rpow_tsum (m : ℕ) (u : ℝ → ℂ) :
   unfold fourierSobolevSeminorm
   congr 1
   refine tsum_congr fun k ↦ ?_
-  rw [← ENNReal.coe_pow, coe_mul_nnnorm_sq]
-  push_cast
-  rw [Complex.norm_intCast]
+  simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_pow, ← Complex.norm_intCast,
+    ofReal_norm, eNorm_eq_nnNorm]
 
 /-- The periodic Sobolev norm with real summands embedded in `ℝ≥0∞`. -/
 theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
@@ -97,9 +97,22 @@ theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
   unfold fourierSobolevNorm
   congr 1
   refine tsum_congr fun k ↦ ?_
-  rw [← ENNReal.coe_pow, ← ENNReal.coe_one, ← ENNReal.coe_add, coe_mul_nnnorm_sq]
-  push_cast
-  rw [Complex.norm_intCast]
+  simp (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add, ENNReal.ofReal_one,
+    ENNReal.ofReal_pow, ← Complex.norm_intCast, ofReal_norm, eNorm_eq_nnNorm]
+
+/-- The squared periodic Sobolev seminorm as a sum of real summands embedded in `ℝ≥0∞`. -/
+theorem fourierSobolevSeminorm_sq_eq_tsum_ofReal (m : ℕ) (u : ℝ → ℂ) :
+    fourierSobolevSeminorm m u ^ 2 = ∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ (2 * m) *
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2) := by
+  rw [fourierSobolevSeminorm_eq_rpow_tsum, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
+
+/-- The squared periodic Sobolev norm as a sum of real summands embedded in `ℝ≥0∞`. -/
+theorem fourierSobolevNorm_sq_eq_tsum_ofReal (l : ℕ) (u : ℝ → ℂ) :
+    fourierSobolevNorm l u ^ 2 = ∑' k : ℤ, ENNReal.ofReal ((1 + |(k : ℝ)| ^ (2 * l)) *
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos u k‖ ^ 2) := by
+  rw [fourierSobolevNorm_eq_rpow_tsum, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
 
 /-- **The seminorm on the physical side.** For a `2π`-periodic `u` of class `C^m`,
 `|u|_m² = (2π)⁻¹ ∫₀^{2π} |u⁽ᵐ⁾|²`. -/
@@ -115,10 +128,9 @@ theorem fourierSobolevSeminorm_sq_eq_integral (m : ℕ) (u : ℝ → ℂ) (hu : 
   rw [fourierSobolevSeminorm_sq, ← hP.tsum_eq, ENNReal.ofReal_tsum_of_nonneg
     (fun _ ↦ by positivity) hP.summable]
   refine tsum_congr fun k ↦ ?_
-  rw [fourierCoeffOn_iteratedDeriv_two_pi hu hper, ← ENNReal.coe_pow, coe_mul_nnnorm_sq]
-  push_cast
-  congr 1
-  simp [norm_pow, mul_pow, ← pow_mul, mul_comm m]
+  rw [fourierCoeffOn_iteratedDeriv_two_pi hu hper, ENNReal.ofReal_pow (norm_nonneg _),
+    ofReal_norm, eNorm_eq_nnNorm]
+  simp [mul_pow, ← pow_mul, mul_comm m]
 
 /-- `(1 + |k|^{2l}) |z|² ≤ 2 ((1 + |k|)^l |z|)²`. -/
 private theorem fourierTerm_le_circleTerm (l : ℕ) (k : ℤ) (z : ℂ) :

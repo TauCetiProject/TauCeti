@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+public import TauCeti.LinearAlgebra.End.DiagonalAction
 
 /-!
 # Degreewise character rescaling of graded algebras
@@ -32,12 +33,15 @@ an additive character `TauCeti.GradedAlgebra.rescaleChar s : AddChar (ι →₀ 
 
 * `TauCeti.GradedAlgebra.rescale_of_mem` and `TauCeti.GradedAlgebra.rescale_coe`: on `a ∈ 𝒜 i`,
   `rescale 𝒜 φ a = φ i • a`.
+* `TauCeti.GradedAlgebra.rescale_toLinearMap`: the underlying linear map is the diagonal action
+  of the character on the decomposition.
 * `TauCeti.GradedAlgebra.decompose_rescale`: rescaling multiplies the degree-`i` homogeneous
   component of any element by `φ i`.
 * `TauCeti.GradedAlgebra.rescale_mul_apply`: rescalings compose multiplicatively.
 * `TauCeti.GradedAlgebra.rescaleChar_apply`, `TauCeti.GradedAlgebra.rescaleChar_single`, and
   `TauCeti.GradedAlgebra.rescaleChar_neg_single`: evaluation of `rescaleChar` on general weights and
   signed basis vectors.
+* `TauCeti.GradedAlgebra.rescaleChar_zpow`: evaluation of `rescaleChar` for powers of one unit.
 
 ## References
 
@@ -110,6 +114,15 @@ theorem rescale_coe (φ : AddChar ι R) {i : ι} (a : 𝒜 i) :
     rescale 𝒜 φ a = φ i • (a : A) :=
   rescale_of_mem 𝒜 φ a.property
 
+/-- The linear map underlying character rescaling is the diagonal action on the grading. -/
+theorem rescale_toLinearMap (φ : AddChar ι R) :
+    (rescale 𝒜 φ).toAlgHom.toLinearMap =
+      (DirectSum.Decomposition.isInternal 𝒜).diagonalAlgHom φ := by
+  refine DirectSum.decompose_lhom_ext 𝒜 fun i ↦ LinearMap.ext fun a ↦ ?_
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, AlgHom.toLinearMap_apply,
+    GradedAlgHom.coe_toAlgHom, rescale_coe, DirectSum.IsInternal.diagonalAlgHom_apply_of_mem _ _
+      a.property]
+
 /-- Rescaling by `φ` multiplies the degree-`i` homogeneous component of any element by `φ i`. -/
 @[simp]
 theorem decompose_rescale (φ : AddChar ι R) (a : A) (i : ι) :
@@ -168,6 +181,19 @@ theorem rescaleChar_neg_single (s : ι → Rˣ) (i : ι) :
     rescaleChar s (-Finsupp.single i 1) = (((s i)⁻¹ : Rˣ) : R) := by
   rw [rescaleChar_apply]
   simp
+
+/-- For powers `s j = u ^ a j` of one unit `u`, with `a : ι → ℤ`, `rescaleChar s` evaluates at
+`c` to `u ^ ∑ j, c j * a j`. -/
+theorem rescaleChar_zpow (u : Rˣ) (a : ι → ℤ) (c : ι →₀ ℤ) :
+    rescaleChar (fun j ↦ u ^ a j) c = ((u ^ Finsupp.linearCombination ℤ a c : Rˣ) : R) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c d hc hd => rw [AddChar.map_add_eq_mul, hc, hd, map_add, zpow_add, Units.val_mul]
+  | single j n =>
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · rw [rescaleChar_apply, Finsupp.support_single _ hn, Finset.prod_singleton,
+        Finsupp.single_eq_same, Finsupp.linearCombination_single, smul_eq_mul, mul_comm, zpow_mul]
 
 end RescaleChar
 

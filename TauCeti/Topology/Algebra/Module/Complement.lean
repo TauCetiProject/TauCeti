@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.Tactic.Abel
+import TauCeti.LinearAlgebra.Submodule.Compl
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ProjKerAlong
 
 /-!
@@ -19,15 +20,21 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ProjKerAlong
 
 Topological complementedness is preserved by continuous semilinear equivalences, allowing
 continuous projections to be transported between different presentations of a module. It is also
-preserved by restriction of scalars.
+preserved by restriction of scalars. Products of topological complements are topological complements
+(`Submodule.IsTopCompl.prod`).
 A continuous linear map is unchanged by the projection along its kernel onto a topological
 complement of that kernel.
+For a topological direct sum `p ⊕ q` of the target, the component `p.projectionOntoL q h ∘L f` of
+a continuous linear map `f` in `p` along `q` has the preimage of `q` as kernel
+(`ContinuousLinearMap.ker_projectionOntoL_comp`), and it is surjective exactly when the range of
+`f` and `q` span the target (`ContinuousLinearMap.projectionOntoL_comp_surjective_iff`).
 A continuous linear quotient map admits a continuous linear section exactly when its kernel is
 continuously complemented; the section is obtained by descending the complementary projection
 through the quotient. An affine combination of continuous linear right inverses is again a
 right inverse (`ContinuousLinearMap.rightInverse_smul_add_smul`).
 A continuous linear functional taking a nonzero value on a vector `u` splits the space as the
-product of the scalars and the kernel (`TauCeti.exists_homeomorph_prod_ker`).
+product of the scalars and the kernel (`TauCeti.exists_homeomorph_prod_ker`), and the kernel and the
+line through `u` are topological complements (`ContinuousLinearMap.isTopCompl_ker_span_singleton`).
 For a `u`-invariant submodule `p` with topological complement `q`, the restriction of `u` to `p`
 is inclusion into the ambient module, followed by `u`, then projection onto `p` along `q`
 (`ContinuousLinearMap.restrict_eq_projectionOntoL_comp`). More generally, a continuous linear map
@@ -113,6 +120,30 @@ theorem projectionOntoL_apply_of_mapsTo (h : IsTopCompl p q) {f : M →L[R] M}
 
 end Projection
 
+section Prod
+
+variable {R M N : Type*} [Ring R] [TopologicalSpace M] [TopologicalSpace N]
+  [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
+
+/-- **Products of topological complements** are topological complements. -/
+theorem IsTopCompl.prod {p q : Submodule R M} {p' q' : Submodule R N} (h : p.IsTopCompl q)
+    (h' : p'.IsTopCompl q') : (p.prod p').IsTopCompl (q.prod q') := by
+  have hc : IsCompl (p.prod p') (q.prod q') := h.isCompl.prod h'.isCompl
+  refine ⟨hc, (h.continuous_projection.prodMap h'.continuous_projection).congr fun x ↦ ?_⟩
+  -- `x` minus its candidate projection lies in `q × q'`.
+  have hp : (p.projection q h.isCompl x.1, p'.projection q' h'.isCompl x.2) ∈ p.prod p' :=
+    ⟨projection_apply_mem _ _, projection_apply_mem _ _⟩
+  have hq : x - (p.projection q h.isCompl x.1, p'.projection q' h'.isCompl x.2) ∈ q.prod q' :=
+    ⟨(projection_apply_eq_zero_iff h.isCompl).1 (by
+        simp [projection_apply_of_mem_left h.isCompl (projection_apply_mem h.isCompl x.1)]),
+      (projection_apply_eq_zero_iff h'.isCompl).1 (by
+        simp [projection_apply_of_mem_left h'.isCompl (projection_apply_mem h'.isCompl x.2)])⟩
+  have := projection_apply_of_mem_right hc hq
+  rw [map_sub, projection_apply_of_mem_left hc hp, sub_eq_zero] at this
+  exact this.symm
+
+end Prod
+
 end Submodule
 
 namespace ContinuousLinearMap
@@ -140,6 +171,26 @@ theorem apply_projectionL_ker (f : E →L[R] F) {q : Submodule R E} (h : q.IsTop
   have hk : f (f.ker.projection q h.isCompl.symm x) = 0 :=
     LinearMap.mem_ker.mp (Submodule.projection_apply_mem _ x)
   simpa [hk] using congrArg f (Submodule.projection_add_projection_eq_self h.isCompl x)
+
+/-- The projection along the range of a continuous linear map onto a topological complement of
+that range vanishes on the map. -/
+theorem projectionL_range_comp (f : E →L[R] F) {q : Submodule R F} (h : q.IsTopCompl f.range) :
+    q.projectionL f.range h ∘L f = 0 :=
+  ext fun x ↦ Submodule.projectionL_apply_eq_zero_of_mem_right h
+    (LinearMap.mem_range_self (f : E →ₗ[R] F) x)
+
+/-- The kernel of a continuous linear map `f` followed by the projection onto `p` along `q` is the
+preimage of `q` under `f`. -/
+theorem ker_projectionOntoL_comp (f : E →L[R] F) {p q : Submodule R F} (h : p.IsTopCompl q) :
+    (p.projectionOntoL q h ∘L f).ker = q.comap (f : E →ₗ[R] F) := by
+  rw [toLinearMap_comp, LinearMap.ker_comp, Submodule.ker_projectionOntoL h]
+
+/-- A continuous linear map `f` followed by the projection onto `p` along `q` is surjective exactly
+when the range of `f` and `q` span the whole space. -/
+theorem projectionOntoL_comp_surjective_iff (f : E →L[R] F) {p q : Submodule R F}
+    (h : p.IsTopCompl q) : Function.Surjective (p.projectionOntoL q h ∘L f) ↔ f.range ⊔ q = ⊤ := by
+  rw [← coe_coe, ← LinearMap.range_eq_top, toLinearMap_comp, LinearMap.range_comp,
+    LinearMap.map_eq_top_iff (Submodule.range_projectionOntoL h), Submodule.ker_projectionOntoL h]
 
 variable [ContinuousSub E]
 
@@ -176,6 +227,16 @@ section KerProd
 
 variable {𝕜 E : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [AddCommGroup E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] [Module 𝕜 E] [ContinuousSMul 𝕜 E]
+
+/-- If a continuous linear functional `φ` does not vanish at `u`, then its kernel and the line
+through `u` are topological complements. -/
+theorem _root_.ContinuousLinearMap.isTopCompl_ker_span_singleton {φ : StrongDual 𝕜 E} {u : E}
+    (hu : φ u ≠ 0) : φ.ker.IsTopCompl (𝕜 ∙ u) := by
+  have h := ContinuousLinearMap.isTopCompl_range_ker_of_leftInverse _ _
+    (φ.rightInverse_toSpanSingleton_inv_smul hu)
+  rw [ContinuousLinearMap.toLinearMap_toSpanSingleton, LinearMap.range_toSpanSingleton,
+    Submodule.span_singleton_smul_eq (inv_ne_zero hu).isUnit] at h
+  exact h.symm
 
 /-- **Coordinates along a vector** `u` on which a continuous linear functional `φ` takes the value
 `L ≠ 0`, based at `p`: a homeomorphism `E ≃ₜ 𝕜 × ker φ` sending `x` to

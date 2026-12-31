@@ -28,7 +28,12 @@ quotient-points isomorphism from `HopfIdeal.Points`.
 
 The main constructions are `BialgHom.unipotentDefiningHopfIdeal` and
 `BialgHom.unipotentPointsIso`. Their coefficient and evaluation lemmas characterize both
-the defining equations and the representing isomorphism.
+the defining equations and the representing isomorphism. A point lies in the dynamic unipotent
+subgroup exactly when it kills the coefficient ideal (`BialgHom.mem_unipotent_iff_toIdeal_le_ker`).
+
+Conjugation grades the functions on the group by weights. For this grading, multiplication by a
+point of the dynamic unipotent subgroup is triangular
+(`TauCeti.Cocharacter.ofConv_mul_coeff_conjugationAlgHom_sub_mem`).
 
 ## References
 
@@ -39,6 +44,7 @@ the defining equations and the representing isomorphism.
 public section
 
 open CategoryTheory WithConv TauCeti TauCeti.Cocharacter
+open scoped TensorProduct
 
 namespace BialgHom
 
@@ -54,18 +60,8 @@ theorem limit_eq_one_iff_coeff_conjugationAlgHom
     limit A l g = 1 ↔ ∀ h : H,
       g.val.ofConv ((conjugationAlgHom l h).coeff 0 -
         algebraMap R H (Coalgebra.counit h)) = 0 := by
-  have hvalue (h : H) :
-      g.val.ofConv ((conjugationAlgHom l h).coeff 0 -
-          algebraMap R H (Coalgebra.counit h)) =
-        (limit A l g).ofConv h - (1 : WithConv (H →ₐ[R] A)).ofConv h := by
-    rw [map_sub, AlgHom.commutes, limit_apply_eq_coeff_conjugate, coeff_conjugate,
-      AlgHom.convOne_apply]
-  simp only [hvalue, sub_eq_zero]
-  constructor
-  · intro hg h
-    rw [hg]
-  · intro hg
-    exact congrArg toConv (AlgHom.ext hg)
+  simp only [limit_eq_one_iff_coeff_conjugate, map_sub, AlgHom.commutes, coeff_conjugate,
+    sub_eq_zero]
 
 /-- The parabolic equations and the constant-coefficient equations for trivial limit. -/
 private noncomputable def unipotentCoefficientIdeal
@@ -77,12 +73,8 @@ private noncomputable def unipotentCoefficientIdeal
 private theorem unipotentCoefficientIdeal_le_ker_iff
     (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
     unipotentCoefficientIdeal l ≤ RingHom.ker (g.ofConv : H →+* A) ↔ g ∈ unipotent A l := by
-  have hP : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
-      g ∈ parabolic A l := by
-    rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal l,
-      CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
-  rw [unipotentCoefficientIdeal, sup_le_iff, hP, Ideal.span_le, mem_unipotent_iff]
+  rw [unipotentCoefficientIdeal, sup_le_iff, ← AlgHom.toRingHom_eq_coe,
+    ← mem_parabolic_iff_toIdeal_le_ker, Ideal.span_le, mem_unipotent_iff]
   constructor
   · rintro ⟨hg, hcoeff⟩
     refine ⟨hg, (limit_eq_one_iff_coeff_conjugationAlgHom l ⟨g, hg⟩).mpr ?_⟩
@@ -157,12 +149,108 @@ theorem quotientPointsSubgroup_unipotentDefiningHopfIdeal
     CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H)
       (unipotentDefiningHopfIdeal l) (CommAlgCat.of R A) = unipotent A l := by
   ext g
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  have hker : (∀ x ∈ unipotentDefiningHopfIdeal l, g.ofConv x = 0) ↔
-      (unipotentDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) := by
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
-  rw [hker, unipotentDefiningHopfIdeal_toIdeal]
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    AlgHom.toRingHom_eq_coe, unipotentDefiningHopfIdeal_toIdeal]
   exact unipotentCoefficientIdeal_le_ker_iff l g
+
+/-- A point of the ambient group that factors through the coordinate ring of the dynamic unipotent
+subgroup lies in that subgroup. -/
+theorem toConv_comp_mkₐ_mem_unipotent (l : H →ₐc[R] LaurentPolynomial R)
+    (q : H ⧸ l.unipotentDefiningHopfIdeal.toIdeal →ₐ[R] A) :
+    toConv (q.comp (Ideal.Quotient.mkₐ R _)) ∈ unipotent A l := by
+  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
+  exact CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup (.of R H) _ (.of R A) q
+
+/-- On points of the dynamic unipotent subgroup the constant coefficient of universal conjugation is
+the counit. -/
+theorem _root_.TauCeti.Cocharacter.ofConv_coeff_zero_conjugationAlgHom_of_mem_unipotent
+    {l : H →ₐc[R] LaurentPolynomial R} {u : WithConv (H →ₐ[R] A)} (hu : u ∈ unipotent A l) (h : H) :
+    u.ofConv ((conjugationAlgHom l h).coeff 0) = algebraMap R A (Coalgebra.counit h) := by
+  obtain ⟨_, h1⟩ := mem_unipotent_iff.mp hu
+  rw [← coeff_conjugate]
+  exact limit_eq_one_iff_coeff_conjugate.mp h1 h
+
+/-- Along an injective map of value algebras, a point lies in the dynamic unipotent subgroup exactly
+when its image does. -/
+theorem _root_.TauCeti.Cocharacter.mapValue_mem_unipotent_iff {B : Type*} [CommRing B] [Algebra R B]
+    {l : H →ₐc[R] LaurentPolynomial R} {φ : A →ₐ[R] B} (hφ : Function.Injective φ)
+    {g : WithConv (H →ₐ[R] A)} : AlgHom.mapValue φ g ∈ unipotent B l ↔ g ∈ unipotent A l := by
+  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal,
+    ← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
+  exact CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff (.of R H) _ hφ g
+
+/-- The extension over the origin of the conjugation family of a point of the dynamic unipotent
+subgroup has the counit as its constant coefficient. -/
+theorem _root_.TauCeti.Cocharacter.coeff_zero_extend_of_mem_unipotent
+    {l : H →ₐc[R] LaurentPolynomial R} {g : WithConv (H →ₐ[R] A)} (hg : g ∈ unipotent A l) (h : H) :
+    ((extend A l ⟨g, unipotent_le_parabolic hg⟩).ofConv h).coeff 0 =
+      algebraMap R A (Coalgebra.counit h) := by
+  rw [coeff_extend, Int.natCast_zero, conjugationCoeff_apply]
+  exact ofConv_coeff_zero_conjugationAlgHom_of_mem_unipotent hg h
+
+/-- **Multiplication by a unipotent point is triangular for the weights of conjugation.** Let
+`cₙ(h)` be the `n`-th coefficient of universal conjugation. For `g ∈ P(l)(A)` and `u ∈ U(l)(A)`, the
+difference `cₙ(h)(g u) - cₙ(h)(g)` is a sum of products `cᵢ(a)(g) cⱼ(b)(u)` with `i + j = n` and
+`j ≠ 0`. Hence it lies in every additive subgroup containing these products. -/
+theorem _root_.TauCeti.Cocharacter.ofConv_mul_coeff_conjugationAlgHom_sub_mem {S : Type*}
+    [SetLike S A] [AddSubgroupClass S A] {l : H →ₐc[R] LaurentPolynomial R}
+    {g u : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) (hu : u ∈ unipotent A l) {I : S} {n : ℕ}
+    (hI : ∀ i j : ℕ, i + j = n → j ≠ 0 → ∀ a b : H, g.ofConv ((conjugationAlgHom l a).coeff i) *
+      u.ofConv ((conjugationAlgHom l b).coeff j) ∈ I) (h : H) :
+    (g * u).ofConv ((conjugationAlgHom l h).coeff n) - g.ofConv ((conjugationAlgHom l h).coeff n) ∈
+      I := by
+  -- The coefficients at a point are those of its extension over the origin, a point over `A[X]`.
+  let F := extend A l ⟨g, hg⟩
+  let W := extend A l ⟨u, unipotent_le_parabolic hu⟩
+  have hF (x : H) (i : ℕ) : (F.ofConv x).coeff i = g.ofConv ((conjugationAlgHom l x).coeff i) := by
+    rw [coeff_extend, conjugationCoeff_apply]
+  have hW (x : H) (i : ℕ) : (W.ofConv x).coeff i = u.ofConv ((conjugationAlgHom l x).coeff i) := by
+    rw [coeff_extend, conjugationCoeff_apply]
+  have hFW : ((F * W).ofConv h).coeff n =
+      (g * u).ofConv ((conjugationAlgHom l h).coeff n) := by
+    rw [← map_mul, coeff_extend, conjugationCoeff_apply, Subgroup.coe_mul]
+  have key (z : H ⊗[R] H) :
+      (Algebra.TensorProduct.lift F.ofConv W.ofConv (fun _ _ ↦ .all ..) z).coeff n -
+        (Algebra.TensorProduct.lift F.ofConv (1 : WithConv (H →ₐ[R] Polynomial A)).ofConv
+          (fun _ _ ↦ .all ..) z).coeff n ∈ I := by
+    induction z with
+    | add x y hx hy =>
+      simp only [map_add, Polynomial.coeff_add, add_sub_add_comm]
+      exact add_mem hx hy
+    | tmul a b =>
+      rw [Algebra.TensorProduct.lift_tmul, Algebra.TensorProduct.lift_tmul, ← Polynomial.coeff_sub,
+        ← mul_sub, Polynomial.coeff_mul]
+      refine sum_mem fun p hp ↦ ?_
+      rw [AlgHom.convOne_apply, IsScalarTower.algebraMap_apply R A (Polynomial A),
+        Polynomial.algebraMap_eq, Polynomial.coeff_sub, Polynomial.coeff_C, hF, hW]
+      split_ifs with h0
+      · rw [h0, Nat.cast_zero, ofConv_coeff_zero_conjugationAlgHom_of_mem_unipotent hu, sub_self,
+          mul_zero]
+        exact zero_mem I
+      · rw [sub_zero]
+        exact hI _ _ (Finset.mem_antidiagonal.mp hp) h0 a b
+  have hz := key (Coalgebra.comul h)
+  rwa [← AlgHom.convMul_apply, ← AlgHom.convMul_apply, mul_one, hFW, hF] at hz
+
+/-- A point lies in the dynamic unipotent subgroup if and only if its kernel contains the defining
+ideal. -/
+theorem mem_unipotent_iff_toIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] A)) :
+    g ∈ unipotent A l ↔
+      l.unipotentDefiningHopfIdeal.toIdeal ≤ RingHom.ker g.ofConv.toRingHom := by
+  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal l]
+  exact CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _ _ _
+
+/-- For a commutative affine group, the defining Hopf ideal of the dynamic unipotent subgroup of any
+cocharacter is the augmentation ideal: that subgroup is trivial. -/
+theorem unipotentDefiningHopfIdeal_eq_augmentation [Coalgebra.IsCocomm R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    l.unipotentDefiningHopfIdeal = HopfIdeal.augmentation R H := by
+  apply HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq (H := _root_.CommHopfAlgCat.of R H)
+  intro A
+  ext g
+  rw [quotientPointsSubgroup_unipotentDefiningHopfIdeal, unipotent_eq_bot, Subgroup.mem_bot]
+  exact (CommHopfAlgCat.mem_quotientPointsSubgroup_augmentation_iff _ A g).symm
 
 /-- If the dynamic parabolic of a cocharacter is the whole group, then the dynamic unipotent
 subgroup is a normal closed subgroup of the whole group. -/

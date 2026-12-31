@@ -94,7 +94,7 @@ def explicitH2Functor : SmoothDiscreteTopRep.{v, u, u} R G ⥤ AddCommGrpCat.{u}
 
 /-- The degree-zero explicit-to-canonical comparison is natural in the coefficient module. -/
 def explicitH0FunctorIsoContinuousCohomology : explicitH0Functor (R := R) G ≅
-    (smoothDiscreteι R G ⋙ ContinuousCohomology.continuousCohomologyFunctor R G 0) ⋙
+    (smoothDiscreteι R G ⋙ continuousCohomologyFunctor R G 0) ⋙
       (forget₂ (TopModuleCat R) (ModuleCat R) ⋙ forget₂ (ModuleCat R) AddCommGrpCat) :=
   let F := forget₂ (TopModuleCat R) (ModuleCat R) ⋙ forget₂ (ModuleCat R) AddCommGrpCat
   let e : explicitH0Functor (R := R) G ≅
@@ -110,7 +110,7 @@ def explicitH0FunctorIsoContinuousCohomology : explicitH0Functor (R := R) G ≅
 
 /-- The degree-one explicit-to-canonical comparison is natural in the coefficient module. -/
 def explicitH1FunctorIsoContinuousCohomology : explicitH1Functor (R := R) G ≅
-    (smoothDiscreteι R G ⋙ ContinuousCohomology.continuousCohomologyFunctor R G 1) ⋙
+    (smoothDiscreteι R G ⋙ continuousCohomologyFunctor R G 1) ⋙
       (forget₂ (TopModuleCat R) (ModuleCat R) ⋙ forget₂ (ModuleCat R) AddCommGrpCat) :=
   NatIso.ofComponents (fun X ↦
     X.obj.explicitH1AddEquivContinuousCohomologyOfDiscrete.toAddCommGrpIso) (by
@@ -119,16 +119,16 @@ def explicitH1FunctorIsoContinuousCohomology : explicitH1Functor (R := R) G ≅
     -- Expose the new functor's map and the forgetful-functor wrappers; neither changes values.
     change Y.obj.explicitH1AddEquivContinuousCohomologyOfDiscrete
       (explicitCoeff1 G X.obj.V (coeff G f) continuous_of_discreteTopology x) =
-      (ContinuousCohomology.coeffMap f.hom 1)
+      ((continuousCohomologyFunctor _ _ 1).map f.hom)
         (X.obj.explicitH1AddEquivContinuousCohomologyOfDiscrete x)
-    rw [explicitCoeff1_eq_explicitMap1, ContinuousCohomology.coeffMap_def]
+    rw [explicitCoeff1_eq_explicitMap1, continuousCohomologyFunctor_map]
     exact (X.obj.explicitH1AddEquivContinuousCohomologyOfDiscrete_map Y.obj
       (ContinuousMonoidHom.id G) f.hom (coeff G f).toAddMonoidHom (fun _ ↦ rfl) x).symm)
 
 /-- The degree-two explicit-to-canonical comparison is natural in the coefficient module. -/
 def explicitH2FunctorIsoContinuousCohomology [LocallyCompactSpace G] :
     explicitH2Functor (R := R) G ≅
-    (smoothDiscreteι R G ⋙ ContinuousCohomology.continuousCohomologyFunctor R G 2) ⋙
+    (smoothDiscreteι R G ⋙ continuousCohomologyFunctor R G 2) ⋙
       (forget₂ (TopModuleCat R) (ModuleCat R) ⋙ forget₂ (ModuleCat R) AddCommGrpCat) :=
   NatIso.ofComponents (fun X ↦
     X.obj.explicitH2AddEquivContinuousCohomologyOfDiscrete.toAddCommGrpIso) (by
@@ -137,9 +137,9 @@ def explicitH2FunctorIsoContinuousCohomology [LocallyCompactSpace G] :
     -- Expose the new functor's map and the forgetful-functor wrappers; neither changes values.
     change Y.obj.explicitH2AddEquivContinuousCohomologyOfDiscrete
       (explicitCoeff2 G X.obj.V (coeff G f) continuous_of_discreteTopology x) =
-      (ContinuousCohomology.coeffMap f.hom 2)
+      ((continuousCohomologyFunctor _ _ 2).map f.hom)
         (X.obj.explicitH2AddEquivContinuousCohomologyOfDiscrete x)
-    rw [explicitCoeff2_eq_explicitMap2, ContinuousCohomology.coeffMap_def]
+    rw [explicitCoeff2_eq_explicitMap2, continuousCohomologyFunctor_map]
     exact (X.obj.explicitH2AddEquivContinuousCohomologyOfDiscrete_map Y.obj
       (ContinuousMonoidHom.id G) f.hom (coeff G f).toAddMonoidHom (fun _ ↦ rfl) x).symm)
 
@@ -274,7 +274,7 @@ theorem explicitH0Functor_preservesFilteredColimits [CompactSpace G]
   preserves_filtered_colimits J _ _ := by
     let : PreservesFilteredColimitsOfSize.{w', w}
         (smoothDiscreteι.{v, u, u} R G ⋙
-          ContinuousCohomology.continuousCohomologyFunctor R G 0) :=
+          continuousCohomologyFunctor R G 0) :=
       ContinuousCohomology.continuousCohomology_preservesFilteredColimits.{w', w, v, u} 0
     exact preservesColimitsOfShape_of_natIso
       (explicitH0FunctorIsoContinuousCohomology (R := R) G).symm
@@ -287,7 +287,7 @@ theorem explicitH1Functor_preservesFilteredColimits [CompactSpace G]
   preserves_filtered_colimits J _ _ := by
     let : PreservesFilteredColimitsOfSize.{w', w}
         (smoothDiscreteι.{v, u, u} R G ⋙
-          ContinuousCohomology.continuousCohomologyFunctor R G 1) :=
+          continuousCohomologyFunctor R G 1) :=
       ContinuousCohomology.continuousCohomology_preservesFilteredColimits.{w', w, v, u} 1
     exact preservesColimitsOfShape_of_natIso
       (explicitH1FunctorIsoContinuousCohomology (R := R) G).symm
@@ -300,7 +300,7 @@ theorem explicitH2Functor_preservesFilteredColimits [CompactSpace G]
   preserves_filtered_colimits J _ _ := by
     let : PreservesFilteredColimitsOfSize.{w', w}
         (smoothDiscreteι.{v, u, u} R G ⋙
-          ContinuousCohomology.continuousCohomologyFunctor R G 2) :=
+          continuousCohomologyFunctor R G 2) :=
       ContinuousCohomology.continuousCohomology_preservesFilteredColimits.{w', w, v, u} 2
     exact preservesColimitsOfShape_of_natIso
       (explicitH2FunctorIsoContinuousCohomology (R := R) G).symm

@@ -23,6 +23,10 @@ derived ideal: central elements contribute nothing to brackets.
 
 ## Main results
 
+* `TauCeti.derivedSeries_one_eq_top_iff_span_eq_top`: a Lie algebra is perfect if and only if
+  it is spanned over `R` by its brackets.
+* `LieHom.apply_eq_of_comp_eq_of_ker_le_center_of_mem_derivedSeries`: morphisms into a central
+  extension with equal projections agree on the derived ideal.
 * `LieHom.eq_of_comp_eq_of_ker_le_center`: morphisms from a perfect Lie algebra into a central
   extension are determined by their projections.
 * `LieHom.derivedSeries_eq_top_of_surjective`: a term of the derived series that is everything
@@ -42,6 +46,13 @@ namespace TauCeti
 open LieAlgebra
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+/-- **A Lie algebra is perfect iff it is spanned by its brackets**: `⁅L, L⁆ = L` if and only if
+`{⁅y, z⁆ | y, z ∈ L}` spans `L` over `R`. -/
+theorem derivedSeries_one_eq_top_iff_span_eq_top :
+    derivedSeries R L 1 = ⊤ ↔ Submodule.span R {⁅y, z⁆ | (y : L) (z : L)} = ⊤ := by
+  rw [← LieSubmodule.toSubmodule_eq_top, ← LieIdeal.toLieSubalgebra_toSubmodule,
+    coe_derivedSeries_one_eq]
 
 /-- Every element of a Lie algebra spanned by its centre and its derived ideal is a central element
 plus an element of the derived ideal. -/
@@ -77,12 +88,12 @@ namespace LieHom
 variable {R L E Q : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   [LieRing E] [LieAlgebra R E] [LieRing Q] [LieAlgebra R Q]
 
-/-- Morphisms from a perfect Lie algebra into a Lie algebra with a central projection kernel
-are determined by their composites with that projection. Surjectivity of the projection is
+/-- Two morphisms into a Lie algebra with a central projection kernel whose composites with that
+projection are equal agree on the derived ideal of the source. Surjectivity of the projection is
 not required. -/
-theorem eq_of_comp_eq_of_ker_le_center (f g : L →ₗ⁅R⁆ E) (p : E →ₗ⁅R⁆ Q)
-    (hL : LieAlgebra.derivedSeries R L 1 = ⊤)
-    (hp : p.ker ≤ LieAlgebra.center R E) (h : p.comp f = p.comp g) : f = g := by
+theorem apply_eq_of_comp_eq_of_ker_le_center_of_mem_derivedSeries (f g : L →ₗ⁅R⁆ E)
+    (p : E →ₗ⁅R⁆ Q) (hp : p.ker ≤ LieAlgebra.center R E) (h : p.comp f = p.comp g) {x : L}
+    (hx : x ∈ LieAlgebra.derivedSeries R L 1) : f x = g x := by
   have hd (x : L) : f x - g x ∈ LieAlgebra.center R E := by
     apply hp
     simp only [LieHom.mem_ker, map_sub, sub_eq_zero]
@@ -94,11 +105,8 @@ theorem eq_of_comp_eq_of_ker_le_center (f g : L →ₗ⁅R⁆ E) (p : E →ₗ�
     have hx' := congrArg Neg.neg hx
     simp only [lie_skew] at hx'
     simpa only [map_lie] using hx'.trans hy
-  apply LieHom.ext
-  intro x
-  have hx : x ∈ Submodule.span R {⁅a, b⁆ | (a : L) (b : L)} := by
-    rw [← LieAlgebra.coe_derivedSeries_one_eq, hL]
-    simp
+  replace hx : x ∈ Submodule.span R {⁅a, b⁆ | (a : L) (b : L)} := by
+    rwa [← LieAlgebra.coe_derivedSeries_one_eq]
   induction hx using Submodule.span_induction with
   | mem x hx =>
     obtain ⟨a, b, rfl⟩ := hx
@@ -106,6 +114,15 @@ theorem eq_of_comp_eq_of_ker_le_center (f g : L →ₗ⁅R⁆ E) (p : E →ₗ�
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul r x _ hx => simp [hx]
+
+/-- Morphisms from a perfect Lie algebra into a Lie algebra with a central projection kernel
+are determined by their composites with that projection. Surjectivity of the projection is
+not required. -/
+theorem eq_of_comp_eq_of_ker_le_center (f g : L →ₗ⁅R⁆ E) (p : E →ₗ⁅R⁆ Q)
+    (hL : LieAlgebra.derivedSeries R L 1 = ⊤)
+    (hp : p.ker ≤ LieAlgebra.center R E) (h : p.comp f = p.comp g) : f = g :=
+  LieHom.ext fun x ↦ f.apply_eq_of_comp_eq_of_ker_le_center_of_mem_derivedSeries g p hp h
+    (hL ▸ LieSubmodule.mem_top x)
 
 /-- If the `k`-th term of the derived series of `L` is `⊤`, so is that of the target of a
 surjective Lie homomorphism `f : L →ₗ⁅R⁆ Q`. For `k = 1`: the image of a perfect Lie algebra is

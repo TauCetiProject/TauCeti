@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 import TauCeti.Algebra.Ring.Hom
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Lifting valuative squares through charts
@@ -53,6 +57,19 @@ closed pieces.
   source, since the `K`-point of a valuative square factors through one of them.
 * `AlgebraicGeometry.UniversallyClosed.of_openCover`: hence a quasi-compact morphism is universally
   closed once its restriction to each member of an open cover of the source is.
+* `AlgebraicGeometry.Scheme.Hom.isIntegralElem_of_forall_specializes`: along a universally closed
+  morphism `f`, an element of `κ(y)` which is the residue of a germ at every specialization of `y`
+  in its fibre is integral over `κ(f y)`.
+* `AlgebraicGeometry.UniversallyClosed.exists_specMap_comp_left_eq`: over a valuation ring `R`
+  with fraction field `K`, every `K`-point of a universally closed scheme over `R` extends to a
+  section.
+* `CategoryTheory.Over.specOverMap_comp_surjective` and
+  `CategoryTheory.Over.specOverMap_comp_injective`: extension of points of a universally closed
+  scheme from the fraction field of a valuation ring, and uniqueness of points of a separated scheme
+  over any injective ring map.
+* `CategoryTheory.Over.specOverMap_comp_bijective`: for a universally closed and separated scheme
+  `X` over any ring `R`, and a valuation ring `O` over `R` with fraction field `M`, restriction
+  from the `O`-points of `X` to its `M`-points is bijective.
 
 ## References
 
@@ -224,6 +241,57 @@ theorem UniversallyClosed.valuativeCriterion_existence {X Y : Scheme.{u}} (f : X
   rw [UniversallyClosed.eq_valuativeCriterion] at h
   exact h.1
 
+/-- **Integrality in residue fields from the fibre.** Let `f : Y ⟶ X` be universally closed and
+let `u` be an element of the residue field `κ(y)` of a point `y` of `Y`. If at every specialization
+`z` of `y` in the fibre of `f` through `y` the element `u` is the residue at `y` of a germ at `z`,
+then `u` is integral, that is algebraic, over `κ(f y)`. For instance, a rational function without
+poles on a complete integral curve is algebraic over the base field. -/
+theorem Scheme.Hom.isIntegralElem_of_forall_specializes {Y X : Scheme.{u}} (f : Y ⟶ X)
+    [UniversallyClosed f] (y : Y) (u : Y.residueField y)
+    (h : ∀ (z : Y) (hz : y ⤳ z), f z = f y → ∃ a : Y.presheaf.stalk z,
+      Y.residue y (Y.presheaf.stalkSpecializes hz a) = u) :
+    (f.residueFieldMap y).hom.IsIntegralElem u := by
+  let := (f.residueFieldMap y).hom.toAlgebra
+  -- Test integrality on the valuation rings `W` of `κ(y)` containing `κ(f y)`. By the valuative
+  -- criterion `W` has a centre `l ζ` in the fibre, and `W` contains the residues of germs there.
+  refine (ValuationSubring.isIntegral_iff_forall_algebraMap_mem
+    (R := X.residueField (f y))).2 fun W hW ↦ ?_
+  let ψ : X.residueField (f y) ⟶ .of W := CommRingCat.ofHom
+    ((algebraMap (X.residueField (f y)) (Y.residueField y)).codRestrict W.toSubring hW)
+  obtain ⟨l, hl₁, hl₂⟩ : ∃ l : Spec (.of W) ⟶ Y,
+      Spec.map (CommRingCat.ofHom (algebraMap W (Y.residueField y))) ≫ l =
+        Y.fromSpecResidueField y ∧ l ≫ f = Spec.map ψ ≫ X.fromSpecResidueField (f y) := by
+    obtain ⟨⟨l, hl₁, hl₂⟩⟩ := UniversallyClosed.valuativeCriterion_existence f
+      { R := W
+        K := Y.residueField y
+        i₁ := Y.fromSpecResidueField y
+        i₂ := Spec.map ψ ≫ X.fromSpecResidueField (f y)
+        commSq := ⟨by
+          rw [← f.SpecMap_residueFieldMap_fromSpecResidueField y, ← Spec.map_comp_assoc]
+          -- The inclusion of `W` after the corestriction to `W` is the map of residue fields.
+          rfl⟩ }
+    exact ⟨l, hl₁, hl₂⟩
+  let ζ : Spec (.of W) := IsLocalRing.closedPoint (CommRingCat.of W)
+  let η : Spec (Y.residueField y) := IsLocalRing.closedPoint (Y.residueField y)
+  have hyz : y ⤳ l ζ := by
+    have hy : l (Spec.map (CommRingCat.ofHom (algebraMap W (Y.residueField y))) η) = y := by
+      rw [← Scheme.Hom.comp_apply, hl₁, Scheme.fromSpecResidueField_apply]
+    conv_lhs => rw [← hy]
+    exact (IsLocalRing.specializes_closedPoint _).map l.continuous
+  have hfz : f (l ζ) = f y := by
+    rw [← Scheme.Hom.comp_apply, hl₂, Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
+  obtain ⟨a, rfl⟩ := h (l ζ) hyz hfz
+  have key : Scheme.stalkClosedPointTo l ≫ CommRingCat.ofHom (algebraMap W (Y.residueField y)) =
+      Y.presheaf.stalkSpecializes hyz ≫ Y.residue y := by
+    refine Spec.map_injective ?_
+    rw [← cancel_mono (Y.fromSpecStalk (l ζ)), Spec.map_comp, Category.assoc,
+      Scheme.Spec_stalkClosedPointTo_fromSpecStalk, Spec.map_comp, Category.assoc,
+      Scheme.SpecMap_stalkSpecializes_fromSpecStalk]
+    rw [hl₁, Scheme.fromSpecResidueField]
+  rw [← CommRingCat.comp_apply, ← key, CommRingCat.comp_apply, CommRingCat.ofHom_apply,
+    ValuationSubring.algebraMap_apply]
+  exact SetLike.coe_mem _
+
 /-- A quasi-compact morphism `f : X ⟶ Y` is universally closed if its restriction to each member
 of an open cover of `X` is. The converse fails: an open subscheme of a universally closed scheme
 need not be universally closed over the base.
@@ -237,5 +305,75 @@ theorem UniversallyClosed.of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y) [QuasiCo
   intro i
   let := h i
   exact UniversallyClosed.valuativeCriterion_existence _
+
+open TauCeti.AlgebraicGeometry in
+/-- **Points over a valuation ring from points over its fraction field.** Let `X` be a universally
+closed scheme over `Spec R`, and `O` a valuation ring over `R` with fraction field `M`. Every
+`M`-valued point of `X` over `R` extends to an `O`-valued point. -/
+theorem _root_.CategoryTheory.Over.specOverMap_comp_surjective {R O M : Type u} [CommRing R]
+    [CommRing O] [IsDomain O] [ValuationRing O] [Field M] [Algebra O M] [IsFractionRing O M]
+    [Algebra R O] [Algebra R M] [IsScalarTower R O M] (X : Over (Spec (.of R)))
+    [UniversallyClosed X.hom] :
+    Function.Surjective fun p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ X ↦
+      specOverMap (IsScalarTower.toAlgHom R O M) ≫ p := by
+  intro x
+  have hw : x.left ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap O M)) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap R O)) := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq]
+    exact Over.w x
+  obtain ⟨⟨l⟩⟩ := UniversallyClosed.valuativeCriterion_existence X.hom
+    ⟨O, M, x.left, Spec.map (CommRingCat.ofHom (algebraMap R O)), ⟨hw⟩⟩
+  refine ⟨Over.homMk l.l l.fac_right, Over.OverMorphism.ext ?_⟩
+  rw [Over.comp_left, specOverMap_left, AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom]
+  exact l.fac_left
+
+open TauCeti.AlgebraicGeometry in
+/-- **Points of a separated scheme are determined over a larger ring.** Let `X` be a separated
+scheme over `Spec R`, and `O → M` an injective homomorphism of `R`-algebras. An `O`-valued point of
+`X` over `R` is determined by the `M`-valued point it induces. -/
+theorem _root_.CategoryTheory.Over.specOverMap_comp_injective {R O M : Type u} [CommRing R]
+    [CommRing O] [CommRing M] [Algebra O M] [Algebra R O] [Algebra R M] [IsScalarTower R O M]
+    (X : Over (Spec (.of R))) [IsSeparated X.hom] (hOM : Function.Injective (algebraMap O M)) :
+    Function.Injective fun p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ X ↦
+      specOverMap (IsScalarTower.toAlgHom R O M) ≫ p := by
+  intro p q hpq
+  have : IsSchemeTheoreticallyDominant (Spec.map (CommRingCat.ofHom (algebraMap O M))) :=
+    (isSchemeTheoreticallyDominant_SpecMap_iff _).2 hOM
+  refine Over.OverMorphism.ext (TauCeti.ext_of_isSchemeTheoreticallyDominant
+    (Spec.map (CommRingCat.ofHom (algebraMap O M))) X.hom ((Over.w p).trans (Over.w q).symm) ?_)
+  have h := congrArg Over.Hom.left hpq
+  rwa [Over.comp_left, Over.comp_left, specOverMap_left, AlgHom.toRingHom_eq_coe,
+    IsScalarTower.coe_toAlgHom] at h
+
+open TauCeti.AlgebraicGeometry in
+/-- **Points over a valuation ring and over its fraction field.** Let `X` be a universally closed
+and separated scheme over `Spec R`, for example a proper one, and `O` a valuation ring over `R` with
+fraction field `M`. Every `M`-valued point of `X` over `R` extends uniquely to an `O`-valued
+point. -/
+theorem _root_.CategoryTheory.Over.specOverMap_comp_bijective {R O M : Type u} [CommRing R]
+    [CommRing O] [IsDomain O] [ValuationRing O] [Field M] [Algebra O M] [IsFractionRing O M]
+    [Algebra R O] [Algebra R M] [IsScalarTower R O M] (X : Over (Spec (.of R)))
+    [UniversallyClosed X.hom] [IsSeparated X.hom] :
+    Function.Bijective fun p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ X ↦
+      specOverMap (IsScalarTower.toAlgHom R O M) ≫ p :=
+  ⟨X.specOverMap_comp_injective (IsFractionRing.injective O M), X.specOverMap_comp_surjective⟩
+
+open MonoidalCategory TauCeti.AlgebraicGeometry in
+/-- **Sections through fraction-field points.** Let `R` be a valuation ring with fraction field
+`K` and `A` a universally closed scheme over `R`. Every `K`-point `x` of `A` over `R` is the
+restriction of a section of `A` over `R`. -/
+theorem UniversallyClosed.exists_specMap_comp_left_eq {R K : Type u} [CommRing R] [IsDomain R]
+    [ValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] (A : Over (Spec (.of R)))
+    [UniversallyClosed A.hom] (x : Spec (.of K) ⟶ A.left)
+    (hx : x ≫ A.hom = Spec.map (CommRingCat.ofHom (algebraMap R K))) :
+    ∃ P : 𝟙_ (Over (Spec (.of R))) ⟶ A,
+      Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ P.left = x := by
+  obtain ⟨p, hp⟩ := A.specOverMap_comp_surjective (O := R) (Over.homMk x hx)
+  -- the structure morphism of `Spec R` over itself is the spectrum of the identity of `R`
+  have hR : Spec.map (CommRingCat.ofHom (algebraMap R R)) = 𝟙 (Spec (.of R)) := by
+    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+  refine ⟨Over.homMk p.left (((Over.w p).trans hR).trans Over.tensorUnit_hom.symm), ?_⟩
+  have h := congrArg Over.Hom.left hp
+  rwa [Over.comp_left, specOverMap_left, AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom] at h
 
 end AlgebraicGeometry

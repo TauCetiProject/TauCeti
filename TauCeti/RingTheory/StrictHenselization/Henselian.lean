@@ -33,11 +33,11 @@ public section
 
 open CategoryTheory Polynomial
 
-universe u
+universe u v
 
 namespace TauCeti.StrictHenselization
 
-variable (R Ω : Type u) [CommRing R] [Field Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [Field Ω] [Algebra R Ω]
 
 /-- The colimit of pointed étale neighbourhoods with values in a field is henselian local.
 In particular the strict henselization of a local ring is henselian. -/

@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
-import Mathlib.Analysis.Convex.Slope
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Concavity
 
 /-!
 # The Herbrand function of a group acting on a local ring
@@ -37,9 +37,9 @@ whose inverse is `ψ`. Only values on `[-1, ∞)` carry arithmetic meaning, and 
 that half-line. Although `φ(m)` need not be an integer, `ψ(n)` is a natural number for every
 natural number `n`, since `#G_{m+1}` divides `#G_i` for `i ≤ m + 1`.
 
-The upper numbering is related to the lower one by `G^{φ(u)} = G_u`, and its trace on a subgroup
-`H` is `H ∩ G^v = H^{φ_H(ψ_G(v))}`. Its point, the compatibility `(G / H)^v = G^v H / H` with
-quotients, needs a discrete valuation ring and a separable residue extension; it is
+For finite `G` the upper numbering is related to the lower one by `G^{φ(u)} = G_u`, and its trace on
+a subgroup `H` is `H ∩ G^v = H^{φ_H(ψ_G(v))}`. Its point, the compatibility `(G / H)^v = G^v H / H`
+with quotients, needs a discrete valuation ring and a separable residue extension; it is
 `TauCeti.IsLocalRing.map_mk'_upperRamificationGroup`.
 
 ## Main definitions
@@ -107,10 +107,11 @@ variable (G : Type*) [Group G] (S : Type*) [CommRing S] [IsLocalRing S] [MulSemi
 /-! ### Definitions -/
 
 /-- The **Herbrand function** `φ(u) = ∫_0^u #G_t / #G_0 dt` of a group `G` acting on a local ring
-`S`, where `G_t = ramificationGroupReal G S t` is the lower ramification group `G_{⌈t⌉}`. For
-`t > -1` the group `G_t` lies in `G_0`, so the integrand is `1 / [G_0 : G_t]` there. Only the
-values on `[-1, ∞)` carry arithmetic meaning; for finite `G` the function is an order
-automorphism of `ℝ` (`herbrandOrderIso`). -/
+`S`, where `G_t = ramificationGroupReal G S t` is the lower ramification group `G_{⌈t⌉}`. The
+definition is meant for finite `G`: then, for `t > -1`, the group `G_t` lies in `G_0` and the
+integrand is `1 / [G_0 : G_t]`, and `φ` is an order automorphism of `ℝ` (`herbrandOrderIso`), whose
+values on `[-1, ∞)` carry the arithmetic meaning. If `G_0` is infinite, `Nat.card` gives it the
+value `0` and `φ = 0`. -/
 def herbrandFun (u : ℝ) : ℝ :=
   ∫ t in (0 : ℝ)..u,
     (Nat.card (ramificationGroupReal G S t) : ℝ) / Nat.card (ramificationGroup G S 0)
@@ -132,8 +133,8 @@ theorem inverseHerbrandFun_def (v : ℝ) :
     inverseHerbrandFun G S v = sInf {u : ℝ | v ≤ herbrandFun G S u} :=
   (rfl)
 
-/-- The **upper ramification group** `G^v = G_{ψ(v)}` of a group `G` acting on a local ring `S`,
-the numbering under which `G^{φ(u)} = G_u` (`upperRamificationGroup_herbrandFun`). -/
+/-- The **upper ramification group** `G^v = G_{ψ(v)}` of a group `G` acting on a local ring `S`, for
+finite `G` the numbering under which `G^{φ(u)} = G_u` (`upperRamificationGroup_herbrandFun`). -/
 def upperRamificationGroup (v : ℝ) : Subgroup G :=
   ramificationGroupReal G S (inverseHerbrandFun G S v)
 
@@ -231,18 +232,6 @@ private theorem div_le_herbrandFun_sub {a b : ℝ} (hab : a ≤ b) :
   exact integral_mono_on hab intervalIntegrable_const (intervalIntegrable_herbrandDensity G S a b)
     fun t _ ↦ inv_le_herbrandDensity G S t
 
-private theorem herbrandFun_sub_le_mul {a b : ℝ} (hab : a ≤ b) :
-    herbrandFun G S b - herbrandFun G S a ≤ (b - a) * herbrandDensity G S a := by
-  rw [herbrandFun_sub_herbrandFun, ← smul_eq_mul, ← intervalIntegral.integral_const]
-  exact integral_mono_on hab (intervalIntegrable_herbrandDensity G S a b) intervalIntegrable_const
-    fun t ht ↦ herbrandDensity_antitone G S ht.1
-
-private theorem mul_le_herbrandFun_sub {a b : ℝ} (hab : a ≤ b) :
-    (b - a) * herbrandDensity G S b ≤ herbrandFun G S b - herbrandFun G S a := by
-  rw [herbrandFun_sub_herbrandFun, ← smul_eq_mul, ← intervalIntegral.integral_const]
-  exact integral_mono_on hab intervalIntegrable_const (intervalIntegrable_herbrandDensity G S a b)
-    fun t ht ↦ herbrandDensity_antitone G S ht.2
-
 /-- The Herbrand function of a finite group is strictly increasing. -/
 theorem herbrandFun_strictMono : StrictMono (herbrandFun G S) := fun a b hab ↦ by
   have h := div_le_herbrandFun_sub G S hab.le
@@ -267,12 +256,7 @@ theorem continuous_herbrandFun : Continuous (herbrandFun G S) :=
 /-- The Herbrand function of a finite group is **concave**: the integrand `#G_t / #G_0` is
 antitone. -/
 theorem concaveOn_herbrandFun : ConcaveOn ℝ univ (herbrandFun G S) :=
-  concaveOn_of_slope_anti_adjacent convex_univ fun {u v w} _ _ huv hvw ↦
-    calc (herbrandFun G S w - herbrandFun G S v) / (w - v)
-        ≤ herbrandDensity G S v :=
-          (div_le_iff₀' (sub_pos.2 hvw)).2 (herbrandFun_sub_le_mul G S hvw.le)
-      _ ≤ (herbrandFun G S v - herbrandFun G S u) / (v - u) :=
-          (le_div_iff₀' (sub_pos.2 huv)).2 (mul_le_herbrandFun_sub G S huv.le)
+  ((herbrandDensity_antitone G S).antitoneOn univ).concaveOn_primitive convex_univ (mem_univ 0)
 
 /-- The Herbrand function is the identity on `[-1, 0]`. -/
 theorem herbrandFun_eq_self_of_mem_Icc {u : ℝ} (hu : u ∈ Icc (-1 : ℝ) 0) :

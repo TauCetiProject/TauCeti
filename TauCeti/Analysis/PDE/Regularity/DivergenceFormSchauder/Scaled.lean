@@ -9,7 +9,9 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line.Primitive
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
@@ -22,9 +24,10 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 Let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in an open set
 `Ω ⊆ ℝ^{n+1}`, and let `B(x₀, 2r) ⊆ Ω`. Write `d = n + 1` for the dimension. Suppose that `a` is
 uniformly elliptic with constants `λ`, `Λ` on `B(x₀, 2r)`, that `a` and `G` are `α`-Hölder there
-with constants `K_a` and `K_G`, where `r^α K_a ≤ M`, and that `f ∈ L^q(B(x₀, 2r))` with `q ≥ 2`.
-For `0 < β < 1` with `β ≤ α` and `β ≤ 1 - d/q`, this file proves the interior `C^{1,β}` estimate
-on the concentric ball of half the radius in its scaled form,
+with constants `K_a` and `K_G`, where `r^α K_a ≤ M`, and that `f ∈ L^q(B(x₀, 2r))` with
+`0 < q ≤ ∞`. For `0 < β < 1` with `β ≤ α` and `β ≤ 1 - d/q`, which forces `q > d`, this file
+proves the interior `C^{1,β}` estimate on the concentric ball of half the radius in its scaled
+form,
 
 `r^{1+β} [∇u]_{β; B(x₀, r)} + r ‖∇u‖_{∞; B(x₀, r)}`
 `  ≤ C (r^{-d/2} ‖u‖_{L²(B(x₀, 2r))} + r^{2-d/q} ‖f‖_{L^q(B(x₀, 2r))} + r^{1+α} K_G)`,
@@ -64,6 +67,12 @@ and Hölder's inequality for `f`,
 For the supremum, some point `y ∈ B(x₀, r)` has `‖∇u(y)‖²` at most the mean of `‖∇u‖²` over
 `B(x₀, r)`, which this bound controls, and the Hölder estimate carries the bound from `y` to every
 point of `B(x₀, r)`.
+
+This argument needs `q ≥ 2`, where data in `L^q` lie locally in `H⁻¹`. Since `q > d`, that is
+every admissible `q` in dimension `d ≥ 2`. On the line, `d = 1`, a datum in `L^q` with `q ≥ 1` is
+the derivative of its primitive, and moving it into the field
+(`TauCeti.PDE.exists_holderOnWith_and_forall_energyFormH1_restrictL_eq`) reduces the estimate to
+its case with no datum.
 
 ## Main declarations
 
@@ -459,7 +468,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball
         (ball x₀ r) := by
   obtain ⟨C₀, hC₀, hS⟩ :=
     exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_matrixBilinearForm_of_memLp
-      (n := n) hβ hβ1 hβα hq hβq (lam := lam) (Lam := Lam) (M := M)
+      (n := n) hβ hβ1 hβα (two_pos.trans_le hq).ne' hβq (lam := lam) (Lam := Lam) (M := M)
   have hα : 0 < α := hβ.trans_le hβα
   obtain ⟨K, hK, hgrad⟩ := exists_setIntegral_ball_norm_gradient_sq_le_mul_rpow_mul_sq (n := n) hα
     hq lam Lam
@@ -471,15 +480,11 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball
   have hB' : B' ≤ Omega := hsub.trans hball
   have hth : thickening (r / 2) (ball x₀ r) = ball x₀ (r / 2 + r) :=
     thickening_ball (half_pos hr) hr x₀
-  have : IsFiniteMeasure (volume.restrict (ball x₀ (r / 2 + r))) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hfB' : MemLp f q (volume.restrict (ball x₀ (r / 2 + r))) :=
     hf.mono_measure (Measure.restrict_mono hsub le_rfl)
   -- The restriction of `u` to `B(x₀, 3r/2)` solves the same equation there.
   have hu' := energyFormH1_restrictL_ofTestFunctionₗ_eq_setIntegral_inner_add_setIntegral hB'
-    (memLp_energyIntegrand_of_holderOnWith (mu := volume) hsub (h.mono_set hsub) hα haK) hu
-    (memLp_sub_of_holderOnWith (μ := volume) (p := 2) B'.isOpen.measurableSet hsub hα hGK)
-    (hfB'.mono_exponent hq)
+    hu
   have hM' : (Ka : ℝ) * (r / 2) ^ (α : ℝ) ≤ M := (mul_le_mul_of_nonneg_left
     (Real.rpow_le_rpow (by positivity) (half_le_self hr.le) α.val_nonneg) Ka.val_nonneg).trans hM
   have hH := hS (Omega := B') (u := W1p.restrictL hB' u) (S := ball x₀ r) (R := r / 2)
@@ -644,25 +649,10 @@ private theorem holderOnWith_and_mul_norm_le_of_holderOnWith
         ring
     _ ≤ _ := by nlinarith
 
-/-- **The interior Schauder estimate for divergence-form equations, in scaled form.** Let
-`0 < β < 1` with `β ≤ α`, let `2 ≤ q ≤ ∞` and `β ≤ 1 - d/q`, where `d = n + 1` and `d/∞ = 0`.
-There is a constant `C`, depending only on `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, such that the
-following holds. Let `Ω ⊆ ℝ^{n+1}` be open and let `u ∈ H¹(Ω)` be a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω`, that is `∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ` for every
-test function `φ`. Let `B(x₀, 2r) ⊆ Ω`, let `a` be uniformly elliptic with constants `λ`, `Λ` on
-`B(x₀, 2r)`, let `a` and `G` be `α`-Hölder on `B(x₀, 2r)` with constants `K_a` and `K_G`, the
-oscillation of `a` measured in the operator norm of the attached bilinear forms, where
-`r^α K_a ≤ M`, and let `f ∈ L^q(B(x₀, 2r))`. Write
-
-`Q = r^{-d/2} ‖u‖_{L²(B(x₀, 2r))} + r^{2-d/q} ‖f‖_{L^q(B(x₀, 2r))} + r^{1+α} K_G`.
-
-Then the precise representative of `∇u` is `β`-Hölder on `B(x₀, r)` with constant
-`C r^{-(1+β)} Q`, and `r ‖∇u(x)‖ ≤ C Q` for every `x ∈ B(x₀, r)`. In other words
-`r^{1+β} [∇u]_{β; B(x₀, r)} + r ‖∇u‖_{∞; B(x₀, r)} ≤ 2 C Q`. Every term scales like `u` under
-`u ↦ u(x₀ + r ·)`. The largest admissible exponent is `β = min α (1 - d/q)` when this is less than
-`1`, which needs `q > d`. The precise representative agrees with `∇u` almost everywhere on `Ω`
-(`TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative`). -/
-theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le
+/-- The scaled estimate of
+`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le` for
+`q ≥ 2`, where data in `L^q` lie locally in `H⁻¹`. -/
+private theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_two_le
     {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {lam Lam M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -703,6 +693,177 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le
   exact holderOnWith_and_mul_norm_le_of_holderOnWith hr
     ((ball_subset_ball (by linarith)).trans hball) hCh hK (by positivity)
     (hhol h haK hGK hM hf hu hr hball) (hgrad h haK hGK hf hu hr hball)
+
+/-- The scaling of a lowered Hölder constant: `r^{1+β} (2r)^{δ-β} = 2^{δ-β} r^{1+δ}`. -/
+private theorem rpow_one_add_mul_two_mul_rpow_sub {r : ℝ} (hr : 0 < r) (β δ : ℝ) :
+    r ^ (1 + β) * (2 * r) ^ (δ - β) = 2 ^ (δ - β) * r ^ (1 + δ) := by
+  rw [Real.mul_rpow zero_le_two hr.le, show 1 + δ = 1 + β + (δ - β) by ring,
+    Real.rpow_add hr (1 + β)]
+  ring
+
+/-- The data term of the reduced estimate is controlled by that of the original one: if
+`L ≤ k ((2r)^{α-β} K + (2r)^{γ-β} N)` with `k = 2^{α-β} + 2^{γ-β}`, then
+`U + r^{1+β} L ≤ (1 + k²) (U + r^{1+γ} N + r^{1+α} K)` for nonnegative `U`, `K` and `N`. -/
+private theorem add_rpow_one_add_mul_le {r U K N L α β γ : ℝ} (hr : 0 < r) (hU : 0 ≤ U)
+    (hK : 0 ≤ K) (hN : 0 ≤ N) (hL : L ≤ (2 ^ (α - β) + 2 ^ (γ - β)) *
+      ((2 * r) ^ (α - β) * K + (2 * r) ^ (γ - β) * N)) :
+    U + r ^ (1 + β) * L ≤
+      (1 + (2 ^ (α - β) + 2 ^ (γ - β)) ^ 2) * (U + r ^ (1 + γ) * N + r ^ (1 + α) * K) := by
+  set k : ℝ := 2 ^ (α - β) + 2 ^ (γ - β)
+  have hX : 0 ≤ r ^ (1 + α) * K := by positivity
+  have hY : 0 ≤ r ^ (1 + γ) * N := by positivity
+  calc _ ≤ U + r ^ (1 + β) * (k * ((2 * r) ^ (α - β) * K + (2 * r) ^ (γ - β) * N)) := by gcongr
+    _ = U + k * (2 ^ (α - β) * (r ^ (1 + α) * K) + 2 ^ (γ - β) * (r ^ (1 + γ) * N)) := by
+      linear_combination k * K * rpow_one_add_mul_two_mul_rpow_sub hr β α +
+        k * N * rpow_one_add_mul_two_mul_rpow_sub hr β γ
+    _ ≤ U + k * (k * (r ^ (1 + α) * K) + k * (r ^ (1 + γ) * N)) := by
+      gcongr
+      · exact le_add_of_nonneg_right (by positivity)
+      · exact le_add_of_nonneg_left (by positivity)
+    _ ≤ _ := by nlinarith [mul_nonneg (sq_nonneg k) hU]
+
+/-- The scaled estimate of
+`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le` on the line,
+for `q ≥ 1`. The datum is moved into the field
+(`TauCeti.PDE.exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq`), and the estimate
+for `q ≥ 2` applies with no datum. -/
+private theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_line
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 1 ≤ q)
+    (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) {lam Lam M : ℝ} :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin 1))}
+      {u : W1p volume Omega 2}
+      {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ}
+      {G : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)}
+      {f : EuclideanSpace ℝ (Fin 1) → ℝ} {Ka KG : ℝ≥0}
+      {x₀ : EuclideanSpace ℝ (Fin 1)} {r : ℝ},
+      UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam →
+      HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (ball x₀ (2 * r)) →
+      HolderOnWith KG α G (ball x₀ (2 * r)) → (Ka : ℝ) * r ^ (α : ℝ) ≤ M →
+      MemLp f q (volume.restrict (ball x₀ (2 * r))) →
+      (∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+        (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ) +
+          ∫ x in Omega, f x * φ x) →
+      0 < r → ball x₀ (2 * r) ⊆ Omega →
+      HolderOnWith (C * r ^ (-(1 + (β : ℝ))) * (r ^ (-(1 / 2 : ℝ)) *
+            √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
+          r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
+          r ^ (1 + (α : ℝ)) * KG)).toNNReal β
+        (preciseRepresentative volume
+          (W1p.gradient u : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)))
+        (ball x₀ r) ∧
+      ∀ x ∈ ball x₀ r, r * ‖preciseRepresentative volume
+          (W1p.gradient u : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)) x‖ ≤
+        C * (r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
+          r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
+          r ^ (1 + (α : ℝ)) * KG) := by
+  obtain ⟨C₀, hC₀, hS⟩ :=
+    exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_two_le
+    (n := 0) hβ hβ1 le_rfl (q := ⊤) le_top (by simpa using hβ1.le) (lam := lam) (Lam := Lam)
+    (M := 2 ^ ((α : ℝ) - β) * (2 ^ (α : ℝ) * M))
+  set k : ℝ := 2 ^ ((α : ℝ) - β) + 2 ^ (1 - 1 / q.toReal - β)
+  refine ⟨C₀ * (1 + k ^ 2), by positivity, ?_⟩
+  intro Omega u a G f Ka KG x₀ r h haK hGK hM hf hu hr hball
+  let B : Opens (EuclideanSpace ℝ (Fin 1)) := ⟨ball x₀ (2 * r), isOpen_ball⟩
+  have hB : B ≤ Omega := hball
+  set N := (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal
+  obtain ⟨G', Ka', KG', haK', hM', hGK', hKG', hu'⟩ :=
+    exists_holderOnWith_ball_and_forall_energyFormH1_restrictL_eq hβ hβα hq hβq (W := B) hB
+      (R := 2 * r) (Q := (2 * r) ^ ((α : ℝ) - β) * KG + (2 * r) ^ (1 - 1 / q.toReal - β) * N)
+      (by positivity) subset_rfl haK hGK hf (le_add_of_nonneg_right (by positivity))
+      (le_add_of_nonneg_left (by positivity)) hu
+  have hM'' : (Ka' : ℝ) * r ^ (β : ℝ) ≤ 2 ^ ((α : ℝ) - β) * (2 ^ (α : ℝ) * M) := by
+    calc (Ka' : ℝ) * r ^ (β : ℝ) ≤ Ka' * (2 * r) ^ (β : ℝ) := by gcongr; linarith
+      _ = 2 ^ ((α : ℝ) - β) * (2 ^ (α : ℝ) * (Ka * r ^ (α : ℝ))) := by
+        rw [hM', Real.mul_rpow zero_le_two hr.le]
+        ring
+      _ ≤ _ := by gcongr
+  obtain ⟨hH, hsup⟩ := hS (u := W1p.restrictL hB u) (f := 0) h haK' hGK' hM'' MemLp.zero hu' hr
+    subset_rfl
+  -- The restriction has the same gradient near `B(x₀, r)` and the same values on `B(x₀, 2r)`.
+  have hpr := W1p.eqOn_preciseRepresentative_gradient_restrictL hB u (s := ball x₀ r)
+    (ball_subset_ball (by linarith))
+  have hval := W1p.value_restrictL_ae_of_subset hB subset_rfl u
+  have hint : ∫ x in ball x₀ (2 * r), W1p.value (W1p.restrictL hB u) x ^ 2 =
+      ∫ x in ball x₀ (2 * r), W1p.value u x ^ 2 :=
+    integral_congr_ae (hval.mono fun x hx => by simp only [hx])
+  -- At `d = 1` and `f = 0` the data term of the reduced estimate is
+  -- `r^{-1/2} ‖u‖_{L²(B(x₀, 2r))} + r^{1+β} K_G'`.
+  simp only [Nat.cast_zero, zero_add, eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero,
+    hint] at hH hsup
+  -- The data term of the reduced estimate is controlled by that of the original one.
+  have hQ := add_rpow_one_add_mul_le
+    (U := r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2)) hr (by positivity)
+    KG.coe_nonneg ENNReal.toReal_nonneg hKG'
+  rw [show 1 + (1 - 1 / q.toReal) = 2 - 1 / q.toReal by ring] at hQ
+  refine ⟨(hH.congr hpr).mono_const (Real.toNNReal_le_toNNReal ?_), fun x hx => ?_⟩
+  · calc _ ≤ C₀ * r ^ (-(1 + (β : ℝ))) * _ :=
+          mul_le_mul_of_nonneg_left hQ (mul_nonneg hC₀ (by positivity))
+      _ = _ := by ring
+  · rw [← hpr hx]
+    calc _ ≤ _ := hsup x hx
+      _ ≤ C₀ * _ := mul_le_mul_of_nonneg_left hQ hC₀
+      _ = _ := by ring
+
+/-- **The interior Schauder estimate for divergence-form equations, in scaled form.** Let
+`0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - d/q`, where `d = n + 1` and `d/∞ = 0`.
+There is a constant `C`, depending only on `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`, such that the
+following holds. Let `Ω ⊆ ℝ^{n+1}` be open and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω`, that is `∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ` for every
+test function `φ`. Let `B(x₀, 2r) ⊆ Ω`, let `a` be uniformly elliptic with constants `λ`, `Λ` on
+`B(x₀, 2r)`, let `a` and `G` be `α`-Hölder on `B(x₀, 2r)` with constants `K_a` and `K_G`, the
+oscillation of `a` measured in the operator norm of the attached bilinear forms, where
+`r^α K_a ≤ M`, and let `f ∈ L^q(B(x₀, 2r))`. Write
+
+`Q = r^{-d/2} ‖u‖_{L²(B(x₀, 2r))} + r^{2-d/q} ‖f‖_{L^q(B(x₀, 2r))} + r^{1+α} K_G`.
+
+Then the precise representative of `∇u` is `β`-Hölder on `B(x₀, r)` with constant
+`C r^{-(1+β)} Q`, and `r ‖∇u(x)‖ ≤ C Q` for every `x ∈ B(x₀, r)`. In other words
+`r^{1+β} [∇u]_{β; B(x₀, r)} + r ‖∇u‖_{∞; B(x₀, r)} ≤ 2 C Q`. Every term scales like `u` under
+`u ↦ u(x₀ + r ·)`. The largest admissible exponent is `β = min α (1 - d/q)` when this is less than
+`1`, which needs `q > d`. The precise representative agrees with `∇u` almost everywhere on `Ω`
+(`TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative`). -/
+theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {lam Lam M : ℝ} :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+      {u : W1p volume Omega 2}
+      {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+      {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Ka KG : ℝ≥0}
+      {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {r : ℝ},
+      UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam →
+      HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) (ball x₀ (2 * r)) →
+      HolderOnWith KG α G (ball x₀ (2 * r)) → (Ka : ℝ) * r ^ (α : ℝ) ≤ M →
+      MemLp f q (volume.restrict (ball x₀ (2 * r))) →
+      (∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+        (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Omega, f x * φ x) →
+      0 < r → ball x₀ (2 * r) ⊆ Omega →
+      HolderOnWith (C * r ^ (-(1 + (β : ℝ))) * (r ^ (-(((n : ℝ) + 1) / 2)) *
+            √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
+          r ^ (2 - ((n : ℝ) + 1) / q.toReal) *
+            (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
+          r ^ (1 + (α : ℝ)) * KG)).toNNReal β
+        (preciseRepresentative volume
+          (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))))
+        (ball x₀ r) ∧
+      ∀ x ∈ ball x₀ r, r * ‖preciseRepresentative volume
+          (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))) x‖ ≤
+        C * (r ^ (-(((n : ℝ) + 1) / 2)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
+          r ^ (2 - ((n : ℝ) + 1) / q.toReal) *
+            (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
+          r ^ (1 + (α : ℝ)) * KG) := by
+  have hd := ENNReal.natCast_add_one_lt_of_le_one_sub_div n (NNReal.coe_pos.2 hβ) hq hβq
+  rcases n with _ | n
+  · -- On the line the datum is moved into the field.
+    simp only [Nat.cast_zero, zero_add] at hβq hd ⊢
+    exact exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_line hβ hβ1 hβα
+      hd.le hβq
+  · -- In dimension `d ≥ 2`, `q > d` gives `q ≥ 2`.
+    refine exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_two_le hβ
+      hβ1 hβα (le_trans ?_ hd.le) hβq
+    norm_cast
+    omega
 
 /-- A bound `|u| ≤ M_u` almost everywhere on `B(x₀, 2r)` bounds the scaled `L²` norm:
 `r^{-d/2} ‖u‖_{L²(B(x₀, 2r))} ≤ 2^{d/2} |B(0, 1)|^{1/2} M_u`, where `d = n + 1`. -/
@@ -772,7 +933,7 @@ and `C` depends only on `n`, `α`, `β`, `q`, `λ`, `Λ` and `M`. This is the fo
 
 of the interior `C^{1,β}` estimate (Gilbarg–Trudinger, Theorem 8.32, for the `sup |u|` form). -/
 theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_ae_abs_le
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {lam Lam M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {u : W1p volume Omega 2}
@@ -862,7 +1023,7 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M :
     field_simp
 
 /-- **The interior Schauder estimate for divergence-form equations, normalized by the
-ellipticity constant.** Let `0 < β < 1` with `β ≤ α`, let `2 ≤ q ≤ ∞` and `β ≤ 1 - d/q`, where
+ellipticity constant.** Let `0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - d/q`, where
 `d = n + 1` and `d/∞ = 0`. There is a constant `C`, depending only on `n`, `α`, `β`, `q`, a bound
 `ratio` for the ellipticity ratio `Λ / λ` and a bound `M` for `r^α K_a / λ`, such that the
 following holds. Let `Ω ⊆ ℝ^{n+1}` be open and let `u ∈ H¹(Ω)` be a weak solution of
@@ -882,7 +1043,7 @@ normalizes the ellipticity constants to `1` and `Λ / λ`: the estimate is invar
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le`, whose
 constant depends on `λ`, `Λ` and a bound for `r^α K_a` separately. -/
 theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_le_mul
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {ratio M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {u : W1p volume Omega 2}
@@ -936,7 +1097,7 @@ and `C` depends only on `n`, `α`, `β`, `q`, a bound `ratio` for `Λ / λ` and 
 `r^α K_a / λ`. -/
 theorem
     exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_ae_abs_le_of_le_mul
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {ratio M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {u : W1p volume Omega 2}

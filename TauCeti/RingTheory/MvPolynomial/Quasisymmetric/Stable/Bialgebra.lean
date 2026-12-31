@@ -219,21 +219,6 @@ theorem splitSpecialization_comul (d e : ℕ) (x : QuasisymmetricFunction R) :
 
 /-! ### The coalgebra and bialgebra laws -/
 
-/-- `M_α`, as an element of `QSym_R`, depends only on the blocks of `α`. -/
-private theorem of_stableMonomialQuasisymmetric_congr {m : ℕ} {α : Composition m}
-    {β : Composition n} (h : α.blocks = β.blocks) :
-    (DirectSum.of _ m (stableMonomialQuasisymmetric R α) : QuasisymmetricFunction R) =
-      DirectSum.of _ n (stableMonomialQuasisymmetric R β) := by
-  have h' : (⟨m, α⟩ : Σ n, Composition n) = ⟨n, β⟩ := Composition.sigma_eq_iff_blocks_eq.mpr h
-  rw [← monomialBasis_apply ⟨m, α⟩, h', monomialBasis_apply]
-
-/-- `M_α` is `1` when `α` has no blocks, in whichever form its degree `0` is given. -/
-private theorem of_stableMonomialQuasisymmetric_of_blocks_eq_nil {α : Composition n}
-    (h : α.blocks = []) :
-    (DirectSum.of _ n (stableMonomialQuasisymmetric R α) : QuasisymmetricFunction R) = 1 :=
-  (of_stableMonomialQuasisymmetric_congr (β := Composition.ones 0) (by simp [h])).trans
-    (of_stableMonomialQuasisymmetric_zero _)
-
 /-- The counit of `1` is `1`, stated before the bialgebra structure is available. -/
 private theorem counit_one_aux :
     Coalgebra.counit (R := R) (1 : QuasisymmetricFunction R) = 1 :=

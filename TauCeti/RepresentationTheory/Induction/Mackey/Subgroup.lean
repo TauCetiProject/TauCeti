@@ -74,6 +74,9 @@ along which the restriction and induction in each summand of the Mackey decompos
 
 * `TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf`: the stabilizer of `sH` in `K` is the Mackey
   subgroup.
+* `TauCeti.mem_mackeySubgroup_subgroupOf_iff_inclusion_mem`,
+  `TauCeti.surjective_mk_inclusion_mackeySubgroup`,
+  `TauCeti.exists_inv_mul_mem_mackeySubgroup_of_le`: Mackey subgroups of smaller subgroups.
 * `TauCeti.mackeySubgroup_conj`: changing the double-coset representative conjugates the Mackey
   subgroup.
 * `TauCeti.relIndex_mackeySubgroup_conj`: that index depends only on the double coset.
@@ -142,6 +145,51 @@ theorem mackeySubgroup_def (s : G) (H K : Subgroup G) :
 theorem mem_mackeySubgroup_iff {x : G} :
     x ∈ mackeySubgroup s H K ↔ x ∈ K ∧ s⁻¹ * x * s ∈ H := by
   simp [mackeySubgroup_def]
+
+variable (s H K) in
+/-- An element `y` of the Mackey subgroup `K ∩ sHs⁻¹`, read inside `K`, is conjugated into `H`
+by `s⁻¹`: `s⁻¹ y s ∈ H`. -/
+theorem inv_mul_mul_mem_of_mem_mackeySubgroup (y : (mackeySubgroup s H K).subgroupOf K) :
+    s⁻¹ * (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) y * s ∈ H :=
+  (mem_mackeySubgroup_iff.mp (Subgroup.mem_subgroupOf.mp y.property)).2
+
+section Inclusion
+
+/-! Restriction of Mackey subgroups to smaller subgroups `H' ≤ H` and `K' ≤ K`, when conjugation by
+`s⁻¹` sends an element of `K'` that it sends into `H` into `H'`. -/
+
+variable {H' K' : Subgroup G}
+
+/-- If `s⁻¹xs ∈ H'` for every `x ∈ K'` with `s⁻¹xs ∈ H`, then the Mackey subgroup of `H'` and `K'`
+is the preimage in `K'` of that of `H` and `K`. -/
+theorem mem_mackeySubgroup_subgroupOf_iff_inclusion_mem (hK : K' ≤ K) (hH : H' ≤ H)
+    (hs : ∀ x ∈ K', s⁻¹ * x * s ∈ H → s⁻¹ * x * s ∈ H') (x : K') :
+    x ∈ (mackeySubgroup s H' K').subgroupOf K' ↔
+      Subgroup.inclusion hK x ∈ (mackeySubgroup s H K).subgroupOf K := by
+  simp only [Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff, Subgroup.coe_inclusion]
+  exact ⟨fun h ↦ ⟨hK h.1, hH h.2⟩, fun h ↦ ⟨x.property, hs x x.property h.2⟩⟩
+
+/-- If `K s H = K' s H` for a subgroup `K' ≤ K`, then `K'` meets every coset of the Mackey subgroup
+in `K`. -/
+theorem surjective_mk_inclusion_mackeySubgroup (hK : K' ≤ K)
+    (hs : ∀ g ∈ K, ∃ x ∈ K', x⁻¹ * g ∈ mackeySubgroup s H K) :
+    Function.Surjective fun x : K' ↦
+      (Subgroup.inclusion hK x : K ⧸ (mackeySubgroup s H K).subgroupOf K) := fun q ↦ by
+  induction q using QuotientGroup.induction_on with | H g => ?_
+  obtain ⟨x, hx, h⟩ := hs g g.property
+  exact ⟨⟨x, hx⟩, QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 h)⟩
+
+/-- Let `L ≤ K' ≤ K`. If `K s H = L s H`, and `s⁻¹xs ∈ H'` for every `x ∈ K'` with `s⁻¹xs ∈ H`, then
+`K' s H' = L s H'`. -/
+theorem exists_inv_mul_mem_mackeySubgroup_of_le {L : Subgroup G} (hK : K' ≤ K) (hL : L ≤ K')
+    (hs : ∀ x ∈ K', s⁻¹ * x * s ∈ H → s⁻¹ * x * s ∈ H')
+    (h : ∀ g ∈ K, ∃ x ∈ L, x⁻¹ * g ∈ mackeySubgroup s H K) :
+    ∀ g ∈ K', ∃ x ∈ L, x⁻¹ * g ∈ mackeySubgroup s H' K' := fun g hg ↦ by
+  obtain ⟨x, hx, hxg⟩ := h g (hK hg)
+  have hxg' := mul_mem (inv_mem (hL hx)) hg
+  exact ⟨x, hx, mem_mackeySubgroup_iff.2 ⟨hxg', hs _ hxg' (mem_mackeySubgroup_iff.1 hxg).2⟩⟩
+
+end Inclusion
 
 /-- Enlarging the first subgroup argument enlarges the Mackey subgroup. -/
 theorem mackeySubgroup_mono_left {J : Subgroup G} (h : H ≤ J) :
@@ -568,3 +616,23 @@ theorem natCard_comap_map_stabilizer_dvd {G Q Δ : Type*} [Group G] [Group Q] [G
         rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
 
 end MonoidHom
+
+namespace Function.Injective
+
+open TauCeti
+
+/-- At a point `g` with trivial stabilizer `mackeySubgroup g K φ.range`, for an injective `φ`,
+`φ h · g · k = g` with `k ∈ K` forces `h = 1` and `k = 1`. -/
+theorem eq_one_of_mackeySubgroup_eq_bot_of_map_mul_mul_eq {H G : Type*} [Group H] [Group G]
+    {φ : H →* G} (hφ : Function.Injective φ) {K : Subgroup G} {g : G}
+    (hfree : mackeySubgroup g K φ.range = ⊥) {h : H} {k : K} (he : φ h * g * k = g) :
+    h = 1 ∧ k = 1 := by
+  have hconj : g⁻¹ * φ h * g = (k : G)⁻¹ := by
+    rw [mul_assoc, eq_mul_inv_of_mul_eq he, inv_mul_cancel_left]
+  have hm : φ h ∈ mackeySubgroup g K φ.range :=
+    mem_mackeySubgroup_iff.mpr ⟨⟨h, rfl⟩, hconj ▸ K.inv_mem k.property⟩
+  rw [hfree, Subgroup.mem_bot] at hm
+  refine ⟨(map_eq_one_iff φ hφ).mp hm, Subtype.ext ?_⟩
+  simpa [hm] using hconj.symm
+
+end Function.Injective

@@ -61,7 +61,7 @@ The inequality interpolates between the trivial endpoint `θ = 0` and the Sobole
 `‖u‖_{2⋆} ≤ C(d) ‖∇u‖₂`, `1 / 2⋆ = 1 / 2 - 1 / d`, at `θ = 1`: logarithmic convexity of the `Lᵖ`
 norms (`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow`) gives
 `‖u‖_q ≤ ‖u‖₂ ^ (1 - θ) ‖u‖_{2⋆} ^ θ`. The Sobolev inequality with the dimensional constant is
-`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv` for test functions and
+`TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv` for test functions and
 `TauCeti.W1p.eLpNorm_value_le_sobolevConst_mul_enorm_gradient` on `W^{1,p}_0(Ω)`. For vector-valued
 fields with a weak derivative the inequality follows from the smooth case by density
 (`TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff`).
@@ -99,8 +99,6 @@ fields with a weak derivative the inequality follows from the smooth case by den
 
 public section
 
-noncomputable section
-
 namespace TauCeti
 
 open _root_.MeasureTheory Module Set TopologicalSpace
@@ -130,12 +128,12 @@ private theorem inv_coe_eq_of_inv_eq {d : ℕ} (hd : 3 ≤ d) {θ : ℝ} (hθ : 
     {q : ℝ≥0} {s : ℝ≥0∞} (hq : (q : ℝ)⁻¹ = 2⁻¹ - θ / d) (hexp : s⁻¹ + (d : ℝ≥0∞)⁻¹ = 2⁻¹) :
     (q : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * s⁻¹ := by
   obtain ⟨hpos, hq1, -⟩ := inv_mem_Icc_of_eq_sub_div hd hθ hq
-  have hs := toReal_inv_add_inv_eq_inv two_ne_zero hexp
+  have hs := ENNReal.toReal_inv_add_inv_eq_inv two_ne_zero hexp
   refine inv_eq_of_inv_toReal_eq (ENNReal.coe_ne_zero.2 fun h ↦ ?_) two_ne_zero
     (by rintro rfl; simp [eq_comm (a := ∞)] at hexp) hθ ?_
   · rw [h, NNReal.coe_zero, inv_zero] at hq1
     linarith
-  · simp only [ENNReal.coe_toReal, ENNReal.toReal_ofNat] at hs ⊢
+  · simp only [ENNReal.coe_toReal, ENNReal.toReal_ofNat, ENNReal.toReal_natCast] at hs ⊢
     rw [hq, eq_sub_of_add_eq hs]
     ring
 
@@ -175,12 +173,9 @@ theorem eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow (hd : 3 ≤ finrank 
       eLpNorm u 2 volume ^ (1 - θ) * eLpNorm (fderiv ℝ u) 2 volume ^ θ := by
   obtain ⟨s, hs, hexp⟩ := exists_inv_add_inv_eq_inv_of_lt (p := 2) (n := finrank ℝ E)
     (by exact_mod_cast (by omega : 2 < finrank ℝ E))
-  have hreal := toReal_inv_add_inv_eq_inv two_ne_zero hexp
-  rw [ENNReal.toReal_ofNat] at hreal
-  have hS := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv (p := 2) (p' := s.toNNReal) hu h2u
-    one_le_two (by omega)
-    (by rw [ENNReal.coe_toNNReal_eq_toReal, NNReal.coe_inv, NNReal.coe_ofNat]; linarith)
-  rw [ENNReal.coe_toNNReal hs, NNReal.coe_ofNat, ENNReal.coe_ofNat] at hS
+  have hS := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv hu h2u one_le_two hs
+    hexp
+  rw [ENNReal.toReal_ofNat] at hS
   calc eLpNorm u q volume ≤ eLpNorm u 2 volume ^ (1 - θ) * eLpNorm u s volume ^ θ :=
         eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ (inv_coe_eq_of_inv_eq hd hθ hq hexp)
     _ ≤ eLpNorm u 2 volume ^ (1 - θ) *

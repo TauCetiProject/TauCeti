@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Polynomial.SpecificDegree
 public import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 public import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
+import Mathlib.FieldTheory.Minpoly.Field
+import Mathlib.FieldTheory.Minpoly.Finite
 import TauCeti.Algebra.Group.Even
 
 /-!
@@ -23,6 +25,8 @@ coefficients.
   Normalization by the leading coefficient reduces the statement to the monic case.
 * A cubic with two distinct roots in its coefficient field splits there, and conversely a
   separable split polynomial of degree at least two has two distinct roots.
+* A polynomial of degree at most three over a field `K` with a root in a nontrivial `K`-algebra of
+  dimension less than its degree has a root in `K`.
 * An irreducible quartic is separable away from characteristic `2`, by Mathlib's
   `Irreducible.separable_of_natCast_natDegree_ne_zero`: its degree `4` is then nonzero.
 * A monic quadratic `X² + aX + b` divides a depressed quartic `X⁴ + pX² + qX + r` exactly when
@@ -40,6 +44,8 @@ field" into the classical resolvent conditions — irreducible, splits completel
 
 * `Polynomial.separable_of_irreducible_of_natDegree_eq_four`
 * `Polynomial.exists_natDegree_eq_two_of_natDegree_eq_three_of_isRoot`
+* `Polynomial.exists_isRoot_of_finrank_lt_of_aeval_eq_zero`: a cubic with a root in a quadratic
+  extension has a root in the base field
 * `Polynomial.splits_iff_isSquare_discr_of_natDegree_eq_two` and
   `Polynomial.splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot`
 * `Polynomial.isSquare_discr_iff_exists_isRoot_of_degree_eq_two`: **the quadratic formula**; away
@@ -79,6 +85,19 @@ theorem exists_natDegree_eq_two_of_natDegree_eq_three_of_isRoot {g : R[X]}
   omega
 
 end CommRing
+
+/-- A polynomial of degree at most three over a field `K` with a root in a nontrivial
+finite-dimensional `K`-algebra of dimension less than its degree has a root in `K`. For instance, a
+cubic with a root in a quadratic extension of `K` has a root in `K`. -/
+theorem exists_isRoot_of_finrank_lt_of_aeval_eq_zero {K L : Type*} [Field K] [Ring L] [Nontrivial L]
+    [Algebra K L] [Module.Finite K L] {p : K[X]} (hp : p.natDegree ≤ 3)
+    (hL : Module.finrank K L < p.natDegree) {x : L} (hx : aeval x p = 0) : ∃ t, p.IsRoot t := by
+  by_contra! h
+  -- otherwise `p` is irreducible, so it is the minimal polynomial of `x` up to a unit
+  have hirr := irreducible_of_degree_le_three_of_not_isRoot (Finset.mem_Icc.mpr ⟨by omega, hp⟩) h
+  apply hL.not_ge
+  rw [minpoly.Irreducible.eq_minpoly hirr hx]
+  exact (natDegree_C_mul_le _ _).trans (minpoly.natDegree_le x)
 
 section Field
 
@@ -174,7 +193,7 @@ theorem splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot {g : F[X]}
     exact h.C_mul g.leadingCoeff
   have hdiscr : g'.discr = g.discr * (g.leadingCoeff⁻¹ ^ 2) ^ 2 := by
     dsimp [g']
-    rw [TauCeti.discr_C_mul _ (inv_ne_zero hlc), hdeg]
+    rw [Polynomial.discr_C_mul _ (inv_ne_zero hlc), hdeg]
     norm_num
     ring
   rw [hsplits, hcriterion, hdiscr]
