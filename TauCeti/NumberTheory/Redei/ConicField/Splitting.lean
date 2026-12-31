@@ -73,9 +73,7 @@ theorem splitDefect_eq_zero_iff_isSquare (h : IsConicFieldOf a b x y z F)
     (sb := sb) ?_ ?_ (fun σ _ hσb hσr ↦ ?_) hev hb
   · rw [hr, map_add, map_mul, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
   · rw [hsb, ← IsScalarTower.algebraMap_apply]
-  · refine AlgEquiv.restrictScalars_injective ℚ
-      (TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htopF ?_)
-    rintro _ (rfl | rfl | rfl)
-    exacts [σ.commutes α, hσb, hσr]
+  · exact TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top_of_tower htopF
+      (by simp [hσb, hσr])
 
 end TauCeti.IsConicFieldOf

@@ -12,7 +12,6 @@ import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Ramification.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
-import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Dyadic
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.QuadraticForm.Global.NormalizedValuation
@@ -91,7 +90,8 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one_iff_of_forall_mem_inertia
       algebraMap (v.adicCompletion L) (q.adicCompletion M) (v.unitAtFinitePlace u) := by
     rw [v.unitAtFinitePlace_apply, ← IsScalarTower.algebraMap_apply, ← map_pow,
       IsScalarTower.algebraMap_apply L M]
-    exact congrArg _ (Subtype.ext hr)
+    refine congrArg _ (Subtype.ext ?_)
+    rw [IntermediateField.coe_pow, IntermediateField.coe_algebraMap_apply, hr]
   have hx := TauCeti.notMem_range_algebraMap_of_sq_eq_of_not_isSquare
     (Units.isSquare_coe_iff.not.mpr hu) hx2
   have : Algebra.IsQuadraticExtension (v.adicCompletion L) (q.adicCompletion M) := by
@@ -127,16 +127,21 @@ end Unramified
 
 section Deep
 
-variable {L : Type*} [Field L] [NumberField L] (v : HeightOneSpectrum (𝓞 L))
-
-/-- **The Hilbert symbol of deep units.** If `(a - 1) (b - 1)` has smaller absolute value than `4`
-in the completion `L_v` of a number field at a finite place, then `(a, b)_v = 1`. -/
-theorem hilbertSymbol_eq_one_of_valued_lt {a b : (v.adicCompletion L)ˣ}
-    (h : Valued.v (((a : v.adicCompletion L) - 1) * (b - 1)) <
-      Valued.v (4 : v.adicCompletion L)) : hilbertSymbol a b = 1 := by
-  have : Invertible (2 : v.adicCompletion L) := invertibleOfNonzero two_ne_zero
+/-- **The Hilbert symbol of deep units.** Let `v` be a nonzero prime of a Dedekind domain with
+fraction field `K`. If `(a - 1) (b - 1)` has smaller absolute value than `4` in the completion
+`K_v`, then `(a, b)_v = 1`. -/
+theorem hilbertSymbol_eq_one_of_valued_lt {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K]
+    [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R) {a b : (v.adicCompletion K)ˣ}
+    (h : Valued.v (((a : v.adicCompletion K) - 1) * (b - 1)) <
+      Valued.v (4 : v.adicCompletion K)) : hilbertSymbol a b = 1 := by
+  have h2 : (2 : v.adicCompletion K) ≠ 0 := fun h2 ↦ by
+    have h4 : (4 : v.adicCompletion K) = 0 := by linear_combination 2 * h2
+    simp [h4] at h
+  have : Invertible (2 : v.adicCompletion K) := invertibleOfNonzero h2
   refine hilbertSymbol_eq_one_of_isSquare_one_sub_mul (v.isSquare_of_valued_sub_one_lt ?_)
   rwa [sub_sub_cancel_left, Valuation.map_neg]
+
+variable {L : Type*} [Field L] [NumberField L] (v : HeightOneSpectrum (𝓞 L))
 
 /-- **The Hilbert symbol of deep units of `L`.** If `(a - 1) (b - 1)`, for `a, b ∈ Lˣ`, has smaller
 absolute value than `4` at the finite place `v` of the number field `L`, then `(a, b)_v = 1`. -/
@@ -180,8 +185,7 @@ private theorem hilbertSymbol_eq_one_of_even_add (ha : Odd a) (hα : α ^ 2 = a)
     exact hint l
 
 /-- **Symbols on `1 + 2ℤ[√a]`.** If `a ≡ 3 mod 4`, the Hilbert symbols of elements of `1 + 2ℤ[√a]`
-at a place above `2` are trivial. After multiplying `A = 1 + 2 (m + n √a)` by the square
-`a = (√a)²` if necessary, `m + n` is even. -/
+at a place above `2` are trivial. -/
 theorem hilbertSymbol_unitAtFinitePlace_eq_one_of_eq_one_add_two_mul (ha : a % 4 = 3)
     (hα : α ^ 2 = a) (hA : (A : L) = 2 * m + 1 + 2 * n * α)
     (hB : (B : L) = 2 * k + 1 + 2 * l * α) :
@@ -189,6 +193,7 @@ theorem hilbertSymbol_unitAtFinitePlace_eq_one_of_eq_one_add_two_mul (ha : a % 4
   have hodd : Odd a := Int.odd_iff.mpr (by omega)
   rcases Int.even_or_odd (m + n) with hmn | hmn
   · exact v.hilbertSymbol_eq_one_of_even_add hodd hα hA hB hmn
+  -- Otherwise multiply `A = 1 + 2 (m + n √a)` by the square `a = (√a)²` to make `m + n` even.
   have hα0 : α ≠ 0 := by
     rintro rfl
     have : a = 0 := by simpa [eq_comm] using hα

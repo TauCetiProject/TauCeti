@@ -7,10 +7,13 @@ module
 
 public import TauCeti.NumberTheory.Redei.MinimalRamification
 import TauCeti.Algebra.Field.Basic
+import TauCeti.Data.Int.DivMod
 import TauCeti.FieldTheory.Galois.SquareRoot.SquareClass
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 import TauCeti.NumberTheory.Padics.PadicVal.BinaryForm
+import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 
 /-!
@@ -23,11 +26,11 @@ point `(x, y, z)`.
 
 ## Main results
 
-* `TauCeti.IsConicFieldOf.exists_isSquare_mul_of_isTwoMinimalAt`: if `F` is two-minimal for
-  `(a, b)`, then `β β₀` or `b β β₀` is a square for some `β₀ ∈ 1 + 2ℤ[√a]`.
+* `TauCeti.IsConicFieldOf.exists_isSquare_mul_or_isSquare_mul_mul_of_isTwoMinimalAt`: if `F` is
+  two-minimal for `(a, b)`, then `β β₀` or `b β β₀` is a square for some `β₀ ∈ 1 + 2ℤ[√a]`.
 * `TauCeti.IsMinRamifiedOf.exists_isSquare_mul`: if `F` is minimally ramified, `a ≡ 3 mod 4` and
   `b ≡ 5 mod 8`, then `β` lies in the square class of an element of `1 + 2ℤ[√a]`.
-* `TauCeti.IsConicFieldOf.even_padicValRat_two_of_isTwoMinimalAt`: if `F` is two-minimal for
+* `TauCeti.IsConicFieldOf.even_padicValRat_two_z_of_isTwoMinimalAt`: if `F` is two-minimal for
   `(b, a)`, `a ≡ 5 mod 8` and `b` is odd and not a square, then `z` has even valuation at `2`.
 
 ## References
@@ -49,9 +52,9 @@ variable {a b : ℤ} {x y z : ℚ} {F : Type*} [Field F] [Algebra ℚ F] {L : Ty
 /-- If a conic field of `(a, b)` at `(x, y, z)` is two-minimal for `(a, b)`, then `β = x + y √a`
 lies in the square class of some `β₀ ∈ 1 + 2ℤ[√a]` or in that of `b β₀`, by Kummer theory for
 `F = L(√b, √β) = L(√b, √β₀)` over `L = ℚ(√a)`. -/
-theorem IsConicFieldOf.exists_isSquare_mul_of_isTwoMinimalAt (hF : IsConicFieldOf (a : ℚ) b x y z F)
-    (hns : ¬IsSquare (a : ℚ)) (hmin : IsTwoMinimalAt a b F) (hα : α ^ 2 = algebraMap ℚ L a)
-    (htop : adjoin ℚ {α} = ⊤) :
+theorem IsConicFieldOf.exists_isSquare_mul_or_isSquare_mul_mul_of_isTwoMinimalAt
+    (hF : IsConicFieldOf (a : ℚ) b x y z F) (hns : ¬IsSquare (a : ℚ))
+    (hmin : IsTwoMinimalAt a b F) (hα : α ^ 2 = algebraMap ℚ L a) (htop : adjoin ℚ {α} = ⊤) :
     ∃ u v : ℤ, IsSquare ((algebraMap ℚ L x + algebraMap ℚ L y * α) * (2 * u + 1 + 2 * v * α)) ∨
       IsSquare ((b : L) *
         ((algebraMap ℚ L x + algebraMap ℚ L y * α) * (2 * u + 1 + 2 * v * α))) := by
@@ -76,11 +79,9 @@ theorem IsConicFieldOf.exists_isSquare_mul_of_isTwoMinimalAt (hF : IsConicFieldO
   · simp only [map_add, map_mul, map_ofNat, map_one, map_intCast]
     linear_combination hr₀ - 2 * hv'
   -- An automorphism that fixes `√b` and one of `√β`, `√β₀` is the identity.
-  have hone {ρ s : F} (hs : adjoin ℚ {s, sb, ρ} = ⊤) (hσs : σ s = s) (hσρ : σ ρ = ρ) : σ = 1 := by
-    refine AlgEquiv.restrictScalars_injective ℚ
-      (TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top hs ?_)
-    rintro _ (rfl | rfl | rfl) <;> rw [AlgEquiv.restrictScalars_apply]
-    exacts [hσs, hσ, hσρ]
+  have hone {ρ s : F} (hs : adjoin ℚ {s, sb, ρ} = ⊤) (hσs : σ s = s) (hσρ : σ ρ = ρ) : σ = 1 :=
+    TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top_of_tower hs
+      (by simp [hσs, hσ, hσρ])
   have hσd : σ sd = sd := by
     rcases hsd' with h | h
     · rw [← h, σ.commutes]
@@ -97,11 +98,12 @@ theorem IsMinRamifiedOf.exists_isSquare_mul (hF : IsMinRamifiedOf a b x y z F)
   have hns : ¬IsSquare (a : ℚ) := by
     rw [Rat.isSquare_intCast_iff]
     rintro ⟨m, rfl⟩
-    have h := Int.mul_emod m m 4
-    rcases (by omega : m % 4 = 0 ∨ m % 4 = 1 ∨ m % 4 = 2 ∨ m % 4 = 3) with hm | hm | hm | hm <;>
-      norm_num [hm] at h <;> omega
-  obtain ⟨u, v, huv⟩ := hF.isConicFieldOf.exists_isSquare_mul_of_isTwoMinimalAt hns
-    (hF.isTwoMinimalAt ha hb) hα htop
+    have := Int.sq_emod_four m
+    rw [sq] at this
+    omega
+  obtain ⟨u, v, huv⟩ :=
+    hF.isConicFieldOf.exists_isSquare_mul_or_isSquare_mul_mul_of_isTwoMinimalAt hns
+      (hF.isTwoMinimalAt ha hb) hα htop
   have hne (m n : ℤ) : (2 * m + 1 + 2 * n * α : L) ≠ 0 := fun h0 ↦ by
     have := ((algebraMap_add_algebraMap_mul_eq_zero_iff hns hα (A := 2 * m + 1)
       (B := 2 * n)).mp (by simpa using h0)).1
@@ -120,10 +122,10 @@ theorem IsMinRamifiedOf.exists_isSquare_mul (hF : IsMinRamifiedOf a b x y z F)
     ring
 
 /-- The arithmetic behind
-`TauCeti.IsConicFieldOf.even_padicValRat_two_of_isTwoMinimalAt`: the hypotheses `h1` and `h2`
+`TauCeti.IsConicFieldOf.even_padicValRat_two_z_of_isTwoMinimalAt`: the hypotheses `h1` and `h2`
 are the coordinates of `ε (2x + 2z √b) ((2u + 1) + 2v √b) = (p + q √b)²`. -/
-private theorem even_padicValRat_two_of_coord {ε u v : ℤ} {p q : ℚ} (ha : a % 8 = 5) (hb : Odd b)
-    (hε : Odd ε) (hy : y ≠ 0) (hz0 : z ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0)
+private theorem even_padicValRat_two_z_of_coord {ε u v : ℤ} {p q : ℚ} (ha : a % 8 = 5) (hb : Odd b)
+    (hε : Odd ε) (hy : y ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0)
     (h1 : ε * (2 * x * (2 * u + 1) + 4 * v * z * b) - (p ^ 2 + b * q ^ 2) = 0)
     (h2 : ε * (4 * v * x + 2 * z * (2 * u + 1)) - 2 * p * q = 0) : Even (padicValRat 2 z) := by
   have hε0 : (ε : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (by rintro rfl; simp at hε)
@@ -160,26 +162,19 @@ private theorem even_padicValRat_two_of_coord {ε u v : ℤ} {p q : ℚ} (ha : a
     push_cast
     linear_combination (2 * u + 1) / 2 * h2 - v * h1
   have hεN : Odd (ε * N) := hε.mul hNodd
-  have hval := even_padicValRat_two_of_odd hv.neg (odd_two_mul_add_one u) (hv.neg.mul hb)
-    (p := p) (q := q)
-  rwa [← hz, padicValRat.mul (Int.cast_ne_zero.mpr (by rintro h; simp [h] at hεN))
-    hz0, padicValRat.of_int, padicValInt.eq_zero_of_not_dvd
-      (by exact_mod_cast Int.two_dvd_ne_zero.mpr (Int.odd_iff.mp hεN)), Nat.cast_zero,
-    zero_add] at hval
+  have hval := even_padicValRat_two_mul_sq_add_mul_add_mul_sq_of_odd hv.neg
+    (odd_two_mul_add_one u) (hv.neg.mul hb) (p := p) (q := q)
+  rwa [← hz, padicValRat.mul_of_not_dvd_left (by simpa [← even_iff_two_dvd] using hεN)] at hval
 
 /-- Let `a ≡ 5 mod 8`, let `b` be odd and not a square, and let a conic field of `(a, b)` at
-`(x, y, z)` be two-minimal for `(b, a)`. Then `z` has even valuation at `2`. In `ℚ(√b)`, the element
-`2x + 2z √b` of norm `4 a y²` is, up to a factor `a`, a square times some `(2u + 1) + 2v √b`.
-Comparing norms gives `v` odd, and then `z` is, up to an odd integer, a value of a binary quadratic
-form with odd coefficients. -/
-theorem IsConicFieldOf.even_padicValRat_two_of_isTwoMinimalAt
+`(x, y, z)` be two-minimal for `(b, a)`. Then `z` has even valuation at `2`. -/
+theorem IsConicFieldOf.even_padicValRat_two_z_of_isTwoMinimalAt
     (hF : IsConicFieldOf (a : ℚ) b x y z F) (hnsb : ¬IsSquare (b : ℚ)) (hmin : IsTwoMinimalAt b a F)
     (ha : a % 8 = 5) (hb : Odd b) : Even (padicValRat 2 z) := by
   have hns : ¬IsSquare (a : ℚ) := by
     rw [Rat.isSquare_intCast_iff]
     rintro ⟨m, rfl⟩
-    have := Int.eight_dvd_sq_sub_one_of_odd
-      (Int.odd_mul.mp (Int.odd_iff.mpr (by omega : m * m % 2 = 1))).1
+    have := Int.sq_emod_eight m
     rw [sq] at this
     omega
   have hF' := hF.swap hns hnsb
@@ -190,22 +185,23 @@ theorem IsConicFieldOf.even_padicValRat_two_of_isTwoMinimalAt
     _root_.IntermediateField.AdjoinSimple.gen_pow_eq_algebraMap_iff.mpr hsb
   set g := AdjoinSimple.gen ℚ sb
   have hgtop : adjoin ℚ {g} = ⊤ := _root_.IntermediateField.adjoin_adjoinSimple_gen_eq_top sb
-  obtain ⟨u, v, huv⟩ := hF'.exists_isSquare_mul_of_isTwoMinimalAt hnsb hmin hg hgtop
-  -- So `ε (2x + 2z √b) ((2u + 1) + 2v √b) = (p + q √b)²` with `ε = 1` or `ε = a`.
+  obtain ⟨u, v, huv⟩ :=
+    hF'.exists_isSquare_mul_or_isSquare_mul_mul_of_isTwoMinimalAt hnsb hmin hg hgtop
+  -- In `ℚ(√b)`, the element `2x + 2z √b` of norm `4 a y²` is, up to a factor `a`, a square times
+  -- some `(2u + 1) + 2v √b`. So `ε (2x + 2z √b) ((2u + 1) + 2v √b) = (p + q √b)²` with `ε = 1` or
+  -- `ε = a`.
   obtain ⟨ε, p, q, hε, h⟩ : ∃ (ε : ℤ) (p q : ℚ), (ε = 1 ∨ ε = a) ∧
       algebraMap ℚ ℚ⟮sb⟯ ε * ((algebraMap ℚ _ (2 * x) + algebraMap ℚ _ (2 * z) * g) *
         (2 * u + 1 + 2 * v * g)) = (algebraMap ℚ _ p + algebraMap ℚ _ q * g) ^ 2 := by
-    have hrep (s : ℚ⟮sb⟯) : ∃ p q : ℚ, s = algebraMap ℚ _ p + algebraMap ℚ _ q * g := by
-      have hs : s ∈ (⊥ : IntermediateField ℚ ℚ⟮sb⟯) ⊔ adjoin ℚ {g} := by simp [hgtop]
-      obtain ⟨p, q, hp, hq, rfl⟩ := TauCeti.IntermediateField.exists_add_mul_of_mem_sup_adjoin_sq
-        (hg ▸ IntermediateField.algebraMap_mem _ _) hs
-      obtain ⟨p, rfl⟩ := IntermediateField.mem_bot.mp hp
-      obtain ⟨q, rfl⟩ := IntermediateField.mem_bot.mp hq
-      exact ⟨p, q, rfl⟩
-    rcases huv with ⟨s, hs⟩ | ⟨s, hs⟩ <;> obtain ⟨p, q, rfl⟩ := hrep s
+    have : Algebra.IsQuadraticExtension ℚ ℚ⟮sb⟯ :=
+      ⟨TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare hsb hnsb⟩
+    rcases huv with ⟨s, hs⟩ | ⟨s, hs⟩ <;>
+      obtain ⟨q, p, rfl⟩ := Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul
+        ℚ ℚ⟮sb⟯ (notMem_range_algebraMap_of_sq_eq_of_not_isSquare hnsb hg) s
     · exact ⟨1, p, q, .inl rfl, by simpa [sq] using hs⟩
     · exact ⟨a, p, q, .inr rfl, by simpa [sq] using hs⟩
-  -- Compare coordinates.
+  -- Comparing coordinates gives `v` odd, and then `z` is, up to an odd integer, a value of a binary
+  -- quadratic form with odd coefficients.
   obtain ⟨h1, h2⟩ := (algebraMap_add_algebraMap_mul_eq_zero_iff hnsb hg
     (A := ε * (2 * x * (2 * u + 1) + 4 * v * z * b) - (p ^ 2 + b * q ^ 2))
     (B := ε * (4 * v * x + 2 * z * (2 * u + 1)) - 2 * p * q)).mp (by
@@ -214,7 +210,7 @@ theorem IsConicFieldOf.even_padicValRat_two_of_isTwoMinimalAt
   have hεodd : Odd ε := by
     rcases hε with rfl | rfl
     exacts [odd_one, Int.odd_iff.mpr (by omega)]
-  exact even_padicValRat_two_of_coord ha hb hεodd (hF.y_ne_zero hnsb) (hF.z_ne_zero hns)
+  exact even_padicValRat_two_z_of_coord ha hb hεodd (hF.y_ne_zero hnsb)
     (isConicFieldOf_iff.mp hF).2.1 h1 h2
 
 end TauCeti

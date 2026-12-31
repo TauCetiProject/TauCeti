@@ -205,12 +205,8 @@ private theorem isUnramifiedClassAt_or (v : HeightOneSpectrum (𝓞 L))
   have hrL : r ^ 2 = algebraMap L F β := by
     simp only [hr, hβ, map_add, map_mul, ← IsScalarTower.algebraMap_apply]
   have hgen (σ : F ≃ₐ[L] F) (_ : σ ∈ MulAction.stabilizer (F ≃ₐ[L] F) w.asIdeal)
-      (hσb : σ sb = sb) (hσr : σ r = r) : σ = 1 := by
-    refine AlgEquiv.restrictScalars_injective ℚ
-      (TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htopF ?_)
-    rintro _ (rfl | rfl | rfl)
-    all_goals rw [AlgEquiv.restrictScalars_apply]
-    exacts [σ.commutes α, hσb, hσr]
+      (hσb : σ sb = sb) (hσr : σ r = r) : σ = 1 :=
+    TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top_of_tower htopF (by simp [hσb, hσr])
   have hmem {σ : F ≃ₐ[L] F} (hσ : σ ∈ w.asIdeal.inertia (F ≃ₐ[L] F)) :
       σ.restrictScalars ℚ ∈ w.asIdeal.inertia (F ≃ₐ[ℚ] F) := by
     simpa only [Ideal.mem_inertia, AlgEquiv.restrictScalars_smul_ringOfIntegers] using hσ
@@ -230,13 +226,10 @@ private theorem isUnramifiedClassAt_or (v : HeightOneSpectrum (𝓞 L))
       (.id ℚ F) hsb hs w.asIdeal).mp h2
     have hzL : r * r' = algebraMap L F (algebraMap ℚ L z) * sb := by
       rw [hrr', ← IsScalarTower.algebraMap_apply]
-    refine isUnramifiedClassAt_or_of_forall_mem_inertia v w hsb hrL hrL' hzL hgen fun σ hσ hσb ↦
-      AlgEquiv.restrictScalars_injective ℚ
-        (TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htopF' ?_)
-    rintro _ (rfl | rfl | rfl)
-    · rwa [AlgEquiv.restrictScalars_apply]
-    · rw [AlgEquiv.restrictScalars_apply, σ.commutes]
-    · exact h _ (hmem hσ) (by rwa [AlgEquiv.restrictScalars_apply])
+    refine isUnramifiedClassAt_or_of_forall_mem_inertia v w hsb hrL hrL' hzL hgen fun σ hσ hσb ↦ ?_
+    have hσs : σ s = s := by simpa using h _ (hmem hσ) (by simpa using hσb)
+    exact TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top_of_tower htopF'
+      (by simp [hσb, hσs])
 
 /-! ### The three cases -/
 
@@ -349,13 +342,10 @@ private theorem hilbertSymbol_eq_one_of_inert (h : IsRedeiAdmissible a b c) {τ 
         hc4).even_log_valuation
   · -- Here `v_2(z')` is even, and it is the valuation of `γ` up to sign.
     have : v.asIdeal.LiesOver (Ideal.span {((2 : ℕ) : ℤ)}) := by simpa
-    have hz := hF'.isConicFieldOf.even_padicValRat_two_of_isTwoMinimalAt
+    have hz := hF'.isConicFieldOf.even_padicValRat_two_z_of_isTwoMinimalAt
       h.swap_right.swap_left.not_isSquare_left (hF'.isTwoMinimalAt_swap hc4 ha) ha hc
-    have hz0 := hF'.isConicFieldOf.z_ne_zero h.not_isSquare_left
-    have hc0 : (c : ℚ) ≠ 0 := Int.cast_ne_zero.mpr h.squarefree₃.ne_zero
     have h2 := v.two_mul_log_valuation_rat_of_smul_eq (p := 2) hγN hv
-    rw [he, padicValRat.mul hc0 (pow_ne_zero 2 hz0), padicValRat.of_int,
-      padicValInt.eq_zero_of_not_dvd (by exact_mod_cast Int.two_dvd_ne_zero.mpr hc2),
+    rw [he, padicValRat.mul_of_not_dvd_left (by simpa [← even_iff_two_dvd] using hc),
       padicValRat.pow] at h2
     have h3 : log (v.valuation L (γ : L)) = -padicValRat 2 z' := by
       push_cast at h2

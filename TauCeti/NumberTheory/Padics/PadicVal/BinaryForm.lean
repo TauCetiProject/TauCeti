@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.Data.Rat.PrimitiveDenominator
+import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 /-!
 # The `2`-adic valuation of the values of a binary quadratic form with odd coefficients
@@ -17,8 +18,8 @@ valuation at `2`.
 
 ## Main results
 
-* `TauCeti.even_padicValRat_two_of_odd`: `A p² + B p q + C q²` has even valuation at `2` for
-  rational numbers `p` and `q`.
+* `TauCeti.even_padicValRat_two_mul_sq_add_mul_add_mul_sq_of_odd`: for odd integers `A`, `B` and
+  `C`, `A p² + B p q + C q²` has even valuation at `2` for rational numbers `p` and `q`.
 -/
 
 public section
@@ -27,8 +28,9 @@ namespace TauCeti
 
 /-- A binary quadratic form with odd integral coefficients takes values of even valuation at `2` at
 rational points. -/
-theorem even_padicValRat_two_of_odd {A B C : ℤ} (hA : Odd A) (hB : Odd B) (hC : Odd C)
-    {p q : ℚ} : Even (padicValRat 2 (A * p ^ 2 + B * (p * q) + C * q ^ 2)) := by
+theorem even_padicValRat_two_mul_sq_add_mul_add_mul_sq_of_odd {A B C : ℤ} (hA : Odd A)
+    (hB : Odd B) (hC : Odd C) {p q : ℚ} :
+    Even (padicValRat 2 (A * p ^ 2 + B * (p * q) + C * q ^ 2)) := by
   by_cases h0 : (p, q, (0 : ℚ)) = 0
   · obtain ⟨rfl, rfl⟩ : p = 0 ∧ q = 0 := by simpa using h0
     simp
@@ -52,10 +54,8 @@ theorem even_padicValRat_two_of_odd {A B C : ℤ} (hA : Odd A) (hB : Odd B) (hC 
       ((A * P ^ 2 + B * (P * Q) + C * Q ^ 2 : ℤ) : ℚ) * g ^ 2 := by
     push_cast
     ring
-  have h2 : padicValInt 2 (A * P ^ 2 + B * (P * Q) + C * Q ^ 2) = 0 :=
-    padicValInt.eq_zero_of_not_dvd (by exact_mod_cast Int.two_dvd_ne_zero.mpr (Int.odd_iff.mp hodd))
-  rw [h1, padicValRat.mul (Int.cast_ne_zero.mpr (by rintro h; simp [h] at hodd))
-    (pow_ne_zero 2 hg), padicValRat.of_int, h2, padicValRat.pow]
+  rw [h1, padicValRat.mul_of_not_dvd_left (by simpa [← even_iff_two_dvd] using hodd),
+    padicValRat.pow]
   simp
 
 end TauCeti

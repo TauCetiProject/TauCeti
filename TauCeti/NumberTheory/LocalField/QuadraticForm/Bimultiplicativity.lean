@@ -157,10 +157,16 @@ theorem hilbertSymbol_mul_hilbertSymbol_eq_of_mul_eq_mul_sq (h2 : (2 : K) ≠ 0)
     (hde : hilbertSymbol d e = 1) :
     hilbertSymbol b c * hilbertSymbol b' c' = hilbertSymbol b e * hilbertSymbol c d := by
   have : Invertible (2 : K) := invertibleOfNonzero h2
-  rw [hilbertSymbol_comm b' c', hilbertSymbol_eq_mul_of_mul_eq_mul_sq h2 hc,
-    hilbertSymbol_comm c b', hilbertSymbol_comm e b', hilbertSymbol_eq_mul_of_mul_eq_mul_sq h2 hb,
-    hilbertSymbol_eq_mul_of_mul_eq_mul_sq h2 hb, hde, mul_one, hilbertSymbol_comm d c, mul_assoc,
-    ← mul_assoc, Int.units_mul_self, one_mul, mul_comm]
+  have h₁ : hilbertSymbol b' c' = hilbertSymbol b c' * hilbertSymbol d c' :=
+    hilbertSymbol_eq_mul_of_mul_eq_mul_sq h2 hb c'
+  have h₂ : hilbertSymbol b c' = hilbertSymbol b c * hilbertSymbol b e := by
+    rw [hilbertSymbol_comm b c', hilbertSymbol_comm b c, hilbertSymbol_comm b e]
+    exact hilbertSymbol_eq_mul_of_mul_eq_mul_sq h2 hc b
+  have h₃ : hilbertSymbol d c' = hilbertSymbol c d := by
+    rw [hilbertSymbol_comm d c', hilbertSymbol_eq_mul_of_mul_eq_mul_sq h2 hc d,
+      hilbertSymbol_comm e d, hde, mul_one]
+  -- The two factors `(b, c)` cancel.
+  rw [h₁, h₂, h₃, ← mul_assoc, ← mul_assoc, Int.units_mul_self, one_mul]
 
 /-- The Hilbert symbol is multiplicative on integer powers of its second argument. -/
 @[simp]

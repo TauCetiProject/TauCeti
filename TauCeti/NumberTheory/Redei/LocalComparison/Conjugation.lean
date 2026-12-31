@@ -54,6 +54,7 @@ theorem exists_place_and_conj {L : Type*} [Field L] [NumberField L] (p : ℕ) [h
   obtain ⟨τ, hτα⟩ := exists_algEquiv_apply_eq_neg_of_sq_eq hL htop hα
   have hτ : τ ≠ 1 := by
     rintro rfl
+    rw [AlgEquiv.one_apply] at hτα
     have hα0 : α = 0 := self_eq_neg.mp hτα
     exact ha ⟨0, by simpa [hα0] using hα.symm⟩
   obtain ⟨β', hβ', hβτ, hβτ', hβN⟩ := exists_conj_mul_eq_of_sq_eq hpt hα hτα hβ

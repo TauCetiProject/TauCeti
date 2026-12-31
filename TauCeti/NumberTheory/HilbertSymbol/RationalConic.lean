@@ -18,8 +18,8 @@ import TauCeti.NumberTheory.SumTwoSquares
 Let `m` and `n` be integers such that the conic `m x² + n y² = 1` has a rational point
 (`TauCeti.conicSymbol ℚ m n = 1`). Then the Hilbert symbol `(m, n)` over `ℚ_p` is `1` for every
 prime `p`, and the explicit formulas for that symbol turn this into congruence conditions at the
-primes that divide `m` exactly once. For `m = n` the conic says that `m` is a sum of two rational
-squares.
+primes that divide `m` exactly once, and at `2` when `m` and `n` are both odd. For `m = n` the conic
+says that `m` is a sum of two rational squares.
 
 ## Main results
 
