@@ -72,8 +72,13 @@ theorem IsGroupLikeElem.exists_one_tmul_eq {x : K ⊗[R] C} (hx : IsGroupLikeEle
             rw [h, TensorProduct.smul_tmul_smul, smul_smul]
         _ = e (1 ⊗ₜ[R] (a ⊗ₜ[R] a)) := by
             rw [hda, TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
-    obtain ⟨b, rfl⟩ := Module.Flat.exists_smul_eq_of_tmul_self_eq_smul
-      ((Ideal.span_singleton_prime hp.ne_zero).2 hp) (key.symm.trans (mul_smul ..))
+    -- The right-hand side is divisible by the prime `p`, hence so is `a`.
+    have : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).2 hp
+    have ha : a ∈ Ideal.span {p} • (⊤ : Submodule R C) := by
+      rw [← or_self_iff (a := a ∈ _), ← Module.Flat.tmul_mem_smul_top_iff, ← key, mul_smul]
+      exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self p) Submodule.mem_top
+    rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at ha
+    obtain ⟨b, -, rfl⟩ := ha
     refine ih b ?_ hd0
     rw [TensorProduct.tmul_smul, map_mul, mul_smul, algebraMap_smul] at hda
     have : Module.IsTorsionFree R (K ⊗[R] C) := .trans_faithfulSMul R K _
