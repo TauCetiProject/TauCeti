@@ -129,6 +129,10 @@ faithfully and transitively, normality of that pullback is equivalent to freenes
   `TauCeti.cardStabilizerOnOrbit_mk` its evaluation lemma, and
   `TauCeti.cardStabilizerOnOrbit_dvd_card`, `TauCeti.cardStabilizerOnOrbit_le_card`: it divides,
   and so for a finite group is at most, the order of the group.
+* `TauCeti.nontrivialStabilizerOrders`: the multiset of stabiliser orders `> 1` over the orbits of
+  an action, with `TauCeti.mem_nontrivialStabilizerOrders` its membership criterion, and its values
+  for a pretransitive action (`TauCeti.nontrivialStabilizerOrders_of_isPretransitive`) and for a
+  trivial acting group (`TauCeti.nontrivialStabilizerOrders_of_subsingleton`).
 * `TauCeti.natCard_smul_mem_eq_natCard_mul_natCard_stabilizer`: the elements carrying a base point
   into a subset `S` of its orbit number `|S|` times the order of its stabiliser.
 * `TauCeti.card_stabilizer_congr`: the stabiliser order is preserved by a map carrying one action
@@ -614,6 +618,73 @@ theorem cardStabilizerOnOrbit_dvd_card (q : MulAction.orbitRel.Quotient G α) :
 theorem cardStabilizerOnOrbit_le_card [Finite G] (q : MulAction.orbitRel.Quotient G α) :
     cardStabilizerOnOrbit q ≤ Nat.card G :=
   Nat.le_of_dvd Nat.card_pos (cardStabilizerOnOrbit_dvd_card q)
+
+/-- **The multiset of nontrivial stabiliser orders of an action.** For an action of a group `H` on
+a type `X` with finitely many orbits, this is the multiset of the orders of the point stabilisers
+over the orbits, with the entries equal to `1` discarded.
+
+It is the per-orbit input of the period multiset of a restricted group action: for a subgroup
+`K ≤ G` acting on `G ⧸ C`, the order at the orbit of `xC` is `Nat.card (mackeySubgroup x C K)` by
+`TauCeti.cardStabilizerOnOrbit_coset`. -/
+noncomputable def nontrivialStabilizerOrders (H X : Type*) [Group H] [MulAction H X]
+    [Finite (MulAction.orbitRel.Quotient H X)] : Multiset ℕ :=
+  ((@Finset.univ (MulAction.orbitRel.Quotient H X) (Fintype.ofFinite _)).val.map
+    fun q => cardStabilizerOnOrbit q).filter (· ≠ 1)
+
+/-- The defining formula of `nontrivialStabilizerOrders`. -/
+theorem nontrivialStabilizerOrders_def {H X : Type*} [Group H] [MulAction H X]
+    [Fintype (MulAction.orbitRel.Quotient H X)] :
+    nontrivialStabilizerOrders H X =
+      ((Finset.univ : Finset (MulAction.orbitRel.Quotient H X)).val.map
+        fun q => cardStabilizerOnOrbit q).filter (· ≠ 1) := by
+  unfold nontrivialStabilizerOrders
+  have huniv : (@Finset.univ (MulAction.orbitRel.Quotient H X) (Fintype.ofFinite _)) =
+      (Finset.univ : Finset (MulAction.orbitRel.Quotient H X)) := by
+    congr 1
+    exact Subsingleton.elim _ _
+  rw [huniv]
+
+/-- Membership in `nontrivialStabilizerOrders`: an entry is a nontrivial stabiliser order of some
+orbit. -/
+@[simp]
+theorem mem_nontrivialStabilizerOrders {H X : Type*} [Group H] [MulAction H X]
+    [Finite (MulAction.orbitRel.Quotient H X)] {e : ℕ} :
+    e ∈ nontrivialStabilizerOrders H X ↔
+      e ≠ 1 ∧ ∃ q : MulAction.orbitRel.Quotient H X, cardStabilizerOnOrbit q = e := by
+  unfold nontrivialStabilizerOrders
+  rw [Multiset.mem_filter, Multiset.mem_map]
+  simp only [Finset.mem_val, Finset.mem_univ, true_and]
+  exact ⟨fun ⟨hq, hne⟩ => ⟨hne, hq⟩, fun ⟨hne, hq⟩ => ⟨hq, hne⟩⟩
+
+/-- For a pretransitive action, the multiset of nontrivial stabiliser orders is the stabiliser
+order at any chosen point, if that order is nontrivial. -/
+theorem nontrivialStabilizerOrders_of_isPretransitive {H X : Type*} [Group H] [MulAction H X]
+    [Finite (MulAction.orbitRel.Quotient H X)] [MulAction.IsPretransitive H X] (x : X) :
+    nontrivialStabilizerOrders H X =
+      ({Nat.card (MulAction.stabilizer H x)} : Multiset ℕ).filter (· ≠ 1) := by
+  have : Fintype (MulAction.orbitRel.Quotient H X) := Fintype.ofFinite _
+  rw [nontrivialStabilizerOrders_def]
+  have huniv : (Finset.univ : Finset (MulAction.orbitRel.Quotient H X)) =
+      {Quotient.mk'' x} := by
+    ext q
+    simp only [Finset.mem_univ, Finset.mem_singleton]
+    exact ⟨fun _ => Subsingleton.elim _ _, fun _ => trivial⟩
+  rw [huniv]
+  simp only [Finset.singleton_val, Multiset.map_singleton, cardStabilizerOnOrbit_mk]
+
+/-- If the acting group is a subsingleton, every stabiliser is trivial, so there are no
+nontrivial stabiliser orders. -/
+theorem nontrivialStabilizerOrders_of_subsingleton {H X : Type*} [Group H] [MulAction H X]
+    [Finite (MulAction.orbitRel.Quotient H X)] [Subsingleton H] :
+    nontrivialStabilizerOrders H X = 0 := by
+  have : Fintype (MulAction.orbitRel.Quotient H X) := Fintype.ofFinite _
+  rw [nontrivialStabilizerOrders_def, Multiset.filter_eq_nil]
+  intro e he
+  simp only [Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and] at he
+  obtain ⟨q, rfl⟩ := he
+  have hdvd : cardStabilizerOnOrbit q ∣ Nat.card H := cardStabilizerOnOrbit_dvd_card q
+  rw [Nat.card_of_subsingleton (1 : H), Nat.dvd_one] at hdvd
+  exact not_not.mpr hdvd
 
 section Congr
 

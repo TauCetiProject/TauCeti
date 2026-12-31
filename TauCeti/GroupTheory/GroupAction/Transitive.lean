@@ -67,6 +67,7 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
 * `MulAction.IsPretransitive.of_le`, `Subgroup.isPretransitive_subgroupOf`: a subobject containing
   a transitive subobject is transitive, and a transitive subgroup `V ≤ U` is transitive as the
   subgroup `V.subgroupOf U` of `U`.
+* `MulAction.IsPretransitive.top`: if `G` acts pretransitively on `X`, then its top subgroup does.
 * `TauCeti.isPretransitive_of_prime_natCard_of_smul_ne`: an action on a set with a prime number
   `p` of points is transitive as soon as some element `g` moves a point fixed by `g ^ p`.
 * `MonoidHom.isPretransitive_range_iff`: the image of a permutation representation is
@@ -126,6 +127,11 @@ theorem _root_.Subgroup.isPretransitive_subgroupOf {G X : Type*} [Group G] [SMul
     {U V : Subgroup G} (h : V ≤ U) [IsPretransitive V X] : IsPretransitive (V.subgroupOf U) X :=
   -- Both subgroups act through the action of `G` on the underlying element.
   .of_smul_eq (M := V) (Subgroup.subgroupOfEquivOfLe h).symm (rfl)
+
+/-- The top subgroup of `G` acts pretransitively whenever `G` does. -/
+instance _root_.MulAction.IsPretransitive.top {G X : Type*} [Group G] [MulAction G X]
+    [IsPretransitive G X] : IsPretransitive (⊤ : Subgroup G) X :=
+  IsPretransitive.of_smul_eq (M := G) (fun g => ⟨g, Subgroup.mem_top g⟩) (fun {_ _} => rfl)
 
 /-- Of two commuting actions on `α`, one transitive and the other faithful, the faithful one is
 free: two scalars agreeing at one point agree at each of its translates by the transitive action,
