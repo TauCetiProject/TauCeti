@@ -113,7 +113,8 @@ axis it agrees with Macdonald's function `K_ν(z)`, which is holomorphic on the 
 * `Complex.tendsto_cpow_mul_positiveAxisBesselK_nhdsGT_zero`: `(c / 2)^ν K_ν(c) → Γ(ν) / 2` as
   `c → 0⁺`, for `Re ν > 0` (DLMF 10.30.2);
   `Complex.tendsto_rpow_mul_re_positiveAxisBesselK_nhdsGT_zero` is the real part at a real order.
-* `Complex.re_positiveAxisBesselK_zero_isEquivalent_neg_log`: `K_0(c) ~ −log c` as `c → 0⁺`
+* `Complex.isEquivalent_re_positiveAxisBesselK_zero_neg_log_nhdsGT_zero`:
+  `K_0(c) ~ −log c` as `c → 0⁺`
   (DLMF 10.30.3).
 
 ## References
@@ -820,7 +821,7 @@ theorem tendsto_rpow_mul_re_positiveAxisBesselK_nhdsGT_zero {σ : ℝ} (hσ : 0 
   rw [Function.comp_apply, ← ofReal_div, ← ofReal_cpow (by positivity), re_ofReal_mul]
 
 /-- **The behaviour at `0` of order `0`** (DLMF 10.30.3): `K_0(c) ~ −log c` as `c → 0⁺`. -/
-theorem re_positiveAxisBesselK_zero_isEquivalent_neg_log :
+theorem isEquivalent_re_positiveAxisBesselK_zero_neg_log_nhdsGT_zero :
     (fun c : ℝ ↦ (positiveAxisBesselK 0 c).re) ~[𝓝[>] 0] fun c ↦ -Real.log c := by
   -- In the variable `x = 1/c → ∞`, the derivative of `K_0(1/x) − log x` is `(K_1(1/x)/x − 1)/x`.
   have hone : Tendsto (fun x : ℝ ↦ x⁻¹ * (positiveAxisBesselK 1 x⁻¹).re) atTop (𝓝 1) := by
@@ -852,7 +853,7 @@ theorem re_positiveAxisBesselK_zero_isEquivalent_neg_log :
   · rw [Function.comp_apply, Real.log_inv]
 
 /-- The logarithmic singularity of `K_0` at `0`, with a rescaled argument. -/
-theorem re_positiveAxisBesselK_zero_div_add_log_isLittleO {θ : ℝ} (hθ : 0 < θ) :
+theorem isLittleO_re_positiveAxisBesselK_zero_div_add_log_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
     (fun t : ℝ ↦ (positiveAxisBesselK 0 (t / θ)).re + Real.log t) =o[𝓝[>] 0]
       Real.log := by
   have hlog := TauCeti.Real.isLittleO_const_log_nhdsGT_zero (c := Real.log θ)
@@ -862,7 +863,7 @@ theorem re_positiveAxisBesselK_zero_div_add_log_isLittleO {θ : ℝ} (hθ : 0 < 
   have hx : Tendsto (fun t : ℝ ↦ t / θ) (𝓝[>] 0) (𝓝[>] 0) :=
     (TauCeti.tendsto_const_mul_nhdsGT_zero (inv_pos.2 hθ)).congr fun t ↦ inv_mul_eq_div θ t
   have h := ((isLittleO_neg_right.1
-    re_positiveAxisBesselK_zero_isEquivalent_neg_log.isLittleO).comp_tendsto
+    isEquivalent_re_positiveAxisBesselK_zero_neg_log_nhdsGT_zero.isLittleO).comp_tendsto
       hx).trans_isBigO (hdiv.trans_isBigO ((isBigO_refl _ _).sub hlog.isBigO))
   refine (h.add hlog).congr' ?_ EventuallyEq.rfl
   filter_upwards [hdiv] with t ht

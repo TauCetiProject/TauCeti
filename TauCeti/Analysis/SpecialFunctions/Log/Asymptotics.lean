@@ -77,7 +77,7 @@ theorem isLittleO_const_log_nhdsGT_zero {c : ℝ} :
 
 /-- Near zero on the right, any nonzero multiple of the logarithm plus a constant
 dominates the logarithm. -/
-theorem isBigO_log_mul_log_add_const_nhdsGT_zero {r : ℝ} (hr : r ≠ 0) (c : ℝ) :
+theorem isBigO_log_const_mul_log_add_const_nhdsGT_zero {r : ℝ} (hr : r ≠ 0) (c : ℝ) :
     Real.log =O[𝓝[>] 0] fun t ↦ r * Real.log t + c :=
   ((isBigO_refl _ _).const_mul_right hr).trans
     (isLittleO_const_log_nhdsGT_zero.const_mul_right hr).right_isBigO_add'

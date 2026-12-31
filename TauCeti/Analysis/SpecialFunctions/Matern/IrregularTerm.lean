@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Matern
 import Mathlib.Algebra.Polynomial.Eval.SMul
-import TauCeti.Analysis.Calculus.Deriv.Endpoint
+import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
@@ -208,7 +208,7 @@ private lemma exists_maternCorrelation_sub_isLittleO_of_deriv (n : ℕ) (θ : �
     push_cast at h
     exact h
   have hr : 0 < 2 * ((n : ℝ) + 1) := by positivity
-  have hG' := (((Real.isBigO_log_mul_log_add_const_nhdsGT_zero hr.ne' 1).mul
+  have hG' := (((Real.isBigO_log_const_mul_log_add_const_nhdsGT_zero hr.ne' 1).mul
     (isBigO_refl (fun t : ℝ ↦ t ^ (2 * n + 1)) _)).congr_left
       (fun t ↦ mul_comm _ _)).neg_right
   have hle := (Real.tendsto_log_nhdsGT_zero.const_mul_atBot hr).eventually_le_atBot (-1)
@@ -249,7 +249,8 @@ theorem exists_maternCorrelation_sub_isLittleO_pow_mul_log (n : ℕ) {θ : ℝ} 
   | zero =>
     obtain ⟨p, hp, h⟩ := exists_maternCorrelation_sub_isLittleO_of_deriv 0 θ (c := -1)
       (Submodule.zero_mem (degreeLT ℝ 0)) <| by
-        refine (Complex.re_positiveAxisBesselK_zero_div_add_log_isLittleO hθ).congr' ?_ ?_
+        refine (Complex.isLittleO_re_positiveAxisBesselK_zero_div_add_log_nhdsGT_zero
+          hθ).congr' ?_ ?_
         · filter_upwards [hpos] with t ht
           simp [abs_of_pos ht]
         · simp
