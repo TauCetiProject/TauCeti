@@ -32,7 +32,8 @@ with an `R`-linear map on the right factor
 compose to a scalar still do so after tensoring on the right with an `R`-module
 (`TensorProduct.AlgebraTensorModule.rTensor_comp_rTensor_eq_smul_id`).
 
-For algebras `R → O → A` the projections `A ⊗[R] P → A ⊗[O] P` are natural in the `O`-module `P`
+For an algebra `A` over `R` and `O` with compatible actions, for instance a tower `R → O → A`, the
+projections `A ⊗[R] P → A ⊗[O] P` are natural in the `O`-module `P`
 (`TensorProduct.mapOfCompatibleSMul_comp_baseChange_restrictScalars`).
 
 The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` sends
@@ -203,13 +204,15 @@ end BaseChange
 
 section MapOfCompatibleSMul
 
-variable {R O P Q : Type*} [CommSemiring R] [CommSemiring O] [Algebra R O]
-  [AddCommMonoid P] [Module R P] [Module O P] [IsScalarTower R O P]
-  [AddCommMonoid Q] [Module R Q] [Module O Q] [IsScalarTower R O Q]
+variable {R O P Q : Type*} [CommSemiring R] [CommSemiring O]
+  [AddCommMonoid P] [Module R P] [Module O P] [AddCommMonoid Q] [Module R Q] [Module O Q]
+  [LinearMap.CompatibleSMul P Q R O]
 
-/-- The projections `A ⊗[R] P → A ⊗[O] P` are natural in the `O`-module `P`. -/
+/-- The projections `A ⊗[R] P → A ⊗[O] P` are natural in the `O`-module `P`. The actions of `R` and
+`O` only have to be compatible, as for a tower `R → O → A` with `IsScalarTower R O P` and
+`IsScalarTower R O Q`; `O` need not be an `R`-algebra. -/
 theorem mapOfCompatibleSMul_comp_baseChange_restrictScalars (A : Type*) [CommSemiring A]
-    [Algebra R A] [Algebra O A] [IsScalarTower R O A] (f : P →ₗ[O] Q) :
+    [Algebra R A] [Algebra O A] [CompatibleSMul O R A P] [CompatibleSMul O R A Q] (f : P →ₗ[O] Q) :
     mapOfCompatibleSMul O R A A Q ∘ₗ (f.restrictScalars R).baseChange A =
       f.baseChange A ∘ₗ mapOfCompatibleSMul O R A A P := by
   ext

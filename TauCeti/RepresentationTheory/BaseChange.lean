@@ -22,7 +22,7 @@ import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 -- Non-public: naturality of the canonical map `C ⊗[R] W → C ⊗[A] W` is used only in the proof that
 -- `Representation.baseChangeRestrictScalarsMap` is intertwining.
-import TauCeti.LinearAlgebra.LinearMap.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Map
 -- Non-public: the splitting of a module over a finite product of rings
 -- (`TensorProduct.equivPiOfBijective`) is used only in the proof of
 -- `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`.
@@ -353,8 +353,11 @@ allowed. -/
 def baseChangeRestrictScalarsMap (σ : Representation A G W) :
     IntertwiningMap (baseChange C (σ.restrictScalars R)) (baseChange C σ) where
   toLinearMap := mapOfCompatibleSMul A R C C W
-  isIntertwining' g := (AlgebraTensorModule.baseChange_comp_mapOfCompatibleSMul (σ g)
-    (σ.restrictScalars R g) (σ.restrictScalars_apply R g)).symm
+  isIntertwining' g := by
+    have h : σ.restrictScalars R g = (σ g).restrictScalars R :=
+      LinearMap.ext (σ.restrictScalars_apply R g)
+    rw [baseChange_apply, h]
+    exact mapOfCompatibleSMul_comp_baseChange_restrictScalars C (σ g)
 
 /-- The comparison of scalar extensions over two coefficient rings is the canonical map of tensor
 products. -/

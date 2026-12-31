@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.Twist
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.LinearAlgebra.LinearMap.BaseChange
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
@@ -117,9 +117,8 @@ theorem IntertwiningMap.labeledPeriodSpace_le_comap (f : ρ.IntertwiningMap σ) 
   rw [labeledPeriodSpace_le_iff]
   intro x hx
   rw [Submodule.mem_comap, ← LinearMap.comp_apply,
-    TensorProduct.AlgebraTensorModule.baseChange_comp_mapOfCompatibleSMul f.toLinearMap
-      (f.restrictScalars F).toLinearMap fun v ↦ f.restrictScalars_apply F v,
-    LinearMap.comp_apply]
+    ← mapOfCompatibleSMul_comp_baseChange_restrictScalars, LinearMap.comp_apply,
+    ← f.toLinearMap_restrictScalars F]
   apply mapOfCompatibleSMul_mem_labeledPeriodSpace
   intro g
   rw [periodAction_baseChange (f.restrictScalars F), hx, LinearMap.map_smul_of_tower]
