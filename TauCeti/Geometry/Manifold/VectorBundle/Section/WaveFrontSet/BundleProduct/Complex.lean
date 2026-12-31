@@ -160,8 +160,6 @@ theorem NoOppositeCovectors.extendComplexCLM_sum_right {ι : Type*} (s : Finset 
     NoOppositeCovectors (extendComplexCLM S) (extendComplexCLM (∑ i ∈ s, T i)) :=
   (NoOppositeCovectors.extendComplexCLM_sum_left s fun i ↦ (h i).symm).symm
 
-variable [LindelofSpace M]
-
 /-- If two distributional sections of complex bundles have no opposite covectors, neither do their
 complex-linear extensions, whose wave front sets are smaller. The converse fails. -/
 theorem NoOppositeCovectors.extendComplexCLM_extendComplexCLM (h : NoOppositeCovectors S T) :
@@ -169,7 +167,7 @@ theorem NoOppositeCovectors.extendComplexCLM_extendComplexCLM (h : NoOppositeCov
   noOppositeCovectors_iff.2 fun x ξ hξ hξ' ↦ noOppositeCovectors_iff.1 h x ξ
     (waveFrontSet_extendComplexCLM_subset S hξ) (waveFrontSet_extendComplexCLM_subset T hξ')
 
-variable [MeasurableSpace E] [BorelSpace E]
+variable [LindelofSpace M] [MeasurableSpace E] [BorelSpace E]
   [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)]
   [∀ x, TopologicalSpace (V x ⊗[ℂ] W x)] [∀ x, IsModuleTopology ℂ (V x ⊗[ℂ] W x)]
 
