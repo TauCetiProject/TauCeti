@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Ribbon
 import TauCeti.RingTheory.NoncommSymmetricFunction.Pairing
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InverseDescent
-import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Schur
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Schur
 
 /-!
 # The fundamental coordinates of a symmetric function are ribbon coefficients
