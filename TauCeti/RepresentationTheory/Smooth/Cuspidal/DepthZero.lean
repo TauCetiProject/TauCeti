@@ -87,7 +87,8 @@ theorem isQuasiCuspidal_compactInduction_of_residue {σ : Representation A H V}
     ((valuation F).isOpen_valuationSubring.isOpenEmbedding_subtypeVal
       |>.isOpen_of_range_generalLinearGroup_map_le hO) (fun g ↦ ?_)
     (coinvariantsKer_unitriangularSubgroup_subgroupOf_eq_top_of_surjective
-      IsLocalRing.residue_surjective ((Subgroup.map_le_range _ _).trans hO) hσ (hτ i hi))
+      IsLocalRing.residue_surjective ((Subgroup.map_le_range _ _).trans hO)
+      (fun g _ ↦ hσ g _) (hτ i hi))
   -- The Iwasawa decomposition: `g k` is block upper triangular for some integral `k`.
   obtain ⟨k, hk⟩ :=
     (valuation F).valuationSubring.isValuationPair_toSubring.exists_mul_blockTriangular
@@ -149,6 +150,6 @@ theorem isCuspidal_compactInduction_of_residue_of_invariants_eq_bot {k : Type*} 
   have : Fact p.Prime :=
     ⟨CharP.char_is_prime (IsLocalRing.ResidueField (valuation F).valuationSubring) p⟩
   exact isCuspidal_compactInduction_of_residue hO hσ fun i hi ↦
-    coinvariantsKer_unitriangularSubgroup_eq_top p (hτ i hi)
+    coinvariantsKer_unitriangularSubgroup_eq_top (p := p) (by simp) (hτ i hi)
 
 end Representation

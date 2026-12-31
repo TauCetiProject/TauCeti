@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Centralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Conjugation
@@ -21,6 +20,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Simple
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.Basis.Flag
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular.Centralizer
 
 /-!
@@ -129,12 +129,9 @@ private theorem not_linearIndependent_of_conjugate
     Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_map_apply] at h1
   rw [Fintype.linearIndependent_iff] at hli
   have h2 := hli (fun p ↦ P.val (Fin.last n) p.1 * P⁻¹.val p.2 0) (by
-    rw [Fintype.sum_prod_type, h1, Matrix.mul_apply, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [Matrix.mul_apply, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    simp only [Matrix.map_apply, Function.uncurry, Algebra.smul_def, map_mul]
-    ring)
+    rw [h1, Matrix.mul_mul_apply_eq_sum_kronecker_transpose]
+    simp only [Matrix.kroneckerMap_apply, Matrix.transpose_apply, Matrix.map_apply,
+      Function.uncurry, Algebra.smul_def, map_mul])
   obtain ⟨a, ha⟩ := Function.ne_iff.mp
     ((Matrix.linearIndependent_rows_of_isUnit P.isUnit).ne_zero (Fin.last n))
   obtain ⟨b, hb⟩ := Function.ne_iff.mp
@@ -176,7 +173,9 @@ private theorem exists_algHom_of_isParabolic {I : HopfIdeal k (coordinateHopfAlg
   -- Evaluation of the composite defining `π`.
   have hπ_apply (x : coordinateHopfAlgebra K (n + 1)) : π x =
       (CommHopfAlgCat.baseChangeMap (K := K) (CommHopfAlgCat.mkQuotient _ I)).hom
-        ((coordinateHopfAlgebraBaseChangeIso k K (n + 1)).inv.hom x) := rfl
+        ((coordinateHopfAlgebraBaseChangeIso k K (n + 1)).inv.hom x) := by
+    simp only [π, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, AlgHom.comp_apply,
+      BialgHom.coe_toAlgHom]
   have hπ (x : coordinateHopfAlgebra K (n + 1)) : π x = 0 ↔
       x ∈ (weightParabolicDefiningHopfIdeal K (standardWeight J)).conjugate
         ((pointsMulEquiv (R := K) (A := K) (n + 1)).symm P) := by

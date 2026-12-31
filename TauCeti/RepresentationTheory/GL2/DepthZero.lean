@@ -5,19 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.RepresentationTheory.Intertwining.IntertwiningSet
-public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.DepthZero
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Irreducible
 import TauCeti.RepresentationTheory.Smooth.ResidueInflation
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
@@ -41,9 +37,11 @@ induction applies: if `σ` is irreducible, over a field in which the pro-order o
 invertible, for instance of characteristic zero, then `c-Ind_H^G σ` is irreducible
 (`Representation.IsIrreducible.compactInduction_of_residue`).
 
-If `F` has a finite residue field and `σ` is finitely generated over the group algebra of `H`, then
-`c-Ind_H^G σ` is cuspidal (`Representation.isCuspidal_compactInduction_of_residue_fin_two`). This is
-the case of `GL₂` of the criterion for `GL_{n+1}`.
+Suppose instead that `F` has a finite residue field, that `σ` and `τ` are representations over a
+field with `τ` cuspidal in the above sense, and that `σ` is finitely generated over the group
+algebra of `H`. Then `c-Ind_H^G σ` is cuspidal
+(`Representation.isCuspidal_compactInduction_of_residue_fin_two`). This is the case of `GL₂` of the
+criterion for `GL_{n+1}`.
 
 ## References
 
@@ -217,11 +215,11 @@ variable {F : Type u} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsValuati
   {k V : Type*} [Field k] [AddCommGroup V] [Module k V] {H : Subgroup (GL (Fin 2) F)}
 
 /-- **Depth-zero cuspidal representations of `GL₂`.** Let `H` be a subgroup of `GL₂(F)` containing
-`GL₂` of the valuation ring, and let `σ` be a representation of `H`, finitely generated over the
-group algebra of `H`, whose restriction to that group is inflated from a representation `τ` over the
-residue field, which is assumed finite. If the upper unitriangular matrices fix no nonzero vector of
-`τ`, then `c-Ind σ` is cuspidal. Under the further hypotheses of
-`Representation.IsIrreducible.compactInduction_of_residue` it is also irreducible. -/
+`GL₂` of the valuation ring, and let `σ` be a representation of `H` over a coefficient field `k`,
+finitely generated over the group algebra `k[H]`, whose restriction to that group is inflated from a
+`k`-linear representation `τ` of `GL₂` of the residue field, which is assumed finite. If the upper
+unitriangular matrices fix no nonzero vector of `τ`, then `c-Ind σ` is cuspidal. Under the further
+hypotheses of `Representation.IsIrreducible.compactInduction_of_residue` it is also irreducible. -/
 theorem isCuspidal_compactInduction_of_residue_fin_two {σ : Representation k H V}
     [Module.Finite k[H] σ.asModule]
     (hO : (GeneralLinearGroup.map (valuation F).valuationSubring.subtype).range ≤ H)

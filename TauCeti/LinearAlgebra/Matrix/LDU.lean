@@ -47,7 +47,8 @@ how membership in the big cell is read off a Bruhat normal form.
 
 * `Matrix.BlockUnitriangular`: block triangular with identity diagonal blocks, characterized by
   `Matrix.blockUnitriangular_iff`, and for a linear order of the blocks by
-  `Matrix.blockUnitriangular_iff_forall_le`.
+  `Matrix.blockUnitriangular_iff_forall_le`. For a strictly increasing ranking it means upper
+  unitriangular (`Matrix.blockUnitriangular_iff_isUpperUnitriangular`).
 * `Matrix.IsInCornerBlock`: matrices supported on the `(s, t)` block of a labelling `ε`, stable
   under block-diagonal multiplication (`Matrix.IsInCornerBlock.mul_mul`).
 
@@ -173,6 +174,17 @@ theorem blockUnitriangular_iff_forall_le {α : Type*} [LinearOrder α] {b : m �
   rcases hji.lt_or_eq with hlt | heq
   · rw [h.1 hlt, one_apply_ne fun hij => hlt.ne (congrArg b hij.symm)]
   · exact h.2 heq.symm
+
+/-- For a strictly increasing ranking of linearly ordered indices the blocks have size one, and a
+matrix is block unitriangular exactly when it is upper unitriangular. -/
+theorem blockUnitriangular_iff_isUpperUnitriangular {ι α : Type*} [LinearOrder ι] [Preorder α]
+    {b : ι → α} (hb : StrictMono b) {M : Matrix ι ι R} :
+    M.BlockUnitriangular b ↔ M.IsUpperUnitriangular := by
+  rw [blockUnitriangular_iff, isUpperUnitriangular_iff]
+  refine and_congr ⟨fun hM i j hij ↦ hM (hb hij), fun hM i j hij ↦ hM (hb.lt_iff_lt.mp hij)⟩
+    ⟨fun hM i ↦ (hM rfl).trans (one_apply_eq i), fun hM i j hij ↦ ?_⟩
+  obtain rfl := hb.injective hij
+  rw [hM, one_apply_eq]
 
 /-- Restricting a block unitriangular matrix along an injective map of indices keeps it block
 unitriangular for the restricted ranking. -/

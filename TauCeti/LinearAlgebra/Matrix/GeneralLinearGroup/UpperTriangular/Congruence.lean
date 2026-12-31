@@ -17,7 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Lift
 -- `Matrix.exists_blockUnitriangular_mul_blockTriangular` is block row reduction.
 public import TauCeti.LinearAlgebra.Matrix.LDU
--- `TauCeti.isPGroup_upperUnitriangularGroup` in prime characteristic.
+-- `TauCeti.isPGroup_upperUnitriangularGroup` for a nilpotent `p`.
 public import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
@@ -65,7 +65,7 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   under any ring homomorphism `f` is `B(J.comap f)`.
 * `TauCeti.map_upperTriangularCongruenceSubgroup_comap`: a surjective local homomorphism `f` maps
   `B(J.comap f)` onto `B(J)`.
-* `TauCeti.isPGroup_map_upperUnitriangularCongruenceSubgroup`: if `R ⧸ I` has prime
+* `TauCeti.isPGroup_map_upperUnitriangularCongruenceSubgroup`: if `R ⧸ I` has
   characteristic `p`, the reduction of `U(I)` modulo `I` is a `p`-group.
 * `TauCeti.map_mem_upperUnitriangularCongruenceSubgroup`: a ring homomorphism `f` with
   `I ≤ J.comap f` maps `U(I)` into `U(J)`.
@@ -189,13 +189,12 @@ theorem upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgrou
     upperUnitriangularCongruenceSubgroup m I ≤ upperTriangularCongruenceSubgroup m I :=
   Subgroup.comap_mono UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
 
-/-- If `R ⧸ I` has prime characteristic `p`, the reduction modulo `I` of the upper-unitriangular
+/-- If `R ⧸ I` has characteristic `p`, the reduction modulo `I` of the upper-unitriangular
 congruence subgroup `U(I) ≤ GL_m(R)` is a `p`-group. -/
-theorem isPGroup_map_upperUnitriangularCongruenceSubgroup {p : ℕ} [Fact p.Prime]
-    [CharP (R ⧸ I) p] :
+theorem isPGroup_map_upperUnitriangularCongruenceSubgroup {p : ℕ} [CharP (R ⧸ I) p] :
     IsPGroup p ((upperUnitriangularCongruenceSubgroup m I).map
       (GeneralLinearGroup.map (Ideal.Quotient.mk I))) :=
-  isPGroup_upperUnitriangularGroup.to_le <| Subgroup.map_le_iff_le_comap.mpr fun _ hg ↦
+  (isPGroup_upperUnitriangularGroup (by simp)).to_le <| Subgroup.map_le_iff_le_comap.mpr fun _ hg ↦
     map_mem_upperUnitriangularGroup_iff.mpr hg
 
 /-- The upper-triangular congruence subgroup grows with the ideal. -/

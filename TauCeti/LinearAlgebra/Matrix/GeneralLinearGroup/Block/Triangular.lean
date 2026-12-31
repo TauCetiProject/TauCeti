@@ -176,21 +176,14 @@ theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=
   fun _ h ↦ mem_blockTriangularGroup_iff.2 h.blockTriangular
 
-/-- For a strictly increasing level function on a linear order, the blocks have size one, and the
-block upper unitriangular subgroup is the upper unitriangular subgroup. -/
+/-- For a strictly increasing level function on a linear order, the block upper unitriangular
+subgroup is the upper unitriangular subgroup. -/
 theorem unitriangularSubgroup_eq_upperUnitriangularGroup {m : Type*} [Fintype m] [LinearOrder m]
     {lev : m → α} (h : StrictMono lev) :
     unitriangularSubgroup lev R = upperUnitriangularGroup m R := by
   ext g
-  rw [mem_unitriangularSubgroup, UpperUnitriangularGroup.mem_iff, blockUnitriangular_iff_forall_le,
-    isUpperUnitriangular_iff]
-  simp only [h.le_iff_le]
-  refine ⟨fun hg ↦ ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩, fun hg i j hij ↦ ?_⟩
-  · rw [hg i j hij.le, one_apply_ne hij.ne']
-  · rw [hg i i le_rfl, one_apply_eq]
-  · rcases hij.lt_or_eq with hij | rfl
-    · rw [hg.1 hij, one_apply_ne hij.ne']
-    · rw [hg.2, one_apply_eq]
+  rw [mem_unitriangularSubgroup, UpperUnitriangularGroup.mem_iff,
+    blockUnitriangular_iff_isUpperUnitriangular h]
 
 /-- Along an injective ring homomorphism `f`, an invertible matrix is block upper unitriangular
 exactly when its image under `f` is: the preimage of the block upper unitriangular subgroup is the

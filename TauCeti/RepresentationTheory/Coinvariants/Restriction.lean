@@ -238,7 +238,8 @@ theorem IntertwiningMap.apply_apply_mem_coinvariantsKer {k G W U : Type*} [CommR
   refine coinvariantsKer_map_le (k := k) (K := k) _
     (fun x ↦ ⟨g * x.val * g⁻¹, by simpa [Subgroup.mem_subgroupOf] using x.property⟩)
     (π g ∘ₗ f.toLinearMap) (fun x v ↦ ?_) (Submodule.mem_map_of_mem hw)
-  refine (congrArg (π g) (f.isIntertwining _ _ x v)).trans ?_
+  simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, MonoidHom.comp_apply,
+    Subgroup.subtype_apply, f.isIntertwining]
   simp [← mul_apply_eq_comp, ← map_mul]
 
 end Representation

@@ -42,7 +42,8 @@ variable (K : Type*) [Field K] [Finite K] (p : ℕ) [CharP K p]
 /-- The standard Sylow subgroup of `GLₙ(K)` in defining characteristic. -/
 def upperUnitriangularSylow : Sylow p (GL ι K) :=
   haveI : Fact p.Prime := ⟨CharP.char_is_prime K p⟩
-  isPGroup_upperUnitriangularGroup.toSylow (not_dvd_index_upperUnitriangularGroup ι K p)
+  (isPGroup_upperUnitriangularGroup (by simp)).toSylow
+    (not_dvd_index_upperUnitriangularGroup ι K p)
 
 @[simp]
 theorem upperUnitriangularSylow_toSubgroup :
