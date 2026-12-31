@@ -179,15 +179,10 @@ theorem _root_.ContDiffOn.mellin_iteratedDeriv_smul_of_ae_differentiableAt
     mellin (iteratedDeriv n f) s =
       ((-1) ^ n * ∏ j ∈ Finset.range n, (s - (j + 1))) • mellin f (s - n) := by
   have hac' {k : ℕ} (hk : k < n) (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
-      AbsolutelyContinuousOnInterval (iteratedDeriv k f) a b := by
-    obtain rfl | hk := (Nat.le_sub_one_of_lt hk).eq_or_lt
-    · exact hac a b ha hab
-    · have hk' : ((1 + k : ℕ) : WithTop ℕ∞) ≤ (n - 1 : ℕ) := by
-        exact_mod_cast (by omega : 1 + k ≤ n - 1)
-      refine ContDiffOn.absolutelyContinuousOnInterval
-        (((hf.of_le hk').iteratedDeriv_of_isOpen (m := 1) isOpen_Ioi).mono ?_)
-      rw [uIcc_of_le hab]
-      exact fun x hx => ha.trans_le hx.1
+      AbsolutelyContinuousOnInterval (iteratedDeriv k f) a b :=
+    locallyAbsolutelyContinuousOn_Ioi_iff.mp (hf.locallyAbsolutelyContinuousOn_iteratedDeriv
+      isOpen_Ioi (locallyAbsolutelyContinuousOn_Ioi_iff.mpr hac) (Nat.le_sub_one_of_lt hk)) a b
+      ha hab
   have hd' {k : ℕ} (hk : k < n) : ∀ᵐ x, 0 < x → DifferentiableAt ℝ (iteratedDeriv k f) x := by
     obtain rfl | hk := (Nat.le_sub_one_of_lt hk).eq_or_lt
     · exact hd

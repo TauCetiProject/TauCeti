@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Partition.Perm
-public import TauCeti.RepresentationTheory.Symmetric.Stable.CycleIndex
+public import TauCeti.RepresentationTheory.Symmetric.Stable.CycleIndex.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Specialization
 import TauCeti.Order.Partition.Equipartition
 

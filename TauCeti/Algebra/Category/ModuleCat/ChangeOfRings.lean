@@ -350,6 +350,14 @@ theorem extendScalarsAlgebraMapIso_hom_naturality {M N : ModuleCat.{w} R} (φ : 
   rw [← Iso.inv_comp_eq, ← extendScalarsAlgebraMapIso_inv_naturality_assoc, Iso.inv_hom_id,
     Category.comp_id]
 
+/-- Naturality of the scalar extension identification, evaluated on an element: the base change of
+`φ` corresponds to the extension of scalars of `φ`. -/
+theorem baseChange_extendScalarsAlgebraMapIso_hom_apply {M N : ModuleCat.{w} R} (φ : M ⟶ N)
+    (z : (extendScalars (algebraMap R S)).obj M) :
+    φ.hom.baseChange S ((extendScalarsAlgebraMapIso M).hom z) =
+      (extendScalarsAlgebraMapIso N).hom ((extendScalars (algebraMap R S)).map φ z) :=
+  (ConcreteCategory.congr_hom (extendScalarsAlgebraMapIso_hom_naturality φ) z).symm
+
 end AlgebraMap
 
 /-- Morphisms between extensions of scalars along a surjective ring map lift if the

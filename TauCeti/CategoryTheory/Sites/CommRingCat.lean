@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Adjunctions
 public import Mathlib.Algebra.Category.Ring.Limits
+public import Mathlib.CategoryTheory.Sites.Sheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
 
 /-!
@@ -15,7 +16,8 @@ public import Mathlib.CategoryTheory.Sites.Whiskering
 On any site, composing a sheaf of commutative rings with `forget₂ CommRingCat RingCat` gives a sheaf
 of rings (`CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingCat`). This includes
 large sites such as the big sites of schemes, on which `forget₂ CommRingCat RingCat` is not known
-to preserve the limits that the sheaf condition involves.
+to preserve the limits that the sheaf condition involves. The sheafification lift of a map
+to a sheaf of commutative rings also induces a map of the underlying ring sheaves.
 -/
 
 public section
@@ -42,3 +44,40 @@ instance CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingC
     have : Small.{u} (((S.arrows.diagram.op ⋙ P) ⋙ forget₂ CommRingCat RingCat) ⋙
       forget RingCat).sections := this
     exact isLimitOfPreserves (forget₂ CommRingCat RingCat) hc
+
+namespace CategoryTheory.Sheaf
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  {A : Cᵒᵖ ⥤ CommRingCat.{u}} (B : Sheaf J CommRingCat.{u}) (φ : A ⟶ B.obj)
+  [HasWeakSheafify J CommRingCat.{u}]
+
+/-- The extension of a presheaf ring map to the sheafification of its source, viewed as a
+morphism of sheaves of rings. -/
+noncomputable def sheafifyLiftToRingCat :
+    (sheafCompose J (forget₂ CommRingCat.{u} RingCat.{u})).obj
+      ((presheafToSheaf J CommRingCat.{u}).obj A) ⟶
+      (sheafCompose J (forget₂ CommRingCat.{u} RingCat.{u})).obj B :=
+  ⟨Functor.whiskerRight (sheafifyLift J φ B.property) (forget₂ CommRingCat.{u} RingCat.{u})⟩
+
+/-- The underlying presheaf map of the extended ring map is the sheafification lift
+followed by forgetting commutativity. -/
+theorem sheafifyLiftToRingCat_hom :
+    (B.sheafifyLiftToRingCat φ).hom =
+      Functor.whiskerRight (sheafifyLift J φ B.property) (forget₂ CommRingCat RingCat) :=
+  (rfl)
+
+/-- The extension of a presheaf ring map factors the original map through sheafification. -/
+@[reassoc (attr := simp)]
+theorem toSheafify_comp_sheafifyLiftToRingCat_hom :
+    Functor.whiskerRight (toSheafify J A) (forget₂ CommRingCat RingCat) ≫
+      (B.sheafifyLiftToRingCat φ).hom = Functor.whiskerRight φ (forget₂ CommRingCat RingCat) := by
+  rw [sheafifyLiftToRingCat_hom, ← Functor.whiskerRight_comp, toSheafify_sheafifyLift]
+
+/-- The extended ring map agrees with the original on images of presheaf sections. -/
+@[simp]
+theorem sheafifyLiftToRingCat_hom_app_toSheafify_apply (U : Cᵒᵖ) (r : A.obj U) :
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+      ((B.sheafifyLiftToRingCat φ).hom.app U ((toSheafify J A).app U r) = φ.app U r) :=
+  congrArg (fun (g : A ⟶ B.obj) ↦ g.app U r) (toSheafify_sheafifyLift J φ B.property)
+
+end CategoryTheory.Sheaf
