@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
+import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 import Mathlib.Topology.Algebra.Group.Pointwise
 
 /-!
@@ -46,6 +47,8 @@ not an open subset of a normed space.
   `tsupport_inversion`, `tsupport_conj`, `tsupport_involution`: the support closures of the
   transformed functions, in pointwise form (`g • K`, `MulOpposite.op g⁻¹ • K`, `K⁻¹`); the same
   formulas hold for the supports.
+* `TauCeti.LieTestFunction.subsingleton_or_finiteDimensional`: there are nonzero test functions only
+  in finite dimension.
 
 ## Conventions
 
@@ -365,6 +368,19 @@ theorem tsupport_involution (a : LieTestFunction I G) :
     tsupport (involution a) = (tsupport a)⁻¹ := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   rw [tsupport, support_involution, ← inv_closure, tsupport]
+
+/-! ### Dimension -/
+
+variable (I G) in
+/-- In infinite dimension there are no nonzero test functions: a Lie group with a nonzero function
+of compact support is locally compact, so its model space is finite-dimensional. -/
+theorem subsingleton_or_finiteDimensional :
+    Subsingleton (LieTestFunction I G) ∨ FiniteDimensional ℝ E := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  refine or_iff_not_imp_right.2 fun hE ↦ subsingleton_of_forall_eq 0 fun a ↦ ?_
+  refine (a.hasCompactSupport.eq_zero_or_locallyCompactSpace_of_group a.contMDiff.continuous).elim
+    (fun h ↦ LieTestFunction.ext (congrFun h)) fun _ ↦ absurd ?_ hE
+  exact FiniteDimensional.of_locallyCompact_manifold G I
 
 end LieGroup
 

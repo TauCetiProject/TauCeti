@@ -61,9 +61,10 @@ the matrix module over `X` of the matrix module of `Y`
 The matrix module of a strictly unital module is strictly unital for the diagonal matrices of
 units (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix`); more generally its higher
 operations vanish when one input matrix has only units and zeros as entries
-(`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix_act_eq_zero`). Along a matrix `β`,
-the `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
-unit for the column `z` of `β` and fixes the `z`-component of the input; see
+(`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.matrix_act_eq_zero`). In characteristic two,
+along a matrix `β`, the `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon
+as `ι s` is a cycle, is a right unit for the column `z` of `β` and fixes the `z`-component of the
+input; see
 `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`.
 
 Twisting the matrix module by the coefficient matrix of a type `D` structure gives the box tensor
@@ -84,8 +85,8 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   are sums over paths.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero` and
   `TauCeti.UngradedAInfinityRightModule.matrixAct_eq_zero_of_lt`: the matrix operations vanish
-  when those of `M` do, and along matrices whose nonzero entries strictly increase a bounded
-  height.
+  when those of `M` do, and along `n` matrices whose nonzero entries strictly increase a height, if
+  `n` exceeds every height.
 * `TauCeti.ungradedMatrixAct_eq_zero_of_window`: path sums that vanish along a window of the
   matrices vanish.
 * `TauCeti.ungradedMatrixAct_prod_apply`: path sums over a product are iterated path sums.
@@ -96,7 +97,8 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   nilpotent over the tensor algebra still vanish after replacing one of its copies.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective` and
   `TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective_of_forall_notMem_range`: the
-  matrix operations restrict along an embedding whose range no path enters, respectively leaves.
+  matrix operations restrict along an embedding whose range no path enters, respectively, on row
+  vectors supported on the range, along one whose range no path leaves.
 * `TauCeti.UngradedAInfinityRightModule.sum_matrixAct_update_fromBlocks_apply_inr`: along block
   upper-triangular matrices, paths from `X` to `Y` see the off-diagonal block exactly once.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`: the matrix module of `Y × X` is
@@ -106,7 +108,8 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   `TauCeti.UngradedAInfinityRightModule.twistedDifferential_reindex_apply`: twisted differentials
   of matrix modules over a product, in both directions, and along a bijection of the indices.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`:
-  twisting preserves the summands of the units.
+  in characteristic two, a cycle `ι s` that fixes a column of `β` and the corresponding component of
+  the input fixes that component of the twisted differential.
 
 ## References
 

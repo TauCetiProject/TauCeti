@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Gluing morphisms along the pointed Weierstrass charts of an elliptic curve
@@ -122,43 +123,29 @@ private theorem agree (c d : PointedWeierstrassChart E.structureMap E.zero) :
         d.baseMap := by
     simp only [r, Category.assoc, ← pullback.condition, pullback.condition_assoc]
   -- an affine open `V` of the base of `c`, around the image of `x`, mapping into the base of `d`
-  have hx : r x ∈ c.baseMap ⁻¹ᵁ d.baseMap.opensRange :=
-    ⟨_, by rw [← Scheme.Hom.comp_apply, ← hr, Scheme.Hom.comp_apply]⟩
-  obtain ⟨V, hV, hxV, hVd⟩ := exists_isAffineOpen_mem_and_subset hx
-  let V' : c.base.affineOpens := ⟨V, hV⟩
-  have hV' (y : (c.restrict V').base) : c.restrictι V' y ∈ V :=
-    (c.range_restrictι V').subset ⟨y, rfl⟩
-  have hkd : Set.range (c.restrict V').baseMap ⊆ Set.range d.baseMap := by
-    rintro _ ⟨y, rfl⟩
-    rw [← restrictι_baseMap, Scheme.Hom.comp_apply]
-    exact hVd (hV' y)
-  -- the part `U` of the intersection over `V` maps to the preimage of the base of the restriction
-  -- of `c` to `V`
-  refine ⟨r ⁻¹ᵁ V, hxV, ?_⟩
-  have hU : Set.range ((r ⁻¹ᵁ V).ι ≫ r) ⊆ Set.range (c.restrictι V') := by
-    rintro _ ⟨y, rfl⟩
-    rw [range_restrictι, Scheme.Hom.comp_apply]
-    exact y.property
-  have hℓ : ((r ⁻¹ᵁ V).ι ≫ pullback.fst _ _ ≫ pullback.fst _ _) ≫ q =
-      IsOpenImmersion.lift (c.restrictι V') _ hU ≫ (c.restrict V').baseMap := by
-    rw [← restrictι_baseMap, IsOpenImmersion.lift_fac_assoc]
+  have hx : (𝟙 S) (c.baseMap (r x)) ∈ Set.range d.baseMap :=
+    ⟨(pullback.snd (pullback.fst q c.baseMap) (pullback.fst q d.baseMap) ≫ pullback.snd _ _) x,
+      by rw [← Scheme.Hom.comp_apply, ← hr]; simp⟩
+  obtain ⟨V, h, hxV, hh⟩ := c.exists_restrict_comp_baseMap (𝟙 S) d.baseMap hx
+  rw [Category.comp_id] at hh
+  -- an affine open `W` of the intersection around `x` factors through the restriction of `c`
+  -- to `V`
+  obtain ⟨W, l, hxW, hl⟩ := r.exists_affineOpens_lift (c.restrictι V) (x := x)
+    (by rwa [range_restrictι])
+  refine ⟨W.val, hxW, ?_⟩
+  have hℓ : (W.val.ι ≫ pullback.fst _ _ ≫ pullback.fst _ _) ≫ q = l ≫ (c.restrict V).baseMap := by
+    rw [← restrictι_baseMap, reassoc_of% hl]
     simp only [r, Category.assoc, ← pullback.condition]
   let ℓ := pullback.lift _ _ hℓ
-  have hc : (r ⁻¹ᵁ V).ι ≫ pullback.fst _ _ = ℓ ≫ pullback.map q (c.restrict V').baseMap q
-      c.baseMap (𝟙 _) (c.restrictι V') (𝟙 _) (by simp) (by simp) := by
-    apply pullback.hom_ext
-    · simp [ℓ]
-    · simp [ℓ, r]
-  have hd : (r ⁻¹ᵁ V).ι ≫ pullback.snd _ _ = ℓ ≫ pullback.map q (c.restrict V').baseMap q
-      d.baseMap (𝟙 _) (IsOpenImmersion.lift d.baseMap _ hkd) (𝟙 _) (by simp) (by simp) := by
-    apply pullback.hom_ext
-    · simp [ℓ, pullback.condition]
-    · rw [← cancel_mono d.baseMap]
-      have h' := (r ⁻¹ᵁ V).ι ≫= hr
-      simp only [Category.assoc] at h'
-      simp [ℓ, ← restrictι_baseMap, ← h']
-  rw [reassoc_of% hc, reassoc_of% hd, hg (restrictι_baseMap c V'),
-    hg (IsOpenImmersion.lift_fac _ _ hkd)]
+  have hc : W.val.ι ≫ pullback.fst _ _ = ℓ ≫ pullback.map q (c.restrict V).baseMap q
+      c.baseMap (𝟙 _) (c.restrictι V) (𝟙 _) (by simp) (by simp) := by
+    rw [← cancel_mono (pullback.fst q c.baseMap)]
+    simp [ℓ]
+  have hd : W.val.ι ≫ pullback.snd _ _ = ℓ ≫ pullback.map q (c.restrict V).baseMap q
+      d.baseMap (𝟙 _) h (𝟙 _) (by simp) (by simp [hh]) := by
+    rw [← cancel_mono (pullback.fst q d.baseMap)]
+    simp [ℓ, pullback.condition]
+  rw [reassoc_of% hc, reassoc_of% hd, hg (restrictι_baseMap c V), hg hh]
 
 /-- **Gluing along the charts of an elliptic curve.** The morphism `Y ⟶ Z` glued from a family `g`
 of morphisms `Y ×_S U ⟶ Z`, one over the base `U` of each pointed Weierstrass chart of `E`, that is

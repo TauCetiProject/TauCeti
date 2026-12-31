@@ -90,7 +90,13 @@ and the fpqc topology.
   identification of `Pic(S)` with the classes of `𝔾_m`-torsors, of which the bijection between
   line bundle classes and `𝔾_m`-torsor classes on the big `J`-site of `S`, for every topology `J`
   between the Zariski and the fpqc topology, is proved here; its compatibility with the group
-  structures is `TauCeti.AlgebraicGeometry.LineBundleClass.frameTorsorClass_mul`.
+  structures is `TauCeti.AlgebraicGeometry.LineBundleClass.frameTorsorClass_mul`. The two
+  identifications differ by a sign. The Stacks Project uses the torsor of local generators `s` of
+  `M`, on which a unit `f` acts by `s ↦ f s` ([Lemma 21.6.1
+  (040E)](https://stacks.math.columbia.edu/tag/040E)). A frame `φ` gives the generator `φ(1)`, and
+  the action `g • φ = φ ∘ g⁻¹` used here multiplies it by `g⁻¹`. So the frame torsor of `M` is the
+  torsor of generators of `M` with the inverse action, and its class is the inverse of the one in
+  the Stacks Project.
 * [Stacks Project, Proposition 35.5.2 (023T)](https://stacks.math.columbia.edu/tag/023T), fpqc
   descent of quasi-coherent modules, which glues the invertible sheaf of a torsor.
 -/
@@ -565,8 +571,8 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
     (frameSheafObjEquiv N i.val).symm
       (qcohPullbackIsoOfToDescentDataIso e i).symm
   refine (Sheaf.Torsor.exists_hom_app_eq_of_sdiv_eq (Q := frameTorsor N hJ hZ)
-    P.coversTop (fun i ↦ i.property.some) φ fun Z i j a b ↦ ?_).elim
-    fun α _ ↦ ⟨⟨N, hM⟩, ⟨asIso α⟩⟩
+    (frameTorsor N hJ hZ).sheaf.property P.coversTop (fun i ↦ i.property.some) φ
+    fun Z i j a b ↦ ?_).elim fun α _ ↦ ⟨⟨N, hM⟩, ⟨asIso α⟩⟩
   have key := (torsorCocycle P).pullHom_hom_eq_globalSectionsSmul_comp _ _ e.inv Z.hom b.left
     a.left (Over.w b) (Over.w a)
   have hc : (torsorCocycle P).val b.left a.left ((Over.w b).trans (Over.w a).symm) =
