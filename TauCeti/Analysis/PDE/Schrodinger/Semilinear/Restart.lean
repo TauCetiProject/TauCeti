@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Solution
 import TauCeti.Analysis.PDE.Schrodinger.Semilinear.Forcing
-import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.Order.Interval.Set.Piecewise
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Restarting and gluing solutions of the nonlinear Schrödinger equation
@@ -62,31 +62,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 local notation "R" => ENNReal.ofReal (α + 2)
 local notation "Q" => ENNReal.ofReal (strichartzExponent E α)
-
-/-! ### Integrability of the nonlinear term -/
-
-/-- **The nonlinear term of a solution is locally integrable in time up to the mass-critical
-power.** For `α > 0` in dimension `d ≥ 1` with `dα ≤ 4`, a solution on `[0, T)` and a Schwartz
-function `φ`, the pairing `s ↦ ∫ ⟪φ(x), g(u(s, x))⟫ dx` of the weak formulation is integrable on
-`(0, t]` for every `t < T`. -/
-theorem IsNLSSolution.integrableOn_integral_inner_powerNonlinearity
-    (hu : IsNLSSolution μ α T u) (hα : 0 < α) (hE : 0 < finrank ℝ E)
-    (hd : finrank ℝ E * α ≤ 4) (φ : 𝓢(E, ℂ)) {t : ℝ} (ht : t < T) :
-    IntegrableOn (fun s ↦ ∫ x, ⟪φ x, Semilinear.powerNonlinearity μ (α + 1) ((u s : E → ℂ) x)⟫_ℂ)
-      (Ioc 0 t) := by
-  have hc : ContinuousOn u (Ioc 0 t) :=
-    hu.continuousOn.mono fun _ hs ↦ ⟨hs.1.le, hs.2.trans_lt ht⟩
-  have hmix := hu.eLpNorm_eLpNorm_lt_top t ht
-  rw [restrict_Ico_eq_restrict_Ioc] at hmix
-  obtain ⟨Φ, hΦ⟩ := exists_ae_eq_powerNonlinearity μ hα hE hd (fun _ ↦ measure_ne_top _ _)
-    (hc.aestronglyMeasurable measurableSet_Ioc) hmix
-  have : (R).HolderConjugate (R).conjExponent :=
-    .conjExponent (one_le_two.trans (two_lt_ofReal_add_two hα).le)
-  -- Pairing with `φ ∈ L^{α+2}` maps `L^{q'}(0, t; L^{(α+2)'})` to `L^{q'}(0, t) ⊆ L¹(0, t)`.
-  refine (((φ.memLp R (ENNReal.HolderConjugate.ne_zero R (R).conjExponent)).memLp_integral_inner
-    (𝕜 := ℂ) Φ).integrable (ENNReal.one_le_conjExponent _)).congr ?_
-  filter_upwards [hΦ] with s hΦs
-  exact integral_congr_ae (hΦs.mono fun x hx ↦ congrArg (inner ℂ (φ x)) hx)
 
 /-! ### Restarting -/
 
@@ -215,19 +190,12 @@ theorem IsNLSSolution.glue (hu : IsNLSSolution μ α T u)
     refine h.congr fun t ht ↦ ?_
     rw [ite_eq_right (not_le.2 (hneg.trans_le ht.1)), sub_eq_add_neg]
   replace ht₀ : t₀ ∈ Ico 0 T := ⟨hnn, ht₀⟩
-  have hw : ContinuousOn (fun t ↦ if t ≤ t₀ then u t else v (t - t₀)) (Ico 0 (t₀ + T')) := by
-    have hle : {s : ℝ | s ≤ t₀} = Iic t₀ := rfl
-    have hgt : {s : ℝ | ¬s ≤ t₀} = Ioi t₀ := by
-      ext s
-      simp
-    refine ContinuousOn.if (fun s hs ↦ ?_) ?_ ?_
-    · rw [hle, frontier_Iic] at hs
-      rw [mem_singleton_iff.1 hs.2, sub_self, h0]
-    · rw [hle, closure_Iic]
-      exact hu.continuousOn.mono fun s hs ↦ ⟨hs.1.1, hs.2.trans_lt ht₀.2⟩
-    · rw [hgt, closure_Ioi]
-      exact hv.continuousOn.comp (continuous_id.sub continuous_const).continuousOn
-        fun s hs ↦ ⟨sub_nonneg.2 hs.2, sub_lt_iff_lt_add'.2 hs.1.2⟩
+  have hw : ContinuousOn (fun t ↦ if t ≤ t₀ then u t else v (t - t₀)) (Ico 0 (t₀ + T')) :=
+    ContinuousOn.piecewise_Iic
+      (hu.continuousOn.mono fun s hs ↦ ⟨hs.1.1, hs.2.trans_lt ht₀.2⟩)
+      (hv.continuousOn.comp (continuous_id.sub continuous_const).continuousOn
+        fun s hs ↦ ⟨sub_nonneg.2 hs.2, sub_lt_iff_lt_add'.2 hs.1.2⟩)
+      fun _ ↦ by rw [sub_self, h0]
   refine ⟨hw, fun T'' hT'' ↦ eLpNorm_eLpNorm_ite_le_lt_top hu hv ht₀ h0 hT'', fun φ t ht ↦ ?_⟩
   rcases lt_or_ge t t₀ with htt₀ | htt₀
   · -- Before the gluing time the curve is `u`.
