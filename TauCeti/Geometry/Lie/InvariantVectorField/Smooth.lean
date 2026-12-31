@@ -72,6 +72,11 @@ theorem coe_smoothRightDeriv (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(�
   funext fun g ↦ (ContMDiffSection.complexify_vectorFieldDerivation_apply_apply _ f g).trans
     (frameDeriv_apply mulInvariantVectorField X f g).symm
 
+/-- At the identity, right differentiation along `X` is the derivative in the direction `X`. -/
+theorem smoothRightDeriv_apply_one (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothRightDeriv X f 1 = mvfderiv I f 1 X := by
+  rw [coe_smoothRightDeriv, frameDeriv_apply, mulInvariantVectorField_one]
+
 /-- A set of smooth functions stable under left and right differentiation contains the iterated
 derivatives `L_w R_v f` of its elements. -/
 theorem exists_mem_coe_eq_invariantDeriv {S : Set C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}

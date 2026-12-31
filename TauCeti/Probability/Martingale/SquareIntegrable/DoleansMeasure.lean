@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.Stieltjes.Doleans
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Martingale.Basic
@@ -64,20 +65,11 @@ theorem MeasureTheory.Martingale.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral
     (fun t ↦ ((hM.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
   have hMvu : Integrable (fun ω ↦ ‖M v ω‖ ^ 2 - ‖M u ω‖ ^ 2) P :=
     hv.norm.integrable_sq.sub (hM.memLp_of_le huv one_le_two hv).norm.integrable_sq
-  have hN : Integrable (fun ω ↦ (‖M v ω‖ ^ 2 - A v ω) - (‖M u ω‖ ^ 2 - A u ω)) P :=
-    (hMA.integrable v).sub (hMA.integrable u)
   have hA_int : Integrable (fun ω ↦ A v ω - A u ω) P :=
-    (hMvu.sub hN).congr (ae_of_all _ fun ω ↦ by simp only [Pi.sub_apply]; ring)
-  have h0 : ∫ ω in S, ((‖M v ω‖ ^ 2 - A v ω) - (‖M u ω‖ ^ 2 - A u ω)) ∂P = 0 := by
-    rw [integral_sub (hMA.integrable v).integrableOn (hMA.integrable u).integrableOn,
-      hMA.setIntegral_eq huv hS, sub_self]
+    hMvu.sub_of_integrable_sub (hMA.integrable u) (hMA.integrable v)
   rw [Measure.doleansMeasureOfMono_Ioc_prod hA hA_mono hA_rc (𝓕.le u S hS) hA_int.integrableOn,
-    hM.setLIntegral_eNorm_sub_sq huv hv hS]
-  congr 1
-  rw [← sub_eq_zero, ← neg_eq_zero, ← h0,
-    ← integral_sub hA_int.integrableOn hMvu.integrableOn, ← integral_neg]
-  congr 1 with ω
-  ring
+    hM.setLIntegral_eNorm_sub_sq huv hv hS, ← hM.setIntegral_norm_sub_sq huv hv hS,
+    hM.setIntegral_sub_eq_setIntegral_norm_sub_sq hMA huv hv hS]
 
 /-- Let `M` be a Hilbert-valued martingale which is square integrable at time `v`, and let `A` have
 nondecreasing right-continuous paths and be such that `‖M‖² - A` is a martingale. The Doléans

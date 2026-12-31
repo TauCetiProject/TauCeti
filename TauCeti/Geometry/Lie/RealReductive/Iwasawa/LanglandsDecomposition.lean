@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.MapComap
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The Langlands decomposition of the minimal parabolic subgroup
@@ -173,12 +174,6 @@ theorem minimalParabolic_subgroupOf_K :
     D.minimalParabolic.subgroupOf D.K = D.M.subgroupOf D.K := by
   rw [← Subgroup.inf_subgroupOf_left, K_inf_minimalParabolic]
 
-/-- `TauCeti.Lie.IwasawaData.minimalParabolic_subgroupOf_K`, stated for the preimage of `P` under
-the inclusion of `K`. -/
-private theorem comap_subtype_minimalParabolic :
-    D.minimalParabolic.comap D.K.subtype = D.M.subgroupOf D.K :=
-  D.minimalParabolic_subgroupOf_K
-
 /-- Every coset of `P` has a representative in `K`. -/
 private theorem surjective_mk_K :
     Function.Surjective fun k : D.K ↦ (D.K.subtype k : G ⧸ D.minimalParabolic) := fun q ↦ by
@@ -189,17 +184,15 @@ private theorem surjective_mk_K :
 private theorem compactSpace_K : CompactSpace D.K :=
   isCompact_iff_compactSpace.1 D.cartan.isCompact_fixedSubgroup
 
-private theorem continuous_subtype_K : Continuous D.K.subtype := by
-  rw [Subgroup.coe_subtype]
-  exact continuous_subtypeVal
-
 /-- **`K ⧸ M ≃ₜ G ⧸ P`**, the homeomorphism induced by the inclusion of `K` in `G`. -/
 def quotientMHomeomorph : D.K ⧸ D.M.subgroupOf D.K ≃ₜ G ⧸ D.minimalParabolic :=
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := D.compactSpace_K
   have := D.isClosed_minimalParabolic
-  (Subgroup.quotientHomeomorphOfEq D.comap_subtype_minimalParabolic.symm).trans
-    (QuotientGroup.homeomorphComapOfSurjectiveMk D.continuous_subtype_K D.minimalParabolic
+  have h : D.M.subgroupOf D.K = D.minimalParabolic.comap D.K.subtype :=
+    ((D.minimalParabolic.comap_subtype D.K).trans D.minimalParabolic_subgroupOf_K).symm
+  (Subgroup.quotientHomeomorphOfEq h).trans
+    (QuotientGroup.homeomorphComapOfSurjectiveMk D.K.continuous_subtype D.minimalParabolic
       D.surjective_mk_K)
 
 /-- The homeomorphism `K ⧸ M ≃ₜ G ⧸ P` sends `k M` to `k P`. -/
