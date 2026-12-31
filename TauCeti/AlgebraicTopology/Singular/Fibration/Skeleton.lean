@@ -44,7 +44,8 @@ fibres of `p`.
 * `TauCeti.TopCat.isZero_singularHomology_preimage_of_relHomotopyGroup`: the homology of a
   preimage pair vanishes below the connectivity of the pair in the base.
 * `TauCeti.TopCat.isZero_singularHomology_preimage_of_homotopyRel`: if `S ⊆ B` deforms into
-  `A ⊆ S` relative to `A`, then `(p⁻¹(S), p⁻¹(A))` has vanishing relative homology.
+  `A ⊆ S` relative to `A`, and `p` is a Serre fibration over `S`, then `(p⁻¹(S), p⁻¹(A))` has
+  vanishing relative homology.
 * `TauCeti.TopCat.isZero_singularHomology_preimage_skeletonLT`: the homology of a pair of stages
   of the skeletal filtration of a Serre fibration vanishes in degrees at most the lower stage.
 
@@ -86,16 +87,18 @@ theorem isZero_singularHomology_preimage_of_relHomotopyGroup (hp : serreFibratio
     (fun k hk e ↦ subsingleton_relHomotopyGroup_preimage_of_mem_serreFibrations hp e
       (h k hk ⟨p e, e.property⟩)) M hm
 
-/-- **A Serre fibration over a deformation has acyclic preimage pair.** Let `p : E ⟶ B` be a Serre
-fibration and `A ⊆ S ⊆ B`. If the identity of `S` is homotopic, relative to `A`, to a map with
-values in `A`, then `Hₘ(p⁻¹(S), p⁻¹(A); M) = 0` in every degree `m` and for every module `M`. -/
-theorem isZero_singularHomology_preimage_of_homotopyRel (hp : serreFibrations p) {A S : Set B}
-    (hAS : A ⊆ S) {g : C(S, S)} (H : (ContinuousMap.id S).HomotopyRel g (Subtype.val ⁻¹' A))
+/-- **A Serre fibration over a deformation has acyclic preimage pair.** Let `A ⊆ S ⊆ B`, and let
+`p : E ⟶ B` be a map whose restriction over `S` is a Serre fibration. If the identity of `S` is
+homotopic, relative to `A`, to a map with values in `A`, then `Hₘ(p⁻¹(S), p⁻¹(A); M) = 0` in every
+degree `m` and for every module `M`. -/
+theorem isZero_singularHomology_preimage_of_homotopyRel {A S : Set B}
+    (hp : serreFibrations (_root_.TopCat.ofHom (p.hom.restrictPreimage S))) (hAS : A ⊆ S)
+    {g : C(S, S)} (H : (ContinuousMap.id S).HomotopyRel g (Subtype.val ⁻¹' A))
     (hg : ∀ x, (g x : B) ∈ A) {R : Type*} [Ring R] (M : ModuleCat.{u} R) (m : ℕ) :
     IsZero ((TopPair.ofInclusion (X := E) (preimage_mono (f := p) hAS)).singularHomology
       M m) := by
-  have hz := isZero_singularHomology_preimage_of_relHomotopyGroup
-    (mem_serreFibrations_restrictPreimage hp S) (fun b ↦ ⟨g b, hg b, ⟨H.evalAt b⟩⟩)
+  have hz := isZero_singularHomology_preimage_of_relHomotopyGroup hp
+    (fun b ↦ ⟨g b, hg b, ⟨H.evalAt b⟩⟩)
     (fun _ _ ↦ RelHomotopyGroup.subsingleton_ofSubset_of_homotopyRel H hg)
     M (Nat.lt_succ_self m)
   -- The preimage pair of the restriction of `p` over `S` is the pair `(p⁻¹(S), p⁻¹(A))`.

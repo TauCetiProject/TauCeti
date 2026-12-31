@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.DeRham
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The graded Higgs field of a Griffiths-transversal connection
@@ -48,6 +50,10 @@ horizontal (`∀ m ∈ F i, c m ∈ range ((F i).subtype.rTensor Ω)`) iff `c.gr
   `F (i - 1) ⊗ Ω`.
 * `TauCeti.ModuleConnection.grHiggs_eq_zero_iff`: `F i` is horizontal if and only if
   `c.grHiggs hc i = 0`.
+
+The graded Higgs square commutes exactly when the defect of horizontality on the
+given filtration step vanishes modulo that step in the target
+(`TauCeti.ModuleConnection.grHiggs_naturality_iff`).
 
 ## References
 
@@ -147,5 +153,32 @@ theorem grHiggs_eq_zero_iff (c : ModuleConnection d M) {F : ℤ → Submodule A 
     c.grHiggs hc i = 0 ↔ ∀ m ∈ F i, c m ∈ LinearMap.range ((F i).subtype.rTensor Ω) := by
   simp only [LinearMap.ext_iff, Submodule.Quotient.forall, grHiggs_mk, LinearMap.zero_apply,
     Submodule.Quotient.mk_eq_zero, Subtype.forall]
+
+/-- A filtered map intertwines the graded Higgs components exactly when the defect of
+horizontality preserves the filtration at this step. In particular horizontal filtered
+maps induce maps of the graded Higgs fields. -/
+theorem grHiggs_naturality_iff {N : Type*} [AddCommGroup N] [Module A N]
+    (c : ModuleConnection d M) (c' : ModuleConnection d N)
+    {F : ℤ → Submodule A M} {G : ℤ → Submodule A N}
+    (hc : c.IsGriffithsTransversal F) (hc' : c'.IsGriffithsTransversal G)
+    (f : M →ₗ[A] N) (i : ℤ) (hi : ∀ x ∈ F i, f x ∈ G i)
+    (hs : ∀ x ∈ F (i + 1), f x ∈ G (i + 1)) :
+    let g := Submodule.Subquotient.map (p := F i) (q := F (i + 1))
+      (p' := G i) (q' := G (i + 1)) f hi hs
+    let t := (LinearMap.range ((F i).subtype.rTensor Ω)).mapQ
+      (LinearMap.range ((G i).subtype.rTensor Ω)) (f.rTensor Ω) (by
+        apply LinearMap.range_le_comap_range_of_comp_eq (f := (f.restrict hi).rTensor Ω)
+        have h : (G i).subtype ∘ₗ f.restrict hi = f ∘ₗ (F i).subtype :=
+          LinearMap.subtype_comp_restrict hi
+        simpa only [LinearMap.rTensor_comp] using congrArg (LinearMap.rTensor Ω) h.symm)
+    (c'.grHiggs hc' i).comp g = t.comp (c.grHiggs hc i) ↔
+      ∀ x ∈ F i, c' (f x) - f.rTensor Ω (c x) ∈ LinearMap.range ((G i).subtype.rTensor Ω) := by
+  intro g t
+  rw [LinearMap.ext_iff, (Submodule.Quotient.mk_surjective _).forall]
+  rw [Subtype.forall]
+  refine forall_congr' fun a ↦ forall_congr' fun ha ↦ ?_
+  dsimp only [g, t, LinearMap.comp_apply]
+  erw [Submodule.Subquotient.map_mk, grHiggs_mk, grHiggs_mk, Submodule.mapQ_apply,
+    Submodule.Quotient.eq]
 
 end TauCeti.ModuleConnection

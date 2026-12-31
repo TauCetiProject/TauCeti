@@ -51,6 +51,8 @@ case `σ = RingHom.id k`.
 * `TauCeti.hochschildSimplicialOver`: `X(A, M)` as a simplicial module over such a ring.
 * `TauCeti.hochschildChainComplexMap`: the chain map `C•(A, M) ⟶ C•(B, N)`.
 * `TauCeti.hochschildHomologyMap`: the induced map `HHₙ(A, M) → HHₙ(B, N)`.
+* `AlgHom.hochschildHomologyMap`: the map `HHₙ(A, A) → HHₙ(B, B)` induced by a homomorphism of
+  algebras.
 
 ## Main results
 
@@ -71,6 +73,8 @@ case `σ = RingHom.id k`.
   `k`-linearity in the coefficient map.
 * `TauCeti.hochschildHomologyMap_homologyπ`: the homology map sends the class of a cycle to the
   class of its image.
+* `TauCeti.hochschildHomologyMap_hochschildHomologyZeroMk`: in degree zero, the homology map sends
+  the class of `m` to the class of `f m`.
 * `TauCeti.hochschildChainsMap_id_eq_rTensor`: for a homomorphism of `A`-bimodules, the map of
   `n`-chains is `f ⊗ A^{⊗n}`.
 * `TauCeti.hochschildChainComplexMap_comm`: commuting squares of algebra homomorphisms and of
@@ -355,6 +359,16 @@ theorem hochschildSimplicialMap_app (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
       ModuleCat.ofHom (hochschildChainsMap φ f n) :=
   (rfl)
 
+/-- In degree `n`, the morphism of simplicial modules applies `f` to the coefficient and `φ` to the
+other entries of a pure chain. -/
+theorem hochschildSimplicialMap_app_tmul_tprod (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) {n : ℕ} (m : M) (a : Fin n → A) :
+    ((hochschildSimplicialMap φ f hl hr).app (Opposite.op (SimplexCategory.mk n))).hom
+        (m ⊗ₜ tprod k a) = f m ⊗ₜ tprod k (φ ∘ a) :=
+  -- the component of degree `n` is `hochschildChainsMap φ f n` by definition
+  hochschildChainsMap_tmul_tprod φ f m a
+
 /-- The structure maps of the Hochschild simplicial module `X(A, M)` are linear over every ring `S`
 acting on the coefficients by endomorphisms of `A`-bimodules: these are the structure maps as
 `S`-linear maps. -/
@@ -607,6 +621,34 @@ theorem hochschildHomologyMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (g 
   simp only [hochschildHomologyMap_def, hochschildChainComplexMap_comp ψ φ g f hlg hrg hlf hrf,
     HomologicalComplex.homologyMap_comp, ModuleCat.hom_comp]
 
+/-- The map `HHₙ(A, A) → HHₙ(B, B)` on Hochschild homology with coefficients in the algebras
+themselves, induced by an algebra homomorphism `φ : A → B`. -/
+noncomputable abbrev _root_.AlgHom.hochschildHomologyMap (φ : A →ₐ[k] B) (n : ℕ) :
+    hochschildHomology k A A n →ₗ[k] hochschildHomology k B B n :=
+  TauCeti.hochschildHomologyMap φ φ.toLinearMap (by simp) (by simp) n
+
+/-- The identity induces the identity on Hochschild homology with coefficients in the algebra
+itself. -/
+@[simp]
+theorem _root_.AlgHom.hochschildHomologyMap_id (n : ℕ) :
+    (AlgHom.id k A).hochschildHomologyMap n = LinearMap.id := by
+  simp only [AlgHom.hochschildHomologyMap, AlgHom.toLinearMap_id, TauCeti.hochschildHomologyMap_id]
+
+/-- The maps on Hochschild homology with coefficients in the algebras themselves compose. -/
+theorem _root_.AlgHom.hochschildHomologyMap_comp (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (n : ℕ) :
+    (ψ.comp φ).hochschildHomologyMap n =
+      ψ.hochschildHomologyMap n ∘ₗ φ.hochschildHomologyMap n := by
+  simp only [AlgHom.hochschildHomologyMap, AlgHom.comp_toLinearMap]
+  exact TauCeti.hochschildHomologyMap_comp ψ φ ψ.toLinearMap φ.toLinearMap _ _ _ _ _ _ n
+
+/-- The maps on Hochschild homology with coefficients in the algebras themselves compose, on
+elements. -/
+theorem _root_.AlgHom.hochschildHomologyMap_comp_apply (ψ : B →ₐ[k] C) (φ : A →ₐ[k] B) (n : ℕ)
+    (x : hochschildHomology k A A n) :
+    (ψ.comp φ).hochschildHomologyMap n x =
+      ψ.hochschildHomologyMap n (φ.hochschildHomologyMap n x) :=
+  LinearMap.congr_fun (AlgHom.hochschildHomologyMap_comp ψ φ n) x
+
 /-- The map on Hochschild homology is additive in the coefficient map. -/
 theorem hochschildHomologyMap_add (φ : A →ₐ[k] B) (f g : M →ₗ[k] N)
     (hlf : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
@@ -645,6 +687,19 @@ theorem hochschildChainsZeroEquiv_iCycles_cyclesMap (φ : A →ₐ[k] B) (f : M 
     (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr 0) _)).trans
       (hochschildChainsZeroEquiv_hochschildChainsMap φ f _)
 
+/-- In degree zero, the map on Hochschild homology applies `f` to representatives in the
+coefficients. -/
+@[simp]
+theorem hochschildHomologyMap_hochschildHomologyZeroMk (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (m : M) :
+    hochschildHomologyMap φ f hl hr 0 (hochschildHomologyZeroMk k A M m) =
+      hochschildHomologyZeroMk k B N (f m) := by
+  rw [hochschildHomologyZeroMk_apply, hochschildHomologyMap_homologyπ,
+    ← hochschildHomologyZeroMk_hochschildChainsZeroEquiv_iCycles,
+    hochschildChainsZeroEquiv_iCycles_cyclesMap,
+    hochschildChainsZeroEquiv_iCycles_moduleCatCyclesMk]
+
 /-- The image in `HH₀(B, N)` of the class of a cycle over `A` vanishes exactly when the image under
 `f` of the cycle, as an element of `M`, lies in the submodule `[B, N]` spanned by the
 commutators. -/
@@ -664,16 +719,12 @@ theorem hochschildHomologyMap_zero_surjective (φ : A →ₐ[k] B) {f : M →ₗ
     (hf : Function.Surjective f) (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
     (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) :
     Function.Surjective (hochschildHomologyMap φ f hl hr 0) := by
-  have hc : Function.Surjective (hochschildChainsMap φ f 0) := fun y ↦ by
-    obtain ⟨m, hm⟩ := hf (hochschildChainsZeroEquiv k B N y)
-    exact ⟨(hochschildChainsZeroEquiv k A M).symm m, (hochschildChainsZeroEquiv k B N).injective (by
-      rw [hochschildChainsZeroEquiv_hochschildChainsMap, LinearEquiv.apply_symm_apply, hm])⟩
-  have : Epi ((hochschildChainComplexMap φ f hl hr).f 0) :=
-    (ModuleCat.epi_iff_range_eq_top _).2 (by
-      rw [hochschildChainComplexMap_f_hom]; exact LinearMap.range_eq_top.2 hc)
-  rw [hochschildHomologyMap_def]
-  exact (ModuleCat.epi_iff_surjective _).1
-    (HomologicalComplex.epi_homologyMap_of_epi_of_not_rel _ 0 (by simp))
+  have h : hochschildHomologyMap φ f hl hr 0 ∘ hochschildHomologyZeroMk k A M =
+      hochschildHomologyZeroMk k B N ∘ f :=
+    funext (hochschildHomologyMap_hochschildHomologyZeroMk φ f hl hr)
+  refine Function.Surjective.of_comp (g := hochschildHomologyZeroMk k A M) ?_
+  rw [h]
+  exact hochschildHomologyZeroMk_surjective.comp hf
 
 /-- The chain map induced by `φ` and `f` is a quasi-isomorphism exactly when the maps it induces on
 Hochschild homology are bijective. -/

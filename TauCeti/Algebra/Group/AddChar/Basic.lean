@@ -23,7 +23,8 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 ## Main results
 
-* `AddChar.map_sum_eq_prod`: an additive character turns finite sums into products.
+* `AddChar.map_sum_eq_prod`, `AddChar.map_multiset_sum_eq_prod`: an additive character turns finite
+  sums, over a finset or of a multiset, into products.
 * `AddChar.sum_range_nat_mul_mul_sub_one`: `(∑_{i < N} ψ(i x)) (ψ(x) - 1) = ψ(N x) - 1`.
 * `AddChar.map_sum_apply_sum_eq_prod`: a bicharacter turns two finite sums into a double product.
 * `AddChar.apply_eq_prod_single`: an additive character of a finite product of additive monoids is
@@ -95,6 +96,13 @@ theorem AddChar.map_sum_eq_prod {ι A M : Type*} [AddCommMonoid A] [CommMonoid M
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih => rw [Finset.sum_cons, map_add_eq_mul, ih, Finset.prod_cons]
+
+/-- An additive character turns the sum of a multiset into the product of its values. -/
+theorem AddChar.map_multiset_sum_eq_prod {A M : Type*} [AddCommMonoid A] [CommMonoid M]
+    (ψ : AddChar A M) (s : Multiset A) : ψ s.sum = (s.map ψ).prod := by
+  rw [← toMul_ofMul (ψ s.sum), ← toAddMonoidHom_apply, map_multiset_sum, toMul_multiset_sum,
+    Multiset.map_map]
+  simp only [Function.comp_def, toAddMonoidHom_apply, toMul_ofMul]
 
 /-- **The geometric-sum identity for character sums.** For an additive character `ψ` of a
 semiring, `(∑_{i < N} ψ(i x)) (ψ(x) - 1) = ψ(N x) - 1`. -/

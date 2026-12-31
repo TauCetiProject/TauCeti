@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
 import TauCeti.CategoryTheory.Sites.Subsheaf
 import TauCeti.RingTheory.Localization.Away.Gluing
 
@@ -38,13 +39,13 @@ public section
 
 open CategoryTheory Opposite
 
-universe u
+universe u w
 
 namespace TauCeti.FunctorOfPoints
 
 open _root_.CommAlgCat Subfunctor TauCeti.CommAlgCat
 
-variable {R : Type u} [CommRing R] {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
+variable {R : Type u} [CommRing R] {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type w}
 
 /-- Membership in an open subfunctor is Zariski-local. -/
 theorem IsOpenSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F} (hG : IsOpenSubfunctor G)
@@ -59,18 +60,6 @@ theorem IsOpenSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F} (hG : IsOp
   have := (hI A (𝟙 A)).2 (by rw [hItop, Ideal.map_top])
   simpa using this
 
-/-- Membership in a closed subfunctor is Zariski-local. -/
-theorem IsClosedSubfunctor.mem_of_sieveOfSection_mem {G : Subfunctor F}
-    (hG : IsClosedSubfunctor G) {A : CommAlgCat.{u} R} {x : F.obj (op (op A))}
-    (hx : G.sieveOfSection x ∈ zariskiTopology R (op A)) : x ∈ G.obj (op (op A)) := by
-  obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff G).1 hG A x
-  obtain ⟨n, f, hf, hx⟩ := mem_zariskiTopology_iff.1 hx
-  have := (hI A (𝟙 A)).2 fun a ha ↦
-    IsLocalization.Away.eq_zero_of_span_eq_top (S := fun k ↦ Localization.Away (f k)) hf fun k ↦ by
-    rw [← principalLocalizationMap_hom_apply]
-    exact (hI _ _).1 ((G.mem_sieveOfSection_iff x _).1 (hx k)) a ha
-  simpa using this
-
 /-- An open subfunctor of a Zariski sheaf is a Zariski sheaf. -/
 theorem IsOpenSubfunctor.isSheaf {G : Subfunctor F} (hG : IsOpenSubfunctor G)
     (hF : Presieve.IsSheaf (zariskiTopology R) F) :
@@ -81,7 +70,7 @@ theorem IsOpenSubfunctor.isSheaf {G : Subfunctor F} (hG : IsOpenSubfunctor G)
 theorem IsClosedSubfunctor.isSheaf {G : Subfunctor F} (hG : IsClosedSubfunctor G)
     (hF : Presieve.IsSheaf (zariskiTopology R) F) :
     Presieve.IsSheaf (zariskiTopology R) G.toFunctor :=
-  (G.isSheaf_iff hF).2 fun _ _ hs ↦ hG.mem_of_sieveOfSection_mem hs
+  hG.isSheaf_of_le (zariskiTopology_le_fpqcTopology R) hF
 
 /-! ### Zariski-sheaf unions of open subfunctors -/
 

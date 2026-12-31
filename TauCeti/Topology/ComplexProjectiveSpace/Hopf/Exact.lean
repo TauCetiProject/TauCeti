@@ -78,7 +78,8 @@ are based at a unit vector `v` and at its class `[v]`; in the circle the base po
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Theorem 4.41 and Example 4.45.
+  Theorem 4.41 (the exact homotopy sequence of a fibration) and Example 4.44 (the bundle
+  `S¹ → S²ⁿ⁺¹ → CPⁿ`).
 -/
 
 public section

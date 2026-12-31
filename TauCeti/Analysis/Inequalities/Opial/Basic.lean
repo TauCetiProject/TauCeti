@@ -44,12 +44,11 @@ The one-endpoint form and its equality case are Beesack's weighted inequality fo
 weight `1` (`AbsolutelyContinuousOnInterval.opial_beesack` and
 `AbsolutelyContinuousOnInterval.opial_beesack_eq_iff`).
 Opial's inequality applies the one-endpoint form on `[0, h / 2]` to `f` and to `y ↦ f (h - y)`,
-which is absolutely continuous (`AbsolutelyContinuousOnInterval.comp_affine`); the reflection
-`y ↦ h - y`, which preserves Lebesgue measure
-(`MeasureTheory.Measure.measurePreserving_sub_left`), moves the second half of `(0, h]` onto
-`(0, h / 2]`
-(`MeasureTheory.MeasurePreserving.setLIntegral_comp_preimage_emb`). Equality in Opial's inequality
-forces equality on both halves, and the two linear pieces agree at `h / 2`.
+which is absolutely continuous (`AbsolutelyContinuousOnInterval.comp_affine`).
+For `h ≥ 0`, reflection sends `(h / 2, h]` onto `[0, h / 2)`, which agrees with `(0, h / 2]`
+up to null endpoints. We use `TauCeti.setLIntegral_comp_mul_add_uIoc` to change variables in
+the lower integrals. Equality in Opial's inequality forces equality on both halves, and the
+two linear pieces agree at `h / 2`.
 
 ## References
 

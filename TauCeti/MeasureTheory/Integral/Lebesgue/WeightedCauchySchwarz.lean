@@ -22,9 +22,10 @@ The change-of-variables formulation follows the weighted estimate in
 `New.Filling.amplitudeMajorant_sq_le` of `grh/src/New/Spanning/RemainingTerms/SchurTest.lean` in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh).
 
-The equality case `AEMeasurable.sq_lintegral_eq_mul_lintegral_sq_div_iff` says that
-`(∫ h) ^ 2 = (∫ w) (∫ h ^ 2 / w)`, with `∫ h` finite, holds exactly when `h` is almost everywhere a
-constant multiple of `w`.
+For a.e. measurable `w` and `h` with `∫ h` finite,
+`AEMeasurable.sq_lintegral_eq_mul_lintegral_sq_div_iff` says that
+`(∫ h) ^ 2 = (∫ w) (∫ h ^ 2 / w)` holds exactly when `h` is almost everywhere a constant
+multiple of `w`.
 
 The file also has crossed-weight forms along a map `T : α → α`. If
 `f x ^ 2 ≤ K * (B x * w x) * (B' (T x) * w (T x))`, regrouping pairs `B x` with the weight

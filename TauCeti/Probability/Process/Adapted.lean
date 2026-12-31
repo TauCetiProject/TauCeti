@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Process.Adapted
 
 /-!
-# Measurability of increments and oscillations of strongly adapted processes
+# Measurability of increments, differences, oscillations and limits of strongly adapted processes
 
 For a process `u` strongly adapted to a filtration `ℱ`, the value `u n` is `ℱ i`-strongly
 measurable at every later time `i ≥ n`. Consequently the extended norm `‖u n - u l‖ₑ` of an
@@ -25,6 +25,15 @@ strongly adapted (`MeasureTheory.StronglyAdapted.sum_smul`). On a linear order, 
 `u (max t q) - u q` after a time `q` form a strongly adapted process, which is zero up to time `q`
 (`MeasureTheory.StronglyAdapted.max_sub`).
 
+If the difference of two processes is strongly adapted, then at each time one of them is strongly
+measurable if and only if the other is
+(`MeasureTheory.StronglyAdapted.stronglyMeasurable_iff_of_sub`).
+
+A process which, at each time and each sample point, eventually coincides with the members of a
+family of strongly adapted processes, along a nontrivial countably generated filter (for example
+`atTop` for a sequence), is strongly adapted (`MeasureTheory.stronglyAdapted_of_eventually_eq`). The
+agreement is only needed on an event known at every time, if the process vanishes off that event.
+
 For a process with countable time and values in a second-countable conditionally complete linear
 order (such as `[0, ∞]`), the running supremum `⨆ j ≤ n, u j` is
 `ℱ n`-measurable as soon as each `u j` with `j ≤ n` is `ℱ j`-measurable
@@ -32,6 +41,8 @@ order (such as `[0, ∞]`), the running supremum `⨆ j ≤ n, u j` is
 -/
 
 public section
+
+open Filter TopologicalSpace
 
 namespace MeasureTheory
 
@@ -85,6 +96,30 @@ theorem StronglyAdapted.max_sub {κ G : Type*} [LinearOrder κ] [TopologicalSpac
     exact stronglyMeasurable_const
   · simp only [max_eq_left h]
     exact (hv t).sub ((hv q).mono (𝓖.mono h))
+
+/-- If the difference `A - B` of two processes is strongly adapted, then `A t` is strongly
+measurable if and only if `B t` is. Neither process needs to be adapted. -/
+theorem StronglyAdapted.stronglyMeasurable_iff_of_sub {G : Type*} [TopologicalSpace G] [AddGroup G]
+    [IsTopologicalAddGroup G] {A B : ι → Ω → G} (hAB : StronglyAdapted ℱ (A - B)) (t : ι) :
+    StronglyMeasurable (A t) ↔ StronglyMeasurable (B t) :=
+  ⟨fun hA ↦ by simpa using (hAB.stronglyMeasurable (i := t)).neg.add hA,
+    fun hB ↦ by simpa using (hAB.stronglyMeasurable (i := t)).add hB⟩
+
+/-- Let `G` be an event known at every time and let `X n` be strongly adapted processes, indexed by
+a type with a nontrivial countably generated filter `l`, for example `atTop` on `ℕ`. A process `Y`
+which vanishes off `G`, and such that on `G` each value `Y t ω` is equal to `X n t ω` eventually
+along `l`, is strongly adapted. -/
+theorem stronglyAdapted_of_eventually_eq {κ F : Type*} [TopologicalSpace F]
+    [PseudoMetrizableSpace F] [Zero F] {l : Filter κ} [l.NeBot] [l.IsCountablyGenerated]
+    {X : κ → ι → Ω → F} {Y : ι → Ω → F} {G : Set Ω} (hX : ∀ n, StronglyAdapted ℱ (X n))
+    (hG : ∀ t, MeasurableSet[ℱ t] G) (h0 : ∀ ω ∉ G, ∀ t, Y t ω = 0)
+    (hY : ∀ ω ∈ G, ∀ t, ∀ᶠ n in l, Y t ω = X n t ω) : StronglyAdapted ℱ Y := by
+  refine fun t ↦ stronglyMeasurable_of_tendsto l (fun n ↦ (hX n t).indicator (hG t))
+    (tendsto_pi_nhds.2 fun ω ↦ tendsto_const_nhds.congr' ?_)
+  by_cases hω : ω ∈ G
+  · filter_upwards [hY ω hω t] with n hn
+    rw [Set.indicator_of_mem hω, hn]
+  · exact .of_forall fun n ↦ by simp [hω, h0 ω hω t]
 
 end MeasureTheory
 

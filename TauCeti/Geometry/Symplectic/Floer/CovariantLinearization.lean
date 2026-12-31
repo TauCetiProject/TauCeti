@@ -63,7 +63,8 @@ operator at a solution, whose surjectivity is the regularity condition for modul
 Floer solutions, is determined by the solution and the Floer data alone.
 
 The nonlinear operator is written with partial curve velocities, so its definition does not
-depend on any choice of connection. For a differentiable map, `floerOperator_eq` identifies it
+depend on any choice of connection. Its value at `z` depends only on the germ of the map at `z`
+(`floerOperator_congr_of_eventuallyEq`). For a differentiable map, `floerOperator_eq` identifies it
 with the coordinate expression of the intrinsic perturbed derivative `du - X_K`.
 
 At the stationary cylinder `u(s, t) = φ_{s₀, t}(x)` over a trajectory of the time-dependent
@@ -142,6 +143,32 @@ theorem floerOperator_def (ω : SmoothTwoForm I M)
       curveVelocity I (fun s ↦ u (s, z.2)) z.1 - ω.hamiltonianVectorField (Ks z) (u z) +
         J z (u z) (curveVelocity I (fun t ↦ u (z.1, t)) z.2 -
           ω.hamiltonianVectorField (Kt z) (u z)) := (rfl)
+
+/-- The Floer operator at `z` depends only on the germ of the map at `z`: for maps `u`, `u'` which
+agree near `z`, the value of the operator of `u'` is that of `u`, carried from the tangent space at
+`u z` to the tangent space at `u' z = u z`. -/
+theorem floerOperator_congr_of_eventuallyEq (ω : SmoothTwoForm I M)
+    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
+    {u u' : ℝ × ℝ → M} {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] u') :
+    tangentSpaceCast I (u z) (u' z) (ω.floerOperator J Ks Kt u z) =
+      ω.floerOperator J Ks Kt u' z := by
+  have hs : (fun s ↦ u (s, z.2)) =ᶠ[𝓝 z.1] fun s ↦ u' (s, z.2) :=
+    (Continuous.prodMk_left z.2).continuousAt.eventually h
+  have ht : (fun t ↦ u (z.1, t)) =ᶠ[𝓝 z.2] fun t ↦ u' (z.1, t) :=
+    (Continuous.prodMk_right z.1).continuousAt.eventually h
+  let F (x : M) (a b : TangentSpace I x) : TangentSpace I x :=
+    a - ω.hamiltonianVectorField (Ks z) x + J z x (b - ω.hamiltonianVectorField (Kt z) x)
+  -- Along `u z = u' z`, the cast commutes with the pointwise expression of the operator.
+  have key {x x' : M} (hx : x = x') (a b : TangentSpace I x) :
+      tangentSpaceCast I x x' (F x a b) =
+        F x' (tangentSpaceCast I x x' a) (tangentSpaceCast I x x' b) := by
+    subst hx
+    rfl
+  rw [floerOperator_def, floerOperator_def]
+  -- `Filter.EventuallyEq.curveVelocity_eq` compares the two velocities across the identified
+  -- tangent spaces at `u z` and `u' z`, which is the cast.
+  exact (key h.eq_of_nhds _ _).trans
+    (congrArg₂ (F (u' z)) hs.curveVelocity_eq ht.curveVelocity_eq)
 
 /-- For a differentiable map the Floer operator is `du - X_K` on the real coordinate
 vector plus `J` applied to `du - X_K` on the imaginary coordinate vector. -/
