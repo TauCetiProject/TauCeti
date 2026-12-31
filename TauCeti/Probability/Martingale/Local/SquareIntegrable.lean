@@ -24,7 +24,9 @@ A process `X` is a locally square-integrable martingale if there are stopping ti
 surely nondecreasing and tending to `⊤`, such that every process `1_{τ n > ⊥} X^{τ n}` is a
 square-integrable martingale: a martingale with càdlàg paths, bounded in `L²`. These processes are
 the integrators of the `L²` theory of stochastic integration. The time index is a linear order with
-a least element and the order topology, so discrete time and compact intervals are allowed.
+a least element and the order topology, so discrete time and compact intervals are allowed. Some
+statements below need more: stopping, sums, differences and indistinguishable processes need a
+second-countable time index, and the assumptions of the criteria are given with them.
 
 The indicator of `{τ n > ⊥}` allows initial values which are not integrable: for a measure which is
 σ-finite on the filtration, a process constant in time with a strongly `ℱ ⊥`-measurable value is a
@@ -46,21 +48,26 @@ locally square-integrable martingale.
 * `MeasureTheory.StronglyMeasurable.isLocallySquareIntegrable_const_fun`: for a measure which is
   σ-finite on the filtration, processes constant in time with a strongly `ℱ ⊥`-measurable value.
 * `MeasureTheory.Martingale.isLocallySquareIntegrable_of_memLp_two`: a martingale with càdlàg paths
-  and with values in `L²`, not necessarily bounded in `L²`.
+  and with values in `L²`, not necessarily bounded in `L²`. The filter `atTop` on the time index is
+  assumed to be countably generated.
 * `ProbabilityTheory.IsLocalMartingale.isLocallySquareIntegrable_of_hasNoJumps`: a local martingale
   whose paths almost surely have no jumps, for example a continuous local martingale indexed by
-  `ℝ≥0`. The filtration is arbitrary.
+  `ℝ≥0`. The filtration is arbitrary, and the measure is finite.
 * `ProbabilityTheory.IsLocalMartingale.isLocallySquareIntegrable_of_jump_le_memLp`: for a
-  right-continuous filtration, which need not be complete, a local martingale whose jumps are
-  bounded by a random variable in `L²`. The case of a constant is
+  right-continuous filtration, which need not be complete, and a finite measure, a local martingale
+  whose jumps are bounded by a random variable in `L²`. The case of a constant is
   `ProbabilityTheory.IsLocalMartingale.isLocallySquareIntegrable_of_jump_le`.
+
+For the last three criteria, on the jumps, the time index is a second-countable conditionally
+complete linear order with a least element and the order topology.
 
 The jump of `X` at a time `t` is `X t - leftLimProcess X t`. If `t` has an immediate predecessor `s`
 (`s ⋖ t`), this is the increment from `s` to `t`. At the other times it is the difference with the
 left limit of the path if this limit exists, and zero if not. It is zero at the time `⊥`.
 
-For the last criterion, let `X` be a martingale with càdlàg paths whose jumps are bounded by `ξ`,
-and let `σ n` be the first time at which the norm of `X` exceeds the level `n`. Then
+For the criteria with bounded jumps, let `X` be a martingale with càdlàg paths whose jumps are
+bounded by `ξ`, and let `σ n` be the infimum of the times at which the norm of `X` is greater than
+`n`, or `⊤` if there are none. The norm need not be greater than `n` at the time `σ n` itself. Then
 `1_{σ n > ⊥} X^{σ n}` is a martingale bounded by `n + ξ`, since `X` is bounded by `n` strictly
 before `σ n`. The case of a local martingale follows, because a localizing sequence preserves the
 bound on the jumps.
@@ -140,7 +147,8 @@ theorem _root_.MeasureTheory.StronglyMeasurable.isLocallySquareIntegrable_const_
       (memLp_one_iff_integrable.1 (hL n 1)) (hL n 2)
 
 /-- For a measure which is σ-finite on the filtration, a martingale with càdlàg paths whose values
-are all in `L²` is a locally square-integrable martingale. It need not be bounded in `L²`. -/
+are all in `L²` is a locally square-integrable martingale. It need not be bounded in `L²`. The
+filter `atTop` on the time index is countably generated: some sequence of times is cofinal. -/
 theorem _root_.MeasureTheory.Martingale.isLocallySquareIntegrable_of_memLp_two [CompleteSpace E]
     [(atTop : Filter ι).IsCountablyGenerated] [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
     (hc : ∀ ω, IsCadlag (X · ω)) (h2 : ∀ t, MemLp (X t) 2 μ) : IsLocallySquareIntegrable X ℱ μ :=
@@ -197,36 +205,36 @@ theorem congr (hX : IsLocallySquareIntegrable X ℱ μ) (hY : StronglyAdapted �
     (isStable_iff_stopIndicator.1 ℱ.isStable_isCadlag Y hc _ hτ)
     (h.stopIndicator _).ae_eq_eval
 
-variable [IsFiniteMeasure μ] {τ : Ω → WithTop ι}
+variable [SigmaFiniteFiltration μ ℱ] {τ : Ω → WithTop ι}
 
-/-- For a finite measure, the sum of two locally square-integrable martingales is a locally
-square-integrable martingale. -/
+/-- For a measure which is σ-finite on the filtration, the sum of two locally square-integrable
+martingales is a locally square-integrable martingale. -/
 protected theorem add (hX : IsLocallySquareIntegrable X ℱ μ)
     (hY : IsLocallySquareIntegrable Y ℱ μ) : IsLocallySquareIntegrable (X + Y) ℱ μ :=
   Locally.map₂ (ℱ.isStable_isSquareIntegrable μ) (ℱ.isStable_isSquareIntegrable μ) hX hY (· + ·)
     (add_zero 0) fun _ _ h h' ↦ h.add h'
 
-/-- For a finite measure, the difference of two locally square-integrable martingales is a locally
-square-integrable martingale. -/
+/-- For a measure which is σ-finite on the filtration, the difference of two locally
+square-integrable martingales is a locally square-integrable martingale. -/
 protected theorem sub (hX : IsLocallySquareIntegrable X ℱ μ)
     (hY : IsLocallySquareIntegrable Y ℱ μ) : IsLocallySquareIntegrable (X - Y) ℱ μ := by
   simpa only [sub_eq_add_neg] using hX.add hY.neg
 
 /-- The process obtained from a locally square-integrable martingale by stopping it at `τ` and
-replacing it by zero where `τ = ⊥` is a locally square-integrable martingale, for a finite
-measure. -/
+replacing it by zero where `τ = ⊥` is a locally square-integrable martingale, for a measure which is
+σ-finite on the filtration. -/
 protected theorem stopIndicator (hX : IsLocallySquareIntegrable X ℱ μ) (hτ : IsStoppingTime ℱ τ) :
     IsLocallySquareIntegrable (stopIndicator τ X) ℱ μ :=
   isStable_iff_stopIndicator.1 (ℱ.isStable_isSquareIntegrable μ).locally X hX τ hτ
 
 /-- A locally square-integrable martingale stopped at a stopping time is a locally square-integrable
-martingale, for a finite measure. -/
+martingale, for a measure which is σ-finite on the filtration. -/
 protected theorem stoppedProcess (hX : IsLocallySquareIntegrable X ℱ μ)
     (hτ : IsStoppingTime ℱ τ) : IsLocallySquareIntegrable (stoppedProcess X τ) ℱ μ :=
   locally_iff_stopIndicator.2 ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ by
     simpa only [stopIndicator_eq_indicator', stoppedProcess_indicator_comm',
       stoppedProcess_stoppedProcess, inf_comm] using
-      IsSquareIntegrable.stoppedProcess (hX.stopIndicator_localSeq n) hτ⟩
+      IsSquareIntegrable.stoppedProcess_of_sigmaFiniteFiltration (hX.stopIndicator_localSeq n) hτ⟩
 
 end Stable
 
@@ -252,8 +260,9 @@ variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFinit
   {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
 
 /-- For a finite measure, a local martingale whose paths almost surely have no jumps is a locally
-square-integrable martingale. When time is densely ordered, `TauCeti.HasNoJumps` is continuity of
-the path. The filtration need be neither right-continuous nor complete. -/
+square-integrable martingale. Time is a second-countable conditionally complete linear order with a
+least element and the order topology; when it is densely ordered, `TauCeti.HasNoJumps` is continuity
+of the path. The filtration need be neither right-continuous nor complete. -/
 theorem isLocallySquareIntegrable_of_hasNoJumps (hX : IsLocalMartingale X ℱ μ)
     (h : ∀ᵐ ω ∂μ, HasNoJumps (X · ω)) : IsLocallySquareIntegrable X ℱ μ := by
   -- Combine the localizations of the càdlàg martingale property and of boundedness.
@@ -274,7 +283,8 @@ variable [ℱ.IsRightContinuous]
 
 /-- For a finite measure and a right-continuous filtration, a local martingale whose jumps are
 almost surely bounded in norm by a random variable in `L²` is a locally square-integrable
-martingale. The filtration need not be complete. -/
+martingale. Time is a second-countable conditionally complete linear order with a least element and
+the order topology. The filtration need not be complete. -/
 theorem isLocallySquareIntegrable_of_jump_le_memLp (hX : IsLocalMartingale X ℱ μ) {ξ : Ω → ℝ}
     (hξ : MemLp ξ 2 μ) (hjump : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ ξ ω) :
     IsLocallySquareIntegrable X ℱ μ := by
@@ -282,7 +292,7 @@ theorem isLocallySquareIntegrable_of_jump_le_memLp (hX : IsLocalMartingale X ℱ
     (((ℱ.isStable_ae_norm_jump_le μ ξ).locally_and_iff_of_prop hjump).2
       (isLocalMartingale_iff.1 hX))
   rintro Y ⟨⟨hY, hc⟩, hYξ⟩
-  -- `Y` is a càdlàg martingale: stop it when its norm exceeds the level `n`.
+  -- `Y` is a càdlàg martingale: stop it at the infimum of the times where its norm exceeds `n`.
   have hσ : IsLocalizingSequence ℱ
       (fun (n : ℕ) ω ↦ Function.hittingAfter (fun t ↦ ‖Y t ω‖) (Ioi (n : ℝ)) ⊥) μ :=
     { isStoppingTime _ := Adapted.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous
@@ -300,13 +310,14 @@ theorem isLocallySquareIntegrable_of_jump_le_memLp (hX : IsLocalMartingale X ℱ
   refine hM.isSquareIntegrable_of_eLpNorm_le hMc ((memLp_const (n : ℝ)).add hξ).eLpNorm_ne_top
     fun t ↦ eLpNorm_mono_ae_real (hM.integrable t).aestronglyMeasurable ?_
   filter_upwards [hYξ] with ω hω
-  exact norm_stopIndicator_le_add_norm_jump (fun r ↦ (hc ω).tendsto_nhdsLT r) n.cast_nonneg
+  exact norm_stopIndicator_le_add_norm_jump (fun r _ ↦ (hc ω).tendsto_nhdsLT r) n.cast_nonneg
     (fun s hs ↦ not_lt.1 (Function.notMem_of_lt_hittingAfter bot_le hs)) t |>.trans <|
       add_le_add_right (hω _) _
 
 /-- For a finite measure and a right-continuous filtration, a local martingale whose jumps are
-almost surely bounded in norm by a constant is a locally square-integrable martingale. The
-filtration need not be complete. -/
+almost surely bounded in norm by a constant is a locally square-integrable martingale. Time is a
+second-countable conditionally complete linear order with a least element and the order topology.
+The filtration need not be complete. -/
 theorem isLocallySquareIntegrable_of_jump_le (hX : IsLocalMartingale X ℱ μ) {C : ℝ}
     (hjump : ∀ᵐ ω ∂μ, ∀ t, ‖X t ω - leftLimProcess X t ω‖ ≤ C) :
     IsLocallySquareIntegrable X ℱ μ :=
