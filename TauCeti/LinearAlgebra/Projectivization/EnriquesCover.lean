@@ -357,18 +357,15 @@ theorem enriquesProjectiveInvolution_no_fixed_point
 theorem enriquesQuadricJacobian_apply (v w : Fin 6 → ℂ) (j : Fin 3) :
     fderiv ℂ (fun x : Fin 6 → ℂ ↦ fun k : Fin 3 ↦ eval x (enriquesQuadric k)) v w j =
       ∑ i : Fin 6, (i.val + 1 : ℂ) ^ j.val * (2 * v i) * w i := by
-  have h := congrArg (fun L : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ) ↦ L w j)
-    (fderiv_eval_family enriquesQuadric v)
-  simpa [Matrix.mulVec, dotProduct, jacobiMatrixAt_apply] using h
+  simpa [Matrix.mulVec, dotProduct, jacobiMatrixAt_apply, eval_pderiv_enriquesQuadric] using
+    fderiv_eval_family_apply enriquesQuadric v w j
 
 /-- The radial direction is in the kernel at every common zero, including the cone vertex: this is
 Euler's identity for the homogeneous family, transported to the Fréchet derivative. -/
 theorem enriquesQuadricJacobian_apply_self_eq_zero (v : Fin 6 → ℂ)
     (hv : ∀ j, eval v (enriquesQuadric j) = 0) :
-    fderiv ℂ (fun x : Fin 6 → ℂ ↦ fun j : Fin 3 ↦ eval x (enriquesQuadric j)) v v = 0 := by
-  simpa [jacobiMatrixAt_mulVec_self_eq_zero (d := fun _ ↦ 2) isHomogeneous_enriquesQuadric hv]
-    using congrArg (fun L : (Fin 6 → ℂ) →ₗ[ℂ] (Fin 3 → ℂ) ↦ L v)
-      (fderiv_eval_family enriquesQuadric v)
+    fderiv ℂ (fun x : Fin 6 → ℂ ↦ fun j : Fin 3 ↦ eval x (enriquesQuadric j)) v v = 0 :=
+  fderiv_eval_family_apply_self_eq_zero (d := fun _ ↦ 2) isHomogeneous_enriquesQuadric hv
 
 /-- The actual sign involution restricted to the native common projective zero locus. -/
 noncomputable def enriquesZeroSetInvolution : enriquesZeroSet ≃ enriquesZeroSet :=
