@@ -8,11 +8,12 @@ module
 public import Mathlib.Algebra.Polynomial.Sequence
 
 /-!
-# Linear independence and degree detection for polynomial sequences
+# Linear independence, spanning and degree detection for polynomial sequences
 
 This file generalizes Mathlib's `Polynomial.Sequence.linearIndependent` from domains to additive
 cancellation semirings where the sequence elements have right-regular leading coefficients, and
-constructs a basis over rings when those coefficients are units.
+constructs a basis over rings when those coefficients are units. It also records the finite
+expansion used to write a polynomial of degree `< n` in the first `n` elements of a sequence.
 
 ## Main statements
 
@@ -20,6 +21,8 @@ constructs a basis over rings when those coefficients are units.
   whose elements have right-regular leading coefficients is linearly independent over any additive
   cancellation semiring.
 * `Polynomial.Sequence.basisOfIsUnitLeadingCoeff`: the corresponding basis of `R[X]`.
+* `Polynomial.Sequence.exists_sum_fin_smul_eq`: every polynomial of degree `< n` is a linear
+  combination of the first `n` terms when their leading coefficients are units.
 * `LinearMap.apply_eq_zero_iff_degree_lt`: a functional vanishing on the first `k` terms and
   nonzero on the next detects degree `k` among polynomials of degree at most `k`.
 -/
@@ -86,6 +89,17 @@ theorem basisOfIsUnitLeadingCoeff_apply
     (hCoeff : ∀ i, IsUnit (S i).leadingCoeff) (i : ℕ) :
     S.basisOfIsUnitLeadingCoeff hCoeff i = S i :=
   Basis.mk_apply _ _ _
+
+/-- Every polynomial of degree `< n` is a combination `∑ i < n, A i • S i` of the first `n`
+polynomials of a polynomial sequence whose leading coefficients are units. -/
+theorem exists_sum_fin_smul_eq {n : ℕ} (hCoeff : ∀ i < n, IsUnit (S i).leadingCoeff) {P : R[X]}
+    (hP : P.degree < n) : ∃ A : Fin n → R, ∑ i, A i • S i = P := by
+  have hrange : (Set.range fun i : Fin n ↦ S i) = S '' Set.Iio n := by
+    rw [← Fin.range_val, ← Set.range_comp, Function.comp_def]
+  have hmem : P ∈ span R (Set.range fun i : Fin n ↦ S i) := by
+    rw [hrange, S.span_degreeLT hCoeff]
+    exact mem_degreeLT.2 hP
+  exact (mem_span_range_iff_exists_fun R).1 hmem
 
 end Ring
 
