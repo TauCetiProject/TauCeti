@@ -108,8 +108,8 @@ theorem right_congr_symm (c : ConjClass σ' K) :
     ((ConjClass.congr e f h K).symm c).right = f.symm c.right := by
   induction c using InlConjClasses.ind with | h x => simp
 
-/-- The inverse of the bijection is the bijection for the inverses. This is not a simp lemma, because
-it would prevent the cancellation of the bijection with its inverse. -/
+/-- The inverse of the bijection is the bijection for the inverses. This is not a simp lemma,
+because it would prevent the cancellation of the bijection with its inverse. -/
 theorem congr_symm : (ConjClass.congr e f h K).symm = ConjClass.congr e.symm f.symm (fun w ↦ by
     simpa using (CommSq.mk (h (f.symm w)).symm).horiz_inv.w.symm) K :=
   Equiv.ext fun c ↦ by
