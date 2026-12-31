@@ -129,8 +129,6 @@ theorem QuotientGroup.isOpen_stabilizer_image_mk {N : Subgroup G} [N.Normal]
     (h : IsOpen (MulAction.stabilizer G S : Set G)) :
     IsOpen (MulAction.stabilizer (G ⧸ N) ((mk : G → G ⧸ N) '' S) : Set (G ⧸ N)) := by
   refine Subgroup.isOpen_mono (H₁ := (MulAction.stabilizer G S).map (mk' N)) ?_ ?_
-  · rintro _ ⟨g, hg, rfl⟩
-    rw [MulAction.mem_stabilizer_iff, ← coe_mk', ← image_smul_distrib,
-      MulAction.mem_stabilizer_iff.1 hg]
+  · simpa only [coe_mk'] using MulAction.map_stabilizer_le (mk' N) S
   · rw [Subgroup.coe_map, coe_mk']
     exact isOpenMap_coe _ h

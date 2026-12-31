@@ -88,8 +88,8 @@ theorem isCompact_closure_image_support_coinvariantsMk_of_forall_apply_mem_coinv
     IsCompact (closure ((QuotientGroup.mk : G → G ⧸ N) ''
       support fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v))) := by
   have hst := K.isOpen_stabilizer_support_of_forall_mul_eq
-    (f := fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v)) fun _ hu g ↦
-      ρ.coinvariantsMk_mul_apply_of_mem hu g v
+    (f := fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v)) fun u hu g ↦
+      ρ.coinvariantsMk_map_mul_apply K.toSubgroup.subtype ⟨u, hu⟩ g v
   rw [(QuotientGroup.isClopen_image_mk_of_isOpen_stabilizer N hst).isClosed.closure_eq]
   exact QuotientGroup.isCompact_image_mk_of_isOpen_stabilizer_of_subset_mul hst hC
     (support_subset_iff'.2 fun g hg ↦ (Coinvariants.mk_eq_zero _).2 (h g hg))
@@ -190,7 +190,7 @@ theorem HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_co
     IsCompact (closure ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) ''
       support fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v))) :=
   K.isCompact_closure_image_mk_support_of_forall_dual (k := k)
-    (fun _ hu g ↦ ρ.coinvariantsMk_mul_apply_of_mem hu g v) fun l ↦ by
+    (fun u hu g ↦ ρ.coinvariantsMk_map_mul_apply K.toSubgroup.subtype ⟨u, hu⟩ g v) fun l ↦ by
       simpa only [funext (ρ.matrixCoefficient_apply _ v), LinearMap.comp_apply] using
         isCompact_closure_image_support_matrixCoefficient
           (ρ.comp_coinvariantsMk_mem_smoothVectors_dual K l) v

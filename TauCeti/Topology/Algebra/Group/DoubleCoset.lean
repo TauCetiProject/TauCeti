@@ -10,7 +10,9 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.GroupTheory.DoubleCoset.Map
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.GroupTheory.DoubleCoset.Inv
+import TauCeti.GroupTheory.DoubleCoset.Orbits
+import TauCeti.Topology.Algebra.GroupAction.Transitive
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
@@ -105,19 +107,12 @@ many double cosets in `H \ G / K`. -/
 theorem finite_image_mk_preimage_mk [SeparatelyContinuousMul G] (hH : IsOpen (H : Set G))
     {S : Set (G ⧸ K)} (hS : IsCompact S) :
     (mk H K '' ((QuotientGroup.mk : G → G ⧸ K) ⁻¹' S)).Finite := by
-  -- The projection `G ⧸ K → H \ G / K` is locally constant, since `G → H \ G / K` is invariant
-  -- under left multiplication by `H`.
-  let f : G ⧸ K → Quotient (H : Set G) K := _root_.Quotient.lift (mk H K) fun a b h ↦
-    eq.2 ⟨1, H.one_mem, a⁻¹ * b, QuotientGroup.leftRel_apply.1 h, by simp⟩
-  have hf (g : G) : f g = mk H K g := Quotient.lift_mk ..
-  have hlc : IsLocallyConstant f := fun s ↦ by
-    rw [← (QuotientGroup.isQuotientMap_mk K).isOpen_preimage]
-    simpa only [← preimage_comp, comp_def, hf] using
-      OpenSubgroup.isLocallyConstant_of_forall_mul_eq (f := mk H K) ⟨H, hH⟩ (fun u hu g ↦
-        eq.2 ⟨u⁻¹, H.inv_mem hu, 1, K.one_mem, by simp⟩) s
-  refine (hlc.finite_image_of_isCompact hS).subset ?_
+  -- The double cosets are the `H`-orbits in `G ⧸ K`, and the projection to these is locally constant.
+  refine (((QuotientGroup.isLocallyConstant_orbitRel_mk K ⟨H, hH⟩).finite_image_of_isCompact
+    hS).image ((TauCeti.doubleCosetQuotientEquivOrbitRelQuotient K H).symm.trans
+      (quotientInvEquiv K H))).subset ?_
   rintro _ ⟨g, hg, rfl⟩
-  exact ⟨g, hg, hf g⟩
+  exact ⟨_, mem_image_of_mem _ hg, by simp⟩
 
 /-- A continuous homomorphism `φ : G →* G'` that carries `H` into `H'` and `K` into `K'` induces a
 continuous map `H \ G / K → H' \ G' / K'`. -/

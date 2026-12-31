@@ -389,7 +389,7 @@ theorem hasCompactSupport_coinvariantsMk [HasCompactMatrixCoefficients ρ] (K : 
     (v : V) :
     HasCompactSupport fun g ↦ Coinvariants.mk (ρ.comp K.toSubgroup.subtype) (ρ g v) :=
   K.hasCompactSupport_of_forall_dual (k := k)
-    (fun _ hu g ↦ ρ.coinvariantsMk_mul_apply_of_mem hu g v) fun l ↦ by
+    (fun u hu g ↦ ρ.coinvariantsMk_map_mul_apply K.toSubgroup.subtype ⟨u, hu⟩ g v) fun l ↦ by
       simpa only [funext (ρ.matrixCoefficient_apply _ v), LinearMap.comp_apply] using
         hasCompactSupport_matrixCoefficient (ρ.comp_coinvariantsMk_mem_smoothVectors_dual K l) v
 
