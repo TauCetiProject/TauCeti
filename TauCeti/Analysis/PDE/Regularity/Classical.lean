@@ -12,6 +12,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 import TauCeti.Analysis.PDE.EnergyForm.TestFunction
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
@@ -21,7 +22,9 @@ For variable coefficients, Green's identity turns an almost-everywhere equation 
 drift and potential into the weak equation against smooth compactly supported tests. It requires a
 `C¹` representative with `C¹` conormal components. On an interior ball, `C²` solutions with `C¹`
 principal coefficients admit Sobolev representatives satisfying the equation against every `H¹₀`
-test. When `div(a ∇g)` is in `L²`, Green's identity itself extends to every `H¹₀` test.
+test (`exists_w1p_weak_ball`), by Green's identity for `C²` functions there
+(`exists_w1p_ball_energyFormH1_eq_neg_setIntegral_divMatrixGradient`). When `div(a ∇g)` is in `L²`,
+Green's identity itself extends to every `H¹₀` test.
 
 A `C¹` representative of a weak solution of `-div(a ∇u) = f`, with `C¹` conormal components and
 continuous `f`, satisfies this equation at every point of the open domain; in particular so does a
@@ -229,6 +232,48 @@ theorem _root_.ContDiffOn.energyFormH1_ofTestFunctionₗ_eq_zero_of_divMatrixGra
     W1p.value_ofTestFunctionₗ_ae (mu := mu) (p := 2) φ] with x hx hux hgrad hφ
   rw [hx, hux, hgrad, hφ, mul_comm]
 
+/-- **Green's identity on an interior ball.** A `C²` function `g` on an open set containing a
+closed ball has a Sobolev representative on the ball. For `C¹` principal coefficients `a`, bounded
+on the ball, its energy form against every `H¹₀` test `w` is `-∫ w div(a ∇g)`. No ellipticity is
+assumed. -/
+theorem exists_w1p_ball_energyFormH1_eq_neg_setIntegral_divMatrixGradient
+    {U : Opens (EuclideanSpace ℝ ι)} {x₀ : EuclideanSpace ℝ ι} {R Lam : ℝ}
+    (hsub : closedBall x₀ R ⊆ U) (ha : ∀ i j, ContDiffOn ℝ 1 (fun x ↦ a x i j) U)
+    (hg : ContDiffOn ℝ 2 g U) (hLam : 0 ≤ Lam)
+    (hA : ∀ x ∈ ball x₀ R, ∀ η ξ : EuclideanSpace ℝ ι,
+      |η ⬝ᵥ (a x *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖) :
+    let B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ R, isOpen_ball⟩
+    ∃ v : W1p mu B 2, W1p.value v =ᵐ[mu.restrict B] g ∧
+      (∀ w : W1p0 mu B 2, energyFormH1 a 0 0 v (w : W1p mu B 2) =
+        -∫ x in B, W1p.value (w : W1p mu B 2) x * divMatrixGradient a g x ∂mu) ∧
+      AEStronglyMeasurable a (mu.restrict B) := by
+  classical
+  intro B
+  have hBU : (B : Set (EuclideanSpace ℝ ι)) ⊆ U := ball_subset_closedBall.trans hsub
+  obtain ⟨v, hv, -⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
+    (mu := mu) (p := 2) (Omega := B) U.isOpen (hg.of_le one_le_two) (isCompact_closedBall x₀ R)
+    ball_subset_closedBall hsub
+  have haU : ContinuousOn a U :=
+    continuousOn_iff_continuous_domRestrict.2
+      (continuous_matrix fun i j ↦ continuousOn_iff_continuous_domRestrict.1 (ha i j).continuousOn)
+  have haB : AEStronglyMeasurable a (mu.restrict B) := by
+    let := Matrix.instL2OpMetricSpace (m := ι) (n := ι) (𝕜 := ℝ)
+    exact (haU.mono hBU).aestronglyMeasurable B.isOpen.measurableSet
+  have hprincipal := memLp_energyIntegrand_of_bounds (Omega := B) (b := 0) (c := 0)
+    (beta := 0) (gamma := 0) hLam haB aestronglyMeasurable_const
+    aestronglyMeasurable_const hA (by simp) (by simp)
+  have hg₁ : ContDiffOn ℝ 1 (∇ g) U := hg.gradient_of_isOpen U.isOpen (by norm_num)
+  have hq (i : ι) : ContDiffOn ℝ 1
+      (fun x ↦ matrixBilinearForm (a x) (EuclideanSpace.basisFun ι ℝ i) (∇ g x)) U :=
+    contDiffOn_matrixBilinearForm_apply ha contDiffOn_const hg₁
+  have hd : MemLp (divMatrixGradient a g) 2 (mu.restrict B) :=
+    ContinuousOn.memLp_restrict_of_subset_isCompact
+      ((contDiffOn_divMatrixGradient_of_conormal (k := 0) U.isOpen
+        (by simpa using hq)).continuousOn.mono hsub)
+      (isCompact_closedBall x₀ R) B.isOpen.measurableSet ball_subset_closedBall 2
+  exact ⟨v, hv, ((hg.mono hBU).of_le one_le_two).energyFormH1_eq_neg_setIntegral_divMatrixGradient
+    (fun i ↦ (hq i).mono hBU) hprincipal hd hv, haB⟩
+
 /-- A `C²` solution with `C¹` principal coefficients and essentially bounded drift and potential
 on an interior ball has a Sobolev representative satisfying the weak equation against every
 `H¹₀` test. No sign or ellipticity assumption is imposed. -/
@@ -248,29 +293,17 @@ theorem exists_w1p_weak_ball {U : Opens (EuclideanSpace ℝ ι)}
     ∃ v : W1p mu B 2, W1p.value v =ᵐ[mu.restrict B] g ∧
       (∀ w : W1p0 mu B 2, energyFormH1 a b c v (w : W1p mu B 2) = 0) ∧
       AEStronglyMeasurable a (mu.restrict B) := by
-  classical
-  let B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ R, isOpen_ball⟩
-  have hBU : (B : Set (EuclideanSpace ℝ ι)) ⊆ U := ball_subset_closedBall.trans hsub
-  obtain ⟨v, hv, -⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
-    (mu := mu) (p := 2) (Omega := B) U.isOpen (hg.of_le one_le_two) (isCompact_closedBall x₀ R)
-    ball_subset_closedBall hsub
-  have haU : ContinuousOn a U :=
-    continuousOn_iff_continuous_domRestrict.2
-      (continuous_matrix fun i j ↦ continuousOn_iff_continuous_domRestrict.1 (ha i j).continuousOn)
-  have haB : AEStronglyMeasurable a (mu.restrict B) := by
-    let := Matrix.instL2OpMetricSpace (m := ι) (n := ι) (𝕜 := ℝ)
-    exact (haU.mono hBU).aestronglyMeasurable B.isOpen.measurableSet
-  have hprincipal := memLp_energyIntegrand_of_bounds (Omega := B) (b := 0) (c := 0)
-    (beta := 0) (gamma := 0) hLam haB aestronglyMeasurable_const
-    aestronglyMeasurable_const hA (by simp) (by simp)
-  have hg₁ : ContDiffOn ℝ 1 (∇ g) B := (hg.mono hBU).gradient_of_isOpen B.isOpen (by norm_num)
-  have hq (i : ι) : ContDiffOn ℝ 1
-      (fun x ↦ matrixBilinearForm (a x) (EuclideanSpace.basisFun ι ℝ i) (∇ g x)) B :=
-    contDiffOn_matrixBilinearForm_apply (fun j k ↦ (ha j k).mono hBU) contDiffOn_const hg₁
-  exact ⟨v, hv, forall_energyFormH1_eq_zero_of_forall_testFunction
-    (memLp_energyIntegrand_of_memLp_top hLam haB hA hb hc)
-    (ContDiffOn.energyFormH1_ofTestFunctionₗ_eq_zero_of_divMatrixGradient_eq_lowerOrder
-      ((hg.mono hBU).of_le one_le_two) hq hprincipal hb hc hv heq), haB⟩
+  intro B
+  obtain ⟨v, hv, hgreen, haB⟩ :=
+    exists_w1p_ball_energyFormH1_eq_neg_setIntegral_divMatrixGradient (mu := mu) hsub ha hg hLam hA
+  refine ⟨v, hv, fun w ↦ ?_, haB⟩
+  have hprincipal := memLp_energyIntegrand_of_memLp_top (Omega := B) hLam haB hA
+    (b := 0) (c := 0) MemLp.zero MemLp.zero
+  rw [energyFormH1_eq_principal_add_setIntegral hprincipal hb hc, hgreen, neg_add_eq_zero]
+  refine integral_congr_ae ?_
+  filter_upwards [heq, hv, W1p.gradient_ae_eq_of_contDiffOn v
+    ((hg.mono (ball_subset_closedBall.trans hsub)).of_le one_le_two) hv] with x hx hvx hgrad
+  rw [hx, hvx, hgrad, mul_comm]
 
 section ClassicalWeak
 
