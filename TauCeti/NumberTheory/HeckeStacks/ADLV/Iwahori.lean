@@ -49,6 +49,8 @@ positions of lattices, and shows that it is locally closed in the affine flag va
 * `TauCeti.ADLV.smul_standardChain_mem_wittIwahoriLocus_iff`: on perfect field points, `g L` lies in
   `X_w(b)` if and only if the coset of `g` is an affine Deligne–Lusztig point
   `g⁻¹ b σ(g) ∈ I m_w I`, comparing with `TauCeti.ADLV.affineDeligneLusztigPoints`.
+  In particular it does if `g⁻¹ b σ(g) = m_w`
+  (`TauCeti.ADLV.smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq`).
 * `TauCeti.ADLV.exists_ideals_map_mem_wittIwahoriLocus_iff`: `X_w(b)` is locally closed in the
   affine flag variety: membership of the base change of a flag along `S → T` is cut out by the
   vanishing of an ideal of `S` and the non-vanishing of another one.
@@ -340,7 +342,7 @@ theorem iUnion_wittIwahoriLocus_obj_field :
   refine subset_antisymm (Set.iUnion_subset fun w ↦ wittIwahoriLocus_le_wittFlags r b w _)
     fun Λ hΛ ↦ ?_
   have := hK.perfectRing
-  have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hK.natCast_eq_zero
+  have : CharP K p := hK.charP_of_nontrivial
   have hΛ := mem_wittFlags_field_iff.mp hΛ
   obtain ⟨w, hw⟩ := hΛ.exists_hasChainPosition (hΛ.wittFrobeniusTwist r (wittMapGL K b))
     (WittVector.irreducible p)
@@ -368,6 +370,23 @@ theorem smul_standardChain_mem_wittIwahoriLocus_iff [CharP K p] [PerfectRing K p
     (WittVector.irreducible p).maximalIdeal_eq, ← hasChainPosition_smul_standardChain_iff]
   simp only [wittFrobeniusTwist_smul, awayNatCastBaseChange_standardChain _ _
     (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K))]
+
+/-- Let `L` be the standard chain of lattices over a perfect field and `m_w` the monomial lift of an
+element `w` of the Iwahori–Weyl group. If `g⁻¹ b σ(g) = m_w`, then the flag `g L` lies in
+`X_w(b)`. -/
+theorem smul_standardChain_mem_wittIwahoriLocus_of_twistedConjugate_eq
+    {g : GL (Fin n) (Localization.Away (p : 𝕎 K))}
+    (hg : (wittFrobeniusGL p _ r K).twistedConjugate (wittMapGL K b) g =
+      iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit w) :
+    (fun i ↦ g • standardChain (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)) i) ∈
+      (wittIwahoriLocus r b w).obj ⟨.of k K, hK⟩ := by
+  have := hK.perfectRing
+  have : CharP K p := hK.charP_of_nontrivial
+  rw [smul_standardChain_mem_wittIwahoriLocus_iff, mk_mem_affineDeligneLusztigPoints_iff _
+    (mapsTo_wittFrobeniusGL_iwahori r), hg]
+  exact DoubleCoset.mem_doubleCoset_self _ _ _
 
 end Field
 
