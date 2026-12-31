@@ -180,11 +180,14 @@ instance isSmooth_smoothAutomorphicFormsSubrepresentation_comp_inr [SeparatelyCo
     (H : GroupHeight (G × D)) : Representation.IsSmooth
       ((smoothAutomorphicFormsSubrepresentation I H Γ).toRepresentation.comp
         (MonoidHom.inr G D)) :=
-  .of_injective (σ := finiteRightTranslate I G D)
-    ⟨(smoothAutomorphicForms I H Γ).subtype, fun t ↦ by
-      rw [← rightTranslate_one_mk]
-      rfl⟩ -- both sides restrict `rightTranslate I G D (1, t)`
-    (smoothAutomorphicForms I H Γ).injective_subtype
+  have h : (rightTranslate I G D).comp (MonoidHom.inr G D) = finiteRightTranslate I G D :=
+    MonoidHom.ext rightTranslate_one_mk
+  have : Representation.IsSmooth ((rightTranslate I G D).comp (MonoidHom.inr G D)) :=
+    h ▸ inferInstance
+  .of_injective ((smoothAutomorphicFormsSubrepresentation I H Γ).subtype.res
+    (MonoidHom.inr G D)) <| by
+    rw [Representation.IntertwiningMap.coe_res]
+    exact Subrepresentation.subtype_injective _
 
 end Translation
 

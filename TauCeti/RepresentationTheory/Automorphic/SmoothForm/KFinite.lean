@@ -35,8 +35,8 @@ translation.
 
 * `TauCeti.adelicSmoothFunctions.mem_uniformGrowth_of_isBigO`: a function which is finite under `K`
   and the centre of the enveloping algebra and is `O(H ^ N)` has all derivatives `O(H ^ N)`.
-* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_mem_smoothAutomorphicForms`: the automorphic
-  forms are the `K`-finite smooth automorphic forms.
+* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite`:
+  the automorphic forms are the `K`-finite smooth automorphic forms.
 * `TauCeti.adelicSmoothFunctions.automorphicForms_eq_smoothAutomorphicForms`: if `K` is finite,
   the two notions agree.
 
@@ -105,7 +105,7 @@ theorem mem_uniformGrowth_of_isBigO {N : ℝ}
 
 /-- **The automorphic forms are the `K`-finite smooth automorphic forms.** In particular all
 derivatives of an automorphic form are bounded by multiples of one power of the height. -/
-theorem isAutomorphicForm_iff_mem_smoothAutomorphicForms :
+theorem isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite :
     IsAutomorphicForm Γ C.fixedSubgroup H f ↔ f ∈ smoothAutomorphicForms I H Γ ∧
       Representation.IsGFinite ((rightTranslate I G D).comp
         ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) f := by
@@ -119,15 +119,16 @@ theorem isAutomorphicForm_iff_mem_smoothAutomorphicForms :
 
 /-- Every automorphic form is a smooth automorphic form. -/
 theorem automorphicForms_le_smoothAutomorphicForms :
-    automorphicForms I Γ C.fixedSubgroup H.one_le ≤ smoothAutomorphicForms I H Γ := fun _ hf ↦
-  ((isAutomorphicForm_iff_mem_smoothAutomorphicForms C).1 (mem_automorphicForms.1 hf)).1
+    automorphicForms I Γ C.fixedSubgroup H.one_le ≤ smoothAutomorphicForms I H Γ :=
+  fun _ hf ↦ ((isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite C).1
+    (mem_automorphicForms.1 hf)).1
 
 /-- If the maximal compact subgroup is finite, every smooth automorphic form is an automorphic
 form. This is the case for `GL₁` over `ℚ`, where it is `{±1}`. -/
 theorem automorphicForms_eq_smoothAutomorphicForms [Finite C.fixedSubgroup] :
     automorphicForms I Γ C.fixedSubgroup H.one_le = smoothAutomorphicForms I H Γ :=
   (automorphicForms_le_smoothAutomorphicForms C).antisymm fun _ hf ↦ mem_automorphicForms.2 <|
-    (isAutomorphicForm_iff_mem_smoothAutomorphicForms C).2
+    (isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite C).2
       ⟨hf, (Representation.isGFinite_iff _ _).2 (.span_of_finite ℂ (Set.finite_range _))⟩
 
 end Growth
@@ -150,8 +151,9 @@ theorem gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation :
     (((smoothAutomorphicFormsSubrepresentation I H Γ).res
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)).isGFinite_toRepresentation_iff f).trans ?_
   have hf := mem_smoothAutomorphicFormsSubrepresentation.1 f.property
-  rw [Submodule.mem_comap, mem_automorphicForms, isAutomorphicForm_iff_mem_smoothAutomorphicForms,
-    Submodule.subtype_apply, and_iff_right hf]
+  rw [Submodule.mem_comap, mem_automorphicForms,
+    isAutomorphicForm_iff_mem_smoothAutomorphicForms_and_isGFinite, Submodule.subtype_apply,
+    and_iff_right hf]
 
 variable (H Γ) in
 /-- **The automorphic forms are the `K`-finite vectors of the smooth automorphic forms**, for the

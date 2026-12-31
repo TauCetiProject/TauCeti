@@ -229,9 +229,7 @@ theorem finiteDimensional_lieSpan_of_charP {K L M : Type*} [Field K] [LieRing L]
 theorem representation (hm : IsCenterFinite R L m) (u : _root_.UniversalEnvelopingAlgebra R L) :
     IsCenterFinite R L (UniversalEnvelopingAlgebra.representation R L M u m) :=
   hm.map_of_intertwining (UniversalEnvelopingAlgebra.representation R L M u)
-    Function.surjective_id fun z ↦ by
-      rw [centralAction_apply, id_eq, centralAction_apply, ← mul_apply_eq_comp,
-        ← mul_apply_eq_comp, ← map_mul, ← map_mul, Subalgebra.mem_center_iff.1 z.property u]
+    Function.surjective_id fun z ↦ (centralAction_representation z u m).symm
 
 theorem lie (hm : IsCenterFinite R L m) (x : L) : IsCenterFinite R L ⁅x, m⁆ := by
   simpa only [representation_ι_apply] using hm.representation (.ι R x)

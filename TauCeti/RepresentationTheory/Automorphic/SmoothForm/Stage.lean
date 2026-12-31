@@ -30,6 +30,10 @@ considered on the stages, not on the union over all ideals.
 * `TauCeti.UniformGrowthStage.smoothAutomorphicStage I H Γ J N 𝔞`: the subspace annihilated by `𝔞`.
 * `TauCeti.UniformGrowthStage.smoothAutomorphicStageInclusion`: the continuous inclusion for a
   smaller level, a smaller group `Γ`, a larger weight and a smaller ideal.
+* `TauCeti.UniformGrowthStage.smoothAutomorphicStageRepresentation`: the action of the enveloping
+  algebra on the stage by continuous operators.
+* `TauCeti.UniformGrowthStage.smoothAutomorphicStageRightTranslate`: right translation, a continuous
+  linear map to the stage of the conjugate level and the transported ideal.
 
 ## Main results
 
@@ -143,9 +147,31 @@ theorem representation_mem_smoothAutomorphicStage {f : UniformGrowthStage I H Γ
     (hf : f ∈ smoothAutomorphicStage I H Γ J N 𝔞)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     UniformGrowthStage.representation I H Γ J N u f ∈ smoothAutomorphicStage I H Γ J N 𝔞 :=
-  mem_smoothAutomorphicStage.2 fun z hz ↦ by
-    rw [← mul_apply_eq_comp, ← map_mul, ← Subalgebra.mem_center_iff.1 z.property u, map_mul,
-      mul_apply_eq_comp, mem_smoothAutomorphicStage.1 hf z hz, map_zero]
+  mem_smoothAutomorphicStage_iff_centralAction.2 fun z hz ↦ by
+    rw [toSmooth_representation, centralAction_representation,
+      mem_smoothAutomorphicStage_iff_centralAction.1 hf z hz, map_zero]
+
+variable (I H Γ J N 𝔞) in
+/-- **The derived action on the stage**: the enveloping algebra acts by continuous operators, the
+restrictions of `TauCeti.UniformGrowthStage.representation`. -/
+def smoothAutomorphicStageRepresentation :
+    UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₐ[ℂ]
+      (smoothAutomorphicStage I H Γ J N 𝔞 →L[ℂ] smoothAutomorphicStage I H Γ J N 𝔞) where
+  toFun u := (UniformGrowthStage.representation I H Γ J N u).restrict
+    fun _ hf ↦ representation_mem_smoothAutomorphicStage hf u
+  map_one' := by ext; simp
+  map_mul' u v := by ext; simp
+  map_zero' := by ext; simp
+  map_add' u v := by ext; simp
+  commutes' c := by ext; simp [Algebra.algebraMap_eq_smul_one]
+
+@[simp]
+theorem coe_smoothAutomorphicStageRepresentation
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f : smoothAutomorphicStage I H Γ J N 𝔞) :
+    (smoothAutomorphicStageRepresentation I H Γ J N 𝔞 u f : UniformGrowthStage I H Γ J N) =
+      UniformGrowthStage.representation I H Γ J N u f :=
+  (rfl)
 
 /-- **Right translation by `y`** maps the stage for the ideal `𝔞` to the stage of the conjugate
 level for the ideal `Ad(y∞) 𝔞`. -/
@@ -158,6 +184,25 @@ theorem rightTranslate_mem_smoothAutomorphicStage [ContinuousConstSMul (ConjAct 
   intro z hz
   obtain ⟨w, hw, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ (AlgEquiv.surjective _)).1 hz
   rw [toSmooth_rightTranslate, RingHom.coe_coe, ← rightTranslate_centralAction, hf w hw, map_zero]
+
+variable (I H Γ J N 𝔞) in
+/-- **Right translation by `y` on the stages**, a continuous linear map to the stage of the
+conjugate level `y_f J y_f⁻¹` and the ideal `Ad(y∞) 𝔞`. It is the restriction of
+`TauCeti.UniformGrowthStage.rightTranslate`. -/
+def smoothAutomorphicStageRightTranslate [ContinuousConstSMul (ConjAct D) D] (y : G × D) :
+    smoothAutomorphicStage I H Γ J N 𝔞 →L[ℂ]
+      smoothAutomorphicStage I H Γ (MulAut.conj y.2 • J) N (𝔞.map (Subalgebra.centerCongr
+        (mapEquiv ℂ ((Lie.tangentAd (I := I) y.1).baseChange ℂ)))) :=
+  (UniformGrowthStage.rightTranslate y).restrict
+    fun _ ↦ rightTranslate_mem_smoothAutomorphicStage y
+
+@[simp]
+theorem coe_smoothAutomorphicStageRightTranslate [ContinuousConstSMul (ConjAct D) D] (y : G × D)
+    (f : smoothAutomorphicStage I H Γ J N 𝔞) :
+    (smoothAutomorphicStageRightTranslate I H Γ J N 𝔞 y f :
+        UniformGrowthStage I H Γ (MulAut.conj y.2 • J) N) =
+      UniformGrowthStage.rightTranslate y f :=
+  (rfl)
 
 end UniformGrowthStage
 
