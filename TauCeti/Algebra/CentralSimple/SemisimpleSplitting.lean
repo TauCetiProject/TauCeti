@@ -33,8 +33,8 @@ all the embeddings because `V` is free over `F`.
 ## Main results
 
 * `TauCeti.Algebra.exists_algEquiv_pi_matrix`: the splitting of `L ⊗[K] B`.
-* `TauCeti.Algebra.isFiniteSplit_tensorProduct_of_injective_pi`: such a splitting of `L ⊗[K] B`
-  forces `L` to split `F / K`.
+* `TauCeti.Algebra.isFiniteSplit_tensorProduct_of_injective_pi`: if `B` is not zero and there are
+  finitely many embeddings `σ`, such a splitting of `L ⊗[K] B` forces `L` to split `F / K`.
 * `TauCeti.Algebra.exists_linearEquiv_pi_tensorProduct`: the coordinates on `L ⊗[K] V`, for a
   `B`-module `V`.
 
@@ -117,9 +117,10 @@ theorem exists_algEquiv_pi_matrix [Algebra.IsFiniteSplit L (L ⊗[K] F)]
   rw [Module.finrank_baseChange, ← Module.finrank_mul_finrank K F B, hB, ← hcard]
   simp [Module.finrank_pi_fintype, Module.finrank_matrix, sq]
 
-/-- If `L ⊗[K] B` embeds into a product of `L`-algebras indexed by the `K`-embeddings `F → L`, for
-instance of matrix algebras, with `F` acting on the factor of `σ` through `σ`, then `L` splits the
-extension `F / K`. -/
+/-- Let `B` be nonzero, and let there be only finitely many `K`-embeddings `σ : F → L`. If
+`L ⊗[K] B` embeds into a product of `L`-algebras indexed by these embeddings, for instance of matrix
+algebras, with `F` acting on the factor of `σ` through `σ`, then `L` splits the extension
+`F / K`. -/
 theorem isFiniteSplit_tensorProduct_of_injective_pi [Nontrivial B] [Finite (F →ₐ[K] L)]
     {C : (F →ₐ[K] L) → Type*} [∀ σ, Semiring (C σ)] [∀ σ, Algebra L (C σ)]
     {Φ : L ⊗[K] B →ₐ[L] ∀ σ, C σ} (hinj : Function.Injective Φ)

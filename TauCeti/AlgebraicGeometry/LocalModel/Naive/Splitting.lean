@@ -196,7 +196,8 @@ theorem exists_isSplit_naiveModelDatum_standard
       (fun i k x ↦ by
         simp only [LinearEquiv.trans_apply, D.standardBaseChangeEquiv_action, hE'])
       (fun g i j h ↦ ⟨Units.map ψ g, fun x ↦ by
-        simp only [hψ, LinearEquiv.trans_apply, D.standardBaseChangeEquiv_map (hΛ i) (hΛ j), hE']⟩) ?_⟩
+        simp only [hψ, LinearEquiv.trans_apply, D.standardBaseChangeEquiv_map (hΛ i) (hΛ j),
+          hE']⟩) ?_⟩
   refine hp.trans ((LinearMap.projectiveDetPoly_eq_prod_of_linearEquiv_pi_matrix
     (d := d) (fun σ q ↦ by simp) E₁
     (ρ := fun k ↦ Φ (1 ⊗ₜ (b k : B))) fun k x ↦ hE₁ _ x).trans ?_)

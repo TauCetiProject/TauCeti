@@ -17,8 +17,9 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 When `f` and `g` commute and the eigenspaces of `g` span the space, the dimensions of the
 simultaneous eigenspaces of `f` and `g` give those of the finite-dimensional eigenspaces of `f + g`.
 
-When a family of endomorphisms acts on each factor `M i` of a product by scalars, and distinct
-factors have distinct families of scalars, the factors are the simultaneous eigenspaces.
+When a family of endomorphisms acts on each factor `M i` of a product of torsion-free modules over a
+domain by scalars, and distinct factors have distinct families of scalars, the factors are the
+simultaneous eigenspaces.
 
 ## Main declarations
 
@@ -29,8 +30,9 @@ factors have distinct families of scalars, the factors are the simultaneous eige
   the dimension of the eigenspace of `f + g` at `μ` is `∑ᶠ c, dim (V_f(μ - c) ∩ V_g(c))`, if it is
   finite.
 * `Module.End.map_iInf_eigenspace_eq_range_single`, `Module.End.finrank_iInf_eigenspace_of_pi`: if a
-  family acts on the factors of a product `∀ i, M i` by pairwise distinct families of scalars, its
-  simultaneous eigenspaces are the factors, and have their dimensions.
+  family acts on the factors of a product `∀ i, M i` of torsion-free modules over a domain by
+  pairwise distinct families of scalars, its simultaneous eigenspaces are the factors, and have
+  their ranks.
 -/
 
 public section
@@ -80,10 +82,10 @@ variable {R S ι X : Type*} [CommRing R] [IsDomain R] [AddCommGroup X] [Module R
   {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
   [∀ i, Module.IsTorsionFree R (M i)] (E : X ≃ₗ[R] ∀ i, M i) {f : S → End R X} {χ : ι → S → R}
 
-/-- **The simultaneous eigenspaces of a family of scalars on a product.** Suppose that, in the
-coordinates `E`, the endomorphism `f s` multiplies the `i`th factor of `∀ i, M i` by `χ i s`. If the
-families `χ i` are pairwise distinct, the simultaneous eigenspace of `f` for `χ i` is the `i`th
-factor. -/
+/-- **The simultaneous eigenspaces of a family of scalars on a product.** Let the `M i` be
+torsion-free modules over a domain. Suppose that, in the coordinates `E`, the endomorphism `f s`
+multiplies the `i`th factor of `∀ i, M i` by `χ i s`. If the families `χ i` are pairwise distinct,
+the simultaneous eigenspace of `f` for `χ i` is the `i`th factor. -/
 theorem map_iInf_eigenspace_eq_range_single [DecidableEq ι] (hχ : Function.Injective χ)
     (hE : ∀ s x i, E (f s x) i = χ i s • E x i) (i : ι) :
     (⨅ s, (f s).eigenspace (χ i s)).map E.toLinearMap =
@@ -108,9 +110,9 @@ theorem map_iInf_eigenspace_eq_range_single [DecidableEq ι] (hχ : Function.Inj
     · rfl
     · simp [← hz, hj]
 
-/-- If, in the coordinates `E`, the endomorphism `f s` multiplies the `i`th factor of `∀ i, M i` by
-`χ i s`, and the families `χ i` are pairwise distinct, the simultaneous eigenspace of `f` for `χ i`
-has the rank of the `i`th factor. -/
+/-- Let the `M i` be torsion-free modules over a domain. If, in the coordinates `E`, the endomorphism
+`f s` multiplies the `i`th factor of `∀ i, M i` by `χ i s`, and the families `χ i` are pairwise
+distinct, the simultaneous eigenspace of `f` for `χ i` has the rank of the `i`th factor. -/
 theorem finrank_iInf_eigenspace_of_pi (hχ : Function.Injective χ)
     (hE : ∀ s x i, E (f s x) i = χ i s • E x i) (i : ι) :
     finrank R ↥(⨅ s, (f s).eigenspace (χ i s)) = finrank R (M i) := by
