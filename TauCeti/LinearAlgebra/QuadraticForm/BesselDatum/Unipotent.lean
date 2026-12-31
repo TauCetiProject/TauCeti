@@ -73,18 +73,12 @@ variable {R : Type u} {M : Type v} {N : Type w} [CommRing R] [Invertible (2 : R)
 
 /-! ### Vectors orthogonal to the flag -/
 
-/-- As `polar Q = 2 • B`, orthogonality for `polar Q` is orthogonality for `B`. -/
-private theorem polar_eq_zero_iff_associated {x y : M} :
-    polar Q x y = 0 ↔ associated Q x y = 0 := by
-  rw [polar_eq_two_nsmul_associated, nsmul_eq_mul, Nat.cast_ofNat,
-    (isUnit_of_invertible (2 : R)).mul_right_eq_zero]
-
 /-- The dual vector `e₋ᵢ` is orthogonal to `⟨e₁, …, e_{i-1}⟩`, the `i`-th subspace of the flag
 (counting `i : Fin ℓ` from `0`). -/
 theorem associated_f_eq_zero_of_mem_spanFlag {i : Fin ℓ} {x : M} (hx : x ∈ spanFlag R D.e i) :
-    associated Q x (D.f i) = 0 := by
-  refine polar_eq_zero_iff_associated.mp (polar_eq_zero_of_mem_spanFlag (fun k hk ↦ ?_) hx)
-  simp [polar_eq_zero_iff_associated, Fin.ne_of_lt (Fin.lt_def.mpr hk)]
+    associated Q x (D.f i) = 0 :=
+  LinearMap.apply_eq_zero_of_mem_spanFlag
+    (fun k hk ↦ by simp [Fin.ne_of_lt (Fin.lt_def.mpr hk)]) hx
 
 /-! ### The Bessel unipotent subgroup -/
 
@@ -97,13 +91,15 @@ the stabilizer of the flag, with the Levi subgroup of the datum as a complement
 (`QuadraticMap.IsHyperbolicFamily.isLocalComplement_flagUnipotent_leviSubgroup`). For a
 finite-dimensional nondegenerate quadratic space over a field of characteristic not two, it is the
 unipotent radical of that stabilizer. -/
-abbrev besselUnipotent : Subgroup (specialOrthogonalGroup Q) :=
+noncomputable abbrev besselUnipotent : Subgroup (specialOrthogonalGroup Q) :=
   flagUnipotent Q D.e
 
 theorem mem_besselUnipotent_iff {n : specialOrthogonalGroup Q} :
     n ∈ D.besselUnipotent ↔ (∀ i : Fin ℓ, (n : M ≃ₗ[R] M) (D.e i) - D.e i ∈ spanFlag R D.e i) ∧
       ∀ v, (∀ i, associated Q (D.e i) v = 0) → (n : M ≃ₗ[R] M) v - v ∈ spanFlag R D.e ℓ := by
-  simp only [mem_flagUnipotent_iff, polar_eq_zero_iff_associated]
+  have h (u v : M) : polar Q u v = 0 ↔ associated Q u v = 0 :=
+    isOrtho_polarBilin.trans associated_isOrtho.symm
+  simp only [mem_flagUnipotent_iff, h]
 
 /-! ### The Bessel character -/
 
@@ -162,7 +158,7 @@ private theorem associated_mul_apply_characterVector {n m : specialOrthogonalGro
   set v := D.characterVector i
   set x := (m : M ≃ₗ[R] M) v - v
   have hx : (n : M ≃ₗ[R] M) x - x ∈ spanFlag R D.e i :=
-    apply_sub_mem_spanFlag_of_mem_flagUnipotent hn
+    LinearMap.apply_sub_mem_spanFlag_of_mem_flagUnipotent hn
       (D.apply_characterVector_sub_mem_spanFlag hm i)
   have heq : ((n * m : specialOrthogonalGroup Q) : M ≃ₗ[R] M) v =
       (n : M ≃ₗ[R] M) v + ((n : M ≃ₗ[R] M) x - x) + ((m : M ≃ₗ[R] M) v - v) := by
@@ -217,7 +213,7 @@ theorem besselCoordinate_mul_mul_inv {g n : specialOrthogonalGroup Q}
     (hw : (g : M ≃ₗ[R] M) D.w = D.w) (hn : n ∈ D.besselUnipotent) :
     D.besselCoordinate
         ⟨g * n * g⁻¹, mul_mul_inv_mem_flagUnipotent
-          (mem_flagStabilizer_iff.mpr (map_spanFlag_of_apply_eq he)) hn⟩ =
+          (Subgroup.mem_flagStabilizer_iff.mpr (map_spanFlag_of_apply_eq he)) hn⟩ =
       D.besselCoordinate ⟨n, hn⟩ := by
   set G : M ≃ₗ[R] M := ↑g
   have hGorth : ∀ x y, associated Q (G x) (G y) = associated Q x y :=

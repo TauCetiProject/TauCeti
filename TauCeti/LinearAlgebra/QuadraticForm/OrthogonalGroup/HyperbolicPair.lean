@@ -59,6 +59,8 @@ the orthogonal group of an isotropic nondegenerate form is not compact.
 * `QuadraticMap.IsHyperbolicFamily.polar_left_left_eq_zero`,
   `QuadraticMap.IsHyperbolicFamily.polar_left_right_eq_ite`: the pairings of the `e i` with each
   other and with the `f j`.
+* `QuadraticMap.IsHyperbolicFamily.polar_right_sum_smul_left`: the coefficients of a linear
+  combination of the `e i` are its pairings with the `f i`.
 * `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_left`,
   `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_right`,
   `QuadraticMap.IsHyperbolicFamily.specialTorus_injective`: the torus of a hyperbolic family scales
@@ -332,6 +334,15 @@ theorem IsHyperbolicFamily.polar_left_right_eq_ite [DecidableEq ι] {Q : Quadrat
   split_ifs with hij
   · rw [hij, h.polar_left_right]
   · exact h.polar_left_right_of_ne hij
+
+/-- The coefficients of a linear combination of the first vectors of a finite hyperbolic family are
+its pairings with the second vectors. -/
+theorem IsHyperbolicFamily.polar_right_sum_smul_left [Fintype ι] {Q : QuadraticForm R M}
+    {e f : ι → M} (h : IsHyperbolicFamily Q e f) (c : ι → R) (k : ι) :
+    polar Q (f k) (∑ i, c i • e i) = c k := by
+  classical
+  rw [← polarBilin_apply_apply, map_sum]
+  simp [polar_comm Q (f k), h.polar_left_right_eq_ite]
 
 namespace IsHyperbolicFamily
 

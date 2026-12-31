@@ -74,12 +74,6 @@ include h
 
 /-! ### The Levi decomposition -/
 
-/-- The coefficients of a combination of the `eᵢ` are its pairings with the `fᵢ`. -/
-private theorem polar_right_sum_smul_left (c : Fin r → R) (k : Fin r) :
-    polar Q (f k) (∑ i, c i • e i) = c k := by
-  rw [← polarBilin_apply_apply, map_sum]
-  simp [polar_comm Q (f k), h.polar_left_right_eq_ite]
-
 /-- The unipotent subgroup and the Levi subgroup meet trivially. -/
 private theorem disjoint_flagUnipotent_leviSubgroup :
     Disjoint (flagUnipotent Q e) h.leviSubgroup := by
@@ -140,7 +134,7 @@ private theorem apply_left_mem_of_forall_lt {g : specialOrthogonalGroup Q}
     (hg : g ∈ flagStabilizer Q e) (i : Fin r)
     (hgk : ∀ k < i, (g : M ≃ₗ[R] M) (f k) ∈ R ∙ f k) : (g : M ≃ₗ[R] M) (e i) ∈ R ∙ e i := by
   obtain ⟨c, hc, hce⟩ := mem_spanFlag_iff.mp
-    (apply_mem_spanFlag_of_mem_flagStabilizer hg (apply_mem_spanFlag (Nat.lt_succ_self i)))
+    (Subgroup.apply_mem_spanFlag_of_mem_flagStabilizer hg (apply_mem_spanFlag (Nat.lt_succ_self i)))
   -- The coefficient of `g eᵢ` on `eₖ` is its pairing with `fₖ`, which vanishes for `k < i`.
   have hck (k : Fin r) (hk : k ≠ i) : c k = 0 := by
     rcases lt_or_gt_of_ne hk with hk | hk
@@ -197,7 +191,7 @@ private theorem exists_inv_mul_mem_leviSubgroup {g : specialOrthogonalGroup Q}
     (hg : g ∈ flagStabilizer Q e) : ∃ n ∈ flagUnipotent Q e, n⁻¹ * g ∈ h.leviSubgroup := by
   have hP {n : specialOrthogonalGroup Q} (hn : n ∈ flagUnipotent Q e) :
       n⁻¹ * g ∈ flagStabilizer Q e :=
-    mul_mem (inv_mem (flagUnipotent_le_flagStabilizer hn)) hg
+    mul_mem (inv_mem (LinearMap.flagUnipotent_le_flagStabilizer hn)) hg
   -- After `j` steps, `n⁻¹ g` preserves the lines `⟨fₖ⟩` for `k < j`.
   have key (j : ℕ) : ∃ n ∈ flagUnipotent Q e, ∀ k : Fin r, (k : ℕ) < j →
       ((n⁻¹ * g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (f k) ∈ R ∙ f k := by
@@ -232,8 +226,8 @@ theorem isLocalComplement_flagUnipotent_leviSubgroup :
     (flagUnipotent Q e).IsLocalComplement h.leviSubgroup (flagStabilizer Q e) where
   inf_eq_bot := h.disjoint_flagUnipotent_leviSubgroup.eq_bot
   sup_eq := by
-    refine le_antisymm (sup_le flagUnipotent_le_flagStabilizer h.leviSubgroup_le_flagStabilizer)
-      fun g hg ↦ ?_
+    refine le_antisymm (sup_le LinearMap.flagUnipotent_le_flagStabilizer
+      h.leviSubgroup_le_flagStabilizer) fun g hg ↦ ?_
     obtain ⟨n, hn, hm⟩ := h.exists_inv_mul_mem_leviSubgroup hg
     simpa using Subgroup.mul_mem_sup hn hm
 
@@ -258,9 +252,9 @@ theorem coe_leviUnits_rightProjection (p : flagStabilizer Q e) (i : Fin r) :
   -- With `m` the projection of `p`, the factor of `p` in `N` moves `m eᵢ` only within
   -- `⟨e₁, …, e_{i-1}⟩`, orthogonal to `fᵢ`.
   have hmem := h.polar_right_eq_zero_of_mem_spanFlag
-    (apply_sub_mem_spanFlag_of_mem_flagUnipotent
+    (LinearMap.apply_sub_mem_spanFlag_of_mem_flagUnipotent
       (h.isLocalComplement_flagUnipotent_leviSubgroup.leftProjection p).property
-      (apply_mem_spanFlag_of_mem_flagStabilizer (h.leviSubgroup_le_flagStabilizer
+      (Subgroup.apply_mem_spanFlag_of_mem_flagStabilizer (h.leviSubgroup_le_flagStabilizer
         (h.isLocalComplement_flagUnipotent_leviSubgroup.rightProjection p).property)
         (apply_mem_spanFlag (Nat.lt_succ_self i))))
   rw [leftProjection_apply_rightProjection_apply, polar_sub_left, sub_eq_zero] at hmem
