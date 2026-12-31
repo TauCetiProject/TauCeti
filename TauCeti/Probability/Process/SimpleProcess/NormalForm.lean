@@ -52,8 +52,9 @@ pairwise disjoint and its heights are values of the process of `V`.
 * `TauCeti.SimpleProcess.coe_normalForm`, `TauCeti.SimpleProcess.integral_normalForm`,
   `TauCeti.SimpleProcess.pairwiseDisjoint_normalForm`: the normal form has the same process and the
   same elementary integrals, and pairwise disjoint intervals.
-* `TauCeti.SimpleProcess.exists_coe_eq_comp`: the image of a simple process by a continuous map
-  which vanishes at `0`, with bounded values, is a simple process.
+* `TauCeti.SimpleProcess.exists_coe_eq_comp`: the image of a simple process `V` by a continuous
+  function `g` with `g 0 = 0`, for instance `‖V‖ ^ 2`, is a simple process if its values are
+  bounded.
 
 ## References
 
@@ -537,47 +538,46 @@ theorem normalForm_normalForm (V : SimpleProcess E 𝓕) :
         coe_normalForm]
     · rw [Finsupp.notMem_support_iff.1 hp, Finsupp.notMem_support_iff.1 (mt (key p).1 hp)]
 
-/-! ### Images by continuous maps -/
+/-! ### Composition with a function -/
 
-/-- **Image of a simple process by a continuous map** `Φ` which need not be linear: if `Φ 0 = 0` and
-the values of `Φ ∘ V` are bounded, then `Φ ∘ V` is the process of a simple process. The heights are
-the images of those of the disjoint normal form of `V`. -/
-theorem exists_coe_eq_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    (V : SimpleProcess E 𝓕) {Φ : E → E'} (hΦ : Continuous Φ) (hΦ_zero : Φ 0 = 0)
-    (hΦ_bdd : ∃ C, ∀ t ω, ‖Φ (V t ω)‖ ≤ C) :
-    ∃ W : SimpleProcess E' 𝓕, ⇑W = fun t ω ↦ Φ (V t ω) := by
-  obtain ⟨C, hC⟩ := hΦ_bdd
-  have h_zero : (fun ω ↦ Φ ((0 : Ω → E) ω)) = 0 := by
+/-- If `g` is continuous, vanishes at `0` and the values of `g ∘ V` are bounded, then `g ∘ V` is the
+process of a simple process, whose heights are the images of those of the disjoint normal form of
+`V`. For a linear map `g`, `TauCeti.SimpleProcess.map` does not need the normal form. -/
+theorem exists_coe_eq_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (V : SimpleProcess E 𝓕) {g : E → F} (hg : Continuous g) (hg0 : g 0 = 0)
+    (hg_bdd : ∃ C, ∀ t ω, ‖g (V t ω)‖ ≤ C) :
+    ∃ W : SimpleProcess F 𝓕, ∀ t ω, W t ω = g (V t ω) := by
+  obtain ⟨C, hC⟩ := hg_bdd
+  have h_zero : (fun ω ↦ g ((0 : Ω → E) ω)) = 0 := by
     ext ω
-    simpa only [Pi.zero_apply] using hΦ_zero
-  let v : ι × ι →₀ (Ω → E') := V.normalForm.value.mapRange (fun f ω ↦ Φ (f ω)) h_zero
-  have hv (p : ι × ι) : v p = fun ω ↦ Φ (V.normalForm.value p ω) := Finsupp.mapRange_apply
+    simpa only [Pi.zero_apply] using hg0
+  let v : ι × ι →₀ (Ω → F) := V.normalForm.value.mapRange (fun f ω ↦ g (f ω)) h_zero
+  have hv (p : ι × ι) : v p = fun ω ↦ g (V.normalForm.value p ω) := Finsupp.mapRange_apply
   have hv_supp : v.support ⊆ V.normalForm.value.support := Finsupp.support_mapRange
-  let W : SimpleProcess E' 𝓕 :=
-    { valueBot := fun ω ↦ Φ (V.valueBot ω)
+  let W : SimpleProcess F 𝓕 :=
+    { valueBot := fun ω ↦ g (V.valueBot ω)
       value := v
       le_of_mem_support_value := fun p hp ↦ V.normalForm.le_of_mem_support_value p (hv_supp hp)
-      stronglyMeasurable_valueBot := hΦ.comp_stronglyMeasurable V.stronglyMeasurable_valueBot
+      stronglyMeasurable_valueBot := hg.comp_stronglyMeasurable V.stronglyMeasurable_valueBot
       stronglyMeasurable_value' := fun p _ ↦ by
         rw [hv]
-        exact hΦ.comp_stronglyMeasurable (V.normalForm.stronglyMeasurable_value p)
+        exact hg.comp_stronglyMeasurable (V.normalForm.stronglyMeasurable_value p)
       bounded_valueBot := ⟨C, fun ω ↦ by simpa using hC ⊥ ω⟩
       bounded_value := ⟨C, fun p hp ω ↦ by
         rw [hv, value_normalForm_of_mem_support (hv_supp hp)]
         exact hC p.2 ω⟩ }
-  refine ⟨W, ?_⟩
-  ext t ω
+  refine ⟨W, fun t ω ↦ ?_⟩
   rcases eq_or_ne t ⊥ with rfl | ht
   · simp [W]
   have hW : W t ω = ∑ p ∈ V.normalForm.value.support,
-      (Set.Ioc p.1 p.2).indicator (fun _ ↦ Φ (V.normalForm.value p ω)) t := by
+      (Set.Ioc p.1 p.2).indicator (fun _ ↦ g (V.normalForm.value p ω)) t := by
     rw [apply_of_ne_bot _ ht]
-    exact Finsupp.sum_mapRange_index (hf := h_zero) (h := fun (p : ι × ι) (f : Ω → E') ↦
+    exact Finsupp.sum_mapRange_index (hf := h_zero) (h := fun (p : ι × ι) (f : Ω → F) ↦
       (Set.Ioc p.1 p.2).indicator (fun _ ↦ f ω) t) fun p ↦ by simp
   rw [hW, ← V.coe_normalForm, apply_of_ne_bot _ ht, ← Finset.sum_coe_sort,
     ← Finset.sum_coe_sort V.normalForm.value.support]
   -- the intervals of the normal form are disjoint
   exact (Finset.comp_sum_indicator V.pairwiseDisjoint_normalForm.subtype
-    (fun p ↦ V.normalForm.value p ω) hΦ_zero t).symm
+    (fun p ↦ V.normalForm.value p ω) hg0 t).symm
 
 end TauCeti.SimpleProcess
