@@ -478,6 +478,7 @@ theorem eqOn_exp_smul_log (h : cov.IsNormalDomain p U) {γ : ℝ → M}
 /-- **A normal domain is determined by its normal neighbourhood**: it is the segment domain of its
 normal neighbourhood, that is, it consists of the vectors `v` in the domain of the exponential map
 whose radial geodesic `t ↦ exp_p (t v)`, `0 ≤ t ≤ 1`, stays in the normal neighbourhood. -/
+@[simp]
 theorem segmentDomain_image (h : cov.IsNormalDomain p U) :
     cov.segmentDomain p (cov.exp p '' U) = U := by
   ext v

@@ -127,6 +127,7 @@ theorem IsConvexNormal.isNormalDomain_segmentDomain (hU : cov.IsConvexNormal U) 
 
 /-- The exponential map at a point of a convex normal set maps the segment domain onto the whole
 set. -/
+@[simp]
 theorem IsConvexNormal.image_exp_segmentDomain (hU : cov.IsConvexNormal U) (hp : p ∈ U) :
     cov.exp p '' cov.segmentDomain p U = U := by
   obtain ⟨D, hD, hDU⟩ := hU p hp
