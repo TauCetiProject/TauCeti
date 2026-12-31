@@ -30,9 +30,9 @@ of the opposites.
   `TauCeti.Manifold.Orientation.isOrientationPreservingAt_inr`: the inclusions preserve
   orientation.
 * `TauCeti.Manifold.Orientation.eq_sum_iff`: this property characterizes the orientation.
-* `TauCeti.Manifold.Orientation.forall_isOrientationPreservingAt_sum_iff`,
-  `TauCeti.Manifold.Orientation.forall_isOrientationReversingAt_sum_iff`: maps out of a disjoint
-  union.
+* `TauCeti.Manifold.Orientation.isOrientationPreservingAt_sum_inl_iff`,
+  `TauCeti.Manifold.Orientation.isOrientationPreservingAt_sum_inr_iff`: maps out of a disjoint
+  union, with the versions for reversal of orientation.
 * `TauCeti.Manifold.Orientation.neg_sum_neg`: the disjoint union of opposite orientations.
 
 ## References
@@ -151,21 +151,5 @@ theorem isOrientationReversingAt_sum_inr_iff {y : N} :
     IsOrientationReversingAt (o.sum o') p f (.inr y) ↔
       IsOrientationReversingAt o' p (f ∘ Sum.inr) y := by
   simp_rw [← isOrientationPreservingAt_neg_right, isOrientationPreservingAt_sum_inr_iff]
-
-/-- A map out of a disjoint union preserves orientation exactly when its restrictions to the two
-summands do. -/
-theorem forall_isOrientationPreservingAt_sum_iff :
-    (∀ z, IsOrientationPreservingAt (o.sum o') p f z) ↔
-      (∀ x, IsOrientationPreservingAt o p (f ∘ Sum.inl) x) ∧
-        ∀ y, IsOrientationPreservingAt o' p (f ∘ Sum.inr) y := by
-  simp_rw [Sum.forall, isOrientationPreservingAt_sum_inl_iff, isOrientationPreservingAt_sum_inr_iff]
-
-/-- A map out of a disjoint union reverses orientation exactly when its restrictions to the two
-summands do. -/
-theorem forall_isOrientationReversingAt_sum_iff :
-    (∀ z, IsOrientationReversingAt (o.sum o') p f z) ↔
-      (∀ x, IsOrientationReversingAt o p (f ∘ Sum.inl) x) ∧
-        ∀ y, IsOrientationReversingAt o' p (f ∘ Sum.inr) y := by
-  simp_rw [Sum.forall, isOrientationReversingAt_sum_inl_iff, isOrientationReversingAt_sum_inr_iff]
 
 end TauCeti.Manifold.Orientation
