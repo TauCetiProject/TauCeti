@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous

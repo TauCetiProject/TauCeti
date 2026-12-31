@@ -21,6 +21,8 @@ Let `x i → x₀` be converging points of the base of a vector bundle `E`, alon
 This file records how convergence of vectors `ξ i ∈ E (x i)` in the total space interacts with the
 fibrewise linear structure, in the form in which the vectors are not the values of a section:
 
+* `Bundle.tendsto_base_of_tendsto_mk`: the base points of converging vectors converge, in any fibre
+  bundle;
 * `Bundle.tendsto_mk_add`, `Bundle.tendsto_mk_sub`: sums and differences of converging vectors
   converge;
 * `Bundle.tendsto_mk_clm_apply`: linear maps between the fibres of two bundles, converging in the
@@ -47,6 +49,16 @@ open Filter
 open scoped Topology
 
 namespace Bundle
+
+/-- **Base points of converging vectors converge.** Vectors `w i ∈ E (x i)` which converge in the
+total space of a fibre bundle `E` to a vector over `x₀` have base points `x i` converging to `x₀`.
+-/
+theorem tendsto_base_of_tendsto_mk {B F : Type*} [TopologicalSpace B] [TopologicalSpace F]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
+    [FiberBundle F E] {ι : Type*} {l : Filter ι} {x : ι → B} {x₀ : B} {w : ∀ i, E (x i)} {w₀ : E x₀}
+    (h : Tendsto (fun i ↦ TotalSpace.mk' F (x i) (w i)) l (𝓝 (TotalSpace.mk' F x₀ w₀))) :
+    Tendsto x l (𝓝 x₀) :=
+  ((FiberBundle.continuous_proj F E).tendsto _).comp h
 
 variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]

@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.NoncentralChi.Basic
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Continuity
 import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.NoncentralChi.PDF
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Projection
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
@@ -47,6 +48,8 @@ finite measure on `[0, ∞)`, because it is the Laplace transform of the law of 
   probability zero, except at time zero for the starting point zero.
 * `TauCeti.Probability.integral_exp_neg_mul_sq_besselTransitionKernel`: the integral of
   `exp (-(l * y ^ 2))`.
+* `TauCeti.Probability.integral_exp_neg_mul_sum_add_sq_pi_gaussianReal`: the same integral in
+  coordinates, for the squared norm of a Gaussian vector with independent coordinates.
 * `TauCeti.Probability.besselTransitionKernel_comp`: the Chapman–Kolmogorov identity.
 * `TauCeti.Probability.map_mul_besselTransitionKernel`: Brownian scaling.
 * `TauCeti.Probability.continuous_besselTransitionKernel`: the laws depend weakly continuously on
@@ -165,6 +168,33 @@ theorem integral_exp_neg_mul_sq_besselTransitionKernel {l : ℝ} (hl : 0 < 1 + 2
       rw [← neg_div, show 1 - 2 * -(l * t) = 1 + 2 * l * t by ring]
       congr 1
       field_simp
+
+/-- The Laplace transform of `‖c + ξ‖²` for a centred Gaussian vector `ξ` with `d` independent
+coordinates of variance `t`: if `1 + 2 * l * t > 0`, the integral of `exp (-(l * ∑ᵢ (cᵢ + ξᵢ) ^ 2))`
+is `(1 + 2 * l * t) ^ (-d / 2) * exp (-(l / (1 + 2 * l * t) * ∑ᵢ cᵢ ^ 2))`.
+This is `integral_exp_neg_mul_sq_besselTransitionKernel` written in coordinates. -/
+theorem integral_exp_neg_mul_sum_add_sq_pi_gaussianReal {ι : Type*} [Fintype ι] (c : ι → ℝ)
+    {l : ℝ} (hl : 0 < 1 + 2 * l * t) :
+    ∫ z, exp (-(l * ∑ i, (c i + z i) ^ 2)) ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 t) =
+      (1 + 2 * l * t) ^ (-((Fintype.card ι : ℝ) / 2)) *
+        exp (-(l / (1 + 2 * l * t) * ∑ i, c i ^ 2)) := by
+  -- The norm of `c + ξ` in Euclidean coordinates follows the Bessel transition kernel.
+  have hlaw : ((Measure.pi fun _ : ι ↦ gaussianReal 0 t).map (WithLp.toLp 2)).map
+      (fun z ↦ ‖WithLp.toLp 2 c + z‖₊) =
+      besselTransitionKernel (Fintype.card ι) t ‖WithLp.toLp 2 c‖₊ := by
+    rw [map_toLp_pi_gaussianReal_zero, map_nnNorm_add_map_sqrt_smul_stdGaussian,
+      finrank_euclideanSpace]
+  have hsq (v : ι → ℝ) : ((‖WithLp.toLp 2 v‖₊ : ℝ≥0) : ℝ) ^ 2 = ∑ i, v i ^ 2 := by
+    simp [EuclideanSpace.norm_sq_eq]
+  calc _ = ∫ r : ℝ≥0, exp (-(l * (r : ℝ) ^ 2))
+          ∂((Measure.pi fun _ : ι ↦ gaussianReal 0 t).map (WithLp.toLp 2)).map
+            (fun z ↦ ‖WithLp.toLp 2 c + z‖₊) := by
+        rw [integral_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop)]
+        simp only [← WithLp.toLp_add, hsq, Pi.add_apply]
+    _ = _ := by
+        rw [hlaw, integral_exp_neg_mul_sq_besselTransitionKernel _ _ _ hl, hsq]
+        push_cast
+        ring_nf
 
 variable {k t r} in
 /-- **The density of the Bessel transition kernel.** For `k`, `t` and `r` positive, the law of the

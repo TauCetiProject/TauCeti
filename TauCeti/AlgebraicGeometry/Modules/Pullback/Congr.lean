@@ -38,6 +38,8 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
   unit and cocycle conditions for the identifications `f₁^* M ⟶ g^* f₂^* M` of factorizations
   `g ≫ f₂ = f₁`. For a morphism `f : Y ⟶ X` they make every pullback `f^* M` equivariant for the
   automorphisms of `Y` over `X`.
+* `AlgebraicGeometry.Scheme.Modules.pullbackCongr_hom_app_pullbackComp_inv_app_map_of_eq`: the
+  composites of pullback comparisons along `A ≫ m ≫ p` do not depend on the bracketing.
 * `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_eqToHom`: the inverse of
   `Scheme.Modules.pullbackCongr` cancels against the `eqToHom` between the same pullbacks.
 -/
@@ -209,6 +211,29 @@ lemma pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp {g : Y₁ ⟶ Y₂} {
   simp only [pullbackCongr, eqToIso_refl, Iso.refl_inv, NatTrans.id_app, Category.id_comp]
   rw [pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc, Iso.inv_hom_id_app]
   simp
+
+variable {T P₁ P₂ P₃ : Scheme.{u}}
+
+/-- Composing comparisons of pullbacks along `A ≫ m ≫ p`, bracketed as `(A ≫ m) ≫ p` or as
+`A ≫ b` for `b = m ≫ p`, gives the same result. This is the associativity of the composites
+underlying `Scheme.Modules.pullbackObjIsoOfEqComp`, for morphisms `u` and `v` that need not be
+isomorphisms. -/
+@[reassoc]
+theorem pullbackCongr_hom_app_pullbackComp_inv_app_map_of_eq {A : T ⟶ P₁} {m : P₁ ⟶ P₂}
+    {p : P₂ ⟶ P₃} {b : P₁ ⟶ P₃} (hb : b = m ≫ p) {c : T ⟶ P₃}
+    (H : c = A ≫ b) (H' : c = (A ≫ m) ≫ p) (O : P₃.Modules) {O₂ : P₂.Modules} {O₁ : P₁.Modules}
+    (u : (pullback p).obj O ⟶ O₂) (v : (pullback m).obj O₂ ⟶ O₁) :
+    (pullbackCongr H').hom.app O ≫ (pullbackComp (A ≫ m) p).inv.app O ≫
+        (pullback (A ≫ m)).map u ≫ (pullbackComp A m).inv.app O₂ ≫ (pullback A).map v =
+      (pullbackCongr H).hom.app O ≫ (pullbackComp A b).inv.app O ≫
+        (pullback A).map ((pullbackCongr hb).hom.app O ≫ (pullbackComp m p).inv.app O ≫
+          (pullback m).map u ≫ v) := by
+  subst hb H
+  rw [pullbackCongr_refl, pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp,
+    Iso.refl_hom, NatTrans.id_app, Category.id_comp, Functor.map_comp, Functor.map_comp,
+    pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc]
+  simp only [pullbackCongr, eqToIso.hom, eqToHom_app]
+  rw [← Functor.comp_map, ← NatTrans.naturality_assoc]
 
 end CompEq
 
