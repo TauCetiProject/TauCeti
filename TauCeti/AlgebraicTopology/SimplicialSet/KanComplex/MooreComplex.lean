@@ -380,12 +380,6 @@ lemma piAddEquivAlternatingFaceMapComplexHomology_map {G' : SimplicialObject (Mo
 
 /-! ### Degree zero -/
 
-/-- The faces of the simplicial set underlying `G` are the functions underlying the faces of `G`. -/
-private lemma forget_δ_apply {n : ℕ} (i : Fin (n + 2)) (y : G _⦋n + 1⦌) :
-    SimplicialObject.δ (G ⋙ forget (ModuleCat R)) i y = G.δ i y :=
-  -- both sides are by definition the value at `y` of the map `G.map (SimplexCategory.δ i).op`
-  rfl
-
 /-- Homotopic `0`-simplices have the same homology class: a homotopy restricts to an edge from
 one to the other, whose boundary is their difference. -/
 private lemma homologyZeroClass_eq_of_homotopy
@@ -395,9 +389,15 @@ private lemma homologyZeroClass_eq_of_homotopy
   rw [eq_comm, ← sub_eq_zero, ← map_sub, homologyZeroClass_eq_zero_iff]
   let e := PtSimplex.RelStruct₀.equiv₀ h.relStruct₀Zero
   have h₀ : G.δ 0 e.edge = SSet.yonedaEquiv q.map := by
-    rw [← forget_δ_apply, e.tgt_eq, PtSimplex.equiv₀_apply]
+    have he := e.tgt_eq
+    rw [SimplicialObject.whiskering_obj_obj_δ, ConcreteCategory.forget_map_eq_ofHom,
+      TypeCat.ofHom_apply] at he
+    rw [he, PtSimplex.equiv₀_apply]
   have h₁ : G.δ 1 e.edge = SSet.yonedaEquiv p.map := by
-    rw [← forget_δ_apply, e.src_eq, PtSimplex.equiv₀_apply]
+    have he := e.src_eq
+    rw [SimplicialObject.whiskering_obj_obj_δ, ConcreteCategory.forget_map_eq_ofHom,
+      TypeCat.ofHom_apply] at he
+    rw [he, PtSimplex.equiv₀_apply]
   exact ⟨e.edge, by rw [h₀, h₁]⟩
 
 /-- The homology class in degree zero of a vertex, on path components. -/
@@ -430,8 +430,10 @@ private lemma piZeroToHomology_bijective : Function.Bijective (piZeroToHomology 
     exact (KanComplex.π.mk_eq_mk_of_homotopy
       (PtSimplex.RelStruct₀.homotopy
         (PtSimplex.RelStruct₀.equiv₀.symm (Edge.mk (e₁ + G.σ 0 (y - G.δ 1 e₁))
-          (by rw [forget_δ_apply, h₁, PtSimplex.equiv₀_apply])
-          (by rw [forget_δ_apply, h₀, PtSimplex.equiv₀_apply]))))).symm
+          (by rw [SimplicialObject.whiskering_obj_obj_δ, ConcreteCategory.forget_map_eq_ofHom,
+            TypeCat.ofHom_apply, h₁, PtSimplex.equiv₀_apply])
+          (by rw [SimplicialObject.whiskering_obj_obj_δ, ConcreteCategory.forget_map_eq_ofHom,
+            TypeCat.ofHom_apply, h₀, PtSimplex.equiv₀_apply]))))).symm
   · obtain ⟨x, rfl⟩ := G.homologyZeroClass_surjective c
     exact ⟨KanComplex.π.mk ((PtSimplex.equiv₀ _).symm x), (KanComplex.π.lift_mk _ _ _).trans
       (congrArg _ (by rw [← PtSimplex.equiv₀_apply, Equiv.apply_symm_apply]))⟩
