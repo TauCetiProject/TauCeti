@@ -265,10 +265,13 @@ theorem leftLimProcess_mem_of_isClosed {A : Set E} (hA : IsClosed A) (ht : ¬ Is
   have : Nonempty (Iio t) := nonempty_subtype.2 (not_isMin_iff.1 ht)
   exact hA.mem_of_tendsto (tendsto_coe_Iio_leftLimProcess hX) (.of_forall fun s ↦ h s s.property)
 
+omit [TopologicalSpace ι] [OrderTopology ι] in
 /-- The left-limit process at `t` belongs to every closed set containing the path up to and
 including time `t`, whether the path has a left limit at `t` or not. -/
 theorem leftLimProcess_mem_of_isClosed_of_forall_le {A : Set E} (hA : IsClosed A)
     (h : ∀ s ≤ t, X s ω ∈ A) : leftLimProcess X t ω ∈ A := by
+  let _ : TopologicalSpace ι := Preorder.topology ι
+  have : OrderTopology ι := ⟨rfl⟩
   by_cases ht : IsMin t
   · exact leftLimProcess_of_isMin ht X ▸ h t le_rfl
   by_cases hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)

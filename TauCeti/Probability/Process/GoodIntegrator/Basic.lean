@@ -17,13 +17,14 @@ A process `X` is a *good integrator* for a continuous bilinear map `B` if, at ev
 elementary integrals `(V ●[B] X) t` of the simple processes `V` bounded by `1` are bounded in
 probability. For a finite measure, if each `X t` is almost everywhere strongly measurable, this says
 that the elementary integral at time `t` is continuous from the simple processes, with the uniform
-norm, to the random variables, with convergence in probability. This is the least one can ask of an
-integrator for which a stochastic integral satisfies a dominated convergence theorem. The
-Bichteler–Dellacherie theorem concerns real processes indexed by `[0, ∞)` on a probability space
-with a right-continuous and complete filtration, and real integrands paired by multiplication or,
-equivalently, integrands with values in the dual of `ℝ` paired by evaluation. It states that, among
-adapted càdlàg processes, the good integrators for this pairing are exactly the semimartingales. The
-pairing matters: every process is a good integrator for `B = 0`.
+seminorm, to the random variables, with convergence in probability. It is only a seminorm because
+simple processes are presentations: different ones can define the same process. This continuity is
+the least one can ask of an integrator for which a stochastic integral satisfies a dominated
+convergence theorem. The Bichteler–Dellacherie theorem concerns real processes indexed by `[0, ∞)`
+on a probability space with a right-continuous and complete filtration, and real integrands paired
+by multiplication or, equivalently, integrands with values in the dual of `ℝ` paired by evaluation.
+It states that, among adapted càdlàg processes, the good integrators for this pairing are exactly
+the semimartingales. The pairing matters: every process is a good integrator for `B = 0`.
 
 The definition involves neither measurability, adaptedness nor path regularity of `X`, and no
 hypothesis on the measure or on the filtration. Two properties which are deep for semimartingales

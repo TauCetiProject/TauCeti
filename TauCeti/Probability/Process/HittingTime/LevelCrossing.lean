@@ -65,10 +65,11 @@ Time is a conditionally complete linear order with a least element and, except i
   a right-continuous filtration, the first passage above a level of a strongly adapted
   right-continuous process.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: under the same assumptions, the
-  first passage above a level when the initial value and the jumps are almost surely bounded.
+  first passage above a level when, almost surely, the initial value is bounded and the path has
+  left values on `(⊥, T]` and jumps from them of bounded norm.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_sq_norm_le`: if moreover the measure is
-  finite and the process vanishes at `⊥`, an integrable bound on its squared norm up to a stopping
-  time, in terms of the probability of reaching the level.
+  finite and the process almost surely vanishes at `⊥`, an integrable bound on its squared norm up
+  to a stopping time, in terms of the probability of reaching the level.
 
 ## References
 
@@ -192,11 +193,12 @@ theorem StronglyAdapted.exists_isStoppingTime_norm_le_add [SecondCountableTopolo
 /-- **An integrable bound on the squared norm of a process with bounded jumps.** Let `W` be a
 strongly adapted process with right-continuous paths, almost surely vanishing at `⊥`, for a finite
 measure and a right-continuous filtration indexed by a second countable, conditionally complete
-linear order with a least element and its order topology, whose jumps in `(⊥, T]` almost surely have
-norm at most `c`, and let `p` be the probability that `‖W‖` reaches `a` by time `T`. Then there are
-a stopping time `ρ`, which occurs by time `T` with probability at most `p`, and an integrable random
-variable `g` of integral at most `a ^ 2 P(Ω) + (a + c) ^ 2 p`, such that almost surely `‖W‖ ^ 2 ≤ g`
-up to `ρ` and up to time `T`. The reals `a` and `c` may be negative. -/
+linear order with a least element and its order topology. Suppose that almost surely, at every time
+`s` of `(⊥, T]`, the path has a left value `W' s ω` and the jump `W s ω - W' s ω` has norm at most
+`c`. Let `p` be the measure of the event that `‖W‖` reaches `a` by time `T`. Then there are a
+stopping time `ρ`, which occurs by time `T` on an event of measure at most `p`, and an integrable
+random variable `g` of integral at most `a ^ 2 P(Ω) + (a + c) ^ 2 p`, such that almost surely
+`‖W‖ ^ 2 ≤ g` up to `ρ` and up to time `T`. The reals `a` and `c` may be negative. -/
 theorem StronglyAdapted.exists_isStoppingTime_sq_norm_le [SecondCountableTopology ι]
     [IsFiniteMeasure P] [SeminormedAddGroup E] {W W' : ι → Ω → E} (hW : StronglyAdapted ℱ W)
     (hWc : ∀ ω, IsRightContinuous (W · ω)) {a c : ℝ} {T : ι} (hW0 : ∀ᵐ ω ∂P, W ⊥ ω = 0)
