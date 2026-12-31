@@ -187,8 +187,9 @@ theorem exists_homotopic_interpolation {x y : X} {W : Set X} (q : Path x y)
   · have hy : yW = ⟨q 1, hq 1⟩ := Subtype.ext q.target.symm
     exact fun t ↦ congrArg (fun w ↦ F (t, w)) hy
   · have hconst : qW.map (ContinuousMap.const W x).continuous = Path.refl x := by
-      ext t
-      rfl
+      refine Path.ext (funext fun t ↦ ?_)
+      exact (congrFun (map_coe qW (ContinuousMap.const W x).continuous) t).trans
+        ((ContinuousMap.const_apply x (qW t)).trans (refl_apply x t).symm)
     have hfixed : F.toHomotopy.evalAt xW = Path.refl x := by
       ext t
       exact F.eq_fst t (x := xW) rfl

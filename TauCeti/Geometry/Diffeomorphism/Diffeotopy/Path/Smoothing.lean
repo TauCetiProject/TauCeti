@@ -65,8 +65,9 @@ variable [IsTopologicalGroup G] {ι : G →* Diff J M n}
 
 namespace HasLocalIsotopy
 
-/-- If `ι` has local isotopies, every continuous path from the identity in `G` is homotopic with
-fixed endpoints to a path whose image under `ι` is traced by a collared diffeotopy. -/
+/-- Suppose `ι` has local isotopies and `n ≤ ∞` (finite or smooth regularity). Then every continuous
+path from the identity in `G` is homotopic with fixed endpoints to a path whose image under `ι` is
+traced by a collared diffeotopy. -/
 theorem exists_path_homotopic_one (h : ι.HasLocalIsotopy) (hn : n ≤ ∞) {g : G} (γ : Path 1 g) :
     ∃ (Φ : Diffeotopy J n M) (p : Path 1 g),
       Φ.IsCollared ∧ (∀ t, ι (p t) = Φ.timeSlice t) ∧ γ.Homotopic p := by
@@ -76,9 +77,9 @@ theorem exists_path_homotopic_one (h : ι.HasLocalIsotopy) (hn : n ≤ ∞) {g :
   obtain ⟨Φ, hΦ⟩ := htrace ⟨q 1, hq 1⟩
   exact ⟨Φ, p, fun t ↦ by rw [hp t, hΦ t], hqp⟩
 
-/-- If `ι` has local isotopies, every continuous path from `f` to `g` in `G` is homotopic with
-fixed endpoints to a path whose image under `ι` is the left translate by `ι f` of a collared
-diffeotopy. The diffeotopy ends at `ι (f⁻¹ * g)`. -/
+/-- Suppose `ι` has local isotopies and `n ≤ ∞` (finite or smooth regularity). Then every continuous
+path from `f` to `g` in `G` is homotopic with fixed endpoints to a path whose image under `ι` is
+the left translate by `ι f` of a collared diffeotopy. The diffeotopy ends at `ι (f⁻¹ * g)`. -/
 theorem exists_path_homotopic (h : ι.HasLocalIsotopy) (hn : n ≤ ∞) {f g : G} (γ : Path f g) :
     ∃ (Φ : Diffeotopy J n M) (p : Path f g), Φ.IsCollared ∧ Φ.final = ι (f⁻¹ * g) ∧
       (∀ t, ι (p t) = ι f * Φ.timeSlice t) ∧ γ.Homotopic p := by
