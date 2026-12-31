@@ -121,7 +121,8 @@ theorem isUnitUpperHessenberg_matrixGauge_diagonal_smul_add_scalar {m : ℕ} (v 
   have hA' : ((v : B) • A + scalar (Fin (m + 1)) w).IsUpperHessenberg := by
     refine IsUpperHessenberg.add_isUpperTriangular ?_
       (by rw [scalar_apply]; exact blockTriangular_diagonal _)
-    exact hA.isUpperHessenberg.map (f := fun b ↦ (v : B) * b) (mul_zero _)
+    exact isUpperHessenberg_iff.2 fun i j hij ↦ by
+      rw [Matrix.smul_apply, isUpperHessenberg_iff.1 hA.isUpperHessenberg hij, smul_zero]
   rw [← UpperTriangularGroup.coe_diagonalHom]
   refine isUnitUpperHessenberg_fin_succ_iff.2
     ⟨D.isUpperHessenberg_matrixGauge (Subtype.property _) hA', fun j ↦ ?_⟩
