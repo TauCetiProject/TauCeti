@@ -17,8 +17,9 @@ import TauCeti.Analysis.PDE.Incompressible.WeakStrongUniqueness
 
 Let `E` have dimension three and `ν > 0`. A Leray–Hopf solution `u` of the Navier–Stokes equations
 on `(0, ∞)` with no force and initial value `u₀ ∈ L²_σ(E)` that satisfies the strong energy
-inequality (`TauCeti.SatisfiesStrongEnergyInequality`) is a strong solution after the time
-`T₀ = C ν⁻⁵ ‖u₀‖₂⁴`, with a constant `C` independent of `ν` and `u₀`: there is `t₀ < T₀` such that
+inequality (`TauCeti.SatisfiesStrongEnergyInequality`) is eventually a strong solution. There is a
+constant `C > 0`, independent of `ν` and `u₀`, such that for every `T₀ > 0` with
+`T₀ ≥ C ν⁻⁵ ‖u₀‖₂⁴` there is `t₀ ∈ (0, T₀)` such that
 `u` is a strong solution on `(t₀, b)`, with initial value `u(t₀)`, for every `b`
 (`TauCeti.exists_mem_Ioo_forall_isNavierStokesStrongSolution`). This is Leray's eventual
 regularity theorem (Ozanski–Pooley, *Leray's fundamental work on the Navier–Stokes equations: a
@@ -29,7 +30,8 @@ inequality). The Leray–Hopf solutions on `(0, ∞)` constructed by regularizat
 initial value in `L²_σ(E)` has a Leray–Hopf solution that is eventually strong
 (`TauCeti.exists_forall_isLerayHopfSolution_and_isNavierStokesStrongSolution`).
 
-The proof follows Leray. The energy inequality gives `2ν ∫₀^{T₀} ‖∇u‖₂² ≤ ‖u₀‖₂²`, so
+The proof follows Leray. Let `T₀ > 0`. The energy inequality gives
+`2ν ∫₀^{T₀} ‖∇u‖₂² ≤ ‖u₀‖₂²`, so
 `‖∇u(t₀)‖₂² ≤ ‖u₀‖₂² / (2ν T₀)` at some `t₀ ∈ (0, T₀)` with `‖u(t₀)‖₂ ≤ ‖u₀‖₂` from which the
 strong energy inequality holds. Then `‖u(t₀)‖₂ ‖∇u(t₀)‖₂ ≤ ‖u₀‖₂² (2ν T₀)^{-1/2} ≤ c ν²` once
 `T₀ ≥ ‖u₀‖₂⁴ / (2c² ν⁵)`, so the existence theorem for small initial values in `H¹_σ`
@@ -50,8 +52,8 @@ open scoped ENNReal
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The arithmetic of Leray's choice of the time `t₀`: if `0 ≤ m ≤ N`, `y (2 ν T₀) ≤ N²` and
-`N⁴ ≤ 2 c² ν⁵ T₀`, then `m √y ≤ c ν²`. -/
+/-- The arithmetic of Leray's choice of the time `t₀`: if `c, ν, T₀ > 0`, `y ≥ 0`, `0 ≤ m ≤ N`,
+`y (2 ν T₀) ≤ N²` and `N⁴ ≤ 2 c² ν⁵ T₀`, then `m √y ≤ c ν²`. -/
 private theorem mul_sqrt_le_of_mul_le {m N y c ν T₀ : ℝ} (hm : m ≤ N) (hy : 0 ≤ y) (hc : 0 < c)
     (hν : 0 < ν) (hT₀ : 0 < T₀) (hyT : y * (2 * ν * T₀) ≤ N ^ 2)
     (hN : N ^ 4 ≤ 2 * c ^ 2 * (ν ^ 5 * T₀)) (hm₀ : 0 ≤ m := by positivity) :

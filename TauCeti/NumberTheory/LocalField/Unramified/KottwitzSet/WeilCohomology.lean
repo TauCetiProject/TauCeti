@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.DiagonalizableGroup
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hilbert90
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
 
 /-!
 # Kottwitz's set and the cohomology of the Weil group
@@ -169,11 +170,12 @@ theorem subsingleton_nonabelianH1_ker_weilDegree
     [Subsingleton (GaloisH1 (Breve E) (Breve E ⊗[E] H))] :
     Subsingleton (NonabelianH1 (weilDegree E).ker
       (GaloisPoints E H (SeparableClosure (Breve E)))) := by
-  refine (NonabelianH1.map_injective_of_surjective_of_bijective
+  have hφ := GaloisPoints.baseChange_id_bijective E (Breve E) H (SeparableClosure (Breve E))
+  refine (NonabelianH1.map_injective_of_surjective
     (ψ := (absoluteGaloisGroupBreveEquivKer E).toContinuousMonoidHom)
     (φ := GaloisPoints.baseChange (Breve E) H (.id E (SeparableClosure (Breve E))))
-    (fun g x ↦ ?_) (absoluteGaloisGroupBreveEquivKer E).surjective
-    (GaloisPoints.baseChange_id_bijective (Breve E) H)).subsingleton
+    (fun g x ↦ ?_) (absoluteGaloisGroupBreveEquivKer E).surjective hφ.injective
+    fun x _ ↦ hφ.surjective x).subsingleton
   rw [Subgroup.smul_def, ContinuousMulEquiv.coe_toContinuousMonoidHom,
     coe_absoluteGaloisGroupBreveEquivKer, weilGroup_smul_galoisPoints_def]
   refine GaloisPoints.baseChange_smul (Breve E)
