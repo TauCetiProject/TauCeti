@@ -172,14 +172,13 @@ theorem ComputesInApps.of_le_of_exists_instance {Q : Problem} {m n : ℕ} {A X�
   · exact h
   · exact (h.succ_of_exists_instance hX₀ hX₀A).of_le (Nat.zero_lt_succ _) hlt
 
-/-- If `C` is downward closed under Turing reducibility, contains `A`, and for every `B ∈ C` and
-every `B`-computable `Q`-instance `X` admits a solution `Y ∈ Q.solutions X` with `Y ⊕ B ∈ C`, then
-`C` contains a member of `T` whenever `ComputesInApps Q m A T`. -/
+/-- If `C` is downward closed under Turing reducibility, contains `A`, and `Q` admits preservation
+of `C` (`Q.AdmitsPreservation C`), then `C` contains a member of `T` whenever
+`ComputesInApps Q m A T`. -/
 theorem ComputesInApps.exists_mem {Q : Problem} {m : ℕ} {A : Set ℕ}
     {T C : Set (Set ℕ)} (h : ComputesInApps Q m A T) (hA : A ∈ C)
     (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → TuringReducible X.oracle Y.oracle → X ∈ C)
-    (hstep : ∀ ⦃B X : Set ℕ⦄, B ∈ C → X ∈ Q.instances → TuringReducible X.oracle B.oracle →
-      ∃ Y ∈ Q.solutions X, Y.join B ∈ C) :
+    (hQ : Q.AdmitsPreservation C) :
     ∃ Y ∈ T, Y ∈ C := by
   induction m generalizing A with
   | zero =>
@@ -187,7 +186,7 @@ theorem ComputesInApps.exists_mem {Q : Problem} {m : ℕ} {A : Set ℕ}
     exact ⟨Y, hY, hdown hA hYA⟩
   | succ m ih =>
     obtain ⟨X', hX', hX'A, hcont⟩ := h
-    obtain ⟨Y', hY', hY'A⟩ := hstep hA hX' hX'A
+    obtain ⟨Y', hY', hY'A⟩ := Problem.admitsPreservation_iff.1 hQ A hA X' hX' hX'A
     have hswap : TuringReducible (A.join Y').oracle (Y'.join A).oracle :=
       Set.join_turingReducible Set.turingReducible_join_right Set.turingReducible_join_left
     exact ih (hcont Y' hY') (hdown hY'A hswap)
@@ -197,9 +196,10 @@ theorem ComputesInApps.exists_mem {Q : Problem} {m : ℕ} {A : Set ℕ}
 theorem ComputesInApps.exists_mem_of_modelsProblem {Q : Problem} {m : ℕ} {A : Set ℕ}
     {T S : Set (Set ℕ)} (h : ComputesInApps Q m A T) (hS : IsTuringIdeal S)
     (hQ : ModelsProblem S Q) (hAS : A ∈ S) : ∃ Y ∈ T, Y ∈ S :=
-  h.exists_mem hAS (fun _ _ hY hXY => hS.mem_of_turingReducible hY hXY) fun _ X hB hX hXB =>
-    let ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 hQ X hX (hS.mem_of_turingReducible hB hXB)
-    ⟨Y, hY, hS.join_mem hYS hB⟩
+  h.exists_mem hAS (fun _ _ hY hXY => hS.mem_of_turingReducible hY hXY)
+    (Problem.admitsPreservation_iff.2 fun _ hB X hX hXB =>
+      let ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 hQ X hX (hS.mem_of_turingReducible hB hXB)
+      ⟨Y, hY, hS.join_mem hYS hB⟩)
 
 /-! ### `m`-application adaptive computable reducibility -/
 

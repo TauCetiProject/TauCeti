@@ -141,10 +141,10 @@ theorem ComputesInApps.exists_turingReducible_of_isPAOver {Q : Problem} {m : ℕ
     (hDA : IsPAOver D A) : ∃ Y ∈ T, TuringReducible Y.oracle D.oracle := by
   obtain ⟨Y, hY, hDY⟩ := h.exists_mem (C := {B | IsPAOver D B}) hDA
     (fun _ _ hDB hXY => hDB.mono .rfl hXY)
-    fun B X hDB hX hXB => by
+    (Problem.admitsPreservation_iff.2 fun B hDB X hX hXB => by
       obtain ⟨E, hEB, hDE⟩ := hDB.exists_between
       obtain ⟨Y', hY', hY'E⟩ := Problem.admitsPASolutions_iff.1 hQ B E hEB X hX hXB
-      exact ⟨Y', hY', hDE.mono .rfl hY'E⟩
+      exact ⟨Y', hY', hDE.mono .rfl hY'E⟩)
   exact ⟨Y, hY, hDY.turingReducible⟩
 
 /-- Finite adaptive computable reducibility preserves admitting solutions in PA degrees downward
