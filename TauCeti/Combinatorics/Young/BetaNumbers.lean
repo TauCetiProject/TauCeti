@@ -251,6 +251,15 @@ theorem colLen_zero_ofBetaSet_le (s : Finset ℕ) : (ofBetaSet s).colLen 0 ≤ s
   · simpa using hμ
   · rw [betaSet_ofBetaSet, card_betaSet]
 
+/-- A packed display reconstructs the empty Young diagram. -/
+@[simp] theorem ofBetaSet_range (r : ℕ) : ofBetaSet (range r) = ⊥ := by
+  rw [← betaSet_bot]
+  exact ofBetaSet_betaSet (by simp)
+
+/-- The empty beta-set reconstructs the empty Young diagram. -/
+@[simp] theorem ofBetaSet_empty : ofBetaSet ∅ = ⊥ := by
+  simpa only [range_zero] using ofBetaSet_range 0
+
 /-- **The beta-numbers of a diagram total its size plus the staircase.**  For a diagram with at most
 `r` rows the row lengths add up to the number of cells, and the shifts add up separately. -/
 theorem sum_betaNumber (μ : YoungDiagram) {r : ℕ} (hμ : μ.colLen 0 ≤ r) :

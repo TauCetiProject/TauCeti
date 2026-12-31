@@ -31,6 +31,12 @@ def ofResidueQuotients (quotients : Fin p → Finset ℕ) : Finset ℕ :=
 theorem ofResidueQuotients_eq_map (quotients : Fin p → Finset ℕ) :
     ofResidueQuotients quotients = (univ.sigma quotients).map p.residueQuotientEmbedding := (rfl)
 
+/-- A number belongs to the assembled set exactly when a listed residue and quotient give it. -/
+theorem mem_ofResidueQuotients_iff {quotients : Fin p → Finset ℕ} {n : ℕ} :
+    n ∈ ofResidueQuotients quotients ↔ ∃ i : Fin p, ∃ x ∈ quotients i, i.val + p * x = n := by
+  rw [ofResidueQuotients_eq_map, mem_map, Sigma.exists]
+  simp only [mem_sigma, mem_univ, true_and, Nat.residueQuotientEmbedding_apply]
+
 /-- An assembled set contains a number exactly when its quotient is listed for its residue. -/
 @[simp] theorem mem_ofResidueQuotients {quotients : Fin p → Finset ℕ} (i : Fin p) (x : ℕ) :
     i.val + p * x ∈ ofResidueQuotients quotients ↔ x ∈ quotients i := by
@@ -38,7 +44,7 @@ theorem ofResidueQuotients_eq_map (quotients : Fin p → Finset ℕ) :
   simp only [mem_sigma, mem_univ, true_and]
 
 /-- The assembled set has one element for each quotient in each residue class. -/
-theorem card_ofResidueQuotients (quotients : Fin p → Finset ℕ) :
+@[simp] theorem card_ofResidueQuotients (quotients : Fin p → Finset ℕ) :
     (ofResidueQuotients quotients).card = ∑ i, (quotients i).card := by
   rw [ofResidueQuotients_eq_map, card_map, card_sigma]
 
