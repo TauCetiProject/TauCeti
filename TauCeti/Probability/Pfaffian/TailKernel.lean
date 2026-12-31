@@ -49,12 +49,13 @@ limit `f = g = Ai` and `γ = 1`, which gives the matrix Airy kernel `TauCeti.goe
   right entry is a primitive of the upper right one in the first variable.
 * `TauCeti.tailSkewKernel_transpose`: the kernel is skew, for differentiable `f` and `g` which decay
   superexponentially together with their derivatives.
-* `TauCeti.tendstoLocallyUniformly_tailSkewKernel_of_ne`: if `F n → f` and `G n → g` with common
-  exponential tails, and `γ n → γ`, then the entries of the kernels other than the upper left one
-  converge locally uniformly.
+* `TauCeti.tendstoLocallyUniformly_tailSkewKernel_of_ne`: if `F n → f` and `G n → g`, each with a
+  common exponential tail of positive rate, and `γ n → γ`, then the entries of the kernels other
+  than the upper left one converge locally uniformly. The two rates may be different.
 * `TauCeti.tendstoLocallyUniformly_tailSkewKernel_zero_zero`,
   `TauCeti.tendstoLocallyUniformly_tailSkewKernel`: if the derivatives also converge with common
-  exponential tails, then the upper left entry, and hence every entry, converges locally uniformly.
+  exponential tails, again of any positive rates, then the upper left entry, and hence every entry,
+  converges locally uniformly.
 
 ## References
 
@@ -291,57 +292,60 @@ end Regularity
 
 section Convergence
 
-variable {ι : Type*} {l : Filter ι} {a a' : ℝ} {F G : ι → ℝ → ℝ} {Γ : ι → ℝ}
+variable {ι : Type*} {l : Filter ι} {a b a' b' : ℝ} {F G : ι → ℝ → ℝ} {Γ : ι → ℝ}
 
 /-- Joint convergence of the upper right entry. -/
-private theorem tendsto_tailSkewKernel_zero_one (ha : 0 < a) (hF : TendstoExpTail a F f l)
-    (hG : TendstoExpTail a G g l) (hΓ : Tendsto Γ l (𝓝 γ)) (x y : ℝ) :
+private theorem tendsto_tailSkewKernel_zero_one (ha : 0 < a) (hb : 0 < b)
+    (hF : TendstoExpTail a F f l) (hG : TendstoExpTail b G g l) (hΓ : Tendsto Γ l (𝓝 γ))
+    (x y : ℝ) :
     Tendsto (fun p : ι × (ℝ × ℝ) ↦ tailSkewKernel (F p.1) (G p.1) (Γ p.1) p.2.1 p.2.2 0 1)
       (l ×ˢ 𝓝 (x, y)) (𝓝 (tailSkewKernel f g γ x y 0 1)) := by
   simp only [tailSkewKernel_apply_zero_one]
-  exact (((hG.tendsto_inner ha ha hF x y).add (hF.tendsto_inner ha ha hG x y)).add
+  exact (((hG.tendsto_inner hb ha hF x y).add (hF.tendsto_inner ha hb hG x y)).add
     ((hG.tendsto_fst x y).mul ((hΓ.comp Filter.tendsto_fst).sub
       ((hF.integral_Ioi ha).tendsto_snd x y)))).div_const 2
 
 /-- Joint convergence of the lower right entry without its jump on the diagonal. -/
-private theorem tendsto_tailSkewKernel_one_one_add_sign (ha : 0 < a)
-    (hF : TendstoExpTail a F f l) (hG : TendstoExpTail a G g l) (hΓ : Tendsto Γ l (𝓝 γ))
+private theorem tendsto_tailSkewKernel_one_one_add_sign (ha : 0 < a) (hb : 0 < b)
+    (hF : TendstoExpTail a F f l) (hG : TendstoExpTail b G g l) (hΓ : Tendsto Γ l (𝓝 γ))
     (x y : ℝ) :
     Tendsto (fun p : ι × (ℝ × ℝ) ↦ tailSkewKernel (F p.1) (G p.1) (Γ p.1) p.2.1 p.2.2 1 1 +
         (SignType.sign (p.2.1 - p.2.2) : ℝ) / 2) (l ×ˢ 𝓝 (x, y))
       (𝓝 (tailSkewKernel f g γ x y 1 1 + (SignType.sign (x - y) : ℝ) / 2)) := by
   have hFi := hF.integral_Ioi ha
-  have hGi := hG.integral_Ioi ha
+  have hGi := hG.integral_Ioi hb
   simp only [tailSkewKernel_apply_one_one, sub_add_cancel]
   exact ((((hΓ.comp Filter.tendsto_fst).mul ((hGi.tendsto_snd x y).sub (hGi.tendsto_fst x y))).add
-    ((hGi.tendsto_fst x y).mul (hFi.tendsto_snd x y))).sub (hGi.tendsto_inner ha ha hF x y)).sub
-      (hFi.tendsto_inner ha ha hG x y) |>.div_const 2
+    ((hGi.tendsto_fst x y).mul (hFi.tendsto_snd x y))).sub (hGi.tendsto_inner hb ha hF x y)).sub
+      (hFi.tendsto_inner ha hb hG x y) |>.div_const 2
 
-/-- **Locally uniform convergence of the upper left entry.** If `F n → f` and `G n → g` with a
-common exponential tail, and if the same holds for the derivatives, then the upper left entry of
-`tailSkewKernel (F n) (G n) (γ n)` converges to that of `tailSkewKernel f g γ`, uniformly on compact
-subsets of `ℝ²`. This entry does not depend on the numbers `γ n` and `γ`, which are arbitrary. -/
-theorem tendstoLocallyUniformly_tailSkewKernel_zero_zero (ha : 0 < a) (ha' : 0 < a')
-    (hF : TendstoExpTail a F f l) (hG : TendstoExpTail a G g l)
+/-- **Locally uniform convergence of the upper left entry.** If `F n → f` and `G n → g`, each
+with a common exponential tail, and if the same holds for the derivatives, then the upper left entry
+of `tailSkewKernel (F n) (G n) (γ n)` converges to that of `tailSkewKernel f g γ`, uniformly on
+compact subsets of `ℝ²`. The rates of the four tails are arbitrary positive numbers. This entry does
+not depend on the numbers `γ n` and `γ`, which are arbitrary. -/
+theorem tendstoLocallyUniformly_tailSkewKernel_zero_zero (ha : 0 < a) (hb : 0 < b)
+    (ha' : 0 < a') (hb' : 0 < b') (hF : TendstoExpTail a F f l) (hG : TendstoExpTail b G g l)
     (hF' : TendstoExpTail a' (fun n ↦ deriv (F n)) (deriv f) l)
-    (hG' : TendstoExpTail a' (fun n ↦ deriv (G n)) (deriv g) l) (Γ : ι → ℝ) (γ : ℝ) :
+    (hG' : TendstoExpTail b' (fun n ↦ deriv (G n)) (deriv g) l) (Γ : ι → ℝ) (γ : ℝ) :
     TendstoLocallyUniformly (fun n (p : ℝ × ℝ) ↦ tailSkewKernel (F n) (G n) (Γ n) p.1 p.2 0 0)
       (fun p ↦ tailSkewKernel f g γ p.1 p.2 0 0) l := by
   simp only [tailSkewKernel_apply_zero_zero]
   exact tendstoLocallyUniformly_of_forall_tendsto_prod_nhds fun p ↦
-    (((hG.tendsto_inner ha ha' hF' p.1 p.2).add (hF.tendsto_inner ha ha' hG' p.1 p.2)).add
+    (((hG.tendsto_inner hb ha' hF' p.1 p.2).add (hF.tendsto_inner ha hb' hG' p.1 p.2)).add
       ((hG.tendsto_fst p.1 p.2).mul (hF.tendsto_snd p.1 p.2))).div_const 2
 
-/-- **Locally uniform convergence of the other entries.** If `F n → f` and `G n → g` with a common
-exponential tail, and if `γ n → γ`, then every entry of `tailSkewKernel (F n) (G n) (γ n)` other
-than the upper left one converges to that of `tailSkewKernel f g γ`, uniformly on compact subsets of
-`ℝ²`. Nothing is assumed about the derivatives. -/
-theorem tendstoLocallyUniformly_tailSkewKernel_of_ne (ha : 0 < a) (hF : TendstoExpTail a F f l)
-    (hG : TendstoExpTail a G g l) (hΓ : Tendsto Γ l (𝓝 γ)) {σ τ : Fin 2}
-    (hστ : (σ, τ) ≠ (0, 0)) :
+/-- **Locally uniform convergence of the other entries.** If `F n → f` and `G n → g`, each with a
+common exponential tail, and if `γ n → γ`, then every entry of `tailSkewKernel (F n) (G n) (γ n)`
+other than the upper left one converges to that of `tailSkewKernel f g γ`, uniformly on compact
+subsets of `ℝ²`. The rates of the two tails are arbitrary positive numbers, and nothing is assumed
+about the derivatives. -/
+theorem tendstoLocallyUniformly_tailSkewKernel_of_ne (ha : 0 < a) (hb : 0 < b)
+    (hF : TendstoExpTail a F f l) (hG : TendstoExpTail b G g l) (hΓ : Tendsto Γ l (𝓝 γ))
+    {σ τ : Fin 2} (hστ : (σ, τ) ≠ (0, 0)) :
     TendstoLocallyUniformly (fun n (p : ℝ × ℝ) ↦ tailSkewKernel (F n) (G n) (Γ n) p.1 p.2 σ τ)
       (fun p ↦ tailSkewKernel f g γ p.1 p.2 σ τ) l := by
-  have h01 := tendsto_tailSkewKernel_zero_one ha hF hG hΓ
+  have h01 := tendsto_tailSkewKernel_zero_one ha hb hF hG hΓ
   fin_cases σ <;> fin_cases τ <;> simp only [Fin.zero_eta, Fin.mk_one,
     tailSkewKernel_apply_one_zero]
   · exact absurd rfl hστ
@@ -353,25 +357,25 @@ theorem tendstoLocallyUniformly_tailSkewKernel_of_ne (ha : 0 < a) (hF : TendstoE
       (F := fun n (p : ℝ × ℝ) ↦ tailSkewKernel (F n) (G n) (Γ n) p.1 p.2 1 1 +
         (SignType.sign (p.1 - p.2) : ℝ) / 2)
       (f := fun p ↦ tailSkewKernel f g γ p.1 p.2 1 1 + (SignType.sign (p.1 - p.2) : ℝ) / 2)
-      fun p ↦ tendsto_tailSkewKernel_one_one_add_sign ha hF hG hΓ p.1 p.2
+      fun p ↦ tendsto_tailSkewKernel_one_one_add_sign ha hb hF hG hΓ p.1 p.2
     rw [Metric.tendstoLocallyUniformly_iff] at h ⊢
     simpa only [dist_add_right] using h
 
-/-- **Locally uniform convergence of the matrix kernels.** If `F n → f` and `G n → g` with a common
-exponential tail, if the same holds for the derivatives, and if `γ n → γ`, then every entry of
-`tailSkewKernel (F n) (G n) (γ n)` converges to that of `tailSkewKernel f g γ`, uniformly on compact
-subsets of `ℝ²`. -/
-theorem tendstoLocallyUniformly_tailSkewKernel (ha : 0 < a) (ha' : 0 < a')
-    (hF : TendstoExpTail a F f l) (hG : TendstoExpTail a G g l)
+/-- **Locally uniform convergence of the matrix kernels.** If `F n → f` and `G n → g`, each with a
+common exponential tail, if the same holds for the derivatives, and if `γ n → γ`, then every entry
+of `tailSkewKernel (F n) (G n) (γ n)` converges to that of `tailSkewKernel f g γ`, uniformly on
+compact subsets of `ℝ²`. The rates of the four tails are arbitrary positive numbers. -/
+theorem tendstoLocallyUniformly_tailSkewKernel (ha : 0 < a) (hb : 0 < b) (ha' : 0 < a')
+    (hb' : 0 < b') (hF : TendstoExpTail a F f l) (hG : TendstoExpTail b G g l)
     (hF' : TendstoExpTail a' (fun n ↦ deriv (F n)) (deriv f) l)
-    (hG' : TendstoExpTail a' (fun n ↦ deriv (G n)) (deriv g) l) (hΓ : Tendsto Γ l (𝓝 γ))
+    (hG' : TendstoExpTail b' (fun n ↦ deriv (G n)) (deriv g) l) (hΓ : Tendsto Γ l (𝓝 γ))
     (σ τ : Fin 2) :
     TendstoLocallyUniformly (fun n (p : ℝ × ℝ) ↦ tailSkewKernel (F n) (G n) (Γ n) p.1 p.2 σ τ)
       (fun p ↦ tailSkewKernel f g γ p.1 p.2 σ τ) l := by
   by_cases h : (σ, τ) = (0, 0)
   · obtain ⟨rfl, rfl⟩ := Prod.mk_inj.1 h
-    exact tendstoLocallyUniformly_tailSkewKernel_zero_zero ha ha' hF hG hF' hG' Γ γ
-  · exact tendstoLocallyUniformly_tailSkewKernel_of_ne ha hF hG hΓ h
+    exact tendstoLocallyUniformly_tailSkewKernel_zero_zero ha hb ha' hb' hF hG hF' hG' Γ γ
+  · exact tendstoLocallyUniformly_tailSkewKernel_of_ne ha hb hF hG hΓ h
 
 end Convergence
 

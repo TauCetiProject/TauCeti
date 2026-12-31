@@ -19,9 +19,11 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Joint
 Scaling limits at the edge of a spectrum produce functions `F n` on the line which converge to a
 limit `f` locally uniformly, and which are bounded on every half-line `[s, ∞)` by one exponential
 `C e^{-at}` for all large `n`. This file names this mode of convergence,
-`TauCeti.TendstoExpTail a F f l`, for superexponentially decaying functions `F n`, and proves that
-it passes, with the same rate `a`, to the tail integrals `t ↦ ∫ₜ^∞ F n`. That it also passes to the
-translates in `L²(0, ∞)` is in `TauCeti.MeasureTheory.Function.L2Space.TailConvergence`.
+`TauCeti.TendstoExpTail a F f l`, for superexponentially decaying functions `F n`. The rate `a` is
+an arbitrary real number in the definition. For a positive rate, `0 < a`, the majorant `C e^{-at}`
+is integrable on `[s, ∞)`, and this file proves that the convergence then passes, with the same rate
+`a`, to the tail integrals `t ↦ ∫ₜ^∞ F n`. That for `0 < a` it also passes to the translates in
+`L²(0, ∞)` is in `TauCeti.MeasureTheory.Function.L2Space.TailConvergence`.
 
 Convergence is stated jointly in the index and the point: `F n t'` tends to `f t` as `n → l` and
 `t' → t`. This implies that the convergence is locally uniform
@@ -36,15 +38,18 @@ trivial, that `f` is continuous (`TauCeti.continuousOn_of_tendsto_prod`).
 
 * `TauCeti.TendstoExpTail.tendsto_fst`, `TauCeti.TendstoExpTail.tendsto_snd`: the values at one of
   two points converge jointly in the index and both points.
-* `TauCeti.TendstoExpTail.exists_isCountablyGenerated`: the convergence holds along a countably
-  generated filter, so that dominated convergence applies to it.
+* `TauCeti.TendstoExpTail.exists_isCountablyGenerated`: the convergence, for any rate, holds along
+  a countably generated filter, as dominated convergence requires.
 * `TauCeti.TendstoExpTail.exists_eventually_norm_comp_add_sub_le`,
   `TauCeti.TendstoExpTail.tendsto_comp_add_sub`: the majorant and the pointwise limit of small
-  translates.
+  translates, for any rate.
 * `TauCeti.TendstoExpTail.exists_eventually_ae_norm_le`,
-  `TauCeti.TendstoExpTail.exists_isCountablyGenerated_dominated_comp_add_sub`: the hypotheses of
-  dominated convergence on a half-line, for the functions and for their small translates.
-* `TauCeti.TendstoExpTail.integral_Ioi`: the tail integrals converge in the same sense.
+  `TauCeti.TendstoExpTail.exists_isCountablyGenerated_dominated_comp_add_sub`: the majorant
+  almost everywhere on a half-line, for the functions and for their small translates, the latter
+  with measurability and the pointwise limit. For a positive rate the majorant is integrable, and
+  these are the hypotheses of dominated convergence.
+* `TauCeti.TendstoExpTail.integral_Ioi`: for a positive rate, the tail integrals converge in the
+  same sense.
 -/
 
 public section
@@ -58,7 +63,8 @@ variable {ι E : Type*} [NormedAddCommGroup E] {l : Filter ι} {a : ℝ}
 
 /-- The superexponentially decaying functions `F n` *converge to `f` with a common exponential
 tail* of rate `a`: jointly in the index and the point, `F n t'` tends to `f t`, and on every
-half-line `[s, ∞)` all `F n` with `n` large are bounded by one function `C e^{-at}`. -/
+half-line `[s, ∞)` all `F n` with `n` large are bounded by one function `C e^{-at}`. The rate is an
+arbitrary real number; the majorant is integrable on `[s, ∞)` if `0 < a`. -/
 structure TendstoExpTail (a : ℝ) (F : ι → ℝ → E) (f : ℝ → E) (l : Filter ι) : Prop where
   /-- Every function of the family decays superexponentially. -/
   superexponentialDecay (n : ι) : SuperexponentialDecay (F n)
@@ -151,9 +157,11 @@ theorem exists_eventually_ae_norm_le (h : TendstoExpTail a F f l) (s : ℝ) :
   (h.exists_norm_le s).imp fun _ hC ↦ hC.mono fun _ hn _ ht ↦
     ae_restrict_of_forall_mem measurableSet_Ioi fun x hx ↦ hn x (ht.trans (le_of_lt hx))
 
-/-- **The hypotheses of dominated convergence for small translates.** Along a countably generated
-filter coarser than `l ×ˢ 𝓝 t`, the translates `x ↦ F n (x + (t' - t))` are a.e. strongly measurable
-on `(t, ∞)`, have there a common exponential majorant of rate `a`, and tend to `f`. -/
+/-- **The setup of dominated convergence for small translates.** Along a countably generated filter
+coarser than `l ×ˢ 𝓝 t`, the translates `x ↦ F n (x + (t' - t))` are a.e. strongly measurable on
+`(t, ∞)`, have there a common exponential majorant `C e^{-ax}`, and tend to `f`. This holds for
+every real rate `a`. For `0 < a` the majorant is integrable on `(t, ∞)`, and dominated convergence
+applies. -/
 theorem exists_isCountablyGenerated_dominated_comp_add_sub (h : TendstoExpTail a F f l) (t : ℝ) :
     ∃ k : Filter (ι × ℝ), k.IsCountablyGenerated ∧ l ×ˢ 𝓝 t ≤ k ∧
       (∀ᶠ p in k, AEStronglyMeasurable (fun x ↦ F p.1 (x + (p.2 - t))) (volume.restrict (Ioi t))) ∧

@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 public import TauCeti.Analysis.SpecialFunctions.Airy.Kernel
-public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
 import TauCeti.Analysis.SpecialFunctions.Airy.Transform
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Kernel
 import TauCeti.MeasureTheory.Function.L2Space.TailConvergence
+import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Edge.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Joint
 
 /-!
@@ -27,7 +26,7 @@ uniformly in large `n`. Together with a Fredholm-determinant formula for the law
 eigenvalue, these give the Tracy–Widom limit.
 
 The proof writes the kernel as an integral along the diagonal
-(`TauCeti.sum_dilatedHermiteFunction_mul_eq_integral_Ioi`); after the edge rescaling it is
+(`TauCeti.Probability.rpow_mul_hermiteKernel_edge_eq_inner`); after the edge rescaling it is
 `½ ∫₀^∞ (χₙ(σ + ζ) φₙ(σ' + ζ) + φₙ(σ + ζ) χₙ(σ' + ζ)) dζ` for the rescaled Hermite functions
 `φₙ`, `χₙ` of indices `n` and `n - 1` at the centre `√(2n)`, a sum of inner products of translates
 of these functions in `L²(0, ∞)`. Both functions converge to `Ai` with a common exponential tail
@@ -39,10 +38,6 @@ convergence is locally uniform convergence.
 
 ## Main results
 
-* `TauCeti.Probability.hermiteEnsembleFunction_two_add_rpow_mul`: the Hermite functions of the
-  ensemble in the edge variable;
-* `TauCeti.Probability.rpow_mul_hermiteKernel_edge_eq_inner`: the rescaled kernel in terms of inner
-  products of translates of Hermite functions in `L²(0, ∞)`;
 * `TauCeti.Probability.tendsto_hermiteKernel_edge`: convergence to the Airy kernel, jointly in
   `n` and the points;
 * `TauCeti.Probability.tendstoLocallyUniformly_hermiteKernel_edge`: locally uniform convergence
@@ -63,58 +58,6 @@ open Filter MeasureTheory Set
 open scoped RealInnerProductSpace Topology
 
 namespace TauCeti.Probability
-
-/-- **The Hermite functions of the ensemble in the edge variable**: at the point `2 + N^{-2/3} σ`
-the `k`-th Hermite function of the ensemble of size `N` is `N^{1/6}` times the edge-rescaled Hermite
-function. -/
-theorem hermiteEnsembleFunction_two_add_rpow_mul (N k : ℕ) (σ : ℝ) :
-    hermiteEnsembleFunction N k (2 + (N : ℝ) ^ (-(2 / 3 : ℝ)) * σ) =
-      (N : ℝ) ^ (1 / 6 : ℝ) * edgeHermiteFunction k N σ := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp [hermiteEnsembleFunction_def]
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero hN
-  have hb : 0 < (N : ℝ) ^ (2 / 3 : ℝ) := Real.rpow_pos_of_pos hN0 _
-  have h1 : (N : ℝ) ^ (1 / 6 : ℝ) * ((N : ℝ) ^ (1 / 6 : ℝ) * √((N : ℝ) ^ (2 / 3 : ℝ))⁻¹) = 1 := by
-    rw [Real.sqrt_inv, Real.sqrt_eq_rpow, ← Real.rpow_mul hN0.le, ← Real.rpow_neg hN0.le,
-      ← Real.rpow_add hN0, ← Real.rpow_add hN0]
-    norm_num
-  have h2 : ((N : ℝ) ^ (2 / 3 : ℝ))⁻¹ * (σ + (N : ℝ) ^ (2 / 3 : ℝ) * 2) =
-      2 + (N : ℝ) ^ (-(2 / 3 : ℝ)) * σ := by
-    rw [Real.rpow_neg hN0.le]
-    field_simp
-    ring
-  rw [edgeHermiteFunction_eq_mul_dilatedHermiteFunction, dilatedHermiteFunction_mul
-    (inv_nonneg.2 hb.le), h2, hermiteEnsembleFunction_eq_dilatedHermiteFunction]
-  linear_combination -(dilatedHermiteFunction √(N / 2) k (2 + (N : ℝ) ^ (-(2 / 3 : ℝ)) * σ)) * h1
-
-/-- **The rescaled kernel along the diagonal**: with the edge-rescaled Hermite functions `φ` and `χ`
-of indices `n` and `n - 1`, `n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3})` is half the sum of the
-inner products `⟪χ(· + σ), φ(· + σ')⟫` and `⟪φ(· + σ), χ(· + σ')⟫` in `L²(0, ∞)`, that is
-`½ ∫₀^∞ (χ(σ + ζ) φ(σ' + ζ) + φ(σ + ζ) χ(σ' + ζ)) dζ`. -/
-theorem rpow_mul_hermiteKernel_edge_eq_inner (n : ℕ) (σ σ' : ℝ) :
-    (n : ℝ) ^ (-(2 / 3 : ℝ)) * hermiteKernel n (2 + σ * (n : ℝ) ^ (-(2 / 3 : ℝ)))
-      (2 + σ' * (n : ℝ) ^ (-(2 / 3 : ℝ))) =
-      (⟪tailTranslate (edgeHermiteFunction (n - 1) n) σ,
-          tailTranslate (edgeHermiteFunction n n) σ'⟫ +
-        ⟪tailTranslate (edgeHermiteFunction n n) σ,
-          tailTranslate (edgeHermiteFunction (n - 1) n) σ'⟫) / 2 := by
-  have hφ := superexponentialDecay_edgeHermiteFunction n n
-  have hχ := superexponentialDecay_edgeHermiteFunction (n - 1) n
-  rw [hχ.inner_tailTranslate_tailTranslate hφ, hφ.inner_tailTranslate_tailTranslate hχ,
-    ← integral_add (((hχ.comp_add_const σ).mul (hφ.comp_add_const σ')).integrableOn_Ioi 0)
-      (((hφ.comp_add_const σ).mul (hχ.comp_add_const σ')).integrableOn_Ioi 0)]
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [edgeHermiteFunction_def]
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
-  have hb : 0 < (n : ℝ) ^ (2 / 3 : ℝ) := Real.rpow_pos_of_pos hn0 _
-  rw [Real.rpow_neg hn0.le, mul_comm σ, mul_comm σ', inv_mul_hermiteKernel_add_inv_mul n hb,
-    sum_dilatedHermiteFunction_mul_eq_integral_Ioi (by positivity), ← integral_div]
-  refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
-  simp only [edgeHermiteFunction_eq_mul_dilatedHermiteFunction, add_right_comm _ ζ, add_comm ζ,
-    mul_mul_mul_comm ((n : ℝ) ^ ((1 : ℝ) / 6)), ← mul_add]
-  rw [← sq, rpow_one_div_six_sq_eq, mul_assoc 2, mul_div_cancel_left₀ _ two_ne_zero]
-
-/-! ### The edge limit of the Hermite kernel -/
 
 /-- **The soft-edge limit of the Hermite kernel**, jointly in the size and the points:
 `n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3}) → K_Ai(σ₀, σ₀')` as `n → ∞` and

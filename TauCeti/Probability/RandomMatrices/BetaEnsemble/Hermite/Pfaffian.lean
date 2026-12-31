@@ -48,10 +48,12 @@ the kernel, which is the normalization in which the kernel has a scaling limit.
   probabilities.
 * `TauCeti.Probability.goeKernel_apply_zero_one` and its companions: the entries of the kernel.
 * `TauCeti.Probability.hasDerivAt_goeKernel_zero_one`,
-  `TauCeti.Probability.goeKernel_apply_one_one_eq_integral`: the diagonal entries are a derivative
-  and a primitive of the upper right entry; the same for the rescaled kernel in
-  `TauCeti.Probability.hasDerivAt_goeRescaledKernel_zero_one` and
-  `TauCeti.Probability.goeRescaledKernel_apply_one_one_eq_integral`.
+  `TauCeti.Probability.hasDerivAt_goeRescaledKernel_zero_one`: the upper left entry of the kernel,
+  and of the rescaled kernel, is the derivative of the upper right one in the second variable.
+* `TauCeti.Probability.goeKernel_apply_one_one_eq_integral`: the lower right entry of the kernel is
+  a primitive of the upper right one in the first variable, minus `sign(x - y) / 2`.
+* `TauCeti.Probability.goeRescaledKernel_apply_one_one_eq_integral`: the same for the rescaled
+  kernel with step `h`, where the subtracted term is `sign(h (x - y)) / 2`.
 * `TauCeti.Probability.exists_forall_norm_goeRescaledKernel_le`: the rescaled kernel is bounded on
   compact sets.
 * `TauCeti.Probability.kernelPfaffian_goeRescaledKernel`: the Pfaffians of the rescaled kernel.

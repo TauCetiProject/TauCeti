@@ -12,18 +12,20 @@ import Mathlib.Analysis.InnerProductSpace.Continuous
 /-!
 # Convergence of the translates of functions with a common exponential tail
 
-Let real functions `F n` on the line converge to `f` with a common exponential tail
-(`TauCeti.TendstoExpTail`). This file proves that the curves `t ↦ F n (· + t)` of their translates
-in `L²(0, ∞)`, `TauCeti.tailTranslate (F n)`, converge to that of `f` in the same sense. Hence the
-kernels `(x, y) ↦ ∫₀^∞ F n (x + t) G n (y + t) dt` built from two such families converge jointly in
-the index and the points. The Airy kernel is a limit of this form.
+Let real functions `F n` on the line converge to `f` with a common exponential tail `C e^{-at}` of
+positive rate `a` (`TauCeti.TendstoExpTail`). The square of this majorant is then integrable on
+half-lines `[s, ∞)`. This file proves that the curves `t ↦ F n (· + t)` of the translates in
+`L²(0, ∞)`, `TauCeti.tailTranslate (F n)`, converge to that of `f` in the same sense. Hence the
+kernels `(x, y) ↦ ∫₀^∞ F n (x + t) G n (y + t) dt` built from two such families, whose positive
+rates may be different, converge jointly in the index and the points. The Airy kernel is a limit of
+this form.
 
 ## Main results
 
-* `TauCeti.TendstoExpTail.tailTranslate`: the curves of translates in `L²(0, ∞)` converge with a
-  common exponential tail of the same rate.
-* `TauCeti.TendstoExpTail.tendsto_inner`: the inner products of the translates of two families
-  converge jointly in the index and the two points.
+* `TauCeti.TendstoExpTail.tailTranslate`: for a positive rate, the curves of translates in
+  `L²(0, ∞)` converge with a common exponential tail of the same rate.
+* `TauCeti.TendstoExpTail.tendsto_inner`: for positive rates, the inner products of the
+  translates of two families converge jointly in the index and the two points.
 -/
 
 public section
@@ -52,8 +54,8 @@ protected theorem tailTranslate (ha : 0 < a) (h : TendstoExpTail a F f l) :
       norm_tailTranslate_le_of_norm_le_mul_exp ha (hn t ht)⟩
 
 /-- **Convergence of the inner products of translates.** If `F n → f` and `G n → g` with common
-exponential tails, then `⟪F n (· + x'), G n (· + y')⟫` in `L²(0, ∞)`, the integral
-`∫₀^∞ F n (t + x') G n (t + y') dt`, tends to `⟪f(· + x), g(· + y)⟫` as `n → l` and
+exponential tails of positive rates `a` and `b`, then `⟪F n (· + x'), G n (· + y')⟫` in `L²(0, ∞)`,
+the integral `∫₀^∞ F n (t + x') G n (t + y') dt`, tends to `⟪f(· + x), g(· + y)⟫` as `n → l` and
 `(x', y') → (x, y)`. -/
 theorem tendsto_inner (ha : 0 < a) (hb : 0 < b) (hF : TendstoExpTail a F f l)
     (hG : TendstoExpTail b G g l) (x y : ℝ) :

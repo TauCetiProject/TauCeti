@@ -15,15 +15,16 @@ import TauCeti.Analysis.SpecialFunctions.Airy.Transform
 
 Let `K_Ai` be the Airy kernel (`TauCeti.airyKernel`) and
 `S(x, y) = K_Ai(x, y) + ½ Ai(x) (1 - ∫_y^∞ Ai)`. The local eigenvalue statistics of the Gaussian
-orthogonal ensemble at the soft edge are described by the `2 × 2` matrix kernel
+orthogonal ensembles of even size at the soft edge are described by the `2 × 2` matrix kernel
 
 `K(x, y) = !![∂_y S(x, y), S(x, y); -S(y, x), ∫_y^x S(t, y) dt - sign(x - y) / 2]`,
 
-(`TauCeti.goeAiryKernel`): the limiting correlation functions are the Pfaffians `pf [K(xᵢ, xⱼ)]`,
-and the limiting gap probabilities the Fredholm Pfaffians of `K`. It is the counterpart at the edge
-of the matrix sine kernel `TauCeti.goeSineKernel`. This file defines the kernel, in the form of
-Anderson–Guionnet–Zeitouni, and proves its elementary properties. The convergence of the kernels of
-the Gaussian orthogonal ensembles to it is in
+(`TauCeti.goeAiryKernel`): along even sizes, the limiting correlation functions are the Pfaffians
+`pf [K(xᵢ, xⱼ)]`, and the limiting gap probability of a bounded measurable set is the Fredholm
+Pfaffian of `K` on this set. The kernel is the counterpart at the edge of the matrix sine kernel
+`TauCeti.goeSineKernel`. This file defines the kernel, in the form of Anderson–Guionnet–Zeitouni,
+and proves its elementary properties. The convergence of the kernels of the Gaussian orthogonal
+ensembles of even size to it, with these two consequences, is in
 `TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.EdgeLimit`.
 
 ## Main definitions
@@ -36,8 +37,10 @@ the Gaussian orthogonal ensembles to it is in
   `TauCeti.tailSkewKernel` of the pair `Ai`, `Ai` and the number `1`.
 * `TauCeti.goeAiryKernel_transpose`: the kernel is skew, `K(y, x)ᵀ = -K(x, y)`.
 * `TauCeti.goeAiryKernel_self`: the diagonal value.
-* `TauCeti.hasDerivAt_goeAiryKernel_zero_one`, `TauCeti.goeAiryKernel_apply_one_one_eq_integral`:
-  the diagonal entries are a derivative and a primitive of the upper right entry.
+* `TauCeti.hasDerivAt_goeAiryKernel_zero_one`: the upper left entry is the derivative of the upper
+  right one in the second variable.
+* `TauCeti.goeAiryKernel_apply_one_one_eq_integral`: the lower right entry is a primitive of the
+  upper right one in the first variable, minus `sign(x - y) / 2`.
 * `TauCeti.measurable_goeAiryKernel`: the entries are measurable.
 
 ## References
@@ -57,7 +60,7 @@ open Matrix MeasureTheory Set
 namespace TauCeti
 
 /-- The **matrix Airy kernel of the orthogonal ensembles**, the soft-edge scaling limit of the
-matrix kernel of the Gaussian orthogonal ensemble: with
+matrix kernels of the Gaussian orthogonal ensembles of even size: with
 `S(x, y) = K_Ai(x, y) + ½ Ai(x) (1 - ∫_y^∞ Ai)` its upper entries are `∂_y S(x, y)` and `S(x, y)`,
 and its lower entries are `-S(y, x)` and
 `-∫ₓ^∞ K_Ai(t, y) dt + ½ (∫_y^∞ Ai - ∫ₓ^∞ Ai + ∫ₓ^∞ Ai · ∫_y^∞ Ai) - ½ sign(x - y)`. -/
@@ -129,7 +132,7 @@ theorem hasDerivAt_goeAiryKernel_zero_one (x y : ℝ) :
     superexponentialDecay_deriv_airyAi 1 x y
 
 /-- **The lower right entry of the matrix Airy kernel is a primitive of the upper right one** in the
-first variable, apart from its jump on the diagonal. -/
+first variable, minus the jump `sign(x - y) / 2` on the diagonal. -/
 theorem goeAiryKernel_apply_one_one_eq_integral (x y : ℝ) : goeAiryKernel x y 1 1 =
     (∫ t in y..x, goeAiryKernel t y 0 1) - (SignType.sign (x - y) : ℝ) / 2 := by
   rw [goeAiryKernel_eq_tailSkewKernel]

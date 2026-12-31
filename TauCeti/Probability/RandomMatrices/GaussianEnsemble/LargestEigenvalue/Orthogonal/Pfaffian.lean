@@ -17,14 +17,15 @@ import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.EdgeLimit
 # The Tracy–Widom distribution at `β = 1` as a Fredholm Pfaffian
 
 The Tracy–Widom distribution function `F₁` (`TauCeti.tracyWidomOne`) is defined through the
-Hastings–McLeod function, and it is the limit law of the largest eigenvalue of the Gaussian
-orthogonal ensemble at the soft edge. The gap probabilities of the same ensemble in bounded sets
-converge to the Fredholm Pfaffians of the matrix Airy kernel `TauCeti.goeAiryKernel`. This file
-compares the two limits and identifies `F₁(s)` with the Fredholm Pfaffian of the matrix Airy kernel
-on `(s, ∞)`, understood as the limit of the Fredholm Pfaffians on `(s, b]` as `b → ∞`.
+Hastings–McLeod function. Along even sizes, it is the limit law of the largest eigenvalue of the
+Gaussian orthogonal ensemble at the soft edge, and the gap probabilities of the same ensemble in
+bounded measurable sets converge to the Fredholm Pfaffians of the matrix Airy kernel
+`TauCeti.goeAiryKernel`. This file compares the two limits and identifies `F₁(s)` with the Fredholm
+Pfaffian of the matrix Airy kernel on `(s, ∞)`, understood as the limit of the Fredholm Pfaffians on
+`(s, b]` as `b → ∞`.
 
 If no eigenvalue exceeds `s`, then none lies in `(s, b]`; and if none lies in `(s, b]`, then either
-none exceeds `s`, or the largest one exceeds `b`. In the limit of large size this gives
+none exceeds `s`, or the largest one exceeds `b`. In the limit of large even size this gives
 
 `F₁(s) ≤ Pf(s, b] ≤ F₁(s) + (1 - F₁(b))`
 
