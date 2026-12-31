@@ -14,8 +14,6 @@ import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.Gaussian
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
-import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
-import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 import TauCeti.Analysis.Sobolev.BesselPotential.ImaginaryOrder
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -48,9 +46,10 @@ reverse inclusion the case `a = 0`, `b = s`. Calderón's identity
 `[H^{0,p₀}, H^{0,p₁}]_θ = H^{0,p_θ}` and the isometry `J^{s_θ} : H^{s_θ,p_θ} ≃ H^{0,p_θ}` finish
 the proof.
 
-To interpolate along `J^{λ(z)}`, the family is applied to elementary admissible functions
-`G z = exp (δ z² + ω z) x` with `x ∈ H^{a₀,p₀} ∩ H^{a₁,p₁}`, which are dense among all admissible
-functions (Calderón's density lemma, applied through
+To interpolate along `J^{λ(z)}`, first apply the family to the generators
+`G z = exp (δ z² + ω z) x` with `δ > 0`, `ω : ℝ` and `x ∈ H^{a₀,p₀} ∩ H^{a₁,p₁}`. Their complex
+linear span is dense among all admissible functions in the boundary-trace norm
+(Calderón's density lemma, applied through
 `TauCeti.CompatibleCouple.ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces`). If
 `λ₀ ≤ λ₁`, the function `z ↦ J^{λ(z)} x` is computed from the component of `x` in `H^{a₁,p₁}` as
 `J^{-b₁} J^{λ(z) - λ₁} J^{a₁} x`, where `re (λ(z) - λ₁) = (1 - re z) (λ₀ - λ₁) ≤ 0` on the strip,
@@ -68,7 +67,7 @@ The Gaussian factor `exp ((z - θ)²)` absorbs this growth, so the norms are equ
   isomorphism `[H^{s₀,p₀}, H^{s₁,p₁}]_θ ≃L[ℂ] H^{s_θ,p_θ}`, with
   `TauCeti.CompatibleCouple.toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_apply`.
 
-The following applications concern Hilbert targets.
+The following applications hold for complex UMD targets.
 
 * `TemperedDistribution.MemSobolev.map_of_memSobolev_of_memSobolev`: a continuous linear map of
   tempered distributions that maps `H^{s₀,p₀}` into `H^{t₀,q₀}` and `H^{s₁,p₁}` into `H^{t₁,q₁}`
@@ -78,7 +77,7 @@ The following applications concern Hilbert targets.
   `H^{s,p}` into `H^{s,q}`.
 * `BesselPotentialSpace.exists_norm_inclusion_le_mul_norm_inclusion_rpow_mul_norm_rpow`: the
   interpolation inequality `‖u‖_{H^{t,p}} ≤ C ‖u‖_{H^{r,p}} ^ (1 - θ) ‖u‖_{H^{s,p}} ^ θ` for
-  `t = (1 - θ) r + θ s`; for `p = 2` it holds with `C = 1`
+  `t = (1 - θ) r + θ s`; for Hilbert targets and `p = 2` it holds with `C = 1`
   (`BesselPotentialSpace.norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow`).
 
 ## References
@@ -104,8 +103,6 @@ open scoped ENNReal NNReal SchwartzMap BesselPotentialSpace BoundedContinuousFun
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-section UMDTarget
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   [CompleteSpace F]
@@ -624,6 +621,7 @@ theorem sumSpaceEmbed_toSum_besselPotentialSpaceComplexMethodContinuousLinearEqu
 /-- `besselPotentialSpaceComplexMethodContinuousLinearEquiv` sends the class in
 `[H^{s₀,p₀}, H^{s₁,p₁}]_θ` of an element `x` of the intersection `H^{s₀,p₀} ∩ H^{s₁,p₁}` to the
 element of `H^{s_θ,p}` with the tempered distribution of `x`. -/
+@[simp high]
 theorem toDistr_besselPotentialSpaceComplexMethodContinuousLinearEquiv_ofInter (hp₀ : 1 < p₀)
     (hp₀_top : p₀ ≠ ∞) (hp₁ : 1 < p₁) (hp₁_top : p₁ ≠ ∞)
     (hF : UMD.beta ℝ F p₀ ≠ ∞) (hθ : θ ∈ Ioo (0 : ℝ) 1)
@@ -659,19 +657,16 @@ end CompatibleCouple
 
 end TauCeti
 
-end UMDTarget
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
-
 namespace TemperedDistribution
 
 open TauCeti TauCeti.CompatibleCouple
 
-variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G]
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
   {s₀ s₁ t₀ t₁ θ : ℝ} {p₀ p₁ p q₀ q₁ q : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)]
   [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] [Fact (1 ≤ q)]
 
-/-- **Interpolation of Bessel-potential regularity.** Let `1 < p₀, p₁, q₀, q₁ < ∞`, `0 < θ < 1`,
+/-- **Interpolation of Bessel-potential regularity on UMD spaces.**
+Let `1 < p₀, p₁, q₀, q₁ < ∞`, `0 < θ < 1`,
 `s_θ = (1 - θ) s₀ + θ s₁`, `t_θ = (1 - θ) t₀ + θ t₁`, `1 / p = (1 - θ) / p₀ + θ / p₁` and
 `1 / q = (1 - θ) / q₀ + θ / q₁`. A continuous linear map `A` of tempered distributions that maps
 `H^{s₀,p₀}` into `H^{t₀,q₀}` and `H^{s₁,p₁}` into `H^{t₁,q₁}` also maps `H^{s_θ,p}` into
@@ -680,7 +675,8 @@ variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteS
 `H^{s,p}` into `H^{s,q}` for `q ≤ p`. -/
 theorem MemSobolev.map_of_memSobolev_of_memSobolev (hp₀ : 1 < p₀) (hp₀_top : p₀ ≠ ∞)
     (hp₁ : 1 < p₁) (hp₁_top : p₁ ≠ ∞) (hq₀ : 1 < q₀) (hq₀_top : q₀ ≠ ∞) (hq₁ : 1 < q₁)
-    (hq₁_top : q₁ ≠ ∞) (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    (hq₁_top : q₁ ≠ ∞) (hF : UMD.beta ℝ F p₀ ≠ ∞) (hG : UMD.beta ℝ G q₀ ≠ ∞)
+    (hθ : θ ∈ Ioo (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
     (A : 𝓢'(E, F) →L[ℂ] 𝓢'(E, G)) (h₀ : ∀ u, MemSobolev s₀ p₀ u → MemSobolev t₀ q₀ (A u))
@@ -694,10 +690,6 @@ theorem MemSobolev.map_of_memSobolev_of_memSobolev (hp₀ : 1 < p₀) (hp₀_top
   set T₁ := BesselPotentialSpace.mapCLM A fun v : H^{s₁, p₁}(E, F) ↦ h₁ _ v.memSobolev_toDistr
   have hT (x : C.inter) : D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x)) :=
     D.sumSpaceEmbed_injective (by simpa [T₀, T₁, C, D] using congr_arg A (C.embed₀_interFst x))
-  have hF := (UMD.beta_complex_ne_top_iff_real (E := F) hp₀.le).mp
-    (UMD.beta_ne_top_iff.mpr (UMD.exists_cubeBound_hilbert hp₀ hp₀_top))
-  have hG := (UMD.beta_complex_ne_top_iff_real (E := G) hq₀.le).mp
-    (UMD.beta_ne_top_iff.mpr (UMD.exists_cubeBound_hilbert hq₀ hq₀_top))
   set eC := besselPotentialSpaceComplexMethodContinuousLinearEquiv E F s₀ s₁ p₀ p₁ hp₀ hp₀_top
     hp₁ hp₁_top hF hθ hp
   set eD := besselPotentialSpaceComplexMethodContinuousLinearEquiv E G t₀ t₁ q₀ q₁ hq₀ hq₀_top
@@ -717,12 +709,13 @@ theorem MemSobolev.map_of_memSobolev_of_memSobolev (hp₀ : 1 < p₀) (hp₀_top
   rw [← hx] at hu'
   simpa [← hu', T₀, T₁, C, D] using h
 
-/-- **Real orders from integer orders.** Let `1 < p, q < ∞`. A continuous linear map `A` of
-tempered distributions that maps `H^{k,p}` into `H^{k,q}` for every integer `k` with
-`|k| ≤ ⌈|s|⌉` also maps `H^{s,p}` into `H^{s,q}`. For non-integer `s`, interpolate between the
-integer orders `⌊s⌋` and `⌊s⌋ + 1`. -/
+/-- **Real orders from integer orders on UMD spaces.** Let `1 < p, q < ∞`.
+A continuous linear map `A` of tempered distributions that maps `H^{k,p}` into `H^{k,q}` for every
+integer `k` with `|k| ≤ ⌈|s|⌉` also maps `H^{s,p}` into `H^{s,q}`. For non-integer `s`, interpolate
+between the integer orders `⌊s⌋` and `⌊s⌋ + 1`. -/
 theorem MemSobolev.map_of_forall_intCast (hp : 1 < p) (hp_top : p ≠ ∞) (hq : 1 < q)
-    (hq_top : q ≠ ∞) {s : ℝ} (A : 𝓢'(E, F) →L[ℂ] 𝓢'(E, G))
+    (hq_top : q ≠ ∞) (hF : UMD.beta ℝ F p ≠ ∞) (hG : UMD.beta ℝ G q ≠ ∞)
+    {s : ℝ} (A : 𝓢'(E, F) →L[ℂ] 𝓢'(E, G))
     (hA : ∀ k : ℤ, k.natAbs ≤ ⌈|s|⌉₊ → ∀ u, MemSobolev k p u → MemSobolev k q (A u))
     {u : 𝓢'(E, F)} (hu : MemSobolev s p u) : MemSobolev s q (A u) := by
   have h₀ := Int.natAbs_floor_le_natCeil_abs s
@@ -741,8 +734,8 @@ theorem MemSobolev.map_of_forall_intCast (hp : 1 < p) (hp_top : p ≠ ∞) (hq :
       r⁻¹ = ENNReal.ofReal (1 - Int.fract s) * r⁻¹ + ENNReal.ofReal (Int.fract s) * r⁻¹ :=
     (ofReal_one_sub_mul_add_ofReal_mul (Ioo_subset_Icc_self hθ') _).symm
   rw [hθ] at hu ⊢
-  exact map_of_memSobolev_of_memSobolev hp hp_top hp hp_top hq hq_top hq hq_top hθ' (hr p) (hr q)
-    A (hA _ h₀) (hA _ (Int.natAbs_floor_add_one_le_natCeil_abs hs)) hu
+  exact map_of_memSobolev_of_memSobolev hp hp_top hp hp_top hq hq_top hq hq_top hF hG hθ'
+    (hr p) (hr q) A (hA _ h₀) (hA _ (Int.natAbs_floor_add_one_le_natCeil_abs hs)) hu
 
 end TemperedDistribution
 
@@ -752,23 +745,22 @@ open TauCeti TauCeti.CompatibleCouple
 
 variable {r s t θ : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **The interpolation inequality of the `H^{·,p}` scale.** Let `1 < p < ∞`, `0 < θ < 1` and
+/-- **The interpolation inequality of the `H^{·,p}` scale on UMD spaces.**
+Let `1 < p < ∞`, `0 < θ < 1` and
 `t = (1 - θ) r + θ s` with `r ≤ t ≤ s`. There is `C` with
 `‖u‖_{H^{t,p}} ≤ C ‖u‖_{H^{r,p}} ^ (1 - θ) ‖u‖_{H^{s,p}} ^ θ` for every `u ∈ H^{s,p}(E, F)`. It
 comes from the complex interpolation `[H^{r,p}, H^{s,p}]_θ = H^{t,p}`
-(`TauCeti.CompatibleCouple.besselPotentialSpaceComplexMethodContinuousLinearEquiv`); for `p = 2`
-the inequality holds with `C = 1`
+(`TauCeti.CompatibleCouple.besselPotentialSpaceComplexMethodContinuousLinearEquiv`).
+For Hilbert targets and `p = 2` the inequality holds with `C = 1`
 (`BesselPotentialSpace.norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow`). -/
 theorem exists_norm_inclusion_le_mul_norm_inclusion_rpow_mul_norm_rpow (hp : 1 < p)
-    (hp_top : p ≠ ∞) (hrt : r ≤ t) (hts : t ≤ s) (hθ : θ ∈ Ioo (0 : ℝ) 1)
-    (ht : t = (1 - θ) * r + θ * s) :
+    (hp_top : p ≠ ∞) (hF : UMD.beta ℝ F p ≠ ∞) (hrt : r ≤ t) (hts : t ≤ s)
+    (hθ : θ ∈ Ioo (0 : ℝ) 1) (ht : t = (1 - θ) * r + θ * s) :
     ∃ C : ℝ, ∀ u : H^{s, p}(E, F),
       ‖inclusion hts u‖ ≤ C * ‖inclusion (hrt.trans hts) u‖ ^ (1 - θ) * ‖u‖ ^ θ := by
   have hpθ : p⁻¹ = ENNReal.ofReal (1 - θ) * p⁻¹ + ENNReal.ofReal θ * p⁻¹ :=
     (ofReal_one_sub_mul_add_ofReal_mul (Ioo_subset_Icc_self hθ) _).symm
   let C := besselPotentialSpace E F r p s p
-  have hF := (UMD.beta_complex_ne_top_iff_real (E := F) hp.le).mp
-    (UMD.beta_ne_top_iff.mpr (UMD.exists_cubeBound_hilbert hp hp_top))
   let e : C.ComplexMethodSpace θ ≃L[ℂ] H^{(1 - θ) * r + θ * s, p}(E, F) :=
     besselPotentialSpaceComplexMethodContinuousLinearEquiv E F r s p p hp hp_top hp hp_top hF hθ hpθ
   refine ⟨‖e.toContinuousLinearMap‖, fun u ↦ ?_⟩
@@ -778,7 +770,7 @@ theorem exists_norm_inclusion_le_mul_norm_inclusion_rpow_mul_norm_rpow (hp : 1 <
   have hx : inclusion hts u = (e (ComplexMethodSpace.ofInter θ x)).copy t ht.symm := by
     refine ext ?_
     rw [toDistr_copy _ ht.symm]
-    simp [x, e, C, ComplexMethodSpace.toSum_ofInter ⟨hθ.1.le, hθ.2.le⟩]
+    simp [x, e, C]
   calc ‖inclusion hts u‖ = ‖e (ComplexMethodSpace.ofInter θ x)‖ := by
         rw [hx, norm_copy]
     _ ≤ ‖e.toContinuousLinearMap‖ * ‖ComplexMethodSpace.ofInter θ x‖ :=
