@@ -41,6 +41,8 @@ The uniform-continuity and completion-transport arguments are extracted and gene
 
 ## Main definitions
 
+* `Valuation.valuationSubringEquivWithValInteger`: identifies `v.valuationSubring` with the
+  `ValuativeRel` integer ring of `WithVal v`.
 * `ValuationRing.equivIntegerWithVal`: identifies a valuation domain with the integer subring in
   its fraction field equipped with the canonical valuation.
 
@@ -74,6 +76,10 @@ The uniform-continuity and completion-transport arguments are extracted and gene
   valuations reflects topological nilpotence.
 * `Valuation.IsEquiv.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with
   compatible valuations induces a map of completions compatible with the extended valuations.
+* `Valuation.coe_valuationSubringEquivWithValInteger` and
+  `Valuation.coe_valuationSubringEquivWithValInteger_symm`: on underlying elements,
+  `Valuation.valuationSubringEquivWithValInteger` and its inverse are `WithVal.toVal v` and
+  `WithVal.ofVal`.
 * `Valuation.Completion.congr_refl`, `Valuation.Completion.congr_trans` and
   `Valuation.Completion.congr_symm`: functoriality.
 * `Valuation.Completion.valued_eq_extension`: the completed valuation is the extension
@@ -96,6 +102,39 @@ theorem Valuation.Integers.withVal {O R Γ₀ : Type*} [CommRing O] [CommRing R]
   exists_of_le_one := fun {x} hx ↦ by
     obtain ⟨a, ha⟩ := hv.exists_of_le_one (r := x.ofVal) hx
     exact ⟨a, WithVal.ofVal_injective v ha⟩
+
+namespace Valuation
+
+/-- Identify `v.valuationSubring` with the `ValuativeRel` integer ring of `WithVal v`. -/
+noncomputable def valuationSubringEquivWithValInteger {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) :
+    v.valuationSubring ≃+* (ValuativeRel.valuation (WithVal v)).integer :=
+  (WithVal.equiv v).symm.restrict v.valuationSubring
+    (ValuativeRel.valuation (WithVal v)).integer fun x ↦ by
+      rw [Valuation.mem_valuationSubring_iff, Valuation.mem_integer_iff,
+        WithVal.equiv_symm_apply]
+      have h := (ValuativeRel.isEquiv (WithVal.valuation v)
+        (ValuativeRel.valuation (WithVal v))).le_one_iff_le_one (x := WithVal.toVal v x)
+      simpa only [WithVal.valuation_apply_eq_ofVal, WithVal.ofVal_toVal] using h
+
+/-- On underlying elements, `Valuation.valuationSubringEquivWithValInteger` is
+`WithVal.toVal v`. -/
+@[simp]
+theorem coe_valuationSubringEquivWithValInteger {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) (x : v.valuationSubring) :
+    (v.valuationSubringEquivWithValInteger x : WithVal v) = WithVal.toVal v (x : K) :=
+  (RingEquiv.restrict_apply_coe _ _ _ _ x).trans (WithVal.equiv_symm_apply v x)
+
+/-- On underlying elements, `(Valuation.valuationSubringEquivWithValInteger v).symm` is
+`WithVal.ofVal`. -/
+@[simp]
+theorem coe_valuationSubringEquivWithValInteger_symm {K Γ₀ : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+    (x : (ValuativeRel.valuation (WithVal v)).integer) :
+    (v.valuationSubringEquivWithValInteger.symm x : K) = (x : WithVal v).ofVal :=
+  (RingEquiv.restrict_symm_apply_coe _ _ _ _ x).trans (WithVal.equiv_apply v x)
+
+end Valuation
 
 namespace ValuationRing
 

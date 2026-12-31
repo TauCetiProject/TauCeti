@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 public import Mathlib.Topology.Algebra.Valued.WithVal
 
-import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuativeRel.ValuationSubring
 import TauCeti.Topology.Algebra.ValuativeRel.Completion
 import TauCeti.Topology.Algebra.Valued.Integer
@@ -71,23 +70,6 @@ theorem coe_valuationSubringToCompletion (v : Valuation K Γ₀) (x : v.valuatio
         (Valued.v : Valuation v.Completion Γ₀).valuationSubring) : v.Completion) =
       (WithVal.toVal v (x : K) : WithVal v) :=
   (rfl)
-
-/-- Identify `v.valuationSubring` with the `ValuativeRel` integer ring of `WithVal v`. -/
-private noncomputable def valuationSubringEquivWithValInteger (v : Valuation K Γ₀) :
-    v.valuationSubring ≃+* (ValuativeRel.valuation (WithVal v)).integer :=
-  ((WithVal.equiv v).valuationSubringComap v.valuationSubring).symm.trans
-    (RingEquiv.subringCongr <| by
-      ext x
-      change v x.ofVal ≤ 1 ↔ ValuativeRel.valuation (WithVal v) x ≤ 1
-      exact (ValuativeRel.isEquiv (WithVal.valuation v)
-        (ValuativeRel.valuation (WithVal v))).le_one_iff_le_one)
-
-private theorem coe_valuationSubringEquivWithValInteger (v : Valuation K Γ₀)
-    (x : v.valuationSubring) :
-    (valuationSubringEquivWithValInteger v x : WithVal v) = WithVal.toVal v (x : K) := by
-  rw [valuationSubringEquivWithValInteger, RingEquiv.trans_apply,
-    RingEquiv.coe_subringCongr_apply, RingEquiv.valuationSubringComap_symm_apply_coe,
-    WithVal.equiv_symm_apply]
 
 /-- Compatibility of the transported integer algebra map with `valuationSubringToCompletion`. -/
 private theorem valuationSubringEquivInteger_symm_algebraMap (v : Valuation K Γ₀)
