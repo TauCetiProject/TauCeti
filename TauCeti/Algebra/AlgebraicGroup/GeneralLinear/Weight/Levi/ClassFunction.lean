@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Restriction
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Invariants
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Determinant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Discriminant
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Levi.Geometry
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.GenericPoint
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.BlockSymmetric
+import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
@@ -208,10 +208,9 @@ theorem eq_zero_of_mem_classFunctions_of_weightLeviDiagonalCoordinateMap_eq_zero
     {f : weightLeviCoordinateHopfAlgebra R w}
     (hf : f ∈ HopfAlgebra.classFunctions R (weightLeviCoordinateHopfAlgebra R w))
     (h : (weightLeviDiagonalCoordinateMap R w).hom f = 0) : f = 0 := by
-  let H := weightLeviCoordinateHopfAlgebra R w
-  have := FaithfulSMul.trans H (FractionRing H) (AlgebraicClosure (FractionRing H))
   refine HopfAlgebra.eq_zero_of_mem_classFunctions_of_discr_ne_zero
-    (AlgebraicClosure (FractionRing H)) (discr_weightLeviGenericMatrix_ne_zero w) hf fun x hx ↦ ?_
+    (AlgebraicClosure (FractionRing (weightLeviCoordinateHopfAlgebra R w)))
+    (discr_weightLeviGenericMatrix_ne_zero w) hf fun x hx ↦ ?_
   obtain ⟨g, s, hconj⟩ :=
     exists_eq_mul_mapDomain_weightLeviDiagonalCoordinateMap_mul_inv_of_separable w x
       (IsAlgClosed.splits _) hx

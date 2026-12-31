@@ -117,6 +117,19 @@ theorem map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap :
     ← weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient w, weightLeviGenericMatrix_def,
     Matrix.map_map, BialgHom.coe_comp]
 
+/-- A point of the diagonal torus, viewed in the weight Levi and then in `GL_N`, is that point viewed
+in `GL_N`. -/
+private theorem mapDomain_mkQuotient_mapDomain_weightLeviDiagonalCoordinateMap
+    {A : Type*} [CommRing A] [Algebra R A]
+    (s : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A)) :
+    (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
+        (weightLeviDefiningHopfIdeal R w)).hom.mapDomain
+          ((weightLeviDiagonalCoordinateMap R w).hom.mapDomain s) = diagonalTorusPoints s := by
+  have h := mapPointsFunctor_diagonalTorusCoordinateMap_app (R := R) (N := N) (CommAlgCat.of R A) s
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h
+  rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
+    weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient, h]
+
 /-- The matrix of a point of the diagonal torus, viewed in the weight Levi, is the diagonal matrix
 of its coordinates. -/
 @[simp↓]
@@ -126,11 +139,9 @@ theorem coe_weightLeviPointsMulEquiv_mapDomain_weightLeviDiagonalCoordinateMap
     ((weightLeviPointsMulEquiv w ((weightLeviDiagonalCoordinateMap R w).hom.mapDomain s) :
         GL (Fin N) A) : Matrix (Fin N) (Fin N) A) =
       Matrix.diagonal fun i ↦ (SplitTorus.pointsMulEquiv s (ULift.up i) : A) := by
-  have h := mapPointsFunctor_diagonalTorusCoordinateMap_app (R := R) (N := N) (CommAlgCat.of R A) s
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply] at h
-  rw [coe_weightLeviPointsMulEquiv, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient, h, pointsMulEquiv_diagonalTorusPoints,
-    Matrix.GeneralLinearGroup.coe_diagonal_apply]
+  rw [coe_weightLeviPointsMulEquiv,
+    mapDomain_mkQuotient_mapDomain_weightLeviDiagonalCoordinateMap,
+    pointsMulEquiv_diagonalTorusPoints, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   simp only [diagonalTorusCoordinates_apply]
 
 end Restriction
@@ -148,17 +159,9 @@ private theorem mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
         ((CommHopfAlgCat.Hom.mapPointsFunctor
           (weightLeviDiagonalCoordinateMap R w)).app A f) =
       diagonalTorusPoints f := by
-  -- `quotientPointsHom` and `CommHopfAlgCat.Hom.mapPointsFunctor` use definitionally equal
-  -- presentations of the quotient point type, but no theorem rewrites across the residual `GrpCat`
-  -- wrapper.
-  change (CommHopfAlgCat.Hom.mapPointsFunctor
-      (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
-        (weightLeviDefiningHopfIdeal R w))).app A
-      ((CommHopfAlgCat.Hom.mapPointsFunctor
-        (weightLeviDiagonalCoordinateMap R w)).app A f) = _
-  rw [← CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
-    mkQuotient_comp_weightLeviDiagonalCoordinateMap]
-  exact mapPointsFunctor_diagonalTorusCoordinateMap_app A f
+  rw [CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    ← BialgHom.mapDomain_apply]
+  exact mapDomain_mkQuotient_mapDomain_weightLeviDiagonalCoordinateMap w f
 
 private theorem bijective_mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
     (w : Fin N → ℤ) (hw : Function.Injective w) (A : CommAlgCat.{u} R) :

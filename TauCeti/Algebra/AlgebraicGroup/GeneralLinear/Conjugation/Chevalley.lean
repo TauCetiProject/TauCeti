@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.GenericPoint
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.BlockSymmetric
+import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClassFunction
@@ -177,10 +178,9 @@ private theorem eq_zero_of_forall_diagonalPoint {f : coordinateHopfAlgebra R n}
       (diagonalPoint (R := R) t).ofConv f = 0) : f = 0 := by
   -- The generic matrix has nonzero discriminant, so it is enough to conjugate the points at which
   -- its characteristic polynomial is separable.
-  let H := coordinateHopfAlgebra R n
-  have := FaithfulSMul.trans H (FractionRing H) (AlgebraicClosure (FractionRing H))
   refine HopfAlgebra.eq_zero_of_mem_classFunctions_of_discr_ne_zero
-    (AlgebraicClosure (FractionRing H)) discr_genericMatrix_ne_zero hf fun x hx ↦ ?_
+    (AlgebraicClosure (FractionRing (coordinateHopfAlgebra R n)))
+    discr_genericMatrix_ne_zero hf fun x hx ↦ ?_
   obtain ⟨g, s, hconj⟩ :=
     exists_eq_mul_diagonalPoint_mul_inv_of_separable x (IsAlgClosed.splits _) hx
   exact ⟨g, diagonalPoint s, hconj, h s⟩
