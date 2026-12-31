@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Abelian
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Antipode
 public import TauCeti.Algebra.Lie.UniversalEnveloping.CenterEigenspace
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Dual
+import TauCeti.Algebra.Lie.UniversalEnveloping.Kernel
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
@@ -160,22 +161,26 @@ theorem map_centralAction (f : M →ₗ⁅R,L⁆ N) (z : Subalgebra.center R U) 
     f (centralAction R L M z m) = centralAction R L N z (f m) :=
   map_representation R L M N f (z : U) m
 
+/-- A central element acts by zero through `centralAction` exactly when it does as an element of
+`U(L)`. -/
+private theorem mem_ker_centralAction_iff {z : Subalgebra.center R U} :
+    z ∈ RingHom.ker (centralAction R L M : Subalgebra.center R U →+* End R M) ↔
+      (z : U) ∈ RingHom.ker (representation R L M : U →+* End R M) := by
+  simp only [RingHom.mem_ker, RingHom.coe_coe, LinearMap.ext_iff, centralAction_apply]
+
 /-- A central element that kills a Lie module kills every Lie module that embeds in it. -/
 theorem ker_centralAction_le_of_injective (f : M →ₗ⁅R,L⁆ N) (hf : Function.Injective f) :
     RingHom.ker (centralAction R L N : Subalgebra.center R U →+* End R N) ≤
-      RingHom.ker (centralAction R L M : Subalgebra.center R U →+* End R M) := fun z hz ↦ by
-  rw [RingHom.mem_ker, RingHom.coe_coe] at hz ⊢
-  ext m
-  exact hf (by rw [map_centralAction, hz, LinearMap.zero_apply, LinearMap.zero_apply, map_zero])
+      RingHom.ker (centralAction R L M : Subalgebra.center R U →+* End R M) := fun _ hz ↦
+  mem_ker_centralAction_iff.2 <|
+    ker_representation_le_of_injective hf (mem_ker_centralAction_iff.1 hz)
 
 /-- A central element that kills a Lie module kills every quotient of it. -/
 theorem ker_centralAction_le_of_surjective (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f) :
     RingHom.ker (centralAction R L M : Subalgebra.center R U →+* End R M) ≤
-      RingHom.ker (centralAction R L N : Subalgebra.center R U →+* End R N) := fun z hz ↦ by
-  rw [RingHom.mem_ker, RingHom.coe_coe] at hz ⊢
-  ext n
-  obtain ⟨m, rfl⟩ := hf n
-  rw [← map_centralAction, hz, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
+      RingHom.ker (centralAction R L N : Subalgebra.center R U →+* End R N) := fun _ hz ↦
+  mem_ker_centralAction_iff.2 <|
+    ker_representation_le_of_surjective hf (mem_ker_centralAction_iff.1 hz)
 
 /-- A central element that kills a generating set of a Lie module acts by zero. -/
 theorem centralAction_eq_zero_of_lieSpan_eq_top {S : Set M} (hS : LieSubmodule.lieSpan R L S = ⊤)

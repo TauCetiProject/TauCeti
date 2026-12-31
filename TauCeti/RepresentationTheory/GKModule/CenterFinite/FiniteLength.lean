@@ -102,7 +102,8 @@ theorem exists_hasInfinitesimalCharacter_quotient_comap_incl_of_covBy [IsAlgClos
       obtain ⟨p, hp, hpz⟩ := hint z
       refine ⟨p, hp, ?_⟩
       rw [← Polynomial.aeval_def, Polynomial.aeval_algHom_apply] at hpz ⊢
-      exact hker hpz
+      have := hker (by rwa [RingHom.mem_ker, RingHom.coe_coe])
+      rwa [RingHom.mem_ker, RingHom.coe_coe] at this
   exact ⟨χ, hχ, hχ.ker_centralAction_eq ▸ hker⟩
 
 /-- **Subspaces that see the irreducible subquotients.** Let `M` be a module on which `K` commutes
@@ -177,8 +178,8 @@ theorem isHarishChandraModule_iff_finiteDimensional_quotient_ker_centralAction
   obtain ⟨E, _, h⟩ := exists_finiteDimensional_forall_covBy hZ hE
   exact (isHarishChandraModule_iff _).2 ⟨hM, exists_lieSpan_eq_top_of_forall_covBy h⟩
 
-/-- **Finite length from `Z`-finiteness.** Let `M` be a module on which `K` commutes with the centre,
-with annihilator of finite codimension in the centre. Suppose that for each `χ` a finite-dimensional
+/-- **Finite length from `Z`-finiteness.** Let `M` be a module on which `K` commutes with the
+centre, with annihilator of finite codimension in the centre. Suppose that for each `χ` a finite-dimensional
 subspace of `M` contains, for all consecutive `(𝔤, K)`-submodules `N ⋖ N'` such that `N' / N` has
 infinitesimal character `χ`, a vector of `N'` outside `N`. Then the `(𝔤, K)`-submodules of `M`
 satisfy both chain conditions. Admissibility is not needed. -/

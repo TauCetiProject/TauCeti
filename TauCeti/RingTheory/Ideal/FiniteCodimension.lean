@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
-import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
@@ -44,8 +44,8 @@ end AlgHom
 
 namespace Ideal
 
-/-- If `A ⧸ I` is a finite module over the base ring, for a left ideal `I` of `A`, then only finitely
-many algebra homomorphisms from `A` to a commutative domain vanish on `I`. -/
+/-- If `A ⧸ I` is a finite module over the base ring, for a left ideal `I` of `A`, then only
+finitely many algebra homomorphisms from `A` to a commutative domain vanish on `I`. -/
 theorem finite_setOf_le_ker {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [CommRing B]
     [IsDomain B] [Algebra R B] (I : Ideal A) [Module.Finite R (A ⧸ I)] :
     {φ : A →ₐ[R] B | I ≤ RingHom.ker (φ : A →+* B)}.Finite := by
@@ -54,20 +54,15 @@ theorem finite_setOf_le_ker {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] 
   have hIJ : I ≤ J := TwoSidedIdeal.gc.le_u_l I
   have : Module.Finite R (A ⧸ J) := Module.Finite.of_surjective
     ((Submodule.factor hIJ).restrictScalars R) (Submodule.factor_surjective hIJ)
-  have hJ (φ : A →ₐ[R] B) (hφ : I ≤ RingHom.ker (φ : A →+* B)) :
-      J ≤ RingHom.ker (φ : A →+* B) := by
-    rw [← Ideal.asIdeal_toTwoSided (RingHom.ker (φ : A →+* B))] at hφ ⊢
-    exact TwoSidedIdeal.asIdeal_le_asIdeal.2 (TwoSidedIdeal.gc.l_le hφ)
-  -- A homomorphism from `A ⧸ J` sends each of finitely many generators to a root of a fixed monic
-  -- polynomial. The quotient need not be free over `R`, so `Finite.algHom` does not apply.
-  have : Finite ((A ⧸ J) →ₐ[R] B) := by
-    obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := A ⧸ J)
-    choose p hp hpa using fun a : A ⧸ J ↦ Algebra.IsIntegral.isIntegral (R := R) a
-    refine Finite.of_injective (β := ∀ a : s, (p a).rootSet B)
-      (fun ψ a ↦ ⟨ψ a, Polynomial.mem_rootSet'.2 ⟨((hp a).map _).ne_zero, ?_⟩⟩) fun ψ ψ' h ↦ ?_
-    · rw [Polynomial.aeval_algHom_apply, Polynomial.aeval_def, hpa, map_zero]
-    · exact AlgHom.toLinearMap_injective <| LinearMap.ext_on hs fun a ha ↦
-        congrArg Subtype.val (congrFun h ⟨a, ha⟩)
+  have hJ (φ : A →ₐ[R] B) (hφ : I ≤ RingHom.ker (φ : A →+* B)) (a : A) (ha : a ∈ J) :
+      φ a = 0 := by
+    rw [← Ideal.asIdeal_toTwoSided (RingHom.ker (φ : A →+* B))] at hφ
+    have := TwoSidedIdeal.asIdeal_le_asIdeal.2 (TwoSidedIdeal.gc.l_le hφ) ha
+    rwa [Ideal.asIdeal_toTwoSided, RingHom.mem_ker, RingHom.coe_coe] at this
+  -- Mathlib has the finiteness for homomorphisms to a field, here the fraction field of `B`.
+  have : Finite ((A ⧸ J) →ₐ[R] B) :=
+    .of_injective (fun ψ ↦ (IsScalarTower.toAlgHom R B (FractionRing B)).comp ψ) fun _ _ h ↦
+      (AlgHom.cancel_left (IsFractionRing.injective B (FractionRing B))).1 h
   exact (Set.finite_range fun ψ : (A ⧸ J) →ₐ[R] B ↦ ψ.comp (Ideal.Quotient.mkₐ R J)).subset
     fun φ hφ ↦ ⟨Ideal.Quotient.liftₐ J φ (hJ φ hφ), Ideal.Quotient.liftₐ_comp J φ (hJ φ hφ)⟩
 

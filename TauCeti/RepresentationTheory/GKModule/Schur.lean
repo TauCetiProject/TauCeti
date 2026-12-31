@@ -117,7 +117,6 @@ theorem exists_ne_zero_apply_eq_smul [IsAlgClosed k] [Nontrivial V]
 given by the eigenvalue. -/
 theorem IsIrreducible.apply_eq_smul_of_apply_eq_smul (hM : M.IsIrreducible) {f : Hom M M} {c : k}
     {w : V} (hw : w ≠ 0) (hfw : f w = c • w) (v : V) : f v = c • v := by
-  have := hM.nontrivial
   -- The eigenspace of `f` for `c` is a `(𝔤, K)`-submodule containing `w ≠ 0`, hence everything.
   have hN : f.eigenspace c = ⊤ :=
     (hM.eq_bot_or_eq_top _).resolve_left fun h ↦
@@ -180,6 +179,10 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter_of_isIntegral [IsAlgClose
   obtain ⟨w, hw⟩ := hc.exists_hasEigenvector
   let f : Hom M M := ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ },
     fun g v ↦ by simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
-  exact ⟨c, hM.apply_eq_smul_of_apply_eq_smul (f := f) hw.2 hw.apply_eq_smul⟩
+  have hf (v : V) : f v = centralAction k 𝔤 V z v := by
+    simp only [f, Hom.coe_mk, LieModuleHom.coe_mk]
+  refine ⟨c, fun v ↦ ?_⟩
+  rw [← hf]
+  exact hM.apply_eq_smul_of_apply_eq_smul hw.2 ((hf w).trans hw.apply_eq_smul) v
 
 end TauCeti.GKModule
