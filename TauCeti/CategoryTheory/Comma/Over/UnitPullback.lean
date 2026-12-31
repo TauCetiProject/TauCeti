@@ -22,6 +22,9 @@ back to `Y` gives a relative version of the unit for each `X ⟶ Y`.
   relative unit when it preserves this pullback and `L η` is invertible at `X` and `Y`.
 * Under the same assumptions, `CategoryTheory.Over.isLocal_homMk_of_preservesLimit`
   gives unique extension along the relative unit into objects with cartesian unit square.
+* `CategoryTheory.Over.comp_map_lift_of_preservesLimit` identifies the composite with
+  the unit at the pullback when `L` preserves it, sends the unit at `Y` to a monomorphism
+  and `L η = η L` at `X`.
 * If moreover `L η = η L` at `X`, `CategoryTheory.Over.isPullback_unit_of_preservesLimit`
   shows that the new projection has cartesian unit square.
 
@@ -95,6 +98,20 @@ theorem isLocal_homMk_of_preservesLimit :
     simpa only [j, homMk_left] using isIso_map_lift_of_preservesLimit η h
   exact bijective_precomp_of_isPullback j η hZ
 
+omit [IsIso (L.map (η.app X.left))] [IsIso (L.map (η.app Y))] in
+include h in
+/-- For a pullback preserved by `L`, if the mapped unit at the base is mono and
+`L η = η L` at `X`, the first projection followed by the image of any lift of
+the unit at `X` along that projection is the unit at the pullback. -/
+theorem comp_map_lift_of_preservesLimit [Mono (L.map (η.app Y))]
+    (he : L.map (η.app X.left) = η.app (L.obj X.left))
+    {j : X.left ⟶ P.left} (hj : j ≫ a = η.app X.left) :
+    a ≫ L.map j = η.app P.left := by
+  have ha : Mono (L.map a) := (L.map_isPullback h).mono_fst_of_mono
+  apply (cancel_mono (L.map a)).mp
+  rw [Category.assoc, ← L.map_comp, hj, he]
+  exact η.naturality a
+
 include h in
 /-- If `L` preserves the pullback `h`, inverts the unit at `X` and `Y`, and `L η = η L`
 at `X`, the unit square at the projection of `P` is cartesian. -/
@@ -105,11 +122,8 @@ theorem isPullback_unit_of_preservesLimit
   have hi : IsIso (L.map j) := isIso_map_lift_of_preservesLimit η h
   have sq : IsPullback (L.map j) (L.map X.hom) (L.map P.hom) (𝟙 _) :=
     .of_horiz_isIso ⟨by rw [← L.map_comp, h.lift_snd, Functor.id_map, Category.comp_id]⟩
-  have ha : IsIso (L.map a) := (L.map_isPullback h).isIso_fst_of_isIso
-  have e : a ≫ L.map j = η.app P.left := by
-    apply (cancel_mono (L.map a)).mp
-    rw [Category.assoc, ← L.map_comp, h.lift_fst, he]
-    exact η.naturality a
+  have e : a ≫ L.map j = η.app P.left :=
+    comp_map_lift_of_preservesLimit η h he (h.lift_fst ..)
   simpa only [e, Category.comp_id] using h.paste_horiz sq
 
 end CategoryTheory.Over

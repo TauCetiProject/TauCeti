@@ -6,26 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
-public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.Comma.Over.UnitPullback
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # The relative unit on a slice
 
-For a natural transformation `η : 𝟭 C ⟶ L` to an endofunctor, the relative construction
-over `Y` applies `L` and pulls back along `η.app Y`. This gives the unit used to extend
-maps over the base in relative compactification.
+A natural transformation `e : F ⟶ G` gives a map on slices over `Y` by applying
+`G` and pulling back along `e.app Y`. For `F = 𝟭 C` this gives the unit used to
+extend maps over the base in relative compactification.
 
-* `CategoryTheory.Over.relativeUnit` gives the natural unit when pullbacks along
-  `η.app Y` exist. Under this assumption, `CategoryTheory.Over.isIso_relativeUnit_app_iff`
-  characterizes its invertible components by cartesian naturality squares.
-* If `L` preserves the pullback for `X`, inverts the unit at `X.left` and `Y`, and
-  `L η = η L` at `X.left`, then `CategoryTheory.Over.isIso_relativeUnit_app_obj_of_preservesLimit`
-  gives invertibility at the image of `X`. Without requiring invertibility at `X.left`,
-  `CategoryTheory.Over.map_relativeUnit_app_of_preservesLimit` identifies that component
-  with the image of the component at `X`.
+* `CategoryTheory.Over.relativeUnit` transposes `postMap e` when pullbacks along
+  `e.app Y` exist. `CategoryTheory.Over.relativeUnit_app` gives the transpose at each
+  object. `CategoryTheory.Over.relativeUnit_app_left_fst` and
+  `CategoryTheory.Over.relativeUnit_app_left_snd` give its projections.
+  `CategoryTheory.Over.isIso_relativeUnit_app_iff` characterizes
+  its invertible components by cartesian naturality squares.
+* For `η : 𝟭 C ⟶ L`, if `L` preserves the pullback for `X` and inverts the unit at
+  `X.left` and `Y`, `CategoryTheory.Over.isLocal_relativeUnit_app_of_preservesLimit`
+  gives unique extension into objects with invertible relative unit. If also
+  `L η = η L` at `X.left`, `CategoryTheory.Over.isIso_relativeUnit_app_obj_of_preservesLimit`
+  gives invertibility at the image of `X`.
+* With the same preservation and equality,
+  `CategoryTheory.Over.map_relativeUnit_app_of_preservesLimit`
+  identifies the unit at the image with the image of the unit. This only requires
+  that `L` send the unit at `Y` to a monomorphism.
 
 ## References
 
@@ -43,48 +50,73 @@ namespace CategoryTheory.Over
 
 open Limits
 
-variable {C : Type*} [Category* C] {L : C ⥤ C} {Y : C}
-  (η : 𝟭 C ⟶ L) [HasPullbacksAlong (η.app Y)]
+section
 
-/-- When pullbacks along `η.app Y` exist, the relative unit is the transpose of
-`postMap η` under the base change adjunction. -/
-noncomputable def relativeUnit : 𝟭 (Over Y) ⟶ post L ⋙ pullback (η.app Y) where
-  app X := (mapPullbackAdj (η.app Y)).homEquiv X ((post L).obj X) ((postMap η).app X)
+variable {T D : Type*} [Category* T] [Category* D] {F G : T ⥤ D} {Y : T}
+  (e : F ⟶ G) [HasPullbacksAlong (e.app Y)]
+
+/-- When pullbacks along `e.app Y` exist, the relative unit is the transpose of
+`postMap e` under the base change adjunction. -/
+noncomputable def relativeUnit : post F ⟶ post G ⋙ pullback (e.app Y) where
+  app X := (mapPullbackAdj (e.app Y)).homEquiv ((post F).obj X) ((post G).obj X) ((postMap e).app X)
   naturality {X Z} f :=
-    (mapPullbackAdj (η.app Y)).homEquiv_naturality_left_square f
-      ((postMap η).app Z) ((postMap η).app X) ((post L).map f) ((postMap η).naturality f)
+    (mapPullbackAdj (e.app Y)).homEquiv_naturality_left_square ((post F).map f)
+      ((postMap e).app Z) ((postMap e).app X) ((post G).map f) ((postMap e).naturality f)
 
-/-- When pullbacks along `η.app Y` exist, the component is the adjoint transpose
-of the map induced by `η`. -/
+/-- When pullbacks along `e.app Y` exist, the component is the adjoint transpose
+of the map induced by `e`. -/
 theorem relativeUnit_app (X : Over Y) :
-    (relativeUnit η).app X =
-      (mapPullbackAdj (η.app Y)).homEquiv X ((post L).obj X) ((postMap η).app X) :=
+    (relativeUnit e).app X =
+      (mapPullbackAdj (e.app Y)).homEquiv ((post F).obj X) ((post G).obj X) ((postMap e).app X) :=
   (rfl)
 
-/-- When pullbacks along `η.app Y` exist, the first projection of the relative unit
-is the original unit at the source. -/
+/-- When pullbacks along `e.app Y` exist, the first projection of the relative unit
+is the component of the transformation at the source. -/
 @[reassoc (attr := simp)]
 theorem relativeUnit_app_left_fst (X : Over Y) :
-    ((relativeUnit η).app X).left ≫ pullback.fst (L.map X.hom) (η.app Y) = η.app X.left := by
+    ((relativeUnit e).app X).left ≫ pullback.fst (G.map X.hom) (e.app Y) = e.app X.left := by
   rw [relativeUnit_app]
-  exact mapPullbackAdj_homEquiv_left_fst (η.app Y) ((postMap η).app X)
+  exact mapPullbackAdj_homEquiv_left_fst (e.app Y) ((postMap e).app X)
 
-/-- When pullbacks along `η.app Y` exist, the second projection of the relative unit
-is the structure map. -/
+/-- When pullbacks along `e.app Y` exist, the second projection of the relative unit
+is the image of the structure map under `F`. -/
 @[reassoc (attr := simp)]
 theorem relativeUnit_app_left_snd (X : Over Y) :
-    ((relativeUnit η).app X).left ≫ pullback.snd (L.map X.hom) (η.app Y) = X.hom :=
-  w ((relativeUnit η).app X)
+    ((relativeUnit e).app X).left ≫ pullback.snd (G.map X.hom) (e.app Y) = F.map X.hom :=
+  w ((relativeUnit e).app X)
 
-/-- When pullbacks along `η.app Y` exist, the relative unit at `X` is invertible
+/-- When pullbacks along `e.app Y` exist, the relative unit at `X` is invertible
 exactly when the naturality square at its structure map is cartesian. -/
 theorem isIso_relativeUnit_app_iff (X : Over Y) :
-    IsIso ((relativeUnit η).app X) ↔ IsPullback (η.app X.left) X.hom (L.map X.hom) (η.app Y) := by
+    IsIso ((relativeUnit e).app X) ↔
+      IsPullback (e.app X.left) (F.map X.hom) (G.map X.hom) (e.app Y) := by
   rw [relativeUnit_app]
-  exact isIso_mapPullbackAdj_homEquiv_iff (η.app Y) ((postMap η).app X)
+  exact isIso_mapPullbackAdj_homEquiv_iff (e.app Y) ((postMap e).app X)
 
+end
+
+variable {C : Type*} [Category* C] {L : C ⥤ C} {Y : C}
+  (η : 𝟭 C ⟶ L) [HasPullbacksAlong (η.app Y)]
 variable (X : Over Y) [PreservesLimit (cospan (L.map X.hom) (η.app Y)) L]
   [IsIso (L.map (η.app X.left))] [IsIso (L.map (η.app Y))]
+
+/-- If `L` preserves the pullback for `X` and inverts the unit at `X.left` and `Y`,
+maps from `X` to an object with invertible relative unit extend uniquely along
+the relative unit at `X`. -/
+theorem isLocal_relativeUnit_app_of_preservesLimit :
+    ObjectProperty.isLocal (fun Z : Over Y => IsIso ((relativeUnit η).app Z))
+      ((relativeUnit η).app X) := by
+  let P : Over Y := (post (X := Y) L ⋙ pullback (η.app Y)).obj X
+  let h : IsPullback (pullback.fst (L.map X.hom) (η.app Y)) P.hom (L.map X.hom) (η.app Y) :=
+    IsPullback.of_hasPullback _ _
+  have hj : (relativeUnit η).app X =
+      homMk (U := X) (V := P) (h.lift _ _ (η.naturality X.hom).symm) (h.lift_snd ..) := by
+    apply hom_ext_of_isPullback (G := (post (X := Y) L).obj X) h
+    exact (relativeUnit_app_left_fst η X).trans (h.lift_fst ..).symm
+  rw [hj]
+  intro Z hZ
+  exact isLocal_homMk_of_preservesLimit (X := X) (P := P) η h Z
+    ((isIso_relativeUnit_app_iff η Z).mp hZ)
 
 /-- If pullbacks along `η.app Y` exist, `L` preserves the pullback for `X`, inverts the unit
 at `X.left` and `Y`, and `L η = η L` at `X.left`, the relative unit at the image is invertible. -/
@@ -95,29 +127,21 @@ theorem isIso_relativeUnit_app_obj_of_preservesLimit
   exact isPullback_unit_of_preservesLimit (Y := Y) η
     (IsPullback.of_hasPullback (L.map X.hom) (η.app Y)) he
 
-omit [IsIso (L.map (η.app X.left))] in
-/-- If pullbacks along `η.app Y` exist, `L` preserves the pullback for `X`, inverts the unit
-at `Y`, and `L η = η L` at `X.left`, applying the relative construction to
+omit [IsIso (L.map (η.app X.left))] [IsIso (L.map (η.app Y))] in
+/-- If `L` preserves the pullback for `X`, sends the unit at `Y` to a monomorphism
+and satisfies `L η = η L` at `X.left`, applying the relative construction to
 the unit at `X` gives the unit at its image. -/
-theorem map_relativeUnit_app_of_preservesLimit
+theorem map_relativeUnit_app_of_preservesLimit [Mono (L.map (η.app Y))]
     (he : L.map (η.app X.left) = η.app (L.obj X.left)) :
     (post (X := Y) L ⋙ pullback (η.app Y)).map ((relativeUnit (Y := Y) η).app X) =
       (relativeUnit (Y := Y) η).app ((post (X := Y) L ⋙ pullback (η.app Y)).obj X) := by
-  let a := pullback.fst (L.map X.hom) (η.app Y)
-  have ha : IsIso (L.map a) :=
-    (L.map_isPullback (IsPullback.of_hasPullback (L.map X.hom) (η.app Y))).isIso_fst_of_isIso
   let P : Over Y := (post (X := Y) L ⋙ pullback (η.app Y)).obj X
   apply hom_ext_of_isPullback (G := (post (X := Y) L).obj P)
     (IsPullback.of_hasPullback _ _)
-  simp only [Functor.comp_map, pullback_map_left, pullback.lift_fst, Functor.comp_obj,
-    Functor.id_obj]
-  -- Over.post has no projection lemmas for the structure map and underlying morphism.
-  -- Unfold those two projections to apply the component formula.
-  change a ≫ L.map ((relativeUnit (Y := Y) η).app X).left =
-    ((relativeUnit (Y := Y) η).app P).left ≫ pullback.fst (L.map P.hom) (η.app Y)
-  rw [relativeUnit_app_left_fst (Y := Y) η P]
-  apply (cancel_mono (L.map a)).mp
-  rw [Category.assoc, ← L.map_comp, relativeUnit_app_left_fst (Y := Y) η X, he]
-  exact η.naturality a
+  simp only [Functor.comp_map, pullback_map_left, pullback.lift_fst, Functor.comp_obj]
+  dsimp only [post_obj, post_map, mk_left, mk_hom, homMk_left]
+  exact (comp_map_lift_of_preservesLimit (X := X) (P := P) η
+    (IsPullback.of_hasPullback (L.map X.hom) (η.app Y)) he
+    (relativeUnit_app_left_fst η X)).trans (relativeUnit_app_left_fst η P).symm
 
 end CategoryTheory.Over
