@@ -120,7 +120,8 @@ theorem mk_map_mul_iwahoriWeylLift_inl {l : GL (Fin n) O}
     rw [← map_mul, ← map_inv, ← map_mul]
     congr 1
     ext i <;> simp [r]
-  have hlr := iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori (w := r) (g := l)
+  have hlr := iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup
+    (J := IsLocalRing.maximalIdeal O) (w := r) (g := l)
     (hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self π) hu (fun i j _ ↦ by simp [r])
     fun i j hij hr ↦ by
       have h : i < j := by simpa [r] using hr
@@ -167,7 +168,8 @@ theorem mk_iwahoriWeylLift_inl_mem_occurringClasses (ha : Antitone a) {x y : Per
   have hle {i j : Fin n} (hij : b₂ i j ≠ 0) : i ≤ j :=
     not_lt.1 fun h ↦ hij (UpperTriangularGroup.mem_iff.1 hb₂ h)
   -- conjugation by `(t_λ y)⁻¹` maps `b₂` into the Iwahori subgroup
-  have hb₂' := iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori (w := (.inl a * .inr y)⁻¹) (g := b₂)
+  have hb₂' := iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup
+    (J := IsLocalRing.maximalIdeal O) (w := (.inl a * .inr y)⁻¹) (g := b₂)
     (hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self π) hu
     (fun i j hij ↦ by simpa using ha (hle hij))
     fun i j hij hr ↦ by

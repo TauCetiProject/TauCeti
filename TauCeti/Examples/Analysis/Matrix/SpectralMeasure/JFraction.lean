@@ -44,16 +44,6 @@ theorem measureReal_univ : specMeasure.real Set.univ = 3 := by
   norm_num at h
   exact h
 
-/-- The spectral measure has finite moments. -/
-theorem integrable_pow (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) specMeasure := by
-  rw [specMeasure_def]
-  exact IsHermitian.integrable_vectorSpectralMeasure _ _ _
-
-/-- The support of the spectral measure has three points. -/
-theorem encard_support : specMeasure.support.encard = (3 : ℕ) := by
-  rw [← ncard_support_specMeasure, specMeasure_def,
-    (IsHermitian.finite_support_vectorSpectralMeasure _ _).cast_ncard_eq]
-
 private theorem integral_real (f : ℝ → ℝ) : ∫ x, f x ∂specMeasure = f 1 + f 2 + f 4 := by
   exact_mod_cast (integral_ofReal (𝕜 := ℂ) (f := f)).symm.trans (integral_specMeasure _)
 
