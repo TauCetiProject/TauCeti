@@ -69,7 +69,7 @@ variable [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional �
   {V : Y → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)]
   [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
-  {f : C^∞⟮I, X; J, Y⟯} {ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →ₗ[ℝ] U x}
+  {f : C^∞⟮I, X; J, Y⟯} (ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →ₗ[ℝ] U x)
   (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
     (fun p : TotalSpace F ((ContinuousMap.ofClass f) *ᵖ V) ↦
       (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G U)))
@@ -87,7 +87,7 @@ theorem waveFrontSet_mapPushforward_subset (hT : IsProperOnSupport ⇑T f) :
   intro p hp
   obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_pushforward_subset _ hp
   exact ⟨x, dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T hx, hxp,
-    h.imp_right fun h ↦ waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset _ T h⟩
+    h.imp_right fun h ↦ waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset _ _ T h⟩
 
 /-- **Pushforward through a bundle morphism along a submersion.** If `f` is proper on the support of
 `T` and its differential is surjective at every point of the support of `T`, every covector `(y, η)`
@@ -98,12 +98,10 @@ theorem waveFrontSet_mapPushforward_subset_of_surjective (hT : IsProperOnSupport
     waveFrontSet J (mapPushforward ϕ hϕ T hT) ⊆
       {p | ∃ x ∈ dsupport T, f x = p.proj ∧
         TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ waveFrontSet I T} := by
-  rw [mapPushforward_eq_pushforward]
   intro p hp
-  obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_pushforward_subset_of_surjective _
-    (fun x hx ↦ hf x (dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T hx)) hp
-  exact ⟨x, dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T hx, hxp,
-    waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset _ T h⟩
+  obtain ⟨x, hx, hxp, h⟩ := waveFrontSet_mapPushforward_subset ϕ hϕ hT hp
+  exact ⟨x, hx, hxp,
+    h.resolve_left ((hf x hx).clm_comp_ne_zero (mem_waveFrontSet_iff.1 hp).1)⟩
 
 /-- **Hörmander's bound for a pushforward through a bundle morphism, with a fixed cone.** If `T` is
 supported in `C` and its wave front set lies in `Γ`, the wave front set of `f_*^ϕ T` lies in the
@@ -115,6 +113,6 @@ theorem waveFrontSet_mapPushforward_subset_covectorPushforward (hT : IsProperOnS
   rw [mapPushforward_eq_pushforward]
   exact waveFrontSet_pushforward_subset_covectorPushforward _
     ((dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ T).trans hTC)
-    ((waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset _ T).trans hTΓ)
+    ((waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset _ _ T).trans hTΓ)
 
 end TauCeti.BundleTest.Pullback

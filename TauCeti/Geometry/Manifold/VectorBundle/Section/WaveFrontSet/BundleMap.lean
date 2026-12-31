@@ -104,15 +104,15 @@ open Bundle.Trivialization
 variable {P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → E → Prop} {T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜}
   {x : M} {ξ : TangentSpace I x →L[ℝ] ℝ}
 
-omit [LindelofSpace M] in
+omit [I.Boundaryless] [LindelofSpace M] in
 /-- For an invariant notion of microlocal regularity `P`, if a functional `T` on the bundle tests of
 `V₂` satisfies `P` at a covector, so does `T ∘ ϕ` for a smooth bundle map `ϕ`, acting on tests by
 `TauCeti.BundleTest.mapCLM`. -/
-theorem IsMicrolocallyAt.precompCompactConvergenceCLM_mapCLM
+theorem IsMicrolocallyAt.precompCompactConvergenceCLM_mapCLM [BoundarylessManifold I M]
     (hP : IsInvariantMicrolocalRegularity P) (h : IsMicrolocallyAt P T x ξ) :
     IsMicrolocallyAt P ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) x ξ := by
   obtain ⟨c, hc, hcs, hct₁, hct₂, hx, hcomp⟩ :=
-    exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM (𝕜 := 𝕜) hϕ x
+    exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM (𝕜 := 𝕜) ϕ hϕ x
   have hT := (isMicrolocallyAt_iff hP T hc hcs hct₂ hx ξ).1 h
   refine (isMicrolocallyAt_iff hP _ hc hcs hct₁ hx ξ).2 fun v ↦ ?_
   obtain ⟨B, g, hg, hyB, hBt, hB⟩ := hcomp v
@@ -129,10 +129,10 @@ theorem IsMicrolocallyAt.localOperatorDualCLM_mapLinearMap
   rw [← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
   exact h.precompCompactConvergenceCLM_mapCLM hϕ hP
 
-omit [LindelofSpace M] in
+omit [I.Boundaryless] [LindelofSpace M] in
 /-- If a functional `T` on the bundle tests of `V₂` is microlocally smooth at a covector, so is
 `T ∘ ϕ` for a smooth bundle map `ϕ`, acting on tests by `TauCeti.BundleTest.mapCLM`. -/
-theorem IsMicrolocallySmoothAt.precompCompactConvergenceCLM_mapCLM
+theorem IsMicrolocallySmoothAt.precompCompactConvergenceCLM_mapCLM [BoundarylessManifold I M]
     (h : IsMicrolocallySmoothAt T x ξ) :
     IsMicrolocallySmoothAt ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) x ξ :=
   isMicrolocallySmoothAt_def.2 <| IsMicrolocallyAt.precompCompactConvergenceCLM_mapCLM hϕ
@@ -148,10 +148,12 @@ theorem IsMicrolocallySmoothAt.localOperatorDualCLM_mapLinearMap
   rw [← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
   exact h.precompCompactConvergenceCLM_mapCLM hϕ
 
-omit [LindelofSpace M] in
+variable (ϕ) in
+omit [I.Boundaryless] [LindelofSpace M] in
 /-- **Smooth bundle maps do not enlarge wave front sets**, with the bundle map acting on tests by
 `TauCeti.BundleTest.mapCLM`: the wave front set of `T ∘ ϕ` lies in that of `T`. -/
-theorem waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
+theorem waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset [BoundarylessManifold I M]
+    (T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜) :
     waveFrontSet I ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) ⊆ waveFrontSet I T :=
   fun _ hp ↦ mem_waveFrontSet_iff.2 ⟨(mem_waveFrontSet_iff.1 hp).1, fun h ↦
     (mem_waveFrontSet_iff.1 hp).2 (h.precompCompactConvergenceCLM_mapCLM hϕ)⟩
@@ -164,7 +166,7 @@ theorem waveFrontSet_localOperatorDualCLM_mapLinearMap_subset (T : BundleTest I 
     waveFrontSet I (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦
       ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ) T) ⊆ waveFrontSet I T := by
   rw [← precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM]
-  exact waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset hϕ T
+  exact waveFrontSet_precompCompactConvergenceCLM_mapCLM_subset ϕ hϕ T
 
 /-- **Contractions do not enlarge wave front sets.** The wave front set of the contraction
 `φ ↦ T (φ s)` of a functional `T` on the bundle tests of `V₂` with a smooth section `s` lies in that

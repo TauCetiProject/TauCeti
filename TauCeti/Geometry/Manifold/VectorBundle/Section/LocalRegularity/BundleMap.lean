@@ -191,14 +191,16 @@ open Bundle.Trivialization
 
 variable {T : BundleTest I F₂ V₂ →L_c[ℝ] 𝕜} {x : M}
 
-omit [LindelofSpace M] in
+variable (ϕ) in
+omit [I.Boundaryless] [LindelofSpace M] in
 /-- **The components of `T ∘ ϕ` in a chart at a point.** Every point `x` lies in the source of a
 smooth chart `c` with smooth inverse whose source lies over the base sets of the frames
 `trivializationAt` of `V₁` and `V₂` at `x`, such that for every `v`, near `c x`, the component
 along `v` of the composite `T ∘ ϕ` for every functional `T` on the bundle tests of `V₂` is
 `∑ₖ gₖ Sₖ`, for smooth functions `gₖ` and the components `Sₖ` of `T` along the vectors of the
 basis `Module.finBasis ℝ F₂`. -/
-theorem exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM (x : M) :
+theorem exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM
+    [BoundarylessManifold I M] (x : M) :
     ∃ (c : OpenPartialHomeomorph M E) (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
       (_ : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
       (hct₁ : c.source ⊆ (trivializationAt F₁ V₁ x).baseSet)
@@ -220,16 +222,16 @@ theorem exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_map
     exists_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM (𝕜 := 𝕜) (hϕ := hϕ) _ _
       (hc := hc) (hcs := hcs) (hct₁ := hct₁) (hct₂ := hct₂) (c.map_source hx) v⟩
 
-omit [LindelofSpace M] in
+omit [I.Boundaryless] [LindelofSpace M] in
 /-- For an invariant notion of local regularity `Q`, if a functional `T` on the bundle tests of `V₂`
 satisfies `Q` near a point, so does `T ∘ ϕ` for a smooth bundle map `ϕ`, acting on tests by
 `TauCeti.BundleTest.mapCLM`. -/
-theorem IsLocallyAt.precompCompactConvergenceCLM_mapCLM
+theorem IsLocallyAt.precompCompactConvergenceCLM_mapCLM [BoundarylessManifold I M]
     {Q : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} (hQ : IsInvariantLocalRegularity Q)
     (h : IsLocallyAt Q T x) :
     IsLocallyAt Q ((mapCLM ϕ hϕ).precompCompactConvergenceCLM 𝕜 T) x := by
   obtain ⟨c, hc, hcs, hct₁, hct₂, hx, hcomp⟩ :=
-    exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM (𝕜 := 𝕜) hϕ x
+    exists_chart_restrictCLM_chartComponent_precompCompactConvergenceCLM_mapCLM (𝕜 := 𝕜) ϕ hϕ x
   have hT := (isLocallyAt_iff hQ T hc hcs hct₂ hx).1 h
   refine (isLocallyAt_iff hQ _ hc hcs hct₁ hx).2 fun v ↦ ?_
   obtain ⟨B, g, hg, hyB, hBt, hB⟩ := hcomp v
