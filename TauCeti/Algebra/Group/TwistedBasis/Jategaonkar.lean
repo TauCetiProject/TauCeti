@@ -42,7 +42,8 @@ belongs to, and fixes `q` otherwise. The generators are ordered colexicographica
 functions taking the value `⊤` at the level and the address elsewhere, a well-order for which
 these twistings are strictly monotone. Moving the generators `(t, 0)` of zero address, which form
 a copy of `T`, after all the others gives the order of `H ⊕ₗ T`; this reordering only swaps
-commuting generators (Jategaonkar's Sublemma), so `TauCeti.IsTwistedBasis.comp_equiv` applies.
+commuting generators (Jategaonkar's Sublemma), so (B2) holds for the new order and
+`TauCeti.IsTwistedBasis.comp_equiv` applies.
 
 ## References
 
@@ -332,7 +333,8 @@ private theorem exists_eq_of_equiv_lt {i j : Head T ⊕ₗ T} (hij : i < j)
     (hji : equiv j < equiv i) : ∃ (h : Head T) (t : T), i = toLex (Sum.inl h) ∧
       j = toLex (Sum.inr t) := by
   obtain ⟨i | s, rfl⟩ := toLex.surjective i <;> obtain ⟨j | t, rfl⟩ := toLex.surjective j
-  · exact absurd (Sum.Lex.inl_lt_inl_iff.1 hij) (Subtype.coe_lt_coe.1 hji).asymm
+  · simp only [equiv_inl] at hji
+    exact absurd (Sum.Lex.inl_lt_inl_iff.1 hij) (Subtype.coe_lt_coe.1 hji).asymm
   · exact ⟨i, t, rfl, rfl⟩
   · exact absurd hij Sum.Lex.not_inr_lt_inl
   · simp only [equiv_inr] at hji
@@ -355,6 +357,7 @@ private theorem exists_twist_tail_eq {t : T} {j : Head T ⊕ₗ T} (hj : j < toL
     refine ⟨⟨twist (tail t) j.val, ?_⟩, rfl⟩
     exact (twist_eq_or_addr_ne_zero _ _).elim (fun h' => by rw [h']; exact j.property) id
   · have hst : s < t := Sum.Lex.inr_lt_inr_iff.1 hj
+    rw [equiv_inr]
     refine ⟨⟨twist (tail t) (tail s), ?_⟩, rfl⟩
     rw [twist_of_under (under_tail_tail hst), bump_addr]
     exact fun h0 => by simpa [tail] using DFunLike.congr_fun h0 t
@@ -406,7 +409,7 @@ theorem exists_isTwistedBasis_sumLex (T : Type u) [LinearOrder T] [WellFoundedLT
     · obtain ⟨x, -, rfl, -⟩ := exists_eq_of_equiv_lt hj h
       exact ⟨x, (hcomm hj h).eq.symm⟩
   refine ⟨Head T, inferInstance, inferInstance, M, inferInstance, hM, b ∘ equiv,
-    hb.comp_equiv equiv hcomm fun i j hji => ?_, hB3,
+    hb.comp_equiv equiv fun i j hji => ?_, hB3,
     hcard.trans (max_le (le_max_left _ _) mk_gen_le)⟩
   -- (B2) for the new order
   obtain ⟨i | t, rfl⟩ := toLex.surjective i

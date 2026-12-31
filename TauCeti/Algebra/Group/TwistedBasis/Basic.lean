@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.Data.List.Sort
 public import Mathlib.SetTheory.Cardinal.Arithmetic
-import Mathlib.Algebra.Group.Submonoid.BigOperators
 import Mathlib.Algebra.Regular.Basic
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Group.End
@@ -36,8 +35,7 @@ of this kind. The results below state cancellativity and well-ordering separatel
 * `TauCeti.IsTwistedBasis.mk_le`: a monoid with a twisted basis indexed by `ι` has cardinality at
   most `max ℵ₀ #ι`.
 * `TauCeti.IsTwistedBasis.comp_equiv`: a twisted basis stays one when its index set is reordered,
-  provided that the generators of every pair whose order is reversed commute and that (B2) holds
-  for the new order.
+  provided that (B2) holds for the new order.
 * `TauCeti.exists_isTwistedBasis`: every *twisting* `ρ : ι → ι → ι`, meaning that each `ρ i` maps
   `Set.Iio i` strictly monotonically into itself and `ρ i (ρ j k) = ρ (ρ i j) (ρ i k)` for
   `k < j < i`, is realized by a cancellative monoid with a twisted basis `b`, with
@@ -96,13 +94,30 @@ theorem injective (hb : IsTwistedBasis b) : Function.Injective b := fun i j h =>
   simpa using hb.eq_of_prod_eq (l₁ := [i]) (l₂ := [j]) (List.pairwise_singleton _ _).sortedLE
     (List.pairwise_singleton _ _).sortedLE (by simpa using h)
 
+/-- If a generator `b j` of a twisted basis twists a larger generator `b i` into some generator,
+then `b i` and `b j` commute. -/
+private theorem commute_of_mul_eq_mul (hb : IsTwistedBasis b) {i j k : ι} (hji : j < i)
+    (h : b j * b i = b k * b j) : Commute (b i) (b j) := by
+  have hpair {x y : ι} (hxy : x ≤ y) (hprod : b j * b i = b x * b y) : j = x ∧ i = y := by
+    simpa using hb.eq_of_prod_eq (l₁ := [j, i]) (l₂ := [x, y])
+      (List.pairwise_pair.2 hji.le).sortedLE (List.pairwise_pair.2 hxy).sortedLE
+      (by simpa using hprod)
+  rcases le_or_gt k j with hkj | hjk
+  · exact absurd (hpair hkj h).2 hji.ne'
+  · obtain ⟨m, hmk, hm⟩ := hb.exists_mul_eq_mul hjk
+    obtain ⟨-, rfl⟩ := hpair hmk.le (h.trans hm)
+    exact h.symm
+
 /-- **Reordering a twisted basis.** Let `e : ι' ≃ ι` reindex a twisted basis `b` by another
-linear order. If the generators of every pair whose order `e` reverses commute, and (B2) holds for
-the order of `ι'`, then `b ∘ e` is a twisted basis. -/
+linear order. If (B2) holds for the order of `ι'`, then `b ∘ e` is a twisted basis. The generators
+of every pair whose order `e` reverses then commute. -/
 theorem comp_equiv {ι' : Type*} [LinearOrder ι'] (hb : IsTwistedBasis b) (e : ι' ≃ ι)
-    (hcomm : ∀ ⦃i j : ι'⦄, i < j → e j < e i → Commute (b (e i)) (b (e j)))
     (hmul : ∀ ⦃i j : ι'⦄, j < i → ∃ k < i, b (e i) * b (e j) = b (e k) * b (e i)) :
     IsTwistedBasis (b ∘ e) := by
+  -- The generators of a pair whose order `e` reverses commute.
+  have hcomm ⦃i j : ι'⦄ (hij : i < j) (hji : e j < e i) : Commute (b (e i)) (b (e j)) :=
+    let ⟨_, _, hk⟩ := hmul hij
+    hb.commute_of_mul_eq_mul hji hk
   -- An ordered product for `ι'` equals the ordered product for `ι` of the same generators.
   have key (l : List ι') (hl : l.SortedLE) :
       (l.map (b ∘ e)).prod = (((l.map e).mergeSort (· ≤ ·)).map b).prod := by
@@ -356,11 +371,6 @@ variable (ρ) in
 private def twistMonoid : Submonoid (Function.End (List ι)) :=
   Submonoid.closure (Set.range (gen ρ))
 
-private theorem word_mem (w : List ι) : word ρ w ∈ twistMonoid ρ :=
-  Submonoid.list_prod_mem _ fun _ hx => by
-    obtain ⟨p, -, rfl⟩ := List.mem_map.1 hx
-    exact Submonoid.subset_closure ⟨p, rfl⟩
-
 include hmaps hmono hcomp in
 /-- Every element of `twistMonoid ρ` is the product of the generators along a sorted list. -/
 private theorem exists_word_eq {x : Function.End (List ι)} (hx : x ∈ twistMonoid ρ) :
@@ -411,11 +421,12 @@ private theorem length_word_apply (u v : List ι) :
     omega
 
 include hmaps hmono hcomp in
-private theorem word_mul_word (u : List ι) {v : List ι} (hv : v.SortedLE) :
+private theorem word_mul_word (u v : List ι) :
     word ρ u * word ρ v = word ρ (word ρ u v) := by
-  obtain ⟨s, hs, hseq⟩ := exists_word_eq hmaps hmono hcomp
-    (mul_mem (word_mem (ρ := ρ) u) (word_mem v))
-  rw [← hseq, ← word_apply_nil ρ hs, hseq, Function.End.mul_apply, word_apply_nil ρ hv]
+  induction u with
+  | nil => rw [word_nil, one_mul, Function.End.one_apply]
+  | cons a u ih =>
+    rw [word_cons, mul_assoc, ih, gen_mul_word hmaps hmono hcomp, Function.End.mul_apply, gen_apply]
 
 include hmaps hmono hcomp in
 /-- Right multiplication of a sorted product by a generator. -/
@@ -439,7 +450,7 @@ private theorem word_append_singleton_apply {u : List ι} {a : ι} (hu : (u ++ [
       rw [word_apply_of_sortedLE]
       · rfl
       · exact List.sortedLE_cons.2 ⟨by simpa using hρ.le, hsing a⟩
-    rw [hpair, ← Function.End.mul_apply (word ρ u), word_mul_word hmaps hmono hcomp u (hsing _),
+    rw [hpair, ← Function.End.mul_apply (word ρ u), word_mul_word hmaps hmono hcomp,
       word_apply_of_sortedLE]
     exact List.sortedLE_append_singleton.mpr ⟨sortedLE_word_apply hmaps hmono u (hsing _),
       fun x hx => le_of_mem_word_apply hmaps hua (by simpa using hρ.le) x
