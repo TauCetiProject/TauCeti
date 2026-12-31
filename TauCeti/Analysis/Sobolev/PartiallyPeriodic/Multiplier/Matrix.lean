@@ -30,8 +30,9 @@ multipliers: dependence on a parameter and integration by parts.
 * `TauCeti.PartiallyPeriodicSobolev.inner_mulVecL_self_le`: a pointwise bound of the quadratic form
   of `M` bounds the quadratic form of `mulVecL M`.
 * `TauCeti.PartiallyPeriodicSobolev.tendsto_mulVecL`,
-  `TauCeti.PartiallyPeriodicSobolev.hasDerivAt_mulVecL`: strong convergence and the product rule for
-  coefficients depending on a parameter.
+  `TauCeti.PartiallyPeriodicSobolev.continuousOn_mulVecL`,
+  `TauCeti.PartiallyPeriodicSobolev.hasDerivAt_mulVecL`: strong convergence, continuity and the
+  product rule for coefficients depending on a parameter.
 * `TauCeti.PartiallyPeriodicSobolev.inner_mulVecL_weakDerivVec_add`: integration by parts with a
   `C¹` matrix coefficient.
 -/
@@ -141,6 +142,14 @@ theorem mulVecL_sum {ι : Type*} {s : Finset ι}
   exact Finset.sum_congr rfl fun j _ ↦ by
     rw [mulL_sum fun r hr ↦ hQ r hr i j, _root_.sum_apply]
 
+/-- Multiplication by the zero matrix is zero. -/
+@[simp]
+theorem mulVecL_zero :
+    (mulVecL (fun _ ↦ 0) : sobolevSpaceVec Λ 0 N →L[ℝ] sobolevSpaceVec Λ 0 N) = 0 := by
+  refine ContinuousLinearMap.ext fun w ↦ PiLp.ext fun i ↦ ?_
+  simp only [mulVecL_apply, Matrix.zero_apply, mulL_zero, _root_.zero_apply, PiLp.zero_apply,
+    Finset.sum_const_zero]
+
 /-- Multiplication by the identity matrix is the identity. -/
 @[simp]
 theorem mulVecL_one :
@@ -188,6 +197,19 @@ theorem tendsto_mulVecL {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
   exact tendsto_finsetSum _ fun j _ ↦ tendsto_mulL (hQ i j) (hC i j) (hM i j) (hlim i j)
     (((PiLp.proj 2 (𝕜 := ℝ) (fun _ : Fin N ↦ sobolevSpace Λ 0) j).continuous.tendsto _).comp hw)
 
+/-- **Continuity of matrix multiplication in a parameter**: if the entries of `Q s`, for `s ∈ T`,
+are uniformly bounded multipliers and are continuous in `s` at every point of space, and `w` is
+continuous on `T` in `L²_Λ(ℝᴺ)`, then so is `s ↦ Q s (w s)`. -/
+theorem continuousOn_mulVecL {X : Type*} [TopologicalSpace X] [FirstCountableTopology X] {T : Set X}
+    {Q : X → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ} {w : X → sobolevSpaceVec Λ 0 N}
+    {C : ℝ} (hQ : ∀ s ∈ T, ∀ i j, IsMultiplier Λ fun x ↦ Q s x i j)
+    (hC : ∀ s ∈ T, ∀ x i j, |Q s x i j| ≤ C) (hcont : ∀ x i j, ContinuousOn (fun s ↦ Q s x i j) T)
+    (hw : ContinuousOn w T) : ContinuousOn (fun s ↦ mulVecL (Q s) (w s)) T := fun s hs ↦
+  tendsto_mulVecL
+    (fun i j ↦ eventually_of_mem self_mem_nhdsWithin fun r hr ↦ hQ r hr i j)
+    (fun i j ↦ eventually_of_mem self_mem_nhdsWithin fun r hr ↦ .of_forall fun x ↦ hC r hr x i j)
+    (hQ s hs) (fun i j ↦ .of_forall fun x ↦ hcont x i j s hs) (hw s hs)
+
 /-- **The product rule for matrix multiplication operators**: if near `t` the entries of `Q s` are
 uniformly bounded multipliers with a uniformly bounded pointwise derivative `Q' s` in `s`, and `w`
 is a curve in `L²_Λ(ℝᴺ)` differentiable at `t`, then `(Q w)' = Q w' + Q' w` at `t`. -/
@@ -225,6 +247,6 @@ theorem inner_mulVecL_weakDerivVec_add (i : Fin n) (hM : ∀ a b, IsMultiplier �
         (inclusionVec N zero_le_one v), inclusionVec N zero_le_one w⟫_ℝ := by
   simp only [PiLp.inner_apply, mulVecL_apply, sum_inner, PiLp.piMap_apply, of_apply,
     ← Finset.sum_add_distrib, ← Finset.sum_neg_distrib,
-    inner_mulL_weakDeriv_add_inner_weakDeriv_mulL i (hM _ _) (hM1 _ _) (hM' _ _)]
+    inner_mulL_weakDeriv_add i (hM _ _) (hM1 _ _) (hM' _ _)]
 
 end TauCeti.PartiallyPeriodicSobolev

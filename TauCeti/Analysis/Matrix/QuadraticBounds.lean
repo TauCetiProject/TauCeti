@@ -28,7 +28,8 @@ For a single matrix, `Matrix.toQuadraticForm'_eq_mul_norm_sq` identifies `A.toQu
 a one-dimensional index type with `A default default * ‖ξ‖²`, while
 `Matrix.toQuadraticForm'_le_sum_abs_mul_sq` gives the general explicit upper bound
 `A.toQuadraticForm' ξ ≤ (∑ᵢⱼ |Aᵢⱼ|) ‖ξ‖²`, so a bound on the entries of a coefficient field is an
-upper ellipticity bound (`Matrix.toQuadraticForm'_le_of_forall_abs_le`), and also a lower one
+upper ellipticity bound (`Matrix.toQuadraticForm'_le_of_forall_abs_le`), and also gives the
+two-sided bound `|ξᵀ A ξ| ≤ (∑ᵢⱼ M) ξᵀ ξ`
 (`Matrix.abs_dotProduct_mulVec_le_of_forall_abs_le`). Conversely, the diagonal
 entries are values of the form (`Matrix.toQuadraticForm'_single`), so quadratic bounds
 `0 ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` give `0 ≤ tr A ≤ card ι * Λ`

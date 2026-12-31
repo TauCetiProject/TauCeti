@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.PartiallyPeriodic.Energy
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # The energy identity in `L²_Λ`: damped transport and a system that is not symmetric
@@ -32,42 +32,11 @@ namespace TauCeti.SymmetricHyperbolic.Examples
 
 variable {n N : ℕ}
 
-/-! ### Constant coefficients -/
-
-/-- A linear system with constant coefficients has bounded periodic coefficients, for every group of
-periods. -/
-theorem hasBoundedPeriodicCoeffs_const (M₀ : Matrix (Fin N) (Fin N) ℝ)
-    (M : Fin n → Matrix (Fin N) (Fin N) ℝ) (M' : Matrix (Fin N) (Fin N) ℝ)
-    (Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))) (t₁ t₂ : ℝ) :
-    (⟨fun _ _ ↦ M₀, fun j _ _ ↦ M j, fun _ _ ↦ M'⟩ :
-      LinearSystem n N).HasBoundedPeriodicCoeffs Λ t₁ t₂ where
-  periodic_A0 _ _ _ _ _ := by rfl
-  periodic_A _ _ _ _ _ _ := by rfl
-  periodic_B _ _ _ _ _ := by rfl
-  contDiffOn_A0 := contDiffOn_const
-  continuousOn_A _ := continuousOn_const
-  contDiff_A _ _ _ := contDiff_const
-  continuousOn_B := continuousOn_const
-  exists_bound_A0 := ⟨∑ a, ∑ b, |M₀ a b|, fun _ _ _ a b ↦
-    (Finset.single_le_sum (f := fun b ↦ |M₀ a b|) (fun _ _ ↦ abs_nonneg _)
-      (Finset.mem_univ b)).trans (Finset.single_le_sum (f := fun a ↦ ∑ b, |M₀ a b|)
-        (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ a))⟩
-  exists_bound_A j := ⟨∑ a, ∑ b, |M j a b|, fun _ _ _ a b ↦
-    (Finset.single_le_sum (f := fun b ↦ |M j a b|) (fun _ _ ↦ abs_nonneg _)
-      (Finset.mem_univ b)).trans (Finset.single_le_sum (f := fun a ↦ ∑ b, |M j a b|)
-        (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ a))⟩
-  exists_bound_B := ⟨∑ a, ∑ b, |M' a b|, fun _ _ _ a b ↦
-    (Finset.single_le_sum (f := fun b ↦ |M' a b|) (fun _ _ ↦ abs_nonneg _)
-      (Finset.mem_univ b)).trans (Finset.single_le_sum (f := fun a ↦ ∑ b, |M' a b|)
-        (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Finset.mem_univ a))⟩
-  exists_bound_matDt_A0 := ⟨0, by simp⟩
-  exists_bound_matDx_A _ := ⟨0, by simp⟩
-
 /-! ### Damped transport -/
 
 /-- Transport of each component with the constant velocity `a` and damping `b`:
 `∂ₜW + Σⱼ aⱼ ∂ⱼW + b W`. -/
-@[expose] noncomputable def dampedTransport (a : Fin n → ℝ) (b : ℝ) : LinearSystem n N :=
+noncomputable def dampedTransport (a : Fin n → ℝ) (b : ℝ) : LinearSystem n N :=
   ⟨fun _ _ ↦ 1, fun j _ _ ↦ a j • 1, fun _ _ ↦ b • 1⟩
 
 /-- The energy matrix of damped transport is `-2 b`. -/
@@ -79,19 +48,6 @@ theorem energyMatrix_dampedTransport (a : Fin n → ℝ) (b t : ℝ) (x : Euclid
 
 variable {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTopology Λ] {t₁ t₂ s t : ℝ}
 
-/-- A continuous function on `[t₁, t₂]` with zero derivative on `(t₁, t₂)` is constant. -/
-private theorem eq_of_hasDerivAt_eq_zero {g : ℝ → ℝ} (hg : ContinuousOn g (Icc t₁ t₂))
-    (hg' : ∀ r ∈ Ioo t₁ t₂, HasDerivAt g 0 r) (hs : s ∈ Icc t₁ t₂) (ht : t ∈ Icc t₁ t₂) :
-    g s = g t := by
-  rw [← interior_Icc] at hg'
-  have hdiff := fun r hr ↦ (hg' r hr).differentiableAt.differentiableWithinAt
-    (s := interior (Icc t₁ t₂))
-  have hm := monotoneOn_of_deriv_nonneg (convex_Icc t₁ t₂) hg hdiff fun r hr ↦ (hg' r hr).deriv.ge
-  have hn := antitoneOn_of_deriv_nonpos (convex_Icc t₁ t₂) hg hdiff fun r hr ↦ (hg' r hr).deriv.le
-  rcases le_total s t with hst | hst
-  · exact le_antisymm (hm hs ht hst) (hn hs ht hst)
-  · exact le_antisymm (hn ht hs hst) (hm ht hs hst)
-
 /-- **A solution of damped transport** in `C¹([t₁, t₂]; L²_Λ) ∩ C([t₁, t₂]; H¹_Λ)` has
 `‖W(t)‖ = e^{-b (t - s)} ‖W(s)‖` for all `s, t ∈ [t₁, t₂]`. -/
 theorem norm_eq_exp_mul_of_dampedTransport {a : Fin n → ℝ} {b : ℝ}
@@ -101,7 +57,7 @@ theorem norm_eq_exp_mul_of_dampedTransport {a : Fin n → ℝ} {b : ℝ}
     ‖inclusionVec N zero_le_one (W t)‖ =
       Real.exp (-b * (t - s)) * ‖inclusionVec N zero_le_one (W s)‖ := by
   have hS : (dampedTransport a b : LinearSystem n N).HasBoundedPeriodicCoeffs Λ t₁ t₂ :=
-    hasBoundedPeriodicCoeffs_const _ _ _ Λ t₁ t₂
+    LinearSystem.hasBoundedPeriodicCoeffs_const _ _ _ Λ t₁ t₂
   have hE (r : ℝ) : (dampedTransport a b : LinearSystem n N).sobolevEnergy r
       (inclusionVec N zero_le_one (W r)) = ‖inclusionVec N zero_le_one (W r)‖ ^ 2 := by
     rw [LinearSystem.sobolevEnergy_def]
@@ -126,7 +82,8 @@ theorem norm_eq_exp_mul_of_dampedTransport {a : Fin n → ℝ} {b : ℝ}
     ring
   have hconst : Real.exp (2 * b * t) * ‖inclusionVec N zero_le_one (W t)‖ ^ 2 =
       Real.exp (2 * b * s) * ‖inclusionVec N zero_le_one (W s)‖ ^ 2 :=
-    eq_of_hasDerivAt_eq_zero hcont hderiv ht hs
+    (eqOn_const_Icc_of_hasDerivAt_zero hcont hderiv ht).trans
+      (eqOn_const_Icc_of_hasDerivAt_zero hcont hderiv hs).symm
   refine (pow_left_inj₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
   have he : Real.exp (2 * b * s) = Real.exp (2 * b * t) * Real.exp (-b * (t - s)) ^ 2 := by
     rw [← Real.exp_natCast_mul, ← Real.exp_add]
@@ -139,7 +96,7 @@ theorem norm_eq_exp_mul_of_dampedTransport {a : Fin n → ℝ} {b : ℝ}
 /-! ### A system that is not symmetric -/
 
 /-- The system `∂ₜW₀ + ∂ₓW₁`, `∂ₜW₁` on the line; its spatial coefficient is not symmetric. -/
-@[expose] noncomputable def shearSystem : LinearSystem 1 2 :=
+noncomputable def shearSystem : LinearSystem 1 2 :=
   ⟨fun _ _ ↦ 1, fun _ _ _ ↦ !![0, 1; 0, 0], fun _ _ ↦ 0⟩
 
 /-- The spatial coefficient of `shearSystem` is not symmetric, so `shearSystem` is not symmetric
@@ -152,7 +109,7 @@ theorem not_isSymmetricHyperbolic_shearSystem (lowerBound : ℝ) :
 variable {Γ : AddSubgroup (EuclideanSpace ℝ (Fin 1))} [DiscreteTopology Γ]
 
 /-- The curve `(-t ∂ₓf, f)`. -/
-@[expose] noncomputable def shearCurve (f : sobolevSpace Γ 2) (t : ℝ) : sobolevSpaceVec Γ 1 2 :=
+noncomputable def shearCurve (f : sobolevSpace Γ 2) (t : ℝ) : sobolevSpaceVec Γ 1 2 :=
   WithLp.toLp 2 ![-(t • weakDeriv 0 f), inclusion one_le_two f]
 
 private theorem inclusionVec_shearCurve (f : sobolevSpace Γ 2) (t : ℝ) :
@@ -192,13 +149,10 @@ theorem sobolevSource_shearCurve (f : sobolevSpace Γ 2) (ht : t ∈ Ioo t₁ t�
       WithLp.toLp 2 ![-inclusion zero_le_one (weakDeriv 0 f), 0] :=
     ((isSobolevCurve_shearCurve f t₁ t₂).hasDerivAt ht).unique (hasDerivAt_shearCurve f t)
   have h₁ : (mulL (fun _ ↦ (1 : ℝ)) : sobolevSpace Γ 0 →L[ℝ] sobolevSpace Γ 0) = .id ℝ _ := mulL_one
-  have h₀ : (mulL (fun _ ↦ (0 : ℝ)) : sobolevSpace Γ 0 →L[ℝ] sobolevSpace Γ 0) = 0 :=
-    ContinuousLinearMap.ext fun x ↦ norm_le_zero_iff.1
-      ((norm_mulL_apply_le le_rfl (by simp) x).trans_eq (zero_mul _))
   rw [LinearSystem.sobolevSource_def, LinearSystem.sobolevApply_def, hd]
   ext1 j
   fin_cases j <;>
-    simp [shearSystem, mulVecL_apply, shearCurve, h₀, h₁, inclusion_weakDeriv]
+    simp [shearSystem, mulVecL_apply, shearCurve, h₁, inclusion_weakDeriv]
 
 /-- **Growth without symmetry**: the solution `(-t ∂ₓf, f)` of the shear system has
 `‖W(t)‖² = t² ‖∂ₓf‖² + ‖f‖²` in `L²`. -/

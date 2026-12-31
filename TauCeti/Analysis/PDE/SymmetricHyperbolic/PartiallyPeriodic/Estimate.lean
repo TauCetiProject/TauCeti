@@ -29,7 +29,9 @@ in the norm of `L²_Λ`. Hence a solution of the linear Cauchy problem in this c
 
 ## References
 
-* K. O. Friedrichs, *Symmetric Hyperbolic Linear Differential Equations* (1954).
+* K. O. Friedrichs, *Symmetric Hyperbolic Linear Differential Equations* (1954), pp. 345–392.
+* A. Majda, *Compressible Fluid Flow and Systems of Conservation Laws in Several Space Variables*,
+  Springer (1984), Chapter 2, §2.1.
 -/
 
 public section
@@ -45,33 +47,34 @@ variable {n N : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTo
 
 namespace LinearSystem.HasBoundedPeriodicCoeffs
 
-/-- The square root of the energy bounds the `L²` norm if `A⁰ ≥ lowerBound`. -/
+/-- The square root of the energy bounds the `L²` norm if `A⁰ ≥ lowerBound > 0` at the time `t`. -/
 theorem sqrt_mul_norm_le_sqrt_sobolevEnergy (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂)
-    {lowerBound : ℝ} (hsym : S.IsSymmetricHyperbolic lowerBound) (ht : t ∈ Icc t₁ t₂)
+    {lowerBound : ℝ} (hl : 0 < lowerBound) (ht : t ∈ Icc t₁ t₂)
+    (h : ∀ x, ∀ ξ : Fin N → ℝ, lowerBound * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ))
     (w : sobolevSpaceVec Λ 0 N) : √lowerBound * ‖w‖ ≤ √(S.sobolevEnergy t w) := by
   refine Real.le_sqrt_of_sq_le ?_
-  rw [mul_pow, Real.sq_sqrt ((S.isSymmetricHyperbolic_iff lowerBound).1 hsym).1.le]
-  exact hS.mul_norm_sq_le_sobolevEnergy hsym ht w
+  rw [mul_pow, Real.sq_sqrt hl.le]
+  exact hS.mul_norm_sq_le_sobolevEnergy ht h w
 
 /-- The derivative of the energy in terms of the energy: for a source `g`,
 `|⟪w, K w⟫ + 2 ⟪w, g⟫| ≤ 2 (κ / (2 λ) E + ‖g‖ √E / √λ)`. -/
 private theorem abs_energyDeriv_le (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) {lowerBound κ : ℝ}
-    (hsym : S.IsSymmetricHyperbolic lowerBound) (hκ0 : 0 ≤ κ) (ht : t ∈ Ioo t₁ t₂)
+    (hl : 0 < lowerBound) (hκ0 : 0 ≤ κ) (ht : t ∈ Ioo t₁ t₂)
+    (h : ∀ x, ∀ ξ : Fin N → ℝ, lowerBound * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ))
     (hκ : ∀ x, ∀ ξ : Fin N → ℝ, |ξ ⬝ᵥ (S.energyMatrix t x *ᵥ ξ)| ≤ κ * (ξ ⬝ᵥ ξ))
     (w g : sobolevSpaceVec Λ 0 N) :
     |⟪w, mulVecL (S.energyMatrix t) w⟫_ℝ + 2 * ⟪w, g⟫_ℝ| ≤
       2 * (κ / (2 * lowerBound) * S.sobolevEnergy t w +
         (√lowerBound)⁻¹ * ‖g‖ * √(S.sobolevEnergy t w)) := by
   have ht' := Ioo_subset_Icc_self ht
-  have hl := ((S.isSymmetricHyperbolic_iff lowerBound).1 hsym).1
   have hK := hS.abs_inner_mulVecL_energyMatrix_le ht hκ w
   have h₁ : κ * ‖w‖ ^ 2 ≤ κ / lowerBound * S.sobolevEnergy t w := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hl, mul_assoc]
     exact mul_le_mul_of_nonneg_left
-      (by linarith [hS.mul_norm_sq_le_sobolevEnergy hsym ht' w]) hκ0
+      (by linarith [hS.mul_norm_sq_le_sobolevEnergy ht' h w]) hκ0
   have h₂ : ‖w‖ ≤ (√lowerBound)⁻¹ * √(S.sobolevEnergy t w) := by
     rw [inv_mul_eq_div, le_div_iff₀ (Real.sqrt_pos.2 hl), mul_comm]
-    exact hS.sqrt_mul_norm_le_sqrt_sobolevEnergy hsym ht' w
+    exact hS.sqrt_mul_norm_le_sqrt_sobolevEnergy hl ht' h w
   have h₃ : |⟪w, g⟫_ℝ| ≤ (√lowerBound)⁻¹ * √(S.sobolevEnergy t w) * ‖g‖ :=
     (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right h₂ (norm_nonneg _))
   calc _ ≤ |⟪w, mulVecL (S.energyMatrix t) w⟫_ℝ| + 2 * |⟪w, g⟫_ℝ| :=
@@ -82,12 +85,17 @@ private theorem abs_energyDeriv_le (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂
     _ = _ := by field_simp
 
 /-- **The `L²` estimate** for a linear symmetric hyperbolic operator, in both directions of time.
-Let `A⁰ ≥ lowerBound > 0` and, on the slab, `A⁰ ≤ upperBound` and `|⟪ξ, K ξ⟫| ≤ κ |ξ|²` for the
-energy matrix `K`. Then, for `s, t ∈ [t₁, t₂]` and `W ∈ C¹([t₁, t₂]; L²_Λ) ∩ C([t₁, t₂]; H¹_Λ)`,
+On the slab, let `0 < lowerBound ≤ A⁰ ≤ upperBound`, let the principal coefficients be symmetric at
+the interior times and let `|⟪ξ, K ξ⟫| ≤ κ |ξ|²` for the energy matrix `K`. Then, for
+`s, t ∈ [t₁, t₂]` and `W ∈ C¹([t₁, t₂]; L²_Λ) ∩ C([t₁, t₂]; H¹_Λ)`,
 `‖W t‖ ≤ exp (κ / (2 lowerBound) |t - s|) (√(upperBound / lowerBound) ‖W s‖ +
 lowerBound⁻¹ |∫ₛᵗ ‖L W‖|)` in the norm of `L²_Λ`. -/
 theorem norm_le_exp_mul (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (hW : IsSobolevCurve t₁ t₂ W)
-    {lowerBound upperBound κ : ℝ} (hsym : S.IsSymmetricHyperbolic lowerBound) (hκ0 : 0 ≤ κ)
+    {lowerBound upperBound κ : ℝ} (hl : 0 < lowerBound) (hκ0 : 0 ≤ κ)
+    (hsym₀ : ∀ t ∈ Ioo t₁ t₂, ∀ x, (S.A0 t x).IsSymm)
+    (hsym : ∀ j, ∀ t ∈ Ioo t₁ t₂, ∀ x, (S.A j t x).IsSymm)
+    (hlower : ∀ t ∈ Icc t₁ t₂, ∀ x, ∀ ξ : Fin N → ℝ,
+      lowerBound * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ))
     (hupper : ∀ t ∈ Icc t₁ t₂, ∀ x, ∀ ξ : Fin N → ℝ,
       ξ ⬝ᵥ (S.A0 t x *ᵥ ξ) ≤ upperBound * (ξ ⬝ᵥ ξ))
     (hκ : ∀ t ∈ Ioo t₁ t₂, ∀ x, ∀ ξ : Fin N → ℝ,
@@ -96,15 +104,14 @@ theorem norm_le_exp_mul (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (hW : IsS
     ‖inclusionVec N zero_le_one (W t)‖ ≤ Real.exp (κ / (2 * lowerBound) * |t - s|) *
       (√(upperBound / lowerBound) * ‖inclusionVec N zero_le_one (W s)‖ +
         lowerBound⁻¹ * |∫ r in s..t, ‖S.sobolevSource t₁ t₂ W r‖|) := by
-  obtain ⟨hl, hco⟩ := (S.isSymmetricHyperbolic_iff lowerBound).1 hsym
   have hl' : 0 < √lowerBound := Real.sqrt_pos.2 hl
   have hsource := (hS.continuousOn_sobolevSource hW).norm
   have key := sqrt_le_exp_mul_add_abs_integral_of_abs_deriv_le (K := κ / (2 * lowerBound))
     (δ := fun r ↦ (√lowerBound)⁻¹ * ‖S.sobolevSource t₁ t₂ W r‖)
     (hS.continuousOn_sobolevEnergy hW.contDiffOn.continuousOn)
-    (fun r hr ↦ hS.hasDerivAt_sobolevEnergy hW hr (fun x ↦ (hco r x).1) fun j x ↦ (hco r x).2.1 j)
+    (fun r hr ↦ hS.hasDerivAt_sobolevEnergy hW hr (hsym₀ r hr) fun j ↦ hsym j r hr)
     (fun r hr ↦ (by positivity : (0 : ℝ) ≤ _).trans
-      (hS.mul_norm_sq_le_sobolevEnergy hsym hr _))
+      (hS.mul_norm_sq_le_sobolevEnergy hr (hlower r hr) _))
     (hsource.integrableOn_Icc.const_mul _) (by positivity) (fun r _ ↦ by positivity)
     (fun r hr ↦ ?_) hs ht
   · rw [intervalIntegral.integral_const_mul, abs_mul, abs_of_pos (inv_pos.2 hl')] at key
@@ -112,8 +119,8 @@ theorem norm_le_exp_mul (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (hW : IsS
         √upperBound * ‖inclusionVec N zero_le_one (W s)‖ := by
       refine (Real.sqrt_le_sqrt (hS.sobolevEnergy_le_mul_norm_sq hs (hupper s hs) _)).trans_eq ?_
       rw [Real.sqrt_mul' _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg _)]
-    refine le_of_mul_le_mul_left ((hS.sqrt_mul_norm_le_sqrt_sobolevEnergy hsym ht _).trans
-      (key.trans ?_)) hl'
+    refine le_of_mul_le_mul_left
+      ((hS.sqrt_mul_norm_le_sqrt_sobolevEnergy hl ht (hlower t ht) _).trans (key.trans ?_)) hl'
     have h₁ : √lowerBound * √(upperBound / lowerBound) = √upperBound := by
       rw [Real.sqrt_div' _ hl.le, mul_div_cancel₀ _ hl'.ne']
     have h₂ : √lowerBound * lowerBound⁻¹ = (√lowerBound)⁻¹ := by
@@ -122,21 +129,25 @@ theorem norm_le_exp_mul (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) (hW : IsS
           (√upperBound * ‖inclusionVec N zero_le_one (W s)‖ +
             (√lowerBound)⁻¹ * |∫ r in s..t, ‖S.sobolevSource t₁ t₂ W r‖|) := by gcongr
       _ = _ := by rw [← h₁, ← h₂]; ring
-  · exact hS.abs_energyDeriv_le hsym hκ0 hr (hκ r hr) _ _
+  · exact hS.abs_energyDeriv_le hl hκ0 hr (hlower r (Ioo_subset_Icc_self hr)) (hκ r hr) _ _
 
 /-- **Uniqueness for the linear Cauchy problem**: two curves in
 `C¹([t₁, t₂]; L²_Λ) ∩ C([t₁, t₂]; H¹_Λ)` with the same source `L V = L W` at the interior times
 which agree at one time `s ∈ [t₁, t₂]` agree on `[t₁, t₂]`. -/
 theorem eqOn_of_sobolevSource_eq (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) {lowerBound : ℝ}
-    (hsym : S.IsSymmetricHyperbolic lowerBound) (hV : IsSobolevCurve t₁ t₂ V)
-    (hW : IsSobolevCurve t₁ t₂ W)
+    (hl : 0 < lowerBound) (hsym₀ : ∀ t ∈ Ioo t₁ t₂, ∀ x, (S.A0 t x).IsSymm)
+    (hsym : ∀ j, ∀ t ∈ Ioo t₁ t₂, ∀ x, (S.A j t x).IsSymm)
+    (hlower : ∀ t ∈ Icc t₁ t₂, ∀ x, ∀ ξ : Fin N → ℝ,
+      lowerBound * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ))
+    (hV : IsSobolevCurve t₁ t₂ V) (hW : IsSobolevCurve t₁ t₂ W)
     (hVW : EqOn (S.sobolevSource t₁ t₂ V) (S.sobolevSource t₁ t₂ W) (Ioo t₁ t₂))
     (hs : s ∈ Icc t₁ t₂) (h : V s = W s) : EqOn V W (Icc t₁ t₂) := by
   intro t ht
   obtain ⟨C, hC⟩ := hS.exists_bound_A0
   obtain ⟨κ, hκ0, hκ⟩ := hS.exists_abs_dotProduct_energyMatrix_le
-  have key := hS.norm_le_exp_mul (hV.sub hW) hsym hκ0 (fun t ht x ξ ↦ (le_abs_self _).trans
-    (abs_dotProduct_mulVec_le_of_forall_abs_le (hC t ht x) ξ)) hκ hs ht
+  have key := hS.norm_le_exp_mul (hV.sub hW) hl hκ0 hsym₀ hsym hlower
+    (fun t ht x ξ ↦ (le_abs_self _).trans
+      (abs_dotProduct_mulVec_le_of_forall_abs_le (hC t ht x) ξ)) hκ hs ht
   have hint : ∫ r in s..t, ‖S.sobolevSource t₁ t₂ (fun t ↦ V t - W t) r‖ = 0 := by
     refine (intervalIntegral.integral_congr_uIoo fun r hr ↦ ?_).trans
       intervalIntegral.integral_zero
@@ -158,7 +169,10 @@ theorem LinearSystem.exists_norm_le_mul_exp (n N : ℕ) {lowerBound : ℝ} (hl :
     (bound : ℝ) :
     ∃ C > 0, ∀ (Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))) [DiscreteTopology Λ]
       (S : LinearSystem n N) (t₁ t₂ : ℝ), S.HasBoundedPeriodicCoeffs Λ t₁ t₂ →
-      S.IsSymmetricHyperbolic lowerBound →
+      (∀ t ∈ Ioo t₁ t₂, ∀ x, (S.A0 t x).IsSymm) →
+      (∀ j, ∀ t ∈ Ioo t₁ t₂, ∀ x, (S.A j t x).IsSymm) →
+      (∀ t ∈ Icc t₁ t₂, ∀ x, ∀ ξ : Fin N → ℝ,
+        lowerBound * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ)) →
       (∀ t ∈ Icc t₁ t₂, ∀ x a b, |S.A0 t x a b| ≤ bound) →
       (∀ t ∈ Ioo t₁ t₂, ∀ x a b, |matDt S.A0 t x a b| ≤ bound) →
       (∀ j, ∀ t ∈ Ioo t₁ t₂, ∀ x a b, |matDx (S.A j) j t x a b| ≤ bound) →
@@ -178,8 +192,9 @@ theorem LinearSystem.exists_norm_le_mul_exp (n N : ℕ) {lowerBound : ℝ} (hl :
   have h₂ : 0 ≤ c₂ := Real.sqrt_nonneg _
   have h₃ : 0 < lowerBound⁻¹ := inv_pos.2 hl
   refine ⟨c₁ + c₂ + lowerBound⁻¹, by positivity, ?_⟩
-  intro Λ _ S t₁ t₂ hS hsym hA0 hA0' hA hB W hW s hs t ht
-  refine (hS.norm_le_exp_mul hW hsym hκ (upperBound := N * (N * m)) (fun t ht x ξ ↦ ?_)
+  intro Λ _ S t₁ t₂ hS hsym₀ hsym hlower hA0 hA0' hA hB W hW s hs t ht
+  refine (hS.norm_le_exp_mul hW hl hκ hsym₀ hsym hlower (upperBound := N * (N * m))
+    (fun t ht x ξ ↦ ?_)
     (fun t ht x ξ ↦ abs_dotProduct_energyMatrix_le (fun a b ↦ (hA0' t ht x a b).trans hm)
       (fun j a b ↦ (hA j t ht x a b).trans hm)
       (fun a b ↦ (hB t (Ioo_subset_Icc_self ht) x a b).trans hm) ξ) hs ht).trans ?_

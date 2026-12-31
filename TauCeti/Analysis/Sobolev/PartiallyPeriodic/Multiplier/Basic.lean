@@ -36,8 +36,8 @@ variable coefficients rest: the norm bound, continuity and differentiability in 
   in norm.
 * `TauCeti.PartiallyPeriodicSobolev.hasDerivAt_mulL`: the product rule for `s ↦ mulL (a s) (x s)`,
   when `a` has a bounded pointwise derivative in `s`.
-* `TauCeti.PartiallyPeriodicSobolev.inner_mulL_weakDeriv_add_inner_weakDeriv_mulL`: integration by
-  parts, `⟪a ∂ᵢx, y⟫ + ⟪a x, ∂ᵢy⟫ = -⟪(∂ᵢa) x, y⟫` for `x y : H¹_Λ` and a `C¹` multiplier `a`.
+* `TauCeti.PartiallyPeriodicSobolev.inner_mulL_weakDeriv_add`: integration by parts,
+  `⟪a ∂ᵢx, y⟫ + ⟪a x, ∂ᵢy⟫ = -⟪(∂ᵢa) x, y⟫` for `x y : H¹_Λ` and a `C¹` multiplier `a`.
 -/
 
 public section
@@ -202,24 +202,35 @@ noncomputable def mulL (a : EuclideanSpace ℝ (Fin n) → ℝ) :
     sobolevSpace Λ 0 →L[ℝ] sobolevSpace Λ 0 :=
   (mulₗ a).mkContinuousOfExistsBound (exists_norm_mulₗ_le a)
 
+private theorem mulL_apply (a : EuclideanSpace ℝ (Fin n) → ℝ) (x : sobolevSpace Λ 0) :
+    mulL a x = mulₗ a x :=
+  LinearMap.mkContinuousOfExistsBound_apply _ _ _
+
 /-- `mulL a x` is the class of the product `a x`. -/
 theorem mulL_ae_eq (ha : IsMultiplier Λ a) (x : sobolevSpace Λ 0) :
     (mulL a x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume]
-      fun z ↦ a z * (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z :=
-  mulₗ_ae_eq ha x
+      fun z ↦ a z * (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z := by
+  rw [mulL_apply]
+  exact mulₗ_ae_eq ha x
 
 /-- The operator of a function that is not a multiplier is zero by convention. -/
 theorem mulL_of_not_isMultiplier (ha : ¬ IsMultiplier Λ a) :
     (mulL a : sobolevSpace Λ 0 →L[ℝ] sobolevSpace Λ 0) = 0 := by
   ext1 x
-  change mulₗ a x = 0 -- `mkContinuousOfExistsBound` does not change the map
-  rw [mulₗ, dite_eq_right ha, LinearMap.zero_apply]
+  rw [mulL_apply, mulₗ, dite_eq_right ha, LinearMap.zero_apply, zero_apply]
 
 /-- Multiplication by a function with `|a| ≤ C` almost everywhere increases the norm at most by the
 factor `C`. -/
 theorem norm_mulL_apply_le {C : ℝ} (hC0 : 0 ≤ C) (hC : ∀ᵐ z, |a z| ≤ C) (x : sobolevSpace Λ 0) :
-    ‖mulL a x‖ ≤ C * ‖x‖ :=
-  norm_mulₗ_le hC0 hC x
+    ‖mulL a x‖ ≤ C * ‖x‖ := by
+  rw [mulL_apply]
+  exact norm_mulₗ_le hC0 hC x
+
+/-- Multiplication by `0` is zero. -/
+@[simp]
+theorem mulL_zero : (mulL (fun _ ↦ 0) : sobolevSpace Λ 0 →L[ℝ] sobolevSpace Λ 0) = 0 :=
+  ContinuousLinearMap.ext fun x ↦ norm_le_zero_iff.1
+    ((norm_mulL_apply_le le_rfl (by simp) x).trans_eq (zero_mul _))
 
 /-- Multiplication by `1` is the identity. -/
 @[simp]
@@ -242,8 +253,7 @@ theorem mulL_const_mul (c : ℝ) (a : EuclideanSpace ℝ (Fin n) → ℝ) :
     (mulL (fun z ↦ c * a z) : sobolevSpace Λ 0 →L[ℝ] sobolevSpace Λ 0) = c • mulL a := by
   rcases eq_or_ne c 0 with rfl | hc
   · ext1 x
-    exact (norm_le_zero_iff.1
-      ((norm_mulL_apply_le le_rfl (by simp) x).trans_eq (zero_mul _))).trans (by simp)
+    simp
   by_cases ha : IsMultiplier Λ a
   · refine ContinuousLinearMap.ext fun x ↦ sobolevSpace.ext ?_
     filter_upwards [mulL_ae_eq (ha.const_mul c) x, mulL_ae_eq ha x,
@@ -273,9 +283,7 @@ theorem mulL_sum {ι : Type*} {s : Finset ι} {f : ι → EuclideanSpace ℝ (Fi
       ∑ i ∈ s, mulL (f i) := by
   classical
   induction s using Finset.induction_on with
-  | empty =>
-    refine ContinuousLinearMap.ext fun x ↦ norm_le_zero_iff.1 ?_
-    simpa using norm_mulL_apply_le (Λ := Λ) (a := fun _ ↦ 0) le_rfl (by simp) x
+  | empty => simp only [Finset.sum_empty, mulL_zero]
   | insert i s hi ih =>
     have hs := fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
     simp only [Finset.sum_insert hi]
@@ -401,7 +409,7 @@ end Parameter
 /-- **Integration by parts with a variable coefficient**: if `a` is a `C¹` multiplier whose `i`-th
 partial derivative is a multiplier, then `⟪a ∂ᵢx, y⟫ + ⟪a x, ∂ᵢy⟫ = -⟪(∂ᵢa) x, y⟫` for
 `x y : H¹_Λ`. The other partial derivatives of `a` may be unbounded. -/
-theorem inner_mulL_weakDeriv_add_inner_weakDeriv_mulL (i : Fin n) (ha : IsMultiplier Λ a)
+theorem inner_mulL_weakDeriv_add (i : Fin n) (ha : IsMultiplier Λ a)
     (ha1 : ContDiff ℝ 1 a)
     (ha' : IsMultiplier Λ fun z ↦ fderiv ℝ a z (EuclideanSpace.single i 1))
     (x y : sobolevSpace Λ 1) :

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.PartiallyPeriodic.Basic
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Weighted
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Matrix.QuadraticBounds
 
 /-!
 # The Friedrichs energy identity in partially periodic Sobolev spaces
@@ -41,7 +40,9 @@ depends on the choice of `F`, and multiplying `L` by a constant multiplies both 
 
 ## References
 
-* K. O. Friedrichs, *Symmetric Hyperbolic Linear Differential Equations* (1954).
+* K. O. Friedrichs, *Symmetric Hyperbolic Linear Differential Equations* (1954), pp. 345–392.
+* A. Majda, *Compressible Fluid Flow and Systems of Conservation Laws in Several Space Variables*,
+  Springer (1984), Chapter 2, §2.1.
 -/
 
 public section
@@ -56,26 +57,6 @@ variable {n N : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
   {S : LinearSystem n N} {F : Set (EuclideanSpace ℝ (Fin n))} {t₁ t₂ s t : ℝ}
 
 /-! ### Bounds for the energy matrix -/
-
-/-- Bounds for the entries of `∂ₜA⁰`, `∂ⱼAʲ` and `B` bound the quadratic form of the energy
-matrix. -/
-theorem LinearSystem.abs_dotProduct_energyMatrix_le {x : EuclideanSpace ℝ (Fin n)} {m₀ m β : ℝ}
-    (h₀ : ∀ a b, |matDt S.A0 t x a b| ≤ m₀) (h : ∀ j a b, |matDx (S.A j) j t x a b| ≤ m)
-    (hB : ∀ a b, |S.B t x a b| ≤ β) (ξ : Fin N → ℝ) :
-    |ξ ⬝ᵥ (S.energyMatrix t x *ᵥ ξ)| ≤ N * (N * (m₀ + n * m + 2 * β)) * (ξ ⬝ᵥ ξ) := by
-  have hK (a b : Fin N) : |S.energyMatrix t x a b| ≤ m₀ + n * m + 2 * β := by
-    rw [energyMatrix_def, Matrix.sub_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.sum_apply,
-      transpose_apply]
-    have hs : |∑ j, matDx (S.A j) j t x a b| ≤ n * m :=
-      (Finset.abs_sum_le_sum_abs _ _).trans
-        ((Finset.sum_le_sum fun j _ ↦ h j a b).trans_eq (by simp))
-    have h₁ := abs_le.1 (h₀ a b)
-    have h₂ := abs_le.1 hs
-    have h₃ := abs_le.1 (hB a b)
-    have h₄ := abs_le.1 (hB b a)
-    exact abs_le.2 ⟨by linarith, by linarith⟩
-  have h := abs_dotProduct_mulVec_le_of_forall_abs_le hK ξ
-  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using h
 
 namespace LinearSystem.HasBoundedPeriodicCoeffs
 
@@ -130,12 +111,12 @@ theorem sobolevEnergy_eq_setIntegral (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t�
     S.sobolevEnergy t w = ∫ x in F, toField w x ⬝ᵥ (S.A0 t x *ᵥ toField w x) :=
   inner_mulVecL_right hF (hS.isMultiplier_A0 ht) w w
 
-/-- The energy bounds the squared `L²` norm if `A⁰ ≥ lowerBound`. -/
+/-- The energy bounds the squared `L²` norm if `A⁰ ≥ lowerBound` at the time `t`. -/
 theorem mul_norm_sq_le_sobolevEnergy (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) {lowerBound : ℝ}
-    (hsym : S.IsSymmetricHyperbolic lowerBound) (ht : t ∈ Icc t₁ t₂) (w : sobolevSpaceVec Λ 0 N) :
-    lowerBound * ‖w‖ ^ 2 ≤ S.sobolevEnergy t w :=
-  le_inner_mulVecL_self (hS.isMultiplier_A0 ht)
-    (.of_forall fun x ↦ (((S.isSymmetricHyperbolic_iff lowerBound).1 hsym).2 t x).2.2) w
+    (ht : t ∈ Icc t₁ t₂)
+    (h : ∀ x, ∀ ξ : Fin N → ℝ, lowerBound * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ))
+    (w : sobolevSpaceVec Λ 0 N) : lowerBound * ‖w‖ ^ 2 ≤ S.sobolevEnergy t w :=
+  le_inner_mulVecL_self (hS.isMultiplier_A0 ht) (.of_forall h) w
 
 /-- The energy is bounded by the squared `L²` norm if `A⁰ ≤ upperBound`. -/
 theorem sobolevEnergy_le_mul_norm_sq (hS : S.HasBoundedPeriodicCoeffs Λ t₁ t₂) {upperBound : ℝ}
