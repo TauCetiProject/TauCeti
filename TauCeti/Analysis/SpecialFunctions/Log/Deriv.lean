@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
@@ -26,7 +27,7 @@ real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `log x ^ n 
 `x ≠ 0`, those of `1 / (x log x)` and of `(log x)^{-k}` wherever `log x ≠ 0`, that of
 `r ↦ log (c / r)` wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives
 `iteratedDeriv k Real.log` for `k ≥ 1`, together with those of `-log t`, of `-log (1 - t)` and,
-of order `k + 1`, of `t ^ k log t`.
+of order `k + 1`, of `t ^ k log t` and of `t ^ r (log t + c)` for real `r`.
 
 ## Main results
 
@@ -55,6 +56,8 @@ of order `k + 1`, of `t ^ k log t`.
   derivatives of `-log t` and of `-log (1 - t)` are `(-1)^k (k-1)! / t^k` and `(k-1)! / (1 - t)^k`.
 * `Real.iteratedDeriv_succ_pow_mul_log`: the derivative of order `k + 1` of `t ^ k log t` is
   `k! / t`.
+* `Real.iteratedDeriv_succ_rpow_mul_log_add_const`: the derivative of order `n + 1` of
+  `t ^ r (log t + c)`, for real `r` and `t ≠ 0`.
 * `Real.contDiffAt_neg_log_one_sub`, `Real.deriv_neg_log_one_sub`: `-log (1 - t)` is smooth away
   from `t = 1`, with derivative `(1 - t)⁻¹`.
 
@@ -316,6 +319,35 @@ theorem iteratedDeriv_succ_pow_mul_log (k : ℕ) (t : ℝ) :
     · simp [iteratedDeriv_pow, Nat.descFactorial_succ, Nat.factorial_succ, mul_div_assoc]
     · exact contDiffAt_const.mul ((contDiffAt_id.pow k).mul (contDiffAt_log.2 ht))
     · exact contDiffAt_id.pow k
+
+/-- The derivative of order `n + 1` of `t ^ r (log t + c)` at `x ≠ 0`, for real `r` and `c`:
+`x^(r - n - 1) (r^{(n+1)} (log x + c) + ∑_{j ≤ n} C(n + 1, j) r^{(j)} (-1)^(n - j) (n - j)!)`, where
+`r^{(j)} = r (r - 1) ⋯ (r - j + 1)` is the falling factorial `(descPochhammer ℝ j).eval r`. -/
+theorem iteratedDeriv_succ_rpow_mul_log_add_const (r c : ℝ) (n : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    iteratedDeriv (n + 1) (fun t ↦ t ^ r * (log t + c)) x =
+      x ^ (r - (n + 1)) * ((descPochhammer ℝ (n + 1)).eval r * (log x + c) +
+        ∑ j ∈ Finset.range (n + 1), (n + 1).choose j * (descPochhammer ℝ j).eval r *
+          ((-1) ^ (n - j) * (n - j).factorial)) := by
+  rw [iteratedDeriv_fun_mul (contDiffAt_rpow_const_of_ne hx)
+    ((contDiffAt_log.2 hx).add contDiffAt_const), Finset.sum_range_succ, add_comm, mul_add,
+    Finset.mul_sum]
+  simp only [iteratedDeriv_eq_iterate, iter_deriv_rpow_const]
+  congr 1
+  · simp only [Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_self, Function.iterate_zero, id]
+    push_cast
+    ring
+  · refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    have hlog : deriv^[n + 1 - j] (fun t ↦ log t + c) x =
+        (-1) ^ (n - j) * (n - j).factorial / x ^ (n - j + 1) := by
+      rw [Nat.sub_add_comm hjn, Function.iterate_succ_apply, deriv_add_const',
+        ← Function.iterate_succ_apply, ← iteratedDeriv_eq_iterate,
+        iteratedDeriv_log (Nat.le_add_left 1 _), Nat.add_sub_cancel]
+    have hexp : r - j = r - (n + 1) + ((n - j + 1 : ℕ) : ℝ) := by
+      push_cast [Nat.cast_sub hjn]
+      ring
+    rw [hlog, hexp, rpow_add_natCast hx]
+    field_simp
 
 /-- For `k ≥ 1`, the `k`-th derivative of `t ↦ -log (1 - t)` at `t` is `(k - 1)! / (1 - t) ^ k`
 (at `t = 1` both sides vanish). -/

@@ -40,7 +40,9 @@ hypothesis of Watson's lemma `Asymptotics.hasAsymptoticExpansion_laplace`.
 
 A function `h` locally integrable on `(0, ∞)` with `h(τ) = O(τ^(-b))` at `+∞` gives integrable
 tails `τ ↦ (τ - u)^i h(τ)` on `(s, ∞)`, `s > 0`, whenever `i + 1 < b`
-(`TauCeti.integrableOn_Ioi_sub_pow_smul`).
+(`TauCeti.integrableOn_Ioi_sub_pow_smul`). For a locally integrable `h`, integrability of
+`(τ - u)^j h(τ)` near `+∞` depends neither on `u` nor on the behaviour of `h` elsewhere, and passes
+to all smaller powers (`TauCeti.integrableOn_Ioi_sub_pow_smul_of_integrableAtFilter`).
 
 A locally integrable exponential weight with sufficient logarithmic growth is integrable on `ℝ`
 (`TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth`).
@@ -193,6 +195,28 @@ theorem integrableOn_Ioi_sub_pow_smul {E : Type*} [NormedAddCommGroup E] [Normed
     refine (hlin.smul hO).congr' (Eventually.of_forall fun _ ↦ rfl) ?_
     filter_upwards [eventually_gt_atTop 0] with τ hτ
     rw [smul_eq_mul, sub_eq_add_neg, Real.rpow_add hτ, Real.rpow_natCast]
+
+/-- If `h` is locally integrable on `(0, ∞)` and `(τ - u)^j h(τ)` is integrable near `+∞` for one
+`u`, then `(τ - v)^i h(τ)` is integrable on `(s, ∞)` for all `i ≤ j`, `s > 0` and `v`. -/
+theorem integrableOn_Ioi_sub_pow_smul_of_integrableAtFilter {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {h : ℝ → E} (hloc : LocallyIntegrableOn h (Ioi 0)) {i j : ℕ} (hij : i ≤ j)
+    {u : ℝ} (hint : IntegrableAtFilter (fun τ ↦ (τ - u) ^ j • h τ) atTop) {s : ℝ} (hs : 0 < s)
+    (v : ℝ) : IntegrableOn (fun τ ↦ (τ - v) ^ i • h τ) (Ioi s) := by
+  refine (LocallyIntegrableOn.integrableOn_of_isBigO_atTop ?_ ?_ hint).mono_set Ioi_subset_Ici_self
+  · exact (hloc.mono_set fun _ hτ ↦ hs.trans_le hτ).continuousOn_smul isClosed_Ici.isLocallyClosed
+      (by fun_prop)
+  · refine IsBigO.smul ?_ (isBigO_refl h atTop)
+    have hlin : (fun τ ↦ τ - v) =O[atTop] fun τ ↦ τ - u := by
+      refine IsBigO.of_bound 2 ?_
+      filter_upwards [eventually_ge_atTop v, eventually_ge_atTop (2 * u - v),
+        eventually_ge_atTop u] with τ h₁ h₂ h₃
+      rw [Real.norm_of_nonneg (sub_nonneg.2 h₁), Real.norm_of_nonneg (sub_nonneg.2 h₃)]
+      linarith
+    refine (hlin.pow i).trans (IsBigO.of_norm_eventuallyLE ?_)
+    filter_upwards [eventually_ge_atTop (u + 1)] with τ hτ
+    have hτ' : 1 ≤ τ - u := by linarith
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact pow_le_pow_right₀ hτ' hij
 
 /-- A function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on `(a, ∞)`
 whenever `r p < -1`. This condition forces `0 < p < ∞`, since `p.toReal = 0` otherwise. -/
