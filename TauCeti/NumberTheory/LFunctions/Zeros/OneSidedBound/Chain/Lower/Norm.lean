@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Lower.Li
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.GramFactor
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Petersson
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.GroupTheory.Index.Pi
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice.Definite
 
 /-!
 # Class inner product and normalized level index of the lower theta chain
@@ -26,15 +28,10 @@ both auxiliary and twist places), with index `g_j := [K₀ : J_ξ(Y_j)]`.
 This file supplies two concrete ingredients connecting the lower chain to the Gram operator of the
 chain of theta lifts:
 
-* **Class inner product and kernel reduction**: because `Y_m` is definite
-  (`gridSign_lastPath_eq_one`) and the last level is free (`mackeySubgroup_chainLevel_eq_bot`),
-  the class inner product of two images under `lowerChainAtLevel` equals
-  `dim(W') · [K₀ : J_ξ^last]` times the Petersson inner product of their `lowerChainUpTo` scalar
-  forms (`inner_lowerChainAtLevel`). Since `lowerChainAtLevel` is `lowerChain` restricted to its
-  level and `lowerChain` is determined by its scalar coefficient `lowerChainUpTo`
-  (`lowerChain_eq_iff`), `lowerChainAtLevel` has the same kernel and injectivity as
-  `lowerChainUpTo` at the final stage `2 ^ D.e` (`lowerChainAtLevel_eq_zero_iff`,
-  `lowerChainAtLevel_injective_iff`).
+* **Class inner product**: because `Y_m` is definite (`gridSign_lastPath_eq_one`) and the last
+  level is free (`mackeySubgroup_chainLevel_eq_bot`), the class inner product of two images under
+  `lowerChainAtLevel` equals `dim(W') · [K₀ : J_ξ^last]` times the Petersson inner product of
+  their `lowerChainUpTo` scalar forms (`inner_lowerChainAtLevel`).
 * **Normalized last-level index**: let `Q(ξ) := ξ.modulus`, `q_w := Nat.card (𝔽_w)` be the residue
   field cardinality at a place `w`, and `D_mat` be the number of `Y_1 × Y_0` matrices modulo
   `D.triangleRayModulus false ξ`. Specializing
@@ -50,10 +47,6 @@ chain of theta lifts:
 
 * `TauCeti.OneSidedBound.AdmissibleData.inner_lowerChainAtLevel`: the class inner product of
   `lowerChainAtLevel` in terms of the Petersson product of `lowerChainUpTo`.
-* `TauCeti.OneSidedBound.AdmissibleData.lowerChainAtLevel_eq_iff`,
-  `TauCeti.OneSidedBound.AdmissibleData.lowerChainAtLevel_eq_zero_iff`,
-  `TauCeti.OneSidedBound.AdmissibleData.lowerChainAtLevel_injective_iff`: equality, vanishing and
-  injectivity of `lowerChainAtLevel` reduce to `lowerChainUpTo` at stage `2 ^ D.e`.
 * `TauCeti.OneSidedBound.AdmissibleData.relIndex_lowerChainStepLevel`: the relative index of
   `D.lowerChainStepLevel ξ j` as a product of `GL` orders over the auxiliary and twist places.
 * `TauCeti.OneSidedBound.AdmissibleData.relIndex_chainLevel_mul_div_eq_prod_rallisResidueFactor`,
@@ -89,9 +82,49 @@ local notation "𝔽" w => ResidueField (HeightOneSpectrum.adicCompletionInteger
 
 variable [IsCMField (P.hostField (22 * D.e))]
 
-/-! ### Class inner product and kernel reduction for `lowerChainAtLevel` -/
+/-! ### Class inner product for `lowerChainAtLevel` -/
 
 section InnerProduct
+
+/-- Class inner product formula at the last level
+`D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ` for any sign vector `s = 1`. The sign vector
+`s` is generalized here because `D.gridSign false 0 0 (2 ^ D.e) = 1` (`gridSign_lastPath_eq_one`)
+is only propositional. -/
+private theorem inner_chainLevel_eq_mul_petersson_of_sign_eq_one
+    {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
+    {v : W'} (hv : ‖v‖ = 1)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
+    {s : D.GridIndex false 0 (2 ^ D.e) → ℤˣ} (hs : s = 1)
+    [CompactSpace (infiniteAdelicUnitaryGroup E s)] (V : FramedHermitianSpace E s)
+    (π' : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E s) W')
+    (hπ' : ∀ w : W', Continuous fun z : infiniteAdelicUnitaryGroup E s ↦ (π' z w : W'))
+    (hu' : π'.IsUnitary) (hi' : π'.toRepresentation.IsIrreducible)
+    [Fintype (DoubleCoset.Quotient
+      (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))))
+      (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ :
+        Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e)))))]
+    (f g : V.algebraicModularFormsOfLevel (A := ℂ) (W := W') π'.toRepresentation
+      (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
+      (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)) :
+    letI := V.levelClassNormedAddCommGroup π'.toRepresentation
+      (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
+      (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
+    letI := V.levelClassInnerProductSpace π'.toRepresentation
+      (D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
+      (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ)
+    ⟪f, g⟫_ℂ = (finrank ℂ W' : ℂ) *
+      ((D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ).relIndex
+        (integralAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))) : ℂ) *
+      adelicUnitaryGroup.petersson (V.rationalPoints.cutoffMeasure
+          (adelicUnitaryGroup.prodHaar E s (haarProb (infiniteAdelicUnitaryGroup E s))))
+        (Representation.adelicFunction π'.toRepresentation (innerSL ℂ v).toLinearMap f.val.val)
+        (Representation.adelicFunction π'.toRepresentation
+          (innerSL ℂ v).toLinearMap g.val.val) := by
+  subst hs
+  exact V.levelClassInnerProductSpace_inner_eq_mul_petersson
+    (K := D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ) π' hπ' hu' hi' hv
+    (ThetaLift.isUnitaryLevel_lastLevel D.auxiliaryPrimePlaces ξ.modulus _)
+    (fun q ↦ by rw [D.mackeySubgroup_chainLevel_eq_bot V _ ξ q.out, Subgroup.card_bot]) f g
 
 variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (W : WeilData (P.hostCMType (22 * D.e))) [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
@@ -143,34 +176,8 @@ theorem inner_lowerChainAtLevel
         adelicUnitaryGroup.petersson (triangleMeasure W T false 0 (2 ^ D.e))
           (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) x).val
           (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) y).val := by
-  let J := D.chainLevel (D.lowerChainBlockNumber (2 ^ D.e)) ξ
-  let χ := D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ
-  let := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassNormedAddCommGroup π.toRepresentation J χ
-  let := (D.gridSpace W 0 false 0 (2 ^ D.e)).levelClassInnerProductSpace π.toRepresentation J χ
-  have hinner : ∀ {s : D.GridIndex false 0 (2 ^ D.e) → ℤˣ} (_ : s = 1)
-      [CompactSpace (infiniteAdelicUnitaryGroup E s)] (V : FramedHermitianSpace E s)
-      (π' : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E s) W')
-      (_ : ∀ w : W', Continuous fun z : infiniteAdelicUnitaryGroup E s ↦ (π' z w : W'))
-      (_ : π'.IsUnitary) (_ : π'.toRepresentation.IsIrreducible)
-      [Fintype (DoubleCoset.Quotient
-        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))))
-        (J : Set (finiteAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e)))))]
-      (f g : V.algebraicModularFormsOfLevel (A := ℂ) (W := W') π'.toRepresentation J χ),
-      letI := V.levelClassNormedAddCommGroup π'.toRepresentation J χ
-      letI := V.levelClassInnerProductSpace π'.toRepresentation J χ
-      ⟪f, g⟫_ℂ = (finrank ℂ W' : ℂ) *
-        (J.relIndex (integralAdelicUnitaryGroup E (D.GridIndex false 0 (2 ^ D.e))) : ℂ) *
-        adelicUnitaryGroup.petersson (V.rationalPoints.cutoffMeasure
-            (adelicUnitaryGroup.prodHaar E s (haarProb (infiniteAdelicUnitaryGroup E s))))
-          (Representation.adelicFunction π'.toRepresentation (innerSL ℂ v).toLinearMap f.val.val)
-          (Representation.adelicFunction π'.toRepresentation
-            (innerSL ℂ v).toLinearMap g.val.val) := by
-    intro s hs _ V π' hπ' hu' hi' _ f g
-    subst hs
-    exact V.levelClassInnerProductSpace_inner_eq_mul_petersson (K := J) π' hπ' hu' hi' hv
-      (ThetaLift.isUnitaryLevel_lastLevel D.auxiliaryPrimePlaces ξ.modulus _)
-      (fun q ↦ by rw [D.mackeySubgroup_chainLevel_eq_bot V _ ξ q.out, Subgroup.card_bot]) f g
-  have h := hinner (D.gridSign_lastPath_eq_one false 0) (D.gridSpace W 0 false 0 (2 ^ D.e))
+  have h := D.inner_chainLevel_eq_mul_petersson_of_sign_eq_one hv ξ
+    (D.gridSign_lastPath_eq_one false 0) (D.gridSpace W 0 false 0 (2 ^ D.e))
     π hπ hu hi (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x)
     (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ y)
   have hcoeff (z) : Representation.adelicFunction π.toRepresentation (innerSL ℂ v).toLinearMap
@@ -179,106 +186,11 @@ theorem inner_lowerChainAtLevel
     rw [coe_lowerChainAtLevel_apply,
       ← FramedHermitianSpace.scalarCoefficient_apply (D.gridSpace W 0 false 0 (2 ^ D.e)) π v,
       scalarCoefficient_lowerChain]
-  have hph {μ₁ μ₂ : Measure (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)))}
-      [μ₁.IsMulLeftInvariant] [μ₂.IsMulLeftInvariant] (hμ' : μ₁ = μ₂) :
-      adelicUnitaryGroup.prodHaar E (D.gridSign false 0 0 (2 ^ D.e)) μ₁ =
-        adelicUnitaryGroup.prodHaar E (D.gridSign false 0 0 (2 ^ D.e)) μ₂ := by
-    subst hμ'
-    rfl
   rw [h, hcoeff x, hcoeff y]
   congr 1
   dsimp only [triangleMeasure]
-  rw [hph hμ]
-
-/-- Two images under `lowerChainAtLevel` agree if and only if their `lowerChainUpTo` scalar forms
-at stage `2 ^ D.e` agree. -/
-@[simp]
-theorem lowerChainAtLevel_eq_iff
-    {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
-    {v : W'}
-    {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
-    (hπ : ∀ w : W',
-      Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
-        (π z w : W'))
-    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) (hv : ‖v‖ = 1)
-    (hμ : T.μ false 0 (2 ^ D.e) =
-      haarProb (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))))
-    (he : T.e false 0 (2 ^ D.e) = fun z ↦ (Module.finrank ℂ W' : ℂ) * ⟪v, π z v⟫_ℂ)
-    {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
-    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
-    (θ : ∀ j, W.spaceOfData
-      (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ)
-    (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
-      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j))
-    (a b : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
-      (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
-    lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ a =
-        lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ b ↔
-      lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) a =
-        lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) b := by
-  rw [Subtype.ext_iff, coe_lowerChainAtLevel_apply, coe_lowerChainAtLevel_apply,
-    ← Subtype.ext_iff, lowerChain_eq_iff, scalarCoefficient_lowerChain]
-  simp only [DFunLike.coe_injective.eq_iff, Subtype.val_injective.eq_iff]
-
-/-- `lowerChainAtLevel` vanishes on `x` if and only if `lowerChainUpTo` at stage `2 ^ D.e` vanishes
-on `x`. -/
-@[simp]
-theorem lowerChainAtLevel_eq_zero_iff
-    {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
-    {v : W'}
-    {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
-    (hπ : ∀ w : W',
-      Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
-        (π z w : W'))
-    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) (hv : ‖v‖ = 1)
-    (hμ : T.μ false 0 (2 ^ D.e) =
-      haarProb (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))))
-    (he : T.e false 0 (2 ^ D.e) = fun z ↦ (Module.finrank ℂ W' : ℂ) * ⟪v, π z v⟫_ℂ)
-    {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
-    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
-    (θ : ∀ j, W.spaceOfData
-      (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ)
-    (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
-      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j))
-    (x : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
-      (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
-    lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x = 0 ↔
-      lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e) x = 0 := by
-  simpa only [map_zero] using
-    lowerChainAtLevel_eq_iff h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ x 0
-
-/-- `lowerChainAtLevel` is injective if and only if `lowerChainUpTo` at stage `2 ^ D.e` is
-injective. -/
-@[simp]
-theorem lowerChainAtLevel_injective_iff
-    {W' : Type*} [NormedAddCommGroup W'] [InnerProductSpace ℂ W'] [FiniteDimensional ℂ W']
-    {v : W'}
-    {π : ContRepresentation ℂ (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))) W'}
-    (hπ : ∀ w : W',
-      Continuous fun z : infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e)) ↦
-        (π z w : W'))
-    (hu : π.IsUnitary) (hi : π.toRepresentation.IsIrreducible) (hv : ‖v‖ = 1)
-    (hμ : T.μ false 0 (2 ^ D.e) =
-      haarProb (infiniteAdelicUnitaryGroup E (D.gridSign false 0 0 (2 ^ D.e))))
-    (he : T.e false 0 (2 ^ D.e) = fun z ↦ (Module.finrank ℂ W' : ℂ) * ⟪v, π z v⟫_ℂ)
-    {e : InfinitePlace E → ℤ} {υ : U →ₜ* Circle}
-    (hυ : (P.hostCMType (22 * D.e)).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) e 1 υ)
-    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
-    (hχ : ∀ j r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
-    (θ : ∀ j, W.spaceOfData
-      (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ)
-    (hθ : ∀ j, ReproducingModel.IsLatticeInvariant
-      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors (θ j)) :
-    Function.Injective (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ) ↔
-      Function.Injective (lowerChainUpTo h₄ h₇ W T υ ξ hχ θ hθ (2 ^ D.e)) := by
-  simp only [Function.Injective, lowerChainAtLevel_eq_iff]
+  -- `rw [hμ]` fails on the motive because `T.μ` appears inside `lowerChainUpTo`'s dependent type.
+  rw [congrArg (adelicUnitaryGroup.prodHaar E (D.gridSign false 0 0 (2 ^ D.e))) hμ]
 
 end InnerProduct
 
@@ -487,7 +399,7 @@ theorem relIndex_chainLevel_mul_div_eq_prod_rallisResidueFactor
         (𝔽 (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus i))) : ℚ) := by
     dsimp only [D_mat]
     rw [D.natCard_matrix_gridIndex_eq]
-    simp only [Matrix, Nat.card_fun,
+    simp only [Matrix.card_matrix,
       D.natCard_quotient_completedIdeal_triangleRayModulus_false ξ, ← Finset.prod_pow,
       Nat.cast_prod]
   have hI_eq : I = ((residueLevel E (D.GridIndex false 0 0 ⊕ Fin m × Fin (5 * 3 ^ D.e'))

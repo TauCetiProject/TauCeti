@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid.Step
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Triangle.Space
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice.Definite
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.DefiniteBlockRule
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 
 /-!
 # Weights and parameters along the last path of admissible data
@@ -107,12 +108,9 @@ instance finite_quotient_chainLevel_last [IsCMField E]
         Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))
       (D.chainLevel blocks ξ :
         Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))) :=
-  (show ∀ {s : D.GridIndex z j (2 ^ D.e) → ℤˣ}, s = 1 →
-      ∀ (V : FramedHermitianSpace E s), Finite (DoubleCoset.Quotient
-        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e))))
-        (D.chainLevel blocks ξ : Set (finiteAdelicUnitaryGroup E (D.GridIndex z j (2 ^ D.e)))))
-    from fun hs V ↦ by subst hs; exact D.finite_quotient_chainLevel V blocks ξ)
-    (D.gridSign_lastPath_eq_one z j) (D.gridSpace W 0 z j (2 ^ D.e))
+  ((ThetaLift.isUnitaryLevel_lastLevel _ _ blocks).hasFiniteType_finiteRationalPoints_of_forall_eq
+    (D.gridSpace W 0 z j (2 ^ D.e)) fun a b ↦ by
+      simp only [gridSign_lastPath_eq_one, Pi.one_apply]).finite_doubleCoset
 
 /-- Moving one step along the half `z` of the last path increases the rank by `5 * 3 ^ D.e' + z`. -/
 theorem card_lastPathIndex_succ (z : Bool) (j : ℕ) :

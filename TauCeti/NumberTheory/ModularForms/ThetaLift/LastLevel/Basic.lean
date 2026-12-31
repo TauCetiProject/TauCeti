@@ -8,7 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # The last level and its character for a theta-lift chain
@@ -68,6 +70,24 @@ theorem columnFixingPlaces_injective {C Q : Finset (HeightOneSpectrum (𝓞 E))}
   Subtype.val_injective.sumElim Subtype.val_injective fun a b hab ↦
     Finset.disjoint_left.mp h a.property (hab ▸ b.property)
 
+omit [IsCMField E] in
+/-- The cardinality of the residue ring of `Ô` modulo `(∏ w ∈ C, w) * (∏ w ∈ Q, w)` is the
+product of the residue field cardinalities over `columnFixingPlaces C Q`. -/
+theorem natCard_quotient_completedIdeal_mul_prod_asIdeal
+    (C Q : Finset (HeightOneSpectrum (𝓞 E))) :
+    Nat.card (FiniteAdeleRing.integralAdeles (𝓞 E) E ⧸
+        FiniteAdeleRing.completedIdeal E ((∏ w ∈ C, w.asIdeal) * ∏ w ∈ Q, w.asIdeal)) =
+      ∏ i : C ⊕ Q, Nat.card (IsLocalRing.ResidueField
+        ((columnFixingPlaces C Q i).adicCompletionIntegers E)) := by
+  rw [FiniteAdeleRing.natCard_quotient_completedIdeal E
+      (mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun w _ ↦ w.ne_bot)
+        (Finset.prod_ne_zero_iff.mpr fun w _ ↦ w.ne_bot)),
+    map_mul, map_prod, map_prod, Fintype.prod_sum_type,
+    ← Finset.prod_coe_sort C (fun w ↦ Ideal.absNorm w.asIdeal),
+    ← Finset.prod_coe_sort Q (fun w ↦ Ideal.absNorm w.asIdeal)]
+  simp only [HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm,
+    columnFixingPlaces_inl, columnFixingPlaces_inr]
+
 /-- The subgroup of the residue groups at `columnFixingPlaces C Q` of the families that fix the
 standard basis vectors indexed by `P` at the chosen places and are block upper triangular for `b`
 at the twist places. -/
@@ -79,6 +99,17 @@ def columnFixingResidueSubgroup (C Q : Finset (HeightOneSpectrum (𝓞 E))) (P :
         (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) P ∅
     | .inr w =>
       blockTriangularGroup (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) b
+
+omit [IsCMField E] in
+/-- `columnFixingResidueSubgroup C Q P b` is the `Subgroup.pi` of its place-by-place subgroups. -/
+theorem columnFixingResidueSubgroup_eq_pi (C Q : Finset (HeightOneSpectrum (𝓞 E))) (P : Set ι)
+    (b : ι → β) :
+    columnFixingResidueSubgroup C Q P b = Subgroup.pi Set.univ fun
+      | .inl w => columnRowFixingSubgroup
+          (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) P ∅
+      | .inr w =>
+        blockTriangularGroup (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) b :=
+  (rfl)
 
 omit [IsCMField E] in
 /-- Membership in `columnFixingResidueSubgroup`, place by place. -/
@@ -239,15 +270,10 @@ theorem lastLevel_eq_residueLevel_pi (C Q : Finset (HeightOneSpectrum (𝓞 E)))
         | .inl _ => ⊥
         | .inr w =>
           blockTriangularGroup (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) b) := by
-  rw [lastLevel_eq_columnFixingLevel, columnFixingLevel_eq_residueLevel]
-  congr 1
-  ext h
-  rw [mem_columnFixingResidueSubgroup_iff, Subgroup.mem_pi]
-  simp only [Set.mem_univ, true_implies, Sum.forall, columnRowFixingSubgroup_univ_left]
-  -- `columnFixingPlaces C Q` reduces definitionally on `.inl`/`.inr` (`columnFixingPlaces_inl`,
-  -- `columnFixingPlaces_inr`), and the residue-group type depends on the place so it cannot be
-  -- rewritten.
-  exact Iff.rfl
+  rw [lastLevel_eq_columnFixingLevel, columnFixingLevel_eq_residueLevel,
+    columnFixingResidueSubgroup_eq_pi]
+  exact congrArg (residueLevel E ι (columnFixingPlaces C Q)) (congrArg (Subgroup.pi Set.univ)
+    (funext fun | .inl _ => columnRowFixingSubgroup_univ_left _ | .inr _ => rfl))
 
 /-- For an integral point, no choice of a lift to integral coordinates is needed to test
 membership in the last level. -/

@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Nonempty
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # The modulus of the triangles of the theta chain
@@ -118,17 +117,8 @@ theorem natCard_quotient_completedIdeal_triangleRayModulus_false {m : ℕ}
           ((ThetaLift.columnFixingPlaces
             D.auxiliaryPrimePlaces ξ.modulus i).adicCompletionIntegers E)) := by
   classical
-  have hmod : (D.triangleRayModulus false ξ).finitePart =
-      ∏ w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus, w.asIdeal := by
-    rw [triangleRayModulus_finitePart, triangleModulus_eq_twistModulus]
-    exact D.twistModulus_one_eq_prod ξ
-  rw [FiniteAdeleRing.natCard_quotient_completedIdeal E
-      (D.triangleRayModulus false ξ).finitePart_ne_bot,
-    hmod, map_prod, Finset.prod_union (D.disjoint_auxiliaryPrimePlaces_modulus ξ),
-    Fintype.prod_sum_type,
-    ← Finset.prod_coe_sort D.auxiliaryPrimePlaces (fun w ↦ Ideal.absNorm w.asIdeal),
-    ← Finset.prod_coe_sort ξ.modulus (fun w ↦ Ideal.absNorm w.asIdeal)]
-  simp only [HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm,
-    ThetaLift.columnFixingPlaces_inl, ThetaLift.columnFixingPlaces_inr]
+  rw [triangleRayModulus_finitePart, triangleModulus_false,
+    D.twistModulus_one_eq_prod ξ, Finset.prod_union (D.disjoint_auxiliaryPrimePlaces_modulus ξ)]
+  exact ThetaLift.natCard_quotient_completedIdeal_mul_prod_asIdeal D.auxiliaryPrimePlaces ξ.modulus
 
 end TauCeti.OneSidedBound.AdmissibleData
