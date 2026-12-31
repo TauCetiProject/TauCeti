@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 public import TauCeti.Geometry.Convex.Polytope.LowerFace
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Finset.PartialSum.Comparison
+import TauCeti.Data.Int.Bounds
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -268,19 +269,6 @@ theorem Set.IsLowerFace.prefixSum_eq_zero_or_of_abs_sub_kuhnHeight_lt {𝕜 : Ty
   simp only [mul_add] at hle
   linarith
 
-/-- Integers between `-1` and `1` whose differences are at most `1` are all `0` or `1`, or all `0`
-or `-1`. -/
-private theorem forall_eq_zero_or_of_forall_sub_le_one {ι : Type*} {z : ι → ℤ}
-    (h₁ : ∀ j, -1 ≤ z j ∧ z j ≤ 1) (h₂ : ∀ i j, z i - z j ≤ 1) :
-    (∀ j, z j = 0 ∨ z j = 1) ∨ ∀ j, z j = 0 ∨ z j = -1 := by
-  refine or_iff_not_imp_left.2 fun h j ↦ ?_
-  push Not at h
-  obtain ⟨i, hi⟩ := h
-  have := h₁ i
-  have := h₁ j
-  have := h₂ j i
-  omega
-
 /-- **Maximal staircase chains are lower faces for weighted heights.** Let the points of `A` differ
 by integer vectors, and write `zⱼ` for the sum of the first `j + 1` coordinates of a point, where
 `j < m`. Let `s` consist of the points `x` of `A` such that, for every `y` in `s`, all sums `zⱼ` of
@@ -339,7 +327,7 @@ theorem Set.isLowerFace_sum_mul_sq_prefixSumAffineMap_of_forall_mem_iff {𝕜 : 
       rw [← Int.cast_le (R := 𝕜), Int.cast_sub, Int.cast_one]
       linarith [(h.2 i j).2, (h'.2 i j).1]
     simp only [prefixSum_add_intCast]
-    exact (forall_eq_zero_or_of_forall_sub_le_one h₁ h₂).imp
+    exact (forall_eq_zero_or_one_or_forall_eq_zero_or_neg_one h₁ h₂).imp
       (fun hd j ↦ (hd j).imp (fun h ↦ by simp [h]) fun h ↦ by simp [h])
       fun hd j ↦ (hd j).imp (fun h ↦ by simp [h]) fun h ↦ by simp [h]
 
