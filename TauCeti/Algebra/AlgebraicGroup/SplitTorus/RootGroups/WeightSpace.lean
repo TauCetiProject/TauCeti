@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
@@ -45,6 +46,8 @@ fibres of `G` is used.
   nontrivial weight of `T` on `Lie G` is a root of `P`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
+* `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_ofAdd_root_pow_eq_bot`: if `P` is
+  reduced, then `n α_i` with `n ≥ 2` is not a weight.
 
 ## References
 
@@ -197,5 +200,20 @@ theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
   have := (D.rootSpaceEquiv i).toEquiv.nontrivial_congr.mp inferInstance
   exact Submodule.nontrivial_iff_ne_bot.mp this h
+
+include D in
+/-- **Proper multiples of a root are not weights.** If the root datum `P` of a system of root groups
+is reduced, then `n α_i` with `n ≥ 2` is not a weight of `T` on `Lie G`. -/
+theorem adjointWeightSpace_ofAdd_root_pow_eq_bot [P.IsReduced] (i : ι) {n : ℕ} (hn : 2 ≤ n) :
+    Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i) ^ n) = ⊥ := by
+  have : n.AtLeastTwo := ⟨hn⟩
+  by_contra h
+  have hne : Multiplicative.ofAdd (P.root i) ^ n ≠ 1 := fun h₁ ↦ by
+    rw [← ofAdd_nsmul, ofAdd_eq_one, smul_eq_zero_iff_right (by lia)] at h₁
+    exact P.ne_zero i h₁
+  obtain ⟨j, hj⟩ := D.nontrivialAdjointWeights_subset_range_root
+    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨hne, h⟩)
+  rw [← ofAdd_nsmul] at hj
+  exact P.nsmul_notMem_range_root (n := n) (i := i) ⟨j, Multiplicative.ofAdd.injective hj⟩
 
 end TauCeti.SplitMaximalTorus.RootGroups
