@@ -30,10 +30,11 @@ negative part of the integral form of a quantized enveloping algebra over `K`. F
 `ω = i₁ ⋯ i_r` let `U_A^-(ω)` be the `A`-span of the products `F_(i₁)^(n₁) ⋯ F_(i_r)^(n_r)`. The
 results below are for `v` generic in `K`.
 
-Let `u` be a highest-weight vector of weight `λ` in an integrable module. If `ω` is a reduced word,
-then `U_A^-(ω) u = U_A^+ u_ω` for the extremal vector `u_ω` obtained from `u` along `ω`, whose
-weight is `wλ` for the product `w` of `ω`. So the Demazure module of `w` is spanned by monomials.
-Here `u_ω` is in Lusztig's normalization (`extremalMonomial`). The one of Kashiwara
+Let `u` be a highest-weight vector of weight `λ` on which every `Fᵢ` acts nilpotently, for example
+any highest-weight vector of an integrable module. If `ω` is a reduced word, then
+`U_A^-(ω) u = U_A^+ u_ω` for the extremal vector `u_ω` obtained from `u` along `ω`, whose weight is
+`wλ` for the product `w` of `ω`. So the Demazure module of `w` is spanned by monomials. Here `u_ω`
+is in Lusztig's normalization (`extremalMonomial`). The one of Kashiwara
 (`normalizedExtremalMonomial`) differs from it by a power of `v`, which is a unit of `A`, so it
 generates the same module.
 
@@ -53,12 +54,10 @@ In the namespace `TauCeti.QuantizedEnvelopingAlgebra`:
 
 ## Main results
 
-In the same namespace:
+In the namespace `TauCeti.QuantizedEnvelopingAlgebra`:
 
 * `integralFormNegativeWord_eq_span`, `integralFormPositiveWord_eq_span`: `U_A^±(ω)` is the span of
   the products of divided powers along `ω`.
-* `integralFormNegativeWord_mono`, `integralFormPositiveWord_mono`: `U_A^±(σ) ⊆ U_A^±(ω)` for a
-  subword `σ` of `ω`.
 * `map_toSpanSingleton_integralFormNegativeWord`: `U_A^-(ω) u = U_A^+ u_ω` for a reduced word `ω`.
 * `map_toSpanSingleton_integralFormNegativeWord_eq_normalizedExtremalMonomial`: the same for
   Kashiwara's normalization of `u_ω`.
@@ -67,6 +66,11 @@ In the same namespace:
   reflection is a left descent of the product of `ω`.
 * `integralFormNegativeWord_eq`, `integralFormPositiveWord_eq`: `U_A^±(ω) = U_A^±` for a word `ω`
   whose product is the longest element.
+
+In the namespace `List.Sublist`:
+
+* `integralFormNegativeWord_mono`, `integralFormPositiveWord_mono`: `U_A^±(σ) ⊆ U_A^±(ω)` for a
+  subword `σ` of `ω`.
 
 ## References
 
@@ -135,13 +139,14 @@ theorem integralFormNegativeWord_eq_span (ω : List ι) :
         exact ⟨_, ⟨n, rfl⟩, _, ⟨w, hw', rfl⟩, List.prod_cons.symm⟩
 
 /-- The product `F_(i₁)^(n₁) ⋯ F_(i_r)^(n_r)` lies in `U_A^-(i₁ ⋯ i_r)`. -/
-theorem list_prod_quantumDividedPower_f_mem_integralFormNegativeWord (w : List (ι × ℕ)) :
+theorem _root_.List.prod_quantumDividedPower_f_mem_integralFormNegativeWord
+    (w : List (ι × ℕ)) :
     (w.map fun p => F^(p.1, p.2)).prod ∈ integralFormNegativeWord D K (w.map Prod.fst) := by
   rw [integralFormNegativeWord_eq_span]
   exact Submodule.subset_span ⟨w, rfl, rfl⟩
 
 /-- `U_A^-(ω)` lies in `U_A^-`. -/
-theorem integralFormNegativeWord_le (ω : List ι) :
+theorem _root_.List.integralFormNegativeWord_le (ω : List ι) :
     integralFormNegativeWord D K ω ≤ Subalgebra.toSubmodule (integralFormNegative D K) := by
   rw [integralFormNegativeWord_eq_span, Submodule.span_le]
   rintro _ ⟨w, -, rfl⟩
@@ -150,7 +155,7 @@ theorem integralFormNegativeWord_le (ω : List ι) :
   exact quantumDividedPower_f_mem_integralFormNegative p.1 p.2
 
 /-- If `σ` is a subword of `ω`, then `U_A^-(σ) ⊆ U_A^-(ω)`, since `Fᵢ^(0) = 1`. -/
-theorem integralFormNegativeWord_mono {σ ω : List ι} (h : σ.Sublist ω) :
+theorem _root_.List.Sublist.integralFormNegativeWord_mono {σ ω : List ι} (h : σ.Sublist ω) :
     integralFormNegativeWord D K σ ≤ integralFormNegativeWord D K ω := by
   rw [integralFormNegativeWord, integralFormNegativeWord]
   refine (h.map _).prod_le_prod fun N hN => ?_
@@ -181,16 +186,19 @@ private theorem map_toSpanSingleton_integralFormNegativeWord_cons (i : ι) (ω :
 variable [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) M]
 
 /-- **Demazure modules are spanned by monomials.** Let `v` be generic, let `u` be a vector of weight
-`λ` of an integrable module that is killed by every `Eⱼ`, and let `ω` be a reduced word. Then
-`U_A^-(ω) u = U_A^+ u_ω` for the extremal vector `u_ω`. -/
+`λ` that is killed by every `Eⱼ` and by a power of every `Fⱼ`, and let `ω` be a reduced word. Then
+`U_A^-(ω) u = U_A^+ u_ω` for the extremal vector `u_ω`. The module need not be integrable. -/
 theorem map_toSpanSingleton_integralFormNegativeWord (hv : IsGenericQuantumParameter v)
-    (hM : IsIntegrable D v M) {lam : X} {u : M} (hu : u ∈ weightSpace D v M lam)
-    (he : ∀ j, e D v j • u = 0) {ω : List ι} (hω : D.weylCoxeterSystem.IsReduced ω) :
+    {lam : X} {u : M} (hu : u ∈ weightSpace D v M lam) (he : ∀ j, e D v j • u = 0)
+    (hf : ∀ j, ∃ n : ℕ, f D v j ^ n • u = 0) {ω : List ι} (hω : D.weylCoxeterSystem.IsReduced ω) :
     (integralFormNegativeWord D K ω).map
         ((LinearMap.toSpanSingleton U M u).restrictScalars ℤ[T;T⁻¹]) =
       integralFormPositiveSpan D K (extremalMonomial D v lam ω • u) := by
   have hgen (i : ι) := hv.pow (D.symmetrizer_pos i)
   have : IsScalarTower ℤ[T;T⁻¹] K M := .to₁₂₄ _ _ U _
+  -- `u` is the image of the highest vector under a map from the integrable module `V(λ)`
+  obtain ⟨g, hg, -⟩ := existsUnique_irreducibleIntegrable_hom hgen hu he hf
+  have hV := isIntegrable_irreducibleIntegrable (D := D) (lam := lam) hv
   induction ω with
   | nil =>
     rw [extremalMonomial_nil, one_smul, integralFormNegativeWord_nil, Submodule.one_eq_span,
@@ -212,34 +220,38 @@ theorem map_toSpanSingleton_integralFormNegativeWord (hv : IsGenericQuantumParam
         rw [(Submodule.mem_bot _).mp hz, smul_zero]
         exact zero_mem _
       simp only [smul_zero, h0, Submodule.map_bot, iSup_bot]
-    have hlam := hM.isDominant hgen hu he hu0
+    have hlam := isDominant_of_forall_e_smul_eq_zero hgen hu he hu0 hf
     have hp := hlam.coweight_weightAction_nonneg hd
     rw [D.coweight_def] at hp
     have hy := extremalMonomial_smul_mem_weightSpace hlam hω' hu
-    have hE := hM.e_smul_extremalMonomial_smul_eq_zero hgen hu he hω' hd
-    have hf := f_pow_smul_eq_zero_of_e_smul_eq_zero i (hgen i) hy hE
-      (hM.exists_pow_f_smul_eq_zero i _)
-    rw [Int.toNat_add hp zero_le_one, Int.toNat_one] at hf
+    have hE : e D v i • extremalMonomial D v lam ω • u = 0 := by
+      rw [← hg, ← map_smul, ← map_smul, hV.e_smul_extremalMonomial_smul_eq_zero hgen
+        highestVector_mem_weightSpace e_smul_highestVector hω' hd, map_zero]
+    have hF := f_pow_smul_eq_zero_of_e_smul_eq_zero i (hgen i) hy hE <| by
+      obtain ⟨n, hn⟩ := hV.exists_pow_f_smul_eq_zero i
+        (extremalMonomial D v lam ω • highestVector D v lam)
+      exact ⟨n, by rw [← hg, ← map_smul, ← map_smul, hn, map_zero]⟩
+    rw [Int.toNat_add hp zero_le_one, Int.toNat_one] at hF
     exact (integralFormPositiveSpan_quantumDividedPower_f_smul hy hE (Int.toNat_of_nonneg hp).symm
-      (quantumDividedPower_smul_eq_zero_of_le hf le_rfl _)
+      (quantumDividedPower_smul_eq_zero_of_le hF le_rfl _)
       (quantumFactorial_ne_zero (hgen i) _)).symm
 
 /-- The statement `U_A^-(ω) u = U_A^+ u_ω` of `map_toSpanSingleton_integralFormNegativeWord`, for
 the extremal vector in Kashiwara's normalization. It is a power of `v` times the one in Lusztig's
 normalization. -/
 theorem map_toSpanSingleton_integralFormNegativeWord_eq_normalizedExtremalMonomial
-    (hv : IsGenericQuantumParameter v) (hM : IsIntegrable D v M) {lam : X} {u : M}
-    (hu : u ∈ weightSpace D v M lam)
-    (he : ∀ j, e D v j • u = 0) {ω : List ι} (hω : D.weylCoxeterSystem.IsReduced ω) :
+    (hv : IsGenericQuantumParameter v) {lam : X} {u : M} (hu : u ∈ weightSpace D v M lam)
+    (he : ∀ j, e D v j • u = 0) (hf : ∀ j, ∃ n : ℕ, f D v j ^ n • u = 0) {ω : List ι}
+    (hω : D.weylCoxeterSystem.IsReduced ω) :
     (integralFormNegativeWord D K ω).map
         ((LinearMap.toSpanSingleton U M u).restrictScalars ℤ[T;T⁻¹]) =
       integralFormPositiveSpan D K (normalizedExtremalMonomial D v lam ω • u) := by
-  rw [map_toSpanSingleton_integralFormNegativeWord hv hM hu he hω]
+  rw [map_toSpanSingleton_integralFormNegativeWord hv hu he hf hω]
   rcases eq_or_ne u 0 with rfl | hu0
   · rw [smul_zero, smul_zero]
   have hgen (i : ι) := hv.pow (D.symmetrizer_pos i)
   have : IsScalarTower ℤ[T;T⁻¹] K M := .to₁₂₄ _ _ U _
-  have hlam := hM.isDominant hgen hu he hu0
+  have hlam := isDominant_of_forall_e_smul_eq_zero hgen hu he hu0 hf
   have h {S : Submodule ℤ[T;T⁻¹] M} {m : M} :
       v ^ (extremalExponent D lam ω : ℤ) • m ∈ S ↔ m ∈ S := by
     simpa [algebraMap_T_eq_laurentParameter_zpow] using
@@ -297,7 +309,7 @@ private theorem exists_negativeHalf_eq_of_mem_integralFormNegativeWord {ω : Lis
         exact Submonoid.subset_closure ⟨p, rfl⟩
     refine ⟨x, Submodule.subset_span ⟨⟨ν, hx⟩, ?_⟩, h⟩
     rw [h]
-    exact list_prod_quantumDividedPower_f_mem_integralFormNegativeWord w
+    exact w.prod_quantumDividedPower_f_mem_integralFormNegativeWord
   have hhom : DirectSum.SetLike.IsHomogeneous 𝒜 (Submodule.span ℤ[T;T⁻¹] s) :=
     (DirectSum.isHomogeneous_restrictScalars_iff (R := ℤ[T;T⁻¹]) 𝒜 _).mp <|
       (InternalGrading.isHomogeneous_ofDecomposition_piece_iff _ _).mp <|
@@ -344,8 +356,8 @@ theorem integralFormNegativeWord_eq_of_forall_isLeftDescent
   -- a reduced subword with the same product suffices
   obtain ⟨σ, hσω, hσ, hprod⟩ := D.weylCoxeterSystem.exists_isReduced_sublist ω
   rw [← hprod] at hω₀
-  refine le_antisymm (integralFormNegativeWord_le ω)
-    (le_trans ?_ (integralFormNegativeWord_mono hσω))
+  refine le_antisymm ω.integralFormNegativeWord_le
+    (le_trans ?_ hσω.integralFormNegativeWord_mono)
   intro x hx
   rw [Subalgebra.mem_toSubmodule] at hx
   refine Submodule.span_le.mpr (fun x hx => ?_) (mem_integralFormNegative_iff.mp hx)
@@ -361,8 +373,9 @@ theorem integralFormNegativeWord_eq_of_forall_isLeftDescent
   have hM := isIntegrable_irreducibleIntegrable (D := D) (lam := lam) hv
   have hu := highestVector_mem_weightSpace (D := D) (q := v) (lam := lam)
   have hone : (1 : U) ∈ integralFormNegativeWord D K σ := by
-    simpa using integralFormNegativeWord_mono (D := D) (K := K) σ.nil_sublist
-  have hmap := map_toSpanSingleton_integralFormNegativeWord hv hM hu e_smul_highestVector hσ
+    simpa using σ.nil_sublist.integralFormNegativeWord_mono (D := D) (K := K)
+  have hmap := map_toSpanSingleton_integralFormNegativeWord hv hu e_smul_highestVector
+    (fun i => hM.exists_pow_f_smul_eq_zero i _) hσ
   refine negativeHalf_mem_integralFormNegativeWord_of_smul_highestVector_mem (lam := lam)
     (fun i => ?_) hxν ?_
   · have h1 := hlam i
@@ -436,24 +449,25 @@ theorem integralFormPositiveWord_eq_span (ω : List ι) :
   simp [map_list_prod, Function.comp_def]
 
 /-- The product `E_(i₁)^(n₁) ⋯ E_(i_r)^(n_r)` lies in `U_A^+(i₁ ⋯ i_r)`. -/
-theorem list_prod_quantumDividedPower_e_mem_integralFormPositiveWord (w : List (ι × ℕ)) :
+theorem _root_.List.prod_quantumDividedPower_e_mem_integralFormPositiveWord
+    (w : List (ι × ℕ)) :
     (w.map fun p => E^(p.1, p.2)).prod ∈ integralFormPositiveWord D K (w.map Prod.fst) := by
   rw [integralFormPositiveWord_eq_span]
   exact Submodule.subset_span ⟨w, rfl, rfl⟩
 
 /-- `U_A^+(ω)` lies in `U_A^+`. -/
-theorem integralFormPositiveWord_le (ω : List ι) :
+theorem _root_.List.integralFormPositiveWord_le (ω : List ι) :
     integralFormPositiveWord D K ω ≤ Subalgebra.toSubmodule (integralFormPositive D K) := by
   rw [← map_chevalleyInvolution_integralFormNegativeWord,
     ← map_chevalleyInvolution_integralFormNegative, Subalgebra.map_toSubmodule]
-  exact Submodule.map_mono (integralFormNegativeWord_le ω)
+  exact Submodule.map_mono ω.integralFormNegativeWord_le
 
 /-- If `σ` is a subword of `ω`, then `U_A^+(σ) ⊆ U_A^+(ω)`, since `Eᵢ^(0) = 1`. -/
-theorem integralFormPositiveWord_mono {σ ω : List ι} (h : σ.Sublist ω) :
+theorem _root_.List.Sublist.integralFormPositiveWord_mono {σ ω : List ι} (h : σ.Sublist ω) :
     integralFormPositiveWord D K σ ≤ integralFormPositiveWord D K ω := by
   rw [← map_chevalleyInvolution_integralFormNegativeWord,
     ← map_chevalleyInvolution_integralFormNegativeWord]
-  exact Submodule.map_mono (integralFormNegativeWord_mono h)
+  exact Submodule.map_mono h.integralFormNegativeWord_mono
 
 /-- **The positive part of the integral form is spanned by the monomials along a word**: if `v` is
 generic and the product of `ω = i₁ ⋯ i_r` has every simple reflection as a left descent, then the
