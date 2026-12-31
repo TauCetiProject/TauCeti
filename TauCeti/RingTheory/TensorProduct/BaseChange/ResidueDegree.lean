@@ -9,8 +9,8 @@ public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.IsTensorProduct
-public import TauCeti.RingTheory.Artinian.Finrank
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.RingTheory.Artinian.Finrank
 
 /-!
 # Residue degrees with multiplicities after field base change
