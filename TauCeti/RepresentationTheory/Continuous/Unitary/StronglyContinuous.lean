@@ -126,7 +126,9 @@ theorem continuous_apply_of_continuousAt_inner_one [Group G] [ContinuousConstSMu
     (hc : ContinuousAt (fun g => ⟪v, π g v⟫_𝕜) 1) : Continuous fun g => π g v := by
   refine continuous_iff_continuousAt.2 fun x => TauCeti.tendsto_of_tendsto_inner_of_norm_eq
     (𝕜 := 𝕜) (.of_forall fun g => by rw [hπ.norm_map, hπ.norm_map]) ?_
-  have hm := (show Continuous (fun g : G => x⁻¹ * g) from continuous_const_smul x⁻¹).tendsto x
+  have hleft : Continuous fun g : G => x⁻¹ * g := by
+    simpa only [smul_eq_mul] using continuous_const_smul (T := G) x⁻¹
+  have hm := hleft.tendsto x
   rw [inv_mul_cancel] at hm
   simpa only [Function.comp_def, hπ.inner_map_inv_mul, map_one,
     one_apply_eq_self, hπ.inner_map_map]

@@ -86,10 +86,11 @@ theorem isSphericalFunction_inner [ContinuousConstSMul Gᵐᵒᵖ G] [CompleteSp
       hvK b b.property, hπ.inner_map_right, hvK _ (inv_mem a.property)]
   have hcont : Continuous fun k ↦ (π.restrict K.subtype) k (π y v) := by
     simp only [restrict_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul]
-    exact hc.comp ((continuous_const_smul (MulOpposite.op y) : Continuous fun g : G ↦ g * y).comp
-      continuous_subtypeVal)
+    have hright : Continuous fun g : G ↦ g * y := by
+      simpa only [op_smul_eq_mul] using continuous_const_smul (T := G) (MulOpposite.op y)
+    exact hc.comp (hright.comp continuous_subtypeVal)
   have hz := ((hπ.restrict K.subtype).pettisIntegrable_orbit (μ := ν) hcont).inner_pettisIntegral
-  have hzK := pettisIntegral_apply_mem_invariants ν (π.restrict K.subtype) (π y v)
+  have hzK := (π.restrict K.subtype).pettisIntegral_apply_mem_invariants ν (π y v)
   obtain ⟨c, hcavg⟩ := Submodule.mem_span_singleton.1 (hfix ▸ hzK)
   rw [← hcavg] at hz
   simp only [restrict_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul] at hz
@@ -134,11 +135,8 @@ theorem invariants_restrict_eq_span_singleton (hπ : π.IsUnitary) {ξ : V}
       apply ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 hcyc)
       rintro _ ⟨x, rfl⟩
       have h := hφ.integral_eq_mul x⁻¹ y
-      rw [hz, innerSLFlip_apply_apply, inner_smul_right, mul_comm, ← inv_inv x,
-        ← hπ.inner_map_right, ← h]
-      refine integral_congr_ae (.of_forall fun k ↦ ?_)
-      simp only [mul_assoc x⁻¹]
-      rw [map_mul π x⁻¹, mul_apply_eq_comp, hπ.inner_map_right x⁻¹]
+      rw [hz, innerSLFlip_apply_apply, inner_smul_right, mul_comm, hπ.inner_map_left x]
+      simpa only [mul_assoc x⁻¹, hπ.inner_map_inv_mul x] using h
     -- pair with `w`, which is fixed by `K`
     have hk (k : K) : ⟪w, π (k * y) ξ⟫_𝕜 = ⟪w, π y ξ⟫_𝕜 := by
       rw [map_mul, mul_apply_eq_comp, hπ.inner_map_right, hwK _ (inv_mem k.property)]
