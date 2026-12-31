@@ -48,7 +48,7 @@ proved here that they are invariants of `X`.
   `exists_forall_ge_isEmpty_monopoleModuli_twist_of_areaHom_nonpos`: for large `r` the solution
   quotient of a label of nonpositive area with `c₁(E) ≠ 0` is empty.
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
-  `exists_forall_ge_canonicalMonopoleCount_twist_eq_taubesCount`: the two counts
+  `exists_forall_ge_canonicalMonopoleCount_twist_eq_taubesCount_of_areaHom_nonpos`: the two counts
   agree for these labels.
 
 ## References
@@ -227,6 +227,8 @@ theorem IsCanonicalConnection.exists_forall_ge_isEmpty_monopoleModuli_twist_of_a
     e h₀ h₂ o b hJV he hoX) L harea hc
       ⟨_, c.connection.isConnectionForm, c.spinor, c.spinor.contMDiff, hD, hcurv⟩
 
+namespace IsCanonicalConnection
+
 include hJV hu in
 /-- **`SW = Gr` for the nontrivial labels of nonpositive area.** Let `(X, g, j)` be a closed
 Riemannian four-manifold with an orthogonal almost complex structure whose Kähler form `ω` is
@@ -238,7 +240,7 @@ of `j`-holomorphic curves in the class `PD(c₁(E))`, without point constraints.
 
 The nonzero torsion classes `c₁(E)` are included, since they have area zero. The threshold `r₀` does
 not depend on `E`. -/
-theorem IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_twist_eq_taubesCount
+theorem exists_forall_ge_canonicalMonopoleCount_twist_eq_taubesCount_of_areaHom_nonpos
     (hA : IsCanonicalConnection hj hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ u A') (hu₁ : ‖u‖ = 1)
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o)
@@ -264,5 +266,7 @@ theorem IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_twist_eq_t
     SmoothAlmostComplexStructure.taubesCount_eq_zero_of_areaHom_nonpos
       (j.compatible_kahlerTwoForm hj).tames harea ?_]
   simpa using hc
+
+end IsCanonicalConnection
 
 end TauCeti.OrthonormalFrameBundle

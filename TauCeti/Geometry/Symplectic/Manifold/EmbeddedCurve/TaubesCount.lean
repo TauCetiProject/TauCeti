@@ -192,12 +192,9 @@ theorem taubesCount_zero_of_nonempty [Nonempty P] (hσ : SmoothTwoForm.Tames σ.
 contain no configuration. -/
 theorem taubesCount_eq_zero_of_areaHom_nonpos (hσ : SmoothTwoForm.Tames σ.val J)
     (hA : areaHom σ A ≤ 0) (hA₀ : A ≠ 0) : J.taubesCount hE y A = 0 := by
-  have hpos (S : Set X) (hS : S ∈ {S | IsEmbeddedPseudoholomorphicImage J S}) :
-      0 < areaHom σ (embeddedCurveClass J S) := by
-    rw [areaHom_apply]
-    exact closedFormHomologyPeriod_embeddedCurveClass_pos hσ hS
   rw [taubesCount_def, pointConfigurationCount_def, pointConfigurations_eq_inter,
-    compatibleConfigurations_eq_empty_of_area_nonpos hpos hA hA₀, empty_inter, finsum_mem_empty]
+    compatibleConfigurations_embeddedCurveClass_eq_empty_of_areaHom_nonpos hσ (fun _ hS ↦ hS) hA
+      hA₀, empty_inter, finsum_mem_empty]
 
 /-- **The count vanishes in nonzero torsion classes**, if a closed two-form tames `J`: they have
 area zero, and so contain no configuration of pseudoholomorphic curves. -/
