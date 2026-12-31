@@ -23,7 +23,7 @@ the double-limit condition into pointwise convergence to a continuous function.
 
 ## Main declarations
 
-* `ContinuousMap.exists_subseq_tendsto_of_iterated_limits_eq`: the double-limit lemma.
+* `IsCompact.exists_subseq_tendsto_of_iterated_limits_eq`: the double-limit lemma.
 
 ## References
 
@@ -37,7 +37,7 @@ public section
 
 open Filter Set Topology
 
-namespace ContinuousMap
+namespace IsCompact
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [T3Space Y]
   [SecondCountableTopology Y]
@@ -86,9 +86,10 @@ private theorem exists_subseq_tendsto_of_iterated_limits_eq_aux [SecondCountable
   simpa [hT.extend_eq_of_tendsto hgb] using hfb
 
 /-- **Grothendieck's double-limit lemma.** Let `f n` be continuous functions on a topological space
-`X` with values in a compact set `s`, and let `D` be dense in `X`. If the two iterated limits of
-`f (φ n) (x m)` agree whenever they exist, for all subsequences `φ` and all sequences `x` in `D`,
-then a subsequence of `f` converges pointwise on `X` to a continuous function. -/
+`X` with values in a compact subset `s` of a second-countable regular Hausdorff space, and let `D`
+be dense in `X`. If the two iterated limits of `f (φ n) (x m)` agree whenever they exist, for all
+subsequences `φ` and all sequences `x` in `D`, then a subsequence of `f` converges pointwise on `X`
+to a continuous function. -/
 theorem exists_subseq_tendsto_of_iterated_limits_eq
     {f : ℕ → C(X, Y)} {s : Set Y} (hs : IsCompact s) (hf : ∀ n x, f n x ∈ s)
     {D : Set X} (hD : Dense D)
@@ -106,13 +107,14 @@ theorem exists_subseq_tendsto_of_iterated_limits_eq
   let f' (n : ℕ) : C(range F, Y) :=
     ⟨fun z ↦ z.val n, (continuous_apply n).comp continuous_subtypeVal⟩
   have hf' (n : ℕ) (x : X) : f' n (rangeFactorization F x) = f n x := rfl
-  obtain ⟨g, σ, hσ, hg⟩ := exists_subseq_tendsto_of_iterated_limits_eq_aux (f := f') hs
+  obtain ⟨g, σ, hσ, hg⟩ := hs.exists_subseq_tendsto_of_iterated_limits_eq_aux (f := f')
     (fun n ↦ rangeFactorization_surjective.forall.2 fun x ↦ hf n x)
     (rangeFactorization_surjective.denseRange.dense_image hF hD) fun φ z hφ hz u v a b ↦ by
       choose x hxD hxz using hz
       obtain rfl : (fun m ↦ rangeFactorization F (x m)) = z := funext hxz
       simpa only [hf'] using hlim φ x hφ hxD u v a b
   exact ⟨g.comp ⟨_, hF⟩, σ, hσ, fun x ↦ by
-    simpa only [hf', comp_apply, coe_mk] using hg (rangeFactorization F x)⟩
+    simpa only [hf', ContinuousMap.comp_apply, ContinuousMap.coe_mk] using
+      hg (rangeFactorization F x)⟩
 
-end ContinuousMap
+end IsCompact

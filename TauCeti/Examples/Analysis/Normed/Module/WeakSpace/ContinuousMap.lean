@@ -15,9 +15,9 @@ public import TauCeti.Analysis.Normed.Module.WeakSpace.ContinuousMap
 On the compact space `ℕ∞`, homeomorphic to `{0} ∪ {1 / n | n ≥ 1}`, the step functions
 `step n = 1_{[n, ∞]}` are continuous and bounded by one. Along the points `m : ℕ`,
 `limₙ limₘ step n m = 1` while `limₘ limₙ step n m = 0`. So
-`ContinuousMap.iterated_limits_eq_of_isCompact_closure_toWeakSpace` shows that they do not form a
-relatively weakly compact subset of `C(ℕ∞, ℂ)`. Their pointwise limit, the indicator of `{∞}`, is
-not continuous.
+`IsCompact.iterated_limits_eq_of_closure_toWeakSpace` shows that they do not form a relatively
+weakly compact subset of `C(ℕ∞, ℂ)`. Their pointwise limit, the indicator of `{∞}`, is not
+continuous.
 -/
 
 public section
@@ -38,22 +38,23 @@ noncomputable def step (n : ℕ) : C(ℕ∞, ℂ) where
       exact mem_image_of_mem _ (Nat.cast_lt.1 (mem_Iio.1 hx))
     exact continuous_one.indicator (by simp [h.frontier_eq])
 
-/-- `step n` is `1` at the points `m ≥ n` and `0` at the points `m < n`. -/
-theorem step_natCast (n m : ℕ) : step n m = if n ≤ m then 1 else 0 := by
+/-- `step n` is `1` at the points `x ≥ n`, including `∞`, and `0` at the points `x < n`. -/
+@[simp]
+theorem step_apply (n : ℕ) (x : ℕ∞) : step n x = if (n : ℕ∞) ≤ x then 1 else 0 := by
   simp [step, indicator_apply]
 
 /-- The step functions do not form a relatively weakly compact subset of `C(ℕ∞, ℂ)`. -/
 theorem not_isCompact_closure_toWeakSpace_range_step :
     ¬ IsCompact (closure (toWeakSpace ℂ C(ℕ∞, ℂ) '' range step)) := fun h ↦ by
   refine one_ne_zero (α := ℂ) <|
-    ContinuousMap.iterated_limits_eq_of_isCompact_closure_toWeakSpace h (f := step)
+    h.iterated_limits_eq_of_closure_toWeakSpace (f := step)
       mem_range_self (x := fun m : ℕ ↦ (m : ℕ∞)) (u := 1) (v := 0) (fun n ↦ ?_)
       tendsto_const_nhds (fun m ↦ ?_) tendsto_const_nhds
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop n] with m hm
-    simp [step_natCast, hm]
+    simp [hm]
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_gt_atTop m] with n hn
-    simp [step_natCast, hn]
+    simp [hn]
 
 end TauCeti.WeaklyCompactContinuousMapExamples
