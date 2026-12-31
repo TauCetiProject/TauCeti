@@ -298,9 +298,12 @@ abbrev Open : Type :=
 namespace Open
 
 /-- The open 1-truss of length `k`, as an object of the open subcategory. -/
-@[expose]
 def ofLength (k : ℕ) : Open :=
   ⟨openOfCard k, isOpen_openOfCard k⟩
+
+/-- The open 1-truss of length `k`, as an object of the open subcategory, is `openOfCard k`. -/
+lemma ofLength_def (k : ℕ) : ofLength k = ⟨openOfCard k, isOpen_openOfCard k⟩ :=
+  (rfl)
 
 @[simp]
 lemma ofLength_obj (k : ℕ) : (ofLength k).obj = openOfCard k :=
@@ -310,9 +313,15 @@ lemma length_ofLength (k : ℕ) : length (ofLength k).obj = k :=
   length_openOfCard k
 
 /-- Numbering of the singular elements of an open object of `TBord`. -/
-@[expose]
 noncomputable def singEquivFin (X : Open) : X.obj.truss.sing ≃ Fin (length X.obj) :=
   X.obj.truss.openSingEquivFin X.property (card_carrier_eq_two_mul_length_add_one X.property)
+
+/-- The numbering of the singular elements of an open object of `TBord` is the numbering of the
+underlying open 1-truss. -/
+lemma singEquivFin_def (X : Open) :
+    singEquivFin X =
+      X.obj.truss.openSingEquivFin X.property (card_carrier_eq_two_mul_length_add_one X.property) :=
+  (rfl)
 
 /-- The numbering of the singular elements of an open object of `TBord` reflects and preserves the
 frame order. -/
