@@ -159,10 +159,9 @@ coreflections. -/
 theorem hodgeSharp_eq_of_mem_orbit {x y : N}
     (h : y ∈ orbit (Subgroup.closure (Set.range P.coreflection)) x) :
     P.hodgeSharp μ y = P.hodgeSharp μ x := by
-  obtain ⟨g, rfl⟩ := h
-  obtain ⟨w, hw⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection g.property
-  have hgx : g • x = w • x := by rw [hw, Subgroup.smul_def, LinearEquiv.smul_def]
-  simpa only [hgx] using P.hodgeSharp_weylGroup_smul μ w x
+  rw [P.orbit_closure_range_coreflection] at h
+  obtain ⟨w, rfl⟩ := h
+  exact P.hodgeSharp_weylGroup_smul μ w x
 
 /-- The integral Hodge invariant is unchanged under the action of `Γ`. As a `simp` lemma it applies
 before the action is unfolded. -/
@@ -421,10 +420,9 @@ coreflections. -/
 theorem hodgeDiamond_eq_of_mem_orbit {x y : N}
     (h : y ∈ orbit (Subgroup.closure (Set.range P.coreflection)) x) :
     b.hodgeDiamond μ y = b.hodgeDiamond μ x := by
-  obtain ⟨g, rfl⟩ := h
-  obtain ⟨w, hw⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection g.property
-  have hgx : g • x = w • x := by rw [hw, Subgroup.smul_def, LinearEquiv.smul_def]
-  simpa only [hgx] using b.hodgeDiamond_weylGroup_smul μ w x
+  rw [P.orbit_closure_range_coreflection] at h
+  obtain ⟨w, rfl⟩ := h
+  exact b.hodgeDiamond_weylGroup_smul μ w x
 
 /-- The rational Hodge invariant of the zero cocharacter is zero. -/
 @[simp]
@@ -579,29 +577,20 @@ theorem root'_dominantRepresentative_eq_zero_of_root'_hodgeDiamond_eq_zero {x : 
     (h : (P.baseChange ℚ).root' j (b.hodgeDiamond μ x) = 0) :
     P.root' j (P.flip.dominantRepresentative b.flip x) = 0 := by
   have := b.isReduced
-  have : P.flip.flip.IsReduced := ‹P.IsReduced›
+  have := b.flip.flip.isReduced
   wlog hj : b.IsPos j generalizing j
   · simpa using this (j := P.reflectionPerm j j) (by simpa using h) (by simpa using hj)
   set y := P.flip.dominantRepresentative b.flip x
-  -- A positive root is nonnegative on the orbit of `y`, and its values there have sum zero.
+  -- A positive root is nonnegative on the orbit of `y`.
   have hpos (γ : Γ) : 0 ≤ P.root' j (P.dualGaloisRepresentation μ γ y) := by
+    rw [← P.flip_coroot']
     refine P.flip.coroot'_nonneg_of_mem_posRoots b.flip ?_ (by simpa using hj)
     rw [dualGaloisRepresentation_apply,
       ← dominantRepresentative_smul_of_mem_basedAut _ _ (dualGaloisAction_preserves_dualBase hμ γ)]
     exact dominantRepresentative_mem_dominantChamber _ _ _
-  let H := (P.dualGaloisRepresentation μ).stabilizer y
-  have hH : IsOpen (H : Set Γ) := IsSmooth.isOpen_stabilizer _
-  have := H.quotient_finite_of_isOpen hH
-  have := Fintype.ofFinite (Γ ⧸ H)
-  have hi : (H.index : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Subgroup.FiniteIndex.index_ne_zero
-  rw [b.hodgeDiamond_eq_finsum_quotient μ x hH le_rfl, finsum_eq_sum_of_fintype, map_smul, map_sum,
-    smul_eq_zero_iff_right (inv_ne_zero hi)] at h
-  simp only [baseChange_root'_tmul] at h
-  rw [Finset.sum_eq_zero_iff_of_nonneg (fun q _ ↦ by simpa using hpos q.out)] at h
-  have hq := h (1 : Γ) (Finset.mem_univ _)
-  have hout : ((1 : Γ) : Γ ⧸ H).out ∈ H := by simp
-  rw [mem_stabilizer.mp hout] at hq
-  simpa using hq
+  have hy := apply_eq_zero_of_apply_smoothAverage_eq_zero (v := 1 ⊗ₜ y) _
+    (fun γ ↦ by simpa [-dualGaloisRepresentation_apply] using hpos γ) h
+  simpa using hy
 
 end WeylVector
 

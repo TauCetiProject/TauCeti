@@ -241,14 +241,16 @@ theorem toLinearMap_flip_baseChange_apply (m : S ⊗[R] M) (n : S ⊗[R] N) :
 /-- The roots of the extension of `P.flip` are the coroots of the extension of `P`, as linear
 forms. -/
 theorem root'_flip_baseChange (i : ι) :
-    (P.flip.baseChange S).root' i = (P.baseChange S).coroot' i :=
-  LinearMap.ext fun m ↦ P.toLinearMap_flip_baseChange_apply S m (1 ⊗ₜ P.coroot i)
+    (P.flip.baseChange S).root' i = (P.baseChange S).coroot' i := by
+  ext
+  simp [root']
 
 /-- The coroots of the extension of `P.flip` are the roots of the extension of `P`, as linear
 forms. -/
 theorem coroot'_flip_baseChange (i : ι) :
-    (P.flip.baseChange S).coroot' i = (P.baseChange S).root' i :=
-  LinearMap.ext fun n ↦ P.toLinearMap_flip_baseChange_apply S (1 ⊗ₜ P.root i) n
+    (P.flip.baseChange S).coroot' i = (P.baseChange S).root' i := by
+  ext
+  simp [root']
 
 end Flip
 

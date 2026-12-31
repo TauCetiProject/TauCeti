@@ -70,8 +70,8 @@ This file is about the Iwahori–Weyl group only. The statements on `I` and `φ`
   are straight.
 * `RootPairing.Base.isStraight_cocharacterTranslation_iff`: the translation by `x` is straight
   exactly when every root which is positive on `x` is positive on its Newton point.
-* `RootPairing.Base.root'_eq_zero_of_isStraight_cocharacterTranslation`: **if the translation by `x`
-  is straight, the roots which vanish on its Newton point vanish on `x`.**
+* `RootPairing.Base.root'_eq_zero_of_isStraight_of_root'_newtonPoint_eq_zero`: **if the
+  translation by `x` is straight, the roots which vanish on its Newton point vanish on `x`.**
 
 ## References
 
@@ -384,7 +384,7 @@ theorem isStraight_cocharacterTranslation_iff (hδ : δ ∈ b.basedAut)
 vanishes on its Newton point vanishes on `x`. Here `σ` is conjugation by the based automorphism
 `δ`, and the translation is periodic under `σ`, so that its Newton point exists. This is automatic
 if `δ` has finite order. -/
-theorem root'_eq_zero_of_isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)
+theorem root'_eq_zero_of_isStraight_of_root'_newtonPoint_eq_zero (hδ : δ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
     (hx : P.cocharacterTranslation (.ofAdd x) ∈ periodicPts σ)
     (hs : σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)))

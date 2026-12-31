@@ -28,9 +28,10 @@ the `σ`-conjugacy class of the translation by `x⁺`.
 The translation by `x` itself has a dominant Newton point `ν⁺ ≤ x^◇`, because `ν⁺` is an average of
 Weyl conjugates of the `φⁱ x`, each of which has `Γ`-average at most `x^◇`. Equality holds exactly
 if `tₓ` is straight. In this case every root which vanishes on the Newton point of `tₓ` vanishes on
-`x` (`RootPairing.Base.root'_eq_zero_of_isStraight_cocharacterTranslation`). In terms of the group,
-`x` is central in the centralizer of the Newton point, which is a Levi subgroup. The cocharacter `x`
-need not be central in the whole group. The corresponding statement for `x⁺` and `x^◇` is
+`x` (`RootPairing.Base.root'_eq_zero_of_isStraight_of_root'_newtonPoint_eq_zero`). In terms of
+the group, `x` is central in the centralizer of the Newton point, which is a Levi subgroup. The
+cocharacter `x` need not be central in the whole group. The corresponding statement for `x⁺` and
+`x^◇` is
 `RootPairing.Base.root'_dominantRepresentative_eq_zero_of_root'_hodgeDiamond_eq_zero`.
 
 Not every translation is straight: if `φ` exchanges the two factors of a product of two copies of
@@ -47,7 +48,7 @@ Not every translation is straight: if `φ` exchanges the two factors of a produc
 * `RootPairing.Base.twistedConjClasses_mk_eq_mk_cocharacterTranslation_iff_of_isStraight`: a
   straight element is `σ`-conjugate to the translation by `x⁺` exactly when its two invariants are
   `x^◇` and `x^♯`.
-* `RootPairing.Base.twistedConjClasses_mk_eq_mk_cocharacterTranslation_of_dominantNewtonPoint_eq_hodgeDiamond`:
+* `RootPairing.Base.twistedConjClasses_mk_eq_mk_cocharacterTranslation_of_dominantNewtonPoint_eq`:
   the ordinary elements of `Adm(x)` are `σ`-conjugate to the translation by `x⁺`.
 
 ## References
@@ -203,11 +204,11 @@ theorem twistedConjClasses_mk_eq_mk_cocharacterTranslation_iff_of_isStraight
     (dominantNewtonPoint_cocharacterTranslation_eq_hodgeDiamond_iff hφ hb hσ).mpr hd]
   simp
 
-/-- **The ordinary elements of the admissible set lie in one straight class**: an element of `Adm(x)`
-with dominant Newton point `x^◇` is `σ`-conjugate to the translation by the dominant representative
-of `x`. Here `σ` is the action of `φ`, which preserves the base, and `Γ` acts through the powers of
-`φ`. -/
-theorem twistedConjClasses_mk_eq_mk_cocharacterTranslation_of_dominantNewtonPoint_eq_hodgeDiamond
+/-- **The ordinary elements of the admissible set lie in one straight class**: an element of
+`Adm(x)` with dominant Newton point `x^◇` is `σ`-conjugate to the translation by the dominant
+representative of `x`. Here `σ` is the action of `φ`, which preserves the base, and `Γ` acts through
+the powers of `φ`. -/
+theorem twistedConjClasses_mk_eq_mk_cocharacterTranslation_of_dominantNewtonPoint_eq
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) (hw : w ∈ b.admissibleSet x)
     (h : b.dominantNewtonPoint σ w = b.hodgeDiamond μ x) :
