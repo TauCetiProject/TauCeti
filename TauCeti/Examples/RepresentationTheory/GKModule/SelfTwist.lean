@@ -68,7 +68,7 @@ theorem mem_selfTwists_functions (ω : G →* kˣ) : (1, ω) ∈ (functions Ad G
     (m.trans e.symm)
   have hq (f) (x : G) : e (q f) x = ω x * e (ofTwist f) x := by
     simp [q, m, LinearEquiv.smulOfUnit, Units.smul_def]
-  have h𝔤 (x f) : q ⁅x, f⁆ = ⁅x, q f⁆ := by
+  have h𝔤 (x : 𝔤) (f) : q ⁅x, f⁆ = ⁅x, q f⁆ := by
     have hf : ⁅x, f⁆ = 0 := ofTwist_injective <| by
       simp [trivial_lie_zero 𝔤 (TrivialLieModule k 𝔤 (G → k))]
     rw [hf, map_zero, trivial_lie_zero]
