@@ -83,8 +83,8 @@ Noetherian and `Y` separated, so all the hypotheses above hold.
   the graph closure of `g` in `X ×_S Y`.
 * `AlgebraicGeometry.Scheme.RationalMap.graphOverι`: for `X` reduced and `f` over a separated base
   `S`, the closed immersion `Γ_f → X ×_S Y`.
-* `AlgebraicGeometry.Scheme.RationalMap.graphOver`: over a field `K`, the structure of a scheme over
-  `K` on `Γ_f` through `π_1`.
+* `AlgebraicGeometry.Scheme.RationalMap.graphOver`: for `X` over a base `S`, the structure of a
+  scheme over `S` on `Γ_f` through `π_1`.
 
 ## Main results
 
@@ -117,8 +117,9 @@ Noetherian and `Y` separated, so all the hypotheses above hold.
   separated base `S` over which `Y` is locally of finite type, `π_1` is locally of finite type, and
   `Γ_f` is locally Noetherian when `X` is.
 * `AlgebraicGeometry.Scheme.RationalMap.locallyOfFiniteType_graphOver` and
-  `AlgebraicGeometry.Scheme.RationalMap.isProper_graphFst_comp_over`: over a field `K`, for `X`
-  reduced, `Γ_f` is locally of finite type, respectively proper, over `K` when `X` and `Y` are.
+  `AlgebraicGeometry.Scheme.RationalMap.isProper_graphFst_comp_over`: for `X` reduced and
+  `f` over a separated base `S`, `Γ_f` is locally of finite type, respectively proper, over `S` when
+  `X` and `Y` are.
 * `AlgebraicGeometry.Scheme.RationalMap.topologicalKrullDim_graph`: over a field `K`, for `X`
   reduced and irreducible and `X` and `Y` locally of finite type over `K`, `Γ_f` has the dimension
   of `X`.
@@ -463,45 +464,44 @@ theorem topologicalKrullDim_graph {K : Type u} [Field K]
 
 end Projections
 
-section OverField
+section Over
 
-variable (K : Type u) [Field K] {X Y : Scheme.{u}} [X.Over (Spec (.of K))]
+variable (S) [X.Over S]
 
-/-- The graph of a rational map `f : X ⤏ Y` as a scheme over `K`, through its first projection. This
-is not an instance. If `X` is reduced and `f` is a `K`-rational map, the second projection gives the
-same structure (`AlgebraicGeometry.Scheme.RationalMap.graphFst_comp_eq_graphSnd_comp`). For
-nonreduced `X` this can fail, since the graph can depend on the chosen representative of `f`. -/
-abbrev graphOver (f : X ⤏ Y) : (graph f).Over (Spec (.of K)) :=
-  ⟨graphFst f ≫ X ↘ Spec (.of K)⟩
+/-- The graph of a rational map `f : X ⤏ Y`, for `X` over a base `S`, as a scheme over `S` through
+its first projection. This is not an instance. If `X` is reduced, `S` is separated and `f` is an
+`S`-rational map, the second projection gives the same structure
+(`AlgebraicGeometry.Scheme.RationalMap.graphFst_comp_eq_graphSnd_comp`). For nonreduced `X` this can
+fail, since the graph can depend on the chosen representative of `f`. -/
+abbrev graphOver : (graph f).Over S :=
+  ⟨graphFst f ≫ X ↘ S⟩
 
-/-- For the structure `graphOver K f` of a scheme over `K` on the graph, the first projection is a
-morphism over `K`. -/
-theorem isOver_graphFst_graphOver (f : X ⤏ Y) :
-    letI := graphOver K f
-    (graphFst f).IsOver (Spec (.of K)) :=
-  letI := graphOver K f
+/-- For the structure `graphOver S f` of a scheme over `S` on the graph, the first projection is a
+morphism over `S`. -/
+theorem isOver_graphFst_graphOver :
+    letI := graphOver S f
+    (graphFst f).IsOver S :=
+  letI := graphOver S f
   ⟨rfl⟩
 
-variable (f : X ⤏ Y) [Y.Over (Spec (.of K))] [IsReduced X]
-  [f.IsOver (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
+variable [Y.Over S] [IsReduced X] [S.IsSeparated] [f.IsOver (X ↘ S) (Y ↘ S)]
 
-/-- For a `K`-rational map between schemes locally of finite type over `K`, with reduced source, the
-graph is locally of finite type over `K`, for its structure `graphOver K f`. -/
-theorem locallyOfFiniteType_graphOver [LocallyOfFiniteType (X ↘ Spec (.of K))]
-    [LocallyOfFiniteType (Y ↘ Spec (.of K))] :
-    letI := graphOver K f
-    LocallyOfFiniteType (graph f ↘ Spec (.of K)) :=
-  have := locallyOfFiniteType_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
-  inferInstanceAs (LocallyOfFiniteType (graphFst f ≫ X ↘ Spec (.of K)))
+/-- For an `S`-rational map between schemes locally of finite type over a separated base `S`, with
+reduced source, the graph is locally of finite type over `S`, for its structure `graphOver S f`. -/
+theorem locallyOfFiniteType_graphOver [LocallyOfFiniteType (X ↘ S)] [LocallyOfFiniteType (Y ↘ S)] :
+    letI := graphOver S f
+    LocallyOfFiniteType (graph f ↘ S) :=
+  have := locallyOfFiniteType_graphFst f (X ↘ S) (Y ↘ S)
+  inferInstanceAs (LocallyOfFiniteType (graphFst f ≫ X ↘ S))
 
-/-- For a `K`-rational map between proper schemes over `K`, with reduced source, the graph is proper
-over `K`. -/
-theorem isProper_graphFst_comp_over [IsProper (X ↘ Spec (.of K))] [IsProper (Y ↘ Spec (.of K))] :
-    IsProper (graphFst f ≫ X ↘ Spec (.of K)) := by
-  have := isProper_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
+/-- For an `S`-rational map between proper schemes over a separated base `S`, with reduced source,
+the graph is proper over `S`. -/
+theorem isProper_graphFst_comp_over [IsProper (X ↘ S)] [IsProper (Y ↘ S)] :
+    IsProper (graphFst f ≫ X ↘ S) := by
+  have := isProper_graphFst f (X ↘ S) (Y ↘ S)
   infer_instance
 
-end OverField
+end Over
 
 /-- **The graph of a rational map between proper schemes over a field.** For `X` integral and
 `f : X ⤏ Y` a `K`-rational map with `X` and `Y` proper over a field `K` (for instance projective

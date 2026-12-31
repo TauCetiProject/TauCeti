@@ -106,7 +106,7 @@ theorem degree_c1Prod_properPushforward_graphOverι [IsIntegral X] [IsProper (X 
       mixedDegreeForm K f (fun i ↦ .single (L i).toMul 1) fun j ↦ .single (M j).toMul 1 := by
   have : IsProper (graph f ↘ Spec (.of K)) := by
     rw [← comp_over (graphFst f) (Spec (.of K))]
-    exact isProper_graphFst_comp_over K f
+    exact isProper_graphFst_comp_over (Spec (.of K)) f
   rw [← TotalChowGroup.properPushforward_of, ← TotalChowGroup.properPushforward_c1Prod,
     TotalChowGroup.degree_properPushforward, ← degree_c1Prod_append_graph K f hd hX]
   congr 4

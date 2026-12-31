@@ -105,34 +105,36 @@ noncomputable def c1Prod (r : ℕ) :
 variable {r : ℕ} (a : Fin r → Additive (LineBundleClass X))
 
 /-- The product of first Chern classes is the composite of the endomorphisms `c₁(Lᵢ) ∩ -`. -/
-theorem c1Prod_apply : c1Prod κ r a = (List.ofFn fun i ↦ c1 κ (a i)).prod :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_apply (c1 κ) a
+theorem c1Prod_apply : c1Prod κ r a = (List.ofFn fun i ↦ c1 κ (a i)).prod := by
+  simp [c1Prod]
 
 /-- The empty product is the identity. -/
 @[simp]
-theorem c1Prod_zero (a : Fin 0 → Additive (LineBundleClass X)) : c1Prod κ 0 a = 1 :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_zero (c1 κ) a
+theorem c1Prod_zero (a : Fin 0 → Additive (LineBundleClass X)) : c1Prod κ 0 a = 1 := by
+  simp [c1Prod]
 
 /-- The product of one first Chern class. -/
 @[simp]
-theorem c1Prod_one (a : Fin 1 → Additive (LineBundleClass X)) : c1Prod κ 1 a = c1 κ (a 0) :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_one (c1 κ) a
+theorem c1Prod_one (a : Fin 1 → Additive (LineBundleClass X)) : c1Prod κ 1 a = c1 κ (a 0) := by
+  simp [c1Prod]
 
 /-- The product for the concatenation of two families is the product of the two products. -/
 theorem c1Prod_append {s : ℕ} (b : Fin s → Additive (LineBundleClass X)) :
-    c1Prod κ (r + s) (Fin.append a b) = c1Prod κ r a * c1Prod κ s b :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_append (c1 κ) a b
+    c1Prod κ (r + s) (Fin.append a b) = c1Prod κ r a * c1Prod κ s b := by
+  simp only [c1Prod, MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebraFin_add,
+    Fin.append_left, Fin.append_right]
 
 /-- The last factor of a product acts first. -/
 theorem c1Prod_succ_last (a : Fin (r + 1) → Additive (LineBundleClass X)) :
     c1Prod κ (r + 1) a = c1Prod κ r (fun i ↦ a i.castSucc) * c1 κ (a (Fin.last r)) :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_succ_last (c1 κ) a
+  MultilinearMap.mkPiAlgebraFin_succ_last (R := ℤ) fun i ↦ c1 κ (a i)
 
 /-- **Symmetry.** Permuting the line bundles does not change the product of their first Chern
 classes. -/
 theorem c1Prod_comp_perm (σ : Equiv.Perm (Fin r)) :
     c1Prod κ r (fun i ↦ a (σ i)) = c1Prod κ r a :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_comp_perm (c1 κ) a (fun _ _ _ ↦ commute_c1 κ _ _) σ
+  MultilinearMap.mkPiAlgebraFin_comp_perm (R := ℤ) (fun i ↦ c1 κ (a i))
+    (fun _ _ _ ↦ commute_c1 κ _ _) σ
 
 /-- The product of `r` first Chern classes maps `CH_{k+r}(X)` to `CH_k(X)`. -/
 theorem exists_c1Prod_of_eq_of {n k : ℤ} (h : n = k + r) (α : ChowGroup X n) :
@@ -153,7 +155,7 @@ theorem properPushforward_c1Prod (f : X ⟶ Y) [f.IsOver (Spec (.of κ))] [IsPro
     (a : Fin r → Additive (LineBundleClass Y)) (α : TotalChowGroup X) :
     properPushforward κ f (c1Prod κ r (fun i ↦ f.picardPullbackLinearMap (a i)) α) =
       c1Prod κ r a (properPushforward κ f α) :=
-  MultilinearMap.map_mkPiAlgebraFin_compLinearMap (c1 κ) (c1 κ) (properPushforward κ f) _ a
+  MultilinearMap.map_mkPiAlgebraFin (properPushforward κ f) _ (fun i ↦ c1 κ (a i))
     (fun i ↦ properPushforward_c1 κ f (a i)) α
 
 /-! ### Extension of scalars -/
@@ -197,40 +199,41 @@ noncomputable def c1ProdBaseChange (r : ℕ) :
 
 /-- The product with coefficients in `R` is the composite of the endomorphisms `c₁(xᵢ) ∩ -`. -/
 theorem c1ProdBaseChange_apply (x : Fin r → R ⊗[ℤ] Additive (LineBundleClass X)) :
-    c1ProdBaseChange κ R r x = (List.ofFn fun i ↦ c1BaseChange κ R (x i)).prod :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_apply (c1BaseChange κ R) x
+    c1ProdBaseChange κ R r x = (List.ofFn fun i ↦ c1BaseChange κ R (x i)).prod := by
+  simp [c1ProdBaseChange]
 
 /-- The empty product with coefficients in `R` is the identity. -/
 @[simp]
 theorem c1ProdBaseChange_zero (x : Fin 0 → R ⊗[ℤ] Additive (LineBundleClass X)) :
-    c1ProdBaseChange κ R 0 x = 1 :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_zero (c1BaseChange κ R) x
+    c1ProdBaseChange κ R 0 x = 1 := by
+  simp [c1ProdBaseChange]
 
 /-- The product of one first Chern class with coefficients in `R`. -/
 @[simp]
 theorem c1ProdBaseChange_one (x : Fin 1 → R ⊗[ℤ] Additive (LineBundleClass X)) :
-    c1ProdBaseChange κ R 1 x = c1BaseChange κ R (x 0) :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_one (c1BaseChange κ R) x
+    c1ProdBaseChange κ R 1 x = c1BaseChange κ R (x 0) := by
+  simp [c1ProdBaseChange]
 
 /-- With coefficients in `R`, the product for the concatenation of two families is the product of
 the two products. -/
 theorem c1ProdBaseChange_append {s : ℕ} (x : Fin r → R ⊗[ℤ] Additive (LineBundleClass X))
     (y : Fin s → R ⊗[ℤ] Additive (LineBundleClass X)) :
     c1ProdBaseChange κ R (r + s) (Fin.append x y) =
-      c1ProdBaseChange κ R r x * c1ProdBaseChange κ R s y :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_append (c1BaseChange κ R) x y
+      c1ProdBaseChange κ R r x * c1ProdBaseChange κ R s y := by
+  simp only [c1ProdBaseChange, MultilinearMap.compLinearMap_apply,
+    MultilinearMap.mkPiAlgebraFin_add, Fin.append_left, Fin.append_right]
 
 /-- The last factor of a product with coefficients in `R` acts first. -/
 theorem c1ProdBaseChange_succ_last (x : Fin (r + 1) → R ⊗[ℤ] Additive (LineBundleClass X)) :
     c1ProdBaseChange κ R (r + 1) x =
       c1ProdBaseChange κ R r (fun i ↦ x i.castSucc) * c1BaseChange κ R (x (Fin.last r)) :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_succ_last (c1BaseChange κ R) x
+  MultilinearMap.mkPiAlgebraFin_succ_last (R := R) fun i ↦ c1BaseChange κ R (x i)
 
 /-- **Symmetry.** Permuting the classes does not change the product of their first Chern classes. -/
 theorem c1ProdBaseChange_comp_perm (x : Fin r → R ⊗[ℤ] Additive (LineBundleClass X))
     (σ : Equiv.Perm (Fin r)) :
     c1ProdBaseChange κ R r (fun i ↦ x (σ i)) = c1ProdBaseChange κ R r x :=
-  MultilinearMap.mkPiAlgebraFin_compLinearMap_comp_perm (c1BaseChange κ R) x
+  MultilinearMap.mkPiAlgebraFin_comp_perm (R := R) (fun i ↦ c1BaseChange κ R (x i))
     (fun _ _ _ ↦ commute_c1BaseChange κ R _ _) σ
 
 /-- For classes of line bundles, the product on `R ⊗ CH_*(X)` is the `R`-linear extension of the
@@ -278,8 +281,8 @@ theorem baseChange_properPushforward_c1ProdBaseChange (f : X ⟶ Y) [f.IsOver (S
     (properPushforward κ f).baseChange R
         (c1ProdBaseChange κ R r (fun i ↦ f.picardPullbackLinearMap.baseChange R (x i)) α) =
       c1ProdBaseChange κ R r x ((properPushforward κ f).baseChange R α) :=
-  MultilinearMap.map_mkPiAlgebraFin_compLinearMap (c1BaseChange κ R) (c1BaseChange κ R)
-    ((properPushforward κ f).baseChange R) _ x
+  MultilinearMap.map_mkPiAlgebraFin ((properPushforward κ f).baseChange R) _
+    (fun i ↦ c1BaseChange κ R (x i))
     (fun i ↦ baseChange_properPushforward_c1BaseChange κ R f (x i)) α
 
 end BaseChange
