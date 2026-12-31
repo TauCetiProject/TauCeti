@@ -122,8 +122,9 @@ theorem eval_dehomogenize (i : Fin (n + 1)) (p : MvPolynomial (Fin (n + 1)) R)
 
 /-- If `z * x i = 1`, evaluating the dehomogenization at the `i`-th coordinate at the products of
 `z` with the other entries of `x` is evaluating the polynomial at `z • x`. -/
-theorem aeval_mul_dehomogenize {S : Type*} [CommSemiring S] [Algebra R S] (i : Fin (n + 1))
-    (p : MvPolynomial (Fin (n + 1)) R) {x : Fin (n + 1) → S} {z : S} (hz : z * x i = 1) :
+theorem _root_.MvPolynomial.aeval_mul_dehomogenize {S : Type*} [CommSemiring S] [Algebra R S]
+    (p : MvPolynomial (Fin (n + 1)) R) (i : Fin (n + 1)) {x : Fin (n + 1) → S} {z : S}
+    (hz : z * x i = 1) :
     aeval (fun j ↦ z * x (i.succAbove j)) (dehomogenize i p) = aeval (z • x) p := by
   rw [aeval_dehomogenize]
   congr 2
@@ -296,7 +297,7 @@ theorem _root_.Ideal.IsHomogeneous.map_dehomogenize_le_ker_aeval
       RingHom.ker (aeval (R := R) (fun j ↦ z * ψ (X (i.succAbove j))) :
         MvPolynomial (Fin n) R →+* A) :=
   Ideal.map_le_iff_le_comap.mpr fun f hf ↦ RingHom.mem_ker.mpr
-    ((aeval_mul_dehomogenize i f (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)).trans
+    ((f.aeval_mul_dehomogenize i (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)).trans
       (hI.aeval_smul_comp_X_eq_zero ψ hψ z hf))
 
 end CommSemiring

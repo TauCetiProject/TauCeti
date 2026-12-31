@@ -22,7 +22,7 @@ points of the prime spectrum.
 
 * `MvPolynomial.vanishingIdeal_singleton_eq_ker_eval`: the vanishing ideal of a rational point is
   the kernel of evaluation at that point.
-* `MvPolynomial.comap_ker_eq_vanishingIdeal_singleton`: the preimage in a polynomial ring of the
+* `AlgHom.comap_ker_eq_vanishingIdeal_singleton`: the preimage in a polynomial ring of the
   kernel of a point of an algebra is the vanishing ideal of the corresponding point.
 * `MvPolynomial.map_vanishingIdeal_singleton_eq_ker`: a surjection from a polynomial ring onto an
   algebra `A` carries the vanishing ideal of a point of `Spec A` onto the kernel of that point.
@@ -52,7 +52,8 @@ theorem vanishingIdeal_singleton_eq_ker_eval {σ k : Type*} [Field k] (a : σ �
 /-- Let `π` be an algebra map from a polynomial ring to a `k`-algebra `A`, and let `ρ : A →ₐ[k] K`
 be a point of `A` with values in a field `K`. The polynomials whose image under `π` lies in the
 kernel of `ρ` are those vanishing at the point with coordinates `ρ (π Xᵢ)`. -/
-theorem comap_ker_eq_vanishingIdeal_singleton {σ k K A : Type*} [Field k] [Field K] [Algebra k K]
+theorem _root_.AlgHom.comap_ker_eq_vanishingIdeal_singleton {σ k K A : Type*}
+    [Field k] [Field K] [Algebra k K]
     [Semiring A] [Algebra k A] (π : MvPolynomial σ k →ₐ[k] A) (ρ : A →ₐ[k] K) :
     (RingHom.ker (ρ : A →+* K)).comap (π : MvPolynomial σ k →+* A) =
       vanishingIdeal k {fun i ↦ ρ (π (X i))} := by
@@ -70,7 +71,7 @@ theorem map_vanishingIdeal_singleton_eq_ker {σ k K A : Type*} [Field k] [Field 
     (ρ : A →ₐ[k] K) :
     (vanishingIdeal k {fun i ↦ ρ (π (X i))}).map (π : MvPolynomial σ k →+* A) =
       RingHom.ker (ρ : A →+* K) := by
-  rw [← comap_ker_eq_vanishingIdeal_singleton,
+  rw [← AlgHom.comap_ker_eq_vanishingIdeal_singleton,
     Ideal.map_comap_of_surjective (π : MvPolynomial σ k →+* A) hπ]
 
 /-- The prime of the polynomial ring attached to a point `x` is the ideal of polynomials

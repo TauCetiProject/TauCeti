@@ -36,9 +36,10 @@ namespace Ideal.IsHomogeneous
 
 /-- If every member of a homogeneous ideal vanishes at a tuple `v` of elements of an algebra, every
 member vanishes at each multiple of `v`. -/
-theorem aeval_smul_eq_zero {σ R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+theorem aeval_smul_eq_zero {σ R S A : Type*} [CommSemiring R] [CommSemiring S]
+    [CommSemiring A] [Algebra R A] [Algebra S A]
     {I : Ideal (MvPolynomial σ R)} (hI : I.IsHomogeneous (homogeneousSubmodule σ R))
-    {v : σ → A} (hv : ∀ f ∈ I, aeval v f = 0) (c : A) {f : MvPolynomial σ R} (hf : f ∈ I) :
+    {v : σ → A} (hv : ∀ f ∈ I, aeval v f = 0) (c : S) {f : MvPolynomial σ R} (hf : f ∈ I) :
     aeval (c • v) f = 0 := by
   rw [← sum_homogeneousComponent f, map_sum]
   refine Finset.sum_eq_zero fun d _ ↦ ?_
@@ -48,9 +49,10 @@ theorem aeval_smul_eq_zero {σ R A : Type*} [CommSemiring R] [CommSemiring A] [A
 variable {σ : Type*}
 
 /-- Scaling the images of the variables preserves vanishing on a homogeneous ideal. -/
-theorem aeval_smul_comp_X_eq_zero {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+theorem aeval_smul_comp_X_eq_zero {R S A : Type*} [CommSemiring R] [CommSemiring S]
+    [CommSemiring A] [Algebra R A] [Algebra S A]
     {I : Ideal (MvPolynomial σ R)} (hI : I.IsHomogeneous (homogeneousSubmodule σ R))
-    (ψ : MvPolynomial σ R →ₐ[R] A) (hψ : ∀ f ∈ I, ψ f = 0) (c : A)
+    (ψ : MvPolynomial σ R →ₐ[R] A) (hψ : ∀ f ∈ I, ψ f = 0) (c : S)
     {f : MvPolynomial σ R} (hf : f ∈ I) : aeval (c • fun j ↦ ψ (X j)) f = 0 :=
   hI.aeval_smul_eq_zero (fun g hg ↦ (AlgHom.congr_fun (aeval_unique ψ) g).symm.trans (hψ g hg)) c hf
 

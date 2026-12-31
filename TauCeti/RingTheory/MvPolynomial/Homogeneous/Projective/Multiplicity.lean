@@ -143,7 +143,7 @@ private theorem aeval_comp_X_dehomogenize {z : A} (hz : ψ (X i) * z = 1)
     (f : MvPolynomial (Fin (n + 1)) k) :
     aeval (fun j ↦ z * ψ (X (i.succAbove j))) (dehomogenize i f) =
       aeval (z • fun j ↦ ψ (X j)) f :=
-  aeval_mul_dehomogenize i f (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)
+  f.aeval_mul_dehomogenize i (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)
 
 /-- The map `x ↦ ψ(x) / ψ(x_i)` on the standard chart `x_i = 1`. -/
 private noncomputable def standardChartLift (hℓ : ℓ.IsHomogeneous 1) {z : A}
@@ -206,7 +206,7 @@ private theorem exists_chartEquiv (hℓ : ℓ.IsHomogeneous 1) :
   have hGw : G w * z = 1 := by
     rw [mul_comm]
     simpa only [map_mul, map_one, G, standardChartLift_toStandardChart, hℓ.aeval_smul_comp_X,
-      pow_one, toLinearChart_self, mul_one] using congrArg G hw
+      pow_one, smul_eq_mul, toLinearChart_self, mul_one] using congrArg G hw
   refine ⟨AlgEquiv.ofAlgHom F G (standardChart_algHom_ext fun j ↦ ?_)
     (linearChart_algHom_ext fun j ↦ ?_), w, hw, hF⟩
   · simp [hG, hF, ← mul_assoc, hFz]
@@ -255,7 +255,8 @@ theorem Ideal.IsHomogeneous.pointMultiplicity_map_dehomogenize_eq_sup_span
     have h := congrArg ε hw
     rw [map_mul, map_one, hε, hℓ.eval_smul, pow_one] at h
     rw [eq_inv_of_mul_eq_one_right h, mul_inv, inv_inv, mul_comm]
-  refine (pointMultiplicity_eq_of_algEquiv (Submonoid.powers (Ideal.Quotient.mk _ (X i)))
+  refine (Ideal.pointMultiplicity_eq_of_algEquiv _
+    (Submonoid.powers (Ideal.Quotient.mk _ (X i)))
     (Submonoid.powers (Ideal.Quotient.mk _ (dehomogenize i ℓ))) e ε (fun j ↦ ?_) fun j ↦ ?_).symm
   · rw [← toLinearChart_apply, he, map_mul, hεw, hε]
     simp [hi, mul_assoc]
@@ -341,6 +342,6 @@ theorem projectivePointMultiplicity_eq_zero_of_notMem {p : ℙ k (Fin (n + 1) �
   rw [mem_zeroLocus_map_dehomogenize_iff] at h
   rw [← Projectivization.mk_insertNth_affineChart (Projectivization.mem_affineOpen_chartIndex p),
     mk_mem_projectiveZeroLocus_iff hI]
-  exact h
+  simpa only [mem_zeroLocus_iff, aeval_eq_eval] using h
 
 end Ideal.IsHomogeneous
