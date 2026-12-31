@@ -10,6 +10,7 @@ public import TauCeti.Computability.Problem.Reducibility
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 import TauCeti.Combinatorics.Ramsey.Infinite
 import TauCeti.Computability.Hierarchy.Closure
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.Data.Set.Infinite
 
@@ -207,21 +208,10 @@ theorem isColoringSet_iff_exists_encodeColoring {n k : ℕ} {C : Set ℕ} :
 theorem turingReducible_encodeColoring {n : ℕ} {f : List ℕ → ℕ} {Z : Set ℕ}
     (hf : ComputableIn {Z.oracle} f) : TuringReducible (encodeColoring n f).oracle Z.oracle := by
   rw [encodeColoring_def, ← ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible_image_encode]
-  have hlt : PrimrecRel fun (i : ℕ) (s : List ℕ) => s.getD i 0 < s.getD (i + 1) 0 :=
-    Primrec.nat_lt.comp ((Primrec.list_getD 0).comp Primrec.snd Primrec.fst)
-      ((Primrec.list_getD 0).comp Primrec.snd (Primrec.succ.comp Primrec.fst))
-  have hsorted : PrimrecPred (List.SortedLT : List ℕ → Prop) :=
-    (hlt.forall_mem_list.comp
-      (Primrec.list_range.comp (Primrec.pred.comp Primrec.list_length)) Primrec.id).of_eq
-      fun s => by
-        rw [List.sortedLT_iff_isChain, List.isChain_iff_getElem]
-        simp only [List.mem_range, Nat.pred_eq_sub_one, Nat.lt_sub_iff_add_lt]
-        refine forall_congr' fun i => forall_congr' fun hi => ?_
-        simp [List.getD_eq_getElem?_getD, hi, Nat.lt_of_succ_lt hi]
   have hdom : ArithmeticalHierarchy.IsSigma Z 0
       fun p : List ℕ × ℕ => p.1.SortedLT ∧ p.1.length = n :=
     (ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2
-      ((hsorted.comp Primrec.fst).and
+      (((List.primrecPred_sortedLT Primrec.nat_lt).comp Primrec.fst).and
         (Primrec.eq.comp (Primrec.list_length.comp Primrec.fst)
           (Primrec.const n))).computablePred).of_empty
   have hval : ArithmeticalHierarchy.IsSigma Z 0 fun p : List ℕ × ℕ => f p.1 = p.2 :=
@@ -267,6 +257,18 @@ theorem isHomogeneousFor_one_iff {H C : Set ℕ} :
     fun ⟨hinf, c, hc⟩ => ⟨hinf, c, fun s _ hlen hsH => by
       obtain ⟨x, rfl⟩ := List.length_eq_one_iff.1 hlen
       exact hc x (hsH x (by simp))⟩⟩
+
+/-- Homogeneity for a coded coloring of pairs. -/
+theorem isHomogeneousFor_two_iff {H C : Set ℕ} :
+    IsHomogeneousFor 2 H C ↔
+      H.Infinite ∧ ∃ c : ℕ, ∀ x ∈ H, ∀ y ∈ H, x < y → Nat.pair (Encodable.encode [x, y]) c ∈ C :=
+  ⟨fun ⟨hinf, c, hc⟩ =>
+      ⟨hinf, c, fun x hx y hy hxy =>
+        hc [x, y] (by simp [List.sortedLT_iff_pairwise, hxy]) rfl (by simp [hx, hy])⟩,
+    fun ⟨hinf, c, hc⟩ => ⟨hinf, c, fun s hs hlen hsH => by
+      obtain ⟨x, y, rfl⟩ := List.length_eq_two.1 hlen
+      exact hc x (hsH x (by simp)) y (hsH y (by simp))
+        (by simpa [List.sortedLT_iff_pairwise] using hs)⟩⟩
 
 /-- Homogeneity of a set `H` for an encoded coloring `encodeColoring n f`. -/
 @[simp]
