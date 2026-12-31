@@ -40,6 +40,9 @@ path-connected.
 * `TauCeti.HSpace.toIntegralIndecomposables_singularHomologyCrossPairing_eq_zero` and
   `toIntegralIndecomposables_singularHomologyBocksteinPow_singularHomologyCrossPairing_eq_zero`:
   cross products of classes of positive degree, and their Bocksteins, vanish in `Qₙ(X × Y)`.
+* `TauCeti.HSpace.mapIntegralIndecomposables_fst_mapIntegralIndecomposables_prodMk_e` and the three
+  lemmas after it: on `Qₙ`, a projection of `X × Y` is a left inverse of the inclusion of the same
+  factor and vanishes on the image of the other factor, for all H-spaces `X` and `Y`.
 * `TauCeti.HSpace.integralIndecomposablesProdEquiv_mapIntegralIndecomposables_prodMap`: the
   isomorphism is natural in H-maps of both factors.
 
@@ -93,6 +96,54 @@ theorem toIntegralIndecomposables_singularHomologyBocksteinPow_singularHomologyC
   -- `TopCat.of X ⊗ TopCat.of Y` is by definition `TopCat.of (X × Y)`
   exact toIntegralIndecomposables_singularHomologyBocksteinPow_pontryaginMul_eq_zero hϖ h hp hq _ _
 
+/-! ### Projections and inclusions of the factors -/
+
+/-- On `Qₙ`, the first projection of `X × Y` is a left inverse of the inclusion `x ↦ (x, e)`. -/
+@[simp]
+theorem mapIntegralIndecomposables_fst_mapIntegralIndecomposables_prodMk_e (n : ℕ)
+    (x : IntegralIndecomposables hϖ X n) :
+    mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_fst X Y) n
+      (mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_prodMk_e X Y) n x) = x :=
+  -- the composite of the two maps is by definition the identity
+  LinearMap.congr_fun ((mapIntegralIndecomposables_comp hϖ (ContinuousMap.isHMap_fst X Y)
+    (ContinuousMap.isHMap_prodMk_e X Y) n).symm.trans
+      (mapIntegralIndecomposables_id hϖ n)) x
+
+/-- On `Qₙ`, the second projection of `X × Y` is a left inverse of the inclusion `y ↦ (e, y)`. -/
+@[simp]
+theorem mapIntegralIndecomposables_snd_mapIntegralIndecomposables_e_prodMk (n : ℕ)
+    (y : IntegralIndecomposables hϖ Y n) :
+    mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_snd X Y) n
+      (mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_e_prodMk X Y) n y) = y :=
+  -- the composite of the two maps is by definition the identity
+  LinearMap.congr_fun ((mapIntegralIndecomposables_comp hϖ (ContinuousMap.isHMap_snd X Y)
+    (ContinuousMap.isHMap_e_prodMk X Y) n).symm.trans
+      (mapIntegralIndecomposables_id hϖ n)) y
+
+/-- On `Qₙ`, the first projection of `X × Y` vanishes on the image of
+the inclusion `y ↦ (e, y)`. -/
+@[simp]
+theorem mapIntegralIndecomposables_fst_mapIntegralIndecomposables_e_prodMk (n : ℕ)
+    (y : IntegralIndecomposables hϖ Y n) :
+    mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_fst X Y) n
+      (mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_e_prodMk X Y) n y) = 0 :=
+  -- the composite of the two maps is by definition constant
+  LinearMap.congr_fun ((mapIntegralIndecomposables_comp hϖ (ContinuousMap.isHMap_fst X Y)
+    (ContinuousMap.isHMap_e_prodMk X Y) n).symm.trans
+      (mapIntegralIndecomposables_eq_zero_of_nullhomotopic hϖ _ ⟨HSpace.e, .refl _⟩ n)) y
+
+/-- On `Qₙ`, the second projection of `X × Y` vanishes on the image of
+the inclusion `x ↦ (x, e)`. -/
+@[simp]
+theorem mapIntegralIndecomposables_snd_mapIntegralIndecomposables_prodMk_e (n : ℕ)
+    (x : IntegralIndecomposables hϖ X n) :
+    mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_snd X Y) n
+      (mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_prodMk_e X Y) n x) = 0 :=
+  -- the composite of the two maps is by definition constant
+  LinearMap.congr_fun ((mapIntegralIndecomposables_comp hϖ (ContinuousMap.isHMap_snd X Y)
+    (ContinuousMap.isHMap_prodMk_e X Y) n).symm.trans
+      (mapIntegralIndecomposables_eq_zero_of_nullhomotopic hϖ _ ⟨HSpace.e, .refl _⟩ n)) x
+
 /-! ### The product formula -/
 
 variable (X Y) in
@@ -110,25 +161,8 @@ private def ofProd (n : ℕ) : IntegralIndecomposables hϖ X n × IntegralIndeco
     (mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_e_prodMk X Y) n)
 
 /-- The formal half of the product formula: `Qₙ(X) × Qₙ(Y)` is a direct summand of `Qₙ(X × Y)`. -/
-private theorem toProd_comp_ofProd (n : ℕ) : toProd hϖ X Y n ∘ₗ ofProd hϖ X Y n = .id := by
-  have h₁ := mapIntegralIndecomposables_comp hϖ (ContinuousMap.isHMap_fst X Y)
-    (ContinuousMap.isHMap_prodMk_e X Y) n
-  have h₂ := mapIntegralIndecomposables_comp hϖ (ContinuousMap.isHMap_snd X Y)
-    (ContinuousMap.isHMap_e_prodMk X Y) n
-  have h₃ := mapIntegralIndecomposables_comp hϖ (ContinuousMap.isHMap_fst X Y)
-    (ContinuousMap.isHMap_e_prodMk X Y) n
-  have h₄ := mapIntegralIndecomposables_comp hϖ (ContinuousMap.isHMap_snd X Y)
-    (ContinuousMap.isHMap_prodMk_e X Y) n
-  -- a projection composed with the inclusion of the same factor is by definition the identity, and
-  -- with that of the other factor it is by definition constant
-  replace h₁ := h₁.symm.trans (mapIntegralIndecomposables_id hϖ n)
-  replace h₂ := h₂.symm.trans (mapIntegralIndecomposables_id hϖ n)
-  replace h₃ := h₃.symm.trans (mapIntegralIndecomposables_eq_zero_of_nullhomotopic hϖ _
-    ⟨HSpace.e, .refl _⟩ n)
-  replace h₄ := h₄.symm.trans (mapIntegralIndecomposables_eq_zero_of_nullhomotopic hϖ _
-    ⟨HSpace.e, .refl _⟩ n)
-  simp only [toProd, ofProd, LinearMap.prod_comp, LinearMap.comp_coprod, h₁, h₂, h₃, h₄]
-  ext <;> simp
+private theorem toProd_comp_ofProd (n : ℕ) : toProd hϖ X Y n ∘ₗ ofProd hϖ X Y n = .id :=
+  LinearMap.ext fun z ↦ by simp [toProd, ofProd]
 
 /-- For path-connected `X` and `Y`, every cross product in `Qₙ(X × Y)` comes from the factors. -/
 private theorem toIntegralIndecomposables_singularHomologyCrossPairing_mem_range
@@ -230,6 +264,18 @@ theorem integralIndecomposablesProdEquiv_symm_apply (n : ℕ)
       mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_prodMk_e X Y) n z.1 +
         mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_e_prodMk X Y) n z.2 :=
   (rfl)
+
+include hirr in
+/-- Every class in `Qₙ(X × Y)` is the sum of the images of its two components, for path-connected
+`X` and `Y`. -/
+@[simp]
+theorem mapIntegralIndecomposables_prodMk_e_fst_add_mapIntegralIndecomposables_e_prodMk_snd
+    (n : ℕ) (z : IntegralIndecomposables hϖ (X × Y) n) :
+    mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_prodMk_e X Y) n
+        (mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_fst X Y) n z) +
+      mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_e_prodMk X Y) n
+        (mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_snd X Y) n z) = z := by
+  simpa using (integralIndecomposablesProdEquiv hϖ X Y hirr n).symm_apply_apply z
 
 /-- **Naturality of the product formula**: the isomorphism `Qₙ(X × Y) ≅ Qₙ(X) × Qₙ(Y)` intertwines
 the map induced by the product `f × g` of two H-maps with the product of the induced maps. -/

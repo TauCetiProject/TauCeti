@@ -336,6 +336,7 @@ theorem eq_top_of_forall_singularHomologyCross_mem_of_forall_singularHomologyBoc
   have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 hE.exact
   have hker : LinearMap.ker (singularHomologyKunnethUnitShortComplex k X Y m).g.hom ≤ S := by
     rw [hex.linearMap_ker_eq]
+    simp only [ModuleCat.hom_comp, LinearMap.range_comp, map_le_iff_le_comap]
     exact range_singularHomologyKunneth_le_of_forall_singularHomologyCross_mem hcross
   suffices h : S.map (singularHomologyKunnethUnitShortComplex k X Y m).g.hom = ⊤ by
     rw [← comap_map_eq_self hker, h, comap_top]
