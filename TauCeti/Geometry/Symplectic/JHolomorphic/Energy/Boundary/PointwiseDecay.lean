@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Boundary.Decay
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.BoundaryPuncture
 import TauCeti.Analysis.Calculus.FDeriv.Puncture
-import TauCeti.Analysis.RCLike.OperatorNorm
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Pointwise power bounds at a boundary puncture
@@ -37,8 +35,9 @@ with the small-energy mean-value bound `d² ‖∂ₛu(z)‖² ≤ (512 / π) E(
 Cauchy--Riemann equation, which bounds `du` by `(1 + M) ‖∂ₛu‖`. These are the boundary
 counterparts of `TauCeti.SymplecticForm.exists_pos_norm_fderiv_le_rpow` and
 `TauCeti.SymplecticForm.exists_pos_integrableOn_deriv_radial` at an interior puncture, and share
-with them the real-variable step `Real.exists_pos_le_sqrt_mul_rpow_sub_one_of_le_mul_rpow` and
-the radial-length step `TauCeti.integrableOn_deriv_radial_of_norm_fderivWithin_le_rpow`.
+with them the real-variable step `Real.exists_pos_le_sqrt_mul_rpow_sub_one_of_le_mul_rpow`, used in
+`TauCeti.exists_pos_norm_fderivWithin_le_rpow_of_sq_le`, and the radial-length step
+`TauCeti.integrableOn_deriv_radial_of_norm_fderivWithin_le_rpow`.
 
 ## References
 
@@ -58,32 +57,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] {ω : SymplecticForm V} {J₀ : AlmostComplexStructure V}
   {u : ℂ → V} {J : V → V →L[ℝ] V} {L : Submodule ℝ V} {x₀ : ℂ} {R c M : ℝ} {W K : Set V}
 
-/-- Bound the energy of all small half-discs about a boundary puncture by a fixed power, using one
-reference radius. -/
-private theorem exists_energy_power_bound_inter_ball
-    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (hx₀ : x₀.im = 0) (hR : 0 < R)
-    (hu : ContDiffOn ℝ 2 u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})))
-    (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}),
-      fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
-    (htame : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}), ∀ v : V,
-      c * ‖v‖ ^ 2 ≤ ω v (J (u z) v))
-    (hJ : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}), ‖J (u z)‖ ≤ M)
-    (hLω : ∀ v ∈ L, ∀ w ∈ L, ω v w = 0)
-    (huL : ∀ z ∈ ball x₀ R \ {x₀}, z.im = 0 → u z ∈ L)
-    (henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
-      ({z | 0 ≤ z.im} ∩ ball x₀ R)) :
-    ∃ A ≥ 0, ∀ r ∈ Ioo 0 (R / 2),
-      (∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ r, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2) ≤
-        A * r ^ (2 * c / (1 + M) ^ 2) := by
-  let b := R / 2
-  let α := 2 * c / (1 + M) ^ 2
-  let E := ∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ b, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2
-  refine ⟨E / b ^ α, by dsimp [E, b]; positivity, fun r hr ↦ ?_⟩
-  have h := ω.integral_norm_fderivWithin_one_sq_inter_ball_le_rpow hg hx₀ hu hCR htame hJ hLω
-    huL henergy (b := b) hr.1 hr.2.le (by dsimp [b]; linarith)
-  rw [Real.div_rpow hr.1.le (half_pos hR).le] at h
-  simpa only [b, α, E, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using h
-
 omit [FiniteDimensional ℝ V] in
 /-- The point `x₀ + R / 2` lies on the real edge of the punctured half-disc, so a bound `M` on the
 norm of the target structure there is nonnegative. -/
@@ -92,47 +65,6 @@ private theorem nonneg_of_forall_norm_le (hx₀ : x₀.im = 0) (hR : 0 < R)
   (norm_nonneg _).trans (hbound (x₀ + ((R / 2 : ℝ) : ℂ))
     ⟨by simp [hx₀], by simpa [dist_eq_norm, abs_of_pos hR] using half_lt_self hR,
       by simpa using (half_pos hR).ne'⟩)
-
-/-- The power bound for the derivative in the real direction `∂ₛu`, from the power decay of the
-energy and the small-energy mean-value inequality. -/
-private theorem exists_pos_norm_fderivWithin_one_le_rpow
-    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (hc : 0 < c) (hR : 0 < R)
-    (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W) (hK : IsCompact K) (hKW : K ⊆ W)
-    (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v)
-    (hJL : ∀ p ∈ (L : Set V) ∩ W, ∀ v ∈ L, ∀ w ∈ L, ⟪v, J p w⟫ = 0)
-    (hLω : ∀ v ∈ L, ∀ w ∈ L, ω v w = 0) (hx₀ : x₀.im = 0)
-    (hu : ContDiffOn ℝ 3 u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})))
-    (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}),
-      fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
-    (huL : ∀ z ∈ ball x₀ R \ {x₀}, z.im = 0 → u z ∈ L)
-    (huK : MapsTo u ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})) K)
-    (htame : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}), ∀ v : V,
-      c * ‖v‖ ^ 2 ≤ ω v (J (u z) v))
-    (hbound : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}), ‖J (u z)‖ ≤ M)
-    (henergy : IntegrableOn (fun z ↦ ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
-      ({z | 0 ≤ z.im} ∩ ball x₀ R)) :
-    ∃ ε > 0, ε < R ∧ ∃ B, ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ ε \ {x₀}),
-      ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ≤ √B * ‖z - x₀‖ ^ (c / (1 + M) ^ 2 - 1) := by
-  have hM : 0 ≤ M := nonneg_of_forall_norm_le hx₀ hR hbound
-  -- Normalize the energy power bound, then choose a radius below the mean-value threshold.
-  let β := c / (1 + M) ^ 2
-  have hβ : 0 < β := by dsimp [β]; positivity
-  have hα : 2 * c / (1 + M) ^ 2 = 2 * β := by dsimp [β]; ring
-  obtain ⟨A, _, hpower⟩ := exists_energy_power_bound_inter_ball hg hx₀ hR
-    (hu.of_le (by norm_num)) hCR htame hbound hLω huL henergy
-  obtain ⟨δ, hδ, hmean⟩ := exists_pos_sq_norm_fderivWithin_one_le_energy hW hJ hK hKW hJsq
-    L.isClosed_of_finiteDimensional hJL hx₀ hu hCR huL huK henergy
-  obtain ⟨ε, hε, hεR, B, hB⟩ := Real.exists_pos_le_sqrt_mul_rpow_sub_one_of_le_mul_rpow
-    (E := fun r ↦ ∫ z in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ r, ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2)
-    (K := 512 / π) hR (by positivity) hβ hδ (by simpa only [hα] using hpower)
-  refine ⟨ε, hε, by linarith, B, fun z hz ↦ ?_⟩
-  have hd : 0 < ‖z - x₀‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz.2.2)
-  have hdε : ‖z - x₀‖ < ε := by simpa only [mem_ball, dist_eq_norm] using hz.2.1
-  -- The mean-value estimate on a half-disc avoiding the puncture converts energy decay into
-  -- derivative decay.
-  obtain ⟨hsmallE, hreal⟩ := hB _ ⟨hd, hdε⟩
-  exact hreal _ (hmean z
-    ⟨hz.1, by simpa only [mem_ball, dist_eq_norm] using hdε.trans hεR, hz.2.2⟩ hsmallE)
 
 /-- **Pointwise decay of the derivative at a boundary puncture.** The derivative within the closed
 upper half-plane of a finite-energy pseudoholomorphic half-disc with Lagrangian boundary values,
@@ -158,18 +90,13 @@ theorem exists_pos_norm_fderivWithin_le_rpow
     ∃ ε > 0, ε < R ∧ ∃ C > 0, ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ ε \ {x₀}),
       ‖fderivWithin ℝ u {z | 0 ≤ z.im} z‖ ≤ C * ‖z - x₀‖ ^ (c / (1 + M) ^ 2 - 1) := by
   have hM : 0 ≤ M := nonneg_of_forall_norm_le hx₀ hR hbound
-  obtain ⟨ε, hε, hεR, B, hB⟩ := exists_pos_norm_fderivWithin_one_le_rpow hg hc hR hW hJ hK hKW
-    hJsq hJL hLω hx₀ hu hCR huL huK htame hbound henergy
-  refine ⟨ε, hε, hεR, (1 + M) * (√B + 1), by positivity, fun z hz ↦ ?_⟩
-  have hzR : z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}) :=
-    ⟨hz.1, ball_subset_ball hεR.le hz.2.1, hz.2.2⟩
-  have hd : 0 < ‖z - x₀‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz.2.2)
-  -- The Cauchy--Riemann equation controls the full differential by its real-direction part.
-  calc
-    _ ≤ (1 + M) * (√B * ‖z - x₀‖ ^ (c / (1 + M) ^ 2 - 1)) :=
-      (fderivWithin ℝ u {z | 0 ≤ z.im} z).norm_le_of_apply_I_eq (hCR z hzR) (hbound z hzR) (hB z hz)
-    _ ≤ (1 + M) * (√B + 1) * ‖z - x₀‖ ^ (c / (1 + M) ^ 2 - 1) := by
-      nlinarith [Real.rpow_pos_of_pos hd (c / (1 + M) ^ 2 - 1)]
+  have hα : 2 * c / (1 + M) ^ 2 = 2 * (c / (1 + M) ^ 2) := by ring
+  obtain ⟨δ, hδ, hmean⟩ := exists_pos_sq_norm_fderivWithin_one_le_energy hW hJ hK hKW hJsq
+    L.isClosed_of_finiteDimensional hJL hx₀ hu hCR huL huK henergy
+  exact exists_pos_norm_fderivWithin_le_rpow_of_sq_le hδ (by positivity) (half_pos hR)
+    (by positivity) hM hR hCR hbound hmean fun s hs ↦ hα ▸
+      ω.integral_norm_fderivWithin_one_sq_inter_ball_le_rpow hg hx₀ (hu.of_le (by norm_num)) hCR
+        htame hbound hLω huL henergy hs.1 hs.2.le (half_lt_self hR)
 
 /-- **Finite radial length at a boundary puncture.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_pos_norm_fderivWithin_le_rpow`, a finite-energy pseudoholomorphic

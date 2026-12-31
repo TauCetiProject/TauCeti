@@ -8,8 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Inflation
+public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Trivial
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 
 /-!
 # Restriction of representations of the powers of an affine group to a subgroup
@@ -24,6 +27,8 @@ representations of the first power of `G`.
 
 * `CommHopfAlgCat.repRestrictProjective`: the restriction from the first power of `G` to `N`.
 * `CommHopfAlgCat.repDiagonalRestrictProjective`: the restriction from `G^I` to `N`.
+* `CommHopfAlgCat.diagonalVectorEquiv` and `CommHopfAlgCat.diagonalFunctionalEquiv` identify maps
+  from and to the unit after diagonal restriction with invariant vectors and functionals.
 -/
 
 public section
@@ -144,5 +149,111 @@ theorem exists_apply_one_eq (M : PowerRep R K I) (m : M.obj) :
     rw [← LinearMap.lTensor_comp_apply, ← LinearMap.lTensor_comp_apply]
     exact h1
   exact ⟨ofInvariant (V := V) m hm, ofInvariant_apply_one (V := V) m hm⟩
+
+end CommHopfAlgCat
+
+namespace CommHopfAlgCat
+
+variable {R : Type u} [CommRing R] {H N : CommHopfAlgCat.{u} R}
+  {I : Type*} [Finite I] (n : H ⟶ N) (V : PowerRep R H I)
+
+/-- Coaction after the two successive restrictions to the diagonal subgroup. -/
+-- The formula expands the coaction through a tensor product, so it is an explicit rewrite.
+theorem repDiagonalRestrictProjective_obj_coact_apply (m : V.obj) :
+    Comodule.coact (C := N) (R := R) (M := ((repDiagonalRestrictProjective n I).obj V).obj) m =
+      (diagonalHom n I).hom.toAlgHom.toLinearMap.lTensor V.obj
+        (Comodule.coact (R := R) (C := tensorPower R H I) m) := by
+  rw [← iteratedTensorProductReindex_diagonalHom n (fun _ : I ↦ ())]
+  -- Restriction along the diagonal is the successive corestriction along the two maps.
+  exact (LinearMap.lTensor_comp_apply V.obj (diagonalHom n Unit).hom.toCoalgHom.toLinearMap
+    (iteratedTensorProductReindex R (fun _ : Unit ↦ H)
+      (fun _ : I ↦ ())).hom.toCoalgHom.toLinearMap
+    (Comodule.coact (R := R) (C := tensorPower R H I) m)).symm
+
+/-- Evaluation at one identifies maps from the unit with invariant vectors. -/
+noncomputable def diagonalVectorEquiv :
+    (𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) ≃ₗ[R]
+      ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariants 1 V.obj) where
+  toFun α := ⟨α.hom.hom.toLinearMap (1 : R), by
+    apply LinearMap.mem_semiInvariants.mpr
+    refine (repDiagonalRestrictProjective_obj_coact_apply n V _).symm.trans ?_
+    have h1 : (1 : R) ∈ Comodule.fixedSubcomodule R N (𝟙_ (FGComoduleCat.{u, u, u} R N)) := by
+      rw [fixedSubcomodule_tensorUnit_eq_top]
+      exact Subcomodule.mem_top (R := R) (C := N) (M := 𝟙_ (FGComoduleCat.{u, u, u} R N)) _
+    exact Comodule.mem_fixedSubcomodule.mp (α.hom.hom.mem_fixedSubcomodule h1)⟩
+  invFun m := ofInvariant (V := (repDiagonalRestrictProjective n I).obj V) m.val
+    ((repDiagonalRestrictProjective_obj_coact_apply n V m.val).trans
+      (LinearMap.mem_semiInvariants.mp m.property))
+  left_inv _ := isProjective_hom_ext (LinearMap.ext_ring (ofInvariant_apply_one _ _))
+  right_inv _ := Subtype.ext (ofInvariant_apply_one _ _)
+  map_add' _ _ := Subtype.ext (by rfl)
+  map_smul' _ _ := Subtype.ext (by rfl)
+
+/-- The invariant vector is the image of one. -/
+@[simp↓]
+theorem diagonalVectorEquiv_apply (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V) :
+    (diagonalVectorEquiv n V α).val = α.hom.hom.toLinearMap (1 : R) :=
+  (rfl)
+
+/-- The map from the unit sends one to the given invariant vector. -/
+@[simp↓]
+theorem diagonalVectorEquiv_symm_apply_one
+    (m : ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariants 1 V.obj)) :
+    ((diagonalVectorEquiv n V).symm m).hom.hom.toLinearMap (1 : R) = m.val :=
+  (diagonalVectorEquiv_apply n V _).symm.trans (congrArg Subtype.val
+    ((diagonalVectorEquiv n V).apply_symm_apply m))
+
+-- Transporting the restricted comodule instance uses the noncomputable restriction functor.
+noncomputable section
+
+/-- The diagonal invariance condition on a functional is the morphism condition to the unit. -/
+private theorem diagonalFunctional_iff (φ : Module.Dual R V.obj) :
+    φ ∈ (diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariantFunctionals 1 V.obj ↔
+      TensorProduct.map φ (LinearMap.id (R := R) (M := N)) ∘ₗ
+          (Comodule.coact (R := R) (C := N)
+            (M := ((repDiagonalRestrictProjective n I).obj V).obj) :
+              V.obj →ₗ[R] V.obj ⊗[R] N) =
+        (TensorProduct.mk R R N).flip (1 : N) ∘ₗ φ := by
+  rw [LinearMap.mem_semiInvariantFunctionals]
+  refine Iff.trans ?_ LinearMap.ext_iff.symm
+  refine forall_congr' fun m ↦ ?_
+  have hco := (diagonalHom n I).hom.toCoalgHom.matrixCoefficient_eq_of_coact_eq
+    (σ := inferInstanceAs (Comodule R N ((repDiagonalRestrictProjective n I).obj V).obj))
+    (LinearMap.ext (repDiagonalRestrictProjective_obj_coact_apply n V)) φ m
+  exact (congrArg₂ Eq hco.symm (TensorProduct.lid_tmul (1 : N) (φ m)).symm).to_iff.trans
+    (TensorProduct.lid R N).injective.eq_iff
+
+end
+
+/-- Maps to the unit correspond to invariant functionals. -/
+noncomputable def diagonalFunctionalEquiv :
+    ((repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) ≃ₗ[R]
+      ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariantFunctionals 1 V.obj) where
+  toFun β := ⟨β.hom.hom.toLinearMap, (diagonalFunctional_iff n V _).mpr β.hom.hom.map_coact⟩
+  invFun φ := by
+    let W := (repDiagonalRestrictProjective n I).obj V
+    let U : FGComoduleCat.{u, u, u} R N := 𝟙_ _
+    let f : Comodule.Hom R N W.obj U :=
+      ⟨φ.val, (diagonalFunctional_iff n V _).mp φ.property⟩
+    let g := FGComoduleCat.ofHom (R := R) (C := N) (M := W.obj) (N := U) f
+    exact ObjectProperty.homMk g
+  left_inv _ := isProjective_hom_ext (by rfl)
+  right_inv _ := Subtype.ext (by rfl)
+  map_add' _ _ := Subtype.ext (by rfl)
+  map_smul' _ _ := Subtype.ext (by rfl)
+
+/-- The invariant functional is the underlying linear map. -/
+@[simp↓]
+theorem diagonalFunctionalEquiv_apply (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
+    (diagonalFunctionalEquiv n V β).val = β.hom.hom.toLinearMap :=
+  (rfl)
+
+/-- The map to the unit has the given invariant functional as its linear map. -/
+@[simp↓]
+theorem diagonalFunctionalEquiv_symm_apply
+    (φ : ((diagonalHom n I).hom.toAlgHom.toLinearMap.semiInvariantFunctionals 1 V.obj)) :
+    ((diagonalFunctionalEquiv n V).symm φ).hom.hom.toLinearMap = φ.val :=
+  (diagonalFunctionalEquiv_apply n V _).symm.trans (congrArg Subtype.val
+    ((diagonalFunctionalEquiv n V).apply_symm_apply φ))
 
 end CommHopfAlgCat

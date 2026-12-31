@@ -69,10 +69,14 @@ also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
 * `TauCeti.measure_le_of_eventually_mem_of_frequently_measure_le`: a set whose points lie in
   eventually every `G i` has measure at most every bound that the measures of the `G i` satisfy
   frequently.
+* `TauCeti.le_measure_setOf_frequently_mem`: for a finite measure, if frequently many `G i` have
+  measure at least `δ`, then so has the set of points which lie in frequently many `G i`.
 * `TauCeti.tendsto_measure_of_ae_eventually_mem`: if almost every point is eventually in `G i`,
   along a countably generated filter, then `μ (G i)` tends to `μ univ`.
 * `TauCeti.mul_measure_le_of_forall_finset`: a bound on the measure of an event depending
   monotonically on a countable set of indices follows from the same bound for its finite subsets.
+* `TauCeti.mul_measure_exists_mem_le_of_forall_finset`: the same for the event that one of
+  countably many conditions holds.
 * `TauCeti.tendsto_measure_setOf_forall_le_natCast`: if almost every path `t ↦ f t x` is bounded
   above, the measure of `{x | ∀ t, f t x ≤ n}` tends to `μ univ` as `n → ∞`.
 * `TauCeti.measure_compl_ker`: `μ l.kerᶜ = ⨆ s ∈ l, μ sᶜ` for a countably generated filter `l`.
@@ -271,6 +275,24 @@ theorem measure_le_of_eventually_mem_of_frequently_measure_le {ι : Type*} {l : 
   refine (hN.trans_le (measure_mono fun x hx ↦ ?_)).not_ge (huc N)
   exact (hx.2 N le_rfl).resolve_right (notMem_compl_iff.2 hx.1)
 
+/-- For a finite measure and null measurable sets `G i`, if `G i` has measure at least `δ` for
+frequently many `i`, along a countably generated filter, then the set of points which lie in `G i`
+for frequently many `i` has measure at least `δ`. -/
+theorem le_measure_setOf_frequently_mem [IsFiniteMeasure μ] {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {G : ι → Set X} (hG : ∀ i, NullMeasurableSet (G i) μ) {δ : ℝ≥0∞}
+    (h : ∃ᶠ i in l, δ ≤ μ (G i)) : δ ≤ μ {x | ∃ᶠ i in l, x ∈ G i} := by
+  obtain ⟨i, hi⟩ := h.exists
+  have hδ : δ ≤ μ univ := hi.trans (measure_mono (subset_univ _))
+  have hcompl : μ {x | ∃ᶠ i in l, x ∈ G i}ᶜ ≤ μ univ - δ :=
+    measure_le_of_eventually_mem_of_frequently_measure_le (G := fun i ↦ (G i)ᶜ)
+      (.of_forall fun x hx ↦ not_frequently.1 hx) (h.mono fun i hi ↦ by
+        rw [measure_compl₀ (hG i) (measure_ne_top _ _)]
+        exact tsub_le_tsub_left hi _)
+  have hadd : δ + (μ univ - δ) ≤ μ {x | ∃ᶠ i in l, x ∈ G i} + (μ univ - δ) := by
+    rw [add_tsub_cancel_of_le hδ]
+    exact (measure_univ_le_add_compl _).trans (by gcongr)
+  exact (ENNReal.add_le_add_iff_right (by finiteness)).1 hadd
+
 /-- If almost every point lies in `G i` eventually along a countably generated filter, then the
 measure of `G i` tends to the total mass `μ univ`. The sets `G i` need not be measurable, nor `μ`
 finite. -/
@@ -300,6 +322,20 @@ theorem mul_measure_le_of_forall_finset {ι : Type*} {G : Set ι → Set X} (hG 
       hG (by simp), hG (by simp)⟩
   rw [hGS, hdir.measure_iUnion, ENNReal.mul_iSup]
   exact iSup_le fun F ↦ h F.val F.property
+
+/-- Let `S` be a countable set of indices and `p i` a condition on points for each index `i`. A
+bound on `c * μ {x | ∃ i ∈ F, p i x}` which holds for every finite `F ⊆ S` also holds for `S`. No
+measurability is needed. -/
+theorem mul_measure_exists_mem_le_of_forall_finset {ι : Type*} {p : ι → X → Prop} {S : Set ι}
+    (hS : S.Countable) {c K : ℝ≥0∞}
+    (h : ∀ F : Finset ι, ↑F ⊆ S → c * μ {x | ∃ i ∈ F, p i x} ≤ K) :
+    c * μ {x | ∃ i ∈ S, p i x} ≤ K := by
+  refine mul_measure_le_of_forall_finset (G := fun R ↦ {x | ∃ i ∈ R, p i x})
+    (fun _ _ hR _ ⟨i, hi, hix⟩ ↦ ⟨i, hR hi, hix⟩) hS ?_ h
+  ext x
+  simp only [mem_ofPred_eq, mem_iUnion]
+  exact ⟨fun ⟨i, hi, hix⟩ ↦ ⟨⟨{i}, by simpa using hi⟩, i, by simp, hix⟩,
+    fun ⟨F, i, hi, hix⟩ ↦ ⟨i, F.property hi, hix⟩⟩
 
 /-- If almost every path `t ↦ f t x` of a family of functions into an archimedean ordered semiring
 is bounded above, then the measure of the set of points whose whole path lies below `n` tends to

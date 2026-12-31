@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Bialgebra.Hom.Basic
 public import TauCeti.Algebra.Coalgebra.DirectLimit
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Bialgebra.BaseChange
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.Colimit.DirectLimit
 import TauCeti.Algebra.Colimit.FinitePresentation
 import TauCeti.Algebra.Colimit.Module

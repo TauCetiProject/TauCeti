@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Integral
-public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay
+public import TauCeti.Analysis.SpecialFunctions.Exp.RationalDecay.Basic
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Approximation.Rational.Basic
 import TauCeti.Analysis.Polynomial.Exp.Integral

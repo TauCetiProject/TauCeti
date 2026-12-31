@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Kernel
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
@@ -36,9 +35,9 @@ points; that part of `P` is what the first condition controls.
 The converse direction is pseudolocality
 (`TauCeti.mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators`) and the definition.
 For the direct one, near a compact set `K` write `∑ᵢ ρᵢ = 1` for a finite smooth partition of unity
-with each `ρᵢ` supported in the source of a chart `eᵢ ∈ A`
-(`IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_source`), and choose cutoffs `χᵢ` in `eᵢ`
-equal to `1` near the support of `ρᵢ`. Then
+with each `ρᵢ` supported in the source of a chart `eᵢ ∈ A`, and choose cutoffs `χᵢ` in `eᵢ`
+equal to `1` near the support of `ρᵢ`
+(`IsCompact.exists_sum_cutoffPullback_eq_one_and_nested_cutoffs`). Then
 
 `(∑ᵢ ρᵢ) P = ∑ᵢ ρᵢ P χᵢ + ∑ᵢ ρᵢ P (1 - χᵢ)`.
 
@@ -117,12 +116,9 @@ private theorem mulLeft_comp_comp_mulLeft_mem_smoothing_of_hasCompactSupport
     LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ g ∈ smoothingPseudodifferentialOperators := by
   -- `f P θ = f P` for a compactly supported `θ`, so `f P g = f P (θ g)`.
   obtain ⟨θ, hθc, hθ⟩ := hP.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq hf
-  convert hoff f (θ * g) hf (by rw [ContMDiffMap.coe_mul]; exact hθc.mul_right)
-    (hfg.mono_right (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right)) using 1
-  ext u x
-  have h := congrArg (fun T ↦ T (g * u) x) hθ
-  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply] at h ⊢
-  rw [← h, mul_assoc]
+  rw [← mulLeft_comp_comp_mulLeft_mul_of_mulLeft_comp_comp_mulLeft_eq hθ g]
+  exact hoff f (θ * g) hf (by rw [ContMDiffMap.coe_mul]; exact hθc.mul_right)
+    (hfg.mono_right (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right))
 
 /-- **Classical pseudodifferential operators from one atlas.** Let `A` be a set of charts of the
 maximal atlas whose sources cover `M`, and `P` a properly supported operator such that
@@ -147,17 +143,14 @@ theorem mem_classicalPseudodifferentialOperators_of_atlas
     P ∈ classicalPseudodifferentialOperators m := by
   refine mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem hP fun K hK ↦ ?_
   -- Finitely many cutoffs `rᵢ` in the targets of charts `eᵢ ∈ A` whose pullbacks `ρᵢ` add up to
-  -- `1` on `K`.
-  choose c hcA hc using hAM
-  obtain ⟨N, p, r, -, hr⟩ := hK.exists_sum_cutoffPullback_eq_one_of_mem_source c
-    (fun x ↦ hA (hcA x)) (fun x _ ↦ hc x) (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
-  set e := fun i ↦ c (p i)
-  have he (i : Fin N) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M := hA (hcA _)
-  -- Cutoffs `χᵢ` equal to `1` near the supports of the `rᵢ`, and `χ'ᵢ` near those of the `χᵢ`.
-  choose χ hχ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (r i).hasCompactSupport.isCompact (r i).tsupport_subset
-  choose χ' hχ' _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (χ i).hasCompactSupport.isCompact (χ i).tsupport_subset
+  -- `1` on `K`, cutoffs `χᵢ` equal to `1` near the supports of the `rᵢ`, and `χ'ᵢ` near those of
+  -- the `χᵢ`.
+  obtain ⟨N, p, r, χ, χ', hr, hχ, hχ'⟩ :=
+    hK.exists_sum_cutoffPullback_eq_one_and_nested_cutoffs (e := ((↑) : A → _))
+      (fun e ↦ hA e.property) fun x _ ↦ let ⟨e, he, hx⟩ := hAM x; ⟨⟨e, he⟩, hx⟩
+  set e := fun i ↦ (p i : OpenPartialHomeomorph M (CoordinateSpace n))
+  have he (i : Fin N) : e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
+    hA (p i).property
   refine ⟨∑ i, (e i).complexCutoffPullback (he i) (r i) 1, fun x hx ↦ ?_, ?_⟩
   · simp [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_sum, e,
       hr x hx]
@@ -172,7 +165,7 @@ theorem mem_classicalPseudodifferentialOperators_of_atlas
   rw [hsum]
   refine Submodule.sum_mem _ fun i _ ↦ add_mem ?_ ?_
   · -- `ρᵢ P χᵢ` is a chart quantization in `eᵢ ∈ A`.
-    obtain ⟨a, ha⟩ := hchart (e i) (hcA _) (r i) (χ i)
+    obtain ⟨a, ha⟩ := hchart (e i) (p i).property (r i) (χ i)
     rw [← (e i).chartQuantization_eq_mulLeft_comp_comp_mulLeft (he i) ha
       (fun y hy ↦ (hχ i).self_of_nhdsSet y hy) (fun y hy ↦ (hχ' i).self_of_nhdsSet y hy)]
     exact (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) _ _ a

@@ -13,9 +13,12 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 import TauCeti.Analysis.Complex.RiemannSurface.Ramification
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.Immersion.Family
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
+import TauCeti.Topology.ExtendFrom
+import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Separation.Hausdorff
 
 /-!
@@ -68,7 +71,9 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   is countable (`ChartedSpace.dense_compl_of_countable`), so the injective points are dense
   (`TauCeti.dense_setOf_isInjectivePoint`), and a somewhere injective curve has an injective point
   in every open subset of the target that it meets
-  (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`).
+  (`TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`). If the curve is immersed, the
+  noninjective points are isolated in `S`, hence finite in number, and so are the double points
+  (`TauCeti.IsSomewhereInjective.finite_doublePoints`).
 * **Uniqueness of the underlying simple curve.** Let `u = v₁ ∘ π₁ = v₂ ∘ π₂` with finite
   holomorphic maps `πᵢ : S → Sᵢ` onto compact connected Riemann surfaces and somewhere injective
   `C²` pseudoholomorphic curves `vᵢ : Sᵢ → N`. At two points `z`, `z'` of `S` where `πᵢ` is
@@ -81,6 +86,14 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   (`TauCeti.RiemannSurface.FiniteHolomorphicMap.apply_eq_of_apply_eq_of_finite`), and two finite
   holomorphic maps with the same fibres differ by a unique biholomorphism
   (`TauCeti.RiemannSurface.FiniteHolomorphicMap.existsUnique_biholomorph_comp_eq`).
+* **Curves with image in that of a simple curve.** Let `v` be a somewhere injective closed curve
+  and `w` a nonconstant curve with image contained in that of `v`. At a point where `w` is immersed
+  and does not take a critical value of `v`, the branch of `w` factors through exactly one branch
+  of `v`: through at least one by compactness and accumulation of coincidences, and through at most
+  one because no two distinct points of `v` are related. This defines a holomorphic map `φ` with
+  `v ∘ φ = w` off a closed discrete set. The fibres of `v` are finite, so `φ` extends continuously
+  (`TauCeti.continuous_extendFrom_and_comp_extendFrom_eq`), hence holomorphically. No
+  factorization of `w` is assumed, only the containment of images.
 
 ## Main results
 
@@ -102,8 +115,14 @@ one is unique (McDuff–Salamon, Proposition 2.5.1).
   `TauCeti.IsSomewhereInjective.dense_setOf_isInjectivePoint`: so its injective points are dense.
 * `TauCeti.IsSomewhereInjective.exists_isInjectivePoint_apply_mem`: a somewhere injective closed
   curve has an injective point in every open set that it meets.
+* `TauCeti.IsSomewhereInjective.finite_doublePoints`: a somewhere injective immersed closed curve
+  has finitely many double points.
 * `TauCeti.existsUnique_biholomorph_of_isSomewhereInjective`: uniqueness of the factorization of
   a closed pseudoholomorphic curve through a somewhere injective one.
+* `TauCeti.IsSomewhereInjective.exists_mdifferentiable_comp_eq_of_range_subset`: a nonconstant curve
+  inside the image of a somewhere injective closed curve factors holomorphically through it.
+* `TauCeti.IsSomewhereInjective.exists_biholomorph_comp_eq_of_range_subset`: two somewhere injective
+  closed curves with the same image differ by a biholomorphism.
 
 ## References
 
@@ -349,6 +368,25 @@ theorem IsSomewhereInjective.exists_isInjectivePoint_apply_mem [CompactSpace S]
     (hU.preimage hu.continuous) ⟨z₀, hz₀⟩
   exact ⟨z, hz, hzU⟩
 
+/-- **A simple immersed closed curve has finitely many double points.** Let `u` be a somewhere
+injective `C²` pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a
+Hausdorff almost complex manifold, and suppose that `u` is an immersion. Then there are finitely
+many ordered pairs of distinct points with the same image. -/
+theorem IsSomewhereInjective.finite_doublePoints [CompactSpace S] [ConnectedSpace S]
+    [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) (himm : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) :
+    {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.Finite := by
+  -- The noninjective points are isolated in the compact surface, so there are finitely many.
+  have hfin : (univ \ {z | IsInjectivePoint 𝓘(ℝ, ℂ) I u z}).Finite := by
+    refine isCompact_univ.finite_sdiff_of_mem_codiscreteWithin ?_
+    convert setOf_isInjectivePoint_mem_codiscreteWithin hu hJu
+      ((isSomewhereInjective_iff_forall_germFactorsThrough_imp_eq hu hJu).1 h) using 2
+    exact (eq_univ_of_forall fun z ↦ mfderiv_ne_zero_of_injective (himm z)).symm
+  exact (hfin.prod hfin).subset fun q hq ↦
+    ⟨⟨mem_univ _, fun hq₁ ↦ hq.1 (hq₁.eq_of_apply_eq hq.2.symm).symm⟩,
+      ⟨mem_univ _, fun hq₂ ↦ hq.1 (hq₂.eq_of_apply_eq hq.2)⟩⟩
+
 /-- **A sphere of branch degree one is simple.** A `C²` pseudoholomorphic map `u` of the Riemann
 sphere into a Hausdorff almost complex manifold, such that the branch of `u` at a point
 factors holomorphically through the branch of `u` at no other point, factors through no holomorphic
@@ -375,6 +413,90 @@ theorem IsSomewhereInjective.germFactorsThrough_comp_iff [CompactSpace S] [Conne
     GermFactorsThrough (u ∘ π) z' (u ∘ π) z ↔ π z' = π z :=
   (RiemannSurface.germFactorsThrough_comp_iff hπz hπz' hz hz').trans
     (hi.germFactorsThrough_iff hu hJu)
+
+/-- **A curve inside a simple closed curve factors through it.** Let `v : S → N` be a somewhere
+injective pseudoholomorphic map from a compact connected Hausdorff Riemann surface into a Hausdorff
+almost complex manifold, and `w : S' → N` a nonconstant pseudoholomorphic map from a connected
+Riemann surface with image contained in that of `v`, both of class `C²`. Then `w = v ∘ φ` for a
+holomorphic map `φ : S' → S`. Both curves may have critical points. -/
+theorem IsSomewhereInjective.exists_mdifferentiable_comp_eq_of_range_subset [CompactSpace S]
+    [ConnectedSpace S] [T2Space S] [T2Space N] {S' : Type*} [TopologicalSpace S']
+    [ChartedSpace ℂ S'] [IsManifold 𝓘(ℂ) ∞ S'] [PreconnectedSpace S'] {v : S → N} {w : S' → N}
+    (hi : IsSomewhereInjective 𝓘(ℝ, ℂ) I v) (hv : ContMDiff 𝓘(ℝ, ℂ) I 2 v)
+    (hJv : IsPseudoholomorphic (ofComplexManifold ℂ S) J v) (hw : ContMDiff 𝓘(ℝ, ℂ) I 2 w)
+    (hJw : IsPseudoholomorphic (ofComplexManifold ℂ S') J w) (hne : ∃ x₁ x₂, w x₁ ≠ w x₂)
+    (h : range w ⊆ range v) : ∃ φ : S' → S, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) φ ∧ v ∘ φ = w := by
+  have : IsManifold 𝓘(ℂ) 1 S := .of_le (n := ∞) (by simp)
+  have : IsManifold 𝓘(ℂ) 1 S' := .of_le (n := ∞) (by simp)
+  have : PerfectSpace S' := ChartedSpace.perfectSpace (H := ℂ)
+  have hv₁ := hv.of_le one_le_two
+  have hw₁ := hw.of_le one_le_two
+  have hcrit := finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic hv₁ hJv hi.exists_apply_ne
+  -- Away from a closed discrete set, `w` is immersed and avoids the critical values of `v`.
+  let A : Set S' := {b | mfderiv 𝓘(ℝ, ℂ) I w b ≠ 0} ∩
+    ⋂ y ∈ v '' {a | mfderiv 𝓘(ℝ, ℂ) I v a = 0}, {b | w b ≠ y}
+  have hA : A ∈ codiscrete S' :=
+    inter_mem (setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic hw₁ hJw hne)
+      ((biInter_mem (hcrit.image v)).2 fun y _ ↦
+        setOf_ne_mem_codiscrete_of_isPseudoholomorphic hw₁ hJw hne y)
+  -- By compactness of `S`, the branch of `w` at such a point factors through some branch of `v`.
+  have hex (b : S') (hb : b ∈ A) : ∃ a, GermFactorsThrough w b v a := by
+    have : (𝓝[≠] b).NeBot := perfectSpace_iff_forall_not_isolated.1 ‹_› b
+    obtain ⟨a, -, ha⟩ := isCompact_univ.exists_forall_mem_nhds_frequently_exists_mem
+      (p := fun a b ↦ v a = w b) (l := 𝓝[≠] b) <| Eventually.frequently <| .of_forall fun b' ↦
+        (h (mem_range_self b')).imp fun a hab ↦ ⟨mem_univ a, hab⟩
+    have hab : w b = v a := eq_of_frequently_mem_image hv.continuous.continuousAt
+      hw.continuous.continuousAt fun s hs ↦ (ha s hs).filter_mono nhdsWithin_le_nhds
+    exact ⟨a, germFactorsThrough_of_frequently_mem_image hv hJv hw₁ hJw
+      (fun hda ↦ mem_iInter₂.1 hb.2 (v a) (mem_image_of_mem v hda) hab) ha⟩
+  -- It does so through only one branch, since `v` has no coincident branches.
+  have huniq {b : S'} (hb : b ∈ A) {a a' : S} (ha : GermFactorsThrough w b v a)
+      (ha' : GermFactorsThrough w b v a') : a = a' :=
+    (hi.germFactorsThrough_iff hv hJv).1 ((ha.symm hv₁ hJv hw hJw hb.1).trans ha')
+  have : Nonempty S := inferInstance
+  choose! φ hφ using hex
+  -- So the holomorphic changes of coordinate between the branches are germs of `φ`.
+  have hφh (b : S') (hb : b ∈ A) : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) φ b := by
+    obtain ⟨ψ, -, hψ, hψg⟩ := (hφ b hb).exists_eventually_germFactorsThrough
+    refine hψ.congr_of_eventuallyEq ?_
+    filter_upwards [hψg, (mem_codiscrete'.1 hA).1.mem_nhds hb] with y hy hyA
+    exact huniq hyA (hφ y hyA) hy
+  -- This map extends continuously, hence holomorphically, over the remaining points.
+  have hφc : ContinuousOn φ A := fun b hb ↦ (hφh b hb).continuousAt.continuousWithinAt
+  obtain ⟨hψc, hψ⟩ := continuous_extendFrom_and_comp_extendFrom_eq hv.continuous.isClosedMap
+    hw.continuous hA (fun b _ _ hU ↦ exists_mem_nhds_subset_isConnected_sdiff_singleton
+      (Complex.rank_real_complex ▸ Nat.one_lt_ofNat) b hU)
+    (fun b _ ↦ finite_preimage_singleton_of_isPseudoholomorphic hv₁ hJv hi.exists_apply_ne _) hφc
+    fun b hb ↦ (hφ b hb).apply_eq.symm
+  have hψφ : EqOn (extendFrom A φ) φ A := extendFrom_extends hφc
+  refine ⟨_, mdifferentiable_of_continuous_of_mdifferentiableOn_compl (s := Aᶜ) hψc
+    (by rwa [compl_compl]) (by
+      rw [compl_compl]
+      exact fun b hb ↦ (hφh b hb).mdifferentiableWithinAt.congr (fun x hx ↦ hψφ hx) (hψφ hb)), hψ⟩
+
+/-- **Simple closed parametrizations of one image differ by a biholomorphism.** Let `v : S → N` and
+`w : S' → N` be somewhere injective pseudoholomorphic maps of class `C²` from compact connected
+Hausdorff Riemann surfaces into a Hausdorff almost complex manifold. If the image of `w` is
+contained in that of `v`, then `w = v ∘ a` for a biholomorphism `a : S' ≃ S`; in particular the
+images are equal. -/
+theorem IsSomewhereInjective.exists_biholomorph_comp_eq_of_range_subset [CompactSpace S]
+    [ConnectedSpace S] [T2Space S] [T2Space N] {S' : Type*} [TopologicalSpace S']
+    [ChartedSpace ℂ S'] [IsManifold 𝓘(ℂ) ∞ S'] [CompactSpace S'] [ConnectedSpace S']
+    [T2Space S'] {v : S → N} {w : S' → N} (hi : IsSomewhereInjective 𝓘(ℝ, ℂ) I v)
+    (hv : ContMDiff 𝓘(ℝ, ℂ) I 2 v) (hJv : IsPseudoholomorphic (ofComplexManifold ℂ S) J v)
+    (hiw : IsSomewhereInjective 𝓘(ℝ, ℂ) I w) (hw : ContMDiff 𝓘(ℝ, ℂ) I 2 w)
+    (hJw : IsPseudoholomorphic (ofComplexManifold ℂ S') J w) (h : range w ⊆ range v) :
+    ∃ a : S' ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ S, v ∘ a = w := by
+  have : IsManifold 𝓘(ℂ) 1 S := .of_le (n := ∞) (by simp)
+  have : IsManifold 𝓘(ℂ) 1 S' := .of_le (n := ∞) (by simp)
+  obtain ⟨x, y, hxy⟩ := hiw.exists_apply_ne
+  obtain ⟨φ, hφ, rfl⟩ :=
+    hi.exists_mdifferentiable_comp_eq_of_range_subset hv hJv hw hJw ⟨x, y, hxy⟩ h
+  let π := FiniteHolomorphicMap.ofMDifferentiable hφ ⟨x, y, fun h ↦ hxy (congrArg v h)⟩
+  have hπ : ⇑π = φ := FiniteHolomorphicMap.coe_ofMDifferentiable ..
+  obtain ⟨a, ha⟩ := IsSomewhereInjective.exists_biholomorph_coe_eq (π := π) (v := v)
+    (by rwa [hπ]) (by rw [hπ]; exact hw.of_le one_le_two)
+  exact ⟨a, by rw [ha, hπ]⟩
 
 omit [IsManifold 𝓘(ℂ) ∞ S] in
 /-- **Uniqueness of the simple curve underlying a closed pseudoholomorphic curve.** Let `S` be a

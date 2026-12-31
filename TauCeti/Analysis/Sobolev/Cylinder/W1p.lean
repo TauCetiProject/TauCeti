@@ -54,13 +54,17 @@ distance (`ContinuousLinearMap.norm_apply_sub_apply_le`, in
 continuous representative is a section of the cylinder, of period one in `t`
 (`TauCeti.CylinderSobolev.continuousValue_add_one`), it commutes with translation
 (`TauCeti.CylinderSobolev.continuousValue_translate`), and it tends to zero along both ends,
-uniformly in `t` (`TauCeti.CylinderSobolev.tendsto_continuousValue_comap_fst_cocompact`). In
+uniformly in `t` (`TauCeti.CylinderSobolev.tendsto_continuousValue_comap_fst_cocompact`; for the
+loops at each height, `TauCeti.CylinderSobolev.tendstoUniformly_continuousValue`). In
 particular a nonzero constant section, although bounded with vanishing derivative, is the
 continuous representative of no element of `W^{1,p}`. Since `continuousValue p` is continuous,
 convergence in `W^{1,p}` implies uniform convergence of the continuous representatives: the values
 of `x` are bounded by `‖continuousValue p‖ * ‖x‖`
-(`TauCeti.CylinderSobolev.norm_continuousValue_apply_le_of_norm_le`), and `w + x` stays in a given
-neighbourhood of a compact set containing the values of `w` once `x` is small
+(`TauCeti.CylinderSobolev.norm_continuousValue_apply_le_of_norm_le`), so the linear conditions
+`ξ ↦ l (ξ z)` at the points `z` of the plane (`TauCeti.CylinderSobolev.pointConstraint`) are
+bounded uniformly in `z`, and the values are uniformly small
+for small `x` (`TauCeti.CylinderSobolev.eventually_forall_norm_continuousValue_lt`), and `w + x`
+stays in a given neighbourhood of a compact set containing the values of `w` once `x` is small
 (`TauCeti.CylinderSobolev.eventually_forall_add_continuousValue_mem`).
 
 This is the setting of the nonlinear Floer operator on increments of a map of the cylinder: for
@@ -265,6 +269,33 @@ theorem norm_continuousValue_apply_le_of_norm_le {x : W1p V p} {r : ℝ} (hx : �
     (z : ℝ × ℝ) : ‖continuousValue p x z‖ ≤ ‖continuousValue (V := V) p‖ * r :=
   ((continuousValue p x).norm_coe_le_norm z).trans ((continuousValue p).le_opNorm_of_le hx)
 
+variable (p) in
+/-- The linear condition `ξ ↦ l (ξ z)` on `W^{1,p}(ℝ × S¹, V)`, for a point `z` of the plane and a
+functional `l` on `V`, read through the continuous representative. -/
+noncomputable def pointConstraint (z : ℝ × ℝ) (l : V →L[ℝ] ℝ) : W1p V p →L[ℝ] ℝ :=
+  (l.comp (BoundedContinuousFunction.evalCLM ℝ z)).comp (continuousValue p)
+
+/-- The condition at `z` reads the continuous representative at `z`. -/
+@[simp]
+theorem pointConstraint_apply (z : ℝ × ℝ) (l : V →L[ℝ] ℝ) (ξ : W1p V p) :
+    pointConstraint p z l ξ = l (continuousValue p ξ z) :=
+  (rfl)
+
+/-- The conditions at the points of the plane are bounded independently of the point. -/
+theorem norm_pointConstraint_le (z : ℝ × ℝ) (l : V →L[ℝ] ℝ) :
+    ‖pointConstraint p z l‖ ≤ ‖l‖ * ‖continuousValue (V := V) p‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun ξ ↦ ?_
+  rw [mul_assoc]
+  exact l.le_opNorm_of_le (norm_continuousValue_apply_le_of_norm_le le_rfl z)
+
+/-- The values of small elements of `W^{1,p}` under the Sobolev embedding are uniformly small. -/
+theorem eventually_forall_norm_continuousValue_lt {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ x : W1p V p in 𝓝 0, ∀ z, ‖continuousValue p x z‖ < ε := by
+  have h : Tendsto (fun x : W1p V p ↦ ‖continuousValue p x‖) (𝓝 0) (𝓝 0) := by
+    simpa using ((continuousValue (V := V) p).continuous.tendsto 0).norm
+  exact (h.eventually_lt_const hε).mono fun x hx z ↦
+    ((continuousValue p x).norm_coe_le_norm z).trans_lt hx
+
 /-- Maps `w + x`, for `w` with values in a compact set `K` and `x` small in `W^{1,p}`, take values
 in a given neighbourhood of `K`. -/
 theorem eventually_forall_add_continuousValue_mem {w : ℝ × ℝ → V} {K U : Set V}
@@ -308,6 +339,18 @@ theorem tendsto_continuousValue_comap_fst_cocompact (hp : 2 < p) (hpt : p ≠ �
   -- The value of a test section is the first component of its jet, which decays.
   simpa [Function.comp_def, jet_apply] using
     (continuous_fst.tendsto 0).comp (tendsto_jet_comap_fst_cocompact ξ.property)
+
+/-- **The loops of an element of `W^{1,p}` decay uniformly at the ends.** For `2 < p < ∞`, the loops
+`t ↦ x(s, t)` of the continuous representative of `x ∈ W^{1,p}(ℝ × S¹, V)` tend to zero uniformly
+as `s → ∞` and as `s → -∞`. -/
+theorem tendstoUniformly_continuousValue (hp : 2 < p) (hpt : p ≠ ∞) (x : W1p V p) {l : Filter ℝ}
+    (hl : l ≤ cocompact ℝ) :
+    TendstoUniformly (fun s t ↦ continuousValue p x (s, t)) (0 : ℝ → V) l := by
+  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
+  have h := Metric.tendsto_nhds.1 (tendsto_continuousValue_comap_fst_cocompact hp hpt x) ε hε
+  filter_upwards [hl (eventually_comap.1 h)] with s hs t
+  rw [dist_comm]
+  exact hs (s, t) rfl
 
 /-- **The Sobolev embedding commutes with translation**: the continuous representative of the
 translate of an element of `W1p V p` is the translate of its continuous representative. -/

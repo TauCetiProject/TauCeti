@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 public import TauCeti.Algebra.Homology.DG.Twisted.Restrict
 public import TauCeti.Algebra.Homology.SpectralInvariant
 
@@ -40,11 +41,17 @@ the spectral invariants of Floer homology with DG coefficients.
   it preserves the level of each class
   (`TauCeti.ContinuationCocycle.map_actionHomologyFiltration_le_of_nonincreasing`) and spectral
   invariants do not increase along it.
+* **Bijections of the generators.** If a bijection of the generators that preserves the grading and
+  the entries of the twisting cocycles lowers every action by `δ`, the isomorphism of twisted
+  complexes that it defines carries the classes of level `a` onto the classes of level `a - δ`
+  (`TauCeti.TwistingCocycle.map_actionHomologyFiltration_twistedCochainComplexIsoOfEquiv`) and
+  lowers every spectral invariant by `δ`
+  (`TauCeti.TwistingCocycle.spectralInvariant_homologyMap_twistedCochainComplexIsoOfEquiv`).
 * **Spectrality.** The spectral invariant of every nonzero class is the action of a generator
   (`TauCeti.TwistingCocycle.exists_spectralInvariant_actionHomologyFiltration_eq`). In particular
   it is finite.
 
-The last two statements hold for any action, whether or not the twisted differential lowers it:
+The last three statements hold for any action, whether or not the twisted differential lowers it:
 they concern the classes represented by cycles supported below each level. The differential
 condition is what identifies these classes with the homology of the sublevel subcomplexes.
 
@@ -61,6 +68,8 @@ condition is what identifies these classes with the homology of the sublevel sub
   come from the subcomplex of the generators of action `< a`.
 * `TauCeti.ContinuationCocycle.spectralInvariant_homologyMap_continuationHom_le`: continuation maps
   raising the action by at most `δ` raise spectral invariants by at most `δ`.
+* `TauCeti.TwistingCocycle.map_actionHomologyFiltration_twistedCochainComplexIsoOfEquiv`: a
+  bijection of the generators lowering every action by `δ` shifts the action filtration by `-δ`.
 * `TauCeti.TwistingCocycle.exists_spectralInvariant_actionHomologyFiltration_eq`: spectrality.
 
 ## References
@@ -319,5 +328,67 @@ theorem spectralInvariant_homologyMap_continuationHom_le (ν : ContinuationCocyc
     (ν.map_actionFiltration_generatorSubmodule_le hM hν n) σ
 
 end ContinuationCocycle
+
+/-! ### Bijections of the generators that shift the action -/
+
+namespace TwistingCocycle
+
+variable [DecidableEq P] [DecidableEq Q] {mP : TwistingCocycle 𝒜 d P ind}
+  {mQ : TwistingCocycle 𝒜 d Q indQ} {actP : P → ℝ} {actQ : Q → ℝ} {δ : ℝ}
+
+/-- **A bijection of the generators that shifts the action shifts the action filtration.** If
+`e : P ≃ Q` preserves the grading and the entries of the twisting cocycles, and lowers the action of
+every generator by `δ`, the isomorphism of twisted complexes of `e` carries the classes of level `a`
+of the action filtration of the homology onto the classes of level `a - δ`. -/
+theorem map_actionHomologyFiltration_twistedCochainComplexIsoOfEquiv (e : P ≃ Q)
+    (hind : ∀ x, indQ (e x) = ind x) (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y)
+    (hδ : ∀ x, actQ (e x) = actP x - δ) (n : ℤ) (a : ℝ) :
+    (mP.actionHomologyFiltration hM actP n a).map (HomologicalComplex.homologyMap
+        (twistedCochainComplexIsoOfEquiv e hind hm hM).hom n).hom =
+      mQ.actionHomologyFiltration hM actQ n (a - δ) := by
+  refine le_antisymm ?_ fun σ hσ ↦ ?_
+  · -- The isomorphism is the continuation map of `e`, which lowers the action by `δ`.
+    rw [twistedCochainComplexIsoOfEquiv_hom, sub_eq_add_neg]
+    refine ContinuationCocycle.map_actionHomologyFiltration_le hM _ (fun x y hxy ↦ ?_) n a
+    rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
+    rintro rfl
+    exact (by linarith [hδ x] : False).elim
+  · -- The inverse is the continuation map of `e.symm`, which raises the action by `δ`.
+    have hinv : (mQ.actionHomologyFiltration hM actQ n (a - δ)).map (HomologicalComplex.homologyMap
+        (twistedCochainComplexIsoOfEquiv e hind hm hM).inv n).hom ≤
+          mP.actionHomologyFiltration hM actP n a := by
+      rw [twistedCochainComplexIsoOfEquiv_inv]
+      conv_rhs => rw [← sub_add_cancel a δ]
+      refine ContinuationCocycle.map_actionHomologyFiltration_le hM _ (fun y x hyx ↦ ?_) n (a - δ)
+      rw [ContinuationCocycle.ofEquiv_ν, ite_eq_right_iff]
+      rintro rfl
+      have hy := hδ (e.symm y)
+      rw [e.apply_symm_apply] at hy
+      exact (by linarith : False).elim
+    refine ⟨_, hinv ⟨σ, hσ, rfl⟩, ?_⟩
+    simpa only [HomologicalComplex.homologyMapIso_hom, HomologicalComplex.homologyMapIso_inv] using
+      (HomologicalComplex.homologyMapIso
+        (twistedCochainComplexIsoOfEquiv e hind hm hM) n).inv_hom_id_apply σ
+
+/-- **A bijection of the generators that shifts the action shifts spectral invariants.** If
+`e : P ≃ Q` preserves the grading and the entries of the twisting cocycles, and lowers the action of
+every generator by `δ`, the isomorphism of twisted complexes of `e` lowers every spectral invariant
+by `δ`. -/
+theorem spectralInvariant_homologyMap_twistedCochainComplexIsoOfEquiv (e : P ≃ Q)
+    (hind : ∀ x, indQ (e x) = ind x) (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y)
+    (hδ : ∀ x, actQ (e x) = actP x - δ) {n : ℤ}
+    (σ : (mP.twistedCochainComplex dM hM).homology n) :
+    spectralInvariant (mQ.actionHomologyFiltration hM actQ n) (HomologicalComplex.homologyMap
+        (twistedCochainComplexIsoOfEquiv e hind hm hM).hom n σ) =
+      spectralInvariant (mP.actionHomologyFiltration hM actP n) σ - δ := by
+  rw [← spectralInvariant_comp_add_right, ← spectralInvariant_map_linearEquiv
+    (HomologicalComplex.homologyMapIso (twistedCochainComplexIsoOfEquiv e hind hm hM)
+      n).toLinearEquiv]
+  simp only [Iso.toLinearMap_toLinearEquiv, Iso.toLinearEquiv_apply,
+    HomologicalComplex.homologyMapIso_hom,
+    map_actionHomologyFiltration_twistedCochainComplexIsoOfEquiv hM e hind hm hδ,
+    add_sub_cancel_right]
+
+end TwistingCocycle
 
 end TauCeti
