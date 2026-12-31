@@ -41,14 +41,6 @@ example (d : ValidLieTypeIndex) : IsAlgClosed d.Closure := inferInstance
 
 example (d : ValidLieTypeIndex) : CharP d.Closure d.characteristic := inferInstance
 
-/-- The closure has characteristic `p` as soon as the characteristic recorded by the index is `p`.
-This gives the characteristic as a numeral on a family that fixes it, such as `2` on the Suzuki
-indices. -/
-theorem charP_closure_of_characteristic_eq {d : ValidLieTypeIndex} {p : ℕ}
-    (h : d.characteristic = p) : CharP d.Closure p := by
-  rw [← h]
-  infer_instance
-
 end
 
 end TauCeti.ValidLieTypeIndex

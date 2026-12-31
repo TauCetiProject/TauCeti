@@ -92,20 +92,20 @@ def canonicalHalfFrobenius :
   | ⟨⟨.E8 _, _⟩, h⟩ | ⟨⟨.F4 _, _⟩, h⟩ | ⟨⟨.G2 _, _⟩, h⟩ | ⟨⟨.twistedE6 _, _⟩, h⟩
   | ⟨⟨.trialityD4 _, _⟩, h⟩ => absurd h (by simp [usesHalfFrobenius_iff])
   | ⟨⟨.suzuki m, hv⟩, _⟩ =>
-      haveI := ValidLieTypeIndex.charP_closure_of_characteristic_eq
-        (d := ⟨_, hv⟩) (characteristic_suzuki m)
+      haveI := CharP.congr (R := ValidLieTypeIndex.Closure ⟨_, hv⟩) _
+        (characteristic_suzuki m)
       b2ChevalleyGroupSpecialIsogeny _ _
   | ⟨⟨.reeG2 m, hv⟩, _⟩ =>
-      haveI := ValidLieTypeIndex.charP_closure_of_characteristic_eq
-        (d := ⟨_, hv⟩) (characteristic_reeG2 m)
+      haveI := CharP.congr (R := ValidLieTypeIndex.Closure ⟨_, hv⟩) _
+        (characteristic_reeG2 m)
       g2ChevalleyGroupSpecialIsogeny _ _
   | ⟨⟨.reeF4 m, hv⟩, _⟩ =>
-      haveI := ValidLieTypeIndex.charP_closure_of_characteristic_eq
-        (d := ⟨_, hv⟩) (characteristic_reeF4 m)
+      haveI := CharP.congr (R := ValidLieTypeIndex.Closure ⟨_, hv⟩) _
+        (characteristic_reeF4 m)
       f4ChevalleyGroupSpecialIsogeny _ _
   | ⟨⟨.tits, hv⟩, _⟩ =>
-      haveI := ValidLieTypeIndex.charP_closure_of_characteristic_eq
-        (d := ⟨_, hv⟩) characteristic_tits
+      haveI := CharP.congr (R := ValidLieTypeIndex.Closure ⟨_, hv⟩) _
+        characteristic_tits
       f4ChevalleyGroupSpecialIsogeny _ _
 
 /-- The values of the canonical half-Frobenius on both signs of the simple root subgroups:
@@ -135,23 +135,23 @@ private theorem canonicalHalfFrobenius_simpleIndex_and_reflectionPerm_simpleInde
   -- definition, and the defining characteristic is a numeral.
   obtain ⟨⟨_ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | m | m | m | _, hv⟩, h⟩ := d
   all_goals try { simp [usesHalfFrobenius_iff] at h }
-  · have := ValidLieTypeIndex.charP_closure_of_characteristic_eq
-      (d := ⟨_, hv⟩) (characteristic_suzuki m)
+  · have := CharP.congr (R := ValidLieTypeIndex.Closure ⟨_, hv⟩) _
+      (characteristic_suzuki m)
     simp only [ValidLieTypeIndex.characteristic, characteristic_suzuki]
     exact ⟨b2ChevalleyGroupSpecialIsogeny_simpleIndex _ _ hσ,
       b2ChevalleyGroupSpecialIsogeny_reflectionPerm_simpleIndex _ _ hσ⟩
-  · have := ValidLieTypeIndex.charP_closure_of_characteristic_eq
-      (d := ⟨_, hv⟩) (characteristic_reeG2 m)
+  · have := CharP.congr (R := ValidLieTypeIndex.Closure ⟨_, hv⟩) _
+      (characteristic_reeG2 m)
     simp only [ValidLieTypeIndex.characteristic, characteristic_reeG2]
     exact ⟨g2ChevalleyGroupSpecialIsogeny_simpleIndex _ _ hσ,
       g2ChevalleyGroupSpecialIsogeny_reflectionPerm_simpleIndex _ _ hσ⟩
-  · have := ValidLieTypeIndex.charP_closure_of_characteristic_eq
-      (d := ⟨_, hv⟩) (characteristic_reeF4 m)
+  · have := CharP.congr (R := ValidLieTypeIndex.Closure ⟨_, hv⟩) _
+      (characteristic_reeF4 m)
     simp only [ValidLieTypeIndex.characteristic, characteristic_reeF4]
     exact ⟨f4ChevalleyGroupSpecialIsogeny_simpleIndex _ _ hσ,
       f4ChevalleyGroupSpecialIsogeny_reflectionPerm_simpleIndex _ _ hσ⟩
-  · have := ValidLieTypeIndex.charP_closure_of_characteristic_eq
-      (d := ⟨_, hv⟩) characteristic_tits
+  · have := CharP.congr (R := ValidLieTypeIndex.Closure ⟨_, hv⟩) _
+      characteristic_tits
     simp only [ValidLieTypeIndex.characteristic, characteristic_tits]
     exact ⟨f4ChevalleyGroupSpecialIsogeny_simpleIndex _ _ hσ,
       f4ChevalleyGroupSpecialIsogeny_reflectionPerm_simpleIndex _ _ hσ⟩
