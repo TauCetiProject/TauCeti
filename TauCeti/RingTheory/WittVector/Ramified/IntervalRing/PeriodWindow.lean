@@ -43,12 +43,10 @@ W_π(R)⟨T/s₀⟩ ≃ B_[r,s].
 Here `B_[r,s]` is the completion of the ring of bounded ramified Witt vectors over `A` with `π`
 inverted, for the larger of the two Gauss norms of radii `r` and `s`. These are formed with a
 power-multiplicative ring seminorm `f` of `A` which is a gauge relative to `R`
-(`TauCeti.Huber.IsAwayGauge`), of constant `θ = |π|`: so `f(ϖ x) = θ f(x)` and
-`{f < 1} ⊆ image of R ⊆ {f ≤ 1}`. Such an `f` exists exactly if the image of `R` contains every
-element of `A` with a positive power in the image of `ϖ R`
-(`TauCeti.Huber.exists_isAwayGauge_iff`), for instance if the `q`-th power map of `R` is bijective.
-If `(A, R)` is a perfectoid Tate pair, it is the spectral norm of `A` for the pseudouniformiser `ϖ`
-and the radius `θ`.
+(`TauCeti.Huber.IsAwayGauge`), of constant `θ = |π|`: so `f(ϖ x) = θ f(x)`, `f ≤ 1` on the image of
+`R`, and all large powers of every `x` with `f(x) < 1` lie in the image of `R`. Such an `f` always
+exists (`TauCeti.Huber.exists_isAwayGauge`). If `(A, R)` is a perfectoid Tate pair, the spectral
+norm of `A` for the pseudouniformiser `ϖ` and the radius `θ` is an example.
 
 By `TauCeti.Huber.ratLocEquiv` there are two points. The image of `W_π(R)[1/s₀]` in `B_[r,s]` is
 dense because it contains `1 / π` and all elements `V ^ i [α]`, for the Verschiebung `V`. The
@@ -58,8 +56,10 @@ write `y` as a finite sum of elements with images `π ^ i [α_i]`, plus a multip
 `π ^ a' / [ϖ] ^ b'`. Each `π ^ i [α_i]` has norm at most `1` because the norm of a sum of monomials
 is the largest norm of its terms. So for some `n ≤ a + a'`, which depends on `i`, the product of the
 `i`-th element with `π ^ n [ϖ]` is a power of one of the two fractions times the Teichmüller
-representative of an element of `R`. Hence its product with `π ^ (a + a') [ϖ]` lies in
-`W_π(R)[T/s₀]` for every `i`. No noetherian hypothesis is needed.
+representative of an element of `R`. Here it is enough to find the element of `R` up to `q ^ k`-th
+powers, because `π ^ k [c] = V ^ k [c ^ (q ^ k)]` and `π` is invertible. Hence the product of the
+`i`-th element with `π ^ (a + a') [ϖ]` lies in `W_π(R)[T/s₀]` for every `i`. No
+noetherian hypothesis is needed.
 
 ## Main definitions
 
@@ -117,6 +117,31 @@ The estimates behind the comparison of topologies. In a localisation `S` of `W_�
 we write an element `y` with image a monomial `π ^ (i - m) [α]` through the equation
 `π ^ m [ϖ] ^ k y = π ^ i [b]`, for `b ∈ R` with image `ϖ ^ k α`. -/
 
+/-- Let `α = b / ϖ ^ k` with `b ∈ R`. If `f(α) ≤ θ ^ m`, then `[ϖ b]` is a multiple of
+`[ϖ] ^ (k + m)` by a Teichmüller representative, where `π` and `[ϖ]` are units. -/
+private theorem exists_teichmuller_mul_eq {A : Type*} [CommRing A] [Algebra R A]
+    [IsLocalization.Away ϖ A] {f : A → ℝ} {θ : ℝ} (h : IsAwayGauge f θ ϖ) (hθ : θ < 1)
+    (hπR : algebraMap O R π = 0) (hR : Function.Surjective fun a : R ↦ a ^ q)
+    {S : Type*} [CommRing S] [Algebra (W R) S]
+    (hp : IsUnit (algebraMap (W R) S (algebraMap O (W R) π)))
+    (hx : IsUnit (algebraMap (W R) S (teichmuller ϖ)))
+    {α : A} {b : R} {k m : ℕ}
+    (hα : algebraMap R A ϖ ^ k * α = algebraMap R A b) (hfα : f α ≤ θ ^ m) :
+    ∃ c, algebraMap (W R) S (teichmuller ϖ) * algebraMap (W R) S (teichmuller b) =
+      algebraMap (W R) S (teichmuller ϖ) ^ (k + m) * algebraMap (W R) S (teichmuller c) := by
+  -- for some `l`, the `q ^ l`-th power of `ϖ α` is that of `ϖ ^ m c` with `c ∈ R`
+  obtain ⟨l, b', hb'⟩ := ((tendsto_pow_atTop_atTop_of_one_lt
+    (Finite.one_lt_card (α := ResidueField O))).eventually (h.eventually_exists_mul_pow_eq
+      (IsLocalization.Away.algebraMap_isUnit ϖ) hθ hfα)).exists
+  obtain ⟨c, rfl⟩ := hR.iterate l b'
+  refine ⟨c, ?_⟩
+  have := algebraMap_teichmuller_eq_of_algebraMap_pow_eq hπR A hp hx (a := ϖ * b)
+    (b := ϖ ^ (k + m) * c) l <| by
+      simp only [pow_iterate, map_pow] at hb'
+      simp only [map_mul, map_pow, ← hα]
+      rw [mul_left_comm, mul_pow, hb', pow_add, mul_assoc, mul_pow _ (_ * _), mul_pow]
+  simpa only [map_mul, map_pow] using this
+
 section Key
 
 variable {A : Type*} [CommRing A] [Algebra O A] [Algebra R A] [IsScalarTower O R A]
@@ -134,6 +159,7 @@ omit [Algebra O A] [IsScalarTower O R A] in
 /-- A monomial which is small enough at the lower radius `r` is a power of `[ϖ] ^ b / π ^ a` times a
 Teichmüller representative, up to `π ^ n [ϖ]`. -/
 private theorem pow_mul_mul_mem_of_lower (h : IsAwayGauge (A := A) f θ ϖ)
+    (hπR : algebraMap O R π = 0) (hR : Function.Surjective fun a : R ↦ a ^ q)
     (hθ : θ ∈ Set.Ioo 0 1) (hr : r ≠ 0) (hW : ∀ x, algebraMap (W R) S x ∈ D)
     (hT : ∀ x ∈ T, (divBy x s₀ : S) ∈ D)
     (hα : algebraMap R A ϖ ^ k * α = algebraMap R A b)
@@ -157,27 +183,21 @@ private theorem pow_mul_mul_mem_of_lower (h : IsAwayGauge (A := A) f θ ϖ)
     refine le_of_mul_le_mul_left (h1.trans ?_) (pow_pos hθ0 i)
     rw [← pow_add]
     exact pow_le_pow_of_le_one hθ0.le hθ.2.le (by rw [hm, mul_comm]; omega)
-  obtain ⟨c, hc⟩ := h.exists_algebraMap_mul_eq_pow_mul (IsLocalization.Away.algebraMap_isUnit ϖ)
-    hθ.2 hfα
-  have hc' : x * algebraMap (W R) S (teichmuller b) =
-      x ^ (k + r.den * j) * algebraMap (W R) S (teichmuller c) := by
-    have := algebraMap_teichmuller_eq_of_algebraMap_eq A hx (a := ϖ * b)
-      (b := ϖ ^ (k + r.den * j) * c) <| by
-        simp only [map_mul, map_pow, ← hα, pow_add, mul_assoc, ← hc, mul_left_comm]
-    simpa only [map_mul, map_pow] using this
+  obtain ⟨c, hc⟩ := exists_teichmuller_mul_eq h hθ.2 hπR hR hp hx hα hfα
   convert D.mul_mem (D.pow_mem (hT _ (mem_annulusNumerators_iff.2 (.inl rfl))) j)
     (hW (teichmuller c)) using 1
   refine ((hp.pow (m + r.num * j)).mul (hx.pow k)).mul_left_cancel ?_
   calc _ = p ^ (r.num * j + n) * x * (p ^ m * x ^ k * y) := by ring
     _ = p ^ (r.num * j + n + i) * (x * algebraMap (W R) S (teichmuller b)) := by rw [hy]; ring
     _ = p ^ m * x ^ k * (x ^ r.den) ^ j * algebraMap (W R) S (teichmuller c) := by
-      rw [hc', hm]; ring
+      rw [hc, hm]; ring
     _ = _ := by rw [← hu]; ring
 
 omit [Algebra O A] [IsScalarTower O R A] in
 /-- A monomial which is small enough at the upper radius `s` is a power of `π ^ a' / [ϖ] ^ b'` times
 a Teichmüller representative, up to `π ^ n [ϖ]`. -/
 private theorem pow_mul_mul_mem_of_upper (h : IsAwayGauge (A := A) f θ ϖ)
+    (hπR : algebraMap O R π = 0) (hR : Function.Surjective fun a : R ↦ a ^ q)
     (hθ : θ ∈ Set.Ioo 0 1) (hr : r ≠ 0) (hs : s ≠ 0) (hW : ∀ x, algebraMap (W R) S x ∈ D)
     (hT : ∀ x ∈ T, (divBy x s₀ : S) ∈ D)
     (hα : algebraMap R A ϖ ^ k * α = algebraMap R A b)
@@ -207,15 +227,9 @@ private theorem pow_mul_mul_mem_of_upper (h : IsAwayGauge (A := A) f θ ϖ)
           gcongr
           exact pow_le_one₀ hθ0.le hθ.2.le
       _ = θ ^ m * 1 := mul_comm _ _
-  obtain ⟨c, hc⟩ := h.exists_algebraMap_mul_eq_pow_mul (n := 0)
-    (IsLocalization.Away.algebraMap_isUnit ϖ) hθ.2 (by rwa [pow_zero])
-  rw [pow_zero, one_mul] at hc
-  have hc' : x * (x ^ (s.den * j) * algebraMap (W R) S (teichmuller b)) =
-      x ^ k * algebraMap (W R) S (teichmuller c) := by
-    have := algebraMap_teichmuller_eq_of_algebraMap_eq A hx
-      (a := ϖ * (ϖ ^ (s.den * j) * b)) (b := ϖ ^ k * c) <| by
-        simp only [map_mul, map_pow, ← hα, ← hc, mul_left_comm]
-    simpa only [map_mul, map_pow] using this
+  obtain ⟨c, hc⟩ := exists_teichmuller_mul_eq (b := ϖ ^ (s.den * j) * b) (m := 0) h hθ.2 hπR hR hp
+    hx (by rw [mul_left_comm, hα, map_mul, map_pow]) (by rwa [pow_zero])
+  simp only [map_mul, map_pow, add_zero] at hc
   convert D.mul_mem (D.pow_mem (hT _ (mem_annulusNumerators_iff.2 (.inr rfl))) j)
     (hW (teichmuller c)) using 1
   refine ((hp.pow m).mul (hx.pow (k + s.den * j))).mul_left_cancel ?_
@@ -223,7 +237,7 @@ private theorem pow_mul_mul_mem_of_upper (h : IsAwayGauge (A := A) f θ ϖ)
     _ = p ^ (i + n) * (x * (x ^ (s.den * j) * algebraMap (W R) S (teichmuller b))) := by
       rw [hy]; ring
     _ = p ^ m * (p ^ s.num) ^ j * x ^ k * algebraMap (W R) S (teichmuller c) := by
-      rw [hc', hm]; ring
+      rw [hc, hm]; ring
     _ = _ := by rw [← hv]; ring
 
 end Monomial
@@ -281,8 +295,9 @@ omit [IsScalarTower O R A] in
 `B_[r,s]`, then `π ^ (a + a') [ϖ] y` lies in every subring which contains `W_π(R)` and the two
 fractions of the presentation. -/
 private theorem pow_mul_mem_of_norm_le_one [IsLocalization.Away ϖ A]
-    (h : IsAwayGauge (A := A) f θ ϖ) {D : Subring S} (hW : ∀ x, algebraMap (W R) S x ∈ D)
-    (hT : ∀ x ∈ T, (divBy x s₀ : S) ∈ D)
+    (h : IsAwayGauge (A := A) f θ ϖ) (hπR : algebraMap O R π = 0)
+    (hR : Function.Surjective fun a : R ↦ a ^ q) {D : Subring S}
+    (hW : ∀ x, algebraMap (W R) S x ∈ D) (hT : ∀ x ∈ T, (divBy x s₀ : S) ∈ D)
     {y : S} {b : R} {α : A} {i m k : ℕ}
     (hα : algebraMap R A ϖ ^ k * α = algebraMap R A b)
     (hy : algebraMap (W R) S (algebraMap O (W R) π) ^ m * algebraMap (W R) S (teichmuller ϖ) ^ k *
@@ -296,8 +311,8 @@ private theorem pow_mul_mem_of_norm_le_one [IsLocalization.Away ϖ A]
     (Nat.pos_of_ne_zero (NNRat.num_ne_zero.2 hr)) (Nat.pos_of_ne_zero (NNRat.num_ne_zero.2 hs)) m i
   have hD : algebraMap (W R) S (algebraMap O (W R) π) ^ n *
       algebraMap (W R) S (teichmuller ϖ) * y ∈ D := hjn.elim
-    (pow_mul_mul_mem_of_lower h hθ hr hW hT hα hy h1.1)
-    (pow_mul_mul_mem_of_upper h hθ hr hs hW hT hα hy h1.2)
+    (pow_mul_mul_mem_of_lower h hπR hR hθ hr hW hT hα hy h1.1)
+    (pow_mul_mul_mem_of_upper h hπR hR hθ hr hs hW hT hα hy h1.2)
   convert D.mul_mem (hW (algebraMap O (W R) π ^ (r.num + s.num - n))) hD using 1
   simp only [map_mul, map_pow]
   rw [← mul_assoc, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hn]
@@ -318,7 +333,7 @@ private theorem norm_apply_divBy_le_one (h : IsAwayGauge (A := A) f θ ϖ) (hrs 
         (g := algebraMap O (W R) π) (a := r.num) (b := r.den) (b' := s.den) S)
     simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller] at hu
     simp only [← map_pow (algebraMap Wᵇ B), ← map_pow (boundedTeichmuller _ _ hπ)] at hu
-    exact norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller hpow hπ hθ hρ hσ hrs'
+    exact norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller hpow hπ hθ hρ hrs'
       ((Real.rpow_le_rpow (apply_nonneg f _) (h.map_algebraMap_pow_le hθ0.le _) hρ.le).trans_eq
         (hden r)) hu
   · have hv := congrArg ψ
@@ -326,7 +341,7 @@ private theorem norm_apply_divBy_le_one (h : IsAwayGauge (A := A) f θ ϖ) (hrs 
         (g := algebraMap O (W R) π) (a := r.num) (a' := s.num) (b' := s.den) S)
     simp only [map_mul, map_pow, hψ, AlgHom.commutes, toIntervalRing_teichmuller] at hv
     simp only [← map_pow (algebraMap Wᵇ B), ← map_pow (boundedTeichmuller _ _ hπ)] at hv
-    exact norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow hpow hπ hθ hρ hσ hrs'
+    exact norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow hpow hπ hθ hρ hrs'
       (h.map_algebraMap_pow_mul s.den) (hden s).ge hv
 
 /-- **The key estimate**: if `y` has norm at most `1` in `B_[r,s]`, then `π ^ (a + a') [ϖ] y`
@@ -363,7 +378,7 @@ private theorem mul_mem_of_norm_apply_le_one [IsLocalization.Away ϖ A]
   rw [mul_add, Finset.mul_sum]
   refine D.add_mem (D.sum_mem fun i hi ↦ ?_)
     (D.mul_mem (hW _) (D.mul_mem (D.pow_mem (hT _ hvT) k) (hW z)))
-  exact pow_mul_mem_of_norm_le_one h hW hT (hα i).symm (hY i)
+  exact pow_mul_mem_of_norm_le_one h hπR hR hW hT (hα i).symm (hY i)
     ((norm_teichmullerMonomial_le_norm_sum_of_injOn (e := fun i : ℕ ↦ (i : ℤ) - c)
       (fun i _ j _ hij ↦ by simpa using hij) α hi).trans hmain)
 

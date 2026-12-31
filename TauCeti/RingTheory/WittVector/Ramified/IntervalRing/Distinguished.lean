@@ -229,9 +229,9 @@ theorem IsDistinguished.mul_norm_le_intervalRing (hξ : ξ.IsDistinguished) (x :
     have := subsingleton_intervalRing (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) h0
     simp [Subsingleton.elim x 0]
   · -- the first term of both Gauss norms of `ξ` is `c`
-    have hterm (σ : ℝ) : gaussTerm f c σ ((mapBounded _ _ hπ hR ξ : Wᵇ) : W A) 1 = c := by
+    have hterm (σ : ℝ) : gaussTerm f c σ ((mapBounded _ hπ hR ξ : Wᵇ) : W A) 1 = c := by
       simp [gaussTerm_def, h1, h1']
-    have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (mapBounded _ _ hπ hR ξ)
+    have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (mapBounded _ hπ hR ξ)
       (m := 1) (fun a ↦ by simp [hmul, h1, h1']) x
     rwa [hterm, hterm, min_self, ← toIntervalRing_apply] at h
 

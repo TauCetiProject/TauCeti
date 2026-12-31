@@ -34,8 +34,9 @@ is not injective.
 
 * `TauCeti.RamifiedWittVector.ghostComponent_teichmuller`: `w_n([a]) = a ^ (q ^ n)`.
 * `TauCeti.RamifiedWittVector.map_teichmuller`: `[a]` is natural in `A`.
-* `TauCeti.RamifiedWittVector.algebraMap_teichmuller_eq_of_algebraMap_eq`: in a `W_π(A)`-algebra
-  where `[ϖ]` is a unit, `[a]` depends only on the image of `a` in `A[1/ϖ]`.
+* `TauCeti.RamifiedWittVector.algebraMap_teichmuller_eq_of_algebraMap_pow_eq`: if `π = 0` in `A`,
+  then in a `W_π(A)`-algebra where `π` and `[ϖ]` are units, `[a]` depends only on the image of
+  `a ^ (q ^ n)` in `A[1/ϖ]`, for every `n`.
 * `TauCeti.RamifiedWittVector.frobenius_teichmuller`: `F([a]) = [a ^ q]`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_teichmuller`: for `π = q = p`, the coordinate
   comparison with Mathlib's Witt vectors sends `[a]` to `[a]`.
@@ -145,19 +146,6 @@ theorem map_teichmuller (f : A →ₐ[O] B) (a : A) :
     map f (teichmuller a : W A) = teichmuller (f a) :=
   map_mk_single f a
 
-/-- **The Teichmüller map factors through `A[1/ϖ]` where `[ϖ]` is a unit**: in a `W_π(A)`-algebra
-`S` in which `[ϖ]` is invertible, the elements `[a]` and `[b]` agree if `a` and `b` agree in the
-localization `A'` of `A` away from `ϖ`. -/
-theorem algebraMap_teichmuller_eq_of_algebraMap_eq {ϖ : A} (A' : Type*) [CommSemiring A']
-    [Algebra A A'] [IsLocalization.Away ϖ A'] {S : Type*} [CommSemiring S] [Algebra (W A) S]
-    (hϖ : IsUnit (algebraMap (W A) S (teichmuller ϖ))) {a b : A}
-    (h : algebraMap A A' a = algebraMap A A' b) :
-    algebraMap (W A) S (teichmuller a) = algebraMap (W A) S (teichmuller b) := by
-  refine (IsLocalization.toLocalizationMap (.powers ϖ) A').eq_of_eq
-    (g := (algebraMap (W A) S : W A →* S).comp teichmuller) ?_ h
-  rintro ⟨_, k, rfl⟩
-  simpa using hϖ.pow k
-
 /-- The Frobenius acts on Teichmüller representatives by `F([a]) = [a ^ q]`. -/
 @[simp]
 theorem frobenius_teichmuller (a : A) :
@@ -243,6 +231,37 @@ theorem sum_verschiebung_pow_teichmuller_add (x : W A) (n : ℕ) :
     refine Eq.trans ?_ ih
     rw [← h, map_add, ← mul_apply_eq_comp, ← pow_succ, Finset.sum_range_succ, add_assoc]
     simp [add_assoc, add_comm 1]
+
+/-- If `π = 0` in `A`, then in a `W_π(A)`-algebra `S` in which `π` is invertible, `[a]` depends only
+on `a ^ (q ^ n)`, because `π ^ n [a] = V ^ n [a ^ (q ^ n)]`. -/
+theorem algebraMap_teichmuller_eq_of_pow_eq (hπ : algebraMap O A π = 0) {S : Type*} [CommSemiring S]
+    [Algebra (W A) S] (hπS : IsUnit (algebraMap (W A) S (algebraMap O (W A) π))) {a b : A} (n : ℕ)
+    (h : a ^ q ^ n = b ^ q ^ n) :
+    algebraMap (W A) S (teichmuller a) = algebraMap (W A) S (teichmuller b) := by
+  refine (hπS.pow n).mul_left_cancel ?_
+  rw [← map_pow, ← map_mul, ← map_mul, ← verschiebung_pow_frobenius_pow hπ,
+    ← verschiebung_pow_frobenius_pow hπ, frobenius_pow_teichmuller, frobenius_pow_teichmuller, h]
+
+/-- **The Teichmüller map where `π` and `[ϖ]` are units**: if `π = 0` in `A`, then in a
+`W_π(A)`-algebra `S` in which `π` and `[ϖ]` are invertible, the elements `[a]` and `[b]` agree if
+`a ^ (q ^ n)` and `b ^ (q ^ n)` agree in the localization `A'` of `A` away from `ϖ`, for some
+`n`. -/
+theorem algebraMap_teichmuller_eq_of_algebraMap_pow_eq (hπ : algebraMap O A π = 0) {ϖ : A}
+    (A' : Type*) [CommSemiring A'] [Algebra A A'] [IsLocalization.Away ϖ A'] {S : Type*}
+    [CommSemiring S] [Algebra (W A) S] (hπS : IsUnit (algebraMap (W A) S (algebraMap O (W A) π)))
+    (hϖ : IsUnit (algebraMap (W A) S (teichmuller ϖ))) {a b : A} (n : ℕ)
+    (h : algebraMap A A' a ^ q ^ n = algebraMap A A' b ^ q ^ n) :
+    algebraMap (W A) S (teichmuller a) = algebraMap (W A) S (teichmuller b) := by
+  rw [← map_pow, ← map_pow] at h
+  obtain ⟨⟨_, k, rfl⟩, hk⟩ := IsLocalization.exists_of_eq (M := .powers ϖ) h
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.2 (pow_pos (Nat.card_pos (α := ResidueField O)) n)
+  -- so `ϖ ^ k a` and `ϖ ^ k b` have the same `q ^ n`-th power
+  have := algebraMap_teichmuller_eq_of_pow_eq hπ hπS (a := ϖ ^ k * a) (b := ϖ ^ k * b) n <| by
+    rw [mul_pow, mul_pow]
+    nth_rw 1 3 [hm]
+    rw [pow_succ, mul_assoc, mul_assoc, hk]
+  simp only [map_mul, map_pow] at this
+  exact (hϖ.pow k).mul_left_cancel this
 
 /-- **The `π`-adic Teichmüller expansion with remainder.** If `π = 0` in `A` and every element
 of `A` is a `q`-th power, for instance if `A` is perfect, every ramified Witt vector is a sum

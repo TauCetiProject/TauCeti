@@ -216,7 +216,7 @@ private theorem exists_eq_of_norm_le
     exact mul_le_mul_of_nonneg_left hz (pow_pos hc.1 n).le
   -- multiplication by `[ξ₀]` multiplies the Gauss norm for `ρ` by `c`
   have hcoe := coe_mapBounded (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-    (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ hA' w
+    hπ hA' w
   have hwρ : gaussNorm f c ρ (map (IsScalarTower.toAlgHom O A' A) w) ≤ c ^ (n + (n + k) + 1) := by
     have hmul := pow_mul_apply_eq_pow_mul (gaussNorm f c ρ : W A → ℝ)
       (x := teichmuller (ξ.coeff 0 : A)) (fun x ↦ by
@@ -247,10 +247,10 @@ private theorem mem_span_of_toIntervalLocalization_eq_mul
     (hq : Function.Surjective fun a : A' ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : 0 < ρ) {x : W A'} {l : L} (hx : ιL x = ιL ξ * l) : x ∈ span {ξ} := by
   have hπ' : algebraMap O A' π = 0 := Subtype.ext (by simpa using hπ)
-  let := (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ).toRingHom.toAlgebra
-  have hmap := AlgHom.algebraMap_toAlgebra_apply (mapBounded _ _ hπ hA' : W A' →ₐ[O] Wᵇ)
+  let := (mapBounded _ hπ hA' : W A' →ₐ[O] Wᵇ).toRingHom.toAlgebra
+  have hmap := AlgHom.algebraMap_toAlgebra_apply (mapBounded _ hπ hA' : W A' →ₐ[O] Wᵇ)
   have : IsLocalization.Away (teichmuller (ξ.coeff 0) : W A') Wᵇ :=
-    isLocalizationAway_boundedSubalgebra _ _ hπ hA'
+    isLocalizationAway_boundedSubalgebra _ hπ hA'
       ⟨0, fun _ _ h ↦ congrArg _ (FaithfulSMul.algebraMap_injective A' A h)⟩
       one_pos (fun a ha ↦ ⟨⟨a, hA'' a ha⟩, rfl⟩) h.isUnit_coeff_zero
       (h.map_coeff_zero_lt_one hc.2 hρ.le)
@@ -258,7 +258,7 @@ private theorem mem_span_of_toIntervalLocalization_eq_mul
   -- `ξ` divides `[ξ₀] ^ n π ^ m x` in `W(A')`
   obtain ⟨m, hm⟩ := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff (S := L)
     (algebraMap O Wᵇ π)).1 (Dvd.intro l hx.symm)
-  rw [← AlgHom.commutes (mapBounded _ _ hπ hA'), ← map_pow, ← map_mul, ← hmap, ← hmap] at hm
+  rw [← AlgHom.commutes (mapBounded _ hπ hA'), ← map_pow, ← map_mul, ← hmap, ← hmap] at hm
   obtain ⟨n, hn⟩ := (IsLocalization.Away.algebraMap_dvd_algebraMap_iff
     (teichmuller (ξ.coeff 0))).1 hm
   rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem] at hn

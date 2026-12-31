@@ -413,14 +413,13 @@ theorem norm_teichmuller_intervalRing (a : A) :
 /-- **The fraction `[a] / π ^ n` has norm at most `1`** in `B_[r,s]`, for `r ≤ s`, if
 `f(a) ^ r ≤ c ^ n`. For `r ≤ s`, this condition at `r` implies the one at `s`. -/
 theorem norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller (hrs : r ≤ s) {a : A} {n : ℕ}
-    (ha : f a ^ r ≤ c ^ n) {z : B}
-    (hz : algebraMap O B π ^ n * z = algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) : ‖z‖ ≤ 1 := by
+    (ha : f a ^ r ≤ c ^ n) {z : IntervalRing hpow hπ hc hr (hr.trans_le hrs)}
+    (hz : algebraMap O _ π ^ n * z = algebraMap Wᵇ _ (boundedTeichmuller _ _ hπ a)) : ‖z‖ ≤ 1 := by
   have h0 := apply_nonneg f a
   have h1 : f a ≤ 1 := not_lt.1 fun h ↦ (Real.one_lt_rpow h hr).not_ge
     (ha.trans (pow_le_one₀ hc.1.le hc.2.le))
   refine le_of_mul_le_mul_left ?_ (pow_pos hc.1 n)
-  rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, hz,
-    norm_teichmuller_intervalRing, mul_one]
+  rw [← norm_algebraMap_self_pow_mul_intervalRing, hz, norm_teichmuller_intervalRing, mul_one]
   exact max_le ha ((Real.rpow_le_rpow_of_exponent_ge' h0 h1 hr.le hrs).trans ha)
 
 variable {hpow hπ hc hr hs} in
@@ -508,10 +507,10 @@ local notation "L" => IntervalLocalization hpow hπ hc hr hs
 `A` which is at most `1` on the image of `R`. For instance, `R` can be the ring of integral elements
 of a perfectoid Tate pair. -/
 noncomputable def toIntervalRing : W R →ₐ[O] B :=
-  (IsScalarTower.toAlgHom O Wᵇ B).comp (mapBounded _ _ hπ hR)
+  (IsScalarTower.toAlgHom O Wᵇ B).comp (mapBounded _ hπ hR)
 
 theorem toIntervalRing_apply (x : W R) :
-    toIntervalRing hpow hπ hc hr hs hR x = algebraMap Wᵇ B (mapBounded _ _ hπ hR x) :=
+    toIntervalRing hpow hπ hc hr hs hR x = algebraMap Wᵇ B (mapBounded _ hπ hR x) :=
   (rfl)
 
 @[simp]
@@ -523,10 +522,10 @@ theorem toIntervalRing_teichmuller (a : R) :
 /-- The map from `W_π(R)` to the bounded vectors with `π` inverted, whose completion is
 `B_[r,s]`. -/
 noncomputable def toIntervalLocalization : W R →ₐ[O] L :=
-  (IsScalarTower.toAlgHom O Wᵇ L).comp (mapBounded _ _ hπ hR)
+  (IsScalarTower.toAlgHom O Wᵇ L).comp (mapBounded _ hπ hR)
 
 theorem toIntervalLocalization_apply (x : W R) :
-    toIntervalLocalization hpow hπ hc hr hs hR x = algebraMap Wᵇ L (mapBounded _ _ hπ hR x) :=
+    toIntervalLocalization hpow hπ hc hr hs hR x = algebraMap Wᵇ L (mapBounded _ hπ hR x) :=
   (rfl)
 
 @[simp]
@@ -600,10 +599,10 @@ theorem exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
     {δ : ℝ} (hδ : 0 < δ) (hR' : ∀ a, f a < δ → a ∈ (algebraMap R A).range) {ϖ : A} (h1 : f ϖ < 1)
     (l : L) :
     ∃ (n : ℕ) (y : Wᵇ) (w : W R), algebraMap O L π ^ n * l = algebraMap Wᵇ L y ∧
-      boundedTeichmuller _ _ hπ ϖ ^ n * y = mapBounded _ _ hπ hR w := by
+      boundedTeichmuller _ _ hπ ϖ ^ n * y = mapBounded _ hπ hR w := by
   obtain ⟨m, y, hy⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) l
   -- `[ϖ]` need not come from `W_π(R)`, so clear the denominators of `[ϖ] ^ m y` instead of `y`
-  obtain ⟨n, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded _ _ hπ hR hδ hR' h1
+  obtain ⟨n, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded _ hπ hR hδ hR' h1
     (boundedTeichmuller _ _ hπ ϖ ^ m * y)
   rw [← IsScalarTower.algebraMap_apply O Wᵇ L] at hy
   refine ⟨m + n, algebraMap O Wᵇ π ^ n * y, algebraMap O _ π ^ n * w, ?_, ?_⟩
@@ -620,7 +619,7 @@ theorem toIntervalRing_map {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R'
     (h : ∀ a, algebraMap R' A (g a) = algebraMap R A a) (x : W R) :
     toIntervalRing hpow hπ hc hr hs hR' (map g x) =
       toIntervalRing hpow hπ hc hr hs (fun a ↦ h a ▸ hR' (g a)) x := by
-  rw [toIntervalRing_apply, toIntervalRing_apply, mapBounded_map _ _ hπ hR' g h]
+  rw [toIntervalRing_apply, toIntervalRing_apply, mapBounded_map _ hπ hR' g h]
 
 /-- The maps `W(A⁺) → B_[r,s]` for different subalgebras `A⁺` are compatible: the case of
 `toIntervalRing_map` for an inclusion `A₁ ≤ A'` of subalgebras. -/
@@ -669,8 +668,10 @@ by `a` scales `f` by `y`, and `c ^ n ≤ y ^ s`. For `r ≤ s`, this condition a
 `r`. Here `a` need not be a unit of `A`. -/
 theorem norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow (hrs : r ≤ s) {a : A} {y : ℝ}
     (hay : ∀ x, f (a * x) = y * f x) {n : ℕ} (hyn : c ^ n ≤ y ^ s)
-    {z : B} (hz : algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a) * z = algebraMap O B π ^ n) :
+    {z : IntervalRing hpow hπ hc hr (hr.trans_le hrs)}
+    (hz : algebraMap Wᵇ _ (boundedTeichmuller _ _ hπ a) * z = algebraMap O _ π ^ n) :
     ‖z‖ ≤ 1 := by
+  have hs := hr.trans_le hrs
   rcases hpow.map_one_eq_zero_or_one with h0 | h1
   · have := subsingleton_intervalRing (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) h0
     simp [Subsingleton.elim z 0]
@@ -685,7 +686,7 @@ theorem norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow (hrs : r ≤ s) {a
   have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (boundedTeichmuller _ _ hπ a)
     (m := 0) (by simpa using hay) z
   simp only [gaussTerm_zero_right, coe_boundedTeichmuller, coeff_zero_teichmuller] at h
-  rw [hz, ← mul_one (algebraMap O B π ^ n), norm_algebraMap_self_pow_mul_intervalRing] at h
+  rw [hz, ← mul_one (algebraMap O _ π ^ n), norm_algebraMap_self_pow_mul_intervalRing] at h
   exact (le_of_mul_le_mul_left ((mul_le_mul_of_nonneg_right hmin (norm_nonneg z)).trans h)
     (pow_pos hc.1 n)).trans
     (isPowMul_norm_intervalRing hpow hπ hc hr hs).map_one_le_one

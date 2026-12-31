@@ -438,12 +438,12 @@ private theorem exists_eq_divBy_and_norm_le_one
   simp only [← map_pow (algebraMap Wᵇ B'), ← map_pow (boundedTeichmuller _ _ hπ)] at hu' hv'
   rcases mem_annulusNumerators_iff.1 ht with rfl | rfl
   · refine ⟨u, (divBy_annulusDenominator_left_eq (by rw [← map_pow, ← map_mul, hu, map_pow])).symm,
-      norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller _ _ _ _ _ h₁₂
+      norm_le_one_of_algebraMap_self_pow_mul_eq_teichmuller _ _ _ _ h₁₂
         ((Real.rpow_le_rpow (apply_nonneg f _) (map_pow_le_pow' hpow.map_one_le_one ϖ b)
           (hr.trans_le h₁).le).trans_eq ?_) hu'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.lower_eq]
   · refine ⟨v, (divBy_annulusDenominator_right_eq (by rw [← map_pow, ← map_mul, hv, map_pow])).symm,
-      norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow _ _ _ _ _ h₁₂
+      norm_le_one_of_teichmuller_mul_eq_algebraMap_self_pow _ _ _ _ h₁₂
         (pow_mul_apply_eq_pow_mul f h.map_mul b') (Eq.ge ?_) hv'⟩
     rw [← Real.rpow_natCast_mul hϖ0, mul_comm, h.upper_eq]
 

@@ -496,63 +496,68 @@ variable {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F}
   {R : Type*} [CommRing R] [Algebra O R] [Algebra R A] [IsScalarTower O R A]
   (hR : ∀ a, f (algebraMap R A a) ≤ 1)
 
+/-- The bounded ramified Witt vectors. Here `f ≤ 1` on the image of `O` because this holds on the
+image of `R`. -/
+local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f) hf
+  (fun a : O ↦ Eq.trans_le (congrArg f (IsScalarTower.algebraMap_apply O R A a)) (hR _)) hπ
+
 /-- For an `O`-algebra `R` over which `A` is an algebra, such that `f ≤ 1` on the image of `R`,
 ramified Witt vectors over `R` are bounded as ramified Witt vectors over `A`. For instance, `R` can
 be the ring of integral elements of a perfectoid Tate pair. -/
-noncomputable def mapBounded : W R →ₐ[O] boundedSubalgebra (π := π) (f := f) hf hO hπ :=
+noncomputable def mapBounded : W R →ₐ[O] Wᵇ :=
   (map (IsScalarTower.toAlgHom O R A)).codRestrict _ fun _ ↦ (mem_boundedSubalgebra ..).2 <|
     (hasGaussNorm_map_iff _).2 <| hasGaussNorm_of_forall_le_one (fun _ ↦ apply_nonneg f _)
       hR zero_le_one le_rfl zero_le_one _
 
 @[simp]
 theorem coe_mapBounded (x : W R) :
-    (mapBounded (π := π) (f := f) hf hO hπ hR x : W A) = map (IsScalarTower.toAlgHom O R A) x :=
+    (mapBounded (π := π) (f := f) hf hπ hR x : W A) = map (IsScalarTower.toAlgHom O R A) x :=
   (rfl)
 
 theorem mapBounded_injective (hinj : Function.Injective (algebraMap R A)) :
-    Function.Injective (mapBounded (π := π) (f := f) hf hO hπ hR) := fun x y h ↦ by
+    Function.Injective (mapBounded (π := π) (f := f) hf hπ hR) := fun x y h ↦ by
   ext n
   apply hinj
-  simpa using congrArg (fun z : boundedSubalgebra (f := f) hf hO hπ ↦ (z : W A).coeff n) h
+  simpa using congrArg (fun z : Wᵇ ↦ (z : W A).coeff n) h
 
 @[simp]
 theorem mapBounded_teichmuller (a : R) :
-    mapBounded (π := π) (f := f) hf hO hπ hR (teichmuller a) =
-      boundedTeichmuller hf hO hπ (algebraMap R A a) :=
+    mapBounded (π := π) (f := f) hf hπ hR (teichmuller a) =
+      boundedTeichmuller hf _ hπ (algebraMap R A a) :=
   Subtype.ext (by simp)
 
 /-- The map from `W_π(R)` to the bounded vectors commutes with the Frobenius. -/
 @[simp]
 theorem mapBounded_frobenius (x : W R) :
-    mapBounded (π := π) (f := f) hf hO hπ hR (frobenius x) =
-      boundedFrobenius hf hO hπ (mapBounded hf hO hπ hR x) :=
+    mapBounded (π := π) (f := f) hf hπ hR (frobenius x) =
+      boundedFrobenius hf _ hπ (mapBounded hf hπ hR x) :=
   Subtype.ext (by simp [map_frobenius])
 
 /-- The map from `W_π(R)` to the bounded vectors commutes with the Verschiebung. -/
 @[simp]
 theorem mapBounded_verschiebung (x : W R) :
-    mapBounded (π := π) (f := f) hf hO hπ hR (verschiebung x) =
-      boundedVerschiebung hf hO hπ (mapBounded hf hO hπ hR x) :=
+    mapBounded (π := π) (f := f) hf hπ hR (verschiebung x) =
+      boundedVerschiebung hf _ hπ (mapBounded hf hπ hR x) :=
   Subtype.ext (by simp)
 
 /-- The map from `W_π(R)` to the bounded vectors commutes with the powers of the Verschiebung. -/
 @[simp]
 theorem mapBounded_verschiebung_pow (n : ℕ) (x : W R) :
-    mapBounded (π := π) (f := f) hf hO hπ hR ((verschiebung ^ n) x) =
-      (boundedVerschiebung hf hO hπ ^ n) (mapBounded hf hO hπ hR x) :=
+    mapBounded (π := π) (f := f) hf hπ hR ((verschiebung ^ n) x) =
+      (boundedVerschiebung hf _ hπ ^ n) (mapBounded hf hπ hR x) :=
   Subtype.ext (by simp [map_verschiebung_pow])
 
 /-- **The maps from ramified Witt vectors to bounded vectors are natural** in `R → A`, along a
 contractive map `g : A → A'` and a map `g₀ : R → R'` compatible with `g`. -/
 theorem boundedMap_mapBounded {A' : Type*} [CommRing A'] [Algebra O A'] {F' : Type*}
     [FunLike F' A' ℝ] [RingSeminormClass F' A' ℝ] {f' : F'} (hf' : IsNonarchimedean f')
-    (hO' : ∀ a : O, f' (algebraMap O A' a) ≤ 1) (hπ' : algebraMap O A' π = 0)
     (g : A →ₐ[O] A') (hg : ∀ a, f' (g a) ≤ f a)
     {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R' A'] [IsScalarTower O R' A']
     (hR' : ∀ a, f' (algebraMap R' A' a) ≤ 1) (g₀ : R →ₐ[O] R')
     (h : ∀ a, algebraMap R' A' (g₀ a) = g (algebraMap R A a)) (x : W R) :
-    boundedMap hf hO hπ hf' hO' hπ' g hg (mapBounded hf hO hπ hR x) =
-      mapBounded hf' hO' hπ' hR' (map g₀ x) := by
+    boundedMap hf _ hπ hf' _ ((g.commutes π).symm.trans ((congrArg g hπ).trans (map_zero g))) g hg
+        (mapBounded hf hπ hR x) =
+      mapBounded hf' _ hR' (map g₀ x) := by
   ext n
   simp [h]
 
@@ -562,9 +567,9 @@ omit hR in
 theorem mapBounded_map {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R' A]
     [IsScalarTower O R' A] (hR' : ∀ a, f (algebraMap R' A a) ≤ 1) (g : R →ₐ[O] R')
     (h : ∀ a, algebraMap R' A (g a) = algebraMap R A a) (x : W R) :
-    mapBounded (π := π) hf hO hπ hR' (map g x) =
-      mapBounded hf hO hπ (fun a ↦ h a ▸ hR' (g a)) x := by
-  rw [← boundedMap_mapBounded hf hO hπ (fun a ↦ h a ▸ hR' (g a)) hf hO hπ (.id O A)
+    mapBounded (π := π) hf hπ hR' (map g x) =
+      mapBounded hf hπ (fun a ↦ h a ▸ hR' (g a)) x := by
+  rw [← boundedMap_mapBounded hf hπ (fun a ↦ h a ▸ hR' (g a)) hf (.id O A)
     (fun a ↦ (congrArg f (AlgHom.id_apply a)).le) hR' g h, boundedMap_id]
 
 /-- **Small elements clear denominators.** Suppose that the image of `R` in `A` lies between
@@ -573,11 +578,11 @@ over `A` becomes the image of a ramified Witt vector over `R` after multiplicati
 `[ϖ]`. -/
 theorem exists_boundedTeichmuller_pow_mul_eq_mapBounded
     {δ : ℝ} (hδ : 0 < δ) (hR' : ∀ a, f a < δ → a ∈ (algebraMap R A).range) {ϖ : A}
-    (hϖ : f ϖ < 1) (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    (hϖ : f ϖ < 1) (x : Wᵇ) :
     ∃ (k : ℕ) (w : W R),
-      boundedTeichmuller hf hO hπ ϖ ^ k * x = mapBounded hf hO hπ hR w := by
+      boundedTeichmuller hf _ hπ ϖ ^ k * x = mapBounded hf hπ hR w := by
   obtain ⟨M, hM⟩ := (mem_boundedSubalgebra_iff_exists ..).1 x.property
-  have h1 : f 1 ≤ 1 := by simpa using hO 1
+  have h1 : f 1 ≤ 1 := by simpa using hR 1
   have hM0 : 0 ≤ M := by simpa using (apply_nonneg f _).trans (hM 0)
   -- choose `k` with `M f(ϖ) ^ k < min 1 δ`; then all coordinates of `[ϖ] ^ k x` come from `R`
   obtain ⟨k, hk⟩ := exists_mul_pow_lt M hϖ (lt_min one_pos hδ)
@@ -602,24 +607,23 @@ theorem isLocalizationAway_boundedSubalgebra {ϖ : R}
     (hker : ∃ n : ℕ, ∀ x y, algebraMap R A x = algebraMap R A y → ϖ ^ n * x = ϖ ^ n * y)
     {δ : ℝ} (hδ : 0 < δ) (hR' : ∀ a, f a < δ → a ∈ (algebraMap R A).range)
     (hϖ : IsUnit (algebraMap R A ϖ)) (hϖ1 : f (algebraMap R A ϖ) < 1) :
-    letI := (mapBounded (π := π) (f := f) hf hO hπ hR).toRingHom.toAlgebra
-    IsLocalization.Away (teichmuller ϖ : W R) (boundedSubalgebra (π := π) (f := f) hf hO hπ) := by
-  let := (mapBounded (π := π) (f := f) hf hO hπ hR).toRingHom.toAlgebra
-  have hmap (x : W R) : algebraMap (W R) (boundedSubalgebra (π := π) (f := f) hf hO hπ) x =
-      mapBounded hf hO hπ hR x := by
+    letI := (mapBounded (π := π) (f := f) hf hπ hR).toRingHom.toAlgebra
+    IsLocalization.Away (teichmuller ϖ : W R) Wᵇ := by
+  let := (mapBounded (π := π) (f := f) hf hπ hR).toRingHom.toAlgebra
+  have hmap (x : W R) : algebraMap (W R) Wᵇ x = mapBounded hf hπ hR x := by
     rw [RingHom.algebraMap_toAlgebra]
     simp
   obtain ⟨n, hn⟩ := hker
   refine IsLocalization.Away.mk _ ?_ (fun x ↦ ?_) fun x y h ↦ ⟨n, ?_⟩
   · rw [hmap, mapBounded_teichmuller]
     exact hϖ.map _
-  · obtain ⟨k, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded hf hO hπ hR hδ hR' hϖ1 x
+  · obtain ⟨k, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded hf hπ hR hδ hR' hϖ1 x
     exact ⟨k, w, by rw [hmap, hmap, mapBounded_teichmuller, mul_comm, hw]⟩
   · -- the `i`-th coordinates agree after multiplication by `ϖ ^ (n q ^ i)`, a multiple of `ϖ ^ n`
     ext i
     have hi : algebraMap R A (x.coeff i) = algebraMap R A (y.coeff i) := by
       simpa [hmap] using congrArg
-        (fun z : boundedSubalgebra (π := π) (f := f) hf hO hπ ↦ (z : W A).coeff i) h
+        (fun z : Wᵇ ↦ (z : W A).coeff i) h
     obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.2 (pow_pos (Nat.card_pos (α := ResidueField O)) i)
     rw [← map_pow, coeff_teichmuller_mul, coeff_teichmuller_mul, hm, pow_succ, mul_assoc,
       mul_assoc, hn _ _ hi]
