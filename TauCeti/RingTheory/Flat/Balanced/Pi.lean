@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import TauCeti.RingTheory.Coherent.Basic
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
 import TauCeti.Algebra.Module.Opposite
 import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Vanishing
+import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Flat.Balanced.Projective
 
 /-!
@@ -21,7 +22,9 @@ right coherent, every product of flat left `A`-modules is flat
 (`TauCeti.Module.BalancedFlat.pi_of_isCoherentRing_mulOpposite`). Symmetrically, over a left
 coherent ring every product of flat right modules is flat
 (`TauCeti.Module.BalancedFlat.pi_of_isCoherentRing`), and `A` is left coherent as soon as every
-power `A^I` is flat as a right module (`TauCeti.isCoherentRing_iff_forall_balancedFlat_pi`).
+power `A^I` is flat as a right module (`TauCeti.isCoherentRing_iff_forall_balancedFlat_pi`). If a
+ring `R` is flat as a right module over a left coherent ring `A`, through a ring homomorphism
+`A →+* R`, then so are its powers `R^I` (`TauCeti.Module.BalancedFlat.pi_of_scalars`).
 
 Flatness is `TauCeti.Module.BalancedFlat`, for modules over a possibly noncommutative ring; a right
 `A`-module is a module over `Aᵐᵒᵖ`. The commutative case of the first statement is
@@ -82,6 +85,17 @@ instance pi_of_isCoherentRing [IsCoherentRing A] [∀ i, Module Aᵐᵒᵖ (M i)
     [∀ i, BalancedFlat Aᵐᵒᵖ (M i)] : BalancedFlat Aᵐᵒᵖ (∀ i, M i) :=
   have := (RingEquiv.opOp A).isCoherentRing_iff.mp ‹_›
   pi_of_isCoherentRing_mulOpposite
+
+/-- Over a left coherent ring `A`, if `R` is flat as a right `A`-module through `i : A →+* R`, then
+so is every power `R^I`, for the right action of `A` restricted along `i`. -/
+theorem pi_of_scalars [IsCoherentRing A] {R : Type*} [Ring R] {i : A →+* R}
+    [BalancedFlat Aᵐᵒᵖ (BalancedExtension.Scalars i)] (I : Type*) [Module Aᵐᵒᵖ (I → R)]
+    (hN : ∀ (a : A) (n : I → R), op a • n = op (i a) • n) : BalancedFlat Aᵐᵒᵖ (I → R) :=
+  .of_linearEquiv (M := I → BalancedExtension.Scalars i)
+    { AddEquiv.piCongrRight fun _ : I ↦ BalancedExtension.Scalars.of i with
+      map_smul' := fun a n ↦ funext fun k ↦ by
+        induction a using MulOpposite.rec' with
+        | _ a => simp [hN, BalancedExtension.Scalars.op_smul_of] }
 
 end Module.BalancedFlat
 

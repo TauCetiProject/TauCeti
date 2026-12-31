@@ -20,9 +20,12 @@ Let `R = A *_C B` be a pushout of rings, not necessarily commutative, and let `M
 `R ⊗_C M → (R ⊗_A M) × (R ⊗_B M)`
 
 is injective (`CategoryTheory.IsPushout.mapOfComp_prod_injective`). It is the first map of the
-Mayer–Vietoris sequence `0 → R ⊗_C M → (R ⊗_A M) × (R ⊗_B M) → M → 0`, and an ingredient in the
-proof that amalgams of coherent rings are coherent. No flatness or injectivity of the maps `C → A`
-and `C → B` is needed.
+Mayer–Vietoris sequence `0 → R ⊗_C M → (R ⊗_A M) × (R ⊗_B M) → M → 0`. Injectivity of this map needs
+no flatness, and no injectivity of the maps `C → A` and `C → B`.
+
+The injection is an ingredient in the proof of Åberg's theorem that `R` is left coherent if `A` and
+`B` are left coherent, `C` is left noetherian, and `R` is flat as a right module over `A`, `B` and
+`C`. Those hypotheses are used there, not here.
 
 The two components are instances of the `R`-linear map `R ⊗_C M → R ⊗_A M`, `r ⊗ m ↦ r ⊗ m`, for a
 factorization `C → A → R` of a ring homomorphism, `TauCeti.BalancedExtension.mapOfComp`.

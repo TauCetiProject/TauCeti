@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.RestrictScalars
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Pairing
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Pi
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
@@ -40,7 +41,7 @@ commutativity is assumed.
   additive maps that are `R`-linear for the action on `Q` restricted along `f`.
 * `TauCeti.BalancedExtension.liftAddHom`: the additive map out of `S ⊗_R P` induced by a balanced
   biadditive map on `S × P`, and `TauCeti.BalancedExtension.tmulHom`, the biadditive map
-  `(s, p) ↦ s ⊗ p`.
+  `(s, p) ↦ s ⊗ p`, which is balanced (`TauCeti.BalancedExtension.isBalancedAlong_tmulHom`).
 * `TauCeti.BalancedExtension.equivOfSemilinearEquiv`: the `S`-linear equivalence
   `S ⊗_R P ≃ Q` induced by an `f`-semilinear equivalence `P ≃ₛₗ[f] Q`.
 * `TauCeti.BalancedExtension.map`: functoriality in `R`-linear maps, and
@@ -379,6 +380,21 @@ def tmulHom : S →+ P →+ BalancedExtension f P :=
 theorem tmulHom_apply (s : S) (p : P) : tmulHom f P s p = tmul f s p :=
   BalancedTensorProduct.mk_apply ℤ R (Scalars.of f s) p
 
+/-- Additive maps out of `S ⊗_R P` agree if they agree on pure tensors. This is the uniqueness half
+of the universal property `liftAddHom`. -/
+@[ext high]
+theorem addHom_ext {G : Type*} [AddMonoid G] {φ ψ : BalancedExtension f P →+ G}
+    (h : ∀ (s : S) (p : P), φ (tmul f s p) = ψ (tmul f s p)) : φ = ψ :=
+  BalancedTensorProduct.addHom_ext fun s p ↦ by
+    simpa only [tmul_def, AddEquiv.apply_symm_apply] using h ((Scalars.of f).symm s) p
+
+/-- The pure tensors of `S ⊗_R M` are balanced along `f : R →+* S`, for an `S`-module `M` with the
+`R`-action restricted along `f`. -/
+theorem isBalancedAlong_tmulHom {M : Type*} [AddCommGroup M] [Module S M] [Module R M]
+    (hM : ∀ (r : R) (m : M), r • m = f r • m) : (tmulHom f M).IsBalancedAlong f :=
+  AddMonoidHom.isBalancedAlong_iff.mpr fun r s m ↦ by
+    rw [tmulHom_apply, tmulHom_apply, op_smul_eq_mul, ← hM, tmul_smul]
+
 variable {G : Type*} [AddCommMonoid G]
 
 /-- The additive map out of `S ⊗_R P` induced by a biadditive map `D` on `S × P` which is balanced
@@ -395,13 +411,6 @@ theorem liftAddHom_tmul (D : S →+ P →+ G) (hD : ∀ s r p, D (s * f r) p = D
     (p : P) : liftAddHom D hD (tmul f s p) = D s p := by
   rw [liftAddHom, tmul_def, BalancedTensorProduct.liftAddHom_tmul]
   exact congrArg (D · p) ((Scalars.of f).symm_apply_apply s)
-
-/-- Additive maps out of `S ⊗_R P` agree if they agree on pure tensors. This is the uniqueness half
-of the universal property `liftAddHom`. -/
-@[ext high]
-theorem addHom_ext {φ ψ : BalancedExtension f P →+ G}
-    (h : ∀ (s : S) (p : P), φ (tmul f s p) = ψ (tmul f s p)) : φ = ψ :=
-  BalancedTensorProduct.addHom_ext fun s p ↦ h ((Scalars.of f).symm s) p
 
 end Additive
 

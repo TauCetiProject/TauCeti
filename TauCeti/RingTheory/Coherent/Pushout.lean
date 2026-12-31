@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Coherent.Basic
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
 import TauCeti.Algebra.Category.Ring.Pushout.Generation
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Pairing
 import TauCeti.RingTheory.Flat.Balanced.Pi
 import TauCeti.RingTheory.Flat.Balanced.RightModule
 
@@ -81,15 +80,13 @@ private theorem exists_extension_of_glue
   obtain ⟨ψB, hψB, hBφ⟩ := hB φ (hφ.of_id j)
   -- The difference of the two extensions descends to `N × M ⧸ L`. It is only additive in `M`, so it
   -- is lifted along `M → M ⧸ L` as a map of additive groups. By definition `M ⧸ L` is the quotient
-  -- by the additive subgroup of `L`, so `map_add'` and `hδ` hold by the values of the lift.
-  let δ : N →+ (M ⧸ L) →+ ℚ⧸ℤ := AddMonoidHom.mk'
-    (fun n ↦ QuotientAddGroup.lift L.toAddSubgroup ((ψA - ψB) n) fun l hl ↦ by
-      have h₁ : ψA n l = φ n ⟨l, hl⟩ := hAφ n ⟨l, hl⟩
-      have h₂ : ψB n l = φ n ⟨l, hl⟩ := hBφ n ⟨l, hl⟩
-      rw [sub_apply, AddMonoidHom.mem_ker, sub_apply, h₁, h₂, sub_self])
-    fun n n' ↦ AddMonoidHom.ext fun y ↦ by
-      obtain ⟨m, rfl⟩ := L.mkQ_surjective y
-      exact DFunLike.congr_fun (map_add (ψA - ψB) n n') m
+  -- by the additive subgroup of `L`, so `hδ` holds by the values of the lift.
+  have hker : L.toAddSubgroup ≤ (ψA - ψB).flip.ker := fun l hl ↦ AddMonoidHom.ext fun n ↦ by
+    have h₁ : ψA n l = φ n ⟨l, hl⟩ := hAφ n ⟨l, hl⟩
+    have h₂ : ψB n l = φ n ⟨l, hl⟩ := hBφ n ⟨l, hl⟩
+    rw [AddMonoidHom.flip_apply, sub_apply, sub_apply, h₁, h₂, sub_self, zero_apply]
+  let δ : N →+ (M ⧸ L) →+ ℚ⧸ℤ :=
+    (QuotientAddGroup.lift L.toAddSubgroup (ψA - ψB).flip hker).flip
   have hδ (n : N) (m : M) : δ n (L.mkQ m) = (ψA - ψB) n m := rfl
   have hψAB : (ψA - ψB).IsBalancedAlong (i.comp f) := (hψA.comp f).sub (hfg ▸ hψB.comp g)
   obtain ⟨α, β, hα, hβ, hαβ⟩ := hC δ <| AddMonoidHom.isBalancedAlong_iff.mpr fun c n m ↦ by
@@ -117,12 +114,6 @@ open BalancedExtension
 
 variable {A B C R : Type u} [Ring A] [Ring B] [Ring C] [Ring R] {f : C →+* A} {g : C →+* B}
   {i : A →+* R} {j : B →+* R} {h : C →+* R}
-
-/-- The pure tensors of `R ⊗_A M` are balanced along `i : A →+* R`, for an `R`-module `M`. -/
-private theorem isBalancedAlong_tmulHom {M : Type u} [AddCommGroup M] [Module R M] [Module A M]
-    (hA : ∀ (a : A) (m : M), a • m = i a • m) : (tmulHom i M).IsBalancedAlong i :=
-  AddMonoidHom.isBalancedAlong_iff.mpr fun a r m ↦ by
-    rw [tmulHom_apply, tmulHom_apply, op_smul_eq_mul, ← hA, tmul_smul]
 
 /-- Over a left noetherian ring `C` over which `R` is right flat, `R^I ⊗_C M` embeds into the
 product over `I` of the modules `(R ⊗_A M) × (R ⊗_B M)`. -/
@@ -192,18 +183,6 @@ private theorem exists_eq_add_of_isPushout [IsNoetherianRing C]
   simp only [← h₁, add_apply, AddMonoidHom.piCompPairing_apply, ← _root_.map_add]
   exact congrArg χ (funext fun k ↦ by simp [tA, tB])
 
-/-- Over a left coherent ring `A`, if `R` is flat as a right `A`-module through `i : A →+* R`, then
-so is every power `R^I`, for the right action of `A` restricted along `i`. -/
-private theorem balancedFlat_pi_of_scalars [IsCoherentRing A] [Module.BalancedFlat Aᵐᵒᵖ (Scalars i)]
-    (I : Type u) [Module Aᵐᵒᵖ (I → R)]
-    (hN : ∀ (a : A) (n : I → R), op a • n = op (i a) • n) : Module.BalancedFlat Aᵐᵒᵖ (I → R) :=
-  have := Module.BalancedFlat.pi_of_isCoherentRing (A := A) (M := fun _ : I ↦ Scalars i)
-  .of_linearEquiv (M := I → Scalars i)
-    { AddEquiv.piCongrRight fun _ : I ↦ Scalars.of i with
-      map_smul' := fun a n ↦ funext fun k ↦ by
-        induction a using MulOpposite.rec' with
-        | _ a => simp [hN, Scalars.op_smul_of] }
-
 /-- Powers of an amalgam are flat. Let `R` be the pushout of the left coherent rings `A` and `B`
 over a left noetherian ring `C`. If `R` is flat as a right module over `A`, `B` and `C`, then every
 power `R^I` is flat as a right `R`-module. -/
@@ -219,8 +198,8 @@ private theorem balancedFlat_pi_of_isPushout [IsCoherentRing A] [IsCoherentRing 
   let _ : Module Bᵐᵒᵖ (I → R) := Module.compHom _ (RingHom.op j)
   have hA (a : A) (n : I → R) : op a • n = op (i a) • n := rfl
   have hB (b : B) (n : I → R) : op b • n = op (j b) • n := rfl
-  have := balancedFlat_pi_of_scalars I hA
-  have := balancedFlat_pi_of_scalars I hB
+  have := Module.BalancedFlat.pi_of_scalars I hA
+  have := Module.BalancedFlat.pi_of_scalars I hB
   exact Module.balancedFlat_mulOpposite_of_exists_extension fun L _ φ hφ ↦
     exists_extension_of_glue sq.closure_range_union_range_eq_top L
       (fun ψ hψ ↦ Module.BalancedFlat.exists_isBalancedAlong_extension hA L hψ)

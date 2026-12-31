@@ -35,6 +35,10 @@ Since the criterion concerns finitely many elements at a time, flatness can be c
 modules over subalgebras which exhaust `M` and `A`
 (`TauCeti.Module.BalancedFlat.of_eventually_mem`).
 
+For a right module `N`, a left module over `Aᵐᵒᵖ`, the criterion shows that `N` is flat if
+`N ⊗_A I → N ⊗_A A` is injective for every finitely generated left ideal `I`
+(`TauCeti.Module.balancedFlat_mulOpposite_of_injective_lTensor`).
+
 The criterion also shows that a retract of a flat module is flat
 (`TauCeti.Module.BalancedFlat.of_retract`), and that `A` is flat as a left module.
 
@@ -140,6 +144,22 @@ theorem balancedFlat_iff_equational_criterion :
     refine (sum_tmul_gen_eq_zero_iff a x).mpr (H ?_)
     have := congrArg (lid ℤ A M) hz
     rwa [rTensor_sum_tmul_gen, lid_tmul, one_smul, map_zero] at this
+
+/-- A right module `N` is flat if `N ⊗_A I → N ⊗_A A` is injective for every finitely generated
+left ideal `I`. -/
+theorem balancedFlat_mulOpposite_of_injective_lTensor {N : Type*} [AddCommGroup N] [Module Aᵐᵒᵖ N]
+    (h : ∀ I : Ideal A, I.FG → Function.Injective (lTensor ℤ N I.subtype)) :
+    BalancedFlat Aᵐᵒᵖ N := by
+  refine (balancedFlat_iff_equational_criterion Aᵐᵒᵖ N).mpr fun {n a x} hx ↦ ?_
+  have hsum : ∑ j, tmul ℤ A (x j) (unop (a j)) = 0 := by
+    have hj (j : Fin n) : tmul ℤ A (x j) (unop (a j)) = tmul ℤ A (a j • x j) 1 := by
+      rw [← op_unop (a j), balance, unop_op, smul_eq_mul, mul_one]
+    simp only [hj, ← sum_tmul, hx, zero_tmul]
+  obtain ⟨r, b, z, hz, hb⟩ := (sum_tmul_eq_zero_iff_of_injective_lTensor
+    (h _ (Submodule.fg_span (Set.finite_range _)))).mp hsum
+  refine ⟨r, fun j i ↦ op (b i j), z, hz, fun i ↦ ?_⟩
+  rw [← unop_inj]
+  simpa using hb i
 
 namespace BalancedFlat
 

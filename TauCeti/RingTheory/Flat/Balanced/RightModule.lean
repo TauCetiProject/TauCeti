@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Vanishing
 public import TauCeti.RingTheory.Flat.Balanced.Basic
 
 import Mathlib.Algebra.Module.CharacterModule
+import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Flat.Balanced.Homology
 
 /-!
@@ -19,11 +20,10 @@ import TauCeti.RingTheory.Flat.Balanced.Homology
 
 `TauCeti.Module.BalancedFlat` is stated for left modules, and a right `A`-module `N` is flat if it
 is flat as a left module over `Aᵐᵒᵖ`. This file reads flatness of `N` from the functor `N ⊗_A -` on
-left `A`-modules.
+left `A`-modules. It uses the ideal criterion
+`TauCeti.Module.balancedFlat_mulOpposite_of_injective_lTensor` and its converse, that `N ⊗_A -`
+preserves injections if `N` is flat (`TauCeti.BalancedTensorProduct.lTensor_injective_of_flat`).
 
-* `TauCeti.Module.balancedFlat_mulOpposite_of_injective_lTensor`: `N` is flat if `N ⊗_A I → N ⊗_A A`
-  is injective for every finitely generated left ideal `I`. Conversely, if `N` is flat, then
-  `N ⊗_A -` preserves injections (`TauCeti.BalancedTensorProduct.lTensor_injective_of_flat`).
 * `TauCeti.Module.BalancedFlat.sum_tmul_eq_zero_iff`: a sum `∑ j, x j ⊗ m j` in `N ⊗_A M` with `N`
   flat vanishes exactly when it vanishes trivially, whether or not the `m j` generate `M`.
 * `TauCeti.Module.BalancedFlat.exists_isBalancedAlong_extension`: if `N` is flat, then balanced
@@ -33,7 +33,9 @@ left `A`-modules.
 * `TauCeti.BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero`: over a left noetherian
   ring, `(∏ i, N i) ⊗_A M → ∏ i, (N i ⊗_A M)` is injective for flat right modules `N i` and *every*
   left module `M`. For finitely presented `M` the map is bijective over any ring and for any right
-  modules `N i`; the two hypotheses matter when `M` is not finitely presented.
+  modules `N i`; the two hypotheses matter when `M` is not finitely presented. The noetherian
+  hypothesis can be weakened to finite generation of the relations between finitely many elements of
+  `M` (`TauCeti.BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero_of_fg_ker`).
 
 ## References
 
@@ -55,22 +57,6 @@ open BalancedTensorProduct
 variable {A : Type u} [Ring A] {N : Type v} [AddCommGroup N] [Module Aᵐᵒᵖ N]
 
 namespace Module
-
-/-- A right module `N` is flat if `N ⊗_A I → N ⊗_A A` is injective for every finitely generated
-left ideal `I`. -/
-theorem balancedFlat_mulOpposite_of_injective_lTensor
-    (h : ∀ I : Ideal A, I.FG → Function.Injective (lTensor ℤ N I.subtype)) :
-    BalancedFlat Aᵐᵒᵖ N := by
-  refine (balancedFlat_iff_equational_criterion Aᵐᵒᵖ N).mpr fun {n a x} hx ↦ ?_
-  have hsum : ∑ j, tmul ℤ A (x j) (unop (a j)) = 0 := by
-    have hj (j : Fin n) : tmul ℤ A (x j) (unop (a j)) = tmul ℤ A (a j • x j) 1 := by
-      rw [← op_unop (a j), balance, unop_op, smul_eq_mul, mul_one]
-    simp only [hj, ← sum_tmul, hx, zero_tmul]
-  obtain ⟨r, b, z, hz, hb⟩ := (sum_tmul_eq_zero_iff_of_injective_lTensor
-    (h _ (Submodule.fg_span (Set.finite_range _)))).mp hsum
-  refine ⟨r, fun j i ↦ op (b i j), z, hz, fun i ↦ ?_⟩
-  rw [← unop_inj]
-  simpa using hb i
 
 /-- **Vanishing criterion for tensors with a flat right module.** If `N` is flat, then
 `∑ j, x j ⊗ m j = 0` in `N ⊗_A M` if and only if `x j = ∑ i, z i · b i j` for some `z i ∈ N` and
@@ -120,23 +106,29 @@ theorem balancedFlat_mulOpposite_of_exists_extension
   have hψ' (n : N) (l : L) : ψ' (lTensor ℤ N L.subtype (tmul ℤ A n l)) = χ (tmul ℤ A n l) := by
     rw [lTensor_tmul, liftAddHom_tmul]
     exact (hψχ n l).trans (curryAddHom_apply χ n l)
-  exact ⟨ψ', addHom_ext hψ'⟩
+  -- The dual of a map is composition of characters with it.
+  refine ⟨ψ', (CharacterModule.dual_apply _ _).trans (addHom_ext fun n l ↦ ?_)⟩
+  rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe]
+  exact hψ' n l
 
 end Module
 
-/-- Let `A` be left noetherian and let `N i` be flat right `A`-modules. For every left `A`-module
-`M`, the map `(∏ i, N i) ⊗_A M → ∏ i, (N i ⊗_A M)` is injective: an element all of whose components
-vanish is zero. -/
-theorem BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero [IsNoetherianRing A]
+/-- Let `N i` be flat right `A`-modules, and let `M` be a left `A`-module such that the relations
+between finitely many elements of `M` are finitely generated. Then the map
+`(∏ i, N i) ⊗_A M → ∏ i, (N i ⊗_A M)` is injective: an element all of whose components vanish is
+zero. The condition on `M` holds if `M` is coherent, and for every `M` if `A` is left noetherian
+(`TauCeti.BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero`). -/
+theorem BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero_of_fg_ker
     {k : Type*} [CommRing k] [Algebra k A] {ι : Type*} {N : ι → Type v} [∀ i, AddCommGroup (N i)]
     [∀ i, Module k (N i)] [∀ i, Module Aᵐᵒᵖ (N i)] [∀ i, IsScalarTower k Aᵐᵒᵖ (N i)]
     [∀ i, Module.BalancedFlat Aᵐᵒᵖ (N i)] {M : Type*} [AddCommGroup M] [Module k M] [Module A M]
-    [IsScalarTower k A M] {z : BalancedTensorProduct k A (∀ i, N i) M}
+    [IsScalarTower k A M] (hM : ∀ (n : ℕ) (f : (Fin n → A) →ₗ[A] M), (LinearMap.ker f).FG)
+    {z : BalancedTensorProduct k A (∀ i, N i) M}
     (h : ∀ i, rTensor k M (LinearMap.proj (R := Aᵐᵒᵖ) (φ := N) i) z = 0) : z = 0 := by
   obtain ⟨n, x, m, rfl⟩ := exists_sum_tmul_eq z
   -- Trivialize each component over common generators `c` of the relations between the `m j`.
   obtain ⟨r, c, hc⟩ := Submodule.fg_iff_exists_fin_generating_family.mp
-    (IsNoetherian.noetherian (LinearMap.ker (Fintype.linearCombination A m)))
+    (hM n (Fintype.linearCombination A m))
   have hmem (b : Fin n → A) : b ∈ Submodule.span A (Set.range c) ↔ ∑ j, b j • m j = 0 := by
     rw [hc, LinearMap.mem_ker, Fintype.linearCombination_apply]
   have hsol (i : ι) : ∃ y : Fin r → N i, ∀ j, x j i = ∑ s, op (c s j) • y s := by
@@ -147,5 +139,16 @@ theorem BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero [IsNoetheri
   exact sum_tmul_eq_zero_of_eq_sum (b := c) (z := fun s i ↦ y i s)
     (fun j ↦ funext fun i ↦ by simp [hy i j])
     fun s ↦ (hmem _).mp (Submodule.subset_span ⟨s, rfl⟩)
+
+/-- Let `A` be left noetherian and let `N i` be flat right `A`-modules. For every left `A`-module
+`M`, the map `(∏ i, N i) ⊗_A M → ∏ i, (N i ⊗_A M)` is injective: an element all of whose components
+vanish is zero. -/
+theorem BalancedTensorProduct.eq_zero_of_forall_rTensor_proj_eq_zero [IsNoetherianRing A]
+    {k : Type*} [CommRing k] [Algebra k A] {ι : Type*} {N : ι → Type v} [∀ i, AddCommGroup (N i)]
+    [∀ i, Module k (N i)] [∀ i, Module Aᵐᵒᵖ (N i)] [∀ i, IsScalarTower k Aᵐᵒᵖ (N i)]
+    [∀ i, Module.BalancedFlat Aᵐᵒᵖ (N i)] {M : Type*} [AddCommGroup M] [Module k M] [Module A M]
+    [IsScalarTower k A M] {z : BalancedTensorProduct k A (∀ i, N i) M}
+    (h : ∀ i, rTensor k M (LinearMap.proj (R := Aᵐᵒᵖ) (φ := N) i) z = 0) : z = 0 :=
+  eq_zero_of_forall_rTensor_proj_eq_zero_of_fg_ker (fun _ _ ↦ IsNoetherian.noetherian _) h
 
 end TauCeti
