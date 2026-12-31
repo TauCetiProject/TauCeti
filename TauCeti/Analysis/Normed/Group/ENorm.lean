@@ -21,7 +21,8 @@ An extended distance equals an extended norm exactly when the distance equals th
 inequality `‖x‖ₑ ^ 2 ≤ C * ‖y‖ₑ ^ 2` in `ℝ≥0∞`, which implies the inequality `‖x‖ ≤ √C * ‖y‖`
 between real norms (`TauCeti.norm_le_sqrt_mul_of_eNorm_sq_le`). The real supremum of a bounded
 family of norms has as its extended norm the supremum of the extended norms
-(`TauCeti.eNorm_iSup_norm`).
+(`TauCeti.eNorm_iSup_norm`), and the extended norm of the truncated norm `min (‖x‖, 1)` is
+`min (‖x‖ₑ, 1)` (`TauCeti.eNorm_min_norm_one`).
 
 In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
@@ -68,6 +69,13 @@ theorem eNorm_iSup_norm {E : Type*} [SeminormedAddGroup E] {κ : Sort*} {u : κ 
     (h : BddAbove (Set.range fun k ↦ ‖u k‖)) : ‖⨆ k, ‖u k‖‖ₑ = ⨆ k, ‖u k‖ₑ := by
   rw [Real.eNorm_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _), ENNReal.ofReal_iSup h]
   simp only [ofReal_norm]
+
+/-- The extended norm of the truncated norm `min (‖x‖, 1)` is the truncated extended norm. -/
+@[simp]
+theorem eNorm_min_norm_one {E : Type*} [SeminormedAddGroup E] (x : E) :
+    ‖min ‖x‖ 1‖ₑ = min ‖x‖ₑ 1 := by
+  rw [Real.eNorm_of_nonneg (le_min (norm_nonneg _) zero_le_one), ENNReal.ofReal_min,
+    ofReal_norm, ENNReal.ofReal_one]
 
 variable {E ι : Type*} [SeminormedAddCommGroup E]
 

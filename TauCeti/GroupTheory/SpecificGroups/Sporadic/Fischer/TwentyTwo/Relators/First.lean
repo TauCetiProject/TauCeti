@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyTwo.Images
-import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Relators `0` to `7` of the presentation of `Fi₂₂` at its images
@@ -18,9 +17,9 @@ standard generators, each as an equation between permutations of the `3510` poin
 thirteen. The relators are written as `Relator.eval` produces them, so a commutator `[x, y]` of
 the source is Mathlib's `⁅x⁻¹, y⁻¹⁆ = x⁻¹ * y⁻¹ * x * y`.
 
-Each relator is checked one row of `270` points at a time through `Equiv.Perm.eq_one_of_rows`: the
-kernel evaluates the word at only `270` points per decision, so its cache of intermediate tables
-stays small. The relators are split over two files so that the checks run in parallel.
+The relator `a²` holds by definition. Each of the others is checked by comparing the table of the
+word with that of the identity (`Equiv.Perm.eq_one_of_table`). The relators are split over two files
+so that the checks run in parallel.
 
 ## Main declarations
 
@@ -44,37 +43,36 @@ open scoped commutatorElement
 
 /-- The relator `a²` of the presentation of `Fi₂₂`, of index `0`, holds at the images. -/
 theorem relator_zero : imageA ^ 2 = 1 :=
-  -- `imageA` has the same map as its forward and inverse functions, so it is its own inverse
-  -- by definition and no row needs checking
-  (pow_two imageA).trans (inv_mul_cancel imageA)
+  -- `imageA` has the same map as its forward and inverse functions
+  isSelfInv_iff_sq_eq_one.mp rfl
 
 /-- The relator `b¹³` of the presentation of `Fi₂₂`, of index `1`, holds at the images. -/
 theorem relator_one : imageB ^ 13 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- The relator `(ab)¹¹` of the presentation of `Fi₂₂`, of index `2`, holds at the images. -/
 theorem relator_two : (imageA * imageB) ^ 11 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- The relator `(ab²)²¹` of the presentation of `Fi₂₂`, of index `3`, holds at the images. -/
 theorem relator_three : (imageA * imageB ^ 2) ^ 21 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- The relator `[a,b]³` of the presentation of `Fi₂₂`, of index `4`, holds at the images. -/
 theorem relator_four : ⁅imageA⁻¹, imageB⁻¹⁆ ^ 3 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- The relator `[a,b²]³` of the presentation of `Fi₂₂`, of index `5`, holds at the images. -/
 theorem relator_five : ⁅imageA⁻¹, (imageB ^ 2)⁻¹⁆ ^ 3 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- The relator `[a,b³]³` of the presentation of `Fi₂₂`, of index `6`, holds at the images. -/
 theorem relator_six : ⁅imageA⁻¹, (imageB ^ 3)⁻¹⁆ ^ 3 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- The relator `[a,b⁴]²` of the presentation of `Fi₂₂`, of index `7`, holds at the images. -/
 theorem relator_seven : ⁅imageA⁻¹, (imageB ^ 4)⁻¹⁆ ^ 2 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 13) (n := 270) _ fun i ↦ by fin_cases i <;> decide +kernel
+  Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 end Fi22
 

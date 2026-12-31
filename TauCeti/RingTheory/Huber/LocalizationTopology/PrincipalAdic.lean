@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Huber.Pair
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
-import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Ideal
 
@@ -26,8 +25,8 @@ uniformity the image of `R` is open, bounded and integrally closed.
 
 * `TauCeti.Huber.exists_pair_away` gives a complete Hausdorff strongly noetherian Tate
   pair with this image as its plus ring.
-* `TauCeti.Huber.exists_pair_away_of_reduced` uses regularity of `x` and reducedness of
-  `R/(x)` to obtain integral closedness.
+* `TauCeti.Huber.exists_pair_away_of_isReduced_quotient` uses regularity of `x`
+  and reducedness of `R/(x)` to obtain integral closedness.
 * `TauCeti.Huber.exists_pair_powerSeries` applies this to a reduced noetherian coefficient ring.
 * `TauCeti.Huber.exists_pair_intPowerSeries` applies this to the coefficient pair
   `(ℤ⟦X⟧[1/X], ℤ⟦X⟧)`.
@@ -84,7 +83,7 @@ theorem exists_pair_away {R : Type*} [CommRing R] [IsNoetherianRing R]
 /-- Let `R` be a commutative noetherian ring complete at `(x)`, with `x` regular and
 `R/(x)` reduced. Its localization away from `x` with the away uniformity is a complete
 Hausdorff strongly noetherian Tate ring with the image of `R` as a plus ring. -/
-theorem exists_pair_away_of_reduced {R : Type*} [CommRing R] [IsNoetherianRing R]
+theorem exists_pair_away_of_isReduced_quotient {R : Type*} [CommRing R] [IsNoetherianRing R]
     (x : R) (A : Type*) [CommRing A] [Algebra R A] [IsLocalization.Away x A]
     (hx : x ∈ R⁰) [IsAdicComplete (Ideal.span {x}) R] [IsReduced (R ⧸ Ideal.span {x})] :
     letI := awayUniformSpace x A
@@ -107,7 +106,7 @@ theorem exists_pair_powerSeries (S : Type*) [CommRing S] [IsNoetherianRing S] [I
       CompleteSpace A ∧ T2Space A ∧ IsStronglyNoetherian A := by
   have := isReduced_of_injective (PowerSeries.quotientSpanXAlgEquiv S S)
     (PowerSeries.quotientSpanXAlgEquiv S S).injective
-  exact exists_pair_away_of_reduced (PowerSeries.X : PowerSeries S)
+  exact exists_pair_away_of_isReduced_quotient (PowerSeries.X : PowerSeries S)
     (Localization.Away PowerSeries.X) (PowerSeries.X_mem_nonZeroDivisors S)
 
 /-- The integer Laurent series coefficient pair in the away uniformity at `X`. -/

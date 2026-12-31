@@ -60,7 +60,7 @@ private theorem eventually_half_le_convolutionPower [IsProbabilityMeasure ν]
   have hmeas := TauCeti.tendstoInMeasure_sampleMean_of_iid _ ν _
     ν.isIndependentIdenticallyDistributed_eval_infinitePi (fun k : ℕ ↦ (k : ℝ))
     (integrable_natCast_of_offspringMean_eq_one hcrit)
-  simp only [hmean, inv_mul_eq_div, tendstoInMeasure_iff_measureReal_dist] at hmeas
+  simp only [hmean, smul_eq_mul, inv_mul_eq_div, tendstoInMeasure_iff_measureReal_dist] at hmeas
   filter_upwards [(hmeas δ hδ).eventually (ge_mem_nhds one_half_pos), eventually_gt_atTop 0]
     with n hn hn0
   have hn0' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
