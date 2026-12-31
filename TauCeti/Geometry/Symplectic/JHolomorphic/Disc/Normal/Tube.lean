@@ -34,10 +34,10 @@ composite
 
 `Ψ(ξ) = e(normalDiscMap (ν ξ))`.
 
-On a disc bundle of `L` of small radius `Ψ` is `C^n`, if the data on `E` are of class `C^(n+3)` and
-those on `L` of class `C^n`, its restriction to the complex line of every
-unit vector is a pseudoholomorphic disc, and its derivative along the fibres at the zero vectors is
-that of `e ∘ ν` (`TauCeti.exists_pos_contMDiffOn_normalTubeMap`). If moreover the zero section is
+Let `n ≠ 0`, let the data on `E` be of class `C^(n+3)` and those on `L` of class `C^n`. Then on a
+disc bundle of `L` of small radius `Ψ` is `C^n`, its restriction to the complex line of every unit
+vector is a pseudoholomorphic disc, and its derivative along the fibres at the zero vectors is that
+of `e ∘ ν` (`TauCeti.exists_pos_contMDiffOn_normalTubeMap`). If moreover the zero section is
 embedded in `X`, transversely to the directions in `L`, and `dim X = dim B + 2`, then on a smaller
 disc bundle `Ψ` is an injective `C^n` local diffeomorphism, hence a diffeomorphism onto an open
 neighbourhood of the image of `B`, and the discs are embedded and pairwise disjoint

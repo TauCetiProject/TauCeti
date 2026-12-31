@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FormalMultilinearSeries
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.RCLike.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -37,7 +38,7 @@ differentiability of `u` is needed.
   `D_y ∂ₜ u (x, t)` within `s` at `t`.
 
 The second statement is the case `G = ℝ` of a theorem on functions of two variables in arbitrary
-real normed spaces `E` and `G`:
+normed spaces `E`, `F` and `G` over `ℝ` or `ℂ`:
 
 * `TauCeti.hasFDerivWithinAt_fderiv_flip_of_continuousWithinAt`: if `D_x D_y u` is jointly
   continuous at `(x, y)`, with derivatives in `y` taken within a convex set `s ⊆ G`, then
@@ -80,8 +81,11 @@ namespace TauCeti
 open Set Filter Metric
 open scoped Topology
 
-variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G]
+
+section Real
+
+variable [NormedSpace ℝ E] [NormedSpace ℝ F]
 
 /-- **Peano's theorem on mixed partial derivatives**, differentiating a time derivative in space.
 Let `u : E → ℝ → F`, let `s ⊆ ℝ` be convex, and let `t ∈ s` be a point at which derivatives within
@@ -135,19 +139,32 @@ theorem hasFDerivAt_timeDeriv_of_continuousWithinAt {u : E → ℝ → F}
   · filter_upwards [hg] with y hy
     exact hasDerivWithinAt_iff_tendsto_slope.1 hy
 
+end Real
+
+section RCLike
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [NormedSpace 𝕜 E]
+  [NormedSpace 𝕜 F] [NormedSpace 𝕜 G]
+
 /-- **Mixed partial derivatives in two normed spaces**, within a convex set. Let `u : E → G → F` be
-a function of two variables in real normed spaces, let `s ⊆ G` be convex, and let `y ∈ s`. Suppose
+a function of two variables in normed spaces over `ℝ` or `ℂ`, let `s ⊆ G` be convex, and let
+`y ∈ s`. Suppose
 that `v η` is the derivative of `u(·, η)` at `x` for `η ∈ s` near `y`, and that for `ξ` near `x` and
 `η ∈ s` near `y` the function `u(ξ, ·)` has derivative `g(ξ, η)` within `s` at `η`, whose derivative
 in `ξ` is `w(ξ, η)`, with `w` jointly continuous at `(x, y)`. Then `v` is differentiable within `s`
-at `y`, and its derivative is `w(x, y)` with the two arguments exchanged. -/
-theorem hasFDerivWithinAt_fderiv_flip_of_continuousWithinAt {u : E → G → F} {v : G → E →L[ℝ] F}
-    {g : E → G → G →L[ℝ] F} {w : E → G → E →L[ℝ] G →L[ℝ] F} {s : Set G} {x : E} {y : G}
-    (hs : Convex ℝ s) (hy : y ∈ s) (hv : ∀ᶠ η in 𝓝[s] y, HasFDerivAt (u · η) (v η) x)
+at `y`, and its derivative is `w(x, y)` with the two arguments exchanged. Convexity of `s` refers to
+a real structure on `G`, such as the one obtained by restricting scalars. -/
+theorem hasFDerivWithinAt_fderiv_flip_of_continuousWithinAt [NormedSpace ℝ G] {u : E → G → F}
+    {v : G → E →L[𝕜] F} {g : E → G → G →L[𝕜] F} {w : E → G → E →L[𝕜] G →L[𝕜] F} {s : Set G}
+    {x : E} {y : G} (hs : Convex ℝ s) (hy : y ∈ s)
+    (hv : ∀ᶠ η in 𝓝[s] y, HasFDerivAt (u · η) (v η) x)
     (hg : ∀ᶠ p in 𝓝 x ×ˢ 𝓝[s] y, HasFDerivWithinAt (u p.1) (g p.1 p.2) s p.2)
     (hw : ∀ᶠ p in 𝓝 x ×ˢ 𝓝[s] y, HasFDerivAt (g · p.2) (w p.1 p.2) p.1)
     (hwc : ContinuousWithinAt (fun p : E × G ↦ w p.1 p.2) (univ ×ˢ s) (x, y)) :
     HasFDerivWithinAt v (w x y).flip s y := by
+  -- Balls in `E` are convex for the real structure obtained by restricting scalars.
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   rw [ContinuousWithinAt, nhdsWithin_prod_eq, nhdsWithin_univ] at hwc
   rw [hasFDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro c hc
@@ -181,23 +198,29 @@ theorem hasFDerivWithinAt_fderiv_flip_of_continuousWithinAt {u : E → G → F} 
   · ring
 
 /-- **Mixed partial derivatives in two normed spaces.** Let `u : E → G → F` be a function of two
-variables in real normed spaces. Suppose that `v η` is the derivative of `u(·, η)` at `x` for `η`
-near `y`, and that near `(x, y)` the function `u(ξ, ·)` has derivative `g(ξ, η)` at `η`, whose
-derivative in `ξ` is `w(ξ, η)`, with `w` continuous at `(x, y)`. Then `v` is
+variables in normed spaces over `ℝ` or `ℂ`. Suppose that `v η` is the derivative of `u(·, η)` at
+`x` for `η` near `y`, and that near `(x, y)` the function `u(ξ, ·)` has derivative `g(ξ, η)` at `η`,
+whose derivative in `ξ` is `w(ξ, η)`, with `w` continuous at `(x, y)`. Then `v` is
 differentiable at `y`, and its derivative is `w(x, y)` with the two arguments exchanged. -/
-theorem hasFDerivAt_fderiv_flip_of_continuousAt {u : E → G → F} {v : G → E →L[ℝ] F}
-    {g : E → G → G →L[ℝ] F} {w : E → G → E →L[ℝ] G →L[ℝ] F} {x : E} {y : G}
+theorem hasFDerivAt_fderiv_flip_of_continuousAt {u : E → G → F} {v : G → E →L[𝕜] F}
+    {g : E → G → G →L[𝕜] F} {w : E → G → E →L[𝕜] G →L[𝕜] F} {x : E} {y : G}
     (hv : ∀ᶠ η in 𝓝 y, HasFDerivAt (u · η) (v η) x)
     (hg : ∀ᶠ p in 𝓝 (x, y), HasFDerivAt (u p.1) (g p.1 p.2) p.2)
     (hw : ∀ᶠ p in 𝓝 (x, y), HasFDerivAt (g · p.2) (w p.1 p.2) p.1)
     (hwc : ContinuousAt (fun p : E × G ↦ w p.1 p.2) (x, y)) :
     HasFDerivAt v (w x y).flip y := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ G := .restrictScalars ℝ 𝕜 G
   rw [nhds_prod_eq] at hg hw
   rw [← hasFDerivWithinAt_univ]
   exact hasFDerivWithinAt_fderiv_flip_of_continuousWithinAt convex_univ (mem_univ y)
     (by rwa [nhdsWithin_univ])
     (by simpa only [nhdsWithin_univ, hasFDerivWithinAt_univ] using hg)
     (by rwa [nhdsWithin_univ]) hwc.continuousWithinAt
+
+end RCLike
+
+variable [NormedSpace ℝ E] [NormedSpace ℝ F]
 
 /-- **Peano's theorem on mixed partial derivatives**, differentiating a spatial derivative in
 time. Let `u : E → ℝ → F`, let `s ⊆ ℝ` be convex, and let `t ∈ s`. Suppose that `v τ` is the

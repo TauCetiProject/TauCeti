@@ -23,7 +23,9 @@ fields in coordinates `(z, w)` from a disc bundle over `C`, given by a map `F(z,
 through `z`. The tube map of `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Foliation`,
 `Φ(p, w) = ι p + u_{p, ξ₀}(w)`, built from the `J`-holomorphic discs `u_{p, ξ₀}` through the
 points `ι p` of a piece of the curve with first jet `ξ₀`, is such a map: it is an antilipschitz
-`C¹` embedding of a tube `‖p - p₀‖ < δ`, `|w| < ε` onto an open set. This file inverts it, and
+embedding of a tube `‖p - p₀‖ < δ`, `|w| < ε` onto an open set. It is of class `C^n` for structures
+of class `C^(n+2)`, `n ≥ 1`, when `E` is finite dimensional and `‖ξ₀‖ < 1`; here it is used as a
+`C¹` embedding. This file inverts it, and
 reads the almost complex structure in the resulting coordinates.
 
 When `E × ℂ` and the ambient space `F` have the same real dimension, the tube map is a chart on
@@ -52,9 +54,11 @@ a chart with `C¹` inverse by the inverse function theorem
   base coordinate is holomorphic along the curve.
 
 The same block form for a chart whose first factor is the disc variable, built from discs with
-varying centres, is `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.FamilyChart`. The chart here is
-only `C¹`, so the structure read in it is only continuous; estimates that differentiate the
-structure need more regularity of the tube map in the base point.
+varying centres, is `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.FamilyChart`. The chart is
+stated here for `C³` structures and so only as a `C¹` chart, in which the structure read is
+continuous. The tube map of `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Foliation` is `C^n` for
+structures of class `C^(n+2)`, `n ≥ 1` (for finite-dimensional `E` and `‖ξ₀‖ < 1`), which is the
+regularity that estimates differentiating the structure read in the chart call for.
 
 ## References
 

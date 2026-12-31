@@ -154,18 +154,24 @@ theorem prodMk {g : P → X → V'} (hf : ContDiffOnCompacts 𝕜 n f S Ω)
   ((hf.continuousLinearMap_comp (.inl 𝕜 V V')).add
     (hg.continuousLinearMap_comp (.inr 𝕜 V V'))).congr fun p _ z _ ↦ by simp
 
+/-- Applying a `C^n` family of linear maps to a `C^n` family of vectors. -/
+theorem clm_apply {A : P → X → E →L[𝕜] V} {v : P → X → E} (hA : ContDiffOnCompacts 𝕜 n A S Ω)
+    (hv : ContDiffOnCompacts 𝕜 n v S Ω) :
+    ContDiffOnCompacts 𝕜 n (fun p z ↦ A p z (v p z)) S Ω := fun K hK ↦ by
+  obtain ⟨U, hU, hUA⟩ := hA K hK
+  obtain ⟨U', hU', hUv⟩ := hv K hK
+  refine ⟨fun p ↦ ContinuousMap.applyContinuousLinearMap (𝕜 := 𝕜) (U p) (U' p), ?_,
+    fun p hp z ↦ ?_⟩
+  · exact ((ContinuousMap.applyContinuousLinearMap (𝕜 := 𝕜)).contDiff.comp_contDiffOn
+      hU).clm_apply hU'
+  · simp [hUA p hp z, hUv p hp z]
+
 /-- The values `A p z q` of a `C^n` family of linear maps are a `C^n` family with parameters
 `(p, q)`. -/
 theorem clm_apply_snd {A : P → X → E →L[𝕜] V} (h : ContDiffOnCompacts 𝕜 n A S Ω) :
-    ContDiffOnCompacts 𝕜 n (fun (q : P × E) z ↦ A q.1 z q.2) (S ×ˢ univ) Ω := fun K hK ↦ by
-  obtain ⟨U, hU, hUA⟩ := h K hK
-  refine ⟨fun q ↦ ContinuousMap.applyContinuousLinearMap (𝕜 := 𝕜) (U q.1)
-    (ContinuousLinearMap.const 𝕜 K q.2), ?_, fun q hq z ↦ ?_⟩
-  · exact ((ContinuousMap.applyContinuousLinearMap (𝕜 := 𝕜)).contDiff.comp_contDiffOn
-      (hU.comp contDiffOn_fst fun q (hq : q ∈ S ×ˢ univ) ↦ hq.1)).clm_apply
-        ((ContinuousLinearMap.const 𝕜 K : E →L[𝕜] C(K, E)).contDiff.comp_contDiffOn
-          contDiffOn_snd)
-  · simp [hUA q.1 hq.1 z]
+    ContDiffOnCompacts 𝕜 n (fun (q : P × E) z ↦ A q.1 z q.2) (S ×ˢ univ) Ω :=
+  (h.comp contDiffOn_fst fun _ (hq : _ ∈ S ×ˢ univ) ↦ hq.1).clm_apply
+    (const_right_of_contDiffOn contDiffOn_snd)
 
 /-- For `Ω` open in a locally compact Hausdorff (more generally, weakly locally compact R1) space, a
 `C^n` family is jointly continuous on `S × Ω`. -/
@@ -190,16 +196,13 @@ end ContDiffOnCompacts
 
 /-- A jointly continuous family is a `C^0` family, uniformly on compact sets. -/
 theorem contDiffOnCompacts_zero_of_continuousOn (h : ContinuousOn (uncurry f) (S ×ˢ Ω)) :
-    ContDiffOnCompacts 𝕜 0 f S Ω := fun K hK ↦ by
-  classical
-  have hc : Continuous fun x : S × K ↦ f x.1 x.2 :=
-    h.comp_continuous (f := fun x : S × K ↦ ((x.1 : P), (x.2 : X))) (by fun_prop)
-      fun x ↦ ⟨x.1.property, hK x.2.property⟩
-  let U : C(S, C(K, V)) := ContinuousMap.curry ⟨_, hc⟩
-  refine ⟨fun p ↦ if hp : p ∈ S then U ⟨p, hp⟩ else 0, contDiffOn_zero.2 ?_, fun p hp z ↦ ?_⟩
-  · rw [continuousOn_iff_continuous_domRestrict]
-    exact U.continuous.congr fun p ↦ by simp [Set.domRestrict]
-  · simp [hp, U]
+    ContDiffOnCompacts 𝕜 0 f S Ω := fun K hK ↦
+  ⟨fun p ↦ ContinuousMap.mkD (fun z : K ↦ f p z) 0,
+    contDiffOn_zero.2 (ContinuousMap.continuousOn_mkD_of_uncurry (fun p (z : K) ↦ f p z) 0
+      (h.comp (f := fun x : P × K ↦ (x.1, (x.2 : X))) (by fun_prop)
+        fun x (hx : x ∈ S ×ˢ univ) ↦ ⟨hx.1, hK x.2.property⟩)),
+    fun p hp z ↦ ContinuousMap.mkD_apply_of_continuous (h.comp_continuous
+      (f := fun z : K ↦ (p, (z : X))) (by fun_prop) fun z ↦ ⟨hp, hK z.property⟩)⟩
 
 /-- **For `Ω` open in a locally compact Hausdorff space, a `C^0` family is a jointly continuous
 family.** More generally, for `Ω` open in a weakly locally compact R1 space, a family is `C^0`,
@@ -228,7 +231,7 @@ family `f` is `C^(n+1)` for `p ∈ S`, uniformly on compact subsets of `Ω`, if 
 `p ∈ S`, is continuous on `Ω`, the family is differentiable in the parameter at each point of
 `S × Ω`, and its derivatives form a `C^n` family. -/
 theorem contDiffOnCompacts_succ_iff [WeaklyLocallyCompactSpace X] [R1Space X]
-    [FiniteDimensional 𝕜 P] {n : ℕ} (hS : IsOpen S) (hΩ : IsOpen Ω) :
+    [FiniteDimensional 𝕜 P] {n : ℕ∞} (hS : IsOpen S) (hΩ : IsOpen Ω) :
     ContDiffOnCompacts 𝕜 (n + 1) f S Ω ↔ (∀ p ∈ S, ContinuousOn (f p) Ω) ∧
       (∀ p ∈ S, ∀ z ∈ Ω, DifferentiableAt 𝕜 (f · z) p) ∧
       ContDiffOnCompacts 𝕜 n (fun p z ↦ fderiv 𝕜 (f · z) p) S Ω := by
@@ -251,12 +254,11 @@ theorem contDiffOnCompacts_succ_iff [WeaklyLocallyCompactSpace X] [R1Space X]
         fun p hp z ↦ ?_⟩
       exact (congrArg (fun L : P →L[𝕜] V ↦ L v) (hd hU hUf hp z).fderiv).symm
   · rintro ⟨hc, hd, h⟩ K hK
-    classical
     obtain ⟨G, hG, hGf⟩ := h K hK
-    let U (p : P) : C(K, V) :=
-      if hp : p ∈ S then ⟨fun z ↦ f p z, (hc p hp).comp_continuous continuous_subtypeVal
-        fun z ↦ hK z.property⟩ else 0
-    have hUf : ∀ p ∈ S, ∀ z : K, U p z = f p z := fun p hp z ↦ by simp [U, hp]
+    let U (p : P) : C(K, V) := ContinuousMap.mkD (fun z : K ↦ f p z) 0
+    have hUf : ∀ p ∈ S, ∀ z : K, U p z = f p z := fun p hp z ↦
+      ContinuousMap.mkD_apply_of_continuous
+        ((hc p hp).comp_continuous continuous_subtypeVal fun z ↦ hK z.property)
     have hU (p : P) (hp : p ∈ S) : HasFDerivAt U ((ContinuousMap.applyContinuousLinearMap
         (𝕜 := 𝕜) (G p)).comp (ContinuousLinearMap.const 𝕜 K)) p := by
       refine ContinuousMap.hasFDerivAt_of_apply ?_ (hG.continuousOn.continuousAt (hS.mem_nhds hp))

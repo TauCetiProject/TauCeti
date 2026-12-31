@@ -852,7 +852,7 @@ private theorem contDiffOn_uncurry_rescaled_disc [FiniteDimensional ℝ E] [Fini
     (fun q hq ↦ (hdisc _ (hSU hq).1 _ (hSU hq).2).1.differentiableOn one_ne_zero)
     (fun q hq z hz ↦ ?_) hfam hfam').contDiffAt
       ((hS.prod isOpen_ball).mem_nhds ⟨hpS, hz⟩)).contDiffWithinAt
-  · exact (((hJW hx).1.of_le (by gcongr; norm_num)).comp x
+  · exact (((hJW hx).1.of_le (by gcongr <;> norm_num)).comp x
       (f := fun x : (E × F) × F ↦ (x.1.1, x.2)) (by fun_prop)).contDiffWithinAt
   · rw [inv_smul_smul₀ ht.ne', mem_ball_zero_iff]
     exact (hb _ (hSU hq).1 _ (hSU hq).2 _ (hscale hz)).trans_lt (by norm_num)

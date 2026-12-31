@@ -38,9 +38,9 @@ the direction `ξ / ‖ξ‖`, which is singular at `ξ = 0`, but on a line subb
 singularity cancels: there `Φ(ν (w s(b))) = u_{b, c ν s(b)}(w / c)` for any local unit frame `s` of
 `L`, which can be chosen as smooth as `L`. Hence, for suitable `c` and `t`, `Φ ∘ ν` is `C^n` on a
 disc bundle of `L` of small radius, including the zero section, over a compact set of base points,
-if `J` is of class `C^(n+2)`
-(`TauCeti.exists_pos_contMDiffAt_normalDiscMap`). For `L = N_C ⊆ TX|_C` this is the global patching
-of the families of normal discs of all local unit frames.
+if `n ≠ 0`, `B`, `E` and `J` are of class `C^(n+2)`, and `L`, `ν` and the squared fibre norm of `L`
+are of class `C^n` (`TauCeti.exists_pos_contMDiffAt_normalDiscMap`). For `L = N_C ⊆ TX|_C` this is
+the global patching of the families of normal discs of all local unit frames.
 
 ## References
 

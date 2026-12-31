@@ -178,9 +178,9 @@ mixed derivatives agree. -/
 private theorem IsCurveFamily.hasFDerivAt_fderiv_param (h : IsCurveFamily J W (n + 1) u S Ω)
     (hS : IsOpen S) (hΩ : IsOpen Ω) {p : P} (hp : p ∈ S) {z : ℂ} (hz : z ∈ Ω) :
     HasFDerivAt (fun ζ ↦ fderiv ℝ (u · ζ) p) (fderiv ℝ (fun p ↦ fderiv ℝ (u p) z) p).flip z := by
-  obtain ⟨-, hd, -⟩ := (contDiffOnCompacts_succ_iff hS hΩ).1 (by exact_mod_cast h.family)
+  obtain ⟨-, hd, -⟩ := (contDiffOnCompacts_succ_iff (n := n) hS hΩ).1 (by exact_mod_cast h.family)
   obtain ⟨-, hdD, hDf⟩ :=
-    (contDiffOnCompacts_succ_iff hS hΩ).1 (by exact_mod_cast h.family_fderiv)
+    (contDiffOnCompacts_succ_iff (n := n) hS hΩ).1 (by exact_mod_cast h.family_fderiv)
   have hmem : ∀ᶠ x in 𝓝 (p, z), x ∈ S ×ˢ Ω := (hS.prod hΩ).mem_nhds ⟨hp, hz⟩
   exact hasFDerivAt_fderiv_flip_of_continuousAt (u := u) (g := fun p z ↦ fderiv ℝ (u p) z)
     (w := fun p z ↦ fderiv ℝ (fun p ↦ fderiv ℝ (u p) z) p)
@@ -196,9 +196,9 @@ private theorem IsCurveFamily.paramTangent (h : IsCurveFamily J W (n + 1) u S Ω
     (hJ : IsStructure J W 1) (hS : IsOpen S) (hΩ : IsOpen Ω) :
     IsCurveFamily (tangentStructure J) (W ×ˢ univ) n
       (fun (q : P × P) z ↦ (u q.1 z, fderiv ℝ (u · z) q.1 q.2)) (S ×ˢ univ) Ω := by
-  obtain ⟨-, hd, hf⟩ := (contDiffOnCompacts_succ_iff hS hΩ).1 (by exact_mod_cast h.family)
+  obtain ⟨-, hd, hf⟩ := (contDiffOnCompacts_succ_iff (n := n) hS hΩ).1 (by exact_mod_cast h.family)
   obtain ⟨-, hdD, hDf⟩ :=
-    (contDiffOnCompacts_succ_iff hS hΩ).1 (by exact_mod_cast h.family_fderiv)
+    (contDiffOnCompacts_succ_iff (n := n) hS hΩ).1 (by exact_mod_cast h.family_fderiv)
   have hn := h.of_le n.le_succ
   have hfst : MapsTo Prod.fst (S ×ˢ (univ : Set P)) S := fun q hq ↦ hq.1
   refine isCurveFamily_of_hasFDerivAt hΩ (D := fun q z ↦ (fderiv ℝ (u q.1) z).prod
@@ -359,7 +359,7 @@ private theorem IsCurveFamily.hasFDerivAt_fderiv_param_apply [FiniteDimensional 
     ∀ q, (fderiv ℝ (fun ζ ↦ fderiv ℝ (fun p ↦ fderiv ℝ (u p) ζ v) p) z).flip q =
       .snd ℝ V V ∘L fderiv ℝ (fun ζ ↦ fderiv ℝ (fun z ↦ (u p z, fderiv ℝ (u · z) p q)) ζ v) z := by
   obtain ⟨-, hdD, -⟩ :=
-    (contDiffOnCompacts_succ_iff hS hΩ).1 (by exact_mod_cast h.family_fderiv)
+    (contDiffOnCompacts_succ_iff (n := n) hS hΩ).1 (by exact_mod_cast h.family_fderiv)
   have ht := h.paramTangent (hJ.of_le (by norm_num)) hS hΩ
   -- `ζ ↦ D_p D_v u(ζ) q` is the second component of `D_v (u, D_p u q)`, which is `C¹`.
   have hsnd (q : P) {ζ : ℂ} (hζ : ζ ∈ Ω) : fderiv ℝ (fun p ↦ fderiv ℝ (u p) ζ v) p q =
@@ -391,7 +391,7 @@ private theorem IsCurveFamily.contDiffOnCompacts_succ_fderiv_fderiv [FiniteDimen
       fderiv ℝ (fun z ↦ (u q.1 z, fderiv ℝ (u · z) q.1 q.2)) ζ v) z) (S ×ˢ univ) Ω) :
     ContDiffOnCompacts ℝ (n + 1) (fun p z ↦ fderiv ℝ (fun ζ ↦ fderiv ℝ (u p) ζ v) z) S Ω := by
   obtain ⟨-, hdD, -⟩ :=
-    (contDiffOnCompacts_succ_iff hS hΩ).1 (by exact_mod_cast h.family_fderiv)
+    (contDiffOnCompacts_succ_iff (n := n) hS hΩ).1 (by exact_mod_cast h.family_fderiv)
   set m : P → ℂ → P →L[ℝ] V := fun p ζ ↦ fderiv ℝ (fun p ↦ fderiv ℝ (u p) ζ v) p
   have hm {p : P} (hp : p ∈ S) {z : ℂ} (hz : z ∈ Ω) :=
     h.hasFDerivAt_fderiv_param_apply hJ hS hΩ v hp hz
@@ -418,7 +418,7 @@ private theorem IsCurveFamily.contDiffOnCompacts_succ_fderiv_fderiv [FiniteDimen
       (hmf.continuousOn_uncurry hΩ).continuousAt ((hS.prod hΩ).mem_nhds ⟨hp, hz⟩)
     exact ((ContinuousLinearMap.flipₗᵢ ℝ P ℂ V).continuous.continuousAt.comp hc).comp_of_eq
       (f := fun x : ℂ × P ↦ (x.2, x.1)) (by fun_prop) rfl
-  exact (contDiffOnCompacts_succ_iff hS hΩ).2
+  exact (contDiffOnCompacts_succ_iff (n := n) hS hΩ).2
     ⟨fun p hp ↦ (hu hp).continuousOn_fderiv_of_isOpen hΩ le_rfl,
       fun p hp z hz ↦ (hflip hp hz).differentiableAt,
       hmf.congr fun p hp z hz ↦ (hflip hp hz).fderiv⟩
@@ -466,7 +466,7 @@ private theorem contDiffOn_uncurry_of_isCurveFamily (n : ℕ) :
     exact contDiffOn_zero.2 (h.family.continuousOn_uncurry hΩ)
   | succ n ih =>
     intro P _ _ _ V _ _ _ J W u S Ω h hJ hS hΩ
-    obtain ⟨-, hd, -⟩ := (contDiffOnCompacts_succ_iff hS hΩ).1 (by exact_mod_cast h.family)
+    obtain ⟨-, hd, -⟩ := (contDiffOnCompacts_succ_iff (n := n) hS hΩ).1 (by exact_mod_cast h.family)
     have hn := h.of_le n.le_succ
     -- Both partial derivatives are components of `C^n` families for the induced structure.
     have hP : ContDiffOn ℝ n (fun x : P × ℂ ↦ fderiv ℝ (u · x.2) x.1) (S ×ˢ Ω) :=
@@ -482,13 +482,8 @@ private theorem contDiffOn_uncurry_of_isCurveFamily (n : ℕ) :
       (D₁ := fun p z ↦ fderiv ℝ (u · z) p) (D₂ := fun p z ↦ fderiv ℝ (u p) z)
       (fun p hp z hz ↦ (hd p hp z hz).hasFDerivAt) (fun p hp z hz ↦ h.hasFDerivAt hΩ hp hz) hP hC
 
-/-- **Joint regularity of families of pseudoholomorphic curves.** Let `J p x`, for `(p, x)` in an
-open subset `W` of `P × V`, be a complex structure on the finite-dimensional space `V`, of class
-`C^(n+1)` in the parameter `p` and the point `x` together. Let `u p`, for `p` in an open set `S`,
-be differentiable solutions of the Cauchy–Riemann equation `∂ₜu = J p (u) ∂ₛu` on an open set
-`Ω ⊆ ℂ`, such that `p ↦ u p` and `p ↦ D(u p)` are `C^n` maps into the continuous functions on every
-compact subset of `Ω`. Then `(p, z) ↦ u p z` is of class `C^n` on `S × Ω`. -/
-theorem contDiffOn_uncurry_of_fderiv_apply_I_eq {P : Type u} [NormedAddCommGroup P]
+/-- The case `n : ℕ` of `TauCeti.contDiffOn_uncurry_of_fderiv_apply_I_eq`. -/
+private theorem contDiffOn_uncurry_of_fderiv_apply_I_eq_of_nat {P : Type u} [NormedAddCommGroup P]
     [NormedSpace ℝ P] [FiniteDimensional ℝ P] {V : Type v} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [FiniteDimensional ℝ V] {n : ℕ} {J : P → V → V →L[ℝ] V} {W : Set (P × V)} {u : P → ℂ → V}
     {S : Set P} {Ω : Set ℂ} (hW : IsOpen W) (hJ : ContDiffOn ℝ (n + 1) (uncurry J) W)
@@ -525,5 +520,33 @@ theorem contDiffOn_uncurry_of_fderiv_apply_I_eq {P : Type u} [NormedAddCommGroup
         (ContinuousLinearMap.prodₗᵢ ℝ : ((ℂ →L[ℝ] P × P) × (ℂ →L[ℝ] V)) ≃ₗᵢ[ℝ]
           (ℂ →L[ℝ] (P × P) × V)).toContinuousLinearEquiv.toContinuousLinearMap)
   exact contDiff_snd.comp_contDiffOn (contDiffOn_uncurry_of_isCurveFamily n hcurve hstr hS hΩ)
+
+/-- **Joint regularity of families of pseudoholomorphic curves.** Let `J p x`, for `(p, x)` in an
+open subset `W` of `P × V`, be a complex structure on the finite-dimensional space `V`, of class
+`C^(n+1)` in the parameter `p` and the point `x` together. Let `u p`, for `p` in an open set `S`,
+be differentiable solutions of the Cauchy–Riemann equation `∂ₜu = J p (u) ∂ₛu` on an open set
+`Ω ⊆ ℂ`, such that `p ↦ u p` and `p ↦ D(u p)` are `C^n` maps into the continuous functions on every
+compact subset of `Ω`. Then `(p, z) ↦ u p z` is of class `C^n` on `S × Ω`. Here `n` is finite or
+`∞`. -/
+theorem contDiffOn_uncurry_of_fderiv_apply_I_eq {P : Type u} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [FiniteDimensional ℝ P] {V : Type v} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] {n : ℕ∞} {J : P → V → V →L[ℝ] V} {W : Set (P × V)} {u : P → ℂ → V}
+    {S : Set P} {Ω : Set ℂ} (hW : IsOpen W) (hJ : ContDiffOn ℝ (n + 1) (uncurry J) W)
+    (hJJ : ∀ x ∈ W, ∀ v, J x.1 x.2 (J x.1 x.2 v) = -v) (hS : IsOpen S) (hΩ : IsOpen Ω)
+    (huW : ∀ p ∈ S, ∀ z ∈ Ω, (p, u p z) ∈ W) (hu : ∀ p ∈ S, DifferentiableOn ℝ (u p) Ω)
+    (hCR : ∀ p ∈ S, ∀ z ∈ Ω, fderiv ℝ (u p) z I = J p (u p z) (fderiv ℝ (u p) z 1))
+    (hfam : ContDiffOnCompacts ℝ n u S Ω)
+    (hfam' : ContDiffOnCompacts ℝ n (fun p z ↦ fderiv ℝ (u p) z) S Ω) :
+    ContDiffOn ℝ n (uncurry u) (S ×ˢ Ω) := by
+  induction n using ENat.recTopCoe with
+  | top =>
+    -- A smooth family is `C^k` for every `k`, so the finite case applies to each order.
+    refine contDiffOn_infty.2 fun k ↦ ?_
+    have hk : (k : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := by exact_mod_cast le_top
+    exact contDiffOn_uncurry_of_fderiv_apply_I_eq_of_nat hW (hJ.of_le (by gcongr)) hJJ hS hΩ huW
+      hu hCR (hfam.of_le hk) (hfam'.of_le hk)
+  | coe n =>
+    exact contDiffOn_uncurry_of_fderiv_apply_I_eq_of_nat hW (by exact_mod_cast hJ) hJJ hS hΩ huW hu
+      hCR (by exact_mod_cast hfam) (by exact_mod_cast hfam')
 
 end TauCeti

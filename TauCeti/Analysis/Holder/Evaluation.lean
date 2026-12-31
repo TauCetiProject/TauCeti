@@ -48,8 +48,11 @@ continuous function, and evaluations at distinct points are not close in the ope
 close the points are.
 
 Families of solutions of elliptic equations, such as pseudoholomorphic discs, are produced by the
-implicit function theorem as smooth families of Hölder fields; these results turn them into jointly
-continuously differentiable maps of the parameter and the point.
+implicit function theorem as smooth families of Hölder fields. The evaluation theorems above turn
+any such family into a jointly continuously differentiable map of the parameter and the point, with
+no equation needed. For solutions of an elliptic equation, `contDiffOnCompacts_of_apply_eq` gives
+families that are `C^n` uniformly on compact sets, and for pseudoholomorphic discs
+`TauCeti.contDiffOn_uncurry_of_fderiv_apply_I_eq` turns these into jointly `C^n` maps.
 -/
 
 public section
