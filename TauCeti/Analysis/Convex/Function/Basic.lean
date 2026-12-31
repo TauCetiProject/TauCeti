@@ -368,7 +368,8 @@ theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsS
 /-- For `l ≤ u`, suppose `F u ≤ F w`, `F t ≤ F w`, and `F` is bounded by `F u` on `[u, t)` and
 by `max (F u) (F t)` on `[t, w)`. An affine bound on `[l, u]` and `[w, ∞)` then holds on
 `[l, ∞)` if it also holds at `t` or `F t ≤ F u`. -/
-theorem le_affine_of_le_outside {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
+theorem le_affine_of_le_outside {K : Type*} [Semiring K] [LinearOrder K]
+    [IsStrictOrderedRing K] [ExistsAddOfLE K]
     {F : K → K} {a b l u t w : K}
     (h1 : ∀ s ∈ Ico u t, F s ≤ F u)
     (h2 : ∀ s ∈ Ico t w, F s ≤ max (F u) (F t)) (hu : l ≤ u) (hFuw : F u ≤ F w) (hFtw : F t ≤ F w)
