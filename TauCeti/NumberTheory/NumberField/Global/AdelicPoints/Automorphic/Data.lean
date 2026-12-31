@@ -19,7 +19,8 @@ For the affine algebraic group with coordinate Hopf algebra `H` over a
 number field `K`, fix an embedding into a general linear group, an integral
 model and maximal compact subgroups at infinity.
 
-The height is evaluated on the adelic group after reassembling its coordinates.
+The height is evaluated on the adelic group after reassembling its coordinates; it is
+also a `TauCeti.GroupHeight` (`TauCeti.AdelicPoints.AutomorphicData.groupHeight`).
 Changing the embedding changes the height by at most a polynomial in either
 direction and hence gives the same moderate growth condition.
 -/
@@ -122,6 +123,18 @@ theorem height_infinitePlacesFiniteContinuousMulEquiv (x : AdelicPoints (𝓞 K)
     d.height (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H x) =
       AdelicPoints.height d.embedding.coord x := by
   rw [height, ContinuousMulEquiv.symm_apply_apply]
+
+/-- **The height of the automorphic data as a height on the topological group**
+`(∏_w G(K_w)) × G(𝔸_{K,f})`. -/
+def groupHeight : GroupHeight ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :=
+  (AdelicPoints.groupHeight d.embedding.coord).comp
+    ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm : _ →* _)
+    (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm.continuous
+
+@[simp]
+theorem coe_groupHeight : ⇑d.groupHeight = d.height := by
+  ext x
+  simp [groupHeight, height_def]
 
 variable (g h : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H)
 
