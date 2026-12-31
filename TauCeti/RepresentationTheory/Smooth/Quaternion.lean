@@ -5,42 +5,42 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.Quaternion.Matching.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
-import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.FiniteDimensional
 import TauCeti.RingTheory.Polynomial.ScaleRoots
+import TauCeti.Topology.Algebra.Field
 
 /-!
-# Representations of a quaternion division algebra over a local field
+# Smooth representations of a quaternion division algebra
 
-Let `D = ℍ[K,a,b,c]` be a central quaternion division algebra over a nonarchimedean local field `K`,
-of any characteristic. The irreducible smooth representations `ρ` of `Dˣ` are finite-dimensional
-(`Representation.finiteDimensional_of_isIrreducible_of_isSmooth_units`, in
-`TauCeti.NumberTheory.LocalField.DivisionAlgebra`), so they have a character `u ↦ tr ρ(u)` in the
-elementary sense.
+Let `D = ℍ[K,a,b,c]` be a central quaternion division algebra over a nondiscrete topological field
+`K` with continuous inversion, of any characteristic, such as a nonarchimedean local field. The
+regular elliptic elements of `Dˣ`, whose reduced characteristic polynomial is irreducible and
+separable, are dense, so a smooth representation of `Dˣ` can be studied through its character
+`u ↦ tr ρ(u)` at these elements.
 
-The regular elliptic elements of `Dˣ`, whose reduced characteristic polynomial is irreducible and
-separable, are dense. The local Jacquet–Langlands correspondence relates `ρ` to a representation of
-`GL₂(K)` by an identity `Θ(g) = -tr ρ(u)` at matching regular elliptic elements `u ∈ Dˣ` and
-`g ∈ GL₂(K)`. The results below show what such an identity says about an absolutely irreducible `ρ`,
-for an arbitrary function `Θ` on `GL₂(K)`: it determines `ρ` up to equivalence, and it determines
-the central character of `ρ`. The coefficients are any field; when it is algebraically closed, every
-irreducible smooth representation of `Dˣ` is absolutely irreducible
-(`Representation.IsIrreducible.isAbsolutelyIrreducible`).
+Over a nonarchimedean local field, the local Jacquet–Langlands correspondence relates a
+representation `ρ` of `Dˣ` to a representation of `GL₂(K)` by an identity `Θ(g) = -tr ρ(u)` at
+matching regular elliptic elements `u ∈ Dˣ` and `g ∈ GL₂(K)`. The results below show what such an
+identity says about an absolutely irreducible smooth `ρ`, for an arbitrary function `Θ` on `GL₂(K)`:
+it determines `ρ` up to equivalence, and it determines the central character of `ρ`. The
+coefficients are any field. Over a local field every irreducible smooth representation of `Dˣ` is
+finite-dimensional (`Representation.finiteDimensional_of_isIrreducible_of_isSmooth_units`, in
+`TauCeti.NumberTheory.LocalField.DivisionAlgebra`), so over algebraically closed coefficients it is
+absolutely irreducible (`Representation.IsIrreducible.isAbsolutelyIrreducible`).
 
 ## Main results
 
 In the namespace `TauCeti.QuaternionAlgebra`:
 
-* `nonempty_equiv_iff_forall_character_eq_of_irreducible_of_separable`: an absolutely irreducible
+* `nonempty_equiv_iff_forall_character_eq`: an absolutely irreducible
   smooth representation is equivalent to an irreducible one exactly when their characters agree at
   the regular elliptic elements.
-* `apply_eq_smul_one_iff_forall_character_mul_of_irreducible_of_separable`: whether a unit acts by a
+* `apply_eq_smul_one_iff_forall_character_mul`: whether a unit acts by a
   given scalar can be read off from the character at the regular elliptic elements.
 * `nonempty_equiv_ofLinearCharacter_normForm_iff`: an irreducible smooth representation is the
   composition of a character `χ` with the reduced norm exactly when its trace is `χ (nrd u)` at the
@@ -66,18 +66,19 @@ open _root_.QuaternionAlgebra
 
 namespace TauCeti.QuaternionAlgebra
 
-variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  {a b c : K} [TopologicalSpace ℍ[K,a,b,c]] [IsModuleTopology K ℍ[K,a,b,c]] [IsDomain ℍ[K,a,b,c]]
+variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [IsOpenUnits K]
+  [(𝓝[≠] (0 : K)).NeBot] {a b c : K} [TopologicalSpace ℍ[K,a,b,c]]
+  [IsModuleTopology K ℍ[K,a,b,c]] [IsDomain ℍ[K,a,b,c]]
 
 variable [Algebra.IsCentral K ℍ[K,a,b,c]] {k V W : Type*} [Field k]
   [AddCommGroup V] [Module k V] {ρ : Representation k ℍ[K,a,b,c]ˣ V} [ρ.IsSmooth]
   [AddCommGroup W] [Module k W] {σ : Representation k ℍ[K,a,b,c]ˣ W} [σ.IsSmooth]
 
 /-- **Characters at regular elliptic elements separate representations.** An absolutely irreducible
-smooth representation of the unit group of a central quaternion division algebra over a
-nonarchimedean local field is equivalent to an irreducible smooth one exactly when their characters
-agree at the units whose reduced characteristic polynomial is irreducible and separable. -/
-theorem nonempty_equiv_iff_forall_character_eq_of_irreducible_of_separable
+smooth representation of the unit group of a central quaternion division algebra is equivalent to an
+irreducible smooth one exactly when their characters agree at the units whose reduced characteristic
+polynomial is irreducible and separable. -/
+theorem nonempty_equiv_iff_forall_character_eq
     (hρ : ρ.IsAbsolutelyIrreducible) [σ.IsIrreducible] :
     Nonempty (ρ.Equiv σ) ↔ ∀ u : ℍ[K,a,b,c]ˣ, Irreducible (reducedCharpoly a b c u) →
       (reducedCharpoly a b c u).Separable → ρ.character u = σ.character u := by
@@ -87,9 +88,8 @@ theorem nonempty_equiv_iff_forall_character_eq_of_irreducible_of_separable
   simp only [Set.mem_ofPred_eq, and_imp]
 
 /-- A unit `z` acts by the scalar `d` on an absolutely irreducible smooth representation of
-the unit group of a central quaternion division algebra over a nonarchimedean local field exactly
-when `tr ρ (z * u) = d * tr ρ u` at the regular elliptic units `u`. -/
-theorem apply_eq_smul_one_iff_forall_character_mul_of_irreducible_of_separable
+the unit group of a central quaternion division algebra exactly when `tr ρ (z * u) = d * tr ρ u` at the regular elliptic units `u`. -/
+theorem apply_eq_smul_one_iff_forall_character_mul
     (hρ : ρ.IsAbsolutelyIrreducible) {z : ℍ[K,a,b,c]ˣ} {d : k} :
     ρ z = d • (1 : Module.End k V) ↔
       ∀ u : ℍ[K,a,b,c]ˣ, Irreducible (reducedCharpoly a b c u) →
@@ -103,14 +103,15 @@ theorem apply_eq_smul_one_iff_forall_character_mul_of_irreducible_of_separable
 /-- **Recognising the one-dimensional representations.** An irreducible smooth
 representation `ρ`, over any field, is `χ ∘ nrd`, for a character `χ` of `Kˣ`, exactly when
 `tr ρ u = χ (nrd u)` at the regular elliptic units `u`; then `χ ∘ nrd` is automatically smooth.
-Under the local Jacquet–Langlands correspondence these representations correspond to the twists of
-the Steinberg representation. -/
+Over a nonarchimedean local field these representations correspond to the twists of the Steinberg
+representation, under the local Jacquet–Langlands correspondence. -/
 theorem nonempty_equiv_ofLinearCharacter_normForm_iff [ρ.IsIrreducible] {χ : Kˣ →* kˣ} :
     Nonempty (ρ.Equiv (ofLinearCharacter (χ.comp (Units.map (normFormMonoidHom a b c))))) ↔
       ∀ u : ℍ[K,a,b,c]ˣ, Irreducible (reducedCharpoly a b c u) →
         (reducedCharpoly a b c u).Separable →
           ρ.character u = χ (Units.map (normFormMonoidHom a b c) u) := by
   have := IsModuleTopology.isTopologicalRing K ℍ[K,a,b,c]
+  have := IsOpenUnits.t2Space K
   rw [IsIrreducible.nonempty_equiv_ofLinearCharacter_iff_forall_mem
     ((isOpen_setOf_irreducible_and_separable_reducedCharpoly a b c).preimage Units.continuous_val)
     (dense_setOf_units_irreducible_and_separable_reducedCharpoly a b c)]
@@ -130,8 +131,7 @@ theorem nonempty_equiv_of_forall_isMatching (hirr : ρ.IsAbsolutelyIrreducible) 
     (hσ : ∀ (u : ℍ[K,a,b,c]ˣ) (g : GL (Fin 2) K), IsMatching (u : ℍ[K,a,b,c]) g.val →
       Irreducible g.val.charpoly → g.val.charpoly.Separable → Θ g = -σ.character u) :
     Nonempty (ρ.Equiv σ) := by
-  refine (nonempty_equiv_iff_forall_character_eq_of_irreducible_of_separable hirr).2
-    fun u hu hsep ↦ ?_
+  refine (nonempty_equiv_iff_forall_character_eq hirr).2 fun u hu hsep ↦ ?_
   have h := isMatching_companionGL u
   rw [← h.charpoly_eq] at hu hsep
   exact neg_injective ((hρ u _ h hu hsep).symm.trans (hσ u _ h hu hsep))
@@ -148,8 +148,7 @@ theorem apply_eq_smul_one_of_forall_isMatching (hirr : ρ.IsAbsolutelyIrreducibl
     (hz : ∀ g : GL (Fin 2) K, Irreducible g.val.charpoly → g.val.charpoly.Separable →
       Θ (z • g) = d * Θ g) :
     ρ (Units.map (algebraMap K ℍ[K,a,b,c]).toMonoidHom z) = d • (1 : Module.End k V) := by
-  refine (apply_eq_smul_one_iff_forall_character_mul_of_irreducible_of_separable hirr).2
-    fun u hu hsep ↦ ?_
+  refine (apply_eq_smul_one_iff_forall_character_mul hirr).2 fun u hu hsep ↦ ?_
   obtain ⟨g, h⟩ : ∃ g : GL (Fin 2) K, IsMatching (u : ℍ[K,a,b,c]) g.val :=
     ⟨_, isMatching_companionGL u⟩
   -- The scalar multiple `z u` is again regular elliptic, and it matches `z g`.

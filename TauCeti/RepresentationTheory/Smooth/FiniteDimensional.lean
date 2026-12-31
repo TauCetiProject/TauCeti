@@ -14,7 +14,7 @@ import TauCeti.RepresentationTheory.Irreducible.Absolute.MatrixCoefficient
 import TauCeti.RepresentationTheory.Irreducible.CentralElement
 import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
-import TauCeti.Topology.LocallyConstant.Comap
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Finite-dimensional smooth representations and their characters

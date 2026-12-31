@@ -10,8 +10,7 @@ public import TauCeti.Topology.LocallyConstant.Fiber
 /-!
 # Injectivity and surjectivity of pullback on locally constant functions
 
-Two locally constant functions that agree on a dense set are equal (`IsLocallyConstant.ext_on`). So,
-for any continuous map `φ : C(Y, X)` with dense range, pullback `LocallyConstant.comap φ` is
+For any continuous map `φ : C(Y, X)` with dense range, pullback `LocallyConstant.comap φ` is
 injective (`LocallyConstant.comap_injective_of_denseRange`).
 
 When `Y` is compact, surjectivity of pullback `LocallyConstant.comap φ` is controlled by whether
@@ -38,14 +37,6 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
-
-/-- Two locally constant functions that agree on a dense set are equal. -/
-theorem IsLocallyConstant.ext_on {X Y : Type*} [TopologicalSpace X] {f g : X → Y}
-    (hf : IsLocallyConstant f) (hg : IsLocallyConstant g) {s : Set X} (hs : Dense s)
-    (h : Set.EqOn f g s) : f = g :=
-  let _ : TopologicalSpace Y := ⊥
-  have : DiscreteTopology Y := ⟨rfl⟩
-  Continuous.ext_on hs hf.continuous hg.continuous h
 
 namespace LocallyConstant
 
