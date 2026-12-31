@@ -541,7 +541,7 @@ theorem Problem.AdmitsConeAvoidance.not_tj_omegaModelReducible
     {P : Problem} (hP : P.AdmitsConeAvoidance) : ¬ Problem.tj ≤_ω P := by
   intro h
   obtain ⟨S, hS, -, -, hnot, hmod⟩ :=
-    hP.exists_isTuringIdeal_modelsProblem_not_mem (Set.not_jump_turingReducible ∅)
+    hP.exists_isTuringIdeal_modelsProblem_notMem (Set.not_jump_turingReducible ∅)
   exact hnot (modelsProblem_tj_iff.1 (omegaModelReducible_iff.1 h S hS hmod) ∅ hS.empty_mem)
 
 /-- The Turing jump problem does not computably reduce to a problem admitting cone avoidance. -/

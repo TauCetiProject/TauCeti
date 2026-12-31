@@ -160,7 +160,7 @@ private theorem isSigma_one_finite_avoidColorTree {P A L : Set ℕ}
   isSigma_succ_finite_tree (n := 0) (fun k => avoidColorTree A L F₀ F₁ e₀ e₁ k v)
     (isSigma_zero_notMem_avoidColorTree hAP hLP F₀ F₁ e₀ e₁ v).one_of_zero
 
-private theorem not_mem_eval_of_no_sideWitnesses {A L H : Set ℕ} {F : Finset ℕ}
+private theorem notMem_eval_of_no_sideWitnesses {A L H : Set ℕ} {F : Finset ℕ}
     {e : Code} {k v : ℕ} {b : Bool} {f : ℕ → Bool}
     (hno : ∀ m, ¬ SideWitnesses A L F e k v b (Descriptive.Tree.initialSegment f m))
     (hsub₁ : (F : Set ℕ) ⊆ H) (hsub₂ : H ⊆ (F : Set ℕ) ∪ {x ∈ L | f x = b}) :
@@ -271,7 +271,7 @@ private theorem exists_rt1Cond_extend_F₀ {A C B₀ B₁ : Set ℕ} (c : RT1Con
       (h2.trans (Set.union_subset_union_right _ Set.inter_subset_right))
     dsimp only [c', D] at h
     rwa [Finset.equivBitIndices_symm_union, Equiv.symm_apply_apply] at h
-  exact hbits.not_mem_eval_indicator_of_agreesAt_compl hag
+  exact hbits.notMem_eval_indicator_of_agreesAt_compl hag
 
 private theorem exists_rt1Cond_of_finite_tree {A C B₀ B₁ : Set ℕ} (hcov : B₀ ∪ B₁ = Set.univ)
     (c : RT1Cond A C B₀ B₁) (e₀ e₁ : Code) (k : ℕ)
@@ -335,7 +335,7 @@ private theorem exists_rt1Cond_of_infinite_tree {A C B₀ B₁ : Set ℕ}
       havQ, hS₀Q⟩,
       ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl, Set.inter_subset_left,
         Set.turingReducible_join_right, fun _ h hn => absurd h hn, fun _ h hn => absurd h hn⟩,
-      Or.inl fun H₀ h1 h2 => not_mem_eval_of_no_sideWitnesses (b := false) (f := f)
+      Or.inl fun H₀ h1 h2 => notMem_eval_of_no_sideWitnesses (b := false) (f := f)
         (fun m => (mem_avoidColorTree.1 (Descriptive.Tree.mem_body.1 hf m)).1)
         h1 (hS₀_eq ▸ h2)⟩
   | true =>
@@ -344,7 +344,7 @@ private theorem exists_rt1Cond_of_infinite_tree {A C B₀ B₁ : Set ℕ}
       havQ, hS₁Q⟩,
       ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl, Set.inter_subset_left,
         Set.turingReducible_join_right, fun _ h hn => absurd h hn, fun _ h hn => absurd h hn⟩,
-      Or.inr fun H₁ h1 h2 => not_mem_eval_of_no_sideWitnesses (b := true) (f := f)
+      Or.inr fun H₁ h1 h2 => notMem_eval_of_no_sideWitnesses (b := true) (f := f)
         (fun m => (mem_avoidColorTree.1 (Descriptive.Tree.mem_body.1 hf m)).2)
         h1 h2⟩
 

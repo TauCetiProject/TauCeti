@@ -56,7 +56,7 @@ least Turing ideal.
 * `exists_isTuringIdeal_mem_subset`: dovetailing construction of a countable Turing ideal inside a
   Turing-downward-closed class satisfying an instance–solution problem.
 * `TauCeti.ReverseMathematics.Problem.AdmitsConeAvoidance`
-  `.exists_isTuringIdeal_modelsProblem_not_mem`: a problem admitting cone avoidance has a countable
+  `.exists_isTuringIdeal_modelsProblem_notMem`: a problem admitting cone avoidance has a countable
   Turing ideal containing `A` and omitting `C` whenever `C` is not Turing reducible to `A`.
 
 ## References
@@ -458,7 +458,7 @@ namespace TauCeti.ReverseMathematics
 
 /-- Whenever `P` admits cone avoidance and `C` is not Turing reducible to `A`, there is a countable
 Turing ideal containing `A`, omitting `C`, and satisfying `P`. -/
-theorem Problem.AdmitsConeAvoidance.exists_isTuringIdeal_modelsProblem_not_mem
+theorem Problem.AdmitsConeAvoidance.exists_isTuringIdeal_modelsProblem_notMem
     {P : Problem} (hP : P.AdmitsConeAvoidance) {A C : Set ℕ}
     (hCA : ¬ TuringReducible C.oracle A.oracle) :
     ∃ S : Set (Set ℕ), SecondOrderArithmetic.IsTuringIdeal S ∧ S.Countable ∧ A ∈ S ∧ C ∉ S ∧

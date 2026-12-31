@@ -32,7 +32,7 @@ with `C.indicator 1 k` at some input `k`, or else `e` cannot force the correct b
 
 As a consequence for `Problem.coh`, `COH` admits cone avoidance (`Problem.coh_admitsConeAvoidance`).
 Combining this with the generic `Problem.AdmitsConeAvoidance` corollaries gives:
-* `Problem.coh_admitsConeAvoidance.exists_isTuringIdeal_modelsProblem_not_mem`: every pair `A, C`
+* `Problem.coh_admitsConeAvoidance.exists_isTuringIdeal_modelsProblem_notMem`: every pair `A, C`
   with `C ≰_T A` yields a countable Turing ideal containing `A`, omitting `C`, and satisfying `COH`.
 * `Problem.coh_admitsConeAvoidance.not_tj_omegaModelReducible`: `TJ ≰_ω COH`.
 * `Problem.coh_admitsConeAvoidance.not_tj_computableReducible`: `TJ ≰_c COH`.
@@ -180,7 +180,7 @@ private theorem isSigma_one_forcesVal {A : Set ℕ} {R : ℕ → Set ℕ}
       · rintro ⟨d, ⟨hM, hval⟩, hag⟩; exact ⟨hM, d, hval, hag⟩
       · rintro ⟨hM, d, hval, hag⟩; exact ⟨d, ⟨hM, hval⟩, hag⟩
 
-private theorem not_mem_eval_of_forcesVal_compl {R : ℕ → Set ℕ} {A C : Set ℕ} {c : CohCond R}
+private theorem notMem_eval_of_forcesVal_compl {R : ℕ → Set ℕ} {A C : Set ℕ} {c : CohCond R}
     {e : Code} {k : ℕ} (hF : ForcesVal A c e k (1 - C.indicator 1 k)) :
     ∃ c' : CohCond R, c ≤ c' ∧
       ∀ G, c'.Consistent G → C.indicator 1 k ∉ Code.eval (G.join A).oracle e k := by
@@ -202,7 +202,7 @@ private theorem not_mem_eval_of_forcesVal_compl {R : ℕ → Set ℕ} {A C : Set
       have h := CohCond.extendsBits_of_consistent hG
       dsimp only [c', D] at h
       rwa [Finset.equivBitIndices_symm_union, Equiv.symm_apply_apply] at h
-    exact hbits.not_mem_eval_indicator_of_agreesAt_compl hag hmem
+    exact hbits.notMem_eval_indicator_of_agreesAt_compl hag hmem
 
 private theorem forcesVal_of_mem_eval {R : ℕ → Set ℕ} {A : Set ℕ} {c : CohCond R} {G : Set ℕ}
     {e : Code} {k v : ℕ} (hG : c.Consistent G) (hmem : v ∈ Code.eval (G.join A).oracle e k) :
@@ -218,7 +218,7 @@ private theorem exists_cohCond_avoiding_code {R : ℕ → Set ℕ} {A C : Set �
       ∃ k : ℕ, ∀ G, c'.Consistent G → C.indicator 1 k ∉ Code.eval (G.join A).oracle e k := by
   by_cases h1 : ∃ k : ℕ, ForcesVal A c e k (1 - C.indicator 1 k)
   · obtain ⟨k, hk⟩ := h1
-    obtain ⟨c', hle, hav⟩ := not_mem_eval_of_forcesVal_compl hk
+    obtain ⟨c', hle, hav⟩ := notMem_eval_of_forcesVal_compl hk
     exact ⟨c', hle, k, hav⟩
   · push Not at h1
     by_cases h2 : ∃ k : ℕ, ¬ ForcesVal A c e k (C.indicator 1 k)

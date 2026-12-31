@@ -80,7 +80,7 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.agreesAt_bitAnswers_of_prefix_of_le`,
   `TauCeti.Oracle.Single.Code.mem_eval_oracle_of_evaln_bitAnswers`,
   `TauCeti.Oracle.Single.Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle`,
-  `Set.ExtendsBits.not_mem_eval_indicator_of_agreesAt_compl`,
+  `Set.ExtendsBits.notMem_eval_indicator_of_agreesAt_compl`,
   `TauCeti.Oracle.Single.Code.exists_le_forall_agreesAt_joinBits_of_mem_eval`: use bound,
   persistence of evaluation and agreement, soundness, completeness, and join-prefix indicator
   disagreement/extraction for bounded evaluation on binary oracle strings.
@@ -529,7 +529,7 @@ theorem exists_append_evaln_bitAnswers_of_mem_eval_oracle {A : Set ℕ} {σ : Li
 
 /-- If `e` agrees with `1 - C.indicator 1 k` on `k` against `A.joinBits w`, then it cannot output
 `C.indicator 1 k` on `k` relative to `G ⊕ A` for any `G` extending `w`. -/
-theorem _root_.Set.ExtendsBits.not_mem_eval_indicator_of_agreesAt_compl {A C G : Set ℕ}
+theorem _root_.Set.ExtendsBits.notMem_eval_indicator_of_agreesAt_compl {A C G : Set ℕ}
     {w : List Bool} {e : Code} {k fuel : ℕ} (hbits : G.ExtendsBits w)
     (hag : AgreesAt (bitAnswers (A.joinBits w)) fuel e (fun _ => 1 - C.indicator 1 k) k) :
     C.indicator 1 k ∉ eval (G.join A).oracle e k := by
