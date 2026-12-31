@@ -111,6 +111,22 @@ theorem IsStrictlyPositive.dense_range_mul_left {h : A} (hh : CStarAlgebra.IsStr
   rintro _ ⟨a, rfl⟩
   exact ⟨a * h, (mul_assoc h a h).symm⟩
 
+/-- If `h` is strictly positive in a closed subalgebra `B`, then `x * h ∈ I` for a closed
+two-sided ideal `I` implies `x * b ∈ I` for every `b ∈ B`. -/
+theorem IsStrictlyPositive.mul_mem_of_mul_mem {E : Type*} [NonUnitalCStarAlgebra E]
+    [PartialOrder E] {B : NonUnitalStarSubalgebra ℂ E} [IsClosed (B : Set E)]
+    {h : B} (hh : CStarAlgebra.IsStrictlyPositive h)
+    {I : TwoSidedIdeal E} [hI : IsClosed (I : Set E)] {x : E} (hx : x * h ∈ I)
+    {a : E} (ha : a ∈ B) : x * a ∈ I := by
+  have hcl : IsClosed {z | x * z ∈ I} := hI.preimage (continuous_const_mul _)
+  have hcls : a ∈ closure (Set.range fun b : B => (h : E) * b) :=
+    map_mem_closure continuous_subtypeVal (hh.dense_range_mul_left ⟨a, ha⟩)
+      (by rintro _ ⟨b, rfl⟩; exact ⟨b, rfl⟩)
+  refine closure_minimal ?_ hcl hcls
+  rintro _ ⟨b, rfl⟩
+  rw [Set.mem_ofPred_eq, ← mul_assoc]
+  exact I.mul_mem_right _ _ hx
+
 /-- If `h` is strictly positive, then `A * h` is dense in `A`. -/
 theorem IsStrictlyPositive.dense_range_mul_right {h : A} (hh : CStarAlgebra.IsStrictlyPositive h) :
     Dense (Set.range fun a : A => a * h) := by
