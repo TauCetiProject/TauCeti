@@ -86,7 +86,9 @@ theorem exists_nonempty_starAlgEquiv_pi_cstarMatrix :
     CStarCategory.exists_nonempty_end_starAlgEquiv_pi_cstarMatrix Y
   let σ := Fintype.equivFin κ
   exact ⟨Fintype.card κ, fun i ↦ finrank ℂ (t (σ.symm i) ⟶ Y), fun i ↦ hpos _,
-    ⟨(e.trans f).trans <| .ofAlgEquiv (AlgEquiv.piCongrLeft' ℂ _ σ) fun x ↦ rfl⟩⟩
+    ⟨(e.trans f).trans <| .ofAlgEquiv (AlgEquiv.piCongrLeft' ℂ _ σ) fun x ↦ by
+      ext i : 1
+      simp only [AlgEquiv.piCongrLeft'_apply, Equiv.piCongrLeft'_apply, Pi.star_apply]⟩⟩
 
 end Classification
 
@@ -119,8 +121,8 @@ theorem map_matrixUnitBasis_apply (i : ι) (p q : m i) :
   have h : CStarMatrix.ofMatrix (Matrix.single p q (1 : ℂ)) = .matrixUnit p q := by
     rw [← CStarMatrix.ofMatrix_symm_matrixUnit, Equiv.apply_symm_apply]
   simp only [matrixUnitBasis, Basis.map_apply, Pi.basis_apply, Matrix.stdBasis_eq_single,
-    CStarMatrix.ofMatrixₗ_apply, h]
-  exact e.apply_symm_apply _
+    CStarMatrix.ofMatrixₗ_apply, h, AlgEquiv.coe_toLinearEquiv, StarAlgEquiv.coe_toAlgEquiv,
+    StarAlgEquiv.apply_symm_apply]
 
 /-- The matrix units of `A` are the images under `e.symm` of those of the blocks. -/
 theorem matrixUnitBasis_apply (i : ι) (p q : m i) :
@@ -204,7 +206,7 @@ theorem forall_mul_comm_iff_forall_subsingleton :
   refine ⟨fun h i ↦ ⟨fun p q ↦ by_contra fun hpq ↦ ?_⟩, fun h a b ↦ EquivLike.injective e ?_⟩
   · have h' := congrFun (congrArg e (h (e.symm (Pi.single i (.matrixUnit p q)))
       (e.symm (Pi.single i (.matrixUnit q q))))) i
-    have h'' := congrFun (congrFun h' p) q
+    have h'' := CStarMatrix.ext_iff.mpr h' p q
     simp [CStarMatrix.mul_apply, CStarMatrix.matrixUnit_apply, Ne.symm hpq] at h''
   · ext i p q
     have := Fintype.sum_subsingleton (fun r ↦ e a i p r * e b i r q) p

@@ -10,11 +10,9 @@ public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 public import TauCeti.Analysis.CStarAlgebra.State.Tracial
 import Mathlib.Algebra.Order.Star.Pi
 import Mathlib.Analysis.Convex.Combination
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import TauCeti.Algebra.Star.Pi
+import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Unique
 import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Basic
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
-import TauCeti.LinearAlgebra.Matrix.Trace.Pi
 
 /-!
 # Tracial states of finite-dimensional C⋆-algebras
@@ -27,19 +25,20 @@ traces of the blocks.
 
 ## Main declarations
 
-* `StarAlgEquiv.map_eq_sum_normalizedTrace_smul`: a linear map `φ` on `A` with
-  `φ (a * b) = φ (b * a)` satisfies `φ a = ∑ i, tr (e a i) • φ (z i)`, with `z i` the unit of the
-  block `i`.
 * `StarAlgEquiv.isTracialState_iff_exists_eq_sum_mul_normalizedTrace`: a positive functional is a
   tracial state if and only if it is `a ↦ ∑ i, w i * tr (e a i)` for nonnegative weights `w` with
   sum `1`. The weights are unique,
   `StarAlgEquiv.existsUnique_eq_sum_mul_normalizedTrace_of_isTracialState`.
-* `StarAlgEquiv.blockTrace e i`: the normalized trace of the block `i`, a tracial state of
-  `A`.
-* `StarAlgEquiv.tracialStates_eq_convexHull_range_blockTrace`: the tracial state space of
+* `StarAlgEquiv.normalizedBlockTrace e i`: the normalized trace of the block `i`, a tracial state
+  of `A`.
+* `StarAlgEquiv.tracialStates_eq_convexHull_range_normalizedBlockTrace`: the tracial state space of
   `A` is the convex hull of the normalized traces of the blocks.
-* `CStarMatrix.map_eq_normalizedTrace_smul` and `CStarMatrix.tracialStates_eq_singleton`: the case
-  of one block, where the normalized trace is the only tracial state.
+* `CStarMatrix.tracialStates_eq_singleton`: the case of one block, where the normalized trace is the
+  only tracial state.
+
+The formula for `τ` holds for every linear map `φ` with `φ (a * b) = φ (b * a)`; see
+`StarAlgEquiv.map_eq_sum_normalizedTrace_smul` in
+`TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Unique`.
 -/
 
 public section
@@ -50,41 +49,6 @@ open scoped ComplexOrder
 namespace StarAlgEquiv
 
 variable {A : Type*} {ι : Type*} [Fintype ι] {m : ι → Type*} [∀ i, Fintype (m i)]
-
-section Algebraic
-
-variable [NonUnitalNonAssocSemiring A] [Star A] [Module ℂ A]
-  (e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ)
-
-/-- A linear map `φ` on a direct sum of matrix algebras with `φ (a * b) = φ (b * a)` is determined
-by its values at the units of the blocks: `φ a` is the sum over the blocks of these values,
-multiplied by the normalized traces of the blocks of `a`. -/
-theorem map_eq_sum_normalizedTrace_smul [DecidableEq ι] [∀ i, DecidableEq (m i)] {E : Type*}
-    [AddCommGroup E] [Module ℂ E] (φ : A →ₗ[ℂ] E) (hφ : ∀ a b, φ (a * b) = φ (b * a)) (a : A) :
-    φ a = ∑ i, normalizedTrace (e a i) • φ (e.symm (Pi.single i 1)) := by
-  -- Linear functionals separate the points of `E`, so it is enough to treat `f ∘ φ`.
-  rw [← sub_eq_zero, ← Module.forall_dual_apply_eq_zero_iff ℂ]
-  intro f
-  let e' : A ≃⋆ₐ[ℂ] ∀ i, Matrix (m i) (m i) ℂ :=
-    e.trans (.piCongrRight fun i ↦ ofMatrixStarAlgEquiv.symm)
-  obtain ⟨c, -, hc⟩ := (f ∘ₗ φ ∘ₗ LinearMap.ofClass e'.symm)
-    |>.exists_apply_eq_sum_mul_trace_of_map_mul_comm fun x y ↦ by
-      simp [hφ]
-  have h (a : A) : f (φ a) = ∑ i, c i * (ofMatrix.symm (e a i)).trace := by
-    have he (i : ι) : e' a i = ofMatrix.symm (e a i) := by simp [e']
-    simpa [he] using hc (e' a)
-  -- The coefficient of the block `i` is given by the value at the unit of this block.
-  have h1 (i : ι) : f (φ (e.symm (Pi.single i 1))) = c i * Fintype.card (m i) := by
-    rw [h, e.apply_symm_apply,
-      Finset.sum_eq_single i (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp)]
-    simp
-  simp only [map_sub, map_sum, map_smul, smul_eq_mul, h a, h1, normalizedTrace_apply, sub_eq_zero]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  obtain _ | _ := isEmpty_or_nonempty (m i)
-  · simp [Matrix.trace]
-  · field_simp
-
-end Algebraic
 
 variable [NonUnitalCStarAlgebra A] (e : A ≃⋆ₐ[ℂ] ∀ i, CStarMatrix (m i) (m i) ℂ)
   [PartialOrder A] [StarOrderedRing A] [∀ i, Nonempty (m i)]
@@ -154,35 +118,38 @@ private theorem surjective_eval (i : ι) :
 
 /-- The normalized trace of the block `i` of a direct sum of matrix algebras, as a positive
 functional. -/
-noncomputable def blockTrace (i : ι) : A →P[ℂ] ℂ :=
+noncomputable def normalizedBlockTrace (i : ι) : A →P[ℂ] ℂ :=
   normalizedTrace.comp (.ofClass
     ((Pi.evalNonUnitalStarAlgHom ℂ (fun i ↦ CStarMatrix (m i) (m i) ℂ) i).comp
       (.ofClass e)))
 
 omit [Fintype ι] [∀ i, Nonempty (m i)] in
-/-- The value of `StarAlgEquiv.blockTrace e i` is the normalized trace of the block `i`. -/
+/-- The value of `StarAlgEquiv.normalizedBlockTrace e i` is the normalized trace of the
+block `i`. -/
 @[simp]
-theorem blockTrace_apply (i : ι) (a : A) : blockTrace e i a = normalizedTrace (e a i) := by
-  simp [blockTrace]
+theorem normalizedBlockTrace_apply (i : ι) (a : A) :
+    normalizedBlockTrace e i a = normalizedTrace (e a i) := by
+  simp [normalizedBlockTrace]
 
-omit [Fintype ι] in
-/-- The normalized trace of a block is a tracial state. -/
-theorem isTracialState_blockTrace (i : ι) : (blockTrace e i).IsTracialState :=
+omit [Fintype ι] [∀ i, Nonempty (m i)] in
+/-- The normalized trace of a nonempty block is a tracial state. The other blocks may be empty. -/
+theorem isTracialState_normalizedBlockTrace (i : ι) [Nonempty (m i)] :
+    (normalizedBlockTrace e i).IsTracialState :=
   isTracialState_normalizedTrace.comp_of_surjective _ (surjective_eval e i)
 
 omit [Fintype ι] in
 /-- **The tracial state space of a direct sum of matrix algebras** is the convex hull of the
 normalized traces of the blocks. -/
-theorem tracialStates_eq_convexHull_range_blockTrace [Finite ι] :
+theorem tracialStates_eq_convexHull_range_normalizedBlockTrace [Finite ι] :
     tracialStates A = convexHull ℝ (Set.range fun i ↦
-      StrongDual.toWeakDual (blockTrace e i : A →L[ℂ] ℂ)) := by
+      StrongDual.toWeakDual (normalizedBlockTrace e i : A →L[ℂ] ℂ)) := by
   have := Fintype.ofFinite ι
   refine subset_antisymm (fun φ hφ ↦ ?_) (convexHull_min ?_ convex_tracialStates)
   · obtain ⟨τ, hτ, rfl⟩ := mem_tracialStates_iff_exists_isTracialState.1 hφ
     obtain ⟨w, hw, hsum, h⟩ := e.isTracialState_iff_exists_eq_sum_mul_normalizedTrace.1 hτ
     have : StrongDual.toWeakDual (τ : A →L[ℂ] ℂ) =
-        ∑ i, w i • StrongDual.toWeakDual (blockTrace e i : A →L[ℂ] ℂ) := by
-      have hτ' : (τ : A →L[ℂ] ℂ) = ∑ i, (w i : ℂ) • (blockTrace e i : A →L[ℂ] ℂ) := by
+        ∑ i, w i • StrongDual.toWeakDual (normalizedBlockTrace e i : A →L[ℂ] ℂ) := by
+      have hτ' : (τ : A →L[ℂ] ℂ) = ∑ i, (w i : ℂ) • (normalizedBlockTrace e i : A →L[ℂ] ℂ) := by
         ext a
         simp [h a]
       simp only [hτ', map_sum, map_smul, WeakDual.real_smul_eq_coe_smul]
@@ -191,22 +158,13 @@ theorem tracialStates_eq_convexHull_range_blockTrace [Finite ι] :
     exact (convex_convexHull ℝ _).sum_mem (fun i _ ↦ hw i) hsum
       fun i _ ↦ subset_convexHull ℝ _ ⟨i, rfl⟩
   · rintro _ ⟨i, rfl⟩
-    exact toWeakDual_mem_tracialStates_iff.2 (isTracialState_blockTrace e i)
+    exact toWeakDual_mem_tracialStates_iff.2 (isTracialState_normalizedBlockTrace e i)
 
 end StarAlgEquiv
 
 namespace CStarMatrix
 
 variable {n : Type*} [Fintype n]
-
-/-- **Uniqueness of the trace.** A linear map `φ` on a matrix algebra with `φ (a * b) = φ (b * a)`
-is the normalized trace, multiplied by `φ 1`. -/
-theorem map_eq_normalizedTrace_smul [DecidableEq n] {E : Type*} [AddCommGroup E] [Module ℂ E]
-    (φ : CStarMatrix n n ℂ →ₗ[ℂ] E) (hφ : ∀ a b, φ (a * b) = φ (b * a)) (a : CStarMatrix n n ℂ) :
-    φ a = normalizedTrace a • φ 1 := by
-  have h := StarAlgEquiv.map_eq_sum_normalizedTrace_smul
-    (StarAlgEquiv.funUnique ℂ Unit (CStarMatrix n n ℂ)).symm φ hφ a
-  simpa using h
 
 /-- The normalized trace is the only tracial state of a matrix algebra. -/
 theorem tracialStates_eq_singleton [Nonempty n] :
