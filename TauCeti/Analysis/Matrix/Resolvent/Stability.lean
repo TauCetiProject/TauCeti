@@ -42,9 +42,9 @@ empty matrices; an entrywise corollary follows from the operator-norm estimate.
 * `Matrix.IsHermitian.norm_inv_sub_smul_one_sub_inv_sub_smul_one_le_div`: the Lipschitz bound
   `‖R_A(z) - R_A(w)‖ ≤ ‖z - w‖ / (δ δ')` for `z` and `w` at distances at least `δ` and `δ'` from
   the eigenvalues, also at real parameters.
-* `Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_inv_mul_sub_le`: the error of a difference
-  quotient of the compressed resolvent `x ↦ Uᴴ R_A(x) U` at a real `ρ` away from the eigenvalues, as
-  a multiple of the norm of its derivative `Uᴴ R_A(ρ)² U`.
+* `Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_sub_smul_le`: the error of the first-order
+  expansion `Uᴴ R_A(ρ) U + (z - ρ) Uᴴ R_A(ρ)² U` of the compressed resolvent `Uᴴ R_A(z) U` at a real
+  `ρ` away from the eigenvalues, as a multiple of the norm of its derivative `Uᴴ R_A(ρ)² U`.
 * `Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_le`: a bound for the difference
   `Uᴴ R_A(z) U - Uᴴ R_A(ρ) U` as a multiple of the norm of the same derivative.
 * `Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul`: for Hermitian matrices whose
@@ -174,46 +174,62 @@ example :
 end Matrix.IsHermitian
 
 open Matrix in
-/-- For a Hermitian matrix `A` whose eigenvalues have distance at least `δ > 0` from the real number
-`ρ`, the difference quotient of `x ↦ Uᴴ (A - x)⁻¹ U` at `ρ` with step `0 < h ≤ δ / 2` differs from
-`Uᴴ (A - ρ)⁻² U` by at most `2 h / δ` times the norm of `Uᴴ (A - ρ)⁻² U`. -/
-theorem Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_inv_mul_sub_le {𝕜 n m : Type*}
+/-- **First-order expansion of a compressed resolvent.** Let `A` be a Hermitian matrix whose
+eigenvalues have distance at least `δ > 0` from the real number `ρ` and at least `δ' > 0` from the
+number `z`. The compressed resolvent `Uᴴ (A - z)⁻¹ U` differs from
+`Uᴴ (A - ρ)⁻¹ U + (z - ρ) Uᴴ (A - ρ)⁻² U` by at most `‖z - ρ‖² / δ'` times the norm of
+`Uᴴ (A - ρ)⁻² U`. -/
+theorem Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_sub_smul_le {𝕜 n m : Type*}
     [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {A : Matrix n n 𝕜}
-    (hA : A.IsHermitian) (U : Matrix n m 𝕜) {δ ρ h : ℝ} (hδ : 0 < δ)
-    (hgap : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - (ρ : 𝕜)‖) (hh : 0 < h) (hhδ : h ≤ δ / 2) :
-    ‖Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U -
-        h⁻¹ • (Uᴴ * (A - ((ρ + h : ℝ) : 𝕜) • 1)⁻¹ * U - Uᴴ * (A - (ρ : 𝕜) • 1)⁻¹ * U)‖ ≤
-      h * (δ / 2)⁻¹ * ‖Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U‖ := by
-  let := Matrix.l2OpNormedSpaceReal (m := m) (n := m) (𝕜 := 𝕜)
-  -- The point `ρ + h` has distance at least `δ / 2` from the eigenvalues.
-  have hgap' := hA.sub_le_norm_eigenvalues_sub (y := ((ρ + h : ℝ) : 𝕜)) (η := δ / 2) hgap (by
-    rwa [← RCLike.ofReal_sub, add_sub_cancel_left, RCLike.norm_ofReal, abs_of_pos hh])
-  rw [sub_half] at hgap'
-  have hunit {z : 𝕜} {ε : ℝ} (hε : 0 < ε) (hz : ∀ j, ε ≤ ‖(hA.eigenvalues j : 𝕜) - z‖) :=
-    isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hε hz)
-  have hiff := iff_of_true (hunit (half_pos hδ) hgap') (hunit hδ hgap)
+    (hA : A.IsHermitian) (U : Matrix n m 𝕜) {δ δ' ρ : ℝ} {z : 𝕜} (hδ : 0 < δ)
+    (hρ : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - (ρ : 𝕜)‖) (hδ' : 0 < δ')
+    (hz : ∀ j, δ' ≤ ‖(hA.eigenvalues j : 𝕜) - z‖) :
+    ‖Uᴴ * (A - z • 1)⁻¹ * U - Uᴴ * (A - (ρ : 𝕜) • 1)⁻¹ * U -
+        (z - ρ) • (Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U)‖ ≤
+      ‖z - ρ‖ ^ 2 * δ'⁻¹ * ‖Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U‖ := by
+  have hiff := iff_of_true
+    (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ' hz))
+    (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ hρ))
   have h₁ := Matrix.inv_sub_smul_one_sub_inv_sub_smul_one_eq hiff
   have h₂ := Matrix.inv_sub_smul_one_sub_inv_sub_smul_one_eq hiff.symm
-  have hR' := hA.l2_opNorm_inv_sub_smul_one_le_inv (half_pos hδ) hgap'
+  have hR' := hA.l2_opNorm_inv_sub_smul_one_le_inv hδ' hz
   have hR : (A - (ρ : 𝕜) • 1)⁻¹ᴴ = (A - (ρ : 𝕜) • 1)⁻¹ := by
     rw [hA.conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]
-  rw [← RCLike.ofReal_sub, add_sub_cancel_left, ← RCLike.real_smul_eq_coe_smul h] at h₁
-  rw [← RCLike.ofReal_sub, sub_add_cancel_left, ← RCLike.real_smul_eq_coe_smul (-h)] at h₂
+  rw [← neg_sub, ← neg_sub z, neg_smul, neg_inj] at h₂
   set R := (A - (ρ : 𝕜) • 1)⁻¹
-  set R' := (A - ((ρ + h : ℝ) : 𝕜) • 1)⁻¹
-  -- With `W = R U`, the compressed square is `Wᴴ W` and the difference is `-h • Wᴴ R' W`.
+  set R' := (A - z • 1)⁻¹
+  set c := z - ρ
+  -- With `W = R U`, the compressed square is `Wᴴ W` and the remainder is `c² • Wᴴ R' W`.
   have hS : Uᴴ * (R * R) * U = (R * U)ᴴ * (R * U) := by
     simp only [conjTranspose_mul, hR, Matrix.mul_assoc]
-  have hquot : h⁻¹ • (Uᴴ * R' * U - Uᴴ * R * U) = Uᴴ * (R' * R) * U := by
-    rw [← Matrix.sub_mul, ← Matrix.mul_sub, h₁, Matrix.mul_smul, Matrix.smul_mul,
-      inv_smul_smul₀ hh.ne']
-  have hdiff : Uᴴ * (R * R) * U - Uᴴ * (R' * R) * U = -h • ((R * U)ᴴ * R' * (R * U)) := by
-    rw [← Matrix.sub_mul, ← Matrix.mul_sub, ← Matrix.sub_mul, h₂]
-    simp only [conjTranspose_mul, hR, Matrix.mul_assoc, Matrix.mul_smul, Matrix.smul_mul]
-  rw [hquot, hdiff, norm_smul, norm_neg, Real.norm_of_nonneg hh.le, hS,
-    l2_opNorm_conjTranspose_mul_self, mul_assoc h]
+  have h : R' - R - c • (R * R) = c ^ 2 • (R * R' * R) := by
+    rw [h₁, ← smul_sub, ← Matrix.sub_mul, h₂, Matrix.smul_mul, smul_smul, sq]
+  have hrem : Uᴴ * R' * U - Uᴴ * R * U - c • (Uᴴ * (R * R) * U) =
+      c ^ 2 • ((R * U)ᴴ * R' * (R * U)) :=
+    calc
+      _ = Uᴴ * (R' - R - c • (R * R)) * U := by
+        simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
+      _ = _ := by
+        simp only [h, conjTranspose_mul, hR, Matrix.mul_assoc, Matrix.mul_smul, Matrix.smul_mul]
+  rw [hrem, norm_smul, norm_pow, hS, l2_opNorm_conjTranspose_mul_self, mul_assoc (‖c‖ ^ 2)]
   gcongr
   exact (l2_opNorm_conjTranspose_mul_mul_le le_rfl hR' le_rfl).trans_eq (by ring)
+
+open Matrix in
+/-- For a Hermitian matrix `A` whose eigenvalues have distance at least `δ > 0` from the real number
+`ρ` and at least `δ' > 0` from the number `z`, the norm of the difference of the compressed
+resolvents `Uᴴ (A - z)⁻¹ U` and `Uᴴ (A - ρ)⁻¹ U` is at most `‖z - ρ‖ (1 + ‖z - ρ‖ / δ')` times the
+norm of `Uᴴ (A - ρ)⁻² U`. -/
+theorem Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_le {𝕜 n m : Type*}
+    [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) (U : Matrix n m 𝕜) {δ δ' ρ : ℝ} {z : 𝕜} (hδ : 0 < δ)
+    (hρ : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - (ρ : 𝕜)‖) (hδ' : 0 < δ')
+    (hz : ∀ j, δ' ≤ ‖(hA.eigenvalues j : 𝕜) - z‖) :
+    ‖Uᴴ * (A - z • 1)⁻¹ * U - Uᴴ * (A - (ρ : 𝕜) • 1)⁻¹ * U‖ ≤
+      ‖z - ρ‖ * (1 + ‖z - ρ‖ * δ'⁻¹) *
+        ‖Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U‖ :=
+  (norm_le_norm_add_norm_sub' _ _).trans ((add_le_add (norm_smul_le _ _)
+    (hA.norm_conjTranspose_mul_inv_mul_sub_sub_smul_le U hδ hρ hδ' hz)).trans_eq (by ring))
 
 open Filter Matrix Topology in
 /-- **Compressed squares of resolvents.** Let the eigenvalues of the Hermitian matrices `H k`
@@ -241,18 +257,33 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 κ 
     filter_upwards [nhdsWithin_le_nhds
       (((continuous_const_add ρ).tendsto' 0 ρ (add_zero ρ)).eventually hL)] with h hh
     exact (hh.sub hL.self_of_nhds).const_smul _
+  -- The first-order expansion at `z = ρ + h` bounds the error of the difference quotient.
+  have hquot {h : ℝ} (hh : 0 < h) (hhδ : h ≤ δ / 2) {k : κ}
+      (hk : ∀ j, δ ≤ ‖((hH k).eigenvalues j : 𝕜) - (ρ : 𝕜)‖) :
+      ‖S k - q h k‖ ≤ h * (δ / 2)⁻¹ * ‖S k‖ := by
+    have hz : ((ρ + h : ℝ) : 𝕜) - ρ = (h : 𝕜) := by rw [← RCLike.ofReal_sub, add_sub_cancel_left]
+    have hnorm : ‖(h : 𝕜)‖ = h := RCLike.norm_of_nonneg hh.le
+    have hgap' := (hH k).sub_le_norm_eigenvalues_sub (η := δ / 2) hk (by rwa [hz, hnorm])
+    rw [sub_half] at hgap'
+    have hle :=
+      (hH k).norm_conjTranspose_mul_inv_mul_sub_sub_smul_le (U k) hδ hk (half_pos hδ) hgap'
+    rw [hz, hnorm, ← RCLike.real_smul_eq_coe_smul h] at hle
+    refine le_of_mul_le_mul_left ?_ hh
+    calc
+      h * ‖S k - q h k‖ = ‖h • q h k - h • S k‖ := by
+        rw [norm_sub_rev, ← smul_sub, norm_smul_of_nonneg hh.le]
+      _ ≤ h ^ 2 * (δ / 2)⁻¹ * ‖S k‖ := by simpa only [q, smul_inv_smul₀ hh.ne'] using hle
+      _ = h * (h * (δ / 2)⁻¹ * ‖S k‖) := by ring
   -- A single step `h₀ ≤ δ / 4` bounds the compressed squares.
   obtain ⟨K, hK⟩ : ∃ K, ∀ᶠ k in l, ‖S k‖ ≤ K := by
     obtain ⟨h₀, hqh₀, hh₀, hh₀δ⟩ :=
       (hq.and (Ioc_mem_nhdsGT (by positivity : 0 < δ / 4))).exists
     refine ⟨2 * (‖h₀⁻¹ • (L (ρ + h₀) - L ρ)‖ + 1), ?_⟩
     filter_upwards [hgap, hqh₀.norm.eventually_le_const (lt_add_one _)] with k hk hqk
-    have hle : ‖S k - q h₀ k‖ ≤ h₀ * (δ / 2)⁻¹ * ‖S k‖ :=
-      (hH k).norm_conjTranspose_mul_inv_mul_inv_mul_sub_le (U k) hδ hk hh₀ (by linarith)
     have hhalf : h₀ * (δ / 2)⁻¹ ≤ 1 / 2 := by
       rw [← div_eq_mul_inv, div_le_iff₀ (half_pos hδ)]
       linarith
-    linarith [norm_sub_norm_le (S k) (q h₀ k),
+    linarith [norm_sub_norm_le (S k) (q h₀ k), hquot hh₀ (by linarith) hk,
       mul_le_mul_of_nonneg_right hhalf (norm_nonneg (S k))]
   refine TauCeti.tendsto_of_eventually_dist_le (l := 𝓝[>] (0 : ℝ)) (F := q)
     (u := fun h ↦ h * (δ / 2)⁻¹ * K) hq hL'.tendsto_slope_zero_right ?_ ?_
@@ -261,7 +292,7 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul {𝕜 κ 
   have hsmall : ∀ᶠ h : ℝ in 𝓝[>] 0, h ∈ Set.Ioc 0 (δ / 2) := Ioc_mem_nhdsGT (half_pos hδ)
   filter_upwards [hsmall.prod_mk (hK.and hgap)] with ⟨h, k⟩ ⟨⟨hh, hhδ⟩, hSk, hk⟩
   rw [dist_eq_norm]
-  refine ((hH k).norm_conjTranspose_mul_inv_mul_inv_mul_sub_le (U k) hδ hk hh hhδ).trans ?_
+  refine (hquot hh hhδ hk).trans ?_
   gcongr
 
 open Filter Matrix Topology in
@@ -282,46 +313,6 @@ theorem Matrix.tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_o
   refine tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul hH hδ hgap hs ?_
   let := Matrix.l2OpNormedSpaceReal (m := m) (n := m) (𝕜 := 𝕜)
   simpa only [RCLike.real_smul_eq_coe_smul (K := 𝕜)] using hs'.smul_const (1 : Matrix m m 𝕜)
-
-open Matrix in
-/-- For a Hermitian matrix `A` whose eigenvalues have distance at least `δ > 0` from the real number
-`ρ` and at least `δ' > 0` from the number `z`, the norm of the difference of the compressed
-resolvents `Uᴴ (A - z)⁻¹ U` and `Uᴴ (A - ρ)⁻¹ U` is at most `‖z - ρ‖ (1 + ‖z - ρ‖ / δ')` times the
-norm of `Uᴴ (A - ρ)⁻² U`. -/
-theorem Matrix.IsHermitian.norm_conjTranspose_mul_inv_mul_sub_le {𝕜 n m : Type*}
-    [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {A : Matrix n n 𝕜}
-    (hA : A.IsHermitian) (U : Matrix n m 𝕜) {δ δ' ρ : ℝ} {z : 𝕜} (hδ : 0 < δ)
-    (hρ : ∀ j, δ ≤ ‖(hA.eigenvalues j : 𝕜) - (ρ : 𝕜)‖) (hδ' : 0 < δ')
-    (hz : ∀ j, δ' ≤ ‖(hA.eigenvalues j : 𝕜) - z‖) :
-    ‖Uᴴ * (A - z • 1)⁻¹ * U - Uᴴ * (A - (ρ : 𝕜) • 1)⁻¹ * U‖ ≤
-      ‖z - ρ‖ * (1 + ‖z - ρ‖ * δ'⁻¹) *
-        ‖Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U‖ := by
-  have hiff := iff_of_true
-    (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ' hz))
-    (isUnit_sub_smul_one_of_notMem_spectrum (hA.notMem_spectrum_of_forall_le_norm_sub hδ hρ))
-  have h₁ := Matrix.inv_sub_smul_one_sub_inv_sub_smul_one_eq hiff
-  have h₂ := Matrix.inv_sub_smul_one_sub_inv_sub_smul_one_eq hiff.symm
-  have hR' := hA.l2_opNorm_inv_sub_smul_one_le_inv hδ' hz
-  have hR : (A - (ρ : 𝕜) • 1)⁻¹ᴴ = (A - (ρ : 𝕜) • 1)⁻¹ := by
-    rw [hA.conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]
-  rw [← neg_sub, ← neg_sub z, neg_smul, neg_inj] at h₂
-  set R := (A - (ρ : 𝕜) • 1)⁻¹
-  set R' := (A - z • 1)⁻¹
-  set c := z - ρ
-  -- With `W = R U`, the difference is `c • Wᴴ (1 + c R') W`, and the compressed square is `Wᴴ W`.
-  have hdiff : Uᴴ * R' * U - Uᴴ * R * U = c • ((R * U)ᴴ * (1 + c • R') * (R * U)) := by
-    have h : R' = R * (1 + c • R') := by
-      rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul, ← h₂, add_sub_cancel]
-    rw [← Matrix.sub_mul, ← Matrix.mul_sub, h₁]
-    nth_rw 1 [h]
-    simp only [conjTranspose_mul, hR, Matrix.mul_assoc, Matrix.mul_smul, Matrix.smul_mul]
-  have hS : Uᴴ * (R * R) * U = (R * U)ᴴ * (R * U) := by
-    simp only [conjTranspose_mul, hR, Matrix.mul_assoc]
-  rw [hdiff, norm_smul, hS, l2_opNorm_conjTranspose_mul_self, mul_assoc ‖c‖]
-  gcongr
-  exact (l2_opNorm_conjTranspose_mul_mul_le le_rfl (norm_add_le_of_le l2_opNorm_one_le
-    ((norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hR' (norm_nonneg _)))) le_rfl).trans_eq
-      (by ring)
 
 open Filter Matrix Topology in
 /-- **The derivative of an isotropic limit of compressed resolvents does not vanish.** Let the
