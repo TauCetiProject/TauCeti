@@ -571,9 +571,10 @@ so it pairs to `0` with `-y` only when every coefficient of `-y` vanishes.
 This is the counterpart of `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for a
 reduced root pairing that need not be a root system, such as a root datum whose roots do not span.
 The hypotheses are incomparable: that lemma needs `[P.IsRootSystem]` but not reducedness, while
-the pairing with `2ρ^∨` needs `P` and `P.flip` reduced but not `[P.IsRootSystem]`. -/
-theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced] {y : M}
+the pairing with `2ρ^∨` needs `P` reduced but not `[P.IsRootSystem]`. -/
+theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone {y : M}
     (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 := by
+  have := P.flip_isReduced
   obtain ⟨c, hc⟩ := (mem_posRootCone P b).mp hcone
   have hnonneg : 0 ≤ P.toLinearMap y (twoWeylVector P.flip b.flip) := by
     rw [twoWeylVector_def, map_sum]
@@ -584,7 +585,8 @@ theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced]
       2 * ∑ j ∈ b.support, (c j : R) := by
     rw [hc, map_sum, LinearMap.sum_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [map_nsmul, LinearMap.smul_apply, toLinearMap_root_twoWeylVector_flip P b hj, nsmul_eq_mul, mul_comm]
+    rw [map_nsmul, LinearMap.smul_apply, toLinearMap_root_twoWeylVector_flip P b hj, nsmul_eq_mul,
+      mul_comm]
   have hsum : ∑ j ∈ b.support, (c j : R) = 0 := by
     rw [map_neg, LinearMap.neg_apply] at hval
     have : 0 ≤ ∑ j ∈ b.support, (c j : R) := Finset.sum_nonneg fun _ _ ↦ by positivity

@@ -116,7 +116,8 @@ theorem twoWeylTwistContinuousMulEquiv_apply_eq_mul {κ κ' : W →* kˣ} (hρ :
   rw [twoWeylTwistContinuousMulEquiv, twoWeylTwistContinuousMulEquiv,
     cocycleTwistContinuousMulEquiv_apply_eq_mul _ (hρ.trans (L.cocharacterTwist_def _ κ))
       (L.continuous_cocharacterCocycle _ hκ),
-    L.cocharacterCocycle_apply, L.cocharacterCocycle_apply, map_div]
+    L.cocharacterCocycle_apply, L.cocharacterCocycle_apply,
+    map_div (M.cocharacterPoints (R := k) _)]
 
 end Connected
 

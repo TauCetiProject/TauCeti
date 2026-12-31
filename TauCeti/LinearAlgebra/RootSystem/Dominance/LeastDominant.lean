@@ -128,7 +128,6 @@ theorem exists_glb_mem_dominantChamber {T : Set M} (hT : T.Nonempty)
 /-- **A dominant weight in the root lattice is a natural combination of simple roots.** -/
 theorem mem_posRootCone_of_mem_dominantChamber_of_mem_rootSpan [P.IsReduced] {x : M}
     (hx : x ∈ dominantChamber P b) (hQ : x ∈ P.rootSpan ℤ) : x ∈ posRootCone P b := by
-  have := P.flip_isReduced
   obtain ⟨y, h0, hxy⟩ := (P.exists_rootLE_and_rootLE_iff b (x := 0) (y := -x)).mpr (by simpa)
   -- `-y` is a common lower bound of `0` and `x`. Their greatest lower bound is dominant and at most
   -- `0`, so it is `0`.

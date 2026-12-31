@@ -139,17 +139,12 @@ theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X 
   refine (BialgHom.isCentralPoint_mapDomain_iff _).mpr fun x hx ↦ ?_
   rw [nontrivialAdjointWeights_baseChange, M.mem_nontrivialAdjointWeights_iff] at hx
   obtain ⟨i, rfl⟩ := hx
-  -- The simple roots generate the root lattice.
+  -- The value of `t` at a root is determined by its values at the simple roots.
   have hi : t (.ofAdd (P.root i)) = 1 := by
-    refine Submodule.span_induction (p := fun x _ ↦ t (.ofAdd x) = 1) ?_ ?_ ?_ ?_
-      (b.root_mem_span_int i)
-    · rintro _ ⟨j, hj, rfl⟩
-      exact ht j hj
-    · rw [ofAdd_zero, map_one]
-    · intro x y _ _ hx hy
-      rw [ofAdd_add, map_mul, hx, hy, one_mul]
-    · intro n x _ hx
-      rw [ofAdd_zsmul, map_zpow, hx, one_zpow]
+    have h := b.apply_root_eq_height_zsmul (MonoidHom.toAdditiveRight t) (c := 0)
+      (fun j hj ↦ congrArg Additive.ofMul (ht j hj)) i
+    rw [zsmul_zero] at h
+    exact Additive.ofMul.injective h
   simp [s, M.charOfPoint_torusPointsMulEquiv_characterEquiv, hi]
 
 end IsDomain

@@ -215,8 +215,8 @@ theorem cocycleTwistContinuousMulEquiv_symm_apply (x : LGroup τ E) :
   SemidirectProduct.ext (CrossedCocycle.semidirectProductTwistEquiv_left ..)
     (CrossedCocycle.semidirectProductTwistEquiv_right ..)
 
-/-- If the twists by `a` and `c` are the same action, then the isomorphism for `c` is the isomorphism
-for `a` multiplied by the points `c(w) a(w)⁻¹`, which are central by
+/-- If the twists by `a` and `c` are the same action, then the isomorphism for `c` is the
+isomorphism for `a` multiplied by the points `c(w) a(w)⁻¹`, which are central by
 `TauCeti.CommHopfAlgCat.cocycleTwist_eq_cocycleTwist_iff`. -/
 theorem cocycleTwistContinuousMulEquiv_apply_eq_mul (c : CrossedCocycle (pointsAction τ E))
     (hρ' : ρ = cocycleTwist τ c) (hc : Continuous c) (x : LGroup ρ E) :
