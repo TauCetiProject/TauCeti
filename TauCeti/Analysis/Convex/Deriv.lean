@@ -37,6 +37,7 @@ positive derivative at the second.
 
 ## Main statements
 
+* `ConcaveOn.exists_slope_forall_le` gives a supporting line at every interior point.
 * `ConvexOn.rightDeriv_le_rightDeriv_of_slope_le` compares right derivatives from
   adjacent-slope inequalities.
 * `ConvexOn.sub_eq_sub_of_slope_le` proves constancy of the difference when the slopes

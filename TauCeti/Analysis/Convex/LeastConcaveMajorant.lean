@@ -35,6 +35,10 @@ inner point `t`, such as the nondecreasing step functions of statistics.
 * `TauCeti.concaveOn_leastConcaveMajorant`, `TauCeti.le_leastConcaveMajorant`,
   `ConcaveOn.leastConcaveMajorant_le`: comparison at positive arguments with all concave
   majorants on `[0, ∞)`.
+* `TauCeti.leastConcaveMajorant_mono`, `Set.EqOn.leastConcaveMajorant_eq`: comparison and
+  equality from the values on the nonnegative ray.
+* `ConcaveOn.leastConcaveMajorant_eq`: a concave function agrees with its majorant at positive
+  arguments.
 * `TauCeti.exists_eq_leastConcaveMajorant`: the infimum is attained at every `t > 0`.
 * `TauCeti.exists_affine_eqOn_leastConcaveMajorant`,
   `TauCeti.exists_affine_eqOn_leastConcaveMajorant_of_le`: the majorant is affine where it does not
@@ -112,6 +116,31 @@ theorem le_leastConcaveMajorant (hF : ∃ a b : ℝ, ∀ s, 0 ≤ s → F s ≤ 
     F t ≤ leastConcaveMajorant F t :=
   (le_leastConcaveMajorant_iff hF ht).2 fun _ _ h ↦ h t ht
 
+/-- Increasing the function on the nonnegative ray increases its least concave majorant,
+provided the larger function admits an affine majorant there. -/
+theorem leastConcaveMajorant_mono {G : ℝ → ℝ}
+    (hG : ∃ a b : ℝ, ∀ s, 0 ≤ s → G s ≤ a + b * s) (h : ∀ s, 0 ≤ s → F s ≤ G s) :
+    leastConcaveMajorant F ≤ leastConcaveMajorant G := by
+  intro t
+  rcases lt_or_ge t 0 with ht | ht
+  · simp [ht]
+  exact (le_leastConcaveMajorant_iff hG ht).2 fun _ _ hab ↦
+    leastConcaveMajorant_le (fun s hs ↦ (h s hs).trans (hab s hs)) ht
+
+/-- Only the values on the nonnegative ray affect the least concave majorant. -/
+theorem _root_.Set.EqOn.leastConcaveMajorant_eq {G : ℝ → ℝ} (h : EqOn F G (Ici 0)) :
+    leastConcaveMajorant F = leastConcaveMajorant G := by
+  have heq (a b : ℝ) : (∀ s, 0 ≤ s → F s ≤ a + b * s) ↔ (∀ s, 0 ≤ s → G s ≤ a + b * s) :=
+    forall_congr' fun s ↦ forall_congr' fun hs ↦ by rw [h hs]
+  have hex : (∃ a b : ℝ, ∀ s, 0 ≤ s → F s ≤ a + b * s) ↔
+      ∃ a b : ℝ, ∀ s, 0 ≤ s → G s ≤ a + b * s :=
+    exists_congr fun a ↦ exists_congr (heq a)
+  by_cases hF : ∃ a b : ℝ, ∀ s, 0 ≤ s → F s ≤ a + b * s
+  · exact (leastConcaveMajorant_mono (hex.mp hF) fun _ hs ↦ (h hs).le).antisymm
+      (leastConcaveMajorant_mono hF fun _ hs ↦ (h hs).ge)
+  · funext t
+    rw [leastConcaveMajorant_of_not_exists hF, leastConcaveMajorant_of_not_exists (hex.not.mp hF)]
+
 /-- The least concave majorant is concave on `[0, ∞)`. -/
 theorem concaveOn_leastConcaveMajorant (F : ℝ → ℝ) :
     ConcaveOn ℝ (Ici 0) (leastConcaveMajorant F) := by
@@ -139,6 +168,15 @@ theorem _root_.ConcaveOn.leastConcaveMajorant_le {g : ℝ → ℝ} (hg : Concave
   obtain ⟨b, hb⟩ := hg.exists_slope_forall_le (t := t) (by simpa using ht)
   exact (TauCeti.leastConcaveMajorant_le (a := g t - b * t) (b := b)
     (fun s hs ↦ by linarith [h s hs, hb s hs]) ht.le).trans_eq (by ring)
+
+/-- A function concave on the nonnegative ray equals its least concave majorant
+at every positive argument. -/
+theorem _root_.ConcaveOn.leastConcaveMajorant_eq (hg : ConcaveOn ℝ (Ici 0) F) (ht : 0 < t) :
+    leastConcaveMajorant F t = F t := by
+  refine (hg.leastConcaveMajorant_le (fun _ _ ↦ le_rfl) ht).antisymm
+    (le_leastConcaveMajorant ?_ ht.le)
+  obtain ⟨b, hb⟩ := hg.exists_slope_forall_le (t := t) (by simpa using ht)
+  exact ⟨F t - b * t, b, fun s hs ↦ by linarith [hb s hs]⟩
 
 /-- If `F` has an affine majorant on `[0, ∞)`, the defining infimum is attained at every `t > 0`. -/
 theorem exists_eq_leastConcaveMajorant (hF : ∃ a b : ℝ, ∀ s, 0 ≤ s → F s ≤ a + b * s)

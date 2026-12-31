@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Multiset
-public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Finset.Card
+import Mathlib.Algebra.BigOperators.Ring.Multiset
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
-# The sum of positive real numbers with product at least one
+# Sum and product bounds for nonnegative real numbers
 
 By the inequality of arithmetic and geometric means, `n` positive real numbers whose product is at
 least `1` have sum at least `n`, and equality holds only if they are all equal to `1`. This is the
@@ -19,10 +21,15 @@ form of the inequality used for the conjugates of algebraic integers, whose norm
 integer. It is stated for multisets, so that it applies to the roots of a polynomial with
 multiplicity.
 
+For likelihood ratios we also use the converse bound. If `n` nonnegative numbers sum to at
+most `n`, their product is at most `1`, with equality only when each number is `1`.
+
 ## Main results
 
 * `Multiset.card_le_sum_of_one_le_prod`: the inequality.
 * `Multiset.sum_eq_card_iff_of_one_le_prod`: the equality case.
+* `Multiset.prod_le_one_of_sum_le_card`, `Finset.prod_le_one_of_sum_le_card`: the product bound
+  and equality case for multisets and indexed families.
 -/
 
 public section
@@ -63,25 +70,28 @@ theorem sum_eq_card_iff_of_one_le_prod (hpos : ∀ x ∈ s, 0 < x) (hs : 1 ≤ s
     linarith [sum_map_log_nonneg hpos hs]
   · rw [eq_replicate_card.2 h, sum_replicate, card_replicate, nsmul_one]
 
-end Multiset
-
-/-- Nonnegative numbers with sum at most their number have product at most `1`, with equality only
-if all are `1`. -/
-theorem Fintype.prod_le_one_of_sum_le_card
-    {ι : Type*} [Fintype ι] {r : ι → ℝ} (hr : ∀ i, 0 ≤ r i)
-    (h : ∑ i, r i ≤ Fintype.card ι) : ∏ i, r i ≤ 1 ∧ (∏ i, r i = 1 → ∀ i, r i = 1) := by
-  rcases lt_or_ge (∏ i, r i) 1 with hlt | hp
+/-- Nonnegative entries with sum at most their number have product at most one,
+with equality only when every entry is one. -/
+theorem prod_le_one_of_sum_le_card (h0 : ∀ x ∈ s, 0 ≤ x) (h : s.sum ≤ (s.card : ℝ)) :
+    s.prod ≤ 1 ∧ (s.prod = 1 → ∀ x ∈ s, x = 1) := by
+  rcases lt_or_ge s.prod 1 with hlt | hp
   · exact ⟨hlt.le, fun heq ↦ (hlt.ne heq).elim⟩
-  let s := (Finset.univ : Finset ι).val.map r
   have hpos : ∀ x ∈ s, 0 < x := by
     intro x hx
-    obtain ⟨i, _, rfl⟩ := Multiset.mem_map.1 hx
-    exact (hr i).lt_of_ne' fun h0 ↦ by
-      exact (zero_lt_one.trans_le hp).ne' (Finset.prod_eq_zero (Finset.mem_univ i) h0)
-  have hsum : s.sum ≤ (s.card : ℝ) := by
-    simpa only [s, Finset.sum_map_val, Multiset.card_map, Finset.card_val, Finset.card_univ] using h
-  have hprod : 1 ≤ s.prod := by simpa only [s, Finset.prod_map_val] using hp
-  have heq := (Multiset.sum_eq_card_iff_of_one_le_prod hpos hprod).1
-    (hsum.antisymm (Multiset.card_le_sum_of_one_le_prod hpos hprod))
-  have hone (i : ι) : r i = 1 := heq _ (Multiset.mem_map.2 ⟨i, Finset.mem_univ i, rfl⟩)
-  exact ⟨by simp [hone], fun _ ↦ hone⟩
+    refine (h0 x hx).lt_of_ne' fun hzero ↦ ?_
+    exact (zero_lt_one.trans_le hp).ne' (prod_eq_zero (hzero ▸ hx))
+  have hone := (sum_eq_card_iff_of_one_le_prod hpos hp).1
+    (h.antisymm (card_le_sum_of_one_le_prod hpos hp))
+  exact ⟨by rw [eq_replicate_card.2 hone, prod_replicate, one_pow], fun _ ↦ hone⟩
+
+end Multiset
+
+/-- A nonnegative family summing to at most the size of its index set has product at most
+one, with equality only when each term is one. -/
+theorem Finset.prod_le_one_of_sum_le_card {ι : Type*} {s : Finset ι} {r : ι → ℝ}
+    (hr : ∀ i ∈ s, 0 ≤ r i) (h : ∑ i ∈ s, r i ≤ (s.card : ℝ)) :
+    ∏ i ∈ s, r i ≤ 1 ∧ (∏ i ∈ s, r i = 1 → ∀ i ∈ s, r i = 1) := by
+  simpa only [Finset.prod_map_val, Multiset.forall_mem_map_iff, Finset.mem_val] using
+    (Multiset.prod_le_one_of_sum_le_card (s := s.val.map r)
+      (by simpa only [Multiset.forall_mem_map_iff, Finset.mem_val] using hr)
+      (by simpa only [Finset.sum_map_val, Multiset.card_map, Finset.card_val] using h))
