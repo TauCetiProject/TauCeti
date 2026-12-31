@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Star.Projection
 public import Mathlib.Algebra.Star.PartialIsometry
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Partial isometries in a star semigroup
@@ -30,9 +32,11 @@ The Hilbert-space characterizations are in
 
 * `IsStarPartialIsometry.of_star_mul_self_eq`: in a ring with a proper star, `u` is a partial
   isometry once `star u * u` equals a star projection.
-* `IsStarProjection.mul_right_of_star_mul_self_eq` and
-  `IsStarProjection.mul_star_of_star_mul_self_eq`: if `star u * u = f` for a star projection `f`,
-  then `u * f = u` and `f * star u = star u`.
+* `IsStarProjection.mul_eq_self_of_star_mul_self_eq` and
+  `IsStarProjection.mul_star_eq_star_of_star_mul_self_eq`: if `star u * u = f` for a star
+  projection `f`, then `u * f = u` and `f * star u = star u`.
+* `IsStarProjection.mul_eq_sum_sum_smul_mul_star`: expanding `e * M` in a finite family of partial
+  isometries `v` with initial projection `f` and `∑ i ∈ s, v i * star (v i) = e`.
 * `IsStarPartialIsometry.mul_star_self_le_of_mul_eq_self` and
   `IsStarPartialIsometry.star_mul_self_le_of_mul_eq_self`: the final and initial projections of
   a partial isometry `u` lie below any star projection fixing `u` on the left and on the right.
@@ -102,16 +106,35 @@ theorem of_star_mul_self_eq [NonUnitalRing R] [StarRing R] [IsProperStar R]
 
 /-- In a ring with a proper star, if `star u * u = f` for a star projection `f`, then
 `u * f = u`. -/
-theorem _root_.IsStarProjection.mul_right_of_star_mul_self_eq [NonUnitalRing R] [StarRing R]
+theorem _root_.IsStarProjection.mul_eq_self_of_star_mul_self_eq [NonUnitalRing R] [StarRing R]
     [IsProperStar R] {u f : R} (hf : IsStarProjection f) (h : star u * u = f) : u * f = u := by
   simpa [h] using (of_star_mul_self_eq hf h).mul_star_mul_self_assoc
 
 /-- In a ring with a proper star, if `star u * u = f` for a star projection `f`, then
 `f * star u = star u`. -/
-theorem _root_.IsStarProjection.mul_star_of_star_mul_self_eq [NonUnitalRing R] [StarRing R]
+theorem _root_.IsStarProjection.mul_star_eq_star_of_star_mul_self_eq [NonUnitalRing R] [StarRing R]
     [IsProperStar R] {u f : R} (hf : IsStarProjection f) (h : star u * u = f) :
     f * star u = star u := by
   simpa [h] using (of_star_mul_self_eq hf h).star_mul_mul_star_self
+
+/-- Expanding `e * M` in a finite family of partial isometries `v` with initial projection `f`
+and `∑ i ∈ s, v i * star (v i) = e`, when `e` is idempotent and commutes with `M`. -/
+theorem _root_.IsStarProjection.mul_eq_sum_sum_smul_mul_star {S A ι : Type*}
+    [NonUnitalRing A] [StarRing A] [IsProperStar A]
+    [SMul S A] [IsScalarTower S A A] [SMulCommClass S A A]
+    {s : Finset ι} {e f M : A} (he : IsIdempotentElem e) (hf : IsStarProjection f)
+    {v : ι → A} (hv_orth : ∀ i ∈ s, star (v i) * v i = f)
+    (hv_sum : ∑ i ∈ s, v i * star (v i) = e)
+    (hcomm : Commute e M) {c : ι → ι → S}
+    (hc : ∀ i ∈ s, ∀ j ∈ s, star (v i) * M * v j = c i j • f) :
+    e * M = ∑ i ∈ s, ∑ j ∈ s, c i j • (v i * star (v j)) := by
+  calc e * M = e * M * e := by rw [hcomm.eq, mul_assoc, he.eq, ← hcomm.eq]
+    _ = ∑ i ∈ s, ∑ j ∈ s, v i * (star (v i) * M * v j) * star (v j) :=
+          TauCeti.mul_mul_eq_sum_sum_mul_mul hv_sum M
+    _ = ∑ i ∈ s, ∑ j ∈ s, c i j • (v i * star (v j)) :=
+          Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun j hj => by
+            rw [hc i hi j hj, mul_smul_comm, smul_mul_assoc,
+              hf.mul_eq_self_of_star_mul_self_eq (hv_orth i hi)]
 
 /-- In a star-ordered ring with a proper star, a star projection `p` fixing a partial isometry `u`
 on the left lies above its final projection: `p * u = u` implies `u * star u ≤ p`. -/

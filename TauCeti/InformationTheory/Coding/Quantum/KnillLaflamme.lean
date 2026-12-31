@@ -10,9 +10,9 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -211,7 +211,7 @@ theorem isDetectable_span_of_forall {α : Type*} [Fintype α] {S : Set (α → �
 theorem _root_.IsStarProjection.isDetectable_range_iff {α : Type*} [Fintype α]
     {P : Matrix α α ℂ} (hP : IsStarProjection P) (E : Matrix α α ℂ) :
     (LinearMap.range (Matrix.mulVecLin P)).IsDetectable E ↔ ∃ c : ℂ, P * E * P = c • P := by
-  have hPh : Pᴴ = P := hP.isSelfAdjoint.star_eq
+  have hPh : Pᴴ = P := hP.isSelfAdjoint.isHermitian.eq
   rw [isDetectable_iff]
   constructor
   · rintro ⟨c, hc⟩
@@ -239,27 +239,6 @@ theorem _root_.IsStarProjection.isDetectable_range_iff {α : Type*} [Fintype α]
 /-! ### Auxiliary constructions for the Knill–Laflamme theorem -/
 
 section Auxiliary
-
-/-- Every subspace `W` of `ι → ℂ` has a family of `finrank ℂ W` vectors, orthonormal for
-`(x, y) ↦ star x ⬝ᵥ y`, in which each vector of `W` expands. -/
-theorem exists_orthonormal_expansion (W : Submodule ℂ (ι → ℂ)) :
-    ∃ w : Fin (finrank ℂ W) → ι → ℂ, (∀ i, w i ∈ W) ∧
-      (∀ i j, star (w i) ⬝ᵥ w j = if i = j then 1 else 0) ∧
-      ∀ x ∈ W, ∑ i, (star (w i) ⬝ᵥ x) • w i = x := by
-  let e := WithLp.linearEquiv 2 ℂ (ι → ℂ)
-  let W' : Submodule ℂ (EuclideanSpace ℂ ι) := W.comap e.toLinearMap
-  have hdim : finrank ℂ W' = finrank ℂ W := by
-    rw [← e.finrank_map_eq W', show W'.map e.toLinearMap = W from
-      Submodule.map_comap_eq_of_surjective e.surjective W]
-  let b := (stdOrthonormalBasis ℂ W').reindex (finCongr hdim)
-  refine ⟨fun i ↦ ((b i : W') : EuclideanSpace ℂ ι).ofLp,
-    fun i ↦ by simpa [e, WithLp.coe_linearEquiv] using Submodule.mem_comap.mp (b i).property,
-    fun i j ↦ ?_, fun x hx ↦ ?_⟩
-  · rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, ← Submodule.coe_inner]
-    exact orthonormal_iff_ite.mp b.orthonormal i j
-  · have := congrArg (fun y : W' ↦ (y : EuclideanSpace ℂ ι).ofLp)
-      (b.sum_repr' ⟨WithLp.toLp 2 x, by simpa [W', e] using hx⟩)
-    simpa [dotProduct_comm, EuclideanSpace.inner_eq_star_dotProduct] using this
 
 variable {K : ℕ} {q : Fin K → ι → ℂ}
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Data.Finset.Pi
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import TauCeti.Data.Finset.Pi
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # Local algebras of a quantum spin system
@@ -29,7 +30,13 @@ injective when there is at least one basis state, and compatible:
 `ι_{Λ' Λ''} ∘ ι_{Λ Λ'} = ι_{Λ Λ''}`. Observables localized in disjoint regions commute,
 `QuantumSpin.commute_inclusion_inclusion`, and the trace of their product in the local algebra of
 the union of the two regions is the product of their traces,
-`QuantumSpin.trace_inclusion_mul_inclusion`.
+`QuantumSpin.trace_inclusion_mul_inclusion`. `QuantumSpin.inclusion_eq_sum_smul_single` expands an
+included observable in the matrix-unit basis, `QuantumSpin.submatrix_inclusion_sdiff` identifies an
+observable on the complement `Λ' \ Λ` with `1 ⊗ₖ x` under `configurationEquiv`,
+`QuantumSpin.commute_inclusion_iff` states that `inclusion` reflects commutation, and
+`QuantumSpin.sliceRight` extracts the right-factor matrix slices of an observable on a disjoint
+union `Λ₁ ∪ Λ₂` (`QuantumSpin.inclusion_eq_sum_single_mul_sliceRight`,
+`QuantumSpin.commute_sliceRight_of_commute_inclusion`).
 
 The *partial trace* `QuantumSpin.partialTrace : A_Λ' → A_Λ` traces out the sites of `Λ' \ Λ`.
 It preserves the trace, commutes with adjoints and preserves positive semidefiniteness, sends
@@ -87,6 +94,34 @@ theorem configurationEquiv_symm_apply_of_mem (h : Λ ⊆ Λ') (p : (Λ → S) ×
 theorem configurationEquiv_symm_apply_of_notMem (h : Λ ⊆ Λ') (p : (Λ → S) × _) {i : Λ'}
     (hi : (i : L) ∉ Λ) : (configurationEquiv h).symm p i = p.2 ⟨i, hi⟩ := by
   simp [configurationEquiv, hi]
+
+/-- Equivalence identifying the subtype of sites of `Λ'` outside `Λ` with `↥(Λ' \ Λ)`. -/
+def sdiffEquiv (Λ Λ' : Finset L) : {i : Λ' // (i : L) ∉ Λ} ≃ ↥(Λ' \ Λ) :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ Λ') (· ∉ Λ)).trans
+    (Equiv.subtypeEquivRight fun _ => Finset.mem_sdiff.symm)
+
+/-- Applying `sdiffEquiv` preserves the underlying site. -/
+@[simp]
+theorem sdiffEquiv_apply (Λ Λ' : Finset L) (i : {i : Λ' // (i : L) ∉ Λ}) :
+    sdiffEquiv Λ Λ' i = ⟨i.val.val, Finset.mem_sdiff.2 ⟨i.val.property, i.property⟩⟩ :=
+  (rfl)
+
+/-- For disjoint regions `Λ₁, Λ₂`, the `Λ₂`-matrix slice of an operator on `Λ₁ ∪ Λ₂` indexed
+by configurations `σ₁, τ₁ : Λ₁ → S`. -/
+def sliceRight {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ₁ Λ₂)
+    (p : Matrix (↥(Λ₁ ∪ Λ₂) → S) (↥(Λ₁ ∪ Λ₂) → S) R)
+    (σ₁ τ₁ : Λ₁ → S) : Matrix (Λ₂ → S) (Λ₂ → S) R :=
+  fun σ₂ τ₂ => p (Equiv.piFinsetUnion (fun _ : L => S) hd (σ₁, σ₂))
+                 (Equiv.piFinsetUnion (fun _ : L => S) hd (τ₁, τ₂))
+
+/-- Entrywise formula for `sliceRight`. -/
+theorem sliceRight_apply {Λ₁ Λ₂ : Finset L} (hd : Disjoint Λ₁ Λ₂)
+    (p : Matrix (↥(Λ₁ ∪ Λ₂) → S) (↥(Λ₁ ∪ Λ₂) → S) R)
+    (σ₁ τ₁ : Λ₁ → S) (σ₂ τ₂ : Λ₂ → S) :
+    sliceRight hd p σ₁ τ₁ σ₂ τ₂ =
+      p (Equiv.piFinsetUnion (fun _ : L => S) hd (σ₁, σ₂))
+        (Equiv.piFinsetUnion (fun _ : L => S) hd (τ₁, τ₂)) :=
+  (rfl)
 
 /-- No site of `Λ` lies outside `Λ`. -/
 private instance : IsEmpty {i : Λ // (i : L) ∉ Λ} := ⟨fun i => i.property i.val.property⟩
@@ -164,6 +199,37 @@ theorem inclusion_apply (h : Λ ⊆ Λ') (x : Matrix (Λ → S) (Λ → S) R) (�
     simp [funext_iff]
   simp [inclusion, Matrix.one_apply, hagree]
 
+/-- Reindexing an observable localized on the complement `Λ' \ Λ` along `configurationEquiv h`
+gives `1 ⊗ₖ x`. -/
+theorem submatrix_inclusion_sdiff (h : Λ ⊆ Λ')
+    (x : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) ({i : Λ' // (i : L) ∉ Λ} → S) R) :
+    (inclusion (Finset.sdiff_subset : Λ' \ Λ ⊆ Λ')
+      (x.submatrix (fun f => f ∘ sdiffEquiv Λ Λ') (fun f => f ∘ sdiffEquiv Λ Λ'))).submatrix
+        (configurationEquiv h).symm (configurationEquiv h).symm =
+      (1 : Matrix (Λ → S) (Λ → S) R) ⊗ₖ x := by
+  ext ⟨a₁, b₁⟩ ⟨a₂, b₂⟩
+  have hagree : (∀ i : Λ', (i : L) ∉ Λ' \ Λ →
+      (configurationEquiv h).symm (a₁, b₁) i = (configurationEquiv h).symm (a₂, b₂) i) ↔
+      a₁ = a₂ := by
+    constructor
+    · intro H; funext i
+      have hi := H ⟨i.val, h i.property⟩ (by simp [i.property])
+      rwa [configurationEquiv_symm_apply_of_mem h (a₁, b₁) i.property,
+        configurationEquiv_symm_apply_of_mem h (a₂, b₂) i.property] at hi
+    · rintro rfl i hi
+      have hiΛ : (i : L) ∈ Λ := by
+        by_contra hnot
+        exact hi (Finset.mem_sdiff.2 ⟨i.property, hnot⟩)
+      simp [configurationEquiv_symm_apply_of_mem h _ hiΛ]
+  have hres (a : Λ → S) (b : {i : Λ' // (i : L) ∉ Λ} → S) :
+      Finset.restrict₂ (π := fun _ => S) (Finset.sdiff_subset : Λ' \ Λ ⊆ Λ')
+        ((configurationEquiv h).symm (a, b)) ∘ sdiffEquiv Λ Λ' = b := by
+    funext i
+    simp only [Function.comp_apply, Finset.restrict₂, sdiffEquiv_apply]
+    exact configurationEquiv_symm_apply_of_notMem h (a, b) i.property
+  simp only [submatrix_apply, inclusion_apply, hagree, kroneckerMap_apply,
+    Matrix.one_apply, ite_mul, one_mul, zero_mul, hres]
+
 @[simp]
 theorem inclusion_self : inclusion (subset_refl Λ) = StarAlgHom.id R (Matrix (Λ → S) _ R) := by
   ext x σ τ
@@ -199,6 +265,29 @@ theorem inclusion_injective [Nonempty S] (h : Λ ⊆ Λ') :
   ext σ₀ τ₀
   let ζ : {i : Λ' // (i : L) ∉ Λ} → S := fun _ => Classical.arbitrary S
   simpa using congrFun (congrFun this (σ₀, ζ)) (τ₀, ζ)
+
+/-- Two local observables commute if and only if their inclusions into a larger region commute,
+even when `S` is empty. -/
+@[simp]
+theorem commute_inclusion_iff (h : Λ ⊆ Λ') {x y : Matrix (Λ → S) (Λ → S) R} :
+    Commute (inclusion h x) (inclusion h y) ↔ Commute x y := by
+  refine ⟨fun hcomm => ?_, fun hxy => hxy.map (inclusion h)⟩
+  by_cases hne : Nonempty S
+  · exact inclusion_injective h (by rw [map_mul, map_mul, hcomm.eq])
+  · by_cases hΛ : Λ.Nonempty
+    · obtain ⟨b, hb⟩ := hΛ
+      have : IsEmpty (Λ → S) := ⟨fun σ => hne ⟨σ ⟨b, hb⟩⟩⟩
+      exact Subsingleton.elim (x * y) (y * x)
+    · have : IsEmpty Λ := ⟨fun i => hΛ ⟨i.val, i.property⟩⟩
+      have : Unique (Λ → S) := Pi.uniqueOfIsEmpty _
+      ext σ τ
+      simp [Matrix.mul_apply, Subsingleton.elim _ σ, mul_comm]
+
+/-- Expanding `inclusion h x` in the matrix-unit basis `Matrix.single σ τ 1`. -/
+theorem inclusion_eq_sum_smul_single (h : Λ ⊆ Λ') (x : Matrix (Λ → S) (Λ → S) R) :
+    inclusion h x = ∑ σ, ∑ τ, x σ τ • inclusion h (Matrix.single σ τ (1 : R)) := by
+  simpa only [AlgHom.toLinearMap_apply, StarAlgHom.coe_toAlgHom] using
+    (inclusion h).toAlgHom.toLinearMap.apply_eq_sum_sum_smul_single x
 
 /-- The product of observables localized in disjoint regions `Λ₁, Λ₂ ⊆ Λ`: its `(σ, τ)` entry is
 `x (σ|_Λ₁) (τ|_Λ₁) * y (σ|_Λ₂) (τ|_Λ₂)` when `σ` and `τ` agree off `Λ₁ ∪ Λ₂`, and `0` otherwise. -/
@@ -285,6 +374,92 @@ theorem commute_inclusion_inclusion {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆ �
   rw [inclusion_mul_inclusion_apply h₁ h₂ hd, inclusion_mul_inclusion_apply h₂ h₁ hd.symm,
     mul_comm (x _ _)]
   exact if_congr ⟨fun H i hi₂ hi₁ => H i hi₁ hi₂, fun H i hi₁ hi₂ => H i hi₂ hi₁⟩ rfl rfl
+
+/-- Multiplying two products of operators localized on disjoint regions `Λ₁` and `Λ₂` multiplies
+the `Λ₁`-factors and `Λ₂`-factors separately. -/
+theorem inclusion_mul_inclusion_mul_inclusion_mul_inclusion {Λ₁ Λ₂ : Finset L}
+    (h₁ : Λ₁ ⊆ Λ) (h₂ : Λ₂ ⊆ Λ) (hd : Disjoint Λ₁ Λ₂)
+    (x x' : Matrix (Λ₁ → S) (Λ₁ → S) R) (y y' : Matrix (Λ₂ → S) (Λ₂ → S) R) :
+    (inclusion h₁ x * inclusion h₂ y) * (inclusion h₁ x' * inclusion h₂ y') =
+      inclusion h₁ (x * x') * inclusion h₂ (y * y') := by
+  calc (inclusion h₁ x * inclusion h₂ y) * (inclusion h₁ x' * inclusion h₂ y')
+      = inclusion h₁ x * (inclusion h₂ y * inclusion h₁ x') * inclusion h₂ y' := by
+          simp only [Matrix.mul_assoc]
+    _ = inclusion h₁ x * (inclusion h₁ x' * inclusion h₂ y) * inclusion h₂ y' := by
+          rw [(commute_inclusion_inclusion h₂ h₁ hd.symm y x').eq]
+    _ = inclusion h₁ (x * x') * inclusion h₂ (y * y') := by
+          simp only [Matrix.mul_assoc, map_mul]
+
+/-- Decomposing an operator localized on a disjoint union `Λ₁ ∪ Λ₂` into `Λ₁`-matrix units times
+`Λ₂`-slices. -/
+theorem inclusion_eq_sum_single_mul_sliceRight {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆ Λ) (h₂ : Λ₂ ⊆ Λ)
+    (hd : Disjoint Λ₁ Λ₂) (p : Matrix (↥(Λ₁ ∪ Λ₂) → S) (↥(Λ₁ ∪ Λ₂) → S) R) :
+    inclusion (Finset.union_subset h₁ h₂) p =
+      ∑ σ₁, ∑ τ₁, inclusion h₁ (Matrix.single σ₁ τ₁ (1 : R)) *
+        inclusion h₂ (sliceRight hd p σ₁ τ₁) := by
+  let e := Equiv.piFinsetUnion (fun _ : L => S) hd
+  rw [inclusion_eq_sum_smul_single, ← e.sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun σ₁ _ => ?_
+  calc ∑ σ₂, ∑ τ, p (e (σ₁, σ₂)) τ •
+        inclusion (Finset.union_subset h₁ h₂) (Matrix.single (e (σ₁, σ₂)) τ 1)
+      = ∑ σ₂, ∑ τ₁, ∑ τ₂, p (e (σ₁, σ₂)) (e (τ₁, τ₂)) •
+          (inclusion h₁ (Matrix.single σ₁ τ₁ 1) * inclusion h₂ (Matrix.single σ₂ τ₂ 1)) := by
+          refine Finset.sum_congr rfl fun σ₂ _ => ?_
+          rw [← e.sum_comp, Fintype.sum_prod_type]
+          refine Finset.sum_congr rfl fun τ₁ _ => Finset.sum_congr rfl fun τ₂ _ => ?_
+          rw [inclusion_union_single h₁ h₂ hd]
+          simp [e, Equiv.restrict₂_piFinsetUnion_left, Equiv.restrict₂_piFinsetUnion_right]
+    _ = ∑ τ₁, inclusion h₁ (Matrix.single σ₁ τ₁ 1) * inclusion h₂ (sliceRight hd p σ₁ τ₁) := by
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun τ₁ _ => ?_
+          rw [inclusion_eq_sum_smul_single h₂ (sliceRight hd p σ₁ τ₁), Matrix.mul_sum]
+          refine Finset.sum_congr rfl fun σ₂ _ => ?_
+          rw [Matrix.mul_sum]
+          exact Finset.sum_congr rfl fun τ₂ _ => by rw [Matrix.mul_smul, sliceRight_apply]
+
+/-- If `q` commutes with every observable supported on `Λ₁` and with the embedding of `p`, then it
+commutes with the embedding of every `Λ₂`-slice of `p`. -/
+theorem commute_sliceRight_of_commute_inclusion {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆ Λ) (h₂ : Λ₂ ⊆ Λ)
+    (hd : Disjoint Λ₁ Λ₂) (p : Matrix (↥(Λ₁ ∪ Λ₂) → S) (↥(Λ₁ ∪ Λ₂) → S) R)
+    {q : Matrix (Λ → S) (Λ → S) R}
+    (hq_comm : ∀ x : Matrix (Λ₁ → S) (Λ₁ → S) R, Commute (inclusion h₁ x) q)
+    (hcomm : Commute (inclusion (Finset.union_subset h₁ h₂) p) q)
+    (σ₁ τ₁ : Λ₁ → S) :
+    Commute (inclusion h₂ (sliceRight hd p σ₁ τ₁)) q := by
+  have hsingle (a b : Λ₁ → S) :
+      inclusion h₁ (Matrix.single a σ₁ (1 : R)) * inclusion (Finset.union_subset h₁ h₂) p *
+        inclusion h₁ (Matrix.single τ₁ b (1 : R)) =
+      inclusion h₁ (Matrix.single a b (1 : R)) * inclusion h₂ (sliceRight hd p σ₁ τ₁) := by
+    rw [inclusion_eq_sum_single_mul_sliceRight h₁ h₂ hd p]
+    simp only [Matrix.mul_sum, Finset.sum_mul]
+    have hterm (σ' τ' : Λ₁ → S) :
+        inclusion h₁ (Matrix.single a σ₁ (1 : R)) *
+          (inclusion h₁ (Matrix.single σ' τ' (1 : R)) * inclusion h₂ (sliceRight hd p σ' τ')) *
+          inclusion h₁ (Matrix.single τ₁ b (1 : R)) =
+        inclusion h₁ (Matrix.single a σ₁ (1 : R) * Matrix.single σ' τ' (1 : R) *
+          Matrix.single τ₁ b (1 : R)) * inclusion h₂ (sliceRight hd p σ' τ') := by
+      have := inclusion_mul_inclusion_mul_inclusion_mul_inclusion h₁ h₂ hd
+        (Matrix.single a σ₁ 1 * Matrix.single σ' τ' 1) (Matrix.single τ₁ b 1)
+        (sliceRight hd p σ' τ') 1
+      simpa only [map_mul, map_one, Matrix.mul_one, Matrix.mul_assoc] using this
+    simp_rw [hterm]
+    rw [Finset.sum_eq_single σ₁]
+    · rw [Finset.sum_eq_single τ₁]
+      · simp [Matrix.single_mul_single_same]
+      · intro τ' _ hτ'
+        rw [Matrix.single_mul_single_same, one_mul,
+          Matrix.single_mul_single_of_ne (1 : R) a τ' τ₁ hτ' 1, map_zero, Matrix.zero_mul]
+      · simp
+    · intro σ' _ hσ'
+      refine Finset.sum_eq_zero fun τ' _ => ?_
+      simp [Matrix.single_mul_single_of_ne (1 : R) a σ₁ σ' hσ'.symm 1]
+    · simp
+  have hL : inclusion h₂ (sliceRight hd p σ₁ τ₁) =
+      ∑ a : Λ₁ → S, inclusion h₁ (Matrix.single a σ₁ 1) * inclusion (Finset.union_subset h₁ h₂) p *
+        inclusion h₁ (Matrix.single τ₁ a 1) := by
+    simp_rw [hsingle, ← Finset.sum_mul, ← map_sum, Matrix.sum_single_one, map_one, Matrix.one_mul]
+  rw [hL]
+  exact Commute.sum_left _ _ _ fun a _ => ((hq_comm _).mul_left hcomm).mul_left (hq_comm _)
 
 /-- The trace of the product of observables `x` and `y` localized in disjoint regions `Λ₁` and
 `Λ₂`, taken in the local algebra of `Λ₁ ∪ Λ₂`, is the product of their traces:

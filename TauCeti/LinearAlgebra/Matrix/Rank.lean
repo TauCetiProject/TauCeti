@@ -1003,22 +1003,30 @@ theorem IsIdempotentElem.rank_add [Fintype m] {p q : Matrix m m K}
   have := rank_add_le p q
   omega
 
+/-- If `q` and `p` are idempotent matrices over a field with `q * p = q`, `p * q = q`, and
+`q ≠ p`, then `q.rank < p.rank`. -/
+theorem IsIdempotentElem.rank_lt_of_mul_eq [Fintype m] {p q : Matrix m m K}
+    (hq : IsIdempotentElem q) (hp : IsIdempotentElem p)
+    (hqp : q * p = q) (hpq : p * q = q) (hne : q ≠ p) : q.rank < p.rank := by
+  classical
+  have hsub : IsIdempotentElem (p - q) := by
+    rw [IsIdempotentElem, sub_mul, mul_sub, mul_sub, hp.eq, hq.eq, hqp, hpq]
+    abel
+  have hq_sub : q * (p - q) = 0 := hq.mul_sub_eq_zero_of_mul_eq_self hqp
+  have hsub_q : (p - q) * q = 0 := hq.sub_mul_eq_zero_of_mul_eq_self hpq
+  have hrank : p.rank = q.rank + (p - q).rank := by
+    simpa only [add_sub_cancel] using IsIdempotentElem.rank_add hq hsub hq_sub hsub_q
+  have hpos : 0 < (p - q).rank :=
+    Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp (sub_ne_zero.mpr hne.symm))
+  omega
+
 /-- If `q` and `p` are star projections over a star field with `q * p = q` and `q ≠ p`, then
 `q.rank < p.rank`. -/
 theorem _root_.IsStarProjection.rank_lt_of_mul_eq_left {R m : Type*} [Field R] [StarRing R]
     [Fintype m] {p q : Matrix m m R} (hq : IsStarProjection q) (hp : IsStarProjection p)
-    (hqp : q * p = q) (hne : q ≠ p) : q.rank < p.rank := by
-  classical
-  have hsub : IsStarProjection (p - q) := hq.sub_of_mul_eq_left hp hqp
-  have hq_sub : q * (p - q) = 0 := hq.isIdempotentElem.mul_sub_eq_zero_of_mul_eq_self hqp
-  have hpq : p * q = q := hq.isSelfAdjoint.mul_eq_right_of_mul_eq_left hp.isSelfAdjoint hqp
-  have hsub_q : (p - q) * q = 0 := hq.isIdempotentElem.sub_mul_eq_zero_of_mul_eq_self hpq
-  have hrank : p.rank = q.rank + (p - q).rank := by
-    simpa only [add_sub_cancel] using
-      IsIdempotentElem.rank_add hq.isIdempotentElem hsub.isIdempotentElem hq_sub hsub_q
-  have hpos : 0 < (p - q).rank :=
-    Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp (sub_ne_zero.mpr hne.symm))
-  omega
+    (hqp : q * p = q) (hne : q ≠ p) : q.rank < p.rank :=
+  IsIdempotentElem.rank_lt_of_mul_eq hq.isIdempotentElem hp.isIdempotentElem hqp
+    (hq.isSelfAdjoint.mul_eq_right_of_mul_eq_left hp.isSelfAdjoint hqp) hne
 
 /-- The rank of a sum of orthogonal idempotent matrices is the sum of their ranks: the range of
 the sum is the direct sum of the ranges. -/

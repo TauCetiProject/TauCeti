@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
+import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # Positive diagonal-weighted matrix traces
@@ -16,6 +19,8 @@ Nonnegative diagonal weights give a positive functional on matrices. Strictly po
 make this functional faithful on squares, including for rectangular matrices. These facts allow
 finite matrix representations with nonuniform weights to detect null vectors of trace forms.
 Without weights, `Matrix.trace_mul_conjTranspose_self_pos` gives `0 < tr(A Aᴴ)` for `A ≠ 0`, and
+`Matrix.exists_pos_real_of_conjTranspose_mul_self_eq_smul` deduces that `c` is a positive real
+scalar whenever `xᴴ * x = c • f` with `x ≠ 0` and `f` idempotent. Similarly,
 `Matrix.trace_mul_transpose_pos` gives `0 < (X * Xᵀ).trace` over a strictly ordered ring. So the
 trace form `tr (X Y)` is positive definite on symmetric matrices
 (`Matrix.IsSymm.trace_mul_self_pos`) and negative definite on skew-symmetric ones
@@ -42,6 +47,31 @@ theorem trace_mul_conjTranspose_self_pos {R m n : Type*} [Ring R] [PartialOrder 
     (hA : A ≠ 0) : 0 < (A * Aᴴ).trace :=
   (posSemidef_self_mul_conjTranspose A).trace_nonneg.lt_of_ne'
     (trace_mul_conjTranspose_self_eq_zero_iff.not.2 hA)
+
+open scoped ComplexOrder in
+/-- If `xᴴ * x = c • f` for a nonzero matrix `x` and an idempotent `f`, then `c` is a strictly
+positive real scalar. -/
+theorem exists_pos_real_of_conjTranspose_mul_self_eq_smul {𝕜 m n : Type*} [RCLike 𝕜]
+    [Fintype m] [Fintype n] {x : Matrix n m 𝕜} {f : Matrix m m 𝕜} {c : 𝕜}
+    (hf : IsIdempotentElem f) (hx_ne : x ≠ 0) (h : xᴴ * x = c • f) :
+    ∃ r : ℝ, 0 < r ∧ c = (r : 𝕜) := by
+  classical
+  have hf_ne : f ≠ 0 := by
+    rintro rfl
+    rw [smul_zero] at h
+    exact hx_ne (conjTranspose_mul_self_eq_zero.mp h)
+  have hf_tr : f.trace = (f.rank : 𝕜) := IsIdempotentElem.trace_eq_rank hf
+  have hf_rank_pos : 0 < f.rank := Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp hf_ne)
+  have htr_pos : 0 < (xᴴ * x).trace := by
+    rw [Matrix.trace_mul_comm]
+    exact Matrix.trace_mul_conjTranspose_self_pos hx_ne
+  obtain ⟨t, ht_pos, ht_eq⟩ := RCLike.pos_iff_exists_ofReal.mp htr_pos
+  have htr_eq : (t : 𝕜) = c * (f.rank : 𝕜) := by
+    rw [ht_eq, h, trace_smul, hf_tr, smul_eq_mul]
+  have hrank_ne : (f.rank : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 hf_rank_pos.ne'
+  refine ⟨t / (f.rank : ℝ), div_pos ht_pos (Nat.cast_pos.2 hf_rank_pos), ?_⟩
+  rw [RCLike.ofReal_div, RCLike.ofReal_natCast]
+  exact eq_div_of_mul_eq hrank_ne htr_eq.symm
 
 section
 

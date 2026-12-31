@@ -80,23 +80,19 @@ theorem exists_eq_zero_or_single_of_pauliWeight_eq_one [DecidableEq ι] {a b : �
     ∃ p : ι, (a = 0 ∨ a = Pi.single p 1) ∧ (b = 0 ∨ b = Pi.single p 1) := by
   rw [pauliWeight_eq_hammingNorm, hammingNorm_eq_one_iff_exists_eq_single] at hab
   obtain ⟨p, ⟨x, y⟩, -, hxy⟩ := hab
-  refine ⟨p, ?_, ?_⟩
-  · have ha : a = Pi.single p x := funext fun q => by
+  have hcoord (c : ι → ZMod 2) (z : ZMod 2) (hc : ∀ q, c q = (Pi.single p z : ι → ZMod 2) q) :
+      c = 0 ∨ c = Pi.single p 1 := by
+    have hce : c = Pi.single p z := funext hc
+    fin_cases z
+    · exact Or.inl (by rw [hce]; exact Pi.single_zero p)
+    · exact Or.inr hce
+  refine ⟨p,
+    hcoord a x fun q => by
       have := congrArg Prod.fst (congrFun hxy q)
-      by_cases hq : q = p
-      · subst hq; simpa using this
-      · simpa [hq] using this
-    fin_cases x
-    · exact Or.inl (by rw [ha]; exact Pi.single_zero p)
-    · exact Or.inr ha
-  · have hb : b = Pi.single p y := funext fun q => by
+      by_cases hq : q = p <;> simp_all,
+    hcoord b y fun q => by
       have := congrArg Prod.snd (congrFun hxy q)
-      by_cases hq : q = p
-      · subst hq; simpa using this
-      · simpa [hq] using this
-    fin_cases y
-    · exact Or.inl (by rw [hb]; exact Pi.single_zero p)
-    · exact Or.inr hb
+      by_cases hq : q = p <;> simp_all⟩
 
 /-- The identity `X(0) Z(0)` has weight zero. -/
 theorem pauliWeight_zero_zero : pauliWeight (0 : ι → ZMod 2) 0 = 0 :=

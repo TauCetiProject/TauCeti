@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.NoncommProd
-public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.Cleaning.SiteDistance
-import TauCeti.Algebra.Group.Action.SemiconjBy
+public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.SiteDistance
 
 /-!
 # Commuting-projector quantum codes and the BPT union lemma
@@ -124,6 +123,11 @@ theorem commute_term (a b : ι) : Commute (F.term a) (F.term b) :=
 def partialProd (s : Finset ι) : Matrix (Λ → S) (Λ → S) ℂ :=
   s.noncommProd F.term fun a _ b _ _ => F.commute_term a b
 
+/-- The defining formula for `CommutingProjectorFamily.partialProd`. -/
+theorem partialProd_def (s : Finset ι) :
+    F.partialProd s = s.noncommProd F.term fun a _ b _ _ => F.commute_term a b :=
+  (rfl)
+
 /-- The empty partial product is the identity. -/
 @[simp]
 theorem partialProd_empty : F.partialProd ∅ = 1 :=
@@ -134,10 +138,17 @@ theorem partialProd_empty : F.partialProd ∅ = 1 :=
 theorem partialProd_singleton (a : ι) : F.partialProd {a} = F.term a :=
   Finset.noncommProd_singleton a F.term
 
-/-- Inserting a fresh index multiplies the partial product on the left by its term. -/
-theorem partialProd_insert_of_notMem [DecidableEq ι] {a : ι} {s : Finset ι} (ha : a ∉ s) :
-    F.partialProd (insert a s) = F.term a * F.partialProd s :=
-  Finset.noncommProd_insert_of_notMem s a F.term _ ha
+/-- Inserting an index multiplies the partial product on the left by its term. -/
+@[simp]
+theorem partialProd_insert [DecidableEq ι] (a : ι) (s : Finset ι) :
+    F.partialProd (insert a s) = F.term a * F.partialProd s := by
+  by_cases ha : a ∈ s
+  · rw [Finset.insert_eq_of_mem ha]
+    have hsplit : F.partialProd s = F.term a * F.partialProd (s.erase a) := by
+      conv_lhs => rw [← Finset.insert_erase ha]
+      exact Finset.noncommProd_insert_of_notMem _ _ _ _ (Finset.notMem_erase a s)
+    rw [hsplit, ← Matrix.mul_assoc, (F.isStarProjection_term a).isIdempotentElem.eq]
+  · exact Finset.noncommProd_insert_of_notMem s a F.term _ ha
 
 /-- Every embedded term commutes with every partial product. -/
 theorem commute_term_partialProd (a : ι) (s : Finset ι) :
@@ -151,8 +162,8 @@ theorem isStarProjection_partialProd (s : Finset ι) : IsStarProjection (F.parti
   | empty =>
       rw [F.partialProd_empty]
       exact IsStarProjection.one _
-  | insert a s ha ih =>
-      rw [F.partialProd_insert_of_notMem ha]
+  | insert a s _ ih =>
+      rw [F.partialProd_insert]
       exact (F.isStarProjection_term a).mul ih (F.commute_term_partialProd a s)
 
 /-- Any two partial products `F.partialProd s` and `F.partialProd t` commute. -/
@@ -160,48 +171,44 @@ theorem commute_partialProd (s t : Finset ι) : Commute (F.partialProd s) (F.par
   (Finset.noncommProd_commute s F.term _ (F.partialProd t) fun a _ =>
     (F.commute_term_partialProd a t).symm).symm
 
-/-- On disjoint index sets, `partialProd` converts unions into products. -/
-theorem partialProd_union_of_disjoint [DecidableEq ι] {s t : Finset ι} (h : Disjoint s t) :
-    F.partialProd (s ∪ t) = F.partialProd s * F.partialProd t :=
-  Finset.noncommProd_union_of_disjoint h F.term _
+/-- `partialProd` converts unions into products (without a disjointness assumption). -/
+theorem partialProd_union [DecidableEq ι] (s t : Finset ι) :
+    F.partialProd (s ∪ t) = F.partialProd s * F.partialProd t := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s _ ih =>
+      rw [Finset.insert_union, F.partialProd_insert, ih, F.partialProd_insert, Matrix.mul_assoc]
 
 /-- A partial product commutes with every operator whose support is disjoint from its terms. -/
 theorem commute_partialProd_inclusion {s : Finset ι} {A : Finset L} (hA : A ⊆ Λ)
     (hd : ∀ a ∈ s, Disjoint (supp a) A) (O : Matrix (↥A → S) (↥A → S) ℂ) :
     Commute (F.partialProd s) (inclusion hA O) :=
-  (Finset.noncommProd_commute s F.term _ (inclusion hA O) fun a ha =>
-    (commute_inclusion_inclusion (F.supp_subset a) hA (hd a ha) (F.proj a) O).symm).symm
+  (Finset.noncommProd_commute s F.term _ (inclusion hA O) fun a ha => by
+    rw [term_def]
+    exact (commute_inclusion_inclusion (F.supp_subset a) hA (hd a ha) (F.proj a) O).symm).symm
 
 /-- If every projector indexed by `s` is supported inside `B ⊆ Λ`, then `F.partialProd s` is the
 inclusion of a star projection on `B`. -/
-theorem exists_inclusion_partialProd {s : Finset ι} {B : Finset L} (hB : B ⊆ Λ)
+theorem exists_partialProd_eq_inclusion {s : Finset ι} {B : Finset L} (hB : B ⊆ Λ)
     (hs : ∀ a ∈ s, supp a ⊆ B) :
     ∃ p : Matrix (↥B → S) (↥B → S) ℂ, IsStarProjection p ∧ F.partialProd s = inclusion hB p := by
   classical
   induction s using Finset.induction_on with
   | empty =>
       exact ⟨1, IsStarProjection.one _, F.partialProd_empty.trans (map_one _).symm⟩
-  | insert a s ha ih =>
+  | insert a s _ ih =>
     obtain ⟨p, hp, hpeq⟩ := ih fun b hb => hs b (Finset.mem_insert_of_mem hb)
     have haB : supp a ⊆ B := hs a (Finset.mem_insert_self a s)
     let pa : Matrix (↥B → S) (↥B → S) ℂ := inclusion haB (F.proj a)
     have hpa : IsStarProjection pa := (F.isStarProjection_proj a).map (inclusion haB)
+    have hpa_term : inclusion hB pa = F.term a := by
+      rw [term_def]
+      exact inclusion_inclusion haB hB _
     have hcomm_Λ : Commute (inclusion hB pa) (inclusion hB p) := by
-      rw [show inclusion hB pa = F.term a from inclusion_inclusion haB hB _, ← hpeq]
+      rw [hpa_term, ← hpeq]
       exact F.commute_term_partialProd a s
-    have hcomm : Commute pa p := by
-      by_cases hne : Nonempty S
-      · exact inclusion_injective hB (by rw [map_mul, map_mul, hcomm_Λ.eq])
-      · by_cases hBne : B.Nonempty
-        · obtain ⟨b, hb⟩ := hBne
-          have : IsEmpty (↥B → S) := ⟨fun σ => hne ⟨σ ⟨b, hb⟩⟩⟩
-          exact Subsingleton.elim (pa * p) (p * pa)
-        · have : IsEmpty ↥B := ⟨fun x => hBne ⟨x.val, x.property⟩⟩
-          have : Unique (↥B → S) := Pi.uniqueOfIsEmpty _
-          ext σ τ; simp [Matrix.mul_apply, Subsingleton.elim _ σ, mul_comm]
-    refine ⟨pa * p, hpa.mul hp hcomm, ?_⟩
-    rw [F.partialProd_insert_of_notMem ha, map_mul,
-      show inclusion hB pa = F.term a from inclusion_inclusion haB hB _, ← hpeq]
+    refine ⟨pa * p, hpa.mul hp ((commute_inclusion_iff hB).1 hcomm_Λ), ?_⟩
+    rw [F.partialProd_insert, map_mul, hpa_term, ← hpeq]
 
 section Global
 
@@ -225,7 +232,7 @@ theorem globalProj_eq_partialProd_mul_sdiff [DecidableEq ι] (s : Finset ι) :
     F.globalProj = F.partialProd s * F.partialProd (Finset.univ \ s) := by
   rw [globalProj_def]
   conv_lhs => rw [← Finset.union_sdiff_of_subset (Finset.subset_univ s)]
-  exact F.partialProd_union_of_disjoint Finset.disjoint_sdiff
+  exact F.partialProd_union s (Finset.univ \ s)
 
 /-- The global projector factors as `F.partialProd sA * F.partialProd sR`, where every projector
 indexed by `sA` overlaps `A` and `F.partialProd sR` commutes with every observable supported on
@@ -295,17 +302,45 @@ theorem isDetectable_codeSpace_iff (E : Matrix (Λ → S) (Λ → S) ℂ) :
   F.isStarProjection_globalProj.isDetectable_range_iff E
 
 /-- Membership in `codeSpace` means being fixed by every local projector. -/
+@[simp]
 theorem mem_codeSpace_iff {ψ : (Λ → S) → ℂ} :
     ψ ∈ F.codeSpace ↔ ∀ a, F.term a *ᵥ ψ = ψ := by
   constructor
   · rintro ⟨v, rfl⟩ a
     rw [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, F.term_mul_globalProj a]
   · intro h
-    rw [F.mem_codeSpace_iff_globalProj_mulVec, globalProj_def, partialProd]
+    rw [F.mem_codeSpace_iff_globalProj_mulVec, globalProj_def, partialProd_def]
     exact Finset.noncommProd_induction Finset.univ F.term _ (fun M => M *ᵥ ψ = ψ)
       (fun a b ha hb => by rw [← mulVec_mulVec, hb, ha]) (one_mulVec ψ) (fun a _ => h a)
 
 /-! ### BPT Lemma 2: Union Lemma -/
+
+/-- Multiplicativity of compression by a product of commuting elements: if `p = p₁ * p₂` with
+`p₁` and `p₂` commuting and absorbed by `p`, `x` commutes with `p₂`, `y` commutes with `p₁`, and
+`p * x * p = c₁ • p`, `p * y * p = c₂ • p`, then `p * (x * y) * p = (c₁ * c₂) • p`. -/
+theorem _root_.TauCeti.QuantumSpin.mul_mul_mul_eq_mul_smul_of_commute
+    {M α : Type*} [Mul M] [Semigroup α] [SMul M α]
+    [IsScalarTower M M α] [IsScalarTower M α α]
+    {p p₁ p₂ x y : α} {c₁ c₂ : M}
+    (hp : p = p₁ * p₂) (hcomm : Commute p₁ p₂) (hp₁ : p * p₁ = p) (hp₂ : p * p₂ = p)
+    (hx : Commute x p₂) (hy : Commute p₁ y)
+    (hc₁ : p * x * p = c₁ • p) (hc₂ : p * y * p = c₂ • p) :
+    p * (x * y) * p = (c₁ * c₂) • p := by
+  have hp' : p₂ * p₁ = p := hcomm.symm.eq.trans hp.symm
+  have h1 : p * x * p₁ = p * x * p := by
+    calc p * x * p₁ = p * p₂ * x * p₁ := by rw [hp₂]
+      _ = p * x * (p₂ * p₁) := by rw [mul_assoc p p₂ x, hx.symm.eq]; simp only [mul_assoc]
+      _ = p * x * p := by rw [hp']
+  have h2 : p * y * p₂ = p * y * p := by
+    calc p * y * p₂ = p * p₁ * y * p₂ := by rw [hp₁]
+      _ = p * y * (p₁ * p₂) := by rw [mul_assoc p p₁ y, hy.eq]; simp only [mul_assoc]
+      _ = p * y * p := by rw [← hp]
+  calc p * (x * y) * p
+      = p * (x * y) * (p₁ * p₂) := by rw [← hp]
+    _ = p * x * (y * p₁) * p₂ := by simp only [mul_assoc]
+    _ = (p * x * p₁) * (y * p₂) := by rw [hy.symm.eq]; simp only [mul_assoc]
+    _ = c₁ • (p * y * p₂) := by rw [h1, hc₁, smul_mul_assoc, mul_assoc]
+    _ = (c₁ * c₂) • p := by rw [h2, hc₂, ← smul_assoc, smul_eq_mul]
 
 /-- **BPT Union Lemma**: if `A` and `B` are erasure-correctable regions and no projector intersects
 both `A` and `B`, then `A ∪ B` is erasure-correctable. -/
@@ -322,7 +357,7 @@ theorem isCorrectable_union_of_disjoint_or_disjoint {A B : Finset L} (hA : A ⊆
   have hcomm_B_PA : Commute (F.partialProd sA) (inclusion hB O_B) :=
     F.commute_partialProd_inclusion hB (fun a ha => (hsep a).resolve_left (hsA a ha)) O_B
   exact (F.isDetectable_codeSpace_iff _).2 ⟨cA * cB,
-    TauCeti.mul_mul_mul_eq_mul_smul_of_commute hPeq (F.commute_partialProd sA sC)
+    mul_mul_mul_eq_mul_smul_of_commute hPeq (F.commute_partialProd sA sC)
       (F.globalProj_mul_partialProd sA) (F.globalProj_mul_partialProd sC)
       (hcomm_A_PC O_A) hcomm_B_PA hcA hcB⟩
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.Pi
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -109,6 +108,8 @@ the same affine change of the bilinear form of `A`.
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
   is the cardinality of the intersection of their finsets.
+* `Matrix.indicator_one_dotProduct_diagonal_mulVec_indicator_one`: the diagonal pairing of two
+  characteristic vectors is the sum of the diagonal entries over the intersection of their finsets.
 * `Matrix.single_sub_single_dotProduct`: the dot product of `e_a - e_b` and `e_c - e_d` is
   `[a = c] - [a = d] - [b = c] + [b = d]`.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
@@ -282,13 +283,6 @@ theorem indicator_one_dotProduct {R : Type*} [NonAssocSemiring R] (s : Finset m)
   classical
   simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
 
-/-- Taking `star` of an indicator function applies `star` to the values. -/
-@[simp]
-theorem _root_.Set.star_indicator {α R : Type*} [AddMonoid R] [StarAddMonoid R]
-    (s : Set α) (f : α → R) : star (s.indicator f) = s.indicator (star f) := by
-  funext x
-  by_cases hx : x ∈ s <;> simp [hx]
-
 /-- The characteristic vector of a finset `s` pairs with the all-ones vector to `#s`. -/
 theorem indicator_one_dotProduct_one {R : Type*} [NonAssocSemiring R] (s : Finset m) :
     (s : Set m).indicator 1 ⬝ᵥ (1 : m → R) = #s := by
@@ -308,6 +302,14 @@ theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] 
       #(s ∩ t) := by
   rw [indicator_one_dotProduct]
   simp [Set.indicator_apply]
+
+/-- The diagonal pairing of the characteristic vectors of two finsets `s` and `t` is the sum of
+the diagonal entries over `s ∩ t`. -/
+theorem indicator_one_dotProduct_diagonal_mulVec_indicator_one {R : Type*} [NonAssocSemiring R]
+    [DecidableEq m] (s t : Finset m) (d : m → R) :
+    (s : Set m).indicator 1 ⬝ᵥ (diagonal d *ᵥ (t : Set m).indicator 1) = ∑ i ∈ s ∩ t, d i := by
+  rw [indicator_one_dotProduct]
+  simp [mulVec_diagonal, Set.indicator_apply, Finset.sum_ite_mem]
 
 /-- The dot product of `e_a - e_b` and `e_c - e_d` is `[a = c] - [a = d] - [b = c] + [b = d]`. -/
 theorem single_sub_single_dotProduct {R : Type*} [NonAssocRing R] [DecidableEq m] (a b c d : m) :

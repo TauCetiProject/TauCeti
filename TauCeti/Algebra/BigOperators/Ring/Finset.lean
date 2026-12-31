@@ -50,6 +50,9 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 `TauCeti.sum_sum_mul_mul_eq_self`: every element is the sum of its two-sided cuts
 `∑ i ∈ s, ∑ j ∈ s, e i * x * e j` by a finite family summing to `1`.
 
+`TauCeti.mul_mul_eq_sum_sum_mul_mul`: if `∑ i ∈ s, v i * w i = e`, then
+`e * x * e = ∑ i ∈ s, ∑ j ∈ s, v i * (w i * x * v j) * w j`.
+
 ## Coefficients of a Cauchy product
 
 `TauCeti.sum_range_mul_pow_mul_mul_pow_sub`: the `n`-th term
@@ -178,6 +181,14 @@ theorem sum_mul_const_of_sum_eq_one {ι α : Type*} [NonAssocSemiring α] {s : F
 theorem sum_sum_mul_mul_eq_self {ι A : Type*} [NonAssocSemiring A] {s : Finset ι} {e : ι → A}
     (he : ∑ i ∈ s, e i = 1) (x : A) : ∑ i ∈ s, ∑ j ∈ s, e i * x * e j = x := by
   simp_rw [← Finset.mul_sum, ← Finset.sum_mul, he, one_mul, mul_one]
+
+/-- Two-sided expansion of `e * x * e` from a finite decomposition `∑ i ∈ s, v i * w i = e`. -/
+theorem mul_mul_eq_sum_sum_mul_mul {ι A : Type*} [NonUnitalSemiring A] {s : Finset ι}
+    {v w : ι → A} {e : A} (h : ∑ i ∈ s, v i * w i = e) (x : A) :
+    e * x * e = ∑ i ∈ s, ∑ j ∈ s, v i * (w i * x * v j) * w j := by
+  conv_lhs => rw [← h]
+  simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
 
 open Finset in
 /-- The coefficient of `ζⁿ` in the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ`, written as `ζⁿ`

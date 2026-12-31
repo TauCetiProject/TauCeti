@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.GroupWithZero.Pi
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Algebra.Star.Pi
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.Unitary
@@ -31,7 +32,8 @@ equivalences for products indexed by a `Unique` type:
 
 For vectors over a commutative star semiring, composing with `starRingEnd` is taking the `star`
 (`TauCeti.starRingEnd_comp_eq_star`: `starRingEnd S ∘ v = star v`), so lemmas stated for a ring
-homomorphism `σ` and vectors `σ ∘ v` apply to conjugated vectors.
+homomorphism `σ` and vectors `σ ∘ v` apply to conjugated vectors. Taking `star` of an indicator
+function applies `star` pointwise (`Set.star_indicator`).
 -/
 
 public section
@@ -46,6 +48,13 @@ theorem starRingEnd_comp_eq_star {m S : Type*} [CommSemiring S] [StarRing S] (v 
     starRingEnd S ∘ v = star v := by
   ext i
   simp [starRingEnd_apply]
+
+/-- Taking `star` of an indicator function applies `star` to the values. -/
+@[simp]
+theorem _root_.Set.star_indicator {α R : Type*} [AddMonoid R] [StarAddMonoid R]
+    (s : Set α) (f : α → R) : star (s.indicator f) = s.indicator (star f) := by
+  funext x
+  by_cases hx : x ∈ s <;> simp [hx]
 
 end TauCeti
 

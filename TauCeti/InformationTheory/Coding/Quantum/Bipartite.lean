@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.InformationTheory.Coding.Quantum.KnillLaflamme
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.Trace
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!

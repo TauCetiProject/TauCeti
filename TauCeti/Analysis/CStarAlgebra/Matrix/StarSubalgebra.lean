@@ -6,21 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Algebra.Star.StarProjection
-public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
+public import TauCeti.Algebra.Star.Projection.Minimal
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.Star.PartialIsometry
 import TauCeti.Algebra.Star.Projection.Add
 import TauCeti.Algebra.Star.SelfAdjoint
-import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.FiniteSpectrum
+import TauCeti.Analysis.CStarAlgebra.Matrix.ProjectionCorner
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
-import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 
 /-!
@@ -30,7 +27,7 @@ In any `⋆`-subalgebra `𝒜` of a `⋆`-algebra `A`, a nonzero star projection
 (`StarSubalgebra.IsMinimalProjection`) when its only star subprojections in `𝒜` are `0` and `f`,
 and a nonzero central star projection `e ∈ 𝒜` is *minimal central*
 (`StarSubalgebra.IsMinimalCentralProjection`) when its only central star subprojections in `𝒜` are
-`0` and `e`.
+`0` and `e`. Those general definitions live in `TauCeti/Algebra/Star/Projection/Minimal.lean`.
 
 For a unital `⋆`-subalgebra `𝒜` of the complex matrix algebra `Matrix m m ℂ` over a finite index
 type `m`, this file develops the projection decomposition used to factor `𝒜` into simple matrix
@@ -38,7 +35,7 @@ blocks without introducing a Wedderburn isomorphism or changing coordinates:
 
 * Every nonzero star projection in `𝒜` dominates a minimal one
   (`StarSubalgebra.exists_isMinimalProjection_mul_eq`), and every corner `f * a * f` with `a ∈ 𝒜`
-  is a scalar multiple of `f` (`StarSubalgebra.exists_smul_eq_of_isMinimalProjection`).
+  is a scalar multiple of `f` (`StarSubalgebra.exists_mul_mul_eq_smul_of_isMinimalProjection`).
 * The unit decomposes as a finite sum of pairwise orthogonal minimal central projections
   (`StarSubalgebra.exists_isMinimalCentralProjection_sum_eq_one`).
 * For a minimal central projection `e ∈ 𝒜` and a minimal projection `f ∈ 𝒜` with `f * e = f`,
@@ -46,31 +43,21 @@ blocks without introducing a Wedderburn isomorphism or changing coordinates:
   `(v i)ᴴ * v j = δ_{ij} f` and `∑ i, v i * (v i)ᴴ = e`
   (`StarSubalgebra.exists_partialIsometry_of_isMinimalCentralProjection`).
 * Corners `(v i)ᴴ * a * v j` between partial isometries with initial projection `f` are scalar
-  multiples of `f` (`StarSubalgebra.exists_smul_eq_conjTranspose_mul_mul_of_isMinimalProjection`),
-  matrix elements expand in the partial-isometry basis
-  (`StarSubalgebra.mul_mul_eq_sum_mul_conjTranspose_mul`,
-  `StarSubalgebra.mul_eq_sum_smul_mul_conjTranspose`), and twirling by `v` lands in the commutant
-  of `𝒜` (`StarSubalgebra.commute_sum_mul_conjTranspose_mul_of_isMinimalCentralProjection`).
+  multiples of `f`
+  (`StarSubalgebra.exists_conjTranspose_mul_mul_eq_smul_of_isMinimalProjection`), and twirling by
+  `v` lands in the commutant of `𝒜` (`StarSubalgebra.commute_sum_mul_conjTranspose_mul`).
 
 These partial isometries supply the matrix-unit factorization of `𝒜 e` used in the adjacent-
 boundary enlargement argument (following Bravyi–Poulin–Terhal) for commuting-projector codes.
-
-## Main definitions
-
-* `StarSubalgebra.IsMinimalProjection`: minimal nonzero star projection in a `⋆`-subalgebra.
-* `StarSubalgebra.IsMinimalCentralProjection`: minimal nonzero central star projection in a
-  `⋆`-subalgebra.
 
 ## Main results
 
 * `StarSubalgebra.exists_isMinimalProjection_mul_eq`
 * `StarSubalgebra.exists_isMinimalCentralProjection_sum_eq_one`
-* `StarSubalgebra.exists_smul_eq_of_isMinimalProjection`
+* `StarSubalgebra.exists_mul_mul_eq_smul_of_isMinimalProjection`
 * `StarSubalgebra.exists_partialIsometry_of_isMinimalCentralProjection`
-* `StarSubalgebra.exists_smul_eq_conjTranspose_mul_mul_of_isMinimalProjection`
-* `StarSubalgebra.mul_mul_eq_sum_mul_conjTranspose_mul`
-* `StarSubalgebra.commute_sum_mul_conjTranspose_mul_of_isMinimalCentralProjection`
-* `StarSubalgebra.mul_eq_sum_smul_mul_conjTranspose`
+* `StarSubalgebra.exists_conjTranspose_mul_mul_eq_smul_of_isMinimalProjection`
+* `StarSubalgebra.commute_sum_mul_conjTranspose_mul`
 
 ## References
 
@@ -85,40 +72,6 @@ open Matrix
 open scoped Matrix.Norms.L2Operator ComplexOrder
 
 namespace StarSubalgebra
-
-section General
-
-variable {R A : Type*} [CommSemiring R] [StarRing R] [Semiring A] [StarRing A]
-  [Algebra R A] [StarModule R A]
-
-/-- A nonzero star projection `f ∈ 𝒜` is **minimal** if its only star subprojections in `𝒜` are
-`0` and `f`. -/
-structure IsMinimalProjection (𝒜 : StarSubalgebra R A) (f : A) : Prop where
-  /-- `f` belongs to `𝒜`. -/
-  mem : f ∈ 𝒜
-  /-- `f` is a star projection. -/
-  isStarProjection : IsStarProjection f
-  /-- `f` is nonzero. -/
-  ne_zero : f ≠ 0
-  /-- Every star subprojection of `f` in `𝒜` is `0` or `f`. -/
-  eq_zero_or_eq : ∀ q ∈ 𝒜, IsStarProjection q → q * f = q → q = 0 ∨ q = f
-
-/-- A nonzero central star projection `e ∈ 𝒜` is **minimal central** if its only central star
-subprojections in `𝒜` are `0` and `e`. -/
-structure IsMinimalCentralProjection (𝒜 : StarSubalgebra R A) (e : A) : Prop where
-  /-- `e` belongs to `𝒜`. -/
-  mem : e ∈ 𝒜
-  /-- `e` is a star projection. -/
-  isStarProjection : IsStarProjection e
-  /-- `e` is nonzero. -/
-  ne_zero : e ≠ 0
-  /-- `e` commutes with every element of `𝒜`. -/
-  commute : ∀ a ∈ 𝒜, Commute e a
-  /-- Every central star subprojection of `e` in `𝒜` is `0` or `e`. -/
-  eq_zero_or_eq :
-    ∀ q ∈ 𝒜, IsStarProjection q → (∀ a ∈ 𝒜, Commute q a) → q * e = q → q = 0 ∨ q = e
-
-end General
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
@@ -173,86 +126,59 @@ theorem exists_isMinimalCentralProjection_sum_eq_one (𝒜 : StarSubalgebra ℂ 
   · rw [← map_mul, he_comp.ortho hij, map_zero]
   · rw [← map_sum, he_comp.complete, map_one]
 
-private theorem exists_smul_eq_of_isMinimalProjection_of_isHermitian
-    (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ)) {f h : Matrix m m ℂ} (hf : 𝒜.IsMinimalProjection f)
-    (hh_mem : h ∈ 𝒜) (hh : h.IsHermitian) :
-    ∃ r : ℝ, f * h * f = (r : ℂ) • f := by
-  classical
-  have : IsClosed (𝒜 : Set (Matrix m m ℂ)) :=
-    𝒜.toSubalgebra.toSubmodule.isClosed_of_finiteDimensional
-  set x := f * h * f with hx_def
-  have hx_mem : x ∈ 𝒜 := 𝒜.mul_mem (𝒜.mul_mem hf.mem hh_mem) hf.mem
-  have hx_herm : x.IsHermitian := hh.isSelfAdjoint.conjugate_self hf.isStarProjection.isSelfAdjoint
-  have hcomm_f : Commute f x := by
-    rw [Commute, SemiconjBy, hx_def]; simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc f f, hf.isStarProjection.isIdempotentElem.eq]
-  set s := Finset.univ.image hx_herm.eigenvalues
-  set q : ℝ → Matrix m m ℂ := hx_herm.eigenspaceProjection
-  have hsum_f : ∑ μ ∈ s, q μ * f = f := by
-    rw [← Finset.sum_mul,
-      hx_herm.sum_eigenspaceProjection fun i => Finset.mem_image_of_mem _ (Finset.mem_univ i),
-      Matrix.one_mul]
-  obtain ⟨μ₀, -, hμ₀_ne⟩ : ∃ μ ∈ s, q μ * f ≠ 0 := by
-    by_contra hall; push Not at hall
-    exact hf.ne_zero (by rw [← hsum_f, Finset.sum_eq_zero hall])
-  have hq_comm : Commute (q μ₀) f := by
-    dsimp only [q]
-    rw [hx_herm.eigenspaceProjection_eq_cfc_indicator]
-    exact Commute.cfc_real hcomm_f.symm _
-  have hq_mem : q μ₀ ∈ 𝒜 := by
-    dsimp only [q]
-    rw [hx_herm.eigenspaceProjection_eq_cfc_indicator]
-    exact cfc_mem (𝕜' := ℂ) (s := 𝒜) _ hx_mem
-  have hqf_proj : IsStarProjection (q μ₀ * f) :=
-    (hx_herm.isStarProjection_eigenspaceProjection μ₀).mul hf.isStarProjection hq_comm
-  have hqf_eq : q μ₀ * f = f :=
-    (hf.eq_zero_or_eq _ (𝒜.mul_mem hq_mem hf.mem) hqf_proj
-      (by rw [Matrix.mul_assoc, hf.isStarProjection.isIdempotentElem.eq])).resolve_left hμ₀_ne
-  refine ⟨μ₀, ?_⟩
-  calc x = x * (q μ₀ * f) := by
-          rw [hqf_eq]; simp only [hx_def, Matrix.mul_assoc, hf.isStarProjection.isIdempotentElem.eq]
-    _ = (x * q μ₀) * f := (Matrix.mul_assoc _ _ _).symm
-    _ = (μ₀ : ℂ) • f := by
-          rw [show x * q μ₀ = (μ₀ : ℂ) • q μ₀ from hx_herm.mul_eigenspaceProjection μ₀,
-            smul_mul_assoc, hqf_eq]
-
 /-- Every corner `f * a * f` of `𝒜` at a minimal star projection `f ∈ 𝒜` is a scalar multiple
 of `f`. -/
-theorem exists_smul_eq_of_isMinimalProjection (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ))
+theorem exists_mul_mul_eq_smul_of_isMinimalProjection (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ))
     {f a : Matrix m m ℂ} (hf : 𝒜.IsMinimalProjection f) (ha : a ∈ 𝒜) :
     ∃ c : ℂ, f * a * f = c • f := by
-  open scoped ComplexStarModule in
-  obtain ⟨r₁, hr₁⟩ := exists_smul_eq_of_isMinimalProjection_of_isHermitian 𝒜 hf
-    (StarMemClass.realPart_mem ha) (ℜ a).property
-  open scoped ComplexStarModule in
-  obtain ⟨r₂, hr₂⟩ := exists_smul_eq_of_isMinimalProjection_of_isHermitian 𝒜 hf
-    (StarMemClass.imaginaryPart_mem ha) (ℑ a).property
-  refine ⟨r₁ + Complex.I * r₂, ?_⟩
-  open scoped ComplexStarModule in
-  calc f * a * f = f * ((ℜ a : Matrix m m ℂ) + Complex.I • (ℑ a : Matrix m m ℂ)) * f := by
-          rw [realPart_add_I_smul_imaginaryPart]
-    _ = f * (ℜ a : Matrix m m ℂ) * f + Complex.I • (f * (ℑ a : Matrix m m ℂ) * f) := by
-          simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
-    _ = (r₁ + Complex.I * r₂) • f := by rw [hr₁, hr₂, smul_smul, ← add_smul]
-
-omit [DecidableEq m] in
-/-- From `xᴴ * x = c • f` with `x ≠ 0` and `f` a nonzero star projection, `c` is a strictly
-positive real number. -/
-private theorem exists_pos_real_of_conjTranspose_mul_self_eq_smul {x f : Matrix m m ℂ} {c : ℂ}
-    (hf : IsStarProjection f) (hf_ne : f ≠ 0) (hx_ne : x ≠ 0) (h : xᴴ * x = c • f) :
-    ∃ r : ℝ, 0 < r ∧ c = (r : ℂ) := by
-  have hf_tr : f.trace = (f.rank : ℂ) := IsIdempotentElem.trace_eq_rank hf.isIdempotentElem
-  have hf_rank_pos : 0 < f.rank := Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp hf_ne)
-  have htr_pos : 0 < (xᴴ * x).trace := by
-    rw [Matrix.trace_mul_comm]; exact Matrix.trace_mul_conjTranspose_self_pos hx_ne
-  obtain ⟨t, ht_pos, ht_eq⟩ := RCLike.pos_iff_exists_ofReal.mp htr_pos
-  have htr_eq : (t : ℂ) = c * (f.rank : ℂ) := by
-    have ht_eq' : (t : ℂ) = (xᴴ * x).trace := ht_eq
-    rw [ht_eq', h, trace_smul, hf_tr, smul_eq_mul]
-  have hrank_neC : (f.rank : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hf_rank_pos.ne'
-  refine ⟨t / (f.rank : ℝ), div_pos ht_pos (Nat.cast_pos.2 hf_rank_pos), ?_⟩
-  rw [Complex.ofReal_div, Complex.ofReal_natCast]
-  exact eq_div_of_mul_eq hrank_neC htr_eq.symm
+  let e : Matrix m m ℂ ≃⋆ₐ[ℂ] CStarMatrix m m ℂ := CStarMatrix.ofMatrixStarAlgEquiv
+  obtain ⟨ι, κ, hι_inj, hι1, _, hcorner⟩ :=
+    CStarMatrix.exists_projectionCorner (hf.isStarProjection.map e)
+  let B : StarSubalgebra ℂ (CStarMatrix (Fin (CStarMatrix.ofMatrix.symm (e f)).rank)
+      (Fin (CStarMatrix.ofMatrix.symm (e f)).rank) ℂ) :=
+    { carrier := {x | e.symm (ι x) ∈ 𝒜}
+      mul_mem' := fun hx hy => by simpa [map_mul] using 𝒜.mul_mem hx hy
+      one_mem' := by simpa [hι1] using hf.mem
+      add_mem' := fun hx hy => by simpa [map_add] using 𝒜.add_mem hx hy
+      zero_mem' := by simp
+      algebraMap_mem' := fun r => by
+        change e.symm (ι (algebraMap ℂ _ r)) ∈ 𝒜
+        rw [Algebra.algebraMap_eq_smul_one, map_smul, hι1, map_smul, e.symm_apply_apply]
+        exact 𝒜.smul_mem hf.mem r
+      star_mem' := fun hx => by simpa [map_star] using 𝒜.star_mem' hx }
+  have : FiniteDimensional ℂ (CStarMatrix (Fin (CStarMatrix.ofMatrix.symm (e f)).rank)
+      (Fin (CStarMatrix.ofMatrix.symm (e f)).rank) ℂ) :=
+    Module.Finite.equiv (CStarMatrix.ofMatrixₗ (R := ℂ) (A := ℂ))
+  have : IsClosed (B : Set (CStarMatrix (Fin (CStarMatrix.ofMatrix.symm (e f)).rank)
+      (Fin (CStarMatrix.ofMatrix.symm (e f)).rank) ℂ)) :=
+    B.toSubalgebra.toSubmodule.isClosed_of_finiteDimensional
+  have : FiniteDimensional ℂ B :=
+    Module.Finite.of_injective B.toSubalgebra.val.toLinearMap Subtype.val_injective
+  have htriv : ∀ p : B, IsStarProjection p → p = 0 ∨ p = 1 := fun p hp => by
+    have hq_mem : e.symm (ι p.val) ∈ 𝒜 := p.property
+    have hq_proj : IsStarProjection (e.symm (ι p.val)) :=
+      ((hp.map B.subtype).map ι).map e.symm
+    have hq_mul : e.symm (ι p.val) * f = e.symm (ι p.val) := by
+      have : e.symm (ι p.val * ι 1) = e.symm (ι p.val) := by rw [← map_mul, mul_one]
+      simpa [map_mul, hι1] using this
+    rcases hf.eq_zero_or_eq _ hq_mem hq_proj hq_mul with h0 | h1
+    · left; apply Subtype.ext; apply hι_inj
+      simpa [map_zero] using congrArg e h0
+    · right; apply Subtype.ext; apply hι_inj
+      simpa [hι1] using congrArg e h1
+  have hsurj : Function.Surjective (algebraMap ℂ B) :=
+    TauCeti.algebraMap_surjective_iff_forall_isStarProjection_eq_zero_or_one.2 htriv
+  have hy_mem : κ (e a) ∈ B := by
+    change e.symm (ι (κ (e a))) ∈ 𝒜
+    rw [hcorner]
+    simpa [map_mul] using 𝒜.mul_mem (𝒜.mul_mem hf.mem ha) hf.mem
+  obtain ⟨c, hc⟩ := hsurj ⟨κ (e a), hy_mem⟩
+  refine ⟨c, ?_⟩
+  have hκ_eq : κ (e a) = c • 1 := by
+    simpa [Algebra.algebraMap_eq_smul_one] using congrArg Subtype.val hc.symm
+  have := congrArg (fun x => e.symm (ι x)) hκ_eq
+  rw [hcorner, map_smul, hι1] at this
+  simpa [map_mul, map_smul] using this
 
 private theorem partialIsometry_sum_proj (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ))
     {e f : Matrix m m ℂ} (he : 𝒜.IsMinimalCentralProjection e) (hf : IsStarProjection f)
@@ -264,7 +190,7 @@ private theorem partialIsometry_sum_proj (𝒜 : StarSubalgebra ℂ (Matrix m m 
   have hpi (i : Fin k) : IsStarPartialIsometry (v i) :=
     .of_star_mul_self_eq hf (by simpa [star_eq_conjTranspose] using hv_orth i i)
   have hv_f (i : Fin k) : v i * f = v i :=
-    hf.mul_right_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hv_orth i i)
+    hf.mul_eq_self_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hv_orth i i)
   have hs_mem : s ∈ 𝒜 := 𝒜.sum_mem fun i _ => 𝒜.mul_mem (hv_mem i) (𝒜.star_mem' (hv_mem i))
   have hs_proj : IsStarProjection s :=
     IsStarProjection.sum_of_mul_eq_zero (fun i _ => (hpi i).isStarProjection_mul_star_self)
@@ -298,8 +224,9 @@ private theorem partialIsometry_sum_eq_central (𝒜 : StarSubalgebra ℂ (Matri
   have hs_cent : ∀ a ∈ 𝒜, Commute s a := fun a ha => by
     have h1 : (e - s) * a * s = 0 := hkill a ha
     have h2 : s * a * (e - s) = 0 := by
-      simpa [conjTranspose_mul, show sᴴ = s from hs_proj.isSelfAdjoint.star_eq,
-        show (e - s)ᴴ = e - s from hes_proj.isSelfAdjoint.star_eq, Matrix.mul_assoc] using
+      have hsh : sᴴ = s := hs_proj.isSelfAdjoint.isHermitian.eq
+      have hesh : (e - s)ᴴ = e - s := hes_proj.isSelfAdjoint.isHermitian.eq
+      simpa [conjTranspose_mul, hsh, hesh, Matrix.mul_assoc] using
         congrArg conjTranspose (hkill aᴴ (𝒜.star_mem' ha))
     have hl : s * a = s * a * s := by
       have : s * a * e = s * a * s := sub_eq_zero.1 (by simpa [Matrix.mul_sub] using h2)
@@ -371,13 +298,13 @@ private theorem partialIsometry_step (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ)
   obtain ⟨a, ha, hx_ne⟩ := hzero
   set x := (e - s) * a * f
   have hxx : xᴴ * x = f * (aᴴ * (e - s) * a) * f := by
-    simp only [x, conjTranspose_mul, show fᴴ = f from hf.isStarProjection.isSelfAdjoint.star_eq,
-      show (e - s)ᴴ = e - s from hes_proj.isSelfAdjoint.star_eq, Matrix.mul_assoc]
+    simp only [x, conjTranspose_mul, hf.isStarProjection.isSelfAdjoint.isHermitian.eq,
+      hes_proj.isSelfAdjoint.isHermitian.eq, Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (e - s) (e - s), hes_proj.isIdempotentElem.eq]
-  obtain ⟨c, hc⟩ := 𝒜.exists_smul_eq_of_isMinimalProjection hf
+  obtain ⟨c, hc⟩ := 𝒜.exists_mul_mul_eq_smul_of_isMinimalProjection hf
     (𝒜.mul_mem (𝒜.mul_mem (𝒜.star_mem' ha) (𝒜.sub_mem he.mem hs_mem)) ha)
-  obtain ⟨r, hr_pos, rfl⟩ := exists_pos_real_of_conjTranspose_mul_self_eq_smul
-    hf.isStarProjection hf.ne_zero hx_ne (hxx.trans hc)
+  obtain ⟨r, hr_pos, rfl⟩ := Matrix.exists_pos_real_of_conjTranspose_mul_self_eq_smul
+    hf.isStarProjection.isIdempotentElem hx_ne (hxx.trans hc)
   set w : Matrix m m ℂ := ((Real.sqrt r : ℂ)⁻¹) • x
   have hw_mem : w ∈ 𝒜 := 𝒜.smul_mem (𝒜.mul_mem (𝒜.mul_mem (𝒜.sub_mem he.mem hs_mem) ha) hf.mem) _
   have hww : wᴴ * w = f := by
@@ -385,15 +312,18 @@ private theorem partialIsometry_step (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ)
       exact_mod_cast Real.mul_self_sqrt hr_pos.le
     have hr0 : (Real.sqrt r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 hr_pos).ne'
     have hsc : (Real.sqrt r : ℂ)⁻¹ * (Real.sqrt r : ℂ)⁻¹ * r = 1 := by rw [← hsq]; field_simp
+    have hxx' : xᴴ * x = (r : ℂ) • f := by
+      rw [hxx, ← star_eq_conjTranspose]
+      exact hc
     calc wᴴ * w = ((Real.sqrt r : ℂ)⁻¹ * (Real.sqrt r : ℂ)⁻¹) • (xᴴ * x) := by
           simp [w, conjTranspose_smul, smul_smul]
-      _ = f := by rw [hxx.trans hc, smul_smul, hsc, one_smul]
+      _ = f := by rw [hxx', smul_smul, hsc, one_smul]
   have hvw (i : Fin k) : (v i)ᴴ * w = 0 := by
     have hev : e * (v i)ᴴ = (v i)ᴴ := by
       simpa [conjTranspose_mul, ← star_eq_conjTranspose, he.isStarProjection.isSelfAdjoint.star_eq]
         using congrArg conjTranspose (hv_e i)
     have hfv : f * (v i)ᴴ = (v i)ᴴ :=
-      hf.isStarProjection.mul_star_of_star_mul_self_eq
+      hf.isStarProjection.mul_star_eq_star_of_star_mul_self_eq
         (by simpa [star_eq_conjTranspose] using hv_orth i i)
     have hves : (v i)ᴴ * (e - s) = 0 := by
       rw [Matrix.mul_sub, (he.commute (v i)ᴴ (𝒜.star_mem' (hv_mem i))).symm.eq, hev]
@@ -423,7 +353,7 @@ theorem exists_partialIsometry_of_isMinimalCentralProjection
       ∃ (k' : ℕ) (v' : Fin k' → Matrix m m ℂ), 0 < k' ∧ (∀ i, v' i ∈ 𝒜) ∧
         (∀ i j, (v' i)ᴴ * v' j = if i = j then f else 0) ∧ ∑ i, v' i * (v' i)ᴴ = e by
     have h0_orth : ∀ i j : Fin 1, fᴴ * f = if i = j then f else 0 := fun i j => by
-      simp [show fᴴ = f from hf.isStarProjection.isSelfAdjoint.star_eq,
+      simp [hf.isStarProjection.isSelfAdjoint.isHermitian.eq,
         hf.isStarProjection.isIdempotentElem.eq, Subsingleton.elim i j]
     exact h (e - ∑ _ : Fin 1, f * fᴴ).rank 1 (fun _ => f) rfl Nat.one_pos
       (fun _ => hf.mem) h0_orth (fun _ => hfe)
@@ -453,16 +383,17 @@ theorem exists_partialIsometry_of_isMinimalCentralProjection
 
 /-- Every corner `uᴴ * a * w` of `𝒜` between partial isometries with initial projection a minimal
 projection `f ∈ 𝒜` is a scalar multiple of `f`. -/
-theorem exists_smul_eq_conjTranspose_mul_mul_of_isMinimalProjection
+theorem exists_conjTranspose_mul_mul_eq_smul_of_isMinimalProjection
     (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ)) {f u w a : Matrix m m ℂ}
     (hf : 𝒜.IsMinimalProjection f) (hu : u ∈ 𝒜) (hw : w ∈ 𝒜)
     (huu : uᴴ * u = f) (hww : wᴴ * w = f) (ha : a ∈ 𝒜) :
     ∃ c : ℂ, uᴴ * a * w = c • f := by
   have hwf : w * f = w :=
-    hf.isStarProjection.mul_right_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hww)
+    hf.isStarProjection.mul_eq_self_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hww)
   have hfud : f * uᴴ = uᴴ :=
-    hf.isStarProjection.mul_star_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using huu)
-  obtain ⟨c, hc⟩ := 𝒜.exists_smul_eq_of_isMinimalProjection hf
+    hf.isStarProjection.mul_star_eq_star_of_star_mul_self_eq
+      (by simpa [star_eq_conjTranspose] using huu)
+  obtain ⟨c, hc⟩ := 𝒜.exists_mul_mul_eq_smul_of_isMinimalProjection hf
     (𝒜.mul_mem (𝒜.mul_mem (𝒜.star_mem' hu) ha) hw)
   refine ⟨c, ?_⟩
   rw [← hc,
@@ -471,38 +402,31 @@ theorem exists_smul_eq_conjTranspose_mul_mul_of_isMinimalProjection
     show (star u * a * w) * f = star u * a * w by simp only [Matrix.mul_assoc, hwf],
     star_eq_conjTranspose]
 
-omit [DecidableEq m] in
-/-- Two-sided expansion of `e * M * e` from a decomposition `∑ i, v i * (v i)ᴴ = e`. -/
-theorem mul_mul_eq_sum_mul_conjTranspose_mul {κ : Type*} [Fintype κ]
-    {e : Matrix m m ℂ} {v : κ → Matrix m m ℂ} (hv_sum : ∑ i, v i * (v i)ᴴ = e)
-    (M : Matrix m m ℂ) :
-    e * M * e = ∑ i, ∑ j, v i * ((v i)ᴴ * M * v j) * (v j)ᴴ := by
-  conv_lhs => rw [← hv_sum]
-  simp only [Finset.sum_mul, Finset.mul_sum, Matrix.mul_assoc]
-  exact Finset.sum_comm
-
-/-- Twirling a matrix `M` by partial isometries spanning a minimal central projection `e ∈ 𝒜`
+/-- Twirling a matrix `M` by partial isometries spanning a central element `e = ∑ i, v i * (v i)ᴴ`
 produces an element commuting with every `a ∈ 𝒜`. -/
-theorem commute_sum_mul_conjTranspose_mul_of_isMinimalCentralProjection {κ : Type*} [Fintype κ]
+theorem commute_sum_mul_conjTranspose_mul {κ : Type*} [Fintype κ]
     (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ)) {e f : Matrix m m ℂ}
-    (he : 𝒜.IsMinimalCentralProjection e) (hf : 𝒜.IsMinimalProjection f) (hfe : f * e = f)
+    (he_comm : ∀ a ∈ 𝒜, Commute e a) (hf : 𝒜.IsMinimalProjection f) (hfe : f * e = f)
     {v : κ → Matrix m m ℂ} (hv_mem : ∀ i, v i ∈ 𝒜) (hv_orth : ∀ i, (v i)ᴴ * v i = f)
     (hv_sum : ∑ i, v i * (v i)ᴴ = e)
     (M : Matrix m m ℂ) {i j : κ} {a : Matrix m m ℂ} (ha : a ∈ 𝒜) :
     Commute a (∑ l : κ, v l * ((v i)ᴴ * M * v j) * (v l)ᴴ) := by
   let X := (v i)ᴴ * M * v j
   let T := ∑ l : κ, v l * X * (v l)ᴴ
+  have he_sa : IsSelfAdjoint e := by
+    rw [← hv_sum, isSelfAdjoint_iff, star_sum]
+    exact Finset.sum_congr rfl fun l _ => by simp [star_mul, star_eq_conjTranspose]
   have hpi (l : κ) : IsStarPartialIsometry (v l) :=
     .of_star_mul_self_eq hf.isStarProjection (by simpa [star_eq_conjTranspose] using hv_orth l)
   have hvf (l : κ) : v l * f = v l :=
-    hf.isStarProjection.mul_right_of_star_mul_self_eq
+    hf.isStarProjection.mul_eq_self_of_star_mul_self_eq
       (by simpa [star_eq_conjTranspose] using hv_orth l)
   have hve (l : κ) : v l * e = v l := (hpi l).mul_eq_self_of_star_mul_self_mul_eq
     (by simpa [star_eq_conjTranspose, hv_orth l] using hfe)
-  have hev (l : κ) : e * v l = v l := by rw [(he.commute _ (hv_mem l)).eq, hve l]
+  have hev (l : κ) : e * v l = v l := by rw [(he_comm _ (hv_mem l)).eq, hve l]
   have hvde (l : κ) : (v l)ᴴ * e = (v l)ᴴ := by
-    rw [← star_eq_conjTranspose, ← (he.commute _ (𝒜.star_mem' (hv_mem l))).eq]
-    simpa [star_mul, he.isStarProjection.isSelfAdjoint.star_eq] using congrArg star (hve l)
+    rw [← star_eq_conjTranspose, ← (he_comm _ (𝒜.star_mem' (hv_mem l))).eq]
+    simpa [star_mul, he_sa.star_eq] using congrArg star (hve l)
   have heT : e * T = T := by
     simp only [T, Finset.mul_sum]
     exact Finset.sum_congr rfl fun l _ => by simp only [← mul_assoc, hev l]
@@ -511,13 +435,13 @@ theorem commute_sum_mul_conjTranspose_mul_of_isMinimalCentralProjection {κ : Ty
     exact Finset.sum_congr rfl fun l _ => by simp only [mul_assoc, hvde l]
   rw [Commute, SemiconjBy]
   calc a * T = (a * e) * T := by rw [mul_assoc, heT]
-    _ = e * a * T := by rw [(he.commute a ha).symm.eq]
+    _ = e * a * T := by rw [(he_comm a ha).symm.eq]
     _ = ∑ p, ∑ q, v p * ((v p)ᴴ * a * v q) * X * (v q)ᴴ := by
           rw [← hv_sum]; simp only [T, Finset.sum_mul, Finset.mul_sum, mul_assoc]
           exact Finset.sum_comm
     _ = ∑ p, ∑ q, v p * X * ((v p)ᴴ * a * v q) * (v q)ᴴ :=
           Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => by
-            obtain ⟨c, hfix⟩ := 𝒜.exists_smul_eq_conjTranspose_mul_mul_of_isMinimalProjection
+            obtain ⟨c, hfix⟩ := 𝒜.exists_conjTranspose_mul_mul_eq_smul_of_isMinimalProjection
               hf (hv_mem p) (hv_mem q) (hv_orth p) (hv_orth q) ha
             rw [hfix, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
               hvf p, mul_assoc (v p) X f, show X * f = X by simp only [X, mul_assoc, hvf j],
@@ -525,23 +449,6 @@ theorem commute_sum_mul_conjTranspose_mul_of_isMinimalCentralProjection {κ : Ty
     _ = T * (a * e) := by
           rw [← hv_sum]; simp only [T, Finset.sum_mul, Finset.mul_sum, mul_assoc]
           exact Finset.sum_comm
-    _ = T * a := by rw [(he.commute a ha).symm.eq, ← Matrix.mul_assoc, hTe]
-
-/-- Expanding `e * M` in a partial-isometry basis of the central block `e 𝒜`. -/
-theorem mul_eq_sum_smul_mul_conjTranspose {κ : Type*} [Fintype κ]
-    (𝒜 : StarSubalgebra ℂ (Matrix m m ℂ)) {e f : Matrix m m ℂ}
-    (he : 𝒜.IsMinimalCentralProjection e) (hf : IsStarProjection f)
-    {v : κ → Matrix m m ℂ} (hv_orth : ∀ i, (v i)ᴴ * v i = f) (hv_sum : ∑ i, v i * (v i)ᴴ = e)
-    {M : Matrix m m ℂ} (hM : M ∈ 𝒜) {c : κ → κ → ℂ} (hc : ∀ i j, (v i)ᴴ * M * v j = c i j • f) :
-    e * M = ∑ i, ∑ j, c i j • (v i * (v j)ᴴ) := by
-  calc e * M = e * M * e := by
-          rw [(he.commute _ hM).eq, mul_assoc, he.isStarProjection.isIdempotentElem.eq,
-            ← (he.commute _ hM).eq]
-    _ = ∑ i, ∑ j, v i * ((v i)ᴴ * M * v j) * (v j)ᴴ :=
-          mul_mul_eq_sum_mul_conjTranspose_mul hv_sum M
-    _ = ∑ i, ∑ j, c i j • (v i * (v j)ᴴ) :=
-          Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
-            rw [hc i j, Matrix.mul_smul, Matrix.smul_mul,
-              hf.mul_right_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hv_orth i)]
+    _ = T * a := by rw [(he_comm a ha).symm.eq, ← Matrix.mul_assoc, hTe]
 
 end StarSubalgebra

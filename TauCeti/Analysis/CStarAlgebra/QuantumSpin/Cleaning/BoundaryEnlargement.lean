@@ -8,12 +8,10 @@ module
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.Cleaning.CommutingProjector
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Matrix.Kronecker
-import TauCeti.Algebra.Group.Action.SemiconjBy
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Star.Matrix.Units
 import TauCeti.Algebra.Star.PartialIsometry
 import TauCeti.Analysis.CStarAlgebra.Matrix.StarSubalgebra
-import TauCeti.Data.Finset.Pi
-import TauCeti.Data.Matrix.Basis
 
 /-!
 # Adjacent-boundary enlargement for commuting-projector codes
@@ -30,8 +28,7 @@ BPT Lemma 1.
 ## References
 
 * S. Bravyi, D. Poulin, B. Terhal, *Tradeoffs for reliable quantum information storage in 2D
-  systems*, Phys. Rev. Lett. 104 (2010), 050503; arXiv:0909.5200v1, Corollary 1 and proof method of
-  Lemma 1.
+  systems*, Phys. Rev. Lett. 104 (2010), 050503; arXiv:0909.5200v1, proof method of Lemma 1.
 * S. Bravyi, M. B. Hastings, S. Michalakis, *Topological quantum order: stability under local
   perturbations*, J. Math. Phys. 51 (2010), 093512; arXiv:1001.0344v1, §2.3.
 -/
@@ -51,112 +48,6 @@ variable {L S ι : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] [Fintype �
   {Λ : Finset L} {supp : ι → Finset L} (F : CommutingProjectorFamily Λ S supp)
 
 /-! ### Adjacent-Boundary Enlargement via `⋆`-Subalgebra Compression -/
-
-/-- Multiplying two products of operators localized on disjoint regions `A` and `B` multiplies the
-`A`-factors and `B`-factors separately. -/
-private theorem inclusion_mul_inclusion_mul_inclusion_mul_inclusion {A B : Finset L}
-    (hA : A ⊆ Λ) (hB : B ⊆ Λ) (hd : Disjoint A B)
-    (X X' : Matrix (↥A → S) (↥A → S) ℂ) (Y Y' : Matrix (↥B → S) (↥B → S) ℂ) :
-    (inclusion hA X * inclusion hB Y) * (inclusion hA X' * inclusion hB Y') =
-      inclusion hA (X * X') * inclusion hB (Y * Y') := by
-  calc (inclusion hA X * inclusion hB Y) * (inclusion hA X' * inclusion hB Y')
-      = inclusion hA X * (inclusion hB Y * inclusion hA X') * inclusion hB Y' := by
-          simp only [Matrix.mul_assoc]
-    _ = inclusion hA X * (inclusion hA X' * inclusion hB Y) * inclusion hB Y' := by
-          rw [(commute_inclusion_inclusion hB hA hd.symm Y X').eq]
-    _ = inclusion hA (X * X') * inclusion hB (Y * Y') := by
-          simp only [Matrix.mul_assoc, map_mul]
-
-/-- On a bipartite system `A ∪ B ⊆ Λ`, extract the `B`-matrix slice of
-`p : Matrix (↥(A ∪ B) → S) _ ℂ` indexed by configurations `σA, τA : ↥A → S`. -/
-private def sliceB {A B : Finset L} (hd : Disjoint A B)
-    (p : Matrix (↥(A ∪ B) → S) (↥(A ∪ B) → S) ℂ)
-    (σA τA : ↥A → S) : Matrix (↥B → S) (↥B → S) ℂ :=
-  fun σB τB => p (Equiv.piFinsetUnion (fun _ : L => S) hd (σA, σB))
-                 (Equiv.piFinsetUnion (fun _ : L => S) hd (τA, τB))
-
-omit [Fintype S] [DecidableEq S] in
-private theorem sliceB_apply {A B : Finset L} (hd : Disjoint A B)
-    (p : Matrix (↥(A ∪ B) → S) (↥(A ∪ B) → S) ℂ)
-    (σA τA : ↥A → S) (σB τB : ↥B → S) :
-    sliceB hd p σA τA σB τB =
-      p (Equiv.piFinsetUnion (fun _ : L => S) hd (σA, σB))
-        (Equiv.piFinsetUnion (fun _ : L => S) hd (τA, τB)) :=
-  (rfl)
-
-private theorem inclusion_eq_sum_single_mul_sliceB {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆ Λ)
-    (hd : Disjoint A B) (p : Matrix (↥(A ∪ B) → S) (↥(A ∪ B) → S) ℂ) :
-    inclusion (Finset.union_subset hA hB) p =
-      ∑ σA, ∑ τA, inclusion hA (Matrix.single σA τA (1 : ℂ)) *
-        inclusion hB (sliceB hd p σA τA) := by
-  let e := Equiv.piFinsetUnion (fun _ : L => S) hd
-  rw [show inclusion (Finset.union_subset hA hB) p = ∑ σ, ∑ τ, p σ τ •
-      inclusion (Finset.union_subset hA hB) (Matrix.single σ τ (1 : ℂ)) from
-    (inclusion (Finset.union_subset hA hB)).toAlgHom.toLinearMap.apply_eq_sum_sum_smul_single p,
-    ← e.sum_comp, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun σA _ => ?_
-  calc ∑ σB, ∑ τ, p (e (σA, σB)) τ • inclusion (Finset.union_subset hA hB) (single (e (σA, σB)) τ 1)
-      = ∑ σB, ∑ τA, ∑ τB, p (e (σA, σB)) (e (τA, τB)) •
-          (inclusion hA (Matrix.single σA τA 1) * inclusion hB (Matrix.single σB τB 1)) := by
-          refine Finset.sum_congr rfl fun σB _ => ?_
-          rw [← e.sum_comp, Fintype.sum_prod_type]
-          refine Finset.sum_congr rfl fun τA _ => Finset.sum_congr rfl fun τB _ => ?_
-          rw [inclusion_union_single hA hB hd]
-          simp [e, Equiv.restrict₂_piFinsetUnion_left, Equiv.restrict₂_piFinsetUnion_right]
-    _ = ∑ τA, inclusion hA (Matrix.single σA τA 1) * inclusion hB (sliceB hd p σA τA) := by
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun τA _ => ?_
-          rw [show inclusion hB (sliceB hd p σA τA) = ∑ σB, ∑ τB, sliceB hd p σA τA σB τB •
-              inclusion hB (Matrix.single σB τB (1 : ℂ)) from
-            (inclusion hB).toAlgHom.toLinearMap.apply_eq_sum_sum_smul_single
-              (sliceB hd p σA τA), Matrix.mul_sum]
-          refine Finset.sum_congr rfl fun σB _ => ?_
-          rw [Matrix.mul_sum]
-          exact Finset.sum_congr rfl fun τB _ => by rw [Matrix.mul_smul, sliceB_apply]
-
-/-- If `P_R` commutes with every observable supported on `A` and with the embedding of `pL`, then
-it commutes with the embedding of every `B`-slice of `pL`. -/
-private theorem commute_sliceB_of_commute_inclusion {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆ Λ)
-    (hd : Disjoint A B) (pL : Matrix (↥(A ∪ B) → S) (↥(A ∪ B) → S) ℂ)
-    {P_R : Matrix (Λ → S) (Λ → S) ℂ}
-    (hPR_comm : ∀ O_A : Matrix (↥A → S) (↥A → S) ℂ, Commute (inclusion hA O_A) P_R)
-    (hcomm : Commute (inclusion (Finset.union_subset hA hB) pL) P_R)
-    (σA τA : ↥A → S) :
-    Commute (inclusion hB (sliceB hd pL σA τA)) P_R := by
-  have hsingle (a b : ↥A → S) :
-      inclusion hA (Matrix.single a σA (1 : ℂ)) * inclusion (Finset.union_subset hA hB) pL *
-        inclusion hA (Matrix.single τA b (1 : ℂ)) =
-      inclusion hA (Matrix.single a b (1 : ℂ)) * inclusion hB (sliceB hd pL σA τA) := by
-    rw [inclusion_eq_sum_single_mul_sliceB hA hB hd pL]
-    simp only [Matrix.mul_sum, Finset.sum_mul]
-    have hterm (σ' τ' : ↥A → S) :
-        inclusion hA (Matrix.single a σA (1 : ℂ)) *
-          (inclusion hA (Matrix.single σ' τ' (1 : ℂ)) * inclusion hB (sliceB hd pL σ' τ')) *
-          inclusion hA (Matrix.single τA b (1 : ℂ)) =
-        inclusion hA (Matrix.single a σA (1 : ℂ) * Matrix.single σ' τ' (1 : ℂ) *
-          Matrix.single τA b (1 : ℂ)) * inclusion hB (sliceB hd pL σ' τ') := by
-      have := inclusion_mul_inclusion_mul_inclusion_mul_inclusion hA hB hd
-        (Matrix.single a σA 1 * Matrix.single σ' τ' 1) (Matrix.single τA b 1)
-        (sliceB hd pL σ' τ') 1
-      simpa only [map_mul, map_one, Matrix.mul_one, Matrix.mul_assoc] using this
-    simp_rw [hterm]
-    rw [Finset.sum_eq_single σA]
-    · rw [Finset.sum_eq_single τA]
-      · simp [Matrix.single_mul_single_same]
-      · intro τ' _ hτ'
-        rw [Matrix.single_mul_single_same, one_mul,
-          Matrix.single_mul_single_of_ne (1 : ℂ) a τ' τA hτ' 1, map_zero, Matrix.zero_mul]
-      · simp
-    · intro σ' _ hσ'
-      refine Finset.sum_eq_zero fun τ' _ => ?_
-      simp [Matrix.single_mul_single_of_ne (1 : ℂ) a σA σ' hσ'.symm 1]
-    · simp
-  have hL : inclusion hB (sliceB hd pL σA τA) =
-      ∑ a : ↥A → S, inclusion hA (Matrix.single a σA 1) * inclusion (Finset.union_subset hA hB) pL *
-        inclusion hA (Matrix.single τA a 1) := by
-    simp_rw [hsingle, ← Finset.sum_mul, ← map_sum, Matrix.sum_single_one, map_one, Matrix.one_mul]
-  rw [hL]
-  exact Commute.sum_left _ _ _ fun a _ => ((hPR_comm _).mul_left hcomm).mul_left (hPR_comm _)
 
 /-- The matrix-unit family on `(↥A → S) × Fin k` built from partial isometries
 `v : Fin k → Matrix (↥B → S) _ ℂ`. -/
@@ -179,7 +70,7 @@ private theorem isStarMatrixUnits_disentangleUnits {A B : Finset L} (hA : A ⊆ 
     simp only [Matrix.mul_assoc]
   refine ⟨fun p q r => ?_, fun p q r s hne => ?_, fun p q => ?_⟩
   · rw [hmul, Matrix.single_mul_single_same, one_mul, hv_orth q.2 q.2, ite_eq_left rfl,
-      hf.mul_right_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hv_orth p.2 p.2)]
+      hf.mul_eq_self_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hv_orth p.2 p.2)]
     simp only [disentangleUnits]
   · rw [hmul, hv_orth q.2 r.2]
     by_cases h1 : q.1 = r.1
@@ -200,8 +91,7 @@ private theorem matrixHom_kronecker_one {A B : Finset L} (hA : A ⊆ Λ) (hB : B
     kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_smul, zero_smul,
     Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
   conv_rhs =>
-    rw [show inclusion hA O_A = ∑ σA, ∑ τA, O_A σA τA • inclusion hA (Matrix.single σA τA (1 : ℂ))
-      from (inclusion hA).toAlgHom.toLinearMap.apply_eq_sum_sum_smul_single O_A, Finset.sum_mul]
+    rw [inclusion_eq_sum_smul_single hA O_A, Finset.sum_mul]
   refine Finset.sum_congr rfl fun σA _ => ?_
   rw [Finset.sum_comm, Finset.sum_mul]
   refine Finset.sum_congr rfl fun τA _ => ?_
@@ -425,7 +315,7 @@ private theorem disentangle_conj_eq {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆
 private theorem exists_matrixHom_eq_central_mul {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆ Λ)
     (hd : Disjoint A B) (pL : Matrix (↥(A ∪ B) → S) (↥(A ∪ B) → S) ℂ)
     {𝒜 : StarSubalgebra ℂ (Matrix (↥B → S) (↥B → S) ℂ)}
-    (hslice_mem : ∀ σA τA, sliceB hd pL σA τA ∈ 𝒜)
+    (hslice_mem : ∀ σA τA, sliceRight hd pL σA τA ∈ 𝒜)
     {e f : Matrix (↥B → S) (↥B → S) ℂ}
     (he : 𝒜.IsMinimalCentralProjection e) (hf : 𝒜.IsMinimalProjection f)
     {k : ℕ} {v : Fin k → Matrix (↥B → S) (↥B → S) ℂ} (hv_mem : ∀ i, v i ∈ 𝒜)
@@ -434,25 +324,29 @@ private theorem exists_matrixHom_eq_central_mul {A B : Finset L} (hA : A ⊆ Λ)
     ∃ pL' : Matrix ((↥A → S) × Fin k) ((↥A → S) × Fin k) ℂ,
       hunits.matrixHom ℂ pL' = inclusion hB e * inclusion (Finset.union_subset hA hB) pL := by
   choose cL hcL using fun σA τA i j =>
-    𝒜.exists_smul_eq_conjTranspose_mul_mul_of_isMinimalProjection hf
+    𝒜.exists_conjTranspose_mul_mul_eq_smul_of_isMinimalProjection hf
       (hv_mem i) (hv_mem j) (by simpa using hv_orth i i) (by simpa using hv_orth j j)
       (hslice_mem σA τA)
   refine ⟨Matrix.of fun p q => cL p.1 q.1 p.2 q.2, ?_⟩
   rw [TauCeti.IsStarMatrixUnits.matrixHom_apply,
-    inclusion_eq_sum_single_mul_sliceB hA hB hd pL, Matrix.mul_sum]
+    inclusion_eq_sum_single_mul_sliceRight hA hB hd pL, Matrix.mul_sum]
   simp only [Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun σA _ => by
     rw [Finset.sum_comm, Matrix.mul_sum]
     refine Finset.sum_congr rfl fun τA _ => ?_
     rw [← Matrix.mul_assoc, (commute_inclusion_inclusion hB hA hd.symm e _).eq, Matrix.mul_assoc,
-      ← map_mul, 𝒜.mul_eq_sum_smul_mul_conjTranspose he hf.isStarProjection
-        (fun i => by simpa using hv_orth i i) hv_sum (hslice_mem σA τA) (hcL σA τA),
+      ← map_mul, hf.isStarProjection.mul_eq_sum_sum_smul_mul_star (s := Finset.univ)
+        he.isStarProjection.isIdempotentElem
+        (fun i _ => by simpa [star_eq_conjTranspose] using hv_orth i i)
+        (by simpa [star_eq_conjTranspose] using hv_sum)
+        (he.commute _ (hslice_mem σA τA))
+        (fun i _ j _ => by simpa [star_eq_conjTranspose] using hcL σA τA i j),
       map_sum, Matrix.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by
       rw [map_sum, Matrix.mul_sum]
       exact Finset.sum_congr rfl fun j _ => by
         rw [map_smul, Matrix.mul_smul, Matrix.of_apply]
-        simp only [disentangleUnits]
+        simp only [disentangleUnits, star_eq_conjTranspose]
 
 /-- Given `PL = inclusion (A ∪ B) pL` and `PR` commuting with `A` and `PL`, `pL` compresses via
 `matrixHom` to a projection `pL'` on `(↥A → S) × Fin k` whose range has dimension `≤ 1`. -/
@@ -461,7 +355,7 @@ private theorem disentangle_compress_proj {A B : Finset L} (hA : A ⊆ Λ) (hB :
     {PR : Matrix (Λ → S) (Λ → S) ℂ} (hPR : IsStarProjection PR)
     (hcomm_LR : Commute (inclusion (Finset.union_subset hA hB) pL) PR)
     {𝒜 : StarSubalgebra ℂ (Matrix (↥B → S) (↥B → S) ℂ)}
-    (hslice_mem : ∀ σA τA, sliceB hd pL σA τA ∈ 𝒜)
+    (hslice_mem : ∀ σA τA, sliceRight hd pL σA τA ∈ 𝒜)
     {e f : Matrix (↥B → S) (↥B → S) ℂ}
     (he : 𝒜.IsMinimalCentralProjection e) (hf : 𝒜.IsMinimalProjection f)
     {k : ℕ} {v : Fin k → Matrix (↥B → S) (↥B → S) ℂ}
@@ -518,7 +412,7 @@ private theorem inclusion_minimal_mul_PR_ne_zero {B : Finset L} (hB : B ⊆ Λ)
     have hc : inclusion hB (v i)ᴴ * PR = PR * inclusion hB (v i)ᴴ := by
       simpa [star_eq_conjTranspose, map_star] using (h𝒜_comm_PR _ (𝒜.star_mem' (hv_mem i))).eq
     have hvf : v i * f = v i :=
-      hf.mul_right_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hv_orth i i)
+      hf.mul_eq_self_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hv_orth i i)
     have hterm : inclusion hB (v i * (v i)ᴴ) * PR =
         inclusion hB (v i) * (inclusion hB f * PR) * inclusion hB (v i)ᴴ := by
       calc inclusion hB (v i * (v i)ᴴ) * PR
@@ -547,7 +441,7 @@ private theorem inclusion_central_mul_ob_eq {A B : Finset L} (hA : A ⊆ Λ) (hB
       hunits.matrixHom ℂ (1 ⊗ₖ Matrix.single i j (1 : ℂ)) = inclusion hB (v i * (v j)ᴴ) := by
     rw [matrixHom_one_kronecker]; congr 1; simp [Matrix.single_apply, ite_and]
   simp_rw [hψ_s, ← map_mul, ← map_sum]; congr 1
-  rw [StarSubalgebra.mul_mul_eq_sum_mul_conjTranspose_mul hv_sum O_B]
+  rw [TauCeti.mul_mul_eq_sum_sum_mul_mul hv_sum O_B]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
   simp only [Matrix.mul_sum, Matrix.mul_assoc]
   rw [Finset.sum_eq_single j (fun l _ hl => by
@@ -555,7 +449,7 @@ private theorem inclusion_central_mul_ob_eq {A B : Finset L} (hA : A ⊆ Λ) (hB
     ← Matrix.mul_assoc (v j)ᴴ (v j), hv_orth j j, ite_eq_left rfl,
     show f * ((v i)ᴴ * (O_B * (v j * (v j)ᴴ))) = (v i)ᴴ * (O_B * (v j * (v j)ᴴ)) by
       have hfvd : f * (v i)ᴴ = (v i)ᴴ :=
-        hf.mul_star_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hv_orth i i)
+        hf.mul_star_eq_star_of_star_mul_self_eq (by simpa [star_eq_conjTranspose] using hv_orth i i)
       simp only [← Matrix.mul_assoc, hfvd]]
 
 /-- Final expansion of `P * (inclusion hA O_A * inclusion hB O_B) * P` from the compressed
@@ -603,7 +497,7 @@ private theorem disentangle_prod_detectable {A B : Finset L} (hA : A ⊆ Λ) (hB
   have hP_PR : P * PR = P := by rw [Matrix.mul_assoc, hPR.isIdempotentElem.eq]
   have hterm (i j : Fin k) :
       P * (ψ (O_A ⊗ₖ single i j 1) * inclusion hB (T i j)) * P = (cM i j * cT i j) • P :=
-    TauCeti.mul_mul_mul_eq_mul_smul_of_commute rfl hcomm_LR hP_PL hP_PR (hψ_comm_PR _)
+    mul_mul_mul_eq_mul_smul_of_commute rfl hcomm_LR hP_PL hP_PR (hψ_comm_PR _)
       (hcomm_T_PL i j).symm (by rw [← hψ_conj, hcM i j, map_smul, Matrix.smul_mul, hψ_P])
       (hcT i j)
   calc P * (inclusion hA O_A * inclusion hB O_B) * P
@@ -637,22 +531,25 @@ private theorem disentangle_core {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆ Λ
   let PL := inclusion (Finset.union_subset hA hB) pL
   have hPL_proj : IsStarProjection PL := hpL.map (inclusion (Finset.union_subset hA hB))
   let 𝒜 : StarSubalgebra ℂ (Matrix (↥B → S) (↥B → S) ℂ) :=
-    StarAlgebra.adjoin ℂ (Set.range fun p : (↥A → S) × (↥A → S) => sliceB hd pL p.1 p.2)
-  have hslice_mem (σA τA) : sliceB hd pL σA τA ∈ 𝒜 := StarAlgebra.subset_adjoin ℂ _ ⟨(σA, τA), rfl⟩
+    StarAlgebra.adjoin ℂ (Set.range fun p : (↥A → S) × (↥A → S) => sliceRight hd pL p.1 p.2)
+  have hslice_mem (σA τA) : sliceRight hd pL σA τA ∈ 𝒜 :=
+    StarAlgebra.subset_adjoin ℂ _ ⟨(σA, τA), rfl⟩
   let 𝒞 : StarSubalgebra ℂ (Matrix (↥B → S) (↥B → S) ℂ) :=
     (StarSubalgebra.centralizer ℂ ({PR} : Set _)).comap (inclusion hB)
-  have hgen : Set.range (fun p : (↥A → S) × (↥A → S) => sliceB hd pL p.1 p.2) ⊆ (𝒞 : Set _) := by
+  have hgen : Set.range (fun p : (↥A → S) × (↥A → S) => sliceRight hd pL p.1 p.2) ⊆
+      (𝒞 : Set _) := by
     rintro _ ⟨⟨σA, τA⟩, rfl⟩
     rw [SetLike.mem_coe, StarSubalgebra.mem_comap, StarSubalgebra.mem_centralizer_iff]
     intro g hg; rw [Set.mem_singleton_iff.1 hg, hPR.isSelfAdjoint.star_eq]
-    have hc := (commute_sliceB_of_commute_inclusion hA hB hd pL hPR_commA hcomm_LR σA τA).symm.eq
+    have hc :=
+      (commute_sliceRight_of_commute_inclusion hA hB hd pL hPR_commA hcomm_LR σA τA).symm.eq
     exact ⟨hc, hc⟩
   have h𝒜_le : 𝒜 ≤ 𝒞 := StarAlgebra.adjoin_le hgen
   have h𝒜_comm_PR : ∀ a ∈ 𝒜, Commute (inclusion hB a) PR := fun a ha => by
     have hmem := (StarSubalgebra.mem_comap _ _ _).1 (h𝒜_le ha)
     exact ((StarSubalgebra.mem_centralizer_iff ℂ).1 hmem PR (Set.mem_singleton PR)).1.symm
   have hcomm_𝒜_PL {x} (hx : ∀ a ∈ 𝒜, Commute x a) : Commute (inclusion hB x) PL := by
-    rw [show PL = inclusion _ pL from rfl, inclusion_eq_sum_single_mul_sliceB hA hB hd pL]
+    rw [show PL = inclusion _ pL from rfl, inclusion_eq_sum_single_mul_sliceRight hA hB hd pL]
     exact Commute.sum_right _ _ _ fun σA _ => Commute.sum_right _ _ _ fun τA _ =>
       (commute_inclusion_inclusion hB hA hd.symm x _).mul_right
         (by rw [Commute, SemiconjBy, ← map_mul, ← map_mul, (hx _ (hslice_mem σA τA)).eq])
@@ -678,7 +575,7 @@ private theorem disentangle_core {A B : Finset L} (hA : A ⊆ Λ) (hB : B ⊆ Λ
   exact disentangle_prod_detectable hA hB hd hPL_proj hPR hcomm_LR hf.isStarProjection hv_orth
     hv_sum hunits he_P ((hcomm_𝒜_PL he.commute).mul_right (h𝒜_comm_PR _ he.mem)) hψ_comm_PR hψ_P
     hψ_conj hdim_le hpL'_proj O_A O_B (fun i j => hcomm_𝒜_PL fun a ha =>
-      (𝒜.commute_sum_mul_conjTranspose_mul_of_isMinimalCentralProjection he hf hfe hv_mem
+      (𝒜.commute_sum_mul_conjTranspose_mul he.commute hf hfe hv_mem
         (fun l => by simpa using hv_orth l l) hv_sum O_B ha).symm) hcorrB
 
 private theorem isCorrectable_union_of_supp_subset_union_of_disjoint {A B : Finset L}
@@ -692,7 +589,7 @@ private theorem isCorrectable_union_of_supp_subset_union_of_disjoint {A B : Fins
     exact fun _ => (F.isDetectable_codeSpace_iff _).2 ⟨0, by simp [hP0]⟩
   rw [Submodule.isCorrectable_inclusion_iff] at hcorrA hcorrB
   obtain ⟨sA, sR, hsA, hPeq, hPR_comm⟩ := F.exists_globalProj_eq_partialProd_mul_partialProd hA
-  obtain ⟨pL, hpL, hpL_eq⟩ := F.exists_inclusion_partialProd (Finset.union_subset hA hB)
+  obtain ⟨pL, hpL, hpL_eq⟩ := F.exists_partialProd_eq_inclusion (Finset.union_subset hA hB)
     fun a ha => hsep a (hsA a ha)
   have hP_eq' : F.globalProj = inclusion (Finset.union_subset hA hB) pL * F.partialProd sR := by
     rw [hPeq, hpL_eq]
@@ -712,14 +609,12 @@ theorem isCorrectable_union_of_supp_subset_union {A B : Finset L} (hA : A ⊆ Λ
     (hsep : ∀ a, ¬ Disjoint (supp a) A → supp a ⊆ A ∪ B)
     (hcorrA : F.codeSpace.IsCorrectable (inclusion (S := S) (R := ℂ) hA))
     (hcorrB : F.codeSpace.IsCorrectable (inclusion (S := S) (R := ℂ) hB)) :
-    F.codeSpace.IsCorrectable (inclusion (S := S) (R := ℂ) (Finset.union_subset hA hB)) := by
-  have hsub : A ∪ B ⊆ A ∪ (B \ A) := by rw [Finset.union_sdiff_self_eq_union]
-  have hcorr := F.isCorrectable_union_of_supp_subset_union_of_disjoint hA
-    (Finset.sdiff_subset.trans hB) Finset.disjoint_sdiff
-    (fun a ha => (hsep a ha).trans hsub) hcorrA
-    (Submodule.isCorrectable_inclusion_mono Finset.sdiff_subset hB hcorrB)
-  exact Submodule.isCorrectable_inclusion_mono hsub
-    (Finset.union_subset hA (Finset.sdiff_subset.trans hB)) hcorr
+    F.codeSpace.IsCorrectable (inclusion (S := S) (R := ℂ) (Finset.union_subset hA hB)) :=
+  Submodule.isCorrectable_union_of_isCorrectable_union_sdiff hA hB <|
+    F.isCorrectable_union_of_supp_subset_union_of_disjoint hA
+      (Finset.sdiff_subset.trans hB) Finset.disjoint_sdiff
+      (fun a ha => (hsep a ha).trans (by rw [Finset.union_sdiff_self_eq_union])) hcorrA
+      (Submodule.isCorrectable_inclusion_mono Finset.sdiff_subset hB hcorrB)
 
 /-- External-boundary enlargement corollary: if `A` and its external boundary `extBoundary supp A`
 are both erasure-correctable, then so is `A ∪ extBoundary supp A`. -/

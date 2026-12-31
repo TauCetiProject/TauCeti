@@ -53,6 +53,9 @@ Borel measurable structure on the scalar field.
   is their inner product.
 * `EuclideanSpace.orthonormal_toLp_iff_star_dotProduct`: a family of coordinate vectors is
   orthonormal in Euclidean space exactly when `star (u a) ⬝ᵥ u b = δₐ_b`.
+* `Submodule.exists_orthonormal_expansion`: every subspace `W` of `ι → 𝕜` has a family of
+  `Module.finrank 𝕜 W` vectors, orthonormal for `(x, y) ↦ star x ⬝ᵥ y`, expanding every vector
+  of `W`.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
 * `EuclideanSpace.measurableSet_setOf_neg_and_pos`: the set where one real coordinate is negative
   and another is positive is measurable.
@@ -210,6 +213,28 @@ theorem orthonormal_toLp_iff_star_dotProduct {𝕜 ι κ : Type*} [RCLike 𝕜] 
     Orthonormal 𝕜 (fun a ↦ WithLp.toLp 2 (u a)) ↔
       ∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0 := by
   simp_rw [orthonormal_iff_ite, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+/-- Every subspace `W` of `ι → 𝕜` has a family of `Module.finrank 𝕜 W` vectors, orthonormal
+for `(x, y) ↦ star x ⬝ᵥ y`, in which each vector of `W` expands. -/
+theorem _root_.Submodule.exists_orthonormal_expansion {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    (W : Submodule 𝕜 (ι → 𝕜)) :
+    ∃ w : Fin (Module.finrank 𝕜 W) → ι → 𝕜, (∀ i, w i ∈ W) ∧
+      (∀ i j, star (w i) ⬝ᵥ w j = if i = j then 1 else 0) ∧
+      ∀ x ∈ W, ∑ i, (star (w i) ⬝ᵥ x) • w i = x := by
+  let e := WithLp.linearEquiv 2 𝕜 (ι → 𝕜)
+  let W' : Submodule 𝕜 (EuclideanSpace 𝕜 ι) := W.comap e.toLinearMap
+  have hdim : Module.finrank 𝕜 W' = Module.finrank 𝕜 W := by
+    rw [← e.finrank_map_eq W', show W'.map e.toLinearMap = W from
+      Submodule.map_comap_eq_of_surjective e.surjective W]
+  let b := (stdOrthonormalBasis 𝕜 W').reindex (finCongr hdim)
+  refine ⟨fun i ↦ ((b i : W') : EuclideanSpace 𝕜 ι).ofLp,
+    fun i ↦ by simpa [e, WithLp.coe_linearEquiv] using Submodule.mem_comap.mp (b i).property,
+    fun i j ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, ← Submodule.coe_inner]
+    exact orthonormal_iff_ite.mp b.orthonormal i j
+  · have := congrArg (fun y : W' ↦ (y : EuclideanSpace 𝕜 ι).ofLp)
+      (b.sum_repr' ⟨WithLp.toLp 2 x, by simpa [W', e] using hx⟩)
+    simpa [dotProduct_comm, EuclideanSpace.inner_eq_star_dotProduct] using this
 
 open scoped ComplexConjugate in
 /-- The sum of `conj xⱼ * xⱼ` over the coordinates of a Euclidean vector `x` is `‖x‖²`. -/
