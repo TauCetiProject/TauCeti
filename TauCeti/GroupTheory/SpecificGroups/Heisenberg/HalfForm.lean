@@ -43,6 +43,10 @@ are built.
   of `⅟2 • ω` used by the half-form models.
 * `LinearMap.BilinForm.heisenbergAction ω`: the action `g · (t, v) = (t, g v)` of the isometry
   group of `ω` on `H(V)`.
+* `LinearMap.BilinForm.heisenbergCongr e he`: a linear isometry `e` from `ω` to `ω'` gives
+  `H(V) ≃* H(V')`, `(t, v) ↦ (t, e v)`.
+* `LinearMap.BilinForm.heisenbergSemidirectProductCongr e he`: the induced isomorphism
+  `H(V) ⋊ Sp(V) ≃* H(V') ⋊ Sp(V')`, `(h, g) ↦ (e · h, e g e⁻¹)`.
 * `LinearMap.BilinForm.heisenbergSubgroup ω A`: the subgroup `H(A)` of elements `(t, a)` with `a`
   in a subspace `A`.
 * `LinearMap.BilinForm.heisenbergIsotropicChar ω ψ hA`: for `A` isotropic, the character
@@ -198,6 +202,42 @@ theorem heisenbergAction_inl (ω : BilinForm k V) (g : isometryGroup ω) (t : Mu
 elements `(0, v)`. -/
 theorem heisenbergAction_injective (ω : BilinForm k V) : Function.Injective ω.heisenbergAction :=
   (isometryGroupToMulAut_injective _).comp (Subgroup.inclusion_injective _)
+
+section Congr
+
+variable {V' : Type*} [AddCommGroup V'] [Module k V'] {ω : BilinForm k V} {ω' : BilinForm k V'}
+
+/-- **The isomorphism of Heisenberg groups induced by an isometry**: a linear isometry `e` from
+`ω` to `ω'` gives `H(V) ≃* H(V')`, `(t, v) ↦ (t, e v)`. -/
+def heisenbergCongr (e : V ≃ₗ[k] V') (he : ∀ v w, ω' (e v) (e w) = ω v w) :
+    ω.Heisenberg ≃* ω'.Heisenberg :=
+  IsometryEquiv.extensionCongr (B := (2 : k)⁻¹ • ω) (D := (2 : k)⁻¹ • ω')
+    { e with map_app' := fun v w ↦ by simp [he] }
+
+@[simp]
+theorem heisenbergCongr_apply (e : V ≃ₗ[k] V') (he : ∀ v w, ω' (e v) (e w) = ω v w)
+    (p : ω.Heisenberg) : heisenbergCongr e he p = ⟨p.left, ofAdd (e p.right.toAdd)⟩ :=
+  IsometryEquiv.extensionCongr_apply _ p
+
+/-- **The isomorphism of semidirect products `H(V) ⋊ Sp(V) ≃* H(V') ⋊ Sp(V')` induced by an
+isometry** `e` from `ω` to `ω'`: `(h, g) ↦ (e · h, e g e⁻¹)`, combining
+`LinearMap.BilinForm.heisenbergCongr` with conjugation `LinearMap.isometryGroupCongr` of
+isometry groups. -/
+def heisenbergSemidirectProductCongr (e : V ≃ₗ[k] V') (he : ∀ v w, ω' (e v) (e w) = ω v w) :
+    ω.Heisenberg ⋊[ω.heisenbergAction] isometryGroup ω ≃*
+      ω'.Heisenberg ⋊[ω'.heisenbergAction] isometryGroup ω' :=
+  SemidirectProduct.congr (heisenbergCongr e he) (LinearMap.isometryGroupCongr e he)
+    fun g ↦ by ext p <;> simp
+
+@[simp]
+theorem heisenbergSemidirectProductCongr_apply (e : V ≃ₗ[k] V')
+    (he : ∀ v w, ω' (e v) (e w) = ω v w)
+    (x : ω.Heisenberg ⋊[ω.heisenbergAction] isometryGroup ω) :
+    heisenbergSemidirectProductCongr e he x =
+      ⟨heisenbergCongr e he x.left, LinearMap.isometryGroupCongr e he x.right⟩ :=
+  (rfl)
+
+end Congr
 
 /-- **The subgroup of `H(V)` over a subspace**: for a subspace `A` of `V`, the elements `(t, a)` of
 `H(V)` with `a ∈ A`, the inverse image of `A` under the projection `(t, v) ↦ v`. -/

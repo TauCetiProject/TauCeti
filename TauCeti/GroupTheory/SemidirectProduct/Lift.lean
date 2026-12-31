@@ -42,6 +42,8 @@ Galois group acts through a homomorphism to `K`.
 * `SemidirectProduct.eq_of_lift_comp_eq`: this homomorphism to `N ⋊ W` is unique.
 * `SemidirectProduct.eq_conj_inl_comp_iff`: conjugation by `N` before and after composing with the
   lift.
+* `SemidirectProduct.monoidHom_ext`: a homomorphism from `N ⋊ W` to a monoid is determined by its
+  restrictions to `N` and to `W`.
 -/
 
 public section
@@ -105,6 +107,15 @@ theorem eq_conj_inl_comp_iff (hf₁ : Function.Injective f₁)
   rw [hp]
   ext g
   simp
+
+/-- Two homomorphisms from `N ⋊ W` to a monoid `M` are equal if they agree after composition with
+both `inl` and `inr`. This is `SemidirectProduct.hom_ext` for a target that is only a monoid, such
+as the endomorphisms `Module.End k V` receiving a representation. -/
+theorem monoidHom_ext {M : Type*} [MulOneClass M] {f g : N ⋊[α] W →* M}
+    (hl : f.comp inl = g.comp inl) (hr : f.comp inr = g.comp inr) : f = g :=
+  MonoidHom.ext fun x ↦ by
+    rw [← inl_left_mul_inr_right x, map_mul, map_mul]
+    exact congr_arg₂ (· * ·) (DFunLike.congr_fun hl x.left) (DFunLike.congr_fun hr x.right)
 
 end SemidirectProduct
 

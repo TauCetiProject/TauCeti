@@ -7,7 +7,8 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.HalfForm
 public import TauCeti.RepresentationTheory.Heisenberg.Weil.Normalized
-public import TauCeti.RepresentationTheory.SemidirectProduct
+public import Mathlib.GroupTheory.SemidirectProduct
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # The Weil–Heisenberg representation
@@ -20,17 +21,21 @@ defines the semidirect product `H(V) ⋊ Sp(V)` with `(h, g) (h', g') = (h (g ·
 A homomorphism `W : Sp(V) → GL(X → K)` with Egorov covariance, `W(g) π(t, v) = π(t, g v) W(g)`
 for the Schrödinger operators `π`, forms a covariant pair with the Schrödinger representation, so
 `Ω(h, g) = π(h) W(g)` is a representation of `H(V) ⋊ Sp(V)` on `X → K`
-(`LinearMap.weilHeisenberg`). It restricts to the Schrödinger representation on `H(V)`, to `W` on
-`Sp(V)`, and the central elements `(t, 0)` act by `ψ(t)`. Applied to the normalized Weil
-representation (`LinearMap.IsNormalizedWeil`), this is the **Weil–Heisenberg representation**
-from which the representations of Heisenberg groups with symplectic symmetries in constructions of
-types for `p`-adic groups are pulled back.
+(`LinearMap.weilHeisenberg`), built as Mathlib's `SemidirectProduct.lift` into the unit group of
+`Module.End K (X → K)` via `Representation.asGroupHom`. It restricts to the Schrödinger
+representation on `H(V)`, to `W` on `Sp(V)`, and the central elements `(t, 0)` act by `ψ(t)`.
+Applied to the normalized Weil representation (`LinearMap.IsNormalizedWeil`), this is the
+**Weil–Heisenberg representation** from which the representations of Heisenberg groups with
+symplectic symmetries in constructions of types for `p`-adic groups are pulled back.
 
 Over a finite field, the representation does not depend on the polarized model: if `e` is a
 linear isometry from the symplectic space of `B` to that of a second perfect pairing `B'`, and
 `T` intertwines the two Schrödinger models along `e`, then `T` intertwines the Weil–Heisenberg
-representations along `(h, g) ↦ (e · h, e g e⁻¹)`, exactly and without a residual scalar on the
-symplectic factor (`LinearMap.weilHeisenberg_congr`).
+representations along the isomorphism `(h, g) ↦ (e · h, e g e⁻¹)` of semidirect products
+(`LinearMap.BilinForm.heisenbergSemidirectProductCongr`), exactly and without a residual scalar on
+the symplectic factor (`LinearMap.weilHeisenberg_congr`). Equivalently, the pullback of the
+Weil–Heisenberg representation of `B'` along this isomorphism is that of `B` conjugated by `T`
+(`LinearMap.weilHeisenberg_comp_heisenbergSemidirectProductCongr`).
 
 ## References
 
@@ -45,7 +50,8 @@ noncomputable section
 
 open Multiplicative TauCeti
 open LinearMap (BilinForm isometryGroup)
-open LinearMap.BilinForm (Heisenberg heisenbergAction heisenbergEquivHalfForm)
+open LinearMap.BilinForm (Heisenberg heisenbergAction heisenbergEquivHalfForm
+  heisenbergSemidirectProductCongr)
 
 attribute [local instance] trivialMulDistribMulAction
 
@@ -69,11 +75,15 @@ def weilHeisenberg :
     Representation K (Heisenberg (B.polarizedForm - B.polarizedForm.flip) ⋊[heisenbergAction
       (B.polarizedForm - B.polarizedForm.flip)]
       isometryGroup (B.polarizedForm - B.polarizedForm.flip)) (X → K) :=
-  Representation.semidirectProductLift
-    ((B.schroedinger ψ K).comp
-      (heisenbergEquivHalfForm (B.polarizedForm - B.polarizedForm.flip)).toMonoidHom)
-    (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp W)
-    fun g p ↦ LinearMap.ext fun f ↦ by simpa using hW g _ f
+  (Units.coeHom (Module.End K (X → K))).comp <| SemidirectProduct.lift
+    (Representation.asGroupHom ((B.schroedinger ψ K).comp
+      (heisenbergEquivHalfForm (B.polarizedForm - B.polarizedForm.flip)).toMonoidHom))
+    (Representation.asGroupHom (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp W))
+    fun g ↦ MonoidHom.ext fun p ↦ by
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+      rw [eq_mul_inv_iff_mul_eq]
+      exact Units.ext <| LinearMap.ext fun f ↦ by
+        simpa [Representation.asGroupHom_apply] using (hW g ⟨p.left, p.right⟩ f).symm
 
 /-- The element `(h, g)` of `H(V) ⋊ Sp(V)` acts by `π(h) W(g)`. -/
 @[simp]
@@ -82,39 +92,34 @@ theorem weilHeisenberg_apply
       (B.polarizedForm - B.polarizedForm.flip)]
       isometryGroup (B.polarizedForm - B.polarizedForm.flip)) (f : X → K) :
     B.weilHeisenberg ψ W hW x f = B.schroedinger ψ K ⟨x.left.left, x.left.right⟩ (W x.right f) := by
-  rw [weilHeisenberg, Representation.semidirectProductLift_apply, mul_apply_eq_comp,
-    MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    BilinForm.heisenbergEquivHalfForm_apply,
-    LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply, LinearEquiv.coe_toLinearMap]
+  simp [weilHeisenberg, Representation.asGroupHom_apply]
 
 /-- **The restriction to `H(V)` is the Schrödinger representation.** -/
 @[simp]
 theorem weilHeisenberg_inl (h : Heisenberg (B.polarizedForm - B.polarizedForm.flip)) :
     B.weilHeisenberg ψ W hW (SemidirectProduct.inl h) = B.schroedinger ψ K ⟨h.left, h.right⟩ := by
-  rw [weilHeisenberg, Representation.semidirectProductLift_inl, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, BilinForm.heisenbergEquivHalfForm_apply]
+  simp [weilHeisenberg, Representation.asGroupHom_apply]
 
 /-- **The restriction to `Sp(V)` is `W`.** -/
 @[simp]
 theorem weilHeisenberg_inr (g : isometryGroup (B.polarizedForm - B.polarizedForm.flip)) :
     B.weilHeisenberg ψ W hW (SemidirectProduct.inr g) = (W g : Module.End K (X → K)) := by
-  rw [weilHeisenberg, Representation.semidirectProductLift_inr, MonoidHom.comp_apply,
-    LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply]
+  simp [weilHeisenberg, Representation.asGroupHom_apply]
 
 /-- The pullback of the Weil–Heisenberg representation to `H(V)` is the Schrödinger
 representation. -/
+@[simp]
 theorem weilHeisenberg_comp_inl :
     (B.weilHeisenberg ψ W hW).comp SemidirectProduct.inl = (B.schroedinger ψ K).comp
       (heisenbergEquivHalfForm (B.polarizedForm - B.polarizedForm.flip)).toMonoidHom :=
   MonoidHom.ext fun h ↦ by simp
 
 /-- The pullback of the Weil–Heisenberg representation to `Sp(V)` is `W`. -/
+@[simp]
 theorem weilHeisenberg_comp_inr :
     (B.weilHeisenberg ψ W hW).comp SemidirectProduct.inr =
       LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp W :=
-  MonoidHom.ext fun g ↦ by
-    rw [MonoidHom.comp_apply, weilHeisenberg_inr, MonoidHom.comp_apply,
-      LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply]
+  MonoidHom.ext fun g ↦ by simp
 
 /-- **The central character.** The central element `(t, 0)` of `H(V)` acts on the
 Weil–Heisenberg representation by `ψ(t)`. -/
@@ -139,7 +144,8 @@ variable {k X Y X' Y' K : Type*} [Field k] [AddCommGroup X] [Module k X] [AddCom
 linear isometry from the symplectic space of `B` to that of `B'`, and let `T` intertwine the
 Schrödinger models of `B` and `B'` along `e`. Then `T` intertwines the Weil–Heisenberg
 representations of the normalized Weil representations `W` and `W'` along
-`(h, g) ↦ (e · h, e g e⁻¹)`, exactly, with no residual scalar on the symplectic factor. -/
+`(h, g) ↦ (e · h, e g e⁻¹)` (`LinearMap.BilinForm.heisenbergSemidirectProductCongr`), exactly, with
+no residual scalar on the symplectic factor. -/
 theorem weilHeisenberg_congr (hψ : ψ ≠ 1)
     {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
     (hW : B.IsNormalizedWeil ψ W)
@@ -154,10 +160,30 @@ theorem weilHeisenberg_congr (hψ : ψ ≠ 1)
       (B.polarizedForm - B.polarizedForm.flip)]
       isometryGroup (B.polarizedForm - B.polarizedForm.flip)) (f : X → K) :
     T (B.weilHeisenberg ψ W hW.apply_schroedinger x f) =
-      B'.weilHeisenberg ψ W' hW'.apply_schroedinger
-        ⟨⟨x.left.left, ofAdd (e x.left.right.toAdd)⟩, LinearMap.isometryGroupCongr e he x.right⟩
+      B'.weilHeisenberg ψ W' hW'.apply_schroedinger (heisenbergSemidirectProductCongr e he x)
         (T f) := by
-  rw [weilHeisenberg_apply, weilHeisenberg_apply, hT, hW.apply_congr B ψ e he T hψ hW' hT]
+  simp [hT, hW.apply_congr B ψ e he T hψ hW' hT]
+
+/-- **The Weil–Heisenberg representation is independent of the polarized model.** Under the
+hypotheses of `LinearMap.weilHeisenberg_congr`, the pullback of the Weil–Heisenberg
+representation of `B'` along the isomorphism `H(V) ⋊ Sp(V) ≃* H(V') ⋊ Sp(V')` induced by `e`
+(`LinearMap.BilinForm.heisenbergSemidirectProductCongr`) is the Weil–Heisenberg representation of
+`B` conjugated by `T`. -/
+theorem weilHeisenberg_comp_heisenbergSemidirectProductCongr (hψ : ψ ≠ 1)
+    {W : isometryGroup (B.polarizedForm - B.polarizedForm.flip) →* ((X → K) ≃ₗ[K] (X → K))}
+    (hW : B.IsNormalizedWeil ψ W)
+    {W' : isometryGroup (B'.polarizedForm - B'.polarizedForm.flip) →* ((X' → K) ≃ₗ[K] (X' → K))}
+    (hW' : B'.IsNormalizedWeil ψ W') (e : (X × Y) ≃ₗ[k] (X' × Y'))
+    (he : ∀ v w, (B'.polarizedForm - B'.polarizedForm.flip) (e v) (e w) =
+      (B.polarizedForm - B.polarizedForm.flip) v w)
+    (T : (X → K) ≃ₗ[K] (X' → K))
+    (hT : ∀ p f, T (B.schroedinger ψ K p f) =
+      B'.schroedinger ψ K ⟨p.left, ofAdd (e p.right.toAdd)⟩ (T f)) :
+    (B'.weilHeisenberg ψ W' hW'.apply_schroedinger).comp
+        (heisenbergSemidirectProductCongr e he).toMonoidHom =
+      T.conjRingEquiv.toMonoidHom.comp (B.weilHeisenberg ψ W hW.apply_schroedinger) :=
+  MonoidHom.ext fun x ↦ LinearMap.ext fun f ↦ by
+    simpa using (weilHeisenberg_congr B ψ hψ hW hW' e he T hT x (T.symm f)).symm
 
 end Transport
 
