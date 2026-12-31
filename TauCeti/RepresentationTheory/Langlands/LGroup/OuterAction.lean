@@ -65,7 +65,7 @@ noncomputable section
 
 open CategoryTheory SemidirectProduct TauCeti.Pinning
 
-open CommHopfAlgCat (outerAutCongr outerAutCongr_innerConjugationIso_trans outerAutCongr_mk
+open TauCeti.CommHopfAlgCat (outerAutCongr outerAutCongr_innerConjugationIso_trans outerAutCongr_mk
   outerAutCongr_refl outerAutCongr_symm outerAutCongr_trans
   outerAutCongr_trans_innerConjugationIso)
 

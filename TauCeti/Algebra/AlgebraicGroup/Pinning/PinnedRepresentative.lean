@@ -67,8 +67,9 @@ noncomputable section
 
 open CategoryTheory
 
-open CommHopfAlgCat (innerAut_asIso innerConjugationIso_mul innerConjugationIso_one outerAutCongr
-  outerAutCongr_mk trans_innerConjugationIso)
+open CommHopfAlgCat (innerAut_asIso innerConjugationIso_mul innerConjugationIso_one)
+
+open TauCeti.CommHopfAlgCat (outerAutCongr outerAutCongr_mk trans_innerConjugationIso)
 
 namespace TauCeti.Pinning
 
@@ -295,20 +296,20 @@ theorem pinnedLift_apply_eq_iff {w : W} {σ : Aut H} :
 /-- **An action by pinned automorphisms is the pinned lift of its outer action.** -/
 theorem pinnedLift_mk'_comp {σ : W →* Aut H} (hσ : ∀ w, σ w ∈ P.pinnedAut) :
     P.pinnedLift ((QuotientGroup.mk' _).comp σ) = σ :=
-  MonoidHom.ext fun w ↦ pinnedLift_apply_eq_iff.mpr ⟨hσ w, rfl⟩
+  MonoidHom.ext fun w ↦ pinnedLift_apply_eq_iff.mpr ⟨hσ w, by simp⟩
 
 /-- The trivial outer action, for example that of an inner form of a split group, lifts to the
 trivial action. -/
 @[simp]
 theorem pinnedLift_one : P.pinnedLift (1 : W →* Aut H ⧸ H.innerAut.range) = 1 :=
-  MonoidHom.ext fun _ ↦ pinnedLift_apply_eq_iff.mpr ⟨one_mem _, rfl⟩
+  MonoidHom.ext fun _ ↦ pinnedLift_apply_eq_iff.mpr ⟨one_mem _, by simp⟩
 
 /-- The pinned lift restricts along homomorphisms, for example from the Galois group to the Weil
 group. -/
 @[simp]
 theorem pinnedLift_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
     P.pinnedLift (μ.comp f) = (P.pinnedLift μ).comp f :=
-  (rfl)
+  MonoidHom.ext fun _ ↦ pinnedLift_apply_eq_iff.mpr ⟨P.pinnedLift_mem_pinnedAut μ _, by simp⟩
 
 /-- The pinned lift has the same kernel as the outer action. So it has open kernel or finite image
 if the outer action has. -/

@@ -44,8 +44,8 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
   by `TauCeti.CommHopfAlgCat.normal_range_innerAut` its range is normal in the automorphism group.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
-* `CommHopfAlgCat.trans_innerConjugationIso` and `CommHopfAlgCat.conjAut_innerAut`: an isomorphism
-  of affine groups carries inner automorphisms to inner automorphisms.
+* `TauCeti.CommHopfAlgCat.trans_innerConjugationIso` and `TauCeti.CommHopfAlgCat.conjAut_innerAut`:
+  an isomorphism of affine groups carries inner automorphisms to inner automorphisms.
 * `CommHopfAlgCat.innerConjugationIso_tensorProduct`: inner conjugation on a product group is
   the product of the inner conjugations on the factors.
 * `CommHopfAlgCat.mapPointsFunctor_innerConjugationIso_hom`: its natural action on
@@ -220,33 +220,6 @@ theorem Hom.innerConjugationIso_hom_comp {K L : CommHopfAlgCat.{u} R}
   simpa only [hom_comp, BialgHom.comp_toAlgHom,
     innerConjugationIso_hom_toAlgHom] using f.hom.comp_pointConjugationAlgHom_mapDomain g
 
-/-- **Inner automorphisms along an isomorphism of affine groups.** Let `e : H ≅ L` be an isomorphism
-of coordinate rings. Then `e` followed by the conjugation by a point `g` of `Spec L` is the
-conjugation by the image of `g` in `Spec H` followed by `e`. -/
-theorem trans_innerConjugationIso {H L : CommHopfAlgCat.{u} R} (e : H ≅ L)
-    (g : WithConv (L →ₐ[R] R)) :
-    e ≪≫ L.innerConjugationIso g =
-      H.innerConjugationIso (BialgHom.mapDomain e.hom.hom g) ≪≫ e := by
-  have hg : BialgHom.mapDomain e.hom.hom g =
-      e.hom.mapPointsFunctor.app (CommAlgCat.of R R) g :=
-    (BialgHom.mapDomain_apply _ g).trans
-      (e.hom.mapPointsFunctor_app_apply (CommAlgCat.of R R) g).symm
-  ext1
-  rw [Iso.trans_hom, Iso.trans_hom, hg]
-  exact (e.hom.innerConjugationIso_hom_comp g).symm
-
-/-- Conjugation by an isomorphism `e` of coordinate rings carries the inner automorphism of a point
-to the inner automorphism of its image. -/
-@[simp]
-theorem conjAut_innerAut {H L : CommHopfAlgCat.{u} R} (e : H ≅ L) (g : WithConv (H →ₐ[R] R)) :
-    e.conjAut (H.innerAut g) = L.innerAut (BialgHom.mapDomain e.inv.hom g) := by
-  have h : e.symm ≪≫ H.innerConjugationIso g⁻¹ =
-      L.innerConjugationIso (BialgHom.mapDomain e.inv.hom g)⁻¹ ≪≫ e.symm := by
-    simpa only [Iso.symm_hom, map_inv] using trans_innerConjugationIso e.symm g⁻¹
-  ext1
-  rw [Iso.conjAut_apply, innerAut_asIso, ← Iso.trans_assoc, h]
-  simp only [innerAut_asIso, Iso.trans_assoc, Iso.symm_self_id, Iso.trans_refl]
-
 /-- The coordinate inner automorphism induces natural inner conjugation on points over
 commutative value algebras in any universe. -/
 @[simp]
@@ -303,6 +276,33 @@ universe w w'
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} {Θ : Type w} [Monoid Θ]
 
+/-- **Inner automorphisms along an isomorphism of affine groups.** Let `e : H ≅ L` be an isomorphism
+of coordinate rings. Then `e` followed by the conjugation by a point `g` of `Spec L` is the
+conjugation by the image of `g` in `Spec H` followed by `e`. -/
+theorem trans_innerConjugationIso {L : _root_.CommHopfAlgCat.{u} R} (e : H ≅ L)
+    (g : WithConv (L →ₐ[R] R)) :
+    e ≪≫ L.innerConjugationIso g =
+      H.innerConjugationIso (BialgHom.mapDomain e.hom.hom g) ≪≫ e := by
+  have hg : BialgHom.mapDomain e.hom.hom g =
+      e.hom.mapPointsFunctor.app (CommAlgCat.of R R) g :=
+    (BialgHom.mapDomain_apply _ g).trans
+      (e.hom.mapPointsFunctor_app_apply (CommAlgCat.of R R) g).symm
+  ext1
+  rw [Iso.trans_hom, Iso.trans_hom, hg]
+  exact (e.hom.innerConjugationIso_hom_comp g).symm
+
+/-- Conjugation by an isomorphism `e` of coordinate rings carries the inner automorphism of a point
+to the inner automorphism of its image. -/
+@[simp]
+theorem conjAut_innerAut {L : _root_.CommHopfAlgCat.{u} R} (e : H ≅ L) (g : WithConv (H →ₐ[R] R)) :
+    e.conjAut (H.innerAut g) = L.innerAut (BialgHom.mapDomain e.inv.hom g) := by
+  have h : e.symm ≪≫ H.innerConjugationIso g⁻¹ =
+      L.innerConjugationIso (BialgHom.mapDomain e.inv.hom g)⁻¹ ≪≫ e.symm := by
+    simpa only [Iso.symm_hom, map_inv] using trans_innerConjugationIso e.symm g⁻¹
+  ext1
+  rw [Iso.conjAut_apply, innerAut_asIso, ← Iso.trans_assoc, h]
+  simp only [innerAut_asIso, Iso.trans_assoc, Iso.symm_self_id, Iso.trans_refl]
+
 /-- The inner automorphism of `g` acts on points by conjugation with `g`. -/
 @[simp]
 theorem pointsAction_innerAut (A : Type w') [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] R))
@@ -327,7 +327,7 @@ of `g`. -/
 theorem innerAut_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (g : WithConv (H →ₐ[R] R)) :
     H.innerAut (pointsAction ρ R θ g) * ρ θ = ρ θ * H.innerAut g := by
   have h : (ρ θ).asIso.conjAut (H.innerAut g) = H.innerAut (pointsAction ρ R θ g) := by
-    rw [_root_.CommHopfAlgCat.conjAut_innerAut, pointsAction_apply, Aut.inv_asIso, Iso.symm_hom]
+    rw [conjAut_innerAut, pointsAction_apply, Aut.inv_asIso, Iso.symm_hom]
   rw [← h, Aut.asIso_conjAut, inv_mul_cancel_right]
 
 /-- The inner automorphisms given by rational points form a normal subgroup of the automorphism

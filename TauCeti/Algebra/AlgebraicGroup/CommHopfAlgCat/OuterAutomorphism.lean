@@ -17,9 +17,9 @@ and the quotient is the group of outer automorphisms. This file transports outer
 an isomorphism of affine groups.
 
 The transport depends only on the class of the isomorphism up to inner automorphisms
-(`CommHopfAlgCat.outerAutCongr_innerConjugationIso_trans` and
-`CommHopfAlgCat.outerAutCongr_trans_innerConjugationIso`). So a group which is given only up to
-inner automorphisms, like the dual group of a reductive group, still has a well-defined group of
+(`TauCeti.CommHopfAlgCat.outerAutCongr_innerConjugationIso_trans` and
+`TauCeti.CommHopfAlgCat.outerAutCongr_trans_innerConjugationIso`). So a group which is given only up
+to inner automorphisms, like the dual group of a reductive group, still has a well-defined group of
 outer automorphisms, and one can speak about outer actions on it.
 
 Over a field that is not algebraically closed, or over a ring, an automorphism which is inner
@@ -27,8 +27,8 @@ locally need not be given by a rational point. Such an automorphism is not trivi
 
 ## Main definitions
 
-* `CommHopfAlgCat.outerAutCongr`: the isomorphism of the groups of outer automorphisms given by an
-  isomorphism of affine groups.
+* `TauCeti.CommHopfAlgCat.outerAutCongr`: the isomorphism of the groups of outer automorphisms given
+  by an isomorphism of affine groups.
 
 ## References
 
@@ -39,9 +39,11 @@ public section
 
 noncomputable section
 
-open CategoryTheory TauCeti
+open CategoryTheory
 
-namespace CommHopfAlgCat
+open _root_.CommHopfAlgCat (innerAut_asIso)
+
+namespace TauCeti.CommHopfAlgCat
 
 universe u
 
@@ -68,7 +70,7 @@ def outerAutCongr (e : H ≅ L) : Aut H ⧸ H.innerAut.range ≃* Aut L ⧸ L.in
 @[simp]
 theorem outerAutCongr_mk (e : H ≅ L) (σ : Aut H) :
     outerAutCongr e (QuotientGroup.mk σ) = QuotientGroup.mk (e.conjAut σ) :=
-  (rfl)
+  QuotientGroup.congr_mk _ _ _ _ σ
 
 @[simp]
 theorem outerAutCongr_refl : outerAutCongr (Iso.refl H) = .refl _ := by
@@ -117,4 +119,4 @@ theorem outerAutCongr_trans_innerConjugationIso (e : H ≅ L) (g : WithConv (L �
     outerAutCongr (e ≪≫ L.innerConjugationIso g) = outerAutCongr e := by
   rw [trans_innerConjugationIso, outerAutCongr_innerConjugationIso_trans]
 
-end CommHopfAlgCat
+end TauCeti.CommHopfAlgCat
