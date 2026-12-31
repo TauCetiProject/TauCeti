@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Derivative
-public import TauCeti.RingTheory.Derivation.Matrix
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
+public import TauCeti.RingTheory.PowerSeries.Matrix.Derivative
 import Mathlib.Algebra.Module.Rat
 import Mathlib.RingTheory.PowerSeries.Inverse
 
@@ -39,11 +38,10 @@ existence needs the division by `k + 1`, so a `ℚ`-algebra structure.
 
 ## Main results
 
-* `PowerSeries.map_coeff_map_derivative`: the coefficients of the entrywise derivative.
-* `PowerSeries.eq_of_map_derivative_eq_mul_sub_mul`: two solutions of `Y' = Y A - B Y` with the
-  same constant term are equal, if `R` has unique division by positive integers.
-* `PowerSeries.exists_map_derivative_eq_mul_sub_mul`: over a `ℚ`-algebra, `Y' = Y A - B Y` has a
-  solution with any prescribed constant term.
+* `PowerSeries.eq_of_powerSeriesDerivative_eq_mul_sub_mul`: two solutions of `Y' = Y A - B Y`
+  with the same constant term are equal, if `R` has unique division by positive integers.
+* `PowerSeries.exists_powerSeriesDerivative_eq_mul_sub_mul`: over a `ℚ`-algebra, `Y' = Y A - B Y`
+  has a solution with any prescribed constant term.
 * `PowerSeries.matrixGauge_constantCoeff_bijective`: over a `ℚ`-algebra, taking the constant term
   is a bijection from the gauge transformations carrying `A` to `B` onto `GL n R`.
 
@@ -62,18 +60,6 @@ open Finset Matrix
 
 variable {R : Type*} {m n : Type*}
 
-section CommSemiring
-
-variable [CommSemiring R]
-
-/-- The `k`-th coefficient matrix of the entrywise derivative of `M` is `(k + 1) Mₖ₊₁`. -/
-theorem map_coeff_map_derivative (M : Matrix m n R⟦X⟧) (k : ℕ) :
-    (M.map d⁄dX).map (coeff k) = (k + 1) • M.map (coeff (k + 1)) := by
-  ext i j
-  simp [coeff_derivative, nsmul_eq_mul, mul_comm]
-
-end CommSemiring
-
 section CommRing
 
 variable [CommRing R] [Fintype m] [Fintype n]
@@ -91,16 +77,16 @@ private theorem map_coeff_mul_sub_mul (A : Matrix m m R⟦X⟧) (B : Matrix n n 
 /-- The coefficient form of `Y' = Y A - B Y`:
 `(k + 1) Yₖ₊₁ = ∑_{i + j = k} (Yᵢ Aⱼ - Bⱼ Yᵢ)`. -/
 private theorem nsmul_map_coeff_succ_eq_sum {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧}
-    {Y : Matrix n m R⟦X⟧} (hY : Y.map d⁄dX = Y * A - B * Y) (k : ℕ) :
+    {Y : Matrix n m R⟦X⟧} (hY : Y.powerSeriesDerivative = Y * A - B * Y) (k : ℕ) :
     (k + 1) • Y.map (coeff (k + 1)) = ∑ p ∈ antidiagonal k,
       (Y.map (coeff p.1) * A.map (coeff p.2) - B.map (coeff p.2) * Y.map (coeff p.1)) := by
-  rw [← map_coeff_map_derivative, hY, map_coeff_mul_sub_mul]
+  rw [← map_coeff_powerSeriesDerivative, hY, map_coeff_mul_sub_mul]
 
 /-- A solution of `Y' = Y A - B Y` with vanishing constant term vanishes, if `R` has unique
 division by positive integers. -/
-private theorem eq_zero_of_map_derivative_eq_mul_sub_mul [HasUniqueDiv R]
+private theorem eq_zero_of_powerSeriesDerivative_eq_mul_sub_mul [HasUniqueDiv R]
     {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧} {Y : Matrix n m R⟦X⟧}
-    (hY : Y.map d⁄dX = Y * A - B * Y) (h0 : Y.map constantCoeff = 0) : Y = 0 := by
+    (hY : Y.powerSeriesDerivative = Y * A - B * Y) (h0 : Y.map constantCoeff = 0) : Y = 0 := by
   suffices h : ∀ k, Y.map (coeff k) = 0 from matrix_ext fun k ↦ by rw [h k]; ext; simp
   intro k
   induction k using Nat.strong_induction_on with
@@ -116,12 +102,12 @@ private theorem eq_zero_of_map_derivative_eq_mul_sub_mul [HasUniqueDiv R]
 /-- **Uniqueness for `Y' = Y A - B Y`.** Two solutions of the linear differential equation
 `Y' = Y A - B Y` for matrices of power series with the same constant term are equal, provided `R`
 has unique division by positive integers. -/
-theorem eq_of_map_derivative_eq_mul_sub_mul [HasUniqueDiv R]
+theorem eq_of_powerSeriesDerivative_eq_mul_sub_mul [HasUniqueDiv R]
     {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧} {Y Z : Matrix n m R⟦X⟧}
-    (hY : Y.map d⁄dX = Y * A - B * Y) (hZ : Z.map d⁄dX = Z * A - B * Z)
+    (hY : Y.powerSeriesDerivative = Y * A - B * Y) (hZ : Z.powerSeriesDerivative = Z * A - B * Z)
     (h0 : Y.map constantCoeff = Z.map constantCoeff) : Y = Z := by
-  refine sub_eq_zero.mp (eq_zero_of_map_derivative_eq_mul_sub_mul (A := A) (B := B) ?_ ?_)
-  · rw [Matrix.map_sub _ (map_sub _), hY, hZ, Matrix.sub_mul, Matrix.mul_sub]
+  refine sub_eq_zero.mp (eq_zero_of_powerSeriesDerivative_eq_mul_sub_mul (A := A) (B := B) ?_ ?_)
+  · rw [powerSeriesDerivative_sub, hY, hZ, Matrix.sub_mul, Matrix.mul_sub]
     abel
   · rw [Matrix.map_sub _ (map_sub _), h0, sub_self]
 
@@ -147,15 +133,15 @@ private theorem nsmul_solutionCoeff_succ (A : Matrix m m R⟦X⟧) (B : Matrix n
 
 /-- **Existence for `Y' = Y A - B Y`.** Over a `ℚ`-algebra, the linear differential equation
 `Y' = Y A - B Y` for matrices of power series has a solution with any prescribed constant term. -/
-theorem exists_map_derivative_eq_mul_sub_mul (A : Matrix m m R⟦X⟧) (B : Matrix n n R⟦X⟧)
+theorem exists_powerSeriesDerivative_eq_mul_sub_mul (A : Matrix m m R⟦X⟧) (B : Matrix n n R⟦X⟧)
     (Y₀ : Matrix n m R) :
-    ∃ Y : Matrix n m R⟦X⟧, Y.map d⁄dX = Y * A - B * Y ∧ Y.map constantCoeff = Y₀ := by
-  set Y : Matrix n m R⟦X⟧ := of fun i j ↦ mk fun k ↦ solutionCoeff A B Y₀ k i j
-  have hY (k : ℕ) : Y.map (coeff k) = solutionCoeff A B Y₀ k := by
-    ext i j
-    simp [Y]
+    ∃ Y : Matrix n m R⟦X⟧, Y.powerSeriesDerivative = Y * A - B * Y ∧ Y.map constantCoeff = Y₀ := by
+  let Y := matrixOfCoefficients (solutionCoeff A B Y₀)
+  have hY (k : ℕ) : Y.map (coeff k) = solutionCoeff A B Y₀ k :=
+    map_coeff_matrixOfCoefficients _ k
   refine ⟨Y, matrix_ext fun k ↦ ?_, by rw [← coeff_zero_eq_constantCoeff, hY 0, solutionCoeff]⟩
-  rw [map_coeff_map_derivative, map_coeff_mul_sub_mul, hY, nsmul_solutionCoeff_succ]
+  rw [map_coeff_powerSeriesDerivative, map_coeff_mul_sub_mul, hY,
+    nsmul_solutionCoeff_succ]
   simp only [hY]
 
 /-- **Regular formal connections are determined by their fibre at the origin.** Over a
@@ -168,12 +154,13 @@ theorem matrixGauge_constantCoeff_bijective [DecidableEq n] (A B : Matrix n n R�
       GeneralLinearGroup.map constantCoeff g.val := by
   have := HasUniqueDiv.of_module_rat R
   refine ⟨fun ⟨g, hg⟩ ⟨h, hh⟩ hgh ↦ Subtype.ext (Units.ext ?_), fun g₀ ↦ ?_⟩
-  · refine eq_of_map_derivative_eq_mul_sub_mul (Derivation.matrixGauge_eq_iff _ |>.mp hg)
-      (Derivation.matrixGauge_eq_iff _ |>.mp hh) ?_
+  · rw [Derivation.matrixGauge_eq_iff, ← powerSeriesDerivative_def] at hg hh
+    refine eq_of_powerSeriesDerivative_eq_mul_sub_mul hg hh ?_
     simpa [GeneralLinearGroup.val_map_apply] using congrArg Units.val hgh
-  · obtain ⟨Y, hY, hY₀⟩ := exists_map_derivative_eq_mul_sub_mul A B (g₀ : Matrix n n R)
+  · obtain ⟨Y, hY, hY₀⟩ := exists_powerSeriesDerivative_eq_mul_sub_mul A B (g₀ : Matrix n n R)
     refine ⟨⟨glOfMapConstantCoeff Y (hY₀ ▸ g₀.isUnit),
-      Derivation.matrixGauge_eq_iff _ |>.mpr (by simpa using hY)⟩, Units.ext ?_⟩
+      Derivation.matrixGauge_eq_iff _ |>.mpr (by simpa [powerSeriesDerivative_def] using hY)⟩,
+      Units.ext ?_⟩
     simpa [GeneralLinearGroup.val_map_apply] using hY₀
 
 end CommRing

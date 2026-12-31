@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+public import TauCeti.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
 
 /-!
@@ -24,7 +25,9 @@ packages it as the bifunctor `TauCeti.BalancedTensorProduct.functor R A`, from
 A module in `ModuleCat A` carries no `R`-module structure of its own. The factors are made
 `R`-modules through `algebraMap R A` (`TauCeti.BalancedTensorProduct.moduleLeft`) and
 `algebraMap R Aᵐᵒᵖ` (`TauCeti.BalancedTensorProduct.moduleRight`), so that the `R`-action on
-`M ⊗_A N` is the action of `R` through `A` on either factor. Forgetting this `R`-action, the
+`M ⊗_A N` is the action of `R` through `A` on either factor. If the factors have compatible
+`R`-module structures of their own, the result is the same
+(`TauCeti.BalancedTensorProduct.tensorObjIsoOfLinearEquiv`). Forgetting this `R`-action, the
 underlying abelian group of `M ⊗_A N` is the balanced tensor product formed over `ℤ`
 (`TauCeti.BalancedTensorProduct.tensorObjForgetIntIso`). Consequently, any bifunctor to abelian
 groups whose values are identified with these `ℤ`-forms, naturally in both modules, is the
@@ -173,6 +176,84 @@ theorem tensorHom_add_right {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.
     rw [tensorHom_tmul]
     simp only [ModuleCat.hom_add, LinearMap.add_apply, tmul_add]
     rw [tensorHom_tmul, tensorHom_tmul]
+
+section LinearEquiv
+
+variable {X : ModuleCat.{v} Aᵐᵒᵖ} {Y : ModuleCat.{v} A} {M N : Type v}
+  [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+  [AddCommGroup N] [Module R N] [Module A N] [IsScalarTower R A N]
+
+/-- An equivalence of right `A`-modules is `R`-linear for
+`TauCeti.BalancedTensorProduct.moduleRight` and a compatible `R`-module structure. -/
+private def moduleRightEquiv (e : X ≃ₗ[Aᵐᵒᵖ] M) :
+    letI := moduleRight R X
+    X ≃ₗ[R] M :=
+  letI := moduleRight R X
+  haveI := isScalarTower_moduleRight R X
+  e.restrictScalars R
+
+/-- An equivalence of left `A`-modules is `R`-linear for
+`TauCeti.BalancedTensorProduct.moduleLeft` and a compatible `R`-module structure. -/
+private def moduleLeftEquiv (e : Y ≃ₗ[A] N) :
+    letI := moduleLeft R Y
+    Y ≃ₗ[R] N :=
+  letI := moduleLeft R Y
+  haveI := isScalarTower_moduleLeft R Y
+  e.restrictScalars R
+
+/-- For modules `M` and `N` with compatible `R`-module structures of their own, equivalences of
+`A`-modules `X ≃ M` and `Y ≃ N` identify the balanced tensor product of the objects `X` and `Y`
+with the one of `M` and `N`, formed with the given `R`-module structures. -/
+noncomputable def tensorObjIsoOfLinearEquiv (e : X ≃ₗ[Aᵐᵒᵖ] M) (e' : Y ≃ₗ[A] N) :
+    tensorObj R X Y ≅ ModuleCat.of R (BalancedTensorProduct R A M N) :=
+  letI := moduleRight R X
+  letI := moduleLeft R Y
+  (congr (moduleRightEquiv R e) (moduleLeftEquiv R e') (fun a m ↦ e.map_smul (op a) m)
+    fun a n ↦ e'.map_smul a n).toModuleIso
+
+@[simp]
+theorem tensorObjIsoOfLinearEquiv_hom_tmul (e : X ≃ₗ[Aᵐᵒᵖ] M) (e' : Y ≃ₗ[A] N) (x : X) (y : Y) :
+    letI := moduleRight R X
+    letI := moduleLeft R Y
+    (tensorObjIsoOfLinearEquiv R e e').hom (tmul R A x y) = tmul R A (e x) (e' y) :=
+  letI := moduleRight R X
+  letI := moduleLeft R Y
+  congr_tmul (moduleRightEquiv R e) (moduleLeftEquiv R e') (fun a m ↦ e.map_smul (op a) m)
+    (fun a n ↦ e'.map_smul a n) x y
+
+@[simp]
+theorem tensorObjIsoOfLinearEquiv_inv_tmul (e : X ≃ₗ[Aᵐᵒᵖ] M) (e' : Y ≃ₗ[A] N) (m : M) (n : N) :
+    letI := moduleRight R X
+    letI := moduleLeft R Y
+    (tensorObjIsoOfLinearEquiv R e e').inv (tmul R A m n) = tmul R A (e.symm m) (e'.symm n) :=
+  letI := moduleRight R X
+  letI := moduleLeft R Y
+  congr_symm_tmul (moduleRightEquiv R e) (moduleLeftEquiv R e') (fun a m ↦ e.map_smul (op a) m)
+    (fun a n ↦ e'.map_smul a n) m n
+
+/-- The identification `tensorObjIsoOfLinearEquiv` is natural in both modules: if `g` and `h`
+correspond to the linear maps `f` and `f'`, then `g ⊗_A h` corresponds to `f ⊗_A f'`. -/
+@[reassoc]
+theorem tensorObjIsoOfLinearEquiv_hom_naturality {X' : ModuleCat.{v} Aᵐᵒᵖ} {Y' : ModuleCat.{v} A}
+    {M' N' : Type v} [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M'] [IsScalarTower R Aᵐᵒᵖ M']
+    [AddCommGroup N'] [Module R N'] [Module A N'] [IsScalarTower R A N']
+    (e₁ : X ≃ₗ[Aᵐᵒᵖ] M) (e₁' : Y ≃ₗ[A] N) (e₂ : X' ≃ₗ[Aᵐᵒᵖ] M') (e₂' : Y' ≃ₗ[A] N')
+    {g : X ⟶ X'} {h : Y ⟶ Y'} {f : M →ₗ[Aᵐᵒᵖ] M'} {f' : N →ₗ[A] N'}
+    (hg : ∀ x, e₂ (g x) = f (e₁ x)) (hh : ∀ y, e₂' (h y) = f' (e₁' y)) :
+    tensorHom R g h ≫ (tensorObjIsoOfLinearEquiv R e₂ e₂').hom =
+      (tensorObjIsoOfLinearEquiv R e₁ e₁').hom ≫ ModuleCat.ofHom
+        (map (f.restrictScalars R) (f'.restrictScalars R) (fun a m ↦ f.map_smul (op a) m)
+          (fun a n ↦ f'.map_smul a n)) :=
+  tensorObj_hom_ext R fun x y ↦ by
+    let := moduleRight R X
+    let := moduleRight R X'
+    let := moduleLeft R Y
+    let := moduleLeft R Y'
+    rw [ModuleCat.comp_apply, ModuleCat.comp_apply, tensorHom_tmul,
+      tensorObjIsoOfLinearEquiv_hom_tmul, tensorObjIsoOfLinearEquiv_hom_tmul, hg, hh]
+    exact (map_tmul (f.restrictScalars R) (f'.restrictScalars R) _ _ (e₁ x) (e₁' y)).symm
+
+end LinearEquiv
 
 /-- Group homomorphisms out of the underlying abelian group of a balanced tensor product agree if
 they agree on pure tensors. -/
@@ -325,6 +406,13 @@ instance : (functor.{v} R A).Linear R where
     -- `moduleRight` lets `R` act on `M'`.
     exact (tensorHom_tmul R (r • f) (𝟙 N) m n).trans ((smul_tmul R A r (f m) n).trans
       (congrArg (r • ·) (tensorHom_tmul R f (𝟙 N) m n).symm))
+
+/-- The balanced tensor product with a fixed left module is `R`-linear in the right module, for the
+`R`-linear structure `ModuleCat.Algebra.instLinear` of `ModuleCat Aᵐᵒᵖ`: it is `functor R A`, which
+is `R`-linear, followed by evaluation at `N`. -/
+instance (N : ModuleCat.{v} A) : ((functor R A).flip.obj N).Linear R := by
+  rw [← comp_evaluation]
+  infer_instance
 
 end Linear
 

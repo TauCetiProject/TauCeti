@@ -21,7 +21,7 @@ norm `S` preserves. Then the functional `re ⟪·, u⟫` is dominated by `‖u�
 boundary at `u / ‖u‖`, so the Euclidean support functional at that point also supports it.
 
 These are the inequalities satisfied at the contact points of John's position; see
-`TauCeti.Analysis.InnerProductSpace.JohnEllipsoid`.
+`TauCeti.Analysis.InnerProductSpace.JohnEllipsoid.Basic`.
 
 On a complex Hilbert space, the defect operator `D = √(1 - V⋆V)` of a contraction `V` satisfies
 `‖V x‖² + ‖D x‖² = ‖x‖²`.
@@ -112,6 +112,16 @@ theorem norm_inner_le_norm_mul_norm_apply {S : E →L[𝕜] F} (hS : ‖S‖ ≤
   have h := S.re_inner_le_norm_mul_norm_apply hS hu (conj c • x)
   rwa [inner_smul_left, conj_conj, ← hcz, ofReal_re, map_smul, norm_smul, norm_conj, hc,
     one_mul] at h
+
+/-- If a contraction preserves the norm of `u`, then on the ball of radius `‖u‖` the squared
+distance to `u` is controlled by the distance between the images. -/
+theorem dist_sq_le_of_norm_apply_eq {S : E →L[𝕜] F} (hS : ‖S‖ ≤ 1) {u y : E}
+    (hu : ‖S u‖ = ‖u‖) (hy : ‖y‖ ≤ ‖u‖) :
+    dist y u ^ 2 ≤ 2 * ‖u‖ * dist (S y) (S u) := by
+  have h := S.re_inner_le_norm_mul_norm_apply hS hu (u - y)
+  rw [inner_sub_left, map_sub, inner_self_eq_norm_sq, map_sub] at h
+  rw [dist_eq_norm, @norm_sub_sq 𝕜, dist_comm, dist_eq_norm]
+  linarith [(sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mpr hy]
 
 open RCLike in
 /-- The perturbation estimate behind John's theorem: if a contraction `S` has norm at most `1 - r`

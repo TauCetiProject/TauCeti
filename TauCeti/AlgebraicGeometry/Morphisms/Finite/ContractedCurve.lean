@@ -88,21 +88,18 @@ theorem exists_curve_in_fiber_of_not_isFinite (hf : ¬ IsFinite f) :
     have : Finite F := TopologicalSpace.NoetherianSpace.finite_of_t1Space
     exact hyinf ((f.fiberHomeo y).finite_iff.mp ‹_›)
   have hzpos : 0 < Order.height z := TauCeti.height_pos_of_not_isClosed_singleton hz
-  have hfin : Order.height z < ⊤ := by
-    rw [TauCeti.AlgebraicGeometry.height_eq_toNat_trdeg_residueField (Y.residueField y) z]
-    exact ENat.natCast_lt_top _
   -- A point of height one generalizing `z`, or `z` itself, is the generic point of a curve.
   obtain ⟨w, hw⟩ : ∃ w : F, Order.height w = 1 := by
     by_cases hz₁ : Order.height z ≤ 1
     · exact ⟨z, le_antisymm hz₁ (Order.one_le_iff_pos.mpr hzpos)⟩
-    · obtain ⟨w, -, hw⟩ := (Order.coe_lt_height_iff (n := 1) hfin).mp
+    · obtain ⟨w, -, hw⟩ := (Order.coe_lt_height_iff (n := 1)
+        (TauCeti.AlgebraicGeometry.height_ne_top (Y.residueField y) z).lt_top).mp
         (by simpa using lt_of_not_ge hz₁)
       exact ⟨w, hw⟩
   let I := IdealSheafData.vanishingIdeal (X := F) ⟨closure {w}, isClosed_closure⟩
   refine ⟨y, hy, I.subscheme, I.subschemeι, inferInstance, inferInstance, ?_⟩
-  rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion I.subschemeι,
-    I.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal,
-    Closeds.coe_mk, ← TauCeti.height_eq_topologicalKrullDim_closure_singleton, hw]
+  rw [I.topologicalKrullDim_subscheme, IdealSheafData.coe_support_vanishingIdeal, Closeds.coe_mk,
+    ← TauCeti.height_eq_topologicalKrullDim_closure_singleton, hw]
   norm_cast
 
 end AlgebraicGeometry.Scheme.Hom

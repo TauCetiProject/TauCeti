@@ -16,7 +16,8 @@ This module collects fixed-clock estimates for the stopped distance and for disc
 aligned by a time change. The first estimate accounts separately for the two endpoint errors of
 the reference path and for the aligned-state error. The second converts a strict bound on the
 exponentially weighted stopped-distance integral into a uniform bound on a bounded time horizon.
-The final estimate chooses a J1 radius with prescribed clock log-slope and aligned-state error.
+The third estimate chooses a J1 radius with prescribed clock log-slope and aligned-state error. The
+last one bounds the J1 distance of two paths that are uniformly close before a horizon.
 
 ## Main declarations
 
@@ -26,6 +27,8 @@ The final estimate chooses a J1 radius with prescribed clock log-slope and align
   on a bounded horizon using the exact exponential tail mass.
 * `TauCeti.Cadlag.exists_pos_forall_j1EDist_lt_exists_logSlope_lt_iSup_edist_le`: supplies a J1
   radius yielding a clock with small log-slope and small aligned-state error through a horizon.
+* `TauCeti.Cadlag.j1EDist_le_add_exp_of_forall_lt_edist_le`: paths within `c` of each other before
+  time `T` are within `c + exp (-T)` for `j1EDist`.
 -/
 
 public section
@@ -149,5 +152,18 @@ theorem exists_pos_forall_j1EDist_lt_exists_logSlope_lt_iSup_edist_le [PseudoEMe
     (hcU l (hlog.trans_le ((min_le_right ε (min c w)).trans (min_le_left c w)))).le
   simpa only [w, NNReal.coe_add, NNReal.coe_one] using
     hint.trans_le ((min_le_right ε (min c w)).trans (min_le_right c w))
+
+/-- If two paths are within `c` of each other before the horizon `T`, their J1 distance is at most
+`c + exp (-T)`. -/
+theorem j1EDist_le_add_exp_of_forall_lt_edist_le [PseudoEMetricSpace E]
+    {x y : Cadlag E} {T : ℝ≥0} {c : ℝ≥0∞} (h : ∀ t < T, edist (x t) (y t) ≤ c) :
+    j1EDist x y ≤ c + ENNReal.ofReal (Real.exp (-T)) := by
+  refine (j1EDist_le_max_of_forall_stoppedEDist_le (l := OrderIso.refl ℝ≥0) (T := T) (c := c)
+    (measurableSet_singleton (T : ℝ)) fun u hu huT hne ↦ ?_).trans (by simp)
+  have huT' : u.toNNReal < T := by
+    rw [Real.toNNReal_lt_iff_lt_coe hu.le]
+    exact lt_of_le_of_ne huT hne
+  exact stoppedEDist_le_iff.2 fun t ↦
+    (min_le_right _ _).trans (h _ ((min_le_right _ _).trans_lt huT'))
 
 end TauCeti.Cadlag

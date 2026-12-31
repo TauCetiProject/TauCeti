@@ -24,6 +24,9 @@ for an S-unit as a product over the infinite places and S
 (`NumberField.prod_abs_eq_one_of_mem_unit`).
 The set S may be arbitrary; finset versions give ordinary products and sums.
 At `S = ∅` the element `1 / 2` shows that the S-integer hypothesis cannot be dropped.
+At `S = ∅` the height of an algebraic integer is carried by the infinite places, and by one of
+them alone when it is at most `1` at all the others
+(`NumberField.absLogHeight₁_eq_of_forall_le_one`).
 
 Adapted from Ralf Stephan's `ArithmeticHeights/SUnit.lean` in `rwst/Subspace-Theorems`,
 commit `e443c2479e19f7665b31d8e94e2317c8ced1ca06` (Apache 2.0), using Mathlib's height API.
@@ -210,6 +213,20 @@ theorem mulHeight₁_eq_iff_mem_integer (S : Set (HeightOneSpectrum (𝓞 K))) {
   have key := mul_le_mul_of_nonneg_left hrest (le_trans zero_le_one (hone v))
   rw [mul_one, hsing] at key
   exact le_of_max_le_left key
+
+/-- **The height of an algebraic integer concentrated at one infinite place**: if an algebraic
+integer `α` is at most `1` at every infinite place other than `w₀`, then
+`h(α) = mult w₀ · log⁺ (w₀ α) / [K : ℚ]`. -/
+theorem absLogHeight₁_eq_of_forall_le_one {α : K} (hα : IsIntegral ℤ α)
+    (w₀ : InfinitePlace K)
+    (h : ∀ w : InfinitePlace K, w ≠ w₀ → w α ≤ 1) :
+    absLogHeight₁ α = w₀.mult * log⁺ (w₀ α) / Module.finrank ℚ K := by
+  have hα' : α ∈ (∅ : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 K))).integer K :=
+    (Set.mem_integer_empty_iff K).mpr ⟨⟨α, hα⟩, rfl⟩
+  rw [absLogHeight₁_eq_div, logHeight₁_eq_of_mem_integer _ hα', finsum_mem_empty, add_zero,
+    Finset.sum_eq_single w₀ (fun w _ hw ↦ by
+      rw [(posLog_eq_zero_iff _).2 (abs_le.2 ⟨by linarith [apply_nonneg w α], h w hw⟩), mul_zero])
+      (fun h ↦ absurd (Finset.mem_univ w₀) h)]
 
 /-!
 ### The `S`-integer hypothesis cannot be dropped

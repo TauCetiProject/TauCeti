@@ -36,11 +36,7 @@ after every field extension `K`. -/
 theorem isMaximalTorus_bot_baseChange_of_torus (H : FiniteTypeCommHopfAlgCat.{u, u} k)
     (hH : torusCommHopfAlgProperty k H) :
     HopfIdeal.IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H.obj) ⊥ := by
-  have hbot : HopfIdeal.IsMaximalTorus k H.obj ⊥ :=
-    (HopfIdeal.isMaximalTorus_iff _ _ _).mpr
-      ⟨(torusCommHopfAlgProperty k).prop_of_iso
-        (FiniteTypeCommHopfAlgCat.quotientBotIso H).symm hH, fun _ _ _ ↦ bot_le⟩
-  simpa using hbot.baseChange K
+  simpa using (HopfIdeal.isMaximalTorus_bot hH).baseChange K
 
 /-- For `GL_n` over an algebraically closed field `k`, the base change of the diagonal torus is
 a maximal torus over every field extension `K`. -/

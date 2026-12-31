@@ -38,6 +38,8 @@ morphism of fppf points induced by `f`.
   kernel to the fppf points of the target.
 * `TauCeti.CommHopfAlgCat.fppfQuotientProjection_comp_kernelFppfQuotientHom`: the comparison
   carries the quotient projection to the morphism `pointsFppfGroupObjectMap f` induced by `f`.
+* `CommHopfAlgCat.Hom.isIso_kernelFppfQuotientHom_of_isIso_pointwise`:
+  an isomorphism on pointwise quotients induces an isomorphism on fppf quotients.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom_of_exists_lift`: the comparison is an
   isomorphism when points of `Spec H` lift to `Spec K` fppf-locally.
 * `TauCeti.CommHopfAlgCat.isIso_kernelFppfQuotientHom`: in particular, it is an isomorphism when
@@ -77,7 +79,7 @@ private noncomputable def kernelPointwiseQuotientPresheafGrpHom (f : H ⟶ K) :
     pointwiseQuotientPresheafGrp K (kernelHopfIdeal f) (isNormal_kernelHopfIdeal f) ⟶
       pointsPresheafGrp H :=
   eqToHom (pointwiseQuotientPresheafGrp_def K _ _) ≫
-    groupFunctorGrpMap (kernelPointwiseQuotientPresheafNatTrans f)
+    Functor.toGrpObjectMap (kernelPointwiseQuotientPresheafNatTrans f)
 
 /-- The comparison from the fppf quotient of `Spec K` by the kernel of `f` to the fppf points of
 `Spec H`, obtained by sheafifying the pointwise kernel-quotient comparison. -/
@@ -88,6 +90,23 @@ noncomputable def kernelFppfQuotientHom (f : H ⟶ K) :
   let _ : F.Monoidal := Functor.Monoidal.ofChosenFiniteProducts F
   exact eqToHom (fppfQuotientSheaf_def K _ _) ≫
     F.mapGrp.map (kernelPointwiseQuotientPresheafGrpHom f)
+
+/-- If the kernel-quotient comparison is an isomorphism on points over every test algebra,
+then it is an isomorphism of group objects in fppf sheaves. -/
+theorem _root_.CommHopfAlgCat.Hom.isIso_kernelFppfQuotientHom_of_isIso_pointwise
+    (f : H ⟶ K) (h : IsIso (kernelPointwiseQuotientNatTrans.{u, u, u} f)) :
+    IsIso (kernelFppfQuotientHom f) := by
+  have : IsIso (kernelPointwiseQuotientPresheafNatTrans f) := by
+    unfold kernelPointwiseQuotientPresheafNatTrans
+    infer_instance
+  have hG : IsIso (Functor.toGrpObjectMap (kernelPointwiseQuotientPresheafNatTrans f)) := by
+    rw [← Functor.toGrpObjectFunctor_map]
+    exact Functor.map_isIso _ _
+  have : IsIso (kernelPointwiseQuotientPresheafGrpHom f) := by
+    unfold kernelPointwiseQuotientPresheafGrpHom
+    exact IsIso.comp_isIso' inferInstance hG
+  unfold kernelFppfQuotientHom
+  exact IsIso.comp_isIso' inferInstance (Functor.map_isIso _ _)
 
 private theorem pointwiseQuotientPresheafGrpProjection_comp_kernelPointwiseQuotientPresheafGrpHom
     (f : H ⟶ K) :
@@ -104,9 +123,9 @@ private theorem pointwiseQuotientPresheafGrpProjection_comp_kernelPointwiseQuoti
   -- The presentations of the presheaf group objects agree only up to unfolding, so the
   -- associativity and rewriting steps are chained as equalities rather than by `rw`.
   refine (Category.assoc _ _ _).symm.trans ?_
-  refine (congrArg (· ≫ groupFunctorGrpMap (kernelPointwiseQuotientPresheafNatTrans f))
+  refine (congrArg (· ≫ Functor.toGrpObjectMap (kernelPointwiseQuotientPresheafNatTrans f))
     (pointwiseQuotientPresheafGrpProjection_comp_eqToHom K _ _)).trans ?_
-  refine Eq.trans ?_ (congrArg groupFunctorGrpMap hnat)
+  refine Eq.trans ?_ (congrArg Functor.toGrpObjectMap hnat)
   -- Composition of the group-object maps attached to natural transformations is computed
   -- componentwise, where it is composition of functions.
   rfl
@@ -170,9 +189,10 @@ theorem isIso_kernelFppfQuotientHom_of_exists_lift (f : H ⟶ K)
     exact (HopfAlgebra.mapPoints_apply (H := H) φ s).symm
   have hβ : IsIso (F.map β) :=
     (J.W_iff β).1 (J.W_of_isLocallyBijective β)
-  have hG : IsIso (F.mapGrp.map (groupFunctorGrpMap (kernelPointwiseQuotientPresheafNatTrans f))) :=
+  have hG : IsIso (F.mapGrp.map
+      (Functor.toGrpObjectMap (kernelPointwiseQuotientPresheafNatTrans f))) :=
     -- The underlying morphism of the group-object map is the sheafified presheaf map `F.map β`.
-    let g := F.mapGrp.map (groupFunctorGrpMap (kernelPointwiseQuotientPresheafNatTrans f))
+    let g := F.mapGrp.map (Functor.toGrpObjectMap (kernelPointwiseQuotientPresheafNatTrans f))
     have : IsIso ((Mon.forget (Sheaf J (Type (u + 1)))).map
         ((Grp.forget₂Mon (Sheaf J (Type (u + 1)))).map g)) := hβ
     have := isIso_of_reflects_iso ((Grp.forget₂Mon (Sheaf J (Type (u + 1)))).map g)
@@ -180,7 +200,7 @@ theorem isIso_kernelFppfQuotientHom_of_exists_lift (f : H ⟶ K)
     isIso_of_reflects_iso g (Grp.forget₂Mon (Sheaf J (Type (u + 1))))
   have e : F.mapGrp.map (kernelPointwiseQuotientPresheafGrpHom f) =
       F.mapGrp.map (eqToHom (pointwiseQuotientPresheafGrp_def K _ _)) ≫
-        F.mapGrp.map (groupFunctorGrpMap (kernelPointwiseQuotientPresheafNatTrans f)) :=
+        F.mapGrp.map (Functor.toGrpObjectMap (kernelPointwiseQuotientPresheafNatTrans f)) :=
     F.mapGrp.map_comp _ _
   have : IsIso (F.mapGrp.map (kernelPointwiseQuotientPresheafGrpHom f)) :=
     e ▸ IsIso.comp_isIso' inferInstance hG

@@ -40,6 +40,17 @@ lemma hasFiniteFlag.hom_eq_zero (hX : E.hasFiniteFlag P X)
   have hf := ih (S.f ≫ g)
   rw [← pair.g_desc g hf, h h₃ (pair.desc g hf), comp_zero]
 
+/-- If every morphism from `X` to an allowed factor vanishes, so does every morphism from `X` to an
+object admitting a flag by those factors. -/
+lemma hasFiniteFlag.hom_eq_zero_of_tgt (hY : E.hasFiniteFlag P Y)
+    (h : ∀ ⦃Z : C⦄, P Z → ∀ f : X ⟶ Z, f = 0) (f : X ⟶ Y) : f = 0 := by
+  refine hY.induction_on (motive := fun Z ↦ ∀ g : X ⟶ Z, g = 0)
+    (fun hZ g ↦ hZ.eq_of_tgt g 0) ?_ f
+  intro S hS ih h₃ g
+  have pair := E.isKernelCokernelPair S hS
+  have hg := h h₃ (g ≫ S.g)
+  rw [← pair.lift_f g hg, ih (pair.lift g hg), zero_comp]
+
 /-- Restrict a flag to `P` if its object is left orthogonal to the other factors `Q`
 and maps to `Q` extend across each inflation with quotient in `P`. -/
 lemma hasFiniteFlag.of_leftOrthogonal (hX : E.hasFiniteFlag (P ⊔ Q) X)

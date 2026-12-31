@@ -21,7 +21,9 @@ import TauCeti.Data.Fin.Rev
 express the required symmetry in odd weight. The standard families are `HodgeNumbers.weightOne`,
 `HodgeNumbers.newform` and `HodgeNumbers.artin`. The theorem `HodgeNumbers.even_of_odd_weight`
 states that odd weight forces even degree, using `Finset.sum_ninvolution` in `ZMod 2` and
-the absence of fixed points given by `Fin.ne_rev_of_even`.
+the absence of fixed points given by `Fin.ne_rev_of_even`, and
+`HodgeNumbers.exists_ne_zero_and_two_mul_ne_of_odd` that in odd weight and positive degree some
+nonzero Hodge number sits off the middle.
 
 ## References
 
@@ -88,6 +90,14 @@ theorem even_of_odd_weight {w d : ℕ} (H : HodgeNumbers w d) (hw : Odd w) : Eve
     (fun p ↦ Finset.mem_univ p.rev) Fin.rev_rev
   rw [← H.symm hw p]
   exact CharTwo.add_self_eq_zero _
+
+/-- In odd weight and positive degree some nonzero Hodge number sits off the middle: there is an
+index `p` with `h p ≠ 0` and `2 p ≠ w`. -/
+theorem exists_ne_zero_and_two_mul_ne_of_odd {w d : ℕ} (H : HodgeNumbers w d) (hw : Odd w)
+    (hd : d ≠ 0) : ∃ p : Fin (w + 1), H.h p ≠ 0 ∧ 2 * (p : ℕ) ≠ w := by
+  obtain ⟨p, -, hp⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ) (f := H.h)
+    (by rwa [H.sum_eq])
+  exact ⟨p, hp, fun h ↦ Nat.not_even_iff_odd.2 hw (h ▸ even_two_mul _)⟩
 
 /-- Every index of `weightOne g` has multiplicity `g`. -/
 @[simp] theorem weightOne_h (g : ℕ) (p : Fin 2) : (weightOne g).h p = g := by rfl

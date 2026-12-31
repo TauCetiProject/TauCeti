@@ -32,6 +32,8 @@ is multiplicative.
   bialgebra map is the image of the coordinate character `T`.
 * `TauCeti.MultiplicativeGroup.groupLikeMulEquivBialgHom_groupLikeT`: the coordinate character of
   `𝔾ₘ` corresponds to the identity of `R[T;T⁻¹]`.
+* `TauCeti.MultiplicativeGroup.val_pointsMulEquiv_id_zpow`: the powers of the unit that corresponds
+  to the identity of `R[T;T⁻¹]`, as a point of `𝔾ₘ`.
 
 ## References
 
@@ -88,6 +90,12 @@ theorem groupLikeMulEquivBialgHom_apply_T_one (χ : GroupLike R H) :
     groupLikeMulEquivBialgHom χ (T 1) = χ.val := by
   simp
 
+/-- The algebra map underlying the bialgebra map attached to a character `χ` is evaluation at the
+unit `χ`. -/
+theorem toAlgHom_groupLikeMulEquivBialgHom (χ : GroupLike R H) :
+    (groupLikeMulEquivBialgHom χ).ofConv.toAlgHom = laurentEval (GroupLike.toUnits R χ) :=
+  algHom_ext <| by simp
+
 /-- The character attached to a bialgebra map `R[T;T⁻¹] → H` is the image of the coordinate
 character `T`. -/
 @[simp]
@@ -101,5 +109,13 @@ theorem groupLikeMulEquivBialgHom_groupLikeT :
     groupLikeMulEquivBialgHom (groupLikeT R) = toConv (BialgHom.id R R[T;T⁻¹]) := by
   rw [← MulEquiv.eq_symm_apply, groupLikeMulEquivBialgHom_symm_apply, ofConv_toConv,
     BialgHom.mapGroupLike_id, MonoidHom.id_apply]
+
+/-- The identity of `R[T;T⁻¹]`, the universal point of `𝔾ₘ`, corresponds to the unit `T`: its `k`-th
+power is `T k`. -/
+theorem val_pointsMulEquiv_id_zpow (k : ℤ) :
+    ((pointsMulEquiv (toConv (AlgHom.id R R[T;T⁻¹])) ^ k : R[T;T⁻¹]ˣ) : R[T;T⁻¹]) = T k := by
+  rw [← characterValue_groupLikeT, ← GroupLike.characterValue_zpow,
+    GroupLike.val_characterValue, ofConv_toConv, AlgHom.id_apply]
+  exact groupLikeT_zpow_val R k
 
 end TauCeti.MultiplicativeGroup

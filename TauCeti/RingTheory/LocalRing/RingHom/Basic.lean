@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
@@ -17,13 +18,18 @@ import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
-# Units along surjective ring homomorphisms
+# Units along ring homomorphisms
 
-A surjective ring homomorphism whose kernel consists of nilpotent elements reflects units; the
+A surjective ring homomorphism whose kernel consists of nilpotent elements reflects units
+(`RingHom.isLocalHom_of_surjective_of_isNilpotent_ker`, and
+`RingHom.isLocalHom_of_surjective_of_isNilpotent_ker'` for a nilpotent kernel ideal); the
 rings need not be commutative. Here unit reflection is Mathlib's `IsLocalHom`; neither ring is
 required to be local. If the target is local, so is the source
 (`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker`, and
-`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker'` for a nilpotent kernel ideal).
+`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker'` for a nilpotent kernel ideal). Surjectivity
+is not needed when every unit of the target has finite order, for instance when the target is an
+algebraic extension of a finite field; then it is enough that the kernel lies in the Jacobson
+radical (`RingHom.isLocalHom_of_isMulTorsion_units_of_ker_le_jacobson`).
 
 Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
 to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
@@ -51,6 +57,11 @@ for `A' → A''` exactly when it holds for `A → A''`
 A homomorphism of local rings that reaches every residue class of its target is local
 (`IsLocalHom.of_forall_exists_sub_mem_maximalIdeal`): its composite with the residue map is a
 surjection onto a field, whose kernel can only be the maximal ideal.
+
+Along a local homomorphism to a commutative local ring only the unit ideal extends to the unit ideal
+(`RingHom.map_eq_top_iff_of_isLocalHom`). Hence, in a commutative square
+`ψ ∘ f = e ∘ φ` with `e` such a homomorphism, an ideal extends to the unit ideal along `ψ ∘ f`
+exactly when it does so along `φ` (`TauCeti.IsLocalRing.map_map_eq_top_iff_of_isLocalHom`).
 -/
 
 public section
@@ -68,6 +79,30 @@ theorem isLocalHom_of_surjective_of_isNilpotent_ker {R S : Type*} [Ring R] [Ring
     TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul fun y =>
       hnil _ (by simp [(mem_ker).1 hx])
 
+/-- A surjective ring homomorphism whose kernel is a nilpotent ideal reflects units. This is
+`RingHom.isLocalHom_of_surjective_of_isNilpotent_ker` with a uniform nilpotence exponent for the
+kernel. -/
+theorem isLocalHom_of_surjective_of_isNilpotent_ker' {R S : Type*} [Ring R] [Ring S] (f : R →+* S)
+    (hf : Function.Surjective f) (hnil : IsNilpotent (ker f)) : IsLocalHom f :=
+  let ⟨n, hn⟩ := hnil
+  f.isLocalHom_of_surjective_of_isNilpotent_ker hf fun x hx =>
+    ⟨n, by simpa [hn] using Ideal.pow_mem_pow (mem_ker.mpr hx) n⟩
+
+/-- A ring homomorphism whose kernel lies in the Jacobson radical reflects units when every unit of
+its target has finite order: a power of a preimage of a unit differs from `1` by an element of the
+kernel. The homomorphism need not be surjective; for instance, it may be the reduction of `ℤ_ℓ` to
+an algebraic closure of `𝔽_ℓ`. For surjective homomorphisms see
+`TauCeti.Ring.isLocalHom_of_ker_le_jacobson`, which needs no condition on the units. -/
+theorem isLocalHom_of_isMulTorsion_units_of_ker_le_jacobson {R S : Type*} [Ring R] [Ring S]
+    (f : R →+* S) (ht : IsMulTorsion Sˣ) (hf : ker f ≤ Ring.jacobson R) :
+    IsLocalHom f where
+  map_nonunit a ha := by
+    obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.1
+      (ha.unit_spec ▸ Units.isOfFinOrder_val.2 (ht ha.unit))
+    have h : a ^ n - 1 ∈ ker f := by rw [mem_ker, map_sub, map_pow, hpow, map_one, sub_self]
+    have h1 := (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson (hf h)).2 isUnit_one
+    exact (isUnit_pow_iff hn.ne').1 (by simpa using h1)
+
 /-- A ring with a surjective homomorphism onto a local ring whose kernel consists of nilpotent
 elements is local. For instance, a ring is local when it surjects onto a field with nilpotent
 kernel; that kernel is then its maximal ideal (`IsLocalRing.ker_eq_maximalIdeal`). -/
@@ -83,9 +118,8 @@ exponent for the kernel. -/
 theorem isLocalRing_of_surjective_of_isNilpotent_ker' {R S : Type*} [Ring R] [Ring S]
     [IsLocalRing S] (f : R →+* S) (hf : Function.Surjective f) (hnil : IsNilpotent (ker f)) :
     IsLocalRing R :=
-  let ⟨n, hn⟩ := hnil
-  f.isLocalRing_of_surjective_of_isNilpotent_ker hf fun x hx =>
-    ⟨n, by simpa [hn] using Ideal.pow_mem_pow (mem_ker.mpr hx) n⟩
+  have := f.isLocalHom_of_surjective_of_isNilpotent_ker' hf hnil
+  f.domain_isLocalRing
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
@@ -138,6 +172,18 @@ theorem natCard_units_eq_natCard_ker_mul {R S : Type*} [Ring R] [Ring S] (f : R 
   exact Nat.card_congr <| Submonoid.unitsTypeEquivIsUnitSubmonoid.toEquiv.trans <|
     Equiv.subtypeEquivRight fun x ↦ by simp [IsUnit.mem_submonoid_iff, isUnit_map_iff]
 
+/-- An ideal extends to the unit ideal along a local homomorphism to a commutative local ring if and
+only if it is the unit ideal. -/
+@[simp]
+theorem map_eq_top_iff_of_isLocalHom {V W : Type*} [Semiring V] [CommSemiring W] [IsLocalRing W]
+    (e : V →+* W) [IsLocalHom e] {J : Ideal V} : J.map e = ⊤ ↔ J = ⊤ := by
+  refine ⟨fun h ↦ by_contra fun hJ ↦ ?_, fun h ↦ by rw [h, Ideal.map_top]⟩
+  -- A proper ideal contains no unit, and `e` reflects units.
+  have hle : J.map e ≤ IsLocalRing.maximalIdeal W := Ideal.map_le_iff_le_comap.mpr fun x hx ↦
+    Ideal.mem_comap.mpr <| (IsLocalRing.mem_maximalIdeal _).mpr fun hu ↦
+      hJ (J.eq_top_of_isUnit_mem hx (isUnit_of_map_unit e x hu))
+  exact (IsLocalRing.maximalIdeal.isMaximal W).ne_top (top_le_iff.mp (h ▸ hle))
+
 end RingHom
 
 namespace TauCeti.IsLocalRing
@@ -187,6 +233,15 @@ theorem radical_map_maximalIdeal_iff_of_isScalarTower {A'' : Type*} [CommRing A'
           (algebraMap A' A'')).radical).radical := Ideal.radical_mono (Ideal.map_radical_le _)
     _ = ((IsLocalRing.maximalIdeal A).map (algebraMap A A'')).radical := by
       rw [Ideal.radical_idem, hmap]
+
+/-- In a commutative square `ψ ∘ f = e ∘ φ` of ring homomorphisms with `e` a local homomorphism to
+a commutative local ring, an ideal `I` extends to the unit ideal along `ψ ∘ f` if and only if it
+extends to the unit ideal along `φ`. -/
+theorem map_map_eq_top_iff_of_isLocalHom {R S V W : Type*} [Semiring R] [Semiring S]
+    [Semiring V] [CommSemiring W] [IsLocalRing W] {f : R →+* S} {φ : R →+* V}
+    {e : V →+* W} {ψ : S →+* W} [IsLocalHom e] (h : ψ.comp f = e.comp φ) {I : Ideal R} :
+    (I.map f).map ψ = ⊤ ↔ I.map φ = ⊤ := by
+  rw [Ideal.map_map, h, ← Ideal.map_map, e.map_eq_top_iff_of_isLocalHom]
 
 end TauCeti.IsLocalRing
 

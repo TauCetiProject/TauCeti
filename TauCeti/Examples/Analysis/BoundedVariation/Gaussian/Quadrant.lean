@@ -142,9 +142,8 @@ private theorem setLIntegral_density_halfLine_add_self :
 density at `0`: each of the two boundary half-lines has Gaussian length `φ(0)/2`. -/
 theorem gaussianPerimeter_quadrant :
     gaussianPerimeter quadrant = ENNReal.ofReal (gaussianPDFReal 0 1 0) := by
-  have hn : 2 ≤ finrank ℝ (EuclideanSpace ℝ (Fin 2)) := by simp
   have hne : (interior quadrant).Nonempty := isOpen_quadrant.interior_eq.symm ▸ quadrant_nonempty
-  rw [convex_quadrant.gaussianPerimeter_eq_setLIntegral_frontier hn hne, frontier_quadrant,
+  rw [convex_quadrant.gaussianPerimeter_eq_setLIntegral_frontier hne, frontier_quadrant,
     finrank_euclideanSpace_fin]
   set A : Set (EuclideanSpace ℝ (Fin 2)) := {x | x 0 = 0 ∧ 0 ≤ x 1}
   set B : Set (EuclideanSpace ℝ (Fin 2)) := {x | x 1 = 0 ∧ 0 ≤ x 0}

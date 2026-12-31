@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.RateReversal
 public import TauCeti.Probability.MarkovChain.Propagator
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.Analysis.Matrix.Exponential.DetailedBalance
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
@@ -31,10 +33,25 @@ The transition function of the reversed chain from reversed time `u` to reversed
 entry is `p (T - v) j * P(T - v, T - u) j i / p (T - u) i`. It solves the forward equation of the
 reversed rates entry by entry (`hasDerivWithinAt_reversedTransition_apply`); since it is the
 identity at `v = u`, it is the propagator of the reversed rates on `[u, T]`
-(`reversedTransition_eq_propagator`). When the rates are Q-matrices and the masses solve the
-forward equation of `Q`, are nonnegative and do not vanish at the starting time, it is a
+(`reversedTransition_eq_propagator`). If the mass `p (T - u) i` does not vanish, multiplying the
+`(i, j)` entry by it gives `p (T - v) j * P(T - v, T - u) j i` (`mul_reversedTransition_apply`);
+for the marginal law `p` of the forward chain and `u ≤ v`, both sides are the probability that
+the chain is in `j` at `T - v` and in `i` at `T - u`. Summing over `i`, when `Q` is continuous
+with rows summing to zero between `T - v` and `T - u` and the masses at `T - u` do not vanish,
+the reversed transition function carries the masses at `T - u` to those at `T - v`
+(`vecMul_reversedTransition`). When the rates are Q-matrices and the masses
+solve the forward equation of `Q`, are nonnegative and do not vanish at the starting time, it is a
 stochastic matrix for `u ≤ v` (`reversedTransition_mem_rowStochastic`). So the reversed chain is
 a chain driven by the reversed rates (`reversedTransition_forward_and_mem_rowStochastic`).
+
+For constant rates `Q` and constant masses `π`, the reversed transition function from `u` to `v`
+has entries `π j * exp ((v - u) • Q) j i / π i`. Suppose further that no entry of `π` vanishes.
+When `π` is also stationary, the reversed transition function is the propagator of
+the constant rates `Q.reversedRate π = D⁻¹ Qᵀ D`
+(`reversedTransition_const_eq_propagator_reversedRate`). Without assuming stationarity, it is
+the forward transition function at all times `u ≤ v` exactly when `Q` satisfies detailed balance
+for `π` (`reversedTransition_const_eq_propagator_iff`): the reversed chain then has the
+transition function of the forward one.
 
 ## References
 
@@ -136,6 +153,32 @@ theorem reversedTransition_self (Q : ℝ → Matrix S S ℝ) {p : ℝ → S → 
   rcases eq_or_ne i j with rfl | hij
   · rw [one_apply_eq, mul_one, div_self (hp i)]
   · rw [one_apply_ne hij.symm, one_apply_ne hij, mul_zero, zero_div]
+
+/-- **Bayes' formula with the denominator cleared.** If the mass `p (T - u) i` does not vanish,
+then `p (T - u) i * reversedTransition Q p T u v i j = p (T - v) j * P(T - v, T - u) j i`, where
+`P` is the propagator of `Q`. For the marginal law `p` of a chain with transition function
+`propagator Q` and `u ≤ v`, both sides are the probability that the forward chain is in `j` at
+time `T - v` and in `i` at time `T - u`. -/
+theorem mul_reversedTransition_apply (Q : ℝ → Matrix S S ℝ) {p : ℝ → S → ℝ} {T u : ℝ} (v : ℝ)
+    {i : S} (hp : p (T - u) i ≠ 0) (j : S) :
+    p (T - u) i * reversedTransition Q p T u v i j =
+      p (T - v) j * propagator Q (T - v) (T - u) j i := by
+  rw [reversedTransition_apply, mul_div_cancel₀ _ hp]
+
+/-- **The reversed transition function carries the reversed marginals.** If `Q` is continuous on
+the interval between `T - v` and `T - u` with rows summing to zero there, and the masses at
+`T - u` do not vanish, then `p (T - u) ᵥ* reversedTransition Q p T u v = p (T - v)`: started from
+the masses at forward time `T - u`, the reversed chain has at reversed time `v` the masses at
+forward time `T - v`. No forward equation for `p` and no order of `u` and `v` is needed. -/
+theorem vecMul_reversedTransition {Q : ℝ → Matrix S S ℝ} {p : ℝ → S → ℝ} {T u v : ℝ}
+    (hQ : ContinuousOn Q (uIcc (T - v) (T - u))) (hq : ∀ r ∈ uIcc (T - v) (T - u), Q r *ᵥ 1 = 0)
+    (hp : ∀ i, p (T - u) i ≠ 0) :
+    p (T - u) ᵥ* reversedTransition Q p T u v = p (T - v) := by
+  funext j
+  have h := congrFun (propagator_mulVec_one hQ hq) j
+  simp only [mulVec_apply_eq_sum, Pi.one_apply, mul_one] at h
+  simp only [vecMul_apply_eq_sum, mul_reversedTransition_apply Q v (hp _)]
+  rw [← Finset.mul_sum, h, mul_one]
 
 /-- **The forward equation of the reversed transition function.** If `Q` is continuous on
 `[0, T]`, `u, v ∈ [0, T]`, and `p` has derivative `p ᵥ* Q` within `[0, T]` at `T - v` with
@@ -239,5 +282,44 @@ theorem reversedTransition_forward_and_mem_rowStochastic {Q : ℝ → Matrix S S
     exact reversedTransition_mem_rowStochastic hv.1 (hQ.mono hsub) (fun r hr ↦ hq r (hsub hr))
       (fun t ht ↦ (hp t (hsub ht)).mono hsub)
       (fun j ↦ (hpos _ (hmaps ⟨hu.1.trans hv.1, hv.2⟩) j).le) (hpnz _ (hmaps hu))
+
+/-- **Stationary reversal of constant rates.** If the masses `π` do not vanish and are stationary
+for the constant rates `Q`, then at every horizon the reversed transition function from `u` to
+`v` is the propagator of the constant reversed rates `Q.reversedRate π`, that is,
+`exp ((v - u) • Q.reversedRate π)` (`propagator_const`). -/
+theorem reversedTransition_const_eq_propagator_reversedRate {Q : Matrix S S ℝ} {π : S → ℝ}
+    (hπ : ∀ i, π i ≠ 0) (hstat : π ᵥ* Q = 0) (T u v : ℝ) :
+    reversedTransition (fun _ ↦ Q) (fun _ ↦ π) T u v =
+      propagator (fun _ ↦ Q.reversedRate π) u v := by
+  have hD : IsUnit (diagonal π) :=
+    isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦ (hπ i).isUnit)
+  rw [propagator_const, Q.reversedRate_eq_inv_diagonal_mul_transpose_mul hπ hstat,
+    ← Matrix.smul_mul, ← Matrix.mul_smul, ← transpose_smul, Matrix.exp_conj' _ _ hD,
+    Matrix.exp_transpose, inv_diagonal_of_ne_zero hπ]
+  ext i j
+  rw [reversedTransition_apply, propagator_const, mul_diagonal, diagonal_mul, transpose_apply,
+    sub_sub_sub_cancel_left, Pi.inv_apply, div_eq_inv_mul]
+  ring
+
+/-- **Reversibility of constant rates.** For constant rates `Q` and constant masses `π` that do not
+vanish, the reversed transition function at a horizon `T` agrees with the forward transition
+function `propagator (fun _ ↦ Q) u v` at all times `u ≤ v` exactly when `Q` satisfies detailed
+balance for `π`. -/
+theorem reversedTransition_const_eq_propagator_iff {Q : Matrix S S ℝ} {π : S → ℝ}
+    (hπ : ∀ i, π i ≠ 0) (T : ℝ) :
+    (∀ u v, u ≤ v →
+        reversedTransition (fun _ ↦ Q) (fun _ ↦ π) T u v = propagator (fun _ ↦ Q) u v) ↔
+      Q.HasDetailedBalance π := by
+  -- Entrywise, Bayes' formula agrees with the forward transition exactly under detailed balance
+  -- of `exp ((v - u) • Q)`.
+  have key (u v : ℝ) :
+      reversedTransition (fun _ ↦ Q) (fun _ ↦ π) T u v = propagator (fun _ ↦ Q) u v ↔
+        (NormedSpace.exp ((v - u) • Q)).HasDetailedBalance π := by
+    simp only [← Matrix.ext_iff, reversedTransition_apply, propagator_const,
+      sub_sub_sub_cancel_left, div_eq_iff (hπ _), hasDetailedBalance_iff]
+    exact forall₂_congr fun i j ↦ by rw [eq_comm, mul_comm]
+  rw [detailedBalance_iff_forall_exp_smul]
+  refine ⟨fun h t ht ↦ ?_, fun h u v huv ↦ (key u v).mpr (h _ (sub_nonneg.mpr huv))⟩
+  simpa using (key 0 t).mp (h 0 t ht)
 
 end TauCeti.Probability

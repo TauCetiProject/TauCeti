@@ -264,6 +264,14 @@ theorem vectorLength_standard_single {κ : Type*} [Fintype κ] [DecidableEq κ] 
   rw [← Real.sqrt_sq (vectorLength_nonneg _ _), vectorLength_sq_eq_sum_norm_archCoordsAt_sq]
   simp [EuclideanSpace.norm_sq_eq, Pi.single_apply, apply_ite (fun z : ℂ ↦ ‖z‖ ^ 2)]
 
+/-- In the standard space, the squared length of a rational vector `y` is
+`∑_i ∑_w w(y_i)²`, the sum over all coordinates and infinite places. -/
+theorem vectorLength_standard_sq {κ : Type*} [Fintype κ] [DecidableEq κ] (y : κ → E) :
+    (standard E κ).vectorLength y ^ 2 = ∑ i, ∑ w : InfinitePlace E, w (y i) ^ 2 := by
+  rw [vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
+  simp [archCoords_apply_eq_embedding _ (congrArg Prod.fst (frame_standard (E := E) (ι := κ))),
+    InfinitePlace.norm_embedding_eq]
+
 /-- Only the zero vector has length zero. -/
 @[simp]
 theorem vectorLength_eq_zero_iff {y : ι → E} : V.vectorLength y = 0 ↔ y = 0 := by
@@ -334,6 +342,20 @@ theorem norm_inv_frame_mulVec_apply_le_vectorLength (y : ι → E) (i : ι) (w :
       (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w)
   rw [← hnorm, vectorLength_def, ← archCoords_apply]
   exact PiLp.norm_apply_le (V.archCoords y) (i, w)
+
+/-- The entries of the coordinates `x_∞⁻¹ Z` of a matrix `Z` whose columns have length at most
+`r` have norm at most `r` at every infinite place. -/
+theorem norm_inv_frame_mul_apply_le {m : Type*} {Z : Matrix ι m E} {r : ℝ}
+    (hZ : ∀ j, V.vectorLength (Z.col j) ≤ r) (i : ι) (j : m) (w : InfinitePlace E) :
+    ‖((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+      Z.map (algebraMap E (InfiniteAdeleRing E))) i j w‖ ≤ r := by
+  have h : ((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+      Z.map (algebraMap E (InfiniteAdeleRing E))) i j =
+      ((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
+        (algebraMap E (InfiniteAdeleRing E) ∘ Z.col j)) i := by
+    simp [Matrix.mul_apply, mulVec, dotProduct]
+  rw [h]
+  exact (V.norm_inv_frame_mulVec_apply_le_vectorLength _ i w).trans (hZ j)
 
 /-- The local coordinates of `x_∞⁻¹ ∑ c i • z i` at an infinite place `w`, for vectors `z i`
 (`i ∈ κ`) of length at most `δ` and coefficients `c i ∈ E_∞` whose components at `w` have norm at

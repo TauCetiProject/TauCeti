@@ -15,7 +15,8 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 The monoid structure on `S' ×_S G` over `S'` is transported from the monoidal pullback functor
 through pullback symmetry. Its unit is the base change of the unit section of `G`. The morphisms
 `S'' ×_S G ⟶ S' ×_S G` induced by `S'' ⟶ S'` and the iterated base change
-`S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` are compatible with the units and the multiplications.
+`S'' ×_{S'} (S' ×_S G) ≅ S'' ×_S G` are compatible with the units and the multiplications, and
+so is the pullback symmetry `S' ×_S G ≅ G ×_S S'` to the base change `(Over.pullback g).obj G`.
 -/
 
 public section
@@ -133,6 +134,27 @@ theorem baseChangePointToBase_one {T : Over S'} :
   simp only [baseChangePointToBase_left, Hom.one_def, Over.comp_left, Category.assoc,
     baseChangeMonObj_one_left_snd, Over.toUnit_left, Over.map_obj_hom]
 
+/-- Left-ordered base change preserves products of points of a monoid scheme. -/
+@[simp]
+theorem _root_.CategoryTheory.Over.pullbackLeftHom_mul {T : Over S} (x y : T ⟶ G) :
+    Over.pullbackLeftHom g (x * y) = Over.pullbackLeftHom g x * Over.pullbackLeftHom g y := by
+  have h (f : T ⟶ G) :
+      baseChangePointToBase G.hom g (Over.pullbackLeftHom g f) =
+        Over.homMk (pullback.snd g T.hom) pullback.condition.symm ≫ f := by
+    apply Over.OverMorphism.ext
+    simp
+  apply (baseChangePointEquiv G.hom g (Over.mk (pullback.fst g T.hom))).injective
+  simp only [baseChangePointEquiv_apply, baseChangePointToBase_mul, h, MonObj.comp_mul]
+
+/-- Left-ordered base change preserves the unit point of a monoid scheme. -/
+@[simp]
+theorem _root_.CategoryTheory.Over.pullbackLeftHom_one {T : Over S} :
+    Over.pullbackLeftHom g (1 : T ⟶ G) = 1 := by
+  apply (baseChangePointEquiv G.hom g (Over.mk (pullback.fst g T.hom))).injective
+  simp only [baseChangePointEquiv_apply, baseChangePointToBase_one]
+  apply Over.OverMorphism.ext
+  simp [Hom.one_def, pullback.condition_assoc]
+
 /-- The left-ordered base change of a monoid-scheme homomorphism preserves the monoid laws. -/
 instance _root_.AlgebraicGeometry.Scheme.Hom.isMonHom_pullbackLeftHom {H : Over S}
     [MonObj H] (f : G ⟶ H) [IsMonHom f] :
@@ -235,6 +257,42 @@ theorem baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom (t : S'' 
       ← Category.assoc, ← Category.assoc]
     congr 1
     apply pullback.hom_ext <;> simp
+
+section PullbackFunctor
+
+open scoped CategoryTheory.Obj
+
+/-- The pullback symmetry `S' ×_S G ≅ G ×_S S'` carries the unit of `S' ×_S G` to the unit of the
+base change `(Over.pullback g).obj G`. -/
+@[reassoc]
+theorem baseChangeMonObj_one_left_comp_pullbackSymmetry_hom :
+    η[Over.mk (pullback.fst g G.hom)].left ≫ (pullbackSymmetry g G.hom).hom =
+      η[(Over.pullback g).obj G].left := by
+  apply pullback.hom_ext <;> simp
+
+/-- The pullback symmetry `S' ×_S G ≅ G ×_S S'` is compatible with the multiplications of
+`S' ×_S G` and of the base change `(Over.pullback g).obj G`; this holds by construction, since
+the multiplication of `baseChangeMonObj` is transported along it. -/
+@[reassoc]
+theorem baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom :
+    μ[Over.mk (pullback.fst g G.hom)].left ≫ (pullbackSymmetry g G.hom).hom =
+      pullback.map _ _ ((Over.pullback g).obj G).hom ((Over.pullback g).obj G).hom
+        (pullbackSymmetry g G.hom).hom (pullbackSymmetry g G.hom).hom (𝟙 S') (by simp)
+        (by simp) ≫ μ[(Over.pullback g).obj G].left := by
+  let e : (Over.pullback g).obj G ≅ Over.mk (pullback.fst g G.hom) :=
+    Over.isoMk (pullbackSymmetry _ _) (by simp)
+  -- The inverse of `e` is `(pullbackSymmetry G.hom g).inv`, which is
+  -- `(pullbackSymmetry g G.hom).hom`.
+  have hsymm : (pullbackSymmetry G.hom g).inv = (pullbackSymmetry g G.hom).hom := by
+    apply pullback.hom_ext <;> simp
+  -- The multiplication of `baseChangeMonObj` is the one transported along `e` by
+  -- `MonObj.ofIso`, for which `e.inv` is a monoid homomorphism.
+  let := MonObj.ofIso e
+  have h := Over.mul_hom_left e.inv
+  simp only [e, Over.isoMk_inv_left, hsymm] at h
+  exact h
+
+end PullbackFunctor
 
 end
 

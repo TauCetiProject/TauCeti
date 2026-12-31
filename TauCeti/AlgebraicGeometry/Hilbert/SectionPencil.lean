@@ -120,9 +120,7 @@ theorem δ_app_pullbackSections_pencilSection {Z : Scheme.{u}} (g : Z ⟶ Y)
     ((F₂).obj L.obj) ((F₁).obj (𝒯).obj)).app (g ⁻¹ᵁ ⊤)
     (g.pullbackSections (((F₂).obj L.obj) ⊗ ((F₁).obj (𝒯).obj)) ⊤
     (tmulRight ((F₂).obj L.obj) e t)) = _
-  rw [← g.pullbackSectionsLE_self _ ⊤, g.δ_app_pullbackSectionsLE_tmulRight]
-  exact congrArg₂ (fun a b ↦ tmulRight _ a b)
-    (g.pullbackSectionsLE_self _ ⊤ e) (g.pullbackSectionsLE_self _ ⊤ t)
+  exact g.δ_app_pullbackSections_tmulRight _ _ e t
 
 private def pencilPullbackIso {Z T : Scheme.{u}} (L : InvertibleSheaf X)
     {g : Z ⟶ Y} {q : Z ⟶ T} {a : T ⟶ projectiveLine k} {v : Z ⟶ X}
@@ -174,10 +172,7 @@ private theorem pencilPullbackIso_hom_app {Z T : Scheme.{u}} (L : InvertibleShea
   simp only [Hom.appₗ_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- The tensor comparison acts on the two factors through their projection comparisons.
-  change (((Scheme.Modules.pullback v).obj L.obj) ◁ d.hom).app ⊤
-    ((e.hom ▷ (Scheme.Modules.pullback g).obj ((F₁).obj (𝒯).obj)).app ⊤
-      (tmulRight _ (t i) (r i))) = _
-  rw [whiskerRight_app_tmulRight, whiskerLeft_app_tmulRight]
+  refine (tensorHom_app_tmulRight _ e.hom d.hom (t i) (r i)).trans ?_
   have hd : d.hom.app ⊤ (t i) =
       q.pullbackSections _ ⊤ (a.pullbackSections _ ⊤ (projectiveLine.coordinateSection k i)) :=
     pullbackCompIsoOfCommSq_hom_app_pullbackSections h₁ (𝒯).obj
@@ -294,7 +289,7 @@ local notation "𝒯" => (projectiveLine.twistingLineBundleOne k)
 
 /-- The pullback of the pencil section to a field-valued parameter fibre is nonzero when
 the two original sections are linearly independent. -/
-theorem pullbackSections_pencilSection_ne_zero [CompactSpace X] [QuasiSeparatedSpace X]
+theorem pullbackSections_pencilSection_ne_zero [CompactSpace X]
     (L : InvertibleSheaf X) {s : Fin 2 → Γ(L.obj, ⊤)} (hs : LinearIndependent k s)
     {a : Spec (.of K) ⟶ projectiveLine k} {v : Z ⟶ X} {g : Z ⟶ Y}
     (h₁ : CommSq g q (pullback.fst p f) a) (h₂ : g ≫ pullback.snd p f = v)
@@ -351,7 +346,7 @@ local notation "π" => (pullback.fst p f)
 
 /-- A pencil of linearly independent sections gives a nonzero section on every
 scheme-theoretic fibre over the parameter line. -/
-theorem pullbackSections_pencilSection_fiber_ne_zero [CompactSpace X] [QuasiSeparatedSpace X]
+theorem pullbackSections_pencilSection_fiber_ne_zero [CompactSpace X]
     (L : InvertibleSheaf X) {s : Fin 2 → Γ(L.obj, ⊤)} (hs : LinearIndependent k s)
     (x : projectiveLine k) :
     (Scheme.Hom.fiberι π x).pullbackSections _ ⊤ (pencilSection k L s) ≠ 0 := by
@@ -366,7 +361,7 @@ theorem pullbackSections_pencilSection_fiber_ne_zero [CompactSpace X] [QuasiSepa
     (Scheme.Hom.isPullback_fiber_pullback_fst_over_spec f x)
 
 /-- The zero scheme of the pencil is an effective Cartier divisor on each integral fibre. -/
-theorem isEffectiveCartier_comap_fiberι_pencilIdeal [CompactSpace X] [QuasiSeparatedSpace X]
+theorem isEffectiveCartier_comap_fiberι_pencilIdeal [CompactSpace X]
     (L : InvertibleSheaf X) {s : Fin 2 → Γ(L.obj, ⊤)} (hs : LinearIndependent k s)
     (x : projectiveLine k) [IsIntegral (Scheme.Hom.fiber π x)] :
     ((pencilIdeal k L s).comap (Scheme.Hom.fiberι π x)).IsEffectiveCartier := by
@@ -453,7 +448,6 @@ private theorem isFinite_fiberToSpecResidueField_pencilIdeal [IsProper f]
     (x : projectiveLine k) :
     IsFinite (((pencilIdeal k L s).subschemeι ≫ π).fiberToSpecResidueField x) := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
-  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
   obtain ⟨e, he⟩ := exists_pencilIdealFiberIso L s x
   refine (MorphismProperty.cancel_left_of_respectsIso (P := @IsFinite) e.hom _).mp ?_
   rw [he]

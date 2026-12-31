@@ -20,6 +20,7 @@ import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.Analysis.MvPolynomial.InnerProductSpace
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Topology.Sphere.Coord
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
@@ -131,22 +132,7 @@ theorem sphereEval_addMonoidAlgebra_map_apply {S : Type*} [CommSemiring S] [Alge
     (x : Metric.sphere (0 : EuclideanSpace ℝ σ) 1) :
     sphereEval (AddMonoidAlgebra.map φ.toAddMonoidHom p : MvPolynomial σ S) x =
       φ (sphereEval p x) := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial s r =>
-    have hmap : (AddMonoidAlgebra.map φ.toAddMonoidHom (monomial s r) : MvPolynomial σ S) =
-        monomial s (φ r) := by
-      simp only [monomial, AddMonoidAlgebra.lsingle_apply, AddMonoidAlgebra.map_single,
-        LinearMap.toAddMonoidHom_coe]
-    rw [hmap]
-    simp only [sphereEval_apply, eval_monomial]
-    have hprod : ∏ i ∈ s.support, algebraMap ℝ R (x.val i) ^ s i =
-        algebraMap ℝ R (∏ i ∈ s.support, x.val i ^ s i) := by simp
-    have hprodS : ∏ i ∈ s.support, algebraMap ℝ S (x.val i) ^ s i =
-        algebraMap ℝ S (∏ i ∈ s.support, x.val i ^ s i) := by simp
-    rw [Finsupp.prod, Finsupp.prod, hprod, hprodS, mul_comm r, ← Algebra.smul_def,
-      map_smul, Algebra.smul_def, mul_comm]
-  | add p q hp hq =>
-    simp [AddMonoidAlgebra.map_add, hp, hq]
+  simpa only [sphereEval_apply, Function.comp_def] using eval_addMonoidAlgebra_map φ p x.val
 
 /-- Restricting a real polynomial after extending scalars to `R` agrees with applying
 `algebraMap ℝ R` to its real restriction. -/
@@ -289,6 +275,17 @@ theorem sphereEval_linearSubst_transpose_orthogonal_apply [CommSemiring R] [Alge
       Matrix.conjTranspose_eq_transpose_of_trivial]
   rw [LinearIsometryEquiv.coe_smul_unitSphere, UnitaryGroup.toLinearIsometryEquiv_apply, hinv]
   simp [Matrix.mulVec, dotProduct]
+
+/-- A linear isometry `e` acts on `H_d` by `p ↦ p ∘ e⁻¹`. -/
+theorem eval_harmonicRep_ofLinearIsometryEquiv {d : ℕ}
+    (e : EuclideanSpace ℝ σ ≃ₗᵢ[ℝ] EuclideanSpace ℝ σ)
+    (p : harmonicSubmodule σ ℝ d) (x : EuclideanSpace ℝ σ) :
+    eval (fun i ↦ x i) (harmonicRep σ ℝ d (Matrix.UnitaryGroup.ofLinearIsometryEquiv e) p :
+      MvPolynomial σ ℝ) = eval (fun i ↦ e.symm x i) (p : MvPolynomial σ ℝ) := by
+  rw [eval_harmonicRep_apply, ← map_inv]
+  refine congrArg (fun v : σ → ℝ ↦ eval v (p : MvPolynomial σ ℝ)) ?_
+  exact congrArg (fun v : EuclideanSpace ℝ σ ↦ v.ofLp)
+    (Matrix.UnitaryGroup.toLp_ofLinearIsometryEquiv_mulVec e⁻¹ x)
 
 /-- **Orthogonal equivariance of spherical harmonics**: the algebraic `O(σ)`-action
 `MvPolynomial.harmonicRep` on `harmonicSubmodule σ ℝ d` intertwines under

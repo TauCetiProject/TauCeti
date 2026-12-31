@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
 # Complex manifolds are analytic
@@ -53,6 +54,9 @@ manifold consequences of that fact, for a model without boundary.
   diffeomorphism for every `n`.
 * `MDifferentiable.contMDiff_real`: it is also `C^n` for every `n` as a map between the underlying
   real manifolds.
+* `TauCeti.realContMDiffMap`: a holomorphic map bundled as a smooth map between the underlying real
+  manifolds, with its functoriality `TauCeti.realContMDiffMap_id` and
+  `MDifferentiable.realContMDiffMap_comp`.
 * `MDifferentiable.contMDiff_section_real`: a holomorphic section of a holomorphic vector bundle is
   `C^n` for every `n` as a section of the underlying real bundle.
 * `TauCeti.contMDiffOn_iff_mdifferentiableOn`, `TauCeti.contMDiff_iff_mdifferentiable`,
@@ -257,6 +261,35 @@ every `n`, as a map between the underlying real manifolds modelled on `𝓘(ℝ,
 theorem _root_.MDifferentiable.contMDiff_real (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') n f := by
   simpa only [modelWithCornersSelf_restrictScalars] using (hf.contMDiff (n := n)).restrictScalars ℝ
+
+/-- A holomorphic map between complex manifolds, as a bundled smooth map between the underlying real
+manifolds, so that it can be composed with real smooth maps. -/
+def realContMDiffMap (f : N → N') (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
+    C^∞⟮𝓘(ℝ, E), N; 𝓘(ℝ, E'), N'⟯ :=
+  ⟨f, hf.contMDiff_real⟩
+
+/-- The bundled real smooth map of a holomorphic map has the same underlying function. -/
+@[simp]
+theorem coe_realContMDiffMap (f : N → N') (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
+    ⇑(realContMDiffMap f hf) = f :=
+  (rfl)
+
+/-- The bundled real smooth map of the identity is the identity. -/
+@[simp]
+theorem realContMDiffMap_id [CompleteSpace E] :
+    realContMDiffMap (E := E) (E' := E) (id : N → N) mdifferentiable_id = ContMDiffMap.id :=
+  ContMDiffMap.ext fun x ↦ by rw [coe_realContMDiffMap, ContMDiffMap.id_apply, id]
+
+/-- The bundled real smooth map of a composite of holomorphic maps is the composite of their
+bundled real smooth maps. -/
+theorem _root_.MDifferentiable.realContMDiffMap_comp [FiniteDimensional ℂ E'] {E'' : Type*}
+    [NormedAddCommGroup E''] [NormedSpace ℂ E''] [CompleteSpace E''] {N'' : Type*}
+    [TopologicalSpace N''] [ChartedSpace E'' N''] [IsManifold 𝓘(ℂ, E'') 1 N''] {g : N' → N''}
+    (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E'') g) (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
+    (realContMDiffMap g hg).comp (realContMDiffMap f hf) =
+      realContMDiffMap (g ∘ f) (hg.comp hf) :=
+  ContMDiffMap.ext fun x ↦ by
+    simp only [ContMDiffMap.comp_apply, coe_realContMDiffMap, Function.comp_apply]
 
 /-- **Holomorphic sections are smooth.** A section `σ` of a holomorphic vector bundle for which
 `x ↦ (x, σ x)` is holomorphic is `C^n`, for every `n`, as a section of the underlying real

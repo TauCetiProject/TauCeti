@@ -63,8 +63,7 @@ theorem isSplitEpi_of_surjective_sum_mul_iterate
   obtain ⟨s, hfix, hsection⟩ := post.exists_fixed_lift_of_surjective_sub_id incl
     ((LinearMap.exact_subtype_ker_map g.hom).compRight_of_injective (T := L) D'
       g.hom.ker.injective_subtype) (action K) (action D) (action D') hpost hincl
-    ((homFrobenius D' K).surjective_sub_id_of_surjective_sum_mul_iterate
-      σ.toRingEquiv hσ)
+    ((homFrobenius D' K).surjective_sub_id_of_surjective_sum_mul_iterate hσ)
     (y := LinearMap.id) (by
       obtain ⟨t, ht⟩ := ((epi_iff_surjective g).mp inferInstance).surjective_linearMapComp_left
         (LinearMap.id (R := L) (M := D'))

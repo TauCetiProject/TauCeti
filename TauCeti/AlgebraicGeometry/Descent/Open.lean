@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.AffineMorphism
+public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
@@ -24,10 +25,11 @@ image of a morphism of descent data which is an open immersion is stable
 (`DescentDatum.Hom.isStable_opensRange`).
 
 For the canonical descent datum on a base change `X₀ ×_S S'`, the preimage of every open of `X₀` is
-stable. Conversely, if `p` is surjective, flat and quasi-compact, every stable open of
-`X₀ ×_S S'` is the preimage of a unique open of `X₀` (`DescentDatum.isStable_baseChange_iff`,
-`DescentDatum.existsUnique_preimage_eq_of_isStable`): the projection `X₀ ×_S S' ⟶ X₀` is then a
-topological quotient map, and stability says that the open is a union of its fibres.
+stable. Conversely, if `p` is an fpqc cover (`TauCeti.AlgebraicGeometry.IsFpqcCover`), every stable
+open of `X₀ ×_S S'` is the preimage of a unique open of `X₀`
+(`DescentDatum.isStable_baseChange_iff`, `DescentDatum.existsUnique_preimage_eq_of_isStable`): the
+projection `X₀ ×_S S' ⟶ X₀` is then a topological quotient map, and stability says that the open is
+a union of its fibres.
 
 Consequently, effectivity passes to stable opens: if `D` is isomorphic to the canonical descent
 datum on `X₀ ×_S S'`, then for every stable open `U` of `X` there is an open `U₀` of `X₀` such
@@ -48,7 +50,7 @@ quasi-projective scheme embedded as an open of the projective spectrum of its se
 * `TauCeti.DescentDatum.restrict D U hU`: the descent datum induced on a stable open `U`, with the
   inclusion `TauCeti.DescentDatum.restrictHom D U hU` and the factorization
   `TauCeti.DescentDatum.Hom.codRestrict`.
-* `TauCeti.DescentDatum.isStable_baseChange_iff`: for `p` surjective, flat and quasi-compact, the
+* `TauCeti.DescentDatum.isStable_baseChange_iff`: for `p` an fpqc cover, the
   stable opens of `X₀ ×_S S'` are exactly the preimages of opens of `X₀`.
 * `TauCeti.DescentDatum.exists_baseChange_hom_isIso_restrict`: for such `p`, the restriction of an
   effective descent datum to a stable open is effective.
@@ -73,6 +75,8 @@ public section
 open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
 
 namespace TauCeti.DescentDatum
+
+open TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -297,9 +301,9 @@ theorem IsStable.mem_of_fst_eq {X₀ : Over S} {V : (pullback X₀.hom p).Opens}
   rw [← hV, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, hφ₁, hz₂] at hz
   exact hz
 
-variable [Surjective p] [Flat p] [QuasiCompact p]
+variable [IsFpqcCover p]
 
-/-- **Descent of opens.** For `p` surjective, flat and quasi-compact, every open of `X₀ ×_S S'`
+/-- **Descent of opens.** For `p` an fpqc cover, every open of `X₀ ×_S S'`
 which is stable under the canonical descent datum is the preimage of a unique open of `X₀`. -/
 theorem existsUnique_preimage_eq_of_isStable {X₀ : Over S} {V : (pullback X₀.hom p).Opens}
     (hV : (baseChange p X₀).IsStable V) :
@@ -310,13 +314,13 @@ theorem existsUnique_preimage_eq_of_isStable {X₀ : Over S} {V : (pullback X₀
     rintro w ⟨v, hv, h⟩
     exact IsStable.mem_of_fst_eq hV h hv
   refine ⟨⟨g '' V, ?_⟩, Opens.ext hsat, fun U₀ hU₀ ↦ ?_⟩
-  · rw [← (Flat.isQuotientMap_of_surjective g).isOpen_preimage, hsat]
+  · rw [← (IsFpqcCover.isQuotientMap g).isOpen_preimage, hsat]
     exact V.isOpen
   · exact Opens.ext (Set.preimage_injective.mpr g.surjective
       ((congrArg SetLike.coe hU₀).trans hsat.symm))
 
 variable (p) in
-/-- For `p` surjective, flat and quasi-compact, the opens of `X₀ ×_S S'` which are stable under the
+/-- For `p` an fpqc cover, the opens of `X₀ ×_S S'` which are stable under the
 canonical descent datum are exactly the preimages of opens of `X₀`. -/
 theorem isStable_baseChange_iff {X₀ : Over S} {V : (pullback X₀.hom p).Opens} :
     (baseChange p X₀).IsStable V ↔ ∃ U₀ : X₀.left.Opens, pullback.fst X₀.hom p ⁻¹ᵁ U₀ = V :=
@@ -327,10 +331,10 @@ end BaseChange
 
 section Effective
 
-variable [Surjective p] [Flat p] [QuasiCompact p]
+variable [IsFpqcCover p]
 
 variable {D} in
-/-- **Effectivity passes to stable opens.** Let `p` be surjective, flat and quasi-compact, and let
+/-- **Effectivity passes to stable opens.** Let `p` be an fpqc cover, and let
 `f` be an isomorphism from the canonical descent datum on `X₀ ×_S S'` to `D`. For every stable open
 `U` of `X` there is an open `U₀` of `X₀` such that the restriction of `D` to `U` is isomorphic to
 the canonical descent datum on `U₀ ×_S S'`, compatibly with `f` and the two inclusions. -/
@@ -359,8 +363,8 @@ theorem exists_baseChange_hom_isIso_restrict {X₀ : Over S} (f : Hom (baseChang
     Hom.restrictHom_comp_codRestrict _ _ _⟩
 
 variable {D} in
-/-- **Descent of schemes open in a descended scheme.** Let `p` be surjective, flat and
-quasi-compact, and let `f : X ⟶ X₀ ×_S S'` be an open immersion which is a morphism of descent data
+/-- **Descent of schemes open in a descended scheme.** Let `p` be an fpqc
+cover, and let `f : X ⟶ X₀ ×_S S'` be an open immersion which is a morphism of descent data
 from `D` to the canonical descent datum on a base change. Then `D` is effective: it is isomorphic
 to the canonical descent datum on `U₀ ×_S S'` for an open `U₀` of `X₀`, under an isomorphism which
 identifies `f` with the base change of the inclusion of `U₀`. -/
@@ -381,8 +385,8 @@ theorem Hom.exists_baseChange_hom_isIso_of_isOpenImmersion {X₀ : Over S}
       = (((baseChange p X₀).restrictHom _ hV).comp e).comp (e.inv.comp g) := by rw [he]
     _ = _ := by simp [hgf]
 
-/-- **Effectivity passes to smaller stable opens.** Let `p` be surjective, flat and
-quasi-compact, and let `V ≤ U` be stable opens of `X`. If the restriction of `D` to `U` is
+/-- **Effectivity passes to smaller stable opens.** Let `p` be an fpqc cover,
+and let `V ≤ U` be stable opens of `X`. If the restriction of `D` to `U` is
 effective, so is its restriction to `V`. -/
 theorem exists_baseChange_hom_isIso_restrict_of_le {U V : X.left.Opens} (hU : D.IsStable U)
     (hV : D.IsStable V) (hVU : V ≤ U) {X₀ : Over S} (f : Hom (baseChange p X₀) (D.restrict U hU))

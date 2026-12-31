@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Birational.Graph.Inverse
 public import TauCeti.AlgebraicGeometry.Birational.Graph.Morphism
+public import TauCeti.AlgebraicGeometry.Birational.PartialIso
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Proper birational maps
@@ -35,6 +37,32 @@ the inclusion of the domain of definition of `φ` is quasi-compact (for instance
 Noetherian), the first projection of the graph of a proper birational map is a modification, an
 isomorphism over that domain; symmetrically for the second projection, with `X` and `Y` reduced,
 `X` separated and the inclusion of the domain of definition of `φ⁻¹` quasi-compact.
+
+Proper birational maps compose, as partial isomorphisms
+(`AlgebraicGeometry.Scheme.PartialIso.trans`), in two situations. Both bound the graph closure
+of the partial isomorphism by a closed subscheme `C` of the product that is proper over both
+factors; no reducedness or Noetherian hypothesis, and apart from the separated base `S` of the
+first situation no separatedness hypothesis, is needed, since a scheme-theoretic image lies in
+every closed subscheme through which the morphism factors
+(`AlgebraicGeometry.Scheme.Hom.exists_isClosedImmersion_comp_eq_imageι`).
+
+* *Over a separated base.* If `X` and `Y` are proper over a separated scheme `S`, every partial
+  isomorphism over `S` is proper birational: its graph lies in the closed subscheme `X ×_S Y` of
+  `X × Y`, which is proper over both factors as a base change of `Y → S` and of `X → S`.
+  Composites of partial isomorphisms over `S` are over `S`
+  (`AlgebraicGeometry.Scheme.PartialIso.IsOver.trans`), so this covers composites of proper
+  birational maps between schemes proper over `S`.
+* *When one factor is a morphism.* Let `ψ : Y ⤏ Z` be proper birational and `f : X ⟶ Y` proper. A
+  partial isomorphism `χ : X ⤏ Z` that on its source is `ψ` after `f` is proper birational: its
+  graph lies in the preimage `C = (X × Z) ×_{Y × Z} Γ_ψ`, that is `X ×_Y Γ_ψ`, of the graph
+  closure `Γ_ψ` under `f × id`. This `C` is proper over `X` as a base change of `Γ_ψ → Y`, and over
+  `Z` through the base change `C → Γ_ψ` of `f` followed by `Γ_ψ → Z`. So `φ.trans ψ` is proper
+  birational when `φ` is a proper morphism `f` on its source, for instance the partial isomorphism
+  `TauCeti.AlgebraicGeometry.IsModification.partialIso` of a modification, and, passing to
+  inverses, when `φ` is proper birational and `ψ⁻¹` is a proper morphism on its source. For `X`
+  reduced and `Y` separated, `φ` is `f` on its source as soon as it has the rational map of `f`
+  (Mathlib's `AlgebraicGeometry.Scheme.PartialMap.toRationalMap_eq_iff` and
+  `AlgebraicGeometry.Scheme.PartialMap.equiv_toPartialMap_iff_of_isSeparated`).
 
 ## Main definitions
 
@@ -65,6 +93,14 @@ isomorphism over that domain; symmetrically for the second projection, with `X` 
   separated schemes, when the inclusions of the domains of definition of `φ` and of `φ⁻¹` are
   quasi-compact (for instance for locally Noetherian schemes), the projections of the graph of a
   proper birational map are modifications.
+* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_of_isOver`: a partial isomorphism over a
+  separated base `S` between schemes proper over `S` is proper birational.
+* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_of_comp_eq`: a partial isomorphism that
+  on its source is a proper birational map after a proper morphism is proper birational.
+* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_trans_of_isProper_left`: `φ.trans ψ` is
+  proper birational for `ψ` proper birational and `φ` a proper morphism on its source.
+* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_trans_of_isProper_right`: `φ.trans ψ`
+  is proper birational for `φ` proper birational and `ψ⁻¹` a proper morphism on its source.
 
 ## References
 
@@ -234,6 +270,97 @@ theorem IsProperBirational.isModification_graphSnd [IsReduced Y] [X.IsSeparated]
   infer_instance
 
 end Projections
+
+section Composition
+
+variable {Z : Scheme.{u}}
+
+/-- **Proper birational maps over a separated base.** For `X` and `Y` proper over a separated
+scheme `S`, a partial isomorphism `φ : X ⤏ Y` over `S` is a proper birational map: its graph lies
+in the closed subscheme `X ×_S Y` of `X × Y`, which is proper over both factors. In particular,
+composites of such partial isomorphisms (`AlgebraicGeometry.Scheme.PartialIso.IsOver.trans`) are
+proper birational. -/
+theorem isProperBirational_of_isOver {S : Scheme.{u}} [S.IsSeparated] (sX : X ⟶ S) (sY : Y ⟶ S)
+    [IsProper sX] [IsProper sY] {φ : X.PartialIso Y} (hφ : φ.IsOver sX sY) :
+    φ.IsProperBirational := by
+  -- the closed immersion `X ×_S Y ⟶ X × Y`, through which the graph of `φ` factors
+  let i := pullbackToProd sX sY
+  let k : φ.source.toScheme ⟶ pullback sX sY :=
+    pullback.lift φ.source.ι (φ.iso.hom ≫ φ.target.ι) (by rw [Category.assoc]; exact Eq.symm hφ)
+  have hk : k ≫ i = opensGraph (terminal.from X) (terminal.from Y) φ.source
+      (φ.iso.hom ≫ φ.target.ι) (terminal.hom_ext _ _) := by
+    ext <;> simp [i, k]
+  have : IsProper (i ≫ pullback.fst _ _) := by
+    rw [pullback.lift_fst, Category.comp_id]
+    infer_instance
+  have : IsProper (i ≫ pullback.snd _ _) := by
+    rw [pullback.lift_snd, Category.comp_id]
+    infer_instance
+  exact ⟨isProper_graphClosureFst_of_comp_eq i k hk, isProper_graphClosureSnd_of_comp_eq i k hk⟩
+
+/-- **Partial isomorphisms factoring through a proper birational map.** Let `ψ : Y ⤏ Z` be a
+proper birational map and `f : X ⟶ Y` a proper morphism. A partial isomorphism `χ : X ⤏ Z` that on
+its source is `ψ` after `f`, through a morphism `e` from the source of `χ` to that of `ψ`, is a
+proper birational map: its graph lies in the preimage `X ×_Y Γ_ψ` of the graph closure `Γ_ψ` of `ψ`
+under `f × id : X × Z ⟶ Y × Z`, a closed subscheme of `X × Z` that is proper over `X` as a base
+change of `Γ_ψ → Y`, and over `Z` through its proper projection to `Γ_ψ`. -/
+theorem isProperBirational_of_comp_eq {χ : X.PartialIso Z} {ψ : Y.PartialIso Z}
+    (hψ : ψ.IsProperBirational) (f : X ⟶ Y) [IsProper f]
+    (e : χ.source.toScheme ⟶ ψ.source.toScheme) (he₁ : e ≫ ψ.source.ι = χ.source.ι ≫ f)
+    (he₂ : e ≫ ψ.iso.hom ≫ ψ.target.ι = χ.iso.hom ≫ χ.target.ι) : χ.IsProperBirational := by
+  have := hψ.isProper_graphClosureSnd
+  set gψ := opensGraph (terminal.from Y) (terminal.from Z) ψ.source (ψ.iso.hom ≫ ψ.target.ι)
+    (terminal.hom_ext _ _)
+  set gχ := opensGraph (terminal.from X) (terminal.from Z) χ.source (χ.iso.hom ≫ χ.target.ι)
+    (terminal.hom_ext _ _)
+  -- `f × id : X × Z ⟶ Y × Z` is the base change of `f` along the first projection
+  set m := pullback.map (terminal.from X) (terminal.from Z) (terminal.from Y) (terminal.from Z) f
+    (𝟙 Z) (𝟙 _) (terminal.hom_ext _ _) (terminal.hom_ext _ _)
+  have hm : IsPullback m (pullback.fst _ _) (pullback.fst _ _) f :=
+    IsPullback.pullback_map_fst (terminal.hom_ext _ _) (IsPullback.id_vert (terminal.from Z))
+  -- the closed subscheme `C = (X × Z) ×_{Y × Z} Γ_ψ` of `X × Z`
+  have hC := IsPullback.of_hasPullback m gψ.imageι
+  have : IsProper m := MorphismProperty.of_isPullback hm.flip inferInstance
+  have : IsProper (pullback.snd m gψ.imageι) := MorphismProperty.of_isPullback hC inferInstance
+  have : IsProper (pullback.fst m gψ.imageι ≫ pullback.fst _ _) :=
+    MorphismProperty.of_isPullback (hC.flip.paste_vert hm) (P := @IsProper)
+      (by simpa [graphClosureFst_def] using hψ.isProper_graphClosureFst)
+  have : IsProper (pullback.fst m gψ.imageι ≫ pullback.snd _ _) := by
+    have : pullback.fst m gψ.imageι ≫ pullback.snd _ _ =
+        pullback.snd m gψ.imageι ≫ graphClosureSnd (terminal.from Y) (terminal.from Z) ψ.source
+          (ψ.iso.hom ≫ ψ.target.ι) (terminal.hom_ext _ _) := by
+      rw [graphClosureSnd_def, ← pullback.condition_assoc]
+      simp [m]
+    rw [this]
+    infer_instance
+  -- the graph of `χ` factors through `C`, by `e` followed by the inclusion of the source of `ψ`
+  -- into `Γ_ψ`
+  let k : χ.source.toScheme ⟶ pullback m gψ.imageι :=
+    pullback.lift gχ (e ≫ gψ.toImage) (by ext <;> simp [m, gχ, gψ, he₁, he₂])
+  exact ⟨isProper_graphClosureFst_of_comp_eq _ k (pullback.lift_fst _ _ _),
+    isProper_graphClosureSnd_of_comp_eq _ k (pullback.lift_fst _ _ _)⟩
+
+/-- **Composition with a proper morphism on the left.** For `ψ : Y ⤏ Z` a proper birational map
+and `φ : X ⤏ Y` a partial isomorphism that is a proper morphism `f : X ⟶ Y` on its source, the
+composite `φ.trans ψ` is a proper birational map. This applies for instance to the partial
+isomorphism of a modification `f`. -/
+theorem isProperBirational_trans_of_isProper_left {φ : X.PartialIso Y} {ψ : Y.PartialIso Z}
+    (f : X ⟶ Y) [IsProper f] (hf : φ.iso.hom ≫ φ.target.ι = φ.source.ι ≫ f)
+    (hψ : ψ.IsProperBirational) : (φ.trans ψ).IsProperBirational :=
+  isProperBirational_of_comp_eq hψ f (transSourceRestrict φ ψ)
+    (by rw [transSourceRestrict_ι, hf, homOfLE_ι_assoc]) (transSourceRestrict_iso_hom φ ψ)
+
+/-- **Composition with a proper morphism on the right.** For `φ : X ⤏ Y` a proper birational map
+and `ψ : Y ⤏ Z` a partial isomorphism whose inverse is a proper morphism `g : Z ⟶ Y` on its
+source, the composite `φ.trans ψ` is a proper birational map: its inverse
+`ψ.symm.trans φ.symm` is one by `isProperBirational_trans_of_isProper_left`. -/
+theorem isProperBirational_trans_of_isProper_right {φ : X.PartialIso Y} {ψ : Y.PartialIso Z}
+    (hφ : φ.IsProperBirational) (g : Z ⟶ Y) [IsProper g]
+    (hg : ψ.iso.inv ≫ ψ.source.ι = ψ.target.ι ≫ g) : (φ.trans ψ).IsProperBirational := by
+  rw [← isProperBirational_symm_iff, trans_symm]
+  exact isProperBirational_trans_of_isProper_left (φ := ψ.symm) g hg hφ.symm
+
+end Composition
 
 end AlgebraicGeometry.Scheme.PartialIso
 

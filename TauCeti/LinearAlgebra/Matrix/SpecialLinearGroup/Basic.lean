@@ -16,6 +16,7 @@ import Mathlib.Data.ZMod.QuotientRing
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Reduction
 -- Non-public: the general linear version of `vecMul_eq_iff_eq_vecMul_inv` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Special linear groups: reduction, centers, and coordinate descriptions
@@ -60,6 +61,11 @@ proof is independent of the source's.
 
 ## Main results
 
+* `Matrix.SpecialLinearGroup.mulVec_dotProduct_adjugate_transpose_mulVec`: the standard and dual
+  actions preserve the dot product. The reversed pairing is
+  `Matrix.SpecialLinearGroup.adjugate_transpose_mulVec_dotProduct_mulVec`.
+* `Matrix.SpecialLinearGroup.adjugate_transpose_adjugate_transpose`: the inverse transpose
+  is involutive.
 * `Matrix.SpecialLinearGroup.map_intCast_zmod_surjective`: surjective reduction in every finite
   size.
   `Matrix.SpecialLinearGroup.map_intCast_zmod_prod_surjective` is the two-modulus form for `SL₂`:
@@ -80,6 +86,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.mem_ker_map_quotientMk_iff`,
   `Matrix.SpecialLinearGroup.ker_map_quotientMk_mono`: the same entrywise description modulo an
   ideal `I`, and monotonicity of these kernels in `I`.
+  `Matrix.SpecialLinearGroup.kerMap` is the homomorphism between these kernels induced by a ring
+  homomorphism carrying one ideal into the other.
   `Matrix.SpecialLinearGroup.apply_mem_of_mem_ker_map_quotientMk` and
   `Matrix.SpecialLinearGroup.apply_self_sub_one_mem_of_mem_ker_map_quotientMk` read off the
   off-diagonal and diagonal entries.
@@ -161,6 +169,8 @@ proof is independent of the source's.
   `(2 : R) ≠ 0`, the centre of `SL₂(R)` admits no complement in `SL₂(R)`.
 * `Matrix.SpecialLinearGroup.finite_center`: the centre of `SL(n, R)` is finite when `R` has no
   zero divisors.
+* `Matrix.SpecialLinearGroup.card_center_dvd`: the order of the centre of `SL(n, R)` divides `n`
+  when `R` has no zero divisors.
 * `Matrix.SpecialLinearGroup.card_center_le_two`: the centre of `SL₂` has order at most two.
 * `Matrix.SpecialLinearGroup.card_center_eq_two` and
   `Matrix.SpecialLinearGroup.card_center_eq_two_of_neZero`: it has order exactly two when
@@ -196,6 +206,28 @@ open scoped MatrixGroups
 variable {d : ℕ}
 
 namespace Matrix.SpecialLinearGroup
+
+section Adjugate
+
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+
+/-- The standard and dual actions of a special linear matrix preserve the dot product. -/
+@[simp] theorem mulVec_dotProduct_adjugate_transpose_mulVec (A : SpecialLinearGroup ι R)
+    (u w : ι → R) : A.val *ᵥ u ⬝ᵥ A.val.adjugateᵀ *ᵥ w = u ⬝ᵥ w := by
+  rw [dotProduct_mulVec, vecMul_transpose, mulVec_mulVec, adjugate_mul, A.det_coe, one_smul,
+    one_mulVec]
+
+/-- The dual and standard actions preserve the dot product in the opposite order. -/
+@[simp] theorem adjugate_transpose_mulVec_dotProduct_mulVec (A : SpecialLinearGroup ι R)
+    (u w : ι → R) : A.val.adjugateᵀ *ᵥ u ⬝ᵥ A.val *ᵥ w = u ⬝ᵥ w := by
+  rw [dotProduct_comm, A.mulVec_dotProduct_adjugate_transpose_mulVec, dotProduct_comm]
+
+/-- Taking the transpose of the adjugate twice fixes a special linear matrix. -/
+@[simp] theorem adjugate_transpose_adjugate_transpose (A : SpecialLinearGroup ι R) :
+    A.val.adjugateᵀ.adjugateᵀ = A.val := by
+  rw [adjugate_transpose, transpose_transpose, ← A.coe_inv, ← coe_inv, inv_inv]
+
+end Adjugate
 
 /-- Extending scalars from ℤ commutes with the action on column vectors. -/
 theorem cast_mulVec {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
@@ -629,10 +661,27 @@ instance finite_center {n : Type*} [Fintype n] [DecidableEq n] [NoZeroDivisors R
     have : NeZero (max (Fintype.card n) 1) := ⟨by positivity⟩
     exact Finite.of_equiv _ center_equiv_rootsOfUnity.symm.toEquiv
 
+/-- **The order of the centre of `SL(n, R)` divides `n`** over a commutative ring without zero
+divisors: the centre consists of the scalar matrices `ζ • I` with `ζ ^ n = 1`
+(`Matrix.SpecialLinearGroup.center_equiv_rootsOfUnity'`), and the `n`-th roots of unity of a domain
+form a cyclic group of order dividing `n` (`TauCeti.card_rootsOfUnity_dvd`). -/
+theorem card_center_dvd {n : Type*} [Fintype n] [DecidableEq n] [NoZeroDivisors R] :
+    Nat.card (Subgroup.center (SpecialLinearGroup n R)) ∣ Fintype.card n := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · have : Subsingleton (SpecialLinearGroup n R) := ⟨fun _ _ ↦ Subtype.ext (Subsingleton.elim _ _)⟩
+    rw [Nat.card_of_subsingleton (1 : Subgroup.center (SpecialLinearGroup n R))]
+    exact one_dvd _
+  have := NoZeroDivisors.to_isDomain R
+  rcases isEmpty_or_nonempty n with hn | ⟨⟨i⟩⟩
+  · rw [Fintype.card_eq_zero]
+    exact dvd_zero _
+  · rw [Nat.card_congr (center_equiv_rootsOfUnity' i).toEquiv]
+    exact TauCeti.card_rootsOfUnity_dvd _
+
 /-- **The centre of `SL₂` has at most two elements.** Stated as a bound rather than an equality
 because `1 = -1` when `R` has characteristic `2`, where the centre is trivial.
 
-This is a strictly weaker statement than finiteness: `Nat.card` is `0` on an infinite type, so
+This does not imply finiteness: `Nat.card` is `0` on an infinite type, so
 `≤ 2` alone would also hold for an infinite centre. Callers that need both take `finite_center`
 as well. -/
 theorem card_center_le_two [NoZeroDivisors R] :
@@ -999,6 +1048,46 @@ theorem ker_map_quotientMk_mono {ι : Type*} [Fintype ι] [DecidableEq ι] {A : 
     [CommRing A] {I J : Ideal A} (h : I ≤ J) :
     (map (n := ι) (Ideal.Quotient.mk I)).ker ≤ (map (Ideal.Quotient.mk J)).ker :=
   ker_map_mono (by rwa [Ideal.mk_ker, Ideal.mk_ker])
+
+/-- A ring homomorphism `f` carrying `I` into `J` carries the principal congruence subgroup of
+level `I` into that of level `J`. -/
+theorem map_mem_ker_map_quotientMk {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*}
+    [CommRing A] [CommRing B] {I : Ideal A} {J : Ideal B} {f : A →+* B} (h : I ≤ J.comap f)
+    {g : SpecialLinearGroup ι A} (hg : g ∈ (map (Ideal.Quotient.mk I)).ker) :
+    map f g ∈ (map (Ideal.Quotient.mk J)).ker :=
+  mem_ker_map_quotientMk_iff.2 fun i j ↦ by
+    simpa [Matrix.one_apply, apply_ite f] using h (mem_ker_map_quotientMk_iff.1 hg i j)
+
+/-- The homomorphism between principal congruence subgroups induced by a ring homomorphism `f`
+carrying `I` into `J`: it applies `f` to the entries. -/
+def kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+    {I : Ideal A} {J : Ideal B} (f : A →+* B) (h : I ≤ J.comap f) :
+    (map (n := ι) (Ideal.Quotient.mk I)).ker →* (map (n := ι) (Ideal.Quotient.mk J)).ker :=
+  ((map f).comp (Subgroup.subtype _)).codRestrict _ fun g ↦
+    map_mem_ker_map_quotientMk h g.property
+
+@[simp]
+theorem coe_kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Type*} [CommRing A] [CommRing B]
+    {I : Ideal A} {J : Ideal B} (f : A →+* B) (h : I ≤ J.comap f)
+    (g : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    (kerMap f h g : SpecialLinearGroup ι B) = map f (g : SpecialLinearGroup ι A) :=
+  (rfl)
+
+/-- The identity ring homomorphism induces the identity of a principal congruence subgroup. -/
+@[simp]
+theorem kerMap_id {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A] {I : Ideal A} :
+    kerMap (RingHom.id A) (Ideal.comap_id I).ge =
+      MonoidHom.id (map (n := ι) (Ideal.Quotient.mk I)).ker :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| by simp
+
+/-- The homomorphisms between principal congruence subgroups compose according to the ring
+homomorphisms. -/
+@[simp]
+theorem kerMap_kerMap {ι : Type*} [Fintype ι] [DecidableEq ι] {A B C : Type*} [CommRing A]
+    [CommRing B] [CommRing C] {I : Ideal A} {J : Ideal B} {K : Ideal C} (g : B →+* C) (f : A →+* B)
+    (hg : J ≤ K.comap g) (hf : I ≤ J.comap f) (x : (map (n := ι) (Ideal.Quotient.mk I)).ker) :
+    kerMap g hg (kerMap f hf x) = kerMap (g.comp f) (hf.trans (Ideal.comap_mono hg)) x :=
+  Subtype.ext <| by simp [← map_comp_map]
 
 section Congruence
 

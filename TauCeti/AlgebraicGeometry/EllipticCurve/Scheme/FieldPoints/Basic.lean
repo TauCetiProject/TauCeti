@@ -267,12 +267,7 @@ variable {K : Type u} [Field K] (E : EllipticCurveGeom (Spec (.of K)))
 exactly when it meets the zero section at the point `p` of `Spec K`. -/
 theorem eq_one_iff_left_apply_eq_zero (x : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)
     (p : Spec (.of K)) : x = 1 ↔ x.left p = E.zero p := by
-  refine Iff.trans ?_
-    (comp_eq_comp_iff_of_section (by simpa using Over.w x) E.zero_comp (𝟙 _) p)
-  simp only [Category.id_comp]
-  refine ⟨fun hx ↦ by simp [hx], fun hx ↦ ?_⟩
-  ext1
-  simpa using hx
+  simpa [hom_one_left] using (left_apply_eq_iff_eq x 1 p).symm
 
 /-- **An elliptic curve over a field has finitely many `n`-torsion points.** For an elliptic curve
 `E` over `Spec K` and a nonzero integer `n`, only finitely many points of `E` with values in

@@ -233,6 +233,25 @@ theorem coe_fromSpecFixedFieldEquiv_apply (σ : L ≃ₐ[k] L) {X : Scheme.{u}}
       Spec.map (CommRingCat.ofHom (algebraMap (fixedField (Subgroup.zpowers σ)) L)) ≫ g :=
   (rfl)
 
+/-- Transport along an equivalence intertwining `σ` and `τ` takes the `σ`-fixed point
+associated to `g` to the `τ`-fixed point associated to its transport over the fixed fields. -/
+theorem fromSpecFixedFieldEquiv_fixedFieldZpowersCongr
+    {M : Type u} [Field M] [Algebra k M] (e : L ≃ₐ[k] M)
+    {σ : L ≃ₐ[k] L} {τ : M ≃ₐ[k] M} (h : Function.Semiconj e σ τ)
+    {X : Scheme.{u}} (a : X ⟶ Spec (.of k))
+    (g : {g : Spec (.of (fixedField (Subgroup.zpowers σ))) ⟶ X //
+        g ≫ a = Spec.map (CommRingCat.ofHom (algebraMap k _))}) :
+    (fromSpecFixedFieldEquiv τ a
+      ⟨Spec.map (CommRingCat.ofHom (e.fixedFieldZpowersCongr h).toAlgHom.toRingHom) ≫ g.val, by
+        rw [Category.assoc]
+        exact ((e.fixedFieldZpowersCongr h).toAlgHom.SpecMap_comp_comp_eq_iff a g.val).2
+          g.property⟩).val =
+      Spec.map (CommRingCat.ofHom (e : L →+* M)) ≫ (fromSpecFixedFieldEquiv σ a g).val := by
+  simp only [coe_fromSpecFixedFieldEquiv_apply, ← Category.assoc, ← Spec.map_comp]
+  congr 2
+  ext x
+  exact e.coe_fixedFieldZpowersCongr_apply h x
+
 /-- The point with values in the fixed field attached to a `σ`-fixed `L`-valued point `x`
 recovers `x` after composition with the inclusion of the fixed field. -/
 @[simp]

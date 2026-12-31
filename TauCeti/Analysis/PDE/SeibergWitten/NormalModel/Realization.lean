@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Fredholm.SemiFredholm
 public import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -64,7 +65,13 @@ built from the realizations `TauCeti.Vortex.sobolevGaugeFixedOperator` of `L_x` 
   (`TauCeti.SeibergWitten.inverse_sobolevFrequencyNormalModel`).
 * **Smoothness.** `T_ξ` is affine in the `L∞` class `a` and real linear in `ξ`, so it is a smooth
   function of the pair `(a, ξ)` in operator norm
-  (`TauCeti.SeibergWitten.contDiff_sobolevFrequencyNormalModel`).
+  (`TauCeti.SeibergWitten.contDiff_sobolevFrequencyNormalModel`). Its increments in the frequency
+  are zeroth order: `T_{ξ + η} = T_ξ + C(η) ι`, where `ι` takes a pair to its values in
+  `L² ⊕₂ L²` (`TauCeti.SeibergWitten.sobolevPairValues`) and `C(η) (p, q) = (-b_N(η) q, b_P(η) p)`
+  is real linear in `η` with norm at most `|η|`
+  (`TauCeti.SeibergWitten.frequencyNormalModelCoupling`,
+  `TauCeti.SeibergWitten.norm_frequencyNormalModelCoupling_apply_le`,
+  `TauCeti.SeibergWitten.sobolevFrequencyNormalModel_add`).
 
 A stability inequality alone does not give surjectivity: it is the index count at `ξ = 0`, where
 the kernel of `L_x` and the cokernel of `L_x*` cancel, that makes `T_ξ` onto. Here `T_ξ` is the
@@ -74,6 +81,9 @@ full frozen-coefficient model at frequency `ξ`, with no compression or projecti
 
 * `TauCeti.SeibergWitten.sobolevFrequencyNormalModel`: the realization `T_ξ` on `H¹`.
 * `TauCeti.SeibergWitten.sobolevFrequencyNormalModelEquiv`: its inverse for `ξ ≠ 0`.
+* `TauCeti.SeibergWitten.sobolevPairValues`: the inclusion `ι` of `H¹(ℂ)⁴ × H¹(ℂ)⁴` into
+  `L² ⊕₂ L²`.
+* `TauCeti.SeibergWitten.frequencyNormalModelCoupling`: the coupling `C`, linear in the frequency.
 
 ## References
 
@@ -408,6 +418,162 @@ theorem snd_sobolevFrequencyNormalModel_zero
     (y : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)) :
     (sobolevFrequencyNormalModel a 0 y).snd = Vortex.sobolevGaugeFixedAdjoint a y.2 := by
   simp [sobolevFrequencyNormalModel_zero]
+
+/-! ### The dependence on the frequency -/
+
+section Coupling
+
+local notation "H¹" => Fin 4 → W1p (volume : Measure ℂ) ⊤ 2
+
+local notation "L²" => Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤
+
+/-- The `L²` values `(u, v) ∈ L² ⊕₂ L²` of a pair of fields in `H¹(ℂ)⁴ × H¹(ℂ)⁴`. -/
+def sobolevPairValues : H¹ × H¹ →L[ℝ] WithLp 2 (L² × L²) :=
+  (WithLp.prodContinuousLinearEquiv 2 ℝ L² L²).symm.toContinuousLinearMap ∘L
+    Vortex.sobolevFieldValues.prodMap Vortex.sobolevFieldValues
+
+/-- The values of a pair are the pair of values. -/
+theorem sobolevPairValues_apply (y : H¹ × H¹) :
+    sobolevPairValues y =
+      WithLp.toLp 2 (Vortex.sobolevFieldValues y.1, Vortex.sobolevFieldValues y.2) := by
+  simp [sobolevPairValues, Prod.map_def]
+
+open ContinuousLinearMap in
+/-- Changing the coefficient from `b` to `a` adds multiplication by the zeroth-order
+difference in the first row and its Hilbert adjoint in the second. -/
+theorem sobolevFrequencyNormalModel_eq_add (a b : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤)
+    (ξ : ℂ) (y : H¹ × H¹) :
+    sobolevFrequencyNormalModel a ξ y = sobolevFrequencyNormalModel b ξ y +
+      WithLp.toLp 2
+        (Vortex.gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (a - b) (Vortex.sobolevFieldValues y.1),
+          adjoint (Vortex.gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (a - b))
+            (Vortex.sobolevFieldValues y.2)) := by
+  rw [adjoint_holderL_apply, Vortex.adjointRealCLM_comp_gaugeFixedZerothOrder]
+  refine (WithLp.ext_iff _).2 (Prod.ext ?_ ?_) <;>
+    simp only [WithLp.ofLp_fst, WithLp.ofLp_snd, WithLp.add_fst, WithLp.add_snd,
+      WithLp.toLp_fst, WithLp.toLp_snd, fst_sobolevFrequencyNormalModel,
+      snd_sobolevFrequencyNormalModel, Vortex.sobolevGaugeFixedOperator_eq_add a,
+      Vortex.sobolevGaugeFixedOperator_eq_add b, Vortex.sobolevGaugeFixedAdjoint_eq_add a,
+      Vortex.sobolevGaugeFixedAdjoint_eq_add b, add_apply, comp_apply, map_sub, sub_apply] <;>
+    abel
+
+local notation "S" => LinearIsometryEquiv.withLpProdComm 2 ℝ L² L²
+
+open scoped ComplexConjugate in
+open ContinuousLinearMap in
+/-- **Sobolev adjoint identity.** For any `L∞` coefficient `a`, the formal
+adjoint of `T_ξ` acts by `T_(conj ξ)` with the two slots interchanged in source and target. -/
+theorem inner_sobolevFrequencyNormalModel_sobolevPairValues
+    (ξ : ℂ) (y z : H¹ × H¹) :
+    ⟪sobolevFrequencyNormalModel a ξ y, S (sobolevPairValues z)⟫ =
+      ⟪sobolevPairValues y, S (sobolevFrequencyNormalModel a (conj ξ) z)⟫ := by
+  simp only [LinearIsometryEquiv.withLpProdComm_apply, WithLp.prod_inner_apply,
+    WithLp.ofLp_fst, WithLp.ofLp_snd,
+    WithLp.toLp_fst, WithLp.toLp_snd, sobolevPairValues_apply,
+    fst_sobolevFrequencyNormalModel, snd_sobolevFrequencyNormalModel,
+    inner_sub_left, inner_add_left, inner_sub_right, inner_add_right]
+  rw [Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues a,
+    real_inner_comm _ (Vortex.sobolevGaugeFixedAdjoint a y.2),
+    ← Vortex.inner_sobolevGaugeFixedOperator_sobolevFieldValues a z.1 y.2,
+    real_inner_comm _ (Vortex.sobolevGaugeFixedOperator a z.1),
+    ← adjoint_inner_right ((normalFrequencyCoupling ξ).compLpL 2 μ⊤),
+    ← adjoint_inner_right ((pairedFrequencyCoupling ξ).compLpL 2 μ⊤)]
+  simp only [adjoint_compLpL, adjoint_normalFrequencyCoupling, adjoint_pairedFrequencyCoupling]
+  abel
+
+/-- The zeroth-order coupling `(p, q) ↦ (-b_N(η) q, b_P(η) p)` on `L² ⊕₂ L²` at a fixed
+frequency `η`. -/
+private def frequencyNormalModelCouplingAt (η : ℂ) :
+    WithLp 2 (L² × L²) →L[ℝ] WithLp 2 (L² × L²) :=
+  (WithLp.prodContinuousLinearEquiv 2 ℝ L² L²).symm.toContinuousLinearMap ∘L
+    (-(normalFrequencyCoupling η).compLpL 2 μ⊤ ∘L WithLp.sndL 2 ℝ L² L²).prod
+      ((pairedFrequencyCoupling η).compLpL 2 μ⊤ ∘L WithLp.fstL 2 ℝ L² L²)
+
+private theorem frequencyNormalModelCouplingAt_apply (η : ℂ) (f : WithLp 2 (L² × L²)) :
+    frequencyNormalModelCouplingAt η f = WithLp.toLp 2
+      (-(normalFrequencyCoupling η).compLpL 2 μ⊤ f.snd,
+        (pairedFrequencyCoupling η).compLpL 2 μ⊤ f.fst) := by
+  simp [frequencyNormalModelCouplingAt]
+
+/-- The coupling at a fixed frequency is bounded by the frequency. -/
+private theorem norm_frequencyNormalModelCouplingAt_apply_le (η : ℂ) (f : WithLp 2 (L² × L²)) :
+    ‖frequencyNormalModelCouplingAt η f‖ ≤ ‖η‖ * ‖f‖ := by
+  have hN : ‖normalFrequencyCoupling η‖ ≤ ‖η‖ :=
+    ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦
+      (norm_normalFrequencyCoupling_apply η v).le
+  have hP : ‖pairedFrequencyCoupling η‖ ≤ ‖η‖ :=
+    ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun u ↦
+      (norm_pairedFrequencyCoupling_apply η u).le
+  have h₁ : ‖(normalFrequencyCoupling η).compLpL 2 μ⊤ f.snd‖ ≤ ‖η‖ * ‖f.snd‖ :=
+    ((normalFrequencyCoupling η).norm_compLp_le f.snd).trans (by gcongr)
+  have h₂ : ‖(pairedFrequencyCoupling η).compLpL 2 μ⊤ f.fst‖ ≤ ‖η‖ * ‖f.fst‖ :=
+    ((pairedFrequencyCoupling η).norm_compLp_le f.fst).trans (by gcongr)
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  rw [frequencyNormalModelCouplingAt_apply, WithLp.prod_norm_sq_eq_of_L2, mul_pow,
+    WithLp.prod_norm_sq_eq_of_L2 f]
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd, norm_neg]
+  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h₁ 2, pow_le_pow_left₀ (norm_nonneg _) h₂ 2]
+
+/-- **The coupling of the frozen normal model**: the zeroth-order coupling
+`(p, q) ↦ (-b_N(η) q, b_P(η) p)` on `L² ⊕₂ L²`, as a real linear function of the frequency `η`.
+The model is affine in the frequency, with these increments
+(`TauCeti.SeibergWitten.sobolevFrequencyNormalModel_add`). -/
+def frequencyNormalModelCoupling :
+    ℂ →L[ℝ] WithLp 2 (L² × L²) →L[ℝ] WithLp 2 (L² × L²) :=
+  LinearMap.mkContinuous
+    { toFun := frequencyNormalModelCouplingAt
+      map_add' := fun η η' ↦ ContinuousLinearMap.ext fun f ↦ by
+        simp only [add_apply, frequencyNormalModelCouplingAt_apply,
+          normalFrequencyCoupling_add, pairedFrequencyCoupling_add,
+          ContinuousLinearMap.add_compLpL, neg_add, ← WithLp.toLp_add, Prod.mk_add_mk]
+      map_smul' := fun r η ↦ ContinuousLinearMap.ext fun f ↦ by
+        simp only [RingHom.id_apply, smul_apply, frequencyNormalModelCouplingAt_apply,
+          normalFrequencyCoupling_smul, pairedFrequencyCoupling_smul,
+          ContinuousLinearMap.smul_compLpL, smul_neg, ← WithLp.toLp_smul, Prod.smul_mk] }
+    1 fun η ↦ by
+      rw [one_mul]
+      exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
+        (norm_frequencyNormalModelCouplingAt_apply_le η)
+
+/-- The coupling at frequency `η` is `(p, q) ↦ (-b_N(η) q, b_P(η) p)`. -/
+theorem frequencyNormalModelCoupling_apply (η : ℂ) (f : WithLp 2 (L² × L²)) :
+    frequencyNormalModelCoupling η f = WithLp.toLp 2
+      (-(normalFrequencyCoupling η).compLpL 2 μ⊤ f.snd,
+        (pairedFrequencyCoupling η).compLpL 2 μ⊤ f.fst) := by
+  -- Generating the equation lemma of the definition times out, so `delta` unfolds it.
+  delta frequencyNormalModelCoupling
+  rw [LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
+    frequencyNormalModelCouplingAt_apply]
+
+/-- The coupling, as a real linear map from the frequencies `ℂ` to the operators on
+`L² ⊕₂ L²`, has norm at most `1`. -/
+theorem norm_frequencyNormalModelCoupling_le : ‖frequencyNormalModelCoupling‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- The coupling at frequency `η` has norm at most `|η|` on `L² ⊕₂ L²`. -/
+theorem norm_frequencyNormalModelCoupling_apply_le (η : ℂ) :
+    ‖frequencyNormalModelCoupling η‖ ≤ ‖η‖ :=
+  (ContinuousLinearMap.le_of_opNorm_le _ norm_frequencyNormalModelCoupling_le η).trans_eq
+    (one_mul _)
+
+/-- **The model is affine in the frequency**: `T_{ξ + η} = T_ξ + C(η) ι`, where `C` is the coupling
+`TauCeti.SeibergWitten.frequencyNormalModelCoupling` and `ι = sobolevPairValues` takes a pair to
+its values in `L² ⊕₂ L²`. -/
+theorem sobolevFrequencyNormalModel_add (ξ η : ℂ) (y : H¹ × H¹) :
+    sobolevFrequencyNormalModel a (ξ + η) y =
+      sobolevFrequencyNormalModel a ξ y +
+        frequencyNormalModelCoupling η (sobolevPairValues y) := by
+  refine (WithLp.ext_iff _).2 (Prod.ext ?_ ?_)
+  · simp only [WithLp.ofLp_fst, WithLp.add_fst, fst_sobolevFrequencyNormalModel,
+      frequencyNormalModelCoupling_apply, sobolevPairValues_apply, WithLp.toLp_fst, WithLp.toLp_snd,
+      normalFrequencyCoupling_add, ContinuousLinearMap.add_compLpL, add_apply]
+    abel
+  · simp only [WithLp.ofLp_snd, WithLp.add_snd, snd_sobolevFrequencyNormalModel,
+      frequencyNormalModelCoupling_apply, sobolevPairValues_apply, WithLp.toLp_fst, WithLp.toLp_snd,
+      pairedFrequencyCoupling_add, ContinuousLinearMap.add_compLpL, add_apply]
+    abel
+
+end Coupling
 
 /-! ### Fredholm property, index and inverse -/
 

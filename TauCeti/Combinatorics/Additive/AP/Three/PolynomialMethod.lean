@@ -30,6 +30,10 @@ the exponential Ellenberg–Gijswijt bound over `F`, and its specialization to c
 * `Finset.card_le_three_mul_sum_pow_pow_div`: the exponential Ellenberg–Gijswijt bound over `F`.
 * `Finset.card_le_three_mul_one_add_add_sq_pow_div_of_threeAPFree`: the exponential cap set bound
   for subsets of a finite `ZMod 3`-vector space `V` free of nontrivial three-term progressions.
+* `Finset.card_le_three_mul_pow_of_threeAPFree_of_one_add_add_sq_pow_le`: such a subset has at
+  most `3 * c ^ d` elements, where `d` is the dimension of `V`, whenever
+  `(1 + x + x ^ 2) ^ 3 ≤ c ^ 3 * x ^ 2` (that is, `1 + x + x ^ 2 ≤ c * x ^ (2 / 3)`) for some
+  `x > 0`.
 * `Finset.card_le_three_mul_two_point_seven_five_six_pow_of_threeAPFree`: such a subset has at most
   `3 * 2.756 ^ d` elements, where `d` is the dimension of `V`.
 
@@ -214,6 +218,38 @@ theorem _root_.Finset.card_le_three_mul_one_add_add_sq_pow_div_of_threeAPFree {V
   rw [Nat.card_zmod] at h
   simpa [Fin.sum_univ_three, hexp] using h
 
+/-- The cap set bound with an explicit base `c`: if `x > 0` and
+`(1 + x + x ^ 2) ^ 3 ≤ c ^ 3 * x ^ 2` (the cube of `1 + x + x ^ 2 ≤ c * x ^ (2 / 3)`), then a
+subset `A ⊆ V` of a finite `ZMod 3`-vector space `V` free of nontrivial three-term progressions
+satisfies `#A ≤ 3 * c ^ d` where `d = Module.finrank (ZMod 3) V`. -/
+theorem _root_.Finset.card_le_three_mul_pow_of_threeAPFree_of_one_add_add_sq_pow_le {V : Type*}
+    [AddCommGroup V] [Module (ZMod 3) V] [Finite V] (A : Finset V)
+    (hA : ThreeAPFree (A : Set V)) {x c : ℝ} (hx : 0 < x)
+    (hc : (1 + x + x ^ 2) ^ 3 ≤ c ^ 3 * x ^ 2) :
+    (#A : ℝ) ≤ 3 * c ^ Module.finrank (ZMod 3) V := by
+  set n := Module.finrank (ZMod 3) V
+  set y := x ^ ((2 : ℝ) / 3) with hy
+  have hy0 : 0 < y := by positivity
+  have hy3 : y ^ 3 = x ^ 2 := by
+    rw [hy, ← Real.rpow_mul_natCast hx.le]
+    norm_num
+  have hc0 : 0 < c := by
+    refine (Odd.pow_pos_iff (by decide : Odd 3)).mp (pos_of_mul_pos_left ?_ (sq_nonneg x))
+    exact lt_of_lt_of_le (by positivity) hc
+  have hcy : 1 + x + x ^ 2 ≤ c * y :=
+    (pow_le_pow_iff_left₀ (by positivity) (by positivity) three_ne_zero).mp
+      (by rwa [mul_pow, hy3])
+  have hpow : x ^ ((2 * n : ℝ) / 3) = y ^ n := by
+    rw [hy, ← Real.rpow_mul_natCast hx.le]
+    congr 1
+    ring
+  calc (#A : ℝ) ≤ 3 * (1 + x + x ^ 2) ^ n / x ^ ((2 * n : ℝ) / 3) :=
+        A.card_le_three_mul_one_add_add_sq_pow_div_of_threeAPFree hA hx
+    _ = 3 * ((1 + x + x ^ 2) / y) ^ n := by rw [hpow, mul_div_assoc, ← div_pow]
+    _ ≤ 3 * c ^ n := by
+        gcongr
+        exact (div_le_iff₀ hy0).mpr hcy
+
 /-- The numerical cap set bound in a finite `ZMod 3`-vector space `V`: a subset `A ⊆ V` free of
 nontrivial three-term progressions satisfies `#A ≤ 3 * 2.756 ^ d` where
 `d = Module.finrank (ZMod 3) V`. -/
@@ -221,24 +257,8 @@ theorem _root_.Finset.card_le_three_mul_two_point_seven_five_six_pow_of_threeAPF
     [AddCommGroup V] [Module (ZMod 3) V] [Finite V] (A : Finset V)
     (hA : ThreeAPFree (A : Set V)) :
     (#A : ℝ) ≤ 3 * 2.756 ^ Module.finrank (ZMod 3) V := by
-  set n := Module.finrank (ZMod 3) V
   -- At `x = 3 / 5` the base `(1 + x + x ^ 2) / x ^ (2 / 3)` is `2.7552…`, just below `2.756`.
-  set y : ℝ := (3 / 5 : ℝ) ^ ((2 : ℝ) / 3) with hy
-  have hy0 : 0 < y := by positivity
-  have hbase : (1 + 3 / 5 + (3 / 5) ^ 2 : ℝ) ≤ 2.756 * y := by
-    have hy3 : y ^ 3 = (3 / 5) ^ 2 := by
-      rw [hy, ← Real.rpow_mul_natCast (by norm_num)]
-      norm_num
-    refine (pow_le_pow_iff_left₀ (by norm_num) (by positivity) three_ne_zero).mp ?_
-    rw [mul_pow, hy3]
-    norm_num
-  have hpow : (3 / 5 : ℝ) ^ ((2 * n : ℝ) / 3) = y ^ n := by
-    rw [hy, ← Real.rpow_mul_natCast (by norm_num), mul_div_right_comm, mul_comm]
-  calc (#A : ℝ) ≤ 3 * (1 + 3 / 5 + (3 / 5) ^ 2) ^ n / (3 / 5 : ℝ) ^ ((2 * n : ℝ) / 3) :=
-        A.card_le_three_mul_one_add_add_sq_pow_div_of_threeAPFree hA (by norm_num)
-    _ = 3 * ((1 + 3 / 5 + (3 / 5) ^ 2) / y) ^ n := by rw [hpow, mul_div_assoc, ← div_pow]
-    _ ≤ 3 * 2.756 ^ n := by
-        gcongr
-        exact (div_le_iff₀ hy0).mpr hbase
+  exact A.card_le_three_mul_pow_of_threeAPFree_of_one_add_add_sq_pow_le hA (x := 3 / 5)
+    (by norm_num) (by norm_num)
 
 end TauCeti

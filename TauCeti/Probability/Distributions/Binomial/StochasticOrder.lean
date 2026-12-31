@@ -5,28 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.StochasticOrder.Basic
 public import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+public import TauCeti.Probability.StochasticOrder.UpperSets
 import TauCeti.Data.Nat.Choose.Ratio
+import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
+import TauCeti.Probability.Distributions.Poisson.ConvolutionPower
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.Probability.Distributions.Uniform.Basic
+import TauCeti.Probability.StochasticOrder.Convolution
 
 /-!
 # Stochastic comparison of binomial laws
 
 Increasing either the number of trials or the success probability increases a binomial law
-in first-order stochastic order. We express this through reversed cdf inequalities for the
-real cast laws, inequalities between their interior quantiles, and almost-sure order under
-their common-uniform quantile coupling. Zero trials and success probabilities zero and one
+in first-order stochastic order. We express this through the usual stochastic order
+`TauCeti.StochasticLE` of the laws on `ℕ`, reversed cdf inequalities for the real cast laws,
+inequalities between their interior quantiles, and almost-sure order under their
+common-uniform quantile coupling. Zero trials and success probabilities zero and one
 are included.
 
 The success-probability comparison uses the same independent uniform trials at both
 thresholds. The trial-count comparison adds independent Bernoulli trials, using the native
-binomial convolution identity. The resulting joint comparison allows both parameters to vary.
+binomial convolution identity. Both are stated in the usual stochastic order
+(`TauCeti.Probability.stochasticLE_binomial`), from which the cdf comparisons follow. The
+resulting joint comparison allows both parameters to vary.
 
 `TauCeti.likelihoodRatioLE_map_cast_binomial` gives the stronger likelihood ratio comparison
 when both parameters increase.
+
+A binomial law is also compared with a Poisson law: `Bin(n, p)` is below the Poisson law of mean
+`n r` as soon as `e^(-r) ≤ 1 - p`
+(`TauCeti.Probability.stochasticLE_binomial_poissonMeasure`), by comparing each trial with an
+independent Poisson variable of mean `r`.
 
 ## References
 
@@ -40,14 +53,14 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped unitInterval
+open scoped NNReal unitInterval
 
 namespace TauCeti.Probability
 
-/-- Increasing the success probability decreases the cdf of a real-cast binomial law.
+/-- Increasing the success probability increases a binomial law in the usual stochastic order.
 This includes success probabilities zero and one. -/
-theorem cdf_map_cast_binomial_le_of_le_prob (n : ℕ) {p q : I} (hpq : p ≤ q) (x : ℝ) :
-    cdf Bin(ℝ, n, q) x ≤ cdf Bin(ℝ, n, p) x := by
+theorem stochasticLE_binomial_of_le_prob (n : ℕ) {p q : I} (hpq : p ≤ q) :
+    StochasticLE Bin(n, p) Bin(n, q) := by
   classical
   let P := Measure.pi fun _ : Fin n ↦ uniformMeasure 0 1
   have hmass (r : I) : (uniformMeasure 0 1).real (Iic (r : ℝ)) = r := by
@@ -63,17 +76,25 @@ theorem cdf_map_cast_binomial_le_of_le_prob (n : ℕ) {p q : I} (hpq : p ≤ q) 
       Subtype.coe_eta, mem_Iic] using
       (hasLaw_card_filter_mem_pi (fun _ : Fin n ↦ uniformMeasure 0 1)
         (s := fun _ ↦ Iic (r : ℝ)) (fun _ ↦ measurableSet_Iic.nullMeasurableSet))
-  have hcast (r : I) : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, n, r) Bin(n, r) :=
-    hasLaw_map (by fun_prop)
-  apply ((hcast p).comp (hlaw p)).cdf_le_of_ae_le ((hcast q).comp (hlaw q)) _ x
-  exact ae_of_all _ fun z ↦ Nat.cast_le.mpr <| Finset.card_le_card <|
-    Finset.monotone_filter_right _ fun _ _ hi ↦ hi.trans hpq
+  rw [← (hlaw p).map_eq, ← (hlaw q).map_eq]
+  exact stochasticLE_map_of_ae_le (hlaw p).aemeasurable (hlaw q).aemeasurable <|
+    ae_of_all _ fun z ↦ Finset.card_le_card <|
+      Finset.monotone_filter_right _ fun _ _ hi ↦ hi.trans hpq
 
-/-- Adding trials decreases the cdf of a real-cast binomial law while keeping the success
-probability fixed. -/
-theorem cdf_map_cast_binomial_le_of_le_trials {n m : ℕ} (hnm : n ≤ m) (p : I) (x : ℝ) :
-    cdf Bin(ℝ, m, p) x ≤ cdf Bin(ℝ, n, p) x := by
+/-- Increasing the success probability decreases the cdf of a real-cast binomial law.
+This includes success probabilities zero and one. -/
+theorem cdf_map_cast_binomial_le_of_le_prob (n : ℕ) {p q : I} (hpq : p ≤ q) (x : ℝ) :
+    cdf Bin(ℝ, n, q) x ≤ cdf Bin(ℝ, n, p) x :=
+  (stochasticLE_iff_cdf_le _ _).1
+    ((stochasticLE_binomial_of_le_prob n hpq).map (by fun_prop) Nat.mono_cast) x
+
+/-- Adding trials increases a binomial law in the usual stochastic order while keeping the
+success probability fixed. -/
+theorem stochasticLE_binomial_of_le_trials {n m : ℕ} (hnm : n ≤ m) (p : I) :
+    StochasticLE Bin(n, p) Bin(m, p) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnm
+  -- Under the product of `Bin(n, p)` and `Bin(k, p)`, the first coordinate, of law `Bin(n, p)`,
+  -- lies below the sum, of law `Bin(n + k, p)`.
   let P := (binomial n p).prod (binomial k p)
   have hfst : HasLaw Prod.fst Bin(n, p) P := measurePreserving_fst.hasLaw
   have hsnd : HasLaw Prod.snd Bin(k, p) P := measurePreserving_snd.hasLaw
@@ -81,10 +102,49 @@ theorem cdf_map_cast_binomial_le_of_le_trials {n m : ℕ} (hnm : n ≤ m) (p : I
     (indepFun_iff_hasLaw_prodMk_prod hfst hsnd).2 HasLaw.id
   have hsum : HasLaw (fun z : ℕ × ℕ ↦ z.1 + z.2) Bin(n + k, p) P := by
     simpa only [binomial_conv_binomial] using hindep.hasLaw_fun_add hfst hsnd
-  have hcast (j : ℕ) : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, j, p) Bin(j, p) :=
-    hasLaw_map (by fun_prop)
-  apply ((hcast n).comp hfst).cdf_le_of_ae_le ((hcast (n + k)).comp hsum) _ x
-  exact ae_of_all _ fun z ↦ Nat.cast_le.mpr (Nat.le_add_right z.1 z.2)
+  rw [← hfst.map_eq, ← hsum.map_eq]
+  exact stochasticLE_map_of_ae_le .of_discrete .of_discrete
+    (ae_of_all _ fun z ↦ Nat.le_add_right z.1 z.2)
+
+/-- Adding trials decreases the cdf of a real-cast binomial law while keeping the success
+probability fixed. -/
+theorem cdf_map_cast_binomial_le_of_le_trials {n m : ℕ} (hnm : n ≤ m) (p : I) (x : ℝ) :
+    cdf Bin(ℝ, m, p) x ≤ cdf Bin(ℝ, n, p) x :=
+  (stochasticLE_iff_cdf_le _ _).1
+    ((stochasticLE_binomial_of_le_trials hnm p).map (by fun_prop) Nat.mono_cast) x
+
+/-- Increasing both binomial parameters increases a binomial law in the usual stochastic order,
+including the zero-trial and deterministic-probability boundaries. -/
+theorem stochasticLE_binomial {n m : ℕ} {p q : I} (hnm : n ≤ m) (hpq : p ≤ q) :
+    StochasticLE Bin(n, p) Bin(m, q) :=
+  (stochasticLE_binomial_of_le_trials hnm p).trans (stochasticLE_binomial_of_le_prob m hpq)
+
+/-- **Domination of a binomial law by a Poisson law.** If `e^(-r) ≤ 1 - p`, that is, if a Poisson
+variable of mean `r` is positive with probability at least `p`, then `Bin(n, p)` is below the
+Poisson law of mean `n r` in the usual stochastic order. -/
+theorem stochasticLE_binomial_poissonMeasure (n : ℕ) {p : I} {r : ℝ≥0}
+    (h : Real.exp (-r) ≤ 1 - p) : StochasticLE Bin(n, p) (poissonMeasure (n * r)) := by
+  -- It is enough to treat one trial.
+  suffices h1 : StochasticLE (bernoulliMeasure (1 : ℕ) 0 p) (poissonMeasure r) by
+    simpa only [bernoulliMeasure_convolutionPower, poissonMeasure_convolutionPower] using
+      h1.convolutionPower n
+  refine (stochasticLE_def _ _).2 fun s hs hu ↦ ?_
+  by_cases h0 : 0 ∈ s
+  · obtain rfl : s = univ := eq_univ_of_forall fun k ↦ hu (Nat.zero_le k) h0
+    simp
+  by_cases h1 : 1 ∈ s
+  · -- The set `s` consists of the positive integers.
+    obtain rfl : s = {0}ᶜ := by
+      ext k
+      simp only [mem_compl_iff, mem_singleton_iff]
+      exact ⟨fun hk hk0 ↦ h0 (hk0 ▸ hk), fun hk ↦ hu (Nat.one_le_iff_ne_zero.2 hk) h1⟩
+    rw [← ofReal_measureReal, ← ofReal_measureReal]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [bernoulliMeasure_real_apply_of_mem_of_notMem p hs h1 h0,
+      probReal_compl_eq_one_sub (by simp), poissonMeasure_real_singleton_zero]
+    linarith
+  · rw [bernoulliMeasure_apply_of_notMem_of_notMem p hs h1 h0]
+    exact zero_le
 
 /-- Increasing both binomial parameters decreases the cdf, including the zero-trial and
 deterministic-probability boundaries. -/

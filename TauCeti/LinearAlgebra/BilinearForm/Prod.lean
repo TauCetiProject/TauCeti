@@ -53,6 +53,8 @@ flipping is componentwise. For a single form `B` on `M` it gives the orthogonal-
 * `LinearMap.BilinForm.eq_prodMap_of_transpose`: the transpose of a left-separating product form
   is the product of the transposes of the factors.
 * `LinearMap.BilinForm.pi`: the orthogonal sum of a finite family of forms on a product module.
+* `LinearMap.BilinForm.instIsPerfPairPi`: a finite orthogonal sum of perfect pairings is a perfect
+  pairing.
 * `LinearMap.BilinForm.pi_apply_single_left`, `LinearMap.BilinForm.pi_apply_single_right`: a
   vector supported in one factor pairs through the form of that factor.
 * `LinearMap.BilinForm.pi_injective`, `LinearMap.BilinForm.pi_smul`,
@@ -209,17 +211,21 @@ theorem pi_apply (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) (x y : ∀ i, Mᵢ 
     pi B x y = ∑ i, B i (x i) (y i) := by
   simp [pi]
 
+/-- The orthogonal sum of bilinear forms is the orthogonal sum of the family of pairings
+`B i` composed with the projections. -/
+theorem pi_eq_sum_compl₁₂ (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) :
+    pi B = ∑ i, (B i).compl₁₂ (LinearMap.proj i) (LinearMap.proj i) :=
+  LinearMap.ext₂ fun x y ↦ by simp [pi]
+
 /-- Pairing with a vector supported in one factor reads off the form of that factor. -/
 theorem pi_apply_single_left [DecidableEq ι] (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) (i : ι)
     (x : Mᵢ i) (y : ∀ i, Mᵢ i) : pi B (Pi.single i x) y = B i x (y i) := by
-  rw [pi_apply, Fintype.sum_eq_single i fun j hj ↦ by simp [Pi.single_eq_of_ne hj]]
-  simp
+  rw [pi_eq_sum_compl₁₂, LinearMap.sum_compl₁₂_proj_apply_single_left]
 
 /-- Pairing with a vector supported in one factor reads off the form of that factor. -/
 theorem pi_apply_single_right [DecidableEq ι] (B : ∀ i, LinearMap.BilinForm R (Mᵢ i))
     (x : ∀ i, Mᵢ i) (i : ι) (y : Mᵢ i) : pi B x (Pi.single i y) = B i (x i) y := by
-  rw [pi_apply, Fintype.sum_eq_single i fun j hj ↦ by simp [Pi.single_eq_of_ne hj]]
-  simp
+  rw [pi_eq_sum_compl₁₂, LinearMap.sum_compl₁₂_proj_apply_single_right]
 
 /-- The orthogonal sum of a family of bilinear forms determines the family. -/
 theorem pi_injective :
@@ -320,6 +326,12 @@ theorem nondegenerate_pi_iff {B : ∀ i, LinearMap.BilinForm R (Mᵢ i)} :
     (pi B).Nondegenerate ↔ ∀ i, (B i).Nondegenerate := by
   simp only [Nondegenerate, LinearMap.Nondegenerate, separatingLeft_pi_iff,
     separatingRight_pi_iff, forall_and]
+
+/-- A finite orthogonal sum of perfect pairings is a perfect pairing. -/
+instance instIsPerfPairPi (B : ∀ i, LinearMap.BilinForm R (Mᵢ i)) [∀ i, (B i).IsPerfPair] :
+    (pi B).IsPerfPair := by
+  rw [pi_eq_sum_compl₁₂]
+  infer_instance
 
 end Pi
 

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.ChosenPullback
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.Points
 
 /-!
 # The action space of an effective descent datum as a kernel pair
@@ -18,23 +18,30 @@ quotient map `q : X ≅ Y ×_S S' ⟶ Y` identifies the action space with the ke
 the point `(s, x)` is the pair `(s · x, x)` (`TauCeti.DescentDatum.Hom.isPullback_act_snd`). The
 twice-iterated action space `S' ×_S (S' ×_S X)` is then the triple fibre product `X ×_Y X ×_Y X`,
 its point `(s₁, (s₂, x))` being the triple `(s₁ · x, s₂ · x, x)`; this holds for every descent
-datum, effective or not, in the form `TauCeti.DescentDatum.isPullback_faceMap`. The two are
-packaged as chosen pullbacks (`TauCeti.DescentDatum.chosenPullback₃`), which is the form in which
-Mathlib's descent data for a pseudofunctor along `q`
-(`CategoryTheory.Pseudofunctor.DescentData'`) are stated. This translates descent data relative
-to `p` on objects over `X` into descent data along the single morphism `q`.
+datum, effective or not, in the form `TauCeti.DescentDatum.isPullback_faceMap`. These two squares
+are what `CategoryTheory.Pseudofunctor.DescentData.ofIsKernelPair` needs to translate descent data
+relative to `p` on objects over `X` into descent data along the single morphism `q`.
+
+The action space also lies over a kernel pair `K` of `p` itself, a fibre product `S' ×_S S'`
+with projections `r₁, r₂`, through `(s, x) ↦ (s, π x)`
+(`TauCeti.DescentDatum.actionSpaceToKernelPair`). Over the first projection it is the base change
+of `π` along `r₁` through the action, and over the second the base change along `r₂` through
+`pr₂`: the point `(s, x)` lies over `(s, π x)` and is determined by `s · x` and by `x`. These two
+squares compare a structure on `X` that is transported along the action with its base changes
+along the two projections of the kernel pair.
 
 ## Main statements
 
 * `TauCeti.DescentDatum.isPullback_faceMap`: `S' ×_S (S' ×_S X)` is the fibre product of `pr₂` and
   `D.act`, along `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)` and `(s₁, (s₂, x)) ↦ (s₂, x)`.
+* `TauCeti.DescentDatum.isPullback_act_actionSpaceToKernelPair` and
+  `TauCeti.DescentDatum.isPullback_snd_actionSpaceToKernelPair`: the action space is the base
+  change of `π : X ⟶ S'` along either projection of a kernel pair of `p`, through the action and
+  through the second projection.
 * `TauCeti.DescentDatum.Hom.isPullback_act_snd`: for an isomorphism of descent data
   `g : Y ×_S S' ≅ X`, the action space of `D` is the kernel pair of `X ≅ Y ×_S S' ⟶ Y`.
 * `TauCeti.DescentDatum.Hom.isPullback_hom`: for an isomorphism of descent data
   `g : Y ×_S S' ≅ X`, the object `X` is the base change of `Y` along `p`, through the quotient map.
-* `TauCeti.DescentDatum.chosenPullback₃`: the triple fibre product of a quotient map with itself,
-  as a chosen triple pullback, with its projections described by
-  `TauCeti.DescentDatum.chosenPullback₃_p₁` and its companions.
 
 ## References
 
@@ -62,8 +69,6 @@ local notation "q₂" => pullback.snd p (pullback.fst p (X.hom ≫ p) ≫ p)
 /-- The face map `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)`. -/
 local notation "μ[" D "]" => pullback.lift q₁ (q₂ ≫ DescentDatum.act D)
   (DescentDatum.fst_comp_eq_snd_act_comp D)
-/-- The face map `(s₁, (s₂, x)) ↦ (s₁, x)`. -/
-local notation "ρ" => pullback.lift q₁ (q₂ ≫ pr₂) (DescentDatum.fst_comp_eq_snd_snd_comp p X)
 
 /-- **The twice-iterated action space is a fibre product.** The square with sides the face map
 `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)`, the projection `(s₁, (s₂, x)) ↦ (s₂, x)`, the second projection
@@ -81,6 +86,51 @@ theorem isPullback_faceMap (D : DescentDatum p X) : IsPullback μ[D] q₂ pr₂ 
   · apply pullback.hom_ext
     · simpa using h₁ =≫ pr₁
     · simpa using h₂
+
+section KernelPair
+
+variable {K : C} {r₁ r₂ : K ⟶ S'}
+
+variable (X) in
+/-- The morphism `S' ×_S X ⟶ K` from the action space to a kernel pair `K = S' ×_S S'` of `p`,
+`(s, x) ↦ (s, π x)`. -/
+noncomputable def actionSpaceToKernelPair (hK : IsPullback r₁ r₂ p p) :
+    pullback p (X.hom ≫ p) ⟶ K :=
+  hK.lift pr₁ (pr₂ ≫ X.hom) (by rw [pullback.condition, Category.assoc])
+
+/-- The point `(s, π x)` of the kernel pair has first coordinate `s`. -/
+@[reassoc (attr := simp)]
+lemma actionSpaceToKernelPair_fst (hK : IsPullback r₁ r₂ p p) :
+    actionSpaceToKernelPair X hK ≫ r₁ = pr₁ :=
+  hK.lift_fst _ _ _
+
+/-- The point `(s, π x)` of the kernel pair has second coordinate `π x`. -/
+@[reassoc (attr := simp)]
+lemma actionSpaceToKernelPair_snd (hK : IsPullback r₁ r₂ p p) :
+    actionSpaceToKernelPair X hK ≫ r₂ = pr₂ ≫ X.hom :=
+  hK.lift_snd _ _ _
+
+/-- **The action space is the base change of `π` along the second projection of the kernel
+pair.** The square with sides `pr₂ : S' ×_S X ⟶ X`, `(s, x) ↦ (s, π x)`, `π : X ⟶ S'` and the
+second projection `r₂` of a kernel pair of `p` is a pullback square. -/
+theorem isPullback_snd_actionSpaceToKernelPair (hK : IsPullback r₁ r₂ p p) :
+    IsPullback pr₂ (actionSpaceToKernelPair X hK) X.hom r₂ :=
+  IsPullback.of_bot (by simpa using (IsPullback.of_hasPullback p (X.hom ≫ p)).flip)
+    (by simp) hK.flip
+
+/-- **The action space is the base change of `π` along the first projection of the kernel
+pair.** The square with sides the action `D.act : S' ×_S X ⟶ X`, `(s, x) ↦ (s, π x)`,
+`π : X ⟶ S'` and the first projection `r₁` of a kernel pair of `p` is a pullback square: a point
+`y` of `X` and a point `(s₁, s₂)` of the kernel pair with `π y = s₁` come from the point
+`(s₁, s₂ · y)` of the action space. -/
+theorem isPullback_act_actionSpaceToKernelPair (D : DescentDatum p X)
+    (hK : IsPullback r₁ r₂ p p) :
+    IsPullback D.act (actionSpaceToKernelPair X hK) X.hom r₁ := by
+  -- The action by the first coordinate transports the fibre over `r₂` to the fibre over `r₁`.
+  have h := D.isPullback_smul (isPullback_snd_actionSpaceToKernelPair hK) hK.w
+  rwa [D.smul_congr (actionSpaceToKernelPair_fst hK) rfl, ← D.act_eq_smul] at h
+
+end KernelPair
 
 variable {Y : Over S}
 
@@ -122,55 +172,5 @@ theorem Hom.isPullback_hom {D : DescentDatum p X} (g : Hom (baseChange p Y) D) [
     IsPullback (CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p) X.hom Y.hom p :=
   (IsPullback.of_hasPullback Y.hom p).of_iso (asIso g.hom.left) (Iso.refl _) (Iso.refl _)
     (Iso.refl _) (by simp) (by simp [Over.w g.hom]) (by simp) (by simp)
-
-/-- The chosen triple fibre product of a kernel-pair quotient map `q` of `D` with itself: the
-twice-iterated action space `S' ×_S (S' ×_S X)`, whose point `(s₁, (s₂, x))` is the triple
-`(s₁ · x, s₂ · x, x)` of points of `X` with the same image in `T`. Its projections to the action
-space, viewed as `X ×_T X`, are `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)`, `(s₁, (s₂, x)) ↦ (s₂, x)` and
-`(s₁, (s₂, x)) ↦ (s₁, x)`. -/
-@[expose] noncomputable def chosenPullback₃ (D : DescentDatum p X) {q : X.left ⟶ T}
-    (hq : IsPullback D.act pr₂ q q) :
-    ChosenPullback₃ hq.chosenPullback hq.chosenPullback hq.chosenPullback :=
-  .ofProjections (isPullback_faceMap D).chosenPullback (μ[D] ≫ D.act) (q₂ ≫ pr₂) rfl rfl ρ
-    D.act_assoc.symm (pullback.lift_snd _ _ _)
-
-/-- The chosen pullback underlying `chosenPullback₃ D hq` is the fibre product of
-`TauCeti.DescentDatum.isPullback_faceMap`. -/
-@[simp]
-lemma chosenPullback₃_chosenPullback (D : DescentDatum p X) {q : X.left ⟶ T}
-    (hq : IsPullback D.act pr₂ q q) :
-    (chosenPullback₃ D hq).chosenPullback = (isPullback_faceMap D).chosenPullback :=
-  rfl
-
-/-- The first projection of `chosenPullback₃ D hq` is `(s₁, (s₂, x)) ↦ s₁ · x`. -/
-@[simp]
-lemma chosenPullback₃_p₁ (D : DescentDatum p X) {q : X.left ⟶ T}
-    (hq : IsPullback D.act pr₂ q q) : (chosenPullback₃ D hq).p₁ = μ[D] ≫ D.act :=
-  rfl
-
-/-- The second projection of `chosenPullback₃ D hq` is `(s₁, (s₂, x)) ↦ s₂ · x`. -/
-@[simp]
-lemma chosenPullback₃_p₂ (D : DescentDatum p X) {q : X.left ⟶ T}
-    (hq : IsPullback D.act pr₂ q q) : (chosenPullback₃ D hq).p₂ = μ[D] ≫ pr₂ :=
-  rfl
-
-/-- The third projection of `chosenPullback₃ D hq` is `(s₁, (s₂, x)) ↦ x`. -/
-@[simp]
-lemma chosenPullback₃_p₃ (D : DescentDatum p X) {q : X.left ⟶ T}
-    (hq : IsPullback D.act pr₂ q q) : (chosenPullback₃ D hq).p₃ = q₂ ≫ pr₂ :=
-  rfl
-
-/-- The projection of `chosenPullback₃ D hq` to the action space for its first and third factors,
-viewed as `X ×_T X`, is `(s₁, (s₂, x)) ↦ (s₁, x)`. -/
-@[simp]
-lemma chosenPullback₃_p₁₃ (D : DescentDatum p X) {q : X.left ⟶ T}
-    (hq : IsPullback D.act pr₂ q q) : (chosenPullback₃ D hq).p₁₃ = ρ :=
-  rfl
-
-/-- The projection of `chosenPullback₃ D hq` to `T` is the image of `s₁ · x` in `T`. -/
-@[simp]
-lemma chosenPullback₃_p (D : DescentDatum p X) {q : X.left ⟶ T}
-    (hq : IsPullback D.act pr₂ q q) : (chosenPullback₃ D hq).p = μ[D] ≫ D.act ≫ q :=
-  rfl
 
 end TauCeti.DescentDatum

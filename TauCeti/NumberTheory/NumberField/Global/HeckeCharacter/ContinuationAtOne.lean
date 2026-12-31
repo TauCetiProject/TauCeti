@@ -11,6 +11,9 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
+import TauCeti.NumberTheory.LFunctions.DedekindZeta.Completed
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Radial
 import TauCeti.NumberTheory.NumberField.Global.Ideles.ArchimedeanZetaIntegral
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteTateIntegral
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Haar
@@ -20,30 +23,33 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.ThetaSum
 /-!
 # Analytic continuation and nonvanishing of partial Hecke `L`-functions at `s = 1`
 
-Let `K` be a number field and `χ` a unitary Hecke character of `K` (`χ.shift = 0`) that is
-nontrivial on the norm-one idele class subgroup `C_K¹` (equivalently, not a complex power of the
-idele class norm). For every finite set `S` of finite places and every choice of uniformizers `ϖ`,
-the partial Euler product
+Let `K` be a number field and `χ ≠ 1` a unitary Hecke character of `K` (`χ.shift = 0`). For every
+finite set `S` of finite places and every choice of uniformizers `ϖ`, the partial Euler product
 
 `L^S(s, χ) = ∏_{v ∉ S} (1 - χ_v(ϖ_v) N(v) ^ (-s))⁻¹`
 
 admits a holomorphic continuation to a neighbourhood of `s = 1`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.exists_analyticAt_one_primeEulerProduct`).
 Consequently its Euler coefficients have prime density `-(m : ℂ)` for some natural number `m`
-(`TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasPrimeDensity_neg_natCast`), and if `χ ^ 2`
-is also nontrivial on `C_K¹`, then the classical `3-4-1` inequality forces the continuation not to
-vanish at `s = 1` or on the half-line `[1, ∞)`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasPrimeDensity_neg_natCast`), and if
+`χ ^ 2 ≠ 1`, then the classical `3-4-1` inequality forces the continuation not to vanish at `s = 1`
+or on the half-line `[1, ∞)`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.exists_analyticAt_one_primeEulerProduct_ne_zero`).
 
-The continuation avoids Poisson summation and follows the elementary Riemann-sum method: for a
-modulus `𝔪` whose finite congruence subgroup lies in the kernel of `χ`, take the level finite idele
-`d = (ϖ ^ 𝔪_f)⁻¹` and a small archimedean radius `r < 1` for which the archimedean tent zeta
-integral `Z_∞(χ_∞, r/3, s)` is entire and positive on the real axis. Unfolding the adelic tent
-integral over `Kˣ \ 𝔸_K^×` expresses `Z_∞(χ_∞, r/3, s) · L^{supp(𝔪)}(s, χ) · μ_f(Ô^× ∩ V)` as an
-integral of `Θ_{d, r/3}(b) χ(b) |b| ^ s`. Translating by a norm-one idele `c` with `χ(c) ≠ 1`
-cancels the main term of the theta sum up to `C |b| ^ δ (Θ_{d, r}(b) + Θ_{d, r}(b c))`, which is
-integrable for `Re s > 1 - δ`, giving holomorphy on `{s | 1 - δ < Re s}`. Dividing by the nonzero
-factors and adjusting the finitely many places between `supp(𝔪)` and `S` gives the continuation.
+If `χ` is trivial on the norm-one idele class subgroup `C_K¹`, it is a power `‖·‖ ^ (it)` of the
+idele class norm with `t ≠ 0`. Its Euler product is `ζ_K(s + it)`, which the continuation of the
+Dedekind zeta function continues to `s = 1`.
+
+If `χ` is nontrivial on `C_K¹`, the continuation avoids Poisson summation and follows the elementary
+Riemann-sum method: for a modulus `𝔪` whose finite congruence subgroup lies in the kernel of `χ`,
+take the level finite idele `d = (ϖ ^ 𝔪_f)⁻¹` and a small archimedean radius `r < 1` for which the
+archimedean tent zeta integral `Z_∞(χ_∞, r/3, s)` is entire and positive on the real axis. Unfolding
+the adelic tent integral over `Kˣ \ 𝔸_K^×` expresses
+`Z_∞(χ_∞, r/3, s) · L^{supp(𝔪)}(s, χ) · μ_f(Ô^× ∩ V)` as an integral of
+`Θ_{d, r/3}(b) χ(b) |b| ^ s`. Translating by a norm-one idele `c` with `χ(c) ≠ 1` cancels the main
+term of the theta sum up to `C |b| ^ δ (Θ_{d, r}(b) + Θ_{d, r}(b c))`, which is integrable for
+`Re s > 1 - δ`, giving holomorphy on `{s | 1 - δ < Re s}`. Dividing by the nonzero factors and
+adjusting the finitely many places between `supp(𝔪)` and `S` gives the continuation.
 
 Specializing via `MonoidHom.IsHeckeOfType.toHeckeCharacter` yields the corresponding continuation,
 prime density, and nonvanishing results for finite-idele Hecke characters of type `n`
@@ -51,13 +57,14 @@ prime density, and nonvanishing results for finite-idele Hecke characters of typ
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.HeckeCharacter.primeEulerProduct_finiteComponent_normPow`: the Euler
+  product of `‖·‖ ^ w` is `ζ_K(s + w)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_analyticAt_one_primeEulerProduct`: analytic
-  continuation at `s = 1` of the partial Euler product of a unitary Hecke character nontrivial on
-  `C_K¹`.
+  continuation at `s = 1` of the partial Euler product of a unitary Hecke character `χ ≠ 1`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_hasPrimeDensity_neg_natCast`: prime density of
   its Euler coefficients as minus a natural number.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_analyticAt_one_primeEulerProduct_ne_zero`:
-  nonvanishing at `s = 1` and on `[1, ∞)` when `χ ^ 2` is nontrivial on `C_K¹`.
+  nonvanishing at `s = 1` and on `[1, ∞)` when `χ ^ 2 ≠ 1`.
 * `MonoidHom.IsHeckeOfType.exists_analyticAt_one_primeEulerProduct`,
   `MonoidHom.IsHeckeOfType.exists_hasPrimeDensity_neg_natCast`,
   `MonoidHom.IsHeckeOfType.exists_analyticAt_one_primeEulerProduct_ne_zero`: analytic continuation,
@@ -70,8 +77,8 @@ The continuation, density, and nonvanishing arguments correspond to
 `New.IsHeckeOfType.exists_hasPrimeDensity_neg_natCast`, and `New.IsHeckeOfType.eulerProd_ne_zero`
 of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit `72fead102f` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), file `src/Lib/ClassField/HeckeL/ContinuationAtOne.lean`. Here the
-continuation is proved for complex `s` and for arbitrary unitary `HeckeCharacter K` nontrivial on
-`C_K¹`, then specialized to `MonoidHom.IsHeckeOfType`.
+continuation is proved for complex `s` and for every unitary `HeckeCharacter K` other than `1`,
+then specialized to `MonoidHom.IsHeckeOfType`.
 
 ## References
 
@@ -85,6 +92,7 @@ noncomputable section
 
 open Complex Filter IsDedekindDomain IsDedekindDomain.FiniteAdeleRing MeasureTheory Measure
   NumberField NumberField.InfinitePlace NumberField.mixedEmbedding ProbabilityTheory Topology
+open TauCeti.LFunctions
 open scoped NNReal nonZeroDivisors NumberField.AdeleRing
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
@@ -478,16 +486,28 @@ end AdelicIntegral
 
 section MainHecke
 
-/-- **Analytic continuation at `s = 1` of a partial Hecke `L`-function.** Let `χ` be a unitary
-Hecke character of a number field `K` (`χ.shift = 0`) that is nontrivial on the norm-one idele
-class subgroup `C_K¹` (equivalently, not a complex power of the idele class norm), `ϖ` a choice of
-uniformizers at all finite places, and `S` a finite set of finite places. Then the partial Euler
-product `L^S(s, χ) = ∏_{v ∉ S} (1 - χ_v(ϖ_v) N(v) ^ (-s))⁻¹` continues holomorphically at `s = 1`,
+/-- **The Euler product of a norm character** `‖·‖ ^ w` is a translate of the Dedekind zeta
+function: `∏_v (1 - N(v) ^ (-w) N(v) ^ (-s))⁻¹ = ζ_K(s + w)` for `Re (s + w) > 1`. -/
+theorem primeEulerProduct_finiteComponent_normPow
+    {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
+    (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1)) {w s : ℂ}
+    (hs : 1 < (s + w).re) :
+    primeEulerProduct (fun v ↦ ((normPow K w).finiteComponent v (ϖ v) : ℂ)) s =
+      dedekindZeta K (s + w) := by
+  rw [primeEulerProduct_def, ← (dedekindZeta_eulerProduct_hasProd hs).tprod_eq]
+  refine tprod_congr fun v ↦ ?_
+  rw [coe_finiteComponent_normPow_of_valued_eq_exp_neg_one w v (hϖ v),
+    ← Complex.cpow_sub _ _ v.natCast_absNorm_ne_zero]
+  ring_nf
+
+/-- **Analytic continuation at `s = 1` of a partial Hecke `L`-function.** Let `χ ≠ 1` be a unitary
+Hecke character of a number field `K` (`χ.shift = 0`), `ϖ` a choice of uniformizers at all finite
+places, and `S` a finite set of finite places. Then the partial Euler product
+`L^S(s, χ) = ∏_{v ∉ S} (1 - χ_v(ϖ_v) N(v) ^ (-s))⁻¹` continues holomorphically at `s = 1`,
 agreeing with the Euler product near `1` on `{s | 1 < Re s}` and on the entire real half-line
 `(1, ∞)`. -/
 theorem exists_analyticAt_one_primeEulerProduct
-    {χ : HeckeCharacter K} (hχ₀ : χ.shift = 0)
-    (hχ : ∃ c : IdeleClassGroup.normOne K, χ c ≠ 1)
+    {χ : HeckeCharacter K} (hχ₀ : χ.shift = 0) (hχ : χ ≠ 1)
     {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1))
     {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) :
@@ -496,13 +516,37 @@ theorem exists_analyticAt_one_primeEulerProduct
         F s = primeEulerProduct (Sᶜ.indicator fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) s) ∧
       (∀ s : ℝ, 1 < s →
         F s = primeEulerProduct (Sᶜ.indicator fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) s) := by
-  obtain ⟨𝔪, h𝔪⟩ := χ.exists_modulus_finitePart_eq_one
-  obtain ⟨F₀, hF₀_ana, hF₀_nhds, hF₀_real⟩ :=
-    exists_analyticAt_one_primeEulerProduct_of_modulus hχ₀ hχ hϖ h𝔪
+  -- the continuation for one finite set `T`: empty if `χ` is a power of the norm, and otherwise the
+  -- support of a modulus of `χ`
+  obtain ⟨T, F₀, hF₀_ana, hF₀_nhds, hF₀_real⟩ : ∃ (T : Finset (HeightOneSpectrum (𝓞 K)))
+      (F₀ : ℂ → ℂ), AnalyticAt ℂ F₀ 1 ∧
+      (∀ᶠ s in 𝓝 (1 : ℂ), 1 < s.re → F₀ s = primeEulerProduct
+        ((T : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator
+          fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) s) ∧
+      (∀ s : ℝ, 1 < s → F₀ s = primeEulerProduct
+        ((T : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator
+          fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) s) := by
+    by_cases h : ∀ c : IdeleClassGroup.normOne K, χ c = 1
+    · obtain ⟨w, rfl⟩ := χ.forall_apply_normOne_eq_one_iff.mp h
+      rw [shift_normPow] at hχ₀
+      have hw : (1 : ℂ) + w ≠ 1 := fun h0 ↦ hχ (by rw [add_eq_left.mp h0, normPow_zero])
+      have hEq {s : ℂ} (hs : 1 < s.re) : dedekindZetaC K (s + w) =
+          primeEulerProduct (((∅ : Finset (HeightOneSpectrum (𝓞 K))) :
+            Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator
+              fun v ↦ ((normPow K w).finiteComponent v (ϖ v) : ℂ)) s := by
+        have hs' : 1 < (s + w).re := by simpa [hχ₀] using hs
+        rw [Finset.coe_empty, Set.compl_empty, Set.indicator_univ,
+          primeEulerProduct_finiteComponent_normPow hϖ hs', dedekindZetaC_eq_dedekindZeta K hs']
+      exact ⟨∅, fun s ↦ dedekindZetaC K (s + w),
+        (analyticAt_dedekindZetaC K hw).comp (f := fun s ↦ s + w) (by fun_prop),
+        .of_forall fun s hs ↦ hEq hs, fun s hs ↦ hEq (by simpa using hs)⟩
+    · obtain ⟨𝔪, h𝔪⟩ := χ.exists_modulus_finitePart_eq_one
+      exact ⟨𝔪.support, exists_analyticAt_one_primeEulerProduct_of_modulus hχ₀
+        (not_forall.mp h) hϖ h𝔪⟩
   obtain ⟨R, hR_ana, hR_eq⟩ := TauCeti.primeEulerProduct_swap_finset
     (a := fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ))
     (fun v ↦ (norm_finiteComponent_eq_one_of_shift_eq_zero hχ₀ v (ϖ v)).le)
-    𝔪.support hS.toFinset (s₀ := 1) (by simp)
+    T hS.toFinset (s₀ := 1) (by simp)
   have hS_eq : (hS.toFinset : Set (HeightOneSpectrum (𝓞 K))) = S := hS.coe_toFinset
   refine ⟨fun s ↦ F₀ s * R s, hF₀_ana.mul hR_ana, ?_, fun s hs ↦ ?_⟩
   · filter_upwards [hF₀_nhds] with s hFs hs
@@ -519,11 +563,10 @@ private theorem norm_indicator_finiteComponent_le_one
     (norm_finiteComponent_eq_one_of_shift_eq_zero hχ₀ v (ϖ v)).le
 
 /-- **Prime density of Euler coefficients of a unitary Hecke character.** For a unitary Hecke
-character `χ` nontrivial on `C_K¹`, the Euler coefficients outside any finite set `S` have prime
+character `χ ≠ 1`, the Euler coefficients outside any finite set `S` have prime
 density `-(m : ℂ)` for some natural number `m`. -/
 theorem exists_hasPrimeDensity_neg_natCast
-    {χ : HeckeCharacter K} (hχ₀ : χ.shift = 0)
-    (hχ : ∃ c : IdeleClassGroup.normOne K, χ c ≠ 1)
+    {χ : HeckeCharacter K} (hχ₀ : χ.shift = 0) (hχ : χ ≠ 1)
     {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1))
     {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) :
@@ -538,12 +581,11 @@ theorem exists_hasPrimeDensity_neg_natCast
   exact (hF_real s hs).symm
 
 /-- **Nonvanishing at `s = 1` of a partial Hecke `L`-function.** If `χ` is a unitary Hecke
-character whose square is nontrivial on `C_K¹`, then for every finite set `S` of finite places and
+character with `χ ^ 2 ≠ 1`, then for every finite set `S` of finite places and
 every choice of uniformizers `ϖ`, the partial Euler product `L^S(s, χ)` continues holomorphically
 at `s = 1` and does not vanish at `s = 1` or at any real `s ≥ 1`. -/
 theorem exists_analyticAt_one_primeEulerProduct_ne_zero
-    {χ : HeckeCharacter K} (hχ₀ : χ.shift = 0)
-    (hχ₂ : ∃ c : IdeleClassGroup.normOne K, χ c ^ 2 ≠ 1)
+    {χ : HeckeCharacter K} (hχ₀ : χ.shift = 0) (hχ₂ : χ ^ 2 ≠ 1)
     {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
     (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1))
     {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) :
@@ -553,13 +595,10 @@ theorem exists_analyticAt_one_primeEulerProduct_ne_zero
       (∀ s : ℝ, 1 < s →
         F s = primeEulerProduct (Sᶜ.indicator fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) s) ∧
       (∀ s : ℝ, 1 ≤ s → F s ≠ 0) := by
-  have hχ₁ : ∃ c : IdeleClassGroup.normOne K, χ c ≠ 1 :=
-    let ⟨c, hc⟩ := hχ₂; ⟨c, fun h ↦ hc (by simp [h])⟩
+  have hχ₁ : χ ≠ 1 := fun h ↦ hχ₂ (h.symm ▸ one_pow (M := HeckeCharacter K) 2)
   have hχ₂₀ : (χ ^ 2).shift = 0 := by rw [sq, shift_mul, hχ₀, add_zero]
-  have hχ₂' : ∃ c : IdeleClassGroup.normOne K, (χ ^ 2) c ≠ 1 := by
-    simpa only [pow_apply] using hχ₂
   obtain ⟨F, hF_ana, hF_nhds, hF_real⟩ := exists_analyticAt_one_primeEulerProduct hχ₀ hχ₁ hϖ hS
-  obtain ⟨G, hG_ana, -, hG_real⟩ := exists_analyticAt_one_primeEulerProduct hχ₂₀ hχ₂' hϖ hS
+  obtain ⟨G, hG_ana, -, hG_real⟩ := exists_analyticAt_one_primeEulerProduct hχ₂₀ hχ₂ hϖ hS
   have ha := norm_indicator_finiteComponent_le_one hχ₀ ϖ S
   have hsq : (Sᶜ.indicator fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) ^ 2 =
       Sᶜ.indicator fun v ↦ ((χ ^ 2).finiteComponent v (ϖ v) : ℂ) := by
@@ -607,7 +646,7 @@ theorem exists_analyticAt_one_primeEulerProduct {ψ : 𝔸ᶠ[K]ˣ →* ℂˣ} {
         F s = TauCeti.primeEulerProduct (Sᶜ.indicator (ψ.heckeCoeff ϖ)) s) := by
   simpa only [hψ.finiteComponent_toHeckeCharacter] using
     HeckeCharacter.exists_analyticAt_one_primeEulerProduct hψ.shift_toHeckeCharacter
-      (hψ.exists_toHeckeCharacter_normOne_ne_one hψ₁) hϖ hS
+      (hψ.toHeckeCharacter_ne_one hψ₁) hϖ hS
 
 /-- **Prime density for `MonoidHom.IsHeckeOfType`.** If `ψ` is a nontrivial Hecke character of
 type `n`, then its Euler coefficients outside any finite set `S` have prime density `-(m : ℂ)` for
@@ -620,7 +659,7 @@ theorem exists_hasPrimeDensity_neg_natCast {ψ : 𝔸ᶠ[K]ˣ →* ℂˣ} {n : I
     ∃ m : ℕ, TauCeti.HasPrimeDensity (Sᶜ.indicator (ψ.heckeCoeff ϖ)) (-(m : ℂ)) := by
   simpa only [hψ.finiteComponent_toHeckeCharacter] using
     HeckeCharacter.exists_hasPrimeDensity_neg_natCast hψ.shift_toHeckeCharacter
-      (hψ.exists_toHeckeCharacter_normOne_ne_one hψ₁) hϖ hS
+      (hψ.toHeckeCharacter_ne_one hψ₁) hϖ hS
 
 /-- **Nonvanishing at `s = 1` for `MonoidHom.IsHeckeOfType`.** If `ψ` is a Hecke character of type
 `n` with `ψ ^ 2 ≠ 1`, then for every finite set `S` of finite places and every choice of
@@ -637,12 +676,8 @@ theorem exists_analyticAt_one_primeEulerProduct_ne_zero {ψ : 𝔸ᶠ[K]ˣ →* 
       (∀ s : ℝ, 1 < s →
         F s = TauCeti.primeEulerProduct (Sᶜ.indicator (ψ.heckeCoeff ϖ)) s) ∧
       (∀ s : ℝ, 1 ≤ s → F s ≠ 0) := by
-  have hnorm₂ : ∃ c : IdeleClassGroup.normOne K, hψ.toHeckeCharacter c ^ 2 ≠ 1 := by
-    obtain ⟨c, hc⟩ := (hψ.pow 2).exists_toHeckeCharacter_normOne_ne_one hψ₂
-    rw [hψ.toHeckeCharacter_pow 2, sq] at hc
-    exact ⟨c, by rwa [sq]⟩
   simpa only [hψ.finiteComponent_toHeckeCharacter] using
     HeckeCharacter.exists_analyticAt_one_primeEulerProduct_ne_zero hψ.shift_toHeckeCharacter
-      hnorm₂ hϖ hS
+      (hψ.toHeckeCharacter_pow 2 ▸ (hψ.pow 2).toHeckeCharacter_ne_one hψ₂) hϖ hS
 
 end MonoidHom.IsHeckeOfType

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Basic
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.StarImmersion
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 
@@ -134,6 +134,12 @@ theorem isStarMImmersion_modelWithCornersSelf_iff {f : Realization K → E} :
     IsStarMImmersion 𝓘(ℝ, E) n f ↔ IsStarImmersion n f := by
   simp only [isStarMImmersion_iff, isStarImmersion_iff, extChartAt_model_space_eq_id,
     PartialEquiv.refl_coe, id_comp]
+
+/-- Every map from the realization of a complex on an empty vertex type is a star immersion: the
+complex has no simplices. -/
+theorem isStarMImmersion_of_isEmpty [IsEmpty ι] (f : Realization K → M) : IsStarMImmersion I n f :=
+  isStarMImmersion_iff.mpr ⟨fun σ => isEmptyElim (K.isRelLowerSet_faces σ.property).1.choose,
+    fun σ => isEmptyElim (K.isRelLowerSet_faces σ.property).1.choose⟩
 
 /-- The segment curve from `b` towards `x` in a closed simplex, followed by a map `g`, extended to
 `ℝ` by `IccExtend`, is continuous when `g` is, and starts at `g b`. -/

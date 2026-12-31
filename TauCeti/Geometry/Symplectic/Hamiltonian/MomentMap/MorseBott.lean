@@ -28,7 +28,7 @@ fixed by the differentials of all elements of `T_ξ`
 (`TauCeti.SmoothTwoForm.IsMomentMap.criticalHessian_apply_eq_zero_iff`), the fixed tangent subspace
 `TauCeti.fixedTangentSubspace`. This file proves that `μ^ξ` is a **Morse–Bott function** when
 `T_ξ` preserves a smooth Riemannian metric, for instance when `G` is compact and `M` is σ-compact:
-for manifolds modelled on a finite-dimensional real vector space (model `𝓘(ℝ, E')`), its critical
+for manifolds without boundary modelled on a finite-dimensional real vector space, its critical
 set is a disjoint union of embedded submanifolds, along each of which the null space of the Hessian
 is exactly the tangent space. Unqualified names below are in the namespace
 `TauCeti.SmoothTwoForm.IsMomentMap`.
@@ -91,8 +91,6 @@ Unless otherwise noted, declarations are in the namespace `TauCeti.SmoothTwoForm
 * `isNondegenerateCriticalSubmanifold_of_fixedTangentSubspace_le`: a smooth embedding into
   `M^{T_ξ}` whose tangent images contain the fixed tangent subspaces of `T_ξ` is a Morse–Bott
   critical submanifold of `μ^ξ`.
-* `criticalPoints_eq_iUnion_fixedPointsOfFinrank`: the critical set of `μ^ξ` is the union of the
-  sets `M^{T_ξ}_d`.
 * `exists_isNondegenerateCriticalSubmanifold_of_subset_fixedPointsOfFinrank`: if `T_ξ` acts by
   isometries of a smooth metric, each subset of `M^{T_ξ}_d` open in `M^{T_ξ}` is a Morse–Bott
   critical submanifold of `μ^ξ`, with tangent spaces the fixed tangent subspaces.
@@ -101,8 +99,8 @@ Unless otherwise noted, declarations are in the namespace `TauCeti.SmoothTwoForm
 * `exists_isNondegenerateCriticalSubmanifold_of_subset_fixedPointsOfFinrank_of_compactSpace`,
   `exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compactSpace`: the same for
   a compact group acting on a σ-compact manifold, without a metric.
-* `isMorseBott`: for a compact group acting on a σ-compact manifold modelled on a
-  finite-dimensional space, every component `μ^ξ` is a Morse–Bott function.
+* `isMorseBott`: for a compact group acting on a σ-compact manifold without boundary modelled on
+  a finite-dimensional space, every component `μ^ξ` is a Morse–Bott function.
 * `exists_isNondegenerateCriticalSubmanifold_orbit`: if a closed subgroup commuting with `T_ξ` has
   finitely many orbits on the critical set of `μ^ξ`, each of these orbits is a Morse–Bott critical
   submanifold of `μ^ξ`.
@@ -184,16 +182,19 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 section General
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [T2Space G]
   [IsTopologicalGroup G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {ξ : GroupLieAlgebra I G}
+
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless]
+  [T2Space M]
 
 omit [T2Space G] [IsTopologicalGroup G] [I'.Boundaryless] [T2Space M] in
 /-- At a critical point of `μ^ξ`, the fundamental vector field `ξ_M` vanishes. -/
@@ -223,16 +224,6 @@ theorem isNondegenerateCriticalSubmanifold_of_fixedTangentSubspace_le
   rw [mem_fixedTangentSubspace_iff_of_mem_fixedPoints (hfix s)]
   exact fun g ↦ (h.criticalHessian_apply_eq_zero_iff hσ
     (h.fundamentalVectorField_eq_zero_of_mem_criticalPoints hσ (hcrit s)) v).1 hv g g.property
-
-/-- **The critical set of `μ^ξ` is the union of the fixed sets `M^{T_ξ}_d`**, the points fixed by
-the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` at which the fixed tangent subspace of `T_ξ` has
-dimension `d`. -/
-theorem criticalPoints_eq_iUnion_fixedPointsOfFinrank
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
-    (hσ : σ.IsNondegenerate) (ξ : GroupLieAlgebra I G) :
-    criticalPoints I' (fun y ↦ μ y ξ) =
-      ⋃ d, fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d := by
-  rw [h.criticalPoints_eq_fixedPoints hσ, iUnion_fixedPointsOfFinrank]
 
 section Index
 
@@ -315,9 +306,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   [IsTopologicalGroup G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {M : Type*} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold 𝓘(ℝ, E') ∞ M] [T2Space M]
-  [MulAction G M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M]
-  {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {ξ : GroupLieAlgebra I G}
 
 /-- **Open parts of the critical set of a single dimension are Morse–Bott.** Suppose that the
@@ -328,24 +320,24 @@ dimension `d`, `s` is a smooth manifold modelled on `L` whose inclusion into `M`
 embedding and a nondegenerate critical submanifold of the component `μ^ξ`, with tangent image at
 each point the fixed tangent subspace of `T_ξ`. -/
 theorem exists_isNondegenerateCriticalSubmanifold_of_subset_fixedPointsOfFinrank
-    [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E') x)]
-    [IsContMDiffRiemannianBundle 𝓘(ℝ, E') ∞ E' (fun x : M ↦ TangentSpace 𝓘(ℝ, E') x)]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    [RiemannianBundle (fun x : M ↦ TangentSpace I' x)]
+    [IsContMDiffRiemannianBundle I' ∞ E' (fun x : M ↦ TangentSpace I' x)]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : σ.IsNondegenerate)
-    (hK : ∀ g ∈ Lie.closedOneParameterSubgroup ξ, ∀ (x : M) (u w : TangentSpace 𝓘(ℝ, E') x),
-      inner ℝ (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (g • ·) x u) (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (g • ·) x w) =
+    (hK : ∀ g ∈ Lie.closedOneParameterSubgroup ξ, ∀ (x : M) (u w : TangentSpace I' x),
+      inner ℝ (mfderiv I' I' (g • ·) x u) (mfderiv I' I' (g • ·) x w) =
         inner ℝ u w)
     {s : Set M} {d : ℕ} {L : Submodule ℝ E'} (hL : Module.finrank ℝ L = d)
-    (hsd : s ⊆ fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d)
+    (hsd : s ⊆ fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d)
     (hs : IsOpen ((↑) ⁻¹' s : Set (MulAction.fixedPoints (Lie.closedOneParameterSubgroup ξ) M))) :
     ∃ C : ChartedSpace L s, letI := C
       IsManifold 𝓘(ℝ, L) ∞ s ∧
-        ∃ hi : IsSmoothEmbedding 𝓘(ℝ, L) 𝓘(ℝ, E') ∞ (Subtype.val : s → M),
+        ∃ hi : IsSmoothEmbedding 𝓘(ℝ, L) I' ∞ (Subtype.val : s → M),
           (SmoothEmbedding.ofIsSmoothEmbedding _ hi).IsNondegenerateCriticalSubmanifold
               (fun y ↦ μ y ξ) ∧
-            ∀ y : s, LinearMap.range (mfderiv 𝓘(ℝ, L) 𝓘(ℝ, E') Subtype.val y).toLinearMap =
-              fixedTangentSubspace 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) (y : M) := by
-  have : ContMDiffConstSMul 𝓘(ℝ, E') ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
+            ∀ y : s, LinearMap.range (mfderiv 𝓘(ℝ, L) I' Subtype.val y).toLinearMap =
+              fixedTangentSubspace I' (Lie.closedOneParameterSubgroup ξ) (y : M) := by
+  have : ContMDiffConstSMul I' ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
   obtain ⟨C, hman, hemb, hrange⟩ :=
     exists_isSmoothEmbedding_of_subset_fixedPointsOfFinrank (K := Lie.closedOneParameterSubgroup ξ)
       (fun g ↦ hK g g.property) hL hsd hs
@@ -363,27 +355,27 @@ smooth embedding and a nondegenerate critical submanifold of the component `μ^�
 image at each point the fixed tangent subspace of `T_ξ`. These sets cover the critical set of `μ^ξ`
 (`criticalPoints_eq_iUnion_fixedPointsOfFinrank`). -/
 theorem exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank
-    [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E') x)]
-    [IsContMDiffRiemannianBundle 𝓘(ℝ, E') ∞ E' (fun x : M ↦ TangentSpace 𝓘(ℝ, E') x)]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    [RiemannianBundle (fun x : M ↦ TangentSpace I' x)]
+    [IsContMDiffRiemannianBundle I' ∞ E' (fun x : M ↦ TangentSpace I' x)]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : σ.IsNondegenerate)
-    (hK : ∀ g ∈ Lie.closedOneParameterSubgroup ξ, ∀ (x : M) (u w : TangentSpace 𝓘(ℝ, E') x),
-      inner ℝ (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (g • ·) x u) (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (g • ·) x w) =
+    (hK : ∀ g ∈ Lie.closedOneParameterSubgroup ξ, ∀ (x : M) (u w : TangentSpace I' x),
+      inner ℝ (mfderiv I' I' (g • ·) x u) (mfderiv I' I' (g • ·) x w) =
         inner ℝ u w)
     {d : ℕ} {L : Submodule ℝ E'} (hL : Module.finrank ℝ L = d) :
     ∃ C : ChartedSpace L
-        (fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d), letI := C
+        (fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d), letI := C
       IsManifold 𝓘(ℝ, L) ∞
-          (fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d) ∧
-        ∃ hi : IsSmoothEmbedding 𝓘(ℝ, L) 𝓘(ℝ, E') ∞
-          (Subtype.val : fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d →
+          (fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d) ∧
+        ∃ hi : IsSmoothEmbedding 𝓘(ℝ, L) I' ∞
+          (Subtype.val : fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d →
             M),
           (SmoothEmbedding.ofIsSmoothEmbedding _ hi).IsNondegenerateCriticalSubmanifold
               (fun y ↦ μ y ξ) ∧
-            ∀ y : fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d,
-              LinearMap.range (mfderiv 𝓘(ℝ, L) 𝓘(ℝ, E') Subtype.val y).toLinearMap =
-                fixedTangentSubspace 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) (y : M) :=
-  have : ContMDiffConstSMul 𝓘(ℝ, E') ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
+            ∀ y : fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d,
+              LinearMap.range (mfderiv 𝓘(ℝ, L) I' Subtype.val y).toLinearMap =
+                fixedTangentSubspace I' (Lie.closedOneParameterSubgroup ξ) (y : M) :=
+  have : ContMDiffConstSMul I' ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
   h.exists_isNondegenerateCriticalSubmanifold_of_subset_fixedPointsOfFinrank hσ hK hL subset_rfl
     (isOpen_preimage_val_fixedPointsOfFinrank (K := Lie.closedOneParameterSubgroup ξ)
       (fun g ↦ hK g g.property) d)
@@ -398,18 +390,18 @@ nondegenerate critical submanifold of the component `μ^ξ`, with tangent image 
 fixed tangent subspace of `T_ξ`. -/
 theorem exists_isNondegenerateCriticalSubmanifold_of_subset_fixedPointsOfFinrank_of_compactSpace
     [CompactSpace G] [SigmaCompactSpace M]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : σ.IsNondegenerate) {s : Set M} {d : ℕ} {L : Submodule ℝ E'}
     (hL : Module.finrank ℝ L = d)
-    (hsd : s ⊆ fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d)
+    (hsd : s ⊆ fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d)
     (hs : IsOpen ((↑) ⁻¹' s : Set (MulAction.fixedPoints (Lie.closedOneParameterSubgroup ξ) M))) :
     ∃ C : ChartedSpace L s, letI := C
       IsManifold 𝓘(ℝ, L) ∞ s ∧
-        ∃ hi : IsSmoothEmbedding 𝓘(ℝ, L) 𝓘(ℝ, E') ∞ (Subtype.val : s → M),
+        ∃ hi : IsSmoothEmbedding 𝓘(ℝ, L) I' ∞ (Subtype.val : s → M),
           (SmoothEmbedding.ofIsSmoothEmbedding _ hi).IsNondegenerateCriticalSubmanifold
               (fun y ↦ μ y ξ) ∧
-            ∀ y : s, LinearMap.range (mfderiv 𝓘(ℝ, L) 𝓘(ℝ, E') Subtype.val y).toLinearMap =
-              fixedTangentSubspace 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) (y : M) :=
+            ∀ y : s, LinearMap.range (mfderiv 𝓘(ℝ, L) I' Subtype.val y).toLinearMap =
+              fixedTangentSubspace I' (Lie.closedOneParameterSubgroup ξ) (y : M) :=
   of_forall_riemannianBundle_inner_mfderiv I G fun hG ↦
     h.exists_isNondegenerateCriticalSubmanifold_of_subset_fixedPointsOfFinrank hσ
       (fun a _ ↦ hG a) hL hsd hs
@@ -423,23 +415,24 @@ fixed tangent subspace has dimension `d` is a smooth manifold modelled on `L` wh
 tangent image at each point the fixed tangent subspace of `T_ξ`. -/
 theorem exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compactSpace
     [CompactSpace G] [SigmaCompactSpace M]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : σ.IsNondegenerate) {d : ℕ} {L : Submodule ℝ E'} (hL : Module.finrank ℝ L = d) :
     ∃ C : ChartedSpace L
-        (fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d), letI := C
+        (fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d), letI := C
       IsManifold 𝓘(ℝ, L) ∞
-          (fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d) ∧
-        ∃ hi : IsSmoothEmbedding 𝓘(ℝ, L) 𝓘(ℝ, E') ∞
-          (Subtype.val : fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d →
+          (fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d) ∧
+        ∃ hi : IsSmoothEmbedding 𝓘(ℝ, L) I' ∞
+          (Subtype.val : fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d →
             M),
           (SmoothEmbedding.ofIsSmoothEmbedding _ hi).IsNondegenerateCriticalSubmanifold
               (fun y ↦ μ y ξ) ∧
-            ∀ y : fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d,
-              LinearMap.range (mfderiv 𝓘(ℝ, L) 𝓘(ℝ, E') Subtype.val y).toLinearMap =
-                fixedTangentSubspace 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) (y : M) :=
+            ∀ y : fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d,
+              LinearMap.range (mfderiv 𝓘(ℝ, L) I' Subtype.val y).toLinearMap =
+                fixedTangentSubspace I' (Lie.closedOneParameterSubgroup ξ) (y : M) :=
   of_forall_riemannianBundle_inner_mfderiv I G fun hG ↦
     h.exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank hσ (fun a _ ↦ hG a) hL
 
+omit [T2Space G] [IsTopologicalGroup G] in
 /-- **The components of the moment map of a compact group action are Morse–Bott functions.** For
 a compact Lie group `G` acting smoothly on a σ-compact manifold with a nondegenerate two-form `σ`
 and moment map `μ`, and for every `ξ` in the Lie algebra, the component `μ^ξ` is a Morse–Bott
@@ -447,16 +440,18 @@ function: near each critical point a smooth chart flattens the critical set, the
 closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}`, onto a linear subspace whose preimage under the derivative
 of the chart is the kernel of the Hessian of `μ^ξ` at each critical point of the chart. -/
 theorem isMorseBott [CompactSpace G] [SigmaCompactSpace M]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : σ.IsNondegenerate) (ξ : GroupLieAlgebra I G) :
-    IsMorseBott 𝓘(ℝ, E') fun y ↦ μ y ξ := by
-  have : IsManifold 𝓘(ℝ, E') 2 M := .of_le (n := ∞) (by simp)
+    IsMorseBott I' fun y ↦ μ y ξ := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := I.t2Space_of_lieGroup ∞ (G := G)
+  have : IsManifold I' 2 M := .of_le (n := ∞) (by simp)
   refine ⟨h.contMDiff ξ, fun x hx ↦ ?_⟩
   -- A critical point lies on one of the Morse–Bott critical submanifolds `M^{T_ξ}_d`.
   obtain ⟨d, hd⟩ := mem_iUnion.1 (h.criticalPoints_eq_iUnion_fixedPointsOfFinrank hσ ξ ▸ hx)
   -- The fixed tangent subspace at `x`, of dimension `d`, is a subspace of the model `E'`, which is
   -- the tangent space `T_x M` by definition.
-  let L : Submodule ℝ E' := fixedTangentSubspace 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) x
+  let L : Submodule ℝ E' := fixedTangentSubspace I' (Lie.closedOneParameterSubgroup ξ) x
   obtain ⟨C, -, hemb, hcrit, -⟩ :=
     h.exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compactSpace hσ
       (L := L) (mem_fixedPointsOfFinrank.1 hd).2
@@ -476,52 +471,53 @@ whose inclusion into `M` is a smooth embedding, the `Z`-orbit of `p` is an open 
 `M^{T_ξ}_d`, and the inclusion of `U` into `M` is a nondegenerate critical submanifold of `μ^ξ`,
 whose tangent space at each point is the space of tangent vectors fixed by `T_ξ`. -/
 theorem exists_isNondegenerateCriticalSubmanifold_orbit [CompactSpace G] [SigmaCompactSpace M]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     (hσ : σ.IsNondegenerate) {Z : Subgroup G} (hZc : IsClosed (Z : Set G))
     (hZ : Z ≤ Subgroup.centralizer (Lie.closedOneParameterSubgroup ξ : Set G))
-    (hfin : (MulAction.orbit Z '' criticalPoints 𝓘(ℝ, E') fun y ↦ μ y ξ).Finite) {p : M}
-    (hp : p ∈ criticalPoints 𝓘(ℝ, E') fun y ↦ μ y ξ) {d : ℕ}
+    (hfin : (MulAction.orbit Z '' criticalPoints I' fun y ↦ μ y ξ).Finite) {p : M}
+    (hp : p ∈ criticalPoints I' fun y ↦ μ y ξ) {d : ℕ}
     (hd : Module.finrank ℝ
-      (fixedTangentSubspace 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) p) = d)
+      (fixedTangentSubspace I' (Lie.closedOneParameterSubgroup ξ) p) = d)
     {L : Submodule ℝ E'} (hL : Module.finrank ℝ L = d) :
     ∃ (_ : ChartedSpace L
-        (fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d))
+        (fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d))
       (_ : IsManifold 𝓘(ℝ, L) ∞
-        (fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d))
-      (hi : IsSmoothEmbedding 𝓘(ℝ, L) 𝓘(ℝ, E') ∞
-        (Subtype.val : fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d → M))
+        (fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d))
+      (hi : IsSmoothEmbedding 𝓘(ℝ, L) I' ∞
+        (Subtype.val : fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d → M))
       (U : TopologicalSpace.Opens
-        (fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d)),
+        (fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d)),
       range (Subtype.val ∘ (Subtype.val : U → _)) = MulAction.orbit Z p ∧
         SmoothEmbedding.IsNondegenerateCriticalSubmanifold
           ((SmoothEmbedding.ofIsSmoothEmbedding _ hi).compLocalDiffeomorph (Subtype.val : U → _)
             isLocalDiffeomorph_subtype_val Topology.IsEmbedding.subtypeVal)
           (fun y ↦ μ y ξ) ∧
         ∀ y : U, LinearMap.range
-            (mfderiv 𝓘(ℝ, L) 𝓘(ℝ, E') (Subtype.val ∘ (Subtype.val : U → _)) y).toLinearMap =
-          fixedTangentSubspace 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ)
+            (mfderiv 𝓘(ℝ, L) I' (Subtype.val ∘ (Subtype.val : U → _)) y).toLinearMap =
+          fixedTangentSubspace I' (Lie.closedOneParameterSubgroup ξ)
             ((Subtype.val ∘ (Subtype.val : U → _)) y) := by
   obtain ⟨C, hman, hi, hMB, hrange⟩ :=
     h.exists_isNondegenerateCriticalSubmanifold_fixedPointsOfFinrank_of_compactSpace hσ (ξ := ξ) hL
   let := C
   have := hman
   have hcrit := h.criticalPoints_eq_fixedPoints hσ ξ
-  have : ContMDiffConstSMul 𝓘(ℝ, E') ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
+  have : ContMDiffConstSMul I' ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have : CompactSpace Z := isCompact_iff_compactSpace.mp hZc.isCompact
   -- The `Z`-orbits are compact, hence closed, and `Z` preserves `M^{T_ξ}_d`.
   have hclosed (q : M) : IsClosed (MulAction.orbit Z q) :=
     (isCompact_range (continuous_subtypeVal.smul continuous_const)).isClosed
   have hsub : MulAction.orbit Z p ⊆
-      fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d := by
+      fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d := by
     rintro _ ⟨k, rfl⟩
     exact (smul_mem_fixedPointsOfFinrank_iff (n := ∞) (by simp)
       (Subgroup.centralizer_le_normalizer _ (hZ k.property))).2
       (mem_fixedPointsOfFinrank.2 ⟨hcrit ▸ hp, hd⟩)
   -- Finitely many closed `Z`-orbits meet `M^{T_ξ}_d`, so each of them is open in it.
-  have hU := (isClopen_preimage_val_orbit_of_finite (hfin.subset <| image_mono <|
-    hcrit ▸ fixedPointsOfFinrank_subset_fixedPoints (I := 𝓘(ℝ, E')) d) (fun q _ ↦ hclosed q)
-      p).isOpen
+  have hU := ((hfin.subset <| image_mono <|
+    hcrit ▸ fixedPointsOfFinrank_subset_fixedPoints (I := I') d)
+      |>.isClopen_preimage_val_orbit
+        (fun q _ ↦ (hclosed q).preimage continuous_subtypeVal) p).isOpen
   refine ⟨C, hman, hi, ⟨_, hU⟩, ?_, hMB.compLocalDiffeomorph (by simp) _ _, fun y ↦ ?_⟩
   · rw [range_comp, Subtype.range_coe, TopologicalSpace.Opens.coe_mk,
       Subtype.image_preimage_coe, inter_eq_right.2 hsub]

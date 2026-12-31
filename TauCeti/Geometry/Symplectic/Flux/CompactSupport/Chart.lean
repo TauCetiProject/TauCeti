@@ -12,7 +12,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.VectorSpace
 import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+import TauCeti.Geometry.Manifold.ContMDiff.Chart.Cutoff
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Topology.OpenPartialHomeomorph.Support
 
@@ -141,12 +141,12 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow 
         (fun z ↦ (⟨z, Y z⟩ : TangentBundle 𝓘(ℝ, V) V)) :=
       (SymplecticForm.isNondegenerate_constSmooth ω₀).contMDiff_hamiltonianVectorField (n := 1)
         (by simp) (hF.contMDiff.of_le (by simp))
-    have hψ := ω₀.flowOf_hamiltonianVectorField_constSmooth (hF.of_le (by simp)) hX
+    have hψ := ω₀.flowOf_hamiltonianVectorField_constSmooth hX
     have hXY (y : M) (hy : y ∈ κ.source) : mfderiv I 𝓘(ℝ, V) κ y (X y) = Y (κ y) := by
       simp only [Y, SymplecticForm.hamiltonianVectorField_constSmooth]
       exact mfderiv_hamiltonianVectorField_eq hnd hκσ hy (hfeq y hy)
         (hF.differentiable (by simp) _)
-    obtain ⟨-, h⟩ := κ.flowOf_eq_symm_flowOf (by simp) hv hY hXY hx
+    obtain ⟨-, h⟩ := κ.flowOf_eq_symm_flowOf (by simp) hY.contMDiffOn hXY hx
       ((ω₀.isCompleteVectorField_hamiltonianVectorField_constSmooth hX).mem_flowDomain a _)
       fun s _ ↦ by rw [hψ]; exact ω₀.mapsTo_hamiltonianFlow F hX hFt s (κ.map_source hx)
     rw [Diffeotopy.final_apply, globalFlowDiffeotopy_apply, Set.Icc.coe_one, mul_one,

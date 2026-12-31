@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Family
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.KoszulVariation
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Koszul.Variation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
@@ -43,7 +43,7 @@ Consequently the derivative at `t` of `s ↦ ∇^{c s}_v Y` depends only on `c t
 The proof differentiates the Koszul formula `2 g_s(∇ˢ_X Y, Z) = K_{g_s}(X, Y, Z)` in `s`. The
 parameter derivative of the Koszul expression is the Koszul expression of `h`
 (`TauCeti.Manifold.hasDerivAt_koszulBilinear`, in
-`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.KoszulVariation`).
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Koszul.Variation`).
 Differentiability of `s ↦ ∇ˢ_v Y` comes from writing it as `g_s⁻¹` applied to half the Koszul
 covector, and the identity
 `TauCeti.Manifold.koszulBilinear_sub_two_mul_apply_eq_derivBilinearTensor` turns
@@ -476,7 +476,8 @@ private theorem contMDiffOn_apply_deriv_difference [IsManifold IP 1 P]
       s := by
   set h := g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)
   have hh := g.contMDiff_variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)
-  have hcovX := (hcov.self_of_nhds.contMDiffOn le_rfl hs (by simpa using hX)).clm_bundle_apply hY
+  have hcovX := (hcov.self_of_nhds.contMDiffOn le_rfl (by simp) hs
+    (by simpa using hX)).clm_bundle_apply hY
   have hK := (contMDiffOn_const (c := (2 : ℝ)⁻¹)).mul
     (contMDiffOn_koszulBilinear (n := ∞) (m := ∞) (b := h) hs (by simp)
       (by simpa using hh.contMDiffOn) (by simpa using hY) (by simpa using hX)

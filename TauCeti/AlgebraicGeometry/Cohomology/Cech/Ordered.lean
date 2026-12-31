@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Ordered.HomotopyEquiv
-public import Mathlib.Algebra.Homology.Embedding.Extend
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Ordered.Extend
 
 /-!
 # Ordered Čech complexes of modules
@@ -16,7 +17,8 @@ import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
 The ordered Čech complex of a family of opens, built from strictly increasing tuples, is
 homotopy equivalent to the full Čech complex. This module extends both complexes by zero to
 integer degrees and proves that the comparison `orderedCechComplexToExtend` remains a
-homotopy equivalence.
+homotopy equivalence. For a finite family, `isStrictlyLE_orderedCechComplex` shows that the
+ordered complex is zero in degrees at least the size of the index type.
 -/
 
 public section
@@ -40,6 +42,13 @@ in negative degrees. -/
 abbrev orderedCechComplex [LinearOrder ι] : CochainComplex (ModuleCat.{u} R) ℤ :=
   ((strictMonoCechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).extend
     embeddingUpNat
+
+/-- In degrees at least the number of members of `U`, the ordered Čech complex is zero. -/
+lemma isStrictlyLE_orderedCechComplex [LinearOrder ι] [Finite ι] :
+    (orderedCechComplex R U M).IsStrictlyLE (Nat.card ι - 1) := by
+  rw [CochainComplex.isStrictlyLE_iff]
+  intro i hi
+  exact isZero_strictMonoCechComplexFunctor_obj_extend_X U _ i (by omega)
 
 variable (R) in
 /-- The comparison from the ordered Čech complex `Čₒ(U, M)` to the Čech complex `Č(U, M)`, both

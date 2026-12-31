@@ -54,6 +54,8 @@ moreover a strict ordered ring (`IsStrictOrderedRing`).
   semidefinite.
 * `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`: under connectedness, its isotropic
   vectors are exactly the vectors proportional to `m`.
+* `Matrix.dotProduct_mulVec_neg_of_mulVec_eq_zero`: under connectedness, the quadratic form is
+  negative at every nonzero vector vanishing at some index.
 * `Matrix.mulVec_eq_zero_iff_of_mulVec_eq_zero`: under the same hypotheses, so is its kernel.
 * `Matrix.dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero`,
   `Matrix.dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`,
@@ -178,6 +180,22 @@ theorem dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
         dotProduct_zero]
     rw [hscale] at h₀
     exact (mul_eq_zero.mp h₀).resolve_left (pow_ne_zero 2 (hm i₀).ne')
+
+/-- Under the hypotheses of `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`, the quadratic
+form of `A` is negative at every nonzero vector `x` vanishing at some index: the isotropic vectors
+are proportional to `m`, which has no zero entry
+([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
+theorem dotProduct_mulVec_neg_of_mulVec_eq_zero {A : Matrix C C K}
+    (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
+    (hconnected : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < A i j) i j)
+    {m : C → K} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) {x : C → K}
+    (hx : x ≠ 0) {i : C} (hi : x i = 0) : x ⬝ᵥ A *ᵥ x < 0 := by
+  refine (dotProduct_mulVec_nonpos_of_mulVec_eq_zero hnonneg hm hAm hmA x).lt_of_ne
+    fun h ↦ hx (funext fun j ↦ ?_)
+  have hji := (dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero hnonneg hconnected hm hAm hmA
+    x).mp h j i
+  rw [hi, mul_zero, mul_eq_zero] at hji
+  exact hji.resolve_left (hm i).ne'
 
 /-- Under the hypotheses of `Matrix.dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero`, the kernel
 of `A` consists of the vectors proportional to `m`: `A x = 0` exactly when `mⱼ xᵢ = mᵢ xⱼ` for all

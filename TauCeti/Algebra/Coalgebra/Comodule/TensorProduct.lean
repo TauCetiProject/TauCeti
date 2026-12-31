@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 
 /-!
 # The tensor product of comodules over a bialgebra
@@ -40,6 +40,8 @@ resolution non-confluent.
   compatibility of coefficient combination with the tensor associator and unitors.
 * `TauCeti.Comodule.tensorCombine_comm`: compatibility of coefficient combination with
   swapping the two carrier factors when the coefficient algebra is commutative.
+* `TauCeti.Comodule.tensorCoact_tmul_of_coact_eq_tmul_one`: the diagonal coaction of `m ⊗ n` for
+  a vector `m` fixed by the coaction.
 * `TauCeti.Comodule.tensorCoact_natural`: the diagonal coaction commutes with tensoring
   comodule morphisms.
 * `TauCeti.Comodule.lTensor_comp_tensorCombine`: an algebra homomorphism on the coefficients
@@ -49,6 +51,12 @@ resolution non-confluent.
 * `TauCeti.Comodule.tensor`: the right `C`-comodule structure on `M ⊗[R] N`.
 * `TauCeti.Comodule.Hom.tensorMap`: the tensor product of two comodule morphisms, with
   `tensorMap_id` and `tensorMap_comp`.
+* `TauCeti.Comodule.Hom.assoc`: the tensor associator as a comodule morphism, characterized by
+  `assoc_toLinearMap` and `assoc_tmul`.
+* `TauCeti.Comodule.Hom.lidSymm`: the inverse `m ↦ 1 ⊗ m` of the left unitor, as a morphism to the
+  tensor product of the trivial comodule with `M`.
+* `TauCeti.Comodule.Hom.ridSymm`: the inverse `m ↦ m ⊗ 1` of the right unitor, as a morphism to the
+  tensor product with the trivial comodule.
 
 ## References
 
@@ -277,6 +285,32 @@ theorem tensorCoact_tmul [Semiring C] [Bialgebra R C]
           coact (R := R) (C := C) (M := N) n) := by
   simp [tensorCoact_def (R := R) (C := C) (M := M) (N := N)]
 
+/-- The tensor swap intertwines the diagonal coactions over a commutative bialgebra. -/
+theorem tensorCoact_comm [CommSemiring C] [Bialgebra R C]
+    [AddCommMonoid M] [Module R M] [Comodule R C M]
+    [AddCommMonoid N] [Module R N] [Comodule R C N] :
+    TensorProduct.map (TensorProduct.comm R M N).toLinearMap LinearMap.id ∘ₗ
+      tensorCoact (R := R) (C := C) (M := M) (N := N) =
+        tensorCoact (R := R) (C := C) (M := N) (N := M) ∘ₗ
+          (TensorProduct.comm R M N).toLinearMap := by
+  apply TensorProduct.ext'
+  intro m n
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    TensorProduct.comm_tmul, tensorCoact_tmul, tensorCoact_tmul]
+  exact tensorCombine_comm _ _
+
+/-- The coaction of `m ⊗ n` is `(m ⊗ n₀) ⊗ n₁` if `m` is fixed by the coaction. -/
+theorem tensorCoact_tmul_of_coact_eq_tmul_one [Semiring C] [Bialgebra R C]
+    [AddCommMonoid M] [Module R M] [Comodule R C M]
+    [AddCommMonoid N] [Module R N] [Comodule R C N] {m : M}
+    (hm : coact (R := R) (C := C) m = m ⊗ₜ 1) (n : N) :
+    tensorCoact (R := R) (C := C) (m ⊗ₜ[R] n) =
+      (TensorProduct.mk R M N m).rTensor C (coact (R := R) (C := C) n) := by
+  rw [tensorCoact_tmul, hm]
+  induction coact (R := R) (C := C) n with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul n c => simp
+
 variable {M' : Type y} {N' : Type z}
 
 /-- The diagonal tensor coaction is natural under tensor products of comodule morphisms. -/
@@ -449,6 +483,39 @@ theorem tensor_coact :
 
 namespace Hom
 
+/-- The associator as a comodule morphism. -/
+noncomputable def assoc (M N P : Type*) [AddCommMonoid M] [Module R M] [Comodule R C M]
+    [AddCommMonoid N] [Module R N] [Comodule R C N]
+    [AddCommMonoid P] [Module R P] [Comodule R C P] :
+    Comodule.Hom R C ((M ⊗[R] N) ⊗[R] P) (M ⊗[R] (N ⊗[R] P)) where
+  toLinearMap := (TensorProduct.assoc R M N P).toLinearMap
+  map_coact := by
+    apply TensorProduct.ext_threefold
+    intro m n p
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      TensorProduct.assoc_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul]
+    exact Comodule.tensorCombine_assoc (R := R) (C := C)
+      (Comodule.coact (R := R) (C := C) (M := M) m)
+      (Comodule.coact (R := R) (C := C) (M := N) n)
+      (Comodule.coact (R := R) (C := C) (M := P) p)
+
+/-- The underlying associator is the tensor product linear equivalence. -/
+@[simp]
+theorem assoc_toLinearMap (M N P : Type*) [AddCommMonoid M] [Module R M]
+    [Comodule R C M] [AddCommMonoid N] [Module R N] [Comodule R C N]
+    [AddCommMonoid P] [Module R P] [Comodule R C P] :
+    (assoc (R := R) (C := C) M N P).toLinearMap =
+      (TensorProduct.assoc R M N P).toLinearMap :=
+  (rfl)
+
+/-- The associator reassociates a simple triple tensor. -/
+@[simp]
+theorem assoc_tmul (M N P : Type*) [AddCommMonoid M] [Module R M]
+    [Comodule R C M] [AddCommMonoid N] [Module R N] [Comodule R C N]
+    [AddCommMonoid P] [Module R P] [Comodule R C P] (m : M) (n : N) (p : P) :
+    assoc (R := R) (C := C) M N P ((m ⊗ₜ[R] n) ⊗ₜ[R] p) = m ⊗ₜ[R] (n ⊗ₜ[R] p) :=
+  TensorProduct.assoc_tmul m n p
+
 variable {M' : Type y} {N' : Type z}
 variable [AddCommMonoid M'] [Module R M'] [Comodule R C M']
 variable [AddCommMonoid N'] [Module R N'] [Comodule R C N']
@@ -507,6 +574,56 @@ theorem tensorMap_comp (f : Hom R C M M') (f' : Hom R C M' M'')
     tensorMap (f'.comp f) (g'.comp g) = (tensorMap f' g').comp (tensorMap f g) := by
   apply toLinearMap_injective
   simp [TensorProduct.map_comp]
+
+variable (R C M) in
+/-- The inverse `m ↦ 1 ⊗ m` of the left unitor, as a morphism from `M` to the tensor product of
+the trivial comodule `R` with `M`. -/
+noncomputable def lidSymm :
+    letI : Comodule R C R := trivial
+    Hom R C M (R ⊗[R] M) :=
+  letI : Comodule R C R := trivial
+  { toLinearMap := (TensorProduct.lid R M).symm.toLinearMap
+    map_coact := LinearMap.ext fun m ↦ by
+      simpa using (tensorCombine_lid_symm (coact (R := R) (C := C) m)).symm }
+
+/-- The linear map underlying `lidSymm` is the inverse of the left unitor. -/
+@[simp]
+theorem lidSymm_toLinearMap :
+    letI : Comodule R C R := trivial
+    (lidSymm R C M).toLinearMap = (TensorProduct.lid R M).symm.toLinearMap :=
+  (rfl)
+
+/-- The morphism `lidSymm` sends `m` to `1 ⊗ m`. -/
+@[simp]
+theorem lidSymm_apply (m : M) :
+    letI : Comodule R C R := trivial
+    lidSymm R C M m = (1 : R) ⊗ₜ[R] m :=
+  (rfl)
+
+variable (R C M) in
+/-- The inverse `m ↦ m ⊗ 1` of the right unitor, as a morphism from `M` to its tensor product with
+the trivial comodule `R`. -/
+noncomputable def ridSymm :
+    letI : Comodule R C R := trivial
+    Hom R C M (M ⊗[R] R) :=
+  letI : Comodule R C R := trivial
+  { toLinearMap := (TensorProduct.rid R M).symm.toLinearMap
+    map_coact := LinearMap.ext fun m ↦ by
+      simpa using (tensorCombine_rid_symm (coact (R := R) (C := C) m)).symm }
+
+/-- The linear map underlying `ridSymm` is the inverse of the right unitor. -/
+@[simp]
+theorem ridSymm_toLinearMap :
+    letI : Comodule R C R := trivial
+    (ridSymm R C M).toLinearMap = (TensorProduct.rid R M).symm.toLinearMap :=
+  (rfl)
+
+/-- The morphism `ridSymm` sends `m` to `m ⊗ 1`. -/
+@[simp]
+theorem ridSymm_apply (m : M) :
+    letI : Comodule R C R := trivial
+    ridSymm R C M m = m ⊗ₜ[R] (1 : R) :=
+  (rfl)
 
 end Hom
 

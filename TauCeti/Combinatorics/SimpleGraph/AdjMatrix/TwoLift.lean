@@ -44,6 +44,7 @@ matrix has small eigenvalues gives a lift whose new eigenvalues are small.
 * `SimpleGraph.Hom.isCovering_twoLiftProj`: the projection is a covering.
 * `SimpleGraph.degree_twoLift`, `SimpleGraph.IsRegularOfDegree.twoLift`: the lift has the
   degrees of `G`.
+* `SimpleGraph.IsBipartite.twoLift`: a 2-lift of a bipartite graph is bipartite.
 * `SimpleGraph.charpoly_adjMatrix_twoLift`: **Bilu–Linial.** The characteristic polynomial of the
   adjacency matrix of the lift is that of `G` times that of the signed adjacency matrix.
 
@@ -140,6 +141,10 @@ theorem degree_twoLift [Fintype V] [DecidableRel G.Adj] (x : V × Bool) :
 theorem IsRegularOfDegree.twoLift [Fintype V] [DecidableRel G.Adj] {d : ℕ}
     (h : G.IsRegularOfDegree d) : (G.twoLift s).IsRegularOfDegree d :=
   (Hom.isCovering_twoLiftProj s).isRegularOfDegree h
+
+/-- A 2-lift of a bipartite graph is bipartite: a 2-colouring pulls back along the projection. -/
+theorem IsBipartite.twoLift (h : G.IsBipartite) : (G.twoLift s).IsBipartite :=
+  Colorable.of_hom (Hom.twoLiftProj s) h
 
 /-- **Bilu–Linial.** The characteristic polynomial of the adjacency matrix of a 2-lift is the
 characteristic polynomial of the adjacency matrix of `G` times that of the signed adjacency matrix
