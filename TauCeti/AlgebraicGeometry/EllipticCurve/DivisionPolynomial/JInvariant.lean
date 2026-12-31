@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Invariant
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
 
 /-!
 # The `j`-invariant at a root of the `3`-division polynomial
@@ -36,14 +37,12 @@ and the `b`-relation `4b₈ = b₂b₆ - b₄²` becomes `T·B = I²` at a root 
 (`WeierstrassCurve.four_mul_Ψ₃`; `WeierstrassCurve.C_Δ` and `WeierstrassCurve.C_c₄` give `Δ` and
 `c₄` in the same invariants). With it,
 `Δ = I³ - 27B² = B(TI - 27B)` and `c₄ B² = I(I³ - 24B²)`, which give the three statements above.
+The relations `T·B = I²` and `Δ = I³ - 27B²`, and the resulting unit `Ψ₂Sq(x)`, are proved in
+`TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant`.
 Nothing here depends on the characteristic of `R`.
 
 ## Main results
 
-* `WeierstrassCurve.eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero`: `Ψ₂Sq(x)` divides `Δ` at a root `x` of
-  `Ψ₃`.
-* `WeierstrassCurve.isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero`: on an elliptic curve, `Ψ₂Sq(x)` is a
-  unit at a root `x` of `Ψ₃`.
 * `WeierstrassCurve.j_mul_eq_of_eval_Ψ₃_eq_zero`: if `u Ψ₂Sq(x)² = Δ`, then
   `j u = (u + 27)(u + 3)³`.
 * `WeierstrassCurve.exists_isUnit_j_mul_eq_of_eval_Ψ₃_eq_zero`: such a `u` exists and is a unit.
@@ -65,35 +64,6 @@ open Polynomial
 namespace WeierstrassCurve
 
 variable {R : Type*} [CommRing R] (W : WeierstrassCurve R) {x : R}
-
-/-- At a root `x` of `Ψ₃`, the translated `b`-relation reads `(b₂ + 12x) Ψ₂Sq(x) = invar(x)²`. -/
-private theorem translated_b_relation_of_eval_Ψ₃_eq_zero (hx : W.Ψ₃.eval x = 0) :
-    (W.b₂ + 12 * x) * W.Ψ₂Sq.eval x = W.invar.eval x ^ 2 := by
-  have h := congr(eval x $W.four_mul_Ψ₃)
-  simp only [eval_mul, eval_sub, eval_add, eval_pow, eval_C, eval_X, eval_ofNat] at h
-  linear_combination 4 * hx - h
-
-/-- At a root `x` of `Ψ₃`, the discriminant is `invar(x)³ - 27 Ψ₂Sq(x)²`. -/
-private theorem Δ_eq_of_eval_Ψ₃_eq_zero (hx : W.Ψ₃.eval x = 0) :
-    W.Δ = W.invar.eval x ^ 3 - 27 * W.Ψ₂Sq.eval x ^ 2 := by
-  have h := congr(eval x $W.C_Δ)
-  simp only [eval_mul, eval_sub, eval_add, eval_neg, eval_pow, eval_C, eval_X, eval_ofNat] at h
-  linear_combination h +
-    9 * W.invar.eval x * W.translated_b_relation_of_eval_Ψ₃_eq_zero hx - (W.b₂ + 12 * x) ^ 2 * hx
-
-/-- **At a root of `Ψ₃`, `Ψ₂Sq` divides the discriminant**, over any commutative ring: there
-`Δ = Ψ₂Sq(x) ((b₂ + 12x) invar(x) - 27 Ψ₂Sq(x))`. -/
-theorem eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero (hx : W.Ψ₃.eval x = 0) : W.Ψ₂Sq.eval x ∣ W.Δ :=
-  ⟨(W.b₂ + 12 * x) * W.invar.eval x - 27 * W.Ψ₂Sq.eval x, by
-    linear_combination W.Δ_eq_of_eval_Ψ₃_eq_zero hx -
-      W.invar.eval x * W.translated_b_relation_of_eval_Ψ₃_eq_zero hx⟩
-
-/-- **At a root of `Ψ₃`, `Ψ₂Sq` is a unit**, on an elliptic curve over any commutative ring: a point
-killed by `3` is nowhere a point of order `2`. This is the form without a `y`-coordinate of
-`WeierstrassCurve.isUnit_evalEval_ψ₂_of_eval_Ψ₃_eq_zero`. -/
-theorem isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero [W.IsElliptic] (hx : W.Ψ₃.eval x = 0) :
-    IsUnit (W.Ψ₂Sq.eval x) :=
-  isUnit_of_dvd_unit (W.eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero hx) W.isUnit_Δ
 
 /-- **The `j`-invariant at a root of `Ψ₃` lies on the `j`-line of `X₀(3)`.** If `x` is a root of the
 `3`-division polynomial of an elliptic curve over a commutative ring and `u Ψ₂Sq(x)² = Δ`, then

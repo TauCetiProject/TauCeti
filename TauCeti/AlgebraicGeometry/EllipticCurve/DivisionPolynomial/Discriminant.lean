@@ -47,6 +47,11 @@ consumer instantiate it. For a short model (`a₁ = a₃ = 0`, so
 * `WeierstrassCurve.eval_derivative_Ψ₂Sq_ne_zero`: on an elliptic curve over a ring without zero
   divisors in which `2 ≠ 0`, the roots of `Ψ₂Sq` are simple. A double root would make both
   `Ψ₂Sq(x)` and `6x² + b₂x + b₄` vanish, and the Bézout certificate would give `4Δ = 0`.
+* `WeierstrassCurve.eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero`: at a root `x` of `Ψ₃`, `Ψ₂Sq(x)` divides
+  `Δ`, since there `Δ = invar(x)³ - 27 Ψ₂Sq(x)²` (`WeierstrassCurve.Δ_eq_of_eval_Ψ₃_eq_zero`) and
+  `(b₂ + 12x) Ψ₂Sq(x) = invar(x)²` (`WeierstrassCurve.translated_b_relation_of_eval_Ψ₃_eq_zero`).
+  On an elliptic curve `Ψ₂Sq(x)` is therefore a unit
+  (`WeierstrassCurve.isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero`).
 * `WeierstrassCurve.isUnit_two_of_evalEval_ψ₂_eq_zero`: if `W` is elliptic and `ψ₂` vanishes at
   two points whose `x`-coordinates differ by a unit, then `2` is a unit, since modulo `2` both `a₁`
   and `a₃` vanish and then so does `Δ`.
@@ -54,7 +59,8 @@ consumer instantiate it. For a short model (`a₁ = a₃ = 0`, so
 Stated over an arbitrary commutative ring: no domain or integrality hypothesis outside
 `evalEval_ψ₂_sq_eq_iff`, `neg_evalEval_polynomialX_eq_of_Ψ₂Sq_eq`,
 `eval_derivative_Ψ₂Sq_ne_zero` and `eval_Ψ₂Sq_eq_c₄_c₆` (over a field), and no ellipticity
-hypothesis outside `isUnit_two_of_evalEval_ψ₂_eq_zero` and `eval_derivative_Ψ₂Sq_ne_zero`.
+hypothesis outside `isUnit_two_of_evalEval_ψ₂_eq_zero`, `eval_derivative_Ψ₂Sq_ne_zero` and
+`isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero`.
 
 ⚠ **No torsion hypothesis appears here, and no part of `lutz_nagell` is proved.** The headline is a
 statement about polynomials, usable by any caller with a common divisor in hand, and
@@ -205,6 +211,43 @@ theorem dvd_four_mul_Δ_of_dvd_Ψ₂Sq_of_dvd_four_mul_Ψ₃
   rw [← WeierstrassCurve.bezout_four_mul_Δ W x]
   exact dvd_add (Dvd.dvd.mul_left hd _)
     (Dvd.dvd.mul_left (WeierstrassCurve.dvd_sq_of_dvd_Ψ₂Sq_of_dvd_four_mul_Ψ₃ W hd hΨ₃) _)
+
+end
+
+/-! ### `Ψ₂Sq` at a root of `Ψ₃` -/
+
+section
+
+variable {R : Type*} [CommRing R] (W : _root_.WeierstrassCurve R) {x : R}
+
+/-- At a root `x` of `Ψ₃`, the translated `b`-relation reads `(b₂ + 12x) Ψ₂Sq(x) = invar(x)²`. -/
+theorem translated_b_relation_of_eval_Ψ₃_eq_zero (hx : W.Ψ₃.eval x = 0) :
+    (W.b₂ + 12 * x) * W.Ψ₂Sq.eval x = W.invar.eval x ^ 2 := by
+  have h := congr(eval x $W.four_mul_Ψ₃)
+  simp only [eval_mul, eval_sub, eval_add, eval_pow, eval_C, eval_X, eval_ofNat] at h
+  linear_combination 4 * hx - h
+
+/-- At a root `x` of `Ψ₃`, the discriminant is `invar(x)³ - 27 Ψ₂Sq(x)²`. -/
+theorem Δ_eq_of_eval_Ψ₃_eq_zero (hx : W.Ψ₃.eval x = 0) :
+    W.Δ = W.invar.eval x ^ 3 - 27 * W.Ψ₂Sq.eval x ^ 2 := by
+  have h := congr(eval x $W.C_Δ)
+  simp only [eval_mul, eval_sub, eval_add, eval_neg, eval_pow, eval_C, eval_X, eval_ofNat] at h
+  linear_combination h +
+    9 * W.invar.eval x * W.translated_b_relation_of_eval_Ψ₃_eq_zero hx - (W.b₂ + 12 * x) ^ 2 * hx
+
+/-- **At a root of `Ψ₃`, `Ψ₂Sq` divides the discriminant**, over any commutative ring: there
+`Δ = Ψ₂Sq(x) ((b₂ + 12x) invar(x) - 27 Ψ₂Sq(x))`. -/
+theorem eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero (hx : W.Ψ₃.eval x = 0) : W.Ψ₂Sq.eval x ∣ W.Δ :=
+  ⟨(W.b₂ + 12 * x) * W.invar.eval x - 27 * W.Ψ₂Sq.eval x, by
+    linear_combination W.Δ_eq_of_eval_Ψ₃_eq_zero hx -
+      W.invar.eval x * W.translated_b_relation_of_eval_Ψ₃_eq_zero hx⟩
+
+/-- **At a root of `Ψ₃`, `Ψ₂Sq` is a unit**, on an elliptic curve over any commutative ring: a point
+killed by `3` is nowhere a point of order `2`. This is the form without a `y`-coordinate of
+`WeierstrassCurve.isUnit_evalEval_ψ₂_of_eval_Ψ₃_eq_zero`. -/
+theorem isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero [W.IsElliptic] (hx : W.Ψ₃.eval x = 0) :
+    IsUnit (W.Ψ₂Sq.eval x) :=
+  isUnit_of_dvd_unit (W.eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero hx) W.isUnit_Δ
 
 end
 

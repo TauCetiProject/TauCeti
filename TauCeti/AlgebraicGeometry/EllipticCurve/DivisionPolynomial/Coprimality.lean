@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.IsAlgClosed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Eval
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
-import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.JInvariant
 
 /-!
 # Coprimality of the division polynomials `Φₙ` and `ΨSqₙ`
