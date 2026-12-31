@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PlanarMatching.Generator
+public import TauCeti.Combinatorics.PlanarMatching.Through
 import TauCeti.Combinatorics.PlanarMatching.CornerDrag
 import all TauCeti.Combinatorics.PlanarMatching.Glue
 import all TauCeti.Combinatorics.PlanarMatching.Tensor
@@ -358,6 +359,7 @@ theorem coe_matching_tensor_id_one_last (f : TLDiagram n m) :
     ((f.tensor (id 1)).matching.val.val ⟨n, by omega⟩ : ℕ) = n + 1 := by
   rw [matching_tensor_id_one, coe_cast_val_apply_mk, coe_insertArc_val_apply_mk]
   simp
+  omega
 
 /-- The added rightmost straight strand, read from its top endpoint, returns to its bottom
 endpoint. -/
@@ -365,6 +367,7 @@ theorem coe_matching_tensor_id_one_last_top (f : TLDiagram n m) :
     ((f.tensor (id 1)).matching.val.val ⟨n + 1, by omega⟩ : ℕ) = n := by
   rw [matching_tensor_id_one, coe_cast_val_apply_mk, coe_insertArc_val_apply_mk]
   simp
+  omega
 
 /-- Adding a straight strand on the right adds one through strand. -/
 @[simp]
