@@ -10,7 +10,6 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.Duality
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 import TauCeti.Analysis.Normed.Operator.BanachSteinhaus
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.LowerBound
@@ -18,7 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Transpose
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual.ElementaryTensor
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual.OperatorNorm
 import TauCeti.Probability.RandomSums.FirstChaos.C0
-import TauCeti.Probability.RandomSums.LpC0
+import TauCeti.Probability.RandomSums.FirstChaos.Series
 
 /-!
 # The dual of the span of random sums
@@ -501,12 +500,8 @@ theorem summable_dualTerm_of_forall_not_antilipschitzWith (hp : p ≠ 1) {K : �
     (φ : StrongDual 𝕜 (firstChaos h.coord X)) : Summable fun i ↦ h.dualTerm q i φ := by
   have hp1 : 1 < p := (Fact.out : 1 ≤ p).lt_of_ne' hp
   have hq : q ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp1).ne
-  refine summable_of_forall_not_antilipschitzWith (𝕜 := 𝕜) (fun T B hT ↦ ?_)
+  exact firstChaos.summable_of_bounded_subsums hq hX
     ⟨K * ‖φ‖, fun t ↦ (h.norm_sum_dualTerm_le t (.inl hp) φ).trans (by gcongr; exact hK t)⟩
-  exact Probability.forall_not_antilipschitzWith_Lp_of_forall_not_antilipschitzWith hq hX
-    ((firstChaos (h.conj_symm q).coord (StrongDual 𝕜 X)).subtypeL.comp T) (B * 1)
-      ((firstChaos (h.conj_symm q).coord
-        (StrongDual 𝕜 X)).subtypeₗᵢ.isometry.antilipschitzWith.comp hT)
 
 end BiorthogonalAt
 
