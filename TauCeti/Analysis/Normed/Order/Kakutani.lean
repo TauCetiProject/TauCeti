@@ -179,8 +179,16 @@ omit [IsOrderedAddMonoid E] in
 inclusion of the lattice states in the state space. -/
 private noncomputable def restrictToLatticeStates (e : E) :
     C(stateSpace e, ℝ) →ₗ[ℝ] C(latticeStateSpace e, ℝ) :=
-  (ContinuousMap.compCLM ℝ
-    ⟨Set.inclusion latticeStateSpace_subset_stateSpace, continuous_inclusion _⟩).toLinearMap
+  { toFun f :=
+      ⟨fun φ ↦ f ⟨φ.val, latticeStateSpace_subset_stateSpace φ.property⟩,
+        f.continuous.comp (continuous_subtype_val.subtype_mk _)⟩
+    map_add' _ _ := rfl
+    map_smul' _ _ := rfl }
+
+omit [IsOrderedAddMonoid E] in
+@[simp] private theorem restrictToLatticeStates_kadisonMap_apply (x : E)
+    (φ : latticeStateSpace e) :
+    (restrictToLatticeStates e ∘ₗ OrderUnit.kadisonMap e) x φ = φ.val x := rfl
 
 omit [IsOrderedAddMonoid E] in
 private theorem evaluationSeparates :
@@ -198,14 +206,10 @@ private theorem evaluationSeparates :
   let c := (f a - f b) / (a.val x - b.val x)
   let d := f a - c * a.val x
   refine ⟨S (c • x + d • e), mem_range_self _, ?_, ?_⟩
-  · rw [LinearMap.comp_apply, ContinuousMap.compCLM_apply]
-    simp only [ContinuousMap.comp_apply, Set.inclusion_apply,
-      OrderUnit.kadisonMap_apply_apply]
+  · rw [restrictToLatticeStates_kadisonMap_apply]
     simp only [map_add, map_smul, smul_eq_mul, hone, mul_one, d]
     ring
-  · rw [LinearMap.comp_apply, ContinuousMap.compCLM_apply]
-    simp only [ContinuousMap.comp_apply, Set.inclusion_apply,
-      OrderUnit.kadisonMap_apply_apply]
+  · rw [restrictToLatticeStates_kadisonMap_apply]
     simp only [map_add, map_smul, smul_eq_mul, hone, mul_one, d, c]
     field_simp [sub_ne_zero.2 hx]
     ring
@@ -214,15 +218,13 @@ private theorem norm_evaluationOnLatticeStates [CompactSpace (latticeStateSpace 
     (he : IsOrderUnitNorm e) (x : E) : ‖(restrictToLatticeStates e ∘ₗ OrderUnit.kadisonMap e) x‖ = ‖x‖ := by
   let : HasSolidNorm E := he.hasSolidNorm
   refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg x)).2 fun φ ↦ ?_) ?_
-  · exact (Real.norm_eq_abs _).trans_le
-      (he.abs_apply_le_of_mem_stateSpace (latticeStateSpace_subset_stateSpace φ.property) x)
+  · exact (Real.norm_eq_abs _).trans_le (by rw [restrictToLatticeStates_kadisonMap_apply]
+        exact he.abs_apply_le_of_mem_stateSpace (latticeStateSpace_subset_stateSpace φ.property) x))
   · obtain ⟨φ, hφ, hφx⟩ :=
       he.exists_mem_extremePoints_stateSpace_apply_eq_norm (abs_nonneg x)
     have hφ' := he.extremePoints_stateSpace_subset_latticeStateSpace hφ
     have h := (restrictToLatticeStates e (OrderUnit.kadisonMap e x)).norm_coe_le_norm ⟨φ, hφ'⟩
-    rw [LinearMap.comp_apply, ContinuousMap.compCLM_apply] at h
-    simp only [ContinuousMap.comp_apply, Set.inclusion_apply,
-      OrderUnit.kadisonMap_apply_apply, Real.norm_eq_abs] at h
+    rw [restrictToLatticeStates_kadisonMap_apply, Real.norm_eq_abs] at h
     rw [map_abs_of_mem_latticeStateSpace hφ', norm_abs_eq_norm] at hφx
     exact hφx ▸ h
 
@@ -235,10 +237,14 @@ private theorem surjective_evaluationOnLatticeStates [CompleteSpace E]
   have hdense := ContinuousMap.sublattice_closure_eq_top (range S) ⟨S 0, mem_range_self _⟩
     (by
       rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
-      exact ⟨a ⊓ b, ContinuousMap.ext fun φ ↦ map_inf_of_mem_latticeStateSpace φ.property a b⟩)
+      exact ⟨a ⊓ b, ContinuousMap.ext fun φ ↦ by
+        simp only [restrictToLatticeStates_kadisonMap_apply]
+        exact map_inf_of_mem_latticeStateSpace φ.property a b⟩)
     (by
       rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
-      exact ⟨a ⊔ b, ContinuousMap.ext fun φ ↦ map_sup_of_mem_latticeStateSpace φ.property a b⟩)
+      exact ⟨a ⊔ b, ContinuousMap.ext fun φ ↦ by
+        simp only [restrictToLatticeStates_kadisonMap_apply]
+        exact map_sup_of_mem_latticeStateSpace φ.property a b⟩)
     (evaluationSeparates (e := e))
   rw [hisom.isClosedEmbedding.isClosed_range.closure_eq] at hdense
   exact Set.range_eq_univ.mp hdense
@@ -259,8 +265,7 @@ variable [CompleteSpace E] [CompactSpace (latticeStateSpace e)] (he : IsOrderUni
 @[simp]
 theorem latticeStateSpaceEquiv_apply (x : E) (φ : latticeStateSpace e) :
     he.latticeStateSpaceEquiv x φ = φ.val x := by
-  simp [latticeStateSpaceEquiv, LinearMap.comp_apply, ContinuousMap.compCLM_apply,
-    ContinuousMap.comp_apply, Set.inclusion_apply]
+  simp [latticeStateSpaceEquiv]
 
 /-- The Kakutani representation preserves binary suprema. -/
 @[simp]
