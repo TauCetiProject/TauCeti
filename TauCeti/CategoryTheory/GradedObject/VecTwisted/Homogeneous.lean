@@ -71,6 +71,7 @@ variable [Monoid G] [DecidableEq G] {c : GradedObject.TwistingCocycle (Additive 
 
 /-- The tensor product `x ⊗ y` of homogeneous elements `x` of degree `i` and `y` of degree `j`, as
 an element of `X ⊗ Y` of degree `n = i + j`. It is bilinear in `x` and `y`. -/
+@[expose]
 def tmul (X Y : VecTwisted R G c) {i j n : Additive G} (h : i + j = n) :
     X.obj i →ₗ[R] Y.obj j →ₗ[R] (X ⊗ Y).obj n :=
   (TensorProduct.mk R (X.obj i) (Y.obj j)).compr₂ (ιTensorObj X.obj Y.obj i j n h).hom
@@ -142,6 +143,7 @@ theorem associator_inv_hom_tmul (X Y Z : VecTwisted R G c) {i j k l m n : Additi
     (X₂ := Y.obj) (X₃ := Z.obj) i j k n hl)).hom (x ⊗ₜ (y ⊗ₜ z)))
 
 /-- The component of the unit of `Vec^ω_G` in degree zero is the ring. -/
+@[expose]
 def unitCoeff : (𝟙_ (VecTwisted R G c)).obj 0 ≃ₗ[R] R :=
   (tensorUnit₀ (I := Additive G) (C := ModuleCat.{u} R)).toLinearEquiv
 
