@@ -215,6 +215,29 @@ theorem isotropicQuotientOrthogonal_eq_orthogonal :
   rw [C.isotropicQuotientOrthogonal_eq_orthogonal, isotropicQuotientCycle]
   exact LinearMap.BilinForm.mem_orthogonal_span_range_iff
 
+/-- The projection `K → R`, `κ ↦ κbar`, from the orthogonal complement of the components onto
+its image in `E`. -/
+noncomputable def cycleOrthogonalProj : C.cycleOrthogonal →ₗ[ℤ] C.isotropicQuotientOrthogonal :=
+  L.restrictIsotropicQuotientMap (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+    C.isotropicQuotientOrthogonal_eq_map
+
+/-- The projection `K → R` is the restriction of the isotropic quotient map. -/
+theorem cycleOrthogonalProj_def :
+    C.cycleOrthogonalProj = L.restrictIsotropicQuotientMap
+      (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+      C.isotropicQuotientOrthogonal_eq_map := (rfl)
+
+/-- The class of `κ ∈ K` in `R` is its class in `E`. -/
+@[simp]
+theorem coe_cycleOrthogonalProj (x : C.cycleOrthogonal) :
+    (C.cycleOrthogonalProj x : E) = L.isotropicQuotientMap C.nullClass
+      ⟨x, C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal x.property⟩ :=
+  L.restrictIsotropicQuotientMap_apply _ _ x
+
+/-- Every class of `R` is the class of a vector of `K`. -/
+theorem cycleOrthogonalProj_surjective : Function.Surjective C.cycleOrthogonalProj :=
+  L.restrictIsotropicQuotientMap_surjective _ _
+
 /-- `Mbar` and `R = Mbar^⊥` are disjoint in `E`. -/
 theorem disjoint_isotropicQuotientCycle_isotropicQuotientOrthogonal :
     Disjoint C.isotropicQuotientCycle C.isotropicQuotientOrthogonal := by
@@ -375,6 +398,12 @@ theorem cycleOrthogonal_inf_orthogonal_eq_span_nullClass :
   · refine (span_le.mpr ∘ Set.singleton_subset_iff.mpr) ⟨C.nullClass_mem_cycleOrthogonal, ?_⟩
     rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule]
     exact C.spanSubmodule_le_saturationSubmodule C.nullClass_mem_spanSubmodule
+
+/-- The kernel of `K → R` is the null line: `κbar = 0` exactly when `κ ∈ ℤδ`. -/
+theorem cycleOrthogonalProj_eq_zero_iff (x : C.cycleOrthogonal) :
+    C.cycleOrthogonalProj x = 0 ↔ (x : L) ∈ ℤ ∙ C.nullClass := by
+  rw [← Subtype.coe_inj, coe_cycleOrthogonalProj, ZeroMemClass.coe_zero,
+    L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass]
 
 end SquareZeroCycle
 

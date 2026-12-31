@@ -189,6 +189,46 @@ variable {p q : ℕ}
 @[simp] theorem bindFree_wrapQ (isEx : Bool) {n s : ℕ}
     (φ : BoundedFormula L (Fin p) (Fin q) (n + 1) s) :
     (wrapQ isEx φ).bindFree = wrapQ isEx φ.bindFree := by cases isEx <;> simp
+
+/-- Inserting a bound number variable commutes with `bindFree`, shifting the insertion index past
+the `p` newly bound free number variables. -/
+@[simp] theorem bindFree_insertN {n s : ℕ} (r : Fin (n + 1))
+    (φ : BoundedFormula L (Fin p) (Fin q) n s) :
+    (φ.insertN r).bindFree = φ.bindFree.insertN (Fin.natAdd (m := n + 1) p r) := by
+  revert r
+  induction φ with
+  | falsum => intro _; simp [insertN_def]
+  | equal =>
+    intro r
+    simp only [insertN_def, substBoundN_equal, bindFree_equal]
+    exact congrArg₂ _ (Term.relabel_sumInr_finSumFinEquiv_subst_succAbove r _)
+      (Term.relabel_sumInr_finSumFinEquiv_subst_succAbove r _)
+  | rel =>
+    intro r
+    simp only [insertN_def, substBoundN_rel, bindFree_rel]
+    exact congrArg _ (funext fun i => Term.relabel_sumInr_finSumFinEquiv_subst_succAbove r _)
+  | mem =>
+    intro r
+    simp only [insertN_def, substBoundN_mem, bindFree_mem]
+    exact congrArg (BoundedFormula.mem · _)
+      (Term.relabel_sumInr_finSumFinEquiv_subst_succAbove r _)
+  | imp _ _ ih₁ ih₂ =>
+    intro r
+    simp only [insertN_def, substBoundN_imp, bindFree_imp]
+    rw [← insertN_def, ← insertN_def, ih₁ r, ih₂ r, insertN_def, insertN_def]
+  | allN _ ih =>
+    intro r
+    have hc : Fin.natAdd (m := _ + 2) p r.castSucc = (Fin.natAdd (m := _ + 1) p r).castSucc :=
+      Fin.ext rfl
+    have hih := ih r.castSucc
+    simp only [insertN_def, substBoundN_allN, bindFree_allN, Function.comp_apply,
+      Term.liftSubst_var_succAbove]
+    simp only [insertN_def, Function.comp_apply, hc] at hih
+    exact congrArg BoundedFormula.allN hih
+  | allS _ ih =>
+    intro r
+    simp only [insertN_def, substBoundN_allS, bindFree_allS]
+    rw [← insertN_def, ih r, insertN_def]
 end BindFreeSimp
 
 /-- Binding free variables into leading bound slots preserves `IsSetQF`. -/
