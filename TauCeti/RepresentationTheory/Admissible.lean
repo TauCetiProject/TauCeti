@@ -148,6 +148,21 @@ theorem subrepresentation (hρ : ρ.HasFiniteMultiplicities) (N : Subrepresentat
     N.toRepresentation.HasFiniteMultiplicities :=
   hρ.of_injective N.subtype N.subtype_injective
 
+/-- Finite multiplicities are preserved by pullback along a surjective homomorphism: the
+subrepresentations and the intertwining maps are the same. -/
+theorem comp_of_surjective {H : Type*} [Monoid H] (hρ : ρ.HasFiniteMultiplicities) {f : H →* G}
+    (hf : Function.Surjective f) : HasFiniteMultiplicities (ρ.comp f) := by
+  intro U hU
+  obtain ⟨S, rfl⟩ : ∃ S : Subrepresentation ρ, U = S.res f :=
+    ⟨f.resSubrepresentationOrderIso ρ (hf.range_comp ρ).ge U,
+      Subrepresentation.toSubmodule_injective <| by
+        rw [Subrepresentation.toSubmodule_res, f.resSubrepresentationOrderIso_apply_toSubmodule]⟩
+  have hS : S.toRepresentation.IsIrreducible :=
+    (f.isIrreducible_comp_surjective_iff hf S.toRepresentation).1 hU
+  have := hρ S hS
+  exact (IntertwiningMap.resLinearEquivOfSurjective (ρ := S.toRepresentation) (σ := ρ) f
+    hf).finiteDimensional
+
 /-- A finite direct sum of representations with finite multiplicities has finite
 multiplicities. -/
 theorem directSum {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
