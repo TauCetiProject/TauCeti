@@ -13,10 +13,11 @@ import TauCeti.Topology.Arc.Separation
 # Disjoint connected sets and finite frontiers in dendrites
 
 In a dendrite, the closures of two disjoint preconnected sets have at most one common point. So a
-component of the complement of a union of `n` preconnected sets has at most `n` frontier points, and
-every point has arbitrarily small connected open neighbourhoods with finite frontier. The number of
-points of these frontiers need not be bounded as the neighbourhoods shrink: a dendrite can have a
-point that has order at most `n`, in the sense of `TauCeti.HasMengerOrderLE`, for no `n`.
+component of the complement of a union of `n` preconnected sets, for a natural number `n`, has at
+most `n` frontier points, and every point has arbitrarily small connected open neighbourhoods with
+finite frontier. The number of points of these frontiers need not be bounded as the neighbourhoods
+shrink: a dendrite can have a point that has order at most `n`, in the sense of
+`TauCeti.HasMengerOrderLE`, for no `n`.
 
 In the circle, a half-circle without its ends and the complementary closed half-circle are disjoint
 and connected, and their closures have two common points.
@@ -26,8 +27,8 @@ and connected, and their closures have two common points.
 * `IsPreconnected.subsingleton_closure_inter_closure`: in a dendrite, the closures of two
   preconnected sets that have finitely many common points have at most one common point.
 * `TauCeti.DendriteSpace.encard_frontier_connectedComponentIn_compl_iUnion_le`: in a dendrite, the
-  frontier of a component of the complement of a union of preconnected sets has at most as many
-  points as there are sets.
+  frontier of a component of the complement of a union of finitely many preconnected sets has at
+  most as many points as there are sets.
 * `TauCeti.DendriteSpace.exists_isOpen_isConnected_finite_frontier`: every neighbourhood of a point
   of a dendrite contains a connected open neighbourhood of the point with finite frontier.
 
@@ -59,8 +60,11 @@ theorem _root_.IsPreconnected.subsingleton_closure_inter_closure (hs : IsPreconn
 
 namespace DendriteSpace
 
-/-- In a dendrite, the frontier of a component of the complement of the union of preconnected sets
-`k i` has at most as many points as there are indices `i`. -/
+/-- In a dendrite, the frontier of a component of the complement of the union of finitely many
+preconnected sets `k i` has at most as many points as there are indices `i`.
+
+The statement does not assume that `ι` is finite, but it has content only in this case: if `ι` is
+infinite, then `ENat.card ι = ⊤` and the inequality holds automatically. -/
 theorem encard_frontier_connectedComponentIn_compl_iUnion_le {ι : Type*} {k : ι → Set X}
     (hk : ∀ i, IsPreconnected (k i)) :
     (frontier (connectedComponentIn (⋃ i, k i)ᶜ x)).encard ≤ ENat.card ι :=

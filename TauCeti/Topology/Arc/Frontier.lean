@@ -13,11 +13,11 @@ import TauCeti.Topology.Frontier
 /-!
 # Finite frontiers where arcs are unique
 
-In a locally path-connected Hausdorff space, remove `n` preconnected sets and take a component of
-what remains. If any two distinct points of its frontier are the ends of exactly one arc of the
-space, this frontier has at most `n` points: at most one in the closure of each of the sets. So a
-neighbourhood with compact frontier in which any two distinct points are the ends of exactly one arc
-of the space contains a connected open neighbourhood with finite frontier.
+In a locally path-connected Hausdorff space, remove `n` preconnected sets, for a natural number `n`,
+and take a component of what remains. If any two distinct points of its frontier are the ends of
+exactly one arc of the space, this frontier has at most `n` points: at most one in the closure of
+each of the sets. So a neighbourhood with compact frontier in which any two distinct points are the
+ends of exactly one arc of the space contains a connected open neighbourhood with finite frontier.
 
 Local path-connectedness cannot be weakened to local connectedness. Let `K` be `[0, 1]^ℕ` with the
 topology of the lexicographic order, a compact, connected, locally connected Hausdorff space that
@@ -30,9 +30,9 @@ infinitely many segments.
 ## Main results
 
 * `TauCeti.encard_frontier_connectedComponentIn_compl_iUnion_le_of_existsUnique`: the bound for the
-  frontier of a component of the complement of a union of preconnected sets, in a locally
-  path-connected Hausdorff space, if any two distinct points of the frontier are the ends of exactly
-  one arc.
+  frontier of a component of the complement of a union of finitely many preconnected sets, in a
+  locally path-connected Hausdorff space, if any two distinct points of the frontier are the ends of
+  exactly one arc.
 * `TauCeti.exists_isOpen_isConnected_finite_frontier_of_existsUnique`: in a locally path-connected
   Hausdorff space, a neighbourhood with compact frontier in which any two distinct points are the
   ends of exactly one arc of the space contains the closure of a connected open neighbourhood with
@@ -54,8 +54,11 @@ variable {X : Type*} [TopologicalSpace X] [T2Space X] [LocallyPathConnectedSpace
   {x : X}
 
 /-- In a locally path-connected Hausdorff space, consider a component of the complement of the union
-of preconnected sets `k i`. If any two distinct points of its frontier are the ends of exactly one
-arc of the space, then the frontier has at most as many points as there are indices `i`. -/
+of finitely many preconnected sets `k i`. If any two distinct points of its frontier are the ends of
+exactly one arc of the space, then the frontier has at most as many points as there are indices `i`.
+
+The statement does not assume that `ι` is finite, but it has content only in this case: if `ι` is
+infinite, then `ENat.card ι = ⊤` and the inequality holds automatically. -/
 theorem encard_frontier_connectedComponentIn_compl_iUnion_le_of_existsUnique {ι : Type*}
     {k : ι → Set X} (hk : ∀ i, IsPreconnected (k i))
     (h : (frontier (connectedComponentIn (⋃ i, k i)ᶜ x)).Pairwise
