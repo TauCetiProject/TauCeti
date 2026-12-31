@@ -255,6 +255,22 @@ lemma _root_.CuspForm.twistₗ_apply [NeZero M] (Φ : ZMod M → ℂ) (hNL : N *
     (f : _root_.CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     CuspForm.twistₗ Φ hNL hML f = CuspForm.twist Φ hNL hML f := (rfl)
 
+/-- Each rational translate of a cusp form on `Γ₁(N)` by a residue `b / M` is itself a twist of
+the cusp form, by the function whose discrete Fourier transform is concentrated at `b`. -/
+lemma _root_.CuspForm.exists_twist_eq_vadd [NeZero M] (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)
+    (hNL : N * M ∣ L) (hML : M * M ∣ L) (b : ZMod M) :
+    ∃ Φ : ZMod M → ℂ, ∀ z : ℍ,
+      CuspForm.twist Φ hNL hML f z = f (((b.val : ℝ) / M) +ᵥ z) := by
+  classical
+  let Φ : ZMod M → ℂ := (ZMod.dft (N := M) (E := ℂ)).symm
+    (fun a ↦ if a = b then (M : ℂ) else 0)
+  refine ⟨Φ, fun z ↦ ?_⟩
+  rw [CuspForm.twist_apply]
+  have hΦ : ZMod.dft Φ = fun a ↦ if a = b then (M : ℂ) else 0 :=
+    (ZMod.dft (N := M) (E := ℂ)).apply_symm_apply _
+  rw [hΦ]
+  simp [ite_mul, NeZero.ne]
+
 /-- The twist of a cusp form has the same underlying function as the twist of `f` regarded as a
 modular form. -/
 @[simp]

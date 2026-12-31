@@ -48,6 +48,23 @@ namespace TauCeti
 variable {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic] {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
   [CuspFormClass F Γ k]
 
+/-- The period integrand of a cusp form of positive weight along the imaginary axis is integrable,
+for every exponent. -/
+theorem integrableOn_resToImagAxis_mul_pow {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic]
+    {k : ℤ} {F : Type*} [FunLike F ℍ ℂ] [CuspFormClass F Γ k] (hk : 0 < k) (f : F) (j : ℕ) :
+    IntegrableOn (resToImagAxis (fun τ : ℍ ↦ f τ * (τ : ℂ) ^ j)) (Ioi 0) := by
+  have h : IntegrableOn
+      (fun t : ℝ ↦ (t : ℂ) ^ ((j + 1 : ℂ) - 1) • f (ofComplex (I * t))) (Ioi 0) :=
+    ((CuspForm.isStrongFEPair hk f).hasMellin (j + 1)).1
+  have hh : IntegrableOn
+      (fun t : ℝ ↦ I ^ j * ((t : ℂ) ^ ((j + 1 : ℂ) - 1) • f (ofComplex (I * t)))) (Ioi 0) :=
+    h.const_mul (I ^ j)
+  refine IntegrableOn.congr_fun hh (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
+  simp only [smul_eq_mul]
+  rw [resToImagAxis_of_pos _ ht, ofComplex_apply_of_im_pos (by simpa using ht),
+    add_sub_cancel_right, cpow_natCast, mul_pow]
+  ring
+
 /-- **Periods are completed `L`-values**: the period `∫₀^{i∞} f(τ) τⁿ dτ` of a cusp form `f` of
 positive weight on an arithmetic subgroup is `iⁿ⁺¹ Λ(f, n + 1)`, for Mathlib's completed
 `L`-function `ModularForm.Λ`. -/
