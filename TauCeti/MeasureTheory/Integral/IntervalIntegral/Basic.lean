@@ -45,8 +45,8 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.monotoneOn_primitive_of_nonneg`: the primitive `t ↦ ∫ x in a..t, f x`
   of a function that is nonnegative and interval integrable on `[a, b]` is nondecreasing on
   `[a, b]`.
-* `TauCeti.intervalIntegral.eq_zero_of_tendsto_integral_neg`: a nonnegative continuous function on
-  `ℝ` whose integrals over `[-R, R]` tend to `0` vanishes.
+* `TauCeti.intervalIntegral.eq_zero_of_nonneg_of_tendsto_integral_zero`: a nonnegative continuous
+  function on `ℝ` whose integrals over `[-R, R]` tend to `0` vanishes.
 * `TauCeti.intervalIntegral.strictMonoOn_primitive_iff_integral_pos`: for a vector-valued weight
   in a preordered real normed space where translations preserve strict order, assume interval
   integrability from the base point to every point of a set. The primitive is strictly increasing
@@ -391,8 +391,9 @@ theorem monotoneOn_primitive_of_nonneg {f : ℝ → ℝ} {μ : Measure ℝ} {a b
 open Filter Topology in
 /-- A nonnegative continuous function on `ℝ` whose integrals over `[-R, R]` tend to `0` as `R → ∞`
 vanishes. -/
-theorem eq_zero_of_tendsto_integral_neg {f : ℝ → ℝ} (hf : Continuous f) (hf₀ : ∀ s, 0 ≤ f s)
-    (h : Tendsto (fun R : ℝ ↦ ∫ s in -R..R, f s) atTop (𝓝 0)) (s : ℝ) : f s = 0 := by
+theorem eq_zero_of_nonneg_of_tendsto_integral_zero {f : ℝ → ℝ} (hf : Continuous f)
+    (hf₀ : ∀ s, 0 ≤ f s) (h : Tendsto (fun R : ℝ ↦ ∫ s in -R..R, f s) atTop (𝓝 0)) (s : ℝ) :
+    f s = 0 := by
   by_contra hs
   -- The integral over `[-R₀, R₀]`, with `R₀ = |s| + 1`, is positive and bounds later ones below.
   have hR₀ : (0 : ℝ) < |s| + 1 := by positivity

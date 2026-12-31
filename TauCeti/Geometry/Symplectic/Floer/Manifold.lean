@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Floer.Energy
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -49,6 +50,8 @@ these definitions recover the vector-space ones of `TauCeti.Geometry.Symplectic.
 * `SmoothTwoForm.hamiltonianCurvature_cylindrical`: the curvature of `K = H_t dt` vanishes.
 * `SmoothTwoForm.eval₂_mfderiv_stdComplexLine`: the symplectic area density written as `ω.eval₂`
   on the derivatives of `u` along the standard complex line is `ω(du(1, 0), du(0, 1))`.
+* `MDifferentiableAt.mfderiv_stdComplexLineImag_eq_curveVelocity`: the derivative `∂ₜu(s, t)` is
+  the velocity of the curve `t ↦ u(s, t)`.
 * `SmoothTwoForm.eval₂_mfderiv_eq_of_isComplexLinearMap`: for a solution of the Floer equation
   `∂ₛu + J (∂ₜu - X_K(u)) = 0`, the area density is `ω(∂ₜu, J ∂ₜu) + ω(J X_K(u), ∂ₜu)`.
 * `SmoothTwoForm.hamiltonianCurvature_congr_of_eventuallyEq`,
@@ -262,6 +265,16 @@ theorem eval₂_mfderiv_stdComplexLine (ω : SmoothTwoForm I M) {u : ℝ × ℝ 
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) =
       ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   rw [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
+
+omit [IsManifold I (⊤ : ℕ∞) M] in
+/-- The derivative `∂ₜu` of a map `u` of the plane, that is its differential in the imaginary
+direction of the standard complex line, is the velocity of the curve `t ↦ u (s, t)`. -/
+theorem _root_.MDifferentiableAt.mfderiv_stdComplexLineImag_eq_curveVelocity {u : ℝ × ℝ → M}
+    {s t : ℝ} (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (s, t)) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineImag =
+      Manifold.curveVelocity I (fun t ↦ u (s, t)) t := by
+  rw [stdComplexLineImag_eq]
+  exact (Manifold.curveVelocity_eq_mfderiv_snd (f := fun s t ↦ u (s, t)) hu).symm
 
 /-- **The area density along a Floer cylinder.** If `u` solves the Floer equation
 `∂ₛu + J (∂ₜu - X_K(u)) = 0` at `z`, then its area density there is

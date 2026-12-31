@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 import TauCeti.Geometry.Symplectic.Floer.LoopEnergy
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Area
+import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -29,7 +30,7 @@ comes from the compactness theory of Floer trajectories in a closed manifold.
 
 * The one-form `v ↦ ω(J₀ X_H, v)` integrates along a loop `γ` to at most
   `C ∫ ω(γ', J₀ γ')`, with `C` independent of `γ`
-  (`TauCeti.SmoothTwoForm.Tames.exists_nonneg_forall_abs_integral_eval₂_curveVelocity_le`).
+  (`TauCeti.SmoothTwoForm.Tames.exists_nonneg_forall_abs_integral_apply_curveVelocity_le`).
 * By the Floer equation `∂ₛu = -J₀ (∂ₜu - ε X_H)`, the area density `ω(∂ₛu, ∂ₜu)` is
   `ω(∂ₜu, J₀ ∂ₜu) + ε ω(J₀ X_H, ∂ₜu)`
   (`TauCeti.SmoothTwoForm.eval₂_mfderiv_eq_of_isComplexLinearMap`). Integrating over a loop, the
@@ -67,16 +68,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-! ### Loops of a solution of the Floer equation -/
 
-omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- The `∂_t` derivative of a map of the cylinder is the velocity of its loops. -/
-private theorem mfderiv_stdComplexLineImag_eq {u : ℝ × ℝ → M}
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (s t : ℝ) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineImag =
-      Manifold.curveVelocity I (fun t ↦ u (s, t)) t := by
-  rw [stdComplexLineImag_eq]
-  exact (Manifold.curveVelocity_eq_mfderiv_snd (f := fun s t ↦ u (s, t))
-    (hu.mdifferentiable one_ne_zero _)).symm
-
 variable {ε C : ℝ} {u : ℝ × ℝ → M}
 
 /-- **The area of a loop of a solution dominates its energy.** Let `u` solve the Floer equation of
@@ -108,7 +99,8 @@ private theorem one_sub_mul_integral_le (hε : 0 ≤ ε) (hu : ContMDiff 𝓘(�
           (J₀ (u (s, t)) (Manifold.curveVelocity I (fun t ↦ u (s, t)) t)) =
       ε * ω.eval₂ (u (s, t)) (J₀ (u (s, t)) (ω.hamiltonianVectorField H (u (s, t))))
         (Manifold.curveVelocity I (fun t ↦ u (s, t)) t) := by
-    rw [eval₂_mfderiv_eq_of_isComplexLinearMap (hfl (s, t)), mfderiv_stdComplexLineImag_eq hu,
+    rw [eval₂_mfderiv_eq_of_isComplexLinearMap (hfl (s, t)),
+      (hu.mdifferentiable one_ne_zero _).mfderiv_stdComplexLineImag_eq_curveVelocity,
       hamiltonianVectorField_const_smul, map_smul, SmoothBundleForm.eval₂_smul_left, smul_eq_mul]
     simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply]
     exact add_sub_cancel_left _ _
@@ -141,7 +133,7 @@ private theorem apply_eq_of_tendsto_rectangleIntegral (hJ : ω.Tames J₀)
   have hE (s t : ℝ) := hJ.eval₂_nonneg (u (s, t)) (Manifold.curveVelocity I (fun t ↦ u (s, t)) t)
   -- The area of every loop is nonnegative and the total area vanishes, so the area of every loop
   -- does, and with it its energy.
-  have ha := intervalIntegral.eq_zero_of_tendsto_integral_neg
+  have ha := intervalIntegral.eq_zero_of_nonneg_of_tendsto_integral_zero
     (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
       (continuous_eval₂_mfderiv ω hu) 0 1)
     (fun s ↦ (mul_nonneg (sub_nonneg.2 hεC.le)
@@ -176,10 +168,10 @@ theorem Tames.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul [I.Boundaryle
   obtain ⟨ε₁, hε₁, hper⟩ :=
     hω.exists_pos_forall_periodicSolutions_hamiltonianVectorField_smul_eq_image_criticalPoints
       (hH.of_le (by simp))
-  obtain ⟨C, hC₀, hC⟩ := hJ.exists_nonneg_forall_abs_integral_eval₂_curveVelocity_le
-    (Y := fun x ↦ J₀ x (ω.hamiltonianVectorField H x))
-    (J₀.contMDiff_apply (n := 1) (hω.contMDiff_hamiltonianVectorField (by simp)
-      (hH.of_le (by simp))))
+  obtain ⟨C, hC₀, hC⟩ := hJ.exists_nonneg_forall_abs_integral_apply_curveVelocity_le
+    (β := fun x ↦ ω.flat x (J₀ x (ω.hamiltonianVectorField H x)))
+    ((ω.contMDiff_flat.of_le (by simp)).clm_bundle_apply
+      (hω.contMDiff_apply_hamiltonianVectorField J₀ (by simp) (hH.of_le (by simp))))
   refine ⟨min ε₁ (C + 1)⁻¹, lt_min hε₁ (by positivity), fun ε hε hεle {x₀ x₁ u} hu ↦ ?_⟩
   have hεC : ε * C < 1 := by
     have h : ε * (C + 1) ≤ 1 :=

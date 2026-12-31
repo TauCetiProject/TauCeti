@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Manifold
+import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
 
 /-!
 # Time-independent Floer trajectories of autonomous Hamiltonians are integral curves
@@ -75,7 +76,7 @@ theorem Tames.isFloerTrajectory_comp_fst (hJ : ω.Tames J₀) (hH : ContMDiff I 
   have hγ₁ : ContMDiff 𝓘(ℝ) I 1 γ := by
     have : IsManifold I (0 + 1 : ℕ) M := .of_le (n := (⊤ : ℕ∞)) (by simp)
     exact_mod_cast Manifold.contMDiff_succ_of_isMIntegralCurve 0 hγ
-      (J₀.contMDiff_apply (n := 0) (b := id) (hω.contMDiff_hamiltonianVectorField (by simp) hH))
+      (hω.contMDiff_apply_hamiltonianVectorField J₀ (n := 0) (by simp) hH)
   have hv := Manifold.isMIntegralCurve_iff_curveVelocity_eq.1 hγ
   have hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 fun z : ℝ × ℝ ↦ γ z.1 := hγ₁.comp contDiff_fst.contMDiff
   have hfl (z : ℝ × ℝ) := (isComplexLinearMap_perturbedMFDeriv_comp_fst_iff (ω := ω) (H := H)

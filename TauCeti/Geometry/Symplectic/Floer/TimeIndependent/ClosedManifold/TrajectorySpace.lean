@@ -10,9 +10,10 @@ public import TauCeti.Dynamics.Flow.Stable
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.Basic
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Trajectory
+import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
 
 /-!
-# Floer trajectory spaces of small autonomous Hamiltonians are spaces of gradient lines
+# Floer trajectory spaces of small autonomous Hamiltonians are spaces of integral curves of `J₀ X_H`
 
 Let `(M, ω)` be a closed weakly exact symplectic manifold, `J₀` a smooth almost complex structure
 tamed by `ω`, and `H : M → ℝ` a smooth function. The vector field `J₀ X_H` satisfies
@@ -73,14 +74,6 @@ private theorem apply_hamiltonianVectorField_const_smul (ε : ℝ) :
 
 variable [FiniteDimensional ℝ E]
 
-/-- The field `J₀ X_H` of a smooth Hamiltonian is `C¹`. -/
-private theorem IsNondegenerate.contMDiff_apply_hamiltonianVectorField (hω : ω.IsNondegenerate)
-    (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H) :
-    ContMDiff I I.tangent 1 fun x ↦
-      (⟨x, J₀ x (ω.hamiltonianVectorField H x)⟩ : TangentBundle I M) :=
-  J₀.contMDiff_apply (n := 1) (b := id)
-    (hω.contMDiff_hamiltonianVectorField (by simp) (hH.of_le (by simp)))
-
 variable [I.Boundaryless]
 
 section Flow
@@ -98,7 +91,8 @@ private theorem IsFloerTrajectory.eq_flow_apply (hω : ω.IsNondegenerate)
   have hφε := (hφ (u (0, 0))).comp_mul ε
   rw [← apply_hamiltonianVectorField_const_smul] at hφε
   have heq := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
-    (hω.contMDiff_apply_hamiltonianVectorField ((contDiff_const_smul ε).contMDiff.comp hH))
+    (hω.contMDiff_apply_hamiltonianVectorField J₀ (by simp)
+      (((contDiff_const_smul ε).contMDiff.comp hH).of_le (by simp)))
     (hu.isMIntegralCurve_of_forall_apply_eq h) hφε (by simp)
   rw [← Prod.mk.eta (p := z), h, mul_comm]
   exact congrFun heq z.1
