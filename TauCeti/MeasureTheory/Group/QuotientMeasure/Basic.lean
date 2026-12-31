@@ -9,6 +9,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
 import TauCeti.MeasureTheory.Integral.Bind

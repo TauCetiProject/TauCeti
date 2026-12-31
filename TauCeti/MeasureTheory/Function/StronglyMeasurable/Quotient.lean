@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 
 /-!
 # Strongly measurable functions on a quotient

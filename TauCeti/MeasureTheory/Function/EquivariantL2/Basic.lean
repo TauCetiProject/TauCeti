@@ -11,6 +11,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.MeasureTheory.Group.Action
 import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral

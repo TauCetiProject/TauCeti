@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Arithmetic
+public import TauCeti.MeasureTheory.Function.EquivariantL2.Maps
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman.RightTranslation
 public import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
-public import TauCeti.MeasureTheory.Function.EquivariantL2.Maps
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 import TauCeti.RepresentationTheory.Continuous.Unitary.Borel
