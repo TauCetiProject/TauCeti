@@ -143,6 +143,14 @@ theorem mapGlobular_comp {a b : D} {m n p : Loose a b} (α : Globular m n) (β :
     F.mapGlobular (Globular.comp α β) = Globular.comp (F.mapGlobular α) (F.mapGlobular β) := by
   simp [mapGlobular_def, Globular.comp_def]
 
+/-- A prelax double functor sends an equality morphism of `LooseHom` to an equality morphism. -/
+@[simp]
+theorem mapGlobular_eqToHom {a b : D} {m n : Loose a b} (h : m = n) :
+    F.mapGlobular (eqToHom (C := LooseHom a b) h) =
+      eqToHom (C := LooseHom (F.obj a) (F.obj b)) (congrArg F.mapLoose h) := by
+  subst h
+  simp [mapGlobular_def]
+
 /-- Mapping vertical composition with a globular cell transports only the identity frames. -/
 @[simp]
 theorem mapGlobular_vcomp {a b c d : D} {m n : Loose a b} {p : Loose c d}

@@ -175,7 +175,7 @@ theorem dualCotangentMap_includeFactor_dualCotangentMap_projectFactor [Decidable
 theorem dualCotangentMap_projectFactor_injective (i : ι) :
     Function.Injective (Derivation.dualCotangentMap (projectFactor R H i).hom) :=
   (projectFactor R H i).hom.dualCotangentMap_injective_of_surjective
-    (Hom.surjective_of_comp_eq_id (includeFactor_projectFactor_self R H i))
+    (projectFactor_surjective R H i)
 
 variable {R H} in
 /-- Tangent vectors of a finite product agree when their images under the projections to the factors

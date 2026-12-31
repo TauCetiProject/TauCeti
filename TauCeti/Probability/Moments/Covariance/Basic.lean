@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
@@ -491,3 +492,38 @@ theorem covarianceBilin_eq_smul_innerSL [IsFiniteMeasure μ]
 end IsometryInvariant
 
 end TauCeti
+
+namespace MeasureTheory
+
+open scoped Matrix
+
+variable {Ω κ : Type*} [MeasurableSpace Ω] [Fintype κ] {P : Measure Ω}
+  {β : Ω → EuclideanSpace ℝ κ}
+
+/-- The covariance of two square-integrable variables with a common independent linear trend
+is the original covariance plus the covariance contributed by the trend. -/
+theorem MemLp.covariance_dotProduct_add_dotProduct_add [IsFiniteMeasure P] {X Y : Ω → ℝ}
+    (hX : MemLp X 2 P) (hY : MemLp Y 2 P) (hβ : MemLp β 2 P)
+    (hβX : IndepFun β X P) (hβY : IndepFun β Y P) (u v : κ → ℝ) :
+    cov[fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω) + X ω, fun ω ↦ v ⬝ᵥ WithLp.ofLp (β ω) + Y ω; P] =
+      cov[X, Y; P] + u ⬝ᵥ (TauCeti.covMatrix (P.map β) *ᵥ v) := by
+  classical
+  have hD (u : κ → ℝ) : MemLp (fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω)) 2 P := by
+    simpa only [← EuclideanSpace.ofLp_dotProduct_ofLp, WithLp.ofLp_toLp] using
+      hβ.const_inner (𝕜 := ℝ) (WithLp.toLp 2 u)
+  have hDE {X : Ω → ℝ} (hX : MemLp X 2 P) (h : IndepFun β X P) (u : κ → ℝ) :
+      cov[fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω), X; P] = 0 :=
+    (h.comp (φ := fun b ↦ u ⬝ᵥ WithLp.ofLp b) (by fun_prop)
+      measurable_id).covariance_eq_zero (hD u) hX
+  have hDD : cov[fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω), fun ω ↦ v ⬝ᵥ WithLp.ofLp (β ω); P] =
+      u ⬝ᵥ (TauCeti.covMatrix (P.map β) *ᵥ v) := by
+    simpa only [← EuclideanSpace.ofLp_dotProduct_ofLp, WithLp.ofLp_toLp,
+      Matrix.ofLp_toLpLin] using
+      TauCeti.covariance_inner_eq_inner_covMatrix_map hβ (WithLp.toLp 2 u) (WithLp.toLp 2 v)
+  -- Write the two variables as sums of functions, for bilinearity.
+  change cov[(fun ω ↦ u ⬝ᵥ WithLp.ofLp (β ω)) + X, (fun ω ↦ v ⬝ᵥ WithLp.ofLp (β ω)) + Y; P] = _
+  rw [covariance_add_left (hD u) hX ((hD v).add hY), covariance_add_right (hD u) (hD v) hY,
+    covariance_add_right hX (hD v) hY, hDD, hDE hY hβY, covariance_comm X, hDE hX hβX]
+  ring
+
+end MeasureTheory
