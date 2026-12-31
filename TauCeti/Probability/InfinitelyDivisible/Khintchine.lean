@@ -76,6 +76,7 @@ private theorem norm_prod_sub_exp_sum_sub_one_le {ι : Type*} (s : Finset ι) {z
 
 private theorem integrable_of_continuous_bound {α E : Type*} [MeasurableSpace α]
     [TopologicalSpace α] [OpensMeasurableSpace α] [NormedAddCommGroup E]
+    [SecondCountableTopologyEither α E]
     {μ : Measure α} [IsFiniteMeasure μ] {f : α → E} (hf : Continuous f)
     (C : ℝ) (h : ∀ x, ‖f x‖ ≤ C) : Integrable f μ :=
   Integrable.of_bound hf.aestronglyMeasurable C (.of_forall h)
@@ -94,12 +95,10 @@ private theorem clip_of_abs_le {x : ℝ} (hx : |x| ≤ 1) : clip x = x := by
   rw [clip, min_eq_right hx.2, max_eq_right hx.1]
 
 private theorem abs_clip_sub_clip_le (x y : ℝ) : |clip x - clip y| ≤ |x - y| := by
-  unfold clip
-  refine (abs_max_sub_max_le_max _ _ _ _).trans ?_
-  simp only [sub_self, abs_zero]
-  refine max_le ?_ (abs_nonneg _)
-  refine (abs_min_sub_min_le_max _ _ _ _).trans ?_
-  simp
+  calc |clip x - clip y| ≤ |min 1 x - min 1 y| := by
+        unfold clip
+        simpa using abs_max_sub_max_le_max (-1 : ℝ) (min 1 x) (-1) (min 1 y)
+    _ ≤ |x - y| := by simpa using abs_min_sub_min_le_max (1 : ℝ) x 1 y
 
 private theorem abs_clip_le_abs (x : ℝ) : |clip x| ≤ |x| := by
   have h0 : clip 0 = 0 := clip_of_abs_le (by norm_num)
@@ -226,12 +225,6 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
       · rw [min_eq_right h]; nlinarith [sq_nonneg (x - y)]
     rw [integral_const_mul] at hmono
     nlinarith [hJ.trans hmono]
-  have hi2 : Integrable (fun y ↦ (clip y - c) ^ 2) μ :=
-    integrable_of_continuous_bound (by have := continuous_clip; fun_prop) ((1 + |c|) ^ 2)
-      fun y ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
-        exact pow_le_pow_left₀ (abs_nonneg _)
-          ((abs_sub _ _).trans (by linarith [abs_clip_le y])) 2
   have hquad (y : ℝ) : min 1 ((y - c) ^ 2) ≤
       (clip y - c) ^ 2 + 32 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
     have hn : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
@@ -265,7 +258,7 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
         rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) hy
       rw [clip_of_abs_le hy, min_eq_right hy2]
       have h := norm_exp_ofReal_mul_I_sub_one_sub_le (t * (y - c))
-      push_cast at h
+      push_cast at h ⊢
       refine h.trans ?_
       dsimp [B]
       nlinarith [sq_nonneg (y - c), abs_nonneg t, mul_nonneg (abs_nonneg t) (sq_nonneg (y - c))]
@@ -357,15 +350,17 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
   let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
   have hρ : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
     ((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2))
-  have hcont := continuous_clip
-  have hsinc : Continuous Real.sinc := Real.continuous_sinc
+  have : Continuous Real.sinc := Real.continuous_sinc
   have hswap : ∫ w, (1 - Real.sinc (r * w)) ∂ρ =
       ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
     have hcos (w : ℝ) : 1 - Real.sinc (r * w) =
         ∫ u in (0 : ℝ)..1, (1 - Real.cos ((r * u) * w)) := by
       rw [intervalIntegral.integral_sub intervalIntegrable_const
         (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const]
-      simp only [mul_assoc, Real.integral_cos_mul_eq_mul_sinc, one_mul, sub_zero, smul_eq_mul]
+      have hc : (fun u : ℝ ↦ Real.cos (r * u * w)) = fun u ↦ Real.cos ((r * w) * u) := by
+        funext u; ring_nf
+      rw [hc, Real.integral_cos_mul_eq_mul_sinc]
+      simp
     have hint : Integrable
         (Function.uncurry fun u w : ℝ ↦ 1 - Real.cos ((r * u) * w))
         ((volume.restrict (uIoc (0 : ℝ) 1)).prod ρ) := by
@@ -374,7 +369,8 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
         infer_instance
       refine integrable_of_continuous_bound (by fun_prop) 2 fun p ↦ ?_
       simp only [Function.uncurry_apply_pair, Real.norm_eq_abs]
-      exact (abs_sub _ _).trans (by linarith [Real.abs_cos_le_one ((r * p.1) * p.2)]; simp)
+      have := Real.abs_cos_le_one ((r * p.1) * p.2)
+      linarith [abs_sub (1 : ℝ) (Real.cos ((r * p.1) * p.2)), show |(1 : ℝ)| = 1 by norm_num]
     simp_rw [hcos]
     rw [← intervalIntegral_integral_swap hint]
     apply intervalIntegral.integral_congr
@@ -391,9 +387,9 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
   have hscale (w : ℝ) : min 1 (w ^ 2) ≤ r⁻¹ ^ 2 * min 1 ((r * w) ^ 2) := by
     have hr2 : 0 < r ^ 2 := by positivity
     rcases le_total 1 ((r * w) ^ 2) with h | h
-    · rw [min_eq_left h, mul_one, inv_pow, ← one_div, le_div_iff₀ hr2, one_mul]
+    · rw [min_eq_left h, mul_one, inv_pow, ← one_div, le_div_iff₀ hr2]
       have : r ^ 2 ≤ 1 := by nlinarith
-      exact (min_le_left _ _).trans this
+      nlinarith [min_le_left (1 : ℝ) (w ^ 2), min_one_sq_nonneg w]
     · rw [min_eq_right h, mul_pow, inv_pow]
       field_simp
       exact min_le_right _ _
@@ -402,8 +398,8 @@ private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : 
   have hi2 : Integrable (fun w : ℝ ↦ 1 - Real.sinc (r * w)) ρ :=
     integrable_of_continuous_bound (by fun_prop) 2 fun w ↦ by
       rw [Real.norm_eq_abs]
-      exact (abs_sub _ _).trans (by simpa [one_add_one_eq_two] using
-        add_le_add (le_refl (1 : ℝ)) (Real.abs_sinc_le_one (r * w)))
+      linarith [abs_sub (1 : ℝ) (Real.sinc (r * w)), Real.abs_sinc_le_one (r * w),
+        show |(1 : ℝ)| = 1 by norm_num]
   have hpt (w : ℝ) : min 1 (w ^ 2) ≤ (14 * r⁻¹ ^ 2) * (1 - Real.sinc (r * w)) := by
     refine (hscale w).trans ?_
     have := mul_le_mul_of_nonneg_left (Real.min_one_sq_le_mul_one_sub_sinc (r * w))
@@ -428,13 +424,13 @@ private theorem sum_one_sub_norm_charFun_sq_le {ι : Type*} (s : Finset ι)
     nlinarith [norm_charFun_le_one (μ := ρ i) u, norm_nonneg (charFun (ρ i) u)]
   -- If `S > 2`, then `exp (-S) < 1 / 4`; use `exp (S / 2) ≥ 1 + S / 2`.
   by_contra hlt
-  have hlt : 2 < S := not_le.1 hlt
+  have hlt' : 2 < S := not_le.1 hlt
   have he : 4 < Real.exp S := by
     have h1 := Real.add_one_le_exp (S / 2)
     have h2 : Real.exp S = Real.exp (S / 2) * Real.exp (S / 2) := by
       rw [← Real.exp_add]; ring_nf
     rw [h2]
-    nlinarith
+    nlinarith [hlt']
   have hlow : (1 / 4 : ℝ) ≤ ‖∏ i ∈ s, charFun (ρ i) u‖ ^ 2 := by nlinarith
   have : Real.exp (-S) < 1 / 4 := by
     rw [Real.exp_neg, inv_eq_one_div]
@@ -475,11 +471,11 @@ private theorem exists_companion {ι : Type*} [Fintype ι] (ρ : ι → Measure 
       charFun_apply]
     simp
   simp_rw [hone]
-  rw [Complex.exp_sum, Finset.prod_mul_distrib, ← Complex.exp_sum, mul_comm]
+  rw [Finset.prod_mul_distrib, ← Complex.exp_sum, ← Complex.exp_sum, mul_comm]
+  -- The two compound Poisson factors agree; compare the deterministic translations.
   congr 2
-  simp only [b, RCLike.inner_apply, conj_trivial, Complex.ofReal_sum, Finset.sum_mul,
-    Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
+  simp only [b, RCLike.inner_apply, conj_trivial, Finset.sum_mul, Complex.ofReal_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by push_cast; ring
 
 /-! ### Khintchine's theorem -/
 
@@ -506,9 +502,9 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
   let ν : ProbabilityMeasure ℝ := (μ'.map Z).toProbabilityMeasure
   have hν : (ν : Measure ℝ) = μ'.map Z := Measure.coe_toProbabilityMeasure _
   -- Choose a frequency interval on which the limiting characteristic function stays near `1`.
-  obtain ⟨δ, hδ, hδν⟩ := Metric.continuousAt_iff.1
+  obtain ⟨δ, hδ, hδν⟩ := (Metric.continuousAt_iff (f := charFun (ν : Measure ℝ)) (a := 0)).1
     (continuous_charFun_of_opensMeasurableSpace (μ := (ν : Measure ℝ))).continuousAt
-    (1 / 4 : ℝ) (by norm_num) (x := (0 : ℝ))
+    (1 / 4 : ℝ) (by norm_num)
   let r : ℝ := min (δ / 2) 1
   have hr : 0 < r := lt_min (by positivity) zero_lt_one
   have hr1 : r ≤ 1 := min_le_right _ _
@@ -605,8 +601,7 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
       simp [e, z, mul_comm]
     rw [hκchar n t]
     simp_rw [hz]
-    rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, ← mul_sub, Complex.exp_sum,
-      ← Finset.prod_mul_distrib]
+    rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, ← mul_sub, Complex.exp_sum]
     rw [norm_mul, norm_prod]
     simp only [he, Finset.prod_const_one, one_mul]
     exact norm_prod_sub_exp_sum_sub_one_le _ fun j _ ↦ norm_charFun_le_one t
