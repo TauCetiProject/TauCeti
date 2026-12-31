@@ -20,10 +20,10 @@ import TauCeti.MeasureTheory.Integral.Circle.Average
 
 For natural exponents `a₁, …, aₙ`, the constant term of the Laurent polynomial
 `∏_{j ≠ k} (1 - x_j / x_k) ^ a_j` is the multinomial coefficient `(∑ a_j)! / ∏ (a_j)!`. This was
-conjectured by Dyson and proved by Gunson and by Wilson. The constant term is stated here as the
-integral over the torus `x_j = exp (θ_j I)`, `θ ∈ [-π, π]ⁿ`. If all exponents are equal to `b`, the
-product is `∏_{j < k} |x_j - x_k| ^ (2 b)`, and the identity becomes Dyson's integral, the
-normalization of the circular ensembles.
+conjectured by Dyson and proved by Gunson and by Wilson. The integral over the torus
+`x_j = exp (θ_j I)`, `θ ∈ [-π, π]ⁿ`, is `(2π)ⁿ` times the constant term. If all exponents are
+equal to `b`, the product is `∏_{j < k} |x_j - x_k| ^ (2 b)`, and the identity becomes Dyson's
+integral, the normalization of the circular ensembles.
 
 The proof is Good's. For `n > 0`, the products `R j = ∏_{k ≠ j} (1 - x_j / x_k)` satisfy
 `∑_j ∏_{i ≠ j} R i = ∏_i R i`, by Lagrange interpolation
@@ -94,8 +94,8 @@ private theorem dyson_insertNth {n : ℕ} {a : Fin (n + 1) → ℕ} {k : Fin (n 
     Function.comp_apply, ← mul_pow]
   rw [← exp_sub, ← sub_mul, mul_comm]
 
-/-- The mean over a circle of `∏ j, (1 - exp ((y j - x) I)) ^ m j`, a polynomial in `exp (-x I)`, is
-its value `1` at `0`. -/
+/-- For complex parameters `y j` and natural exponents `m j`, the integral of
+`∏ j, (1 - exp ((y j - x) I)) ^ m j` over `x ∈ [-π, π]` is `2π`, so its mean is `1`. -/
 theorem integral_Icc_prod_one_sub_exp_pow {ι : Type*} [Fintype ι] (y : ι → ℂ) (m : ι → ℕ) :
     ∫ x in Set.Icc (-π) π, ∏ j, (1 - Complex.exp ((y j - x) * I)) ^ m j = 2 * π := by
   set f : ℂ → ℂ := fun w ↦ ∏ j, (1 - Complex.exp (y j * I) * w) ^ m j with hf
