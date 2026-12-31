@@ -720,10 +720,9 @@ theorem cotangentDualBaseChangeEquiv_smul_apply_cotangentMap_smul (σ : S ≃ₐ
     | add x y hx hy =>
       rw [ScalarAut.smul_add_tensor, map_add, map_add, map_add, map_add, hx, hy, map_add]
     | tmul a h =>
-      rw [ScalarAut.smul_tmul, ScalarAut.smul_tmul, Bialgebra.cotangentMap_tmul (σ a),
-        Bialgebra.cotangentMap_tmul a, LinearMap.map_smul, LinearMap.map_smul,
-        cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap,
-        cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, smul_eq_mul, smul_eq_mul, map_mul,
-        map_mul, AlgEquiv.commutes]
+      simp only [ScalarAut.smul_tmul, Bialgebra.cotangentMap_tmul (σ a),
+        Bialgebra.cotangentMap_tmul a, LinearMap.map_smul,
+        cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, smul_eq_mul, map_mul,
+        AlgEquiv.commutes]
 
 end Derivation

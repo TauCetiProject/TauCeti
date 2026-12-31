@@ -32,12 +32,12 @@ assumed to be zero only to have some pinning with the given torus and Borel subg
 
 An isomorphism of `G_L` with a split group which matches this pinning with one defined over `k`
 exhibits `G` as a form of the split group whose cocycle takes values in the pinned automorphisms;
-see `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso`.
+see `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`.
 
 ## Main declarations
 
-* `TauCeti.Pinning.exists_scalarConj_eq_reindex`: in any characteristic, a pinning whose torus and
-  Borel subgroup are stable can be rescaled to a stable pinning.
+* `TauCeti.Pinning.exists_pinning_scalarConj_eq_reindex`: in any characteristic, a pinning whose
+  torus and Borel subgroup are stable can be rescaled to a stable pinning.
 * `TauCeti.SplitMaximalTorus.exists_pinning_scalarConj_eq_reindex`: in characteristic zero, a stable
   torus and a stable Borel subgroup containing it belong to a stable pinning.
 * `TauCeti.HopfIdeal.IsBorel.exists_pinning_scalarConj_eq_reindex`: the case of a torus and a Borel
@@ -116,7 +116,7 @@ subgroup are stable under the automorphisms of `L` over `k`. Then `G_L` has a pi
 torus and Borel subgroup whose conjugate by every automorphism `σ` is its reindexing by the inverse
 of the action of `σ` on the characters of the torus. That is, `σ` maps the root vector at `α` to the
 root vector at `σ α`. The characteristic of `L` is arbitrary. -/
-theorem Pinning.exists_scalarConj_eq_reindex
+theorem Pinning.exists_pinning_scalarConj_eq_reindex
     (P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r)
     (hT : ∀ σ : L ≃ₐ[k] L, ∃ φ, P.torus.scalarConj σ = P.torus.reindex φ)
     (hB : ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.mapBaseChangeHopfIdeal σ P.borel = P.borel) :
@@ -165,7 +165,7 @@ theorem SplitMaximalTorus.exists_pinning_scalarConj_eq_reindex [CharZero L]
     ∃ P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r, P.torus = T ∧ P.borel = B ∧
       ∀ σ : L ≃ₐ[k] L, P.scalarConj σ = P.reindex (T.scalarAction hT σ).toAdd.symm := by
   obtain ⟨P, rfl, rfl⟩ := T.exists_pinning hH hBorel hBT
-  exact P.exists_scalarConj_eq_reindex hT hB
+  exact P.exists_pinning_scalarConj_eq_reindex hT hB
 
 end Stable
 

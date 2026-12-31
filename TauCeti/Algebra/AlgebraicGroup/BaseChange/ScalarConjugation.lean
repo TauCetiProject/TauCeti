@@ -131,13 +131,13 @@ noncomputable def scalarConjIso (σ : L ≃ₐ[k] L)
   hom_inv_id := by
     apply _root_.CommHopfAlgCat.hom_ext
     rw [_root_.CommHopfAlgCat.hom_comp, hom_ofHom, hom_ofHom, ← BialgHom.scalarConj_comp,
-      ← _root_.CommHopfAlgCat.hom_comp, e.hom_inv_id]
-    exact σ.scalarConj_bialgHom_id
+      ← _root_.CommHopfAlgCat.hom_comp, e.hom_inv_id, hom_id_eq_bialgHom_id,
+      AlgEquiv.scalarConj_bialgHom_id]
   inv_hom_id := by
     apply _root_.CommHopfAlgCat.hom_ext
     rw [_root_.CommHopfAlgCat.hom_comp, hom_ofHom, hom_ofHom, ← BialgHom.scalarConj_comp,
-      ← _root_.CommHopfAlgCat.hom_comp, e.inv_hom_id]
-    exact σ.scalarConj_bialgHom_id
+      ← _root_.CommHopfAlgCat.hom_comp, e.inv_hom_id, hom_id_eq_bialgHom_id,
+      AlgEquiv.scalarConj_bialgHom_id]
 
 /-- The coordinate map of the conjugate isomorphism is the scalar conjugate. -/
 @[simp]
@@ -159,8 +159,7 @@ theorem scalarConjIso_refl (σ : L ≃ₐ[k] L) :
     scalarConjIso σ (Iso.refl (baseChange (K := L) H)) = Iso.refl _ := by
   ext1
   apply _root_.CommHopfAlgCat.hom_ext
-  rw [scalarConjIso_hom_hom]
-  exact σ.scalarConj_bialgHom_id
+  rw [scalarConjIso_hom_hom, Iso.refl_hom, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
 
 /-- Conjugation by a scalar automorphism is compatible with inverses. -/
 @[simp]

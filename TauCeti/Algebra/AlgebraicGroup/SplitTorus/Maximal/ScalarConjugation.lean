@@ -171,40 +171,30 @@ theorem scalarConj_mul : T.scalarConj (σ * τ) = (T.scalarConj τ).scalarConj �
 /-- A parametrized split maximal torus defined over `k` is fixed by conjugation. -/
 @[simp]
 theorem scalarConj_baseChange (T : SplitMaximalTorus k H r) :
-    (T.baseChange L).scalarConj σ = T.baseChange L :=
-  scalarConj_eq_iff.mpr fun h ↦ by
-    rw [baseChange_coordinateMap_hom_one_tmul]
-    ext
-    simp [Algebra.ofId_apply]
+    (T.baseChange L).scalarConj σ = T.baseChange L := by
+  let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+  rw [scalarConj_eq_comapOfIso_baseChange, baseChange_baseChange, comapOfIso_comapOfIso,
+    Iso.symm_self_id, comapOfIso_refl]
 
 /-- Conjugation commutes with reparametrization. -/
 theorem scalarConj_reindex (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) :
-    (T.reindex φ).scalarConj σ = (T.scalarConj σ).reindex φ :=
-  scalarConj_eq_iff.mpr fun h ↦ by
-    rw [reindex_coordinateMap, reindex_coordinateMap, CommHopfAlgCat.hom_comp,
-      CommHopfAlgCat.hom_comp, BialgHom.comp_apply, BialgHom.comp_apply,
-      hom_scalarConj_coordinateMap_one_tmul]
-    generalize T.coordinateMap.hom (1 ⊗ₜ h) = x
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | single m a =>
-      rw [SplitTorus.characterCoordinateRingIso_hom_single, MonoidAlgebra.mapAlgHom_single,
-        MonoidAlgebra.mapAlgHom_single, SplitTorus.characterCoordinateRingIso_hom_single]
+    (T.reindex φ).scalarConj σ = (T.scalarConj σ).reindex φ := by
+  let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+  rw [scalarConj_eq_comapOfIso_baseChange, scalarConj_eq_comapOfIso_baseChange, baseChange_reindex,
+    comapOfIso_reindex]
 
 /-- **The closed subgroup of the conjugate torus** is the conjugate closed subgroup. -/
 @[simp]
 theorem definingIdeal_scalarConj :
     (T.scalarConj σ).definingIdeal = CommHopfAlgCat.mapBaseChangeHopfIdeal σ T.definingIdeal := by
-  ext x
-  have hinj : Function.Injective (MonoidAlgebra.mapAlgHom
-      (SplitTorus.characterGroup (ULift.{u} (Fin r))) (σ : L →ₐ[k] L)) :=
-    MonoidAlgebra.map_injective _ σ.injective
-  obtain ⟨y, rfl⟩ := MulAction.surjective σ x
-  rw [mem_definingIdeal, hom_scalarConj_coordinateMap_smul, map_eq_zero_iff _ hinj,
-    ← mem_definingIdeal]
-  exact (CommHopfAlgCat.mem_mapBaseChangeHopfIdeal_map_iff σ _ y).symm.trans
-    (by rw [ScalarAut.tensorProductMap_eq_smul])
+  let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+  rw [scalarConj_eq_comapOfIso_baseChange, definingIdeal_comapOfIso, definingIdeal_baseChange,
+    CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerIso σ
+      (DFunLike.congr_fun (RingHom.algebraMap_toAlgebra _))]
+  simp only [Iso.symm_hom]
 
 /-- Conjugation is compatible with transport along isomorphisms, which are conjugated too. -/
 theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']

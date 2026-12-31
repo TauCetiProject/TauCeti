@@ -25,9 +25,10 @@ The result has no characteristic restriction and does not require the order of `
 invertible in `L`.
 
 As a consequence, if `G` permutes a family of nonzero subspaces, then nonzero vectors can be chosen
-in them which `G` permutes in the same way. Here `G` may be infinite, as long as the stabilizers of
-the subspaces' indices are finite (`TauCeti.GaloisDescent.exists_equivariant_mem_ne_zero`). This is how the simple root vectors of a
-quasi-split reductive group are chosen.
+in them which `G` permutes in the same way
+(`TauCeti.GaloisDescent.exists_equivariant_mem_ne_zero`). For this `G` may be infinite, as long as
+the stabilizers of the indices are finite. This is how the simple root vectors of a quasi-split
+reductive group are chosen.
 
 The spanning theorem is the case `U = ⊥`, `j = id` of
 `TauCeti.GaloisDescent.mem_span_invariants_of_finiteIndex`.
