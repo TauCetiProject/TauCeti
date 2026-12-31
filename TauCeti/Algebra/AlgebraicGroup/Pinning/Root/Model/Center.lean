@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.Equiv.Pow
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 
 /-!
 # The centre of a split group in terms of its root datum
@@ -31,7 +34,9 @@ centre. For a reductive group over a field of characteristic zero it holds by
 `TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`.
 
 The restriction map `centerCoordinateMap` to the intersection of the kernels of the roots is defined
-over any base ring with connected spectrum. The results on the centre need a field.
+over any base ring with connected spectrum. The results on the centre need a field. Over a domain, a
+point of the torus of a pinned group is central exactly when all simple roots take the value `1` at
+it.
 
 If `G` is the dual group of a reductive group, then `X` is the cocharacter lattice and `ℤΦ` the
 coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental group.
@@ -51,6 +56,8 @@ coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental grou
 
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`: a point of the torus is
   central exactly when all roots take the value `1` at it.
+* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff_forall_mem_support`: for a
+  pinned group over a domain, it is enough that the simple roots take the value `1`.
 * `TauCeti.SplitMaximalTorus.RootModel.kerOfSurjective_centerCoordinateMap`: the centre is the
   intersection of the kernels of the roots.
 * `TauCeti.SplitMaximalTorus.RootModel.moduleFinite_centerCoordinate_iff`: the centre is finite
@@ -160,6 +167,59 @@ theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
   rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
 
 end CommRing
+
+section Pinning
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+  {k : Type u} [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
+
+/-- All roots are trivial at a point of the torus that is central. -/
+theorem apply_root_eq_one_of_isCentralPoint {t : Multiplicative X →* kˣ}
+    (ht : HopfAlgebra.IsCentralPoint (M.torusPoints t)) (i : ι) : t (.ofAdd (P.root i)) = 1 :=
+  b.apply_ofAdd_root_eq_one ((M.comapOfIso_innerConjugationIso_torusPoints_eq_self_iff t).mp
+    (by rw [(H.innerConjugationIso_eq_refl_iff _).mpr ht, Pinning.comapOfIso_refl])) i
+
+end Pinning
+
+section IsDomain
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+  {k : Type u} [CommRing k] [IsDomain k] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
+
+/-- **A point `t` of the torus is central exactly when `t(α_i) = 1` for every simple root
+`α_i`.** For points over an algebra over a field, and with all roots, this is
+`TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`. -/
+theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X →* kˣ) :
+    HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1 := by
+  refine ⟨fun ht i _ ↦ M.apply_root_eq_one_of_isCentralPoint ht i, fun ht ↦ ?_⟩
+  -- Centrality can be tested over the fraction field, where it is a condition on the roots.
+  let K := FractionRing k
+  have := Algebra.Smooth.flat k H
+  have := (p.reductive.baseChange K).reductiveCommHopfAlgProperty.geometricallyConnected
+    |>.connectedSpace
+  let s : WithConv (MonoidAlgebra K (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[K] K) :=
+    DiagonalizableGroup.pointsMulEquiv.symm ((Units.map (algebraMap k K : k →* K)).comp
+      (DiagonalizableGroup.pointsMulEquiv (M.torusPointsMulEquiv t)))
+  have hs : AlgHom.pointsBaseChange K (M.torusPoints t) =
+      BialgHom.mapDomain (p.torus.baseChange K).coordinateMap.hom s := by
+    rw [torusPoints_eq_mapDomain, ← BialgHom.mapDomain_pointsBaseChange,
+      SplitMaximalTorus.hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def,
+      BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+    refine congrArg _ (DiagonalizableGroup.baseChangePointsMulEquiv.injective ?_)
+    rw [DiagonalizableGroup.baseChangePointsMulEquiv_pointsBaseChange,
+      DiagonalizableGroup.baseChangePointsMulEquiv_mapDomain_scalarTensorBialgEquiv,
+      MulEquiv.apply_symm_apply]
+  rw [← HopfAlgebra.isCentralPoint_pointsBaseChange_iff (K := K), hs]
+  refine (BialgHom.isCentralPoint_mapDomain_iff _).mpr fun x hx ↦ ?_
+  rw [nontrivialAdjointWeights_baseChange, M.mem_nontrivialAdjointWeights_iff] at hx
+  obtain ⟨i, rfl⟩ := hx
+  simp [s, M.charOfPoint_torusPointsMulEquiv_characterEquiv, b.apply_ofAdd_root_eq_one ht i]
+
+end IsDomain
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
   {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}

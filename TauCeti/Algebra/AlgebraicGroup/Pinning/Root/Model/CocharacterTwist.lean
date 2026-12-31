@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Center
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Uniqueness
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter

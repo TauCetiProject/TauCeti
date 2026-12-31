@@ -57,6 +57,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   [TopologicalSpace Q] [TopologicalSpace k] [IsTopologicalSemiring k]
 
 /-- The cocycle `q ↦ y(κ q)` is continuous if `κ` is. -/
+@[fun_prop]
 theorem PinnedAction.continuous_cocharacterCocycle {y : Y}
     (hy : ∀ q x, P.toLinearMap ((a q : P.Aut) • x) y = P.toLinearMap x y) {κ : Q →* kˣ}
     (hκ : Continuous κ) : Continuous (L.cocharacterCocycle hy κ) :=

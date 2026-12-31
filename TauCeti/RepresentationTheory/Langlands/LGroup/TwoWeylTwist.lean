@@ -20,10 +20,11 @@ pinned action, then so is the other.
 
 In geometric Satake `G` is the dual group and `κ` is a square root of the cyclotomic character. The
 geometric action of the Weil group on `G` agrees with the pinned one on the torus, and it multiplies
-the simple root vectors by the cyclotomic character. Over a domain of characteristic zero, the
-isomorphism identifies the geometric form of the L-group with the usual one. It depends on the
-choice of the square root: another choice `κ'` changes it by the central points
-`2ρ^∨(κ'(w) / κ(w))`.
+the simple root vectors by the cyclotomic character. Over a domain of characteristic zero it is
+therefore the twist by `2ρ^∨(κ)`
+(`TauCeti.SplitMaximalTorus.RootModel.PinnedAction.eq_twoWeylTwist`), and the isomorphism identifies
+the geometric form of the L-group with the usual one. It depends on the choice of the square root:
+another choice `κ'` changes it by the central points `2ρ^∨(κ'(w) / κ(w))`.
 
 ## Main definitions
 
@@ -32,8 +33,6 @@ choice of the square root: another choice `κ'` changes it by the central points
 
 ## Main results
 
-* `TauCeti.Langlands.LGroup.exists_continuousMulEquiv_of_simpleRootVector`: the isomorphism for an
-  action that is given by its effect on the torus and on the simple root vectors.
 * `TauCeti.Langlands.LGroup.isTopologicalGroup_iff_of_twoWeylTwist`: the L-group of the twisted
   action is a topological group exactly when the L-group of the pinned action is.
 * `TauCeti.Langlands.LGroup.twoWeylTwistContinuousMulEquiv_apply_eq_mul`: the effect of changing the
@@ -59,8 +58,6 @@ open TauCeti.SplitMaximalTorus.RootModel
 
 universe u
 
-section Connected
-
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
   {k : Type u} [CommRing k] [ConnectedSpace (PrimeSpectrum k)] {H : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
@@ -71,7 +68,9 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
 
 /-- **The L-group of the twist by `2ρ^∨(κ)`.** The map `(g, w) ↦ (g · 2ρ^∨(κ(w)), w)` is an
 isomorphism of groups and a homeomorphism from the L-group of the twisted action `ρ` to the L-group
-of the pinned action. -/
+of the pinned action. If `ρ` is given by its effect on the torus and on the simple root vectors, as
+in geometric Satake, then `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.eq_twoWeylTwist` gives
+the hypothesis `hρ` over a domain of characteristic zero. -/
 def twoWeylTwistContinuousMulEquiv {κ : W →* kˣ} (hρ : ρ = L.twoWeylTwist κ)
     (hκ : Continuous κ) : LGroup ρ k ≃ₜ* LGroup L.coordinate k :=
   cocycleTwistContinuousMulEquiv _ (hρ.trans (L.cocharacterTwist_def _ κ))
@@ -118,30 +117,5 @@ theorem twoWeylTwistContinuousMulEquiv_apply_eq_mul {κ κ' : W →* kˣ} (hρ :
       (L.continuous_cocharacterCocycle _ hκ),
     L.cocharacterCocycle_apply, L.cocharacterCocycle_apply,
     map_div (M.cocharacterPoints (R := k) _)]
-
-end Connected
-
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
-  {k : Type u} [CommRing k] [IsDomain k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
-  {P : RootDatum ι X Y} {b : P.Base} {p : TauCeti.Pinning k H r}
-  {M : p.torus.RootModel p.borel b} {W : Type*} [Group W] [TopologicalSpace W]
-  {a : W →* b.basedAut} [TopologicalSpace k] [IsTopologicalSemiring k]
-  (L : M.PinnedAction a) {ρ : W →* Aut H}
-
-/-- **Comparison of the geometric and the pinned L-group.** Let `ρ` be an action that agrees with
-the pinned action on the universal point of the torus and sends the simple root vector `X_i` to
-`κ(w) ^ 2 • X_{w i}`. Then `(g, w) ↦ (g · 2ρ^∨(κ(w)), w)` is a group isomorphism and a
-homeomorphism from the L-group of `ρ` to the L-group of the pinned action. -/
-theorem exists_continuousMulEquiv_of_simpleRootVector {κ : W →* kˣ} (hκ : Continuous κ)
-    (htorus : ∀ w, pointsAction ρ _ w
-        (M.torusPoints (MonoidAlgebra.of k (Multiplicative X)).toHomUnits) =
-      pointsAction L.coordinate _ w
-        (M.torusPoints (MonoidAlgebra.of k (Multiplicative X)).toHomUnits))
-    (hroot : ∀ w i, Derivation.dualCotangentMap (ρ w).asIso.inv.hom (M.simpleRootVector i) =
-      κ w ^ 2 • M.simpleRootVector (b.basedAutSupportPerm (a w) i)) :
-    ∃ e : LGroup ρ k ≃ₜ* LGroup L.coordinate k, ∀ x, e x =
-      ⟨x.left * M.cocharacterPoints (twoWeylVector P.flip b.flip) (κ x.right), x.right⟩ :=
-  ⟨_, twoWeylTwistContinuousMulEquiv_apply L (L.eq_twoWeylTwist htorus hroot) hκ⟩
 
 end TauCeti.Langlands.LGroup
