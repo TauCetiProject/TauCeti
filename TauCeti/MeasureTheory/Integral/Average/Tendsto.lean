@@ -33,6 +33,10 @@ of an extended nonnegative function over shrinking balls by its value there.
 
 * `ContinuousAt.tendsto_setAverage_ball_norm_sub`: continuity implies vanishing average deviation
   over shrinking balls.
+* `ContinuousAt.tendsto_setLAverage_ball`: for an `ℝ≥0∞`-valued function, continuity implies
+  convergence of the means over shrinking balls.
+* `LowerSemicontinuousAt.le_liminf_setLAverage_ball`: lower semicontinuity bounds the value of an
+  extended nonnegative function by the lower limit of its averages over shrinking balls.
 * `UpperSemicontinuousAt.limsup_setLAverage_ball_le`: upper semicontinuity bounds the averages of
   an extended nonnegative function over shrinking balls by its value in the limit.
 * `TauCeti.tendsto_setAverage_of_tendsto_measure_compl`: averages over sets whose complements
@@ -144,6 +148,30 @@ theorem ContinuousAt.tendsto_setAverage_ball_norm_sub {E F : Type*} [PseudoMetri
   simpa only [norm_norm, dist_eq_norm] using
     (hcont ((Metric.mem_ball.mp hy).trans hr.2)).le
 
+open scoped ENNReal in
+/-- At a point of lower semicontinuity, the value of an extended nonnegative function is at most
+the lower limit of its means over balls shrinking to the point. -/
+theorem LowerSemicontinuousAt.le_liminf_setLAverage_ball {E : Type*} [PseudoMetricSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {f : E → ℝ≥0∞} {x : E}
+    (hf : LowerSemicontinuousAt f x) (ν : Measure E) [ν.IsOpenPosMeasure]
+    [IsLocallyFiniteMeasure ν] :
+    f x ≤ liminf (fun r ↦ ⨍⁻ y in Metric.ball x r, f y ∂ν) (𝓝[>] 0) := by
+  obtain ⟨R, hR, hRfin⟩ := (ν.finiteAt_nhds x).exists_mem_basis Metric.nhds_basis_ball
+  have hR' : ∀ᶠ r in 𝓝 (0 : ℝ), r < R := Iio_mem_nhds hR
+  have hfin : ∀ᶠ r in 𝓝[>] (0 : ℝ), ν (Metric.ball x r) ≠ ∞ :=
+    (hR'.filter_mono nhdsWithin_le_nhds).mono fun _ hr ↦
+      ((measure_mono (Metric.ball_subset_ball hr.le)).trans_lt hRfin).ne
+  refine le_of_forall_lt_imp_le_of_dense fun b hb ↦ le_liminf_of_le (by isBoundedDefault) ?_
+  obtain ⟨c, hbc, hc⟩ := exists_between hb
+  have he := eventually_ball_subset (hf c hc)
+  filter_upwards [he.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin, hfin]
+    with r hr hpos hrfin
+  calc
+    b ≤ ⨍⁻ _y in Metric.ball x r, c ∂ν := by
+      rw [setLAverage_const (Metric.measure_ball_pos ν x hpos).ne' hrfin]
+      exact hbc.le
+    _ ≤ _ := laverage_mono_ae ((ae_restrict_mem measurableSet_ball).mono fun _ hy ↦ (hr hy).le)
+
 /-- At a point of upper semicontinuity, the averages of an extended nonnegative function over
 shrinking balls are at most its value in the limit. No measurability or finiteness assumption is
 needed: the average is at most the supremum of the function over the ball, also when the ball has
@@ -162,6 +190,18 @@ theorem UpperSemicontinuousAt.limsup_setLAverage_ball_le {E : Type*} [PseudoMetr
     _ ≤ c := by
         rw [setLAverage_eq, setLIntegral_const]
         exact ENNReal.div_le_of_le_mul le_rfl
+
+open scoped ENNReal in
+/-- At a point of continuity of an `ℝ≥0∞`-valued function, its means over balls shrinking to the
+point tend to its value there, for a locally finite measure positive on open sets. -/
+theorem ContinuousAt.tendsto_setLAverage_ball {E : Type*} [PseudoMetricSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure E} [ν.IsOpenPosMeasure]
+    [IsLocallyFiniteMeasure ν] {f : E → ℝ≥0∞} {x : E}
+    (hf : ContinuousAt f x) :
+    Tendsto (fun r ↦ ⨍⁻ y in Metric.ball x r, f y ∂ν) (𝓝[>] 0) (𝓝 (f x)) := by
+  exact tendsto_of_le_liminf_of_limsup_le
+    (hf.lowerSemicontinuousAt.le_liminf_setLAverage_ball ν)
+    (hf.upperSemicontinuousAt.limsup_setLAverage_ball_le ν)
 
 open Filter Set Topology TauCeti MeasureTheory
 open scoped ENNReal

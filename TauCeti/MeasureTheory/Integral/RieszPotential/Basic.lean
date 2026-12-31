@@ -101,9 +101,13 @@ Hardy–Littlewood–Sobolev inequality when `p > 1`. The strong-type bound fail
 * `TauCeti.setLIntegral_enorm_sub_rpow_le`: the kernel bound.
 * `TauCeti.setLIntegral_enorm_sub_rpow_le_finrank`: the same bound for the kernel of exponent
   `1 - n`, in terms of the dimension `n`.
+* `TauCeti.setLAverage_ball_enorm_sub_rpow_le_ofReal_mul`: for `0 < α ≤ n`, the mean of the kernel
+  of exponent `α - n` over a ball is at most `n 4ⁿ / α` times its value at the centre.
 * `TauCeti.eLpNorm_setLIntegral_enorm_sub_rpow_mul_le`: the `Lᵖ`-`L^q` bound for the potential on
   a set of finite measure.
 * `TauCeti.rieszPotential`: the Riesz potential `I_α f` of order `α` on the whole space.
+* `TauCeti.rieszPotential_eq_rieszPotential_withDensity`: `I_α f` is the potential of the measure
+  with density `‖f‖`.
 * `TauCeti.rieszPotential_zero`, `TauCeti.rieszPotential_add_le`,
   `TauCeti.rieszPotential_const_smul`: `I_α` is sublinear.
 * `TauCeti.exists_rieszPotential_le_mul_maximalFunction_rpow_mul_eLpNorm_rpow`: Hedberg's
@@ -124,6 +128,8 @@ Hardy–Littlewood–Sobolev inequality when `p > 1`. The strong-type bound fail
 * E. M. Stein, *Singular Integrals and Differentiability Properties of Functions*, Chapter V,
   §1.2, Theorem 1.
 * L. Grafakos, *Modern Fourier Analysis*, 3rd ed., Theorem 1.2.3.
+* N. S. Landkof, *Foundations of Modern Potential Theory*, Chapter I, §3, Theorem 1.11 and
+  (1.3.13), pp. 72–73.
 -/
 
 public section
@@ -380,6 +386,26 @@ theorem setLIntegral_enorm_sub_rpow_le_finrank {A : Set E} (hA : MeasurableSet A
     (inv_le_one_of_one_le₀ (Nat.one_le_cast.2 finrank_pos)) hA y
   rwa [inv_inv, mul_sub, mul_inv_cancel₀ hn.ne', mul_one] at h
 
+omit [FiniteDimensional ℝ E] in
+/-- **Uniform mean bound for the Riesz kernel.** For `0 < α ≤ n`, where `n = finrank ℝ E`, the
+mean of `y ↦ ‖y - z‖ₑ ^ (α - n)` over a ball centred at `x` is at most `n 4ⁿ / α` times the value
+at `x`, for every pole `z`. This is the kernel estimate behind Frostman's theorem on spatial means
+of potentials (Landkof, Theorem 1.11 and (1.3.13), pp. 72–73). -/
+theorem setLAverage_ball_enorm_sub_rpow_le_ofReal_mul {α : ℝ} (hα : 0 < α)
+    (hαn : α ≤ finrank ℝ E) (x z : E) (r : ℝ) :
+    ⨍⁻ y in ball x r, ‖y - z‖ₑ ^ (α - finrank ℝ E) ∂μ ≤
+      ENNReal.ofReal (finrank ℝ E * 4 ^ finrank ℝ E / α) * ‖x - z‖ₑ ^ (α - finrank ℝ E) := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  have h := setLAverage_ball_enorm_sub_rpow_le (mu := μ) (s := α - finrank ℝ E) (by linarith)
+    (sub_nonpos.2 hαn) z x r
+  rw [add_sub_cancel, ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_rpow_of_pos (by positivity)] at h
+  simp only [eNorm_sub_rev z] at h
+  refine h.trans (mul_le_mul_right (ENNReal.rpow_le_rpow_of_nonpos ?_ (sub_nonpos.2 hαn)) _)
+  rw [← ofReal_norm, norm_sub_rev x z]
+  exact ENNReal.ofReal_le_ofReal (by linarith)
+
 end FiniteMeasure
 
 section WholeSpace
@@ -435,6 +461,19 @@ theorem rieszPotential_eq_zero_of_subsingleton [Subsingleton E] (μ : Measure E)
   funext x
   simp [rieszPotential_def, Subsingleton.elim (x - _) 0, finrank_zero_of_subsingleton,
     ENNReal.zero_rpow_of_pos hα]
+
+/-- The Riesz potential of `f` with respect to `μ` is the potential of the constant function `1`
+with respect to the measure `‖f‖ₑ μ` with density `‖f‖ₑ`. -/
+theorem rieszPotential_eq_rieszPotential_withDensity [OpensMeasurableSpace E] (μ : Measure E)
+    (α : ℝ) {f : E → F} (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) :
+    rieszPotential μ α f =
+      rieszPotential (μ.withDensity fun y ↦ ‖f y‖ₑ) α (fun _ : E ↦ (1 : ℝ)) := by
+  funext x
+  simp only [rieszPotential_def, eNorm_one, mul_one]
+  have hk : Continuous fun y : E ↦ ‖x - y‖ₑ ^ (α - finrank ℝ E) :=
+    ENNReal.continuous_rpow_const.comp (continuous_const.sub continuous_id).eNorm
+  rw [lintegral_withDensity_eq_lintegral_mul₀ hf hk.measurable.aemeasurable]
+  exact lintegral_congr fun y ↦ mul_comm _ _
 
 end Definition
 
