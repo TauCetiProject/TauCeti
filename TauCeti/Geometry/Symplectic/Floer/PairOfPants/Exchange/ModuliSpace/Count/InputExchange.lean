@@ -60,8 +60,8 @@ public section
 
 noncomputable section
 
-open Complex Function MeasureTheory Set TauCeti.ThricePuncturedSphere AlgebraicTopology
-  HomotopyGroup
+open Complex Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
+  AlgebraicTopology HomotopyGroup
 open scoped Manifold
 
 namespace TauCeti.SmoothTwoForm
@@ -306,12 +306,12 @@ theorem exists_hamiltonianAction_le_of_recenteredPairOfPantsKernel_one_ne_zero
   linarith
 
 variable [PathConnectedSpace M]
-  (hnd : ∀ q, ∀ y ∈ periodicSolutions
+  (hiso : ∀ q, ∀ y ∈ periodicSolutions
       (fun t ↦ σ.hamiltonianVectorField (exchangeEndData H q t)) 1,
-    IsNondegenerateFixedPt I
-      (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (exchangeEndData H q t)) 0 1) (y 0))
+    ∀ᶠ z in 𝓝 (y 0), ∀ y' ∈ periodicSolutions
+      (fun t ↦ σ.hamiltonianVectorField (exchangeEndData H q t)) 1, y' 0 = z → y' = y)
 
-include ha hnd
+include ha hiso
 
 /-- **The coefficients at the end of the input-exchange family are completed combinations**, as
 functions of the output. -/
@@ -321,7 +321,7 @@ theorem recenteredPairOfPantsKernel_one_mem_novikovModule (hc : |(1 : ℝ)| ≤ 
     recenteredPairOfPantsKernel hσ hch hHs K J hc p₀ p₁ ∈
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := ch) hσ ha (hHs .inf)) := by
   refine mem_iff.2 fun C ↦ ((mem_iff.1 (pairOfPantsKernel_mem_novikovModule hσ ha hch hK hKH
-    (periodic_exchangeEndData hH) (contMDiff_uncurry_exchangeEndData hHs) hJ hJt hJe hnd
+    (periodic_exchangeEndData hH) (contMDiff_uncurry_exchangeEndData hHs) hJ hJt hJe hiso
     (CappedOrbit.exchangeZero σ a ch H p₁) (CappedOrbit.exchangeOne σ a ch H p₀)) C).preimage
       (CappedOrbit.exchangeInf σ a ch H).injective.injOn).subset fun p₂ ⟨h, hC⟩ ↦ ⟨?_, ?_⟩
   · rwa [pairOfPantsKernel_exchange hσ hch hHs hKK' hJJ' hH hc]
@@ -345,9 +345,9 @@ theorem pushforward_kernelProduct_recenteredPairOfPantsKernel_one
     pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeInf σ a ch H)
         (CappedOrbit.hamiltonianAction_exchangeInf hσ hHs ha (hH .inf))
         (kernelProduct hn (recenteredPairOfPantsKernel_one_mem_novikovModule hσ ha hch hKK' hJJ' hK
-          hKH hH hHs hJ hJt hJe hnd hc) f g) =
+          hKH hH hHs hJ hJt hJe hiso hc) f g) =
       pairOfPantsProduct hσ ha hch hK hKH (periodic_exchangeEndData hH)
-        (contMDiff_uncurry_exchangeEndData hHs) hJ hJt hJe hnd
+        (contMDiff_uncurry_exchangeEndData hHs) hJ hJt hJe hiso
         (pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeZero σ a ch H)
           (CappedOrbit.hamiltonianAction_exchangeZero hσ hHs ha (hH .one)) g)
         (pushforward (RingHom.id (ZMod 2)) (CappedOrbit.exchangeOne σ a ch H)

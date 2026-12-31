@@ -5,25 +5,129 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
-import TauCeti.AlgebraicGeometry.FiniteEtale.Limits
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 
 /-!
-# Rational points of finite étale schemes over a separably closed field
+# Points of finite étale schemes with values in a separably closed field
 
-By full faithfulness of the sections functor, closed immersions correspond to injections
+Let `X` be a finite étale scheme over `Spec K`, for a commutative ring `K`. For a separably closed
+field `M` over `K`, the set `X(M)` of `M`-valued points is finite, its cardinality is the degree of
+`X` at the image of `Spec M`, and by `CategoryTheory.Over.specOverMap_comp_bijective_of_isSepClosed`
+it does not change when `M` is replaced by an `M`-algebra with connected spectrum. If `Spec K` is
+connected, for example if `K` is a field, then morphisms of finite étale schemes out of `X` are
+determined by their values on `X(M)`.
+
+If `K` itself is a separably closed field, then by full faithfulness of the sections functor, closed
+immersions correspond to injections on rational points
 (`isClosedImmersion_iff_postcomp_injective`). Testing multiplication on the product gives
 `closedImmersionEquiv`, the corresponding bijection for monoid schemes, including group schemes.
+
+## Main definitions
+
+* `TauCeti.FiniteEtaleScheme.fiberEquivAlgPoints X M`: the identification of the geometric fibre of
+  `X` at `Spec M` with `X(M)`.
+* `TauCeti.FiniteEtaleScheme.isTerminalOfUniqueAlgPoints`: over a connected base, `X` is the base if
+  `X(M)` is a single point.
+
+## Main results
+
+* `TauCeti.FiniteEtaleScheme.natCard_algPoints`: the cardinality of `X(M)` is the degree of `X`.
+* `TauCeti.FiniteEtaleScheme.hom_ext_algPoints`: over a connected base, morphisms that agree on
+  `X(M)` are equal.
 -/
 
 public section
 
 open CategoryTheory AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory MonObj
+open CategoryTheory.Over (AlgPoints)
+open TauCeti.AlgebraicGeometry (specOverMap ext_of_preconnectedSpace_of_formallyUnramified)
 open scoped MonObj
 
 universe u
 
 namespace TauCeti.FiniteEtaleScheme
+
+section AlgPoints
+
+/-! ### Points over a commutative ring -/
+
+variable {K : Type u} [CommRing K] {X Y : FiniteEtaleScheme (Spec (.of K))}
+
+variable (M : Type u) [Field M] [Algebra K M] [IsSepClosed M]
+
+variable (X) in
+/-- The geometric fibre of a finite étale `K`-scheme at `Spec M` is its set of points in `M`. This
+is `fiberCompInclIso`, stated for points. -/
+noncomputable def fiberEquivAlgPoints :
+    (fiber (Spec.algebraMap K M)).obj X ≃ AlgPoints X.obj M :=
+  ((fiberCompInclIso (Spec.algebraMap K M)).app X).toEquiv
+
+/-- The point of `X` attached to an element of the geometric fibre is given by
+`fiberCompInclIso`. -/
+theorem fiberEquivAlgPoints_apply (y : (fiber (Spec.algebraMap K M)).obj X) :
+    fiberEquivAlgPoints X M y = (fiberCompInclIso (Spec.algebraMap K M)).hom.app X y := by
+  rw [fiberEquivAlgPoints, Iso.toEquiv_fun, Iso.app_hom]
+
+/-- The identification of the geometric fibre with `X(M)` is natural in `X`. -/
+@[simp]
+theorem fiberEquivAlgPoints_map (f : X ⟶ Y) (y : (fiber (Spec.algebraMap K M)).obj X) :
+    fiberEquivAlgPoints Y M ((fiber (Spec.algebraMap K M)).map f y) =
+      fiberEquivAlgPoints X M y ≫ f.hom := by
+  rw [fiberEquivAlgPoints_apply, fiberEquivAlgPoints_apply, fiberCompInclIso_hom_app_map]
+
+/-- A finite étale `K`-scheme has finitely many points in every `K`-algebra with connected spectrum,
+for example in every domain over `K`. -/
+instance {M : Type u} [CommRing M] [Algebra K M] [PreconnectedSpace (Spec (.of M))] :
+    Finite (AlgPoints X.obj M) := by
+  cases isEmpty_or_nonempty (Spec (.of M))
+  · have : Subsingleton (AlgPoints X.obj M) :=
+      ⟨fun _ _ ↦ Over.OverMorphism.ext ((isInitialOfIsEmpty (X := Spec (.of M))).hom_ext _ _)⟩
+    infer_instance
+  · -- The points in `M` are points in an algebraic closure `Ω` of a residue field of `M`.
+    let p : PrimeSpectrum M := Classical.arbitrary (Spec (.of M))
+    let Ω := AlgebraicClosure p.asIdeal.ResidueField
+    have : Finite (AlgPoints X.obj Ω) := .of_equiv _ (fiberEquivAlgPoints X Ω)
+    let q := specOverMap (IsScalarTower.toAlgHom K M Ω)
+    refine .of_injective (fun P ↦ (q ≫ P : AlgPoints X.obj Ω)) fun P Q h ↦ Over.OverMorphism.ext ?_
+    exact ext_of_preconnectedSpace_of_formallyUnramified (X := Spec (.of M)) (W := Spec (.of Ω))
+      X.obj.hom ((Over.w P).trans (Over.w Q).symm) q.left congr(($h).left)
+
+variable (X) in
+/-- **The number of points of a finite étale `K`-scheme in a separably closed field** `M` is its
+degree at the image of `Spec M`. -/
+@[simp]
+theorem natCard_algPoints :
+    Nat.card (AlgPoints X.obj M) = X.obj.hom.finrank (Spec.algebraMap K M default) := by
+  rw [← natCard_fiber_obj, Nat.card_congr (fiberEquivAlgPoints X M)]
+
+/-- A finite étale scheme over a connected `Spec K` with exactly one point in a separably closed
+field over `K` is a terminal object, that is, it is `Spec K`. -/
+noncomputable def isTerminalOfUniqueAlgPoints [PreconnectedSpace (Spec (.of K))]
+    [Unique (AlgPoints X.obj M)] : Limits.IsTerminal X :=
+  have : IsIso X.obj.hom := (isIso_hom_iff_natCard_fiber_obj_eq_one X (Spec.algebraMap K M)).2 <| by
+    rw [natCard_fiber_obj, ← natCard_algPoints, Nat.card_unique]
+  .isTerminalOfObj (finiteEtaleSchemeProperty _).ι _ <|
+    Over.mkIdTerminal.ofIso (Over.isoMk (asIso X.obj.hom)).symm
+
+/-- **Morphisms of finite étale schemes over a connected `Spec K` that agree on points in a
+separably closed field over `K` are equal.** If `K` is a field, then
+`TauCeti.AlgebraicGeometry.hom_ext_of_etale_of_isSepClosed` is the same statement for étale schemes
+that need not be finite. -/
+theorem hom_ext_algPoints [PreconnectedSpace (Spec (.of K))] {f g : X ⟶ Y}
+    (h : ∀ P : AlgPoints X.obj M, P ≫ f.hom = P ≫ g.hom) : f = g := by
+  have : ConnectedSpace (Spec (.of K)) := { toNonempty := ⟨Spec.algebraMap K M default⟩ }
+  -- The geometric fibre functor at `Spec M` is faithful.
+  refine (fiber (Spec.algebraMap K M)).map_injective (ConcreteCategory.hom_ext _ _ fun y ↦ ?_)
+  apply (fiberEquivAlgPoints Y M).injective
+  rw [fiberEquivAlgPoints_map, fiberEquivAlgPoints_map, h]
+
+end AlgPoints
+
+/-! ### Rational points over a separably closed field -/
 
 variable {K : Type u} [Field K] [IsSepClosed K]
 

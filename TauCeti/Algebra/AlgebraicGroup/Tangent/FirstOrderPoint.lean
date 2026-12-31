@@ -90,6 +90,12 @@ theorem firstOrderPoint_apply (x : Derivation R H (Bialgebra.CounitAlgebra R H B
   simpa [-Bialgebra.CounitAlgebra.algEquivSelf_apply] using LinearMap.congr_fun
     (congrArg ofConv (toConv_toLinearMap_firstOrderPoint s hs x)) a
 
+/-- The points `1 + s x` and `1 + s y` agree exactly when `s x = s y`. -/
+theorem firstOrderPoint_eq_iff {x y : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
+    firstOrderPoint s hs x = firstOrderPoint s hs y ↔ s • x = s • y := by
+  simp_rw [← ofConv_injective.eq_iff, AlgHom.ext_iff, Derivation.ext_iff, firstOrderPoint_apply,
+    add_right_inj, ← algEquivSelf_derivation_smul_apply, EmbeddingLike.apply_eq_iff_eq]
+
 /-- The point `1 + s 0` is the identity. -/
 @[simp]
 theorem firstOrderPoint_zero :

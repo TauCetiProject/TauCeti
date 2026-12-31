@@ -105,6 +105,15 @@ theorem BiorthogonalAt.injective_of_ae_eq {β : Type*} {a b : ι → Ω → 𝕜
     h.integral_mul_conj_of_ne hne] at h1
   exact zero_ne_one h1
 
+/-- The coordinates and tests at distinct indices `e k` form a biorthogonal system. -/
+theorem BiorthogonalAt.comp_injective {κ : Type*} {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) {e : κ → ι} (he : Function.Injective e) :
+    BiorthogonalAt (fun k ↦ a (e k)) (fun k ↦ b (e k)) p μ where
+  memLp_left k := h.memLp_left (e k)
+  memLp_right k := h.memLp_right (e k)
+  integral_mul_conj_self k := h.integral_mul_conj_self (e k)
+  integral_mul_conj_of_ne _ _ hkl := h.integral_mul_conj_of_ne (he.ne hkl)
+
 /-- The `Lᵖ` classes of a family of coordinates with biorthogonal tests. -/
 def BiorthogonalAt.coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (i : ι) : Lp 𝕜 p μ :=
