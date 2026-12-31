@@ -21,6 +21,8 @@ We compose the pseudofunctors separately to use the strong transformations induc
 by level maps. The filtered colimit of maps on common refinements is computed by
 `FilteredTwoColimit.homEquiv`. For a small cofiltered presentation, `OnDiagram.presentationEquiv`
 identifies the resulting category with `TauCeti.ProSSet.LocalSystem` on the pro-object.
+Under this equivalence, level maps and reindexing act by pullback along the corresponding
+pro-morphisms. Evaluating a pullback computes the fibre at the image vertices.
 
 `OnDiagram.fromReindex` takes systems on a restriction back to the original diagram
 and is an equivalence for initial indexing functors. On connected levels, evaluation
@@ -73,12 +75,12 @@ def presentationEquiv : OnDiagram F D ≌ LocalSystem D (Pro.mk F) :=
   (Cat.equivOfIso (eqToIso (presentation_eq D F))).trans (mkEquiv F)
 
 /-- The forward functor transports to the composite diagram and applies `mkEquiv`. -/
-@[simp] theorem presentationEquiv_functor :
+theorem presentationEquiv_functor :
     (presentationEquiv D F).functor =
       (eqToHom (presentation_eq D F)).toFunctor ⋙ (mkEquiv (D := D) F).functor := (rfl)
 
 /-- The inverse functor transports back after applying the inverse of `mkEquiv`. -/
-@[simp] theorem presentationEquiv_inverse :
+theorem presentationEquiv_inverse :
     (presentationEquiv D F).inverse =
       (mkEquiv (D := D) F).inverse ⋙ (eqToHom (presentation_eq D F).symm).toFunctor := (rfl)
 
@@ -149,6 +151,20 @@ level map identify the pullbacks on different representatives. -/
           ((((levelLocalSystems D).toPseudofunctor'.mapNatTrans (NatTrans.op f)).naturality
             a.toLoc).inv.toNatTrans.app L) :=
   map_map_ιCompIso_inv_app ((levelLocalSystems D).toPseudofunctor'.mapNatTrans (NatTrans.op f)) a L
+
+omit [IsCofilteredOrEmpty I] in
+private theorem pullback_naturality_eqToHom (f : F ⟶ G) {i j : Iᵒᵖ} (a : i ⟶ j)
+    (L : FundamentalGroupoid |G.obj i.unop| ⥤ D) :
+    ∃ h, ((((levelLocalSystems D).toPseudofunctor'.mapNatTrans (NatTrans.op f)).naturality
+      a.toLoc).hom.toNatTrans.app L) = eqToHom h := by
+  have h := (levelLocalSystems D).map_commSq (CommSq.mk ((NatTrans.op f).naturality a))
+  refine ⟨congrArg (fun b ↦ b.toFunctor.obj L) h.w, ?_⟩
+  rw [Pseudofunctor.mapNatTrans_naturality, Pseudofunctor.isoMapOfCommSq]
+  simp only [Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso,
+    Functor.toPseudofunctor'_mapComp]
+  erw [Iso.trans_hom, Iso.symm_hom, Iso.trans_hom]
+  erw [eqToIso.inv, eqToIso.hom, eqToIso.hom, eqToHom_trans, eqToHom_trans]
+  exact Cat.eqToHom_app _ _ h.w L
 
 /-- Pullback by the identity is naturally isomorphic to the identity. -/
 def pullbackIdIso (F : I ⥤ SSet.{u}) : pullback D (𝟙 F) ≅ 𝟭 (OnDiagram F D) :=
@@ -393,6 +409,71 @@ with the two identifications coming from compatibility of the vertices. -/
         M.obj.map (eqToHom (map_point x b)) :=
   desc_map_homMk (evaluationCocone D x) a b φ
 
+section LevelMap
+
+variable {G : I ⥤ SSet.{u}} (f : F ⟶ G)
+
+omit [IsCofilteredOrEmpty I] in
+/-- A level map takes each selected point to the point of the image vertex. -/
+@[simp] theorem map_point_app (i : Iᵒᵖ) :
+    (FundamentalGroupoid.map (SSet.toTop.map (f.app i.unop)).hom).obj (point x i) =
+      point (F := G) ((Functor.sectionsFunctor I).map
+        (Functor.whiskerRight f (SSet.evaluation.obj (op ⦋0⦌))) x) i :=
+  congrArg FundamentalGroupoid.mk (SSet.toTop_map_toTopPoint _ _)
+
+/-- Pulling back a system and evaluating it computes its fibre at the image vertices. -/
+def pullbackCompFiberIso :
+    pullback D f ⋙ fiber D x ≅ fiber D (F := G) ((Functor.sectionsFunctor I).map
+      (Functor.whiskerRight f (SSet.evaluation.obj (op ⦋0⦌))) x) :=
+  isoOfStages (fun L ↦ L.obj.mapIso (eqToIso (map_point_app x f L.stage))) (by
+    intro i L M φ
+    dsimp only [Functor.comp_map, Functor.mapIso, eqToIso]
+    erw [pullback_map_ofStage_map D f i.unop φ, fiber_map_ofStage_map, fiber_map_ofStage_map]
+    exact (φ.naturality _).symm) (by
+    intro i j a L
+    dsimp only [Functor.comp_map, Functor.mapIso, eqToIso]
+    erw [pullback_map_ιCompIso_hom_app D f a L, Functor.map_comp,
+      fiber_map_ofStage_map, fiber_map_ιCompIso_hom_app, fiber_map_ιCompIso_hom_app]
+    obtain ⟨h, e⟩ := pullback_naturality_eqToHom D f a L
+    erw [e, eqToHom_app, Functor.comp_map]
+    repeat erw [eqToHom_map]
+    repeat erw [eqToHom_trans])
+
+/-- The component is transport by the equality of the realized vertices. -/
+@[simp] theorem pullbackCompFiberIso_hom_app (L : OnDiagram G D) :
+    (pullbackCompFiberIso D x f).hom.app L = L.obj.map (eqToHom (map_point_app x f L.stage)) := by
+  unfold pullbackCompFiberIso
+  generalize_proofs
+  erw [isoOfStages_hom_app]
+  · rfl
+  · assumption
+
+end LevelMap
+
+/-- Evaluating after returning from a restriction evaluates at the restricted vertices. -/
+def fromReindexCompFiberIso {J : Type*} [Category* J] [IsCofilteredOrEmpty J] (H : J ⥤ I) :
+    fromReindex F D H ⋙ fiber D x ≅ fiber D (F := H ⋙ F) (H.sectionsPrecomp x) :=
+  isoOfStages (fun _ ↦ Iso.refl _) (by
+    intro i L M φ
+    dsimp only [Iso.refl, Functor.comp_map]
+    erw [Category.comp_id, Category.id_comp, fromReindex_map_ofStage_map F D H i.unop φ,
+      fiber_map_ofStage_map, fiber_map_ofStage_map]
+    rfl) (by
+    intro i j a L
+    dsimp only [Iso.refl, Functor.comp_map]
+    erw [Category.comp_id, Category.id_comp, fromReindex_map_ιCompIso_hom_app F D H a L,
+      fiber_map_ιCompIso_hom_app, fiber_map_ιCompIso_hom_app]
+    rfl)
+
+/-- The reindexing comparison acts by the identity on every fibre. -/
+@[simp] theorem fromReindexCompFiberIso_hom_app {J : Type*} [Category* J]
+    [IsCofilteredOrEmpty J] (H : J ⥤ I) (L : OnDiagram (H ⋙ F) D) :
+    (fromReindexCompFiberIso D x H).hom.app L = 𝟙 (L.obj.obj (point x (H.op.obj L.stage))) := by
+  unfold fromReindexCompFiberIso
+  generalize_proofs _ _ hstage hcomp
+  erw [isoOfStages_hom_app _ hstage hcomp]
+  rfl
+
 omit [IsCofilteredOrEmpty I] in
 private theorem nonempty_point_iso (i : Iᵒᵖ) [(F.obj i.unop).IsPreconnected]
     (y : FundamentalGroupoid |F.obj i.unop|) :
@@ -429,6 +510,175 @@ instance reflectsIsomorphisms_fiber : (fiber D x).ReflectsIsomorphisms where
     infer_instance
 
 end Evaluation
+
+section Presentation
+
+variable {I : Type u} [SmallCategory I] [IsCofiltered I] (F : I ⥤ SSet.{u})
+
+private abbrev transport :=
+  (eqToHom (presentation_eq D F)).toFunctor
+
+private theorem ofStage_comp_transport (i : I) :
+    ofStage F D i ⋙ transport D F = Pro.TwoColimit.ι (levelLocalSystems D) F i := by
+  have aux {P Q : LocallyDiscrete Iᵒᵖ ⥤ᵖ Cat.{max u v, max u w v}} (h : P = Q) :
+      HEq (ι P (op i) ⋙ (eqToHom (congrArg
+        (fun R ↦ Cat.of (FilteredTwoColimit R)) h)).toFunctor) (ι Q (op i)) := by
+    subst Q
+    exact heq_of_eq (Functor.comp_id _)
+  exact eq_of_heq (aux (F.op.toPseudofunctor_comp_toPseudofunctor' (levelLocalSystems D)))
+
+/-- The presentation equivalence sends the stage inclusion to the corresponding inclusion
+followed by the equivalence for the pro-object. -/
+@[simp] theorem ofStage_comp_presentationEquiv (i : I) :
+    ofStage F D i ⋙ (presentationEquiv D F).functor =
+      Pro.TwoColimit.ι (levelLocalSystems D) F i ⋙ (mkEquiv F).functor :=
+  congrArg (· ⋙ (mkEquiv F).functor) (ofStage_comp_transport D F i)
+
+/-- A representative goes to the corresponding object of the pro-object's local systems. -/
+@[simp] theorem presentationEquiv_functor_obj_ofStage_obj (i : I)
+    (L : FundamentalGroupoid |F.obj i| ⥤ D) :
+    (presentationEquiv D F).functor.obj ((ofStage F D i).obj L) =
+      (mkEquiv F).functor.obj ((Pro.TwoColimit.ι (levelLocalSystems D) F i).obj L) :=
+  Functor.congr_obj (ofStage_comp_presentationEquiv D F i) L
+
+/-- On a stage morphism the presentation equivalence applies the same stage inclusion,
+with the endpoints identified by the object formula. -/
+@[simp] theorem presentationEquiv_functor_map_ofStage_map (i : I)
+    {L M : FundamentalGroupoid |F.obj i| ⥤ D} (φ : L ⟶ M) :
+    (presentationEquiv D F).functor.map ((ofStage F D i).map φ) =
+      eqToHom (presentationEquiv_functor_obj_ofStage_obj D F i L) ≫
+        (mkEquiv F).functor.map ((Pro.TwoColimit.ι (levelLocalSystems D) F i).map φ) ≫
+        eqToHom (presentationEquiv_functor_obj_ofStage_obj D F i M).symm :=
+  Functor.congr_hom (ofStage_comp_presentationEquiv D F i) φ
+
+private theorem isCanonical_transport_map {i j : Iᵒᵖ} (a : i ⟶ j)
+    (L : FundamentalGroupoid |F.obj i.unop| ⥤ D) :
+    IsCanonical ((transport D F).map ((ιCompIso (F := diagram F D) a).hom.app L)) := by
+  have aux {P : LocallyDiscrete Iᵒᵖ ⥤ᵖ Cat.{max u v, max u w v}}
+      {K : Iᵒᵖ ⥤ Cat.{max u v, max u w v}} (h : P = K.toPseudofunctor')
+      (X : P.obj (.mk i)) :
+      IsCanonical ((eqToHom (congrArg (fun R ↦ Cat.of (FilteredTwoColimit R)) h)).toFunctor.map
+        ((ιCompIso (F := P) a).hom.app X)) := by
+    subst P
+    exact isCanonical_ιCompIso_hom_app a X
+  exact aux (F.op.toPseudofunctor_comp_toPseudofunctor' (levelLocalSystems D)) L
+
+variable {J : Type u} [SmallCategory J] [IsCofiltered J]
+  {F : I ⥤ SSet.{u}} {G : J ⥤ SSet.{u}}
+
+-- Keep the stage identifications abstract so the proof can eliminate both equalities
+-- before applying the pullback formula, without reducing casts between colimits.
+private def stageComparison (p : Pro.mk F ⟶ Pro.mk G) {i : I} {j : J}
+    (g : F.obj i ⟶ G.obj j) (hg : Pro.π F i ≫ Pro.const.map g = p ≫ Pro.π G j)
+    {A B : (FundamentalGroupoid |G.obj j| ⥤ D) ⥤ Pro.TwoColimit (levelLocalSystems D) F}
+    (hA : A = Pro.TwoColimit.ι (levelLocalSystems D) G j ⋙ Pro.TwoColimit.pullback _ p)
+    (hB : B = Pro.TwoColimit.stageMapFunctor (Ψ := levelLocalSystems D) g) :
+    { e : A ≅ B // ∀ L, IsCanonical (e.hom.app L) } := by
+  subst A B
+  exact ⟨Pro.TwoColimit.ιCompPullbackIso p g hg,
+    Pro.TwoColimit.isCanonical_ιCompPullbackIso_hom_app (Ψ := levelLocalSystems D) p g hg⟩
+
+-- Naturality for changes of stage follows from uniqueness of parallel canonical maps.
+private def isoOfCanonicalStages (A B : OnDiagram G D ⥤ Pro.TwoColimit (levelLocalSystems D) F)
+    (e : ∀ j, { c : ofStage G D j ⋙ A ≅ ofStage G D j ⋙ B //
+      ∀ L, IsCanonical (c.hom.app L) })
+    (hA : ∀ {i j : Jᵒᵖ} (a : i ⟶ j) L, IsCanonical (A.map
+      ((ιCompIso (F := diagram G D) a).hom.app L)))
+    (hB : ∀ {i j : Jᵒᵖ} (a : i ⟶ j) L, IsCanonical (B.map
+      ((ιCompIso (F := diagram G D) a).hom.app L))) : A ≅ B :=
+  isoOfStages (fun L ↦ (e L.stage.unop).val.app L.obj)
+    (fun i _ _ φ ↦ (e i.unop).val.hom.naturality φ)
+    (fun {i j} a L ↦ IsCanonical.eq
+      ((hA a L).comp ((e i.unop).property L)) (((e j.unop).property _).comp (hB a L)))
+
+private def presentationComparison (p : Pro.mk F ⟶ Pro.mk G)
+    (T : OnDiagram G D ⥤ OnDiagram F D)
+    (k : J → I) (g : ∀ j, F.obj (k j) ⟶ G.obj j)
+    (hg : ∀ j, Pro.π F (k j) ≫ Pro.const.map (g j) = p ≫ Pro.π G j)
+    (hs : ∀ j, ofStage G D j ⋙ T ⋙ transport D F =
+      Pro.TwoColimit.stageMapFunctor (Ψ := levelLocalSystems D) (g j))
+    (hT : ∀ {i j : Jᵒᵖ} (a : i ⟶ j) L, IsCanonical ((T ⋙ transport D F).map
+      ((ιCompIso (F := diagram G D) a).hom.app L))) :
+    transport D G ⋙ Pro.TwoColimit.pullback _ p ≅ T ⋙ transport D F := by
+  refine isoOfCanonicalStages D _ _ (fun j ↦ ?_) (fun a L ↦ ?_) hT
+  · exact stageComparison D p (g j) (hg j)
+      (congrArg (· ⋙ Pro.TwoColimit.pullback _ p) (ofStage_comp_transport D G j)) (hs j)
+  · exact Pro.TwoColimit.isCanonical_pullback_map p (isCanonical_transport_map D G a L)
+
+-- Pass from the given presentations to the chosen presentations of the pro-objects.
+private def toProComparison (p : Pro.mk F ⟶ Pro.mk G)
+    (T : OnDiagram G D ⥤ OnDiagram F D)
+    (c : transport D G ⋙ Pro.TwoColimit.pullback _ p ≅ T ⋙ transport D F) :
+    T ⋙ (presentationEquiv D F).functor ≅
+      (presentationEquiv D G).functor ⋙ LocalSystem.pullback p := by
+  rw [presentationEquiv_functor, presentationEquiv_functor, mkEquiv_functor, mkEquiv_functor,
+    LocalSystem.pullback_eq]
+  refine Functor.isoWhiskerRight c.symm _ ≪≫ Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (transport D G) ?_ ≪≫ (Functor.associator _ _ _).symm
+  exact (Pro.TwoColimit.pullbackComp (Pro.mk F).mkDiagramIso.hom p).symm ≪≫
+    Pro.TwoColimit.pullbackCongr (by simp) ≪≫ Pro.TwoColimit.pullbackComp
+      ((Pro.mk F).mkDiagramIso.hom ≫ p ≫ (Pro.mk G).mkDiagramIso.inv) (Pro.mk G).mkDiagramIso.hom
+
+private theorem isCanonical_transport_map_ofStage_comp {i : I}
+    {L M : FundamentalGroupoid |F.obj i| ⥤ D} {X : OnDiagram F D} (h : L = M)
+    (φ : (ofStage F D i).obj M ⟶ X) (hφ : IsCanonical ((transport D F).map φ)) :
+    IsCanonical ((transport D F).map ((ofStage F D i).map (eqToHom h) ≫ φ)) := by
+  subst M
+  rw [eqToHom_refl, CategoryTheory.Functor.map_id, Category.id_comp]
+  exact hφ
+
+private theorem isCanonical_transport_map_pullback {G : I ⥤ SSet.{u}} (f : F ⟶ G)
+    {i j : Iᵒᵖ} (a : i ⟶ j) (L : FundamentalGroupoid |G.obj i.unop| ⥤ D) :
+    IsCanonical ((pullback D f ⋙ transport D F).map
+      ((ιCompIso (F := diagram G D) a).hom.app L)) := by
+  obtain ⟨h, e⟩ := pullback_naturality_eqToHom D f a L
+  erw [Functor.comp_map, pullback_map_ιCompIso_hom_app D f a L, e]
+  exact isCanonical_transport_map_ofStage_comp D (i := j.unop) h _
+    (isCanonical_transport_map D F a
+      (FundamentalGroupoid.map (SSet.toTop.map (f.app i.unop)).hom ⋙ L))
+
+/-- Pullback along a level map agrees under the presentation equivalences with pullback
+along the induced pro-morphism. -/
+def pullbackCompPresentationEquivIso {G : I ⥤ SSet.{u}} (f : F ⟶ G) :
+    pullback D f ⋙ (presentationEquiv D F).functor ≅
+      (presentationEquiv D G).functor ⋙ LocalSystem.pullback (Pro.lim.map f) := by
+  apply toProComparison
+  refine presentationComparison D (Pro.lim.map f) (pullback D f) id f.app
+    (fun i ↦ (Pro.lim_map_π f i).symm) ?_ ?_
+  · intro i
+    unfold Pro.TwoColimit.stageMapFunctor
+    erw [← ofStage_comp_transport D F i]
+    refine CategoryTheory.Functor.ext (fun _ ↦ rfl) ?_
+    intro L M φ
+    dsimp only [Functor.comp_map]
+    erw [pullback_map_ofStage_map D f i φ, eqToHom_refl, eqToHom_refl,
+      Category.id_comp, Category.comp_id]
+    rfl
+  · exact fun a L ↦ isCanonical_transport_map_pullback D f a L
+
+/-- Returning from a restriction agrees under the presentation equivalences with
+pullback along the reindexing morphism of pro-objects. -/
+def fromReindexCompPresentationEquivIso (F : I ⥤ SSet.{u}) (H : J ⥤ I) :
+    fromReindex F D H ⋙ (presentationEquiv D F).functor ≅
+      (presentationEquiv D (H ⋙ F)).functor ⋙ LocalSystem.pullback (Pro.reindex H F) := by
+  apply toProComparison
+  refine presentationComparison D (Pro.reindex H F) (fromReindex F D H) H.obj (fun _ ↦ 𝟙 _)
+    (fun j ↦ by rw [Pro.const.map_id, Category.comp_id, Pro.reindex_π]) ?_ ?_
+  · intro j
+    unfold Pro.TwoColimit.stageMapFunctor
+    erw [op_id, CategoryTheory.Functor.map_id, Cat.Hom.id_toFunctor, Functor.id_comp,
+      ← ofStage_comp_transport D F]
+    refine CategoryTheory.Functor.ext (fun _ ↦ rfl) ?_
+    intro L M φ
+    dsimp only [Functor.comp_map]
+    erw [fromReindex_map_ofStage_map F D H j φ, eqToHom_refl, eqToHom_refl,
+      Category.id_comp, Category.comp_id]
+    rfl
+  · intro i j a L
+    erw [Functor.comp_map, fromReindex_map_ιCompIso_hom_app F D H a L]
+    exact isCanonical_transport_map D F _ _
+
+end Presentation
 
 end OnDiagram
 
