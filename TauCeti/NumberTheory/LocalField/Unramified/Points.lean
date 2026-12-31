@@ -128,6 +128,15 @@ theorem range_mapValue_ofId_integer (H : Type*) [Semiring H] [HopfAlgebra 𝒪[E
 
 variable (H : Type*) [Semiring H] [HopfAlgebra E H]
 
+omit [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] in
+/-- The identity commutes with the trivial automorphism of the scalars. -/
+private theorem refl_symm_one_tmul (h : H) :
+    (BialgEquiv.refl E (E ⊗[E] H)).symm (1 ⊗ₜ BialgEquiv.refl E H h) =
+      (1 : E ≃ₐ[E] E) • (BialgEquiv.refl E (E ⊗[E] H)).symm (1 ⊗ₜ h) := by
+  -- The inverse of the identity equivalence is the identity by definition.
+  change (1 : E) ⊗ₜ[E] h = (1 : E ≃ₐ[E] E) • ((1 : E) ⊗ₜ[E] h)
+  rw [TensorProduct.smul_tmul', AlgEquiv.smul_def, map_one]
+
 /-- **`G(E) = G(Breve E)^σ` as topological groups.** For an affine group `G = Spec H` over `E`,
 the inclusion `G(E) → G(Breve E)` is an isomorphism of topological groups onto the subgroup fixed
 by the arithmetic Frobenius, for the point topologies. -/
@@ -135,18 +144,15 @@ noncomputable def rationalPointsContinuousMulEquiv :
     WithConv (H →ₐ[E] E) ≃ₜ*
       fixedSubgroup (G := WithConv (H →ₐ[E] Breve E))
         (mapValue (frobenius E : Breve E →ₐ[E] Breve E)) :=
-  have hrefl (h : H) : (BialgEquiv.refl E (E ⊗[E] H)).symm (1 ⊗ₜ BialgEquiv.refl E H h) =
-      (1 : E ≃ₐ[E] E) • (BialgEquiv.refl E (E ⊗[E] H)).symm (1 ⊗ₜ h) := by
-    -- The inverse of the identity equivalence is the identity by definition.
-    change (1 : E) ⊗ₜ[E] h = (1 : E ≃ₐ[E] E) • ((1 : E) ⊗ₜ[E] h)
-    rw [TensorProduct.smul_tmul', AlgEquiv.smul_def, map_one]
+  -- On elements, `Algebra.ofId` is `algebraMap`, the coercion of `frobenius E` to a homomorphism is
+  -- `frobenius E`, and the automorphism `1` is the identity, all by definition.
   ((BialgEquiv.refl E (E ⊗[E] H)).fixedPointsContinuousMulEquiv (σ := 1)
     (γ := BialgEquiv.refl E H) (j := Algebra.ofId E (Breve E))
-    (φ := (frobenius E : Breve E →ₐ[E] Breve E)) hrefl
+    (φ := (frobenius E : Breve E →ₐ[E] Breve E)) (refl_symm_one_tmul E H)
     (fun s ↦ (frobenius E).commutes s) (isClosedEmbedding_algebraMap E).isEmbedding
     (fixedPoints_frobenius E)).trans <|
-      (ContinuousMulEquiv.refl _).ofSubgroups _ _ <| (Subgroup.map_id _).trans <| by
-        rw [BialgEquiv.twistedMapValue_refl]
+      (ContinuousMulEquiv.refl _).ofSubgroups _ _ <| (Subgroup.map_id _).trans <|
+        congrArg _ (BialgEquiv.twistedMapValue_refl _)
 
 /-- The isomorphism `rationalPointsContinuousMulEquiv` is the inclusion of `G(E)` into
 `G(Breve E)`. -/
@@ -155,9 +161,9 @@ theorem coe_rationalPointsContinuousMulEquiv (x : WithConv (H →ₐ[E] E)) :
     (rationalPointsContinuousMulEquiv E H x : WithConv (H →ₐ[E] Breve E)) =
       mapValue (Algebra.ofId E (Breve E)) x := by
   simp only [rationalPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply]
-  refine (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans ?_
-  rw [ContinuousMulEquiv.refl_apply, BialgEquiv.coe_fixedPointsContinuousMulEquiv,
-    BialgEquiv.formPointsHom_apply, BialgEquiv.formPointsMulEquiv_refl, MulEquiv.refl_apply]
+  refine (ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _).trans <|
+    (BialgEquiv.coe_fixedPointsContinuousMulEquiv _ _ _ _ _ x).trans ?_
+  rw [BialgEquiv.formPointsHom_apply, BialgEquiv.formPointsMulEquiv_refl, MulEquiv.refl_apply]
 
 /-- The inverse of `rationalPointsContinuousMulEquiv` sends a Frobenius-fixed point of
 `G(Breve E)` to the point of `G(E)` whose values map to its values in `Breve E`. -/
@@ -257,12 +263,14 @@ noncomputable def twistedFrobenius :
 
 /-- The twisted Frobenius is an instance of `BialgEquiv.twistedMapValue`. -/
 theorem twistedFrobenius_def :
-    γ.twistedFrobenius E = γ.twistedMapValue ((MaxUnramifiedCompletion.frobenius E).restrictScalars k).toAlgHom :=
+    γ.twistedFrobenius E =
+      γ.twistedMapValue ((MaxUnramifiedCompletion.frobenius E).restrictScalars k).toAlgHom :=
   (rfl)
 
 @[simp]
 theorem twistedFrobenius_apply (x : WithConv (H →ₐ[k] Breve E)) (h : H) :
-    (γ.twistedFrobenius E x).ofConv h = MaxUnramifiedCompletion.frobenius E (x.ofConv (γ.symm h)) := by
+    (γ.twistedFrobenius E x).ofConv h =
+      MaxUnramifiedCompletion.frobenius E (x.ofConv (γ.symm h)) := by
   rw [twistedFrobenius_def, twistedMapValue_apply, AlgEquiv.coe_toAlgHom,
     AlgEquiv.restrictScalars_apply]
 

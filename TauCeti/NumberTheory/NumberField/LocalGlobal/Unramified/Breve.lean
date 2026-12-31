@@ -95,14 +95,10 @@ private theorem comap_valuation_breve_algebraMap_lt_one_iff (ι : L →ₐ[K] Br
       algebraMap (v.adicCompletion K) _ (algebraMap K _ (algebraMap (𝓞 K) K x)) := by
     rw [← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L, IsScalarTower.algebraMap_apply (𝓞 K) K L,
       ι.commutes, IsScalarTower.algebraMap_apply K (v.adicCompletion K)]
-  have hv : Valued.v (algebraMap K (v.adicCompletion K) (algebraMap (𝓞 K) K x)) =
-      v.valuation K (algebraMap (𝓞 K) K x) := by
-    rw [HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
-      v.valuedAdicCompletion_eq_valuation', Algebra.algebraMap_self_apply]
   rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hι,
     Valuation.HasExtension.val_map_lt_one_iff (valuation (v.adicCompletion K)),
-    (ValuativeRel.isEquiv (valuation (v.adicCompletion K)) Valued.v).lt_one_iff_lt_one, hv,
-    v.valuation_lt_one_iff_mem]
+    (ValuativeRel.isEquiv (valuation (v.adicCompletion K)) Valued.v).lt_one_iff_lt_one,
+    v.valuedAdicCompletion_algebraMap, v.valuation_lt_one_iff_mem]
 
 /-- Let `ι` be an embedding of `L` over `K` into the completed maximal unramified extension of
 `K_v`, and let `w` be a place of `L` whose valuation is equivalent to the restriction along `ι`. An
@@ -136,8 +132,9 @@ theorem _root_.AlgHom.exists_heightOneSpectrum_isEquiv_comap_valuation_breve
   let u : Valuation L ℤᵐ⁰ :=
     (valuation (Breve (v.adicCompletion K))).discreteNormalization.comap ι.toRingHom
   have hu : u.IsEquiv ν := (Valuation.isEquiv_discreteNormalization _).comap ι.toRingHom
-  have hint (x : 𝓞 L) : u (algebraMap (𝓞 L) L x) ≤ 1 := hu.le_one_iff_le_one.2 <|
-    (Valuation.integer.integers (valuation (Breve (v.adicCompletion K)))).mem_of_integral
+  have hint (x : 𝓞 L) : u (algebraMap (𝓞 L) L x) ≤ 1 := by
+    rw [hu.le_one_iff_le_one, Valuation.comap_apply, ← Valuation.mem_integer_iff]
+    exact (Valuation.integer.integers (valuation (Breve (v.adicCompletion K)))).mem_of_integral
       (x.isIntegral_coe.map_of_comp_eq (Int.castRingHom _) ι.toRingHom (RingHom.ext_int _ _))
   have : u.IsNontrivial := by
     obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot

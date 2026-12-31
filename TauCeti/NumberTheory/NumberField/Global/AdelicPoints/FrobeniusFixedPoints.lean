@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Breve
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
+import TauCeti.RingTheory.TensorProduct.Generators
 
 /-!
 # Local and integral points of a form at almost all places
@@ -50,7 +51,7 @@ coordinate algebras matter.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_map_brevePoints`: an isomorphism over
   `L` identifies the points of the two models with values in `𝒪[Breve K_v]` as soon as finitely many
   elements of `L` are integral in `Breve K_v`.
-* `TauCeti.IntegralModel.SIntegerModel.eventually_map_localPoints_eq_fixedSubgroup_inf`:
+* `eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints`, in the same namespace:
   the description of `(G(K_v), 𝓗(𝒪_v))` by the twisted Frobenius, for almost all `v` outside `S` and
   `S'`.
 
@@ -167,9 +168,8 @@ private theorem exists_finset_forall_formPointsMulEquiv_mem_brevePoints :
       ∀ x ∈ M.brevePoints v hv, e.formPointsMulEquiv _ x ∈ N.brevePoints v hv' := by
   classical
   obtain ⟨s, hs⟩ := (inferInstance : Algebra.FiniteType (S'.integer K) N.coord).out
-  have hM : Algebra.adjoin K (Set.range fun a : M.coord ↦ M.genericFiberEquiv (1 ⊗ₜ a)) = ⊤ :=
-    Algebra.toSubmodule_eq_top.1 <| top_le_iff.1 <|
-      M.span_range_genericFiberEquiv.ge.trans (Algebra.span_le_adjoin K _)
+  have hM := Algebra.TensorProduct.adjoin_range_map_one_tmul_eq_top M.genericFiberEquiv
+    M.genericFiberEquiv.surjective (y := id) (by rw [Set.range_id, Algebra.adjoin_univ])
   obtain ⟨t, ht⟩ := e.exists_finset_forall_formPointsMulEquiv_apply_mem hM
     (s.image fun a ↦ N.genericFiberEquiv (1 ⊗ₜ a))
   refine ⟨t, fun v hv hv' _ _ h x hx ↦ (N.mem_brevePoints_iff_of_adjoin_eq_top hv' hs).2 ?_⟩
@@ -214,7 +214,7 @@ isomorphism `Φ` of topological groups of `G(K_v)` with the group of fixed point
 `x ↦ φ ∘ x ∘ (γ σ)⁻¹` in `G'(Breve K_v)`. The isomorphism is `x ↦ x_L ∘ e⁻¹`, where `x_L` is the
 `L`-linear extension of `x` along `ι`, and it carries the integral points of `M` onto the fixed
 points in the integral points of `N`. -/
-theorem eventually_map_localPoints_eq_fixedSubgroup_inf [NumberField K]
+theorem eventually_exists_map_localPoints_eq_fixedSubgroup_inf_brevePoints [NumberField K]
     {S S' : Set (HeightOneSpectrum (𝓞 K))} (M : SIntegerModel (𝓞 K) K H S)
     (N : SIntegerModel (𝓞 K) K H' S') {L : Type*} [Field L] [NumberField L] [Algebra K L]
     [IsGalois K L] (e : L ⊗[K] H ≃ₐc[L] L ⊗[K] H') {γ : (L ≃ₐ[K] L) → (H' ≃ₐc[K] H')}
@@ -248,31 +248,22 @@ theorem eventually_map_localPoints_eq_fixedSubgroup_inf [NumberField K]
       ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars K).toAlgHom
         (algebraMap L _ l) = algebraMap L _ (σ l) := by
     rw [halg, halg, ← hσ, AlgEquiv.coe_toAlgHom, AlgEquiv.restrictScalars_apply]
-  have hj : Topology.IsEmbedding j := by
-    simpa only [j, IsScalarTower.coe_toAlgHom'] using
-      (MaxUnramifiedCompletion.isClosedEmbedding_algebraMap (v.adicCompletion K)).isEmbedding
-  have hfix : {b | ((MaxUnramifiedCompletion.frobenius (v.adicCompletion K)).restrictScalars
-      K).toAlgHom b = b} = Set.range j := by
-    simpa only [j, IsScalarTower.coe_toAlgHom', AlgEquiv.coe_toAlgHom,
-      AlgEquiv.restrictScalars_apply] using fixedPoints_frobenius (v.adicCompletion K)
-  -- `twistedFrobenius` is `twistedMapValue` of the Frobenius by definition.
-  let Φ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ*
-      fixedSubgroup ((γ σ).twistedFrobenius (v.adicCompletion K)) :=
-    e.fixedPointsContinuousMulEquiv (hγ σ) hφ hj hfix
+  -- On elements, `j` is `algebraMap` and the restricted Frobenius is the Frobenius, by definition.
+  let Φ := e.fixedPointsContinuousMulEquiv (j := j) (hγ σ) hφ
+    (MaxUnramifiedCompletion.isClosedEmbedding_algebraMap (v.adicCompletion K)).isEmbedding
+    (fixedPoints_frobenius (v.adicCompletion K))
   have hΦ (x) : (Φ x : WithConv (H' →ₐ[K] Breve (v.adicCompletion K))) =
       e.formPointsMulEquiv _ (AlgHom.mapValue j x) :=
     (e.coe_fixedPointsContinuousMulEquiv _ _ _ _ x).trans (e.formPointsHom_apply j x)
-  have hlift (x : AdelicPoints.LocalPoints (𝓞 K) K H v) (y : L ⊗[K] H) :
-      (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue j x)).ofConv y =
-        Algebra.TensorProduct.lift ι (j.comp x.ofConv) (fun _ _ ↦ .all _ _) y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul l h => simp [Algebra.smul_def, halg]
-    | add y z hy hz => rw [map_add, map_add, hy, hz]
   have hbreve := ht v hv hv' fun l hl ↦ by
     rw [halg, apply_mem_integer_breve_iff_of_isEquiv_comap hwι]
     exact hvt w hw l hl
-  refine ⟨w, σ, ι, Φ, hw, isArithFrobAt_of_frobenius_comp_eq hwι hσ, hσ, fun x h ↦ ?_, ?_⟩
-  · rw [hΦ, BialgEquiv.formPointsMulEquiv_apply, hlift]
+  refine ⟨w, σ, ι, ?_⟩
+  rw [BialgEquiv.twistedFrobenius_def]
+  refine ⟨Φ, hw, isArithFrobAt_of_frobenius_comp_eq hwι hσ, hσ, fun x h ↦ ?_, ?_⟩
+  · have hι : IsScalarTower.toAlgHom K L (Breve (v.adicCompletion K)) = ι := AlgHom.ext halg
+    rw [hΦ, BialgEquiv.formPointsMulEquiv_apply_eq_lift]
+    simp only [hι, AlgHom.mapValue_apply, WithConv.ofConv_toConv, j]
   rw [← hbreve]
   ext y
   constructor

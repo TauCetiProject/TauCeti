@@ -166,6 +166,17 @@ theorem formPointsMulEquiv_apply (x : WithConv (H →ₐ[k] B)) (h : H') :
   rw [← baseChangePointsMulEquiv_formPointsMulEquiv_apply,
     AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul]
 
+/-- The point corresponding to `x` in terms of the `L`-linear extension of `x`, written as a map on
+the tensor product. -/
+theorem formPointsMulEquiv_apply_eq_lift (x : WithConv (H →ₐ[k] B)) (h : H') :
+    (e.formPointsMulEquiv B x).ofConv h =
+      Algebra.TensorProduct.lift (IsScalarTower.toAlgHom k L B) x.ofConv (fun _ _ ↦ .all _ _)
+        (e.symm (1 ⊗ₜ h)) := by
+  rw [formPointsMulEquiv_apply]
+  induction e.symm (1 ⊗ₜ h) using TensorProduct.inductionOn with
+  | tmul l h => simp [Algebra.smul_def]
+  | add y z hy hz => rw [map_add, map_add, hy, hz]
+
 /-- The identity identifies the points of `Spec H` with themselves. -/
 @[simp]
 theorem formPointsMulEquiv_refl :
@@ -328,7 +339,7 @@ theorem coe_fixedPointsContinuousMulEquiv
 /-- The point of `G(A)` corresponding to a fixed point `y` of `G'(B)` has in `B` the values of the
 point of `G(B)` corresponding to `y`. -/
 @[simp]
-theorem fixedPointsContinuousMulEquiv_symm_apply
+theorem apply_fixedPointsContinuousMulEquiv_symm_apply_apply
     (hγ : ∀ h, e.symm (1 ⊗ₜ γ h) = σ • e.symm (1 ⊗ₜ h))
     (hφ : ∀ s, φ (algebraMap L B s) = algebraMap L B (σ s))
     (hj : Topology.IsEmbedding j) (hfix : {b | φ b = b} = Set.range j)

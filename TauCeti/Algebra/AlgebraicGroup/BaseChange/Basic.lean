@@ -158,7 +158,8 @@ theorem exists_finset_forall_baseChangePointsMulEquiv_apply_mem {X : Set A}
     simpa using hf a ha
   | algebraMap s =>
     rw [IsScalarTower.algebraMap_apply O K, AlgHom.commutes]
-    exact s.property
+    -- The map from the subsemiring `O` to `K` is the inclusion by definition.
+    exact Subsemiring.mem_comap.1 s.property
   | add y z _ _ hy hz => simpa only [map_add] using add_mem hy hz
   | mul y z _ _ hy hz => simpa only [map_mul] using mul_mem hy hz
 

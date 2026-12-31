@@ -165,6 +165,7 @@ theorem algebraMap_algebraMap_integer_breve (x : 𝒪[E]) :
   (Algebra.algebraMap_ofSubsemiring_apply _ _).trans (Valuation.HasExtension.val_algebraMap _)
 
 /-- An element of `E` is integral if and only if its image in `Breve E` is integral. -/
+@[simp]
 theorem algebraMap_mem_integer_breve_iff {x : E} :
     algebraMap E (Breve E) x ∈ 𝒪[Breve E] ↔ x ∈ 𝒪[E] := by
   simpa only [Valuation.mem_integer_iff] using

@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.AdicCompletion
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FlatModel
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Integral models away from a set of places
@@ -50,7 +49,6 @@ into a general linear group (`TauCeti.CommHopfAlgCat.exists_flat_bialgEquiv_base
 ## Main declarations
 
 * `TauCeti.IntegralModel.SIntegerModel`: an integral model of `Spec H` away from `S`.
-* `TauCeti.IntegralModel.SIntegerModel.span_range_genericFiberEquiv`: the image of `𝓗` spans `H`.
 * `TauCeti.IntegralModel.SIntegerModel.localPoints`: the integral points `𝓗(𝒪_v) ⊆ G(K_v)` at a
   place `v ∉ S`, with membership criteria `SIntegerModel.mem_localPoints_iff` and
   `SIntegerModel.mem_localPoints_iff_of_adjoin_eq_top`, and the isomorphism
@@ -105,18 +103,6 @@ attribute [instance] SIntegerModel.finitePresentation
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K]
   [IsFractionRing R K] {H : Type u} [CommRing H] [HopfAlgebra K H]
   {S : Set (HeightOneSpectrum R)} (M : SIntegerModel R K H S)
-
-/-- The image of the coordinate algebra of a model spans the coordinate algebra of the generic
-fibre. -/
-theorem span_range_genericFiberEquiv :
-    Submodule.span K (Set.range fun a : M.coord ↦ M.genericFiberEquiv (1 ⊗ₜ a)) = ⊤ := by
-  have h : Submodule.span K (Set.range fun a : M.coord ↦ (1 : K) ⊗ₜ[S.integer K] a) = ⊤ :=
-    span_one_tmul_eq_top (X := fun a : M.coord ↦ a) (by simp)
-  have himage : (Set.range fun a : M.coord ↦ M.genericFiberEquiv (1 ⊗ₜ a)) =
-      M.genericFiberEquiv.toLinearEquiv '' Set.range fun a : M.coord ↦ (1 : K) ⊗ₜ a := by
-    ext; simp
-  rw [himage, ← LinearEquiv.coe_toLinearMap, Submodule.span_image, h,
-    Submodule.map_top, LinearEquiv.range]
 
 /-- The integral points `𝓗(𝒪_v)` of a model at a place `v ∉ S`, as a subgroup of the local points
 `G(K_v)`: the image of `Hom_{𝒪_{K,S}}(𝓗, 𝒪_v)` under the inclusion `𝒪_v → K_v` and the
