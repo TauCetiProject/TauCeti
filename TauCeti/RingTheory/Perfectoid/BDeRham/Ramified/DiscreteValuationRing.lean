@@ -45,8 +45,9 @@ the first of these. They apply for example to `R = O = ℤ_p`, where `B_dR⁺` i
 * `TauCeti.RamifiedWittVector.isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero`: its units are the
   elements that Fontaine's map does not kill.
 * `TauCeti.RamifiedWittVector.maximalIdeal_bDeRhamPlus_of_surjective_of_fg` and
-  `TauCeti.RamifiedWittVector.isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective_of_fg`: the
-  last two statements if `θ_Q` is surjective and the ideal of the untilt is finitely generated.
+  `TauCeti.RamifiedWittVector.isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective`: the last
+  two statements if `θ_Q` is surjective and, for the first, the ideal of the untilt is finitely
+  generated.
 * `TauCeti.RamifiedWittVector.isFractionRing_bDeRham`: `B_dR` is its fraction field.
 
 ## References
@@ -109,13 +110,13 @@ theorem maximalIdeal_bDeRhamPlus_of_surjective_of_fg [IsLocalRing B⁺] (h : Fun
   (IsLocalRing.eq_maximalIdeal
     (isMaximal_bDeRhamPlusIdeal_of_surjective_of_fg π R p f Q C h hfg)).symm
 
-/-- If `R[1/π]` is a field, `θ_Q` is surjective and `untiltIdeal` is finitely generated, an element
-of `B_dR⁺` is a unit exactly when its image under Fontaine's map is not zero. -/
-theorem isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective_of_fg
-    (h : Function.Surjective θ) (hfg : (untiltIdeal π R p f Q).FG) (x : B⁺) :
+/-- If `R[1/π]` is a field and `θ_Q` is surjective, an element of `B_dR⁺` is a unit exactly when its
+image under Fontaine's map is not zero. -/
+theorem isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective
+    (h : Function.Surjective θ) (x : B⁺) :
     IsUnit x ↔ fontaineThetaBDeRhamPlus π R p f Q C x ≠ 0 := by
   have := isMaximal_untiltIdeal_of_surjective π R p f Q C h
-  have := AdicCompletion.isLocalRing_of_isMaximal _ hfg
+  have : IsLocalRing B⁺ := AdicCompletion.isLocalRing_of_isMaximal _
   exact IsLocalRing.isUnit_iff_map_ne_zero (fontaineThetaBDeRhamPlus π R p f Q C : B⁺ →+* C)
     (IsLocalRing.ker_eq_maximalIdeal _ (surjective_fontaineThetaBDeRhamPlus π R p f Q C h)).ge x
 
@@ -196,8 +197,8 @@ theorem maximalIdeal_bDeRhamPlus [IsLocalRing B⁺] :
 map is not zero. -/
 theorem isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero (x : B⁺) :
     IsUnit x ↔ fontaineThetaBDeRhamPlus π R p f Q C x ≠ 0 :=
-  isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective_of_fg π R p f Q C
-    surjective_fontaineTheta_of_isIntegralPerfectoid (fg_untiltIdeal π R p f Q) x
+  isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero_of_surjective π R p f Q C
+    surjective_fontaineTheta_of_isIntegralPerfectoid x
 
 include C in
 /-- **`B_dR` is a field**, the fraction field of `B_dR⁺`, if `R[1/π]` is a field. -/

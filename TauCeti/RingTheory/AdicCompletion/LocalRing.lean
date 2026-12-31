@@ -12,9 +12,9 @@ public import TauCeti.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.RingTheory.CohenMacaulay.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Flat
 
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 import TauCeti.RingTheory.CohenMacaulay.Flat
-import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Dimension, regularity and depth of the completion of a local ring
@@ -35,15 +35,13 @@ an open prime `𝔭`, which have the dimension, regularity and Cohen–Macaulayn
 
 ## Main results
 
-* `TauCeti.AdicCompletion.isLocalHom_evalOneₐ`, `TauCeti.AdicCompletion.isUnit_algebraMap_iff`: for
-  any ideal `I` of a commutative ring, units of the completion along `I` are detected modulo `I`.
 * `TauCeti.AdicCompletion.isLocalRing_of_le`: the completion of a local ring along an
   ideal `I ⊆ 𝔪` is a local ring.
 * `TauCeti.AdicCompletion.maximalIdeal_eq_map_of_le`: its maximal ideal is `𝔪 R̂`.
-* `TauCeti.AdicCompletion.isLocalRing_of_isMaximal`,
-  `TauCeti.AdicCompletion.maximalIdeal_eq_map_of_isMaximal`: the completion of any commutative ring
-  at a finitely generated maximal ideal `J` is a local ring with maximal ideal `J R̂`, and
-  `TauCeti.AdicCompletion.isAdicComplete_maximalIdeal_of_isMaximal`: it is complete for it.
+* `TauCeti.AdicCompletion.isLocalRing_of_isMaximal`: the completion of any commutative ring at a
+  maximal ideal `J` is a local ring. If `J` is finitely generated, its maximal ideal is `J R̂`
+  (`TauCeti.AdicCompletion.maximalIdeal_eq_map_of_isMaximal`), and it is complete for it
+  (`TauCeti.AdicCompletion.isAdicComplete_maximalIdeal_of_isMaximal`).
 * `TauCeti.AdicCompletion.algebraMap_residueField_surjective_of_isMaximal`: a ring that surjects
   onto `A ⧸ J` surjects onto the residue field of the completion of `A` at `J`.
 * `TauCeti.AdicCompletion.exists_maximalIdeal_eq_map_sup_span_of_isMaximal`: generators of the
@@ -72,38 +70,6 @@ open IsLocalRing
 
 namespace TauCeti.AdicCompletion
 
-/-- The projection `R̂ → R ⧸ I` from the completion of a commutative ring along any ideal `I` is a
-local homomorphism: an element that is invertible modulo `I` is invertible modulo every `I ^ n`, and
-the inverses are compatible. -/
-theorem isLocalHom_evalOneₐ {R : Type*} [CommRing R] (I : Ideal R) :
-    IsLocalHom (AdicCompletion.evalOneₐ I).toRingHom where
-  map_nonunit x hx := by
-    have hu (n : ℕ) : IsUnit (x.val n) := by
-      obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (x.val (n + 1))
-      have h₁ : (AdicCompletion.evalOneₐ I).toRingHom x = Ideal.Quotient.mk I r := by
-        have h := x.property (Nat.le_add_left 1 n)
-        rw [← hr] at h
-        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← AdicCompletion.factorₐ_evalₐ_one,
-          ← AdicCompletion.factor_eval_eq_evalₐ I x (by simp)]
-        exact congr(Ideal.Quotient.factor _ (Ideal.Quotient.factor (by simp) $h)).symm
-      rw [h₁, Ideal.Quotient.isUnit_mk_iff] at hx
-      rw [← x.property n.le_succ, ← hr]
-      refine Ideal.Quotient.isUnit_mk_iff.mpr ?_
-      rw [smul_eq_mul, Ideal.mul_top]
-      exact Ideal.sup_pow_eq_top hx
-    refine IsUnit.of_mul_eq_one ⟨fun n ↦ Ring.inverse (x.val n), fun {m n} h ↦ ?_⟩
-      (AdicCompletion.ext fun n ↦ Ring.mul_inverse_cancel _ (hu n))
-    exact ((hu n).map_ringInverse (AdicCompletion.transitionMapₐ I h)).trans
-      congr(Ring.inverse $(x.property h))
-
-/-- **Units of a completion are detected modulo the ideal**: an element of `R` becomes a unit in the
-`I`-adic completion exactly when it is a unit modulo `I`. -/
-theorem isUnit_algebraMap_iff {R : Type*} [CommRing R] {I : Ideal R} {x : R} :
-    IsUnit (algebraMap R (AdicCompletion I R) x) ↔ IsUnit (Ideal.Quotient.mk I x) := by
-  have := isLocalHom_evalOneₐ I
-  rw [← isUnit_map_iff (AdicCompletion.evalOneₐ I).toRingHom,
-    ← AdicCompletion.evalOneₐ_comp_algebraMap_eq_mk, RingHom.comp_apply]
-
 section
 
 variable {R : Type*} [CommRing R] [IsLocalRing R] {I : Ideal R}
@@ -115,7 +81,6 @@ theorem isLocalRing_of_le (hI : I ≤ maximalIdeal R) :
   have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr
     (ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top hI)
   have : IsLocalRing (R ⧸ I) := .of_surjective' _ Ideal.Quotient.mk_surjective
-  have := isLocalHom_evalOneₐ I
   exact (AdicCompletion.evalOneₐ I).toRingHom.domain_isLocalRing
 
 /-- The maximal ideal of the completion of a local ring along a finitely generated ideal `I ⊆ 𝔪`
@@ -132,27 +97,22 @@ section IsMaximal
 
 variable {R : Type*} [CommRing R] (J : Ideal R) [J.IsMaximal]
 
-/-- The completion of a commutative ring at a finitely generated maximal ideal `J` is a local ring:
-it is complete along the maximal ideal `J R̂`, which therefore lies in its Jacobson radical. -/
-theorem isLocalRing_of_isMaximal (fg : J.FG) : IsLocalRing (AdicCompletion J R) :=
-  have := AdicCompletion.isMaximal_map_of_le J J le_rfl fg
-  have := AdicCompletion.isAdicComplete_self J fg
-  isLocalRing_of_isAdicComplete_maximal (J.map (algebraMap R (AdicCompletion J R)))
+/-- The completion of a commutative ring at a maximal ideal `J` is a local ring: units are detected
+by the projection to the field `R ⧸ J`. -/
+instance isLocalRing_of_isMaximal : IsLocalRing (AdicCompletion J R) :=
+  letI := Ideal.Quotient.field J
+  (AdicCompletion.evalOneₐ J).toRingHom.domain_isLocalRing
 
 /-- The maximal ideal of the completion of a commutative ring at a finitely generated maximal ideal
 `J` is `J R̂`. -/
 theorem maximalIdeal_eq_map_of_isMaximal (fg : J.FG) :
-    haveI := isLocalRing_of_isMaximal J fg
     maximalIdeal (AdicCompletion J R) = J.map (algebraMap R (AdicCompletion J R)) :=
-  haveI := isLocalRing_of_isMaximal J fg
   (eq_maximalIdeal (AdicCompletion.isMaximal_map_of_le J J le_rfl fg)).symm
 
 /-- The completion of a commutative ring at a finitely generated maximal ideal is complete for its
 maximal ideal. -/
 theorem isAdicComplete_maximalIdeal_of_isMaximal (fg : J.FG) :
-    haveI := isLocalRing_of_isMaximal J fg
     IsAdicComplete (maximalIdeal (AdicCompletion J R)) (AdicCompletion J R) :=
-  haveI := isLocalRing_of_isMaximal J fg
   (maximalIdeal_eq_map_of_isMaximal J fg).symm ▸ AdicCompletion.isAdicComplete_self J fg
 
 end IsMaximal
@@ -162,9 +122,7 @@ ideal `J`, then `R` surjects onto the residue field of the completion of `A` at 
 theorem algebraMap_residueField_surjective_of_isMaximal {R A : Type*} [CommRing R] [CommRing A]
     [Algebra R A] (J : Ideal A) [J.IsMaximal] (fg : J.FG)
     (h : Function.Surjective (algebraMap R (A ⧸ J))) :
-    haveI := isLocalRing_of_isMaximal J fg
     Function.Surjective (algebraMap R (ResidueField (AdicCompletion J A))) := by
-  have := isLocalRing_of_isMaximal J fg
   intro z
   obtain ⟨z, rfl⟩ := residue_surjective z
   obtain ⟨r, hr⟩ := h (AdicCompletion.evalOneₐ J z)
@@ -185,10 +143,8 @@ theorem exists_maximalIdeal_eq_map_sup_span_of_isMaximal {R A : Type*} [CommRing
     [Algebra A S] [Algebra R S] [IsScalarTower R A S] [IsLocalization.AtPrime S J] [IsLocalRing S]
     {I : Ideal R} {ι : Type*} {y : ι → S}
     (hy : maximalIdeal S = I.map (algebraMap R S) ⊔ Ideal.span (Set.range y)) :
-    haveI := isLocalRing_of_isMaximal J fg
     ∃ z : ι → AdicCompletion J A, maximalIdeal (AdicCompletion J A) =
       I.map (algebraMap R (AdicCompletion J A)) ⊔ Ideal.span (Set.range z) := by
-  have := isLocalRing_of_isMaximal J fg
   let e := _root_.AdicCompletion.equivMaximalIdealOfAtPrime J S
   let ψ : S →ₐ[A] AdicCompletion J A :=
     (e.symm : AdicCompletion (maximalIdeal S) S →ₐ[A] _).comp (IsScalarTower.toAlgHom A S _)

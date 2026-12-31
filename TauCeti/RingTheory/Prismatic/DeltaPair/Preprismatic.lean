@@ -12,11 +12,10 @@ public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.RingTheory.Prismatic.DeltaPair.Basic
 public import TauCeti.RingTheory.Prismatic.Prism
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
-import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.DeltaRing.Distinguished
 import TauCeti.RingTheory.Ideal.Dual
-import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Prismatic.Crystalline
 
@@ -102,8 +101,7 @@ private theorem isUnit_completion_iff {h r : R} :
         (AdicCompletion (span {(p : Localization.Away h)}) (Localization.Away h))
         (algebraMap R (Localization.Away h) r)) ↔
       (span {(p : R), r}).map (algebraMap R (Localization.Away h)) = ⊤ := by
-  rw [AdicCompletion.isUnit_algebraMap_iff,
-    Ideal.Quotient.isUnit_mk_iff, map_span, Set.image_pair, map_natCast, span_insert, sup_comm]
+  rw [AdicCompletion.isUnit_algebraMap_span_singleton_iff, map_span, Set.image_pair, map_natCast]
 
 variable {f : A →+* R} {I : Ideal A}
 

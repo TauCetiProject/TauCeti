@@ -120,6 +120,7 @@ variable {R S M : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [AddCommMon
 
 /-- For an `S`-module `M` and an `R`-algebra `S`, bounded `a`-power torsion of `M` may be tested
 over `R` or over `S`. -/
+@[simp]
 theorem hasBoundedPowTorsion_algebraMap_iff {a : R} :
     HasBoundedPowTorsion M (algebraMap R S a) ↔ HasBoundedPowTorsion M a := by
   simp only [hasBoundedPowTorsion_iff, ← map_pow, algebraMap_smul]

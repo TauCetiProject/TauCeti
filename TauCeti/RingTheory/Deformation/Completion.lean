@@ -87,12 +87,12 @@ theorem completionAugmentation_surjective (hR : Function.Surjective R.hom.hom) :
   obtain ⟨x, rfl⟩ := hR c
   exact ⟨_, completionAugmentation_of R x⟩
 
-/-- The completion of a Noetherian augmented algebra at the kernel of its surjective augmentation
-is a local ring, as that kernel is a finitely generated maximal ideal. -/
-theorem isLocalRing_adicCompletion [IsNoetherianRing R.left] (hR : Function.Surjective R.hom.hom) :
+/-- The completion of an augmented algebra at the kernel of its surjective augmentation is a local
+ring, as that kernel is a maximal ideal. -/
+theorem isLocalRing_adicCompletion (hR : Function.Surjective R.hom.hom) :
     IsLocalRing (AdicCompletion (RingHom.ker (R.hom.hom : R.left →+* k)) R.left) :=
   have := RingHom.ker_isMaximal_of_surjective (R.hom.hom : R.left →+* k) hR
-  AdicCompletion.isLocalRing_of_isMaximal _ (IsNoetherian.noetherian _)
+  AdicCompletion.isLocalRing_of_isMaximal _
 
 /-- The completion of a Noetherian augmented algebra at the kernel of its surjective augmentation
 is complete for its maximal ideal. -/
