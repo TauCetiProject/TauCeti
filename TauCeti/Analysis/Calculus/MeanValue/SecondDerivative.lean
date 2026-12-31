@@ -28,9 +28,10 @@ Landau's inequality.
 
 ## Main results
 
-* `ContDiffOn.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le`: the bound
-  `(C / 2) ‖y - x‖²` for the first-order Taylor remainder on an open convex set on which the second
-  derivative is at most `C`.
+* `Convex.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le`: the bound
+  `(C / 2) ‖y - x‖²` for the Taylor remainder on a convex set where `f` and its derivative
+  are differentiable and the second derivative has norm at most `C`.
+  `ContDiffOn.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le` gives the open-set `C²` case.
 * `ContDiff.norm_fderiv_le_of_norm_iteratedFDeriv_two_le`: linear growth of the derivative.
 * `ContDiff.norm_le_of_norm_iteratedFDeriv_two_le`: quadratic growth of the function.
 * `ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`: for a real function, the
@@ -44,24 +45,37 @@ public section
 
 namespace TauCeti
 
+section
+
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
-  [NormedSpace 𝕜 F] {f : E → F} {C : ℝ} in
+  [NormedSpace 𝕜 F] {f : E → F} {C : ℝ} {s : Set E}
+
+/-- A bound on the second derivative controls the first-order Taylor remainder on a convex
+set. Both derivatives are taken in the ambient space, including at boundary points. -/
+theorem _root_.Convex.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le (hconv : Convex ℝ s)
+    (hf : ∀ z ∈ s, DifferentiableAt 𝕜 f z) (hf' : ∀ z ∈ s, DifferentiableAt 𝕜 (fderiv 𝕜 f) z)
+    (hC : ∀ z ∈ s, ‖iteratedFDeriv 𝕜 2 f z‖ ≤ C) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖f y - f x - fderiv 𝕜 f x (y - x)‖ ≤ C / 2 * ‖y - x‖ ^ 2 := by
+  -- The derivative of `f` is `C`-Lipschitz on `s`.
+  have h := hconv.norm_image_sub_sub_le_of_norm_fderiv_sub_le hf
+    (fun z hz ↦ hconv.norm_image_sub_le_of_norm_fderiv_le hf'
+      (fun w hw ↦ (norm_fderiv_fderiv f w).trans_le (hC w hw)) hx hz) hx hy
+  rwa [sub_self, norm_zero, zero_add, mul_assoc, ← pow_two] at h
+
 /-- **First-order Taylor formula with a bound on the second derivative.** Let `f` be `C²` on an
 open convex set `s`, with second derivative bounded by `C` on `s`. Then
 `‖f y - f x - Df(x) (y - x)‖ ≤ (C / 2) ‖y - x‖ ^ 2` for `x, y ∈ s`. -/
-theorem _root_.ContDiffOn.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le {s : Set E}
+theorem _root_.ContDiffOn.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le
     (hf : ContDiffOn 𝕜 2 f s) (hs : IsOpen s) (hconv : Convex ℝ s)
     (hC : ∀ z ∈ s, ‖iteratedFDeriv 𝕜 2 f z‖ ≤ C) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
     ‖f y - f x - fderiv 𝕜 f x (y - x)‖ ≤ C / 2 * ‖y - x‖ ^ 2 := by
   have hat (z : E) (hz : z ∈ s) : ContDiffAt 𝕜 2 f z := hf.contDiffAt (hs.mem_nhds hz)
-  -- The derivative of `f` is `C`-Lipschitz on `s`.
-  have h := hconv.norm_image_sub_sub_le_of_norm_fderiv_sub_le
+  exact hconv.norm_sub_sub_fderiv_le_of_norm_iteratedFDeriv_two_le
     (fun z hz ↦ (hat z hz).differentiableAt two_ne_zero)
-    (fun z hz ↦ hconv.norm_image_sub_le_of_norm_fderiv_le
-      (fun w hw ↦ ((hat w hw).hasFDerivAt_fderiv le_rfl).differentiableAt)
-      (fun w hw ↦ (norm_fderiv_fderiv f w).trans_le (hC w hw)) hx hz) hx hy
-  rwa [sub_self, norm_zero, zero_add, mul_assoc, ← pow_two] at h
+    (fun z hz ↦ ((hat z hz).hasFDerivAt_fderiv le_rfl).differentiableAt) hC hx hy
+
+end
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {f : E → F} {C : ℝ}
