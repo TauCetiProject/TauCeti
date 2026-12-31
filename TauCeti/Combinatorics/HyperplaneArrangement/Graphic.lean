@@ -80,6 +80,19 @@ theorem graphicArrangement_offset (p : {p : {p : V × V // p.1 < p.2} // G.Adj p
     (graphicArrangement K G).offset p = 0 :=
   (rfl)
 
+/-- The hyperplanes of the graphic arrangement of `G` correspond to the edges of `G`: the edges
+`{u, v}` of the pairs `u < v` of adjacent vertices indexing them are exactly the edges of `G`. -/
+theorem range_completeGraphEdge_graphicArrangement (G : SimpleGraph V) :
+    Set.range (fun p : {p : {p : V × V // p.1 < p.2} // G.Adj p.val.1 p.val.2} ↦
+      completeGraphEdge p.val) = G.edgeSet := by
+  ext e
+  refine ⟨?_, fun he ↦ ?_⟩
+  · rintro ⟨p, rfl⟩
+    simp only [completeGraphEdge_def, mem_edgeSet]
+    exact p.property
+  · obtain ⟨p, hp⟩ := range_completeGraphEdge.symm.subset (edgeSet_mono le_top he)
+    exact ⟨⟨p, by rwa [← hp, completeGraphEdge_def] at he⟩, hp⟩
+
 variable [Fintype V]
 
 /-- The hyperplane of the edge `uv`, `u < v`, is `x u = x v`. -/
@@ -163,19 +176,9 @@ theorem charPoly_graphicArrangement (K : Type*) [Field K] [Fintype V] (G : Simpl
   let f : {p : {p : V × V // p.1 < p.2} // G.Adj p.val.1 p.val.2} → Sym2 V :=
     fun p ↦ completeGraphEdge p.val
   have hf : Function.Injective f := fun p q h ↦ Subtype.ext (completeGraphEdge_injective h)
-  -- The edges of `G` are the images of the pairs `u < v` of adjacent vertices.
   have hE : G.edgeFinset = univ.image f := by
-    ext e
-    induction e using Sym2.ind with
-    | mk u v =>
-      simp only [mem_edgeFinset, mem_edgeSet, mem_image, mem_univ, true_and, f,
-        completeGraphEdge_def, Sym2.eq_iff, Subtype.exists, Prod.exists]
-      refine ⟨fun huv ↦ ?_, ?_⟩
-      · rcases lt_or_gt_of_ne huv.ne with hlt | hlt
-        · exact ⟨u, v, hlt, huv, Or.inl ⟨rfl, rfl⟩⟩
-        · exact ⟨v, u, hlt, huv.symm, Or.inr ⟨rfl, rfl⟩⟩
-      · rintro ⟨a, b, -, hab, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
-        exacts [hab, hab.symm]
+    rw [← coe_inj, coe_edgeFinset, coe_image, coe_univ, Set.image_univ]
+    exact (range_completeGraphEdge_graphicArrangement G).symm
   rw [charPoly_eq_sum, chromaticPolynomial_def, filter_true_of_mem fun B _ ↦
       ⟨0, mem_flat_graphicArrangement_iff.2 fun _ _ ↦ rfl⟩, hE, powerset_image,
     sum_image fun B _ C _ h ↦ image_injective hf h, powerset_univ]
