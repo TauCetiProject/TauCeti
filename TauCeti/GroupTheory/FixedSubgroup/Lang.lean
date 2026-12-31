@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.FixedPointFree
+import Mathlib.GroupTheory.Abelianization.Defs
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Group.Basic
@@ -198,12 +199,12 @@ theorem surjOn_commutatorMap_of_forall_exists_mem (F : G →* G) {N S : Subgroup
   simp [div_eq_mul_inv, mul_assoc]
 
 /-- **Lang's theorem for an extension by a commutative quotient.** Let `S` be the subgroup generated
-by `X`, let `F` preserve `S` and a subgroup `N` of `S` that contains the commutators of `S`, and let
-the Lang map of `F` be surjective on `N`. If every element of `X` is, modulo `N`, a value at an
+by `X`, let `F` preserve `S`, let `N` be a subgroup of `S` that contains the commutators of `S`, and
+let the Lang map of `F` be surjective on `N`. If every element of `X` is, modulo `N`, a value at an
 element of `S` of the Lang map of some iterate of `F`, then the Lang map of `F` is surjective on
 `S`. -/
 theorem surjOn_commutatorMap_closure (F : G →* G) {N : Subgroup G} {X : Set G}
-    (hNX : N ≤ closure X) (hFN : N ≤ N.comap F) (hFX : ∀ x ∈ X, F x ∈ closure X)
+    (hNX : N ≤ closure X) (hFX : ∀ x ∈ X, F x ∈ closure X)
     (hcomm : ⁅closure X, closure X⁆ ≤ N) (hN : Set.SurjOn (commutatorMap F) N N)
     (hX : ∀ x ∈ X, ∃ n, ∃ y ∈ closure X, (y / F^[n] y)⁻¹ * x ∈ N) :
     Set.SurjOn (commutatorMap F) (closure X : Subgroup G) (closure X : Subgroup G) := by
@@ -214,34 +215,36 @@ theorem surjOn_commutatorMap_closure (F : G →* G) {N : Subgroup G} {X : Set G}
   have hf (x : S) : (f x : G) = F x := rfl
   have hf' (n : ℕ) (x : S) : ((f^[n] x : S) : G) = F^[n] x :=
     Function.Semiconj.iterate_right (f := ((↑) : S → G)) hf n x
-  have hle : commutator S ≤ N.subgroupOf S := by
-    rw [commutator_def]
-    exact commutator_le.mpr fun g _ h _ ↦
-      mem_subgroupOf.mpr (hcomm (commutator_mem_commutator g.property h.property))
-  have hN' : (N.subgroupOf S).Normal := .of_commutator_le _ hle
-  let _ : CommGroup (S ⧸ N.subgroupOf S) :=
-    { mul_comm := (Normal.quotient_commutative_iff_commutator_le.mpr hle).is_comm.comm }
-  let q := QuotientGroup.mk' (N.subgroupOf S)
-  let F' : (S ⧸ N.subgroupOf S) →* (S ⧸ N.subgroupOf S) :=
-    QuotientGroup.map _ _ f fun x hx ↦ hFN hx
-  have hq (x : S) : F' (q x) = q (f x) := rfl
+  let q : S →* Group.Abelianization S := Group.Abelianization.of
+  let F' : Group.Abelianization S →* Group.Abelianization S := Group.Abelianization.map f
+  have hq (x : S) : F' (q x) = q (f x) := Group.Abelianization.map_of f x
   have hq' (n : ℕ) (x : S) : F'^[n] (q x) = q (f^[n] x) :=
     (Function.Semiconj.iterate_right (f := q) (fun x ↦ (hq x).symm) n x).symm
-  -- In the commutative quotient `S ⧸ N` the values of the Lang map form a subgroup.
-  have hle' : S ≤ (((MonoidHom.id _ / F').range.comap q).map S.subtype) :=
+  -- In the abelianization of `S` the values of the Lang map form a subgroup.
+  have hle : S ≤ (((MonoidHom.id _ / F').range.comap q).map S.subtype) :=
     (closure_le _).mpr fun x hx ↦ by
       obtain ⟨n, y, hy, hyx⟩ := hX x hx
       obtain ⟨z, hz⟩ := F'.range_commutatorMap_iterate_subset n ⟨q ⟨y, hy⟩, rfl⟩
-      refine ⟨⟨x, subset_closure hx⟩, ⟨z, ?_⟩, rfl⟩
-      refine hz.trans ?_
-      rw [commutatorMap_apply, hq', ← map_div]
-      exact QuotientGroup.eq.mpr (by simpa [mem_subgroupOf, hf'] using hyx)
+      obtain ⟨m, hm, hmx⟩ := hN hyx
+      refine ⟨⟨x, subset_closure hx⟩, mem_comap.mpr ?_, rfl⟩
+      have h : (⟨x, subset_closure hx⟩ : S) =
+          (⟨y, hy⟩ / f^[n] ⟨y, hy⟩) * (⟨m, hNX hm⟩ / f ⟨m, hNX hm⟩) :=
+        Subtype.ext <| by
+          rw [commutatorMap_apply] at hmx
+          simp only [coe_mul, coe_div, hf', hf, hmx, mul_inv_cancel_left]
+      rw [h, map_mul, map_div, map_div, ← hq', ← hq]
+      exact mul_mem ⟨z, hz⟩ ⟨q ⟨m, hNX hm⟩, rfl⟩
   intro a ha
-  obtain ⟨a, ⟨y, hy⟩, rfl⟩ := hle' ha
-  obtain ⟨y, rfl⟩ := QuotientGroup.mk'_surjective _ y
-  refine ⟨y, y.property, ?_⟩
-  have hya := hN'.conj_mem' _ (QuotientGroup.eq.mp ((map_div q y (f y)).trans hy)) (f y)
-  simpa [div_eq_mul_inv, mul_assoc, mem_subgroupOf, hf] using hya
+  obtain ⟨a, ⟨y, hy⟩, rfl⟩ := hle ha
+  obtain ⟨y, rfl⟩ := Group.Abelianization.surjective_of S y
+  refine ⟨y, y.property, hcomm ?_⟩
+  have hya : y⁻¹ * a * f y ∈ commutator S := by
+    have hy' : q y / q (f y) = q a := hy
+    rw [← Group.Abelianization.ker_of, MonoidHom.mem_ker, map_mul, map_mul, map_inv]
+    refine Eq.trans ?_ (inv_mul_cancel (q y))
+    rw [mul_assoc, ← eq_div_iff_mul_eq'.mp hy'.symm]
+  rw [← map_subtype_commutator]
+  exact ⟨_, hya, by simp [hf]⟩
 
 /-- **Fixed factorizations from a surjective Lang map.** Let `ψ` intertwine `f` and `F`, and let the
 Lang map of `f` be surjective on the preimage of an `F`-stable subgroup `P`. If a product `b * ψ k`

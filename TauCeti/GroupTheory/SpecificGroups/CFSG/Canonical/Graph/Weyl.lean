@@ -137,7 +137,7 @@ theorem exists_canonicalSteinberg_eq_and_weylProjection_eq_iff
       d.datumGraphAut.weylGroupEquiv w = w := by
   rw [datumGraphAut_def, ← exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff
     d.val.dynkinType_valid d.diagramPerm_mem_diagramSymmetry d.val.characteristic
-    d.val.fieldExponent d.val.Closure d.val.one_lt_characteristic_pow_fieldExponent]
+    d.val.fieldExponent d.val.Closure]
   refine exists_congr fun n => and_congr_left' ?_
   exact Eq.congr_left (d.canonicalSteinberg_eq_chevalleyGraphAut_frobenius n.val)
 

@@ -20,7 +20,6 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
 import TauCeti.Algebra.Algebra.Operations
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.DoubleCoset.Map
-import TauCeti.GroupTheory.FixedSubgroup.Torus
 import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Based
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
@@ -223,7 +222,6 @@ theorem exists_mem_negativePoints_mul_torusPoints_mul_map_eq_of_chevalleyGraphAu
   -- Conjugate the decomposition of `n⁻¹ g` by a fixed lift `n` of the longest Weyl element.
   obtain ⟨n, hnF, hnw⟩ :=
     (t.exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff ht hσ φ
-      (MonoidHom.surjective_commutatorMap_compLeft_comp_arrowCongr σ _ hn hmul)
       (w := longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))).mpr
       (RootPairing.mem_fixedWeylGroup_iff_weylGroupEquiv_eq.mp <|
         RootPairing.mem_fixedWeylGroup_iff.mpr <|
@@ -269,16 +267,20 @@ theorem chevalleyGraphAut_map_torusPoints_eq_iff {A : Type*} [CommRing A] (φ : 
     (ChevalleyDatum.torusPoints_injective _ A).eq_iff, funext_iff, ← σ.forall_congr_right]
   simp
 
-variable [IsFractionRing O K] {p : O} (hp : p ≠ 0) (hpu : ¬IsUnit p) (hφp : φ p = p)
+variable [FaithfulSMul O K] {p : O} (hpu : ¬IsUnit p) (hφp : φ p = p)
   {π : Kˣ} (hπ : (π : K) = algebraMap O K p)
 
 omit hφ in
-include hp hpu hπ in
+include hpu hπ in
 /-- A product of a power of `π` and a unit of `O` determines the exponent and the unit. -/
 private theorem zpow_mul_map_eq_zpow_mul_map_iff {a b : ℤ} {u v : Oˣ} :
     π ^ a * Units.map (algebraMap O K : O →* K) u = π ^ b * Units.map (algebraMap O K : O →* K) v ↔
       a = b ∧ u = v := by
-  have hinj := Units.map_injective (f := (algebraMap O K : O →* K)) (IsFractionRing.injective O K)
+  have hinj := Units.map_injective (f := (algebraMap O K : O →* K))
+    (FaithfulSMul.algebraMap_injective O K)
+  have hp : p ≠ 0 := by
+    rintro rfl
+    exact π.ne_zero (hπ.trans (map_zero _))
   have key {a b : ℤ} {u v : Oˣ} (h : π ^ a * Units.map (algebraMap O K : O →* K) u =
       π ^ b * Units.map (algebraMap O K : O →* K) v) : b ≤ a := by
     rw [← sub_nonneg, ← Submodule.algebraMap_zpow_mem_one_iff (E := K) hp hpu, ← hπ,
@@ -293,22 +295,23 @@ private theorem zpow_mul_map_eq_zpow_mul_map_iff {a b : ℤ} {u v : Oˣ} :
   obtain rfl := le_antisymm (key h.symm) (key h)
   exact ⟨rfl, hinj (mul_left_cancel h)⟩
 
-omit [IsFractionRing O K] in
+omit [FaithfulSMul O K] in
 include hφp hπ in
 /-- The extension of `φ` to `K` fixes the image `π` of an element of `O` fixed by `φ`. -/
 private theorem map_uniformizer : Units.map (φK : K →* K) π = π :=
   Units.ext <| by simp [hπ, hφ, hφp]
 
-include hp hpu hφp hπ in
-/-- Let `p` be a nonzero nonunit of `O` fixed by `φ`, with image `π` in `K`. The map
-`F = γ_σ ∘ 𝒢(φ)` fixes `T(π^l)` exactly when the cocharacter `l` is invariant under `σ`. -/
+include hpu hφp hπ in
+/-- Let `O → K` be injective, and let `p` be a nonunit of `O` fixed by `φ` whose image `π` in `K` is
+nonzero. The map `F = γ_σ ∘ 𝒢(φ)` fixes `T(π^l)` exactly when the cocharacter `l` is invariant under
+`σ`. -/
 theorem chevalleyGraphAut_map_torusPoints_zpow_eq_iff (l : Fin t.rank → ℤ) :
     Φ[K, φK] ((t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ l i) =
         (t.scChevalleyDatum ht).torusPoints K (fun i ↦ π ^ l i) ↔
       ∀ i, l (σ i) = l i := by
   rw [chevalleyGraphAut_map_torusPoints_eq_iff]
   refine forall_congr' fun i ↦ ?_
-  have h := zpow_mul_map_eq_zpow_mul_map_iff (K := K) hp hpu hπ (a := l i) (b := l (σ i))
+  have h := zpow_mul_map_eq_zpow_mul_map_iff (K := K) hpu hπ (a := l i) (b := l (σ i))
     (u := 1) (v := 1)
   simp only [map_one, mul_one, and_true] at h
   rw [map_zpow, map_uniformizer hφ hφp hπ, h, eq_comm]
@@ -369,12 +372,12 @@ private theorem exists_conj_torusPoints_zpow_eq_of_weylSubgroup [Nontrivial O]
 
 /-- A `σ`-invariant cocharacter becomes dominant under conjugation by a fixed representative over
 `O` of an element of the Weyl group. -/
-private theorem exists_conj_torusPoints_zpow_eq [Nontrivial O] {n : ℕ} (hn : σ ^ n = 1)
-    (hmul : Function.Surjective (MonoidHom.commutatorMap (Units.map (φ : O →* O))^[n]))
-    (c : Kˣ) {m : Fin t.rank → ℤ} (hm : ∀ i, m (σ i) = m i) :
+private theorem exists_conj_torusPoints_zpow_eq (c : Kˣ) {m : Fin t.rank → ℤ}
+    (hm : ∀ i, m (σ i) = m i) :
     ∃ l ∈ (t.scChevalleyDatum ht).dominantCocharacters, ∃ k, Φ[O, φ] k = k ∧
       (ι k)⁻¹ * (t.scChevalleyDatum ht).torusPoints K (fun i ↦ c ^ m i) * ι k =
         (t.scChevalleyDatum ht).torusPoints K (fun i ↦ c ^ l i) := by
+  have := (algebraMap O K).domain_nontrivial
   obtain ⟨w, hw, hdom⟩ := RootPairing.exists_forall_commute_and_map_smul_root_nonneg
     (t.simplyConnectedBase ht) (dotProductEquiv ℤ (Fin t.rank) m).toAddMonoidHom
   have hw' := hw _ (diagramAut_mem_basedAut ht hσ) fun x ↦ by
@@ -385,8 +388,7 @@ private theorem exists_conj_torusPoints_zpow_eq [Nontrivial O] {n : ℕ} (hn : �
     rw [← _root_.Equiv.sum_comp σ]
     simp [hm]
   obtain ⟨k, hk, rfl⟩ :=
-    (t.exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff ht hσ φ
-      (MonoidHom.surjective_commutatorMap_compLeft_comp_arrowCongr σ _ hn hmul) (w := w)).mpr
+    (t.exists_chevalleyGraphAut_map_eq_and_weylSubgroupQuotientMulEquiv_eq_iff ht hσ φ (w := w)).mpr
       (RootPairing.mem_fixedWeylGroup_iff_weylGroupEquiv_eq.mp <|
         RootPairing.mem_fixedWeylGroup_iff.mpr hw')
   obtain ⟨l, hl, hlm⟩ := exists_conj_torusPoints_zpow_eq_of_weylSubgroup ht k c m
@@ -419,7 +421,7 @@ private theorem exists_eq_zpow_mul_of_chevalleyGraphAut_map_torusPoints_eq {s : 
     exact ⟨n, u, Units.ext (by simp [hu, hπ, Units.smul_def, Algebra.smul_def, mul_comm])⟩
   choose m r hr using hs'
   have h (i : Fin t.rank) : m i = m (σ i) ∧ Units.map (φ : O →* O) (r i) = r (σ i) := by
-    rw [← zpow_mul_map_eq_zpow_mul_map_iff (K := K) hp.ne_zero hp.not_isUnit hπ, ← hr (σ i),
+    rw [← zpow_mul_map_eq_zpow_mul_map_iff (K := K) hp.not_isUnit hπ, ← hr (σ i),
       ← (chevalleyGraphAut_map_torusPoints_eq_iff ht hσ φK s).mp hs i, hr i, map_mul, map_zpow,
       map_uniformizer hφ hφp hπ]
     congr 1
@@ -469,12 +471,12 @@ theorem exists_eq_map_mul_torusPoints_zpow_mul_map_of_chevalleyGraphAut_map_eq
     rwa [← Subgroup.mul_mem_cancel_left _ hk, ← Subgroup.mul_mem_cancel_right _ hk']
   obtain ⟨m, hm, r, hr, hsm⟩ :=
     t.exists_eq_zpow_mul_of_chevalleyGraphAut_map_torusPoints_eq ht hσ hφ hp hφp hπ hs
-  obtain ⟨l, hl, e, he, hle⟩ := t.exists_conj_torusPoints_zpow_eq ht hσ hn hmul π hm
+  obtain ⟨l, hl, e, he, hle⟩ := t.exists_conj_torusPoints_zpow_eq ht hσ (φ := φ) π hm
   refine ⟨l, hl, ?_, k * e, e⁻¹ * r * k', ?_, ?_, ?_⟩
-  · rw [← t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff ht hσ hφ hp.ne_zero hp.not_isUnit hφp hπ,
+  · rw [← t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff ht hσ hφ hp.not_isUnit hφp hπ,
       ← hle, ← mem_fixedSubgroup]
     exact mul_mem (mul_mem (inv_mem ((hι e).mpr he))
-      ((t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff ht hσ hφ hp.ne_zero hp.not_isUnit hφp
+      ((t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff ht hσ hφ hp.not_isUnit hφp
         hπ m).mpr hm)) ((hι e).mpr he)
   · rw [map_mul, (hι k).mp hk, he]
   · rw [map_mul, map_mul, map_inv, (hι k').mp hk', he, hr]
@@ -517,7 +519,7 @@ noncomputable def fixedDominantCocharactersEquivDoubleCosetQuotient :
   .ofBijective
     (fun l ↦ DoubleCoset.mk _ _
       ⟨(t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i,
-        (t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff ht hσ hφ hp.ne_zero hp.not_isUnit hφp hπ
+        (t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff ht hσ hφ hp.not_isUnit hφp hπ
           l).mpr l.property.2⟩) <| by
     have hle := t.map_fixedSubgroup_chevalleyGraphAut_comp_map_le ht hσ hφ
     refine Function.bijective_iff_existsUnique _ |>.mpr fun q ↦ ?_
@@ -534,7 +536,7 @@ theorem fixedDominantCocharactersEquivDoubleCosetQuotient_apply
     t.fixedDominantCocharactersEquivDoubleCosetQuotient ht hσ hφ hp hφp hπ hn hadd hmul l =
       DoubleCoset.mk _ _
         ⟨(t.scChevalleyDatum ht).torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i,
-          (t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff ht hσ hφ hp.ne_zero hp.not_isUnit hφp
+          (t.chevalleyGraphAut_map_torusPoints_zpow_eq_iff ht hσ hφ hp.not_isUnit hφp
             hπ l).mpr l.property.2⟩ :=
   (rfl)
 

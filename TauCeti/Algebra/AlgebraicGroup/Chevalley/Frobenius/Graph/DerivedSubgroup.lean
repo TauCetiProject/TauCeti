@@ -45,9 +45,8 @@ diagram symmetry except the chain reversal of type `A₂ₙ`
   commutative and normalizes every twisted root group, and `R` is perfect.
 
 The bound `q ≥ 4` is used to find a fixed unit `s` of `K` with `s ^ 2 ≠ 1`, which the fields with
-two and three elements do not have, and to ensure `q > 1`, which the generation of `E^F` by `R` and
-`T^F` requires. All statements concern the extended elementary subgroup; no comparison with the
-whole point group is made. The chain reversal of type `A₂ₙ` is not covered.
+two and three elements do not have. All statements concern the extended elementary subgroup; no
+comparison with the whole point group is made. The chain reversal of type `A₂ₙ` is not covered.
 
 ## Main results
 
@@ -123,7 +122,7 @@ theorem commutator_extendedElementarySubgroup_inf_fixedSubgroup_chevalleyGraphAu
     hσ p k K horth
     ((Nat.cast_le.mpr hq).trans (natCast_pow_le_enatCard_frobeniusFixedSubfield K p k))
   rw [t.extendedElementarySubgroup_inf_fixedSubgroup_chevalleyGraphAut_comp_frobenius_eq_iSup_sup
-    ht hσ p k K horth (lt_of_lt_of_le (by norm_num) hq)]
+    ht hσ p k K horth]
   -- The fixed points of the torus normalize each twisted root group, hence the subgroup that
   -- the twisted root groups generate.
   exact Subgroup.commutator_sup_eq_left_of_le_normalizer ((le_iInf fun _ ↦
