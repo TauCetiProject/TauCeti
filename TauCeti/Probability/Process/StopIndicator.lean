@@ -272,6 +272,14 @@ theorem stopIndicator_const_bot (X : ι → Ω → E) : stopIndicator (fun _ ↦
   ext t ω
   exact stopIndicator_apply_of_eq_bot rfl
 
+/-- Let `T > ⊥` be a deterministic time, possibly infinite, such that cutting the times off at `T`
+is cutting them off at `w`. Then stopping at `T` is freezing the process at the time `w`. -/
+theorem stopIndicator_const_of_min_eq {T : WithTop ι} {w : ι} (hT : ⊥ < T)
+    (hw : ∀ t : ι, min (t : WithTop ι) T = (min w t : ι)) (X : ι → Ω → E) :
+    stopIndicator (fun _ ↦ T) X = fun t ↦ X (min w t) := by
+  ext t ω
+  rw [stopIndicator_apply, ite_eq_left hT, hw t, WithTop.untopA, WithTop.untopD_coe]
+
 /-- Stopping at `τ` after stopping at `σ` is stopping at `σ ⊓ τ`. -/
 @[simp]
 theorem stopIndicator_stopIndicator (σ τ : Ω → WithTop ι) (X : ι → Ω → E) :

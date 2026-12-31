@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.StoppedValue.Basic
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Adapted representatives of local processes and filtration enlargement
@@ -59,7 +60,10 @@ On a complete filtration, random times almost surely equal to `⊤` form a local
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
 
 Deterministic times increasing to infinity form a localizing sequence
-(`ProbabilityTheory.isLocalizingSequence_coe`). Joint strong measurability of a process is stable
+(`MeasureTheory.Filtration.isLocalizingSequence_const`,
+`ProbabilityTheory.isLocalizingSequence_coe`). So if `atTop` is countably generated on the time
+index, a process `X` has locally every property which holds for `X` frozen at each deterministic
+time (`ProbabilityTheory.locally_of_forall_min`). Joint strong measurability of a process is stable
 under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
@@ -188,15 +192,23 @@ theorem IsLocalizingSequence.mono_ac {ι Ω : Type*} [Preorder ι]
     IsLocalizingSequence ℱ τ Q :=
   ⟨hτ.toIsPreLocalizingSequence.mono_ac hQP, hQP.ae_le hτ.mono⟩
 
+/-- Deterministic times, possibly infinite, which are nondecreasing and tend to `⊤` form a
+localizing sequence for every filtration. -/
+theorem _root_.MeasureTheory.Filtration.isLocalizingSequence_const {ι Ω : Type*} [Preorder ι]
+    [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ)
+    (P : Measure Ω) {T : ℕ → WithTop ι} (hT : Monotone T) (hT_top : Tendsto T atTop (𝓝 ⊤)) :
+    IsLocalizingSequence ℱ (fun n _ ↦ T n) P where
+  isStoppingTime n := by simp [IsStoppingTime]
+  tendsto_top := .of_forall fun _ ↦ hT_top
+  mono := .of_forall fun _ ↦ hT
+
 /-- Deterministic times increasing beyond every bound form a localizing sequence for every
 filtration, on a time index without greatest element. -/
 theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι]
     [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ)
     (P : Measure Ω) {v : ℕ → ι} (hv : Monotone v) (hv_top : Tendsto v atTop atTop) :
-    IsLocalizingSequence ℱ (fun n _ ↦ (v n : WithTop ι)) P where
-  isStoppingTime n := isStoppingTime_const ℱ (v n)
-  tendsto_top := .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hv_top
-  mono := .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hv hmn)
+    IsLocalizingSequence ℱ (fun n _ ↦ (v n : WithTop ι)) P :=
+  ℱ.isLocalizingSequence_const P (WithTop.coe_mono.comp hv) (WithTop.tendsto_coe_atTop.comp hv_top)
 
 /-- Cutting a localizing sequence off at the initial time outside increasing initial-measurable
 events which eventually contain almost every sample point preserves localization. -/
@@ -264,6 +276,19 @@ theorem locally_const_of_stronglyMeasurable {F : Type*} [SeminormedAddCommGroup 
     ((Set.monotone_preimage (f := fun ω ↦ ‖f ω‖)).comp Nat.mono_cast.Iic)
     (ae_of_all _ fun ω ↦ tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖f ω‖) fun n ↦ ?_
   simpa using hp n
+
+/-- If `atTop` is countably generated on the time index, a process `X` has a property locally as
+soon as all the processes `t ↦ X (min w t)`, for deterministic times `w`, have it. -/
+theorem locally_of_forall_min [(atTop : Filter ι).IsCountablyGenerated]
+    {p : (ι → Ω → E) → Prop} (h : ∀ w : ι, p fun t ↦ X (min w t)) : Locally p ℱ X P := by
+  obtain ⟨T, hT, hT_top, hTw⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
+  -- Drop the first times of the sequence, so that all of them are positive.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hT_top.eventually_const_lt (WithTop.coe_lt_top (⊥ : ι)))
+  refine locally_iff_stopIndicator.2 ⟨_, ℱ.isLocalizingSequence_const P
+    (hT.comp (add_left_mono (a := N))) (hT_top.comp (tendsto_add_atTop_nat N)), fun n ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hTw (n + N)
+  simpa only [Function.comp_apply, stopIndicator_const_of_min_eq (hN _ (Nat.le_add_left N n)) hw]
+    using h w
 
 /-- On one common full-measure event, native stopped stages along a localizing sequence
 are eventually equal to the original path on each bounded initial time interval.

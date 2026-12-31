@@ -169,8 +169,7 @@ theorem TauCeti.HasLocallyIntegrableSup.locally_lintegral_eVariationOn_lt_top [M
   -- Deterministic times `T n`, each of which cuts the times of `ι` at a time `w n`.
   obtain ⟨T, hT, hT_top, hTw⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
   choose w hw using hTw
-  have hTloc : IsLocalizingSequence 𝓕 (fun n _ ↦ T n) P :=
-    ⟨⟨fun n ↦ by simp [IsStoppingTime], .of_forall fun _ ↦ hT_top⟩, .of_forall fun _ ↦ hT⟩
+  have hTloc := 𝓕.isLocalizingSequence_const P hT hT_top
   refine ((hσ.min hTloc).min hτ).locally_lintegral_eVariationOn_lt_top_of_le
     (C := fun n ω ↦ 2 * ⨆ s ≤ w n, ‖stopIndicator (τ n) X s ω‖ₑ) ENNReal.natCast_ne_top
     (fun n ↦ ?_) fun n ↦ .of_forall fun ω ↦ ?_
