@@ -139,14 +139,15 @@ theorem exists_baseChangeFunctor_map_eq_iff_forall (f : A.baseChange p ⟶ B.bas
       exact h k (x ≫ i) (y ≫ i) (by simpa using hxy)
   -- The result agrees with `f` at every point `s` of `T`, as `s` and `t` have a common extension.
   refine ⟨g, eq_of_baseChange_eq_on_connectedComponents_of_isIso_app hT _ _ fun s ↦ ?_⟩
-  let j : Spec (.of (T.residueField s)) ⟶ T := T.fromSpecResidueField s
-  obtain ⟨k, _, _, _, y, hy⟩ := (i ≫ p).exists_comp_eq_specMap_comp_of_surjective (j ≫ p)
-  generalize Spec.map _ = r at hy
-  let x := r ≫ j
+  let j := T.fromSpecResidueField s
+  obtain ⟨k, _, _, _, y, hy⟩ := (i ≫ p).exists_comp_eq_specMap_comp_of_surjective
+    (Ω := T.residueField s) (j ≫ p)
+  let x := Spec.map (CommRingCat.ofHom (algebraMap (T.residueField s) k)) ≫ j
   have hxy : x ≫ p = (y ≫ i) ≫ p := by simpa only [x, Category.assoc] using hy.symm
   refine ⟨x (IsLocalRing.closedPoint _), ?_,
     (baseChangeFunctor_map_eq_iff_fromSpecResidueField x _ _).mp ?_⟩
-  · have hs : x (IsLocalRing.closedPoint _) = s := T.fromSpecResidueField_apply s _
+  · have hs : x (IsLocalRing.closedPoint _) = s :=
+      (Scheme.Hom.comp_apply _ j _).trans (T.fromSpecResidueField_apply s _)
     rw [hs]
     exact mem_connectedComponent
   refine (baseChangeHomOfComp_eq_iff x rfl rfl).mp <| (baseChangeHomOfComp_map ..).trans <|

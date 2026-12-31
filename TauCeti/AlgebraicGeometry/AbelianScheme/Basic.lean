@@ -492,6 +492,11 @@ lemma toOverHom_baseChangeIsoOfComp_inv {R S' S'' : Scheme.{u}} {A : AbelianSche
 
 /-! ### Projections of base changes, and pullback of homomorphisms between them -/
 
+-- `(A.baseChange q).toOver` is by definition `(Over.pullback q).obj A.toOver`
+-- (`baseChange_toOver`), whose total space and structure morphism are `pullback A.toOver.hom q` and
+-- its second projection (`Over.pullback_obj_left`, `Over.pullback_obj_hom`). The proofs below apply
+-- lemmas about fibre products with `exact`, up to these equalities: rewriting with them would
+-- change the sources and targets of the morphisms in the goal.
 variable {R S' S'' : Scheme.{u}}
 
 /-- The projection `A ×_S S' ⟶ A` from the total space of the base change of `A` along `q`. -/

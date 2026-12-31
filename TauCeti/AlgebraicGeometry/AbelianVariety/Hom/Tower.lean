@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
-public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
