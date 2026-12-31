@@ -47,8 +47,8 @@ also after removing a null set of marks from `B`
 
 ## Integrability of the left values
 
-The left values `w(s-)` of a càdlàg function `w` on a conditionally complete linear order are
-integrable on `(a, t]` against every measure which is finite on `(a, t]`
+The left values `w(s-)` of a càdlàg function `w` on a linear order whose closed intervals are
+compact are integrable on `(a, t]` against every measure which is finite on `(a, t]`
 (`IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio`). They are described, as in
 `TauCeti.Topology.Order.Cadlag`, by a function `w'` with
 `Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s))` for `s ∈ (a, t]`.
@@ -238,9 +238,11 @@ end MeasureTheory
 
 open MeasureTheory in
 /-- **The left values of a càdlàg function are integrable** on `(a, t]` against every measure which
-is finite on `(a, t]`. The topology of the time set need not be second countable. -/
+is finite on `(a, t]`. The closed intervals of the time set are assumed to be compact, but its
+topology need not be second countable. For a vector measure, see
+`IsCadlag.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio`. -/
 theorem IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio {X E : Type*}
-    [ConditionallyCompleteLinearOrder X] [TopologicalSpace X] [OrderTopology X] [MeasurableSpace X]
+    [LinearOrder X] [TopologicalSpace X] [OrderTopology X] [CompactIccSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] [NormedAddCommGroup E] {a t : X} {w w' : X → E} (hw : IsCadlag w)
     (hw' : ∀ s ∈ Ioc a t, Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s))) {ν : Measure X}
     (hν : ν (Ioc a t) ≠ ⊤) : IntegrableOn w' (Ioc a t) ν := by

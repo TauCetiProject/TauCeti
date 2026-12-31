@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag
@@ -23,7 +24,9 @@ import TauCeti.Topology.Order.LeftStep.Function
 A bounded function `f` on a linearly ordered time set has a left value `f'` at `s` if `f x → f' s`
 as `x` increases through the times `x < s`. This file studies the integral of the function of left
 values against a vector measure `μ` of finite variation on `(a, b]`. The time set is a
-second-countable linear order with its order topology, and its open sets are measurable.
+second-countable linear order with its order topology, and its open sets are measurable. Second
+countability is not needed for the integrability of the left values of a càdlàg function, if the
+closed intervals of the time set are compact.
 
 * The left values are integrable against `μ` on `(a, b]`.
 * The integral is the limit of the sums `∑ i, B (f (τ i)) (μ (τ i, τ (i + 1)])` over finer and
@@ -64,7 +67,10 @@ a càdlàg path, uses that form of the condition and the same description of lef
 ## Main results
 
 * `MeasureTheory.VectorMeasure.integrableOn_Ioc_of_tendsto_coe_Iio_atTop`: integrability of the
-  left values.
+  left values of a bounded function.
+* `IsCadlag.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio`: integrability of the left values of
+  a càdlàg function. The closed intervals of the time set are assumed to be compact, but its
+  topology need not be second countable.
 * `MeasureTheory.VectorMeasure.tendstoUniformlyOn_sum_left_min_Ioc` and
   `MeasureTheory.VectorMeasure.tendsto_sum_left_Ioc`: convergence of the sums for a vector measure.
 * `MeasureTheory.VectorMeasure.tendstoUniformlyOn_sum_left_min_sub`: convergence of the
@@ -81,6 +87,14 @@ a càdlàg path, uses that form of the condition and the same description of lef
 
 * P. E. Protter, *Stochastic Integration and Differential Equations*, second edition, Springer,
   2005, Chapter I, Section 7 and Chapter II, Section 5.
+
+## Provenance
+
+The integrability of the left values of a càdlàg function follows the brownian-motion project
+(<https://github.com/RemyDegenne/brownian-motion>), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Ito/SecondOrder.lean`, declaration `integrable_sub_jump_stieltjesMeasureIic`.
+General vector measures and the proof by uniform approximation with step functions are new.
 -/
 
 public section
@@ -276,6 +290,19 @@ theorem tendstoUniformlyOn_sum_left_min_sub {g : X → F}
     (min_le_min_right t (hτ k hi.le hi i.le_succ)) ((min_le_right _ _).trans ht.2)]
 
 end MeasureTheory.VectorMeasure
+
+/-- **The left values of a càdlàg function are integrable** on `(a, b]` against every vector measure
+of finite variation on `(a, b]`. The closed intervals of the time set are assumed to be compact, but
+its topology need not be second countable. This is
+`IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio` for the variation of the vector measure. -/
+theorem IsCadlag.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio [TopologicalSpace X]
+    [OrderTopology X] [CompactIccSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : VectorMeasure X F} {f f' : X → E} {a b : X}
+    (hf : IsCadlag f) (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s)))
+    (hμ : μ.variation (Ioc a b) ≠ ∞) : μ.IntegrableOn f' (Ioc a b) := by
+  rw [VectorMeasure.IntegrableOn, VectorMeasure.Integrable,
+    VectorMeasure.variation_restrict measurableSet_Ioc]
+  exact hf.integrableOn_Ioc_of_tendsto_coe_Iio hf' hμ
 
 namespace BoundedVariationOn
 

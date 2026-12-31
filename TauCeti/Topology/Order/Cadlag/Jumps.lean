@@ -12,14 +12,15 @@ public import Mathlib.Topology.Sequences
 public import TauCeti.Data.Finset.GridNext
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.Data.Nat.Cast.Order.Field
-import Mathlib.Order.CompleteLatticeIntervals
 import Mathlib.Order.OrderIsoNat
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Data.Set.Finite
+import TauCeti.Order.CompleteLattice.OfIsLUB
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.EMetricSpace.Truncated
+import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.Sequences
 
 /-!
@@ -76,7 +77,8 @@ bottom element, such as `ℝ≥0`, and read off the jumps from the iterated osci
 exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exceptions are:
 
 * `IsCadlag.exists_finset_forall_dist_lt` and `IsCadlag.exists_finset_forall_gridNext_dist_le`,
-  which are about a bounded interval and do not need a bottom element;
+  which are about a bounded interval of a linear order whose closed intervals are compact, and do
+  not need a bottom element;
 * `IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology;
 * the estimates over short cells, which take the time domain to be a linearly ordered pseudo-metric
   space with the order topology; the uniform estimates
@@ -158,7 +160,7 @@ end Jumps
 
 section Grid
 
-variable {X E : Type*} [ConditionallyCompleteLinearOrder X] [TopologicalSpace X] [OrderTopology X]
+variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X] [CompactIccSpace X]
   [PseudoMetricSpace E] {f : X → E}
 
 /-- For `ε > 0` and every bounded interval `[a, T]`, there is a finite set `P` of times such that a
@@ -171,8 +173,11 @@ theorem exists_finset_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
   rcases le_or_gt a T with haT | haT
   swap
   · exact ⟨∅, fun x y hax hxy hyT _ ↦ absurd (hax.trans (hxy.trans hyT)) haT.not_ge⟩
-  -- Apply the partition lemma to the restriction of the path to `[a, T]`, which has a least time.
-  have : Fact (a ≤ T) := ⟨haT⟩
+  -- Apply the partition lemma to the restriction of the path to `[a, T]`, which is a compact order
+  -- and therefore a complete one, with a least time.
+  have : Nonempty (Icc a T) := ⟨⟨a, left_mem_Icc.2 haT⟩⟩
+  let _ : CompleteLinearOrder (Icc a T) :=
+    TauCeti.completeLinearOrderOfIsLUB _ fun _ ↦ TauCeti.exists_isLUB_of_compactSpace
   have hfI : IsCadlag (f ∘ ((↑) : Icc a T → X)) :=
     hf.comp_monotone (Subtype.val_monotone _) continuous_subtypeVal
   obtain ⟨v, p, hp0, hpT, -, hp⟩ := hfI.exists_partition_dist_lt hε ⊤

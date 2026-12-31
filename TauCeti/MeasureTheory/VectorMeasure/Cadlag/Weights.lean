@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Data.Finset.GridNext
-import TauCeti.MeasureTheory.Integral.Cadlag
+import TauCeti.MeasureTheory.VectorMeasure.Cadlag.Integrand
 import TauCeti.MeasureTheory.VectorMeasure.RiemannSums
 import TauCeti.Topology.Order.Cadlag.Jumps
 
@@ -128,10 +128,8 @@ theorem tendsto_sum_apply_setIntegral [CompleteSpace G] (hw : IsCadlag w)
     {C : ℝ} (hC : ∀ᶠ k in l, ∑ i ∈ I k, ‖m k i‖ ≤ C) :
     Tendsto (fun k ↦ ∑ i ∈ I k, B (w (p k i)) (m k i)) l (𝓝 (∫ᵛ s in Ioc a t, w' s ∂[B; μ])) := by
   classical
-  have hint : μ.IntegrableOn w' (Ioc a t) := by
-    rw [VectorMeasure.IntegrableOn, VectorMeasure.Integrable,
-      VectorMeasure.variation_restrict measurableSet_Ioc]
-    exact hw.integrableOn_Ioc_of_tendsto_coe_Iio hw' hμ
+  have hint : μ.IntegrableOn w' (Ioc a t) :=
+    hw.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio hw' hμ
   -- The total mass before a point of `[a, t]` converges, also at the point `a`.
   have hm' (s : X) (hs : s ∈ Icc a t) (r : X) (hr : r ∈ Ico a t) :
       Tendsto (fun k ↦ ∑ i ∈ I k with p k i < s, B (w r) (m k i)) l

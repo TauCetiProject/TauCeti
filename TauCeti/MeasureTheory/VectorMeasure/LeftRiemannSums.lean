@@ -38,10 +38,9 @@ left value `f s⁻` in place of `f s`.
   left-endpoint sums for a bounded integrand which has left values, along a countably generated
   filter. The topology of the index need not be second countable. If it is, then
   `MeasureTheory.VectorMeasure.tendsto_sum_left_Ioc` proves the convergence along every filter.
-* `IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio_atTop`, `IsCadlag.tendsto_sum_left_Ioc`: the case
-  of a càdlàg integrand, on an order whose closed intervals are compact, with the same countability
-  assumptions. The compactness is also assumed in the results below, and so is a second-countable
-  order topology.
+* `IsCadlag.tendsto_sum_left_Ioc`: the case of a càdlàg integrand, on an order whose closed
+  intervals are compact, along a countably generated filter. The compactness is also assumed in the
+  results below, and so is a second-countable order topology.
 * `IsCadlag.tendsto_sum_left_sub_stieltjesMeasure`: Riemann–Stieltjes sums against a
   right-continuous function of bounded variation, on an index which may have gaps. On a densely
   ordered index, `IsCadlag.tendsto_sum_left_sub_vectorMeasure` states it with left limits and
@@ -75,14 +74,13 @@ dominated convergence. The pointwise convergence of the step functions
 
 ## Provenance
 
-The convergence of the sums, the integrability of the left values and the convergence of the
-integrals when the integrators converge in variation follow the brownian-motion project
+The convergence of the sums and the convergence of the integrals when the integrators converge in
+variation follow the brownian-motion project
 (<https://github.com/RemyDegenne/brownian-motion>), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/Ito/SecondOrder.lean`, declarations
-`tendsto_sum_sub_leftStep_partitionIic_stieltjesIntegral`,
-`integrable_sub_jump_stieltjesMeasureIic` and `tendsto_stieltjesIntegral_of_tendsto_eVariationOn`.
-General vector measures and grids, and the proof of integrability by left-continuity, are new.
+`tendsto_sum_sub_leftStep_partitionIic_stieltjesIntegral` and
+`tendsto_stieltjesIntegral_of_tendsto_eVariationOn`. General vector measures and grids are new.
 -/
 
 public section
@@ -170,19 +168,6 @@ variable [CompactIccSpace X]
 section OpensMeasurableSpace
 
 variable [OpensMeasurableSpace X]
-
-/-- On an index with a second-countable order topology whose closed intervals are compact, the left
-values `f'` of a càdlàg function are integrable on `(a, b]` against every vector measure of finite
-variation on `(a, b]`. -/
-theorem integrableOn_Ioc_of_tendsto_coe_Iio_atTop [OrderTopology X] [SecondCountableTopology X]
-    [NormedAddCommGroup F] {μ : VectorMeasure X F} (hf : IsCadlag f)
-    (hμ : μ.variation (Ioc a b) ≠ ∞)
-    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) :
-    μ.IntegrableOn f' (Ioc a b) := by
-  obtain ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact (isCompact_Icc (a := a) (b := b))
-  exact VectorMeasure.integrableOn_Ioc_of_tendsto_coe_Iio_atTop hμ
-    (isBounded_iff_forall_norm_le.2
-      ⟨C, forall_mem_image.2 fun s hs ↦ hC s (Ico_subset_Icc_self hs)⟩) hf'
 
 variable [NormedSpace ℝ E]
 
@@ -273,8 +258,9 @@ theorem tendsto_setIntegral_stieltjesMeasure_of_tendsto_eVariationOn
   exact hg.tendsto_setIntegral_stieltjesMeasure_of_tendsto_eVariationOn hh hb
     (fun s hs ↦ TauCeti.norm_le_of_tendsto_coe_Iio_atTop hs.1 (hf' s hs)
       fun x hx ↦ hC x ⟨hx.1, hx.2.le.trans hs.2⟩)
-    (hf.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _) hf')
-    (.of_forall fun k ↦ hf.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _) hf')
+    (hf.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio hf' (measure_ne_top _ _))
+    (.of_forall fun k ↦
+      hf.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio hf' (measure_ne_top _ _))
     hlim B
 
 /-- **Stieltjes integrals of a càdlàg function against integrators converging in variation, on a
@@ -297,8 +283,9 @@ theorem tendsto_setIntegral_leftLim_vectorMeasure_of_tendsto_eVariationOn [Dense
   exact hg.tendsto_setIntegral_vectorMeasure_of_tendsto_eVariationOn hh hb
     (fun s hs ↦ TauCeti.norm_le_of_tendsto_coe_Iio_atTop hs.1 (hf' s hs)
       fun x hx ↦ hC x ⟨hx.1, hx.2.le.trans hs.2⟩)
-    (hf.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _) hf')
-    (.of_forall fun k ↦ hf.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _) hf')
+    (hf.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio hf' (measure_ne_top _ _))
+    (.of_forall fun k ↦
+      hf.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio hf' (measure_ne_top _ _))
     hlim B
 
 /-- **Riemann–Stieltjes sums against a monotone function.** Assume that the index has a
