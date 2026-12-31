@@ -15,10 +15,10 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
 
 Let `ω` be a two-form on a manifold `M`, `J₀` a smooth almost complex structure and `H : M → ℝ` an
 autonomous Hamiltonian. A Floer trajectory `u` of `H` for `J₀` which does not depend on `t` is
-`u(s, t) = γ(s)` for an integral curve `γ` of `J₀ X_H`. Conversely, when `ω` tames `J₀`, every
-integral curve of `J₀ X_H` converging at both ends gives a Floer trajectory between the constant
-loops at its limits. Neither compactness of `M`, weak exactness of `ω` nor smallness of `H` is
-needed.
+`u(s, t) = γ(s)` for an integral curve `γ` of `J₀ X_H`. Conversely, when `ω` tames `J₀` and `H`
+is `C¹`, every integral curve of `J₀ X_H` converging at both ends gives a Floer trajectory between
+the constant loops at its limits. Neither compactness of `M`, weak exactness of `ω` nor smallness of
+`H` is needed.
 
 ## Main results
 

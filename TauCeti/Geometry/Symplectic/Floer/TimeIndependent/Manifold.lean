@@ -43,8 +43,9 @@ closedness of `ω` nor the Floer equation is needed for the energy identities.
 
 These are the time-independent solutions in Floer's comparison of the Floer complex of a small
 autonomous Hamiltonian with the Morse complex of `H`: read backwards in `s`, an upward gradient line
-from `x` to `y` is a Morse trajectory of `H` from `y` down to `x`. On a closed weakly exact manifold
-every Floer trajectory of a small multiple of `H` is time-independent
+from `x` to `y` is a Morse trajectory of `H` from `y` down to `x`. On a closed weakly exact
+symplectic manifold, for a smooth `H` and a fixed smooth almost complex structure `J₀` tamed by `ω`,
+every Floer trajectory of `ε H` for `J₀` is time-independent when `ε > 0` is small
 (`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul`). The
 vector-space counterpart of this file is
 `TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Basic`.
