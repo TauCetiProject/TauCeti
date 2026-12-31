@@ -32,6 +32,8 @@ are `σ`-conjugate in `GL_n(L)` exactly when the elements are conjugate in the I
 * `TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLiftInv`: the coordinates of the dominant
   Newton point of a class are a tuple of Newton slopes of its image under
   `TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`, the map given by the lifts for `u⁻¹`.
+* `TauCeti.GeneralLinear.dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq`: elements whose lifts are
+  `σ`-conjugate have the same dominant Newton point.
 * `TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_dominantNewtonPoint_eq`: if
   `σ` preserves a valuation `v` with `v u ≠ 1` and has elements of every minimal period, the lifts
   of two elements are `σ`-conjugate if and only if the elements have the same dominant Newton point.
@@ -164,6 +166,18 @@ theorem hasNewtonSlopes_mapIwahoriWeylLiftInv (b : (diagonalRootDatum.{v} n).Bas
   rw [Units.val_inv_eq_inv_val, TwistedConjClasses.hasNewtonSlopes_inv_iff] at h
   simpa using h
 
+/-- **Elements whose lifts are `σ`-conjugate have the same dominant Newton point.** Here `σ` fixes
+the element `u` which defines the lifts and preserves a valuation `v` with `v u ≠ 1`. -/
+theorem dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x)
+    (hvu : v u ≠ 1) (b : (diagonalRootDatum.{v} n).Base)
+    (h : TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u w) =
+      .mk _ (iwahoriWeylLift u w')) :
+    b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w) =
+      b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w') := by
+  have hs := hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint hu b w
+  exact dominantNewtonPoint_eq_of_hasNewtonSlopes hu hv hvu b hs (h ▸ hs)
+
 /-- **Two lifts are `σ`-conjugate in `GL_n(L)` exactly when the elements have the same dominant
 Newton point.** Here `σ` fixes the element `u` which defines the lifts, preserves a valuation `v`
 with `v u ≠ 1`, and has elements of every minimal period. -/
@@ -176,7 +190,7 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_dominantNewtonPoint_eq
       b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w) =
         b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w') := by
   have hs := hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint hu b
-  exact ⟨fun h ↦ dominantNewtonPoint_eq_of_hasNewtonSlopes hu hv hvu b (hs w) (h ▸ hs w),
+  exact ⟨dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq hu hv hvu b,
     fun h ↦ (hs w).eq_of_hasNewtonSlopes hu hper (by rw [h]; exact hs w')⟩
 
 end Lift
@@ -237,10 +251,9 @@ theorem mk_iwahoriWeylLift_eq_mk_iwahoriWeylLift_iff_of_isStraight {n : ℕ}
         .mk _ (iwahoriWeylLift u w') ↔
       TwistedConjClasses.mk (.id _) (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w) =
         .mk _ (diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w') := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hs := hasNewtonSlopes_mk_iwahoriWeylLift_neg_dominantNewtonPoint hu b w
-    exact (twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight b hw hw').2
-      (dominantNewtonPoint_eq_of_hasNewtonSlopes hu hv hvu _ hs (h ▸ hs))
-  · exact mk_iwahoriWeylLift_eq_of_mk_eq hu h
+  rw [twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight b hw hw']
+  exact ⟨dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq hu hv hvu b, fun h ↦
+    mk_iwahoriWeylLift_eq_of_mk_eq hu
+      ((twistedConjClasses_mk_eq_mk_iff_dominantNewtonPoint_eq_of_isStraight b hw hw').2 h)⟩
 
 end TauCeti.GeneralLinear
