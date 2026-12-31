@@ -28,6 +28,8 @@ copies of the Witt vector affine Grassmannian.
 * `TauCeti.AffineGrassmannian.wittBoundedChains_mono`: larger bounds allow more chains.
 * `TauCeti.AffineGrassmannian.exists_ideal_map_mem_wittBoundedChains_iff`: the bounded chains are
   closed in the product of affine Grassmannians.
+* `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittBoundedChains_ι`: whether a tuple of lattices
+  over a perfect field is a bounded chain can be tested over an extension field.
 
 ## References
 
@@ -37,7 +39,7 @@ copies of the Witt vector affine Grassmannian.
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti.FunctorOfPoints.Perfect
 
 namespace TauCeti.AffineGrassmannian
 
@@ -93,5 +95,11 @@ theorem exists_ideal_map_mem_wittBoundedChains_iff (μ : Fin d → Fin n → ℤ
           perfectAlgebraWittLatticeFunctor p n k).map f Λ ∈ (wittBoundedChains k μ).obj T ↔
         I ≤ RingHom.ker (f.hom.hom : S.obj →+* T.obj) :=
   exists_ideal_map_mem_wittRelativePositionLELocus_iff μ _ _ Λ
+
+/-- Whether a tuple of lattices over a perfect field is a bounded chain can be tested over a perfect
+extension field. -/
+theorem isFieldwiseEmbedding_wittBoundedChains_ι (μ : Fin d → Fin n → ℤ) :
+    IsFieldwiseEmbedding (wittBoundedChains.{w} (p := p) k μ).ι :=
+  isFieldwiseEmbedding_wittRelativePositionLELocus_ι μ _ _
 
 end TauCeti.AffineGrassmannian

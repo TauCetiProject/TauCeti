@@ -180,9 +180,7 @@ theorem exists_ideal_map_mem_wittConvolution_iff (μ : Fin d → Fin n → ℤ)
 can be tested over an extension field. -/
 theorem isFieldwiseEmbedding_wittConvolution_ι (μ : Fin d → Fin n → ℤ) :
     IsFieldwiseEmbedding (wittConvolution.{w} (p := p) k μ).ι :=
-  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
-    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittConvolution_iff μ Λ
-    exact ⟨I, ⊤, fun φ ↦ by rw [hI, Ideal.map_top, and_iff_left rfl]⟩
+  (isFieldwiseEmbedding_wittBoundedChains_ι μ).preimage _
 
 variable (k) in
 /-- The *convolution map* from the bounded convolution Grassmannian to the affine Grassmannian,
