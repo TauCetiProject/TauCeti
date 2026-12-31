@@ -82,15 +82,10 @@ theorem HopfIdeal.isMaximalTorus_of_splitRank_le {k : Type u} [Field k]
     HopfIdeal.IsMaximalTorus k H I := by
   obtain ⟨M, hMI, hM⟩ := HopfIdeal.exists_isMaximalTorus_le (H := FiniteTypeCommHopfAlgCat.of k H)
     (I := I) hI
-  suffices I ≤ M from le_antisymm this hMI ▸ hM
   have hq := (torusCommHopfAlgProperty.split k _ hM.torus).injective_of_surjective_of_splitRank_le
     (torusCommHopfAlgProperty.split k _ hI) (CommHopfAlgCat.quotientMapOfLe_surjective H hMI)
     ((splitRank_le_of_surjective (CommHopfAlgCat.mkQuotient_surjective H M)).trans hr)
-  intro x hx
-  rw [← HopfIdeal.mem_toIdeal, ← Ideal.Quotient.eq_zero_iff_mem] at hx ⊢
-  refine hq ?_
-  rw [map_zero]
-  exact (CommHopfAlgCat.quotientMapOfLe_mk H hMI x).trans hx
+  exact (CommHopfAlgCat.quotientMapOfLe_injective_iff H hMI).1 hq ▸ hM
 
 /-- **A split maximal torus from the split rank.** An affine group `G` of finite type over a
 commutative ring `k` has a split maximal torus of rank `r` if `r` is at most the split rank of `G`
@@ -106,20 +101,20 @@ theorem nonempty_splitMaximalTorus_of_splitRank_le {k : Type u} [CommRing k]
       exact ⟨(Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H),
         Function.surjective_to_subsingleton _⟩
     · exact le_splitRank_iff.1 h
-  let u := CommHopfAlgCat.ofIso (SplitTorus.uliftCoordinateRingIso k r)
-  let f := CommHopfAlgCat.ofHom (u.toBialgHom.comp g)
-  have hf : Function.Surjective f.hom := u.surjective.comp hg
-  let I := HopfIdeal.kerOfSurjective f.hom hf
-  let i : CommHopfAlgCat.quotient H I ≅ _ := CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso f hf
+  let f : H ⟶ (DiagonalizableGroup.coordinateRing k (SplitTorus.characterGroup (Fin r))).obj :=
+    CommHopfAlgCat.ofHom g
+  let I := HopfIdeal.kerOfSurjective f.hom hg
+  let i : CommHopfAlgCat.quotient H I ≅ _ := CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso f hg
   have hI : splitTorusCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) I) :=
-    (splitTorusCommHopfAlgProperty_iff k _).2 ⟨r, ⟨(ObjectProperty.isoMk _ i).symm⟩⟩
+    (splitTorusCommHopfAlgProperty_iff k _).2
+      ⟨r, ⟨(ObjectProperty.isoMk _ (i ≪≫ SplitTorus.uliftCoordinateRingIso k r)).symm⟩⟩
   have hrank [Nontrivial k] : splitRank k (CommHopfAlgCat.quotient H I) = r := by
     refine ((CommHopfAlgCat.ofIso i).splitRank_congr.trans
-      (splitRank_monoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin r))))).trans ?_
-    rw [finrank_additive_multiplicative_finsupp, Fintype.card_ulift, Fintype.card_fin]
+      (splitRank_monoidAlgebra k (SplitTorus.characterGroup (Fin r)))).trans ?_
+    rw [finrank_additive_multiplicative_finsupp, Fintype.card_fin]
   -- Over an algebraically closed field `K`, the base change of `f` has the largest rank.
-  refine ⟨⟨f, hf, fun K _ _ _ ↦ ?_⟩⟩
+  refine ⟨.ofSurjective f hg fun K _ _ _ ↦ ?_⟩
   have : Nontrivial k := (algebraMap k K).domain_nontrivial
   have j := CommHopfAlgCat.quotientBaseChangeIso (K := K) I
   refine HopfIdeal.isMaximalTorus_of_splitRank_le

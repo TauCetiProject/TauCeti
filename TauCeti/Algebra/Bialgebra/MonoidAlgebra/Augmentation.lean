@@ -9,10 +9,10 @@ public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.ComapDomain
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
-import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.RingTheory.OrzechProperty
 
 /-!
 # The monoid-algebra counit is the coefficient sum
@@ -97,12 +97,7 @@ theorem injective_of_mapDomainBialgHom_surjective_of_finrank_le {R X Y : Type*} 
   have hψ : Function.Surjective ψ := by
     rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_surjective_iff]
     exact surjective_of_mapDomainBialgHom_surjective hf
-  have : Module.Finite ℤ (Additive Y) := .of_surjective ψ hψ
-  have hker : Module.finrank ℤ (LinearMap.ker ψ) = 0 := by
-    have := (LinearMap.ker ψ).finrank_quotient_add_finrank
-    rw [(ψ.quotKerEquivOfSurjective hψ).finrank_eq] at this
-    lia
-  have hinj := LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 hker)
+  have hinj := (hψ.bijective_of_finrank_le h).injective
   rwa [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Equiv.comp_injective,
     Equiv.injective_comp] at hinj
 

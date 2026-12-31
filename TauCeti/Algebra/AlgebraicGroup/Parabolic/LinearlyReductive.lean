@@ -102,9 +102,8 @@ is linearly reductive and is a Borel subgroup. -/
 theorem IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive
     [ConnectedSpace (PrimeSpectrum G)] {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B)
     (hIB : I ≤ B) (hlr : Coalgebra.IsLinearlyReductive.{u, u, u} k (G ⧸ I.toIdeal)) :
-    I = ⊥ := by
-  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k G B).mp hB).1
-  exact eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive hlr (hB.coinvariants_eq_bot_of_le hIB)
+    I = ⊥ :=
+  eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive hlr (hB.coinvariants_eq_bot_of_le hIB)
 
 /-- **A linearly reductive parabolic subgroup is the whole group.** Let `G` be a smooth
 geometrically connected affine group over a field `k`, not assumed to be algebraically closed, and
