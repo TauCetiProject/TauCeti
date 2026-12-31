@@ -36,6 +36,7 @@ that are unchanged by padding.
 * `TauCeti.CoordTensor.pad_one`, `TauCeti.CoordTensor.pad_mul`,
   `TauCeti.CoordTensor.pad_npowRec`: padding preserves the unit tensor, Kronecker products and
   Kronecker powers.
+* `TauCeti.CoordTensor.restrictLE.pad`: padding preserves restriction.
 * `TauCeti.CoordTensor.pad_refl`, `TauCeti.CoordTensor.pad_pad`: padding to the same set does
   nothing, and padding twice is padding once.
 -/
@@ -261,5 +262,28 @@ theorem pad_pad {S'' : Finset X} (h' : S' ⊆ S'') :
     · by_cases hs' : (s : X) ∈ S' <;> simp [pad, hs, hs']
   · rw [coeff_pad, coeff_pad, coeff_pad]
     exact congrArg T.coeff (funext fun s => Fin.ext (by simp))
+
+/-- **Padding preserves restriction.** If `U` is a restriction of `T` on `S`, then `pad h U` is a
+restriction of `pad h T` on `S' ⊇ S`: the matrices are those of the restriction at the sites of
+`S`, and the `1 × 1` identity at the sites of `S' \ S`. -/
+theorem restrictLE.pad [CommSemiring F] {U : CoordTensor F S} (hUT : U.restrictLE T) :
+    (pad h U).restrictLE (pad h T) := by
+  obtain ⟨A, hA⟩ := restrictLE_iff.1 hUT
+  let B : ∀ s : S', Matrix (Fin ((CoordTensor.pad h U).dim s))
+      (Fin ((CoordTensor.pad h T).dim s)) F := fun s i j =>
+    if hs : (s : X) ∈ S then
+      A ⟨s, hs⟩ (Fin.cast (dim_pad_of_mem h U hs) i) (Fin.cast (dim_pad_of_mem h T hs) j)
+    else 1
+  refine restrictLE_iff.2 ⟨B, funext fun x => ?_⟩
+  rw [coeff_pad, hA, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct]
+  refine Fintype.sum_equiv (padEquiv h T).symm _ _ fun y => ?_
+  rw [coeff_pad, Equiv.apply_symm_apply, Matrix.kroneckerPi_apply, Matrix.kroneckerPi_apply]
+  congr 1
+  -- The product over `S'` is the product over `S`: the factors at the sites of `S' \ S` are `1`.
+  refine Fintype.prod_of_injective (fun s : S => (⟨s, h s.property⟩ : S'))
+    (fun s t hst => Subtype.ext (congrArg Subtype.val hst :)) _ _ (fun s hs => ?_) fun s => ?_
+  · have hs' : (s : X) ∉ S := fun hS => hs ⟨⟨s, hS⟩, rfl⟩
+    simp [B, hs']
+  · simp [B, padEquiv_symm_apply_of_mem h T y (s := ⟨s, h s.property⟩) s.property]
 
 end TauCeti.CoordTensor

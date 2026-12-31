@@ -75,6 +75,7 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the direct sum and the Kronecker product
   of two restrictions are the restrictions by the block-diagonal matrices and by the Kronecker
   products of the matrices.
+* `TauCeti.CoordTensor.restrictLE.npowRec`: restriction is compatible with Kronecker powers.
 * `TauCeti.CoordTensor.exists_coeff_npowRec_eq_kroneckerPi_mulVec_of_mul`,
   `TauCeti.CoordTensor.exists_coeff_npowRec_eq_kroneckerPi_mulVec_of_mem`: the Kronecker powers
   of a restriction are restrictions, by matrices whose entries inherit a property that may depend
@@ -107,6 +108,10 @@ parties, even with no party, where a tensor is a scalar.
   `TauCeti.CoordTensor.antisymmRel_restrictLE_one_mul`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_zero_mul`: the Kronecker product is commutative and
   associative with unit `1` and absorbing `0`, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_mul_mul_comm`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_npowRec_mul`: the factors of a product of products
+  can be exchanged, and the Kronecker power of a product is the product of the powers, up to
+  equivalence.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_add_mul`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_add`: the Kronecker product distributes over the
   direct sum, up to equivalence.
@@ -143,6 +148,8 @@ parties, even with no party, where a tensor is a scalar.
 * `TauCeti.CoordTensor.tensorRank_le_card`, `TauCeti.CoordTensor.tensorRank_le_prod_dim`: a
   decomposition indexed by a finite type bounds the tensor rank by its cardinality, and with at
   least one party the tensor rank is at most the number of index tuples.
+* `TauCeti.CoordTensor.restrictLE_unaryCast_tensorRank`: with at least one party, every tensor is
+  a restriction of the unit tensor of its tensor rank.
 * `TauCeti.CoordTensor.tensorRank_le_of_restrictLE`,
   `TauCeti.CoordTensor.tensorRank_eq_of_antisymmRel`: the tensor rank is monotone under
   restriction, so equivalent tensors have the same tensor rank.
@@ -622,6 +629,13 @@ theorem restrictLE.mul {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
   obtain ⟨A', hA'⟩ := h'
   exact ⟨_, coeff_mul_eq_kroneckerPi_mulVec hA hA'⟩
 
+/-- Restriction is compatible with Kronecker powers. -/
+theorem restrictLE.npowRec {s t : CoordTensor F ι} (h : s.restrictLE t) (n : ℕ) :
+    (npowRec n s).restrictLE (npowRec n t) := by
+  induction n with
+  | zero => exact restrictLE_refl 1
+  | succ n ih => exact ih.mul h
+
 /-- **Kronecker powers of a restriction.** If `s` is the restriction of `t` by matrices `A p`, then
 the Kronecker power `npowRec n s` is the restriction of `npowRec n t` by the iterated Kronecker
 products of the `A p`. The entries of these matrices are products of `n` entries of the `A p`, so
@@ -855,6 +869,32 @@ theorem antisymmRel_restrictLE_mul_congr {s s' t t' : CoordTensor F ι}
     (h : AntisymmRel restrictLE s t) (h' : AntisymmRel restrictLE s' t') :
     AntisymmRel restrictLE (s * s') (t * t') :=
   ⟨h.1.mul h'.1, h.2.mul h'.2⟩
+
+/-- The Kronecker product is commutative and associative up to equivalence, so the factors of a
+product of two products can be exchanged: `(s * t) * (u * v) ≈ (s * u) * (t * v)`. -/
+theorem antisymmRel_restrictLE_mul_mul_mul_comm (s t u v : CoordTensor F ι) :
+    AntisymmRel restrictLE (s * t * (u * v)) (s * u * (t * v)) := by
+  have hr (a : CoordTensor F ι) : AntisymmRel restrictLE a a :=
+    ⟨restrictLE_refl a, restrictLE_refl a⟩
+  -- `(s t)(u v) ≈ s (t (u v)) ≈ s ((t u) v) ≈ s ((u t) v) ≈ s (u (t v)) ≈ (s u)(t v)`.
+  refine (antisymmRel_restrictLE_mul_assoc _ _ _).trans ?_
+  refine (antisymmRel_restrictLE_mul_congr (hr s)
+    (antisymmRel_restrictLE_mul_assoc t u v).symm).trans ?_
+  refine (antisymmRel_restrictLE_mul_congr (hr s)
+    (antisymmRel_restrictLE_mul_congr (antisymmRel_restrictLE_mul_comm t u) (hr v))).trans ?_
+  exact (antisymmRel_restrictLE_mul_congr (hr s) (antisymmRel_restrictLE_mul_assoc u t v)).trans
+    (antisymmRel_restrictLE_mul_assoc s u (t * v)).symm
+
+/-- The Kronecker power of a product is the product of the Kronecker powers, up to equivalence. -/
+theorem antisymmRel_restrictLE_npowRec_mul (s t : CoordTensor F ι) (n : ℕ) :
+    AntisymmRel restrictLE (npowRec n (s * t)) (npowRec n s * npowRec n t) := by
+  induction n with
+  | zero =>
+    rw [npowRec, npowRec, npowRec, mul_one]
+  | succ n ih =>
+    rw [npowRec, npowRec, npowRec]
+    exact (antisymmRel_restrictLE_mul_congr ih ⟨restrictLE_refl _, restrictLE_refl _⟩).trans
+      (antisymmRel_restrictLE_mul_mul_mul_comm _ _ _ _)
 
 /-- The Kronecker product distributes over the direct sum on the left, up to equivalence. -/
 theorem antisymmRel_restrictLE_mul_add (s t u : CoordTensor F ι) :
@@ -1092,13 +1132,19 @@ theorem hasDecomposition_iff_of_restrictLE_of_isEmpty [DecidableEq ι] [IsEmpty 
     rw [coeff_eq_of_restrictLE_of_isEmpty h x (fun p => isEmptyElim p), hA]
     simp
 
+/-- With at least one party, every tensor is a restriction of the unit tensor `⟨R(t)⟩` of its
+tensor rank. -/
+theorem restrictLE_unaryCast_tensorRank [DecidableEq ι] [Nonempty ι] (t : CoordTensor F ι) :
+    t.restrictLE (Nat.unaryCast t.tensorRank) :=
+  restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl)
+
 /-- The tensor rank is monotone under restriction. -/
 theorem tensorRank_le_of_restrictLE [DecidableEq ι] {s t : CoordTensor F ι}
     (h : s.restrictLE t) : s.tensorRank ≤ t.tensorRank := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp only [tensorRank_def, hasDecomposition_iff_of_restrictLE_of_isEmpty h, le_refl]
   · exact tensorRank_le_iff.2 (restrictLE_unaryCast_iff.1
-      (h.trans (restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 le_rfl))))
+      (h.trans (restrictLE_unaryCast_tensorRank t)))
 
 /-- Equivalent tensors, restrictions of each other, have the same tensor rank. -/
 theorem tensorRank_eq_of_antisymmRel [DecidableEq ι] {s t : CoordTensor F ι}
