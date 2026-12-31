@@ -258,13 +258,10 @@ nilpotent left-invariant derivation. -/
 theorem _root_.IsSl2Triple.exists_iterate_leftInvariantDerivation_e_eq_zero
     {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)} (t : IsSl2Triple h e f) (x : H) :
     ∃ n, (Bialgebra.leftInvariantDerivation e)^[n] x = 0 := by
-  let E := (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm
-  have t' := t.mapLieEquiv E
-  have hE := exists_iterate_leftInvariantDerivation_eq_zero_of_mem_ker_inf_range (e := E e)
-    (y := E e) ⟨by simp, -((2 : k)⁻¹ • E h), ?_⟩ x
-  · simpa only [E, LieEquiv.apply_symm_apply] using hE
-  · rw [LieAlgebra.ad_apply, lie_neg, lie_skew, smul_lie, t'.lie_h_e_smul k, smul_smul,
-      inv_mul_cancel₀ two_ne_zero, one_smul]
+  refine Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
+    (fun N hN ↦ ?_) x
+  have : Module.Finite k N := hN
+  exact isNilpotent_apply_of_lie_eq_smul (two_ne_zero (α := k)) (t.lie_h_e_smul k)
 
 end KerInfRange
 

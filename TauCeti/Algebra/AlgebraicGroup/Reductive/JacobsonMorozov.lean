@@ -69,17 +69,6 @@ namespace TauCeti
 
 variable {k : Type u} [Field k] [CharZero k]
 
-omit [CharZero k] in
-/-- Local nilpotence of the left-invariant derivation restricts to a closed subgroup. -/
-private theorem exists_iterate_eq_zero_of_quotientLieHom {H : Type u} [CommRing H]
-    [HopfAlgebra k H] (J : HopfIdeal k H)
-    (d : Derivation k (H ⧸ J.toIdeal) (Bialgebra.CounitAlgebra k (H ⧸ J.toIdeal) k))
-    (hd : ∀ x, ∃ n, (leftInvariantDerivation (J.quotientLieHom (B := k) d))^[n] x = 0) :
-    ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0 :=
-  BialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective
-    (Bialgebra.Quotient.mkBialgHom J.toIdeal) Ideal.Quotient.mk_surjective d <| by
-      simpa only [HopfIdeal.quotientLieHom_apply] using hd
-
 namespace reductiveCommHopfAlgProperty
 
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k}
@@ -153,7 +142,10 @@ theorem HopfIdeal.eq_zero_or_exists_isSl2Triple {H : FiniteTypeCommHopfAlgCat.{u
     (hN : ∀ x, ∃ n, (leftInvariantDerivation N)^[n] x = 0) :
     N = 0 ∨ ∃ h f, IsSl2Triple h N f := by
   obtain ⟨d, rfl⟩ := (HopfIdeal.lieSubalgebra_eq_range (B := k) J ▸ hNJ :)
-  have hd := exists_iterate_eq_zero_of_quotientLieHom J d hN
+  -- Nilpotence restricts to the closed subgroup.
+  have hd := BialgHom.exists_iterate_leftInvariantDerivation_eq_zero_of_surjective
+    (Bialgebra.Quotient.mkBialgHom J.toIdeal) Ideal.Quotient.mk_surjective d
+    (J.quotientLieHom_apply (B := k) d ▸ hN)
   refine (hJ.eq_zero_or_exists_isSl2Triple hd).imp (fun h ↦ by rw [h, map_zero]) ?_
   rintro ⟨h, f, t⟩
   exact ⟨_, _, t.map (J.quotientLieHom (B := k)) fun h0 ↦
