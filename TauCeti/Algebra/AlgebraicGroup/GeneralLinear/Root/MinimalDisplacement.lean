@@ -208,10 +208,9 @@ theorem iwahoriWeylLength_eq_card_add_sum :
       (if ν q.2 < ν q.1 then gap y (w.right q.1, w.right q.2) else 0) =
       ∑ q : Fin (n + 1) × Fin (n + 1), if ν q.2 < ν q.1 then gap y q else 0 :=
     Fintype.sum_equiv (w.right.prodCongr w.right) _ _ fun q ↦ by simp [hν, Prod.map]
-  rw [iwahoriWeylLength_eq_sum_sum, Nat.cast_sum,
-    Finset.sum_congr rfl fun q _ ↦ toNat_eq_ite_add_max hy hy' hw hν q.1 q.2,
-    Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_sub_distrib, hsum, sub_self,
-    add_zero, Finset.sum_boole, ← Finset.filter_filter]
+  simp only [iwahoriWeylLength_eq_sum_sum, Nat.cast_sum, toNat_eq_ite_add_max hy hy' hw hν,
+    Finset.sum_add_distrib, Finset.sum_sub_distrib, hsum, sub_self, add_zero, Finset.sum_boole,
+    ← Finset.filter_filter]
   simp
 
 omit [DecidableEq (diagonalRootDatum.{u} (n + 1)).rationalRootSystem.Component] in
@@ -251,7 +250,8 @@ theorem toLinearMap_twoWeylVector_dominantNewtonPoint_eq_sum :
   classical
   have := (diagonalRootDatum.{u} (n + 1)).finite_weylGroup_of_base (diagonalRootBase.{u} n)
   obtain ⟨m, x, h⟩ := exists_isNormTranslation (P := diagonalRootDatum.{u} (n + 1))
-    (σ := .id _) (w := diagonalExtendedAffineWeylGroupMulEquiv _ w) (by simp)
+    (σ := .id _) (w := diagonalExtendedAffineWeylGroupMulEquiv _ w)
+    (by simp [Function.periodicPts_id])
   have hm : (0 : ℚ) < m := Nat.cast_pos.2 (Nat.pos_of_ne_zero h.ne_zero)
   have hl := (diagonalRootBase.{u} n).iwahoriWeylLength_twistedNorm_of_isNormTranslation h
   have hx := twistedNorm_eq_cocharacterTranslation h

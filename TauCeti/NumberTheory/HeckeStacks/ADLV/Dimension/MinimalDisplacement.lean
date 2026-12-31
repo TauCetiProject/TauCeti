@@ -282,19 +282,11 @@ private theorem card_le_toENat_trdeg_add {k : Type*} {K N : Type w} [Field k] [F
     have hJ' : J⁻¹ = J'⁻¹.map (algebraMap A N) := (Matrix.map_nonsing_inv (algebraMap A N) J').symm
     rw [← Matrix.nonsing_inv_mul_cancel_left J D hdet, ← h, hJ', Matrix.mul_apply]
     exact sum_mem fun a _ ↦ mul_mem (J'⁻¹ i a).property (hM a j)
-  have : IsScalarTower k A N := .of_algebraMap_eq fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply k K A, ← IsScalarTower.algebraMap_apply K A N,
-      ← IsScalarTower.algebraMap_apply k K N]
-  have hD' : AlgebraicIndependent k fun q : U ↦ (⟨D q.val.1 q.val.2, hDA _ _⟩ : A) :=
-    .of_comp (IsScalarTower.toAlgHom k A N) hD
-  have h₁ : (U.card : ℕ∞) ≤ (Algebra.trdeg k A).toENat := by
-    simpa using OrderHomClass.mono Cardinal.toENat hD'.lift_cardinalMk_le_trdeg
-  have h₂ : (Algebra.trdeg K A).toENat ≤ T.card := by
-    refine (OrderHomClass.mono Cardinal.toENat (trdeg_adjoin_le (S : Set N))).trans ?_
-    rw [Finset.coe_sort_coe, Cardinal.mk_coe_finset, map_natCast]
-    exact_mod_cast Finset.card_image_le
-  rw [← trdeg_add_eq k K (A := A), map_add] at h₁
-  exact h₁.trans (add_le_add_right h₂ _)
+  have h' := OrderHomClass.mono Cardinal.toENat
+    (hD.lift_cardinalMk_le_trdeg_add_of_isAlgebraic_adjoin (K := K) (s := (S : Set N))
+      fun q ↦ isAlgebraic_algebraMap (⟨_, hDA q.val.1 q.val.2⟩ : A))
+  have hS : (S.card : ℕ∞) ≤ T.card := mod_cast Finset.card_image_le
+  exact le_trans (by simpa using h') (add_le_add_right hS _)
 
 end Generic
 

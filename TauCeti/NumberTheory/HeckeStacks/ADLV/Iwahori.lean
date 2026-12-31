@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FieldIntersection
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
+public import TauCeti.RingTheory.WittVector.Units
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection
 import TauCeti.RingTheory.WittVector.FractionRing
 
@@ -194,29 +195,28 @@ theorem mapsTo_wittFrobeniusGL_iwahori {K : Type*} [Field K] [CharP K p] [Perfec
   rw [hσ]
   exact h.le (Subgroup.mem_map_of_mem _ hx)
 
-/-- Base change along an extension `K → N` of perfect fields maps the Iwahori subgroup of
-`GL_ι(W(K))` into that of `GL_ι(W(N))`. -/
-theorem mapsTo_wittMapGL_iwahori {K : Type*} (N : Type*) [Field K] [CharP K p] [PerfectRing K p]
-    [Field N] [CharP N p] [PerfectRing N p] [Algebra K N] :
+/-- Base change along an extension `K → N` of fields of characteristic `p` maps the Iwahori subgroup
+of `GL_ι(W(K))` into that of `GL_ι(W(N))`. -/
+theorem mapsTo_wittMapGL_iwahori {K : Type*} (N : Type*) [Field K] [CharP K p] [Field N] [CharP N p]
+    [Algebra K N] :
     Set.MapsTo (wittMapGL (p := p) (ι := ι) (k := K) N)
       ((iwahori ι (𝕎 K)).map
         (GeneralLinearGroup.map (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))))
       ((iwahori ι (𝕎 N)).map
         (GeneralLinearGroup.map (algebraMap (𝕎 N) (Localization.Away (p : 𝕎 N))))) := by
-  rintro _ ⟨g, hg, rfl⟩
-  refine ⟨GeneralLinearGroup.map (WittVector.map (algebraMap K N)) g, ?_, ?_⟩
-  · refine mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦ ?_
-    have := mem_upperTriangularCongruenceSubgroup_iff.1 hg hij
-    rw [(WittVector.irreducible p).maximalIdeal_eq, Ideal.mem_span_singleton] at this ⊢
-    simpa using map_dvd (WittVector.map (algebraMap K N)) this
-  · ext i j
-    simp
+  -- a Witt vector over a field is a unit if its zeroth coefficient is nonzero
+  have : IsLocalHom (WittVector.map (algebraMap K N) : 𝕎 K →+* 𝕎 N) := ⟨fun x hx ↦ by
+    rw [WittVector.isUnit_iff_isUnit_coeff_zero] at hx ⊢
+    simpa using hx⟩
+  rw [wittMapGL_def]
+  exact Set.mapsTo_iff_image_subset.2 <|
+    map_map_algebraMap_iwahori_le (Localization.awayNatCastMap_algebraMap p _)
 
-/-- Base change along an extension `K → N` of perfect fields maps the intersection of the Iwahori
-subgroup of `GL_ι(W(K))` with the Levi subgroup of a labelling `ν` of the indices into the same
-intersection over `N`. -/
+/-- Base change along an extension `K → N` of fields of characteristic `p` maps the intersection of
+the Iwahori subgroup of `GL_ι(W(K))` with the Levi subgroup of a labelling `ν` of the indices into
+the same intersection over `N`. -/
 theorem mapsTo_wittMapGL_leviSubgroup_inf_iwahori {α K : Type*} (N : Type*) [Field K] [CharP K p]
-    [PerfectRing K p] [Field N] [CharP N p] [PerfectRing N p] [Algebra K N] (ν : ι → α) :
+    [Field N] [CharP N p] [Algebra K N] (ν : ι → α) :
     Set.MapsTo (wittMapGL (p := p) (ι := ι) (k := K) N)
       (leviSubgroup ν (Localization.Away (p : 𝕎 K)) ⊓ (iwahori ι (𝕎 K)).map
         (GeneralLinearGroup.map (algebraMap (𝕎 K) (Localization.Away (p : 𝕎 K)))) :

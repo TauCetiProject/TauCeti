@@ -254,10 +254,10 @@ protected theorem mul (hπ : ¬IsUnit π) (hy : Antitone y) (hy' : ∀ i j, y i 
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     by_cases h : ν i = ν l ∧ ν i ≠ ν j
     · rw [hz i j l h.1 h.2, ite_eq_left h, mul_zero, map_zero]
-    rw [ite_eq_right h, ho, ho', ← map_mul, ← mul_assoc (π ^ _) (π ^ _), ← pow_add,
-      Nat.add_sub_cancel' (he i j l), pow_add]
-    congr 1
-    ring
+    have hp : π ^ e i j * π ^ e j l = π ^ e i l * π ^ (e i j + e j l - e i l) := by
+      rw [← pow_add, ← pow_add, Nat.add_sub_cancel' (he i j l)]
+    rw [ite_eq_right h, ho, ho', ← map_mul]
+    exact congrArg _ (by linear_combination o i j * o' j l * hp)
   · have key (j) : C i j * C' j l = if (i, l) ∈ borelPairs y ν then
         residue O (if ν i = ν l ∧ ν i ≠ ν j then 0 else
           π ^ (e i j + e j l - e i l) * (o i j * o' j l)) else 0 := by
@@ -269,8 +269,8 @@ protected theorem mul (hπ : ¬IsUnit π) (hy : Antitone y) (hy' : ∀ i j, y i 
           by_cases hk : e i j + e j l = e i l
           · simp only [hiff.trans (and_iff_left hk), hk, Nat.sub_self, pow_zero, one_mul, map_mul]
           · have : e i j + e j l - e i l ≠ 0 := by have := he i j l; omega
-            rw [ite_eq_right fun h ↦ hk (hiff.1 h).2, map_mul, map_pow,
-              (residue_eq_zero_iff π).2 hπ, zero_pow this, zero_mul, ite_self]
+            rw [ite_eq_right fun h ↦ hk (hiff.1 h).2]
+            simp [(residue_eq_zero_iff π).2 hπ, this]
         · simp [← hil, hij]
       · rw [ite_eq_right (c := (i, l) ∈ _) (by simp [hil]), ite_zero_mul_ite_zero,
           ite_eq_right fun h ↦ hil ?_]
@@ -327,10 +327,10 @@ theorem apply_right_right (hπ : ¬IsUnit π) (hy : Antitone y) (hy' : ∀ i j, 
       (↑(u ^ ((if w.right j < w.right i then 1 else 0 : ℕ) : ℤ)) : L) *
         algebraMap O L (o' (w.right i) (w.right j)) := by
     have h := ho' (w.right i) (w.right j)
-    rw [coe_iwahoriWeylLift_mul_mul_inv_apply, Perm.inv_def, symm_apply_apply, symm_apply_apply, ho,
-      map_mul, map_mul, map_pow, map_pow, ← hu, ← mul_assoc] at h
-    rwa [_root_.zpow_add, Units.val_mul, zpow_natCast, zpow_natCast, Units.val_pow_eq_pow_val,
-      Units.val_pow_eq_pow_val]
+    simp only [coe_iwahoriWeylLift_mul_mul_inv_apply, Perm.inv_def, symm_apply_apply, ho, map_mul,
+      map_pow, ← hu] at h
+    simpa only [_root_.zpow_add, zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val,
+      mul_assoc] using h
   have hres (x : O) {m : ℕ} (hm : m ≠ 0) : residue O (π ^ m * x) = 0 := by
     rw [map_mul, map_pow, (residue_eq_zero_iff π).2 hπ, zero_pow hm, zero_mul]
   obtain ⟨h, hmem⟩ | ⟨h, hmem⟩ | ⟨h, hmem⟩ := trichotomy_of_minimalDisplacement hy hy' hw hν hij
@@ -369,9 +369,9 @@ theorem iff_exists_sub_eq (hπ : maximalIdeal O = Ideal.span {π}) (h : IsLeviRe
     rw [ho, ho', ← map_sub, ← mul_sub]
     simp only [pow_add, mul_assoc]
     by_cases hij : (i, j) ∈ borelPairs y ν
-    · have h := (hC i j).symm.trans (hC' i j)
-      rw [ite_eq_left hij, ite_eq_left hij, eq_comm, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff,
-        hπ, Ideal.mem_span_singleton] at h
+    · have h : residue O (o' i j) = residue O (o i j) := by
+        simpa only [ite_eq_left hij] using (hC' i j).symm.trans (hC i j)
+      rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, hπ, Ideal.mem_span_singleton] at h
       exact h.imp fun c hc ↦ by rw [hc, ite_eq_left hij, pow_one]
     · exact ⟨o' i j - o i j, by rw [ite_eq_right hij, pow_zero, one_mul]⟩
   · intro h
@@ -570,9 +570,6 @@ theorem IsLeviReduction.exists_map_eq [IsFractionRing O L] {z : Matrix (Fin n) (
     (residue_ne_zero_iff_isUnit _).2 hx (by rw [hf, h0, hf0])⟩
   have hπ := hπ'.of_map
   obtain ⟨o', ho', hD⟩ := h
-  have hr (i j : Fin n) : χ (algebraMap O L (π ^ (if j < i then 1 else 0))) ≠ 0 := by
-    rw [hχ, map_pow]
-    exact (map_ne_zero_iff _ (IsFractionRing.injective O' L')).2 (pow_ne_zero _ hπ'.ne_zero)
   have key (i j) : ∃ x : O, z i j = algebraMap O L (π ^ (if j < i then 1 else 0) * x) := by
     -- `χ` preserves the valuations, so an element of `L` is divisible by `π` if its image is
     rw [← IsDiscreteValuationRing.valuation_le_exp_neg_iff_exists_eq_algebraMap L hπ,
@@ -582,8 +579,8 @@ theorem IsLeviReduction.exists_map_eq [IsFractionRing O L] {z : Matrix (Fin n) (
   choose o ho using key
   have hψo (i j) : ψ (o i j) = o' i j := by
     have h := ho' i j
-    rw [Matrix.map_apply, ho, map_mul, map_mul, map_mul, ← map_pow ψ, ← hχ (π ^ _), hχ (o i j)] at h
-    exact IsFractionRing.injective O' L' (mul_left_cancel₀ (hr i j) h)
+    rw [Matrix.map_apply, ho, hχ, map_mul, map_pow] at h
+    exact mul_left_cancel₀ (pow_ne_zero _ hπ'.ne_zero) (IsFractionRing.injective O' L' h)
   refine ⟨.of fun i j ↦ if (i, j) ∈ borelPairs y ν then residue O (o i j) else 0,
     ⟨.of o, ho, fun _ _ ↦ rfl⟩, ?_⟩
   ext i j
