@@ -305,7 +305,7 @@ chart `e_g (p, w) = e (p, g(p) w)` of the same tube
 Two such charts differ by a rotation of the normal coordinate
 (`TauCeti.normalRotation_trans_apply_eq`). -/
 theorem exists_pos_exists_openPartialHomeomorph_forall_normalRotation_trans
-    [FiniteDimensional ℝ E] {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E}
+    {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E}
     (hJ : ContDiffAt ℝ 3 J (ι p₀)) (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v, J (ι p) v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 (ι p₀), ∀ v, J x (J x v) = -v) {ξ₀ : F} (hξ₀ : ‖ξ₀‖ < 1) {K : ℝ≥0}
     (hK : AntilipschitzWith K (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀)))

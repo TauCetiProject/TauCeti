@@ -26,8 +26,9 @@ particular `a` is a `d`-th power exactly when `a ^ (N / g) = 1`. For `d = 0` the
 This is the group theory behind the `n`-th power residue criteria: applied to the cyclic unit group
 of a finite field it decides which elements are `n`-th powers, and the kernel of the `d`-th power
 map (of order `g`, Mathlib's `IsCyclic.card_powMonoidHom_ker`) counts their roots: `y ^ d = a`
-has `g` roots if `a ^ (N / g) = 1`, and no root otherwise. The count needs only a group structure,
-because a cyclic group is commutative (Mathlib's `IsCyclic.commGroup`).
+has `g` roots if `a ^ (N / g) = 1`, and no root otherwise. The count and the description of the
+kernel of a surjection need only a group structure, because a cyclic group is commutative
+(Mathlib's `IsCyclic.commGroup`).
 
 For a prime exponent `p` there is also a result that holds in every cyclic group, finite or not: if
 `e` is not a `p`-th power, then every coset of the subgroup of `p`-th powers is represented by one
@@ -44,6 +45,8 @@ holds in any commutative group of order `N`, indeed of exponent dividing `N`; it
 * `IsCyclic.range_powMonoidHom_eq_ker`: in a finite cyclic group the image of the `d`-th power
   map is the kernel of the `(N / gcd(N, d))`-th power map.
 * `IsCyclic.mem_range_powMonoidHom_iff`: `a` is a `d`-th power iff `a ^ (N / gcd(N, d)) = 1`.
+* `MonoidHom.apply_eq_one_iff_pow_eq_one`: the kernel of a surjection from a finite cyclic group
+  onto a group of order `N / d` is the kernel of the `d`-th power map.
 * `IsCyclic.natCard_pow_eq`: `y ^ d = a` has `gcd(N, d)` roots if `a ^ (N / gcd(N, d)) = 1`, and
   no root otherwise.
 * `IsCyclic.exists_pow_mul_pow_eq_of_forall_pow_ne`: in a cyclic group, for a prime `p` and an
@@ -52,8 +55,8 @@ holds in any commutative group of order `N`, indeed of exponent dividing `N`; it
 
 Each result has an additive version, stated for `nsmulAddMonoidHom` or `d • y` in an additive
 cyclic group (`IsAddCyclic.range_nsmulAddMonoidHom_eq_ker`,
-`IsAddCyclic.mem_range_nsmulAddMonoidHom_iff`, `IsAddCyclic.natCard_nsmul_eq`,
-`IsAddCyclic.exists_nsmul_add_nsmul_eq_of_forall_nsmul_ne`).
+`IsAddCyclic.mem_range_nsmulAddMonoidHom_iff`, `AddMonoidHom.apply_eq_zero_iff_nsmul_eq_zero`,
+`IsAddCyclic.natCard_nsmul_eq`, `IsAddCyclic.exists_nsmul_add_nsmul_eq_of_forall_nsmul_ne`).
 
 That the `d`-th powers form the unique subgroup of order `N / gcd(N, d)` is already Mathlib's
 `IsCyclic.subgroup_eq_iff_card_eq` combined with `IsCyclic.card_powMonoidHom_range`; an example
@@ -103,6 +106,23 @@ theorem mem_range_powMonoidHom_iff (d : ℕ) (x : G) :
   rw [range_powMonoidHom_eq_ker, MonoidHom.mem_ker, powMonoidHom_apply]
 
 end IsCyclic
+
+/-- **The kernel of a surjection from a finite cyclic group is a power-torsion subgroup**: if
+`f : G → H` is surjective and `d |H| = |G|`, then `f x = 1` exactly when `x ^ d = 1`. -/
+@[to_additive
+/-- **The kernel of a surjection from a finite additive cyclic group is a torsion subgroup**: if
+`f : G → H` is surjective and `d |H| = |G|`, then `f x = 0` exactly when `d • x = 0`. -/]
+theorem MonoidHom.apply_eq_one_iff_pow_eq_one [Group G] [IsCyclic G] [Finite G] {H : Type*}
+    [Group H] (f : G →* H) (hf : Function.Surjective f) {d : ℕ}
+    (hd : d * Nat.card H = Nat.card G) {x : G} : f x = 1 ↔ x ^ d = 1 := by
+  let _ : CommGroup G := IsCyclic.commGroup
+  have := Finite.of_surjective f hf
+  have hker : Nat.card f.ker = d := Nat.eq_of_mul_eq_mul_right Nat.card_pos
+    ((Subgroup.card_ker_mul_card_of_surjective hf).trans hd.symm)
+  -- a finite cyclic group has at most one subgroup of each order
+  have h : f.ker = (powMonoidHom d : G →* G).ker := IsCyclic.subgroup_eq_iff_card_eq.2 <| by
+    rw [IsCyclic.card_powMonoidHom_ker, hker, ← hd, Nat.gcd_mul_right_left]
+  exact SetLike.ext_iff.1 h x
 
 namespace IsCyclic
 

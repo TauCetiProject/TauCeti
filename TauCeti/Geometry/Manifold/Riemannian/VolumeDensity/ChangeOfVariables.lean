@@ -73,6 +73,9 @@ orientation is used, and `M` may have boundary or corners.
 * `Module.Basis.riemannianJacobian_postcomp_le`: for `f` differentiable at `x` and `g`
   differentiable at `f x`, an outer differential of norm at most `C` bounds the Jacobian of
   `g ∘ f` at `x` by `C ^ dim V` times the Jacobian of `f` at `x`.
+* `Module.Basis.riemannianJacobian_postcomp_of_inner_mfderiv`: if `g` is differentiable at `y` and
+  the differential of `f` at `g y` preserves the inner products, then `f ∘ g` and `g` have the same
+  Jacobian at `y`.
 * `TauCeti.riemannianJacobian_eq_normDet`: for an orthonormal basis, the Jacobian is the norm
   determinant of the differential.
 * `TauCeti.riemannianJacobian_eq_sqrt_pow_of_inner_mfderiv`: for an orthonormal basis, the
@@ -376,6 +379,24 @@ theorem _root_.Module.Basis.riemannianJacobian_postcomp_le {V E' H' N : Type*}
   rw [riemannianJacobian_changeBasis u.toBasis b, riemannianJacobian_changeBasis u.toBasis b,
     mul_left_comm (C ^ Module.finrank ℝ V)]
   exact mul_le_mul_of_nonneg_left hu (abs_nonneg _)
+
+/-- If `g` is differentiable at `y` and the tangent map of `f` at `g y` preserves the inner
+products, then `f ∘ g` and `g` have the same Riemannian Jacobian at `y`. -/
+theorem _root_.Module.Basis.riemannianJacobian_postcomp_of_inner_mfderiv {E' H' N : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    (b : Module.Basis ι ℝ F) {f : M → N} {g : F → M} {y : F}
+    (hg : MDifferentiableAt 𝓘(ℝ, F) I g y)
+    (hinner : ∀ v w : TangentSpace I (g y),
+      ⟪mfderiv I J f (g y) v, mfderiv I J f (g y) w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    riemannianJacobian (I := J) b (f ∘ g) y = riemannianJacobian (I := I) b g y := by
+  have hf : MDifferentiableAt I J f (g y) := mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner v v
+  simp only [riemannianJacobian_eq_sqrt_det_gram]
+  congr 2
+  ext i j
+  rw [Matrix.gram_apply, Matrix.gram_apply, mfderiv_comp y hf hg]
+  exact hinner _ _
 
 /-- **The Riemannian Jacobian of a conformal map.** If the differential of `f` at `x` multiplies
 the inner product of an inner product space by a factor `c`, then the Riemannian Jacobian of `f`

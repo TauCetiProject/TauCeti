@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
+import TauCeti.Data.Finsupp.Multiset
+
 /-!
 # Additive characters on natural-number linear combinations
 
@@ -15,11 +17,16 @@ An additive character whose values on a family `a i` are the powers `u ^ n i` of
 the value `u ^ (∑ᵢ νᵢ nᵢ)` at `∑ᵢ νᵢ aᵢ`. The same holds in the first variable of a bicharacter with
 values in a commutative monoid.
 
+Two bicharacters with the same values on two families `aᵢ` and `bⱼ`, one of them on multidegrees and
+their simple degrees, have the same values on the natural-number linear combinations.
+
 ## Main results
 
 * `AddChar.map_linearCombination_eq_zpow`: the value of the character at `∑ᵢ νᵢ aᵢ`.
 * `AddChar.map_linearCombination_apply_eq_zpow`: the value of a bicharacter at `∑ᵢ νᵢ aᵢ` in the
   first variable.
+* `AddChar.apply_eq_apply_linearCombination_of_single`: a bicharacter on multidegrees with the
+  values `χ (a i) (b j)` on simple degrees is the pullback of `χ`.
 -/
 
 public section
@@ -50,5 +57,22 @@ theorem map_linearCombination_apply_eq_zpow {B M : Type*} [AddMonoid B] [CommMon
   have hev (x : A) : ev.compAddChar β x = β x b := congrFun (MonoidHom.coe_compAddChar ev β) x
   rw [← hev]
   exact map_linearCombination_eq_zpow (fun i => (hev _).trans (h i)) ν
+
+/-- A bicharacter `ψ` on multidegrees with the values `χ (a i) (b j)` on the simple degrees, for a
+bicharacter `χ`, has the value `χ (∑ᵢ μᵢ aᵢ) (∑ⱼ νⱼ bⱼ)` at `μ` and `ν`. -/
+theorem apply_eq_apply_linearCombination_of_single {I J A B M : Type*} [AddCommMonoid A]
+    [AddCommMonoid B] [CommMonoid M] {ψ : AddChar (I →₀ ℕ) (AddChar (J →₀ ℕ) M)}
+    {χ : AddChar A (AddChar B M)} {a : I → A} {b : J → B}
+    (h : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = χ (a i) (b j)) (μ : I →₀ ℕ)
+    (ν : J →₀ ℕ) :
+    ψ μ ν = χ (Finsupp.linearCombination ℕ a μ) (Finsupp.linearCombination ℕ b ν) := by
+  have hs (i : I) (ν : J →₀ ℕ) :
+      ψ (Finsupp.single i 1) ν = χ (a i) (Finsupp.linearCombination ℕ b ν) := by
+    induction ν using Finsupp.induction_add_single_one with
+    | zero => simp
+    | add_single_one j ν hν => simp [map_add_eq_mul, hν, h i j]
+  induction μ using Finsupp.induction_add_single_one with
+  | zero => simp
+  | add_single_one i μ hμ => simp [map_add_eq_mul, hμ, hs]
 
 end AddChar

@@ -132,18 +132,10 @@ private theorem IsPastCausalCurve.exists_extension [CompleteSpace E] {a : ℝ}
       fun t ht ↦ interior_subset (hz t (hsub ht)).2,
       fun t ht ↦ (hz t (hsub ht)).1.hasDerivWithinAt⟩
   -- Follow `z` up to the time `a`, and `x` from then on.
-  classical
-  have hyx : EqOn (fun t ↦ if t < a then z t else x t) x J := fun t ht ↦
-    ite_eq_right (ha.2 ht).not_gt
-  have hyz : EqOn (fun t ↦ if t < a then z t else x t) z (Icc b' a) := fun t ht ↦ by
-    rcases ht.2.lt_or_eq with h | rfl
-    · exact ite_eq_left h
-    · simp [hza]
-  refine ⟨b', hba, _, ⟨(hzx.congr hyz).union (hx.toIsCausalCurve.congr hyx) (isGreatest_Icc hba.le)
-    ha, ⟨.inr hx.isGreatest.1, ?_⟩, (hyx hx.isGreatest.1).trans hx.apply_fst⟩, hyx⟩
-  rintro t (ht | ht)
-  · exact ht.2.trans (ha.2 hx.isGreatest.1)
-  · exact hx.isGreatest.2 ht
+  have hz' : IsPastCausalCurve (fun q ↦ (0, v q)) D (a, x a) (Icc b' a) z :=
+    ⟨hzx, isGreatest_Icc hba.le, hza⟩
+  obtain ⟨y, hy, -, hyx⟩ := hz'.exists_union_eqOn hx ha rfl
+  exact ⟨b', hba, y, hy, hyx⟩
 
 /-- **Inextendible material curves are inextendible causal curves.** Let `κ = (c, v)` be a cone
 field on a half-space domain `D ⊆ [t₀, ∞) × E` with `v` locally Lipschitz. A material curve in `D`
