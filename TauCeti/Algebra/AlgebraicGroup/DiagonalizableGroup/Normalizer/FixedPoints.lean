@@ -114,14 +114,16 @@ theorem exists_coe_eq_apply_and_coeff_eq_of_mem_weylInvariantsOfFixedPoints
     {w : MulAut X} (hw : w ∈ weylGroupOfFixedPoints σ π) {x : fixedSubgroup f}
     (hx : q.coeff x ≠ 0) : ∃ y : fixedSubgroup f, (y : X) = w x ∧ q.coeff y = q.coeff x := by
   have hc (z : fixedSubgroup f) : (MonoidAlgebra.mapDomain Subtype.val q).coeff (z : X) =
-      q.coeff z := Finsupp.mapDomain_apply_of_injective Subtype.val_injective _ _
+      q.coeff z := by
+    rw [MonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_apply_of_injective Subtype.val_injective]
   have h : (MonoidAlgebra.mapDomain Subtype.val q).coeff (w x) = q.coeff x := by
     rw [← mem_weylInvariantsOfFixedPoints_iff.mp hq w hw, ← hc x]
     simp
   -- The extension of `q` by zero vanishes outside `X ^ f`.
   obtain ⟨y, hy⟩ : w x ∈ Set.range (Subtype.val : fixedSubgroup f → X) := by
     by_contra hwx
-    exact hx (h.symm.trans (Finsupp.mapDomain_of_notMem_range _ _ hwx))
+    rw [MonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_of_notMem_range _ _ hwx] at h
+    exact hx h.symm
   exact ⟨y, hy, by rw [← hc y, hy, h]⟩
 
 /-- If `D(X)` is a closed subgroup and `σ` acts on it through `f`, then an element of `R[X ^ f]` is

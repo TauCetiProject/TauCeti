@@ -17,10 +17,10 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.HighestWeight
 /-!
 # Surjectivity of the twisted Chevalley restriction map of `GLₙ`
 
-Let `σ` be an endomorphism of `GL_{n+1}` over a field, injective on functions, that acts on the
-diagonal torus through an automorphism `g` of the based root datum. Examples are the identity and
-`x ↦ J x⁻ᵀ J⁻¹` for an antidiagonal matrix `J`. Every dominant weight of `GL_{n+1}` is the highest
-weight of a representation, over every field. So the general theorem
+Let `σ` be an endomorphism of `GL_{n+1}` over a field that acts on the diagonal torus through an
+automorphism `g` of the based root datum. Examples are the identity and `x ↦ J x⁻ᵀ J⁻¹` for an
+antidiagonal matrix `J`. Every dominant weight of `GL_{n+1}` is the highest weight of a
+representation, over every field. So the general theorem
 `BialgHom.twistedClassFunctionsRestrict_surjective_of_rootDatum` has only one hypothesis left: the
 permutations that commute with `g` must be induced by rational points of `GL_{n+1}` fixed by `σ`.
 
@@ -46,18 +46,18 @@ universe u
 variable {k : Type u} [Field k] {n : ℕ}
 
 /-- **Surjectivity of the twisted Chevalley restriction map of `GL_{n+1}`** over a field of any
-characteristic. Let `σ` be an endomorphism of `GL_{n+1}`, injective on functions, that acts on the
-diagonal torus through an automorphism `g` of the root datum preserving the standard base. Suppose
-that every element of the Weyl group that commutes with `g` is induced by a rational point fixed by
-`σ`. Then every function on the `g`-coinvariants of the torus that is invariant under the Weyl group
-of the fixed points of `σ` is the restriction of a twisted class function. -/
+characteristic. Let `σ` be an endomorphism of `GL_{n+1}` that acts on the diagonal torus through an
+automorphism `g` of the root datum preserving the standard base. Suppose that every element of the
+Weyl group that commutes with `g` is induced by a rational point fixed by `σ`. Then every function
+on the `g`-coinvariants of the torus that is invariant under the Weyl group of the fixed points of
+`σ` is the restriction of a twisted class function. -/
 theorem twistedClassFunctionsRestrict_diagonalTorusCoordinateMap_surjective
     {σ : coordinateHopfAlgebra k (n + 1) →ₐc[k] coordinateHopfAlgebra k (n + 1)}
     {f : Multiplicative (ULift.{u} (Fin (n + 1)) →₀ ℤ) →*
       Multiplicative (ULift.{u} (Fin (n + 1)) →₀ ℤ)}
     (hσ : (diagonalTorusCoordinateMap (R := k) (N := n + 1)).hom.comp σ =
       (MonoidAlgebra.mapDomainBialgHom k f).comp diagonalTorusCoordinateMap.hom)
-    (hσi : Function.Injective σ) {g : (diagonalRootDatum.{u} (n + 1)).Aut}
+    {g : (diagonalRootDatum.{u} (n + 1)).Aut}
     (hg : g ∈ (diagonalRootBase n).basedAut) (hf : ∀ m, f (.ofAdd m) = .ofAdd (g • m))
     (hW : ∀ w ∈ (diagonalRootDatum.{u} (n + 1)).fixedWeylGroup g,
       MulDistribMulAction.toMulAut (diagonalRootDatum.{u} (n + 1)).Aut
@@ -71,8 +71,8 @@ theorem twistedClassFunctionsRestrict_diagonalTorusCoordinateMap_surjective
     intro a b hab
     simp only [cocharEquiv_twoWeylCocharacter_diagonalRootBase_apply]
     omega
-  refine BialgHom.twistedClassFunctionsRestrict_surjective_of_rootDatum (diagonalRootBase n) hg hσ
-    hσi hf (fun h hh ↦ ?_) hW fun m hm _ ↦ ?_
+  refine BialgHom.twistedClassFunctionsRestrict_surjective_of_rootDatum _ (diagonalRootBase n) hg
+    hσ hf (fun h hh ↦ ?_) hW fun m hm _ ↦ ?_
   · rwa [leviDefiningHopfIdeal_cocharacter_diagonalTorusCoordinateMap k
       (hψ.injective.comp ULift.down_injective), mem_diagonalTorusDefiningIdeal]
   · let d : DominantWeight (n + 1) := ⟨_, mem_dominantChamber_diagonalRootBase_iff.mp hm⟩

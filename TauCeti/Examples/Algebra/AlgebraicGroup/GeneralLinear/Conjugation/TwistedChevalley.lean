@@ -25,9 +25,11 @@ example (k : Type u) [Field k] (n : ℕ) : Function.Surjective
     (BialgHom.twistedClassFunctionsRestrict (σ := .id k (coordinateHopfAlgebra k (n + 1)))
       (f := .id _) (diagonalTorusCoordinateMap (R := k) (N := n + 1)).hom (by simp)) := by
   refine twistedClassFunctionsRestrict_diagonalTorusCoordinateMap_surjective _
-    Function.injective_id (one_mem _) (fun m ↦ by simp) fun w _ ↦ ?_
+    (one_mem _) (fun m ↦ by simp) fun w _ ↦ ?_
   rw [BialgHom.weylGroupOfFixedPoints_id _ (diagonalTorusCoordinateMap_surjective k (n + 1))]
   obtain ⟨v, rfl⟩ := (diagonalTorusWeylGroupMulEquivWeylGroup.{u} (R := k)).surjective w
   convert v.property
   refine MulEquiv.ext fun x ↦ Multiplicative.toAdd.injective ?_
-  exact diagonalTorusWeylGroupMulEquivWeylGroup_smul v x.toAdd
+  rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+    Multiplicative.toAdd_smul, ← Subgroup.smul_def, diagonalTorusWeylGroupMulEquivWeylGroup_smul,
+    ofAdd_toAdd]

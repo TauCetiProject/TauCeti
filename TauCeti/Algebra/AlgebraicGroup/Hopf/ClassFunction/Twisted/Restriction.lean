@@ -216,7 +216,7 @@ end
 section Surjective
 
 variable {R H X : Type*} [CommGroup X] {f : X →* X}
-variable [CommRing R] [CommRing H] [HopfAlgebra R H] {σ : H →ₐc[R] H}
+variable [CommRing R] [CommSemiring H] [HopfAlgebra R H] {σ : H →ₐc[R] H}
 
 /-- Correct the coefficients of largest height: suppose that `q` has no coefficient in `Δ` of height
 greater than `n`. Then some twisted class function restricts to a function with the same
@@ -224,7 +224,7 @@ coefficients as `q` at the characters in `Δ` of height at least `n`. -/
 private theorem exists_mem_twistedClassFunctions_coeff_eq {π : H →ₐc[R] MonoidAlgebra R X}
     {ht : X → ℤ} {Δ : Set X}
     (hex : ∀ x ∈ Δ, f x = x → ∃ p ∈ twistedClassFunctions σ, (π p).coeff x = 1 ∧
-      ∀ y, y ≠ x → (π p).coeff y ≠ 0 → ht y < ht x) {n : ℤ}
+      ∀ y ∈ Δ, f y = y → y ≠ x → (π p).coeff y ≠ 0 → ht y < ht x) {n : ℤ}
     {q : MonoidAlgebra R (fixedSubgroup f)}
     (hq : ∀ y : fixedSubgroup f, (y : X) ∈ Δ → n < ht y → q.coeff y = 0) :
     ∃ r ∈ twistedClassFunctions σ, ∀ y : fixedSubgroup f, (y : X) ∈ Δ → n ≤ ht y →
@@ -240,8 +240,8 @@ private theorem exists_mem_twistedClassFunctions_coeff_eq {π : H →ₐc[R] Mon
     obtain ⟨-, hzΔ, hzn⟩ := Finset.mem_filter.mp hz
     split_ifs with hyz
     · rw [hyz, hpx z hzΔ z.property, mul_one]
-    · rw [by_contra fun h0 ↦ (hpy z hzΔ z.property y (fun h ↦ hyz (Subtype.ext h)) h0).not_ge
-        (hzn.trans_le hny), mul_zero]
+    · rw [by_contra fun h0 ↦ (hpy z hzΔ z.property y hy y.property
+        (fun h ↦ hyz (Subtype.ext h)) h0).not_ge (hzn.trans_le hny), mul_zero]
   simp only [map_sum, map_smul, MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.coeff_smul,
     smul_apply, smul_eq_mul]
   rw [Finset.sum_congr rfl hp, Finset.sum_ite_eq]
@@ -259,13 +259,13 @@ variable (π : H →ₐc[R] MonoidAlgebra R X)
 ones, that meets the orbit of every character fixed by `f` under the Weyl group of the fixed points
 of `σ`. Let `ht` be an integral height that is nonnegative on the fixed characters in `Δ`. Suppose
 that every fixed `x` in `Δ` is the leading character of a twisted class function: its restriction
-has coefficient `1` at `x`, and its other characters have smaller height. Then the twisted Chevalley
-restriction map is surjective. -/
+has coefficient `1` at `x`, and its other fixed characters in `Δ` have smaller height. Then the
+twisted Chevalley restriction map is surjective. -/
 theorem twistedClassFunctionsRestrict_surjective {ht : X → ℤ} {Δ : Set X}
     (hΔ : ∀ x, f x = x → ∃ w ∈ weylGroupOfFixedPoints σ π, w x ∈ Δ)
     (hpos : ∀ x ∈ Δ, f x = x → 0 ≤ ht x)
     (hex : ∀ x ∈ Δ, f x = x → ∃ p ∈ twistedClassFunctions σ, (π p).coeff x = 1 ∧
-      ∀ y, y ≠ x → (π p).coeff y ≠ 0 → ht y < ht x) :
+      ∀ y ∈ Δ, f y = y → y ≠ x → (π p).coeff y ≠ 0 → ht y < ht x) :
     Function.Surjective (twistedClassFunctionsRestrict π hσ) := by
   -- Induct on a strict upper bound for the heights of the characters of the invariant in `Δ`.
   suffices h : ∀ (n : ℕ) (q : weylInvariantsOfFixedPoints σ π f),

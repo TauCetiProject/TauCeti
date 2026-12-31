@@ -17,14 +17,15 @@ import TauCeti.LinearAlgebra.Trace.Submodule
 /-!
 # Twisted class functions from highest weights, and surjectivity of the twisted restriction
 
-Let `G = Spec H` be a smooth connected affine group over a field `k`, with a homomorphism
-`D(X) → G` from a diagonalizable group and a cocharacter `ψ` of `D(X)` whose centralizer in `G` is
-contained in `D(X)`. Let `σ` be an endomorphism of `G` that is injective on functions and acts on
-`D(X)` through an endomorphism `f` of `X` preserving `ψ`.
+Let `G = Spec H` be a smooth connected affine group over a field `k`, with a homomorphism `D(X) → G`
+from a diagonalizable group and a cocharacter `ψ` of `D(X)` whose centralizer in `G` is contained in
+`D(X)`. Let `σ` be an endomorphism of `G` that acts on `D(X)` through an endomorphism `f` of `X`
+preserving `ψ`.
 
 Let `L` be a simple representation of `G` with a highest weight vector `v` of weight `x`, and
-suppose that `f x = x`. The twist of `L` by `σ` is again simple and has `v` as a highest weight
-vector of weight `x`. So there is an endomorphism `F` of `L` with `F ∘ g = σ(g) ∘ F` and `F v = v`,
+suppose that `f x = x`. The twist of `L` by `σ` has the same dimension and has `v` as a highest
+weight vector of weight `x`, so it is isomorphic to `L`. This gives an endomorphism `F` of `L` with
+`F ∘ g = σ(g) ∘ F` and `F v = v` (`BialgHom.IsHighestWeightVector.exists_rTensor_comp_coact_eq`),
 and the function `g ↦ tr(g ∘ F)` is a twisted class function. On `D(X)` its coefficient at `x` is
 `1`, and its other characters pair with `ψ` to smaller integers than `x` does.
 
@@ -38,7 +39,6 @@ diagonal matrix that is not scalar, which acts trivially on the diagonal torus.
 
 ## Main results
 
-* `BialgHom.IsHighestWeightVector.exists_rTensor_comp_coact_eq`: the endomorphism `F`.
 * `BialgHom.IsHighestWeight.exists_mem_twistedClassFunctions`: a twisted class function with a given
   leading character.
 * `BialgHom.twistedClassFunctionsRestrict_surjective_of_rootDatum`: surjectivity of the twisted
@@ -70,57 +70,34 @@ section Leading
 variable {X : Type*} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ}
   {x : X} {f : X →* X}
 
-/-- **A highest weight vector of `σ`-fixed weight extends to an intertwiner with the twist.** Let
-`L` be a simple representation with a highest weight vector `v` of weight `x`, and let `σ` act on
-`D(X)` through `f`, where `f x = x` and `f` preserves `ψ`. Then there is an endomorphism `F` of `L`
-with `F ∘ g = σ(g) ∘ F` for all points `g` of `G`, and `F v = v`. -/
-theorem IsHighestWeightVector.exists_rTensor_comp_coact_eq {L : Type*} [AddCommGroup L]
-    [Module k L] [Comodule k H L] [IsSimpleOrder (Subcomodule k H L)]
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
-    (hσi : Function.Injective σ) (hψf : ψ.comp f = ψ)
-    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) (hx : f x = x) {v : L}
-    (hv : π.IsHighestWeightVector ψ x v) :
-    ∃ F : Module.End k L, F.rTensor H ∘ₗ Comodule.coact (R := k) (C := H) (M := L) =
-      Comodule.corestrictCoact (M := L) σ.toCoalgHom ∘ₗ F ∧ F v = v := by
-  have hv' := IsHighestWeightVector.corestrict hσ (hψf.symm ▸ hv)
-  rw [hx] at hv'
-  -- The twist of `L` by `σ` is simple, since `σ` has a linear retraction.
-  obtain ⟨r, hr⟩ := σ.toCoalgHom.toLinearMap.exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.mpr hσi)
-  have hL := (Subcomodule.corestrictOrderIsoOfSplit (V := L) σ.toCoalgHom r hr).symm.isSimpleOrder
-  -- The target is `L` with the twisted coaction, which instance search would not choose.
-  obtain ⟨⟨F, hF⟩, -, hFv⟩ := @IsHighestWeightVector.exists_bijective_apply_eq k H _ _ _ X _ π ψ _ _
-    L L _ _ _ _ _ _ (Comodule.Corestrict σ.toCoalgHom) x hL hψ v v hv hv'
-  exact ⟨F, hF, hFv⟩
-
-/-- **A twisted class function with a given leading character.** Suppose that `σ` acts on `D(X)`
-through `f`, which preserves `ψ`, and that `x` is a highest weight of a representation of `G` with
-`f x = x`. Then there is a twisted class function whose restriction to `D(X)` has coefficient `1` at
-`x`, and whose other characters `y` satisfy `⟨y, ψ⟩ < ⟨x, ψ⟩`. -/
+/-- **A twisted class function with a given leading character.** Let `G` be smooth and connected
+over a field, and let the image of `D(X)` contain the centralizer of the cocharacter of `G` given by
+`ψ`. Suppose that `σ` acts on `D(X)` through `f`, which preserves `ψ`, and that `x` is a highest
+weight of a representation of `G` with `f x = x`. Then there is a twisted class function whose
+restriction to `D(X)` has coefficient `1` at `x`, and whose other characters `y` satisfy
+`⟨y, ψ⟩ < ⟨x, ψ⟩`. -/
 theorem IsHighestWeight.exists_mem_twistedClassFunctions {V : Type*} [AddCommGroup V]
     [Module k V] [Comodule k H V]
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
-    (hσi : Function.Injective σ) (hψf : ψ.comp f = ψ)
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π) (hψf : ψ.comp f = ψ)
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) (hx : f x = x)
     (hV : π.IsHighestWeight ψ V x) :
     ∃ p ∈ twistedClassFunctions σ, (π p).coeff x = 1 ∧
       ∀ y, y ≠ x → (π p).coeff y ≠ 0 → pairing y ψ < pairing x ψ := by
   obtain ⟨N, K, hL, hN⟩ := hV.exists_isSimpleOrder_subquotient
   obtain ⟨v, hv⟩ := isHighestWeight_iff.mp hN
-  obtain ⟨F, hF, hFv⟩ := hv.exists_rTensor_comp_coact_eq hσ hσi hψf hψ hx
+  obtain ⟨F, hF, hFv⟩ := hv.exists_rTensor_comp_coact_eq hσ hψf hψ hx
   have := Comodule.finite_of_isSimpleOrder (R := k) (C := H) (M := N ⧸ K.toSubmodule)
   let _ : Comodule k (MonoidAlgebra k X) (N ⧸ K.toSubmodule) := Comodule.Corestrict π.toCoalgHom
   -- The coefficient at `y` is the trace of `F` followed by the projection to the `y`-weight space.
   have hc (y : X) : (π (Comodule.twistedCharacter k H (N ⧸ K.toSubmodule) F)).coeff y =
       LinearMap.trace k _ (Comodule.weightProj k X (N ⧸ K.toSubmodule) y ∘ₗ F) := by
-    rw [← F.coeff_twistedCharacter]
-    exact congrArg (·.coeff y) (π.toCoalgHom.twistedCharacter_corestrict F).symm
+    rw [← F.coeff_twistedCharacter, π.toCoalgHom.twistedCharacter_corestrict, coe_toCoalgHom]
   refine ⟨_, Comodule.twistedCharacter_mem_twistedClassFunctions hF, ?_, fun y hyx hy ↦ ?_⟩
   · -- The highest weight space is the line through `v`.
     rw [hc]
-    refine LinearMap.trace_eq_one_of_range_le_span_singleton hv.ne_zero ?_
+    refine LinearMap.trace_eq_of_range_le_span_singleton hv.ne_zero ?_
       ((LinearMap.range_comp_le_range _ _).trans ?_)
-    · rw [LinearMap.comp_apply, hFv]
+    · rw [LinearMap.comp_apply, hFv, one_smul]
       exact Comodule.weightProj_of_mem
         ((weightSpace_eq_comoduleWeightSpace _ _ _).le hv.mem_weightSpace)
     · rw [Comodule.range_weightProj, ← weightSpace_eq_comoduleWeightSpace,
@@ -136,10 +113,10 @@ end Leading
 
 variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : RootDatum ι M N}
 
-/-- **Surjectivity of the twisted Chevalley restriction map.** Let `P` be a root datum with base
-`b` and character lattice `M`, and let the torus `D(M) → G` contain the centralizer of its
-cocharacter `2ρ^∨`. Let `σ` be an endomorphism of `G`, injective on functions, that acts on `D(M)`
-through an automorphism `g` of `P` preserving `b`. Suppose that
+/-- **Surjectivity of the twisted Chevalley restriction map.** Let `G` be smooth and connected over
+a field. Let `P` be a root datum with base `b` and character lattice `M`, and let the image of the
+torus `D(M)` in `G` contain the centralizer of its cocharacter `2ρ^∨`. Let `σ` be an endomorphism of
+`G` that acts on `D(M)` through an automorphism `g` of `P` preserving `b`. Suppose that
 
 * every element of the Weyl group of `P` that commutes with `g` is induced by a rational point of
   `G` fixed by `σ`;
@@ -147,10 +124,10 @@ through an automorphism `g` of `P` preserving `b`. Suppose that
 
 Then every element of `k[M ^ g]` that is invariant under the Weyl group of the fixed points of `σ`
 is the restriction of a twisted class function. -/
-theorem twistedClassFunctionsRestrict_surjective_of_rootDatum (b : P.Base) {g : P.Aut}
-    (hg : g ∈ b.basedAut) {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
-    {f : Multiplicative M →* Multiplicative M}
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π) (hσi : Function.Injective σ)
+theorem twistedClassFunctionsRestrict_surjective_of_rootDatum
+    (π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)) (b : P.Base) {g : P.Aut}
+    (hg : g ∈ b.basedAut) {f : Multiplicative M →* Multiplicative M}
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
     (hf : ∀ m : M, f (.ofAdd m) = .ofAdd (g • m))
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter (P.twoWeylCocharacter b)))
     (hW : ∀ w ∈ P.fixedWeylGroup g, MulDistribMulAction.toMulAut P.Aut (Multiplicative M) w ∈
@@ -166,11 +143,16 @@ theorem twistedClassFunctionsRestrict_surjective_of_rootDatum (b : P.Base) {g : 
     (Δ := Multiplicative.toAdd ⁻¹' P.dominantChamber b) (fun x hx ↦ ?_)
     (fun x hx _ ↦ P.pairing_ofAdd_twoWeylCocharacter_nonneg b hx) fun x hx hfx ↦ ?_
   · obtain ⟨w, hw, hwx⟩ := RootPairing.exists_forall_commute_and_smul_mem_dominantChamber b x.toAdd
-    exact ⟨_, hW w (RootPairing.mem_fixedWeylGroup_iff.mpr (hw g hg (hfix.mp hx))), hwx⟩
+    exact ⟨_, hW w (RootPairing.mem_fixedWeylGroup_iff.mpr (hw g hg (hfix.mp hx))), by
+      simpa only [Set.mem_preimage, MulDistribMulAction.toMulAut_apply,
+        MulDistribMulAction.toMulEquiv_apply, Multiplicative.toAdd_smul, Subgroup.smul_def]
+        using hwx⟩
   · obtain ⟨V, _, _, _, hV⟩ := hrep _ hx (hfix.mp hfx)
-    refine hV.exists_mem_twistedClassFunctions hσ hσi ?_ hψ hfx
-    refine MonoidHom.ext fun y ↦ Multiplicative.toAdd.injective ?_
-    have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b hg y.toAdd
-    rwa [← hf, ofAdd_toAdd, pairing_def, pairing_def] at h
+    have hψf : (P.twoWeylCocharacter b).comp f = P.twoWeylCocharacter b := by
+      refine MonoidHom.ext fun y ↦ Multiplicative.toAdd.injective ?_
+      have h := P.pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut b hg y.toAdd
+      rwa [← hf, ofAdd_toAdd, pairing_def, pairing_def, ← MonoidHom.comp_apply] at h
+    obtain ⟨p, hp, hpx, hlt⟩ := hV.exists_mem_twistedClassFunctions hσ hψf hψ hfx
+    exact ⟨p, hp, hpx, fun y _ _ ↦ hlt y⟩
 
 end BialgHom
