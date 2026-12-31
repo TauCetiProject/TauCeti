@@ -39,7 +39,8 @@ the same functions, for all `P` and `Q`.
 * `ContinuousLinearMap.extDerivAlong_id`: `D_id` is the exterior derivative.
 * `ContinuousLinearMap.extDerivAlong_extDerivAlong_self`,
   `ContinuousLinearMap.extDerivAlong_anticomm`: `D_P ∘ D_P = 0` and `D_P ∘ D_Q = -D_Q ∘ D_P`.
-* `ContinuousLinearMap.extDerivAlong_pairedWedge`: the Leibniz rule.
+* `ContinuousLinearMap.extDerivAlong_pairedWedge`: the Leibniz rule for wedge products over `ℝ`, and
+  `ContinuousLinearMap.extDerivAlong_function_smul` for the product with a function.
 * `DifferentiableAt.extDerivAlong_pullback`: compatibility with pullbacks.
 
 Stokes' theorem and integration by parts for `D_P` are in
@@ -118,6 +119,13 @@ theorem extDerivAlong_zero (P : V →L[𝕜] E) :
   ext x v
   simp [extDerivAlong_apply]
 
+/-- The exterior derivative of a constant form along a linear map vanishes. -/
+@[simp]
+theorem extDerivAlong_const (P : V →L[𝕜] E) (c : V [⋀^Fin n]→L[𝕜] F) :
+    extDerivAlong P (fun _ : E ↦ c) = 0 := by
+  ext x v
+  simp [extDerivAlong_apply]
+
 theorem extDerivAlong_add_left (P Q : V →L[𝕜] E) (ω : E → V [⋀^Fin n]→L[𝕜] F) (x : E) :
     extDerivAlong (P + Q) ω x = extDerivAlong P ω x + extDerivAlong Q ω x := by
   rw [extDerivAlong, ContinuousLinearMap.comp_add, alternatizeUncurryFin_add, extDerivAlong,
@@ -160,6 +168,22 @@ theorem extDerivAlong_const_smul (P : V →L[𝕜] E) (c : 𝕜) (ω : E → V [
     extDerivAlong P (c • ω) x = c • extDerivAlong P ω x :=
   extDerivAlong_fun_const_smul P c ω x
 
+/-- **The Leibniz rule for the product of a function and a form**: `D_P (f • ω)` is `f • D_P ω` plus
+the product of the one-form `df ∘ P` with `ω`, at every point where `f` and `ω` are differentiable.
+The function `f` may take values in any normed field `𝕜'` acting on the coefficients compatibly with
+`𝕜`. -/
+theorem extDerivAlong_function_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] (P : V →L[𝕜] E) {f : E → 𝕜'}
+    (hf : DifferentiableAt 𝕜 f x) (hω : DifferentiableAt 𝕜 ω x) :
+    extDerivAlong P (f • ω) x = f x • extDerivAlong P ω x +
+      alternatizeUncurryFin ((fderiv 𝕜 f x ∘L P).smulRight (ω x)) := by
+  have h : (fderiv 𝕜 f x).smulRight (ω x) ∘L P = (fderiv 𝕜 f x ∘L P).smulRight (ω x) := by
+    ext
+    simp
+  rw [extDerivAlong, fderiv_smul hf hω, ContinuousLinearMap.add_comp,
+    ContinuousLinearMap.smul_comp, alternatizeUncurryFin_add, alternatizeUncurryFin_smul, h,
+    extDerivAlong]
+
 /-! ### Locality, regularity and support -/
 
 theorem _root_.Filter.EventuallyEq.extDerivAlong_eq (P : V →L[𝕜] E) (h : ω =ᶠ[𝓝 x] η) :
@@ -175,11 +199,19 @@ theorem _root_.ContDiff.extDerivAlong (P : V →L[𝕜] E) (hω : ContDiff 𝕜 
     ContDiff 𝕜 s (extDerivAlong P ω) :=
   contDiff_iff_contDiffAt.2 fun _ ↦ hω.contDiffAt.extDerivAlong P hs
 
+/-- The support of the exterior derivative of `ω` along a linear map is contained in the support of
+`ω`. -/
+theorem tsupport_extDerivAlong_subset (P : V →L[𝕜] E) :
+    tsupport (extDerivAlong P ω) ⊆ tsupport ω := by
+  have h : extDerivAlong P ω = extDerivAlongCLM P ∘ fderiv 𝕜 ω := by
+    ext1 x
+    simp [extDerivAlong_def]
+  rw [h]
+  exact (tsupport_comp_subset (extDerivAlongCLM P).map_zero _).trans (tsupport_fderiv_subset 𝕜)
+
 theorem _root_.HasCompactSupport.extDerivAlong (P : V →L[𝕜] E) (hω : HasCompactSupport ω) :
     HasCompactSupport (extDerivAlong P ω) :=
-  (hω.fderiv (𝕜 := 𝕜)).mono fun x hx h ↦ hx <| by
-    ext v
-    simp [extDerivAlong_apply, h]
+  hω.mono' ((subset_tsupport _).trans (tsupport_extDerivAlong_subset P))
 
 /-! ### Comparison with the exterior derivative on `V` -/
 

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
-import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Algebra.Ring.Powers
 import TauCeti.Data.Finset.Basic
 import TauCeti.RingTheory.Idempotents.Module
 
@@ -321,8 +321,8 @@ theorem mem_bidegree_iff_forall_smul {φ : (E₁ × E₂) [⋀^ι]→L[𝕜] F} 
     rw [← smul_apply, ← h, compContinuousLinearMap_apply]
     congr 1 with i <;> by_cases hi : i ∈ u <;> simp [hi]
   have hpow {a b : ℕ} (hab : ∀ s : 𝕜, s ^ a = s ^ b) : a = b := by
-    have := Polynomial.funext (p := Polynomial.X ^ a) (q := Polynomial.X ^ b) (by simpa using hab)
-    simpa using congrArg Polynomial.natDegree this
+    by_contra hne
+    exact Set.infinite_univ ((TauCeti.finite_setOf_pow_eq_pow hne).subset fun s _ ↦ hab s)
   exact hu ⟨hpow fun s ↦ by simpa using key s 1, hpow fun t ↦ by simpa using key 1 t⟩
 
 end Scaling
