@@ -14,7 +14,6 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Places.Connected
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Unique
-import TauCeti.Topology.Algebra.PointTopology.RealComponents
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
@@ -25,9 +24,6 @@ import TauCeti.Topology.Algebra.PointTopology.Separation
   component is an open subgroup of finite index. Here `G` need not be smooth or connected.
 * The group `𝔾ₘ(K_∞) = K_∞ˣ` has `2 ^ r₁` connected components, for `r₁` the number of real places
   of `K`: two for each real place, and one for each complex place.
-* The discrete group `ℤ` has infinitely many connected components, so it is not isomorphic, as a
-  topological group, to the group of real points of an affine group of finite type over `ℝ`,
-  although it is a closed subgroup of `ℝ`.
 -/
 
 public section
@@ -106,18 +102,5 @@ example [NumberField K] :
     InfinitePlace.nrRealPlaces, Fintype.card_subtype]
 
 end MultiplicativeGroup
-
-/-- The discrete group `ℤ` has infinitely many connected components, so it is not isomorphic, as
-a topological group, to the group of real points of an affine group of finite type over `ℝ`. -/
-example (H : Type*) [CommRing H] [HopfAlgebra ℝ H] [Algebra.FiniteType ℝ H] :
-    IsEmpty (WithConv (H →ₐ[ℝ] ℝ) ≃ₜ* Multiplicative ℤ) := by
-  refine ⟨fun e ↦ ?_⟩
-  have : Finite (ConnectedComponents (Multiplicative ℤ)) :=
-    .of_equiv _ e.toHomeomorph.connectedComponentsCongr.toEquiv
-  have hinj : ((↑) : Multiplicative ℤ → ConnectedComponents (Multiplicative ℤ)).Injective :=
-    fun a b h ↦ by
-      simpa [connectedComponent_eq_singleton] using ConnectedComponents.coe_eq_coe'.1 h
-  exact not_finite_iff_infinite.2 (inferInstance : Infinite (Multiplicative ℤ))
-    (.of_injective _ hinj)
 
 end TauCeti.AdelicPoints

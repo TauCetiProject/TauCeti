@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
-import TauCeti.NumberTheory.NumberField.Global.Places.Connected
 
 /-!
 # The adele ring of `ℚ`
@@ -128,15 +127,11 @@ theorem ratEquiv_algebraMap (q : ℚ) :
   Prod.ext (by rw [ratEquiv_fst, RingHom.map_rat_algebraMap, eq_ratCast])
     (by rw [ratEquiv_snd, algebraMap_snd_def])
 
-/-- The infinite component of the adele with coordinates `(r, a)` corresponds to `r` under the
-identification of the completion of `ℚ` at its infinite place with `ℝ`. -/
+/-- The infinite part of the adele with coordinates `(r, a)` is the real infinite adele of `r`. -/
 @[simp]
 theorem ratEquiv_symm_fst (p : ℝ × FiniteAdeleRing R ℚ) :
-    (ratEquiv.symm p).1 Rat.infinitePlace =
-      (InfinitePlace.Completion.isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm p.1 := by
-  rw [coe_ratEquiv_symm, Prod.map_fst, InfiniteAdeleRing.coe_ratContinuousAlgEquiv_symm,
-    TauCeti.infiniteAdeleOfReal_apply, IsometryEquiv.eq_symm_apply, InfinitePlace.Completion.isometryEquivRealOfIsReal_apply,
-    InfinitePlace.Completion.extensionEmbeddingOfIsReal_ofReal]
+    (ratEquiv.symm p).1 = TauCeti.infiniteAdeleOfReal ℚ p.1 := by
+  rw [coe_ratEquiv_symm, Prod.map_fst, InfiniteAdeleRing.coe_ratContinuousAlgEquiv_symm]
 
 /-- The finite part of the adele with coordinates `(r, a)` is `a`. -/
 @[simp]
