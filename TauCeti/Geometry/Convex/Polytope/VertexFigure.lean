@@ -15,7 +15,6 @@ import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.AffineSpace.Ordered
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Analysis.Convex.Exposed
-import TauCeti.Analysis.Convex.Exposed.Hull
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
@@ -79,14 +78,6 @@ theorem exists_separating_hyperplane_vertex [IsTopologicalAddGroup E] [Continuou
     geometric_hahn_banach_closed_point (convex_convexHull ℝ _) hclosed hsep
   exact ⟨l, c, hgt, fun w hw hwv => hlt w (subset_convexHull ℝ _ ⟨hw, hwv⟩)⟩
 
-/-- A segment in a convex set `S` from a point strictly above `c` to a point strictly below `c`
-meets `S ∩ {x | l x = c}` at an interior parameter. -/
-private theorem exists_lineMap_mem_inter_hyperplane {S : Set E} (hS : Convex ℝ S) {w : E}
-    (hvS : v ∈ S) (hwS : w ∈ S) (hlv : c < l v) (hw : l w < c) :
-    ∃ t ∈ Ioo (0 : ℝ) 1, lineMap v w t ∈ S ∩ {x | l x = c} := by
-  obtain ⟨t, ht, hpc⟩ := l.toLinearMap.toAffineMap.exists_lineMap_eq_of_gt hlv hw
-  exact ⟨t, ht, hS.lineMap_mem hvS hwS ⟨ht.1.le, ht.2.le⟩, hpc⟩
-
 /-- A face through a separated vertex meets the hyperplane as soon as it is not the vertex
 itself. -/
 theorem nonempty_inter_hyperplane_of_ne_singleton (hP : IsConvexPolytope P)
@@ -104,8 +95,9 @@ theorem nonempty_inter_hyperplane_of_ne_singleton (hP : IsConvexPolytope P)
         (singleton_subset_iff.2 hvF)
     exact hne hFeq
   have hwP : w ∈ P.extremePoints ℝ := hF.isExtreme.extremePoints_subset_extremePoints hwF
-  obtain ⟨t, -, hmem⟩ :=
-    exists_lineMap_mem_inter_hyperplane (hF.convex hP.convex) hvF hwF.1 hlv (hlt w hwP hwv)
+  obtain ⟨t, -, hmem⟩ : ∃ t ∈ Ioo (0 : ℝ) 1, lineMap v w t ∈ F ∩ {x | l x = c} :=
+    (hF.convex hP.convex).exists_lineMap_mem_inter_hyperplane l.toLinearMap.toAffineMap hvF hwF.1
+      hlv (hlt w hwP hwv)
   exact ⟨lineMap v w t, hmem⟩
 
 /-- If the section of a face through `v` is empty, the face is the vertex itself. -/
@@ -131,19 +123,12 @@ theorem affineSpan_eq_affineSpan_insert_inter_hyperplane (hP : IsConvexPolytope 
   rcases eq_or_ne w v with rfl | hwv
   · exact subset_affineSpan ℝ _ (mem_insert _ _)
   · have hwP : w ∈ P.extremePoints ℝ := hF.isExtreme.extremePoints_subset_extremePoints hw
-    obtain ⟨t, ht, hmem⟩ :=
-      exists_lineMap_mem_inter_hyperplane (hF.convex hP.convex) hvF hw.1 hlv (hlt w hwP hwv)
+    obtain ⟨t, ht, hmem⟩ : ∃ t ∈ Ioo (0 : ℝ) 1, lineMap v w t ∈ F ∩ {x | l x = c} :=
+      (hF.convex hP.convex).exists_lineMap_mem_inter_hyperplane l.toLinearMap.toAffineMap hvF
+        hw.1 hlv (hlt w hwP hwv)
     have hpair : ({v, lineMap v w t} : Set E) ⊆ insert v (F ∩ {x | l x = c}) :=
       pair_subset (mem_insert _ _) (mem_insert_of_mem _ hmem)
     exact affineSpan_mono ℝ hpair (AffineMap.mem_affineSpan_pair_lineMap ht.1.ne')
-
-/-- A separated vertex does not lie in the affine hull of a section of a face. -/
-private theorem notMem_affineSpan_inter_hyperplane (hlv : c < l v) {F : Set E} :
-    v ∉ affineSpan ℝ (F ∩ {x | l x = c}) := fun hv =>
-  hlv.ne' <|
-    AffineMap.eqOn_affineSpan
-      (f := l.toLinearMap.toAffineMap) (g := AffineMap.const ℝ E c)
-      (s := F ∩ {x | l x = c}) (fun _ hy => hy.2) hv
 
 /-- A face through a separated vertex meets the hyperplane in a set of rank one less. -/
 theorem faceRank_inter_hyperplane_add_one (hP : IsConvexPolytope P)
@@ -162,7 +147,9 @@ theorem faceRank_inter_hyperplane_add_one (hP : IsConvexPolytope P)
     have hvec : vectorSpan ℝ F = vectorSpan ℝ (insert v (F ∩ {x | l x = c})) := by
       rw [← direction_affineSpan, hspan, direction_affineSpan]
     rw [hFne.faceRank_eq, hG.faceRank_eq, hvec,
-      hG.finrank_vectorSpan_insert_of_notMem_affineSpan (notMem_affineSpan_inter_hyperplane hlv)]
+      hG.finrank_vectorSpan_insert_of_notMem_affineSpan
+        (AffineMap.notMem_affineSpan_of_apply_ne (f := l.toLinearMap.toAffineMap)
+          (s := F ∩ {x | l x = c}) (fun _ hy => hy.2) hlv.ne')]
 
 /-- A face through a separated vertex `v` is the intersection of `P` with the affine hull of `v`
 and the section of the face. -/
@@ -191,15 +178,6 @@ private theorem inter_hyperplane_eq_of_toExposed {b m : StrongDual ℝ E} {μ : 
     exact ⟨⟨hxP, hlc⟩, by linarith⟩
   · rintro ⟨⟨hxP, hlc⟩, hbx⟩
     exact ⟨⟨hxP, by rw [hm_apply, hlc, hbx, hmv]⟩, hlc⟩
-
-/-- If a continuous linear functional is at most its value at a vertex `v` of a polytope `P`
-on all vertices of `P`, then `v` is a maximizer of the functional on `P`. -/
-private theorem mem_toExposed_of_forall_extremePoints_le (hP : IsConvexPolytope P)
-    (hv : v ∈ P.extremePoints ℝ) {m : StrongDual ℝ E}
-    (h : ∀ w ∈ P.extremePoints ℝ, m w ≤ m v) : v ∈ m.toExposed P := by
-  have h' := subset_convexHull ℝ _
-    (show v ∈ m.toExposed (P.extremePoints ℝ) from ⟨hv, h⟩)
-  rwa [← m.toExposed_convexHull, hP.convexHull_extremePoints] at h'
 
 /-- Every nonempty face `G` of the section `P ∩ {x | l x = c}` is the section of some face of
 `P` containing `v`. -/
@@ -236,8 +214,9 @@ private theorem exists_face_of_nonempty_inter_hyperplane
     intro w hw
     rcases eq_or_ne w v with rfl | hwv
     · exact le_rfl
-    · obtain ⟨t, ht, hpQ⟩ :=
-        exists_lineMap_mem_inter_hyperplane hP.convex hv.1 hw.1 hlv (hlt w hw hwv)
+    · obtain ⟨t, ht, hpQ⟩ : ∃ t ∈ Ioo (0 : ℝ) 1, lineMap v w t ∈ P ∩ {x | l x = c} :=
+        hP.convex.exists_lineMap_mem_inter_hyperplane l.toLinearMap.toAffineMap hv.1 hw.1 hlv
+          (hlt w hw hwv)
       have hmp : lineMap (m v) (m w) t ≤ m v := by
         have heq : lineMap (m v) (m w) t = m (lineMap v w t) :=
           ((m.toLinearMap.toAffineMap).apply_lineMap v w t).symm

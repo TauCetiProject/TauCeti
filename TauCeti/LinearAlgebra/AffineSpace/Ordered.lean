@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.Defs
+public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.Analysis.Convex.Segment
 import Mathlib.Data.Finset.Sort
@@ -54,6 +55,8 @@ the same sign at `s` and `t` (`AffineMap.sign_lineMap_eq_of_forall_ne_zero`).
   family of initially positive affine functions, at least one of which decreases.
 * `AffineMap.exists_lineMap_eq_of_lt` and `AffineMap.exists_lineMap_eq_of_gt`: an affine
   functional taking values strictly on opposite sides of `c` attains `c` at an interior parameter.
+* `Convex.exists_lineMap_mem_inter_hyperplane`: in a convex set, that crossing point lies in the
+  set.
 
 A complementary affine slice through a facet of `P` meets the closed inward half-space
 inside `affineSpan 𝕜 P` in a ray (`AffineMap.exists_lineMap_iff_halfSpace`).
@@ -300,6 +303,21 @@ theorem exists_lineMap_eq_of_gt {k V P : Type*} [Field k] [LinearOrder k] [IsStr
   rwa [lineMap_apply_one_sub]
 
 end AffineMap
+
+namespace Convex
+
+/-- In a convex set `S`, the segment from a point where an affine functional is strictly above
+`c` to a point where it is strictly below `c` meets `S ∩ {z | f z = c}` at an interior
+parameter. -/
+theorem exists_lineMap_mem_inter_hyperplane {k V : Type*} [Field k] [LinearOrder k]
+    [IsStrictOrderedRing k] [AddCommGroup V] [Module k V] {S : Set V} (hS : Convex k S)
+    (f : V →ᵃ[k] k) {x y : V} {c : k} (hx : x ∈ S) (hy : y ∈ S) (hfx : c < f x)
+    (hfy : f y < c) :
+    ∃ t ∈ Ioo (0 : k) 1, AffineMap.lineMap x y t ∈ S ∩ {z | f z = c} := by
+  obtain ⟨t, ht, hft⟩ := f.exists_lineMap_eq_of_gt hfx hfy
+  exact ⟨t, ht, hS.lineMap_mem hx hy ⟨ht.1.le, ht.2.le⟩, hft⟩
+
+end Convex
 
 namespace AffineMap
 
