@@ -16,9 +16,11 @@ import TauCeti.Analysis.Normed.Module.GaussianSum.Distribution
 The normalized `circularRealFamily` represents a finite circular Gaussian sum as a real one. This
 is the complex case of
 `MeasureTheory.Measure.IsStandardGaussianLaw.identDistrib_sum_smul_gaussianSumCLM`. The largest
-scalar variance of the real sum is the square of the weak quadratic norm of its family, which
-`weakLpNorm_circularRealFamily_sq` computes. The circular coefficients have second absolute moment
-one. The ambient complex normed space may be incomplete and need not be separable.
+variance of `f S`, where `S` is the real sum and `f` ranges over the real continuous linear
+functionals of norm at most one, is the square of the real weak `L²` norm of its family. By
+`weakLpNorm_circularRealFamily_sq` it is half the square of the complex weak `L²` norm of the
+original family. The circular coefficients have second absolute moment one. The ambient complex
+normed space may be incomplete and need not be separable.
 
 The comparisons of circular Gaussian sums under covariance domination are the complex cases of
 `MeasureTheory.Measure.IsStandardGaussianLaw.measure_preimage_sum_smul_le_of_forall_dual` for
