@@ -50,13 +50,14 @@ disjoint hits of the vertices of the coarser one.
   `TauCeti.Probability.skeleton_skeleton` and `TauCeti.Probability.durations_eq_sum_Ico`: for
   `B ⊆ A`, the disjoint hit `j` of `B` by the path is the hit `σ_(S_j)` of `A`, where `S_j` is the
   disjoint hit `j` of `B` by the skeleton on `A`, if `S_j` is finite. So the point `j` of the
-  skeleton on `B` is that of the skeleton on `A`, if the path has a disjoint hit `j` of `B`, and the
-  duration `j` on `B` is the sum `D_(S_j) + ⋯ + D_(S_(j+1) - 1)`, if the path has a disjoint hit
-  `j + 1` of `B`.
+  skeleton on `B` is the point `S_j` of the skeleton on `A`, if `S_j` is finite, and the duration
+  `j` on `B` is the sum `D_(S_j) + ⋯ + D_(S_(j+1) - 1)`, if the path has a disjoint hit `j + 1` of
+  `B`.
 * `TauCeti.Probability.disjointHits_le_disjointHits_of_skeleton`: for arbitrary `A` and `B`, the
-  disjoint hit `j` of `B` by the path is at most `σ_(S_j)`, if `S_j` is finite.
-* `Function.Injective.disjointHits_comp`, `Function.Injective.skeleton_comp` and
-  `Function.Injective.durations_comp`: how an injective map acts on the hits.
+  disjoint hit `j` of `B` by the path is at most `σ_(S_j)`, if `S_j` is finite. Both times may be
+  infinite.
+* `Set.InjOn.disjointHits_comp`, `Set.InjOn.skeleton_comp` and `Set.InjOn.durations_comp`: how a
+  map that is injective on the preimage of the set acts on the hits.
 * `TauCeti.Probability.disjointHits_eq_natCast`: `σ_k = k` for a path in `A` that moves to a
   different point at every step.
 * `MeasureTheory.Adapted.isStoppingTime_disjointHits`: for an adapted process, the successive
@@ -369,9 +370,11 @@ theorem disjointHits_eq_top_of_skeleton (hBA : B ⊆ A)
       (hs ▸ Nat.cast_le.2 (Nat.le_of_succ_le hr)) hrB.1 (by rw [skeleton_of_eq hs]; exact hrB.2)
     exact h i hMi ⟨hiω ▸ hrB.1, by rw [hiω, skeleton_of_eq hs]; exact hrB.2⟩
 
-/-- If the skeleton on `A` makes its disjoint hit `k` of `B` at the index `N`, then the path makes
-its disjoint hit `k` of `B` at the disjoint hit `N` of `A` at the latest. Here `B` need not be a
-subset of `A`; if it is, the two times agree, by `disjointHits_eq_disjointHits_of_skeleton`. -/
+/-- If the skeleton on `A` makes its disjoint hit `k` of `B` at the index `N`, then the time of the
+disjoint hit `k` of `B` by the path is at most that of the disjoint hit `N` of `A`. The bound may be
+`⊤`, and then says nothing; if the hit `N` of `A` exists, then so does the hit `k` of `B`. Here `B`
+need not be a subset of `A`; if it is, the two times agree, by
+`disjointHits_eq_disjointHits_of_skeleton`. -/
 theorem disjointHits_le_disjointHits_of_skeleton {N : ℕ}
     (hN : disjointHits B (skeleton A ω) k = N) : disjointHits B ω k ≤ disjointHits A ω N := by
   by_cases hNfin : disjointHits A ω N = ⊤
@@ -414,10 +417,11 @@ theorem disjointHits_ne_top_of_skeleton_succ
     skeleton_of_eq_top (top_le_iff.1 (htop ▸ monotone_disjointHits A ω hMN.le))]
 
 /-- For `B ⊆ A`, watching the skeleton on `A` at its disjoint hits of `B` gives the skeleton of the
-path on `B`, as long as the hits exist. -/
-theorem skeleton_skeleton (hBA : B ⊆ A) (h : disjointHits B ω k ≠ ⊤) :
+path on `B`, as long as these hits exist. They do if the path has the hits of `B`, by
+`disjointHits_eq_top_of_skeleton`. -/
+theorem skeleton_skeleton (hBA : B ⊆ A) (h : disjointHits B (skeleton A ω) k ≠ ⊤) :
     skeleton B (skeleton A ω) k = skeleton B ω k := by
-  obtain ⟨N, hN⟩ := WithTop.exists_eq_natCast (mt (disjointHits_eq_top_of_skeleton hBA) h)
+  obtain ⟨N, hN⟩ := WithTop.exists_eq_natCast h
   rw [skeleton_of_eq hN, skeleton, skeleton, disjointHits_eq_disjointHits_of_skeleton hBA hN]
 
 /-- For `B ⊆ A`, the duration between two disjoint hits of `B` is the sum of the durations between
@@ -439,15 +443,18 @@ theorem durations_eq_sum_Ico (hBA : B ⊆ A) (h : disjointHits B ω (k + 1) ≠ 
   simp only [Nat.cast_withTop, WithTop.untopD_coe]
   omega
 
-/-! ### Injective images of a path -/
+/-! ### Injective images of a path
 
-section Injective
+The disjoint hits of a set `A` compare only points of `A`. So for the image of a path under a map
+`f`, it is enough that `f` is injective on the preimage of `A`. -/
 
-variable {T : Type*} {f : S → T}
+section InjOn
 
-/-- The disjoint hits of `A` by the image of a path under an injective map are the disjoint hits of
-the preimage of `A` by the path. -/
-theorem _root_.Function.Injective.disjointHits_comp (hf : Injective f) (A : Set T) (ω : ℕ → S) :
+variable {T : Type*} {f : S → T} {A : Set T}
+
+/-- The disjoint hits of `A` by the image of a path under a map that is injective on the preimage of
+`A` are the disjoint hits of that preimage by the path. -/
+theorem _root_.Set.InjOn.disjointHits_comp (hf : InjOn f (f ⁻¹' A)) (ω : ℕ → S) :
     disjointHits A (f ∘ ω) = disjointHits (f ⁻¹' A) ω := by
   funext k
   induction k with
@@ -456,23 +463,27 @@ theorem _root_.Function.Injective.disjointHits_comp (hf : Injective f) (A : Set 
     by_cases h : disjointHits (f ⁻¹' A) ω k = ⊤
     · rw [disjointHits_succ_of_eq_top h, disjointHits_succ_of_eq_top (ih.trans h)]
     · obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast h
+      have htA : ω t ∈ f ⁻¹' A := skeleton_of_eq ht ▸ skeleton_mem h
+      have hset : f ⁻¹' (A \ {f (ω t)}) = f ⁻¹' A \ {ω t} :=
+        ext fun _ ↦ and_congr_right fun hx ↦ hf.ne_iff hx htA
       rw [disjointHits_succ_of_eq ht, disjointHits_succ_of_eq (ih.trans ht), hittingAfter_comp,
-        preimage_sdiff, comp_apply, ← image_singleton, hf.preimage_image]
+        comp_apply, hset]
 
-/-- The skeleton on `A` of the image of a path under an injective map is the image of the skeleton
-on the preimage of `A`. -/
-theorem _root_.Function.Injective.skeleton_comp (hf : Injective f) (A : Set T) (ω : ℕ → S) :
+/-- The skeleton on `A` of the image of a path under a map that is injective on the preimage of `A`
+is the image of the skeleton on that preimage. -/
+theorem _root_.Set.InjOn.skeleton_comp (hf : InjOn f (f ⁻¹' A)) (ω : ℕ → S) :
     skeleton A (f ∘ ω) = f ∘ skeleton (f ⁻¹' A) ω := by
   funext k
   rw [comp_apply, skeleton, skeleton, hf.disjointHits_comp, comp_apply]
 
-/-- An injective map does not change the durations of a path. -/
-theorem _root_.Function.Injective.durations_comp (hf : Injective f) (A : Set T) (ω : ℕ → S) :
+/-- The durations on `A` of the image of a path under a map that is injective on the preimage of `A`
+are the durations of the path on that preimage. -/
+theorem _root_.Set.InjOn.durations_comp (hf : InjOn f (f ⁻¹' A)) (ω : ℕ → S) :
     durations A (f ∘ ω) = durations (f ⁻¹' A) ω := by
   funext k
   rw [durations, durations, hf.disjointHits_comp]
 
-end Injective
+end InjOn
 
 /-! ### Paths that stay in the set and move at every step -/
 

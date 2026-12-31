@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Independence.ConvolutionPower
 public import TauCeti.Probability.Process.HittingTime.Disjoint
+import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Block.Sum
 import TauCeti.Probability.Process.PathLaw.Filtration
@@ -23,12 +24,13 @@ path exist, the result is the path watched on `B` directly: by
 `TauCeti.Probability.durations_eq_sum_Ico` each duration on `B` that ends at an existing hit is the
 sum of a random number of durations on `A`.
 
-This file computes the laws. Suppose that the durations on `A` are independent with a common law
-`μ`, and independent of the skeleton on `A`. Suppose also that, for the skeleton on `A`, the
-durations on `B` are independent with laws `ρ j`, and independent of the skeleton on `B`, and that
-every `ρ j` gives mass zero to `0`, so that almost surely no hit is missing. Then the durations of
-the path on `B` are independent, and independent of its skeleton on `B`; the duration `j` has the
-law of a sum of `N` independent variables with law `μ`, for `N` independent of them with law `ρ j`.
+This file computes the laws, for a measurable set `B`; the set `A` need not be measurable. Suppose
+that the durations on `A` are independent with a common law `μ`, and independent of the skeleton on
+`A`. Suppose also that, for the skeleton on `A`, the durations on `B` are independent with laws
+`ρ j`, and independent of the skeleton on `B`, and that every `ρ j` gives mass zero to `0`, so that
+almost surely no hit is missing. Then the durations of the path on `B` are independent, and
+independent of its skeleton on `B`; the duration `j` has the law of a sum of `N` independent
+variables with law `μ`, for `N` independent of them with law `ρ j`.
 
 For random walks on a sequence of graphs, each approximating a self-similar set more finely than the
 one before, this is the induction step that passes from two successive graphs to two arbitrary ones.
@@ -42,7 +44,7 @@ durations have the law of the next generation
   skeleton and of each other, and almost surely not `0`, then almost surely every disjoint hit
   exists.
 * `ProbabilityTheory.HasLaw.prodMk_skeleton_durations_of_subset`: the joint law of the skeleton and
-  the durations on `B`.
+  the durations on `B`, for measurable `B`.
 
 ## References
 
@@ -77,36 +79,14 @@ theorem HasLaw.ae_forall_disjointHits_ne_top
   exact ne_top_of_le_ne_top (durations_pos_iff.1 (Nat.pos_of_ne_zero (hy k)))
     (monotone_disjointHits B y k.le_succ)
 
-/-- If the durations on a measurable set `B` are almost everywhere measurable, then so are the hits,
-a missing one read as `0`: they are found from the first entrance time by adding the durations. The
-diagonal of `S` need not be measurable, unlike for `measurable_disjointHits`. -/
-private theorem aemeasurable_untopD_disjointHits (hB : MeasurableSet B)
-    (hD : AEMeasurable (fun y ↦ durations B y) Q) (j : ℕ) :
-    AEMeasurable (fun y ↦ (disjointHits B y j).untopD 0) Q := by
-  induction j with
-  | zero =>
-    simp only [disjointHits_zero]
-    exact ((measurable_of_countable fun t : WithTop ℕ ↦ t.untopD 0).comp
-      (Filtration.adapted_piLE.isStoppingTime_hittingAfter hB).measurable').aemeasurable
-  | succ j ih =>
-    -- The hit `j + 1` is missing exactly when the duration `j` is `0`.
-    have hf := measurable_of_countable fun p : ℕ × ℕ ↦ if p.2 = 0 then 0 else p.1 + p.2
-    refine (hf.comp_aemeasurable
-      (ih.prodMk ((measurable_pi_apply j).comp_aemeasurable hD))).congr (.of_forall fun y ↦ ?_)
-    have hdef := durations_def B y j
-    by_cases h : disjointHits B y (j + 1) = ⊤
-    · simp [durations_of_eq_top h, h]
-    · have hpos := durations_pos_iff.2 h
-      simp only [Function.comp_apply, hpos.ne', ite_false]
-      omega
-
-/-- **Watching a random path on two nested sets.** Let `B ⊆ A`, and suppose that the skeleton and
-the durations of the random path `X` on `A` have the law `Q ⊗ μ^ℕ`: the durations are independent of
-the skeleton and of each other, with common law `μ`. Suppose that the skeleton and the durations on
-`B` of a path with law `Q` have the law `η ⊗ ⨂ j, ρ j`, where no `ρ j` has an atom at `0`, that is,
-almost surely no hit is missing. Then the skeleton and the durations of `X` on `B` have the law
-`η ⊗ ⨂ j, ρ j ∗ μ`, where `ρ j ∗ μ` stands for the law `(ρ j).bind μ.convolutionPower` of the sum of
-a random number, with law `ρ j`, of independent variables with law `μ`. -/
+/-- **Watching a random path on two nested sets.** Let `B ⊆ A` with `B` measurable, and suppose that
+the skeleton and the durations of the random path `X` on `A` have the law `Q ⊗ μ^ℕ`: the durations
+are independent of the skeleton and of each other, with common law `μ`. Suppose that the skeleton
+and the durations on `B` of a path with law `Q` have the law `η ⊗ ⨂ j, ρ j`, where no `ρ j` has an
+atom at `0`, that is, almost surely no hit is missing. Then the skeleton and the durations of `X` on
+`B` have the law `η ⊗ ⨂ j, ρ j ∗ μ`, where `ρ j ∗ μ` stands for the law
+`(ρ j).bind μ.convolutionPower` of the sum of a random number, with law `ρ j`, of independent
+variables with law `μ`. -/
 theorem HasLaw.prodMk_skeleton_durations_of_subset [IsProbabilityMeasure P] (hBA : B ⊆ A)
     (hB : MeasurableSet B)
     (hX : HasLaw (fun ω ↦ (skeleton A (X ω), durations A (X ω)))
@@ -135,8 +115,17 @@ theorem HasLaw.prodMk_skeleton_durations_of_subset [IsProbabilityMeasure P] (hBA
   have hfin : ∀ᵐ ω ∂P, ∀ k, disjointHits B (skeleton A (X ω)) k ≠ ⊤ :=
     hs.ae (hQ.ae_forall_disjointHits_ne_top hρ)
   -- The blocks are cut out by the disjoint hits of `B` by the skeleton on `A`.
-  have hS : AEMeasurable (fun y j ↦ (disjointHits B y j).untopD 0) Q :=
-    aemeasurable_pi_iff.2 (aemeasurable_untopD_disjointHits hB hQ.aemeasurable.snd)
+  -- Almost everywhere these are the first entrance time of `B` plus durations on `B`.
+  have hS : AEMeasurable (fun y j ↦ (disjointHits B y j).untopD 0) Q := by
+    refine aemeasurable_pi_iff.2 fun j ↦
+      (((Measurable.of_discrete (f := WithTop.untopD 0)).comp
+        (measurable_hittingAfter_coord hB 0)).aemeasurable.add
+        (Finset.aemeasurable_fun_sum (Finset.range j) fun i _ ↦
+          (measurable_pi_apply i).comp_aemeasurable hQ.aemeasurable.snd)).congr ?_
+    filter_upwards [hQ.ae_forall_disjointHits_ne_top hρ] with y hy
+    obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast (disjointHits_zero B y ▸ hy 0)
+    simp only [Pi.add_apply, Function.comp_apply, disjointHits_eq_add_sum_durations (hy j), ht]
+    rw [← Nat.cast_add, Nat.cast_withTop, Nat.cast_withTop, WithTop.untopD_coe, WithTop.untopD_coe]
   have hg : AEMeasurable (fun y ↦ (skeleton B y, fun j ↦ (disjointHits B y j).untopD 0))
       (P.map fun ω ↦ skeleton A (X ω)) := hs.map_eq ▸ hQ.aemeasurable.fst.prodMk hS
   refine (iIndepFun.hasLaw_prodMk_sum_Ico (X := fun i ω ↦ durations A (X ω) i)
@@ -150,8 +139,7 @@ theorem HasLaw.prodMk_skeleton_durations_of_subset [IsProbabilityMeasure P] (hBA
       ((WithTop.coe_untopD_le _ _).trans (monotone_disjointHits B _ hjk))
   · simpa only [← durations_def] using hQ.fun_comp hs
   · filter_upwards [hfin] with ω hω
-    have hωB (k : ℕ) := disjointHits_ne_top_of_skeleton_succ (hω (k + 1))
-    exact Prod.ext (funext fun k ↦ (skeleton_skeleton hBA (hωB k)).symm)
-      (funext fun k ↦ durations_eq_sum_Ico hBA (hωB (k + 1)))
+    exact Prod.ext (funext fun k ↦ (skeleton_skeleton hBA (hω k)).symm) (funext fun k ↦
+      durations_eq_sum_Ico hBA (disjointHits_ne_top_of_skeleton_succ (hω (k + 2))))
 
 end ProbabilityTheory
