@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.Map
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Taylor
+public import TauCeti.RingTheory.PowerSeries.Restricted.Map
 import TauCeti.Topology.UniformSpace.AbstractCompletion
 
 /-!

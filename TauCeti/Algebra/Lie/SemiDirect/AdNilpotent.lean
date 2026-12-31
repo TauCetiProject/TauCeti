@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.SemiDirect.Basic
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 
 /-!
 # Adjoint nilpotence in a split ideal extension
@@ -25,6 +26,8 @@ dimension, or characteristic zero is required.
 
 * `LieAlgebra.SemiDirectSum.isNilpotent_ad_right`: adjoint nilpotence passes to the right
   component of a semidirect sum.
+* `LieAlgebra.SemiDirectSum.isNilpotent_ad_inl_iff`: an element of the ideal is adjoint-nilpotent in
+  the semidirect sum exactly when it is adjoint-nilpotent in the ideal.
 * `LieAlgebra.SemiDirectSum.isNilpotent_derivation_of_isNilpotent_ad_inr`: adjoint nilpotence
   of a complementary element implies nilpotence of its derivation on the ideal.
 * `LieIdeal.isNilpotent_ad_right_of_isCompl`: the corresponding result for an internal split
@@ -51,6 +54,15 @@ theorem isNilpotent_ad_right (x : I ⋊⁅ψ⁆ H)
   simpa only [LieAlgebra.SemiDirectSum.projr_mk] using
     (LieAlgebra.SemiDirectSum.projr ψ).isNilpotent_ad_of_surjective
     (LieAlgebra.SemiDirectSum.projr_surjective ψ) hx
+
+/-- An element of the ideal is adjoint-nilpotent in the semidirect sum exactly when it is
+adjoint-nilpotent in the ideal. -/
+theorem isNilpotent_ad_inl_iff (ψ : H →ₗ⁅R⁆ LieDerivation R I I) (x : I) :
+    IsNilpotent (LieAlgebra.ad R (I ⋊⁅ψ⁆ H) (inl ψ x)) ↔ IsNilpotent (LieAlgebra.ad R I x) := by
+  let E := IsExtension.extension (inferInstance : IsExtension (inl ψ) (projr ψ))
+  -- The isomorphism `E.toKer` of `I` with the kernel of the projection is `inl ψ` by definition.
+  exact (LieIdeal.isNilpotent_ad_iff E.proj.ker (x := E.toKer x)).symm.trans
+    (E.toKer.isNilpotent_ad_apply_iff x)
 
 /-- If a complementary element has nilpotent adjoint action on a semidirect sum, its defining
 derivation on the ideal is nilpotent. No finiteness assumption is required. -/

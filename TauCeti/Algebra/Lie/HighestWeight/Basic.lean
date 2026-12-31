@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Weights.Borel
 import TauCeti.Algebra.Lie.Weights.Eigenvector
-import TauCeti.Algebra.Lie.Weights.Root.String
 public import TauCeti.Algebra.Lie.Weights.Integrality
 
 /-!
@@ -273,20 +272,9 @@ root space of every simple root is annihilated by the root space of every positi
 theorem lie_eq_zero_of_mem_rootSpace_of_forall_mem_support {v : M}
     (hv : ∀ i ∈ b.support, ∀ x ∈ rootSpace H ((i : Weight K H L) : H → K), ⁅x, v⁆ = 0)
     {k : H.root} (hk : k ∈ posRoots (IsKilling.rootSystem H) b) :
-    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), ⁅x, v⁆ = 0 := by
-  refine RootPairing.Base.IsPos.induction_on_add (p := fun k : H.root ↦
-    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), ⁅x, v⁆ = 0)
-    ((mem_posRoots _ b k).mp hk) hv fun i j k hijk hi hj x hx ↦ ?_
-  have hfun : ⇑(k : Weight K H L) = ⇑(i : Weight K H L) + ⇑(j : Weight K H L) := by
-    ext h
-    simpa using LinearMap.congr_fun hijk h
-  -- `x` is the bracket of a fixed root vector of `αᵢ` with a root vector of the simple root `αⱼ`
-  obtain ⟨a, ha, ha0⟩ := (i : Weight K H L).exists_ne_zero
-  rw [hfun] at hx
-  obtain ⟨c, hc, rfl⟩ := exists_mem_rootSpace_lie_eq (H.isNonZero_coe_root i)
-    (H.isNonZero_coe_root j) (by rw [← hfun]; exact H.isNonZero_coe_root k)
-    (by rw [← hfun]; exact (k : Weight K H L).genWeightSpace_ne_bot) ha ha0 hx
-  rw [lie_lie, hi a ha, hv j hj c hc, lie_zero, lie_zero, sub_zero]
+    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), ⁅x, v⁆ = 0 :=
+  rootSpace_induction_of_mem_posRoots (p := fun x ↦ ⁅x, v⁆ = 0)
+    (fun x y hx hy ↦ by rw [lie_lie, hx, hy, lie_zero, lie_zero, sub_zero]) hv hk
 
 omit [LieModule K L M] in
 /-- **Simple root spaces suffice.** A nonzero `H`-eigenvector annihilated by the root space of

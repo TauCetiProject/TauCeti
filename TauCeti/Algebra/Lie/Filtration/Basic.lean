@@ -17,6 +17,8 @@ the Lie-algebra analogue of the group filtrations in Green–Tao–Ziegler,
 *An inverse theorem for the Gowers U^{s+1}[N]-norm*, Definition 6.8.
 `TauCeti.LieFiltration.layerLieIdeal` identifies each layer as a `LieIdeal`
 when degree zero is full.
+`TauCeti.LieFiltration.layerLieSubalgebra` identifies each layer of nonnegative index as a
+`LieSubalgebra`.
 `TauCeti.LieFiltration.strictUpperLayer` sums the layers strictly above an index.
 When left addition preserves strict inequalities on indices and the positive layers span
 the algebra, a layer with vanishing strict upper layer is central
@@ -114,6 +116,23 @@ def layerLieIdeal {I : Type*} [Preorder I] [AddZeroClass I]
     (F : LieFiltration I R L) (h0 : F.layer 0 = ⊤) (i : I) {x : L} :
     x ∈ F.layerLieIdeal h0 i ↔ x ∈ F.layer i := by
   rw [← LieSubmodule.mem_toSubmodule, layerLieIdeal_toSubmodule]
+
+/-- A layer of nonnegative index, as a Lie subalgebra. -/
+def layerLieSubalgebra {I : Type*} [Preorder I] [AddZeroClass I] [AddLeftMono I]
+    (F : LieFiltration I R L) (i : I) (hi : 0 ≤ i) : LieSubalgebra R L where
+  toSubmodule := F.layer i
+  lie_mem' hx hy := F.antitone (le_add_of_nonneg_right hi) (F.lie_mem hx hy)
+
+/-- The underlying submodule of `layerLieSubalgebra` is the corresponding filtration layer. -/
+@[simp] theorem layerLieSubalgebra_toSubmodule {I : Type*} [Preorder I] [AddZeroClass I]
+    [AddLeftMono I] (F : LieFiltration I R L) (i : I) (hi : 0 ≤ i) :
+    (F.layerLieSubalgebra i hi).toSubmodule = F.layer i := (rfl)
+
+/-- Membership in `layerLieSubalgebra` is membership in the corresponding filtration layer. -/
+@[simp] theorem mem_layerLieSubalgebra_iff {I : Type*} [Preorder I] [AddZeroClass I]
+    [AddLeftMono I] (F : LieFiltration I R L) (i : I) (hi : 0 ≤ i) {x : L} :
+    x ∈ F.layerLieSubalgebra i hi ↔ x ∈ F.layer i := by
+  rw [← LieSubalgebra.mem_toSubmodule, layerLieSubalgebra_toSubmodule]
 
 /-- Changing `a` by an element of layer `0` changes `⁅y, a⁆`, for `y` in layer `j`, by an element of
 layer `j`. So it does not affect whether `x + ⁅y, a⁆` lies in a layer `i ≤ j`. -/

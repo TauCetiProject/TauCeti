@@ -5,48 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.Restricted
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Map
+public import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
-# Coefficient maps on restricted power series
+# The constant coefficient and the change of coefficients
 
-A bounded coefficient homomorphism acts on restricted power series through the multivariate
-`TauCeti.MvPowerSeries.restrictedMap`. Here we express its underlying univariate series and
-its compatibility with the polynomial inclusion. These formulas let polynomial factorizations
-and division identities be transported in the restricted-series ring.
+The change of coefficients `PowerSeries.mapAlgHom φ : R⟦X⟧ → S⟦X⟧` along a homomorphism `φ : R → S`
+of algebras commutes with the evaluation at `X = 0`, on elements
+(`PowerSeries.constantCoeff_mapAlgHom`) and as an equality of homomorphisms
+(`PowerSeries.constantCoeffAlgHom_comp_mapAlgHom`).
 -/
 
 public section
 
-namespace TauCeti.PowerSeries
+namespace PowerSeries
 
-open TauCeti.MvPowerSeries
+variable {A R S : Type*} [CommSemiring A] [Semiring R] [Semiring S] [Algebra A R] [Algebra A S]
 
-variable {R S : Type*} [NormedRing R] [IsUltrametricDist R]
-  [NormedRing S] [IsUltrametricDist S] {c : ℝ}
-  (φ : R →+* S) {C : ℝ} (hφ : ∀ a, ‖φ a‖ ≤ C * ‖a‖)
-
-/-- The bounded restricted map acts as the coefficient map on underlying univariate series. -/
-theorem coe_restrictedMap_powerSeries (f : PowerSeries.IsRestricted.subring (R := R) c) :
-    (restrictedMap φ hφ f : PowerSeries S) = PowerSeries.map φ f :=
-  -- PowerSeries.map is MvPowerSeries.map with variable type Unit.
-  coe_restrictedMap φ hφ f
-
-section CommRing
-
-variable {R S : Type*} [NormedCommRing R] [IsUltrametricDist R]
-  [NormedCommRing S] [IsUltrametricDist S]
-  (φ : R →+* S) {C : ℝ} (hφ : ∀ a, ‖φ a‖ ≤ C * ‖a‖)
-
-/-- Bounded coefficient maps commute with the inclusion of polynomials into restricted series. -/
+/-- The constant coefficient of the series with changed coefficients is the image of the constant
+coefficient. -/
 @[simp]
-theorem restrictedMap_polynomialToRestricted (p : Polynomial R) :
-    restrictedMap φ hφ (polynomialToRestricted c p) = polynomialToRestricted c (p.map φ) := by
-  apply Subtype.ext
-  simp only [coe_restrictedMap_powerSeries, coe_polynomialToRestricted,
-    Polynomial.polynomial_map_coe]
+theorem constantCoeff_mapAlgHom (φ : R →ₐ[A] S) (f : R⟦X⟧) :
+    constantCoeff (mapAlgHom φ f) = φ (constantCoeff f) := by
+  simp [mapAlgHom_apply]
 
-end CommRing
+/-- Evaluation at `X = 0` commutes with the change of coefficients along a homomorphism. -/
+@[simp]
+theorem constantCoeffAlgHom_comp_mapAlgHom (φ : R →ₐ[A] S) :
+    (constantCoeffAlgHom A).comp (mapAlgHom φ) = φ.comp (constantCoeffAlgHom A) :=
+  AlgHom.ext fun f ↦ by simp
 
-end TauCeti.PowerSeries
+end PowerSeries

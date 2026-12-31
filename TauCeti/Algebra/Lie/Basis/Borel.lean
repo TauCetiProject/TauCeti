@@ -19,6 +19,10 @@ The construction follows the simple-root presentation in Meinolf Geck, *On the c
 semisimple Lie algebras and Chevalley groups*, and the positive-root generation argument of
 Humphreys, *Introduction to Lie Algebras and Representation Theory*, §10.
 
+The generation statement is the case of a `LieAlgebra.Basis` of
+`RootPairing.Base.positiveNilradical_eq_lieSpan_of_mem_rootSpace`: nonzero vectors in the simple
+root spaces generate the positive nilradical.
+
 ## Main results
 
 * `LieAlgebra.Basis.positiveNilradical_eq_lieSpan_e` identifies the positive nilradical with the
@@ -57,29 +61,16 @@ theorem positiveNilradical_eq_lieSpan_e (b : LieAlgebra.Basis ι H) :
     TauCeti.positiveNilradical H b.base = LieSubalgebra.lieSpan K L (Set.range b.e) := by
   let _ := b.isCartanSubalgebra
   let _ := b.isTriangularizable
-  apply le_antisymm
-  · rw [TauCeti.positiveNilradical_le_iff]
-    intro α hα x hx
-    obtain ⟨n, hn, hsum⟩ := b.exists_root_eq_sum_nat_baseSupp_of_mem_posRoots hα
-    have hle : rootSpace H (∑ i, n i • (b.baseSupp i : H → K)) ≤
-        ⨆ (m : ι → ℕ) (_ : m ≠ 0),
-          rootSpace H (∑ i, m i • (b.baseSupp i : H → K)) :=
-      (le_iSup (fun m : ι → ℕ => ⨆ _ : m ≠ 0,
-        rootSpace H (∑ i, m i • (b.baseSupp i : H → K))) n).trans'
-        (le_iSup (fun _ : n ≠ 0 =>
-          rootSpace H (∑ i, n i • (b.baseSupp i : H → K))) hn)
-    rw [hsum] at hx
-    have hx' : x ∈ b.borelUpper := by
-      rw [b.borelUpper_eq]
-      exact hle hx
-    rw [← LieSubalgebra.mem_toSubmodule]
-    simpa [LieAlgebra.Basis.borelUpper] using hx'
-  · rw [LieSubalgebra.lieSpan_le, Set.range_subset_iff]
-    intro i
-    exact TauCeti.mem_positiveNilradical_of_mem_rootSpace H b.base
-      (TauCeti.support_subset_posRoots (IsKilling.rootSystem H) b.base
-        (b.baseSupportEquiv i).property)
-      (TauCeti.lieBasis_e_mem_rootSpace b i)
+  have hrange : Set.range b.e = Set.range (b.e ∘ b.baseSupportEquiv.symm) := by
+    rw [Set.range_comp, b.baseSupportEquiv.symm.surjective.range_eq, Set.image_univ]
+  rw [hrange]
+  refine b.base.positiveNilradical_eq_lieSpan_of_mem_rootSpace (fun i ↦ ?_)
+    fun i ↦ (b.sl2 _).e_ne_zero
+  obtain ⟨i, rfl⟩ := b.baseSupportEquiv.surjective i
+  have hi : (((b.baseSupportEquiv i : H.root) : Weight K H L) : H → K) = b.baseSupp i :=
+    congrArg (fun χ : Module.Dual K H ↦ (χ : H → K)) (b.coe_baseSupportEquiv_apply i)
+  rw [hi]
+  simpa using TauCeti.lieBasis_e_mem_rootSpace b i
 
 /-- The Borel associated to a Lie algebra basis is its Cartan subalgebra together with the Lie
 span of its raising operators. -/

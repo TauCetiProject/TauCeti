@@ -9,7 +9,7 @@ public import Mathlib.Algebra.DualNumber
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.BlockSplitting
 public import TauCeti.Analysis.ODE.Complex.IrregularSingularity.LaurentClassification
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
-import TauCeti.RingTheory.PowerSeries.DifferentialEquation
+import TauCeti.RingTheory.PowerSeries.DifferentialEquation.Basic
 import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
 /-!

@@ -61,7 +61,9 @@ The derivations of `A ⊗[R] L` that come from the coefficients preserve the ext
 every submodule of `L` (`Lie.Derivation.ofDerivation_mem_baseChange`), and they are natural in the
 coefficient algebra with derivation and in `L` (`Lie.Derivation.ofDerivation_map`). For a Lie
 `L`-module `M`, a derivation of the coefficients satisfies the Leibniz rule for the action of
-`A ⊗[R] L` on `A ⊗[R] M` (`Derivation.toLinearMap_rTensor_lie`).
+`A ⊗[R] L` on `A ⊗[R] M` (`Derivation.toLinearMap_rTensor_lie`). If `ι` and `φ = ι + ε d` are
+homomorphisms of coefficient algebras, then the extensions of the identity of `L` along them differ
+by the action of `d` (`LieAlgebra.ExtendScalars.map_eq_add_smul_map`).
 
 ## Derivations of algebras
 
@@ -128,6 +130,20 @@ theorem Derivation.toLinearMap_rTensor_lie {R A L M : Type*} [CommRing R] [CommR
       simp only [LieAlgebra.ExtendScalars.bracket_tmul, LinearMap.rTensor_tmul,
         Derivation.coeFn_coe, Derivation.leibniz, smul_eq_mul, TensorProduct.add_tmul]
       rw [add_comm, mul_comm b]
+
+/-- Let `d` be a derivation of `A` and let the homomorphisms `ι` and `φ` of coefficient algebras
+satisfy `φ = ι + ε d`. Then the extensions of the identity of `L` along `ι` and `φ` satisfy the same
+relation for the derivation `d ⊗ 1` of `A ⊗[R] L`. -/
+theorem LieAlgebra.ExtendScalars.map_eq_add_smul_map {R A B L : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] {d : Derivation R A A}
+    {ι φ : A →ₐ[R] B} {ε : B} (hφ : ∀ a, φ a = ι a + ε * ι (d a)) (x : A ⊗[R] L) :
+    LieAlgebra.ExtendScalars.map φ LieHom.id x = LieAlgebra.ExtendScalars.map ι LieHom.id x +
+      ε • LieAlgebra.ExtendScalars.map ι LieHom.id (Lie.Derivation.ofDerivation L d x) := by
+  induction x with
+  | tmul a y => simp [hφ, add_tmul, smul_tmul', Lie.Derivation.ofDerivation_apply]
+  | add x y hx hy =>
+    simp only [map_add, hx, hy, smul_add]
+    abel
 
 namespace LieDerivation
 
