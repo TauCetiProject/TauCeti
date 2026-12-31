@@ -8,7 +8,9 @@ module
 public import TauCeti.RepresentationTheory.HamiltonUnits.SymmetricPower
 public import TauCeti.RepresentationTheory.SU2.Exhaustion
 import TauCeti.RepresentationTheory.CentralCharacter
-import TauCeti.RepresentationTheory.ClassicalGroups.Differential.Analytic
+import TauCeti.RepresentationTheory.ClassicalGroups.Rational.Analytic
+import TauCeti.RepresentationTheory.Continuous.Basic
+import TauCeti.RepresentationTheory.Continuous.Restriction
 import TauCeti.RepresentationTheory.Irreducible.CentralRestriction
 import TauCeti.Topology.Algebra.Quaternion.Unitary
 
@@ -47,21 +49,12 @@ open scoped Matrix.Norms.Operator in
 theorem continuous_dual_hamiltonSymPower_apply (n : ℕ) (s : ℂ)
     (φ : Module.Dual ℂ (Sym[ℂ]^n(Fin 2 → ℂ))) (v : Sym[ℂ]^n(Fin 2 → ℂ)) :
     Continuous fun q ↦ φ (hamiltonSymPower n s q v) := by
-  obtain ⟨F, hF, hFd, -⟩ :=
-    (isPolynomialRep_symPowerRep 2 n).isRationalRep.exists_forall_eq_and_contDiffAt_and_fderiv_eq
-      φ v
-  have hm : Continuous fun q : ℍ[ℝ]ˣ ↦ toComplexMatrix (q : ℍ[ℝ]) :=
-    toComplexMatrix.toLinearMap.continuous_of_finiteDimensional.comp Units.continuous_val
-  have h : Continuous fun q : ℍ[ℝ]ˣ ↦ F (toComplexMatrix (q : ℍ[ℝ])) :=
-    continuous_iff_continuousAt.2 fun q ↦ by
-      have hq := (hFd (unitsToGL q)).continuousAt
-      rw [coe_unitsToGL] at hq
-      exact hq.comp (f := fun q : ℍ[ℝ]ˣ ↦ toComplexMatrix (q : ℍ[ℝ])) hm.continuousAt
-  refine ((Units.continuous_val.comp (normCpowCharacter ℍ[ℝ] (2 * s)).continuous).mul h).congr
-    fun q ↦ ?_
-  rw [hamiltonSymPower_apply_apply, map_smul, ← hF, coe_unitsToGL, ← coe_normCpowCharacter_apply,
-    smul_eq_mul]
-  rfl
+  have h := ((isPolynomialRep_symPowerRep 2 n).isRationalRep.contMDiff_dual_apply φ v).continuous
+  have hs : Continuous fun q ↦ (normCpowCharacter ℍ[ℝ] (2 * s) q : ℂ) :=
+    Units.continuous_val.comp (map_continuous _)
+  refine (hs.mul (h.comp continuous_unitsToGL)).congr fun q ↦ ?_
+  rw [Pi.mul_apply, Function.comp_apply, coe_normCpowCharacter_apply, hamiltonSymPower_apply_apply,
+    map_smul, smul_eq_mul]
 
 /-- **`Symⁿ ⊗ Nrdˢ` determines `n` and `s`.** -/
 theorem nonempty_equiv_hamiltonSymPower_iff {n n' : ℕ} {s s' : ℂ} :
@@ -108,6 +101,7 @@ theorem exists_nonempty_equiv_hamiltonSymPower (π : ContRepresentation ℂ ℍ[
   obtain ⟨w, ε, hw⟩ := exists_eq_realUnitsCharacter ⟨χ, hχc⟩
   -- The restriction to `SU(2)` is irreducible, hence a symmetric power.
   have hres : (π.restrict specialUnitaryGroupToUnits).toRepresentation.IsIrreducible := by
+    rw [ContRepresentation.toRepresentation_restrict]
     refine (isIrreducible_comp_iff_of_forall_exists_mem_center π.toRepresentation
       specialUnitaryGroupToUnits fun q ↦ ?_).2 hirr
     obtain ⟨t, g, -, h⟩ := exists_eq_algebraMap_mul_specialUnitaryGroupToUnits q
@@ -118,10 +112,12 @@ theorem exists_nonempty_equiv_hamiltonSymPower (π : ContRepresentation ℂ ℍ[
   obtain ⟨t, g, ht, rfl⟩ := exists_eq_algebraMap_mul_specialUnitaryGroupToUnits q
   have ht0 : 0 < (t : ℝ) := ht ▸ norm_pos_iff.2 (Units.ne_zero _)
   have hχt : (χ t : ℂ) = ((t : ℝ) : ℂ) ^ w := by
-    rw [← coe_realUnitsCharacter_apply_of_pos w ε ht0, ← hw]
-    rfl
-  have he : e (SU2.symPower n g v) = π (specialUnitaryGroupToUnits g) (e v) :=
-    e.toIntertwiningMap.isIntertwining _ _ g v
+    -- The only unfolding: the bundled continuous homomorphism has `χ` as its underlying function.
+    have h : (⟨χ, hχc⟩ : ℝˣ →ₜ* ℂˣ) t = χ t := rfl
+    rw [← coe_realUnitsCharacter_apply_of_pos w ε ht0, ← hw, h]
+  have he : e (SU2.symPower n g v) = π (specialUnitaryGroupToUnits g) (e v) := by
+    have h := e.toIntertwiningMap.isIntertwining _ _ g v
+    rwa [ContRepresentation.toRepresentation_apply, ContRepresentation.restrict_apply_apply] at h
   have hw' : (n : ℂ) + 2 * ((w - n) / 2) = w := by ring
   calc e (hamiltonSymPower n ((w - n) / 2) (_ * _) v)
       = (χ t : ℂ) • e (SU2.symPower n g v) := by

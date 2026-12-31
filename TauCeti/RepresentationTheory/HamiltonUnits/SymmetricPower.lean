@@ -29,6 +29,8 @@ a representation of `ℍˣ`. We twist it by the character `q ↦ Nrd(q)ˢ = ‖q
 
 * `TauCeti.hamiltonSymPower_intCast`: for `m : ℤ` the twist is by the `m`-th power of the
   determinant.
+* `TauCeti.charTwist_hamiltonSymPower`: the twist of `Symⁿ ⊗ Nrdˢ` by `Nrdᵗ` is
+  `Symⁿ ⊗ Nrd^(s + t)`.
 * `TauCeti.hamiltonSymPower_comp_specialUnitaryGroupToUnits`: the restriction to `SU(2)` is `Symⁿ`.
 * `TauCeti.isIrreducible_hamiltonSymPower`: `Symⁿ ⊗ Nrdˢ` is irreducible.
 * `TauCeti.hamiltonSymPower_map_algebraMap_apply`: a real scalar `t` acts by
@@ -63,18 +65,25 @@ variable (n : ℕ) (s : ℂ)
 theorem hamiltonSymPower_apply_apply (q : ℍ[ℝ]ˣ) (v : Sym[ℂ]^n(Fin 2 → ℂ)) :
     hamiltonSymPower n s q v =
       (‖(q : ℍ[ℝ])‖ : ℂ) ^ (2 * s) • symPowerRep ℂ 2 n (unitsToGL q) v := by
-  rw [hamiltonSymPower, Representation.charTwist_apply_apply, ← coe_normCpowCharacter_apply]
-  rfl
+  rw [hamiltonSymPower, Representation.charTwist_apply_apply, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass, coe_normCpowCharacter_apply, MonoidHom.comp_apply]
+
+/-- **Twisting `Symⁿ ⊗ Nrdˢ` by `Nrdᵗ`** gives `Symⁿ ⊗ Nrd^(s + t)`. -/
+theorem charTwist_hamiltonSymPower (t : ℂ) :
+    Representation.charTwist (normCpowCharacter ℍ[ℝ] (2 * t)).toMonoidHom (hamiltonSymPower n s) =
+      hamiltonSymPower n (s + t) := by
+  refine MonoidHom.ext fun q ↦ LinearMap.ext fun v ↦ ?_
+  have hq : (‖(q : ℍ[ℝ])‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 q.ne_zero)
+  rw [Representation.charTwist_apply_apply, ContinuousMonoidHom.coe_toMonoidHom,
+    MonoidHom.coe_ofClass, coe_normCpowCharacter_apply, hamiltonSymPower_apply_apply,
+    hamiltonSymPower_apply_apply, smul_smul, ← Complex.cpow_add _ _ hq, mul_add, add_comm]
 
 /-- For `n = 0` the representation `Sym⁰ ⊗ Nrdˢ` is the character `Nrdˢ` of `ℍˣ`; in particular it
 is trivial for `s = 0`. -/
 theorem hamiltonSymPower_zero_apply (q : ℍ[ℝ]ˣ) (v : Sym[ℂ]^0(Fin 2 → ℂ)) :
     hamiltonSymPower 0 s q v = (‖(q : ℍ[ℝ])‖ : ℂ) ^ (2 * s) • v := by
-  have h : symPowerRep ℂ 2 0 (unitsToGL q) = LinearMap.id := by
-    ext m
-    rw [symPowerRep, Representation.symmetricPower_apply_tprod]
-    exact congrArg _ (Subsingleton.elim _ _)
-  rw [hamiltonSymPower_apply_apply, h, LinearMap.id_apply]
+  rw [hamiltonSymPower_apply_apply, symPowerRep, Representation.symmetricPower_zero, one_apply,
+    one_apply_eq_self]
 
 /-- For an integer `m`, the representation `Symⁿ ⊗ Nrdᵐ` is the restriction to `ℍˣ` of the algebraic
 representation `Symⁿ ⊗ detᵐ` of `GL₂(ℂ)`. -/
@@ -85,9 +94,7 @@ theorem hamiltonSymPower_intCast (m : ℤ) :
   refine MonoidHom.ext fun q ↦ LinearMap.ext fun v ↦ ?_
   rw [hamiltonSymPower_apply_apply, MonoidHom.comp_apply, Representation.charTwist_apply_apply,
     pow_apply, Units.val_zpow_eq_zpow_val, det_unitsToGL, ← zpow_natCast, ← _root_.zpow_mul,
-    ← Complex.cpow_intCast]
-  push_cast
-  rfl
+    ← Complex.cpow_intCast, Int.cast_mul, Int.cast_natCast, Nat.cast_ofNat]
 
 /-- An element of `SU(2)` acts on `Symⁿ ⊗ Nrdˢ` as it does on `Symⁿ`. -/
 @[simp]
@@ -104,7 +111,7 @@ theorem hamiltonSymPower_comp_specialUnitaryGroupToUnits :
     (hamiltonSymPower n s).comp specialUnitaryGroupToUnits = SU2.symPower n :=
   MonoidHom.ext (hamiltonSymPower_specialUnitaryGroupToUnits n s)
 
-/-- **`Symⁿ ⊗ Nrdˢ` is irreducible**, already on `SU(2)`. -/
+/-- **`Symⁿ ⊗ Nrdˢ` is an irreducible representation of `ℍˣ`.** -/
 theorem isIrreducible_hamiltonSymPower : (hamiltonSymPower n s).IsIrreducible := by
   have h := SU2.isIrreducible_symPower n
   rw [← hamiltonSymPower_comp_specialUnitaryGroupToUnits n s] at h
@@ -126,10 +133,9 @@ theorem hamiltonSymPower_intCast_map_algebraMap_apply (m : ℤ) (t : ℝˣ)
     (v : Sym[ℂ]^n(Fin 2 → ℂ)) :
     hamiltonSymPower n m (Units.map (algebraMap ℝ ℍ[ℝ]) t) v =
       ((t : ℝ) : ℂ) ^ (n + 2 * m : ℤ) • v := by
-  have h2 : (2 : ZMod 2) = 0 := rfl
   rw [hamiltonSymPower_map_algebraMap_apply, ← coe_realUnitsCharacter_intCast]
   push_cast
-  rw [h2, zero_mul, add_zero]
+  rw [CharTwo.two_eq_zero (R := ZMod 2), zero_mul, add_zero]
 
 /-- **The character of `Symⁿ ⊗ Nrdˢ` at a nonzero quaternion.** If `q` has real part `‖q‖ cos θ`,
 that is reduced trace `2 ‖q‖ cos θ`, and `sin θ ≠ 0`, then the character at `q` is
@@ -147,9 +153,8 @@ theorem character_hamiltonSymPower_eq_sin_div_sin {q : ℍ[ℝ]ˣ} {θ : ℝ}
         Quaternion.re_smul, smul_eq_mul]
     rw [hq, ← ht] at hre
     rw [← coe_unitsToGL_specialUnitaryGroupToUnits, coe_unitsToGL, trace_toComplexMatrix,
-      ← mul_left_cancel₀ ht0.ne' hre, SU2.trace_torusExp]
-    push_cast
-    rfl
+      ← mul_left_cancel₀ ht0.ne' hre, SU2.trace_torusExp,
+      Complex.ofReal_mul, Complex.ofReal_ofNat]
   have hop : hamiltonSymPower n s q =
       (realUnitsCharacter (n + 2 * s) n t : ℂ) • SU2.symPower n g := by
     refine LinearMap.ext fun v ↦ ?_

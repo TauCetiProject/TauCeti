@@ -37,7 +37,8 @@ and the presentation `Sp(1) × U(1) → U(2)`, `(q, w) ↦ w • q`, of the unit
   `EuclideanSpace ℝ (Fin 4)`.
 * `Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup` identifies the unit quaternions with
   the special unitary group of degree two as topological groups.
-* `Quaternion.continuous_specialUnitaryGroupToUnits`: the homomorphism `SU(2) → ℍˣ` is continuous.
+* `Quaternion.continuous_unitsToGL` and `Quaternion.continuous_specialUnitaryGroupToUnits`: the
+  homomorphisms `ℍˣ → GL₂(ℂ)` and `SU(2) → ℍˣ` are continuous.
 * `Quaternion.instSimplyConnectedSpaceUnitary`: the unit Hamilton quaternions are simply
   connected.
 * `Matrix.instSimplyConnectedSpaceSpecialUnitaryGroupFinTwoComplex`: the complex special
@@ -166,6 +167,15 @@ theorem unitaryContinuousMulEquivSpecialUnitaryGroup_symm_apply
       unitaryEquivSpecialUnitaryGroup.symm g := by
   rw [unitaryContinuousMulEquivSpecialUnitaryGroup]
   rfl
+
+/-- The homomorphism from the nonzero Hamilton quaternions to `GL₂(ℂ)` is continuous. -/
+theorem continuous_unitsToGL : Continuous unitsToGL := by
+  have h : Continuous (toComplexMatrix : ℍ[ℝ] → Matrix (Fin 2) (Fin 2) ℂ) :=
+    toComplexMatrix.toLinearMap.continuous_of_finiteDimensional
+  refine Units.continuous_iff.2 ⟨(h.comp Units.continuous_val).congr fun q ↦ ?_,
+    (h.comp Units.continuous_coe_inv).congr fun q ↦ ?_⟩
+  · rw [Function.comp_apply, Function.comp_apply, coe_unitsToGL]
+  · rw [Function.comp_apply, ← map_inv, coe_unitsToGL]
 
 /-- The homomorphism from `SU(2)` to the nonzero Hamilton quaternions is continuous. -/
 theorem continuous_specialUnitaryGroupToUnits : Continuous specialUnitaryGroupToUnits := by

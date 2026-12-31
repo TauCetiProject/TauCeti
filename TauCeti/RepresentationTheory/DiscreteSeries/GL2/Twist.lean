@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.GL2.GKModule
-public import TauCeti.RepresentationTheory.GKModule.Twist.AbsDet
+public import TauCeti.RepresentationTheory.GL2.CompactWeight.Twist
 
 /-!
 # Twisting the discrete series of `GL₂(ℝ)` by a power of `|det|`
@@ -42,52 +42,14 @@ attribute [local instance] isLieAbelian_of_commRing
 
 variable (k : ℕ) (μ s : ℂ)
 
-/-- The change of central scalar on `D_k(μ)`: the identity on coordinates. -/
-private def discreteSeriesScalarEquiv (μ μ' : ℂ) : discreteSeries k μ ≃ₗ[ℂ] discreteSeries k μ' :=
-  ((equivFinsupp (k : ℂ) μ).trans (equivFinsupp (k : ℂ) μ').symm).ofSubmodules _ _ <| by
-    ext v
-    simp [Submodule.map_equiv_eq_comap_symm, mem_discreteSeries_iff]
-
-private theorem equivFinsupp_discreteSeriesScalarEquiv (μ μ' : ℂ) (v : discreteSeries k μ) :
-    equivFinsupp (k : ℂ) μ' (discreteSeriesScalarEquiv k μ μ' v) = equivFinsupp (k : ℂ) μ v := by
-  rw [discreteSeriesScalarEquiv, LinearEquiv.ofSubmodules_apply]
-  simp
-
-/-- The action of `O(2)` does not see the central scalar. -/
-private theorem equivFinsupp_orthogonalRep (μ μ' : ℂ) (g : orthogonalGroup (Fin 2) ℝ)
-    {v : CompactWeightModule (k : ℂ) μ} {v' : CompactWeightModule (k : ℂ) μ'}
-    (h : equivFinsupp (k : ℂ) μ v = equivFinsupp (k : ℂ) μ' v') :
-    equivFinsupp (k : ℂ) μ (orthogonalRep (k : ℂ) μ g v) =
-      equivFinsupp (k : ℂ) μ' (orthogonalRep (k : ℂ) μ' g v') := by
-  rw [← sum_smul_weightVector v, ← sum_smul_weightVector v', h]
-  simp
-
 /-- **The twist of `D_k(μ)` by `|det| ^ s` is `D_k(μ + 2s)`**: the map that preserves the
 coordinates in the weight vectors, which is an isomorphism of `(𝔤𝔩₂(ℂ), O(2))`-modules by
 `TauCeti.discreteSeriesTwistHom_bijective`. -/
 def discreteSeriesTwistHom :
     ((discreteSeriesGKModule k μ).twist (GKModule.absDetPairCharacter (Fin 2) (.ofAdd s))).Hom
-      (discreteSeriesGKModule k (μ + 2 * s)) where
-  toLieModuleHom :=
-    { toLinearMap := (discreteSeriesScalarEquiv k μ (μ + 2 * s)).toLinearMap.comp
-        (LieCharacterTwist.linearEquiv _ _).toLinearMap
-      map_lie' := fun {x v} ↦ Subtype.ext <| (equivFinsupp (k : ℂ) (μ + 2 * s)).injective <| by
-        have hx : compactCoordOne x = x.trace / 2 := by
-          rw [compactCoordOne_apply, trace_fin_two]
-        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.comp_apply,
-          LinearEquiv.coe_toLinearMap, LieCharacterTwist.linearEquiv_apply,
-          equivFinsupp_discreteSeriesScalarEquiv, LieSubmodule.coe_bracket, equivFinsupp_lie,
-          ofTwist_lie, LieSubmodule.coe_add, LieSubmodule.coe_smul, map_add, map_smul,
-          compactRep_apply, LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self, hx,
-          GKModule.toLieCharacter_absDetPairCharacter_apply, toAdd_ofAdd]
-        module }
-  map_ρ g v := Subtype.ext <| (equivFinsupp (k : ℂ) (μ + 2 * s)).injective <| by
-    simp only [LieModuleHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LieCharacterTwist.linearEquiv_apply,
-      equivFinsupp_discreteSeriesScalarEquiv, GKModule.ofTwist_twist_ρ,
-      GKModule.toMonoidHom_absDetPairCharacter, one_apply, Units.val_one, one_smul,
-      discreteSeriesGKModule_ρ_apply_coe]
-    exact equivFinsupp_orthogonalRep k _ _ g (equivFinsupp_discreteSeriesScalarEquiv k _ _ _).symm
+      (discreteSeriesGKModule k (μ + 2 * s)) :=
+  absDetTwistHomOfSupported (δ := 0) mem_discreteSeries_iff mem_discreteSeries_iff (by simp)
+    (by simp)
 
 /-- The isomorphism `D_k(μ) ⊗ |det| ^ s ≅ D_k(μ + 2s)` preserves the coordinates in the weight
 vectors. -/
@@ -95,15 +57,14 @@ vectors. -/
 theorem equivFinsupp_discreteSeriesTwistHom (v) :
     equivFinsupp (k : ℂ) (μ + 2 * s) (discreteSeriesTwistHom k μ s v) =
       equivFinsupp (k : ℂ) μ (ofTwist v : discreteSeries k μ) := by
-  rw [discreteSeriesTwistHom, GKModule.Hom.coe_mk]
-  refine (equivFinsupp_discreteSeriesScalarEquiv k μ (μ + 2 * s)
-    (LieCharacterTwist.linearEquiv _ _ v)).trans ?_
-  rw [LieCharacterTwist.linearEquiv_apply]
+  rw [discreteSeriesTwistHom,
+    equivFinsupp_absDetTwistHomOfSupported mem_discreteSeries_iff mem_discreteSeries_iff]
 
+/-- **`D_k(μ) ⊗ |det| ^ s ≅ D_k(μ + 2s)`**: the morphism `TauCeti.discreteSeriesTwistHom k μ s` of
+`(𝔤𝔩₂(ℂ), O(2))`-modules is bijective. -/
 theorem discreteSeriesTwistHom_bijective : Function.Bijective (discreteSeriesTwistHom k μ s) := by
-  rw [discreteSeriesTwistHom, GKModule.Hom.coe_mk]
-  exact ((LieCharacterTwist.linearEquiv _ _).trans
-    (discreteSeriesScalarEquiv k μ (μ + 2 * s))).bijective
+  rw [discreteSeriesTwistHom]
+  exact absDetTwistHomOfSupported_bijective mem_discreteSeries_iff mem_discreteSeries_iff _ _
 
 /-- `D_k(μ)` is the twist by `|det| ^ (μ / 2)` of `D_k(0)`, on which the positive scalar matrices
 act trivially. -/

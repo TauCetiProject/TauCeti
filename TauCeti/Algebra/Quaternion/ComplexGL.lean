@@ -23,6 +23,8 @@ scalars and the image of `SU(2)`.
 ## Main results
 
 * `Quaternion.det_unitsToGL`: the determinant of the matrix of `q` is the square of its norm.
+* `Quaternion.specialUnitaryGroupToUnits_injective`,
+  `Quaternion.mem_range_specialUnitaryGroupToUnits_iff`: `SU(2)` is the group of unit quaternions.
 * `Quaternion.exists_eq_algebraMap_mul_specialUnitaryGroupToUnits`: the polar decomposition of a
   nonzero quaternion.
 -/
@@ -82,17 +84,32 @@ theorem norm_specialUnitaryGroupToUnits (g : specialUnitaryGroup (Fin 2) ℂ) :
     ‖(specialUnitaryGroupToUnits g : ℍ[ℝ])‖ = 1 :=
   CStarRing.norm_of_mem_unitary (unitaryEquivSpecialUnitaryGroup.symm g).property
 
+theorem specialUnitaryGroupToUnits_injective : Function.Injective specialUnitaryGroupToUnits :=
+  Unitary.toUnits_injective.comp unitaryEquivSpecialUnitaryGroup.symm.injective
+
+/-- **The image of `SU(2)` in `ℍˣ` is the group of unit quaternions.** -/
+@[simp]
+theorem mem_range_specialUnitaryGroupToUnits_iff {q : ℍ[ℝ]ˣ} :
+    q ∈ specialUnitaryGroupToUnits.range ↔ ‖(q : ℍ[ℝ])‖ = 1 := by
+  refine ⟨?_, fun hq ↦ ?_⟩
+  · rintro ⟨g, rfl⟩
+    exact norm_specialUnitaryGroupToUnits g
+  · have hu : (q : ℍ[ℝ]) ∈ unitary ℍ[ℝ] := by
+      rw [mem_unitary_iff_normSq_eq_one, normSq_eq_norm_mul_self, hq, one_mul]
+    refine ⟨unitaryEquivSpecialUnitaryGroup ⟨q, hu⟩, Units.ext ?_⟩
+    rw [coe_specialUnitaryGroupToUnits, MulEquiv.symm_apply_apply]
+
 /-- **The polar decomposition of a nonzero quaternion**: it is its norm times a unit quaternion,
 and the unit quaternion comes from `SU(2)`. -/
 theorem exists_eq_algebraMap_mul_specialUnitaryGroupToUnits (q : ℍ[ℝ]ˣ) :
     ∃ (t : ℝˣ) (g : specialUnitaryGroup (Fin 2) ℂ), (t : ℝ) = ‖(q : ℍ[ℝ])‖ ∧
       q = Units.map (algebraMap ℝ ℍ[ℝ]) t * specialUnitaryGroupToUnits g := by
-  have h0 : ‖(q : ℍ[ℝ])‖ ≠ 0 := norm_ne_zero_iff.2 q.ne_zero
-  have hu : ‖(q : ℍ[ℝ])‖⁻¹ • (q : ℍ[ℝ]) ∈ unitary ℍ[ℝ] := by
-    rw [mem_unitary_iff_normSq_eq_one, normSq_eq_norm_mul_self, norm_smul, norm_inv, norm_norm,
-      inv_mul_cancel₀ h0, one_mul]
-  refine ⟨Units.mk0 _ h0, unitaryEquivSpecialUnitaryGroup ⟨_, hu⟩, rfl, Units.ext ?_⟩
-  rw [Units.val_mul, coe_specialUnitaryGroupToUnits, MulEquiv.symm_apply_apply, Units.coe_map,
-    Units.val_mk0, MonoidHom.coe_ofClass, ← Algebra.smul_def, smul_inv_smul₀ h0]
+  let t : ℝˣ := Units.mk0 ‖(q : ℍ[ℝ])‖ (norm_ne_zero_iff.2 q.ne_zero)
+  have hq : ‖((Units.map (algebraMap ℝ ℍ[ℝ]) t)⁻¹ * q : ℍ[ℝ]ˣ).val‖ = 1 := by
+    rw [← map_inv, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, norm_mul,
+      norm_algebraMap', Units.val_inv_eq_inv_val, norm_inv, Units.val_mk0, norm_norm,
+      inv_mul_cancel₀ (norm_ne_zero_iff.2 q.ne_zero)]
+  obtain ⟨g, hg⟩ := mem_range_specialUnitaryGroupToUnits_iff.2 hq
+  exact ⟨t, g, Units.val_mk0 _, by rw [hg, mul_inv_cancel_left]⟩
 
 end Quaternion

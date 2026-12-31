@@ -84,22 +84,14 @@ theorem discreteSeriesGKModule_ρ_apply_coe (k : ℕ) (μ : ℂ) (g : Matrix.ort
 weights. -/
 theorem discreteSeriesGKModule_ρ_neg_one (k : ℕ) (μ : ℂ) (v : discreteSeries k μ) :
     (discreteSeriesGKModule k μ).ρ (-1) v = (-1 : ℂ) ^ k • v := by
+  have hv : CompactWeightModule.equivFinsupp (k : ℂ) μ v ∈
+      Finsupp.supported ℂ ℂ {ℓ : ℤ | (ℓ : ZMod 2) = (k : ZMod 2)} :=
+    Finsupp.supported_mono (fun ℓ hℓ ↦ (ZMod.intCast_eq_intCast_iff' ℓ k 2).2
+      (mem_discreteSeriesWeights.1 hℓ).2) (mem_discreteSeries_iff.1 v.property)
   refine Subtype.ext ?_
   rw [discreteSeriesGKModule_ρ_apply_coe, LieSubmodule.coe_smul,
-    ← CompactWeightModule.sum_smul_weightVector (v : CompactWeightModule (k : ℂ) μ), map_sum,
-    Finset.smul_sum]
-  refine Finset.sum_congr rfl fun ℓ hℓ ↦ ?_
-  have hmem := mem_discreteSeriesWeights_of_equivFinsupp_ne_zero v.property
-    (Finsupp.mem_support_iff.1 hℓ)
-  have hdet : ((-1 : Matrix.orthogonalGroup (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
-    simp [Unitary.coe_neg, Matrix.det_neg]
-  have hpow : (-1 : ℂ) ^ ℓ = (-1) ^ k := by
-    have h (n : ℕ) : (-1 : ℂ) ^ (k + 2 * n) = (-1) ^ k := by rw [pow_add, pow_mul]; simp
-    obtain ⟨n, rfl | rfl⟩ := exists_eq_of_mem_discreteSeriesWeights hmem
-    · rw [zpow_natCast, h]
-    · rw [zpow_neg, zpow_natCast, h, ← inv_pow, inv_neg_one]
-  rw [map_smul, CompactWeightModule.orthogonalRep_weightVector, orthogonalSign_of_det_eq_one hdet,
-    one_mul, orthogonalPhase_neg_one, hpow, smul_comm]
+    CompactWeightModule.orthogonalRep_neg_one_apply hv, ZMod.val_natCast,
+    ← neg_one_pow_eq_pow_mod_two]
 
 /-- **`D_k(μ)` is an irreducible `(𝔤𝔩₂(ℂ), O(2))`-module** for `k ≥ 1`: its only
 `(𝔤𝔩₂(ℂ), O(2))`-submodules are `⊥` and `⊤`. -/

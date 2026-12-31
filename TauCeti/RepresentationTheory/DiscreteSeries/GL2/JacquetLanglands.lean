@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.Matching.Basic
+public import TauCeti.Algebra.Quaternion.Matching.Rotation
 public import TauCeti.RepresentationTheory.DiscreteSeries.GL2.Character
 public import TauCeti.RepresentationTheory.DiscreteSeries.GL2.Twist
 public import TauCeti.RepresentationTheory.HamiltonUnits.SymmetricPower
@@ -28,21 +28,21 @@ We prove three properties of it.
 
 * The two sides have the same central character `t ↦ |t| ^ (k - 2 + 2s) * sgn(t) ^ k` of `ℝˣ`. On
   `D_k(μ)` this is the action of `-1 ∈ O(2)` and of the identity matrix in `𝔤𝔩₂(ℂ)`.
-* Their characters are opposite on matching elliptic elements: a quaternion `q` and a
+* Their characters are opposite on matching elliptic elements, that is, a quaternion `q` and a
   matrix `r • r_θ`, for `r > 0` and a rotation `r_θ`, whose reduced trace and norm are the trace
-  and determinant of the matrix.
+  and determinant of the matrix. This is an identity of integrals over the angle `θ`, against a
+  function `f` with `f / sin` integrable: the symmetric sum over the weights of `D_k` converges at
+  no single `θ`.
 * The correspondence is injective on isomorphism classes.
 
 The limit `D_1` of the discrete series corresponds to no representation of `ℍˣ`.
 
 ## Main results
 
-* `QuaternionAlgebra.IsMatching.norm_eq_and_re_eq`: a Hamilton quaternion that matches `r • r_θ`
-  has norm `r` and real part `r cos θ`.
 * `TauCeti.hamiltonSymPower_map_algebraMap_apply_of_two_le` and
   `TauCeti.discreteSeriesGKModule_ρ_neg_one_eq_realUnitsCharacter`: the central characters.
 * `TauCeti.hasSum_discreteSeriesGKModule_neg_integral_character_hamiltonSymPower`: the character
-  identity.
+  identity, integrated over the angle.
 * `TauCeti.exists_bijective_discreteSeriesGKModuleHom_iff_nonempty_equiv_hamiltonSymPower`: the
   correspondence is well defined and injective on isomorphism classes.
 
@@ -59,19 +59,6 @@ open scoped TensorProduct
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-- A Hamilton quaternion that matches the matrix `r • r_θ`, with `r ≥ 0` and `r_θ` a rotation, has
-norm `r` and real part `r cos θ`. -/
-theorem QuaternionAlgebra.IsMatching.norm_eq_and_re_eq {q : ℍ[ℝ]} {r θ : ℝ} (hr : 0 ≤ r)
-    (h : QuaternionAlgebra.IsMatching q
-      (r • (orthogonalRotation θ : Matrix (Fin 2) (Fin 2) ℝ))) :
-    ‖q‖ = r ∧ q.re = r * Real.cos θ := by
-  obtain ⟨htr, hdet⟩ := QuaternionAlgebra.isMatching_iff.1 h
-  rw [← normSq_eq_normForm, normSq_eq_norm_mul_self, det_smul, det_orthogonalRotation,
-    Fintype.card_fin, mul_one, sq] at hdet
-  rw [QuaternionAlgebra.reducedTrace_apply, trace_smul, coe_orthogonalRotation,
-    trace_fin_two_of, smul_eq_mul] at htr
-  exact ⟨(mul_self_inj (norm_nonneg q) hr).1 hdet.symm, by linear_combination -htr / 2⟩
-
 namespace TauCeti
 
 variable {k : ℕ}
@@ -81,9 +68,8 @@ theorem hamiltonSymPower_map_algebraMap_apply_of_two_le (hk : 2 ≤ k) (s : ℂ)
     (v : Sym[ℂ]^(k - 2)(Fin 2 → ℂ)) :
     hamiltonSymPower (k - 2) s (Units.map (algebraMap ℝ ℍ[ℝ]) t) v =
       (realUnitsCharacter (k - 2 + 2 * s) k t : ℂ) • v := by
-  have h2 : (2 : ZMod 2) = 0 := rfl
   rw [hamiltonSymPower_map_algebraMap_apply, Nat.cast_sub hk, Nat.cast_sub hk, Nat.cast_ofNat,
-    Nat.cast_ofNat, h2, sub_zero]
+    Nat.cast_ofNat, CharTwo.two_eq_zero (R := ZMod 2), sub_zero]
 
 /-- **The sign of the central character of `D_k(μ)`**: the element `-1` acts by the value at `-1` of
 the character `t ↦ |t| ^ μ * sgn(t) ^ k`. The derivative of this character along the positive

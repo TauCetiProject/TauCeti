@@ -353,6 +353,11 @@ theorem orthogonalSign_mul (g h : orthogonalGroup (Fin 2) ℝ) :
 theorem orthogonalSign_one : orthogonalSign 1 = 1 :=
   orthogonalSign_of_det_eq_one (by simp)
 
+/-- The sign of `-1`, the rotation by `π`, is `1`. -/
+@[simp]
+theorem orthogonalSign_neg_one : orthogonalSign (-1) = 1 :=
+  orthogonalSign_of_det_eq_one (by simp [Unitary.coe_neg, det_neg])
+
 /-- The sign `g ↦ det g = ±1` of `O(2)`, as a homomorphism to `ℤˣ`. -/
 def orthogonalSignHom : orthogonalGroup (Fin 2) ℝ →* ℤˣ where
   toFun g := ⟨orthogonalSign g, orthogonalSign g, orthogonalSign_mul_self g,
