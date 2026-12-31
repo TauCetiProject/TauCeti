@@ -218,20 +218,20 @@ theorem facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule (K : Simplex ℝ F (n 
 bounded together with its gradient on the open cell, the facet trace of `ψ u` is `ψ` times the
 facet trace of `u`. -/
 theorem facetTrace_contDiffSMul_ae (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
-    (hp : p ≠ ⊤) (i : Fin (n + 2)) {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ K.cellOpen, |ψ x| ≤ M) (hgM : ∀ x ∈ K.cellOpen, ‖∇ ψ x‖ ≤ M)
     (u : W1p μ K.cellOpen p) :
-    K.facetTrace hF hp i (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+    K.facetTrace hF hp i (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[
       (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior]
       fun x => ψ x * K.facetTrace hF hp i u x := by
   let := nontrivial_of_finrank_eq_succ hF
   -- Transport the corresponding statement for the trace on the frontier of the open cell.
-  filter_upwards [K.coeFn_facetTrace hF hp i (W1p.contDiffSMul ψ hψ hM hψM hgM u),
+  filter_upwards [K.coeFn_facetTrace hF hp i (W1p.contDiffSMul ψ hψ hψM hgM u),
     K.coeFn_facetTrace hF hp i u,
     ae_mono (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i)
       (W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae (E := EuclideanSpace ℝ (Fin n)) hp
         (by simpa only [coe_cellOpen] using K.isLipschitzDomain_interior_closedInterior hF)
-        (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior) hψ hM hψM hgM u)]
+        (by simpa only [coe_cellOpen] using K.isBounded_interior_closedInterior) hψ hψM hgM u)]
     with x h₁ h₂ h₃
   rw [h₁, h₃, h₂]
 

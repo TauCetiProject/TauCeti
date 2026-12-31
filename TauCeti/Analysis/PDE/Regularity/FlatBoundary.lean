@@ -165,15 +165,15 @@ theorem exists_isWeakSolutionDirichlet_ae_eq_on_of_inter_eq {M : ℝ}
     rw [← hΩU] at hxU
     exact ⟨hxU.1, hx.2⟩
   -- A cutoff `ψ` equal to one near `S` and supported in `W`; then `ψ u ∈ H¹₀(Ω ∩ W)`.
-  obtain ⟨ψ, N, hψ, -, hψ1, hψc, hψs, hN, hψN, hgradN⟩ :=
+  obtain ⟨ψ, N, hψ, -, hψ1, hψc, hψs, -, hψN, hgradN⟩ :=
     hS.exists_contDiff_cutoff_with_bounds W.isOpen hSW
   have hψS : ∀ x ∈ S, ψ =ᶠ[nhds x] fun _ => (1 : ℝ) := fun x hx =>
     mem_interior_iff_mem_nhds.1 (hψ1 hx)
-  have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU hu0 hψ hψc hψs hN hψN hgradN
+  have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU hu0 hψ hψc hψs hψN hgradN
   -- Extended by zero, `ψ u` solves an equation on all of `H`.
   obtain ⟨w, g, hw, hg, hwv, hwg⟩ :=
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem hM hK hΩ₁H hu hψ hψc
-      (fun x hx => hHW ⟨hx.2, hψs hx.1⟩) hN _ _ hmem
+      (fun x hx => hHW ⟨hx.2, hψs hx.1⟩) _ _ hmem
   -- On `S ∩ H ⊆ Ω ∩ W`, where `ψ` is one nearby, `ψ u` and its forcing are `u` and `f`.
   refine ⟨w, g, hw, ?_, ?_, ?_⟩
   · filter_upwards [hwv, ae_restrict_of_ae (ae_imp_of_ae_restrict (W1p.value_restrictL_ae hΩ₁ u)),
@@ -284,19 +284,19 @@ omit [DecidableEq ι] in
 everywhere on `H` with `ψ u` extended by zero, where `u ∈ H¹(Ω)`, `ψ u ∈ H¹₀(Ω)` and
 `|ψ|, ‖∇ψ‖ ≤ N` on `Ω`, then `‖w‖ ≤ 2 N ‖u‖`. -/
 theorem norm_coe_le_of_value_ae_eq_indicator (hΩH : Omega ≤ H) {ψ : EuclideanSpace ℝ ι → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) {N : ℝ} (hN : 0 ≤ N) (hψN : ∀ x ∈ Omega, |ψ x| ≤ N)
+    (hψ : ContDiff ℝ ∞ ψ) {N : ℝ} (hψN : ∀ x ∈ Omega, |ψ x| ≤ N)
     (hgradN : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ N) {u : W1p mu Omega 2}
-    (hmem : W1p.contDiffSMul ψ hψ hN hψN hgradN u ∈ w1p0Submodule mu Omega 2) {w : W1p0 mu H 2}
+    (hmem : W1p.contDiffSMul ψ hψ hψN hgradN u ∈ w1p0Submodule mu Omega 2) {w : W1p0 mu H 2}
     (hwv : W1p.value (w : W1p mu H 2) =ᵐ[mu.restrict H]
       (Omega : Set (EuclideanSpace ℝ ι)).indicator fun x => ψ x * W1p.value u x) :
     ‖(w : W1p mu H 2)‖ ≤ 2 * N * ‖u‖ := by
   have hweq : w = W1p0.extendByZeroL hΩH ⟨_, hmem⟩ := by
     refine Subtype.ext (W1p.ext_value (Lp.ext ?_))
-    filter_upwards [hwv, W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ hN _ _ _ hmem]
+    filter_upwards [hwv, W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ _ _ _ hmem]
       with x h₁ h₂
     exact h₁.trans h₂.symm
   rw [Submodule.norm_coe, hweq, W1p0.norm_extendByZeroL]
-  exact W1p.norm_contDiffSMul_le hψ hN _ _ _
+  exact W1p.norm_contDiffSMul_le hψ _ _ _
 
 /-! ### `H^{m+2}` regularity near a flat part of the boundary -/
 
@@ -318,15 +318,15 @@ private theorem exists_wkp_value_ae_eq_indicator_of_bddDerivOn (hν : ν ≠ 0)
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 (Wkp.firstOrder m U) (v : W1p mu Omega 2) =
       ∫ x in Omega, Wkp.value m F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
     {ψ : EuclideanSpace ℝ ι → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
-    (hts : tsupport ψ ∩ H ⊆ (Omega : Set (EuclideanSpace ℝ ι))) {N : ℝ} (hN : 0 ≤ N)
+    (hts : tsupport ψ ∩ H ⊆ (Omega : Set (EuclideanSpace ℝ ι))) {N : ℝ}
     (hψN : ∀ x ∈ Omega, |ψ x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ N)
-    (hmem : W1p.contDiffSMul ψ hψ hN hψN hgradN (Wkp.firstOrder m U) ∈
+    (hmem : W1p.contDiffSMul ψ hψ hψN hgradN (Wkp.firstOrder m U) ∈
       w1p0Submodule mu Omega 2) :
     ∃ W : Wkp mu H 2 (m + 2), ∀ᵐ x ∂mu.restrict H, Wkp.value (m + 2) W x =
       (Omega : Set (EuclideanSpace ℝ ι)).indicator
         (fun y => ψ y * W1p.value (Wkp.firstOrder m U) y) x := by
   obtain ⟨w, G, hw, hwv⟩ := exists_isWeakSolutionDirichlet_value_ae_eq_indicator hM hK hΩH m
-    (fun i j => contDiffOn_univ.1 (hbd i j).contDiffOn) F U hu hψ hψc hts hN hψN hgradN hmem
+    (fun i j => contDiffOn_univ.1 (hbd i j).contDiffOn) F U hu hψ hψc hts hψN hgradN hmem
   -- The derivatives of order at most `m + 1` of the entries of `a` have a common bound.
   choose C hC using fun i j => (hbd i j).exists_bound
   obtain ⟨C', hC'⟩ := (finite_range fun p : ι × ι => C p.1 p.2).bddAbove
@@ -414,15 +414,15 @@ private theorem exists_value_eq_value_restrictL_of_bddDerivOn (hν : ν ≠ 0)
       rw [hU2]
       exact energyFormH1_restrictL_eq_setIntegral_restrictL hΩ₁ hu v
     -- A cutoff `ψ` equal to one near `closure V` and supported in `W`; then `ψ u ∈ H¹₀(Ω₁)`.
-    obtain ⟨ψ, N, hψ, -, hψ1, hψc, hψs, hN, hψN, hgradN⟩ :=
+    obtain ⟨ψ, N, hψ, -, hψ1, hψc, hψs, -, hψN, hgradN⟩ :=
       hV.exists_contDiff_cutoff_with_bounds hWo hVW
     have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU' hu0
-      hψ hψc hψs hN hψN hgradN
+      hψ hψc hψs hψN hgradN
     -- `ψ u` extends to a Dirichlet solution on `H` with `W^{m+1,2}` forcing, so it is
     -- `W^{m+3,2}` there; on `Ω ∩ V`, where `ψ = 1`, it is `u`.
     have hΩ₁H : Ω₁ ≤ H := fun x hx => (hΩH x (hWU' hx.2)).1 hx.1
     obtain ⟨W3, hW3⟩ := exists_wkp_value_ae_eq_indicator_of_bddDerivOn hν hHc hH ha hK hM
-      hΩ₁H (m + 1) hbd hu₁ hψ hψc (fun x hx => ⟨(hΩH x (hWU' (hψs hx.1))).2 hx.2, hψs hx.1⟩) hN _ _
+      hΩ₁H (m + 1) hbd hu₁ hψ hψc (fun x hx => ⟨(hΩH x (hWU' (hψs hx.1))).2 hx.2, hψs hx.1⟩) _ _
       (hU2 ▸ hmem)
     exact ⟨_, value_restrictL_eq_value_restrictL_of_eqOn_one hΩ₁ hΩ₁H
       (fun x hx => ⟨hx.1, subset_closure.trans hVW hx.2⟩)
