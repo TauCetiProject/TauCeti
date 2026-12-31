@@ -12,6 +12,7 @@ import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.HomotopyGroup
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Op
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Comma
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.HomotopyCartesian
+import TauCeti.CategoryTheory.Category.ULift
 import TauCeti.CategoryTheory.Comma.Projection
 import TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalence.Basic
 import TauCeti.Topology.Homotopy.HomotopyPullback.Contractible
@@ -494,8 +495,8 @@ theorem isWeakHomotopyEquivalence_structuredArrow_map_iff (L : F.Cleavage) {d d'
       (L.pullback g).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
   have h := (L.pullbackToStructuredArrow g).classifyingSpaceHomotopy
   rw [← (isWeakHomotopyEquivalence_toStructuredArrow L d').precomp_iff,
-    ← (isWeakHomotopyEquivalence_toStructuredArrow L d).postcomp_iff, ← TopCat.hom_comp,
-    ← TopCat.hom_comp, ← classifyingSpaceMap_comp, ← classifyingSpaceMap_comp]
+    ← (isWeakHomotopyEquivalence_toStructuredArrow L d).postcomp_iff]
+  simp only [← TopCat.hom_comp, ← classifyingSpaceMap_comp]
   exact ⟨fun hg ↦ hg.of_homotopic ⟨h.symm⟩, fun hg ↦ hg.of_homotopic ⟨h⟩⟩
 
 /-- For a functor `F` with a cocleavage, composition with `g : d ⟶ d'` induces a weak homotopy
@@ -508,8 +509,8 @@ theorem isWeakHomotopyEquivalence_costructuredArrow_map_iff (K : F.Cocleavage) {
       (K.pushforward g).classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
   have h := (K.toCostructuredArrowPushforward g).classifyingSpaceHomotopy
   rw [← (isWeakHomotopyEquivalence_toCostructuredArrow K d).precomp_iff,
-    ← (isWeakHomotopyEquivalence_toCostructuredArrow K d').postcomp_iff, ← TopCat.hom_comp,
-    ← TopCat.hom_comp, ← classifyingSpaceMap_comp, ← classifyingSpaceMap_comp]
+    ← (isWeakHomotopyEquivalence_toCostructuredArrow K d').postcomp_iff]
+  simp only [← TopCat.hom_comp, ← classifyingSpaceMap_comp]
   exact ⟨fun hg ↦ hg.of_homotopic ⟨h⟩, fun hg ↦ hg.of_homotopic ⟨h.symm⟩⟩
 
 /-- **Quillen's Theorem B for prefibred functors**: let `L` be a cleavage of `F`, which exists if
@@ -577,14 +578,6 @@ theorem isWeakHomotopyEquivalence_toHomotopyFiber_iff {J : Type u₁} [Category.
   -- Replace `F` by the functor `F'` which it induces between small categories in one universe.
   let F' : AsSmall.{max u₃ v₃} C ⥤ AsSmall.{max u₂ v₂} D := AsSmall.down ⋙ F ⋙ AsSmall.up
   have w : AsSmall.up ⋙ F' = F ⋙ AsSmall.up := rfl
-  have : (AsSmall.up : C ⥤ AsSmall.{max u₃ v₃} C).IsEquivalence :=
-    AsSmall.equiv.isEquivalence_functor
-  have : (AsSmall.down : AsSmall.{max u₃ v₃} C ⥤ C).IsEquivalence :=
-    AsSmall.equiv.isEquivalence_inverse
-  have : (AsSmall.up : D ⥤ AsSmall.{max u₂ v₂} D).IsEquivalence :=
-    AsSmall.equiv.isEquivalence_functor
-  have : (AsSmall.down : AsSmall.{max u₂ v₂} D ⥤ D).IsEquivalence :=
-    AsSmall.equiv.isEquivalence_inverse
   have : IsGroupoid (AsSmall.{max u₂ v₂} D) := ⟨fun f ↦ isIso_of_reflects_iso f AsSmall.down⟩
   have : (AsSmall.down : AsSmall.{max u₃ v₃} C ⥤ C).IsIsofibration :=
     .of_obj_surjective _ fun X ↦ ⟨AsSmall.up.obj X, rfl⟩

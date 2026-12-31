@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
 public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Prod
+import TauCeti.CategoryTheory.Category.ULift
 import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 import TauCeti.Topology.Homotopy.HomotopyGroup.Product
 
@@ -255,10 +256,6 @@ theorem isWeakHomotopyEquivalence_mapOfFunctor {C : Type u₁} [Category.{v₁} 
     [Category.{v₂} D] (F : C ⥤ D) [F.IsLeftAdjoint] :
     (mapOfFunctor F).IsWeakHomotopyEquivalence := by
   -- Compare `F` with the functor `F'` which it induces between small categories in one universe.
-  have : (AsSmall.down : AsSmall.{max u₂ v₂} C ⥤ C).IsEquivalence :=
-    AsSmall.equiv.isEquivalence_inverse
-  have : (AsSmall.up : D ⥤ AsSmall.{max u₁ v₁} D).IsEquivalence :=
-    AsSmall.equiv.isEquivalence_functor
   let F' : AsSmall.{max u₂ v₂} C ⥤ AsSmall.{max u₁ v₁} D := AsSmall.down ⋙ F ⋙ AsSmall.up
   have h : (asSmallHomeomorph D).toContinuousMap.comp (mapOfFunctor F) =
       F'.classifyingSpaceMap.hom.comp (asSmallHomeomorph C).toContinuousMap := by
@@ -266,7 +263,7 @@ theorem isWeakHomotopyEquivalence_mapOfFunctor {C : Type u₁} [Category.{v₁} 
       ContinuousMap.ext asSmallHomeomorph_apply_eq_mapOfFunctor
     have hD : (asSmallHomeomorph.{max u₁ v₁} D).toContinuousMap = mapOfFunctor AsSmall.up :=
       ContinuousMap.ext asSmallHomeomorph_apply_eq_mapOfFunctor
-    rw [hC, hD, ← mapOfFunctor_eq_classifyingSpaceMap, ← mapOfFunctor_comp, ← mapOfFunctor_comp]
+    simp only [hC, hD, ← mapOfFunctor_eq_classifyingSpaceMap, ← mapOfFunctor_comp]
     -- By definition, `F'` restricted along `AsSmall.up` is `F` followed by `AsSmall.up`.
     rfl
   rw [← (asSmallHomeomorph D).isWeakHomotopyEquivalence.postcomp_iff, h]

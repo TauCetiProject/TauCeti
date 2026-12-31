@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Comma
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Localization
-public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
+public import TauCeti.CategoryTheory.FiberedCategory.GroupExtension
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.HomotopyGroup
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.PiZero
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.TheoremB
@@ -63,16 +63,7 @@ universe u₁ u₂ u₃
 
 namespace MonoidHom
 
-variable {E : Type u₂} {G : Type u₃} [Group E] [Group G]
-
-/-- A surjective homomorphism of groups is an isofibration of categories with one object. -/
-theorem isIsofibration_toFunctor {φ : E →* G} (hφ : Function.Surjective φ) :
-    φ.toFunctor.IsIsofibration :=
-  have : φ.toFunctor.Full := ⟨fun g ↦ hφ g⟩
-  have : φ.toFunctor.ReflectsIsomorphisms := ⟨fun _ _ ↦ inferInstance⟩
-  .of_obj_surjective _ Function.surjective_id
-
-variable (φ : E →* G)
+variable {E : Type u₂} {G : Type u₃} [Group E] [Group G] (φ : E →* G)
 
 /-- **The homotopy fibre of `Bφ` has one path component for each left coset of the image of `φ`.**
 The coset of `g` corresponds to the component of the vertex of `BE` with the edge path of `g`. -/
@@ -80,11 +71,9 @@ noncomputable def quotientRangeEquivZerothHomotopy :
     G ⧸ φ.range ≃
       ZerothHomotopy (MappingPathFiber (mapOfFunctor φ.toFunctor) (vertex (SingleObj.star G))) :=
   (Quotient.congr (singleObjMulEquiv G).toEquiv fun g g' ↦ by
-    rw [QuotientGroup.leftRel_apply, QuotientGroup.leftRel_apply, MulEquiv.toEquiv_eq_coe,
-      MulEquiv.coe_toEquiv, ← map_inv, ← map_mul, MonoidHom.mem_range, MonoidHom.mem_range]
-    refine Iff.trans (exists_congr fun e ↦ ?_) (singleObjMulEquiv E).surjective.exists.symm
-    exact ((Eq.congr_left (mapOfEq_singleObjMulEquiv φ e)).trans
-      (singleObjMulEquiv G).injective.eq_iff).symm).trans
+    have h (e : E) := mapOfEq_singleObjMulEquiv φ e
+    simp [QuotientGroup.leftRel_apply, ← map_inv, ← map_mul,
+      (singleObjMulEquiv E).surjective.exists, h, -singleObjMulEquiv_apply]).trans
     (MappingPathFiber.quotientRangeEquivZerothHomotopy _
       (mapOfFunctor_vertex φ.toFunctor (SingleObj.star E)))
 
@@ -118,28 +107,6 @@ namespace GroupExtension
 
 variable {N : Type u₁} {E : Type u₂} {G : Type u₃} [Group N] [Group E] [Group G]
   (S : GroupExtension N E G)
-
-/-- The composite `SingleObj N ⥤ SingleObj E ⥤ SingleObj G` of a group extension is constant. -/
-theorem inl_toFunctor_comp_rightHom_toFunctor :
-    S.inl.toFunctor ⋙ S.rightHom.toFunctor =
-      (Functor.const (SingleObj N)).obj (SingleObj.star G) :=
-  -- By definition, the functor of the trivial homomorphism is constant.
-  congrArg MonoidHom.toFunctor S.rightHom_comp_inl
-
-/-- The kernel of a group extension, as a category with one object, is equivalent to the strict
-fibre of `SingleObj E ⥤ SingleObj G`. -/
-theorem isEquivalence_inducedFunctor_inl :
-    (Functor.Fiber.inducedFunctor S.inl_toFunctor_comp_rightHom_toFunctor).IsEquivalence where
-  faithful := ⟨fun {_ _ m n} h ↦ S.inl_injective (congrArg Functor.Fiber.fiberInclusion.map h)⟩
-  full := ⟨fun {X Y} f ↦ by
-    -- A morphism of the strict fibre is an element of `E` which lies over `1`.
-    obtain ⟨n, hn⟩ : (f.val : E) ∈ S.inl.range := by
-      have := f.property
-      have h : 𝟙 (SingleObj.star G) = S.rightHom f.val := by
-        simpa using IsHomLift.fac S.rightHom.toFunctor (𝟙 (SingleObj.star G)) f.val
-      rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, ← h, SingleObj.id_as_one]
-    exact ⟨n, Functor.Fiber.hom_ext hn⟩⟩
-  essSurj := ⟨fun x ↦ ⟨SingleObj.star N, ⟨eqToIso (Subtype.ext rfl)⟩⟩⟩
 
 /-- For a group extension `1 → N → E → G → 1`, the map from `BN` to the homotopy fibre of `BE → BG`
 given by the map `BN → BE` and constant paths. -/

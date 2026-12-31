@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
@@ -35,6 +36,8 @@ base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalenc
   an isofibration is replete, and the converse for full functors reflecting isomorphisms.
 * `CategoryTheory.Functor.IsIsofibration.of_obj_surjective`: full functors that reflect
   isomorphisms and are surjective on objects are isofibrations.
+* `MonoidHom.isIsofibration_toFunctor`: a surjective homomorphism of groups is an isofibration of
+  categories with one object.
 * `CategoryTheory.ObjectProperty.isIsofibration_ι_iff` and
   `CategoryTheory.ObjectProperty.isIsofibration_ι`: the inclusion of a full subcategory is an
   isofibration iff the subcategory is replete.
@@ -266,3 +269,16 @@ instance isIsofibration_ι [P.IsClosedUnderIsomorphisms] : P.ι.IsIsofibration :
   P.isIsofibration_ι_iff.mpr inferInstance
 
 end CategoryTheory.ObjectProperty
+
+namespace MonoidHom
+
+variable {E G : Type*} [Group E] [Group G]
+
+/-- A surjective homomorphism of groups is an isofibration of categories with one object. -/
+theorem isIsofibration_toFunctor {φ : E →* G} (hφ : Function.Surjective φ) :
+    φ.toFunctor.IsIsofibration :=
+  have : φ.toFunctor.Full := ⟨fun g ↦ hφ g⟩
+  have : φ.toFunctor.ReflectsIsomorphisms := ⟨fun _ _ ↦ inferInstance⟩
+  .of_obj_surjective _ Function.surjective_id
+
+end MonoidHom

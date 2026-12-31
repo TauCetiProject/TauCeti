@@ -524,10 +524,9 @@ theorem map_comp_toHomotopyFiber {J' : Type u₄} [Category.{v₄} J'] {C' : Typ
       ((mapOfFunctor_vertex E d).trans (congrArg vertex hd))).comp (toHomotopyFiber K F h) =
       (toHomotopyFiber K' F' h').comp (mapOfFunctor A) := by
   refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
-  rw [ContinuousMap.comp_apply, MappingPathFiber.map_val, toHomotopyFiber_val,
-    ContinuousMap.comp_apply, toHomotopyFiber_val, ← ContinuousMap.comp_apply,
-    ← ContinuousMap.comp_apply, ← mapOfFunctor_comp, ← mapOfFunctor_comp, hK]
-  exact Prod.ext rfl (by ext; simp [hd])
+  have hB : mapOfFunctor B (mapOfFunctor K p) = mapOfFunctor K' (mapOfFunctor A p) := by
+    simpa using congr(mapOfFunctor $hK p)
+  ext <;> simp [hB, hd]
 
 /-- For the inclusion of the strict fibre of `F` over `d`, the map `toHomotopyFiber` is the map
 `F.classifyingSpaceFiberMap d` followed by the inclusion of the fibre of `BF` as constant paths. The
@@ -542,8 +541,6 @@ theorem map_id_comp_toHomotopyFiber_fiberInclusion {C D : Type (max u v)} [Categ
       (MappingPathFiber.ofFiber F.classifyingSpaceMap.hom (vertex d)).comp
         (F.classifyingSpaceFiberMap d) := by
   refine ContinuousMap.ext fun p ↦ Subtype.ext ?_
-  rw [ContinuousMap.comp_apply, MappingPathFiber.map_val, toHomotopyFiber_val,
-    ContinuousMap.comp_apply, MappingPathFiber.ofFiber_val, Functor.coe_classifyingSpaceFiberMap,
-    mapOfFunctor_eq_classifyingSpaceMap, ContinuousMap.id_comp, ContinuousMap.id_apply]
+  simp [mapOfFunctor_eq_classifyingSpaceMap]
 
 end TauCeti.CategoryTheory.classifyingSpace
