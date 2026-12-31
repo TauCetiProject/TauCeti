@@ -97,7 +97,8 @@ local notation "𝐙" => ModuleCat.of ℤ (ULift ℤ)
 
 namespace IsDelzant
 
--- The character lines, their first Chern classes and fundamental classes are built for `Type`.
+-- The first Chern classes of the lines of characters, and the fundamental classes, are built for
+-- `Type`.
 variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
   (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)

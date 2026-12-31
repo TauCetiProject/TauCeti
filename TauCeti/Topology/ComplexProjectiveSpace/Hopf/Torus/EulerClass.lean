@@ -239,7 +239,7 @@ theorem complexEulerClass_torusModel_line_prod_line [Fintype ι] {L : Type} [Nor
     [NormedSpace ℂ L'] [FiniteDimensional ℂ L'] [NormedSpace ℝ L'] [IsScalarTower ℝ ℂ L']
     [DistribMulAction (ι → sphere (0 : ℂ) 1) L'] [SMulCommClass (ι → sphere (0 : ℂ) 1) ℂ L']
     [ContinuousSMul (ι → sphere (0 : ℂ) 1) L']
-    (a b : ι → ℤ) (hL : finrank ℂ L = 1) (hL' : finrank ℂ L' = 1)
+    (a b : ι → ℤ) (hL : finrank ℂ L = 1)
     (hsmul : ∀ (t : ι → sphere (0 : ℂ) 1) (v : L), t • v = (∏ i, torusCoordinate i ^ a i) t • v)
     (hsmul' : ∀ (t : ι → sphere (0 : ℂ) 1) (v : L'), t • v = (∏ i, torusCoordinate i ^ b i) t • v)
     (h : finrank ℂ (L × L') = 1 + 1) :
@@ -253,6 +253,7 @@ theorem complexEulerClass_torusModel_line_prod_line [Fintype ι] {L : Type} [Nor
         (∑ i, b i • TopCat.singularCohomologyMap
           (TopCat.ofHom (ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i)) 2
           (hopfLineFirstChernClass n)) := by
+  have hL' : finrank ℂ L' = 1 := by rw [Module.finrank_prod, hL] at h; omega
   refine (complexEulerClass_torusModel_line_prod a (r' := 0) hL hsmul hL' h).trans
     (congrArg _ ?_)
   rw [← characterFirstChernClass_torusModel_prod_zpow,

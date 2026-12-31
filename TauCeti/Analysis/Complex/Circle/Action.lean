@@ -38,8 +38,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] (χ : G →ₜ* Circle)
 /-- The action of `G` on `ℂ` through a continuous character `χ : G →ₜ* U(1)`, in which `g` acts as
 multiplication by `χ g` (`ContinuousMonoidHom.distribMulActionComplex_smul`). It is explicit data,
 not an instance: `ℂ` has one such action for every character, and the circle already acts on it by
-multiplication. At `G = Circle` instance search still finds that action of Mathlib, even under
-`letI := χ.distribMulActionComplex`, so statements typed at the concrete group `Circle` must use
+multiplication. At a concrete group that already acts on `ℂ`, such as `Circle` (`Circle.instSMul`)
+or `ℂˣ` (`Units.instSMul`), instance search can still find that action, which ignores `χ`, even
+under `letI := χ.distribMulActionComplex`. So statements typed at such a group must use
 `ContinuousMonoidHom.distribMulActionComplex_smul` or `TauCeti.CharacterLineBundle`, never `•`
 under a `letI`. See library note [reducible non-instances]. -/
 abbrev distribMulActionComplex : DistribMulAction G ℂ :=

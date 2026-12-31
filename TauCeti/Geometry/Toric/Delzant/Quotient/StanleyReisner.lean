@@ -125,7 +125,7 @@ private theorem exists_reducedMomentMap_apply_ne_of_isNonface {ι N V : Type} [A
 
 namespace IsDelzant
 
--- The character lines and their first Chern classes are built for `Type`, so the facet classes
+-- The first Chern classes of the lines of characters are built for `Type`, so the facet classes
 -- are too.
 variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
