@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Frobenius
-public import Mathlib.Algebra.GroupWithZero.Action.Regular
+public import Mathlib.Algebra.Regular.SMul
 public import TauCeti.Algebra.Colimit.Module.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -24,9 +24,9 @@ The theorem `LinearMap.Perfection.existsUnique_lift` gives the universal propert
 for equivariant linear maps to modules with bijective Frobenius. The construction
 is functorial and kills exactly the locally nilpotent part of a module.
 
-For a Frobenius-semilinear endomorphism of a module over a commutative semiring of
-exponential characteristic `p` with additive group structure on the module, any scalar
-regular on the module is regular on its perfection (`IsSMulRegular.perfection`).
+If every iterate of the scalar endomorphism sends a scalar to one regular on the module,
+that scalar is regular on the perfection (`LinearMap.Perfection.isSMulRegular`).
+For Frobenius this follows from regularity of the scalar itself (`IsSMulRegular.perfection`).
 
 This is the Frobenius module perfection of Bhatt and Lurie, *A Riemann–Hilbert
 correspondence in positive characteristic*, §§2 and 9.
@@ -400,23 +400,33 @@ public theorem of_bijective_iff : Bijective (of F) ↔ Bijective F := by
   rw [← h.of_comp_iff' F, (semiconj_of F).comp_eq]
   exact (frobenius_bijective F).comp h
 
+/-- A scalar acts injectively on the perfection if every iterate of the scalar
+endomorphism sends it to a scalar acting injectively on the original module. -/
+public theorem isSMulRegular {w : R} (hw : ∀ n, IsSMulRegular M (σ^[n] w)) :
+    IsSMulRegular F.Perfection w := by
+  intro a b h
+  dsimp only at h
+  obtain ⟨i, x, rfl⟩ := exists_eq_mk a
+  obtain ⟨j, y, rfl⟩ := exists_eq_mk b
+  rw [← mk_add_iterate_apply i j x, ← mk_add_iterate_apply j i y, Nat.add_comm j i] at h ⊢
+  rw [smul_mk, smul_mk, mk_eq_mk_iff] at h
+  obtain ⟨k, hk⟩ := h
+  rw [TauCeti.iterate_map_smulₛₗ F, TauCeti.iterate_map_smulₛₗ F,
+    ← Function.iterate_add_apply] at hk
+  exact mk_eq_mk_iff.mpr ⟨k, hw (k + (i + j)) hk⟩
+
 end Perfection
 end LinearMap
-
 
 public section
 
 /-- If `F` is semilinear over the Frobenius of a commutative semiring of exponential
 characteristic `p`, then any scalar regular on `M` is regular on the perfection of `F`. -/
-theorem IsSMulRegular.perfection {R M : Type*} [CommSemiring R] [AddCommGroup M]
+theorem IsSMulRegular.perfection {R M : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] {p : ℕ} [ExpChar R p] {w : R} (hw : IsSMulRegular M w)
     (F : M →ₛₗ[frobenius R p] M) : IsSMulRegular F.Perfection w := by
-  refine isSMulRegular_iff_right_eq_zero_of_smul.mpr ?_
-  intro z hz
-  obtain ⟨i, x, rfl⟩ := LinearMap.Perfection.exists_eq_mk z
-  rw [LinearMap.Perfection.smul_mk, LinearMap.Perfection.mk_eq_zero_iff] at hz
-  obtain ⟨k, hk⟩ := hz
-  rw [TauCeti.iterate_map_smulₛₗ F, ← Function.iterate_add_apply, iterate_frobenius] at hk
-  exact LinearMap.Perfection.mk_eq_zero_iff.mpr ⟨k, (hw.pow _).right_eq_zero_of_smul hk⟩
+  exact LinearMap.Perfection.isSMulRegular (F := F) fun n ↦ by
+    rw [iterate_frobenius]
+    exact hw.pow _
 
 end
