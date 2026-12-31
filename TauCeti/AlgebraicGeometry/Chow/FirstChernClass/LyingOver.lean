@@ -27,18 +27,18 @@ The proof is the dimension count of Fulton's: write `α` as the class of a `k`-c
 happens over the closure of the support of that cycle, which has dimension at most `k`, while the
 classes pushed forward have dimension `k + e - i > k`. To make this precise, the cycles on `P`
 lying over the points of `X` of dimension at most `k`
-(`AlgebraicGeometry.Scheme.Hom.cyclesLyingOver`) are stable under intersection with Cartier
+(`AlgebraicGeometry.Scheme.Hom.cyclesOverDimLE`) are stable under intersection with Cartier
 divisors, since the points of `[D_v]` specialize `v` and their images specialize `p v`. Hence the
-subgroup `AlgebraicGeometry.Scheme.Hom.chowClassesLyingOver p k m` of `CH_m(P)` of their classes,
+subgroup `AlgebraicGeometry.Scheme.Hom.chowClassesOverDimLE p k m` of `CH_m(P)` of their classes,
 which contains the flat pullbacks of `k`-cycles and is killed by proper pushforward when `k < m`,
-is preserved by every `c₁(L) ∩ -` (`Chow.ChowGroup.c1_mem_chowClassesLyingOver`).
+is preserved by every `c₁(L) ∩ -` (`Chow.c1_mem_chowClassesOverDimLE`).
 
 ## Main declarations
 
-* `Chow.cartierIntersection_mem_cyclesLyingOver`: the cycles lying over the points of dimension at
+* `Chow.cartierIntersection_mem_cyclesOverDimLE`: the cycles lying over the points of dimension at
   most `k` are stable under intersection with Cartier divisors;
-* `Chow.ChowGroup.c1_mem_chowClassesLyingOver` and
-  `Chow.ChowGroup.c1Pow_mem_chowClassesLyingOver`: `c₁(L) ∩ -` and `c₁(L)^i ∩ -` preserve the
+* `Chow.c1_mem_chowClassesOverDimLE` and
+  `Chow.c1Pow_mem_chowClassesOverDimLE`: `c₁(L) ∩ -` and `c₁(L)^i ∩ -` preserve the
   classes lying over the points of dimension at most `k`;
 * `Chow.properPushforward_c1Pow_flatPullback_eq_zero`: `p_* (c₁(L)^i ∩ p^* α) = 0` for `i < e`.
 
@@ -62,53 +62,53 @@ variable {X Y : Scheme.{u}} {f : X ⟶ Y}
 
 /-- **Intersecting with Cartier divisors keeps cycles over the points of dimension at most `k`**:
 the set of points mapping to points of dimension at most `k` is stable under specialization. -/
-theorem cartierIntersection_mem_cyclesLyingOver [IsLocallyNoetherian X]
+theorem cartierIntersection_mem_cyclesOverDimLE [IsLocallyNoetherian X]
     (D : ∀ v : X, Scheme.CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme)
-    {k : ℤ} {β : AlgebraicCycle X ℤ} (hβ : β ∈ f.cyclesLyingOver k) :
-    cartierIntersection D β ∈ f.cyclesLyingOver k := by
+    {k : ℤ} {β : AlgebraicCycle X ℤ} (hβ : β ∈ f.cyclesOverDimLE k) :
+    cartierIntersection D β ∈ f.cyclesOverDimLE k := by
   -- A specialization `y'` of `y` has closure of dimension at most that of the closure of `y`.
   have hS : StableUnderSpecialization {y : Y | ∃ n : ℕ, height y = n ∧ (n : ℤ) ≤ k} := by
     rintro y y' h ⟨n, hn, hnk⟩
     obtain ⟨n', hn', hn'n⟩ :=
       ENat.le_natCast_iff.mp (hn ▸ height_mono (Scheme.le_iff_specializes.mpr h))
     exact ⟨n', hn', by omega⟩
-  exact Scheme.Hom.mem_cyclesLyingOver_iff.mpr fun x hx ↦
+  exact Scheme.Hom.mem_cyclesOverDimLE_iff.mpr fun x hx ↦
     support_cartierIntersection_subset_of_stableUnderSpecialization D (hS.preimage f.continuous)
-      (fun v hv ↦ Scheme.Hom.mem_cyclesLyingOver_iff.mp hβ v hv) hx
+      (fun v hv ↦ Scheme.Hom.mem_cyclesOverDimLE_iff.mp hβ v hv) hx
 
 end Cycles
 
-namespace ChowGroup
+section ChernClasses
 
 variable {X Y : Scheme.{u}} [IsLocallyNoetherian X] (κ : Type u) [Field κ] [X.Over (Spec (.of κ))]
   [LocallyOfFiniteType (X ↘ Spec (.of κ))]
 
 /-- **`c₁(L) ∩ -` preserves the classes lying over the points of dimension at most `k`**, for every
 line bundle `L` on `X`. -/
-theorem c1_mem_chowClassesLyingOver {f : X ⟶ Y} {k m : ℤ} (a : LineBundleClass X)
-    {γ : ChowGroup X (m + 1)} (hγ : γ ∈ f.chowClassesLyingOver k (m + 1)) :
-    c1 κ m a γ ∈ f.chowClassesLyingOver k m := by
-  obtain ⟨β, hβ, rfl⟩ := Scheme.Hom.mem_chowClassesLyingOver_iff.mp hγ
+theorem c1_mem_chowClassesOverDimLE {f : X ⟶ Y} {k m : ℤ} (a : LineBundleClass X)
+    {γ : ChowGroup X (m + 1)} (hγ : γ ∈ f.chowClassesOverDimLE k (m + 1)) :
+    c1 κ m a γ ∈ f.chowClassesOverDimLE k m := by
+  obtain ⟨β, hβ, rfl⟩ := Scheme.Hom.mem_chowClassesOverDimLE_iff.mp hγ
   choose D hD using fun v : X ↦ Scheme.CartierDivisor.toLineBundleClass_surjective
     (LineBundleClass.pullback (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι a)
   rw [c1_cycleClass, cyclesC1_eq_cycleClass κ fun v _ ↦ hD v]
-  refine Scheme.Hom.mem_chowClassesLyingOver_iff.mpr ⟨_, ?_, rfl⟩
+  refine Scheme.Hom.mem_chowClassesOverDimLE_iff.mpr ⟨_, ?_, rfl⟩
   rw [coe_cyclesCartierIntersection]
-  exact cartierIntersection_mem_cyclesLyingOver D hβ
+  exact cartierIntersection_mem_cyclesOverDimLE D hβ
 
 /-- **`c₁(L)^i ∩ -` preserves the classes lying over the points of dimension at most `k`**. -/
-theorem c1Pow_mem_chowClassesLyingOver {f : X ⟶ Y} {k m : ℤ} (a : LineBundleClass X) (i : ℕ)
-    {γ : ChowGroup X m} (hγ : γ ∈ f.chowClassesLyingOver k m) :
-    c1Pow κ a i γ ∈ f.chowClassesLyingOver k (m - i) := by
+theorem c1Pow_mem_chowClassesOverDimLE {f : X ⟶ Y} {k m : ℤ} (a : LineBundleClass X) (i : ℕ)
+    {γ : ChowGroup X m} (hγ : γ ∈ f.chowClassesOverDimLE k m) :
+    c1Pow κ a i γ ∈ f.chowClassesOverDimLE k (m - i) := by
   induction i with
   | zero =>
-    rwa [c1Pow_zero, Scheme.Hom.congr_mem_chowClassesLyingOver_iff]
+    rwa [c1Pow_zero, Scheme.Hom.congr_mem_chowClassesOverDimLE_iff]
   | succ i ih =>
     rw [c1Pow_succ]
-    exact c1_mem_chowClassesLyingOver κ a
-      ((Scheme.Hom.congr_mem_chowClassesLyingOver_iff _).mpr ih)
+    exact c1_mem_chowClassesOverDimLE κ a
+      ((Scheme.Hom.congr_mem_chowClassesOverDimLE_iff _).mpr ih)
 
-end ChowGroup
+end ChernClasses
 
 variable {X P : Scheme.{u}} [IsLocallyNoetherian X] [IsLocallyNoetherian P] (κ : Type u) [Field κ]
   [X.Over (Spec (.of κ))] [LocallyOfFiniteType (X ↘ Spec (.of κ))]
@@ -122,8 +122,8 @@ theorem properPushforward_c1Pow_flatPullback_eq_zero (p : P ⟶ X) [Flat p] [IsP
     [p.IsOver (Spec (.of κ))] (e : ℕ) [PureRelativeDimension e p] (a : LineBundleClass P)
     {i : ℕ} (hi : i < e) {k : ℤ} (α : ChowGroup X k) :
     ChowGroup.properPushforward κ p (c1Pow κ a i (ChowGroup.flatPullback κ p e α)) = 0 :=
-  ChowGroup.properPushforward_eq_zero_of_mem_chowClassesLyingOver κ p (by omega)
-    (ChowGroup.c1Pow_mem_chowClassesLyingOver κ a i
-      (ChowGroup.flatPullback_mem_chowClassesLyingOver κ p e α))
+  ChowGroup.properPushforward_eq_zero_of_mem_chowClassesOverDimLE κ p (by omega)
+    (c1Pow_mem_chowClassesOverDimLE κ a i
+      (ChowGroup.flatPullback_mem_chowClassesOverDimLE κ p e α))
 
 end TauCeti.AlgebraicGeometry.Chow
