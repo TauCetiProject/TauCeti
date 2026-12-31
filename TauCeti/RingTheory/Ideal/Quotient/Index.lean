@@ -37,7 +37,7 @@ theorem finite_Icc_smul {R V : Type*} [CommRing R] [AddCommMonoid V] [Module R V
 /-- If `R / I` is finite and `N` is finitely generated, finitely many elements of `N` represent
 every element of `N` modulo `I • N`. -/
 theorem exists_finite_subset_forall_sub_mem_smul {R V : Type*} [CommRing R] [AddCommGroup V]
-    [Module R V] {N : Submodule R V} (hN : N.FG) (I : Ideal R) [Finite (R ⧸ I)] :
+    [Module R V] (N : Submodule R V) (hN : N.FG) (I : Ideal R) [Finite (R ⧸ I)] :
     ∃ T ⊆ (N : Set V), T.Finite ∧ ∀ x ∈ N, ∃ t ∈ T, x - t ∈ I • N := by
   have := Module.Finite.of_fg hN
   have : Finite (N ⧸ I • (⊤ : Submodule R N)) := finite_quotient_smul I Module.Finite.fg_top

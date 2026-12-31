@@ -16,8 +16,9 @@ import TauCeti.NumberTheory.Padics.RingHoms
 * The finiteness theorem over `ℚ_ℓ`: a semisimple representation of a group on a
   finite-dimensional `ℚ_ℓ`-vector space has finitely many stable `ℤ_ℓ`-lattices up to equivariant
   automorphism.
-* Semisimplicity cannot be dropped. Let the additive group of a discrete valuation ring `O` act on
-  `K²` through `(1 x; 0 1)`. The lattices `O e₀ ⊕ ϖ ^ k O e₁`, for `k ≥ 0`, are stable and pairwise
+* Semisimplicity cannot be dropped. Let `O` be a domain with fraction field `K`, not a field, for
+  instance a discrete valuation ring, and let its additive group act on `K²` through `(1 x; 0 1)`.
+  The lattices `O e₀ ⊕ r ^ k O e₁`, for a nonzero nonunit `r` and `k ≥ 0`, are stable and pairwise
   inequivalent, because an equivariant automorphism has the form `(α β; 0 α)`.
   This is `infinite_quotient_stableLatticeSetoid_integralUnipotent`.
 * The zero submodule of a nonzero space is invariant, but it is not a stable lattice.
@@ -68,7 +69,7 @@ theorem integralUnipotent_apply (x : Multiplicative O) (v : Fin 2 → K) :
   fin_cases i <;> simp [integralUnipotent, dotProduct, Fin.sum_univ_two]
 
 /-- An equivariant automorphism of `K²` has the form `(α β; 0 α)`. -/
-theorem exists_equiv_integralUnipotent_apply
+theorem _root_.Representation.Equiv.exists_integralUnipotent_apply
     (e : (integralUnipotent O K).Equiv (integralUnipotent O K)) :
     ∃ α : K, e ![1, 0] = ![α, 0] ∧ ∀ v, e v 1 = α * v 1 := by
   -- `e₀ = ρ(1) e₁ - e₁`, so `e e₀ = ρ(1) (e e₁) - e e₁`
@@ -119,12 +120,12 @@ theorem isStableLattice_diagonalLattice {r : O} (hr : r ≠ 0) :
 
 /-- If an equivariant automorphism carries `O e₀ ⊕ r O e₁` onto `O e₀ ⊕ s O e₁`, then `s`
 divides `r`. -/
-theorem dvd_of_map_diagonalLattice_eq {r s : O}
+theorem _root_.Representation.Equiv.dvd_of_map_diagonalLattice_eq {r s : O}
     (e : (integralUnipotent O K).Equiv (integralUnipotent O K))
     (h : (diagonalLattice K r).map (e.toLinearMap.restrictScalars O) = diagonalLattice K s) :
     s ∣ r := by
   have hinj := IsFractionRing.injective O K
-  obtain ⟨α, hα₀, hα⟩ := exists_equiv_integralUnipotent_apply e
+  obtain ⟨α, hα₀, hα⟩ := e.exists_integralUnipotent_apply
   have hmem {v} (hv : v ∈ diagonalLattice K r) : e v ∈ diagonalLattice K s := h ▸ mem_map_of_mem hv
   -- `α` is a unit of `O`: a multiple `c α` with `c ∈ O` is `1`
   have h₀ : ![(1 : K), 0] ∈ diagonalLattice K s := mem_diagonalLattice_iff.2 ⟨1, 0, by simp⟩
@@ -153,22 +154,23 @@ theorem dvd_of_map_diagonalLattice_eq {r s : O}
   refine ⟨c * b', hinj ?_⟩
   rw [mul_comm s, mul_assoc, map_mul, h₂, ← mul_assoc, hc, one_mul]
 
-/-- **Semisimplicity is needed.** The representation `x ↦ (1 x; 0 1)` of the additive group of a
-discrete valuation ring `O` on `K²` has infinitely many classes of stable lattices, represented by
-`O e₀ ⊕ ϖ ^ k O e₁` for `k ≥ 0`. -/
-theorem infinite_quotient_stableLatticeSetoid_integralUnipotent [IsDomain O]
-    [IsDiscreteValuationRing O] :
+/-- **Semisimplicity is needed.** Let `O` be a domain which is not a field, with fraction field `K`.
+The representation `x ↦ (1 x; 0 1)` of the additive group of `O` on `K²` has infinitely many classes
+of stable lattices: the lattices `O e₀ ⊕ r ^ k O e₁`, for a nonzero nonunit `r` and `k ≥ 0`, are
+pairwise inequivalent. -/
+theorem infinite_quotient_stableLatticeSetoid_integralUnipotent (hO : ¬IsField O) :
     Infinite (Quotient (Representation.stableLatticeSetoid O (integralUnipotent O K))) := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  have := IsDomain.of_faithfulSMul O K
+  obtain ⟨r, hr, hru⟩ := Ring.exists_not_isUnit_of_not_isField hO
   refine Infinite.of_injective (fun k : ℕ ↦ Quotient.mk _
-    ⟨diagonalLattice K (ϖ ^ k), isStableLattice_diagonalLattice (pow_ne_zero k hϖ.ne_zero)⟩)
+    ⟨diagonalLattice K (r ^ k), isStableLattice_diagonalLattice (pow_ne_zero k hr)⟩)
     fun j k hjk ↦ ?_
   have h := Quotient.exact hjk
   obtain ⟨e, he⟩ := Representation.stableLatticeSetoid_iff.1 h
   obtain ⟨e', he'⟩ := Representation.stableLatticeSetoid_iff.1 (Setoid.symm' _ h)
   exact le_antisymm
-    ((pow_dvd_pow_iff hϖ.ne_zero hϖ.not_isUnit).1 (dvd_of_map_diagonalLattice_eq e' he'))
-    ((pow_dvd_pow_iff hϖ.ne_zero hϖ.not_isUnit).1 (dvd_of_map_diagonalLattice_eq e he))
+    ((pow_dvd_pow_iff hr hru).1 (e'.dvd_of_map_diagonalLattice_eq he'))
+    ((pow_dvd_pow_iff hr hru).1 (e.dvd_of_map_diagonalLattice_eq he))
 
 end Unipotent
 

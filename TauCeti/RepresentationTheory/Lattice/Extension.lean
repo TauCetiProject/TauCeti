@@ -12,6 +12,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.Algebra.Module.Lattice.Hom
 import TauCeti.LinearAlgebra.Prod.Shear
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Lattice.Hom
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 import TauCeti.RingTheory.Ideal.Quotient.Index
 
@@ -56,85 +57,6 @@ variable {O K G V W : Type*} [CommRing O] [Field K] [Algebra O K] [Monoid G]
 
 section Extension
 
-/-- **Splitting an extension of lattices with a bounded denominator.** Let `P ⊆ V` be arbitrary and
-let `Q ⊆ W` be a full lattice. There is one `c ≠ 0` such that every `O`-submodule `L` of `V × W`
-with `L ∩ V = P` and image `Q` in `W` is, up to `c`, the graph of a `K`-linear map `f : W → V`
-modulo `P`. -/
-private theorem exists_linearMap_forall_smul_sub_mem [IsFractionRing O K] (P : Submodule O V)
-    (Q : Submodule O W) [Q.IsFullLattice K] :
-    ∃ c : O, c ≠ 0 ∧ ∀ L : Submodule O (V × W), (∀ v, (v, 0) ∈ L ↔ v ∈ P) →
-      (∀ w, w ∈ Q ↔ ∃ v, (v, w) ∈ L) →
-        ∃ f : W →ₗ[K] V, ∀ v w, (v, w) ∈ L → c • (v - f w) ∈ P := by
-  have hspan : ⊤ ≤ span K (Q : Set W) := (IsFullLattice.span_eq_top (M := Q)).ge
-  let b := Basis.ofSpan hspan
-  have hb (i) : b i ∈ Q := Basis.ofSpan_subset hspan ⟨i, rfl⟩
-  obtain ⟨c, hc, h⟩ := IsLattice.exists_ne_zero_forall_smul_mem K (span O (Set.range b))
-    (by rw [span_span_of_tower, b.span_eq]) (IsLattice.fg K Q)
-  refine ⟨c, hc, fun L hP hQ ↦ ?_⟩
-  choose v hv using fun i ↦ (hQ (b i)).1 (hb i)
-  refine ⟨b.constr K v, fun x w hxw ↦ ?_⟩
-  -- on the span of the basis the graph of the chosen map is contained in `L`
-  have hgraph : ∀ w ∈ span O (Set.range b), (b.constr K v w, w) ∈ L := by
-    intro w hw
-    induction hw using span_induction with
-    | mem w hw =>
-      obtain ⟨i, rfl⟩ := hw
-      simpa using hv i
-    | zero =>
-      rw [map_zero]
-      exact L.zero_mem
-    | add w w' _ _ h h' => simpa using L.add_mem h h'
-    | smul a w _ h => simpa [LinearMap.map_smul_of_tower] using L.smul_mem a h
-  have := L.sub_mem (L.smul_mem c hxw) (hgraph _ (h w ((hQ w).2 ⟨x, hxw⟩)))
-  rw [← hP]
-  simpa [LinearMap.map_smul_of_tower, smul_sub] using this
-
-/-- **Maps equivariant modulo a lattice.** Let `P ⊆ V` and `Q ⊆ W` be full lattices. The `K`-linear
-maps `f : W → V` which are equivariant on `Q` modulo `P` are the sums of an equivariant map, a map
-taking `Q` into `P`, and one of finitely many maps. -/
-private theorem exists_finite_forall_sub_sub_mem [IsFractionRing O K] [Ring.HasFiniteQuotients O]
-    (ρ : Representation K G V) (σ : Representation K G W) (P : Submodule O V) (Q : Submodule O W)
-    [P.IsFullLattice K] [Q.IsFullLattice K] :
-    ∃ T : Set (W →ₗ[K] V), T.Finite ∧ ∀ f : W →ₗ[K] V,
-      (∀ g, ∀ w ∈ Q, ρ g (f w) - f (σ g w) ∈ P) →
-        ∃ a : σ.IntertwiningMap ρ, ∃ t ∈ T, ∀ w ∈ Q, f w - a w - t w ∈ P := by
-  have : FiniteDimensional K V := IsFullLattice.finiteDimensional K P
-  have : FiniteDimensional K W := IsFullLattice.finiteDimensional K Q
-  -- the lattice `H` of integral maps and the obstructions `φ g` to equivariance
-  let H : Submodule O (W →ₗ[K] V) :=
-    (Q.compatibleMaps P).comap (LinearMap.restrictScalarsₗ O K W V O)
-  have : H.IsFullLattice K := isFullLattice_comap_compatibleMaps Q P
-  let φ (g : G) : (W →ₗ[K] V) →ₗ[K] W →ₗ[K] V :=
-    LinearMap.compRight K (ρ g) - LinearMap.lcomp K V (σ g)
-  have hφ (g : G) (f : W →ₗ[K] V) (w : W) : φ g f w = ρ g (f w) - f (σ g w) := by simp [φ]
-  obtain ⟨r, hr, hdenom⟩ := exists_ne_zero_forall_smul_sub_mem φ
-    (IsFullLattice.span_eq_top (M := H)) (IsLattice.fg K H)
-  have hrK : algebraMap O K r ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective O K)).2 hr
-  have hinv (f : W →ₗ[K] V) : (algebraMap O K r)⁻¹ • r • f = f := by
-    rw [← algebraMap_smul K r f, inv_smul_smul₀ hrK]
-  -- the finitely many maps are representatives of `H / r H`, divided by `r`
-  have := IsDomain.of_faithfulSMul O K
-  have : Finite (O ⧸ Ideal.span {r}) :=
-    Ring.HasFiniteQuotients.finiteQuotient (Ideal.span_singleton_eq_bot.not.2 hr)
-  obtain ⟨T, -, hT, hrep⟩ :=
-    exists_finite_subset_forall_sub_mem_smul (IsLattice.fg K H) (Ideal.span {r})
-  refine ⟨((algebraMap O K r)⁻¹ • ·) '' T, hT.image _, fun f hf ↦ ?_⟩
-  obtain ⟨u, hu, hfu⟩ := hdenom f fun g w hw ↦ by simpa [hφ] using hf g w hw
-  obtain ⟨t, ht, hrt⟩ := hrep _ hfu
-  rw [ideal_span_singleton_smul] at hrt
-  obtain ⟨h, hh, hrh⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hrt
-  have hsum : f - (algebraMap O K r)⁻¹ • u - (algebraMap O K r)⁻¹ • t = h := by
-    rw [← hinv h, hrh, smul_sub, smul_sub, hinv]
-  refine ⟨⟨(algebraMap O K r)⁻¹ • u, fun g ↦ LinearMap.ext fun w ↦ ?_⟩, _, ⟨t, ht, rfl⟩,
-    fun w hw ↦ ?_⟩
-  · have := LinearMap.congr_fun (hu g) w
-    rw [hφ, LinearMap.zero_apply, sub_eq_zero] at this
-    simp [this]
-  · have := hh hw
-    rw [← hsum] at this
-    exact this
-
 /-- **Finitely many extensions of one stable lattice by another.** Let `P` and `Q` be stable
 lattices of `ρ` and `σ`. The stable lattices `L` of `ρ × σ` with `L ∩ V = P` and image `Q` in `W`
 can be moved by equivariant automorphisms of `V × W` into one finite set. -/
@@ -152,7 +74,7 @@ private theorem exists_finite_forall_exists_map_mem [IsFractionRing O K]
   have hP' (v : V) : v ∈ P' ↔ c • v ∈ P := by simp [P']
   have : P'.IsFullLattice K := isFullLattice_comap P _
     (smul_right_injective V ((map_ne_zero_iff _ (IsFractionRing.injective O K)).2 hc))
-  obtain ⟨T, hT, hfT⟩ := exists_finite_forall_sub_sub_mem ρ σ P' Q
+  obtain ⟨T, hT, hfT⟩ := exists_finite_forall_exists_intertwiningMap_sub_sub_mem ρ σ P' Q
   -- up to equivariant automorphisms `L` lies between `c U t` and `U t` for some `t ∈ T`, where
   -- `U t` consists of the pairs `(v, w)` with `w ∈ Q` and `v ∈ t w + P'`
   let U (t : W →ₗ[K] V) : Submodule O (V × W) :=
@@ -209,17 +131,15 @@ theorem finite_quotient_stableLatticeSetoid_prod [IsFractionRing O K] [Ring.HasF
   obtain ⟨P, hP, a, ha⟩ := hSρ _ (hL.comap (.inl K ρ σ) (LinearMap.inl_injective (R := K)))
   obtain ⟨Q, hQ, b, hb⟩ := hTσ _ (hL.map (.snd K ρ σ) (IntertwiningMap.snd_surjective ρ σ))
   let c := a.symm.prodCongr b.symm
+  have hcs (v : V) (w : W) : c.symm (v, w) = (a v, b w) := c.injective (by simp [c])
   have hc (v : V) (w : W) : (v, w) ∈ L.map (c.toLinearMap.restrictScalars O) ↔ (a v, b w) ∈ L := by
-    constructor
-    · rintro ⟨x, hx, hxc⟩
-      obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hxc
-      simpa [c] using hx
-    · exact fun h ↦ ⟨_, h, by simp [c]⟩
+    rw [← Equiv.toLinearEquiv_toLinearMap, ← LinearEquiv.restrictScalars_toLinearMap,
+      mem_map_equiv, LinearEquiv.restrictScalars_symm_apply, Equiv.coe_symm, hcs]
   have haP (v : V) : a v ∈ P.map (a.toLinearMap.restrictScalars O) ↔ v ∈ P :=
     a.injective.mem_set_image
   have hbQ (w : W) : b w ∈ Q.map (b.toLinearMap.restrictScalars O) ↔ w ∈ Q :=
     b.injective.mem_set_image
-  obtain ⟨e, he⟩ := hmem (⟨P, hP⟩, ⟨Q, hQ⟩) _ ((isStableLattice_map_equiv_iff c).2 hL)
+  obtain ⟨e, he⟩ := hmem (⟨P, hP⟩, ⟨Q, hQ⟩) _ (hL.map_equiv c)
     (fun v ↦ by simp [hc, ← haP, ha]) (fun w ↦ by
       rw [← hbQ, hb]
       simp only [hc]
@@ -227,8 +147,7 @@ theorem finite_quotient_stableLatticeSetoid_prod [IsFractionRing O K] [Ring.HasF
       rintro ⟨⟨v, w'⟩, hv, rfl : w' = b w⟩
       exact ⟨a.symm v, by simpa using hv⟩)
   refine ⟨c.trans e, Set.mem_iUnion.2 ⟨(⟨P, hP⟩, ⟨Q, hQ⟩), ?_⟩⟩
-  rw [← map_comp] at he
-  exact he
+  rwa [Equiv.map_trans_restrictScalars]
 
 end Extension
 

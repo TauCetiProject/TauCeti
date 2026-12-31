@@ -6,24 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Lattice
-import TauCeti.Algebra.Module.Lattice.Subspace
-import TauCeti.RingTheory.Noetherian.LinearMap
+import TauCeti.Order.Directed
 
 /-!
 # Lattices in spaces of linear maps
 
-Let `O` be a Noetherian domain with fraction field `K`. If `P ⊆ V` and `Q ⊆ W` are full
+Let `O` be a domain with fraction field `K`. If `O` is Noetherian and `P ⊆ V` and `Q ⊆ W` are full
 `O`-lattices, the `K`-linear maps `W → V` taking `Q` into `P` form a full `O`-lattice in the space
 of all `K`-linear maps (`Submodule.isFullLattice_comap_compatibleMaps`).
 
-The second result bounds denominators. Let `φ i : E → F` be a family of linear maps between
-finite-dimensional spaces, with common kernel `N`. If the `φ i x` all lie in one finitely generated
-`O`-submodule of `F`, then `x` lies in `N + r⁻¹ S`, where `S` is a given `O`-submodule spanning `E`
-and `r ≠ 0` does not depend on `x` (`Submodule.exists_ne_zero_forall_smul_sub_mem`). For the maps
-`f ↦ g ∘ f - f ∘ g` on a space of homomorphisms between two representations, whose common kernel
-consists of the equivariant maps, this says that a map which is equivariant modulo a lattice is,
-up to a bounded denominator, equivariant plus integral. This bounds the extensions of one stable
-lattice by another.
+The other results bound denominators, for arbitrary `O`. Let `φ i : E → F` be a family of linear
+maps from a finite-dimensional space, with common kernel `N`. If the `φ i x` all lie in one finitely
+generated `O`-submodule of `F`, then `x` lies in `N + r⁻¹ S`, where `S` is a given `O`-submodule
+spanning `E` and `r ≠ 0` does not depend on `x` (`Submodule.exists_ne_zero_forall_smul_sub_mem`).
+For the maps `f ↦ g ∘ f - f ∘ g` on a space of homomorphisms between two representations, whose
+common kernel consists of the equivariant maps, this says that a map which is equivariant modulo a
+lattice is, up to a bounded denominator, equivariant plus integral
+(`Representation.exists_finite_forall_exists_intertwiningMap_sub_sub_mem`).
+
+An `O`-submodule `L ⊆ V × W` which meets `V` in `P` and has image a full lattice `Q ⊆ W` is, up to
+a denominator depending only on `P` and `Q`, the graph of a `K`-linear map `W → V` modulo `P`
+(`Submodule.exists_linearMap_forall_smul_sub_mem`). Together these bound the extensions of one
+stable lattice by another.
 -/
 
 public section
@@ -32,10 +36,10 @@ open Module
 
 namespace Submodule
 
+section Hom
+
 variable {O K : Type*} [CommRing O] [IsNoetherianRing O] [Field K] [Algebra O K]
   [IsFractionRing O K]
-
-section Hom
 
 variable {V W : Type*} [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
   [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
@@ -57,52 +61,79 @@ theorem isFullLattice_comap_compatibleMaps (Q : Submodule O W) (P : Submodule O 
   convert h using 1
   ext f
   have hf : Q ≤ P.comap (f.restrictScalars O) ↔ ∀ w ∈ s, f w ∈ P := by
-    rw [← hs, span_le]
-    rfl
+    simp [← hs, span_le, Set.subset_def]
   simpa [ev] using hf
 
 end Hom
 
 section Denominators
 
-variable {ι E F : Type*} [AddCommGroup E] [Module K E] [Module O E] [IsScalarTower O K E]
-  [FiniteDimensional K E] [AddCommGroup F] [Module K F] [Module O F] [IsScalarTower O K F]
-  [FiniteDimensional K F]
+variable {O K : Type*} [CommRing O] [Field K] [Algebra O K] [IsFractionRing O K]
 
-/-- **Bounded denominators modulo a common kernel.** Let `φ i : E → F` be linear maps between
-finite-dimensional spaces over the fraction field of `O`, let `S` be an `O`-submodule spanning `E`
-and `T` a finitely generated `O`-submodule of `F`. There is a single `r ≠ 0` in `O` such that
-every `x` with `φ i x ∈ T` for all `i` satisfies `r • x ∈ u + S` for some `u` in the common kernel
-of the `φ i`. -/
-theorem exists_ne_zero_forall_smul_sub_mem (φ : ι → E →ₗ[K] F) {S : Submodule O E}
-    (hS : span K (S : Set E) = ⊤) {T : Submodule O F} (hT : T.FG) :
+/-- **Bounded denominators modulo a common kernel.** Let `φ i : E → F` be linear maps over the
+fraction field of `O`, with `E` finite-dimensional, let `S` be an `O`-submodule spanning `E` and `T`
+a finitely generated `O`-submodule of `F`. There is a single `r ≠ 0` in `O` such that every `x` with
+`φ i x ∈ T` for all `i` satisfies `r • x ∈ u + S` for some `u` in the common kernel of the
+`φ i`. -/
+theorem exists_ne_zero_forall_smul_sub_mem {ι E F : Type*} [AddCommGroup E] [Module K E]
+    [Module O E] [IsScalarTower O K E] [FiniteDimensional K E] [AddCommGroup F] [Module K F]
+    [Module O F] [IsScalarTower O K F] (S : Submodule O E) (hS : span K (S : Set E) = ⊤)
+    (φ : ι → E →ₗ[K] F) {T : Submodule O F} (hT : T.FG) :
     ∃ r : O, r ≠ 0 ∧ ∀ x, (∀ i, φ i x ∈ T) → ∃ u, (∀ i, φ i u = 0) ∧ r • x - u ∈ S := by
+  classical
   -- finitely many of the maps already have the same common kernel
-  obtain ⟨s, hs⟩ := TauCeti.exists_finset_iInf_ker_eq φ
+  obtain ⟨s, hs⟩ := Directed.exists_eq_iInf (f := fun s : Finset ι ↦ ⨅ i ∈ s, LinearMap.ker (φ i))
+    (directed_of_isDirected_le fun _ _ h ↦ biInf_mono h)
+  rw [← iInf_eq_iInf_finset] at hs
   let Φ : E →ₗ[K] s → F := LinearMap.pi fun i ↦ φ i
-  let S' := S.map (Φ.rangeRestrict.restrictScalars O)
-  let T' := (Submodule.pi Set.univ fun _ : s ↦ T).comap
-    ((LinearMap.range Φ).subtype.restrictScalars O)
-  have hS' : span K (S' : Set (LinearMap.range Φ)) = ⊤ := by
-    simp [S', map_coe, span_image, hS, LinearMap.range_rangeRestrict]
-  have hT' : T'.FG := by
-    have : (Submodule.pi Set.univ fun _ : s ↦ T).IsLattice K :=
-      IsLattice.of_fg K (fg_pi fun _ ↦ hT)
-    have := IsLattice.comap (Submodule.pi Set.univ fun _ : s ↦ T) (LinearMap.range Φ).subtype
-      (injective_subtype _)
-    exact IsLattice.fg K T'
-  obtain ⟨r, hr, h⟩ := IsLattice.exists_ne_zero_forall_smul_mem K S' hS' hT'
-  refine ⟨r, hr, fun x hx ↦ ?_⟩
-  obtain ⟨y, hy, hyx⟩ := h (Φ.rangeRestrict x) fun i _ ↦ hx i
-  refine ⟨r • x - y, fun i ↦ ?_, by simpa using hy⟩
-  have hker : r • x - y ∈ ⨅ i ∈ s, LinearMap.ker (φ i) := by
-    simp only [mem_iInf, LinearMap.mem_ker]
-    intro i hi
-    have := congrFun (congrArg Subtype.val hyx) ⟨i, hi⟩
-    rw [map_sub, sub_eq_zero, LinearMap.map_smul_of_tower]
-    exact this.symm
-  rw [hs] at hker
-  simpa using mem_iInf _ |>.1 hker i
+  -- a linear map `h` with `Φ ∘ h ∘ Φ = Φ`
+  obtain ⟨σ, hσ⟩ := Φ.rangeRestrict.exists_rightInverse_of_surjective Φ.range_rangeRestrict
+  obtain ⟨h, hh⟩ := LinearMap.exists_extend σ
+  have hΦ (x : E) : Φ (h (Φ x)) = Φ x := by
+    have h₁ : h (Φ x) = σ (Φ.rangeRestrict x) := LinearMap.congr_fun hh (Φ.rangeRestrict x)
+    rw [h₁]
+    exact congrArg Subtype.val (LinearMap.congr_fun hσ (Φ.rangeRestrict x))
+  -- `h` takes the tuples with entries in `T` to a finitely generated submodule of `E`
+  obtain ⟨r, hr, hrS⟩ := IsLattice.exists_ne_zero_forall_smul_mem K S hS
+    ((fg_pi fun _ : s ↦ hT).map (h.restrictScalars O))
+  refine ⟨r, hr, fun x hx ↦ ⟨r • (x - h (Φ x)), fun i ↦ ?_, ?_⟩⟩
+  · have hker : x - h (Φ x) ∈ ⨅ i ∈ s, LinearMap.ker (φ i) := by
+      simp only [mem_iInf, LinearMap.mem_ker]
+      intro i hi
+      rw [map_sub, sub_eq_zero]
+      exact (congrFun (hΦ x) ⟨i, hi⟩).symm
+    rw [hs] at hker
+    rw [LinearMap.map_smul_of_tower, LinearMap.mem_ker.1 (mem_iInf _ |>.1 hker i), smul_zero]
+  · rw [← smul_sub, sub_sub_cancel]
+    exact hrS _ (mem_map_of_mem (f := h.restrictScalars O) fun i _ ↦ hx i)
+
+/-- **Splitting an extension of lattices with a bounded denominator.** Let `P ⊆ V` be arbitrary and
+let `Q ⊆ W` be a full lattice. There is one `c ≠ 0` such that every `O`-submodule `L` of `V × W`
+with `L ∩ V = P` and image `Q` in `W` is, up to `c`, the graph of a `K`-linear map `f : W → V`
+modulo `P`. -/
+theorem exists_linearMap_forall_smul_sub_mem {V W : Type*} [AddCommGroup V] [Module K V]
+    [Module O V] [IsScalarTower O K V] [AddCommGroup W] [Module K W] [Module O W]
+    [IsScalarTower O K W] (P : Submodule O V) (Q : Submodule O W) [Q.IsFullLattice K] :
+    ∃ c : O, c ≠ 0 ∧ ∀ L : Submodule O (V × W), (∀ v, (v, 0) ∈ L ↔ v ∈ P) →
+      (∀ w, w ∈ Q ↔ ∃ v, (v, w) ∈ L) →
+        ∃ f : W →ₗ[K] V, ∀ v w, (v, w) ∈ L → c • (v - f w) ∈ P := by
+  have hspan : ⊤ ≤ span K (Q : Set W) := (IsFullLattice.span_eq_top (M := Q)).ge
+  let b := Basis.ofSpan hspan
+  have hb (i) : b i ∈ Q := Basis.ofSpan_subset hspan ⟨i, rfl⟩
+  obtain ⟨c, hc, h⟩ := IsLattice.exists_ne_zero_forall_smul_mem K (span O (Set.range b))
+    (by rw [span_span_of_tower, b.span_eq]) (IsLattice.fg K Q)
+  refine ⟨c, hc, fun L hP hQ ↦ ?_⟩
+  choose v hv using fun i ↦ (hQ (b i)).1 (hb i)
+  refine ⟨b.constr K v, fun x w hxw ↦ ?_⟩
+  -- on the span of the basis the graph of the chosen map is contained in `L`
+  have hgraph : (span O (Set.range b)).map
+      (((b.constr K v).prod LinearMap.id).restrictScalars O) ≤ L := by
+    rw [map_span_le]
+    rintro _ ⟨i, rfl⟩
+    simpa using hv i
+  have := L.sub_mem (L.smul_mem c hxw) (hgraph (mem_map_of_mem (h w ((hQ w).2 ⟨x, hxw⟩))))
+  rw [← hP]
+  simpa [LinearMap.map_smul_of_tower, smul_sub] using this
 
 end Denominators
 
