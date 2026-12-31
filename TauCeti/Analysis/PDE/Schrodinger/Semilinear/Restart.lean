@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Restarting and gluing solutions of the nonlinear Schrödinger equation
@@ -20,9 +21,10 @@ The equation `i∂ₜu + Δu = μ|u|^α u` is autonomous, so its solutions in th
 
 * if `u` is a solution on `[0, T)` and `t₀ ≥ 0`, then `t ↦ u(t + t₀)` is a solution on
   `[0, T - t₀)` (`TauCeti.IsNLSSolution.comp_add_const`);
-* if `0 ≤ t₀ < T` and `v` is a solution on `[0, T')` with `v(0) = u(t₀)`, then the curve
-  equal to `u` on `[0, t₀]` and to `v(· - t₀)` on `[t₀, t₀ + T')` is a solution on
-  `[0, t₀ + T')` (`TauCeti.IsNLSSolution.glue`).
+* if `t₀ < T` and `v` is a solution on `[0, T')` with `v(0) = u(t₀)`, then the curve equal to
+  `u` up to `t₀` and to `v(· - t₀)` after `t₀` is a solution on `[0, t₀ + T')`
+  (`TauCeti.IsNLSSolution.glue`). For `0 ≤ t₀` this is `u` on `[0, t₀]` followed by `v` on
+  `[t₀, t₀ + T')`; for `t₀ < 0` it is `v` restarted at `-t₀`, and `u` plays no role.
 
 These are the steps from which solutions defined on short intervals are continued to maximal
 solutions.
@@ -30,8 +32,9 @@ solutions.
 The weak formulation of `TauCeti.IsNLSSolution` integrates the nonlinear term
 `s ↦ ∫ ⟪φ(x), g(u(s, x))⟫ dx` over `(0, t]` as a Bochner integral, which is `0` where that function
 is not integrable. Moving the base point of the formulation splits these integrals at `t₀`, so the
-general statements assume that the nonlinear term is integrable on every `(0, t]` inside the
-interval of existence, for every Schwartz test function. Up to the mass-critical power, `dα ≤ 4`,
+general statements assume, for every Schwartz test function, that the nonlinear term is
+integrable: for restarting, along `u` on every `(0, t]` with `t < T`; for gluing, along `u` on
+`(0, t₀]` and along `v` on every `(0, t]` with `t < T'`. Up to the mass-critical power, `dα ≤ 4`,
 this holds for every solution
 (`TauCeti.IsNLSSolution.integrableOn_integral_inner_powerNonlinearity`): the nonlinearity lies in
 the dual Strichartz space `L^{q'}(0, t; L^{(α+2)'})`, which pairs with the test function. In that
@@ -81,12 +84,9 @@ theorem IsNLSSolution.integrableOn_integral_inner_powerNonlinearity
   have : (R).HolderConjugate (R).conjExponent :=
     .conjExponent (one_le_two.trans (two_lt_ofReal_add_two hα).le)
   -- Pairing with `φ ∈ L^{α+2}` maps `L^{q'}(0, t; L^{(α+2)'})` to `L^{q'}(0, t) ⊆ L¹(0, t)`.
-  let L := (φ.memLp R (ENNReal.HolderConjugate.ne_zero R (R).conjExponent)).innerLpCLM ℂ
-    (q' := (R).conjExponent)
-  refine ((Lp.memLp (L.compLpL (Q).conjExponent _ Φ)).integrable
-    (ENNReal.one_le_conjExponent _)).congr ?_
-  filter_upwards [L.coeFn_compLpL (p := (Q).conjExponent) Φ, hΦ] with s hs hΦs
-  rw [hs, MemLp.innerLpCLM_apply]
+  refine (((φ.memLp R (ENNReal.HolderConjugate.ne_zero R (R).conjExponent)).memLp_integral_inner
+    (𝕜 := ℂ) Φ).integrable (ENNReal.one_le_conjExponent _)).congr ?_
+  filter_upwards [hΦ] with s hΦs
   exact integral_congr_ae (hΦs.mono fun x hx ↦ congrArg (inner ℂ (φ x)) hx)
 
 /-! ### Restarting -/
@@ -144,14 +144,6 @@ theorem IsNLSSolution.comp_add_const (hu : IsNLSSolution μ α T u)
 
 /-! ### Gluing -/
 
-/-- From the gluing time on, the glued curve is the second piece shifted by `t₀`; at `t₀` itself
-both descriptions give `u(t₀) = v(0)`. -/
-private theorem ite_le_eq_sub (h0 : v 0 = u t₀) {s : ℝ} (hs : t₀ ≤ s) :
-    (if s ≤ t₀ then u s else v (s - t₀)) = v (s - t₀) := by
-  split_ifs with h
-  · rw [le_antisymm h hs, sub_self, h0]
-  · rfl
-
 /-- The glued curve of two solutions has finite `L^q L^{α+2}` norm on every `[0, T'')` with
 `T'' < t₀ + T'`: split the interval at `t₀` and translate the second piece back to
 `[0, T'' - t₀)`. -/
@@ -183,7 +175,8 @@ private theorem eLpNorm_eLpNorm_ite_le_lt_top (hu : IsNLSSolution μ α T u)
     refine ne_of_lt <| (eLpNorm_congr_ae ?_).trans_lt
       (htr.trans_lt (hv.eLpNorm_eLpNorm_lt_top _ (sub_lt_iff_lt_add'.2 hT'')))
     filter_upwards [ae_restrict_mem measurableSet_Ico] with s hs
-    rw [ite_le_eq_sub h0 hs.1, sub_eq_add_neg]
+    simp only [eqOn_ite_le_Ici (f := u) (g := fun s ↦ v (s - t₀)) (by rw [sub_self, h0]) hs.1]
+    rw [sub_eq_add_neg]
 
 /-- The time integral of a function `G` along the glued curve over `[0, t]`, `t ≥ t₀`, is its
 integral along `u` over `[0, t₀]` plus its integral along `v` over `[0, t - t₀]`. -/
@@ -200,7 +193,7 @@ private theorem intervalIntegral_ite_le (G : Lp ℂ 2 (volume : Measure E) → �
   have e₂ : EqOn (fun s ↦ G (if s ≤ t₀ then u s else v (s - t₀))) (fun s ↦ G (v (s - t₀)))
       (uIcc t₀ t) := fun s hs ↦ by
     rw [uIcc_of_le ht] at hs
-    simp only [ite_le_eq_sub h0 hs.1]
+    simp only [eqOn_ite_le_Ici (f := u) (g := fun s ↦ v (s - t₀)) (by rw [sub_self, h0]) hs.1]
   have hGv' := hGv.comp_sub_right t₀
   rw [zero_add, sub_add_cancel] at hGv'
   rw [← intervalIntegral.integral_add_adjacent_intervals
@@ -257,7 +250,8 @@ theorem IsNLSSolution.glue (hu : IsNLSSolution μ α T u)
   simp only [← intervalIntegral.integral_of_le ht₀.1, ← intervalIntegral.integral_of_le htT'.1,
     ← intervalIntegral.integral_of_le ht.1] at hu' hv' ⊢
   generalize (Δ φ).toLp 2 volume = ψ at hu' hv' ⊢
-  rw [ite_le_eq_sub h0 htt₀, ite_eq_left ht₀.1,
+  simp only [eqOn_ite_le_Ici (f := u) (g := fun s ↦ v (s - t₀)) (by rw [sub_self, h0]) htt₀]
+  rw [ite_eq_left ht₀.1,
     intervalIntegral_ite_le (fun f ↦ ⟪ψ, f⟫_ℂ) h0 ht₀.1 htt₀
       (hu.intervalIntegrable_inner _ ht₀) (hv.intervalIntegrable_inner _ htT'),
     intervalIntegral_ite_le
