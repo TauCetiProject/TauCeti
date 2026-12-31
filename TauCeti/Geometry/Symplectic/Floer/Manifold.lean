@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Floer.Energy
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -49,6 +50,10 @@ these definitions recover the vector-space ones of `TauCeti.Geometry.Symplectic.
 * `SmoothTwoForm.hamiltonianCurvature_cylindrical`: the curvature of `K = H_t dt` vanishes.
 * `SmoothTwoForm.eval₂_mfderiv_stdComplexLine`: the symplectic area density written as `ω.eval₂`
   on the derivatives of `u` along the standard complex line is `ω(du(1, 0), du(0, 1))`.
+* `MDifferentiableAt.mfderiv_stdComplexLineImag_eq_curveVelocity`: the derivative `∂ₜu(s, t)` is
+  the velocity of the curve `t ↦ u(s, t)`.
+* `SmoothTwoForm.eval₂_mfderiv_eq_of_isComplexLinearMap`: for a solution of the Floer equation
+  `∂ₛu + J (∂ₜu - X_K(u)) = 0`, the area density is `ω(∂ₜu, J ∂ₜu) + ω(J X_K(u), ∂ₜu)`.
 * `SmoothTwoForm.hamiltonianCurvature_congr_of_eventuallyEq`,
   `SmoothTwoForm.hamiltonianCurvature_continuation`: the curvature is local in the domain, and a
   continuation perturbation `K = β(s) H_t dt` has curvature `β'(s) H_t`.
@@ -260,6 +265,35 @@ theorem eval₂_mfderiv_stdComplexLine (ω : SmoothTwoForm I M) {u : ℝ × ℝ 
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) =
       ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   rw [SmoothBundleForm.eval₂_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
+
+omit [IsManifold I (⊤ : ℕ∞) M] in
+/-- The derivative `∂ₜu` of a map `u` of the plane, that is its differential in the imaginary
+direction of the standard complex line, is the velocity of the curve `t ↦ u (s, t)`. -/
+theorem _root_.MDifferentiableAt.mfderiv_stdComplexLineImag_eq_curveVelocity {u : ℝ × ℝ → M}
+    {s t : ℝ} (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (s, t)) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I u (s, t) stdComplexLineImag =
+      Manifold.curveVelocity I (fun t ↦ u (s, t)) t := by
+  rw [stdComplexLineImag_eq]
+  exact (Manifold.curveVelocity_eq_mfderiv_snd (f := fun s t ↦ u (s, t)) hu).symm
+
+/-- **The area density along a Floer cylinder.** If `u` solves the Floer equation
+`∂ₛu + J (∂ₜu - X_K(u)) = 0` at `z`, then its area density there is
+`ω(∂ₛu, ∂ₜu) = ω(∂ₜu, J ∂ₜu) + ω(J X_K(u), ∂ₜu)`. -/
+theorem eval₂_mfderiv_eq_of_isComplexLinearMap {ω : SmoothTwoForm I M} {Kt : ℝ × ℝ → M → ℝ}
+    {u : ℝ × ℝ → M} {z : ℝ × ℝ} {J : AlmostComplexStructure (TangentSpace I (u z))}
+    (hu : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) Kt u z).toLinearMap) :
+    ω.eval₂ (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) =
+      ω.eval₂ (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag)
+          (J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag)) +
+        ω.eval₂ (u z) (J (ω.hamiltonianVectorField (Kt z) (u z)))
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) := by
+  have h := isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 hu
+  rw [map_sub, ← eq_neg_iff_add_eq_zero, neg_sub] at h
+  rw [h, SmoothBundleForm.eval₂_swap ω (u z) _ (J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag))]
+  simp only [← flat_apply, map_sub, sub_apply]
+  ring
 
 /-- Translating a map and its perturbation data by `v` translates the Floer energy density by
 `v`. -/

@@ -205,8 +205,8 @@ theorem mem_periodicSolutions_of_forall_apply_eq
   have hc : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun t ↦ g (0, t)) t :=
     hgt.comp t ((differentiableAt_const 0).prodMk differentiableAt_id).mdifferentiableAt
   have h := Manifold.hasMFDerivAt_curveVelocity hc
-  rwa [Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ g (a, b)) hgt,
-    ← stdComplexLineImag_eq, (mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq hgt
+  rwa [← hgt.mfderiv_stdComplexLineImag_eq_curveVelocity,
+    (mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq hgt
       (hgfl (0, t)) fun r ↦ hst r t).2] at h
 
 end Stationary
