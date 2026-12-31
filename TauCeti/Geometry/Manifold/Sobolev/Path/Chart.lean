@@ -34,6 +34,8 @@ only needs `E` to be complete; the charts use that `E` is finite-dimensional (`P
 
 * `TauCeti.IsPathTube.toZeroAtInfty_sobolevChart_apply`,
   `TauCeti.IsPathTube.sobolevChart_symm_apply`: the chart and its inverse, pointwise.
+* `TauCeti.IsPathTube.mk_toZeroAtInfty_sobolevChart_mem_trans_symm_source`: a path in the domains of
+  two charts has its graph in the domain of the change of coordinates between the tubes.
 * `TauCeti.IsPathTube.eqOn_sobolevChart_symm_trans`: a change of charts is a superposition operator.
 * `TauCeti.IsPathTube.contDiffOn_sobolevChart_symm_trans`: the changes of charts are smooth, on the
   open sets of `TauCeti.IsPathTube.isOpen_sobolevChart_symm_trans_source`.
@@ -256,6 +258,16 @@ theorem sobolevChart_symm_trans_source (h : IsPathTube J x y Θ) (h' : IsPathTub
     mem_ofPred_eq, forall_and]
   refine and_congr_right fun hξ ↦ forall_congr' fun s ↦ ?_
   rw [h.sobolevChart_symm_apply (h.mem_sobolevChart_target.2 hξ)]
+
+/-- If a path lies in the domains of the charts of two tubes, its graph in the first tube lies in
+the domain of the change of coordinates between the tubes. -/
+theorem mk_toZeroAtInfty_sobolevChart_mem_trans_symm_source (h : IsPathTube J x y Θ)
+    (h' : IsPathTube J x y Θ') {β : SobolevPathSpace J hp x y}
+    (hβ : β ∈ (h.sobolevChart hp).source) (hβ' : β ∈ (h'.sobolevChart hp).source) (s : ℝ) :
+    (s, toZeroAtInfty hp (h.sobolevChart hp β) s) ∈ (Θ.trans Θ'.symm).source := by
+  have hmem := PartialEquiv.mem_symm_trans_source _ hβ hβ'
+  rw [h.sobolevChart_symm_trans_source h'] at hmem
+  exact hmem s
 
 /-- A change of charts is the superposition operator of the change of coordinates between the
 tubes. -/

@@ -79,17 +79,6 @@ namespace PureInnerTwist
 variable {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [Field L] [Algebra k L]
   {P Q : PureInnerTwist H L}
 
-/-- Equality of the three components suffices, even though the isomorphism depends on the form. -/
-@[ext]
-theorem ext {P Q : PureInnerTwist H L} (h : P.form = Q.form)
-    (hi : HEq P.iso Q.iso) (hc : P.cocycle = Q.cocycle) : P = Q := by
-  cases P
-  cases Q
-  cases h
-  cases eq_of_heq hi
-  cases hc
-  rfl
-
 /-- Construct a pure inner twist from its form, splitting isomorphism and cocycle.
 The identity homomorphism has trivial kernel, so no restriction proof is needed. -/
 -- Keep the constructor transparent for the dependent iso field of trivial in this file.

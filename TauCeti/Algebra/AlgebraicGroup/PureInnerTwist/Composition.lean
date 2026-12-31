@@ -30,9 +30,9 @@ The geometric identity is `CategoryTheory.Iso.inv_comp_scalarConj_trans`. The cr
   the point cocycles of the composite and inverse.
 * `TauCeti.PureInnerTwist.trans_assoc`, `TauCeti.PureInnerTwist.trivial_trans`,
   `TauCeti.PureInnerTwist.trans_trivial`: associativity and the two identity laws.
-* `TauCeti.PureInnerTwist.trans_symm`, `TauCeti.PureInnerTwist.symm_trans`,
+* `TauCeti.PureInnerTwist.self_trans_symm`, `TauCeti.PureInnerTwist.symm_trans_self`,
   `TauCeti.PureInnerTwist.symm_symm`: cancellation and involutivity.
-* `TauCeti.PureInnerTwist.trivial_symm`, `TauCeti.PureInnerTwist.trans_symm_eq`: inversion
+* `TauCeti.PureInnerTwist.trivial_symm`, `TauCeti.PureInnerTwist.trans_symm`: inversion
   fixes the trivial twist and reverses the order of composition.
 -/
 
@@ -122,7 +122,7 @@ theorem symm_cocycle_apply (σ : L ≃ₐ[k] L) :
 /-- Composition of pure inner twists is associative. -/
 theorem trans_assoc (Q : PureInnerTwist P.form L) (R : PureInnerTwist Q.form L) :
     (P.trans Q).trans R = P.trans (Q.trans R) := by
-  refine PureInnerTwist.ext (P := (P.trans Q).trans R) (Q := P.trans (Q.trans R)) rfl ?_ ?_
+  refine RigidInnerTwist.ext (P := (P.trans Q).trans R) (Q := P.trans (Q.trans R)) rfl ?_ ?_
   · exact heq_of_eq (Iso.trans_assoc R.iso Q.iso P.iso).symm
   · ext σ : 1
     have h : mapOver (P.trans Q).iso.inv (R.cocycle σ) =
@@ -138,7 +138,7 @@ theorem trans_assoc (Q : PureInnerTwist P.form L) (R : PureInnerTwist Q.form L) 
 /-- The trivial twist acts as a left identity. -/
 @[simp]
 theorem trivial_trans : (trivial H L).trans P = P := by
-  refine PureInnerTwist.ext (P := (trivial H L).trans P) (Q := P) rfl ?_ ?_
+  refine RigidInnerTwist.ext (P := (trivial H L).trans P) (Q := P) rfl ?_ ?_
   · exact heq_of_eq (Iso.trans_refl P.iso)
   · ext σ : 1
     calc
@@ -150,21 +150,21 @@ theorem trivial_trans : (trivial H L).trans P = P := by
 /-- The trivial twist acts as a right identity. -/
 @[simp]
 theorem trans_trivial : P.trans (trivial P.form L) = P := by
-  refine PureInnerTwist.ext (P := P.trans (trivial P.form L)) (Q := P) rfl ?_ ?_
+  refine RigidInnerTwist.ext (P := P.trans (trivial P.form L)) (Q := P) rfl ?_ ?_
   · exact heq_of_eq (Iso.refl_trans P.iso)
   · rw [trans_cocycle, trivial_cocycle, cocycleEquiv_one]
 
 /-- A twist followed by its inverse is trivial. -/
 @[simp]
-theorem trans_symm : P.trans P.symm = trivial H L := by
-  refine PureInnerTwist.ext (P := P.trans P.symm) (Q := trivial H L) rfl ?_ ?_
+theorem self_trans_symm : P.trans P.symm = trivial H L := by
+  refine RigidInnerTwist.ext (P := P.trans P.symm) (Q := trivial H L) rfl ?_ ?_
   · exact heq_of_eq (Iso.symm_self_id P.iso)
   · rw [trans_cocycle, symm_cocycle, Equiv.apply_symm_apply, trivial_cocycle]
 
 /-- An inverse followed by the original twist is trivial. -/
 @[simp]
-theorem symm_trans : P.symm.trans P = trivial P.form L := by
-  refine PureInnerTwist.ext (P := P.symm.trans P) (Q := trivial P.form L) rfl ?_ ?_
+theorem symm_trans_self : P.symm.trans P = trivial P.form L := by
+  refine RigidInnerTwist.ext (P := P.symm.trans P) (Q := trivial P.form L) rfl ?_ ?_
   · exact heq_of_eq (Iso.self_symm_id P.iso)
   · ext σ : 1
     calc
@@ -176,23 +176,23 @@ theorem symm_trans : P.symm.trans P = trivial P.form L := by
 /-- Inverting a pure inner twist twice recovers it. -/
 @[simp]
 theorem symm_symm : P.symm.symm = P := by
-  refine PureInnerTwist.ext (P := P.symm.symm) (Q := P) rfl ?_ ?_
+  refine RigidInnerTwist.ext (P := P.symm.symm) (Q := P) rfl ?_ ?_
   · exact heq_of_eq (Iso.symm_symm_eq P.iso)
   · -- The cocycle of `P.symm.trans P` reduces to `P.symm.cocycleEquiv P.cocycle`.
     exact P.symm.cocycleEquiv.symm_apply_eq.mpr
-      (congrArg (fun T : PureInnerTwist P.form L ↦ T.cocycle) P.symm_trans).symm
+      (congrArg (fun T : PureInnerTwist P.form L ↦ T.cocycle) P.symm_trans_self).symm
 
 /-- The trivial pure inner twist is its own inverse. -/
 @[simp]
 theorem trivial_symm (H : _root_.CommHopfAlgCat.{u} k) (L : Type u) [Field L] [Algebra k L] :
     (trivial H L).symm = trivial H L :=
-  (trivial_trans (trivial H L).symm).symm.trans (trans_symm (trivial H L))
+  (trivial_trans (trivial H L).symm).symm.trans (self_trans_symm (trivial H L))
 
 /-- The inverse of a composite is the composite of the inverses in reverse order. -/
 @[simp]
-theorem trans_symm_eq (Q : PureInnerTwist P.form L) :
+theorem trans_symm (Q : PureInnerTwist P.form L) :
     (P.trans Q).symm = Q.symm.trans P.symm := by
-  refine PureInnerTwist.ext (P := (P.trans Q).symm) (Q := Q.symm.trans P.symm) rfl ?_ ?_
+  refine RigidInnerTwist.ext (P := (P.trans Q).symm) (Q := Q.symm.trans P.symm) rfl ?_ ?_
   · -- Both isomorphisms have forward map `P.iso.inv ≫ Q.iso.inv`.
     exact heq_of_eq (Iso.ext rfl)
   · ext σ : 1
