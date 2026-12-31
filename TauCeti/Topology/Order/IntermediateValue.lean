@@ -582,6 +582,16 @@ theorem Function.Antiperiodic.exists_mem_uIcc_eq_zero [ConditionallyCompleteLine
     · exact .inl ⟨h', Left.nonneg_neg_iff.2 h'⟩
   exact intermediate_value_uIcc hf h0
 
+/-- A continuous function starting at or above a level and avoiding it on `[a, b)` stays
+at or above that level throughout `[a, b]`. -/
+theorem ContinuousOn.le_of_forall_Ico_ne [ConditionallyCompleteLinearOrder X] [OrderTopology X]
+    [DenselyOrdered X] {f : X → α} {a b x : X} {c : α} (hf : ContinuousOn f (Icc a b))
+    (ha : c ≤ f a) (hne : ∀ y ∈ Ico a b, f y ≠ c) (hx : x ∈ Icc a b) : c ≤ f x := by
+  by_contra! hneg
+  obtain ⟨y, hy, hfy⟩ := intermediate_value_Ico' hx.1 (hf.mono (Icc_subset_Icc_right hx.2))
+    ⟨hneg, ha⟩
+  exact hne y ⟨hy.1, hy.2.trans_le hx.2⟩ hfy
+
 /-- The intermediate value theorem on the subtype `[a, b]`: a continuous function on `[a, b]`
 whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`. -/
 theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLinearOrder X]
