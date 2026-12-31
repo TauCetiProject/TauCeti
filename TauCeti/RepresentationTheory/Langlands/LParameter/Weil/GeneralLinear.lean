@@ -63,35 +63,6 @@ universe u v w
 
 namespace TauCeti.LParameter
 
-section Quotient
-
-variable {R : Type u} [CommRing R] [TopologicalSpace R] {d : ℕ} {Q : Type v} [Group Q]
-  [TopologicalSpace Q] {Γ : Type w} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ]
-  [WeaklyLocallyCompactSpace Γ] {N : Subgroup Γ} [N.Normal] {η : Γ ⧸ N →ₜ* Q} {A : Type*} [Field A]
-  [Algebra R A]
-
-/-- Restriction to `Γ` is a bijection from the semisimple L-parameters of `Γ / N` to the semisimple
-L-parameters of `Γ` that are trivial on `N`. -/
-private def semisimpleQuotientEquiv :
-    {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A //
-      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation} ≃
-    {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d))
-        (η.comp (QuotientTopGroup.mk N)) A // (∀ γ ∈ N, ψ γ = 1) ∧
-      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation} :=
-  (quotientEquiv.subtypeEquiv fun ψ ↦ by
-    rw [coe_quotientEquiv, toGL_comap, Representation.ofGL_comp]
-    exact (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
-      QuotientGroup.mk_surjective _).symm).trans (Equiv.subtypeSubtypeEquivSubtypeInter _ _)
-
-private theorem coe_semisimpleQuotientEquiv
-    (ψ : {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A //
-      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation}) :
-    (semisimpleQuotientEquiv (N := N) ψ).val = (quotientEquiv ψ.val).val := by
-  simp only [semisimpleQuotientEquiv, Equiv.trans_apply,
-    Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe, Equiv.subtypeEquiv_apply]
-
-end Quotient
-
 variable {K : Type w} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
@@ -144,7 +115,7 @@ def weilSemisimpleClassEquivCocycleInvariants :
           (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl)) →ₐ[R] L) :=
   have := isFinitelyPresented_quotient_comap_toWeil_of_eq_closure hφ hΔ hN hNo
   (Quotient.congr semisimpleQuotientEquiv fun _ _ ↦ by
-    simp only [Setoid.comap_rel, coe_semisimpleQuotientEquiv,
+    simp only [Setoid.comap_rel, coe_semisimpleQuotientEquiv_apply, ← coe_quotientEquiv,
       orbitRel_coe_quotientEquiv_iff]).symm.trans <|
     semisimpleClassEquivCocycleInvariants
       (isDiscretization_weilDiscretization_quotient_generalLinear hp hφ hτ hΔ hN hNo _)
@@ -164,11 +135,9 @@ theorem weilSemisimpleClassEquivCocycleInvariants_mk_apply
         ((quotientEquiv.symm ⟨ψ.val, ψ.property.1⟩).toGL.comp
           (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl))) fun _ _ ↦ rfl) := by
   have := isFinitelyPresented_quotient_comap_toWeil_of_eq_closure hφ hΔ hN hNo
+  rw [← coe_semisimpleQuotientEquiv_symm_apply]
   obtain ⟨χ, rfl⟩ := semisimpleQuotientEquiv.surjective ψ
-  have hχ : quotientEquiv.symm ⟨(semisimpleQuotientEquiv χ).val,
-      (semisimpleQuotientEquiv χ).property.1⟩ = χ.val :=
-    (Equiv.symm_apply_eq _).2 <| Subtype.ext <| coe_semisimpleQuotientEquiv χ
-  rw [hχ, weilSemisimpleClassEquivCocycleInvariants, Equiv.trans_apply,
+  rw [Equiv.symm_apply_apply, weilSemisimpleClassEquivCocycleInvariants, Equiv.trans_apply,
     (Equiv.symm_apply_eq _).2 (Quotient.congr_mk semisimpleQuotientEquiv _ χ).symm]
   exact semisimpleClassEquivCocycleInvariants_mk_apply _ χ F
 

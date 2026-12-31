@@ -321,8 +321,9 @@ def condensedTraceEquiv (hq : IsLocallyConstant q) :
 theorem coe_condensedTraceEquiv_apply (hq : IsLocallyConstant q)
     (Θ : {Θ : ExcursionFamily (𝐏[k, d] : CommAlgCat.{a} k ⥤ _) (fun _ ↦ (1 : Q →* MulAut _))
       (map_one_apply _) q B // Θ.IsCondensed}) :
-    (condensedTraceEquiv hq Θ).val = (ExcursionFamily.homEquiv.symm Θ.val).excursionTrace :=
-  AlgHom.coe_excursionTraceEquiv_apply _
+    (condensedTraceEquiv hq Θ).val = (ExcursionFamily.homEquiv.symm Θ.val).excursionTrace := by
+  simp only [condensedTraceEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe, AlgHom.coe_excursionTraceEquiv_apply]
 
 /-- The condensed excursion family of a pseudocharacter `T` has the value `T(γ)` at the trace and
 `γ`. -/

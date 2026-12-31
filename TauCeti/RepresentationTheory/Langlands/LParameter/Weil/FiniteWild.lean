@@ -58,8 +58,9 @@ closed subgroup of `GLₙ`, and the algebra of values is torsion-free.
   L-parameter that is trivial on `P`, over a finitely presented `R`-algebra.
 * `TauCeti.LParameter.exists_normal_isOpen_comap_wildInertiaToWeil_forall_apply_eq_one`:
   each L-parameter of `W_K` is trivial on a subgroup of wild inertia that is normal in `W_K` and
-  open in wild inertia. Here `R` is a noetherian ring with an adic topology in which the residue
-  characteristic of `K` is invertible.
+  open in wild inertia. Here the topology of the noetherian ring `R` is `I`-adic for an ideal `I` in
+  the Jacobson radical, for instance if `R` is compact and Hausdorff, and the residue characteristic
+  of `K` is invertible in `R`.
 * `TauCeti.LParameter.isDiscretization_weilDiscretization_quotient`: the group `W_K⁰ / N` is a
   discretization of `W_K / N`.
 

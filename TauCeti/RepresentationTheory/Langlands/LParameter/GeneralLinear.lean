@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Condensed
-public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
+public import TauCeti.RepresentationTheory.Langlands.LParameter.Inflation
 
 /-!
 # Semisimple L-parameters for the general linear group
@@ -31,6 +31,8 @@ L-parameter `φ` is the evaluation of invariant functions at the restriction of 
 
 * `TauCeti.LParameter.toGL`, `TauCeti.LParameter.equivGL`: L-parameters as homomorphisms to
   `GL_d(A)`.
+* `TauCeti.LParameter.semisimpleQuotientEquiv`: the semisimple L-parameters of a quotient `Γ / N` as
+  L-parameters of `Γ`.
 * `TauCeti.LParameter.semisimpleClassEquiv`: the bijection between classes of semisimple
   L-parameters and condensed excursion families.
 * `TauCeti.LParameter.semisimpleClassEquivCocycleInvariants`: the bijection with the points of the
@@ -112,8 +114,9 @@ def equivGL : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A ≃
 
 @[simp]
 theorem coe_equivGL_apply (φ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A) :
-    (equivGL φ).val = φ.toGL :=
-  congrArg crossedCocycleEquivGL (coe_equivCrossedCocycle_apply φ)
+    (equivGL φ).val = φ.toGL := by
+  simp only [equivGL, Equiv.trans_apply, Equiv.subtypeEquiv_apply, coe_equivCrossedCocycle_apply,
+    toGL]
 
 @[simp]
 theorem toGL_equivGL_symm (ρ : {ρ : Γ →* GL (Fin d) A //
@@ -169,6 +172,44 @@ theorem orbitRel_iff_monoidHomConjSetoid
   exact exists_congr fun g ↦ ⟨fun h γ ↦ by rw [h], fun h ↦ toGL_injective (MonoidHom.ext h)⟩
 
 end ToGL
+
+section Quotient
+
+variable {Γ : Type w} [Group Γ] [TopologicalSpace Γ] [SeparatelyContinuousMul Γ]
+  [WeaklyLocallyCompactSpace Γ] {N : Subgroup Γ} [N.Normal] {η : Γ ⧸ N →ₜ* Q} {A : Type*}
+  [Field A] [Algebra R A]
+
+/-- Restriction to a weakly locally compact group `Γ` is a bijection from the semisimple
+L-parameters of `Γ / N` to the semisimple L-parameters of `Γ` that are trivial on `N`. -/
+def semisimpleQuotientEquiv :
+    {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A //
+      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation} ≃
+    {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d))
+        (η.comp (QuotientTopGroup.mk N)) A // (∀ γ ∈ N, ψ γ = 1) ∧
+      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation} :=
+  (quotientEquiv.subtypeEquiv fun ψ ↦ by
+    rw [coe_quotientEquiv, toGL_comap, Representation.ofGL_comp]
+    exact (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
+      QuotientGroup.mk_surjective _).symm).trans (Equiv.subtypeSubtypeEquivSubtypeInter _ _)
+
+@[simp]
+theorem coe_semisimpleQuotientEquiv_apply
+    (ψ : {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d)) η A //
+      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation}) :
+    (semisimpleQuotientEquiv ψ).val = ψ.val.comap (QuotientTopGroup.mk N) := by
+  rw [semisimpleQuotientEquiv, Equiv.trans_apply, Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe,
+    Equiv.subtypeEquiv_apply, coe_quotientEquiv]
+
+@[simp]
+theorem coe_semisimpleQuotientEquiv_symm_apply
+    (ψ : {ψ : LParameter (1 : Q →* Aut (coordinateHopfAlgebra R d))
+        (η.comp (QuotientTopGroup.mk N)) A // (∀ γ ∈ N, ψ γ = 1) ∧
+      (Representation.ofGL ψ.toGL).IsSemisimpleRepresentation}) :
+    (semisimpleQuotientEquiv.symm ψ).val = quotientEquiv.symm ⟨ψ.val, ψ.property.1⟩ := by
+  refine ((Equiv.symm_apply_eq _).2 <| Subtype.ext ?_).symm
+  rw [coe_quotientEquiv, ← coe_semisimpleQuotientEquiv_apply, Equiv.apply_symm_apply]
+
+end Quotient
 
 section Semisimple
 
@@ -254,6 +295,7 @@ theorem semisimpleClassEquivCocycleInvariants_mk_apply
       (fun _ ↦ (1 : Q →* MulAut _)) (map_one_apply _) ((η : Γ →* Q).comp i)) :
     semisimpleClassEquivCocycleInvariants h (Quotient.mk _ φ) F =
       F.val (.of R L) (.ofMonoidHom (toPoints R (φ.val.toGL.comp i)) fun _ _ ↦ rfl) := by
+  rw [semisimpleClassEquivCocycleInvariants, Equiv.trans_apply]
   refine (condensedEquivCocycleInvariants_apply_of_eq_ofCocycle h _
     ((semisimpleClassEquiv_mk φ).trans φ.val.toGL.homEquiv_evalInvariantWord) F).trans
       (congrArg _ (CrossedCocycle.ext fun x ↦ ?_))

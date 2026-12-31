@@ -80,8 +80,9 @@ theorem comp_cocycleComparison_bijective (B : Type x) [Semiring B] [Algebra O B]
         (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)) φ hφ q →ₐ[O] B ↦
       χ.comp (cocycleComparison _ φ hφ q) := by
   let _ : Ring B := Algebra.semiringToRing O
-  -- The centers of `B` over `O` and over `ℚ` have the same elements.
-  let _ : Algebra ℚ (Subalgebra.center O B) := inferInstanceAs (Algebra ℚ (Subalgebra.center ℚ B))
+  -- The rational numbers are central in `B`, so the center of `B` over `O` is a `ℚ`-algebra.
+  let _ : Algebra ℚ (Subalgebra.center O B) := ((algebraMap ℚ B).codRestrict _ fun r ↦
+    Subalgebra.mem_center_iff.2 fun b ↦ (Algebra.commutes r b).symm).toAlgebra
   exact AlgHom.comp_right_bijective_of_map_bijective
     (baseChange_cocycleComparison_bijective φ hφ q (Subalgebra.center O B))
 

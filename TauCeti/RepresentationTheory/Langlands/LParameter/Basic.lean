@@ -33,6 +33,8 @@ that the two definitions agree.
   `G(A)`.
 * `TauCeti.LParameter.map`: change of coefficients.
 * `TauCeti.LParameter.comap`: restriction along a continuous homomorphism.
+* `TauCeti.LParameter.equivCrossedCocycle`: the L-parameters are the crossed cocycles that are
+  condensed families.
 * `TauCeti.LParameter.semidirectHomEquiv`: the L-parameters are the lifts of `η` to homomorphisms
   `Γ → G(A) ⋊ Q` whose first coordinate is a condensed family.
 * `TauCeti.LParameter.splittingEquiv`: they are also the splittings of `G(A) ⋊ Γ → Γ` with this

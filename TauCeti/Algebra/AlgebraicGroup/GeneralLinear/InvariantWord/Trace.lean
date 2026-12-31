@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InvariantWord.Points
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Group.AddSubgroup.RationalSpan
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.GroupTheory.SemidirectProduct
@@ -360,26 +360,6 @@ private theorem exists_map_comp_eq_conj_comp {A₀ : CommAlgCat.{a} k}
   -- The map of a composite in `GrpCat` is the composite of the functions.
   exact ⟨θ, .trans (by rw [← h, Functor.map_comp]; rfl) hφ⟩
 
-attribute [local instance] Algebra.TensorProduct.rightAlgebra in
-/-- If the image of `x` in `A₀ ⊗ ℚ` is a rational combination of images of elements of a subalgebra
-`S`, then `S` contains a nonzero multiple of `x`. -/
-private theorem exists_nsmul_mem_of_includeLeft_mem_span {A₀ : Type*} [CommRing A₀] [Algebra k A₀]
-    {S : Subalgebra k A₀} {x : A₀}
-    (hx : (Algebra.TensorProduct.includeLeft : A₀ →ₐ[k] A₀ ⊗[ℤ] ℚ) x ∈ Submodule.span ℚ
-      (S.map (Algebra.TensorProduct.includeLeft : A₀ →ₐ[k] A₀ ⊗[ℤ] ℚ) : Set (A₀ ⊗[ℤ] ℚ))) :
-    ∃ N : ℕ, N ≠ 0 ∧ N • x ∈ S := by
-  -- `A₀ ⊗ ℚ` is the localization of the abelian group `A₀` at the positive integers.
-  have h : ⇑(Algebra.TensorProduct.includeLeft : A₀ →ₐ[k] A₀ ⊗[ℤ] ℚ) =
-      (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap := funext fun x ↦ by
-    rw [AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply,
-      Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-      Algebra.TensorProduct.includeLeft_apply]
-  rw [Subalgebra.coe_map, h] at hx
-  obtain ⟨⟨m, hm⟩, h⟩ := (Submodule.map_mem_span_image_iff ℚ (S.toSubmodule.restrictScalars ℤ)
-    (.pos ℤ) (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap).1 hx
-  lift m to ℕ using hm.le
-  exact ⟨m, by simpa using (Submonoid.mem_pos.1 hm).ne', by simpa using h⟩
-
 /-- Let `t₀` be a tuple in `GL_d ⋊ Q` over `A₀`, for the trivial action of `Q`, such that each tuple
 with the same component in `Q` is an image of `t₀`. If the value at `t₀` of an invariant function
 `f` is a polynomial over `k` in the entries of the words in `t₀`, then a nonzero multiple of it is
@@ -420,8 +400,17 @@ private theorem exists_nsmul_apply_mem_map_adjoin_range_wordTrace {A₀ : CommAl
   let p (g : GL (Fin d) ℚ) : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj A :=
     (pointsMulEquiv d).symm (Matrix.GeneralLinearGroup.map (algebraMap ℚ A) g⁻¹)
   choose θ hθ using fun g ↦ exists_map_comp_eq_conj_comp h₀ (t := t) rfl (p g)
-  refine exists_nsmul_mem_of_includeLeft_mem_span <|
-    mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun w ↦ (X w).val)
+  -- It is sufficient to find a rational combination of images in `A₀ ⊗ ℚ`.
+  let S := (Algebra.adjoin k (Set.range (wordTrace (Q := Q) (n := n)))).map
+    (((Pi.evalAlgHom k _ t₀).comp (Pi.evalAlgHom k _ A₀)).comp
+      (invariants _ _ (map_one_apply _) n).val)
+  suffices h : j.hom (f.val A₀ t₀) ∈ Submodule.span ℚ (S.map j.hom : Set A) by
+    rw [Subalgebra.coe_map, show ⇑j.hom = (· ⊗ₜ[ℤ] (1 : ℚ)) from
+      funext Algebra.TensorProduct.includeLeft_apply] at h
+    obtain ⟨N, hN, h⟩ :=
+      S.toSubmodule.toAddSubgroup.tmul_one_mem_rat_span_iff_exists_nsmul_mem.1 h
+    exact ⟨N, hN.ne', h⟩
+  refine mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun w ↦ (X w).val)
       (fun v w ↦ by rw [map_mul, Units.val_mul]) (fun g ↦ (θ g).hom) (fun g w ↦ ?_) _
       (fun w ↦ ?_) (j.hom (f.val A₀ t₀)) ?_ fun g ↦ ?_
   · refine MonoidHom.map_eq_conj_of_forall_of ((Units.coeHom _).comp X)
