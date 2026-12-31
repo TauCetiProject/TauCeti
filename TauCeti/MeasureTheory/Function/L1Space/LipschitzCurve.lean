@@ -50,8 +50,8 @@ any nontrivially normed field which is a normed `ℝ`-algebra acting compatibly 
   operator of its primitive, which is Lipschitz with constant `‖T‖`.
 * `TauCeti.LipschitzZeroAt.incrementEquiv`: the isometric isomorphism between the Lipschitz curves
   on `[a, b]` vanishing at `a` and the bounded operators on `L¹(a, b)`.
-* `TauCeti.LipschitzZeroAt.incrementEquiv_symm_incrementCLM`: the increment operator of an
-  arbitrary Lipschitz curve `f` corresponds to the normalized curve `f - f a`.
+* `TauCeti.LipschitzZeroAt.incrementEquiv_eq_incrementCLM`: the operator of a normalized curve is
+  the increment operator of its extension to the line by its values at the endpoints.
 
 ## References
 
@@ -237,22 +237,16 @@ end ContinuousLinearMap
 
 namespace TauCeti.LipschitzZeroAt
 
-/-- A curve on `[a, b]` vanishing at a base point, extended constantly past the endpoints, is
-Lipschitz on `[a, b]` with constant its norm. -/
-private theorem lipschitzOnWith_IccExtend {X : Type*} [NormedAddCommGroup X] {a b : ℝ}
-    {x₀ : Icc a b} (f : LipschitzZeroAt x₀ X) (hab : a ≤ b) :
-    LipschitzOnWith ‖f‖₊ (IccExtend hab f) (Icc a b) := by
-  simpa [IccExtend] using (f.lipschitzWith.comp (.projIcc hab)).lipschitzOnWith (s := Icc a b)
-
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup X]
   [NormedSpace ℝ X] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X] [CompleteSpace X] {a b : ℝ}
 
 /-- The increment operator of the constant extension has the norm of the curve. -/
 private theorem nnnorm_incrementCLM_IccExtend {x₀ : Icc a b} (f : LipschitzZeroAt x₀ X)
-    (hab : a ≤ b) : ‖(f.lipschitzOnWith_IccExtend hab).incrementCLM 𝕜 hab‖₊ = ‖f‖₊ := by
+    (hab : a ≤ b) :
+    ‖(f.lipschitzWith_IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab‖₊ = ‖f‖₊ := by
   refine le_antisymm (LipschitzOnWith.nnnorm_incrementCLM_le _ hab) (nnnorm_le_iff.2 fun s t ↦ ?_)
   simpa [Subtype.edist_eq] using
-    (f.lipschitzOnWith_IccExtend hab).lipschitzOnWith_nnnorm_incrementCLM (𝕜 := 𝕜) hab
+    (f.lipschitzWith_IccExtend hab).lipschitzOnWith.lipschitzOnWith_nnnorm_incrementCLM (𝕜 := 𝕜) hab
       s.property t.property
 
 variable (𝕜) in
@@ -264,11 +258,11 @@ operators from `L¹(a, b)` to `X`. The operator of `f` sends `𝟙_(s, t]` to `f
 def incrementEquiv (hab : a ≤ b) :
     LipschitzZeroAt (⟨a, left_mem_Icc.2 hab⟩ : Icc a b) X ≃ₗᵢ[𝕜]
       (Lp 𝕜 1 (volume.restrict (Ioc a b)) →L[𝕜] X) where
-  toFun f := (f.lipschitzOnWith_IccExtend hab).incrementCLM 𝕜 hab
+  toFun f := (f.lipschitzWith_IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab
   map_add' f g := by
     refine ((LipschitzOnWith.eq_incrementCLM_iff _ hab).2 fun s hs t ht ↦ ?_).symm
-    simp only [_root_.add_apply, LipschitzOnWith.incrementCLM_indicatorConstLp_Ioc _ hab hs ht]
-    simp only [IccExtend, Function.comp_apply, coe_add, Pi.add_apply]
+    simp only [_root_.add_apply, LipschitzOnWith.incrementCLM_indicatorConstLp_Ioc _ hab hs ht,
+      IccExtend, Function.comp_apply]
     abel
   map_smul' c f := by
     refine ((LipschitzOnWith.eq_incrementCLM_iff _ hab).2 fun s hs t ht ↦ ?_).symm
@@ -289,11 +283,12 @@ def incrementEquiv (hab : a ≤ b) :
       T.apply_indicatorConstLp_Ioc_eq_sub ht.1]
   norm_map' f := congrArg NNReal.toReal (f.nnnorm_incrementCLM_IccExtend hab)
 
-/-- The operator of a normalized curve is the increment operator of its constant extension. -/
-private theorem incrementEquiv_eq_incrementCLM (hab : a ≤ b)
+/-- The operator of a Lipschitz curve on `[a, b]` vanishing at `a` is the increment operator of the
+extension of the curve to the line by its values at the endpoints. -/
+theorem incrementEquiv_eq_incrementCLM (hab : a ≤ b)
     (f : LipschitzZeroAt (⟨a, left_mem_Icc.2 hab⟩ : Icc a b) X) :
-    incrementEquiv 𝕜 hab f = (f.lipschitzOnWith_IccExtend hab).incrementCLM 𝕜 hab :=
-  rfl
+    incrementEquiv 𝕜 hab f = (f.lipschitzWith_IccExtend hab).lipschitzOnWith.incrementCLM 𝕜 hab :=
+  (rfl)
 
 /-- The operator of a Lipschitz curve `f` on `[a, b]` with `f a = 0` sends the indicator of
 `(s, t]` to `f t - f s`, for `s ≤ t` in `[a, b]`. -/
@@ -313,13 +308,5 @@ theorem incrementEquiv_symm_apply (hab : a ≤ b)
     (incrementEquiv 𝕜 hab).symm T t = T (indicatorConstLp 1 measurableSet_Ioc
       (measure_ne_top (volume.restrict (Ioc a b)) (Ioc a (t : ℝ))) 1) :=
   (rfl)
-
-/-- The increment operator of an arbitrary curve `f` that is Lipschitz on `[a, b]` is the operator
-of the normalized curve `f - f a`: it does not see the constant `f a`. -/
-theorem incrementEquiv_symm_incrementCLM {f : ℝ → X} {K : ℝ≥0}
-    (hf : LipschitzOnWith K f (Icc a b)) (hab : a ≤ b) (t : Icc a b) :
-    (incrementEquiv 𝕜 hab).symm (hf.incrementCLM 𝕜 hab) t = f t - f a := by
-  rw [incrementEquiv_symm_apply,
-    hf.incrementCLM_indicatorConstLp_Ioc hab (left_mem_Icc.2 hab) t.property]
 
 end TauCeti.LipschitzZeroAt

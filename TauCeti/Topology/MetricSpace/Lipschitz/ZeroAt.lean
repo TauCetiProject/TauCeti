@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.HolderNorm
 import TauCeti.Topology.MetricSpace.Lipschitz.Limit
 
@@ -14,9 +13,10 @@ import TauCeti.Topology.MetricSpace.Lipschitz.Limit
 
 Let `α` be a metric space with a base point `x₀` and let `X` be a normed group. The Lipschitz maps
 `α → X` that vanish at `x₀` form a normed group `TauCeti.LipschitzZeroAt x₀ X` whose norm is the
-least Lipschitz constant. No boundedness of the maps or of `α` is needed: the value of `f` at `x`
-is at most `‖f‖ * dist x x₀`. This is the space usually written `Lip₀(α, X)`. It is complete when
-`X` is, and it is a normed space over every normed field acting on `X`.
+least Lipschitz constant. No boundedness of the maps or of `α` is needed: the norm `‖f x‖` of the
+value at `x` is at most `‖f‖ * dist x x₀`. This is the space usually written `Lip₀(α, X)`. It is
+complete when `X` is, and it is a normed space over every normed field over which `X` is a normed
+space.
 
 An arbitrary Lipschitz map differs from an element of this space by the constant `f x₀`, and the
 least Lipschitz constant does not see that constant.
@@ -30,6 +30,8 @@ The norm is Mathlib's Hölder seminorm `nnHolderNorm` of exponent one, which on 
 * `TauCeti.LipschitzZeroAt.nnnorm_le_iff`: `‖f‖₊ ≤ K` if and only if `f` is `K`-Lipschitz.
 * `TauCeti.LipschitzZeroAt.isLeast_nnnorm`: the norm is the least Lipschitz constant.
 * `TauCeti.LipschitzZeroAt.norm_apply_le`: the pointwise bound `‖f x‖ ≤ ‖f‖ * dist x x₀`.
+* `TauCeti.LipschitzZeroAt.lipschitzWith_eval_const`: evaluation at `x` is Lipschitz with constant
+  `dist x x₀`, so convergence in norm implies pointwise convergence.
 * `TauCeti.LipschitzZeroAt.instCompleteSpace`: completeness for a complete codomain.
 
 ## References
@@ -61,7 +63,7 @@ namespace LipschitzZeroAt
 section Algebra
 
 variable {α X 𝕜 : Type*} [PseudoEMetricSpace α] {x₀ : α} [SeminormedAddCommGroup X]
-  [NormedField 𝕜] [NormedSpace 𝕜 X]
+  [SeminormedRing 𝕜] [Module 𝕜 X] [IsBoundedSMul 𝕜 X]
 
 instance : FunLike (LipschitzZeroAt x₀ X) α X where
   coe := toFun
@@ -122,41 +124,23 @@ instance : SMul ℤ (LipschitzZeroAt x₀ X) :=
     exact ⟨_, (AddMonoidHomClass.lipschitz_of_bound (zsmulAddGroupHom n : X →+ X) ‖n‖
       fun x ↦ by simpa using norm_zsmul_le n x).comp hK⟩, by simp⟩⟩
 
-@[simp]
-theorem coe_zero : ⇑(0 : LipschitzZeroAt x₀ X) = 0 :=
-  (rfl)
+instance : IsZeroApply (LipschitzZeroAt x₀ X) where
 
-@[simp]
-theorem coe_add (f g : LipschitzZeroAt x₀ X) : ⇑(f + g) = f + g :=
-  (rfl)
+instance : IsAddApply (LipschitzZeroAt x₀ X) where
 
-@[simp]
-theorem coe_neg (f : LipschitzZeroAt x₀ X) : ⇑(-f) = -f :=
-  (rfl)
+instance : IsNegApply (LipschitzZeroAt x₀ X) where
 
-@[simp]
-theorem coe_sub (f g : LipschitzZeroAt x₀ X) : ⇑(f - g) = f - g :=
-  (rfl)
+instance : IsSubApply (LipschitzZeroAt x₀ X) where
 
-@[simp]
-theorem coe_smul (c : 𝕜) (f : LipschitzZeroAt x₀ X) : ⇑(c • f) = c • ⇑f :=
-  (rfl)
+instance : IsSMulApply 𝕜 (LipschitzZeroAt x₀ X) where
 
-@[simp]
-theorem coe_nsmul (n : ℕ) (f : LipschitzZeroAt x₀ X) : ⇑(n • f) = n • ⇑f :=
-  (rfl)
+instance : IsSMulApply ℕ (LipschitzZeroAt x₀ X) where
 
-@[simp]
-theorem coe_zsmul (n : ℤ) (f : LipschitzZeroAt x₀ X) : ⇑(n • f) = n • ⇑f :=
-  (rfl)
+instance : IsSMulApply ℤ (LipschitzZeroAt x₀ X) where
 
-instance : AddCommGroup (LipschitzZeroAt x₀ X) :=
-  DFunLike.coe_injective.addCommGroup _ coe_zero coe_add coe_neg coe_sub
-    (fun f n ↦ coe_nsmul n f) (fun f n ↦ coe_zsmul n f)
+instance : AddCommGroup (LipschitzZeroAt x₀ X) := fast_instance% FunLike.addCommGroup
 
-instance : Module 𝕜 (LipschitzZeroAt x₀ X) :=
-  DFunLike.coe_injective.module 𝕜
-    { toFun := DFunLike.coe, map_zero' := coe_zero, map_add' := coe_add } coe_smul
+instance : Module 𝕜 (LipschitzZeroAt x₀ X) := fast_instance% FunLike.module
 
 end Algebra
 
@@ -179,11 +163,12 @@ instance instNormedAddCommGroup : NormedAddCommGroup (LipschitzZeroAt x₀ X) :=
     { toFun := norm
       map_zero' := by simp [norm_def]
       add_le' := fun f g ↦ by
-        simpa only [norm_def, coe_add] using mod_cast f.memHolder.nnHolderNorm_add_le g.memHolder
+        simpa only [norm_def, FunLike.coe_add] using
+          mod_cast f.memHolder.nnHolderNorm_add_le g.memHolder
       neg' := fun f ↦ by
         have h (g : LipschitzZeroAt x₀ X) : nnHolderNorm 1 (-g) ≤ nnHolderNorm 1 g :=
           (holderWith_one.2 (holderWith_one.1 g.memHolder.holderWith).neg).nnholderNorm_le
-        simpa only [norm_def, coe_neg, neg_neg, NNReal.coe_inj] using
+        simpa only [norm_def, FunLike.coe_neg, neg_neg, NNReal.coe_inj] using
           le_antisymm (h f) (by simpa using h (-f))
       eq_zero_of_map_eq_zero' := fun f hf ↦ by
         ext x
@@ -203,25 +188,38 @@ theorem isLeast_nnnorm (f : LipschitzZeroAt x₀ X) :
     IsLeast {K : ℝ≥0 | LipschitzWith K f} ‖f‖₊ :=
   ⟨f.lipschitzWith, fun _ ↦ nnnorm_le_iff.2⟩
 
-/-- The value at `x` of a Lipschitz map vanishing at `x₀` is at most its norm times the distance
-from `x` to `x₀`. -/
+/-- A Lipschitz map on `[a, b]` vanishing at a base point, extended to the line by its values at the
+endpoints, is Lipschitz with constant its norm. -/
+theorem lipschitzWith_IccExtend {a b : ℝ} {t₀ : Set.Icc a b} (f : LipschitzZeroAt t₀ X)
+    (hab : a ≤ b) : LipschitzWith ‖f‖₊ (Set.IccExtend hab f) := by
+  simpa [Set.IccExtend] using f.lipschitzWith.comp (.projIcc hab)
+
+/-- The norm `‖f x‖` of the value at `x` of a Lipschitz map `f` vanishing at `x₀` is at most
+`‖f‖ * dist x x₀`. -/
 theorem norm_apply_le (f : LipschitzZeroAt x₀ X) (x : α) : ‖f x‖ ≤ ‖f‖ * dist x x₀ := by
   simpa using f.lipschitzWith.dist_le_mul x x₀
 
+/-- Evaluation at `x` is Lipschitz on the space of Lipschitz maps vanishing at `x₀`, with constant
+the distance from `x` to `x₀`. -/
+theorem lipschitzWith_eval_const (x : α) :
+    LipschitzWith (nnDist x x₀) fun f : LipschitzZeroAt x₀ X ↦ f x :=
+  .of_dist_le_mul fun f g ↦ by
+    simpa [dist_eq_norm, mul_comm] using (f - g).norm_apply_le x
+
+instance : ContinuousEvalConst (LipschitzZeroAt x₀ X) α X where
+  continuous_eval_const x := (lipschitzWith_eval_const x).continuous
+
 instance {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 X] : NormedSpace 𝕜 (LipschitzZeroAt x₀ X) where
   norm_smul_le c f := by
-    simpa only [norm_def, coe_smul] using mod_cast (f.memHolder.nnHolderNorm_smul c).le
+    simpa only [norm_def, FunLike.coe_smul] using mod_cast (f.memHolder.nnHolderNorm_smul c).le
 
 /-- Lipschitz maps vanishing at a base point, with values in a Banach space, form a Banach
 space. -/
 instance instCompleteSpace [CompleteSpace X] : CompleteSpace (LipschitzZeroAt x₀ X) := by
   refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
   -- Evaluation at a point is Lipschitz, so the sequence converges pointwise.
-  have hev (x : α) : LipschitzWith (nnDist x x₀) fun f : LipschitzZeroAt x₀ X ↦ f x :=
-    .of_dist_le_mul fun f g ↦ by
-      simpa [dist_eq_norm, mul_comm] using (f - g).norm_apply_le x
   have hlim (x : α) : ∃ y, Tendsto (fun n ↦ u n x) atTop (𝓝 y) :=
-    cauchySeq_tendsto_of_complete ((hev x).uniformContinuous.comp_cauchySeq hu)
+    cauchySeq_tendsto_of_complete ((lipschitzWith_eval_const x).uniformContinuous.comp_cauchySeq hu)
   choose f hf using hlim
   -- A uniform Lipschitz bound for `u n - u m` passes to the pointwise limit in `m`.
   have hsub {ε : ℝ≥0} (hε : 0 < ε) : ∃ N, ∀ n ≥ N, LipschitzWith ε (⇑(u n) - f) := by
