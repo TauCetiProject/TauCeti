@@ -11,6 +11,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Fa
 public import TauCeti.Geometry.Manifold.ContMDiff.Family
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Support
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Energy
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The mod-two pair-of-pants product in a closed symplectic manifold
@@ -51,13 +55,14 @@ The coefficients are numbers of solutions when these are finite in number: see
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Finite` for regular data in
 monotone manifolds, under hypotheses on the indices of the solutions. A coefficient for which there
 are infinitely many solutions is `0` by convention, and then the product has no geometric meaning.
-The construction itself does not need the finiteness. That the product is a chain map is not proved
-here.
+The construction itself does not need the finiteness. That the product satisfies the Leibniz rule
+for the Floer differentials is not proved here.
 
 ## Main definitions
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `rigidCappedPairOfPantsSpace`: the rigid Floer pairs of pants with given capped orbits.
 * `pairOfPantsKernel`: the coefficient of a capped output orbit in the product of two capped input
   orbits.
 * `pairOfPantsProduct`: the product of completed chains.
@@ -66,8 +71,12 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
+* `finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianAction`: only finitely many
+  capped outputs of action at least a given level have a rigid Floer pair of pants.
 * `pairOfPantsKernel_def`, `pairOfPantsKernel_mk`: the coefficients as a kernel of
   `TauCeti.Floer.classCountKernel` and as counts.
+* `pairOfPantsKernel_eq_ncard`: the coefficients as numbers of rigid Floer pairs of pants with given
+  capped orbits.
 * `pairOfPantsKernel_vadd`: the recapping law of the coefficients, with
   `pairOfPantsKernel_vadd_left` and `pairOfPantsKernel_vadd_right` for one input and the output.
 * `pairOfPantsFamilyKernel_singleton`, `pairOfPantsFamilyProduct_singleton`: the operation of a
@@ -120,6 +129,53 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q)))
   (K : ℂ → M → ℂ →L[ℝ] ℝ) (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
 
+/-- The **rigid Floer pairs of pants with given capped orbits**: the maps `S → M` which are Floer
+pairs of pants of index `0` with the orbits of the capped orbits `p_0`, `p_1` at the inputs and
+`p_∞` at the output, and for which the cap of `p_∞` is glued from those of `p_0` and `p_1`, so that
+their class relative to the three caps is zero. -/
+def rigidCappedPairOfPantsSpace
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
+    Set C(thricePuncturedSphereReal, M) :=
+  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
+  rigidFloerPairOfPantsSpace hσ hc hHs K J (x := fun q ↦ (p q).1) (fun q ↦ (p q).2) 0
+
+/-- The defining equation of `TauCeti.SmoothTwoForm.rigidCappedPairOfPantsSpace`: with
+`p = Puncture.rec p₀ p₁ p₂`, the rigid Floer pairs of pants of class `0` relative to the caps of
+`p`. -/
+theorem rigidCappedPairOfPantsSpace_def
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
+    rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂ =
+      rigidFloerPairOfPantsSpace hσ hc hHs K J
+        (x := fun q ↦ (Puncture.rec p₀ p₁ p₂ q :
+          CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).1)
+        (fun q ↦ (Puncture.rec p₀ p₁ p₂ q :
+          CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).2) 0 :=
+  (rfl)
+
+/-- For orbits `x_q` with cap classes `κ_q`, the rigid Floer pairs of pants with these capped orbits
+are those of class `0`. -/
+theorem rigidCappedPairOfPantsSpace_mk
+    {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+    (κ : ∀ q, OrbitCapClass a c (x q)) :
+    rigidCappedPairOfPantsSpace hσ hc hHs K J ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩
+      ⟨x .inf, κ .inf⟩ = rigidFloerPairOfPantsSpace hσ hc hHs K J κ 0 := by
+  have h : (Puncture.rec ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩ ⟨x .inf, κ .inf⟩ :
+      ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)) = fun q ↦ ⟨x q, κ q⟩ := by
+    funext q
+    cases q <;> rfl
+  have key (p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t))
+      (hp : p = fun q ↦ ⟨x q, κ q⟩) :
+      rigidFloerPairOfPantsSpace hσ hc hHs K J (x := fun q ↦ (p q).1) (fun q ↦ (p q).2) 0 =
+        rigidFloerPairOfPantsSpace hσ hc hHs K J κ 0 := by
+    subst hp
+    rfl
+  rw [rigidCappedPairOfPantsSpace_def]
+  exact key _ h
+
 /-- **The coefficients of the pair-of-pants product.** The coefficient of the capped orbit `p_∞` of
 `H_∞` in the product of the capped orbits `p_0` of `H_0` and `p_1` of `H_1` is the number modulo two
 of the rigid Floer pairs of pants `u` with these orbits whose class relative to the three caps is
@@ -135,6 +191,18 @@ def pairOfPantsKernel (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorFiel
 `TauCeti.Floer.classCountKernel` for the counts modulo two. -/
 theorem pairOfPantsKernel_def : pairOfPantsKernel (a := a) hσ hc hHs K J =
     classCountKernel (fun _ κ A ↦ (pairOfPantsCount hσ hc hHs K J κ A : ZMod 2)) := (rfl)
+
+/-- The coefficient of `p_∞` in the product of `p_0` and `p_1` is the number modulo two of the rigid
+Floer pairs of pants with these capped orbits
+(`TauCeti.SmoothTwoForm.rigidCappedPairOfPantsSpace`). -/
+theorem pairOfPantsKernel_eq_ncard
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
+    pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ =
+      (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).ncard := by
+  rw [pairOfPantsKernel_def, classCountKernel_def, pairOfPantsCount_def,
+    rigidCappedPairOfPantsSpace_def]
 
 /-- The coefficients of the pair-of-pants product at orbits `x_q` with cap classes `κ_q` are the
 counts of `TauCeti.SmoothTwoForm.pairOfPantsCount` in the class `0`, modulo two. -/
@@ -169,15 +237,47 @@ private theorem pairOfPantsFamilyKernel_const :
 
 variable {hσ hc hHs K J}
 
+/-- A map `S → M` is a rigid Floer pair of pants with the capped orbits `p_0`, `p_1` and `p_∞`
+exactly when it is the restriction of a Floer pair of pants `u` with these orbits, of index `0` and
+of class `0` relative to their caps, where `p = Puncture.rec p₀ p₁ p₂`. -/
+@[simp]
+theorem mem_rigidCappedPairOfPantsSpace
+    {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t)}
+    {p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)}
+    {p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)}
+    {f : C(thricePuncturedSphereReal, M)} :
+    f ∈ rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂ ↔ ∃ (u : ℝ × ℝ → M)
+      (hu : IsFloerPairOfPants σ K J (fun q t ↦ (Puncture.rec p₀ p₁ p₂ q :
+        CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).1.val (q.endSign * t)) u),
+      hu.index hσ hc hHs (fun q ↦ (Puncture.rec p₀ p₁ p₂ q :
+          CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).2) = 0 ∧
+        hu.productClass (fun q ↦ (Puncture.rec p₀ p₁ p₂ q :
+          CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t)).2) = 0 ∧ ∀ z, f z = u z := by
+  rw [rigidCappedPairOfPantsSpace_def, mem_rigidFloerPairOfPantsSpace]
+
 /-- If a coefficient of the pair-of-pants product is nonzero, there is a rigid Floer pair of pants
-with the three orbits, of class `0` relative to the three caps. -/
-theorem nonempty_rigidFloerPairOfPantsSpace_of_pairOfPantsKernel_ne_zero
-    {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
-    {κ : ∀ q, OrbitCapClass a c (x q)}
-    (h : pairOfPantsKernel hσ hc hHs K J ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩ ⟨x .inf, κ .inf⟩ ≠ 0) :
-    (rigidFloerPairOfPantsSpace hσ hc hHs K J κ 0).Nonempty := by
-  rw [pairOfPantsKernel_mk] at h
-  exact nonempty_rigidFloerPairOfPantsSpace_of_pairOfPantsCount_ne_zero fun h₀ ↦ h (by simp [h₀])
+with the three capped orbits. -/
+theorem nonempty_rigidCappedPairOfPantsSpace_of_pairOfPantsKernel_ne_zero
+    {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t)}
+    {p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)}
+    {p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)}
+    (h : pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ ≠ 0) :
+    (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty :=
+  nonempty_of_ncard_ne_zero fun h₀ ↦ h (by rw [pairOfPantsKernel_eq_ncard, h₀, Nat.cast_zero])
+
+/-- **The degree of a rigid Floer pair of pants.** If there is a rigid Floer pair of pants with the
+capped orbits `p_0`, `p_1` and `p_∞`, then `μ(p_∞) = μ(p_0) + μ(p_1) - n`, where `2n` is the
+dimension of the manifold. -/
+theorem hamiltonianGrading_eq_of_nonempty_rigidCappedPairOfPantsSpace
+    {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t)}
+    {p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)}
+    {p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)}
+    (h : (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty) :
+    CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) p₂ =
+      CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) p₀ +
+        CappedOrbit.hamiltonianGrading hσ hc (hHs .one) p₁ - (Module.finrank ℝ E / 2 : ℕ) := by
+  rw [rigidCappedPairOfPantsSpace_def] at h
+  simpa using hamiltonianGrading_eq_of_nonempty_rigidFloerPairOfPantsSpace h
 
 /-- **The degree of the coefficients.** If the coefficient of `p_∞` in the product of `p_0` and
 `p_1` is nonzero, then `μ(p_∞) = μ(p_0) + μ(p_1) - n`, where `2n` is the dimension of the
@@ -189,10 +289,9 @@ theorem hamiltonianGrading_eq_of_pairOfPantsKernel_ne_zero
     (h : pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ ≠ 0) :
     CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) p₂ =
       CappedOrbit.hamiltonianGrading hσ hc (hHs .zero) p₀ +
-        CappedOrbit.hamiltonianGrading hσ hc (hHs .one) p₁ - (Module.finrank ℝ E / 2 : ℕ) := by
-  rw [← pairOfPantsFamilyKernel_const] at h
-  simpa [Module.finrank_zero_of_subsingleton] using
-    hamiltonianGrading_eq_of_pairOfPantsFamilyKernel_ne_zero h
+        CappedOrbit.hamiltonianGrading hσ hc (hHs .one) p₁ - (Module.finrank ℝ E / 2 : ℕ) :=
+  hamiltonianGrading_eq_of_nonempty_rigidCappedPairOfPantsSpace
+    (nonempty_rigidCappedPairOfPantsSpace_of_pairOfPantsKernel_ne_zero h)
 
 section Recapping
 
@@ -210,6 +309,38 @@ private theorem natCast_pairOfPantsCount_vadd
     (pairOfPantsCount hσ hc hHs K J (fun q ↦ B q +ᵥ κ q) A : ZMod 2) =
       pairOfPantsCount hσ hc hHs K J κ (A + B .zero + B .one - B .inf) := by
   rw [pairOfPantsCount_vadd]
+
+/-- **The recapping law of the rigid spaces.** Recapping the inputs by `B₀` and `B₁`, and the output
+by `B₀ + B₁`, does not change the rigid Floer pairs of pants. -/
+theorem rigidCappedPairOfPantsSpace_vadd (B₀ B₁ : SphericalPeriodGroup a c)
+    (x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .zero t)) 1)
+    (κ₀ : OrbitCapClass a c x₀)
+    (x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .one t)) 1)
+    (κ₁ : OrbitCapClass a c x₁)
+    (x₂ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
+    (κ₂ : OrbitCapClass a c x₂) :
+    rigidCappedPairOfPantsSpace hσ hc hHs K J ⟨x₀, B₀ +ᵥ κ₀⟩ ⟨x₁, B₁ +ᵥ κ₁⟩
+      ⟨x₂, (B₀ + B₁) +ᵥ κ₂⟩ =
+        rigidCappedPairOfPantsSpace hσ hc hHs K J ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩ := by
+  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
+    Puncture.rec ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩
+  let B : Puncture → SphericalPeriodGroup a c := Puncture.rec B₀ B₁ (B₀ + B₁)
+  have h := rigidFloerPairOfPantsSpace_vadd hσ hc hHs K J (fun q ↦ (p q).2) 0 B
+  rw [show 0 + B .zero + B .one - B .inf = 0 by simp [B]] at h
+  exact (rigidCappedPairOfPantsSpace_mk hσ hc hHs K J fun q ↦ B q +ᵥ (p q).2).trans
+    (h.trans (rigidCappedPairOfPantsSpace_mk hσ hc hHs K J fun q ↦ (p q).2).symm)
+
+/-- **The rigid spaces at a recapped output.** Relative to reference caps `κ_q`, the rigid Floer
+pairs of pants whose output is recapped by `B` are those of class `-B`. -/
+theorem rigidCappedPairOfPantsSpace_vadd_inf
+    {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+    (κ : ∀ q, OrbitCapClass a c (x q)) (B : SphericalPeriodGroup a c) :
+    rigidCappedPairOfPantsSpace hσ hc hHs K J ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩
+      ⟨x .inf, B +ᵥ κ .inf⟩ = rigidFloerPairOfPantsSpace hσ hc hHs K J κ (-B) := by
+  have h := rigidCappedPairOfPantsSpace_mk hσ hc hHs K J fun q ↦
+    (Puncture.rec 0 0 B : Puncture → _) q +ᵥ κ q
+  rw [rigidFloerPairOfPantsSpace_vadd] at h
+  simpa using h
 
 /-- **The recapping law of the coefficients.** Recapping the inputs by `B₀` and `B₁`, and the output
 by `B₀ + B₁`, does not change the coefficients of the pair-of-pants product. -/
@@ -280,6 +411,46 @@ variable (hσ hc hHs) {T₀ : ℝ}
 
 include ha hK hKH hH hJ hJt hJe
 
+/-- **The action of the output of a rigid Floer pair of pants.** Suppose that the integrated
+curvature of `K` along every map `S → M` is at least `-C`. If there is a rigid Floer pair of pants
+with the capped orbits `p_0`, `p_1` and `p_∞`, then `A(p_∞) ≤ A(p_0) + A(p_1) + C`. -/
+theorem hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace {C : ℝ}
+    (hC : ∀ u : ℝ × ℝ → M, ContinuousOn u thricePuncturedSphereReal →
+      -C ≤ ∫ z in thricePuncturedSphereReal, σ.hamiltonianCurvature
+        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) z (u z))
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t))
+    (h : (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty) :
+    CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
+      CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
+        CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
+  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
+  obtain ⟨f, hf⟩ := h
+  obtain ⟨u, hu, -, huA, -⟩ := mem_rigidCappedPairOfPantsSpace.1 hf
+  have := hu.hamiltonianAction_le_add_add_area_productClass_add hσ ha hK hKH hH hHs hJ hJt hJe
+    (hC u hu.contMDiffOn_one.continuousOn) fun q ↦ (p q).2
+  rwa [huA, map_zero, add_zero] at this
+
+/-- Rigid Floer pairs of pants satisfy the action bound of
+`TauCeti.SmoothTwoForm.hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace` for some
+constant. -/
+theorem exists_hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace :
+    ∃ C : ℝ, ∀ (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+      (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
+      (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)),
+      (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty →
+        CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
+          CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
+            CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
+  obtain ⟨C, -, hC⟩ := hσ.isNondegenerate
+    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+      (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) hKH hH (fun q ↦ (hHs q).of_le (by simp))
+      isCompact_univ
+  exact ⟨C, hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace hσ hc hHs ha hK hKH hH hJ
+    hJt hJe fun u _ ↦ (abs_le.1 (hC u (mapsTo_univ _ _))).1⟩
+
 /-- **The action bound of the coefficients.** Suppose that the integrated curvature of `K` along
 every map `S → M` is at least `-C`. If the coefficient of `p_∞` in the product of `p_0` and `p_1` is
 nonzero, then `A(p_∞) ≤ A(p_0) + A(p_1) + C`. -/
@@ -294,10 +465,9 @@ theorem hamiltonianAction_le_of_pairOfPantsKernel_ne_zero {C : ℝ}
     (h : pairOfPantsKernel hσ hc hHs K J p₀ p₁ p₂ ≠ 0) :
     CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
       CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
-        CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
-  rw [← pairOfPantsFamilyKernel_const] at h
-  exact hamiltonianAction_le_of_pairOfPantsFamilyKernel_ne_zero hσ hc hHs ha (fun _ _ ↦ hKH) hH
-    (fun _ _ ↦ hJ) (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) (fun _ _ ↦ hK) (fun _ _ ↦ hC) p₀ p₁ p₂ h
+        CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C :=
+  hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace hσ hc hHs ha hK hKH hH hJ hJt hJe hC
+    p₀ p₁ p₂ (nonempty_rigidCappedPairOfPantsSpace_of_pairOfPantsKernel_ne_zero h)
 
 /-- The coefficients of the pair-of-pants product satisfy the action bound of
 `TauCeti.SmoothTwoForm.hamiltonianAction_le_of_pairOfPantsKernel_ne_zero` for some constant. -/
@@ -309,11 +479,10 @@ theorem exists_hamiltonianAction_le_of_pairOfPantsKernel_ne_zero :
         CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂ ≤
           CappedOrbit.hamiltonianAction hσ ha (hHs .zero) p₀ +
             CappedOrbit.hamiltonianAction hσ ha (hHs .one) p₁ + C := by
-  simpa only [pairOfPantsFamilyKernel_const] using
-    exists_hamiltonianAction_le_of_pairOfPantsFamilyKernel_ne_zero hσ hc hHs ha
-      (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (C := {0}) (fun _ _ ↦ hKH) hH (fun _ _ ↦ hJ)
-      (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) isOpen_univ isCompact_singleton (subset_univ _)
-      (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const)
+  obtain ⟨C, hC⟩ := exists_hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace hσ hc hHs ha
+    hK hKH hH hJ hJt hJe
+  exact ⟨C, fun p₀ p₁ p₂ h ↦
+    hC p₀ p₁ p₂ (nonempty_rigidCappedPairOfPantsSpace_of_pairOfPantsKernel_ne_zero h)⟩
 
 end Action
 
@@ -361,6 +530,36 @@ variable
 
 include ha hK hKH hH hJ hJt hJe hiso
 
+/-- **Finitely many outputs above every action level.** For capped input orbits `p_0` and `p_1` and
+every `T`, only finitely many capped output orbits of action at least `T` have a rigid Floer pair of
+pants, whether or not the rigid Floer pairs of pants are finite in number. -/
+theorem finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianAction
+    (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) (T : ℝ) :
+    {p₂ | (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty ∧
+      T ≤ CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂}.Finite := by
+  have : Finite (contractiblePeriodicSolutions
+      (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :=
+    ((hσ.isNondegenerate.finite_periodicSolutions_hamiltonianVectorField_of_eventually_eq
+      ((hHs .inf).of_le (by simp)) (hiso .inf)).subset
+        contractiblePeriodicSolutions_subset).to_subtype
+  -- Fix a reference cap `k y` of every output orbit `y`.
+  let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1) :
+    OrbitCapClass a c y := Classical.arbitrary _
+  -- It suffices to bound the recappings of each output orbit by their period.
+  refine (forall_finite_ge_iff_forall_finite_vadd_lt
+    (CappedOrbit.hamiltonianAction_vadd_eq_sub (c := c) hσ ha (hHs .inf)) k
+    {p₂ | (rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p₂).Nonempty}).2 (fun y C ↦ ?_) T
+  -- The solutions with the output recapped by `B` have class `-B`.
+  let p : ∀ q, CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H q t) :=
+    Puncture.rec p₀ p₁ ⟨y, k y⟩
+  refine ((finite_setOf_productClass_eq_and_area_lt hK hKH hH hHs hJ hJe hiso hσ hJt ha
+    (fun q ↦ (p q).2) C).image Neg.neg).subset fun B ⟨⟨f, hf⟩, hC⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
+  · rw [rigidCappedPairOfPantsSpace_vadd_inf hσ hc hHs K J (fun q ↦ (p q).2) B] at hf
+    obtain ⟨u, hu, -, huB, -⟩ := mem_rigidFloerPairOfPantsSpace.1 hf
+    exact ⟨u, hu, huB⟩
+  · simpa using hC
+
 /-- **The product of two capped orbits is a completed combination.** For capped input orbits `p_0`
 and `p_1` and every `T`, only finitely many capped output orbits of action at least `T` have a
 nonzero coefficient. -/
@@ -368,13 +567,11 @@ theorem pairOfPantsKernel_mem_novikovModule
     (p₀ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .zero t))
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t)) :
     pairOfPantsKernel hσ hc hHs K J p₀ p₁ ∈
-      NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf)) := by
-  rw [← pairOfPantsFamilyKernel_const]
-  exact pairOfPantsFamilyKernel_mem_novikovModule hσ ha hc
-    isOpen_univ isCompact_singleton (subset_univ _)
-    (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH) hH hHs
-    (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
-    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso p₀ p₁
+      NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf)) :=
+  mem_iff_finite_ge.2 fun T ↦
+    (finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianAction hσ ha hc hK hKH hH
+      hHs hJ hJt hJe hiso p₀ p₁ T).subset fun _ ⟨h, hT⟩ ↦
+        ⟨nonempty_rigidCappedPairOfPantsSpace_of_pairOfPantsKernel_ne_zero h, hT⟩
 
 variable [∀ q, Finite (contractiblePeriodicSolutions
   (fun t ↦ σ.hamiltonianVectorField (H q t)) 1)]
