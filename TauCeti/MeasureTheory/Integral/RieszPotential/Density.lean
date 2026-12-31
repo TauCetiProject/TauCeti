@@ -10,10 +10,14 @@ public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 /-!
 # Riesz potentials of real densities
 
-A real density `g` with respect to a measure `μ` defines a signed measure, the difference of the
-measures with densities `g⁺` and `g⁻`. Potentials take values in `ℝ≥0∞`, so its Riesz potential is
-the difference of two potentials. This file identifies that difference with the integral of `g`
-against the real Riesz kernel `‖x - y‖ ^ (α - n)`, at every pole `x` that `μ` does not charge.
+A real density `g` with respect to a measure `μ` has a positive and a negative part, and each of
+them is the density of a positive measure, possibly of infinite mass. If `g` is `μ`-integrable, both
+measures are finite and their difference is a signed measure. Potentials take values in `ℝ≥0∞`, so
+the Riesz potential of `g` at `x` is the difference of the potentials of the two positive measures,
+which makes sense when both are finite. This holds at every pole `x` that `μ` does not charge and
+for which the product of `g` and the real Riesz kernel `‖x - y‖ ^ (α - n)` is `μ`-integrable. This
+file shows that the difference is then the integral of that product. Integrability of `g` itself is
+not needed for this.
 
 The pole is excluded because the two kernels differ there when `α < n`: the kernel of
 `TauCeti.rieszPotential` is infinite on the diagonal, while the real power `0 ^ (α - n)` is `0`.

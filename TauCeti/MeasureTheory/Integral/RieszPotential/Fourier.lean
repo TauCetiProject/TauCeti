@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
+import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -46,7 +48,8 @@ weights `‖x‖ ^ (α - n)` and `‖ξ‖ ^ (-α)`, both of order greater than 
 ## Main declarations
 
 * `TauCeti.rieszPotentialConst`: Landkof's constant `A(n, α)`, positive for `0 < α < n`
-  (`TauCeti.rieszPotentialConst_pos`).
+  (`TauCeti.rieszPotentialConst_pos`). At order two it is `(2π)² / ((n - 2) σ)`, with `σ` the area
+  of the unit sphere (`TauCeti.rieszPotentialConst_two`).
 * `MeasureTheory.Integrable.integral_rpow_smul_eq_integral_fourier`: the Fourier transform of the
   Riesz kernel, paired with an integrable function with values in a complex normed space for which
   both sides converge absolutely.
@@ -92,6 +95,29 @@ theorem rieszPotentialConst_pos {n : ℕ} {α : ℝ} (hα : 0 < α) (hαn : α <
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+variable (E) in
+/-- **Landkof's constant at order two**: `A(n, 2) = (2π)² / ((n - 2) σ)`, where `σ` is the area of
+the unit sphere of the `n`-dimensional space `E`. So for `n > 2` the kernel `A(n, 2) ‖x‖ ^ (2 - n)`
+is `(2π)²` times the fundamental solution of `-Δ`. For `n = 2` both sides are zero by convention. -/
+theorem rieszPotentialConst_two :
+    rieszPotentialConst (finrank ℝ E) 2 =
+      (2 * π) ^ 2 / ((finrank ℝ E - 2) * (volume : Measure E).toSphere.real univ) := by
+  have hσ : (volume : Measure E).toSphere.real univ =
+      2 * π ^ ((finrank ℝ E : ℝ) / 2) / Real.Gamma (finrank ℝ E / 2) := by
+    rw [measureReal_def, toSphere_volume_apply_univ, ENNReal.toReal_ofReal (by positivity)]
+  rw [hσ, rieszPotentialConst_def, div_self two_ne_zero, Real.Gamma_one, div_one,
+    Real.rpow_sub Real.pi_pos, Real.rpow_two]
+  rcases eq_or_ne (finrank ℝ E : ℝ) 2 with hn | hn
+  · simp [hn]
+  have hs : ((finrank ℝ E : ℝ) - 2) / 2 ≠ 0 := div_ne_zero (sub_ne_zero.2 hn) two_ne_zero
+  have hΓ : Real.Gamma ((finrank ℝ E : ℝ) / 2) =
+      ((finrank ℝ E : ℝ) - 2) / 2 * Real.Gamma (((finrank ℝ E : ℝ) - 2) / 2) := by
+    rw [← Real.Gamma_add_one hs]
+    ring_nf
+  have hn' : (finrank ℝ E : ℝ) - 2 ≠ 0 := sub_ne_zero.2 hn
+  rw [hΓ]
+  field_simp
 
 /-- The two Gaussian averages combine to Landkof's constant:
 `(π ^ (-(n - α)/2) Γ((n - α)/2))⁻¹ π ^ (-α/2) Γ(α/2) = A(n, α)⁻¹`. -/

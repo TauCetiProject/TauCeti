@@ -136,6 +136,7 @@ theorem eLpNorm_rieszDeriv_dilate (f : 𝓢(E, ℂ)) (s : ℝ) {c : ℝ} (hc : c
 
 /-- **The Riesz derivative of a real function is real**, at every real order `s`: the transform of a
 real function is conjugate symmetric, and so is its product with the even symbol. -/
+@[simp]
 theorem ofReal_re_rieszDeriv_postcompCLM (f : 𝓢(E, ℝ)) (s : ℝ) (x : E) :
     (((f.postcompCLM Complex.ofRealCLM).rieszDeriv s x).re : ℂ) =
       (f.postcompCLM Complex.ofRealCLM).rieszDeriv s x := by

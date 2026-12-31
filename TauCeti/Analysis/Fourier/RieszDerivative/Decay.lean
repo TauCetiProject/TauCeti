@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszDerivative.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
-import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPiece
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.Piece
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.RieszDerivative.FrequencyCutoff
 import TauCeti.Analysis.Fourier.Termwise
@@ -31,12 +31,14 @@ transform of `D^s f` is `(2π‖ξ‖)^s 𝓕 f ξ` (`SchwartzMap.integrable_rie
 
 ## The argument
 
-For `s = 0` the operator is the identity, and the bound is the decay of `f` itself. Let `s ≠ 0`. A
-cutoff `χ` splits the symbol. The high frequencies `(1 - χ) (2π‖ξ‖)^s` multiply Schwartz space
-into itself. Away from `ξ = 0`, the low frequencies are a sum over `n ∈ ℕ` of the dilates
-`2^(-ns) k(2^n ξ)` of one Schwartz function `k` supported in an annulus, so their contribution is
-the sum of the convolutions of `f` with `2^(-n(d + s)) (𝓕⁻ k)(2^(-n) x)`. The `n`-th convolution is
-at most a constant times `2^(-n(d + s)) (1 + 2^(-n) ‖x‖) ^ (-m)` for every `m`
+Assume that `F` is complete. Otherwise every Bochner integral in `F` is zero by convention, so
+`D^s f = 0` at every order and the bound is trivial. For `s = 0` the operator is then the identity,
+and the bound is the decay of `f` itself. Let `s ≠ 0`. A cutoff `χ` splits the symbol. The high
+frequencies `(1 - χ) (2π‖ξ‖)^s` multiply Schwartz space into itself. Away from `ξ = 0`, the low
+frequencies are a sum over `n ∈ ℕ` of the dilates `2^(-ns) k(2^n ξ)` of one Schwartz function `k`
+supported in an annulus, so their contribution is the sum of the convolutions of `f` with
+`2^(-n(d + s)) (𝓕⁻ k)(2^(-n) x)`. The `n`-th convolution is at most a constant times
+`2^(-n(d + s)) (1 + 2^(-n) ‖x‖) ^ (-m)` for every `m`
 (`SchwartzMap.exists_norm_fourierInv_dyadicPiece_smul_le`). For `m > d + s` and `x ≠ 0` these bounds
 sum to at most `C ‖x‖ ^ (-(d + s))`. Near `x = 0`, where this is useless, `D^s f` is bounded by the
 `L¹` norm of `(2π‖ξ‖)^s 𝓕 f`.

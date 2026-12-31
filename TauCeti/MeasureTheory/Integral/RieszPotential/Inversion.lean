@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Fourier.RieszDerivative.Basic
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Fourier
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.RieszDerivative.Decay
+import TauCeti.Analysis.Fourier.RieszDerivative.Even
 import TauCeti.Analysis.Fourier.RieszDerivative.Symmetry
 import TauCeti.MeasureTheory.Integral.RieszPotential.Density
 
@@ -27,7 +29,8 @@ of order `α` is inverted by the Riesz derivative `D^α`, the Fourier multiplier
 with Landkof's constant `A(n, α)` (`TauCeti.rieszPotentialConst`). So every real Schwartz function,
 in particular every smooth function of compact support, is the Riesz potential of an absolutely
 continuous signed measure. Its density is `𝓕⁻ (A(n, α) ‖ξ‖^α 𝓕 f)`, which is continuous and
-bounded by a multiple of `(1 + ‖x‖) ^ (-(n + α))`.
+bounded by a multiple of `(1 + ‖x‖) ^ (-(n + α))`. For `α = 2` the density is `-Δf / ((n - 2) σ)`,
+where `σ` is the area of the unit sphere of `E`.
 
 This lets one recover a measure from its potential: integrating `f` against `ν` is integrating
 the potential of `ν` against the density. The decay makes that integral converge as soon as the
@@ -43,6 +46,8 @@ Fourier transform.
 * `SchwartzMap.integral_rpow_smul_rieszDeriv`: the Riesz potential inverts the Riesz derivative.
 * `TauCeti.exists_rieszPotential_eq`: a real Schwartz function is the Riesz potential of a signed
   measure with a continuous density of order `(1 + ‖x‖) ^ (-(n + α))`.
+* `TauCeti.fourierInv_rieszPotentialConst_two_smul_fourier`: at order two that density is
+  `-Δf / ((n - 2) σ)`.
 
 ## References
 
@@ -52,7 +57,7 @@ Fourier transform.
 public section
 
 open MeasureTheory Module FourierTransform
-open scoped ENNReal SchwartzMap Real RealInnerProductSpace
+open scoped ENNReal Laplacian SchwartzMap Real RealInnerProductSpace
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] {α : ℝ}
@@ -129,6 +134,21 @@ end SchwartzMap
 
 namespace TauCeti
 
+/-- The density in `TauCeti.exists_rieszPotential_eq` is a multiple of the Riesz derivative of `f`,
+regarded as a complex-valued function. -/
+private theorem fourierInv_const_mul_rpow_smul_fourier (f : 𝓢(E, ℝ)) (A α : ℝ) (x : E) :
+    𝓕⁻ (fun ξ ↦ (A * ‖ξ‖ ^ α) • 𝓕 (fun y ↦ (f y : ℂ)) ξ) x =
+      ((A / (2 * π) ^ α : ℝ) : ℂ) * (f.postcompCLM Complex.ofRealCLM).rieszDeriv α x := by
+  set g : 𝓢(E, ℂ) := f.postcompCLM Complex.ofRealCLM
+  have hg (y : E) : g y = f y := by simp [g]
+  have h2π : 0 < (2 * π) ^ α := by positivity
+  have h : (fun ξ ↦ (A * ‖ξ‖ ^ α) • 𝓕 (fun y ↦ (f y : ℂ)) ξ) =
+      ((A / (2 * π) ^ α : ℝ) : ℂ) • fun ξ ↦ (2 * π * ‖ξ‖) ^ α • 𝓕 g ξ := by
+    funext ξ
+    rw [SchwartzMap.fourier_coe, funext hg, Pi.smul_apply, Complex.coe_smul, smul_smul,
+      Real.mul_rpow (by positivity) (norm_nonneg ξ), ← mul_assoc, div_mul_cancel₀ _ h2π.ne']
+  rw [h, Real.fourierInv_const_smul, Pi.smul_apply, ← SchwartzMap.rieszDeriv_apply, smul_eq_mul]
+
 /-- **Smooth functions are Riesz potentials** (Landkof, Lemma 1.1, p. 74). Let `0 < α < n`, where
 `n = finrank ℝ E`, and let `f` be a real Schwartz function, for instance a smooth function of
 compact support (`HasCompactSupport.toSchwartzMap`). Then `f` is the Riesz potential of order `α`
@@ -171,13 +191,7 @@ theorem exists_rieszPotential_eq (hα : 0 < α) (hαn : α < finrank ℝ E) (f :
   · rw [abs_mul, abs_of_pos (by positivity : 0 < c), mul_assoc]
     gcongr
     exact (Complex.abs_re_le_norm _).trans (hC x)
-  · have h : (fun ξ ↦ (A * ‖ξ‖ ^ α) • 𝓕 (fun y ↦ (f y : ℂ)) ξ) =
-        (c : ℂ) • fun ξ ↦ (2 * π * ‖ξ‖) ^ α • 𝓕 g ξ := by
-      funext ξ
-      rw [SchwartzMap.fourier_coe, funext hg, Pi.smul_apply, Complex.coe_smul, smul_smul,
-        Real.mul_rpow (by positivity) (norm_nonneg ξ), ← mul_assoc, div_mul_cancel₀ _ h2π.ne']
-    rw [h, Real.fourierInv_const_smul, Pi.smul_apply, ← SchwartzMap.rieszDeriv_apply,
-      Complex.ofReal_mul, hre, smul_eq_mul]
+  · rw [fourierInv_const_mul_rpow_smul_fourier, Complex.ofReal_mul, hre]
   · -- The real potential of the density is `f x`; split it into positive and negative parts.
     have hint := ((g.integrable_rpow_smul_rieszDeriv hα hαn.le x).re).const_mul c
     have hval := congrArg Complex.re (g.integral_rpow_smul_rieszDeriv hα hαn x)
@@ -195,5 +209,20 @@ theorem exists_rieszPotential_eq (hα : 0 < α) (hαn : α < finrank ℝ E) (f :
       rw [← mul_assoc, div_mul_div_cancel₀ h2π.ne', div_self hA.ne', one_mul]
     rw [← hfx]
     exact rieszPotential_withDensity_ofReal_sub (measure_singleton x) hint
+
+/-- **The density at order two** (Landkof, Lemma 1.1, p. 74). For `α = 2`, the density
+`𝓕⁻ (A(n, 2) ‖ξ‖ ^ 2 𝓕 f)` of `TauCeti.exists_rieszPotential_eq` is `-Δf / ((n - 2) σ)`, where
+`n = finrank ℝ E` and `σ` is the area of the unit sphere of `E`. That theorem applies at `α = 2`
+when `n > 2`; the present identity needs no condition on `n`, and for `n = 2` both sides are
+zero. -/
+theorem fourierInv_rieszPotentialConst_two_smul_fourier (f : 𝓢(E, ℝ)) (x : E) :
+    𝓕⁻ (fun ξ ↦ (rieszPotentialConst (finrank ℝ E) 2 * ‖ξ‖ ^ (2 : ℝ)) •
+        𝓕 (fun y ↦ (f y : ℂ)) ξ) x =
+      ((-Δ f x / ((finrank ℝ E - 2) * (volume : Measure E).toSphere.real Set.univ) : ℝ) : ℂ) := by
+  have h2π : (2 * π) ^ 2 ≠ 0 := by positivity
+  rw [fourierInv_const_mul_rpow_smul_fourier, SchwartzMap.rieszDeriv_two,
+    SchwartzMap.laplacian_postcompCLM, rieszPotentialConst_two, Real.rpow_two,
+    div_div_cancel_left₀ h2π]
+  simp [div_eq_inv_mul]
 
 end TauCeti

@@ -10,6 +10,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Pointwise and `L¹` estimates for dyadic pieces of Fourier multipliers
@@ -45,12 +46,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- The amplitude `t ^ (-s)` and the Jacobian `(t ^ d)⁻¹` of a dilation combine to
-`t ^ (-(d + s))`. -/
-private theorem rpow_neg_mul_inv_pow {t : ℝ} (ht : 0 < t) (s : ℝ) (d : ℕ) :
-    t ^ (-s) * (t ^ d)⁻¹ = t ^ (-(d + s)) := by
-  rw [← div_eq_mul_inv, ← Real.rpow_sub_natCast ht.ne', neg_add_rev, sub_eq_add_neg]
-
 /-- The kernel of the `n`-th dyadic piece is an amplitude times a dilate of one Schwartz
 function. -/
 theorem norm_dyadicPiece_apply (s : ℝ) (k : 𝓢(E, F)) (n : ℕ) (y : E) :
@@ -61,7 +56,7 @@ theorem norm_dyadicPiece_apply (s : ℝ) (k : 𝓢(E, F)) (n : ℕ) (y : E) :
   simp only [dyadicPiece_def, smul_apply, fourierInv_coe, coe_dilate, TauCeti.fourierInv_comp_smul]
   simp only [norm_smul, norm_inv, Real.norm_of_nonneg (Real.rpow_nonneg h2.le _),
     Real.norm_eq_abs, abs_of_pos (pow_pos h2 _)]
-  rw [← mul_assoc, rpow_neg_mul_inv_pow h2, Real.rpow_neg h2.le, ← Real.inv_rpow h2.le]
+  rw [← mul_assoc, Real.rpow_neg_mul_inv_pow h2.ne', Real.rpow_neg h2.le, ← Real.inv_rpow h2.le]
 
 /-- The kernel of the `n`-th dyadic piece has size `2^(-n(d + s))` and decays to any order beyond
 the scale `2^n`, uniformly in `n` and, up to a polynomial factor, under translation. -/
@@ -152,8 +147,8 @@ theorem summable_integral_norm_fourier_dyadicPiece_smul (k : 𝓢(E, ℂ)) (f : 
         exact (𝓕 f).norm_le_seminorm ℝ ξ
     _ = _ := by
         rw [integral_const_mul, Measure.integral_comp_smul volume (fun ξ ↦ ‖k ξ‖),
-          Real.rpow_pow_comm zero_le_two, ← rpow_neg_mul_inv_pow h2, abs_of_pos (by positivity),
-          smul_eq_mul]
+          Real.rpow_pow_comm zero_le_two, ← Real.rpow_neg_mul_inv_pow h2.ne',
+          abs_of_pos (by positivity), smul_eq_mul]
         ring
 
 end SchwartzMap
