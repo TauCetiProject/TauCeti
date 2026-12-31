@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Support
 public import TauCeti.Geometry.Manifold.DifferentialForm.Chart
 public import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
@@ -68,10 +69,12 @@ differentiation commutes with this extension.
 * `TauCeti.isSmoothForm_zeroDim`, `TauCeti.isSmoothForm_modelSpace_iff`: over a zero-dimensional
   model every form is smooth, and over the model space a form is a `C^n` section exactly when it
   is a `C^n` function.
-* `TauCeti.SmoothForm.ofFunction`: the `0`-form of a smooth function as a smooth form, which for a
-  real function `u` is `u` times the constant `0`-form `1`
-  (`TauCeti.SmoothForm.ofFunction_eq_funSMulₗ_one`), `TauCeti.SmoothForm.isSmoothForm_const`
-  (constant smooth forms are `C^n` for every `n`, including `ω`), and conversely
+* `TauCeti.SmoothForm.ofFunction`: the `0`-form of a smooth function as a smooth form, which is
+  linear in the function (`TauCeti.SmoothForm.ofFunction_add`,
+  `TauCeti.SmoothForm.ofFunction_smul`), and for a real function `u` is `u` times the constant
+  `0`-form `1` (`TauCeti.SmoothForm.ofFunction_eq_funSMulₗ_one`),
+  `TauCeti.SmoothForm.isSmoothForm_const` (constant smooth forms are `C^n` for every `n`,
+  including `ω`), and conversely
   `TauCeti.SmoothForm.contMDiff_apply_zero`: the function underlying a smooth `0`-form is smooth,
   and every smooth `0`-form is the `0`-form of that function (`TauCeti.SmoothForm.eq_ofFunction`);
   `TauCeti.SmoothForm.mextDerivₗ_cast` shows `mextDerivₗ` commutes with casts of the degree,
@@ -652,6 +655,22 @@ function. -/
 theorem ofFunction_apply_zero [IsManifold I 1 M] (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) :
     (fun y ↦ (ofFunction f).val y 0) = f :=
   funext fun y ↦ by rw [coe_ofFunction, RoughForm.ofFunction_apply]
+
+/-- The `0`-form of a sum of smooth functions is the sum of their `0`-forms. -/
+@[simp]
+theorem ofFunction_add [IsManifold I 1 M] (f g : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) :
+    ofFunction (f + g) = ofFunction f + ofFunction g :=
+  Subtype.ext <| by
+    rw [Submodule.coe_add, coe_ofFunction, coe_ofFunction, coe_ofFunction, ContMDiffMap.coe_add,
+      RoughForm.ofFunction_add]
+
+/-- The `0`-form of a real multiple of a smooth function is that multiple of its `0`-form. -/
+@[simp]
+theorem ofFunction_smul [IsManifold I 1 M] (c : ℝ) (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) :
+    ofFunction (c • f) = c • ofFunction f :=
+  Subtype.ext <| by
+    rw [Submodule.coe_smul, coe_ofFunction, coe_ofFunction, ContMDiffMap.coe_smul,
+      RoughForm.ofFunction_smul]
 
 /-- The function underlying a smooth `0`-form is smooth. -/
 theorem contMDiff_apply_zero [IsManifold I 1 M] (f : SmoothForm I M F 0) :

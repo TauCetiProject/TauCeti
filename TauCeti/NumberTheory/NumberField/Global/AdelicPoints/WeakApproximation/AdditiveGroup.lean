@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.Basic
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Topology
+import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
 import TauCeti.Topology.DenseRange
 
@@ -58,15 +58,9 @@ theorem denseRange_algebraMap_completionsProd :
 /-- **Weak approximation for `𝔾ₐ`**, with respect to every finite set of places. -/
 theorem hasWeakApproximation_additiveGroup :
     HasWeakApproximation R K (SymmetricAlgebra K K) Sinf Sf := by
-  -- Under `𝔾ₐ(K_S) ≃ K_S`, the rational point corresponding to `a ∈ K` goes to the diagonal image
-  -- of `a`.
-  refine (hasWeakApproximation_iff_denseRange_of_apply_eq
-    (AdditiveGroup.gaPointsContinuousMulEquiv K (CompletionsProd R K Sinf Sf))
-    (AdditiveGroup.gaPointsMulEquiv.symm.surjective.comp Multiplicative.ofAdd.surjective)
-    fun a ↦ ?_).2 ((HomeomorphClass.comp_denseRange_iff Homeomorph.ofAdd).2
-      (denseRange_algebraMap_completionsProd R K Sinf Sf))
-  -- `AlgHom.mapValue_apply` would unfold the naturality statement before it applies.
-  simp [completionsProdDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
-    -AlgHom.mapValue_apply]
+  rw [hasWeakApproximation_def, completionsProdDiagonal_def]
+  exact AlgHom.denseRange_mapValue_of_algEquiv_mvPolynomial
+    (SymmetricAlgebra.equivMvPolynomial (Module.Basis.singleton Unit K))
+    (denseRange_algebraMap_completionsProd R K Sinf Sf)
 
 end TauCeti.AdelicPoints

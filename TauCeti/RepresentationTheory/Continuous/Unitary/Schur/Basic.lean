@@ -45,9 +45,14 @@ invariant subspace lies in the commutant.
 * `ContRepresentation.IsTopologicallyIrreducible.surjective_of_ne_zero`,
   `ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_sq_eq`: such a `T` is surjective,
   and if it is injective then `‖T w‖² = c ‖w‖²`.
+* `ContRepresentation.IsTopologicallyIrreducible.isClosed_range_and_unitarilyEquivalent`: a nonzero
+  bounded intertwining map `T` from an irreducible unitary representation to a unitary
+  representation has closed range, and its source is unitarily equivalent to that range.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_subrepresentation`: an
   irreducible unitary representation with a nonzero bounded intertwining map to a unitary
   representation `σ` is unitarily equivalent to a closed subrepresentation of `σ`.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_le_of_ne_zero`: the same
+  for a map to a subrepresentation `M` of `σ`, with the closed subrepresentation contained in `M`.
 * `ContRepresentation.IsUnitary.isTopologicallyIrreducible_of_forall_exists_eq_smul_one`: the
   converse of Schur's lemma, over `ℝ` or `ℂ`.
 -/
@@ -122,35 +127,67 @@ theorem exists_norm_apply_sq_eq (hirr : π.IsTopologicallyIrreducible) (hσ : σ
   exact ⟨c, hc, ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul
     (T := T.toContinuousLinearMap) (ContinuousLinearMap.ext fun w ↦ by simpa using hw w)⟩
 
-/-- A topologically irreducible unitary representation with a nonzero bounded intertwining map to a
-unitary representation `σ` on a Hilbert space is unitarily equivalent to the restriction of `σ` to a
-closed invariant subspace. -/
-theorem exists_unitarilyEquivalent_subrepresentation (hirr : π.IsTopologicallyIrreducible)
+/-- A nonzero bounded intertwining map `T` from a topologically irreducible unitary representation
+`π` to a unitary representation `σ` on a Hilbert space has closed range, and `π` is unitarily
+equivalent to the restriction of `σ` to the range of `T`. -/
+theorem isClosed_range_and_unitarilyEquivalent (hirr : π.IsTopologicallyIrreducible)
     (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
-    ∃ (S : Submodule ℂ W) (hS : ∀ g, ∀ w ∈ S, σ g w ∈ S), IsClosed (S : Set W) ∧
-      π.UnitarilyEquivalent (subrepresentation σ S hS) := by
+    IsClosed (T.toIntertwiningMap.range : Set W) ∧
+      π.UnitarilyEquivalent (subrepresentation σ T.toIntertwiningMap.range.toSubmodule
+        T.toIntertwiningMap.range.contRepresentation_apply_mem_toSubmodule) := by
   obtain ⟨w, hw⟩ := ContIntertwiningMap.exists_adjoint_apply_ne_zero hπ hσ hT
   obtain ⟨c, hc, h⟩ := hirr.exists_apply_adjoint_eq_smul hσ hπ (T := T.adjoint hπ hσ)
     fun h0 ↦ hw (by simp [h0])
   have hnorm (v : H) : ‖T v‖ ^ 2 = c * ‖v‖ ^ 2 :=
     ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul (T := T.toContinuousLinearMap)
       (ContinuousLinearMap.ext fun v ↦ by simpa using h v) v
-  -- `c ^ (-1 / 2) • T` is an isometric intertwining map; restrict its codomain to its range
+  have hc' : √c ≠ 0 := (Real.sqrt_pos.2 hc).ne'
+  -- `c ^ (-1 / 2) • T` is an isometric intertwining map with the same range as `T`
   let J : H →ₗᵢ[ℂ] W :=
     { toLinearMap := (((√c)⁻¹ : ℝ) : ℂ) • T.toContinuousLinearMap.toLinearMap
       norm_map' v := by
         have : ‖T v‖ = √c * ‖v‖ := by
           rw [← Real.sqrt_sq (norm_nonneg (T v)), hnorm, Real.sqrt_mul hc.le,
             Real.sqrt_sq (norm_nonneg v)]
-        have hc' : √c ≠ 0 := (Real.sqrt_pos.2 hc).ne'
         simp [norm_smul, this, abs_of_nonneg, hc'] }
   have hJ (g : G) (v : H) : J (π g v) = σ g (J v) := by
     simp [J, T.isIntertwining g v]
-  refine ⟨J.toLinearMap.range, ?_, J.isometry.isClosedEmbedding.isClosed_range,
-    ContRepresentation.unitarilyEquivalent_iff.2 ⟨J.equivRange, fun g v ↦ Subtype.ext ?_⟩⟩
-  · rintro g _ ⟨v, rfl⟩
-    exact ⟨π g v, hJ g v⟩
-  · simpa using hJ g v
+  have hJT : J.toLinearMap = (((√c)⁻¹ : ℝ) : ℂ) • T.toIntertwiningMap.toLinearMap := by
+    ext v
+    simp [J]
+  have hrange : J.toLinearMap.range = T.toIntertwiningMap.range.toSubmodule := by
+    rw [hJT, LinearMap.range_smul _ _ (by simpa using hc'),
+      Representation.IntertwiningMap.range_toSubmodule]
+  have hclosed : IsClosed (J.toLinearMap.range : Set W) :=
+    J.isometry.isClosedEmbedding.isClosed_range
+  refine ⟨by rwa [hrange] at hclosed, unitarilyEquivalent_iff.2
+    ⟨J.equivRange.trans (LinearIsometryEquiv.ofEq _ _ hrange), fun g v ↦ Subtype.ext ?_⟩⟩
+  simpa using hJ g v
+
+/-- A topologically irreducible unitary representation with a nonzero bounded intertwining map to a
+unitary representation `σ` on a Hilbert space is unitarily equivalent to the restriction of `σ` to a
+closed invariant subspace. -/
+theorem exists_unitarilyEquivalent_subrepresentation (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
+    ∃ (S : Submodule ℂ W) (hS : ∀ g, ∀ w ∈ S, σ g w ∈ S), IsClosed (S : Set W) ∧
+      π.UnitarilyEquivalent (subrepresentation σ S hS) :=
+  ⟨_, _, hirr.isClosed_range_and_unitarilyEquivalent hπ hσ hT⟩
+
+/-- If a topologically irreducible unitary representation `π` has a nonzero bounded intertwining map
+to a subrepresentation `M` of a unitary representation on a Hilbert space, then `M` contains a
+closed subrepresentation unitarily equivalent to `π`. -/
+theorem exists_unitarilyEquivalent_le_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {M : Subrepresentation σ.toRepresentation}
+    {T : ContIntertwiningMap π
+      (subrepresentation σ M.toSubmodule M.contRepresentation_apply_mem_toSubmodule)} (hT : T ≠ 0) :
+    ∃ V ≤ M, IsClosed (V : Set W) ∧ π.UnitarilyEquivalent (subrepresentation σ V.toSubmodule
+      V.contRepresentation_apply_mem_toSubmodule) := by
+  let T' : ContIntertwiningMap π σ := (σ.subrepresentationInclusion M).comp T
+  have hT' (v : H) : T' v = T v := subrepresentationInclusion_apply σ M (T v)
+  have h0 : T' ≠ 0 := fun h ↦ hT <| DFunLike.ext _ _ fun v ↦ Subtype.ext <| by simp [← hT', h]
+  refine ⟨T'.toIntertwiningMap.range, ?_, hirr.isClosed_range_and_unitarilyEquivalent hπ hσ h0⟩
+  rintro _ ⟨v, rfl⟩
+  exact (hT' v).symm ▸ (T v).property
 
 end Intertwining
 
