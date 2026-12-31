@@ -142,6 +142,7 @@ star-convex about every negative real, hence connected.
 * `Complex.eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball`: the identity theorem on this
   pullback
 * `Complex.ofReal_sq_sub_sq_mem_slitPlane_iff`, `Complex.one_sub_sq_mem_slitPlane_iff`,
+  `Complex.one_sub_div_and_one_add_div_mem_slitPlane`,
   `Complex.one_add_div_one_sub_mem_slitPlane_iff`,
   `Complex.bijOn_one_add_div_one_sub`,
   `Complex.isOpen_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane`,
@@ -1085,6 +1086,16 @@ theorem one_sub_sq_mem_slitPlane_iff {z : ℂ} :
   simp only [mem_slitPlane_iff, sub_re, add_re, one_re, sub_im, add_im, one_im, zero_sub, zero_add,
     neg_ne_zero, sub_pos, ← neg_lt_iff_pos_add']
   tauto
+
+open TauCeti in
+/-- If `q²` and `q² - u²` have positive real part, then both `1 - u / q` and `1 + u / q`
+lie in the slit plane. -/
+theorem one_sub_div_and_one_add_div_mem_slitPlane {u q : ℂ} (hq : 0 < (q ^ 2).re)
+    (h : 0 < (q ^ 2 - u ^ 2).re) : 1 - u / q ∈ slitPlane ∧ 1 + u / q ∈ slitPlane := by
+  -- The product is a quotient of two numbers with positive real part.
+  apply one_sub_sq_mem_slitPlane_iff.1
+  rw [div_pow, ← div_self (ne_zero_of_re_pos hq), ← sub_div]
+  exact div_mem_slitPlane_of_re_pos hq h
 
 /-- The Möbius map `z ↦ (1 + z) / (1 - z)` takes a value in the slit plane exactly on the doubly
 cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`. -/
