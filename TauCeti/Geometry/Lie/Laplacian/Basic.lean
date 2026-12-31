@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.InvariantInner
 public import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import TauCeti.Geometry.Lie.InvariantVectorField.RightTranslationDeriv
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 
@@ -30,8 +31,9 @@ heat equation of the group.
 On smooth functions the operator does not depend on the basis
 (`TauCeti.AdInvariantInner.laplacian_eq_sum_dualBasis`), because `(X, Y) ↦ R_X (R_Y f)` is bilinear
 and `∑ᵢ Xᵢ ⊗ X'ᵢ` is the canonical tensor of `B` (`LinearMap.sum_apply_dualBasis_eq`). On smooth
-functions it also commutes with left translations, and, because `B` is invariant under `Ad a` for
-every `a : G`, with right translations as well.
+Every function's Laplacian commutes with left translations, and, because `B` is invariant under
+`Ad a` for every `a : G`, the Laplacian of a smooth function commutes with right translations as
+well.
 
 ## Main definitions
 
@@ -50,12 +52,14 @@ every `a : G`, with right translations as well.
 * `TauCeti.AdInvariantInner.contMDiff_laplacian`: `Δ` maps smooth functions to smooth functions.
 * `TauCeti.AdInvariantInner.laplacian_of_subsingleton`: on a group of dimension zero, `Δ = 0`.
 * `TauCeti.AdInvariantInner.laplacian_add`, `laplacian_sub`, `laplacian_const_smul`,
-  `laplacian_clm_comp`, `laplacian_neg`, `laplacian_const`, `laplacian_zero`: on smooth functions
-  `Δ` is linear and commutes with continuous linear maps of the target; for every function it
-  commutes with negation; and it kills constants.
-* `TauCeti.AdInvariantInner.laplacian_comp_mul_left`,
-  `TauCeti.AdInvariantInner.laplacian_comp_mul_right`: `Δ` commutes with left and right
-  translations on smooth functions.
+  `laplacian_clm_comp`, `laplacian_const_smul_field`, `laplacian_neg`, `laplacian_const`,
+  `laplacian_zero`: on smooth functions `Δ` is linear and commutes with continuous linear maps of
+  the target; for every function it commutes with multiplication by a scalar from a division
+  semiring, such as a real number, and with negation; and it kills constants.
+* `TauCeti.AdInvariantInner.laplacian_comp_mul_left`: `Δ` commutes with left translations, for
+  every function.
+* `TauCeti.AdInvariantInner.laplacian_comp_mul_right`: `Δ` commutes with right translations on
+  smooth functions.
 
 ## References
 
@@ -247,11 +251,18 @@ theorem laplacian_const_smul {R : Type*} [Monoid R] [DistribMulAction R F] [SMul
   rw [B.laplacian_eq_sum_invariantDeriv b hcf, B.laplacian_eq_sum_invariantDeriv b hf]
   simp only [invariantDeriv_const_smul hf, Finset.smul_sum]
 
+/-- A version of `TauCeti.AdInvariantInner.laplacian_const_smul` without smoothness hypothesis, for
+a scalar in a division semiring such as `ℝ`: the Laplacian of every function commutes with
+multiplication by a constant. -/
+theorem laplacian_const_smul_field {R : Type*} [DivisionSemiring R] [Module R F]
+    [SMulCommClass ℝ R F] [ContinuousConstSMul R F] (c : R) (f : G → F) :
+    B.laplacian (c • f) = c • B.laplacian f := by
+  rw [laplacian_def, laplacian_def, Finset.smul_sum]
+  simp only [frameDeriv_const_smul_field]
+
 /-- The Laplacian commutes with negation, for every function `f`. -/
 theorem laplacian_neg (f : G → F) : B.laplacian (-f) = -B.laplacian f := by
-  rw [← neg_one_smul ℝ f, ← neg_one_smul ℝ (B.laplacian f), laplacian_def, laplacian_def,
-    Finset.smul_sum]
-  simp only [frameDeriv_const_smul_field]
+  rw [← neg_one_smul ℝ f, ← neg_one_smul ℝ (B.laplacian f), laplacian_const_smul_field]
 
 /-- The Laplacian of a constant function is zero. -/
 @[simp]
@@ -272,15 +283,14 @@ theorem laplacian_zero : B.laplacian (0 : G → F) = 0 :=
 
 /-! ### Translations -/
 
-/-- **The Laplacian commutes with left translations** of smooth functions:
+/-- **The Laplacian commutes with left translations**, for every function `f`:
 `Δ (f (a ·)) = (Δ f) (a ·)`. -/
-theorem laplacian_comp_mul_left (hf : ContMDiff I 𝓘(ℝ, F) ∞ f) (a : G) :
+theorem laplacian_comp_mul_left (f : G → F) (a : G) :
     B.laplacian (fun x ↦ f (a * x)) = fun x ↦ B.laplacian f (a * x) := by
-  let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-  have hfa : ContMDiff I 𝓘(ℝ, F) ∞ (fun x ↦ f (a * x)) := hf.comp contMDiff_mul_left
-  rw [B.laplacian_eq_sum_invariantDeriv b hfa, B.laplacian_eq_sum_invariantDeriv b hf]
+  have hL (a : G) : MDifferentiable I I (a * ·) :=
+    (contMDiff_mul_left (I := I) (n := ∞) (a := a)).mdifferentiable (by simp)
   funext x
-  simp only [Finset.sum_apply, invariantDeriv_comp_mul_left hf, List.map_nil]
+  simp only [laplacian_def, Finset.sum_apply, frameDeriv_mulInvariantVectorField_comp_mul_left hL]
 
 /-- **The Laplacian commutes with right translations** of smooth functions:
 `Δ (f (· a)) = (Δ f) (· a)`. This uses the invariance of `B` under `Ad a`, whether or not `a` lies
