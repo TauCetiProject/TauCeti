@@ -250,6 +250,22 @@ theorem _root_.Submodule.IsFullyInvariant.apply_projection_apply {N C : Submodul
       ⟨by rw [Submodule.range_projection]; exact hN f, by rw [Submodule.ker_projection]; exact hC f⟩
   exact (LinearMap.congr_fun hcomm.eq x).symm
 
+/-- The projection onto a fully invariant submodule along a fully invariant complement, as an
+endomorphism of `M` over its endomorphism ring. -/
+noncomputable def _root_.Submodule.IsFullyInvariant.projectionModuleEnd {N C : Submodule R M}
+    (hN : N.IsFullyInvariant) (hC : C.IsFullyInvariant) (h : IsCompl N C) :
+    Module.End (Module.End R M) M where
+  toFun := N.projection C h
+  map_add' := map_add _
+  map_smul' f x := (hN.apply_projection_apply hC h f x).symm
+
+/-- `Submodule.IsFullyInvariant.projectionModuleEnd` is the projection as a function. -/
+@[simp]
+theorem _root_.Submodule.IsFullyInvariant.projectionModuleEnd_apply {N C : Submodule R M}
+    (hN : N.IsFullyInvariant) (hC : C.IsFullyInvariant) (h : IsCompl N C) (x : M) :
+    hN.projectionModuleEnd hC h x = N.projection C h x :=
+  (rfl)
+
 /-- **An isotypic component and the other isotypic components are complementary.** In a
 semisimple module, the `S`-isotypic component and the sum of all the other isotypic components are
 complements. This holds also when `S` does not occur, the component then being zero. -/
@@ -294,14 +310,11 @@ theorem exists_forall_smul_eq_ite [IsSemisimpleModule R M] [Module.Finite (Modul
     have hc : c.IsFullyInvariant := .isotypicComponent R M S
     have hc' : c'.IsFullyInvariant :=
       isFullyInvariant_iff_sSup_isotypicComponents.mpr ⟨_, Set.sdiff_subset, rfl⟩
-    let π := c.projection c' hcompl
-    let F : Module.End (Module.End R M) M :=
-      { toFun := π
-        map_add' := π.map_add
-        map_smul' := fun f x ↦ (hc.apply_projection_apply hc' hcompl f x).symm }
-    obtain ⟨a, ha⟩ := Module.Finite.toModuleEnd_moduleEnd_surjective (R := R) (M := M) F
+    obtain ⟨a, ha⟩ := Module.Finite.toModuleEnd_moduleEnd_surjective (R := R) (M := M)
+      (hc.projectionModuleEnd hc' hcompl)
     refine ⟨a, fun T hT x hx ↦ ?_⟩
-    have hax : a • x = π x := congrArg (fun t : Module.End (Module.End R M) M ↦ t x) ha
+    have hax : a • x = c.projection c' hcompl x := by
+      simpa using LinearMap.congr_fun ha x
     rw [hax]
     split_ifs with h
     · exact Submodule.projection_apply_of_mem_left hcompl ((hle T hT).1 h hx)

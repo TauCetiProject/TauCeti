@@ -523,18 +523,15 @@ vectors it agrees with some element of `k[G]`, by Jacobson density. -/
 theorem exists_forall_asAlgebraHom_apply_eq_isotypicProjection (s : Finset V) :
     ∃ a : k[G], ∀ v ∈ s, ρ.asAlgebraHom a v = ρ.isotypicProjection σ v := by
   classical
-  let F : Module.End (Module.End k[G] ρ.asModule) ρ.asModule :=
-    { toFun := (_root_.isotypicComponent k[G] ρ.asModule σ.asModule).projection _
-        (IsSemisimpleModule.isCompl_isotypicComponent_sSup_sdiff σ.asModule)
-      map_add' := map_add _
-      map_smul' := fun f x ↦ ((Submodule.IsFullyInvariant.isotypicComponent k[G] ρ.asModule
-        σ.asModule).apply_projection_apply
-          (isFullyInvariant_iff_sSup_isotypicComponents.2 ⟨_, Set.sdiff_subset, rfl⟩) _ f x).symm }
-  obtain ⟨a, ha⟩ := jacobson_density F (s.image ρ.asModuleEquiv.symm)
+  obtain ⟨a, ha⟩ := jacobson_density
+    ((Submodule.IsFullyInvariant.isotypicComponent k[G] ρ.asModule σ.asModule).projectionModuleEnd
+      (isFullyInvariant_iff_sSup_isotypicComponents.2 ⟨_, Set.sdiff_subset, rfl⟩)
+      (IsSemisimpleModule.isCompl_isotypicComponent_sSup_sdiff σ.asModule))
+    (s.image ρ.asModuleEquiv.symm)
   refine ⟨a, fun v hv ↦ ?_⟩
-  have hF : ρ.isotypicProjection σ v = ρ.asModuleEquiv (F (ρ.asModuleEquiv.symm v)) :=
-    isotypicProjection_apply ρ σ v
-  rw [hF, ha _ (Finset.mem_image_of_mem _ hv), asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
+  have h := ha _ (Finset.mem_image_of_mem _ hv)
+  rw [Submodule.IsFullyInvariant.projectionModuleEnd_apply] at h
+  rw [isotypicProjection_apply, h, asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
 
 end Projection
 

@@ -270,14 +270,69 @@ end FiniteDimensional
 
 section JointIsotypic
 
-variable [Finite ι] [IsAlgClosed k]
+variable {W : ι → Type*} [∀ j, AddCommGroup (W j)] [∀ j, Module k (W j)]
+
+variable (τ) in
+/-- The joint isotypic component: the vectors which are `σ j`-isotypic under the factor `G j` for
+every `j`, as a subrepresentation. -/
+private def jointIsotypicSubrep (σ : ∀ j, Representation k (G j) (W j)) : Subrepresentation τ :=
+  ⟨⨅ j, isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) (σ j), fun g _ hv ↦
+    (Submodule.mem_iInf _).2 fun j ↦
+      apply_mem_isotypicComponent_comp_mulSingle_of_mem g ((Submodule.mem_iInf _).1 hv j)⟩
+
+private theorem toSubmodule_jointIsotypicSubrep (σ : ∀ j, Representation k (G j) (W j)) :
+    (jointIsotypicSubrep τ σ).toSubmodule =
+      ⨅ j, isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) (σ j) :=
+  rfl
+
+variable [Finite ι] [IsAlgClosed k] [τ.IsSemisimpleRepresentation]
+
+/-- The joint isotypic component of a semisimple locally finite representation, for irreducible
+representations `σ j` of the factors, is its own isotypic component for the external tensor product
+of the `σ j`: every irreducible subrepresentation of it is equivalent to this tensor product. -/
+private theorem isotypicComponent_toRepresentation_jointIsotypicSubrep_eq_top
+    (hfin : ∀ v, τ.IsGFinite v) {σ : ∀ j, Representation k (G j) (W j)}
+    (hσ : ∀ j, (σ j).IsIrreducible) :
+    (jointIsotypicSubrep τ σ).toRepresentation.isotypicComponent (piExternalTensor σ) = ⊤ := by
+  let N := jointIsotypicSubrep τ σ
+  have : N.toRepresentation.IsSemisimpleRepresentation :=
+    N.subtype.isSemisimpleRepresentation_of_injective N.subtype_injective
+  suffices key : ∀ S : Subrepresentation N.toRepresentation, S.toRepresentation.IsIrreducible →
+      Nonempty (S.toRepresentation.Equiv (piExternalTensor σ)) by
+    simpa using iSup_isotypicComponent_eq_top (σ := fun _ : Unit ↦ piExternalTensor σ)
+      fun S hS ↦ ⟨(), key S hS⟩
+  intro S hS
+  have := hS.nontrivial
+  have := hS.finiteDimensional_of_forall_isGFinite fun v ↦
+    (S.isGFinite_toRepresentation_iff v).2 ((N.isGFinite_toRepresentation_iff _).2 (hfin _))
+  obtain ⟨X, hX, ⟨e⟩⟩ := hS.exists_equiv_piExternalTensor
+  refine ⟨e.symm.trans (.piExternalTensor fun j ↦ Nonempty.some ?_)⟩
+  have := hX j
+  have := hσ j
+  let f : IntertwiningMap (S.toRepresentation.comp (MonoidHom.mulSingle G j))
+      (isotypicComponentSubrep (τ.comp (MonoidHom.mulSingle G j)) (σ j)).toRepresentation :=
+    ((N.subtype.comp S.subtype).res (MonoidHom.mulSingle G j)).codRestrict _ fun v ↦ by
+      simpa using (Submodule.mem_iInf _).1 (v : N.toSubmodule).property j
+  have hfv (v : S.toSubmodule) : (f v : V) = (v : N.toSubmodule) := by simp [f]
+  have hf : Function.Injective f := fun x y h ↦ Subtype.ext <| Subtype.ext <| by
+    rw [← hfv, h, hfv]
+  obtain ⟨g, hg⟩ := exists_ne_zero_of_isotypicComponent_eq_top <|
+    isotypicComponent_eq_top_of_injective f hf <|
+      isotypicComponent_toRepresentation_isotypicComponentSubrep _ _
+  let e' := (e.symm.toIntertwiningMap.res (MonoidHom.mulSingle G j)).comp g
+  obtain ⟨e''⟩ := IsIrreducible.nonempty_equiv_of_piExternalTensor_comp_mulSingle
+    (σ := fun i ↦ (X i).toRepresentation) (T := e') fun h ↦ hg <| by
+      ext w
+      simpa [e'] using congr($h w)
+  exact ⟨e''.symm⟩
+
 /-- Joint isotypic components are finite-dimensional. Let `τ` be a semisimple locally finite
 representation, with finite multiplicities, of a finite product of monoids over an algebraically
 closed field. The vectors which are `U j`-isotypic under the factor `G j` for every `j` form a
 finite-dimensional space: it is the isotypic component of the external tensor product of the
 `U j`. -/
 private theorem finiteDimensional_iInf_isotypicComponent_comp_mulSingle
-    [τ.IsSemisimpleRepresentation] (hfin : ∀ v, τ.IsGFinite v) (hadm : τ.HasFiniteMultiplicities)
+    (hfin : ∀ v, τ.IsGFinite v) (hadm : τ.HasFiniteMultiplicities)
     {U : ∀ j, Subrepresentation (τ.comp (MonoidHom.mulSingle G j))}
     (hU : ∀ j, (U j).toRepresentation.IsIrreducible) :
     FiniteDimensional k
@@ -286,45 +341,13 @@ private theorem finiteDimensional_iInf_isotypicComponent_comp_mulSingle
   have (j : ι) := (hU j).finiteDimensional_of_forall_isGFinite fun v ↦
     ((U j).isGFinite_toRepresentation_iff v).2 ((hfin v).comp _)
   let σ (j : ι) := (U j).toRepresentation
-  let N : Subrepresentation τ :=
-    ⟨⨅ j, isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) (σ j), fun g v hv ↦
-      (Submodule.mem_iInf _).2 fun j ↦
-        apply_mem_isotypicComponent_comp_mulSingle_of_mem g ((Submodule.mem_iInf _).1 hv j)⟩
-  have hirr := isIrreducible_piExternalTensor σ hU
-  have : N.toRepresentation.IsSemisimpleRepresentation :=
-    N.subtype.isSemisimpleRepresentation_of_injective N.subtype_injective
-  -- Every irreducible subrepresentation of `N` is the external tensor product of the `σ j`.
-  have key (S : Subrepresentation N.toRepresentation) (hS : S.toRepresentation.IsIrreducible) :
-      Nonempty (S.toRepresentation.Equiv (piExternalTensor σ)) := by
-    have := hS.nontrivial
-    have := hS.finiteDimensional_of_forall_isGFinite fun v ↦
-      (S.isGFinite_toRepresentation_iff v).2 ((N.isGFinite_toRepresentation_iff _).2 (hfin _))
-    obtain ⟨X, hX, ⟨e⟩⟩ := hS.exists_equiv_piExternalTensor
-    refine ⟨e.symm.trans (.piExternalTensor fun j ↦ Nonempty.some ?_)⟩
-    have := hX j
-    have := hU j
-    let f : IntertwiningMap (S.toRepresentation.comp (MonoidHom.mulSingle G j))
-        (isotypicComponentSubrep (τ.comp (MonoidHom.mulSingle G j)) (σ j)).toRepresentation :=
-      ((N.subtype.comp S.subtype).res (MonoidHom.mulSingle G j)).codRestrict _ fun v ↦ by
-        simpa using (Submodule.mem_iInf _).1 (v : N.toSubmodule).property j
-    have hfv (v : S.toSubmodule) : (f v : V) = (v : N.toSubmodule) := by simp [f]
-    have hf : Function.Injective f := fun x y h ↦ Subtype.ext <| Subtype.ext <| by
-      rw [← hfv, h, hfv]
-    obtain ⟨g, hg⟩ := exists_ne_zero_of_isotypicComponent_eq_top <|
-      isotypicComponent_eq_top_of_injective f hf <|
-        isotypicComponent_toRepresentation_isotypicComponentSubrep _ _
-    let e' := (e.symm.toIntertwiningMap.res (MonoidHom.mulSingle G j)).comp g
-    obtain ⟨e''⟩ := IsIrreducible.nonempty_equiv_of_piExternalTensor_comp_mulSingle
-      (σ := fun i ↦ (X i).toRepresentation) (T := e') fun h ↦ hg <| by
-        ext w
-        simpa [e'] using congr($h w)
-    exact ⟨e''.symm⟩
-  have htop : N.toRepresentation.isotypicComponent (piExternalTensor σ) = ⊤ := by
-    simpa using iSup_isotypicComponent_eq_top (σ := fun _ : Unit ↦ piExternalTensor σ)
-      fun S hS ↦ ⟨(), key S hS⟩
+  let N := jointIsotypicSubrep τ σ
+  have := isIrreducible_piExternalTensor σ hU
   have := (hadm.subrepresentation N).finiteDimensional (piExternalTensor σ)
+  rw [← toSubmodule_jointIsotypicSubrep]
   exact Module.Finite.of_surjective (N.toRepresentation.evalTensor (piExternalTensor σ)).toLinearMap
-    (LinearMap.range_eq_top.1 ((range_evalTensor _ _).trans htop))
+    (LinearMap.range_eq_top.1 ((range_evalTensor _ _).trans
+      (isotypicComponent_toRepresentation_jointIsotypicSubrep_eq_top hfin hU)))
 
 end JointIsotypic
 

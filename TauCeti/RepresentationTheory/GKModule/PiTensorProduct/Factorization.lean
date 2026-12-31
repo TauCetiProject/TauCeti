@@ -192,27 +192,28 @@ private def factorSubmodule (i : ι)
       rwa [operatorRep_comp_mulSingle, coe_compactOp, ← MonoidHom.comp_apply,
         ← factor_ρ p hc hl M] at h }
 
-/-- The identity map from `factorSubmodule` to the subspace it is built from: by construction, both
-have the same elements. -/
+/-- The identity map from `factorSubmodule` to the subspace it is built from: by construction, the
+two subspaces are equal. -/
 private def factorSubmoduleEquiv (i : ι)
     (S : Subrepresentation ((operatorRep hc hl M).comp (MonoidHom.mulSingle _ i))) :
     letI := p.factorLieRingModule hl V i
     letI := p.factorLieModule hl V i
-    (factorSubmodule hc hl M i S).toLieSubmodule ≃ₗ[k] S.toSubmodule where
-  toFun x := ⟨x, x.property⟩
-  invFun x := ⟨x, x.property⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    (factorSubmodule hc hl M i S).toLieSubmodule ≃ₗ[k] S.toSubmodule :=
+  letI := p.factorLieRingModule hl V i
+  letI := p.factorLieModule hl V i
+  LinearEquiv.ofEq (factorSubmodule hc hl M i S).toLieSubmodule.toSubmodule S.toSubmodule rfl
 
 variable {hc hl M}
 
+/-- `LinearEquiv.coe_ofEq_apply` for elements of the Lie submodule, to which `simp` cannot apply it:
+it is stated for elements of the underlying submodule. -/
 private theorem factorSubmoduleEquiv_apply_coe {i : ι}
     {S : Subrepresentation ((operatorRep hc hl M).comp (MonoidHom.mulSingle _ i))} :
     letI := p.factorLieRingModule hl V i
     letI := p.factorLieModule hl V i
     ∀ x : (factorSubmodule hc hl M i S).toLieSubmodule,
       (factorSubmoduleEquiv hc hl M i S x : V) = x :=
-  fun _ ↦ rfl
+  fun x ↦ LinearEquiv.coe_ofEq_apply _ x
 
 private theorem factorSubmoduleEquiv_ρ {i : ι}
     {S : Subrepresentation ((operatorRep hc hl M).comp (MonoidHom.mulSingle _ i))} (g : G i) :
@@ -239,7 +240,7 @@ private theorem factorSubmoduleEquiv_lie {i : ι}
   let := p.factorLieModule hl V i
   intro x
   exact Subtype.ext <| by
-    simp [operatorRep_mulSingle, coe_lieOp, factorSubmoduleEquiv_apply_coe, factor_lie]
+    simp [operatorRep_mulSingle, coe_lieOp, factorSubmoduleEquiv_apply_coe]
 
 private theorem isIrreducible_factorSubmodule {i : ι}
     {S : Subrepresentation ((operatorRep hc hl M).comp (MonoidHom.mulSingle _ i))}

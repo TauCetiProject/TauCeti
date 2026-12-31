@@ -50,6 +50,7 @@ abbrev factorLieRingModule (i : ι) : LieRingModule (𝔤 i) V :=
   LieRingModule.compLieHom V (p.lieSingle hl i)
 
 /-- The Lie algebra of the factor at `i` acts through its inclusion. -/
+@[simp]
 theorem factor_lie (i : ι) (X : 𝔤 i) (v : V) :
     letI := p.factorLieRingModule hl V i
     ⁅X, v⁆ = ⁅p.lieSingle hl i X, v⁆ :=
