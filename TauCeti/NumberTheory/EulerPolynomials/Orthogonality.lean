@@ -19,15 +19,15 @@ Monic orthogonal polynomials satisfy a three-term recurrence
 `E₄ = E₁ E₃ - (3/4) E₂ + 1/8`
 
 has a nonzero constant left over. As `E₃`, `E₂` and `1` are linearly independent, this excludes
-every three-term recurrence, with coefficients in any nontrivial `ℚ`-algebra. It also excludes
-orthogonality with respect to a measure directly: since `E₀ = 1`, the products `E₀ E₄`, `E₁ E₃`
-and `E₀ E₂` would all have integral `0`, and so would the constant `1/8`.
+every three-term recurrence, with coefficients in any nontrivial commutative `ℚ`-algebra. It also
+excludes orthogonality with respect to a measure directly: since `E₀ = 1`, the products `E₀ E₄`,
+`E₁ E₃` and `E₀ E₂` would all have integral `0`, and so would the constant `1/8`.
 
 ## Main statements
 
 * `Polynomial.euler_four_eq_euler_one_mul_euler_three_sub_add`: the relation above.
-* `Polynomial.not_exists_monicThreeTerm_euler`: over a nontrivial `ℚ`-algebra, the Euler
-  polynomials of degree at most `4` satisfy no monic three-term recurrence.
+* `Polynomial.not_exists_monicThreeTerm_euler`: over a nontrivial commutative `ℚ`-algebra, the
+  Euler polynomials of degree at most `4` satisfy no monic three-term recurrence.
 * `Polynomial.not_isOrthogonal_euler_of_ne_zero`: the Euler polynomials are not orthogonal for any
   nonzero finite measure on `ℝ` with finite fourth moment.
 * `Polynomial.not_isOrthogonal_euler`: they are not orthogonal for any orthogonality measure.
@@ -39,8 +39,9 @@ open MeasureTheory TauCeti TauCeti.OrthogonalPolynomials
 
 namespace Polynomial
 
-/-- The relation `E₄ = E₁ E₃ - (3/4) E₂ + 1/8`. Its constant term `1/8` is the obstruction to a
-three-term recurrence and to orthogonality. -/
+/-- The relation `E₄ = E₁ E₃ - (3/4) E₂ + 1/8`. The constant `1/8`, left over after subtracting the
+recurrence terms `E₁ E₃` and `-(3/4) E₂` from `E₄`, is the obstruction to a three-term recurrence
+and to orthogonality. -/
 theorem euler_four_eq_euler_one_mul_euler_three_sub_add :
     euler 4 = euler 1 * euler 3 - C (3 / 4) * euler 2 + C (1 / 8) := by
   refine Polynomial.funext fun x => ?_
@@ -48,8 +49,9 @@ theorem euler_four_eq_euler_one_mul_euler_three_sub_add :
     eval_X, eval_C, eval_ofNat]
   ring
 
-/-- Over a nontrivial `ℚ`-algebra `R`, the Euler polynomials satisfy no monic three-term
-recurrence `p_{n+2} = (X - α_{n+1}) p_{n+1} - β_{n+1} p_n`, not even through degree `4`. -/
+/-- Over a nontrivial commutative `ℚ`-algebra `R`, the Euler polynomials satisfy no monic
+three-term recurrence `p_{n+2} = (X - α_{n+1}) p_{n+1} - β_{n+1} p_n`, not even through degree
+`4`. -/
 theorem not_exists_monicThreeTerm_euler {R : Type*} [CommRing R] [Algebra ℚ R] [Nontrivial R] :
     ¬ ∃ α β : ℕ → R, ∀ n ≤ 4, (euler n).map (algebraMap ℚ R) = monicThreeTerm α β n := by
   rintro ⟨α, β, h⟩

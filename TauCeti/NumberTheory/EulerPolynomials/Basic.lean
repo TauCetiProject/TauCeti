@@ -130,8 +130,9 @@ private theorem degree_C_mul_sum_lt (n : ℕ) (ih : ∀ k < n, (euler k).natDegr
   exact (degree_le_of_natDegree_le (ih k (mem_range.1 hk)).le).trans_lt
     (WithBot.coe_lt_coe.2 (mem_range.1 hk))
 
+-- `↓`: fire before `euler_one`, …, `euler_five` expand a concrete `Eₙ` inside `natDegree`.
 /-- `Eₙ` has degree `n`. -/
-@[simp]
+@[simp↓]
 theorem natDegree_euler (n : ℕ) : (euler n).natDegree = n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
