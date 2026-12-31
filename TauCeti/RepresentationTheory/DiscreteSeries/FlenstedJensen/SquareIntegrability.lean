@@ -23,7 +23,7 @@ for natural `c ≤ h` in the `L²` operator norm
 (`TauCeti.DiscreteSeries.norm_flenstedJensen_mul_norm_pow_le`).
 
 Let `μ` be a left-invariant measure on `U(ε)` finite on compact sets. By the integrability criterion
-for polynomial decay (`Matrix.unitaryGroupOf.integrable_of_norm_mul_rpow_le`), `c_λ` is square
+for polynomial decay (`MeasureTheory.Measure.integrable_of_norm_mul_rpow_le`), `c_λ` is square
 integrable for `μ` as soon as `2 |ι|² < h`, and `g ↦ c_λ(g) ‖g‖^C` is integrable for `μ` as soon as
 `4 |ι|² + C < h`.
 
@@ -86,7 +86,7 @@ theorem _root_.MeasureTheory.Measure.integrable_flenstedJensen_mul_norm_pow
     {h C : ℕ} (hg : HasGap h ε l) (hC : 4 * Fintype.card ι ^ 2 + C < h) :
     Integrable (fun g : unitaryGroup ε ↦
       flenstedJensen ε l g.val.val * (‖g.val.val‖ : ℂ) ^ C) μ := by
-  refine unitaryGroupOf.integrable_of_norm_mul_rpow_le μ signMatrix_mem_unitary
+  refine μ.integrable_of_norm_mul_rpow_le signMatrix_mem_unitary
     (A := (h - C : ℕ)) (K := 2 ^ h)
     ((continuous_flenstedJensen ε l).mul ((Complex.continuous_ofReal.comp
       unitaryGroupOf.continuous_val.norm).pow C)).aestronglyMeasurable
@@ -102,7 +102,7 @@ theorem _root_.MeasureTheory.Measure.memLp_flenstedJensen
     {h : ℕ} (hg : HasGap h ε l) (hh : 2 * Fintype.card ι ^ 2 < h) :
     MemLp (fun g : unitaryGroup ε ↦ flenstedJensen ε l g.val.val) 2 μ := by
   rw [memLp_two_iff_integrable_sq_norm (continuous_flenstedJensen ε l).aestronglyMeasurable]
-  refine unitaryGroupOf.integrable_of_norm_mul_rpow_le μ signMatrix_mem_unitary
+  refine μ.integrable_of_norm_mul_rpow_le signMatrix_mem_unitary
     (A := (h * 2 : ℕ)) (K := (2 ^ h) ^ 2)
     ((continuous_flenstedJensen ε l).norm.pow 2).aestronglyMeasurable
     (two_mul_finrank_real_matrix_complex_lt (by omega)) (.of_forall fun g ↦ ?_)

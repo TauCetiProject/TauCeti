@@ -72,7 +72,7 @@ Bochner integral of `(2 / ‖j s‖) ^ c` for integers `c > 2 d` under either in
   or for right invariance with continuous `j`.
 * `Matrix.unitaryGroupOf.integrable_norm_rpow_neg`: for a left-invariant measure on
   `unitaryGroupOf J` that is finite on compact sets, `g ↦ ‖g‖ ^ (-A)` is integrable for `A > 2 d`.
-* `Matrix.unitaryGroupOf.integrable_of_norm_mul_rpow_le`: for such a measure, an a.e. strongly
+* `MeasureTheory.Measure.integrable_of_norm_mul_rpow_le`: for such a measure, an a.e. strongly
   measurable `f` with `‖f g‖ * ‖g‖ ^ A` bounded a.e. is integrable for `A > 2 d`.
 * `Matrix.unitaryGroupOf.exists_le_mul_measure_setOf_norm_sub_one_le`: conversely, for a
   left-invariant measure positive on open sets, the ball `{u | ‖u - 1‖ ≤ D⁻¹}` has measure at least
@@ -96,7 +96,7 @@ normed algebra. The net comes from the volumetric covering bound
 `TauCeti.exists_finset_isCover_of_subset_closedBall`, and the exponent is any real `A > 2 d`
 (`A > 4 n²` over `ℂ`).
 
-`Matrix.unitaryGroupOf.integrable_of_norm_mul_rpow_le` generalizes the integrability argument of
+`MeasureTheory.Measure.integrable_of_norm_mul_rpow_le` generalizes the integrability argument of
 `New.HCParam.HasLargeGap.integrable_mul_norm_pow` in
 `src/Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability.lean` of
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0,
@@ -465,10 +465,10 @@ unitary matrix and `μ` a left-invariant measure on `unitaryGroupOf J` that is f
 sets. An a.e. strongly measurable function `f` with `‖f g‖ * ‖g‖ ^ A ≤ K` for almost every `g`, in
 the operator norm, is integrable for every real `A > 2 d`, where `d` is the real dimension of the
 matrices. -/
-theorem integrable_of_norm_mul_rpow_le {E : Type*} [NormedAddCommGroup E]
-    (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
-    (hJ : J ∈ unitary (Matrix n n 𝕜)) {f : unitaryGroupOf J → E} (hf : AEStronglyMeasurable f μ)
-    {A K : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A)
+theorem _root_.MeasureTheory.Measure.integrable_of_norm_mul_rpow_le {E : Type*}
+    [NormedAddCommGroup E] (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeftInvariant]
+    [IsFiniteMeasureOnCompacts μ] (hJ : J ∈ unitary (Matrix n n 𝕜)) {f : unitaryGroupOf J → E}
+    (hf : AEStronglyMeasurable f μ) {A K : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A)
     (hK : ∀ᵐ g ∂μ, ‖f g‖ * ‖((g : GL n 𝕜) : Matrix n n 𝕜)‖ ^ A ≤ K) : Integrable f μ := by
   cases isEmpty_or_nonempty n
   · have : Subsingleton (unitaryGroupOf J) := ⟨fun g h ↦ Subtype.ext (Subsingleton.elim _ _)⟩
