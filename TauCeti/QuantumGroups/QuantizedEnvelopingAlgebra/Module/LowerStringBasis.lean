@@ -34,6 +34,9 @@ commutation relation, by induction on `ε`.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.IsLowerStringBasis.wt_of_iterate_f_eq_some`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsLowerStringBasis.wt_of_iterate_e_eq_some`: `n` steps along a
+  string change the weight by `n αᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsLowerStringBasis.e_smul_sub_mem`: the formula for `Eᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsLowerStringBasis.isStringBasis`: `b` is a string basis.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsLowerStringBasis.quantumDividedPower_f_smul_sub_mem`,
@@ -295,6 +298,19 @@ theorem wt_of_f_eq_some {j k : I} (hj : fc j = some k) : wt k = wt j - D.root i 
   exact weight_eq_of_repr_ne_zero hq h.mem_weightSpace
     (f_smul_mem_weightSpace (h.mem_weightSpace j) i)
     (h2 ▸ quantumInteger_ne_zero (hq.pow (D.symmetrizer_pos i)) (by omega))
+
+/-- Moving `n` steps down a string lowers the weight by `n αᵢ`. -/
+theorem wt_of_iterate_f_eq_some {n : ℕ} {j k : I} (hk : Option.iterate fc n j = some k) :
+    wt k = wt j - n • D.root i := by
+  rw [Option.eq_add_nsmul_of_iterate_eq_some (s := wt) (d := -D.root i)
+    (fun _ _ hf => (h.wt_of_f_eq_some hq hf).trans (sub_eq_add_neg _ _)) hk, smul_neg,
+    ← sub_eq_add_neg]
+
+/-- Moving `n` steps up a string raises the weight by `n αᵢ`. -/
+theorem wt_of_iterate_e_eq_some {n : ℕ} {j k : I} (hk : Option.iterate ec n j = some k) :
+    wt k = wt j + n • D.root i :=
+  Option.eq_add_nsmul_of_iterate_eq_some (s := wt)
+    (fun _ _ he => by rw [h.wt_of_f_eq_some hq (h.f_eq_some_iff.2 he), sub_add_cancel]) hk
 
 /-- The formula for `Eᵢ`, modulo the images of the powers of `Fᵢ`. -/
 private theorem e_smul_sub_mem_range_f_pow (j : I) :

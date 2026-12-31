@@ -18,10 +18,10 @@ The degree `deg f` of a homomorphism `f : A ⟶ B` of abelian varieties (the ran
 isogeny, and zero otherwise) extends to homomorphisms with rational coefficients
 `q ∈ Hom⁰(A, B) = ℚ ⊗ Hom(A, B)`: if `n • q` is the image of an integral homomorphism `g` for a
 nonzero integer `n`, then `deg q = deg g / deg [n]`, where `[n]` is multiplication by `n` on `A`.
-Since `deg [n] = n ^ (2 dim A)` (Milne, Theorem 8.2), this is the classical formula
-`deg q = deg (n q) / n ^ (2 dim A)`; the definition uses `deg [n]` itself, which is nonzero because
-`[n]` is an isogeny. The value does not depend on the choice of `n` and `g`, because the degree is
-multiplicative and `Hom(A, B)` embeds into `Hom⁰(A, B)`.
+Since `deg [n] = n ^ (2 dim A)` (`AbelianVariety.deg_mulBy_of_dim_eq`), this is the classical
+formula `deg q = deg (n q) / n ^ (2 dim A)`; the definition uses `deg [n]` itself, which is nonzero
+because `[n]` is an isogeny. The value does not depend on the choice of `n` and `g`, because the
+degree is multiplicative and `Hom(A, B)` embeds into `Hom⁰(A, B)`.
 
 The rational degree `CoefficientHom.degRat` restricts to the degree on integral homomorphisms,
 scales by `deg [n]` under multiplication by an integer `n`, is unchanged by negation and by
@@ -223,12 +223,11 @@ theorem degRat_neg (x : End0 A) : degRat A (-x) = degRat A x := by
   rw [degRat_apply, degRat_apply, map_neg, CoefficientHom.degRat_neg]
 
 /-- The degree on `End⁰(A)` is unchanged by any extension `L` of the ground field, along the map
-`End⁰(A) → End⁰(A_L)` induced by base change of endomorphisms. -/
+`End⁰(A) → End⁰(A_L)` induced by base change of endomorphisms
+(`AbelianVariety.tensorEndBaseChange`). -/
 @[simp]
 theorem degRat_baseChange (x : End0 A) (L : Type u) [Field L] [Algebra K L] :
-    degRat (A.baseChange L)
-      (Algebra.TensorProduct.map (AlgHom.id ℚ ℚ) (End.baseChange A L).toIntAlgHom x) =
-        degRat A x := by
+    degRat (A.baseChange L) (tensorEndBaseChange ℚ A L x) = degRat A x := by
   obtain ⟨q, rfl⟩ := (CoefficientHom.endEquiv ℚ A).surjective x
   rw [← CoefficientHom.endEquiv_baseChange, degRat_apply, degRat_apply,
     LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, CoefficientHom.degRat_baseChange]

@@ -77,8 +77,11 @@ from Mathlib's Lebesgue differentiation theorem on the line,
 * `TauCeti.integral_fun_norm_eq_roundSphereVolume_smul`: Mathlib's polar coordinates for radial
   integrands on an `n`-dimensional inner product space, with the explicit constant
   `|Sⁿ⁻¹| = TauCeti.roundSphereVolume (n - 1)`: `∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫₀^∞ y^{n-1} f(y) dy`.
-* `TauCeti.integral_fun_sum_sq`: the same formula on `Fin n → ℝ` for integrands in the sum of
-  squares of the coordinates: `∫ G(∑ vᵢ²) dv = |Sⁿ⁻¹| ∫₀^∞ r^{n-1} G(r²) dr`.
+* `TauCeti.integral_fun_norm_eq_roundSphereVolume_smul_intervalIntegral`: the same formula for a
+  radial integrand vanishing off a shell `a ≤ ‖x‖ ≤ b`, with the radial integral over `a..b`.
+* `TauCeti.integral_fun_sum_sq`: the formula over the whole space, on `Fin n → ℝ`, for integrands in
+  the sum of squares of the coordinates:
+  `∫ G(∑ vᵢ²) dv = |Sⁿ⁻¹| ∫₀^∞ r^{n-1} G(r²) dr`.
 * `TauCeti.integral_Ioi_pow_smul_comp_add_sq`: the substitution `u = c + r² k / 2` in such a
   radial integral.
 
@@ -426,6 +429,18 @@ theorem integral_fun_norm_eq_roundSphereVolume_smul [Nontrivial E] (f : ℝ → 
       roundSphereVolume (finrank ℝ E - 1) • ∫ y in Ioi (0 : ℝ), y ^ (finrank ℝ E - 1) • f y := by
   rw [integral_fun_norm_addHaar volume f, ← finrank_mul_volume_real_ball_eq_roundSphereVolume,
     mul_smul, Nat.cast_smul_eq_nsmul]
+
+/-- **Polar coordinates** for a radial integrand that vanishes off the shell `a ≤ ‖x‖ ≤ b`, where
+`0 ≤ a`: `∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫ₐᵇ r^{n-1} f(r) dr`. -/
+theorem integral_fun_norm_eq_roundSphereVolume_smul_intervalIntegral [Nontrivial E] {a b : ℝ}
+    (ha : 0 ≤ a) (hab : a ≤ b) {f : ℝ → F} (hf : ∀ r, 0 < r → r ∉ Icc a b → f r = 0) :
+    ∫ x : E, f ‖x‖ =
+      roundSphereVolume (finrank ℝ E - 1) • ∫ r in a..b, r ^ (finrank ℝ E - 1) • f r := by
+  have hsub : Ioc a b ⊆ Ioi 0 := fun r hr ↦ ha.trans_lt hr.1
+  rw [integral_fun_norm_eq_roundSphereVolume_smul f, intervalIntegral.integral_of_le hab,
+    setIntegral_eq_of_subset_of_ae_sdiff_eq_zero measurableSet_Ioi.nullMeasurableSet hsub]
+  filter_upwards [volume.ae_ne a] with r hra hr
+  rw [hf r hr.1 fun h ↦ hr.2 ⟨h.1.lt_of_ne' hra, h.2⟩, smul_zero]
 
 /-- **Polar coordinates** on `Fin n → ℝ` for an integrand depending on the squared Euclidean norm
 `∑ vᵢ²`: `∫ G(∑ vᵢ²) dv = |Sⁿ⁻¹| ∫₀^∞ r^{n-1} G(r²) dr`. -/

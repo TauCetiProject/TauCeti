@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.GaugeRescale
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Convex.Combination
 
 /-!
 # The coordinate simplex as a convex body
@@ -178,6 +179,19 @@ theorem convex_coordinateSimplex : Convex ℝ (coordinateSimplex ι) := by
   rw [coordinateSimplex, ofPred_and, ofPred_forall]
   exact (convex_iInter fun i => convex_halfSpace_ge (LinearMap.proj i).isLinear 0).inter <| by
     simpa using convex_halfSpace_le (∑ i, (LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ)).isLinear 1
+
+/-- The coordinate simplex is the convex hull of the origin and the coordinate unit vectors. -/
+theorem convexHull_insert_zero_range_single [DecidableEq ι] :
+    convexHull ℝ (insert 0 (range fun i : ι => (Pi.single i 1 : ι → ℝ))) =
+      coordinateSimplex ι := by
+  refine (convexHull_min (insert_subset (by simp) ?_) (convex_coordinateSimplex ι)).antisymm
+    fun x hx => ?_
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨fun j => by by_cases h : j = i <;> simp [h], by simp⟩
+  rw [pi_eq_sum_univ' x]
+  exact (convex_convexHull ℝ _).sum_mem_of_zero_mem (subset_convexHull ℝ _ (mem_insert _ _))
+    (fun i _ => hx.1 i) hx.2
+    fun i _ => subset_convexHull ℝ _ (mem_insert_of_mem _ (mem_range_self i))
 
 /-- The coordinate simplex is closed. -/
 theorem isClosed_coordinateSimplex : IsClosed (coordinateSimplex ι) := by
