@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.IntermediateField.Algebraic
 public import TauCeti.RingTheory.MilnorK.Grading
 
-import Mathlib.Algebra.Colimit.DirectLimit
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.FG
 
@@ -250,13 +249,12 @@ theorem exists_finiteDimensional_nsmul_eq_degreeMap_algebraMap [Algebra.IsAlgebr
     ∃ E : IntermediateField F L, FiniteDimensional F E ∧
       ∃ z : degree E n, m • z = degreeMap (algebraMap F E) n x := by
   obtain ⟨E₁, _, z, hz, hzy⟩ := exists_finiteDimensional_map_algebraMap_eq F y.property
+  obtain rfl : degreeMap (algebraMap E₁ L) n ⟨z, hz⟩ = y := Subtype.ext (by simpa using hzy)
   let d : degree E₁ n := m • ⟨z, hz⟩ - degreeMap (algebraMap F E₁) n x
-  have hd : map (algebraMap E₁ L) d = 0 := by
-    have hy := congrArg Subtype.val h
-    rw [Submodule.coe_smul_of_tower, coe_degreeMap] at hy
-    rw [Submodule.coe_sub, Submodule.coe_smul_of_tower, map_sub, map_nsmul, hzy, hy, coe_degreeMap,
-      map_map, ← IsScalarTower.algebraMap_eq, sub_self]
-  obtain ⟨E₂, _, hE₂⟩ := exists_finiteDimensional_map_algebraMap_eq_zero hd
+  have hd : degreeMap (algebraMap E₁ L) n d = 0 := by
+    rw [map_sub, map_nsmul, h, degreeMap_algebraMap_degreeMap_algebraMap, sub_self]
+  obtain ⟨E₂, _, hE₂⟩ := exists_finiteDimensional_map_algebraMap_eq_zero
+    (by simpa using congrArg Subtype.val hd)
   refine ⟨E₂.restrictScalars F, .trans F E₁ E₂, degreeMap (algebraMap E₁ E₂) n ⟨z, hz⟩, ?_⟩
   have h₂ : degreeMap (algebraMap E₁ E₂) n d = 0 := Subtype.ext (by simpa using hE₂)
   rw [map_sub, map_nsmul, degreeMap_algebraMap_degreeMap_algebraMap, sub_eq_zero] at h₂

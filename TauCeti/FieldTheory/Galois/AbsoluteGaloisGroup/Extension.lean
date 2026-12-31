@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.FieldTheory.IsSepClosed
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.FieldTheory.IntermediateField.Isomorphic
 
 /-!
 # The absolute Galois group of an embedded extension as a fixing subgroup
@@ -58,6 +59,9 @@ cohomological operations along `L/K` are indexed by.
 * `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv`: along the embedding
   `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` of `TauCeti.absoluteGaloisGroupMap` is the
   isomorphism onto `σ.fieldRange.fixingSubgroup` followed by the inclusion.
+* `AlgHom.exists_range_absoluteGaloisGroupMap_le_of_isOpen`: an open subgroup of `G_K` that
+  contains the image of `G_L`, for an arbitrary extension `L/K`, contains the image of `G_E` for a
+  finite separable subextension `E` of `L/K`.
 * `TauCeti.exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj`: if a ring
   isomorphism `e : Lᵃˡᵍ ≃+* Kᵃˡᵍ` extends `σ`, conjugation by `e` agrees with the fixing-subgroup
   model up to conjugation by an element of `G_K` fixing `σ(L)`.
@@ -422,6 +426,38 @@ theorem absoluteGaloisGroupMap_separableClosureAlgEquiv :
   ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
 
 variable {K}
+
+variable {L} in
+/-- **Open subgroups containing the image of an absolute Galois group.** Let `L/K` be an extension
+and `V` an open subgroup of `G_K` that contains the image of `G_L` along `τ : Kˢ → Lˢ`. Then `V`
+contains the image of `G_E`, along a suitable embedding `Kˢ → Eˢ`, for some finite separable
+subextension `E` of `L/K`. -/
+theorem _root_.AlgHom.exists_range_absoluteGaloisGroupMap_le_of_isOpen
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) {V : Subgroup (AbsoluteGaloisGroup K)}
+    (hV : IsOpen (V : Set (AbsoluteGaloisGroup K))) (hτ : ∀ g, absoluteGaloisGroupMap τ g ∈ V) :
+    ∃ E : IntermediateField K L, FiniteDimensional K E ∧ Algebra.IsSeparable K E ∧
+      ∃ τ' : SeparableClosure K →ₐ[K] SeparableClosure E, ∀ g, absoluteGaloisGroupMap τ' g ∈ V := by
+  -- `V` is the subgroup fixing a finite extension `M` of `K` in `Kˢ`
+  let M : IntermediateField K (SeparableClosure K) := fixedField V
+  have hM : M.fixingSubgroup = V :=
+    InfiniteGalois.fixingSubgroup_fixedField ⟨V, Subgroup.isClosed_of_isOpen V hV⟩
+  have : FiniteDimensional K M := (InfiniteGalois.isOpen_iff_finite M).1 (by rw [hM]; exact hV)
+  -- `τ` carries `M` into `L`
+  let ι : L →ₐ[K] SeparableClosure L := IsScalarTower.toAlgHom K L _
+  have hι (y : M) : τ.comp M.val y ∈ ι.range := by
+    obtain ⟨z, hz⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) (τ y)).2 fun g ↦ by
+      rw [← absoluteGaloisGroupMap_commutes τ g]
+      exact congrArg τ (y.property ⟨_, hτ g⟩)
+    exact ⟨z, hz⟩
+  let j : M →ₐ[K] L := ((AlgEquiv.ofInjectiveField ι).symm : ι.range →ₐ[K] L).comp
+    ((τ.comp M.val).codRestrict ι.range hι)
+  let e : M ≃ₐ[K] j.fieldRange := AlgEquiv.ofInjectiveField j
+  obtain ⟨σ, hσ⟩ := (algHomFieldRangeEquiv M).symm e.symm
+  refine ⟨j.fieldRange, e.toLinearEquiv.finiteDimensional, .of_algHom K _ σ,
+    separableClosureAlgEquiv K _ σ, fun g ↦ ?_⟩
+  have hle : σ.fieldRange.fixingSubgroup ≤ V := (hσ ▸ hM).le
+  rw [absoluteGaloisGroupMap_separableClosureAlgEquiv]
+  exact hle (absoluteGaloisGroupEquivFixingSubgroup K _ σ g).property
 
 /-- The absolute Galois group of a separable intermediate field `M` of `AlgebraicClosure K`
 is topologically isomorphic to `M.fixingSubgroup` in `Field.absoluteGaloisGroup K`.

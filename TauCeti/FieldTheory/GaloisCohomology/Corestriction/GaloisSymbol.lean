@@ -254,29 +254,11 @@ theorem resMap_kummerTensorBaseChange (h q : ℕ)
     _root_.ContinuousCohomology.resMap ψ (pairT h) q (kummerTensorBaseChange K L n h q x) =
       ContinuousCohomology.res (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup _ q x := by
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := separableClosureAlgEquiv K L σ
-  rw [kummerTensorBaseChange_eq_resMap n h q τ, DiagonalTensorPower.resMap_def,
-    ContinuousCohomology.res_def]
-  -- the composite of the two compatible pairs is the inclusion of the subgroup, with the identity
-  -- of the coefficients
-  have hcomp := _root_.ContinuousCohomology.resMap_comp (absoluteGaloisGroupMap τ) ψ
-    (mapPair (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
-      (kummerCoeffBaseChange_smul n τ) h) (pairT h) q
-  refine ConcreteCategory.congr_hom (hcomp.symm.trans <|
-    ContinuousCohomology.map_congr_of_hom_apply (ContinuousMonoidHom.ext fun k ↦ ?_) _ _
-      (fun t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h ↦ ?_) q) x
-  · simp [τ, absoluteGaloisGroupMap_separableClosureAlgEquiv]
-  · have hcoeff : (kummerCoeffMapSymm K n L σ).comp (kummerCoeffBaseChange n τ) = .id _ :=
-      AddMonoidHom.ext fun y ↦ Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp [τ]
-    -- a composite of morphisms of topological representations evaluates as the composite of the
-    -- underlying maps; `TopRep.comp_apply` does not match through `TopRep.res`
-    change (pairT h).hom ((mapPair _ _ _ h).hom t) = t
-    rw [mapPair_hom_apply]
-    refine (ofDiscreteModulePair_hom_apply (R := ℤ) _
-      (kummerTensorCoeffMapSymm K n L σ h).toIntLinearMap _ _).trans ?_
-    refine (DFunLike.congr_fun (DiagonalTensorPower.map_comp (G := AbsoluteGaloisGroup K)
-      (H := AbsoluteGaloisGroup L) (J := AbsoluteGaloisGroup K)
-      (kummerCoeffMapSymm K n L σ) (kummerCoeffBaseChange n τ)) t).symm.trans ?_
-    rw [hcoeff, DiagonalTensorPower.map_id, AddMonoidHom.id_apply]
+  rw [kummerTensorBaseChange_eq_resMap n h q τ]
+  exact DiagonalTensorPower.resMap_resMap_eq_res _ _ (kummerCoeffBaseChange_smul n τ) h ψ
+    (fun k ↦ by simp [τ, absoluteGaloisGroupMap_separableClosureAlgEquiv])
+    (kummerCoeffMapSymm K n L σ) (kummerCoeffMapSymm_smul K n L σ)
+    (fun y ↦ Additive.toMul.injective <| Subtype.ext <| Units.ext <| by simp [τ]) q x
 
 /-- **Transport of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`, the cup
 product `(a₁) ⌣ ⋯ ⌣ (a_h)` over `L` of the images in `L`, transported to `Gal(Kˢ/σ(L))`, is the

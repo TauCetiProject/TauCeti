@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Functoriality
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Transfer
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.AlgebraicExtension
@@ -38,7 +39,7 @@ If `h_L` is injective, so is `h_K`, and if `h_L` is surjective, so is `h_K`.
 * If the image over `L` of `y ∈ Hʰ(G_K, μₙ^{⊗h})` is the Galois symbol of a class of `K_hᴹ(L)`, then
   the image of `y` over a finite subextension `E` is the Galois symbol of some `w ∈ K_hᴹ(E)`. The
   transfer `N w` satisfies `h_K (N w) = [E : K] • y`
-  (`TauCeti.galoisSymbol_towerTransfer_eq_finrank_nsmul`), and `[E : K]` is invertible modulo `n`.
+  (`TauCeti.galoisSymbol_transfer_eq_finrank_nsmul`), and `[E : K]` is invertible modulo `n`.
 
 **Change of level.** Surjectivity at levels `a` and `b` implies surjectivity at level `ab`, by the
 exact sequence `Hʰ(μ_a^{⊗h}) → Hʰ(μ_{ab}^{⊗h}) → Hʰ(μ_b^{⊗h})`. For `K₂`, injectivity at a prime
@@ -157,14 +158,12 @@ theorem galoisSymbolMod_surjective_of_forall_coprime_finrank (hh : h ≠ 0)
   intro y
   obtain ⟨z, hz⟩ := H (kummerTensorBaseChange K L n h h y)
   obtain ⟨E, hE, w, hw⟩ := exists_finiteDimensional_galoisSymbol_eq_kummerTensorBaseChange hn hz
-  obtain ⟨s, hs⟩ := fg_top K E
-  have hl : adjoin K {b | b ∈ s.toList} = ⊤ := by simpa using hs
-  have hN := galoisSymbol_towerTransfer_eq_finrank_nsmul hn hl hw
+  have hN := galoisSymbol_transfer_eq_finrank_nsmul hn hw
   -- `[E : K]` is prime to the exponent `n` of `Hʰ(G_K, μₙ^{⊗h})`, so `y` is a multiple of
   -- `[E : K] • y`
   obtain ⟨m, hm⟩ := exists_nsmul_eq_self_of_coprime <| (hL E hE).symm.of_dvd_right <|
     addOrderOf_dvd_of_nsmul_eq_zero (nsmul_kummerTensor_eq_zero hh h y)
-  exact ⟨m • MilnorK.towerTransfer hl h w, by rw [map_nsmul, hN, hm]⟩
+  exact ⟨m • MilnorK.transfer K E h w, by rw [map_nsmul, hN, hm]⟩
 
 end Field
 
@@ -256,7 +255,7 @@ theorem galoisSymbolMod_two_bijective_of_forall_cyclotomicField
   -- the degree of `K(ζ_p)` divides `p - 1`
   have hL (E : IntermediateField K L) (_ : FiniteDimensional K E) : p.Coprime (finrank K E) :=
     (hp'.coprime_iff_not_dvd.2 (IsCyclotomicExtension.not_dvd_finrank K hp'.one_lt L)).of_dvd_right
-      (finrank_mul_finrank K E L ▸ Nat.dvd_mul_right _ _)
+      (finrank_dvd_finrank_right K E L)
   have HL := H p (by simpa using hp.map (algebraMap K L)) hp' hpn
   exact ⟨galoisSymbolMod_injective_of_forall_coprime_finrank hp L two_ne_zero hL HL.1,
     galoisSymbolMod_surjective_of_forall_coprime_finrank hp L two_ne_zero hL HL.2⟩
@@ -281,8 +280,8 @@ theorem galoisSymbolMod_bijective_of_forall_finrank_eq_pow {p : ℕ} (hp : IsUni
     Function.Bijective (galoisSymbolMod hp hh) := by
   obtain ⟨L, hL⟩ := exists_maximal_isPExtension {p}ᶜ K (AlgebraicClosure K)
   have : Algebra.IsAlgebraic K L := hL.prop.isAlgebraic
-  have : NeZero (p : AlgebraicClosure K) :=
-    ⟨by simpa using (hp.map (algebraMap K (AlgebraicClosure K))).ne_zero⟩
+  have : NeZero (p : K) := ⟨hp.ne_zero⟩
+  have : NeZero p := ⟨hp'.ne_zero⟩
   have hcop (E : IntermediateField K L) (_ : FiniteDimensional K E) : p.Coprime (finrank K E) :=
     hp'.coprime_iff_not_dvd.2
       ((isPNumber_compl_singleton_iff hp').1 (hL.prop.isPNumber_finrank E)).2
