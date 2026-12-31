@@ -59,11 +59,13 @@ relation and every set of candidate embedded images:
   (`TauCeti.compatibleConfigurations_embeddedCurveClass_zero`,
   `TauCeti.embeddedCurveConfigurations_zero`), so the weighted count in class `0` is `1`
   (`TauCeti.configurationCount_embeddedCurveClass_zero`), whatever the weights;
-* a nonzero class on which `σ` has period zero, in particular a nonzero torsion class, has no
-  configuration at all
-  (`TauCeti.embeddedCurveConfigurations_eq_empty_of_closedFormHomologyPeriod_eq_zero`,
-  `TauCeti.compatibleConfigurations_embeddedCurveClass_eq_empty_of_isOfFinAddOrder`,
-  `TauCeti.embeddedCurveConfigurations_eq_empty_of_isOfFinAddOrder`), so its count vanishes
+* a nonzero class of nonpositive area has no configuration at all
+  (`TauCeti.compatibleConfigurations_embeddedCurveClass_eq_empty_of_areaHom_nonpos`,
+  `TauCeti.embeddedCurveConfigurations_eq_empty_of_areaHom_nonpos`), so its count vanishes
+  (`TauCeti.configurationCount_embeddedCurveClass_eq_zero_of_areaHom_nonpos`);
+* in particular a nonzero torsion class, which has area zero, has no configuration
+  (`TauCeti.compatibleConfigurations_embeddedCurveClass_eq_empty_of_isOfFinAddOrder`,
+  `TauCeti.embeddedCurveConfigurations_eq_empty_of_isOfFinAddOrder`), and its count vanishes
   (`TauCeti.configurationCount_embeddedCurveClass_eq_zero_of_isOfFinAddOrder`). A torsion class is
   not identified with the zero class here: its real periods vanish, but the empty configuration
   lies only in class `0`;
@@ -279,16 +281,27 @@ theorem compatibleConfigurations_embeddedCurveClass_zero (hσ : SmoothTwoForm.Ta
   obtain ⟨area, -, harea⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
   exact compatibleConfigurations_zero fun S hS ↦ harea S (hs S hS)
 
+/-- **Nonzero classes of nonpositive area carry no configuration.** If the closed two-form `σ` tames
+`J`, there is no configuration of embedded pseudoholomorphic images, for any compatibility relation,
+in a nonzero class of `H₂(X; ℤ)` whose area for `σ` is not positive. -/
+theorem compatibleConfigurations_embeddedCurveClass_eq_empty_of_areaHom_nonpos
+    (hσ : SmoothTwoForm.Tames σ.val J) (hs : ∀ S ∈ s, IsEmbeddedPseudoholomorphicImage J S)
+    (hA : areaHom σ A ≤ 0) (hA₀ : A ≠ 0) :
+    compatibleConfigurations r (embeddedCurveClass J) s A = ∅ := by
+  have hpos (S : Set X) (hS : S ∈ s) : 0 < areaHom σ (embeddedCurveClass J S) := by
+    rw [areaHom_apply]
+    exact closedFormHomologyPeriod_embeddedCurveClass_pos hσ (hs S hS)
+  exact compatibleConfigurations_eq_empty_of_area_nonpos hpos hA hA₀
+
 /-- **Nonzero torsion classes carry no configuration.** If a closed two-form tames `J`, there is
 no configuration of embedded pseudoholomorphic images, for any compatibility relation, in a
 nonzero torsion class of `H₂(X; ℤ)`. -/
 theorem compatibleConfigurations_embeddedCurveClass_eq_empty_of_isOfFinAddOrder
     (hσ : SmoothTwoForm.Tames σ.val J) (hs : ∀ S ∈ s, IsEmbeddedPseudoholomorphicImage J S)
     (hA : IsOfFinAddOrder A) (hA₀ : A ≠ 0) :
-    compatibleConfigurations r (embeddedCurveClass J) s A = ∅ := by
-  obtain ⟨area, -, harea⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
-  exact compatibleConfigurations_eq_empty_of_area_nonpos (fun S hS ↦ harea S (hs S hS))
-    (area.isOfFinAddOrder hA).eq_zero'.le hA₀
+    compatibleConfigurations r (embeddedCurveClass J) s A = ∅ :=
+  compatibleConfigurations_embeddedCurveClass_eq_empty_of_areaHom_nonpos hσ hs
+    ((areaHom σ).isOfFinAddOrder hA).eq_zero'.le hA₀
 
 /-- **The only configuration in class zero is the empty one.** If a closed two-form tames `J`,
 the empty configuration is the only configuration of embedded pseudoholomorphic curves in the
@@ -298,27 +311,23 @@ theorem embeddedCurveConfigurations_zero (hσ : SmoothTwoForm.Tames σ.val J) :
   rw [embeddedCurveConfigurations_def]
   exact compatibleConfigurations_embeddedCurveClass_zero hσ fun _ hS ↦ hS
 
-/-- **Nonzero classes of zero area have no configurations.** If the closed two-form `σ` tames `J`
-and has period zero on a nonzero class `A`, there is no configuration of embedded
-pseudoholomorphic curves in class `A`. -/
-theorem embeddedCurveConfigurations_eq_empty_of_closedFormHomologyPeriod_eq_zero
-    (hσ : SmoothTwoForm.Tames σ.val J)
-    (hA : closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) = 0)
-    (hA₀ : A ≠ 0) : embeddedCurveConfigurations J A = ∅ := by
-  obtain ⟨area, harea, hpos⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
+/-- **Nonzero classes of nonpositive area have no configurations.** If the closed two-form `σ` tames
+`J`, there is no configuration of embedded pseudoholomorphic curves in a nonzero class whose area
+for `σ` is not positive. -/
+theorem embeddedCurveConfigurations_eq_empty_of_areaHom_nonpos
+    (hσ : SmoothTwoForm.Tames σ.val J) (hA : areaHom σ A ≤ 0) (hA₀ : A ≠ 0) :
+    embeddedCurveConfigurations J A = ∅ := by
   rw [embeddedCurveConfigurations_def]
-  exact compatibleConfigurations_eq_empty_of_area_nonpos
-    (s := {S | IsEmbeddedPseudoholomorphicImage J S}) (fun S hS ↦ hpos S hS) (harea A hA).le hA₀
+  exact compatibleConfigurations_embeddedCurveClass_eq_empty_of_areaHom_nonpos hσ (fun _ hS ↦ hS)
+    hA hA₀
 
 /-- **Nonzero torsion classes have no configurations.** If a closed two-form tames `J`, there is
 no configuration of embedded pseudoholomorphic curves in a nonzero class of finite order. -/
 theorem embeddedCurveConfigurations_eq_empty_of_isOfFinAddOrder
     (hσ : SmoothTwoForm.Tames σ.val J) (hA : IsOfFinAddOrder A) (hA₀ : A ≠ 0) :
-    embeddedCurveConfigurations J A = ∅ := by
-  have h := (closedFormHomologyPeriod σ).isOfFinAddOrder
-    ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom.toAddMonoidHom.isOfFinAddOrder hA) |>.eq_zero'
-  rw [LinearMap.toAddMonoidHom_coe] at h
-  exact embeddedCurveConfigurations_eq_empty_of_closedFormHomologyPeriod_eq_zero hσ h hA₀
+    embeddedCurveConfigurations J A = ∅ :=
+  embeddedCurveConfigurations_eq_empty_of_areaHom_nonpos hσ
+    ((areaHom σ).isOfFinAddOrder hA).eq_zero'.le hA₀
 
 section Count
 
@@ -334,15 +343,26 @@ theorem configurationCount_embeddedCurveClass_zero (hσ : SmoothTwoForm.Tames σ
   obtain ⟨area, -, hpos⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
   exact configurationCount_zero fun S hS ↦ hpos S (hs S hS)
 
+/-- **The count of embedded curves vanishes in nonzero classes of nonpositive area.** If the closed
+two-form `σ` tames `J` and the candidates are embedded pseudoholomorphic images, the weighted count
+of their configurations in a nonzero class whose area for `σ` is not positive is `0`. -/
+theorem configurationCount_embeddedCurveClass_eq_zero_of_areaHom_nonpos
+    (hσ : SmoothTwoForm.Tames σ.val J) (hs : ∀ S ∈ s, IsEmbeddedPseudoholomorphicImage J S)
+    (hA : areaHom σ A ≤ 0) (hA₀ : A ≠ 0) :
+    configurationCount r (embeddedCurveClass J) w s A = 0 := by
+  rw [configurationCount_def,
+    compatibleConfigurations_embeddedCurveClass_eq_empty_of_areaHom_nonpos hσ hs hA hA₀,
+    finsum_mem_empty]
+
 /-- **The count of embedded curves vanishes in nonzero torsion classes.** If a closed two-form
 tames `J` and the candidates are embedded pseudoholomorphic images, the weighted count of their
 configurations in a nonzero class of finite order is `0`. -/
 theorem configurationCount_embeddedCurveClass_eq_zero_of_isOfFinAddOrder
     (hσ : SmoothTwoForm.Tames σ.val J) (hs : ∀ S ∈ s, IsEmbeddedPseudoholomorphicImage J S)
     (hA : IsOfFinAddOrder A) (hA₀ : A ≠ 0) :
-    configurationCount r (embeddedCurveClass J) w s A = 0 := by
-  obtain ⟨area, -, hpos⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
-  exact configurationCount_eq_zero_of_isOfFinAddOrder (fun S hS ↦ hpos S (hs S hS)) hA hA₀
+    configurationCount r (embeddedCurveClass J) w s A = 0 :=
+  configurationCount_embeddedCurveClass_eq_zero_of_areaHom_nonpos hσ hs
+    ((areaHom σ).isOfFinAddOrder hA).eq_zero'.le hA₀
 
 end Count
 

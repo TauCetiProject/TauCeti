@@ -8,10 +8,9 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Orientation
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Count.ChargeConjugation
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Perturbation
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Sign
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Uniqueness
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.TwoVector
 
 /-!
 # The canonical `Spinᶜ` structure of a symplectic four-manifold counts `+1`
@@ -170,52 +169,6 @@ local instance instIsContMDiffRiemannianBundleOneTangentSpaceCanonicalCount :
       (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
   IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
 
-/-- The Hodge star of two-vectors of the tangent space at `x`, for the orientation induced by the
-canonical `Spinᶜ` structure. -/
-local notation "⋆[" x "]" =>
-  Orientation.hodgeStar (OrthonormalFrameLift.fiberOrientation (𝔰 : SpinCStructure _ _ 4)
-    (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x)
-    (Eq.symm (Fact.out : finrank ℝ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) = 4) :
-      2 + 2 = finrank ℝ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x))
-
-/-- The curvature two-form `F` of the determinant connection at `x`, `F_A = i F`, as a
-two-vector. -/
-local notation "F♯[" hA' ", " x "]" => LinearEquiv.symm
-  (alternatingFormEquiv (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) 2)
-  (Subtype.val (IsConnectionForm.circleCurvature hA') x)
-
-include hJV in
-/-- The Seiberg–Witten equations with perturbation the two-form `F_{A'} - (r / 4) ω`, as the
-equations between two-vectors and spinors of Taubes's perturbation `η_r`. The argument follows
-`isSolution_circleCurvature_sub_smul_kahlerTwoForm_iff` in Tau Ceti PR 23997,
-https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/23997. -/
-private theorem isSolution_iff_canonicalPerturbation
-    (he : (e.map b.repr.symm).toBasis.orientation = o) (hA' : IsConnectionForm A') (r : ℝ)
-    {c : (𝔰).MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, CoordinateSpace n)} :
-    c.IsSolution h𝔰 (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, CoordinateSpace n))
-        (hA'.circleCurvature - (r / 4) • j.kahlerTwoForm hj) ↔
-      (∀ x, (2 : ℝ)⁻¹ • (F♯[c.connection.isConnectionForm, x] +
-          ⋆[x] F♯[c.connection.isConnectionForm, x]) =
-        (𝔰).quadraticTwoForm o hQ b ρ hρ x (c.spinor x) +
-          canonicalPerturbation hj hJ₀ hF[n] e h₀ h₂ o b hA' r x) ∧
-      ∀ x, (𝔰).halfSpinorDiracOperator o hQ b ρ hρ h𝔰 c.connection.val
-        (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) X) rfl
-          (isMetricCompatible_leviCivitaConnection 𝓘(ℝ, CoordinateSpace n)) c.spinor x = 0 := by
-  rw [SpinCStructure.MonopoleConfiguration.isSolution_iff]
-  refine and_congr_left' (forall_congr' fun x ↦ ?_)
-  have hω : ⋆[x] (j.almostComplexStructureAt x).kahlerForm =
-      (j.almostComplexStructureAt x).kahlerForm :=
-    hodgeStar_kahlerForm _ _ hJ₀ hF[n] e h₀ h₂ o b hJV
-      (hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he) fun v ↦ by simp
-  -- Compare the self-dual two-forms through their two-vectors.
-  rw [← ((𝔰).selfDualTwoVector o hQ b x).injective.eq_iff,
-    SpinCStructure.selfDualTwoVector_selfDualPartForm, SpinCStructure.selfDualTwoVector_apply,
-    SpinCStructure.selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDual,
-    LinearEquiv.symm_apply_apply, canonicalPerturbation_def]
-  simp only [Submodule.coe_sub, Pi.sub_apply, Submodule.coe_smul, Pi.smul_apply, map_sub,
-    _root_.map_smul, j.alternatingFormEquiv_symm_kahlerTwoForm hj, hω]
-  constructor <;> intro h <;> linear_combination (norm := module) h
-
 include hJV hu in
 /-- **The canonical `Spinᶜ` structure of a closed symplectic four-manifold counts `+1`.** Let
 `(X, g, j)` be a closed Riemannian four-manifold with an orthogonal almost complex structure whose
@@ -263,8 +216,8 @@ theorem IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_eq_one
       (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ u x := by
     rw [ContMDiffSection.coe_smul, Pi.smul_apply, coe_canonicalSpinorSection,
       RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.ofReal_eq_complex_ofReal]
-  have hc := (isSolution_iff_canonicalPerturbation hj hJ₀ e h₀ h₂ o hQ b ρ hρ hJV he
-    hA.isConnectionForm r (c := c)).2 ⟨fun x ↦ by
+  have hc := (isSolution_circleCurvature_sub_smul_kahlerTwoForm_iff hj hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ
+    hJV he (hs := h𝔰) (fun _ ↦ rfl) hA.isConnectionForm r (c := c)).2 ⟨fun x ↦ by
       rw [hψ]
       exact selfDualPart_circleCurvature_eq_quadraticTwoForm_canonicalSpinor_add hj hJ₀ hF[n] e h₀
         h₂ o hQ b ρ hρ hJV hu hu₁ hA.isConnectionForm hW he hr₀ x, fun x ↦ by
@@ -276,8 +229,8 @@ theorem IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_eq_one
   · rw [← c.detLineSign_gaugeFixedLinearizationCanonicalOrientation h𝔰 hoX hjo P P'
       (zero_add ((1 : ℕ) : ℝ))]
     rw [hR r hrR _, SignType.coe_one]
-  · obtain ⟨h₁, h₂'⟩ := (isSolution_iff_canonicalPerturbation hj hJ₀ e h₀ h₂ o hQ b ρ hρ hJV he
-      hA.isConnectionForm r).1 hc'
+  · obtain ⟨h₁, h₂'⟩ := (isSolution_circleCurvature_sub_smul_kahlerTwoForm_iff hj hJ₀ hF[n] e h₀ h₂
+      o hQ b ρ hρ hJV he (fun _ ↦ rfl) hA.isConnectionForm r).1 hc'
     obtain ⟨v, hv, hψ'⟩ := hr₁ r hr _ c'.connection.isConnectionForm c'.spinor
       c'.spinor.contMDiff h₂' h₁
     refine ⟨v, SpinCStructure.MonopoleConfiguration.ext (Subtype.ext ?_)
