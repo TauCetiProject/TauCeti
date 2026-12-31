@@ -252,7 +252,8 @@ theorem ringKrullDim_quotient_inf (I J : Ideal R) :
 
 /-- For a proper ideal `J` of a local ring `R`, the height of the maximal ideal of `R ⧸ J`, written
 as the image of the maximal ideal of `R`, is the Krull dimension of `R ⧸ J`. -/
-theorem height_map_quotientMk_maximalIdeal_eq_ringKrullDim [IsLocalRing R] {J : Ideal R} (hJ : J ≠ ⊤) :
+theorem height_map_quotientMk_maximalIdeal_eq_ringKrullDim [IsLocalRing R] {J : Ideal R}
+    (hJ : J ≠ ⊤) :
     (((IsLocalRing.maximalIdeal R).map (Ideal.Quotient.mk J)).height : WithBot ℕ∞) =
       ringKrullDim (R ⧸ J) := by
   have : Nontrivial (R ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ

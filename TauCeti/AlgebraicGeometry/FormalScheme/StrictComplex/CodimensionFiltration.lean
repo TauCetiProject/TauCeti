@@ -141,28 +141,25 @@ theorem mem_strictK0CodimFiltration_iff_exists_mem_range [𝒥.toSheafOfModules.
     x ∈ strictK0CodimFiltration.{w} 𝒥 r ↔ ∃ (𝒦 : X.IdealSheafData) (h : 𝒥 ≤ 𝒦),
       𝒦.toSheafOfModules.IsFiniteType ∧ (r.toNat : ℕ∞) ≤ 𝒦.subschemeCodim ∧
         x ∈ (strictK0Enlarge.{w', w} h).range := by
-  refine ⟨fun hx ↦ ?_, fun ⟨𝒦, h, _, hr, hx⟩ ↦
-    range_strictK0Enlarge_le_strictK0CodimFiltration.{w, w'} h hr hx⟩
-  rw [strictK0CodimFiltration_def] at hx
-  induction hx using AddSubgroup.closure_induction with
-  | mem x hx =>
-    obtain ⟨E, ⟨𝒦, h, hft, hr, hE⟩, rfl⟩ := hx
-    exact ⟨𝒦, h, hft, hr, .of ⟨E.obj, hE⟩, strictK0Enlarge_of.{w', w} h _⟩
-  | zero =>
-    exact ⟨⊤, le_top, inferInstance, subschemeCodim_top (X := X) ▸ le_top, zero_mem _⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨𝒦₁, h₁, _, hr₁, x, rfl⟩ := hx
-    obtain ⟨𝒦₂, h₂, _, hr₂, y, rfl⟩ := hy
-    have hle₁ : 𝒦₁ * 𝒦₂ ⊔ 𝒥 ≤ 𝒦₁ :=
-      sup_le (SheafOfModules.Submodule.mul_le_left (R := X.sheaf) _ _) h₁
-    have hle₂ : 𝒦₁ * 𝒦₂ ⊔ 𝒥 ≤ 𝒦₂ :=
-      sup_le (SheafOfModules.Submodule.mul_le_right (R := X.sheaf) _ _) h₂
-    exact ⟨𝒦₁ * 𝒦₂ ⊔ 𝒥, le_sup_right, inferInstance,
-      (subschemeCodim_mul_sup h₁ h₂).symm ▸ le_min hr₁ hr₂,
-      strictK0Enlarge hle₁ x + strictK0Enlarge hle₂ y, by simp⟩
-  | neg x _ hx =>
-    obtain ⟨𝒦, h, hft, hr, hx⟩ := hx
-    exact ⟨𝒦, h, hft, hr, neg_mem hx⟩
+  -- the closed formal subschemes of `Y` of codimension at least `r` form a directed system
+  let ι := {𝒦 : X.IdealSheafData //
+    𝒥 ≤ 𝒦 ∧ 𝒦.toSheafOfModules.IsFiniteType ∧ (r.toNat : ℕ∞) ≤ 𝒦.subschemeCodim}
+  have : Nonempty ι := ⟨⊤, le_top, inferInstance, le_top.trans_eq subschemeCodim_top.symm⟩
+  have hdir : Directed (· ≤ ·) fun 𝒦 : ι ↦ (strictK0Enlarge.{w', w} 𝒦.property.1).range := by
+    rintro ⟨𝒦₁, h₁, _, hr₁⟩ ⟨𝒦₂, h₂, _, hr₂⟩
+    obtain ⟨𝒰, h, hle₁, hle₂, hft, -, hcodim⟩ :=
+      exists_isFiniteType_subschemeDim_eq_max_subschemeCodim_eq_min h₁ h₂
+    refine ⟨⟨𝒰, h, hft, (le_min hr₁ hr₂).trans_eq hcodim.symm⟩, ?_, ?_⟩
+    · rintro _ ⟨x, rfl⟩
+      exact ⟨strictK0Enlarge hle₁ x, by rw [strictK0Enlarge_strictK0Enlarge]⟩
+    · rintro _ ⟨x, rfl⟩
+      exact ⟨strictK0Enlarge hle₂ x, by rw [strictK0Enlarge_strictK0Enlarge]⟩
+  have hsup : strictK0CodimFiltration.{w} 𝒥 r =
+      ⨆ 𝒦 : ι, (strictK0Enlarge.{w', w} 𝒦.property.1).range := by
+    simp only [strictK0CodimFiltration_eq_iSup_range.{w, w'}, ι, iSup_subtype, iSup_and]
+  rw [hsup, AddSubgroup.mem_iSup_of_directed hdir]
+  exact ⟨fun ⟨⟨𝒦, h, hft, hr⟩, hx⟩ ↦ ⟨𝒦, h, hft, hr, hx⟩,
+    fun ⟨𝒦, h, hft, hr, hx⟩ ↦ ⟨⟨𝒦, h, hft, hr⟩, hx⟩⟩
 
 /-- **Membership in the codimension filtration.** If `𝒥` is of finite type, the
 elements of `Fʳ K₀^Y(X)` are the classes of the strict complexes with support in a closed formal

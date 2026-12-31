@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.DimensionFiltration
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.CodimensionFiltration
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Regular
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Comparison of the codimension and dimension filtrations
@@ -21,10 +23,11 @@ of supports, for every integer `i`
 identifies the graded pieces `Gr^{d-i}` and `Grᵢ`
 (`TauCeti.FormalScheme.IdealSheafData.codimGrEquivDimGr`).
 
-One inclusion only requires that `𝒪_X` is coherent and `dim X ≤ d`: the homology modules of a strict complex with support in
-`Z` are formally supported on `Z`, and `dim Z ≤ i` if `Z` has codimension at least `d - i`. For the
-other inclusion, a coherent module formally supported on `Z` with `dim Z ≤ i` has a resolution by a
-strict complex with support in `Z`, and `Z` has codimension at least `d - i`, since `X` is regular.
+One inclusion only requires that `𝒪_X` is coherent and `dim X ≤ d`: the homology modules of a strict
+complex with support in `Z` are formally supported on `Z`, and `dim Z ≤ i` if `Z` has codimension at
+least `d - i`. For the other inclusion, a coherent module formally supported on `Z` with `dim Z ≤ i`
+has a resolution by a strict complex with support in `Z`, and `Z` has codimension at least `d - i`,
+since `X` is regular.
 
 The exponent `d - i` is an integer, not a truncated difference of natural numbers. For `i < 0` both
 steps are zero, and for `i ≥ d` both are the whole group if `𝒥` is of finite type.
@@ -107,16 +110,15 @@ dimension `d` with the resolution property, the homology class isomorphism restr
 isomorphism `F^{d-i} K₀^Y(X) ≃+ Fᵢ K₀(Coh_Y(X))`, for every integer `i`. -/
 noncomputable def codimFiltrationEquivDimFiltration :
     strictK0CodimFiltration.{w} 𝒥 (d - i) ≃+ cohSupportedK0DimFiltration.{w'} 𝒥 i :=
-  ((homologyClassEquiv hd.dim_lt_top).addSubgroupMap _).trans <| .addSubgroupCongr <|
-    (congrArg (AddSubgroup.map · (strictK0CodimFiltration 𝒥 (d - i)))
-      (AddMonoidHom.ext (homologyClassEquiv_apply hd.dim_lt_top))).trans
-        (map_homologyClass_strictK0CodimFiltration hd i)
+  AddSubgroup.congrOfMapEq (homologyClassEquiv hd.dim_lt_top) <|
+    AddSubgroup.map_equiv_eq_of_forall_mem_iff _ fun _ ↦ by
+      rw [homologyClassEquiv_apply, homologyClass_mem_cohSupportedK0DimFiltration_iff hd]
 
 @[simp]
 theorem coe_codimFiltrationEquivDimFiltration (x : strictK0CodimFiltration 𝒥 (d - i)) :
     (codimFiltrationEquivDimFiltration.{w, w'} hd i x :
       AbelianK0.{w'} 𝒥.cohSupported.FullSubcategory) = homologyClass 𝒥 x :=
-  homologyClassEquiv_apply hd.dim_lt_top _
+  (AddSubgroup.coe_congrOfMapEq_apply _ _ _).trans (homologyClassEquiv_apply hd.dim_lt_top _)
 
 /-- **The comparison of the graded pieces**: on a regular noetherian formal scheme of pure dimension
 `d` with the resolution property, the homology class isomorphism induces an isomorphism
@@ -124,18 +126,17 @@ theorem coe_codimFiltrationEquivDimFiltration (x : strictK0CodimFiltration 𝒥 
 noncomputable def codimGrEquivDimGr :
     StrictK0CodimGr.{w} 𝒥 (d - i) ≃+ CohSupportedK0DimGr.{w'} 𝒥 i :=
   QuotientAddGroup.congr _ _ (codimFiltrationEquivDimFiltration hd i) <| by
-    refine (AddSubgroup.map_equiv_eq_comap_symm _ _).trans (AddSubgroup.ext fun y ↦ ?_)
-    obtain ⟨x, rfl⟩ := (codimFiltrationEquivDimFiltration hd i).surjective y
+    refine AddSubgroup.map_equiv_eq_of_forall_mem_iff _ fun x ↦ ?_
     have hi : (d : ℤ) - (i - 1) = d - i + 1 := by omega
-    rw [AddSubgroup.mem_comap, AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_addSubgroupOf,
-      AddMonoidHom.coe_ofClass, AddEquiv.symm_apply_apply, coe_codimFiltrationEquivDimFiltration,
+    rw [AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_addSubgroupOf,
+      coe_codimFiltrationEquivDimFiltration,
       homologyClass_mem_cohSupportedK0DimFiltration_iff hd, hi]
 
 @[simp]
 theorem codimGrEquivDimGr_mk (x : strictK0CodimFiltration 𝒥 (d - i)) :
     codimGrEquivDimGr.{w, w'} hd i (x : StrictK0CodimGr 𝒥 (d - i)) =
       (codimFiltrationEquivDimFiltration hd i x : CohSupportedK0DimGr 𝒥 i) :=
-  (rfl)
+  QuotientAddGroup.congr_mk _ _ _ _ x
 
 end Equiv
 

@@ -49,8 +49,8 @@ the closed point of `Spf ℤ_p⟦t⟧`, a formal scheme with only one point, the
 * `ringKrullDim_quotient_stalkIdeal_le_of_specializes`, `subschemeLocalCodim_le_of_specializes`: the
   behaviour of the dimensions of the local rings and of the local codimensions under specialisation.
 * `subschemeCodim_add_subschemeDim`: on a noetherian Cohen–Macaulay formal scheme of pure dimension
-  `d`, codimension and dimension of a nonempty closed formal subscheme add up to `d`. On every formal
-  scheme the sum is at most the dimension (`subschemeCodim_add_subschemeDim_le`).
+  `d`, codimension and dimension of a nonempty closed formal subscheme add up to `d`. On every
+  formal scheme the sum is at most the dimension (`subschemeCodim_add_subschemeDim_le`).
 * `toNat_sub_le_subschemeCodim_iff`: the resulting translation between the conditions
   `codim ≥ d - i` and `dim ≤ i`, for all integers `i`.
 
@@ -244,6 +244,19 @@ theorem subschemeCodim_mul_sup (h : ℒ ≤ 𝒥) (h' : ℒ ≤ 𝒦) :
   · exact min_le_of_left_le (hle (hmax.trans hmax'))
   · exact min_le_of_right_le (hle (hmax.trans hmax'))
 
+/-- Two closed formal subschemes `V(𝒥)` and `V(𝒦)` of `V(ℒ)` lie in a third one, their union, whose
+dimension is the maximum of the two dimensions and whose codimension is the minimum of the two
+codimensions. All ideal sheaves are of finite type. -/
+theorem exists_isFiniteType_subschemeDim_eq_max_subschemeCodim_eq_min
+    [𝒥.toSheafOfModules.IsFiniteType] [𝒦.toSheafOfModules.IsFiniteType]
+    [ℒ.toSheafOfModules.IsFiniteType] (h : ℒ ≤ 𝒥) (h' : ℒ ≤ 𝒦) :
+    ∃ 𝒰 : X.IdealSheafData, ℒ ≤ 𝒰 ∧ 𝒰 ≤ 𝒥 ∧ 𝒰 ≤ 𝒦 ∧ 𝒰.toSheafOfModules.IsFiniteType ∧
+      𝒰.subschemeDim = max 𝒥.subschemeDim 𝒦.subschemeDim ∧
+        𝒰.subschemeCodim = min 𝒥.subschemeCodim 𝒦.subschemeCodim :=
+  ⟨𝒥 * 𝒦 ⊔ ℒ, le_sup_right, sup_le (mul_le_left (R := X.sheaf) _ _) h,
+    sup_le (mul_le_right (R := X.sheaf) _ _) h', inferInstance, subschemeDim_mul_sup h h',
+    subschemeCodim_mul_sup h h'⟩
+
 /-- Only the empty closed formal subscheme has dimension `⊥`. -/
 @[simp]
 theorem subschemeDim_eq_bot_iff : 𝒥.subschemeDim = ⊥ ↔ 𝒥 = ⊤ := by
@@ -350,7 +363,8 @@ private theorem localCodim_le_subschemeLocalCodim {f : Z ⟶ X} {z : Z}
     (h : ringKrullDim (X.presheaf.stalk (f.hom.base z) ⧸
       𝒥.stalkIdeal (R := X.sheaf) (f.hom.base z)) ≤ ringKrullDim (Z.presheaf.stalk z)) :
     localCodim f z ≤ 𝒥.subschemeLocalCodim (f.hom.base z) := by
-  rw [← height_map_quotientMk_maximalIdeal_eq_ringKrullDim (R := X.presheaf.stalk (f.hom.base z)) hz,
+  rw [← height_map_quotientMk_maximalIdeal_eq_ringKrullDim
+      (R := X.presheaf.stalk (f.hom.base z)) hz,
     ← maximalIdeal_height_eq_ringKrullDim] at h
   rw [localCodim_def, subschemeLocalCodim_def]
   exact tsub_le_tsub_left (WithBot.coe_le_coe.mp h) _
