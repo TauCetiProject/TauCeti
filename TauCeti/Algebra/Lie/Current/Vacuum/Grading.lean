@@ -36,6 +36,10 @@ maps degree `d` to degree `d - n`, and kills degree `d` when `d < n`.
 * `TauCeti.CurrentAlgebra.vacuumDegreePiece_zero_eq_span`: degree zero is the vacuum line.
 * `TauCeti.CurrentAlgebra.mem_vacuumDegreePiece_one_iff`: degree one consists of the states
   `x₋₁|0⟩`.
+* `TauCeti.CurrentAlgebra.vacuumTranslation_mem_vacuumDegreePiece`: the translation raises the
+  degree by one.
+* `TauCeti.CurrentAlgebra.vacuumCoordinateAction_homothety_of_mem_vacuumDegreePiece`: the coordinate
+  change `t ↦ u t` acts on degree `d` by `u⁻ᵈ`.
 * `TauCeti.CurrentAlgebra.vacuumDegreePiece_eq_eigenspace`: in characteristic zero, degree `n` is
   the `n`-eigenspace of `L₀`.
 
@@ -171,6 +175,44 @@ theorem vacuumDegreePiece_induction (S : ℕ → Submodule K (VacuumModule Φ h�
         rw [← hx, vacuumPBWEquiv_ι_negativeMode_mul]
         exact hstep n _ x _ htail ih
   simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hl] using hword l
+
+/-- The translation operator raises the degree of every homogeneous vacuum state by one, at every
+level and in every characteristic. -/
+theorem vacuumTranslation_mem_vacuumDegreePiece {d : ℕ} {v : VacuumModule Φ hΦ hΦs a}
+    (hv : v ∈ vacuumDegreePiece Φ hΦ hΦs a d) :
+    vacuumTranslation Φ hΦ hΦs a v ∈ vacuumDegreePiece Φ hΦ hΦs a (d + 1) := by
+  refine vacuumDegreePiece_induction Φ hΦ hΦs a
+    (fun d ↦ (vacuumDegreePiece Φ hΦ hΦs a (d + 1)).comap (vacuumTranslation Φ hΦ hΦs a)) ?_
+    (fun n d x v hv ih ↦ ?_) d hv
+  · simp
+  · have hx (k e : ℕ) {w : VacuumModule Φ hΦ hΦs a} (hw : w ∈ vacuumDegreePiece Φ hΦ hΦs a e) :=
+      envelopingι_single_smul_mem_vacuumDegreePiece Φ hΦ hΦs a k e x hw
+    have hT := vacuumTranslation_ncoeff_currentField_apply (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs)
+      (a := a) x (-(n : ℤ) - 1) v
+    simp only [ncoeff_currentField, envelopingAction_apply] at hT
+    rw [Submodule.mem_comap, hT]
+    refine sub_mem (add_assoc (n + 1) d 1 ▸ hx n (d + 1) ih) (Submodule.smul_mem _ _ ?_)
+    have h := hx (n + 1) d hv
+    rwa [show -((n + 1 : ℕ) : ℤ) - 1 = -n - 1 - 1 by push_cast; ring,
+      add_right_comm (n + 1) 1 d] at h
+
+/-- **Homotheties on the degree pieces.** The coordinate change `t ↦ u t` multiplies the states of
+degree `d` by `u⁻ᵈ`, at every level. -/
+theorem vacuumCoordinateAction_homothety_of_mem_vacuumDegreePiece (u : Kˣ) {d : ℕ}
+    {v : VacuumModule Φ hΦ hΦs a} (hv : v ∈ vacuumDegreePiece Φ hΦ hΦs a d) :
+    vacuumCoordinateAction Φ hΦ hΦs a (FormalCoordinate.homothety u).substAlgEquiv v =
+      (u : K) ^ (-d : ℤ) • v := by
+  let D := vacuumCoordinateAction Φ hΦ hΦs a (FormalCoordinate.homothety u).substAlgEquiv
+  refine Module.End.mem_eigenspace_iff.1 <| vacuumDegreePiece_induction Φ hΦ hΦs a
+    (fun d ↦ Module.End.eigenspace D.toLinearMap ((u : K) ^ (-d : ℤ))) ?_ (fun n d x v _ hv ↦ ?_)
+    d hv
+  · simp [D]
+  · rw [Module.End.mem_eigenspace_iff, LinearEquiv.coe_toLinearMap] at hv ⊢
+    rw [vacuumCoordinateAction_smul, hv, coordinateEnvelopingAut_homothety_envelopingι,
+      smul_assoc, smul_comm (ofTwoCocycle.envelopingι _ a _), smul_smul, ← zpow_add₀ u.ne_zero]
+    congr 2
+    push_cast
+    ring
 
 /-- Degree one in the affine vacuum module consists of the generating states `x₋₁|0⟩`, at every
 level. -/
