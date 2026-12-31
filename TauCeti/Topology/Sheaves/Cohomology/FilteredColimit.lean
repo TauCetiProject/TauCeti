@@ -7,8 +7,11 @@ module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FilteredColimit
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
+import TauCeti.CategoryTheory.Functor.OfSequence
+import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import TauCeti.CategoryTheory.Limits.Lattice
 import TauCeti.Topology.QuasiSeparated
+public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.Topology.Sheaves.Sheaf
 public import Mathlib.Topology.Spectral.Prespectral
 public import Mathlib.Topology.QuasiSeparated
@@ -22,6 +25,12 @@ satisfy the conditions of `TauCeti.CategoryTheory.IsFiniteCechBasis`. So the coh
 quasi-compact and quasi-separated open set commutes with small filtered colimits of abelian sheaves.
 The space `X` itself need be neither quasi-compact nor quasi-separated.
 
+When `X` is quasi-compact and quasi-separated, this applies in particular to the colimit of a
+sequence `G 0 → G 1 → ⋯` of abelian sheaves: its cohomology `Hⁿ` is the colimit of
+`Hⁿ(G 0) → Hⁿ(G 1) → ⋯`, so every class of it comes from some stage. For the sequence
+`G →φ G →φ ⋯` of an endomorphism `φ` of an abelian sheaf `G`, a class from a stage vanishes exactly
+when some iterate of `φ` kills it.
+
 ## Main results
 
 * `TauCeti.Topology.isFiniteCechBasis_finiteCompactCoverings`: the conditions hold.
@@ -32,6 +41,13 @@ The space `X` itself need be neither quasi-compact nor quasi-separated.
   same for sheaves of modules.
 * `TauCeti.Topology.preservesColimitsOfShape_functorH`: the same for `Hⁿ(X, -)` when `X` is
   quasi-compact and quasi-separated.
+* `TauCeti.Topology.isColimitFunctorHOfSequence`: for `X` quasi-compact and quasi-separated, the
+  cohomology of the colimit of `G 0 → G 1 → ⋯` is the colimit of `Hⁿ(G 0) → Hⁿ(G 1) → ⋯`.
+* `TauCeti.Topology.isColimit_ofSequence_exists_H_map_eq`: every class of this cohomology comes
+  from some stage.
+* `TauCeti.Topology.isColimit_ofSequence_H_map_eq_zero_iff` and
+  `TauCeti.Topology.isColimit_ofSequence_subsingleton_H_iff`: for the sequence `G →φ G →φ ⋯` of an
+  endomorphism, the vanishing of a class from a stage, and of the whole group.
 
 ## References
 
@@ -146,5 +162,104 @@ theorem preservesColimitsOfShape_functorH [CompactSpace X] [PrespectralSpace X]
       Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u} ⥤ AddCommGrpCat.{u}) :=
   (isFiniteCechBasis_finiteCompactCoverings (X := X)).preservesColimitsOfShape_functorH
     isTerminalTop ⟨isCompact_univ, isQuasiSeparated_univ⟩ n I
+
+/-! ### Sequential colimits -/
+
+section Sequence
+
+variable {G : ℕ → TopCat.Sheaf AddCommGrpCat.{u} X} (f : ∀ n, G n ⟶ G (n + 1))
+  {c : Cocone (Functor.ofSequence f)}
+
+/-- The cocone over `Hⁿ(G 0) → Hⁿ(G 1) → ⋯` with vertex `Hⁿ(c.pt)` and the maps induced by those
+of `c`. -/
+private noncomputable abbrev functorHCocone (c : Cocone (Functor.ofSequence f)) (n : ℕ) :
+    Cocone (Functor.ofSequence fun k ↦
+      (Sheaf.functorH (Opens.grothendieckTopology X) n).map (f k)) :=
+  (Cocone.precompose (Functor.ofSequenceCompIso f (Sheaf.functorH _ n)).inv).obj
+    ((Sheaf.functorH _ n).mapCocone c)
+
+/-- The maps of `functorHCocone` are induced by those of `c`. -/
+private theorem functorHCocone_ι_app (n k : ℕ) :
+    (functorHCocone f c n).ι.app k = (Sheaf.functorH _ n).map (c.ι.app k) := by
+  simp only [Cocone.precompose_obj_ι, NatTrans.comp_app, Functor.ofSequenceCompIso_inv_app,
+    Functor.mapCocone_ι_app]
+  -- The identity is that of `Hⁿ(G k)`, while the source of the map is written as the cohomology of
+  -- the `k`-th object of the sequence, so `simp` does not see `Category.id_comp` apply.
+  exact Category.id_comp _
+
+variable [CompactSpace X] [PrespectralSpace X] [QuasiSeparatedSpace X]
+
+/-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, let `c` be
+a colimit cocone over a sequence `G 0 → G 1 → ⋯` of abelian sheaves. Then `Hⁿ(c.pt)` is the colimit
+of `Hⁿ(G 0) → Hⁿ(G 1) → ⋯`: a cocone over the latter is a colimit cocone as soon as its vertex is
+identified with `Hⁿ(c.pt)`, compatibly with the maps induced by those of `c`. -/
+noncomputable def isColimitFunctorHOfSequence (hc : IsColimit c) (n : ℕ)
+    {c' : Cocone (Functor.ofSequence fun k ↦
+      (Sheaf.functorH (Opens.grothendieckTopology X) n).map (f k))}
+    (e : (Sheaf.functorH _ n).obj c.pt ≅ c'.pt)
+    (he : ∀ k, (Sheaf.functorH _ n).map (c.ι.app k) ≫ e.hom = c'.ι.app k) : IsColimit c' :=
+  have := preservesColimitsOfShape_functorH.{0, 0, u} (X := X) n ℕ
+  Functor.isColimitOfPreservesOfSequence _ hc (fun _ ↦ rfl) e he
+
+/-- `functorHCocone` is a colimit cocone. -/
+private noncomputable def isColimitFunctorHCocone (hc : IsColimit c) (n : ℕ) :
+    IsColimit (functorHCocone f c n) :=
+  isColimitFunctorHOfSequence f hc n (Iso.refl _) fun k ↦ by
+    rw [functorHCocone_ι_app, Iso.refl_hom]
+    -- The target of the map is written as the `k`-th object of the constant functor at `Hⁿ(c.pt)`,
+    -- so `rw` and `simp` do not see `Category.comp_id` apply.
+    exact Category.comp_id _
+
+/-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, every
+class of `Hⁿ(c.pt)`, for `c` a colimit cocone over a sequence `G 0 → G 1 → ⋯` of abelian sheaves,
+is the image of a class of some `Hⁿ(G k)` under the map induced by `c.ι.app k`. -/
+theorem isColimit_ofSequence_exists_H_map_eq (hc : IsColimit c) {n : ℕ} (x : Sheaf.H c.pt n) :
+    ∃ (k : ℕ) (y : Sheaf.H (G k) n), Sheaf.H.map (c.ι.app k) n y = x := by
+  have := preservesSmallestFilteredColimits_of_preservesFilteredColimits
+    (CategoryTheory.forget AddCommGrpCat.{u})
+  obtain ⟨k, y, hy⟩ := Concrete.isColimit_exists_rep _ (isColimitFunctorHCocone f hc n) x
+  simp only [functorHCocone_ι_app, Sheaf.functorH_map] at hy
+  -- `hy` applies `AddCommGrpCat.ofHom (Sheaf.H.map _ n)` to `y`, whose type is written as the
+  -- `k`-th object of the sequence, so `AddCommGrpCat.ofHom_apply` does not match syntactically.
+  exact ⟨k, y, hy⟩
+
+end Sequence
+
+/-! ### Sequential colimits along an endomorphism -/
+
+section Endomorphism
+
+variable {G : TopCat.Sheaf AddCommGrpCat.{u} X} (φ : G ⟶ G)
+  {c : Cocone (Functor.ofSequence fun _ : ℕ ↦ φ)}
+  [CompactSpace X] [PrespectralSpace X] [QuasiSeparatedSpace X]
+
+/-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, let `c` be
+a colimit cocone over `G →φ G →φ ⋯`. The image in `Hⁿ(c.pt)` of a class `y` of `Hⁿ(G)` under the
+map induced by `c.ι.app k` vanishes if and only if some iterate of the map induced by `φ` kills
+`y`. -/
+theorem isColimit_ofSequence_H_map_eq_zero_iff (hc : IsColimit c) {n : ℕ} (k : ℕ)
+    (y : Sheaf.H G n) :
+    Sheaf.H.map (c.ι.app k) n y = 0 ↔ ∃ m, (⇑(Sheaf.H.map φ n))^[m] y = 0 := by
+  have := preservesSmallestFilteredColimits_of_preservesFilteredColimits
+    (CategoryTheory.forget AddCommGrpCat.{u})
+  have h := Concrete.isColimit_ofSequence_rep_eq_iff_exists_iterate _
+    (isColimitFunctorHCocone (fun _ ↦ φ) hc n) k y 0
+  simp only [functorHCocone_ι_app, Sheaf.functorH_map, map_zero, iterate_map_zero] at h
+  -- As in `isColimit_ofSequence_exists_H_map_eq`, `h` is the claim up to
+  -- `AddCommGrpCat.ofHom_apply`.
+  exact h
+
+/-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, let `c` be
+a colimit cocone over `G →φ G →φ ⋯`. Then `Hⁿ(c.pt)` vanishes if and only if the map induced by `φ`
+on `Hⁿ(G)` is locally nilpotent: every class is killed by some iterate. -/
+theorem isColimit_ofSequence_subsingleton_H_iff (hc : IsColimit c) {n : ℕ} :
+    Subsingleton (Sheaf.H c.pt n) ↔ ∀ y : Sheaf.H G n, ∃ m, (⇑(Sheaf.H.map φ n))^[m] y = 0 := by
+  refine ⟨fun _ y ↦ (isColimit_ofSequence_H_map_eq_zero_iff φ hc 0 y).1
+    (Subsingleton.elim (α := Sheaf.H c.pt n) _ _),
+    fun h ↦ subsingleton_of_forall_eq 0 fun x ↦ ?_⟩
+  obtain ⟨k, y, rfl⟩ := isColimit_ofSequence_exists_H_map_eq _ hc x
+  exact (isColimit_ofSequence_H_map_eq_zero_iff φ hc k y).2 (h y)
+
+end Endomorphism
 
 end TauCeti.Topology
