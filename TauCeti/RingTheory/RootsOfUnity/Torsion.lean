@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -30,8 +31,13 @@ the full norm-residue symbol, which these facts make surjective.
 In a domain with enough `n`-th roots of unity, the subgroup of `μ(R)` killed by `n` has order `n`,
 and a finite subgroup of `μ(R)` contains it exactly when `n` divides the order of the subgroup.
 
+A character `G → Rˣ` with values in a domain `R` has finite order exactly when it takes only
+finitely many values, since `R` has finitely many `n`-th roots of unity for each `n ≠ 0`.
+
 ## Main results
 
+* `MonoidHom.isOfFinOrder_iff_finite_range`: a character with values in a domain has finite order
+  exactly when its image is finite.
 * `TauCeti.nsmul_eq_zero_iff_toMul_mem_rootsOfUnity`: in the group of all roots of unity of `M`,
   written additively, the elements killed by `n` are the `n`-th roots of unity.
 * `IsPrimitiveRoot.dvd_natCard_torsion_units`: if `M` has a primitive `n`-th root of unity with
@@ -54,6 +60,24 @@ and a finite subgroup of `μ(R)` contains it exactly when `n` divides the order 
 -/
 
 public section
+
+/-- **A character with values in a domain has finite order exactly when its image is finite.** -/
+theorem MonoidHom.isOfFinOrder_iff_finite_range {G R : Type*} [MulOneClass G] [CommRing R]
+    [IsDomain R] (f : G →* Rˣ) : IsOfFinOrder f ↔ (Set.range f).Finite := by
+  rw [f.isOfFinOrder_iff_exists_pow_apply_eq_one]
+  refine ⟨fun ⟨n, hn, h⟩ ↦ ?_, fun h ↦ ?_⟩
+  · have : NeZero n := ⟨hn.ne'⟩
+    have : Finite (rootsOfUnity n R) := inferInstance
+    exact (Set.finite_coe_iff.1 this).subset
+      (Set.range_subset_iff.2 fun x ↦ (mem_rootsOfUnity _ _).2 (h x))
+  · have hfin (x : G) : IsOfFinOrder (f x) := finite_powers.1 <| h.subset <|
+      (Submonoid.powers_le (P := MonoidHom.mrange f)).2 (MonoidHom.mem_mrange.2 ⟨x, rfl⟩)
+    exact ⟨∏ y ∈ h.toFinset, orderOf y,
+      Finset.prod_pos fun y hy ↦ by
+        obtain ⟨x, rfl⟩ := h.mem_toFinset.1 hy
+        exact (hfin x).orderOf_pos,
+      fun x ↦ orderOf_dvd_iff_pow_eq_one.1 <|
+        Finset.dvd_prod_of_mem _ (h.mem_toFinset.2 ⟨x, rfl⟩)⟩
 
 namespace IsPrimitiveRoot
 
