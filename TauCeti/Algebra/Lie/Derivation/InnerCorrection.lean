@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Group
 public import TauCeti.Algebra.Algebra.DividedDifference
+public import TauCeti.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.Continuous
+public import TauCeti.Algebra.Lie.Derivation.FirstOrder
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
 import TauCeti.Algebra.Lie.AdjointAction.Basic
@@ -36,7 +38,8 @@ homomorphism to a commutative group, so the corrections agree on the commutator 
 the pairs are also closed under convergent series (`IsInnerCorrection.of_hasSum`), and a continuous
 derivation has a correction as soon as another one with the same outer class has
 (`IsInnerCorrection.exists_of_mkQ_eq`). They can be transported along isomorphisms of rings
-(`IsInnerCorrection.of_ringEquiv`).
+(`IsInnerCorrection.of_ringEquiv`) and along changes of the coefficient ring
+(`IsInnerCorrection.map_baseChange`).
 
 Such pairs come from deformations (`isInnerCorrection_of_mul_eq`). Let `π : B → A` be a surjective
 ring homomorphism, equivariant for actions of `H`, and let `t : B` be central, left-regular and
@@ -46,6 +49,10 @@ and all differences `h • z - z` are divisible by `t`. If a derivation `δ` of 
 `δ` and `b` form such a pair. For actions by `R`-algebra automorphisms, `b h` is the divided
 difference `AlgHom.dividedDifference` at `z` of the action of `h`
 (`isInnerCorrection_dividedDifference`).
+
+Infinitesimal inner automorphisms correct every derivation (`isInnerCorrection_neg_smul_apply`): if
+`a h = 1 + e • ad (y h)` for a scalar `e` of square zero, with `y (g * h) = y g + y h`, the elements
+`-(e • δ (y h))` are a correction of `δ`.
 
 ## References
 
@@ -226,6 +233,36 @@ theorem IsInnerCorrection.of_ringEquiv {S B : Type*} [CommRing S] [Ring B] [Alge
   · simp [ha, hδ, hb.conj_apply, Ring.lie_def]
   · simp [ha, hb.apply_mul]
 
+open scoped TensorProduct in
+/-- **Change of coefficients for inner corrections.** Let `g : S → T` be a homomorphism of
+commutative `R`-algebras, and let `H` act on `S ⊗[R] A` and on `T ⊗[R] A`, the latter by
+automorphisms which fix the coefficients `T`, such that `g ⊗ id` intertwines the actions. If `b` is
+a correction of the extension of `D` to `S ⊗[R] A`, then `(g ⊗ id) ∘ b` is a correction of its
+extension to `T ⊗[R] A`. -/
+theorem IsInnerCorrection.map_baseChange {S T : Type*} [CommRing S] [Algebra R S] [CommRing T]
+    [Algebra R T] (g : S →ₐ[R] T) {aS : H →* RingAut (S ⊗[R] A)} {aT : H →* RingAut (T ⊗[R] A)}
+    (hT : ∀ h t, aT h (algebraMap T (T ⊗[R] A) t) = algebraMap T (T ⊗[R] A) t)
+    (hg : ∀ h x, Algebra.TensorProduct.map g (AlgHom.id R A) (aS h x) =
+      aT h (Algebra.TensorProduct.map g (AlgHom.id R A) x))
+    {D : derivationLieAlgebra R A} {b : H → S ⊗[R] A}
+    (hb : IsInnerCorrection aS (baseChange S D) b) :
+    IsInnerCorrection aT (baseChange T D)
+      fun h ↦ Algebra.TensorProduct.map g (AlgHom.id R A) (b h) := by
+  have hsmul (h : H) := map_smul_of_commutes (aT h) (map_mul (aT h)) (hT h)
+  refine .of_apply_mul (fun h x ↦ ?_) fun g' h ↦ ?_
+  · induction x using TensorProduct.inductionOn with
+    | add x y hx hy =>
+      simp only [map_add, lie_add, hx, hy]
+      abel
+    | tmul t l =>
+      have hl := congrArg (Algebra.TensorProduct.map g (AlgHom.id R A)) (hb.conj_apply h (1 ⊗ₜ l))
+      simp only [hg, map_baseChange_apply, map_add, map_sub, map_mul, Ring.lie_def,
+        Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply] at hl
+      have ht : t ⊗ₜ[R] l = t • ((1 : T) ⊗ₜ[R] l) := by simp [TensorProduct.smul_tmul']
+      simp only [ht, map_smul, hsmul, hl, Ring.lie_def, mul_smul_comm, smul_mul_assoc, smul_add,
+        smul_sub]
+  · rw [hb.apply_mul, map_add, hg]
+
 /-- **Corrections of a convergent series.** Let `H` act on `A` by continuous automorphisms. If the
 derivations `δ i` have the corrections `b i`, and the series `δ x = ∑ δ i x` and `b h = ∑ b i h`
 converge for all `x` and `h`, then `b` is a correction of `δ`. -/
@@ -259,6 +296,30 @@ theorem isInnerCorrection_innerDerivation (a : H →* RingAut A) (c : A) :
     IsInnerCorrection a (innerDerivation R c) fun h ↦ a h c - c := by
   simpa using (isInnerCorrection_zero_right_iff (a := a) (δ := (0 : derivationLieAlgebra R A)).2
     (by simp)).add_innerDerivation c
+
+/-- **The correction of a derivation under infinitesimal inner automorphisms.** Let `H` act on `A`
+by the automorphisms `1 + e • ad (y h)`, with `y (g * h) = y g + y h`. For every derivation `δ`,
+conjugation by the action of `h` adds the inner derivation of `-(e • δ (y h))` to `δ`, since
+`[δ, ad y] = ad (δ y)`, and these elements form a cocycle. -/
+theorem isInnerCorrection_neg_smul_apply {e : R} (he : e * e = 0) {a : H →* RingAut A} {y : H → A}
+    (hy : ∀ h x, a h x = firstOrderAlgEquiv e he (innerDerivation R (y h)) x)
+    (hadd : ∀ g h, y (g * h) = y g + y h) (δ : derivationLieAlgebra R A) :
+    IsInnerCorrection a δ fun h ↦ -(e • (δ : Module.End R A) (y h)) := by
+  -- The identity `[δ, ad u] = ad (δ u)`, applied to `w`.
+  have hδ (u w : A) : (δ : Module.End R A) ⁅u, w⁆ =
+      ⁅(δ : Module.End R A) u, w⁆ + ⁅u, (δ : Module.End R A) w⁆ := by
+    have h := congrArg (fun D : derivationLieAlgebra R A ↦ (D : Module.End R A) w)
+      (lie_innerDerivation R δ u)
+    simpa only [LieSubalgebra.coe_bracket, LieHom.lie_apply, Module.End.lie_apply,
+      coe_innerDerivation, LieAlgebra.ad_apply, sub_eq_iff_eq_add] using h
+  refine .of_apply_mul (fun h x ↦ ?_) fun g h ↦ ?_
+  · simp only [hy, firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply, map_add,
+      map_smul, hδ, neg_lie, smul_lie, lie_add, lie_smul, smul_add, smul_neg, smul_smul, he,
+      zero_smul]
+    abel
+  · simp only [hy, hadd, firstOrderAlgEquiv_apply, coe_innerDerivation, map_add, map_neg, map_smul,
+      smul_add, smul_smul, he, zero_smul]
+    abel
 
 /-- **Divided differences are an inner correction of the divided commutator.** Let `π : B → A` be a
 surjective ring homomorphism, equivariant for actions `a'` and `a` of `H`, and let `t : B` be

@@ -33,16 +33,15 @@ where both sides are `0` for large `n`.
 ## Main results
 
 * `Complex.tendsto_ringChoose_add_sub_one_div_cpow`:
-  `Ring.choose (α + n - 1) n / n ^ (α - 1) → 1/Γ(α)`. For real exponents
-  `Real.tendsto_multichoose_div_rpow` is the same limit in `ℝ`.
+  `Ring.choose (α + n - 1) n / n ^ (α - 1) → 1/Γ(α)`.
 * `Complex.isEquivalent_ringChoose_add_sub_one`:
   `Ring.choose (α + n - 1) n ∼ n ^ (α - 1) / Γ(α)`.
 * `Complex.ringChoose_add_sub_one_div_cpow_succ` relates consecutive normalized coefficients
   when `n ≠ 0`.
 * `Complex.isBigO_ringChoose_add_sub_one`: `Ring.choose (α + n - 1) n = O(n ^ (Re α - 1))`.
 * `TauCeti.hasSum_multichoose_neg_mul_pow_of_norm_le_one`: for `Re α > 0`, the Taylor series of
-  `(1 - z) ^ α` at `0` converges to it on the closed unit disc;
-  `TauCeti.hasSum_multichoose_neg_mul_pow_of_abs_le_one` is the real form, on `[-1, 1]`.
+  `(1 - z) ^ α` at `0` converges to it on the closed unit disc.
+* `TauCeti.hasSum_multichoose_neg_mul_pow_of_abs_le_one`: the real form, on `[-1, 1]`.
 
 ## References
 
@@ -67,18 +66,6 @@ theorem _root_.Complex.tendsto_ringChoose_add_sub_one_div_cpow (α : ℂ) :
   refine (tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial α).congr fun n ↦ ?_
   rw [← Ring.multichoose_eq, Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
     inv_mul_eq_div, div_div, mul_comm]
-
-/-- For real `a`, the coefficients `Ring.multichoose a n` of `(1 - x) ^ (-a)`, normalized by
-`n ^ (a - 1)`, tend to `1/Γ(a)`. At `a = 0, -1, -2, …` the limit is `0`, by the convention
-`Γ(a) = 0`. -/
-theorem _root_.Real.tendsto_multichoose_div_rpow (a : ℝ) :
-    Tendsto (fun n : ℕ ↦ Ring.multichoose a n / (n : ℝ) ^ (a - 1)) atTop
-      (𝓝 (Real.Gamma a)⁻¹) := by
-  have h := tendsto_ringChoose_add_sub_one_div_cpow a
-  simp only [← Ring.multichoose_eq] at h
-  refine Filter.tendsto_ofReal_iff.mp ?_
-  push_cast [ofReal_cpow (Nat.cast_nonneg _), ← Gamma_ofReal]
-  exact h
 
 /-- **Leading term of the coefficients of `(1 - z) ^ (-α)`**:
 `Ring.choose (α + n - 1) n ∼ n ^ (α - 1) / Γ(α)` for every complex `α`. At
@@ -177,14 +164,18 @@ theorem hasSum_multichoose_neg_mul_pow_of_norm_le_one {α z : ℂ} (hα : 0 < α
     .of_norm_bounded (summable_norm_multichoose_neg hα) fun n ↦ hbound n z hz'
   simpa only [heq hz'] using hs.hasSum
 
-/-- **The binomial series on `[-1, 1]`.** For real `a > 0`, the Taylor series of `(1 - x) ^ a` at
+/-- **The binomial series on `[-1, 1]`.** For real `a ≥ 0`, the Taylor series of `(1 - x) ^ a` at
 `0` converges to it for every real `x` with `|x| ≤ 1`. -/
-theorem hasSum_multichoose_neg_mul_pow_of_abs_le_one {a x : ℝ} (ha : 0 < a) (hx : |x| ≤ 1) :
+theorem hasSum_multichoose_neg_mul_pow_of_abs_le_one {a x : ℝ} (ha : 0 ≤ a) (hx : |x| ≤ 1) :
     HasSum (fun n : ℕ ↦ Ring.multichoose (-a) n * x ^ n) ((1 - x) ^ a) := by
-  have h := hasSum_multichoose_neg_mul_pow_of_norm_le_one (α := a) (z := x) (by simpa using ha)
-    (by simpa using hx)
-  simp only [← ofReal_neg, ← ofReal_multichoose] at h
-  rw [← hasSum_ofReal, ofReal_cpow (by linarith [(abs_le.1 hx).2])]
-  simpa using h
+  rcases ha.eq_or_lt with rfl | ha
+  · rw [Real.rpow_zero]
+    refine (hasSum_ite_eq 0 (1 : ℝ)).congr_fun fun n ↦ ?_
+    cases n <;> simp [Ring.multichoose_zero_succ]
+  have h := hasSum_multichoose_neg_mul_pow_of_norm_le_one (α := a) (z := x)
+    (by rwa [ofReal_re]) (by rwa [norm_real])
+  rw [← ofReal_one, ← ofReal_sub, ← ofReal_cpow (sub_nonneg.2 (le_of_abs_le hx))] at h
+  refine Complex.hasSum_ofReal.1 (h.congr_fun fun n ↦ ?_)
+  rw [ofReal_mul, ofReal_pow, ofReal_multichoose, ofReal_neg]
 
 end TauCeti

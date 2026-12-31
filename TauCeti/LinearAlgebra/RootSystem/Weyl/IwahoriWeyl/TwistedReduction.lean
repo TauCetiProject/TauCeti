@@ -28,12 +28,26 @@ components can be treated one after the other.
 The points of the components add up to a point `x` of the rational coroot space of `P`. The property
 of `g` can be expressed by the values of the roots at `x`, without reference to the components.
 
+The reductions are also compared with the Bruhat order. If `f ≤ g`, and `g` reduces to `h` without
+change of length, then `f` reduces to an element `f' ≤ h`. It follows that the end of a reduction
+path from `f` reduces to an element below `f`. This holds for the conjugation twisted by any
+endomorphism `σ` which carries simple reflections to simple reflections.
+
 ## Main results
 
 * `RootPairing.Base.exists_twistedReduces_linear_apply_sub_eq_component`: the reduction, in terms of
   the components.
 * `RootPairing.Base.exists_twistedReduces_root'_eq`: the reduction, in terms of the values of the
   roots.
+* `RootPairing.Base.isTwistedTerminal_extendedAffineWeylGroupComponentHom`: the images of a terminal
+  element in the components are terminal.
+* `RootPairing.Base.IwahoriWeylBruhatLE.exists_twistedReduces_of_twistedReduces`: if `g` reduces to
+  `h` without change of length, every `f ≤ g` reduces to an element `f' ≤ h`.
+* `RootPairing.Base.IwahoriWeylBruhatLE.exists_twistedReduces_of_length_lt`: if
+  `ℓ(s g σ(s)⁻¹) < ℓ(g)` for a simple reflection `s`, every `f ≤ g` reduces to an element
+  `f' ≤ s g`.
+* `RootPairing.Base.exists_twistedReduces_iwahoriWeylBruhatLE_of_hasReductionPath`: the end of a
+  reduction path from `f` reduces to an element below `f`.
 
 ## References
 
@@ -177,6 +191,128 @@ theorem exists_twistedReduces_root'_eq (f : P.extendedAffineWeylGroup) :
       (j := ⟨j, hj⟩) hjk
     rw [hx ⟨i, rfl⟩, hx ⟨j, hj⟩, hx ⟨k, hk⟩]
     exact root'_add_sub_eq_of_linear_apply_sub_eq (hpg _) h₁ h₂
+
+/-- The images of a terminal element in the extended affine Weyl groups of the components are
+terminal. -/
+theorem isTwistedTerminal_extendedAffineWeylGroupComponentHom {b : P.Base}
+    {f : P.extendedAffineWeylGroup}
+    (hf : (MonoidHom.id _).IsTwistedTerminal b.iwahoriWeylLength
+      (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s)) f)
+    (C : P.rationalRootSystem.Component) :
+    (MonoidHom.id _).IsTwistedTerminal (b.rationalBase.componentBase C).extendedAffineLength
+      (b.rationalBase.componentBase C).extendedAffineSimple
+      (P.extendedAffineWeylGroupComponentHom C f) := by
+  refine MonoidHom.isTwistedTerminal_iff.mpr fun g' h ↦ ?_
+  obtain ⟨g, hfg, rfl, hD⟩ := b.exists_twistedReduces_of_component h
+  have hsum : ∑ D ∈ Finset.univ.erase C, (b.rationalBase.componentBase D).extendedAffineLength
+        (P.extendedAffineWeylGroupComponentHom D g) =
+      ∑ D ∈ Finset.univ.erase C, (b.rationalBase.componentBase D).extendedAffineLength
+        (P.extendedAffineWeylGroupComponentHom D f) :=
+    Finset.sum_congr rfl fun D hDC ↦ by rw [hD D (Finset.ne_of_mem_erase hDC)]
+  have hle := MonoidHom.isTwistedTerminal_iff.mp hf g hfg
+  rw [iwahoriWeylLength_eq_sum, iwahoriWeylLength_eq_sum,
+    ← Finset.add_sum_erase _ _ (Finset.mem_univ C),
+    ← Finset.add_sum_erase _ _ (Finset.mem_univ C), hsum] at hle
+  exact Nat.add_le_add_iff_right.mp hle
+
+/-! ### Reductions and the Bruhat order -/
+
+section Bruhat
+
+/- The twist `σ` carries simple reflections to simple reflections. Examples are the identity, the
+conjugation by a based automorphism, and its composition with the conjugation by an element of
+length zero (`RootPairing.Base.exists_diagramAut_eq_conj`). -/
+variable {b} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
+  (hσ : ∀ s, ∃ t, σ (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+      (b.componentAffineWeylCoxeterSystem.simple s)) =
+    Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+      (b.componentAffineWeylCoxeterSystem.simple t))
+  {f g h : P.extendedAffineWeylGroup}
+include hσ
+
+namespace IwahoriWeylBruhatLE
+
+/-- Let `s` be a simple reflection with `ℓ(s g σ(s)⁻¹) < ℓ(g)`. Every `f ≤ g` reduces to an element
+`f' ≤ s g`. Here `σ` is a twist which carries simple reflections to simple reflections. -/
+theorem exists_twistedReduces_of_length_lt (hfg : b.IwahoriWeylBruhatLE f g)
+    {s : b.AffineDynkinNode}
+    (hs : b.iwahoriWeylLength (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * g *
+        (σ (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s)))⁻¹) < b.iwahoriWeylLength g) :
+    ∃ f', σ.TwistedReduces b.iwahoriWeylLength
+        (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s)) f f' ∧
+      b.IwahoriWeylBruhatLE f' (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s) * g) := by
+  obtain ⟨t, ht⟩ := hσ s
+  rw [ht, inv_inclusion_simple] at hs
+  rcases hfg.iwahoriWeylBruhatLE_or_mul_mul_of_length_lt hs with h | ⟨hf, h⟩
+  · exact ⟨f, .refl f, h⟩
+  · rw [← ht] at hf h
+    exact ⟨_, (MonoidHom.TwistedReduces.refl f).conj_of_mul_self_eq_one
+      (b.inclusion_simple_mul_self s) hf, h⟩
+
+/-- **Reductions that preserve the length are compatible with the Bruhat order**: if `g` reduces to
+an element `h` of the same length, then every `f ≤ g` reduces to an element `f' ≤ h`. The reductions
+are for a twist `σ` which carries simple reflections to simple reflections. -/
+theorem exists_twistedReduces_of_twistedReduces (hfg : b.IwahoriWeylBruhatLE f g)
+    (hgh : σ.TwistedReduces b.iwahoriWeylLength
+      (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s)) g h)
+    (hle : b.iwahoriWeylLength g ≤ b.iwahoriWeylLength h) :
+    ∃ f', σ.TwistedReduces b.iwahoriWeylLength
+        (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s)) f f' ∧
+      b.IwahoriWeylBruhatLE f' h := by
+  rw [MonoidHom.twistedReduces_iff_reflTransGen] at hgh
+  induction hgh with
+  | refl => exact ⟨f, .refl f, hfg⟩
+  | @tail k h hgk hstep ih =>
+    have hkg := (MonoidHom.twistedReduces_iff_reflTransGen.mpr hgk).length_le
+    obtain ⟨s, rfl, hs⟩ := MonoidHom.twistedReductionStep_iff.mp hstep
+    obtain ⟨f', hff', hf'⟩ := ih (hle.trans hs)
+    obtain ⟨t, ht⟩ := hσ s
+    have hlen := hs.antisymm (hkg.trans hle)
+    rw [ht, inv_inclusion_simple] at hlen ⊢
+    rcases hf'.iwahoriWeylBruhatLE_or_mul_mul_of_length_eq hlen with h | ⟨hf, h⟩
+    · exact ⟨f', hff', h⟩
+    · refine ⟨_, hff'.conj_of_mul_self_eq_one (b.inclusion_simple_mul_self s) ?_, ?_⟩ <;>
+        rwa [ht]
+
+end IwahoriWeylBruhatLE
+
+/-- **The end of a reduction path from `f` reduces to an element below `f`** in the Bruhat order,
+for a twist `σ` which carries simple reflections to simple reflections. -/
+theorem exists_twistedReduces_iwahoriWeylBruhatLE_of_hasReductionPath {n : ℕ}
+    (h : σ.HasReductionPath b.iwahoriWeylLength
+      (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.componentAffineWeylCoxeterSystem.simple s)) n f g) :
+    ∃ g', σ.TwistedReduces b.iwahoriWeylLength
+        (fun s ↦ Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s)) g g' ∧
+      b.IwahoriWeylBruhatLE g' f := by
+  induction h with
+  | refl f => exact ⟨f, .refl f, b.iwahoriWeylBruhatLE_refl f⟩
+  | @conj _ f _ s hs _ ih =>
+    obtain ⟨g', hg, hle⟩ := ih
+    -- Conjugating by `s` once more leads back to `f`.
+    have hred := ((MonoidHom.TwistedReduces.refl f).conj s hs.le).symm_of_length_le
+      (fun s ↦ ⟨s, (b.inv_inclusion_simple s).symm⟩) hs.ge
+    obtain ⟨g'', hg', hle'⟩ := hle.exists_twistedReduces_of_twistedReduces hσ hred hs.le
+    exact ⟨g'', hg.trans hg', hle'⟩
+  | mul s hs _ _ ih =>
+    exact ih.imp fun _ ⟨hg, hle⟩ ↦
+      ⟨hg, hle.trans (b.inclusion_simple_mul_iwahoriWeylBruhatLE (Nat.lt_of_succ_le hs.le))⟩
+  | conj_of_lt s hs hs' _ ih =>
+    refine ih.imp fun _ ⟨hg, hle⟩ ↦ ⟨hg, (hle.trans ?_).trans
+      (b.inclusion_simple_mul_iwahoriWeylBruhatLE (Nat.lt_of_succ_le hs.le))⟩
+    obtain ⟨t, ht⟩ := hσ s
+    rw [ht, inv_inclusion_simple] at hs' ⊢
+    exact b.mul_inclusion_simple_iwahoriWeylBruhatLE (Nat.lt_of_succ_le hs'.le)
+
+end Bruhat
 
 end Base
 

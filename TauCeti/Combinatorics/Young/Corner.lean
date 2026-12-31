@@ -193,6 +193,48 @@ theorem erase_inj (hc : c ∈ μ) : erase μ c = erase μ d ↔ c = d := by
     exact notMem_erase (μ := μ) (c := d) (h ▸ mem_erase.mpr ⟨hd, hcd⟩)
   · exact notMem_erase (μ := μ) (c := c) (h ▸ mem_erase.mpr ⟨hc, hdc⟩)
 
+/-- Erasing a cell `c`, together with the cells weakly below and to the right of it, cuts the row of
+`c` and the rows below it off at the column of `c`. -/
+theorem rowLen_erase_of_le (h : c.1 ≤ i) : (erase μ c).rowLen i = min (μ.rowLen i) c.2 :=
+  eq_of_forall_lt_iff fun j => by
+    simp [← _root_.YoungDiagram.mem_iff_lt_rowLen, Prod.le_def, h]
+
+/-- Erasing a cell `c`, together with the cells weakly below and to the right of it, does not change
+the rows above `c`. -/
+theorem rowLen_erase_of_lt (h : i < c.1) : (erase μ c).rowLen i = μ.rowLen i :=
+  eq_of_forall_lt_iff fun j => by
+    simp [← _root_.YoungDiagram.mem_iff_lt_rowLen, Prod.le_def, h.not_ge]
+
+/-- After a cell `c` of `μ` is erased, its row ends just before the column of `c`. -/
+theorem rowLen_erase_self (hc : c ∈ μ) : (erase μ c).rowLen c.1 = c.2 := by
+  rw [rowLen_erase_of_le le_rfl, min_eq_right (_root_.YoungDiagram.mem_iff_lt_rowLen.mp hc).le]
+
+/-- After a cell `c` is erased, the row of a cell `d` weakly below and to the right of `c` ends
+before the column of `d`. -/
+theorem rowLen_erase_le_snd (h : c ≤ d) : (erase μ c).rowLen d.1 ≤ d.2 :=
+  (rowLen_erase_of_le h.1).trans_le ((min_le_right _ _).trans h.2)
+
+/-- Erasing a cell `c`, together with the cells weakly below and to the right of it, cuts the column
+of `c` and the columns to the right of it off at the row of `c`. -/
+theorem colLen_erase_of_le (h : c.2 ≤ j) : (erase μ c).colLen j = min (μ.colLen j) c.1 :=
+  eq_of_forall_lt_iff fun i => by
+    simp [← _root_.YoungDiagram.mem_iff_lt_colLen, Prod.le_def, h]
+
+/-- Erasing a cell `c`, together with the cells weakly below and to the right of it, does not change
+the columns to the left of `c`. -/
+theorem colLen_erase_of_lt (h : j < c.2) : (erase μ c).colLen j = μ.colLen j :=
+  eq_of_forall_lt_iff fun i => by
+    simp [← _root_.YoungDiagram.mem_iff_lt_colLen, Prod.le_def, h.not_ge]
+
+/-- After a cell `c` of `μ` is erased, its column ends just above the row of `c`. -/
+theorem colLen_erase_self (hc : c ∈ μ) : (erase μ c).colLen c.2 = c.1 := by
+  rw [colLen_erase_of_le le_rfl, min_eq_right (_root_.YoungDiagram.mem_iff_lt_colLen.mp hc).le]
+
+/-- After a cell `c` is erased, the column of a cell `d` weakly below and to the right of `c` ends
+above the row of `d`. -/
+theorem colLen_erase_le_fst (h : c ≤ d) : (erase μ c).colLen d.2 ≤ d.1 :=
+  (colLen_erase_of_le h.2).trans_le ((min_le_right _ _).trans h.1)
+
 namespace IsCorner
 
 theorem mem_erase_iff (h : IsCorner μ c) : d ∈ erase μ c ↔ d ∈ μ ∧ d ≠ c := by

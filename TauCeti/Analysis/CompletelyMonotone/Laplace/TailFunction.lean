@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Basic.NNReal.Floor
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Interval
 
@@ -33,8 +32,8 @@ the Abelian estimate `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn` in
 ## Main results
 
 * `TauCeti.massFunction_add_tailFn`: `massFunction μ x + tailFn μ x = μ.real univ` for finite `μ`.
-* `TauCeti.tailFn_map_natCast`: the tail at `x ≥ 0` of a measure carried by `ℕ` is the mass of the
-  integers beyond `⌊x⌋₊`.
+* `MeasureTheory.Measure.tailFn_map_natCast`: the tail function of a measure carried by the natural
+  numbers.
 * `TauCeti.antitone_tailFn`, `TauCeti.continuousWithinAt_tailFn`: the tail of a finite measure
   is nonincreasing and right-continuous.
 * `TauCeti.measurable_tailFn`, `TauCeti.tendsto_tailFn_atTop`: every tail function is measurable
@@ -85,6 +84,16 @@ theorem tailFn_of_neg (μ : Measure ℝ≥0) {x : ℝ} (hx : x < 0) : tailFn μ 
   have he : {p : ℝ≥0 | x < p} = univ := eq_univ_of_forall fun p ↦ hx.trans_le p.coe_nonneg
   rw [tailFn_def, he]
 
+/-- The tail function of a measure carried by the natural numbers is the mass of the integers
+beyond the integer part of the threshold. -/
+theorem _root_.MeasureTheory.Measure.tailFn_map_natCast (μ : Measure ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    tailFn (μ.map (Nat.cast : ℕ → ℝ≥0)) x = μ.real (Ioi ⌊x⌋₊) := by
+  rw [tailFn_def, map_measureReal_apply (measurable_of_countable _)
+    (measurableSet_lt measurable_const measurable_coe_nnreal_real)]
+  congr 1
+  ext n
+  simp [Nat.floor_lt hx]
+
 /-- The tail function is nonnegative. -/
 theorem tailFn_nonneg (μ : Measure ℝ≥0) (x : ℝ) : 0 ≤ tailFn μ x :=
   measureReal_nonneg
@@ -114,14 +123,6 @@ excluded. -/
 theorem tailFn_dirac (p : ℝ≥0) (x : ℝ) :
     tailFn (Measure.dirac p) x = if x < (p : ℝ) then 1 else 0 := by
   simp [tailFn, Set.indicator_apply]
-
-/-- For the image in `ℝ≥0` of a measure on `ℕ`, the tail at `x ≥ 0` is the mass of the integers
-beyond `⌊x⌋₊`. For `x < 0` the tail is the total mass, by `tailFn_of_neg`. -/
-theorem tailFn_map_natCast (ν : Measure ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    tailFn (ν.map ((↑) : ℕ → ℝ≥0)) x = ν.real (Ioi ⌊x⌋₊) := by
-  lift x to ℝ≥0 using hx
-  rw [tailFn_coe, map_measureReal_apply (measurable_of_countable _) measurableSet_Ioi,
-    Nat.preimage_Ioi zero_le, NNReal.natFloor_coe]
 
 /-- The tail function of a finite measure is at most its total mass. -/
 theorem tailFn_le_measureReal_univ (μ : Measure ℝ≥0) [IsFiniteMeasure μ] (x : ℝ) :

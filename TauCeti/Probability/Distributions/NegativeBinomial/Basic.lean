@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.Analysis.Analytic.Binomial
 public import TauCeti.Probability.GeneratingFunction
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Multichoose
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -123,8 +124,9 @@ theorem negativeBinomialWeightReal_eq_coeff (hr : 0 ≤ r) (k : ℕ) :
       (Ring.multichoose r k : ℝ) * Real.rpow p r * (1 - p) ^ k := by
   rcases hr.eq_or_lt with rfl | hr
   · cases k <;> simp [negativeBinomialWeightReal]
-  · rw [negativeBinomialWeightReal_eq_gamma hr.ne' k, add_comm (k : ℝ),
-      multichoose_eq_Gamma_add_natCast_div (ne_neg_natCast_of_pos hr)]
+  · rw [negativeBinomialWeightReal_eq_gamma hr.ne' k,
+      Real.multichoose_eq_Gamma_div (Real.ne_neg_natCast_of_pos hr) k, add_comm r,
+      mul_comm (Real.Gamma r)]
 
 /-- At success probability one, the negative-binomial law is concentrated at zero. -/
 @[simp]
@@ -149,8 +151,8 @@ private theorem negativeBinomialWeightReal_nonneg (hr : 0 ≤ r) (hp : 0 ≤ p) 
   rcases hp.eq_or_lt with rfl | hp
   · simp [negativeBinomialWeightReal, hr.ne', Real.zero_rpow hr.ne']
   rw [negativeBinomialWeightReal_eq_coeff hr.le k]
-  exact mul_nonneg (mul_nonneg (Ring.multichoose_pos hr k).le (Real.rpow_pos_of_pos hp r).le)
-    (pow_nonneg (by linarith) k)
+  exact mul_nonneg (mul_nonneg (TauCeti.Ring.multichoose_nonneg hr.le k)
+    (Real.rpow_pos_of_pos hp r).le) (pow_nonneg (by linarith) k)
 
 /-- The real-valued mass agrees with the `toReal` of the nonnegative mass, including boundaries. -/
 theorem negativeBinomialWeight_toReal (hr : 0 ≤ r) (hp : 0 ≤ p) (hp1 : p ≤ 1) (k : ℕ) :
@@ -294,7 +296,7 @@ theorem negativeBinomialWeightReal_pos_iff {r p : ℝ} (hr : 0 ≤ r) (hp : 0 < 
     · simp [negativeBinomialWeightReal, hk]
     · simp [negativeBinomialWeightReal, hk]
   rw [negativeBinomialWeightReal_eq_coeff hr.le k]
-  have hcoeff : 0 < Ring.multichoose r k := Ring.multichoose_pos hr k
+  have hcoeff : 0 < Ring.multichoose r k := TauCeti.Ring.multichoose_pos hr k
   have hp_rpow : 0 < Real.rpow p r := Real.rpow_pos_of_pos hp r
   constructor
   · intro h

@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Equalizer
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RingTheory.Derivation.Ideal
 
 /-!
@@ -32,6 +33,8 @@ the ambient group.
 * `TauCeti.HopfIdeal.quotientLieHom`: the coefficient-linear differential of the closed-subgroup
   inclusion.
 * `TauCeti.HopfIdeal.lieSubalgebra`: its image in the ambient Lie algebra.
+* `TauCeti.HopfIdeal.comap_cotangentLinearEquiv_lieSubalgebra`: under cotangent duality it is the
+  image of the differential `Derivation.dualCotangentMap` of the inclusion.
 * `TauCeti.HopfIdeal.derivationCompLieHom_mkQuotient`: the differential of the quotient morphism of
   the category of commutative Hopf algebras.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_iff`,
@@ -170,6 +173,19 @@ noncomputable def lieSubalgebra (I : HopfIdeal R H) :
 /-- The Lie subalgebra cut out by a Hopf ideal is the range of its quotient differential. -/
 theorem lieSubalgebra_eq_range (I : HopfIdeal R H) :
     I.lieSubalgebra (B := B) = (I.quotientLieHom (B := B)).range := (rfl)
+
+/-- Under cotangent duality, the Lie algebra of a closed subgroup is the image of the differential
+of its inclusion. -/
+theorem comap_cotangentLinearEquiv_lieSubalgebra (I : HopfIdeal R H) :
+    (I.lieSubalgebra (B := R)).toSubmodule.comap
+        (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap =
+      LinearMap.range
+        (Derivation.dualCotangentMap (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) := by
+  rw [Submodule.comap_equiv_eq_map_symm, Submodule.map_symm_eq_iff, I.lieSubalgebra_eq_range,
+    LieHom.range_toSubmodule]
+  exact LinearMap.map_range_eq_range_of_comp_eq _
+    (Derivation.cotangentLinearEquiv (R := R) (B := R)).surjective <| LinearMap.ext fun y ↦
+      (I.quotientLieHom_apply _).trans (Derivation.cotangentLinearEquiv_dualCotangentMap _ y).symm
 
 /-- The differential of the quotient morphism `H ⟶ H ⧸ I` is the inclusion of the Lie algebra of the
 closed subgroup. -/

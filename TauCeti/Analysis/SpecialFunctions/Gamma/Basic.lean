@@ -252,14 +252,6 @@ theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {x : ℝ} (hx : ∀ m : ℕ,
     Gamma (x + k) = (ascPochhammer ℝ k).eval x * Gamma x := by
   rw [← Gamma_add_nat_div_Gamma_eq x hx, div_mul_cancel₀ _ (Gamma_ne_zero hx)]
 
-/-- For real `x` off the poles of `Γ`, the generalized binomial coefficient
-`Ring.multichoose x k = x (x + 1) ⋯ (x + k - 1) / k!` is `Γ(x + k) / (k! Γ(x))`. -/
-theorem multichoose_eq_Gamma_add_natCast_div {x : ℝ} (hx : ∀ m : ℕ, x ≠ -m) (k : ℕ) :
-    Ring.multichoose x k = Gamma (x + k) / (k ! * Gamma x) := by
-  rw [TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
-    ← Gamma_add_nat_div_Gamma_eq x hx]
-  field_simp
-
 /-- The product `s (s + 1) ⋯ (s + n - 1)` times `Γ s` is `Γ (s + n)`, for positive `s`. -/
 theorem prod_range_add_mul_Gamma {s : ℝ} (hs : 0 < s) (n : ℕ) :
     (∏ j ∈ Finset.range n, (s + j)) * Gamma s = Gamma (s + n) := by

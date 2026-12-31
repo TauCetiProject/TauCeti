@@ -32,7 +32,7 @@ length one.
 ## Main results
 
 * `FiniteSlopeData.heights_injective`, `InfiniteSlopeData.heights_injective`: slope data is
-  determined by the heights it represents.
+  determined by the heights it represents, when addition in `Γ` is cancellative.
 * `FiniteSlopeData.heights_map`, `InfiniteSlopeData.heights_map`: compatibility with
   order-preserving additive maps of value monoids, such as `ℚ → ℝ`.
 * `FiniteSlopeData.isConvexSeq_heights`, `FiniteSlopeData.unitSlope_heights`: real slope
@@ -180,8 +180,8 @@ theorem heights_map (f : Γ →+o Γ') (n : ℕ) :
 
 end AddCommMonoid
 
-/-- Finite slope data is determined by the heights it represents: the starting index, the
-initial height, the length and every slope agree. -/
+/-- When addition in `Γ` is cancellative, finite slope data is determined by the heights it
+represents: the starting index, the initial height, the length and every slope agree. -/
 theorem heights_injective [AddCancelCommMonoid Γ] :
     Function.Injective (heights : FiniteSlopeData Γ → ℕ → WithTop Γ) := by
   intro d e hde
@@ -347,8 +347,8 @@ theorem truncate_map (f : Γ →+o Γ') (n : ℕ) :
 
 end AddCommMonoid
 
-/-- Infinite slope data is determined by the heights it represents: the starting index, the
-initial height and every slope agree. -/
+/-- When addition in `Γ` is cancellative, infinite slope data is determined by the heights it
+represents: the starting index, the initial height and every slope agree. -/
 theorem heights_injective [AddCancelCommMonoid Γ] :
     Function.Injective (heights : InfiniteSlopeData Γ → ℕ → WithTop Γ) := by
   intro d e hde

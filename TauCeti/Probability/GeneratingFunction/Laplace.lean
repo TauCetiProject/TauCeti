@@ -17,16 +17,16 @@ The Laplace transform of a law on `ℕ`, seen as a law on `ℝ≥0`, is its gene
 
 ## Main results
 
-* `TauCeti.Probability.laplaceTransform_map_natCast`: the Laplace transform of the image in `ℝ≥0`
+* `MeasureTheory.Measure.laplaceTransform_map_natCast`: the Laplace transform of the image in `ℝ≥0`
   of a measure on `ℕ`.
 -/
 
 public section
 
-open MeasureTheory
+open TauCeti TauCeti.Probability
 open scoped NNReal
 
-namespace TauCeti.Probability
+namespace MeasureTheory.Measure
 
 /-- The Laplace transform at `s` of the image in `ℝ≥0` of a measure on `ℕ` is its generating
 function at `e ^ (-s)`. When the integrals diverge, both sides are `0`. -/
@@ -36,4 +36,4 @@ theorem laplaceTransform_map_natCast (ν : Measure ℕ) (s : ℝ) :
     (by fun_prop), pgf_def]
   simp only [NNReal.coe_natCast, id_eq, ← neg_mul, ← Real.exp_natCast_mul, mul_comm]
 
-end TauCeti.Probability
+end MeasureTheory.Measure
