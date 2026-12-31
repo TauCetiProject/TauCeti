@@ -16,7 +16,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Semilinear
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 
 /-!
 # Diagonalizable subgroups of the `σ`-centralizer
