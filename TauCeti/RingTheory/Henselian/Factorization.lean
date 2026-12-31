@@ -277,14 +277,16 @@ variable {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) [HenselianRing
 
 /-- **Coprime factorizations lift along a surjection with Henselian kernel.** Let `φ : R →+* S` be
 surjective with `(R, ker φ)` Henselian. If the reduction `p.map φ` of a monic polynomial `p` is a
-product `g₀ h₀` of coprime monic polynomials over `S`, then there is exactly one pair of monic
-polynomials `g`, `h` over `R` with `p = g h`, `g.map φ = g₀` and `h.map φ = h₀`. This is
-`Ideal.existsUnique_monic_mul_eq` for `ker φ`, with `R ⧸ ker φ` identified with `S`. -/
+product `g₀ h₀` of coprime polynomials over `S` with `g₀` monic, then there is exactly one pair of
+monic polynomials `g`, `h` over `R` with `p = g h`, `g.map φ = g₀` and `h.map φ = h₀`. The cofactor
+`h₀` is monic because `g₀` and `g₀ h₀` are. This is `Ideal.existsUnique_monic_mul_eq` for `ker φ`,
+with `R ⧸ ker φ` identified with `S`. -/
 theorem existsUnique_monic_mul_eq_of_surjective (hφ : Function.Surjective φ) {p : R[X]}
-    (hp : p.Monic) {g₀ h₀ : S[X]} (hg₀ : g₀.Monic) (hh₀ : h₀.Monic) (hgh₀ : IsCoprime g₀ h₀)
+    (hp : p.Monic) {g₀ h₀ : S[X]} (hg₀ : g₀.Monic) (hgh₀ : IsCoprime g₀ h₀)
     (hp₀ : p.map φ = g₀ * h₀) :
     ∃! gh : R[X] × R[X], gh.1.Monic ∧ gh.2.Monic ∧ gh.1 * gh.2 = p ∧
       gh.1.map φ = g₀ ∧ gh.2.map φ = h₀ := by
+  have hh₀ : h₀.Monic := hg₀.of_mul_monic_left (hp₀ ▸ hp.map φ)
   set e := RingHom.quotientKerEquivOfSurjective hφ
   -- Reducing modulo `ker φ` is `φ` followed by `e.symm`, which is injective on polynomials.
   have hiff (q : R[X]) (g : S[X]) :
@@ -309,7 +311,7 @@ private theorem exists_monic_prod_eq_of_surjective (hφ : Function.Surjective φ
   | empty =>
     -- `(1, p)` and `(p, 1)` both lift `1 * 1`, so uniqueness forces `p = 1`.
     rw [Finset.prod_empty] at hp₀
-    have h := (φ.existsUnique_monic_mul_eq_of_surjective hφ hp monic_one monic_one
+    have h := (φ.existsUnique_monic_mul_eq_of_surjective hφ hp monic_one
       isCoprime_one_left (by rw [hp₀, one_mul])).unique (y₁ := (1, p)) (y₂ := (p, 1))
       ⟨monic_one, hp, one_mul p, Polynomial.map_one φ, hp₀⟩
       ⟨hp, monic_one, mul_one p, hp₀, Polynomial.map_one φ⟩
@@ -318,8 +320,7 @@ private theorem exists_monic_prod_eq_of_surjective (hφ : Function.Surjective φ
     rw [Finset.prod_insert ha] at hp₀
     -- Split off the factor at `a`, then lift the cofactor over `s`.
     obtain ⟨⟨G, H⟩, ⟨hG, hH, hGH, hGmap, hHmap⟩, -⟩ := φ.existsUnique_monic_mul_eq_of_surjective hφ
-      hp (hg₀ a) (monic_prod_of_monic _ _ fun i _ ↦ hg₀ i)
-      (IsCoprime.prod_right fun i hi ↦ hcop (ne_of_mem_of_not_mem hi ha).symm) hp₀
+      hp (hg₀ a) (IsCoprime.prod_right fun i hi ↦ hcop (ne_of_mem_of_not_mem hi ha).symm) hp₀
     obtain ⟨g, hg, hprod, hmap⟩ := ih hH hHmap
     have hne (i : ι) (hi : i ∈ s) : update g a G i = g i :=
       update_of_ne (ne_of_mem_of_not_mem hi ha) _ _
@@ -348,7 +349,6 @@ private theorem eqOn_of_prod_eq_of_surjective (hφ : Function.Surjective φ) {ι
     -- Both `(g a, ∏ g)` and `(g' a, ∏ g')` lift `g a * ∏ g` with the same coprime reductions.
     have h := (φ.existsUnique_monic_mul_eq_of_surjective hφ
       (hg.1.mul (monic_prod_of_monic _ _ hs)) (hg.1.map φ)
-      (monic_prod_of_monic _ _ fun i hi ↦ (hs i hi).map φ)
       (IsCoprime.prod_right fun i hi ↦ (hcop.2 i hi).1)
       (by rw [Polynomial.map_mul, Polynomial.map_prod])).unique
       (y₁ := (g' a, ∏ i ∈ s, g' i)) (y₂ := (g a, ∏ i ∈ s, g i))

@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Data.ZMod.Ideal
 
 /-!
 # Nilpotence of `p` modulo a power of `p`
@@ -70,15 +71,11 @@ theorem natCast_mul_self_eq_zero (p : ℕ) : (p : ZMod (p ^ 2)) * p = 0 := by
   rw [← sq]; exact natCast_pow_eq_zero_of_le p le_rfl
 
 /-- **The reduction `ℤ/n → ℤ/m` has a nil kernel when `n ∣ m ^ k`.** For `m ∣ n` with
-`n ∣ m ^ k`, every element of the kernel of `ZMod.castHom` is nilpotent: it is a multiple of `m`,
-so its `k`-th power is a multiple of `m ^ k`. The main case is `ℤ/p^k → ℤ/p`. -/
+`n ∣ m ^ k`, every element of the kernel of `ZMod.castHom` is nilpotent: the kernel is generated
+by `m` (`ZMod.ker_castHom_eq_span`), and `m ^ k = 0` in `ℤ/n`. The main case is `ℤ/p^k → ℤ/p`. -/
 theorem ker_castHom_le_nilradical {m n k : ℕ} (hm : m ∣ n) (hn : n ∣ m ^ k) :
     RingHom.ker (castHom hm (ZMod m)) ≤ nilradical (ZMod n) := by
-  intro x hx
-  obtain ⟨a, rfl⟩ := intCast_surjective x
-  rw [RingHom.mem_ker, map_intCast, intCast_zmod_eq_zero_iff_dvd] at hx
-  refine mem_nilradical.mpr ⟨k, ?_⟩
-  rw [← Int.cast_pow, intCast_zmod_eq_zero_iff_dvd]
-  exact (Int.natCast_dvd_natCast.mpr hn).trans (by exact_mod_cast pow_dvd_pow_of_dvd hx k)
+  rw [ker_castHom_eq_span hm, Ideal.span_singleton_le_iff_mem, mem_nilradical]
+  exact ⟨k, by rw [← Nat.cast_pow, natCast_eq_zero_iff]; exact hn⟩
 
 end ZMod
