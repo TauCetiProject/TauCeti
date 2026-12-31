@@ -30,7 +30,7 @@ index may even be partially ordered.
 
 If a process stopped at a deterministic time `T` is a martingale, then its value at a time `s ≤ T`
 is the conditional expectation of its value at `T`
-(`MeasureTheory.Martingale.condExp_ae_eq_of_stoppedProcess_coe`).
+(`MeasureTheory.Martingale.condExp_ae_eq_of_stoppedProcess_const_coe`).
 
 We first prove bounded optional sampling with conditioning at another countable-range time.
 The stopped-process theorem follows by capping the stopping time at a deterministic horizon.
@@ -300,10 +300,10 @@ theorem Martingale.stoppedProcess_of_countable_range (hX : Martingale X ℱ μ)
 omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
 /-- If the process `X` stopped at a deterministic time `T` is a martingale, then for `s ≤ T` the
 conditional expectation of `X T` given `ℱ s` is `X s`. -/
-theorem Martingale.condExp_ae_eq_of_stoppedProcess_coe {T s : ι}
+theorem Martingale.condExp_ae_eq_of_stoppedProcess_const_coe {T s : ι}
     (hX : Martingale (stoppedProcess X fun _ ↦ (T : WithTop ι)) ℱ μ) (hs : s ≤ T) :
     μ[X T | ℱ s] =ᵐ[μ] X s := by
-  simpa only [stoppedProcess_coe, min_self, min_eq_left hs] using hX.condExp_ae_eq hs
+  simpa only [stoppedProcess_const_coe, min_self, min_eq_left hs] using hX.condExp_ae_eq hs
 
 /-- The indicator-stopped form appearing in `ProbabilityTheory.IsStable` and
 `ProbabilityTheory.Locally` for a countable-range stopping time. On paths stopped at the bottom

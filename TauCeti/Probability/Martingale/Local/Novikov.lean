@@ -246,13 +246,13 @@ theorem martingale_stoppedProcess_exp_of_lintegral_exp_stoppedValue_le (hM : Str
     (memLp_one_iff_integrable.2 hint).eNorm
     (.of_forall fun n ↦ .of_forall fun ω ↦ ?_) (.of_forall fun ω ↦ ?_)
   · refine eNorm_le_iff_norm_le.2 ?_
-    rw [stoppedProcess_coe, Real.norm_of_nonneg (Real.exp_pos _).le,
+    rw [stoppedProcess_const_coe, Real.norm_of_nonneg (Real.exp_pos _).le,
       Real.norm_of_nonneg (by positivity)]
     exact exp_le_add_one (hα n).1 (hα n).2 _ _
   · have h : Tendsto (fun β : ℝ ↦ Real.exp (β * M (min t T) ω - β ^ 2 / 2 * A (min t T) ω)) (𝓝 1)
         (𝓝 (Real.exp (M (min t T) ω - A (min t T) ω / 2))) :=
       Continuous.tendsto' (by fun_prop) _ _ (by ring_nf)
-    simpa only [stoppedProcess_coe, Function.comp_def] using h.comp hlim
+    simpa only [stoppedProcess_const_coe, Function.comp_def] using h.comp hlim
 
 /-- **Kazamaki's criterion for a martingale.** Let `M` be a continuous martingale and `A` a
 continuous nondecreasing adapted process such that `M ^ 2 - A` is a local martingale. If
@@ -342,6 +342,6 @@ theorem martingale_exp_of_forall_integrable_exp (hM : StronglyAdapted 𝓕 M)
     Martingale (fun t ω ↦ Real.exp (M t ω - A t ω / 2)) 𝓕 P :=
   ⟨(hM.supermartingale_exp hA hMc hAc hAm hMl hNl h0).stronglyAdapted, fun {_ t} hst ↦
     (hM.martingale_stoppedProcess_exp_of_integrable_exp hA hMc hAc hAm hMl hNl h0
-      (hN t)).condExp_ae_eq_of_stoppedProcess_coe hst⟩
+      (hN t)).condExp_ae_eq_of_stoppedProcess_const_coe hst⟩
 
 end MeasureTheory.StronglyAdapted

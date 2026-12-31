@@ -71,7 +71,7 @@ Stopping preserves path continuity, right continuity at each time or globally
 (`IsRightContinuous.stoppedProcess`), monotonicity (`Monotone.stoppedProcess`), and the càdlàg
 property globally (`IsCadlag.stoppedProcess`), including when the stopping time is infinite.
 A process stopped at a deterministic time `T` has the value of the process at `min t T` at time `t`
-(`MeasureTheory.stoppedProcess_coe`).
+(`MeasureTheory.stoppedProcess_const_coe`).
 Before a deterministic time `j`, stopping at `min j τ` is stopping at `τ`
 (`MeasureTheory.stoppedProcess_min_eq_stoppedProcess`). These pathwise facts require no
 measurability or stopping-time hypothesis and let local-martingale, stochastic-integral, and
@@ -522,7 +522,8 @@ theorem stoppedProcess_apply {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
 
 /-- A process stopped at a deterministic time `T` takes at time `t` its value at `min t T`. -/
 @[simp]
-theorem stoppedProcess_coe {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] (u : ι → Ω → E) (T t : ι) :
+theorem stoppedProcess_const_coe {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] (u : ι → Ω → E)
+    (T t : ι) :
     stoppedProcess u (fun _ ↦ (T : WithTop ι)) t = u (min t T) := by
   ext ω
   rw [stoppedProcess_apply, ← WithTop.coe_min, WithTop.untopA_eq_untop WithTop.coe_ne_top,

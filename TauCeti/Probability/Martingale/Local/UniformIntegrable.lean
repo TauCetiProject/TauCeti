@@ -157,6 +157,6 @@ theorem _root_.TauCeti.IsClassDL.martingale_of_locally_martingale (hD : TauCeti.
     (hX : StronglyAdapted ℱ X) (hM : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) :
     Martingale X ℱ P :=
   ⟨hX, fun {_ t} hst ↦ (hX.martingale_stoppedProcess_of_uniformIntegrable_stoppedValue hM le_rfl
-    ENNReal.one_ne_top (hD.uniformIntegrable t)).condExp_ae_eq_of_stoppedProcess_coe hst⟩
+    ENNReal.one_ne_top (hD.uniformIntegrable t)).condExp_ae_eq_of_stoppedProcess_const_coe hst⟩
 
 end MeasureTheory.StronglyAdapted

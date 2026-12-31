@@ -94,7 +94,7 @@ theorem condExp_stochasticExponential_of_integrable_exp (hI : IsItoIntegral ℱ 
   have hM := (hJprog.stronglyAdapted.martingale_stoppedProcess_exp_of_integrable_exp
     hH.isStronglyPredictable.stronglyAdapted_integral_sq_timeMeasure hJ.ae_continuous
     hH.ae_continuous_integral_sq_timeMeasure hH.ae_monotone_integral_sq_timeMeasure hJl
-    (hJ.locally_martingale_sq_sub hW hJprog) h0 hN).condExp_ae_eq_of_stoppedProcess_coe hs
+    (hJ.locally_martingale_sq_sub hW hJprog) h0 hN).condExp_ae_eq_of_stoppedProcess_const_coe hs
   simp only [← stochasticExponential_def] at hM
   exact ((condExp_congr_ae (hIJ T)).trans hM).trans (hIJ s).symm
 
