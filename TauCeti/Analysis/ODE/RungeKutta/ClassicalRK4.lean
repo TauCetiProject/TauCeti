@@ -168,12 +168,11 @@ theorem exists_norm_sub_oneStepSeq_rk4_le {E : Type*} [NormedAddCommGroup E] [No
             gronwallBound ‖y a - y₀‖
               (L * (1 + hmax * L / 2 + (hmax * L) ^ 2 / 6 + (hmax * L) ^ 3 / 24)) (C * hmax ^ 4)
               (meshNode a h n - a) := by
-  obtain ⟨C, hC⟩ := exists_norm_oneStepDefect_le_of_orderConditions rk4_isExplicit rk4_c_eq_sum
-    le_rfl rk4_orderConditions hf hy
+  obtain ⟨C, hC, hg⟩ := exists_norm_sub_oneStepSeq_le_of_orderConditions rk4_isExplicit
+    rk4_c_eq_sum le_rfl rk4_orderConditions hf hL hy
   refine ⟨C, hC, fun y₀ hmax N h hh hb n hn ↦ ?_⟩
   rw [← explicitLipschitzConst_rk4]
-  exact norm_sub_oneStepSeq_increment_le_of_isExplicit rk4_isExplicit hL y₀ hh hb
-    (fun t r ht hr _ htr ↦ hC t r ht hr htr) hn
+  exact hg y₀ hmax N h hh hb n hn
 
 end ButcherTableau
 
