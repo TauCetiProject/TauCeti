@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Kummer
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses.Map
 public import TauCeti.GroupTheory.Divisible.DivisibleSubgroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses.Lift
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses.Map
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses.GroupScheme
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # The section map of an abelian variety
@@ -23,10 +21,10 @@ the absolute Galois group of `k` to the arithmetic fundamental group of `A` give
 compares `κ_A` with the Kummer maps of étale homomorphisms and with divisibility in `A(k)`.
 
 Let `φ : A ⟶ B` be an étale homomorphism of abelian varieties. If `P, Q ∈ B(k)` have the same class
-of Galois sections, then `P - Q ∈ φ(A(k))`: the finite étale cover `y ↦ Q + φ(y)` of `B` has the
-rational point `0` over `Q`, so it has a rational point over `P`
-(`TauCeti.FiniteEtaleScheme.exists_comp_eq_iff_of_sectionClass_eq`). Equivalently, `P` and `Q` have
-the same image under the Kummer map `B(k) → H¹(k, A[φ])`.
+of Galois sections, then `P - Q ∈ φ(A(k))`. This is the case of abelian varieties of a statement for
+finite étale homomorphisms of group schemes
+(`TauCeti.FiniteEtaleScheme.exists_comp_eq_inv_mul_of_sectionClass_eq`). Equivalently, `P` and `Q`
+have the same image under the Kummer map `B(k) → H¹(k, A[φ])`.
 
 For `φ = [n]`, with `n` invertible in `k`, this shows that `P - Q` is divisible by `n` in `A(k)`.
 Hence `κ_A` is injective if zero is the only element of `A(k)` divisible by every `n` invertible in
@@ -39,6 +37,7 @@ the section map, `κ_X` is then injective for every `X` with a monomorphism to `
 
 ## Main results
 
+* `AbelianVariety.map_sectionClass`: naturality of the section map for homomorphisms.
 * `AbelianVariety.exists_mapHom_eq_sub_of_sectionClass_eq` and
   `AbelianVariety.kummerMap_eq_of_sectionClass_eq`: points with the same class of Galois sections
   differ by an element of `φ(A(k))`, and have the same Kummer class.
@@ -56,7 +55,7 @@ the section map, `κ_X` is then injective for every `X` with a monomorphism to `
 
 public section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory
+open CategoryTheory AlgebraicGeometry MonoidalCategory
 open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
@@ -66,12 +65,6 @@ open scoped Hom
 universe u
 
 variable {k : Type u} [Field k] {A B : AbelianVariety k}
-
-/-- The morphism of schemes underlying a point `P ∈ A(k)` is a section of the structure
-morphism. -/
-theorem Points.toMul_left_comp_hom (P : A.Points k) :
-    P.toMul.left ≫ A.toOver.hom = 𝟙 (Spec (.of k)) :=
-  (Over.w P.toMul).trans (Spec.map_algebraMap_self k)
 
 variable {Ω K : Type u} [Field Ω] [IsSepClosed Ω] [Field K] [IsSepClosed K] [Algebra k K]
   [Algebra.IsAlgebraic k K]
@@ -94,46 +87,36 @@ theorem sectionClass_def (P : A.Points k) :
         (Points.toMul_left_comp_hom P) :=
   (rfl)
 
-/-- If `U` is terminal, then left multiplication by a `U`-valued point `q` of a group object `G` is
-induced by an automorphism of the object `G`. -/
-private theorem exists_iso_comp_eq_mul {C : Type*} [Category* C] [CartesianMonoidalCategory C]
-    {U G : C} [GrpObj G] (e : 𝟙_ C ≅ U) (q : U ⟶ G) :
-    ∃ t : G ≅ G, ∀ r : U ⟶ G, r ≫ t.hom = q * r := by
-  refine ⟨leftTranslation (e.hom ≫ q), fun r ↦ ?_⟩
-  rw [comp_leftTranslation_hom, toUnit_unique (toUnit _) e.inv, e.inv_hom_id_assoc]
-
-/-- Translation of `A` by `Q ∈ A(k)`, as an automorphism of the scheme `A` over `k`, described by
-its effect on the rational points of `A`. -/
-private theorem exists_iso_toMul_comp_eq (Q : A.Points k) :
-    ∃ t : A.toOver ≅ A.toOver, ∀ R : A.Points k, R.toMul ≫ t.hom = (Q + R).toMul := by
-  have e : 𝟙_ (Over (Spec (.of k))) ≅ Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k k))) :=
-    eqToIso (congrArg Over.mk (Spec.map_algebraMap_self k).symm)
-  obtain ⟨t, ht⟩ := exists_iso_comp_eq_mul e Q.toMul
-  exact ⟨t, fun R ↦ ht R.toMul⟩
+/-- **The section map is natural in the abelian variety**: a homomorphism `φ : A ⟶ B` sends the
+class `κ_A(P)` of a rational point `P` of `A` to the class `κ_B(φ(P))`. -/
+@[simp]
+theorem map_sectionClass {Ω' K' : Type u} [Field Ω'] [IsSepClosed Ω'] [Field K'] [IsSepClosed K']
+    [Algebra k K'] [Algebra.IsAlgebraic k K']
+    {w : Spec (.of Ω') ⟶ Limits.pullback B.toOver.hom (Spec.algebraMap k K')}
+    {w' : Spec (.of Ω') ⟶ B.toScheme} {z : Spec (.of Ω') ⟶ Spec (.of k)}
+    (hw : w ≫ Limits.pullback.fst B.toOver.hom (Spec.algebraMap k K') = w')
+    (hz : w' ≫ B.toOver.hom = z) (φ : A ⟶ B) (P : A.Points k) :
+    FiniteEtaleScheme.SectionClasses.map hw hz (Hom.toSchemeHom φ) (Hom.toSchemeHom_comp_hom φ)
+      (sectionClass hx hy P) = sectionClass hw hz (Points.mapHom k φ P) := by
+  simp only [sectionClass_def, FiniteEtaleScheme.SectionClasses.map_sectionClass,
+    Points.toMul_mapHom, Over.comp_left]
 
 /-- **Points with the same class of Galois sections differ by an element of `φ(B(k))`**, for every
 étale homomorphism `φ : B ⟶ A` of abelian varieties. -/
 theorem exists_mapHom_eq_sub_of_sectionClass_eq (φ : B ⟶ A) [Etale (Hom.toSchemeHom φ)]
     {P Q : A.Points k} (h : sectionClass hx hy P = sectionClass hx hy Q) :
     ∃ R : B.Points k, Points.mapHom k φ R = P - Q := by
-  -- The finite étale cover `y ↦ Q + φ(y)`, which sends `R ∈ B(k)` to `Q + φ(R)`.
-  obtain ⟨t, ht⟩ := exists_iso_toMul_comp_eq Q
-  have hf (R : B.Points k) :
-      R.toMul.left ≫ Hom.toSchemeHom φ ≫ t.hom.left = (Q + Points.mapHom k φ R).toMul.left := by
-    rw [← ht, Points.toMul_mapHom, Over.comp_left, Over.comp_left, Category.assoc]
   have : IsFinite (Hom.toSchemeHom φ) := .of_isProper_of_locallyQuasiFinite _
-  rw [sectionClass_def, sectionClass_def] at h
-  -- The cover has the rational point `0` over `Q`, hence a rational point over `P`.
-  obtain ⟨l, hl⟩ := (FiniteEtaleScheme.exists_comp_eq_iff_of_sectionClass_eq _ hx hy h
-    (Hom.toSchemeHom φ ≫ t.hom.left)).2
-      ⟨(0 : B.Points k).toMul.left, by rw [hf, map_zero, add_zero]⟩
-  have hw : (Hom.toSchemeHom φ ≫ t.hom.left) ≫ A.toOver.hom = B.toOver.hom := by
-    rw [Category.assoc, Over.w]
-    exact Over.w (Hom.toOverHom φ)
-  let R : B.Points k := .ofMul <| Over.homMk l <| by
-    rw [← hw, ← Category.assoc, hl]
-    exact Over.w P.toMul
-  exact ⟨R, eq_sub_of_add_eq' (Points.ext ((hf R).symm.trans hl))⟩
+  -- Regard points of `A` as morphisms from the unit object of the category of schemes over `k`.
+  let e : 𝟙_ (Over (Spec (.of k))) ≅ Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k k))) :=
+    Over.isoMk (Iso.refl _) ((Category.id_comp _).trans (Spec.map_algebraMap_self k))
+  have he (S : A.Points k) : (e.hom ≫ S.toMul).left = S.toMul.left := Category.id_comp _
+  obtain ⟨R, hR⟩ := FiniteEtaleScheme.exists_comp_eq_inv_mul_of_sectionClass_eq hx hy
+    (Hom.toOverHom φ) (P := e.hom ≫ P.toMul) (Q := e.hom ≫ Q.toMul)
+    (by simpa only [he, sectionClass_def] using h)
+  refine ⟨.ofMul (e.inv ≫ R), Additive.toMul.injective ?_⟩
+  rw [Points.toMul_mapHom, toMul_ofMul, Category.assoc, hR, MonObj.comp_mul, GrpObj.comp_inv,
+    e.inv_hom_id_assoc, e.inv_hom_id_assoc, toMul_sub, div_eq_inv_mul]
 
 /-- **The section map refines the Kummer maps.** Points of `A(k)` with the same class of Galois
 sections have the same image under the Kummer map `A(k) → H¹(k, B[φ])` of every étale homomorphism

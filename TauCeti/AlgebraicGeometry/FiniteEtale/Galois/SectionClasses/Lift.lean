@@ -55,11 +55,6 @@ variable {Ω Ω₀ : Type u} [Field Ω] [IsSepClosed Ω] [Field Ω₀] [IsSepClo
   (hx : x ≫ Limits.pullback.fst p (Spec.algebraMap k K) = x') (hy : x' ≫ p = y)
   (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) (b : Spec (.of k) ⟶ X) (hb : b ≫ p = 𝟙 _)
 
-/-- Conjugating by an isomorphism and then by its inverse does nothing. -/
-private theorem symm_conjAut_conjAut {C : Type*} [Category* C] {Y Z : C} (γ : Y ≅ Z) (σ : Aut Y) :
-    γ.symm.conjAut (γ.conjAut σ) = σ := by
-  rw [← Iso.conjAut_symm_apply, MulEquiv.symm_apply_apply]
-
 /-- One direction of `sectionClass_eq_sectionClass_iff_exists_path`. -/
 private theorem exists_path_of_sectionClass_eq {y₀ : Spec (.of Ω₀) ⟶ Spec (.of k)}
     {x₀ x₁ : Spec (.of Ω₀) ⟶ X} (h₀ : y₀ ≫ a = x₀) (h₁ : y₀ ≫ b = x₁)
@@ -91,7 +86,7 @@ private theorem exists_path_of_sectionClass_eq {y₀ : Spec (.of Ω₀) ⟶ Spec
   have hσ := hδ' ((mapFiberIso p hf₁ hy δ').conjAut σ)
   rw [mapAutFiberSection_apply, mapAutFiberSection_apply, ← Iso.trans_conjAut] at hσ
   rw [Iso.trans_conjAut, Iso.trans_conjAut, ← mapAutFiber_conjAut a h₀ h₀, hσ,
-    symm_conjAut_conjAut, symm_conjAut_conjAut]
+    Iso.symm_self_conjAut, Iso.symm_self_conjAut]
 
 /-- **Equal section classes and invariant paths.** Two rational points `a` and `b` have the same
 class in `Sect(X/k)` exactly when there is an étale path `ε` from the geometric point `x₀` over `a`
@@ -124,7 +119,7 @@ theorem sectionClass_eq_sectionClass_iff_exists_path {y₀ : Spec (.of Ω₀) �
       (mapFiberIso p hf₁ hy δ).conjAut σ := by
     rw [mapFiberIso_trans p hf₀ hf₁ hy, Iso.trans_conjAut, hp]
   rw [coe_rationalPointPathSplitting, coe_rationalPointPathSplitting, mapAutFiberSection_apply,
-    mapAutFiberSection_apply, symm_conjAut_conjAut, hσ, symm_conjAut_conjAut,
+    mapAutFiberSection_apply, Iso.symm_self_conjAut, hσ, Iso.symm_self_conjAut,
     Iso.trans_conjAut, hε]
 
 /-- **Equal section classes and base change functors.** Two rational points `a` and `b` have the

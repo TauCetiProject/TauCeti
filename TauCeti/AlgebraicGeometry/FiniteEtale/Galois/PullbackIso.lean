@@ -19,10 +19,6 @@ the two homomorphisms `π₁(T, y) → π₁(S, a(y))` and `π₁(T, y) → π�
 (`TauCeti.FiniteEtaleScheme.nonempty_pullback_iso_iff`). For `T` the spectrum of a field and `a` and
 `b` rational points, such a path is a Galois-invariant étale path from `a` to `b`.
 
-If `a^*` and `b^*` are isomorphic, then `a` lifts to a finite étale `S`-scheme `Y` exactly when `b`
-does (`TauCeti.FiniteEtaleScheme.exists_comp_eq_iff_of_pullback_iso`), since lifts of `a` to `Y` are
-sections of `a^* Y`.
-
 ## References
 
 * A. Grothendieck, *SGA 1*, Exposé V, §§5–7.
@@ -61,28 +57,5 @@ theorem nonempty_pullback_iso_iff [ConnectedSpace T] {Ω : Type u} [Field Ω] [I
   refine ⟨fun ⟨θ⟩ ↦ ⟨_, (key _).1 ⟨θ, rfl⟩⟩, fun ⟨ε, hε⟩ ↦ ?_⟩
   obtain ⟨θ, -⟩ := (key (e.symm ε)).2 (by simpa using hε)
   exact ⟨θ⟩
-
-/-- Lifts of `a : T ⟶ S` to a finite étale `S`-scheme `Y` are sections of the base change of `Y`
-along `a`: there is one exactly when there is a morphism from the terminal object. -/
-theorem exists_comp_hom_eq_iff_nonempty_hom (Y : FiniteEtaleScheme S) :
-    (∃ l : T ⟶ Y.obj.left, l ≫ Y.obj.hom = a) ↔
-      Nonempty (ofHom (𝟙 T) ⟶ (pullback a).obj Y) := by
-  constructor
-  · rintro ⟨l, hl⟩
-    let g : Over.mk (𝟙 T) ⟶ (Over.pullback a).obj Y.obj :=
-      Over.homMk (Limits.pullback.lift l (𝟙 T) (by simpa using hl)) (Limits.pullback.lift_snd _ _ _)
-    exact ⟨ObjectProperty.homMk g⟩
-  · rintro ⟨g⟩
-    exact ⟨g.hom.left ≫ pullbackFst a Y,
-      (Category.assoc _ _ _).trans ((hom_left_pullbackFst_hom a g).trans (Category.id_comp a))⟩
-
-/-- **Lifting to finite étale covers.** If base change of finite étale schemes along `a : T ⟶ S` and
-along `b : T ⟶ S` are isomorphic, then for each finite étale morphism `f : Y ⟶ S`, the morphism `a`
-lifts to `Y` exactly when `b` does. -/
-theorem exists_comp_eq_iff_of_pullback_iso (θ : pullback a ≅ pullback b) {Y : Scheme.{u}}
-    (f : Y ⟶ S) [IsFinite f] [Etale f] : (∃ l : T ⟶ Y, l ≫ f = a) ↔ ∃ l : T ⟶ Y, l ≫ f = b :=
-  (exists_comp_hom_eq_iff_nonempty_hom (ofHom f)).trans <|
-    ((θ.app (ofHom f)).homToEquiv.nonempty_congr).trans
-      (exists_comp_hom_eq_iff_nonempty_hom (ofHom f)).symm
 
 end TauCeti.FiniteEtaleScheme
