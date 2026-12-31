@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.IntegrableVariation
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.StopIndicator
-import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StochasticInterval
 
 /-!
@@ -35,9 +35,9 @@ processes `1_{τ n > ⊥} A^{τ n}`.
 * `MeasureTheory.Measure.trim_doleansMeasureOfMono_eq_iff_stopIndicator`: the Doléans measures of
   `A` and `B` agree on the predictable σ-algebra if and only if those of the processes stopped along
   a localizing sequence do.
-* `MeasureTheory.locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq`: if the
-  Doléans measures of `A` and `B` agree on the predictable σ-algebra and `A` has locally integrable
-  variation, then so does `B`.
+* `TauCeti.HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq`: if the Doléans measures
+  of `A` and `B` agree on the predictable σ-algebra and `A` has locally integrable variation, then
+  so does `B`.
 
 ## Provenance
 
@@ -197,27 +197,28 @@ theorem trim_doleansMeasureOfMono_eq_iff_stopIndicator [OrderBot ι] [CompactIcc
 
 end MeasureTheory.Measure
 
-namespace MeasureTheory
+namespace TauCeti
 
-open ProbabilityTheory TauCeti
+open ProbabilityTheory
 
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- Consider two processes with measurable values and nondecreasing right-continuous paths, whose
 Doléans measures agree on the predictable σ-algebra. If one of them has locally integrable
 variation, then so does the other. The processes need not be adapted. -/
-theorem locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq
+theorem HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq
     [OrderBot ι] [CompactIccSpace ι] [SFinite P] {𝓕 : Filtration ι mΩ}
+    (hA_int : HasLocallyIntegrableVariation A 𝓕 P)
     (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
       = (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod)
     (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-    (hA_int : Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 A P)
     (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
     (hB_rc : ∀ ω, IsRightContinuous (B · ω)) :
-    Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 B P := by
-  obtain ⟨τ, hτ, h_int⟩ := locally_iff_stopIndicator.1 hA_int
-  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
+    HasLocallyIntegrableVariation B 𝓕 P := by
+  obtain ⟨τ, hτ, h_int⟩ := hasLocallyIntegrableVariation_iff.1 hA_int
+  refine hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦
+    ⟨(hasFiniteVariation_of_monotone hB_mono hB_rc).stopIndicator (τ n), ?_⟩⟩
   -- The expected variation of a stopped process `Y` is the total mass of its Doléans measure.
   have h_mass {X : ι → Ω → ℝ} (hX : ∀ t, Measurable (X t)) (hX_mono : ∀ ω, Monotone (X · ω))
       (hX_rc : ∀ ω, IsRightContinuous (X · ω)) :
@@ -247,7 +248,7 @@ theorem locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq
       exact eVariationOn.mono _ (subset_univ _)
   have h_trim := (Measure.trim_doleansMeasureOfMono_eq_iff_stopIndicator hτ hA hA_mono hA_rc hB
     hB_mono hB_rc).1 h n
-  have h_lt := h_int n
+  have h_lt := (h_int n).lintegral_eVariationOn_lt_top
   rwa [h_mass hA hA_mono hA_rc, h_trim, ← h_mass hB hB_mono hB_rc] at h_lt
 
-end MeasureTheory
+end TauCeti

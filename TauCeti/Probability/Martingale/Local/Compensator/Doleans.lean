@@ -30,7 +30,7 @@ Local integrability of the variation only has to be known for one of the two pro
 variation of a process stopped at `τ` is the Doléans mass of the predictable set
 `{(t, ω) | t ≤ τ ω}`, so it is the same for `A` and `C` as soon as their Doléans measures agree on
 predictable sets
-(`MeasureTheory.locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq`).
+(`TauCeti.HasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq`).
 
 ## Main statements
 
@@ -154,12 +154,11 @@ theorem lintegral_ofReal_sub_bot_eq (t : ι) :
 
 /-- An adapted process with nondecreasing right-continuous paths which has a compensator with
 nondecreasing paths has locally integrable variation. -/
-theorem locally_lintegral_eVariationOn_left_lt_top :
-    Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 A P :=
-  locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq
+theorem hasLocallyIntegrableVariation_left : HasLocallyIntegrableVariation A 𝓕 P :=
+  hC.hasLocallyIntegrableVariation.of_trim_doleansMeasureOfMono_eq
     (hC.trim_doleansMeasureOfMono_eq hA hA_mono hA_rc hC_mono).symm
     (fun t ↦ ((hC.stronglyAdapted t).mono (𝓕.le t)).measurable) hC_mono
-    hC.hasFiniteVariation.isRightContinuous hC.locally_lintegral_eVariationOn_lt_top
+    hC.hasFiniteVariation.isRightContinuous
     (fun t ↦ ((hA t).mono (𝓕.le t)).measurable) hA_mono hA_rc
 
 end IsPredictableCompensator
@@ -172,7 +171,7 @@ namespace MeasureTheory.StronglyAdapted
 
 variable [IsFiniteMeasure P] (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
   (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-  (hA_int : Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 A P)
+  (hA_int : HasLocallyIntegrableVariation A 𝓕 P)
   (hC : IsStronglyPredictable 𝓕 C) (hC_mono : ∀ ω, Monotone (C · ω))
   (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (hC_bot : C ⊥ = 0)
 
@@ -188,8 +187,8 @@ theorem isPredictableCompensator_of_trim_doleansMeasureOfMono_eq
     IsPredictableCompensator A C 𝓕 P := by
   have hC_adapted : StronglyAdapted 𝓕 C := hC.stronglyMeasurable_apply
   have hC_fv := hasFiniteVariation_of_monotone hC_mono hC_rc
-  have hC_int := locally_lintegral_eVariationOn_lt_top_of_trim_doleansMeasureOfMono_eq h
-    (fun t ↦ ((hA t).mono (𝓕.le t)).measurable) hA_mono hA_rc hA_int
+  have hC_int := hA_int.of_trim_doleansMeasureOfMono_eq h
+    (fun t ↦ ((hA t).mono (𝓕.le t)).measurable) hA_mono hA_rc
     (fun t ↦ ((hC_adapted t).mono (𝓕.le t)).measurable) hC_mono hC_rc
   -- `C` is a compensator of itself, hence locally integrable at every time.
   have hCC : IsPredictableCompensator C C 𝓕 P := by

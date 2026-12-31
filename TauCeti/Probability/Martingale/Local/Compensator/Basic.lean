@@ -8,12 +8,9 @@ module
 public import Mathlib.Probability.Martingale.Centering
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Martingale.Local.Basic
-public import TauCeti.Probability.Process.FiniteVariation
-import TauCeti.MeasureTheory.Function.BoundedVariation
+public import TauCeti.Probability.Process.IntegrableVariation
 import TauCeti.Probability.Martingale.DoobMeyer.Discrete
 import TauCeti.Probability.Martingale.Local.Stability
-import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -26,8 +23,9 @@ initial time `⊥`, such that `A - C` is a local martingale. This file defines t
 `ProbabilityTheory.compensator A 𝓕 P`, which is `0` if `A` has none. It gives their basic properties
 and the behaviour of compensators under linear operations.
 
-Locally integrable variation means that, along some localizing sequence `τ`, the total variation of
-the paths of the stopped process `1_{τ n > ⊥} C^{τ n}` has finite expectation.
+Locally integrable variation (`TauCeti.HasLocallyIntegrableVariation`) means that, along some
+localizing sequence `τ`, the stopped process `1_{τ n > ⊥} C^{τ n}` has finite variation, and the
+total variation of its paths has finite expectation.
 
 The time index is a linear order with a least element and the order topology, so that `ℕ`, `ℝ≥0` and
 compact intervals are treated together.
@@ -112,8 +110,7 @@ structure IsPredictableCompensator (A C : ι → Ω → E) (𝓕 : Filtration ι
   /-- A compensator has finite variation. -/
   hasFiniteVariation : HasFiniteVariation C
   /-- A compensator has locally integrable variation. -/
-  locally_lintegral_eVariationOn_lt_top :
-    Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 C P
+  hasLocallyIntegrableVariation : HasLocallyIntegrableVariation C 𝓕 P
   /-- A compensator vanishes at the initial time, for every `ω`. -/
   bot_eq_zero : C ⊥ = 0
   /-- The difference between a process and its compensator is a local martingale. -/
@@ -142,12 +139,12 @@ theorem isCadlag [CompleteSpace E] (hC : IsPredictableCompensator A C 𝓕 P) (�
 /-- A compensator is locally integrable at every time. -/
 theorem locally_integrable [SecondCountableTopology ι] (hC : IsPredictableCompensator A C 𝓕 P) :
     Locally (fun Y ↦ ∀ t, Integrable (Y t) P) 𝓕 C P := by
-  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hC.locally_lintegral_eVariationOn_lt_top
+  obtain ⟨τ, hτ, h⟩ := hasLocallyIntegrableVariation_iff.1 hC.hasLocallyIntegrableVariation
   refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n t ↦
     ⟨((hC.stronglyAdapted.stopIndicator hC.hasFiniteVariation.isRightContinuous
       (hτ.isStoppingTime n) t).mono (𝓕.le t)).aestronglyMeasurable, ?_⟩⟩
   -- The stopped process vanishes at `⊥`, so its norm at `t` is at most its variation.
-  refine (lintegral_mono fun ω ↦ ?_).trans_lt (h n)
+  refine (lintegral_mono fun ω ↦ ?_).trans_lt (h n).lintegral_eVariationOn_lt_top
   have h0 : stopIndicator (τ n) C ⊥ ω = 0 := by
     simp [stopIndicator_bot, hC.bot_eq_zero]
   simpa only [h0, edist_zero_right] using
@@ -160,8 +157,7 @@ theorem IsLocalMartingale.isPredictableCompensator_zero (hM : IsLocalMartingale 
     IsPredictableCompensator M 0 𝓕 P where
   isStronglyPredictable := isStronglyPredictable_const 𝓕 0
   hasFiniteVariation := hasFiniteVariation_zero
-  locally_lintegral_eVariationOn_lt_top :=
-    .of_prop (by simp [eVariationOn.constant_on])
+  hasLocallyIntegrableVariation := hasLocallyIntegrableVariation_zero
   bot_eq_zero := rfl
   isLocalMartingale_sub := by simpa only [sub_zero] using hM
 
@@ -212,11 +208,9 @@ theorem hasFiniteVariation_compensator (A : ι → Ω → E) (𝓕 : Filtration 
   (exists_isPredictableCompensator_compensator A 𝓕 P).choose_spec.hasFiniteVariation
 
 /-- The compensator has locally integrable variation. -/
-theorem locally_lintegral_eVariationOn_compensator_lt_top (A : ι → Ω → E) (𝓕 : Filtration ι mΩ)
-    (P : Measure Ω) :
-    Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 (compensator A 𝓕 P) P :=
-  (exists_isPredictableCompensator_compensator A 𝓕 P).choose_spec
-    |>.locally_lintegral_eVariationOn_lt_top
+theorem hasLocallyIntegrableVariation_compensator (A : ι → Ω → E) (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) : HasLocallyIntegrableVariation (compensator A 𝓕 P) 𝓕 P :=
+  (exists_isPredictableCompensator_compensator A 𝓕 P).choose_spec.hasLocallyIntegrableVariation
 
 /-- The compensator vanishes at the initial time. -/
 @[simp]
@@ -244,13 +238,7 @@ theorem continuousLinearMap_comp [CompleteSpace F] (hC : IsPredictableCompensato
     IsPredictableCompensator (fun t ω ↦ L (A t ω)) (fun t ω ↦ L (C t ω)) 𝓕 P where
   isStronglyPredictable := hC.isStronglyPredictable.continuous_comp L.continuous
   hasFiniteVariation := hC.hasFiniteVariation.continuousLinearMap_comp L
-  locally_lintegral_eVariationOn_lt_top := by
-    refine hC.locally_lintegral_eVariationOn_lt_top.map L (map_zero L) fun Y hY ↦ ?_
-    calc ∫⁻ ω, eVariationOn (fun t ↦ L (Y t ω)) univ ∂P
-      _ ≤ ∫⁻ ω, ‖L‖₊ * eVariationOn (Y · ω) univ ∂P := lintegral_mono fun ω ↦
-        L.lipschitzWith.lipschitzOnWith.comp_eVariationOn_le (mapsTo_univ (Y · ω) univ)
-      _ = ‖L‖₊ * ∫⁻ ω, eVariationOn (Y · ω) univ ∂P := lintegral_const_mul' _ _ (by finiteness)
-      _ < ∞ := by finiteness
+  hasLocallyIntegrableVariation := hC.hasLocallyIntegrableVariation.continuousLinearMap_comp L
   bot_eq_zero := by
     ext ω
     simp [hC.bot_eq_zero]
@@ -272,46 +260,26 @@ protected theorem neg (hC : IsPredictableCompensator A C 𝓕 P) :
 variable [SecondCountableTopology ι]
 
 /-- The sum of a compensator of `A` and a compensator of `B` is a compensator of `A + B`. -/
-protected theorem add [IsFiniteMeasure P] (hC : IsPredictableCompensator A C 𝓕 P)
+protected theorem add [SigmaFiniteFiltration P 𝓕] (hC : IsPredictableCompensator A C 𝓕 P)
     (hD : IsPredictableCompensator B D 𝓕 P) : IsPredictableCompensator (A + B) (C + D) 𝓕 P where
   isStronglyPredictable := hC.isStronglyPredictable.add hD.isStronglyPredictable
   hasFiniteVariation := hC.hasFiniteVariation.add hD.hasFiniteVariation
-  locally_lintegral_eVariationOn_lt_top := by
-    have h_stable : IsStable 𝓕 fun Y : ι → Ω → E ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞ :=
-      isStable_iff_stopIndicator.2 fun Y hY τ _ ↦ (lintegral_mono fun ω ↦
-        eVariationOn_stopIndicator_le τ Y ω isLowerSet_univ).trans_lt hY
-    have h_reg := 𝓕.isStable_stronglyAdapted_hasFiniteVariation (E := E)
-    refine Locally.map₂ (h_stable.and h_reg) h_stable
-      ((h_reg.locally_and_iff_of_prop ⟨hC.stronglyAdapted, hC.hasFiniteVariation⟩).2
-        hC.locally_lintegral_eVariationOn_lt_top)
-      hD.locally_lintegral_eVariationOn_lt_top (· + ·) (add_zero 0) fun Y Z hY hZ ↦ ?_
-    -- Regularity of `Y` makes its variation a measurable function of `ω`.
-    have hY_meas : Measurable fun ω ↦ eVariationOn (Y · ω) univ :=
-      measurable_eVariationOn_of_isRightContinuousOn (fun t _ ↦ (hY.2.1 t).mono (𝓕.le t))
-        fun ω ↦ (hY.2.2.isRightContinuous ω).isRightContinuousOn
-    calc ∫⁻ ω, eVariationOn (fun t ↦ Y t ω + Z t ω) univ ∂P
-      _ ≤ ∫⁻ ω, eVariationOn (Y · ω) univ + eVariationOn (Z · ω) univ ∂P :=
-        lintegral_mono fun ω ↦ eVariationOn.add_le (f := (Y · ω)) (g := (Z · ω))
-      _ = ∫⁻ ω, eVariationOn (Y · ω) univ ∂P + ∫⁻ ω, eVariationOn (Z · ω) univ ∂P :=
-        lintegral_add_left hY_meas _
-      _ < ∞ := ENNReal.add_lt_top.2 ⟨hY.1, hZ⟩
+  hasLocallyIntegrableVariation :=
+    hC.hasLocallyIntegrableVariation.add hD.hasLocallyIntegrableVariation
+      (fun t ↦ (hC.stronglyAdapted t).mono (𝓕.le t)) hC.hasFiniteVariation.isRightContinuous
   bot_eq_zero := by
     rw [Pi.add_apply, hC.bot_eq_zero, hD.bot_eq_zero, add_zero]
   isLocalMartingale_sub := by
-    have h_stable := 𝓕.isStable_martingale_isCadlag (P := P) (E := E)
     rw [add_sub_add_comm]
-    exact isLocalMartingale_iff.2 <| Locally.map₂ h_stable h_stable
-      (isLocalMartingale_iff.1 hC.isLocalMartingale_sub)
-      (isLocalMartingale_iff.1 hD.isLocalMartingale_sub) (· + ·) (add_zero 0)
-      fun Y Z hY hZ ↦ ⟨hY.1.add hZ.1, fun ω ↦ (hY.2 ω).add (hZ.2 ω)⟩
+    exact hC.isLocalMartingale_sub.add hD.isLocalMartingale_sub
 
 /-- The difference of a compensator of `A` and a compensator of `B` is a compensator of `A - B`. -/
-protected theorem sub [IsFiniteMeasure P] (hC : IsPredictableCompensator A C 𝓕 P)
+protected theorem sub [SigmaFiniteFiltration P 𝓕] (hC : IsPredictableCompensator A C 𝓕 P)
     (hD : IsPredictableCompensator B D 𝓕 P) : IsPredictableCompensator (A - B) (C - D) 𝓕 P := by
   simpa only [sub_eq_add_neg] using hC.add hD.neg
 
 /-- Adding a local martingale to a process does not change its compensators. -/
-theorem add_isLocalMartingale [IsFiniteMeasure P] (hC : IsPredictableCompensator A C 𝓕 P)
+theorem add_isLocalMartingale [SigmaFiniteFiltration P 𝓕] (hC : IsPredictableCompensator A C 𝓕 P)
     (hM : IsLocalMartingale M 𝓕 P) : IsPredictableCompensator (A + M) C 𝓕 P := by
   simpa only [add_zero] using hC.add hM.isPredictableCompensator_zero
 
@@ -322,20 +290,12 @@ variation and locally integrable variation, has the compensator `A - A ⊥`. The
 need not be integrable. -/
 theorem _root_.MeasureTheory.IsStronglyPredictable.isPredictableCompensator_sub_bot
     [CompleteSpace E] [SigmaFiniteFiltration P 𝓕] (hA : IsStronglyPredictable 𝓕 A)
-    (hA_fv : HasFiniteVariation A)
-    (hA_int : Locally (fun Y ↦ ∫⁻ ω, eVariationOn (Y · ω) univ ∂P < ∞) 𝓕 A P) :
+    (hA_fv : HasFiniteVariation A) (hA_int : HasLocallyIntegrableVariation A 𝓕 P) :
     IsPredictableCompensator A (A - fun _ ↦ A ⊥) 𝓕 P where
   isStronglyPredictable :=
     hA.sub (isStronglyPredictable_const_bot (hA.stronglyMeasurable_apply ⊥))
   hasFiniteVariation := hA_fv.sub_const (A ⊥)
-  locally_lintegral_eVariationOn_lt_top := by
-    obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hA_int
-    refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ (lintegral_mono fun ω ↦ ?_).trans_lt (h n)⟩
-    rw [stopIndicator_sub, stopIndicator_const]
-    refine (eVariationOn.sub_le (f := (stopIndicator (τ n) A · ω))
-      (g := fun _ ↦ {ω | ⊥ < τ n ω}.indicator (A ⊥) ω)).trans_eq ?_
-    rw [eVariationOn.constant_on (f := fun _ ↦ {ω | ⊥ < τ n ω}.indicator (A ⊥) ω), add_zero]
-    exact subsingleton_singleton.anti (image_subset_iff.2 fun _ _ ↦ rfl)
+  hasLocallyIntegrableVariation := hA_int.sub_const (A ⊥)
   bot_eq_zero := sub_self _
   isLocalMartingale_sub := by
     rw [sub_sub_cancel]
@@ -354,9 +314,10 @@ theorem _root_.LocallyBoundedVariationOn.isPredictableCompensator_deterministic
     IsPredictableCompensator (fun t _ ↦ a t) (fun t _ ↦ a t - a ⊥) 𝓕 P := by
   borelize ι
   have ha_meas : StronglyMeasurable a := ha_rc.stronglyMeasurable
+  have h_fv : HasFiniteVariation fun t (_ : Ω) ↦ a t := ⟨fun _ ↦ ha_rc, fun _ ↦ ha⟩
   refine IsStronglyPredictable.isPredictableCompensator_sub_bot
-    (A := fun t (_ : Ω) ↦ a t) (ha_meas.comp_measurable 𝓕.measurable_fst_predictable)
-    ⟨fun _ ↦ ha_rc, fun _ ↦ ha⟩ (locally_lintegral_eVariationOn_lt_top_of_forall_Iic fun t ↦ ?_)
+    (A := fun t (_ : Ω) ↦ a t) (ha_meas.comp_measurable 𝓕.measurable_fst_predictable) h_fv
+    (h_fv.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top fun t ↦ ?_)
   rw [lintegral_const, ← Icc_bot, ← univ_inter (Icc ⊥ t)]
   exact ENNReal.mul_lt_top (ha ⊥ t (mem_univ _) (mem_univ _)).lt_top (measure_lt_top P _)
 
@@ -371,8 +332,9 @@ theorem _root_.MeasureTheory.StronglyAdapted.isPredictableCompensator_predictabl
     (by simpa only [predictablePart_zero] using stronglyMeasurable_zero)
     stronglyAdapted_predictablePart
   hasFiniteVariation := hasFiniteVariation_of_locallyFiniteOrder _
-  locally_lintegral_eVariationOn_lt_top := by
-    refine locally_lintegral_eVariationOn_lt_top_of_forall_Iic fun n ↦ ?_
+  hasLocallyIntegrableVariation := by
+    refine (hasFiniteVariation_of_locallyFiniteOrder _)
+      |>.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top fun n ↦ ?_
     have h_int (k : ℕ) := integrable_predictablePart (ℱ := 𝓕) hA_int k
     -- The variation up to `n` is the sum of the norms of the first `n` increments.
     have h_var (ω : Ω) : eVariationOn (predictablePart A 𝓕 P · ω) (Iic n) =

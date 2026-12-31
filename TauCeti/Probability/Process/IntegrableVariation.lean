@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.FiniteVariation
+import TauCeti.MeasureTheory.Function.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -52,6 +53,8 @@ has locally integrable variation
   negation, scalar multiples and continuous linear maps.
 * `TauCeti.HasIntegrableVariation.add` and `TauCeti.HasIntegrableVariation.sub`: sums and
   differences of processes of integrable variation.
+* `TauCeti.HasLocallyIntegrableVariation.add` and `TauCeti.HasLocallyIntegrableVariation.sub`: sums
+  and differences of processes of locally integrable variation.
 
 ## Implementation notes
 
@@ -59,7 +62,9 @@ The lower Lebesgue integral need not be subadditive when neither function is mea
 of two processes of integrable variation is treated under the sufficient assumption that the total
 variation of the first one is almost everywhere measurable. On a second-countable time set with its
 order topology, this holds for a process of finite variation with strongly measurable values, by
-`TauCeti.measurable_eVariationOn_of_isRightContinuousOn`.
+`TauCeti.measurable_eVariationOn_of_isRightContinuousOn`. For locally integrable variation, the
+first process is assumed to have strongly measurable values and right-continuous paths, and then so
+do the stopped processes.
 
 ## References
 
@@ -278,13 +283,49 @@ end HasIntegrableVariation
 
 namespace HasLocallyIntegrableVariation
 
-variable [OrderBot ι] [OrderTopology ι] {𝓕 : Filtration ι mΩ} [PseudoEMetricSpace E] [AddGroup E]
-  [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] {X : ι → Ω → E}
+variable [OrderBot ι] [OrderTopology ι] {𝓕 : Filtration ι mΩ} [PseudoEMetricSpace E]
+  {X Y : ι → Ω → E}
+
+/-- The sum of two processes of locally integrable variation has locally integrable variation,
+provided that the first one has strongly measurable values and right-continuous paths. -/
+protected theorem add [SecondCountableTopology ι] [AddZeroClass E] [IsIsometricVAdd E E]
+    [IsIsometricVAdd Eᵃᵒᵖ E] [ContinuousAdd E] (hX : HasLocallyIntegrableVariation X 𝓕 P)
+    (hY : HasLocallyIntegrableVariation Y 𝓕 P) (hXm : ∀ t, StronglyMeasurable (X t))
+    (hXc : ∀ ω, IsRightContinuous (X · ω)) :
+    HasLocallyIntegrableVariation (X + Y) 𝓕 P := by
+  obtain ⟨τ, hτ, hτX⟩ := hasLocallyIntegrableVariation_iff.1 hX
+  obtain ⟨σ, hσ, hσY⟩ := hasLocallyIntegrableVariation_iff.1 hY
+  refine hasLocallyIntegrableVariation_iff.2 ⟨_, hτ.min hσ, fun n ↦ ?_⟩
+  have h_le {Z : ι → Ω → E} {ρ : Ω → WithTop ι} (hZ : HasIntegrableVariation (stopIndicator ρ Z) P)
+      (hρ : min τ σ n ≤ ρ) : HasIntegrableVariation (stopIndicator (min τ σ n) Z) P := by
+    simpa only [stopIndicator_stopIndicator, inf_eq_left.2 hρ] using hZ.stopIndicator (min τ σ n)
+  -- Only the measurability of the values is needed, so `X` is seen as adapted to `⊤`.
+  have hXm_top : StronglyAdapted (⊤ : Filtration ι mΩ) X := hXm
+  have h_stop : IsStoppingTime (⊤ : Filtration ι mΩ) (min τ σ n) := fun t ↦
+    𝓕.le t _ ((hτ.min hσ).isStoppingTime n t)
+  rw [stopIndicator_add]
+  exact (h_le (hτX n) fun _ ↦ min_le_left _ _).add (h_le (hσY n) fun _ ↦ min_le_right _ _)
+    (measurable_eVariationOn_of_isRightContinuousOn
+      (fun t _ ↦ hXm_top.stopIndicator hXc h_stop t)
+      fun ω ↦ (hXc ω).stopIndicator.isRightContinuousOn).aemeasurable
+
+section AddGroup
+
+variable [AddGroup E] [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E]
 
 /-- The negation of a process of locally integrable variation has locally integrable variation. -/
 protected theorem neg (hX : HasLocallyIntegrableVariation X 𝓕 P) :
     HasLocallyIntegrableVariation (-X) 𝓕 P :=
   isometry_neg.lipschitzWith.comp_hasLocallyIntegrableVariation hX
+
+/-- The difference of two processes of locally integrable variation has locally integrable
+variation, provided that the first one has strongly measurable values and right-continuous
+paths. -/
+protected theorem sub [SecondCountableTopology ι] [ContinuousAdd E]
+    (hX : HasLocallyIntegrableVariation X 𝓕 P) (hY : HasLocallyIntegrableVariation Y 𝓕 P)
+    (hXm : ∀ t, StronglyMeasurable (X t)) (hXc : ∀ ω, IsRightContinuous (X · ω)) :
+    HasLocallyIntegrableVariation (X - Y) 𝓕 P :=
+  sub_eq_add_neg X Y ▸ hX.add hY.neg hXm hXc
 
 /-- Subtracting a random variable `c`, constant in time, from a process of locally integrable
 variation gives a process of locally integrable variation. With `c = X ⊥` this removes the initial
@@ -295,6 +336,8 @@ theorem sub_const [ContinuousAdd E] (hX : HasLocallyIntegrableVariation X 𝓕 P
   refine hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ ?_⟩
   rw [stopIndicator_comp₂ (τ n) X (fun _ ↦ c) (· - ·) (sub_zero 0), stopIndicator_const]
   exact (h n).sub_const _
+
+end AddGroup
 
 end HasLocallyIntegrableVariation
 
