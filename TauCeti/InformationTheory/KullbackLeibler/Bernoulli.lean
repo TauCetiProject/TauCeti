@@ -50,6 +50,10 @@ Fano's inequality.
   `0 ≤ klBin a b`, with equality exactly when `a = b`.
 * `TauCeti.klBin_nonpos_of_eq_zero_or_one`: `klBin a b ≤ 0` for `a ∈ [0, 1]` and `b ∈ {0, 1}`.
 * `TauCeti.convexOn_klBin_left`: `klBin a b` is convex in `a ∈ [0, 1]`, for every real `b`.
+* `TauCeti.antitoneOn_klBin_left`, `TauCeti.monotoneOn_klBin_left`: for `b ∈ (0, 1)`, `klBin a b`
+  decreases in `a` on `[0, b]` and increases on `[b, 1]`.
+* `TauCeti.klBin_eq_klBin_iff_of_lt`, `TauCeti.log_div_log_add_log_mem_Ioo`: for `0 < p < q < 1`,
+  the unique `r` with `klBin r p = klBin r q`, which lies strictly between `p` and `q`.
 * `TauCeti.pow_mul_pow_mul_exp_mul_klBin`: the factor `exp (n klBin (k / n) b)` turns the
   Bernoulli likelihood of `k` successes in `n` trials at `b ∈ (0, 1)` into the one at `k / n`.
 * `TauCeti.klDiv_bernoulliMeasure`: `klBin a b` is the divergence of `Ber(x, y, a)` from
@@ -77,6 +81,10 @@ Fano's inequality.
   with values in `[0, 1]`.
 * `IsGLB.klDiv_bernoulliMeasure_le`: a bound on the divergences of `Ber (a i)` from
   `Ber (b i)` passes to the greatest lower bounds of `a` and of `b`, taken separately.
+* `MeasurableSet.iInf_max_klDiv_bernoulliMeasure`: for `0 < p < q < 1` and atoms `x`, `y` that some
+  measurable set separates, the infimum over probability measures `ξ` of the larger of the
+  divergences of `ξ` from `Ber(x, y, p)` and from `Ber(x, y, q)` is `klBin r p`, for the `r` with
+  `klBin r p = klBin r q`.
 
 ## References
 
@@ -214,6 +222,24 @@ theorem convexOn_klBin_left (b : ℝ) : ConvexOn ℝ (Icc 0 1) fun a ↦ klBin a
     (s := Icc 0 1) (fun a ha ↦ by simpa using ha.2) (convex_Icc 0 1)
   simpa [Function.comp_def] using h'
 
+/-- For a reference `b ∈ (0, 1)`, the binary divergence `klBin a b` decreases in `a` on `[0, b]`. -/
+theorem antitoneOn_klBin_left {b : ℝ} (hb : b ∈ Ioo 0 1) :
+    AntitoneOn (fun a ↦ klBin a b) (Icc 0 b) := by
+  intro a ha a' ha' haa'
+  have hsub : Icc 0 b ⊆ Icc 0 1 := Icc_subset_Icc_right hb.2.le
+  have h := (convexOn_klBin_left b).le_max_of_mem_Icc (hsub ha) (Ioo_subset_Icc_self hb)
+    ⟨haa', ha'.2⟩
+  simpa [klBin_nonneg (hsub ha) hb] using h
+
+/-- For a reference `b ∈ (0, 1)`, the binary divergence `klBin a b` increases in `a` on `[b, 1]`. -/
+theorem monotoneOn_klBin_left {b : ℝ} (hb : b ∈ Ioo 0 1) :
+    MonotoneOn (fun a ↦ klBin a b) (Icc b 1) := by
+  intro a ha a' ha' haa'
+  have hsub : Icc b 1 ⊆ Icc 0 1 := Icc_subset_Icc_left hb.1.le
+  have h := (convexOn_klBin_left b).le_max_of_mem_Icc (Ioo_subset_Icc_self hb) (hsub ha')
+    ⟨ha.1, haa'⟩
+  simpa [klBin_nonneg (hsub ha') hb] using h
+
 /-- The binary divergence in terms of the binary entropy, for `b ∉ {0, 1}`. -/
 theorem klBin_eq_neg_binEntropy_sub {a b : ℝ} (hb₀ : b ≠ 0) (hb₁ : b ≠ 1) :
     klBin a b = -binEntropy a - a * log b - (1 - a) * log (1 - b) := by
@@ -221,6 +247,39 @@ theorem klBin_eq_neg_binEntropy_sub {a b : ℝ} (hb₀ : b ≠ 0) (hb₁ : b ≠
     binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   simp only [negMulLog]
   ring
+
+/-- For `0 < p < q < 1`, the only `r` with the same binary divergence from `p` and from `q` is
+`log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q)))`. -/
+theorem klBin_eq_klBin_iff_of_lt {p q r : ℝ} (hp : 0 < p) (hpq : p < q) (hq : q < 1) :
+    klBin r p = klBin r q ↔
+      r = log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q))) := by
+  have hq₀ := hp.trans hpq
+  have hp₁ := hpq.trans hq
+  have h₁ : 0 < log (q / p) := log_div_pos hp hpq
+  have h₂ : 0 < log ((1 - p) / (1 - q)) := log_div_pos (sub_pos.2 hq) (sub_lt_sub_left hpq 1)
+  rw [eq_div_iff (by positivity), klBin_eq_neg_binEntropy_sub hp.ne' hp₁.ne,
+    klBin_eq_neg_binEntropy_sub hq₀.ne' hq.ne, log_div hq₀.ne' hp.ne',
+    log_div (by linarith) (by linarith)]
+  constructor <;> intro h <;> linarith
+
+/-- For `0 < p < q < 1`, the point with the same binary divergence from `p` and from `q`, given by
+`TauCeti.klBin_eq_klBin_iff_of_lt`, lies strictly between `p` and `q`. -/
+theorem log_div_log_add_log_mem_Ioo {p q : ℝ} (hp : 0 < p) (hpq : p < q) (hq : q < 1) :
+    log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q))) ∈ Ioo p q := by
+  have hq₀ := hp.trans hpq
+  have hp₁ := hpq.trans hq
+  have h₁ : 0 < log (q / p) := log_div_pos hp hpq
+  have h₂ : 0 < log ((1 - p) / (1 - q)) := log_div_pos (sub_pos.2 hq) (sub_lt_sub_left hpq 1)
+  -- The two inequalities are `0 < klBin p q` and `0 < klBin q p`.
+  have hpos {a b : ℝ} (ha : a ∈ Ioo 0 1) (hb : b ∈ Ioo 0 1) (hab : a ≠ b) : 0 < klBin a b :=
+    (klBin_nonneg (Ioo_subset_Icc_self ha) hb).lt_of_ne' fun h ↦
+      hab ((klBin_eq_zero_iff (Ioo_subset_Icc_self ha) hb).1 h)
+  have hpq' := hpos ⟨hp, hp₁⟩ ⟨hq₀, hq⟩ hpq.ne
+  have hqp' := hpos ⟨hq₀, hq⟩ ⟨hp, hp₁⟩ hpq.ne'
+  rw [klBin_def, ← inv_div q p, log_inv] at hpq'
+  rw [klBin_def, ← inv_div (1 - p) (1 - q), log_inv] at hqp'
+  rw [mem_Ioo, lt_div_iff₀ (by positivity), div_lt_iff₀ (by positivity)]
+  constructor <;> linarith
 
 /-- **Change of parameter in a Bernoulli likelihood.** For `k ≤ n` and `b ∈ (0, 1)`, the likelihood
 `b ^ k (1 - b) ^ (n - k)` of `k` successes in `n` trials, multiplied by
@@ -603,3 +662,40 @@ theorem mem_klBin_domain_of_absolutelyContinuous {α : Type*} [MeasurableSpace �
   exact .inl ⟨⟨measureReal_nonneg, measureReal_le_one⟩, hb0, hb1⟩
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+/-- **Bernoulli laws.** Let `0 < p < q < 1`, and let `r` be the point where the binary divergences
+from `p` and from `q` agree, `r = log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q)))`
+(`TauCeti.klBin_eq_klBin_iff_of_lt`). If a measurable set contains `x` but not `y`, the infimum
+of `max (klDiv ξ Ber(x, y, p)) (klDiv ξ Ber(x, y, q))` over probability measures `ξ` is
+`klBin r p`. -/
+theorem _root_.MeasurableSet.iInf_max_klDiv_bernoulliMeasure {X : Type*} [MeasurableSpace X]
+    {x y : X} {s : Set X} (hs : MeasurableSet s) (hx : x ∈ s) (hy : y ∉ s) {p q r : ℝ}
+    (hp : p ∈ Ioo 0 1) (hq : q ∈ Ioo 0 1) (hpq : p < q) (hr : klBin r p = klBin r q) :
+    ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ),
+        max (klDiv ξ (bernoulliMeasure x y ⟨p, Ioo_subset_Icc_self hp⟩))
+          (klDiv ξ (bernoulliMeasure x y ⟨q, Ioo_subset_Icc_self hq⟩)) =
+      ENNReal.ofReal (klBin r p) := by
+  have hrpq : r ∈ Ioo p q := by
+    rw [(klBin_eq_klBin_iff_of_lt hp.1 hpq hq.2).1 hr]
+    exact log_div_log_add_log_mem_Ioo hp.1 hpq hq.2
+  have hr₀₁ : r ∈ Icc 0 1 := ⟨(hp.1.trans hrpq.1).le, (hrpq.2.trans hq.2).le⟩
+  refine le_antisymm (iInf₂_le_of_le (bernoulliMeasure x y ⟨r, hr₀₁⟩) inferInstance ?_)
+    (le_iInf₂ fun ξ _ ↦ ?_)
+  · rw [klDiv_bernoulliMeasure hs hx hy hr₀₁ hp, klDiv_bernoulliMeasure hs hx hy hr₀₁ hq, ← hr,
+      max_self]
+  -- For every `ξ`, one of the two divergences of the law of the indicator of `s` is large enough.
+  have hreal {c : ℝ} (hc : c ∈ Icc 0 1) : (bernoulliMeasure x y ⟨c, hc⟩).real s = c := by
+    simp [bernoulliMeasure_real_apply_of_mem_of_notMem _ hs hx hy]
+  rcases le_total r (ξ.real s) with h | h
+  · refine le_max_of_le_left (le_trans ?_ (Measure.ofReal_klBin_le_klDiv ξ _ s))
+    rw [hreal]
+    exact ENNReal.ofReal_le_ofReal (monotoneOn_klBin_left hp ⟨hrpq.1.le, hr₀₁.2⟩
+      ⟨hrpq.1.le.trans h, measureReal_le_one⟩ h)
+  · refine le_max_of_le_right (le_trans ?_ (Measure.ofReal_klBin_le_klDiv ξ _ s))
+    rw [hreal, hr]
+    exact ENNReal.ofReal_le_ofReal (antitoneOn_klBin_left hq ⟨measureReal_nonneg, h.trans hrpq.2.le⟩
+      ⟨hr₀₁.1, hrpq.2.le⟩ h)
+
+end TauCeti

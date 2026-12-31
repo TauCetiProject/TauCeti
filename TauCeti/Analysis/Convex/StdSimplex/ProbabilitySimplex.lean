@@ -27,6 +27,8 @@ probability distributions, or mixed strategies, over `ι`.
   a finite type.
 * `TauCeti.single_mem_simplex` and `TauCeti.const_inv_card_mem_simplex`: the pure strategies
   and the uniform strategy lie in the simplex.
+* `TauCeti.vec_one_sub_mem_simplex_iff`: over two actions, the weights `1 - p` and `p` are a mixed
+  strategy exactly when `p ∈ [0, 1]`.
 * `TauCeti.mem_productSimplex_iff` characterizes membership in `TauCeti.productSimplex`
   by membership in the individual probability simplices.
 * `TauCeti.prod_mem_simplex`: the product of mixed strategies is a distribution on the action
@@ -69,6 +71,11 @@ theorem mem_simplex_iff [Fintype ι] {p : ι → ℝ} :
 theorem const_inv_card_mem_simplex [Fintype ι] [Nonempty ι] :
     (fun _ : ι ↦ (Fintype.card ι : ℝ)⁻¹) ∈ simplex ι :=
   ⟨StdSimplex.barycenter, funext StdSimplex.weights_barycenter_apply⟩
+
+/-- The weights `1 - p` and `p` on two actions are a mixed strategy exactly when `p ∈ [0, 1]`. -/
+theorem vec_one_sub_mem_simplex_iff {p : ℝ} :
+    ![1 - p, p] ∈ simplex (Fin 2) ↔ p ∈ Set.Icc 0 1 := by
+  simp [Fin.forall_fin_two, and_comm]
 
 /-- Normalizing positive weights gives positive weights. -/
 theorem normalizeWeights_pos [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 0 < x i) (i : ι) :
