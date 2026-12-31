@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Tree
 import TauCeti.Combinatorics.SimpleGraph.BranchComponents
 import Mathlib.Data.Multiset.Basic
 import TauCeti.Data.Fintype.Fiber.Basic
-import Mathlib.SetTheory.Cardinal.NatCard
+import Mathlib.Data.Fintype.Option
 
 /-!
 # Pólya's equation for unlabelled rooted trees
@@ -101,6 +101,7 @@ private theorem Realizes.unique {t u : rootedTrees.Carrier} {V W : Type}
 private theorem Realizes.card {t : rootedTrees.Carrier} {V : Type}
     {G : SimpleGraph V} {r : V} (ht : Realizes t G r) : rootedTrees.size t = Nat.card V := by
   obtain ⟨φ, _⟩ := ht
+  rw [size_rootedTrees]
   simpa using (Nat.card_congr φ.toEquiv).symm
 
 private theorem Realizes.trans {t : rootedTrees.Carrier} {V W : Type}
@@ -255,18 +256,17 @@ private theorem cone_isTree [Finite ι] [∀ i, Finite (V i)]
     rintro (_ | ⟨i, v⟩)
     · exact .refl _
     · have h : (cone G r).Adj none (some ⟨i, r i⟩) := by
-        simp [cone]
+        -- The common root is adjacent to the root of each member of the family.
+        exact Eq.refl (r i)
       exact h.reachable.trans (((hG i).connected.preconnected (r i) v).map (coneIncl G r i))
   have hconn : (cone G r).Connected :=
-    ⟨fun x y ↦ (hreach x).symm.trans (hreach y), ⟨none⟩⟩
+    { preconnected := fun x y ↦ (hreach x).symm.trans (hreach y), nonempty := ⟨none⟩ }
   let F : ((Σ i, (G i).edgeSet) ⊕ ι) → Sym2 (Option (Σ i, V i)) :=
     Sum.elim (fun x ↦ Sym2.map (fun v ↦ some ⟨x.1, v⟩) x.2.val)
       (fun i ↦ s(none, some ⟨i, r i⟩))
   have hF : ∀ e ∈ (cone G r).edgeSet, e ∈ Set.range F := by
     intro e
-    induction e using Sym2.ind with
-    | h x y =>
-      intro h
+    refine Sym2.ind (fun x y h => ?_) e
       rcases x with _ | x <;> rcases y with _ | y
       · exact h.elim
       · rcases y with ⟨i, v⟩
@@ -294,7 +294,9 @@ private theorem cone_isTree [Finite ι] [∀ i, Finite (V i)]
     rw [← Finset.card_univ, Finset.card_eq_sum_ones, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ (isTree_iff_connected_and_card.1 (hG i)).2
   rw [hsum] at hcard
-  rw [Nat.card_option]
+  let := Fintype.ofFinite (Σ i, V i)
+  rw [Nat.card_eq_fintype_card (α := Option (Σ i, V i)), Fintype.card_option,
+    ← Nat.card_eq_fintype_card]
   omega
 
 end Cone
@@ -348,7 +350,7 @@ private theorem childrenOf_cone {n : ℕ} (p : RT n) {ι : Type} [Finite ι] {V 
     fun i ↦ (cutGraph p).connectedComponentMk (f ⟨i, r i⟩)
   have hmem : ∀ (i : ι) (v : V i), f ⟨i, v⟩ ∈ C i := by
     intro i v
-    rw [ConnectedComponent.mem_supp_iff]
+    apply (ConnectedComponent.mem_supp_iff (C i) _).2
     apply ConnectedComponent.eq.2
     let inc : G i →g sigmaGraph G :=
       ⟨fun a ↦ ⟨i, a⟩, fun h ↦ (sigmaGraph_adj_same G i _ _).2 h⟩
@@ -439,10 +441,12 @@ private theorem exists_cone_iso {n : ℕ} (p : RT n) :
           ← (ConnectedComponent.mem_supp_iff d _).1 w.property]
         exact ConnectedComponent.connectedComponentMk_eq_of_adj hcut
       subst hcd
-      exact (sigmaGraph_adj_same _ c v w).2 hcut
+      exact (sigmaGraph_adj_same (fun c : (cutGraph p).ConnectedComponent ↦ c.toSimpleGraph)
+        c v w).2 hcut
     · rintro ⟨k, a, b, ha, hb, hab⟩
-      rw [ha, hb]
-      exact hab
+      have hv := congrArg (fun x : Σ c : (cutGraph p).ConnectedComponent, c ↦ x.2.val.val) ha
+      have hw := congrArg (fun x : Σ c : (cutGraph p).ConnectedComponent, c ↦ x.2.val.val) hb
+      exact hv.symm ▸ hw.symm ▸ hab
 
 private theorem childrenOf_eq_of_iso {n : ℕ} {p q : RT n}
     (h : RootedTreeRel n p q) : childrenOf p = childrenOf q := by
@@ -459,8 +463,8 @@ noncomputable def rootedTreeChildren (t : rootedTrees.Carrier) : Multiset rooted
 
 private theorem rootedTreeChildren_pack {n : ℕ} (p : RT n) :
     rootedTreeChildren (pack p) = childrenOf p := by
-  rw [rootedTreeChildren, pack]
-  exact Quot.lift_mk _ _ _
+  -- Unfold the carrier synonym to reduce the quotient lift on a representative.
+  exact (Quot.lift_mk childrenOf (fun _ _ h ↦ childrenOf_eq_of_iso h) p)
 
 
 /-- Deleting the root removes exactly one vertex, so the subtrees below the root of a tree on
@@ -486,12 +490,11 @@ theorem size_rootedTreeChildren (t : rootedTrees.Carrier) :
     rw [hs]
     obtain ⟨φ, _⟩ := exists_cone_iso p
     have hcard := Nat.card_congr φ.toEquiv
-    rw [Nat.card_option,
+    let := Fintype.ofFinite (Σ c : (cutGraph p).ConnectedComponent, c)
+    rw [Nat.card_eq_fintype_card (α := Option (Σ c : (cutGraph p).ConnectedComponent, c)),
+      Fintype.card_option, ← Nat.card_eq_fintype_card,
       ← Nat.card_congr (cutGraph p).verticesEquivSigmaConnectedComponent] at hcard
     simpa using hcard
-
-private theorem size_rootedTrees_pos (t : rootedTrees.Carrier) : 0 < rootedTrees.size t :=
-  Nat.pos_of_ne_zero (finiteSizes_rootedTrees.size_ne_zero count_rootedTrees_zero t)
 
 private theorem enum_toList {α : Type} (s : Multiset α) :
     enum (fun i : Fin s.toList.length ↦ s.toList.get i) = s := by
@@ -522,7 +525,8 @@ theorem rootedTreeChildren_surjective : Function.Surjective rootedTreeChildren :
       apply enum_equiv (Equiv.refl _)
       intro i
       refine rootedClass_eq (G := G i) (H := G i) ?_ Iso.refl rfl
-      simpa only [pack_rep] using realizes_pack (rep (s.toList.get i))
+      have hr := realizes_pack (rep (s.toList.get i))
+      rwa [pack_rep] at hr
     _ = s := enum_toList s
 
 /-- A multiset of rooted trees determines, up to isomorphism, the tree obtained by attaching all
@@ -547,7 +551,9 @@ theorem rootedTreeChildren_injective : Function.Injective rootedTreeChildren := 
       exact (realizes_rootedClass (cut_isTree p c)).iso
         (realizes_rootedClass (cut_isTree q (σ c))) (congrFun hσ c).symm
     choose ψ hψ using each
-    let F := Equiv.sigmaCongr σ (fun c ↦ (ψ c).toEquiv)
+    let F : (Σ c : (cutGraph p).ConnectedComponent, c) ≃
+        (Σ d : (cutGraph q).ConnectedComponent, d) :=
+      Equiv.sigmaCongr σ (fun c ↦ (ψ c).toEquiv)
     have hforward : ∀ x y,
         (sigmaGraph (fun c : (cutGraph p).ConnectedComponent ↦ c.toSimpleGraph)).Adj x y →
         (sigmaGraph (fun c : (cutGraph q).ConnectedComponent ↦ c.toSimpleGraph)).Adj
@@ -621,7 +627,9 @@ theorem ogf_rootedTrees (R : Type*) [CommRing R] [Algebra ℚ R] :
       rootedTrees.ogf R = PowerSeries.X *
         (PowerSeries.exp R).subst (PowerSeries.polyaExponent (rootedTrees.ogf R)) := by
   refine ⟨finiteSizes_rootedTrees, ?_⟩
-  rw [ogf_rootedTrees_eq_X_mul, ogf_mset R finiteSizes_rootedTrees count_rootedTrees_zero]
+  exact (ogf_rootedTrees_eq_X_mul R).trans
+    (congrArg (PowerSeries.X * ·)
+      (ogf_mset R finiteSizes_rootedTrees count_rootedTrees_zero))
 
 open scoped PowerSeries.WithPiTopology
 
