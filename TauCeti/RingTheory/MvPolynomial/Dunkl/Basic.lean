@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Sym
 
 /-!
 # Type-A Dunkl operators on polynomials
@@ -56,6 +57,8 @@ differences `TauCeti.demazure`, so `dunkl k i` is an `R`-linear endomorphism of
   `g` fixed by the transpositions through `i`, in particular for a symmetric factor.
 * `TauCeti.dunkl_isHomogeneous`, `TauCeti.aevalDunkl_isHomogeneous`: Dunkl operators lower the
   degree of homogeneous polynomials by one, and `p(D)` lowers it by the degree of `p`.
+* `TauCeti.sum_X_mul_dunkl`: Euler's identity `∑ᵢ Xᵢ Dᵢ p = n p + k ∑_{i < j} (p - sᵢⱼ p)` for
+  `p` homogeneous of degree `n`, with the sum over the unordered pairs `Sym2 σ`.
 * `TauCeti.aevalDunkl_apply_C`: `p(D)` sends a constant `C r` to `C (p(0) r)`.
 * `TauCeti.rename_aevalDunkl`: renaming the variables along `e` intertwines `p(D)` with
   `(rename e p)(D)`; for symmetric `p`, `p(D)` commutes with permutations of the variables and
@@ -362,6 +365,30 @@ theorem dunkl_isHomogeneous (k : R) (i : σ) {n : ℕ} {f : MvPolynomial σ R}
     split_ifs with h
     · exact isHomogeneous_zero _ _ _
     · exact demazure_isHomogeneous h hf
+
+/-- **Euler's identity for Dunkl operators**: on a homogeneous polynomial `p` of degree `n`,
+`∑ᵢ Xᵢ Dᵢ p = n p + k ∑_{i < j} (p - sᵢⱼ p)`. Without an order on `σ`, the sum over the
+transpositions is a sum over the unordered pairs `s(i, j) : Sym2 σ`, in which the diagonal pairs
+contribute `0`. -/
+theorem sum_X_mul_dunkl (k : R) {n : ℕ} {p : MvPolynomial σ R} (hp : p.IsHomogeneous n) :
+    ∑ i, X i * dunkl k i p = n • p + k • ∑ e : Sym2 σ,
+      Sym2.lift ⟨fun i j ↦ p - rename (Equiv.swap i j) p,
+        fun i j ↦ by dsimp only; rw [Equiv.swap_comm]⟩ e := by
+  set d : σ → σ → MvPolynomial σ R := fun i j ↦ if h : i = j then 0 else demazure R h p
+  -- The two ordered pairs on a transposition together give `p - sᵢⱼ p`.
+  have hpair (i j : σ) (h : i ≠ j) :
+      X i * d i j + X j * d j i = p - rename (Equiv.swap i j) p := by
+    simp only [d, dite_eq_right h, dite_eq_right (Ne.symm h)]
+    rw [demazure_reverse h, LinearMap.neg_apply, ← X_sub_X_mul_demazure h]
+    ring
+  have hS := Finset.univ.sum_sum_eq_sum_sym2_lift (fun i j ↦ X i * d i j)
+    (fun i j ↦ p - rename (Equiv.swap i j) p) (fun i j ↦ by rw [Equiv.swap_comm])
+    (fun i _ ↦ by simp [d]) fun i _ j _ ↦ hpair i j
+  rw [Finset.sym2_univ] at hS
+  have hD (i : σ) : X i * dunkl k i p = X i * pderiv i p + k • ∑ j, X i * d i j := by
+    rw [dunkl_apply, mul_add, mul_smul_comm, Finset.mul_sum]
+  simp_rw [hD, Finset.sum_add_distrib, hp.sum_X_mul_pderiv, ← Finset.smul_sum]
+  rw [hS]
 
 /-- Evaluation of polynomials at the commuting Dunkl operators, `p ↦ p(D)`: the algebra map
 sending `X i` to `dunkl k i`. -/
