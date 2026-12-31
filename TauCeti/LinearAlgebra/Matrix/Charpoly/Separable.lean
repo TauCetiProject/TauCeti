@@ -165,14 +165,13 @@ private theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {F κ : Type*} [Field
     rw [hD, Commute, SemiconjBy]
     simp only [H, mul_assoc, Units.mul_inv_cancel_left]
     simp only [← mul_assoc M, ← mul_assoc E, hE.eq]
-  have hent (l : ι) : (if b l = b i then 1 else 0) * P l j = P l j * H j j := by
-    have h := congrFun (congrFun hPH l) j
-    rwa [diagonal_mul, ← hH.diagonal_diag, mul_diagonal] at h
-  have hj : H j j = 1 := by simpa [hi] using (hent i).symm
+  -- So the diagonal entries of `E` at the nonzero entries of column `j` of `P` are all `H j j`.
+  have hPE : P * diagonal H.diag = E * P := by rw [hH.diagonal_diag, hPH]
+  have hE' {l : ι} (hl : P l j ≠ 0) : (if b l = b i then 1 else 0) = H.diag j :=
+    of_not_not fun h ↦ hl (TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hPE h)
+  have := (hE' hk).trans (hE' hi).symm
   by_contra hik
-  have := hent k
-  rw [ite_eq_right (Ne.symm hik), hj, zero_mul, mul_one] at this
-  exact hk this.symm
+  simp [Ne.symm hik] at this
 
 /-- **A block-diagonal matrix with split separable characteristic polynomial is conjugate to a
 diagonal matrix by a block-diagonal matrix.** Here the blocks are the fibres of a labelling `b` of

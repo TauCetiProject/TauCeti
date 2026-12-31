@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.DiagonalTorus
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 
 /-!
 # The Weyl group of a weight Levi of `GL_N`
@@ -14,8 +16,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.D
 Let `w : Fin N → ℤ` be a weight and let `M ⊆ GL_N` be its weight Levi, the subgroup scheme of the
 invertible matrices whose entry `(i, j)` vanishes when `w i ≠ w j`. It contains the diagonal torus
 `T`. Over a base ring with connected spectrum, for example a domain, the Weyl group of `T` in `M`
-consists of the relabellings of the coordinates along the permutations `σ` of `Fin N` with
-`w ∘ σ = w`
+consists of the relabellings of the coordinates along the permutations preserving `w`, those in
+`TauCeti.fiberSubgroup w`
 (`TauCeti.GeneralLinear.mem_weylGroup_weightLeviDiagonalCoordinateMap_iff`). So it is the product of
 the symmetric groups of the blocks `w ⁻¹ {k}`, and the Weyl-invariant functions on `T` are the
 Laurent polynomials symmetric in the variables of each block
@@ -65,7 +67,7 @@ theorem mem_weylGroup_weightLeviDiagonalCoordinateMap_iff
     {v : MulAut (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))} :
     v ∈ BialgHom.weylGroup (weightLeviDiagonalCoordinateMap R w).hom
         (weightLeviDiagonalCoordinateMap_surjective w) ↔
-      ∃ σ : Equiv.Perm (Fin N), w ∘ σ = w ∧
+      ∃ σ ∈ fiberSubgroup w,
         SplitTorus.characterRelabel (Equiv.ulift.{u}.symm.permCongr σ) = v := by
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   rw [BialgHom.mem_weylGroup_iff_exists_mapDomain_conjugatesBy _ _
@@ -74,7 +76,7 @@ theorem mem_weylGroup_weightLeviDiagonalCoordinateMap_iff
   constructor
   · rintro ⟨g, hg⟩
     obtain ⟨σ, hσ, hent⟩ := exists_characterRelabel_eq_and_apply_ne_zero_of_conjugatesBy hg
-    refine ⟨σ, funext fun i ↦ ?_, hσ⟩
+    refine ⟨σ, mem_fiberSubgroup.mpr fun i ↦ ?_, hσ⟩
     by_contra hi
     refine hent i ((mem_weightLeviDefiningPointsSubgroup_iff_apply_eq_zero R w _).mp ?_ i (σ i)
       (Ne.symm hi))
@@ -86,12 +88,8 @@ theorem mem_weylGroup_weightLeviDiagonalCoordinateMap_iff
           (weightLeviDefiningHopfIdeal R w)).hom.mapDomain := by
       rw [CommHopfAlgCat.range_mapDomain_mkQuotient, SetLike.mem_coe, inv_mem_iff,
         mem_weightLeviDefiningPointsSubgroup_iff_apply_eq_zero]
-      intro i j hij
-      have hne : i ≠ σ j := by
-        rintro rfl
-        exact hij (congrFun hσ j)
-      rw [MulEquiv.apply_symm_apply, ← one_mul (permutationGL σ), coe_mul_permutationGL_apply,
-        Units.val_one, Matrix.one_apply_ne hne]
+      rw [MulEquiv.apply_symm_apply, ← mem_leviSubgroup]
+      exact permutationGL_mem_leviSubgroup (mem_fiberSubgroup.mp hσ)
     refine ⟨g, ?_⟩
     rw [hg]
     exact BialgHom.conjugatesBy_toMonoidHom_iff_comp_pointConjugationAlgHom.mpr
@@ -104,7 +102,7 @@ theorem mem_weylInvariants_weightLeviDiagonalCoordinateMap_iff
     {p : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))} :
     p ∈ BialgHom.weylInvariants (weightLeviDiagonalCoordinateMap R w).hom
         (weightLeviDiagonalCoordinateMap_surjective w) ↔
-      ∀ σ : Equiv.Perm (Fin N), w ∘ σ = w → MonoidAlgebra.domCongr R R
+      ∀ σ ∈ fiberSubgroup w, MonoidAlgebra.domCongr R R
         (SplitTorus.characterRelabel (Equiv.ulift.{u}.symm.permCongr σ)) p = p := by
   rw [BialgHom.mem_weylInvariants_iff]
   refine ⟨fun h σ hσ ↦ h _ ((mem_weylGroup_weightLeviDiagonalCoordinateMap_iff w).mpr

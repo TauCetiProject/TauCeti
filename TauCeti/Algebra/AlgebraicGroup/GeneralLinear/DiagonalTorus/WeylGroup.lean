@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Form
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Relabel
+public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.BlockSymmetric
+import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
@@ -316,15 +318,10 @@ theorem exists_characterRelabel_eq_and_apply_ne_zero_of_conjugatesBy [Nontrivial
   -- As `det m ≠ 0`, some permutation picks a nonzero entry of `m` in every row.
   obtain ⟨σ, hσ⟩ := Matrix.exists_perm_forall_ne_zero_of_det_ne_zero m.det_ne_zero
   -- The coordinate characters generate the character lattice.
-  refine ⟨σ.symm, MulEquiv.ext fun x ↦ ?_, fun i ↦ by simpa using hσ (σ.symm i)⟩
-  obtain ⟨f, rfl⟩ : ∃ f, Multiplicative.ofAdd f = x := ⟨x.toAdd, rfl⟩
-  induction f using Finsupp.induction_linear with
-  | zero => simp
-  | add f₁ f₂ h₁ h₂ => rw [ofAdd_add, map_mul, map_mul, h₁, h₂]
-  | single a n =>
-    obtain ⟨i⟩ := a
-    rw [← Finsupp.smul_single_one, ofAdd_zsmul, map_zpow, map_zpow,
-      characterRelabel_permCongr_single, hent (by simpa using hσ (σ.symm i))]
+  refine ⟨σ.symm, MulEquiv.toMonoidHom_injective (MonoidHom.ext_finsupp_mint fun ⟨i⟩ ↦ ?_),
+    fun i ↦ by simpa using hσ (σ.symm i)⟩
+  exact (characterRelabel_permCongr_single σ.symm i).trans
+    (hent (by simpa using hσ (σ.symm i))).symm
 
 /-- Over a connected base, **every element of the Weyl group of the diagonal torus of `GL_N` is a
 coordinate relabelling**: it is the relabelling of the characters along some permutation of
@@ -396,10 +393,10 @@ labelling. -/
 private theorem prod_subtype_uLift {M : Type*} [CommMonoid M] (f : Fin N → κ) (k : κ)
     (F : ULift.{u} (Fin N) → M) :
     ∏ i : {i : Fin N // f i = k}, F (ULift.up i) =
-      ∏ i : {i : ULift.{u} (Fin N) // f i.down = k}, F i :=
-  Fintype.prod_bijective (fun i ↦ ⟨ULift.up i, i.prop⟩)
-    ⟨fun i j h ↦ by simpa [Subtype.ext_iff] using h, fun i ↦ ⟨⟨i.val.down, i.prop⟩, rfl⟩⟩ _ _
-    fun _ ↦ rfl
+      ∏ i : {i : ULift.{u} (Fin N) // f i.down = k}, F i := by
+  let e : {i : Fin N // f i = k} ≃ {i : ULift.{u} (Fin N) // f i.down = k} :=
+    Equiv.ulift.symm.subtypeEquiv fun _ ↦ Iff.rfl
+  exact e.prod_comp fun i ↦ F i
 
 /-- **Generators for the functions on the diagonal torus of `GL_N` symmetric in each block of
 coordinates.** Let `f` label the coordinates `t i`. A function on the torus fixed by the
@@ -408,7 +405,7 @@ coefficients of the products `∏ (X - t i)` over the coordinates with a fixed l
 of the product of all the coordinates. -/
 theorem mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq (f : Fin N → κ)
     {p : MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))}
-    (hp : ∀ σ : Equiv.Perm (Fin N), f ∘ σ = f → MonoidAlgebra.domCongr R R
+    (hp : ∀ σ ∈ fiberSubgroup f, MonoidAlgebra.domCongr R R
       (SplitTorus.characterRelabel (Equiv.ulift.{u}.symm.permCongr σ)) p = p) :
     p ∈ Algebra.adjoin R (insert (MonoidAlgebra.single
         (Multiplicative.ofAdd (-∑ i, Finsupp.single (ULift.up i) (1 : ℤ))) (1 : R))
@@ -417,8 +414,8 @@ theorem mem_adjoin_of_forall_domCongr_characterRelabel_permCongr_eq (f : Fin N �
           (Finsupp.single (ULift.up (i : Fin N)) (1 : ℤ))) (1 : R)))).coeff x.2)) := by
   have h := SplitTorus.mem_adjoin_of_forall_domCongr_characterRelabel_eq
     (fun i : ULift.{u} (Fin N) ↦ f i.down) (p := p) fun e he ↦ by
-      have h := hp (Equiv.ulift.{u}.permCongr e) <| funext fun i ↦ by
-        simpa using congrFun he (ULift.up i)
+      have h := hp (Equiv.ulift.{u}.permCongr e) <| mem_fiberSubgroup.mpr fun i ↦ by
+        simpa using mem_fiberSubgroup.mp he (ULift.up i)
       rwa [← Equiv.permCongr_symm, Equiv.symm_apply_apply] at h
   rw [← Equiv.ulift.{u}.symm.sum_comp] at h
   simpa only [prod_subtype_uLift f _ fun i ↦ Polynomial.X - Polynomial.C (MonoidAlgebra.single
