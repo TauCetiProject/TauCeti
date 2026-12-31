@@ -65,12 +65,6 @@ def kadisonMap (e : E) : E →ₗ[ℝ] C(stateSpace e, ℝ) where
   map_add' a b := ContinuousMap.ext fun φ => map_add (φ : WeakDual ℝ E) a b
   map_smul' r a := ContinuousMap.ext fun φ => map_smul (φ : WeakDual ℝ E) r a
 
-/-- Kadison evaluation of `a` is the continuous function on the state space of `(E, e)`. -/
-public theorem kadisonMap_apply (e a : E) :
-    kadisonMap e a =
-      ⟨fun φ : stateSpace e => (φ : WeakDual ℝ E) a, continuous_eval continuous_subtypeVal a⟩ :=
-  by unfold kadisonMap; rfl
-
 /-- Kadison's linear map sends `a` to the evaluation function `â`, whose value at a state `φ`
 is `φ(a)`. -/
 @[simp]
