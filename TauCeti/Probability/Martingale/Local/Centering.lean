@@ -35,14 +35,6 @@ public section
 open Filter MeasureTheory
 open scoped Topology
 
-/-- A martingale minus its initial value is a martingale. No σ-finiteness is needed. -/
-theorem MeasureTheory.Martingale.sub_bot {ι Ω E : Type*} [Preorder ι] [OrderBot ι]
-    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {X : ι → Ω → E} (hX : Martingale X ℱ P) :
-    Martingale (X - fun _ ↦ X ⊥) ℱ P :=
-  ⟨fun t ↦ (hX.stronglyAdapted t).sub ((hX.stronglyAdapted ⊥).mono (ℱ.mono bot_le)),
-    fun hst ↦ hX.condExp_sub_ae_eq bot_le hst⟩
-
 namespace ProbabilityTheory.Locally
 
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]

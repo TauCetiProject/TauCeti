@@ -21,10 +21,12 @@ import TauCeti.Probability.Process.Stopping
 /-!
 # Stability and localization of semimartingales
 
-Semimartingales with values in a Banach space form a vector space, which is stable under continuous
-linear maps and under stopping. Being a semimartingale is a local property: on a complete
-right-continuous filtration, a strongly adapted process with càdlàg paths which is locally a
-semimartingale is a semimartingale.
+The image of a semimartingale by a continuous linear map between Banach spaces is a semimartingale.
+When the topology of the time set is second countable and the filtration is σ-finite,
+semimartingales with values in a Banach space form a vector space, which is stable under stopping.
+If moreover the time set is a conditionally complete linear order and the filtration is complete and
+right-continuous, being a semimartingale is a local property: a strongly adapted process with càdlàg
+paths which is locally a semimartingale is a semimartingale.
 
 The operations on semimartingales come with the corresponding operations on decompositions
 `X = X ⊥ + M + A`, which act separately on the local martingale part `M` and on the finite variation
@@ -32,27 +34,35 @@ part `A`.
 
 ## Main statements
 
+All the statements are for processes with values in a Banach space. Those on sums, coordinates,
+stopping and localization assume that the topology of the time set is second countable and that the
+filtration is σ-finite; linear maps, multiples and opposites need neither.
+
 * `TauCeti.IsSemimartingale.add`, `TauCeti.IsSemimartingale.sub`, `TauCeti.IsSemimartingale.neg`,
   `TauCeti.IsSemimartingale.const_smul`, `TauCeti.IsSemimartingale.finsetSum`: semimartingales form
   a vector space.
 * `TauCeti.IsSemimartingale.continuousLinearMap_comp`: the image of a semimartingale by a continuous
   linear map is a semimartingale.
-* `TauCeti.isSemimartingale_iff_forall_basis_repr`: a process with values in a finite-dimensional
+* `Module.Basis.isSemimartingale_iff_forall_repr`: a process with values in a finite-dimensional
   space is a semimartingale iff its coordinates in a basis are.
 * `TauCeti.IsSemimartingale.stopIndicator`, `TauCeti.IsSemimartingale.stoppedProcess`: stopped
   semimartingales are semimartingales. Hence semimartingales form a stable class
   (`TauCeti.isStable_isSemimartingale`).
-* `TauCeti.locally_isSemimartingale_iff`: on a complete right-continuous filtration, a strongly
-  adapted process with càdlàg paths is locally a semimartingale iff it is a semimartingale.
+* `MeasureTheory.StronglyAdapted.locally_isSemimartingale_iff`: on a conditionally complete time set
+  and a complete right-continuous filtration, a strongly adapted process with càdlàg paths is
+  locally a semimartingale iff it is a semimartingale.
 
 ## Implementation notes
 
 If `X` is locally a semimartingale, the decompositions `1_{τ n > ⊥} (X - X ⊥)^{τ n} = M n + A n` of
-the stages of `X - X ⊥` are not related to each other, since decompositions are not unique. They are
-first made compatible by pasting them along the times `τ n`
-(`ProbabilityTheory.Locally.exists_compatible_add`). The finite variation parts are then the stages
-of one process (`TauCeti.exists_hasFiniteVariation_patch_stopIndicator`), and the local
-martingale part is what remains of `X - X ⊥`.
+the stages of `X - X ⊥` hold at every time and sample point, but they are not related to each other,
+since decompositions are not unique. They are first replaced by compatible ones, by pasting them
+along the times `τ n` (`ProbabilityTheory.Locally.exists_compatible_add`). After pasting, equalities
+only hold up to indistinguishability: this is so for the decomposition of each stage as the sum of
+its two parts, and for the compatibility of the parts of different stages. The finite variation
+parts are then indistinguishable from the stages of one process
+(`TauCeti.exists_hasFiniteVariation_patch_stopIndicator`), and the local martingale part is what
+remains of `X - X ⊥`.
 
 ## References
 
@@ -150,6 +160,17 @@ protected theorem IsSemimartingaleDecomposition.add (hX : IsSemimartingaleDecomp
     rw [hX.eq_add t ω, hY.eq_add t ω]
     abel
 
+/-- A finite sum of semimartingale decompositions is a semimartingale decomposition. -/
+protected theorem IsSemimartingaleDecomposition.finsetSum {κ : Type*} {s : Finset κ}
+    {Z M A : κ → ι → Ω → F}
+    (h : ∀ k ∈ s, IsSemimartingaleDecomposition (Z k) (M k) (A k) 𝓕 P) :
+    IsSemimartingaleDecomposition (∑ k ∈ s, Z k) (∑ k ∈ s, M k) (∑ k ∈ s, A k) 𝓕 P := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons k s hk ih =>
+    simp only [Finset.sum_cons]
+    exact (h k (Finset.mem_cons_self k s)).add (ih fun j hj ↦ h j (Finset.mem_cons_of_mem hj))
+
 /-- The difference of two semimartingale decompositions is a semimartingale decomposition. -/
 protected theorem IsSemimartingaleDecomposition.sub (hX : IsSemimartingaleDecomposition X M A 𝓕 P)
     (hY : IsSemimartingaleDecomposition Y N B 𝓕 P) :
@@ -182,7 +203,8 @@ end IsSemimartingale
 omit [CompleteSpace F] in
 /-- A process with values in a finite-dimensional space is a semimartingale iff its coordinates in
 a basis are semimartingales. -/
-theorem isSemimartingale_iff_forall_basis_repr {κ : Type*} [Finite κ] (b : Module.Basis κ ℝ F) :
+theorem _root_.Module.Basis.isSemimartingale_iff_forall_repr {κ : Type*} [Finite κ]
+    (b : Module.Basis κ ℝ F) :
     IsSemimartingale X 𝓕 P ↔ ∀ k, IsSemimartingale (fun t ω ↦ b.repr (X t ω) k) 𝓕 P := by
   have := Fintype.ofFinite κ
   have : FiniteDimensional ℝ F := b.finiteDimensional_of_finite
@@ -220,7 +242,8 @@ protected theorem IsSemimartingaleDecomposition.stoppedProcess
   eq_add t ω := by
     rw [stoppedProcess_bot, stopIndicator_apply, stopIndicator_apply]
     split_ifs with hω
-    · exact h.eq_add _ ω
+    · rw [stoppedProcess_apply]
+      exact h.eq_add _ ω
     · rw [stoppedProcess_eq_of_ge (by simp [not_bot_lt_iff.1 hω]), not_bot_lt_iff.1 hω]
       simp [← WithTop.coe_bot]
 
@@ -271,8 +294,10 @@ variable {ι : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace
 
 omit [𝓕.IsRightContinuous] [𝓕.IsComplete P] in
 /-- If `X` is locally a semimartingale, then along a localizing sequence `τ` the stages
-`1_{τ n > ⊥} (X - X ⊥)^{τ n}` are sums `M n + A n` of a local martingale and of a strongly adapted
-process of finite variation, where the processes `A n` are compatible with each other. -/
+`1_{τ n > ⊥} (X - X ⊥)^{τ n}` are, up to indistinguishability, sums `M n + A n` of a local
+martingale and of a strongly adapted process of finite variation, where the processes `A n` are
+compatible with each other: for `n ≤ m`, the process `1_{τ n > ⊥} (A m)^{τ n}` is
+indistinguishable from `A n`. -/
 private theorem exists_compatible_decomposition
     (h : Locally (fun Y ↦ IsSemimartingale Y 𝓕 P) 𝓕 X P) :
     ∃ (τ : ℕ → Ω → WithTop ι) (M A : ℕ → ι → Ω → F), IsLocalizingSequence 𝓕 τ P ∧
@@ -296,9 +321,12 @@ private theorem exists_compatible_decomposition
     abel
   exact ⟨τ, M, A, hτ, hM, hA, hMA, hAA⟩
 
-/-- **Being a semimartingale is a local property**: on a complete right-continuous filtration, a
-strongly adapted process with càdlàg paths which is locally a semimartingale is a semimartingale. -/
-theorem isSemimartingale_of_locally (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω))
+/-- **Being a semimartingale is a local property**: when the time set is a conditionally complete
+linear order with second-countable topology and the filtration is σ-finite, complete and
+right-continuous, a strongly adapted process with càdlàg paths which is locally a semimartingale is
+a semimartingale. -/
+theorem _root_.MeasureTheory.StronglyAdapted.isSemimartingale_of_locally
+    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω))
     (h : Locally (fun Y ↦ IsSemimartingale Y 𝓕 P) 𝓕 X P) : IsSemimartingale X 𝓕 P := by
   have : SigmaFinite P := .of_trim (𝓕.le ⊥)
   obtain ⟨τ, M, A, hτ, hM, hA, hMA, hAA⟩ := exists_compatible_decomposition h
@@ -310,21 +338,25 @@ theorem isSemimartingale_of_locally (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω,
   have hM₀ : StronglyAdapted 𝓕 M₀ := (hX.sub fun _ ↦ hX.stronglyMeasurable_le bot_le).sub hA₀
   have hM₀c (ω : Ω) : IsCadlag (M₀ · ω) :=
     ((hXc ω).sub .const).sub (hA₀v.isCadlag ω)
-  refine .of_ae_eq (M := M₀) hX hXc (𝓕.isStable_martingale_isCadlag.locally_locally_iff'.1
-    (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ isLocalMartingale_iff.1 <|
-      (hM n).congr (hM₀.stopIndicator (fun ω ↦ (hM₀c ω).isRightContinuous) (hτ.isStoppingTime n))
-        (isStable_iff_stopIndicator.1 𝓕.isStable_isCadlag M₀ hM₀c _ (hτ.isStoppingTime n))
-        ?_⟩)).left hA₀ hA₀v
+  refine hX.isSemimartingale_of_ae_eq (M := M₀) hXc
+    (𝓕.isStable_martingale_isCadlag.locally_locally_iff'.1
+      (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ isLocalMartingale_iff.1 <|
+        (hM n).congr
+          (hM₀.stopIndicator (fun ω ↦ (hM₀c ω).isRightContinuous) (hτ.isStoppingTime n))
+          (isStable_iff_stopIndicator.1 𝓕.isStable_isCadlag M₀ hM₀c _ (hτ.isStoppingTime n))
+          ?_⟩)).left hA₀ hA₀v
     (ae_of_all _ fun ω t ↦ by simp only [M₀, Pi.sub_apply]; abel)
   filter_upwards [hMA n, hA₀A n] with ω h₁ h₂ t
   rw [stopIndicator_sub, Pi.sub_apply, Pi.sub_apply, h₁ t, h₂ t]
   simp
 
-/-- On a complete right-continuous filtration, a strongly adapted process with càdlàg paths is
-locally a semimartingale iff it is a semimartingale. -/
-theorem locally_isSemimartingale_iff (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) :
+/-- When the time set is a conditionally complete linear order with second-countable topology and
+the filtration is σ-finite, complete and right-continuous, a strongly adapted process with càdlàg
+paths is locally a semimartingale iff it is a semimartingale. -/
+theorem _root_.MeasureTheory.StronglyAdapted.locally_isSemimartingale_iff
+    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) :
     Locally (fun Y ↦ IsSemimartingale Y 𝓕 P) 𝓕 X P ↔ IsSemimartingale X 𝓕 P :=
-  ⟨isSemimartingale_of_locally hX hXc, fun h ↦ .of_prop h⟩
+  ⟨hX.isSemimartingale_of_locally hXc, fun h ↦ .of_prop h⟩
 
 end Localization
 

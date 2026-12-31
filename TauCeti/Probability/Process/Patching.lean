@@ -283,10 +283,8 @@ surely to infinity are, up to indistinguishability, the stopped stages of one st
 process `Y` of finite variation. Every path of `Y` is either zero or agrees on each `[⊥, t]` with
 that of `X n` for all large `n`; in particular `Y` vanishes at the initial time if all the `X n`
 do. -/
-theorem exists_hasFiniteVariation_patch_stopIndicator {ι Ω E : Type*} [LinearOrder ι]
-    [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [PseudoEMetricSpace E] [Zero E]
-    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ} [ℱ.IsComplete P]
-    {τ : ℕ → Ω → WithTop ι} {X : ℕ → ι → Ω → E}
+theorem exists_hasFiniteVariation_patch_stopIndicator [WeakPseudoEMetricSpace E]
+    [PseudoMetrizableSpace E] [ℱ.IsComplete P]
     (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤)) (hX : ∀ n, StronglyAdapted ℱ (X n))
     (hv : ∀ n, HasFiniteVariation (X n))
     (hcompat : ∀ n m, n ≤ m → stopIndicator (τ n) (X m) ≡ᵐ[P] X n) :

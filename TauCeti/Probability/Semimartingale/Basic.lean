@@ -40,10 +40,10 @@ integrable, so this is the definition of He, Wang and Yan rather than the one of
 
 ## Main statements
 
-* `TauCeti.IsSemimartingale.of_ae_eq`: for a strongly adapted process with càdlàg paths, a
-  decomposition which holds up to indistinguishability, with arbitrary values of `M` and `A` at the
-  initial time, is enough. In particular, a strongly adapted process with càdlàg paths
-  indistinguishable from a semimartingale is a semimartingale
+* `MeasureTheory.StronglyAdapted.isSemimartingale_of_ae_eq`: for a strongly adapted process with
+  càdlàg paths in a Banach space and a second-countable time set, a decomposition which holds up to
+  indistinguishability, with arbitrary values of `M` and `A` at the initial time, is enough. In
+  particular, such a process is a semimartingale as soon as it is indistinguishable from one
   (`TauCeti.IsSemimartingale.of_indist`).
 * `TauCeti.HasFiniteVariation.isSemimartingale`,
   `ProbabilityTheory.IsLocalMartingale.isSemimartingale` and
@@ -51,8 +51,8 @@ integrable, so this is the definition of He, Wang and Yan rather than the one of
   adapted processes of finite variation, strongly adapted local martingales with càdlàg paths, and
   martingales with càdlàg paths are semimartingales. In the first case the decomposition with zero
   local martingale part is given by `TauCeti.HasFiniteVariation.isSemimartingaleDecomposition`.
-* `TauCeti.isSemimartingale_of_locallyFiniteOrder`: if the time set is locally finite, for example
-  `ℕ`, every strongly adapted process is a semimartingale.
+* `MeasureTheory.StronglyAdapted.isSemimartingale_of_locallyFiniteOrder`: if the time set is locally
+  finite, for example `ℕ`, every strongly adapted process is a semimartingale.
 
 ## References
 
@@ -182,6 +182,14 @@ theorem HasFiniteVariation.isSemimartingaleDecomposition (hv : HasFiniteVariatio
     exact isLocalMartingale_zero
   rwa [sub_self] at h
 
+/-- The zero process has the semimartingale decomposition whose two parts are zero. -/
+@[simp]
+theorem isSemimartingaleDecomposition_zero :
+    IsSemimartingaleDecomposition (0 : ι → Ω → F) 0 0 𝓕 P := by
+  simpa only [Pi.zero_def, sub_self] using
+    (hasFiniteVariation_zero (ι := ι) (Ω := Ω) (E := F)).isSemimartingaleDecomposition (P := P)
+      (stronglyAdapted_zero F 𝓕)
+
 /-- A strongly adapted process of finite variation with càdlàg paths is a semimartingale. When the
 values are in a complete space, the paths are automatically càdlàg, see
 `TauCeti.HasFiniteVariation.isSemimartingale`. -/
@@ -197,30 +205,30 @@ theorem HasFiniteVariation.isSemimartingale [CompleteSpace F] (hv : HasFiniteVar
 
 /-- A process constant in time, whose value is strongly measurable at the initial time, is a
 semimartingale. The value need not be integrable. -/
-theorem isSemimartingale_const {ξ : Ω → F} (hξ : StronglyMeasurable[𝓕 ⊥] ξ) :
-    IsSemimartingale (fun _ ↦ ξ) 𝓕 P :=
+theorem _root_.MeasureTheory.StronglyMeasurable.isSemimartingale_const_fun {ξ : Ω → F}
+    (hξ : StronglyMeasurable[𝓕 ⊥] ξ) : IsSemimartingale (fun _ ↦ ξ) 𝓕 P :=
   (hasFiniteVariation_const_fun ξ).isSemimartingale_of_isCadlag
     (fun _ ↦ hξ.mono (𝓕.mono bot_le)) fun _ ↦ .const
 
 /-- The zero process is a semimartingale. -/
 @[simp]
 theorem isSemimartingale_zero : IsSemimartingale (0 : ι → Ω → F) 𝓕 P :=
-  isSemimartingale_const stronglyMeasurable_zero
+  stronglyMeasurable_zero.isSemimartingale_const_fun
 
 /-- If the time set is locally finite, for example `ℕ`, every strongly adapted process `X` has the
 semimartingale decomposition `X = X ⊥ + 0 + (X - X ⊥)`, whose local martingale part is zero. -/
-theorem isSemimartingaleDecomposition_of_locallyFiniteOrder [LocallyFiniteOrder ι]
-    (hX : StronglyAdapted 𝓕 X) :
+theorem _root_.MeasureTheory.StronglyAdapted.isSemimartingaleDecomposition_of_locallyFiniteOrder
+    [LocallyFiniteOrder ι] (hX : StronglyAdapted 𝓕 X) :
     IsSemimartingaleDecomposition X 0 (X - fun _ ↦ X ⊥) 𝓕 P :=
   (hasFiniteVariation_of_locallyFiniteOrder X).isSemimartingaleDecomposition hX
 
 /-- **Semimartingales in discrete time.** If the time set is locally finite, for example `ℕ`, every
 strongly adapted process is a semimartingale. Its decomposition with zero local martingale part is
-given by `TauCeti.isSemimartingaleDecomposition_of_locallyFiniteOrder`. -/
-theorem isSemimartingale_of_locallyFiniteOrder [LocallyFiniteOrder ι] (hX : StronglyAdapted 𝓕 X) :
-    IsSemimartingale X 𝓕 P :=
+given by `MeasureTheory.StronglyAdapted.isSemimartingaleDecomposition_of_locallyFiniteOrder`. -/
+theorem _root_.MeasureTheory.StronglyAdapted.isSemimartingale_of_locallyFiniteOrder
+    [LocallyFiniteOrder ι] (hX : StronglyAdapted 𝓕 X) : IsSemimartingale X 𝓕 P :=
   ⟨hX, fun _ ↦ isCadlag_of_locallyFiniteOrder _, _, _,
-    isSemimartingaleDecomposition_of_locallyFiniteOrder hX⟩
+    hX.isSemimartingaleDecomposition_of_locallyFiniteOrder⟩
 
 /-! ### Local martingales -/
 
@@ -249,7 +257,8 @@ variable [SecondCountableTopology ι] [CompleteSpace F]
 `X = X ⊥ + M + A` up to indistinguishability, where `M` is locally a martingale and `A` is a
 strongly adapted process of finite variation. The values of `M` and `A` at the initial time are
 arbitrary, and nothing is asked of the paths of `M`. The filtration need not be σ-finite. -/
-theorem IsSemimartingale.of_ae_eq (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω))
+theorem _root_.MeasureTheory.StronglyAdapted.isSemimartingale_of_ae_eq
+    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω))
     (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P) (hA : StronglyAdapted 𝓕 A)
     (hAv : HasFiniteVariation A)
     (h : ∀ᵐ ω ∂P, ∀ t, X t ω = X ⊥ ω + M t ω + A t ω) : IsSemimartingale X 𝓕 P := by
@@ -275,7 +284,7 @@ a semimartingale. -/
 theorem IsSemimartingale.of_indist (hY : IsSemimartingale Y 𝓕 P) (hX : StronglyAdapted 𝓕 X)
     (hXc : ∀ ω, IsCadlag (X · ω)) (h : X ≡ᵐ[P] Y) : IsSemimartingale X 𝓕 P := by
   obtain ⟨M, A, hMA⟩ := hY.exists_isSemimartingaleDecomposition
-  refine .of_ae_eq hX hXc (isLocalMartingale_iff.1 hMA.isLocalMartingale).left
+  refine hX.isSemimartingale_of_ae_eq hXc (isLocalMartingale_iff.1 hMA.isLocalMartingale).left
     hMA.stronglyAdapted hMA.hasFiniteVariation ?_
   filter_upwards [h] with ω hω t
   rw [hω t, hω ⊥, hMA.eq_add t ω]

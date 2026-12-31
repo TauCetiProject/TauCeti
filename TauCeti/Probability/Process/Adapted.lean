@@ -25,8 +25,9 @@ strongly adapted (`MeasureTheory.StronglyAdapted.sum_smul`). On a linear order, 
 `u (max t q) - u q` after a time `q` form a strongly adapted process, which is zero up to time `q`
 (`MeasureTheory.StronglyAdapted.max_sub`).
 
-A process which eventually coincides, at each time and each sample point, with a family of strongly
-adapted processes is strongly adapted (`MeasureTheory.stronglyAdapted_of_eventually_eq`). The
+A process which, at each time and each sample point, eventually coincides with the members of a
+family of strongly adapted processes, along a nontrivial countably generated filter (for example
+`atTop` for a sequence), is strongly adapted (`MeasureTheory.stronglyAdapted_of_eventually_eq`). The
 agreement is only needed on an event known at every time, if the process vanishes off that event.
 
 For a process with countable time and values in a second-countable conditionally complete linear
@@ -92,9 +93,10 @@ theorem StronglyAdapted.max_sub {κ G : Type*} [LinearOrder κ] [TopologicalSpac
   · simp only [max_eq_left h]
     exact (hv t).sub ((hv q).mono (𝓖.mono h))
 
-/-- Let `G` be an event known at every time. A process `Y` which vanishes off `G`, and such that on
-`G` each value `Y t ω` is eventually equal to `X n t ω` for strongly adapted processes `X n`, is
-strongly adapted. -/
+/-- Let `G` be an event known at every time and let `X n` be strongly adapted processes, indexed by
+a type with a nontrivial countably generated filter `l`, for example `atTop` on `ℕ`. A process `Y`
+which vanishes off `G`, and such that on `G` each value `Y t ω` is equal to `X n t ω` eventually
+along `l`, is strongly adapted. -/
 theorem stronglyAdapted_of_eventually_eq {κ F : Type*} [TopologicalSpace F]
     [PseudoMetrizableSpace F] [Zero F] {l : Filter κ} [l.NeBot] [l.IsCountablyGenerated]
     {X : κ → ι → Ω → F} {Y : ι → Ω → F} {G : Set Ω} (hX : ∀ n, StronglyAdapted ℱ (X n))
