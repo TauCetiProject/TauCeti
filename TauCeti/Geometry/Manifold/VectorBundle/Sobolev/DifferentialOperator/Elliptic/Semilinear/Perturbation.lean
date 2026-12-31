@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.GDelta.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Quadratic
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Fredholm.LevelSet.Perturbation
 import TauCeti.Analysis.Fredholm.Stabilization
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Quadratic
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
 # Generic perturbations of elliptic equations with a quadratic term
@@ -43,13 +40,8 @@ The proof applies the abstract theorem for Fredholm equations on a compact set
 regularity the solutions in `H^r` and the solutions of the linearized equations are smooth, so
 that the hypotheses and the conclusion only involve smooth sections.
 
-## Main definitions
-
-* `TauCeti.quadraticLinearization`: the operator `v ↦ L v - Q (u, v) - Q (v, u)`.
-
 ## Main results
 
-* `TauCeti.IsSectionElliptic.quadraticLinearization`: the linearizations are elliptic.
 * `TauCeti.IsSectionElliptic.exists_isNowhereDense_forall_range_quadraticLinearization_sup_eq_top`:
   generic small perturbations in `P` make the linearization onto modulo `T` at all solutions
   satisfying a given bound.
@@ -69,46 +61,6 @@ open Bundle Filter Function Module Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
-
-section Linearization
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
-  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
-  [FiberBundle G W] [VectorBundle ℝ G W]
-  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
-
-/-- **The linearization of a quadratic equation.** The operator `v ↦ L v - Q (u, v) - Q (v, u)` on
-smooth sections, the derivative at `u` of `u ↦ L u - Q (u, u)`. -/
-def quadraticLinearization (L : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯)
-    (Q : Cₛ^∞⟮I; F →L[ℝ] F →L[ℝ] G, fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯) (u : Cₛ^∞⟮I; F, V⟯) :
-    Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯ :=
-  L - ((Q.clmApply u).clmApplyLinearMap + (Q.flip.clmApply u).clmApplyLinearMap).restrictScalars ℝ
-
-variable {L : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯}
-  {Q : Cₛ^∞⟮I; F →L[ℝ] F →L[ℝ] G, fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯}
-
-/-- The linearization on sections. -/
-theorem quadraticLinearization_apply (u v : Cₛ^∞⟮I; F, V⟯) :
-    quadraticLinearization L Q u v =
-      L v - ((Q.clmApply u).clmApply v + (Q.clmApply v).clmApply u) := by
-  ext x
-  simp [quadraticLinearization]
-
-/-- The value of the linearization at a point. -/
-@[simp]
-theorem quadraticLinearization_apply_apply (u v : Cₛ^∞⟮I; F, V⟯) (x : M) :
-    quadraticLinearization L Q u v x = L v x - (Q x (u x) (v x) + Q x (v x) (u x)) := by
-  simp [quadraticLinearization_apply]
-
-end Linearization
 
 namespace IsSectionElliptic
 
@@ -130,28 +82,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
-omit [T2Space M] [CompactSpace M] [IsManifold I₀ ∞ M] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle ∞ F V I₀] [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G W I₀] in
-/-- The linearization of a quadratic equation has the order of its linear part `L`. -/
-theorem _root_.TauCeti.quadraticLinearization_mem_differentialOperators {m : ℕ}
-    (hL : L ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m) :
-    TauCeti.quadraticLinearization L Q u ∈
-      differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m :=
-  sub_mem hL (differentialOperators_mono (Nat.zero_le m)
-    (LinearMap.restrictScalars_mem_differentialOperators_zero _))
-
-omit [CompactSpace M] [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G W I₀] in
-/-- **The linearizations are elliptic**: the operator `v ↦ L v - Q (u, v) - Q (v, u)` differs from
-the elliptic operator `L` of positive order by an operator of order zero. -/
-theorem quadraticLinearization (hLe : IsSectionElliptic ⟨L, hL⟩) :
-    IsSectionElliptic ⟨TauCeti.quadraticLinearization L Q u,
-      quadraticLinearization_mem_differentialOperators Q u hL⟩ := by
-  have h₀ := neg_mem (LinearMap.restrictScalars_mem_differentialOperators_zero (R := ℝ)
-    ((Q.clmApply u).clmApplyLinearMap + (Q.flip.clmApply u).clmApplyLinearMap))
-  convert hLe.add (Q := ⟨_, differentialOperators_mono (Nat.zero_le _) h₀⟩)
-    (differentialOperators_mono (Nat.zero_le m) h₀) using 1
-  exact Subtype.ext (sub_eq_add_neg _ _)
 
 section Sobolev
 
@@ -217,9 +147,10 @@ private theorem fderiv_quadraticMap (hr : finrank ℝ (CoordinateSpace n) < 2 * 
       ((LinearMap.toContinuousLinearMap (B.ofContMDiffSection t ∘ₗ T)).hasFDerivAt.comp (w, g)
         hasFDerivAt_snd)
   refine hd.fderiv.trans (ContinuousLinearMap.ext fun p ↦ ?_)
-  rw [ContinuousLinearMap.coprod_apply,
-    sobolevDifferentialOperatorCLM_quadraticLinearization Q u A B hr h hle, add_comm (q w p.1)]
-  rfl
+  simp only [add_apply, sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.coe_snd', ContinuousLinearMap.flip_apply, ContinuousLinearMap.coprod_apply]
+  rw [sobolevDifferentialOperatorCLM_quadraticLinearization (hL := hL) Q u A B hr h hle,
+    add_comm (q p.1 w)]
 
 /-- The solutions `(u, 0)` in `H^r × N` with smooth right-hand side are smooth. -/
 private theorem exists_ofContMDiffSection_eq_of_quadraticMap_eq

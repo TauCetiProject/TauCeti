@@ -9,8 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Topology.GDelta.Basic
 import TauCeti.Analysis.Fredholm.LevelSet.Parametric
-import TauCeti.Analysis.Normed.Operator.Surjective
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
+import TauCeti.Analysis.Fredholm.Stabilization.Compact
 
 /-!
 # Generic perturbations of a Fredholm equation on a compact set
@@ -22,8 +21,9 @@ constants from a given subspace `P` of `F`, under the transversality hypothesis 
 range of the derivative span `F` at every solution in `K`.
 
 Finitely many elements `v i` of `P` are enough: each cokernel is finite-dimensional, surjectivity is
-an open condition, and the solutions in `K` form a compact set. For the family of equations
-`S x + ∑ i, c i • v i = y` with parameters `c ∈ ℝᵏ`, local parametric transversality
+an open condition, and the solutions in `K` form a compact set
+(`ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top`). For the family of
+equations `S x + ∑ i, c i • v i = y` with parameters `c ∈ ℝᵏ`, local parametric transversality
 (`TauCeti.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul`) gives a nowhere
 dense set of exceptional parameters near each solution, and by compactness finitely many of them
 suffice. By compactness again, for small `c` every solution in `K` is near a solution for `c = 0`.
@@ -41,66 +41,18 @@ not closed, and `K` contains all solutions of the perturbed equations by an a pr
 
 * S. Smale, *An infinite dimensional version of Sard's theorem*, Amer. J. Math. 87 (1965), 861–866.
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
-  Colloquium Publications 52, 2012, Appendix A.3.
+  Colloquium Publications 52, 2012, Appendix A.5 (the Sard–Smale theorem).
 -/
 
 public section
 
-open Filter Function Module Set
+open Filter Function Set
 open scoped ContDiff Topology
 
 namespace TauCeti
 
-/-- A subspace `P` that spans together with a subspace `R` of finite codimension contains a
-finitely generated subspace that does. -/
-private theorem exists_fg_le_sup_eq_top {F : Type*} [AddCommGroup F] [Module ℝ F]
-    {R P : Submodule ℝ F} [FiniteDimensional ℝ (F ⧸ R)] (h : R ⊔ P = ⊤) :
-    ∃ N ≤ P, N.FG ∧ R ⊔ N = ⊤ := by
-  let g := Module.finBasis ℝ (F ⧸ R)
-  have hlift (i) : ∃ p ∈ P, R.mkQ p = g i := by
-    obtain ⟨z, hz⟩ := R.mkQ_surjective (g i)
-    obtain ⟨r, hr, p, hp, rfl⟩ := Submodule.mem_sup.1 (h ▸ Submodule.mem_top (x := z))
-    refine ⟨p, hp, hz ▸ (Submodule.Quotient.eq R).2 ?_⟩
-    simpa using hr
-  choose p hp hpg using hlift
-  refine ⟨Submodule.span ℝ (range p), Submodule.span_le.2 (range_subset_iff.2 hp),
-    Submodule.fg_span (finite_range p), ?_⟩
-  rw [← Submodule.map_mkQ_eq_top, Submodule.map_span, ← range_comp,
-    show R.mkQ ∘ p = g from funext hpg, g.span_eq]
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-
-/-- Along a continuous family of operators `A x`, Fredholm on a compact set `K`, one finitely
-generated subspace of `P` eliminates all cokernels on `K`. -/
-private theorem exists_fg_le_forall_range_sup_eq_top {A : E → E →L[ℝ] F} (hA : Continuous A)
-    {K : Set E} (hK : IsCompact K) {P : Submodule ℝ F}
-    (h : ∀ x ∈ K, (A x).IsFredholm ∧ (A x).range ⊔ P = ⊤) :
-    ∃ N ≤ P, N.FG ∧ ∀ x ∈ K, (A x).range ⊔ N = ⊤ := by
-  refine hK.induction_on (p := fun K ↦ ∃ N ≤ P, N.FG ∧ ∀ x ∈ K, (A x).range ⊔ N = ⊤)
-    ⟨⊥, bot_le, Submodule.fg_bot, by simp⟩ ?_ ?_ fun x hx ↦ ?_
-  · rintro s t hst ⟨N, hNP, hN, h⟩
-    exact ⟨N, hNP, hN, fun x hx ↦ h x (hst hx)⟩
-  · rintro s t ⟨N, hNP, hN, h⟩ ⟨N', hNP', hN', h'⟩
-    refine ⟨N ⊔ N', sup_le hNP hNP', hN.sup hN', ?_⟩
-    rintro x (hx | hx)
-    · exact top_le_iff.1 ((h x hx).ge.trans (sup_le_sup_left le_sup_left _))
-    · exact top_le_iff.1 ((h' x hx).ge.trans (sup_le_sup_left le_sup_right _))
-  · obtain ⟨hF, hP⟩ := h x hx
-    have := hF.finite_coker
-    obtain ⟨N, hNP, hN, hxN⟩ := exists_fg_le_sup_eq_top hP
-    have : FiniteDimensional ℝ N := Module.Finite.iff_fg.2 hN
-    have : CompleteSpace N := FiniteDimensional.completeSpace ℝ N
-    -- The operators `(e, n) ↦ A x e + n` are onto on an open set of `x`.
-    have hiff (x) : Surjective ((A x).coprod N.subtypeL) ↔ (A x).range ⊔ N = ⊤ := by
-      rw [ContinuousLinearMap.surjective_coprod_iff]
-      simp
-    have hcont : Continuous fun x ↦ (A x).coprod N.subtypeL := by
-      have : Continuous fun x ↦ A x ∘L .fst ℝ E N + N.subtypeL ∘L .snd ℝ E N := by fun_prop
-      exact this.congr fun x ↦ by ext <;> simp
-    refine ⟨{x | (A x).range ⊔ N = ⊤}, mem_nhdsWithin_of_mem_nhds ?_, N, hNP, hN, fun _ ↦ id⟩
-    simp only [← hiff]
-    exact (isOpen_setOf_surjective_of_completeSpace.preimage hcont).mem_nhds ((hiff x).2 hxN)
 
 /-- If the vectors `v i` eliminate the cokernel of the derivative of `S` at every point of a compact
 set `K` of solutions of `S x = y`, then near `K × {0}` all solutions of `S x + ∑ i, c i • v i = y`
@@ -147,16 +99,29 @@ theorem _root_.IsCompact.exists_isNowhereDense_forall_surjective_fderiv_add_sum_
     ∃ (k : ℕ) (v : Fin k → F), (∀ i, v i ∈ P) ∧ ∃ Z : Set (Fin k → ℝ), IsNowhereDense Z ∧
       ∀ᶠ c in 𝓝 0, c ∉ Z → ∀ x ∈ K, S x + ∑ i, c i • v i = y → Surjective (fderiv ℝ S x) := by
   have hK₀ : IsCompact (K ∩ S ⁻¹' {y}) := hK.inter_right (isClosed_singleton.preimage hS.continuous)
-  obtain ⟨N, hNP, hN, hspan⟩ := exists_fg_le_forall_range_sup_eq_top
-    (hS.continuous_fderiv (by simp)) hK₀ fun x hx ↦ h x hx.1 hx.2
-  obtain ⟨k, v, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.1 hN
+  -- One finite subset of `P` eliminates the cokernels at all solutions in `K`.
+  obtain ⟨t, htP, ht⟩ := ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top
+    (v := fun f (_ : E) ↦ f) (s := (P : Set F)) hK₀
+    (fun x _ ↦ (hS.continuous_fderiv (by simp)).continuousAt) (fun _ _ _ _ ↦ continuousAt_const)
+    fun x hx ↦ by
+      obtain ⟨hF, hP⟩ := h x hx.1 hx.2
+      have := hF.finite_coker
+      -- A complement of the range inside `P` is finite-dimensional.
+      obtain ⟨N, hNP, hN⟩ := (codisjoint_iff.2 hP).symm.exists_isCompl
+      have : FiniteDimensional ℝ N :=
+        (Submodule.quotientEquivOfIsCompl _ N hN.symm).finiteDimensional
+      obtain ⟨t, rfl⟩ := Module.Finite.iff_fg.1 this
+      exact ⟨t, Submodule.span_le.1 hNP, by simpa using hN.symm.sup_eq_top⟩
+  let v (i : Fin t.card) : F := t.equivFin.symm i
+  have hv : range v = t :=
+    (t.equivFin.symm.surjective.range_comp Subtype.val).trans Subtype.range_coe
   obtain ⟨U, hU, hKU, Z, hZ, hreg⟩ := exists_mem_nhdsSet_isNowhereDense hS hK₀ (v := v)
-    fun x hx ↦ ⟨hx.2, (h x hx.1 hx.2).1, hspan x hx⟩
-  refine ⟨k, v, fun i ↦ hNP (Submodule.subset_span ⟨i, rfl⟩), Z, hZ, ?_⟩
+    fun x hx ↦ ⟨hx.2, (h x hx.1 hx.2).1, by simpa [hv] using ht.self_of_nhdsSet x hx⟩
+  refine ⟨t.card, v, fun i ↦ htP (t.equivFin.symm i).property, Z, hZ, ?_⟩
   -- For small `c` there are no solutions in the compact set `K \ U`.
-  have hfar : ∀ᶠ c : Fin k → ℝ in 𝓝 0, ∀ x ∈ K \ U, S x + ∑ i, c i • v i ≠ y := by
+  have hfar : ∀ᶠ c : Fin t.card → ℝ in 𝓝 0, ∀ x ∈ K \ U, S x + ∑ i, c i • v i ≠ y := by
     refine (hK.diff hU).eventually_forall_of_forall_eventually fun x hx ↦ ?_
-    have hcont : Continuous fun z : (Fin k → ℝ) × E ↦ S z.2 + ∑ i, z.1 i • v i := by
+    have hcont : Continuous fun z : (Fin t.card → ℝ) × E ↦ S z.2 + ∑ i, z.1 i • v i := by
       have := hS.continuous
       fun_prop
     exact hcont.continuousAt.eventually_ne (by simpa using fun hy ↦ hx.2 (hKU ⟨hx.1, hy⟩))
