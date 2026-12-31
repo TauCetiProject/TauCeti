@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
 # The action of the Weil group on the separable closure of the completed unramified extension
@@ -175,22 +176,22 @@ theorem forall_weilDegree_eq_one_weilAction_eq_self_iff {x : SeparableClosure (B
 /-- **The action is smooth**: each element has an open stabilizer in the Weil group. -/
 theorem _root_.SeparableClosure.isOpen_setOf_weilAction_eq_self (x : SeparableClosure (Breve E)) :
     IsOpen {w | weilAction E w x = x} := by
-  let S : Subgroup (WeilGroup E) := (MulAction.stabilizer _ x).comap (weilAction E)
-  let T : Subgroup (AbsoluteGaloisGroup (Breve E)) := MulAction.stabilizer _ x
-  let f := (weilDegree E).ker.subtype.comp
-    (absoluteGaloisGroupBreveEquivKerWeilDegree E).toMonoidHom
-  -- The stabilizer in the open subgroup `Gal(Lˢ/L)` is open, and it is contained in `S`.
-  have hf : IsOpenMap f := (ker_weilDegree E ▸ isOpen_inertia_weil E).isOpenMap_subtypeVal.comp
-    (absoluteGaloisGroupBreveEquivKerWeilDegree E).toHomeomorph.isOpenMap
-  have hT : IsOpen (T.map f : Set (WeilGroup E)) := by
-    rw [Subgroup.coe_map]
-    exact hf _ (stabilizer_isOpen_of_isIntegral x)
-  have hS : {w | weilAction E w x = x} = (S : Set (WeilGroup E)) := by
-    ext w
-    simp [S, MulAction.mem_stabilizer_iff]
-  rw [hS]
-  refine Subgroup.isOpen_mono (H₁ := T.map f) (H₂ := S) ?_ hT
-  rintro _ ⟨g, hg, rfl⟩
-  simpa [S, T, f, MulAction.mem_stabilizer_iff] using hg
+  let _ : TopologicalSpace (SeparableClosure (Breve E)) := ⊥
+  have : DiscreteTopology (SeparableClosure (Breve E)) := ⟨rfl⟩
+  let _ : MulAction (WeilGroup E) (SeparableClosure (Breve E)) := .compHom _ (weilAction E)
+  have hsmul (w : WeilGroup E) (y : SeparableClosure (Breve E)) : w • y = weilAction E w y := by
+    rw [MulAction.compHom_smul_def, AlgEquiv.smul_def]
+  have : ContinuousSMul (AbsoluteGaloisGroup (Breve E)) (SeparableClosure (Breve E)) :=
+    continuousSMul_iff_stabilizer_isOpen.2 stabilizer_isOpen_of_isIntegral
+  -- The absolute Galois group of `Breve E` acts continuously, and it is open in the Weil group.
+  have hf : IsOpenMap ((weilDegree E).ker.subtype.comp
+      (absoluteGaloisGroupBreveEquivKerWeilDegree E).toMonoidHom) :=
+    (ker_weilDegree E ▸ isOpen_inertia_weil E).isOpenMap_subtypeVal.comp
+      (absoluteGaloisGroupBreveEquivKerWeilDegree E).toHomeomorph.isOpenMap
+  have : ContinuousSMul (WeilGroup E) (SeparableClosure (Breve E)) :=
+    continuousSMul_of_isOpenMap hf fun g y ↦ by simp [hsmul]
+  convert stabilizer_isOpen (WeilGroup E) x using 1
+  ext w
+  rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff, hsmul, Set.mem_ofPred_eq]
 
 end TauCeti.MaxUnramifiedCompletion

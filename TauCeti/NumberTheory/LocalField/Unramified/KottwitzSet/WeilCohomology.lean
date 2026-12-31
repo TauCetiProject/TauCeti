@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cohomology
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion.WeilAction.Points
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.TwistedConjClasses
@@ -14,6 +15,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.DiagonalizableGroup
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Hilbert90
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.GaloisCohomology
+import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
 
 /-!
@@ -31,8 +35,9 @@ This file constructs the canonical map from Kottwitz's set `B(G)` to `H¹(W_E, G
 element of degree `1`. The map is injective for each `G`, and its image consists of the classes with
 trivial restriction to inertia. Inertia acts on `Lˢ` as the absolute Galois group of `L`, so the map
 is bijective if `H¹(L, G)` is trivial. By Hilbert 90, this is the case for `GL_n`, for `SL_n` and
-for the diagonalizable group with a free character group, a split torus if the rank is finite. For
-`G` commutative the map is a group homomorphism.
+for the diagonalizable group with a free character group, a split torus if the rank is finite. It is
+also the case for every torus over `E`, because norms are surjective for finite extensions of `L`.
+For `G` commutative the map is a group homomorphism.
 
 Bijectivity fails in general. For instance, a ramified quadratic character of `W_E` is a class with
 values in the constant group `ℤ/2` that is not trivial on inertia.
@@ -55,10 +60,11 @@ values in the constant group `ℤ/2` that is not trivial on inertia.
 * `TauCeti.MaxUnramifiedCompletion.kottwitzSetToWeilH1_bijective`: the map is bijective if
   `H¹(L, G)` is trivial.
 * `TauCeti.MaxUnramifiedCompletion.kottwitzSetToWeilH1_generalLinear_bijective`,
-  `TauCeti.MaxUnramifiedCompletion.kottwitzSetToWeilH1_specialLinear_bijective` and
+  `TauCeti.MaxUnramifiedCompletion.kottwitzSetToWeilH1_specialLinear_bijective`,
+  `TauCeti.torusCommHopfAlgProperty.kottwitzSetToWeilH1_bijective` and
   `TauCeti.MaxUnramifiedCompletion.kottwitzSetToWeilH1_monoidAlgebra_bijective`: the map is
-  bijective for `GL_n`, for `SL_n` and for the diagonalizable group `D(M)` with free character group
-  `M`, in particular for split tori.
+  bijective for `GL_n`, for `SL_n`, for every torus and for the diagonalizable group `D(M)` with
+  free character group `M` of arbitrary rank.
 
 ## References
 
@@ -71,7 +77,7 @@ values in the constant group `ℤ/2` that is not trivial on inertia.
 
 public section
 
-open AlgHom TensorProduct
+open AlgHom TensorProduct ValuativeRel
 
 namespace TauCeti.MaxUnramifiedCompletion
 
@@ -276,7 +282,7 @@ theorem kottwitzSetToWeilH1Hom_apply (x : KottwitzSet E H) :
 
 end IsCocomm
 
-/-! ### General linear, special linear and diagonalizable groups -/
+/-! ### General linear groups, special linear groups, tori and diagonalizable groups -/
 
 variable (E) in
 /-- **`B(GL_n) = H¹(W_E, GL_n(Lˢ))`**, by Hilbert 90 over `Breve E`. -/
@@ -297,6 +303,16 @@ theorem kottwitzSetToWeilH1_specialLinear_bijective (n : ℕ) :
     (CommHopfAlgCat.ofIso (SpecialLinear.coordinateHopfAlgebraBaseChangeIso.{u, u} E
       (Breve E) n)).subsingleton_nonabelianH1_galoisPoints
   kottwitzSetToWeilH1_bijective E _
+
+/-- **`B(T) = H¹(W_E, T(Lˢ))` for every torus `T` over `E`**, by the vanishing of the Galois
+cohomology of tori over `Breve E`. -/
+theorem _root_.TauCeti.torusCommHopfAlgProperty.kottwitzSetToWeilH1_bijective
+    {T : FiniteTypeCommHopfAlgCat.{u, u} E} (hT : torusCommHopfAlgProperty E T) :
+    Function.Bijective (kottwitzSetToWeilH1 E T) :=
+  have : Subsingleton (GaloisH1 (Breve E) (Breve E ⊗[E] T)) :=
+    (hT.baseChange (Breve E)).subsingleton_nonabelianH1_of_isAlgClosed_residueField 𝒪[Breve E]
+      (SeparableClosure (Breve E))
+  MaxUnramifiedCompletion.kottwitzSetToWeilH1_bijective E T
 
 variable (E) in
 /-- **`B(D(M)) = H¹(W_E, D(M)(Lˢ))` for a free abelian group `M`**, where `D(M) = Spec E[M]` is the
