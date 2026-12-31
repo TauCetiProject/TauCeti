@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.State.Space
+import TauCeti.Analysis.CStarAlgebra.SelfAdjointSpectrumInterval
 import TauCeti.Analysis.CStarAlgebra.State.Spectrum
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
@@ -20,6 +21,8 @@ possibly nonunital C⋆-algebra `A` separate points without assuming `[Nontrivia
   `TauCeti.forall_mem_stateSpace_apply_eq_zero_iff`,
   `TauCeti.eq_of_forall_mem_stateSpace_apply_eq`, and `TauCeti.forall_mem_stateSpace_apply_eq_iff`:
   states separate all elements of `A`.
+* `LinearMap.map_nonneg_of_norm_map_le_of_map_one`: a unital linear contraction between unital
+  C⋆-algebras is positive.
 
 ## References
 
@@ -76,3 +79,35 @@ theorem forall_mem_stateSpace_apply_eq_iff {a b : A} :
   ⟨eq_of_forall_mem_stateSpace_apply_eq, fun h _ _ => h ▸ rfl⟩
 
 end TauCeti
+
+/-- **Unital contractions are positive.** A linear map between unital C⋆-algebras which does not
+increase norms and preserves the unit maps positive elements to positive elements. -/
+theorem LinearMap.map_nonneg_of_norm_map_le_of_map_one {A B : Type*} [CStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    (T : A →ₗ[ℂ] B) (hT : ∀ a, ‖T a‖ ≤ ‖a‖) (h1 : T 1 = 1) {a : A} (ha : 0 ≤ a) : 0 ≤ T a := by
+  -- `T a` is self-adjoint: `φ ∘ T` is a unital contractive functional for every state `φ` of `B`.
+  have hsa : IsSelfAdjoint (T a) := by
+    refine TauCeti.eq_of_forall_mem_stateSpace_apply_eq fun φ hφ ↦ ?_
+    let f : A →L[ℂ] ℂ := (toStrongDual φ).comp (T.mkContinuous 1 fun x ↦ by simpa using hT x)
+    have hf (x : A) : f x = φ (T x) := by simp [f]
+    have hf1 : f 1 = 1 := by rw [hf, h1, TauCeti.map_one_of_mem_stateSpace hφ]
+    have hnorm : ‖f‖ = 1 := by
+      refine le_antisymm (f.opNorm_le_bound zero_le_one fun x ↦ ?_) ?_
+      · rw [hf, one_mul]
+        exact (TauCeti.norm_apply_le_of_mem_stateSpace hφ _).trans (hT x)
+      · have : Nontrivial B := TauCeti.nontrivial_of_mem_stateSpace hφ
+        have : Nontrivial A := ⟨1, 0, fun h ↦ one_ne_zero (h1.symm.trans (by rw [h, map_zero]))⟩
+        simpa [hf1] using f.le_opNorm 1
+    have hpos : 0 ≤ φ (T a) := by
+      have hmono : Monotone f := by
+        rw [ContinuousLinearMap.monotone_iff_opNorm_eq_map_one, hnorm, hf1, Complex.ofReal_one]
+      simpa [hf] using hmono ha
+    have hstar := map_star (TauCeti.StateSpace.toPositiveLinearMap ⟨φ, hφ⟩) (T a)
+    simp only [TauCeti.StateSpace.toPositiveLinearMap_apply] at hstar
+    rw [hstar, (IsSelfAdjoint.of_nonneg hpos).star_eq]
+  -- With `t = ‖a‖`, positivity of `a` and of `T a` are `‖t - a‖ ≤ t` and `‖t - T a‖ ≤ t`.
+  refine (hsa.nonneg_iff_norm_algebraMap_sub_le (hT a)).2 ?_
+  have h := (ha.isSelfAdjoint.nonneg_iff_norm_algebraMap_sub_le le_rfl).1 ha
+  refine le_trans (le_of_eq_of_le ?_ (hT _)) h
+  rw [map_sub, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
+    LinearMap.map_smul_of_tower, h1]
