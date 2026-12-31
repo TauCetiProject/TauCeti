@@ -203,17 +203,6 @@ theorem singularHomologyFunctor_map_pontryaginMul {f : C(X, Y)} (hf : f.IsHMap) 
   rw [pontryaginMul_map_map, ← hf', pontryaginMul_apply, TopCat.singularHomologyCrossPairing_def]
   simp only [Functor.map_comp, CategoryTheory.comp_apply]
 
-/-- A continuous map which sends the unit to the unit sends the class of the unit to the class of
-the unit. -/
-theorem singularHomologyFunctor_map_singularHomology₀Section_e {f : C(X, Y)}
-    (hf : f HSpace.e = HSpace.e) (r : A) :
-    ((singularHomologyFunctor (ModuleCat.{w} k) 0).obj (ModuleCat.of k A)).map (TopCat.ofHom f)
-        (singularHomology₀Section (ModuleCat.of k A) (X := TopCat.of X) HSpace.e r) =
-      singularHomology₀Section (ModuleCat.of k A) (X := TopCat.of Y) HSpace.e r :=
-  (ConcreteCategory.congr_hom (singularHomology₀Section_naturality (ModuleCat.of k A)
-    (TopCat.ofHom f) HSpace.e) r).trans <| congrArg
-      (fun y ↦ singularHomology₀Section (ModuleCat.of k A) (X := TopCat.of Y) y r) hf
-
 /-- **Cross products are Pontryagin products**: in the homology of the product `X × Y` of two
 H-spaces, the product of the images of `a` and `b` under the inclusions `x ↦ (x, e)` and
 `y ↦ (e, y)` of the factors is the cross product `a × b`. -/

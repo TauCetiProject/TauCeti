@@ -45,9 +45,9 @@ by cross products. So cross products and Bocksteins of cross products generate t
 * `TopCat.exists_generator_Tor_eq_singularHomologyBocksteinOfRegular` and
   `TopCat.exists_generator_Tor_eq_singularHomologyBocksteinPow`: that image as a generator of `Tor₁`
   of two cyclic submodules.
-* `TopCat.eq_top_of_singularHomologyCross_mem_of_singularHomologyBockstein_mem`:
-  over a principal ideal domain, a submodule of `Hₘ₊₁(X × Y; k)` containing all cross products and
-  all Bocksteins of cross products is everything.
+* `eq_top_of_forall_singularHomologyCross_mem_of_forall_singularHomologyBocksteinOfRegular_mem`
+  (in the namespace `TopCat`): over a principal ideal domain, a submodule of `Hₘ₊₁(X × Y; k)`
+  containing all cross products and all Bocksteins of cross products is everything.
 
 ## References
 
@@ -313,7 +313,7 @@ Then a submodule of `Hₘ₊₁(X × Y; k)` is everything if it contains the cro
 classes with coefficients in `k` and, for `t ∈ T`, the Bocksteins `β (x × y)` of the cross products
 of classes of positive degree with coefficients in `k/t`. For a discrete valuation ring `T` can be
 the set of powers of a uniformizer. -/
-theorem eq_top_of_singularHomologyCross_mem_of_singularHomologyBockstein_mem
+theorem eq_top_of_forall_singularHomologyCross_mem_of_forall_singularHomologyBocksteinOfRegular_mem
     [IsDomain k] [IsPrincipalIdealRing k] {T : Set k}
     (hT : ∀ r : k, r ≠ 0 → ∃ t ∈ T, Associated r t) {X Y : TopCat.{w}} {m : ℕ}
     {S : Submodule k (((singularHomologyFunctor (ModuleCat.{w} k) (m + 1)).obj

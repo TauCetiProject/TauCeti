@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
-public import Mathlib.LinearAlgebra.TensorProduct.Vanishing
 public import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import Mathlib.RingTheory.Finiteness.Cardinality
-import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Vanishing
 
 /-!
 # Torsion and the kernel of `M ⊗ N → M ⊗ P`
@@ -30,8 +27,8 @@ with `r ≠ 0`, span the kernel of `M ⊗ N → M ⊗ P` (`TauCeti.ker_lTensor_e
 `P` is projective that kernel is `Tor₁^R(M, P ⧸ N)`, and the elements are those of Mac Lane's
 presentation of the torsion product. The proof writes an element of the kernel as a finite sum
 `∑ᵢ mᵢ ⊗ nᵢ` for which `∑ᵢ mᵢ ⊗ f nᵢ` vanishes for the trivial reason
-(`TauCeti.lTensor_eq_zero_iff_exists_vanishesTrivially`, over any commutative ring), and
-diagonalises the resulting finite system of relations by the Smith normal form.
+(`TauCeti.lTensor_eq_zero_iff_exists_vanishesTrivially`), and diagonalises the resulting finite system
+of relations by the Smith normal form.
 
 ## References
 
@@ -80,36 +77,6 @@ section Kernel
 
 variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [AddCommGroup P] [Module R P] {f : N →ₗ[R] P}
-
-/-- An element of `M ⊗[R] N` dies in `M ⊗[R] P` exactly when it can be written as a finite sum
-`∑ᵢ mᵢ ⊗ nᵢ` such that `∑ᵢ mᵢ ⊗ f nᵢ` vanishes trivially, that is, by finitely many linear relations
-between the `mᵢ`. In Mathlib's `TensorProduct.vanishesTrivially_iff_sum_tmul_eq_zero` the `mᵢ` have
-to generate `M`; here `M` is arbitrary and the expression is chosen. -/
-theorem lTensor_eq_zero_iff_exists_vanishesTrivially {z : M ⊗[R] N} :
-    f.lTensor M z = 0 ↔ ∃ (l : ℕ) (m : Fin l → M) (n : Fin l → N),
-      z = ∑ i, m i ⊗ₜ n i ∧ VanishesTrivially R m (f ∘ n) := by
-  refine ⟨fun hz ↦ ?_, ?_⟩
-  · obtain ⟨M₁, hM₁, z₁, rfl⟩ := TensorProduct.exists_of_fg z
-    have h₁ : (M₁.subtype).rTensor P (f.lTensor M₁ z₁) = 0 := by
-      rwa [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-        ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply]
-    obtain ⟨M₂, h, hM₂, h₂⟩ := TensorProduct.eq_zero_of_fg_of_subtype_eq_zero hM₁ h₁
-    have : Module.Finite R M₂ := Module.Finite.iff_fg.2 hM₂
-    obtain ⟨l, m, hm⟩ := Module.Finite.exists_fin (R := R) (M := M₂)
-    obtain ⟨n, hn⟩ := exists_eq_sum_tmul_of_span_eq_top hm
-      (TensorProduct.comm R M₂ N ((inclusion h).rTensor N z₁))
-    replace hn : (inclusion h).rTensor N z₁ = ∑ i, m i ⊗ₜ n i :=
-      (TensorProduct.comm R M₂ N).injective (hn.trans (by simp))
-    obtain ⟨k, a, y, hy, ha⟩ : VanishesTrivially R m (f ∘ n) :=
-      vanishesTrivially_of_sum_tmul_eq_zero R hm <| by
-        rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-          ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, hn] at h₂
-        simpa using h₂
-    refine ⟨l, fun i ↦ m i, n, ?_, k, a, y, hy, fun j ↦ by simpa using congrArg M₂.subtype (ha j)⟩
-    rw [← subtype_comp_inclusion M₁ M₂ h, LinearMap.rTensor_comp_apply, hn]
-    simp
-  · rintro ⟨l, m, n, rfl, h⟩
-    simpa using sum_tmul_eq_zero_of_vanishesTrivially R h
 
 /-- **The kernel of `M ⊗ N → M ⊗ P` over a principal ideal domain**, for an injective map
 `f : N → P`: it is spanned by the pure tensors `m ⊗ n` for which there are `r ≠ 0` and `p` with
