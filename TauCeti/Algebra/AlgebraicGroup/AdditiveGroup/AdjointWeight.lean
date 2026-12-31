@@ -36,7 +36,7 @@ for `G = 𝔾ₐ` the Frobenius has differential zero. If `x` and `x'` have the 
 same differential, let `n ≥ 2` be the smallest degree in which their coefficients `γₙ ∘ x` and
 `γₙ ∘ x'` differ. The difference of these two functionals is a tangent vector of `G` of weight `αⁿ`.
 Hence `x = x'` if no `αⁿ` with `n ≥ 2` is a weight of `D(X)` on `Lie G`, for instance if `α` is a
-root of a split reductive group.
+root of a split reductive group over a base with connected spectrum.
 
 ## Main results
 

@@ -47,13 +47,16 @@ The proof has three steps.
 * By flatness, density in the geometric fibres is enough for homomorphisms over `R` and over every
   `R`-algebra (`TauCeti.HopfIdeal.bialgHom_tensorProduct_ext_of_flat`).
 
-In characteristic zero it is enough to know the differential at the root vectors `X_i` for `i ∈ b`.
-In characteristic `p` it is not. Let `F` be the Frobenius of `SL₂` and `c` a point of the diagonal
-torus which is not central. The homomorphisms `(id, F)` and `(id, c F c⁻¹)` from `SL₂` to
+For a pinned reductive group over a domain of characteristic zero, two homomorphisms which agree on
+`T` are equal if their differentials agree at the root vectors of the simple roots
+(`TauCeti.Pinning.hom_ext`). Over a field of characteristic `p` this fails. Let `F` be the Frobenius
+of `SL₂` and `c` a rational point of the diagonal torus which is not central; there is one if the
+field has more than three elements. The homomorphisms `(id, F)` and `(id, c F c⁻¹)` from `SL₂` to
 `SL₂ × SL₂` agree on the diagonal torus and have the same differential, but they are different. Here
 `p α` is a weight of the torus on the Lie algebra of the target, through `F`. If the multiples
-`n α_i` with `n ≥ 2` are not weights on the Lie algebra of the target, then the root vectors do
-suffice (`TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_rootVector`).
+`n α_i` with `n ≥ 2` are not weights on the Lie algebra of the target, then agreement on `T` and at
+the root vectors `X_i` for `i ∈ b` does suffice
+(`TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_rootVector`).
 
 Homomorphisms are written contravariantly on coordinate Hopf algebras.
 
