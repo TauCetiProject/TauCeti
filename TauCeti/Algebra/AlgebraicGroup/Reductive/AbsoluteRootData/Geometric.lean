@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Profinite
-public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Descent
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Galois
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Points
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PointAction
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.GeometricModel
 import TauCeti.Algebra.Group.Subgroup.Finite
 
@@ -40,41 +40,6 @@ public section
 noncomputable section
 
 universe u v w z
-
-namespace MonoidHom
-
-variable {k : Type u} [Field k] {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-  {P : RootDatum ι X Y} {b : P.Base}
-
-/-- Transport torus points by the Galois actions on scalars and on the character lattice. -/
-def torusPointAction (a : Field.absoluteGaloisGroup k →* b.basedAut) :
-    Field.absoluteGaloisGroup k →* MulAut (Multiplicative X →* (AlgebraicClosure k)ˣ) :=
-  let e := Field.absoluteGaloisGroup.toAlgEquiv (k := k)
-  let ρ := (P.weightRepresentation (b.basedAut.subtype.comp a)).comp e.symm.toMonoidHom
-  (Representation.diagonalizablePointsAction ρ).comp e.toMonoidHom
-
-/-- The action is induced by the weight representation via the scalar action
-on points of a diagonalizable group. -/
-theorem torusPointAction_def (a : Field.absoluteGaloisGroup k →* b.basedAut) :
-    a.torusPointAction =
-      let e := Field.absoluteGaloisGroup.toAlgEquiv (k := k)
-      let ρ := (P.weightRepresentation (b.basedAut.subtype.comp a)).comp e.symm.toMonoidHom
-      (Representation.diagonalizablePointsAction ρ).comp e.toMonoidHom :=
-  (rfl)
-
-/-- Apply the inverse action to the character and the direct action to its value. -/
-@[simp]
-theorem torusPointAction_apply (a : Field.absoluteGaloisGroup k →* b.basedAut)
-    (σ : Field.absoluteGaloisGroup k) (t : Multiplicative X →* (AlgebraicClosure k)ˣ) (x : X) :
-    (a.torusPointAction σ t (.ofAdd x) : AlgebraicClosure k) =
-      Field.absoluteGaloisGroup.toAlgEquiv σ (t (.ofAdd ((a σ).val.weightEquiv.symm x))) := by
-  simp only [torusPointAction_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    Representation.coe_diagonalizablePointsAction_apply, toAdd_ofAdd, map_inv,
-    MulEquiv.symm_apply_apply, RootPairing.weightRepresentation_apply, Subgroup.coe_subtype]
-  rw [← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply,
-    RootPairing.Equiv.weightEquiv_inv, LinearEquiv.coe_inv]
-
-end MonoidHom
 
 namespace TauCeti.LanglandsDual
 
@@ -142,6 +107,8 @@ theorem galoisAction_finite : Set.Finite (Set.range A.galoisAction) := by
 theorem isOpen_ker_galoisAction :
     IsOpen (A.galoisAction.ker : Set (Field.absoluteGaloisGroup k)) := by
   rw [A.galoisAction_def]
+  -- Restriction has domain Gal(AlgebraicClosure k/k), the definition of Field.absoluteGaloisGroup.
+  erw [← MonoidHom.comap_ker, Subgroup.coe_comap]
   exact (isOpen_discrete (A.splittingAction.ker : Set _)).preimage
     (InfiniteGalois.restrictNormalHom_continuous A.splittingField.toIntermediateField)
 

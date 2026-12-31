@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 
@@ -138,6 +139,26 @@ namespace Pinning
 
 variable [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)]
 
+section
+
+variable (p : Pinning R H r) {S : Type*} [CommRing S] [Algebra R S]
+
+/-- The subgroup of points of the Borel selected by the pinning. -/
+noncomputable abbrev borelPoints : Subgroup (WithConv (H →ₐ[R] S)) :=
+  CommHopfAlgCat.quotientPointsSubgroup H p.borel (CommAlgCat.of R S)
+
+/-- A point lies in the pinned Borel precisely when it vanishes on its defining ideal. -/
+theorem mem_borelPoints_iff (g : WithConv (H →ₐ[R] S)) :
+    g ∈ p.borelPoints ↔ ∀ f : H, f ∈ p.borel → g.ofConv f = 0 :=
+  CommHopfAlgCat.mem_quotientPointsSubgroup_iff H p.borel (CommAlgCat.of R S) g
+
+end
+
+/-- A pinned group over a field is connected, because it is reductive. -/
+theorem connectedSpace {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    [Algebra.Smooth k H] (P : Pinning k H r) : ConnectedSpace (PrimeSpectrum H) :=
+  P.reductive.reductiveCommHopfAlgProperty.geometricallyConnected.connectedSpace
+
 /-- The chosen root vector is the image of `1` in the trivialized simple root space. -/
 noncomputable def rootVector (P : Pinning R H r)
     (α : {α // P.torus.IsSimpleRoot P.borel α}) :
@@ -174,6 +195,14 @@ theorem smul_rootVector_injective (P : Pinning R H r)
   (P.rootSpaceEquiv α).injective <| Subtype.ext <| by
     rw [coe_rootSpaceEquiv_apply, coe_rootSpaceEquiv_apply]
     exact h
+
+/-- The chosen root vectors are nonzero, because a connected spectrum is nonempty, so the base ring
+is nontrivial. -/
+@[simp↓]
+theorem rootVector_ne_zero (P : Pinning R H r)
+    (α : {α // P.torus.IsSimpleRoot P.borel α}) : P.rootVector α ≠ 0 := fun h ↦ by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  exact one_ne_zero (α := R) (P.smul_rootVector_injective α (by simp only [h, smul_zero]))
 
 /-- Equal pinnings have the same root vector at every simple root. The index types of the two
 families of root vectors depend on the pinnings, so the root vectors are compared at a character

@@ -89,6 +89,13 @@ theorem torusPoints_apply (t : Multiplicative X →* Rˣ) (f : H) :
     (M.torusPoints t).ofConv f = (M.torusPointsMulEquiv t).ofConv (T.coordinateMap.hom f) := by
   rw [torusPoints, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply, MulEquiv.coe_toMonoidHom]
 
+/-- The points of the maximal torus, in the coordinates of the root datum, are its points in the
+original split coordinates. -/
+theorem range_torusPoints :
+    (M.torusPoints (R := R)).range = (T.coordinateMap.hom.mapDomain (A := R)).range := by
+  rw [torusPoints, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.mpr M.torusPointsMulEquiv.surjective, ← MonoidHom.range_eq_map]
+
 /-- The inclusion of the maximal torus is injective on `R`-points. Distinct homomorphisms
 from the character lattice to `Rˣ` give distinct points of the ambient group. -/
 theorem torusPoints_injective : Function.Injective (M.torusPoints (R := R)) :=
@@ -146,6 +153,17 @@ theorem cocharacter_def (y : Y) :
       T.coordinateMap.hom.cocharacter (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative :=
   (rfl)
 
+/-- The pairing of a weight and a coweight, viewed as a character and a cocharacter of the split
+torus, is the pairing of the root datum. -/
+-- The priority is high because `SplitTorus.pairing_eq_dotPairing` also matches and would expand the
+-- pairing in coordinates.
+@[simp high]
+theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
+    DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv x))
+      (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative = P.toLinearMap x y := by
+  rw [DiagonalizableGroup.pairing_def]
+  simp [M.cocharacterEquiv_apply]
+
 /-- Evaluation of the algebraic cocharacter is the lattice formula on points. -/
 @[simp]
 theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u : Aˣ) :
@@ -164,5 +182,19 @@ theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u 
   exact h.symm
 
 end SplitMaximalTorus.RootModel
+
+/-- Every point given by the model of the pinned torus lies in the pinned Borel. -/
+@[simp↓]
+theorem Pinning.torusPoints_mem_borelPoints {R : Type u} [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {L : _root_.CommHopfAlgCat.{u} R}
+    [Algebra.Smooth R L] {n : ℕ} (p : Pinning R L n)
+    {S : Type*} [CommRing S] [Algebra R S]
+    {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    {P : RootDatum ι X Y} {b : P.Base} (M : p.torus.RootModel p.borel b)
+    (t : Multiplicative X →* Sˣ) : M.torusPoints t ∈ p.borelPoints := by
+  rw [Pinning.mem_borelPoints_iff]
+  intro f hf
+  rw [SplitMaximalTorus.RootModel.torusPoints_apply,
+    (p.torus.mem_definingIdeal f).mp (p.borel_le_torus hf), map_zero]
 
 end TauCeti
