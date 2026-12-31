@@ -127,7 +127,6 @@ theorem exists_strictMono_mem_periodicSolutions_tendstoUniformly
     ((ha.isCompact_insert_range.prod (isCompact_Icc.prod hK)).exists_bound_of_continuousOn
       hG.continuousOn).imp fun _ hB n t ht p hp ↦
         hB _ ⟨mem_insert_of_mem _ (mem_range_self n), ht, hp⟩
-  have hγc (n : ℕ) : Continuous (γ n) := continuous_of_mem_periodicSolutions (hγ n)
   -- Along each orbit, `e ∘ γ n` has velocity `G (a n, t, γ n t)`.
   have hy (n : ℕ) (t : ℝ) : HasDerivAt (e ∘ γ n) (G (a n, t, γ n t)) t := by
     have h := ((mem_periodicSolutions.1 (hγ n)).1 t).hasDerivAt_comp_graph (f := fun _ ↦ e)
@@ -154,14 +153,17 @@ theorem exists_strictMono_mem_periodicSolutions_tendstoUniformly
       he_inj (by simp)).comp_continuous hyc hyK
   -- The velocities converge pointwise and boundedly, so `y` solves the pushforward `Y` of `X a₀`.
   let Y : ℝ → F → F := fun t v ↦ G (a₀, t, invFunOn e K v)
-  have hyd (t : ℝ) : HasDerivAt y (Y t (y t)) t :=
-    hasDerivAt_of_tendsto_of_norm_le (fun n ↦ hy (ψ n))
-      (fun n ↦ hG.comp (continuous_const.prodMk (continuous_id.prodMk (hγc _))))
-      hconv.tendsto_at
-      (fun τ ↦ hG.continuousAt.tendsto.comp ((ha.comp hψ.tendsto_atTop).prodMk_nhds
+  have hyd (t : ℝ) : HasDerivAt y (Y t (y t)) t := by
+    obtain ⟨B, hB⟩ := hbound (|t| + 1)
+    have hnear : ∀ᶠ τ in 𝓝 t, τ ∈ Icc (-(|t| + 1)) (|t| + 1) :=
+      Icc_mem_nhds (by linarith [neg_abs_le t]) (by linarith [le_abs_self t])
+    exact hasDerivAt_of_tendsto_of_norm_le (f' := fun n τ ↦ G (a (ψ n), τ, γ (ψ n) τ))
+      (g := fun τ ↦ Y τ (y τ)) (.of_forall fun p ↦ hy (ψ p.1) p.2)
+      ((hnear.prod_inr atTop).mono fun p hp ↦ hB _ p.2 hp _ (hγK _ p.2))
+      (.of_forall hconv.tendsto_at)
+      (.of_forall fun τ ↦ hG.continuousAt.tendsto.comp ((ha.comp hψ.tendsto_atTop).prodMk_nhds
         (tendsto_const_nhds.prodMk_nhds (hlim τ))))
-      (fun T ↦ (hbound T).imp fun _ hB ↦ Eventually.of_forall fun n τ hτ ↦ hB _ τ hτ _ (hγK _ τ))
-      (hG.comp (continuous_const.prodMk (continuous_id.prodMk hinv))) t
+      (hG.comp (continuous_const.prodMk (continuous_id.prodMk hinv))).continuousAt
   -- Since `d e` is injective, `y` is read through `e` from a periodic solution of `X a₀` in `K`.
   obtain ⟨x, hx, hxK, rfl⟩ := exists_mem_periodicSolutions_comp_eq (X := X a₀) hK he_inj
     hde (fun t p hp ↦ congrArg (fun q ↦ G (a₀, t, q)) (he_inj.leftInvOn_invFunOn hp)) hyper hyd hyK

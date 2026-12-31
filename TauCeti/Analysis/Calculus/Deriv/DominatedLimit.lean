@@ -5,24 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+
+import Mathlib.Analysis.Normed.Module.Completion
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Derivatives of limits under dominated convergence of the derivatives
 
-Let `f i : ℝ → F` be differentiable curves in a Banach space with continuous derivatives `f' i`,
-converging pointwise to `y` along a countably generated filter. If the derivatives converge
-pointwise to a continuous `g` and are eventually bounded on each interval `[-T, T]`, then `y` is
-differentiable with derivative `g` (`TauCeti.hasDerivAt_of_tendsto_of_norm_le`).
+Let `f i : ℝ → F` be curves in a normed space, differentiable near `t` with derivatives `f' i`, and
+converging pointwise to `y` near `t` along a countably generated filter. If the derivatives are
+bounded near `t`, uniformly in `i`, and converge pointwise near `t` to a function `g` that is
+continuous at `t`, then `y` is differentiable at `t` with derivative `g t`
+(`TauCeti.hasDerivAt_of_tendsto_of_norm_le`).
 
-Each curve is the integral of its derivative, `f i t - f i 0 = ∫₀ᵗ f' i`. By dominated convergence
-these integrals converge to `∫₀ᵗ g`, so `y t - y 0 = ∫₀ᵗ g`, and the fundamental theorem of
-calculus differentiates the right side. Unlike Mathlib's `hasDerivAt_of_tendstoUniformly` and its
-variants, the derivatives need not converge uniformly on any set. This is the form in which the
-derivative passes to the limit along a subsequence of solutions of `x' = X_n(t, x)` extracted by
-the Arzelà–Ascoli theorem: the fields along the solutions converge pointwise, and boundedly, to
-the limit field along the limit curve.
+In a Banach space each curve is the integral of its derivative, `f i s - f i t = ∫ₜˢ f' i`. By
+dominated convergence these integrals converge to `∫ₜˢ g`, so `y s - y t = ∫ₜˢ g`, and the
+fundamental theorem of calculus differentiates the right side. An incomplete space is embedded in
+its completion. Unlike Mathlib's `hasDerivAt_of_tendstoUniformlyOnFilter` and its variants, the
+derivatives need not converge uniformly on any set. This is the form in which the derivative passes
+to the limit along a subsequence of solutions of `x' = X_n(t, x)` extracted by the Arzelà–Ascoli
+theorem: the fields along the solutions converge pointwise, and boundedly, to the limit field along
+the limit curve. It is also the form that applies when `f i` and `f' i` are integrals that converge
+by dominated convergence.
 -/
 
 public section
@@ -31,34 +36,70 @@ open Set Filter Topology MeasureTheory
 
 namespace TauCeti
 
-variable {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-  {l : Filter ι} [l.IsCountablyGenerated] [l.NeBot] {f f' : ι → ℝ → F} {y g : ℝ → F}
+variable {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {l : Filter ι} [l.NeBot]
+  {f f' : ι → ℝ → F} {y g : ℝ → F}
 
-/-- **A pointwise limit of curves whose derivatives converge boundedly.** Let `f i` be curves with
-continuous derivatives `f' i`, converging pointwise to `y`. If the derivatives converge pointwise
-to a continuous `g`, and are eventually bounded on each interval `[-T, T]` by a constant, then `y`
-has derivative `g`. -/
-theorem hasDerivAt_of_tendsto_of_norm_le (hf : ∀ i t, HasDerivAt (f i) (f' i t) t)
-    (hf' : ∀ i, Continuous (f' i)) (hfy : ∀ t, Tendsto (fun i ↦ f i t) l (𝓝 (y t)))
-    (hf'g : ∀ t, Tendsto (fun i ↦ f' i t) l (𝓝 (g t)))
-    (hbound : ∀ T, ∃ B, ∀ᶠ i in l, ∀ t ∈ Icc (-T) T, ‖f' i t‖ ≤ B) (hg : Continuous g)
-    (t : ℝ) : HasDerivAt y (g t) t := by
-  -- The limit is the integral of `g`: pass to the limit in `f i s - f i 0 = ∫₀ˢ f' i`.
-  have hint (s : ℝ) : y s - y 0 = ∫ τ in (0 : ℝ)..s, g τ := by
-    obtain ⟨B, hB⟩ := hbound |s|
-    have h₁ : Tendsto (fun i ↦ ∫ τ in (0 : ℝ)..s, f' i τ) l (𝓝 (∫ τ in (0 : ℝ)..s, g τ)) := by
-      refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ B)
-        (Eventually.of_forall fun i ↦ (hf' i).aestronglyMeasurable)
-        (hB.mono fun i hi ↦ ae_of_all _ fun τ hτ ↦ hi τ ?_) intervalIntegrable_const
-        (ae_of_all _ fun τ _ ↦ hf'g τ)
-      -- A time between `0` and `s` lies in `[-|s|, |s|]`.
-      rcases mem_uIcc.1 (uIoc_subset_uIcc hτ) with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
-        exact ⟨by linarith [neg_abs_le s, abs_nonneg s], by linarith [le_abs_self s, abs_nonneg s]⟩
-    refine tendsto_nhds_unique (((hfy s).sub (hfy 0)).congr fun i ↦ ?_) h₁
-    exact (intervalIntegral.integral_eq_sub_of_hasDerivAt (fun τ _ ↦ hf i τ)
-      ((hf' i).intervalIntegrable _ _)).symm
-  -- Differentiate `y s = y 0 + ∫₀ˢ g`.
-  exact (((hg.integral_hasStrictDerivAt 0 t).hasDerivAt).const_add (y 0)).congr_of_eventuallyEq
-    (Eventually.of_forall fun s ↦ eq_add_of_sub_eq' (hint s))
+private theorem hasDerivAt_of_tendsto_of_norm_le_aux [CompleteSpace F] [l.IsCountablyGenerated]
+    {t B : ℝ} (hf : ∀ᶠ p in l ×ˢ 𝓝 t, HasDerivAt (f p.1) (f' p.1 p.2) p.2)
+    (hbound : ∀ᶠ p in l ×ˢ 𝓝 t, ‖f' p.1 p.2‖ ≤ B)
+    (hfy : ∀ᶠ s in 𝓝 t, Tendsto (f · s) l (𝓝 (y s)))
+    (hf'g : ∀ᶠ s in 𝓝 t, Tendsto (f' · s) l (𝓝 (g s))) (hg : ContinuousAt g t) :
+    HasDerivAt y (g t) t := by
+  -- All the hypotheses hold on a ball around `t`, for eventually all `i`.
+  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 (hf.and hbound)
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 (hq.and (hfy.and hf'g))
+  have hsub {s : ℝ} (hs : s ∈ Metric.ball t ε) : uIcc t s ⊆ Metric.ball t ε :=
+    (convex_ball t ε).ordConnected.uIcc_subset (Metric.mem_ball_self hε) hs
+  have hderiv {i : ι} (hi : p i) {s : ℝ} (hs : s ∈ Metric.ball t ε) : deriv (f i) s = f' i s :=
+    (hpq hi (hball s hs).1).1.deriv
+  have hlim {s : ℝ} (hs : s ∈ Metric.ball t ε) : Tendsto (fun i ↦ deriv (f i) s) l (𝓝 (g s)) :=
+    (hball s hs).2.2.congr' (hp.mono fun i hi ↦ (hderiv hi hs).symm)
+  have hnorm {i : ι} (hi : p i) {s : ℝ} (hs : s ∈ Metric.ball t ε) : ‖deriv (f i) s‖ ≤ B :=
+    hderiv hi hs ▸ (hpq hi (hball s hs).1).2
+  -- The limit is the integral of `g`: pass to the limit in `f i s - f i t = ∫ₜˢ f' i`.
+  have hint {s : ℝ} (hs : s ∈ Metric.ball t ε) : y s - y t = ∫ τ in t..s, g τ := by
+    have hsub' : uIoc t s ⊆ Metric.ball t ε := uIoc_subset_uIcc.trans (hsub hs)
+    have h₁ : Tendsto (fun i ↦ ∫ τ in t..s, deriv (f i) τ) l (𝓝 (∫ τ in t..s, g τ)) :=
+      intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ B)
+        (.of_forall fun i ↦ (stronglyMeasurable_deriv (f i)).aestronglyMeasurable)
+        (hp.mono fun i hi ↦ ae_of_all _ fun τ hτ ↦ hnorm hi (hsub' hτ)) intervalIntegrable_const
+        (ae_of_all _ fun τ hτ ↦ hlim (hsub' hτ))
+    refine tendsto_nhds_unique (((hball s hs).2.1.sub
+      (hball t (Metric.mem_ball_self hε)).2.1).congr' (hp.mono fun i hi ↦ ?_)) h₁
+    refine (intervalIntegral.integral_deriv_eq_sub (fun τ hτ ↦
+      (hpq hi (hball τ (hsub hs hτ)).1).1.differentiableAt) ?_).symm
+    exact intervalIntegrable_const.mono_fun' (stronglyMeasurable_deriv (f i)).aestronglyMeasurable
+      ((ae_restrict_iff' measurableSet_uIoc).2 (ae_of_all _ fun τ hτ ↦ hnorm hi (hsub' hτ)))
+  -- Differentiate `y s = y t + ∫ₜˢ g`.
+  have hgm : StronglyMeasurableAtFilter g (𝓝 t) := ⟨Metric.ball t ε, Metric.ball_mem_nhds t hε,
+    aestronglyMeasurable_of_tendsto_ae l
+      (fun i ↦ (stronglyMeasurable_deriv (f i)).aestronglyMeasurable)
+      ((ae_restrict_iff' measurableSet_ball).2 (ae_of_all _ fun τ hτ ↦ hlim hτ))⟩
+  exact ((intervalIntegral.integral_hasDerivAt_right .refl hgm hg).const_add
+    (y t)).congr_of_eventuallyEq <| eventually_of_mem (Metric.ball_mem_nhds t hε) fun s hs ↦
+      eq_add_of_sub_eq' (hint hs)
+
+/-- **A pointwise limit of curves whose derivatives converge boundedly.** Let `f i` be curves that
+have derivatives `f' i` near `t`, bounded by a constant, and that converge pointwise to `y` near
+`t`. If the derivatives converge pointwise near `t` to a function `g` that is continuous at `t`,
+then `y` has derivative `g t` at `t`. -/
+theorem hasDerivAt_of_tendsto_of_norm_le [l.IsCountablyGenerated] {t B : ℝ}
+    (hf : ∀ᶠ p in l ×ˢ 𝓝 t, HasDerivAt (f p.1) (f' p.1 p.2) p.2)
+    (hbound : ∀ᶠ p in l ×ˢ 𝓝 t, ‖f' p.1 p.2‖ ≤ B)
+    (hfy : ∀ᶠ s in 𝓝 t, Tendsto (f · s) l (𝓝 (y s)))
+    (hf'g : ∀ᶠ s in 𝓝 t, Tendsto (f' · s) l (𝓝 (g s))) (hg : ContinuousAt g t) :
+    HasDerivAt y (g t) t := by
+  -- Embed `F` isometrically in its completion.
+  let L : F →ₗᵢ[ℝ] UniformSpace.Completion F := UniformSpace.Completion.toComplₗᵢ
+  have h := hasDerivAt_of_tendsto_of_norm_le_aux (f := fun i s ↦ L (f i s))
+    (f' := fun i s ↦ L (f' i s)) (y := fun s ↦ L (y s)) (g := fun s ↦ L (g s))
+    (hf.mono fun p hp ↦ L.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt p.2 hp)
+    (hbound.mono fun p hp ↦ (L.norm_map _).trans_le hp)
+    (hfy.mono fun s hs ↦ (L.continuous.tendsto _).comp hs)
+    (hf'g.mono fun s hs ↦ (L.continuous.tendsto _).comp hs) (L.continuous.continuousAt.comp hg)
+  rw [hasDerivAt_iff_isLittleO] at h ⊢
+  refine Asymptotics.IsLittleO.of_norm_left (h.norm_left.congr_left fun s ↦ ?_)
+  rw [← L.norm_map]
+  simp only [map_sub, map_smul]
 
 end TauCeti
