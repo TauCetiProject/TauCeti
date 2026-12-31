@@ -183,9 +183,9 @@ private theorem mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunc
         LaurentSeries.mem_lattice_iff_mem_span_singleton.mp (h.1 #s m hm _ v hv)
     rw [minorSpan_diagonal _ _ he, Submodule.span_singleton_le_iff_mem,
       LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX, LaurentSeries.val_unitX_zpow,
-      ← LaurentSeries.mem_lattice_iff_mem_span_singleton, LaurentSeries.single_mem_lattice_iff,
-      Equiv.sum_comp e fun i ↦ ν i, sum_coe_sort s ν] at h
-    exact h.resolve_left one_ne_zero
+      ← LaurentSeries.mem_lattice_iff_mem_span_singleton] at h
+    have hsum : ∑ b, ν (e b) = ∑ i ∈ s, ν i := (e.sum_comp fun i ↦ ν i).trans (sum_coe_sort s ν)
+    exact hsum ▸ (LaurentSeries.single_mem_lattice_iff.mp h).resolve_left one_ne_zero
   have hdet := LaurentSeries.mem_lattice_iff_mem_span_singleton.mpr <|
     (detSpan_of_mem_minorBoundedLatticeSubfunctor (R := R) (A := .of R k)
       (diagonal_mem_minorBoundedLatticeSubfunctor (.refl ν))).le h.2

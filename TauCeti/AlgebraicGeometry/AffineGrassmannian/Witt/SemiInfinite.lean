@@ -190,10 +190,9 @@ theorem diagGL_smul_mem_semiInfiniteWittLatticeSubfunctor_iff (b : Fin n → ℤ
       Λ ∈ (semiInfiniteWittLatticeSubfunctor p a).obj A := by
   rw [mem_semiInfiniteWittLatticeSubfunctor, mem_semiInfiniteWittLatticeSubfunctor]
   refine forall₄_congr fun K _ _ _ ↦ forall_congr' fun φ ↦ ?_
-  rw [awayNatCastBaseChange_GL_smul, map_diagGL]
-  simp only [map_zpow, Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ
-    (IsLocalization.Away.algebraMap_isUnit _)]
-  exact hasSemiInfinitePosition_diagGL_smul_iff b
+  simpa only [awayNatCastBaseChange_GL_smul, map_diagGL, map_zpow,
+    Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ
+      (IsLocalization.Away.algebraMap_isUnit _)] using hasSemiInfinitePosition_diagGL_smul_iff b
 
 /-- Translation by `diag(p^b)` carries `S_{≤a}` to `S_{≤b+a}`. -/
 theorem diagGL_smul_mem_semiInfiniteLEWittLatticeSubfunctor_iff (b : Fin n → ℤ)
@@ -204,10 +203,9 @@ theorem diagGL_smul_mem_semiInfiniteLEWittLatticeSubfunctor_iff (b : Fin n → �
       Λ ∈ (semiInfiniteLEWittLatticeSubfunctor p a).obj A := by
   rw [mem_semiInfiniteLEWittLatticeSubfunctor, mem_semiInfiniteLEWittLatticeSubfunctor]
   refine forall₄_congr fun K _ _ _ ↦ forall_congr' fun φ ↦ ?_
-  rw [awayNatCastBaseChange_GL_smul, map_diagGL]
-  simp only [map_zpow, Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ
-    (IsLocalization.Away.algebraMap_isUnit _)]
-  exact hasSemiInfinitePositionLE_diagGL_smul_iff b
+  simpa only [awayNatCastBaseChange_GL_smul, map_diagGL, map_zpow,
+    Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ
+      (IsLocalization.Away.algebraMap_isUnit _)] using hasSemiInfinitePositionLE_diagGL_smul_iff b
 
 /-! ### Closedness and local closedness -/
 
