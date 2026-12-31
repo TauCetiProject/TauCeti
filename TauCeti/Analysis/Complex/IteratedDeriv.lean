@@ -18,7 +18,6 @@ import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
-import TauCeti.Analysis.Complex.Basic
 
 /-!
 # Iterated derivatives of holomorphic functions and series of one complex variable
