@@ -16,8 +16,7 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.Star.PartialIsometry
 import TauCeti.Algebra.Star.Projection.Add
 import TauCeti.Algebra.Star.SelfAdjoint
-import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
-import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
@@ -188,26 +187,34 @@ private theorem exists_smul_eq_of_isMinimalProjection_of_isHermitian
     rw [Commute, SemiconjBy, hx_def]; simp only [Matrix.mul_assoc]
     rw [← Matrix.mul_assoc f f, hf.isStarProjection.isIdempotentElem.eq]
   set s := Finset.univ.image hx_herm.eigenvalues
-  set q : ℝ → Matrix m m ℂ := fun μ => cfc (Set.indicator {μ} (1 : ℝ → ℝ)) x
+  set q : ℝ → Matrix m m ℂ := hx_herm.eigenspaceProjection
   have hsum_f : ∑ μ ∈ s, q μ * f = f := by
-    rw [← Finset.sum_mul, show ∑ μ ∈ s, q μ = 1 from by
-      simpa [s, q] using (hx_herm.sum_smul_cfc_indicator_eq_cfc (fun _ => 1)).trans
-        (cfc_const_one ℝ x), Matrix.one_mul]
+    rw [← Finset.sum_mul,
+      hx_herm.sum_eigenspaceProjection fun i => Finset.mem_image_of_mem _ (Finset.mem_univ i),
+      Matrix.one_mul]
   obtain ⟨μ₀, -, hμ₀_ne⟩ : ∃ μ ∈ s, q μ * f ≠ 0 := by
     by_contra hall; push Not at hall
     exact hf.ne_zero (by rw [← hsum_f, Finset.sum_eq_zero hall])
-  have hq_comm : Commute (q μ₀) f := (Commute.cfc_real hcomm_f.symm _).symm |> Commute.symm
+  have hq_comm : Commute (q μ₀) f := by
+    dsimp only [q]
+    rw [hx_herm.eigenspaceProjection_eq_cfc_indicator]
+    exact Commute.cfc_real hcomm_f.symm _
+  have hq_mem : q μ₀ ∈ 𝒜 := by
+    dsimp only [q]
+    rw [hx_herm.eigenspaceProjection_eq_cfc_indicator]
+    exact cfc_mem (𝕜' := ℂ) (s := 𝒜) _ hx_mem
   have hqf_proj : IsStarProjection (q μ₀ * f) :=
-    (TauCeti.isStarProjection_cfc_indicator x {μ₀}).mul hf.isStarProjection hq_comm
+    (hx_herm.isStarProjection_eigenspaceProjection μ₀).mul hf.isStarProjection hq_comm
   have hqf_eq : q μ₀ * f = f :=
-    (hf.eq_zero_or_eq _ (𝒜.mul_mem (cfc_mem (𝕜' := ℂ) (s := 𝒜) _ hx_mem) hf.mem) hqf_proj
+    (hf.eq_zero_or_eq _ (𝒜.mul_mem hq_mem hf.mem) hqf_proj
       (by rw [Matrix.mul_assoc, hf.isStarProjection.isIdempotentElem.eq])).resolve_left hμ₀_ne
   refine ⟨μ₀, ?_⟩
   calc x = x * (q μ₀ * f) := by
           rw [hqf_eq]; simp only [hx_def, Matrix.mul_assoc, hf.isStarProjection.isIdempotentElem.eq]
     _ = (x * q μ₀) * f := (Matrix.mul_assoc _ _ _).symm
     _ = (μ₀ : ℂ) • f := by
-          rw [hx_herm.mul_cfc_indicator_eq_smul μ₀, smul_mul_assoc, hqf_eq]; ext i j; simp
+          rw [show x * q μ₀ = (μ₀ : ℂ) • q μ₀ from hx_herm.mul_eigenspaceProjection μ₀,
+            smul_mul_assoc, hqf_eq]
 
 /-- Every corner `f * a * f` of `𝒜` at a minimal star projection `f ∈ 𝒜` is a scalar multiple
 of `f`. -/
