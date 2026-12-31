@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Exhaustion
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.FDeriv.Add
@@ -246,20 +247,19 @@ private theorem exists_seq_tendsto_eLpNorm_sub_of_forall_integral_eq_zero (hV : 
       Tendsto (fun n ↦ eLpNorm (W n - w) 2 (μ.restrict K)) atTop (𝓝 0) ∧
       ∀ i, Tendsto (fun n ↦ eLpNorm (F n i - fun x ↦ fderiv ℝ V x (b i) * w x) 2 (μ.restrict K))
         atTop (𝓝 0) := by
-  let φ (n : ℕ) : ContDiffBump (0 : E) := ⟨1 / (n + 2), 1 / (n + 1), by positivity,
-    one_div_lt_one_div_of_lt (by positivity) (by linarith)⟩
-  have hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  let φ : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking one_pos
   have hF (i) : MemLpLoc 2 univ (fun x ↦ fderiv ℝ V x (b i) * w x) μ := hw.continuousOn_smul
     ((hV.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
   have hloc {f : E → ℝ} (hf : MemLpLoc 2 univ f μ) : LocallyIntegrable f μ :=
     locallyIntegrableOn_univ.1 (hf.locallyIntegrableOn one_le_two isOpen_univ.isLocallyClosed)
   let M (n : ℕ) (f : E → ℝ) : E → ℝ := (φ n).normed μ ⋆[lsmul ℝ ℝ, μ] f
   have hM (n : ℕ) {f : E → ℝ} (hf : MemLpLoc 2 univ f μ) : ContDiff ℝ ∞ (M n f) :=
-    (φ n).hasCompactSupport_normed.contDiff_convolution_left _ (φ n).contDiff_normed (hloc hf)
+    (φ n).contDiff_normed_convolution (hloc hf)
   have hlim {f : E → ℝ} (hf : MemLpLoc 2 univ f μ) :
       Tendsto (fun n ↦ eLpNorm (M n f - f) 2 (μ.restrict K)) atTop (𝓝 0) :=
     hf.tendsto_eLpNorm_normed_convolution_sub (locallyIntegrableOn_univ.2 (hloc hf))
-      ENNReal.ofNat_ne_top isOpen_univ hφ (by rwa [hK.isClosed.closure_eq]) (subset_univ _)
+      ENNReal.ofNat_ne_top isOpen_univ (ContDiffBump.tendsto_rOut_shrinking one_pos)
+      (by rwa [hK.isClosed.closure_eq]) (subset_univ _)
   exact ⟨fun n ↦ M n w, fun n i ↦ M n fun x ↦ fderiv ℝ V x (b i) * w x,
     fun n ↦ (hM n hw).of_le (by simp), fun n i ↦ (hM n (hF i)).of_le (by simp),
     fun n ↦ convolution_apply_eq_of_forall_integral_eq_zero hV (hloc hw) h (φ n).contDiff_normed

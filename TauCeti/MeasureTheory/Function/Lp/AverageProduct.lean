@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Map.Basic
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Averaging on a probability product
@@ -96,9 +97,7 @@ theorem MemLp.integrable_fst_smul (ha : MemLp a p μ) (hg : MemLp g q (μ.prod �
 `∫ a(x) g(x, y) d(μ ⊗ ν) = ∫ a(x) (∫ g(x, y) dν) dμ`. -/
 theorem MemLp.integral_fst_smul (ha : MemLp a p μ) (hg : MemLp g q (μ.prod ν)) :
     ∫ z, a z.1 • g z ∂μ.prod ν = ∫ x, a x • ∫ y, g (x, y) ∂ν ∂μ := by
-  -- Multiplication by a scalar of `𝕜` is additive and continuous, hence `ℝ`-linear.
-  have : SMulCommClass ℝ 𝕜 E := ⟨fun r c x ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
+  have : SMulCommClass ℝ 𝕜 E := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   rw [← TauCeti.integral_integral_eq_integral_prod (ha.integrable_fst_smul hg)]
   simp only [integral_smul]
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # A duality criterion for density in `L²`
@@ -72,9 +73,7 @@ theorem dense_setOf_contDiff_hasCompactSupport_ae_eq_of_forall_integral_inner_eq
     (h : ∀ g : α → E, MemLp g 2 μ → (∀ v : G → F, ContDiff ℝ n v → HasCompactSupport v →
       ∫ x, ⟪T v x, g x⟫_𝕜 ∂μ = 0) → g =ᵐ[μ] 0) :
     Dense {u : Lp E 2 μ | ∃ v : G → F, ContDiff ℝ n v ∧ HasCompactSupport v ∧ u =ᵐ[μ] T v} := by
-  -- Multiplication by a scalar of `𝕜` is additive and continuous, hence `ℝ`-linear.
-  have : SMulCommClass ℝ 𝕜 F := ⟨fun r c x ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom F c) (continuous_const_smul c) r x).symm⟩
+  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   let W : Submodule 𝕜 (α → E) :=
     { carrier := {f | ∃ v : G → F, ContDiff ℝ n v ∧ HasCompactSupport v ∧ f = T v}
       add_mem' := by
