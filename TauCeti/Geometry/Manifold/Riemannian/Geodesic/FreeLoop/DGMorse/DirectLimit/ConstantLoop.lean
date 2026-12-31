@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Products
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ReducedHomology
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit.Fibration
 public import TauCeti.Topology.MappingSpace.Sphere.Moore.FreeLoop
-import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.NonTorsionKernel
+import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ModTwoVanishing
 
 /-!
 # The constant loops in the DG Morse homology of the free loop space
@@ -109,9 +109,10 @@ private def pointSingularHomologyIso :
 /-- **The DG Morse homology of the free loop space with coefficients in the chains on its based
 loops vanishes in positive degrees**: it is the homology of a point. -/
 theorem isZero_homologyFunctor_succ_obj_fibrationLocalSystem_const :
-    IsZero ((S.homologyFunctor (m + 1 : ℕ)).obj (fibrationLocalSystem k (.const Unit γ₀) γ₀)) :=
-  (isZero_singularHomologyFunctor_of_contractibleSpace (ModuleCat.of k k) (TopCat.of Unit)
-    m.succ_ne_zero).of_iso (S.pointSingularHomologyIso (m + 1))
+    IsZero ((S.homologyFunctor (m + 1 : ℕ)).obj (fibrationLocalSystem k (.const Unit γ₀) γ₀)) := by
+  refine IsZero.of_iso ?_ (S.pointSingularHomologyIso (m + 1))
+  rw [← singularHomologyFunctor_obj_obj]
+  exact isZero_singularHomologyFunctor_of_contractibleSpace _ _ m.succ_ne_zero
 
 end Point
 

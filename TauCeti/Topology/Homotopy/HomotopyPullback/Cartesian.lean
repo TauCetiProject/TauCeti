@@ -57,6 +57,7 @@ Serre fibrations.
   `ContinuousMap.Homotopy.isHomotopyCartesian_iff_top_of_bot`: homotopy base change of weak
   homotopy equivalences.
 * `TauCeti.IsHurewiczFibration.isWeakHomotopyEquivalence_ofPullback_left`,
+  `TauCeti.IsHurewiczFibration.isHomotopyCartesian_pullback`,
   `TauCeti.TopCat.isWeakHomotopyEquivalence_ofPullback_of_left`,
   `CategoryTheory.CommSq.isHomotopyCartesian_iff_forall_fiberMap`,
   `CategoryTheory.CommSq.isHomotopyCartesian_iff_lift`,
@@ -559,6 +560,25 @@ theorem isWeakHomotopyEquivalence_ofPullback_right (f : C(A, B)) {q : C(C, B)}
     (HomotopyPullback.ofPullback f q).IsWeakHomotopyEquivalence :=
   (HomotopyPullback.isWeakHomotopyEquivalence_ofPullback_comm_iff f q).mp
     (hq.isWeakHomotopyEquivalence_ofPullback_left f)
+
+/-- The square of the strict pullback of `f : C(A, B)` and `q : C(C, B)` commutes. It is stated here
+rather than beside `ContinuousMap.pullbackFst`, where `f` and `q` are unbundled functions, since it
+is used to state that this square is homotopy cartesian. -/
+theorem _root_.ContinuousMap.comp_pullbackFst_eq_comp_pullbackSnd (f : C(A, B)) (q : C(C, B)) :
+    f.comp (ContinuousMap.pullbackFst ⇑f ⇑q) = q.comp (ContinuousMap.pullbackSnd ⇑f ⇑q) :=
+  ContinuousMap.ext fun x ↦ by simpa [Function.Pullback.fst, Function.Pullback.snd] using x.property
+
+/-- **The strict pullback along a Hurewicz fibration is a homotopy pullback**: for a Hurewicz
+fibration `q : C(C, B)` in any lifting universe and any `f : C(A, B)`, the square of the strict
+pullback of `f` and `q` is homotopy cartesian. -/
+theorem isHomotopyCartesian_pullback (f : C(A, B)) {q : C(C, B)}
+    (hq : IsHurewiczFibration.{v'} q) :
+    IsHomotopyCartesian (ContinuousMap.comp_pullbackFst_eq_comp_pullbackSnd f q).symm := by
+  have h : HomotopyPullback.ofPullback f q =
+      HomotopyPullback.liftStrict (ContinuousMap.comp_pullbackFst_eq_comp_pullbackSnd f q) :=
+    ContinuousMap.ext fun _ ↦ Subtype.ext <| by simp [Function.Pullback.fst, Function.Pullback.snd]
+  exact IsHomotopyCartesian.symm ((isHomotopyCartesian_iff _).2 (h ▸
+    hq.isWeakHomotopyEquivalence_ofPullback_right f))
 
 end IsHurewiczFibration
 

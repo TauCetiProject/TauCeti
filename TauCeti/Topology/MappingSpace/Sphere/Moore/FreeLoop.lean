@@ -87,6 +87,7 @@ def constMapPullbackToBasedPaths :
 
 /-- The comparison `constMapPullbackToBasedPaths` applies `TauCeti.MooreFreeLoopSpace.toCircleMap`
 to every point of the Moore path. This determines it, since `𝓛₀X` is a subspace of `C(S¹, X)`. -/
+@[simp]
 theorem map_subtypeVal_constMapPullbackToBasedPaths
     (y : MooreReplacementPullback (.const Unit (const x)) (constMap X)) :
     (constMapPullbackToBasedPaths X x y : MoorePath (TauCeti.contractibleLoops X)).map

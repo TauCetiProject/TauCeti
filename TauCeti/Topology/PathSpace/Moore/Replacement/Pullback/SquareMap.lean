@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Pullback
 import TauCeti.Topology.Homotopy.HomotopyPullback.Pasting
 import TauCeti.Topology.PathSpace.Moore.CodRestrict
@@ -36,7 +37,9 @@ not be a weak homotopy equivalence.
   `TauCeti.MooreReplacementPullback.squareMap_comp`: functoriality. Over the identities of `B` and
   `D`, the map is `TauCeti.MooreReplacementPullback.mapOver`
   (`TauCeti.MooreReplacementPullback.squareMap_id_id`).
-* `TauCeti.MooreReplacementPullback.isWeakHomotopyEquivalence_squareMap`: homotopy invariance.
+* `TauCeti.MooreReplacementPullback.isHomotopyCartesian`: the pullback is a homotopy pullback.
+* `TauCeti.MooreReplacementPullback.isWeakHomotopyEquivalence_squareMap`: homotopy invariance, an
+  instance of `TauCeti.IsHurewiczFibration.isWeakHomotopyEquivalence_mapPullback`.
 
 ## References
 
@@ -61,20 +64,12 @@ variable {E E' B B' D D' : Type*} [TopologicalSpace E] [TopologicalSpace E'] [To
   [TopologicalSpace B'] [TopologicalSpace D] [TopologicalSpace D'] {p : C(E, B)} {p' : C(E', B')}
   {f : C(D, B)} {f' : C(D', B')}
 
-/-- The defining square of the pullback of a Moore-path replacement commutes. -/
-private theorem comp_pullbackFst_eq (p : C(E, B)) (f : C(D, B)) :
-    f.comp (pullbackFst f (endpoint p)) = (endpoint p).comp (pullbackSnd f (endpoint p)) :=
-  ContinuousMap.ext fun y ↦ by simp
-
 /-- The defining square of the pullback of a Moore-path replacement is homotopy cartesian, since the
-end point map is a Hurewicz fibration. -/
-private theorem isHomotopyCartesian_pullback (p : C(E, B)) (f : C(D, B)) :
-    IsHomotopyCartesian (comp_pullbackFst_eq p f).symm := by
-  have h : HomotopyPullback.ofPullback f (endpoint p) =
-      HomotopyPullback.liftStrict (comp_pullbackFst_eq p f) :=
-    ContinuousMap.ext fun _ ↦ Subtype.ext <| by simp [Function.Pullback.fst, Function.Pullback.snd]
-  exact IsHomotopyCartesian.symm ((isHomotopyCartesian_iff _).2 (h ▸
-    (isHurewiczFibration_endpoint.{0} p).isWeakHomotopyEquivalence_ofPullback_right f))
+end point map is a Hurewicz fibration. So `MooreReplacementPullback p f` is a model of the homotopy
+pullback of `p` and `f`. -/
+theorem isHomotopyCartesian (p : C(E, B)) (f : C(D, B)) :
+    IsHomotopyCartesian (comp_pullbackFst_eq_comp_pullbackSnd f (endpoint p)).symm :=
+  (isHurewiczFibration_endpoint.{0} p).isHomotopyCartesian_pullback f
 
 /-- **The map of homotopy pullbacks induced by a map of cospans**: maps `h : E → E'`, `g : B → B'`
 and `φ : D → D'` with `p' ∘ h = g ∘ p` and `f' ∘ φ = g ∘ f` give
@@ -147,18 +142,10 @@ weak homotopy equivalences, so is the map of homotopy pullbacks which they induc
 theorem isWeakHomotopyEquivalence_squareMap {h : C(E, E')} {g : C(B, B')} {φ : C(D, D')}
     (hh : h.IsWeakHomotopyEquivalence) (hg : g.IsWeakHomotopyEquivalence)
     (hφ : φ.IsWeakHomotopyEquivalence) (hp : p'.comp h = g.comp p) (hf : f'.comp φ = g.comp f) :
-    (squareMap h g φ hp hf).IsWeakHomotopyEquivalence := by
-  -- The defining squares of the two homotopy pullbacks are homotopy cartesian.
-  have hR := isHomotopyCartesian_pullback p f
-  have hR' := isHomotopyCartesian_pullback p' f'
-  -- The square of the replacements over `g` is homotopy cartesian as well, so the outer rectangle
-  -- is. It is also the rectangle of the square over `φ` and the square of the second pullback.
-  have hB : IsHomotopyCartesian (endpoint_comp_squareMap h g hp) :=
-    (isHomotopyCartesian_iff_top_of_bot _ hg).2
-      (MooreReplacement.isWeakHomotopyEquivalence_squareMap hh hp)
-  have hL := pullbackFst_comp_squareMap h g φ hp hf
-  exact (isHomotopyCartesian_iff_top_of_bot hL hφ).1 ((hR'.paste_horiz_iff hL).1
-    ((hR.paste_horiz hB).congr_horiz (pullbackSnd_comp_squareMap h g φ hp hf).symm hf.symm _))
+    (squareMap h g φ hp hf).IsWeakHomotopyEquivalence :=
+  (isHurewiczFibration_endpoint.{0} p).isWeakHomotopyEquivalence_mapPullback
+    (isHurewiczFibration_endpoint.{0} p') hφ hg
+    (MooreReplacement.isWeakHomotopyEquivalence_squareMap hh hp) _ _
 
 end SquareMap
 

@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicTopology.EilenbergMacLane.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ModTwoVanishing
 public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.PowerTorsion
 
-import TauCeti.Algebra.Module.ZMod.TensorProduct
-
 /-!
 # The alternatives of Proposition 5.11, and the kernel of the constant loops
 
@@ -72,10 +70,8 @@ this file transfer to `ker i_{Q*}` as
   the alternatives say that `Q` is not aspherical.
 * `TauCeti.HomotopyGroupsDetectDegree.of_not_isMulTorsion`: a non-torsion higher homotopy group
   gives the alternatives for every `d ≠ 0`.
-* `TauCeti.exists_nontrivial_reducedSingularHomology_zmod_two_doubleLoopSpace` and
-  `TauCeti.exists_ne_zero_singularHomology_zmod_two_basedConstContractibleMoorePaths`: the mod-two
-  reduced homology of `Ω²Q` and the mod-two kernel are nonzero when `π₂` is nontrivial or squaring
-  is not onto some higher homotopy group.
+* `TauCeti.exists_ne_zero_singularHomology_zmod_two_basedConstContractibleMoorePaths`: the mod-two
+  kernel is nonzero when `π₂` is nontrivial or squaring is not onto some higher homotopy group.
 
 ## References
 
@@ -311,20 +307,6 @@ theorem exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
         simpa using h
 
 end HomotopyGroupsDetectDegree
-
-/-- **The mod-two reduced homology of the double loop space is nonzero** in some degree, if
-`π₂(Q, x)` is nontrivial or squaring is not surjective on some `π_{ℓ+3}(Q, x)`. -/
-theorem exists_nontrivial_reducedSingularHomology_zmod_two_doubleLoopSpace
-    (h : Nontrivial (π_ 2 Q x) ∨
-      ∃ ℓ : ℕ, ¬ Function.Surjective fun a : π_ (ℓ + 3) Q x ↦ a ^ 2) :
-    ∃ i, Nontrivial ((reducedSingularHomologyFunctor (ModuleCat.of (ZMod 2) (ZMod 2)) i).obj
-      (TopCat.of (Ω (Ω Q x) (Path.refl x)))) :=
-  -- Squaring not onto `π_{ℓ+3}` says that `π_{ℓ+3} ⊗ ℤ/2` is nonzero.
-  exists_nontrivial_reducedSingularHomology_doubleLoopSpace x <|
-    h.imp_right fun ⟨ℓ, hℓ⟩ ↦ ⟨ℓ, not_subsingleton_iff_nontrivial.1 fun hs ↦ hℓ fun a ↦ by
-      obtain ⟨b, hb⟩ := (subsingleton_tensorProduct_zmod_iff 2).1 hs (Additive.ofMul a)
-      beta_reduce at hb ⊢
-      exact ⟨b.toMul, by rw [← zpow_natCast, ← toMul_zsmul, hb, toMul_ofMul]⟩⟩
 
 /-- **The mod-two kernel of the inclusion of the constant loops is nonzero** (the topological input
 to Theorem 5.15 of Barraud–Damian–Humilière–Oancea). If `π₂(Q, x)` is nontrivial, or squaring is
