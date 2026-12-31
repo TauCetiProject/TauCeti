@@ -146,7 +146,7 @@ private theorem sub_proj_mem_range {z : ExteriorAlgebra (MvPolynomial σ A) Ω[M
     (hz : extDeriv A (MvPolynomial σ A) z = 0) (i : σ) :
     z - proj p i z ∈ LinearMap.range (extDeriv A (MvPolynomial σ A)) := by
   rw [proj, LinearMap.sub_apply, one_apply_eq_self, sub_sub_cancel]
-  exact (euler i).deRhamLieDeriv_pow_mem_range_extDeriv _ (Nat.sub_ne_zero_of_lt hp.out.one_lt) hz
+  exact (euler i).deRhamLieDeriv_pow_mem_range_extDeriv (Nat.sub_ne_zero_of_lt hp.out.one_lt) hz
 
 variable [LinearOrder σ]
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
+import TauCeti.RingTheory.Kaehler.DeRham.Surjective
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -27,6 +28,8 @@ quotient `n ^ i / i` in `S`.
 
 * `TauCeti.MilnorK.dlog_sub_dlog_mem_range_extDeriv`: the de Rham class of the differential symbol
   only depends on the reduction modulo a nilpotent integer.
+* `TauCeti.MilnorK.exists_map_eq_dlog_of_pow_nsmul_eq_zero`: if `F = B / p` and `p ^ k x = 0` in
+  `K_*ᴹ(F)`, then `dlog x` lifts to a form `ω` on `B` with `p ^ k ω` exact modulo `p ^ (k + 1)`.
 
 ## References
 
@@ -100,6 +103,49 @@ theorem dlog_sub_dlog_mem_range_extDeriv {n : ℕ} (hn : IsNilpotent (n : S))
     rw [RingHom.comp_apply, map_ofUnit, lift_ofUnit]
     exact hcl (hσ _)
   have := (RingHom.congr_fun hL x).symm.trans ((congrArg L hxy).trans (RingHom.congr_fun hL y))
+  rw [dlogClass_apply, dlogClass_apply] at this
   exact (IsDGAlgebra.quotientMk_eq_quotientMk_iff _).mp this
+
+/-- **Lifting the symbol of a torsion class.** Let `f : B → F` be a surjective homomorphism of
+`A`-algebras with kernel `(p)`, for a natural number `p`. If `p ^ k x = 0` in `K_*ᴹ(F)`, then
+`dlog x` lifts to a form `ω` on `B` such that `p ^ k ω` is exact modulo `p ^ (k + 1)`. -/
+theorem exists_map_eq_dlog_of_pow_nsmul_eq_zero {B : Type*} [CommRing B] [Algebra A B] [Algebra A F]
+    {p : ℕ} {f : B →ₐ[A] F} (hf : Function.Surjective f)
+    (hker : RingHom.ker (f : B →+* F) = Ideal.span {(p : B)}) {k : ℕ} {x : MilnorK F}
+    (hx : p ^ k • x = 0) : ∃ ω, KaehlerDeRham.map f ω = dlog A x ∧
+      ∃ a b, p ^ k • ω = KaehlerDeRham.extDeriv A B a + p ^ (k + 1) • b := by
+  -- Lift `x` to `x' ∈ K_*ᴹ(S)`, where `S = B / p ^ (k + 1)`. The form `p ^ k dlog x'` is exact.
+  let S := B ⧸ Ideal.span {((p ^ (k + 1) : ℕ) : B)}
+  let g : B →ₐ[A] S := Ideal.Quotient.mkₐ A _
+  have hg : Function.Surjective g := Ideal.Quotient.mkₐ_surjective _ _
+  have hpF : (p : F) = 0 := by
+    rw [← map_natCast f]
+    exact RingHom.mem_ker.mp (hker.ge (Ideal.mem_span_singleton_self _))
+  have hfS (b : B) (hb : b ∈ Ideal.span {((p ^ (k + 1) : ℕ) : B)}) : f b = 0 := by
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hb
+    rw [map_mul, map_natCast, Nat.cast_pow, hpF, zero_pow k.succ_ne_zero, zero_mul]
+  let h : S →ₐ[A] F := Ideal.Quotient.liftₐ _ f hfS
+  have hgh : h.comp g = f := Ideal.Quotient.liftₐ_comp ..
+  have hh : Function.Surjective h := Ideal.Quotient.lift_surjective_of_surjective _ hfS hf
+  have hkh : RingHom.ker (h : S →+* F) = Ideal.span {(p : S)} := by
+    refine (Ideal.ker_quotient_lift (f : B →+* F) hfS).trans ?_
+    rw [hker, Ideal.map_span, Set.image_singleton, map_natCast]
+  have hpS : IsNilpotent (p : S) := ⟨k + 1, by
+    rw [← map_natCast g, ← map_pow, ← Nat.cast_pow]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)⟩
+  have : IsLocalHom (h : S →+* F) :=
+    (h : S →+* F).isLocalHom_of_surjective_of_isNilpotent_ker hh fun z hz ↦ by
+      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.mp (hkh.le (RingHom.mem_ker.mpr hz))
+      exact (Commute.all _ _).isNilpotent_mul_right hpS
+  obtain ⟨x', rfl⟩ := map_surjective (f := (h : S →+* F))
+    (IsLocalRing.surjective_units_map_of_local_ringHom _ hh this) x
+  have hex := dlog_sub_dlog_mem_range_extDeriv (A := A) (h := (h : S →+* F)) hpS hh hkh.le
+    (x := p ^ k • x') (y := 0) (by rw [map_nsmul, hx, map_zero])
+  obtain ⟨ω, hω⟩ := KaehlerDeRham.map_surjective hg (dlog A x')
+  refine ⟨ω, by rw [← map_dlog, ← hω, ← hgh, KaehlerDeRham.map_comp, DGAlgHom.comp_apply], ?_⟩
+  rw [map_zero, sub_zero, map_nsmul, ← hω, ← map_nsmul] at hex
+  simpa only [Nat.cast_smul_eq_nsmul] using
+    (KaehlerDeRham.map_mem_range_extDeriv_iff_exists_eq_add_smul hg (Ideal.Quotient.mkₐ_ker A _)
+      ((KaehlerDifferential.D A B).map_natCast _)).mp hex
 
 end TauCeti.MilnorK

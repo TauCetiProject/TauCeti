@@ -316,12 +316,12 @@ theorem extDeriv_deRhamLieDeriv_pow (δ : Derivation k S S)
 
 /-- A positive power of the Lie derivative along an `R`-derivation maps closed forms to exact
 forms, by the Cartan homotopy formula. -/
-theorem deRhamLieDeriv_pow_mem_range_extDeriv (δ : Derivation R S S)
-    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) {n : ℕ} (hn : n ≠ 0)
-    {x : ExteriorAlgebra S Ω[S⁄R]} (hx : extDeriv R S x = 0) :
-    (δ.deRhamLieDeriv hδ ^ n) x ∈ LinearMap.range (extDeriv R S) := by
+theorem deRhamLieDeriv_pow_mem_range_extDeriv (δ : Derivation R S S) {n : ℕ}
+    (hn : n ≠ 0) {x : ExteriorAlgebra S Ω[S⁄R]} (hx : extDeriv R S x = 0) :
+    (δ.deRhamLieDeriv δ.D_apply_algebraMap_eq_zero ^ n) x ∈ LinearMap.range (extDeriv R S) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  refine ⟨(δ.deRhamLieDeriv hδ ^ m) (contractLeft δ.liftKaehlerDifferential x), ?_⟩
+  refine ⟨(δ.deRhamLieDeriv δ.D_apply_algebraMap_eq_zero ^ m)
+    (contractLeft δ.liftKaehlerDifferential x), ?_⟩
   rw [extDeriv_deRhamLieDeriv_pow, pow_succ, mul_apply_eq_comp,
     deRhamLieDeriv_eq_extDeriv_contractLeft_add, hx, map_zero, add_zero]
 

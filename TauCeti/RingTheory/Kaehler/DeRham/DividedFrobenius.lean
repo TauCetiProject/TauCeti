@@ -13,8 +13,9 @@ import TauCeti.RingTheory.DeltaRing.TrivSqZeroExt
 # The divided Frobenius on the de Rham complex of a `δ`-ring
 
 Let `A` be a `δ`-ring for the prime `p`, with Frobenius lift `φ a = a ^ p + p δ a`. On differential
-forms `φ` is divisible by `p`: informally `φ (db) = d (φ b) = p (b ^ (p - 1) db + d (δ b))`. The
-*divided Frobenius* is the ring endomorphism `Φ` of `⋀_A Ω[A⁄ℤ]` with
+forms of positive degree `φ` is divisible by `p`: informally
+`φ (db) = d (φ b) = p (b ^ (p - 1) db + d (δ b))`. The *divided Frobenius* is the ring endomorphism
+`Φ` of `⋀_A Ω[A⁄ℤ]` with
 
 `Φ a = φ a`, `Φ (db) = b ^ (p - 1) db + d (δ b)`.
 
@@ -27,10 +28,13 @@ of `f ω` under the inverse Cartier operator: `Φ` lifts `C⁻¹`. Within charac
 ## Main definitions
 
 * `TauCeti.KaehlerDeRham.dividedFrobenius p A`: the divided Frobenius.
+* `TauCeti.KaehlerDeRham.dividedFrobeniusOne p A`: its restriction to one-forms, an
+  endomorphism of `Ω[A⁄ℤ]` semilinear for `φ`.
 
 ## Main results
 
 * `TauCeti.KaehlerDeRham.dividedFrobenius_mem_exteriorPower`: `Φ` preserves the exterior degree.
+* `TauCeti.KaehlerDeRham.nsmul_dividedFrobeniusOne`: `p Φ ω = φ ω` for a one-form `ω`.
 * `TauCeti.KaehlerDeRham.pow_nsmul_dividedFrobenius`: `p ^ n Φ ω = φ ω` for an `n`-form `ω`.
 * `TauCeti.KaehlerDeRham.extDeriv_dividedFrobenius`: `d (Φ ω) = p Φ (dω)`.
 * `TauCeti.KaehlerDeRham.inverseCartier_map`: the divided Frobenius lifts the inverse Cartier
@@ -98,14 +102,17 @@ private theorem twistedD_apply (b : A) :
     twistedD p A b = toTwist p A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) :=
   rfl
 
-/-- The divided Frobenius on one-forms, `db ↦ b ^ (p - 1) db + d (δ b)`. -/
-private noncomputable def dividedFrobeniusOne : Ω[A⁄ℤ] →ₛₗ[DeltaRing.frobenius p A] Ω[A⁄ℤ] where
+/-- The **divided Frobenius on one-forms**: the map `Ω[A⁄ℤ] → Ω[A⁄ℤ]`, semilinear for the Frobenius
+lift `φ`, with `db ↦ b ^ (p - 1) db + d (δ b)`. -/
+noncomputable def dividedFrobeniusOne : Ω[A⁄ℤ] →ₛₗ[DeltaRing.frobenius p A] Ω[A⁄ℤ] where
   toFun ω := (toTwist p A).symm ((twistedD p A).liftKaehlerDifferential ω)
   map_add' ω η := by rw [map_add, map_add]
   map_smul' a ω := by
     rw [LinearMap.map_smul, AddEquiv.symm_apply_eq, ← smul_toTwist, AddEquiv.apply_symm_apply]
 
-private theorem dividedFrobeniusOne_D (b : A) :
+/-- The divided Frobenius on one-forms sends `db` to `b ^ (p - 1) db + d (δ b)`. -/
+@[simp]
+theorem dividedFrobeniusOne_D (b : A) :
     dividedFrobeniusOne p A (D ℤ A b) =
       b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b) := by
   refine (toTwist p A).symm_apply_eq.mpr ?_
@@ -126,12 +133,18 @@ theorem dividedFrobenius_algebraMap (a : A) :
     dividedFrobenius p A (algebraMap A _ a) = algebraMap A _ (DeltaRing.frobenius p A a) :=
   ExteriorAlgebra.semilinearMap_algebraMap _ a
 
-/-- The divided Frobenius sends `db` to `b ^ (p - 1) db + d (δ b)`. -/
+/-- The divided Frobenius is `dividedFrobeniusOne` on one-forms. -/
 @[simp]
+theorem dividedFrobenius_ι (ω : Ω[A⁄ℤ]) :
+    dividedFrobenius p A (ExteriorAlgebra.ι A ω) =
+      ExteriorAlgebra.ι A (dividedFrobeniusOne p A ω) :=
+  ExteriorAlgebra.semilinearMap_ι _ ω
+
+/-- The divided Frobenius sends `db` to `b ^ (p - 1) db + d (δ b)`. -/
 theorem dividedFrobenius_ι_D (b : A) :
     dividedFrobenius p A (ExteriorAlgebra.ι A (D ℤ A b)) =
       ExteriorAlgebra.ι A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) := by
-  rw [dividedFrobenius, ExteriorAlgebra.semilinearMap_ι, dividedFrobeniusOne_D]
+  rw [dividedFrobenius_ι, dividedFrobeniusOne_D]
 
 /-- The divided Frobenius is semilinear for the Frobenius lift `φ`. -/
 @[simp]
@@ -168,7 +181,8 @@ private theorem D_frobenius (b : A) : D ℤ A (DeltaRing.frobenius p A b) =
   simp only [DeltaRing.frobenius_apply, map_add, Derivation.leibniz_pow, Derivation.leibniz,
     Derivation.map_natCast, smul_zero, add_zero, Nat.cast_smul_eq_nsmul, smul_add]
 
-private theorem nsmul_dividedFrobeniusOne (ω : Ω[A⁄ℤ]) : p • dividedFrobeniusOne p A ω =
+/-- On one-forms, `p Φ ω = φ ω`, where `φ` acts by pullback. -/
+theorem nsmul_dividedFrobeniusOne (ω : Ω[A⁄ℤ]) : p • dividedFrobeniusOne p A ω =
     KaehlerDifferential.mapSemilinear (DeltaRing.frobenius p A).toIntAlgHom ω := by
   induction ω using KaehlerDifferential.inductionOn with
   | D b =>
@@ -192,7 +206,7 @@ theorem pow_nsmul_dividedFrobenius {n : ℕ} {ω : ExteriorAlgebra A Ω[A⁄ℤ]
   | mem_mul m hm i x _ hx =>
     obtain ⟨η, rfl⟩ := hm
     rw [map_mul, map_mul, ← hx, map_ι, ← nsmul_dividedFrobeniusOne, map_nsmul, pow_succ',
-      smul_mul_smul_comm, dividedFrobenius, ExteriorAlgebra.semilinearMap_ι]
+      smul_mul_smul_comm, dividedFrobenius_ι]
 
 /-! ### The exterior derivative -/
 

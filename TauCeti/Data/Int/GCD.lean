@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Data.Int.GCD
 public import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Nat.Factorization.DvdPow
 
 /-!
 # Integer congruences and greatest common divisors
@@ -19,7 +20,8 @@ integer `j` is the condition for two cusps of `Γ₀(n)` to be equivalent. This 
 interacts with `gcd(c, n)`.
 
 It also solves the congruence `i c ≡ n ^ i` modulo a power of `n`, which provides the coefficients
-of a logarithm of `1 + n a` when `n` is nilpotent (`Derivation.exists_apply_eq_logDeriv`).
+of a polynomial primitive of `dlog (1 + n a)` when `n` is nilpotent
+(`Derivation.exists_apply_eq_logDeriv`).
 
 ## Main results
 
@@ -47,14 +49,9 @@ public section
 theorem Int.exists_mul_eq_pow_add_pow_mul (n N : ℕ) {i : ℕ} (hi : i ≠ 0) :
     ∃ c b : ℤ, (i : ℤ) * c = (n : ℤ) ^ i + (n : ℤ) ^ N * b := by
   have hdvd : i.gcd (n ^ N) ∣ n ^ i := by
-    refine (Nat.dvd_iff_prime_pow_dvd_dvd _ _).mpr fun q k hq hk ↦ ?_
-    rcases k.eq_zero_or_pos with rfl | hk0
-    · simp
-    have hqn : q ∣ n := hq.dvd_of_dvd_pow
-      ((dvd_pow_self q hk0.ne').trans (hk.trans (Nat.gcd_dvd_right _ _)))
-    have hki : k ≤ i := (Nat.lt_pow_self hq.one_lt).le.trans
-      (Nat.le_of_dvd (Nat.pos_of_ne_zero hi) (hk.trans (Nat.gcd_dvd_left _ _)))
-    exact (pow_dvd_pow q hki).trans (pow_dvd_pow_of_dvd hqn _)
+    refine Nat.dvd_pow_of_le_two_pow_of_forall_prime_dvd _ (Nat.gcd_pos_of_pos_left _ hi.bot_lt).ne'
+      ((Nat.gcd_le_left _ hi.bot_lt).trans Nat.lt_two_pow_self.le) fun q hq h ↦ ?_
+    exact hq.dvd_of_dvd_pow (h.trans (Nat.gcd_dvd_right _ _))
   obtain ⟨x, y, h⟩ := Int.gcd_dvd_iff.mp (by rwa [Int.gcd_natCast_natCast] :
     Int.gcd (i : ℤ) ((n ^ N : ℕ) : ℤ) ∣ n ^ i)
   push_cast at h

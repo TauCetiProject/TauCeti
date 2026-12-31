@@ -60,9 +60,8 @@ theorem exists_deltaRing_ker_eq_span (p : ℕ) [hp : Fact p.Prime] {F : Type u} 
   let A := AdicCompletion I R
   have hI : I.FG := ⟨{(p : R)}, by simp [I]⟩
   obtain ⟨φ, -, hφ⟩ := (DeltaRing.isFrobeniusLift_id_int (p := p)).exists_adicCompletion (R := R)
-  have hregR : IsRegular (p : R) := isRegular_natCast.mpr fun a b hab ↦
-    smul_right_injective _ (Nat.cast_ne_zero.mpr hp.out.ne_zero : (p : ℤ) ≠ 0)
-      (by simpa only [Nat.cast_smul_eq_nsmul] using hab)
+  have hregR : IsRegular (p : R) := isRegular_natCast.mpr
+    ((HasUniqueDiv.of_isTorsionFree ℤ R).nsmul_right_injective hp.out.ne_zero)
   have hreg : IsRegular (p : A) := by simpa [A, I] using hregR.adicCompletion
   let _ : DeltaRing p A := .ofFrobeniusLift hreg φ hφ
   let v (m : ℕ) : A →ₐ[ℤ] R ⧸ I ^ m := (AdicCompletion.evalₐ I m).restrictScalars ℤ
@@ -82,7 +81,6 @@ theorem exists_deltaRing_ker_eq_span (p : ℕ) [hp : Fact p.Prime] {F : Type u} 
   · refine (Ideal.Quotient.mkₐ_ker ℤ _).trans ?_
     rw [Ideal.span_singleton_pow, Nat.cast_pow]
   · have : Module.Flat ℤ (ExteriorAlgebra R Ω[R⁄ℤ]) := .trans ℤ R _
-    exact fun a b hab ↦ smul_right_injective _ (Nat.cast_ne_zero.mpr hp.out.ne_zero : (p : ℤ) ≠ 0)
-      (by simpa only [Nat.cast_smul_eq_nsmul] using hab)
+    exact (HasUniqueDiv.of_isTorsionFree ℤ _).nsmul_right_injective hp.out.ne_zero
 
 end TauCeti.KaehlerDeRham

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Data.Nat.Choose.Dvd
 public import TauCeti.RingTheory.DeltaRing.Basic
+import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
@@ -109,8 +110,8 @@ theorem Derivation.map_addCorrection {R A M : Type*} [CommSemiring R] [CommRing 
     (p : ℕ) [Fact p.Prime] (x y : A) :
     D (addCorrection p x y) =
       x ^ (p - 1) • D x + y ^ (p - 1) • D y - (x + y) ^ (p - 1) • D (x + y) := by
-  let _ : Module Aᵐᵒᵖ M := Module.compHom M ((RingHom.id A).fromOpposite fun a b ↦ mul_comm a b)
-  have : IsCentralScalar A M := ⟨fun _ _ ↦ rfl⟩
+  let _ : Module Aᵐᵒᵖ M := TauCeti.TrivSqZeroExt.moduleMulOpposite A M
+  have : IsCentralScalar A M := TauCeti.TrivSqZeroExt.isCentralScalar_moduleMulOpposite A M
   let g : A →ₐ[ℤ] TrivSqZeroExt A M :=
     derivationToTrivSqZeroExtEquivLift ℤ A A (D.restrictScalars ℤ)
   have h := congrArg TrivSqZeroExt.snd (DeltaRing.map_addCorrection (p := p) g x y)
@@ -125,7 +126,7 @@ namespace TauCeti
 
 namespace DeltaRing
 
-open TrivSqZeroExt
+open _root_.TrivSqZeroExt
 
 variable {p : ℕ}
 

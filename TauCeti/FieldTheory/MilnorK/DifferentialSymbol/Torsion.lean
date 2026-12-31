@@ -14,7 +14,6 @@ import TauCeti.RingTheory.Kaehler.DeRham.Cartier.Field
 import TauCeti.RingTheory.Kaehler.DeRham.CharZeroLift
 import TauCeti.RingTheory.Kaehler.DeRham.DividedFrobenius
 import TauCeti.RingTheory.Kaehler.DeRham.Surjective
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.MilnorK.LogarithmicClass
 
 /-!
@@ -70,62 +69,6 @@ section Core
 
 variable {p : ℕ}
 
-/-- Let `A` be a ring with quotient `F = A / p`. If `p ^ k x = 0` in `K_*ᴹ(F)`, then `dlog x` lifts
-to a form `ω` on `A` such that `p ^ k ω` is exact modulo `p ^ (k + 1)`. -/
-private theorem exists_map_eq_dlog {F A : Type*} [CommRing F] [CommRing A] {f : A →ₐ[ℤ] F}
-    (hf : Function.Surjective f) (hker : RingHom.ker (f : A →+* F) = Ideal.span {(p : A)}) {k : ℕ}
-    {x : MilnorK F} (hx : p ^ k • x = 0) : ∃ ω, KaehlerDeRham.map f ω = dlog ℤ x ∧
-      ∃ a b, p ^ k • ω = extDeriv ℤ A a + p ^ (k + 1) • b := by
-  -- Lift `x` to `x' ∈ K_*ᴹ(S)`, where `S = A / p ^ (k + 1)`. The form `p ^ k dlog x'` is exact.
-  let S := A ⧸ Ideal.span {((p ^ (k + 1) : ℕ) : A)}
-  let g : A →ₐ[ℤ] S := Ideal.Quotient.mkₐ ℤ _
-  have hg : Function.Surjective g := Ideal.Quotient.mkₐ_surjective _ _
-  have hpF : (p : F) = 0 := by
-    rw [← map_natCast f]
-    exact RingHom.mem_ker.mp (hker.ge (Ideal.mem_span_singleton_self _))
-  have hfS (a : A) (ha : a ∈ Ideal.span {((p ^ (k + 1) : ℕ) : A)}) : f a = 0 := by
-    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp ha
-    rw [map_mul, map_natCast, Nat.cast_pow, hpF, zero_pow k.succ_ne_zero, zero_mul]
-  let h : S →ₐ[ℤ] F := Ideal.Quotient.liftₐ _ f hfS
-  have hgh : h.comp g = f := Ideal.Quotient.liftₐ_comp ..
-  have hh : Function.Surjective h := Ideal.Quotient.lift_surjective_of_surjective _ hfS hf
-  have hkh : RingHom.ker (h : S →+* F) = Ideal.span {(p : S)} := by
-    refine (Ideal.ker_quotient_lift (f : A →+* F) hfS).trans ?_
-    rw [hker, Ideal.map_span, Set.image_singleton, map_natCast]
-  have hpS : IsNilpotent (p : S) := ⟨k + 1, by
-    rw [← map_natCast g, ← map_pow, ← Nat.cast_pow]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)⟩
-  have : IsLocalHom (h : S →+* F) :=
-    (h : S →+* F).isLocalHom_of_surjective_of_isNilpotent_ker hh fun z hz ↦ by
-      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.mp (hkh.le (RingHom.mem_ker.mpr hz))
-      exact (Commute.all _ _).isNilpotent_mul_right hpS
-  obtain ⟨x', rfl⟩ := map_surjective (f := (h : S →+* F))
-    (IsLocalRing.surjective_units_map_of_local_ringHom _ hh this) x
-  obtain ⟨a, ha⟩ := dlog_sub_dlog_mem_range_extDeriv (A := ℤ) (h := (h : S →+* F)) hpS hh hkh.le
-    (x := p ^ k • x') (y := 0) (by rw [map_nsmul, hx, map_zero])
-  obtain ⟨a, rfl⟩ := KaehlerDeRham.map_surjective hg a
-  obtain ⟨ω, hω⟩ := KaehlerDeRham.map_surjective hg (dlog ℤ x')
-  refine ⟨ω, by rw [← map_dlog, ← hω, ← hgh, KaehlerDeRham.map_comp, DGAlgHom.comp_apply], a, ?_⟩
-  obtain ⟨b, hb⟩ := (map_eq_zero_iff_exists_eq_smul (x := p ^ k • ω - extDeriv ℤ A a) hg
-    (Ideal.Quotient.mkₐ_ker ℤ _) ((D ℤ A).map_natCast _)).mp (by
-      rw [map_sub, map_nsmul, hω, ← (KaehlerDeRham.map g).map_d, ha, map_zero, sub_zero, map_nsmul,
-        sub_self])
-  exact ⟨b, by rw [← Nat.cast_smul_eq_nsmul A (p ^ (k + 1)), ← hb, add_sub_cancel]⟩
-
-/-- If two forms on `A` differ by an exact form in `F`, then they differ by an exact form modulo
-`p`. -/
-private theorem exists_sub_eq_extDeriv_add_nsmul {F A : Type*} [CommRing F] [CommRing A]
-    {f : A →ₐ[ℤ] F} (hf : Function.Surjective f)
-    (hkf : ∀ w : ExteriorAlgebra A Ω[A⁄ℤ], KaehlerDeRham.map f w = 0 ↔ ∃ z, w = p • z)
-    {u v : ExteriorAlgebra A Ω[A⁄ℤ]}
-    (h : KaehlerDeRham.map f u - KaehlerDeRham.map f v ∈ LinearMap.range (extDeriv ℤ F)) :
-    ∃ ξ b, u - v = extDeriv ℤ A ξ + p • b := by
-  obtain ⟨ξ, hξ⟩ := h
-  obtain ⟨ξ, rfl⟩ := KaehlerDeRham.map_surjective hf ξ
-  obtain ⟨b, hb⟩ := (hkf (u - v - extDeriv ℤ A ξ)).mp (by
-    rw [map_sub, map_sub, ← (KaehlerDeRham.map f).map_d, hξ, sub_self])
-  exact ⟨ξ, b, by rw [← hb, add_sub_cancel]⟩
-
 /-- **The key step.** Let `F = A / p` for a `δ`-ring `A` such that `p y ∈ p ^ (j + 1) Ω` implies
 `y ∈ p ^ j Ω` for the forms `y` on `A`. If `p ^ k x = 0` in `K_*ᴹ(F)`, then `dlog x = 0`. -/
 private theorem dlog_eq_zero_of_deltaRing [hp : Fact p.Prime] {F A : Type*} [Field F]
@@ -140,7 +83,12 @@ private theorem dlog_eq_zero_of_deltaRing [hp : Fact p.Prime] {F A : Type*} [Fie
   have hkf (w : ExteriorAlgebra A Ω[A⁄ℤ]) : KaehlerDeRham.map f w = 0 ↔ ∃ z, w = p • z := by
     simpa only [Nat.cast_smul_eq_nsmul] using
       map_eq_zero_iff_exists_eq_smul (x := w) hf hker ((D ℤ A).map_natCast p)
-  obtain ⟨ω, hω, a, b, hab⟩ := exists_map_eq_dlog hf hker hx
+  have hex {w : ExteriorAlgebra A Ω[A⁄ℤ]}
+      (h : KaehlerDeRham.map f w ∈ LinearMap.range (extDeriv ℤ F)) :
+      ∃ ξ b, w = extDeriv ℤ A ξ + p • b := by
+    simpa only [Nat.cast_smul_eq_nsmul] using
+      (map_mem_range_extDeriv_iff_exists_eq_add_smul hf hker ((D ℤ A).map_natCast p)).mp h
+  obtain ⟨ω, hω, a, b, hab⟩ := exists_map_eq_dlog_of_pow_nsmul_eq_zero hf hker hx
   -- `f ω` represents its own image under `C⁻¹`.
   suffices h : ∃ z, ω = p • z by rw [← hω, (hkf _).mpr h]
   refine DieudonneComplex.exists_eq_nsmul_of_frobenius_sub (p := p)
@@ -153,7 +101,7 @@ private theorem dlog_eq_zero_of_deltaRing [hp : Fact p.Prime] {F A : Type*} [Fie
     obtain ⟨ζ, hζ⟩ := hbij.2 (Ideal.Quotient.mk _ ⟨_, hz'⟩)
     obtain ⟨ζ, rfl⟩ := KaehlerDeRham.map_surjective hf ζ
     rw [inverseCartier_map, eq_comm, IsDGAlgebra.quotientMk_eq_quotientMk_iff] at hζ
-    obtain ⟨ξ, η', h⟩ := exists_sub_eq_extDeriv_add_nsmul hf hkf hζ
+    obtain ⟨ξ, η', h⟩ := hex ((map_sub (KaehlerDeRham.map f) _ _).symm ▸ hζ)
     exact ⟨ζ, ξ, η', by rw [add_assoc]; exact sub_eq_iff_eq_add'.mp h⟩
   · obtain ⟨a, b, hab⟩ := hy
     refine (hkf y).mp ((injective_iff_map_eq_zero _).mp hbij.1 _ ?_)
@@ -165,7 +113,7 @@ private theorem dlog_eq_zero_of_deltaRing [hp : Fact p.Prime] {F A : Type*} [Fie
   · have h := inverseCartier_dlog p ℤ x
     simp only [← hω] at h
     rw [inverseCartier_map, IsDGAlgebra.quotientMk_eq_quotientMk_iff] at h
-    exact exists_sub_eq_extDeriv_add_nsmul hf hkf h
+    exact hex ((map_sub (KaehlerDeRham.map f) _ _).symm ▸ h)
 
 end Core
 
@@ -193,10 +141,7 @@ private theorem dlog_int_eq_zero_of_pow_nsmul_eq_zero {p : ℕ} [Fact p.Prime] [
   rw [← DirectSum.sum_support_decompose (degree F) x, map_sum]
   refine Finset.sum_eq_zero fun n _ ↦ dlog_int_eq_zero_of_mem_degree (p := p) (k := k)
     (SetLike.coe_mem _) ?_
-  have h := congrArg (fun z ↦ (z n : MilnorK F))
-    (map_nsmul (DirectSum.decomposeAddEquiv (degree F)) (p ^ k) x)
-  rw [hx, map_zero] at h
-  exact h.symm
+  rw [← GradedRing.proj_apply, ← map_nsmul, hx, map_zero]
 
 /-- **The differential symbol kills torsion.** Let `F` be a field, over any base ring `A`. If
 `n x = 0` in `K_*ᴹ(F)` for some positive integer `n`, then `dlog x = 0`. If `n` is nonzero in `F`,

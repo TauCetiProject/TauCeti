@@ -146,7 +146,7 @@ private theorem exists_projection (hB : ∀ i, D R S (b i) = B i) (z : ExteriorA
       simp [hk, h₂ y hy]
     · -- By the Cartan formula `L_k y` is exact, hence so is `L_k ^ (p - 1) y`.
       have hex : (logOp B b k ^ (p - 1)) y ∈ LinearMap.range (extDeriv R S) :=
-        Derivation.deRhamLieDeriv_pow_mem_range_extDeriv _ _ hp1 hy
+        Derivation.deRhamLieDeriv_pow_mem_range_extDeriv _ hp1 hy
       have hy' : extDeriv R S ((1 - logOp B b k ^ (p - 1)) y) = 0 := by
         simp [Derivation.extDeriv_deRhamLieDeriv_pow, hy]
       have := add_mem (h₃ _ hy') hex

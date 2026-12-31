@@ -55,8 +55,8 @@ private theorem exists_sub_sub_eq_pow_nsmul (hdd : ∀ x, d (d x) = 0)
   exact ⟨ζ, η', z, hz⟩
 
 /-- **Descent along the divided Frobenius.** Let `Φ` be an operator with `d Φ = p Φ d` that induces
-a bijection from `M / p` onto the cohomology of `M / p`. If `Φ y` lies in `dM + p ^ (k + 1) M`,
-then so does `y`. -/
+a bijection from `M / p` onto the cohomology of `M / p`. Suppose that `p y ∈ p ^ (j + 1) M` implies
+`y ∈ p ^ j M` for all `j` and `y`. If `Φ y` lies in `dM + p ^ (k + 1) M`, then so does `y`. -/
 theorem exists_eq_add_pow_nsmul_of_frobenius (hdd : ∀ x, d (d x) = 0)
     (hdΦ : ∀ x, d (Φ x) = p • Φ (d x))
     (htf : ∀ (j : ℕ) (y : M), (∃ z, p • y = p ^ (j + 1) • z) → ∃ z, y = p ^ j • z)
@@ -79,8 +79,9 @@ theorem exists_eq_add_pow_nsmul_of_frobenius (hdd : ∀ x, d (d x) = 0)
     simp only [smul_add]; abel
 
 /-- **Forms fixed by the divided Frobenius.** Let `Φ` be an operator with `d Φ = p Φ d` that induces
-a bijection from `M / p` onto the cohomology of `M / p`. If `Φ ω - ω ∈ dM + p M` and
-`p ^ k ω ∈ dM + p ^ (k + 1) M` for some `k`, then `ω ∈ p M`. -/
+a bijection from `M / p` onto the cohomology of `M / p`. Suppose that `p y ∈ p ^ (j + 1) M` implies
+`y ∈ p ^ j M` for all `j` and `y`. If `Φ ω - ω ∈ dM + p M` and `p ^ k ω ∈ dM + p ^ (k + 1) M` for
+some `k`, then `ω ∈ p M`. -/
 theorem exists_eq_nsmul_of_frobenius_sub (hdd : ∀ x, d (d x) = 0)
     (hdΦ : ∀ x, d (Φ x) = p • Φ (d x))
     (htf : ∀ (j : ℕ) (y : M), (∃ z, p • y = p ^ (j + 1) • z) → ∃ z, y = p ^ j • z)
