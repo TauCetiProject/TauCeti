@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Analysis.Normed.Operator.Lipschitz
 import TauCeti.Analysis.ODE.Gronwall.Segment
 import TauCeti.Topology.Algebra.Module.Matrix
 import TauCeti.Topology.Connected.Basic
@@ -34,7 +35,8 @@ the solutions; on an open preconnected domain, agreement at a time spreads to a 
 then to the whole domain (`IsPreconnected.eqOn_const_of_eventually_eq`).
 
 A linear differential system `v' = A(z) v` for a continuous operator family `A : 𝕜 → E →L[𝕜] E`
-satisfies the Lipschitz hypothesis on the whole of `E`, which gives
+satisfies the Lipschitz hypothesis on the whole of `E`
+(`Filter.Tendsto.exists_eventually_lipschitzWith_clm`), which gives
 `Convex.eqOn_of_hasDerivWithinAt_clm_apply` and `IsOpen.eqOn_of_hasDerivAt_clm_apply`. The latter
 generalizes the real-line uniqueness theorem `Continuous.eq_of_hasDerivAt_clm_apply`.
 
@@ -131,15 +133,6 @@ theorem IsOpen.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith
       (mem_ball_self hε) (sub_eq_zero.1 (by simpa [h₁] using hyz)) hx
     simp [h₁, this]
 
-/-- A continuous family of operators is Lipschitz with a constant that is locally uniform in the
-parameter. -/
-private theorem ContinuousWithinAt.exists_eventually_lipschitzOnWith_clm_apply
-    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {s : Set 𝕜} {A : 𝕜 → E →L[𝕜] E} {t : 𝕜} (hA : ContinuousWithinAt A s t) :
-    ∃ L : ℝ≥0, ∀ᶠ t' in 𝓝[s] t, LipschitzOnWith L (fun x ↦ A t' x) univ :=
-  ⟨‖A t‖₊ + 1, (hA.nnNorm.eventually_lt_const (lt_add_one _)).mono fun t' ht' ↦
-    ((A t').lipschitzWith.weaken ht'.le).lipschitzOnWith⟩
-
 /-- **Uniqueness for linear differential equations on convex sets.** Over any nontrivially normed
 real-algebra field `𝕜`, two solutions of `v' = A(z) v` within a convex set `s` for a continuous
 operator family `A` that agree at one point of `s` agree throughout `s`. -/
@@ -151,7 +144,8 @@ theorem Convex.eqOn_of_hasDerivWithinAt_clm_apply
     (hw : ∀ z ∈ s, HasDerivWithinAt w (A z (w z)) s z)
     {z₀ : 𝕜} (hz₀ : z₀ ∈ s) (h : v z₀ = w z₀) : EqOn v w s :=
   hs.eqOn_of_hasDerivWithinAt_of_lipschitzOnWith (f := fun p ↦ A p.1 p.2) (s := fun _ ↦ univ)
-    (fun z hz ↦ (hA z hz).exists_eventually_lipschitzOnWith_clm_apply)
+    (fun z hz ↦ (hA z hz).exists_eventually_lipschitzWith_clm.imp fun _ h ↦
+      h.mono fun _ h ↦ h.lipschitzOnWith)
     (fun z hz ↦ ⟨hv z hz, mem_univ _⟩) (fun z hz ↦ ⟨hw z hz, mem_univ _⟩) hz₀ h
 
 /-- **Uniqueness for linear differential equations on open preconnected domains.** Two solutions of
@@ -167,7 +161,8 @@ theorem IsOpen.eqOn_of_hasDerivAt_clm_apply
     {z₀ : 𝕜} (hz₀ : z₀ ∈ s) (h : v z₀ = w z₀) : EqOn v w s :=
   hs.eqOn_of_isPreconnected_of_hasDerivAt_of_lipschitzOnWith hs' (f := fun p ↦ A p.1 p.2)
     (s := fun _ ↦ univ)
-    (fun z hz ↦ hs.nhdsWithin_eq hz ▸ (hA z hz).exists_eventually_lipschitzOnWith_clm_apply)
+    (fun _ hz ↦ (hA.continuousAt (hs.mem_nhds hz)).exists_eventually_lipschitzWith_clm.imp
+      fun _ h ↦ h.mono fun _ h ↦ h.lipschitzOnWith)
     (fun z hz ↦ ⟨hv z hz, mem_univ _⟩) (fun z hz ↦ ⟨hw z hz, mem_univ _⟩) hz₀ h
 
 /-- **Uniqueness for linear matrix differential systems on convex sets.** -/

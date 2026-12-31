@@ -11,10 +11,10 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
-import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Calculus.MeanValue.PowerMajorant
 import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Topology.UniformSpace.UniformConvergence.Summable
 
 /-!
 # Holomorphic solutions of differential equations in a complex time variable
@@ -227,10 +227,10 @@ theorem _root_.DifferentiableOn.norm_picardIterate_succ_sub_le (n : ℕ) (ht : t
         _ = M * L ^ (n + 1) / (n + 1).factorial * ‖s - t₀‖ ^ (n + 1) := by ring
 
 include hf hM hL hr hrM hb in
-/-- The Picard iterates converge uniformly on the disc `ball t₀ r`, to a function taking the value
-`y₀` at `t₀`. -/
-private theorem exists_tendstoUniformlyOn_picardIterate_aux :
-    ∃ y : ℂ → F, y t₀ = y₀ ∧ TendstoUniformlyOn (picardIterate f t₀ y₀) y atTop (ball t₀ r) := by
+/-- The Picard iterates converge uniformly on the disc `ball t₀ r` to their pointwise limit. -/
+private theorem tendstoUniformlyOn_limUnder_picardIterate :
+    TendstoUniformlyOn (picardIterate f t₀ y₀) (fun t ↦ limUnder atTop (picardIterate f t₀ y₀ · t))
+      atTop (ball t₀ r) := by
   set Y := picardIterate f t₀ y₀
   -- The increments of the Picard iterates are bounded on the disc by a summable sequence.
   have hu : ∀ n, ∀ t ∈ ball t₀ r, ‖Y (n + 1) t - Y n t‖ ≤ M * r * (L * r) ^ n / n.factorial := by
@@ -248,22 +248,16 @@ private theorem exists_tendstoUniformlyOn_picardIterate_aux :
       _ = M * r * (L * r) ^ n / n.factorial := by ring
   have hsum : Summable fun n : ℕ ↦ M * r * (L * r) ^ n / n.factorial := by
     simpa [mul_div_assoc] using (Real.summable_pow_div_factorial (L * r)).mul_left (M * r)
-  -- The iterates are `y₀` plus the partial sums of the increments.
-  refine ⟨fun t ↦ y₀ + ∑' n, (Y (n + 1) t - Y n t), by simp [Y, picardIterate_self], ?_⟩
-  exact (TendstoUniformlyOn.const_left (f := fun _ ↦ y₀)).add
-    (tendstoUniformlyOn_tsum_nat hsum hu) |>.congr <| Eventually.of_forall fun N t _ ↦ by
-      simp only [Pi.add_apply, Function.const_apply]
-      rw [Finset.sum_range_sub (fun n ↦ Y n t)]
-      simp [Y]
+  exact hsum.tendstoUniformlyOn_limUnder (.of_forall fun n t ht ↦ by
+    rw [dist_comm, dist_eq_norm]
+    exact hu n t ht)
 
 include hf hM hL hr hrM hb in
-/-- **Convergence of the Picard iteration.** The Picard iterates converge uniformly on the disc
-`ball t₀ r` to a solution of `y' = f (t, y)` with `y t₀ = y₀` and values in `ball y₀ b`. -/
-theorem _root_.DifferentiableOn.exists_tendstoUniformlyOn_picardIterate :
-    ∃ y : ℂ → F, y t₀ = y₀ ∧
-      (∀ t ∈ ball t₀ r, HasDerivAt y (f (t, y t)) t ∧ y t ∈ ball y₀ b) ∧
-        TendstoUniformlyOn (picardIterate f t₀ y₀) y atTop (ball t₀ r) := by
-  obtain ⟨y, hy₀, hY⟩ := exists_tendstoUniformlyOn_picardIterate_aux hf hM hL hr hrM hb
+/-- A uniform limit of the Picard iterates on the disc `ball t₀ r` solves `y' = f (t, y)` there,
+with values in `ball y₀ b`. -/
+private theorem hasDerivAt_of_tendstoUniformlyOn_picardIterate {y : ℂ → F}
+    (hY : TendstoUniformlyOn (picardIterate f t₀ y₀) y atTop (ball t₀ r)) (ht : t ∈ ball t₀ r) :
+    HasDerivAt y (f (t, y t)) t ∧ y t ∈ ball y₀ b := by
   -- The limit stays within `M ‖t - t₀‖` of `y₀`, like the iterates.
   have hmem : ∀ t ∈ ball t₀ r, y t ∈ ball y₀ b := fun t ht ↦
     closedBall_subset_ball (mul_norm_sub_lt hM hr hrM hb ht)
@@ -284,10 +278,21 @@ theorem _root_.DifferentiableOn.exists_tendstoUniformlyOn_picardIterate :
           mul_le_mul_of_nonneg_right (by linarith) dist_nonneg
       _ < (L + 1) * (ε / (L + 1)) := mul_lt_mul_of_pos_left (hN t ht) (by positivity)
       _ = ε := by field_simp
-  refine ⟨y, hy₀, fun t ht ↦ ⟨?_, hmem t ht⟩, hY⟩
+  refine ⟨?_, hmem t ht⟩
   exact hasDerivAt_of_tendstoUniformlyOn isOpen_ball (f := fun n ↦ picardIterate f t₀ y₀ (n + 1))
     hf' (Eventually.of_forall fun n s hs ↦ hf.hasDerivAt_picardIterate_succ hM hr hrM hb n hs)
     (fun s hs ↦ (hY.tendsto_at hs).comp (tendsto_add_atTop_nat 1)) ht
+
+include hf hM hL hr hrM hb in
+/-- **Convergence of the Picard iteration.** The Picard iterates converge uniformly on the disc
+`ball t₀ r` to a solution of `y' = f (t, y)` with `y t₀ = y₀` and values in `ball y₀ b`. -/
+theorem _root_.DifferentiableOn.exists_tendstoUniformlyOn_picardIterate :
+    ∃ y : ℂ → F, y t₀ = y₀ ∧
+      (∀ t ∈ ball t₀ r, HasDerivAt y (f (t, y t)) t ∧ y t ∈ ball y₀ b) ∧
+        TendstoUniformlyOn (picardIterate f t₀ y₀) y atTop (ball t₀ r) :=
+  have hY := tendstoUniformlyOn_limUnder_picardIterate hf hM hL hr hrM hb
+  ⟨_, by simp [tendsto_const_nhds.limUnder_eq],
+    fun _ ht ↦ hasDerivAt_of_tendstoUniformlyOn_picardIterate hf hM hL hr hrM hb hY ht, hY⟩
 
 omit [CompleteSpace F] in
 include hf hM in
@@ -304,10 +309,11 @@ private theorem lipschitzOnWith_of_lt {b' : ℝ} (hb' : b' < b) (ht : t ∈ ball
 
 include hf hM hr hrM hb in
 /-- Around every time of `ball t₀ r` there is a smaller concentric disc on which the Picard iterates
-converge uniformly to a solution. -/
-private theorem exists_lt_tendstoUniformlyOn_picardIterate (ht : t ∈ ball t₀ r) :
-    ∃ r' : ℝ, t ∈ ball t₀ r' ∧ ∃ y : ℂ → F,
-      (∀ s ∈ ball t₀ r', HasDerivAt y (f (s, y s)) s ∧ y s ∈ ball y₀ b) ∧
+converge uniformly to their pointwise limit `y`, and `y` is a solution at the given time. -/
+private theorem exists_tendstoUniformlyOn_limUnder_picardIterate {y : ℂ → F}
+    (hy : y = fun t ↦ limUnder atTop (picardIterate f t₀ y₀ · t)) (ht : t ∈ ball t₀ r) :
+    (HasDerivAt y (f (t, y t)) t ∧ y t ∈ ball y₀ b) ∧
+      ∃ r' : ℝ, t ∈ ball t₀ r' ∧
         TendstoUniformlyOn (picardIterate f t₀ y₀) y atTop (ball t₀ r') := by
   obtain ⟨r', htr', hr'⟩ := exists_between (mem_ball.1 ht)
   have hr'M : r' * M < b := by
@@ -318,10 +324,15 @@ private theorem exists_lt_tendstoUniformlyOn_picardIterate (ht : t ∈ ball t₀
   obtain ⟨b', hb', hb'b⟩ := exists_between (max_lt hb hr'M)
   have hsub : ball t₀ a ×ˢ ball y₀ b' ⊆ ball t₀ a ×ˢ ball y₀ b :=
     prod_mono_right (ball_subset_ball hb'b.le)
-  obtain ⟨y, -, hy, hY⟩ := (hf.mono hsub).exists_tendstoUniformlyOn_picardIterate
-    (fun p hp ↦ hM p (hsub hp)) (fun s hs ↦ lipschitzOnWith_of_lt hf hM hb'b hs)
-    (hr'.le.trans hr) ((le_max_right _ _).trans hb'.le) ((le_max_left _ _).trans_lt hb')
-  exact ⟨r', htr', y, fun s hs ↦ ⟨(hy s hs).1, ball_subset_ball hb'b.le (hy s hs).2⟩, hY⟩
+  have hM' := fun p hp ↦ hM p (hsub hp)
+  have hL' := fun s (hs : s ∈ ball t₀ a) ↦ lipschitzOnWith_of_lt hf hM hb'b hs
+  have hr'M' := (le_max_right _ _).trans hb'.le
+  have hb'₀ := (le_max_left _ _).trans_lt hb'
+  have hY := tendstoUniformlyOn_limUnder_picardIterate (hf.mono hsub) hM' hL' (hr'.le.trans hr)
+    hr'M' hb'₀
+  rw [← hy] at hY
+  exact ⟨(hasDerivAt_of_tendstoUniformlyOn_picardIterate (hf.mono hsub) hM' hL' (hr'.le.trans hr)
+    hr'M' hb'₀ hY htr').imp_right (ball_subset_ball hb'b.le ·), r', htr', hY⟩
 
 include hf hM hr hrM hb in
 /-- **Local convergence of the Picard iteration.** Without a Lipschitz bound on `f`, the Picard
@@ -331,23 +342,12 @@ theorem _root_.DifferentiableOn.exists_tendstoLocallyUniformlyOn_picardIterate :
     ∃ y : ℂ → F, y t₀ = y₀ ∧
       (∀ t ∈ ball t₀ r, HasDerivAt y (f (t, y t)) t ∧ y t ∈ ball y₀ b) ∧
         TendstoLocallyUniformlyOn (picardIterate f t₀ y₀) y atTop (ball t₀ r) := by
-  -- The solutions on the smaller discs are all the pointwise limit of the same iterates.
-  set y : ℂ → F := fun t ↦ limUnder atTop fun n ↦ picardIterate f t₀ y₀ n t
-  have key : ∀ t ∈ ball t₀ r, ∃ r' : ℝ, t ∈ ball t₀ r' ∧
-      (∀ s ∈ ball t₀ r', HasDerivAt y (f (s, y s)) s ∧ y s ∈ ball y₀ b) ∧
-        TendstoUniformlyOn (picardIterate f t₀ y₀) y atTop (ball t₀ r') := by
-    intro t ht
-    obtain ⟨r', ht', z, hz, hZ⟩ := exists_lt_tendstoUniformlyOn_picardIterate hf hM hr hrM hb ht
-    have hzy : EqOn z y (ball t₀ r') := fun s hs ↦ (hZ.tendsto_at hs).limUnder_eq.symm
-    refine ⟨r', ht', fun s hs ↦ ?_, hZ.congr_right hzy⟩
-    rw [← hzy hs]
-    exact ⟨(hz s hs).1.congr_of_eventuallyEq
-      (hzy.symm.eventuallyEq_of_mem (isOpen_ball.mem_nhds hs)), (hz s hs).2⟩
-  refine ⟨y, by simp [y, tendsto_const_nhds.limUnder_eq], fun t ht ↦ ?_, fun u hu t ht ↦ ?_⟩
-  · obtain ⟨r', ht', h, -⟩ := key t ht
-    exact h t ht'
-  · obtain ⟨r', ht', -, h⟩ := key t ht
-    exact ⟨ball t₀ r', mem_nhdsWithin_of_mem_nhds (isOpen_ball.mem_nhds ht'), h u hu⟩
+  -- The iterates do not depend on the disc, so neither does their pointwise limit.
+  have key := fun t (ht : t ∈ ball t₀ r) ↦
+    exists_tendstoUniformlyOn_limUnder_picardIterate hf hM hr hrM hb rfl ht
+  refine ⟨_, by simp [tendsto_const_nhds.limUnder_eq], fun t ht ↦ (key t ht).1, fun u hu t ht ↦ ?_⟩
+  obtain ⟨-, r', ht', h⟩ := key t ht
+  exact ⟨ball t₀ r', mem_nhdsWithin_of_mem_nhds (isOpen_ball.mem_nhds ht'), h u hu⟩
 
 include hf hM hr hrM hb in
 /-- **Cauchy's existence theorem for holomorphic differential equations.** Let `f : ℂ × F → F` be
