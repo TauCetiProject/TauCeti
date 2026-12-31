@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Basic
-import TauCeti.MeasureTheory.VectorMeasure.CadlagIntegrand
+import TauCeti.MeasureTheory.VectorMeasure.Cadlag.Integrand
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftStep.Function

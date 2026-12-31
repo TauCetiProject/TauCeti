@@ -131,10 +131,11 @@ theorem summable_norm_of_forall_norm_le_mul_sq [ConditionallyCompleteLinearOrder
 /-- **Pathwise sums of a second-order remainder.** Let `f` be a càdlàg path with left values `g`,
 and let `r` be continuous with `r (x, y) = o(‖y - x‖ ^ 2)` uniformly on compact sets. Along finer
 and finer grids in `[a, t]` on which the sums of the squared increments of `f` stay bounded, the
-sums of `r` over the increments of `f` converge to the sum of `r` over its jumps in `(a, t]`. The
-limit series converges absolutely, by `IsRightContinuous.summable_norm_sub_sq_of_eventually_sum_le`
-and `IsCadlag.summable_norm_of_forall_norm_le_mul_sq`. -/
-theorem tendsto_sum_range_of_forall_norm_le_mul_sq [ConditionallyCompleteLinearOrderBot X]
+sums of `r` over the increments of `f` converge to the sum of `r` over its jumps in `(a, t]`. If `l`
+is a nontrivial filter, the limit series converges absolutely, by
+`IsRightContinuous.summable_norm_sub_sq_of_eventually_sum_le` and
+`IsCadlag.summable_norm_of_forall_norm_le_mul_sq`. -/
+theorem tendsto_sum_range_of_forall_norm_le_mul_sq [ConditionallyCompleteLinearOrder X]
     [OrderTopology X] [CompleteSpace G] (hf : IsCadlag f)
     (hg : ∀ s ∈ Ioc a t, Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (g s))) (hrc : Continuous r)
     (hr : ∀ K, IsCompact K → ∀ ε > 0, ∃ δ > 0, ∀ x ∈ K, ∀ y ∈ K, ‖y - x‖ < δ →
@@ -166,13 +167,14 @@ theorem tendsto_sum_range_of_forall_norm_le_mul_sq [ConditionallyCompleteLinearO
   -- Away from the finite set of the partition lemma, the increments are smaller than the `δ` of
   -- `hr`.
   obtain ⟨δ, hδ, hK⟩ := hr _ (hf.isCompact_closure_image (isCompact_Icc (a := a) (b := t))) ε hε
-  obtain ⟨P, hP⟩ := hf.exists_finset_forall_dist_lt hδ t
+  obtain ⟨P, hP⟩ := hf.exists_finset_forall_dist_lt hδ a t
   refine ⟨P.subtype (· ∈ Ioc a t), fun k i hi hPi ↦ ?_⟩
   have hfmem (j : ℕ) (hj : j ≤ N k) : f (u k j) ∈ closure (f '' Icc a t) :=
     subset_closure (mem_image_of_mem f (huJ k j hj))
   refine hK _ (hfmem i hi.le) _ (hfmem (i + 1) hi) ?_
   rw [← dist_eq_norm_sub']
-  refine hP _ _ (hu k hi.le hi i.le_succ) (huJ k (i + 1) hi).2 fun p hp hpi ↦ ?_
+  refine hP _ _ (huJ k i hi.le).1 (hu k hi.le hi i.le_succ) (huJ k (i + 1) hi).2
+    fun p hp hpi ↦ ?_
   exact hPi ⟨p, (huJ k i hi.le).1.trans_lt hpi.1, hpi.2.trans (huJ k (i + 1) hi).2⟩
     (Finset.mem_subtype.2 hp) hpi
 

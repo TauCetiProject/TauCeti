@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Data.Finset.GridNext
+import TauCeti.MeasureTheory.Integral.Cadlag
+import TauCeti.MeasureTheory.VectorMeasure.RiemannSums
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -22,19 +24,18 @@ values* of `w`:
 
   `∑ i ∈ I k, B (w (p k i)) (m k i) → ∫ᵛ s in (a, t], w(s-) ∂[B; μ]`.
 
-The left values appear because the mass of `μ` at a time `s` is the limit of the masses at points
-strictly before `s`. This is what happens for the second-order sums
-`∑ i, w (u i) * (f (u (i + 1)) - f (u i)) ^ 2` of a path `f` along finer and finer grids: the mass
-`(f (u (i + 1)) - f (u i)) ^ 2` of a cell sits at its left endpoint, and it converges to the square
-of the jump of `f` at `s` if the cell contains `s`.
+The left values appear because the cumulative mass `μ (a, s]`, which includes the atom of `μ` at
+`s`, is the limit of the total masses of the points *strictly before* `s`. The points which carry
+the atom at `s` in the limit are therefore before `s`, where the weight is close to `w(s-)`. This is
+what happens for the second-order sums `∑ i, w (u i) * (f (u (i + 1)) - f (u i)) ^ 2` of a path `f`
+along finer and finer grids: the mass `(f (u (i + 1)) - f (u i)) ^ 2` of a cell sits at its left
+endpoint, and it converges to the square of the jump of `f` at `s` if the cell contains `s`.
 
 The masses `m k i` are not assumed to be values of `μ`. The convergence of the masses is only
 required after pairing with each value of the weight.
 
 ## Main results
 
-* `IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio`: the left values of a càdlàg function are
-  integrable on `(a, t]` against every measure which is finite on `(a, t]`.
 * `IsCadlag.tendsto_sum_apply_setIntegral`: convergence of the weighted sums, for masses in a normed
   space.
 * `IsCadlag.tendsto_sum_smul_setIntegral`: the case of nonnegative real masses and a positive
@@ -101,69 +102,10 @@ private theorem norm_sum_sub_sum_grid_le {X E F G ι : Type*} [LinearOrder X]
   rw [← dist_eq_norm]
   exact hP _ (hcP i hi) (hc i hi) _ (hpc i hi)
 
-variable {X E F G : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
+variable {X E F G : Type*} [ConditionallyCompleteLinearOrder X] [TopologicalSpace X]
   [OrderTopology X] {a t : X}
 
-/-- For every `ε > 0` there is a finite grid of `[a, t]` such that a càdlàg function `w` varies by
-at most `ε` on each cell `[s, s')`, and its left values on `(s, s']` are within `ε` of `w s`. -/
-private theorem exists_grid [PseudoMetricSpace E] {w w' : X → E} (hw : IsCadlag w)
-    (hw' : ∀ s ∈ Ioc a t, Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s))) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ P : Finset X, a ∈ P ∧ t ∈ P ∧ ∀ s ∈ P, s ∈ Ico a t →
-      (∀ x ∈ Ico s (P.gridNext s), dist (w x) (w s) ≤ ε) ∧
-      ∀ x ∈ Ioc s (P.gridNext s), dist (w' x) (w s) ≤ ε := by
-  classical
-  obtain ⟨P, hP⟩ := hw.exists_finset_forall_dist_lt hε t
-  refine ⟨insert a (insert t P), by simp, by simp, fun s _ hst ↦ ?_⟩
-  set Q := insert a (insert t P) with hQ
-  have ht : Q.gridNext s ≤ t := Finset.gridNext_le (by simp [hQ]) hst.2
-  have hcell (x : X) (hx : x ∈ Ico s (Q.gridNext s)) : dist (w x) (w s) ≤ ε := by
-    rw [dist_comm]
-    refine (hP s x hx.1 (hx.2.le.trans ht) fun q hq hqx ↦ ?_).le
-    exact (hx.2.trans_le (Finset.gridNext_le (by simp [hQ, hq]) hqx.1)).not_ge hqx.2
-  refine ⟨hcell, fun x hx ↦ ?_⟩
-  have : Nonempty (Iio x) := ⟨⟨s, hx.1⟩⟩
-  refine le_of_tendsto ((hw' x ⟨hst.1.trans_lt hx.1, hx.2.trans ht⟩).dist tendsto_const_nhds) ?_
-  filter_upwards [eventually_ge_atTop ⟨s, hx.1⟩] with y hy
-  exact hcell y ⟨hy, lt_of_lt_of_le y.property hx.2⟩
-
 variable [MeasurableSpace X] [OpensMeasurableSpace X]
-
-/-- **The left values of a càdlàg function are integrable** on `(a, t]` against every measure which
-is finite on `(a, t]`. The topology of the time set need not be second countable. -/
-theorem integrableOn_Ioc_of_tendsto_coe_Iio [NormedAddCommGroup E] {w w' : X → E} (hw : IsCadlag w)
-    (hw' : ∀ s ∈ Ioc a t, Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s))) {ν : Measure X}
-    (hν : ν (Ioc a t) ≠ ⊤) : IntegrableOn w' (Ioc a t) ν := by
-  classical
-  have hfin : IsFiniteMeasure (ν.restrict (Ioc a t)) := ⟨by simpa using hν.lt_top⟩
-  -- `w'` is a uniform limit on `(a, t]` of step functions on finite grids.
-  have hstep (ε : ℝ) (hε : 0 < ε) : ∃ g : X → E, Integrable g (ν.restrict (Ioc a t)) ∧
-      ∀ x ∈ Ioc a t, dist (g x) (w' x) ≤ ε := by
-    obtain ⟨P, haP, htP, hP⟩ := hw.exists_grid hw' hε
-    refine ⟨fun x ↦ ∑ s ∈ {s ∈ P | s ∈ Ico a t}, (Ioc s (P.gridNext s)).indicator (fun _ ↦ w s) x,
-      integrable_finsetSum _ fun s _ ↦ (integrable_const _).indicator measurableSet_Ioc,
-      fun x hx ↦ ?_⟩
-    rw [← Finset.biUnion_Ioc_gridNext haP htP] at hx
-    obtain ⟨s, hs, hxs⟩ := mem_iUnion₂.1 hx
-    have hsP := Finset.mem_filter.1 hs
-    dsimp only
-    rw [Finset.sum_eq_single_of_mem s hs fun r hr hrs ↦ indicator_of_notMem (fun hxr ↦
-      disjoint_left.1 (P.pairwiseDisjoint_Ioc_gridNext (Finset.mem_filter.1 hr).1 hsP.1 hrs)
-        hxr hxs) _, indicator_of_mem hxs, dist_comm]
-    exact (hP s hsP.1 hsP.2).2 x hxs
-  choose g hg hgw using fun n : ℕ ↦ hstep (1 / (n + 1)) Nat.one_div_pos_of_nat
-  have hmeas : AEStronglyMeasurable w' (ν.restrict (Ioc a t)) := by
-    refine aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦ (hg n).aestronglyMeasurable) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    exact tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (hgw · x hx)
-      tendsto_one_div_add_atTop_nhds_zero_nat)
-  refine ((hg 0).norm.add (integrable_const (1 : ℝ))).mono' hmeas ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-  have h := hgw 0 x hx
-  rw [dist_eq_norm'] at h
-  simp only [Pi.add_apply]
-  norm_num at h
-  linarith [norm_le_norm_add_norm_sub' (w' x) (g 0 x)]
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -171,40 +113,6 @@ section VectorMeasure
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   {w w' : X → E} {μ : VectorMeasure X F} {B : E →L[ℝ] F →L[ℝ] G}
-
-/-- The integral of the left values `w'` is within `ε * ‖B‖ * |μ| (a, t]` of the sum
-`∑ s, B (w s) (μ (s, s'])` over the cells `(s, s']` of a grid on which `w'` is within `ε` of
-`w s`. -/
-private theorem norm_sum_grid_sub_setIntegral_le [CompleteSpace G]
-    (hμ : μ.variation (Ioc a t) ≠ ⊤) (hint : μ.IntegrableOn w' (Ioc a t)) {ε : ℝ} {P : Finset X}
-    (haP : a ∈ P) (htP : t ∈ P)
-    (hP : ∀ s ∈ P, s ∈ Ico a t → ∀ x ∈ Ioc s (P.gridNext s), dist (w' x) (w s) ≤ ε) :
-    ‖∑ s ∈ {s ∈ P | s ∈ Ico a t}, B (w s) (μ (Ioc s (P.gridNext s))) -
-      ∫ᵛ s in Ioc a t, w' s ∂[B; μ]‖ ≤ ε * ‖B‖ * μ.variation.real (Ioc a t) := by
-  classical
-  have hcover := Finset.biUnion_Ioc_gridNext haP htP
-  have hsub (s : X) (hs : s ∈ {s ∈ P | s ∈ Ico a t}) : Ioc s (P.gridNext s) ⊆ Ioc a t :=
-    hcover ▸ subset_biUnion_of_mem (u := fun s ↦ Ioc s (P.gridNext s)) hs
-  have hd : (({s ∈ P | s ∈ Ico a t} : Finset X) : Set X).PairwiseDisjoint
-      fun s ↦ Ioc s (P.gridNext s) :=
-    P.pairwiseDisjoint_Ioc_gridNext.subset (Finset.coe_subset.2 (Finset.filter_subset _ _))
-  have hfin (s : X) (hs : s ∈ {s ∈ P | s ∈ Ico a t}) :
-      μ.variation (Ioc s (P.gridNext s)) ≠ ⊤ := measure_ne_top_of_subset (hsub s hs) hμ
-  have hinteg (s : X) (hs : s ∈ {s ∈ P | s ∈ Ico a t}) :
-      μ.IntegrableOn w' (Ioc s (P.gridNext s)) := hint.mono measurableSet_Ioc (hsub s hs)
-  rw [← hcover, VectorMeasure.setIntegral_biUnion_finset _ (fun _ _ ↦ measurableSet_Ioc) hd hinteg,
-    ← Finset.sum_sub_distrib, measureReal_biUnion_finset hd (fun _ _ ↦ measurableSet_Ioc) hfin,
-    Finset.mul_sum]
-  refine norm_sum_le_of_le _ fun s hs ↦ ?_
-  have : IsFiniteMeasure (μ.variation.restrict (Ioc s (P.gridNext s))) :=
-    ⟨by simpa using (hfin s hs).lt_top⟩
-  have : IsFiniteMeasure (μ.restrict (Ioc s (P.gridNext s))).variation := by
-    rwa [VectorMeasure.variation_restrict measurableSet_Ioc]
-  rw [← VectorMeasure.setIntegral_const, ← VectorMeasure.integral_fun_sub
-    (integrable_const _) (hinteg s hs)]
-  refine VectorMeasure.norm_setIntegral_le_of_norm_le_const fun x hx ↦ ?_
-  rw [← dist_eq_norm']
-  exact hP s (Finset.mem_filter.1 hs).1 (Finset.mem_filter.1 hs).2 x hx
 
 /-- **Sums of point masses with càdlàg weights.** Let `w` be càdlàg with left values `w'`, let `μ`
 be a vector measure of finite variation on `(a, t]`, and let `p k i ∈ [a, t)`, `i ∈ I k`, be points
@@ -236,10 +144,8 @@ theorem tendsto_sum_apply_setIntegral [CompleteSpace G] (hw : IsCadlag w)
     · exact hm s ⟨has, hs.2⟩ r hr
   refine Metric.tendsto_nhds.2 fun η hη ↦ ?_
   set M := ‖B‖ * |C| + ‖B‖ * μ.variation.real (Ioc a t) with hM
-  have hM0 : 0 ≤ M := by positivity
-  obtain ⟨ε, hε, hεM⟩ : ∃ ε > 0, ε * M < η / 2 :=
-    ⟨η / 2 / (M + 1), by positivity, by rw [div_mul_eq_mul_div, div_lt_iff₀] <;> nlinarith⟩
-  obtain ⟨P, haP, htP, hP⟩ := hw.exists_grid hw' hε
+  obtain ⟨ε, hε, hεM⟩ := exists_pos_mul_lt (half_pos hη) M
+  obtain ⟨P, haP, htP, hP⟩ := hw.exists_finset_forall_gridNext_dist_le hw' hε
   have hlim : Tendsto (fun k ↦ ∑ s ∈ {s ∈ P | s ∈ Ico a t},
       (∑ i ∈ I k with p k i < P.gridNext s, B (w s) (m k i) -
         ∑ i ∈ I k with p k i < s, B (w s) (m k i))) l
@@ -254,8 +160,8 @@ theorem tendsto_sum_apply_setIntegral [CompleteSpace G] (hw : IsCadlag w)
       (hm' s ⟨hs.1, hs.2.le⟩ s hs)
   filter_upwards [hp, hC, Metric.tendsto_nhds.1 hlim (η / 2) (half_pos hη)] with k hk hCk hlimk
   have h₁ := norm_sum_sub_sum_grid_le (B := B) (m := m k) hk haP htP fun s hs hst ↦ (hP s hs hst).1
-  have h₂ := norm_sum_grid_sub_setIntegral_le (B := B) hμ hint haP htP
-    fun s hs hst ↦ (hP s hs hst).2
+  have h₂ := VectorMeasure.norm_sum_gridNext_sub_setIntegral_Ioc_le (B := B) hμ hint haP htP
+    fun s hs hst x hx ↦ (dist_eq_norm' (w' x) (w s)).symm.trans_le ((hP s hs hst).2 x hx)
   have h₃ : ‖B‖ * ε * ∑ i ∈ I k, ‖m k i‖ ≤ ‖B‖ * ε * |C| := by
     gcongr
     exact hCk.trans (le_abs_self C)

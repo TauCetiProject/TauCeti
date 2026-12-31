@@ -9,8 +9,10 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Sequences
+public import TauCeti.Data.Finset.GridNext
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.Data.Nat.Cast.Order.Field
+import Mathlib.Order.CompleteLatticeIntervals
 import Mathlib.Order.OrderIsoNat
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
@@ -30,7 +32,9 @@ facts that make the Skorokhod space of càdlàg paths workable.
   `⊥ = t₀ < t₁ < ⋯ < tᵥ = T` such that any two values of `f` on each half-open interval
   `[tᵢ, tᵢ₊₁)` lie at distance less than `ε` (Billingsley's Lemma 1 of §12).
 * `IsCadlag.exists_finset_forall_dist_lt`: a càdlàg path varies by less than `ε` between any two
-  times before a horizon that are not separated by a point of a suitable finite set.
+  times of a bounded interval that are not separated by a point of a suitable finite set.
+  `IsCadlag.exists_finset_forall_gridNext_dist_le`: on every cell of a suitable finite grid, the
+  path and its left values stay within `ε` of the value at the left endpoint.
 * `IsCadlag.exists_partition_edist_lt`: the same partition lemma for paths valued in a
   pseudo-emetric space, with `edist (f s) (f r) < ε` on every cell.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
@@ -69,13 +73,16 @@ facts that make the Skorokhod space of càdlàg paths workable.
 The jump statements take the time domain to be a conditionally complete linear order with a
 bottom element, such as `ℝ≥0`, and read off the jumps from the iterated oscillation exit times
 `TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
-exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exceptions are
-`IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology, and the
-estimates over short cells, which take the time domain to be a linearly ordered pseudo-metric space
-with the order topology; the uniform estimates
-`IsCadlag.exists_pos_forall_exists_dist_lt_or_dist_lt`, `IsCadlag.exists_pos_dist_lt_add` and
-`IsCadlag.exists_pos_forall_neg_lt_sub` on `[S, T]` also need closed intervals to be compact
-(`CompactIccSpace`).
+exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exceptions are:
+
+* `IsCadlag.exists_finset_forall_dist_lt` and `IsCadlag.exists_finset_forall_gridNext_dist_le`,
+  which are about a bounded interval and do not need a bottom element;
+* `IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology;
+* the estimates over short cells, which take the time domain to be a linearly ordered pseudo-metric
+  space with the order topology; the uniform estimates
+  `IsCadlag.exists_pos_forall_exists_dist_lt_or_dist_lt`, `IsCadlag.exists_pos_dist_lt_add` and
+  `IsCadlag.exists_pos_forall_neg_lt_sub` on `[S, T]` also need closed intervals to be compact
+  (`CompactIccSpace`).
 
 ## References
 
@@ -147,24 +154,66 @@ theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T 
   exact (TauCeti.dist_lt_two_mul_of_mem_Ico_oscillationExitAfter (half_pos hε) (hmem hs)
     (hmem hr)).trans_eq (mul_div_cancel₀ ε two_ne_zero)
 
-/-- For `ε > 0` and every horizon `T`, there is a finite set `P` of times such that a càdlàg path
-varies by less than `ε` between any two times `x ≤ y ≤ T` with no point of `P` in `(x, y]`. -/
-theorem exists_finset_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T : X) :
-    ∃ P : Finset X, ∀ x y, x ≤ y → y ≤ T → (∀ p ∈ P, p ∉ Ioc x y) → dist (f x) (f y) < ε := by
+end Jumps
+
+section Grid
+
+variable {X E : Type*} [ConditionallyCompleteLinearOrder X] [TopologicalSpace X] [OrderTopology X]
+  [PseudoMetricSpace E] {f : X → E}
+
+/-- For `ε > 0` and every bounded interval `[a, T]`, there is a finite set `P` of times such that a
+càdlàg path varies by less than `ε` between any two times `x ≤ y` of `[a, T]` with no point of `P`
+in `(x, y]`. The time set need not have a least element. -/
+theorem exists_finset_forall_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (a T : X) :
+    ∃ P : Finset X, ∀ x y, a ≤ x → x ≤ y → y ≤ T → (∀ p ∈ P, p ∉ Ioc x y) →
+      dist (f x) (f y) < ε := by
   classical
-  obtain ⟨v, p, hp0, hpT, -, hp⟩ := hf.exists_partition_dist_lt hε T
-  refine ⟨Finset.univ.image p, fun x y hxy hyT hP ↦ ?_⟩
+  rcases le_or_gt a T with haT | haT
+  swap
+  · exact ⟨∅, fun x y hax hxy hyT _ ↦ absurd (hax.trans (hxy.trans hyT)) haT.not_ge⟩
+  -- Apply the partition lemma to the restriction of the path to `[a, T]`, which has a least time.
+  have : Fact (a ≤ T) := ⟨haT⟩
+  have hfI : IsCadlag (f ∘ ((↑) : Icc a T → X)) :=
+    hf.comp_monotone (Subtype.val_monotone _) continuous_subtypeVal
+  obtain ⟨v, p, hp0, hpT, -, hp⟩ := hfI.exists_partition_dist_lt hε ⊤
+  refine ⟨Finset.univ.image fun i ↦ (p i : X), fun x y hax hxy hyT hP ↦ ?_⟩
   rcases hxy.eq_or_lt with rfl | hxy
   · simpa using hε
+  let x' : Icc a T := ⟨x, hax, hxy.le.trans hyT⟩
+  let y' : Icc a T := ⟨y, hax.trans hxy.le, hyT⟩
+  have hxy' : x' < y' := hxy
+  have hP' (i : Fin (v + 1)) : p i ∉ Ioc x' y' :=
+    hP _ (Finset.mem_image_of_mem (fun i ↦ (p i : X)) (Finset.mem_univ i))
   -- The cell `[p i, p (i + 1))` containing `x` also contains `y`.
-  obtain ⟨i, hi⟩ := TauCeti.exists_Icc_subset_Icc_castSucc_succ (hp0 ▸ bot_le) hxy (hpT ▸ hyT)
-    fun i hi ↦ hP _ (Finset.mem_image_of_mem p (Finset.mem_univ i)) (Ioo_subset_Ioc_self hi)
-  have hxi := (hi (left_mem_Icc.2 hxy.le)).1
-  have hyi : y < p i.succ := (hi (right_mem_Icc.2 hxy.le)).2.lt_of_ne fun h ↦
-    hP _ (Finset.mem_image_of_mem p (Finset.mem_univ i.succ)) (h ▸ right_mem_Ioc.2 hxy)
-  exact hp i x ⟨hxi, hxy.trans hyi⟩ y ⟨hxi.trans hxy.le, hyi⟩
+  obtain ⟨i, hi⟩ := TauCeti.exists_Icc_subset_Icc_castSucc_succ (hp0 ▸ bot_le) hxy'
+    (hpT ▸ le_top) fun i hi ↦ hP' i (Ioo_subset_Ioc_self hi)
+  have hxi := (hi (left_mem_Icc.2 hxy'.le)).1
+  have hyi : y' < p i.succ := (hi (right_mem_Icc.2 hxy'.le)).2.lt_of_ne fun h ↦
+    hP' i.succ (h ▸ right_mem_Ioc.2 hxy')
+  exact hp i x' ⟨hxi, hxy'.trans hyi⟩ y' ⟨hxi.trans hxy'.le, hyi⟩
 
-end Jumps
+/-- For `ε > 0`, there is a finite grid `P` containing `a` and `t` such that, on every cell from a
+point `s ∈ [a, t)` of `P` to its successor `s'` in `P`, a càdlàg path stays within `ε` of its value
+at `s` on `[s, s')`, and its left values stay within `ε` of that value on `(s, s']`. -/
+theorem exists_finset_forall_gridNext_dist_le (hf : IsCadlag f) {f' : X → E} {a t : X}
+    (hf' : ∀ s ∈ Ioc a t, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) {ε : ℝ} (hε : 0 < ε) :
+    ∃ P : Finset X, a ∈ P ∧ t ∈ P ∧ ∀ s ∈ P, s ∈ Ico a t →
+      (∀ x ∈ Ico s (P.gridNext s), dist (f x) (f s) ≤ ε) ∧
+      ∀ x ∈ Ioc s (P.gridNext s), dist (f' x) (f s) ≤ ε := by
+  classical
+  obtain ⟨P, hP⟩ := hf.exists_finset_forall_dist_lt hε a t
+  refine ⟨insert a (insert t P), by simp, by simp, fun s _ hst ↦ ?_⟩
+  set Q := insert a (insert t P) with hQ
+  have ht : Q.gridNext s ≤ t := Finset.gridNext_le (by simp [hQ]) hst.2
+  have hcell (x : X) (hx : x ∈ Ico s (Q.gridNext s)) : dist (f x) (f s) ≤ ε := by
+    rw [dist_comm]
+    refine (hP s x hst.1 hx.1 (hx.2.le.trans ht) fun q hq hqx ↦ ?_).le
+    exact (hx.2.trans_le (Finset.gridNext_le (by simp [hQ, hq]) hqx.1)).not_ge hqx.2
+  refine ⟨hcell, fun x hx ↦ ?_⟩
+  exact Metric.isClosed_closedBall.mem_of_tendsto_coe_Iio_atTop hx.1
+    (hf' x ⟨hst.1.trans_lt hx.1, hx.2.trans ht⟩) fun y hy ↦ hcell y ⟨hy.1, hy.2.trans_le hx.2⟩
+
+end Grid
 
 section EMetricJumps
 
@@ -215,7 +264,7 @@ predecessor of `t` when there is one. The hypothesis is void at `⊥`, where `f'
 theorem finite_setOf_dist_gt_of_tendsto_coe_Iio (hf : IsCadlag f) {f' : X → E}
     (hf' : ∀ t, Tendsto (fun s : Iio t ↦ f s) atTop (𝓝 (f' t))) {ε : ℝ} (hε : 0 < ε) (T : X) :
     ({t | ε < dist (f' t) (f t)} ∩ Iic T).Finite := by
-  obtain ⟨P, hP⟩ := hf.exists_finset_forall_dist_lt hε T
+  obtain ⟨P, hP⟩ := hf.exists_finset_forall_dist_lt hε ⊥ T
   refine (P.finite_toSet.insert ⊥).subset fun t ⟨ht, htT⟩ ↦ ?_
   by_contra h
   obtain ⟨ht₀, htP⟩ : t ≠ ⊥ ∧ t ∉ P := by simpa using h
@@ -229,7 +278,7 @@ theorem finite_setOf_dist_gt_of_tendsto_coe_Iio (hf : IsCadlag f) {f' : X → E}
     · exact .of_forall fun s hps ↦ htP (le_antisymm hps.2 hpt ▸ hp)
   refine (mem_ofPred.1 ht).not_ge (le_of_tendsto ((hf' t).dist tendsto_const_nhds) ?_)
   filter_upwards [hev] with s hs
-  exact (hP s t (le_of_lt s.property) htT hs).le
+  exact (hP s t bot_le (le_of_lt s.property) htT hs).le
 
 /-- Before any horizon `T`, the jumps of a càdlàg path are bounded. -/
 theorem exists_forall_dist_leftLim_le (hf : IsCadlag f) (T : X) :

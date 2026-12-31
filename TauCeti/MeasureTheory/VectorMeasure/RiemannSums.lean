@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
 public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.Order.SuccPred.IntervalSucc
+public import TauCeti.Data.Finset.GridNext
 
 /-!
 # Tagged sums for vector measures
@@ -17,6 +18,11 @@ Tagged sums on real intervals converge to the vector-measure integral of a conti
 integrand whenever the mesh tends to zero. The integrator may have atoms: the cells are
 open on the left and closed on the right, so terminal jumps are retained and the initial
 atom is excluded. Repeated partition points and empty partitions are allowed.
+
+The estimate behind these limits holds on every measurable space, for a finite family of disjoint
+measurable sets (`MeasureTheory.VectorMeasure.norm_sum_sub_setIntegral_biUnion_le`). It is also
+stated for the cells of a finite grid of a linear order
+(`MeasureTheory.VectorMeasure.norm_sum_gridNext_sub_setIntegral_Ioc_le`).
 
 Clipping each cell at an observation time gives uniform convergence over the horizon.
 The quantitative estimate bounds the error by the oscillation of the integrand on the
@@ -38,6 +44,53 @@ open scoped BigOperators Function
 
 namespace MeasureTheory.VectorMeasure
 
+section Cover
+
+variable {X E F G : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+  {μ : VectorMeasure X F} {B : E →L[ℝ] F →L[ℝ] G} {f : X → E}
+
+/-- Let `f` be within `ε` of a value `c i` on each of finitely many disjoint measurable sets `S i`.
+The error of the sum `∑ i, B (c i) (μ (S i))` as an approximation of the integral of `f` over the
+union is at most `ε`, times the pairing norm and the variation of the union. -/
+theorem norm_sum_sub_setIntegral_biUnion_le {ι : Type*} {I : Finset ι} {S : ι → Set X}
+    (hS : ∀ i ∈ I, MeasurableSet (S i)) (hd : (I : Set ι).PairwiseDisjoint S)
+    (hμ : μ.variation (⋃ i ∈ I, S i) ≠ ⊤) (hf : μ.IntegrableOn f (⋃ i ∈ I, S i)) {c : ι → E}
+    {ε : ℝ} (hc : ∀ i ∈ I, ∀ x ∈ S i, ‖c i - f x‖ ≤ ε) :
+    ‖∑ i ∈ I, B (c i) (μ (S i)) - ∫ᵛ x in ⋃ i ∈ I, S i, f x ∂[B; μ]‖ ≤
+      ε * ‖B‖ * μ.variation.real (⋃ i ∈ I, S i) := by
+  have hsub (i : ι) (hi : i ∈ I) : S i ⊆ ⋃ i ∈ I, S i := subset_biUnion_of_mem (u := S) hi
+  have hfin (i : ι) (hi : i ∈ I) : μ.variation (S i) ≠ ⊤ := measure_ne_top_of_subset (hsub i hi) hμ
+  have hfi (i : ι) (hi : i ∈ I) : μ.IntegrableOn f (S i) :=
+    hf.mono (I.measurableSet_biUnion hS) (hsub i hi)
+  rw [setIntegral_biUnion_finset _ hS hd hfi, ← Finset.sum_sub_distrib,
+    measureReal_biUnion_finset hd hS hfin, Finset.mul_sum]
+  refine norm_sum_le_of_le _ fun i hi ↦ ?_
+  have : IsFiniteMeasure (μ.variation.restrict (S i)) := isFiniteMeasure_restrict.2 (hfin i hi)
+  have : IsFiniteMeasure (μ.restrict (S i)).variation := by rwa [variation_restrict (hS i hi)]
+  rw [← setIntegral_const, ← integral_fun_sub (integrable_const _) (hfi i hi)]
+  exact norm_setIntegral_le_of_norm_le_const (hc i hi)
+
+/-- Let `f` be within `ε` of a value `c s` on each cell `(s, s']` from a point `s ∈ [a, b)` of a
+finite grid containing `a` and `b` to its successor `s'` in the grid. The error of the sum
+`∑ s, B (c s) (μ (s, s'])` as an approximation of the integral of `f` over `(a, b]` is at most `ε`,
+times the pairing norm and the variation of `(a, b]`. -/
+theorem norm_sum_gridNext_sub_setIntegral_Ioc_le [LinearOrder X] [TopologicalSpace X]
+    [OrderClosedTopology X] [OpensMeasurableSpace X] {a b : X}
+    (hμ : μ.variation (Ioc a b) ≠ ⊤) (hf : μ.IntegrableOn f (Ioc a b)) {P : Finset X}
+    (ha : a ∈ P) (hb : b ∈ P) {c : X → E} {ε : ℝ}
+    (hc : ∀ s ∈ P, s ∈ Ico a b → ∀ x ∈ Ioc s (P.gridNext s), ‖c s - f x‖ ≤ ε) :
+    ‖∑ s ∈ {s ∈ P | s ∈ Ico a b}, B (c s) (μ (Ioc s (P.gridNext s))) -
+      ∫ᵛ x in Ioc a b, f x ∂[B; μ]‖ ≤ ε * ‖B‖ * μ.variation.real (Ioc a b) := by
+  have hcover := Finset.biUnion_Ioc_gridNext ha hb
+  rw [← hcover] at hμ hf ⊢
+  exact norm_sum_sub_setIntegral_biUnion_le (fun _ _ ↦ measurableSet_Ioc)
+    (P.pairwiseDisjoint_Ioc_gridNext.subset (Finset.coe_subset.2 (Finset.filter_subset _ _)))
+    hμ hf fun s hs ↦ hc s (Finset.mem_filter.1 hs).1 (Finset.mem_filter.1 hs).2
+
+end Cover
+
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
@@ -54,28 +107,10 @@ theorem norm_sum_sub_setIntegral_Ioc_le {n : ℕ} {τ ξ : ℕ → ℝ}
         ε * ‖B‖ * μ.variation.real (Ioc (τ 0) (τ n)) := by
   have hcover : (⋃ i ∈ Finset.range n, Ioc (τ i) (τ (i + 1))) = Ioc (τ 0) (τ n) := by
     simpa [Finset.mem_range] using hτ.biUnion_Ico_Ioc_map_succ 0 n
-  have hd : Set.Pairwise (↑(Finset.range n))
-      (Disjoint on fun i ↦ Ioc (τ i) (τ (i + 1))) :=
-    hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _
-  have hfi (i : ℕ) (hi : i ∈ Finset.range n) :
-      μ.IntegrableOn f (Ioc (τ i) (τ (i + 1))) :=
-    hf.mono measurableSet_Ioc (Ioc_subset_Ioc (hτ (Nat.zero_le _))
-      (hτ (by simpa using hi)))
-  rw [← hcover, setIntegral_biUnion_finset _ (fun _ _ ↦ measurableSet_Ioc) hd hfi,
-    ← Finset.sum_sub_distrib]
-  calc
-    _ ≤ ∑ i ∈ Finset.range n,
-        ‖B (f (ξ i)) (μ (Ioc (τ i) (τ (i + 1)))) -
-          ∫ᵛ x in Ioc (τ i) (τ (i + 1)), f x ∂[B; μ]‖ := norm_sum_le _ _
-    _ ≤ ∑ i ∈ Finset.range n, ε * ‖B‖ * μ.variation.real (Ioc (τ i) (τ (i + 1))) := by
-      apply Finset.sum_le_sum
-      intro i hi
-      rw [← setIntegral_const, ← integral_sub
-        (integrable_const _) (hfi i hi)]
-      exact norm_setIntegral_le_of_norm_le_const (hosc i (Finset.mem_range.1 hi))
-    _ = ε * ‖B‖ * μ.variation.real (⋃ i ∈ Finset.range n, Ioc (τ i) (τ (i + 1))) := by
-      rw [measureReal_biUnion_finset hd (fun _ _ ↦ measurableSet_Ioc)
-        (fun _ _ ↦ measure_ne_top _ _), Finset.mul_sum]
+  rw [← hcover] at hf ⊢
+  exact norm_sum_sub_setIntegral_biUnion_le (fun _ _ ↦ measurableSet_Ioc)
+    (hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _) (measure_ne_top _ _) hf
+    fun i hi ↦ hosc i (Finset.mem_range.1 hi)
 
 /-- The error of a clipped tagged sum is controlled uniformly in the observation time
 by the oscillation on the original cells and the variation on the full horizon. -/

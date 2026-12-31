@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Topology.Algebra.Group.Defs
-public import Mathlib.Topology.Order.Basic
+public import Mathlib.Topology.Order.Cadlag
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.GridCell
 
 /-!
@@ -22,9 +23,19 @@ the times before `s`:
 * keep the cells whose left endpoint is before `s`. This is the mass before `s` of the point masses
   `ψ (f (u i), f (u (i + 1)))` at the points `u i`.
 
-The two sums differ only in the cell which contains `s`. This file proves that their difference
-tends to `0` if `f` is right-continuous at `s` and has a left value at `s`, even if `f` jumps
-at `s`.
+Suppose that `ψ` vanishes at `(f s, f s)`. Then the cells which begin at `s` or later do not
+contribute to the first sum, and the two sums differ only in the cell `(u i, u (i + 1)]` which
+contains `s`. Suppose moreover that `f` is right-continuous at `s`, with left value `x` at `s`, and
+that `ψ` is continuous at `(x, f s)`. Then the difference of the two sums tends to `0`, even if `f`
+jumps at `s`. In particular, if one of them converges, then so does the other, to the same limit.
+
+## Main results
+
+* `ContinuousWithinAt.tendsto_sum_min_sub_sum_filter_lt`: the difference of the two sums tends
+  to `0`.
+* `IsCadlag.tendsto_sum_filter_lt`: for a càdlàg path and a continuous function `ψ` of its
+  increments with `ψ 0 = 0`, the sums over the cells which begin before `s` have the same limit as
+  the sums over the increments of the path stopped at `s`.
 -/
 
 public section
@@ -70,3 +81,23 @@ theorem ContinuousWithinAt.tendsto_sum_min_sub_sum_filter_lt {X κ E H : Type*} 
     · -- The cells after the one containing `s` begin after `s`.
       have h₁ : s ≤ u k i := hsj.trans (hu k hjN hiN.le h)
       simp [h₁, h₁.not_gt, h₁.trans (hu k hiN.le hiN i.le_succ), hψ0]
+
+/-- Let `ψ` be continuous with `ψ 0 = 0`. If the sums of `ψ` over the increments of a càdlàg path
+stopped at `s` converge along grids which become fine, then the sums over the cells which begin
+before `s` converge to the same limit. -/
+theorem IsCadlag.tendsto_sum_filter_lt {X κ E H : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [AddGroup E] [TopologicalSpace E] [ContinuousSub E] [AddCommGroup H]
+    [TopologicalSpace H] [IsTopologicalAddGroup H] {J : Set X} [J.OrdConnected] {f : X → E}
+    (hf : IsCadlag f) {ψ : E → H} (hψ : Continuous ψ) (hψ0 : ψ 0 = 0) {l : Filter κ}
+    {u : κ → ℕ → X} {N : κ → ℕ} {r s : X} (hr : r ∈ J) (hs : s ∈ J ∩ Ioi r)
+    (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (huJ : ∀ k, ∀ i ≤ N k, u k i ∈ J)
+    (hfine : ∀ s ∈ J, ∀ U ∈ 𝓝[J ∩ Ici s] s, ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U) {L : H}
+    (hL : Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k),
+      ψ (f (min (u k (i + 1)) s) - f (min (u k i) s))) l (𝓝 L)) :
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k) with u k i < s,
+      ψ (f (u k (i + 1)) - f (u k i))) l (𝓝 L) := by
+  obtain ⟨f', hf', -⟩ := hf.exists_forall_tendsto_coe_Iio_atTop
+  have h := ((continuousWithinAt_Ioi_iff_Ici.1 (hf.isRightContinuous s)).mono
+    inter_subset_right).tendsto_sum_min_sub_sum_filter_lt (hf' s)
+    (ψ := fun p : E × E ↦ ψ (p.2 - p.1)) (by fun_prop) (by simpa using hψ0) hr hs hu huJ hfine
+  simpa only [sub_sub_cancel, sub_zero] using hL.sub h
