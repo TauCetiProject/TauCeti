@@ -13,6 +13,7 @@ import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.InvariantForm
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup.OrthogonalSum
 
 /-!
@@ -114,14 +115,14 @@ private theorem exists_isometryDet_eq_neg_one_conj_eq_of_ker_ne_bot (t : IsSl2Tr
     simpa only [LieRingModule.compLieHom_apply] using
       B.lieInvariant_skewAdjointLieSubalgebra (t.toLieHom K A) x y
   obtain ⟨W, hodd, hW⟩ := exists_odd_nondegenerate_summand t hs hB hk
-  let U := InvariantForm.orthogonal B hinv W
-  have hcomp : IsCompl W.toSubmodule U.toSubmodule :=
+  let U := B.orthogonal W.toSubmodule
+  have hcomp : IsCompl W.toSubmodule U :=
     B.isCompl_orthogonal_of_restrict_nondegenerate hs.isRefl hW
-  let J := W.toSubmodule.prodEquivOfIsCompl U.toSubmodule hcomp
+  let J := W.toSubmodule.prodEquivOfIsCompl U hcomp
   have hJ (z : W × U) : J z = (z.1 : V) + (z.2 : V) :=
     W.toSubmodule.coe_prodEquivOfIsCompl' _ hcomp z
   let p : (B.domRestrict₁₂ W.toSubmodule W.toSubmodule).isometryGroup ×
-      (B.domRestrict₁₂ U.toSubmodule U.toSubmodule).isometryGroup :=
+      (B.domRestrict₁₂ U U).isometryGroup :=
     (⟨LinearEquiv.neg K, (B.domRestrict₁₂ _ _).neg_mem_isometryGroup⟩, 1)
   let g : B.isometryGroup := LinearMap.isometryGroupProdHom hs.isRefl hcomp p
   let r : V ≃ₗ[K] V := g
@@ -142,7 +143,11 @@ private theorem exists_isometryDet_eq_neg_one_conj_eq_of_ker_ne_bot (t : IsSl2Tr
     rw [LinearEquiv.det_eq_pow_of_forall_eq_smul _ (-1) (by simp), hodd.neg_one_pow]
   · have hc (A : SpecialLinear.sl (Fin 2) K) (x : V) : r ⁅A, x⁆ = ⁅A, r x⁆ := by
       obtain ⟨a, rfl⟩ := J.surjective x
-      have hj (z : W × U) : ⁅A, J z⁆ = J ((⁅A, z.1⁆ : W), (⁅A, z.2⁆ : U)) := by
+      have hU : ∀ y ∈ U, ⁅A, y⁆ ∈ U := by
+        unfold U
+        rw [← InvariantForm.orthogonal_toSubmodule B hinv W]
+        exact fun _ hy ↦ (InvariantForm.orthogonal B hinv W).lie_mem hy
+      have hj (z : W × U) : ⁅A, J z⁆ = J ((⁅A, z.1⁆ : W), ⟨⁅A, (z.2 : V)⁆, hU _ z.2.property⟩) := by
         simp only [hJ, lie_add, LieSubmodule.coe_bracket]
       rw [hj, hr, hr, hj, lie_neg]
     have hcomm (A : SpecialLinear.sl (Fin 2) K) :
@@ -195,8 +200,8 @@ theorem exists_specialIsometryWithin_conj_eq_iff (t : IsSl2TripleOrZero h e f)
     · left
       let c := b⁻¹ * (g * a)
       have hc : (c : V ≃ₗ[K] V).conj (h : End K V) = h := by
-        simp only [c, conj_mul, hh, Subgroup.coe_inv]
-        exact (b : V ≃ₗ[K] V).conj_symm_conj _
+        simp only [c, conj_mul, hh, Subgroup.coe_inv, ← LinearEquiv.symm_eq_inv,
+          LinearEquiv.conj_symm_conj]
       have hdet := hs.isometryDet_eq_one_of_ker_eq_bot hB (A := (h : End K V)) (by
         rw [← mem_skewAdjointSubmodule, ← skewAdjointLieSubalgebra_toSubmodule,
           LieSubalgebra.mem_toSubmodule]
@@ -217,10 +222,8 @@ theorem exists_specialIsometryWithin_conj_eq_iff (t : IsSl2TripleOrZero h e f)
       · have hc (X : End K V) (hx : (c : V ≃ₗ[K] V).conj X = X) :
             (↑(b * c * a⁻¹) : V ≃ₗ[K] V).conj ((a : V ≃ₗ[K] V).conj X) =
               (b : V ≃ₗ[K] V).conj X := by
-          rw [conj_mul, conj_mul]
-          have ha : (↑(a⁻¹) : V ≃ₗ[K] V).conj ((a : V ≃ₗ[K] V).conj X) = X :=
-            (a : V ≃ₗ[K] V).conj_symm_conj _
-          rw [ha, hx]
+          simp only [conj_mul, Subgroup.coe_inv, ← LinearEquiv.symm_eq_inv,
+            LinearEquiv.conj_symm_conj, hx]
         exact ⟨hc _ hh, hc _ he, hc _ hf⟩
     rcases eq_or_ne (B.isometryDet a) (B.isometryDet b) with hab | hab
     · refine ⟨1, by simp [hab], ?_⟩
