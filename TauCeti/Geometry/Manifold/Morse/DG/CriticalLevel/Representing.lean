@@ -34,7 +34,9 @@ the base `Y` when `θ` is a weak homotopy equivalence
 (`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`), with no condition left on the critical levels.
 Some condition on the chains is needed: for chains which are all zero the comparison is zero. The
 fibration theorem of Barraud, Damian, Humilière and Oancea for these chains is in
-`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Representing`.
+`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Representing`, and
+`TauCeti.Geometry.Manifold.Morse.DG.Fibration.Homology` states it as natural quasi-isomorphisms to
+the chains on `Z`, for every map `p : Z → Y`, with no CW structure on the base.
 
 ## Outline of the proof
 

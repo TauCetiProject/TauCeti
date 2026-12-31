@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Renewal.Basic
 public import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 
 /-!
 # Natural-valued renewal counts
@@ -21,7 +23,8 @@ satisfies the inverse relations with `arrival`. In particular it can be used as 
 index when defining the excess waiting time. From the first arrival `T 0` on, it is one more than
 the count of the shifted increments `T 1, T 2, …` at the time elapsed since `T 0`. Increments
 that agree almost everywhere have natural counts that agree almost everywhere, simultaneously at
-all times, so the natural count is almost everywhere measurable when the increments are. For
+all times, so the natural count is almost everywhere measurable when the increments are, and so is
+the last renewal at or before a fixed time, which is the arrival indexed by the count. For
 nondegenerate i.i.d. increments the two counts agree almost surely, simultaneously at all times.
 Whenever nonexplosion holds almost surely, any other natural-valued version agreeing on the
 nonexplosion event has the same process law. The process law also transfers to the canonical
@@ -237,6 +240,13 @@ lemma measurable_renewalCountNat (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) :
     Measurable (renewalCountNat T t) :=
   (measurable_uncurry_renewalCountNat hT).comp measurable_prodMk_left
 
+/-- The last renewal at or before a fixed time, the arrival indexed by the natural-valued count, is
+measurable. -/
+@[fun_prop]
+theorem measurable_arrival_renewalCountNat (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) :
+    Measurable fun ω ↦ arrival T (renewalCountNat T t ω) ω :=
+  (measurable_pi_iff.2 (measurable_arrival hT)).eval_index (measurable_renewalCountNat hT t)
+
 variable {P : Measure Ω}
 
 /-- If two increment sequences agree almost everywhere at each index, then almost everywhere their
@@ -254,6 +264,14 @@ theorem aemeasurable_renewalCountNat (hT : ∀ n, AEMeasurable (T n) P) (t : ℝ
     AEMeasurable (renewalCountNat T t) P :=
   (measurable_renewalCountNat (fun n ↦ (hT n).measurable_mk) t).aemeasurable.congr <|
     all_ae_of (renewalCountNat_congr_ae fun n ↦ (hT n).ae_eq_mk.symm) t
+
+/-- If every increment is almost-everywhere measurable, so is the last renewal at or before every
+time `t`, the arrival indexed by the natural-valued count. -/
+@[fun_prop]
+theorem aemeasurable_arrival_renewalCountNat (hT : ∀ n, AEMeasurable (T n) P) (t : ℝ≥0) :
+    AEMeasurable (fun ω ↦ arrival T (renewalCountNat T t ω) ω) P :=
+  (aemeasurable_renewalCountNat hT t).eval_selector_of_countable (Y := arrival T)
+    fun n _ ↦ aemeasurable_arrival hT n
 
 /-- For nondegenerate i.i.d. increments, the natural and extended counts agree almost surely
 on one event for all times. -/

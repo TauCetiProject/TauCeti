@@ -239,10 +239,10 @@ theorem exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglue
     hρ (by simp) hκ ((eventually_ge_atTop 1).mono fun R hR ↦ (hw hR).continuous.continuousOn)
     (hB'.mono fun R hR z _ ↦ hR z) hp hpt hCF hJℓ.continuous.continuousOn (fun _ ↦ hGc.continuousOn)
     hJ'c.continuousOn (fun _ ↦ hG'c.continuousOn) hJC hJ hJ'K hJ'L (fun _ ↦ hG) (fun _ ↦ hG'K)
-    (fun _ ↦ hG'L) (fun _ ↦ hKd 1) (fun _ ↦ hKd Complex.I) hA
+    (fun _ ↦ hG'L) (fun _ ↦ hKd Complex.I) hA
   refine ⟨C', r, ξ, hr, exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add ω hx2 hxp
     hu (hv.of_le (by norm_num)) hvp hp hpt hj hJℓ.continuous hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K
-    hG'L (hKd 1) (hKd Complex.I) hB' (hA.mono fun R ⟨S, _, hS⟩ ↦ ⟨S, hS⟩) (squeeze_zero_norm'
+    hG'L (hKd Complex.I) hB' (hA.mono fun R ⟨S, _, hS⟩ ↦ ⟨S, hS⟩) (squeeze_zero_norm'
       (hξ.mono fun R hR ↦ hR.2.1) (tendsto_const_mul_exp_neg_mul_atTop C' hκ))
     (hξ.mono fun R hR ↦ hR.1) (hξ.mono fun R ⟨h0, _, hr, h⟩ ↦ (h _ h0 hr).2 rfl), ?_⟩
   filter_upwards [hξ, eventually_ge_atTop 1] with R ⟨hξ0, hξn, hξr, huniq⟩ hR

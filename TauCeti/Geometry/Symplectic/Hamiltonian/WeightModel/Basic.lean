@@ -76,8 +76,11 @@ The orbits and fixed points of the model, its infinitesimal action, and the acti
 * `TauCeti.stdSymplecticForm_weightRotation`: rotations are symplectic.
 * `TauCeti.weightRotation_add`, `TauCeti.weightRotation_zero`: rotations form an action of the
   additive group `ι → ℝ`; in particular `weightRotation θ ^ n` is the rotation by `n • θ`
-  (`TauCeti.weightRotation_nsmul`). For weights `α`, `ξ ↦ weightRotation (α · ξ)` is an action of
-  `𝔱` (`TauCeti.weightRotation_map_add_apply`, `TauCeti.weightRotation_map_zero_apply`).
+  (`TauCeti.weightRotation_nsmul`), and `weightRotation (-θ)` is inverse to `weightRotation θ`
+  (`TauCeti.weightRotation_neg_apply_weightRotation`,
+  `TauCeti.weightRotation_apply_weightRotation_neg`). For weights `α`,
+  `ξ ↦ weightRotation (α · ξ)` is an action of `𝔱` (`TauCeti.weightRotation_map_add_apply`,
+  `TauCeti.weightRotation_map_zero_apply`).
 * `TauCeti.weightRotation_product_apply`: rotations commute with the complex structure
   `J(q, p) = (-p, q)`.
 * `TauCeti.weightRotation_stdDarbouxBasis_zero`, `TauCeti.weightRotation_stdDarbouxBasis_one`: the
@@ -85,9 +88,16 @@ The orbits and fixed points of the model, its infinitesimal action, and the acti
   `θ k`.
 * `TauCeti.complexEuclideanEquivRealProd_symm_weightRotation_apply`: in the complex coordinates
   `z_i = q_i + i p_i`, the rotation by `θ` multiplies `z_i` by `cos θ_i + i sin θ_i`.
+* `TauCeti.complexCoordCLM_weightRotation`, `TauCeti.norm_complexCoordCLM_apply`: the rotation by
+  `θ` multiplies the coordinate `z_i` by `exp(i θ_i)`, and `|z_i|` is the square root of twice its
+  half squared radius.
 * `TauCeti.contDiff_weightRotation`, `TauCeti.fderiv_weightRotation_apply`: the rotation is
   jointly smooth in the angles and the point, and varying the angles by `a` moves the rotated point
   by the generator of `a`.
+* `TauCeti.contDiffAt_weightRotation_of_cos_sin`: rotating by angles with smooth cosines and sines
+  is smooth.
+* `TauCeti.frequently_halfSqRadii_eq`: there are points arbitrarily close to `0` with equal
+  positive half squared radii on a given set of coordinates, and vanishing elsewhere.
 * `TauCeti.halfSqRadii_weightRotation`, `TauCeti.contDiff_halfSqRadii`,
   `TauCeti.fderiv_halfSqRadii_apply`: the half squared radii are invariant under every rotation
   and smooth, with derivative `(δq, δp) ↦ (q_i δq_i + p_i δp_i)_i`.
@@ -162,6 +172,12 @@ theorem norm_complexEuclideanEquivRealProd_symm_apply_sq
   rw [complexEuclideanEquivRealProd_symm_apply, Complex.sq_norm, Complex.normSq_add_mul_I,
     halfSqRadii_apply, mul_div_cancel₀ _ two_ne_zero]
 
+/-- The norm of a complex coordinate is the square root of twice its half squared radius. -/
+theorem norm_complexCoordCLM_apply (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    ‖complexCoordCLM i x‖ = √(2 * halfSqRadii x i) := by
+  rw [complexCoordCLM_apply, ← norm_complexEuclideanEquivRealProd_symm_apply_sq,
+    Real.sqrt_sq (norm_nonneg _)]
+
 /-- A complex coordinate vanishes exactly when its half squared radius vanishes. -/
 @[simp↓]
 theorem complexEuclideanEquivRealProd_symm_apply_eq_zero_iff
@@ -188,6 +204,35 @@ theorem range_halfSqRadii : Set.range (halfSqRadii (ι := ι)) = Set.Ici 0 := by
   simp only [halfSqRadii_apply, PiLp.zero_apply]
   rw [sq_sqrt (mul_nonneg zero_le_two (hs i))]
   ring
+
+open Filter Topology in
+/-- **Points of `ℂ^ι` supported on given coordinates.** For an injective family `κ` of coordinates
+and a finite set `S` of its indices, there are points `z` of `ℂ^ι` arbitrarily close to `0` whose
+coordinates `κ i`, `i ∈ S`, have the same half squared radius `ε > 0`, and whose other coordinates
+vanish. -/
+theorem frequently_halfSqRadii_eq {ι' : Type*} [DecidableEq ι'] {κ : ι' → ι}
+    (hκ : Function.Injective κ) (S : Finset ι') :
+    ∃ᶠ z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι in 𝓝 0, ∃ ε > 0,
+      (∀ i, halfSqRadii z (κ i) = if i ∈ S then ε else 0) ∧
+      ∀ k, (z.1 k ≠ 0 ∨ z.2 k ≠ 0) → ∃ i ∈ S, κ i = k := by
+  classical
+  let w₁ : ι → ℝ := fun k ↦ if k ∈ S.image κ then 1 else 0
+  let w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι := (WithLp.toLp 2 w₁, 0)
+  -- `t • w` is continuous in `t`, read in the product topology of `ℝ^ι`.
+  have hc : Continuous fun t : ℝ ↦ t • w := by
+    have : (fun t : ℝ ↦ t • w) = fun t ↦ (WithLp.toLp 2 (t • w₁), 0) := by
+      ext t <;> simp [w]
+    rw [this]
+    exact ((PiLp.continuous_toLp 2 _).comp (continuous_id.smul continuous_const)).prodMk
+      continuous_const
+  have ht : Tendsto (fun t : ℝ ↦ t • w) (𝓝[>] 0) (𝓝 0) :=
+    (hc.tendsto' 0 0 (zero_smul ℝ w)).mono_left nhdsWithin_le_nhds
+  refine ht.frequently (Eventually.frequently ?_)
+  filter_upwards [self_mem_nhdsWithin] with t (htpos : 0 < t)
+  refine ⟨t ^ 2 / 2, by positivity, fun i ↦ ?_, fun k hk ↦ ?_⟩
+  · by_cases hi : i ∈ S <;> simp [halfSqRadii_apply, w, w₁, hκ.eq_iff, hi]
+  · by_contra hne
+    simp [w, w₁, hne] at hk
 
 section Smooth
 
@@ -291,6 +336,15 @@ theorem complexEuclideanEquivRealProd_symm_weightRotation_apply (θ : ι → ℝ
       Complex.I_im, Complex.ofReal_im, Complex.add_im, Complex.mul_im] <;>
     ring
 
+/-- The rotation by the angles `θ` multiplies the complex coordinate `z_i` by `exp(i θ_i)`. -/
+theorem complexCoordCLM_weightRotation (i : ι) (θ : ι → ℝ)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    complexCoordCLM i (weightRotation θ x) =
+      Complex.exp (θ i * Complex.I) * complexCoordCLM i x := by
+  rw [complexCoordCLM_apply, complexCoordCLM_apply,
+    complexEuclideanEquivRealProd_symm_weightRotation_apply,
+    Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
+
 /-- The infinitesimal rotation `z_i ↦ i θ_i z_i` of `ℂ^ι`, that is `(q, p) ↦ (-θ p, θ q)`
 coordinatewise: the velocity of `t ↦ weightRotation (t • θ)` at `t = 0`. -/
 def weightGenerator (θ : ι → ℝ) :
@@ -334,11 +388,24 @@ theorem weightRotation_nsmul (n : ℕ) (θ : ι → ℝ) :
   | zero => simp [ContinuousLinearMap.one_def]
   | succ n ih => rw [succ_nsmul, weightRotation_add, ih, pow_succ, ContinuousLinearMap.mul_def]
 
+/-- Rotating by the angles `θ` and then by `-θ` gives back the point. -/
+@[simp]
+theorem weightRotation_neg_apply_weightRotation (θ : ι → ℝ)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightRotation (-θ) (weightRotation θ x) = x := by
+  rw [← ContinuousLinearMap.comp_apply, ← weightRotation_add, neg_add_cancel,
+    weightRotation_zero, ContinuousLinearMap.id_apply]
+
+/-- Rotating by the angles `-θ` and then by `θ` gives back the point. -/
+@[simp]
+theorem weightRotation_apply_weightRotation_neg (θ : ι → ℝ)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightRotation θ (weightRotation (-θ) x) = x := by
+  simpa only [neg_neg] using weightRotation_neg_apply_weightRotation (-θ) x
+
 /-- Every rotation is injective, with inverse the rotation by the opposite angles. -/
 theorem weightRotation_injective (θ : ι → ℝ) : Function.Injective (weightRotation θ) :=
-  fun y z h ↦ by
-    simpa only [← ContinuousLinearMap.comp_apply, ← weightRotation_add, neg_add_cancel,
-      weightRotation_zero, ContinuousLinearMap.id_apply] using congrArg (weightRotation (-θ)) h
+  Function.LeftInverse.injective (weightRotation_neg_apply_weightRotation θ)
 
 /-- The standard symplectic form `ω = Σ dq_j ∧ dp_j` of `ℂ^ι = ℝ^ι × ℝ^ι` in coordinates:
 `ω(a, b) = Σ_j (a_{q,j} b_{p,j} - a_{p,j} b_{q,j})`. -/
@@ -388,6 +455,20 @@ theorem contDiff_weightRotation {n : WithTop ℕ∞} :
       weightRotation p.1 p.2 := by
   refine ContDiff.prodMk ((contDiff_piLp 2).2 fun i ↦ ?_) ((contDiff_piLp 2).2 fun i ↦ ?_) <;>
     fun_prop
+
+/-- Rotating by angles whose cosines and sines are smooth at a point is smooth there, even if the
+angles themselves are not. -/
+theorem contDiffAt_weightRotation_of_cos_sin {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : WithTop ℕ∞} {θ : E → ι → ℝ} {f : E → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {x : E}
+    (hcos : ∀ i, ContDiffAt ℝ n (fun y ↦ cos (θ y i)) x)
+    (hsin : ∀ i, ContDiffAt ℝ n (fun y ↦ sin (θ y i)) x) (hf : ContDiffAt ℝ n f x) :
+    ContDiffAt ℝ n (fun y ↦ weightRotation (θ y) (f y)) x := by
+  have h₁ (i) : ContDiffAt ℝ n (fun y ↦ (f y).1 i) x := (contDiffAt_piLp 2).1 hf.fst i
+  have h₂ (i) : ContDiffAt ℝ n (fun y ↦ (f y).2 i) x := (contDiffAt_piLp 2).1 hf.snd i
+  simp only [weightRotation_apply]
+  refine ContDiffAt.prodMk ((contDiffAt_piLp 2).2 fun i ↦ ?_) ((contDiffAt_piLp 2).2 fun i ↦ ?_)
+  · exact ((hcos i).mul (h₁ i)).sub ((hsin i).mul (h₂ i))
+  · exact ((hsin i).mul (h₁ i)).add ((hcos i).mul (h₂ i))
 
 /-- The derivative of the rotation `weightRotation θ y` in the angles and the point: varying the
 angles by `a` and the point by `v` moves it by `weightRotation θ v + weightGenerator a
@@ -703,12 +784,12 @@ theorem exists_nonneg_forall_apply_eq_sum_of_add_range_weightMomentMap_eq {κ : 
 
 open scoped Pointwise in
 /-- **Weights with the same cone, lattice and count agree.** Let `α` and `α'` be families of
-weights on a finite-dimensional `𝔱`, indexed by finite types of the same cardinality, which
-separate the points of a subspace `S` and each have at most `dim S` members not vanishing on `S`.
-If the annihilator of `S` plus the image of the weight model is the same for `α` and `α'`, and a
-point of `S` has all values `α i ξ` in `2πℤ` exactly when it has all values `α' j ξ` in `2πℤ`, then
-`α` and `α'` agree on `S` after reindexing. -/
-theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq [FiniteDimensional ℝ 𝔱]
+weights on `𝔱`, indexed by finite types of the same cardinality, which separate the points of a
+subspace `S` and each have at most `dim S` members not vanishing on `S`. If the annihilator of `S`
+plus the image of the weight model is the same for `α` and `α'`, and a point of `S` has all values
+`α i ξ` in `2πℤ` exactly when it has all values `α' j ξ` in `2πℤ`, then `α` and `α'` agree on `S`
+after reindexing. -/
+theorem exists_equiv_forall_apply_eq_of_add_range_weightMomentMap_eq
     {κ : Type*} [Fintype κ] {S : Submodule ℝ 𝔱} {α : ι → StrongDual ℝ 𝔱}
     {α' : κ → StrongDual ℝ 𝔱} (hcard : Fintype.card ι = Fintype.card κ)
     (hsep : ∀ ξ ∈ S, (∀ i, α i ξ = 0) → ξ = 0) (hsep' : ∀ ξ ∈ S, (∀ j, α' j ξ = 0) → ξ = 0)

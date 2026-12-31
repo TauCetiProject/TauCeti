@@ -8,6 +8,7 @@ module
 public import Mathlib.SetTheory.Cardinal.Regular
 public import TauCeti.SetTheory.ZFC.Ordinal
 public import TauCeti.SetTheory.ZFC.Rank
+import TauCeti.SetTheory.ZFC.Cardinal
 
 /-!
 # Closure properties and cardinalities of the cumulative hierarchy
@@ -41,6 +42,8 @@ theory.
   limit ordinal.
 * `ZFSet.isSuccPrelimit_iff_forall_singleton_mem_vonNeumann`: a level is closed under singletons
   exactly when it is indexed by `0` or a limit ordinal.
+* `ZFSet.coe_vonNeumann_of_isSuccPrelimit`: at `0` or a limit ordinal `o`, the carrier of `V_ o`
+  is the union of the carriers of `V_ a` for `a < o`.
 * `ZFSet.card_vonNeumann_omega0`, `ZFSet.card_vonNeumann_omega0_add`: `card (V_ ω) = ℵ₀` and
   `card (V_ (ω + α)) = ℶ_ α`.
 * `ZFSet.card_vonNeumann_ord`: `card (V_ κ.ord) = κ` for a regular strong limit cardinal `κ`.
@@ -49,6 +52,9 @@ theory.
 * `ZFSet.card_lt_card_vonNeumann`: every member of `V_ o` has cardinality smaller than `V_ o`.
 * `ZFSet.mem_vonNeumann_ord_iff`: for a regular strong limit cardinal `κ`, a set lies in
   `V_ κ.ord` exactly when it is included in `V_ κ.ord` and has cardinality smaller than `κ`.
+* `ZFSet.range_mem_vonNeumann_iff_of_one_lt`, `ZFSet.range_mem_vonNeumann_iff`: above `1`
+  (respectively `ω`), closure of `V_ o` under ranges of arbitrary functions from members of `V_ o`
+  characterizes the initial ordinals of regular strong limit (respectively inaccessible) cardinals.
 
 ## References
 
@@ -139,6 +145,12 @@ theorem isSuccPrelimit_iff_forall_singleton_mem_vonNeumann :
   rw [rank_singleton, rank_vonNeumann] at hmem
   exact hmem.false
 
+/-- At `0` or a limit ordinal `o`, the carrier of `V_ o` is the union of the carriers of `V_ a`
+for `a < o`. -/
+theorem coe_vonNeumann_of_isSuccPrelimit (ho : IsSuccPrelimit o) :
+    (V_ o : Set ZFSet.{u}) = ⋃ a < o, (V_ a : Set ZFSet.{u}) := by
+  simp only [vonNeumann_of_isSuccPrelimit ho, ZFSet.coe_iUnion, Set.iUnion_coe_set, Set.mem_Iio]
+
 /-! ### Cardinalities -/
 
 /-- The level `V_ ω` of the hereditarily finite sets is countably infinite. -/
@@ -191,5 +203,72 @@ theorem mem_vonNeumann_ord_iff {κ : Cardinal.{u}} (hreg : κ.IsRegular) (hlim :
   ⟨fun hx ↦ ⟨(isTransitive_vonNeumann _).subset_of_mem hx,
       card_lt_of_mem_vonNeumann_ord hreg hlim hx⟩,
     fun h ↦ mem_vonNeumann_of_subset_of_card_lt_cof h.1 (h.2.trans_eq hreg.cof_ord.symm)⟩
+
+/-! ### Closure under ranges of arbitrary functions -/
+
+/-- If a level `V_ o` contains the range of every function from a member of `V_ o` into `V_ o`,
+then every lower level `V_ a` (`a < o`) has cardinality smaller than the cofinality of `o`. -/
+private theorem card_vonNeumann_lt_cof_of_range_mem
+    (hP : ∀ x ∈ V_ o, ∀ f : x → ZFSet.{u}, (∀ a, f a ∈ V_ o) → range f ∈ V_ o)
+    {a : Ordinal.{u}} (ha : a < o) : card (V_ a) < o.cof := by
+  by_contra! hle
+  obtain ⟨s, hs, hcard⟩ := Order.exists_cof_eq (Set.Iio o)
+  have hle' : #s ≤ #(V_ a) := by
+    rw [hcard, Ordinal.cof_Iio, ← Ordinal.lift_cof, cardinalMk_coe_sort]
+    exact Cardinal.lift_le.2 hle
+  obtain ⟨e⟩ := (Cardinal.le_def s (V_ a)).1 hle'
+  have : Nonempty s := by
+    obtain ⟨b, hb, -⟩ := hs ⟨a, ha⟩
+    exact ⟨⟨b, hb⟩⟩
+  let q : V_ a → s := Function.invFun e
+  have hq : Function.Surjective q := Function.invFun_surjective e.injective
+  let f : V_ a → ZFSet.{u} := fun y ↦ (q y).val.val.toZFSet
+  have hf : ∀ y, f y ∈ V_ o := fun y ↦ toZFSet_mem_vonNeumann_iff.2 (q y).val.property
+  have hr : rank (range f) < o := mem_vonNeumann.1 (hP _ (vonNeumann_mem_of_lt ha) f hf)
+  obtain ⟨b, hb, hle_b⟩ := hs ⟨rank (range f), hr⟩
+  obtain ⟨y, hy⟩ := hq ⟨b, hb⟩
+  have hb_mem : b.val.toZFSet ∈ range f := mem_range.2 ⟨y, by simp [f, hy]⟩
+  have hb_lt : b.val < rank (range f) := by
+    simpa only [rank_toZFSet] using rank_lt_of_mem hb_mem
+  exact hb_lt.not_ge hle_b
+
+/-- For an ordinal `o > 1`, the level `V_ o` contains the range of every function from a member of
+`V_ o` into `V_ o` exactly when `o = κ.ord` for a regular strong limit cardinal `κ` (that is, `ℵ₀`
+or an inaccessible cardinal). -/
+theorem range_mem_vonNeumann_iff_of_one_lt (ho : 1 < o) :
+    (∀ x ∈ V_ o, ∀ f : x → ZFSet.{u}, (∀ a, f a ∈ V_ o) → range f ∈ V_ o) ↔
+      ∃ κ : Cardinal.{u}, κ.IsRegular ∧ κ.IsStrongLimit ∧ o = κ.ord := by
+  constructor
+  · intro hP
+    have hcard : ∀ a < o, card (V_ a) < o.cof :=
+      fun _ ha ↦ card_vonNeumann_lt_cof_of_range_mem hP ha
+    have hlim : IsSuccLimit o := Ordinal.one_lt_cof_iff.1
+      (by simpa only [card_vonNeumann, preBeth_one] using hcard 1 ho)
+    have he : preBeth o = o.cof :=
+      le_antisymm
+        ((isNormal_preBeth.le_iff_forall_le hlim).2 fun a ha ↦
+          (card_vonNeumann a ▸ hcard a ha).le)
+        ((cof_le_card o).trans o.card_le_preBeth)
+    exact ⟨o.cof, isRegular_cof hlim, he ▸ isStrongLimit_preBeth.2 hlim,
+      le_antisymm (preBeth_le_preBeth.1 (he.le.trans (le_preBeth_ord o.cof))) (ord_cof_le o)⟩
+  · rintro ⟨κ, hreg, hlim, rfl⟩ x hx f hf
+    refine (mem_vonNeumann_ord_iff hreg hlim).2 ⟨fun z hz ↦ ?_, ?_⟩
+    · obtain ⟨a, rfl⟩ := mem_range.1 hz
+      exact hf a
+    · exact (card_range_le f).trans_lt (card_lt_of_mem_vonNeumann_ord hreg hlim hx)
+
+/-- For an ordinal `o > ω`, the level `V_ o` contains the range of every function from a member of
+`V_ o` into `V_ o` exactly when `o = κ.ord` for an inaccessible cardinal `κ`. -/
+theorem range_mem_vonNeumann_iff (ho : ω < o) :
+    (∀ x ∈ V_ o, ∀ f : x → ZFSet.{u}, (∀ a, f a ∈ V_ o) → range f ∈ V_ o) ↔
+      ∃ κ : Cardinal.{u}, κ.IsInaccessible ∧ o = κ.ord := by
+  rw [range_mem_vonNeumann_iff_of_one_lt (one_lt_omega0.trans ho)]
+  refine exists_congr fun κ ↦ ?_
+  rw [isInaccessible_def]
+  constructor
+  · rintro ⟨hreg, hlim, rfl⟩
+    exact ⟨⟨omega0_lt_ord.1 ho, hreg, hlim⟩, rfl⟩
+  · rintro ⟨⟨-, hreg, hlim⟩, rfl⟩
+    exact ⟨hreg, hlim, rfl⟩
 
 end ZFSet

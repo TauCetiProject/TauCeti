@@ -11,6 +11,7 @@ public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
 public import Mathlib.Topology.UniformSpace.DiscreteUniformity
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Analysis.Real.OfDigits
 
 /-!
 # Binary expansion as a factor map onto the circle
@@ -89,9 +90,8 @@ theorem semiconj_binaryExpansion :
     Function.Semiconj binaryExpansion (SymbolicDynamics.FullShift.shift (1 : ℕ))
       (fun z : UnitAddCircle ↦ 2 • z) := by
   intro x
-  have h := Real.ofDigits_eq_sum_add_ofDigits x 1
-  simp only [Finset.range_one, Finset.sum_singleton, Real.ofDigitsTerm, zero_add, pow_one,
-    Nat.cast_ofNat] at h
+  have h := Real.ofDigits_eq_add_tail x
+  simp only [Nat.cast_ofNat] at h
   have hx : 2 * Real.ofDigits x = ((x 0 : ℕ) : ℝ) +
       Real.ofDigits (SymbolicDynamics.FullShift.shift (1 : ℕ) x) := by
     have : SymbolicDynamics.FullShift.shift (1 : ℕ) x = fun i ↦ x (i + 1) := by

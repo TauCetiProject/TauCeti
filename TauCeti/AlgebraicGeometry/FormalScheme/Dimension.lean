@@ -101,6 +101,12 @@ theorem dim_le_iff {n : WithBot ℕ∞} :
     X.dim ≤ n ↔ ∀ x : X, ringKrullDim (X.presheaf.stalk x) ≤ n :=
   iSup_le_iff
 
+/-- The dimension of a formal scheme is less than `⊤` exactly when it is at most some natural
+number. -/
+theorem dim_lt_top_iff : X.dim < ⊤ ↔ ∃ d : ℕ, X.dim ≤ d :=
+  ⟨fun h ↦ (not_forall.1 (mt ENat.WithBot.eq_top_iff_forall_ge.2 h.ne)).imp fun _ ↦ le_of_not_ge,
+    fun ⟨d, h⟩ ↦ h.trans_lt (WithBot.coe_lt_coe.2 (ENat.natCast_lt_top d))⟩
+
 /-- The dimension of a formal scheme is `⊥` exactly when it is empty: its local rings are local,
 hence nonzero, so each has dimension at least `0`. -/
 @[simp]

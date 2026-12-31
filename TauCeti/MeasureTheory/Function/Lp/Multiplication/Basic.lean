@@ -125,6 +125,25 @@ theorem norm_multiplicationOperator_apply_le (a : Lp 𝕜 ∞ μ) (f : Lp E p μ
     ‖multiplicationOperator a f‖ ≤ ‖a‖ * ‖f‖ :=
   Lp.norm_smul_le a f
 
+/-- If `c ≤ ‖a‖` almost everywhere on `s`, then multiplication by `a` scales the `Lᵖ`
+norm of a constant indicator of `s` by at least `c`. -/
+theorem mul_norm_indicatorConstLp_le {a : Lp 𝕜 ∞ μ} {c : ℝ}
+    {s : Set α} (hs : MeasurableSet s) (hs_top : μ s ≠ ∞) (ha : ∀ᵐ x ∂μ, x ∈ s → c ≤ ‖a x‖)
+    (v : E) :
+    c * ‖indicatorConstLp p hs hs_top v‖ ≤
+      ‖multiplicationOperator a (indicatorConstLp p hs hs_top v)‖ := by
+  rcases le_or_gt c 0 with hc | hc_pos
+  · exact (mul_nonpos_of_nonpos_of_nonneg hc (norm_nonneg _)).trans (norm_nonneg _)
+  set f := indicatorConstLp p hs hs_top v
+  refine (le_inv_mul_iff₀ hc_pos).1 (Lp.norm_le_mul_norm_of_ae_le_mul ?_)
+  filter_upwards [multiplicationOperator_ae a f,
+    indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hs_top) (c := v), ha] with x hmul hf hax
+  rw [hmul, hf]
+  by_cases hx : x ∈ s
+  · rw [Set.indicator_of_mem hx, norm_smul]
+    exact (le_inv_mul_iff₀ hc_pos).2 (mul_le_mul_of_nonneg_right (hax hx) (norm_nonneg v))
+  · simp [Set.indicator_of_notMem hx]
+
 @[simp]
 theorem multiplicationOperator_zero :
     multiplicationOperator (E := E) (p := p) (0 : Lp 𝕜 ∞ μ) = 0 :=
@@ -458,23 +477,6 @@ theorem norm_multiplicationOperator_le (a : Lp 𝕜 ∞ μ) :
     ‖multiplicationOperator (E := E) (p := p) a‖ ≤ ‖a‖ :=
   LinearMap.mkContinuous_norm_le _ (norm_nonneg a) _
 
-/-- If `0 < c` and `c ≤ ‖a‖` almost everywhere on `s`, then multiplication by `a` scales the `Lᵖ`
-norm of a constant indicator of `s` by at least `c`. -/
-private theorem mul_norm_indicatorConstLp_le {a : Lp 𝕜 ∞ μ} {c : ℝ} (hc_pos : 0 < c)
-    {s : Set α} (hs : MeasurableSet s) (hs_top : μ s ≠ ∞) (ha : ∀ᵐ x ∂μ, x ∈ s → c ≤ ‖a x‖)
-    (v : E) :
-    c * ‖indicatorConstLp p hs hs_top v‖ ≤
-      ‖multiplicationOperator a (indicatorConstLp p hs hs_top v)‖ := by
-  set f := indicatorConstLp p hs hs_top v
-  refine (le_inv_mul_iff₀ hc_pos).1 (Lp.norm_le_mul_norm_of_ae_le_mul ?_)
-  filter_upwards [multiplicationOperator_ae a f,
-    indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hs_top) (c := v), ha] with x hmul hf hax
-  rw [hmul, hf]
-  by_cases hx : x ∈ s
-  · rw [Set.indicator_of_mem hx, norm_smul]
-    exact (le_inv_mul_iff₀ hc_pos).2 (mul_le_mul_of_nonneg_right (hax hx) (norm_nonneg v))
-  · simp [Set.indicator_of_notMem hx]
-
 /-- On a sigma-finite measure space over a nontrivially normed field, the operator norm of
 multiplication by `a` on `Lp E p μ` (`1 ≤ p ≤ ∞`) with values in a nontrivial space `E` is
 exactly the `L∞` norm of `a`. -/
@@ -503,7 +505,7 @@ theorem norm_multiplicationOperator [SigmaFinite μ] [Nontrivial E] (a : Lp 𝕜
   have hf_pos : 0 < ‖f‖ :=
     norm_pos_iff.2 fun hf0 ↦ (TauCeti.indicatorConstLp_eq_zero_iff.1 hf0).elim hμt_pos.ne' hv
   have hcancel : c * ‖f‖ ≤ ‖multiplicationOperator (E := E) (p := p) a‖ * ‖f‖ :=
-    (mul_norm_indicatorConstLp_le hc_pos ht hμt_top.ne
+    (mul_norm_indicatorConstLp_le ht hμt_top.ne
       (ha_meas.ae_eq_mk.mono fun _ hmk hx ↦ by rw [hmk]; exact le_of_lt (hts hx)) v).trans
       (le_opNorm _ _)
   exact (not_le_of_gt hop_lt_c) (le_of_mul_le_mul_right hcancel hf_pos)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.Continuous.Part
-public import TauCeti.Probability.StochasticIntegral.Isometric
+public import TauCeti.Probability.StochasticIntegral.Isometric.Basic
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 
 /-!

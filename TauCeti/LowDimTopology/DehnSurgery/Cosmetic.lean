@@ -27,8 +27,9 @@ open exterior (`TauCeti.DehnFilling.IsOrientationCompatible`). Following Bleiler
 Both are properties of the slope pair on one knot exterior, not of two abstract manifolds. Reversing
 the orientation of `X` changes neither (`TauCeti.IsSolidTorusNeighborhood.isPurelyCosmetic_neg_iff`,
 `TauCeti.IsSolidTorusNeighborhood.isChirallyCosmetic_neg_iff`), and both are symmetric in the two
-slopes. Every slope with a filling is purely cosmetic with itself; the meridian always is, through
-the trivial filling (`TauCeti.IsSolidTorusNeighborhood.isPurelyCosmetic_meridian`).
+slopes. Every slope with a compatibly oriented filling is purely cosmetic with itself; the meridian
+always is, through the trivial filling
+(`TauCeti.IsSolidTorusNeighborhood.isPurelyCosmetic_meridian`).
 
 For knots in the unit sphere `S³` of `ℝ⁴`, slopes are read as surgery coefficients in `ℚ ∪ {∞}`
 through the preferred framing (`TauCeti.IsSolidTorusNeighborhood.preferredFramedBoundaryTorus`).
@@ -45,7 +46,9 @@ statement below is invariant under that sign. They are recorded as propositions,
   Ozsváth–Szabó invariant `τ`, which is not stated here.
 * **Hanselman's theorem** (`TauCeti.HanselmanCosmeticSurgeryTheorem`): two distinct purely cosmetic
   slopes on a nontrivial knot have coefficients `{2, -2}` or `{1 / q, -1 / q}` for a positive
-  integer `q`. It implies the two parts of Ni and Wu's theorem stated here
+  integer `q`. Here `q` may depend on the slopes. Hanselman gives one `q` for each knot, by a
+  formula in its knot Floer homology, so that at most two pairs remain; this part is not stated.
+  The statement implies the two parts of Ni and Wu's theorem stated here
   (`TauCeti.HanselmanCosmeticSurgeryTheorem.niWuCosmeticSurgeryTheorem`).
 * **Mathieu's chirally cosmetic surgeries** (`TauCeti.MathieuChirallyCosmeticTheorem`): on the
   right-handed trefoil either the slopes with coefficients `9` and `9 / 2` or those with
@@ -285,8 +288,11 @@ def NiWuCosmeticSurgeryTheorem : Prop :=
 /-- **Hanselman's theorem on cosmetic surgeries**: if two distinct slopes on the exterior of a knot
 `K : S¹ → S³` that is not smoothly ambient isotopic to the unknot are purely cosmetic, then their
 coefficients in the preferred framing are `r` and `-r`, where `r = ±2` or `r = ±1 / q` for a
-positive integer `q`. Hanselman also shows that `K` has genus `2` in the first case, and bounds `q`
-in the second; genus is not available here, so these parts are not stated. -/
+positive integer `q`. The integer `q` is chosen after the slopes. Hanselman (Theorem 2) shows more:
+`q` is given by a formula in the knot Floer homology of `K`, so at most the two pairs `±2` and
+`±1 / q` remain for a given knot. He also shows that `K` has genus `2` in the first case, and bounds
+`q` in the second. Knot Floer homology and genus do not enter this file, so these parts are not
+stated. -/
 def HanselmanCosmeticSurgeryTheorem : Prop :=
   ∀ (o : HomologicalOrientation (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)
       (EuclideanSpace ℝ (Fin 3)) 3)
