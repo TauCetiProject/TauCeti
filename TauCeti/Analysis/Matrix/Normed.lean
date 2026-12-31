@@ -98,8 +98,10 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
   entrywise bounded family times a family tending to `0`, in either order, tends to `0`.
 * `Matrix.isTopologicallyNilpotent_of_norm_mulVec_le`: a square matrix contracting the maximum
   norm on vectors has powers tending to `0`.
-* `Matrix.isBigO_inv_apply_of_tendsto_one`, `Matrix.isBigO_inv_sub_one_apply_of_tendsto_one`:
-  entrywise control of the inverses of matrices tending to the identity.
+* `Matrix.isBigO_inv_apply_of_tendsto_one`, `Matrix.isBigO_inv_mul_sub_one_apply_of_tendsto_one`,
+  `Matrix.isBigO_inv_sub_one_apply_of_tendsto_one`: entrywise control of the inverses of matrices
+  tending to the identity, with entries in a normed commutative ring with summable geometric
+  series, such as a normed field or a commutative Banach algebra.
 -/
 
 public section
@@ -485,32 +487,41 @@ section Inverse
 
 open Asymptotics Filter Topology
 
-variable {α n 𝕜 : Type*} [Fintype n] [DecidableEq n] [NormedField 𝕜] {L : Filter α}
-  {g : α → Matrix n n 𝕜}
+variable {α n R : Type*} [Fintype n] [DecidableEq n] [NormedCommRing R] [HasSummableGeomSeries R]
+  {L : Filter α} {g : α → Matrix n n R}
 
 /-- Square matrices tending to the identity along a filter have inverses with entries bounded
 along it. -/
 theorem isBigO_inv_apply_of_tendsto_one (hg : Tendsto g L (𝓝 1)) (k l : n) :
     (fun x ↦ (g x)⁻¹ k l) =O[L] fun _ ↦ (1 : ℝ) := by
+  have hc : ContinuousAt Ring.inverse (1 : Matrix n n R).det := by
+    simpa using NormedRing.inverse_continuousAt (1 : Rˣ)
   have hinv : Tendsto (fun x ↦ (g x)⁻¹) L (𝓝 1) := by
-    simpa [Function.comp_def] using
-      ((continuousAt_id (x := (1 : Matrix n n 𝕜))).matrix_inv (by simp)).tendsto.comp hg
+    simpa [Function.comp_def] using (continuousAt_matrix_inv _ hc).tendsto.comp hg
   exact (((continuous_apply_apply k l).tendsto _).comp hinv).isBigO_one ℝ
+
+/-- If square matrices `g` tend to the identity along a filter and `h - g = O(a)` entrywise, then
+`g⁻¹ h - 1 = g⁻¹ (h - g) = O(a)` entrywise. -/
+theorem isBigO_inv_mul_sub_one_apply_of_tendsto_one {F : Type*} [SeminormedAddCommGroup F]
+    {a : α → F} {h : α → Matrix n n R} (hg : Tendsto g L (𝓝 1))
+    (hhg : ∀ i j, (fun x ↦ (h x - g x) i j) =O[L] a) (k l : n) :
+    (fun x ↦ ((g x)⁻¹ * h x - 1) k l) =O[L] a := by
+  have hsum : (fun x ↦ ∑ m, (g x)⁻¹ k m * (h x - g x) m l) =O[L] a :=
+    IsBigO.fun_sum fun m _ ↦ ((isBigO_inv_apply_of_tendsto_one hg k m).mul
+      (hhg m l).norm_right).trans_le fun x ↦ by simp
+  refine hsum.congr' ?_ .rfl
+  have hdet : Tendsto (fun x ↦ (g x).det) L (𝓝 1) := by
+    simpa [Function.comp_def] using ((continuous_id.matrix_det).tendsto 1).comp hg
+  filter_upwards [hdet.eventually (Units.isOpen.mem_nhds isUnit_one)] with x hx
+  rw [← Matrix.mul_apply, Matrix.mul_sub, Matrix.nonsing_inv_mul _ hx]
 
 /-- If square matrices `g` tend to the identity along a filter and `g - 1 = O(a)` entrywise, then
 `g⁻¹ - 1 = -g⁻¹ (g - 1) = O(a)` entrywise. -/
 theorem isBigO_inv_sub_one_apply_of_tendsto_one {F : Type*} [SeminormedAddCommGroup F]
     {a : α → F} (hg : Tendsto g L (𝓝 1)) (hga : ∀ i j, (fun x ↦ (g x - 1) i j) =O[L] a) (k l : n) :
     (fun x ↦ ((g x)⁻¹ - 1) k l) =O[L] a := by
-  have hsum : (fun x ↦ -∑ m, (g x)⁻¹ k m * (g x - 1) m l) =O[L] a :=
-    (IsBigO.fun_sum fun m _ ↦ ((isBigO_inv_apply_of_tendsto_one hg k m).mul
-      (hga m l).norm_right).trans_le fun x ↦ by simp).neg_left
-  refine hsum.congr' ?_ .rfl
-  filter_upwards [hg.eventually_matrix_det_ne_zero (by simp)] with x hx
-  have h : (g x)⁻¹ * (g x - 1) = 1 - (g x)⁻¹ := by
-    simp [Matrix.mul_sub, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hx)]
-  rw [← Matrix.mul_apply, h]
-  simp
+  simpa using isBigO_inv_mul_sub_one_apply_of_tendsto_one (h := fun _ ↦ 1) hg
+    (fun i j ↦ by simpa [← neg_sub (g _)] using (hga i j).neg_left) k l
 
 end Inverse
 

@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import Mathlib.GroupTheory.Exponent
+public import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
-import Mathlib.Data.Int.Cast.Lemmas
-import Mathlib.Algebra.Group.TypeTags.Hom
 
 /-!
 # Separation of free abelian groups by characters
@@ -33,17 +31,16 @@ theorem eval_injective_of_exponent_eq_zero (hG : Monoid.exponent G = 0) :
   intro x y h
   let b := Module.Free.chooseBasis ℤ X
   apply b.repr.injective
-  ext i
-  have hd : (Monoid.exponent G : ℤ) ∣ b.repr x i - b.repr y i := by
-    apply Group.exponent_dvd_sub_iff_zpow_eq_zpow.mpr
-    intro g
-    let d := (zpowersHom G g).comp (AddMonoidHom.toMultiplicative (b.coord i).toAddMonoidHom)
-    simpa [d, Module.Basis.coord_apply] using congrFun h d
-  simpa [hG, sub_eq_zero] using hd
+  apply ofAdd.injective
+  apply div_eq_one.mp
+  apply (eq_one_of_forall_monoidHom_finsupp_eq_one_iff (G := G)).mpr (Or.inr hG)
+  intro χ
+  rw [map_div]
+  exact div_eq_one.mpr (congrFun h (χ.comp b.repr.toLinearMap.toAddMonoidHom.toMultiplicative))
 
-/-- Unit-valued characters of a free abelian group distinguish its points even
-after coercion to the domain. For a finite basis over an infinite field this
-is the separation property of `TauCeti.weightChar_injective` for a split torus. -/
+/-- For a domain with infinitely many units, unit-valued characters of a free abelian group
+distinguish its points even after coercion to the domain. For a finite basis over an infinite field
+this is the separation property of `TauCeti.weightChar_injective` for a split torus. -/
 theorem eval_units_injective {R : Type*} [CommRing R] [IsDomain R] [Infinite Rˣ] :
     Function.Injective (fun x : X ↦ fun d : Multiplicative X →* Rˣ ↦ (d (ofAdd x) : R)) := by
   intro x y h

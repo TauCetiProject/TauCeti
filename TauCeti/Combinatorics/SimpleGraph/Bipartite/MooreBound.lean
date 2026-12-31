@@ -31,6 +31,9 @@ has only one neighbour in the `i`-th set.
 ## Main results
 
 * `SimpleGraph.bipartiteMooreBound_le_card`: the bipartite Moore bound.
+* `SimpleGraph.dist_lt_and_dist_eq_add_one_or_of_card_le_bipartiteMooreBound`: if the bound is
+  attained, then for every edge each vertex is at distance less than `t` from one end and one step
+  further from the other.
 -/
 
 public section
@@ -155,31 +158,47 @@ private lemma pow_le_card_layer (hdeg : ∀ v, k ≤ G.degree v) (hxy : G.Adj x 
     rw [pow_succ]
     exact (Nat.mul_le_mul_right _ ih).trans key
 
+/-- Below half the girth, at least `2 ∑_(i < t) (k - 1)^i` vertices lie at distance less than `t`
+from one end of a given edge `xy` and one step further from the other end. -/
+private lemma bipartiteMooreBound_le_card_layers {t : ℕ} (hdeg : ∀ v, k ≤ G.degree v)
+    (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth) (hxy : G.Adj x y) :
+    bipartiteMooreBound k t ≤ #({v | G.dist x v < t ∧ G.dist y v = G.dist x v + 1 ∨
+      G.dist y v < t ∧ G.dist x v = G.dist y v + 1} : Finset V) := by
+  classical
+  have hle (a b : V) (hab : G.Adj a b) : ∑ i ∈ range t, (k - 1) ^ i ≤
+      #({v | G.dist a v < t ∧ G.dist b v = G.dist a v + 1} : Finset V) := by
+    rw [card_eq_sum_card_fiberwise (f := G.dist a) (t := range t)
+      fun v hv ↦ by simpa using (mem_filter.1 hv).2.1]
+    refine sum_le_sum fun i hi ↦ ?_
+    rw [mem_range] at hi
+    refine (pow_le_card_layer hdeg hab i (le_trans (by norm_cast; omega) hg)).trans
+      (card_le_card fun v hv ↦ ?_)
+    simp only [mem_filter, mem_univ, true_and] at hv ⊢
+    omega
+  rw [filter_or, card_union_of_disjoint (disjoint_filter.mpr fun v _ hv hv' ↦ by omega),
+    bipartiteMooreBound_def, two_mul]
+  exact add_le_add (hle x y hxy) (hle y x hxy.symm)
+
 /-- **The bipartite Moore bound.** A nonempty graph with all degrees at least `k ≥ 1` and
 extended girth at least `2t` has at least `2 ∑_(i < t) (k - 1)^i` vertices. -/
 theorem bipartiteMooreBound_le_card [Nonempty V] {t : ℕ} (hk : 1 ≤ k)
     (hdeg : ∀ v, k ≤ G.degree v) (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth) :
     bipartiteMooreBound k t ≤ Fintype.card V := by
-  classical
   obtain ⟨x⟩ := ‹Nonempty V›
   obtain ⟨y, hxy⟩ := G.degree_pos_iff_exists_adj x |>.mp (by have := hdeg x; omega)
-  set A : ℕ → V → V → Finset V := fun i a b ↦ {v | G.dist a v = i ∧ G.dist b v = i + 1}
-  have hdisj (a b : V) : ∀ i ∈ range t, ∀ j ∈ range t, i ≠ j → Disjoint (A i a b) (A j a b) :=
-    fun i _ j _ hij ↦ disjoint_filter.mpr fun v _ hv hv' ↦ hij (hv.1.symm.trans hv'.1)
-  have hAB : Disjoint ((range t).biUnion fun i ↦ A i x y) ((range t).biUnion fun i ↦ A i y x) := by
-    simp only [disjoint_biUnion_left, disjoint_biUnion_right]
-    exact fun i _ j _ ↦ disjoint_filter.mpr fun v _ hv hv' ↦ by omega
-  have hle (a b : V) (hab : G.Adj a b) : ∑ i ∈ range t, (k - 1) ^ i ≤
-      #((range t).biUnion fun i ↦ A i a b) := by
-    rw [card_biUnion (hdisj a b)]
-    exact sum_le_sum fun i hi ↦ pow_le_card_layer hdeg hab i
-      (le_trans (by norm_cast; rw [mem_range] at hi; omega) hg)
-  calc bipartiteMooreBound k t
-      ≤ #((range t).biUnion fun i ↦ A i x y) + #((range t).biUnion fun i ↦ A i y x) := by
-        rw [bipartiteMooreBound_def, two_mul]
-        exact add_le_add (hle x y hxy) (hle y x hxy.symm)
-    _ = #(((range t).biUnion fun i ↦ A i x y) ∪ (range t).biUnion fun i ↦ A i y x) :=
-        (card_union_of_disjoint hAB).symm
-    _ ≤ Fintype.card V := card_le_univ _
+  exact (bipartiteMooreBound_le_card_layers hdeg hg hxy).trans (card_le_univ _)
+
+/-- **Equality in the bipartite Moore bound.** Suppose that all degrees are at least `k`, that the
+extended girth is at least `2t` and that there are at most `2 ∑_(i < t) (k - 1)^i` vertices. Then
+for every edge `xy`, each vertex is at distance less than `t` from one end of the edge and one step
+further from the other end. -/
+theorem dist_lt_and_dist_eq_add_one_or_of_card_le_bipartiteMooreBound {t : ℕ}
+    (hdeg : ∀ v, k ≤ G.degree v) (hg : ((2 * t : ℕ) : ℕ∞) ≤ G.egirth)
+    (hcard : Fintype.card V ≤ bipartiteMooreBound k t) (hxy : G.Adj x y) (v : V) :
+    G.dist x v < t ∧ G.dist y v = G.dist x v + 1 ∨
+      G.dist y v < t ∧ G.dist x v = G.dist y v + 1 := by
+  have h := eq_univ_of_card _ <| (card_le_univ _).antisymm <|
+    hcard.trans (bipartiteMooreBound_le_card_layers hdeg hg hxy)
+  exact filter_eq_self.1 h v (mem_univ v)
 
 end SimpleGraph
