@@ -504,8 +504,10 @@ lemma projectionIsoRight_inv_app (A : C) (B : D) :
 lemma projectionIsoRight_hom_naturality_left {A A' : C} (f : A ⟶ A') (B : D) :
     L.map (f ▷ F.obj B) ≫ (adj.projectionIsoRight A').hom.app B =
       (adj.projectionIsoRight A).hom.app B ≫ L.map f ▷ B := by
-  exact ((tensorRightIsoEquivTensorLeftIso L B (F.obj B)).symm
+  have h := ((tensorRightIsoEquivTensorLeftIso L B (F.obj B)).symm
     (adj.projectionIso B).symm).inv.naturality f
+  simpa only [projectionIsoRight_hom_app, tensorRightIsoEquivTensorLeftIso_symm_apply_inv_app,
+    Iso.symm_inv, Functor.comp_map, Functor.flip_obj_map, curriedTensor_map_app] using h
 
 /-- Given a further right adjoint of `F`, the internal Hom mate of the right-factor
 projection formula commutes with precomposition in the source object. -/
