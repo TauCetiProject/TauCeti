@@ -25,11 +25,12 @@ Let `G` be a finite-dimensional real Lie group, `D` a topological group, `H` a h
 `UniformGrowthStage I H Γ J N` of functions of level `J`, left invariant under `Γ`, whose
 derivatives are bounded by multiples of `H ^ N` carries the topology of the seminorms
 `p_u(f) = sup_x ‖R(u) f x‖ / H x ^ N`, for `u` in the enveloping algebra. Right translation by
-`G × {1}` preserves it. This file proves that this action of `G` is jointly continuous, that it has
-moderate growth and that its orbit maps are smooth, with the derived action given by the enveloping
-algebra. For an open level and a boundaryless model with corners the stage is a Fréchet space
+`G × {1}` preserves it. This file proves that this action of `G` is jointly continuous and that its
+orbit maps are smooth, with the derived action given by the enveloping algebra. It also proves that
+the action has moderate growth if the adjoint representation of `G` has moderate growth for the
+height. For an open level and a boundaryless model with corners the stage is a Fréchet space
 (`TauCeti.UniformGrowthStage.completeSpace`), so in that case it is a smooth Fréchet representation
-of `G` of moderate growth.
+of `G`, and it is of moderate growth under the same condition on the adjoint representation.
 
 ## Outline of the proof
 
@@ -339,10 +340,20 @@ private theorem hasDerivAt_toSmooth_mul_mulInvariantExp [T2Space G]
   have h := hasDerivAt_apply_mul_mulInvariantExp_smul X (toSmooth I H Γ J N f) x.1 x.2 s
   simpa [lieDeriv_apply, Prod.mul_def, lie_eq_derivedAction] using h
 
-private theorem weighted_one_contRepresentation (g : G) (f : UniformGrowthStage I H Γ J N)
-    (x : G × D) : weighted 1 (contRepresentation I H Γ J N g f) x =
-      (toSmooth I H Γ J N f).val (x * (g, 1)) / (H x ^ N : ℝ) := by
-  simp [weighted_apply, Prod.mul_def]
+/-- The values of a translate: `(R(g) f) x = f (x * (g, 1))`. -/
+private theorem toSmooth_contRepresentation_val (g : G) (f : UniformGrowthStage I H Γ J N)
+    (x : G × D) : (toSmooth I H Γ J N (contRepresentation I H Γ J N g f)).val x =
+      (toSmooth I H Γ J N f).val (x * (g, 1)) := by
+  simp [Prod.mul_def]
+
+omit [FiniteDimensional ℝ E] [ContinuousConstSMul (ConjAct D) D] in
+/-- A bound on the weighted function of `f` at `x` is a bound on `f x` by a multiple of
+`H x ^ N`. -/
+private theorem norm_weighted_one_apply_le_iff [CompleteSpace E] (f : UniformGrowthStage I H Γ J N)
+    (x : G × D) {c : ℝ} :
+    ‖weighted 1 f x‖ ≤ c ↔ ‖(toSmooth I H Γ J N f).val x‖ ≤ c * H x ^ N := by
+  have hx := Real.rpow_pos_of_pos (H.pos x) N
+  simp [weighted_apply, abs_of_pos hx, div_le_iff₀ hx]
 
 /-- Orbit maps are continuous at the identity for the seminorm `p_1`. -/
 private theorem continuousAt_weighted_one (f : UniformGrowthStage I H Γ J N) :
@@ -368,7 +379,6 @@ private theorem continuousAt_weighted_one (f : UniformGrowthStage I H Γ J N) :
   filter_upwards [Metric.ball_mem_nhds (0 : E) hr] with v hv
   have hB : 0 < H 1 + 1 := add_pos (H.pos 1) one_pos
   refine lp.norm_le_of_forall_le (by positivity) fun x ↦ ?_
-  have hx := Real.rpow_pos_of_pos (H.pos x) N
   let X : GroupLieAlgebra I G := v
   have hbound (s : ℝ) (hs : s ∈ Set.Ico (0 : ℝ) 1) :
       ‖(toSmooth I H Γ J N (lieDeriv I H Γ J N f X)).val
@@ -382,6 +392,7 @@ private theorem continuousAt_weighted_one (f : UniformGrowthStage I H Γ J N) :
       (x * (mulInvariantExp (I := I) (s • X), 1))
     have h₂ : H (mulInvariantExp (I := I) (s • X), 1) ≤ H 1 + 1 := (hball _ hsv).le
     have h₃ := H.nonneg (mulInvariantExp (I := I) (s • X), 1)
+    have h₄ := Real.rpow_nonneg (H.nonneg x) N
     rw [map_one, one_apply_eq_self] at h₁
     refine h₁.trans ((mul_le_mul_of_nonneg_left (hmul _ _) (apply_nonneg _ _)).trans ?_)
     calc _ ≤ seminorm 1 (lieDeriv I H Γ J N f X) * (C * (H x ^ N * (H 1 + 1) ^ m)) := by gcongr
@@ -389,10 +400,9 @@ private theorem continuousAt_weighted_one (f : UniformGrowthStage I H Γ J N) :
   have h := norm_image_sub_le_of_norm_deriv_le_segment_01'
     (fun s _ ↦ (hasDerivAt_toSmooth_mul_mulInvariantExp f X x s).hasDerivWithinAt) hbound
   rw [one_smul, zero_smul, mulInvariantExp_zero] at h
-  rw [comp_apply, FunLike.coe_sub, Pi.sub_apply, weighted_one_contRepresentation,
-    weighted_one_contRepresentation, ← sub_div, norm_div, Complex.norm_real,
-    Real.norm_of_nonneg hx.le, div_le_iff₀ hx]
-  exact h
+  rw [comp_apply, ← map_sub, norm_weighted_one_apply_le_iff]
+  simpa only [map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply, toSmooth_contRepresentation_val]
+    using h
 
 /-- Orbit maps are continuous at the identity for every seminorm `p_u`. -/
 private theorem continuousAt_weighted
@@ -429,7 +439,6 @@ private theorem hasDerivAt_weighted_one [T2Space G] (f : UniformGrowthStage I H 
     ((tendsto_iff_norm_sub_tendsto_zero.1 hcont).eventually_lt_const hc)
   filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with t ht
   refine lp.norm_le_of_forall_le (by positivity) fun x ↦ ?_
-  have hx := Real.rpow_pos_of_pos (H.pos x) N
   let F := toSmooth I H Γ J N f
   let F' := toSmooth I H Γ J N (lieDeriv I H Γ J N f X)
   have hd (s : ℝ) : HasDerivAt
@@ -440,25 +449,17 @@ private theorem hasDerivAt_weighted_one [T2Space G] (f : UniformGrowthStage I H 
   have hbound (s : ℝ) (hs : s ∈ Metric.ball (0 : ℝ) δ) :
       ‖F'.val (x * (mulInvariantExp (I := I) (s • X), 1)) - F'.val x‖ ≤ c * H x ^ N := by
     have h := (lp.norm_apply_le_norm ENNReal.top_ne_zero _ x).trans (hball s hs).le
-    beta_reduce at h
-    rw [zero_smul, mulInvariantExp_zero, FunLike.coe_sub, Pi.sub_apply,
-      weighted_one_contRepresentation, weighted_one_contRepresentation, ← sub_div, norm_div,
-      Complex.norm_real, Real.norm_of_nonneg hx.le, div_le_iff₀ hx, ← Prod.one_eq_mk, mul_one] at h
-    exact h
+    rw [← map_sub, norm_weighted_one_apply_le_iff] at h
+    simpa only [map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply, toSmooth_contRepresentation_val,
+      zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one] using h
   have h := (convex_ball (0 : ℝ) δ).norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun s _ ↦ (hd s).hasDerivWithinAt) hbound (Metric.mem_ball_self hδ) ht
-  have hval : (weighted 1 (contRepresentation I H Γ J N (mulInvariantExp (I := I) (t • X)) f) -
-      weighted 1 f - t • weighted 1 (lieDeriv I H Γ J N f X)) x =
-      (F.val (x * (mulInvariantExp (I := I) (t • X), 1)) - t • F'.val x - F.val x) /
-        (H x ^ N : ℝ) := by
-    simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
-      weighted_one_contRepresentation]
-    simp only [weighted_apply, map_one, one_apply_eq_self, F, F', Complex.real_smul]
-    ring
-  rw [zero_smul, zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one, sub_zero,
-    sub_zero] at h
-  rw [zero_add, zero_smul, mulInvariantExp_zero, map_one, one_apply_eq_self, hval, norm_div,
-    Complex.norm_real, Real.norm_of_nonneg hx.le, div_le_iff₀ hx]
+  rw [zero_smul, zero_smul, mulInvariantExp_zero, ← Prod.one_eq_mk, mul_one, sub_zero, sub_zero,
+    sub_right_comm] at h
+  rw [zero_add, zero_smul, mulInvariantExp_zero, map_one, one_apply_eq_self,
+    ← LinearMap.map_smul_of_tower, ← map_sub, ← map_sub, norm_weighted_one_apply_le_iff]
+  simp only [map_sub, LinearMap.map_smul_of_tower, AddSubgroupClass.coe_sub, Pi.sub_apply,
+    toSmooth_contRepresentation_val]
   exact h.trans_eq (by ring)
 
 /-- Orbit maps are differentiable along exponential lines for every seminorm `p_u`, with derivative
@@ -565,7 +566,7 @@ theorem exists_seminorm_contRepresentation_le_pow
     ∃ q : Seminorm ℂ (UniformGrowthStage I H Γ J N), Continuous q ∧ ∃ n : ℕ, ∀ g f,
       p (contRepresentation I H Γ J N g f) ≤ H (g, 1) ^ n * q f := by
   simpa using exists_seminorm_le_pow I H Γ J N (a := id) H.restrictFst.one_le (by simp)
-    (fun X l ↦ (hAd X l).comp H.restrictFst.hasModerateGrowth_inv H.restrictFst.nonneg) hp
+    (fun X l ↦ (hAd X l).comp H.restrictFst.hasModerateGrowth_self_comp_inv H.restrictFst.nonneg) hp
 
 /-- **The action has moderate growth**, for a height which dominates a representation with
 injective differential: let `ρ` be a homomorphism from `G` to a normed algebra, for instance a

@@ -55,7 +55,7 @@ theorem _root_.MonoidHom.hasModerateGrowth_adjointContinuousLinearMap (ρ : G �
     rw [mul_assoc]
     exact mul_le_mul_of_nonneg_left (hK.le_mul_norm (map_zero _) Y) (norm_nonneg _)
   have hinv : HasModerateGrowth H fun g ↦ ρ g⁻¹ :=
-    hH.comp H.hasModerateGrowth_inv H.nonneg
+    hH.comp H.hasModerateGrowth_self_comp_inv H.nonneg
   refine (((hH.mul (.const (mvfderiv I ρ 1 X)) H.nonneg).mul hinv H.nonneg).const_smul
     (R := ℝ) C).of_norm_le fun g ↦ ?_
   refine (hC _).trans ?_

@@ -178,32 +178,18 @@ theorem baseChange_induction {p : UniversalEnvelopingAlgebra A (A ⊗[R] L) → 
     (add : ∀ u v, p u → p v → p (u + v)) (smul : ∀ (a : A) u, p u → p (a • u))
     (mul_ι : ∀ u (x : L), p u → p (u * ι A ((1 : A) ⊗ₜ[R] x)))
     (u : UniversalEnvelopingAlgebra A (A ⊗[R] L)) : p u := by
-  -- The elements `u` such that `p` is preserved by right multiplication by `u` form a subalgebra.
-  have h : ∀ v, p v → p (v * u) := by
-    induction u using TauCeti.UniversalEnvelopingAlgebra.induction_ι with
-    | ι z =>
-      induction z using TensorProduct.inductionOn with
-      | tmul a x =>
-        intro v hv
-        rw [tmul_eq_smul_one_tmul, map_smul, mul_smul_comm]
-        exact smul a _ (mul_ι v x hv)
-      | add y z hy hz =>
-        intro v hv
-        rw [map_add, mul_add]
-        exact add _ _ (hy v hv) (hz v hv)
-    | algebraMap a =>
-      intro v hv
-      rw [← Algebra.commutes, ← Algebra.smul_def]
-      exact smul a v hv
-    | add u₁ u₂ h₁ h₂ =>
-      intro v hv
-      rw [mul_add]
-      exact add _ _ (h₁ v hv) (h₂ v hv)
-    | mul u₁ u₂ h₁ h₂ =>
-      intro v hv
-      rw [← mul_assoc]
-      exact h₂ _ (h₁ v hv)
-  simpa using h 1 one
+  induction u using TauCeti.UniversalEnvelopingAlgebra.induction_mul_ι with
+  | one => exact one
+  | add u v hu hv => exact add u v hu hv
+  | smul a u hu => exact smul a u hu
+  | mul_ι u z hu =>
+    induction z using TensorProduct.inductionOn with
+    | tmul a x =>
+      rw [tmul_eq_smul_one_tmul, map_smul, mul_smul_comm]
+      exact smul a _ (mul_ι u x hu)
+    | add y z hy hz =>
+      rw [map_add, mul_add]
+      exact add _ _ hy hz
 
 /-- **Central elements stay central under extension of scalars.** If `u` is central in `U_R(L)`,
 its image under `baseChangeRingHom` is central in `U_A(A ⊗[R] L)`. -/
