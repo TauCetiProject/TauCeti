@@ -17,7 +17,9 @@ import Mathlib.Data.ZMod.Basic
 `Polynomial.support_expand` identifies the support of a positive expansion by reindexing
 the support of the original polynomial, using Mathlib's coefficient formulas.
 `Polynomial.contractLinearMap` records Mathlib's `Polynomial.contract p`, the left inverse of
-`Polynomial.expand`, as a linear map for `p ≠ 0`.
+`Polynomial.expand`, as a linear map for `p ≠ 0`. It is also a right inverse on the polynomials
+whose coefficients vanish in the degrees not divisible by `p`
+(`Polynomial.expand_contract_of_coeff_eq_zero`).
 
 In exponential characteristic `p`, the Hasse derivatives of `g(X^(p^e))` vanish
 at every order not divisible by `p^e`. Consequently Hasse differentiation of order below
@@ -80,6 +82,24 @@ theorem contractLinearMap_apply {R : Type*} [CommSemiring R] {p : ℕ} (hp : p �
 theorem contractLinearMap_comp_expand {R : Type*} [CommSemiring R] {p : ℕ} (hp : p ≠ 0) :
     contractLinearMap hp ∘ₗ (expand R p).toLinearMap = LinearMap.id :=
   LinearMap.ext fun _ ↦ contract_expand _ hp
+
+/-- A polynomial whose coefficients vanish in every degree not divisible by `p` is the expansion
+of its contraction: `Polynomial.contract p` is then a right inverse of `Polynomial.expand R p`.
+For `p = 0` such a polynomial is a constant. -/
+theorem expand_contract_of_coeff_eq_zero {R : Type*} [CommSemiring R] {p : ℕ} {f : R[X]}
+    (hf : ∀ n, ¬p ∣ n → f.coeff n = 0) : expand R p (contract p f) = f := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · -- Every coefficient of positive degree vanishes, so `f` is the constant `f.coeff 0`.
+    have hC : f = C (f.coeff 0) := by
+      ext (_ | n)
+      · simp
+      · simp [hf (n + 1) (by simp)]
+    rw [hC, contract_C, expand_C]
+  ext n
+  rw [coeff_expand (Nat.pos_of_ne_zero hp)]
+  split_ifs with h
+  · rw [coeff_contract hp, Nat.div_mul_cancel h]
+  · exact (hf n h).symm
 
 variable {R : Type*} [CommSemiring R] {p : ℕ} [ExpChar R p]
 

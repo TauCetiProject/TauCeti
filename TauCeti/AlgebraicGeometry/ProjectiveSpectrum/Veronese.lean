@@ -26,6 +26,9 @@ compatible with the transitions between charts.
 ## Main definitions
 
 * `AlgebraicGeometry.Proj.veroneseIso`: the isomorphism `Proj A^{(d)} ≅ Proj A`.
+* `AlgebraicGeometry.Proj.isoOfVeroneseEquiv`: the isomorphism `Proj B ≅ Proj A` for a graded
+  algebra `B` isomorphic to `A^{(d)}` by an isomorphism sending the degree `k` part of `B` onto
+  `𝒜 (d k)`.
 
 ## Main results
 
@@ -49,6 +52,8 @@ compatible with the transitions between charts.
   `AlgebraicGeometry.Proj.veroneseIso_inv_toSpecZero` and
   `AlgebraicGeometry.Proj.veroneseIso_hom_toSpecCoeff`: the isomorphism lies over
   `Spec A₀ ≅ Spec A^{(d)}_0`, the degree-zero parts being identified, and over `Spec R`.
+* `AlgebraicGeometry.Proj.isoOfVeroneseEquiv_hom_toSpecCoeff`: the isomorphism
+  `Proj B ≅ Proj A` induced by a graded isomorphism `B ≃ A^{(d)}` lies over `Spec R`.
 
 ## References
 
@@ -503,5 +508,62 @@ theorem veroneseIso_hom_toSpecCoeff :
 theorem veroneseIso_inv_toSpecCoeff :
     (veroneseIso 𝒜 d).inv ≫ toSpecCoeff (veroneseGrading 𝒜 d) = toSpecCoeff 𝒜 := by
   rw [Iso.inv_comp_eq, veroneseIso_hom_toSpecCoeff]
+
+section Equiv
+
+variable {B : Type u} [CommRing B] [Algebra R B] {ℬ : ℕ → Submodule R B} [GradedAlgebra ℬ]
+  (e : B ≃ₐ[R] veronese 𝒜 d) (he : ∀ k x, e x ∈ veroneseGrading 𝒜 d k ↔ x ∈ ℬ k)
+
+/-- The graded ring homomorphism `A^{(d)} → B` given by the inverse of a graded isomorphism
+`e : B ≃ A^{(d)}`. -/
+private noncomputable def gradedRingHomOfVeroneseEquivSymm : veroneseGrading 𝒜 d →+*ᵍ ℬ where
+  toRingHom := (e.symm : veronese 𝒜 d →+* B)
+  map_mem {k y} hy := (he k (e.symm y)).mp (by rwa [AlgEquiv.apply_symm_apply])
+
+/-- The graded ring homomorphism `B → A^{(d)}` given by a graded isomorphism `e : B ≃ A^{(d)}`. -/
+private noncomputable def gradedRingHomOfVeroneseEquiv : ℬ →+*ᵍ veroneseGrading 𝒜 d where
+  toRingHom := (e : B →+* veronese 𝒜 d)
+  map_mem {k x} hx := (he k x).mpr hx
+
+omit [NeZero d] [GradedAlgebra ℬ] in
+private theorem gradedRingHomOfVeroneseEquiv_rightInverse :
+    Function.RightInverse (gradedRingHomOfVeroneseEquiv 𝒜 d e he)
+      (gradedRingHomOfVeroneseEquivSymm 𝒜 d e he) :=
+  e.symm_apply_apply
+
+omit [NeZero d] [GradedAlgebra ℬ] in
+private theorem gradedRingHomOfVeroneseEquiv_leftInverse :
+    Function.LeftInverse (gradedRingHomOfVeroneseEquiv 𝒜 d e he)
+      (gradedRingHomOfVeroneseEquivSymm 𝒜 d e he) :=
+  e.apply_symm_apply
+
+/-- **The projective spectrum of a graded algebra isomorphic to a Veronese subalgebra.** If an
+`ℕ`-graded `R`-algebra `B` is isomorphic to the Veronese subalgebra `A^{(d)} = ⨁ₖ 𝒜 (d k)`,
+`d ≠ 0`, by an `R`-algebra isomorphism `e` sending the degree `k` part of `B` onto `𝒜 (d k)`,
+then `Proj B ≅ Proj A`, over `Spec R` (`isoOfVeroneseEquiv_hom_toSpecCoeff`). -/
+noncomputable def isoOfVeroneseEquiv : Proj ℬ ≅ Proj 𝒜 :=
+  mapIso (gradedRingHomOfVeroneseEquivSymm 𝒜 d e he) (gradedRingHomOfVeroneseEquiv 𝒜 d e he)
+      (gradedRingHomOfVeroneseEquiv_rightInverse 𝒜 d e he)
+      (gradedRingHomOfVeroneseEquiv_leftInverse 𝒜 d e he) ≪≫
+    veroneseIso 𝒜 d
+
+/-- The isomorphism `Proj B ≅ Proj A` induced by a graded isomorphism `B ≃ A^{(d)}` lies over the
+coefficient ring. -/
+@[reassoc (attr := simp)]
+theorem isoOfVeroneseEquiv_hom_toSpecCoeff :
+    (isoOfVeroneseEquiv 𝒜 d e he).hom ≫ toSpecCoeff 𝒜 = toSpecCoeff ℬ := by
+  rw [isoOfVeroneseEquiv, Iso.trans_hom, Category.assoc, veroneseIso_hom_toSpecCoeff, mapIso_hom]
+  refine map_toSpecCoeff _ _ _ fun r ↦ Subtype.ext ?_
+  -- On degree zero the map is `e.symm`, which fixes the scalars.
+  simp only [GradedRingHom.gradedZeroRingHom_apply_coe, SetLike.GradeZero.coe_algebraMap]
+  exact e.symm.commutes r
+
+/-- The inverse isomorphism `Proj A ≅ Proj B` lies over the coefficient ring. -/
+@[reassoc (attr := simp)]
+theorem isoOfVeroneseEquiv_inv_toSpecCoeff :
+    (isoOfVeroneseEquiv 𝒜 d e he).inv ≫ toSpecCoeff ℬ = toSpecCoeff 𝒜 := by
+  rw [Iso.inv_comp_eq, isoOfVeroneseEquiv_hom_toSpecCoeff]
+
+end Equiv
 
 end AlgebraicGeometry.Proj
