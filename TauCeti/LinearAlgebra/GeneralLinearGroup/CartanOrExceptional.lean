@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Pole
 import TauCeti.LinearAlgebra.Projectivization.Action
+import TauCeti.LinearAlgebra.Projectivization.Cardinality
 
 /-!
 # Subgroups of `GL₂` of order prime to the characteristic
@@ -73,20 +74,20 @@ which `H` permutes, or none, in which case its centralizer is a nonsplit Cartan 
 
 All declarations are in the namespace `Subgroup`.
 
-* `exists_stable_pair_or_exists_isNonsplitCartan_of_forall_commute_conj`: a group containing a
-  nonscalar semisimple element which commutes with its conjugates lies in the normalizer of a
-  Cartan subgroup.
-* `exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center`: the weak form of
-  Serre's Proposition 16 described above.
-* `exists_stable_pair_or_exists_isNonsplitCartan_of_five_lt_orderOf`: an element of projective order
-  greater than five rules out the exceptional orders.
+* `exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_of_forall_commute_conj`: a group
+  containing a nonscalar semisimple element which commutes with its conjugates lies in the
+  normalizer of a Cartan subgroup.
+* `exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_or_natCard_map_mk_center_eq`: the
+  weak form of Serre's Proposition 16 described above.
+* `exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_of_five_lt_orderOf`: an element of
+  projective order greater than five rules out the exceptional orders.
 * `natCard_mod_five_eq_one_or_eq_four_of_five_dvd_natCard_map_mk_center`: over a finite field with
   `q` elements and of characteristic other than `5`, a projective image of order divisible by `5`
   forces `q ≡ ±1 mod 5`.
-* `range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_or_natCard_eq`: the
+* `range_toGeneralLinearGroup_le_or_exists_stable_line_or_pair_or_le_normalizer_or_natCard_eq`: the
   resulting alternatives for an arbitrary subgroup of `GL₂(𝔽ₚ)`.
-* `range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_of_five_lt_orderOf`: the
-  same for a subgroup with an element of projective order greater than five.
+* `range_toGeneralLinearGroup_le_or_exists_stable_line_or_pair_or_le_normalizer_of_five_lt_orderOf`:
+  the same for a subgroup with an element of projective order greater than five.
 
 ## References
 
@@ -114,10 +115,9 @@ variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
 /-- **A group containing a nonscalar semisimple element which commutes with its conjugates lies in
 the normalizer of a Cartan subgroup.** Let `g` be a nonscalar semisimple automorphism of a plane,
 commuting with `h * g * h⁻¹` for every `h` in a subgroup `H` of `GL(V)`. Then `H` preserves a pair
-of distinct lines, the two eigenlines of `g`, or normalizes a nonsplit Cartan subgroup, the
-centralizer of `g`. -/
-theorem exists_stable_pair_or_exists_isNonsplitCartan_of_forall_commute_conj (hV : finrank k V = 2)
-    {g : GeneralLinearGroup k V} (hg : ∀ a : k, (g : End k V) ≠ a • 1)
+of distinct lines or normalizes a nonsplit Cartan subgroup. -/
+theorem exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_of_forall_commute_conj
+    (hV : finrank k V = 2) {g : GeneralLinearGroup k V} (hg : ∀ a : k, (g : End k V) ≠ a • 1)
     (hs : IsSemisimple g) (hH : ∀ h ∈ H, Commute g (h * g * h⁻¹)) :
     (∃ p q : ℙ k V, p ≠ q ∧ H ≤ MulAction.stabilizer _ ({p, q} : Set (ℙ k V))) ∨
       ∃ C : Subalgebra k (End k V), C.IsNonsplitCartan ∧
@@ -145,16 +145,15 @@ theorem exists_stable_pair_or_exists_isNonsplitCartan_of_forall_commute_conj (hV
 private theorem exists_ne_le_stabilizer_of_le_center (hV : finrank k V = 2)
     (hH : H ≤ center (GeneralLinearGroup k V)) :
     ∃ p q : ℙ k V, p ≠ q ∧ H ≤ MulAction.stabilizer _ ({p, q} : Set (ℙ k V)) := by
-  have := Module.finite_of_finrank_eq_succ hV
-  let b := finBasisOfFinrankEq k V hV
-  refine ⟨.mk k (b 0) (b.ne_zero 0), .mk k (b 1) (b.ne_zero 1), ?_, fun g hg ↦ ?_⟩
-  · rw [ne_eq, Projectivization.mk_eq_mk_iff']
-    rintro ⟨a, ha⟩
-    simpa using congrArg (fun v ↦ b.repr v 0) ha
-  · obtain ⟨a, ha⟩ := mem_center_iff_exists_eq_smul_one.mp (hH hg)
-    have hfix := (TauCeti.Projectivization.forall_smul_eq_iff_exists_smul (K := k) (V := V) g).mpr
-      ⟨a, LinearMap.congr_fun ha⟩
-    rw [MulAction.mem_stabilizer_iff, Set.smul_set_insert, Set.smul_set_singleton, hfix, hfix]
+  have : Nontrivial (ℙ k V) := (ENat.one_lt_card_iff_nontrivial _).mp <|
+    lt_of_lt_of_le (by norm_num) <|
+      Projectivization.three_le_enatCard (one_lt_rank_of_one_lt_finrank (by omega))
+  obtain ⟨p, q, hpq⟩ := exists_pair_ne (ℙ k V)
+  refine ⟨p, q, hpq, fun g hg ↦ ?_⟩
+  obtain ⟨a, ha⟩ := mem_center_iff_exists_eq_smul_one.mp (hH hg)
+  have hfix := (TauCeti.Projectivization.forall_smul_eq_iff_exists_smul (K := k) (V := V) g).mpr
+    ⟨a, fun v ↦ by rw [Units.smul_def, End.smul_def, ha, LinearMap.smul_apply, one_apply_eq_self]⟩
+  rw [MulAction.mem_stabilizer_iff, Set.smul_set_insert, Set.smul_set_singleton, hfix, hfix]
 
 /-! ### Passage to the projective line over the algebraic closure -/
 
@@ -223,7 +222,7 @@ nonsplit Cartan subgroup, or its image in `PGL(V)` has order `12`, `24` or `60` 
 order at most `3`, `4` or `5` respectively. Unlike Serre's statement, this does not say when `H`
 lies in the Cartan subgroup itself, nor that the image is isomorphic to `A₄`, `S₄` or `A₅` in the
 last case. -/
-theorem exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center
+theorem exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_or_natCard_map_mk_center_eq
     (hV : finrank k V = 2)
     (hH : (Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup k V)))) : k) ≠ 0) :
     (∃ p q : ℙ k V, p ≠ q ∧ H ≤ MulAction.stabilizer _ ({p, q} : Set (ℙ k V))) ∨
@@ -239,7 +238,8 @@ theorem exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center
   · exact .inl (H.exists_ne_le_stabilizer_of_le_center hV hc)
   obtain ⟨g, hg, hgc, hcomm⟩ | h := H.exists_forall_commute_conj_or_natCard_eq hV hH hc
   · rw [← or_assoc]
-    exact .inl (H.exists_stable_pair_or_exists_isNonsplitCartan_of_forall_commute_conj hV
+    exact .inl (H.exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_of_forall_commute_conj
+      hV
       (fun a ha ↦ hgc (mem_center_iff_exists_eq_smul_one.mpr ⟨a, ha⟩))
       (isSemisimple_of_orderOf_mk_center_ne_zero
         (natCast_orderOf_ne_zero _ (mem_map_of_mem _ hg) hH)) hcomm)
@@ -249,7 +249,8 @@ theorem exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center
 be a subgroup of the general linear group of a plane over a field `k`, whose image in `PGL(V)` is
 finite of order nonzero in `k`. If some element of `H` has image of order greater than `5` in
 `PGL(V)`, then `H` lies in the normalizer of a split or of a nonsplit Cartan subgroup. -/
-theorem exists_stable_pair_or_exists_isNonsplitCartan_of_five_lt_orderOf (hV : finrank k V = 2)
+theorem exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_of_five_lt_orderOf
+    (hV : finrank k V = 2)
     (hH : (Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup k V)))) : k) ≠ 0)
     {g : GeneralLinearGroup k V} (hg : g ∈ H)
     (h5 : 5 < orderOf (QuotientGroup.mk' (center (GeneralLinearGroup k V)) g)) :
@@ -258,7 +259,7 @@ theorem exists_stable_pair_or_exists_isNonsplitCartan_of_five_lt_orderOf (hV : f
         H ≤ normalizer (C.toSubmonoid.units : Set (End k V)ˣ)) := by
   have hg' := mem_map_of_mem (QuotientGroup.mk' (center (GeneralLinearGroup k V))) hg
   obtain h | h | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ :=
-    H.exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center hV hH
+    H.exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_or_natCard_map_mk_center_eq hV hH
   · exact .inl h
   · exact .inr h
   all_goals exact absurd (h _ hg') (by omega)
@@ -303,7 +304,7 @@ his Proposition 16 above. A subgroup of the general linear group of a plane over
 special linear group, or preserves a line, or lies in the normalizer of a split or of a nonsplit
 Cartan subgroup, or has image in `PGL(V)` of order `12`, `24` or `60`, with elements of order at
 most `3`, `4` or `5` respectively, the last only when `p ≡ ±1 mod 5`. -/
-theorem range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_or_natCard_eq
+theorem range_toGeneralLinearGroup_le_or_exists_stable_line_or_pair_or_le_normalizer_or_natCard_eq
     (hV : finrank (ZMod p) V = 2) :
     (SpecialLinearGroup.toGeneralLinearGroup (R := ZMod p) (V := V)).range ≤ H ∨
       (∃ L : Submodule (ZMod p) V, finrank (ZMod p) L = 1 ∧ ∀ g ∈ H, L.map g.val ≤ L) ∨
@@ -323,8 +324,8 @@ theorem range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan
       .inl
   have hdvd := H.card_map_dvd (QuotientGroup.mk' (center (GeneralLinearGroup (ZMod p) V)))
   refine .inr (.inr ?_)
-  refine (H.exists_stable_pair_or_exists_isNonsplitCartan_or_natCard_map_mk_center hV fun h ↦
-    hp (((ZMod.natCast_eq_zero_iff _ _).mp h).trans hdvd)).imp_right
+  refine (H.exists_stable_pair_or_exists_isNonsplitCartan_le_normalizer_or_natCard_map_mk_center_eq
+    hV fun h ↦ hp (((ZMod.natCast_eq_zero_iff _ _).mp h).trans hdvd)).imp_right
       (.imp_right (.imp_right (.imp_right fun ⟨h60, h⟩ ↦ ⟨h60, ?_, h⟩)))
   have h5 : 5 ∣ Nat.card (H.map (QuotientGroup.mk' (center (GeneralLinearGroup (ZMod p) V)))) :=
     h60 ▸ by norm_num
@@ -334,7 +335,8 @@ theorem range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan
 /-- **Subgroups of `GL₂(𝔽ₚ)` with an element of projective order greater than five.** Such a
 subgroup contains the special linear group, preserves a line, or lies in the normalizer of a split
 or of a nonsplit Cartan subgroup. -/
-theorem range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_of_five_lt_orderOf
+theorem
+    range_toGeneralLinearGroup_le_or_exists_stable_line_or_pair_or_le_normalizer_of_five_lt_orderOf
     (hV : finrank (ZMod p) V = 2) {g : GeneralLinearGroup (ZMod p) V} (hg : g ∈ H)
     (h5 : 5 < orderOf (QuotientGroup.mk' (center (GeneralLinearGroup (ZMod p) V)) g)) :
     (SpecialLinearGroup.toGeneralLinearGroup (R := ZMod p) (V := V)).range ≤ H ∨
@@ -345,7 +347,7 @@ theorem range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan
   have hg' := mem_map_of_mem
     (QuotientGroup.mk' (center (GeneralLinearGroup (ZMod p) V))) hg
   obtain h | h | h | h | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, -, h⟩ :=
-    H.range_toGeneralLinearGroup_le_or_stable_line_or_pair_or_isNonsplitCartan_or_natCard_eq hV
+    H.range_toGeneralLinearGroup_le_or_exists_stable_line_or_pair_or_le_normalizer_or_natCard_eq hV
   · exact .inl h
   · exact .inr (.inl h)
   · exact .inr (.inr (.inl h))

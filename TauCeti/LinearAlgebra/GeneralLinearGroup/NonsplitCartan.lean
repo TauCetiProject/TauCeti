@@ -18,6 +18,7 @@ import Mathlib.RingTheory.Fintype
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.CentralSimple.End
 import TauCeti.Algebra.CentralSimple.SkolemNoether
+import TauCeti.Algebra.Group.Submonoid.MulAction
 import TauCeti.LinearAlgebra.End.Centralizer.Orbit
 import TauCeti.LinearAlgebra.End.Regular
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
@@ -34,8 +35,8 @@ Galois image of an elliptic curve lies, and they define the modular curves `Xₙ
 
 Over any field, the centralizer of an operator on a plane without eigenlines is a nonsplit Cartan
 subalgebra (`Subalgebra.isNonsplitCartan_centralizer_of_eigenlines_eq_empty`): it is commutative of
-dimension two, and an element of it is determined by its value at any nonzero vector, that value
-being arbitrary, so its nonzero elements are invertible.
+dimension two, and its units act simply transitively on the nonzero vectors, so its nonzero elements
+are invertible.
 
 Over a finite field `k` with `q` elements this file proves the basic properties of these objects.
 
@@ -107,24 +108,25 @@ theorem isNonsplitCartan_centralizer_of_eigenlines_eq_empty (hV : finrank k V = 
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   have hT (a : k) : T ≠ a • 1 := by
     rintro rfl
-    exact (LinearIndependent.pair_iff' hv).mp (hind hv) a rfl
+    exact (LinearIndependent.pair_iff' hv).mp (hind hv) a (by simp)
   have hcomm (x y : Subalgebra.centralizer k {T}) : x * y = y * x :=
     Subtype.ext (Module.End.commute_of_commute_of_finrank_eq_two hV hT
       (Subalgebra.mem_centralizer_singleton_iff.mp x.property)
       (Subalgebra.mem_centralizer_singleton_iff.mp y.property))
   refine ⟨⟨⟨0, 1, zero_ne_one⟩, hcomm, fun {c} hc ↦ ?_⟩, by
     rw [Module.End.finrank_centralizer_of_finrank_eq_two hV, ite_eq_right (not_exists.mpr hT)]⟩
-  -- An element of the centralizer is determined by its value at a nonzero vector, and this value is
-  -- arbitrary. So there is `d` in the centralizer with `d (c v) = v`, and then `d * c = 1`.
+  -- Some unit of the centralizer carries `v` to `c v`, as both vectors are cyclic. It equals `c`,
+  -- since an element of the centralizer is determined by its value at `v`.
   have hcyc {w : V} (hw : w ≠ 0) := Module.End.span_pow_eq_top_of_finrank_eq_two hV (hind hw)
   have hcv : c.val v ≠ 0 := by
     rw [← Module.End.centralizerEvalEquiv_apply (hcyc hv)]
     exact (LinearEquiv.map_ne_zero_iff _).mpr hc
-  refine ⟨(Module.End.centralizerEvalEquiv (hcyc hcv)).symm v,
-    (Module.End.centralizerEvalEquiv (hcyc hv)).injective ?_⟩
-  rw [hcomm, Module.End.centralizerEvalEquiv_apply, Module.End.centralizerEvalEquiv_apply,
-    Subalgebra.coe_mul, mul_apply_eq_comp, Module.End.centralizerEvalEquiv_symm_apply_apply,
-    Subalgebra.coe_one, one_apply_eq_self]
+  obtain ⟨u, hu, -⟩ :=
+    Module.End.existsUnique_unit_smul_eq_of_span_pow_eq_top (hcyc hv) (hcyc hcv)
+  have huc : u.val = c := (Module.End.centralizerEvalEquiv (hcyc hv)).injective (by
+    rwa [Module.End.centralizerEvalEquiv_apply, Module.End.centralizerEvalEquiv_apply,
+      ← Module.End.smul_def, ← TauCeti.setLike_units_smul_def])
+  exact ⟨u⁻¹.val, by rw [← huc, Units.mul_inv]⟩
 
 /-- Over a field with `q` elements a nonsplit Cartan subalgebra has `q²` elements. (Over an
 infinite field both sides are `0`.) -/

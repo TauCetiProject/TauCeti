@@ -147,7 +147,7 @@ theorem IsSemisimple.exists_ne_mem_eigenlines (hs : T.IsSemisimple) (hV : finran
   have hv0 : v ≠ 0 := fun h ↦ hv (Subtype.ext h)
   refine ⟨.mk K v hv0, (mk_mem_eigenlines_iff hv0).mpr ?_, ?_⟩
   · obtain ⟨c, h⟩ := hspan ⟨T v, hW hvW⟩
-    exact ⟨c, (congrArg Subtype.val h).symm⟩
+    exact ⟨c, by simpa using (congrArg Subtype.val h).symm⟩
   · rintro rfl
     refine hv0 (disjoint_def.mp hc.disjoint v ?_ hvW)
     rw [Projectivization.submodule_mk]

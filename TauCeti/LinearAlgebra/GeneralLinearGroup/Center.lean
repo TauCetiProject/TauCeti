@@ -84,7 +84,8 @@ theorem mem_center_iff_exists_eq_smul_one {g : GeneralLinearGroup R V} :
   · intro hg
     obtain ⟨u, hu⟩ := LinearEquiv.mem_center_iff_exists_units_smul.mp
       (MulEquivClass.apply_mem_center (generalLinearEquiv R V) hg)
-    exact ⟨u, LinearMap.ext hu⟩
+    refine ⟨u, LinearMap.ext fun v ↦ ?_⟩
+    rw [← coeFn_generalLinearEquiv, hu, Units.smul_def, LinearMap.smul_apply, one_apply_eq_self]
   · rintro ⟨a, ha⟩
     exact Subgroup.mem_center_iff.mpr fun h ↦ Units.ext (by simp [ha])
 

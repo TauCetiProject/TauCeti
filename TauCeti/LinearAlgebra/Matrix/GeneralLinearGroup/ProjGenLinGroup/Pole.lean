@@ -271,16 +271,9 @@ when `K` is algebraically closed: every point it fixes is a pole, and it fixes e
 theorem natCard_fixedBy_poles [IsAlgClosed K] {g : H} (hg : g ≠ 1) (hn : (orderOf g : K) ≠ 0) :
     Nat.card (fixedBy (poles H) g) = 2 := by
   -- Every point fixed by `g` is a pole, so the poles fixed by `g` are all its fixed points.
-  -- The action of `H` on its poles is by definition the restriction of that of `PGL₂(K)`, so the
-  -- underlying point of `g • x` is `(g : PGL(2, K)) • x` definitionally.
-  refine (Nat.card_congr ?_).trans
-    (natCard_fixedBy_eq_two (fun h ↦ hg (Subtype.ext h)) (by rwa [Subgroup.orderOf_coe]))
-  exact
-    { toFun x := ⟨(x : poles H), congrArg Subtype.val (mem_fixedBy.mp x.property)⟩
-      invFun x := ⟨⟨x, mem_poles.mpr ⟨g, hg, mem_fixedBy.mp x.property⟩⟩,
-        Subtype.ext (mem_fixedBy.mp x.property)⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+  rw [SubMulAction.natCard_fixedBy_of_subset fun x hx ↦ mem_poles.mpr ⟨g, hg, mem_fixedBy.mp hx⟩,
+    Subgroup.fixedBy_eq_fixedBy_coe]
+  exact natCard_fixedBy_eq_two (fun h ↦ hg (Subtype.ext h)) (by rwa [Subgroup.orderOf_coe])
 
 /-- **`H` has a pole exactly when it is nontrivial**, when `K` is algebraically closed: every
 element of `PGL₂(K)` fixes a point (`Matrix.ProjGenLinGroup.exists_smul_eq_self`). -/

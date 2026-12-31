@@ -23,8 +23,11 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.DoubleCoset.Mass
+import TauCeti.GroupTheory.GroupAction.FixedBy
 import TauCeti.GroupTheory.GroupAction.FixedPoints
+import TauCeti.GroupTheory.GroupAction.SubMulAction
 import TauCeti.NumberTheory.ADEInequality
+import TauCeti.Topology.Algebra.GroupAction.FreeLocus
 
 /-!
 # Actions in which every nonidentity element fixes exactly two points
@@ -362,7 +365,7 @@ theorem fixedBy_eq_orbit_of_index_stabilizer_eq_two {x : X} (hx : (stabilizer G 
   have hsub : orbit G x ⊆ fixedBy X g := by
     rintro _ ⟨h, rfl⟩
     have hmem : h⁻¹ * g * h ∈ stabilizer G x := by
-      simpa using this.conj_mem g hgx h⁻¹
+      simpa using this.conj_mem g (mem_stabilizer_iff.mpr hgx) h⁻¹
     rw [mem_fixedBy, ← inv_smul_eq_iff]
     simpa [mul_smul] using hmem
   rw [Nat.card_coe_set_eq] at hg
@@ -425,24 +428,20 @@ theorem exists_forall_smul_fixedBy_eq_or_natCard_eq [Finite G] [Nontrivial G]
       (Nat.card G = 24 ∧ ∀ g : G, orderOf g ≤ 4) ∨
       (Nat.card G = 60 ∧ ∀ g : G, orderOf g ≤ 5) := by
   -- Restrict to the `G`-stable set `S` of the points fixed by some nonidentity element.
-  let S : SubMulAction G X :=
-    { carrier := {x | ∃ g : G, g ≠ 1 ∧ g • x = x}
-      smul_mem' := by
-        rintro h x ⟨g, hg, hgx⟩
-        exact ⟨h * g * h⁻¹, by simpa using hg, by simp [mul_smul, hgx]⟩ }
-  have himage {g : G} (hg : g ≠ 1) : Subtype.val '' fixedBy S g = fixedBy X g := by
-    ext x
-    constructor
-    · rintro ⟨y, hy, rfl⟩
-      exact congrArg Subtype.val hy
-    · exact fun hx ↦ ⟨⟨x, g, hg, hx⟩, Subtype.ext hx, rfl⟩
-  have hfixS (g : G) (hg : g ≠ 1) : Nat.card (fixedBy S g) = 2 := by
-    rw [← hfix g hg, ← himage hg, Nat.card_image_of_injective Subtype.val_injective]
-  refine (exists_forall_smul_fixedBy_eq_or_natCard_eq_of_forall_exists G S hfixS
-    fun ⟨_, g, hg, hgx⟩ ↦ ⟨g, hg, Subtype.ext hgx⟩).imp_left ?_
+  let S : SubMulAction G X := (freeLocus G X)ᶜ
+  have hS : (S : Set X) = ⋃ g : {g : G // g ≠ 1}, fixedBy X (g : G) := by
+    rw [SubMulAction.coe_compl, compl_freeLocus_eq_iUnion_fixedBy]
+  have hsub {g : G} (hg : g ≠ 1) : fixedBy X g ⊆ S :=
+    hS ▸ Set.subset_iUnion_of_subset ⟨g, hg⟩ subset_rfl
+  refine (exists_forall_smul_fixedBy_eq_or_natCard_eq_of_forall_exists G S
+    (fun g hg ↦ (SubMulAction.natCard_fixedBy_of_subset (hsub hg)).trans (hfix g hg))
+    fun x ↦ ?_).imp_left ?_
+  · obtain ⟨⟨g, hg⟩, hgx⟩ := Set.mem_iUnion.mp (hS.le (SetLike.mem_coe.mpr x.property))
+    exact ⟨g, hg, Subtype.ext ((SubMulAction.val_smul g x).trans (mem_fixedBy.mp hgx))⟩
   rintro ⟨g, hg, h⟩
   refine ⟨g, hg, fun k ↦ ?_⟩
-  rw [← himage hg, ← Set.image_smul_comm (f := (Subtype.val : S → X)) k _ fun _ ↦ rfl, h k]
+  rw [← Set.inter_eq_left.mpr (hsub hg), ← SubMulAction.image_val_fixedBy,
+    ← Set.image_smul_comm _ k _ (SubMulAction.val_smul k), h k]
 
 variable (G X) in
 /-- **Three orbits force even order.** If a group `G` acts on `X` so that every nonidentity element
