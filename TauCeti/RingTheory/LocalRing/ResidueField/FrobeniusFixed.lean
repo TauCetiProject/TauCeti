@@ -161,12 +161,13 @@ end CommSemiring
 
 section CommRing
 
-variable [CommRing A] [Algebra O A] {h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)}
+variable [CommRing A] [Algebra O A]
 
 /-- If `A` is an algebra over the residue field `κ`, then the solutions of `a ^ q = a` are the
 elements fixed by the Frobenius of `A` over `κ`. -/
 theorem restrictScalars_frobeniusFixedSubalgebra [Fintype (ResidueField O)]
-    [Algebra (ResidueField O) A] [IsScalarTower O (ResidueField O) A] :
+    [Algebra (ResidueField O) A] [IsScalarTower O (ResidueField O) A]
+    (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) :
     (TauCeti.FiniteField.frobeniusFixedSubalgebra (ResidueField O) A 1).restrictScalars O =
       frobeniusFixedSubalgebra h := by
   ext a
