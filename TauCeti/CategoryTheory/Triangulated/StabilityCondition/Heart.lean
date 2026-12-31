@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.WeakPreStability.Heart
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.StabilityFunction
+import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SliceAbelian
 
 /-!
 # Pre-stability conditions and hearts
@@ -19,13 +20,14 @@ is a stability function on `A` with the Harder–Narasimhan property (Bridgeland
 stability function on `A`, which need not determine `Z` outside the image of `v`.
 
 A pre-stability condition `σ = (P, Z)` is sent to the t-structure of its slicing at `0`, with heart
-`P((0, 1])`, and to `Z`. The semistable objects of the heart of phase `φ` are the nonzero objects of
-`P(φ)`. In the other direction, a pair `(t, Z)` is sent to `Z` and to the slicing whose slices of
-phases in `(0, 1]` are made of the zero objects and of the semistable objects of `A` of the given
-phase.
+`P((0, 1])`, and to `Z`. For `φ ∈ (0, 1]` the semistable objects of the heart of phase `φ` are the
+nonzero objects of `P(φ)`. In the other direction, a pair `(t, Z)` is sent to `Z` and to the slicing
+whose slices of phases in `(0, 1]` are made of the zero objects and of the semistable objects of `A`
+of the given phase.
 
-This is the case without nonzero objects of charge zero of the correspondence for weak pre-stability
-conditions (`TauCeti.WeakPreStabilityCondition.equivWeakHeartPair`), from which it is deduced.
+This is the correspondence for weak pre-stability conditions
+(`TauCeti.WeakPreStabilityCondition.equivWeakHeartPair`), from which it is deduced, in the case in
+which the heart has no nonzero object of charge zero.
 
 ## Main definitions
 
@@ -39,12 +41,14 @@ conditions (`TauCeti.WeakPreStabilityCondition.equivWeakHeartPair`), from which 
 
 ## Main results
 
-* `TauCeti.PreStabilityCondition.isSemistable_and_phase_eq_iff`: the semistable objects of the heart
-  of phase `φ` are the nonzero objects of `P(φ)`.
+* `TauCeti.PreStabilityCondition.isSemistable_and_phase_eq_iff`: for `φ ∈ (0, 1]` the semistable
+  objects of the heart of phase `φ` are the nonzero objects of `P(φ)`.
 * `TauCeti.PreStabilityCondition.hasHNProperty_heartStabilityFunction`: the stability function on
   the heart has the Harder–Narasimhan property.
-* `TauCeti.PreStabilityCondition.eq_of_heart_eq_of_Z_eq`: a pre-stability condition is determined by
-  its heart and its central charge.
+* `TauCeti.PreStabilityCondition.eq_of_heart_le_of_Z_eq`: a pre-stability condition is determined by
+  its heart and its central charge, and an inclusion of hearts is enough.
+* `TauCeti.PreStabilityCondition.slicing_P_eq_semistableSlice`: the slices of `σ` are those given by
+  the semistable objects of its heart and their phases.
 * `TauCeti.HeartPair.toPreStabilityCondition_slicing_P`,
   `TauCeti.HeartPair.tStructure_toPreStabilityCondition_slicing`: the slices and the t-structure of
   the pre-stability condition of a pair.
@@ -78,9 +82,7 @@ variable (σ : PreStabilityCondition v) {E : C}
 /-- An object of the heart `P((0, 1])` with central charge zero is zero. -/
 theorem isZero_of_heart_of_Z_eq_zero (hE : (σ.slicing.tStructure 0).heart E)
     (hZ : σ.Z (v (TriangulatedK0.of E)) = 0) : IsZero E :=
-  σ.isZero_of_zeroCharge <| σ.toWeakPreStabilityCondition.zeroCharge_iff_heart_and_Z_eq_zero.2
-    ⟨by simpa only [toWeakPreStabilityCondition_slicing] using hE,
-      by simpa only [toWeakPreStabilityCondition_Z] using hZ⟩
+  σ.isZero_of_interval_Ioc_of_Z_eq_zero (φ := 1) (by simpa using hE) hZ
 
 /-- The central charge of a nonzero object of the heart `P((0, 1])` has positive argument. -/
 theorem arg_Z_pos_of_heart (hE : (σ.slicing.tStructure 0).heart E) (hE' : ¬ IsZero E) :
@@ -119,8 +121,8 @@ lemma heartStabilityFunction_centralCharge_of
     AddMonoidHom.comp_apply]
 
 /-- The stability function on the heart, as a weak stability function, has the Harder–Narasimhan
-property, and its semistable objects of phase `φ` are the nonzero objects of `P(φ)`. This is the
-statement for `σ` as a weak pre-stability condition. -/
+property, and its semistable objects of phase `φ` are the nonzero objects of the heart that lie in
+`P(φ)`. This is the statement for `σ` as a weak pre-stability condition. -/
 private lemma toWeakStabilityFunction_heartStabilityFunction_spec :
     σ.heartStabilityFunction.toWeakStabilityFunction.HasHNProperty ∧
       ∀ (X : (σ.slicing.tStructure 0).heart.FullSubcategory) (φ : ℝ),
@@ -162,14 +164,15 @@ theorem isSemistable_and_phase_eq_iff {X : (σ.slicing.tStructure 0).heart.FullS
     rw [StabilityFunction.phase_toWeakStabilityFunction _ h.not_isZero]
 
 /-- **The heart and the central charge determine a pre-stability condition** (Bridgeland,
-Proposition 5.3). The heart alone need not: the central charges `-dim` and `i · dim` on complexes of
-vector spaces give the same heart and different slicings
+Proposition 5.3). It is enough that one heart is contained in the other. The heart alone need not
+determine it: the central charges `-dim` and `i · dim` on complexes of vector spaces give the same
+heart and different slicings
 (`TauCeti.Examples.PreStabilityCondition.slicing_neg_one_ne_slicing_I`). -/
-theorem eq_of_heart_eq_of_Z_eq {σ τ : PreStabilityCondition v}
-    (h : (σ.slicing.tStructure 0).heart = (τ.slicing.tStructure 0).heart) (hZ : σ.Z = τ.Z) :
+theorem eq_of_heart_le_of_Z_eq {σ τ : PreStabilityCondition v}
+    (h : (σ.slicing.tStructure 0).heart ≤ (τ.slicing.tStructure 0).heart) (hZ : σ.Z = τ.Z) :
     σ = τ :=
   (equivWeakPreStabilityCondition v).injective <| Subtype.ext <|
-    WeakPreStabilityCondition.eq_of_heart_eq_of_Z_eq (by simpa using h) (by simpa using hZ)
+    WeakPreStabilityCondition.eq_of_heart_le_of_Z_eq (by simpa using h) (by simpa using hZ)
 
 end PreStabilityCondition
 
@@ -222,8 +225,7 @@ lemma toWeakHeartPair_t : p.toWeakHeartPair.t = p.t :=
 lemma toWeakHeartPair_Z : p.toWeakHeartPair.Z = p.Z :=
   (rfl)
 
-/-- The weak pre-stability condition of `p.toWeakHeartPair` has no nonzero object of central charge
-zero. -/
+/-- The heart of `p.toWeakHeartPair` has no nonzero object of central charge zero. -/
 lemma isZero_of_zeroCharge_toWeakHeartPair (E : C)
     (hE : p.toWeakHeartPair.toWeakPreStabilityCondition.zeroCharge E) : IsZero E := by
   have hE' : p.t.heart E ∧ p.Z (v (TriangulatedK0.of E)) = 0 := by
@@ -238,11 +240,20 @@ noncomputable def toPreStabilityCondition : PreStabilityCondition v :=
     p.isZero_of_zeroCharge_toWeakHeartPair
 
 /-- The pre-stability condition of a pair `p` is the weak pre-stability condition of
-`p.toWeakHeartPair`, in which no nonzero object has central charge zero. -/
+`p.toWeakHeartPair`, whose heart has no nonzero object of central charge zero. -/
 lemma toPreStabilityCondition_def : p.toPreStabilityCondition =
     p.toWeakHeartPair.toWeakPreStabilityCondition.toPreStabilityCondition
       p.isZero_of_zeroCharge_toWeakHeartPair :=
   (rfl)
+
+/-- As a weak pre-stability condition, the pre-stability condition of a pair `p` is that of
+`p.toWeakHeartPair`. This is not a `simp` lemma: it would hide
+`p.toPreStabilityCondition.toWeakPreStabilityCondition` from the `simp` lemmas about its slicing and
+its central charge. -/
+lemma toPreStabilityCondition_toWeakPreStabilityCondition :
+    p.toPreStabilityCondition.toWeakPreStabilityCondition =
+      p.toWeakHeartPair.toWeakPreStabilityCondition :=
+  WeakPreStabilityCondition.toPreStabilityCondition_toWeakPreStabilityCondition _ _
 
 /-- The central charge of the pre-stability condition of a pair is that of the pair. -/
 @[simp]
@@ -261,13 +272,14 @@ objects of the heart and their phases. -/
 lemma toPreStabilityCondition_slicing_P : p.toPreStabilityCondition.slicing.P =
     p.t.semistableSlice p.stabilityFunction.IsSemistable p.stabilityFunction.phase := by
   rw [toPreStabilityCondition_slicing, WeakHeartPair.slicing_P]
+  -- The heart of `p.toWeakHeartPair.t` is that of `p.t`, by the definition of `toWeakHeartPair`.
   have h : p.toWeakHeartPair.weakStabilityFunction =
       p.stabilityFunction.toWeakStabilityFunction :=
     (p.t.toWeakStabilityFunction_stabilityFunction _ _).symm
   rw [h]
   exact p.t.semistableSlice_congr
-    (fun _ ↦ p.stabilityFunction.isSemistable_toWeakStabilityFunction_iff)
-    fun _ hX ↦ p.stabilityFunction.phase_toWeakStabilityFunction hX.not_isZero
+    (fun _ _ ↦ p.stabilityFunction.isSemistable_toWeakStabilityFunction_iff)
+    fun _ hX _ ↦ p.stabilityFunction.phase_toWeakStabilityFunction hX
 
 /-- The t-structure at `0` of the pre-stability condition of a pair is the t-structure of the
 pair. -/
@@ -313,7 +325,16 @@ lemma toHeartPair_toWeakHeartPair :
 /-- The pre-stability condition of the pair of `σ` is `σ`. -/
 @[simp]
 lemma toHeartPair_toPreStabilityCondition : σ.toHeartPair.toPreStabilityCondition = σ :=
-  eq_of_heart_eq_of_Z_eq (by simp) (by simp)
+  eq_of_heart_le_of_Z_eq (by simp) (by simp)
+
+/-- The slices of a pre-stability condition are the slices given by the semistable objects of its
+heart and their phases. -/
+theorem slicing_P_eq_semistableSlice : σ.slicing.P =
+    (σ.slicing.tStructure 0).semistableSlice σ.heartStabilityFunction.IsSemistable
+      σ.heartStabilityFunction.phase := by
+  -- The pair of `σ` has the t-structure and the stability function of `σ`, by definition.
+  have h := σ.toHeartPair.toPreStabilityCondition_slicing_P
+  rwa [σ.toHeartPair_toPreStabilityCondition] at h
 
 end PreStabilityCondition
 

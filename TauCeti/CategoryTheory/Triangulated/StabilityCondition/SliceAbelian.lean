@@ -41,6 +41,8 @@ build it.
 
 * `TauCeti.PreStabilityCondition.P_of_interval_Ioc_of_im_eq_zero`: an object with phases in
   `(φ - 1, φ]` and central charge on the real line through `exp (iπφ)` lies in `P(φ)`.
+* `TauCeti.PreStabilityCondition.isZero_of_interval_Ioc_of_Z_eq_zero`: an object with phases in
+  `(φ - 1, φ]` and central charge zero is zero.
 * `TauCeti.PreStabilityCondition.P_obj₁_of_distTriang`: in a distinguished triangle
   `A ⟶ E ⟶ B ⟶ A⟦1⟧` with `A` in `P((φ - 1, ∞))`, `E` in `P(φ)` and `B` in `P((-∞, φ])`, the
   object `A` lies in `P(φ)`.
@@ -110,6 +112,12 @@ theorem P_of_interval_Ioc_of_im_eq_zero (hE : σ.slicing.interval (Ioc (φ - 1) 
   have h0 := (Real.sin_eq_zero_iff_of_lt_of_lt (hθ i).1 ((hθ i).2.trans_lt Real.pi_pos)).1 hs
   exact mem_singleton_iff.2
     (sub_eq_zero.1 ((mul_eq_zero.1 h0).resolve_left Real.pi_ne_zero))
+
+/-- An object `E` with phases in `(φ - 1, φ]` and central charge zero is zero. -/
+theorem isZero_of_interval_Ioc_of_Z_eq_zero (hE : σ.slicing.interval (Ioc (φ - 1) φ) E)
+    (hZ : σ.Z (v (TriangulatedK0.of E)) = 0) : IsZero E :=
+  by_contra fun h ↦
+    σ.Z_ne_zero_of_mem (σ.P_of_interval_Ioc_of_im_eq_zero hE (by simp [hZ])) h hZ
 
 /-- In a distinguished triangle `A ⟶ E ⟶ B ⟶ A⟦1⟧` with the phases of `A` above `φ - 1`, `E` in
 `P(φ)` and the phases of `B` at most `φ`, the object `A` lies in `P(φ)`. Thus a subobject, in the

@@ -60,7 +60,9 @@ noncomputable def stabilityFunction : StabilityFunction.{w} t.heart.FullSubcateg
   centralCharge := W.comp t.heartToTriangulatedK0
   arg_pos X hX := by
     rw [AddMonoidHom.comp_apply, heartToTriangulatedK0_of]
-    exact hW _ X.property (mt t.heart.ι.isZero_of_isZero_obj hX)
+    refine hW _ X.property ?_
+    rw [← ObjectProperty.ι_obj]
+    exact mt t.heart.ι.isZero_of_isZero_obj hX
 
 /-- The central charge of `t.stabilityFunction W hW` is the composite of `W` with the map
 `K₀(A) →+ K₀(C)`. -/
@@ -76,8 +78,8 @@ lemma stabilityFunction_centralCharge_of (X : t.heart.FullSubcategory) :
   rw [stabilityFunction_centralCharge, AddMonoidHom.comp_apply, heartToTriangulatedK0_of]
 
 /-- The stability function on the heart given by `W`, as a weak stability function, is the weak
-stability function on the heart given by `W`. -/
-@[simp]
+stability function on the heart given by `W`. This is not a `simp` lemma: it would hide
+`W.toWeakStabilityFunction` from the `simp` lemmas about it. -/
 lemma toWeakStabilityFunction_stabilityFunction :
     (t.stabilityFunction W hW).toWeakStabilityFunction =
       t.weakStabilityFunction W fun X hX h ↦ hW X hX fun h₀ ↦

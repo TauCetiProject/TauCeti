@@ -75,6 +75,16 @@ lemma singleFunctor_obj_mem_heart (X : A) :
       (ObjectProperty.tStructure_isGE_iff _ _ _ _).2
         (inferInstanceAs (((DerivedCategory.singleFunctor A 0).obj X).IsGE 0))⟩
 
+/-- An object of the heart of `t.onBounded` is isomorphic to an object placed in degree zero. -/
+lemma exists_iso_singleFunctor_obj_of_mem_heart {X : DerivedCategory.Bounded A}
+    (hX : (DerivedCategory.TStructure.t (C := A)).onBounded.heart X) :
+    ∃ Y : A, Nonempty (X ≅ (singleFunctor A 0).obj Y) := by
+  obtain ⟨hle, hge⟩ := (Triangulated.TStructure.mem_heart_iff _ _).1 hX
+  have : X.obj.IsLE 0 := (ObjectProperty.tStructure_isLE_iff _ _ _ _).1 hle
+  have : X.obj.IsGE 0 := (ObjectProperty.tStructure_isGE_iff _ _ _ _).1 hge
+  obtain ⟨Y, ⟨e⟩⟩ := X.obj.exists_iso_singleFunctor_obj_of_isGE_of_isLE 0
+  exact ⟨Y, ⟨ObjectProperty.isoMk _ e⟩⟩
+
 end DerivedCategory.Bounded
 
 variable {A : Type u} [Category.{v} A] [Abelian A] [HasDerivedCategory.{w} A]
