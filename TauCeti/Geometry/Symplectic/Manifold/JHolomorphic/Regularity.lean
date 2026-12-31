@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 import TauCeti.Geometry.Manifold.Complex.Isothermal
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.Sobolev.Pseudoholomorphic.Regularity
+import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
+import TauCeti.Topology.Maps.DomRestrict
 
 /-!
 # Smoothness of `C¹` pseudoholomorphic curves from almost complex surfaces
@@ -25,6 +29,11 @@ curve `TauCeti.IsothermalSurface j`. Comparing with `TauCeti.IsWeakPseudoholomor
 regularity (`TauCeti.IsWeakPseudoholomorphicOn.contMDiffOn`), then composing back with
 `(TauCeti.IsothermalSurface.homeomorph j).symm`, gives smoothness on `M`.
 
+In particular an embedded coordinate disc `u` in the chart at `y ∈ M'`, immersive and with
+derivative intertwining multiplication by `i` with `J` read in the chart, is a smooth embedded,
+immersive `J`-holomorphic disc in `M'`
+(`TauCeti.isPseudoholomorphicOn_and_isEmbedding_extChartAt_symm_comp`).
+
 ## Main results
 
 * `TauCeti.IsPseudoholomorphicOn.contMDiffOn`, `TauCeti.IsPseudoholomorphic.contMDiff`: a `C¹`
@@ -36,6 +45,9 @@ regularity (`TauCeti.IsWeakPseudoholomorphicOn.contMDiffOn`), then composing bac
 * `TauCeti.contMDiffOn_of_mfderiv_stdComplexLineImag_eq`,
   `TauCeti.contMDiff_of_mfderiv_stdComplexLineImag_eq`: the same for a map of the plane `ℝ × ℝ`
   solving `∂ₜu = J(u) ∂ₛu`, the form in which bubbles of Floer solutions arise.
+* `TauCeti.isPseudoholomorphicOn_and_isEmbedding_extChartAt_symm_comp`: an embedded, immersive
+  `J`-holomorphic disc in a chart is a smooth embedded, immersive `J`-holomorphic disc in the
+  manifold.
 
 ## References
 
@@ -187,5 +199,57 @@ theorem contMDiff_of_mfderiv_stdComplexLineImag_eq {J₀ : SmoothAlmostComplexSt
     contMDiffOn_of_mfderiv_stdComplexLineImag_eq isOpen_univ hu.contMDiffOn fun z _ ↦ hCR z
 
 end RealPlane
+
+section Embedded
+
+open Function Metric Topology
+
+variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace Y]
+  [ChartedSpace H Y] [IsManifold I ∞ Y] {J : SmoothAlmostComplexStructure I Y} {y : Y}
+
+/-- **An embedded `J`-holomorphic disc in a chart is one in the manifold.** Let `u : ℂ → E` be a
+`C¹` map from the unit disc into the target of the extended chart at `y`, restricting to an
+embedding of the unit disc, with injective derivative intertwining multiplication by `i` with the
+structure `J` read in the chart at `y`. Then `(extChartAt I y).symm ∘ u` is a `J`-holomorphic,
+smooth (by elliptic regularity, `TauCeti.IsPseudoholomorphicOn.contMDiffOn`) and immersive map
+on the unit disc, restricting to an embedding of it. -/
+theorem isPseudoholomorphicOn_and_isEmbedding_extChartAt_symm_comp {u : ℂ → E}
+    (hut : MapsTo u (ball 0 1) (extChartAt I y).target) (hu : ContDiffOn ℝ 1 u (ball 0 1))
+    (huemb : IsEmbedding (fun z : ball (0 : ℂ) 1 ↦ u z))
+    (huJ : ∀ z ∈ ball (0 : ℂ) 1, Injective (fderiv ℝ u z) ∧
+      ∀ v, fderiv ℝ u z (Complex.I * v) = J.inChart y (u z) (fderiv ℝ u z v)) :
+    IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+        ((extChartAt I y).symm ∘ u) (ball 0 1) ∧
+      ContMDiffOn 𝓘(ℝ, ℂ) I ∞ ((extChartAt I y).symm ∘ u) (ball 0 1) ∧
+      IsEmbedding (fun z : ball (0 : ℂ) 1 ↦ (extChartAt I y).symm (u z)) ∧
+      ∀ z ∈ ball (0 : ℂ) 1, Injective (mfderiv 𝓘(ℝ, ℂ) I ((extChartAt I y).symm ∘ u) z) := by
+  set φ := extChartAt I y
+  have hud (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : DifferentiableAt ℝ u z :=
+    (hu.differentiableOn one_ne_zero).differentiableAt (isOpen_ball.mem_nhds hz)
+  have hsm : ContMDiffOn 𝓘(ℝ, ℂ) I 1 (φ.symm ∘ u) (ball 0 1) :=
+    (contMDiffOn_extChartAt_symm y).comp hu.contMDiffOn hut
+  have hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
+      (φ.symm ∘ u) (ball 0 1) := isPseudoholomorphicOn_iff.2 fun z hz ↦ by
+    refine (isPseudoholomorphicAt_extChartAt_symm_comp J y (hud z hz) (hut hz)
+      ?_).isPseudoholomorphicWithinAt
+    have h := (huJ z hz).2 1
+    rw [mul_one] at h
+    rw [h, J.inChart_inChart y (hut hz), add_neg_cancel]
+  refine ⟨hhol, hhol.contMDiffOn isOpen_ball hsm, ?_, fun z hz ↦ ?_⟩
+  · -- The chart is a continuous left inverse on its source.
+    refine isEmbedding_domRestrict_of_comp hsm.continuousOn (fun z hz ↦ φ.map_target (hut hz))
+      (continuousOn_extChartAt y) ?_
+    have hval : (ball (0 : ℂ) 1).domRestrict (φ ∘ φ.symm ∘ u) = fun z : ball (0 : ℂ) 1 ↦ u z :=
+      funext fun z ↦ φ.right_inv (hut z.property)
+    exact hval ▸ huemb
+  · have hs : MDifferentiableAt 𝓘(ℝ, E) I φ.symm (u z) :=
+      (mdifferentiableWithinAt_extChartAt_symm (hut hz)).mdifferentiableAt
+        (by simp [I.range_eq_univ])
+    have hinv := isInvertible_mfderiv_extChartAt_symm (I := I) (x := y) (hut hz)
+    rw [(hs.hasMFDerivAt.comp z (hasMFDerivAt_iff_hasFDerivAt.2 (hud z hz).hasFDerivAt)).mfderiv]
+    exact hinv.injective.comp (huJ z hz).1
+
+end Embedded
 
 end TauCeti

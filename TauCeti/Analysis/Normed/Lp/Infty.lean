@@ -20,8 +20,11 @@ The Banach space `TauCeti.BoundedFn ι` of bounded real functions on `ι` with t
 Mathlib's `lp (fun _ : ι ↦ ℝ) ∞`. Adding `c • 1` to such a function raises each of its values by
 the constant `c` (`lp.infty_coeFn_add_smul_one`). The absolute value of each value is at most the
 sup norm (`lp.infty_abs_apply_le_norm`), so the values are bounded above
-(`lp.infty_bddAbove_range`). A separable subset of `TauCeti.BoundedFn T` is normed by countably
-many coordinates (`TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`): on it the
+(`lp.infty_bddAbove_range`), and every nonnegative real below the sup norm is exceeded by the
+absolute value of some value (`lp.exists_lt_norm_apply`, for bounded families in normed groups). A
+separable subset of
+`TauCeti.BoundedFn T` is normed by countably many coordinates
+(`TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`): on it the
 supremum norm of a difference is the supremum of `|z t - w t|` over a fixed countable set of
 coordinates, and the extended norm of each element is the supremum of `‖z t‖ₑ` over such a set
 (`TauCeti.BoundedFn.exists_countable_eNorm_eq_iSup_of_isSeparable`).
@@ -93,6 +96,13 @@ instance isUltrametricDist_infty {E : ι → Type*} [∀ i, NormedAddCommGroup (
       (IsUltrametricDist.norm_add_le_max (x i) (y i)).trans <|
         max_le_max (norm_apply_le_norm ENNReal.top_ne_zero x i)
           (norm_apply_le_norm ENNReal.top_ne_zero y i)
+
+/-- A bounded family in normed groups has members of norm greater than any `c ≥ 0` below its sup
+norm. -/
+theorem exists_lt_norm_apply {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] {v : lp E ∞} {c : ℝ}
+    (hc : 0 ≤ c) (h : c < ‖v‖) : ∃ i, c < ‖v i‖ := by
+  by_contra! h'
+  exact h.not_ge (norm_le_of_forall_le hc h')
 
 variable {B : ι → Type*} [∀ i, NormedRing (B i)] [∀ i, NormOneClass (B i)]
 

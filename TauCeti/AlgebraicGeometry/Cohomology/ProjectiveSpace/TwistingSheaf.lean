@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Sym.Card
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections.BaseLinear
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 
 /-!
@@ -85,7 +87,8 @@ a form `r` to the class of the global section `r / 1`. -/
 def cohomologyZeroTwistingSheafLinearEquiv (j : ℕ) (b : Module.Basis κ R M) [Nonempty κ] :
     Cohomology (Proj.twistingSheaf 𝒜 j) 0 ≃ₗ[R] 𝒜 j :=
   (cohomologyZeroBaseLinearEquiv R _ _).trans
-    (homogeneousSubmoduleLinearEquivTwistingSheafTop j b).symm
+    (Proj.linearEquivTwistingSheafTop (Proj.over_eq_toSpecCoeff_homogeneousSubmodule R M)
+      (bijective_toTwistingSheaf_top j b)).symm
 
 @[simp]
 theorem cohomologyZeroTwistingSheafLinearEquiv_symm_apply (j : ℕ) (b : Module.Basis κ R M)
@@ -94,7 +97,7 @@ theorem cohomologyZeroTwistingSheafLinearEquiv_symm_apply (j : ℕ) (b : Module.
       (cohomologyZeroBaseLinearEquiv R _ _).symm
         (Proj.toTwistingSheaf 𝒜 (rfl : (j : ℤ) = j) ⊤ r) := by
   rw [cohomologyZeroTwistingSheafLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    LinearEquiv.symm_symm, homogeneousSubmoduleLinearEquivTwistingSheafTop_apply]
+    LinearEquiv.symm_symm, Proj.linearEquivTwistingSheafTop_apply]
 
 /-- The basis of `H⁰(Proj A, 𝒪(j))` given by the monomials of degree `j` in the coordinates,
 indexed by the degree-`j` multisets of basis indices. -/

@@ -27,11 +27,32 @@ Littlewood–Paley blocks in homogeneous Besov spaces.
   `S² ∑ⱼ gⱼ`, for nonnegative summable `g`.
 * `TauCeti.summable_and_tsum_pow_natAbs_mul_le`: the trilinear sum is summable and at most
   `S² ‖a‖₂ ‖b‖₂` for nonnegative square summable `a` and `b`.
+* `TauCeti.tsum_ite_pow_natAbs_mul_zpow_lt_top`: for `M w < 1`, the sum of `M^|k| w^k` over the
+  integers `k ≥ c` is finite.
 -/
 
 public section
 
+open scoped ENNReal NNReal
+
 namespace TauCeti
+
+/-- For `M w < 1`, the sum of `M^|k| w^k` over the integers `k ≥ c` is finite. -/
+theorem tsum_ite_pow_natAbs_mul_zpow_lt_top {M w : ℝ≥0} (h : M * w < 1) (c : ℤ) :
+    ∑' k : ℤ, (if c ≤ k then ((M ^ k.natAbs * w ^ k : ℝ≥0) : ℝ≥0∞) else 0) < ∞ := by
+  have hS : Summable fun k : ℤ ↦ if c ≤ k then M ^ k.natAbs * w ^ k else (0 : ℝ≥0) := by
+    rw [← NNReal.summable_coe]
+    refine Summable.of_nat_of_neg ?_ ?_
+    · refine NNReal.summable_coe.2
+        (NNReal.summable_of_le (fun k ↦ ?_) (NNReal.summable_geometric h))
+      split_ifs <;> simp [mul_pow]
+    · refine summable_of_hasFiniteSupport ((Set.finite_Iic (-c).toNat).subset fun k hk ↦ ?_)
+      by_contra hk'
+      rw [Set.mem_Iic] at hk'
+      exact hk (by beta_reduce; rw [ite_eq_right (by lia), NNReal.coe_zero])
+  convert ENNReal.coe_lt_top (r := ∑' k : ℤ, if c ≤ k then M ^ k.natAbs * w ^ k else 0)
+  rw [ENNReal.coe_tsum hS]
+  exact tsum_congr fun k ↦ by split_ifs <;> simp
 
 /-- For `0 ≤ r < 1`, the sum over `(j, l, k)` of `r^|k - j| r^|k - l| gⱼ` is `S² ∑ⱼ gⱼ`, where
 `S = ∑ₘ r^|m|`. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
-public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
+public import TauCeti.RepresentationTheory.Symmetric.Specht.Character
 public import TauCeti.RepresentationTheory.Symmetric.Standard
 
 /-!
@@ -85,6 +85,8 @@ polytabloids are indexed by.
 * `TauCeti.finrank_spechtSubrepresentation_of_rowLen` and
   `TauCeti.finrank_spechtModule_singletonSecondRow`: over a nontrivial ring its rank is one less
   than the number of labels, so `S^{(n+1,1)}` has rank `n+1`.
+* `TauCeti.spechtChar_singletonSecondRow`: the character of `S^{(n+1,1)}` over `ℚ` is the number of
+  fixed points less one.
 
 ## References
 
@@ -643,5 +645,17 @@ theorem coe_standardRepresentationEquivSpechtModuleSingletonSecondRow_apply (n :
           (finCongr (YoungDiagram.card_ofPartition (Nat.Partition.singletonSecondRow n)).symm)
           (v : MonoidAlgebra R (Fin (n + 2)))) :=
   coe_standardRepresentationEquivSpechtSubrepresentationOfCard_apply _ _ _ v
+
+/-- **The character of `S^{(n+1,1)}`** over `ℚ` at a permutation is the number of its fixed points
+less one. -/
+@[simp]
+theorem spechtChar_singletonSecondRow (n : ℕ) (σ : Equiv.Perm (Fin (n + 2))) :
+    spechtChar (Nat.Partition.singletonSecondRow n) σ =
+      (Nat.card {x : Fin (n + 2) // σ x = x} : ℤ) - 1 := by
+  have h := congrFun (Representation.char_iso
+    (standardRepresentationEquivSpechtModuleSingletonSecondRow (R := ℚ) n)) σ
+  simp only [char_standardRepresentation, char_ofMulAction, Equiv.Perm.smul_def] at h
+  apply Int.cast_injective (α := ℚ)
+  rw [spechtChar_cast, Int.cast_sub, Int.cast_natCast, Int.cast_one, h]
 
 end TauCeti

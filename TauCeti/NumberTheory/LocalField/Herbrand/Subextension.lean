@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Abelian
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.LocalField.Herbrand.UpperQuotient
 public import TauCeti.NumberTheory.LocalField.TamelyRamified.Basic
@@ -34,6 +35,9 @@ yields `TauCeti.artinSlopeList K L M`.
 * `TauCeti.embeddingOrbitCount_eq`, `TauCeti.embeddingOrbitCount_eq_of_algEquiv_left`,
   `TauCeti.artinSlopeList_eq`, `TauCeti.artinSlopeList_eq_of_algEquiv`: overfield independence and
   `L ≃ₐ[K] L'` invariance.
+* `TauCeti.intervalIntegrable_embeddingOrbitCount`: interval integrability in the upper index.
+* `TauCeti.embeddingOrbitCount_of_embeddingSubgroup_eq`: the orbit count of the fixed field of
+  `G^v H`.
 * `TauCeti.count_artinSlopeList_herbrand_add_one`,
   `TauCeti.exists_gt_forall_natLog_div_embeddingOrbitCount_eq_count_artinSlopeList`,
   `TauCeti.mem_artinSlopeList_iff`, `TauCeti.mem_artinSlopeList_self_iff`: multiplicity and
@@ -108,6 +112,25 @@ theorem embeddingOrbitCount_dvd_of_le {u v : RamificationIndexDomain} (h : u ≤
 /-- The orbit count is nondecreasing in the upper index `u`. -/
 theorem embeddingOrbitCount_mono : Monotone (embeddingOrbitCount K L M) := fun _ _ h ↦
   Subgroup.index_antitone (sup_le_sup_right (upperRamificationGroup_antitone K M h) _)
+
+/-- The extended orbit count `u ↦ [G : G^{max u (-1)} H]` is interval-integrable on every compact
+interval. -/
+theorem intervalIntegrable_embeddingOrbitCount (a b : ℝ) :
+    IntervalIntegrable (fun u : ℝ ↦
+        (embeddingOrbitCount K L M ⟨max u (-1), le_max_right u (-1)⟩ : ℝ))
+      MeasureTheory.volume a b :=
+  Monotone.intervalIntegrable fun _ _ h ↦
+    Nat.cast_le.2 (embeddingOrbitCount_mono K L M (Subtype.mk_le_mk.2 (max_le_max_right _ h)))
+
+variable {K L M} in
+/-- If `Gal(M/E) = G^v H`, the orbit count of `E/K` at `u` is that of `L/K` at `min u v`. -/
+theorem embeddingOrbitCount_of_embeddingSubgroup_eq {E : Type*} [Field E] [Algebra K E]
+    [Algebra E M] [IsScalarTower K E M] {v : RamificationIndexDomain}
+    (hE : embeddingSubgroup K E M = upperRamificationGroup K M v ⊔ embeddingSubgroup K L M)
+    (u : RamificationIndexDomain) :
+    embeddingOrbitCount K E M u = embeddingOrbitCount K L M (min u v) := by
+  rw [embeddingOrbitCount_def, embeddingOrbitCount_def, hE, ← sup_assoc,
+    ← (upperRamificationGroup_antitone K M).map_inf]
 
 /-- In a tower `M / L / E / K`, the orbit count for `E` is at most that for `L`. -/
 theorem embeddingOrbitCount_le_of_tower (E : Type*) [Field E] [Algebra K E] [Algebra E L]

@@ -33,6 +33,8 @@ stages induce a ring homomorphism out of `L`.
   the transition maps.
 * `TauCeti.Ring.DirectLimit.of_eq_of_iff`: two elements of stages have the same image in the
   colimit if and only if they agree at a common later stage.
+* `TauCeti.Ring.DirectLimit.of_dvd_of_iff`: divisibility between two stage elements of a
+  directed system holds in the colimit exactly when it holds at a common later stage.
 * `TauCeti.Ring.DirectLimit.ringEquivOfEq`: the ring isomorphism between `Ring.DirectLimit G f`
   and the generic colimit `DirectLimit G F` when `F i j` agrees pointwise with `f i j`, with its
   values on stage elements in both directions (`ringEquivOfEq_of`, `ringEquivOfEq_symm_mk`).
@@ -75,6 +77,25 @@ theorem of_eq_of_iff [IsDirectedOrder ι] [DirectedSystem G (f · · ·)] {i j :
   rw [← (ringEquiv G f).injective.eq_iff, ringEquiv_of, ringEquiv_of, Quotient.eq]
   unfold _root_.DirectLimit.setoid
   rfl
+
+/-- A stage element divides another in a directed colimit of commutative rings exactly when
+their images at some common later stage satisfy the same divisibility relation. -/
+theorem of_dvd_of_iff [IsDirectedOrder ι] [DirectedSystem G (f · · ·)] {k i : ι}
+    {a : G k} {x : G i} :
+    of G (f · · ·) k a ∣ of G (f · · ·) i x ↔
+      ∃ j, ∃ hkj : k ≤ j, ∃ hij : i ≤ j, f k j hkj a ∣ f i j hij x := by
+  constructor
+  · rintro ⟨z, hz⟩
+    have : Nonempty ι := ⟨i⟩
+    obtain ⟨m, y, rfl⟩ := exists_of z
+    obtain ⟨l, hkl, hml⟩ := exists_ge_ge k m
+    rw [← of_f hkl, ← of_f hml, ← map_mul] at hz
+    obtain ⟨j, hij, hlj, hj⟩ := of_eq_of_iff.mp hz
+    refine ⟨j, hkl.trans hlj, hij, f l j hlj (f m l hml y), ?_⟩
+    rw [hj, map_mul, DirectedSystem.map_map' f]
+  · rintro ⟨j, hkj, hij, hj⟩
+    rw [← of_f hkj, ← of_f hij]
+    exact map_dvd _ hj
 
 end Ring
 

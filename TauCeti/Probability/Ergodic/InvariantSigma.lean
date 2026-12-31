@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
 import Mathlib.Data.EReal.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 
 /-!
 # Invariant measurable representatives and pre-ergodic conditional expectations
@@ -20,7 +21,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 Within the ambient-almost-everywhere strongly measurable real-valued functions, this file
 identifies almost-everywhere invariance under a nonsingular endomorphism with almost-everywhere
 strong measurability for Mathlib's invariant σ-algebra. It also records that for a pre-ergodic map
-on a finite measure space, the invariant σ-algebra is `μ`-trivial, so conditional expectation given
+the invariant σ-algebra is `μ`-trivial, so conditional expectation given
 `MeasurableSpace.invariants T` collapses almost everywhere to the constant space average.
 
 The nontrivial direction replaces an almost invariant real-valued function by a pointwise
@@ -196,25 +197,14 @@ namespace PreErgodic
 variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [CompleteSpace E] {μ : Measure Ω} {T : Ω → Ω}
 
-/-- On a finite measure space, the conditional expectation of any function given the invariant
-σ-algebra of a pre-ergodic map is almost everywhere the constant space average `⨍ y, f y ∂μ`.
-No integrability hypothesis is needed: when `f` is not integrable, both sides vanish. -/
-theorem condExp_invariants_ae_eq_average [IsFiniteMeasure μ] (hT : PreErgodic T μ) (f : Ω → E) :
-    μ[f | MeasurableSpace.invariants T] =ᵐ[μ] fun _ ↦ ⨍ y, f y ∂μ := by
-  rcases eq_or_ne μ 0 with rfl | hμ
-  · simp [Filter.EventuallyEq, ae_zero]
-  have : NeZero μ := ⟨hμ⟩
-  by_cases hf : Integrable f μ
-  case neg =>
-    rw [condExp_of_not_integrable hf, average_eq, integral_undef hf, smul_zero, Pi.zero_def]
-  refine (ae_eq_condExp_of_forall_setIntegral_eq (MeasurableSpace.invariants_le T) hf
-    (fun _ _ _ ↦ integrableOn_const) (fun s hs _ ↦ ?_)
-    stronglyMeasurable_const.aestronglyMeasurable).symm
-  rcases hT.measure_self_or_compl_eq_zero hs.1.nullMeasurableSet (Eq.eventuallyEqSet hs.2) with
-    h0 | hfull
-  · rw [setIntegral_measure_zero _ h0, setIntegral_measure_zero _ h0]
-  · rw [Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr hfull), integral_const, average_eq,
-      smul_inv_smul₀ (measureReal_univ_ne_zero (μ := μ))]
+/-- The conditional expectation of any function given the invariant σ-algebra of a pre-ergodic map
+is almost everywhere the constant space average `⨍ y, f y ∂μ`. Neither integrability of `f` nor
+finiteness of `μ` is needed: when either fails, both sides vanish. -/
+theorem condExp_invariants_ae_eq_average (hT : PreErgodic T μ) (f : Ω → E) :
+    μ[f | MeasurableSpace.invariants T] =ᵐ[μ] fun _ ↦ ⨍ y, f y ∂μ :=
+  TauCeti.MeasureTheory.condExp_ae_eq_average_of_forall_measure_eq_zero_or_compl
+    (MeasurableSpace.invariants_le T)
+    (fun _ hs ↦ hT.measure_self_or_compl_eq_zero hs.1.nullMeasurableSet (.of_eq hs.2)) f
 
 /-- On a probability space, the conditional expectation of any function given the invariant
 σ-algebra of a pre-ergodic map is almost everywhere the constant integral `∫ y, f y ∂μ`. -/

@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Strong
+public import TauCeti.Geometry.Manifold.ContMDiffMap.SubtypeVal
 import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Topology.LocallyFinite.Basic
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -59,7 +61,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- Restriction of a native smooth map to an open source. -/
 def restrict (f : C^n⟮I, M; J, N⟯) (U : Opens M) : C^n⟮I, U; J, N⟯ :=
-  f.comp ⟨Subtype.val, contMDiff_subtypeVal⟩
+  f.comp (subtypeVal U)
 
 /-- Restricting a map does not change its value. -/
 @[simp]
@@ -69,7 +71,7 @@ theorem restrict_apply (f : C^n⟮I, M; J, N⟯) (U : Opens M) (x : U) :
 
 /-- A restricted native map is the composition with the inclusion of the open source. -/
 theorem restrict_eq_comp (f : C^n⟮I, M; J, N⟯) (U : Opens M) :
-    f.restrict U = f.comp ⟨Subtype.val, contMDiff_subtypeVal⟩ :=
+    f.restrict U = f.comp (subtypeVal U) :=
   (rfl)
 
 /-- The underlying function of a restricted native map is ordinary composition with inclusion. -/
@@ -112,8 +114,9 @@ theorem mvfderiv_restrict (hn : n ≠ 0) (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (
     mvfderiv I (f.restrict U) x =
       (mvfderiv I f x).comp
         (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x).toContinuousLinearMap := by
-  rw [coe_restrict, mvfderiv_comp x (f.contMDiff.mdifferentiable hn _)
-    (contMDiff_subtypeVal.mdifferentiableAt hn), TauCeti.Manifold.mfderiv_subtype_val]
+  rw [restrict_eq_comp]
+  exact (mvfderiv_comp hn f (subtypeVal U) x).trans
+    (congrArg (mvfderiv I f x).comp (TauCeti.Manifold.mfderiv_subtype_val x))
 
 /-- Restriction to an open source is continuous for the native weak Whitney topologies. -/
 theorem continuous_restrict [IsManifold I n M] [IsManifold J n N] [LocallyCompactSpace E]

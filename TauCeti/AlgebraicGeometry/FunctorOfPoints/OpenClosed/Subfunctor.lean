@@ -32,9 +32,12 @@ instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `
   two predicates, characterized through pullbacks to points by
   `isOpenSubfunctor_iff_preimage` and `isClosedSubfunctor_iff_preimage`.
 * Stability: `IsOpenSubfunctor.preimage`, `IsOpenSubfunctor.inf`, `isOpenSubfunctor_top` and their
-  closed analogues; `isOpenSubfunctor_openSubfunctor` and `isClosedSubfunctor_closedSubfunctor`
+  closed analogues; `IsClosedSubfunctor.iInf` for arbitrary intersections of closed subfunctors;
+  `isOpenSubfunctor_openSubfunctor` and `isClosedSubfunctor_closedSubfunctor`
   for the affine subfunctors `D(I)` and `V(I)` of `h_A`. `IsOpenSubfunctor.mem_of_map_mem`: an
   open subfunctor is detected modulo a surjection with nil kernel.
+  `IsClosedSubfunctor.mem_of_map_mem`: a closed subfunctor is detected after an injective
+  extension of the test algebra.
 * `IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`: the points none of whose values in fields lies
   in a closed subfunctor form an open subfunctor.
 * `TauCeti.FunctorOfPoints.IsOpenImmersion`, `TauCeti.FunctorOfPoints.IsClosedImmersion`:
@@ -61,13 +64,13 @@ public section
 
 open CategoryTheory Opposite
 
-universe u
+universe u w
 
 namespace TauCeti.FunctorOfPoints
 
 open _root_.CommAlgCat Subfunctor TauCeti.CommAlgCat
 
-variable {R : Type u} [CommRing R] {F F' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
+variable {R : Type u} [CommRing R] {F F' : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type w}
 
 /-! ### The predicates -/
 
@@ -101,7 +104,7 @@ theorem isClosedSubfunctor_iff (G : Subfunctor F) :
   Iff.rfl
 
 /-- A subfunctor is open iff its pullback to every point `h_A ⟶ F` is an affine open `D(I)`. -/
-theorem isOpenSubfunctor_iff_preimage (G : Subfunctor F) :
+theorem isOpenSubfunctor_iff_preimage {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (G : Subfunctor F) :
     IsOpenSubfunctor G ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
       ∃ I : Ideal A, G.preimage (yonedaEquiv.symm x) = openSubfunctor A I := by
   refine forall₂_congr fun A x ↦ exists_congr fun I ↦ ?_
@@ -112,7 +115,7 @@ theorem isOpenSubfunctor_iff_preimage (G : Subfunctor F) :
 
 /-- A subfunctor is closed iff its pullback to every point `h_A ⟶ F` is an affine closed
 `V(I)`. -/
-theorem isClosedSubfunctor_iff_preimage (G : Subfunctor F) :
+theorem isClosedSubfunctor_iff_preimage {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (G : Subfunctor F) :
     IsClosedSubfunctor G ↔ ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))),
       ∃ I : Ideal A, G.preimage (yonedaEquiv.symm x) = closedSubfunctor A I := by
   refine forall₂_congr fun A x ↦ exists_congr fun I ↦ ?_
@@ -153,6 +156,15 @@ theorem IsClosedSubfunctor.inf {G G' : Subfunctor F} (hG : IsClosedSubfunctor G)
   rw [Subfunctor.min_obj, Set.mem_inter_iff, hI, hJ, ← mem_closedSubfunctor_iff (I := I ⊔ J) φ,
     closedSubfunctor_sup, Subfunctor.min_obj, Set.mem_inter_iff, mem_closedSubfunctor_iff,
     mem_closedSubfunctor_iff]
+
+/-- The intersection of a family of closed subfunctors is closed: at a point it is `V(⨆ Iᵢ)`. -/
+theorem IsClosedSubfunctor.iInf {ι : Sort*} {G : ι → Subfunctor F}
+    (hG : ∀ i, IsClosedSubfunctor (G i)) : IsClosedSubfunctor (⨅ i, G i) := by
+  intro A x
+  choose I hI using fun i ↦ hG i A x
+  refine ⟨⨆ i, I i, fun B φ ↦ ?_⟩
+  rw [Subfunctor.iInf_obj, Set.mem_iInter]
+  simp_rw [hI, ← mem_closedSubfunctor_iff, mem_closedSubfunctor_iff_le_ker, iSup_le_iff]
 
 /-- Let `G` be a closed subfunctor of `F`, and let `H` consist of the points none of whose values in
 fields lies in `G`. Then `H` is open: for a point `x ∈ F(A)` and the ideal `J` of `A` cutting out
@@ -201,6 +213,15 @@ theorem IsOpenSubfunctor.mem_of_map_mem {G : Subfunctor F} (hG : IsOpenSubfuncto
     mem_nilradical.1 (hker (RingHom.mem_ker.2 ha))
   exact hId.2 (Ideal.eq_top_of_isUnit_mem _ hi
     (isUnit_of_map_unit (φ.hom : A →+* B) i (hi1 ▸ isUnit_one)))
+
+/-- A closed subfunctor contains every point whose image under an injective homomorphism lies in
+it. -/
+theorem IsClosedSubfunctor.mem_of_map_mem {G : Subfunctor F} (hG : IsClosedSubfunctor G)
+    {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (hφ : Function.Injective φ.hom) {x : F.obj (op (op A))}
+    (hx : F.map φ.op.op x ∈ G.obj (op (op B))) : x ∈ G.obj (op (op A)) := by
+  obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff G).1 hG A x
+  have hId : x ∈ G.obj (op (op A)) ↔ ∀ a ∈ I, a = 0 := by simpa using hI A (𝟙 A)
+  exact hId.2 fun a ha ↦ (map_eq_zero_iff φ.hom hφ).1 ((hI B φ).1 hx a ha)
 
 /-- The affine open `D(I)` is an open subfunctor of `h_A`. -/
 theorem isOpenSubfunctor_openSubfunctor (A : CommAlgCat.{u} R) (I : Ideal A) :

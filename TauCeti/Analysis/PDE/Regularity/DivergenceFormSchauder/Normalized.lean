@@ -65,7 +65,7 @@ way, with the coefficient hypotheses taken only near the boundary piece in quest
 * near a boundary point where `Ω` is the region above a `C^{1,α}` graph, for solutions on any
   open `W` containing a ball around the point
   (`TauCeti.PDE.exists_holderOnWith_gradient_of_graph_of_le_mul`);
-* near a frontier point of a bounded `Ω`, for `u ∈ H¹₀(Ω)`
+* near a frontier point of an open `Ω`, for `u ∈ H¹₀(Ω)`
   (`TauCeti.PDE.exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_le_mul`).
 
 Each estimate is reduced to its counterpart for the ellipticity constants `1` and `ratio` by one
@@ -357,7 +357,7 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_mass_of
 /-! ### The interior estimates on a thickening -/
 
 /-- **The interior Schauder estimate on a thickening, normalized by the ellipticity constant.**
-Let `0 < β < 1` with `β ≤ α`, let `2 ≤ q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`,
+Let `0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`,
 and fix `ratio` and `M`. There is a constant `C`, depending only on `n`, `α`, `β`, `q`, `ratio` and
 `M`, such that the following holds. Let `Ω ⊆ ℝ^{n+1}` be open and let `u ∈ H¹(Ω)` be a weak
 solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω`. Let `S` be a set whose open `R`-thickening `S_R`
@@ -373,7 +373,7 @@ Compare
 in the namespace `TauCeti.PDE`, whose constant depends on `λ`, `Λ` and a bound for `K_a R^α`
 separately. -/
 theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_of_memLp_of_le_mul
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {ratio M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {u : W1p volume Omega 2}
@@ -440,7 +440,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_of_le
   -- The datum is `f = 0`, which lies in `L^∞`.
   obtain ⟨C, hC, h⟩ :=
     exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_of_memLp_of_le_mul
-      (n := n) hα hα1 le_rfl le_top (by simpa using hα1.le) (ratio := ratio) (M := M)
+      (n := n) hα hα1 le_rfl ENNReal.top_ne_zero (by simpa using hα1.le) (ratio := ratio) (M := M)
   refine ⟨C, hC, fun hell hratio haK hGK hM hu hR hRS => ?_⟩
   have h' := h hell hratio haK hGK hM (f := 0) MemLp.zero
     (fun φ => by rw [hu φ, Pi.zero_def]; simp only [zero_mul, integral_zero, add_zero]) hR hRS
@@ -450,7 +450,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWith_of_le
 /-! ### The local estimates at the boundary -/
 
 /-- **The Schauder estimate up to a flat boundary, normalized by the ellipticity constant.** Let
-`0 < β < 1` with `β ≤ α`, let `2 ≤ q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and
+`0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, where `(n + 1) / ∞ = 0`, and
 fix `ratio` and `M`. There is a constant `C`, depending only on `n`, `α`, `β`, `q`, `ratio` and
 `M`, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, and let `u ∈ H¹(U)`
 vanish on `U ∖ H` and solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly on `U ∩ H`. Let `S` be a subset of
@@ -467,7 +467,7 @@ Compare
 whose constant depends on `λ`, `Λ` and a bound for `K_a R^α` separately. -/
 theorem
     exists_holderOnWith_preciseRepresentative_restrict_gradient_of_holderOnWith_of_memLp_of_le_mul
-    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 2 ≤ q)
+    {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {ratio M : ℝ} :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {U H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {u : W1p volume U 2}
@@ -544,7 +544,7 @@ theorem exists_holderOnWith_preciseRepresentative_restrict_gradient_of_holderOnW
   -- The datum is `f = 0`, which lies in `L^∞`.
   obtain ⟨C, hC, h⟩ :=
     exists_holderOnWith_preciseRepresentative_restrict_gradient_of_holderOnWith_of_memLp_of_le_mul
-      (n := n) hα hα1 le_rfl le_top (by simpa using hα1.le) (ratio := ratio) (M := M)
+      (n := n) hα hα1 le_rfl ENNReal.top_ne_zero (by simpa using hα1.le) (ratio := ratio) (M := M)
   refine ⟨C, hC, fun hν hH hS hell hratio haK hGK hM hu0 hu hR hRS => ?_⟩
   have h' := h hν hH hS hell hratio haK hGK hM (f := 0) MemLp.zero hu0
     (fun φ => by rw [hu φ, Pi.zero_def]; simp only [zero_mul, integral_zero, add_zero]) hR hRS
@@ -555,7 +555,7 @@ theorem exists_holderOnWith_preciseRepresentative_restrict_gradient_of_holderOnW
 Suppose that in rigid coordinates `e` centred at `x₀ = e⁻¹ 0`, inside the normal cylinder of
 half-height `h₀` and radius `r₀`, the open set `Ω` is the region above the graph of a `C¹`
 function `γ` with `γ 0 = 0` and `α`-Hölder derivative. Let `0 < β < 1` with `β ≤ α`, let
-`2 ≤ q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`. There are radii `ρ, ρ' > 0` and a
+`0 < q ≤ ∞` and `β ≤ 1 - (n + 1) / q`, and fix `ratio` and `M`. There are radii `ρ, ρ' > 0` and a
 constant `C`, depending only on the chart, `n`, `α`, `β`, `q`, `ratio` and `M`, such that for
 every open `W ⊇ B(x₀, ρ)` and every `u ∈ H¹(W)` vanishing on `W ∖ Ω` and solving
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly on `W ∩ Ω`, where on `closure Ω ∩ B(x₀, ρ)` the coefficient `a`
@@ -569,7 +569,7 @@ Compare `TauCeti.PDE.exists_holderOnWith_gradient_of_graph`, whose constant depe
 and a bound for `K_a` separately. -/
 theorem exists_holderOnWith_gradient_of_graph_of_le_mul {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞}
-    (hq : 2 ≤ q) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
+    (hq : q ≠ 0) (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal)
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     {e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} {h₀ r₀ : ℝ}
     (hh₀ : 0 < h₀) (hr₀ : 0 < r₀) (hγ0 : γ 0 = 0) (hγ : ContDiff ℝ 1 γ) {Kγ : ℝ≥0}
@@ -613,16 +613,16 @@ theorem exists_holderOnWith_gradient_of_graph_of_le_mul {E : Type*} [NormedAddCo
   exact ⟨g, hg, hK, hM⟩
 
 /-- **The `C^{1,β}` estimate near a boundary point for zero boundary values, normalized by the
-ellipticity constant.** Let `x` be a frontier point of a bounded open set `Ω`, near which `Ω` is, in
-rigid coordinates centred at `x`, the region above the graph of a `C¹` function with `α`-Hölder
+ellipticity constant.** Let `x` be a frontier point of an open set `Ω`, near which `Ω` is, in rigid
+coordinates centred at `x`, the region above the graph of a `C¹` function with `α`-Hölder
 derivative, and fix `ratio` and `M`. Then there is a ball `B(x, ρ)` and a constant `κ`, depending
-only on the chart, `n`, `α`, `β`, `q`, `ratio` and `M`, and in dimension one with `q < 2` also on
-the diameter of `Ω`, with the following property. Let the coefficients `a` be uniformly elliptic on
-`closure Ω` with constants `λ ≤ Λ ≤ ratio · λ` and `α`-Hölder there with constant `K_a ≤ M λ`, and
-let `G` be `α`-Hölder on `closure Ω` with constant `K_G`. Then for every weak solution `u ∈ H¹₀(Ω)`
-of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω` the gradient `∇u` agrees almost everywhere on `Ω ∩ B(x, ρ)`
-with a function that is `β`-Hölder with constant `κ Q` and bounded by `κ Q` on
-`B(x, ρ) ∩ closure Ω`, where `Q = (K_G + ‖f‖_{L^q(Ω)}) / λ + ‖u‖_{H¹(Ω)}`.
+only on the chart, `n`, `α`, `β`, `q`, `ratio` and `M`, with the following property. Let the
+coefficients `a` be uniformly elliptic on `closure Ω` with constants `λ ≤ Λ ≤ ratio · λ` and
+`α`-Hölder there with constant `K_a ≤ M λ`, and let `G` be `α`-Hölder on `closure Ω` with constant
+`K_G`. Then for every weak solution `u ∈ H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω` the gradient
+`∇u` agrees almost everywhere on `Ω ∩ B(x, ρ)` with a function that is `β`-Hölder with constant
+`κ Q` and bounded by `κ Q` on `B(x, ρ) ∩ closure Ω`, where
+`Q = (K_G + ‖f‖_{L^q(Ω)}) / λ + ‖u‖_{H¹(Ω)}`.
 
 Compare `TauCeti.PDE.exists_holderOnWith_gradient_ball_inter_closure_of_graph`, whose constant
 depends on `λ`, `Λ` and a bound for `K_a` separately. -/
@@ -630,7 +630,6 @@ theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_le_mul {E : 
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {α β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : q ≠ 0)
     (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     {x : EuclideanSpace ℝ (Fin (n + 1))}
     {e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)}
     {γ : E → ℝ} {h₀ r₀ : ℝ} {Kγ : ℝ≥0} (hex : e x = 0) (hh₀ : 0 < h₀) (hr₀ : 0 < r₀)
@@ -656,7 +655,7 @@ theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_le_mul {E : 
         ∀ y ∈ ball x ρ ∩ closure (Ω : Set _),
           ‖g y‖ ≤ κ * ((KG + (eLpNorm f q (volume.restrict (Ω : Set _))).toReal) / lam + ‖u‖) := by
   obtain ⟨ρ, hρ, κ, H⟩ := exists_holderOnWith_gradient_ball_inter_closure_of_graph hβ hβ1 hβα hq
-    hβq hΩ hex hh₀ hr₀ hγ0 hγ hγK hgraph 1 ratio M
+    hβq hex hh₀ hr₀ hγ0 hγ hγK hgraph 1 ratio M
   refine ⟨ρ, hρ, κ, fun {u a G f Ka KG lam Lam} hell hratio hKa hKaM hKG hf hu => ?_⟩
   obtain ⟨hell', hKa', hKaM', -, hKG', hf', hu', hQ⟩ :=
     normalized_hypotheses_one (Γ := 0) hell hratio hKa hKaM (fun _ _ => by simp) hKG hf hu

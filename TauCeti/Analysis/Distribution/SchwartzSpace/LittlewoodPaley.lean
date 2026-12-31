@@ -54,6 +54,8 @@ partial sums of the Fourier multipliers `𝓕⁻ (ψⱼ • 𝓕 f)` are the low
   partition, as a complex Schwartz function.
 * `ContDiffBump.contDiff_littlewoodPaley_smul`: the piece `ψⱼ • m` of a symbol of class `Cⁿ` away
   from the origin is of class `Cⁿ` on the whole space.
+* `ContDiffBump.integrable_littlewoodPaley_smul`, `ContDiffBump.memLp_littlewoodPaley_smul`: the
+  piece `ψⱼ • m` of a symbol continuous away from the origin is integrable and in every `Lᵖ`.
 * `ContDiffBump.exists_norm_iteratedFDeriv_littlewoodPaley_smul_le`: the scale-invariant
   derivative bounds for the pieces of a symbol of class `C^N` satisfying Mihlin's condition of
   order `N`.
@@ -99,6 +101,29 @@ theorem contDiff_littlewoodPaley_smul {n : ℕ∞} (hm : ContDiffOn ℝ n m {0}�
     rw [φ.littlewoodPaley_eq_zero_of_norm_le (mem_ball_zero_iff.1 hy).le, zero_smul]
   · exact (φ.contDiff_littlewoodPaley j).contDiffAt.smul
       (hm.contDiffAt (isOpen_compl_singleton.mem_nhds hξ))
+
+section Measure
+
+variable [MeasurableSpace E] [OpensMeasurableSpace E] (μ : MeasureTheory.Measure E)
+  [MeasureTheory.IsFiniteMeasureOnCompacts μ]
+
+/-- The product `ψⱼ • m` of a Littlewood–Paley cutoff with a function continuous away from the
+origin is integrable for every measure finite on compact sets: it is continuous with compact
+support. -/
+theorem integrable_littlewoodPaley_smul (hm : ContinuousOn m {0}ᶜ) (j : ℤ) :
+    MeasureTheory.Integrable (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) μ :=
+  (φ.contDiff_littlewoodPaley_smul (n := 0) (contDiffOn_zero.2 hm) j).continuous
+    |>.integrable_of_hasCompactSupport (φ.hasCompactSupport_littlewoodPaley j).smul_right
+
+/-- The product `ψⱼ • m` of a Littlewood–Paley cutoff with a function continuous away from the
+origin is in `Lᵖ` for every `p` and every measure finite on compact sets: it is continuous with
+compact support. -/
+theorem memLp_littlewoodPaley_smul (hm : ContinuousOn m {0}ᶜ) (j : ℤ) (p : ENNReal) :
+    MeasureTheory.MemLp (fun ξ ↦ φ.littlewoodPaley j ξ • m ξ) p μ :=
+  (φ.contDiff_littlewoodPaley_smul (n := 0) (contDiffOn_zero.2 hm) j).continuous
+    |>.memLp_of_hasCompactSupport (φ.hasCompactSupport_littlewoodPaley j).smul_right
+
+end Measure
 
 /-- The **Littlewood–Paley piece** `ψⱼ • m` of a function `m` smooth away from the origin, as a
 Schwartz function. It is supported in `closedBall 0 (2^j φ.rOut)`, and the pieces sum to `m` on

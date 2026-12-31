@@ -576,23 +576,27 @@ theorem caratheodory_of_holderOnWith {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (
     (Icc_mem_nhds (by linarith [neg_abs_le s]) (by linarith [le_abs_self s]))
 
 /-- **The weak form against `H¹₀(Ω)`.** Let `A(x, s)` be a Carathéodory coefficient on `Ω` with
-every `A(·, s)` uniformly elliptic with constants `λ, Λ`, let `f ∈ L²(Ω)`, and let `c` be a constant
-with `G - c ∈ L²(Ω)`. If `u ∈ H¹(Ω)` solves `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` against test
-functions, then it solves it against every `φ ∈ H¹₀(Ω)` with `G` replaced by `G - c`, in the form
+every `A(·, s)` uniformly elliptic with constants `λ, Λ`, where `Ω` has finite measure. Let
+`f ∈ Lʳ(Ω)` with `1 ≤ r ≤ ∞` and `2 d < r (d + 2)`, where `d ≥ 1` is the dimension, so that
+`φ ↦ ∫_Ω f φ` is continuous on `H¹₀(Ω)`, and let `c` be a constant with `G - c ∈ L²(Ω)`. If
+`u ∈ H¹(Ω)` solves `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` against test functions, then it solves it
+against every `φ ∈ H¹₀(Ω)` with `G` replaced by `G - c`, in the form
 `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω f φ - ∫_Ω ⟨-(G - c), ∇φ⟩` of the global Hölder estimate
 `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`: constants have zero
 divergence. This is
-`TauCeti.PDE.forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner` on `B = Ω`,
-for the coefficient frozen at `u`. -/
+`TauCeti.PDE.forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner_of_memLp` on
+`B = Ω`, for the coefficient frozen at `u`. -/
 theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner {ι : Type*}
-    [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
-    {Ω : Opens (EuclideanSpace ℝ ι)} {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {lam Lam : ℝ}
+    [Fintype ι] [DecidableEq ι] [Nonempty ι] {mu : Measure (EuclideanSpace ℝ ι)}
+    [mu.IsAddHaarMeasure] {Ω : Opens (EuclideanSpace ℝ ι)} (hΩ : mu Ω ≠ ⊤)
+    {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {lam Lam : ℝ}
     (hA : ∀ s, UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ ι)) (fun x => A x s) lam Lam)
     (hAm : ∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Ω))
     (hAc : ∀ᵐ x ∂mu.restrict Ω, Continuous (A x)) {u : W1p mu Ω 2}
     {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {f : EuclideanSpace ℝ ι → ℝ}
-    {c : EuclideanSpace ℝ ι} (hGc : MemLp (fun x => G x - c) 2 (mu.restrict Ω))
-    (hf : MemLp f 2 (mu.restrict Ω))
+    {c : EuclideanSpace ℝ ι} (hGc : MemLp (fun x => G x - c) 2 (mu.restrict Ω)) {r : ℝ≥0∞}
+    (hr : 1 ≤ r) (hrn : 2 * (Fintype.card ι : ℝ≥0∞) < r * (Fintype.card ι + 2))
+    (hf : MemLp f r (mu.restrict Ω))
     (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
         (W1p.ofTestFunctionₗ mu Ω 2 φ) =
       ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫ ∂mu + ∫ x in Ω, f x * φ x ∂mu)
@@ -609,6 +613,7 @@ theorem energyFormH1_quasilinear_eq_setIntegral_sub_setIntegral_neg_inner {ι : 
       aestronglyMeasurable_const (fun _ hx η ξ => hell.upper_bound hx η ξ) (beta := 0)
       (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
   simpa only [W1p.restrictL_self] using
-    forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl ha hu hGc hf φ
+    forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner_of_memLp le_rfl hΩ ha hu
+      hGc hr hrn hf φ
 
 end TauCeti.PDE

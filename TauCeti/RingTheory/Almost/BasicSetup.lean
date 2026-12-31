@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.LinearAlgebra.Isomorphisms
 public import TauCeti.RingTheory.Ideal.TensorProduct
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -66,6 +67,8 @@ pseudouniformiser.
   zero and an almost isomorphism is a bijective linear map.
 * `TauCeti.Almost.BasicSetup.tildeToIdeal_bijective_of_flat`: if `m` is flat, the multiplication
   map `m~ → m` is bijective.
+* `TauCeti.Almost.BasicSetup.isAlmostIso_piMap`: a dependent product of linear almost
+  isomorphisms is an almost isomorphism.
 * `TauCeti.Almost.BasicSetup.isAlmostIso_subtype`: the inclusion `m → V` is an almost
   isomorphism.
 * `TauCeti.Almost.BasicSetup.isAlmostZero_ker_iff_injective_lTensor_tilde`: the maps with almost
@@ -452,6 +455,22 @@ variable {S} in
 theorem isAlmostIso_iff {f : M →ₗ[V] N} :
     S.IsAlmostIso f ↔ S.IsAlmostZero (LinearMap.ker f) ∧ S.IsAlmostZero (N ⧸ LinearMap.range f) :=
   Iff.rfl
+
+variable {S} in
+/-- The product of a family of linear almost isomorphisms is an almost isomorphism.
+Its kernel and cokernel are products of the corresponding almost zero modules. -/
+theorem isAlmostIso_piMap {ι : Type*} {M N : ι → Type*}
+    [∀ i, AddCommGroup (M i)] [∀ i, _root_.Module V (M i)]
+    [∀ i, AddCommGroup (N i)] [∀ i, _root_.Module V (N i)]
+    {f : ∀ i, M i →ₗ[V] N i} (hf : ∀ i, S.IsAlmostIso (f i)) :
+    S.IsAlmostIso (LinearMap.piMap f) := by
+  rw [isAlmostIso_iff, (LinearMap.kerPiMapEquiv f).isAlmostZero_iff S,
+    (LinearMap.cokerPiMapEquiv f).isAlmostZero_iff S]
+  constructor
+  · exact isAlmostZero_iff.mpr fun _ hε x ↦
+      funext fun i ↦ (isAlmostIso_iff.mp (hf i)).1.smul_eq_zero hε (x i)
+  · exact isAlmostZero_iff.mpr fun _ hε x ↦
+      funext fun i ↦ (isAlmostIso_iff.mp (hf i)).2.smul_eq_zero hε (x i)
 
 /-- A bijective linear map is an almost isomorphism for every basic setup. -/
 theorem isAlmostIso_of_bijective {f : M →ₗ[V] N} (hf : Function.Bijective f) : S.IsAlmostIso f := by

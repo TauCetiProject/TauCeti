@@ -9,6 +9,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 public import TauCeti.MeasureTheory.Function.L2Space.FiniteDimensionalMoments
 public import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Geometry.Euclidean.Volume.Simplex
 
 /-!
@@ -170,6 +171,29 @@ theorem exists_polynomial_integral_mul_eq_eval_volume
       (∫ x in K.closedInterior, g x * f x ∂volume) = f a := by
   rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume, hK]
   exact K.exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure k ha
+
+/-- If a cell moment evaluates every Lᵖ representative of a polynomial at `a`,
+then its weight reproduces evaluation by integration against the polynomial itself. -/
+theorem integral_cellOpen_mul_eq_eval_of_moment
+    (K : Simplex ℝ (EuclideanSpace ℝ ι) n) {k : ℕ} {p : ℝ≥0∞}
+    {a : EuclideanSpace ℝ ι} {g : EuclideanSpace ℝ ι → ℝ}
+    {T : Lp ℝ p (volume.restrict (K.cellOpen : Set _)) → ℝ}
+    (hT : ∀ u, T u = ∫ x in (K.cellOpen : Set _), g x * u x)
+    (hrep : ∀ (f : polynomialsDegLE ι k)
+        (u : Lp ℝ p (volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ ι)))),
+      u =ᵐ[volume.restrict (K.cellOpen : Set _)] f → T u = f.val a) :
+    ∀ f ∈ polynomialsDegLE ι k, ∫ x in (K.cellOpen : Set _), g x * f x = f a := by
+  have hmem (f : polynomialsDegLE ι k) :
+      MemLp f.val p (volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ ι))) :=
+    (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn
+      |>.memLp_restrict_of_subset_isCompact K.isCompact_closedInterior
+        K.cellOpen.isOpen.measurableSet K.cellOpen_subset_closedInterior p
+  have h := (a.integral_moment_eq_eval_iff
+    (R := fun (u : Lp ℝ p (volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ ι))))
+          (f : polynomialsDegLE ι k) ↦
+      u =ᵐ[volume.restrict (K.cellOpen : Set _)] f)
+    g hT (fun _ _ h ↦ h) (fun f ↦ ⟨_, (hmem f).coeFn_toLp⟩)).mpr hrep
+  exact fun f hf ↦ h ⟨f, hf⟩
 
 /-- At any point of a full-dimensional closed simplex, evaluation of bounded-degree
 polynomials extends to a continuous linear functional on the Lᵖ space of the open

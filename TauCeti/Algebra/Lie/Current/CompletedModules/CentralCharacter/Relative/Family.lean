@@ -32,6 +32,8 @@ The family is defined under the hypothesis that the loops with coefficients in `
 
 ## Main definitions
 
+* `TauCeti.CurrentAlgebra.relativeDiscreteCentralCharacterMonoidalLeftActionLoop`: the twisting
+  action of the loops with coefficients in one algebra `S` on the fiber of one character `Z → S`.
 * `TauCeti.CurrentAlgebra.loopCharacterFamily`: the family of character fibers.
 * `TauCeti.CurrentAlgebra.preadditiveFiberLoopCharacterFamily`,
   `TauCeti.CurrentAlgebra.linearFiberLoopCharacterFamily`: the linear structures of the fibers.
@@ -61,6 +63,32 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 namespace TauCeti.CurrentAlgebra
 
 universe w v u v₀ u₀ v₁ u₁
+
+open MonoidalCategory in
+/-- **The twisting action of loops which fix the center.** Let `Û` be the completed enveloping
+algebra and `χ : Z → S` a character of its center `Z`. If the loops with coefficients in `S` fix
+`1 ⊗ z` for all `z : Z`, they act on the category `C(χ)` of modules over `S ⊗[K] Û` which are
+discrete over `Û` and have the strict central character `χ`. -/
+-- This is stated for all Hopf algebras `H`. In an abbreviation for `SLₙ` alone, the proofs in the
+-- instances on its coordinate algebra become auxiliary lemmas, and comparing the types of the
+-- twists with those built from the action of the loops exceeds the default recursion depth.
+abbrev relativeDiscreteCentralCharacterMonoidalLeftActionLoop {K H : Type*} [CommRing K]
+    [CommRing H] [HopfAlgebra K H] [Module.Finite K (Bialgebra.CotangentSpace K H)]
+    [Module.Projective K (Bialgebra.CotangentSpace K H)] {S : Type*} [CommRing S] [Algebra K S]
+    [Module.Finite K S] [Module.Projective K S]
+    {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K H))}
+    {hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K H))}
+    {hΦs : Φ.IsSymm} {a : K} (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] S)
+    (hz : ∀ (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ)
+      (z : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)),
+      baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a g
+        (1 ⊗ₜ (z : CompletedEnveloping Φ hΦ hΦs a)) = 1 ⊗ₜ (z : CompletedEnveloping Φ hΦ hΦs a)) :
+    MonoidalLeftAction (Discrete (Derivation.adjointFormStabilizer S⸨X⸩ Φ))
+      (relativeDiscreteCentralCharacterModules.{v} χ).FullSubcategory :=
+  (baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs
+    a).relativeDiscreteCentralCharacterMonoidalLeftAction.{v} χ
+      isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingRingAut_symm
+      baseChangeLoopCompletedEnvelopingRingAut_algebraMap hz
 
 variable {k : Type w} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)]

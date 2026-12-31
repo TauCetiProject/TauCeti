@@ -423,7 +423,7 @@ theorem weightedEvalAlgHomOfIsLinearTopology_eq_restrictedLiftAlgHomOfIsLinearTo
     ← RingHom.coe_coe (restrictedLiftAlgHomOfIsLinearTopology hR b),
     coe_restrictedLiftAlgHomOfIsLinearTopology]
   exact weightedEvalHom_eq_restrictedLift hR
-    (fun _ ↦ isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)) _ f
+    (fun _ ↦ isPowerBounded_of_isLinearTopology _) _ f
 
 /-- **Completed linearly topologised evaluation agrees with
 `restrictedLiftAlgHomOfIsLinearTopology`** across the completed Gauss comparison. -/
@@ -442,7 +442,7 @@ theorem weightedEvalCompletionAlgHomOfIsLinearTopology_eq_restrictedLiftAlgHomOf
     ← RingHom.coe_coe (restrictedLiftAlgHomOfIsLinearTopology hR b),
     coe_restrictedLiftAlgHomOfIsLinearTopology]
   exact weightedEvalHomCompletion_eq_restrictedLift hR
-    (fun _ ↦ isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)) _ x
+    (fun _ ↦ isPowerBounded_of_isLinearTopology _) _ x
 
 end LinearTopologyEvaluation
 

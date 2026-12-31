@@ -42,6 +42,9 @@ injective: under these hypotheses they are.
 * `Monoid.PushoutI.eventually_map_ne_one`: the eventual criterion for a family of induced
   homomorphisms to keep every nonidentity element.
 * `Monoid.PushoutI.map_injective`: the injectivity criterion.
+* `Monoid.PushoutI.lift_bijective_of_surjective_quotient`: a subgroup `L'` of an amalgam `L` over
+  `H`, with injective structure maps, is the amalgam of its intersections with the factors, if `H`
+  meets every coset of `L'`.
 
 ## References
 
@@ -173,6 +176,70 @@ theorem map_injective {f : ∀ i, G i →* G' i} {k : H →* H'}
       (.of_forall fun _ => hφ')
       (fun _ hh => Filter.eventually_pure.2 ((map_ne_one_iff k hk).2 hh))
       (fun i g hg => Filter.eventually_pure.2 (mt (hf i g) hg)) hne) hx
+
+/-- **Restriction of an amalgam to a subgroup.** Let `φ i : H →* K i` be injective, let
+homomorphisms `j i : K i →* L` and `c : H →* L` present a group `L` as the amalgamated product of
+the `K i` over `H`, that is, let `PushoutI.lift j c` be bijective, and let `f : L' →* L` be
+injective. Suppose that `K' i` and `H'` are the preimages of the
+range of `f` in `K i` and in `H`, through homomorphisms `fK i` and `fH`. If the image of `H` meets
+every left coset of the range of `f`, then `L'` is the amalgamated product of the `K' i` over `H'`.
+
+The hypothesis on the cosets says that `L'` acts transitively on `L ⧸ H`. For two factors these are
+the edges of the tree of the amalgam, so one edge remains a fundamental domain for `L'`. -/
+theorem lift_bijective_of_surjective_quotient {L L' : Type*} [Group L] [Group L'] {K K' : ι → Type*}
+    [∀ i, Group (K i)] [∀ i, Group (K' i)] {φ : ∀ i, H →* K i} {φ' : ∀ i, H' →* K' i}
+    {j : ∀ i, K i →* L} {c : H →* L} {hjc : ∀ i, (j i).comp (φ i) = c}
+    (h : Bijective (lift j c hjc)) (hφ : ∀ i, Injective (φ i))
+    {j' : ∀ i, K' i →* L'} {c' : H' →* L'} (hjc' : ∀ i, (j' i).comp (φ' i) = c')
+    {f : L' →* L} (hf : Injective f) {fK : ∀ i, K' i →* K i} (hfK : ∀ i, Injective (fK i))
+    {fH : H' →* H} (hfH : Injective fH) (hjf : ∀ i, (j i).comp (fK i) = f.comp (j' i))
+    (hφf : ∀ i, (φ i).comp fH = (fK i).comp (φ' i)) (hcf : c.comp fH = f.comp c')
+    (hK : ∀ i, f.range.comap (j i) ≤ (fK i).range) (hH : f.range.comap c ≤ fH.range)
+    (hsurj : Surjective fun x : H ↦ (c x : L ⧸ f.range)) : Bijective (lift j' c' hjc') := by
+  have hmap : (lift j c hjc).comp (map fK fH fun i ↦ (hφf i).symm) = f.comp (lift j' c' hjc') :=
+    hom_ext (fun i ↦ by ext x; simpa using DFunLike.congr_fun (hjf i) x)
+      (by ext x; simpa using DFunLike.congr_fun hcf x)
+  constructor
+  · -- Reduced words of the amalgam of the `K' i` stay reduced in that of the `K i`.
+    refine Injective.of_comp (f := f) ?_
+    rw [← MonoidHom.coe_comp, ← hmap, MonoidHom.coe_comp]
+    refine h.injective.comp (map_injective _ hφ hfH ?_)
+    rintro i g ⟨x, hx⟩
+    obtain ⟨y, rfl⟩ : x ∈ fH.range := hH ⟨j' i g, by
+      rw [← MonoidHom.comp_apply, ← hjf, MonoidHom.comp_apply, ← hx, ← hjc i, MonoidHom.comp_apply]⟩
+    exact ⟨y, hfK i ((DFunLike.congr_fun (hφf i) y).symm.trans hx)⟩
+  · -- The elements `f (lift j' c' q) * c x` are all of `L`: they are closed under right
+    -- multiplication by the generators, as `K i` is the product of the image of `K' i` and `H`.
+    have key (p : PushoutI φ) : ∀ x : H, ∃ (q : PushoutI φ') (y : H),
+        c x * lift j c hjc p = f (lift j' c' hjc' q) * c y := by
+      induction p using induction_on with
+      | base z => exact fun x ↦ ⟨1, x * z, by simp⟩
+      | of i z =>
+        intro x
+        obtain ⟨y, hy⟩ := hsurj ((j i (φ i x * z))⁻¹ : L)
+        have hm : φ i x * z * φ i y ∈ (fK i).range := hK i <| by
+          simpa [Subgroup.mem_comap, ← hjc i] using QuotientGroup.eq.1 hy.symm
+        obtain ⟨u, hu⟩ := hm
+        refine ⟨of i u, y⁻¹, ?_⟩
+        have hu' : f (j' i u) = c x * j i z * c y := by
+          rw [← MonoidHom.comp_apply, ← hjf, MonoidHom.comp_apply, hu, map_mul, map_mul, ← hjc i,
+            MonoidHom.comp_apply, MonoidHom.comp_apply]
+        rw [lift_of, lift_of, hu', map_inv, mul_inv_cancel_right]
+      | mul p₁ p₂ h₁ h₂ =>
+        intro x
+        obtain ⟨q₁, y₁, e₁⟩ := h₁ x
+        obtain ⟨q₂, y₂, e₂⟩ := h₂ y₁
+        exact ⟨q₁ * q₂, y₂, by rw [map_mul, ← mul_assoc, e₁, mul_assoc, e₂, map_mul, map_mul,
+          mul_assoc]⟩
+    intro g
+    obtain ⟨p, hp⟩ := h.surjective (f g)
+    obtain ⟨q, y, e⟩ := key p 1
+    rw [map_one, one_mul, hp] at e
+    obtain ⟨u, rfl⟩ : y ∈ fH.range := hH ⟨(lift j' c' hjc' q)⁻¹ * g, by
+      rw [map_mul, map_inv, e, inv_mul_cancel_left]⟩
+    refine ⟨q * base φ' u, hf ?_⟩
+    rw [e, map_mul, map_mul, lift_base]
+    exact congrArg _ (DFunLike.congr_fun hcf u).symm
 
 end Group
 
