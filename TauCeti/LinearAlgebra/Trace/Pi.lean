@@ -11,11 +11,12 @@ import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
-# Traces on finite products
+# Traces on finite products and direct sums
 
 The trace of an endomorphism `T` of a finite dependent product of finite free modules is the
 sum of the traces of its diagonal blocks `proj i ∘ₗ T ∘ₗ single k M i`. In particular, the
-trace of a coordinatewise endomorphism is the sum of the component traces.
+trace of a coordinatewise endomorphism is the sum of the component traces, both on the
+product and on the direct sum.
 
 The results are linear-algebra inputs for character formulas of induced representations and
 finite direct sums of representations.
@@ -26,6 +27,7 @@ finite direct sums of representations.
   finite free modules is the sum of the traces of its diagonal blocks.
 * `LinearMap.trace_piMap`: the trace of a coordinatewise endomorphism `LinearMap.piMap f` of a
   finite dependent product is the sum of the traces of its components.
+* `LinearMap.trace_directSum_lmap`: the analogous formula for `DirectSum.lmap f`.
 * `LinearEquiv.trace_lsmul_eq_nsmul_of_pi`: on a module `A`-linearly isomorphic to a finite power
   `ι → S`, the trace of the action of `a : A` is `card ι` times its trace on `S`, with no
   finiteness assumption.
@@ -66,6 +68,16 @@ theorem trace_piMap (f : ∀ i, M i →ₗ[k] M i) :
   congr 1
   ext m
   simp
+
+open scoped DirectSum in
+/-- The trace of `DirectSum.lmap f` on a finite direct sum of finite free modules over a
+commutative semiring is the sum of the traces of the `f i`. -/
+@[simp]
+theorem trace_directSum_lmap (f : ∀ i, M i →ₗ[k] M i) :
+    trace k (⨁ i, M i) (DirectSum.lmap f) = ∑ i, trace k (M i) (f i) := by
+  rw [← trace_linearEquiv_conj (DirectSum.linearEquivFunOnFintype k ι M)]
+  -- Both directions preserve coordinates, so the conjugate is definitionally `piMap f`.
+  exact trace_piMap f
 
 end LinearMap
 
