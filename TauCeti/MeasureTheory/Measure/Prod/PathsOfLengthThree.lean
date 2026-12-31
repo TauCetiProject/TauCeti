@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Prod.Basic
-import TauCeti.MeasureTheory.Integral.Prod.Slices
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -95,12 +94,16 @@ theorem exists_measureReal_setOf_codegree_lt_le
     integral_measureReal_prodMk_right hE (measure_ne_top _ _)
   have hW' : ∫ y, (μ.prod μ).real {p | (p, y) ∈ W} ∂ν = ((μ.prod μ).prod ν).real W :=
     integral_measureReal_prodMk_right hW (measure_ne_top _ _)
-  have hiE' := hiE.sub (integrable_const (δ ^ 2))
+  have hiE' : Integrable (fun y ↦ 2 * δ * μ.real {x | (x, y) ∈ E} - δ ^ 2) ν :=
+    hiE.sub (integrable_const _)
+  have havg : ∫ y, (2 * δ * μ.real {x | (x, y) ∈ E} - δ ^ 2 -
+      θ⁻¹ * (μ.prod μ).real {p | (p, y) ∈ W}) ∂ν =
+      2 * δ * (μ.prod ν).real E - δ ^ 2 - θ⁻¹ * ((μ.prod μ).prod ν).real W := by
+    rw [integral_sub hiE' hiW, integral_sub hiE (integrable_const _)]
+    simp [integral_const_mul, hE', hW']
   -- Choose `y` at which `2 δ μ(N y) - δ ^ 2 - θ⁻¹ (μ × μ)(bad pairs)` is at least its average.
   obtain ⟨y, hy⟩ := exists_integral_le (hiE'.sub hiW)
-  rw [integral_sub' hiE' hiW, integral_sub' hiE (integrable_const _), integral_const_mul,
-    integral_const_mul, hE', hW', integral_const, probReal_univ, one_smul] at hy
-  simp only [Pi.sub_apply] at hy
+  rw [Pi.sub_def, havg] at hy
   have h1 : θ⁻¹ * ((μ.prod μ).prod ν).real W ≤ δ ^ 2 / 2 :=
     (mul_le_mul_of_nonneg_left hWle (by positivity)).trans_eq (by rw [hη]; field_simp)
   have h2 := mul_le_mul_of_nonneg_left hδE (by positivity : 0 ≤ 2 * δ)
@@ -255,15 +258,6 @@ theorem exists_forall_le_measureReal_paths [IsProbabilityMeasure μ] [IsProbabil
     _ = (ν.prod μ).real T :=
         Measure.measurePreserving_swap.measureReal_preimage hT.nullMeasurableSet
 
-/-- The product of two conditional measures, in real values. -/
-private theorem measureReal_cond_prod_cond [SFinite μ] [SFinite ν] {A : Set X} {B : Set Y}
-    (hA : MeasurableSet A) (hB : MeasurableSet B) (T : Set (X × Y)) :
-    (μ[|A].prod ν[|B]).real T =
-      (μ.real A)⁻¹ * ((ν.real B)⁻¹ * (μ.prod ν).real (A ×ˢ B ∩ T)) := by
-  rw [cond_prod_cond, Measure.prod_restrict, measureReal_ennreal_smul_apply,
-    measureReal_ennreal_smul_apply, measureReal_restrict_apply' (hA.prod hB), inter_comm,
-    ENNReal.toReal_inv, ENNReal.toReal_inv, ← measureReal_def, ← measureReal_def]
-
 /-- **Gowers' lemma on paths of length three**, relative to sets. Let `E ⊆ X × Y` be a measurable
 bipartite graph, and `A ⊆ X`, `B ⊆ Y` measurable sets such that `E` contains a proportion at least
 `δ` of `A ×ˢ B`. Then there are measurable sets `A' ⊆ A` and `B' ⊆ B`, of proportion at least
@@ -291,16 +285,14 @@ theorem exists_subset_forall_le_measureReal_paths [SFinite μ] [SFinite ν] (hE 
   have := cond_isProbabilityMeasure_of_finite hB'.1.ne' hB'.2.ne
   obtain ⟨X', Y', hX', hY', hμ, hν, h⟩ := exists_forall_le_measureReal_paths (μ := μ[|A])
     (ν := ν[|B]) hE (δ := δ) (by
-      rw [measureReal_cond_prod_cond hA hB]
-      field_simp
-      linarith)
+      rwa [cond_prod_cond_real_apply hA.nullMeasurableSet hB.nullMeasurableSet,
+        le_div_iff₀ (by positivity)])
   rw [cond_real_apply hA.nullMeasurableSet, le_div_iff₀ hA0] at hμ
   rw [cond_real_apply hB.nullMeasurableSet, le_div_iff₀ hB0] at hν
   refine ⟨A ∩ X', inter_subset_left, B ∩ Y', inter_subset_left, hA.inter hX', hB.inter hY',
     hμ, hν, fun x hx y hy ↦ ?_⟩
   have hxy := h x hx.2 y hy.2
-  rw [measureReal_cond_prod_cond hB hA, ← mul_assoc, ← mul_inv, inv_mul_eq_div,
-    le_div_iff₀ (by positivity)] at hxy
-  rwa [mul_comm (μ.real A)]
+  rwa [cond_prod_cond_real_apply hB.nullMeasurableSet hA.nullMeasurableSet,
+    le_div_iff₀ (by positivity), mul_comm (ν.real B)] at hxy
 
 end MeasureTheory
