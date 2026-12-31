@@ -49,6 +49,8 @@ of `𝓞 A` under an ideal of `𝓞 K` is carried to the ideal of `𝓞 B` under
   direct contraction under the equivalence to the restricted intermediate field.
 * `Ideal.comap_mapRingEquiv_refl`, `Ideal.comap_mapRingEquiv_trans`: functoriality on ideals.
 * `Ideal.comap_mapRingEquiv_eq_bot_iff`: the pullback is the zero ideal only for the zero ideal.
+* `RingEquiv.apply_algebraMap_ringOfIntegers_of_compat`: a commuting square of ring isomorphisms
+  `τ : E ≃+* E'` and `c : Ω ≃+* Ω'` stays commuting when `τ` is restricted to rings of integers.
 * `RingEquiv.under_map_integralClosureRingEquiv_ringOfIntegers`: specialization of
   `RingEquiv.under_map_integralClosureRingEquiv` to a commuting square of field and algebra
   isomorphisms `τ : E ≃+* E'` and `c : Ω ≃+* Ω'`.
@@ -252,22 +254,27 @@ namespace RingEquiv
 
 open NumberField
 
+variable {E E' Ω Ω' : Type*} [Field E] [Field E'] [CommRing Ω] [CommRing Ω'] [Algebra E Ω]
+  [Algebra E' Ω'] {c : Ω ≃+* Ω'} {τ : E ≃+* E'}
+
+/-- If ring isomorphisms `τ : E ≃+* E'` and `c : Ω ≃+* Ω'` commute with `algebraMap`, then so do
+`RingOfIntegers.mapRingEquiv τ` and `c`. -/
+theorem apply_algebraMap_ringOfIntegers_of_compat
+    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E' Ω' (τ x)) (x : 𝓞 E) :
+    c (algebraMap (𝓞 E) Ω x) = algebraMap (𝓞 E') Ω' (RingOfIntegers.mapRingEquiv τ x) := by
+  rw [IsScalarTower.algebraMap_apply (𝓞 E) E Ω, IsScalarTower.algebraMap_apply (𝓞 E') E' Ω', hc,
+    ← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
+    RingOfIntegers.mapRingEquiv_apply]
+
 /-- For compatible field and algebra isomorphisms `τ : E ≃+* E'` and `c : Ω ≃+* Ω'`, the
 contraction of `Q.map (c.integralClosureRingEquiv (𝓞 E) (𝓞 E'))` to `𝓞 E'` is the image of
 `Q.under (𝓞 E)` under `RingOfIntegers.mapRingEquiv τ`. -/
-theorem under_map_integralClosureRingEquiv_ringOfIntegers {E E' Ω Ω' : Type*}
-    [Field E] [Field E'] [CommRing Ω] [CommRing Ω'] [Algebra E Ω] [Algebra E' Ω']
-    {c : Ω ≃+* Ω'} {τ : E ≃+* E'}
+theorem under_map_integralClosureRingEquiv_ringOfIntegers
     (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E' Ω' (τ x))
     (Q : Ideal (integralClosure (𝓞 E) Ω)) :
     (Q.map (c.integralClosureRingEquiv (𝓞 E) (𝓞 E') :
         integralClosure (𝓞 E) Ω →+* integralClosure (𝓞 E') Ω')).under (𝓞 E') =
       (Q.under (𝓞 E)).map (RingOfIntegers.mapRingEquiv τ : 𝓞 E →+* 𝓞 E') :=
-  c.under_map_integralClosureRingEquiv (τ := RingOfIntegers.mapRingEquiv τ)
-    (fun b ↦ by
-      simp only [IsScalarTower.algebraMap_apply (𝓞 E) E Ω,
-        IsScalarTower.algebraMap_apply (𝓞 E') E' Ω', ← RingOfIntegers.coe_eq_algebraMap,
-        RingOfIntegers.mapRingEquiv_apply]
-      exact hc b) Q
+  under_map_integralClosureRingEquiv (apply_algebraMap_ringOfIntegers_of_compat hc) Q
 
 end RingEquiv
