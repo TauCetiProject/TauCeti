@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence.Pus
 import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 import Mathlib.CategoryTheory.Monoidal.PushoutProduct
+import Mathlib.CategoryTheory.Adhesive.PushoutProduct
 
 /-!
 # Lifting monic categorical equivalences
@@ -112,7 +113,8 @@ theorem categoricalAnodyneExtensions_iff_of_quasicategory [Quasicategory B]
   · rw [← Category.assoc, s.fac_left, pullback.lift_fst]
   · rw [Category.assoc, pullback.condition, ← Category.assoc, s.fac_right, Category.id_comp]
 
-private lemma postcomp_trivial {p : X ⟶ Y} (hp : (monomorphisms SSet).rlp p) (K : SSet.{u}) :
+/-- Postcomposition by a trivial Kan fibration is a trivial Kan fibration. -/
+lemma rlp_monomorphisms_ihom_map {p : X ⟶ Y} (hp : (monomorphisms SSet).rlp p) (K : SSet.{u}) :
     (monomorphisms SSet).rlp ((ihom K).map p) := by
   intro A B i (_ : Mono i)
   rw [← Adjunction.hasLiftingProperty_iff (ihom.adjunction K)]
@@ -120,7 +122,7 @@ private lemma postcomp_trivial {p : X ⟶ Y} (hp : (monomorphisms SSet).rlp p) (
 
 private lemma exists_section_homotopy {p : X ⟶ Y} (hp : (monomorphisms SSet).rlp p)
     (s : Y ⟶ X) (hs : s ≫ p = 𝟙 Y) : JHomotopic (p ≫ s) (𝟙 X) := by
-  apply exists_coherentIso_of_comp_eq (postcomp_trivial hp X)
+  apply exists_coherentIso_of_comp_eq (rlp_monomorphisms_ihom_map hp X)
   apply (ihomObj₀Equiv X Y).injective
   simp only [ihomObj₀Equiv_ihom_map_app, Equiv.apply_symm_apply, Category.assoc, hs,
     Category.comp_id, Category.id_comp]
@@ -157,5 +159,29 @@ theorem rlp_monomorphisms_iff_isofibrations_and_categoricalEquivalences (p : X �
     (categoricalEquivalences_of_rlp_monomorphisms hd) (by rwa [d.fac])
   have := hp d.i ⟨d.hi, hi⟩
   exact MorphismProperty.of_retract (RetractArrow.ofRightLiftingProperty d.fac) hd
+
+/-- For a monomorphism and an isofibration, the relative restriction map is a
+trivial Kan fibration when either input is a categorical equivalence. -/
+theorem rlp_monomorphisms_pullbackObjObjπ_of_categoricalEquivalences
+    {i : A ⟶ B} [Mono i] {p : X ⟶ Y} (hp : isofibrations p)
+    (h : categoricalEquivalences i ∨ categoricalEquivalences p)
+    (sq : internalHom.PullbackObjObj i p) : (monomorphisms SSet).rlp sq.π := by
+  rcases h with hi | he
+  · exact rlp_monomorphisms_pullbackObjObjπ_of_isofibrations hi hp sq
+  have ht := (rlp_monomorphisms_iff_isofibrations_and_categoricalEquivalences p).mpr ⟨hp, he⟩
+  intro K L j (_ : Mono j)
+  let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
+  apply (internalHomAdjunction₂.hasLiftingProperty_iff t sq).mp
+  have : Mono (Arrow.mk i).hom := ‹Mono i›
+  have : Mono (Arrow.mk j).hom := ‹Mono j›
+  exact ht _ (inferInstanceAs (Mono (Arrow.mk i □ Arrow.mk j).hom))
+
+/-- The internal hom out of any simplicial set preserves simplicial isofibrations. -/
+lemma isofibrations.ihom_map (K : SSet.{u}) {p : X ⟶ Y} (hp : isofibrations p) :
+    isofibrations ((ihom K).map p) := by
+  rintro A B i ⟨hi, he⟩
+  rw [← Adjunction.hasLiftingProperty_iff (ihom.adjunction K)]
+  have : Mono i := hi
+  exact hp _ ⟨(tensorLeft K).map_mono i, he.whiskerLeft K⟩
 
 end SSet

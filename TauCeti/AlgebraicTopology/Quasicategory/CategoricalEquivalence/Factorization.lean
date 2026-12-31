@@ -24,7 +24,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits MorphismProperty
+open CategoryTheory Limits MorphismProperty MonoidalClosed
 
 namespace SSet
 
@@ -104,5 +104,17 @@ theorem categoricalEquivalences_iff_of_innerAnodyne {A B : QCat.{u}} {f : X ⟶ 
   have hj' := innerAnodyneExtensions_le_categoricalEquivalences _ hj
   exact ⟨fun hf ↦ categoricalEquivalences.of_precomp _ _ hi' (by rw [sq.w]; exact hf.comp hj'),
     fun hp ↦ categoricalEquivalences.of_postcomp _ _ hj' (by rw [← sq.w]; exact hi'.comp hp)⟩
+
+/-- Postcomposition by an equivalence of quasicategories induces an equivalence
+on functor quasicategories with any fixed source. -/
+theorem categoricalEquivalences.ihom_map (K : SSet.{u}) [Quasicategory X] [Quasicategory Y]
+    {f : X ⟶ Y} (hf : categoricalEquivalences f) :
+    categoricalEquivalences ((ihom K).map f) := by
+  obtain ⟨Z, _, i, p, q, hp, hq, h₁, h₂⟩ := hf.exists_span
+  have hi := categoricalEquivalences.of_postcomp ((ihom K).map i) _
+    (categoricalEquivalences_of_rlp_monomorphisms (rlp_monomorphisms_ihom_map hp K))
+    (by rw [← Functor.map_comp, h₁, (ihom K).map_id]; exact categoricalEquivalences.id_mem _)
+  rw [← h₂, Functor.map_comp]
+  exact hi.comp (categoricalEquivalences_of_rlp_monomorphisms (rlp_monomorphisms_ihom_map hq K))
 
 end SSet
