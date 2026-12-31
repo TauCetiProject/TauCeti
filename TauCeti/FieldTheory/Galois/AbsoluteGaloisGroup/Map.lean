@@ -69,7 +69,8 @@ which statements about absolute Galois groups transport between isomorphic field
 * `AlgHom.restrictNormalHom_absoluteGaloisGroupMap`: for `M` normal over `K` and over `L`, with
   embeddings `ι : M → Kˢ` and `κ : M → Lˢ` such that `τ ∘ ι = κ`, the images of `g ∈ G_L` in
   `Gal(M/K)` through `G_K` and through `Gal(M/L)` agree.
-* `AlgHom.bijective_separableClosure`: `τ` is bijective when `L` is separable over `K`.
+* `AlgHom.bijective_separableClosure`, `AlgHom.exists_comp_eq_of_isSeparable`: when `L` is separable
+  over `K`, `τ` is bijective, and every homomorphism to `Lˢ` over `K` factors through `τ`.
 * `AlgHom.exists_finiteGaloisIntermediateField_comp_eq_val`: for `L/K` finite separable, every
   finite extension of `K` in `Kˢ` embeds, compatibly with `τ`, in a finite Galois extension of `L`
   in `Lˢ` that is Galois over `K`.
@@ -231,6 +232,14 @@ theorem _root_.AlgHom.bijective_separableClosure [Algebra.IsSeparable K L]
   exact ⟨τ.injective, fun y ↦ τ.separableClosure_le_fieldRange <|
     mem_separableClosure_iff.2 (Algebra.IsSeparable.isSeparable K y)⟩
 
+/-- When `L` is separable over `K`, every homomorphism `κ : M → Lˢ` over `K` factors through the
+embedding `τ : Kˢ → Lˢ`. -/
+theorem _root_.AlgHom.exists_comp_eq_of_isSeparable [Algebra.IsSeparable K L] {M : Type*}
+    [Semiring M] [Algebra K M] (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+    (κ : M →ₐ[K] SeparableClosure L) : ∃ ι : M →ₐ[K] SeparableClosure K, τ.comp ι = κ :=
+  (AlgHom.range_comp_left_of_injective τ τ.injective).ge fun x ↦
+    τ.bijective_separableClosure.surjective (κ x)
+
 /-- **Extensions of `L` that are Galois over `K` are cofinal in `Kˢ`.** Let `L/K` be finite
 separable. For every finite extension `M` of `K` in `Kˢ` there is a finite Galois extension `N` of
 `L` in `Lˢ` that is Galois over `K`, with the embedding `ι : N → Kˢ` that is inverse to `τ`, such
@@ -240,12 +249,11 @@ theorem _root_.AlgHom.exists_finiteGaloisIntermediateField_comp_eq_val [FiniteDi
     (M : IntermediateField K (SeparableClosure K)) [FiniteDimensional K M] :
     ∃ (N : FiniteGaloisIntermediateField L (SeparableClosure L)) (ι : N →ₐ[K] SeparableClosure K)
       (k : M →ₐ[K] N), IsGalois K N ∧ (∀ x, τ (ι x) = x) ∧ ι.comp k = M.val := by
-  have hτ := τ.bijective_separableClosure
-  have : IsGalois K (SeparableClosure L) := .of_algEquiv (AlgEquiv.ofBijective τ hτ)
+  have : IsGalois K (SeparableClosure L) :=
+    .of_algEquiv (AlgEquiv.ofBijective τ τ.bijective_separableClosure)
   have : FiniteDimensional K (M.map τ) := (M.equivMap τ).toLinearEquiv.finiteDimensional
   obtain ⟨N, hN, hMN⟩ := (M.map τ).exists_finiteGaloisIntermediateField_isGalois_ge L
-  obtain ⟨ι, hι⟩ := (AlgHom.range_comp_left_of_injective τ τ.injective).ge fun x ↦
-    hτ.surjective (N.toIntermediateField.val.restrictScalars K x)
+  obtain ⟨ι, hι⟩ := τ.exists_comp_eq_of_isSeparable (N.toIntermediateField.val.restrictScalars K)
   replace hι (x : N) : τ (ι x) = x := DFunLike.congr_fun hι x
   have hM (x : M) : ι ⟨τ x, hMN ⟨x, x.property, rfl⟩⟩ = M.val x := τ.injective (hι _)
   obtain ⟨k, hk⟩ := (AlgHom.range_comp_left_of_injective ι ι.injective).ge fun x ↦ ⟨_, hM x⟩
