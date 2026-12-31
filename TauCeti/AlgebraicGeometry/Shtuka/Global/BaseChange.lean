@@ -246,6 +246,12 @@ def baseChangeId {y : I' → (S ⟶ Over.mk f)}
       restrict h :=
   pullbackIsoRestrictOfEq (baseChangeMap_id f S) h
 
+/-- The comparison `baseChangeId` is `pullbackIsoRestrictOfEq` for `id_S × id_X = id`. -/
+theorem baseChangeId_def {y : I' → (S ⟶ Over.mk f)}
+    (h : ∀ j, legsCompl c' y j ≤ legsCompl c x j) :
+    baseChangeId (ha := ha) (n := n) h = pullbackIsoRestrictOfEq (baseChangeMap_id f S) h :=
+  (rfl)
+
 /-! The components of `baseChangeId` are those of `pullbackIsoIdOfEq` for `id_S × id_X = id`. -/
 
 @[simp] theorem baseChangeId_hom_app_hom_hom {y : I' → (S ⟶ Over.mk f)}
@@ -277,6 +283,12 @@ section
 variable (ψ : S'' ⟶ S') (φ : S' ⟶ S)
   (h : ∀ j, legsCompl c' x' j ≤ baseChangeMap f φ ⁻¹ᵁ legsCompl c x j)
   (h' : ∀ j, legsCompl c'' x'' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c' x' j)
+
+/-- The comparison `baseChangeComp` is `pullbackCompIsoOfEq` for this triangle. -/
+theorem baseChangeComp_def :
+    baseChangeComp (ha := ha) (n := n) ψ φ h h' =
+      pullbackCompIsoOfEq h (baseChangeMap_comp f ψ φ).symm h' :=
+  (rfl)
 
 @[simp] theorem baseChangeComp_hom_app_hom_hom (E : GlobalShtuka ha c n x) :
     ((baseChangeComp ψ φ h h').hom.app E).hom.hom =
