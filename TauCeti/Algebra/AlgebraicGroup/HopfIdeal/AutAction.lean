@@ -132,6 +132,7 @@ theorem pointsAction_symm_mem_quotientPointsSubgroup_iff {Θ : Type w} [Monoid �
 open scoped Pointwise in
 /-- Let `Θ` act on `G = Spec H` through `ρ`. The action of `θ` on points carries the points of the
 closed subgroup cut out by `I` onto the points of the one cut out by `ρ θ • I`. -/
+@[simp]
 theorem pointsAction_smul_quotientPointsSubgroup {Θ : Type w} [Monoid Θ] (ρ : Θ →* Aut H)
     (θ : Θ) (I : HopfIdeal R H) (A : Type w') [CommRing A] [Algebra R A] :
     pointsAction ρ A θ • quotientPointsSubgroup H I (CommAlgCat.of R A) =

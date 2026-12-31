@@ -29,6 +29,8 @@ preserves `N`. For `W = 1` this is `TauCeti.HopfIdeal.conjugate_eq_self_iff_mem_
 
 ## Main results
 
+* `TauCeti.Langlands.LGroup.pointsAction_conjAut`: the formula `y ↦ g (w y) g⁻¹` for this action on
+  the points of `G` in any `k`-algebra.
 * `TauCeti.Langlands.LGroup.comap_inl_conj_smul`: the intersection of a conjugate subgroup of the
   L-group with `G(k)`.
 * `TauCeti.Langlands.LGroup.mem_normalizer_map_inl_iff`: an element of the L-group normalizes the
@@ -83,17 +85,23 @@ theorem conjAut_smul (x : LGroup σ k) (I : HopfIdeal k H) :
     conjAut σ x • I = (σ x.right • I).conjugate x.left := by
   rw [conjAut_apply, mul_smul, HopfIdeal.innerAut_smul]
 
+/-- **The conjugation action on points.** On the points of `G` in a `k`-algebra `A`, the element
+`(g, w)` of the L-group acts by `y ↦ g (w y) g⁻¹`, where `g` is viewed as a point in `A`. -/
+theorem pointsAction_conjAut (A : Type*) [CommRing A] [Algebra k A] (x : LGroup σ k)
+    (y : WithConv (H →ₐ[k] A)) :
+    pointsAction (conjAut σ) A x y =
+      AlgHom.mapValue (Algebra.ofId k A) x.left * pointsAction σ A x.right y *
+        (AlgHom.mapValue (Algebra.ofId k A) x.left)⁻¹ := by
+  rw [← pointsAction_innerAut]
+  ext h
+  simp only [pointsAction_apply_apply, conjAut_apply, mul_inv_rev, Aut.mul_asIso, Iso.trans_hom,
+    _root_.CommHopfAlgCat.comp_apply]
+
 /-- Conjugation by `x` in the L-group is the action of `conjAut σ x` on `G(k)`. -/
 theorem mul_inl_mul_inv_eq (x : LGroup σ k) (g : WithConv (H →ₐ[k] k)) :
     x * inl g * x⁻¹ = inl (pointsAction (conjAut σ) k x g) := by
-  rw [SemidirectProduct.mul_inl_mul_inv]
-  congr 1
-  have h : pointsAction (conjAut σ) k x g =
-      pointsAction H.innerAut k x.left (pointsAction σ k x.right g) := by
-    ext h
-    simp only [pointsAction_apply_apply, conjAut_apply, mul_inv_rev, Aut.mul_asIso, Iso.trans_hom,
-      _root_.CommHopfAlgCat.comp_apply]
-  rw [h, pointsAction_innerAut, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
+  rw [SemidirectProduct.mul_inl_mul_inv, pointsAction_conjAut, Algebra.ofId_self,
+    AlgHom.mapValue_id, MonoidHom.id_apply]
 
 /-- If a subgroup `P` of the L-group meets `G(k)` in the points of the closed subgroup cut out by
 `I`, then `x P x⁻¹` meets `G(k)` in the points of the closed subgroup cut out by
