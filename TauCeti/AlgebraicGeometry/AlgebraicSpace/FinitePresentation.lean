@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.FiniteType
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
@@ -42,6 +43,8 @@ the results that need a chart of a presheaf ask only for an étale atlas.
   locality on the source and on the target.
 * `TauCeti.AlgebraicGeometry.Spaces.LocallyOfFinitePresentationSpace.locallyOfFiniteTypeSpace`:
   morphisms locally of finite presentation are locally of finite type.
+* `TauCeti.AlgebraicGeometry.Spaces.LocallyOfFinitePresentationSpace.iff_locallyOfFiniteTypeSpace`:
+  over a locally Noetherian scheme, the two notions agree.
 * `TauCeti.AlgebraicGeometry.Spaces.LocallyOfFinitePresentationSpace.of_comp`: cancellation.
 
 ## References
@@ -177,6 +180,20 @@ theorem locallyOfFiniteTypeSpace {f : F ⟶ G} (hf : LocallyOfFinitePresentation
   locallyOfFiniteTypeSpace_def ▸ EtaleLocal.mono (P := @LocallyOfFinitePresentation)
     (Q := @LocallyOfFiniteType)
     (fun _ _ g (_ : LocallyOfFinitePresentation g) ↦ (inferInstance : LocallyOfFiniteType g)) _ hf
+
+/-- A morphism from an algebraic space to a locally Noetherian scheme is locally of finite
+presentation exactly when it is locally of finite type. -/
+theorem iff_locallyOfFiniteTypeSpace {Y : Scheme.{u}} [IsLocallyNoetherian Y]
+    {f : F ⟶ yoneda.obj Y} : LocallyOfFinitePresentationSpace f ↔ LocallyOfFiniteTypeSpace f := by
+  refine ⟨fun hf ↦ hf.locallyOfFiniteTypeSpace, fun hf ↦ ?_⟩
+  rw [locallyOfFiniteTypeSpace_def] at hf
+  obtain ⟨U, V, a, b, h, ha, hb, w, hh⟩ := EtaleLocal.iff_exists_square.1 hf
+  -- `V` is étale over `Y`, hence locally Noetherian.
+  obtain ⟨b, rfl⟩ := yoneda.map_surjective b
+  have : Etale b := MorphismProperty.relative_map_iff.1 hb
+  have : IsLocallyNoetherian V := LocallyOfFiniteType.isLocallyNoetherian b
+  exact EtaleLocal.iff_exists_square.2
+    ⟨U, V, a, _, h, ha, hb, w, LocallyOfFinitePresentation.iff_locallyOfFiniteType.2 hh⟩
 
 /-- If `f ≫ g` is locally of finite presentation and `g` is locally of finite type, then `f` is
 locally of finite presentation (Stacks, Lemma 67.28.9 (05WT)). -/
