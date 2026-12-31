@@ -12,7 +12,8 @@ public import Mathlib.Combinatorics.Additive.Energy
 public import TauCeti.MeasureTheory.Group.Convolution.Energy
 public import Mathlib.Algebra.BigOperators.Expect
 import TauCeti.MeasureTheory.Group.Convolution.AlmostPeriods
-import TauCeti.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Comparison of `MeasureTheory.mconvolution` with Mathlib's convolutions
@@ -107,34 +108,29 @@ theorem measureReal_inv_smul_indicator_one_mconvolution_count_apply [Mul G] [Inv
     [MeasurableSingletonClass G] (A : Finset G) (f : G → 𝕜) (x : G) :
     (((count : Measure G).real A)⁻¹ • (A : Set G).indicator (1 : G → 𝕜) ⋆ₘ[count] f) x =
       𝔼 a ∈ A, f (a⁻¹ * x) := by
-  have hint : IntegrableOn (fun y ↦ f (y⁻¹ * x)) (A : Set G) count := by
-    rw [← Set.biUnion_of_singleton (A : Set G)]
-    exact (integrableOn_finite_biUnion A.finite_toSet).2 fun y _ ↦
-      integrableOn_singleton (hx := by simp)
-  rw [measureReal_inv_smul_indicator_one_mconvolution_apply A.measurableSet.nullMeasurableSet,
-    ProbabilityTheory.integral_cond_eq_setAverage, setAverage_eq, setIntegral_finset _ hint,
-    Finset.expect_eq_sum_div_card, measureReal_def, count_apply_finset]
-  simp [Algebra.smul_def, div_eq_inv_mul]
+  rw [measureReal_inv_smul_indicator_one_mconvolution_apply A.measurableSet.nullMeasurableSet]
+  refine (Finset.integral_uniformOn_finset A fun y ↦ f (y⁻¹ * x)).trans ?_
+  simp [Finset.expect_eq_sum_div_card, Algebra.smul_def, div_eq_inv_mul]
 
 /-- For the counting measure, convolving `f` with the normalised indicator of a finite set `A`
 averages the right translates of `f` over `A`:
 `(f ⋆ₘ[count] μ_A) x = 𝔼 a ∈ A, f (x * a⁻¹)`. -/
 theorem mconvolution_measureReal_inv_smul_indicator_one_count_apply [Group G]
-    [MeasurableSingletonClass G] [MeasurableMul G] (A : Finset G) (f : G → 𝕜) (x : G) :
+    [MeasurableSingletonClass G] (A : Finset G) (f : G → 𝕜) (x : G) :
     (f ⋆ₘ[count] ((count : Measure G).real A)⁻¹ • (A : Set G).indicator (1 : G → 𝕜)) x =
       𝔼 a ∈ A, f (x * a⁻¹) := by
   classical
-  have hcard (B : Finset G) : (count : Measure G).real B = B.card := by
-    simp [measureReal_def, count_apply_finset]
-  have h : (fun y ↦ (((count : Measure G).real A)⁻¹ • (A : Set G).indicator (1 : G → 𝕜)) y⁻¹) =
-      ((count : Measure G).real (A⁻¹ : Finset G))⁻¹ •
-        ((A⁻¹ : Finset G) : Set G).indicator (1 : G → 𝕜) := by
-    rw [hcard, hcard, Finset.card_inv]
-    ext y
-    by_cases hy : y⁻¹ ∈ A <;> simp [hy]
-  rw [← inv_inv x, mconvolution_apply_inv, h,
-    measureReal_inv_smul_indicator_one_mconvolution_count_apply, Finset.expect_inv_index]
-  simp
+  -- The integrand vanishes off the translates `x * a⁻¹` with `a ∈ A`.
+  have h0 : ∀ y ∉ A.image (x * ·⁻¹),
+      f y * (((count : Measure G).real A)⁻¹ • (A : Set G).indicator (1 : G → 𝕜)) (y⁻¹ * x) = 0 := by
+    intro y hy
+    have hyA : y⁻¹ * x ∉ A := fun h ↦ hy (Finset.mem_image.2 ⟨_, h, by simp⟩)
+    simp [hyA]
+  rw [mconvolution_def, integral_count_eq_sum h0,
+    Finset.sum_image fun a _ b _ h ↦ by simpa using h, Finset.expect_eq_sum_div_card,
+    Finset.sum_div]
+  refine Finset.sum_congr rfl fun a ha ↦ ?_
+  simp [ha, measureReal_def, count_apply_finset, Algebra.smul_def, div_eq_mul_inv]
 
 /-- For the counting measure, the multiplicative energy of finite sets is `Finset.mulEnergy`. -/
 @[simp]
