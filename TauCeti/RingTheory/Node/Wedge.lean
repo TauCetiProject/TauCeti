@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Node.EtaleChart
 public import TauCeti.RingTheory.Pullback.TensorProduct
-import TauCeti.RingTheory.Etale.Coordinates
+import TauCeti.RingTheory.Etale.Coordinates.Basic
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 import TauCeti.RingTheory.RingHom.Etale
 

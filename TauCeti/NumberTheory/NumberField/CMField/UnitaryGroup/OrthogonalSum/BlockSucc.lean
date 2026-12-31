@@ -104,7 +104,7 @@ theorem unitaryAt_blockSuccEquiv_sumHom (w : InfinitePlace E) {n : ℕ}
       glBlockSucc ℂ n (Φ.unitaryAt w 1 z : GL (Fin n) ℂ) :=
   Units.ext <| by
     rw [coe_unitaryAt, infiniteAdelicUnitaryGroup.coe_blockSuccEquiv_sumHom, coe_glBlockSucc,
-      coe_glBlockSucc, coe_unitaryAt, map_blockSucc]
+      coe_glBlockSucc, coe_unitaryAt, map_blockSucc (map_zero _) (map_one _)]
 
 end CMType
 

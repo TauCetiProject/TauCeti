@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -77,6 +78,7 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.coroot'_twoWeylVector_eq_two_mul_height_flip` and
   `TauCeti.coroot'_weylVector_eq_height_flip`: `⟨2ρ, α^∨⟩ = 2 ht(α^∨)` and `⟨ρ, α^∨⟩ = ht(α^∨)` for
   an arbitrary root `α`, the general form of the two preceding identities.
+  `TauCeti.coroot'_two_smul_add_twoWeylVector` is the pairing of `α^∨` with `2x + 2ρ`.
 * `TauCeti.isRegularWeight_twoWeylVector` and `TauCeti.isRegularWeight_weylVector`: `2ρ` and `ρ`
   are regular weights, needing no order on the coefficient ring, with
   `TauCeti.coroot'_twoWeylVector_ne_zero` and `TauCeti.coroot'_weylVector_ne_zero` the pairings
@@ -205,6 +207,16 @@ theorem coroot'_twoWeylVector_eq_two_mul_height_flip (i : ι) :
   rw [hpair i]
   have hval := b.flip.apply_root_eq_height_zsmul (P.toLinearMap (twoWeylVector P b)) hg i
   rwa [zsmul_eq_mul, mul_comm] at hval
+
+omit [P.IsReduced] in
+/-- For a weight `x`, the coroot of `α` pairs with `2x + 2ρ` to `2 (⟨x, α^∨⟩ + ht(α^∨))`, the height
+being taken relative to the flipped base. When `ρ` exists, `⟨x, α^∨⟩ + ht(α^∨)` is
+`⟨x + ρ, α^∨⟩`. -/
+theorem coroot'_two_smul_add_twoWeylVector (i : ι) (x : M) :
+    P.coroot' i ((2 : R) • x + twoWeylVector P b) =
+      2 * (P.coroot' i x + (b.flip.height i : R)) := by
+  have := b.isReduced
+  rw [map_add, map_smul, coroot'_twoWeylVector_eq_two_mul_height_flip, smul_eq_mul, mul_add]
 
 /-- **The sum of the positive roots pairs to a nonzero scalar with every coroot.** No order on the
 coefficient ring is involved: the pairing is twice the height of the coroot, and no root has height
