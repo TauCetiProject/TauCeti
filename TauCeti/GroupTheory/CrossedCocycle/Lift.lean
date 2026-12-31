@@ -33,6 +33,8 @@ obstruction.
 ## Main declarations
 
 * `TauCeti.CrossedCocycle.map_eq_map_iff_divEquiv_mem_ker`: equality of two images.
+* `TauCeti.CrossedCocycle.exists_map_eq_iff_forall_mem_range`: the image of an injective
+  homomorphism.
 * `TauCeti.CrossedCocycle.liftEquiv`: the crossed cocycles with a given image.
 * `TauCeti.CrossedCocycle.exists_map_eq_iff`: the obstruction to a lift on a quotient group.
 
@@ -60,6 +62,17 @@ theorem map_eq_map_iff_divEquiv_mem_ker (f : H →* H') (hf : ∀ γ x, f (α γ
     mul_inv_eq_one]
   exact ⟨fun h γ ↦ by simpa using congrArg (fun d : CrossedCocycle α' ↦ d γ) h,
     fun h ↦ ext fun γ ↦ by simpa using h γ⟩
+
+/-- Let `f` be an injective equivariant homomorphism. A crossed cocycle comes from a crossed cocycle
+with values in the source of `f` exactly when all its values lie in the image of `f`. -/
+theorem exists_map_eq_iff_forall_mem_range {f : H →* H'} (hf : ∀ γ x, f (α γ x) = α' γ (f x))
+    (hinj : Function.Injective f) {c : CrossedCocycle α'} :
+    (∃ c' : CrossedCocycle α, c'.map f hf = c) ↔ ∀ γ, c γ ∈ f.range := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨c', rfl⟩ γ
+    exact ⟨c' γ, (map_apply f hf c' γ).symm⟩
+  · choose g hg using h
+    exact ⟨⟨g, fun γ δ ↦ hinj (by simp [hg, hf, c.apply_mul])⟩, ext fun γ ↦ by simp [hg]⟩
 
 /-- **Lifts of a crossed cocycle.** The crossed cocycles with the same image as `c` under an
 equivariant homomorphism correspond to the crossed cocycles for the action twisted by `c` with
