@@ -11,8 +11,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.Data.Matrix.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Definite
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GenusGram
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
 import TauCeti.NumberTheory.NumberField.CMField.Gram.Data
+import TauCeti.NumberTheory.NumberField.Global.Approximation.Different
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
@@ -134,6 +135,9 @@ theorem finite_and_natCard_doubleCosetQuotient_standard_le_of_mem_differentIdeal
         exact_mod_cast Nat.le_self_pow two_ne_zero _
       rw [map_natCast, Complex.norm_natCast, hd]
       push_cast
+      rw [mul_div_cancel_left₀ _ two_ne_zero]
+      have hs : √(Fintype.card (InfinitePlace E) : ℝ) ≤ Fintype.card (InfinitePlace E) :=
+        (Real.sqrt_le_left (Nat.cast_nonneg _)).2 hf
       nlinarith [hN₀]
 
 end TauCeti.FramedHermitianSpace

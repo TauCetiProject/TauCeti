@@ -19,8 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.InnerInverse
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
+import TauCeti.NumberTheory.NumberField.Global.Approximation.Different
 
 /-!
 # Covering the adelic unipotent radical by rational points
@@ -355,11 +355,16 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
   have hNd' := natCast_mem_differentIdeal hNd
   have hNw (w : InfinitePlace E) : ‖w.embedding (N : E)‖ = N := by
     rw [map_natCast, Complex.norm_natCast]
+  have h₂ : (2 : ℝ) ≤ finrank ℚ E := by
+    rw [IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace E]
+    exact_mod_cast Nat.le_mul_of_pos_right 2 Fintype.card_pos
+  have hκ := NumberField.sqrt_finrank_pow_le_of_isTotallyComplex E
+    (κ := finrank ℚ E / 2) (Real.sqrt_le_self_iff.2 (.inr (by linarith)))
   obtain ⟨P, hP₂, hP₁⟩ := NumberField.exists_matrix_sub_mem_integralAdeles_norm_le
-    (Nat.cast_ne_zero.2 hN) hNd' c₁ c₂
+    (by positivity) hκ (Nat.cast_ne_zero.2 hN) hNd' c₁ c₂
   obtain ⟨d₁, d₂, hd⟩ := hc P
   obtain ⟨Q, hQ₂, hQ₁⟩ := NumberField.exists_matrix_sub_mem_integralAdeles_norm_le
-    (Nat.cast_ne_zero.2 hN) hNd' d₁ d₂
+    (by positivity) hκ (Nat.cast_ne_zero.2 hN) hNd' d₁ d₂
   obtain ⟨γ, hγ, hγ₁, hγ₂⟩ := hd Q
   refine ⟨γ, hγ, adelicUnitaryGroup.mem_levelBox.2 ⟨fun w ↦ ?_, ?_⟩⟩
   · exact V.norm_archMatrixAt_sub_one_le_of_coe_eq_radicalElem hrR hXr hYR w
