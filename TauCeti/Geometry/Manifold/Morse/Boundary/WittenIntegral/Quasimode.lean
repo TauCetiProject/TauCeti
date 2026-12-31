@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.EveryDegree
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 public import TauCeti.Geometry.Manifold.Morse.IsometricChart
+public import TauCeti.Geometry.Manifold.Morse.Stable.Unstable.Integral
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
 import TauCeti.Analysis.Asymptotics.LaplaceMethod.LowerBound
 import TauCeti.Geometry.Manifold.Morse.IsometricChart.Orientation

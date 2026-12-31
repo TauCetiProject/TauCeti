@@ -209,6 +209,8 @@ private theorem wittenLaplacian_expSMulEquiv_neg_mpullback_apply_eq_zero [Fact (
   have hfF : f.comp ⟨φ, hφ.contMDiff⟩ = F.comp ⟨Subtype.val, hι.contMDiff⟩ := by
     ext y
     exact hf y
+  -- The left side of `expSMulEquiv_mpullback` has `q.comp ⟨G, G.contMDiff⟩`; the `show` replaces
+  -- `⟨G, G.contMDiff⟩` by `G`, which is eta for the bundled map `G`.
   rw [show expSMulEquiv k (q.comp G) (-t) (SmoothForm.mpullback G G.contMDiff κ) =
     SmoothForm.mpullback G G.contMDiff (expSMulEquiv k q (-t) κ) from
       expSMulEquiv_mpullback G.contMDiff q (-t) κ]
@@ -294,7 +296,7 @@ theorem exists_mem_nhds_wittenLaplacian_expSMulEquiv_neg_apply_eq_zero [T2Space 
       rw [Function.comp_apply, hu0]
       exact hGO _ hpO
     rw [SmoothForm.coe_mpullback, ← mpullback_comp_at hu (G.contMDiff.mdifferentiable (by simp) _)]
-    refine fun h0 ↦ b.apply_fderiv_ne_zero_of_diagonalQuadratic_le hk hη hGu.differentiableAt hc
+    refine fun h0 ↦ b.apply_fderiv_ne_zero_of_diagonalQuadratic_le hη hGu.differentiableAt hc
       ?_ w ?_
     · have huN : ∀ᶠ y in 𝓝 0, u y ∈ φ '' O := hu.continuousAt (by rwa [hu0])
       filter_upwards [hdec, huN] with y hy ⟨z, hz, hzy⟩

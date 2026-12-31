@@ -417,11 +417,15 @@ theorem wittenLaplacian_apply_eq_of_eventually_eq (o : Manifold.Orientation I M 
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m) {α β : SmoothForm I M ℝ k} {x : M}
     (h : ∀ᶠ y in nhds x, α.val y = β.val y) :
     (wittenLaplacian o f t hkl α).val x = (wittenLaplacian o f t hkl β).val x := by
+  -- Supports are taken in the model fibre `E [⋀^Fin k]→L[ℝ] ℝ`, which the fibre of the bundle of
+  -- forms at each point is by definition; the two uses of `sub_eq_zero` pass between them.
   have hx : x ∉ _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (α - β).val :=
-    notMem_tsupport_iff_eventuallyEq.2 (h.mono fun y hy ↦ sub_eq_zero.2 hy)
+    notMem_tsupport_iff_eventuallyEq.2 (h.mono fun y hy ↦ by
+      rw [Submodule.coe_sub, Pi.sub_apply]
+      exact sub_eq_zero.2 hy)
   have h0 := image_eq_zero_of_notMem_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) fun hx' ↦
     hx (tsupport_wittenLaplacian_subset o f t hkl _ hx')
-  rw [map_sub] at h0
+  rw [map_sub, Submodule.coe_sub, Pi.sub_apply] at h0
   exact sub_eq_zero.1 h0
 
 /-- The Witten Laplacian of a compactly supported form is compactly supported. -/

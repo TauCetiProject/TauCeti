@@ -67,6 +67,9 @@ theorem exists_integral_norm_mpullback_apply_le {s : ℝ} (hs : finrank ℝ E < 
     (isSmoothForm_def 0 _).2 (contMDiff_zero_iff.2
       ((P.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_right w)))
   -- The value of the pullback of the continuous representative at `c`, on the vectors `b`.
+  -- The fibre of the bundle of forms at `u c` is by definition `E [⋀^Fin k]→L[ℝ] ℝ`, with the same
+  -- topology, since `TangentSpace 𝓘(ℝ, E) (u c)` is `E` and `Trivial M ℝ (u c)` is `ℝ`. So the
+  -- value of the section is evaluated, and shown to depend continuously on `w`, as a form on `E`.
   let A (c : W) : P.sobolevSpace s →L[ℝ] ℝ :=
     { toFun w := (P.continuousSection hs w (u c) : E [⋀^Fin k]→L[ℝ] ℝ)
         fun i ↦ mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) u c (b i)
@@ -87,6 +90,8 @@ theorem exists_integral_norm_mpullback_apply_le {s : ℝ} (hs : finrank ℝ E < 
   filter_upwards [coeFn_orbitLpCLM A hint'
     (P.ofContMDiffSection s (SmoothBundleForm.toContMDiffSection θ))] with c hc
   rw [hc, hA, P.continuousSection_ofContMDiffSection hs]
+  -- By definition a `RoughForm` is a section of the bundle of forms, so the function underlying the
+  -- smooth section of `θ` is used as a rough form here.
   exact congrArg (fun B : RoughForm 𝓘(ℝ, E) M ℝ k ↦ ‖mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u B c b‖)
     (funext fun x ↦ (SmoothBundleForm.toContMDiffSection_apply θ x).symm)
 

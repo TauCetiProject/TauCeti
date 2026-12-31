@@ -101,13 +101,12 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- The wedge of the coframe in the directions of negative weight does not vanish on the derivative
 at `0` of a map along which the quadratic model decreases at least quadratically. -/
-theorem apply_fderiv_ne_zero_of_diagonalQuadratic_le
-    (hk : (Finset.univ.filter fun i ↦ a i < 0).card = k) {η : V [⋀^Fin k]→L[ℝ] ℝ}
+theorem apply_fderiv_ne_zero_of_diagonalQuadratic_le {η : V [⋀^Fin k]→L[ℝ] ℝ}
     (hη : b.alternatingFormCoeffs k η = Pi.single (Finset.univ.filter fun i ↦ a i < 0) 1)
     {G : W → V} (hG : DifferentiableAt ℝ G 0) (hc : 0 < c)
     (h : ∀ᶠ w in 𝓝 0, diagonalQuadratic a (b.toBasis.equivFunL (G w - G 0)) ≤ -(c * ‖w‖ ^ 2))
     (w : Basis (Fin k) ℝ W) : η (fun j ↦ fderiv ℝ G 0 (w j)) ≠ 0 := by
-  refine b.apply_ne_zero_of_alternatingFormCoeffs_eq_single hk hη fun d hd ↦ ?_
+  refine b.apply_ne_zero_of_alternatingFormCoeffs_eq_single hη fun d hd ↦ ?_
   let e := b.toBasis.equivFunL
   have hGe : fderiv ℝ (e ∘ G) 0 = (e : V →L[ℝ] ι → ℝ) ∘L fderiv ℝ G 0 := e.comp_fderiv
   -- A combination of the vectors is the derivative of `G` along the combination of `w`.

@@ -135,9 +135,12 @@ theorem exists_alternatingFormCoeffs_eq_single {k : ℕ} {s : Finset ι} (hs : s
 
 /-- The form with coordinates `Pi.single s 1`, the wedge of the dual coframe over `s`, does not
 vanish on `k` vectors no nontrivial combination of which has vanishing coordinates in `s`. -/
-theorem apply_ne_zero_of_alternatingFormCoeffs_eq_single {k : ℕ} {s : Finset ι} (hs : s.card = k)
+theorem apply_ne_zero_of_alternatingFormCoeffs_eq_single {k : ℕ} {s : Finset ι}
     {η : V [⋀^Fin k]→L[ℝ] ℝ} (hη : b.alternatingFormCoeffs k η = Pi.single s 1) {v : Fin k → V}
     (hv : ∀ c : Fin k → ℝ, (∀ i ∈ s, ⟪b i, ∑ j, c j • v j⟫ = 0) → c = 0) : η v ≠ 0 := by
+  have hs : s.card = k := by
+    by_contra h
+    simpa [hη] using b.alternatingFormCoeffs_apply_of_card_ne η h
   let S : Set.powersetCard ι k := ⟨s, hs⟩
   let u : Fin k → V := b ∘ Set.powersetCard.ofFinEmbEquiv.symm S
   -- The form is the determinant of the coordinates in `s`.

@@ -18,7 +18,7 @@ import TauCeti.LinearAlgebra.LinearIndependent.DiagonalDominance
 
 Let `f` be a Morse function on a compact oriented Riemannian manifold `M` of positive dimension,
 with a Morse–Smale adapted pseudo-gradient, and suppose that the metric is Euclidean near the
-critical points, in Morse charts with disjoint images. For `ε > 0`, the small complex of Witten's
+critical points, in Morse charts. For `ε > 0`, the small complex of Witten's
 deformation `d_t = e^{-t f} d e^{t f}` is spanned by the eigenforms of the Witten Laplacian `Δ_t`
 with eigenvalue at most `ε`. This file proves that for all large `t` the Witten integration map
 `I_t(ω)(p) = ∫_{W^u(p)} e^{t f} ω` (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral`)
@@ -138,8 +138,8 @@ private theorem IsMorseSmale.eventually_exists_linearIndependent_wittenIntegral
     Real.exp (-(t * f q.val.val)) • LinearMap.applyₗ' ℝ (.single q 1)
   have hev (q : J) (θ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
       ev q (h.wittenIntegral 𝔬 hf t θ) = Real.exp (-(t * f q.val.val)) *
-        hX.unstableIntegral (𝔬.orientation q) q.property (expSMulEquiv k f t θ).val :=
-    congrArg (Real.exp (-(t * f q.val.val)) * ·) (hI θ q)
+        hX.unstableIntegral (𝔬.orientation q) q.property (expSMulEquiv k f t θ).val := by
+    simp only [ev, LinearMap.smul_apply, LinearMap.applyₗ'_apply_apply, smul_eq_mul, hI]
   refine linearIndependent_of_norm_sub_le ev (v' := fun p ↦ h.wittenIntegral 𝔬 hf t (ψ p))
     (r := fun p q ↦ C₂ q * (C₁ p * (1 + t ^ 2) ^ (2 * N + 1) * Real.exp (-c p * t)))
     (fun p q ↦ ?_) (fun p q hqp ↦ ?_) fun p ↦ ?_
@@ -156,7 +156,7 @@ private theorem IsMorseSmale.eventually_exists_linearIndependent_wittenIntegral
 large `t`.** Let `f` be a Morse function on a compact, oriented, Hausdorff Riemannian manifold `M`
 of positive dimension, modelled on `ℝⁿ`, with a Morse–Smale adapted pseudo-gradient and orientation
 data `𝔬` of its unstable manifolds. Suppose that the metric is Euclidean near the critical points,
-in Morse charts with disjoint images. Then for every `ε > 0` and all large `t`, the map
+in Morse charts. Then for every `ε > 0` and all large `t`, the map
 `I_t(ω)(p) = ∫_{W^u(p)} e^{t f} ω` is bijective from the span of the eigenforms of the Witten
 Laplacian `Δ_t` on `k`-forms with eigenvalue at most `ε` to the real Morse cochains of degree
 `k`. -/
@@ -166,8 +166,6 @@ theorem IsMorseSmale.eventually_bijective_domRestrict_wittenIntegral (h : hX.IsM
     (hφ : ∀ x, IsLocalRiemannianIsometry
       𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
       ((φ x).euclideanChart (φ x).euclideanCoord))
-    (hdisj : Pairwise fun x y ↦ Disjoint (range ((φ x).euclideanChart (φ x).euclideanCoord))
-      (range ((φ y).euclideanChart (φ y).euclideanCoord)))
     (hkl : k + l = finrank ℝ (CoordinateSpace n)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop, Bijective ((h.wittenIntegral 𝔬 hf t).domRestrict
       (Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) (Iic ε))) := by
@@ -185,10 +183,21 @@ theorem IsMorseSmale.eventually_bijective_domRestrict_wittenIntegral (h : hX.IsM
     exact (Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter
       (· ∈ criticalPoints 𝓘(ℝ, CoordinateSpace n) f)
       (manifoldMorseIndex 𝓘(ℝ, CoordinateSpace n) f · = k))).symm
+  -- The dimension count asks for charts with disjoint images, so restrict the given ones.
+  obtain ⟨U, hU, hUdisj⟩ := hf.finite_criticalPoints.t2_separation
+  let φ' (x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f) : MorseChart (CoordinateSpace n) f x :=
+    (φ x).restr (hU x).2 (hU x).1
+  have hφ' (x) := (((φ x).isLocalRiemannianIsometry_euclideanChart_iff.1 (hφ x)).restr
+    (hU x).2 (hU x).1).isLocalRiemannianIsometry_euclideanChart
+  have hdisj : Pairwise fun x y ↦ Disjoint (range ((φ' x).euclideanChart (φ' x).euclideanCoord))
+      (range ((φ' y).euclideanChart (φ' y).euclideanCoord)) := fun x y hxy ↦ by
+    simp only [MorseBottChart.range_euclideanChart, φ', MorseChart.restr_source]
+    exact (hUdisj x.property y.property (Subtype.coe_injective.ne hxy)).mono inter_subset_right
+      inter_subset_right
   filter_upwards [h.eventually_exists_linearIndependent_wittenIntegral (𝔬 := 𝔬) (hf := hf) o φ hφ
       hkl hε,
-    eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq o f hf.finite_criticalPoints φ
-      hφ hdisj hkl hε] with t ⟨α, hα, hli⟩ hfin
+    eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq o f hf.finite_criticalPoints φ'
+      hφ' hdisj hkl hε] with t ⟨α, hα, hli⟩ hfin
   have : FiniteDimensional ℝ
       (Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) (Iic ε)) :=
     finiteDimensional_pointSpectralSubspace_wittenLaplacian o f t hkl bddAbove_Iic
@@ -211,14 +220,12 @@ theorem IsMorseSmale.eventually_forall_bijective_domRestrict_wittenIntegral (h :
     (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
     (hφ : ∀ x, IsLocalRiemannianIsometry
       𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
-      ((φ x).euclideanChart (φ x).euclideanCoord))
-    (hdisj : Pairwise fun x y ↦ Disjoint (range ((φ x).euclideanChart (φ x).euclideanCoord))
-      (range ((φ y).euclideanChart (φ y).euclideanCoord))) {ε : ℝ} (hε : 0 < ε) :
+      ((φ x).euclideanChart (φ x).euclideanCoord)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop, ∀ (k l : ℕ) (hkl : k + l = finrank ℝ (CoordinateSpace n)),
       Bijective ((h.wittenIntegral 𝔬 hf t).domRestrict
         (Module.End.pointSpectralSubspace (wittenLaplacian o f t hkl) (Iic ε))) := by
   filter_upwards [eventually_all.2 fun k : Fin (finrank ℝ (CoordinateSpace n) + 1) ↦
-    h.eventually_bijective_domRestrict_wittenIntegral (𝔬 := 𝔬) (hf := hf) o φ hφ hdisj
+    h.eventually_bijective_domRestrict_wittenIntegral (𝔬 := 𝔬) (hf := hf) o φ hφ
       (Nat.add_sub_cancel' k.is_le) hε] with t ht k l hkl
   obtain rfl : l = finrank ℝ (CoordinateSpace n) - k := by omega
   exact ht ⟨k, by omega⟩

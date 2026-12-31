@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Witten
-public import TauCeti.Geometry.Manifold.Morse.Boundary.GradedIntegral
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 public import TauCeti.Geometry.Manifold.Morse.Stable.Unstable.Integral
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding.Pullback
