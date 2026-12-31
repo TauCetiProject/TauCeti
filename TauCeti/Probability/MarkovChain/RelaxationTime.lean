@@ -51,11 +51,13 @@ The same expansion shows that the variance of `P ^ t g` decays at least like `(1
 with equality for an eigenfunction of an eigenvalue of modulus `1 - γ⋆`; and that every complex
 eigenvalue of a chain reversible for a law charging every state is real.
 
-The variational spectral gap `γ = Kernel.spectralGap κ π` is the least eigenvalue of `1 - P` with an
-eigenfunction of nonzero variance (`Kernel.IsReversible.isLeast_spectralGap`). For an irreducible
-chain on at least two states this says that `1 - γ` is the largest eigenvalue of `P` other than `1`.
-Since the eigenvalues `(1 + r) / 2` of the lazy chain are nonnegative, its absolute spectral gap is
-`γ / 2`.
+For a chain reversible with respect to a finite measure `π`, if some function has nonzero variance,
+the variational spectral gap `γ = Kernel.spectralGap κ π` is the least `l` for which some `f` of
+nonzero variance satisfies `f - P f = l f` at the states charged by `π`
+(`Kernel.IsReversible.isLeast_spectralGap`). For an irreducible chain on at least two states,
+reversible with respect to a probability measure `π`, this says that `1 - γ` is the largest real
+eigenvalue of `P` other than `1`. Under the same hypotheses the absolute spectral gap of the lazy
+chain is `γ / 2`, since its eigenvalues `(1 + r) / 2` are nonnegative.
 
 ## Main declarations
 
