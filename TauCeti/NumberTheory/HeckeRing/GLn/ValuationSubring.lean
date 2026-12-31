@@ -11,13 +11,10 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Conjugation
 
 /-!
-# Gelfand's trick and the support of Hecke functions for `GL_n` over a valuation subring
+# Gelfand's trick for `GL_n` over a valuation subring
 
 Let `O : ValuationSubring F` be a valuation subring of a field `F`, and let
 `K = HeckeRing.GLn.integralGL O F n` be the subgroup of `O`-integral matrices in `GL n F`.
@@ -47,12 +44,6 @@ Combining the symmetrizing right factor over a valuation pair
   valuation are those over its valuation subring.
 * `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
   `integralGL v.integer F n` over a commutative ring is commutative, for a valuation `v` of `F`.
-
-Counting cosets of transvections, we also restrict the support of Hecke functions:
-
-* `Subgroup.IsHeckeFunction.inv_apply_mul_apply_mem_of_apply_ne_zero`: if the residue field of `O`
-  is infinite, a Hecke function for `integralGL O F n` is supported on matrices `g` for which
-  conjugation by `g⁻¹` preserves the matrices over `O`.
 
 ## References
 
@@ -147,70 +138,6 @@ theorem Subgroup.IsHeckeFunction.heckeOp_comm_integralGL {A W F : Type*} [CommSe
     π.heckeOp (integralGL O F n) f (π.heckeOp (integralGL O F n) f' v) =
       π.heckeOp (integralGL O F n) f' (π.heckeOp (integralGL O F n) f v) :=
   hf.heckeOp_comm hf' hv inverseTranspose O.exists_inverseTranspose_inv_mem_doubleCoset
-
-/-- `Subgroup.IsHeckeFunction.inv_apply_mul_apply_mem_of_apply_ne_zero` for `i ≠ j`: if some product
-of entries were not in `O`, then the products `xᵢⱼ(c) g` with the transvections over `O` would lie
-in infinitely many left cosets of `integralGL O F n`. -/
-private theorem inv_apply_mul_apply_mem_of_apply_ne_zero_of_ne {A F : Type*} [CommSemiring A]
-    [Field F] {O : ValuationSubring F} [Infinite (IsLocalRing.ResidueField O)] {f : GL n F → A}
-    (hf : (integralGL O F n).IsHeckeFunction f) {g : GL n F} (hg : f g ≠ 0) {i j : n}
-    (hij : i ≠ j) (a b : n) :
-    ((g⁻¹ : GL n F) : Matrix n n F) a i * (g : Matrix n n F) j b ∈ O := by
-  choose ρ hρ using IsLocalRing.residue_surjective (R := O)
-  have hT (c : O) : TauCeti.transvectionUnit hij (c : F) ∈ integralGL O F n :=
-    O.algebraMap_apply c ▸ transvectionUnit_algebraMap_mem_integralGL hij c
-  have := hf.finite_support.to_subtype
-  obtain ⟨x, y, hxy, h⟩ := Finite.exists_ne_map_eq_of_infinite
-    fun x : IsLocalRing.ResidueField O ↦
-      (⟨((TauCeti.transvectionUnit hij (ρ x : F) * g : GL n F) : GL n F ⧸ integralGL O F n),
-        (QuotientGroup.apply_out_mk (fun g _ hk ↦ hf.mul_right g hk) _).trans_ne
-          ((hf.mul_left g (hT (ρ x))).trans_ne hg)⟩ : {q : GL n F ⧸ integralGL O F n | f q.out ≠ 0})
-  have hd : IsUnit (-ρ x + ρ y) := by
-    rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_add, map_neg, hρ, hρ, neg_add_eq_sub,
-      sub_ne_zero]
-    exact hxy.symm
-  have hmem := QuotientGroup.eq.1 (congrArg Subtype.val h)
-  have hprod : (TauCeti.transvectionUnit hij (ρ x : F) * g)⁻¹ *
-      (TauCeti.transvectionUnit hij (ρ y : F) * g) =
-        g⁻¹ * TauCeti.transvectionUnit hij ((-ρ x + ρ y : O) : F) * g := by
-    push_cast
-    rw [TauCeti.transvectionUnit_add, ← TauCeti.transvectionUnit_inv]
-    simp [mul_assoc]
-  rw [hprod] at hmem
-  obtain ⟨B, hB⟩ := hmem
-  have hentry := GeneralLinearGroup.map_apply (algebraMap O F) a b B
-  rw [hB, TauCeti.coe_inv_mul_transvectionUnit_mul_apply, mul_right_comm,
-    O.algebraMap_apply] at hentry
-  have hone : (1 : Matrix n n F) a b ∈ O := one_mem (O.toSubring.matrix (n := n)) a b
-  replace hentry := (O.valuation_le_one_iff _).2
-    ((add_mem_cancel_left hone).1 (hentry ▸ (B a b).property))
-  rwa [map_mul, (O.valuation_eq_one_iff _).1 hd, mul_one, O.valuation_le_one_iff] at hentry
-
-/-- **The support of a Hecke function over an infinite residue field.** Let `f` be a Hecke function
-for `(GL n F, integralGL O F n)`, where the residue field of `O` is infinite. If `f g ≠ 0`, then the
-products of an entry of `g⁻¹` and an entry of `g` are in `O`, that is, `g⁻¹ Eᵢⱼ g` is a matrix over
-`O` for all `i` and `j`. -/
-theorem Subgroup.IsHeckeFunction.inv_apply_mul_apply_mem_of_apply_ne_zero {A F : Type*}
-    [CommSemiring A] [Field F] {O : ValuationSubring F} [Infinite (IsLocalRing.ResidueField O)]
-    {f : GL n F → A} (hf : (integralGL O F n).IsHeckeFunction f) {g : GL n F} (hg : f g ≠ 0)
-    (a i j b : n) :
-    ((g⁻¹ : GL n F) : Matrix n n F) a i * (g : Matrix n n F) j b ∈ O := by
-  obtain hij | rfl := ne_or_eq i j
-  · exact inv_apply_mul_apply_mem_of_apply_ne_zero_of_ne hf hg hij a b
-  by_cases hn : ∃ k, i ≠ k
-  · -- insert `∑ l, g k l * g⁻¹ l k = 1` for an index `k ≠ i`
-    obtain ⟨k, hk⟩ := hn
-    rw [← mul_one (_ * _), ← g.sum_mul_inv_apply_self k, Finset.mul_sum]
-    refine sum_mem fun l _ ↦ ?_
-    convert mul_mem (inv_apply_mul_apply_mem_of_apply_ne_zero_of_ne hf hg hk a l)
-      (inv_apply_mul_apply_mem_of_apply_ne_zero_of_ne hf hg hk.symm l b) using 1
-    ring
-  · push Not at hn
-    have h1 : ((g⁻¹ : GL n F) : Matrix n n F) i i * (g : Matrix n n F) i i = 1 := by
-      have h := g⁻¹.sum_mul_inv_apply_self i
-      rwa [inv_inv, Finset.sum_eq_single i (fun k _ hk ↦ absurd (hn k).symm hk) (by simp)] at h
-    rw [← hn a, ← hn b, h1]
-    exact one_mem _
 
 /-- **Gelfand's trick for double coset operators of `GL_n(F)` over a valuation subring `O`.** If
 every double coset of `K = integralGL O F n` is a finite union of left cosets, then on `K`-fixed

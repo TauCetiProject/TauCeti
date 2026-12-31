@@ -15,6 +15,7 @@ import TauCeti.Algebra.BigOperators.FiberCard
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.WeylInvariance
+import TauCeti.NumberTheory.HeckeRing.GLn.InfiniteResidueField
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
@@ -183,19 +184,20 @@ private theorem apply_diagonal_mul_eq_zero_of_infinite [Infinite (ResidueField O
   have hg : UpperTriangularGroup.diag g = fun i ↦ ϖ ^ b i := by
     rw [map_mul, UpperTriangularGroup.diag_diagonalHom,
       (UpperTriangularGroup.diag_eq_one_iff (g := ⟨_, hn⟩)).2 n.out.property, mul_one]
-  have hmem := f.isHeckeFunction.inv_apply_mul_apply_mem_of_apply_ne_zero (g := g)
+  obtain ⟨c, hc⟩ := f.isHeckeFunction.inv_apply_mul_apply_mem_range_of_apply_ne_zero (g := g)
     (by simpa [g, UpperTriangularGroup.coe_diagonalHom] using hne) j j i i
   rw [val_inv_apply_self_of_mem_blockTriangularGroup Function.injective_id
       (mem_blockTriangularGroup_iff.2 (UpperTriangularGroup.mem_iff.1 g.property)),
     ← UpperTriangularGroup.diag_apply_val, ← UpperTriangularGroup.diag_apply_val, hg,
-    ← Units.val_inv_eq_inv_val] at hmem
+    ← Units.val_inv_eq_inv_val] at hc
   have hpow : (((ϖ ^ b j)⁻¹ : Kˣ) : K) * (ϖ ^ b i : Kˣ) = (ϖ' : K) ^ (b i - b j) := by
     rw [← O.algebraMap_apply, h, ← Units.val_zpow_eq_zpow_val, ← Units.val_mul, _root_.zpow_sub,
       mul_comm]
-  rw [hpow, ← O.valuation_le_one_iff, map_zpow₀] at hmem
+  have hle := O.valuation_le_one c
+  rw [← O.algebraMap_apply, hc, hpow, map_zpow₀] at hle
   have hlt := (O.valuation_lt_one_iff ϖ').1 hϖ.not_isUnit
   have h0 : 0 < O.valuation (ϖ' : K) := by simpa [pos_iff_ne_zero] using hϖ.ne_zero
-  exact hmem.not_gt (one_lt_zpow_of_neg₀ h0 hlt (sub_neg.2 hb))
+  exact hle.not_gt (one_lt_zpow_of_neg₀ h0 hlt (sub_neg.2 hb))
 
 /-- `Subgroup.HeckeFunctionAlgebra.pow_mul_finsum_apply_diagonal_comp_perm` for a valuation
 subring. -/
