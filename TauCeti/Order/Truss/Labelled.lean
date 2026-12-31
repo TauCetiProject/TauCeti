@@ -537,7 +537,8 @@ functor from its face order to the category `C` of labels. Its morphisms are lab
   /-- The labelling of the face order. -/
   label : toTBord.Carrier ⥤ C
 
-/-- A labelled coordinate 1-truss is the object built from its underlying 1-truss and its labelling. -/
+/-- A labelled coordinate 1-truss is the object built from its underlying 1-truss and its labelling.
+-/
 theorem LBord_def {C : Type u} [Category.{v} C] (X : LBord C) : X = ⟨X.toTBord, X.label⟩ :=
   (rfl)
 
@@ -559,7 +560,8 @@ theorem truss_def (X : LBord C) : X.truss = X.toTBord.truss :=
   /-- The relation is a labelled bordism. -/
   labelled : X.truss.LabelledBordism Y.truss X.label Y.label rel
 
-/-- A morphism of labelled coordinate 1-trusses is the morphism built from its relation and its labelled bordism. -/
+/-- A morphism of labelled coordinate 1-trusses is the morphism built from its relation and its
+labelled bordism. -/
 theorem Hom_def {X Y : LBord C} (f : Hom X Y) : f = ⟨f.rel, f.labelled⟩ :=
   (rfl)
 
@@ -770,7 +772,8 @@ lemma mapLabelsNatIsoApp_inv_hom_id {G G' : C ⥤ D} (e : G ≅ G') (X : LBord C
 
 /-- A natural isomorphism of labelling functors induces a natural isomorphism of change-of-label
 functors. -/
-@[expose] noncomputable def mapLabelsNatIso {G G' : C ⥤ D} (e : G ≅ G') : mapLabels G ≅ mapLabels G' :=
+@[expose] noncomputable def mapLabelsNatIso {G G' : C ⥤ D} (e : G ≅ G') :
+    mapLabels G ≅ mapLabels G' :=
   NatIso.ofComponents (fun X =>
     { hom := mapLabelsNatIsoApp e X
       inv := mapLabelsNatIsoAppInv e X
