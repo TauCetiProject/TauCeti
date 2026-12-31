@@ -80,6 +80,9 @@ fails.
   is nonzero in `K`, this stabilizer is cyclic.
 * `Matrix.ProjGenLinGroup.natCard_fixedBy_eq_two`: over an algebraically closed field, an element
   of `PGL₂(K)` other than the identity whose order is nonzero in `K` fixes exactly two points.
+* `Matrix.ProjGenLinGroup.commute_conj_of_smul_fixedBy_eq`: over any field, if the class of `A`
+  fixes exactly two points and the class of `B` preserves this pair, then `A` commutes with
+  `B * A * B⁻¹` in `GL₂(K)`.
 * `Matrix.ProjGenLinGroup.finite_poles`: a finite subgroup has finitely many poles, over any
   field.
 * `Matrix.ProjGenLinGroup.natCard_fixedBy_poles`, `Matrix.ProjGenLinGroup.nonempty_poles_iff`:
@@ -88,6 +91,10 @@ fails.
 * `Matrix.ProjGenLinGroup.isCyclic_of_natCard_orbitRel_quotient_poles_eq_two`: over an
   algebraically closed field, if the order of `H` is nonzero in `K` and the poles form two orbits,
   `H` is cyclic.
+* `Matrix.ProjGenLinGroup.exists_forall_smul_fixedBy_eq_or_natCard_eq`: over an algebraically
+  closed field, if `H` is nontrivial and its order is nonzero in `K`, either `H` preserves the pair
+  of points fixed by one of its nonidentity elements, or `H` has order `12`, `24` or `60` and its
+  elements have order at most `3`, `4` or `5` respectively.
 
 ## References
 
@@ -200,6 +207,23 @@ theorem natCard_fixedBy_eq_two [IsAlgClosed K] {g : PGL(2, K)} (hg : g ≠ 1)
     exact (GL2Borel.natCard_fixedCosets_eq_ncard B).symm.trans
       (GL2Borel.natCard_fixedCosets_of_mem_of_diagonal_ne hBb hdiag)
 
+/-- **A matrix commutes with its conjugates that have the same two fixed points.** If the class of
+`A` in `PGL₂(K)` fixes exactly two points of the projective line and the class of `B` preserves this
+pair, then `A` commutes with `B * A * B⁻¹`, since the two fix the same two points. The commutation
+holds in `GL₂(K)`, not only in `PGL₂(K)`. -/
+theorem commute_conj_of_smul_fixedBy_eq {A B : GL (Fin 2) K}
+    (hA : Nat.card (fixedBy (OnePoint K) (mk A)) = 2)
+    (h : mk B • fixedBy (OnePoint K) (mk A) = fixedBy (OnePoint K) (mk A)) :
+    Commute A (B * A * B⁻¹) := by
+  rw [Nat.card_coe_set_eq, Set.ncard_eq_two] at hA
+  obtain ⟨x, y, hxy, hfix⟩ := hA
+  rw [smul_fixedBy, hfix, ← map_inv, ← map_mul, ← map_mul, fixedBy_pglMk] at h
+  rw [fixedBy_pglMk] at hfix
+  exact commute_of_smul_eq_of_smul_eq hxy
+    (mem_fixedBy.mp (hfix ▸ Set.mem_insert x _))
+    (mem_fixedBy.mp (hfix ▸ Set.mem_insert_of_mem x rfl))
+    (mem_fixedBy.mp (h ▸ Set.mem_insert x _)) (mem_fixedBy.mp (h ▸ Set.mem_insert_of_mem x rfl))
+
 /-! ### Poles -/
 
 /-- The **poles** of a subgroup `H` of `PGL₂(K)`: the points of the projective line fixed by some
@@ -247,16 +271,9 @@ when `K` is algebraically closed: every point it fixes is a pole, and it fixes e
 theorem natCard_fixedBy_poles [IsAlgClosed K] {g : H} (hg : g ≠ 1) (hn : (orderOf g : K) ≠ 0) :
     Nat.card (fixedBy (poles H) g) = 2 := by
   -- Every point fixed by `g` is a pole, so the poles fixed by `g` are all its fixed points.
-  -- The action of `H` on its poles is by definition the restriction of that of `PGL₂(K)`, so the
-  -- underlying point of `g • x` is `(g : PGL(2, K)) • x` definitionally.
-  refine (Nat.card_congr ?_).trans
-    (natCard_fixedBy_eq_two (fun h ↦ hg (Subtype.ext h)) (by rwa [Subgroup.orderOf_coe]))
-  exact
-    { toFun x := ⟨(x : poles H), congrArg Subtype.val (mem_fixedBy.mp x.property)⟩
-      invFun x := ⟨⟨x, mem_poles.mpr ⟨g, hg, mem_fixedBy.mp x.property⟩⟩,
-        Subtype.ext (mem_fixedBy.mp x.property)⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+  rw [SubMulAction.natCard_fixedBy_of_subset fun x hx ↦ mem_poles.mpr ⟨g, hg, mem_fixedBy.mp hx⟩,
+    Subgroup.fixedBy_eq_fixedBy_coe]
+  exact natCard_fixedBy_eq_two (fun h ↦ hg (Subtype.ext h)) (by rwa [Subgroup.orderOf_coe])
 
 /-- **`H` has a pole exactly when it is nontrivial**, when `K` is algebraically closed: every
 element of `PGL₂(K)` fixes a point (`Matrix.ProjGenLinGroup.exists_smul_eq_self`). -/
@@ -288,5 +305,31 @@ theorem isCyclic_of_natCard_orbitRel_quotient_poles_eq_two [IsAlgClosed K]
     rwa [htop, Subgroup.card_top]
   have := isCyclic_stabilizer H (ω.out : OnePoint K) hs
   rwa [htop, (Subgroup.topEquiv (G := H)).isCyclic] at this
+
+/-- **A stable pair of points, or a small group.** Let `K` be algebraically closed and `H` a
+nontrivial subgroup of `PGL₂(K)` whose order is nonzero in `K`. Then either some nonidentity element
+of `H` fixes exactly two points of the projective line and these form an `H`-stable set, or `H` has
+order `12`, `24` or `60` and its elements have order at most `3`, `4` or `5` respectively. This is
+`TauCeti.exists_forall_smul_fixedBy_eq_or_natCard_eq` for the action of `H` on the projective
+line. -/
+theorem exists_forall_smul_fixedBy_eq_or_natCard_eq [IsAlgClosed K] [Nontrivial H]
+    (hH : (Nat.card H : K) ≠ 0) :
+    (∃ g ∈ H, g ≠ 1 ∧ Nat.card (fixedBy (OnePoint K) g) = 2 ∧
+        ∀ h ∈ H, h • fixedBy (OnePoint K) g = fixedBy (OnePoint K) g) ∨
+      (Nat.card H = 12 ∧ ∀ g ∈ H, orderOf g ≤ 3) ∨
+      (Nat.card H = 24 ∧ ∀ g ∈ H, orderOf g ≤ 4) ∨
+      (Nat.card H = 60 ∧ ∀ g ∈ H, orderOf g ≤ 5) := by
+  have : Finite H := Nat.finite_of_card_ne_zero fun h ↦ hH (by rw [h, Nat.cast_zero])
+  have hfix (g : H) (hg : g ≠ 1) : Nat.card (fixedBy (OnePoint K) (g : PGL(2, K))) = 2 :=
+    natCard_fixedBy_eq_two (fun h ↦ hg (Subtype.ext h)) (H.natCast_orderOf_ne_zero g.property hH)
+  have horder {n : ℕ} (h : ∀ g : H, orderOf g ≤ n) (g) (hg : g ∈ H) : orderOf g ≤ n := by
+    simpa only [← Subgroup.orderOf_coe] using h ⟨g, hg⟩
+  have key := TauCeti.exists_forall_smul_fixedBy_eq_or_natCard_eq H (OnePoint K) fun g hg ↦ by
+    rw [Subgroup.fixedBy_eq_fixedBy_coe, hfix g hg]
+  refine key.imp ?_ (.imp (.imp_right horder) (.imp (.imp_right horder) (.imp_right horder)))
+  rintro ⟨g, hg, h⟩
+  refine ⟨g, g.property, fun hg1 ↦ hg (Subtype.ext hg1), hfix g hg, fun k hk ↦ ?_⟩
+  have hk' := h ⟨k, hk⟩
+  rwa [Subgroup.fixedBy_eq_fixedBy_coe, Subgroup.smul_def] at hk'
 
 end Matrix.ProjGenLinGroup

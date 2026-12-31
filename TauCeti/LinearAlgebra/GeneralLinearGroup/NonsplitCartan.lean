@@ -12,10 +12,14 @@ public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import TauCeti.LinearAlgebra.Eigenspace.Projectivization
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Fintype
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.CentralSimple.End
 import TauCeti.Algebra.CentralSimple.SkolemNoether
+import TauCeti.Algebra.Group.Submonoid.MulAction
+import TauCeti.LinearAlgebra.End.Centralizer.Orbit
 import TauCeti.LinearAlgebra.End.Regular
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.RingTheory.Finite.Order
@@ -28,6 +32,11 @@ subalgebra** of `End_k V` is a subalgebra `C` which is a field of dimension two 
 (`Subalgebra.IsNonsplitCartan`); its group of units is a **nonsplit Cartan subgroup** of
 `GL_k(V)`. When `k = 𝔽_p` their normalizers are the groups in which a "nonsplit Cartan" mod `p`
 Galois image of an elliptic curve lies, and they define the modular curves `Xₙₛ⁺(p)`.
+
+Over any field, the centralizer of an operator on a plane without eigenlines is a nonsplit Cartan
+subalgebra (`Subalgebra.isNonsplitCartan_centralizer_of_eigenlines_eq_empty`): it is commutative of
+dimension two, and its units act simply transitively on the nonzero vectors, so its nonzero elements
+are invertible.
 
 Over a finite field `k` with `q` elements this file proves the basic properties of these objects.
 
@@ -83,6 +92,41 @@ variable {C : Subalgebra k (Module.End k V)}
 /-- A nonsplit Cartan subalgebra is finite-dimensional. -/
 theorem IsNonsplitCartan.finiteDimensional (hC : C.IsNonsplitCartan) : FiniteDimensional k C :=
   Module.finite_of_finrank_eq_succ hC.finrank_eq_two
+
+/-- **The centralizer of an operator without eigenlines is a nonsplit Cartan subalgebra**, for an
+operator on a plane over any field. -/
+theorem isNonsplitCartan_centralizer_of_eigenlines_eq_empty (hV : finrank k V = 2)
+    {T : Module.End k V} (h : T.eigenlines = ∅) :
+    (Subalgebra.centralizer k {T}).IsNonsplitCartan := by
+  classical
+  -- Every nonzero vector is cyclic for `T`.
+  have hind {v : V} (hv : v ≠ 0) : LinearIndependent k ![v, T v] := by
+    have hmem := h ▸ Set.notMem_empty (Projectivization.mk k v hv)
+    rw [Module.End.mk_mem_eigenlines_iff, not_exists] at hmem
+    exact (LinearIndependent.pair_iff' hv).mpr fun a ha ↦ hmem a ha.symm
+  have := Module.nontrivial_of_finrank_eq_succ hV
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have hT (a : k) : T ≠ a • 1 := by
+    rintro rfl
+    exact (LinearIndependent.pair_iff' hv).mp (hind hv) a (by simp)
+  have hcomm (x y : Subalgebra.centralizer k {T}) : x * y = y * x :=
+    Subtype.ext (Module.End.commute_of_commute_of_finrank_eq_two hV hT
+      (Subalgebra.mem_centralizer_singleton_iff.mp x.property)
+      (Subalgebra.mem_centralizer_singleton_iff.mp y.property))
+  refine ⟨⟨⟨0, 1, zero_ne_one⟩, hcomm, fun {c} hc ↦ ?_⟩, by
+    rw [Module.End.finrank_centralizer_of_finrank_eq_two hV, ite_eq_right (not_exists.mpr hT)]⟩
+  -- Some unit of the centralizer carries `v` to `c v`, as both vectors are cyclic. It equals `c`,
+  -- since an element of the centralizer is determined by its value at `v`.
+  have hcyc {w : V} (hw : w ≠ 0) := Module.End.span_pow_eq_top_of_finrank_eq_two hV (hind hw)
+  have hcv : c.val v ≠ 0 := by
+    rw [← Module.End.centralizerEvalEquiv_apply (hcyc hv)]
+    exact (LinearEquiv.map_ne_zero_iff _).mpr hc
+  obtain ⟨u, hu, -⟩ :=
+    Module.End.existsUnique_unit_smul_eq_of_span_pow_eq_top (hcyc hv) (hcyc hcv)
+  have huc : u.val = c := (Module.End.centralizerEvalEquiv (hcyc hv)).injective (by
+    rwa [Module.End.centralizerEvalEquiv_apply, Module.End.centralizerEvalEquiv_apply,
+      ← Module.End.smul_def, ← TauCeti.setLike_units_smul_def])
+  exact ⟨u⁻¹.val, by rw [← huc, Units.mul_inv]⟩
 
 /-- Over a field with `q` elements a nonsplit Cartan subalgebra has `q²` elements. (Over an
 infinite field both sides are `0`.) -/
