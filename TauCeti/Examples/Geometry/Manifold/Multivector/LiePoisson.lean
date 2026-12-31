@@ -33,11 +33,11 @@ open TauCeti.LieAlgebra
 the translation. -/
 def affineLineDualEquiv : (ℝ × ℝ) ≃ₗ[ℝ] Dual ℝ (AffineLine ℝ) :=
   ((LinearMap.ringLmapEquivSelf ℝ ℝ ℝ).symm.prodCongr (LinearMap.ringLmapEquivSelf ℝ ℝ ℝ).symm) ≪≫ₗ
-    LinearMap.coprodEquiv ℝ
+    LinearMap.coprodEquiv ℝ ≪≫ₗ AffineLine.toProdl.dualMap
 
 @[simp]
 theorem affineLineDualEquiv_apply (p : ℝ × ℝ) (ξ : AffineLine ℝ) :
-    affineLineDualEquiv p ξ = p.1 * ξ.1 + p.2 * ξ.2 := by
+    affineLineDualEquiv p ξ = p.1 * ξ.fst + p.2 * ξ.snd := by
   simp [affineLineDualEquiv, mul_comm]
 
 /-- The linear function of the dilation is the first coordinate `x`. -/
