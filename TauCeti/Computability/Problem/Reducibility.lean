@@ -288,6 +288,23 @@ instance : IsPreorder Problem StrongWeihrauchReducible where
   refl := .refl
   trans _ _ _ := StrongWeihrauchReducible.trans
 
+/-- If every instance of `P` is an instance of `Q` and every `Q`-solution to a `P`-instance is
+also a `P`-solution, then `P ≤_sW Q` via the identity programs. -/
+theorem StrongWeihrauchReducible.of_subset {P Q : Problem}
+    (hI : P.instances ⊆ Q.instances)
+    (hS : ∀ X ∈ P.instances, Q.solutions X ⊆ P.solutions X) : P ≤_sW Q :=
+  ⟨.oracle, .oracle, fun X hX =>
+    ⟨X, hI hX, computesCharFun_oracle X, fun Y hY =>
+      ⟨Y, hS X hX hY, computesCharFun_oracle Y⟩⟩⟩
+
+/-- Restricting the instance set of `Problem.of` yields a strong Weihrauch reduction
+`Problem.of I s ≤_sW Problem.of J s`. -/
+theorem Problem.of_strongWeihrauchReducible_of_subset {I J : Set (Set ℕ)}
+    {s : Set ℕ → Set (Set ℕ)} (h : I ⊆ J) :
+    Problem.of I s ≤_sW Problem.of J s :=
+  StrongWeihrauchReducible.of_subset (by simpa using h) fun _ hX _ hY =>
+    Problem.mem_solutions_of.2 ⟨by simpa using hX, (Problem.mem_solutions_of.1 hY).2⟩
+
 @[refl, simp]
 protected theorem OmegaModelReducible.refl (P : Problem) : P ≤_ω P :=
   fun _ _ h => h
