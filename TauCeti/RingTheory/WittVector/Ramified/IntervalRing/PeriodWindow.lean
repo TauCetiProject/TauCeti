@@ -139,7 +139,7 @@ private theorem exists_teichmuller_mul_eq {A : Type*} [CommRing A] [Algebra R A]
     (b := ϖ ^ (k + m) * c) l <| by
       simp only [pow_iterate, map_pow] at hb'
       simp only [map_mul, map_pow, ← hα]
-      rw [mul_left_comm, mul_pow, hb', pow_add, mul_assoc, mul_pow _ (_ * _), mul_pow]
+      linear_combination (algebraMap R A ϖ ^ k) ^ q ^ l * hb'
   simpa only [map_mul, map_pow] using this
 
 section Key
@@ -478,7 +478,7 @@ variable (hpow : IsPowMul f) (hθ : θ ∈ Set.Ioo 0 1) (hρ : 0 < (r : ℝ))
   (hrs : r ≤ s)
 
 /-- `π = 0` in `A`, because `π = 0` in `R`. -/
-local notation "hπ" => algebraMap_eq_zero_of_isScalarTower O R A hπR
+local notation "hπ" => IsScalarTower.algebraMap_eq_zero R A hπR
 
 /-- The upper radius `s` is positive, because `0 < r ≤ s`. -/
 local notation "hσ" => LT.lt.trans_le hρ (NNRat.cast_mono hrs)

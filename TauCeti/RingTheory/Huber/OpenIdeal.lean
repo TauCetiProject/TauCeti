@@ -454,19 +454,10 @@ theorem addSubgroupClosure_pow_mul_mem_nhds (P : PairOfDefinition A) {T U : Set 
     (hT : (Ideal.span T : Set A) ∈ 𝓝 (0 : A)) (m : ℕ) (hU : U ∈ 𝓝 (0 : A)) :
     (AddSubgroup.closure (T ^ m * U) : Set A) ∈ 𝓝 (0 : A) := by
   classical
-  -- A finite part of `Tᵐ` already spans a neighbourhood of zero, because a power of `I · A`
-  -- inside that span is finitely generated.
-  obtain ⟨k, hk⟩ := P.exists_pow_le_of_mem_nhds_zero hT
-  have hn : P.extendedIdealOfDefinition ^ (k * m) ≤ Ideal.span (T ^ m) := by
-    rw [pow_mul, ← Ideal.submodule_span_eq, ← Submodule.span_pow,
-      Ideal.submodule_span_eq]
-    exact Ideal.pow_right_mono hk m
-  set n := k * m
-  obtain ⟨G, hG⟩ := P.fg_extendedIdealOfDefinition.pow (n := n)
-  obtain ⟨F, hFT, hGF⟩ := Submodule.subset_span_finite_of_subset_span
-    (R := A) (s := T ^ m) (t := G) (fun x hx ↦ hn (hG ▸ Ideal.subset_span hx))
-  have hF : (Ideal.span (F : Set A) : Set A) ∈ 𝓝 (0 : A) :=
-    P.mem_nhds_zero_of_pow_le (n := n) (hG ▸ Ideal.span_le.mpr hGF)
+  have hTm : Ideal.span (T ^ m) = Ideal.span T ^ m := by
+    rw [← Ideal.submodule_span_eq, ← Submodule.span_pow, Ideal.submodule_span_eq]
+  obtain ⟨F, hFT, hF⟩ := P.exists_finset_subset_span_mem_nhds_zero (T := T ^ m)
+    (hTm ▸ P.pow_mem_nhds_zero_of_mem_nhds_zero hT m)
   obtain ⟨r, -, hr⟩ := P.hasBasis_nhds_zero.mem_iff.mp hU
   obtain ⟨N, hN⟩ := P.exists_forall_mem_idealImage_exists_sum_eq F hF r
   refine Filter.mem_of_superset (P.hasBasis_nhds_zero.mem_of_mem (i := N) trivial) ?_

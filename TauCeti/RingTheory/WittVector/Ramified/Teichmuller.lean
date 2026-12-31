@@ -258,9 +258,8 @@ theorem algebraMap_teichmuller_eq_of_algebraMap_pow_eq (hπ : algebraMap O A π 
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.2 (pow_pos (Nat.card_pos (α := ResidueField O)) n)
   -- so `ϖ ^ k a` and `ϖ ^ k b` have the same `q ^ n`-th power
   have := algebraMap_teichmuller_eq_of_pow_eq hπ hπS (a := ϖ ^ k * a) (b := ϖ ^ k * b) n <| by
-    rw [mul_pow, mul_pow]
-    nth_rw 1 3 [hm]
-    rw [pow_succ, mul_assoc, mul_assoc, hk]
+    rw [hm] at hk ⊢
+    linear_combination (ϖ ^ k) ^ m * hk
   simp only [map_mul, map_pow] at this
   exact (hϖ.pow k).mul_left_cancel this
 
