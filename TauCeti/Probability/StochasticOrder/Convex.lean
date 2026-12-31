@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StochasticOrder.IncreasingConvex
+import Mathlib.Analysis.Convex.Approximation
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
+import Mathlib.Order.PartialSups
+import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.StopLoss
 
 /-!
@@ -24,10 +28,14 @@ probability measures, the order holds exactly when both laws have finite first m
 mean, and ordered stop-loss transforms, `∫ (x - t)⁺ dμ ≤ ∫ (x - t)⁺ dν` for every `t`. One
 direction tests the order with `x`, `-x` and the convex functions `x ↦ (x - t)⁺`; the other is
 `ConvexOn.integral_le_integral_of_integral_max_sub_zero_le`, which approximates a convex function
-by maxima of its tangent lines. The same approximation with Fatou's lemma gives the strong form
-`TauCeti.ConvexOrderLE.integrable_and_integral_le`: a convex function integrable under the larger
-law is integrable under the smaller one, so the two-sided integrability in the definition is no
-restriction.
+by maxima of its tangent lines.
+
+Integrability under the larger law suffices to test the order. If finite measures `μ ≤cx ν` are
+concentrated on a closed set `s` and `φ` is convex and lower semicontinuous on `s`, then `φ` is a
+supremum of countably many affine functions on `s`, and Fatou's lemma transfers integrability and
+the inequality of the means from `ν` to `μ`
+(`TauCeti.ConvexOrderLE.integrable_and_integral_le_of_convexOn`). The case `s = ℝ` is the strong
+form `TauCeti.ConvexOrderLE.integrable_and_integral_le` of the order.
 
 The convex order is the increasing convex order between laws with the same mean
 (`TauCeti.convexOrderLE_iff_increasingConvexOrderLE_and_integral_id_eq`). With equal means the
@@ -47,6 +55,8 @@ convolution gives that of the convex order, `TauCeti.ConvexOrderLE.conv`.
 * `TauCeti.convexOrderLE_iff_quantile`: the lower quantile integral form,
   `∫ u in Ioo 0 p, ν.quantile u ≤ ∫ u in Ioo 0 p, μ.quantile u` for every level `p ∈ [0, 1]`.
 * `TauCeti.ConvexOrderLE.integrable_and_integral_le`: the strong form.
+* `TauCeti.ConvexOrderLE.integrable_and_integral_le_of_convexOn`: for laws concentrated on a closed
+  set, the same holds for functions that are convex and lower semicontinuous on that set only.
 * `TauCeti.ConvexOrderLE.increasingConvexOrderLE`: the convex order implies the increasing convex
   order, and `TauCeti.convexOrderLE_iff_increasingConvexOrderLE_and_integral_id_eq` characterises
   it as the increasing convex order with equal means.
@@ -65,7 +75,8 @@ convolution gives that of the convex order, `TauCeti.ConvexOrderLE.conv`.
 
 public section
 
-open MeasureTheory ProbabilityTheory Set
+open Filter MeasureTheory ProbabilityTheory Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -98,6 +109,59 @@ theorem ConvexOrderLE.integral_le (h : ConvexOrderLE μ ν) {φ : ℝ → ℝ}
     (hconv : ConvexOn ℝ univ φ) (hφμ : Integrable φ μ) (hφν : Integrable φ ν) :
     ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν :=
   h.2.2 φ hconv hφμ hφν
+
+/-- **The convex order tested on a closed set.** Let `μ ≤cx ν` be finite measures concentrated on a
+closed set `s`, and let `φ` be convex and lower semicontinuous on `s`. If `φ` is integrable under
+`ν`, then it is integrable under `μ`, and `∫ φ dμ ≤ ∫ φ dν`. No convex extension of `φ` to the line
+is required: for `s = [0, ∞)` the function `x ↦ -√x` is admissible. -/
+theorem ConvexOrderLE.integrable_and_integral_le_of_convexOn [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (h : ConvexOrderLE μ ν) {s : Set ℝ} (hs : IsClosed s)
+    (hμs : ∀ᵐ x ∂μ, x ∈ s) (hνs : ∀ᵐ x ∂ν, x ∈ s) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ s φ)
+    (hφc : LowerSemicontinuousOn φ s) (hφν : Integrable φ ν) :
+    Integrable φ μ ∧ ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν := by
+  -- On `s` the function `φ` is the supremum of countably many affine functions `g i`.
+  obtain ⟨l, c, hle, hsup⟩ := hφ.real_sSup_of_nat_affine_eq hs hφc
+  let g (i : ℕ) (x : ℝ) : ℝ := l i x + c i
+  have hgsup {x : ℝ} (hx : x ∈ s) : ⨆ i, g i x = φ x := by
+    simpa [g] using congrFun hsup ⟨x, hx⟩
+  have hconv (N : ℕ) : ConvexOn ℝ univ (partialSups g N) := by
+    have hg (i : ℕ) : ConvexOn ℝ univ (g i) :=
+      ((l i).toLinearMap.convexOn convex_univ).add_const (c i)
+    induction N with
+    | zero => simpa using hg 0
+    | succ N ih => simpa only [partialSups_add_one] using ih.sup (hg (N + 1))
+  have hint {m : Measure ℝ} [IsFiniteMeasure m] (hm : Integrable id m) (N : ℕ) :
+      Integrable (partialSups g N) m := by
+    have hg (i : ℕ) : Integrable (g i) m := ((l i).integrable_comp hm).add (integrable_const (c i))
+    exact memLp_one_iff_integrable.1 (MemLp.partialSups fun i _ ↦ memLp_one_iff_integrable.2 (hg i))
+  -- The partial suprema are at most `φ`, so their means under `μ` are at most `∫ φ dν`.
+  have hD (N : ℕ) : ∫ x, partialSups g N x ∂μ ≤ ∫ x, φ x ∂ν := by
+    refine (h.integral_le (hconv N) (hint h.integrable_left N) (hint h.integrable_right N)).trans
+      (integral_mono_ae (hint h.integrable_right N) hφν (hνs.mono fun x hx ↦ ?_))
+    rw [Pi.partialSups_apply]
+    exact partialSups_le _ _ _ fun i _ ↦ hle i ⟨x, hx⟩
+  -- Apply Fatou's lemma to the nonnegative functions `partialSups g N - g 0`.
+  have h0 : Integrable (g 0) μ := by simpa using hint h.integrable_left 0
+  have hF (N : ℕ) : Integrable (fun x ↦ partialSups g N x - g 0 x) μ :=
+    (hint h.integrable_left N).sub h0
+  have hF₀ (N : ℕ) : 0 ≤ᵐ[μ] fun x ↦ partialSups g N x - g 0 x :=
+    .of_forall fun x ↦ sub_nonneg.2 (le_partialSups_of_le g N.zero_le x)
+  have hlim : ∀ᵐ x ∂μ, Tendsto (fun N ↦ partialSups g N x - g 0 x) atTop (𝓝 (φ x - g 0 x)) := by
+    filter_upwards [hμs] with x hx
+    have hbdd : BddAbove (range fun i ↦ g i x) := ⟨φ x, forall_mem_range.2 fun i ↦ hle i ⟨x, hx⟩⟩
+    have h1 := tendsto_atTop_ciSup (partialSups fun i ↦ g i x).monotone
+      (bddAbove_range_partialSups.2 hbdd)
+    rw [ciSup_partialSups_eq hbdd, hgsup hx] at h1
+    simpa only [Pi.partialSups_apply] using h1.sub_const (g 0 x)
+  have hD' (N : ℕ) : ∫ x, (partialSups g N x - g 0 x) ∂μ ≤ ∫ x, φ x ∂ν - ∫ x, g 0 x ∂μ :=
+    (integral_sub (hint h.integrable_left N) h0).trans_le (sub_le_sub_right (hD N) _)
+  have hφμ : Integrable φ μ := by
+    simpa only [Pi.add_def, sub_add_cancel] using (integrable_of_tendsto_of_integral_le
+      (.of_forall hF) (.of_forall hF₀) hlim (Frequently.of_forall hD')).add h0
+  have h2 := integral_le_of_tendsto_of_integral_le (.of_forall hF) (.of_forall hF₀) hlim
+    (Frequently.of_forall hD')
+  rw [integral_sub hφμ h0] at h2
+  exact ⟨hφμ, by linarith⟩
 
 /-- Laws in the convex order have the same mean. -/
 theorem ConvexOrderLE.integral_id_eq (h : ConvexOrderLE μ ν) : ∫ x, x ∂μ = ∫ x, x ∂ν := by
@@ -166,14 +230,13 @@ theorem convexOrderLE_iff_quantile [IsProbabilityMeasure μ] [IsProbabilityMeasu
     linarith [hq p hp, setIntegral_quantile_add_setIntegral_quantile_eq_integral hμ p,
       setIntegral_quantile_add_setIntegral_quantile_eq_integral hν p]
 
-/-- **The strong form of the convex order.** If `μ ≤cx ν`, a convex function integrable under `ν`
-is integrable under `μ`, and `∫ φ dμ ≤ ∫ φ dν`. -/
-theorem ConvexOrderLE.integrable_and_integral_le [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (h : ConvexOrderLE μ ν) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ univ φ)
-    (hφν : Integrable φ ν) : Integrable φ μ ∧ ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν := by
-  have hφμ := hφ.integrable_of_integral_max_sub_zero_le h.integrable_left h.integrable_right
-    h.integral_max_sub_zero_le (fun _ ↦ (congrArg _ h.integral_id_eq).le) hφν
-  exact ⟨hφμ, h.integral_le hφ hφμ hφν⟩
+/-- **The strong form of the convex order.** If `μ ≤cx ν` are finite measures, a convex function `φ`
+integrable under `ν` is integrable under `μ`, and `∫ φ dμ ≤ ∫ φ dν`. -/
+theorem ConvexOrderLE.integrable_and_integral_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (h : ConvexOrderLE μ ν) {φ : ℝ → ℝ} (hφ : ConvexOn ℝ univ φ) (hφν : Integrable φ ν) :
+    Integrable φ μ ∧ ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν :=
+  h.integrable_and_integral_le_of_convexOn isClosed_univ (by simp) (by simp) hφ
+    (ConvexOn.continuousOn isOpen_univ hφ).lowerSemicontinuousOn hφν
 
 /-- The convex order is transitive on probability measures. -/
 theorem ConvexOrderLE.trans [IsProbabilityMeasure μ] [IsFiniteMeasure ν]

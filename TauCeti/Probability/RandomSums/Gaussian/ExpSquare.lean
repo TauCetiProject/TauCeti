@@ -23,9 +23,9 @@ standard Gaussian, or circular Gaussian with second absolute moment one. With `v
 
 `𝔼 ‖S‖ ^ (2k) ≤ (2k - 1)‼ v ^ k` and `𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)`
 
-for `0 ≤ δ` with `2 δ v < 1`. A single real Gaussian coefficient with a nonzero vector attains
-equality in both bounds, so over `ℝ` the constants are optimal. For the exponential bound this is
-`ProbabilityTheory.HasLaw.integral_exp_mul_norm_sq_smul_gaussianReal`.
+for every real `δ` with `2 δ v < 1`. A single real Gaussian coefficient with a nonzero vector
+attains equality in both bounds, so over `ℝ` the constants are optimal. For the exponential bound
+this is `ProbabilityTheory.HasLaw.integral_exp_mul_norm_sq_smul_gaussianReal`.
 
 The coefficient vector is a centred Gaussian measure on a finite-dimensional real space for either
 scalar field, and `z ↦ ‖∑ i, zᵢ xᵢ‖` is a continuous seminorm on it
@@ -94,9 +94,9 @@ theorem integrable_exp_mul_norm_sq_sum_smul_of_isStandardGaussianLaw (hi : iInde
 /-- **Sharp exponential square bound for Gaussian sums.** For independent real or complex
 coefficients `aᵢ` with a common standard Gaussian law and vectors `xᵢ` in a seminormed space, let
 `v = (ν.lawNorm 2 x) ^ 2` be the second moment of the norm of `∑ i, aᵢ xᵢ`. Then
-`𝔼 exp (δ ‖∑ i, aᵢ xᵢ‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for every `0 ≤ δ` with `2 δ v < 1`. -/
+`𝔼 exp (δ ‖∑ i, aᵢ xᵢ‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for every real `δ` with `2 δ v < 1`. -/
 theorem integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw (hi : iIndepFun a μ)
-    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw) (x : ι → E) {δ : ℝ} (hδ : 0 ≤ δ)
+    (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw) (x : ι → E) {δ : ℝ}
     (hsmall : 2 * δ * (ν.lawNorm 2 x).toReal ^ 2 < 1) :
     ∫ ω, exp (δ * ‖∑ i, a i ω • x i‖ ^ 2) ∂μ ≤
       (√(1 - 2 * δ * (ν.lawNorm 2 x).toReal ^ 2))⁻¹ := by
@@ -108,6 +108,6 @@ theorem integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw (hi : iInd
     (f := fun z ↦ exp (δ * (synthesisSeminorm 𝕜 x).restrictScalars ℝ z ^ 2))
     (Continuous.aestronglyMeasurable (by fun_prop))
   simpa only [Function.comp_def, Seminorm.coe_restrictScalars, synthesisSeminorm_apply] using
-    h.trans_le (IsGaussian.integral_exp_mul_seminorm_sq_le hν.integral_id_pi_eq_zero hc hδ hsmall)
+    h.trans_le (IsGaussian.integral_exp_mul_seminorm_sq_le hν.integral_id_pi_eq_zero hc hsmall)
 
 end ProbabilityTheory.iIndepFun

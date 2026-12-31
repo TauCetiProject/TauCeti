@@ -16,7 +16,6 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
 import TauCeti.Probability.IndependentSeries.MomentConvergence
-import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.RandomSums.Gaussian.ExpSquare
 import TauCeti.Probability.RandomSums.Realization
 
@@ -28,7 +27,7 @@ second absolute moment one, and let `xᵢ` be vectors in a normed space over the
 partial sums of `∑ i, aᵢ xᵢ` converge in probability to `S`, then they converge to `S` in every
 finite moment, and with `v = 𝔼 ‖S‖²`
 
-`𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for `0 ≤ δ` with `2 δ v < 1`.
+`𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for every real `δ` with `2 δ v < 1`.
 
 The space need not be complete. The exact set of exponents `δ` with a finite exponential square
 moment is determined in `TauCeti.Probability.IndependentSeries.GaussianExpSquare` for real
@@ -143,7 +142,6 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw (hi : 
 
 private theorem lintegral_ofReal_exp_mul_norm_sq_partialSum_le (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw) (x : ℕ → E) (n : ℕ) {δ : ℝ}
-    (hδ : 0 ≤ δ)
     (hsmall : 2 * δ * (eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ).toReal ^ 2 < 1) :
     ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖partialSum (fun i ω ↦ a i ω • x i) n ω‖ ^ 2)) ∂μ ≤
       ENNReal.ofReal (√(1 - 2 * δ *
@@ -160,7 +158,7 @@ private theorem lintegral_ofReal_exp_mul_norm_sq_partialSum_le (hi : iIndepFun a
   refine (ofReal_integral_eq_lintegral_ofReal hint
     (.of_forall fun _ ↦ (exp_pos _).le)).symm.trans_le (ENNReal.ofReal_le_ofReal ?_)
   exact hin.integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw (fun i ↦ ha i) hν
-    (fun i ↦ x i) hδ hsmall
+    (fun i ↦ x i) hsmall
 
 /-- The second moments of the partial sums of a convergent Gaussian series converge to the second
 moment of its sum. -/
@@ -178,7 +176,7 @@ private theorem tendsto_eLpNorm_partialSum_smul_two (hi : iIndepFun a μ)
 
 private theorem integrable_and_integral_exp_mul_norm_sq_le (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw)
-    (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ}
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
     Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ ∧
       ∫ ω, exp (δ * ‖S ω‖ ^ 2) ∂μ ≤ (√(1 - 2 * δ * (eLpNorm S 2 μ).toReal ^ 2))⁻¹ := by
@@ -203,7 +201,7 @@ private theorem integrable_and_integral_exp_mul_norm_sq_le (hi : iIndepFun a μ)
       (h.trans_eq (ENNReal.ofReal_eq_coe_nnreal _))
   · filter_upwards [hv.eventually_lt_const hsmall] with n hn
     simpa only [eLpNorm_one_eq_lintegral_eNorm (hm n), Real.eNorm_of_nonneg (exp_pos _).le] using
-      lintegral_ofReal_exp_mul_norm_sq_partialSum_le hi ha hν x n hδ hn
+      lintegral_ofReal_exp_mul_norm_sq_partialSum_le hi ha hν x n hn
 
 /-- **Exponential square integrability of Gaussian series.** Let the coefficients `aᵢ` be
 independent with a common standard Gaussian law over `ℝ` or `ℂ`, let the partial sums of
@@ -213,24 +211,18 @@ theorem integrable_exp_mul_norm_sq_of_isStandardGaussianLaw (hi : iIndepFun a μ
     (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw)
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ}
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
-    Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ := by
-  have := hi.isProbabilityMeasure
-  rcases le_or_gt 0 δ with hδ | hδ
-  · exact (hi.integrable_and_integral_exp_mul_norm_sq_le ha hν hc hδ hsmall).1
-  · have hS := (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw ha hν hc
-      two_pos ENNReal.ofNat_ne_top).1.aestronglyMeasurable
-    exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ.le (hS.norm.pow 2).aemeasurable
-      (.of_forall fun _ ↦ sq_nonneg _)
+    Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ :=
+  (hi.integrable_and_integral_exp_mul_norm_sq_le ha hν hc hsmall).1
 
 /-- **Sharp exponential square bound for Gaussian series.** Let the coefficients `aᵢ` be
 independent with a common standard Gaussian law over `ℝ` or `ℂ`, let the partial sums of
 `∑ i, aᵢ xᵢ` converge in probability to `S`, and let `v = 𝔼 ‖S‖²`. Then
-`𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for every `0 ≤ δ` with `2 δ v < 1`. -/
+`𝔼 exp (δ ‖S‖²) ≤ (1 - 2 δ v) ^ (-1/2)` for every real `δ` with `2 δ v < 1`. -/
 theorem integral_exp_mul_norm_sq_le_of_isStandardGaussianLaw (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw)
-    (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ}
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
     ∫ ω, exp (δ * ‖S ω‖ ^ 2) ∂μ ≤ (√(1 - 2 * δ * (eLpNorm S 2 μ).toReal ^ 2))⁻¹ :=
-  (hi.integrable_and_integral_exp_mul_norm_sq_le ha hν hc hδ hsmall).2
+  (hi.integrable_and_integral_exp_mul_norm_sq_le ha hν hc hsmall).2
 
 end ProbabilityTheory.iIndepFun
