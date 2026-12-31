@@ -94,9 +94,9 @@ associated bilinear form and so requires `2` to be invertible in `R`, which fail
 
 ## Implementation notes
 
-`discrim` and `equivProd` are exposed, so that the kernel can evaluate them, as `decide` does for
-the values of `TauCeti.hurwitzClassNumber`. The additive coefficient equivalence `addEquivProd`
-is also exposed to transport the module structure.
+`discrim` and `equivProd` are exposed, so that the kernel can evaluate them, as `decide` does when
+it counts the forms in `TauCeti.primitiveReducedForms D`. The additive coefficient equivalence
+`addEquivProd` is also exposed to transport the module structure.
 
 ## References
 
