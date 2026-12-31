@@ -33,8 +33,9 @@ to `M`, and the levels `ι(M')`, for `M' ⊇ M`, are cofinal among the finite Ga
 
 * `TauCeti.isScalarTower_algebraicClosure`: the embedding `ι` over `L` is also over `K`.
 * `FiniteGaloisIntermediateField.mem_mapAlgebraicClosure_iff`: the elements of `ι(M)`.
-* `FiniteGaloisIntermediateField.mapAlgebraicClosureAutEquiv_apply_apply`: the conjugation acts
-  as `ι⁻¹ ∘ g ∘ ι`.
+* `FiniteGaloisIntermediateField.mapAlgebraicClosureAutEquiv_apply_apply` and
+  `FiniteGaloisIntermediateField.mapAlgebraicClosureAutEquiv_symm_apply_apply`: the conjugation
+  acts as `ι⁻¹ ∘ g ∘ ι`, and its inverse as `ι ∘ h ∘ ι⁻¹`.
 * `FiniteGaloisIntermediateField.mapAlgebraicClosureAutEquiv_restrictNormalHom`: it carries the
   restriction of `σ ∈ G_L` to `ι(M)` to the restriction of the image of `σ` in `G_K` to `M`.
 * `FiniteGaloisIntermediateField.exists_le_mapAlgebraicClosure`: the levels `ι(M')`, `M' ⊇ M`,
@@ -135,6 +136,14 @@ theorem coe_equivMapAlgebraicClosure_apply (x : M) :
       algebraMap (AlgebraicClosure K) (AlgebraicClosure L) x :=
   IntermediateField.coe_equivMap_apply _ _ x
 
+/-- `(M.equivMapAlgebraicClosure hLM).symm` is `ι⁻¹` on elements: `ι` carries its value at `y` back
+to `y`. -/
+@[simp]
+theorem algebraMap_equivMapAlgebraicClosure_symm_apply (y : M.mapAlgebraicClosure hLM) :
+    algebraMap (AlgebraicClosure K) (AlgebraicClosure L)
+      ((M.equivMapAlgebraicClosure hLM).symm y : M) = y := by
+  rw [← coe_equivMapAlgebraicClosure_apply, AlgEquiv.apply_symm_apply]
+
 /-- `ι` carries the image of `c ∈ L` in `M` to the image of `c` in `ι(M)`. -/
 theorem equivMapAlgebraicClosure_algebraMap (c : L) :
     M.equivMapAlgebraicClosure hLM ⟨algebraMap L (AlgebraicClosure K) c, hLM ⟨c, rfl⟩⟩ =
@@ -187,6 +196,17 @@ theorem equivMapAlgebraicClosure_mapAlgebraicClosureAutEquiv_apply
       g (M.equivMapAlgebraicClosure hLM x) := by
   rw [mapAlgebraicClosureAutEquiv_apply_apply, AlgEquiv.apply_symm_apply]
 
+/-- `(M.mapAlgebraicClosureAutEquiv hLM).symm h` acts on `ι(M)` as `ι ∘ h ∘ ι⁻¹`. -/
+@[simp]
+theorem mapAlgebraicClosureAutEquiv_symm_apply_apply
+    (h : (IntermediateField.restrict hLM).fixingSubgroup) (y : M.mapAlgebraicClosure hLM) :
+    (M.mapAlgebraicClosureAutEquiv hLM).symm h y =
+      M.equivMapAlgebraicClosure hLM
+        ((h : M ≃ₐ[K] M) ((M.equivMapAlgebraicClosure hLM).symm y)) := by
+  obtain ⟨g, rfl⟩ := (M.mapAlgebraicClosureAutEquiv hLM).surjective h
+  rw [MulEquiv.symm_apply_apply, equivMapAlgebraicClosure_mapAlgebraicClosureAutEquiv_apply,
+    AlgEquiv.apply_symm_apply]
+
 /-- **Restriction commutes with conjugation by `ι`**: the restriction of `σ ∈ G_L` to `ι(M)`
 corresponds to the restriction of `Field.absoluteGaloisGroup.mapOfAlgebra K L σ ∈ G_K` to `M`. -/
 theorem mapAlgebraicClosureAutEquiv_restrictNormalHom (σ : Field.absoluteGaloisGroup L) :
@@ -204,10 +224,8 @@ theorem mapAlgebraicClosureAutEquiv_restrictNormalHom (σ : Field.absoluteGalois
       (absoluteGaloisGroup_mapOfAlgebra_commutes K L σ x).symm.trans
         (congrArg _ (AlgEquiv.restrictNormalHom_apply _ _ x).symm)
 
-/-- **The levels `ι(M')` are cofinal.** For finite Galois levels `M' ⊇ M` of `Kᵃˡᵍ / K`, the levels
-`ι(M')` are cofinal among the finite Galois levels of `Lᵃˡᵍ / L`: a primitive element of a level
-`N` of `Lᵃˡᵍ / L` comes from a separable element `x` of `Kᵃˡᵍ`, and `M'` is the compositum of `M`
-with the normal closure of `K(x)`. -/
+/-- **The levels `ι(M')` are cofinal.** Every finite Galois level `N` of `Lᵃˡᵍ / L` is contained in
+`ι(M')` for some finite Galois level `M' ⊇ M` of `Kᵃˡᵍ / K`. -/
 theorem exists_le_mapAlgebraicClosure (N : FiniteGaloisIntermediateField L (AlgebraicClosure L)) :
     ∃ (M' : FiniteGaloisIntermediateField K (AlgebraicClosure K)) (hMM' : M ≤ M'),
       N ≤ M'.mapAlgebraicClosure (hLM.trans ((le_iff M M').mp hMM')) := by
@@ -222,6 +240,7 @@ theorem exists_le_mapAlgebraicClosure (N : FiniteGaloisIntermediateField L (Alge
     (IsScalarTower.toAlgHom K (AlgebraicClosure K) (AlgebraicClosure L)) (hxy ▸ hy)
   have := IntermediateField.adjoin.finiteDimensional hx.isIntegral
   have := (IntermediateField.isSeparable_adjoin_simple_iff_isSeparable K _).mpr hx
+  -- `M'` is the compositum of `M` with the normal closure of `K(x)`
   let M' := normalClosure K K⟮x⟯ ⊔ M
   refine ⟨M', le_sup_right, (le_iff _ _).mpr ?_⟩
   have hxM' : x ∈ M'.toIntermediateField :=

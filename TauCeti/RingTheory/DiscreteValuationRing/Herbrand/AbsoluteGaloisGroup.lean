@@ -429,9 +429,8 @@ theorem topologicalClosure_iSup_absoluteUpperRamificationGroup :
 /-- **Membership in `G_K^u` is decided on a cofinal family of finite Galois levels.** Let `O` be a
 valuation subring of `Kᵃˡᵍ` whose trace on `K` is a henselian discrete valuation ring with perfect
 residue field. If every finite Galois level lies in some member of the family `F`, then `σ` lies
-in `G_K^u` as soon as its restriction to every `F i` lies in the upper ramification group there:
-by Herbrand's theorem, restriction carries the upper groups of `F i` onto those of smaller
-levels. -/
+in `G_K^u` if and only if, for every `i`, its restriction to `F i` lies in the upper ramification
+group `D^u` of the decomposition group `D` of `O ∩ F i`. -/
 theorem mem_absoluteUpperRamificationGroup_iff_of_cofinal {ι : Type*}
     (F : ι → FiniteGaloisIntermediateField K (AlgebraicClosure K)) (hF : ∀ M, ∃ i, M ≤ F i)
     {u : ℝ} {σ : Field.absoluteGaloisGroup K} :
@@ -444,6 +443,7 @@ theorem mem_absoluteUpperRamificationGroup_iff_of_cofinal {ι : Type*}
   rw [mem_absoluteUpperRamificationGroup_iff]
   refine ⟨fun h i ↦ h (F i), fun h M ↦ ?_⟩
   obtain ⟨i, hi⟩ := hF M
+  -- by Herbrand's theorem, restriction carries the upper group at `F i ⊇ M` onto the one at `M`
   rw [← map_restrictNormalHom_upperRamificationGroup_decompositionSubgroup O hi u,
     ← IntermediateField.restrictNormalHom_inclusion
       ((FiniteGaloisIntermediateField.le_iff M (F i)).mp hi) σ]

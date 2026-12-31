@@ -204,9 +204,7 @@ variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] (O : ValuationSubrin
 valuation subring of a field `Ω` over `K` whose trace on `K` is a henselian discrete valuation ring
 with perfect residue field, `E` an intermediate field, and `M ≤ M'` finite Galois levels containing
 `E`. Then the transition function `φ_H ∘ ψ_D` of the subgroup `H` fixing `E` in the decomposition
-group `D` of `O ∩ M`, acting on `O ∩ M`, is the same at `M` and at `M'`. This is
-`TauCeti.IsLocalRing.herbrandFun_inverseHerbrandFun_integralClosure_tower` read on decomposition
-groups. -/
+group `D` of `O ∩ M`, acting on `O ∩ M`, is the same at `M` and at `M'`. -/
 theorem herbrandFun_subgroupOf_fixingSubgroup_inverseHerbrandFun_of_le
     {E : IntermediateField K Ω} {M M' : FiniteGaloisIntermediateField K Ω}
     (hEM : E ≤ M.toIntermediateField) (hMM' : M ≤ M') (u : ℝ) :
@@ -243,6 +241,7 @@ theorem herbrandFun_subgroupOf_fixingSubgroup_inverseHerbrandFun_of_le
   have : FaithfulSMul A (integralClosure A M') := .tower_bot A _ M'
   have : Module.Finite A (integralClosure A M') :=
     IsIntegralClosure.finite A K M' (integralClosure A M')
+  -- read both sides on the Galois groups acting on integral closures, to apply the tower theorem
   rw [fixingSubgroup_restrict_eq_embeddingSubgroup hEM fun _ ↦ rfl,
     fixingSubgroup_restrict_eq_embeddingSubgroup (hEM.trans hle) fun _ ↦ rfl,
     inverseHerbrandFun_decompositionSubgroup (A := A) O.comap_comap_algebraMap,
