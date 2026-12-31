@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Geometry.RingedSpace.BasicOpen
 import TauCeti.Topology.Irreducible
 import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
@@ -482,11 +483,8 @@ theorem _root_.AlgebraicGeometry.Scheme.presheaf_map_homOfLE_comp {V U W : X.Ope
 /-- A section restricts to a unit on any open contained in its basic open. -/
 lemma _root_.AlgebraicGeometry.Scheme.isUnit_res_of_le_basicOpen (X : Scheme.{u})
     {U V : X.Opens} (r : Γ(X, U)) (h : V ≤ X.basicOpen r) :
-    IsUnit (X.presheaf.map (homOfLE (h.trans (X.basicOpen_le r))).op r) := by
-  have hu : IsUnit (X.presheaf.map (homOfLE h).op
-      (X.presheaf.map (homOfLE (X.basicOpen_le r)).op r)) :=
-    (X.toRingedSpace.isUnit_res_basicOpen r).map (X.presheaf.map (homOfLE h).op).hom
-  simpa only [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp] using hu
+    IsUnit (X.presheaf.map (homOfLE (h.trans (X.basicOpen_le r))).op r) :=
+  (X.toRingedSpace.le_basicOpen_iff (h.trans (X.basicOpen_le r)) r).mp h
 
 /-- The pullback of a global function `t` to the open where it is invertible is a unit. -/
 lemma _root_.AlgebraicGeometry.Scheme.isUnit_basicOpen_ι_appTop (t : Γ(X, ⊤)) :
