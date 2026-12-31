@@ -10,6 +10,7 @@ import TauCeti.Analysis.Convex.DualHull
 import TauCeti.Analysis.Convex.Gluing
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Convexity
+import TauCeti.Topology.Algebra.Module.FiniteDimension.Image
 
 /-!
 # Gluing local isomorphisms of toric orbifolds
@@ -44,8 +45,6 @@ neighbourhood of the moment polytope of `P₁ / K₁`. As this polytope is close
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.exists_isToricOrbifoldMapOn_union`: morphisms of toric orbifolds over two
-  open sets of moment values glue if they agree over the intersection.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_isToricOrbifoldIso_of_forall_exists`:
   locally isomorphic toric orbifolds are isomorphic, if automorphisms are locally gradient twists.
 
@@ -66,9 +65,9 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothTwoForm
 
-/-! ### Gluing morphisms -/
+/-! ### Isomorphisms over a set of moment values -/
 
-section Morphisms
+section IsIsoOver
 
 variable {ET HT : Type*} [NormedAddCommGroup ET] [NormedSpace ℝ ET]
   [TopologicalSpace HT] {IT : ModelWithCorners ℝ ET HT}
@@ -83,49 +82,9 @@ variable {ET HT : Type*} [NormedAddCommGroup ET] [NormedSpace ℝ ET]
   {σ₁ : SmoothTwoForm I₁ P₁} {π₁ : G₁ →* T} {μ₁ : P₁ → Dual ℝ (GroupLieAlgebra IT T)}
   {σ₂ : SmoothTwoForm I₂ P₂} {π₂ : G₂ →* T} {μ₂ : P₂ → Dual ℝ (GroupLieAlgebra IT T)}
 
-/-- **Gluing morphisms of toric orbifolds.** Let the moment map of the source be invariant, and let
-`U` and `V` be sets of moment values with open preimages. Morphisms `φ` over `U` and `φ'` over `V`
-which agree over `U ∩ V` are the restrictions of a morphism over `U ∪ V`. -/
-theorem exists_isToricOrbifoldMapOn_union (hμ : ∀ (g : G₁) (x : P₁), μ₁ (g • x) = μ₁ x)
-    {U V : Set (Dual ℝ (GroupLieAlgebra IT T))} (hU : IsOpen (μ₁ ⁻¹' U)) (hV : IsOpen (μ₁ ⁻¹' V))
-    {φ φ' : Quotient (orbitRel π₁.ker P₁) → Quotient (orbitRel π₂.ker P₂)}
-    (hφ : IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ U φ)
-    (hφ' : IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ V φ')
-    (h : ∀ x, μ₁ x ∈ U → μ₁ x ∈ V → φ (Quotient.mk _ x) = φ' (Quotient.mk _ x)) :
-    ∃ Φ : Quotient (orbitRel π₁.ker P₁) → Quotient (orbitRel π₂.ker P₂),
-      IsToricOrbifoldMapOn σ₁ π₁ μ₁ σ₂ π₂ μ₂ (U ∪ V) Φ ∧
-      (∀ x, μ₁ x ∈ U → Φ (Quotient.mk _ x) = φ (Quotient.mk _ x)) ∧
-      ∀ x, μ₁ x ∈ V → Φ (Quotient.mk _ x) = φ' (Quotient.mk _ x) := by
-  classical
-  -- Use `φ` at the classes of the points over `U`, and `φ'` elsewhere.
-  let S : Set (Quotient (orbitRel π₁.ker P₁)) := Quotient.mk _ '' (μ₁ ⁻¹' U)
-  have hS (x : P₁) : Quotient.mk _ x ∈ S ↔ μ₁ x ∈ U := by
-    refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦ mem_image_of_mem _ hx⟩
-    obtain ⟨k, rfl⟩ := MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.1 hyx
-    rwa [Subgroup.smul_def, hμ]
-  have hΦU (x : P₁) (hx : μ₁ x ∈ U) : S.piecewise φ φ' (Quotient.mk _ x) = φ (Quotient.mk _ x) :=
-    piecewise_eq_of_mem _ _ _ ((hS x).2 hx)
-  have hΦV (x : P₁) (hx : μ₁ x ∈ V) :
-      S.piecewise φ φ' (Quotient.mk _ x) = φ' (Quotient.mk _ x) := by
-    by_cases hxU : μ₁ x ∈ U
-    · rw [hΦU x hxU, h x hxU hx]
-    · exact piecewise_eq_of_notMem _ _ _ (mt (hS x).1 hxU)
-  refine ⟨S.piecewise φ φ', ?_, hΦU, hΦV⟩
-  rw [union_eq_iUnion, isToricOrbifoldMapOn_iUnion_iff, Bool.forall_bool]
-  exact ⟨hφ'.congr hV hμ hΦV, hφ.congr hU hμ hΦU⟩
-
-/-! ### Isomorphisms over a set of moment values -/
-
 variable [FiniteDimensional ℝ ET] {U V : Set (StrongDual ℝ ET)}
   {φ : Quotient (orbitRel π₁.ker P₁) → Quotient (orbitRel π₂.ker P₂)}
   {ψ : Quotient (orbitRel π₂.ker P₂) → Quotient (orbitRel π₁.ker P₁)}
-
-/-- A set of moment values, given in the continuous dual, read in the algebraic dual. -/
-private theorem mem_image_toLinearMap_iff {ν : Dual ℝ (GroupLieAlgebra IT T)} :
-    ν ∈ (ContinuousLinearMap.toLinearMap '' U : Set (Dual ℝ (GroupLieAlgebra IT T))) ↔
-      (LinearMap.toContinuousLinearMap ν : StrongDual ℝ ET) ∈ U := by
-  -- `GroupLieAlgebra IT T` is the tangent space of `T` at `1`, which is `ET` by definition.
-  exact ⟨fun ⟨_, hc, h⟩ ↦ h ▸ hc, fun h ↦ ⟨_, h, rfl⟩⟩
 
 /-- The morphisms `φ : P₁ / K₁ → P₂ / K₂` and `ψ : P₂ / K₂ → P₁ / K₁` over the set `U` of moment
 values are inverse to each other over `U`. -/
@@ -148,7 +107,7 @@ private theorem IsIsoOver.mono (h : IsIsoOver σ₁ π₁ μ₁ σ₂ π₂ μ�
   left_inv x hx := h.left_inv x (hVU hx)
   right_inv y hy := h.right_inv y (hVU hy)
 
-end Morphisms
+end IsIsoOver
 
 /-! ### Gluing isomorphisms -/
 
@@ -188,39 +147,44 @@ private theorem exists_union (h : IsIsoOver σ₁ π₁ μ₁ σ₂ π₂ μ₂ 
     (heq : ∀ x, LinearMap.toContinuousLinearMap (μ₁ x) ∈ U →
       LinearMap.toContinuousLinearMap (μ₁ x) ∈ V → φ (Quotient.mk _ x) = φ' (Quotient.mk _ x)) :
     ∃ Φ Ψ, IsIsoOver σ₁ π₁ μ₁ σ₂ π₂ μ₂ (U ∪ V) Φ Ψ := by
+  -- `GroupLieAlgebra IT T` is the tangent space of `T` at `1`, which is `ET` by definition.
+  have hmem {W : Set (StrongDual ℝ ET)} {ν : Dual ℝ (GroupLieAlgebra IT T)} :
+      ν ∈ (ContinuousLinearMap.toLinearMap '' W : Set (Dual ℝ (GroupLieAlgebra IT T))) ↔
+        (LinearMap.toContinuousLinearMap ν : StrongDual ℝ ET) ∈ W :=
+    LinearMap.mem_image_toLinearMap_iff
   have hpre₁ {W : Set (StrongDual ℝ ET)} (hW : IsOpen W) :
       IsOpen (μ₁ ⁻¹' (ContinuousLinearMap.toLinearMap '' W)) := by
     convert hW.preimage h₁.contMDiff_toContinuousLinearMap.continuous using 1
-    exact ext fun _ ↦ mem_image_toLinearMap_iff
+    exact ext fun _ ↦ hmem
   have hpre₂ {W : Set (StrongDual ℝ ET)} (hW : IsOpen W) :
       IsOpen (μ₂ ⁻¹' (ContinuousLinearMap.toLinearMap '' W)) := by
     convert hW.preimage h₂.contMDiff_toContinuousLinearMap.continuous using 1
-    exact ext fun _ ↦ mem_image_toLinearMap_iff
+    exact ext fun _ ↦ hmem
   -- The inverses agree over `U ∩ V` as well.
   have heq' (y : P₂) (hyU : LinearMap.toContinuousLinearMap (μ₂ y) ∈ U)
       (hyV : LinearMap.toContinuousLinearMap (μ₂ y) ∈ V) :
       ψ (Quotient.mk _ y) = ψ' (Quotient.mk _ y) := by
     obtain ⟨x, hx⟩ := Quotient.exists_rep (ψ' (Quotient.mk _ y))
-    have hμ := h'.inv.apply_eq (mem_image_toLinearMap_iff.2 hyV) hx.symm
+    have hμ := h'.inv.apply_eq (hmem.2 hyV) hx.symm
     rw [hμ] at hyU hyV
     rw [← hx, ← h'.right_inv y (hμ ▸ hyV), ← hx, ← heq x hyU hyV, h.left_inv x hyU]
   obtain ⟨Φ, hΦ, hΦU, hΦV⟩ := exists_isToricOrbifoldMapOn_union h₁.apply_smul_eq (hpre₁ hU)
     (hpre₁ hV) h.map h'.map fun x hxU hxV ↦
-      heq x (mem_image_toLinearMap_iff.1 hxU) (mem_image_toLinearMap_iff.1 hxV)
+      heq x (hmem.1 hxU) (hmem.1 hxV)
   obtain ⟨Ψ, hΨ, hΨU, hΨV⟩ := exists_isToricOrbifoldMapOn_union h₂.apply_smul_eq (hpre₂ hU)
     (hpre₂ hV) h.inv h'.inv fun y hyU hyV ↦
-      heq' y (mem_image_toLinearMap_iff.1 hyU) (mem_image_toLinearMap_iff.1 hyV)
-  simp only [mem_image_toLinearMap_iff] at hΦU hΦV hΨU hΨV
+      heq' y (hmem.1 hyU) (hmem.1 hyV)
+  simp only [hmem] at hΦU hΦV hΨU hΨV
   replace hΦ := hΦ.mono (image_union ContinuousLinearMap.toLinearMap U V).le
   replace hΨ := hΨ.mono (image_union ContinuousLinearMap.toLinearMap U V).le
   refine ⟨Φ, Ψ, hΦ, hΨ, fun x hx ↦ ?_, fun y hy ↦ ?_⟩
   · obtain ⟨y, hy⟩ := Quotient.exists_rep (Φ (Quotient.mk _ x))
-    have hμ := hΦ.apply_eq (mem_image_toLinearMap_iff.2 hx) hy.symm
+    have hμ := hΦ.apply_eq (hmem.2 hx) hy.symm
     rcases hx with hx | hx
     · rw [← hy, hΨU y (hμ ▸ hx), hy, hΦU x hx, h.left_inv x hx]
     · rw [← hy, hΨV y (hμ ▸ hx), hy, hΦV x hx, h'.left_inv x hx]
   · obtain ⟨x, hx⟩ := Quotient.exists_rep (Ψ (Quotient.mk _ y))
-    have hμ := hΨ.apply_eq (mem_image_toLinearMap_iff.2 hy) hx.symm
+    have hμ := hΨ.apply_eq (hmem.2 hy) hx.symm
     rcases hy with hy | hy
     · rw [← hx, hΦU x (hμ ▸ hy), hx, hΨU y hy, h.right_inv y hy]
     · rw [← hx, hΦV x (hμ ▸ hy), hx, hΨV y hy, h'.right_inv y hy]
@@ -282,7 +246,7 @@ private theorem exists_superset_union (h : IsIsoOver σ₁ π₁ μ₁ σ₂ π�
   have hxU' := hU'U (subset_closure hxU)
   have hxV' := hV'V (subset_closure hxV)
   obtain ⟨y, hy⟩ := Quotient.exists_rep (φ' (Quotient.mk _ x))
-  have hμ := h'.map.apply_eq (mem_image_toLinearMap_iff.2 hxV') hy.symm
+  have hμ := h'.map.apply_eq (LinearMap.mem_image_toLinearMap_iff.2 hxV') hy.symm
   rw [comp_apply, hθα x (hO ⟨subset_closure hxU, subset_closure hxV⟩), comp_apply, ← hy,
     h.right_inv y (hμ ▸ hxU')]
 
@@ -343,6 +307,7 @@ theorem exists_isToricOrbifoldIso_of_forall_exists [Nonempty P₁]
     fun _ _ hU hV hUc hVc ⟨_, _, h⟩ ⟨_, _, h'⟩ _ _ hA hB hAU hBV ↦
       h.exists_superset_union h' h₁ h₂ haut hU hV hUc hVc hA hB hAU hBV
   have hall₁ (x : P₁) : p₁ x ∈ O := hp₁O (mem_range_self x)
+  have hmem (x : P₁) := LinearMap.mem_image_toLinearMap_iff.2 (hall₁ x)
   -- The part of `P₂ / K₂` over `O` is the part over the polytope, so it is open and closed.
   have hall₂ (y : P₂) : LinearMap.toContinuousLinearMap (μ₂ y) ∈ O := by
     obtain ⟨μ', hμ'⟩ := h₂.exists_forall_quotientMk_eq
@@ -355,16 +320,15 @@ theorem exists_isToricOrbifoldIso_of_forall_exists [Nonempty P₁]
       obtain ⟨x, hx⟩ := Quotient.exists_rep (Ψ (Quotient.mk _ y))
       rw [mem_preimage, hμ'] at hy ⊢
       exact ⟨x, congrArg (fun ν ↦ (LinearMap.toContinuousLinearMap ν : StrongDual ℝ ET))
-        (hΦ.inv.apply_eq (mem_image_toLinearMap_iff.2 hy) hx.symm).symm⟩
+        (hΦ.inv.apply_eq (LinearMap.mem_image_toLinearMap_iff.2 hy) hx.symm).symm⟩
     obtain ⟨x₀⟩ := ‹Nonempty P₁›
     obtain ⟨y₀, hy₀⟩ := Quotient.exists_rep (Φ (Quotient.mk _ x₀))
     have huniv := IsClopen.eq_univ ⟨hpre ▸ hcompact.isClosed.preimage hc, hO.preimage hc⟩
       ⟨Quotient.mk _ y₀, by
-        rw [mem_preimage, hμ', ← hΦ.map.apply_eq (mem_image_toLinearMap_iff.2 (hall₁ x₀)) hy₀.symm]
+        rw [mem_preimage, hμ', ← hΦ.map.apply_eq (hmem x₀) hy₀.symm]
         exact hall₁ x₀⟩
     have := huniv.ge (mem_univ (Quotient.mk _ y))
     rwa [mem_preimage, hμ'] at this
-  have hmem (x : P₁) := mem_image_toLinearMap_iff.2 (hall₁ x)
   refine ⟨⟨Φ, Ψ, fun q ↦ ?_, fun q ↦ ?_⟩, ⟨isOrbitSpaceSymplecticMap_iff.2 fun x ↦
     hΦ.map.exists_lift (hmem x), fun hg _ _ hx ↦ hΦ.map.mk_smul hg (hmem _) hx,
     fun hx ↦ hΦ.map.apply_eq (hmem _) hx⟩⟩

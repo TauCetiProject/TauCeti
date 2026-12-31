@@ -13,6 +13,8 @@ import TauCeti.Geometry.Lie.Exponential.DiscreteQuotient
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Gluing
 import TauCeti.Geometry.Toric.Delzant.Quotient.Automorphism
 import TauCeti.Geometry.Toric.Delzant.Quotient.Topology
+import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Connected.TypeTags
 
 /-!
 # Toric orbifolds locally isomorphic to the orbifold of a labeled polytope
@@ -24,10 +26,10 @@ Let `i : N →+ V` be an integral lattice and `Δ ⊆ V*` a rational simple poly
 
 This file proves that every connected symplectic toric orbifold `P / K'` for `T` which is isomorphic
 to `Z / K` over a neighbourhood of each point of `Δ` is isomorphic to `Z / K`
-(`TauCeti.Toric.IsRationalSimple.exists_isToricOrbifoldIso_of_forall_exists`). So `P / K'` is
-compact, with moment polytope `Δ`. This is the step from local to global in the theorem of Lerman
-and Tolman that a compact connected toric orbifold is determined by its labeled polytope. The
-manifold `P` and the group acting on it are arbitrary, so this covers all presentations of toric
+(`TauCeti.Toric.IsRationalSimple.exists_isToricOrbifoldIso_delzantLevel_of_forall_exists`). So
+`P / K'` is compact, with moment polytope `Δ`. This is the step from local to global in the theorem
+of Lerman and Tolman that a compact connected toric orbifold is determined by its labeled polytope.
+The manifold `P` and the group acting on it are arbitrary, so this covers all presentations of toric
 orbifolds, not only those by levels in `ℂ^ι`.
 
 **The proof.** Local isomorphisms of toric orbifolds glue if the automorphisms of the orbifold over
@@ -38,11 +40,11 @@ and the automorphisms of `Z / K` have this property
 
 ## Main results
 
-* `TauCeti.Toric.exists_isToricOrbifoldIso_of_forall_exists`: a connected toric orbifold which is
-  locally isomorphic to the toric orbifold of a simple presentation of a polytope is isomorphic
-  to it.
-* `TauCeti.Toric.IsRationalSimple.exists_isToricOrbifoldIso_of_forall_exists`: the same for the
-  toric orbifold of a labeled polytope.
+* `TauCeti.Toric.exists_isToricOrbifoldIso_delzantLevel_of_forall_exists`: a connected toric
+  orbifold which is locally isomorphic to the toric orbifold of a simple presentation of a polytope
+  is isomorphic to it.
+* `TauCeti.Toric.IsRationalSimple.exists_isToricOrbifoldIso_delzantLevel_of_forall_exists`: the same
+  for the toric orbifold of a labeled polytope.
 
 ## References
 
@@ -85,7 +87,7 @@ on no facet. Let `Z / K` be the toric orbifold of Delzant's construction for `(u
 point of `Δ` has an open neighbourhood `U` with morphisms of toric orbifolds `Z / K → P / K'` and
 `P / K' → Z / K` over `U`, inverse to each other over `U`, then `Z / K` and `P / K'` are isomorphic
 toric orbifolds. -/
-theorem exists_isToricOrbifoldIso_of_forall_exists
+theorem exists_isToricOrbifoldIso_delzantLevel_of_forall_exists
     (hΔ : ∀ y ∈ facetPolyhedron i u c,
       LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c y))
     (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)))
@@ -127,31 +129,42 @@ theorem exists_isToricOrbifoldIso_of_forall_exists
   have hπ : Continuous πΔ := hZ.contMDiff_hom.continuous
   have : CompactSpace (Multiplicative (V ⧸ ((2 * π) • i).range)) :=
     hZ.surjective_hom.compactSpace hπ
-  have : PreconnectedSpace (Multiplicative (ι → AddCircle (2 * π))) :=
-    inferInstanceAs (PreconnectedSpace (ι → AddCircle (2 * π)))
   have : PreconnectedSpace (Multiplicative (V ⧸ ((2 * π) • i).range)) :=
     hZ.surjective_hom.denseRange.preconnectedSpace hπ
   -- The orbifold is the Delzant quotient, which is compact and connected.
   have hne' : (facetPolyhedron i u c).Nonempty := hne.imp fun _ ↦ And.left
   have := compactSpace_delzantQuotient (i := i) (u := u) (c := c) hb
   have := DelzantQuotient.connectedSpace hβ hb hne'
-  let e := DelzantQuotient.homeomorphOrbitRelQuotient i u c
+  -- The kernel of `πΔ` is the kernel torus, by definition (`MonoidHom.coe_toMultiplicative_ker`).
+  let e : DelzantQuotient i u c ≃ₜ Quotient (orbitRel πΔ.ker (delzantLevel i u c)) :=
+    DelzantQuotient.homeomorphOrbitRelQuotient i u c
   have : CompactSpace (Quotient (orbitRel πΔ.ker (delzantLevel i u c))) := e.compactSpace
   have : PreconnectedSpace (Quotient (orbitRel πΔ.ker (delzantLevel i u c))) :=
     e.surjective.denseRange.preconnectedSpace e.continuous
   have : Nonempty (delzantLevel i u c) :=
     (DelzantQuotient.mk_surjective (Classical.arbitrary (DelzantQuotient i u c))).nonempty
-  refine hZ.exists_isToricOrbifoldIso_of_forall_exists h (fun W α hW hα z hz ↦ ?_) fun z ↦
-    hloc _ (DelzantQuotient.reducedMomentMap_mem_facetPolyhedron hβ (DelzantQuotient.mk z))
-  -- Automorphisms over an open set are locally gradient twists.
-  obtain ⟨O, k, f, hO, hzO, -, hk, -, hf, hαk⟩ :=
-    exists_hasFDerivAt_apply_mk_eq_mk_smul_of_isToricOrbifoldMapOn hΔ hβ hi hW hα hz
-  refine ⟨O, hO, hzO, k, f, hk, hf, fun z' hz' ↦ ?_⟩
-  obtain ⟨t, ht⟩ := hβ (k (DelzantQuotient.reducedMomentMap hβ (DelzantQuotient.mk z')))
-  rw [hαk z' hz' t (by rw [← ht, Fintype.linearCombination_apply])]
-  refine (hZ.momentTwist_mk ?_).symm
-  refine Eq.trans ?_ (AddSubgroup.mulInvariantExp_quotient _ _).symm
-  exact congrArg Multiplicative.ofAdd ((facetTorusHom_coe i u (2 * π) t).trans (congrArg _ ht))
+  have hμΔ (z) : (LinearMap.toContinuousLinearMap (μΔ z) : StrongDual ℝ V) =
+      DelzantQuotient.reducedMomentMap hβ (DelzantQuotient.mk z) :=
+    LinearMap.toContinuousLinearMap_coe _
+  -- `hmem` applies to `hZ` as the Lie algebra `GroupLieAlgebra 𝓘(ℝ, V) _` is `V` by definition.
+  have hmem {z} {O : Set (StrongDual ℝ V)} : LinearMap.toContinuousLinearMap (μΔ z) ∈ O ↔
+      DelzantQuotient.reducedMomentMap hβ (DelzantQuotient.mk z) ∈ O := by rw [hμΔ]
+  refine hZ.exists_isToricOrbifoldIso_of_forall_exists h (fun W α hW hα z hz ↦ ?_) fun z ↦ ?_
+  · -- Automorphisms over an open set are locally gradient twists.
+    obtain ⟨O, k, f, hO, hzO, -, hk, -, hf, hαk⟩ :=
+      exists_hasFDerivAt_apply_mk_eq_mk_smul_of_isToricOrbifoldMapOn hΔ hβ hi hW hα (hmem.1 hz)
+    refine ⟨O, hO, hmem.2 hzO, k, f, hk, hf, fun z' hz' ↦ ?_⟩
+    obtain ⟨t, ht⟩ := hβ (k (DelzantQuotient.reducedMomentMap hβ (DelzantQuotient.mk z')))
+    have hπt : πΔ (Multiplicative.ofAdd fun j ↦ (t j : AddCircle (2 * π))) =
+        mulInvariantExp (I := 𝓘(ℝ, V)) (G := Multiplicative (V ⧸ ((2 * π) • i).range))
+          (k (LinearMap.toContinuousLinearMap (μΔ z'))) := by
+      rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, facetTorusHom_coe, ht, hμΔ,
+        AddSubgroup.mulInvariantExp_quotient]
+    rw [hαk z' (hmem.1 hz') t (by rw [← ht, Fintype.linearCombination_apply])]
+    exact (hZ.momentTwist_mk hπt).symm
+  · obtain ⟨U, φ, ψ, hU, hzU, hφ, hψ, hl, hr⟩ :=
+      hloc _ (DelzantQuotient.reducedMomentMap_mem_facetPolyhedron hβ (DelzantQuotient.mk z))
+    exact ⟨U, φ, ψ, hU, hmem.2 hzU, hφ, hψ, fun y hy ↦ hl y (hmem.1 hy), hr⟩
 
 /-- **Toric orbifolds locally isomorphic to that of a labeled polytope.** Let `(u, c)` be a rational
 simple presentation of a polytope `Δ` in an integral lattice `i : N →+ V`, with labels `m j ≠ 0`.
@@ -160,8 +173,8 @@ Let `Z / K` be the toric orbifold of this labeled polytope, given by Delzant's c
 same torus `V / 2π i(N)`. If each point of `Δ` has an open neighbourhood `U` with morphisms of toric
 orbifolds `Z / K → P / K'` and `P / K' → Z / K` over `U`, inverse to each other over `U`, then
 `Z / K` and `P / K'` are isomorphic toric orbifolds. -/
-theorem IsRationalSimple.exists_isToricOrbifoldIso_of_forall_exists (hΔ : IsRationalSimple i u c)
-    (hi : IsIntegralLattice i) {m : ι → ℕ} (hm : ∀ j, m j ≠ 0) :
+theorem IsRationalSimple.exists_isToricOrbifoldIso_delzantLevel_of_forall_exists
+    (hΔ : IsRationalSimple i u c) (hi : IsIntegralLattice i) {m : ι → ℕ} (hm : ∀ j, m j ≠ 0) :
     have hS := fun _ ↦ hΔ.linearIndepOn_real_activeSet_nsmul hi hm
     have hβ := (surjective_linearCombination_real_nsmul_iff hm).2
       hΔ.surjective_linearCombination_real
@@ -191,7 +204,7 @@ theorem IsRationalSimple.exists_isToricOrbifoldIso_of_forall_exists (hΔ : IsRat
       SmoothTwoForm.IsToricOrbifoldIso (IT := 𝓘(ℝ, V)) σΔ πΔ μΔ σ π' μ φ := by
   intro hS hβ Z σΔ πΔ μΔ μ h hloc
   rw [← facetPolyhedron_nsmul hm] at hloc
-  refine Toric.exists_isToricOrbifoldIso_of_forall_exists hS hβ hi ?_ ?_ h hloc
+  refine Toric.exists_isToricOrbifoldIso_delzantLevel_of_forall_exists hS hβ hi ?_ ?_ h hloc
   · simp only [facetPolyhedron_nsmul hm, activeSet_nsmul hm]
     exact hΔ.exists_activeSet_eq_empty hi.injective
   · rw [facetPolyhedron_nsmul hm]
