@@ -375,13 +375,13 @@ variable [CompleteSpace E] [CompleteSpace E'] [LieGroup I ∞ G] [IsManifold I' 
   [ContMDiffSMul I I' ∞ G M]
 
 /-- **A covering refinement identifies the invariant forms.** Let the slice maps of `σ` and `τ` be
-smooth local diffeomorphisms and let `φ` and `b` be smooth with `b y • σ (φ y) = τ y`. If `τ` meets
-every orbit, then `φ^*` is a bijection from the invariant forms of the presentation by `σ` onto
-those of the presentation by `τ`. -/
+smooth local diffeomorphisms, let `φ` be smooth and `b` continuous with `b y • σ (φ y) = τ y`. If
+`τ` meets every orbit, then `φ^*` is a bijection from the invariant forms of the presentation by `σ`
+onto those of the presentation by `τ`. -/
 theorem bijOn_mpullback_invariantForms_of_smul_eq
     (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
     (hΨ : IsLocalDiffeomorph (I.prod J') I' ∞ fun p : G × Y ↦ p.1 • τ p.2)
-    (hφ : ContMDiff J' J ∞ φ) (hb : ContMDiff J' I ∞ b) (h : ∀ y, b y • σ (φ y) = τ y)
+    (hφ : ContMDiff J' J ∞ φ) (hb : Continuous b) (h : ∀ y, b y • σ (φ y) = τ y)
     (hcov : ∀ m : M, ∃ g : G, ∃ y : Y, g • τ y = m)
     (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V] (k : ℕ) :
     letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
@@ -410,11 +410,13 @@ theorem bijOn_mpullback_invariantForms_of_smul_eq
     exact ⟨g * b y, φ y, by rw [mul_smul, h, hy]⟩
   have hBσ := hΦ.bijOn_mpullback_basicForms_invariantForms hcovσ V k
   have hBτ := hΨ.bijOn_mpullback_basicForms_invariantForms hcov V k
+  have hτ := contMDiff_of_contMDiff_smul_slice hΨ.contMDiff
+  have hb' := contMDiff_of_smul_eq hΦ hτ hφ.continuous hb h
   -- On basic forms, restricting to `σ` and then along `φ` is restricting to `τ`.
   have hcomp {α : SmoothForm I' M V k} (hα : α ∈ basicForms I G I' M V k) :=
     SmoothForm.mpullback_mpullback_eq_of_smul_eq (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff)
-      (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff) hφ hb h hα
-  refine ⟨mapsTo_mpullback_invariantForms_of_smul_eq hΦ hΨ hφ hb.continuous h V k,
+      hτ hφ hb' h hα
+  refine ⟨mapsTo_mpullback_invariantForms_of_smul_eq hΦ hΨ hφ hb h V k,
     fun η hη η' hη' hηη' ↦ ?_, fun η hη ↦ ?_⟩
   · obtain ⟨α, hα, rfl⟩ := hBσ.surjOn hη
     obtain ⟨α', hα', rfl⟩ := hBσ.surjOn hη'
@@ -429,7 +431,7 @@ carries the isomorphism with the basic cohomology of `M` given by `σ` to the on
 theorem map_basicCohomologyEquivInvariantCohomology_of_smul_eq
     (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
     (hΨ : IsLocalDiffeomorph (I.prod J') I' ∞ fun p : G × Y ↦ p.1 • τ p.2)
-    (hφ : ContMDiff J' J ∞ φ) (hb : ContMDiff J' I ∞ b) (h : ∀ y, b y • σ (φ y) = τ y)
+    (hφ : ContMDiff J' J ∞ φ) (hb : Continuous b) (h : ∀ y, b y • σ (φ y) = τ y)
     (hcovσ : ∀ m : M, ∃ g : G, ∃ x : X, g • σ x = m)
     (hcov : ∀ m : M, ∃ g : G, ∃ y : Y, g • τ y = m) {k : ℕ} (c : basicCohomology I G I' M k) :
     letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
@@ -446,7 +448,7 @@ theorem map_basicCohomologyEquivInvariantCohomology_of_smul_eq
         hΨ.isLocalHomeomorph).isManifold_chartedSpaceComap
     DeRhamSubcomplex.map φ hφ (fun k ↦ by
         simpa only [Quiver.invariantSubcomplex_forms] using
-          mapsTo_mpullback_invariantForms_of_smul_eq hΦ hΨ hφ hb.continuous h ℝ k) k
+          mapsTo_mpullback_invariantForms_of_smul_eq hΦ hΨ hφ hb h ℝ k) k
         (hΦ.basicCohomologyEquivInvariantCohomology hcovσ k c) =
       hΨ.basicCohomologyEquivInvariantCohomology hcov k c := by
   obtain ⟨α, hα, hdα, rfl⟩ := basicCohomology.exists_mk_eq c
@@ -454,7 +456,8 @@ theorem map_basicCohomologyEquivInvariantCohomology_of_smul_eq
     DeRhamSubcomplex.map_mk]
   refine congrArg _ (Subtype.ext ?_)
   rw [DeRhamSubcomplex.coe_closedFormsPullback]
-  exact SmoothForm.mpullback_mpullback_eq_of_smul_eq _ _ hφ hb h hα
+  exact SmoothForm.mpullback_mpullback_eq_of_smul_eq _ _ hφ (contMDiff_of_smul_eq hΦ
+    (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff) hφ.continuous hb h) h hα
 
 end InvariantForm
 

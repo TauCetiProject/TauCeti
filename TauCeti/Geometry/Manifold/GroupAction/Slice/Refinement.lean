@@ -35,6 +35,8 @@ families meet (`TauCeti.exists_smul_pullback_eq`).
 
 ## Main results
 
+* `TauCeti.contMDiff_of_smul_eq`: the labels of a refinement are smooth as soon as they are
+  continuous.
 * `TauCeti.isLocalDiffeomorph_of_smul_eq`: a refinement between two families of slices is a local
   diffeomorphism.
 * `TauCeti.exists_smul_pullback_eq`,
@@ -79,6 +81,15 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [TopologicalSpace X] [ChartedSpace K X] [TopologicalSpace Y] [ChartedSpace K' Y]
   [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] {σ : X → M} {τ : Y → M}
 
+/-- **The labels of a refinement are smooth.** If the slice map of `σ` is a `C^n` local
+diffeomorphism, `τ` is `C^n`, `φ` and `b` are continuous and `b y • σ (φ y) = τ y`, then `b` is
+`C^n`: the slice map of `σ` sends the continuous map `y ↦ (b y, φ y)` to `τ`. -/
+theorem contMDiff_of_smul_eq {φ : Y → X} {b : Y → G}
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
+    (hτ : ContMDiff J' I' n τ) (hφ : Continuous φ) (hb : Continuous b)
+    (h : ∀ y, b y • σ (φ y) = τ y) : ContMDiff J' I n b :=
+  contMDiff_fst.comp <| (hΦ.comp_contMDiff_iff (hb.prodMk hφ)).1 (hτ.congr h)
+
 /-- **Refinements between families of slices are local diffeomorphisms.** If the slice maps of `σ`
 and `τ` are `C^n` local diffeomorphisms, `φ` and `b` are continuous and `b y • σ (φ y) = τ y`, then
 `φ` is a `C^n` local diffeomorphism. -/
@@ -87,9 +98,7 @@ theorem isLocalDiffeomorph_of_smul_eq [LieGroup I n G] {φ : Y → X} {b : Y →
     (hΨ : IsLocalDiffeomorph (I.prod J') I' n fun p : G × Y ↦ p.1 • τ p.2)
     (hφ : Continuous φ) (hb : Continuous b) (h : ∀ y, b y • σ (φ y) = τ y) :
     IsLocalDiffeomorph J' J n φ := by
-  -- The labels are `C^n`: the slice map of `σ` sends the continuous map `y ↦ (b y, φ y)` to `τ`.
-  have hb : ContMDiff J' I n b := contMDiff_fst.comp <| (hΦ.comp_contMDiff_iff (hb.prodMk hφ)).1
-    ((contMDiff_of_contMDiff_smul_slice hΨ.contMDiff).congr h)
+  have hb := contMDiff_of_smul_eq hΦ (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff) hφ hb h
   -- The sheared swap `(y, t) ↦ (t * (b y)⁻¹, y)`, after which the slice map of `τ` is the swapped
   -- slice map of `σ` after `φ × id`.
   let S : (Y × G) ≃ₘ^n⟮J'.prod I, I.prod J'⟯ (G × Y) :=
