@@ -40,8 +40,6 @@ Here `ψ` is given by its coordinate map `e`, from the coordinate algebra of `G'
 
 ## Main results
 
-* `TauCeti.HopfIdeal.characterRestriction_mkQuotient_eq_zero_iff`: the kernel of the restriction
-  to the characters of a torus.
 * `TauCeti.HopfIdeal.exists_isCharacterConjugation`: such isomorphisms exist for maximal tori.
 * `TauCeti.HopfIdeal.isCharacterConjugation_self_iff`: for one torus and the identity `ψ` they are
   the absolute Weyl group.
@@ -186,17 +184,6 @@ theorem IsCharacterConjugation.conj_galois (h : IsCharacterConjugation e hT hT' 
     ← isCharacterConjugation_trans_conjIso_iff g, isCharacterConjugation_iff, Iso.trans_hom, ← hσ]
   exact (isCharacterConjugation_iff.mp h).conj_toMulAut _
 
-/-- **The kernel of the restriction to the characters of a torus** over the algebraic closure is the
-base change of the ideal of the torus. -/
-theorem characterRestriction_mkQuotient_eq_zero_iff
-    (hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H T))
-    {x : AlgebraicClosure k ⊗[k] H.obj} :
-    (CommHopfAlgCat.mkQuotient H.obj T).hom.characterRestriction
-        (hT.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top x = 0 ↔
-      x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T := by
-  rw [CommHopfAlgCat.mem_baseChangeHopfIdeal_iff, CommHopfAlgCat.hom_baseChangeMap,
-    BialgHom.characterRestriction_eq_iff, map_zero]
-
 /-- **The characters of maximal tori of isomorphic groups are isomorphic through a conjugation.**
 The closed subgroups `T` and `T'` are maximal tori over the algebraic closure, where `ψ(T)` and `T'`
 are conjugate. -/
@@ -231,8 +218,9 @@ theorem exists_isCharacterConjugation
     (Eq.trans ?_ (hg.symm.trans (congrArg (conjugate · g) ?_)))
   · ext x
     rw [mem_comapOfSurjective, mem_kerOfSurjective, BialgHom.comp_apply, hε,
-      characterRestriction_mkQuotient_eq_zero_iff hT]
+      BialgHom.characterRestriction_mkQuotient_eq_zero_iff]
   · ext x
-    exact ((mem_kerOfSurjective ..).trans (characterRestriction_mkQuotient_eq_zero_iff hT')).symm
+    exact ((mem_kerOfSurjective ..).trans
+      (BialgHom.characterRestriction_mkQuotient_eq_zero_iff _)).symm
 
 end TauCeti.HopfIdeal

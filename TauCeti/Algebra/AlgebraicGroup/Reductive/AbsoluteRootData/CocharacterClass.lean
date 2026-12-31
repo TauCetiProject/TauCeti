@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Galois
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.FundamentalGroup
-public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight.Multiplicity
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Conjugation
 
 /-!
 # Conjugacy classes of cocharacters of a reductive group
@@ -34,8 +31,6 @@ identification does not depend on the choice of the torus and the base.
 
 ## Main definitions
 
-* `TauCeti.AbsoluteRootData.cocharacterHom`: an element of `Y` as a homomorphism from the characters
-  of the torus to `ℤ`.
 * `TauCeti.AbsoluteRootData.cocharacterClass`: the conjugacy class of a cocharacter of the torus.
 * `TauCeti.AbsoluteRootData.cocharacterClassEquiv`: the bijection from the Weyl orbits in `Y` to the
   conjugacy classes.
@@ -58,9 +53,11 @@ identification does not depend on the choice of the torus and the base.
 * `TauCeti.AbsoluteRootData.dominantCocharacter_smul` and
   `TauCeti.AbsoluteRootData.dominantCocharacter_map`: the dominant element is compatible with the
   Galois action on the based root datum and with isomorphisms over the algebraic closure.
+* `TauCeti.AbsoluteRootData.dualGaloisRepresentation_galoisAction_comp_dominantCocharacter`: the
+  same for a group mapping to the absolute Galois group.
 * `TauCeti.AbsoluteRootData.cocharacterClassToFundamentalGroup_smul` and
-  `TauCeti.AbsoluteRootData.cocharacterClassToFundamentalGroup_map`: the same for the class in
-  `π₁(G)`.
+  `TauCeti.AbsoluteRootData.cocharacterClassToFundamentalGroup_map`: the class in `π₁(G)` is
+  compatible with the Galois action and with isomorphisms over the algebraic closure.
 
 ## References
 
@@ -83,62 +80,6 @@ variable {k : Type u} [Field k] {H H' : FiniteTypeCommHopfAlgCat.{u, u} k}
   (D : AbsoluteRootData H ι X Y) (D' : AbsoluteRootData H' ι' X' Y')
   {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H'.obj ≅
     CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj}
-
-/-! ### The homomorphism on characters -/
-
-/-- The homomorphism `χ ↦ ⟨χ, y⟩` from the characters of the torus to `ℤ` given by an element `y` of
-the cocharacter lattice. -/
-noncomputable def cocharacterHom (y : Y) :
-    CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) →*
-      Multiplicative ℤ :=
-  MonoidHom.intDualMulEquiv.symm
-    (.ofAdd (D.characterEquiv.symm.dualMap (D.rootDatum.flip.toLinearMap y)))
-
-/-- The homomorphism of `y` sends the character of `x` to the pairing `⟨x, y⟩`. -/
-@[simp]
-theorem cocharacterHom_apply (y : Y) (x : X) :
-    D.cocharacterHom y (D.characterEquiv x).toMul =
-      .ofAdd (D.rootDatum.toLinearMap x y) := by
-  simp [cocharacterHom, MonoidHom.intDualMulEquiv_symm_apply_apply]
-
-/-- A homomorphism from the characters of the torus is that of `y` exactly when it sends the
-character of `x` to the pairing `⟨x, y⟩`, for all `x`. -/
-theorem cocharacterHom_eq_iff {y : Y}
-    {φ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) →*
-      Multiplicative ℤ} :
-    D.cocharacterHom y = φ ↔
-      ∀ x, φ (D.characterEquiv x).toMul = .ofAdd (D.rootDatum.toLinearMap x y) := by
-  refine ⟨fun h x ↦ by rw [← h, cocharacterHom_apply], fun h ↦ MonoidHom.ext fun χ ↦ ?_⟩
-  obtain ⟨x, rfl⟩ : ∃ x, (D.characterEquiv x).toMul = χ :=
-    ⟨D.characterEquiv.symm (.ofMul χ), by rw [LinearEquiv.apply_symm_apply, toMul_ofMul]⟩
-  rw [cocharacterHom_apply, h]
-
-/-- Under the duality between characters and cocharacters of the torus, the homomorphism of `y` is
-the cocharacter `D.cocharacterEquiv y` of the torus. -/
-theorem toAdd_intDualMulEquiv_cocharacterHom (y : Y) :
-    (MonoidHom.intDualMulEquiv (D.cocharacterHom y)).toAdd =
-      MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
-        D.torusObj.toMultiplicativeTypeCommHopfAlgCat (D.cocharacterEquiv y) := by
-  refine LinearMap.ext fun χ ↦ ?_
-  obtain ⟨x, rfl⟩ := D.characterEquiv.surjective χ
-  refine Eq.trans ?_ (D.cocharacterLatticeLinearEquivDual_cocharacterEquiv x y).symm
-  rw [← ofMul_toMul (D.characterEquiv x), MonoidHom.toAdd_intDualMulEquiv_apply_ofMul,
-    cocharacterHom_apply, toAdd_ofAdd]
-
-/-- The homomorphisms from the characters of the torus to `ℤ` are the elements of the cocharacter
-lattice. -/
-theorem cocharacterHom_bijective : Function.Bijective D.cocharacterHom :=
-  MonoidHom.intDualMulEquiv.symm.bijective.comp <| Multiplicative.ofAdd.bijective.comp <|
-    D.characterEquiv.symm.dualMap.bijective.comp D.rootDatum.flip.toLinearMap.toPerfPair.bijective
-
-/-- The isomorphism of characters given by an equivalence of root data is adjoint to its map on
-the cocharacter lattices. -/
-theorem cocharacterHom_comp_characterMulEquiv (f : D.rootDatum.Equiv D'.rootDatum) (y : Y') :
-    (D'.cocharacterHom y).comp (D.characterMulEquiv D' f.weightEquiv).toMonoidHom =
-      D.cocharacterHom (f.coweightEquiv y) :=
-  ((D.cocharacterHom_eq_iff).mpr fun x ↦ by
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, characterMulEquiv_apply,
-      cocharacterHom_apply, Equiv.toLinearMap_weightEquiv]).symm
 
 /-! ### The conjugacy class of a cocharacter of the torus -/
 
@@ -190,25 +131,12 @@ theorem cocharacterClass_weylGroup_smul (w : D.rootDatum.flip.weylGroup) (y : Y)
   rw [Iso.refl_hom, CocharacterClass.map_id] at h
   rw [h, weylGroupFlipEquiv_smul]
 
-/-- The kernel of the restriction to the torus is a maximal torus over the algebraic closure. -/
-private theorem isMaximalTorus_kerOfSurjective :
-    HopfIdeal.IsMaximalTorus (AlgebraicClosure k)
-      (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H).obj
-      (HopfIdeal.kerOfSurjective
-        (K := MonoidAlgebra (AlgebraicClosure k)
-          (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))
-        D.torusRestriction D.torusRestriction_surjective) := by
-  convert D.isMaximalTorus_baseChange
-  ext x
-  rw [HopfIdeal.mem_kerOfSurjective]
-  exact HopfIdeal.characterRestriction_mkQuotient_eq_zero_iff D.isTorus
-
 /-- **Every cocharacter over the algebraic closure is conjugate to a cocharacter of the torus.** -/
 theorem cocharacterClass_surjective : Function.Surjective D.cocharacterClass := by
   refine fun C ↦ C.induction_on fun μ ↦ ?_
   obtain ⟨g, φ, hφ⟩ := BialgHom.exists_conjCocharacter_cocharacter_eq
     (H := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
-    D.isMaximalTorus_kerOfSurjective μ.hom
+    D.isMaximalTorus_kerOfSurjective_torusRestriction μ.hom
   obtain ⟨y, rfl⟩ := D.cocharacterHom_bijective.2 φ
   exact ⟨y, CocharacterClass.ofHom_eq_ofHom_iff_exists_conjCocharacter_eq.mpr ⟨g, hφ⟩⟩
 
@@ -217,14 +145,11 @@ in one Weyl orbit.** -/
 theorem cocharacterClass_eq_iff {y y' : Y} :
     D.cocharacterClass y = D.cocharacterClass y' ↔ y ∈ orbit D.rootDatum.flip.weylGroup y' := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have : Algebra.Smooth k H.obj := ((reductiveCommHopfAlgProperty_iff k H).mp D.reductive).1
-    have : IsReduced (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H) :=
-      isReduced_of_smooth (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] H.obj)
-    rw [eq_comm, cocharacterClass_def, cocharacterClass_def,
+  · rw [eq_comm, cocharacterClass_def, cocharacterClass_def,
       CocharacterClass.ofHom_eq_ofHom_iff_exists_conjCocharacter_eq] at h
     obtain ⟨w, hw, hwy⟩ := (BialgHom.exists_conjCocharacter_cocharacter_eq_iff
       (H := FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
-      D.isMaximalTorus_kerOfSurjective).mp h
+      D.isMaximalTorus_kerOfSurjective_torusRestriction).mp h
     -- The element `w` of the Weyl group of the torus comes from the Weyl group of the root datum.
     rw [← D.torus.absoluteWeylGroup_def D.isTorus,
       ← HopfIdeal.isCharacterConjugation_self_iff] at hw
@@ -241,21 +166,16 @@ theorem cocharacterClass_eq_iff {y y' : Y} :
 cocharacters of the torus.** -/
 noncomputable def cocharacterClassEquiv : orbitRel.Quotient D.rootDatum.flip.weylGroup Y ≃
     CocharacterClass (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj) :=
-  _root_.Equiv.ofBijective
-    (MulAction.orbitRelQuotientLift D.cocharacterClass D.cocharacterClass_weylGroup_smul) <| by
-    refine ⟨fun q q' h ↦ ?_, fun C ↦ ?_⟩
-    · induction q using Quotient.inductionOn with | _ y
-      induction q' using Quotient.inductionOn with | _ y'
-      rw [MulAction.orbitRelQuotientLift_mk, MulAction.orbitRelQuotientLift_mk] at h
-      exact Quotient.sound' (D.cocharacterClass_eq_iff.mp h)
-    · obtain ⟨y, rfl⟩ := D.cocharacterClass_surjective C
-      exact ⟨Quotient.mk'' y, MulAction.orbitRelQuotientLift_mk y⟩
+  (Quotient.congrRight fun _ _ ↦ orbitRel_apply.trans D.cocharacterClass_eq_iff.symm).trans
+    (Setoid.quotientKerEquivOfSurjective _ D.cocharacterClass_surjective)
 
 /-- The bijection sends the Weyl orbit of `y` to the conjugacy class of `y`. -/
 @[simp]
 theorem cocharacterClassEquiv_mk (y : Y) :
     D.cocharacterClassEquiv (Quotient.mk'' y) = D.cocharacterClass y :=
-  MulAction.orbitRelQuotientLift_mk y
+  -- Both equivalences composed in the definition are computed on representatives, for which Mathlib
+  -- has no evaluation lemmas.
+  (rfl)
 
 /-- The inverse bijection sends the conjugacy class of `y` to the Weyl orbit of `y`. -/
 @[simp]
@@ -277,9 +197,9 @@ theorem smul_cocharacterClass (σ : Field.absoluteGaloisGroup k) (y : Y) :
   rw [characterMulEquiv_torusGaloisAction, CommHopfAlgCat.toMulAut_absoluteGaloisGroup,
     map_inv] at hσ
   rw [CocharacterClass.scalarConjCocharacter_hom, CommHopfAlgCat.hom_ofHom,
-    CommHopfAlgCat.hom_ofHom, BialgHom.scalarConjCocharacter_cocharacter_characterRestriction, hσ,
-    dualGaloisAction_apply, Equiv.autFlip_apply, ← map_inv, ← Equiv.weightHom_apply_eq_smul,
-    Equiv.weightHom_apply, Equiv.weightEquiv_flip]
+    CommHopfAlgCat.hom_ofHom, BialgHom.scalarConjCocharacter_cocharacter_characterRestriction, hσ]
+  simp only [dualGaloisAction_apply, Equiv.autFlip_smul_coweight, map_inv, Equiv.coweightEquiv_inv,
+    LinearEquiv.coe_inv]
 
 /-- **The Galois action on the conjugacy classes is induced by the action on the based root
 datum**, which preserves dominance: it differs from the action on the cocharacters of the torus by
@@ -375,6 +295,17 @@ theorem dominantCocharacter_smul (σ : Field.absoluteGaloisGroup k)
       (dualGaloisAction_preserves_dualBase D.galoisAction_mem_basedAut σ)]
     exact D.dominantCocharacter_mem_dominantChamber C
   · rw [← smul_cocharacterClass_galoisAction, cocharacterClass_dominantCocharacter]
+
+/-- For a homomorphism `f` from `Γ` to the absolute Galois group, the action of `Γ` on the
+cocharacter lattice through the based root datum carries the dominant element of a conjugacy class
+to that of the conjugate class. -/
+theorem dualGaloisRepresentation_galoisAction_comp_dominantCocharacter {Γ : Type*} [Monoid Γ]
+    (f : Γ →* Field.absoluteGaloisGroup k) (γ : Γ)
+    (C : CocharacterClass (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)) :
+    D.rootDatum.dualGaloisRepresentation (D.galoisAction.comp f) γ (D.dominantCocharacter C) =
+      D.dominantCocharacter (f γ • C) := by
+  rw [dualGaloisRepresentation_comp, MonoidHom.comp_apply, dualGaloisRepresentation_apply,
+    ← dominantCocharacter_smul]
 
 variable (e) in
 /-- **The dominant element is compatible with isomorphisms over the algebraic closure.** For

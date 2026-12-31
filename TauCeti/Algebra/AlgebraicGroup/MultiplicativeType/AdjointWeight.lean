@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
@@ -49,6 +50,8 @@ are the same closed immersion `T → G` and `ψ` is the identity of `G_K`.
 
 ## Main results
 
+* `BialgHom.characterRestriction_mkQuotient_eq_zero_iff`: the kernel of the restriction to a closed
+  subgroup `T` is the base change of the ideal of `T`.
 * `BialgHom.groupLikeScalarTowerEquiv_mem_nontrivialAdjointWeights_iff`: the nontrivial adjoint
   weights are unchanged by an extension of the splitting field.
 * `BialgHom.mem_nontrivialAdjointWeights_iff_of_val_eq_map`: the same for an embedding of splitting
@@ -120,6 +123,17 @@ theorem characterRestriction_surjective (hf : Function.Surjective f) :
   intro y
   obtain ⟨x, hx⟩ := h (MonoidAlgebra.liftGroupLikeBialgHom y)
   exact ⟨x, (characterRestriction_eq_iff f hK).mpr hx⟩
+
+/-- **The kernel of the restriction to a closed subgroup** `T` which is diagonalizable over `K`, in
+terms of the characters of `T_K`: it is the base change of the ideal of `T`. -/
+theorem characterRestriction_mkQuotient_eq_zero_iff {G : CommHopfAlgCat.{u} k} {T : HopfIdeal k G}
+    (hT : Submodule.span K (Set.range
+      (GroupLike.val (R := K) (A := K ⊗[k] CommHopfAlgCat.quotient G T))) = ⊤)
+    {x : K ⊗[k] G} :
+    (CommHopfAlgCat.mkQuotient G T).hom.characterRestriction hT x = 0 ↔
+      x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := K) T := by
+  rw [CommHopfAlgCat.mem_baseChangeHopfIdeal_iff, CommHopfAlgCat.hom_baseChangeMap,
+    characterRestriction_eq_iff, map_zero]
 
 section Tower
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.CocharacterClass
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.InnerTwist
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Smooth
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 
 /-!
@@ -22,8 +23,8 @@ conjugacy class of cocharacters of `G` over the algebraic closure. This file def
 * the rational invariant `C^◇ = D.hodgeDiamond f C`, for compact `Γ` and continuous `f`: the average
   over `Γ` of the dominant cocharacter in `C`. It lies in `ℚ ⊗ X_*(T)`.
 
-The group acts on `X_*(T)` through its action on the based root datum, which preserves dominance. If
-`G` is not quasi-split, then this is not the action on the cocharacters of the torus `T`.
+The group acts on `X_*(T)` through its action on the based root datum, which preserves dominance.
+This action need not coincide with the natural action on the cocharacters of the torus `T`.
 
 The rational invariant is dominant and fixed by `Γ`, and its image in `ℚ ⊗ π₁(G)` is the average of
 the integral invariant. The integral invariant is therefore torsion exactly when this image is zero,
@@ -150,31 +151,6 @@ section Diamond
 
 variable [Group Γ] [TopologicalSpace Γ] (f : Γ →ₜ* Field.absoluteGaloisGroup k)
 
-/-- The action of `Γ` on the cocharacter lattice through the based root datum carries the dominant
-element of a conjugacy class to that of the conjugate class. -/
-theorem dualGaloisRepresentation_galoisAction_comp_dominantCocharacter (γ : Γ)
-    (C : CocharacterClass (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)) :
-    D.rootDatum.dualGaloisRepresentation (D.galoisAction.comp f.toMonoidHom) γ
-      (D.dominantCocharacter C) = D.dominantCocharacter (f γ • C) := by
-  rw [dualGaloisRepresentation_comp, MonoidHom.comp_apply, dualGaloisRepresentation_apply,
-    ← dominantCocharacter_smul, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
-
-/-- The representation of `Γ` on the cocharacter lattice given by the based root datum is smooth. -/
-instance isSmooth_dualGaloisRepresentation_galoisAction_comp :
-    IsSmooth (D.rootDatum.dualGaloisRepresentation (D.galoisAction.comp f.toMonoidHom)) := by
-  have := isSmooth_dualGaloisRepresentation_of_isOpen_ker D.rootDatum D.galoisAction
-    D.isOpen_ker_galoisAction
-  rw [dualGaloisRepresentation_comp]
-  exact IsSmooth.comp f.continuous_toFun
-
-/-- The representation of `Γ` on the algebraic fundamental group is smooth. -/
-instance isSmooth_fundamentalGroupRepresentation_comp :
-    IsSmooth (D.fundamentalGroupRepresentation.comp f.toMonoidHom) := by
-  have := isSmooth_dualGaloisRepresentation_of_isOpen_ker D.rootDatum D.galoisAction
-    D.isOpen_ker_galoisAction
-  rw [fundamentalGroupRepresentation_eq_galoisAction]
-  exact IsSmooth.comp f.continuous_toFun
-
 variable [SeparatelyContinuousMul Γ] [CompactSpace Γ]
 
 /-- **The rational Hodge invariant** `C^◇` of a conjugacy class `C` of cocharacters of `G` over the
@@ -224,7 +200,8 @@ theorem hodgeDiamond_eq_finsum
   have := D.finite_index
   rw [hodgeDiamond_def, Base.hodgeDiamond_eq_finsum_orbit,
     dominantRepresentative_eq_self_iff.mpr (D.dominantCocharacter_mem_dominantChamber C)]
-  simp only [dualGaloisRepresentation_galoisAction_comp_dominantCocharacter]
+  simp only [dualGaloisRepresentation_galoisAction_comp_dominantCocharacter,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
 /-- **The rational Hodge invariant is unchanged under the Galois action of `Γ`.** -/
 @[simp]
@@ -232,7 +209,11 @@ theorem hodgeDiamond_smul (γ : Γ)
     (C : CocharacterClass (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)) :
     D.hodgeDiamond f (f γ • C) = D.hodgeDiamond f C := by
   have := D.finite_index
-  rw [hodgeDiamond_def, ← dualGaloisRepresentation_galoisAction_comp_dominantCocharacter,
+  have h : D.dominantCocharacter (f γ • C) = D.rootDatum.dualGaloisRepresentation
+      (D.galoisAction.comp f.toMonoidHom) γ (D.dominantCocharacter C) := by
+    rw [dualGaloisRepresentation_galoisAction_comp_dominantCocharacter,
+      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  rw [hodgeDiamond_def, h,
     D.base.hodgeDiamond_dualGaloisRepresentation (σ := γ) (D.galoisAction_mem_basedAut (f γ)),
     hodgeDiamond_def]
 
@@ -263,7 +244,8 @@ theorem hodgeDiamond_of_forall_smul_eq
   rw [hodgeDiamond_eq_smoothAverage]
   refine smoothAverage_apply_of_mem_invariants _ _ <| (mem_invariants _ _).mpr fun γ ↦ ?_
   rw [Representation.baseChange_apply, LinearMap.baseChange_tmul,
-    dualGaloisRepresentation_galoisAction_comp_dominantCocharacter, hC]
+    dualGaloisRepresentation_galoisAction_comp_dominantCocharacter,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, hC]
 
 /-- If the torus splits over the base field, then the rational Hodge invariant of a conjugacy class
 is its dominant element. -/
@@ -302,6 +284,7 @@ theorem isOfFinAddOrder_hodgeSharp_iff
 
 /-- **Restricting the group**: averaging the rational Hodge invariant for a compact subgroup `Γ'`
 over `Γ` gives the one for `Γ`. -/
+@[simp↓] -- Otherwise `dualGaloisRepresentation_comp` first rewrites the representation.
 theorem smoothAverage_hodgeDiamond_comp_subtype (Γ' : Subgroup Γ) [CompactSpace Γ']
     (C : CocharacterClass (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)) :
     ((D.rootDatum.dualGaloisRepresentation (D.galoisAction.comp f.toMonoidHom)).baseChange

@@ -120,17 +120,6 @@ private noncomputable abbrev characterTag :
         (CommHopfAlgCat.quotient H.obj D.torus)) :=
   (MulEquiv.multiplicativeAdditive _).symm
 
-/-- **The restriction to the torus** over the algebraic closure, with values in the group algebra of
-its characters: the coordinate map of the closed immersion `T → G` over the algebraic closure, where
-`T` is the diagonalizable group with this character group. -/
-noncomputable abbrev torusRestriction :=
-  (CommHopfAlgCat.mkQuotient H.obj D.torus).hom.characterRestriction
-    (D.isTorus.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top
-
-/-- The restriction to the torus is surjective. -/
-theorem torusRestriction_surjective : Function.Surjective D.torusRestriction :=
-  BialgHom.characterRestriction_surjective _ (CommHopfAlgCat.mkQuotient_surjective H.obj D.torus)
-
 /-- `D.torusRestriction` with the type tags of `D.characterTag`. -/
 private noncomputable abbrev taggedTorusRestriction :=
   (MonoidAlgebra.domCongrBialgEquiv (AlgebraicClosure k) (AlgebraicClosure k)

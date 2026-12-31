@@ -151,14 +151,18 @@ theorem IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq {u : X ≃* Y}
   obtain ⟨g, hg⟩ := h
   refine ⟨g, fun ψ ↦ BialgHom.ext fun x ↦ ?_⟩
   have hx := AlgHom.congr_fun hg x
-  simp only [AlgHom.comp_apply, coe_toAlgHom, AlgEquiv.coe_toAlgHom] at hx
-  rw [conjCocharacter_apply, ← cocharacter_id_comp, ← cocharacter_id_comp π, comp_apply,
-    comp_apply, hx]
-  -- Both sides are linear in `π x`, so they may be compared on characters.
-  induction π x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | single χ a => simp
+  rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom,
+    MonoidAlgebra.domCongrBialgEquiv_toBialgHom] at hx
+  simp only [AlgHom.comp_apply, coe_toAlgHom] at hx
+  -- Compare the two sides in the group algebra of `Multiplicative ℤ`.
+  have hρ := DFunLike.congr_fun (ρ.toMultiplicativeBialgEquiv_comp_cocharacter ψ)
+    (HopfAlgebra.pointConjugationAlgHom g x)
+  have hπ := DFunLike.congr_fun
+    (π.toMultiplicativeBialgEquiv_comp_cocharacter (ψ.comp u.toMonoidHom)) x
+  simp only [comp_apply, BialgEquiv.coe_toBialgHom] at hρ hπ
+  rw [conjCocharacter_apply, ← EmbeddingLike.apply_eq_iff_eq
+    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ), hρ, hπ, hx,
+    MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom]
 
 end Cocharacter
 
