@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Measure.Regular
 import TauCeti.Dynamics.Entropy.Equicontinuous
 import TauCeti.Dynamics.Entropy.Pressure.FullShift
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Bernoulli
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.Equicontinuous
 import TauCeti.InformationTheory.PartitionEntropy.ProductMeasure
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Process.PathLaw.Basic
@@ -78,11 +77,9 @@ measure of maximal entropy. -/
 theorem isMeasureOfMaximalEntropy_add_left_iff [CompactSpace G]
     [TopologicalSpace.PseudoMetrizableSpace G] [MeasurableSpace G] [BorelSpace G] (g : G)
     {ν : ProbabilityMeasure G} :
-    IsMeasureOfMaximalEntropy (g + ·) ν ↔ ν ∈ invariantProbabilities (g + ·) := by
-  refine ⟨fun h ↦ h.mem_invariantProbabilities, fun h ↦ .of_mem_invariantProbabilities h ?_⟩
-  have he := uniformEquicontinuous_iterate_add_left g
-  rw [measureEntropy_eq_zero_of_uniformEquicontinuous (mem_invariantProbabilities.1 h) he,
-    coverEntropy_eq_zero_of_uniformEquicontinuous he isCompact_univ.totallyBounded univ_nonempty,
-    EReal.coe_ennreal_zero]
+    IsMeasureOfMaximalEntropy (g + ·) ν ↔ ν ∈ invariantProbabilities (g + ·) :=
+  isMeasureOfMaximalEntropy_iff_mem_invariantProbabilities_of_coverEntropy_eq_zero
+    (coverEntropy_eq_zero_of_uniformEquicontinuous (uniformEquicontinuous_iterate_add_left g)
+      isCompact_univ.totallyBounded univ_nonempty)
 
 end TauCeti.Examples.EquilibriumState
