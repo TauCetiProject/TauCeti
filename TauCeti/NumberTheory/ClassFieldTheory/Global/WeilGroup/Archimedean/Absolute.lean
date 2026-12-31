@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Archimedean.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
+import TauCeti.NumberTheory.NumberField.ComplexEmbedding.IsReal
 
 /-!
 # The local Weil maps into the global Weil group at the infinite places
@@ -155,7 +156,9 @@ theorem mul_globalComplexWeilMap_mul_inv (τ : SeparableClosure K →+* ℂ) (w 
   rw [map_mul, map_mul, map_inv, AlgHom.globalWeilToRelative_globalComplexWeilMap,
     mul_relativeComplexWeilMap_mul_inv, AlgHom.rightHom_globalWeilToRelative]
   congr 2
-  refine RingHom.ext fun y ↦ congrArg τ ?_
+  refine RingHom.ext fun y ↦ ?_
+  simp only [RingHom.comp_apply, RingHom.coe_coe]
+  refine congrArg τ ?_
   -- The inverse of an automorphism in the Galois group is its inverse as an equivalence.
   have h := L.toIntermediateField.val.restrictNormalHom_commutes (globalWeilToAbsolute K w)⁻¹ y
   rwa [map_inv] at h
@@ -166,28 +169,14 @@ conjugation. -/
 theorem globalComplexWeilMap_conjugate (τ : SeparableClosure K →+* ℂ) (z : WeilGroupComplex) :
     globalComplexWeilMap (conjugate τ) z = globalComplexWeilMap τ (star z) :=
   .symm <| eq_globalComplexWeilMap_iff.2 fun L ↦ by
-    rw [AlgHom.globalWeilToRelative_globalComplexWeilMap, ← relativeComplexWeilMap_conjugate]
-    -- The conjugate of the restriction of `τ` to `L` is the restriction of the conjugate.
-    rfl
-
-/-- Every finite Galois extension of `K` in `Kˢ` is contained in one on which the embedding `τ` is
-not real, because `Kˢ` has no real embedding. -/
-private theorem exists_le_and_not_isReal (τ : SeparableClosure K →+* ℂ)
-    (L : FiniteGaloisIntermediateField K (SeparableClosure K)) :
-    ∃ M : FiniteGaloisIntermediateField K (SeparableClosure K), L ≤ M ∧
-      ¬ComplexEmbedding.IsReal (τ.comp (M.toIntermediateField.val : M →+* SeparableClosure K)) := by
-  obtain ⟨y, hy⟩ : ∃ y, conjugate τ y ≠ τ y := DFunLike.exists_ne
-    (mt ComplexEmbedding.isReal_iff.2 (IsTotallyComplex.complexEmbedding_not_isReal τ))
-  have hyM : y ∈ (L ⊔ .adjoin K {y}).toIntermediateField :=
-    le_sup_right (a := L.toIntermediateField)
-      (FiniteGaloisIntermediateField.subset_adjoin K {y} rfl)
-  exact ⟨L ⊔ .adjoin K {y}, le_sup_left, fun h ↦
-    hy (RingHom.congr_fun (ComplexEmbedding.isReal_iff.1 h) ⟨y, hyM⟩)⟩
+    rw [AlgHom.globalWeilToRelative_globalComplexWeilMap, ← relativeComplexWeilMap_conjugate,
+      ComplexEmbedding.conjugate_comp]
 
 /-- The local Weil map `W_ℂ → W_K` is injective. -/
 theorem globalComplexWeilMap_injective (τ : SeparableClosure K →+* ℂ) :
     Function.Injective (globalComplexWeilMap τ) := fun z z' h ↦ by
-  obtain ⟨M, -, hM⟩ := exists_le_and_not_isReal τ ⊥
+  obtain ⟨M, -, hM⟩ := (⊥ : FiniteGaloisIntermediateField K _).exists_le_and_not_isReal_comp_val
+    (IsTotallyComplex.complexEmbedding_not_isReal τ)
   refine relativeComplexWeilMap_injective (K := K) hM ?_
   rw [← AlgHom.globalWeilToRelative_globalComplexWeilMap, h,
     AlgHom.globalWeilToRelative_globalComplexWeilMap]
@@ -281,14 +270,16 @@ automorphism of `Kˢ` that the image of `x` in `Gal(ℂ/ℝ)` induces through `�
 theorem apply_globalWeilToAbsolute_globalRealWeilMap (x : WeilGroupReal) (y : SeparableClosure K) :
     τ (globalWeilToAbsolute K (globalRealWeilMap hτ x) y) = toGalois x (τ y) := by
   let ι := (FiniteGaloisIntermediateField.adjoin K {y}).toIntermediateField.val
+  let y' : FiniteGaloisIntermediateField.adjoin K {y} :=
+    ⟨y, FiniteGaloisIntermediateField.subset_adjoin K {y} rfl⟩
+  have hy' : ι y' = y := IntermediateField.val_mk _ _
   obtain ⟨c, hc⟩ := ι.exists_globalWeilToRelative_globalRealWeilMap_eq_conj hτ
   have h := congrArg (relativeGlobalWeilExtension K _).rightHom (hc x)
   rw [AlgHom.rightHom_globalWeilToRelative, map_mul, map_mul, map_inv, rightHom_inl, one_mul,
     inv_one, mul_one] at h
-  have hy := ι.restrictNormalHom_commutes (globalWeilToAbsolute K (globalRealWeilMap hτ x))
-    ⟨y, FiniteGaloisIntermediateField.subset_adjoin K {y} rfl⟩
-  rw [h] at hy
-  exact (congrArg τ hy.symm).trans (apply_rightHom_relativeRealWeilMap (isReal_comp_comp hτ ι) x _)
+  have hy := ι.restrictNormalHom_commutes (globalWeilToAbsolute K (globalRealWeilMap hτ x)) y'
+  have hx := apply_rightHom_relativeRealWeilMap (isReal_comp_comp hτ ι) x y'
+  rwa [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, ← h, hy, hy'] at hx
 
 /-- The image of `j` lies over the complex conjugation of the embedding `τ`. -/
 theorem isConj_globalWeilToAbsolute_globalRealWeilMap_j :
@@ -335,7 +326,8 @@ theorem exists_eq_conj_globalRealWeilMap {φ : WeilGroupReal →* GlobalWeilGrou
     ∃ w, globalWeilToAbsolute K w = 1 ∧ ∀ x, φ x = w * globalRealWeilMap hτ x * w⁻¹ := by
   refine exists_eq_conj_of_forall_globalWeilToRelative_eq_conj fun L ↦ ?_
   -- The two maps to `W_{M/K}` are conjugate for an extension `M` of `L` on which `τ` is not real.
-  obtain ⟨M, hLM, hM⟩ := exists_le_and_not_isReal τ L
+  obtain ⟨M, hLM, hM⟩ := L.exists_le_and_not_isReal_comp_val
+    (IsTotallyComplex.complexEmbedding_not_isReal τ)
   let ι := M.toIntermediateField.val
   let i : L →ₐ[K] M := IntermediateField.inclusion hLM
   obtain ⟨a, ha⟩ := exists_eq_conj_relativeRealWeilMap (isReal_comp_comp hτ ι) hM
@@ -385,6 +377,7 @@ theorem exists_globalRealWeilMap_eq_conj {τ' : SeparableClosure K →+* ℂ}
 composite `W_ℝ → W_K → W_{L/K} → C_K` is the inverse of the norm `W_ℝ → ℝˣ`, which induces the
 inverse of the arithmetic local Artin map of `ℝ`, followed by the inclusion of `ℝˣ` in `C_K` at
 `v`. -/
+@[simp]
 theorem _root_.AlgHom.relativeGlobalWeilToIdeleClass_globalWeilToRelative_globalRealWeilMap
     {L : Type} [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
     (ι : L →ₐ[K] SeparableClosure K) (x : WeilGroupReal) :

@@ -181,8 +181,8 @@ is real, and `|r|²` if `v` is complex. -/
 theorem coe_ideleClassNorm_realIdeleClassMap (v : InfinitePlace K) (r : ℝˣ) :
     ((ideleClassNorm (realIdeleClassMap v r) : ℝ≥0) : ℝ) = |(r : ℝ)| ^ v.mult := by
   rw [realIdeleClassMap_apply, IdeleClassGroup.ofCompletion_apply, ideleClassNorm_mk,
-    coe_ideleNorm_ofCompletion]
-  exact completionNormalizedAbsValue_ofReal v r
+    coe_ideleNorm_ofCompletion, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    completionNormalizedAbsValue_ofReal]
 
 /-- The idele class norm on the image of the homomorphism `ℂˣ → C_K` of a complex embedding is
 `z ↦ |z|²`, whether or not the embedding is real. -/

@@ -133,6 +133,7 @@ theorem extensionEmbeddingOf_complexNorm_of_isReal (hv : v.IsReal) (z : ℂˣ) :
 
 /-- The normalized absolute value of the norm of `z` to `K_v` is `|z|²`, at real and at complex
 places. -/
+@[simp↓]
 theorem completionNormalizedAbsValue_complexNorm (z : ℂˣ) :
     completionNormalizedAbsValue v (complexNorm v σ z : v.Completion) = ‖(z : ℂ)‖ ^ 2 := by
   rcases v.isReal_or_isComplex with h | h
