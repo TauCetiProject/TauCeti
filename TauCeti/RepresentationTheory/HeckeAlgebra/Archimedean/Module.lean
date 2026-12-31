@@ -461,18 +461,30 @@ variable {hM} in
 theorem gkSubmodule_injective : Function.Injective (gkSubmodule (hM := hM)) := fun N N' h ↦
   Submodule.ext fun v ↦ by rw [← mem_gkSubmodule, h, mem_gkSubmodule]
 
+variable {hM} in
+@[simp]
+theorem gkSubmodule_le_gkSubmodule
+    {N N' : Submodule (Unitization ℂ (archimedeanHeckeAlgebra I K)) (GKCarrier hM)} :
+    gkSubmodule N ≤ gkSubmodule N' ↔ N ≤ N' := by
+  simp only [le_iff_mem_imp_mem, mem_gkSubmodule]
+
+@[simp]
+theorem gkSubmodule_bot : gkSubmodule (hM := hM) ⊥ = ⊥ :=
+  GKSubmodule.ext fun v ↦ by rw [mem_gkSubmodule, Submodule.mem_bot, GKSubmodule.mem_bot]
+
+@[simp]
+theorem gkSubmodule_top : gkSubmodule (hM := hM) ⊤ = ⊤ :=
+  GKSubmodule.ext fun v ↦ by simp
+
 /-- **A nondegenerate module is simple if its `(𝔤, K)`-module is irreducible**, since its submodules
 are `(𝔤, K)`-submodules. -/
 theorem isSimpleModule_of_isIrreducible_gkModule (h : (gkModule hM).IsIrreducible) :
     IsSimpleModule (Unitization ℂ (archimedeanHeckeAlgebra I K)) M := by
   have : Nontrivial (GKCarrier hM) := h.nontrivial
   have : IsSimpleModule (Unitization ℂ (archimedeanHeckeAlgebra I K)) (GKCarrier hM) :=
-    { eq_bot_or_eq_top N := by
-        refine (h.eq_bot_or_eq_top (gkSubmodule N)).imp (fun h0 ↦ ?_) fun h1 ↦ ?_
-        · refine gkSubmodule_injective (h0.trans (GKSubmodule.ext fun v ↦ ?_))
-          rw [GKSubmodule.mem_bot, mem_gkSubmodule, Submodule.mem_bot]
-        · refine gkSubmodule_injective (h1.trans (GKSubmodule.ext fun v ↦ ?_))
-          simp }
+    { eq_bot_or_eq_top N := (h.eq_bot_or_eq_top (gkSubmodule N)).imp
+        (fun h0 ↦ gkSubmodule_injective (h0.trans (gkSubmodule_bot hM).symm))
+        fun h1 ↦ gkSubmodule_injective (h1.trans (gkSubmodule_top hM).symm) }
   exact .congr (toGKCarrier hM)
 
 /-! ### Functoriality -/

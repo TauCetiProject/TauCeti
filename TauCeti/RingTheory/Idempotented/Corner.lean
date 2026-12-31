@@ -14,12 +14,12 @@ import TauCeti.RingTheory.Idempotents.Corner.Simple
 /-!
 # Corners of modules over a nonunital algebra
 
-Let `H` be a nonunital algebra over a commutative ring `A`, for instance an idempotented algebra,
-and let `e` be an idempotent of `H`. A module `M` over `H` is a module over the unitization
+Let `H` be a nonunital algebra over a commutative semiring `A`, for instance an idempotented
+algebra, and let `e` be an idempotent of `H`. A module `M` over `H` is a module over the unitization
 `A ⊕ H`. The corner ring `eHe` of `H` is also the corner of the unitization at `e`, because
 `e (a + h) e = a e + e h e`. So the piece `eM` is a module over the unital algebra `eHe`, and the
-results on corners of modules over unital rings apply: if `M` is simple, then `eM` is zero or a
-simple `eHe`-module, and a nonzero `eM` determines `M`.
+results on corners of modules over unital rings apply. Over rings, if `M` is simple, then `eM` is
+zero or a simple `eHe`-module, and a nonzero `eM` determines `M`.
 
 If `f` is a second idempotent with `e f = e = f e`, then `eM` is contained in `fM`, and the
 inclusion is compatible with the inclusion `eHe → fHf`.
@@ -37,7 +37,7 @@ inclusion is compatible with the inclusion `eHe → fHf`.
   `eHe`-module.
 * `IsIdempotentElem.nonempty_linearEquiv_of_corner_inr`: simple modules with isomorphic nonzero
   pieces are isomorphic.
-* `IsIdempotentElem.inclusion_smul_inclusion`: compatibility with enlarging `e`.
+* `IsIdempotentElem.cornerInclusion_smul_inclusion`: compatibility with enlarging `e`.
 
 ## References
 
@@ -61,34 +61,30 @@ theorem TauCeti.inr_smul_top_le_inr_smul_top {A H S M : Type*} [CommSemiring A]
 
 namespace IsIdempotentElem
 
-variable {A H : Type*} [CommRing A] [NonUnitalRing H] [Module A H] [IsScalarTower A H H]
+section Semiring
+
+variable {A H : Type*} [CommSemiring A] [NonUnitalSemiring H] [Module A H] [IsScalarTower A H H]
   [SMulCommClass A H H] {e f : H} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
 
 variable (A) in
 /-- The inclusion of `H` in its unitization, on corners. -/
 private def cornerInrAlgHom : he.Corner →ₐ[A] (IsIdempotentElem.inr A he).Corner :=
-  .mk'
-    { toFun x := ⟨x.val, (Subsemigroup.mem_corner_iff (IsIdempotentElem.inr A he)).2
-        ⟨by rw [← inr_mul, he.mul_corner_val], by rw [← inr_mul, he.corner_val_mul]⟩⟩
-      map_one' := Subtype.ext (by simp)
-      map_mul' x y := Subtype.ext (inr_mul A x.val y.val)
-      map_zero' := Subtype.ext (inr_zero A)
-      map_add' x y := Subtype.ext (inr_add A x.val y.val) }
-    fun a x ↦ Subtype.ext (inr_smul A a x.val)
+  .mk' (he.cornerMap (IsIdempotentElem.inr A he) (inrNonUnitalAlgHom A H).toNonUnitalRingHom
+    (by simp)) fun a x ↦ Subtype.ext <| by simp
 
 private theorem val_cornerInrAlgHom_apply (x : he.Corner) :
     (cornerInrAlgHom A he x).val = (x.val : Unitization A H) :=
-  rfl
+  -- `AlgHom.mk'` keeps the underlying function, by definition (`AlgHom.coe_mk'`)
+  he.val_cornerMap ..
 
 private theorem cornerInrAlgHom_bijective : Function.Bijective (cornerInrAlgHom A he) := by
-  refine ⟨fun x y h ↦ Subtype.ext (inr_injective (R := A) ?_), fun x ↦
+  refine ⟨he.cornerMap_injective _ _ inr_injective, fun x ↦
     ⟨he.compress x.val.snd, Subtype.ext ?_⟩⟩
-  · rw [← val_cornerInrAlgHom_apply, h, val_cornerInrAlgHom_apply]
-  · -- an element of the corner of the unitization has scalar part zero
-    have h0 : x.val.fst = 0 := by
-      rw [← (IsIdempotentElem.inr A he).mul_corner_val x, fst_mul, fst_inr, zero_mul]
-    rw [val_cornerInrAlgHom_apply, val_compress, inr_mul, inr_mul, inr_snd_of_fst_eq_zero h0,
-      mul_corner_val, corner_val_mul]
+  -- an element of the corner of the unitization has scalar part zero
+  have h0 : x.val.fst = 0 := by
+    rw [← (IsIdempotentElem.inr A he).mul_corner_val x, fst_mul, fst_inr, zero_mul]
+  rw [val_cornerInrAlgHom_apply, val_compress, inr_mul, inr_mul, inr_snd_of_fst_eq_zero h0,
+    mul_corner_val, corner_val_mul]
 
 variable (A) in
 /-- **The corner `eHe` of a nonunital algebra `H` is the corner at `e` of its unitization.** -/
@@ -108,9 +104,8 @@ theorem inr_val_cornerInrEquiv_symm_apply (x : (IsIdempotentElem.inr A he).Corne
 
 section Module
 
-variable {S M N : Type*} [Ring S] [AddCommGroup M] [Module (Unitization A H) M] [Module S M]
+variable {S M : Type*} [Semiring S] [AddCommMonoid M] [Module (Unitization A H) M] [Module S M]
   [SMulCommClass (Unitization A H) S M]
-  [AddCommGroup N] [Module (Unitization A H) N] [Module S N] [SMulCommClass (Unitization A H) S N]
 
 /-- **The piece `eM` of a module over a nonunital algebra `H` is a module over the corner `eHe`**,
 which acts by restricting the action of `H`. -/
@@ -137,6 +132,26 @@ instance instSMulCommClassCornerInrSmulTop :
 instance instIsScalarTowerCornerInrSmulTop [Module A M] [IsScalarTower A (Unitization A H) M] :
     IsScalarTower A he.Corner ↥((e : Unitization A H) • (⊤ : Submodule A M)) :=
   ⟨fun a b x ↦ Subtype.ext <| by simp⟩
+
+/-- **Enlarging the idempotent.** If `e f = e = f e`, the inclusion of `eM` in `fM` is compatible
+with the inclusion of `eHe` in `fHf`. -/
+theorem cornerInclusion_smul_inclusion (hef : e * f = e) (hfe : f * e = e) (b : he.Corner)
+    (x : ↥((e : Unitization A H) • (⊤ : Submodule S M))) :
+    he.cornerInclusion A hf hef hfe b •
+        Submodule.inclusion (TauCeti.inr_smul_top_le_inr_smul_top hfe) x =
+      Submodule.inclusion (TauCeti.inr_smul_top_le_inr_smul_top (S := S) (M := M) hfe) (b • x) :=
+  Subtype.ext <| by simp
+
+end Module
+
+end Semiring
+
+section IsSimpleModule
+
+variable {A H S M N : Type*} [CommRing A] [NonUnitalRing H] [Module A H] [IsScalarTower A H H]
+  [SMulCommClass A H H] [Ring S] [AddCommGroup M] [Module (Unitization A H) M] [Module S M]
+  [SMulCommClass (Unitization A H) S M] [AddCommGroup N] [Module (Unitization A H) N] [Module S N]
+  [SMulCommClass (Unitization A H) S N] {e : H} (he : IsIdempotentElem e)
 
 /-- **The piece `eM` of a simple module is simple.** If `M` is a simple module over a nonunital
 algebra `H` and `eM` is nonzero, then `eM` is a simple module over the corner `eHe`. -/
@@ -170,17 +185,8 @@ theorem nonempty_linearEquiv_of_corner_inr [IsSimpleModule (Unitization A H) M]
     { φ with
       map_smul' b x := by
         obtain ⟨b, rfl⟩ := (he.cornerInrEquiv A).surjective b
-        exact φ.map_smul b x }
+        simp [← corner_smul_eq] }
 
-/-- **Enlarging the idempotent.** If `e f = e = f e`, the inclusion of `eM` in `fM` is compatible
-with the inclusion of `eHe` in `fHf`. -/
-theorem inclusion_smul_inclusion (hef : e * f = e) (hfe : f * e = e) (b : he.Corner)
-    (x : ↥((e : Unitization A H) • (⊤ : Submodule S M))) :
-    he.cornerInclusion A hf hef hfe b •
-        Submodule.inclusion (TauCeti.inr_smul_top_le_inr_smul_top hfe) x =
-      Submodule.inclusion (TauCeti.inr_smul_top_le_inr_smul_top (S := S) (M := M) hfe) (b • x) :=
-  Subtype.ext <| by simp
-
-end Module
+end IsSimpleModule
 
 end IsIdempotentElem

@@ -117,8 +117,8 @@ abbrev finiteTypeCorner
     (S : Finset ι) : Type _ :=
   (isIdempotentElem_ofCompact_finiteTypeIdempotent (I := I) h S).Corner
 
-/-- **The finite-type corners exhaust `H(𝔤, K)`**: finitely many elements lie in a common corner
-`e_S H(𝔤, K) e_S`. -/
+/-- **The finite-type corners exhaust `H(𝔤, K)`**: for a skeleton of the unitary dual of `K`,
+finitely many elements lie in a common corner `e_S H(𝔤, K) e_S`. -/
 theorem exists_forall_mem_corner_finiteTypeIdempotent (h : IsIrrepSkeleton models)
     (s : Finset (archimedeanHeckeAlgebra I K)) :
     ∃ S, ∀ T ∈ s, T ∈ Subsemigroup.corner (ofCompact I K (finiteTypeIdempotent models S)) := by
@@ -142,6 +142,26 @@ theorem val_finiteTypeCornerInclusion_apply
     (finiteTypeCornerInclusion I h hST x).val = x.val :=
   IsIdempotentElem.val_cornerInclusion_apply ..
 
+theorem finiteTypeCornerInclusion_injective
+    (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
+    {S T : Finset ι} (hST : S ⊆ T) : Function.Injective (finiteTypeCornerInclusion I h hST) :=
+  IsIdempotentElem.cornerInclusion_injective ..
+
+@[simp]
+theorem finiteTypeCornerInclusion_self
+    (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
+    (S : Finset ι) : finiteTypeCornerInclusion I h (Finset.Subset.refl S) = .id ℂ _ :=
+  IsIdempotentElem.cornerInclusion_self ..
+
+/-- The inclusions of the corners for `S ⊆ T ⊆ U` compose. -/
+@[simp]
+theorem finiteTypeCornerInclusion_finiteTypeCornerInclusion
+    (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
+    {S T U : Finset ι} (hST : S ⊆ T) (hTU : T ⊆ U) (x : finiteTypeCorner I h S) :
+    finiteTypeCornerInclusion I h hTU (finiteTypeCornerInclusion I h hST x) =
+      finiteTypeCornerInclusion I h (hST.trans hTU) x :=
+  IsIdempotentElem.cornerInclusion_cornerInclusion ..
+
 /-! ### The action on the finite-type part of a module -/
 
 section Module
@@ -155,7 +175,7 @@ abbrev finiteTypePart (S : Finset ι) : Submodule ℂ M :=
   ((ofCompact I K (finiteTypeIdempotent models S) : archimedeanHeckeAlgebra I K) :
     Unitization ℂ (archimedeanHeckeAlgebra I K)) • ⊤
 
-/-- The part `e_S M` consists of the vectors fixed by `e_S`. -/
+/-- The part `e_S M` consists of the vectors fixed by `e_S`, for pairwise inequivalent models. -/
 theorem mem_finiteTypePart_iff
     (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
     {S : Finset ι} {m : M} :
@@ -170,8 +190,8 @@ theorem finiteTypePart_mono : Monotone (finiteTypePart I models M) := fun _ _ hS
   have ⟨_, ha⟩ := exists_finiteTypeIdempotent_mul_eq_of_subset models hST
   inr_smul_top_le_inr_smul_top (by rw [← map_mul, ha])
 
-/-- **The parts `e_S M` exhaust a nondegenerate module**: finitely many vectors lie in a common
-part. -/
+/-- **The parts `e_S M` exhaust a nondegenerate module**: for a skeleton of the unitary dual of `K`,
+finitely many vectors lie in a common part. -/
 theorem exists_forall_mem_finiteTypePart (h : IsIrrepSkeleton models)
     (hM : IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) M) (s : Finset M) :
     ∃ S, ∀ m ∈ s, m ∈ finiteTypePart I models M S := by
@@ -211,8 +231,9 @@ theorem cornerAction_finiteTypeCornerInclusion
     (m : finiteTypePart I models M S) :
     cornerAction M h T (finiteTypeCornerInclusion I h hST b)
         (Submodule.inclusion (finiteTypePart_mono hST) m) =
-      Submodule.inclusion (finiteTypePart_mono hST) (cornerAction M h S b m) :=
-  IsIdempotentElem.inclusion_smul_inclusion _ _ _ _ b m
+      Submodule.inclusion (finiteTypePart_mono hST) (cornerAction M h S b m) := by
+  rw [cornerAction_apply, cornerAction_apply, finiteTypeCornerInclusion]
+  exact IsIdempotentElem.cornerInclusion_smul_inclusion _ _ _ _ b m
 
 end Module
 
@@ -315,10 +336,26 @@ theorem val_finiteTypeCornerTensorEquiv_tmul
     (finiteTypeCornerTensorEquiv I h S hU' (x ⊗ₜ y)).val = x.val ⊗ₜ y.val :=
   IsIdempotentElem.val_cornerTensorEquiv_tmul ..
 
-/-- **The elements `e_S ⊗ e_U` are local units.** Let `G'` be a group with a cofinal family of
-compact open subgroups of invertible pro-order. Finitely many elements of the tensor product of
-`H(𝔤, K)` with the Hecke algebra of `G'` are fixed on both sides by `e_S ⊗ e_U`, for some finite set
-`S` of types and some compact open subgroup `U` of `G'`. -/
+/-- The inverse of `finiteTypeCornerTensorEquiv` is the tensor product of the compressions onto the
+corners at `e_S` and `e_U`. -/
+@[simp]
+theorem finiteTypeCornerTensorEquiv_symm_apply
+    (h : Pairwise fun i j ↦ IsEmpty (_root_.ContRepresentation.Equiv (models i).rep (models j).rep))
+    {S : Finset ι} {U : OpenSubgroup G'} {hU : IsCompact (U : Set G')}
+    (hU' : IsUnit (μ (U.toCompactOpens hU)))
+    (x : ((isIdempotentElem_ofCompact_finiteTypeIdempotent (I := I) h S).tmul (k := ℂ)
+      (HeckeAlgebra.isIdempotentElem_normalizedIndicator hU')).Corner) :
+    (finiteTypeCornerTensorEquiv I h S hU').symm x =
+      TensorProduct.map
+        (isIdempotentElem_ofCompact_finiteTypeIdempotent (I := I) h S).compressLinearMap
+        (HeckeAlgebra.isIdempotentElem_normalizedIndicator hU').compressLinearMap x.val :=
+  IsIdempotentElem.cornerTensorEquiv_symm_apply ..
+
+/-- **The elements `e_S ⊗ e_U` are local units.** Let `models` be a skeleton of the unitary dual of
+`K`, and let `G'` be a group with a cofinal family of compact open subgroups of invertible
+pro-order. Suppose that some compact open subgroup of `G'` has invertible volume. Then finitely many
+elements of the tensor product of `H(𝔤, K)` with the Hecke algebra of `G'` are fixed on both sides
+by `e_S ⊗ e_U`, for some finite set `S` of types and some compact open subgroup `U` of `G'`. -/
 theorem exists_tmul_normalizedIndicator_forall_mul_eq_self (h : IsIrrepSkeleton models)
     (hG' : HasCofinalUnitProOrder ℂ G') {U₀ : OpenSubgroup G'} (hU₀ : IsCompact (U₀ : Set G'))
     (h₀ : IsUnit (μ (U₀.toCompactOpens hU₀)))
