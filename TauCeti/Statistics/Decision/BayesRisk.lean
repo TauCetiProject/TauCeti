@@ -21,8 +21,7 @@ mass of the event that the loss is `1`.
 
 * `ProbabilityTheory.avgRisk_smul_prior`, `ProbabilityTheory.bayesRisk_smul_prior`: homogeneity in
   the prior.
-* `ProbabilityTheory.avgRisk_eq_compProd_setOf_eq_one`: the average risk of a loss with values in
-  `{0, 1}`.
+* `Measurable.avgRisk_eq_compProd_setOf_eq_one`: the average risk of a loss with values in `{0, 1}`.
 
 ## Provenance
 
@@ -58,9 +57,9 @@ theorem bayesRisk_smul_prior [Nonempty Y] (ℓ : Θ → Y → ℝ≥0∞) (P : K
 
 /-- For a loss with values in `{0, 1}`, the average risk of an estimator `κ` is the mass
 of the event that the loss is `1` under the joint measure of the parameter and the estimate. -/
-theorem avgRisk_eq_compProd_setOf_eq_one {ℓ : Θ → Y → ℝ≥0∞} (hℓ : Measurable (uncurry ℓ))
-    (h01 : ∀ θ y, ℓ θ y = 0 ∨ ℓ θ y = 1) (P : Kernel Θ X) (κ : Kernel X Y)
-    [IsSFiniteKernel (κ ∘ₖ P)] (π : Measure Θ) [SFinite π] :
+theorem _root_.Measurable.avgRisk_eq_compProd_setOf_eq_one {ℓ : Θ → Y → ℝ≥0∞}
+    (hℓ : Measurable (uncurry ℓ)) (h01 : ∀ θ y, ℓ θ y = 0 ∨ ℓ θ y = 1) (P : Kernel Θ X)
+    (κ : Kernel X Y) [IsSFiniteKernel (κ ∘ₖ P)] (π : Measure Θ) [SFinite π] :
     avgRisk ℓ P κ π = (π ⊗ₘ (κ ∘ₖ P)) {p | ℓ p.1 p.2 = 1} := by
   have h_meas : MeasurableSet {p : Θ × Y | ℓ p.1 p.2 = 1} := hℓ (measurableSet_singleton 1)
   have h_eq : uncurry ℓ = {p : Θ × Y | ℓ p.1 p.2 = 1}.indicator 1 :=

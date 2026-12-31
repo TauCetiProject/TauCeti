@@ -99,7 +99,7 @@ parameter and the answer differ. -/
 theorem _root_.ProbabilityTheory.Kernel.avgRisk_zeroOneLoss [MeasurableSpace X] [MeasurableEq Θ]
     (P : Kernel Θ X) (κ : Kernel X Θ) [IsSFiniteKernel (κ ∘ₖ P)] (π : Measure Θ) [SFinite π] :
     avgRisk zeroOneLoss P κ π = (π ⊗ₘ (κ ∘ₖ P)) {p | p.1 ≠ p.2} := by
-  simpa using avgRisk_eq_compProd_setOf_eq_one measurable_uncurry_zeroOneLoss
+  simpa using measurable_uncurry_zeroOneLoss.avgRisk_eq_compProd_setOf_eq_one
     (fun θ z ↦ by simp [em]) P κ π
 
 end TauCeti

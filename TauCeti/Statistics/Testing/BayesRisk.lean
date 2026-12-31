@@ -188,9 +188,6 @@ theorem bayesBinaryRisk_zero_right (μ : Measure X) (π : Measure Bool) :
     bayesBinaryRisk μ 0 π = 0 := by
   simpa using bayesBinaryRisk_le_min μ 0 π
 
-theorem bayesBinaryRisk_zero_prior (μ ν : Measure X) : bayesBinaryRisk μ ν 0 = 0 := by
-  simpa using bayesBinaryRisk_le_min μ ν 0
-
 @[simp]
 theorem bayesBinaryRisk_of_measure_false_eq_zero (μ ν : Measure X) (h : π {false} = 0) :
     bayesBinaryRisk μ ν π = 0 := by
@@ -217,8 +214,9 @@ theorem bayesBinaryRisk_le_bayesBinaryRisk_comp (μ ν : Measure X) (π : Measur
 
 /-- If `μ` and `ν` have at least the densities `p` and `q` with respect to `ζ`, then the Bayes risk
 is at least the integral of the least weighted density. -/
-theorem lintegral_min_le_bayesBinaryRisk {ζ : Measure X} {p q : X → ℝ≥0∞} (hp : Measurable p)
-    (hq : Measurable q) (hμ : ζ.withDensity p ≤ μ) (hν : ζ.withDensity q ≤ ν) (π : Measure Bool) :
+theorem _root_.Measurable.lintegral_min_le_bayesBinaryRisk {ζ : Measure X} {p q : X → ℝ≥0∞}
+    (hp : Measurable p) (hq : Measurable q) (hμ : ζ.withDensity p ≤ μ) (hν : ζ.withDensity q ≤ ν)
+    (π : Measure Bool) :
     ∫⁻ x, min (π {false} * p x) (π {true} * q x) ∂ζ ≤ bayesBinaryRisk μ ν π := by
   rw [bayesBinaryRisk_eq_iInf_kernel]
   refine le_iInf₂ fun κ _ ↦ ?_
@@ -252,7 +250,7 @@ theorem MutuallySingular.bayesBinaryRisk_add_withDensity {ρ ζ : Measure X} (h�
     bayesBinaryRisk (ρ + ζ.withDensity p) (ζ.withDensity q) π =
       ∫⁻ x, min (π {false} * p x) (π {true} * q x) ∂ζ := by
   refine le_antisymm ?_
-    (lintegral_min_le_bayesBinaryRisk hp hq (Measure.le_add_left le_rfl) le_rfl π)
+    (hp.lintegral_min_le_bayesBinaryRisk hq (Measure.le_add_left le_rfl) le_rfl π)
   obtain ⟨E, hE, h_eq⟩ := hρ.exists_measurableSet_eq_lintegral_min hp hq (π {false}) (π {true})
   exact (bayesBinaryRisk_le_measurableSet _ _ π hE).trans_eq h_eq
 
@@ -314,7 +312,7 @@ theorem exists_measurableSet_eq_bayesBinaryRisk (μ ν : Measure X) (π : Measur
   rw [bayesBinaryRisk_eq_bayesBinaryRisk_one_one]
   calc π {false} * μ E + π {true} * ν Eᶜ = ρ univ := by simpa using h_eq
     _ ≤ _ := by
-      simpa using lintegral_min_le_bayesBinaryRisk measurable_const measurable_const
+      simpa using Measurable.lintegral_min_le_bayesBinaryRisk measurable_const measurable_const
         (h_one.trans_le inf_le_left) (h_one.trans_le inf_le_right) (boolMeasure 1 1)
 
 /-- The Bayes risk is the least weighted sum of the two error masses of a nonrandomized test,
