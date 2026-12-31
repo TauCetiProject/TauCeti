@@ -27,7 +27,7 @@ origin and tending to zero at infinity, such as `exp (-‖x‖)` on the line and
 `ℝ³`; and when `n + s < 1`, for continuous `u` nondecreasing in `‖x‖` with `u 0 = 0`. These
 are equalities of extended integrals, both sides of which may be infinite. For the compactly
 supported function `(1 - ‖x‖²)₊³` on `ℝ³` with `s = 0` both sides are finite and nonzero
-(`TauCeti.Examples.HardyEuclidean.lintegral_cap_div_norm`, in the module
+(`TauCeti.Examples.HardyEuclidean.lintegral_div_norm`, in the module
 `TauCeti.Examples.Analysis.Inequalities.HardyEuclidean`), so there the constant is attained at
 `p = 1`, and the strict inequality `TauCeti.hardy_fderiv_rpow_weight_lt` fails without its
 hypothesis `p > 1`.
