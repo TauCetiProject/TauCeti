@@ -156,7 +156,8 @@ theorem prodTorusLatticeEquiv_symm_apply_none (χ : ULift.{u} (Fin n) →₀ ℤ
     φ.prodTorusLatticeEquiv.symm χ none = (φ.symm χ).2 := by
   simp [prodTorusLatticeEquiv]
 
-/-- Additive maps of standard lattices with the same values give the same map of character groups. -/
+/-- Additive maps of standard lattices with the same values give the same map of character
+groups. -/
 private theorem ofHom_toMultiplicative_congr {a b : ℕ}
     {f g : (ULift.{u} (Fin a) →₀ ℤ) →+ (ULift.{u} (Fin b) →₀ ℤ)} (h : ∀ χ, f χ = g χ) :
     (FGCommGrpCat.ofHom f.toMultiplicative :
