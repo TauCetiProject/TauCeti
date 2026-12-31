@@ -35,8 +35,8 @@ balls (`TauCeti.exists_pos_forall_pseudoholomorphicDisc_apply_eq`). The smallnes
 structures that is needed for this depends only on `F` and a bound for `‖A‖` and `‖A⁻¹‖`, as for
 Beltrami discs (`TauCeti.exists_pos_forall_beltramiDisc_apply_eq`). This uniform version is used in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Bundle` to show that the discs in the fibres of a
-complex vector bundle form one family, jointly smooth in the base point, the first jet and the
-point.
+complex vector bundle form one family, jointly `C^n` in the base point, the first jet and the point
+for structures of class `C^(n+2)`, `n ≠ 0`, with bounds on `t` and `ξ` that may depend on `n`.
 
 If `J` is of class `C²` near `0`, with `J(0) = i` and `J(x)² = -1` near `0`, then for small `t > 0`
 and `‖ξ‖ ≤ 1` the disc is `C¹` on the disc of radius `t / 2`, has first jet `ξ` and solves the

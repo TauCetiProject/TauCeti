@@ -74,16 +74,18 @@ argument, `x ↦ J(t x)` with small `t > 0`, makes them so, and rescaling the di
   discs `u_{p, ξ}` and their derivatives are Lipschitz in the base point and the first jet
   (`exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add`). The family
   at a single structure is the constant family.
-* The discs depend smoothly on the base point. If the family `J p` is of class `C^(n+2)`, `n ≥ 1`,
+* The discs are `C^n` in the base point. If the family `J p` is of class `C^(n+2)`, `n ≥ 1`,
   over a finite-dimensional space of base points, the rescaled Beltrami coefficients are a
   `C^(n+2)` family, once the rescaling is small enough that they only read `J` where it is of class
   `C^(n+2)`. Their discs and derivatives on the unit disc are then `C^n` in `(p, ξ)` as `1/2`-Hölder
   fields, for `‖ξ‖ < 1`
   (`TauCeti.exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le`).
-  Evaluating at `z / t` gives `u_{p, ξ}(z)` and `Du_{p, ξ}(z)` as `C^n` functions of `(p, ξ)`
-  (`exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add`), uniformly
-  for `z` in compact sets. The Hölder fields do not record higher derivatives in `z`, but these
-  exist by elliptic regularity: `u_{p, ξ}(z)` is jointly `C^n` in `(p, ξ, z)`
+  Evaluating at `z / t` gives, for each `z`, `u_{p, ξ}(z)` and `Du_{p, ξ}(z)` as `C^n` functions of
+  `(p, ξ)`
+  (`exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add`). The Hölder
+  fields do not record higher derivatives in `z`, but these exist by elliptic regularity:
+  `u_{p, ξ}(z)` is jointly `C^n` in `(p, ξ, z)`. This step of the proof uses that the dependence on
+  `(p, ξ)` is `C^n` uniformly for `z` in compact sets
   (`TauCeti.contDiffOn_uncurry_of_fderiv_apply_I_eq`).
 
 ## Main results
@@ -792,8 +794,8 @@ private theorem contDiffOn_fderiv_rescaled_disc {V : (F → F →L[ℝ] F) → F
   simp only [Function.comp_apply, HolderSpace.evalCLM_apply, (hΨeq _ _).2]
   exact hder q.1 hq.1 q.2 (mem_ball_zero_iff.1 hq.2) z hz
 
-/-- **Joint smoothness of rescaled discs in the base point, the first jet and the point.** Under the
-hypotheses of `contDiffOn_fderiv_rescaled_disc`, suppose that the rescaled discs
+/-- **Joint `C^n` regularity of rescaled discs in the base point, the first jet and the point.**
+Under the hypotheses of `contDiffOn_fderiv_rescaled_disc`, suppose that the rescaled discs
 `z ↦ t V (Q p) ξ (z / t)` solve the Cauchy–Riemann equation `∂ₛu + J p (u) ∂ₜu = 0` on the disc of
 radius `t / 2`, for structures `J p` which are `C^(n+2)` jointly in `(p, x)` near the points
 `(p, t x)`, `‖x‖ ≤ 4`. Then `((p, ξ), z) ↦ t V (Q p) ξ (z / t)` is `C^n` on
@@ -861,7 +863,7 @@ private theorem contDiffOn_uncurry_rescaled_disc [FiniteDimensional ℝ E] [Fini
     rw [eq_neg_of_add_eq_zero_left hCR, map_neg, (hJ _ (hSU hq).1 _ (mem_closedBall_zero_iff.2
       ((hb _ (hSU hq).1 _ (hSU hq).2 _ hz1).trans (by norm_num)))).2, neg_neg]
 
-/-- **Smooth families of rescaled Beltrami discs.** Let the structures `J p`, for `p` in an open
+/-- **`C^n` families of rescaled Beltrami discs.** Let the structures `J p`, for `p` in an open
 subset `U` of a finite-dimensional space, be `C^(n+2)` jointly in `(p, x)` at the points `(p, t x)`,
 `‖x‖ ≤ 4`, with `J p (t x)² = -1` and `i + J p (t x)` invertible there. Let `Q p` be the rescaled
 Beltrami coefficient `x ↦ -cayleyCoord i (J p (t x))` of `J p`, with derivative bounded by `η` and
@@ -923,7 +925,7 @@ private theorem contDiffOn_rescaled_disc_of_forall_contDiffAt [FiniteDimensional
       (fun p hp ξ hξ ↦ (hdisc p hp ξ hξ).2.2.2.1)
       fun p hp ξ hξ ↦ ⟨(hres p hp ξ hξ).1, (hres p hp ξ hξ).2.2.2⟩⟩
 
-/-- **Families of `J`-holomorphic discs depending Lipschitz continuously, and smoothly, on the base
+/-- **Families of `J`-holomorphic discs with Lipschitz continuous and `C^n` dependence on the base
 point.** Let `J p : F → (F →L[ℝ] F)` be a family of structures depending on a parameter `p` in a
 real normed space `E`, jointly of class `C^(n+2)` near `(p₀, 0)` for some `n : ℕ`, with
 `J p 0 v = i v` for `p` near `p₀` and `(J p x)² = -1` near `(p₀, 0)`, as for an almost complex
@@ -942,8 +944,8 @@ standard there. Let `κ > 0`. Then there are `δ, ε > 0`, `C ≥ 0` and maps `u
 * at a fixed base point the first-jet dependence is close to that of the complex lines: on the
   disc of radius `ε`, `Du_{p, ξ} - Du_{p, ξ'}` is within `‖ξ - ξ'‖ / 8` of the derivative
   `w ↦ w (ξ - ξ')` of `w ↦ w ξ - w ξ'`;
-* when `n ≥ 1` and `E` is finite dimensional, the discs depend smoothly on the base point and the
-  first jet: `u_{p, ξ}(z)` is a `C^n` function of `(p, ξ, z)` on `‖p - p₀‖ < δ`, `‖ξ‖ < 1`,
+* when `n ≥ 1` and `E` is finite dimensional, the discs are `C^n` in the base point and the first
+  jet: `u_{p, ξ}(z)` is a `C^n` function of `(p, ξ, z)` on `‖p - p₀‖ < δ`, `‖ξ‖ < 1`,
   `|z| < ε`, and there the derivative `Du_{p, ξ}(z)` is a `C^n` function of `(p, ξ)`.
 
 The radius `ε` of the discs is the same for every base point near `p₀`. For `n = 0` the

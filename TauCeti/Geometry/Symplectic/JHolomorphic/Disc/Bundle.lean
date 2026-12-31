@@ -29,9 +29,10 @@ restriction `TX|_C` of the tangent bundle of an almost complex manifold to a pse
 
 For `ξ ∈ E_b` the disc `pseudoholomorphicDisc (J b) t ξ : ℂ → E_b` (`TauCeti.pseudoholomorphicDisc`)
 is defined on the fibre itself, without choosing a frame. This file shows that these discs form one
-smooth family over `B`. Let `B`, the bundle and `J` be of class `C^(n+2)`. Over a compact set `K`
-of base points there are one bound `c` for the first jets and one bound `t₀` for the rescaling
-factors such that, for `0 < t ≤ t₀` and `b` near `K`, the following holds
+family over `B`, jointly `C^n` for data of class `C^(n+2)`, `n ≠ 0`. Let `B`, the bundle and `J` be
+of class `C^(n+2)`. Over a compact set `K` of base points there are one bound `c` for the first jets
+and one bound `t₀` for the rescaling factors such that, for `0 < t ≤ t₀` and `b` near `K`, the
+following holds
 (`TauCeti.exists_pos_forall_contMDiffAt_pseudoholomorphicDisc`). For `‖ξ‖ ≤ c` the disc is `C¹` on
 the disc of radius `t / 2` and solves the Cauchy–Riemann equation there, with centre `0` and first
 jet `ξ`. If `n ≠ 0`, then for `‖ξ‖ < c` and `|z| < t / 2` the point `u_{b, ξ}(z)` is jointly `C^n`

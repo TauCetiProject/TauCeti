@@ -31,11 +31,11 @@ At each point of `Ω` such a family is a `C^n` function of the parameter
 neighbourhoods inside `Ω`, so for the rest of this paragraph let `Ω` be open in a locally compact
 Hausdorff space `X`; weakly locally compact and R1 is enough. For `n = 0` the property is then joint
 continuity on `S × Ω` (`TauCeti.contDiffOnCompacts_zero_iff`). For `S` open in a finite-dimensional
-space of parameters, the family is `C^(n+1)` if and only if each `f p`, `p ∈ S`, is continuous on
-`Ω`, the family is differentiable in the parameter at each point of `S × Ω`, and its derivatives
-form a `C^n` family (`TauCeti.contDiffOnCompacts_succ_iff`). So the property then says that the
-parameter derivatives of orders at most `n` exist and are jointly continuous, but the formulation in
-`C(K, V)` makes the calculus of `C^n` maps between normed spaces available.
+space of parameters over `ℝ` or `ℂ`, the family is `C^(n+1)` if and only if each `f p`, `p ∈ S`, is
+continuous on `Ω`, the family is differentiable in the parameter at each point of `S × Ω`, and its
+derivatives form a `C^n` family (`TauCeti.contDiffOnCompacts_succ_iff`). So the property then says
+that the parameter derivatives of orders at most `n` exist and are jointly continuous, but the
+formulation in `C(K, V)` makes the calculus of `C^n` maps between normed spaces available.
 
 ## Main definitions and results
 
@@ -44,10 +44,10 @@ parameter derivatives of orders at most `n` exist and are jointly continuous, bu
   a `C^n` function of the parameter.
 * `TauCeti.contDiffOnCompacts_zero_iff`: for `Ω` open in a locally compact Hausdorff space, the case
   `n = 0` is joint continuity.
-* `TauCeti.contDiffOnCompacts_clm_apply`: a family of linear maps on a finite-dimensional space is
-  `C^n` if and only if all its evaluations are.
-* `TauCeti.contDiffOnCompacts_succ_iff`: for `S` and `Ω` open, the recursive description by
-  derivatives in the parameter.
+* `TauCeti.contDiffOnCompacts_clm_apply`: over a complete field, a family of linear maps on a
+  finite-dimensional space is `C^n` if and only if all its evaluations are.
+* `TauCeti.contDiffOnCompacts_succ_iff`: over `ℝ` or `ℂ`, for `S` and `Ω` open, the recursive
+  description by derivatives in the parameter.
 -/
 
 public section
@@ -57,7 +57,7 @@ open scoped ContDiff Topology
 
 namespace TauCeti
 
-variable {𝕜 : Type*} [RCLike 𝕜] {P P' X E V V' : Type*}
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {P P' X E V V' : Type*}
   [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup P'] [NormedSpace 𝕜 P']
   [TopologicalSpace X] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup V'] [NormedSpace 𝕜 V']
@@ -211,9 +211,10 @@ theorem contDiffOnCompacts_zero_iff [WeaklyLocallyCompactSpace X] [R1Space X] (h
     ContDiffOnCompacts 𝕜 0 f S Ω ↔ ContinuousOn (uncurry f) (S ×ˢ Ω) :=
   ⟨fun h ↦ h.continuousOn_uncurry hΩ, contDiffOnCompacts_zero_of_continuousOn⟩
 
-/-- A family of linear maps on a finite-dimensional space is `C^n` if and only if its values at each
-vector are. -/
-theorem contDiffOnCompacts_clm_apply [FiniteDimensional 𝕜 E] {A : P → X → E →L[𝕜] V} :
+/-- Over a complete field, a family of linear maps on a finite-dimensional space is `C^n` if and
+only if its values at each vector are. -/
+theorem contDiffOnCompacts_clm_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
+    {A : P → X → E →L[𝕜] V} :
     ContDiffOnCompacts 𝕜 n A S Ω ↔ ∀ v, ContDiffOnCompacts 𝕜 n (fun p z ↦ A p z v) S Ω := by
   refine ⟨fun h v ↦ h.continuousLinearMap_comp (.apply 𝕜 V v), fun h ↦ ?_⟩
   -- `A p z` is the sum of `e i ↦ A p z (e i)` over a basis `e`.
@@ -226,15 +227,16 @@ theorem contDiffOnCompacts_clm_apply [FiniteDimensional 𝕜 E] {A : P → X →
   simp [-Module.Basis.sum_repr]
 
 /-- **Derivatives in the parameter.** Let `S` be open in a finite-dimensional space of parameters
-and `Ω` open in a locally compact Hausdorff (more generally, weakly locally compact R1) space. A
-family `f` is `C^(n+1)` for `p ∈ S`, uniformly on compact subsets of `Ω`, if and only if each `f p`,
-`p ∈ S`, is continuous on `Ω`, the family is differentiable in the parameter at each point of
-`S × Ω`, and its derivatives form a `C^n` family. -/
+over `ℝ` or `ℂ` and `Ω` open in a locally compact Hausdorff (more generally, weakly locally compact
+R1) space. A family `f` is `C^(n+1)` for `p ∈ S`, uniformly on compact subsets of `Ω`, if and only
+if each `f p`, `p ∈ S`, is continuous on `Ω`, the family is differentiable in the parameter at each
+point of `S × Ω`, and its derivatives form a `C^n` family. -/
 theorem contDiffOnCompacts_succ_iff [WeaklyLocallyCompactSpace X] [R1Space X]
-    [FiniteDimensional 𝕜 P] {n : ℕ∞} (hS : IsOpen S) (hΩ : IsOpen Ω) :
+    [IsRCLikeNormedField 𝕜] [FiniteDimensional 𝕜 P] {n : ℕ∞} (hS : IsOpen S) (hΩ : IsOpen Ω) :
     ContDiffOnCompacts 𝕜 (n + 1) f S Ω ↔ (∀ p ∈ S, ContinuousOn (f p) Ω) ∧
       (∀ p ∈ S, ∀ z ∈ Ω, DifferentiableAt 𝕜 (f · z) p) ∧
       ContDiffOnCompacts 𝕜 n (fun p z ↦ fderiv 𝕜 (f · z) p) S Ω := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   have hn : (n : ℕ∞ω) + 1 ≠ 0 := by simp
   constructor
   · intro h
