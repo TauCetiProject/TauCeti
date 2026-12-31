@@ -341,6 +341,12 @@ theorem coe_summandSubcomplex (i : ι) :
     (summandSubcomplex x i : Set (WedgeSum x)) = range (incl x i) :=
   coe_rangeSubcomplex _ _ _ _
 
+/-- The points of the subcomplex of the `i`-th summand are those of its image. -/
+@[simp]
+theorem mem_summandSubcomplex {i : ι} {y : WedgeSum x} :
+    y ∈ summandSubcomplex x i ↔ y ∈ range (incl x i) := by
+  rw [← SetLike.mem_coe, coe_summandSubcomplex]
+
 /-- The cells of the subcomplex of the `i`-th summand are those containing the cells of `X i`. -/
 @[simp]
 theorem summandSubcomplex_I (i : ι) (n : ℕ) :
