@@ -10,7 +10,7 @@ public import TauCeti.Topology.JordanCurve.Basic
 import TauCeti.Topology.Arc.Separation
 
 /-!
-# Spaces without Jordan curves are unicoherent
+# Unicoherence of connected, locally path-connected Hausdorff spaces without Jordan curves
 
 A connected, locally path-connected Hausdorff space that contains no Jordan curve is unicoherent.
 The converse is false: the plane is unicoherent and contains Jordan curves.

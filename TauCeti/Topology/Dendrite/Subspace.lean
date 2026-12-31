@@ -18,8 +18,9 @@ contains the arc between any two of its points. It follows that connected subset
 locally path-connected, and that the closed ones are dendrites. In particular a dendrite is
 unicoherent, and so is every nonempty closed connected subset of it.
 
-These properties fail in the circle, where two closed half-circles meet in two points, and in the
-square `[0, 1]²`, which contains closed connected sets that are not locally connected.
+The circle shows that intersections of connected sets need not be connected or empty in other
+continua: two closed half-circles meet in two points, so the circle is not unicoherent. The square
+`[0, 1]²` shows that connected subsets need not be locally connected, even if they are closed.
 
 ## Main results
 
