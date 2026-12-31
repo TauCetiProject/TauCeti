@@ -135,7 +135,8 @@ abbrev firstOrderTransportOperSpecialLinear :
 /-- **First-order transport along `ξ` is equivariant for the loops of `SLₙ`** with coefficients in
 `S`: the equivalence `T(ξ)` commutes coherently with the twists, through the corrections
 `b (g, ξ)`. -/
-@[instance_reducible]
+-- Exposed so that the general results on `leftLinearFirstOrderTransport` apply to it by unfolding.
+@[expose, instance_reducible]
 def leftLinearFirstOrderTransportOperSpecialLinear :
     letI := relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{v} χ
       baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center
@@ -165,8 +166,7 @@ theorem leftLinearFirstOrderTransportOperSpecialLinear_eq :
 
 -- The two lemmas on the lineators are not simp lemmas: the simpNF linter sees the body of the
 -- structure above and rejects the attribute, since the simp lemmas for
--- `leftLinearFirstOrderTransport` then prove them. In other files, where the body is hidden,
--- rewrite with these lemmas, or first with `leftLinearFirstOrderTransportOperSpecialLinear_eq`.
+-- `leftLinearFirstOrderTransport` then prove them.
 
 /-- The lax lineator `T_g (T(ξ) M) ⟶ T(ξ) (T_g M)`, for the twists `T_g`, multiplies the elements of
 `M` by `1 - e g⁻¹ (b (g, ξ))`. -/
@@ -230,7 +230,8 @@ abbrev mixedTransportOperSpecialLinear :
 /-- **Mixed transport along `ξ` and `η` is equivariant for the loops of `SLₙ`** with coefficients in
 `S`: the functor `T(ξ, η)` commutes coherently with the twists, through the corrections `b (g, ξ)`
 and `b (g, η)`. -/
-@[instance_reducible]
+-- Exposed so that the general results on `leftLinearMixedTransport` apply to it by unfolding.
+@[expose, instance_reducible]
 def leftLinearMixedTransportOperSpecialLinear :
     letI := relativeDiscreteCentralCharacterMonoidalLeftActionLoop.{v} χ
       baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_center

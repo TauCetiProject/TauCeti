@@ -50,6 +50,8 @@ All of them are in the namespace `TauCeti.derivationLieAlgebra`.
 
 * `leftLinearMixedTransport_μₗ_hom_twistElem` and `leftLinearMixedTransport_δₗ_hom_twistElem`: the
   formulas for the lineators.
+* `isLeftLinear_mixedTransportCompIso_hom`: the structure is that of the composite of the four
+  transports.
 * `isLeftLinear_mixedTransportIso_hom`: the mixed compositor is equivariant.
 * `isLeftLinear_mixedTransportIsoOfLieEq_hom`: if `⁅D, E⁆ = F + ad w`, the comparison of `T(D, E)`
   with first-order transport along `F` is equivariant.
@@ -185,6 +187,62 @@ theorem leftLinearMixedTransport_δₗ_hom_twistElem (d : Discrete H)
   rw [leftLinearMixedTransport_δₗ_hom]
   -- The twists and the mixed transport of `M` in the fibers are by definition those of `M.obj`.
   exact leftLinearMixedRestriction_δₗ_twistElem he hf hS hb hc d M.obj x
+
+/-- **The equivariant structure of the mixed transport is the composite one.** Give the transports
+along `D` and `E` the equivariant structures of the corrections `b` and `c`, and their inverses the
+structures `CategoryTheory.Equivalence.inverseLeftLinear`. Then the isomorphism from the composite
+of the four transports to the mixed transport is equivariant. -/
+theorem isLeftLinear_mixedTransportCompIso_hom {χ₁ χ₂ χ₃ : Subalgebra.center k Λ →ₐ[k] S}
+    (h₁ : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ₁)
+    (h₂ : (restrictCenter k Λ E).firstOrderCharacter f hf χ₁ = χ₂)
+    (h₃ : (restrictCenter k Λ D).firstOrderCharacter e he χ₃ = χ₂)
+    (h₄ : (restrictCenter k Λ E).firstOrderCharacter f hf χ' = χ₃) :
+    letI (χ : Subalgebra.center k Λ →ₐ[k] S) :=
+      a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
+    letI := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h₁
+    letI := leftLinearFirstOrderTransport.{w} ha hS hz hf hE hc h₂
+    letI := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h₃
+    letI := leftLinearFirstOrderTransport.{w} ha hS hz hf hE hc h₄
+    letI := (firstOrderTransport.{w} e he hD h₃).inverseLeftLinear (Discrete H)
+    letI := (firstOrderTransport.{w} f hf hE h₄).inverseLeftLinear (Discrete H)
+    letI := leftLinearMixedTransport.{w} ha hS hz he hf hD hE hb hc h
+    NatTrans.IsLeftLinear (mixedTransportCompIso.{w} he hf (hD := hD) (hE := hE) (h := h)
+      h₁ h₂ h₃ h₄).hom (Discrete H) := by
+  let (χ : Subalgebra.center k Λ →ₐ[k] S) :=
+    a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
+  let := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h₁
+  let := leftLinearFirstOrderTransport.{w} ha hS hz hf hE hc h₂
+  let := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h₃
+  let := leftLinearFirstOrderTransport.{w} ha hS hz hf hE hc h₄
+  let := (firstOrderTransport.{w} e he hD h₃).inverseLeftLinear (Discrete H)
+  let := (firstOrderTransport.{w} f hf hE h₄).inverseLeftLinear (Discrete H)
+  let := leftLinearMixedTransport.{w} ha hS hz he hf hD hE hb hc h
+  let := a.restrictScalarsMonoidalLeftAction.{w}
+  have (χ : Subalgebra.center k Λ →ₐ[k] S) :=
+    a.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{w} χ ha hS hz
+  let := leftLinearRestrictScalarsFirstOrder.{w} he hS hb
+  let := leftLinearRestrictScalarsFirstOrder.{w} hf hS hc
+  let := leftLinearInverseRestrictScalarsFirstOrder.{w} he hS hb
+  let := leftLinearInverseRestrictScalarsFirstOrder.{w} hf hS hc
+  let R₁ := ModuleCat.restrictScalars.{w} (firstOrderAlgEquiv e he (baseChange S D)).toRingHom
+  let R₂ := ModuleCat.restrictScalars.{w} (firstOrderAlgEquiv f hf (baseChange S E)).toRingHom
+  let R₃ := ModuleCat.restrictScalars.{w} (firstOrderAlgEquiv e he (baseChange S D)).symm.toRingHom
+  let R₄ := ModuleCat.restrictScalars.{w} (firstOrderAlgEquiv f hf (baseChange S E)).symm.toRingHom
+  -- The transports are by definition lifts of the restrictions `Rᵢ` to the fibers, and composites
+  -- of lifts are lifts of composites.
+  have k₃₄ := ObjectProperty.lift_comp_lift_μₗ_hom (F := R₃) (K := R₄)
+    (inverseLeftLinear_firstOrderTransport_μₗ_hom.{w} ha hS hz he hD hb h₃)
+    (inverseLeftLinear_firstOrderTransport_μₗ_hom.{w} ha hS hz hf hE hc h₄)
+  have k₂ := ObjectProperty.lift_comp_lift_μₗ_hom (F := R₂) (K := R₃ ⋙ R₄)
+    (leftLinearFirstOrderTransport_μₗ_hom.{w} ha hS hz hf hE hc h₂) k₃₄
+  have k₁ := ObjectProperty.lift_comp_lift_μₗ_hom (F := R₁) (K := R₂ ⋙ R₃ ⋙ R₄)
+    (leftLinearFirstOrderTransport_μₗ_hom.{w} ha hS hz he hD hb h₁) k₂
+  exact ObjectProperty.isLeftLinear_of_hom_app (F := R₁ ⋙ R₂ ⋙ R₃ ⋙ R₄)
+    (G := R₁ ⋙ R₂ ⋙ R₃ ⋙ R₄) (𝟙 _) k₁
+    (fun d M ↦ (leftLinearMixedTransport_μₗ_hom ha hS hz he hf hD hE hb hc h d M).trans
+      (leftLinearMixedRestriction_μₗ he hf hS hb hc d M.obj))
+    fun M ↦ ModuleCat.hom_ext <| LinearMap.ext
+      (mixedTransportCompIso_hom_app_hom_hom_apply he hf h₁ h₂ h₃ h₄ M)
 
 /-- **Equivariance for a bracket known up to an inner derivation.** Let `⁅D, E⁆ = F + ad w`, and
 let `β` be a correction of `F` such that `β h + (a h (1 ⊗ w) - 1 ⊗ w)` is the correction
