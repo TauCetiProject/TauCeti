@@ -89,12 +89,6 @@ private noncomputable def s : Co2 := A⁻¹ * B ^ 2 * A⁻¹ ^ 2 * B ^ 3
 /-- The second of the two elements fixing the point `0`. -/
 private noncomputable def t : Co2 := B * A⁻¹ * B⁻¹ ^ 2 * A⁻¹ * B * A⁻¹ * B⁻¹
 
-private noncomputable instance : HasTable 12 46 50 b := .ofPerm b (by decide)
-
-private noncomputable instance : HasTable 12 46 50 a⁻¹ := .ofPerm _ (by decide)
-
-private noncomputable instance : HasTable 12 46 50 b⁻¹ := .ofPerm _ (by decide)
-
 private noncomputable instance : HasTable 12 46 50 (s : Equiv.Perm (Fin 2300)) :=
   inferInstanceAs (HasTable 12 46 50 (a⁻¹ * b ^ 2 * a⁻¹ ^ 2 * b ^ 3))
 
