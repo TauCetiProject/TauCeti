@@ -211,20 +211,26 @@ theorem shiftedQRStep_apply_mul_of_sparse_row (hTn : ∀ j, j ≠ m → j ≠ n 
 
 end
 
-variable [Ring α] [StarRing α] {T Q R : Matrix ι ι α} {w : α}
+section
 
-/-- Recover the right factor of a shifted QR factorization by multiplying by `Qᴴ`. -/
-theorem conjTranspose_mul_sub_smul_one_of_shiftedQR (hQ : Q ∈ unitary (Matrix ι ι α))
-    (hQR : T - w • 1 = Q * R) : Qᴴ * (T - w • 1) = R := by
+variable [Semiring α] [StarRing α] {T Q R : Matrix ι ι α}
+
+/-- Recover the right factor of a QR factorization by multiplying by `Qᴴ`. -/
+theorem conjTranspose_mul_of_QR (hQ : Q ∈ unitary (Matrix ι ι α))
+    (hQR : T = Q * R) : Qᴴ * T = R := by
   rw [hQR, ← Matrix.mul_assoc, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hQ,
     Matrix.one_mul]
 
-/-- Compute the right factor entrywise by summing products of entries of `Qᴴ` and `T - w • 1`. -/
-theorem sum_star_mul_apply_of_shiftedQR (hQ : Q ∈ unitary (Matrix ι ι α))
-    (hQR : T - w • 1 = Q * R) (j : ι) :
-    ∑ i, star (Q i n) * (T - w • 1) i j = R n j := by
+/-- Compute the right factor entrywise by summing products of entries of `Qᴴ` and `T`. -/
+theorem sum_star_mul_apply_of_QR (hQ : Q ∈ unitary (Matrix ι ι α))
+    (hQR : T = Q * R) (j : ι) :
+    ∑ i, star (Q i n) * T i j = R n j := by
   simpa only [Matrix.mul_apply, conjTranspose_apply] using
-    congr_fun₂ (conjTranspose_mul_sub_smul_one_of_shiftedQR hQ hQR) n j
+    congr_fun₂ (conjTranspose_mul_of_QR hQ hQR) n j
+
+end
+
+variable [Ring α] [StarRing α] {T Q R : Matrix ι ι α} {w : α}
 
 /-- If row `n` of a Hermitian matrix is supported on `m` and `n`, the diagonal entry `R n n`
 of its shifted QR factorization has just two contributions. -/
@@ -232,7 +238,7 @@ theorem shiftedQRFactor_apply_diag_of_sparse_row (hmn : m ≠ n) (hT : T.IsHermi
     (hTn : ∀ j, j ≠ m → j ≠ n → T n j = 0) (hQ : Q ∈ unitary (Matrix ι ι α))
     (hQR : T - w • 1 = Q * R) :
     R n n = star (Q m n) * star (T n m) + star (Q n n) * (T n n - w) := by
-  rw [← sum_star_mul_apply_of_shiftedQR hQ hQR, Fintype.sum_eq_add m n hmn fun i hi ↦ ?_]
+  rw [← sum_star_mul_apply_of_QR hQ hQR, Fintype.sum_eq_add m n hmn fun i hi ↦ ?_]
   · simp only [Matrix.sub_apply, Matrix.smul_apply, one_apply_ne hmn, one_apply_eq, hT.apply,
       smul_eq_mul, mul_zero, mul_one, sub_zero]
   · rw [Matrix.sub_apply, ← hT.apply, hTn i hi.1 hi.2]
@@ -259,7 +265,7 @@ theorem shiftedQRStep_eq_conjTranspose_mul_mul {H Q R : Matrix n n α} (s : α)
     (hQ : Q ∈ unitary (Matrix n n α)) (hQR : H - s • 1 = Q * R) :
     R * Q + s • 1 = Qᴴ * H * Q := by
   have hs : Qᴴ * Q = 1 := Unitary.star_mul_self_of_mem hQ
-  have hR := (conjTranspose_mul_sub_smul_one_of_shiftedQR hQ hQR).symm
+  have hR := (conjTranspose_mul_of_QR hQ hQR).symm
   simp [hR, Matrix.mul_sub, Matrix.sub_mul, hs]
 
 /-- A shifted QR step `R * Q + k • 1` from `H - k • 1 = Q * R` with `Q` unitary is Hermitian
@@ -304,8 +310,7 @@ variable [Semiring α] [StarRing α] {A : Matrix n n α} {B Q R : ℕ → Matrix
 /-- One step of a QR iteration is a unitary similarity: `B (k + 1) = (Q k)ᴴ * B k * Q k`. -/
 theorem succ_eq_conjTranspose_mul_mul [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :
     B (k + 1) = (Q k)ᴴ * B k * Q k := by
-  have hs : (Q k)ᴴ * Q k = 1 := Unitary.star_mul_self_of_mem (h.mem_unitary k)
-  rw [h.succ, h.eq_mul, ← Matrix.mul_assoc, hs, Matrix.one_mul]
+  rw [h.succ, conjTranspose_mul_of_QR (h.mem_unitary k) (h.eq_mul k)]
 
 /-- The accumulated unitary factor `Q 0 * ⋯ * Q (k - 1)` of a QR iteration is unitary. -/
 theorem accumulatedQ_mem_unitary [LT n] (h : IsQRIteration A B Q R) (k : ℕ) :

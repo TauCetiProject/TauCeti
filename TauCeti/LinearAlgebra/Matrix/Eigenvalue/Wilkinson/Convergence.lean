@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.HessenbergQRStep
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.Wilkinson.Shift
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Matrix.UnitaryGroup.SchurHorn
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Convergence of the QR algorithm with Wilkinson's shift
@@ -72,7 +72,7 @@ private theorem mul_sum_eq_mul_apply_last (hT : T.IsHermitian)
     intro i hi
     have him : i ≠ m := by simpa using hi
     rw [hTn i him him, star_zero, mul_zero]
-  have h := sum_star_mul_apply_of_shiftedQR (n := n) hQ hQR m
+  have h := sum_star_mul_apply_of_QR (n := n) hQ hQR m
   rw [← Finset.sum_add_sum_compl {m, n}, Finset.sum_pair hmn, hRn] at h
   have hs : ∑ i ∈ ({m, n}ᶜ : Finset ι), star (Q i n) * (T - (w : 𝕜) • 1) i m =
       ∑ i ∈ {m, n}ᶜ, star (Q i n) * star (T m i) := by
@@ -226,14 +226,13 @@ theorem tendsto_wilkinson_of_apply_last_eq_zero (hA : A.IsHermitian)
       (fun j hj ↦ h.isUpperTriangular i (Fin.lt_last_iff_ne_last.2 hj))
       (hk i ▸ h.sub_smul_one_eq_mul i) rfl (hk i ▸ h.succ i) (hrow (i + 1))
   have hG (i : ℕ) : G i ≤ (1 / 2) ^ i * G 0 := le_geom (by norm_num) i fun j _ ↦ (hstep j).2
-  have hlim : Tendsto (fun i ↦ (‖B (i + 1) (Fin.last (n + 1)) (Fin.last n).castSucc‖ ^ 2) ^ 3)
-      atTop (𝓝 0) := by
-    refine squeeze_zero (fun _ ↦ by positivity) (fun i ↦ (hstep i).1.trans (hG i)) ?_
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
+  rw [← tendsto_add_atTop_iff_nat 1]
+  refine tendsto_of_dist_pow_le_of_tendsto_zero (n := 2 * 3)
+    (g := fun i ↦ (1 / 2) ^ i * G 0) (Eventually.of_forall fun i ↦ ?_) ?_
+  · rw [dist_zero_right, pow_mul]
+    exact (hstep i).1.trans (hG i)
+  · simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
       (by norm_num : (1 / 2 : ℝ) < 1)).mul_const (G 0)
-  rw [← tendsto_add_atTop_iff_nat 1, tendsto_zero_iff_norm_tendsto_zero]
-  refine (hlim.rpow_const_nhds_zero (p := ((6 : ℕ) : ℝ)⁻¹) (by positivity)).congr fun i ↦ ?_
-  rw [← pow_mul, Real.pow_rpow_inv_natCast (norm_nonneg _) (by norm_num)]
 
 /-- **Wilkinson's theorem for Hermitian matrices.** Let `A` be a Hermitian unreduced upper
 Hessenberg (hence tridiagonal) matrix of order at least `2` over `ℝ` or `ℂ`. If every step of the
