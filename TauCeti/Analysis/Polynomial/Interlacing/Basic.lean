@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Order.Fin.Interlacing
@@ -60,6 +61,7 @@ Only the comparison of second largest roots with largest roots enters the proof.
 ## Main results
 
 * `Polynomial.sortedRoots_list_prod_X_sub_C`: the sorted roots of a product of linear factors.
+* `Polynomial.sortedRoots_X_sq_sub_C`: the sorted roots of `X² - a` for `a ≥ 0` are `√a, -√a`.
 * `Polynomial.Splits.aeval_eq_prod_sortedRoots_getD`: evaluate via the sorted roots.
 * `Polynomial.lt_countP_roots_iff_le_sortedRoots_getD`: the sorted roots through root counts.
 * `Polynomial.exists_Icc_forall_mem_roots_eq`: a point has a closed interval around it, with
@@ -143,6 +145,20 @@ theorem sortedRoots_list_prod_X_sub_C {l : List ℝ} (hl : l.Pairwise (· ≥ ·
     (l.map fun a ↦ X - C a).prod.sortedRoots = l := by
   rw [sortedRoots_eq_iff, ← Multiset.prod_coe, ← Multiset.map_coe, roots_multiset_prod_X_sub_C]
   exact ⟨hl, rfl⟩
+
+/-- `X² - a = (X - √a)(X - (-√a))` for a real number `a ≥ 0`. -/
+theorem X_sq_sub_C_eq_mul_sqrt {a : ℝ} (ha : 0 ≤ a) :
+    X ^ 2 - C a = (X - C √a) * (X - C (-√a)) := by
+  have h : C √a * C √a = C a := by rw [← C_mul, Real.mul_self_sqrt ha]
+  rw [C_neg]
+  linear_combination h
+
+/-- The sorted roots of `X² - a`, for a real number `a ≥ 0`, are `√a, -√a`. -/
+theorem sortedRoots_X_sq_sub_C {a : ℝ} (ha : 0 ≤ a) :
+    (X ^ 2 - C a).sortedRoots = [√a, -√a] := by
+  rw [← sortedRoots_list_prod_X_sub_C (l := [√a, -√a]) (by simp [Real.sqrt_nonneg]),
+    X_sq_sub_C_eq_mul_sqrt ha]
+  simp
 
 /-- Within range, each entry of `p.sortedRoots` is at most the one before it. -/
 theorem sortedRoots_getD_succ_le_getD {j : ℕ} (hj : j + 1 < p.sortedRoots.length) :

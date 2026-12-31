@@ -51,19 +51,6 @@ open Finset Polynomial SimpleGraph TauCeti
 
 namespace TauCeti.Examples.MatchingPolynomial
 
-/-- `X² - a = (X - √a)(X + √a)` for `a ≥ 0`. -/
-private theorem X_sq_sub_C_eq {a : ℝ} (ha : 0 ≤ a) :
-    X ^ 2 - C a = (X - C √a) * (X - C (-√a)) := by
-  have h : C √a * C √a = C a := by rw [← C_mul, Real.mul_self_sqrt ha]
-  rw [C_neg]
-  linear_combination h
-
-/-- `X⁴ - s X² + p = (X² - α)(X² - β)` when `α + β = s` and `α β = p`. -/
-private theorem X_pow_four_sub_eq {α β s p : ℝ} (hs : α + β = s) (hp : α * β = p) :
-    X ^ 4 - C s * X ^ 2 + C p = (X ^ 2 - C α) * (X ^ 2 - C β) := by
-  rw [← hs, ← hp, C_add, C_mul]
-  ring
-
 /-! ### Interlacing on the path with three vertices -/
 
 /-- The roots of `μ = x³ - 2x` for the path on three vertices are `√2, 0, -√2`. -/
@@ -74,7 +61,7 @@ theorem sortedRoots_matchingPolynomial_pathGraph_three :
     matchingPolynomial_pathGraph_three]
   congr 1
   simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow, map_X,
-    Polynomial.map_ofNat, e, X_sq_sub_C_eq zero_le_two]
+    Polynomial.map_ofNat, e, X_sq_sub_C_eq_mul_sqrt zero_le_two]
   simp
   ring
 
@@ -98,10 +85,7 @@ theorem sortedRoots_matchingPolynomial_pathGraph_three_induce_compl_zero :
     rw [matchingPolynomial_eq_sum_getD _ 2 (Nat.card_eq_fintype_card.trans (by decide)) [1, 1]
       (by rw [map_range_matchingCount]; decide +kernel)]
     simp [sum_range_succ, sub_eq_add_neg]
-  rw [this, ← sortedRoots_list_prod_X_sub_C (l := [1, -1]) (by norm_num)]
-  congr 1
-  simp
-  ring
+  simpa [this] using sortedRoots_X_sq_sub_C zero_le_one
 
 -- Deleting the middle vertex: `√2 ≥ 0 ≥ 0` and `0 ≥ 0 ≥ -√2`.
 example : Interlaces
@@ -179,8 +163,9 @@ theorem sortedRoots_matchingPolynomial_top_fin_four :
   have h6' : 0 ≤ √6 := Real.sqrt_nonneg 6
   have hs : √6 * √6 = 6 := Real.mul_self_sqrt (by norm_num)
   have e : (X ^ 4 - 6 * X ^ 2 + 3 : ℝ[X]) = (X ^ 2 - C (3 + √6)) * (X ^ 2 - C (3 - √6)) := by
-    rw [← X_pow_four_sub_eq (s := 6) (p := 3) (by ring) (by linear_combination -hs)]
-    simp [C_ofNat]
+    have hC : (C √6 * C √6 : ℝ[X]) = 6 := by rw [← C_mul, hs, C_ofNat]
+    simp only [C_add, C_sub, C_ofNat]
+    linear_combination hC
   have hle : √(3 - √6) ≤ √(3 + √6) := Real.sqrt_le_sqrt (by linarith)
   have h0 : 0 ≤ √(3 - √6) := Real.sqrt_nonneg _
   rw [← sortedRoots_list_prod_X_sub_C (l := [√(3 + √6), √(3 - √6), -√(3 - √6), -√(3 + √6)])
@@ -189,7 +174,7 @@ theorem sortedRoots_matchingPolynomial_top_fin_four :
   congr 1
   simp only [Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_X,
     Polynomial.map_ofNat]
-  rw [e, X_sq_sub_C_eq (by linarith), X_sq_sub_C_eq (by linarith)]
+  rw [e, X_sq_sub_C_eq_mul_sqrt (by linarith), X_sq_sub_C_eq_mul_sqrt (by linarith)]
   simp
   ring
 
@@ -268,9 +253,11 @@ theorem sortedRoots_matchingPolynomial_cycleGraph_five :
   have hs : √5 * √5 = 5 := Real.mul_self_sqrt (by norm_num)
   have e : (X ^ 5 - 5 * X ^ 3 + 5 * X : ℝ[X]) =
       X * ((X ^ 2 - C ((5 + √5) / 2)) * (X ^ 2 - C ((5 - √5) / 2))) := by
-    rw [← X_pow_four_sub_eq (s := 5) (p := 5) (by ring) (by linear_combination -hs / 4)]
-    simp [C_ofNat]
-    ring
+    have hadd : (C ((5 + √5) / 2) + C ((5 - √5) / 2) : ℝ[X]) = 5 := by
+      rw [← C_add, ← C_ofNat]; congr 1; ring
+    have hmul : (C ((5 + √5) / 2) * C ((5 - √5) / 2) : ℝ[X]) = 5 := by
+      rw [← C_mul, ← C_ofNat]; congr 1; linear_combination -hs / 4
+    linear_combination X ^ 3 * hadd - X * hmul
   have hle : √((5 - √5) / 2) ≤ √((5 + √5) / 2) := Real.sqrt_le_sqrt (by linarith)
   have h0 : 0 ≤ √((5 - √5) / 2) := Real.sqrt_nonneg _
   rw [← sortedRoots_list_prod_X_sub_C
@@ -282,7 +269,7 @@ theorem sortedRoots_matchingPolynomial_cycleGraph_five :
   congr 1
   simp only [Polynomial.map_sub, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, map_X,
     Polynomial.map_ofNat]
-  rw [e, X_sq_sub_C_eq (by linarith), X_sq_sub_C_eq (by linarith)]
+  rw [e, X_sq_sub_C_eq_mul_sqrt (by linarith), X_sq_sub_C_eq_mul_sqrt (by linarith)]
   simp
   ring
 
