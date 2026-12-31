@@ -12,12 +12,8 @@ public import TauCeti.NumberTheory.Redei.MinimalRamification
 import Mathlib.Tactic.NormNum.LegendreSymbol
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.NumberTheory.FundamentalDiscriminant
-import TauCeti.NumberTheory.HilbertSymbol.RationalConic
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
-import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.LocalSquareClass
-import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
-import TauCeti.NumberTheory.Multiquadratic.SquareClass.Rational
-import TauCeti.NumberTheory.QuadraticForm.Global.Ternary.Rat
+import TauCeti.NumberTheory.QuadraticForm.Global.Ternary.Discriminant
 import TauCeti.NumberTheory.Redei.Existence
 
 /-!
@@ -54,8 +50,6 @@ does not commute with `σ`. This argument is
 * `Int.IsSecondKind.div`: `D / d₁` is of the second kind when `d₁` is.
 * `Int.IsSecondKind.isCoprime`, `Int.IsSecondKind.isFundamentalDiscr_self`: the two factors
   are coprime, and `D` is a fundamental discriminant.
-* `TauCeti.conicSymbol_eq_one_of_forall_kroneckerSym_eq_one`: the conic of `(a, b)` has a
-  rational point when the primes dividing one of the two discriminants split in the other field.
 * `Int.IsSecondKind.isUnramifiedOverQuadAt`: for `d₁` of the second kind, every minimally
   ramified field for the squarefree parts of `d₁` and `D / d₁` is unramified over `ℚ(√D)` at every
   prime.
@@ -162,73 +156,6 @@ end Definition
 
 end Int
 
-namespace TauCeti
-
-/-! ### From splitting primes to unramified conic fields -/
-
-section Forward
-
-variable {a b : ℤ}
-
-/-- **Solubility.** Let `a` and `b` be integers such that every prime dividing the discriminant of
-one of the fields `ℚ(√a)`, `ℚ(√b)` splits in the other. Then the conic `a x² + b y² = 1` has a
-rational point. Here the discriminants are given by `TauCeti.Multiquadratic.fundamentalDiscriminant`
-and splitting by the Kronecker symbol; for squarefree `a` and `b` they have their usual meaning. -/
-theorem conicSymbol_eq_one_of_forall_kroneckerSym_eq_one
-    (hab : ∀ p : ℕ, p.Prime → (p : ℤ) ∣ fundamentalDiscriminant a →
-      kroneckerSym (fundamentalDiscriminant b) p = 1)
-    (hba : ∀ p : ℕ, p.Prime → (p : ℤ) ∣ fundamentalDiscriminant b →
-      kroneckerSym (fundamentalDiscriminant a) p = 1) : conicSymbol ℚ (a : ℚ) b = 1 := by
-  rw [Rat.conicSymbol_eq_one_iff_forall_padic]
-  intro p hp
-  rw [Rat.cast_intCast, Rat.cast_intCast]
-  by_cases hpa : (p : ℤ) ∣ fundamentalDiscriminant a
-  · have h := hab p hp.out hpa
-    exact conicSymbol_eq_one_of_isSquare_right _
-      (Int.cast_ne_zero.mpr
-        (ne_zero_of_kroneckerSym_fundamentalDiscriminant_eq_one hp.out.ne_one h))
-      (isSquare_intCast_padic_of_kroneckerSym_fundamentalDiscriminant_eq_one h)
-  by_cases hpb : (p : ℤ) ∣ fundamentalDiscriminant b
-  · have h := hba p hp.out hpb
-    exact conicSymbol_eq_one_of_isSquare_left _
-      (Int.cast_ne_zero.mpr
-        (ne_zero_of_kroneckerSym_fundamentalDiscriminant_eq_one hp.out.ne_one h))
-      (isSquare_intCast_padic_of_kroneckerSym_fundamentalDiscriminant_eq_one h)
-  · exact conicSymbol_padic_eq_one_of_not_dvd_fundamentalDiscriminant hpa hpb
-
-/-- **Minimally ramified fields that are unramified at a prime.** Let `a` and `b` be integers and
-`p` a prime such that if `p` divides one of `fundamentalDiscriminant a` and
-`fundamentalDiscriminant b`, then the Kronecker symbol of the other one at `p` is `1`. Then a
-minimally ramified field for `(a, b)` is unramified over `ℚ(√(ab))` at `p`. For squarefree `a`
-and `b` the hypotheses say that if `p` ramifies in one of the fields `ℚ(√a)`, `ℚ(√b)`, then it
-splits in the other. -/
-theorem IsMinRamified.isUnramifiedOverQuadAt_of_kroneckerSym_eq_one {F : Type*} [Field F]
-    [Algebra ℚ F] (h : IsMinRamified a b F) (p : ℕ) [hp : Fact p.Prime]
-    (hab : (p : ℤ) ∣ fundamentalDiscriminant a → kroneckerSym (fundamentalDiscriminant b) p = 1)
-    (hba : (p : ℤ) ∣ fundamentalDiscriminant b → kroneckerSym (fundamentalDiscriminant a) p = 1) :
-    IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F p := by
-  obtain ⟨x, y, z, h⟩ := isMinRamified_iff.mp h
-  rcases eq_or_ne p 2 with rfl | hp2
-  · refine h.isUnramifiedOverQuadAt_two ?_
-    by_cases h2a : (2 : ℤ) ∣ fundamentalDiscriminant a
-    · exact .inr (.inr
-        (emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one (hab h2a)))
-    by_cases h2b : (2 : ℤ) ∣ fundamentalDiscriminant b
-    · exact .inr (.inl
-        (emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one (hba h2b)))
-    · exact .inl ⟨(two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one a).mp h2a,
-        (two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one b).mp h2b⟩
-  · refine h.isUnramifiedOverQuadAt_of_ne_two p hp2 fun ⟨hpa, hpb⟩ ↦ ?_
-    have h0 : kroneckerSym (fundamentalDiscriminant b) p = 0 := kroneckerSym_eq_zero_iff.mpr
-      fun h1 ↦ hp.out.ne_one <| Nat.dvd_one.mp <| h1 ▸ Int.natCast_dvd_natCast.mp
-        (Int.dvd_coe_gcd (hpb.trans (dvd_fundamentalDiscriminant b)) dvd_rfl)
-    rw [hab (hpa.trans (dvd_fundamentalDiscriminant a))] at h0
-    exact one_ne_zero h0
-
-end Forward
-
-end TauCeti
-
 /-! ### The second kind and unramified conic fields -/
 
 section Main
@@ -297,10 +224,14 @@ theorem TauCeti.IsConicFieldOf.isSecondKind {F : Type*} [Field F] [CharZero F] {
   refine ⟨hd, h1, h2, hd1, hdD, fun p hp hpd ↦ ?_, fun p hp hpd ↦ ?_⟩ <;>
   have : Fact p.Prime := ⟨hp⟩
   · rw [← h2.fundamentalDiscriminant_squarefreePart]
-    exact h.kroneckerSym_fundamentalDiscriminant_eq_one hsq1 hsq2
+    exact h.kroneckerSym_fundamentalDiscriminant_eq_one
+      (Int.squarefree_iff_prime_sq_not_dvd.mp hsq1 p hp)
+      (Int.squarefree_iff_prime_sq_not_dvd.mp hsq2 p hp)
       (by rwa [h1.fundamentalDiscriminant_squarefreePart]) (hur p)
   · rw [← h1.fundamentalDiscriminant_squarefreePart]
-    exact (h.swap hns1 hns2).kroneckerSym_fundamentalDiscriminant_eq_one hsq2 hsq1
+    exact (h.swap hns1 hns2).kroneckerSym_fundamentalDiscriminant_eq_one
+      (Int.squarefree_iff_prime_sq_not_dvd.mp hsq2 p hp)
+      (Int.squarefree_iff_prime_sq_not_dvd.mp hsq1 p hp)
       (by rwa [h2.fundamentalDiscriminant_squarefreePart]) (by rw [mul_comm]; exact hur p)
 
 /-- **The second kind and unramified conic fields.** Let `d₁ ∉ {1, D}` be a divisor of `D` such that

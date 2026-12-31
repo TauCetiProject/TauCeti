@@ -186,10 +186,9 @@ theorem isSquare_intCast_padic_of_kroneckerSym_fundamentalDiscriminant_eq_one {d
       rw [map_intCast]
       simpa using (ZMod.intCast_eq_intCast_iff' d 1 8).mpr (by omega))
     simpa using hsq.map (algebraMap ℤ_[2] ℚ_[2])
-  · rw [kroneckerSym_eq_legendreSym _ _ hp2, legendreSym_fundamentalDiscriminant d hp2] at h
-    have hpd : ¬(p : ℤ) ∣ d := fun hpd ↦ by
-      rw [(legendreSym.eq_zero_iff _ _).mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hpd)] at h
-      exact zero_ne_one h
+  · have hpd : ¬(p : ℤ) ∣ d := not_dvd_of_kroneckerSym_fundamentalDiscriminant_ne_zero
+      (Fact.out : p.Prime).ne_one (h.trans_ne one_ne_zero)
+    rw [kroneckerSym_eq_legendreSym _ _ hp2, legendreSym_fundamentalDiscriminant d hp2] at h
     exact (Padic.isSquare_intCast_iff_legendreSym_eq_one hp2 hpd).mpr h
 
 /-- Infinitely many negative fundamental discriminants have 2 and all primes in `T`

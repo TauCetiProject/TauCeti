@@ -81,14 +81,12 @@ theorem emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one {d 
   rw [kroneckerSym_two_right, ZMod.χ₈_int_eq_if_mod_eight, fundamentalDiscriminant_def] at h
   split_ifs at h <;> omega
 
-/-- If the Kronecker symbol `(fundamentalDiscriminant d / n)` is `1` at some `n ≠ 1`, then `d` is
-not zero. -/
-theorem ne_zero_of_kroneckerSym_fundamentalDiscriminant_eq_one {d : ℤ} {n : ℕ} (hn : n ≠ 1)
-    (h : kroneckerSym (fundamentalDiscriminant d) n = 1) : d ≠ 0 := by
-  rintro rfl
-  have h0 : kroneckerSym (fundamentalDiscriminant 0) n = 0 :=
-    kroneckerSym_eq_zero_iff.mpr (by simpa [fundamentalDiscriminant_def] using hn)
-  exact zero_ne_one (h0.symm.trans h)
+/-- If the Kronecker symbol `(fundamentalDiscriminant d / n)` is not zero at some `n ≠ 1`, then `n`
+does not divide `d`. In particular `d` is not zero. -/
+theorem not_dvd_of_kroneckerSym_fundamentalDiscriminant_ne_zero {d : ℤ} {n : ℕ} (hn : n ≠ 1)
+    (h : kroneckerSym (fundamentalDiscriminant d) n ≠ 0) : ¬(n : ℤ) ∣ d := fun hd ↦
+  h <| kroneckerSym_eq_zero_iff.mpr fun h1 ↦ hn <| Nat.dvd_one.mp <| h1 ▸
+    Int.natCast_dvd_natCast.mp (Int.dvd_coe_gcd (hd.trans (dvd_fundamentalDiscriminant d)) dvd_rfl)
 
 /-- Modulo an odd natural number `n`, `fundamentalDiscriminant d` is a square if and only if `d`
 is a square. -/

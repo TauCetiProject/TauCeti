@@ -48,9 +48,9 @@ treats the odd primes; `TauCeti.NumberTheory.Redei.DyadicTwist` treats the prime
   unramified in `F` exactly when `β` has even valuation at a prime of `ℚ(√a)` above `p`. So a twist
   by `t ≠ 0` changes whether `p` is unramified exactly when `v_p(t)` is odd.
 
-It also proves a necessary condition at every prime, including `2`: if `a` and `b` are squarefree
-and `ℚ(√(ab)) ⊆ F` is unramified over a prime `p` that ramifies in `ℚ(√a)`, then `p` splits in
-`ℚ(√b)`.
+It also proves a necessary condition at every prime, including `2`: if `ℚ(√(ab)) ⊆ F` is unramified
+over a prime `p` that ramifies in `ℚ(√a)`, then `p` splits in `ℚ(√b)`. Here `a` and `b` are integers
+not divisible by `p²`.
 
 ## Main definitions
 
@@ -84,8 +84,8 @@ and `ℚ(√(ab)) ⊆ F` is unramified over a prime `p` that ramifies in `ℚ(�
   a conic field at an integral point is unramified over `ℚ(√(ab))` at every odd prime that does
   not divide both `a` and `b` and does not divide all coordinates of the point.
 * `TauCeti.IsConicFieldOf.kroneckerSym_fundamentalDiscriminant_eq_one`: the necessary condition, for
-  squarefree `a, b` and any prime `p`. Some inertia element negates `√a`, and it is
-  central in the decomposition group, so no element of that group fixes `√a` and negates `√b`.
+  any prime `p` and integers `a, b` not divisible by `p²`. Some inertia element negates `√a`, and it
+  is central in the decomposition group, so no element of that group fixes `√a` and negates `√b`.
 
 The proofs compute inertia groups. An inertia element at an odd prime cannot change the sign of a
 unit, so it fixes a square root as soon as it fixes an element of the same valuation.
@@ -702,18 +702,20 @@ variable {a b : ℤ} {x y z : ℚ}
 
 namespace IsConicFieldOf
 
-/-- **Unramified conic fields force splitting.** Let `a` and `b` be squarefree and let `F` be a
-conic field of `(a, b)`, at any point. If `F` is unramified over `ℚ(√(ab))` at a prime `p` that
-ramifies in `ℚ(√a)`, then `p` splits in `ℚ(√b)`. -/
+/-- **Unramified conic fields force splitting.** Let `p` be a prime, let `a` and `b` be integers not
+divisible by `p²`, for instance squarefree ones, and let `F` be a conic field of `(a, b)`, at any
+point. If `F` is unramified over `ℚ(√(ab))` at `p` and `p` ramifies in `ℚ(√a)`, then `p` splits in
+`ℚ(√b)`. For such `a` and `b`, ramification and splitting at `p` are given by
+`TauCeti.Multiquadratic.fundamentalDiscriminant` and its Kronecker symbol. -/
 theorem kroneckerSym_fundamentalDiscriminant_eq_one [CharZero F]
-    (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : Squarefree a) (hb : Squarefree b)
+    (h : IsConicFieldOf (a : ℚ) b x y z F) (ha : ¬(p : ℤ) ^ 2 ∣ a) (hb : ¬(p : ℤ) ^ 2 ∣ b)
     (hpa : (p : ℤ) ∣ fundamentalDiscriminant a)
     (hur : IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F p) :
     kroneckerSym (fundamentalDiscriminant b) p = 1 := by
   have : NumberField F := { to_finiteDimensional := h.finiteDimensional }
   have := h.isGalois
-  have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr ha.ne_zero
-  have hb0 : (b : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hb.ne_zero
+  have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr fun h ↦ ha (h ▸ dvd_zero _)
+  have hb0 : (b : ℚ) ≠ 0 := Int.cast_ne_zero.mpr fun h ↦ hb (h ▸ dvd_zero _)
   obtain ⟨-, -, sa, sb, -, hsa, hsb, -⟩ := isConicFieldOf_iff.mp h
   have hsa' : sa ^ 2 = algebraMap ℤ F a := by simpa using hsa
   have hsb' : sb ^ 2 = algebraMap ℤ F b := by simpa using hsb
@@ -731,14 +733,14 @@ theorem kroneckerSym_fundamentalDiscriminant_eq_one [CharZero F]
     (hsq.isUnramifiedOverQuadAt_iff_forall_mem_inertia hs Q).mp hur τ hτ
       (by rw [map_mul, τ.commutes, h1])
   obtain ⟨σ, hσ, hσa⟩ := NumberField.exists_mem_inertia_apply_eq_neg hsa
-    ((mem_ramifiedPrimes_adjoin_iff_dvd_fundamentalDiscriminant ha hsa' hp.out).mpr hpa) Q
+    ((mem_ramifiedPrimes_adjoin_iff_of_not_sq_dvd hp.out ha hsa').mpr hpa) Q
   have hσb : σ sb = sb := (AlgEquiv.apply_eq_or_eq_neg_of_sq_eq σ hsb).resolve_right fun hσb ↦
     hne ha0 hsa (by rw [← hσa, hone hσ (by rw [map_mul, hσa, hσb, neg_mul_neg]),
       AlgEquiv.one_apply])
   -- The prime `p` is unramified in `ℚ(√b)`.
   have hpb : ¬(p : ℤ) ∣ fundamentalDiscriminant b := fun hpb ↦ by
     obtain ⟨τ, hτ, hτb⟩ := NumberField.exists_mem_inertia_apply_eq_neg hsb
-      ((mem_ramifiedPrimes_adjoin_iff_dvd_fundamentalDiscriminant hb hsb' hp.out).mpr hpb) Q
+      ((mem_ramifiedPrimes_adjoin_iff_of_not_sq_dvd hp.out hb hsb').mpr hpb) Q
     rcases AlgEquiv.apply_eq_or_eq_neg_of_sq_eq τ hsa with hτa | hτa
     · have h1 := hone (mul_mem hσ hτ) (by simp [hσa, hσb, hτa, hτb])
       exact hne ha0 hsa (by simpa [hσa, hτa] using (DFunLike.congr_fun h1 sa).symm)

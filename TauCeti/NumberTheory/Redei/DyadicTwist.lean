@@ -11,6 +11,7 @@ import TauCeti.Algebra.Squarefree
 import TauCeti.Data.Int.DivMod
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.Multiquadratic.Dyadic.Inertia
+import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Inertia
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
@@ -49,10 +50,9 @@ over `ℚ`, and no completions. As `b ≡ 1 mod 4`, the group `I` fixes `√b`, 
   is even, the roles of `a` and `b` are exchanged: a conic field of `(a, b)` at `(x, y, z)` is one
   of `(b, a)` at `(2x, 2z, 2y)` (`TauCeti.IsConicFieldOf.swap`), and the argument is applied to
   `2x + 2z √b` in place of `β`, with `c ∈ ℚ(√b)`.
-* *Nonexistence.* If `a ≢ 1 mod 4` and `b ≡ 5 mod 8`, some `σ ∈ I` negates `√a`, and some element
-  `φ` of the decomposition group fixes `√a` and negates `√b`. If `F` were unramified over
-  `ℚ(√(ab))` at `2`, then `σ` and `φ σ φ⁻¹` would agree on `√β`, which contradicts
-  `√β · σ(√β) = ± z √b`.
+* *Nonexistence.* If `a ≢ 1 mod 4` and `b ≡ 5 mod 8`, then `2` ramifies in `ℚ(√a)` and does not
+  split in `ℚ(√b)`, so `F` cannot be unramified over `ℚ(√(ab))` at `2`
+  (`TauCeti.IsConicFieldOf.kroneckerSym_fundamentalDiscriminant_eq_one`).
 
 ## Main results
 
@@ -214,23 +214,15 @@ is. -/
 theorem not_isUnramifiedOverQuadAt_two [CharZero F] (h : IsConicFieldOf (a : ℚ) b x y z F)
     (ha : a % 4 = 2 ∨ a % 4 = 3) (hb : b % 8 = 5) :
     ¬IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F 2 := by
-  have : NumberField F := { to_finiteDimensional := h.finiteDimensional }
-  have := h.isGalois
-  obtain ⟨-, -, sa, sb, -, hsa, hsb, -⟩ := isConicFieldOf_iff.mp h
-  have hsa' : sa ^ 2 = algebraMap ℤ F a := by simpa using hsa
-  have hsb' : sb ^ 2 = algebraMap ℤ F b := by simpa using hsb
-  obtain ⟨Q, _, -, _⟩ := NumberField.exists_prime_ne_zero_liesOver (K := F) 2 Nat.prime_two
-  have : Q.LiesOver (span {(2 : ℤ)}) := by simpa
-  rw [isUnramifiedOverQuadAt_two_squarefreePart_mul_iff (by omega) (by omega)]
   intro hun
-  -- An inertia element negating `√a` and a decomposition element negating only `√b` would commute.
-  obtain ⟨σ, hσ, hσa⟩ :=
-    Multiquadratic.exists_mem_inertia_apply_eq_neg_of_mod_four_eq_two_or_three hsa' ha Q
-  obtain ⟨φ, hφ, hφa, hφb⟩ :=
-    Multiquadratic.exists_mem_stabilizer_apply_eq_self_and_apply_eq_neg hsa' hsb' (by omega) hb Q
-  exact h.not_commute (by exact_mod_cast (by omega : a ≠ 0))
-    (by exact_mod_cast (by omega : b ≠ 0)) hsa hsb hσa hφa hφb
-    (hun.commute_of_mem_inertia Q hσ hφ)
+  -- Otherwise `2`, which ramifies in `ℚ(√a)`, would split in `ℚ(√b)`.
+  have h2a : (2 : ℤ) ∣ Multiquadratic.fundamentalDiscriminant a := by
+    by_contra h2
+    have := (Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one a).mp h2
+    omega
+  have := Multiquadratic.emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one
+    (h.kroneckerSym_fundamentalDiscriminant_eq_one (p := 2) (by omega) (by omega) h2a hun)
+  omega
 
 end IsConicFieldOf
 

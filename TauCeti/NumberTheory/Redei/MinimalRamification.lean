@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 public import TauCeti.NumberTheory.Redei.Ramification
 import TauCeti.NumberTheory.HilbertSymbol.RationalConic
+import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 
 /-!
 # Minimally ramified conic fields
@@ -40,6 +41,9 @@ is `3 mod 4` and the other `5 mod 8`. Two-minimality says that `F = ℚ(√a, �
   is minimally ramified exactly when the conditions at `2` hold.
 * `TauCeti.IsConicFieldOf.isTwoMinimalAt`: a conic field at a point with `x` odd and `y` even is
   two-minimal.
+* `TauCeti.IsMinRamified.isUnramifiedOverQuadAt_of_kroneckerSym_eq_one`: a field minimally ramified
+  for `(a, b)` is unramified over `ℚ(√(ab))` at a prime `p` such that if `p` ramifies in one of the
+  fields `ℚ(√a)`, `ℚ(√b)`, then it splits in the other.
 * `TauCeti.IsMinRamified.dvd_of_mem_ramifiedPrimes`: the primes ramified in a field minimally
   ramified for `(a, a)` divide `a`.
 * `TauCeti.IsConicFieldOf.isTwoMinimalAt_of_two_mul`: for `a ≡ 3 mod 4`, so is a conic field at a
@@ -174,6 +178,33 @@ theorem isMinRamified_comm (ha : ¬IsSquare a) (hb : ¬IsSquare b) :
     IsMinRamified a b F ↔ IsMinRamified b a F :=
   ⟨fun ⟨_, _, _, h⟩ ↦ (h.swap ha hb).isMinRamified,
     fun ⟨_, _, _, h⟩ ↦ (h.swap hb ha).isMinRamified⟩
+
+open Multiquadratic in
+/-- **Minimally ramified fields that are unramified at a prime.** Let `a` and `b` be integers and
+`p` a prime such that if `p` divides one of `fundamentalDiscriminant a` and
+`fundamentalDiscriminant b`, then the Kronecker symbol of the other one at `p` is `1`. Then a
+minimally ramified field for `(a, b)` is unramified over `ℚ(√(ab))` at `p`. For squarefree `a`
+and `b` the hypotheses say that if `p` ramifies in one of the fields `ℚ(√a)`, `ℚ(√b)`, then it
+splits in the other. -/
+theorem IsMinRamified.isUnramifiedOverQuadAt_of_kroneckerSym_eq_one (h : IsMinRamified a b F)
+    (p : ℕ) [hp : Fact p.Prime]
+    (hab : (p : ℤ) ∣ fundamentalDiscriminant a → kroneckerSym (fundamentalDiscriminant b) p = 1)
+    (hba : (p : ℤ) ∣ fundamentalDiscriminant b → kroneckerSym (fundamentalDiscriminant a) p = 1) :
+    IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F p := by
+  obtain ⟨x, y, z, h⟩ := isMinRamified_iff.mp h
+  rcases eq_or_ne p 2 with rfl | hp2
+  · refine h.isUnramifiedOverQuadAt_two ?_
+    by_cases h2a : (2 : ℤ) ∣ fundamentalDiscriminant a
+    · exact .inr (.inr
+        (emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one (hab h2a)))
+    by_cases h2b : (2 : ℤ) ∣ fundamentalDiscriminant b
+    · exact .inr (.inl
+        (emod_eight_eq_one_of_kroneckerSym_fundamentalDiscriminant_two_eq_one (hba h2b)))
+    · exact .inl ⟨(two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one a).mp h2a,
+        (two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one b).mp h2b⟩
+  · exact h.isUnramifiedOverQuadAt_of_ne_two p hp2 fun ⟨hpa, hpb⟩ ↦
+      not_dvd_of_kroneckerSym_fundamentalDiscriminant_ne_zero hp.out.ne_one
+        ((hab (hpa.trans (dvd_fundamentalDiscriminant a))).trans_ne one_ne_zero) hpb
 
 end Algebra
 
