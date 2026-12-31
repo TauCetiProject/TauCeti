@@ -19,8 +19,8 @@ objects are known explicitly, but its weak equivalences are not.
 
 ## Main results
 
-* `ModelCategory.weakEquivalences_le_of_cofibrations_eq_of_fibrantObjects_ge`: for fixed
-  cofibrations, fewer fibrant objects mean more weak equivalences.
+* `ModelCategory.weakEquivalences_le_of_cofibrations_ge_of_fibrantObjects_ge`: fewer cofibrations
+  and fewer fibrant objects mean more weak equivalences.
 * `ModelCategory.weakEquivalences_eq`: equal cofibrations and fibrant objects give equal weak
   equivalences.
 * `ModelCategory.rightHomotopyClassEquivOfCofibrationsEq`: the comparison of right homotopy classes
@@ -42,21 +42,6 @@ namespace HomotopicalAlgebra
 universe v u
 
 variable {C : Type u} [Category.{v} C]
-
-namespace CategoryWithCofibrations
-
-/-- In a category with an initial object, the cofibrant objects depend only on the class of
-cofibrations. -/
-lemma isCofibrant_iff_of_cofibrations_eq [HasInitial C] (M₁ M₂ : CategoryWithCofibrations C)
-    (hcof : (letI := M₁; HomotopicalAlgebra.cofibrations C) =
-      (letI := M₂; HomotopicalAlgebra.cofibrations C)) (X : C) :
-    (letI := M₁; IsCofibrant X) ↔ (letI := M₂; IsCofibrant X) := by
-  let _ := M₁
-  rw [isCofibrant_iff]
-  let _ := M₂
-  rw [isCofibrant_iff, cofibration_iff, cofibration_iff, hcof]
-
-end CategoryWithCofibrations
 
 namespace ModelCategory
 
@@ -139,81 +124,84 @@ lemma rightHomotopyClassEquivOfCofibrationsEq_precomp (M₁ M₂ : ModelCategory
   obtain ⟨g, rfl⟩ := (letI := M₁; RightHomotopyClass.mk_surjective g)
   simp only [RightHomotopyClass.precomp_mk, rightHomotopyClassEquivOfCofibrationsEq_mk]
 
-/-- Let `M₁` and `M₂` have the same cofibrations, and let `Z` be fibrant in both. Then
-precomposition with `f : X ⟶ Y` is bijective on right homotopy classes of maps into `Z` for `M₁`
-exactly when it is for `M₂`. -/
-private lemma bijective_rightHomotopyClass_precomp_iff_of_cofibrations_eq (M₁ M₂ : ModelCategory C)
-    (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
-    {X Y Z : C} (hZ₁ : letI := M₁; IsFibrant Z) (hZ₂ : letI := M₂; IsFibrant Z) (f : X ⟶ Y) :
-    (letI := M₁; Function.Bijective
-      (fun (g : RightHomotopyClass Y Z) => g.precomp f)) ↔
-    (letI := M₂; Function.Bijective
-      (fun (g : RightHomotopyClass Y Z) => g.precomp f)) := by
-  let eY := rightHomotopyClassEquivOfCofibrationsEq (X := Y) M₁ M₂ hcof hZ₁ hZ₂
-  let eX := rightHomotopyClassEquivOfCofibrationsEq (X := X) M₁ M₂ hcof hZ₁ hZ₂
-  have hfun : (eX ∘ (letI := M₁; fun (g : RightHomotopyClass Y Z) => g.precomp f)) =
-      ((letI := M₂; fun (g : RightHomotopyClass Y Z) => g.precomp f) ∘ eY) :=
-    funext (rightHomotopyClassEquivOfCofibrationsEq_precomp M₁ M₂ hcof hZ₁ hZ₂ f)
-  rw [← Function.Bijective.of_comp_iff' eX.bijective, hfun,
-    Function.Bijective.of_comp_iff _ eY.bijective]
-
-/-- Let `M₁` and `M₂` have the same cofibrations, and let every fibrant object of `M₂` be fibrant
-in `M₁`. Then a weak equivalence of `M₁` between cofibrant objects is a weak equivalence of `M₂`. -/
-private lemma weakEquivalence_of_cofibrations_eq_of_fibrantObjects_ge_of_isCofibrant
+/-- Let every cofibration of `M₂` be a cofibration of `M₁`, and let every fibrant object of `M₂` be
+fibrant in `M₁`. Then a trivial cofibration of `M₁` is a weak equivalence of `M₂`. -/
+private lemma weakEquivalence_of_cofibrations_ge_of_fibrantObjects_ge_of_trivialCofibrations
     (M₁ M₂ : ModelCategory C)
-    (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
+    (hcof : (letI := M₂; cofibrations C) ≤ (letI := M₁; cofibrations C))
     (hfib : (letI := M₂; fibrantObjects C) ≤ (letI := M₁; fibrantObjects C))
-    {X Y : C} (hX : letI := M₁; IsCofibrant X) (hY : letI := M₁; IsCofibrant Y)
-    (f : X ⟶ Y) (hf : letI := M₁; WeakEquivalence f) :
-    letI := M₂; WeakEquivalence f := by
-  have hX₂ := (M₁.categoryWithCofibrations.isCofibrant_iff_of_cofibrations_eq
-    M₂.categoryWithCofibrations hcof X).1 hX
-  have hY₂ := (M₁.categoryWithCofibrations.isCofibrant_iff_of_cofibrations_eq
-    M₂.categoryWithCofibrations hcof Y).1 hY
-  let _ := M₂
-  let _ : IsCofibrant X := hX₂
-  let _ : IsCofibrant Y := hY₂
-  apply (weakEquivalence_iff_bijective_rightHomotopyClass_precomp f).2
-  intro Z hZ₂
-  have hZ₁ : (letI := M₁; IsFibrant Z) := hfib Z hZ₂
-  have hb₁ : (letI := M₁; Function.Bijective
-      (fun (g : RightHomotopyClass Y Z) => g.precomp f)) := by
+    {A B : C} (i : A ⟶ B) (hi : letI := M₁; trivialCofibrations C i) :
+    letI := M₂; WeakEquivalence i := by
+  -- Maps from `A` to a fibrant object `Z` of `M₂` extend along `i`, uniquely up to homotopy.
+  have hpre {Z : C} (hZ : letI := M₂; IsFibrant Z) :
+      letI := M₁; Function.Bijective (fun g : RightHomotopyClass B Z ↦ g.precomp i) := by
     let _ := M₁
-    let _ : IsCofibrant X := hX
-    let _ : IsCofibrant Y := hY
-    exact (weakEquivalence_iff_bijective_rightHomotopyClass_precomp f).1 hf Z hZ₁
-  exact (bijective_rightHomotopyClass_precomp_iff_of_cofibrations_eq M₁ M₂ hcof
-    hZ₁ hZ₂ f).1 hb₁
+    let _ : IsFibrant Z := hfib Z hZ
+    let _ : Cofibration i := ((mem_trivialCofibrations_iff i).1 hi).1
+    let _ : WeakEquivalence i := ((mem_trivialCofibrations_iff i).1 hi).2
+    exact RightHomotopyClass.precomp_bijective_of_cofibration_of_weakEquivalence Z i
+  have hext {Z : C} (hZ : letI := M₂; IsFibrant Z) (u : A ⟶ Z) : ∃ r : B ⟶ Z, i ≫ r = u := by
+    let _ := M₁
+    let _ : IsFibrant Z := hfib Z hZ
+    let _ : Cofibration i := ((mem_trivialCofibrations_iff i).1 hi).1
+    let _ : WeakEquivalence i := ((mem_trivialCofibrations_iff i).1 hi).2
+    have sq : CommSq u i (terminal.from Z) (terminal.from B) := ⟨terminal.hom_ext _ _⟩
+    exact ⟨sq.lift, sq.fac_left⟩
+  have huniq {Z : C} (hZ : letI := M₂; IsFibrant Z) {g g' : B ⟶ Z} (h : i ≫ g = i ≫ g') :
+      letI := M₂; RightHomotopyRel g g' := by
+    refine rightHomotopyRel_of_cofibrations_ge M₁ M₂ hcof (hfib Z hZ) ?_
+    let _ := M₁
+    let _ : IsFibrant Z := hfib Z hZ
+    exact (RightHomotopyClass.mk_eq_mk_iff g g').1 ((hpre hZ).1 (by simp [h]))
+  let _ := M₂
+  -- `r` extends the fibrant replacement `A ⟶ A'`, and `r ≫ s` is homotopic to that of `B`. So a
+  -- localization `L` inverts `i ≫ r` and `r ≫ s`, hence `r` and `i`.
+  let L := (weakEquivalences C).Q
+  let s := FibrantObject.HoCat.resolutionMap i
+  obtain ⟨r, hr⟩ := hext (Z := FibrantObject.HoCat.resolutionObj A) inferInstance
+    (FibrantObject.HoCat.iResolutionObj A)
+  have hrs : RightHomotopyRel (r ≫ s) (FibrantObject.HoCat.iResolutionObj B) :=
+    huniq inferInstance <| by
+      rw [reassoc_of% hr]
+      exact FibrantObject.HoCat.resolutionMap_fac i
+  have hL {X Y : C} (w : X ⟶ Y) [WeakEquivalence w] : IsIso (L.map w) :=
+    Localization.inverts L (weakEquivalences C) w (mem_weakEquivalences w)
+  have hir : IsIso (L.map i ≫ L.map r) := by
+    rw [← L.map_comp, hr]
+    exact hL _
+  have hrs' : IsIso (L.map r ≫ L.map s) := by
+    rw [← L.map_comp, (RightHomotopyRel.factorsThroughLocalization C hrs).map_eq L]
+    exact hL _
+  have : Mono (L.map r) := mono_of_mono (L.map r) (L.map s)
+  have : IsSplitEpi (L.map r) :=
+    .mk' ⟨inv (L.map i ≫ L.map r) ≫ L.map i, by rw [Category.assoc, IsIso.inv_hom_id]⟩
+  have : IsIso (L.map r) := isIso_of_mono_of_isSplitEpi _
+  exact (weakEquivalence_iff_isIso_map L i).2 (IsIso.of_isIso_comp_right _ (L.map r))
 
-/-- If `M₁` and `M₂` have the same cofibrations and every fibrant object of `M₂` is fibrant in
-`M₁`, then every weak equivalence of `M₁` is a weak equivalence of `M₂`. -/
-lemma weakEquivalences_le_of_cofibrations_eq_of_fibrantObjects_ge (M₁ M₂ : ModelCategory C)
-    (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C))
+/-- If every cofibration of `M₂` is a cofibration of `M₁` and every fibrant object of `M₂` is
+fibrant in `M₁`, then every weak equivalence of `M₁` is a weak equivalence of `M₂`. -/
+lemma weakEquivalences_le_of_cofibrations_ge_of_fibrantObjects_ge (M₁ M₂ : ModelCategory C)
+    (hcof : (letI := M₂; cofibrations C) ≤ (letI := M₁; cofibrations C))
     (hfib : (letI := M₂; fibrantObjects C) ≤ (letI := M₁; fibrantObjects C)) :
     (letI := M₁; weakEquivalences C) ≤ (letI := M₂; weakEquivalences C) := by
   intro X Y f hf
-  let _ := M₁
-  rw [← weakEquivalence_iff] at hf
-  let f₀ := CofibrantObject.HoCat.resolutionMap f
-  let pX := CofibrantObject.HoCat.pResolutionObj X
-  let pY := CofibrantObject.HoCat.pResolutionObj Y
-  have hf₀ : WeakEquivalence f₀ :=
-    (CofibrantObject.HoCat.weakEquivalence_resolutionMap_iff f).2 hf
-  have hX : IsCofibrant (CofibrantObject.HoCat.resolutionObj X) := inferInstance
-  have hY : IsCofibrant (CofibrantObject.HoCat.resolutionObj Y) := inferInstance
-  have hfac : f₀ ≫ pY = pX ≫ f := CofibrantObject.HoCat.resolutionMap_fac f
-  have hpX₁ : trivialFibrations C pX := mem_trivialFibrations pX
-  have hpY₁ : trivialFibrations C pY := mem_trivialFibrations pY
-  have hf₀₂ := weakEquivalence_of_cofibrations_eq_of_fibrantObjects_ge_of_isCofibrant
-    M₁ M₂ hcof hfib hX hY f₀ hf₀
-  have htf := trivialFibrations_le_of_cofibrations_ge M₁ M₂ hcof.ge
-  have hpX₂ : (letI := M₂; trivialFibrations C pX) := htf pX hpX₁
-  have hpY₂ : (letI := M₂; trivialFibrations C pY) := htf pY hpY₁
+  -- Factor `f` in `M₁` as a trivial cofibration followed by a trivial fibration.
+  obtain ⟨Z, i, p, hi, hp, rfl⟩ : ∃ (Z : C) (i : X ⟶ Z) (p : Z ⟶ Y),
+      (letI := M₁; trivialCofibrations C i) ∧ (letI := M₁; trivialFibrations C p) ∧ i ≫ p = f := by
+    let _ := M₁
+    let h := factorizationData (trivialCofibrations C) (fibrations C) f
+    have hi : WeakEquivalence h.i := ((mem_trivialCofibrations_iff h.i).1 h.hi).2
+    have hfac : WeakEquivalence (h.i ≫ h.p) := by rwa [h.fac, weakEquivalence_iff]
+    have hp : WeakEquivalence h.p := (weakEquivalence_precomp_iff h.i h.p).1 hfac
+    exact ⟨h.Z, h.i, h.p, h.hi, (mem_trivialFibrations_iff h.p).2 ⟨(fibration_iff _).2 h.hp, hp⟩,
+      h.fac⟩
+  have hi₂ := weakEquivalence_of_cofibrations_ge_of_fibrantObjects_ge_of_trivialCofibrations
+    M₁ M₂ hcof hfib i hi
+  have hp₂ := trivialFibrations_le_of_cofibrations_ge M₁ M₂ hcof p hp
   let _ := M₂
-  let _ : WeakEquivalence pX := ((mem_trivialFibrations_iff pX).1 hpX₂).2
-  let _ : WeakEquivalence pY := ((mem_trivialFibrations_iff pY).1 hpY₂).2
-  rw [← weakEquivalence_iff, ← weakEquivalence_precomp_iff pX, ← hfac, weakEquivalence_postcomp_iff]
-  exact hf₀₂
+  let _ : WeakEquivalence i := hi₂
+  let _ : WeakEquivalence p := ((mem_trivialFibrations_iff p).1 hp₂).2
+  exact mem_weakEquivalences (i ≫ p)
 
 /-- Two model structures with the same cofibrations and fibrant objects have the same weak
 equivalences. -/
@@ -222,8 +210,8 @@ lemma weakEquivalences_eq (M₁ M₂ : ModelCategory C)
     (hfib : (letI := M₁; fibrantObjects C) = (letI := M₂; fibrantObjects C)) :
     (letI := M₁; weakEquivalences C) = (letI := M₂; weakEquivalences C) :=
   le_antisymm
-    (weakEquivalences_le_of_cofibrations_eq_of_fibrantObjects_ge M₁ M₂ hcof hfib.ge)
-    (weakEquivalences_le_of_cofibrations_eq_of_fibrantObjects_ge M₂ M₁ hcof.symm hfib.le)
+    (weakEquivalences_le_of_cofibrations_ge_of_fibrantObjects_ge M₁ M₂ hcof.ge hfib.ge)
+    (weakEquivalences_le_of_cofibrations_ge_of_fibrantObjects_ge M₂ M₁ hcof.le hfib.le)
 
 /-- Fibrations are determined by the trivial cofibrations. -/
 lemma fibrations_eq (M₁ M₂ : ModelCategory C)
