@@ -37,11 +37,11 @@ to `K` and to `κ`, are geometrically connected; other fibers of `Spec A → Spe
 
 * `TauCeti.IntegralModel.SmoothModel`: a smooth affine `O`-model of an affine `K`-group.
 * `TauCeti.IntegralModel.SmoothModel.isCocomm_coord`: smooth models of commutative groups are
-  commutative.
+  commutative when `O → K` is injective.
 * `TauCeti.IntegralModel.SmoothModel.integralPoints`: the subgroup of `G(K)` of integral points,
   with membership criterion `SmoothModel.mem_integralPoints_iff`.
-* `TauCeti.IntegralModel.SmoothModel.exists_forall_smul_apply_mem_range`: functions on `G` have
-  bounded denominators on the integral points.
+* `TauCeti.IntegralModel.SmoothModel.exists_forall_smul_apply_mem_range`: when `K` is the total
+  ring of fractions of `O`, functions on `G` have bounded denominators on the integral points.
 * `TauCeti.IntegralModel.SmoothModel.Hom`: morphisms of models, at most one between two models
   when `O → K` is injective (`SmoothModel.Hom.instSubsingleton`);
   `SmoothModel.Hom.integralPoints_le` compares integral points along a morphism, and
@@ -137,7 +137,8 @@ theorem exists_forall_smul_apply_mem_range [IsFractionRing O K] (h : H) :
   obtain ⟨y, hy⟩ := (𝒢.mem_integralPoints_iff g).1 hg a
   refine ⟨y, hy.trans ?_⟩
   have hda' : algebraMap O K d • FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv h =
-      1 ⊗ₜ[O] a := (algebraMap_smul K d _).trans hda
+      1 ⊗ₜ[O] a := by
+    simpa only [Submonoid.mk_smul, TensorProduct.mk_apply, algebraMap_smul] using hda
   rw [← hda', map_smul, map_smul, FiniteTypeCommHopfAlgCat.toBialgHom_hom_inv_apply,
     algebraMap_smul]
 

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Localization.Defs
 import TauCeti.LinearAlgebra.TensorProduct.Range
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.Support.BaseChange
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -155,16 +156,12 @@ theorem Module.Flat.exists_smul_eq_of_tmul_self_eq_smul {R M : Type*} [CommRing 
   have hmap : (Ideal.span {p}).map (algebraMap R F) = ⊥ := by
     rw [Ideal.map_eq_bot_iff_le_ker]
     exact fun r ↦ (hF r).2
-  -- Over the fraction field `F` of `R ⧸ (p)`, the square `a ⊗ a` vanishes only when `a` does:
-  -- otherwise a functional `f` on `F ⊗ M` with `f (1 ⊗ a) ≠ 0` gives `f (1 ⊗ a) * f (1 ⊗ a) = 0`.
+  have h0 : ((1 : F) ⊗ₜ[R] a) ⊗ₜ[F] ((1 : F) ⊗ₜ[R] a) = 0 := by
+    rw [← TensorProduct.AlgebraTensorModule.distribBaseChange_tmul, h, TensorProduct.tmul_smul,
+      ← algebraMap_smul F, (hF p).2 (Ideal.mem_span_singleton_self p), zero_smul, map_zero]
   have ha : (1 : F) ⊗ₜ[R] a = 0 := by
     by_contra ha
-    obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero F ha
-    have h0 : ((1 : F) ⊗ₜ[R] a) ⊗ₜ[F] ((1 : F) ⊗ₜ[R] a) = 0 := by
-      rw [← TensorProduct.AlgebraTensorModule.distribBaseChange_tmul, h, TensorProduct.tmul_smul,
-        ← algebraMap_smul F, (hF p).2 (Ideal.mem_span_singleton_self p), zero_smul, map_zero]
-    have h1 := congrArg (LinearMap.mul' _ _ ∘ₗ _root_.TensorProduct.map f f) h0
-    simp [hf] at h1
+    exact TauCeti.tmul_ne_zero ha ha h0
   have := Module.Flat.mem_smul_top_of_one_tmul_mem (S := F) (I := Ideal.span {p}) (x := a)
     (fun r hr ↦ (hF r).1 (by simpa [hmap] using hr)) (by rw [ha]; exact zero_mem _)
   rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at this
@@ -183,7 +180,8 @@ theorem Module.FaithfullyFlat.exists_one_tmul_eq_of_rTensor_eq {R S K L M : Type
       (IsScalarTower.toAlgHom R K L).toLinearMap.rTensor M x) :
     ∃ m : M, 1 ⊗ₜ[R] m = x := by
   obtain ⟨⟨m, d⟩, hdm⟩ := IsLocalizedModule.surj T (TensorProduct.mk R K M 1) x
-  replace hdm : d.val • x = 1 ⊗ₜ[R] m := hdm
+  replace hdm : d.val • x = 1 ⊗ₜ[R] m := by
+    simpa only [Submonoid.smul_def, TensorProduct.mk_apply] using hdm
   have hinj : Function.Injective ((IsScalarTower.toAlgHom R S L).toLinearMap.rTensor M) :=
     Module.Flat.rTensor_preserves_injective_linearMap _ (FaithfulSMul.algebraMap_injective S L)
   -- Clearing denominators, `m` becomes divisible by `d` over `S`, hence over `R`.

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.Algebra.Coalgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Flat.BaseChangeSubmodule
 
@@ -33,7 +35,8 @@ group scheme over `R` with separated coordinate algebra, whose generic and speci
 diagonalizable, is diagonalizable.
 
 The separation hypothesis cannot be dropped: `C` may be the subring of `K[t, t⁻¹]` consisting of the
-`f` with `f(1) ∈ R`, whose special fibre is trivial.
+`f` with `f(1) ∈ R`, whose special fibre is trivial. It holds for commutative bialgebras that are
+noetherian domains, such as the coordinate algebras of integral group schemes of finite type.
 
 ## Main results
 
@@ -44,6 +47,8 @@ The separation hypothesis cannot be dropped: `C` may be the subring of `K[t, t�
   reductions.
 * `TauCeti.Subcoalgebra.groupLikeSetSpan_eq_top_of_baseChange`: a coalgebra whose generic and
   special fibres are spanned by group-like elements is spanned by group-like elements.
+* `TauCeti.Bialgebra.isHausdorff_of_ne_top`: a commutative bialgebra that is a noetherian domain is
+  separated for every proper ideal of the base ring.
 
 ## References
 
@@ -68,7 +73,8 @@ element of `C`. -/
 theorem IsGroupLikeElem.exists_one_tmul_eq {x : K ⊗[R] C} (hx : IsGroupLikeElem K x) :
     ∃ a : C, IsGroupLikeElem R a ∧ 1 ⊗ₜ[R] a = x := by
   obtain ⟨⟨a, d, hd⟩, hda⟩ := IsLocalizedModule.surj R⁰ (TensorProduct.mk R K C 1) x
-  replace hda : algebraMap R K d • x = 1 ⊗ₜ[R] a := (algebraMap_smul K d x).trans hda
+  replace hda : algebraMap R K d • x = 1 ⊗ₜ[R] a := by
+    simpa only [Submonoid.mk_smul, TensorProduct.mk_apply, algebraMap_smul] using hda
   replace hd : d ≠ 0 := nonZeroDivisors.ne_zero hd
   -- It suffices to find `a` with `1 ⊗ a = x`: it is then group-like by flatness.
   suffices h : ∃ a : C, 1 ⊗ₜ[R] a = x by
@@ -84,14 +90,17 @@ theorem IsGroupLikeElem.exists_one_tmul_eq {x : K ⊗[R] C} (hx : IsGroupLikeEle
     -- Compare the comultiplications of `(p * d) • x` and `1 ⊗ a`.
     have key : (p * d) • comul (R := R) a = a ⊗ₜ[R] a := by
       apply Module.Flat.tensorProduct_mk_injective (R := R) (S := K) (M := C ⊗[R] C)
-      apply (TensorProduct.AlgebraTensorModule.distribBaseChange R K C C).injective
-      have h : algebraMap R K (p * d) • x ⊗ₜ[K] x =
-          TensorProduct.AlgebraTensorModule.distribBaseChange R K C C (1 ⊗ₜ[R] comul a) := by
+      let e := TensorProduct.AlgebraTensorModule.distribBaseChange R K C C
+      apply e.injective
+      have h : e (1 ⊗ₜ[R] comul a) = algebraMap R K (p * d) • x ⊗ₜ[K] x := by
         rw [← TauCeti.Coalgebra.baseChange_comul_tmul, ← hda, map_smul, hx.comul_eq_tmul_self]
-      rw [TensorProduct.mk_apply, TensorProduct.mk_apply, TensorProduct.tmul_smul,
-        ← algebraMap_smul K, map_smul, ← h,
-        TensorProduct.AlgebraTensorModule.distribBaseChange_tmul, ← hda,
-        TensorProduct.smul_tmul_smul, smul_smul]
+      calc e (1 ⊗ₜ[R] ((p * d) • comul a))
+          = algebraMap R K (p * d) • e (1 ⊗ₜ[R] comul a) := by
+            rw [TensorProduct.tmul_smul, ← algebraMap_smul K, map_smul]
+        _ = (algebraMap R K (p * d) • x) ⊗ₜ[K] (algebraMap R K (p * d) • x) := by
+            rw [h, TensorProduct.smul_tmul_smul, smul_smul]
+        _ = e (1 ⊗ₜ[R] (a ⊗ₜ[R] a)) := by
+            rw [hda, TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
     obtain ⟨b, rfl⟩ := Module.Flat.exists_smul_eq_of_tmul_self_eq_smul
       ((Ideal.span_singleton_prime hp.ne_zero).2 hp) (key.symm.trans (mul_smul ..))
     refine ih b ?_ hd0
@@ -119,12 +128,6 @@ end UniqueFactorizationMonoid
 
 section DiscreteValuationRing
 
-/-- The kernel of a local homomorphism from a local ring to a field is the maximal ideal. -/
-private theorem ker_algebraMap_eq_maximalIdeal (R F : Type*) [CommRing R] [IsLocalRing R] [Field F]
-    [Algebra R F] [IsLocalHom (algebraMap R F)] :
-    RingHom.ker (algebraMap R F) = maximalIdeal R := by
-  rw [RingHom.ker_eq_comap_bot, ← maximalIdeal_eq_bot, maximalIdeal_comap]
-
 variable {R C : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [AddCommGroup C]
   [Module R C] [Coalgebra R C] [Module.Flat R C] [IsHausdorff (maximalIdeal R) C]
   {F : Type*} [Field F] [Algebra R F] [IsLocalHom (algebraMap R F)]
@@ -138,8 +141,8 @@ theorem IsGroupLikeElem.eq_of_one_tmul_eq_one_tmul
     {a b : C} (ha : IsGroupLikeElem R a) (hb : IsGroupLikeElem R b)
     (h : (1 : F) ⊗ₜ[R] a = 1 ⊗ₜ[R] b) : a = b := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have hm : (maximalIdeal R).map (algebraMap R F) = ⊥ :=
-    (Ideal.map_eq_bot_iff_le_ker _).2 (ker_algebraMap_eq_maximalIdeal R F).ge
+  have hm : (maximalIdeal R).map (algebraMap R F) = ⊥ := by
+    simpa only [maximalIdeal_eq_bot, le_bot_iff] using map_maximalIdeal_le (algebraMap R F)
   -- If `a - b = ϖⁿ y`, then `y` reduces to a skew-primitive element, so it is divisible by `ϖ`.
   have step (n : ℕ) : ∃ y : C, ϖ ^ n • y = a - b := by
     induction n with
@@ -148,10 +151,11 @@ theorem IsGroupLikeElem.eq_of_one_tmul_eq_one_tmul
       obtain ⟨y, hy⟩ := ih
       have hy' : comul (R := R) y = y ⊗ₜ[R] a + b ⊗ₜ[R] y := by
         apply smul_right_injective _ (pow_ne_zero n hϖ.ne_zero)
-        simp only
-        rw [smul_add, ← map_smul, hy, map_sub, ha.comul_eq_tmul_self, hb.comul_eq_tmul_self,
-          ← TensorProduct.tmul_smul _ b y, TensorProduct.smul_tmul', hy, TensorProduct.tmul_sub,
-          TensorProduct.sub_tmul]
+        have h₁ : ϖ ^ n • comul (R := R) y = a ⊗ₜ[R] a - b ⊗ₜ[R] b := by
+          rw [← map_smul, hy, map_sub, ha.comul_eq_tmul_self, hb.comul_eq_tmul_self]
+        have h₂ : ϖ ^ n • y ⊗ₜ[R] a = (a - b) ⊗ₜ[R] a := by rw [TensorProduct.smul_tmul', hy]
+        have h₃ : ϖ ^ n • b ⊗ₜ[R] y = b ⊗ₜ[R] (a - b) := by rw [← TensorProduct.tmul_smul, hy]
+        simp only [smul_add, h₁, h₂, h₃, TensorProduct.tmul_sub, TensorProduct.sub_tmul]
         abel
       have hy0 : (1 : F) ⊗ₜ[R] y = 0 := by
         refine TauCeti.Subcoalgebra.eq_zero_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul hF
@@ -161,7 +165,7 @@ theorem IsGroupLikeElem.eq_of_one_tmul_eq_one_tmul
           TensorProduct.AlgebraTensorModule.distribBaseChange_tmul, h]
       have hyϖ : y ∈ maximalIdeal R • (⊤ : Submodule R C) :=
         Module.Flat.mem_smul_top_of_one_tmul_mem (S := F)
-          (by rw [hm, ← RingHom.ker_eq_comap_bot, ker_algebraMap_eq_maximalIdeal])
+          (by rw [hm, ← maximalIdeal_eq_bot, maximalIdeal_comap])
           (by rw [hy0]; exact zero_mem _)
       rw [hϖ.maximalIdeal_eq, Submodule.ideal_span_singleton_smul,
         Submodule.mem_smul_pointwise_iff_exists] at hyϖ
@@ -183,8 +187,8 @@ private theorem mem_span_groupLike_of_smul_mem
     a ∈ Submodule.span R (Set.range (GroupLike.val (R := R) (A := C))) := by
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 ha
   have hϖ0 : algebraMap R F ϖ = 0 := by
-    rw [← RingHom.mem_ker, ker_algebraMap_eq_maximalIdeal]
-    exact (mem_maximalIdeal ϖ).2 hϖ.not_isUnit
+    simpa only [maximalIdeal_eq_bot, Ideal.mem_bot] using
+      map_nonunit (algebraMap R F) ϖ ((mem_maximalIdeal ϖ).2 hϖ.not_isUnit)
   -- A relation between characters modulo `ϖ` is a relation on the special fibre, hence trivial.
   have hli : LinearIndependent F fun g : GroupLike R C ↦ (1 : F) ⊗ₜ[R] g.val :=
     (linearIndep_groupLikeVal (R := F) (A := F ⊗[R] C)).comp
@@ -200,8 +204,9 @@ private theorem mem_span_groupLike_of_smul_mem
       simp [Finsupp.sum]
     simpa using DFunLike.congr_fun (linearIndependent_iff.1 hli _ h1) g
   have hdvd (g) : ϖ ∣ c g := by
-    rw [← Ideal.mem_span_singleton, ← hϖ.maximalIdeal_eq, ← ker_algebraMap_eq_maximalIdeal R F,
-      RingHom.mem_ker, h0]
+    rw [← Ideal.mem_span_singleton, ← hϖ.maximalIdeal_eq, ← maximalIdeal_comap (algebraMap R F),
+      Ideal.mem_comap, h0]
+    exact zero_mem _
   choose d hd using hdvd
   have : a = c.sum fun g _ ↦ d g • g.val := by
     apply smul_right_injective C hϖ.ne_zero
@@ -239,9 +244,23 @@ theorem groupLikeSetSpan_eq_top_of_baseChange {K : Type*} [Field K] [Algebra R K
   obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible
     (nonZeroDivisors.ne_zero hd) hϖ
   refine hsat n a ((p.smul_mem_iff_of_isUnit u.isUnit).1 ?_)
-  rw [smul_smul]
-  exact (Submodule.Quotient.mk_eq_zero p).1 hda
+  rwa [Submonoid.mk_smul, Submodule.mkQ_apply, ← Submodule.Quotient.mk_smul,
+    Submodule.Quotient.mk_eq_zero, mul_smul] at hda
 
 end TauCeti.Subcoalgebra
 
 end DiscreteValuationRing
+
+/-- A commutative bialgebra `B` over `R` that is a noetherian domain is separated for every proper
+ideal of `R`. This provides the separation hypothesis of
+`TauCeti.Subcoalgebra.groupLikeSetSpan_eq_top_of_baseChange` for coordinate algebras. -/
+theorem TauCeti.Bialgebra.isHausdorff_of_ne_top {R B : Type*} [CommRing R] [CommRing B]
+    [Bialgebra R B] [IsNoetherianRing B] [IsDomain B] {I : Ideal R} (hI : I ≠ ⊤) :
+    IsHausdorff I B := by
+  rw [← IsHausdorff.map_algebraMap_iff (S := B)]
+  refine IsHausdorff.of_isDomain _ fun h ↦ hI ?_
+  -- The counit carries the ideal of `B` generated by `I` into `I`.
+  have hle : I.map (algebraMap R B) ≤ I.comap (Bialgebra.counitAlgHom R B) :=
+    Ideal.map_le_iff_le_comap.2 fun r hr ↦ by simpa using hr
+  have h1 := hle (h ▸ Submodule.mem_top (x := 1))
+  rwa [Ideal.mem_comap, map_one, ← Ideal.eq_top_iff_one] at h1

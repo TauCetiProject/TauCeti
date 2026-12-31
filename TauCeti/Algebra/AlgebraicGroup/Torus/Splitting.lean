@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+public import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Basic
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 
@@ -38,6 +39,8 @@ lattice factors through a finite quotient.
   for a closed subgroup, may be checked after an algebraic extension.
 * `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`: a torus splits over a finite Galois
   extension.
+* `TauCeti.torusCommHopfAlgProperty.exists_finiteDVRExtension_split`: a torus over the fraction
+  field of a discrete valuation ring splits over a finite extension of discrete valuation rings.
 
 ## References
 
@@ -126,6 +129,22 @@ theorem exists_finiteGalois_split {k : Type u} [Field k]
     hTE.geometricallyConnected.connectedSpace
   exact ⟨E, .of_groupLikeSetSpan_eq_top _
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp hE)⟩
+
+/-- Every torus over the fraction field of a discrete valuation ring splits over a finite extension
+of discrete valuation rings. -/
+theorem exists_finiteDVRExtension_split (O : Type u) {k : Type u} [CommRing O] [IsDomain O]
+    [IsDiscreteValuationRing O] [Field k] [Algebra O k] [IsFractionRing O k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : torusCommHopfAlgProperty k H) :
+    ∃ E : FiniteDVRExtension O k, splitTorusCommHopfAlgProperty E.extensionField
+      (FiniteTypeCommHopfAlgCat.baseChange (K := E.extensionField) H) := by
+  obtain ⟨L, hL⟩ := hH.exists_finiteGalois_split
+  obtain ⟨E, ⟨e⟩⟩ := FiniteDVRExtension.exists_algEquiv_extensionField O k L
+  let : Algebra L E.extensionField := e.symm.toRingHom.toAlgebra
+  have : IsScalarTower k L E.extensionField :=
+    .of_algebraMap_eq fun x ↦ (e.symm.commutes x).symm
+  exact ⟨E, (splitTorusCommHopfAlgProperty E.extensionField).prop_of_iso
+    (FiniteTypeCommHopfAlgCat.baseChangeTowerIso k E.extensionField H)
+    (hL.baseChange E.extensionField)⟩
 
 end torusCommHopfAlgProperty
 

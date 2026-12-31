@@ -41,7 +41,7 @@ needs no assumption on the topology of `A`: both `x χ` and `x (S χ)` are evalu
 * `GroupLike.characterValue_mapValue`: the value is natural in the coefficient algebra.
 * `GroupLike.characterValue_mapDomain`: the value is natural in the group.
 * `GroupLike.continuous_characterValue`: the value is continuous.
-* `GroupLike.apply_mem_range_of_forall_pow`: over a noetherian integrally closed ring, when `H`
+* `TauCeti.ofConv_apply_mem_range_of_forall_pow`: over a noetherian integrally closed ring, when `H`
   is spanned by its characters, a point is integral as soon as the values of every character on its
   powers have a common denominator.
 * `TauCeti.PointTopology.continuous_withConv_iff_groupLike`: continuity into `G(A)` is tested on
@@ -150,11 +150,13 @@ theorem continuous_characterValue [TopologicalSpace A] (χ : GroupLike k H) :
     Continuous (χ.characterValue A) :=
   Units.continuous_iff.2 ⟨continuous_eval_ofConv (χ : H), continuous_eval_ofConv _⟩
 
+end GroupLike
+
 /-- **Points with bounded powers are integral.** Let `H` be a bialgebra over a noetherian integrally
 closed ring `R`, spanned by its group-like elements, and `g` a point of `Spec H` over the total ring
 of fractions `L` of `R`. If, for every group-like `χ`, the values `χ(gⁿ)`, `n ≥ 0`, have a common
 denominator in `R`, then `g` takes values in the image of `R`. -/
-theorem apply_mem_range_of_forall_pow {R L H : Type*} [CommRing R] [IsNoetherianRing R]
+theorem TauCeti.ofConv_apply_mem_range_of_forall_pow {R L H : Type*} [CommRing R] [IsNoetherianRing R]
     [IsIntegrallyClosed R] [CommRing L] [Algebra R L] [IsFractionRing R L] [Semiring H]
     [Bialgebra R H] (hH : Submodule.span R (Set.range (GroupLike.val (R := R) (A := H))) = ⊤)
     {g : WithConv (H →ₐ[R] L)}
@@ -180,8 +182,6 @@ theorem apply_mem_range_of_forall_pow {R L H : Type*} [CommRing R] [IsNoetherian
   | smul s x _ hx =>
     rw [map_smul, Algebra.smul_def]
     exact mul_mem ⟨s, rfl⟩ hx
-
-end GroupLike
 
 /-- When `H` is spanned by its characters, a map into the points of `G = Spec H` is continuous
 exactly when its value at each character is. -/
