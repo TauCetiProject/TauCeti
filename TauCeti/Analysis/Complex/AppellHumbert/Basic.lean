@@ -649,6 +649,12 @@ theorem factor_zero_period (z : V) : D.factor 0 z = 1 := by
 theorem factor_ne_zero (l : L) (z : V) : D.factor l z ≠ 0 :=
   mul_ne_zero (Circle.coe_ne_zero _) (exp_ne_zero _)
 
+/-- The absolute value of the factor of automorphy is `exp (Re B (l, z) + Re B (l, l) / 2)`. -/
+@[simp]
+theorem norm_factor (l : L) (z : V) :
+    ‖D.factor l z‖ = Real.exp ((D.form l z).re + (D.form l l).re / 2) := by
+  rw [factor_def, norm_mul, Circle.norm_coe, one_mul, norm_exp, add_re, div_ofNat_re]
+
 /-- **The cocycle law** `e_(l + m) (z) = e_l (z + m) e_m (z)` of the factor of automorphy, which
 makes `(z, w) ↦ (z + l, e_l (z) w)` an action of `L` on `V × ℂ`. -/
 theorem factor_cocycle (l m : L) (z : V) :
