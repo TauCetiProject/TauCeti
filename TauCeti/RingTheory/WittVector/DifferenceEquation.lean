@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
-import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.LocalRing.DifferenceEquation
 import TauCeti.RingTheory.WittVector.Complete
@@ -65,7 +64,7 @@ theorem surjective_sum_mul_iterate_frobenius {f : ℕ} (hf : 0 < f) (s : Finset 
     Surjective fun x : WittVector p k => ∑ i ∈ s, a i * WittVector.frobenius^[f * i] x := by
   have h := IsLocalRing.surjective_sum_mul_iterate (O := WittVector p k)
     (φ := WittVector.frobenius ^ f) hf.ne'
-    ((IsLocalRing.residue _).map_pow_endomorphism_apply residue_frobenius f)
+    (residue_frobenius_pow f)
     (WittVector.irreducible p).maximalIdeal_eq (map_natCast _ p) s a
     (ha.imp fun i hi => ⟨hi.1, (IsLocalRing.residue_ne_zero_iff_isUnit _).1 fun h => hi.2 <| by
       rw [← residueFieldEquiv_residue, h, map_zero]⟩)
@@ -86,7 +85,7 @@ theorem surjective_sum_mul_iterate_frobenius [IsAlgClosed k] {f : ℕ} (hf : 0 <
   have h := IsDiscreteValuationRing.surjective_sum_mul_iterate (O := WittVector p k)
     (φ := WittVector.frobenius ^ f) (σ := (FractionRing.frobenius p k ^ f : RingAut K(p, k)))
     (f := f) (fun x => by simp [RingHom.coe_pow]) hf.ne'
-    ((IsLocalRing.residue _).map_pow_endomorphism_apply residue_frobenius f)
+    (residue_frobenius_pow f)
     (WittVector.irreducible p) (map_natCast _ p) s a ha
   simpa [← iterate_mul] using h
 
