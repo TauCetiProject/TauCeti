@@ -33,8 +33,6 @@ All in the namespace `TauCeti.AlgebraicGeometry.projectiveLine`:
 
 * `ord_equivPlace`: the order of a rational function at a closed point is its order at the
   corresponding place of `k(X)`.
-* `equivPlace_eq_trans`: `equivPlace` is the point–place bijection of `ℙ¹_k` followed by transport
-  of places along `functionFieldEquiv`.
 * `domCongr_equivPlace_principalDivisor`: reindexing along `equivPlace` carries the divisor of a
   rational function on `ℙ¹_k` to the divisor of the corresponding element of `k(X)`.
 * `relativeDegree_ofPoint_equivPlace_symm`: the prime divisor of the closed point of a place `P`
@@ -70,20 +68,10 @@ theorem ord_equivPlace (x : CodimensionOnePoint (projectiveLine k))
   rw [equivPlace_apply, Place.ord_map, AlgEquiv.symm_apply_apply,
     CodimensionOnePoint.toPlace_ord]
 
-/-- `equivPlace` is the bijection of codimension-one points with places of the function field of
-`ℙ¹_k`, followed by transport of places along `functionFieldEquiv`. -/
-theorem equivPlace_eq_trans :
-    equivPlace k = (CodimensionOnePoint.equivPlace
-      (Scheme.IsCurveOver.valuativeCriterion_existence (k := k) (X := projectiveLine k))
-      (Scheme.IsCurveOver.coheight_le_one (k := k))).trans
-        (Place.mapEquiv (functionFieldEquiv k)) :=
-  Equiv.ext fun x ↦ by
-    rw [equivPlace_apply, Equiv.trans_apply, CodimensionOnePoint.equivPlace_apply,
-      Place.mapEquiv_apply]
-
 /-- **Principal divisors on `ℙ¹_k` are principal divisors of `k(X)`**: reindexing the divisor of
 a nonzero rational function `f` on `ℙ¹_k` along `equivPlace` gives the divisor of the
 corresponding element of `k(X)`. -/
+@[simp↓]
 theorem domCongr_equivPlace_principalDivisor (f : (projectiveLine k).functionFieldˣ) :
     Finsupp.domCongr (equivPlace k)
         ((WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).principalDivisor
@@ -91,8 +79,7 @@ theorem domCongr_equivPlace_principalDivisor (f : (projectiveLine k).functionFie
       Divisor.principal (IsFunctionField.ratFunc k)
         (Units.map (functionFieldEquiv k : (projectiveLine k).functionField →* RatFunc k) f) := by
   rw [equivPlace_eq_trans, Place.mapEquiv_eq_equivOfRingEquiv,
-    SchemeWeilDivisor.domCongr_equivPlace_trans_equivOfRingEquiv_principalDivisor _ _
-      Scheme.IsCurveOver.isFunctionField]
+    SchemeWeilDivisor.domCongr_equivPlace_trans_equivOfRingEquiv_principalDivisor]
   -- `Place.mapEquiv_eq_equivOfRingEquiv` produces the units map of the underlying ring equivalence.
   exact congrArg _ (Units.ext (by
     rw [Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass]
@@ -130,6 +117,6 @@ theorem principalDivisor_coordinateFunction :
   rw [domCongr_equivPlace_principalDivisor, map_sub, WeilDivisor.domCongr_ofPoint,
     WeilDivisor.domCongr_ofPoint, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
     ← Divisor.principal_X]
-  exact congrArg _ (Units.ext (functionFieldEquiv_coordinateFunction k))
+  exact congrArg _ (Units.ext (by simp))
 
 end TauCeti.AlgebraicGeometry.projectiveLine

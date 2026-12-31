@@ -75,6 +75,17 @@ theorem equivPlace_apply (x : CodimensionOnePoint (projectiveLine k)) :
   simp only [AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm, Scheme.Hom.functionFieldAlgEquiv_apply]
   rw [AlgEquiv.eq_symm_apply, functionFieldEquiv_functionFieldMap_isoTwoChartModel_hom]
 
+/-- `equivPlace` is the bijection of codimension-one points with places of the function field of
+`ℙ¹_k`, followed by transport of places along `functionFieldEquiv`. -/
+theorem equivPlace_eq_trans :
+    equivPlace k = (CodimensionOnePoint.equivPlace
+      (Scheme.IsCurveOver.valuativeCriterion_existence (k := k) (X := projectiveLine k))
+      (Scheme.IsCurveOver.coheight_le_one (k := k))).trans
+        (Place.mapEquiv (functionFieldEquiv k)) :=
+  Equiv.ext fun x ↦ by
+    rw [equivPlace_apply, Equiv.trans_apply, CodimensionOnePoint.equivPlace_apply,
+      Place.mapEquiv_apply]
+
 /-- The monic irreducible polynomials and the infinite place parameterize the closed points of
 the projective line. The infinite place is indexed by `none`. -/
 def equivMonicIrreducible : Option (MonicIrreducible k) ≃

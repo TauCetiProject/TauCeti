@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.BlochCorrection.CurveX3SubX
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Divisor.Principal
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Sum
 
 /-!
 # The divisor `[T₀] - [O]` on `y² = x³ - x`, on the function field and on the curve

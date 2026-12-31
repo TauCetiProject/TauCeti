@@ -14,7 +14,6 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Place
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Sheaf
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
-public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
 import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 
@@ -397,7 +396,7 @@ of places along `τ` gives the divisor on `F'` of `τ f`. -/
 theorem domCongr_equivPlace_trans_equivOfRingEquiv_principalDivisor {k' F' : Type*} [Field k']
     [Field F'] [Algebra k' F']
     (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
-    (hdim : ∀ x : X, coheight x ≤ 1) (hF : IsFunctionField k X.functionField)
+    (hdim : ∀ x : X, coheight x ≤ 1)
     (hF' : IsFunctionField k' F') (σ : k ≃+* k') (τ : X.functionField ≃+* F')
     (h : ∀ c, τ (algebraMap k X.functionField c) = algebraMap k' F' (σ c))
     (f : X.functionFieldˣ) :
@@ -405,8 +404,15 @@ theorem domCongr_equivPlace_trans_equivOfRingEquiv_principalDivisor {k' F' : Typ
         ((CodimensionOnePoint.equivPlace hex hdim).trans (Place.equivOfRingEquiv σ τ h))
         ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor (Additive.ofMul f)) =
       Divisor.principal hF' (Units.map (τ : X.functionField →* F') f) := by
-  rw [← Finsupp.domCongr_trans, AddEquiv.trans_apply, ← equivFunctionFieldDivisor_eq_domCongr,
-    equivFunctionFieldDivisor_principal _ _ hF, Divisor.domCongr_equivOfRingEquiv_principal]
+  refine WeilDivisor.ext fun Q ↦ ?_
+  obtain ⟨x, rfl⟩ :=
+    ((CodimensionOnePoint.equivPlace hex hdim).trans (Place.equivOfRingEquiv σ τ h)).surjective Q
+  simp only [WeilDivisor.coeff, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+    Equiv.symm_apply_apply]
+  rw [← WeilDivisor.coeff, ← WeilDivisor.coeff, coeff_principalDivisor,
+    Divisor.coeff_principal, Equiv.trans_apply, Place.ord_equivOfRingEquiv, Units.coe_map,
+    MonoidHom.coe_ofClass, RingEquiv.symm_apply_apply, CodimensionOnePoint.equivPlace_apply,
+    CodimensionOnePoint.toPlace_ord, toMul_ofMul]
 
 /-- Linear equivalence of scheme divisors is exactly linear equivalence of the corresponding
 function-field divisors. -/

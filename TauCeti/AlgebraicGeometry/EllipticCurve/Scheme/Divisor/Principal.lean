@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Place
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Sum
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 
 /-!
 # Principal divisors on the projective model of an elliptic curve
@@ -57,6 +56,7 @@ attribute [local instance high] Scheme.functionFieldBaseAlgebra
 /-- **Principal divisors on the projective model are principal divisors of `K(W)`**: reindexing
 the divisor on `projModel W` of a nonzero rational function `f` along the point–place bijection
 gives the divisor on `K(W)` of the corresponding element of `K(W)`. -/
+@[simp↓]
 theorem domCongr_projModelCodimensionOnePointEquivPlace_principalDivisor
     (f : W.projModel.functionFieldˣ) :
     Finsupp.domCongr W.projModelCodimensionOnePointEquivPlace
@@ -72,7 +72,7 @@ theorem domCongr_projModelCodimensionOnePointEquivPlace_principalDivisor
         CodimensionOnePoint.equivPlace_apply]
   rw [he]
   exact SchemeWeilDivisor.domCongr_equivPlace_trans_equivOfRingEquiv_principalDivisor _ _
-    (isFunctionField_functionField_projModel W) _ _ _ _ f
+    _ _ _ _ f
 
 /-- **Abel's criterion on the projective model** (Silverman III.3.5): for rational points `P` and
 `Q`, the Weil divisor `[P] - [Q]` of `projModel W` is the divisor of a rational function exactly
