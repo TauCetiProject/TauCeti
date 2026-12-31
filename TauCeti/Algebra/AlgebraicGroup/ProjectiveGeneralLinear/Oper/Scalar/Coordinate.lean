@@ -109,7 +109,7 @@ form of `L^φ`. If `L` has no term of degree `n - 1`, neither has `L^φ`
 `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operatorCompanion` it is the only such operator
 with this property. -/
 theorem exists_pointGauge_eq_operatorCompanion_operatorCoordChange {m : ℕ}
-    [Invertible ((m + 1 : ℕ) : R⸨X⸩)] (φ : FormalCoordinate R)
+    [Invertible ((m + 1 : ℕ) : R)] (φ : FormalCoordinate R)
     {A : Matrix (Fin (m + 1)) (Fin (m + 1)) R⸨X⸩}
     {L : (laurentSeriesAlgebraDerivation R).OperatorRing} (hdeg : L.natDegree ≤ m + 1)
     (hL : coeff L (m + 1) = 1)
@@ -125,23 +125,21 @@ theorem exists_pointGauge_eq_operatorCompanion_operatorCoordChange {m : ℕ}
             (LaurentSeries.operatorCoordChange m φ L)) := by
   simpa only [LaurentSeries.operatorCoordChange_eq_densityPullback, RingHom.coe_coe] using
     exists_pointGauge_smul_map_eq_operatorCompanion
-      (σ := (LaurentSeries.substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩)) (v := φ.derivativeUnit)
-      (fun f ↦ by rw [RingHom.coe_coe, φ.laurentSeriesAlgebraDerivation_substAlgEquiv]) hdeg hL hA
+      φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv hdeg hL hA
 
 /-- **The case `n = 2`.** The operator `X² - q` becomes `X² - q^φ`, where
 `q^φ = (φ')² q(φ) - (1/2) {φ, X}` is the change of coordinate of `PGL₂`-opers in canonical form,
 `TauCeti.ProjectiveGeneralLinear.operCoordChange`. -/
-theorem operatorCoordChange_X_sq_sub_C [Invertible (2 : R)] [Invertible ((1 + 1 : ℕ) : R⸨X⸩)]
-    (φ : FormalCoordinate R) (q : R⸨X⸩) :
+theorem operatorCoordChange_X_sq_sub_C [Invertible (2 : R)] (φ : FormalCoordinate R) (q : R⸨X⸩) :
     LaurentSeries.operatorCoordChange 1 φ (OreExtension.X ^ 2 - C q) =
       OreExtension.X ^ 2 - C (operCoordChange φ q) := by
-  -- the inverse of `1 + 1` in the definition of `operatorCoordChange`, and the inverse of `2` in
-  -- that of the Schwarzian of `φ`
-  obtain rfl : ‹Invertible ((1 + 1 : ℕ) : R⸨X⸩)› = HahnSeries.invertibleOfNat 2 :=
-    Subsingleton.elim _ _
-  rw [LaurentSeries.operatorCoordChange_eq_densityPullback, densityPullback_X_sq_sub_C,
-    operCoordChange_apply, LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def,
-    HahnSeries.invOf_ofNat, zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm (_ ^ 2),
-    RingHom.coe_coe]
+  -- `operatorCoordChange` uses an inverse of `(1 + 1 : ℕ)` and the Schwarzian one of `2`, which
+  -- `convert` identifies since inverses are unique
+  have h := densityPullback_X_sq_sub_C φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv q
+  rw [RingHom.coe_coe] at h
+  rw [LaurentSeries.operatorCoordChange_eq_densityPullback, operCoordChange_apply,
+    LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def, ← HahnSeries.invOf_ofNat,
+    zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm (LaurentSeries.substAlgEquiv φ q)]
+  convert h
 
 end TauCeti.ProjectiveGeneralLinear

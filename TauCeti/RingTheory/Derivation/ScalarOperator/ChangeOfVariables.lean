@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Derivation.ChangeOfVariables.Density
 public import TauCeti.RingTheory.Derivation.Matrix.UpperTriangular
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Basic
 
@@ -17,7 +18,7 @@ function `g` of one variable does for `v = g'`. This file shows that the scalar 
 operator `L` obtained by elimination from a system `y' + A y = 0` (`Derivation.scalarOperator`) is
 compatible with the pullback of the system to `y' + v σ(A) y = 0`: up to a diagonal gauge
 transformation and a scalar matrix `w`, the operator of the pullback is the transform of `L` in
-`TauCeti.RingTheory.Derivation.ChangeOfVariables`.
+`TauCeti.RingTheory.Derivation.ChangeOfVariables.Basic`.
 
 If the order `n = m + 1` of the system is invertible in `B'`, one can choose `w` such that `L`
 transforms as an operator `ω^((1 - n) / 2) → ω^((1 + n) / 2)` between powers of the line bundle `ω`

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Module
-public import TauCeti.RingTheory.Derivation.ChangeOfVariables
+public import TauCeti.RingTheory.Derivation.ChangeOfVariables.Basic
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
 
 /-!

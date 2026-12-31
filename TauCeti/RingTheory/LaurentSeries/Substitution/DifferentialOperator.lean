@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.ChangeOfVariables
+public import TauCeti.RingTheory.Derivation.ChangeOfVariables.Density
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Form
 
 /-!
 # Changes of coordinate for differential operators over Laurent series
 
-Let `R` be a commutative ring, and let `n = m + 1` be invertible in `R⸨X⸩`. This file describes how
+Let `R` be a commutative ring, and let `n = m + 1` be invertible in `R`. This file describes how
 the differential operators `L = ∑ lᵢ (d/dX)ⁱ` of order `n` with coefficients in `R⸨X⸩` depend on the
 coordinate, if they are regarded as operators `ω^((1 - n) / 2) → ω^((1 + n) / 2)` between powers of
 the line bundle `ω` of differentials. For a formal coordinate `φ` over `R` the operator `L` becomes
@@ -55,22 +55,11 @@ open TauCeti.OreExtension Derivation.OperatorRing
 
 namespace TauCeti.LaurentSeries
 
-variable {R : Type*} [CommRing R] (m : ℕ)
-
-/-- The chain rule `(f (φ))' = φ' f'(φ)`, for the substitution as a ring homomorphism. -/
-private theorem derivation_substAlgEquiv (φ : FormalCoordinate R) (f : R⸨X⸩) :
-    laurentSeriesAlgebraDerivation R ((substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩) f) =
-      φ.derivativeUnit * (substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩)
-        (laurentSeriesAlgebraDerivation R f) := by
-  rw [RingHom.coe_coe, φ.laurentSeriesAlgebraDerivation_substAlgEquiv]
-
-section Action
-
-variable [Invertible ((m + 1 : ℕ) : R⸨X⸩)]
+variable {R : Type*} [CommRing R] (m : ℕ) [Invertible ((m + 1 : ℕ) : R)]
 
 private theorem densityPullback_coordinate_eq_self {φ : FormalCoordinate R} (hφ : φ = 1)
     (L : (laurentSeriesAlgebraDerivation R).OperatorRing) :
-    densityPullback m (derivation_substAlgEquiv φ) L = L := by
+    densityPullback m φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv L = L := by
   subst hφ
   have hσ : (substAlgEquiv (1 : FormalCoordinate R) : R⸨X⸩ →+* R⸨X⸩) =
       RingHom.id R⸨X⸩ := RingHom.ext fun f ↦ by simp
@@ -79,16 +68,16 @@ private theorem densityPullback_coordinate_eq_self {φ : FormalCoordinate R} (h�
 
 private theorem densityPullback_mul_coordinate (φ ψ : FormalCoordinate R)
     (L : (laurentSeriesAlgebraDerivation R).OperatorRing) :
-    densityPullback m (derivation_substAlgEquiv (φ * ψ)) L =
-      densityPullback m (derivation_substAlgEquiv ψ)
-        (densityPullback m (derivation_substAlgEquiv φ) L) := by
+    densityPullback m (φ * ψ).laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv L =
+      densityPullback m ψ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv
+        (densityPullback m φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv L) := by
   rw [densityPullback_densityPullback]
   refine DFunLike.congr_fun (densityPullback_congr m _ (RingHom.ext fun f ↦ by simp) ?_ _) L
   rw [FormalCoordinate.derivativeUnit_mul, mul_comm]
-  congr 1
+  exact Units.ext (by simp)
 
 /-- **The change of coordinate `L ↦ L^φ` of scalar differential operators** of order `n = m + 1`,
-as operators `ω^((1 - n) / 2) → ω^((1 + n) / 2)`, for `n` invertible in `R⸨X⸩`. The operator `L^φ`
+as operators `ω^((1 - n) / 2) → ω^((1 + n) / 2)`, for `n` invertible in `R`. The operator `L^φ`
 is obtained from `L` by substituting `φ` in the coefficients and `(φ')⁻¹ (X + (m / 2) φ'' / φ')` for
 `X`, and multiplying by `(φ')ⁿ`
 (`TauCeti.LaurentSeries.operatorCoordChange_eq_densityPullback`). The inverse is the change of
@@ -97,8 +86,8 @@ coordinate along the compositional inverse of `φ`
 noncomputable def operatorCoordChange (φ : FormalCoordinate R) :
     (laurentSeriesAlgebraDerivation R).OperatorRing ≃+
       (laurentSeriesAlgebraDerivation R).OperatorRing :=
-  { densityPullback m (derivation_substAlgEquiv φ) with
-    invFun := densityPullback m (derivation_substAlgEquiv φ⁻¹)
+  { densityPullback m φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv with
+    invFun := densityPullback m (φ⁻¹).laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv
     left_inv := fun L ↦ (densityPullback_mul_coordinate m φ φ⁻¹ L).symm.trans
       (densityPullback_coordinate_eq_self m (mul_inv_cancel φ) L)
     right_inv := fun L ↦ (densityPullback_mul_coordinate m φ⁻¹ φ L).symm.trans
@@ -111,19 +100,22 @@ theorem operatorCoordChange_eq_densityPullback (φ : FormalCoordinate R)
     operatorCoordChange m φ L =
       densityPullback m (σ := (substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩))
         (v := φ.derivativeUnit)
-        (fun f ↦ by rw [RingHom.coe_coe, φ.laurentSeriesAlgebraDerivation_substAlgEquiv]) L :=
+        φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv L :=
   (rfl)
 
 @[simp]
 theorem operatorCoordChange_one :
     operatorCoordChange m (1 : FormalCoordinate R) = .refl _ :=
-  AddEquiv.ext (densityPullback_coordinate_eq_self m rfl)
+  AddEquiv.ext fun L ↦ (operatorCoordChange_eq_densityPullback m 1 L).trans
+    (densityPullback_coordinate_eq_self m rfl L)
 
 /-- **Changes of coordinate compose contravariantly**: `L^(φ ∘ ψ) = (L^φ)^ψ`. -/
 @[simp]
 theorem operatorCoordChange_mul (φ ψ : FormalCoordinate R) :
     operatorCoordChange m (φ * ψ) = (operatorCoordChange m φ).trans (operatorCoordChange m ψ) :=
-  AddEquiv.ext (densityPullback_mul_coordinate m φ ψ)
+  AddEquiv.ext fun L ↦ by
+    simp only [AddEquiv.trans_apply, operatorCoordChange_eq_densityPullback,
+      densityPullback_mul_coordinate]
 
 @[simp]
 theorem operatorCoordChange_symm (φ : FormalCoordinate R) :
@@ -145,9 +137,9 @@ theorem operatorCoordChange_eq_of_sq_eq {φ : FormalCoordinate R} {r : R⸨X⸩�
     operatorCoordChange m φ L =
       C ((r : R⸨X⸩) ^ (m + 2)) *
         pullback (σ := (substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩)) (v := φ.derivativeUnit)
-          (fun f ↦ by rw [RingHom.coe_coe, φ.laurentSeriesAlgebraDerivation_substAlgEquiv]) 0 L *
+          φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv 0 L *
         C ((r : R⸨X⸩) ^ m) :=
-  densityPullback_eq_of_sq_eq m (derivation_substAlgEquiv φ) hr L
+  (operatorCoordChange_eq_densityPullback m φ L).trans (densityPullback_eq_of_sq_eq m _ hr L)
 
 /-- If `φ' = r²`, the operator `L^φ` carries `r⁻ᵐ f(φ)` to `rᵐ⁺² (L f)(φ)`. In particular, if `f`
 is a solution of `L f = 0`, then `r⁻ᵐ f(φ)` is a solution of the equation in the new coordinate. -/
@@ -155,8 +147,9 @@ theorem operatorCoordChange_smul_of_sq_eq {φ : FormalCoordinate R} {r : R⸨X�
     (hr : r ^ 2 = φ.derivativeUnit) (L : (laurentSeriesAlgebraDerivation R).OperatorRing)
     (f : R⸨X⸩) :
     operatorCoordChange m φ L • ((↑(r ^ m)⁻¹ : R⸨X⸩) * substAlgEquiv φ f) =
-      (r : R⸨X⸩) ^ (m + 2) * substAlgEquiv φ (L • f) :=
-  densityPullback_smul_of_sq_eq m (derivation_substAlgEquiv φ) hr L f
+      (r : R⸨X⸩) ^ (m + 2) * substAlgEquiv φ (L • f) := by
+  simpa only [operatorCoordChange_eq_densityPullback, RingHom.coe_coe] using
+    densityPullback_smul_of_sq_eq m φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv hr L f
 
 variable {m}
 
@@ -164,11 +157,10 @@ private theorem operatorCoordChange_normalized (φ : FormalCoordinate R)
     {L : (laurentSeriesAlgebraDerivation R).OperatorRing}
     (h : L.natDegree ≤ m + 1 ∧ coeff L (m + 1) = 1 ∧ coeff L m = 0) :
     (operatorCoordChange m φ L).natDegree ≤ m + 1 ∧
-      coeff (operatorCoordChange m φ L) (m + 1) = 1 ∧ coeff (operatorCoordChange m φ L) m = 0 :=
-  ⟨(natDegree_densityPullback_le m _ L).trans h.1,
-    (coeff_densityPullback_succ (derivation_substAlgEquiv φ) h.1).trans <| by rw [h.2.1, map_one],
-    (coeff_densityPullback (derivation_substAlgEquiv φ) h.1).trans <| by
-      rw [h.2.2, map_zero, mul_zero]⟩
+      coeff (operatorCoordChange m φ L) (m + 1) = 1 ∧ coeff (operatorCoordChange m φ L) m = 0 := by
+  rw [operatorCoordChange_eq_densityPullback, coeff_densityPullback_succ _ h.1,
+    coeff_densityPullback _ h.1, h.2.1, h.2.2, map_one, map_zero, mul_zero]
+  exact ⟨(natDegree_densityPullback_le m _ L).trans h.1, rfl, rfl⟩
 
 /-- **Changes of coordinate preserve the normalized operators**: `L^φ` is monic of degree
 `n = m + 1` without a term of degree `n - 1` exactly when `L` is. These are the scalar operators of
@@ -181,26 +173,21 @@ theorem operatorCoordChange_normalized_iff {φ : FormalCoordinate R}
   refine ⟨fun h ↦ ?_, operatorCoordChange_normalized φ⟩
   simpa [← operatorCoordChange_symm] using operatorCoordChange_normalized φ⁻¹ h
 
-end Action
-
-section Naturality
-
-variable [Invertible ((m + 1 : ℕ) : R⸨X⸩)]
+variable (m)
 
 /-- **The change of coordinate is natural in the coefficient ring.** A ring homomorphism
 `ρ : R →+* S` acts on the operators over `R⸨X⸩` through their coefficients, since it commutes with
 `d/dX`. -/
-theorem map_operatorCoordChange {S : Type*} [CommRing S] [Invertible ((m + 1 : ℕ) : S⸨X⸩)]
+theorem map_operatorCoordChange {S : Type*} [CommRing S] [Invertible ((m + 1 : ℕ) : S)]
     (ρ : R →+* S) (φ : FormalCoordinate R)
     (L : (laurentSeriesAlgebraDerivation R).OperatorRing) :
-    have hρ (f : R⸨X⸩) : HahnSeries.mapRingHom ρ (laurentSeriesAlgebraDerivation R f) =
-        laurentSeriesAlgebraDerivation S (HahnSeries.mapRingHom ρ f) := by
-      simp only [laurentSeriesAlgebraDerivation_apply, _root_.LaurentSeries.derivative_mapRingHom]
-    Derivation.OperatorRing.map (HahnSeries.mapRingHom ρ) hρ (operatorCoordChange m φ L) =
+    Derivation.OperatorRing.map (HahnSeries.mapRingHom ρ)
+        (mapRingHom_laurentSeriesAlgebraDerivation ρ) (operatorCoordChange m φ L) =
       operatorCoordChange m (FormalCoordinate.map ρ φ)
-        (Derivation.OperatorRing.map (HahnSeries.mapRingHom ρ) hρ L) :=
-  map_densityPullback m (derivation_substAlgEquiv φ) (derivation_substAlgEquiv _) _ _
-    (RingHom.ext fun f ↦ mapRingHom_substAlgEquiv ρ φ f)
+        (Derivation.OperatorRing.map (HahnSeries.mapRingHom ρ)
+          (mapRingHom_laurentSeriesAlgebraDerivation ρ) L) := by
+  rw [operatorCoordChange_eq_densityPullback, operatorCoordChange_eq_densityPullback]
+  exact map_densityPullback m _ _ _ _ (RingHom.ext fun f ↦ mapRingHom_substAlgEquiv ρ φ f)
     (FormalCoordinate.map_derivativeUnit ρ φ) L
 
 variable {m}
@@ -209,11 +196,6 @@ private theorem coeff_operatorCoordChange_mem_range (φ : FormalCoordinate R)
     {L : (laurentSeriesAlgebraDerivation R).OperatorRing}
     (hL : ∀ k, coeff L k ∈ (HahnSeries.ofPowerSeries ℤ R).range) (k : ℕ) :
     coeff (operatorCoordChange m φ L) k ∈ (HahnSeries.ofPowerSeries ℤ R).range := by
-  -- the constant coefficient of the inverse of `m + 1` is an inverse in `R`
-  have hm : ((m + 1 : ℕ) : R) * HahnSeries.coeff ⅟((m + 1 : ℕ) : R⸨X⸩) 0 = 1 := by
-    rw [← nsmul_eq_mul, ← HahnSeries.coeff_smul, nsmul_eq_mul, mul_invOf_self]
-    simp
-  let : Invertible ((m + 1 : ℕ) : R) := invertibleOfRightInverse _ _ hm
   let : Invertible ((m + 1 : ℕ) : R⟦X⟧) :=
     (Invertible.map (PowerSeries.C : R →+* R⟦X⟧) _).copy _ (map_natCast _ _).symm
   have hd (f : R⟦X⟧) : HahnSeries.ofPowerSeries ℤ R (d⁄dX f) =
@@ -223,7 +205,8 @@ private theorem coeff_operatorCoordChange_mem_range (φ : FormalCoordinate R)
   have hσ (f : R⟦X⟧) : d⁄dX ((φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) f) =
       φ.isUnit_derivative_toPowerSeries.unit * (φ.substAlgEquiv : R⟦X⟧ →+* R⟦X⟧) (d⁄dX f) := by
     simp [PowerSeries.derivative_subst φ.hasSubst, mul_comm]
-  have h := map_densityPullback m hσ (derivation_substAlgEquiv φ) hd hd
+  rw [operatorCoordChange_eq_densityPullback]
+  have h := map_densityPullback m hσ φ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv hd hd
     (RingHom.ext fun f ↦ (substAlgEquiv_coe φ f).symm)
     (Units.ext <| by simp [PowerSeries.coe_derivative]) P
   exact (mem_range_map _ hd).1 ⟨_, h⟩ k
@@ -236,7 +219,5 @@ theorem coeff_operatorCoordChange_mem_range_iff {φ : FormalCoordinate R}
       ∀ k, coeff L k ∈ (HahnSeries.ofPowerSeries ℤ R).range := by
   refine ⟨fun h ↦ ?_, coeff_operatorCoordChange_mem_range φ⟩
   simpa [← operatorCoordChange_symm] using coeff_operatorCoordChange_mem_range (m := m) φ⁻¹ h
-
-end Naturality
 
 end TauCeti.LaurentSeries

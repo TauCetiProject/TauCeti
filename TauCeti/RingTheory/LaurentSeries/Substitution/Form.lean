@@ -147,6 +147,14 @@ theorem laurentSeriesAlgebraDerivation_substAlgEquiv (φ : FormalCoordinate R) (
   rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,
     LaurentSeries.derivative_substAlgEquiv, val_derivativeUnit, mul_comm]
 
+/-- The chain rule `(f (φ))' = φ' f'(φ)` for the substitution as a ring homomorphism, the form in
+which changes of variables use it (`Derivation.OperatorRing.pullback`). -/
+theorem laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv (φ : FormalCoordinate R) (f : R⸨X⸩) :
+    laurentSeriesAlgebraDerivation R ((LaurentSeries.substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩) f) =
+      φ.derivativeUnit * (LaurentSeries.substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩)
+        (laurentSeriesAlgebraDerivation R f) := by
+  rw [RingHom.coe_coe, laurentSeriesAlgebraDerivation_substAlgEquiv]
+
 section RestrictScalars
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
