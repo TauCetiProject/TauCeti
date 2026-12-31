@@ -13,7 +13,8 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
 A morphism of schemes over `Spec k` acts on `R`-points by composition. Over a local
 topological ring with open units and continuous inversion on the units, this action is
 continuous, and open immersions induce open embeddings. Thus an open subscheme carries
-exactly the subspace topology on its points. No finiteness or separation assumptions
+exactly the subspace topology on its points. The continuity of open immersions needs no
+hypothesis on the topology of the coefficient ring. No finiteness or separation assumptions
 on the schemes or coefficient ring are needed.
 
 For an open immersion, the image consists of the points whose underlying scheme
@@ -100,6 +101,17 @@ theorem map_homEquivAlgHom_symm {A B : Type u} [CommRing A] [CommRing B]
   apply Subtype.ext
   simp only [map_val, Spec.homEquivAlgHom_symm_apply_val, AlgHom.toRingHom_eq_coe,
     AlgHom.comp_toRingHom, CommRingCat.ofHom_comp, Spec.map_comp]
+
+/-- An open immersion over the base is continuous on points, over any coefficient ring with a
+topology. For other morphisms see `continuous_map`. -/
+theorem continuous_map_of_isOpenImmersion [TopologicalSpace R] (g : X ⟶ Y) (hg : g ≫ fY = fX)
+    [IsOpenImmersion g] : Continuous (map (R := R) g hg) := by
+  refine (continuous_iff fX _).2 fun A i hi _ ↦ ?_
+  have hcomp : map (R := R) g hg ∘ chartPoint fX A i hi =
+      chartPoint fY A (i ≫ g) (by rw [Category.assoc, hg, hi]) :=
+    funext fun x ↦ map_chartPoint g hg A i hi x
+  rw [hcomp]
+  exact continuous_chartPoint fY A (i ≫ g) _
 
 /-- The value of `a` at the image of a point `y` under `Spec φ` is the value of `φ a` at `y`. -/
 @[simp]

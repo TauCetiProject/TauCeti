@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.RingTheory.FilteredAlgebra.AdicClosure
 public import TauCeti.RingTheory.FilteredAlgebra.Adjoin
 public import TauCeti.RingTheory.FilteredAlgebra.PowerSeriesRing
+public import TauCeti.RingTheory.PowerSeries.BoundedDenominators
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.FilteredAlgebra.Localization
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Ideal
@@ -42,6 +45,12 @@ contained in it with this property. This gives a criterion: if a saturated `F` i
 elements that lift to the naive filtration, in the same degrees, then these lifts together with `h`
 in degree one generate the naive filtration.
 
+Suppose that `c` has coefficientwise bounded denominators for some `r ∈ D`
+(`TauCeti.HasCoeffwiseBoundedDenominators`): for each `k`, one power of `r` carries the
+coefficients of `X ^ k` in all series `c x` into the image of `D`. If `r` lifts to an element
+of `Q` that `c` sends to a constant, then every power series over `D` is approximated, up to a
+bounded power of `r`, by the image of an element of `Q`.
+
 ## Main definitions
 
 * `TauCeti.QHodge.naiveFiltration`: the naive filtration.
@@ -61,11 +70,16 @@ in degree one generate the naive filtration.
   saturated `F`.
 * `TauCeti.QHodge.IsRationalComparison.naiveFiltration_eq_algFiltration`: if `F` is saturated
   and `F¹ = 0`, the naive filtration is the `h`-adic one.
+* `TauCeti.QHodge.IsRationalComparison.exists_forall_coeff_eq_pow_mul`: approximation of power
+  series over `D` up to a bounded power of `r`.
+* `TauCeti.QHodge.adicClosure_naiveFiltration`: if in this situation `r` is a unit in `K`, and `F`
+  is saturated and closed for the powers of `r`, then the naive filtration is closed for the powers
+  of the lift of `r`.
 
 ## References
 
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Construction 4.21 and
-  Lemma 4.26.
+  Lemmas 4.26 and 4.27.
 * S. Meyer and F. Wagner, *q-Hodge complexes and refined TC⁻*, arXiv:2410.23115v4, §3.2,
   Paragraph 3.15, for the generation of the filtration by lifts and `h`.
 -/
@@ -187,6 +201,13 @@ theorem self_mem_naiveFiltration_ideal_one :
   simpa using (H.self_mul_mem_naiveFiltration_ideal_succ_iff (F := F) (n := 0) (x := 1)).2
     (by simp)
 
+/-- `h ^ k z` lies in the `n`-th step if `z` lies in the step `n - k`. -/
+theorem self_pow_mul_mem_naiveFiltration_ideal {n k : ℕ} {z : Q}
+    (hz : z ∈ (naiveFiltration F c).ideal (n - k)) :
+    h ^ k * z ∈ (naiveFiltration F c).ideal n := by
+  refine (naiveFiltration F c).antitone (by lia : n ≤ k + (n - k)) (AlgFiltration.mul_mem _ ?_ hz)
+  simpa using SetLike.pow_mem_graded k (H.self_mem_naiveFiltration_ideal_one (F := F))
+
 /-- An element whose projection lies in `F¹` lies in the first step. -/
 theorem mem_naiveFiltration_ideal_one_of_map_mem {x : Q} (hx : π x ∈ F.ideal 1) :
     x ∈ (naiveFiltration F c).ideal 1 := by
@@ -222,7 +243,7 @@ theorem naiveFiltration_ideal_le_comap_proj (n : ℕ) :
   intro x hx
   have := mem_naiveFiltration_ideal.1 hx 0
   rw [coeff_zero_eq_constantCoeff_apply, H.constantCoeff_apply] at this
-  rwa [← hF, Ideal.mem_comap, AlgFiltration.comap_ideal, AlgFiltration.map_ideal, Ideal.mem_comap]
+  rwa [AlgFiltration.algebraMap_mem_map_ideal_iff hF] at this
 
 /-- If `F` is saturated, the first step is the preimage of `F¹`. -/
 theorem naiveFiltration_ideal_one :
@@ -363,5 +384,124 @@ theorem map_naiveFiltration_eq_of_le_adjoin {ι : Type*} {d : ι → ℕ} {y : �
 end Saturated
 
 end IsRationalComparison
+
+section CoeffwiseBoundedDenominators
+
+variable {Q D K : Type*} [CommRing Q] [CommRing D] [CommRing K] [Algebra D K]
+  {h r : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧} {F : AlgFiltration D}
+
+/-- For homomorphisms of `A`-algebras `π` and `c`, the image `r` in `Q` of an element of `A`
+satisfies the condition `c r = π r` of the results below. -/
+theorem apply_algebraMap_eq_C {A : Type*} [CommSemiring A] [Algebra A Q] [Algebra A D] [Algebra A K]
+    [IsScalarTower A D K] (π : Q →ₐ[A] D) (c : Q →ₐ[A] K⟦X⟧) (a : A) :
+    (c : Q →+* K⟦X⟧) (algebraMap A Q a) =
+      C (algebraMap D K ((π : Q →+* D) (algebraMap A Q a))) := by
+  simp [PowerSeries.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+
+/-- **The comparison map is open up to bounded denominators.** For every `n` there is an `e` such
+that for every power series `g` over `D` some `x : Q` has `π x = (π r) ^ e g(0)`
+and `c x ≡ (π r) ^ e g` modulo `X ^ n`. -/
+theorem IsRationalComparison.exists_forall_coeff_eq_pow_mul (H : IsRationalComparison h π c)
+    (hr : c r = C (algebraMap D K (π r))) (hc : HasCoeffwiseBoundedDenominators (π r) c) (n : ℕ) :
+    ∃ e : ℕ, ∀ g : D⟦X⟧, ∃ x : Q, π x = π r ^ e * constantCoeff g ∧
+      ∀ k < n, coeff k (c x) = algebraMap D K (π r ^ e * coeff k g) := by
+  induction n with
+  | zero =>
+    refine ⟨0, fun g ↦ ?_⟩
+    obtain ⟨x, hx⟩ := H.surjective (constantCoeff g)
+    exact ⟨x, by simpa using hx, by simp⟩
+  | succ n ih =>
+    obtain ⟨e, he⟩ := ih
+    obtain ⟨N, hN⟩ := hc.exists_forall_lt (n + 1)
+    refine ⟨N + e, fun g ↦ ?_⟩
+    obtain ⟨x, hx⟩ := H.surjective (constantCoeff g)
+    choose! d hd using fun k (hk : k < n) ↦ hN N le_rfl (k + 1) (by lia) x
+    obtain ⟨y, -, hy⟩ := he (.mk fun k ↦ π r ^ N * coeff (k + 1) g - d k)
+    refine ⟨r ^ (N + e) * x + h * y, by simp [hx, H.proj_self_eq_zero], fun k hk ↦ ?_⟩
+    rw [map_add, map_add, coeff_apply_pow_mul hr, map_mul, H.map_self]
+    cases k with
+    | zero => simp [H.constantCoeff_apply, hx]
+    | succ k =>
+      have hk : k < n := by lia
+      rw [coeff_succ_X_mul, hy k hk]
+      simp only [coeff_mk, mul_sub, map_sub, map_mul, map_pow, hd k hk]
+      ring
+
+/-- For every `n` there is an `e` such that every element of `Fⁿ`, multiplied by `(π r) ^ e`,
+lifts to the `n`-th step of the naive filtration. -/
+theorem IsRationalComparison.exists_forall_pow_mul_mem_map (H : IsRationalComparison h π c)
+    (hr : c r = C (algebraMap D K (π r))) (hc : HasCoeffwiseBoundedDenominators (π r) c) (n : ℕ) :
+    ∃ e : ℕ, ∀ d ∈ F.ideal n, π r ^ e * d ∈ ((naiveFiltration F c).ideal n).map π := by
+  obtain ⟨e, he⟩ := H.exists_forall_coeff_eq_pow_mul hr hc n
+  refine ⟨e, fun d hd ↦ ?_⟩
+  obtain ⟨x, hx, hxc⟩ := he (C d)
+  rw [constantCoeff_C] at hx
+  rw [← hx]
+  refine Ideal.mem_map_of_mem _ (mem_naiveFiltration_ideal_iff_forall_lt.2 fun k hk ↦ ?_)
+  rw [hxc k hk]
+  refine Ideal.mem_map_of_mem _ (Ideal.mul_mem_left _ _ ?_)
+  rcases k with _ | k
+  · simpa using hd
+  · simp
+
+/-- An approximate form of membership in the naive filtration: for every `n` and `N` there is an `e`
+such that `x` lies in the sum of the `n`-th step and `r ^ m Q` as soon as, for all `k < n`,
+`(π r) ^ N` times the coefficient of `X ^ k` in `c x` lies in the image of
+`Fⁿ⁻ᵏ + (π r) ^ (m + N + e) D`. -/
+theorem IsRationalComparison.exists_forall_mem_naiveFiltration_ideal_sup
+    (H : IsRationalComparison h π c) (hr : c r = C (algebraMap D K (π r)))
+    (hK : IsUnit (algebraMap D K (π r))) (hc : HasCoeffwiseBoundedDenominators (π r) c) (n N : ℕ) :
+    ∃ e : ℕ, ∀ (m : ℕ) (x : Q), (∀ k < n, ∃ d ∈ F.ideal (n - k) ⊔ Ideal.span {π r ^ (m + N + e)},
+        algebraMap D K d = algebraMap D K (π r) ^ N * coeff k (c x)) →
+      x ∈ (naiveFiltration F c).ideal n ⊔ Ideal.span {r ^ m} := by
+  obtain ⟨e, he⟩ := H.exists_forall_coeff_eq_pow_mul hr hc n
+  refine ⟨e, fun m x hx ↦ ?_⟩
+  choose! d hd hdx using hx
+  have hd' (k : ℕ) (hk : k < n) : ∃ b, d k - π r ^ (m + N + e) * b ∈ F.ideal (n - k) := by
+    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 (hd k hk)
+    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.1 hb
+    exact ⟨b, by rwa [← hab, add_sub_cancel_right]⟩
+  choose! b hb using hd'
+  obtain ⟨y, -, hy⟩ := he (.mk b)
+  rw [← sub_add_cancel x (r ^ m * y)]
+  refine add_mem (Ideal.mem_sup_left (mem_naiveFiltration_ideal_iff_forall_lt.2 fun k hk ↦ ?_))
+    (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
+  rw [← Ideal.unit_mul_mem_iff_mem _ (hK.pow N)]
+  convert Ideal.mem_map_of_mem (algebraMap D K) (hb k hk) using 1
+  simp only [map_sub, coeff_apply_pow_mul hr, hy k hk, coeff_mk, hdx k hk]
+  simp only [map_mul, map_pow]
+  ring
+
+/-- Let `r : Q` be such that `c r` is the constant `π r`, that `π r` is a unit in `K` and that `c`
+has denominators coefficientwise bounded by `π r`. If `F` is saturated and closed for the powers of
+`π r`, the naive filtration is closed for the powers of `r`. -/
+theorem adicClosure_naiveFiltration (hr : c r = C (algebraMap D K (π r)))
+    (hK : IsUnit (algebraMap D K (π r))) (hc : HasCoeffwiseBoundedDenominators (π r) c)
+    (hF : (F.map (algebraMap D K)).comap (algebraMap D K) = F)
+    (hFr : F.adicClosure (Ideal.span {π r}) = F) :
+    (naiveFiltration F c).adicClosure (Ideal.span {r}) = naiveFiltration F c := by
+  refine AlgFiltration.ext (funext fun n ↦ le_antisymm (fun x hx ↦ ?_)
+    (AlgFiltration.ideal_le_adicClosure_ideal n))
+  rw [mem_naiveFiltration_ideal_iff_forall_lt]
+  intro k hk
+  obtain ⟨N, hN⟩ := hasCoeffwiseBoundedDenominators_iff.1 hc k
+  obtain ⟨d, hd⟩ := hN x
+  rw [← Ideal.unit_mul_mem_iff_mem _ (hK.pow N), ← hd,
+    AlgFiltration.algebraMap_mem_map_ideal_iff hF, ← hFr, AlgFiltration.mem_adicClosure_ideal]
+  intro m
+  rw [AlgFiltration.mem_adicClosure_ideal] at hx
+  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.1 (hx m)
+  rw [Ideal.span_singleton_pow] at hz ⊢
+  obtain ⟨z, rfl⟩ := Ideal.mem_span_singleton.1 hz
+  obtain ⟨t, ht⟩ := hN z
+  rw [← sub_add_cancel d (π r ^ m * t)]
+  refine add_mem (Ideal.mem_sup_left ((AlgFiltration.algebraMap_mem_map_ideal_iff hF).1 ?_))
+    (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
+  convert Ideal.mul_mem_left _ (algebraMap D K (π r) ^ N) (mem_naiveFiltration_ideal.1 hy k) using 1
+  simp only [map_sub, hd, map_add, coeff_apply_pow_mul hr]
+  simp only [map_mul, map_pow, ht]
+  ring
+
+end CoeffwiseBoundedDenominators
 
 end TauCeti.QHodge

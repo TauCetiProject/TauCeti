@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 import Mathlib.Algebra.Category.ModuleCat.Products
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.Ext.Coproduct
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 
 /-!
@@ -24,7 +25,8 @@ module need not have finite length.
 
 Over a semiprimary ring even the source need not have finite length. Its radical
 layers are coproducts of simples, and taking extensions from such a coproduct
-gives the product of the extension groups from its summands.
+gives the product of the extension groups from its summands. Consequently a common
+projective dimension bound on the simples in the support also bounds the module.
 -/
 
 public section
@@ -121,5 +123,16 @@ theorem hasProjectiveDimensionLT_of_supportedOn [IsSemiprimaryRing R]
     D.exists_simple_ext_ne_zero_of_supportedOn_of_isSemiprimaryRing hM hx
   have := hb i hi
   exact hy (y.eq_zero_of_hasProjectiveDimensionLT d hn)
+
+/-- A common projective dimension bound for the simples in a support bounds
+the projective dimension of any module supported there. -/
+theorem projectiveDimension_le_of_supportedOn [IsSemiprimaryRing R]
+    [EnoughInjectives (ModuleCat.{v} R)]
+    (hM : D.supportedOn s M) {c : WithBot ℕ∞}
+    (h : ∀ i ∈ s, projectiveDimension (D.L i) ≤ c) :
+    projectiveDimension M ≤ c := by
+  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
+  apply D.hasProjectiveDimensionLT_of_supportedOn hM
+  exact fun i hi ↦ projectiveDimension_lt_iff.mp ((h i hi).trans_lt hn)
 
 end TauCeti.LabelledCovers

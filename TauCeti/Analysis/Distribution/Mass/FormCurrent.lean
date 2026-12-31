@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Mass.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.FormCurrent
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Normed.Ring.IntUnits
 
 /-!
 # The mass of the current of a form
@@ -63,8 +64,6 @@ theorem exists_localMass_formCurrent_le (o : Orientation ℝ E (Fin (j + l))) (�
   swap
   · simp [formCurrent_of_not_locallyIntegrableOn o Ω hω]
   rw [formCurrent_apply_eq_signBasis_mul o Ω b hω, eNorm_mul]
-  have hsign : ‖(o.signBasis b : ℝ)‖ₑ = 1 := by
-    rcases Int.units_eq_one_or (o.signBasis b) with hs | hs <;> simp [hs]
   have hsupp : tsupport ζ ⊆ Ω ∩ U := Set.subset_inter ζ.tsupport_subset hζU
   -- Pointwise, `|(ω ∧ ζ) b| ≤ K ‖ω‖`, and the integrand vanishes off the support of `ζ`.
   have hpt (x : E) : ‖wedge (ω x) (ζ x) b‖ₑ ≤ (tsupport ζ).indicator (fun x ↦ K * ‖ω x‖ₑ) x := by
@@ -84,7 +83,7 @@ theorem exists_localMass_formCurrent_le (o : Orientation ℝ E (Fin (j + l))) (�
     · simp [Set.indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport hx, wedge_def]
   calc ‖(o.signBasis b : ℝ)‖ₑ * ‖∫ x, wedge (ω x) (ζ x) b ∂b.addHaar‖ₑ
       ≤ ∫⁻ x, ‖wedge (ω x) (ζ x) b‖ₑ ∂b.addHaar := by
-        rw [hsign, one_mul]
+        rw [TauCeti.eNorm_intCast_units, one_mul]
         exact eNorm_integral_le_lintegral_eNorm _
     _ ≤ ∫⁻ x, (tsupport ζ).indicator (fun x ↦ K * ‖ω x‖ₑ) x ∂b.addHaar := lintegral_mono hpt
     _ = ∫⁻ x in tsupport ζ, K * ‖ω x‖ₑ ∂b.addHaar :=

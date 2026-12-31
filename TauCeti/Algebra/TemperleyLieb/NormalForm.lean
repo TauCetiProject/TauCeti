@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Sort
 public import TauCeti.Algebra.TemperleyLieb.Basic
 import Mathlib.Data.List.Intervals
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Jones normal form for Temperley–Lieb algebras
@@ -891,13 +892,11 @@ theorem exists_prod_map_e_eq_pow_smul_eval (δ : R) (l : List (Fin (n - 1))) :
 `TemperleyLieb R δ n` is spanned as an `R`-module by the evaluations of `JonesWord n`. -/
 theorem span_range_jonesWord_eval (δ : R) (n : ℕ) :
     Submodule.span R (Set.range (JonesWord.eval (R := R) δ (n := n))) = ⊤ := by
-  rw [eq_top_iff, ← Algebra.top_toSubmodule, ← adjoin_range_e (R := R) (δ := δ) (n := n),
-    Algebra.adjoin_eq_span, Submodule.span_le]
-  intro x hx
-  obtain ⟨L, hL, rfl⟩ := Submonoid.exists_list_of_mem_closure hx
-  obtain ⟨l, rfl⟩ : L ∈ Set.range (List.map (e δ)) := (Set.range_list_map (e δ)).symm ▸ hL
+  rw [eq_top_iff, ← Algebra.span_range_list_prod_eq_top (adjoin_range_e (R := R) (δ := δ) (n := n)),
+    Submodule.span_le]
+  rintro _ ⟨l, rfl⟩
   obtain ⟨m, w, -, hw⟩ := exists_prod_map_e_eq_pow_smul_eval δ l
-  rw [hw]
+  simp only [hw]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨w, rfl⟩)
 
 end NormalForm

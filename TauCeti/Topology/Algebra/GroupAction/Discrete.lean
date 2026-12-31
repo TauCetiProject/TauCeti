@@ -15,6 +15,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.Effective
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Action.Character
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Continuous actions on discrete spaces
@@ -58,7 +59,9 @@ closed stabilizers are closed (`TauCeti.isClosed_fixingSubgroup_of_isClosed_stab
 an open homomorphism `r : G →* H` into a topological group, an action of `H` on a discrete space
 with `r g • m = g • m` is continuous as soon as the action of `G` is
 (`TauCeti.continuousSMul_of_isOpenMap`): each stabilizer in `H` contains the image of the
-corresponding open stabilizer in `G`.
+corresponding open stabilizer in `G`. Similarly, an action of a group with separately continuous
+multiplication on a discrete space is continuous whenever an open subgroup acts trivially
+(`TauCeti.continuousSMul_of_isOpen_subgroup`).
 
 Mathlib supplies open point stabilizers, open normal subgroups inside clopen neighborhoods of
 the identity in compact groups, and the quotient action on fixed points of a normal subgroup.
@@ -207,6 +210,16 @@ theorem isClosedEmbedding_of_smul_eq_smul_of_isOpen_stabilizer [SeparatelyContin
 
 end OpenStabilizer
 
+/-- A discrete group action of a group with separately continuous multiplication is jointly
+continuous whenever an open subgroup acts trivially. -/
+theorem continuousSMul_of_isOpen_subgroup {G M : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [MulAction G M] [TopologicalSpace M] [DiscreteTopology M]
+    {K : Subgroup G} (hK : IsOpen (K : Set G)) (hfix : ∀ k ∈ K, ∀ x : M, k • x = x) :
+    ContinuousSMul G M :=
+  ⟨continuous_prod_of_discrete_right.2 fun x ↦
+    (isLocallyConstant_smul_of_isOpen_stabilizer
+      (Subgroup.isOpen_mono (fun k hk ↦ hfix k hk x) hK)).continuous⟩
+
 /-- Let `r : G →* H` be an open homomorphism into a topological group, and let `G` and `H` act on
 a discrete space `M` with `r g • m = g • m`. If the action of `G` is continuous, so is the action
 of `H`. -/
@@ -321,15 +334,14 @@ open _root_.MulAction
 /-- If every point stabilizer is compact and open, every orbit of every point stabilizer is
 finite. -/
 theorem FiniteStabilizerOrbits.of_isCompact_of_isOpen {G S : Type*} [Group G] [MulAction G S]
-    [TopologicalSpace G] [IsTopologicalGroup G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G]
     (hc : ∀ x : S, IsCompact (stabilizer G x : Set G))
     (ho : ∀ x : S, IsOpen (stabilizer G x : Set G)) : FiniteStabilizerOrbits G S where
   finite_orbit x y := by
     let K := stabilizer G x
     have : CompactSpace K := isCompact_iff_compactSpace.mp (hc x)
-    have hopen : IsOpen (stabilizer K y : Set K) := (ho y).preimage continuous_subtypeVal
-    have : Finite (K ⧸ stabilizer K y) := (stabilizer K y).quotient_finite_of_isOpen hopen
-    exact Set.finite_coe_iff.mp (.of_equiv _ (orbitEquivQuotientStabilizer K y).symm)
+    have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
+    exact IsOpen.finite_orbit ((ho y).preimage continuous_subtypeVal)
 
 end StabilizerOrbits
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import TauCeti.LinearAlgebra.Matrix.Defs
 
 /-!
@@ -39,8 +40,10 @@ embedding `U(1) × U(m) → U(m + 1)`.
 * `Matrix.cornerBlockSucc_mul_cornerBlockSucc`, `Matrix.cornerBlockSucc_one`,
   `Matrix.star_cornerBlockSucc`: `diag(c, B)` is multiplicative and unital, and commutes with the
   star operation, blockwise.
+* `Matrix.cornerBlockSucc_mulVec_cons`: `diag(c, B)` acts blockwise on vectors `Fin.cons a v`.
 * `Matrix.cornerBlockSucc_diagonal`, `Matrix.det_cornerBlockSucc`: `diag(c, diag(d))` is diagonal,
   and over a commutative ring `diag(c, B)` has determinant `c * det B`.
+* `Matrix.cornerBlockSucc_transvection`: `diag(1, T)` is a transvection for a transvection `T`.
 -/
 
 public section
@@ -163,6 +166,17 @@ theorem cornerBlockSucc_mul_cornerBlockSucc [NonUnitalNonAssocSemiring α] (c c'
   simp only [cornerBlockSucc_eq_fromBlocksFinSucc,
     fromBlocksFinSucc_zero_mul_fromBlocksFinSucc_zero]
 
+/-- `diag(c, B)` acts on `(a, v)` blockwise, as `(c * a, B *ᵥ v)`. -/
+@[simp]
+theorem cornerBlockSucc_mulVec_cons [NonUnitalNonAssocSemiring α] (c a : α)
+    (B : Matrix (Fin m) (Fin m) α) (v : Fin m → α) :
+    cornerBlockSucc c B *ᵥ (Fin.cons a v : Fin (m + 1) → α) = Fin.cons (c * a) (B *ᵥ v) := by
+  ext i
+  cases i using Fin.cases <;>
+    simp only [cornerBlockSucc_def, mulVec, of_apply, Fin.cons_zero, Fin.cons_succ] <;>
+    simp only [← vecCons.eq_def, cons_dotProduct_cons, zero_dotProduct,
+      add_zero, zero_mul, zero_add]
+
 /-- The block-diagonal matrix `diag(1, 1)` is the identity matrix. -/
 @[simp]
 theorem cornerBlockSucc_one [Zero α] [One α] :
@@ -184,6 +198,17 @@ theorem cornerBlockSucc_diagonal [Zero α] (c : α) (d : Fin m → α) :
     cornerBlockSucc c (diagonal d) = diagonal (Fin.cons c d) := by
   refine ext_fin_succ ?_ (fun j ↦ ?_) (fun i ↦ ?_) (fun i j ↦ ?_) <;>
     simp [diagonal_apply, Fin.succ_ne_zero, (Fin.succ_ne_zero _).symm]
+
+/-- The block-diagonal matrix `diag(1, 1 + c Eᵢⱼ)` is the transvection `1 + c Eᵢ₊₁,ⱼ₊₁`. -/
+@[simp]
+theorem cornerBlockSucc_transvection [CommRing α] (i j : Fin m) (c : α) :
+    cornerBlockSucc 1 (transvection i j c) = transvection i.succ j.succ c := by
+  refine ext_fin_succ ?_ (fun b ↦ ?_) (fun a ↦ ?_) (fun a b ↦ ?_)
+  · simp [transvection]
+  · simp [transvection, one_apply_ne (Fin.succ_ne_zero b).symm]
+  · simp [transvection, one_apply_ne (Fin.succ_ne_zero a)]
+  · simp only [transvection, cornerBlockSucc_succ_succ, Matrix.add_apply, Matrix.single_apply,
+      Matrix.one_apply, Fin.succ_inj]
 
 /-- Over a commutative ring, the block-diagonal matrix `diag(c, B)` has determinant `c * det B`. -/
 @[simp]

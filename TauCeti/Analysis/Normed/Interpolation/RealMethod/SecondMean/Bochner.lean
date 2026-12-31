@@ -512,7 +512,7 @@ theorem lpToBochnerMeanSpace_eq_ofInter_iff (f : Lp (C.MeanSpace θ p₀ p₁) p
 `Lᵖ(μ; S(X₀, X₁))`: a strongly measurable representative `v` of `u` with values in `X₀ ∩ X₁` gives
 the function `s ↦ v s`, which lies in `Lᵖ` by the interpolation inequality on the intersection and
 Hölder's inequality. -/
-private theorem exists_lpToBochnerMeanSpace_eq_ofInter [T2Space V]
+private theorem exists_lpToBochnerMeanSpace_eq_ofInter
     (u : (C.bochnerCouple p₀ p₁ μ).inter) :
     ∃ f : Lp (C.MeanSpace θ p₀ p₁) p μ,
       C.lpToBochnerMeanSpace hp hp_top f = MeanSpace.ofInter θ p₀ p₁ u := by
@@ -524,7 +524,7 @@ private theorem exists_lpToBochnerMeanSpace_eq_ofInter [T2Space V]
 
 /-- The inclusion `Lᵖ(S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` has dense range: its range contains
 the image of the intersection of the Bochner couple. -/
-theorem denseRange_lpToBochnerMeanSpace [T2Space V] :
+theorem denseRange_lpToBochnerMeanSpace :
     DenseRange (C.lpToBochnerMeanSpace (μ := μ) hp hp_top) := by
   have hfin : p₀ ≠ ∞ ∨ p₁ ≠ ∞ := by
     rw [← not_and_or, ← eq_top_iff_of_inv_eq hθ.out hp]
@@ -543,7 +543,7 @@ between the Bochner space of the second mean space of `(X₀, X₁)` and the sec
 Bochner couple, where both second means use the representation exponents `p₀, p₁`. It is the
 inclusion `lpToBochnerMeanSpace` (`coe_lpEquivBochnerMeanSpace`): a function `f` goes to itself,
 with values taken in `X₀ + X₁`. -/
-def lpEquivBochnerMeanSpace [T2Space V] :
+def lpEquivBochnerMeanSpace :
     Lp (C.MeanSpace θ p₀ p₁) p μ ≃ₗᵢ[𝕜] (C.bochnerCouple p₀ p₁ μ).MeanSpace θ p₀ p₁ :=
   LinearIsometry.equivOfDenseRange
     { toLinearMap := (C.lpToBochnerMeanSpace (μ := μ) hp hp_top).toLinearMap
@@ -553,13 +553,13 @@ def lpEquivBochnerMeanSpace [T2Space V] :
 /-- The isometric isomorphism `Lᵖ(μ; S(X₀, X₁)) ≃ S(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` is the
 inclusion `lpToBochnerMeanSpace`. -/
 @[simp]
-theorem coe_lpEquivBochnerMeanSpace [T2Space V] :
+theorem coe_lpEquivBochnerMeanSpace :
     ⇑(C.lpEquivBochnerMeanSpace hp hp_top (μ := μ)) = C.lpToBochnerMeanSpace (μ := μ) hp hp_top :=
   LinearIsometry.coe_equivOfDenseRange _ _
 
 /-- **Real interpolation of Bochner spaces, `S(L^{p₀}(X₀), L^{p₁}(X₁)) ⊆ Lᵖ(S(X₀, X₁))`.** The
 inclusion `Lᵖ(S(X₀, X₁)) → S(L^{p₀}(X₀), L^{p₁}(X₁))` is onto. -/
-theorem lpToBochnerMeanSpace_surjective [T2Space V] :
+theorem lpToBochnerMeanSpace_surjective :
     Function.Surjective (C.lpToBochnerMeanSpace (μ := μ) hp hp_top) := by
   rw [← coe_lpEquivBochnerMeanSpace]
   exact (C.lpEquivBochnerMeanSpace hp hp_top).surjective
@@ -568,7 +568,7 @@ theorem lpToBochnerMeanSpace_surjective [T2Space V] :
 Bochner couple to the function it is: with values taken in `X₀ + X₁`, its class in `L¹ + L^∞` is
 that of `z`. -/
 @[simp]
-theorem ofLp_toSum_compLp_lpEquivBochnerMeanSpace_symm [T2Space V]
+theorem ofLp_toSum_compLp_lpEquivBochnerMeanSpace_symm
     (z : (C.bochnerCouple p₀ p₁ μ).MeanSpace θ p₀ p₁) :
     L1AddLinfty.ofLp (MeanSpace.toSum.compLp ((C.lpEquivBochnerMeanSpace hp hp_top).symm z)) =
       (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (MeanSpace.toSumₗ z) := by
@@ -578,7 +578,7 @@ theorem ofLp_toSum_compLp_lpEquivBochnerMeanSpace_symm [T2Space V]
 /-- The inverse of `lpEquivBochnerMeanSpace` sends an element `u` of the intersection of the
 Bochner couple to the function `s ↦ v s`, with values in `X₀ ∩ X₁ ⊆ S(X₀, X₁)`, for any pointwise
 representative `v` of the first component of `u`. -/
-theorem lpEquivBochnerMeanSpace_symm_ofInter [T2Space V] (u : (C.bochnerCouple p₀ p₁ μ).inter)
+theorem lpEquivBochnerMeanSpace_symm_ofInter (u : (C.bochnerCouple p₀ p₁ μ).inter)
     {v : α → C.inter}
     (hv : ((C.bochnerCouple p₀ p₁ μ).interFst u : α → X₀) =ᵐ[μ] fun s ↦ C.interFst (v s)) :
     ⇑((C.lpEquivBochnerMeanSpace hp hp_top).symm (MeanSpace.ofInter θ p₀ p₁ u)) =ᵐ[μ]
