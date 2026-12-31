@@ -156,7 +156,8 @@ lemma homOfOrderHom_toOrderHom {n m : ℕ} (f : WithInitial.of ⦋n⦌ ⟶ WithI
     homOfOrderHom (toOrderHom f) = f :=
   hom_ext (toOrderHom_homOfOrderHom _)
 
-/-- The underlying index of `homOfOrderHom g`, including the empty and terminal cases. -/
+/-- The underlying index of `homOfOrderHom g`, for finite ordinals of any cardinality, including
+the empty ordinal. -/
 @[simp]
 lemma toOrderHom_homOfOrderHom_apply {n m : ℕ} (g : Fin n →o Fin m)
     (i : Fin (card (ofCard n))) :
@@ -169,8 +170,8 @@ lemma toOrderHom_homOfOrderHom_apply {n m : ℕ} (g : Fin n →o Fin m)
     | zero =>
       exact (g (Fin.cast (card_ofCard (n + 1)) i)).elim0
     | succ m =>
-      have h := toOrderHom_homOfOrderHom g
-      exact congrArg Fin.val (congrArg (fun φ => φ i) h ▸ rfl)
+      -- By definition `ofCard (n + 1)` is `⦋n⦌`, on which `toOrderHom_homOfOrderHom` applies.
+      exact congrArg Fin.val (DFunLike.congr_fun (toOrderHom_homOfOrderHom g) i)
 
 @[simp]
 lemma homOfOrderHom_id (n : ℕ) : homOfOrderHom (OrderHom.id : Fin n →o Fin n) = 𝟙 _ := by

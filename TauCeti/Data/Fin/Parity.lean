@@ -86,4 +86,18 @@ def oddFinEquiv (k : ℕ) : {i : Fin (2 * k + 1) // Odd (i : ℕ)} ≃ Fin k whe
     simp
     omega
 
+/-- The numbering of an odd element of `Fin (2k + 1)` is its value divided by two. -/
+@[simp]
+lemma oddFinEquiv_apply (k : ℕ) (i : {i : Fin (2 * k + 1) // Odd (i : ℕ)}) :
+    (oddFinEquiv k i : ℕ) = (i.val : ℕ) / 2 :=
+  -- This holds by the definition of `oddFinEquiv`.
+  (rfl)
+
+/-- The odd element of `Fin (2k + 1)` numbered `j` is `2j + 1`. -/
+@[simp]
+lemma oddFinEquiv_symm_apply (k : ℕ) (j : Fin k) :
+    (((oddFinEquiv k).symm j).val : ℕ) = 2 * (j : ℕ) + 1 :=
+  -- This holds by the definition of `oddFinEquiv`.
+  (rfl)
+
 end Fin
