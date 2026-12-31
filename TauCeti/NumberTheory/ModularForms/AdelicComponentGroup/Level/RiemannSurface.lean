@@ -570,13 +570,15 @@ theorem mdifferentiable_adelicQuotient_iff {E' : Type*} [NormedAddCommGroup E'] 
         (glEquiv.symm (sectionGL (ofUpperHalfPlane z), a))) := by
   let := adelicQuotientChartedSpace hU hU'
   let := levelSpaceChartedSpace hU hU'
-  let e := adelicQuotientBiholomorph hU hU'
-  have he : MDifferentiable 𝓘(ℂ) I' F ↔ MDifferentiable 𝓘(ℂ) I' (F ∘ e.symm) := by
-    refine ⟨fun h ↦ h.comp (e.symm.mdifferentiable (by simp)), fun h ↦ ?_⟩
-    have hF : (F ∘ e.symm) ∘ e = F := funext fun x ↦ congrArg F (e.symm_apply_apply x)
-    exact hF ▸ h.comp (e.mdifferentiable (by simp))
+  have := isManifold_adelicQuotient hU hU'
+  have := isManifold_levelSpace hU hU'
+  have he : MDifferentiable 𝓘(ℂ) I' F ↔
+      MDifferentiable 𝓘(ℂ) I' (F ∘ (adelicQuotientHomeomorph U).symm) :=
+    (contMDiff_iff_mdifferentiable one_ne_zero).symm.trans <|
+      (adelicQuotientHomeomorph U).contMDiff_pullbackChartedSpace_left_iff.trans <|
+        contMDiff_iff_mdifferentiable one_ne_zero
   rw [he, mdifferentiable_levelSpace_iff hU hU']
-  simp [e]
+  simp
 
 /-- For every `a ∈ GL₂(𝔸_f)` the map `ℍ → GL₂(ℚ)\GL₂(𝔸)/K_∞U` sending `z = x + i y` to the class of
 `(!![y, x; 0, 1], a)` is holomorphic. -/
@@ -619,6 +621,33 @@ theorem adelicQuotientHomeomorph_adelicComponentBiholomorph
   let := adelicQuotientChartedSpace hU hU'
   rw [adelicComponentBiholomorph, Diffeomorph.coe_trans, Function.comp_apply,
     coe_adelicQuotientBiholomorph_symm, Homeomorph.apply_symm_apply, coe_componentBiholomorph]
+
+/-- The inverse of `adelicComponentBiholomorph` is the homeomorphism onto the level space followed
+by the inverse of `componentHomeomorphPSL`. -/
+@[simp]
+theorem adelicComponentBiholomorph_symm_apply (q : AdelicQuotient U) :
+    letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+    letI := adelicQuotientChartedSpace hU hU'
+    (adelicComponentBiholomorph hU hU' hrep).symm q =
+      (componentHomeomorphPSL hU' rep hrep).symm (adelicQuotientHomeomorph U q) := by
+  let := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+  let := adelicQuotientChartedSpace hU hU'
+  rw [Homeomorph.eq_symm_apply, ← adelicQuotientHomeomorph_adelicComponentBiholomorph hU hU',
+    Diffeomorph.apply_symm_apply]
+
+/-- `adelicComponentBiholomorph` sends the orbit of `z = x + i y` in the component `c` to the class
+of `(!![y, x; 0, 1], rep c)`. -/
+@[simp]
+theorem adelicComponentBiholomorph_mk (c : Components U) (z : ℍ) :
+    letI := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+    letI := adelicQuotientChartedSpace hU hU'
+    adelicComponentBiholomorph hU hU' hrep ⟨c, Quotient.mk _ z⟩ =
+      DoubleCoset.mk ofRat.range (adelicLevel U)
+        (glEquiv.symm (sectionGL (ofUpperHalfPlane z), rep c)) := by
+  let := fun g ↦ properlyDiscontinuousSMul_componentGroupPSL (g := g) hU hU'
+  let := adelicQuotientChartedSpace hU hU'
+  rw [← adelicQuotientHomeomorph_symm_mk, Homeomorph.eq_symm_apply,
+    adelicQuotientHomeomorph_adelicComponentBiholomorph, componentHomeomorphPSL_mk]
 
 /-- `adelicComponentBiholomorph` sends the orbit of `g i` in the component `c` to the class of
 `(g, rep c)`, for `g ∈ GL₂(ℝ)` of positive determinant. -/
@@ -731,16 +760,16 @@ def adelicTranslateBiholomorph
   letI := levelSpaceChartedSpace hU hU'
   letI := levelSpaceChartedSpace hV hV'
   { toEquiv := (adelicTranslate U h).toEquiv
-    contMDiff_toFun := by
-      refine (((adelicQuotientBiholomorph hV hV').symm.contMDiff.comp
-        (translateBiholomorph hU hU' h).contMDiff).comp
-          (adelicQuotientBiholomorph hU hU').contMDiff).congr fun q ↦ ?_
-      simp [Homeomorph.eq_symm_apply, adelicQuotientHomeomorph_adelicTranslate]
-    contMDiff_invFun := by
-      refine (((adelicQuotientBiholomorph hU hU').symm.contMDiff.comp
-        (translateBiholomorph hU hU' h).symm.contMDiff).comp
-          (adelicQuotientBiholomorph hV hV').contMDiff).congr fun q ↦ ?_
-      simp [Homeomorph.eq_symm_apply, ← adelicQuotientHomeomorph_adelicTranslate] }
+    contMDiff_toFun :=
+      (Homeomorph.contMDiff_pullbackChartedSpace_iff (adelicQuotientHomeomorph U)
+        (adelicQuotientHomeomorph _)).2 <|
+          (translateBiholomorph hU hU' h).contMDiff.congr fun q ↦ by
+            simp [adelicQuotientHomeomorph_adelicTranslate]
+    contMDiff_invFun :=
+      (Homeomorph.contMDiff_pullbackChartedSpace_iff (adelicQuotientHomeomorph _)
+        (adelicQuotientHomeomorph U)).2 <|
+          (translateBiholomorph hU hU' h).symm.contMDiff.congr fun q ↦ by
+            simp [Homeomorph.eq_symm_apply, ← adelicQuotientHomeomorph_adelicTranslate] }
 
 /-- The underlying map of `adelicTranslateBiholomorph` is the homeomorphism `adelicTranslate`. -/
 @[simp]
