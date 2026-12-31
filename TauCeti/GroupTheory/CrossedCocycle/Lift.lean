@@ -39,7 +39,7 @@ obstruction.
 * `TauCeti.CrossedCocycle.map_eq_map_iff_divEquiv_mem_ker`: equality of two images.
 * `TauCeti.CrossedCocycle.liftEquiv`: the crossed cocycles with a given image.
 * `TauCeti.CrossedCocycle.exists_map_eq_of_forall_factorSystem`: a crossed cocycle lifts if the
-  factor systems with values in the kernel are trivial.
+  factor system of a family of lifts of its values is trivial.
 * `TauCeti.CrossedCocycle.exists_map_eq_iff`: the obstruction to a lift on a quotient group.
 
 ## References
@@ -88,19 +88,20 @@ theorem coe_liftEquiv_symm_apply (f : H →* H') (hf : ∀ γ x, f (α γ x) = �
   (rfl)
 
 /-- **A crossed cocycle lifts if its factor system is trivial.** Let `f` be an equivariant
-homomorphism, and let `c` be a crossed cocycle such that each value `c γ` has a lift `s γ`. Suppose
-that all factor systems with values in the kernel of `f`, on which `γ` acts by
-`x ↦ s γ * α γ x * (s γ)⁻¹`, are trivial. Then `c` is the image of a crossed cocycle. -/
+homomorphism, and let `c` be a crossed cocycle such that each value `c γ` has a lift `s γ`. The
+elements `F γ δ = s γ * α γ (s δ) * (s (γ * δ))⁻¹` are a factor system with values in the kernel of
+`f`, on which `γ` acts by `x ↦ s γ * α γ x * (s γ)⁻¹`. If it is trivial, then `c` is the image of a
+crossed cocycle. The hypothesis `h` can use that `F` is a factor system. -/
 theorem exists_map_eq_of_forall_factorSystem {f : H →* H'} (hf : ∀ γ x, f (α γ x) = α' γ (f x))
     (c : CrossedCocycle α') {s : Γ → H} (hs : ∀ γ, f (s γ) = c γ)
-    (h : ∀ F : Γ → Γ → f.ker,
+    (h : ∀ F : Γ → Γ → f.ker, (∀ γ δ, (F γ δ : H) = s γ * α γ (s δ) * (s (γ * δ))⁻¹) →
       (∀ γ δ ε, MonoidHom.kerConj f hf γ (s γ) (F δ ε) * F γ (δ * ε) = F γ δ * F (γ * δ) ε) →
         ∃ t : Γ → f.ker, ∀ γ δ, t γ * MonoidHom.kerConj f hf γ (s γ) (t δ) * F γ δ = t (γ * δ)) :
     ∃ c' : CrossedCocycle α, c'.map f hf = c := by
   obtain ⟨t, ht⟩ := h
     (fun γ δ ↦ ⟨s γ * α γ (s δ) * (s (γ * δ))⁻¹, by
       simp [MonoidHom.mem_ker, hf, hs, c.apply_mul]⟩)
-    fun γ δ ε ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, mul_assoc])
+    (fun _ _ ↦ rfl) fun γ δ ε ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, mul_assoc])
   refine ⟨{ toFun γ := t γ * s γ, map_mul' γ δ := ?_ }, ext fun γ ↦ ?_⟩
   · rw [← ht γ δ]
     simp [MonoidHom.coe_kerConj_apply, mul_assoc]

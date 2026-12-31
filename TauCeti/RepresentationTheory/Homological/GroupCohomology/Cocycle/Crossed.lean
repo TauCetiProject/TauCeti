@@ -92,7 +92,7 @@ theorem exists_crossedCocycle_map_eq_of_subsingleton_H2 {H H' : Type*} [Group H]
     (c : CrossedCocycle α') {s : Γ → H} (hs : ∀ γ, f (s γ) = c γ) (e : Multiplicative M ≃* f.ker)
     (he : ∀ γ m, e (.ofAdd (M.ρ γ m)) = MonoidHom.kerConj f hf γ (s γ) (e (.ofAdd m)))
     [Subsingleton (H2 M)] : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
-  refine CrossedCocycle.exists_map_eq_of_forall_factorSystem hf c hs fun F hF ↦ ?_
+  refine CrossedCocycle.exists_map_eq_of_forall_factorSystem hf c hs fun F _ hF ↦ ?_
   have he' (γ : Γ) (x : f.ker) :
       (e.symm (MonoidHom.kerConj f hf γ (s γ) x)).toAdd = M.ρ γ (e.symm x).toAdd := by
     obtain ⟨m, rfl⟩ := (Multiplicative.ofAdd.trans e.toEquiv).surjective x
