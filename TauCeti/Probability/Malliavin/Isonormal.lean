@@ -22,6 +22,7 @@ import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Independence.Limit
@@ -72,6 +73,9 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
   `(W (ψ i))ᵢ` is centred Gaussian with the Gram matrix of `ψ` as covariance.
 * `TauCeti.isIsonormal_inner_stdGaussian`: on a finite-dimensional inner product space with its
   standard Gaussian measure, the coordinates `x ↦ ⟪h, x⟫` form an isonormal process.
+* `TauCeti.isonormalSigma_inner`, `MeasureTheory.Measure.gaussianL2_inner`: on a separable
+  inner product space the coordinates generate the Borel σ-algebra, so every `L²` class is a
+  functional of them.
 * `TauCeti.exists_isIsonormal`: every real inner product space `H` carries an isonormal process
   on a probability space in the same universe.
 
@@ -387,6 +391,38 @@ theorem isIsonormal_inner_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerP
   · -- The coordinates are centred, so their covariance is the integral of their product.
     rw [← Probability.covariance_inner_stdGaussian h g, covariance, hmean, hmean]
     simp only [sub_zero]
+
+/-- The coordinates `x ↦ ⟪h, x⟫` of a separable real inner product space generate its Borel
+σ-algebra. -/
+theorem isonormalSigma_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [TopologicalSpace.SeparableSpace E] [mE : MeasurableSpace E] [BorelSpace E] :
+    isonormalSigma (fun h x : E ↦ ⟪h, x⟫) = mE := by
+  refine le_antisymm ?_ ?_
+  · rw [isonormalSigma_def]
+    exact Probability.blockSigma_le _ fun h _ ↦ (innerSL ℝ h).continuous.measurable
+  -- The functionals `⟪h, ·⟫` are norming, as `h = ‖x‖⁻¹ • x` shows.
+  rw [BorelSpace.measurable_eq (X := E), ← evalMeasurableSpace_eq_borel_of_norming (𝕜 := ℝ)
+    (T := Set.range (innerSL ℝ : E → StrongDual ℝ E)) fun x r hr ↦
+      ⟨_, ⟨‖x‖⁻¹ • x, rfl⟩, ?_, ?_⟩, evalMeasurableSpace_le_iff]
+  · rintro _ ⟨h, rfl⟩
+    exact measurable_isonormalSigma (fun h x : E ↦ ⟪h, x⟫) h
+  · rw [innerSL_apply_norm, norm_smul, norm_inv, norm_norm]
+    exact inv_mul_le_one
+  · rw [innerSL_apply_apply, real_inner_smul_left, real_inner_self_eq_norm_mul_norm, ← mul_assoc]
+    rcases eq_or_ne ‖x‖ 0 with hx | hx
+    · simpa [hx] using hr
+    · rwa [inv_mul_cancel₀ hx, one_mul, norm_norm]
+
+/-- For the coordinates `x ↦ ⟪h, x⟫` of a separable real inner product space, every class in `L²(μ)`
+is a functional of the coordinates, for every Borel measure `μ`. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.gaussianL2_inner
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [TopologicalSpace.SeparableSpace E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E) :
+    gaussianL2 (fun h x : E ↦ ⟪h, x⟫) μ = ⊤ :=
+  eq_top_iff.2 fun F _ ↦ mem_gaussianL2_iff.2 <| by
+    rw [isonormalSigma_inner]
+    exact Lp.aestronglyMeasurable F
 
 universe u in
 /-- **Existence of isonormal processes.** Every real inner product space `H` carries an isonormal

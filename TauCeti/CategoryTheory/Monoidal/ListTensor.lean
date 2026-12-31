@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Mon
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
 /-!
@@ -22,7 +23,8 @@ category.
 
 Families of morphisms `f i : X i ⟶ Y i` and of isomorphisms `e i : X i ≅ Y i` give their ordered
 tensor products `TauCeti.listTensorMap f l` and `TauCeti.listTensorMapIso e l`, which are
-functorial in the family.
+functorial in the family. The tensor product of objects of a monoidal class is in the class
+(`CategoryTheory.ObjectProperty.prop_listTensor`).
 
 The structural isomorphisms are built from the unitors and associators:
 
@@ -79,6 +81,15 @@ lemma listTensor_nil (X : ι → C) : listTensor X [] = 𝟙_ C :=
 lemma listTensor_cons (X : ι → C) (a : ι) (l : List ι) :
     listTensor X (a :: l) = X a ⊗ listTensor X l :=
   rfl
+
+/-- Two families which agree on the entries of `l` have the same ordered tensor product over `l`. -/
+lemma listTensor_congr {X Y : ι → C} {l : List ι} (h : ∀ i ∈ l, X i = Y i) :
+    listTensor X l = listTensor Y l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    rw [listTensor_cons, listTensor_cons, h a List.mem_cons_self,
+      ih fun i hi ↦ h i (List.mem_cons_of_mem a hi)]
 
 /-- The tensor product over a list of a family of morphisms `f i : X i ⟶ Y i`. -/
 def listTensorMap {X Y : ι → C} (f : ∀ i, X i ⟶ Y i) :
@@ -437,3 +448,19 @@ lemma listTensorFlatMapIso_hom_listTensorMul (L : κ → List ι) (N : List κ) 
 end Mon
 
 end TauCeti
+
+namespace CategoryTheory.ObjectProperty
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (P : ObjectProperty C)
+
+/-- An ordered tensor product of objects of a monoidal class `P` is in `P`. -/
+lemma prop_listTensor [P.IsMonoidal] {ι : Type w} {X : ι → C} {l : List ι}
+    (h : ∀ i ∈ l, P (X i)) : P (listTensor X l) := by
+  induction l with
+  | nil => exact P.prop_unit
+  | cons a l ih =>
+    exact P.prop_tensor (h a List.mem_cons_self) (ih fun i hi ↦ h i (List.mem_cons_of_mem a hi))
+
+end CategoryTheory.ObjectProperty

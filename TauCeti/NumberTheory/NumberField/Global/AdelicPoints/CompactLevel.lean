@@ -17,6 +17,10 @@ outside `S` with compact local integers. This is the subgroup used in the restri
 so a choice of spherical reference vector for this level also gives a vector fixed by the
 corresponding compact open subgroup. At a place in `S` the restricting subgroup is the whole
 group and need not be compact.
+
+An affine group of finite type has an integral model at every place. Hence its group of points
+over the completion at a place with compact local integers has a compact open subgroup
+(`TauCeti.AdelicPoints.nonempty_compactOpenSubgroup_localPoints`).
 -/
 
 public section
@@ -79,3 +83,20 @@ theorem coe_levelCompactOpenSubgroup (hv : v ∉ S) :
   (rfl)
 
 end TauCeti.IntegralModel.SIntegerModel
+
+namespace TauCeti.AdelicPoints
+
+universe u
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K]
+  [IsFractionRing R K] {H : Type u} [CommRing H] [HopfAlgebra K H]
+
+/-- The points of an affine group of finite type over the completion at a place with compact local
+integers have a compact open subgroup. -/
+instance nonempty_compactOpenSubgroup_localPoints [Algebra.FiniteType K H]
+    (v : HeightOneSpectrum R) [CompactSpace (v.adicCompletionIntegers K)] :
+    Nonempty (CompactOpenSubgroup (LocalPoints R K H v)) :=
+  let ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := R) (K := K) (H := H) ∅
+  ⟨M.levelCompactOpenSubgroup v (Set.notMem_empty v)⟩
+
+end TauCeti.AdelicPoints

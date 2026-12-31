@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Finite
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import Mathlib.RingTheory.Regular.RegularSequence
+import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.Regular.Pair
 
@@ -47,6 +48,8 @@ no hypothesis on `I`: if `x` lies in `Iⁿ + R[I]` for every `n`, then `i x ∈ 
 * `AdicCompletion.quotientEquiv`: comparison of the two ways to complete a quotient
   of a Noetherian ring.
 
+* `Submodule.isHausdorff_quotient_iff`: `M ⧸ N` is `I`-adically separated if and only if `N` is
+  closed in the `I`-adic topology.
 * `IsPrecomplete.quotient`: every quotient ring of an `I`-adically precomplete ring is precomplete.
 * `IsHausdorff.quotient_span_singleton`: `R ⧸ (ξ)` is `I`-adically separated.
 * `IsAdicComplete.quotient_span_singleton`: `R ⧸ (ξ)` is `I`-adically complete.
@@ -67,6 +70,14 @@ public section
 open AdicCompletion Ideal
 
 variable {R : Type*} [CommRing R] {I : Ideal R} {ξ : R}
+
+/-- The quotient by a submodule `N` is `I`-adically separated if and only if `N` is closed, that is
+equal to its closure `⋂ₘ (N + Iᵐ M)`. -/
+theorem Submodule.isHausdorff_quotient_iff {M : Type*} [AddCommGroup M] [Module R M]
+    (N : Submodule R M) : IsHausdorff I (M ⧸ N) ↔ ⨅ m : ℕ, N ⊔ I ^ m • ⊤ = N := by
+  rw [isHausdorff_iff, N.mkQ_surjective.forall, ← (le_iInf fun _ ↦ le_sup_left).ge_iff_eq']
+  simp only [SModEq.zero, mkQ_apply, Quotient.mk_mem_smul_top_iff, Quotient.mk_eq_zero,
+    IsMemLE.le_iff_mem_imp_mem, mem_iInf]
 
 /-- **Precompleteness passes to quotient rings.** If `R` is `I`-adically precomplete, then `R ⧸ J`
 is precomplete for the image of `I`, for every ideal `J`. -/

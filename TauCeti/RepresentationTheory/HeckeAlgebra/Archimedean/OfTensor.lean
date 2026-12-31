@@ -86,14 +86,8 @@ private theorem archimedeanHeckeAlgebra.exists_ofTensor_eq {T : CompactlySupport
       (archimedeanHeckeAlgebra I K).toSubmodule.subtype := by
     refine Submodule.mul_le.2 ?_
     rintro _ ⟨v, -, rfl⟩ _ ⟨c, hc, rfl⟩
-    have hc' : c ∈ representativeSubmodule ℂ K := by
-      refine Submodule.span_le.2 ?_ hc
-      rintro _ ⟨k, rfl⟩
-      -- The left translates of `a (k * ·)` are left translates of `a`, so they lie in `A`.
-      refine mem_representativeSubmodule_iff_finiteDimensional_span_range_comp_mulLeft.2 <|
-        Submodule.finiteDimensional_of_le (S₂ := A) (Submodule.span_mono ?_)
-      rintro _ ⟨g, rfl⟩
-      exact ⟨k * g, by ext; simp [mul_assoc]⟩
+    have hc' : c ∈ representativeSubmodule ℂ K := Submodule.span_le.2
+      (range_subset_iff.2 fun k ↦ comp_mulLeft_mem_representativeSubmodule ha k) hc
     exact ⟨_, ⟨v ⊗ₜ ⟨c, hc'⟩, rfl⟩, by simp⟩
   suffices h : T ∈ W by
     obtain ⟨_, ⟨z, rfl⟩, hz⟩ := hW h

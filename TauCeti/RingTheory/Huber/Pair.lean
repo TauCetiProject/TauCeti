@@ -70,7 +70,8 @@ than selected by a typeclass.
 * `TauCeti.Huber.Pair.quotient`: the quotient Huber pair, whose plus ring is the integral closure
   of the image of the original plus ring.
 * `TauCeti.Huber.Pair.Hom.quotientLift`: the universal factorisation of a morphism annihilating
-  the quotient ideal.
+  the quotient ideal. For the kernel this map is injective
+  (`TauCeti.Huber.Pair.Hom.quotientLift_ker_injective`).
 * `TauCeti.Huber.Pair.Hom.isOpen_map_quotientLift`: the factorisation carries open ideals to
   ideals generating open ideals when the original morphism does.
 * `TauCeti.Huber.Pair.comap_quotient_plus`: if `J ⊆ A⁺`, the plus ring of `(A ⧸ J, (A ⧸ J)⁺)`
@@ -336,6 +337,15 @@ theorem Hom.coe_comp {S : Pair A} {T : Pair B} {U : Pair C} (g : Hom T U) (f : H
   rw [← Hom.coe_toRingHom, Hom.toRingHom_comp, RingHom.coe_comp, Hom.coe_toRingHom,
     Hom.coe_toRingHom]
 
+/-- Postcomposition with an injective morphism of Huber pairs preserves and reflects equality. -/
+theorem Hom.cancel_left {S : Pair A} {T : Pair B} {U : Pair C}
+    {g : Hom T U} {f₁ f₂ : Hom S T} (hg : Function.Injective g) :
+    g.comp f₁ = g.comp f₂ ↔ f₁ = f₂ := by
+  refine ⟨fun h ↦ Hom.ext ?_, congrArg g.comp⟩
+  rw [← Hom.coe_toRingHom] at hg
+  apply (RingHom.cancel_left hg).mp
+  rw [← Hom.toRingHom_comp, ← Hom.toRingHom_comp, h]
+
 /-- An element integral over the image of the source plus ring lies in the target plus ring,
 which is integrally closed and contains that image. -/
 theorem Hom.mem_plus_of_isIntegral {S : Pair A} {T : Pair B} (f : Hom S T) {b : B}
@@ -536,6 +546,12 @@ theorem Hom.quotientLift_comp_quotientHom {S : Pair A} {T : Pair B} (J : Ideal A
   apply Hom.ext
   rw [Hom.toRingHom_comp, Hom.toRingHom_quotientLift, Hom.toRingHom_quotientHom]
   exact Ideal.Quotient.lift_comp_mk J f.toRingHom _
+
+/-- The factorisation of a morphism through the quotient by its kernel is injective. -/
+theorem Hom.quotientLift_ker_injective {S : Pair A} {T : Pair B} (f : Hom S T) :
+    Function.Injective (f.quotientLift (RingHom.ker f.toRingHom) le_rfl) := by
+  rw [← Hom.coe_toRingHom, Hom.toRingHom_quotientLift]
+  exact RingHom.lift_injective_of_ker_le_ideal _ _ le_rfl
 
 /-- The factorisation through a quotient Huber pair is unique. -/
 theorem Hom.quotientLift_unique {S : Pair A} {T : Pair B} (J : Ideal A) (f : Hom S T)
