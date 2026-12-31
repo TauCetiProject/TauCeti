@@ -21,7 +21,9 @@ import TauCeti.Topology.Order.Cadlag
 
 In this file, time is a conditionally complete linear order with a least element `⊥` and, except in
 the bound for an arbitrary process, its order topology. Completeness is needed: a càdlàg path
-indexed by the nonnegative rationals may be unbounded on a bounded interval.
+indexed by the nonnegative rationals may be unbounded on a bounded interval. The bound in
+probability for the running supremum uses it only through the compactness of closed intervals, and
+is stated for a linear order with that property.
 
 Let time be first countable and standard Borel. For a right-continuous filtration with complete
 trims of an s-finite measure, the first times at which a real strongly progressive process with
@@ -50,7 +52,9 @@ infimum, and up to time `T` (`MeasureTheory.StronglyAdapted.exists_isStoppingTim
 ## Main statements
 
 Time is a conditionally complete linear order with a least element and, except in
-`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`, its order topology.
+`MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`, its order topology. In
+`MeasureTheory.exists_measure_exists_lt_norm_le`, compactness of closed intervals replaces
+conditional completeness.
 
 * `MeasureTheory.IsStronglyProgressive.isLocalizingSequence_leastGE`: level crossings of a real
   strongly progressive process with almost surely càdlàg paths form a localizing sequence.
@@ -93,36 +97,17 @@ open scoped ENNReal Topology
 
 namespace MeasureTheory
 
-variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι]
-
-/-- Let `ρ` be the infimum of the times at which the norm of a process is at least `K` (`⊤` if there
-are none). Up to time `t`, the process stopped at `ρ` is bounded in norm by `max K 0`, plus the norm
-of its value at `ρ` if `ρ ≤ t`. The infimum need not be attained, and `K` may be negative. -/
-theorem biSup_eNorm_stoppedProcess_leastGE_le [SeminormedAddGroup E] (X : ι → Ω → E) (K : ℝ)
-    (t : ι) (ω : Ω) :
-    ⨆ s ≤ t, ‖stoppedProcess X (leastGE (fun u ω ↦ ‖X u ω‖) K) s ω‖ₑ ≤
-      ENNReal.ofReal K + {ω | leastGE (fun u ω ↦ ‖X u ω‖) K ω ≤ t}.indicator
-        (fun ω ↦ ‖stoppedValue X (leastGE (fun u ω ↦ ‖X u ω‖) K) ω‖ₑ) ω := by
-  refine iSup₂_le fun s hst ↦ ?_
-  rcases lt_or_ge (s : WithTop ι) (leastGE (fun u ω ↦ ‖X u ω‖) K ω) with hs | hs
-  · rw [stoppedProcess_eq_of_le hs.le]
-    have hlt : ‖X s ω‖ < K := not_le.1 (Function.notMem_of_lt_hittingAfter bot_le hs)
-    rw [← ofReal_norm]
-    exact le_add_right (ENNReal.ofReal_le_ofReal hlt.le)
-  · have hle : leastGE (fun u ω ↦ ‖X u ω‖) K ω ≤ t := hs.trans (WithTop.coe_le_coe.2 hst)
-    rw [stoppedProcess_eq_of_ge hs, indicator_of_mem (by simpa using hle), stoppedValue]
-    exact le_add_self
-
-variable [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
-  {P : Measure Ω}
+variable {ι Ω E : Type*}
 
 /-- **The running supremum of a càdlàg process is bounded in probability.** Let time be a second
-countable, conditionally complete linear order with a least element and its order topology, and let
-the measure be finite. For a process with almost surely càdlàg paths, whose norms up to time `T` are
-almost everywhere measurable, the probability that the norm exceeds a level `K` by time `T` is as
-small as wanted for `K` large. -/
-theorem exists_measure_exists_lt_norm_le [SecondCountableTopology ι] [IsFiniteMeasure P]
-    [SeminormedAddGroup E] {X : ι → Ω → E} (T : ι) (hX : ∀ t ≤ T, AEMeasurable (‖X t ·‖ₑ) P)
+countable linear order with a least element and its order topology, whose closed intervals are
+compact, and let the measure be finite. For a process with almost surely càdlàg paths, whose norms
+up to time `T` are almost everywhere measurable, the probability that the norm exceeds a level `K`
+by time `T` is as small as wanted for `K` large. -/
+theorem exists_measure_exists_lt_norm_le [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+    [OrderTopology ι] [CompactIccSpace ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsFiniteMeasure P] [SeminormedAddGroup E] {X : ι → Ω → E} (T : ι)
+    (hX : ∀ t ≤ T, AEMeasurable (‖X t ·‖ₑ) P)
     (hcad : ∀ᵐ ω ∂P, IsCadlag (X · ω)) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ K : ℝ, 0 ≤ K ∧ P {ω | ∃ t ≤ T, K < ‖X t ω‖} ≤ ε := by
   have hmeas : AEMeasurable (fun ω ↦ ⨆ t ≤ T, ‖X t ω‖ₑ) P :=
@@ -143,7 +128,28 @@ theorem exists_measure_exists_lt_norm_le [SecondCountableTopology ι] [IsFiniteM
   rw [← ofReal_norm] at this
   exact hKt.not_ge ((ENNReal.ofReal_le_ofReal_iff hK₀).1 this)
 
-variable [ℱ.IsRightContinuous]
+variable [ConditionallyCompleteLinearOrderBot ι]
+
+/-- Let `ρ` be the infimum of the times at which the norm of a process is at least `K` (`⊤` if there
+are none). Up to time `t`, the process stopped at `ρ` is bounded in norm by `max K 0`, plus the norm
+of its value at `ρ` if `ρ ≤ t`. The infimum need not be attained, and `K` may be negative. -/
+theorem biSup_eNorm_stoppedProcess_leastGE_le [SeminormedAddGroup E] (X : ι → Ω → E) (K : ℝ)
+    (t : ι) (ω : Ω) :
+    ⨆ s ≤ t, ‖stoppedProcess X (leastGE (fun u ω ↦ ‖X u ω‖) K) s ω‖ₑ ≤
+      ENNReal.ofReal K + {ω | leastGE (fun u ω ↦ ‖X u ω‖) K ω ≤ t}.indicator
+        (fun ω ↦ ‖stoppedValue X (leastGE (fun u ω ↦ ‖X u ω‖) K) ω‖ₑ) ω := by
+  refine iSup₂_le fun s hst ↦ ?_
+  rcases lt_or_ge (s : WithTop ι) (leastGE (fun u ω ↦ ‖X u ω‖) K ω) with hs | hs
+  · rw [stoppedProcess_eq_of_le hs.le]
+    have hlt : ‖X s ω‖ < K := not_le.1 (Function.notMem_of_lt_hittingAfter bot_le hs)
+    rw [← ofReal_norm]
+    exact le_add_right (ENNReal.ofReal_le_ofReal hlt.le)
+  · have hle : leastGE (fun u ω ↦ ‖X u ω‖) K ω ≤ t := hs.trans (WithTop.coe_le_coe.2 hst)
+    rw [stoppedProcess_eq_of_ge hs, indicator_of_mem (by simpa using hle), stoppedValue]
+    exact le_add_self
+
+variable [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
+  {P : Measure Ω} [ℱ.IsRightContinuous]
 
 /-- **The first passage above a level.** Let time be a second countable, conditionally complete
 linear order with a least element and its order topology. For a right-continuous filtration and a
