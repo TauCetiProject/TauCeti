@@ -20,7 +20,9 @@ of `G` of invertible pro-order in `k` (`TauCeti.HasUnitProOrder k U`), such that
 of level `U`, `H(G, U; k)` (`TauCeti.HeckeAlgebraLevel`), is commutative. The motivating case is a
 hyperspecial maximal compact subgroup of a reductive group over a nonarchimedean local field, for
 instance `GL_n(𝒪)` in `GL_n(F)`, treated in
-`TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear`.
+`TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear`, or the integral points of a
+split Chevalley group, treated in
+`TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Chevalley`.
 
 The `U`-invariants `V^U` of an irreducible smooth representation `V` of `G` over `k` are zero or a
 simple module over `H(G, U; k)` (`TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants`), and Schur's
@@ -35,8 +37,13 @@ The bound is an inequality: a representation with no nonzero `U`-invariant vecto
 When `V^U` is nonzero it is a line, spanned by each of its nonzero vectors, and `H(G, U; k)` acts
 on it through a unique character `H(G, U; k) → k`.
 
+An irreducible representation with a nonzero vector fixed by an open subgroup is smooth, so
+smoothness need not be assumed when `V^U` is nonzero.
+
 ## Main results
 
+* `Representation.IsIrreducible.isSmooth_of_nontrivial_invariants`: an irreducible representation
+  with nonzero `U`-invariants, for `U` open, is smooth.
 * `TauCeti.HeckeAlgebraLevel.rank_invariants_le_one_of_lift_rank_lt`: `V^U` has dimension at most
   one if its dimension is less than the cardinality of `k`.
 * `TauCeti.HeckeAlgebraLevel.finrank_invariants_le_one`: the case of finite-dimensional `V^U`.
@@ -61,6 +68,19 @@ public section
 open Representation
 
 universe u v
+
+/-- An irreducible representation with a nonzero vector fixed by an open subgroup is smooth: the
+smooth vectors form a nonzero subrepresentation. -/
+theorem Representation.IsIrreducible.isSmooth_of_nontrivial_invariants {k G V : Type*} [Field k]
+    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommGroup V] [Module k V]
+    {ρ : Representation k G V} (hρ : ρ.IsIrreducible) {U : Subgroup G} (hU : IsOpen (U : Set G))
+    [Nontrivial (invariants (ρ.comp U.subtype))] : IsSmooth ρ := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : invariants (ρ.comp U.subtype))
+  refine smoothVectors_eq_top_iff.1 <| (eq_bot_or_eq_top _).resolve_left fun h ↦ hv ?_
+  have hmem : (v : V) ∈ ρ.smoothVectors :=
+    mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (mem_invariants_comp_subtype_iff.1 v.property) hU)
+  rw [h] at hmem
+  exact Subtype.ext hmem
 
 namespace TauCeti.HeckeAlgebraLevel
 

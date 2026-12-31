@@ -19,6 +19,10 @@ map of character lattices) define the same integral closed subgroup of `GLₙ`. 
 replacing a Serre presentation or reindexing simple nodes on a pinned Lie algebra without changing
 the represented group scheme, including its nonreduced fibres.
 
+The root operators need only match up to signs
+(`kostantToralDefiningIdeal_eq_of_operator_eq_units_smul`): the operator `-X` has the same root
+subgroup as `X`, with the opposite parameter. This covers a twist by the Chevalley involution.
+
 The coordinate-map comparison `kostantRootSubgroupCoordinateMap_eq_of_operator_eq` compares
 the polynomial coactions on the lattice. The common-kernel universal property then identifies
 the toral defining ideals. No faithfulness, field-valued
@@ -31,6 +35,8 @@ point generation, or specialization equality is assumed.
 -/
 
 public section
+
+open WithConv
 
 namespace TauCeti.UniversalEnvelopingAlgebra
 
@@ -62,6 +68,90 @@ theorem kostantRootSubgroupMatrix_eq_of_operator_eq
       i i' hnil hnil' hop,
     pointsMulEquiv_kostantRootSubgroupCoordinateMap]
 
+/-- If a root operator is an integer multiple `z` of another one, then its exponential matrix at a
+point is the `z`-th power of the other exponential matrix at that point. The Lie algebras may be
+different; the lattice and its basis are fixed. -/
+theorem kostantRootSubgroupMatrix_eq_zpow_of_operator_eq_zsmul (z : ℤ)
+    (i : I) (i' : I')
+    (hnil : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
+    (hnil' : IsNilpotent (ρ' (_root_.UniversalEnvelopingAlgebra.ι ℚ (e' i'))))
+    (hop : ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i)) =
+      z • ρ' (_root_.UniversalEnvelopingAlgebra.ι ℚ (e' i')))
+    {A : Type*} [CommRing A]
+    (q : WithConv (AdditiveGroup.coordinateHopfAlgebra ℤ →ₐ[ℤ] A)) :
+    kostantRootSubgroupMatrix e h ρ M hM i hnil b q =
+      kostantRootSubgroupMatrix e' h' ρ' M hM' i' hnil' b q ^ z := by
+  rw [← map_zpow, kostantRootSubgroupMatrix_def, kostantRootSubgroupMatrix_def,
+    MonoidHom.comp_apply, MonoidHom.comp_apply]
+  congr 1
+  apply Units.ext
+  rw [kostantRootSubgroupPoints_val, kostantRootSubgroupPoints_val, map_zpow, toAdd_zpow,
+    zsmul_eq_mul, ← baseChangeExp_zsmul z M _ fun _ => hnil']
+  exact baseChangeExp_congr hop M _ _ _
+
+/-- If a root operator is an integer multiple of another one, then its coordinate map kills every
+function that the coordinate map of the other one kills. -/
+theorem ker_kostantRootSubgroupCoordinateMap_le_of_operator_eq_zsmul (z : ℤ)
+    (i : I) (i' : I')
+    (hnil : IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
+    (hnil' : IsNilpotent (ρ' (_root_.UniversalEnvelopingAlgebra.ι ℚ (e' i'))))
+    (hop : ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i)) =
+      z • ρ' (_root_.UniversalEnvelopingAlgebra.ι ℚ (e' i'))) :
+    RingHom.ker
+        (kostantRootSubgroupCoordinateMap e' h' ρ' M hM' i' hnil' b).hom.toAlgHom.toRingHom ≤
+      RingHom.ker
+        (kostantRootSubgroupCoordinateMap e h ρ M hM i hnil b).hom.toAlgHom.toRingHom := by
+  -- Evaluate both coordinate maps at the universal point `q` of `𝔾ₐ` and at its power `q ^ z`.
+  let q : WithConv (AdditiveGroup.coordinateHopfAlgebra ℤ →ₐ[ℤ]
+      AdditiveGroup.coordinateHopfAlgebra ℤ) := toConv (AlgHom.id ℤ _)
+  have hq : toConv (q.ofConv.comp
+        (kostantRootSubgroupCoordinateMap e h ρ M hM i hnil b).hom.toAlgHom) =
+      toConv ((q ^ z).ofConv.comp
+        (kostantRootSubgroupCoordinateMap e' h' ρ' M hM' i' hnil' b).hom.toAlgHom) := by
+    apply (GeneralLinear.pointsMulEquiv (R := ℤ) n).injective
+    rw [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointsMulEquiv_apply]
+    -- `exact` identifies the bundled algebra structure with the canonical integer algebra.
+    exact (pointsMulEquiv_kostantRootSubgroupCoordinateMap e h ρ M hM i hnil b _ q).trans <|
+      (kostantRootSubgroupMatrix_eq_zpow_of_operator_eq_zsmul e h ρ M hM b e' h' ρ' hM' z i i'
+        hnil hnil' hop q).trans <| (map_zpow _ q z).symm.trans
+      (pointsMulEquiv_kostantRootSubgroupCoordinateMap e' h' ρ' M hM' i' hnil' b _ (q ^ z)).symm
+  intro x hx
+  have h' := DFunLike.congr_fun (congrArg ofConv hq) x
+  exact h'.trans ((congrArg (q ^ z).ofConv hx).trans (map_zero _))
+
+/-- Two presentations on the same lattice whose root operators match up to signs along a bijection
+`σ : I ≃ I'` and whose weight-torus coordinate maps have the same kernel define the same integral
+toral closure, even if their Lie algebras, root index sets, or character lattices differ. -/
+theorem kostantToralDefiningIdeal_eq_of_operator_eq_units_smul
+    [Finite κ] [Finite κ'] (σ : I ≃ I') (u : I → ℤˣ)
+    (hnil : ∀ i, IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
+    (hnil' : ∀ i', IsNilpotent (ρ' (_root_.UniversalEnvelopingAlgebra.ι ℚ (e' i'))))
+    (wt : Fin n → κ → ℤ) (wt' : Fin n → κ' → ℤ)
+    (hop : ∀ i, ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i)) =
+      (u i : ℤ) • ρ' (_root_.UniversalEnvelopingAlgebra.ι ℚ (e' (σ i))))
+    (htorus :
+      RingHom.ker
+          (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt).hom.toAlgHom.toRingHom =
+        RingHom.ker
+          (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt').hom.toAlgHom.toRingHom) :
+    kostantToralDefiningIdeal e h ρ M hM hnil b wt =
+      kostantToralDefiningIdeal e' h' ρ' M hM' hnil' b wt' := by
+  have hop' (i : I) : ρ' (_root_.UniversalEnvelopingAlgebra.ι ℚ (e' (σ i))) =
+      (u i : ℤ) • ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i)) := by
+    rw [hop i, smul_smul, ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
+  apply le_antisymm <;> rw [le_kostantToralDefiningIdeal_iff]
+  · refine ⟨fun i' => ?_,
+      htorus ▸ kostantToralDefiningIdeal_toIdeal_le_torus_ker e h ρ M hM hnil b wt⟩
+    obtain ⟨i, rfl⟩ := σ.surjective i'
+    exact (kostantToralDefiningIdeal_toIdeal_le_root_ker e h ρ M hM hnil b wt i).trans
+      (ker_kostantRootSubgroupCoordinateMap_le_of_operator_eq_zsmul e' h' ρ' M hM' b e h ρ hM
+        (u i) (σ i) i (hnil' (σ i)) (hnil i) (hop' i))
+  · refine ⟨fun i => ?_,
+      htorus.symm ▸ kostantToralDefiningIdeal_toIdeal_le_torus_ker e' h' ρ' M hM' hnil' b wt'⟩
+    exact (kostantToralDefiningIdeal_toIdeal_le_root_ker e' h' ρ' M hM' hnil' b wt' (σ i)).trans
+      (ker_kostantRootSubgroupCoordinateMap_le_of_operator_eq_zsmul e h ρ M hM b e' h' ρ' hM'
+        (u i) i (σ i) (hnil i) (hnil' (σ i)) (hop i))
+
 /-- Two presentations on the same lattice whose root operators match along a bijection `σ : I ≃ I'`
 and whose weight-torus coordinate maps have the same kernel define the same integral toral closure,
 even if their Lie algebras, root index sets, or character lattices differ. -/
@@ -78,19 +168,9 @@ theorem kostantToralDefiningIdeal_eq_of_operator_equiv
         RingHom.ker
           (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt').hom.toAlgHom.toRingHom) :
     kostantToralDefiningIdeal e h ρ M hM hnil b wt =
-      kostantToralDefiningIdeal e' h' ρ' M hM' hnil' b wt' := by
-  have hroot (i : I) := kostantRootSubgroupCoordinateMap_eq_of_operator_eq
-    e h ρ M hM b e' h' ρ' hM' i (σ i) (hnil i) (hnil' (σ i)) (hop i)
-  apply le_antisymm <;> rw [le_kostantToralDefiningIdeal_iff]
-  · refine ⟨fun i' => ?_,
-      htorus ▸ kostantToralDefiningIdeal_toIdeal_le_torus_ker e h ρ M hM hnil b wt⟩
-    obtain ⟨i, rfl⟩ := σ.surjective i'
-    simpa only [hroot i] using
-      kostantToralDefiningIdeal_toIdeal_le_root_ker e h ρ M hM hnil b wt i
-  · refine ⟨fun i => ?_,
-      htorus.symm ▸ kostantToralDefiningIdeal_toIdeal_le_torus_ker e' h' ρ' M hM' hnil' b wt'⟩
-    simpa only [← hroot i] using
-      kostantToralDefiningIdeal_toIdeal_le_root_ker e' h' ρ' M hM' hnil' b wt' (σ i)
+      kostantToralDefiningIdeal e' h' ρ' M hM' hnil' b wt' :=
+  kostantToralDefiningIdeal_eq_of_operator_eq_units_smul e h ρ M hM b e' h' ρ' hM' σ 1 hnil hnil'
+    wt wt' (fun i => by simpa using hop i) htorus
 
 /-- Companion to `kostantToralDefiningIdeal_eq_of_operator_equiv` when the weight family `wt` is
 pushed forward from `wt'` along an injective linear map of character lattices. -/
