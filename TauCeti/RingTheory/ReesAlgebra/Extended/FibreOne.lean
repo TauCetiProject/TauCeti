@@ -9,6 +9,9 @@ public import TauCeti.RingTheory.ReesAlgebra.Extended
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+import Mathlib.Algebra.Category.Ring.Constructions
+import Mathlib.RingTheory.Polynomial.Quotient
+import TauCeti.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.Algebra.Module.Filtration.Rees
@@ -111,51 +114,88 @@ theorem quotientSpanTInvSubOneEquiv_symm_apply (r : R) :
       algebraMap R (I.extendedReesAlgebra ⧸ Ideal.span {tInv I - 1}) r :=
   (quotientSpanTInvSubOneEquiv I).symm.commutes r
 
+private theorem evalOne_quotientBottom
+    {R : Type*} [CommRing R] (I : Ideal R)
+    (J : Ideal (Polynomial R)) (K : Ideal I.extendedReesAlgebra)
+    [Algebra (Polynomial R ⧸ J) (I.extendedReesAlgebra ⧸ K)]
+    (eJ : CommRingCat.of (Polynomial R ⧸ J) ≅ CommRingCat.of R)
+    (eK : CommRingCat.of (I.extendedReesAlgebra ⧸ K) ≅ CommRingCat.of R)
+    (hJ : CommRingCat.ofHom (Ideal.Quotient.mk J) ≫ eJ.hom =
+      CommRingCat.ofHom (Polynomial.evalRingHom (1 : R)))
+    (hK' : CommRingCat.ofHom (Ideal.Quotient.mk K) ≫ eK.hom =
+      CommRingCat.ofHom (evalOne I).toRingHom)
+    (hmap : ∀ q : Polynomial R, algebraMap (Polynomial R ⧸ J)
+      (I.extendedReesAlgebra ⧸ K) (Ideal.Quotient.mk J q) = Ideal.Quotient.mk K (aevalTInv I q))
+    (he_apply : ∀ p : Polynomial R, evalOne I (aevalTInv I p) = p.eval 1) :
+    CommRingCat.ofHom (algebraMap (Polynomial R ⧸ J) (I.extendedReesAlgebra ⧸ K)) ≫
+        eK.hom = eJ.hom ≫ 𝟙 _ := by
+  apply CommRingCat.hom_ext
+  apply RingHom.ext
+  intro p
+  obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective p
+  change eK.hom (algebraMap (Polynomial R ⧸ J)
+    (I.extendedReesAlgebra ⧸ K) (Ideal.Quotient.mk J q)) =
+      eJ.hom (Ideal.Quotient.mk J q)
+  rw [hmap]
+  have hKq := congrArg (fun g : CommRingCat.of I.extendedReesAlgebra ⟶ CommRingCat.of R =>
+    g.hom (aevalTInv I q)) hK'
+  have hJq := congrArg (fun g : CommRingCat.of (Polynomial R) ⟶ CommRingCat.of R => g.hom q) hJ
+  simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply] using
+    hKq.trans ((he_apply q).trans hJq.symm)
+
 /-- Evaluation at one on the extended Rees algebra is the pushout of evaluation at one
 on the polynomial ring along the deformation parameter map. -/
 theorem isPushout_evalOne :
     IsPushout (CommRingCat.ofHom (aevalTInv I).toRingHom)
       (CommRingCat.ofHom (Polynomial.evalRingHom (1 : R)))
       (CommRingCat.ofHom (evalOne I).toRingHom) (𝟙 (CommRingCat.of R)) := by
+  let f : Polynomial R →+* I.extendedReesAlgebra := (aevalTInv I).toRingHom
+  let J : Ideal (Polynomial R) := Ideal.span {Polynomial.X - Polynomial.C (1 : R)}
+  let K : Ideal I.extendedReesAlgebra := J.map f
+  have hK : K = Ideal.span {tInv I - 1} := by simp [K, J, f, Ideal.map_span, aevalTInv_X]
+  algebraize [f]
+  let _ : Algebra (Polynomial R ⧸ J) (I.extendedReesAlgebra ⧸ K) :=
+    Ideal.Quotient.algebraQuotientOfLEComap (by
+      change J ≤ (J.map (algebraMap (Polynomial R) I.extendedReesAlgebra)).comap
+        (algebraMap (Polynomial R) I.extendedReesAlgebra)
+      exact Ideal.le_comap_map)
+  have : IsScalarTower (Polynomial R) (Polynomial R ⧸ J)
+      (I.extendedReesAlgebra ⧸ K) :=
+    IsScalarTower.of_algebraMap_eq fun p ↦
+      (Ideal.Quotient.mk_algebraMap (Polynomial R) K p).symm.trans
+        (Ideal.quotientMap_mk (H := Ideal.le_comap_map)).symm
+  have : Algebra.IsPushout (Polynomial R) I.extendedReesAlgebra
+      (Polynomial R ⧸ J) (I.extendedReesAlgebra ⧸ K) :=
+    TauCeti.quotient_map_isPushout I.extendedReesAlgebra J
+  have hp := CommRingCat.isPushout_of_isPushout (Polynomial R) I.extendedReesAlgebra
+    (Polynomial R ⧸ J) (I.extendedReesAlgebra ⧸ K)
   have he : (evalOne I).comp (aevalTInv I) = Polynomial.aeval (1 : R) := by
     apply Polynomial.algHom_ext
-    rw [AlgHom.comp_apply, aevalTInv_X, evalOne_tInv, Polynomial.aeval_X]
-  have w : CommRingCat.ofHom (aevalTInv I).toRingHom ≫ CommRingCat.ofHom (evalOne I).toRingHom =
-      CommRingCat.ofHom (Polynomial.evalRingHom (1 : R)) ≫ 𝟙 (CommRingCat.of R) := by
-    apply CommRingCat.hom_ext
-    apply RingHom.ext
-    intro p
-    simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, CommRingCat.hom_id,
-      RingHom.comp_apply, RingHom.id_apply]
-    rw [← Polynomial.coe_aeval_eq_evalRingHom]
-    exact AlgHom.congr_fun he p
-  refine ⟨⟨w⟩, ⟨PushoutCocone.IsColimit.mk w (fun s ↦ s.inr) ?_ (fun _ ↦ by simp)
-    (fun _ _ _ h ↦ by simpa using h)⟩⟩
-  intro s
-  have hs (p : Polynomial R) :
-      s.inl.hom (aevalTInv I p) = s.inr.hom (p.eval 1) := by
-    simpa only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Polynomial.coe_evalRingHom] using!
-      congrArg (fun f ↦ f.hom p) s.condition
-  apply CommRingCat.hom_ext
-  ext x
-  have hproof : s.inr.hom (evalOne I x) = s.inl.hom x := by
-    have h : x - algebraMap R I.extendedReesAlgebra (evalOne I x) ∈
-        RingHom.ker s.inl.hom := by
-      have hker : RingHom.ker (evalOne I : I.extendedReesAlgebra →+* R) ≤
-          RingHom.ker s.inl.hom := by
-        rw [ker_evalOne, Ideal.span_singleton_le_iff_mem, RingHom.sub_mem_ker_iff, map_one]
-        simpa only [aevalTInv_X, Polynomial.eval_X, map_one] using hs Polynomial.X
-      exact hker (by simp [RingHom.mem_ker])
-    rw [RingHom.sub_mem_ker_iff] at h
-    have hc : s.inl.hom (algebraMap R I.extendedReesAlgebra (evalOne I x)) =
-        s.inr.hom (evalOne I x) := by
-      have hc' := hs (Polynomial.C (evalOne I x))
-      rw [Polynomial.eval_C, Polynomial.C_eq_algebraMap, AlgHom.commutes] at hc'
-      exact hc'
-    rw [h]
-    exact hc.symm
-  simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
-    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using hproof
+    simp
+  have he_apply (p : Polynomial R) : evalOne I (aevalTInv I p) = p.eval 1 := by
+    simpa only [AlgHom.comp_apply, Polynomial.coe_aeval_eq_eval] using AlgHom.congr_fun he p
+  let eJ : CommRingCat.of (Polynomial R ⧸ J) ≅ CommRingCat.of R :=
+    (Polynomial.quotientSpanXSubCAlgEquiv (1 : R)).toCommRingCatIso
+  let eK : CommRingCat.of (I.extendedReesAlgebra ⧸ K) ≅ CommRingCat.of R :=
+    (Ideal.quotientEquivAlgOfEq R hK).trans (quotientSpanTInvSubOneEquiv I) |>.toCommRingCatIso
+  have hJ : CommRingCat.ofHom (Ideal.Quotient.mk J) ≫ eJ.hom =
+      CommRingCat.ofHom (Polynomial.evalRingHom (1 : R)) := by
+    exact CommRingCat.hom_ext <| RingHom.ext fun p => by simp [eJ, J]
+  have hK' : CommRingCat.ofHom (Ideal.Quotient.mk K) ≫ eK.hom =
+      CommRingCat.ofHom (evalOne I).toRingHom := by
+    exact CommRingCat.hom_ext <| RingHom.ext fun x => by simp [eK, K]
+  have hmap (q : Polynomial R) :
+      algebraMap (Polynomial R ⧸ J) (I.extendedReesAlgebra ⧸ K) (Ideal.Quotient.mk J q) =
+        Ideal.Quotient.mk K (aevalTInv I q) := by
+    change Ideal.quotientMap K (algebraMap (Polynomial R) I.extendedReesAlgebra)
+      Ideal.le_comap_map (Ideal.Quotient.mk J q) = _
+    rw [Ideal.quotientMap_mk]
+    rfl
+  have hbottom := evalOne_quotientBottom I J K eJ eK hJ hK' hmap he_apply
+  exact hp.of_iso (Iso.refl _) (Iso.refl _) eJ eK
+    (by
+      apply CommRingCat.hom_ext
+      change f = (aevalTInv I).toRingHom
+      rfl) hJ hK' hbottom
 
 end Ideal.extendedReesAlgebra
