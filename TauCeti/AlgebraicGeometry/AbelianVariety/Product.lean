@@ -262,6 +262,24 @@ lemma isClosedImmersion_toSchemeHom_lift_of_snd {A B C : AbelianVariety K}
     infer_instance
   exact IsClosedImmersion.of_comp _ (Hom.toSchemeHom (snd A B))
 
+open scoped Hom in
+/-- The first projection of a product of abelian varieties is surjective. -/
+instance surjective_toSchemeHom_fst (A B : AbelianVariety K) :
+    Surjective (Hom.toSchemeHom (fst A B)) := by
+  have : Surjective (Hom.toSchemeHom (lift (𝟙 A) (1 : A ⟶ B)) ≫ Hom.toSchemeHom (fst A B)) := by
+    rw [← Hom.toSchemeHom_comp, lift_fst]
+    infer_instance
+  exact Surjective.of_comp (Hom.toSchemeHom (lift (𝟙 A) (1 : A ⟶ B))) _
+
+open scoped Hom in
+/-- The second projection of a product of abelian varieties is surjective. -/
+instance surjective_toSchemeHom_snd (A B : AbelianVariety K) :
+    Surjective (Hom.toSchemeHom (snd A B)) := by
+  have : Surjective (Hom.toSchemeHom (lift (1 : B ⟶ A) (𝟙 B)) ≫ Hom.toSchemeHom (snd A B)) := by
+    rw [← Hom.toSchemeHom_comp, lift_snd]
+    infer_instance
+  exact Surjective.of_comp (Hom.toSchemeHom (lift (1 : B ⟶ A) (𝟙 B))) _
+
 /-- Homomorphisms into a product are determined by their two projections. -/
 @[ext]
 lemma hom_ext {A B C : AbelianVariety K} {f g : C ⟶ prod A B} (hfst : f ≫ fst A B = g ≫ fst A B)
@@ -341,6 +359,12 @@ lemma cartesianMonoidalCategory_snd (A B : AbelianVariety K) :
     CartesianMonoidalCategory.snd A B = prod.snd A B :=
   by rfl
 
+/-- The tensor product of two homomorphisms of abelian varieties is the pairing of their
+composites with the projections. -/
+lemma cartesianMonoidalCategory_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A')
+    (g : B ⟶ B') : f ⊗ₘ g = prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g) :=
+  by rfl
+
 /-- The group scheme underlying a tensor product of abelian varieties is the fibre product group
 scheme. -/
 @[simp]
@@ -380,7 +404,7 @@ lemma toOverHom_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B �
     Hom.toOverHom (f ⊗ₘ g) = eqToHom (tensorObj_toOver A B) ≫
       (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫
         eqToHom (tensorObj_toOver A' B').symm := by
-  -- The tensor product of homomorphisms is by definition the pairing `prod.lift`.
+  -- The tensor product `A ⊗ B` is `prod A B` by definition (`cartesianMonoidalCategory_tensorHom`).
   change Hom.toOverHom (prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g)) =
     eqToHom (prod_toOver A B) ≫ (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫
       eqToHom (prod_toOver A' B').symm

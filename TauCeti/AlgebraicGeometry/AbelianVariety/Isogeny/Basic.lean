@@ -29,7 +29,8 @@ a homomorphism.
 * `AbelianVariety.IsIsogeny.comp` composes isogenies;
 * `AbelianVariety.isIsogeny_baseChange_iff` shows that field extension preserves and reflects
   isogenies;
-* `AbelianVariety.IsIsogeny.tensorHom` shows that a product of isogenies is an isogeny;
+* `AbelianVariety.IsIsogeny.tensorHom` shows that a product of isogenies is an isogeny, and
+  `AbelianVariety.isIsogeny_tensorHom_iff` that the factors of an isogeny `f × g` are isogenies;
 * `AbelianVariety.isIsogeny_mulBy_neg_one` supplies the multiplication-by-negative-one isogeny.
 
 That multiplication by every nonzero integer `n` is an isogeny requires torsion theory that is
@@ -156,6 +157,41 @@ theorem IsIsogeny.tensorHom {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B
   rw [isIsogeny_iff] at hf hg ⊢
   exact ⟨toSchemeHom_tensorHom_mem @IsFinite hf.1 hg.1,
     toSchemeHom_tensorHom_mem @Surjective hf.2 hg.2⟩
+
+open scoped Hom in
+/-- If the product of two homomorphisms is an isogeny, then so is the first one. -/
+private theorem isIsogeny_of_tensorHom {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B ⟶ B'}
+    (hfg : IsIsogeny (f ⊗ₘ g)) : IsIsogeny f := by
+  have h : IsIsogeny (prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g)) :=
+    cartesianMonoidalCategory_tensorHom f g ▸ hfg
+  have := h.surjective
+  have := h.isFinite
+  refine (isIsogeny_iff f).mpr ⟨?_, ?_⟩
+  · -- `f` is the restriction of `f × g` to the closed subscheme `A × 0`.
+    have := prod.isClosedImmersion_toSchemeHom_lift_of_fst (𝟙 A) (1 : A ⟶ B)
+    have hf : prod.lift (𝟙 A) (1 : A ⟶ B) ≫ prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g) =
+        f ≫ prod.lift (𝟙 A') (1 : A' ⟶ B') := by
+      apply prod.hom_ext <;> simp
+    have : IsFinite (Hom.toSchemeHom f ≫ Hom.toSchemeHom (prod.lift (𝟙 A') (1 : A' ⟶ B'))) := by
+      rw [← Hom.toSchemeHom_comp, ← hf, Hom.toSchemeHom_comp]
+      infer_instance
+    exact IsFinite.of_comp _ (Hom.toSchemeHom (prod.lift (𝟙 A') (1 : A' ⟶ B')))
+  · -- `f` is a quotient of `f × g` through the surjective projections.
+    have : Surjective (Hom.toSchemeHom (prod.fst A B) ≫ Hom.toSchemeHom f) := by
+      rw [← Hom.toSchemeHom_comp, ← prod.lift_fst (prod.fst A B ≫ f) (prod.snd A B ≫ g),
+        Hom.toSchemeHom_comp]
+      infer_instance
+    exact Surjective.of_comp (Hom.toSchemeHom (prod.fst A B)) _
+
+/-- A tensor product (that is, a product) of two homomorphisms is an isogeny exactly when both of
+them are. -/
+theorem isIsogeny_tensorHom_iff {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B ⟶ B'} :
+    IsIsogeny (f ⊗ₘ g) ↔ IsIsogeny f ∧ IsIsogeny g := by
+  refine ⟨fun h ↦ ⟨isIsogeny_of_tensorHom h, ?_⟩, fun h ↦ h.1.tensorHom h.2⟩
+  have hs : g ⊗ₘ f = (β_ B A).hom ≫ (f ⊗ₘ g) ≫ (β_ A' B').hom := by
+    simp
+  exact isIsogeny_of_tensorHom (f := g) (g := f)
+    (hs ▸ (isIsogeny_of_isIso _).comp (h.comp (isIsogeny_of_isIso _)))
 
 /-! ### A multiplication isogeny -/
 
