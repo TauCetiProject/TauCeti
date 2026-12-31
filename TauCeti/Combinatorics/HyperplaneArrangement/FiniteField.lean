@@ -103,15 +103,9 @@ theorem card_flat_of_nonempty {B : Finset ι} (hB : (A.flat B).Nonempty) :
     Nat.card (A.flat B) = Nat.card K ^ Module.finrank K (vectorSpan K (A.flat B)) := by
   obtain ⟨x₀, hx₀⟩ := hB
   let S : AffineSubspace K (d → K) := AffineSubspace.mk' x₀ (vectorSpan K (A.flat B))
-  have hflat : A.flat B = (S : Set (d → K)) := by
-    ext x
-    simp only [S, SetLike.mem_coe, AffineSubspace.mem_mk', vsub_eq_sub,
-      mem_vectorSpan_flat_iff A hx₀, mem_flat, dotProduct_sub]
-    refine forall₂_congr fun i hi ↦ ?_
-    rw [mem_flat.1 hx₀ i hi, sub_eq_zero]
   let p : S := ⟨x₀, AffineSubspace.self_mem_mk' _ _⟩
   calc
-    Nat.card (A.flat B) = Nat.card S := Nat.card_congr (Set.equivOfEq hflat)
+    Nat.card (A.flat B) = Nat.card S := Nat.card_congr (Set.equivOfEq (A.flat_eq_mk' hx₀))
     _ = Nat.card S.direction := Nat.card_congr (Equiv.vaddConst p).symm
     _ = Nat.card (vectorSpan K (A.flat B)) := by rw [AffineSubspace.direction_mk']
     _ = _ := Module.natCard_eq_pow_finrank
@@ -131,13 +125,13 @@ theorem card_complement_eq_eval_charPoly :
         (-1) ^ #B * (Nat.card K : ℤ) ^ Module.finrank K (vectorSpan K (A.flat B)) := by
     simp [eval_mul, eval_pow]
   simp_rw [hterm]
-  rw [← sum_filter_add_sum_filter_not (univ : Finset (Finset ι)) fun B ↦ (A.flat B).Nonempty]
-  refine Eq.trans (congrArg₂ (· + ·) (sum_congr rfl fun B hB ↦ ?_) ?_) (add_zero _)
-  · rw [card_flat_of_nonempty A (mem_filter.1 hB).2, Nat.cast_pow]
-  · refine sum_eq_zero fun B hB ↦ ?_
-    have hnot : ¬(A.flat B).Nonempty := (mem_filter.1 hB).2
-    rw [Set.not_nonempty_iff_eq_empty.1 hnot, Nat.card_coe_set_eq, Set.ncard_empty,
-      Nat.cast_zero, mul_zero]
+  rw [← sum_filter_of_ne (p := fun B ↦ (A.flat B).Nonempty) fun B _ hne ↦ ?_]
+  · exact sum_congr rfl fun B hB ↦ by
+      rw [card_flat_of_nonempty A (mem_filter.1 hB).2, Nat.cast_pow]
+  · by_contra hB
+    rw [Set.not_nonempty_iff_eq_empty.1 hB, Nat.card_coe_set_eq, Set.ncard_empty,
+      Nat.cast_zero, mul_zero] at hne
+    exact hne rfl
 
 /-- If `K` is a finite field with `q` elements and `A` is an arrangement in `d → K` with finitely
 many hyperplanes, then `χ_A(q)` equals `q ^ |d|`, the number of all points of `d → K`, minus the
@@ -147,8 +141,8 @@ theorem eval_charPoly_eq_card_pow_sub_ncard_compl :
       (Nat.card K : ℤ) ^ Fintype.card d - A.complementᶜ.ncard := by
   rw [← card_complement_eq_eval_charPoly, card_complement_eq_card_pow_sub_ncard_compl]
   have hle : A.complementᶜ.ncard ≤ Nat.card K ^ Fintype.card d := by
-    rw [← Nat.card_eq_fintype_card (α := d), ← Nat.card_fun, ← Set.ncard_univ]
-    exact Set.ncard_le_ncard (Set.subset_univ _)
+    rw [← Nat.card_eq_fintype_card (α := d), ← Nat.card_fun]
+    exact Set.ncard_le_card _
   rw [Nat.cast_sub hle, Nat.cast_pow]
 
 end Field
