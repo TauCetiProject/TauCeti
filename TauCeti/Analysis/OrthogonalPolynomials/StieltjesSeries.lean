@@ -15,7 +15,7 @@ import TauCeti.Analysis.CompletelyMonotone.Stieltjes.Holomorphic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
-import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Expansion
 import TauCeti.RingTheory.PowerSeries.Pade.Baker
 
 /-!
@@ -150,26 +150,30 @@ theorem stieltjesFun_eq_sum_add (hpos : ∀ᵐ u ∂μ, 0 ≤ u) (hz : z ∈ sli
     (hint : ∀ j < N, Integrable (fun u : ℝ ↦ u ^ j) μ) :
     stieltjesFun μ z = ∑ j ∈ Finset.range N, (-z) ^ j * ((∫ u, u ^ j ∂μ : ℝ) : ℂ) +
       (-z) ^ N * ∫ u, (u : ℂ) ^ N * (1 + z * u)⁻¹ ∂μ := by
-  induction N with
-  | zero => simp [stieltjesFun_def]
-  | succ N ih =>
-    have hN : Integrable (fun u : ℝ ↦ (u : ℂ) ^ N) μ := by
-      simpa using (hint N N.lt_succ_self).ofReal (𝕜 := ℂ)
-    have hstep : ∫ u, (u : ℂ) ^ N * (1 + z * u)⁻¹ ∂μ =
-        ((∫ u, u ^ N ∂μ : ℝ) : ℂ) + -z * ∫ u, (u : ℂ) ^ (N + 1) * (1 + z * u)⁻¹ ∂μ := by
-      rw [← sub_eq_iff_eq_add', ← integral_complex_ofReal, ← integral_const_mul]
-      simp only [ofReal_pow]
-      rw [← integral_sub (integrable_mul_inv_one_add_mul hpos hz hN) hN]
-      refine integral_congr_ae ?_
-      filter_upwards [hpos] with u hu
-      have hne : 1 + z * u ≠ 0 := by
-        have hz0 := slitPlane_ne_zero hz
-        have h := slitPlane_ne_zero (ofReal_add_mem_slitPlane (inv_mem_slitPlane_iff.2 hz) hu)
-        rwa [← mul_ne_zero_iff_left hz0, mul_add, mul_inv_cancel₀ hz0, add_comm] at h
-      field_simp
-      ring
-    rw [ih fun j hj ↦ hint j (hj.trans N.lt_succ_self), hstep, Finset.sum_range_succ]
-    ring
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp [stieltjesFun_def]
+  have hz0 := slitPlane_ne_zero hz
+  have hne : ∀ᵐ u : ℝ ∂μ, (u : ℂ) ≠ -z⁻¹ := by
+    filter_upwards [hpos] with u hu
+    exact sub_ne_zero.mp (by
+      rw [sub_neg_eq_add]
+      exact slitPlane_ne_zero (ofReal_add_mem_slitPlane (inv_mem_slitPlane_iff.2 hz) hu))
+  have hk (u : ℝ) : (1 + z * u)⁻¹ = z⁻¹ * resolvent (-z⁻¹) u := by
+    rw [inv_one_add_mul_eq hz0, resolvent_real_eq_inv, sub_neg_eq_add, add_comm z⁻¹]
+  have hi : Integrable (resolvent (-z⁻¹)) μ := by
+    have h := integrable_mul_inv_one_add_mul hpos hz ((hint 0 hN).ofReal (𝕜 := ℂ))
+    simpa [hk, hz0] using h.const_mul z
+  have h := resolventTransform_add_sum_eq_of_integrable (neg_ne_zero.mpr (inv_ne_zero hz0))
+    hne hi hint
+  rw [inv_neg, inv_inv, ← eq_sub_iff_add_eq] at h
+  rw [stieltjesFun_eq_inv_mul_resolventTransform μ hz0, h, mul_sub, Finset.mul_sum,
+    sub_eq_neg_add, ← Finset.sum_neg_distrib]
+  congr 1
+  · refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [pow_succ]
+    field_simp
+  · simp_rw [hk, mul_left_comm _ z⁻¹, integral_const_mul]
+    exact mul_left_comm _ _ _
 
 end MeasureTheory.Measure
 
