@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Family.Product
-import TauCeti.Geometry.Manifold.ContMDiff.Family
+public import TauCeti.Geometry.Manifold.ContMDiff.Family
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Chart
 
@@ -412,6 +412,17 @@ def pairOfPantsProduct :
     (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
     (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso
 
+/-- The pair-of-pants product is the operation (`TauCeti.SmoothTwoForm.pairOfPantsFamilyProduct`)
+of the constant family of data over the point `0` of the space of parameters `Unit`. -/
+theorem pairOfPantsProduct_eq_pairOfPantsFamilyProduct :
+    pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso =
+      pairOfPantsFamilyProduct (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (C := {0}) hσ ha hc
+        isOpen_univ isCompact_singleton (subset_univ _)
+        (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH) hH hHs
+        (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+        (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso := by
+  rw [pairOfPantsProduct]
+
 /-- The pair-of-pants product is the kernel product (`TauCeti.NovikovModule.kernelProduct`) of its
 coefficients, for any constant `C` in the action bound. -/
 theorem pairOfPantsProduct_eq_kernelProduct {C : ℝ}
@@ -477,9 +488,13 @@ theorem coeff_coordinates_pairOfPantsProduct_basis
         (basis (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha (hHs .one)) (κ .one) (y .one)))
       (y .inf)).coeff B =
       pairOfPantsCount hσ hc hHs K J (fun q ↦ κ q (y q)) (-B) := by
-  rw [← pairOfPantsFamilyCount_singleton hσ hc hHs _ _ (fun _ : Unit ↦ K) (fun _ ↦ J)
-    Module.finrank_zero_of_subsingleton 0]
-  exact coeff_coordinates_pairOfPantsFamilyProduct_basis _ _ _ _ _ _ _ _ _ _ _ _ _ _ κ y B
+  rw [pairOfPantsProduct_eq_pairOfPantsFamilyProduct, ← pairOfPantsFamilyCount_singleton hσ hc hHs
+    _ _ (fun _ : Unit ↦ K) (fun _ ↦ J) Module.finrank_zero_of_subsingleton 0]
+  exact coeff_coordinates_pairOfPantsFamilyProduct_basis hσ ha hc
+    isOpen_univ isCompact_singleton (subset_univ _)
+    (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH) hH hHs
+    (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso κ y B
 
 /-- **The product shifts the action filtration.** Suppose that the integrated curvature of `K` along
 every map `S → M` is at least `-C`. The product of chains supported on capped orbits of action at
@@ -497,8 +512,13 @@ theorem pairOfPantsProduct_mem_potentialFiltration {C : ℝ}
       (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one)) D₁) :
     pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso f g ∈
       potentialFiltration (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf))
-        (D₀ + D₁ + C) :=
-  pairOfPantsFamilyProduct_mem_potentialFiltration _ _ _ _ _ _ _ _ _ _ _ _ _ _
+        (D₀ + D₁ + C) := by
+  rw [pairOfPantsProduct_eq_pairOfPantsFamilyProduct]
+  exact pairOfPantsFamilyProduct_mem_potentialFiltration hσ ha hc
+    isOpen_univ isCompact_singleton (subset_univ _)
+    (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH) hH hHs
+    (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso
     (fun _ _ ↦ hC) hf hg
 
 /-- **The product adds cochain degrees.** Let the capped orbits be graded by the cochain degree
@@ -516,16 +536,26 @@ theorem pairOfPantsProduct_mem_gradeBy {i j : ℤ}
       gradeBy (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .inf))
         (fun p ↦ (Module.finrank ℝ E / 2 : ℕ) - CappedOrbit.hamiltonianGrading hσ hc (hHs .inf) p)
         (i + j) := by
-  rw [show i + j = i + j - Module.finrank ℝ Unit by simp [Module.finrank_zero_of_subsingleton]]
-  exact pairOfPantsFamilyProduct_mem_gradeBy _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf hg
+  rw [pairOfPantsProduct_eq_pairOfPantsFamilyProduct,
+    show i + j = i + j - Module.finrank ℝ Unit by simp [Module.finrank_zero_of_subsingleton]]
+  exact pairOfPantsFamilyProduct_mem_gradeBy hσ ha hc
+    isOpen_univ isCompact_singleton (subset_univ _)
+    (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH) hH hHs
+    (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso hf hg
 
 /-- The pair-of-pants product is jointly continuous for the topologies given by the action
 filtrations. -/
 theorem continuous_pairOfPantsProduct : Continuous fun p :
     NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .zero)) ×
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := c) hσ ha (hHs .one)) ↦
-        pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso p.1 p.2 :=
-  continuous_pairOfPantsFamilyProduct _ _ _ _ _ _ _ _ _ _ _ _ _ _
+        pairOfPantsProduct hσ ha hc hK hKH hH hHs hJ hJt hJe hiso p.1 p.2 := by
+  rw [pairOfPantsProduct_eq_pairOfPantsFamilyProduct]
+  exact continuous_pairOfPantsFamilyProduct hσ ha hc
+    isOpen_univ isCompact_singleton (subset_univ _)
+    (fun _ _ z hz x v ↦ (hK z hz x v).contMDiffAt_prod_prod_const) (fun _ _ ↦ hKH) hH hHs
+    (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ h ↦ ⟨h.1.2, h.2⟩)
+    (fun _ _ ↦ hJt) (fun _ _ ↦ hJe) hiso
 
 end Datum
 
