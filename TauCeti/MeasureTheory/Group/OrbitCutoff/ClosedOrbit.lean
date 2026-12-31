@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
-public import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
 import TauCeti.Topology.Algebra.Group.ConjAct
 import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
@@ -17,15 +17,12 @@ import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
 Let `G` be a second countable locally compact group, `γ ∈ G`, and `H` a closed unimodular subgroup
 of the centralizer of `γ`. When the conjugacy class of `γ` is closed and `H` is cocompact in the
 centralizer, the orbital measure of `H \ G` is finite on compact sets, so orbital integrals of
-continuous functions with compact support converge. When `H` contains a discrete subgroup `Γ`, the
-orbital measure of `Γ \ G` is `vol(Γ \ H)` times that of `H \ G`.
+continuous functions with compact support converge.
 
 ## Main results
 
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_orbitalMeasure`: orbital measures of closed
   conjugacy classes are finite on compact sets.
-* `MeasureTheory.Measure.orbitalMeasure_count_eq_smul`: passage from a discrete subgroup `Γ` of the
-  centralizer to a larger subgroup `H`.
 
 ## References
 
@@ -36,7 +33,7 @@ public section
 
 open MeasureTheory Measure Set Topology
 
-open scoped ENNReal Pointwise
+open scoped Pointwise
 
 namespace MeasureTheory
 
@@ -77,36 +74,6 @@ theorem isFiniteMeasureOnCompacts_orbitalMeasure {H : Subgroup G} [IsClosed (H :
   refine ⟨⟨h, hh⟩⁻¹, c, hc, _, inv_mem_inv.2 (mem_image_of_mem _ hd), ?_⟩
   rw [mul_inv_eq_iff_eq_mul, Subgroup.smul_def, smul_eq_mul, mul_assoc, ← hhc]
   simp
-
-/-- **From a discrete subgroup of the centralizer to a larger one.** Let `H` be a closed unimodular
-subgroup of the centralizer of `γ`, and let `Γ ≤ H` be discrete. The orbital measure of `Γ \ G` is
-`vol(Γ \ H)` times that of `H \ G`. -/
-theorem orbitalMeasure_count_eq_smul {H Γ : Subgroup G} [IsClosed (H : Set G)]
-    [DiscreteTopology Γ] (ν : Measure H) [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
-    (hH : H ≤ Subgroup.centralizer {γ}) (hΓ : Γ ≤ H) :
-    μ.orbitalMeasure (count : Measure Γ) (hΓ.trans hH) =
-      (Γ.subgroupOf H).cutoffMeasure ν univ • μ.orbitalMeasure ν hH := by
-  have : LocallyCompactSpace H := ‹IsClosed (H : Set G)›.locallyCompactSpace
-  have : DiscreteTopology (Γ.subgroupOf H) := Subgroup.discreteTopology_subgroupOf Γ H
-  have hmap : (Γ.subgroupOf H).map H.subtype = Γ := by simpa using hΓ
-  ext s hs
-  have hs' : MeasurableSet ((fun x : G ↦ x⁻¹ * γ * x) ⁻¹' s) :=
-    (by fun_prop : Measurable fun x : G ↦ x⁻¹ * γ * x) hs
-  let F : G → ℝ≥0∞ := ((fun x : G ↦ x⁻¹ * γ * x) ⁻¹' s).indicator 1
-  have hF (h : H) (x : G) : F (H.subtype h * x) = F x := by
-    have := Subgroup.conj_smul_eq_of_le_centralizer hH h x
-    simp only [Subgroup.smul_def, smul_eq_mul] at this
-    exact indicator_eq_indicator (by simp only [mem_preimage, Subgroup.subtype_apply, this]) rfl
-  have key := (Γ.subgroupOf H).lintegral_cutoffMeasure_eq_lintegral_cosetMeasure μ ν
-    (i := H.subtype) ‹IsClosed (H : Set G)›.isClosedEmbedding_subtypeVal
-    (F := F) (measurable_one.indicator hs') fun l x ↦ hF l x
-  simp only [hF, lintegral_const] at key
-  rw [lintegral_mul_const _ (measurable_one.indicator hs'), hmap, lintegral_indicator_one hs',
-    lintegral_indicator_one hs', cosetMeasure_def] at key
-  rw [orbitalMeasure_apply _ _ _ hs, smul_apply, orbitalMeasure_apply _ _ _ hs, smul_eq_mul,
-    mul_comm]
-  -- The action of `H` on `G` through `H.subtype` is by definition the action by multiplication.
-  exact key
 
 end Measure
 

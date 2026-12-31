@@ -76,7 +76,8 @@ section Support
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The Euler–Poincaré function of `GL_n(F)` is invariant under left multiplication by the centre. -/
+/-- The Euler–Poincaré function of `GL_n(F)` is invariant under left multiplication by the
+centre. -/
 @[simp]
 theorem eulerPoincareFunction_glToGraphIso_scalar_mul (v w : LatticeClass 𝒪[F] F (ι → F)) (a : Fˣ)
     (g : GL ι F) :
