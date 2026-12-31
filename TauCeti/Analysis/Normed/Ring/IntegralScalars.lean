@@ -34,10 +34,22 @@ whose coordinates in a finite basis `b` are integral at `place`, and to any full
   `‖place x‖ = 1`.
 * `RingHom.exists_smul_mem_isFullLattice_maximal`: every nonzero vector in a space with a full
   lattice over the integral scalars scales to a maximal integral vector.
-* `RingHom.norm_det_le_inv_of_comp_preserves_isFullLattice`: an auxiliary operator of bounded
-  determinant clearing `T` into a full lattice bounds `‖place (det T)‖`.
+* `RingHom.norm_det_le_inv_of_comp_preserves_isFullLattice`: if `Λ ∘ T` preserves a full lattice
+  `M` and `0 < c ≤ ‖place (det Λ)‖`, then `‖place (det T)‖ ≤ c⁻¹`.
 * `TauCeti.isFullLattice_coordinateIntegralSubmodule`: the coordinate-integral vectors of a finite
   basis form a full lattice.
+
+## Provenance
+
+`RingHom.exists_smul_mem_isFullLattice_maximal` and
+`RingHom.norm_det_le_inv_of_comp_preserves_isFullLattice` are adapted from
+`New.DescentPair.exists_smul_mem_integralForms_maximal` and
+`New.Data.IsComparisonOperator.norm_padic_det_liftCompression_le` in
+`src/New/OneLift/LiftVolumeHeight.lean` of
+[leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+(commit `bc0e48a9c6`, Apache 2.0, descended from
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean), Copyright 2026 Anthropic, PBC),
+generalized to arbitrary full lattices over `place.integralScalarSubring`.
 -/
 
 public section
@@ -102,22 +114,20 @@ theorem exists_smul_mem_isFullLattice_maximal {V : Type*} [AddCommGroup V] [Modu
   · have h := (hmem _).mp hα i₀
     simpa [smul_eq_mul, mul_assoc, inv_mul_cancel₀ hv₀] using h
 
-/-- If an auxiliary endomorphism `Λ` of a subspace `Z` with `c ≤ ‖place (det Λ)‖` (`0 < c`)
-sends `T z` into a full lattice `L` over the integral scalars of `place` whenever `z ∈ L ∩ Z`,
+/-- If an auxiliary endomorphism `Λ` of `V` with `0 < c ≤ ‖place (det Λ)‖` satisfies
+`Λ (T x) ∈ M` for every `x` in a full lattice `M` over the integral scalars of `place`,
 then `‖place (det T)‖ ≤ c⁻¹`. -/
 theorem norm_det_le_inv_of_comp_preserves_isFullLattice {V : Type*} [AddCommGroup V] [Module F V]
-    (L : Submodule place.integralScalarSubring V) [L.IsFullLattice F]
-    (Z : Submodule F V) (T Λ : Module.End F Z) {c : ℝ} (hc : 0 < c)
+    (M : Submodule place.integralScalarSubring V) [M.IsFullLattice F]
+    (T Λ : Module.End F V) {c : ℝ} (hc : 0 < c)
     (hdet : c ≤ ‖place (LinearMap.det Λ)‖)
-    (hcomp : ∀ z : Z, (z : V) ∈ L → ((Λ (T z) : Z) : V) ∈ L) :
+    (hcomp : ∀ x ∈ M, Λ (T x) ∈ M) :
     ‖place (LinearMap.det T)‖ ≤ c⁻¹ := by
-  let M : Submodule place.integralScalarSubring Z :=
-    L.comap (Z.subtype.restrictScalars place.integralScalarSubring)
   have := Submodule.IsLattice.free_of_valuationRing F M
   have hle : ‖place (LinearMap.det (Λ ∘ₗ T))‖ ≤ 1 := by
     simpa only [Submodule.latticeDetNorm_self] using
       Submodule.norm_det_le_latticeDetNorm (place := place) (N := M) (M := M) (Λ := Λ ∘ₗ T)
-        (fun z hz ↦ hcomp z hz)
+        (fun x hx ↦ hcomp x hx)
   rw [LinearMap.det_comp, map_mul, norm_mul] at hle
   have hmul := (mul_le_mul_of_nonneg_right hdet (norm_nonneg _)).trans hle
   rwa [← le_div_iff₀' hc, one_div] at hmul

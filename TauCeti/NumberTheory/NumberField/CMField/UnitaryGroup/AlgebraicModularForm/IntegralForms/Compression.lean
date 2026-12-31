@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import TauCeti.Analysis.InnerProductSpace.Projection.FullLattice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FiniteDimensional
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.InnerProduct
@@ -108,7 +107,7 @@ theorem norm_det_orthogonalCompression_le_of_integralFormsOfLevel
   let := (X).levelClassInnerProductSpace ρ K χ
   intro hdet hΛ
   have := Φ.isFullLattice_integralFormsOfLevel μ e p j hK χ
-  exact j.norm_det_orthogonalCompression_le_of_isFullLattice
+  exact j.norm_det_orthogonalCompression_le
     (Φ.integralFormsOfLevel μ e p j K χ) Z U Λ c hdet hΛ
 
 /-- **Gauge-based p-adic bound for the compression determinant.** Let `Z` be a subspace of
