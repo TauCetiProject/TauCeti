@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FixedLocus
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 import TauCeti.Topology.Algebra.Module.RealAdditive
 
 /-!
@@ -85,8 +86,8 @@ private theorem supportedIn_fSpace [T2Space M] [LindelofSpace M] [CompleteSpace 
     fun _ ↦ subset_rfl
   have := completeSpace_frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x) U
     (fun _ ↦ subset_rfl) hcover
-  refine ⟨(supportedIn I F ∞ V K).toAddSubgroup.isUniformAddGroup, (isClosed_supportedIn (I := I)
-    (n := ∞) (fun x : M ↦ trivializationAt F V x) U (fun _ ↦ subset_rfl) hcover
+  refine ⟨inferInstance, (isClosed_supportedIn (I := I) (n := ∞)
+    (fun x : M ↦ trivializationAt F V x) U (fun _ ↦ subset_rfl) hcover
     K.isCompact.isClosed).completeSpace_coe, ?_, inferInstance, inferInstance⟩
   rw [nhds_induced]
   infer_instance
