@@ -43,12 +43,10 @@ derived group attached to one of its members is
   of adjoint groups matching the classes of two members under the identity components.
 * `TauCeti.Shimura.PureDatum.IsOfHodgeType.isOfPreabelianType`: data of Hodge type, among them the
   Siegel data of nonzero rank and the datum of the modular curves, are of preabelian type.
-* `TauCeti.Shimura.PureDatum.toConnected_mapPoint`: a morphism of data `f` carries the connected
-  datum of a member `h` to that of its image `f(h)`, through a compatible morphism of adjoint
-  groups.
-* `TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_hom`: preabelian type passes along a morphism of
-  data inducing an isomorphism of adjoint data, for instance one which is surjective on groups with
-  central kernel (`TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_hom_of_isCentral`). Hence it is
+* `TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_isIso_adjointMap`: preabelian type passes along
+  a morphism of data inducing an isomorphism of adjoint data, for instance one which is surjective
+  on groups with central kernel
+  (`TauCeti.Shimura.PureDatum.IsOfPreabelianType.of_hom_of_isCentral`). Hence it is
   invariant under isomorphisms
   (`TauCeti.Shimura.PureDatum.isOfPreabelianType_iff_of_isIso`) and passes to the adjoint datum
   (`TauCeti.Shimura.PureDatum.IsOfPreabelianType.adjoint`).
@@ -193,49 +191,29 @@ theorem IsOfHodgeType.isOfPreabelianType (hD : D.IsOfHodgeType) : D.IsOfPreabeli
       D.G.property.centerQuotientDerivedIso.symm h)
 
 /-- **The Siegel data of nonzero rank are of preabelian type.** -/
+@[simp]
 theorem isOfPreabelianType_siegel {m : ℕ} (hm : m ≠ 0) : (siegel m).IsOfPreabelianType :=
   (isOfHodgeType_siegel_iff.mpr hm).isOfPreabelianType
 
 /-- **The datum of the modular curves is of preabelian type.** -/
+@[simp]
 theorem isOfPreabelianType_gl2 : gl2.IsOfPreabelianType :=
   isOfHodgeType_gl2.isOfPreabelianType
 
 /-! ### Functoriality -/
 
-/-- **Connected data of members along a morphism of data.** Let `f : (G, X) → (G', X')` be a
-morphism of pure Shimura data and `g : G^ad → G'^ad` a homomorphism of adjoint groups compatible
-with `f` and the projections. If isomorphisms `e : H^ad ≅ G'^ad` and `e' : H^ad ≅ G^ad` are
-compatible with `g`, then `f` carries the connected datum of a member `h` of `X` to that of
-`f(h)`. -/
-theorem toConnected_mapPoint (f : D ⟶ E)
-    (g : E.G.obj.centerQuotient.obj ⟶ D.G.obj.centerQuotient.obj)
-    (hg : g ≫ D.G.obj.centerQuotientι = E.G.obj.centerQuotientι ≫ f.comap)
-    (e : G.obj.centerQuotient.obj ≅ E.G.obj.centerQuotient.obj)
-    (e' : G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj)
-    (he : e.hom ≫ g = e'.hom) (h : D.Point) :
-    E.toConnected e (f.mapPoint h) = D.toConnected e' h := by
-  refine ConnectedDatum.ext ?_
-  rw [toConnected_X, toConnected_X, Hom.coe_mapPoint, ← he]
-  have hR := congrArg (TauCeti.CommHopfAlgCat.baseChangeMap (K := ℝ)) hg
-  simp only [TauCeti.CommHopfAlgCat.baseChangeMap_comp] at hR
-  simp only [TauCeti.CommHopfAlgCat.baseChangeMap_comp, Category.assoc, reassoc_of% hR]
-
 /-- **Preabelian type passes along morphisms of data inducing isomorphisms of adjoint data.** -/
-theorem IsOfPreabelianType.of_hom (hD : D.IsOfPreabelianType) (f : D ⟶ E)
+theorem IsOfPreabelianType.of_isIso_adjointMap (hD : D.IsOfPreabelianType) (f : D ⟶ E)
     (hf : Function.Injective f.comap.hom) (ha : IsIso (adjointMap f hf)) :
     E.IsOfPreabelianType := by
   obtain ⟨h, hh⟩ := hD
   -- The group of the adjoint datum is the center quotient.
   let a : E.G.obj.centerQuotient.obj ≅ D.G.obj.centerQuotient.obj :=
     @asIso _ _ _ _ (adjointMap f hf).comap ((isIso_iff_isIso_comap _).mp ha)
-  have hcomp : a.hom ≫ D.G.obj.centerQuotientι = E.G.obj.centerQuotientι ≫ f.comap := by
-    have := congrArg Hom.comap (toAdjoint_comp_adjointMap f hf)
-    rw [comp_comap, comp_comap, toAdjoint_comap, toAdjoint_comap] at this
-    exact this
   refine isOfPreabelianType_of_toConnected (G := D.G.derived)
     (D.G.property.centerQuotientDerivedIso.symm ≪≫ a.symm) (h := f.mapPoint h) ?_
-  rwa [toConnected_mapPoint f a.hom hcomp _ D.G.property.centerQuotientDerivedIso.symm
-    (by simp), ← toConnectedDerived_eq_toConnected]
+  rwa [toConnected_mapPoint f a.hom (adjointMap_comap_comp_centerQuotientι f hf) _
+    D.G.property.centerQuotientDerivedIso.symm (by simp), ← toConnectedDerived_eq_toConnected]
 
 /-- **Preabelian type passes to central quotients.** A morphism of pure Shimura data whose group
 homomorphism is surjective with central kernel, for instance a central isogeny, carries data of
@@ -243,7 +221,7 @@ preabelian type to data of preabelian type. -/
 theorem IsOfPreabelianType.of_hom_of_isCentral (hD : D.IsOfPreabelianType) (f : D ⟶ E)
     (hf : Function.Injective f.comap.hom)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f.comap).IsCentral) : E.IsOfPreabelianType :=
-  hD.of_hom f hf (isIso_adjointMap f hf hker)
+  hD.of_isIso_adjointMap f hf (isIso_adjointMap f hf hker)
 
 /-- **The adjoint datum of a datum of preabelian type is of preabelian type.** -/
 theorem IsOfPreabelianType.adjoint (hD : D.IsOfPreabelianType) : D.adjoint.IsOfPreabelianType :=
@@ -257,10 +235,8 @@ theorem isOfPreabelianType_iff_of_isIso (f : D ⟶ E) [IsIso f] :
   have key {D E : PureDatum} (f : D ⟶ E) [IsIso f] (hD : D.IsOfPreabelianType) :
       E.IsOfPreabelianType := by
     have := (isIso_iff_isIso_comap f).mp inferInstance
-    have hb := ConcreteCategory.bijective_of_isIso f.comap
-    exact hD.of_hom_of_isCentral f hb.injective
-      (CommHopfAlgCat.kernelHopfIdeal_eq_augmentation_of_surjective f.comap hb.surjective ▸
-        CommHopfAlgCat.isCentral_augmentation _)
+    have hc := CommHopfAlgCat.isCentralIsogeny_of_isIso f.comap
+    exact hD.of_hom_of_isCentral f hc.injective hc.isCentral_kernelHopfIdeal
   exact ⟨key f, key (inv f)⟩
 
 end PureDatum
@@ -270,6 +246,7 @@ end PureDatum
 /-- **The connected datum of `SL₂` is of preabelian type**, through the datum of `GL₂`, although no
 member of its class lifts to a homomorphism `S → SL₂`
 (`TauCeti.Shimura.ConnectedDatum.not_exists_lift_sl2`). -/
+@[simp]
 theorem ConnectedDatum.isOfPreabelianType_sl2 : ConnectedDatum.sl2.IsOfPreabelianType := by
   rw [ConnectedDatum.sl2_eq_toConnected]
   exact PureDatum.isOfHodgeType_gl2.isOfPreabelianType_toConnected _ _
