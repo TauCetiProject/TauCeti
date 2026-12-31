@@ -37,7 +37,7 @@ gives a measure on `U₂(R)`, which is a Haar measure if the measure on `R` is o
   corresponds to a Haar measure on `U₂(R)`.
 * `TauCeti.UpperUnitriangularGroup.lintegral_finTwoMeasure`,
   `TauCeti.UpperUnitriangularGroup.integral_finTwoMeasure`: integrals over `U₂(R)` as integrals over
-  `R`.
+  `R`; the forms with suffix `_coe` are for functions on `GL₂(R)`.
 -/
 
 public section
@@ -125,17 +125,34 @@ private theorem measurableEmbedding_finTwo : MeasurableEmbedding fun x : R ↦
     (.of_measurable_inverse measurable_ofAdd (by simp) measurable_toAdd toAdd_ofAdd)
 
 /-- Integrals over the group of the matrices `!![1, x; 0, 1]` are integrals over `x`. -/
-theorem lintegral_finTwoMeasure (f : GL (Fin 2) R → ℝ≥0∞) :
-    ∫⁻ n, f n ∂finTwoMeasure μ = ∫⁻ x, f (upperRightHom x) ∂μ := by
+theorem lintegral_finTwoMeasure (f : upperUnitriangularGroup (Fin 2) R → ℝ≥0∞) :
+    ∫⁻ n, f n ∂finTwoMeasure μ =
+      ∫⁻ x, f (finTwoContinuousMulEquiv (Multiplicative.ofAdd x)) ∂μ := by
   rw [finTwoMeasure, measurableEmbedding_finTwo.lintegral_map]
-  simp
+
+/-- The integral of a function on `GL₂` over the group of the matrices `!![1, x; 0, 1]` is an
+integral over `x`. -/
+theorem lintegral_finTwoMeasure_coe (f : GL (Fin 2) R → ℝ≥0∞) :
+    ∫⁻ n, f n ∂finTwoMeasure μ = ∫⁻ x, f (upperRightHom x) ∂μ := by
+  simp [lintegral_finTwoMeasure μ fun n ↦ f n]
+
+section Integral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Integrals over the group of the matrices `!![1, x; 0, 1]` are integrals over `x`. -/
-theorem integral_finTwoMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : GL (Fin 2) R → E) :
-    ∫ n, f n ∂finTwoMeasure μ = ∫ x, f (upperRightHom x) ∂μ := by
+theorem integral_finTwoMeasure (f : upperUnitriangularGroup (Fin 2) R → E) :
+    ∫ n, f n ∂finTwoMeasure μ =
+      ∫ x, f (finTwoContinuousMulEquiv (Multiplicative.ofAdd x)) ∂μ := by
   rw [finTwoMeasure, measurableEmbedding_finTwo.integral_map]
-  simp
+
+/-- The integral of a function on `GL₂` over the group of the matrices `!![1, x; 0, 1]` is an
+integral over `x`. -/
+theorem integral_finTwoMeasure_coe (f : GL (Fin 2) R → E) :
+    ∫ n, f n ∂finTwoMeasure μ = ∫ x, f (upperRightHom x) ∂μ := by
+  simp [integral_finTwoMeasure μ fun n ↦ f n]
+
+end Integral
 
 theorem finTwoMeasure_apply (s : Set (upperUnitriangularGroup (Fin 2) R)) :
     finTwoMeasure μ s = μ {x | finTwoContinuousMulEquiv (Multiplicative.ofAdd x) ∈ s} := by

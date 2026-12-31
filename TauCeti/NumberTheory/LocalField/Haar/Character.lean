@@ -49,8 +49,8 @@ The computation reduces to a uniformizer `ϖ`. The maximal ideal `ϖ • 𝒪[K]
 
 ## Main results
 
-* `TauCeti.measure_integer_ne_zero`, `TauCeti.measure_integer_ne_top`: `𝒪[K]` has positive finite
-  additive Haar measure.
+* `MeasureTheory.Measure.measure_integer_ne_zero`,
+  `MeasureTheory.Measure.measure_integer_ne_top`: `𝒪[K]` has positive finite additive Haar measure.
 * `TauCeti.existsUnique_isAddHaarMeasure_measure_integer_eq_one`: there is exactly one additive
   Haar measure on `K` giving `𝒪[K]` mass one.
 * `MeasureTheory.Measure.addHaar_smul_integer_of_irreducible`: the maximal ideal `ϖ • 𝒪[K]`
@@ -129,21 +129,6 @@ noncomputable def integerPositiveCompacts : PositiveCompacts K where
 @[simp]
 theorem coe_integerPositiveCompacts : (integerPositiveCompacts K : Set K) = 𝒪[K] :=
   (rfl)
-
-/-- In a ring with a valuative topology, the ring of integers has nonzero measure for every measure
-that is positive on nonempty open sets, such as an additive Haar measure. -/
-theorem measure_integer_ne_zero {R : Type*} [Ring R] [ValuativeRel R] [TopologicalSpace R]
-    [IsValuativeTopology R] [MeasurableSpace R] (μ : Measure R) [μ.IsOpenPosMeasure] :
-    μ 𝒪[R] ≠ 0 :=
-  Valuation.isOpen_integer.measure_ne_zero μ ⟨0, zero_mem _⟩
-
-variable {K} in
-/-- The ring of integers has finite measure for every measure that is finite on compact sets, such
-as an additive Haar measure. -/
-theorem measure_integer_ne_top [MeasurableSpace K] (μ : Measure K) [IsFiniteMeasureOnCompacts μ] :
-    μ 𝒪[K] ≠ ∞ := by
-  rw [← coe_integerPositiveCompacts K]
-  exact (integerPositiveCompacts K).isCompact.measure_ne_top
 
 /-- The indicator `1_𝒪` of the ring of integers is continuous: `𝒪[K]` is clopen. -/
 theorem continuous_indicator_integer {M : Type*} [TopologicalSpace M] [Zero M] [One M] :
@@ -264,6 +249,20 @@ open TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
+
+/-- In a ring with a valuative topology, the ring of integers has nonzero measure for every measure
+that is positive on nonempty open sets, such as an additive Haar measure. -/
+theorem Measure.measure_integer_ne_zero {R : Type*} [Ring R] [ValuativeRel R] [TopologicalSpace R]
+    [IsValuativeTopology R] [MeasurableSpace R] (μ : Measure R) [μ.IsOpenPosMeasure] :
+    μ 𝒪[R] ≠ 0 :=
+  Valuation.isOpen_integer.measure_ne_zero μ ⟨0, zero_mem _⟩
+
+/-- The ring of integers has finite measure for every measure that is finite on compact sets, such
+as an additive Haar measure. -/
+theorem Measure.measure_integer_ne_top [MeasurableSpace K] (μ : Measure K)
+    [IsFiniteMeasureOnCompacts μ] : μ 𝒪[K] ≠ ∞ := by
+  rw [← coe_integerPositiveCompacts K]
+  exact (integerPositiveCompacts K).isCompact.measure_ne_top
 
 /-- For every additive Haar measure on `K` and every uniformizer `ϖ`, the maximal ideal
 `ϖ • 𝒪[K]` has `q⁻¹` times the mass of `𝒪[K]`, where `q` is the cardinality of the residue field:

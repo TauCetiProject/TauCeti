@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 
 /-!
@@ -90,12 +91,8 @@ theorem exists_isCompact_forall_diagonal_mul_upperRightHom_mem {F : Type*} [Fiel
     simpa [Matrix.mul_apply, h10] using e 0 0
   have e01 : (c : Matrix (Fin 2) (Fin 2) F) 0 1 * (z : Matrix (Fin 2) (Fin 2) F) 0 0 = t 0 * x := by
     simpa [Matrix.mul_apply, h01, ← h11] using e 0 1
-  have e10 : (c : Matrix (Fin 2) (Fin 2) F) 1 0 = 0 := by
+  have hcB : c ∈ upperTriangularGroup (Fin 2) F := GL2Borel.mem_iff.2 <| by
     simpa [Matrix.mul_apply, h10, hz₀] using e 1 0
-  have hcB : c ∈ upperTriangularGroup (Fin 2) F :=
-    UpperTriangularGroup.mem_iff.2 fun i j hij ↦ by
-      obtain ⟨rfl, rfl⟩ : i = 1 ∧ j = 0 := by simp only [id] at hij; omega
-      exact e10
   refine ⟨c, ⟨hc, hcB⟩, ?_⟩
   rw [div_eq_iff (hB₀ hcB)]
   refine mul_right_cancel₀ hz₀ ?_

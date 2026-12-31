@@ -52,6 +52,8 @@ Hence all of them vanish if `F_f` vanishes on `T`, in particular if `f` is stron
 
 * `TauCeti.GL2.lintegral_iwasawa`: integration over `GL₂(F)` in the coordinates `T N K`.
 * `TauCeti.GL2.integral_orbitalMeasure_diagonal`: orbital integrals at regular diagonal elements.
+* `TauCeti.GL2.unipotentIntegral_const_smul`, `TauCeti.GL2.unipotentIntegral_add`: linearity of
+  `θ(s, f)` in `f`.
 * `TauCeti.GL2.unipotentIntegral_apply_zero`: the value `θ(0, f)`.
 * `TauCeti.GL2.integral_orbitalMeasure_diagonal_eq_zero`,
   `TauCeti.GL2.unipotentIntegral_apply_zero_eq_zero`: vanishing for functions whose
@@ -96,7 +98,7 @@ theorem lintegral_finTwoMeasure_diagonal_conj (t : Fin 2 → Fˣ) (f : GL (Fin 2
       (GeneralLinearGroup.diagonal t)⁻¹ = upperRightHom (((t 0 / t 1 : Fˣ) : F) * x) := by
     rw [GeneralLinearGroup.upperRightHom_conj_of_upperTriangular (by simp)]
     simp
-  rw [lintegral_finTwoMeasure μ f, lintegral_finTwoMeasure μ fun g ↦
+  rw [lintegral_finTwoMeasure_coe μ f, lintegral_finTwoMeasure_coe μ fun g ↦
     f (GeneralLinearGroup.diagonal t * g * (GeneralLinearGroup.diagonal t)⁻¹)]
   simp only [h]
   rw [lintegral_comp_mul_left_addHaar μ (Units.ne_zero _) fun x ↦ f (upperRightHom x),
@@ -113,8 +115,8 @@ theorem lintegral_finTwoMeasure_inv_mul_diagonal_mul {t : Fin 2 → Fˣ} (ht : t
   have h₀ : 1 - ((t 1 / t 0 : Fˣ) : F) ≠ 0 := by
     rw [sub_ne_zero, ← Units.val_one, Units.val_injective.ne_iff, ne_comm, Ne, div_eq_one]
     exact ht.symm
-  rw [lintegral_finTwoMeasure μ fun g ↦ f (g⁻¹ * GeneralLinearGroup.diagonal t * g),
-    lintegral_finTwoMeasure μ fun g ↦ f (GeneralLinearGroup.diagonal t * g)]
+  rw [lintegral_finTwoMeasure_coe μ fun g ↦ f (g⁻¹ * GeneralLinearGroup.diagonal t * g),
+    lintegral_finTwoMeasure_coe μ fun g ↦ f (GeneralLinearGroup.diagonal t * g)]
   simp only [upperRightHom_inv_mul_diagonal_mul]
   exact lintegral_comp_mul_left_addHaar μ h₀ fun x ↦
     f (GeneralLinearGroup.diagonal t * upperRightHom x)
@@ -289,6 +291,44 @@ theorem unipotentIntegral_def (f : GL (Fin 2) F → ℂ) (s : ℂ) :
         (fun x ↦ ∫ k, f ((k : GL (Fin 2) F)⁻¹ * upperRightHom x * k) ∂κ) (1 + s) :=
   (rfl)
 
+omit [BorelSpace (GL (Fin 2) F)] in
+@[simp]
+theorem unipotentIntegral_zero : unipotentIntegral κ (0 : GL (Fin 2) F → ℂ) = 0 := by
+  ext s
+  simp [unipotentIntegral_def, TateZeta.localZetaIntegral_def]
+
+omit [BorelSpace (GL (Fin 2) F)] in
+@[simp]
+theorem unipotentIntegral_const_smul (c : ℂ) (f : GL (Fin 2) F → ℂ) :
+    unipotentIntegral κ (c • f) = c • unipotentIntegral κ f := by
+  ext s
+  simp only [unipotentIntegral_def, Pi.smul_apply, smul_eq_mul, integral_const_mul,
+    TateZeta.localZetaIntegral_const_mul]
+  ring
+
+omit [BorelSpace (GL (Fin 2) F)] in
+/-- The unipotent integral is additive at `s`, for functions for which the integrals over `K` and
+`Fˣ` converge absolutely. -/
+theorem unipotentIntegral_add {f g : GL (Fin 2) F → ℂ} {s : ℂ}
+    (hf : ∀ x : Fˣ, Integrable (fun k : integralGL 𝒪[F] F (Fin 2) ↦
+      f ((k : GL (Fin 2) F)⁻¹ * upperRightHom (x : F) * k)) κ)
+    (hg : ∀ x : Fˣ, Integrable (fun k : integralGL 𝒪[F] F (Fin 2) ↦
+      g ((k : GL (Fin 2) F)⁻¹ * upperRightHom (x : F) * k)) κ)
+    (hf' : Integrable (fun x : Fˣ ↦
+      (∫ k, f ((k : GL (Fin 2) F)⁻¹ * upperRightHom (x : F) * k) ∂κ) *
+        ((normalizedAbsoluteValue F x : ℝ) : ℂ) ^ (1 + s)) (unitsHaar F))
+    (hg' : Integrable (fun x : Fˣ ↦
+      (∫ k, g ((k : GL (Fin 2) F)⁻¹ * upperRightHom (x : F) * k) ∂κ) *
+        ((normalizedAbsoluteValue F x : ℝ) : ℂ) ^ (1 + s)) (unitsHaar F)) :
+    unipotentIntegral κ (f + g) s = unipotentIntegral κ f s + unipotentIntegral κ g s := by
+  have h (φ : GL (Fin 2) F → ℂ) : unipotentIntegral κ φ s =
+      (1 - (Nat.card 𝓀[F] : ℂ) ^ (-(1 + s))) *
+        ∫ x : Fˣ, (∫ k, φ ((k : GL (Fin 2) F)⁻¹ * upperRightHom (x : F) * k) ∂κ) *
+          ((normalizedAbsoluteValue F x : ℝ) : ℂ) ^ (1 + s) ∂unitsHaar F := by
+    simp [unipotentIntegral_def, TateZeta.localZetaIntegral_def]
+  rw [h, h, h, ← mul_add, ← integral_add hf' hg']
+  simp only [Pi.add_apply, integral_add (hf _) (hg _), add_mul]
+
 variable (μ : Measure F) [μ.IsAddHaarMeasure] [IsFiniteMeasure κ] {f : GL (Fin 2) F → ℂ}
   {C : Set (GL (Fin 2) F)}
 
@@ -302,7 +342,7 @@ theorem unipotentIntegral_apply_zero (hf : Continuous f) (hC : IsCompact C)
   have h_swap : (finTwoMeasure μ).averagedConstantTerm κ f 1 =
       ∫ x, ∫ k, f ((k : GL (Fin 2) F)⁻¹ * upperRightHom x * k) ∂κ ∂μ := by
     rw [averagedConstantTerm_def,
-      ← integral_finTwoMeasure μ fun g ↦ ∫ k, f ((k : GL (Fin 2) F)⁻¹ * g * k) ∂κ]
+      ← integral_finTwoMeasure_coe μ fun g ↦ ∫ k, f ((k : GL (Fin 2) F)⁻¹ * g * k) ∂κ]
     simp only [map_one, one_mul] at hi
     simpa only [one_mul] using (integral_integral_swap hi).symm
   have h_form := integral_unitsFormMeasure μ fun x ↦

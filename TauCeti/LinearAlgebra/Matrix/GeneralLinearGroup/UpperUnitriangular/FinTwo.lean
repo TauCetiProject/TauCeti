@@ -148,6 +148,13 @@ theorem coe_finTwoMulEquiv_apply (b : Multiplicative R) :
     (finTwoMulEquiv b : GL (Fin 2) R) = GeneralLinearGroup.upperRightHom b.toAdd := by
   rw [← upperRightHom_toAdd_finTwoCoord, ← finTwoMulEquiv_symm_apply, MulEquiv.symm_apply_apply]
 
+/-- An element of `U₂(R)` is recovered from its upper right entry. -/
+@[simp]
+theorem finTwoMulEquiv_ofAdd_apply_zero_one (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoMulEquiv (Multiplicative.ofAdd
+      (((u : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) 0 1)) = u := by
+  rw [← finTwoCoord_apply, ← finTwoMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
+
 end UpperUnitriangularGroup
 
 end TauCeti

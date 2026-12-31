@@ -226,6 +226,13 @@ theorem finTwoContinuousMulEquiv_symm_apply (u : upperUnitriangularGroup (Fin 2)
     finTwoContinuousMulEquiv.symm u = finTwoCoord u :=
   finTwoMulEquiv_symm_apply u
 
+/-- An element of `U₂(R)` is recovered from its upper right entry. -/
+@[simp]
+theorem finTwoContinuousMulEquiv_ofAdd_apply_zero_one (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoContinuousMulEquiv (Multiplicative.ofAdd
+      (((u : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) 0 1)) = u :=
+  finTwoMulEquiv_ofAdd_apply_zero_one u
+
 end UpperUnitriangularGroup
 
 end FinTwo
