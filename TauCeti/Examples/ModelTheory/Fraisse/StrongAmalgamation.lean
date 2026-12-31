@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public section
-
 import TauCeti.ModelTheory.Graph.StrongAmalgamation
 import TauCeti.ModelTheory.Fraisse.LinearOrderStrongAmalgamation
 
@@ -16,6 +14,8 @@ import TauCeti.ModelTheory.Fraisse.LinearOrderStrongAmalgamation
 Two edges sharing a root vertex amalgamate freely into a graph with three vertices, whose images
 meet exactly in the root. Two chains `a < b` and `a < c` amalgamate into the chain `a < b < c`.
 -/
+
+public section
 
 open FirstOrder FirstOrder.Language FirstOrder.Language.Structure Set SimpleGraph
 
