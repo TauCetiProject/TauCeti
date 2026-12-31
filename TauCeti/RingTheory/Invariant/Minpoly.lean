@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Ring.Action.End
 public import TauCeti.RingTheory.Invariant.Basic
 public import TauCeti.RingTheory.Invariant.Orbit.Finite
 
@@ -23,11 +22,12 @@ Together these hypotheses identify integrality with finiteness of the orbit
 (`TauCeti.RingTheory.Invariant.Orbit.Finite`). For an element with finite orbit, its minimal
 polynomial maps to the product over its orbit. If `K` is a field, this implies separability.
 
-For a faithful action of a finite group, the orbit map at an algebra generator is injective.
+For a finite group and an element with distinct translates, the orbit map is injective.
 Reindexing the orbit product by the group gives the characteristic polynomial of the action.
-Its derivative at the generator is the product of the nonidentity displacements. The base ring
-need not be a domain, and the algebra map need not be injective. This connects the different of
-a monogenic extension with its ramification filtration.
+Its derivative at the element is the product of the nonidentity displacements. The element need
+not generate the algebra. The base ring need not be a domain, and the algebra map need not be
+injective. The generator case connects the different of a monogenic extension with its ramification
+filtration.
 
 The orbit polynomial and its derivative are those of `MulSemiringAction.charpoly` and
 `TauCeti.MulSemiringAction.eval_derivative_charpoly`.
@@ -42,10 +42,10 @@ The orbit polynomial and its derivative are those of `MulSemiringAction.charpoly
   polynomial is the index of the stabilizer, with both sides zero for an infinite orbit.
 * `TauCeti.Algebra.IsInvariant.isSeparable_of_isIntegral`: if `K` is a field, integral elements
   are separable over `K`.
-* `TauCeti.MulSemiringAction.map_minpoly_eq_charpoly_of_adjoin_eq_top`: the minimal polynomial
-  of an algebra generator maps to the characteristic polynomial of the action.
-* `TauCeti.MulSemiringAction.aeval_derivative_minpoly_eq_prod_of_adjoin_eq_top`: its derivative
-  evaluates to the product of the nonidentity displacements.
+* `TauCeti.MulSemiringAction.map_minpoly_eq_charpoly_of_smul_left_injective`: for an injective
+  orbit map, the minimal polynomial maps to the characteristic polynomial of the action.
+* `TauCeti.MulSemiringAction.aeval_derivative_minpoly_eq_prod_of_smul_left_injective`: in this
+  case the derivative evaluates to the product of the nonidentity displacements.
 
 ## References
 
@@ -130,28 +130,28 @@ namespace TauCeti.MulSemiringAction
 
 variable {R S G : Type*} [CommRing R] [CommRing S] [IsDomain S] [Algebra R S]
   [Group G] [Fintype G] [MulSemiringAction G S] [SMulCommClass G R S]
-  [Algebra.IsInvariant R S G] [FaithfulSMul G S]
+  [Algebra.IsInvariant R S G]
 
-/-- The minimal polynomial of an algebra generator is the orbit polynomial of a faithful
-finite group action with invariant ring `R`. -/
-theorem map_minpoly_eq_charpoly_of_adjoin_eq_top {x : S}
-    (hx : Algebra.adjoin R {x} = ⊤) :
+/-- If the orbit map at `x` is injective, the minimal polynomial of `x` over the invariants
+maps to the characteristic polynomial of the finite group action. -/
+theorem map_minpoly_eq_charpoly_of_smul_left_injective {x : S}
+    (hinj : Function.Injective fun g : G ↦ g • x) :
     (minpoly R x).map (algebraMap R S) = MulSemiringAction.charpoly G x := by
   classical
   have h : (orbit G x).Finite := Set.finite_range (fun g : G ↦ g • x)
   have heq : h.toFinset = Finset.univ.image (fun g : G ↦ g • x) :=
     Set.Finite.toFinset_range (fun g : G ↦ g • x) h
   rw [Algebra.IsInvariant.map_minpoly_eq_prod_orbit R h, MulSemiringAction.charpoly_eq, heq,
-    Finset.prod_image (smul_left_injective_of_adjoin_singleton_eq_top (G := G) hx).injOn]
+    Finset.prod_image hinj.injOn]
 
-/-- At an algebra generator, the derivative of the minimal polynomial is the product of the
-nonidentity displacements under the group action. -/
-theorem aeval_derivative_minpoly_eq_prod_of_adjoin_eq_top [DecidableEq G] {x : S}
-    (hx : Algebra.adjoin R {x} = ⊤) :
+/-- If the orbit map at `x` is injective, the derivative of the minimal polynomial at `x`
+is the product of its displacements by the nonidentity group elements. -/
+theorem aeval_derivative_minpoly_eq_prod_of_smul_left_injective [DecidableEq G] {x : S}
+    (hinj : Function.Injective fun g : G ↦ g • x) :
     aeval x (derivative (minpoly R x)) =
       ∏ g ∈ (Finset.univ : Finset G).erase 1, (x - g • x) := by
   rw [← eval_map_algebraMap, ← derivative_map,
-    map_minpoly_eq_charpoly_of_adjoin_eq_top (G := G) hx,
+    map_minpoly_eq_charpoly_of_smul_left_injective (R := R) hinj,
     TauCeti.MulSemiringAction.eval_derivative_charpoly]
 
 end TauCeti.MulSemiringAction

@@ -61,7 +61,8 @@ theorem differentIdeal_eq_pow_maximalIdeal_of_adjoin_eq_top {x : B}
   have := IsGaloisGroup.finiteDimensional G (FractionRing A) (FractionRing B)
   have := Algebra.IsInvariant.isIntegral A B G
   rw [differentIdeal_eq_span_aeval_derivative_minpoly A (FractionRing A) (FractionRing B) B x hx,
-    TauCeti.MulSemiringAction.aeval_derivative_minpoly_eq_prod_of_adjoin_eq_top (G := G) hx]
+    TauCeti.MulSemiringAction.aeval_derivative_minpoly_eq_prod_of_smul_left_injective (R := A)
+      (TauCeti.smul_left_injective_of_adjoin_singleton_eq_top (G := G) hx)]
   have hval : _root_.IsDiscreteValuationRing.addVal B
       (∏ g ∈ (Finset.univ : Finset G).erase 1, (x - g • x)) =
       ((∑ᶠ i : ℕ, (Nat.card (IsLocalRing.ramificationGroup G B (i : ℤ)) - 1) : ℕ) : ℕ∞) := by
