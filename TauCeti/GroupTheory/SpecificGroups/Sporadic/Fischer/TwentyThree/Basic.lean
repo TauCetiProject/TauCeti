@@ -7,13 +7,11 @@ module
 
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.GroupTheory.OrderOfElement
-public import Mathlib.Logic.Equiv.Fin.Basic
-public import TauCeti.Data.Nat.Bit.Field
+public import TauCeti.Data.Nat.MarkCycles
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.A.First
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.A.Second
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.B.First
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Rows.B.Second
-import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # The ATLAS permutation model of the Fischer group `Fi₂₃`
@@ -81,11 +79,10 @@ and the index of its block through `Nat.force`: the kernel then reduces them to 
 that it builds each block once and evaluates the read of a given point once, wherever in a
 computation they occur.
 
-The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`. To keep that
-depth small, every statement about all the points is checked in the form
-`∀ (q : Fin 153) (r : Fin 207), P (finProdFinEquiv (q, r))`, about the point `207 * q + r`, whose
-two quantifiers have depths `153` and `207`, and transported along `finProdFinEquiv`; for an
-equation between permutations this is `Equiv.Perm.eq_one_of_rows`.
+The square of `Fi23.a`, the cube of `Fi23.b` and the twenty-eighth power of their product are shown
+to be trivial with the certificate `Nat.markCycles`
+(`Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow`): the kernel walks along each cycle from one of
+its points, on the numbers of the points, and does not iterate the permutation from every point.
 
 The bodies are exposed so that importing modules can compute with the two permutations. -/
 
@@ -104,14 +101,18 @@ of the point `2275 * q + r`. -/
       Fi23.aRows7, Fi23.aRows8, Fi23.aRows9, Fi23.aRows10, Fi23.aRows11, Fi23.aRows12,
       Fi23.aRows13].getD q []
 
+/-- The number of the image under `Fi23.a` of the point of number `m`, in the form the kernel
+evaluates. -/
+@[expose] def Fi23.aImage (m : ℕ) : ℕ := Fi23.blockField Fi23.aBlock m % 31671
+
 /-- The first ATLAS generator of the Fischer group `Fi₂₃`, an involution of the `31671` points,
 with file labels decreased by one, with the images held by the blocks `Fi23.aBlock`
 (`Fi23.a_apply`), which are also its preimages. -/
 @[expose] def Fi23.a : Equiv.Perm (Fin 31671) :=
   let f (i : Fin 31671) : Fin 31671 := Fin.ofNat 31671 (Fi23.blockField Fi23.aBlock i.val)
   Function.Involutive.toPerm f <|
-    (finProdFinEquiv (m := 153) (n := 207)).forall_congr_right.mp <|
-      Prod.forall.mpr (by decide +kernel)
+    Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow (p := 2) (f := f)
+      (g := Fi23.aImage) (fun _ ↦ rfl) (by decide +kernel)
 
 /-- Block `q` of the images of `Fi23.b`, for `q < 14`: its field `r` of width `15` is the image
 of the point `2275 * q + r`. -/
@@ -121,14 +122,18 @@ of the point `2275 * q + r`. -/
       Fi23.bRows7, Fi23.bRows8, Fi23.bRows9, Fi23.bRows10, Fi23.bRows11, Fi23.bRows12,
       Fi23.bRows13].getD q []
 
+/-- The number of the image under `Fi23.b` of the point of number `m`, in the form the kernel
+evaluates. -/
+@[expose] def Fi23.bImage (m : ℕ) : ℕ := Fi23.blockField Fi23.bBlock m % 31671
+
 /-- The second ATLAS generator of the Fischer group `Fi₂₃`, a permutation of order three of the
 `31671` points, with file labels decreased by one, with the images held by the blocks
 `Fi23.bBlock` (`Fi23.b_apply`); the preimage of a point is its image under the square. -/
 @[expose] def Fi23.b : Equiv.Perm (Fin 31671) :=
   let f (i : Fin 31671) : Fin 31671 := Fin.ofNat 31671 (Fi23.blockField Fi23.bBlock i.val)
   have h : ∀ x, f (f (f x)) = x :=
-    (finProdFinEquiv (m := 153) (n := 207)).forall_congr_right.mp <|
-      Prod.forall.mpr (by decide +kernel)
+    Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow (p := 3) (f := f)
+      (g := Fi23.bImage) (fun _ ↦ rfl) (by decide +kernel)
   { toFun := f
     invFun := fun i ↦ f (f i)
     left_inv := h
@@ -198,15 +203,7 @@ theorem b_inv : b⁻¹ = b ^ 2 := by
 
 The kernel evaluates a product of the generators on the number of a point and not on a
 permutation, on which it takes, and keeps, several times as many reduction steps for each image.
-The two functions below are the generators in that form. -/
-
-/-- The number of the image under `a` of the point of number `m`, in the form the kernel
-evaluates. -/
-@[expose] def aImage (m : ℕ) : ℕ := blockField aBlock m % 31671
-
-/-- The number of the image under `b` of the point of number `m`, in the form the kernel
-evaluates. -/
-@[expose] def bImage (m : ℕ) : ℕ := blockField bBlock m % 31671
+`aImage` and `bImage` are the generators in that form. -/
 
 /-- The number of the image of a point under `a` is read by `aImage`. -/
 theorem a_apply_val (x : Fin 31671) : (a x : ℕ) = aImage x := by
@@ -236,32 +233,20 @@ theorem orderOf_b : orderOf b = 3 :=
 /-- The image of the number `m` of a point under `a * b`. -/
 private def mulImage (m : ℕ) : ℕ := aImage (bImage m)
 
-/-- The image of a point under a power of `a * b` is an iterate of `mulImage`. -/
-private theorem pow_a_mul_b_apply_val (k : ℕ) (x : Fin 31671) :
-    (((a * b) ^ k) x : ℕ) = Nat.rec (motive := fun _ ↦ ℕ) x.val (fun _ ↦ mulImage) k := by
-  induction k with
-  -- The zeroth power is the identity, and the recursor returns its base value `x.val` at zero.
-  | zero => rfl
-  | succ k ih =>
-    rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, a_apply_val, b_apply_val, ih]
-    -- The recursor's successor rule turns the right side into `mulImage` of the iterate, and
-    -- `mulImage` unfolds to the left side.
-    rfl
+/-- Taking the number of a point carries `a * b` to `mulImage`. -/
+private theorem semiconj_a_mul_b : Function.Semiconj Fin.val (a * b) mulImage := fun x ↦ by
+  rw [Equiv.Perm.mul_apply, a_apply_val, b_apply_val, mulImage]
 
-/- The powers of `a * b` are evaluated on the numbers of the points: on a permutation the kernel
-takes, and keeps, several times as many reduction steps for each image. -/
-private theorem iterate_mulImage (q : Fin 153) (r : Fin 207) :
-    Nat.rec (motive := fun _ ↦ ℕ) (r.val + 207 * q.val) (fun _ ↦ mulImage) 28 =
-      r.val + 207 * q.val := by
-  -- `decide` needs a closed statement, so the two indices are reverted into the goal.
-  revert q r
+/-- The walks of `Nat.markCycles` along `mulImage`, each of `28` steps, mark all the `31671`
+numbers of the points. -/
+private theorem markCycles_mulImage : Nat.markCycles mulImage 28 31671 0 + 1 = 2 ^ 31671 := by
   decide +kernel
 
 /-- The twenty-eighth power of the product of the two generators is the identity. -/
-theorem a_mul_b_pow_twenty_eight : (a * b) ^ 28 = 1 :=
-  Equiv.Perm.eq_one_of_rows (m := 153) (n := 207) _ fun q r ↦ Fin.ext <| by
-    rw [pow_a_mul_b_apply_val, finProdFinEquiv_apply_val]
-    exact iterate_mulImage q r
+theorem a_mul_b_pow_twenty_eight : (a * b) ^ 28 = 1 := by
+  refine Equiv.ext fun x ↦ ?_
+  rw [← Equiv.Perm.iterate_eq_pow]
+  exact Fin.isPeriodicPt_of_markCycles_add_one_eq_two_pow semiconj_a_mul_b markCycles_mulImage x
 
 /-- The product of the two generators has order twenty-eight. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 28 := by
