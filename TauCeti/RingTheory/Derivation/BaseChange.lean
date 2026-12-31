@@ -150,6 +150,7 @@ theorem baseChange_smul (a : A) (D : Derivation R A A) :
   simp [Algebra.TensorProduct.tmul_mul_tmul, smul_eq_mul]
 
 /-- Scalar extension preserves finite sums of derivations. -/
+@[simp]
 theorem baseChange_sum {ι : Type*} (t : Finset ι) (D : ι → Derivation R A A) :
     (∑ i ∈ t, D i).baseChange S = ∑ i ∈ t, (D i).baseChange S := by
   apply baseChange_ext
@@ -198,6 +199,12 @@ theorem rTensor_add (D E : Derivation R A A) :
 theorem rTensor_smul (a : A) (D : Derivation R A A) :
     (a • D).rTensor (S := S) B = (a ⊗ₜ[S] (1 : B)) • D.rTensor B := by
   apply tensorProduct_ext <;> intro <;> simp
+
+/-- Tensoring with the identity preserves finite sums of derivations. -/
+@[simp]
+theorem rTensor_sum {ι : Type*} (t : Finset ι) (D : ι → Derivation R A A) :
+    (∑ i ∈ t, D i).rTensor (S := S) B = ∑ i ∈ t, (D i).rTensor B := by
+  apply tensorProduct_ext <;> intro <;> simp [sum_tmul]
 
 section Ring
 
