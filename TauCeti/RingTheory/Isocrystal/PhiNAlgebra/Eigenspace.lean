@@ -63,30 +63,26 @@ variable {E L : Type*} [CommRing E] [CommRing L] [Algebra E L] {σ : L ≃ₐ[E]
 
 /-! ### The diagonal operators -/
 
-/-- `PhiNAlgebra.frobenius_algebraMap` for the ring homomorphism underlying `σ`. -/
-private theorem frobenius_algebraMap_coe (a : L) :
-    P.frobenius (algebraMap L S a) = algebraMap L S ((σ : L →+* L) a) :=
-  P.frobenius_algebraMap a
-
 /-- The diagonal Frobenius `φ_S ⊗ φ_M` on `S ⊗[L] M`: the scalar extension of `φ_M` along the
 Frobenius of `S`. -/
 noncomputable def tensorFrobenius : S ⊗[L] M →ₛₗ[(σ : L →+* L)] S ⊗[L] M :=
-  (Φ.baseChangeₛₗ P.frobenius_algebraMap_coe).restrictScalarsₛₗ P.frobenius_algebraMap_coe
+  (Φ.baseChangeₛₗ P.frobenius_algebraMap).restrictScalarsₛₗ (τ := (σ : L →+* L))
+    P.frobenius_algebraMap
 
 private theorem coe_tensorFrobenius :
-    ⇑(P.tensorFrobenius Φ) = Φ.baseChangeₛₗ P.frobenius_algebraMap_coe :=
-  LinearMap.coe_restrictScalarsₛₗ P.frobenius_algebraMap_coe _
+    ⇑(P.tensorFrobenius Φ) = Φ.baseChangeₛₗ P.frobenius_algebraMap :=
+  LinearMap.coe_restrictScalarsₛₗ (τ := (σ : L →+* L)) P.frobenius_algebraMap _
 
 /-- The diagonal Frobenius is the tensor product of the Frobenii of `S` and `M`. -/
 theorem tensorFrobenius_eq_map :
     P.tensorFrobenius Φ = TensorProduct.map P.semilinearFrobenius Φ :=
   DFunLike.coe_injective <| (P.coe_tensorFrobenius Φ).trans <|
-    LinearMap.coe_baseChangeₛₗ _ (fun _ ↦ by simp) Φ P.frobenius_algebraMap_coe
+    LinearMap.coe_baseChangeₛₗ _ (fun _ ↦ by simp) Φ P.frobenius_algebraMap
 
 @[simp]
 theorem tensorFrobenius_tmul (s : S) (m : M) :
     P.tensorFrobenius Φ (s ⊗ₜ m) = P.frobenius s ⊗ₜ Φ m := by
-  rw [coe_tensorFrobenius, LinearMap.baseChangeₛₗ_tmul]
+  rw [tensorFrobenius_eq_map, TensorProduct.map_tmul, semilinearFrobenius_apply]
 
 /-- The diagonal monodromy `N_S ⊗ 1 + 1 ⊗ N_M` on `S ⊗[L] M`. -/
 noncomputable def tensorMonodromy : Module.End L (S ⊗[L] M) :=
@@ -140,7 +136,7 @@ theorem baseChange_tensorFrobenius {f : M →ₗ[L] M'} (hf : ∀ m, f (Φ m) = 
     f.baseChange S (P.tensorFrobenius Φ x) = P.tensorFrobenius Φ' (f.baseChange S x) := by
   rw [coe_tensorFrobenius, coe_tensorFrobenius]
   exact LinearMap.congr_fun
-    (LinearMap.baseChange_comp_baseChangeₛₗ_of_comm (LinearMap.ext hf) P.frobenius_algebraMap_coe) x
+    (LinearMap.baseChange_comp_baseChangeₛₗ_of_comm (LinearMap.ext hf) P.frobenius_algebraMap) x
 
 /-- The scalar extension of a map commuting with the monodromies commutes with the diagonal
 ones. -/
