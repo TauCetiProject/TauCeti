@@ -9,11 +9,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.Algebra.Polynomial.Div
 
 /-!
-# Reduction of rational roots and integral values of `p(t) / t`
-
-Over an integrally closed ring, multiplying a root in the total ring of fractions by the
-leading coefficient gives an element of the ring. This lets us reduce roots to a field where
-the leading coefficient remains nonzero. For monic polynomials the root itself lies in the ring.
+# Integral values of `p(t) / t` for a monic polynomial
 
 Let `A` be an integrally closed domain with fraction field `K`, and let `p ∈ A[X]` be monic of
 degree at least two. For a nonzero `t ∈ K`, the quotient `p(t) / t` lies in `A` exactly when `t`
@@ -32,9 +28,6 @@ modular curve finite and explicit (Lemos, §2).
 
 ## Main results
 
-* `Polynomial.exists_isRoot_map_of_isRoot_map_algebraMap` applies when `O` is integrally closed in
-  its total ring of fractions `K`. A root of `g ∈ O[X]` in `K` gives a root of its image under any
-  map from `O` to a field that does not kill the leading coefficient.
 * `Polynomial.Monic.isInteger_aeval_div_iff`: for `p` monic of degree at least two and `t ≠ 0`,
   `p(t) / t ∈ A` if and only if `t ∈ A` and `t ∣ p(0)`.
 
@@ -81,31 +74,5 @@ theorem Monic.isInteger_aeval_div_iff {p : A[X]} (hp : p.Monic) (hdeg : 2 ≤ p.
   · rintro ⟨a, rfl, ha⟩
     obtain ⟨n, hn⟩ := dvd_eval_self_iff.2 ha
     exact ⟨n, (aeval_algebraMap_div_of_eval_eq_mul hn ht).symm⟩
-
-/-- Let `O` be integrally closed in its total ring of fractions `K` and `φ` a ring homomorphism from
-`O` to a field that does not kill the leading coefficient of `g ∈ O[X]`. If `g` has a root in `K`,
-then the image of `g` under `φ` has a root. -/
-theorem exists_isRoot_map_of_isRoot_map_algebraMap {O K k : Type*} [CommRing O]
-    [IsIntegrallyClosed O] [CommRing K] [Algebra O K] [IsFractionRing O K] [Field k]
-    (g : O[X]) (φ : O →+* k) (hg : φ g.leadingCoeff ≠ 0) {z : K}
-    (hz : (g.map (algebraMap O K)).IsRoot z) :
-    ∃ w, (g.map φ).IsRoot w := by
-  have hinj : Function.Injective (algebraMap O K) := IsFractionRing.injective O K
-  rw [IsRoot.def, eval_map] at hz
-  have hdeg : 1 ≤ g.natDegree := by
-    by_contra! h
-    rw [eq_C_of_natDegree_eq_zero (Nat.lt_one_iff.1 h), eval₂_C, map_eq_zero_iff _ hinj] at hz
-    rw [leadingCoeff, Nat.lt_one_iff.1 h, hz, map_zero] at hg
-    exact hg rfl
-  -- The product `u` of the root and the leading coefficient is a root in `O` of a monic polynomial.
-  obtain ⟨u, hu⟩ := IsIntegrallyClosed.isIntegral_iff.1 (isIntegral_leadingCoeff_smul g z hz)
-  have hu0 : g.integralNormalization.eval u = 0 := hinj <| by
-    rw [map_zero, ← eval₂_at_apply, hu, Algebra.smul_def,
-      integralNormalization_eval₂_leadingCoeff_mul hdeg, hz, mul_zero]
-  refine ⟨(φ g.leadingCoeff)⁻¹ * φ u, ?_⟩
-  have h := integralNormalization_eval₂_leadingCoeff_mul hdeg φ ((φ g.leadingCoeff)⁻¹ * φ u)
-  rw [mul_inv_cancel_left₀ hg, eval₂_at_apply, hu0, map_zero, eq_comm, mul_eq_zero] at h
-  rw [IsRoot.def, eval_map]
-  exact h.resolve_left (pow_ne_zero _ hg)
 
 end Polynomial

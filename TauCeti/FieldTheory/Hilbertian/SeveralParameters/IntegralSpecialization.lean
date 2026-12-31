@@ -12,7 +12,7 @@ import Mathlib.RingTheory.Ideal.Int
 import TauCeti.FieldTheory.Hilbertian.NumberField
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.MvPolynomial.FractionRing
-import TauCeti.RingTheory.Polynomial.RationalRoot
+import TauCeti.RingTheory.Polynomial.Specialization
 import TauCeti.NumberTheory.Chebotarev.Primes.WithoutRoots
 
 /-!
@@ -123,12 +123,15 @@ theorem infinite_setOf_forall_not_isRoot_map_eval {H : (MvPolynomial σ K)[X]}
     refine hle.antisymm' ?_
     rw [hfdeg, ← natDegree_map_eq_of_injective NumberField.RingOfIntegers.coe_injective, hmap]
     exact natDegree_C_mul_le _ _ |>.trans natDegree_map_le
-  obtain ⟨w, hw⟩ := (G.map (MvPolynomial.eval t)).exists_isRoot_map_of_isRoot_map_algebraMap
-    (K := K) φ (z := z) (by
-      rwa [leadingCoeff, hGt, ← coeff_map, hred, coeff_map]) (by
-      rw [hmap, IsRoot.def, eval_mul, hz.eq_zero, mul_zero])
+  have hg : φ (G.map (MvPolynomial.eval t)).leadingCoeff ≠ 0 := by
+    rwa [leadingCoeff, hGt, ← coeff_map, hred, coeff_map]
+  have hx : aeval z (G.map (MvPolynomial.eval t)) = 0 := by
+    rw [← eval_map_algebraMap, hmap, eval_mul, hz.eq_zero, mul_zero]
+  obtain ⟨w, hw⟩ := (Algebra.ofId (𝓞 K) (𝓞 K ⧸ 𝔭.asIdeal)).exists_aeval_eq_zero_of_isIntegralClosure
+    hx hg.isUnit
+  rw [← eval_map_algebraMap, Ideal.Quotient.algebraMap_eq] at hw
   obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective w
-  rw [hred, IsRoot.def, eval_map, eval₂_at_apply] at hw
+  rw [hred, eval_map, eval₂_at_apply] at hw
   exact h𝔭 w (Ideal.Quotient.eq_zero_iff_mem.1 hw)
 
 /-- **Residue classes without a root, for rational primes.** Let `K` be a number field,

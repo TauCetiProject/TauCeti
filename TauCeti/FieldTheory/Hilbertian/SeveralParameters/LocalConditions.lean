@@ -91,7 +91,7 @@ theorem exists_eval_ne_zero_forall_irreducible_map_eval_forall_algebraMap_mem
           exact ⟨(hu i hi).1, x i, (hu i hi).2⟩
         · simp [hi]
       · intro y hy
-        exact huW fun i hi ↦ by simpa only [ite_eq_left (show i ∈ I from hi)] using hy i trivial
+        exact huW fun i hi ↦ by simpa only [ite_eq_left (Finset.mem_coe.mp hi)] using hy i trivial
     · exact ⟨fun _ ↦ Set.univ, fun h ↦ (hw h).elim⟩
   choose U hU using hbox
   obtain ⟨t, htD, hgt, hst⟩ := exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval
