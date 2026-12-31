@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
-import TauCeti.FieldTheory.FunctionField.Place.Center
 
 /-!
 # The zeros of a function grouped by their centres
@@ -21,7 +20,7 @@ This file sorts the zeros of a function by their centres and counts them.
 
 * `TauCeti.Divisor.sum_finsum_isCenteredAt_add_finsum`: the zeros of `t ∈ B` in a function field
   `F` in which `t` is transcendental over `k`, counted with order and degree, number `[F : k(t)]`;
-  those centred at the members of a finite family of distinct ideals containing `t`, and the
+  those centred at the members of a finite family of distinct ideals, and the
   remaining ones, add up to this number.
 
 ## References
@@ -36,12 +35,12 @@ namespace TauCeti.Divisor
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
 /-- **The zeros of a function sorted by their centres.** Let `t ∈ B` have transcendental image in
-the function field `F ∣ k`, and let `p i`, for `i` in a finite set `s`, be distinct ideals of `B`
-containing `t`. The zeros of `t` centred at one of the `p i`, together with the remaining zeros of
-`t`, counted with order and degree, number `[F : k(t)]`. -/
+the function field `F ∣ k`, and let `p i`, for `i` in a finite set `s`, be distinct ideals of `B`.
+The zeros of `t` centred at one of the `p i`, together with the remaining zeros of `t`, counted with
+order and degree, number `[F : k(t)]`. -/
 theorem sum_finsum_isCenteredAt_add_finsum (hF : IsFunctionField k F) {B ι : Type*} [CommRing B]
     [Algebra B F] {t : B} (ht : Transcendental k (algebraMap B F t)) {s : Finset ι}
-    {p : ι → Ideal B} (hinj : Set.InjOn p s) (hs : ∀ i ∈ s, t ∈ p i) :
+    {p : ι → Ideal B} (hinj : Set.InjOn p s) :
     ∑ i ∈ s, ∑ᶠ (P : Place k F) (_ : P.integers.IsCenteredAt (p i)),
         P.ord (algebraMap B F t) * (P.degree : ℤ) +
       ∑ᶠ (P : Place k F)
@@ -52,17 +51,16 @@ theorem sum_finsum_isCenteredAt_add_finsum (hF : IsFunctionField k F) {B ι : Ty
   set z := algebraMap B F t
   have hz : z ≠ 0 := ht.ne_zero
   have hZ := Place.finite_setOf_ord_pos hF z
-  -- a place centred at a member of the family is a zero of `z`
-  have hpos {i : ι} (hi : i ∈ s) {P : Place k F} (hP : P.integers.IsCenteredAt (p i)) :
-      0 < P.ord z :=
-    (Place.ord_pos_iff_mem_of_isCenteredAt hP hz).mpr (hs i hi)
-  have hsum (C : Place k F → Prop) (hC : ∀ P, C P → 0 < P.ord z) :
+  -- a place centred at a member of the family is finite on `B`, so it is not a pole of `z`
+  have hnonneg {i : ι} {P : Place k F} (hP : P.integers.IsCenteredAt (p i)) : 0 ≤ P.ord z :=
+    P.mem_integers_iff_ord_nonneg.mp (hP.algebraMap_mem t)
+  have hsum (C : Place k F → Prop) (hC : ∀ P, C P → 0 ≤ P.ord z) :
       ∑ᶠ (P : Place k F) (_ : C P), P.ord z * (P.degree : ℤ) =
         ∑ P ∈ hZ.toFinset, if C P then P.ord z * (P.degree : ℤ) else 0 := by
     rw [← Finset.sum_filter]
-    refine finsum_cond_eq_sum_of_cond_iff _ fun {P} _ ↦ ?_
+    refine finsum_cond_eq_sum_of_cond_iff _ fun {P} hne ↦ ?_
     rw [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-    exact ⟨fun h ↦ ⟨hC P h, h⟩, fun h ↦ h.2⟩
+    exact ⟨fun h ↦ ⟨(hC P h).lt_of_ne' (left_ne_zero_of_mul hne), h⟩, fun h ↦ h.2⟩
   have hdeg := degree_zeros hF (Units.mk0 z hz) ht
   rw [Units.val_mk0] at hdeg
   have hdeg' : degree (zeros hF (Units.mk0 z hz)) =
@@ -76,8 +74,8 @@ theorem sum_finsum_isCenteredAt_add_finsum (hF : IsFunctionField k F) {B ι : Ty
     · rw [Finset.mem_coe, Set.Finite.mem_toFinset]
       refine lt_of_not_ge fun hneg : P.ord z ≤ 0 ↦ hP ?_
       simp only [sup_eq_right.mpr hneg, zero_mul]
-  rw [← hdeg, hdeg', Finset.sum_congr rfl fun i hi ↦ hsum _ fun P ↦ hpos hi,
-    hsum _ fun P h ↦ h.1, Finset.sum_comm, ← Finset.sum_add_distrib]
+  rw [← hdeg, hdeg', Finset.sum_congr rfl fun i _ ↦ hsum _ fun P ↦ hnonneg,
+    hsum _ fun P h ↦ h.1.le, Finset.sum_comm, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun P hP ↦ ?_
   rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hP
   by_cases h : ∃ i ∈ s, P.integers.IsCenteredAt (p i)

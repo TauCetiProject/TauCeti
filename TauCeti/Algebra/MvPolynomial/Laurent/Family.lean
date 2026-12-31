@@ -14,6 +14,7 @@ import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.FieldTheory.FunctionField.Place.Center
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 import TauCeti.FieldTheory.RatFunc.Specialization
+import TauCeti.RingTheory.Ideal.CodimensionOne
 import TauCeti.RingTheory.Valuation.Center.Comparison
 
 /-!
@@ -47,6 +48,7 @@ number of `TauCeti/FieldTheory/FunctionField/AffineModel/Family.lean` applies.
 
 ## Main results
 
+* `TauCeti.LaurentRing.finrank_quotient_familyPoint`: the points `familyPoint ε x` are rational.
 * `AlgHom.exists_familyPoint_eq_ker`: over any field, the rational points of the fibre over `ε`,
   given as algebra maps to `k`, are the points `familyPoint ε x`.
 * `TauCeti.LaurentRing.exists_familyPoint_eq_of_isMaximal`: over an algebraically closed
@@ -124,6 +126,17 @@ theorem isMaximal_familyPoint (ε : k) (x : K → kˣ) :
     (familyPoint ε x).asIdeal.IsMaximal := by
   rw [familyPoint_asIdeal]
   exact Ideal.comap_isMaximal_of_surjective _ (specialize_surjective ε)
+
+/-- The points of the torus in the fibre over `ε` are rational: their residue field is `k`. -/
+@[simp]
+theorem finrank_quotient_familyPoint (ε : k) (x : K → kˣ) :
+    Module.finrank k (LaurentRing k[X] K ⧸ (familyPoint ε x).asIdeal) = 1 := by
+  have hker : (familyPoint ε x).asIdeal =
+      RingHom.ker (((aeval x).comp (specialize ε) : LaurentRing k[X] K →ₐ[k] k) :
+        LaurentRing k[X] K →+* k) := by
+    ext f
+    rw [mem_familyPoint, RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply]
+  rw [hker, AlgHom.finrank_quotient_ker]
 
 /-- The multiplicity of `h_ε` at `x` is that of the fibre over `ε` of the scheme of zeros of `h`. -/
 theorem torusMultiplicity_specialize (h : ι → LaurentRing k[X] K) (ε : k) (x : K → kˣ) :
@@ -264,8 +277,12 @@ theorem isolatedTorusRootCount_specialize_eq_isolatedFiberLength [IsAlgClosed k]
     Finset.sum_preimage (familyPoint ε) hS.toFinset (familyPoint_injective ε).injOn
       (fun p ↦ if J.localMultiplicity p = ⊤ then 0 else J.localMultiplicity p), Nat.cast_sum]
   · refine Finset.sum_congr rfl fun p hp ↦ ?_
-    have hne := Ideal.localMultiplicity_ne_top_of_mem_minimalPrimes (hS.mem_toFinset.mp hp).2
-    rw [ite_eq_right hne, ENat.natCast_toNat hne]
+    obtain ⟨hmax, hpJ⟩ := hS.mem_toFinset.mp hp
+    have hne := Ideal.localMultiplicity_ne_top_of_mem_minimalPrimes hpJ
+    -- the closed points of the fibre are rational, so the residue degrees are `1`
+    obtain ⟨x, rfl⟩ := exists_familyPoint_eq_of_isMaximal hmax
+      (hpJ.1.2 (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)))
+    rw [ite_eq_right hne, finrank_quotient_familyPoint, one_mul, ENat.natCast_toNat hne]
   · intro p hp hpr
     obtain ⟨hmax, hpJ⟩ := hS.mem_toFinset.mp hp
     exact absurd (exists_familyPoint_eq_of_isMaximal hmax
@@ -293,7 +310,7 @@ theorem exists_isolatedTorusRootCount_specialize_le_and_finite (hι : Nat.card �
     exact_mod_cast Ideal.isolatedFiberLength_le_horizontalDegree
       (isRegularAtIsolatedPoints_span_range hι h ε)
   · simpa only [isolatedTorusRootCount_specialize_eq_isolatedFiberLength, Ne, Nat.cast_inj] using
-      Ideal.finite_setOf_isolatedFiberLength_ne (isRegularAtIsolatedPoints_span_range hι h)
+      Ideal.finite_setOf_isolatedFiberLength_ne (Ideal.span (Set.range h)) (single 0 Polynomial.X)
 
 omit [Finite ι] in
 /-- If `h_ε` has finitely many zeros, each of them is an isolated point of the fibre over `ε`. -/
@@ -398,8 +415,8 @@ theorem exists_isolatedTorusRootCount_lt_of_ratFunc (hι : Nat.card ι ≤ Nat.c
     lt_of_le_of_ne (Ideal.isolatedFiberLength_le_horizontalDegree hreg) fun heq ↦
       (Ideal.isolatedFiberLength_eq_horizontalDegree_iff hreg).mp heq q hq P hP
   have : Infinite k := IsAlgClosed.instInfinite
-  obtain ⟨ε, hε⟩ := (Ideal.finite_setOf_isolatedFiberLength_ne
-    (isRegularAtIsolatedPoints_span_range hι h)).exists_notMem
+  obtain ⟨ε, hε⟩ := (Ideal.finite_setOf_isolatedFiberLength_ne (k := k)
+    (Ideal.span (Set.range h)) (single 0 Polynomial.X)).exists_notMem
   refine ⟨ε, ?_⟩
   rw [isolatedTorusRootCount_specialize_eq_isolatedFiberLength,
     isolatedTorusRootCount_specialize_eq_isolatedFiberLength, not_not.mp hε]

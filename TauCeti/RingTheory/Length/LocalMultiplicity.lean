@@ -107,25 +107,26 @@ local multiplicity of `I + ker f` at the preimage of `q`. -/
 theorem localMultiplicity_map_of_surjective {B : Type*} [CommRing B] {f : A →+* B}
     (hf : Function.Surjective f) (I : Ideal A) (q : PrimeSpectrum B) :
     (I.map f).localMultiplicity q = (I ⊔ RingHom.ker f).localMultiplicity (q.comap f) := by
-  let φ := Localization.localRingHom (q.asIdeal.comap f) q.asIdeal f rfl
+  have hq : (q.comap f).asIdeal = q.asIdeal.comap f := PrimeSpectrum.comap_asIdeal f q
+  let φ := Localization.localRingHom (q.comap f).asIdeal q.asIdeal f hq
   have hφ : Function.Surjective φ :=
     (RingHom.surjectiveOnStalks_of_surjective hf).localRingHom_surjective _ _ _
   have hker : RingHom.ker φ =
-      (RingHom.ker f).map (algebraMap A (Localization.AtPrime (q.asIdeal.comap f))) :=
-    IsLocalization.ker_map (Localization.AtPrime q.asIdeal) f
-      (map_primeCompl_comap_of_surjective f hf q.asIdeal)
+      (RingHom.ker f).map (algebraMap A (Localization.AtPrime (q.comap f).asIdeal)) := by
+    have hcompl : (q.comap f).asIdeal.primeCompl.map f = q.asIdeal.primeCompl := by
+      simpa only [hq] using map_primeCompl_comap_of_surjective f hf q.asIdeal
+    simp only [φ, Localization.localRingHom]
+    exact IsLocalization.ker_map (Localization.AtPrime q.asIdeal) f hcompl
   have hmap : (I.map f).map (algebraMap B (Localization.AtPrime q.asIdeal)) =
-      (I.map (algebraMap A (Localization.AtPrime (q.asIdeal.comap f)))).map φ := by
+      (I.map (algebraMap A (Localization.AtPrime (q.comap f).asIdeal))).map φ := by
     rw [map_map, map_map]
     congr 1
     ext a
-    simp [φ, Localization.localRingHom_to_map]
+    rw [RingHom.comp_apply, RingHom.comp_apply, Localization.localRingHom_to_map]
   have h := length_quotient_map_of_surjective
-    (I.map (algebraMap A (Localization.AtPrime (q.asIdeal.comap f)))) hφ
-  have hsup : I.map (algebraMap A (Localization.AtPrime (q.asIdeal.comap f))) ⊔ RingHom.ker φ =
-      (I ⊔ RingHom.ker f).map (algebraMap A (Localization.AtPrime (q.asIdeal.comap f))) := by
-    rw [hker, Ideal.map_sup]
-  rw [localMultiplicity_def, hmap]
-  exact h.trans <| congrArg (fun J ↦ Module.length _ (_ ⧸ J)) hsup
+    (I.map (algebraMap A (Localization.AtPrime (q.comap f).asIdeal))) hφ
+  -- the length lemma is stated for any type of ring homomorphisms, so `φ` appears coerced in `h`
+  rw [show RingHomClass.toRingHom φ = φ from RingHom.ext fun _ ↦ by rw [RingHom.coe_coe]] at h
+  rw [localMultiplicity_def, localMultiplicity_def, hmap, h, hker, Ideal.map_sup]
 
 end Ideal
