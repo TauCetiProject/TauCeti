@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Star.Basic
 public import Mathlib.Data.Finset.NoncommProd
 import Mathlib.Algebra.Order.GroupWithZero.Basic

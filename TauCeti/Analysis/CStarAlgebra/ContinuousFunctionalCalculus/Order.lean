@@ -146,21 +146,6 @@ theorem TauCeti.smul_le_mul_self_iff_spectrum_subset {a : A} (ha : 0 ≤ a) (γ 
     · have hx0 : 0 ≤ x := spectrum_nonneg_of_nonneg ha hx
       simpa only [sq] using mul_le_mul_of_nonneg_right (Set.mem_Ici.1 hγ) hx0
 
-private theorem continuousOn_indicator_zero_of_subset {s : Set ℝ} {γ : ℝ} (hγ : 0 < γ)
-    (hs : s ⊆ {0} ∪ Set.Ici γ) :
-    ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) s := by
-  intro x hx
-  rcases hs hx with rfl | hxγ
-  · refine (continuousWithinAt_const (b := (1 : ℝ))).congr_of_eventuallyEq ?_ (by simp)
-    filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds hγ), self_mem_nhdsWithin] with y hy hys
-    rcases hs hys with rfl | hyγ
-    · simp
-    · exact False.elim (not_lt_of_ge hyγ hy)
-  · refine (continuousWithinAt_const (b := (0 : ℝ))).congr_of_eventuallyEq ?_ ?_
-    · filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds (lt_of_lt_of_le hγ hxγ))] with y hy
-      simp [ne_of_gt hy]
-    · simp [ne_of_gt (lt_of_lt_of_le hγ hxγ)]
-
 /-- A nonnegative element `a` of a star-ordered algebra with a real continuous functional calculus
 satisfies `γ • a ≤ a * a` iff `γ • (1 - cfc ({0}.indicator 1) a) ≤ a`. -/
 theorem TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le {a : A} (ha : 0 ≤ a)
@@ -190,16 +175,17 @@ theorem TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le {a : A} 
         (by simpa only [hsa.star_eq] using star_mul_self_nonneg a))
       ((smul_nonpos_of_nonpos_of_nonneg hγ hP.one_sub.nonneg).trans ha)
   · refine ⟨fun h => ?_, fun h => ?_⟩
-    · have hf := continuousOn_indicator_zero_of_subset hγ
-        ((TauCeti.smul_le_mul_self_iff_spectrum_subset ha γ).1 h)
+    · have hf : ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ a) :=
+        ((continuousOn_singleton _ 0).union_of_isClosed
+          (continuousOn_const.congr fun x hx =>
+            Set.indicator_of_notMem (ne_of_gt (hγ.trans_le hx)) _)
+          isClosed_singleton isClosed_Ici).mono
+          ((TauCeti.smul_le_mul_self_iff_spectrum_subset ha γ).1 h)
       exact (hiff hf).1 h
     · by_cases hf : ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ a)
       · exact (hiff hf).2 h
-      · rw [cfc_apply_of_not_continuousOn a hf, sub_zero, ← Algebra.algebraMap_eq_smul_one,
-          ← cfc_const γ a hsa] at h
-        conv_rhs at h => rw [← cfc_id' ℝ a hsa]
-        have hspec := (cfc_le_iff (fun _ : ℝ => γ) (fun x : ℝ => x) a
-          continuousOn_const continuousOn_id hsa).1 h
+      · rw [cfc_apply_of_not_continuousOn a hf, sub_zero, ← Algebra.algebraMap_eq_smul_one] at h
+        have hspec := (algebraMap_le_iff_le_spectrum hsa).1 h
         exact (TauCeti.smul_le_mul_self_iff_spectrum_subset ha γ).2 fun x hx =>
           Or.inr (Set.mem_Ici.2 (hspec x hx))
 

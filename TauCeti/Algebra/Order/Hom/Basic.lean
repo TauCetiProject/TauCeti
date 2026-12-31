@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.Hom.Basic
 public import Mathlib.Algebra.GroupWithZero.Action.Hom
-public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Hom

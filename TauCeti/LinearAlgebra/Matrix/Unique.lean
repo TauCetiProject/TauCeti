@@ -23,8 +23,6 @@ when no separate `Fintype m` is in scope.
 ## Main definitions
 
 * `Matrix.uniqueStarRingEquiv`: the `⋆`-ring equivalence `Matrix m m A ≃⋆+* A` for `[Unique m]`.
-* `Matrix.commute_of_subsingleton`: any two matrices indexed by a subsingleton type over a
-  commutative multiplication commute.
 -/
 
 public section
@@ -52,12 +50,3 @@ theorem uniqueStarRingEquiv_symm_apply (a : A) :
   (rfl)
 
 end Matrix
-
-/-- Any two matrices indexed by a subsingleton type over an additive commutative monoid with
-commutative multiplication commute. -/
-theorem Matrix.commute_of_subsingleton {m R : Type*} [Fintype m] [Subsingleton m]
-    [AddCommMonoid R] [CommMagma R] (a b : Matrix m m R) : Commute a b := by
-  ext i j
-  simp only [Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [Subsingleton.elim i k, Subsingleton.elim j k, mul_comm]

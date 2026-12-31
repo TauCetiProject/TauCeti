@@ -179,7 +179,7 @@ theorem isStarProjection_fullPositiveEnergyProj (i : ι) :
 theorem localKernelProj_mulVec_eq_self_iff (i : ι) (v : (supp i → S) → 𝕜) :
     F.localKernelProj i *ᵥ v = v ↔ F.term i *ᵥ v = 0 := by
   rw [localKernelProj_def]
-  exact (F.posSemidef i).1.mulVec_cfc_indicator_zero_eq_self_iff v
+  exact (F.posSemidef i).1.cfc_indicator_zero_mulVec_eq_self_iff v
 
 /-- The included kernel projector is the zero-eigenspace projector of the included term. -/
 theorem fullKernelProj_eq_cfc (i : ι) :
@@ -196,13 +196,13 @@ theorem fullPositiveEnergyProj_eq_one_sub (i : ι) :
 @[simp]
 theorem fullTerm_mul_fullKernelProj (i : ι) :
     F.fullTerm i * F.fullKernelProj i = 0 := by
-  rw [fullKernelProj_eq_cfc, (F.posSemidef_fullTerm i).1.mul_cfc_indicator_zero]
+  rw [fullKernelProj_eq_cfc, TauCeti.mul_cfc_indicator_zero]
 
 /-- Annihilation identity `P_i G_i = 0` for an included term and its kernel projector. -/
 @[simp]
 theorem fullKernelProj_mul_fullTerm (i : ι) :
     F.fullKernelProj i * F.fullTerm i = 0 := by
-  rw [fullKernelProj_eq_cfc, (F.posSemidef_fullTerm i).1.cfc_indicator_zero_mul]
+  rw [fullKernelProj_eq_cfc, TauCeti.cfc_indicator_zero_mul]
 
 /-- Any two included kernel projectors commute. -/
 theorem commute_fullKernelProj (i j : ι) :
@@ -228,7 +228,7 @@ included term. -/
 theorem fullKernelProj_mulVec_eq_self_iff (i : ι) (v : (Λ → S) → 𝕜) :
     F.fullKernelProj i *ᵥ v = v ↔ F.fullTerm i *ᵥ v = 0 := by
   rw [fullKernelProj_eq_cfc]
-  exact (F.posSemidef_fullTerm i).1.mulVec_cfc_indicator_zero_eq_self_iff v
+  exact (F.posSemidef_fullTerm i).1.cfc_indicator_zero_mulVec_eq_self_iff v
 
 /-- Simultaneous orthonormal eigenbasis with real eigenvalues for all included terms. -/
 theorem exists_orthonormalBasis_fullTerm_apply_eq_smul :
@@ -488,7 +488,7 @@ theorem regionKernelProj_mulVec_eq_self_iff (B : Finset L) (v : (B → S) → �
     F.regionKernelProj B *ᵥ v = v ↔
       ∀ i (hi : supp i ⊆ B), inclusion hi (F.term i) *ᵥ v = 0 := by
   rw [F.regionKernelProj_eq_cfc B, (F.posSemidef_regionHamiltonian B).1
-    |>.mulVec_cfc_indicator_zero_eq_self_iff v, regionHamiltonian_def,
+    |>.cfc_indicator_zero_mulVec_eq_self_iff v, regionHamiltonian_def,
     sum_mulVec_eq_zero_iff_of_posSemidef _ fun i _ =>
       posSemidef_inclusion (mem_termsIn.1 i.property) (F.posSemidef i.val)]
   exact ⟨fun h i hi => h ⟨i, mem_termsIn.2 hi⟩ (Finset.mem_attach _ _),
@@ -606,8 +606,7 @@ theorem commute_commonKernelProj_fullRegionKernelProj (B : Finset L) :
 @[simp]
 theorem fullRegionHamiltonian_mul_fullRegionKernelProj (B : Finset L) :
     F.fullRegionHamiltonian B * F.fullRegionKernelProj B = 0 := by
-  rw [F.fullRegionKernelProj_eq_cfc B,
-    (F.posSemidef_fullRegionHamiltonian B).1.mul_cfc_indicator_zero]
+  rw [F.fullRegionKernelProj_eq_cfc B, TauCeti.mul_cfc_indicator_zero]
 
 /-- Annihilation identity `H P = 0` for the global Hamiltonian and its common-kernel projector. -/
 @[simp]

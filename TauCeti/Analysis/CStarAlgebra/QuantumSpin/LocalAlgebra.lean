@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Data.Finset.Pi
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 import TauCeti.Data.Finset.Pi
-import TauCeti.LinearAlgebra.Matrix.Unique
+import TauCeti.LinearAlgebra.Matrix.Subsingleton
 
 /-!
 # Local algebras of a quantum spin system
