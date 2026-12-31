@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Probability.Distributions.Gibbs.IntegrationByParts
 
 /-!
 # The generator of the Gibbs law and its integrated Bochner identity
@@ -306,12 +307,8 @@ theorem integral_mul_gibbsGenerator_of_hasCompactSupport_left (hV : ContDiff ℝ
 theorem _root_.ContDiff.integral_fderiv_apply_gibbsMeasure (hV : ContDiff ℝ 1 V) {f : E → ℝ}
     (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) (w : E) :
     ∫ x, fderiv ℝ f x w ∂gibbsMeasure V = ∫ x, f x * ⟪∇ V x, w⟫_ℝ ∂gibbsMeasure V := by
-  -- This is the Dirichlet form with the linear function `y ↦ ⟪w, y⟫`.
-  have hΔ : Δ (fun y ↦ ⟪w, y⟫_ℝ) = 0 := (innerSL ℝ w).laplacian
-  have h := integral_mul_gibbsGenerator_of_hasCompactSupport_left hV hf hfc
-    (u := fun y ↦ ⟪w, y⟫_ℝ) (innerSL ℝ w).contDiff
-  simpa [gibbsGenerator_apply, hΔ, gradient_inner_const_left, inner_gradient_left, integral_neg]
-    using h.symm
+  simpa only [inner_gradient_left, mul_comm] using
+    TauCeti.integral_fderiv_apply_gibbsMeasure hV hf hfc w
 
 /-- **Integration by parts of `‖∇ V‖²` against the Gibbs law** `μ`: for `V` of class `C²` and `w` of
 class `C¹` with compact support, `∫ ‖∇ V‖² w² dμ = ∫ (w² Δ V + 2 w ⟪∇ V, ∇ w⟫) dμ`. This is the
