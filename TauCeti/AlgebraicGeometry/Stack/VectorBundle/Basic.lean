@@ -631,6 +631,9 @@ lemma restrictOpensHomEquiv_mappingRestrict_iso_hom_hom {Y : Over B} (g : Y ⟶ 
     ((CommSq.mk (Scheme.overOpensMap_comp_overOpensι g h)).map
       (Over.fiberProduct B)).map ((evaluation _ _).obj T)
   rw [restrictOpensHomEquiv_iso_hom_hom, restrictOpensHomEquiv_iso_hom_hom]
+  -- By definition, `objEquiv` is the core of `vectorBundlePseudofunctorEquiv`, and
+  -- `mappingRestrictObjEquivIso` is `vectorBundlePseudofunctorCoreEquivPullbackIso`. The lemma is
+  -- stated with the latter, on arbitrary schemes, so `rw` does not find its left side here.
   exact conj_comp_eq_pullbackOpenHom n hsq
     (preimage_snd_le_preimage_fiberProduct_map_app T g h)
     (preimageSndIso_hom_comp_fiberProduct_map_app T V)
@@ -669,6 +672,8 @@ lemma restrictOpensHomEquiv_map_iso_hom_hom (V : X.left.Opens) {T' : Over B} (g 
     (Scheme.overOpensι X V) g.op.toLoc).trans
       (Pseudofunctor.isoMapOfCommSq_flip _ hsq.op.flip.toLoc)
   rw [restrictOpensHomEquiv_iso_hom_hom, restrictOpensHomEquiv_iso_hom_hom]
+  -- As for `restrictOpensHomEquiv_mappingRestrict_iso_hom_hom`. Also `mapObjEquivIso` is
+  -- `vectorBundlePseudofunctorCoreEquivPullbackIso` by definition.
   exact conj_comp_eq_pullbackOpenHom n hsq
     (preimage_snd_eq_preimage_fiberProduct_obj_map X g V).le
     (preimageSndIso_hom_comp_fiberProduct_map_app T V)

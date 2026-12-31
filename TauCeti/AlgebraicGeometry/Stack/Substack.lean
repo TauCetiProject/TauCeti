@@ -611,7 +611,7 @@ end OfMono
 /-- The inverse image of the largest substack is the largest substack. -/
 @[simp]
 lemma comap_top : (⊤ : Substack X).comap f = ⊤ :=
-  Substack.ext fun _ _ ↦ comap_prop_iff _ _ _
+  Substack.ext fun _ _ ↦ iff_of_true ((comap_prop_iff _ _ _).2 (top_prop _)) (top_prop _)
 
 /-- Taking inverse images preserves inclusions. -/
 lemma comap_mono : Monotone (comap f) := fun _ _ h ↦
@@ -620,11 +620,13 @@ lemma comap_mono : Monotone (comap f) := fun _ _ h ↦
 /-- The inverse image under the identity is the substack itself. -/
 @[simp]
 lemma comap_id : Z.comap (Pseudofunctor.StrongTrans.id X.toSchPseudofunctor) = Z :=
+  -- The components of the identity transformation are identity functors by definition.
   Substack.ext fun _ _ ↦ comap_prop_iff _ _ _
 
 /-- The inverse image under a composite is the iterated inverse image. -/
 lemma comap_comp (g : Y'.Hom Y) :
     Z.comap (Pseudofunctor.StrongTrans.vcomp g f) = (Z.comap f).comap g :=
+  -- The components of `vcomp g f` are the composites of those of `g` and `f` by definition.
   Substack.ext fun _ _ ↦ (comap_prop_iff _ _ _).trans
     ((comap_prop_iff _ _ _).trans (comap_prop_iff _ _ _)).symm
 

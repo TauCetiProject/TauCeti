@@ -177,6 +177,7 @@ theorem isPoleBounded_iff_of_flat [∀ j, QuasiCompact (ι (U j))]
   simp only [isPoleBounded_iff, pullback_obj_modification_hom, pullback_obj_modification_inv]
   rw [forall_comm]
   refine forall_congr' fun j ↦ (and_congr ?_ ?_).trans forall_and.symm
+  -- The bundles of the pullback of a chain are the pullbacks of its bundles by definition.
   all_goals exact hasPolesBoundedBy_iff_of_flat hg fun i ↦ hW i j
 
 /-- **Bounds on poles multiply along a chain.** If the poles of a chain are bounded by the

@@ -141,7 +141,9 @@ instance isClosedUnderIsomorphisms_inverseImage [P.IsClosedUnderIsomorphisms] :
 
 instance isClosedUnderMapObj_inverseImage [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderMapObj] :
     (P.inverseImage η).IsClosedUnderMapObj where
-  map_obj {_ Y x} hx f := (P.prop Y).prop_of_iso (η.naturalityObjIso f x).symm (P.map_obj hx f)
+  map_obj {_ Y x} hx f := (P.inverseImage_prop_iff η _).mpr <|
+    (P.prop Y).prop_of_iso (η.naturalityObjIso f x).symm
+      (P.map_obj ((P.inverseImage_prop_iff η x).mp hx) f)
 
 end ObjectProperty
 

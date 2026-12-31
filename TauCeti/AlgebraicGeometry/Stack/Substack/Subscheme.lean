@@ -227,7 +227,9 @@ theorem isClosed_iff_forall_exists_le_ker {X : StackInGroupoids.{u}} {Z : Substa
     refine ⟨K, fun T' r ↦ ?_⟩
     rw [← Equiv.apply_symm_apply (ofScheme.objEquiv T T') r, ← ofMono_subschemeι_prop_iff, hK,
       Equiv.apply_symm_apply, ← prop_map_app_id_iff]
-    rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv]
+    rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv, yonedaEquiv_inverse]
+    -- By `Pseudofunctor.yonedaEvaluation_obj`, which holds by definition, the source of the counit
+    -- is the value at `𝟙 T` of the morphism given by `x`, which is the object in the goal.
     exact (Z.prop _).prop_iff_of_iso ((X.toSchPseudofunctor.map r.op.toLoc).toFunctor.mapIso
       ((Pseudofunctor.yonedaCounitIso.{u + 1} X.toSchPseudofunctor T).app x).symm)
   · -- It suffices that the inverse image of `Z` along every morphism `y` from a scheme is closed.
@@ -236,6 +238,8 @@ theorem isClosed_iff_forall_exists_le_ker {X : StackInGroupoids.{u}} {Z : Substa
     intro T y
     suffices h : (Z.comap y).IsClosed by
       rw [← range_twoFiberProduct_fst] at h
+      -- The projection `Stack.twoFiberProduct.fst` is a morphism from the stack
+      -- `StackInGroupoids.twoFiberProduct y Z.ι` by definition of the latter.
       exact (StackInGroupoids.Hom.isClosedImmersion_iff_representableProperty _).1
         ((isClosed_range_iff (Y := StackInGroupoids.twoFiberProduct y Z.ι) _ _).1 h)
     rw [isClosed_iff_exists_subschemeι]

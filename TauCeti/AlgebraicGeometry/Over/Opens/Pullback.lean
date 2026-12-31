@@ -119,6 +119,8 @@ lemma preimage_snd_eq_preimage_fiberProduct_obj_map :
       pullback.snd T'.hom X.hom := by
     rw [← Over.fiberProductSnd_eq, ← Over.fiberProductSnd_eq]
     exact Over.fiberProduct_obj_map_comp_fiberProductSnd X g
+  -- The source and target of `((Over.fiberProduct B).obj X).map g` are the fibre products
+  -- `pullback T'.hom X.hom` and `pullback T.hom X.hom` by definition.
   exact (congrArg (fun q : pullback T'.hom X.hom ⟶ X.left ↦ q ⁻¹ᵁ V) hg).symm.trans
     (Scheme.Hom.comp_preimage _ _ V)
 

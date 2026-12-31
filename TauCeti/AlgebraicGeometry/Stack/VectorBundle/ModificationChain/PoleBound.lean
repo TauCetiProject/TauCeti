@@ -122,6 +122,8 @@ lemma isPoleBounded_prop_map_iff (g : T' ⟶ T) (x : (modificationChainStack n U
   have hcomap (L : Y.left.IdealSheafData) :
       (L.comap (pullback.snd T.hom Y.hom)).comap (((Over.fiberProduct S).obj Y).map g) =
         L.comap (pullback.snd T'.hom Y.hom) := by
+    -- The values of `(Over.fiberProduct S).obj Y` are the fibre products `pullback T.hom Y.hom` by
+    -- definition.
     refine (L.comap_comp (((Over.fiberProduct S).obj Y).map g) _).symm.trans (congrArg L.comap ?_)
     rw [← Over.fiberProductSnd_eq, ← Over.fiberProductSnd_eq]
     exact Over.fiberProduct_obj_map_comp_fiberProductSnd Y g
@@ -180,6 +182,7 @@ theorem isLocal_isPoleBounded [∀ j, QuasiCompact (U j).ι]
       (W := fun z j ↦ pullback.snd (g₀ z ≫ T.hom) Y.hom ⁻¹ᵁ U j)
       (g := fun z ↦ ((Over.fiberProduct S).obj Y).map (g z)) (fun z ↦ ⟨z, hz z⟩) fun z j ↦
         preimage_snd_eq_preimage_fiberProduct_obj_map Y (g z) (U j)).mpr fun z ↦ ?_
+    -- As for `hflat'`, the source of `((Over.fiberProduct S).obj Y).map (g z)` is `X' z`.
     exact (isPoleBounded_prop_map_iff (g z) x).mp (h (g z) (hg z))
 
 /-- **Bounds on poles are closed conditions.** Let `Y` be quasi-compact and locally of finite
@@ -221,6 +224,7 @@ theorem isClosed_ofObjectProperty_isPoleBounded [QuasiCompact Y.hom]
   refine ⟨K, fun T' r ↦ (isPoleBounded_prop_map_iff r x).trans ?_⟩
   have := fun j ↦ (hD j).isSchemeTheoreticallyDominant_preimage_ι
     (IsPullback.of_hasPullback T'.hom Y.hom).flip (hU j)
+  -- The source of `((Over.fiberProduct S).obj Y).map r` is `pullback T'.hom Y.hom` by definition.
   exact hK (X' := pullback T'.hom Y.hom) (Over.isPullback_fiberProduct_obj_map Y r)
     (W := fun j ↦ pullback.snd T'.hom Y.hom ⁻¹ᵁ U j) _
 

@@ -98,8 +98,12 @@ lemma ofObjectProperty_prop_map_iff {T T' : Scheme.{u}} (r : T' ⟶ T)
 lemma ofObjectProperty_le_iff {Q : F.ObjectProperty} [Q.IsClosedUnderMapObj]
     [Q.IsClosedUnderIsomorphisms] [Q.IsLocal (Scheme.fppfTopology.over S)] :
     ofObjectProperty P ≤ ofObjectProperty Q ↔ ∀ T, P.prop T ≤ Q.prop T :=
-  ⟨fun h T x hx ↦ le_iff.1 h (T := T.as.unop.left) ⟨T.as.unop.hom, x⟩ hx, fun h ↦
-    le_iff.2 fun _ _ hx ↦ h _ _ hx⟩
+  ⟨fun h T x hx ↦
+    -- The pair `(T.hom, x)` is an object of `sigmaOver F` over `T.left`, by definition.
+    let z : Obj F T.as.unop.left := ⟨T.as.unop.hom, x⟩
+    (ofObjectProperty_prop_iff Q z).mp (le_iff.1 h z ((ofObjectProperty_prop_iff P z).mpr hx)),
+  fun h ↦ le_iff.2 fun _ z hz ↦
+    (ofObjectProperty_prop_iff Q z).mpr (h _ _ ((ofObjectProperty_prop_iff P z).mp hz))⟩
 
 /-- **Closed substacks of a stack over `S`.** The substack given by `P` is closed if and only if,
 for every object `x` of `F` over an affine scheme `T` over `S`, there is a closed subscheme of `T`
@@ -117,6 +121,7 @@ theorem isClosed_ofObjectProperty_iff : (ofObjectProperty P).IsClosed ↔
       ((ofObjectProperty_prop_map_iff P r.left z).symm.trans (hK r.left))⟩
   · have : IsAffine (Over.mk (Obj.base x)).left := ‹IsAffine T›
     obtain ⟨K, hK⟩ := h (T := Over.mk (Obj.base x)) (Obj.fiber x)
+    -- The morphism of schemes underlying `lift r _` is `r` by definition.
     exact ⟨K, fun T' r ↦ (ofObjectProperty_prop_map_iff P r x).trans
       (hK (Pseudofunctor.sigmaOver.lift r (Obj.base x)))⟩
 

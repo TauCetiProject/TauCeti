@@ -108,7 +108,8 @@ theorem isPoleBounded_prop_iff (t : T ⟶ S) {y : I → (T ⟶ Over.mk f)} (hy :
       legsIdeal p (fun i ↦ t ≫ x i) a j = ((legsIdeal p x a j).comap π).comap φ := by
     rw [legsIdeal_comp, ← Scheme.IdealSheafData.comap_comp, pullbackFstBaseChangeIso_inv_snd]
   rw [funext (hcomap a), funext (hcomap b), objEquiv_functor]
-  -- The functor in `objEquiv_functor` is a composite, whose second factor is pullback along `φ`.
+  -- The functor in `objEquiv_functor` is a composite, whose second factor is pullback along `φ`,
+  -- and `π` is the projection in `isPoleBounded_prop_iff` for `Over.mk t.left`, by definition.
   refine (modificationChainStack.isPoleBounded_prop_iff (T := Over.mk t.left) z).trans ?_
   exact (ModificationChain.isPoleBounded_iff_of_flat (A := PUnit.{1})
     (U := fun j ↦ π ⁻¹ᵁ legsCompl p x j) (g := fun _ ↦ φ) (fun z ↦ ⟨⟨⟩, φ.surjective z⟩)
