@@ -303,8 +303,34 @@ open scoped Topology
 
 namespace ContinuousLinearMap
 
-variable {E : Type*} {F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+section Linearization
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- Near a point with an antilipschitz derivative, the segment from the affine approximation
+to the map avoids the value at that point, except at the point itself. -/
+theorem exists_open_linearization_ne (f : E → F) (f' : E →L[ℝ] F) (x : E)
+    (hf' : HasFDerivAt f f' x) {K : ℝ≥0} (hK : AntilipschitzWith K f') :
+    ∃ U : Set E, IsOpen U ∧ x ∈ U ∧ ∀ (t : unitInterval) (z : E), z ∈ U → z ≠ x →
+      f x + f' (z - x) + (t : ℝ) • (f z - (f x + f' (z - x))) ≠ f x := by
+  obtain ⟨ε, hε, hKε⟩ := exists_pos_mul_lt one_pos (K : ℝ)
+  have herr : ∀ᶠ z in 𝓝 x, ‖f z - f x - f' (z - x)‖ ≤ ε * ‖z - x‖ :=
+    (isLittleO_iff.1 hf'.isLittleO) hε
+  obtain ⟨U, hUsub, hUopen, hxU⟩ := _root_.mem_nhds_iff.mp herr
+  refine ⟨U, hUopen, hxU, ?_⟩
+  intro t z hzU hzx
+  have hne : f' (z - x) + (t : ℝ) • (f z - f x - f' (z - x)) ≠ 0 := by
+    refine f'.apply_add_ne_zero_of_forall_norm_le (f'.bound_of_antilipschitz hK)
+      hKε (sub_ne_zero.mpr hzx) ?_
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg t.property.1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) t.property.2).trans (hUsub hzU)
+  have hsub : f x + f' (z - x) + (t : ℝ) • (f z - (f x + f' (z - x))) - f x =
+      f' (z - x) + (t : ℝ) • (f z - f x - f' (z - x)) := by
+    rw [sub_add_eq_sub_sub]
+    abel
+  rw [← hsub] at hne
+  exact sub_ne_zero.mp hne
 
 /-- At a zero with an antilipschitz derivative, the straight line from the derivative to the map
 avoids zero on a punctured open neighborhood. -/
@@ -312,24 +338,14 @@ theorem exists_open_linearization_ne_zero {f : E → F} (f' : E →L[ℝ] F)
     (hf0 : f 0 = 0) (hf' : HasFDerivAt f f' 0) {K : ℝ≥0} (hK : AntilipschitzWith K f') :
     ∃ U : Set E, IsOpen U ∧ 0 ∈ U ∧ ∀ (t : unitInterval) (z : E),
       z ∈ U → z ≠ 0 → f' z + (t : ℝ) • (f z - f' z) ≠ 0 := by
-  let ε : ℝ := (2 * ((K : ℝ) + 1))⁻¹
-  have hε : 0 < ε := by
-    dsimp [ε]
-    positivity
-  have hKε : (K : ℝ) * ε < 1 := by
-    dsimp [ε]
-    rw [← div_eq_mul_inv, div_lt_one (by positivity)]
-    linarith [K.coe_nonneg]
-  have herr : ∀ᶠ z in 𝓝 0, ‖f z - f 0 - f' (z - 0)‖ ≤ ε * ‖z - 0‖ :=
-    (isLittleO_iff.1 hf'.isLittleO) hε
-  rw [hf0] at herr
-  simp only [sub_zero] at herr
-  obtain ⟨U, hUsub, hUopen, h0U⟩ := _root_.mem_nhds_iff.mp herr
-  refine ⟨U, hUopen, h0U, ?_⟩
-  intro t z hzU hz
-  refine f'.apply_add_ne_zero_of_forall_norm_le (f'.bound_of_antilipschitz hK) hKε hz ?_
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg t.property.1]
-  exact (mul_le_of_le_one_left (norm_nonneg _) t.property.2).trans (hUsub hzU)
+  simpa only [hf0, sub_zero, zero_add] using f'.exists_open_linearization_ne f 0 hf' hK
+
+end Linearization
+
+section InjectiveLinearization
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- An injective derivative on a finite-dimensional domain gives punctured-neighborhood
 avoidance for the straight-line homotopy. -/
@@ -342,5 +358,7 @@ theorem exists_open_linearization_ne_zero_of_injective [FiniteDimensional ℝ E]
   have hK' : AntilipschitzWith K f' := by
     simpa only [ContinuousLinearMap.coe_coe] using hK
   exact f'.exists_open_linearization_ne_zero hf0 hf' hK'
+
+end InjectiveLinearization
 
 end ContinuousLinearMap

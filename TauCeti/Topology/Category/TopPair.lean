@@ -255,6 +255,12 @@ lemma ofSubsetHomotopy_fst_apply {g₀ g₁ : X ⟶ Y} (F : g₀.hom.Homotopy g�
     (hF : ∀ (τ : unitInterval) (x : X), x ∈ B → F (τ, x) ∈ B')
     (q : unitInterval × (ofSubset B).fst) : (ofSubsetHomotopy F hF).fst q = F q := (rfl)
 
+/-- The homotopy on the subspace of `ofSubsetHomotopy F hF` has underlying value `F`. -/
+lemma ofSubsetHomotopy_snd_apply {g₀ g₁ : X ⟶ Y} (F : g₀.hom.Homotopy g₁.hom)
+    (hF : ∀ (τ : unitInterval) (x : X), x ∈ B → F (τ, x) ∈ B')
+    (q : unitInterval × (ofSubset B).snd) :
+    ((ofSubsetHomotopy F hF).snd q).val = F (q.1, q.2.val) := (rfl)
+
 section ofInclusion
 
 variable {X Y Z : TopCat.{u}} {s t : Set X} {s' t' : Set Y} {s'' t'' : Set Z}
@@ -1285,20 +1291,23 @@ def puncturedRestrictionMap (U : Set E) (f : E → F) (hf : ContinuousOn f U)
 @[simp] lemma puncturedRestrictionMap_fst_apply (U : Set E) (f : E → F)
     (hf : ContinuousOn f U) (h : ∀ z ∈ U, z ≠ 0 → f z ≠ 0) (z : U) :
     TopPair.Hom.fst (U.puncturedRestrictionMap f hf h) z = f z.val :=
-  (rfl)
+  by erw [puncturedRestrictionMap, TopPair.ofSubsetMap_fst_apply]; rfl
 
 /-- The subspace map of the punctured restriction has underlying value `f z`. -/
+@[simp]
 lemma puncturedRestrictionMap_snd_apply (U : Set E) (f : E → F)
     (hf : ContinuousOn f U) (h : ∀ z ∈ U, z ≠ 0 → f z ≠ 0)
-    (z : (TopPair.ofSubset (X := TopCat.of U) {z : U | z.val ≠ 0}).snd) :
-    (TopPair.Hom.snd (U.puncturedRestrictionMap f hf h) z).val = f z.val.val :=
-  (rfl)
+    (z : (TopPair.ofSubset (X := TopCat.of U) {z : U | ¬ z.val = 0}).snd) :
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+    @Subtype.val F (fun x ↦ x ∈ ({0}ᶜ : Set F))
+      (TopPair.Hom.snd (U.puncturedRestrictionMap f hf h) z) = f z.val.val :=
+  by erw [puncturedRestrictionMap, TopPair.ofSubsetMap_snd_apply]; rfl
 
 variable [AddCommGroup F] [Module ℝ F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
 
 /-- The straight line between two continuous maps defines a homotopy of punctured pairs
 wherever the line avoids zero away from the origin. -/
-def linearizationPairHomotopy (U : Set E) (g f : E → F)
+def affinePairHomotopy (U : Set E) (g f : E → F)
     (hg : ContinuousOn g U) (hf : ContinuousOn f U)
     (hline : ∀ (t : unitInterval) (z : E), z ∈ U → z ≠ 0 →
       g z + (t : ℝ) • (f z - g z) ≠ 0) :
@@ -1316,14 +1325,30 @@ def linearizationPairHomotopy (U : Set E) (g f : E → F)
   exact hline t z.val z.property hz
 
 /-- The ambient homotopy follows the straight line from `g z` to `f z`. -/
-@[simp] lemma linearizationPairHomotopy_fst_apply (U : Set E) (g f : E → F)
+@[simp] lemma affinePairHomotopy_fst_apply (U : Set E) (g f : E → F)
     (hg : ContinuousOn g U) (hf : ContinuousOn f U)
     (hline : ∀ (t : unitInterval) (z : E), z ∈ U → z ≠ 0 →
       g z + (t : ℝ) • (f z - g z) ≠ 0) (t : unitInterval) (z : U) :
-    (U.linearizationPairHomotopy g f hg hf hline).fst (t, z) =
+    (U.affinePairHomotopy g f hg hf hline).fst (t, z) =
       g z.val + (t : ℝ) • (f z.val - g z.val) := by
-  -- The ambient component is the affine homotopy of the two restricted maps.
-  change AffineMap.lineMap (g z.val) (f z.val) (t : ℝ) = _
-  rw [AffineMap.lineMap_apply_module', add_comm]
+  dsimp only [affinePairHomotopy]
+  erw [TopPair.ofSubsetHomotopy_fst_apply, ContinuousMap.Homotopy.affine_apply,
+    AffineMap.lineMap_apply_module', add_comm]
+  rfl
+
+/-- The subspace homotopy follows the same straight line on underlying points. -/
+@[simp] lemma affinePairHomotopy_snd_apply (U : Set E) (g f : E → F)
+    (hg : ContinuousOn g U) (hf : ContinuousOn f U)
+    (hline : ∀ (t : unitInterval) (z : E), z ∈ U → z ≠ 0 →
+      g z + (t : ℝ) • (f z - g z) ≠ 0) (t : unitInterval)
+    (z : (TopPair.ofSubset (X := TopCat.of U) {z : U | ¬ z.val = 0}).snd) :
+    dsimp% only [CategoryTheory.MorphismProperty.Arrow.mk_left]
+    @Subtype.val F (fun x ↦ x ∈ ({0}ᶜ : Set F))
+      ((U.affinePairHomotopy g f hg hf hline).snd (t, z)) =
+      g z.val.val + (t : ℝ) • (f z.val.val - g z.val.val) := by
+  dsimp only [affinePairHomotopy]
+  erw [TopPair.ofSubsetHomotopy_snd_apply, ContinuousMap.Homotopy.affine_apply,
+    AffineMap.lineMap_apply_module', add_comm]
+  rfl
 
 end Set
