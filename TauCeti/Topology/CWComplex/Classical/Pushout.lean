@@ -12,8 +12,8 @@ public import TauCeti.Topology.CWComplex.Abstract.Hausdorff
 public import TauCeti.Topology.CWComplex.Classical.Image
 public import TauCeti.Topology.CWComplex.Classical.RelativeCWComplex
 public import TauCeti.Topology.CWComplex.Classical.Trans
+public import TauCeti.Topology.CWComplex.Classical.Map
 public import TauCeti.Topology.Homotopy.Extension.Pushout
-import TauCeti.Topology.CWComplex.Classical.Map
 import TauCeti.Topology.Homotopy.Extension.CWComplex
 
 /-!
@@ -48,9 +48,8 @@ its quotient topology. This file shows:
   `n`-cells are those of `W` and those of `C`
   (`CategoryTheory.IsPushout.relCWComplexOfMapsToSkeletonLTCellEquiv`) with their characteristic
   maps followed by `j : W → P` and by `i : C → P`; the image of `W` is a subcomplex of `P`
-  (`CategoryTheory.IsPushout.relCWComplexOfMapsToSkeletonLTSubcomplex`), and `j` carries the
-  skeleta of `W` into those of `P`
-  (`CategoryTheory.IsPushout.mapsTo_skeletonLT_relCWComplexOfMapsToSkeletonLT`);
+  (`CategoryTheory.IsPushout.relCWComplexOfMapsToSkeletonLTSubcomplex`), and `j` is cellular
+  (`CategoryTheory.IsPushout.isCellular_relCWComplexOfMapsToSkeletonLT`);
 * up to homotopy equivalence, `Z ∪_a C` depends only on the homotopy type of `Z`: a homotopy
   equivalence `e : Z ≃ₕ Z'` induces a homotopy equivalence `Z ∪_a C ≃ₕ Z' ∪_{e ∘ a} C` which is
   `e` on `Z` and whose inverse is the inverse of `e` on `Z'`
@@ -96,9 +95,11 @@ space along maps of their boundary spheres keeps the cells and their characteris
 * `TauCeti.t2Space_relCWAdjunctionSpace`: `Z ∪_a C` is Hausdorff when `Z` is.
 * `TauCeti.relativeCWPushout_map_apply`: the characteristic maps of `Z ∪_a C` are those of `C`,
   followed by `C → Z ∪_a C`.
-* `CategoryTheory.IsPushout.mapsTo_skeletonLT_relCWComplexOfMapsToSkeletonLT` and
-  `CategoryTheory.IsPushout.mapsTo_skeletonLT_cwComplexOfMapsToSkeletonLT`: the map from the CW
-  complex to which the cells are glued is cellular.
+* `CategoryTheory.IsPushout.isCellular_relCWComplexOfMapsToSkeletonLT` and
+  `CategoryTheory.IsPushout.isCellular_cwComplexOfMapsToSkeletonLT`: the map from the CW complex to
+  which the cells are glued is cellular. In terms of skeleta, including the whole complex:
+  `CategoryTheory.IsPushout.mapsTo_skeletonLT_relCWComplexOfMapsToSkeletonLT` and
+  `CategoryTheory.IsPushout.mapsTo_skeletonLT_cwComplexOfMapsToSkeletonLT`.
 * `CategoryTheory.IsPushout.finite_cwComplexOfMapsToSkeletonLT`: gluing a finite relative CW
   complex to a finite CW complex along a cellular map gives a finite CW complex.
 * `ContinuousMap.HomotopyEquiv.exists_homotopyEquiv_relCWAdjunctionSpace`: a homotopy equivalence
@@ -411,6 +412,16 @@ private def subcomplexOfMapsToSkeletonLTAux [T2Space P] {A' : Set P} (hA : j '' 
       simp only [image_union, hA, iUnion_coe_set, mem_range, iUnion_exists, iUnion_iUnion_eq',
         image_iUnion, openCell, image_image, relCWComplexOfMapsToSkeletonLTAux_map_inl])
 
+/-- The map from `W` to the pushout `P` is cellular. -/
+private theorem isCellular_relCWComplexOfMapsToSkeletonLTAux [T2Space P] {A' : Set P}
+    (hA : j '' A = A') :
+    letI := relCWComplexOfMapsToSkeletonLTAux h hg hA
+    IsCellular (univ : Set W) (univ : Set P) (TopCat.ofHom (j.hom.restrictPreimage univ)) := by
+  let := relCWComplexOfMapsToSkeletonLTAux h hg hA
+  exact isCellular_univ_of_map_eq (fun w hw ↦ hA ▸ mem_image_of_mem j hw) fun m c ↦
+    ⟨(relCWComplexOfMapsToSkeletonLTAuxCellEquiv h hg hA m).symm (.inl c), fun x _ ↦
+      (relCWComplexOfMapsToSkeletonLTAux_map_inl h hg hA m c x).symm⟩
+
 /-- The map from `W` to the pushout `P` carries the skeleta of `W` into those of `P`. -/
 private theorem mapsTo_skeletonLT_relCWComplexOfMapsToSkeletonLTAux [T2Space P] {A' : Set P}
     (hA : j '' A = A') (n : ℕ∞) :
@@ -420,10 +431,7 @@ private theorem mapsTo_skeletonLT_relCWComplexOfMapsToSkeletonLTAux [T2Space P] 
   induction n using ENat.recTopCoe with
   | top => simp [mapsTo_univ]
   | coe n =>
-    refine isCellular_univ_iff.1 (isCellular_univ_of_map_eq
-      (fun w hw ↦ hA ▸ mem_image_of_mem j hw) fun m c ↦
-        ⟨(relCWComplexOfMapsToSkeletonLTAuxCellEquiv h hg hA m).symm (.inl c), fun x _ ↦ ?_⟩) n
-    exact (relCWComplexOfMapsToSkeletonLTAux_map_inl h hg hA m c x).symm
+    exact isCellular_univ_iff.1 (isCellular_relCWComplexOfMapsToSkeletonLTAux h hg hA) n
 
 /-- **Gluing a relative CW complex to a CW complex along a cellular map.** Let `C` be a CW complex
 relative to `D`, let `W` be a CW complex relative to `A`, and let `P` be a pushout of the inclusion
@@ -483,6 +491,13 @@ theorem coe_relCWComplexOfMapsToSkeletonLTSubcomplex :
     (h.relCWComplexOfMapsToSkeletonLTSubcomplex hg : Set P) = range j :=
   (rfl)
 
+/-- A point of `P` lies in the subcomplex `W` exactly when it is in the image of `j : W → P`. -/
+@[simp]
+theorem mem_relCWComplexOfMapsToSkeletonLTSubcomplex {p : P} :
+    letI := h.relCWComplexOfMapsToSkeletonLT hg
+    p ∈ h.relCWComplexOfMapsToSkeletonLTSubcomplex hg ↔ p ∈ range j :=
+  Set.ext_iff.1 (h.coe_relCWComplexOfMapsToSkeletonLTSubcomplex hg) p
+
 /-- The `n`-cells of the subcomplex `W` of `P` are the `n`-cells of `W`. -/
 @[simp]
 theorem relCWComplexOfMapsToSkeletonLTSubcomplex_I (n : ℕ) :
@@ -490,6 +505,15 @@ theorem relCWComplexOfMapsToSkeletonLTSubcomplex_I (n : ℕ) :
     (h.relCWComplexOfMapsToSkeletonLTSubcomplex hg).I n =
       range fun c ↦ (h.relCWComplexOfMapsToSkeletonLTCellEquiv hg n).symm (.inl c) :=
   (rfl)
+
+/-- The map from a relative CW complex `W` to a pushout `P` of `D → C` along a cellular map to `W`
+is cellular. -/
+theorem isCellular_relCWComplexOfMapsToSkeletonLT :
+    haveI := h.t2Space
+    letI := h.relCWComplexOfMapsToSkeletonLT hg
+    IsCellular (univ : Set W) (univ : Set P) (TopCat.ofHom (j.hom.restrictPreimage univ)) :=
+  have := h.t2Space
+  isCellular_relCWComplexOfMapsToSkeletonLTAux h hg rfl
 
 /-- The map from a relative CW complex `W` to a pushout `P` of `D → C` along a cellular map to `W`
 carries the skeleta of `W` into those of `P`. -/
@@ -566,6 +590,13 @@ theorem coe_cwComplexOfMapsToSkeletonLTSubcomplex :
     (h.cwComplexOfMapsToSkeletonLTSubcomplex hg : Set P) = range j :=
   (rfl)
 
+/-- A point of `P` lies in the subcomplex `W` exactly when it is in the image of `j : W → P`. -/
+@[simp]
+theorem mem_cwComplexOfMapsToSkeletonLTSubcomplex {p : P} :
+    letI := h.cwComplexOfMapsToSkeletonLT hg
+    p ∈ h.cwComplexOfMapsToSkeletonLTSubcomplex hg ↔ p ∈ range j :=
+  Set.ext_iff.1 (h.coe_cwComplexOfMapsToSkeletonLTSubcomplex hg) p
+
 /-- The `n`-cells of the subcomplex `W` of `P` are the `n`-cells of `W`. -/
 @[simp]
 theorem cwComplexOfMapsToSkeletonLTSubcomplex_I (n : ℕ) :
@@ -573,6 +604,15 @@ theorem cwComplexOfMapsToSkeletonLTSubcomplex_I (n : ℕ) :
     (h.cwComplexOfMapsToSkeletonLTSubcomplex hg).I n =
       range fun c ↦ (h.cwComplexOfMapsToSkeletonLTCellEquiv hg n).symm (.inl c) :=
   (rfl)
+
+/-- The map from a CW complex `W` to a pushout `P` of `D → C` along a cellular map to `W`
+is cellular. -/
+theorem isCellular_cwComplexOfMapsToSkeletonLT :
+    haveI := h.t2Space
+    letI := h.cwComplexOfMapsToSkeletonLT hg
+    IsCellular (univ : Set W) (univ : Set P) (TopCat.ofHom (j.hom.restrictPreimage univ)) :=
+  have := h.t2Space
+  isCellular_relCWComplexOfMapsToSkeletonLTAux h hg (image_empty _)
 
 /-- The map from a CW complex `W` to a pushout `P` of `D → C` along a cellular map to `W`
 carries the skeleta of `W` into those of `P`. -/

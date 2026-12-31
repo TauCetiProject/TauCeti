@@ -347,12 +347,29 @@ theorem coe_sigmaDiskAdjunctionSubcomplex :
   (IsPushout.of_hasPushout _ _).coe_cwComplexOfMapsToSkeletonLTSubcomplex
     (sigmaDiskAttachingMap_mem_skeletonLT b hb)
 
+/-- A point lies in the subcomplex `TauCeti.sigmaDiskAdjunctionSubcomplex` exactly when it is in the
+image of `W`. -/
+@[simp]
+theorem mem_sigmaDiskAdjunctionSubcomplex {p : relCWAdjunctionSpace
+    (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (n i)))) (sigmaDiskAttachingMap b)} :
+    letI := sigmaDiskAdjunctionCWComplex n b hb
+    p ∈ sigmaDiskAdjunctionSubcomplex n b hb ↔
+      p ∈ range (pushout.inr (relCWBaseInclusion
+        (univ.sigma fun i ↦ (univ : Set (TopCat.disk.{u} (n i)))))
+          (TopCat.ofHom (sigmaDiskAttachingMap b))) :=
+  (IsPushout.of_hasPushout _ _).mem_cwComplexOfMapsToSkeletonLTSubcomplex
+    (sigmaDiskAttachingMap_mem_skeletonLT b hb)
+
 /-- The `m`-cells of the subcomplex `TauCeti.sigmaDiskAdjunctionSubcomplex` are the `m`-cells of
 `W`. -/
+@[simp]
 theorem sigmaDiskAdjunctionSubcomplex_I (m : ℕ) :
     letI := sigmaDiskAdjunctionCWComplex n b hb
     (sigmaDiskAdjunctionSubcomplex n b hb).I m =
       range fun j ↦ (sigmaDiskAdjunctionCWComplexCellEquiv n b hb m).symm (.inl j) :=
+  -- On the cells of `W` the inverse of `sigmaDiskAdjunctionCWComplexCellEquiv` is, by definition,
+  -- that of the general cell equivalence: `(e.trans (.sumCongr (.refl _) f)).symm (.inl j)` reduces
+  -- to `e.symm (.inl j)`.
   (IsPushout.of_hasPushout _ _).cwComplexOfMapsToSkeletonLTSubcomplex_I
     (sigmaDiskAttachingMap_mem_skeletonLT b hb) m
 
