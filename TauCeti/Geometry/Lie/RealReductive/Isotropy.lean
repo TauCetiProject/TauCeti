@@ -19,8 +19,9 @@ import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 Let `θ` be a Cartan involution of a real Lie group `G`, with fixed subgroup `K` and
 `𝔭 = ker (dθ + 1)`. The adjoint action of `K` preserves `𝔭`; through `dπ_1 : 𝔭 ≃ T_o(G ⧸ K)` it is
 the isotropy representation of `K` at the base point of `G ⧸ K`. If the Lie algebra of `G` is
-simple, this representation is irreducible: the only `Ad(K)`-stable subspaces of `𝔭` are `0` and
-`𝔭`. An `Ad(K)`-stable subspace is `ad 𝔨`-stable, because `𝔨` is the Lie algebra of `K`, and
+simple, the only `Ad(K)`-stable subspaces of `𝔭` are `0` and `𝔭`; when moreover `𝔭 ≠ 0`
+(noncompact type), this says that the isotropy representation is irreducible. An `Ad(K)`-stable
+subspace is `ad 𝔨`-stable, because `𝔨` is the Lie algebra of `K`, and
 `LieEquiv.IsCartanInvolution.eq_bot_or_eq_cartanP_of_forall_lie_mem` applies to it. No
 connectedness of `K` is needed.
 
@@ -53,13 +54,13 @@ namespace TauCeti.Lie.CartanInvolution
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
-  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   [LieAlgebra.IsSimple ℝ (LeftInvariantDerivation I G)]
 
-omit [T2Space G] in
-/-- **The isotropy representation of a simple group is irreducible.** For a Cartan involution of a
-real Lie group with simple Lie algebra, the only subspaces of `𝔭` stable under `Ad k` for every `k`
-in the fixed subgroup `K` are `0` and `𝔭`. -/
+/-- **The `Ad(K)`-stable subspaces of `𝔭` for a simple group.** For a Cartan involution of a real
+Lie group with simple Lie algebra, the only subspaces of `𝔭` stable under `Ad k` for every `k` in
+the fixed subgroup `K` are `0` and `𝔭`. When `𝔭 ≠ 0` (noncompact type), this is the
+irreducibility of the isotropy representation. -/
 theorem eq_bot_or_eq_cartanP_of_forall_Ad_mem (D : CartanInvolution I G)
     {V : Submodule ℝ (LeftInvariantDerivation I G)} (hV : V ≤ D.differential.cartanP)
     (hVK : ∀ k ∈ D.fixedSubgroup, ∀ X ∈ V, Ad (I := I) k X ∈ V) :
@@ -76,10 +77,14 @@ invariant under `Ad k` for every `k` in the fixed subgroup `K` is a multiple of 
 theorem exists_eq_smul_killingForm_restrict (D : CartanInvolution I G)
     {β : LinearMap.BilinForm ℝ D.differential.cartanP} (hβ : β.IsSymm)
     (hAd : ∀ k (hk : k ∈ D.fixedSubgroup) (X Y : D.differential.cartanP),
-      β ⟨Ad (I := I) k X, D.isSymmetricPair.Ad_mem_cartanP hk X.property⟩
-        ⟨Ad (I := I) k Y, D.isSymmetricPair.Ad_mem_cartanP hk Y.property⟩ = β X Y) :
+      β ⟨Ad (I := I) k X,
+          ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (D.mem_fixedSubgroup.mp hk) X.property⟩
+        ⟨Ad (I := I) k Y,
+          ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (D.mem_fixedSubgroup.mp hk) Y.property⟩ =
+        β X Y) :
     ∃ c : ℝ, β = c • (killingForm ℝ (LeftInvariantDerivation I G)).restrict
       D.differential.cartanP := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   set 𝔭 := D.differential.cartanP
@@ -88,9 +93,10 @@ theorem exists_eq_smul_killingForm_restrict (D : CartanInvolution I G)
   -- the isotropy representation `Ad(K)` on `𝔭`
   let T (k : D.fixedSubgroup) : Module.End ℝ 𝔭 :=
     (Ad (I := I) (k : G)).toLinearMap.restrict fun _ hX ↦
-      D.isSymmetricPair.Ad_mem_cartanP k.property hX
+      ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (D.mem_fixedSubgroup.mp k.property) hX
   have hT (k : D.fixedSubgroup) (X : 𝔭) :
-      T k X = ⟨Ad (I := I) (k : G) X, D.isSymmetricPair.Ad_mem_cartanP k.property X.property⟩ :=
+      T k X = ⟨Ad (I := I) (k : G) X,
+        ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (D.mem_fixedSubgroup.mp k.property) X.property⟩ :=
     (rfl)
   refine LinearMap.BilinForm.exists_eq_smul_of_forall_mapsTo (S := Set.range T)
     ((LinearMap.BilinForm.isSymm_iff.2 (LieModule.traceForm_isSymm ℝ _ _)).restrict 𝔭)

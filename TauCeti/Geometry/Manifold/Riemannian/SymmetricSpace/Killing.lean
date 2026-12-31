@@ -167,12 +167,12 @@ theorem exists_pos_inner_eq_mul_killingMetric_inner
   set B := killingForm ℝ (LeftInvariantDerivation I G)
   have hθ := D.isCartanInvolution_differential
   -- the value of `m` at the base point `o`, as a form on `𝔭 ≃ T_o(G ⧸ K)`
-  let β : LinearMap.BilinForm ℝ 𝔭 :=
-    LinearMap.mk₂ ℝ (fun X Y ↦ m.inner ((1 : G) : G ⧸ D.fixedSubgroup)
-      (D.isSymmetricPair.tangentEquiv X) (D.isSymmetricPair.tangentEquiv Y))
-      (by simp) (by simp) (by simp) (by simp)
+  let β : LinearMap.BilinForm ℝ 𝔭 := LinearMap.BilinForm.congr D.isSymmetricPair.tangentEquiv.symm
+    (m.inner ((1 : G) : G ⧸ D.fixedSubgroup)).toBilinForm
   have hβ (X Y : 𝔭) : β X Y = m.inner ((1 : G) : G ⧸ D.fixedSubgroup)
-      (D.isSymmetricPair.tangentEquiv X) (D.isSymmetricPair.tangentEquiv Y) := (rfl)
+      (D.isSymmetricPair.tangentEquiv X) (D.isSymmetricPair.tangentEquiv Y) := by
+    rw [LinearMap.BilinForm.congr_apply, LinearEquiv.symm_symm,
+      ContinuousLinearMap.toBilinForm_apply]
   -- `β` is `Ad(K)`-invariant, hence a multiple of `B`
   obtain ⟨c, hc⟩ := D.exists_eq_smul_killingForm_restrict (β := β)
     ⟨fun X Y ↦ by rw [hβ, hβ, m.symm]⟩ fun k hk X Y ↦ by
@@ -203,6 +203,7 @@ theorem exists_pos_inner_eq_mul_killingMetric_inner
   obtain ⟨Y, rfl⟩ := hsurj w
   rw [hm, (ReductiveCartanDatum.ofKillingForm D).invariantMetric_inner_mfderiv_smul,
     killingMetric_inner_tangentEquiv, ← hβ, hc]
-  rfl
+  simp only [LinearMap.smul_apply, smul_eq_mul, LinearMap.BilinForm.restrict_apply,
+    LinearMap.domRestrict_apply, B]
 
 end TauCeti.Lie.CartanInvolution
