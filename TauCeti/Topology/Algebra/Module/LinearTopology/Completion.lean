@@ -18,19 +18,20 @@ A topological module is linearly topologized if its open submodules form a basis
 of zero (Mathlib's `IsLinearTopology`). Let `M → N` be a linear map that is inducing with dense
 range, but not necessarily injective, and let addition and the action of every scalar be continuous
 on `N`. If `M` is linearly topologized, then so is `N`. In particular the completion of a linearly
-topologized module is linearly topologized. A linear topology over `R` is also linear over every
-ring which acts continuously and in which the multiples of `1` by `R` are dense, because open
-submodules are closed.
-So the completion `Â` of a linearly topologized ring `A` is moreover linearly topologized as a
-module over itself, not only over `A`.
+topologized module is linearly topologized.
+
+Open submodules are closed. So a linear topology over `R` is also linear over another ring `S` if
+every multiple `s • x` by an element of `S` is a limit of multiples `r • x` by elements of `R`. In
+particular the completion `Â` of a linearly topologized ring `A` is linearly topologized as a module
+over itself, not only over `A`.
 
 ## Main results
 
 * `IsLinearTopology.of_isDenseInducing`: a module on which addition and the action of every scalar
   are continuous is linearly topologized if it receives a linear map from a linearly topologized
   module that is inducing with dense range.
-* `IsLinearTopology.of_denseRange_smul_one`: a topology which is linear over `R` is linear over a
-  ring `S` acting continuously if the elements `r • 1` are dense in `S`.
+* `IsLinearTopology.of_smul_mem_closure`: a topology which is linear over `R` is linear over a ring
+  `S` if every multiple `s • x` lies in the closure of the set of the multiples `r • x`.
 * `UniformSpace.Completion.instIsLinearTopology`: the completion of a linearly topologized module
   is linearly topologized.
 * `UniformSpace.Completion.instIsLinearTopologySelf`: the completion of a linearly topologized ring
@@ -59,22 +60,21 @@ theorem IsLinearTopology.of_isDenseInducing [ContinuousConstSMul R N] [IsLinearT
   exact .mk_of_hasBasis R (s := fun P : Submodule R M ↦ (P.map f).topologicalClosure)
     (h.congr (fun _ ↦ .rfl) fun P _ ↦ by simp)
 
-/-- Let `S` be a ring with a topology and an action of `R` such that the multiples `r • 1` are dense
-in `S`. Let `N` be a module with continuous addition over `R` and `S`, on which `S` acts
-continuously and `R` acts through `S`. If `N` is linearly topologized over `R`, then it is linearly
-topologized over `S`. -/
-theorem IsLinearTopology.of_denseRange_smul_one {S : Type*} [Ring S] [TopologicalSpace S]
-    [Module R S] [Module S N] [IsScalarTower R S N] [ContinuousSMul S N] [IsLinearTopology R N]
-    (h : DenseRange fun r : R ↦ r • (1 : S)) : IsLinearTopology S N := by
+/-- Let `N` be a module over `R` and over `S` with continuous addition, such that every multiple
+`s • x` by an element of `S` lies in the closure of the set of the multiples `r • x` by elements of
+`R`. If `N` is linearly topologized over `R`, then it is linearly topologized over `S`. -/
+theorem IsLinearTopology.of_smul_mem_closure {S : Type*} [Ring S] [Module S N]
+    [IsLinearTopology R N] (h : ∀ (s : S) (x : N), s • x ∈ closure (Set.range fun r : R ↦ r • x)) :
+    IsLinearTopology S N := by
   refine isLinearTopology_iff_hasBasis_submodule.2 ⟨fun U ↦
     ⟨fun hU ↦ ?_, fun ⟨P, hP, hPU⟩ ↦ mem_of_superset hP hPU⟩⟩
   obtain ⟨P, hP, hPU⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.1 hU
-  -- The open `R`-submodule `P` is closed, so by density it is stable under `S`. The
-  -- `S`-submodule below has the same underlying set.
+  -- The open `R`-submodule `P` is closed, so it is stable under `S`. The `S`-submodule below has
+  -- the same underlying set.
   have hcl : IsClosed (P : Set N) := P.toAddSubgroup.isClosed_of_isOpen hP
   exact ⟨{ P.toAddSubmonoid with
-    smul_mem' := fun s x hx ↦ h.induction_on s (hcl.preimage (continuous_id.smul continuous_const))
-      fun r ↦ by simpa using P.smul_mem r hx }, hP.mem_nhds P.zero_mem, hPU⟩
+    smul_mem' := fun s x hx ↦ closure_minimal
+      (Set.range_subset_iff.2 fun r ↦ P.smul_mem r hx) hcl (h s x) }, hP.mem_nhds P.zero_mem, hPU⟩
 
 end Dense
 
@@ -92,9 +92,12 @@ instance UniformSpace.Completion.instIsLinearTopology [UniformContinuousConstSMu
 /-- The completion of a ring with a (left) linear topology has a (left) linear topology. -/
 instance UniformSpace.Completion.instIsLinearTopologySelf {A : Type*} [Ring A] [UniformSpace A]
     [IsUniformAddGroup A] [IsTopologicalRing A] [IsLinearTopology A A] :
-    IsLinearTopology (Completion A) (Completion A) :=
-  .of_denseRange_smul_one (R := A) <| by
-    simpa [← Completion.coe_one, ← Completion.coe_smul] using
-      Completion.denseRange_coe (X := A)
+    IsLinearTopology (Completion A) (Completion A) := by
+  refine .of_smul_mem_closure (R := A) fun s x ↦ ?_
+  have h (a : A) : a • x = (a : Completion A) • x := by
+    rw [← smul_one_smul (Completion A) a x, ← Completion.coe_one, ← Completion.coe_smul,
+      smul_eq_mul a, mul_one]
+  exact map_mem_closure (f := (· • x)) (continuous_id.smul continuous_const)
+    (Completion.denseRange_coe s) (Set.forall_mem_range.2 fun a ↦ ⟨a, h a⟩)
 
 end Completion
