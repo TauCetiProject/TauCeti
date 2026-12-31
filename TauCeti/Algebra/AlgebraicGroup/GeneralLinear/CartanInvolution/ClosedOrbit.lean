@@ -82,11 +82,12 @@ namespace TauCeti.GeneralLinear
 
 section MatrixHom
 
-variable {m n : ℕ} (φ : coordinateHopfAlgebra ℝ m →ₐc[ℝ] coordinateHopfAlgebra ℝ n)
+variable {k : Type*} [Field k] {m n : ℕ}
+  (φ : coordinateHopfAlgebra k m →ₐc[k] coordinateHopfAlgebra k n)
 
 /-- A closed orbit of `GLₙ(ℝ)` has a point of least Euclidean norm in the coordinates given by
 `q`. -/
-private theorem exists_forall_norm_mulVec_le {w : Fin m → ℝ} (q : GL (Fin m) ℝ)
+private theorem exists_forall_norm_mulVec_le [Algebra k ℝ] {w : Fin m → ℝ} (q : GL (Fin m) ℝ)
     (h : IsClosed (Set.range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w)) :
     ∃ a : GL (Fin n) ℝ, ∀ b : GL (Fin n) ℝ,
       ‖WithLp.toLp 2 (q.val *ᵥ (matrixHom φ ℝ a).val *ᵥ w)‖ ≤
@@ -105,7 +106,7 @@ private theorem exists_forall_norm_mulVec_le {w : Fin m → ℝ} (q : GL (Fin m)
 
 /-- In coordinates `q` compatible with adjoints, the complex points of `φ` form a representation on
 the Hermitian space `ℂᵐ` in which `star g` acts by the adjoint of `g`. -/
-private theorem exists_representation_inner_star_left {q : GL (Fin m) ℂ}
+private theorem exists_representation_inner_star_left [Algebra k ℂ] {q : GL (Fin m) ℂ}
     (hq : ∀ g : GL (Fin n) ℂ,
       star (q * matrixHom φ ℂ g * q⁻¹) = q * matrixHom φ ℂ (star g) * q⁻¹) :
     ∃ T : Representation ℂ (GL (Fin n) ℂ) (EuclideanSpace ℂ (Fin m)),
@@ -128,10 +129,11 @@ private theorem exists_representation_inner_star_left {q : GL (Fin m) ℂ}
     simp [mulVec_mulVec, Matrix.mul_assoc]
 
 /-- **A real vector with closed orbit has a translate with star-stable stabilizer.** Let `φ` be a
-representation of `GLₙ` on `ℝᵐ` and `w` a real vector whose orbit under `GLₙ(ℝ)` is closed. There is
-a real matrix `a` such that the stabilizer of `a w` in `GLₙ(ℂ)` is stable under conjugate
-transpose. -/
-theorem exists_forall_matrixHom_star_mulVec_eq {w : Fin m → ℝ}
+representation of `GLₙ` on `kᵐ`, for a field `k` with a homomorphism to `ℝ`, and `w` a real vector
+whose orbit under `GLₙ(ℝ)` is closed. There is a real matrix `a` such that the stabilizer of
+`a w` in `GLₙ(ℂ)` is stable under conjugate transpose. -/
+theorem exists_forall_matrixHom_star_mulVec_eq [Algebra k ℝ] [Algebra k ℂ] [IsScalarTower k ℝ ℂ]
+    {w : Fin m → ℝ}
     (h : IsClosed (Set.range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w)) :
     ∃ a : GL (Fin n) ℝ, ∀ g : GL (Fin n) ℂ,
       (matrixHom φ ℂ g).val *ᵥ (Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ w)) =
