@@ -27,9 +27,9 @@ morphisms.
 of `P^I` on `T_V(A)` to a representation `U` of `G` with one leg, if `V` is a direct summand of a
 sum of tensor powers of the representations `U_i` of the factors of `G^I`. Representations need not
 be completely reducible, and then these `V` may not be all representations. By exactness, the same
-holds for all `V` in the thick tensor hull. For one leg it holds for all `V` with a left resolution
-by such representations, if for a t-structure the values of `T` on the syzygies are uniformly
-bounded above and `T_V(A)` has no nonzero morphisms to sufficiently negative objects.
+holds for all `V` in the thick tensor hull, and for all `V` with a left resolution by such
+representations, if for a t-structure the values of `T` on the syzygies are uniformly bounded above
+and `T_V(A)` has no nonzero morphisms to sufficiently negative objects.
 
 ## Main results
 
@@ -37,6 +37,8 @@ bounded above and `T_V(A)` has no nonzero morphisms to sufficiently negative obj
   such that `P^I` acts trivially on `T_V(A)` form a thick class.
 * `TauCeti.PowerRepAction.tensorThickHull_le_isTrivialOn_mrange`: the reduction to one leg for the
   thick tensor hull.
+* `TauCeti.PowerRepAction.isTrivialOn_mrange_of_isLeftResolution`: these representations are closed
+  under left resolutions with bounded values.
 * `TauCeti.PowerRepAction.isTrivialOn_mrange_repFactorProjective_of_isLeftResolution`: the reduction
   for representations of `G` with a left resolution by representations in the thick tensor hull.
 
@@ -111,6 +113,40 @@ theorem tensorThickHull_le_isTrivialOn_mrange [DecidableEq I] (h𝔞 : IsAdic �
   have := isLinearlySplitThick_isTrivialOn_mrange h𝔞 h𝔞j hK hT hφ
   tensorThickHull_le_iff.mpr <| ObjectProperty.prop_map_obj _ (FGComoduleCat.isProjective R _).ι <|
     tensorPowRetractHull_le_isTrivialOn hU _ (tensorPowRetractHull_self _)
+
+/-- **The representations with trivial action are closed under resolutions.** Let `R` be a noetherian
+`𝔞`-adic ring with `𝔞` in the Jacobson radical, and let `K` be a group whose pro-order is invertible
+in `R`. Suppose that `V ↦ T_V(A)` is equivariantly exact on the representations of `G^I`. Let `P` be
+the image of `K`, and let `V` be a representation of `G^I` such that `K` acts FG-continuously on
+`T_V(A)` through each leg. Let `X` be a left resolution of `V` by finite projective representations,
+such that `P^I` acts trivially on the values of `T` at its terms. Suppose that, for a t-structure on
+`C`,
+
+* the objects `T_Z(A)` are in degrees at most `a`, for all syzygies `Z` of `X`, that is, for the
+  factorizations of `X_{n + 1} ⟶ X_n` as a surjection onto a finite projective representation `Z`
+  followed by an injection, and
+* there are no nonzero morphisms from `T_V(A)` to objects in degrees at most `b`.
+
+Then `P^I` acts trivially on `T_V(A)`. By `tensorThickHull_le_isTrivialOn_mrange`, the condition on
+the terms of `X` holds if they are in the thick tensor hull of `⨁ i, U_i` for a representation `U`
+of `G` such that `P` acts trivially on `T_U(A)`. -/
+theorem isTrivialOn_mrange_of_isLeftResolution [DecidableEq I] (h𝔞 : IsAdic 𝔞)
+    (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K)
+    (hT : IsEquivariantlyExact (T.actionAt I A)) {V : PowerRep R H I}
+    (hφ : ∀ i, FGContinuous R fun x ↦ ((T.actionAt I A).obj V).ρ (Pi.mulSingle i (φ x)))
+    {X : ChainComplex (FGComoduleCat R _) ℕ} {ε : X.X 0 ⟶ V.obj} (hε : IsLeftResolution ε)
+    (hX : ∀ n, (T.isTrivialOn (MonoidHom.mrange φ) I A).map (FGComoduleCat.isProjective R _).ι
+      (X.X n))
+    (t : Triangulated.TStructure C) (a b : ℤ)
+    (ha : ∀ (n : ℕ) (Z : PowerRep R H I) (p : X.X (n + 1) ⟶ Z.obj) (i : Z.obj ⟶ X.X n),
+      Function.Surjective p → Function.Injective i → p ≫ i = X.d (n + 1) n →
+        t.IsLE ((T.actionAt I A).obj Z).V a)
+    (hb : ∀ Y, t.IsLE Y b → ∀ f : ((T.actionAt I A).obj V).V ⟶ Y, f = 0) :
+    T.isTrivialOn (MonoidHom.mrange φ) I A V := by
+  rw [isTrivialOn_mrange_eq] at hX ⊢
+  choose hXp hXt using fun n ↦ ObjectProperty.prop_map_ι_iff.mp (hX n)
+  exact hT.trivialOnSet_of_isLeftResolution_of_isLE hε hXp hXt
+    (exists_isUnit_ρ_mulSingle_pow_eq_one h𝔞 h𝔞j hK hφ) t a b ha hb
 
 /-- **Reduction to a tensor generator.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the
 Jacobson radical, and let `K` be a group whose pro-order is invertible in `R`. Suppose that

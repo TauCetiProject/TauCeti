@@ -253,23 +253,27 @@ noncomputable def corestrictTensorLineIso {D : Type w} [AddCommMonoid D] [Module
     [Coalgebra R D] {f f' : D →ₗc[R] C} {g : GroupLike R C} (h : ∀ d, f' d = f d * g)
     (M : FGComoduleCat.{u, w, u} R D) :
     (corestrict f).obj M ⊗ g.line ≅ (corestrict f').obj M :=
-  tensorLineIso _ g ≪≫ (f.corestrictCompIsoOfEq g.isGroupLikeElem_val.mulRightCoalgHom
-    (CoalgHom.ext fun d ↦ by simp [h])).symm.app M
+  tensorLineIso _ g ≪≫ (f.corestrictCompIso g.isGroupLikeElem_val.mulRightCoalgHom).symm.app M ≪≫
+    (corestrictCongr (CoalgHom.ext fun d ↦ by simp [h])).app M
 
 /-- The isomorphism `GroupLike.corestrictTensorLineIso` sends `m ⊗ r` to `r • m`. -/
 theorem corestrictTensorLineIso_hom_tmul {D : Type w} [AddCommMonoid D] [Module R D]
     [Coalgebra R D] {f f' : D →ₗc[R] C} {g : GroupLike R C} (h : ∀ d, f' d = f d * g)
     (M : FGComoduleCat.{u, w, u} R D) (m : M) (r : R) :
     (corestrictTensorLineIso h M).hom (m ⊗ₜ r) = r • m := by
-  have e : g.isGroupLikeElem_val.mulRightCoalgHom.comp f = f' := CoalgHom.ext fun d ↦ by simp [h]
-  have h₁ (x : (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj ((corestrict f).obj M)) :
-      (f.corestrictCompIsoOfEq g.isGroupLikeElem_val.mulRightCoalgHom e).inv.app M x = x :=
-    LinearMap.congr_fun (f.corestrictCompIsoOfEq_inv_app_toLinearMap
-      g.isGroupLikeElem_val.mulRightCoalgHom e M) x
-  rw [corestrictTensorLineIso, Iso.trans_hom, ConcreteCategory.comp_apply,
-    tensorLineIso_hom_tmul ((corestrict f).obj M) g m r]
+  have h₁ (x : (corestrict (g.isGroupLikeElem_val.mulRightCoalgHom.comp f)).obj M)
+      (e : g.isGroupLikeElem_val.mulRightCoalgHom.comp f = f') :
+      ((corestrictCongr e).hom.app M) x = x :=
+    LinearMap.congr_fun (corestrictCongr_hom_app_toLinearMap e M) x
+  have h₂ (x : (corestrict g.isGroupLikeElem_val.mulRightCoalgHom).obj ((corestrict f).obj M)) :
+      (f.corestrictCompIso g.isGroupLikeElem_val.mulRightCoalgHom).inv.app M x = x :=
+    LinearMap.congr_fun (f.corestrictCompIso_inv_app_toLinearMap
+      g.isGroupLikeElem_val.mulRightCoalgHom M) x
+  have h₃ := tensorLineIso_hom_tmul ((corestrict f).obj M) g m r
+  rw [corestrictTensorLineIso, Iso.trans_hom, Iso.trans_hom, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, h₃]
   -- All corestrictions of `M` have the same underlying module.
-  exact h₁ _
+  exact (congrArg _ (h₂ _)).trans (h₁ _ _)
 
 /-- The inverse of `GroupLike.corestrictTensorLineIso` sends `m` to `m ⊗ 1`. -/
 theorem corestrictTensorLineIso_inv_apply {D : Type w} [AddCommMonoid D] [Module R D]
