@@ -52,8 +52,8 @@ variable {X Y Z : SchPseudofunctor.{u}} {U V V' : Scheme.{u}}
 
 /-- **Refinements.** Let `b : V ⟶ X` be a smooth atlas and `a : U ⟶ X` a morphism from a scheme.
 There are a scheme `W`, a smooth surjective morphism `W ⟶ U` and a morphism `W ⟶ V` whose
-composites to `X` are isomorphic. If `a` is representable by algebraic spaces and smooth, or
-surjective, then `W ⟶ V` is smooth, or surjective, too. -/
+composites to `X` are isomorphic. If `a` is representable by algebraic spaces, then `W ⟶ V` is smooth
+if `a` is, and surjective if `a` is. -/
 theorem SmoothAtlas.exists_refinement {b : (ofScheme V).toSchPseudofunctor ⟶ X}
     (hb : SmoothAtlas b) (a : (ofScheme U).toSchPseudofunctor ⟶ X) :
     ∃ (W : Scheme.{u}) (s : W ⟶ U) (t : W ⟶ V), (Smooth s ∧ Surjective s) ∧
