@@ -159,21 +159,6 @@ private theorem resLevel_succ_apply (N : ℕ) (W : Set ℤ_[p]) (z : M) :
       (D.φ (D.resLevel N (digit i W) (D.ψ (D.ρ ⟨.ofAdd (-(i.val : ℤ_[p])), 1⟩ z)))) := by
   simp only [resLevel, LinearMap.sum_apply, LinearMap.comp_apply]
 
-private theorem resLevel_empty (N : ℕ) : D.resLevel N (∅ : Set ℤ_[p]) = 0 := by
-  induction N with
-  | zero => ext z; simp [resLevel_zero_apply]
-  | succ N ih =>
-    ext z
-    simp [resLevel_succ_apply, digit, ih]
-
-private theorem resLevel_univ (N : ℕ) : D.resLevel N (Set.univ : Set ℤ_[p]) = LinearMap.id := by
-  induction N with
-  | zero => ext z; simp [resLevel_zero_apply]
-  | succ N ih =>
-    ext z
-    simp only [resLevel_succ_apply, digit, Set.preimage_univ, ih, LinearMap.id_apply]
-    exact D.sum_ρ_φ_ψ_ρ_apply z
-
 /-- A further digit does not change the restriction to a union of residue classes modulo
 `pᴺ`. -/
 private theorem resLevel_succ_of_isSat {N : ℕ} {W : Set ℤ_[p]} (h : IsSat N W) :
@@ -200,6 +185,11 @@ private theorem resLevel_of_isSat_of_le {N N' : ℕ} {W : Set ℤ_[p]} (h : IsSa
   induction hN with
   | refl => rfl
   | step hle ih => rw [D.resLevel_succ_of_isSat (h.of_le hle), ih]
+
+private theorem resLevel_empty (N : ℕ) : D.resLevel N (∅ : Set ℤ_[p]) = 0 := by
+  rw [D.resLevel_of_isSat_of_le (N := 0) (fun _ _ ↦ by simp) N.zero_le]
+  ext z
+  simp [resLevel_zero_apply]
 
 /-- `Res_W Res_{W'} = Res_{W ∩ W'}` with `N` digits. -/
 private theorem resLevel_resLevel_apply (N : ℕ) (W W' : Set ℤ_[p]) (z : M) :
@@ -380,7 +370,8 @@ theorem resClopen_bot : D.resClopen (⊥ : Clopens ℤ_[p]) = 0 := by
 @[simp]
 theorem resClopen_top : D.resClopen (⊤ : Clopens ℤ_[p]) = LinearMap.id := by
   rw [D.resClopen_eq_resLevel (N := 0) (fun _ _ ↦ by simp), Clopens.coe_top]
-  exact D.resLevel_univ 0
+  ext z
+  simp [resLevel_zero_apply]
 
 /-- **`Res_{V ∩ W} = Res_V Res_W`**. -/
 theorem resClopen_inf (V W : Clopens ℤ_[p]) :
@@ -397,9 +388,15 @@ theorem resClopen_comp_resClopen_comm (V W : Clopens ℤ_[p]) :
 
 /-- Restriction to a clopen subset is idempotent. -/
 @[simp]
+theorem resClopen_comp_resClopen (V : Clopens ℤ_[p]) :
+    D.resClopen V ∘ₗ D.resClopen V = D.resClopen V := by
+  rw [← resClopen_inf, inf_idem]
+
+/-- Restricting twice to a clopen subset is the same as restricting once. -/
+@[simp]
 theorem resClopen_resClopen_apply (V : Clopens ℤ_[p]) (z : M) :
-    D.resClopen V (D.resClopen V z) = D.resClopen V z := by
-  rw [← LinearMap.comp_apply, ← resClopen_inf, inf_idem]
+    D.resClopen V (D.resClopen V z) = D.resClopen V z :=
+  LinearMap.congr_fun (D.resClopen_comp_resClopen V) z
 
 /-- **Inclusion–exclusion**: `Res_{V ∪ W} + Res_{V ∩ W} = Res_V + Res_W`. -/
 theorem resClopen_sup_add_resClopen_inf (V W : Clopens ℤ_[p]) :
@@ -443,9 +440,9 @@ theorem ρ_comp_resClopen (g : AffineGroup ℤ_[p]) (V : Clopens ℤ_[p]) :
   obtain ⟨N, hN⟩ := exists_isSat V
   ext z
   have hV : ((V.comap g⁻¹.toContinuousMap : Clopens ℤ_[p]) : Set ℤ_[p]) =
-      (fun x ↦ g⁻¹ • x) ⁻¹' V :=
-    Set.ext fun _ ↦ by
-      rw [Clopens.coe_comap, Set.mem_preimage, Set.mem_preimage, toContinuousMap_apply]
+      (fun x ↦ g⁻¹ • x) ⁻¹' V := by
+    ext x
+    simp only [Clopens.coe_comap, Set.mem_preimage, toContinuousMap_apply]
   have hN' : IsSat N ((V.comap g⁻¹.toContinuousMap : Clopens ℤ_[p]) : Set ℤ_[p]) := by
     rw [hV]
     exact hN.preimage_smul g
@@ -458,10 +455,12 @@ theorem resClopen_residueClopen_zero (n : ℕ) :
   induction n with
   | zero =>
     have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
-    rw [show PadicInt.residueClopen 0 (0 : ZMod (p ^ 0)) = ⊤ from
-      Clopens.ext (Set.eq_univ_of_forall fun x ↦
-        (PadicInt.mem_residueClopen 0 0 x).mpr (Subsingleton.elim _ _)), resClopen_top, pow_zero,
-      pow_zero, Module.End.one_eq_id, LinearMap.id_comp]
+    have htop : PadicInt.residueClopen 0 (0 : ZMod (p ^ 0)) = ⊤ := by
+      refine Clopens.ext ?_
+      rw [Clopens.coe_top, Set.eq_univ_iff_forall]
+      exact fun x ↦ SetLike.mem_coe.mpr
+        ((PadicInt.mem_residueClopen 0 0 x).mpr (Subsingleton.elim _ _))
+    rw [htop, resClopen_top, pow_zero, pow_zero, Module.End.one_eq_id, LinearMap.id_comp]
   | succ n ih =>
     have hp : (p : ℤ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
     have hV (x : ℤ_[p]) (hx : x ∈ PadicInt.residueClopen (n + 1) 0) : (p : ℤ_[p]) ∣ x := by
@@ -469,11 +468,10 @@ theorem resClopen_residueClopen_zero (n : ℕ) :
       exact (dvd_pow_self _ n.succ_ne_zero).trans hx
     have hcomap : (PadicInt.residueClopen (n + 1) (0 : ZMod (p ^ (n + 1)))).comap
         (ContinuousMap.mulLeft (p : ℤ_[p])) = PadicInt.residueClopen n 0 := by
-      refine Clopens.ext (Set.ext fun x ↦ ?_)
-      rw [Clopens.coe_comap, ContinuousMap.coe_mulLeft, Set.mem_preimage, SetLike.mem_coe,
-        SetLike.mem_coe, PadicInt.mem_residueClopen, PadicInt.mem_residueClopen,
-        PadicInt.toZModPow_eq_zero_iff_dvd, PadicInt.toZModPow_eq_zero_iff_dvd, pow_succ']
-      exact mul_dvd_mul_iff_left hp
+      refine SetLike.ext fun x ↦ ?_
+      simp only [Clopens.mem_comap, ContinuousMap.coe_mulLeft, PadicInt.mem_residueClopen,
+        PadicInt.toZModPow_eq_zero_iff_dvd]
+      rw [pow_succ', mul_dvd_mul_iff_left hp]
     rw [D.resClopen_eq_φ_comp_resClopen_comp_ψ hV, hcomap, ih, pow_succ' D.φ, pow_succ D.ψ,
       Module.End.mul_eq_comp, Module.End.mul_eq_comp, LinearMap.comp_assoc, LinearMap.comp_assoc]
 
@@ -484,11 +482,10 @@ theorem resClopen_residueClopen (n : ℕ) (a : ZMod (p ^ n)) :
   set u : AffineGroup ℤ_[p] := ⟨.ofAdd (a.val : ℤ_[p]), 1⟩
   have hball : PadicInt.residueClopen n a =
       (PadicInt.residueClopen n 0).comap u⁻¹.toContinuousMap := by
-    refine Clopens.ext (Set.ext fun x ↦ ?_)
+    refine SetLike.ext fun x ↦ ?_
     have hx : u⁻¹ • x = x - (a.val : ℤ_[p]) := inv_smul_eq_iff.mpr (by simp [smul_def, u])
-    rw [Clopens.coe_comap, Set.mem_preimage, toContinuousMap_apply, hx, SetLike.mem_coe,
-      SetLike.mem_coe, PadicInt.mem_residueClopen, PadicInt.mem_residueClopen, map_sub, map_natCast,
-      ZMod.natCast_zmod_val, sub_eq_zero]
+    simp only [Clopens.mem_comap, toContinuousMap_apply, hx, PadicInt.mem_residueClopen, map_sub,
+      map_natCast, ZMod.natCast_zmod_val, sub_eq_zero]
   have h := D.ρ_comp_resClopen u (PadicInt.residueClopen n 0)
   rw [← hball, resClopen_residueClopen_zero] at h
   ext z

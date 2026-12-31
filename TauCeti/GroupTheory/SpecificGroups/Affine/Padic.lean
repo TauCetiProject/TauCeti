@@ -7,9 +7,13 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.RingHoms
+public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
+import TauCeti.GroupTheory.SpecificGroups.Affine.Topology
+import TauCeti.NumberTheory.Padics.Measure.RationalTests
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.Topology.Sets.Clopens
 
 /-!
 # The `p`-adic affine groups `P(ℤ_p) ⊆ P(ℚ_p)`
@@ -25,6 +29,8 @@ linear part is a `p`-adic unit. Conjugation by `φ` multiplies translation parts
 ## Main definitions
 
 * `TauCeti.AffineGroup.padicPhi`: the element `φ = diag(p, 1)` of `P(ℚ_p)`.
+* `TauCeti.AffineGroup.padicIntPreimage`: the clopen subset `{z | g • z ∈ U}` of `ℤ_p`, for
+  `g ∈ P(ℚ_p)` and a compact open `U ⊆ ℚ_p`.
 
 ## Main results
 
@@ -32,6 +38,10 @@ linear part is a `p`-adic unit. Conjugation by `φ` multiplies translation parts
 * `TauCeti.AffineGroup.norm_map_smul_le_one_iff`: elements of `P(ℤ_p)` preserve `ℤ_p ⊆ ℚ_p`.
 * `TauCeti.AffineGroup.exists_smul_natCast_val_eq`: `P(ℤ_p)` acts on residues modulo `p` through
   its reduction.
+* `TauCeti.AffineGroup.exists_forall_norm_padicPhi_pow_smul_le_one`: some `φ^k` carries a given
+  compact subset of `ℚ_p` into `ℤ_p`.
+* `TauCeti.AffineGroup.exists_clopens_mem_iff_padicPhi_pow_inv_smul_mem`: some `φ^k` carries a
+  given compact open subset of `ℚ_p` onto a clopen subset of `ℤ_p`.
 * `TauCeti.AffineGroup.padicPhi_pow_mul_map_mul_inv_pow`: `φ^k (b, a) φ^{-k} = (p^k b, a)`.
 * `TauCeti.AffineGroup.exists_map_eq_padicPhi_pow_mul_mul_inv_pow`: for every `g ∈ P(ℚ_p)` and
   `n`, some `φ^m g φ^{-l}` with `n ≤ m` lies in `P(ℤ_p)`.
@@ -96,6 +106,74 @@ theorem padicPhi_pow_smul (k : ℕ) (x : ℚ_[p]) : padicPhi p ^ k • x = (p : 
   simp [smul_def]
 
 variable {p}
+
+/-- A compact subset of `ℚ_p` lies in some `p^{-k}ℤ_p`: some `φ^k` carries it into `ℤ_p`. -/
+theorem exists_forall_norm_padicPhi_pow_smul_le_one {K : Set ℚ_[p]} (hK : IsCompact K) :
+    ∃ k : ℕ, ∀ x ∈ K, ‖padicPhi p ^ k • x‖ ≤ 1 := by
+  have := isCompact_iff_compactSpace.mp hK
+  obtain ⟨k, g, hg⟩ := exists_prime_pow_smul_eq_padicInt_test p (ContinuousMap.subtypeVal K)
+  refine ⟨k, fun x hx ↦ ?_⟩
+  have h := DFunLike.congr_fun hg ⟨x, hx⟩
+  rw [smul_apply, ContinuousMap.subtypeVal_apply, smul_eq_mul] at h
+  rw [padicPhi_pow_smul, ← h]
+  -- `ℤ_[p]` is the subtype underlying `PadicInt.subring p`, so the value of `subtypeVal.comp g`
+  -- is the coercion of the `p`-adic integer `g ⟨x, hx⟩`.
+  exact PadicInt.norm_le_one (g ⟨x, hx⟩)
+
+section CompactOpens
+
+open TopologicalSpace
+
+/-- The inclusion `ℤ_p → ℚ_p` is continuous. -/
+private theorem continuous_coeRingHom : Continuous (PadicInt.Coe.ringHom (p := p)) :=
+  PadicInt.isOpenEmbedding_coe.continuous
+
+/-- For `g ∈ P(ℚ_p)` and a compact open `U ⊆ ℚ_p`, the clopen subset `{z | g • z ∈ U}` of
+`ℤ_p`. For `g = φ^{-k}` this is `p^k U ∩ ℤ_p`. -/
+def padicIntPreimage (g : AffineGroup ℚ_[p]) (U : CompactOpens ℚ_[p]) : Clopens ℤ_[p] :=
+  (U.toClopens.comap g.toContinuousMap).comap ⟨PadicInt.Coe.ringHom, continuous_coeRingHom⟩
+
+/-- A `p`-adic integer `z` lies in `padicIntPreimage g U` when `g • z ∈ U`. -/
+@[simp]
+theorem mem_padicIntPreimage {g : AffineGroup ℚ_[p]} {U : CompactOpens ℚ_[p]} {z : ℤ_[p]} :
+    z ∈ padicIntPreimage g U ↔ g • (z : ℚ_[p]) ∈ U := by
+  rw [padicIntPreimage, Clopens.mem_comap, ContinuousMap.coe_mk, Clopens.mem_comap,
+    toContinuousMap_apply, PadicInt.Coe.ringHom_apply, ← SetLike.mem_coe,
+    CompactOpens.coe_toClopens, SetLike.mem_coe]
+
+/-- `padicIntPreimage` takes the empty set to the empty set. -/
+@[simp]
+theorem padicIntPreimage_bot (g : AffineGroup ℚ_[p]) : padicIntPreimage g ⊥ = ⊥ := by
+  refine SetLike.ext fun z ↦ ?_
+  rw [mem_padicIntPreimage]
+  simp only [← SetLike.mem_coe, CompactOpens.coe_bot, Clopens.coe_bot, Set.mem_empty_iff_false]
+
+/-- `padicIntPreimage` preserves intersections. -/
+@[simp]
+theorem padicIntPreimage_inf (g : AffineGroup ℚ_[p]) (U V : CompactOpens ℚ_[p]) :
+    padicIntPreimage g (U ⊓ V) = padicIntPreimage g U ⊓ padicIntPreimage g V := by
+  refine SetLike.ext fun z ↦ ?_
+  rw [mem_padicIntPreimage, ← SetLike.mem_coe, ← SetLike.mem_coe, CompactOpens.coe_inf,
+    Clopens.coe_inf]
+  simp only [Set.mem_inter_iff, SetLike.mem_coe, mem_padicIntPreimage]
+
+/-- `padicIntPreimage` preserves unions. -/
+@[simp]
+theorem padicIntPreimage_sup (g : AffineGroup ℚ_[p]) (U V : CompactOpens ℚ_[p]) :
+    padicIntPreimage g (U ⊔ V) = padicIntPreimage g U ⊔ padicIntPreimage g V := by
+  refine SetLike.ext fun z ↦ ?_
+  rw [mem_padicIntPreimage, ← SetLike.mem_coe, ← SetLike.mem_coe, CompactOpens.coe_sup,
+    Clopens.coe_sup]
+  simp only [Set.mem_union, SetLike.mem_coe, mem_padicIntPreimage]
+
+/-- Some `φ^k` carries a compact open `U ⊆ ℚ_p` onto a clopen subset `V = p^k U` of `ℤ_p`. -/
+theorem exists_clopens_mem_iff_padicPhi_pow_inv_smul_mem (U : CompactOpens ℚ_[p]) :
+    ∃ (k : ℕ) (V : Clopens ℤ_[p]), (∀ x ∈ U, ‖padicPhi p ^ k • x‖ ≤ 1) ∧
+      ∀ z : ℤ_[p], z ∈ V ↔ (padicPhi p ^ k)⁻¹ • (z : ℚ_[p]) ∈ U := by
+  obtain ⟨k, hk⟩ := exists_forall_norm_padicPhi_pow_smul_le_one U.isCompact
+  exact ⟨k, padicIntPreimage (padicPhi p ^ k)⁻¹ U, hk, fun _ ↦ mem_padicIntPreimage⟩
+
+end CompactOpens
 
 /-- The translation part of `φ^m g φ^{-l}` is `p^m` times that of `g`. -/
 theorem toAdd_padicPhi_pow_mul_mul_inv_pow_left (m l : ℕ) (g : AffineGroup ℚ_[p]) :
