@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
-import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Testing a character of the spherical Hecke algebra
@@ -20,7 +19,8 @@ double coset operators. `Representation.hasSphericalCharacter_iff_of_isCosetSyst
 only a family of representatives covering all double cosets, using a finite system of
 left cosets for each. For the level algebra, the kernel of `x ↦ f x⁻¹` must act on the
 right as the scalar `χ f` for every Hecke function `f`
-(`Representation.hasSphericalCharacter_iff_rightAction`).
+(`Representation.hasSphericalCharacter_iff_rightAction`). The character passes to every
+subrepresentation with nonzero fixed vectors (`Representation.HasSphericalCharacter.of_injective`).
 -/
 
 public section
@@ -71,27 +71,26 @@ theorem HasSphericalCharacter.unique
   AlgHom.ext fun f ↦ eq_of_smul_eq_smul fun v : ↥(weightSpace (π.comp K.subtype) 1) ↦
     (h.heckeAction_apply f v).symm.trans (h'.heckeAction_apply f v)
 
+/-- **The character passes to every subrepresentation with nonzero `K`-fixed vectors**, and more
+generally to a representation with an injective intertwining map to `π`. -/
+theorem HasSphericalCharacter.of_injective (h : π.HasSphericalCharacter K χ)
+    (hσ : Nontrivial (weightSpace (σ.comp K.subtype) 1)) (T : IntertwiningMap σ π)
+    (hT : Function.Injective T) : σ.HasSphericalCharacter K χ := by
+  rw [hasSphericalCharacter_iff] at h ⊢
+  refine ⟨hσ, fun f w hw ↦ hT ?_⟩
+  rw [T.apply_heckeOp, map_smul]
+  refine h.2 f _ (mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun g hg ↦ ?_)
+  rw [← T.isIntertwining, mem_weightSpace_comp_subgroup_subtype_one_iff.1 hw g hg]
+
 /-- Transport the character through an equivalence of representations. -/
 theorem HasSphericalCharacter.map (h : π.HasSphericalCharacter K χ)
     (e : π.Equiv σ) : σ.HasSphericalCharacter K χ := by
-  rw [hasSphericalCharacter_iff] at h ⊢
-  have he (v : V) : e v ∈ weightSpace (σ.comp K.subtype) 1 ↔
-      v ∈ weightSpace (π.comp K.subtype) 1 := by
-    simpa only [Equiv.res_apply] using
-      (e.res K.subtype).apply_mem_weightSpace_iff (v := v) (c := 1)
-  rw [Submodule.nontrivial_iff_ne_bot, Submodule.ne_bot_iff] at h ⊢
-  obtain ⟨⟨v, hv, hv'⟩, hc⟩ := h
-  refine ⟨⟨e v, (he _).mpr hv, (map_ne_zero_iff e (EquivLike.injective e)).mpr hv'⟩, ?_⟩
-  intro f w hw
-  obtain ⟨x, rfl⟩ := EquivLike.surjective e w
-  have heq := heckeOperator_apply_map (ρ := π) (ρ' := σ)
-    f.isHeckeFunction.finite_support e.toIntertwiningMap.toLinearMap
-    (fun g _ ↦ IntertwiningMap.isIntertwining π σ e.toIntertwiningMap g) x
-  rw [π.heckeOperator_apply_eq_heckeOp f.isHeckeFunction.finite_support,
-    σ.heckeOperator_apply_eq_heckeOp f.isHeckeFunction.finite_support,
-    hc f x ((he x).mp hw), map_smul] at heq
-  simp only [IntertwiningMap.toLinearMap_apply, Equiv.coe_toIntertwiningMap] at heq
-  exact heq.symm
+  refine h.of_injective ?_ e.symm.toIntertwiningMap (EquivLike.injective e.symm)
+  have := h.nontrivial
+  rw [Submodule.nontrivial_iff_ne_bot, Submodule.ne_bot_iff] at this ⊢
+  obtain ⟨v, hv, hv'⟩ := this
+  exact ⟨e v, by simpa using (e.res K.subtype).apply_mem_weightSpace_iff.2 hv,
+    (map_ne_zero_iff e (EquivLike.injective e)).2 hv'⟩
 
 /-- Isomorphic representations have the same characters of the spherical Hecke algebra. -/
 theorem Equiv.hasSphericalCharacter_iff (e : π.Equiv σ) :
