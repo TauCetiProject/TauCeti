@@ -68,6 +68,10 @@ open WithConv
 
 variable {𝕜 G}
 
+/-- A shortcut to the additive group structure of `WithConv`. For a group `G` that is not compact,
+unification does not find it through `C(G, 𝕜)`. -/
+instance : AddCommGroup (CompactHeckeAlgebra 𝕜 G) := inferInstance
+
 variable (𝕜 G) in
 /-- The underlying continuous function of an element of the Hecke algebra, as a linear map. -/
 def toContinuousMap : CompactHeckeAlgebra 𝕜 G →ₗ[𝕜] C(G, 𝕜) :=

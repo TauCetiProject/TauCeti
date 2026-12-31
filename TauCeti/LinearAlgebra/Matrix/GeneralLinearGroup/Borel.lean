@@ -23,7 +23,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 -- Non-public: the order of `GL₂` over a finite field, and the number of units of a finite field,
 -- are used only inside the counting proofs, so downstream importers do not pay for them.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Charpoly
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
 
 /-!
@@ -195,15 +195,9 @@ theorem mem_iff {g : GL (Fin 2) R} :
 characteristic polynomial lies in the upper-triangular subgroup. -/
 theorem conj_notMem_of_irreducible_charpoly {g : GL (Fin 2) R} (hg : Irreducible g.val.charpoly)
     (y : GL (Fin 2) R) : y * g * y⁻¹ ∉ GL2Borel R := by
-  intro hy
-  let A := (y * g * y⁻¹).val
-  have hA : Irreducible A.charpoly := by simpa [A, Matrix.coe_units_inv] using hg
-  obtain ⟨j, i, hj, hi, hne⟩ := Matrix.exists_ne_zero_of_irreducible_charpoly
-    (p := fun j : Fin 2 ↦ j = 1) hA ⟨1, rfl⟩ ⟨0, by decide⟩
-  have hi0 : i = 0 := by fin_cases i <;> simp_all
-  subst j
-  subst i
-  exact hne (mem_iff.mp hy)
+  rw [GL2Borel, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
+  exact conj_notMem_blockTriangularGroup_of_irreducible_charpoly (i := 0) (j := 1)
+    Fin.zero_lt_one hg y
 
 /-- The lower-left entry of an element of the Borel subgroup vanishes. -/
 @[simp]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import TauCeti.InformationTheory.RenyiDivergence.Basic
+public import TauCeti.InformationTheory.RenyiDivergence.RenyiMeasure
 import TauCeti.Probability.Distributions.Gaussian.PDF
 
 /-!
@@ -20,6 +20,9 @@ completing the square: the weighted geometric mean `φ_{m₀}^α φ_{m₁}^(1-α
 `exp (α (α - 1) (m₀ - m₁)² / (2v))` times the density of `N(α m₀ + (1 - α) m₁, v)`
 (`TauCeti.Probability.gaussianPDF_rpow_mul_rpow_one_sub`), whose integral is `1`.
 
+For `α ≥ 0`, the same computation identifies the Rényi measure of order `α`, the normalized
+geometric mean of the two laws, as the Gaussian law `N(α m₀ + (1 - α) m₁, v)`.
+
 These are the values behind the Gaussian mechanism of Rényi differential privacy.
 
 ## Main results
@@ -28,6 +31,8 @@ These are the values behind the Gaussian mechanism of Rényi differential privac
   common nonzero variance, for every real order.
 * `TauCeti.renyiDiv_gaussianReal`: their Rényi divergence `ENNReal.ofReal (α (m₀ - m₁)² / (2v))`,
   for every order `α ≠ 1`; this is `α (m₀ - m₁)² / (2v)` for `0 ≤ α` and `0` for `α < 0`.
+* `TauCeti.renyiMeasure_gaussianReal`: their Rényi measure of order `α ≥ 0` is
+  `N(α m₀ + (1 - α) m₁, v)`.
 
 ## References
 
@@ -73,5 +78,32 @@ theorem renyiDiv_gaussianReal {α : ℝ} (hα : α ≠ 1) (m₀ m₁ : ℝ) {v :
     (by simp [hH]), hH, ENNReal.toReal_ofReal (Real.exp_pos _).le, Real.log_exp]
   congr 1
   field_simp [sub_ne_zero.mpr hα]
+
+/-- The Rényi measure of order `α ≥ 0` of the Gaussian laws `N(m₀, v)` and `N(m₁, v)` with a common
+nonzero variance `v` is the Gaussian law `N(α m₀ + (1 - α) m₁, v)`. -/
+theorem renyiMeasure_gaussianReal {α : ℝ} (hα : 0 ≤ α) (m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    renyiMeasure α (gaussianReal m₀ v) (gaussianReal m₁ v) =
+      gaussianReal (α * m₀ + (1 - α) * m₁) v := by
+  rcases eq_or_ne α 1 with rfl | hα1
+  · simp
+  have hR : renyiMeasureExponent α (gaussianReal m₀ v) (gaussianReal m₁ v) =
+      (1 - α) * (α * (m₀ - m₁) ^ 2 / (2 * v)) := by
+    rcases hα.eq_or_lt with rfl | hα0
+    · have hac := (gaussianReal_absolutelyContinuous m₁ hv).trans
+        (gaussianReal_absolutelyContinuous' m₀ hv)
+      simp [renyiMeasureExponent_zero_of_absolutelyContinuous hac]
+    · rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv hα0.ne', renyiDiv_gaussianReal hα1 m₀ m₁ hv,
+        ENNReal.toReal_ofReal (by positivity)]
+  rw [renyiMeasure_eq_withDensity (gaussianReal_absolutelyContinuous m₀ hv)
+    (gaussianReal_absolutelyContinuous m₁ hv), hR,
+    gaussianReal_of_var_ne_zero (α * m₀ + (1 - α) * m₁) hv]
+  -- The constant from completing the square is the inverse of the normalization.
+  have hexp : α * (α - 1) * (m₀ - m₁) ^ 2 / (2 * v) + (1 - α) * (α * (m₀ - m₁) ^ 2 / (2 * v)) =
+      0 := by ring
+  refine withDensity_congr_ae ?_
+  filter_upwards [rnDeriv_gaussianReal m₀ v, rnDeriv_gaussianReal m₁ v] with y h₀ h₁
+  rw [h₀, h₁, Probability.gaussianPDF_rpow_mul_rpow_one_sub m₀ m₁ v, mul_right_comm,
+    ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, hexp, Real.exp_zero,
+    ENNReal.ofReal_one, one_mul]
 
 end TauCeti

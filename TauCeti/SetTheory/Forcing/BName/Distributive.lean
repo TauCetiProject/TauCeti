@@ -24,8 +24,9 @@ for fewer than `κ` names `x i`, each forced into a ground set `y i`,
 
 the join ranging over the ground sequences `f`. This is the Boolean-valued form of the statement
 that a `<κ`-distributive forcing adds no new sequences of length less than `κ` of ground objects.
-Conversely, if every such family is decided, `B` satisfies the `<κ`-distributive law; so the law is
-equivalent to the absence of new short ground sequences. For subsets the corresponding statement
+Conversely, if `B` is no larger than the child-index universe and every such family is decided,
+`B` satisfies the `<κ`-distributive law; so for such `B` the law is equivalent to the absence of new
+short ground sequences. For subsets the corresponding statement
 is that under the `<κ`-distributive law every name forced to be a subset of a ground set with fewer
 than `κ` members is a join of canonical names of ground subsets; with countable distributivity and
 the ground set `ω` this says that no new reals are added.
@@ -42,10 +43,11 @@ distributive law of `B` is in turn equivalent to the distributivity of `P`
 * `TauCeti.Forcing.IsLtDistributiveLaw.iInf_memVal_toBName_eq_iSup`: under the `<κ`-distributive
   law, fewer than `κ` names forced into ground sets are decided simultaneously.
 * `TauCeti.Forcing.isLtDistributiveLaw_iff_iInf_memVal_toBName_le`: conversely, if all such
-  families are decided, the `<κ`-distributive law holds.
-* `TauCeti.Forcing.BName.iSup_inf_eqVal_mix_toBName`: the name mixing pairwise inequivalent
-  canonical names along a pairwise disjoint family takes the value of each canonical name exactly
-  on its coefficient.
+  families are decided, the `<κ`-distributive law holds, for `B` no larger than the child-index
+  universe.
+* `TauCeti.Forcing.BName.iSup_inf_eqVal_mix_toBName`: within the join of the coefficients, the name
+  mixing pairwise inequivalent canonical names along a pairwise disjoint family takes the value of
+  each canonical name exactly on its coefficient. Outside this join it can still equal one of them.
 * `TauCeti.Forcing.IsLtDistributiveLaw.iInf_himp_memVal_toBName_le_iSup_eqVal` and its countable
   case `TauCeti.Forcing.IsLtDistributiveLaw.iInf_himp_memVal_toBName_le_iSup_eqVal_of_countable`:
   no new subsets of small ground sets.

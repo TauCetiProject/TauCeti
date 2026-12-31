@@ -87,6 +87,12 @@ theorem partialSum_succ (X : ℕ → Ω → β) (n : ℕ) (ω : Ω) :
     partialSum X (n + 1) ω = partialSum X n ω + X n ω := by
   simp [partialSum_apply, sum_range_succ]
 
+/-- The partial sum as a function of the sample, indexed by all of `Fin n`. -/
+theorem partialSum_eq_sum_fin_val (X : ℕ → Ω → β) (n : ℕ) :
+    partialSum X n = fun ω ↦ ∑ i : Fin n, X i ω := by
+  funext ω
+  rw [partialSum_apply, Finset.sum_range]
+
 /-- For `k ≤ n`, the `k`-th partial sum is a function of the vector of the first `n` terms: it is
 the sum of its entries with index less than `k`. -/
 theorem partialSum_eq_sum_fin (X : ℕ → Ω → β) {n k : ℕ} (hk : k ≤ n) (ω : Ω) :

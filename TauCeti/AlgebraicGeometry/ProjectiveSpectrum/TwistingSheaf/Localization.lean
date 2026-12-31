@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
-public import TauCeti.RingTheory.GradedAlgebra.Localization
+import TauCeti.RingTheory.GradedAlgebra.Localization
 
 /-!
 # Twisting sheaves along localizations in degree zero
@@ -208,8 +208,11 @@ private theorem isLocallyFraction_localizationsInv (hM : ∀ m ∈ M, m ∈ 𝒜
   have hu (m : M) : IsUnit (f m) := IsLocalization.map_units B m
   obtain ⟨⟨e, m₀⟩, he : b * f m₀ = f e⟩ := IsLocalization.surj M b
   -- `r` and `s` are images of homogeneous elements of `A` of the same degrees, up to units
-  obtain ⟨a, ha, m₁, h₁⟩ := f.exists_mem_mul_eq_of_isLocalization hloc hM r.property
-  obtain ⟨c, hc, m₂, h₂⟩ := f.exists_mem_mul_eq_of_isLocalization hloc hM s.property
+  obtain ⟨a, ha, m₁, h₁⟩ :=
+    TauCeti.IsLocalization.exists_mem_mul_eq 𝒜 ℬ M (fun _ _ h ↦ f.map_mem h) hM r.property
+  obtain ⟨c, hc, m₂, h₂⟩ :=
+    TauCeti.IsLocalization.exists_mem_mul_eq 𝒜 ℬ M (fun _ _ h ↦ f.map_mem h) hM s.property
+  simp only [RingHom.algebraMap_toAlgebra, GradedRingHom.coe_toRingHom] at h₁ h₂
   -- the point over `z` lies in `D(b)` exactly when `z` lies in `D(e)`
   have hV' (z : U) (hz : e ∉ z.val.asHomogeneousIdeal.toIdeal) :
       z.val.extendOfIsLocalization hloc (hU z) ∈ V' :=
