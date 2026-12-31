@@ -227,34 +227,27 @@ private theorem specialize_mem_fixedBy [IsAlgClosed Ω] [CharZero E]
       rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]; group
     _ = e := by rw [h₂, h₁]
 
-/-- The step from `K(t)` to `K` for `t` transcendental over `K`. -/
-private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
-    (hΩ : ℵ₀ ≤ Algebra.trdeg E Ω)
+/-- Clearing denominators: if the vectors fixed over `K` span `V` and `y` is fixed over `K(s)`,
+there are a polynomial `d` and a polynomial `U` with coefficients in `V`, both with coefficients
+fixed over `K`, such that `d(s) ≠ 0` and `d(s) • y = U(s)`. -/
+private theorem exists_eval_smul_eq_eval [IsAlgClosed Ω] [CharZero E]
     (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
-    {K : IntermediateField E Ω} (hK : K.FG) {t : Ω} (ht : Transcendental K t) {w : V}
-    (hspan : Submodule.span Ω (fixedBy ρ (adj K t) : Set V) = ⊤)
-    (hw : w ∈ fixedBy ρ (adj K t)) :
-    w ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
-  obtain ⟨s, hs⟩ := exists_transcendental_of_trdeg_lt
-    ((hK.restrictScalars_adjoin (Set.finite_singleton t)).trdeg_lt_aleph0.trans_le hΩ)
-  have hle (K' : IntermediateField E Ω) (x : Ω) : K' ≤ adj K' x := le_of_isScalarTower
-  obtain ⟨σ, hσ, rfl⟩ := ht.exists_mem_fixingSubgroup_apply_eq
-    (hs.of_tower_top_of_subalgebra_le (hle K t))
+    {K : IntermediateField E Ω} {s : Ω} {y : V}
+    (hspan : Submodule.span Ω (fixedBy ρ K : Set V) = ⊤) (hy : y ∈ fixedBy ρ (adj K s)) :
+    ∃ (d : Ω[X]) (U : PolynomialModule Ω V), d.eval s ≠ 0 ∧
+      d.eval s • y = PolynomialModule.eval s U ∧
+      (∀ g ∈ K.fixingSubgroup, ∀ x, g (d.eval x) = d.eval (g x)) ∧
+      ∀ g ∈ K.fixingSubgroup, ∀ x,
+        ρ g (PolynomialModule.eval x U) = PolynomialModule.eval (g x) U := by
   let b := Module.Basis.ofSpan hspan.ge
-  have hb (i) : b i ∈ fixedBy ρ (adj K t) := Module.Basis.ofSpan_subset hspan.ge ⟨i, rfl⟩
-  set y := ρ σ w with hyw
-  have hy : y ∈ fixedBy ρ (adj K (σ t)) := ρ.invariants_comp_subtype_antitone
-    (fun g hg ↦ Subgroup.mem_map.2 ⟨σ⁻¹ * g * σ,
-      inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple hσ hg, by simp [mul_assoc]⟩)
-    ((ρ.map_invariants_comp_subtype σ _).le (Submodule.mem_map_of_mem hw))
-  have hrepr (i) : b.repr y i ∈ adj (adj K t) (σ t) := by
-    have : CharZero (adj (adj K t) (σ t)) :=
-      charZero_of_injective_algebraMap (algebraMap E _).injective
-    rw [← fixedField_fixingSubgroup (adj (adj K t) (σ t)), mem_fixedField_iff]
-    exact fun g hg ↦ (b.isFixedPt_iff_forall_repr fun j ↦
-      isFixedPt_toSemilinearMap hsemi (fixingSubgroup_antitone (hle _ _) hg) (hb j)).1
-        (isFixedPt_toSemilinearMap hsemi (fixingSubgroup_antitone
-          (TauCeti.IntermediateField.restrictScalars_adjoin_le_of_le (hle K t) {σ t}) hg) hy) i
+  have hb (i) : b i ∈ fixedBy ρ K := Module.Basis.ofSpan_subset hspan.ge ⟨i, rfl⟩
+  -- The coordinates of `y` are fixed by the automorphisms over `K(s)`, so they lie in `K(s)`.
+  have hrepr (i) : b.repr y i ∈ adj K s := by
+    have : CharZero (adj K s) := charZero_of_injective_algebraMap (algebraMap E _).injective
+    rw [← fixedField_fixingSubgroup (adj K s), mem_fixedField_iff]
+    exact fun g hg ↦ (b.isFixedPt_iff_forall_repr fun j ↦ isFixedPt_toSemilinearMap hsemi
+      (fixingSubgroup_antitone le_of_isScalarTower hg) (hb j)).1
+        (isFixedPt_toSemilinearMap hsemi hg hy) i
   obtain ⟨q, P, hq, hsy⟩ :=
     b.exists_aeval_smul_eq_sum_of_repr_mem fun i ↦ (mem_restrictScalars E).1 (hrepr i)
   let d : Ω[X] := q.map (algebraMap _ Ω)
@@ -264,24 +257,51 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
   have hU (x : Ω) :
       PolynomialModule.eval x U = ∑ i ∈ (b.repr y).support, aeval x (P i) • b i := by
     simp [U, eval_map_algebraMap]
+  exact ⟨d, U, by rwa [hd], by rwa [hd, hU],
+    fun g hg x ↦ by simp only [hd, apply_aeval_of_mem_fixingSubgroup hg],
+    fun g hg x ↦ by simp only [hU, map_sum, hsemi, apply_aeval_of_mem_fixingSubgroup hg,
+      mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 (hb _) hg)]⟩
+
+/-- The step from `K(t)` to `K` for `t` transcendental over `K`. -/
+private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
+    (hΩ : ℵ₀ ≤ Algebra.trdeg E Ω)
+    (hsemi : ∀ (g : Gal(Ω/E)) (a : Ω) (v : V), ρ g (a • v) = g a • ρ g v)
+    {K : IntermediateField E Ω} (hK : K.FG) {t : Ω} (ht : Transcendental K t) {w : V}
+    (hspan : Submodule.span Ω (fixedBy ρ (adj K t) : Set V) = ⊤)
+    (hw : w ∈ fixedBy ρ (adj K t)) :
+    w ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
+  -- Move `t` to an element `σ t` transcendental over `K(t)`. Then `y = σ w` is fixed over `K(σ t)`.
+  obtain ⟨s, hs⟩ := exists_transcendental_of_trdeg_lt
+    ((hK.restrictScalars_adjoin (Set.finite_singleton t)).trdeg_lt_aleph0.trans_le hΩ)
+  have hle : K ≤ adj K t := le_of_isScalarTower
+  obtain ⟨σ, hσ, rfl⟩ := ht.exists_mem_fixingSubgroup_apply_eq
+    (hs.of_tower_top_of_subalgebra_le hle)
+  set y := ρ σ w with hyw
+  have hy : y ∈ fixedBy ρ (adj K (σ t)) := ρ.invariants_comp_subtype_antitone
+    (fun g hg ↦ Subgroup.mem_map.2 ⟨σ⁻¹ * g * σ,
+      inv_mul_mul_mem_fixingSubgroup_restrictScalars_adjoin_simple hσ hg, by simp [mul_assoc]⟩)
+    ((ρ.map_invariants_comp_subtype σ _).le (Submodule.mem_map_of_mem hw))
+  -- Write `d(σ t) • y = U(σ t)`. The values of `U` at the points `c` of `K` with `d(c) ≠ 0` lie in
+  -- the span of the vectors fixed over `K`.
+  obtain ⟨d, U, hds, hsy, hd, hU⟩ := exists_eval_smul_eq_eval hsemi hspan <|
+    ρ.invariants_comp_subtype_antitone (fixingSubgroup_antitone <|
+      TauCeti.IntermediateField.restrictScalars_adjoin_le_of_le hle {σ t}) hy
   have hUK (c : Ω) (hc : c ∈ (K : Set Ω) \ {x | IsRoot d x}) :
       PolynomialModule.eval c U ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
     have hdc : d.eval c ≠ 0 := by simpa [IsRoot.def] using hc.2
-    have := specialize_mem_fixedBy hΩ hsemi hK ht hs (d := d) (U := U)
-      (fun g hg x ↦ by simp only [hd, apply_aeval_of_mem_fixingSubgroup hg])
-      (fun g hg x ↦ by simp only [hU, map_sum, hsemi, apply_aeval_of_mem_fixingSubgroup hg,
-        mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 (hb _) hg)])
-      hy (by rwa [hd, hU]) hc.1 hdc
     rw [← smul_inv_smul₀ hdc (PolynomialModule.eval c U)]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span this)
+    exact Submodule.smul_mem _ _ <| Submodule.subset_span <|
+      specialize_mem_fixedBy hΩ hsemi hK ht hs hd hU hy hsy hc.1 hdc
+  -- There are infinitely many such points, so the value of `U` at `σ t` lies in this span too.
   have hinf : ((K : Set Ω) \ {x | IsRoot d x}).Infinite := by
     have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap E Ω).injective
     refine Set.Infinite.sdiff (Set.infinite_of_injective_forall_mem
       (Nat.cast_injective (R := Ω)) fun n ↦ _root_.natCast_mem K n)
-      (finite_setOfPred_isRoot fun h ↦ hq (by rw [← hd, h, eval_zero]))
+      (finite_setOfPred_isRoot fun h ↦ hds (by rw [h, eval_zero]))
   have hys : y ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
-    rw [← inv_smul_smul₀ hq y, hsy, ← hU]
+    rw [← inv_smul_smul₀ hds y, hsy]
     exact Submodule.smul_mem _ _ (PolynomialModule.eval_mem_of_infinite hinf hUK _)
+  -- As `σ` fixes `K`, the span is stable under `σ⁻¹`, which carries `y` back to `w`.
   let f := ρ.toSemilinearMap σ⁻¹ (σ := ((σ⁻¹ : Gal(Ω/E)) : Ω →+* Ω)) (by simpa using hsemi σ⁻¹)
   have hw' := Submodule.mapsTo_span (f := f)
     (fun v hv ↦ by rwa [isFixedPt_toSemilinearMap hsemi (inv_mem hσ) hv]) hys
