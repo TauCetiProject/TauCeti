@@ -90,9 +90,6 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
     PointMeasure.measurable_toMeasure.comp measurable_snd
   set ν := Measure.intensity P fun ω ↦ (N ω : Measure S)
   have hΘν := h.intensity_eq.symm
-  have hw := measurableSet_spanningSets ν
-  have hu := iUnion_spanningSets ν
-  have hf := measure_spanningSets_lt_top ν
   have hcl : Λ.bind (fun c ↦ Measure.factorialMomentMeasure (K c) (fun ξ ↦ (ξ : Measure S)) 2) =
       (Λ ⊗ₘ K).factorialMomentMeasure (fun p ↦ (p.2 : Measure S)) 2 := by
     have hs : (Λ ⊗ₘ K).map Prod.snd = Λ.bind K := Measure.snd_compProd Λ K
@@ -100,10 +97,12 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
       rw [← hs, Measure.bind_map measurable_snd.aemeasurable
         PointMeasure.measurable_toMeasure.aemeasurable]
       exact hΘν
-    have ha := Measure.aemeasurable_factorialMeasure_two
-      PointMeasure.measurable_toMeasure.aemeasurable (.of_forall fun ξ ↦ ξ.isIntegerValued)
-      hw hu (Measure.ae_forall_measure_lt_top_of_bind
-        PointMeasure.measurable_toMeasure.aemeasurable (by rw [hi]; exact hf))
+    have : SigmaFinite ((Λ.bind K).bind fun ξ ↦ (ξ : Measure S)) := by
+      rw [hi]
+      infer_instance
+    have ha := Measure.aemeasurable_factorialMeasure_two_of_sigmaFinite_bind
+      (Q := Λ.bind K) PointMeasure.measurable_toMeasure.aemeasurable
+      (.of_forall fun ξ ↦ ξ.isIntegerValued)
     simp only [Measure.factorialMomentMeasure_def]
     rw [← Measure.bind_bind K.aemeasurable ha, ← hs,
       Measure.bind_map measurable_snd.aemeasurable (hs.symm ▸ ha)]
@@ -114,16 +113,22 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
   ext C hC
   have hm : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
     (PointMeasure.measurable_toMeasure.comp h.measurable).aemeasurable
-  have hp := Measure.factorialMomentMeasure_two_add_intensity hZ.aemeasurable
-    (.of_forall fun p ↦ p.2.isIntegerValued) hw hu
-    (Measure.ae_forall_measure_lt_top_of_bind hZ.aemeasurable (by rw [hΘν]; exact hf)) hC
+  have hσ : SigmaFinite ((Λ ⊗ₘ K).bind fun p ↦ (p.2 : Measure S)) := by
+    rw [hΘν]
+    infer_instance
+  have hσN : SigmaFinite (P.bind fun ω ↦ (N ω : Measure S)) := by
+    rw [← Measure.intensity_def]
+    infer_instance
+  have hi : ∀ᵐ p ∂(Λ ⊗ₘ K), (p.2 : Measure S).IsIntegerValued :=
+    .of_forall fun p ↦ p.2.isIntegerValued
+  have hiN : ∀ᵐ ω ∂P, (N ω : Measure S).IsIntegerValued := .of_forall fun ω ↦ (N ω).isIntegerValued
+  have hp := Measure.factorialMomentMeasure_two_add_intensity hZ.aemeasurable hi
+    (Measure.ae_sigmaFinite_of_bind hZ.aemeasurable)
+    (Measure.aemeasurable_factorialMeasure_two_of_sigmaFinite_bind hZ.aemeasurable hi) hC
   rw [Measure.intensity_def, hΘν] at hp
   rw [add_apply, add_apply, add_apply, Measure.map_apply (by fun_prop) hC,
-    Measure.factorialMomentMeasure_two_add_intensity hm
-      (.of_forall fun ω ↦ (N ω).isIntegerValued)
-      hw hu (Measure.ae_forall_measure_lt_top_of_bind hm
-        (by rw [← Measure.intensity_def]; exact hf))
-      hC,
+    Measure.factorialMomentMeasure_two_add_intensity hm hiN (Measure.ae_sigmaFinite_of_bind hm)
+      (Measure.aemeasurable_factorialMeasure_two_of_sigmaFinite_bind hm hiN) hC,
     add_right_comm, hp,
     ← (measurePreserving_finTwoArrow ν).symm.measure_preimage_equiv]
   simp_rw [hN]

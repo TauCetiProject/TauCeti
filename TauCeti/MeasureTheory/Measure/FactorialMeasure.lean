@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Sub
 import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Configuration
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Pi
-import TauCeti.MeasureTheory.Constructions.Pi.Append
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
@@ -173,18 +172,15 @@ theorem factorialMeasure_restrict [SFinite μ] {W : Set X} (hW : MeasurableSet W
 diagonal, with the subtraction `Measure.sub`. -/
 theorem factorialMeasure_two_eq_pi_sub_map [SigmaFinite μ] :
     μ.factorialMeasure 2 = (Measure.pi fun _ ↦ μ) - μ.map fun x _ ↦ x := by
-  have hc : Measurable fun (x : X) (_ : Fin 1) ↦ x := by fun_prop
-  have h1 : (μ.map fun x (_ : Fin 1) ↦ x) = Measure.pi fun _ ↦ μ := by
-    have he : ⇑(MeasurableEquiv.funUnique (Fin 1) X).symm = fun x _ ↦ x := by
-      funext x i
-      simp [MeasurableEquiv.funUnique_symm_apply]
-    rw [← he]
-    exact (measurePreserving_funUnique μ (Fin 1)).symm.map_eq
-  rw [factorialMeasure_succ, factorialMeasure_one, Fin.sum_univ_one,
-    map_map (measurable_finSnoc_apply_self _) hc, h1,
-    (measurePreserving_finSnoc (fun _ : Fin 2 ↦ μ)).map_eq]
-  exact congrArg (fun f ↦ (Measure.pi fun _ : Fin 2 ↦ μ) - μ.map f)
-    (funext fun x ↦ Fin.snoc_init_self (q := fun _ : Fin 2 ↦ x))
+  have hp : (fun p : X × X ↦ ![p.1, p.2]) = MeasurableEquiv.finTwoArrow.symm := by
+    funext p
+    apply MeasurableEquiv.finTwoArrow.injective
+    rw [MeasurableEquiv.apply_symm_apply]
+    rfl
+  have hd : (fun x : X ↦ ![x, x]) = fun x _ ↦ x := by
+    funext x i
+    fin_cases i <;> rfl
+  rw [factorialMeasure_two, hp, hd, (measurePreserving_finTwoArrow μ).symm.map_eq]
 
 /-- **Pairs of points of an integer-valued measure.** For a σ-finite integer-valued measure `μ`, the
 product `μ ⊗ μ`, which counts all pairs of points of `μ`, is the sum of the second factorial power,
@@ -193,20 +189,8 @@ arbitrary measurable space, so `μ` need not be a sum of point masses. -/
 theorem IsIntegerValued.factorialMeasure_two_add_map {μ : Measure X} [SigmaFinite μ]
     (hμ : μ.IsIntegerValued) :
     μ.factorialMeasure 2 + μ.map (fun x _ ↦ x) = Measure.pi fun _ ↦ μ := by
-  have hdiag : Measurable fun (x : X) (_ : Fin 2) ↦ x := by fun_prop
-  -- It suffices to compare the restrictions to the boxes of the spanning sets.
-  refine ext_of_iUnion_eq_univ (s := fun n ↦ univ.pi fun _ ↦ spanningSets μ n) ?_ fun n ↦ ?_
-  · rw [iUnion_univ_pi_of_monotone fun _ ↦ monotone_spanningSets μ, iUnion_spanningSets,
-      Set.pi_univ]
-  have hW := measurableSet_spanningSets μ n
-  have hbox : MeasurableSet (univ.pi fun _ : Fin 2 ↦ spanningSets μ n) := .univ_pi fun _ ↦ hW
-  have : IsFiniteMeasure (μ.restrict (spanningSets μ n)) :=
-    isFiniteMeasure_restrict.2 (measure_spanningSets_lt_top μ n).ne
-  have hpre : (fun (x : X) (_ : Fin 2) ↦ x) ⁻¹' (univ.pi fun _ ↦ spanningSets μ n) =
-      spanningSets μ n := by ext; simp
-  rw [restrict_add, ← factorialMeasure_restrict _ hW, restrict_map hdiag hbox, hpre,
-    restrict_pi_pi, factorialMeasure_two_eq_pi_sub_map]
-  exact sub_add_cancel_of_le hμ.restrict.map_diag_le_pi
+  rw [factorialMeasure_two_eq_pi_sub_map]
+  exact sub_add_cancel_of_le_measure hμ.map_diag_le_pi
 
 /-- On a measurable set of pairs, the second factorial power plus the mass of its diagonal
 preimage equals the product measure under the identification of pairs with two-tuples. -/

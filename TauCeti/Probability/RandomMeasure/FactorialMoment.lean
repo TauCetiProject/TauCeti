@@ -69,6 +69,8 @@ finite families of pairwise disjoint relatively compact measurable windows.
   one-entry tuples.
 * `MeasureTheory.Measure.aemeasurable_factorialMeasure_two` gives almost everywhere measurability
   of the second factorial power under the cover assumptions above.
+  `MeasureTheory.Measure.aemeasurable_factorialMeasure_two_of_sigmaFinite_bind` obtains this
+  cover from a σ-finite mixture.
 * `MeasureTheory.Measure.factorialMomentMeasure_two_add_intensity` recovers the second moment
   measure by adding the diagonal image of the intensity to the second factorial moment measure.
 * `MeasureTheory.Measure.factorialMomentMeasure_restrict`: for almost everywhere s-finite `N` with
@@ -402,17 +404,24 @@ theorem aemeasurable_factorialMeasure_two (hZ : AEMeasurable Z Q)
   exact (hp.comp hY).aemeasurable.congr (hae.symm.mono fun a ha ↦
     congrArg (fun μ : Measure S ↦ μ.factorialMeasure 2) ha)
 
-/-- For an almost everywhere measurable random measure with integer values almost surely and
-almost surely finite mass on each set of a countable measurable cover, the second moment measure
-is the sum of the second factorial moment measure and the image of the intensity on the diagonal. -/
+/-- The second factorial power of an almost surely integer-valued random measure with
+σ-finite mixture is almost everywhere measurable. -/
+theorem aemeasurable_factorialMeasure_two_of_sigmaFinite_bind [SigmaFinite (Q.bind Z)]
+    (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) :
+    AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q :=
+  aemeasurable_factorialMeasure_two hZ hi (measurableSet_spanningSets (Q.bind Z))
+    (iUnion_spanningSets _) (ae_forall_measure_lt_top_of_bind hZ (measure_spanningSets_lt_top _))
+
+/-- For an almost everywhere measurable random measure that is almost surely σ-finite
+and integer-valued and has almost everywhere measurable second factorial power, the second moment
+measure equals the second factorial moment measure plus the diagonal image of the intensity. -/
 theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
-    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (hm : ∀ n, MeasurableSet (W n))
-    (hu : ⋃ n, W n = univ) (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞)
+    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (hσ : ∀ᵐ a ∂Q, SigmaFinite (Z a))
+    (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)
     {C : Set (Fin 2 → S)} (hC : MeasurableSet C) :
     Q.factorialMomentMeasure Z 2 C + Q.intensity Z ((fun x _ ↦ x) ⁻¹' C) =
       ∫⁻ a, (Z a).prod (Z a)
         (MeasurableEquiv.finTwoArrow.symm ⁻¹' C) ∂Q := by
-  have hp := aemeasurable_factorialMeasure_two hZ hi hm hu hw
   have hdiag : MeasurableSet ((fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' C) :=
     measurableSet_preimage (by fun_prop) hC
   rw [factorialMomentMeasure_def, Measure.bind_apply hC hp]
@@ -421,8 +430,7 @@ theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
     (Measure.measurable_coe hC).comp_aemeasurable hp
   rw [← lintegral_add_left' hpC]
   refine lintegral_congr_ae ?_
-  filter_upwards [hw, hi] with a ha hai
-  have : SigmaFinite (Z a) := ⟨⟨⟨W, fun _ ↦ trivial, ha, hu⟩⟩⟩
+  filter_upwards [hσ, hi] with a ha hai
   exact hai.factorialMeasure_two_add_preimage hC
 
 variable [IsFiniteMeasure Q] {A : Set S}
@@ -430,12 +438,11 @@ variable [IsFiniteMeasure Q] {A : Set S}
 /-- A finite second factorial moment on a measurable window implies finite intensity there. -/
 theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
     (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued)
-    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
-    (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) (hA : MeasurableSet A)
+    (hσ : ∀ᵐ a ∂Q, SigmaFinite (Z a)) (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)
+    (hA : MeasurableSet A)
     (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
     Q.intensity Z A ≠ ∞ := by
   have hbox : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
-  have hp := aemeasurable_factorialMeasure_two hZ hi hm hu hw
   rw [factorialMomentMeasure_def, bind_apply hbox hp] at hfin₂
   rw [intensity_apply hZ hA]
   refine ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
@@ -444,8 +451,7 @@ theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
       exact ENNReal.mul_ne_top (by simp) (measure_ne_top _ _), hfin₂⟩) ?_
   rw [← lintegral_add_left measurable_const]
   refine lintegral_mono_ae ?_
-  filter_upwards [hi, hw] with a hai ha
-  have : SigmaFinite (Z a) := ⟨⟨⟨W, fun _ ↦ trivial, ha, hu⟩⟩⟩
+  filter_upwards [hi, hσ] with a hai ha
   -- Cancel the diagonal mass only on finite pieces of the window.
   let B n := A ∩ spanningSets (Z a) n
   have hB : Monotone B := fun _ _ h ↦ inter_subset_inter_right _ (monotone_spanningSets _ h)
@@ -472,24 +478,23 @@ theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
 integrable and its second moment equals the second factorial moment plus the intensity. -/
 private theorem memLp_two_toReal_and_integral_sq
     (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued)
-    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
-    (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) (hA : MeasurableSet A)
+    (hσ : ∀ᵐ a ∂Q, SigmaFinite (Z a)) (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)
+    (hA : MeasurableSet A)
     (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
     MemLp (fun a ↦ (Z a A).toReal) 2 Q ∧
       (∫ a, (Z a A).toReal ^ 2 ∂Q) =
         (Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A)).toReal +
         (Q.intensity Z A).toReal := by
-  have hfin := hZ.intensity_ne_top_of_factorialMomentMeasure_ne_top hi hm hu hw hA hfin₂
+  have hfin := hZ.intensity_ne_top_of_factorialMomentMeasure_ne_top hi hσ hp hA hfin₂
   have hbox : MeasurableSet (univ.pi fun _ : Fin 2 ↦ A) := .univ_pi fun _ ↦ hA
   have hd : (fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' (univ.pi fun _ ↦ A) = A := by ext; simp
-  have he := factorialMomentMeasure_two_add_intensity hZ hi hm hu hw hbox
+  have he := factorialMomentMeasure_two_add_intensity hZ hi hσ hp hbox
   rw [hd] at he
   have hs : (∫⁻ a, Z a A ^ 2 ∂Q) =
       Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) + Q.intensity Z A := by
     rw [he]
     refine lintegral_congr_ae ?_
-    filter_upwards [hw] with a ha
-    have : SigmaFinite (Z a) := ⟨⟨⟨W, fun _ ↦ trivial, ha, hu⟩⟩⟩
+    filter_upwards [hσ] with a ha
     rw [(measurePreserving_finTwoArrow (Z a)).symm.measure_preimage_equiv, pi_pi,
       Fin.prod_univ_two, sq]
   have hmA : AEMeasurable (fun a ↦ Z a A ^ 2) Q :=
@@ -505,22 +510,22 @@ private theorem memLp_two_toReal_and_integral_sq
 /-- Finite second factorial moment on a window gives square integrability of its real count. -/
 theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
     (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued)
-    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
-    (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) (hA : MeasurableSet A)
+    (hσ : ∀ᵐ a ∂Q, SigmaFinite (Z a)) (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)
+    (hA : MeasurableSet A)
     (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
     MemLp (fun a ↦ (Z a A).toReal) 2 Q :=
-  (memLp_two_toReal_and_integral_sq hZ hi hm hu hw hA hfin₂).1
+  (memLp_two_toReal_and_integral_sq hZ hi hσ hp hA hfin₂).1
 
 /-- The second moment of the real count equals the second factorial moment plus the intensity. -/
 theorem _root_.AEMeasurable.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity
     (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued)
-    (hm : ∀ n, MeasurableSet (W n)) (hu : ⋃ n, W n = univ)
-    (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) (hA : MeasurableSet A)
+    (hσ : ∀ᵐ a ∂Q, SigmaFinite (Z a)) (hp : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q)
+    (hA : MeasurableSet A)
     (hfin₂ : Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A) ≠ ∞) :
     (∫ a, (Z a A).toReal ^ 2 ∂Q) =
       (Q.factorialMomentMeasure Z 2 (univ.pi fun _ ↦ A)).toReal +
       (Q.intensity Z A).toReal :=
-  (memLp_two_toReal_and_integral_sq hZ hi hm hu hw hA hfin₂).2
+  (memLp_two_toReal_and_integral_sq hZ hi hσ hp hA hfin₂).2
 
 end Pairs
 

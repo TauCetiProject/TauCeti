@@ -23,7 +23,9 @@ subtraction, not a separate definition.
 
 Subtracting a σ-finite summand recovers the other summand
 (`MeasureTheory.Measure.add_sub_cancel_of_sigmaFinite`), which extends Mathlib's
-`MeasureTheory.Measure.add_sub_cancel` for a finite one.
+`MeasureTheory.Measure.add_sub_cancel` for a finite one. In the other direction,
+`MeasureTheory.Measure.sub_add_cancel_of_le_measure` shows that subtracting a dominated
+measure and adding it back recovers the original measure without any finiteness assumption.
 
 ## References
 
@@ -49,6 +51,17 @@ theorem add_sub_cancel_of_sigmaFinite (μ ν : Measure X) [SigmaFinite ν] : μ 
     isFiniteMeasure_restrict.2 (measure_spanningSets_lt_top ν n).ne
   rw [restrict_sub_eq_restrict_sub_restrict (measurableSet_spanningSets ν n), restrict_add,
     Measure.add_sub_cancel]
+
+/-- Subtracting a dominated measure and adding it back recovers the original measure,
+even when the subtracted measure has infinite mass. -/
+theorem sub_add_cancel_of_le_measure {μ ν : Measure X} (h : ν ≤ μ) : μ - ν + ν = μ := by
+  ext s hs
+  by_cases hf : ν s = ∞
+  · have hμ : μ s = ∞ := top_unique (hf ▸ h s : ∞ ≤ μ s)
+    simp [hf, hμ]
+  have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hf
+  rw [← restrict_apply_self, restrict_add, restrict_sub_eq_restrict_sub_restrict hs,
+    sub_add_cancel_of_le (restrict_mono Subset.rfl h), restrict_apply_self]
 
 /-- Subtracting a dominated finite measure in measurable families is measurable. -/
 theorem _root_.Measurable.measure_sub {α : Type*} [MeasurableSpace α]
