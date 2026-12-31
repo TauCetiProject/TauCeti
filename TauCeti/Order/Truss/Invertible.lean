@@ -178,31 +178,41 @@ lemma isInvertible_rel [Nonempty T] (f : t.Iso s) :
   (isInvertible_iff _).2 ⟨f.symm.rel, f.symm.isBordism_rel, f.rel_comp_rel_symm,
     f.rel_symm_comp_rel⟩
 
+
 /-- If a composite of bordisms is the identity, the singular functions compose to the identity. -/
 private lemma singFun_comp_eq_id [Finite S] {R' : S → T → Prop} (h : t.IsBordism s R)
-    (h' : s.IsBordism t R') (hc : Comp R R' = (· ≤ ·)) [Nonempty T] :
+    (h' : s.IsBordism t R')
+    (hc : Comp R R' = (· ≤ ·)) [Nonempty T] :
     h'.singFun ∘ h.singFun = id := by
   refine funext fun a => Subtype.ext ?_
-  have hle : (a : T) ≤ (h.comp h').singFun a := by
-    have := (h.comp h').rel_singFun a
-    rwa [hc] at this
-  rw [singFun_comp] at hle ⊢
-  exact (hle.eq_or_lt.resolve_right fun hlt =>
-    notMem_reg_iff.2 a.property (t.mem_reg_of_lt hlt)).symm
+  have hcomp := h.singFun_comp h'
+  have hval : ((h.comp h').singFun a : T) = a := by
+    have hle : (a : T) ≤ (h.comp h').singFun a := by
+      simp [hc]
+    exact (hle.eq_or_lt.resolve_right fun hlt =>
+      notMem_reg_iff.2 a.property (t.mem_reg_of_lt hlt)).symm
+  simpa [hcomp] using hval
 
 /-- If a composite of bordisms is the identity of the source, the regular functions compose to
 the identity. -/
-private lemma regFun_comp_eq_id {R' : S → T → Prop} (h : t.IsBordism s R) (h' : s.IsBordism t R')
+private lemma regFun_comp_eq_id {R' : S → T → Prop} (h : t.IsBordism s R)
+    (h' : s.IsBordism t R')
     (hc : Comp R' R = (· ≤ ·)) [Finite T] :
     h'.regFun ∘ h.regFun = id := by
   refine funext fun b => Subtype.ext ?_
+  have hcomp := h'.regFun_comp h
   have hle : ((h'.comp h).regFun b : S) ≤ b := by
-    have := (h'.comp h).rel_regFun b
-    rwa [hc] at this
-  rw [regFun_comp] at hle ⊢
-  exact hle.eq_or_lt.resolve_right fun hlt =>
-    notMem_sing_iff.2 b.property (s.mem_sing_of_lt hlt)
+    simpa [hc] using (h'.comp h).rel_regFun b
+  have hval : ((h'.comp h).regFun b : S) = b :=
+    hle.eq_or_lt.resolve_right fun hlt =>
+      notMem_sing_iff.2 b.property (s.mem_sing_of_lt hlt)
+  simpa [hcomp] using hval
 
+end IsBordism
+
+/-! ### Classification of invertible bordisms -/
+
+section Finite
 /-- An invertible bordism of finite 1-trusses has bijective singular function
 `sing_R : sing T → sing S` and bijective regular function `reg^R : reg S → reg T`. -/
 theorem bijective_singFun_regFun_of_isInvertible [Finite T] [Finite S] (h : t.IsBordism s R)
@@ -287,7 +297,7 @@ private lemma eq_of_monotone_bijective_sing {f g : t.sing → s.sing}
 /-- An invertible bordism of finite 1-trusses has bijective singular and regular functions. -/
 private lemma card_eq_of_isInvertible (h : t.IsBordism s R) (hinv : h.IsInvertible) :
     Nat.card T = Nat.card S := by
-  obtain ⟨hsing, hreg⟩ := bijective_singFun_regFun_of_isInvertible h hinv
+  obtain ⟨hsing, hreg⟩ := h.bijective_singFun_regFun_of_isInvertible hinv
   classical
   have hsT : Nat.card t.sing = Nat.card s.sing :=
     Nat.card_congr (Equiv.ofBijective _ hsing)
@@ -310,7 +320,7 @@ theorem IsBordism.exists_iso_rel_of_isInvertible (h : t.IsBordism s R) (hinv : h
   have : Nonempty S := ⟨b⟩
   let := Fintype.ofFinite (α := T)
   let := Fintype.ofFinite (α := S)
-  obtain ⟨hsing, _⟩ := bijective_singFun_regFun_of_isInvertible h hinv
+  obtain ⟨hsing, _⟩ := h.bijective_singFun_regFun_of_isInvertible hinv
   have hcards : Nat.card T = Nat.card S := card_eq_of_isInvertible h hinv
   obtain ⟨R', h', _, _⟩ := (IsBordism.isInvertible_iff h).1 hinv
   have hdim : t.dim t.endMin = s.dim s.endMin :=
