@@ -77,39 +77,35 @@ theorem euler_one : euler 1 = X - C 2⁻¹ := by
   simp
 
 /-- `E₂ = X² - X`. -/
-@[simp]
 theorem euler_two : euler 2 = X ^ 2 - X := by
   refine Polynomial.funext fun x => ?_
   simp [euler_def 2, sum_range_succ]
   ring
 
 /-- `E₃ = X³ - (3/2) X² + 1/4`. -/
-@[simp]
 theorem euler_three : euler 3 = X ^ 3 - C (3 / 2) * X ^ 2 + C 4⁻¹ := by
   refine Polynomial.funext fun x => ?_
-  simp [euler_def 3, sum_range_succ, Nat.choose]
+  simp [euler_def 3, euler_two, sum_range_succ, Nat.choose]
   ring
 
 /-- `E₄ = X⁴ - 2 X³ + X`. -/
-@[simp]
 theorem euler_four : euler 4 = X ^ 4 - 2 * X ^ 3 + X := by
   refine Polynomial.funext fun x => ?_
-  simp [euler_def 4, sum_range_succ, Nat.choose]
+  simp [euler_def 4, euler_two, euler_three, sum_range_succ, Nat.choose]
   ring
 
 /-- `E₅ = X⁵ - (5/2) X⁴ + (5/2) X² - 1/2`. -/
-@[simp]
 theorem euler_five :
     euler 5 = X ^ 5 - C (5 / 2) * X ^ 4 + C (5 / 2) * X ^ 2 - C 2⁻¹ := by
   refine Polynomial.funext fun x => ?_
-  simp [euler_def 5, sum_range_succ, Nat.choose]
+  simp [euler_def 5, euler_two, euler_three, euler_four, sum_range_succ, Nat.choose]
   ring
 
 /-- The factorization `E₅ = (X - 1/2) (X² - X - 1)²` (DLMF §24.12(iv)). In particular the two
 real zeros `(1 ± √5)/2` of `E₅` are double. -/
 theorem euler_five_eq_mul_sq : euler 5 = (X - C 2⁻¹) * (X ^ 2 - X - 1) ^ 2 := by
   refine Polynomial.funext fun x => ?_
-  simp
+  simp [euler_five]
   ring
 
 /-- The recurrence `∑_{k ≤ n} (n choose k) Eₖ + Eₙ = 2 Xⁿ` (DLMF 24.5.2). -/
@@ -130,9 +126,8 @@ private theorem degree_C_mul_sum_lt (n : ℕ) (ih : ∀ k < n, (euler k).natDegr
   exact (degree_le_of_natDegree_le (ih k (mem_range.1 hk)).le).trans_lt
     (WithBot.coe_lt_coe.2 (mem_range.1 hk))
 
--- `↓`: fire before `euler_one`, …, `euler_five` expand a concrete `Eₙ` inside `natDegree`.
 /-- `Eₙ` has degree `n`. -/
-@[simp↓]
+@[simp]
 theorem natDegree_euler (n : ℕ) : (euler n).natDegree = n := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>

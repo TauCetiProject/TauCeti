@@ -60,12 +60,12 @@ theorem not_exists_monicThreeTerm_euler {R : Type*} [CommRing R] [Algebra ℚ R]
   -- `E₂` and `E₄` vanish at `0` and at `1`, while `E₃(0) = 1/4 = -E₃(1)`.
   have h0 := congrArg (eval 0) hrec
   have h1 := congrArg (eval 1) hrec
-  have e20 : (euler 2).eval 0 = 0 := by simp
-  have e21 : (euler 2).eval 1 = 0 := by simp
-  have e30 : (euler 3).eval 0 = 1 / 4 := by norm_num
-  have e31 : (euler 3).eval 1 = -(1 / 4) := by norm_num
-  have e40 : (euler 4).eval 0 = 0 := by simp
-  have e41 : (euler 4).eval 1 = 0 := by norm_num
+  have e20 : (euler 2).eval 0 = 0 := by simp [euler_two]
+  have e21 : (euler 2).eval 1 = 0 := by simp [euler_two]
+  have e30 : (euler 3).eval 0 = 1 / 4 := by norm_num [euler_three]
+  have e31 : (euler 3).eval 1 = -(1 / 4) := by norm_num [euler_three]
+  have e40 : (euler 4).eval 0 = 0 := by simp [euler_four]
+  have e41 : (euler 4).eval 1 = 0 := by norm_num [euler_four]
   simp only [eval_sub, eval_mul, eval_X, eval_C, eval_zero_map, eval_one_map, e20, e21, e30, e31,
     e40, e41, map_zero, map_neg] at h0 h1
   have hzero : algebraMap ℚ R (1 / 4) = 0 := by linear_combination h0 + h1
@@ -88,8 +88,7 @@ theorem not_isOrthogonal_euler_of_ne_zero {μ : Measure ℝ} [IsFiniteMeasure μ
     (pairing_def μ _ _).symm.trans (h.pairing_eq_zero m n hmn)
   -- `E₄ = E₁ E₃ - (3/4) E₂ + 1/8`, solved for the constant, with `E₀ = 1` inserted.
   have hrel (x : ℝ) : 1 / 8 = e 0 x * e 4 x - e 1 x * e 3 x + 3 / 4 * (e 0 x * e 2 x) := by
-    simp [e, euler_four_eq_euler_one_mul_euler_three_sub_add, -euler_one, -euler_two, -euler_three,
-      -euler_four]
+    simp [e, euler_four_eq_euler_one_mul_euler_three_sub_add, -euler_one]
     ring
   have hsub : Integrable (fun x => e 0 x * e 4 x - e 1 x * e 3 x) μ :=
     (hint 0 4 (by omega)).sub (hint 1 3 (by omega))
