@@ -15,16 +15,19 @@ public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Valuation.ToAdditive
 public import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 import Mathlib.Algebra.Algebra.Operations
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Localization.FractionRing
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -74,6 +77,8 @@ Frobenius.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
 * `WittVector.FractionRing.exists_minimalPeriod_frobenius_eq`: for an algebraically closed field
   `k`, the Frobenius of `K(p, k)` has elements of every minimal period.
+* `TauCeti.WittVector.exists_ideal_awayNatCastMap_mem_span_zpow_iff`: divisibility of an element of
+  `W(A)[1/p]` by a power of `p` is a closed condition on `Spec A`, as tested by perfect rings.
 * `TauCeti.WittVector.awayAddVal`: the additive `p`-adic valuation of `W(k)[1/p]`, normalized by
   `v(p) = 1`; its ring of integers is `W(k)` (`TauCeti.WittVector.integers_awayAddVal`), and maps
   induced by ring maps `W(k) → W(L)` preserve it
@@ -311,6 +316,42 @@ end WittVector.FractionRing
 /-! ### The valuation of `W(k)[1/p]` -/
 
 namespace TauCeti.WittVector
+
+section Divisibility
+
+variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
+
+local notation "𝕎" => WittVector p
+
+/-- **Divisibility by a power of `p` is a closed condition.** For `d ∈ W(A)[1/p]` and an integer `m`
+there is an ideal `I` of `A` such that a ring map `f : A → A'` to a perfect ring with `p = 0`
+carries `d` into `p ^ m W(A')` exactly when it kills `I`. -/
+theorem exists_ideal_awayNatCastMap_mem_span_zpow_iff (d : Localization.Away (p : 𝕎 A)) (m : ℤ) :
+    ∃ I : Ideal A, ∀ {A' : Type*} [CommRing A'] [PerfectRing A' p] (_ : (p : A') = 0)
+      (f : A →+* A') (hξ : IsUnit (algebraMap (𝕎 A') (Localization.Away (p : 𝕎 A')) p)),
+      Localization.awayNatCastMap p (WittVector.map f) d ∈
+        Submodule.span (𝕎 A') {((hξ.unit ^ m : (Localization.Away (p : 𝕎 A'))ˣ) :
+          Localization.Away (p : 𝕎 A'))} ↔ I ≤ RingHom.ker f := by
+  -- Write `d = x / p ^ k`; the condition is that `p ^ (m + k)` divides `W(f) x`.
+  obtain ⟨⟨x, ⟨_, k, rfl⟩⟩, hx⟩ := IsLocalization.surj (Submonoid.powers (p : 𝕎 A)) d
+  refine ⟨Ideal.span {a | ∃ i < (m + k).toNat, x.coeff i = a}, fun {A'} _ _ hA' f hξ ↦ ?_⟩
+  have := isReduced_of_perfectRing A' p
+  have hx' : Localization.awayNatCastMap p (WittVector.map f) d * (hξ.unit ^ (k : ℤ) :
+      (Localization.Away (p : 𝕎 A'))ˣ) = algebraMap _ _ (WittVector.map f x) := by
+    rw [← Localization.awayNatCastMap_algebraMap, ← hx, map_mul,
+      Localization.awayNatCastMap_algebraMap]
+    simp
+  rw [Ideal.span_le, Submodule.mem_span_singleton]
+  trans ∀ i < (m + k).toNat, x.coeff i ∈ RingHom.ker f
+  · rw [← WittVector.map_mem_span_p_pow_iff hA', Ideal.mem_span_singleton,
+      ← (FaithfulSMul.algebraMap_injective (𝕎 A') _).val_inv_zpow_mul_algebraMap_mem_range_iff
+        hξ.unit_spec.symm, RingHom.mem_range]
+    refine exists_congr fun r ↦ ?_
+    rw [← hx', Units.eq_inv_mul_iff_mul_eq, _root_.zpow_add, Units.val_mul, mul_right_comm,
+      Units.mul_left_inj, Algebra.smul_def, mul_comm]
+  · exact ⟨by rintro h _ ⟨i, hi, rfl⟩; exact h i hi, fun h i hi ↦ h ⟨i, hi, rfl⟩⟩
+
+end Divisibility
 
 section Away
 

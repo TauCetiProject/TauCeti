@@ -25,6 +25,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.OffsetSign
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Classes
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Coordinates on the extended affine Weyl group of GL
@@ -938,11 +939,8 @@ theorem exists_mem_doubleCoset_iwahoriWeylLift {ϖ : R} (hϖ : Irreducible ϖ) {
   obtain ⟨x, hx, t, σ, y, hy, rfl⟩ :=
     exists_eq_mul_diagGL_mul_permutationGL_mul_mem_map_iwahoriOne A g
   -- Split the entries of `t` into units of `R` and powers of `ϖ`.
-  have ht (i : ι) : ∃ (e : ℤ) (v : Rˣ), t i = Units.map (algebraMap R K) v * u ^ e := by
-    obtain ⟨e, v, h⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ
-      (t i).ne_zero
-    exact ⟨e, v, Units.ext (by simp [h, hu, Units.smul_def, Algebra.smul_def])⟩
-  choose e v hv using ht
+  choose e v hv using fun i ↦
+    IsDiscreteValuationRing.exists_eq_unitsMap_mul_zpow_of_irreducible hϖ hu (t i)
   refine ⟨⟨fun i ↦ .ofAdd (-e i), σ⟩, mem_doubleCoset.mpr
     ⟨x * GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.diagonal v),
       mul_mem (hle hx) (Subgroup.mem_map_of_mem _ (diagGL_mem_upperTriangularCongruenceSubgroup v)),

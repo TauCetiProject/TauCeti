@@ -128,11 +128,12 @@ theorem span_unit_zpow_le_iff [FaithfulSMul R A] (h : IsUnit (algebraMap R A a))
   refine ⟨fun hle ↦ ?_, fun hmk ↦ h.span_unit_zpow_antitone hmk⟩
   obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
     ((Submodule.span_singleton_le_iff_mem _ _).mp hle)
-  -- Dividing by the power with exponent `k` shows that `a ^ (m - k)` divides `1`.
+  have hr' : algebraMap R A r = ((h.unit ^ (k - m) : Aˣ) : A) := by
+    rw [zpow_sub, Units.val_mul, Units.eq_mul_inv_iff_mul_eq, ← hr, Algebra.smul_def]
+  -- So `a ^ (m - k)` divides `1`.
   have h1 := ((FaithfulSMul.algebraMap_injective R A).val_inv_zpow_mul_algebraMap_mem_range_iff
     h.unit_spec.symm (m - k) 1).mp ⟨r, by
-      rw [map_one, mul_one, ← zpow_neg, neg_sub, zpow_sub, Units.val_mul, ← hr, Algebra.smul_def,
-        mul_assoc, Units.mul_inv, mul_one]⟩
+      rw [map_one, mul_one, hr', ← zpow_neg, neg_sub]⟩
   by_contra! hlt
   exact ha ((isUnit_pow_iff (by omega : (m - k).toNat ≠ 0)).mp (isUnit_of_dvd_one h1))
 

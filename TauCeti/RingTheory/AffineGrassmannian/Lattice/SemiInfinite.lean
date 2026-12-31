@@ -9,11 +9,14 @@ public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.RelativePosition
+import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # The semi-infinite position of a lattice
@@ -170,17 +173,16 @@ private theorem exists_mem_of_forall_minorSpan_eq [Finite ι]
       Submodule.span B {((hξ.unit ^ ∑ i ∈ s, a i : Kˣ) : K)}) (i : ι) :
     ∃ y ∈ Λ, y i = (hξ.unit ^ a i : Kˣ) ∧ ∀ j, i < j → y j = 0 := by
   let := Fintype.ofFinite ι
-  let t : Finset ι := Finset.univ.filter (i < ·)
-  let s : Finset ι := Finset.univ.filter (i ≤ ·)
-  have hst : s = Finset.cons i t (by simp [t]) := by
-    ext j
-    simp [s, t, le_iff_eq_or_lt, eq_comm]
+  let : LocallyFiniteOrderTop ι := .ofIci ι (fun i ↦ Finset.univ.filter (i ≤ ·)) (by simp)
+  let t : Finset ι := Finset.Ioi i
+  let s : Finset ι := Finset.Ici i
+  have hst : s = Finset.cons i t Finset.notMem_Ioi_self := Finset.Ici_eq_cons_Ioi i
   let e := t.equivFin.symm
   let f : Fin (t.card + 1) → ι := Fin.cons i (Subtype.val ∘ e)
   have hf : Function.Injective f := Fin.cons_injective_iff.mpr
     ⟨by
       rintro ⟨b, hb⟩
-      exact (Finset.mem_filter_univ _ |>.mp (e b).property).ne' hb,
+      exact (Finset.mem_Ioi.mp (e b).property).ne' hb,
       Subtype.val_injective.comp e.injective⟩
   have hrange : Set.range f = Set.range (Subtype.val : s → ι) := by
     rw [Fin.range_cons, e.surjective.range_comp, Subtype.range_coe, Subtype.range_coe, hst,
@@ -188,10 +190,10 @@ private theorem exists_mem_of_forall_minorSpan_eq [Finite ι]
   have hd : ((hξ.unit ^ ∑ i ∈ s, a i : Kˣ) : K) ∈ minorSpan Λ f := by
     rw [minorSpan_eq_of_range_eq Λ hf Subtype.val_injective hrange, h s ?_]
     · exact Submodule.mem_span_singleton_self _
-    · simpa [s] using monotone_le (x := i)
+    · simpa [s] using IsUpperSet.Ici i
   have hc : minorSpan Λ (f ∘ Fin.succ) ≤
       Submodule.span B {((hξ.unit ^ ∑ i ∈ t, a i : Kˣ) : K)} := by
-    rw [← h t (by simpa [t] using monotone_lt (x := i))]
+    rw [← h t (by simpa [t] using IsUpperSet.Ioi i)]
     exact (minorSpan_comp_equiv Λ Subtype.val e).le
   obtain ⟨y, hy, hyi, hy0⟩ := exists_mem_of_mem_minorSpan hd hc
   refine ⟨y, hy, (Units.mul_right_inj (hξ.unit ^ ∑ i ∈ t, a i)).mp (hyi.trans ?_), fun j hj ↦ ?_⟩
@@ -239,20 +241,17 @@ theorem HasSemiInfinitePosition.detSpan_eq (h : HasSemiInfinitePosition hξ a Λ
 
 /-- **Uniqueness.** If `ξ` is not a unit of `B`, a lattice has at most one semi-infinite
 position. -/
-theorem HasSemiInfinitePosition.eq (ha : HasSemiInfinitePosition hξ a Λ)
+theorem HasSemiInfinitePosition.unique (ha : HasSemiInfinitePosition hξ a Λ)
     (hb : HasSemiInfinitePosition hξ b Λ) (hξB : ¬ IsUnit ξ) : a = b := by
   have hsum {s : Finset ι} (hs : IsUpperSet (s : Set ι)) : ∑ i ∈ s, a i = ∑ i ∈ s, b i := by
     have h := (ha.minorSpan_eq hs).symm.trans (hb.minorSpan_eq hs)
     exact le_antisymm ((hξ.span_unit_zpow_le_iff hξB).mp h.ge)
       ((hξ.span_unit_zpow_le_iff hξB).mp h.le)
+  let : LocallyFiniteOrderTop ι := .ofIci ι (fun i ↦ Finset.univ.filter (i ≤ ·)) (by simp)
   funext i
-  have hle := hsum (s := Finset.univ.filter (i ≤ ·)) (by simpa using monotone_le (x := i))
-  have hlt := hsum (s := Finset.univ.filter (i < ·)) (by simpa using monotone_lt (x := i))
-  have hcons : Finset.univ.filter (i ≤ ·) =
-      Finset.cons i (Finset.univ.filter (i < ·)) (by simp) := by
-    ext j
-    simp [le_iff_eq_or_lt, eq_comm]
-  rwa [hcons, Finset.sum_cons, Finset.sum_cons, hlt, add_left_inj] at hle
+  have hle := hsum (s := Finset.Ici i) (by simpa using IsUpperSet.Ici i)
+  rwa [← Finset.add_sum_Ioi_eq_sum_Ici, ← Finset.add_sum_Ioi_eq_sum_Ici,
+    hsum (s := Finset.Ioi i) (by simpa using IsUpperSet.Ioi i), add_left_inj] at hle
 
 /-- **Semi-infinite and relative position.** If `ξ` is not a unit of `B`, the semi-infinite position
 of a lattice is majorized by its relative position to the standard lattice. -/
@@ -270,6 +269,19 @@ theorem HasSemiInfinitePosition.majorizes (ha : HasSemiInfinitePosition hξ a Λ
       (fun t ↦ ∑ i ∈ t, ν i) ⟨s, by simp⟩
     exact ⟨t, by simpa using ht, key s fun t' ht' ↦ hle t' (by simpa using ht')⟩
 
+/-- Base change of lattices along `B → B'` preserves the semi-infinite position. -/
+theorem HasSemiInfinitePosition.baseChange (h : HasSemiInfinitePosition hξ a Λ) {B' K' : Type*}
+    [CommRing B'] [CommRing K'] [Algebra B' K'] [Algebra B B'] [Algebra K K'] [Algebra B K']
+    [IsScalarTower B K K'] [IsScalarTower B B' K'] (S : Submonoid B) [IsLocalization S K]
+    [IsLocalization (Algebra.algebraMapSubmonoid B' S) K'] [FaithfulSMul B' K']
+    (hξ' : IsUnit (algebraMap B' K' (algebraMap B B' ξ))) :
+    HasSemiInfinitePosition hξ' a (Λ.baseChange B' S (.finitePow ι (.linearMap K K'))) := by
+  obtain ⟨u, hu, rfl⟩ := h
+  refine ⟨GeneralLinearGroup.map (algebraMap K K') u, ?_, ?_⟩
+  · rw [← UpperUnitriangularGroup.coe_map _ ⟨u, hu⟩]
+    exact Subtype.property _
+  · rw [baseChange_GL_smul, baseChange_diagonal S a hξ hξ']
+
 /-- Base change of lattices in `B[1/m]^ι` along a ring map `f : B → B'` preserves the semi-infinite
 position. -/
 theorem HasSemiInfinitePosition.awayNatCastBaseChange {B B' : Type*} [CommRing B] [CommRing B']
@@ -280,11 +292,13 @@ theorem HasSemiInfinitePosition.awayNatCastBaseChange {B B' : Type*} [CommRing B
     (h : HasSemiInfinitePosition hB a Λ) (f : B →+* B')
     (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
     HasSemiInfinitePosition hB' a (Λ.awayNatCastBaseChange f) := by
-  obtain ⟨u, hu, rfl⟩ := h
-  refine ⟨GeneralLinearGroup.map (Localization.awayNatCastMap m f) u, ?_, ?_⟩
-  · rw [← UpperUnitriangularGroup.coe_map _ ⟨u, hu⟩]
-    exact Subtype.property _
-  · rw [awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_diagonal]
+  let := f.toAlgebra
+  let := (Localization.awayNatCastMap m f).toAlgebra
+  have := Localization.isScalarTower_awayNatCastMap m f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast m f
+  rw [awayNatCastBaseChange_eq_baseChange]
+  simpa only [map_natCast] using
+    h.baseChange (B' := B') (Submonoid.powers (m : B)) (by rwa [map_natCast])
 
 end General
 
@@ -303,25 +317,18 @@ theorem exists_hasSemiInfinitePosition (hξ : IsUnit (algebraMap R K ϖ))
   obtain ⟨u, hu, t, k, hk, rfl⟩ :=
     (ValuationRing.valuation R K).exists_eq_mul_diagGL_mul_mem_integralGL g
   have hk' : k • standard R K ι = standard R K ι := by
-    have key {k : GL ι K} (h : ∀ i j, k i j ∈ (ValuationRing.valuation R K).integer) :
-        k • standard R K ι ≤ standard R K ι := by
-      choose A hA using fun i j ↦ (ValuationRing.mem_integer_iff R K _).mp (h i j)
-      exact smul_standard_le_standard_iff.mpr ⟨of A, by ext; simp [hA]⟩
-    obtain ⟨h, h'⟩ := HeckeRing.GLn.mem_integralGL_integer_iff.mp hk
-    refine (key h).antisymm ?_
-    rw [← ProjectiveLattice.smul_le_smul_iff k⁻¹, inv_smul_smul]
-    exact key h'
+    rw [← MulAction.mem_stabilizer_iff, stabilizer_standard,
+      GeneralLinearGroup.mem_range_map_iff_of_injective (IsFractionRing.injective R K),
+      ← ValuationRing.range_algebraMap_eq]
+    exact HeckeRing.GLn.mem_integralGL_integer_iff.mp hk
   -- Split the entries of `t` into units of `R` and powers of `ϖ`.
-  have ht (i : ι) : ∃ (e : ℤ) (v : Rˣ), t i = hξ.unit ^ e * Units.map (algebraMap R K) v := by
-    obtain ⟨e, v, h⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ
-      (t i).ne_zero
-    exact ⟨e, v, Units.ext (by simp [h, Units.smul_def, Algebra.smul_def, mul_comm])⟩
-  choose e v hv using ht
+  choose e v hv using fun i ↦
+    IsDiscreteValuationRing.exists_eq_unitsMap_mul_zpow_of_irreducible hϖ hξ.unit_spec (t i)
   refine ⟨e, u, hu, ?_⟩
   have htv : GeneralLinearGroup.diagonal t = (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ e i) *
       GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.diagonal v) := by
     rw [map_diagGL, ← map_mul]
-    exact congrArg _ (funext hv)
+    exact congrArg _ (funext fun i ↦ (hv i).trans (mul_comm _ _))
   rw [mul_smul, hk', mul_smul, htv, mul_smul, map_smul_standard, diagGL_smul_standard]
 
 /-- Over a discrete valuation ring with uniformizer `ϖ`, a lattice of semi-infinite position `a` has
@@ -339,7 +346,7 @@ theorem existsUnique_hasSemiInfinitePosition (hξ : IsUnit (algebraMap R K ϖ))
     (Λ : ProjectiveLattice R K (ι → K)) (hϖ : Irreducible ϖ) :
     ∃! a : ι → ℤ, HasSemiInfinitePosition hξ a Λ :=
   let ⟨a, ha⟩ := exists_hasSemiInfinitePosition hξ Λ hϖ
-  ⟨a, ha, fun _ hb ↦ hb.eq ha hϖ.not_isUnit⟩
+  ⟨a, ha, fun _ hb ↦ hb.unique ha hϖ.not_isUnit⟩
 
 end DiscreteValuationRing
 
@@ -381,7 +388,7 @@ position at most `b` exactly when `a` is below `b` in the dominance order. -/
 theorem HasSemiInfinitePosition.hasSemiInfinitePositionLE_iff_dominates
     (h : HasSemiInfinitePosition hξ a Λ) (hξB : ¬ IsUnit ξ) :
     HasSemiInfinitePositionLE hξ b Λ ↔ Dominates a b :=
-  ⟨fun ⟨_, hc, hcb⟩ ↦ h.eq hc hξB ▸ hcb, h.hasSemiInfinitePositionLE.mono⟩
+  ⟨fun ⟨_, hc, hcb⟩ ↦ h.unique hc hξB ▸ hcb, h.hasSemiInfinitePositionLE.mono⟩
 
 /-- The bounded semi-infinite position is invariant under upper unitriangular matrices over
 `K`. -/
@@ -438,6 +445,17 @@ theorem hasSemiInfinitePosition_iff_forall_not_minorSpan_le (hξB : ¬ IsUnit ξ
     have := h s hs
     rw [hb.minorSpan_eq hs, hξ.span_unit_zpow_le_iff hξB] at this
     omega
+
+/-- Base change of lattices along `B → B'` preserves the bounded semi-infinite position. -/
+theorem HasSemiInfinitePositionLE.baseChange (h : HasSemiInfinitePositionLE hξ a Λ)
+    {B' K' : Type*}
+    [CommRing B'] [CommRing K'] [Algebra B' K'] [Algebra B B'] [Algebra K K'] [Algebra B K']
+    [IsScalarTower B K K'] [IsScalarTower B B' K'] (S : Submonoid B) [IsLocalization S K]
+    [IsLocalization (Algebra.algebraMapSubmonoid B' S) K'] [FaithfulSMul B' K']
+    (hξ' : IsUnit (algebraMap B' K' (algebraMap B B' ξ))) :
+    HasSemiInfinitePositionLE hξ' a (Λ.baseChange B' S (.finitePow (Fin n) (.linearMap K K'))) :=
+  let ⟨b, hb, hba⟩ := h
+  ⟨b, hb.baseChange S hξ', hba⟩
 
 /-- Base change of lattices in `B[1/m]ⁿ` along a ring map `f : B → B'` preserves the bounded
 semi-infinite position. -/

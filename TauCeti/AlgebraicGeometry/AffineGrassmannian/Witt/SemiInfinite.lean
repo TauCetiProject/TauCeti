@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Degree
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.RelativePosition.Basic
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.SemiInfinite
-import TauCeti.Algebra.Algebra.IsUnit
-import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Minors
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.FractionRing
@@ -29,8 +28,8 @@ The subfunctor `S_{≤a}` is closed and `S_a` is open in it. Indeed, over a perf
 the locus of lattices of degree `∑ i, a i` whose minors on every upper set `s` of coordinates are
 divisible by `p ^ ∑ i ∈ s, a i`
 (`TauCeti.ProjectiveLattice.hasSemiInfinitePositionLE_iff_forall_minorSpan_le`). The degree is
-locally constant, and the module of minors commutes with base change, so a bound on it says that
-finitely many Witt coordinates of each of its elements vanish.
+locally constant, and a bound on the module of minors is a closed condition
+(`TauCeti.AffineGrassmannian.exists_ideal_minorSpan_le_iff`).
 
 Over a perfect ring `A` membership in `S_a` can be tested without passing to fields: the points of
 `S_a` over `A` are exactly the lattices `u diag(p^a) W(A)ⁿ` for `u` over `W(A)[1/p]`.
@@ -53,7 +52,9 @@ Over a perfect ring `A` membership in `S_a` can be tested without passing to fie
 * `TauCeti.AffineGrassmannian.eq_of_mem_semiInfiniteWittLatticeSubfunctor`,
   `TauCeti.AffineGrassmannian.existsUnique_mem_semiInfiniteWittLatticeSubfunctor`: the strata are
   disjoint, and they exhaust the points over fields.
-* `TauCeti.AffineGrassmannian.exists_mem_semiInfinite_hasWittRelativePositionLE_iff`:
+* `TauCeti.AffineGrassmannian.mem_semiInfiniteLEWittLatticeSubfunctor_iff_exists_mem`: over a field,
+  `S_{≤a}` is the union of the `S_b` for `b ≤ a`.
+* `exists_mem_semiInfiniteWittLatticeSubfunctor_hasWittRelativePositionLE_iff`:
   the stratum `S_a` meets the Schubert variety of `μ` exactly when `a` is majorized by `μ`.
 
 ## References
@@ -80,117 +81,6 @@ universe u
 variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕎" => WittVector p
-
-/-! ### Bounds on minors are closed conditions -/
-
-section Minors
-
-variable {A : Type*} [CommRing A]
-
-/-- **Divisibility by a power of `p` is a closed condition.** For `d ∈ W(A)[1/p]` and an integer `m`
-there is an ideal `I` of `A` such that a ring map `f : A → A'` to a perfect ring with `p = 0`
-carries `d` into `p ^ m W(A')` exactly when it kills `I`. -/
-theorem exists_ideal_awayNatCastMap_mem_span_zpow_iff (d : Localization.Away (p : 𝕎 A)) (m : ℤ) :
-    ∃ I : Ideal A, ∀ {A' : Type*} [CommRing A'] [PerfectRing A' p] (_ : (p : A') = 0)
-      (f : A →+* A') (hξ : IsUnit (algebraMap (𝕎 A') (Localization.Away (p : 𝕎 A')) p)),
-      Localization.awayNatCastMap p (WittVector.map f) d ∈
-        Submodule.span (𝕎 A') {((hξ.unit ^ m : (Localization.Away (p : 𝕎 A'))ˣ) :
-          Localization.Away (p : 𝕎 A'))} ↔ I ≤ RingHom.ker f := by
-  -- Write `d = x / p ^ k`; the condition is that `p ^ (m + k)` divides `W(f) x`.
-  obtain ⟨⟨x, ⟨_, k, rfl⟩⟩, hx⟩ := IsLocalization.surj (Submonoid.powers (p : 𝕎 A)) d
-  refine ⟨Ideal.span {a | ∃ i < (m + k).toNat, x.coeff i = a}, fun {A'} _ _ hA' f hξ ↦ ?_⟩
-  have := isReduced_of_perfectRing A' p
-  have hx' : Localization.awayNatCastMap p (WittVector.map f) d * (hξ.unit ^ (k : ℤ) :
-      (Localization.Away (p : 𝕎 A'))ˣ) = algebraMap _ _ (WittVector.map f x) := by
-    rw [← Localization.awayNatCastMap_algebraMap, ← hx, map_mul,
-      Localization.awayNatCastMap_algebraMap]
-    simp
-  rw [Ideal.span_le, Submodule.mem_span_singleton]
-  trans ∀ i < (m + k).toNat, x.coeff i ∈ RingHom.ker f
-  · rw [← WittVector.map_mem_span_p_pow_iff hA', Ideal.mem_span_singleton,
-      ← (FaithfulSMul.algebraMap_injective (𝕎 A') _).val_inv_zpow_mul_algebraMap_mem_range_iff
-        hξ.unit_spec.symm, RingHom.mem_range]
-    refine exists_congr fun r ↦ ?_
-    rw [← hx', Units.eq_inv_mul_iff_mul_eq, _root_.zpow_add, Units.val_mul, mul_right_comm,
-      Units.mul_left_inj, Algebra.smul_def, mul_comm]
-  · exact ⟨by rintro h _ ⟨i, hi, rfl⟩; exact h i hi, fun h i hi ↦ h ⟨i, hi, rfl⟩⟩
-
-/-- **Bounds on minors are closed conditions.** For a lattice `Λ` over `A`, coordinates `c` and an
-integer `m` there is an ideal `I` of `A` such that a ring map `f : A → A'` to a perfect ring with
-`p = 0` carries the module of minors of `Λ` on `c` into `p ^ m W(A')` exactly when it kills `I`. -/
-theorem exists_ideal_minorSpan_le_iff {ι κ : Type*} [Finite ι] [Fintype κ] [DecidableEq κ]
-    (Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (ι → Localization.Away (p : 𝕎 A)))
-    (c : κ → ι) (m : ℤ) :
-    ∃ I : Ideal A, ∀ {A' : Type*} [CommRing A'] [PerfectRing A' p]
-      [FaithfulSMul (𝕎 A') (Localization.Away (p : 𝕎 A'))] (_ : (p : A') = 0) (f : A →+* A')
-      (hξ : IsUnit (algebraMap (𝕎 A') (Localization.Away (p : 𝕎 A')) p)),
-      minorSpan (Λ.awayNatCastBaseChange (WittVector.map f)) c ≤
-        Submodule.span (𝕎 A') {((hξ.unit ^ m : (Localization.Away (p : 𝕎 A'))ˣ) :
-          Localization.Away (p : 𝕎 A'))} ↔ I ≤ RingHom.ker f := by
-  choose I hI using fun d : Localization.Away (p : 𝕎 A) ↦
-    exists_ideal_awayNatCastMap_mem_span_zpow_iff d m
-  refine ⟨⨆ d ∈ minorSpan Λ c, I d, fun {A'} _ _ _ hA' f hξ ↦ ?_⟩
-  rw [minorSpan_awayNatCastBaseChange, Submodule.span_le, Set.image_subset_iff, iSup₂_le_iff]
-  exact forall₂_congr fun d _ ↦ hI d hA' f hξ
-
-/-- **A power of `p` generates a module of minors as soon as it does at perfect fields.** Let `Λ` be
-a lattice over a perfect ring `A` with `p = 0`. If the module of minors of `Λ` on the coordinates
-`c` is generated by `p ^ m` after base change to every perfect field, then it is generated by
-`p ^ m`. -/
-theorem minorSpan_eq_span_zpow_of_forall_perfectField {A : Type u} [CommRing A] [PerfectRing A p]
-    (hA : (p : A) = 0) {ι κ : Type*} [Finite ι] [Fintype κ] [DecidableEq κ]
-    {Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (ι → Localization.Away (p : 𝕎 A))}
-    {c : κ → ι} {m : ℤ} (hξ : IsUnit (algebraMap (𝕎 A) (Localization.Away (p : 𝕎 A)) p))
-    (h : ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
-      minorSpan (Λ.awayNatCastBaseChange (WittVector.map φ)) c =
-        Submodule.span (𝕎 K) {(((IsLocalization.Away.algebraMap_isUnit
-          (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit ^ m :
-            (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K))}) :
-    minorSpan Λ c = Submodule.span (𝕎 A)
-      {((hξ.unit ^ m : (Localization.Away (p : 𝕎 A))ˣ) : Localization.Away (p : 𝕎 A))} := by
-  have := isReduced_of_perfectRing A p
-  have hle : minorSpan Λ c ≤ Submodule.span (𝕎 A)
-      {((hξ.unit ^ m : (Localization.Away (p : 𝕎 A))ˣ) : Localization.Away (p : 𝕎 A))} := by
-    obtain ⟨I, hI⟩ := exists_ideal_minorSpan_le_iff Λ c m
-    have hid := hI hA (RingHom.id A) hξ
-    rw [WittVector.map_id, awayNatCastBaseChange_id] at hid
-    refine hid.mpr fun a ha ↦ ?_
-    exact eq_zero_of_forall_map_perfectField_eq_zero p hA fun K _ _ _ φ ↦
-      (hI (CharP.cast_eq_zero K p) φ _).mp (h φ).le ha
-  refine hle.antisymm ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
-  -- The multipliers of `p ^ m` into the module of minors form an ideal of `W(A)`. If it is proper,
-  -- the zeroth coordinates of its elements vanish at some perfect field.
-  let 𝔞 : Ideal (𝕎 A) := (minorSpan Λ c).comap (LinearMap.toSpanSingleton (𝕎 A) _
-    ((hξ.unit ^ m : (Localization.Away (p : 𝕎 A))ˣ) : Localization.Away (p : 𝕎 A)))
-  suffices h𝔞 : 𝔞 = ⊤ by simpa [𝔞] using (Ideal.eq_top_iff_one 𝔞).mp h𝔞
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact Subsingleton.elim _ _
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA
-  refine WittVector.map_constantCoeff_eq_top_iff.mp <|
-    (Ideal.eq_top_iff_forall_perfectField hA).mpr fun K _ _ _ φ h𝔞φ ↦ ?_
-  have hK := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
-  suffices hlt : minorSpan (Λ.awayNatCastBaseChange (WittVector.map φ)) c ≤ Submodule.span (𝕎 K)
-      {((hK.unit ^ (m + 1) : (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K))} by
-    rw [h φ, hK.span_unit_zpow_le_iff (WittVector.irreducible p).not_isUnit] at hlt
-    omega
-  rw [minorSpan_awayNatCastBaseChange, Submodule.span_le]
-  rintro _ ⟨d, hd, rfl⟩
-  obtain ⟨x, rfl⟩ := Submodule.mem_span_singleton.mp (hle hd)
-  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp <|
-    (WittVector.map_mem_span_p_pow_iff (CharP.cast_eq_zero K p) φ x 1).mpr fun i hi ↦ by
-      obtain rfl : i = 0 := by omega
-      exact h𝔞φ (Ideal.mem_map_of_mem WittVector.constantCoeff (by simpa [𝔞] using hd))
-  refine Submodule.mem_span_singleton.mpr ⟨y, ?_⟩
-  have hu : Localization.awayNatCastMap p (WittVector.map φ)
-      ((hξ.unit ^ m : (Localization.Away (p : 𝕎 A))ˣ) : Localization.Away (p : 𝕎 A)) =
-        ((hK.unit ^ m : (Localization.Away (p : 𝕎 K))ˣ) : Localization.Away (p : 𝕎 K)) := by
-    rw [← Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ hK, ← map_zpow,
-      Units.coe_map, MonoidHom.coe_ofClass]
-  rw [Localization.awayNatCastMap_smul, hy, hu, pow_one, mul_comm _ y, mul_smul,
-    Algebra.smul_def (p : 𝕎 K), _root_.zpow_add, zpow_one, Units.val_mul, IsUnit.unit_spec,
-    mul_comm]
-
-end Minors
 
 /-! ### The strata as subfunctors -/
 
@@ -290,6 +180,34 @@ theorem smul_mem_semiInfiniteLEWittLatticeSubfunctor_iff
   refine forall₄_congr fun K _ _ _ ↦ forall_congr' fun φ ↦ ?_
   rw [awayNatCastBaseChange_GL_smul, ← UpperUnitriangularGroup.coe_map _ ⟨u, hu⟩,
     hasSemiInfinitePositionLE_smul_iff (Subtype.property _)]
+
+/-- Translation by `diag(p^b)` carries the stratum `S_a` to `S_{b+a}`. -/
+theorem diagGL_smul_mem_semiInfiniteWittLatticeSubfunctor_iff (b : Fin n → ℤ)
+    (hξ : IsUnit (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) p)) :
+    (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i :
+        GL (Fin n) (Localization.Away (p : 𝕎 A.obj))) • Λ ∈
+          (semiInfiniteWittLatticeSubfunctor p (b + a)).obj A ↔
+      Λ ∈ (semiInfiniteWittLatticeSubfunctor p a).obj A := by
+  rw [mem_semiInfiniteWittLatticeSubfunctor, mem_semiInfiniteWittLatticeSubfunctor]
+  refine forall₄_congr fun K _ _ _ ↦ forall_congr' fun φ ↦ ?_
+  rw [awayNatCastBaseChange_GL_smul, map_diagGL]
+  simp only [map_zpow, Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ
+    (IsLocalization.Away.algebraMap_isUnit _)]
+  exact hasSemiInfinitePosition_diagGL_smul_iff b
+
+/-- Translation by `diag(p^b)` carries `S_{≤a}` to `S_{≤b+a}`. -/
+theorem diagGL_smul_mem_semiInfiniteLEWittLatticeSubfunctor_iff (b : Fin n → ℤ)
+    (hξ : IsUnit (algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) p)) :
+    (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ b i :
+        GL (Fin n) (Localization.Away (p : 𝕎 A.obj))) • Λ ∈
+          (semiInfiniteLEWittLatticeSubfunctor p (b + a)).obj A ↔
+      Λ ∈ (semiInfiniteLEWittLatticeSubfunctor p a).obj A := by
+  rw [mem_semiInfiniteLEWittLatticeSubfunctor, mem_semiInfiniteLEWittLatticeSubfunctor]
+  refine forall₄_congr fun K _ _ _ ↦ forall_congr' fun φ ↦ ?_
+  rw [awayNatCastBaseChange_GL_smul, map_diagGL]
+  simp only [map_zpow, Localization.unitsMap_awayNatCastMap_unit p (WittVector.map φ) hξ
+    (IsLocalization.Away.algebraMap_isUnit _)]
+  exact hasSemiInfinitePositionLE_diagGL_smul_iff b
 
 /-! ### Closedness and local closedness -/
 
@@ -417,7 +335,7 @@ theorem eq_of_mem_semiInfiniteWittLatticeSubfunctor [Nontrivial A.obj]
 
 /-- **The strata which meet a Schubert variety.** Over a nonzero ring, the stratum `S_a` has a point
 in relative position at most `μ` to the standard lattice exactly when `a` is majorized by `μ`. -/
-theorem exists_mem_semiInfinite_hasWittRelativePositionLE_iff
+theorem exists_mem_semiInfiniteWittLatticeSubfunctor_hasWittRelativePositionLE_iff
     [Nontrivial A.obj] {μ : Fin n → ℤ} :
     (∃ Λ ∈ (semiInfiniteWittLatticeSubfunctor p a).obj A, HasWittRelativePositionLE μ
       (standard (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj)) (Fin n)) Λ) ↔ Majorizes a μ := by
@@ -463,6 +381,20 @@ theorem existsUnique_mem_semiInfiniteWittLatticeSubfunctor
         (PrimeSpectrum.comap φ ⊥)]
       exact (hZ φ).mpr ha
   exact ⟨a, h, fun b hb ↦ eq_of_mem_semiInfiniteWittLatticeSubfunctor hb h⟩
+
+omit [CharP k p] [PerfectRing k p] in
+/-- **The closed subfunctor `S_{≤a}` as a union of strata.** Over a field `k`, perfect or not, a
+lattice lies in `S_{≤a}` exactly when it lies in `S_b` for some `b` below `a` in the dominance
+order. -/
+theorem mem_semiInfiniteLEWittLatticeSubfunctor_iff_exists_mem
+    {Λ : (wittLatticeFunctor p n).obj ⟨CommRingCat.of k, hk⟩} :
+    Λ ∈ (semiInfiniteLEWittLatticeSubfunctor p a).obj ⟨CommRingCat.of k, hk⟩ ↔
+      ∃ b, Λ ∈ (semiInfiniteWittLatticeSubfunctor p b).obj ⟨CommRingCat.of k, hk⟩ ∧
+        Dominates b a := by
+  have : Nontrivial (CommRingCat.of k) := ‹Field k›.toNontrivial
+  obtain ⟨b, hb, -⟩ := existsUnique_mem_semiInfiniteWittLatticeSubfunctor Λ
+  exact ⟨fun h ↦ ⟨b, hb, (mem_semiInfiniteLEWittLatticeSubfunctor_iff_dominates hb).mp h⟩,
+    fun ⟨_, hc, hca⟩ ↦ (mem_semiInfiniteLEWittLatticeSubfunctor_iff_dominates hc).mpr hca⟩
 
 end Field
 
