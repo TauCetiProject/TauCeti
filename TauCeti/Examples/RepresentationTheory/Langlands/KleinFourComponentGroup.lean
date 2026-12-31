@@ -9,7 +9,7 @@ public import TauCeti.Examples.RepresentationTheory.ProjectiveRepresentation.Kle
 public import TauCeti.RepresentationTheory.Langlands.LiftedComponentGroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjGenLinGroup
 import TauCeti.GroupTheory.SpecificGroups.KleinFour
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
 import TauCeti.Topology.Algebra.Group.Covering
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Connected
 
@@ -69,18 +69,17 @@ theorem ker_cover : (cover W).ker = Subgroup.center SL(2, ℂ) := by
   simp [Prod.ext_iff]
 
 theorem range_cover : (cover W).range = (MonoidHom.snd PGL(Fin 2, ℂ) W).ker := by
-  have hs : Function.Surjective (ProjectiveSpecialLinearGroup.toPGL (n := Fin 2) (R := ℂ)) :=
-    fun x ↦ ⟨ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed x, by
-      rw [← ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed_symm_apply, MulEquiv.symm_apply_apply]⟩
   ext ⟨x, w⟩
+  rw [MonoidHom.mem_ker, MonoidHom.coe_snd]
   constructor
   · rintro ⟨h, hh⟩
-    exact (congrArg Prod.snd hh).symm
-  · rintro (rfl : w = 1)
-    obtain ⟨h, rfl⟩ := hs x
-    induction h using QuotientGroup.induction_on with
-    | H h =>
-      exact ⟨h, by rw [cover_apply, ProjectiveSpecialLinearGroup.toPGL_mk, MonoidHom.comp_apply]⟩
+    rw [cover_apply, Prod.mk.injEq] at hh
+    exact hh.2.symm
+  · rintro rfl
+    obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
+    obtain ⟨s, z, hz⟩ := GeneralLinearGroup.exists_toGL_mul_scalar_eq g
+    exact ⟨s, by
+      rw [cover_apply, MonoidHom.comp_apply, ProjGenLinGroup.mk_eq_mk_iff.2 ⟨z, hz⟩]⟩
 
 variable {ψ : D →* PGL(Fin 2, ℂ) × W}
 
@@ -95,10 +94,11 @@ theorem liftedCentralizer_eq (hψ : ((MonoidHom.fst _ W).comp ψ).range = (q (k 
   constructor
   · intro H g
     obtain ⟨d, hd⟩ := hψ.ge ⟨g, rfl⟩
+    rw [MonoidHom.comp_apply, MonoidHom.coe_fst] at hd
     exact hd ▸ H d
   · intro H d
     obtain ⟨g, hg⟩ := hψ.le ⟨d, rfl⟩
-    have hg : q g = (ψ d).1 := hg
+    rw [MonoidHom.comp_apply, MonoidHom.coe_fst] at hg
     exact hg ▸ H g
 
 theorem finite_liftedCentralizer
@@ -159,10 +159,13 @@ theorem map_center_quaternionEquivLiftedComponentGroup
   ext y
   constructor
   · rintro ⟨x, hx, rfl⟩
-    exact ⟨_, quaternionLiftSL_mem_comap_center_iff.mpr hx, rfl⟩
+    exact ⟨⟨quaternionLiftSL Complex.I Complex.I_mul_I x, (liftedCentralizer_eq hψ).ge ⟨x, rfl⟩⟩,
+      quaternionLiftSL_mem_comap_center_iff.mpr hx,
+      (quaternionEquivLiftedComponentGroup_apply hψ x).symm⟩
   · rintro ⟨⟨z, hz⟩, hz', rfl⟩
     obtain ⟨x, rfl⟩ := (liftedCentralizer_eq hψ).le hz
-    exact ⟨x, quaternionLiftSL_mem_comap_center_iff.mp hz', rfl⟩
+    exact ⟨x, quaternionLiftSL_mem_comap_center_iff.mp hz',
+      quaternionEquivLiftedComponentGroup_apply hψ x⟩
 
 section EnhancementGroup
 

@@ -231,6 +231,15 @@ theorem liftedComponentGroupMap_mk (hq : Continuous q) (h : ψ.liftedCentralizer
     ψ.liftedComponentGroupMap p hq h = (ψ.liftedCentralizerMap p q h : ψ.LiftedComponentGroup p) :=
   (rfl)
 
+/-- The map of lifted component groups for the identity of `H` is the identity. Its source is
+written with `p ∘ id`, which is equal to `p` by definition. -/
+@[simp]
+theorem liftedComponentGroupMap_id :
+    ψ.liftedComponentGroupMap p (q := MonoidHom.id H) continuous_id =
+      MonoidHom.id (ψ.LiftedComponentGroup p) := by
+  ext x
+  exact liftedComponentGroupMap_mk ψ p continuous_id x
+
 /-- The maps of lifted component groups for `q : H' → H` and `r : H'' → H'` compose to the map for
 `q ∘ r`. The source for `q ∘ r` is written with `p ∘ (q ∘ r)` on one side and with `(p ∘ q) ∘ r` on
 the other, which are equal by definition. -/
@@ -491,6 +500,17 @@ theorem liftedComponentGroupToEnhancementGroup_mk (hp : p.range ≤ π.ker) (hc 
       (ψ.liftedCentralizerToCentralizer hp h : ψ.EnhancementGroup π) :=
   (rfl)
 
+/-- The homomorphism to the enhancement group is trivial on the image of `π₀(Z⁺)`. -/
+@[simp]
+theorem liftedComponentGroupToEnhancementGroup_centralComponentHom (hp : p.range ≤ π.ker)
+    (hc : Continuous p) (z : (Subgroup.center L).comap p ⧸
+      Subgroup.connectedComponentOfOne ((Subgroup.center L).comap p)) :
+    ψ.liftedComponentGroupToEnhancementGroup hp hc (ψ.centralComponentHom p z) = 1 := by
+  induction z using QuotientGroup.induction_on with
+  | H z =>
+    rw [centralComponentHom_mk, liftedComponentGroupToEnhancementGroup_mk, QuotientGroup.eq_one_iff]
+    exact mem_enhancementKernel_of_mem_center z.property
+
 /-- The homomorphisms to the enhancement group are compatible with the map of lifted component
 groups for a continuous homomorphism `q : H' → H`. -/
 @[simp]
@@ -545,11 +565,7 @@ theorem ker_liftedComponentGroupToEnhancementGroup (hp : p.range ≤ π.ker) (hc
       exact ⟨c⁻¹ * x, hz, QuotientGroup.eq.mpr (by simpa using
         (Subgroup.normal_connectedComponentOfOne.conj_mem c hc x⁻¹))⟩
   · rintro _ ⟨z, rfl⟩
-    induction z using QuotientGroup.induction_on with
-    | H z =>
-      rw [mem_ker, centralComponentHom_mk, liftedComponentGroupToEnhancementGroup_mk,
-        QuotientGroup.eq_one_iff]
-      exact mem_enhancementKernel_of_mem_center z.property
+    exact ψ.liftedComponentGroupToEnhancementGroup_centralComponentHom hp hc z
 
 /-- **The quotient of `π₀(S_ψ⁺)` by the image of `π₀(Z⁺)` is the enhancement group of `ψ`.** Here
 `p` maps `H` onto the kernel of `π`, and the identity component of the lifted centralizer onto that
