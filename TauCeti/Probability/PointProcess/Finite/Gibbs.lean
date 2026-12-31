@@ -56,6 +56,8 @@ contribution of the empty configuration, and the upper bound is the Poisson seri
   `TauCeti.Probability.partitionFunction_le`: the lower and the upper bound.
 * `TauCeti.Probability.partitionFunction_pos_lt_top`: the bounds
   `e^{-μ(Λ)} e^{-β H ∅} ≤ Z ≤ e^{μ(Λ)(z e^{-β A} - 1)}`, and `0 < Z < ∞`.
+* `TauCeti.Probability.IsStableEnergy.partitionFunction_ne_top`: `Z < ∞` for a stable energy and
+  `β ≥ 0`, on every window.
 * `TauCeti.Probability.partitionFunction_zero`: at `β = 0`, `Z = e^{(z - 1) μ(Λ)}`.
 
 ## References
@@ -223,6 +225,19 @@ theorem gibbsWeight_of_eq_coe {β : ℝ} {H : Finset S → WithTop ℝ} {x : Fin
     (h : H x = a) : gibbsWeight β H x = Real.toNNReal (Real.exp (-β * a)) := by
   rw [← NNReal.coe_inj, coe_gibbsWeight, h, boltzmann_coe, Real.coe_toNNReal _ (Real.exp_pos _).le]
 
+omit [MeasurableSpace S] in
+/-- At finite energy and nonzero activity, the logarithm of the weight `z^{n(x)} e^{-β H x}` is
+`n(x) log z - β H x`. -/
+theorem log_pow_card_mul_gibbsWeight {z : ℝ≥0} (hz : z ≠ 0) (β : ℝ) {H : Finset S → WithTop ℝ}
+    {x : Finset S} (hx : H x ≠ ⊤) :
+    Real.log (z ^ x.card * gibbsWeight β H x : ℝ≥0) =
+      x.card * Real.log z - β * (H x).untopD 0 := by
+  obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.1 hx
+  have hz' : (z : ℝ) ≠ 0 := by exact_mod_cast hz
+  rw [NNReal.coe_mul, coe_gibbsWeight, NNReal.coe_pow, ← ha, boltzmann_coe, WithTop.untopD_coe,
+    Real.log_mul (pow_ne_zero _ hz') (Real.exp_pos _).ne', Real.log_pow, Real.log_exp]
+  ring
+
 /-- The weight of a measurable energy is a measurable function of the configuration. -/
 theorem measurable_gibbsWeight {H : Finset S → WithTop ℝ} (hH : IsEnergyMeasurable H) (β : ℝ) :
     Measurable (gibbsWeight β H) := by
@@ -318,25 +333,33 @@ theorem partitionFunction_pos_lt_top [MeasurableEq S] (μ : Measure S) {Λ : Set
   exact ⟨hlo, hup, lt_of_lt_of_le (ENNReal.ofReal_pos.2 (Real.exp_pos _)) hlo,
     lt_of_le_of_lt hup ENNReal.ofReal_lt_top⟩
 
+/-- A stable energy has a finite partition function on every window at nonnegative inverse
+temperature. -/
+theorem IsStableEnergy.partitionFunction_ne_top {H : Finset S → WithTop ℝ} (hst : IsStableEnergy H)
+    (μ : Measure S) (Λ : Set S) (z : ℝ≥0) {β : ℝ} (hβ : 0 ≤ β) :
+    partitionFunction μ Λ z β H ≠ ∞ := by
+  rcases eq_or_ne (μ Λ) ∞ with hΛ | hΛ
+  · simp [partitionFunction_def, poissonConfigLaw_eq_zero_of_measure_eq_top μ hΛ]
+  obtain ⟨A, hA⟩ := isStableEnergy_iff.mp hst
+  rw [partitionFunction_def, ← poissonConfigLaw_toMeasurable μ Λ]
+  refine (lintegral_poissonConfigLaw_lt_top_of_isRuelleStable
+    (φ := fun _ ↦ z * Real.toNNReal (Real.exp (-β * A)))
+    (measurableSet_toMeasurable μ Λ).nullMeasurableSet ?_ ?_).ne
+  · rw [setLIntegral_const, measure_toMeasurable]
+    exact ENNReal.mul_lt_top ENNReal.coe_lt_top hΛ.lt_top
+  · refine isRuelleStable_def.mpr ⟨1, fun x _ ↦ ?_⟩
+    simp only [one_mul, Finset.prod_const, mul_pow]
+    exact mul_le_mul_right (gibbsWeight_le_pow hβ (hA x)) _
+
 /-- A non-degenerate stable energy has a positive, finite partition function on any window of
 finite mass at nonnegative inverse temperature. -/
 theorem IsStableEnergy.partitionFunction_pos_lt_top
     {H : Finset S → WithTop ℝ} (hst : IsStableEnergy H) (μ : Measure S) {Λ : Set S}
     (hΛ : μ Λ ≠ ∞) (hnd : IsNonDegenerate H)
     (z : ℝ≥0) {β : ℝ} (hβ : 0 ≤ β) :
-    0 < partitionFunction μ Λ z β H ∧ partitionFunction μ Λ z β H < ∞ := by
-  obtain ⟨A, hA⟩ := isStableEnergy_iff.mp hst
-  refine ⟨lt_of_lt_of_le (ENNReal.ofReal_pos.2 (Real.exp_pos _))
-    (ofReal_exp_le_partitionFunction μ hΛ hnd z β), ?_⟩
-  rw [partitionFunction_def, ← poissonConfigLaw_toMeasurable μ Λ]
-  refine lintegral_poissonConfigLaw_lt_top_of_isRuelleStable
-    (φ := fun _ ↦ z * Real.toNNReal (Real.exp (-β * A)))
-    (measurableSet_toMeasurable μ Λ).nullMeasurableSet ?_ ?_
-  · rw [setLIntegral_const, measure_toMeasurable]
-    exact ENNReal.mul_lt_top ENNReal.coe_lt_top hΛ.lt_top
-  · refine isRuelleStable_def.mpr ⟨1, fun x _ ↦ ?_⟩
-    simp only [one_mul, Finset.prod_const, mul_pow]
-    exact mul_le_mul_right (gibbsWeight_le_pow hβ (hA x)) _
+    0 < partitionFunction μ Λ z β H ∧ partitionFunction μ Λ z β H < ∞ :=
+  ⟨lt_of_lt_of_le (ENNReal.ofReal_pos.2 (Real.exp_pos _))
+    (ofReal_exp_le_partitionFunction μ hΛ hnd z β), (hst.partitionFunction_ne_top μ Λ z hβ).lt_top⟩
 
 /-- At `β = 0` the partition function is `e^{(z - 1) μ(Λ)}`, for every energy, on a window of
 finite mass on which `μ` has no atoms. -/

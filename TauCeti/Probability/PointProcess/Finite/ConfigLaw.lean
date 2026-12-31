@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
+import TauCeti.MeasureTheory.Integral.Lebesgue.MeasurableMinorant
 
 /-!
 # Normalised laws of finite configurations
@@ -19,6 +20,9 @@ and is zero when `Z = ∞`, or when `Z = 0` and `h` is a.e. measurable.
 * `TauCeti.configLaw_apply`: evaluation on null-measurable events.
 * `TauCeti.lintegral_configLaw`: integration for an a.e. measurable density.
 * `TauCeti.isProbabilityMeasure_configLaw`: normalisation when `0 < Z < ∞`.
+* `TauCeti.ae_ne_zero_configLaw`: `h` is almost everywhere nonzero under its normalised law.
+* `TauCeti.exists_measurable_le_configLaw_eq`: if `h` is a.e. measurable for its own normalised law,
+  then a measurable minorant of `h` has the same normalised law.
 
 ## References
 
@@ -104,5 +108,44 @@ theorem isProbabilityMeasure_configLaw (hZ : ∫⁻ x, (h x : ℝ≥0∞) ∂poi
     IsProbabilityMeasure (configLaw μ W h) :=
   ⟨by rw [configLaw_apply hZ MeasurableSet.univ.nullMeasurableSet, Measure.restrict_univ,
     ENNReal.div_self hZ hZ']⟩
+
+/-- A function `h`, measurable or not, is almost everywhere nonzero under its normalised law. -/
+theorem ae_ne_zero_configLaw (μ : Measure S) (W : Set S) (h : Finset S → ℝ≥0) :
+    ∀ᵐ x ∂configLaw μ W h, h x ≠ 0 := by
+  rcases eq_or_ne (μ W) ∞ with hW | hW
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
+  have := isProbabilityMeasure_poissonConfigLaw μ hW
+  rw [configLaw_def]
+  exact (ae_withDensity_ne_zero _ _).mono fun x hx h0 ↦ hx (by simp [h0])
+
+/-- If `h` is a.e. measurable for its normalised law, which is weaker than for the Poisson
+reference law when `h` has zeros, then there is a measurable `g ≤ h` with the same normalised
+law. -/
+theorem exists_measurable_le_configLaw_eq (hh : AEMeasurable h (configLaw μ W h)) :
+    ∃ g : Finset S → ℝ≥0, Measurable g ∧ g ≤ h ∧ configLaw μ W h = configLaw μ W g := by
+  rcases eq_or_ne (μ W) ∞ with hW | hW
+  · exact ⟨0, measurable_zero, zero_le, by
+      simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]⟩
+  have := isProbabilityMeasure_poissonConfigLaw μ hW
+  obtain ⟨g, hg, hgh, hgG, hgs⟩ :=
+    hh.coe_nnreal_ennreal.exists_measurable_le_ae_eq_forall_setLIntegral_eq (poissonConfigLaw μ W)
+  lift g to Finset S → ℝ≥0 using fun x ↦ ne_top_of_le_ne_top ENNReal.coe_ne_top (hgh x)
+  have hg' : Measurable g := measurable_coe_nnreal_ennreal_iff.1 hg
+  refine ⟨g, hg', fun x ↦ ENNReal.coe_le_coe.1 (hgh x), ?_⟩
+  have hZ : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W =
+      ∫⁻ x, (g x : ℝ≥0∞) ∂poissonConfigLaw μ W := by
+    simpa using hgs Set.univ
+  by_cases hZ0 : ∫⁻ x, (h x : ℝ≥0∞) ∂poissonConfigLaw μ W = 0
+  · -- `g` vanishes almost everywhere, but `h` does not vanish for the normalised law
+    rw [configLaw_eq_zero_of_lintegral_eq_zero hg'.aemeasurable (hZ ▸ hZ0)]
+    have hac : configLaw μ W h ≪ poissonConfigLaw μ W := withDensity_absolutelyContinuous _ _
+    have hg0 := hac.ae_le ((lintegral_eq_zero_iff hg).1 (hZ ▸ hZ0))
+    rw [← ae_eq_bot, ← Filter.eventually_false_iff_eq_bot]
+    filter_upwards [ae_ne_zero_configLaw μ W h, hg0, hgG] with x hx h0 hgx
+    exact hx (ENNReal.coe_eq_zero.1 (hgx.symm.trans h0))
+  · ext s hs
+    simp_rw [configLaw_def, withDensity_apply _ hs, div_eq_mul_inv]
+    rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 hZ0), hgs, hZ,
+      lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (hZ ▸ hZ0))]
 
 end TauCeti
