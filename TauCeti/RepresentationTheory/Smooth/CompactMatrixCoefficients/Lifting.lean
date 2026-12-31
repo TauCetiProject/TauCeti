@@ -81,7 +81,7 @@ theorem exists_cosetLift_comp_cosetMatrixCoefficient_eq_id [HasCompactMatrixCoef
   have hdef (x : V) (hx : x ≠ 0) : B x x ≠ 0 :=
     fun h ↦ hx ((map_eq_zero_iff i hi).1 (sesqForm_self_eq_zero.1 h))
   obtain ⟨v, hv, hvl⟩ :=
-    (isInvariantSesqForm_sesqForm.comp_compl₂ i).exists_forall_apply_eq hdef K.toSubgroup hl
+    (isInvariantSesqForm_sesqForm.comp_compl₂ i i).exists_forall_apply_eq hdef K.toSubgroup hl
   replace hvl (w : V) : sesqForm (i v) (i w) = l w := by
     simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply,
       IntertwiningMap.toLinearMap_apply] using hvl w
