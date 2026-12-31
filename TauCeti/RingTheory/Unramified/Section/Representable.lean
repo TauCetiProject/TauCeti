@@ -50,6 +50,8 @@ theorem graphIdempotent_def :
 theorem isIdempotentElem_graphIdempotent : IsIdempotentElem f.graphIdempotent :=
   isIdempotentElem_equalizerIdempotent _ _
 
+/-- The graph is natural in the target algebra. Base change along `g : B →ₐ[R] C` carries
+the graph of `f` to the graph of `g.comp f`. -/
 @[simp]
 theorem map_graphIdempotent (g : B →ₐ[R] C) :
     Algebra.TensorProduct.map (AlgHom.id R A) g f.graphIdempotent =
@@ -58,19 +60,18 @@ theorem map_graphIdempotent (g : B →ₐ[R] C) :
     comp_id, ← comp_assoc, map_comp_includeRight]
 
 @[simp]
-theorem productMap_graphIdempotent (g : A →ₐ[R] B) :
-    productMap g (AlgHom.id R B) f.graphIdempotent = equalizerIdempotent g f := by
+theorem productMap_graphIdempotent (g : A →ₐ[R] C) (h : B →ₐ[R] C) :
+    productMap g h f.graphIdempotent = equalizerIdempotent g (h.comp f) := by
   rw [graphIdempotent_def, map_equalizerIdempotent, productMap_left, ← comp_assoc,
-    productMap_right, id_comp]
+    productMap_right]
 
 /-- Two points coincide exactly when they cut out the same graph. -/
 @[simp]
-theorem graphIdempotent_eq_iff (g : A →ₐ[R] B) :
+theorem graphIdempotent_inj (g : A →ₐ[R] B) :
     f.graphIdempotent = g.graphIdempotent ↔ f = g := by
   refine ⟨fun h ↦ ?_, congrArg graphIdempotent⟩
   apply equalizerIdempotent_eq_one_iff.mp
-  rw [← productMap_graphIdempotent, ← h]
-  simp
+  simpa using congrArg (productMap f (AlgHom.id R B)) h.symm
 
 /-- Restricting to the graph substitutes `f a` for the first coordinate `a`. -/
 theorem tmul_one_mul_graphIdempotent (a : A) :
@@ -90,7 +91,7 @@ theorem mul_graphIdempotent (x : A ⊗[R] B) :
   | add x y hx hy => simp only [add_mul, map_add, TensorProduct.tmul_add, hx, hy]
 
 /-- Projection from the graph to the base is an isomorphism. -/
-theorem bijective_compressAlgHom_comp_includeRight :
+theorem compressAlgHom_comp_includeRight_bijective :
     Function.Bijective ((πₑ f.isIdempotentElem_graphIdempotent).comp
       (includeRight : B →ₐ[R] A ⊗[R] B)) := by
   have he := f.isIdempotentElem_graphIdempotent
@@ -129,7 +130,7 @@ private theorem exists_graphIdempotent (e : A ⊗[R] B) (he : IsIdempotentElem e
     simp only [p, AlgHom.comp_apply, IsIdempotentElem.compressAlgHom_self, map_one]
   have hge : f.graphIdempotent * e = e := by
     have hg : p f.graphIdempotent = 1 := by
-      rw [← hp, AlgHom.productMap_graphIdempotent, equalizerIdempotent_self]
+      rw [← hp, AlgHom.productMap_graphIdempotent, AlgHom.id_comp, equalizerIdempotent_self]
     have hc : (πₑ he) f.graphIdempotent = 1 :=
       i.symm.injective (hg.trans (map_one i.symm).symm)
     rw [mul_comm]
@@ -146,16 +147,16 @@ def algHomEquivGraphIdempotent :
     (A →ₐ[R] B) ≃ {e : A ⊗[R] B // ∃ he : IsIdempotentElem e,
       Function.Bijective ((πₑ he) ∘ (includeRight : B →ₐ[R] A ⊗[R] B))} :=
   Equiv.ofBijective (fun f ↦ ⟨f.graphIdempotent, f.isIdempotentElem_graphIdempotent,
-    f.bijective_compressAlgHom_comp_includeRight⟩) <| by
+    f.compressAlgHom_comp_includeRight_bijective⟩) <| by
     constructor
     · intro f g h
-      exact (f.graphIdempotent_eq_iff g).mp (congrArg Subtype.val h)
+      exact (f.graphIdempotent_inj g).mp (congrArg Subtype.val h)
     · rintro ⟨e, he, h⟩
       obtain ⟨f, hf⟩ := exists_graphIdempotent e he h
       exact ⟨f, Subtype.ext hf⟩
 
 @[simp]
-theorem algHomEquivGraphIdempotent_apply (f : A →ₐ[R] B) :
+theorem _root_.AlgHom.algHomEquivGraphIdempotent_apply (f : A →ₐ[R] B) :
     (algHomEquivGraphIdempotent f).val = f.graphIdempotent := (rfl)
 
 /-- The inverse reads off the unique coefficient whose restriction to the component
@@ -166,7 +167,7 @@ theorem algHomEquivGraphIdempotent_symm_apply_eq_iff
     algHomEquivGraphIdempotent.symm e a = b ↔
       (a ⊗ₜ[R] 1) * e.val = (1 ⊗ₜ[R] b) * e.val := by
   obtain ⟨f, rfl⟩ := algHomEquivGraphIdempotent.surjective e
-  rw [Equiv.symm_apply_apply, algHomEquivGraphIdempotent_apply]
+  rw [Equiv.symm_apply_apply, f.algHomEquivGraphIdempotent_apply]
   refine ⟨fun h ↦ h ▸ f.tmul_one_mul_graphIdempotent a, fun h ↦ ?_⟩
   simpa using congrArg (productMap f (AlgHom.id R B)) h
 
