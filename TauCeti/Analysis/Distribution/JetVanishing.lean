@@ -15,18 +15,21 @@ import TauCeti.Analysis.Distribution.Order
 
 The value of a distribution `T` on a test function `φ` depends only on `φ` near the support of `T`.
 It need not depend only on the restriction of `φ` to the support, as the derivatives of a point mass
-show, but it does depend only on finitely many derivatives of `φ` there: if the derivatives of `φ`
-up to a certain order vanish on the support of `T`, then `T φ = 0`.
+show, but it does depend only on the derivatives of `φ` there. On test functions `φ` whose support
+meets that of `T` inside a fixed compact set `K`, finitely many derivatives suffice: there is an `N`,
+depending on `T` and `K`, such that `T φ = 0` if the derivatives of `φ` of order at most `N` vanish on
+the support of `T`. A single `N` for all `φ` need not exist, since `T` can have infinite order.
 
 For the proof, multiply `φ` by a cutoff `χ` which is `1` near the support and vanishes at distance
 more than `ε` from it. This does not change `T φ`. The derivatives of `χ` of order `j` are of size
 `ε⁻¹ ^ j`, but `φ` is so flat along the support that the derivatives of `χ φ`, up to the order of
-`T`, are `O(ε)`. So `T φ = O(ε)` for every `ε > 0`.
+`T` on a compact neighbourhood of `K`, are `O(ε)`. So `T φ = O(ε)` for every `ε > 0`.
 
 ## Main statements
 
-* `Distribution.exists_apply_eq_zero_of_iteratedFDeriv_eq_zero`: a distribution vanishes on the test
-  functions whose derivatives up to some order vanish along its support.
+* `Distribution.exists_apply_eq_zero_of_iteratedFDeriv_eq_zero`: for every compact set `K` there is
+  an order such that a distribution vanishes on the test functions which meet its support inside `K`
+  and whose derivatives up to that order vanish there.
 
 ## References
 
@@ -91,8 +94,8 @@ theorem exists_apply_eq_zero_of_iteratedFDeriv_eq_zero (T : 𝓓'(Ω, F)) {K : S
     rw [hTψ]
     refine hN ψ hψs _ (by positivity) fun i hi z ↦ ?_
     rw [hψ]
-    refine (TauCeti.norm_iteratedFDeriv_smul_le_of_flat_on hε.le hε1 (hχ.of_le (by simp))
-      (fun z hz ↦ ?_) hχD hφs hφ (fun _ _ z _ ↦ hM _ le_rfl z) hi z).trans ?_
+    refine (TauCeti.norm_iteratedFDeriv_smul_le_of_iteratedFDeriv_eq_zero hε.le
+      (hχ.of_le (by simp)) (fun z hz ↦ ?_) hχD hφs hφ (fun _ _ z _ ↦ hM _ le_rfl z) hi z).trans ?_
     · obtain ⟨y, hy, hzy⟩ := mem_thickening_iff.1 (hχs hz)
       exact ⟨y, hy, hzy.le⟩
     · gcongr

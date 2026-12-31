@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basic
 public import TauCeti.Geometry.Lie.Distribution.EnvelopingAlgebra
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.LeadingTerm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Flat
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Analysis.Distribution.ComplexPairing
@@ -262,27 +263,21 @@ theorem exists_apply_eq_zero_of_convolutionOperator_eq_zero {K : Set G}
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   -- The invariant derivatives of `f` along words of length at most `N` vanish on `K`.
   have hw (w : List (Fin (Module.finrank ℝ (GroupLieAlgebra I G)))) :
-      ∃ u ∈ UniversalEnvelopingAlgebra.pbwFiltration ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) w.length,
-        ⇑(convolutionOperator (ofEnvelopingAlgebra u) f) = frameDerivWord I
-          (fun j ↦ mulInvariantVectorField (b j)) w f := by
+      ⇑(convolutionOperator (ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.pbwMonomial ℂ _
+        (fun j ↦ 1 ⊗ₜ b j) w)) f) = frameDerivWord I (fun j ↦ mulInvariantVectorField (b j)) w f := by
     induction w with
-    | nil => exact ⟨1, UniversalEnvelopingAlgebra.one_mem_pbwFiltration _ _ _, by simp⟩
+    | nil => simp
     | cons j w ih =>
-      obtain ⟨u, hu, huf⟩ := ih
-      refine ⟨_root_.UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ b j) * u, ?_, ?_⟩
-      · rw [List.length_cons, add_comm]
-        exact UniversalEnvelopingAlgebra.mul_mem_pbwFiltration _ _
-          (UniversalEnvelopingAlgebra.ι_mem_pbwFiltration_one _ _ _) hu
-      · ext g
-        simp [huf, frameDerivWord_cons, frameDeriv_apply, coe_smoothRightDeriv]
+      ext g
+      simp [ih, frameDerivWord_cons, frameDeriv_apply, coe_smoothRightDeriv]
   obtain ⟨C, hC⟩ := (isLocalFrameOn_mulInvariantVectorField b)
     |>.exists_norm_iteratedFDerivWithin_extChartAt_symm_le (F := ℂ) isOpen_univ x i
       (isCompact_singleton (x := z)) (by simpa using hz)
   have := hC f f.contMDiff.contMDiffOn 0 (fun w hwi y hy ↦ ?_) z rfl
   · simpa using this
-  · obtain ⟨u, hu, huf⟩ := hw w
-    rw [mem_singleton_iff.1 hy, ← huf,
-      hf u (UniversalEnvelopingAlgebra.pbwFiltration_mono _ _ (hwi.trans hi) hu) _ hzK, norm_zero]
+  · rw [mem_singleton_iff.1 hy, ← hw, hf _ (UniversalEnvelopingAlgebra.pbwFiltration_mono _ _
+      (hwi.trans hi) (UniversalEnvelopingAlgebra.pbwMonomial_mem_pbwFiltration _ _ _ w)) _ hzK,
+      norm_zero]
 
 /-- **The distributions supported at the identity are the image of the enveloping algebra.** -/
 theorem supportedOn_singleton_one :

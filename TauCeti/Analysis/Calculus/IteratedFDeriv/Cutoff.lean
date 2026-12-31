@@ -18,9 +18,9 @@ import TauCeti.Analysis.Normed.Module.Ball
 # Cut-offs of flat functions are small in `C^r`
 
 Let `u` be a `C^{r+1}` function whose derivatives of order at most `r` vanish on a set `A`, and let
-`0 < ε ≤ 1`. Let `χ` be a `C^r` function supported within distance `ε` of `A`, each of whose
+`ε > 0`. Let `χ` be a `C^r` function supported within distance `ε` of `A`, each of whose
 derivatives of order `l ≤ r` is `O(ε⁻ˡ)`. Then `χ • u` is small in `C^r`: its derivatives of order
-`i ≤ r` are `O(ε ^ (r + 1 - i))` (`TauCeti.norm_iteratedFDeriv_smul_le_of_flat_on`). Indeed the
+`i ≤ r` are `O(ε ^ (r + 1 - i))` (`TauCeti.norm_iteratedFDeriv_smul_le_of_iteratedFDeriv_eq_zero`). Indeed the
 derivative of order `j ≤ r` of `u` is `O(ε ^ (r + 1 - j))` on the support of `χ`, and the Leibniz
 rule balances the two bounds.
 
@@ -52,16 +52,16 @@ namespace TauCeti
 
 /-- **Cut-offs of a function that is flat to order `r` on a set are small in `C^r`.** Let `u` be a
 `C^{r+1}` function whose derivatives of order at most `r` vanish on `A`, with `‖D^{r+1} u‖ ≤ M` on
-the closed unit balls about the points of `A`. Let `0 ≤ ε ≤ 1`, and let `χ` be a `C^r` function
+the closed balls of radius `ε ≥ 0` about the points of `A`, and let `χ` be a `C^r` function
 supported within distance `ε` of `A` whose derivatives of order `l ≤ r` are bounded by
 `ε⁻¹ ^ l * c`. Then the derivatives of `χ • u` of order `i ≤ r` are bounded by
 `2 ^ r * c * |M| * ε ^ (r + 1 - i)`. -/
-theorem norm_iteratedFDeriv_smul_le_of_flat_on {χ : E → ℝ} {u : E → F} {A : Set E} {r : ℕ}
-    {ε c M : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1) (hχ : ContDiff ℝ r χ)
+theorem norm_iteratedFDeriv_smul_le_of_iteratedFDeriv_eq_zero {χ : E → ℝ} {u : E → F} {A : Set E} {r : ℕ}
+    {ε c M : ℝ} (hε : 0 ≤ ε) (hχ : ContDiff ℝ r χ)
     (hχs : ∀ z ∈ tsupport χ, ∃ y ∈ A, dist z y ≤ ε)
     (hχc : ∀ l ≤ r, ∀ z, ‖iteratedFDeriv ℝ l χ z‖ ≤ ε⁻¹ ^ l * c)
     (hu : ContDiff ℝ (r + 1 : ℕ) u) (hflat : ∀ y ∈ A, ∀ i ≤ r, iteratedFDeriv ℝ i u y = 0)
-    (hM : ∀ y ∈ A, ∀ z ∈ closedBall y 1, ‖iteratedFDeriv ℝ (r + 1) u z‖ ≤ M) {i : ℕ} (hi : i ≤ r)
+    (hM : ∀ y ∈ A, ∀ z ∈ closedBall y ε, ‖iteratedFDeriv ℝ (r + 1) u z‖ ≤ M) {i : ℕ} (hi : i ≤ r)
     (z : E) :
     ‖iteratedFDeriv ℝ i (fun z ↦ χ z • u z) z‖ ≤ 2 ^ r * c * |M| * ε ^ (r + 1 - i) := by
   have hc0 : 0 ≤ c := by simpa using (norm_nonneg _).trans (hχc 0 r.zero_le z)
@@ -72,14 +72,14 @@ theorem norm_iteratedFDeriv_smul_le_of_flat_on {χ : E → ℝ} {u : E → F} {A
     rw [Function.notMem_support.mp fun h ↦ hsupp (support_iteratedFDeriv_subset i h), norm_zero]
     positivity
   obtain ⟨y, hyA, hzy⟩ := hχs z hz
-  have hz1 : z ∈ closedBall y 1 := hzy.trans hε1
+  have hzB : z ∈ closedBall y ε := hzy
   rw [dist_eq_norm] at hzy
   -- The bound `M` for `D^{r+1} u` near `y` gives `‖D^j u z‖ ≤ M * ‖z - y‖ ^ (r + 1 - j)`.
   have htaylor : ∀ j ≤ r, ‖iteratedFDeriv ℝ j u z‖ ≤ M * ‖z - y‖ ^ (r + 1 - j) := by
     intro j hj
     have h := norm_iteratedFDeriv_sub_le_of_iteratedFDeriv_eq_zero (k := r)
-      (fun w _ ↦ hu.contDiffAt) (convex_closedBall y 1) (mem_closedBall_self zero_le_one) (hM y hyA)
-      (Nat.sub_le r j) (fun i _ hi ↦ hflat y hyA i hi) hz1
+      (fun w _ ↦ hu.contDiffAt) (convex_closedBall y ε) (mem_closedBall_self hε) (hM y hyA)
+      (Nat.sub_le r j) (fun i _ hi ↦ hflat y hyA i hi) hzB
     rwa [Nat.sub_sub_self hj, hflat y hyA j hj, sub_zero, show r - j + 1 = r + 1 - j by omega] at h
   refine (norm_iteratedFDeriv_smul_le hχ (hu.of_le (by norm_cast; omega)) z
     (by exact_mod_cast hi)).trans ?_
@@ -128,11 +128,12 @@ theorem exists_norm_iteratedFDeriv_smul_le_mul [FiniteDimensional ℝ E] {χ : E
     ((isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport χ) hχs)
   refine ⟨2 ^ r * c, by positivity, fun {u y M} hu hflat hM ε hε hε1 i hi z ↦ ?_⟩
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM y (mem_closedBall_self zero_le_one))
-  have h := norm_iteratedFDeriv_smul_le_of_flat_on (A := {y}) hε.le hε1
+  have h := norm_iteratedFDeriv_smul_le_of_iteratedFDeriv_eq_zero (A := {y}) hε.le
     (hχ.comp (g := χ) (f := fun z ↦ ε⁻¹ • (z - y)) (by fun_prop))
     (fun w hw ↦ ⟨y, rfl, by
       simpa using tsupport_comp_inv_smul_sub_subset_closedBall hχs hε y hw⟩)
-    (hc y ε hε) hu (by simpa using hflat) (by simpa using hM) hi z
+    (hc y ε hε) hu (by simpa using hflat)
+    (by simpa using fun z hz ↦ hM z (closedBall_subset_closedBall hε1 hz)) hi z
   rwa [abs_of_nonneg hM0] at h
 
 end TauCeti

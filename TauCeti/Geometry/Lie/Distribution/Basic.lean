@@ -11,14 +11,12 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complex
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Distribution.Support
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.FunctionalFamily
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # The convolution algebra of compactly supported distributions on a Lie group
@@ -108,11 +106,9 @@ theorem mem_of_forall_apply_eq_zero {W : Submodule ℂ (CompactlySupportedDistri
     (hW : W.FG) {T : CompactlySupportedDistribution I G}
     (hT : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, (∀ S ∈ W, S f = 0) → T f = 0) : T ∈ W := by
   let Λ : CompactlySupportedDistribution I G →ₗ[ℂ] Module.Dual ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    { toFun S := S.ofConv.toLinearMap
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  have hΛ : Function.Injective Λ := fun S S' h ↦
-    ext fun f ↦ congr($h f)
+    ContinuousLinearMap.coeLM ℂ ∘ₗ (WithConv.linearEquiv ℂ _).toLinearMap
+  have hΛ : Function.Injective Λ :=
+    ContinuousLinearMap.coe_injective.comp (WithConv.linearEquiv ℂ _).injective
   have := (Submodule.fg_iff_finiteDimensional _).1 (hW.map Λ)
   have h : Λ T ∈ W.map Λ := by
     rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := W.map Λ),
@@ -222,13 +218,9 @@ private def convolveCLM (T : CompactlySupportedDistribution I G) :
       have : CompleteSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.completeSpace_manifoldWeakWhitney
       have := ContMDiffMap.metrizableSpace_manifoldWeakWhitney_of_sigmaCompact (I := I) (M := G)
         (F := ℂ) (n := ∞)
-      refine L.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun f f₀ h hf hh ↦ ?_
-      refine ContMDiffMap.ext fun x ↦ ?_
-      have hx := (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney x).tendsto h
-      refine tendsto_nhds_unique (hx.comp hh) ?_
-      exact ((T.ofConv.continuous.comp
-        (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
-          (continuous_id.prodMk continuous_const))).tendsto f₀).comp hf }
+      exact ContMDiffMap.continuous_of_forall_continuous_apply L fun x ↦
+        T.ofConv.continuous.comp (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
+          (continuous_id.prodMk continuous_const)) }
 
 private theorem convolveCLM_apply (T : CompactlySupportedDistribution I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
@@ -358,13 +350,6 @@ theorem convolutionOperator_comp_smoothLeftMul (T : CompactlySupportedDistributi
   ext y
   simp
 
-omit [FiniteDimensional ℝ E] [SigmaCompactSpace G] in
-/-- The right translates `f (· * g)` of a smooth function depend continuously on `g`. -/
-theorem _root_.ContMDiffMap.continuous_comp_smoothRightMul (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
-    Continuous fun g : G ↦ f.comp (𝑹 I g) :=
-  ContMDiff.continuous_manifoldWeakWhitney
-    (f.contMDiff.comp ((contMDiff_mul I ∞).comp (contMDiff_snd.prodMk contMDiff_fst)))
-
 /-! ### Point masses -/
 
 /-- The point masses: `delta g` is the evaluation at `g`. They multiply as the points do. -/
@@ -385,6 +370,14 @@ theorem convolutionOperator_delta (g : G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ
   ext x
   simp
 
+/-- The point masses act continuously: the right translate `f (· * g)` of a smooth function `f`
+depends continuously on `g`. -/
+theorem continuous_convolutionOperator_delta (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun g : G ↦ convolutionOperator (delta g) f := by
+  simp only [convolutionOperator_delta]
+  exact ContMDiff.continuous_manifoldWeakWhitney
+    (f.contMDiff.comp ((contMDiff_mul I ∞).comp (contMDiff_snd.prodMk contMDiff_fst)))
+
 /-- Multiplying by a point mass on the left translates the argument of the function on the left. -/
 theorem delta_mul_apply (g : G) (T : CompactlySupportedDistribution I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
@@ -403,8 +396,8 @@ continuously on `g`. -/
 theorem continuous_mul_delta_apply (T : CompactlySupportedDistribution I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     Continuous fun g : G ↦ (T * delta g : CompactlySupportedDistribution I G) f := by
-  simp only [mul_delta_apply]
-  exact T.ofConv.continuous.comp f.continuous_comp_smoothRightMul
+  simp only [mul_apply]
+  exact T.ofConv.continuous.comp (continuous_convolutionOperator_delta f)
 
 /-! ### Translations -/
 

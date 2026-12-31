@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CLMApply
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # The weak Whitney topology on complex-valued maps
@@ -31,11 +35,14 @@ continuous functions is a continuous complex-linear map.
 
 * `ContMDiffMap.continuousSMul_complex_manifoldWeakWhitney`: complex scalar multiplication is
   jointly continuous for the weak Whitney topology.
+* `ContMDiffMap.continuous_of_forall_continuous_apply`: **automatic continuity.** A linear map from
+  a Fréchet space to the complex-valued smooth functions is continuous as soon as all point
+  evaluations of its values are. This is the closed graph theorem.
 -/
 
 public section
 
-open scoped Manifold TauCeti.ManifoldWeakWhitney
+open scoped Manifold TauCeti.ManifoldWeakWhitney Topology
 
 namespace ContMDiffMap
 
@@ -90,6 +97,23 @@ noncomputable def toContinuousMapCLM [LocallyCompactSpace E] :
 theorem toContinuousMapCLM_apply [LocallyCompactSpace E] (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
     toContinuousMapCLM f x = f x :=
   forgetManifoldWeakWhitney_apply f x
+
+/-- **Automatic continuity.** Let `L` be a linear map from a Fréchet space `V`, or more generally a
+complete metrizable topological vector space, to the complex-valued `C^n` functions on a
+`σ`-compact manifold. If `v ↦ L v x` is continuous for every point `x`, then `L` is continuous for
+the weak Whitney topology. -/
+theorem continuous_of_forall_continuous_apply [ENat.LEInfty n] [FiniteDimensional ℝ E]
+    [SigmaCompactSpace M] {V : Type*} [AddCommGroup V] [Module ℂ V] [UniformSpace V]
+    [IsUniformAddGroup V] [CompleteSpace V] [(𝓝 (0 : V)).IsCountablyGenerated] [T0Space V]
+    [ContinuousSMul ℂ V]
+    (L : V →ₗ[ℂ] C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hL : ∀ x, Continuous fun v ↦ L v x) : Continuous L := by
+  have := continuousSMul_complex_manifoldWeakWhitney (I := I) (M := M) (n := n)
+  let _ : UniformSpace C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ := IsTopologicalAddGroup.rightUniformSpace _
+  have : IsUniformAddGroup C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ := isUniformAddGroup_of_addCommGroup
+  have : CompleteSpace C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ := completeSpace_manifoldWeakWhitney
+  have := metrizableSpace_manifoldWeakWhitney_of_sigmaCompact (I := I) (M := M) (F := ℂ) (n := n)
+  exact L.continuous_of_injective_comp_eq (continuous_pi hL)
+    (continuous_pi continuous_eval_const_manifoldWeakWhitney) DFunLike.coe_injective fun _ ↦ rfl
 
 end ContMDiffMap
 

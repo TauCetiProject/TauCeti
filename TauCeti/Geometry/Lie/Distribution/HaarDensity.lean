@@ -132,8 +132,8 @@ theorem apply_convolutionOperator_haarDensity (T : CompactlySupportedDistributio
   have : CompleteSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.completeSpace_manifoldWeakWhitney
   -- The function `(a · dk) · f` is the integral of `k ↦ a(k) f(· k)` in the space of smooth
   -- functions, because evaluation at a point commutes with this integral.
-  let F : C(K, C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) := ⟨fun k ↦ a k • f.comp (𝑹 I (k : G)),
-    a.continuous.smul (f.continuous_comp_smoothRightMul.comp continuous_subtypeVal)⟩
+  let F : C(K, C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) := ⟨fun k ↦ a k • convolutionOperator (delta (k : G)) f,
+    a.continuous.smul ((continuous_convolutionOperator_delta f).comp continuous_subtypeVal)⟩
   have hF : convolutionOperator (haarDensity I K a) f = F.compactIntegral (haarProb K) := by
     ext x
     rw [← ContMDiffMap.evalCLM_apply x (F.compactIntegral _),

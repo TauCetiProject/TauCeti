@@ -13,10 +13,6 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complex
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Test functions in a chart
@@ -224,27 +220,19 @@ def extendChartCLM (x : G) :
     cont := by
       -- On the functions supported in a fixed compact set this is the closed graph theorem.
       refine (TestFunction.continuous_iff_continuous_comp f).2 fun K hK ↦ ?_
-      let _ : UniformSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := IsTopologicalAddGroup.rightUniformSpace _
-      have : IsUniformAddGroup C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := isUniformAddGroup_of_addCommGroup
-      have : CompleteSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.completeSpace_manifoldWeakWhitney
-      have := ContMDiffMap.metrizableSpace_manifoldWeakWhitney_of_sigmaCompact (I := I) (M := G)
-        (F := ℂ) (n := ∞)
       let L := f ∘ₗ (TestFunction.ofSupportedInCLM ℂ hK).toLinearMap
-      refine L.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun φ φ₀ h hφ hh ↦ ?_
-      refine ContMDiffMap.ext fun y ↦ tendsto_nhds_unique
-        (((ContMDiffMap.continuous_eval_const_manifoldWeakWhitney y).tendsto h).comp hh) ?_
+      refine ContMDiffMap.continuous_of_forall_continuous_apply L fun y ↦ ?_
       by_cases hy : y ∈ (chartAt H x).source
       · have hL (ψ) : L ψ y = ψ (extChartAt I x y) := by
           simpa [L, f] using extendByZero_chartEquiv_symm_apply_of_mem I x
             (TestFunction.ofSupportedIn hK ψ) hy
-        simp only [Function.comp_def, hL]
-        exact (((ContDiffMapSupportedIn.toBoundedContinuousFunctionCLM ℂ).continuous.eval_const
-          (extChartAt I x y)).tendsto φ₀).comp hφ
+        simp only [hL]
+        exact (ContDiffMapSupportedIn.toBoundedContinuousFunctionCLM ℂ).continuous.eval_const _
       · have hL (ψ) : L ψ y = 0 := by
           simpa [L, f] using extendByZero_apply_of_notMem (chartSourceOpens H x)
             ((chartEquiv I x).symm (TestFunction.ofSupportedIn hK ψ)) (mt mem_chartSourceOpens.1 hy)
-        simp only [Function.comp_def, hL]
-        exact tendsto_const_nhds }
+        simp only [hL]
+        exact continuous_const }
 
 theorem extendChartCLM_apply (x : G) (φ : 𝓓(extChartTargetOpens I x, ℂ)) :
     extendChartCLM I x φ =
