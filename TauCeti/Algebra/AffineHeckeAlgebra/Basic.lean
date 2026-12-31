@@ -58,8 +58,8 @@ is given by elements `T i` and units `X r` of the target satisfying the relation
 * `TauCeti.AffineHeckeAlgebra.X_strandSucc_mul_T` and
   `TauCeti.AffineHeckeAlgebra.T_mul_X_strandSucc`: the two cross relations.
 * `TauCeti.AffineHeckeAlgebra.commute_T_X_strand_mul_X_strandSucc` and
-  `TauCeti.AffineHeckeAlgebra.commute_T_X_strand_add_X_strandSucc`: the symmetric functions of
-  `X i` and `X (i + 1)` commute with `T i`.
+  `TauCeti.AffineHeckeAlgebra.commute_T_X_strand_add_X_strandSucc`: the product
+  `X i * X (i + 1)` and the sum `X i + X (i + 1)` commute with `T i`.
 
 ## References
 
@@ -258,6 +258,22 @@ theorem val_inv_unitX (r : Fin n) :
 
 /-- Each Laurent generator is a unit. -/
 theorem isUnit_X (r : Fin n) : IsUnit (X (k := k) (q := q) r) := (unitX r).isUnit
+
+/-- The Laurent generators commute with the inverse Laurent generators. -/
+theorem commute_X_Xinv (r t : Fin n) : Commute (X (k := k) (q := q) r) (Xinv t) := by
+  rw [← val_inv_unitX]
+  exact Commute.units_inv_right (by simpa using commute_X r t)
+
+/-- The inverse Laurent generators commute. -/
+theorem commute_Xinv (r t : Fin n) : Commute (Xinv (k := k) (q := q) r) (Xinv t) := by
+  rw [← val_inv_unitX r]
+  exact Commute.units_inv_left (by simpa using commute_X_Xinv r t)
+
+/-- The Hecke generator `T i` commutes with `Xinv r` when `r` is neither `i` nor `i + 1`. -/
+theorem commute_T_Xinv {i : Fin (n - 1)} {r : Fin n} (h₀ : r ≠ strand i)
+    (h₁ : r ≠ strandSucc i) : Commute (T (k := k) (q := q) i) (Xinv r) := by
+  rw [← val_inv_unitX]
+  exact Commute.units_inv_right (by simpa using commute_T_X h₀ h₁)
 
 private theorem T_mul_inv_smul_T_sub (i : Fin (n - 1)) :
     T (k := k) (q := q) i * ((↑q⁻¹ : k) • (T i - algebraMap k _ ((q : k) - 1))) = 1 := by
