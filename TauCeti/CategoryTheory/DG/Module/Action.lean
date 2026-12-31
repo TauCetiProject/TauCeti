@@ -60,6 +60,13 @@ theorem actionChainMap_smul (r : R) (f : dgCycles R X Y) :
     actionChainMap R M (r • f) = r • actionChainMap R M f := by
   simp only [actionChainMap, opDGCycle_smul, EnrichedFunctor.cycleChainMap_smul]
 
+/-- The cochain underlying the chain action is the image of the opposite arrow. -/
+@[simp]
+theorem ofHom_actionChainMap (f : dgCycles R X Y) :
+    Cochain.ofHom (actionChainMap R M f) =
+      M.toEnrichedFunctor.dgMap 0 (X := op Y) (Y := op X) f.val := by
+  simp only [actionChainMap, EnrichedFunctor.ofHom_cycleChainMap, opDGCycle_val]
+
 /-- The components of the action are those of the cochain assigned to the opposite arrow. -/
 @[simp]
 theorem actionChainMap_f (f : dgCycles R X Y) (n : ℤ) :
