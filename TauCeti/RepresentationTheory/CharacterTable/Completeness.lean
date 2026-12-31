@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.BlockRepresentation
 public import TauCeti.RepresentationTheory.CharacterTable.Independence
+public import TauCeti.RepresentationTheory.CharacterTable.SimpleModuleCount
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -14,9 +15,10 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 Let `G` be a finite group and `k` an algebraically closed field in which `|G|` is invertible. The
 characters of pairwise inequivalent irreducible representations of `G` are orthonormal, hence
-linearly independent, and there are at most as many of them as `G` has conjugacy classes
-(`TauCeti/RepresentationTheory/CharacterTable/Independence.lean`). This file supplies the matching
-lower bound and everything it unlocks.
+linearly independent (`TauCeti/RepresentationTheory/CharacterTable/Independence.lean`).
+The bound on the number of such representations and the exhaustion of a supplied family attaining
+it are proved in `TauCeti/RepresentationTheory/CharacterTable/SimpleModuleCount.lean`, without
+algebraic closure. This file supplies the matching lower bound and everything it unlocks.
 
 The lower bound comes from the Wedderburn presentation of `k[G]`: its blocks are indexed by the
 conjugacy classes and each carries an irreducible representation, pairwise inequivalent
@@ -24,11 +26,6 @@ conjugacy classes and each carries an irreducible representation, pairwise inequ
 independent characters in a space of exactly that dimension, so **the characters are a basis of the
 class functions**: this is completeness, and `TauCeti.ClassFunction.le_span_irreducibleCharacters`
 is the spanning statement it amounts to.
-
-Exhaustion of a **supplied** family of this size only needs `k[G]` to be semisimple. The injection
-into simple module classes is then surjective by the center bound. This does not assert that
-such a family exists over every field: the cyclic group of order three has only two irreducible
-real representations up to equivalence.
 
 Expanding a class function in that basis is easy because the basis is orthonormal for
 `TauCeti.ClassFunction.characterPairing`: the coefficient of `χᵢ` in `f` is `⟨χᵢ, f⟩`, so a class
@@ -50,10 +47,6 @@ conjugate or not.
   in that basis, with coefficients the pairings against the irreducible characters, and
   `TauCeti.ClassFunction.eq_of_forall_characterPairing_ofCharacter_eq` the consequence that a class
   function is determined by those pairings.
-* `TauCeti.ClassFunction.exists_nonempty_equiv`: **such a family is a complete list of the
-  irreducibles**, every irreducible representation being equivalent to one of its members.
-* `TauCeti.ClassFunction.exists_equiv_nonempty_equiv`: two such families are relabellings of
-  each other.
 * `TauCeti.sum_finrank_sq_eq_card`: the squares of the dimensions of such a family add up to `|G|`,
   and `TauCeti.sum_finrank_mul_character`: `∑ᵢ dim(Vᵢ) χᵢ(g)` is `|G|` at `g = 1` and `0` elsewhere.
 * `TauCeti.ClassFunction.card_conjClass_mul_sum_char_mul_char_inv`: **the second orthogonality
@@ -256,46 +249,6 @@ theorem sum_char_mul_char_inv (g h : G) :
 
 end Columns
 
-section Classification
-
-open scoped MonoidAlgebra
-
-variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsSemisimpleRing k[G]]
-  {ι : Type*} {V : ι → Type w}
-  [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
-  (ρ : ∀ i, Representation k G (V i)) [∀ i, (ρ i).IsIrreducible]
-  (hind : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j)))
-  (hcard : Nat.card ι = Nat.card (ConjClasses G))
-
-include hind hcard
-
-/-- **A complete family exhausts the irreducibles**: over a semisimple group algebra, a family
-of pairwise inequivalent irreducibles as large as the set of conjugacy classes represents every
-simple module class. The representation being classified may have its carrier in any universe. -/
-theorem exists_nonempty_equiv {W : Type*} [AddCommGroup W] [Module k W]
-    (σ : Representation k G W) [σ.IsIrreducible] : ∃ i, Nonempty (σ.Equiv (ρ i)) := by
-  have hbij := SimpleSubmoduleClasses.bijective_of_injective_of_card_conjClasses_le
-    (Representation.simpleModuleClass_asModule_injective ρ hind) hcard.ge
-  obtain ⟨i, hi⟩ := hbij.surjective (simpleModuleClass k[G] σ.asModule)
-  exact ⟨i, Representation.nonempty_equiv_iff.mpr (simpleModuleClass_eq_iff.mp hi.symm)⟩
-
-/-- **Two complete families of irreducibles are relabellings of each other**: there is a bijection
-between their indices matching each member of the first family with an equivalent member of the
-second. -/
-theorem exists_equiv_nonempty_equiv {κ : Type*} {W : κ → Type*} [∀ j, AddCommGroup (W j)]
-    [∀ j, Module k (W j)] (σ : ∀ j, Representation k G (W j)) [∀ j, (σ j).IsIrreducible]
-    (hind' : Pairwise fun i j => IsEmpty ((σ i).Equiv (σ j)))
-    (hcard' : Nat.card κ = Nat.card (ConjClasses G)) :
-    ∃ e : ι ≃ κ, ∀ i, Nonempty ((ρ i).Equiv (σ (e i))) := by
-  have : Finite κ := Nat.finite_of_card_ne_zero (by rw [hcard']; exact Nat.card_pos.ne')
-  choose e he using fun i => exists_nonempty_equiv σ hind' hcard' (ρ i)
-  have hinj : Function.Injective e := fun i j hij =>
-    (Representation.nonempty_equiv_iff_eq ρ hind).mp
-      ⟨(he i).some.trans (hij ▸ (he j).some).symm⟩
-  exact ⟨Equiv.ofBijective e (hinj.bijective_of_nat_card_le (by rw [hcard, hcard'])), he⟩
-
-end Classification
-
 section Existence
 
 variable (k : Type u) (G : Type v) [Field k] [Group G] [IsAlgClosed k]
@@ -369,7 +322,7 @@ theorem sum_finrank_sq_eq_card : ∑ i, Module.finrank k (V i) ^ 2 = Nat.card G 
   let _ : Fintype (ConjClasses G) := Fintype.ofFinite (ConjClasses G)
   obtain ⟨d, τ, hirr, hind', hsum⟩ := exists_irreducible_family_conjClasses k G
   have := hirr
-  obtain ⟨e, he⟩ := ClassFunction.exists_equiv_nonempty_equiv ρ hind hcard τ hind' rfl
+  obtain ⟨e, he⟩ := ClassFunction.exists_equiv_nonempty_equiv ρ hind hcard.ge τ hind' le_rfl
   rw [← hsum, finsum_eq_sum_of_fintype]
   refine Fintype.sum_equiv e _ _ fun i => ?_
   rw [(he i).some.toLinearEquiv.finrank_eq, Module.finrank_fin_fun]

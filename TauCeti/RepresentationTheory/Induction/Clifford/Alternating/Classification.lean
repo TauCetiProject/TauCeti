@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.Alternating.Basic
 public import TauCeti.RepresentationTheory.Induction.Clifford.Alternating.Standard
-import TauCeti.RepresentationTheory.CharacterTable.Completeness
-import TauCeti.RepresentationTheory.AsModule
+import Mathlib.RepresentationTheory.Maschke
+import TauCeti.RepresentationTheory.CharacterTable.SimpleModuleCount
 
 /-!
 # The four irreducible representations of `A₄`
@@ -96,7 +96,7 @@ private theorem exists_iso_alternatingFourFamily (W : FDRep k (alternatingGroup 
     isIrreducible_of_simple _
   have := isIrreducible_of_simple W
   obtain ⟨i, hi⟩ := ClassFunction.exists_nonempty_equiv
-    (fun i => (alternatingFourFamily (k := k) i).ρ) alternatingFourFamily_pairwise hcard W.ρ
+    (fun i => (alternatingFourFamily (k := k) i).ρ) alternatingFourFamily_pairwise hcard.ge W.ρ
   exact ⟨i, nonempty_fdRepIso_iff.mpr hi⟩
 
 /-- A representation of `A₄` over an algebraically closed characteristic-zero field is simple

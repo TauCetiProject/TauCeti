@@ -155,9 +155,10 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] [Fintype G] [IsAlgClosed 
   [Invertible (Nat.card G : k)] {ι : Type*} {V : ι → Type w} [∀ i, AddCommGroup (V i)]
   [∀ i, Module k (V i)] (ρ : ∀ i, Representation k G (V i))
   [∀ i, (ρ i).IsIrreducible] (hind : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j)))
-  (hcard : Nat.card ι = Nat.card (ConjClasses G))
 
 section Exhaust
+
+variable (hcard : Nat.card (ConjClasses G) ≤ Nat.card ι)
 
 include hind hcard
 
@@ -169,8 +170,7 @@ theorem exists_eq_primitiveCentralIdempotent {W : Type x} [AddCommGroup W] [Modu
     (σ : Representation k G W) [σ.IsIrreducible] :
     ∃ i, primitiveCentralIdempotent σ = primitiveCentralIdempotent (ρ i) := by
   by_cases hG : (Nat.card G : k) = 0
-  · have hι : 0 < Nat.card ι := by rw [hcard]; exact Nat.card_pos
-    obtain ⟨i⟩ := (Nat.card_pos_iff.mp hι).1
+  · obtain ⟨i⟩ := (Nat.card_pos_iff.mp (Nat.card_pos.trans_le hcard)).1
     exact ⟨i, by rw [σ.primitiveCentralIdempotent_eq_zero hG,
       (ρ i).primitiveCentralIdempotent_eq_zero hG]⟩
   have : NeZero (Nat.card G : k) := ⟨hG⟩
@@ -179,7 +179,7 @@ theorem exists_eq_primitiveCentralIdempotent {W : Type x} [AddCommGroup W] [Modu
 
 end Exhaust
 
-variable [Fintype ι]
+variable (hcard : Nat.card ι = Nat.card (ConjClasses G)) [Fintype ι]
 
 include hind hcard
 

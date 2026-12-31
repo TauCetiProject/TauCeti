@@ -7,9 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.FDRep
 public import TauCeti.CategoryTheory.Simple.Classes
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.CharacterTable.Completeness
-import TauCeti.RepresentationTheory.Simple.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -55,12 +53,11 @@ variable (k : Type u) (G : Type v) [Field k] [Group G] [IsAlgClosed k] [NeZero (
 algebraically closed field in which the order of the group is invertible. -/
 theorem natCard_simpleClasses :
     Nat.card (SimpleClasses (FDRep k G)) = Nat.card (ConjClasses G) := by
-  have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : k))
   obtain ⟨d, ρ, hirr, hind, -⟩ := exists_irreducible_family_conjClasses k G
   refine (Nat.card_congr (SimpleClasses.equivOfFamily (fun C ↦ FDRep.of (ρ C))
     (fun X _ ↦ ?_) fun i j h ↦ ?_)).symm
   · have := FDRep.isIrreducible_of_simple X
-    obtain ⟨i, hi⟩ := ClassFunction.exists_nonempty_equiv ρ hind rfl X.ρ
+    obtain ⟨i, hi⟩ := ClassFunction.exists_nonempty_equiv ρ hind le_rfl X.ρ
     exact ⟨i, nonempty_fdRepIso_iff.2 (by rwa [FDRep.of_ρ'])⟩
   · rw [nonempty_fdRepIso_iff, FDRep.of_ρ', FDRep.of_ρ'] at h
     exact (Representation.nonempty_equiv_iff_eq ρ hind).1 h
