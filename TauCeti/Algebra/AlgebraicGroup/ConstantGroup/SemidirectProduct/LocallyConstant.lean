@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
-import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Connected
 import TauCeti.Topology.LocallyConstant.Connected
 
 /-!
@@ -20,16 +19,14 @@ in `A` and a locally constant map `Spec A → Γ`, and such a map acts on `H(A)`
 of `Γ` on each piece of `Spec A` on which it is constant. This file gives the resulting isomorphism
 `J(A) ≃* H(A) ⋊ LocallyConstant (Spec A) Γ` for every `A`, natural in `A`.
 
-The abstract semidirect product `H(A) ⋊ Γ` consists of the points whose locally constant map is
-constant. The homomorphism `semidirectPoint` from it to `J(A)` is bijective only if `Spec A` is
-connected or `Γ` is trivial. For example, if `H` is the dual group of a reductive group and `Γ` is
-the Galois group of a splitting field, then the points of the finite form of the L-group in `A` are
-in general not `H(A) ⋊ Γ`.
+The homomorphism `semidirectPoint` from the abstract semidirect product `H(A) ⋊ Γ` to `J(A)` has as
+image the points whose locally constant map is constant. It is injective exactly when `A` is nonzero
+or `Γ` is trivial, and bijective exactly when `Spec A` is connected or `Γ` is trivial. For example,
+if `Spec H` is the dual group of a reductive group and `Γ` is the Galois group of a splitting field,
+then the points of the finite form of the L-group in `A` are in general not `H(A) ⋊ Γ`.
 
 The projection `J → Γ_R` has the kernel `Spec H`, which is
-`TauCeti.GrpObj.Action.ker_mapDomain_coordinateRightHom` on points. If `Spec H` is connected, then
-`Γ_R` is the component group of `J`, in the sense that every homomorphism from `J` to a finite
-constant group factors uniquely through `Γ_R`.
+`TauCeti.GrpObj.Action.ker_mapDomain_coordinateRightHom` on points.
 
 ## Main definitions
 
@@ -50,7 +47,6 @@ constant group factors uniquely through `Γ_R`.
 * `TauCeti.ConstantGroup.semidirectPoint_injective_iff`,
   `TauCeti.ConstantGroup.semidirectPoint_surjective_iff` and
   `TauCeti.ConstantGroup.semidirectPoint_bijective_iff`: when `H(A) ⋊ Γ` is all of `J(A)`.
-* `TauCeti.ConstantGroup.coordinateRightHom_comp_bijective`: the component group.
 
 ## References
 
@@ -134,16 +130,11 @@ theorem mapValue_locallyConstantAction {B : Type u} [CommRing B] [Algebra R B] (
 @[simp]
 theorem locallyConstantAction_const (γ : Γ) :
     locallyConstantAction ρ A (.const _ γ) = pointsAction ρ A γ := by
-  classical
-  have := Fintype.ofFinite Γ
   ext n h
-  have h1 : fiberIdempotent (LocallyConstant.const (PrimeSpectrum A) γ).isLocallyConstant γ = 1 :=
-    (fiberIdempotent_eq_one_iff _).mpr fun _ ↦ rfl
-  have h0 (γ' : Γ) (hne : γ' ≠ γ) :
-      fiberIdempotent (LocallyConstant.const (PrimeSpectrum A) γ).isLocallyConstant γ' = 0 :=
-    (fiberIdempotent_eq_zero_iff _).mpr fun ⟨_, hp⟩ ↦ hne hp.symm
-  rw [ofConv_locallyConstantAction_apply, Finset.sum_eq_single γ (fun γ' _ hne ↦ by
-    rw [h0 γ' hne, zero_mul]) (by simp), h1, one_mul]
+  rw [ofConv_locallyConstantAction, ← pointsEquivLocallyConstant_const (R := R),
+    MulEquiv.symm_apply_apply, ofConv_toConv, Algebra.TensorProduct.productMap_eq_lift,
+    lift_ofId_comp_eval_left]
+  simp
 
 variable (A) in
 /-- **The points of the semidirect product in an arbitrary algebra.** The points of `Spec H ⋊ Γ_R`
@@ -323,19 +314,6 @@ theorem semidirectPoint_bijective_iff :
   rw [Function.Bijective, semidirectPoint_injective_iff, semidirectPoint_surjective_iff,
     ← and_or_right, ← PrimeSpectrum.nonempty_iff_nontrivial]
   exact or_congr_left ⟨fun ⟨h, _⟩ ↦ { toNonempty := h }, fun _ ↦ ⟨inferInstance, inferInstance⟩⟩
-
-/-- **The component group of the semidirect product.** Let `0` be the only idempotent of `H` with
-counit `0`, for example let `Spec H` be connected. Then every homomorphism from `Spec H ⋊ Γ_R` to a
-finite constant group factors uniquely through the projection to `Γ_R`. -/
-theorem coordinateRightHom_comp_bijective
-    (hH : ∀ e : H, IsIdempotentElem e → Coalgebra.counit (R := R) e = 0 → e = 0)
-    (Δ : Type*) [Monoid Δ] [Finite Δ] :
-    Function.Bijective fun ψ : coordinateRing R Δ →ₐc[R] coordinateRing R Γ ↦
-      (action ρ).coordinateRightHom.hom.comp ψ := by
-  refine ⟨fun ψ ψ' h ↦ BialgHom.ext fun x ↦ (action ρ).coordinateRightHom_injective
-    (DFunLike.congr_fun h x), fun φ ↦ ⟨(action ρ).coordinateInr.hom.comp φ, ?_⟩⟩
-  exact (action ρ).coordinateRightHom_comp_coordinateInr_comp
-    (bialgHom_eq_unit_comp_counit Δ hH _)
 
 end
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.ZMod.Units
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.LocallyConstant
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Diagonalizable

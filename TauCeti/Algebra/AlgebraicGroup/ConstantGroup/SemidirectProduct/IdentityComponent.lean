@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Poi
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Connected
 import TauCeti.Algebra.Bialgebra.Augmentation
 
 /-!
@@ -22,6 +23,11 @@ A homomorphism from a connected affine monoid scheme to the base-changed semidir
 product factors through the normal factor. For this kernel inclusion it suffices that the
 only idempotent of the source coordinate ring killed by the counit is zero. Right exactness
 allows us to change scalars even when the coefficient algebra is not flat.
+
+If the normal factor is connected, then the acting finite constant group is the component group of
+the semidirect product `Spec H ⋊ Γ_k`, in the sense that every homomorphism from `Spec H ⋊ Γ_k` to a
+finite constant group factors uniquely through the projection to `Γ_k`
+(`TauCeti.ConstantGroup.coordinateRightHom_comp_bijective`).
 -/
 
 public section
@@ -37,6 +43,19 @@ variable {k : Type u} [CommRing k] {Γ : Type u} [Group Γ] [Finite Γ]
   {H : _root_.CommHopfAlgCat.{u} k} (a : Γ →* Aut H)
 
 open TauCeti.CommHopfAlgCat
+
+/-- **The component group of the semidirect product.** Let `0` be the only idempotent of `H` with
+counit `0`, for example let `Spec H` be connected. Then every homomorphism from `Spec H ⋊ Γ_k` to a
+finite constant group factors uniquely through the projection to `Γ_k`. -/
+theorem coordinateRightHom_comp_bijective
+    (hH : ∀ e : H, IsIdempotentElem e → Coalgebra.counit (R := k) e = 0 → e = 0)
+    (Δ : Type*) [Monoid Δ] [Finite Δ] :
+    Function.Bijective fun ψ : coordinateRing k Δ →ₐc[k] coordinateRing k Γ ↦
+      (action a).coordinateRightHom.hom.comp ψ := by
+  refine ⟨fun ψ ψ' h ↦ BialgHom.ext fun x ↦ (action a).coordinateRightHom_injective
+    (DFunLike.congr_fun h x), fun φ ↦ ⟨(action a).coordinateInr.hom.comp φ, ?_⟩⟩
+  exact (action a).coordinateRightHom_comp_coordinateInr_comp
+    (bialgHom_eq_unit_comp_counit Δ hH _)
 
 section Ring
 

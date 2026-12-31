@@ -185,14 +185,12 @@ theorem coordinateInl_apply (f : (action ρ).coordinateHopfAlgebra) :
 -/
 theorem counit_eq_counit_semidirectProductAlgEquiv (f : (action ρ).coordinateHopfAlgebra) :
     Coalgebra.counit (R := R) f = Coalgebra.counit (R := R) (semidirectProductAlgEquiv ρ f 1) := by
-  have h := ofConv_semidirectPoint_apply ρ (A := R) 1 f
-  rw [map_one, SemidirectProduct.one_left, SemidirectProduct.one_right, AlgHom.convOne_apply,
-    AlgHom.convOne_apply] at h
-  simpa only [Algebra.algebraMap_self_apply] using h
+  rw [← coordinateInl_apply, CoalgHomClass.counit_comp_apply]
 
 /-- **The comultiplication** of the semidirect product, in components: on the pair `(γ, γ')` it is
-the comultiplication of the component at `γ * γ'`, twisted by the action of `γ` on the second
-factor. This is the multiplication `(n, γ) (n', γ') = (n · γ n', γ γ')`. -/
+the comultiplication of the component at `γ * γ'`, with `ρ γ⁻¹` applied to the second tensor
+factor. On points, `ρ γ⁻¹` gives the action of `γ`, so this is the multiplication
+`(n, γ) (n', γ') = (n · γ n', γ γ')`. -/
 theorem map_semidirectProductAlgEquiv_comul (f : (action ρ).coordinateHopfAlgebra) (γ γ' : Γ) :
     Algebra.TensorProduct.map
         ((Pi.evalAlgHom R (fun _ ↦ H) γ).comp (semidirectProductAlgEquiv ρ).toAlgHom)
