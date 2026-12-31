@@ -211,9 +211,9 @@ theorem _root_.PartialDiffeomorph.mem_iff_hasDerivAt_graphLiftField {n : ℕ∞�
   have hz : HasDerivAt (fun s ↦ Φ (c s)) (mfderiv I 𝓘(ℝ, F × K) Φ (c t) w) t :=
     TauCeti.Manifold.hasDerivAt_comp_curve (Φ.mdifferentiableAt hn ht) hc
   have hfst : HasDerivAt (fun s ↦ (Φ (c s)).1) (mfderiv I 𝓘(ℝ, F × K) Φ (c t) w).1 t :=
-    (hasFDerivAt_fst : HasFDerivAt (Prod.fst : F × K → F) _ _).comp_hasDerivAt t hz
+    hz.fst
   have hsnd : HasDerivAt (fun s ↦ (Φ (c s)).2) (mfderiv I 𝓘(ℝ, F × K) Φ (c t) w).2 t :=
-    (hasFDerivAt_snd : HasFDerivAt (Prod.snd : F × K → K) _ _).comp_hasDerivAt t hz
+    hz.snd
   -- Near `t` the base path read in `ψ` is the first coordinate of `c` read in `Φ`.
   have hbase : (fun s ↦ ψ (f (c s))) =ᶠ[𝓝 t] fun s ↦ (Φ (c s)).1 :=
     eventually_of_mem (hc.continuousAt.preimage_mem_nhds (Φ.open_source.mem_nhds ht))
