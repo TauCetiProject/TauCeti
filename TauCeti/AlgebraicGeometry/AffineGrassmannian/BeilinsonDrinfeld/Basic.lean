@@ -251,6 +251,21 @@ instance isSchemeTheoreticallyDominant_legsCompl_ι [IsSeparated f] [SmoothOfRel
     (t := {i | p i = j}) fun i _ ↦ graphSection_fst (x i)
   exact h.isEffectiveCartier.isSchemeTheoreticallyDominant_support_compl_ι
 
+/-- If `f` is separated and smooth of relative dimension one, the preimage of `legsCompl p x j` in
+`T' ×_T (T ×_B X)` is scheme-theoretically dense for every `φ : T' ⟶ T`: it is the complement of the
+graphs of the pullbacks of the legs to `T'`. -/
+instance isSchemeTheoreticallyDominant_preimage_legsCompl_ι [IsSeparated f]
+    [SmoothOfRelativeDimension 1 f] (p : I → Fin k) {T T' : Over B} (φ : T' ⟶ T)
+    (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
+    IsSchemeTheoreticallyDominant
+      (pullback.snd φ.left (pullback.fst T.hom f) ⁻¹ᵁ legsCompl p x j).ι := by
+  let e := pullbackFstBaseChangeIso f φ
+  let V := legsCompl p (fun i ↦ φ ≫ x i) j
+  rw [preimage_legsCompl p φ (fun _ ↦ rfl) j]
+  have h : (e.hom ⁻¹ᵁ V).ι = (e.hom ∣_ V) ≫ V.ι ≫ e.inv := by
+    rw [morphismRestrict_ι_assoc, Iso.hom_inv_id, Category.comp_id]
+  exact h ▸ inferInstance
+
 /-- Without legs, `legsCompl p x j` is everything, so restriction of vector bundles to it is an
 equivalence. -/
 instance pullback_legsCompl_isEquivalence [IsEmpty I] (p : I → Fin k) {T : Over B}
