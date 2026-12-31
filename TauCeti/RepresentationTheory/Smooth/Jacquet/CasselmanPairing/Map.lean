@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.LinearAlgebra.Dual.Exp
 import TauCeti.LinearAlgebra.Span.Eventual
-import TauCeti.RepresentationTheory.Intertwining.Subgroup
+import TauCeti.RepresentationTheory.Intertwining.Restriction
 import TauCeti.RepresentationTheory.Smooth.Admissible.Stable
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 import TauCeti.RepresentationTheory.Smooth.UOperator.Positive

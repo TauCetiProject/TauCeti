@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Diagon
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.Intertwining.Subgroup
+import TauCeti.RepresentationTheory.Intertwining.Restriction
 
 /-!
 # The unnormalised Jacquet module and its projection

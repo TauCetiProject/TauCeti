@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Coset
+import TauCeti.RepresentationTheory.Intertwining.Restriction
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -34,8 +35,6 @@ representation (`Representation.eq_bot_of_forall_mem_coindEvalOne_eq_zero`).
 
 ## Main results
 
-* `Representation.IntertwiningMap.apply_map_apply`: `l (ρ(φ m) v) = σ(m) (l v)` for an intertwining
-  map `l` out of the restriction of `ρ` along any homomorphism `φ : M → G`.
 * `Representation.IntertwiningMap.isIntertwining_comp_subtype`: `l (ρ(h) v) = σ(h) (l v)` for
   `h ∈ H`.
 * `Representation.IntertwiningMap.apply_apply_eq_of_mk_mul_eq`: the values `l (ρ(g) v)` on a double
@@ -49,16 +48,6 @@ representation (`Representation.eq_bot_of_forall_mem_coindEvalOne_eq_zero`).
 public section
 
 namespace Representation.IntertwiningMap
-
-/-- An intertwining map `l` out of the restriction of `ρ` along `φ : M →* G` satisfies
-`l (ρ (φ m) v) = σ m (l v)`. This is `Representation.IntertwiningMap.isIntertwining` with the action
-of `M` on the source written through `ρ`. -/
-theorem apply_map_apply {A G M V W : Type*} [Semiring A] [Monoid G] [Monoid M] [AddCommMonoid V]
-    [Module A V] [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {φ : M →* G}
-    {σ : Representation A M W} (l : IntertwiningMap (ρ.comp φ) σ) (m : M) (v : V) :
-    l (ρ (φ m) v) = σ m (l v) :=
-  -- The restriction `ρ.comp φ` sends `m` to `ρ (φ m)` by definition.
-  l.isIntertwining _ _ m v
 
 section Semiring
 
