@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
-public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.MeasureTheory.Integral.SqrtInterpolation
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
@@ -61,13 +59,13 @@ block-diagonal covariance `B = diag(S, T) = Uᵀ S U + Vᵀ T V` for the two blo
 `Φ` is a single integral against `N(0, B)`. It is differentiated under the integral sign, and the
 derivative `f'(√t U w + √(1 - t) V w) ((2√t)⁻¹ U w - (2√(1 - t))⁻¹ V w)` is integrated by parts
 with `TauCeti.Probability.integral_fderiv_toEuclideanLin_multivariateGaussian`.
-The bounded second derivative makes `f'` grow at most linearly and `f` at most quadratically
-(`ContDiff.norm_fderiv_le_of_norm_iteratedFDeriv_two_le`,
-`ContDiff.norm_le_of_norm_iteratedFDeriv_two_le`), which gives the integrability of `f` and the
-domination of the derivative near `t`. The same coupling, with dominated convergence, gives the
-continuity of `Φ` on the closed interval, and the comparison principle follows from the mean value
-theorem. For the quantitative form, Mathlib's Lipschitz form of the mean value theorem on `(0, 1)`
-(`Convex.lipschitzOnWith_of_nnNorm_deriv_le`) extends to `[0, 1]` by this continuity
+The differentiation and the continuity of `Φ` on the closed interval are those of
+`TauCeti.hasDerivAt_integral_sqrt_smul_add_sqrt_smul` and
+`TauCeti.continuousOn_integral_sqrt_smul_add_sqrt_smul`, which hold for square-integrable `U w` and
+`V w` of any law; the quadratic growth of `f` is
+`ContDiff.norm_le_of_norm_iteratedFDeriv_two_le`. The comparison principle follows from the mean
+value theorem. For the quantitative form, Mathlib's Lipschitz form of the mean value theorem on
+`(0, 1)` (`Convex.lipschitzOnWith_of_nnNorm_deriv_le`) extends to `[0, 1]` by this continuity
 (`LipschitzOnWith.closure`), and a common mean `m` is removed by translating `f` by `m`
 (`TauCeti.Probability.integral_multivariateGaussian_eq_integral_add`).
 
@@ -155,107 +153,11 @@ theorem map_toEuclideanLin_multivariateGaussian_fromBlocks {S T : Matrix ι ι �
   rw [h, smul_add_smul_mul_fromBlocks_mul_transpose, Real.mul_self_sqrt hs.1,
     Real.mul_self_sqrt (by linarith [hs.2])]
 
-/-- The coefficients of the derivative of `s ↦ √s • x + √(1 - s) • y` stay bounded on
-`[t / 2, (1 + t) / 2]`. -/
-private lemma max_abs_inv_two_mul_sqrt_le {t s : ℝ} (ht₀ : 0 < t) (ht₁ : t < 1)
-    (hs : s ∈ Set.Icc (t / 2) ((1 + t) / 2)) :
-    max |(2 * √s)⁻¹| |-(2 * √(1 - s))⁻¹| ≤ (2 * √(t / 2))⁻¹ + (2 * √((1 - t) / 2))⁻¹ := by
-  have hs₀ : t / 2 ≤ s := hs.1
-  have hs₁ : (1 - t) / 2 ≤ 1 - s := by linarith [hs.2]
-  have := Real.sqrt_pos.2 (show 0 < s by linarith)
-  have := Real.sqrt_pos.2 (show 0 < 1 - s by linarith)
-  refine max_le ?_ ?_
-  · rw [abs_of_pos (by positivity)]
-    refine le_add_of_le_of_nonneg ?_ (by positivity)
-    gcongr
-  · rw [abs_neg, abs_of_pos (by positivity)]
-    refine le_add_of_nonneg_of_le (by positivity) ?_
-    gcongr
-
-omit [DecidableEq ι] [DecidableEq κ] in
-private lemma norm_smul_add_smul_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (P Q : E →L[ℝ] EuclideanSpace ℝ ι) (c₁ c₂ : ℝ) (w : E) :
-    ‖c₁ • P w + c₂ • Q w‖ ≤ max |c₁| |c₂| * ((‖P‖ + ‖Q‖) * ‖w‖) := by
-  calc ‖c₁ • P w + c₂ • Q w‖ ≤ |c₁| * (‖P‖ * ‖w‖) + |c₂| * (‖Q‖ * ‖w‖) := by
-        refine (norm_add_le _ _).trans ?_
-        rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-        gcongr
-        · exact P.le_opNorm w
-        · exact Q.le_opNorm w
-    _ ≤ max |c₁| |c₂| * (‖P‖ * ‖w‖) + max |c₁| |c₂| * (‖Q‖ * ‖w‖) := by
-        gcongr
-        · exact le_max_left _ _
-        · exact le_max_right _ _
-    _ = max |c₁| |c₂| * ((‖P‖ + ‖Q‖) * ‖w‖) := by ring
-
-omit [DecidableEq ι] [DecidableEq κ] in
-/-- For `s ∈ [0, 1]`, the interpolating path `√s P w + √(1 - s) Q w` has norm at most
-`(‖P‖ + ‖Q‖) ‖w‖`. -/
-private lemma norm_sqrt_smul_add_sqrt_smul_le {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (P Q : E →L[ℝ] EuclideanSpace ℝ ι) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
-    (w : E) : ‖√s • P w + √(1 - s) • Q w‖ ≤ (‖P‖ + ‖Q‖) * ‖w‖ := by
-  refine (norm_smul_add_smul_le P Q _ _ w).trans
-    (mul_le_of_le_one_left (by positivity) (max_le ?_ ?_)) <;>
-    rw [abs_of_nonneg (Real.sqrt_nonneg _)] <;>
-    exact (Real.sqrt_le_sqrt (by linarith [hs.1, hs.2])).trans_eq Real.sqrt_one
-
-omit [Fintype κ] [DecidableEq ι] [DecidableEq κ] in
-/-- Differentiation under the integral sign of `s ↦ E f(√s P w + √(1 - s) Q w)` for a Gaussian `w`:
-on `[t / 2, (1 + t) / 2]` the derivative is dominated by a quadratic in `‖w‖`. -/
-private lemma hasDerivAt_integral_sqrt_smul_add_sqrt_smul [Finite κ]
-    {μ : Measure (EuclideanSpace ℝ κ)} [IsGaussian μ]
-    (P Q : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ ι)
-    {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f) {C : ℝ}
-    (hf₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C) {t : ℝ} (ht₀ : 0 < t) (ht₁ : t < 1) :
-    HasDerivAt (fun s ↦ ∫ w, f (√s • P w + √(1 - s) • Q w) ∂μ)
-      (∫ w, fderiv ℝ f (√t • P w + √(1 - t) • Q w)
-        ((2 * √t)⁻¹ • P w + (-(2 * √(1 - t))⁻¹) • Q w) ∂μ) t := by
-  have := Fintype.ofFinite κ
-  set N := Set.Icc (t / 2) ((1 + t) / 2)
-  have hN : N ∈ 𝓝 t := Icc_mem_nhds (by linarith) (by linarith)
-  have ht : t ∈ N := ⟨by linarith, by linarith⟩
-  set a := ‖P‖ + ‖Q‖
-  set K := (2 * √(t / 2))⁻¹ + (2 * √((1 - t) / 2))⁻¹
-  set A := ‖fderiv ℝ f 0‖
-  have hC : 0 ≤ C := (norm_nonneg _).trans (hf₂ 0)
-  have : Continuous (fderiv ℝ f) := hf.continuous_fderiv (by norm_num)
-  -- On `N`, the path has norm at most `a ‖w‖` and its derivative at most `K a ‖w‖`.
-  have hpath (s : ℝ) (hs : s ∈ N) (w : EuclideanSpace ℝ κ) :
-      ‖√s • P w + √(1 - s) • Q w‖ ≤ a * ‖w‖ :=
-    norm_sqrt_smul_add_sqrt_smul_le P Q ⟨by linarith [hs.1], by linarith [hs.2]⟩ w
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-    (F' := fun s w ↦ fderiv ℝ f (√s • P w + √(1 - s) • Q w)
-      ((2 * √s)⁻¹ • P w + (-(2 * √(1 - s))⁻¹) • Q w))
-    (bound := fun w ↦ (A + C * (a * ‖w‖)) * (K * (a * ‖w‖))) hN
-    (Eventually.of_forall fun s ↦ by fun_prop) ?_ (by fun_prop)
-    (ae_of_all _ fun w s hs ↦ ?_) ?_ (ae_of_all _ fun w s hs ↦ ?_)).2
-  · refine IsGaussian.integrable_of_norm_le_quadratic (by fun_prop) ‖f 0‖ (A * a) (C * a ^ 2)
-      fun w ↦ ?_
-    have h := hf.norm_le_of_norm_iteratedFDeriv_two_le hf₂ (√t • P w + √(1 - t) • Q w)
-    have hp := hpath t ht w
-    calc _ ≤ ‖f 0‖ + A * (a * ‖w‖) + C * (a * ‖w‖) ^ 2 := h.trans (by gcongr)
-      _ = _ := by ring
-  · refine ((fderiv ℝ f _).le_opNorm _).trans ?_
-    gcongr
-    · exact (hf.norm_fderiv_le_of_norm_iteratedFDeriv_two_le hf₂ _).trans
-        (by gcongr; exact hpath s hs w)
-    · exact (norm_smul_add_smul_le P Q _ _ w).trans (by
-        gcongr
-        exact max_abs_inv_two_mul_sqrt_le ht₀ ht₁ hs)
-  · refine IsGaussian.integrable_of_norm_le_quadratic (by fun_prop) 0 (A * K * a)
-      (C * K * a ^ 2) fun w ↦ le_of_eq ?_
-    rw [Real.norm_of_nonneg (by positivity)]
-    ring
-  · have hs₀ : 0 < s := by linarith [hs.1]
-    have hs₁ : 0 < 1 - s := by linarith [hs.2]
-    have hP := (Real.hasDerivAt_sqrt hs₀.ne').smul_const (P w)
-    have hQ := ((Real.hasDerivAt_sqrt hs₁.ne').comp s
-      ((hasDerivAt_id s).const_sub 1)).smul_const (Q w)
-    have hpath' : HasDerivAt (fun x ↦ √x • P w + √(1 - x) • Q w)
-        ((2 * √s)⁻¹ • P w + (-(2 * √(1 - s))⁻¹) • Q w) s := by
-      convert hP.add hQ using 2
-      all_goals simp [one_div]
-    exact (hf.differentiable (by norm_num) _).hasFDerivAt.comp_hasDerivAt s hpath'
+omit [DecidableEq ι] in
+/-- The image of a Gaussian vector under a matrix is square-integrable. -/
+private lemma memLp_two_toEuclideanLin (μ : Measure (EuclideanSpace ℝ κ)) [IsGaussian μ]
+    (U : Matrix ι κ ℝ) : MemLp (fun w ↦ U.toEuclideanLin w) 2 μ :=
+  (LinearMap.toContinuousLinearMap U.toEuclideanLin).comp_memLp' IsGaussian.memLp_two_id
 
 /-- **Gaussian interpolation.** For positive semidefinite `S` and `T` and a `C²` function `f`
 with bounded second derivative, the map `s ↦ ∫ f dN(0, s S + (1 - s) T)` has, at every
@@ -301,10 +203,9 @@ theorem hasDerivAt_integral_multivariateGaussian_interpolate {S T : Matrix ι ι
       (hS.fromBlocks_zero_zero hT) (L t) (D t) hf hC₂, hLBD, hLBL]
     simp [Finset.mul_sum, mul_assoc]]
   refine HasDerivAt.congr_of_eventuallyEq ?_ hΦ
-  simpa only [L, D, toEuclideanLin_smul_add_smul_apply, LinearMap.coe_toContinuousLinearMap'] using
-    hasDerivAt_integral_sqrt_smul_add_sqrt_smul (μ := multivariateGaussian 0 B)
-      (LinearMap.toContinuousLinearMap U.toEuclideanLin)
-      (LinearMap.toContinuousLinearMap V.toEuclideanLin) hf hC₂ ht₀ ht₁
+  simpa only [L, D, toEuclideanLin_smul_add_smul_apply] using
+    hasDerivAt_integral_sqrt_smul_add_sqrt_smul hf ⟨C, hC₂⟩ (memLp_two_toEuclideanLin _ U)
+      (memLp_two_toEuclideanLin _ V) ⟨ht₀, ht₁⟩
 
 /-- The interpolated expectation `s ↦ ∫ f dN(0, s S + (1 - s) T)` is continuous on `[0, 1]` for
 every continuous `f` of at most quadratic growth. -/
@@ -313,34 +214,15 @@ theorem continuousOn_integral_multivariateGaussian_interpolate {S T : Matrix ι 
     {a b c : ℝ} (hfq : ∀ x, ‖f x‖ ≤ a + b * ‖x‖ + c * ‖x‖ ^ 2) :
     ContinuousOn (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T))
       (Set.Icc 0 1) := by
-  -- On `[0, 1]`, the interpolating law is the image of `N(0, diag(S, T))` under
-  -- `√s P + √(1 - s) Q`.
-  let P := LinearMap.toContinuousLinearMap
-    (Matrix.fromCols (1 : Matrix ι ι ℝ) (0 : Matrix ι ι ℝ)).toEuclideanLin
-  let Q := LinearMap.toContinuousLinearMap
-    (Matrix.fromCols (0 : Matrix ι ι ℝ) (1 : Matrix ι ι ℝ)).toEuclideanLin
-  set k := ‖P‖ + ‖Q‖
-  have hΦ : Set.EqOn (fun s : ℝ ↦ ∫ w, f (√s • P w + √(1 - s) • Q w)
-        ∂multivariateGaussian 0 (Matrix.fromBlocks S 0 0 T))
-      (fun s : ℝ ↦ ∫ x, f x ∂multivariateGaussian 0 (s • S + (1 - s) • T)) (Set.Icc 0 1) := by
-    intro s hs
-    dsimp only
-    rw [← map_toEuclideanLin_multivariateGaussian_fromBlocks hS hT hs,
-      integral_map (by fun_prop) hf.aestronglyMeasurable]
-    simp only [toEuclideanLin_smul_add_smul_apply, P, Q, LinearMap.coe_toContinuousLinearMap']
-  refine ContinuousOn.congr ?_ hΦ.symm
-  refine continuousOn_of_dominated
-    (bound := fun w ↦ |a| + |b| * (k * ‖w‖) + |c| * (k * ‖w‖) ^ 2)
-    (fun s _ ↦ by fun_prop) (fun s hs ↦ ae_of_all _ fun w ↦ ?_) ?_
-    (ae_of_all _ fun w ↦ by fun_prop)
-  · have hp := norm_sqrt_smul_add_sqrt_smul_le P Q hs w
-    refine (hfq _).trans (add_le_add (add_le_add (le_abs_self a) ?_) ?_)
-    · exact (mul_le_mul_of_nonneg_right (le_abs_self b) (norm_nonneg _)).trans (by gcongr)
-    · exact (mul_le_mul_of_nonneg_right (le_abs_self c) (by positivity)).trans (by gcongr)
-  · refine IsGaussian.integrable_of_norm_le_quadratic (by fun_prop) |a| (|b| * k) (|c| * k ^ 2)
-      fun w ↦ le_of_eq ?_
-    rw [Real.norm_of_nonneg (by positivity)]
-    ring
+  refine (continuousOn_integral_sqrt_smul_add_sqrt_smul
+    (μ := multivariateGaussian 0 (Matrix.fromBlocks S 0 0 T)) hf hfq
+    (memLp_two_toEuclideanLin _ (Matrix.fromCols 1 0))
+    (memLp_two_toEuclideanLin _ (Matrix.fromCols 0 1))).congr fun s hs ↦ ?_
+  -- The interpolating law is the image of `N(0, diag(S, T))` under `√s [1 0] + √(1 - s) [0 1]`.
+  dsimp only
+  rw [← map_toEuclideanLin_multivariateGaussian_fromBlocks hS hT hs,
+    integral_map (by fun_prop) hf.aestronglyMeasurable]
+  simp only [toEuclideanLin_smul_add_smul_apply]
 
 /-- The interpolation formula with the derivative written as the integral of the pointwise sum
 `∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f`, the form used by the comparison principles. -/
