@@ -84,10 +84,11 @@ theorem dimH_image_le_of_locally_holder_on_of_lt [SecondCountableTopology X] {r 
     (.inl ENNReal.coe_ne_top)).1 (dimH_image_le_of_locally_holder_on hγ (hf γ hγ hγr))
 
 /-- **Dimension of the parameters for which an equation has a solution.** Let `f p`, for `p ∈ O`, be
-maps on `K` such that `f p x` moves at least at the rate `c > 0` with `p`, for each `x ∈ K`. If each
-`f p` is Lipschitz near each of its solutions of `f p x = y` in `K`, with a constant that may depend
-on `p` and on the solution, then the `p ∈ O` for which there is a solution in `K` form a set of
-dimension at most `dimH K`. -/
+maps on `K` such that `f p x` moves at least at the rate `c > 0` with `p`, for each `x ∈ K`. Suppose
+that at each solution `x ∈ K` of `f p x = y` there is `L`, which may depend on `p` and `x`, with
+`dist (f p x') (f p x) ≤ L * dist x' x` for all `x' ∈ K` near `x`; it suffices that `f p` is locally
+Lipschitz. Then the `p ∈ O` for which there is a solution in `K` form a set of dimension at most
+`dimH K`. -/
 theorem dimH_setOf_exists_mem_eq_le {P X Y : Type*} [MetricSpace P] [MetricSpace X]
     [SecondCountableTopology X] [PseudoMetricSpace Y] {f : P → X → Y} {O : Set P} {K : Set X}
     {y : Y} {c : ℝ} (hc : 0 < c)

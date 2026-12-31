@@ -32,14 +32,12 @@ a neighbourhood of `0` in `V`, with
   `u_v(z)` moves in all directions of `V` as `v` varies;
 * `‖∂ₛu_v(z) - ∂ₛu_{v'}(z)‖ ≥ c ‖v - v'‖`, so that the first derivatives move at a definite rate too
 
-(`TauCeti.exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation`). By the last two
-properties the family is large enough for transversality arguments away from the centre, and for
-removing critical points by a dimension count. In particular every critical `J`-holomorphic disc is
-a `C¹` limit of `J`-holomorphic discs immersed at the centre.
-
-The predicate `TauCeti.IsCauchyRiemannPerturbation` records these properties of a family, and
-`TauCeti.exists_isCauchyRiemannPerturbation` restates the existence theorem with it. For `z ≠ a` the
-map `v ↦ u_v(z)` is then a submersion (`TauCeti.IsCauchyRiemannPerturbation.surjective_fderiv`).
+(`TauCeti.exists_isCauchyRiemannPerturbation`); the predicate `TauCeti.IsCauchyRiemannPerturbation`
+records these properties of a family. By the last two properties the family is large enough for
+transversality arguments away from the centre, and for removing critical points by a dimension
+count. In particular every critical `J`-holomorphic disc is a `C¹` limit of `J`-holomorphic discs
+immersed at the centre. For `z ≠ a` the map `v ↦ u_v(z)` is a submersion
+(`TauCeti.IsCauchyRiemannPerturbation.surjective_fderiv`).
 
 ## Proof
 
@@ -556,8 +554,7 @@ private theorem exists_perturbation_of_discs {U : Set ℂ} (hu : ContDiffAt ℝ 
 
 end Family
 
-/-- `TauCeti.exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation` for discs centred at
-the origin. -/
+/-- `TauCeti.exists_isCauchyRiemannPerturbation` for discs centred at the origin. -/
 private theorem exists_perturbation_zero {V : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V}
     {u : ℂ → V} (hJ : ContDiffAt ℝ 3 J (u 0)) (hJJ : ∀ᶠ x in 𝓝 (u 0), ∀ v, J x (J x v) = -v)
@@ -620,50 +617,13 @@ private theorem exists_perturbation_zero {V : Type*}
     (mul_le_mul_of_nonneg_right (by norm_num) (norm_nonneg _)) (norm_nonneg z)) h₁), ?_⟩
   simpa using key zero_le_one (norm_nonneg _) (by simpa using h₂)
 
-/-- **Perturbing a pseudoholomorphic disc through pseudoholomorphic discs.** Let `J` be a field of
-real endomorphisms of a finite-dimensional real normed space `V`, of class `C³` near `u(a)`, with
-`J(x)² = -1` near `u(a)`, and let `u : ℂ → V` be of class `C⁴` near `a` with
-`∂ₛu + J(u) ∂ₜu = 0` near `a`; the derivative of `u` at `a` may vanish. Then for some `r, c > 0`
-there are discs `Φ v` of radius `r` about `a`, for `‖v‖ < r`, jointly `C¹` in `v` and the point,
-such that `Φ 0 = u`, each `Φ v` is `J`-holomorphic with centre `u(a)` and first jet `∂ₛu(a) + v`,
-`‖Φ v z - Φ v' z‖ ≥ c ‖v - v'‖ |z - a|`, and the derivatives `∂ₛ(Φ v)(z)` and `∂ₛ(Φ v')(z)` are at
-distance at least `c ‖v - v'‖`. -/
-theorem exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation {V : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V}
-    {u : ℂ → V} {a : ℂ} (hJ : ContDiffAt ℝ 3 J (u a))
-    (hJJ : ∀ᶠ x in 𝓝 (u a), ∀ v, J x (J x v) = -v) (hu : ContDiffAt ℝ 4 u a)
-    (hCR : ∀ᶠ z in 𝓝 a, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
-    ∃ r > 0, ∃ c > 0, ∃ Φ : V → ℂ → V,
-      ContDiffOn ℝ 1 (uncurry Φ) (ball 0 r ×ˢ ball a r) ∧ (∀ z, Φ 0 z = u z) ∧
-      ∀ v ∈ ball (0 : V) r, Φ v a = u a ∧ fderiv ℝ (Φ v) a 1 = fderiv ℝ u a 1 + v ∧
-        (∀ z ∈ ball a r, fderiv ℝ (Φ v) z 1 + J (Φ v z) (fderiv ℝ (Φ v) z I) = 0) ∧
-        ∀ v' ∈ ball (0 : V) r, ∀ z ∈ ball a r,
-          c * ‖v - v'‖ * ‖z - a‖ ≤ ‖Φ v z - Φ v' z‖ ∧
-          c * ‖v - v'‖ ≤ ‖fderiv ℝ (Φ v) z 1 - fderiv ℝ (Φ v') z 1‖ := by
-  have hadd : Tendsto (fun z : ℂ ↦ z + a) (𝓝 0) (𝓝 a) := by
-    have h : Continuous fun z : ℂ ↦ z + a := by fun_prop
-    simpa using h.tendsto 0
-  obtain ⟨r, hr, c, hc, Φ, hΦ, hΦ0, h⟩ := exists_perturbation_zero (J := J)
-    (u := fun z ↦ u (z + a)) (by simpa using hJ) (by simpa using hJJ)
-    (ContDiffAt.comp (0 : ℂ) (by simpa using hu) (contDiffAt_id.add contDiffAt_const))
-    ((hadd.eventually hCR).mono fun z hz ↦ by simpa only [fderiv_comp_add_right] using hz)
-  have hsub {z : ℂ} (hz : z ∈ ball a r) : z - a ∈ ball (0 : ℂ) r := by
-    rwa [mem_ball_zero_iff, ← dist_eq_norm]
-  refine ⟨r, hr, c, hc, fun v z ↦ Φ v (z - a), ?_, fun z ↦ by simp [hΦ0], fun v hv ↦ ?_⟩
-  · exact hΦ.comp (contDiff_fst.prodMk (contDiff_snd.sub contDiff_const)).contDiffOn
-      fun p hp ↦ ⟨hp.1, hsub hp.2⟩
-  · obtain ⟨h₁, h₂, h₃, h₄⟩ := h v hv
-    refine ⟨by simpa using h₁, ?_, fun z hz ↦ ?_, fun v' hv' z hz ↦ ?_⟩
-    · simpa [sub_eq_add_neg, fderiv_comp_add_right] using h₂
-    · simpa only [sub_eq_add_neg, fderiv_comp_add_right] using h₃ _ (hsub hz)
-    · simpa only [sub_eq_add_neg, fderiv_comp_add_right] using h₄ v' hv' _ (hsub hz)
-
 /-! ### The family of perturbations as a structure -/
 
 /-- `Φ` is a family of `J`-holomorphic perturbations of the disc `u` centred at `a`, with constant
 `c`: for `v` in the ball of radius `r` about `0`, the discs `Φ v` on the ball of radius `r`
-about `a` have the properties given by
-`TauCeti.exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation`. -/
+about `a` are jointly `C¹`, `J`-holomorphic, with `Φ 0 = u`, the same centre `u(a)` and first jets
+`∂ₛu(a) + v`, and the points `Φ v z` and the derivatives `∂ₛ(Φ v)(z)` move at a definite rate with
+`v`. -/
 structure IsCauchyRiemannPerturbation {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (J : V → V →L[ℝ] V) (u : ℂ → V) (a : ℂ) (r c : ℝ) (Φ : V → ℂ → V) : Prop where
   /-- The perturbed discs are jointly `C¹` in the parameter and the point. -/
@@ -684,17 +644,39 @@ structure IsCauchyRiemannPerturbation {V : Type*} [NormedAddCommGroup V] [Normed
   le_norm_fderiv_sub : ∀ v ∈ ball (0 : V) r, ∀ v' ∈ ball (0 : V) r, ∀ z ∈ ball a r,
     c * ‖v - v'‖ ≤ ‖fderiv ℝ (Φ v) z 1 - fderiv ℝ (Φ v') z 1‖
 
-/-- A pseudoholomorphic disc of class `C⁴` has perturbations. -/
+/-- **Perturbing a pseudoholomorphic disc through pseudoholomorphic discs.** Let `J` be a field of
+real endomorphisms of a finite-dimensional real normed space `V`, of class `C³` near `u(a)`, with
+`J(x)² = -1` near `u(a)`, and let `u : ℂ → V` be of class `C⁴` near `a` with
+`∂ₛu + J(u) ∂ₜu = 0` near `a`; the derivative of `u` at `a` may vanish. Then for some `r, c > 0`
+there are discs `Φ v` of radius `r` about `a`, for `‖v‖ < r`, jointly `C¹` in `v` and the point,
+such that `Φ 0 = u`, each `Φ v` is `J`-holomorphic with centre `u(a)` and first jet `∂ₛu(a) + v`,
+`‖Φ v z - Φ v' z‖ ≥ c ‖v - v'‖ |z - a|`, and the derivatives `∂ₛ(Φ v)(z)` and `∂ₛ(Φ v')(z)` are at
+distance at least `c ‖v - v'‖`. -/
 theorem exists_isCauchyRiemannPerturbation {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [FiniteDimensional ℝ V] {J : V → V →L[ℝ] V} {u : ℂ → V} {a : ℂ} (hJ : ContDiffAt ℝ 3 J (u a))
     (hJJ : ∀ᶠ x in 𝓝 (u a), ∀ v, J x (J x v) = -v) (hu : ContDiffAt ℝ 4 u a)
     (hCR : ∀ᶠ z in 𝓝 a, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
     ∃ r > 0, ∃ c > 0, ∃ Φ : V → ℂ → V, IsCauchyRiemannPerturbation J u a r c Φ := by
-  obtain ⟨r, hr, c, hc, Φ, hΦ, h0, h⟩ :=
-    exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation hJ hJJ hu hCR
-  exact ⟨r, hr, c, hc, Φ, hΦ, h0, fun v hv ↦ (h v hv).1, fun v hv ↦ (h v hv).2.1,
-    fun v hv ↦ (h v hv).2.2.1, fun v hv v' hv' z hz ↦ ((h v hv).2.2.2 v' hv' z hz).1,
-    fun v hv v' hv' z hz ↦ ((h v hv).2.2.2 v' hv' z hz).2⟩
+  have hadd : Tendsto (fun z : ℂ ↦ z + a) (𝓝 0) (𝓝 a) := by
+    have h : Continuous fun z : ℂ ↦ z + a := by fun_prop
+    simpa using h.tendsto 0
+  obtain ⟨r, hr, c, hc, Φ, hΦ, hΦ0, h⟩ := exists_perturbation_zero (J := J)
+    (u := fun z ↦ u (z + a)) (by simpa using hJ) (by simpa using hJJ)
+    (ContDiffAt.comp (0 : ℂ) (by simpa using hu) (contDiffAt_id.add contDiffAt_const))
+    ((hadd.eventually hCR).mono fun z hz ↦ by simpa only [fderiv_comp_add_right] using hz)
+  have hsub {z : ℂ} (hz : z ∈ ball a r) : z - a ∈ ball (0 : ℂ) r := by
+    rwa [mem_ball_zero_iff, ← dist_eq_norm]
+  refine ⟨r, hr, c, hc, fun v z ↦ Φ v (z - a), ⟨?_, fun z ↦ by simp [hΦ0], fun v hv ↦ ?_,
+    fun v hv ↦ ?_, fun v hv z hz ↦ ?_, fun v hv v' hv' z hz ↦ ?_, fun v hv v' hv' z hz ↦ ?_⟩⟩
+  · exact hΦ.comp (contDiff_fst.prodMk (contDiff_snd.sub contDiff_const)).contDiffOn
+      fun p hp ↦ ⟨hp.1, hsub hp.2⟩
+  · simpa using (h v hv).1
+  · simpa [sub_eq_add_neg, fderiv_comp_add_right] using (h v hv).2.1
+  · simpa only [sub_eq_add_neg, fderiv_comp_add_right] using (h v hv).2.2.1 _ (hsub hz)
+  · simpa only [sub_eq_add_neg, fderiv_comp_add_right] using
+      ((h v hv).2.2.2 v' hv' _ (hsub hz)).1
+  · simpa only [sub_eq_add_neg, fderiv_comp_add_right] using
+      ((h v hv).2.2.2 v' hv' _ (hsub hz)).2
 
 namespace IsCauchyRiemannPerturbation
 

@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
-import TauCeti.Analysis.Normed.Module.Connected.CountableComplement
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
 import TauCeti.Topology.Separation.Hausdorff

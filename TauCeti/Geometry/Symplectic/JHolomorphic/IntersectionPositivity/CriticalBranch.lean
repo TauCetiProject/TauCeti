@@ -8,13 +8,16 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 import Mathlib.Analysis.Complex.Tietze
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Isolating
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Homological
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.GeneralPosition
 import TauCeti.Analysis.Normed.Operator.Determinant
+import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Perturbation
 import TauCeti.LinearAlgebra.Complex.Coprod
 import TauCeti.LinearAlgebra.Complex.Module
@@ -35,11 +38,17 @@ from the similarity principle in coordinates adapted to it
 (`TauCeti.localIndex_pos_of_cauchyRiemann`); at a common critical point there are no such
 coordinates.
 
+In a frame of a four-dimensional space `V` that carries `J` at the intersection point to `i`, the
+same holds for discs in `V`, so an isolated intersection of two pseudoholomorphic discs in `V`,
+possibly critical, persists under every uniformly small perturbation of the difference
+(`TauCeti.exists_pos_forall_exists_eq_zero_of_cauchyRiemann`), because an isolated zero of nonzero
+local index does
+(`HomologicalOrientation.exists_pos_forall_exists_mem_ball_apply_eq_of_localIndex_ne_zero`).
+
 ## Proof
 
 Perturb the two discs through `J`-holomorphic discs with the same centres, moving their first jets
-by small vectors `v₁` and `v₂`
-(`TauCeti.exists_pos_exists_contDiffOn_uncurry_cauchyRiemann_perturbation`). Away from the centres
+by small vectors `v₁` and `v₂` (`TauCeti.exists_isCauchyRiemannPerturbation`). Away from the centres
 the difference `u₁(z; v₁) - u₂(w; v₂)` is a submersion in all variables together, so by Sard's
 theorem its zeros other than `(a, b)` are transverse for a dense set of `(v₁, v₂)`. At `(a, b)`
 itself, which remains a zero, the derivative depends only on the two first jets, which are
@@ -55,6 +64,9 @@ the perturbed difference in this ball, which is at least one
 * `TauCeti.localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann`: the local index of an isolated
   intersection of two pseudoholomorphic discs in `ℂ²` at a point `x₀` with `J(x₀) = i` is
   positive, for the same orientation of `ℂ²` on source and target.
+* `TauCeti.exists_pos_forall_exists_eq_zero_of_cauchyRiemann`: in dimension four, an isolated
+  intersection of two pseudoholomorphic discs, possibly critical, persists under every uniformly
+  small perturbation.
 
 ## References
 
@@ -346,5 +358,107 @@ theorem localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann {n : ℕ} (hn : fin
     have hq' : q ∈ closedBall (a, b) s := hcl ▸ frontier_subset_closure hq
     rw [(hball q (hsub hq')).1]
     exact hg q hq'
+
+/-! ### Isolated intersections persist -/
+
+section Persist
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : V → V →L[ℝ] V}
+
+/-- In a frame `A : ℂ² → V` which is complex linear at the intersection point, an isolated
+intersection of two pseudoholomorphic discs has positive local index. -/
+private theorem localIndex_pos_of_frame {u₁ u₂ : ℂ → V} {a b : ℂ} (A : (ℂ × ℂ) ≃L[ℝ] V)
+    (hA : ∀ w, A (I • w) = J (u₁ a) (A w)) (hn : finrank ℝ (ℂ × ℂ) = 4)
+    (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) 4) (hJ : ContDiffAt ℝ 3 J (u₁ a))
+    (hJJ : ∀ᶠ x in 𝓝 (u₁ a), ∀ v, J x (J x v) = -v) (hu₁ : ContDiffAt ℝ 4 u₁ a)
+    (hCR₁ : ∀ᶠ z in 𝓝 a, fderiv ℝ u₁ z 1 + J (u₁ z) (fderiv ℝ u₁ z I) = 0)
+    (hu₂ : ContDiffAt ℝ 4 u₂ b)
+    (hCR₂ : ∀ᶠ z in 𝓝 b, fderiv ℝ u₂ z 1 + J (u₂ z) (fderiv ℝ u₂ z I) = 0)
+    (hab : u₁ a = u₂ b) {F : C(ℂ × ℂ, ℂ × ℂ)}
+    (hF : ∀ᶠ q in 𝓝 (a, b), F q = A.symm (u₁ q.1 - u₂ q.2))
+    (hiso : ∀ᶠ q in 𝓝[≠] (a, b), F q ≠ 0) : 0 < o.localIndex o F (a, b) := by
+  let J' : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ := fun x ↦
+    (A.symm : V →L[ℝ] ℂ × ℂ) ∘L J (A x) ∘L (A : ℂ × ℂ →L[ℝ] V)
+  have hJ' (u : ℂ → V) (z : ℂ) (h : fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) :
+      fderiv ℝ (A.symm ∘ u) z 1 + J' ((A.symm ∘ u) z) (fderiv ℝ (A.symm ∘ u) z I) = 0 := by
+    rw [A.symm.comp_fderiv]
+    simpa [J'] using congr(A.symm $h)
+  refine localIndex_pos_of_eventually_eq_sub_of_cauchyRiemann hn o (J := J')
+    (u₁ := A.symm ∘ u₁) (u₂ := A.symm ∘ u₂) ?_ (fun v ↦ ?_) ?_
+    (A.symm.contDiff.contDiffAt.comp a hu₁) (hCR₁.mono fun z hz ↦ hJ' u₁ z hz)
+    (A.symm.contDiff.contDiffAt.comp b hu₂) (hCR₂.mono fun z hz ↦ hJ' u₂ z hz)
+    (congrArg A.symm hab) (hF.mono fun q hq ↦ by rw [hq, map_sub, comp_apply, comp_apply]) hiso
+  · exact contDiffAt_const.clm_comp ((ContDiffAt.comp (A.symm (u₁ a)) (by simpa using hJ)
+      A.contDiff.contDiffAt).clm_comp contDiffAt_const)
+  · simp [J', ← hA]
+  · have h : Tendsto A (𝓝 ((A.symm ∘ u₁) a)) (𝓝 (u₁ a)) := by
+      simpa using A.continuous.tendsto ((A.symm ∘ u₁) a)
+    filter_upwards [h.eventually hJJ] with x hx v
+    simp [J', hx]
+
+/-- **Isolated intersections of pseudoholomorphic discs persist.** Let `J` be a field of
+endomorphisms of a real four-dimensional space, of class `C³` near a point, with `J² = -1` there,
+and let `u₁` and `u₂` be `J`-holomorphic discs of class `C⁴` through this point, `u₁(a) = u₂(b)`;
+both may be critical there. If `(a, b)` is an isolated solution of `u₁(z) = u₂(w)`, then on some
+arbitrarily small ball about `(a, b)` every continuous map uniformly close to
+`(z, w) ↦ u₁(z) - u₂(w)` has a zero in this ball. -/
+theorem exists_pos_forall_exists_eq_zero_of_cauchyRiemann (hV : finrank ℝ V = 4) {u₁ u₂ : ℂ → V}
+    {a b : ℂ} (hJ : ContDiffAt ℝ 3 J (u₁ a)) (hJJ : ∀ᶠ x in 𝓝 (u₁ a), ∀ v, J x (J x v) = -v)
+    (hu₁ : ContDiffAt ℝ 4 u₁ a)
+    (hCR₁ : ∀ᶠ z in 𝓝 a, fderiv ℝ u₁ z 1 + J (u₁ z) (fderiv ℝ u₁ z I) = 0)
+    (hu₂ : ContDiffAt ℝ 4 u₂ b)
+    (hCR₂ : ∀ᶠ z in 𝓝 b, fderiv ℝ u₂ z 1 + J (u₂ z) (fderiv ℝ u₂ z I) = 0)
+    (hab : u₁ a = u₂ b) (hiso : ∀ᶠ q in 𝓝[≠] (a, b), u₁ q.1 ≠ u₂ q.2) {N : Set (ℂ × ℂ)}
+    (hN : N ∈ 𝓝 (a, b)) :
+    ∃ s > 0, closedBall (a, b) s ⊆ N ∧ ∃ β > 0, ∀ g : ℂ × ℂ → V,
+      ContinuousOn g (closedBall (a, b) s) →
+      (∀ q ∈ closedBall (a, b) s, ‖g q - (u₁ q.1 - u₂ q.2)‖ < β) →
+        ∃ q ∈ ball (a, b) s, g q = 0 := by
+  have : FiniteDimensional ℝ V := .of_finrank_pos (by lia)
+  have hn : finrank ℝ (ℂ × ℂ) = 4 := by simp [finrank_real_of_complex]
+  -- A frame in which `J` is multiplication by `i` at the intersection point.
+  obtain ⟨A, hA⟩ := (J (u₁ a)).exists_continuousLinearEquiv_comp_eq_comp_I_smul_of_finrank_eq
+    (V := ℂ × ℂ) (by ext v; simpa using hJJ.self_of_nhds v) (hn.trans hV.symm)
+  let o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) 4 :=
+    Classical.choice (HomologicalOrientation.nonempty_of_simplyConnectedSpace hn)
+  -- A closed ball in `N` on which the discs are continuous and meet only at the centre.
+  have hc₁ : ∀ᶠ z in 𝓝 a, ContinuousAt u₁ z :=
+    ((hu₁.of_le (m := 1) (by norm_num)).eventually (by simp)).mono fun _ h ↦ h.continuousAt
+  have hc₂ : ∀ᶠ z in 𝓝 b, ContinuousAt u₂ z :=
+    ((hu₂.of_le (m := 1) (by norm_num)).eventually (by simp)).mono fun _ h ↦ h.continuousAt
+  obtain ⟨s, hs, hball⟩ := Metric.nhds_basis_closedBall.eventually_iff.1
+    ((eventually_mem_set.2 hN).and ((eventually_nhdsWithin_iff.1 hiso).and
+      (hc₁.prodMk_nhds hc₂)))
+  have hcont : ContinuousOn (fun q : ℂ × ℂ ↦ A.symm (u₁ q.1 - u₂ q.2)) (closedBall (a, b) s) :=
+    fun q hq ↦ (A.symm.continuous.continuousAt.comp
+      (((hball hq).2.2.1.comp continuousAt_fst).sub
+        ((hball hq).2.2.2.comp continuousAt_snd))).continuousWithinAt
+  obtain ⟨F, hF⟩ := ContinuousMap.exists_restrict_eq (Y := ℂ × ℂ) isClosed_closedBall
+    ⟨_, hcont.domRestrict⟩
+  have hF' (q) (hq : q ∈ closedBall (a, b) s) : F q = A.symm (u₁ q.1 - u₂ q.2) :=
+    congr($hF ⟨q, hq⟩)
+  have hFne (q) (hq : q ∈ closedBall (a, b) s) (h : F q = 0) : q = (a, b) := by
+    rw [hF' q hq, map_eq_zero_iff _ A.symm.injective, sub_eq_zero] at h
+    exact by_contra fun hne ↦ (hball hq).2.1 hne h
+  -- The zero `(a, b)` of the difference has positive local index, so it persists.
+  have hs' := closedBall_mem_nhds (a, b) hs
+  have hpos : 0 < o.localIndex o F (a, b) :=
+    localIndex_pos_of_frame A (fun w ↦ by simpa using congr($hA w).symm) hn o
+      hJ hJJ hu₁ hCR₁ hu₂ hCR₂ hab (eventually_of_mem hs' hF') (by
+      filter_upwards [mem_nhdsWithin_of_mem_nhds hs', self_mem_nhdsWithin] with q hq hne h
+        using hne (hFne q hq h))
+  have hF0 : F (a, b) = 0 := by rw [hF' _ (mem_closedBall_self hs.le), sub_eq_zero.2 hab, map_zero]
+  obtain ⟨β, hβ, hpers⟩ :=
+    o.exists_pos_forall_exists_mem_ball_apply_eq_of_localIndex_ne_zero o hn hs hpos.ne'
+  refine ⟨s, hs, fun q hq ↦ (hball hq).1, β / (‖(A.symm : V →L[ℝ] ℂ × ℂ)‖ + 1), by positivity,
+    fun g hg hgβ ↦ ?_⟩
+  obtain ⟨q, hq, hgq⟩ := hpers (A.symm ∘ g) (A.symm.continuous.comp_continuousOn hg) fun q hq ↦ by
+    rw [hF' q hq, comp_apply, ← map_sub]
+    refine ((A.symm : V →L[ℝ] ℂ × ℂ).le_opNorm _).trans_lt ?_
+    have h := (lt_div_iff₀ (by positivity)).1 (hgβ q hq)
+    nlinarith [norm_nonneg (g q - (u₁ q.1 - u₂ q.2))]
+  exact ⟨q, hq, (map_eq_zero_iff _ A.symm.injective).1 (hgq.trans hF0)⟩
+
+end Persist
 
 end TauCeti
