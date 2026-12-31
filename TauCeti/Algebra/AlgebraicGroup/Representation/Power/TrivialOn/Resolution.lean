@@ -91,7 +91,7 @@ retracts, and contains all three terms of a linearly split exact sequence as soo
 of them. -/
 theorem isLinearlySplitThick_isTrivialOn_mrange [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K)
-    (hT : IsEquivariantlyExact (T.actionAt I A))
+    (hT : (T.actionAt I A).IsEquivariantlyExact)
     (hφ : ∀ V i, FGContinuous R fun x ↦ ((T.actionAt I A).obj V).ρ (Pi.mulSingle i (φ x))) :
     ((T.isTrivialOn (MonoidHom.mrange φ) I A).map
       (FGComoduleCat.isProjective R _).ι).IsLinearlySplitThick := by
@@ -105,7 +105,7 @@ that `P` acts trivially on `T_U(A)`. Let `V` be in the thick tensor hull of `⨁
 is the representation `U` of the factor `i` of `G^I`. Then `P^I` acts trivially on `T_V(A)`. -/
 theorem tensorThickHull_le_isTrivialOn_mrange [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K)
-    (hT : IsEquivariantlyExact (T.actionAt I A))
+    (hT : (T.actionAt I A).IsEquivariantlyExact)
     (hφ : ∀ V i, FGContinuous R fun x ↦ ((T.actionAt I A).obj V).ρ (Pi.mulSingle i (φ x)))
     {U : PowerRep R H Unit} (hU : T.isTrivialOn (MonoidHom.mrange φ) Unit A U) :
     tensorThickHull (⨁ fun i : I ↦ (repPullbackProjective R H fun _ : Unit ↦ i).obj U).obj ≤
@@ -133,7 +133,7 @@ the terms of `X` holds if they are in the thick tensor hull of `⨁ i, U_i` for 
 of `G` such that `P` acts trivially on `T_U(A)`. -/
 theorem isTrivialOn_mrange_of_isLeftResolution [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K)
-    (hT : IsEquivariantlyExact (T.actionAt I A)) {V : PowerRep R H I}
+    (hT : (T.actionAt I A).IsEquivariantlyExact) {V : PowerRep R H I}
     (hφ : ∀ i, FGContinuous R fun x ↦ ((T.actionAt I A).obj V).ρ (Pi.mulSingle i (φ x)))
     {X : ChainComplex (FGComoduleCat R _) ℕ} {ε : X.X 0 ⟶ V.obj} (hε : IsLeftResolution ε)
     (hX : ∀ n, (T.isTrivialOn (MonoidHom.mrange φ) I A).map (FGComoduleCat.isProjective R _).ι
@@ -166,7 +166,7 @@ Then `P` acts trivially on `T_V(A)`. More generally, `P^I` acts trivially on the
 representation `V` of each factor of `G^I`. -/
 theorem isTrivialOn_mrange_repFactorProjective_of_isLeftResolution (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K)
-    (hT : IsEquivariantlyExact (T.actionAt Unit A))
+    (hT : (T.actionAt Unit A).IsEquivariantlyExact)
     (hφ : ∀ V : PowerRep R H Unit,
       FGContinuous R fun x ↦ ((T.actionAt Unit A).obj V).ρ (Pi.mulSingle () (φ x)))
     {U V : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory}
@@ -182,7 +182,7 @@ theorem isTrivialOn_mrange_repFactorProjective_of_isLeftResolution (h𝔞 : IsAd
       ∀ f : ((T.actionAt Unit A).obj ((repFactorProjective R H ()).obj V)).V ⟶ Y, f = 0) (i : I) :
     T.isTrivialOn (MonoidHom.mrange φ) I A ((repFactorProjective R H i).obj V) := by
   rw [isTrivialOn_repFactorProjective_iff]
-  have hF : IsEquivariantlyExact (repFactorProjective R H () ⋙ T.actionAt Unit A) :=
+  have hF : (repFactorProjective R H () ⋙ T.actionAt Unit A).IsEquivariantlyExact :=
     -- `repFactorProjective` is corestriction along `includeFactor`, by definition.
     hT.corestrict (includeFactor R (fun _ : Unit ↦ H) ()).hom.toCoalgHom
   have hfin (V : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory) :=

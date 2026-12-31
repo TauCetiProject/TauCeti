@@ -19,15 +19,15 @@ connecting morphism of a short exact sequence is natural.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.isEquivariantlyExact_comp_singleFunctor`: an exact functor to the objects
+* `CategoryTheory.Functor.isEquivariantlyExact_comp_singleFunctor`: an exact functor to the objects
   with an action in an abelian category is equivariantly exact as a functor to the derived category.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti TauCeti.FGComoduleCat
 
-namespace TauCeti.FGComoduleCat
+namespace CategoryTheory.Functor
 
 universe u v w
 
@@ -39,11 +39,13 @@ category with an action of `G`, which takes exact sequences of finite projective
 exact sequences. Then its composite with the inclusion into the derived category is equivariantly
 exact. -/
 theorem isEquivariantlyExact_comp_singleFunctor {E : Type*} [Category* E] [Abelian E]
-    [HasDerivedCategory E] (F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action E G)
-    (hF : ∀ ⦃X Y Z : (isProjective.{u, v, w} R D).FullSubcategory⦄ (f : X ⟶ Y) (g : Y ⟶ Z),
+    [HasDerivedCategory E]
+    (F : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory ⥤ Action E G)
+    (hF : ∀ ⦃X Y Z : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory⦄
+      (f : X ⟶ Y) (g : Y ⟶ Z),
       IsLinearlySplitExact f.hom g.hom → ∃ h : (F.map f).hom ≫ (F.map g).hom = 0,
         (ShortComplex.mk _ _ h).ShortExact) :
-    IsEquivariantlyExact (F ⋙ (DerivedCategory.singleFunctor E 0).mapAction G) := by
+    (F ⋙ (DerivedCategory.singleFunctor E 0).mapAction G).IsEquivariantlyExact := by
   rw [isEquivariantlyExact_iff]
   intro X Y Z f g hfg
   obtain ⟨h, hS⟩ := hF f g hfg
@@ -70,4 +72,4 @@ theorem isEquivariantlyExact_comp_singleFunctor {E : Type*} [Category* E] [Abeli
   -- objects under the images of `F.obj Z` and `F.obj X` only by definition, so `rw` does not apply.
   exact (congrArg (· ≫ hS.singleδ) hZ).trans (h₃.trans (congrArg (hS.singleδ ≫ ·) hX.symm))
 
-end TauCeti.FGComoduleCat
+end CategoryTheory.Functor

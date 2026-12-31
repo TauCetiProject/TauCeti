@@ -22,7 +22,7 @@ as soon as it contains two of them.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.IsEquivariantlyExact.isLinearlySplitThick_trivialOnSet`: the thick class.
+* `CategoryTheory.Functor.IsEquivariantlyExact.isLinearlySplitThick_trivialOnSet`: the thick class.
 
 ## References
 
@@ -32,24 +32,25 @@ as soon as it contains two of them.
 
 public section
 
-open CategoryTheory Limits Pretriangulated
+open CategoryTheory Limits Pretriangulated TauCeti TauCeti.FGComoduleCat
 
-namespace TauCeti.FGComoduleCat
+namespace CategoryTheory.Functor
 
 universe u v w
 
 variable {R : Type u} [CommRing R] {D : Type v} [AddCommMonoid D] [Module R D] [Coalgebra R D]
   {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] {G : Type*} [Monoid G]
-  {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} {S : Set G}
+  {F : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} {S : Set G}
 
 /-- **The class of the comodules with trivial action is thick.** Let `F` be equivariantly exact, and
 let each element of `S` act on each value of `F` with a finite order dividing an integer which is
 invertible in the endomorphisms. The finite projective comodules `V` such that `S` acts trivially on
 `F V` form a thick class. -/
-theorem IsEquivariantlyExact.isLinearlySplitThick_trivialOnSet (hF : IsEquivariantlyExact F)
+theorem IsEquivariantlyExact.isLinearlySplitThick_trivialOnSet (hF : F.IsEquivariantlyExact)
     (hfin : ∀ V, ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End (F.obj V).V) ∧ (F.obj V).ρ g ^ n = 1) :
-    (((Action.trivialOnSet C S).inverseImage F).map (isProjective R D).ι).IsLinearlySplitThick where
+    (((Action.trivialOnSet C S).inverseImage F).map
+      (FGComoduleCat.isProjective R D).ι).IsLinearlySplitThick where
   prop_of_extension {X Y Z f g} h hX hZ := by
     rw [ObjectProperty.prop_map_ι_iff] at hX hZ ⊢
     obtain ⟨hX, hX'⟩ := hX
@@ -72,4 +73,4 @@ theorem IsEquivariantlyExact.isLinearlySplitThick_trivialOnSet (hF : IsEquivaria
     obtain ⟨δ, hT⟩ := hF.exists_distTriang hX hY hZ h
     exact ⟨hZ, Action.trivialOnSet_of_distTriang_right _ δ hT (hfin _) hX' hY'⟩
 
-end TauCeti.FGComoduleCat
+end CategoryTheory.Functor

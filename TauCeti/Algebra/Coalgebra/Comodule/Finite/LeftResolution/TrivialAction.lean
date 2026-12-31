@@ -26,9 +26,9 @@ it is not assumed that `F` commutes with a colimit of its truncations.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.IsEquivariantlyExact.trivialOnSet_of_isLeftResolution`: the criterion for
+* `CategoryTheory.Functor.IsEquivariantlyExact.trivialOnSet_of_isLeftResolution`: the criterion for
   left resolutions.
-* `TauCeti.FGComoduleCat.IsEquivariantlyExact.trivialOnSet_of_isLeftResolution_of_isLE`: the same,
+* `CategoryTheory.Functor.IsEquivariantlyExact.trivialOnSet_of_isLeftResolution_of_isLE`: the same,
   where `S` acts trivially on the values of `F` on all terms, and the condition on morphisms is
   replaced by a uniform upper bound for a t-structure on the values of `F` on the syzygies, and the
   vanishing of the morphisms from `F V` to sufficiently negative objects.
@@ -41,16 +41,16 @@ it is not assumed that `F` commutes with a colimit of its truncations.
 
 public section
 
-open CategoryTheory Limits Pretriangulated
+open CategoryTheory Limits Pretriangulated TauCeti TauCeti.FGComoduleCat
 
-namespace TauCeti.FGComoduleCat
+namespace CategoryTheory.Functor
 
 universe u v w
 
 variable {R : Type u} [CommRing R] {D : Type v} [AddCommMonoid D] [Module R D] [Coalgebra R D]
   {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] {G : Type*} [Monoid G]
-  {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} {S : Set G}
+  {F : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} {S : Set G}
 
 /-- **Left resolutions.** Let `F` be equivariantly exact, and let `K` be a left resolution of a
 finite projective comodule `V`. Let `n` be such that the terms `K.X j` for `j ≤ n` are finite
@@ -59,13 +59,13 @@ acts on `F V` with a finite order dividing an integer which is invertible in the
 Suppose also that there are no nonzero morphisms from `F V` to `(F Z)⟦n + 1⟧`, for each
 factorization of `K.X (n + 1) ⟶ K.X n` as a surjection onto a finite projective comodule `Z`
 followed by an injection. Then `S` acts trivially on `F V`. -/
-theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution (hF : IsEquivariantlyExact F)
-    {V : (isProjective.{u, v, w} R D).FullSubcategory}
+theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution (hF : F.IsEquivariantlyExact)
+    {V : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory}
     {K : ChainComplex (FGComoduleCat.{u, v, w} R D) ℕ} {ε : K.X 0 ⟶ V.obj}
-    (h : IsLeftResolution ε) (n : ℕ) (hKp : ∀ j ≤ n, isProjective R D (K.X j))
+    (h : IsLeftResolution ε) (n : ℕ) (hKp : ∀ j ≤ n, FGComoduleCat.isProjective R D (K.X j))
     (hK : ∀ j (hj : j ≤ n), Action.trivialOnSet C S (F.obj ⟨K.X j, hKp j hj⟩))
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End (F.obj V).V) ∧ (F.obj V).ρ g ^ n = 1)
-    (hconv : ∀ (Z : (isProjective.{u, v, w} R D).FullSubcategory)
+    (hconv : ∀ (Z : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory)
       (p : K.X (n + 1) ⟶ Z.obj) (i : Z.obj ⟶ K.X n), Function.Surjective p → Function.Injective i →
         p ≫ i = K.d (n + 1) n → ∀ f : (F.obj V).V ⟶ (F.obj Z).V⟦((n + 1 : ℕ) : ℤ)⟧, f = 0) :
     Action.trivialOnSet C S (F.obj V) := by
@@ -102,16 +102,16 @@ order dividing an integer which is invertible in the endomorphisms. Suppose also
 t-structure and some integers `a` and `b`, the values of `F` on the syzygies of `K` are in degrees
 at most `a`, and there are no nonzero morphisms from `F V` to objects in degrees at most `b`. Then
 `S` acts trivially on `F V`. -/
-theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution_of_isLE (hF : IsEquivariantlyExact F)
-    {V : (isProjective.{u, v, w} R D).FullSubcategory}
+theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution_of_isLE (hF : F.IsEquivariantlyExact)
+    {V : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory}
     {K : ChainComplex (FGComoduleCat.{u, v, w} R D) ℕ} {ε : K.X 0 ⟶ V.obj}
-    (h : IsLeftResolution ε) (hKp : ∀ j, isProjective R D (K.X j))
+    (h : IsLeftResolution ε) (hKp : ∀ j, FGComoduleCat.isProjective R D (K.X j))
     (hK : ∀ j, Action.trivialOnSet C S (F.obj ⟨K.X j, hKp j⟩))
     (hfin : ∀ g ∈ S, ∃ n : ℕ, IsUnit (n : End (F.obj V).V) ∧ (F.obj V).ρ g ^ n = 1)
     (t : Triangulated.TStructure C) (a b : ℤ)
-    (ha : ∀ (n : ℕ) (Z : (isProjective.{u, v, w} R D).FullSubcategory) (p : K.X (n + 1) ⟶ Z.obj)
-      (i : Z.obj ⟶ K.X n), Function.Surjective p → Function.Injective i → p ≫ i = K.d (n + 1) n →
-        t.IsLE (F.obj Z).V a)
+    (ha : ∀ (n : ℕ) (Z : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory)
+      (p : K.X (n + 1) ⟶ Z.obj) (i : Z.obj ⟶ K.X n), Function.Surjective p →
+        Function.Injective i → p ≫ i = K.d (n + 1) n → t.IsLE (F.obj Z).V a)
     (hb : ∀ Y, t.IsLE Y b → ∀ f : (F.obj V).V ⟶ Y, f = 0) :
     Action.trivialOnSet C S (F.obj V) := by
   refine hF.trivialOnSet_of_isLeftResolution h (a - b).toNat (fun j _ ↦ hKp j) (fun j _ ↦ hK j) hfin
@@ -120,4 +120,4 @@ theorem IsEquivariantlyExact.trivialOnSet_of_isLeftResolution_of_isLE (hF : IsEq
   have := t.isLE_shift (F.obj Z).V a ((a - b).toNat + 1 : ℕ) (a - ((a - b).toNat + 1 : ℕ))
   exact t.isLE_of_le _ (a - ((a - b).toNat + 1 : ℕ)) b
 
-end TauCeti.FGComoduleCat
+end CategoryTheory.Functor

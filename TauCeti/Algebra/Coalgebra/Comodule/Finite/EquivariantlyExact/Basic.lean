@@ -19,18 +19,19 @@ equivariant. This is what remains of a `G`-equivariant exact functor of stable `
 the homotopy category of `C`. The value on an exact sequence is only required to have some
 equivariant connecting morphism: no choice of these morphisms and no naturality is part of the
 definition. Exact functors to abelian categories are examples, by
-`TauCeti.FGComoduleCat.isEquivariantlyExact_comp_singleFunctor`.
+`CategoryTheory.Functor.isEquivariantlyExact_comp_singleFunctor`.
 
 ## Main definitions
 
-* `TauCeti.FGComoduleCat.IsEquivariantlyExact`: equivariantly exact functors.
+* `CategoryTheory.Functor.IsEquivariantlyExact`: equivariantly exact functors.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.IsEquivariantlyExact.exists_distTriang`: the triangle of an exact sequence.
-* `TauCeti.FGComoduleCat.IsEquivariantlyExact.of_iso`: equivariant exactness is invariant under
+* `CategoryTheory.Functor.IsEquivariantlyExact.exists_distTriang`: the triangle of an exact
+  sequence.
+* `CategoryTheory.Functor.IsEquivariantlyExact.of_iso`: equivariant exactness is invariant under
   natural isomorphism.
-* `TauCeti.FGComoduleCat.IsEquivariantlyExact.corestrict`: corestriction along a morphism of
+* `CategoryTheory.Functor.IsEquivariantlyExact.corestrict`: corestriction along a morphism of
   coalgebras, followed by an equivariantly exact functor, is equivariantly exact.
 
 ## References
@@ -41,9 +42,9 @@ definition. Exact functors to abelian categories are examples, by
 
 public section
 
-open CategoryTheory Limits Pretriangulated
+open CategoryTheory Limits Pretriangulated TauCeti TauCeti.FGComoduleCat
 
-namespace TauCeti.FGComoduleCat
+namespace CategoryTheory.Functor
 
 universe u v w v'
 
@@ -55,17 +56,19 @@ variable {R : Type u} [CommRing R] {D : Type v} [AddCommMonoid D] [Module R D] [
 action of `G` is **equivariantly exact** if for each exact sequence `0 → X → Y → Z → 0` of comodules
 there is an equivariant morphism `F Z ⟶ (F X)⟦1⟧` which completes `F X ⟶ F Y ⟶ F Z` to a
 distinguished triangle. All these exact sequences split as sequences of modules. -/
-def IsEquivariantlyExact (F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G) : Prop :=
-  ∀ ⦃X Y Z : (isProjective.{u, v, w} R D).FullSubcategory⦄ (f : X ⟶ Y) (g : Y ⟶ Z),
+def IsEquivariantlyExact
+    (F : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G) : Prop :=
+  ∀ ⦃X Y Z : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory⦄ (f : X ⟶ Y) (g : Y ⟶ Z),
     IsLinearlySplitExact f.hom g.hom →
       ∃ δ : F.obj Z ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (F.obj X),
         Triangle.mk (F.map f).hom (F.map g).hom δ.hom ∈ distTriang C
 
 /-- The definition of `IsEquivariantlyExact`. -/
 theorem isEquivariantlyExact_iff
-    {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} :
-    IsEquivariantlyExact F ↔
-      ∀ ⦃X Y Z : (isProjective.{u, v, w} R D).FullSubcategory⦄ (f : X ⟶ Y) (g : Y ⟶ Z),
+    {F : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} :
+    F.IsEquivariantlyExact ↔
+      ∀ ⦃X Y Z : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory⦄
+        (f : X ⟶ Y) (g : Y ⟶ Z),
         IsLinearlySplitExact f.hom g.hom →
           ∃ δ : F.obj Z ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (F.obj X),
             Triangle.mk (F.map f).hom (F.map g).hom δ.hom ∈ distTriang C :=
@@ -74,9 +77,11 @@ theorem isEquivariantlyExact_iff
 /-- An equivariantly exact functor sends a linearly split exact sequence of finite projective
 comodules to a distinguished triangle with an equivariant connecting morphism. -/
 theorem IsEquivariantlyExact.exists_distTriang
-    {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} (hF : IsEquivariantlyExact F)
-    {X Y Z : FGComoduleCat.{u, v, w} R D} (hX : isProjective R D X) (hY : isProjective R D Y)
-    (hZ : isProjective R D Z) {f : X ⟶ Y} {g : Y ⟶ Z} (h : IsLinearlySplitExact f g) :
+    {F : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G}
+    (hF : F.IsEquivariantlyExact) {X Y Z : FGComoduleCat.{u, v, w} R D}
+    (hX : FGComoduleCat.isProjective R D X) (hY : FGComoduleCat.isProjective R D Y)
+    (hZ : FGComoduleCat.isProjective R D Z) {f : X ⟶ Y} {g : Y ⟶ Z}
+    (h : IsLinearlySplitExact f g) :
     ∃ δ : F.obj ⟨Z, hZ⟩ ⟶ ((shiftFunctor C (1 : ℤ)).mapAction G).obj (F.obj ⟨X, hX⟩),
       Triangle.mk (F.map (X := ⟨X, hX⟩) (Y := ⟨Y, hY⟩) (ObjectProperty.homMk f)).hom
         (F.map (X := ⟨Y, hY⟩) (Y := ⟨Z, hZ⟩) (ObjectProperty.homMk g)).hom δ.hom ∈ distTriang C :=
@@ -85,11 +90,12 @@ theorem IsEquivariantlyExact.exists_distTriang
 
 /-- Equivariant exactness only depends on the functor up to natural isomorphism. -/
 theorem IsEquivariantlyExact.of_iso
-    {F F' : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} (hF : IsEquivariantlyExact F)
-    (e : F ≅ F') : IsEquivariantlyExact F' := by
+    {F F' : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G}
+    (hF : F.IsEquivariantlyExact) (e : F ≅ F') : F'.IsEquivariantlyExact := by
   intro X Y Z f g h
   obtain ⟨δ, hT⟩ := hF f g h
-  let i (V : (isProjective.{u, v, w} R D).FullSubcategory) : (F'.obj V).V ≅ (F.obj V).V :=
+  let i (V : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory) :
+      (F'.obj V).V ≅ (F.obj V).V :=
     (Action.forget C G).mapIso (e.app V).symm
   let S := (shiftFunctor C (1 : ℤ)).mapAction G
   have hδ : (e.inv.app Z ≫ δ ≫ S.map (e.hom.app X)) ≫ S.map (e.inv.app X) = e.inv.app Z ≫ δ := by
@@ -104,11 +110,11 @@ theorem IsEquivariantlyExact.of_iso
 /-- Corestriction along a morphism of coalgebras, followed by an equivariantly exact functor, is
 equivariantly exact. -/
 theorem IsEquivariantlyExact.corestrict {D' : Type v'} [AddCommMonoid D'] [Module R D']
-    [Coalgebra R D'] {F : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G}
-    (hF : IsEquivariantlyExact F) (φ : D' →ₗc[R] D) :
-    IsEquivariantlyExact (φ.corestrictProjective ⋙ F) :=
+    [Coalgebra R D'] {F : (FGComoduleCat.isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G}
+    (hF : F.IsEquivariantlyExact) (φ : D' →ₗc[R] D) :
+    (φ.corestrictProjective ⋙ F).IsEquivariantlyExact :=
   fun _ _ _ f g h ↦ hF (φ.corestrictProjective.map f) (φ.corestrictProjective.map g) <| by
     rw [CoalgHom.corestrictProjective_map_hom, CoalgHom.corestrictProjective_map_hom]
     exact h.corestrict φ
 
-end TauCeti.FGComoduleCat
+end CategoryTheory.Functor

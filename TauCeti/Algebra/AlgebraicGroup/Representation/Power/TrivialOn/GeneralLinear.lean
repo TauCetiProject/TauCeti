@@ -80,7 +80,7 @@ theorem exists_forall_isTrivialOn_repFactorProjective :
         {C : Type w} [Category.{x} C] [Preadditive C] [Linear B C] [HasZeroObject C] [HasShift C ℤ]
         [∀ m : ℤ, (shiftFunctor C m).Additive] [Pretriangulated C] (t : Triangulated.TStructure C)
         {T : PowerRepAction B (coordinateHopfAlgebra B n) Γ (C ⥤ C)} {A : C}
-        (_ : IsEquivariantlyExact (T.actionAt Unit A))
+        (_ : (T.actionAt Unit A).IsEquivariantlyExact)
         (_ : ∀ V : PowerRep B (coordinateHopfAlgebra B n) Unit,
           FGContinuous B fun x ↦ ((T.actionAt Unit A).obj V).ρ (Pi.mulSingle () (φ x)))
         {G : Type z} (π : coordinateHopfAlgebra B n →ₗc[B] MonoidAlgebra B G)
