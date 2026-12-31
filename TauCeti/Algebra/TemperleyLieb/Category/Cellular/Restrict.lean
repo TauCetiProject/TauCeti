@@ -129,7 +129,7 @@ private theorem defectOrderIso_symm (B : HalfDiagram n k) (T : HalfDiagram m k) 
   have he : (B.defectOrderIso T).symm j = T.defectOrderIso B j := by
     apply eq_of_ncard_Iio_eq
     rw [← h, ncard_Iio_orderIso]
-  exact congrArg (fun z : {j : Fin m // T.val j = j} => (z.val : ℕ)) he
+  exact congrArg (fun z ↦ (z.val : ℕ)) he
 
 private theorem defectOrderIso_last (D : HalfDiagram n k) (T : HalfDiagram m k) :
     (((lastDefectEquiv n k).symm D).val.defectOrderIso
@@ -198,7 +198,7 @@ theorem mk_glue_lastDefectEquiv_symm (B : HalfDiagram n k) (T : HalfDiagram m k)
         dsimp [B']
         rw [HalfDiagram.lastDefectEquiv_symm_apply_castSucc]
         have := (B.val i).isLt
-        simp only [Fin.val_castAdd, Fin.val_castSucc]
+        simp only [Fin.val_castSucc]
         split_ifs <;> omega
     · have hx' : x = (Fin.last n).castAdd (m + 1) := by
         apply Fin.ext
@@ -247,7 +247,7 @@ theorem mk_glue_lastDefectEquiv_symm (B : HalfDiagram n k) (T : HalfDiagram m k)
             omega⟩
         let y : Fin (n + m) := ⟨n + m - 1 - j, by omega⟩
         have hj := j.isLt
-        have hxlt := x.isLt
+        have := x.isLt
         have hy : n ≤ (y : ℕ) := by dsimp [y]; omega
         have hxy : (x : ℕ) = if (y : ℕ) < n then (y : ℕ) else (y : ℕ) + 2 := by
           rw [ite_eq_right (by omega)]
