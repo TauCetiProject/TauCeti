@@ -46,6 +46,8 @@ Let `V`, `W`, `X` be oriented real inner product spaces of the same finite dimen
   distortion `1` changes neither distortion.
 * `Orientation.outerDistortion_le_ofReal_iff`, `Orientation.innerDistortion_le_iff`: the
   distortion inequalities `‖A‖ⁿ ≤ K J(A)` and `J(A) ≤ K ℓ(A)ⁿ`.
+* `Orientation.outerDistortion_le_ofReal_div_pow`: `q_O(A) ≤ (β / α)ⁿ` when `J(A) > 0` and
+  `α ‖v‖ ≤ ‖A v‖ ≤ β ‖v‖`.
 * `Orientation.innerDistortion_le_iff_forall_mul_norm_pow_le`: the second inequality tested on
   vectors, `J(A) ‖v‖ⁿ ≤ K ‖A v‖ⁿ`.
 * `Orientation.ofReal_innerDistortion_le_outerDistortion_pow`,
@@ -269,6 +271,21 @@ theorem outerDistortion_le_ofReal_iff (hn : 0 < n) {K : ℝ} (hK : 0 ≤ K) {A :
   simp only [top_le_iff, ENNReal.ofReal_ne_top, false_iff, not_le]
   exact (mul_nonpos_of_nonneg_of_nonpos hK (not_lt.mp hJ)).trans_lt
     (pow_pos (LinearMap.norm_toContinuousLinearMap_pos hA) n)
+
+omit [FiniteDimensional ℝ W] [FiniteDimensional ℝ X] [Fact (finrank ℝ X = n)] in
+/-- If `J(A) > 0` and `α ‖v‖ ≤ ‖A v‖ ≤ β ‖v‖` for every `v`, then `q_O(A) ≤ (β / α)ⁿ`. -/
+theorem outerDistortion_le_ofReal_div_pow {A : V →ₗ[ℝ] W} {α β : ℝ}
+    (hJ : 0 < oV.orientedJacobian oW A) (hα : 0 < α) (hβ : 0 ≤ β)
+    (hlower : ∀ v, α * ‖v‖ ≤ ‖A v‖) (hupper : ∀ v, ‖A v‖ ≤ β * ‖v‖) :
+    oV.outerDistortion oW A ≤ ENNReal.ofReal ((β / α) ^ n) := by
+  have hdet : α ^ n ≤ oV.orientedJacobian oW A := by
+    rw [oV.orientedJacobian_eq_normDet_of_nonneg oW hJ.le]
+    simpa only [(Fact.out : finrank ℝ V = n)] using
+      A.pow_finrank_le_normDet_of_mul_norm_le hα.le hlower
+  rw [oV.outerDistortion_of_pos oW hJ, div_pow]
+  exact ENNReal.ofReal_le_ofReal (div_le_div₀ (pow_nonneg hβ n)
+    (pow_le_pow_left₀ (norm_nonneg _)
+      ((LinearMap.toContinuousLinearMap A).opNorm_le_bound hβ hupper) n) (pow_pos hα n) hdet)
 
 omit [FiniteDimensional ℝ X] [Fact (finrank ℝ X = n)] in
 /-- For real `K ≥ 0`, `q_I(A) ≤ K` exactly when `J(A) ≤ K ℓ(A)ⁿ`. -/

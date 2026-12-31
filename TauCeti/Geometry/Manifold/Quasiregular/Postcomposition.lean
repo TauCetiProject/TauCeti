@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Quasiregular.HilbertSchmidtDistortion
 public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
+import TauCeti.Analysis.InnerProductSpace.LinearDistortion.HilbertSchmidt.Composition
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 
@@ -22,7 +24,8 @@ Let `M`, `N` and `P` be oriented Riemannian manifolds of dimension `n ≥ 1`, le
 
 The models of the three manifolds are boundaryless and the metrics of `N` and `P` are continuous.
 The three inequalities then hold for every `f` and every `C¹` map `g`, since a map that is not
-quasiregular has infinite distortions and all distortions are at least one.
+quasiregular has infinite distortions and all distortions are at least one. The Hilbert–Schmidt
+distortion satisfies `K_S(g ∘ f) ≤ K_O(g) K_S(f)`.
 
 By the chain rule the weak differential of `g ∘ f` at `x` is `dg_{f x} ∘ Df x`. The map `f` is not
 assumed to pull null sets back to null sets, so the distortion bound for `dg` is needed at every
@@ -40,6 +43,8 @@ is enough that `f` is a continuous Sobolev map with a weak differential.
   `TauCeti.Manifold.Orientation.innerDistortion_contMDiff_comp_le`,
   `TauCeti.Manifold.Orientation.maximalDistortion_contMDiff_comp_le`: submultiplicativity of the
   distortions.
+* `TauCeti.Manifold.Orientation.hilbertSchmidtDistortion_contMDiff_comp_le`:
+  `K_S(g ∘ f) ≤ K_O(g) K_S(f)`.
 * `TauCeti.Manifold.Orientation.outerDistortion_isLocalDiffeomorph_comp_eq`,
   `TauCeti.IsQuasiregularMap.innerDistortion_isLocalDiffeomorph_comp_eq`,
   `TauCeti.IsQuasiregularMap.maximalDistortion_isLocalDiffeomorph_comp_eq`: postcomposing a
@@ -174,6 +179,32 @@ theorem maximalDistortion_contMDiff_comp_le (hg : ContMDiff J L 1 g) :
       (mul_le_mul' outerDistortion_le_maximalDistortion outerDistortion_le_maximalDistortion))
     ((innerDistortion_contMDiff_comp_le hg).trans
       (mul_le_mul' innerDistortion_le_maximalDistortion innerDistortion_le_maximalDistortion))
+
+/-- **The Hilbert–Schmidt distortion of a composition.** `K_S(g ∘ f) ≤ K_O(g) K_S(f)` for a `C¹` map
+`g` and every map `f`. -/
+theorem hilbertSchmidtDistortion_contMDiff_comp_le (hg : ContMDiff J L 1 g) :
+    oM.hilbertSchmidtDistortion oP (g ∘ f) ≤
+      oN.outerDistortion oP g * oM.hilbertSchmidtDistortion oN f := by
+  by_cases hf : IsQuasiregularMap oM oN f
+  swap
+  · rw [isQuasiregularMap_iff_hilbertSchmidtDistortion_lt_top, not_lt_top_iff] at hf
+    rw [hf, ENNReal.mul_top (zero_lt_one.trans_le one_le_outerDistortion).ne']
+    exact le_top
+  obtain ⟨Df, hDf⟩ := hf.exists_hasWeakMFDerivMap
+  have := FiniteDimensional.completeSpace ℝ F'
+  rw [Function.comp_def]
+  refine (hilbertSchmidtDistortion_le_iff (hf.isSobolevMap.contMDiff_comp hg le_rfl)
+    (hDf.contMDiff_comp hf.continuous hg le_rfl)).mpr
+      ⟨one_le_mul one_le_outerDistortion one_le_hilbertSchmidtDistortion, ?_⟩
+  filter_upwards [((hilbertSchmidtDistortion_le_iff hf.isSobolevMap hDf).mp le_rfl).2] with x hx
+  let := oM.fact_finrank_tangentSpace x
+  let := oN.fact_finrank_tangentSpace (f x)
+  let := oP.fact_finrank_tangentSpace (g (f x))
+  rw [ContinuousLinearMap.toLinearMap_comp]
+  exact (_root_.Orientation.hilbertSchmidtDistortion_comp_le_outerDistortion_mul _
+    (oN.orientationAt (f x)) _ (NeZero.pos n) (Df x).toLinearMap
+      (mfderiv J L g (f x)).toLinearMap).trans
+        (mul_le_mul' ((hg.outerDistortion_le_iff.mp le_rfl).2 (f x)) hx)
 
 /-! ### Local diffeomorphisms of outer distortion one -/
 
