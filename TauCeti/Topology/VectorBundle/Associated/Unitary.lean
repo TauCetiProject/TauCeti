@@ -74,6 +74,7 @@ abbrev distribMulActionUnitary : DistribMulAction G (Fin n → ℂ) :=
 
 /-- In the action of `G` on `ℂⁿ` through `ρ`, the element `g` acts by the matrix `ρ g`. The action
 is named in the statement, which therefore says the same for every group `G`. -/
+@[simp]
 theorem distribMulActionUnitary_smul (g : G) (z : Fin n → ℂ) :
     letI := ρ.distribMulActionUnitary
     g • z = (ρ g : Matrix (Fin n) (Fin n) ℂ) *ᵥ z :=
