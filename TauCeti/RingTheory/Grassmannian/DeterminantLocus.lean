@@ -39,6 +39,8 @@ change.
   change.
 * `Module.Grassmannian.quotientDetPoly_baseChangeEquiv`: it is unchanged by base change of the
   module and of the family of endomorphisms.
+* `IsBaseChange.quotientDetPoly_grassmannianEquiv`: for a base change `D → D'` of algebras, it is
+  the same for left multiplications by elements of `D` on quotients of `A ⊗ D` and of `A ⊗ D'`.
 * `Module.Grassmannian.quotientDetPoly_sum_smul`: passing to linear combinations of the family
   substitutes linear forms for the variables.
 * `Module.Grassmannian.determinantLocus_eq_bot_iff`: the determinant locus vanishes exactly when
@@ -143,6 +145,27 @@ theorem quotientDetPoly_baseChangeEquiv {R' : Type*} [CommRing R'] [Algebra R R'
         c.toLinearMap ∘ₗ ((φ k).baseChange R').baseChange A :=
       AlgebraTensorModule.lTensor_comp_cancelBaseChange R R' A (M := A) (φ k)
     rw [← LinearMap.comp_assoc, Submodule.mapQ_mkQ, LinearMap.comp_assoc, h, LinearMap.comp_assoc]
+
+/-- For an algebra homomorphism `f : D → D'` which is a base change along `R → R'`, and a stable
+point `N` of the Grassmannian of `D'` over an `R'`-algebra `A`, left multiplications by `f (x k)` on
+the quotient by `N` have the same determinant polynomial as left multiplications by `x k` on the
+quotient by the corresponding point of the Grassmannian of `D`. -/
+theorem _root_.IsBaseChange.quotientDetPoly_grassmannianEquiv {R' D D' : Type*} [CommRing R']
+    [Algebra R R'] [Algebra R' A] [IsScalarTower R R' A] [Ring D] [Algebra R D] [Ring D']
+    [Algebra R' D'] [Algebra R D'] [IsScalarTower R R' D'] {f : D →ₐ[R] D'}
+    (hf : IsBaseChange R' f.toLinearMap) (N : G(d, A ⊗[R'] D'; A)) (x : κ → D)
+    (hN : ∀ y, N.toSubmodule ∈
+      Module.End.invtSubmodule ((LinearMap.mulLeft R' y).baseChange A))
+    (hN' : ∀ y, (hf.grassmannianEquiv A N).toSubmodule ∈
+      Module.End.invtSubmodule ((LinearMap.mulLeft R y).baseChange A)) :
+    quotientDetPoly (hf.grassmannianEquiv A N) (fun k ↦ LinearMap.mulLeft R (x k))
+        (fun _ ↦ hN' _) =
+      quotientDetPoly N (fun k ↦ LinearMap.mulLeft R' (f (x k))) fun _ ↦ hN _ := by
+  have h := (hf.toSubmodule_grassmannianEquiv N).symm
+  rw [quotientDetPoly_def, quotientDetPoly_def]
+  refine (LinearMap.projectiveDetPoly_congr (hf.quotientEquiv h) fun k l ↦ ?_).symm
+  have := hf.quotientEquiv_quotientLmul h hN hN' (x k) l
+  rwa [Submodule.quotientLmul_apply, Submodule.quotientLmul_apply] at this
 
 /-- On the quotient by any point of quotient rank `d`, a family of scalars `c k` has determinant
 polynomial `(∑ k, c k X k) ^ d`. -/

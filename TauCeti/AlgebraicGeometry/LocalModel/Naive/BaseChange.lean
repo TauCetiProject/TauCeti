@@ -31,6 +31,8 @@ the generic fibre of the naive local model and its base changes by linear algebr
   points of the base change of a datum and those of the datum.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.baseChangeHom`: the projection from the naive local
   model of the base change.
+* `TauCeti.AlgebraicGeometry.NaiveModelDatum.baseChangeBaseChangeIso`: for `R → K → L`, the naive
+  local model of `(D.baseChange K).baseChange L` is that of `D.baseChange L`.
 
 ## Main results
 
@@ -200,5 +202,24 @@ theorem isPullback_fst_comp_baseChangeHom (L : Type u) [CommRing L] [Algebra R L
       (Spec.algebraMap R L) := by
   rw [← Spec.algebraMap_comp_algebraMap R K L]
   exact (IsPullback.of_hasPullback _ _).paste_horiz (D.isPullback_baseChangeHom K)
+
+/-- **Transitivity of base change, as an isomorphism over `Spec L`.** For `R → K → L`, the naive
+local model of `(D.baseChange K).baseChange L` is that of `D.baseChange L`. -/
+noncomputable def baseChangeBaseChangeIso (L : Type u) [CommRing L] [Algebra R L] [Algebra K L]
+    [IsScalarTower R K L] : ((D.baseChange K).baseChange L).scheme ≅ (D.baseChange L).scheme :=
+  have h : IsPullback ((D.baseChange K).baseChangeHom L ≫ D.baseChangeHom K)
+      ((D.baseChange K).baseChange L).scheme.hom D.scheme.hom (Spec.algebraMap R L) := by
+    rw [← Spec.algebraMap_comp_algebraMap R K L]
+    exact ((D.baseChange K).isPullback_baseChangeHom L).paste_horiz (D.isPullback_baseChangeHom K)
+  Over.isoMk (h.isoIsPullback _ _ (D.isPullback_baseChangeHom L)) (by simp)
+
+/-- The isomorphism `baseChangeBaseChangeIso` is compatible with the projections to the naive local
+model of `D`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeBaseChangeIso_hom_left_baseChangeHom (L : Type u) [CommRing L] [Algebra R L]
+    [Algebra K L] [IsScalarTower R K L] :
+    (D.baseChangeBaseChangeIso K L).hom.left ≫ D.baseChangeHom L =
+      (D.baseChange K).baseChangeHom L ≫ D.baseChangeHom K := by
+  simp [baseChangeBaseChangeIso]
 
 end TauCeti.AlgebraicGeometry.NaiveModelDatum
