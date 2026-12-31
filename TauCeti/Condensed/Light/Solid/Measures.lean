@@ -8,10 +8,11 @@ module
 public import TauCeti.Condensed.Light.Measures
 public import TauCeti.Condensed.Light.Solid.Projective
 
-import Mathlib.CategoryTheory.Generator.Preadditive
 import Mathlib.CategoryTheory.Presentable.Retracts
+import TauCeti.CategoryTheory.Generator.Biproduct
 import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.CategoryTheory.Preadditive.Projective.PiComparison
 import TauCeti.Condensed.Light.Monoidal
 import TauCeti.Condensed.Light.Solid.Discrete
 import TauCeti.Condensed.Light.Solid.Separator
@@ -121,17 +122,19 @@ theorem not_isSeparator_lightSolidMeasures [Nontrivial R] [Finite S] :
         (ModuleCat.isLightSolid_locallyConstant _) (isLightSolid_pi_locallyConstant R _)⟩
   obtain ⟨J, -, hJ, ⟨e⟩⟩ := exists_lightMeasures_iso_pi R S
   have : Finite J := not_infinite_iff_finite.mp (hJ.not.mp (not_infinite_iff_finite.mpr ‹_›))
+  have hM : ¬ IsZero M := fun h ↦
+    not_epi_piComparison_locallyConstant R <| Abelian.epi_of_cokernel_π_eq_zero _ <|
+      ((IsLightSolid (R := R)).ι.map_isZero h).eq_of_tgt _ _
+  -- The measures are a finite biproduct of discrete modules `R`. As they form a separator, some
+  -- summand `R` has a nonzero map to `M`.
+  let P (_ : J) : (IsLightSolid (R := R)).FullSubcategory :=
+    ⟨(D).obj (.of R R), ModuleCat.isLightSolid_locallyConstant _⟩
+  let ι := (IsLightSolid (R := R)).ι
+  have := HasBiproduct.of_hasProduct P
   have := HasBiproduct.of_hasProduct fun _ : J ↦ (D).obj (.of R R)
-  -- The measures are a finite biproduct of discrete modules `R`, so they map trivially to `M`.
-  have h0 (h : lightSolidMeasures R S ⟶ M) : h = 0 := by
-    refine (IsLightSolid (R := R)).ι.map_injective ?_
-    rw [Functor.map_zero, ← cancel_epi e.inv, ← cancel_epi (biproduct.isoProduct _).hom,
-      comp_zero, comp_zero]
-    exact biproduct.hom_ext' _ _ fun _ ↦
-      (hom_cokernel_piComparison_locallyConstant_eq_zero R _ _).trans comp_zero.symm
-  have h1 : 𝟙 M = 0 := (Preadditive.isSeparator_iff _).mp hG (𝟙 M) fun h ↦ by rw [h0 h, zero_comp]
-  refine not_epi_piComparison_locallyConstant R (Abelian.epi_of_cokernel_π_eq_zero _ ?_)
-  simpa using cokernel.π _ ≫= (IsLightSolid (R := R)).ι.congr_map h1
+  obtain ⟨_, f, hf⟩ := hG.exists_hom_ne_zero_of_iso_biproduct (P := P)
+    (ι.preimageIso (e ≪≫ (biproduct.isoProduct _).symm ≪≫ (ι.mapBiproduct P).symm)) hM
+  exact hf (ι.map_eq_zero_iff.mp (hom_cokernel_piComparison_eq_zero (F := D) (ι.map f)))
 
 /-- For a nontrivial quotient `R` of `ℤ`, the measures on a light profinite set `S` form a
 separator of light solid modules exactly when `S` is infinite. -/

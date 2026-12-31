@@ -21,19 +21,13 @@ sheaves on any site.
 
 The tensor unit, the free module on a point, is projective: every surjection of light profinite
 sets onto a point has a section. So is the discrete module `R`, which is the tensor unit.
-
-Consequently, for a family of modules `Mᵢ`, every map from the discrete module `R` to the cokernel
-of the comparison map from the discrete module on `∏ᵢ Mᵢ` to the product of the discrete modules
-`Mᵢ` is zero (`TauCeti.hom_cokernel_piComparison_locallyConstant_eq_zero`): it lifts to the
-product, and the lift factors through the comparison map since the discrete module functor is
-fully faithful.
 -/
 
 public section
 
 universe u
 
-open CategoryTheory Category Limits MonoidalCategory
+open CategoryTheory Category MonoidalCategory
 
 namespace LightCondensed
 
@@ -56,31 +50,10 @@ instance projective_tensorUnit : Projective (𝟙_ (LightCondMod R)) := by
 /-- The discrete module `R` is a projective light condensed module, as it is the tensor unit. -/
 instance projective_locallyConstant_self :
     Projective ((LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R)) :=
+  -- `LightCondensed.discrete` is definitionally `constantSheaf`, and the tensor unit
+  -- of `ModuleCat R` is definitionally `ModuleCat.of R R`.
   Projective.of_iso ((Sheaf.tensorUnitIsoConstantSheaf _ _).trans
     ((LightCondMod.LocallyConstant.functorIsoDiscrete R).app (ModuleCat.of R R)).symm)
     inferInstance
 
 end LightCondensed
-
-namespace TauCeti
-
-variable (R : Type u) [CommRing R]
-
-/-- Every map from the discrete module `R` to the cokernel of the comparison map from the
-discrete module on a product `∏ᵢ Mᵢ` to the product of the discrete modules `Mᵢ` is zero. -/
-theorem hom_cokernel_piComparison_locallyConstant_eq_zero {ι : Type*} (M : ι → ModuleCat.{u} R)
-    [HasProduct M] [HasProduct fun i ↦ (LightCondMod.LocallyConstant.functor R).obj (M i)]
-    (g : (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R) ⟶
-      cokernel (piComparison (LightCondMod.LocallyConstant.functor R) M)) :
-    g = 0 := by
-  -- Lift `g` to the product, as the discrete module `R` is projective. Since the discrete module
-  -- functor is fully faithful, the lift factors through the comparison map.
-  obtain ⟨g', rfl⟩ : ∃ g', g' ≫ cokernel.π _ = g := ⟨_, Projective.factorThru_comp _ _⟩
-  have hg' : (LightCondMod.LocallyConstant.functor R).map
-      (Pi.lift fun n ↦ (LightCondMod.LocallyConstant.functor R).preimage (g' ≫ Pi.π _ n)) ≫
-        piComparison _ _ = g' := by
-    rw [map_lift_piComparison]
-    exact Pi.hom_ext _ _ fun n ↦ by rw [Pi.lift_comp_π, Functor.map_preimage]
-  rw [← hg', Category.assoc, cokernel.condition, comp_zero]
-
-end TauCeti
