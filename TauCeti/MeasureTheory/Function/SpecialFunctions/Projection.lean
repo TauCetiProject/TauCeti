@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.Analysis.InnerProductSpace.Projection.Alternating
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Measurable projections onto finite-dimensional ranges
@@ -30,11 +32,16 @@ The projection of an almost everywhere strongly measurable section onto the line
 almost everywhere strongly measurable curve is almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.starProjection_span_singleton_apply`). No measurable
 structure on the space is needed, since the projection onto `𝕜 ∙ v` is `w ↦ (⟪v, w⟫ / ‖v‖ ^ 2) v`.
+
+In finite dimension the projection onto the intersection of two subspaces, each with an almost
+everywhere strongly measurable projection, is almost everywhere strongly measurable
+(`MeasureTheory.AEStronglyMeasurable.starProjection_inf`): by von Neumann's theorem it is the limit
+of `(P Q)ⁿ`, where `P` and `Q` are the two projections.
 -/
 
 public section
 
-open InnerProductSpace Module Set
+open Filter InnerProductSpace Module Set
 
 variable {𝕜 E X : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [MeasurableSpace X]
@@ -109,5 +116,19 @@ theorem starProjection_span_singleton_apply (hv : AEStronglyMeasurable v μ)
   simp_rw [Submodule.starProjection_singleton]
   exact ((hv.inner hw).div₀ ((RCLike.continuous_ofReal (K := 𝕜)).comp_aestronglyMeasurable
     (hv.norm.pow 2))).smul hv
+
+omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
+/-- In finite dimension, if the orthogonal projections onto `U x` and onto `V x` are almost
+everywhere strongly measurable in `x`, then so is the projection onto `U x ⊓ V x`. -/
+theorem starProjection_inf [FiniteDimensional 𝕜 E] {U V : X → Submodule 𝕜 E}
+    (hU : AEStronglyMeasurable (fun x ↦ (U x).starProjection) μ)
+    (hV : AEStronglyMeasurable (fun x ↦ (V x).starProjection) μ) :
+    AEStronglyMeasurable (fun x ↦ (U x ⊓ V x).starProjection) μ := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  refine aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦ (hU.mul hV).pow n)
+    (ae_of_all _ fun x ↦ ?_)
+  have h := Submodule.tendsto_toPointwiseConvergenceCLM_starProjection_mul_pow (U x) (V x)
+  rw [PointwiseConvergenceCLM.tendsto_iff_forall_tendsto] at h
+  exact ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 h
 
 end MeasureTheory.AEStronglyMeasurable

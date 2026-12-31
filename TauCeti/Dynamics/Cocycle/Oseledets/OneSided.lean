@@ -19,16 +19,17 @@ a finite-dimensional real inner product space `E`, with `A` almost everywhere in
 `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖` integrable. The map `T` need not be invertible. Almost everywhere every
 nonzero vector has an exact exponential growth rate, which is a Lyapunov exponent, and the slow
 subspace `V_t(x)` has dimension the number of exponents, with multiplicity, that are at most `t`.
-The orthogonal projection onto `V_t(x)` depends measurably on `x`: it is a limit of the operators
-`(1 + e^(-2nτ(x)) A_n(x)* A_n(x))⁻¹`, where `τ(x)` lies strictly between `t` and the next
-exponent above.
+The orthogonal projection onto `V_t(x)` depends measurably on `x`, also when the level `t = t(x)`
+is a measurable function: it is a limit of the operators `(1 + e^(-2nτ(x)) A_n(x)* A_n(x))⁻¹`, where
+`τ(x)` lies strictly between `t(x)` and the next exponent above.
 
 ## Main results
 
 * `MeasureTheory.MeasurePreserving.oseledets`: **Oseledets' theorem**, exact growth rates and
   dimensions of the slow subspaces.
 * `MeasureTheory.MeasurePreserving.aestronglyMeasurable_starProjection_slowSubspace`: the
-  projections onto the slow subspaces are almost everywhere strongly measurable.
+  projections onto the slow subspaces `V_{t(x)}(x)` are almost everywhere strongly measurable, for
+  every almost everywhere measurable level `t`.
 
 ## References
 
@@ -72,32 +73,33 @@ theorem oseledets :
     finrank_slowSubspace_eq_of_tendsto hx hlim h₁ h₂⟩
 
 /-- **Measurability of the slow subspaces.** Under the hypotheses of Oseledets' theorem, for every
-real `t` the orthogonal projection onto the slow subspace `V_t(x)` is an almost everywhere strongly
+almost everywhere measurable level `t : Ω → ℝ`, for instance a constant or a Lyapunov exponent, the
+orthogonal projection onto the slow subspace `V_{t(x)}(x)` is an almost everywhere strongly
 measurable function of `x`. -/
-theorem aestronglyMeasurable_starProjection_slowSubspace (t : ℝ) :
-    AEStronglyMeasurable (fun x ↦ (slowSubspace A T x t).starProjection) μ := by
+theorem aestronglyMeasurable_starProjection_slowSubspace {t : Ω → ℝ} (ht : AEMeasurable t μ) :
+    AEStronglyMeasurable (fun x ↦ (slowSubspace A T x (t x)).starProjection) μ := by
   -- A measurable threshold strictly between `t` and the exponents above `t`.
   set δ : Ω → ℝ := fun x ↦
-    1 + ∑ i ∈ Finset.range (finrank ℝ E), (max (lyapunovExponent A T i x - t) 0)⁻¹
+    1 + ∑ i ∈ Finset.range (finrank ℝ E), (max (lyapunovExponent A T i x - t x) 0)⁻¹
   have hδ1 (x) : 1 ≤ δ x := le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ by positivity)
-  have hδ (x) (i) (hi : i < finrank ℝ E) (ht : t < lyapunovExponent A T i x) :
-      t + (δ x)⁻¹ < lyapunovExponent A T i x := by
-    have hpos : 0 < lyapunovExponent A T i x - t := sub_pos.2 ht
-    have hle : (lyapunovExponent A T i x - t)⁻¹ < δ x := by
-      have := Finset.single_le_sum (f := fun i ↦ (max (lyapunovExponent A T i x - t) 0)⁻¹)
+  have hδ (x) (i) (hi : i < finrank ℝ E) (ht : t x < lyapunovExponent A T i x) :
+      t x + (δ x)⁻¹ < lyapunovExponent A T i x := by
+    have hpos : 0 < lyapunovExponent A T i x - t x := sub_pos.2 ht
+    have hle : (lyapunovExponent A T i x - t x)⁻¹ < δ x := by
+      have := Finset.single_le_sum (f := fun i ↦ (max (lyapunovExponent A T i x - t x) 0)⁻¹)
         (fun i _ ↦ by positivity) (Finset.mem_range.2 hi)
       exact (max_eq_left hpos.le ▸ this).trans_lt (lt_one_add _)
     linarith [inv_lt_of_inv_lt₀ hpos hle]
   have hδm : AEMeasurable δ μ := by
     refine aemeasurable_const.add (Finset.aemeasurable_fun_sum _ fun i _ ↦ ?_)
-    exact (((hT.integrable_lyapunovExponent hA hinv hA₁ hA₂ i).aemeasurable.sub_const t).max
+    exact (((hT.integrable_lyapunovExponent hA hinv hA₁ hA₂ i).aemeasurable.sub ht).max
       aemeasurable_const).inv
   have := FiniteDimensional.completeSpace ℝ E
   refine aestronglyMeasurable_of_tendsto_ae atTop (f := fun (n : ℕ) x ↦
-    (1 + adjoint (Real.exp (-(n * (t + (δ x)⁻¹))) • cocycle A T n x) ∘L
-      (Real.exp (-(n * (t + (δ x)⁻¹))) • cocycle A T n x))⁻¹ʳ) (fun n ↦ ?_) ?_
-  · have he : AEMeasurable (fun x ↦ Real.exp (-(n * (t + (δ x)⁻¹)))) μ :=
-      Real.measurable_exp.comp_aemeasurable ((hδm.inv.const_add t).const_mul _).neg
+    (1 + adjoint (Real.exp (-(n * (t x + (δ x)⁻¹))) • cocycle A T n x) ∘L
+      (Real.exp (-(n * (t x + (δ x)⁻¹))) • cocycle A T n x))⁻¹ʳ) (fun n ↦ ?_) ?_
+  · have he : AEMeasurable (fun x ↦ Real.exp (-(n * (t x + (δ x)⁻¹)))) μ :=
+      Real.measurable_exp.comp_aemeasurable ((ht.add hδm.inv).const_mul _).neg
     have hc := he.aestronglyMeasurable.smul (hA.cocycle hT.quasiMeasurePreserving n)
     borelize (E →L[ℝ] E)
     exact (IsOpenUnits.measurable_ringInverse.comp_aemeasurable (aestronglyMeasurable_const.add

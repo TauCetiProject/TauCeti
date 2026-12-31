@@ -185,7 +185,8 @@ private theorem ae_disjoint_slowSubspace_of_lt {s t : ℝ} (hst : s < t) :
   have hF (N : ℕ) : NullMeasurableSet (F N) μ := by
     refine .iInter fun n ↦ nullMeasurableSet_le ?_ aemeasurable_const
     exact ((hA.cocycle hT.quasiMeasurePreserving n).mul
-      (hT.aestronglyMeasurable_starProjection_slowSubspace hA hinv hA₁ hA₂ s)).norm.aemeasurable
+      (hT.aestronglyMeasurable_starProjection_slowSubspace hA hinv hA₁ hA₂
+        aemeasurable_const)).norm.aemeasurable
   filter_upwards [ae_all_iff.2 fun N ↦ hS.conservative.ae_mem_imp_frequently_image_mem (hF N),
     ae_all_iff.2 fun n ↦ (hS.quasiMeasurePreserving.iterate n).ae hinv] with x hrec hunit
   obtain ⟨C, _, hbound⟩ := exists_norm_cocycle_comp_starProjection_slowSubspace_le (A := A) (T := T)
