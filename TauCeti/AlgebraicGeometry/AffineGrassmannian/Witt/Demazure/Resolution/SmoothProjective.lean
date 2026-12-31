@@ -55,17 +55,11 @@ private theorem nonempty_perfectAlgebraWittDemazureResolution_iso_of_forall_eq_z
     [Fact p.Prime] {μ : Fin n → ℕ} (hμ : ∀ j, μ j = 0) (k : Type u) [CommRing k] :
     Nonempty (perfectAlgebraWittDemazureResolution p n μ k ≅
       (perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))) := by
-  let h (A : PerfectFpAlgCat.{u} p k) :
-      Unique (((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj A) :=
-    ⟨⟨Over.mkIdTerminal.from _⟩, fun _ ↦ Over.mkIdTerminal.hom_ext _ _⟩
-  have e (A : PerfectFpAlgCat.{u} p k) : Nonempty
-      ((perfectAlgebraWittDemazureResolution p n μ k).obj A ≅
-        ((perfectPointsFunctor p k).obj (Over.mk (𝟙 (Spec (.of k))))).obj A) := by
-    obtain ⟨_⟩ : Nonempty (Unique ((perfectAlgebraWittDemazureResolution p n μ k).obj A)) :=
-      DemazureSublattice.nonempty_unique_of_forall_eq_zero hμ
-    exact ⟨(Equiv.ofUnique _ _).toIso⟩
-  exact ⟨NatIso.ofComponents (fun A ↦ (e A).some) fun {_ A} _ ↦
-    ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _⟩
+  have h (A : PerfectFpAlgCat.{u} p k) :
+      Nonempty (Unique ((perfectAlgebraWittDemazureResolution p n μ k).obj A)) :=
+    DemazureSublattice.nonempty_unique_of_forall_eq_zero hμ
+  exact ⟨(Functor.isTerminal fun A ↦ (Limits.Types.isTerminalEquivUnique _).symm (h A).some)
+    |>.uniqueUpToIso (Over.mkIdTerminal.isTerminalObj (perfectPointsFunctor p k))⟩
 
 /-- **The Witt vector Demazure resolutions have smooth projective models over the locus `p = 0`.**
 For every commutative ring `k` there is a smooth projective scheme over `k ⧸ p` which, as a

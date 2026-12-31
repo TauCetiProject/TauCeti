@@ -413,14 +413,10 @@ comes from exactly one morphism `X ⟶ Y`. -/
 theorem bijective_perfectPointsFunctor_map (X Y : Over (Spec (CommRingCat.of R)))
     [Scheme.IsPerfect X.left p] :
     Function.Bijective fun f : X ⟶ Y ↦ (perfectPointsFunctor p R).map f := by
-  -- Glue on the affine opens of `X`, which are the index category of a directed cover.
-  let 𝒰 := Scheme.AffineZariskiSite.directedCover X.left
   -- The point of `X` given by the inclusion of an affine open `U`.
-  let x (U : X.left.AffineZariskiSite) :
+  let x (U : X.left.affineOpens) :
       ((perfectPointsFunctor p R).obj X).obj (X.perfectSectionsAlg U.val) :=
     U.property.fromSpecOver (R := R)
-  have hx (U) : U.property.isoSpec.hom ≫ Over.Hom.left (x U) = 𝒰.f U :=
-    (congrArg _ U.property.fromSpecOver_left).trans U.property.isoSpec_hom_fromSpec
   constructor
   · intro f g h
     refine Over.OverMorphism.ext <| Scheme.hom_ext_of_fromSpec fun U ↦ ?_
@@ -429,38 +425,32 @@ theorem bijective_perfectPointsFunctor_map (X Y : Over (Spec (CommRingCat.of R))
         congr(Over.Hom.left ($(h).app _ (x U))).trans (perfectPointsFunctor_map_app_apply_left g _)
     rwa [U.property.fromSpecOver_left] at h'
   · intro η
-    let g (U : X.left.AffineZariskiSite) : 𝒰.X U ⟶ Y.left :=
-      U.property.isoSpec.hom ≫ Over.Hom.left (η.app _ (x U))
-    have hg {U V : X.left.AffineZariskiSite} (h : U ⟶ V) : 𝒰.trans h ≫ g V = g U := by
-      have h' := Scheme.AffineZariskiSite.toOpens_mono h.le
-      have key : η.app _ (x U) = ((perfectPointsFunctor p R).obj Y).map
-          (X.perfectSectionsAlgMap h') (η.app _ (x V)) :=
-        (congrArg _ (X.map_perfectSectionsAlgMap_fromSpecOver V.property U.property h').symm).trans
-          (NatTrans.naturality_apply η _ _)
-      have key' := congr(Over.Hom.left $key).trans (perfectPointsFunctor_obj_map_apply_left ..)
-      refine .trans ?_ (congrArg (U.property.isoSpec.hom ≫ ·) key').symm
-      refine (Category.assoc ..).symm.trans <| .trans ?_ (Category.assoc ..)
-      have ht : 𝒰.trans h = X.left.homOfLE h' :=
-        (cancel_mono V.val.ι).1 ((𝒰.trans_map h).trans (X.left.homOfLE_ι h').symm)
-      have hr : X.left.homOfLE h' ≫ V.property.isoSpec.hom =
-          U.property.isoSpec.hom ≫ Spec.map (X.left.presheaf.map (homOfLE h').op) := by
-        rw [IsAffineOpen.isoSpec_hom, IsAffineOpen.isoSpec_hom,
-          Scheme.Opens.toSpecΓ_SpecMap_presheaf_map]
-      refine congrArg (· ≫ _) <| (congrArg (· ≫ _) ht).trans <| hr.trans ?_
-      exact congrArg (fun f ↦ U.property.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom f))
-        (X.perfectSectionsAlgMap_hom_hom (p := p) h').symm
-    let f : X ⟶ Y := 𝒰.glueMorphismsOverOfLocallyDirected g hg fun U ↦ by
-      refine (Category.assoc ..).trans <| (congrArg _ (Over.w (η.app _ (x U)))).trans <|
-        (congrArg _ (Over.w (x U)).symm).trans <| (Category.assoc ..).symm.trans ?_
-      exact congrArg (· ≫ X.hom) (hx U)
-    have hf (U : X.left.affineOpens) :
-        ((perfectPointsFunctor p R).map f).app _ (x U) = η.app _ (x U) := by
-      refine Over.OverMorphism.ext <| (perfectPointsFunctor_map_app_apply_left f (x U)).trans ?_
-      refine (cancel_epi U.property.isoSpec.hom).1 <| (Category.assoc ..).symm.trans <|
-        (congrArg (· ≫ f.left) (hx U)).trans ?_
-      exact 𝒰.map_glueMorphismsOverOfLocallyDirected_left ..
-    exact ⟨f, perfectPointsFunctor_obj_hom_ext
-      (isSheaf_perfectPointsFunctor_obj p Y).isSeparated hf⟩
+    -- `X` is the colimit of the spectra of its affine opens, and `η` gives a cocone on them.
+    let c : Cocone (Scheme.AffineZariskiSite.toOpensFunctor X.left ⋙
+        X.left.presheaf.rightOp ⋙ Scheme.Spec) :=
+      { pt := Y.left
+        ι.app U := Over.Hom.left (η.app _ (x U))
+        ι.naturality U V h := by
+          have h' := Scheme.AffineZariskiSite.toOpens_mono h.le
+          have key : η.app _ (x U) = ((perfectPointsFunctor p R).obj Y).map
+              (X.perfectSectionsAlgMap h') (η.app _ (x V)) :=
+            (congrArg _ (X.map_perfectSectionsAlgMap_fromSpecOver V.property U.property h').symm)
+              |>.trans (NatTrans.naturality_apply η _ _)
+          have key' := congr(Over.Hom.left $key).trans (perfectPointsFunctor_obj_map_apply_left ..)
+          refine .trans ?_ (key'.symm.trans (Category.comp_id _).symm)
+          exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f) ≫ _)
+            (X.perfectSectionsAlgMap_hom_hom (p := p) h').symm }
+    let hX := Scheme.AffineZariskiSite.isColimitCocone X.left
+    have hc (U : X.left.affineOpens) :
+        U.property.fromSpec ≫ hX.desc c = Over.Hom.left (η.app _ (x U)) := hX.fac c U
+    let f : X ⟶ Y := Over.homMk (hX.desc c) <| Scheme.hom_ext_of_fromSpec fun U ↦
+      (Category.assoc ..).symm.trans <| (congrArg (· ≫ Y.hom) (hc U)).trans <|
+        (Over.w (η.app _ (x U))).trans <| (Over.w (x U)).symm.trans <|
+          congrArg (· ≫ X.hom) U.property.fromSpecOver_left
+    refine ⟨f, perfectPointsFunctor_obj_hom_ext
+      (isSheaf_perfectPointsFunctor_obj p Y).isSeparated fun U ↦ Over.OverMorphism.ext ?_⟩
+    refine (perfectPointsFunctor_map_app_apply_left f (x U)).trans ?_
+    exact (congrArg (· ≫ f.left) U.property.fromSpecOver_left).trans (hc U)
 
 variable {X : Over (Spec (CommRingCat.of R))}
 
