@@ -93,6 +93,7 @@ theorem genericMiuraConnection_def (f : 𝔤) (a : μ → 𝔤) :
 /-- **Specialization of the generic Miura connection.** For a family `y` of power series over `R`,
 the point `P ↦ P(y)(0)` of the algebra of differential polynomials carries the generic Miura
 connection to `f + ∑ j, y j ⊗ a j`. -/
+@[simp]
 theorem map_genericMiuraConnection {R : Type*} [CommRing R] [Algebra K R] (f : 𝔤) (a : μ → 𝔤)
     (y : μ → R⟦X⟧) :
     ExtendScalars.map (PowerSeries.mapAlgHom ((PowerSeries.constantCoeffAlgHom K).comp
@@ -114,11 +115,13 @@ variable {R : Type*} [CommRing R] [Algebra K R]
 
 include t in
 /-- **The infinitesimal gauge transformations that preserve the generic Miura form.** Let `1` not be
-an eigenvalue of `ad h` and let `u ∈ R⟦X⟧ ⊗ 𝔤₀`, where `𝔤₀` is the centralizer of `h`. Every
-`x₀ ∈ R ⊗ 𝔤` of weight at least `2` is the value at `X = 0` of exactly one `x ∈ R⟦X⟧ ⊗ 𝔤` of weight
-at least `2` such that `x' + ⁅f + u, x⁆` lies in `R⟦X⟧ ⊗ 𝔤₀`. -/
+an eigenvalue of `ad h` and let `u ∈ R⟦X⟧ ⊗ 𝔤` have nonnegative weight, for example coefficients in
+the centralizer `𝔤₀` of `h`. Every `x₀ ∈ R ⊗ 𝔤` of weight at least `2` is the value at `X = 0` of
+exactly one `x ∈ R⟦X⟧ ⊗ 𝔤` of weight at least `2` such that `x' + ⁅f + u, x⁆` lies in
+`R⟦X⟧ ⊗ 𝔤₀`. -/
 theorem existsUnique_mem_layer_two_derivative_add_lie_mem (h1 : (ad K 𝔤 h).eigenspace 1 = ⊥)
-    {u : R⟦X⟧ ⊗[K] 𝔤} (hu : u ∈ ((ad K 𝔤 h).eigenspace 0).baseChange R⟦X⟧) {x₀ : R ⊗[K] 𝔤}
+    {u : R⟦X⟧ ⊗[K] 𝔤}
+    (hu : u ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange R⟦X⟧) {x₀ : R ⊗[K] 𝔤}
     (hx₀ : x₀ ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R) :
     ∃! x, x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange R⟦X⟧ ∧
       ExtendScalars.map (PowerSeries.constantCoeffAlgHom K) LieHom.id x = x₀ ∧
@@ -143,8 +146,7 @@ theorem existsUnique_mem_layer_two_derivative_add_lie_mem (h1 : (ad K 𝔤 h).ei
     LieFiltration.lie_mem_baseChange_layer _ (by norm_num)
       (Submodule.tmul_mem_baseChange_of_mem 1 t.f_mem_ofEigenspaceAd_layer_neg_two) hx
   have hux : ⁅u, x⁆ ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange R⟦X⟧ :=
-    LieFiltration.lie_mem_baseChange_layer _ (by norm_num) (Submodule.baseChange_mono _
-      (LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero h) hu) hx
+    LieFiltration.lie_mem_baseChange_layer _ (by norm_num) hu hx
   have h0 := add_mem (Submodule.baseChange_mono R⟦X⟧
     ((LieFiltration.ofEigenspaceAd K h).antitone zero_le_two)
     (Lie.Derivation.ofDerivation_mem_baseChange (PowerSeries.derivative.restrictScalars K) hx))
@@ -177,7 +179,8 @@ private theorem existsUnique_isGauge
     (z : (LieFiltration.ofEigenspaceAd K h).layerLieSubalgebra 2 zero_le_two) :
     ∃! D, IsGauge h f a z D := by
   obtain ⟨x, ⟨hx, hx0, hx'⟩, hxu⟩ := t.existsUnique_mem_layer_two_derivative_add_lie_mem h1
-    (Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property)
+    (Submodule.sum_tmul_mem_baseChange
+      (fun j ↦ LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero h (a j).property)
       fun j ↦ (deriv K μ).formalTaylor (MvPolynomial.X (j, 0)))
     (Submodule.tmul_mem_baseChange_of_mem (1 : DifferentialPolynomial K μ)
       ((LieFiltration.mem_layerLieSubalgebra_iff _ _ _).1 z.property))
@@ -338,7 +341,8 @@ theorem apply_constantCoeff_lift_eq_sum_gaugeDerivation {y : μ → R⟦X⟧} (E
   -- By uniqueness `ξ` is the corresponding combination of the `x i`.
   have hξx : ξ = ∑ i ∈ s, PowerSeries.C (c i) • x i := by
     refine (t.existsUnique_mem_layer_two_derivative_add_lie_mem h1
-      (Submodule.sum_tmul_mem_baseChange (fun j ↦ (a j).property) y)
+      (Submodule.sum_tmul_mem_baseChange
+        (fun j ↦ LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero h (a j).property) y)
       (x₀ := ∑ i ∈ s, c i ⊗ₜ (z i : 𝔤)) (sum_mem fun i _ ↦
         Submodule.tmul_mem_baseChange_of_mem _
           ((LieFiltration.mem_layerLieSubalgebra_iff _ _ _).1 (z i).property))).unique

@@ -226,8 +226,8 @@ theorem _root_.IsCompl.existsUnique_mem_baseChange_expGauge_mem [Algebra ℚ K] 
   have h₀ (z : R⟦X⟧ ⊗[K] 𝔫) : ExtendScalars.map ε LieHom.id (inclC 𝔫 _ z) = inclC 𝔫 _ z₀ ↔
       ε.toLinearMap.rTensor 𝔫 z = z₀ := by
     rw [map_inclC, (inclC_injective h).eq_iff, ExtendScalars.map_lieHomId_eq_rTensor]
-  obtain ⟨z, ⟨hz₀, hz⟩, huniq⟩ := PowerSeries.existsUnique_rTensor_derivative_eq (Φ := Φ)
-    (fun _ _ _ ↦ (hΦ _).exists_sub_eq_X_pow_smul (hΦ _) (hnil _) (hnil _)) z₀
+  obtain ⟨z, ⟨hz₀, hz⟩, huniq⟩ := PowerSeries.existsUnique_rTensor_derivative_eq (Φ := Φ) z₀
+    fun _ _ _ _ _ ↦ (hΦ _).exists_sub_eq_X_pow_smul (hΦ _) (hnil _) (hnil _)
   refine ⟨inclC 𝔫 _ z,
     ⟨mem_baseChange_iff_exists_inclC.2 ⟨z, rfl⟩, (h₀ z).2 hz₀, (hiff z).2 hz⟩, ?_⟩
   rintro x ⟨hx, hx₀, hxa⟩

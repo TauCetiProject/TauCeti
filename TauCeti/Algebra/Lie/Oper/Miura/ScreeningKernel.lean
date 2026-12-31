@@ -27,12 +27,13 @@ coordinates `q j` of the normal form to the differential polynomials in the coor
 centralizer of `h`. This file computes its image.
 
 **The image consists of the invariants of the infinitesimal gauge action** of the elements of weight
-at least `2` (`IsSl2Triple.range_miuraPullback_eq_iInf_kerSubalgebra_gaugeDerivation`). The normal form is
-invariant under gauge transformations. Over the dual numbers this says that the infinitesimal gauge
-action kills the image. Conversely, let `P` be invariant. The regular Miura transformation is
-surjective over the differential polynomials in the `q j`, so the generic normal form lifts to a
-family `y` of power series. The constant coefficient of `P(y)` is a differential polynomial in the
-`q j`. Its image is `P`, since `P` is constant along the fibres of the Miura transformation.
+at least `2` (`IsSl2Triple.range_miuraPullback_eq_iInf_kerSubalgebra_gaugeDerivation`). The normal
+form is invariant under gauge transformations. Over the dual numbers this says that the
+infinitesimal gauge action kills the image. Conversely, let `P` be invariant. The regular Miura
+transformation is surjective over the differential polynomials in the `q j`, so the generic normal
+form lifts to a family `y` of power series. The constant coefficient of `P(y)` is a differential
+polynomial in the `q j`. Its image is `P`, since `P` is constant along the fibres of the Miura
+transformation.
 
 **The infinitesimal gauge transformations along suitably normalized simple root vectors are the
 screening derivations** (`IsSl2Triple.gaugeDerivation_eq_screening`). Here the triple is principal
@@ -52,8 +53,8 @@ in every split semisimple type.
 
 * `IsSl2Triple.gaugeDerivation_miuraPullback`: the infinitesimal gauge action kills the image of the
   Miura pullback.
-* `IsSl2Triple.range_miuraPullback_eq_iInf_kerSubalgebra_gaugeDerivation`: the image of the Miura pullback is the
-  algebra of invariants.
+* `IsSl2Triple.range_miuraPullback_eq_iInf_kerSubalgebra_gaugeDerivation`: the image of the
+  Miura pullback is the algebra of invariants.
 * `IsSl2Triple.gaugeDerivation_eq_screening`: the screening derivations are infinitesimal gauge
   transformations.
 * `IsSl2Triple.range_miuraPullback`: the image of the Miura pullback is the intersection of the

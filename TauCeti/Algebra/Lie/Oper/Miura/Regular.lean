@@ -83,17 +83,17 @@ theorem bijOn_constantCoeff_expGauge (a : R⟦X⟧ ⊗[K] 𝔤) :
           ((LieFiltration.ofEigenspaceAd K (-h)).layer 0).baseChange R⟦X⟧}
       (((LieFiltration.ofEigenspaceAd K h).layer 1).baseChange R : Set (R ⊗[K] 𝔤)) := by
   let F := LieFiltration.ofEigenspaceAd K h
-  let 𝔫 : LieSubalgebra K 𝔤 :=
-    { F.layer 1 with lie_mem' := fun hx hy ↦ F.antitone (by norm_num) (F.lie_mem hx hy) }
   have hmem {x : R⟦X⟧ ⊗[K] 𝔤} (hx : x ∈ (F.layer 1).baseChange R⟦X⟧) :
       ExtendScalars.map (PowerSeries.constantCoeffAlgHom K) LieHom.id x ∈
         (F.layer 1).baseChange R :=
     ExtendScalars.map_mem_baseChange _ (f := LieHom.id) (p := F.layer 1) (q := F.layer 1)
       (fun _ h ↦ h) hx
-  have key (x₀ : R ⊗[K] 𝔤) (hx₀ : x₀ ∈ (F.layer 1).baseChange R) :=
-    IsCompl.existsUnique_mem_baseChange_expGauge_mem (𝔫 := 𝔫)
-      (by simpa using t.isCompl_ofEigenspaceAd_layer_layer_neg 0) (R := R)
-      (fun x hx ↦ t.isNilpotent_ad_of_mem_baseChange_layer one_pos hx) a hx₀
+  have key := IsCompl.existsUnique_mem_baseChange_expGauge_mem (R := R)
+    (𝔫 := F.layerLieSubalgebra 1 zero_le_one) (𝔭 := (LieFiltration.ofEigenspaceAd K (-h)).layer 0)
+    (by simpa using t.isCompl_ofEigenspaceAd_layer_layer_neg 0)
+  simp only [LieFiltration.layerLieSubalgebra_toSubmodule] at key
+  replace key (x₀ : R ⊗[K] 𝔤) (hx₀ : x₀ ∈ (F.layer 1).baseChange R) :=
+    key (fun x hx ↦ t.isNilpotent_ad_of_mem_baseChange_layer one_pos hx) a hx₀
   refine ⟨fun x hx ↦ hmem hx.1, fun x hx y hy hxy ↦ ?_, fun x₀ hx₀ ↦ ?_⟩
   · exact (key _ (hmem hy.1)).unique ⟨hx.1, hxy, hx.2⟩ ⟨hy.1, rfl, hy.2⟩
   · obtain ⟨x, ⟨hx, hx₀, hxa⟩, -⟩ := key x₀ hx₀

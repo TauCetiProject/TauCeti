@@ -38,13 +38,15 @@ open PowerSeries TensorProduct
 variable {K R : Type*} [CommRing K] [CommRing R] [Algebra K R] [Algebra ℚ R]
 
 /-- **Differential equations with values in a module.** Let `V` be a finite projective `K`-module
-and let `Φ` be a map from `R⟦X⟧ ⊗ V` to itself, not necessarily linear, that respects congruences
-modulo the powers of `X`. For every `v₀ ∈ R ⊗ V` the equation `v' = Φ v` has exactly one solution
-`v ∈ R⟦X⟧ ⊗ V` with `v(0) = v₀`. -/
+and let `v₀ ∈ R ⊗ V`. Let `Φ` be a map from `R⟦X⟧ ⊗ V` to itself, not necessarily linear, that
+respects congruences modulo the powers of `X` between elements with value `v₀` at `X = 0`. Then
+the equation `v' = Φ v` has exactly one solution `v ∈ R⟦X⟧ ⊗ V` with `v(0) = v₀`. -/
 theorem PowerSeries.existsUnique_rTensor_derivative_eq {V : Type*} [AddCommGroup V] [Module K V]
     [Module.Finite K V] [Module.Projective K V] {Φ : R⟦X⟧ ⊗[K] V → R⟦X⟧ ⊗[K] V}
-    (hΦ : ∀ (n : ℕ) z w, ∃ w', Φ (z + (X ^ n : R⟦X⟧) • w) - Φ z = (X ^ n : R⟦X⟧) • w')
-    (v₀ : R ⊗[K] V) :
+    (v₀ : R ⊗[K] V)
+    (hΦ : ∀ (n : ℕ) z w, (constantCoeffAlgHom K).toLinearMap.rTensor V z = v₀ →
+      (constantCoeffAlgHom K).toLinearMap.rTensor V (z + (X ^ n : R⟦X⟧) • w) = v₀ →
+        ∃ w', Φ (z + (X ^ n : R⟦X⟧) • w) - Φ z = (X ^ n : R⟦X⟧) • w') :
     ∃! v, (constantCoeffAlgHom K).toLinearMap.rTensor V v = v₀ ∧
       (derivative.restrictScalars K).toLinearMap.rTensor V v = Φ v := by
   obtain ⟨n, m, c, hcm⟩ := TauCeti.exists_sum_dual_smul_eq (R := K) (M := V)
@@ -54,12 +56,16 @@ theorem PowerSeries.existsUnique_rTensor_derivative_eq {V : Type*} [AddCommGroup
   -- Solve the equation in the coordinates of the dual basis.
   obtain ⟨y, ⟨hy₀, hy⟩, huniq⟩ := existsUnique_forall_derivative_eq_of_X_pow_dvd
     (fun y i ↦ LinearMap.tensorComponent (c i) (Φ (∑ j, y j ⊗ₜ m j)))
-    (fun i ↦ LinearMap.tensorComponent (c i) v₀) fun {y z k} _ _ hyz i ↦ by
+    (fun i ↦ LinearMap.tensorComponent (c i) v₀) fun {y z k} hy hz hyz i ↦ by
+      have h₀ {y : Fin n → R⟦X⟧}
+          (hy : ∀ i, constantCoeff (y i) = LinearMap.tensorComponent (c i) v₀) :
+          (constantCoeffAlgHom K).toLinearMap.rTensor V (∑ j, y j ⊗ₜ m j) = v₀ := by
+        simpa [hy] using hsum v₀
       choose w hw using hyz
       have h : ∑ j, y j ⊗ₜ[K] m j = ∑ j, z j ⊗ₜ[K] m j + (X ^ k : R⟦X⟧) • ∑ j, w j ⊗ₜ[K] m j := by
         simp only [← sub_eq_iff_eq_add', ← Finset.sum_sub_distrib, ← sub_tmul, hw, Finset.smul_sum,
           smul_tmul', smul_eq_mul]
-      obtain ⟨w', hw'⟩ := hΦ k (∑ j, z j ⊗ₜ[K] m j) (∑ j, w j ⊗ₜ[K] m j)
+      obtain ⟨w', hw'⟩ := hΦ k (∑ j, z j ⊗ₜ[K] m j) (∑ j, w j ⊗ₜ[K] m j) (h₀ hz) (h ▸ h₀ hy)
       rw [← map_sub, h, hw', LinearMap.tensorComponent_eq_liftBaseChange, map_smul]
       exact Dvd.intro _ rfl
   refine ⟨∑ i, y i ⊗ₜ m i, ⟨?_, ?_⟩, fun v ⟨hv₀, hv⟩ ↦ ?_⟩
@@ -80,8 +86,8 @@ theorem Module.End.existsUnique_rTensor_derivative_eq {V : Type*} [AddCommGroup 
     (v₀ : R ⊗[K] V) :
     ∃! v, (constantCoeffAlgHom K).toLinearMap.rTensor V v = v₀ ∧
       (derivative.restrictScalars K).toLinearMap.rTensor V v = T v :=
-  PowerSeries.existsUnique_rTensor_derivative_eq
-    (fun _ _ w ↦ ⟨T w, by rw [map_add, map_smul, add_sub_cancel_left]⟩) v₀
+  PowerSeries.existsUnique_rTensor_derivative_eq v₀
+    fun _ _ w _ _ ↦ ⟨T w, by rw [map_add, map_smul, add_sub_cancel_left]⟩
 
 /-- **Horizontal elements modulo a complement.** Let `V` and `P` be complementary submodules of a
 `K`-module `M`, with `V` finite projective, and let `T` be an `R⟦X⟧`-linear endomorphism of
