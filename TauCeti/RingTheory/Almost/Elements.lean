@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Linear.Yoneda
 public import Mathlib.CategoryTheory.Monad.Limits
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.RingTheory.Flat.CategoryTheory
+public import TauCeti.Algebra.Category.ModuleCat.QuotSMulTop
 public import TauCeti.RingTheory.Almost.Hom
 public import TauCeti.RingTheory.Almost.Module.Basic
 import Mathlib.CategoryTheory.Localization.Bousfield
@@ -48,7 +49,7 @@ elements become `N ↦ Hom_V(m~, N)` and `M_!` becomes the inclusion of firm mod
   `x ↦ (V → M, 1 ↦ x)^a` (`TauCeti.Almost.Module.adjElements_unit_app_hom_apply`).
 * `TauCeti.Almost.Module.exists_elements_lift_smul`: if `φ` is an epimorphism and `ε ∈ m`, then
   `ε • x` lifts along `φ_*` for each almost element `x` of the target.
-* `TauCeti.Almost.Module.isAlmostZero_cokernelComparison_elements`: the cokernel comparison
+* `TauCeti.Almost.Module.isAlmostZero_cokernel_cokernelComparison_elements`: the comparison
   for almost elements has almost zero cokernel. It is a monomorphism for a monomorphism
   (`TauCeti.Almost.Module.mono_cokernelComparison_elements`).
 * `TauCeti.Almost.Module.elementsQuotSMulTopIso` identifies reduction of almost elements
@@ -502,20 +503,20 @@ instance : PreservesLimits (elements S) :=
 instance : PreservesColimits (shriek S) :=
   (adjShriek S).leftAdjoint_preservesColimits
 
+/-- Almostification sends a map to an epimorphism iff its categorical cokernel is almost zero. -/
+private theorem epi_toAlmost_map_iff_isAlmostZero_cokernel {X Y : ModuleCat.{u} V} (f : X ⟶ Y) :
+    Epi ((toAlmost S).map f) ↔ S.IsAlmostZero (cokernel (C := ModuleCat.{u} V) f) := by
+  rw [ObjectProperty.SerreClassLocalization.epi_map_iff (toAlmost S) S.almostZero,
+    ObjectProperty.epiModSerre_iff, S.almostZero_iff]
+
 /-- The cokernel of the comparison for almost elements is almost zero. -/
-theorem isAlmostZero_cokernelComparison_elements {M N : Module S} (f : M ⟶ N) :
+theorem isAlmostZero_cokernel_cokernelComparison_elements {M N : Module S} (f : M ⟶ N) :
     S.IsAlmostZero (cokernel (C := ModuleCat.{u} V) (cokernelComparison f (elements S))) := by
   let c := cokernelComparison f (elements S)
-  rw [← S.almostZero_iff]
-  apply (S.almostZero.prop_iff_of_iso (ModuleCat.cokernelIsoRangeQuotient c)).mpr
-  rw [S.almostZero_iff]
-  apply (epi_toAlmost_map_iff S c).mp
-  have : Epi ((toAlmost S).map ((elements S).map (cokernel.π f))) := by
-    rw [epi_toAlmost_map_iff, BasicSetup.isAlmostZero_iff]
-    intro ε hε x
-    refine Submodule.Quotient.induction_on _ x fun y => ?_
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, LinearMap.mem_range]
-    exact exists_elements_lift_smul S (cokernel.π f) y hε
+  apply (epi_toAlmost_map_iff_isAlmostZero_cokernel S c).mp
+  have : Epi ((toAlmost S).map ((elements S).map (cokernel.π f))) :=
+    (Functor.PreservesEpimorphisms.of_iso (asIso (adjElements S).counit).symm).preserves
+      (cokernel.π f)
   exact epi_of_epi_fac (by rw [← Functor.map_comp, π_comp_cokernelComparison] :
     (toAlmost S).map (cokernel.π ((elements S).map f)) ≫ (toAlmost S).map c =
       (toAlmost S).map ((elements S).map (cokernel.π f)))
@@ -554,37 +555,30 @@ instance isGrothendieckAbelian : IsGrothendieckAbelian.{u} (Module S) where
 
 /-! ### Reduction of almost elements -/
 
-section
-
-open scoped Pointwise
-
 /-- Identify the quotient by `w` with the cokernel of the map on almost elements
 induced by multiplication by `w`. -/
 noncomputable def elementsQuotSMulTopIso (M : Module S) (w : V) :
     ModuleCat.of V (QuotSMulTop w ((elements S).obj M)) ≅
       cokernel ((elements S).map (w • 𝟙 M)) :=
-  (Submodule.quotEquivOfEq _ _ (by
-    ext x
-    rw [Submodule.mem_smul_pointwise_iff_exists, LinearMap.mem_range]
-    rw [Functor.map_smul, (elements S).map_id M, ModuleCat.hom_smul, ModuleCat.hom_id]
-    simp only [Submodule.mem_top, true_and, LinearMap.smul_apply,
-      LinearMap.id_apply])).toModuleIso ≪≫
-    (ModuleCat.cokernelIsoRangeQuotient _).symm
+  ModuleCat.quotSMulTopIsoCokernel ((elements S).obj M) w ≪≫
+    cokernelIsoOfEq (by rw [Functor.map_smul, (elements S).map_id M])
 
 /-- The quotient class maps to the categorical cokernel projection. -/
 @[simp]
 theorem elementsQuotSMulTopIso_hom_mk (M : Module S) (w : V) (x : (elements S).obj M) :
-    (elementsQuotSMulTopIso S M w).hom (Submodule.Quotient.mk x) =
-      cokernel.π ((elements S).map (w • 𝟙 M)) x := by
-  rw [elementsQuotSMulTopIso, Iso.trans_hom, Iso.symm_hom, ModuleCat.comp_apply]
-  simp only [LinearEquiv.toModuleIso]
-  exact ModuleCat.range_mkQ_cokernelIsoRangeQuotient_inv_apply _ x
+    dsimp% only (
+      (elementsQuotSMulTopIso S M w).hom (Submodule.Quotient.mk x) =
+        cokernel.π ((elements S).map (w • 𝟙 M)) x) := by
+  rw [elementsQuotSMulTopIso, Iso.trans_hom, ModuleCat.comp_apply,
+    ModuleCat.quotSMulTopIsoCokernel_hom_mk]
+  rw [← ModuleCat.comp_apply, π_comp_cokernelIsoOfEq_hom]
 
 /-- The inverse sends the categorical cokernel projection to the quotient class. -/
 @[simp]
 theorem elementsQuotSMulTopIso_inv_π (M : Module S) (w : V) (x : (elements S).obj M) :
-    (elementsQuotSMulTopIso S M w).inv (cokernel.π ((elements S).map (w • 𝟙 M)) x) =
-      Submodule.Quotient.mk x := by
+    dsimp% only (
+      (elementsQuotSMulTopIso S M w).inv (cokernel.π ((elements S).map (w • 𝟙 M)) x) =
+        Submodule.Quotient.mk x) := by
   rw [← elementsQuotSMulTopIso_hom_mk, ModuleCat.inv_hom_apply]
 
 /-- The canonical comparison from reduction of almost elements to almost elements of
@@ -603,27 +597,20 @@ theorem elementsQuotSMulTopComparison_def (M : Module S) (w : V) :
 /-- The comparison on a quotient class is induced by the cokernel projection. -/
 @[simp]
 theorem elementsQuotSMulTopComparison_mk (M : Module S) (w : V) (x : (elements S).obj M) :
-    elementsQuotSMulTopComparison S M w (Submodule.Quotient.mk x) =
-      (elements S).map (cokernel.π (w • 𝟙 M)) x := by
+    dsimp% only (
+      elementsQuotSMulTopComparison S M w (Submodule.Quotient.mk x) =
+        (elements S).map (cokernel.π (w • 𝟙 M)) x) := by
   rw [elementsQuotSMulTopComparison_def, ModuleCat.comp_apply, elementsQuotSMulTopIso_hom_mk,
     ← ModuleCat.comp_apply, π_comp_cokernelComparison]
 
 /-- Reduction of almost elements has almost zero cokernel for every scalar. -/
 theorem isAlmostZero_cokernel_elementsQuotSMulTopComparison (M : Module S) (w : V) :
     S.IsAlmostZero (cokernel (C := ModuleCat.{u} V) (elementsQuotSMulTopComparison S M w)) := by
-  rw [elementsQuotSMulTopComparison_def]
-  rw [← S.almostZero_iff]
-  apply (S.almostZero.prop_iff_of_iso (ModuleCat.cokernelIsoRangeQuotient _)).mpr
+  rw [elementsQuotSMulTopComparison_def, ← S.almostZero_iff]
+  apply (S.almostZero.prop_iff_of_iso
+    (cokernelEpiComp _ (elementsQuotSMulTopIso S M w).hom)).mpr
   rw [S.almostZero_iff]
-  apply (epi_toAlmost_map_iff S _).mp
-  rw [Functor.map_comp]
-  have : Epi ((toAlmost S).map (cokernelComparison (w • 𝟙 M) (elements S))) := by
-    have h := isAlmostZero_cokernelComparison_elements S (w • 𝟙 M)
-    rw [← S.almostZero_iff, S.almostZero.prop_iff_of_iso
-      (ModuleCat.cokernelIsoRangeQuotient (cokernelComparison (w • 𝟙 M) (elements S))),
-      S.almostZero_iff] at h
-    exact (epi_toAlmost_map_iff S _).mpr h
-  infer_instance
+  exact isAlmostZero_cokernel_cokernelComparison_elements S (w • 𝟙 M)
 
 /-- The comparison is a monomorphism when multiplication by `w` is a monomorphism. -/
 theorem mono_elementsQuotSMulTopComparison (M : Module S) (w : V) [Mono (w • 𝟙 M)] :
@@ -631,7 +618,5 @@ theorem mono_elementsQuotSMulTopComparison (M : Module S) (w : V) [Mono (w • �
   rw [elementsQuotSMulTopComparison_def]
   have := mono_cokernelComparison_elements S (w • 𝟙 M)
   infer_instance
-
-end
 
 end TauCeti.Almost.Module
