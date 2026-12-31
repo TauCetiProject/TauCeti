@@ -84,7 +84,7 @@ theorem oneVertex_coker_finrank :
   exact Module.finrank_zero_of_subsingleton
 
 /-- The extruded one-vertex cokernel is an actual free integer line. -/
-noncomputable def oneVertex_extrudeHandle_cokerEquiv :
+noncomputable def oneVertexExtrudeHandleCokerEquiv :
     ((Option Unit → ℤ) ⧸ LinearMap.range
       (oneVertex.extrudeHandle ()).intersectionMatrix.mulVecLin) ≃ₗ[ℤ] ℤ := by
   letI : Subsingleton ((Unit → ℤ) ⧸ LinearMap.range oneVertex.intersectionMatrix.mulVecLin) :=
@@ -132,7 +132,7 @@ theorem oneVertex_extrudeHandle_freeRank
       2 * ∑ v, (oneVertex.extrudeHandle ()).genus v = 2 := by
   have hr : Module.finrank ℤ ((Option Unit → ℤ) ⧸ LinearMap.range
       (oneVertex.extrudeHandle ()).intersectionMatrix.mulVecLin) = 1 := by
-    simpa only [Module.finrank_self] using oneVertex_extrudeHandle_cokerEquiv.finrank_eq
+    simpa only [Module.finrank_self] using oneVertexExtrudeHandleCokerEquiv.finrank_eq
   rw [hr, oneVertex_extrudeHandle_cycle_finrank hO]
   have hg := sum_genus_extrudeHandle oneVertex ()
   have hgOld : ∑ v, oneVertex.genus v = 1 := by simp [oneVertex]
