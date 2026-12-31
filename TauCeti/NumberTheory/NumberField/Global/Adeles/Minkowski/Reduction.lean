@@ -12,6 +12,7 @@ import Mathlib.Data.Int.Log
 import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Determinant
 
 /-!
 # Reduction theory for `GL_n` over the adeles
@@ -311,14 +312,12 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
     · rw [snd_twoInf_zpow_mul]
       exact (mem_frameLattice_map_snd_iff y).1 (hcol j) i
   · -- by the product formula, `|det (y⁻¹ Y D(x)⁻¹)|_𝔸 = (|det y|_𝔸 · (2 ^ d) ^ ∑ j, x j)⁻¹`
-    have hY : ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
-      rw [GeneralLinearGroup.map_det]
-      exact ideleNorm_unitEmbedding (det Y)
     have hdet : ((ideleNorm (det (y⁻¹ * map (algebraMap K 𝔸[K]) Y *
         (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹)) : ℝ≥0) : ℝ) =
         (((ideleNorm (det y) : ℝ≥0) : ℝ) * ((2 : ℝ) ^ d) ^ ∑ j, x j)⁻¹ := by
-      simp only [d, map_mul, map_inv, hY, mul_one, Units.val_mul, Units.val_inv_eq_inv_val,
-        NNReal.coe_mul, NNReal.coe_inv, coe_ideleNorm_det_diagGL_twoInf_zpow, mul_inv]
+      simp only [d, map_mul, map_inv, ideleNorm_det_map, mul_one, Units.val_mul,
+        Units.val_inv_eq_inv_val, NNReal.coe_mul, NNReal.coe_inv,
+        coe_ideleNorm_det_diagGL_twoInf_zpow, mul_inv]
     rw [hdet]
     exact inv_anti₀ (by positivity) hvol
   · have h2 : ((2 ^ d : ℕ) : ℝ) ^ ∑ j, x j ≤ C := by

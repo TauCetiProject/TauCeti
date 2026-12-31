@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 -- Unfold the coefficient complex privately, to include the filtration stages into it.
 import all TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.Homology.Subobject
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
@@ -47,6 +48,9 @@ For generator indices bounded above, the filtration reaches the whole complex
 complex `rowFiniteIndexGradedPieceComplex` of finite-support families of coefficients on the
 generators of index `p + 1`, with the coefficient differential in each coordinate
 (`RowFiniteTwistingCocycle.indexShortComplex_shortExact`).
+
+In each degree a stage is a direct summand of the module `P →₀ M` of all coefficient vectors
+(`TauCeti.exists_comp_subtype_rowFiniteIndexGrading_eq_id`).
 
 ## References
 
@@ -241,6 +245,31 @@ theorem decompose_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
       rowFiniteIndexFiltration (R := R) ind p := by
   rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
   exact isHomogeneous_supported ℳ ind _ n hf
+
+/-- The inclusion of `rowFiniteIndexGrading ℳ ind p n` into `P →₀ M` has an
+`R`-linear retraction. -/
+theorem exists_comp_subtype_rowFiniteIndexGrading_eq_id (p n : ℤ) :
+    ∃ r : (P →₀ M) →ₗ[R] rowFiniteIndexGrading ℳ ind p n,
+      r ∘ₗ (rowFiniteIndexGrading ℳ ind p n).subtype = LinearMap.id := by
+  classical
+  refine ⟨(homogeneousComponent (rowFiniteTotalGrading ℳ ind) n ∘ₗ
+      (Finsupp.supported M R {x | ind x ≤ p}).subtype ∘ₗ
+        Finsupp.restrictDom M R {x | ind x ≤ p}).codRestrict _ fun f ↦
+      Submodule.mem_inf.2 ⟨by
+        rw [LinearMap.comp_apply, homogeneousComponent_apply]
+        exact decompose_mem_rowFiniteIndexFiltration ℳ ind (by
+          rw [rowFiniteIndexFiltration_eq_supported]
+          exact (Finsupp.restrictDom M R {x | ind x ≤ p} f).property) n,
+        homogeneousComponent_mem _ _ _⟩,
+    LinearMap.ext fun f ↦ Subtype.ext ?_⟩
+  have hf := rowFiniteIndexGrading_le_rowFiniteIndexFiltration p n f.property
+  rw [rowFiniteIndexFiltration_eq_supported] at hf
+  have hr : ((Finsupp.restrictDom M R {x | ind x ≤ p} (f : P →₀ M) : _) : P →₀ M) = f :=
+    congrArg Subtype.val (LinearMap.congr_fun (Finsupp.restrictDom_comp_subtype (M := M)
+      (R := R) {x | ind x ≤ p}) ⟨f, hf⟩)
+  exact (congrArg (homogeneousComponent (rowFiniteTotalGrading ℳ ind) n) hr).trans
+    (homogeneousComponent_apply_of_mem _
+      (rowFiniteIndexGrading_le_rowFiniteTotalGrading p n f.property))
 
 end HomogeneousStage
 

@@ -49,6 +49,8 @@ Probabilistic Number Theory*, Chapter II.1).
   `∫ t in Set.Ioi 1, A(⌊t⌋₊) * (1 - s * log t) * t ^ (-(s + 1))`.
 * `TauCeti.LSeries.norm_mul_integral_le_of_bound`: uniformly bounded partial sums give the
   explicit bound `C * ‖s‖ / s.re` on `Re(s) > 0`.
+* `TauCeti.LSeries.exists_norm_mul_integral_le_of_isBigO`: under the bound `A(n) = O(n ^ r)`, the
+  same function is bounded by `C * ‖s‖ / (s.re - r)` on `Re(s) > r`, for some `C`.
 * `TauCeti.LSeries.setIntegral_Ioc_norm_sum_mul_rpow_le_mul_log`: if `‖f k‖ ≤ C` for every
   `k ≠ 0` and `1 ≤ x`, the partial-summation integrand at `s = 1` has
   `∫_{(1, x]} ‖A(⌊t⌋₊)‖ t⁻² dt ≤ C log x`.
@@ -149,6 +151,43 @@ theorem norm_mul_integral_le_of_bound (f : ℕ → ℂ) {C : ℝ}
   rw [Real.one_rpow, mul_one] at h
   rw [norm_mul, mul_comm C, mul_div_assoc]
   exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
+
+/-- If the partial sums `∑ k ∈ Icc 1 n, f k` are `O(n ^ r)`, their partial-summation continuation
+has norm at most `C * ‖s‖ / (s.re - r)` on the half-plane `r < Re s`, for some `C`. -/
+theorem exists_norm_mul_integral_le_of_isBigO (f : ℕ → ℂ) {r : ℝ}
+    (hO : (fun n ↦ ∑ k ∈ Icc 1 n, f k) =O[atTop] fun n ↦ (n : ℝ) ^ r) :
+    ∃ C, ∀ s : ℂ, r < s.re →
+      ‖s * ∫ t in Set.Ioi (1 : ℝ), (∑ k ∈ Icc 1 ⌊t⌋₊, f k) * (t : ℂ) ^ (-(s + 1))‖ ≤
+        C * ‖s‖ / (s.re - r) := by
+  obtain ⟨C, hC, hbound⟩ := bound_of_isBigO_nat_atTop hO
+  have hfloor {t : ℝ} (ht : 1 < t) : (⌊t⌋₊ : ℝ) ^ r ≤ 2 ^ |r| * t ^ r := by
+    have ht₀ : 0 < t := zero_lt_one.trans ht
+    rcases le_total 0 r with hr | hr
+    · exact (Real.rpow_le_rpow (Nat.cast_nonneg _) (Nat.floor_le ht₀.le) hr).trans
+        (le_mul_of_one_le_left (by positivity) (Real.one_le_rpow one_le_two (abs_nonneg r)))
+    · have h₁ : (1 : ℝ) ≤ ⌊t⌋₊ := mod_cast Nat.floor_pos.mpr ht.le
+      have h₂ : t / 2 ≤ ⌊t⌋₊ := by linarith [Nat.lt_floor_add_one t]
+      refine (Real.rpow_le_rpow_of_nonpos (by positivity) h₂ hr).trans_eq ?_
+      rw [Real.div_rpow ht₀.le zero_le_two, abs_of_nonpos hr, Real.rpow_neg zero_le_two,
+        div_eq_inv_mul]
+  refine ⟨C * 2 ^ |r|, fun s hs ↦ ?_⟩
+  -- apply the bound for a bounded function to `A(⌊t⌋₊) t ^ (-r)` at `s - r`
+  have h := norm_integral_mul_cpow_le_of_bound (C := C * 2 ^ |r|) (s := s - r)
+    (g := fun t : ℝ ↦ (∑ k ∈ Icc 1 ⌊t⌋₊, f k) * (t : ℂ) ^ (-r : ℂ)) one_pos
+    (fun t (ht : 1 < t) ↦ ?_) (by simpa using hs)
+  · rw [Real.one_rpow, mul_one, setIntegral_congr_fun (g := fun t : ℝ ↦
+      (∑ k ∈ Icc 1 ⌊t⌋₊, f k) * (t : ℂ) ^ (-(s + 1))) measurableSet_Ioi fun t (ht : 1 < t) ↦ by
+        rw [mul_assoc, ← cpow_add _ _ (ofReal_ne_zero.mpr (zero_lt_one.trans ht).ne')]
+        ring_nf, sub_re, ofReal_re] at h
+    rw [norm_mul, mul_comm (C * _), mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left h (norm_nonneg _)
+  · have ht₀ : 0 < t := zero_lt_one.trans ht
+    have hfl : (0 : ℝ) < ⌊t⌋₊ := Nat.cast_pos.mpr (Nat.floor_pos.mpr ht.le)
+    have hsum := hbound (Real.rpow_pos_of_pos hfl r).ne'
+    rw [Real.norm_of_nonneg (by positivity)] at hsum
+    rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht₀, neg_re, ofReal_re, Real.rpow_neg ht₀.le,
+      ← div_eq_mul_inv, div_le_iff₀ (by positivity), mul_assoc]
+    exact hsum.trans (by gcongr; exact hfloor ht)
 
 /-- If `‖f k‖ ≤ C` for every `k ≠ 0`, the partial sums `A(n) = ∑_{k=1}^n f k` satisfy
 `‖A(⌊t⌋₊)‖ ≤ C t`, so `∫_{(1, x]} ‖A(⌊t⌋₊)‖ t⁻² dt ≤ C log x` for `1 ≤ x`. -/

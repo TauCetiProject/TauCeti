@@ -76,6 +76,8 @@ functional has null kernel, yielding the half-space formula
   `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
+* `TauCeti.setLIntegral_Ioi_add_smul_add_setLIntegral_Ioi_add_smul_neg` — for `f : E → ℝ≥0∞` on a
+  real vector space, the lower integrals over two opposite rays add up to the one over the line.
 * `MeasureTheory.setIntegral_union_neg_eq_setIntegral_add_comp_neg` — `∫ x in s ∪ -s, g x ∂μ =
   ∫ x in s, (g x + g (-x)) ∂μ` for negation-invariant `μ`, measurable `s` disjoint from `-s`, and
   `g` integrable on `s ∪ -s`.
@@ -234,6 +236,21 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
     restrict_compl_singleton]
   rw [Set.neg_Ioi, neg_zero]
   exact Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_Ioi.1 h) (Set.mem_Iio.1 h')
+
+open Set in
+open scoped ENNReal in
+/-- The integrals of a function over the two opposite rays from `x` in the directions `v` and `-v`
+add up to its integral over the line. -/
+theorem _root_.TauCeti.setLIntegral_Ioi_add_smul_add_setLIntegral_Ioi_add_smul_neg {E : Type*}
+    [AddCommGroup E] [Module ℝ E] (f : E → ℝ≥0∞) (x v : E) :
+    (∫⁻ r in Ioi (0 : ℝ), f (x + r • v)) + ∫⁻ r in Ioi (0 : ℝ), f (x + r • -v) =
+      ∫⁻ r : ℝ, f (x + r • v) := by
+  have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).setLIntegral_comp_preimage_emb
+    measurableEmbedding_neg (fun r : ℝ => f (x + r • v)) (Iio 0)
+  simp only [neg_preimage, neg_Iio, neg_zero] at h
+  simp only [smul_neg, ← neg_smul, h]
+  rw [add_comm, setLIntegral_congr Ioi_ae_eq_Ici, ← compl_Iio,
+    lintegral_add_compl _ measurableSet_Iio]
 
 /-- Integrating `f` against an almost-everywhere odd kernel `k` over the real line only sees the
 odd part of `f`: `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`. This folds the integral

@@ -37,6 +37,8 @@ fibres of `G` is used.
   image of the differential of `x_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_one`: the weight space of weight `1` is
   `Lie T`.
+* `TauCeti.SplitMaximalTorus.RootGroups.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv`: the
+  tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
@@ -132,6 +134,28 @@ theorem rootSpaceEquiv_apply_cotangentMap (i : ι) (c : R) (a : H) :
       coeff R 1 ((D.rootHom i).hom a) • c := by
   rw [coe_rootSpaceEquiv_apply_eq_dualCotangentMap, Derivation.dualCotangentMap_apply_cotangentMap,
     cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap]
+
+/-- **Tangent vectors with values in the root space.** For `b` in an `R`-algebra `B`, the scalar
+extension `b ⊗ c X_i` is the multiple `c b` of the image of the unit tangent vector of `𝔾ₐ` under
+the differential of `x_i` over `B`. -/
+theorem tangentScalarExtensionEquiv_tmul_rootSpaceEquiv {B : Type*} [CommRing B] [Algebra R B]
+    (i : ι) (b : B) (c : R) :
+    Derivation.tangentScalarExtensionEquiv (b ⊗ₜ[R]
+        (D.rootSpaceEquiv i c : Module.Dual R (Bialgebra.CotangentSpace R H))) =
+      (c • b) • derivationComp (B := B) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1) := by
+  -- The vector `c X_i` is `c` times the image of the unit tangent vector over `R`.
+  have h : (D.rootSpaceEquiv i c : Module.Dual R (Bialgebra.CotangentSpace R H)) =
+      c • Derivation.cotangentLinearEquiv.symm
+        (derivationComp (D.rootHom i).hom (gaTangentLinearEquiv.symm 1)) := by
+    have hc : Derivation.cotangentLinearEquiv
+        (D.rootSpaceEquiv i c : Module.Dual R (Bialgebra.CotangentSpace R H)) =
+          derivationComp (D.rootHom i).hom (gaTangentLinearEquiv.symm c) := by
+      rw [coe_rootSpaceEquiv_apply_eq_dualCotangentMap,
+        Derivation.cotangentLinearEquiv_dualCotangentMap, LinearEquiv.apply_symm_apply]
+    rw [(LinearEquiv.eq_symm_apply _).mpr hc, derivationComp_eq_smul,
+      LinearEquiv.apply_symm_apply, map_smul]
+  rw [h, ← TensorProduct.smul_tmul, tangentScalarExtensionEquiv_tmul_derivationComp,
+    derivationComp_eq_smul, LinearEquiv.apply_symm_apply]
 
 include D in
 /-- **Every nontrivial weight of `T` on `Lie G` is a root**, if `T` has a system of root groups. -/

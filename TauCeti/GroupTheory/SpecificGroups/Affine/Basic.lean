@@ -230,6 +230,14 @@ open SemidirectProduct Multiplicative
 
 variable {F : Type*} [Ring F] {x a : AffineGroup F}
 
+/-- Dilation by a unit `a` carries translation by `b` to translation by `a * b`. -/
+theorem semiconjBy_inr_inl (a : Fˣ) (b : F) :
+    SemiconjBy (inr a : AffineGroup F) (inl (ofAdd b)) (inl (ofAdd ((a : F) * b))) := by
+  have h : affineAction F a (ofAdd b) = ofAdd ((a : F) * b) := by
+    apply Multiplicative.toAdd.injective
+    rw [affineAction_apply_toAdd, toAdd_ofAdd, toAdd_ofAdd]
+  rw [SemiconjBy, inr_mul_inl, h]
+
 /-- An integral power of a translation multiplies its displacement by the exponent. -/
 theorem zpow_translation (ha : a.right = 1) (s : ℤ) :
     a ^ s = inl (ofAdd ((s : F) * a.left.toAdd)) := by

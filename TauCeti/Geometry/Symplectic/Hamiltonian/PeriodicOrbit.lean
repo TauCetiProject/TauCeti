@@ -89,6 +89,8 @@ homology.
 * `SmoothTwoForm.IsNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField`: a
   time-dependent Hamiltonian on a closed manifold whose contractible 1-periodic orbits are all
   nondegenerate has finitely many contractible 1-periodic orbits.
+* `SmoothTwoForm.IsNondegenerate.contractiblePeriodicSolutions_induction`: under the same
+  hypotheses, induction over the contractible 1-periodic orbits along a function such as the action.
 * `SmoothTwoForm.IsNondegenerate.forall_isHamiltonianVectorField_iff_eq`: a family of
   Hamiltonian vector fields `X t` of `Ham t`, such as that of a time-dependent Hamiltonian, is the
   family `X_{Ham t}`.
@@ -341,6 +343,24 @@ theorem finite_contractiblePeriodicSolutions_hamiltonianVectorField [CompactSpac
     (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1).Finite :=
   finite_contractiblePeriodicSolutions (h.contMDiff_hamiltonianVectorField_uncurry (n := 1)
     (by simp) (hH.of_le (by norm_num))) 0 (by simpa only [zero_add] using hnd)
+
+/-- **Induction over the nondegenerate contractible 1-periodic orbits.** Under the hypotheses of
+`TauCeti.SmoothTwoForm.IsNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField`,
+there are finitely many contractible 1-periodic orbits, so a property holds for all of them as soon
+as it holds for an orbit `x` whenever it holds for the orbits `q` with `f q < f x`, for any function
+`f` to a preorder, such as the action. -/
+theorem contractiblePeriodicSolutions_induction [CompactSpace M] (h : σ.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 2 (uncurry H))
+    (hnd : ∀ γ ∈ contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) 0 1)
+        (γ 0))
+    {α : Type*} [Preorder α] (f : (ℝ → M) → α) {P : (ℝ → M) → Prop}
+    (step : ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+      (∀ q ∈ contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1,
+        f q < f x → P q) → P x) :
+    ∀ x ∈ contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1, P x :=
+  fun _ hx ↦ ((finite_contractiblePeriodicSolutions_hamiltonianVectorField h hH hnd).wellFoundedOn
+    (r := InvImage (· < ·) f)).induction hx step
 
 /-- **Shifting the time of a Hamiltonian preserves nondegeneracy.** Let `σ` be a nondegenerate
 two-form on a boundaryless manifold modelled on a finite-dimensional space, and `H` a

@@ -23,6 +23,8 @@ For integral `X`, every element of `K(X)` is a fraction of elements in the stalk
 is also integral, stalk elements of `Y` are ratios of images from the stalk of `X` below. If some
 element of `κ(η)` is transcendental over `κ(p η)`, then some ratio of images from the stalk of `X`
 below has transcendental residue (`AlgebraicGeometry.Scheme.Hom.exists_ratio_of_transcendental`).
+A morphism `Spec V ⟶ Y` from a local ring is compatible with the function fields if its composite to
+`X` is (`AlgebraicGeometry.Scheme.Hom.algebraMap_stalkClosedPointTo_of_comp`).
 Transporting sections gives finite generation bounds for locally finite type morphisms.
 These subrings let us compare successive center stalks in a blowup tower inside one field.
 -/
@@ -318,6 +320,34 @@ theorem exists_stalkMap_eq_mul_of_isIso_functionFieldMap (p : Y ⟶ X) [IsDomina
   refine ⟨a, b, IsFractionRing.injective (Y.presheaf.stalk y) Y.functionField ?_, hb'⟩
   rw [map_mul, ← he, div_mul_cancel₀ _
     ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hb')]
+
+/-- Let `p : Y ⟶ X` be a birational morphism of integral schemes, `V` a local ring with a map to the
+function field of `X`, and `t : Spec V ⟶ Y`. If `t ≫ p` is compatible with the maps of `V` and of
+the local ring of `X` to the function field, then `t` is compatible with those of `V` and of the
+local ring of `Y`. -/
+theorem algebraMap_stalkClosedPointTo_of_comp {V : Type u} [CommRing V] [IsLocalRing V]
+    [Algebra V X.functionField] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
+    (t : Spec (.of V) ⟶ Y)
+    (ht : ∀ a, algebraMap V X.functionField (Scheme.stalkClosedPointTo (t ≫ p) a) =
+      algebraMap _ X.functionField a) (a : Y.presheaf.stalk (t (closedPoint (CommRingCat.of V)))) :
+    algebraMap V X.functionField (Scheme.stalkClosedPointTo t a) =
+      inv p.functionFieldMap (algebraMap _ Y.functionField a) := by
+  let z : Y := t (closedPoint (CommRingCat.of V))
+  obtain ⟨b, c, hbc, hc⟩ := p.exists_stalkMap_eq_mul_of_isIso_functionFieldMap z a
+  have hst (x : X.presheaf.stalk (p z)) :
+      algebraMap V X.functionField (Scheme.stalkClosedPointTo t (p.stalkMap z x)) =
+        algebraMap _ X.functionField x :=
+    (congrArg _ (Scheme.stalkClosedPointTo_comp_apply t p x).symm).trans (ht x)
+  have hinv (x : X.presheaf.stalk (p z)) :
+      inv p.functionFieldMap (algebraMap _ Y.functionField (p.stalkMap z x)) =
+        algebraMap _ X.functionField x := by
+    rw [← p.functionFieldMap_algebraMap_stalk, ← ConcreteCategory.comp_apply, IsIso.hom_inv_id,
+      ConcreteCategory.id_apply]
+  have hc0 : algebraMap _ X.functionField c ≠ 0 := fun h ↦ hc <| by
+    rw [(map_eq_zero_iff _ (IsFractionRing.injective _ _)).1 h, map_zero]
+  refine mul_right_cancel₀ hc0 ?_
+  conv_lhs => rw [← hst c, ← map_mul, ← map_mul, ← hbc, hst]
+  rw [← hinv c, ← map_mul, ← map_mul, ← hbc, hinv]
 
 /-- Transport sections on a nonempty open to the base function field. -/
 noncomputable def sectionToBaseFunctionField (W : Y.Opens) [Nonempty W] :

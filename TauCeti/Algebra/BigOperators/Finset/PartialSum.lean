@@ -34,10 +34,10 @@ This file contains basic facts about finite partial sums.
 * `TauCeti.sum_sub_prefixSum`, `TauCeti.sum_sub_sum_filter_le_filter_lt`: successive differences
   of a function of the prefix sums (or of initial-segment sums along an injective ranking)
   telescope.
-* `TauCeti.eq_of_forall_prefixSum_eq`, `TauCeti.monotone_prefixSum`: a tuple is determined by its
-  prefix sums, which are monotone in the length for nonnegative tuples.
-* `TauCeti.eq_of_sum_eq_of_forall_prefixSum_eq`: a tuple of length `n + 1` is determined by its sum
-  and its prefix sums of lengths `1, …, n`.
+* `TauCeti.eq_of_forall_prefixSum_eq`, `TauCeti.monotone_prefixSum`: if addition is cancellative, a
+  tuple is determined by its prefix sums; for nonnegative tuples they are monotone in the length.
+* `TauCeti.eq_of_sum_eq_of_forall_prefixSum_eq`: if addition is cancellative, a tuple of length
+  `n + 1` is determined by its sum and its prefix sums of lengths `1, …, n`.
 * `TauCeti.prefixSum_val_add_one_eq_sum_Iic`: the prefix sum of length `i + 1` is the sum over the
   indices up to `i`.
 * `TauCeti.prefixSum_eq_sum_castLE`, `TauCeti.prefixSum_comp_rev`: up to `n`, prefix sums are sums
@@ -182,15 +182,15 @@ theorem sum_sub_sum_filter_le_filter_lt {ι α G : Type*} [Fintype ι]
   rw [← hsumT, ← hT_eq, Finset.sum_image (fun _ _ _ _ h ↦ e.injective h)] at htelesc
   exact (Finset.sum_congr rfl fun k _ ↦ by rw [hle_eq k, hlt_eq k]).trans htelesc
 
-/-- A tuple is determined by its prefix sums. -/
+/-- If addition is cancellative, a tuple is determined by its prefix sums. -/
 theorem eq_of_forall_prefixSum_eq [IsLeftCancelAdd M] {x y : Fin n → M}
     (h : ∀ k, prefixSum k x = prefixSum k y) : x = y := by
   funext i
   have := h (i.val + 1)
   rwa [prefixSum_succ i.isLt, prefixSum_succ i.isLt, h, add_right_inj] at this
 
-/-- A tuple of length `n + 1` is determined by its sum and its prefix sums of lengths
-`1, …, n`. -/
+/-- If addition is cancellative, a tuple of length `n + 1` is determined by its sum and its prefix
+sums of lengths `1, …, n`. -/
 theorem eq_of_sum_eq_of_forall_prefixSum_eq [IsLeftCancelAdd M] {x y : Fin (n + 1) → M}
     (hsum : ∑ i, x i = ∑ i, y i)
     (h : ∀ i : Fin n, prefixSum (i.val + 1) x = prefixSum (i.val + 1) y) : x = y := by
@@ -374,8 +374,8 @@ theorem monotone_prefixSum [Preorder M] [IsOrderedAddMonoid M] {x : Fin n → M}
     (fun i hi ↦ by simp only [mem_filter, mem_univ, true_and] at hi ⊢; omega)
     (fun i _ _ ↦ hx i)
 
-/-- The prefix sums of an antitone tuple are concave in the length: the increment from `k + 1`
-to `k + 2` is at most the increment from `k` to `k + 1`. -/
+/-- The prefix sums of an antitone tuple of length `n` are concave in the lengths `0, …, n`: for
+`k + 2 ≤ n`, the increment from `k + 1` to `k + 2` is at most the increment from `k` to `k + 1`. -/
 theorem prefixSum_add_prefixSum_add_two_le [Preorder M] [IsOrderedAddMonoid M] {x : Fin n → M}
     (hx : Antitone x) {k : ℕ} (hk : k + 2 ≤ n) :
     prefixSum k x + prefixSum (k + 2) x ≤ prefixSum (k + 1) x + prefixSum (k + 1) x := by
