@@ -25,6 +25,8 @@ is assumed.
 
 ## Main results
 
+* `TauCeti.CountablyRectifiable.ae_hasDensity_rnDeriv`: if `μ` is locally finite, its density at
+  almost every point of `Γ` is its Radon-Nikodym derivative with respect to `μHE[k]⌞Γ`.
 * `TauCeti.CountablyRectifiable.ae_hasDensity_upperDensity`: the density of `μ` exists at almost
   every point of `Γ`.
 * `TauCeti.CountablyRectifiable.eq_withDensity_upperDensity`: `μ = Θ^k(μ, ·) μHE[k]⌞Γ`.
@@ -44,10 +46,10 @@ namespace TauCeti.CountablyRectifiable
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {k : ℕ} {Γ : Set V} {μ : Measure V}
 
-/-- On a rectifiable set of finite measure, the density of a locally finite measure is its
-Radon-Nikodym derivative. -/
-private theorem ae_hasDensity_rnDeriv [IsLocallyFiniteMeasure μ] (hΓ : CountablyRectifiable k Γ)
-    (hΓm : NullMeasurableSet Γ μHE[k]) [IsFiniteMeasure (μHE[k].restrict Γ)] :
+/-- The case of `ae_hasDensity_rnDeriv` in which `Γ` is measurable and has finite measure. -/
+private theorem ae_hasDensity_rnDeriv_of_isFiniteMeasure [IsLocallyFiniteMeasure μ]
+    (hΓ : CountablyRectifiable k Γ) (hΓm : NullMeasurableSet Γ μHE[k])
+    [IsFiniteMeasure (μHE[k].restrict Γ)] :
     ∀ᵐ x ∂μHE[k].restrict Γ, μ.HasDensity k x (μ.rnDeriv (μHE[k].restrict Γ) x) := by
   filter_upwards [Besicovitch.ae_tendsto_rnDeriv μ (μHE[k].restrict Γ),
     (ae_restrict_iff'₀ hΓm).2
@@ -64,21 +66,47 @@ private theorem ae_hasDensity_rnDeriv [IsLocallyFiniteMeasure μ] (hΓ : Countab
     ENNReal.div_mul_cancel hne (hrestr ▸ measure_ne_top _ _)]
   simp [volume_closedBall_eq_unitBallVolume_mul _ hr0.le]
 
-/-- The part of `Γ` in a piece `G ∩ C`, with `G` open of finite mass and `μHE[k] (Γ ∩ C)` finite:
-there the density of `μ` exists almost everywhere and is the Radon-Nikodym derivative. -/
+/-- **The density on a rectifiable set is the Radon-Nikodym derivative.** At `μHE[k]`-almost every
+point of a rectifiable set `Γ`, the `k`-dimensional density of a locally finite measure `μ` exists
+and is the Radon-Nikodym derivative of `μ` with respect to `μHE[k]⌞Γ`. The measure `μ` may have a
+part that is singular to `μHE[k]⌞Γ`. -/
+theorem ae_hasDensity_rnDeriv (μ : Measure V) [IsLocallyFiniteMeasure μ]
+    (hΓ : CountablyRectifiable k Γ) :
+    ∀ᵐ x ∂μHE[k].restrict Γ, μ.HasDensity k x (μ.rnDeriv (μHE[k].restrict Γ) x) := by
+  obtain ⟨Γ', -, hm, hr, hrestr⟩ := hΓ.exists_measurable_superset
+  rw [← hrestr]
+  have := hr.sigmaFinite_restrict
+  obtain ⟨C, hCm, hCU, -, hC⟩ := hr.exists_iUnion_finite
+  -- On each piece `C n` the derivatives with respect to `μHE[k]⌞Γ'` and `μHE[k]⌞(Γ' ∩ C n)` agree.
+  suffices h : ∀ n, ∀ᵐ x ∂(μHE[k].restrict Γ').restrict (C n),
+      μ.HasDensity k x (μ.rnDeriv (μHE[k].restrict Γ') x) by
+    simpa [hCU] using (ae_restrict_iUnion_iff C _).2 h
+  intro n
+  have hn : (μHE[k].restrict Γ').restrict (C n) = μHE[k].restrict (Γ' ∩ C n) := by
+    rw [Measure.restrict_restrict (hCm n), inter_comm]
+  have : IsFiniteMeasure (μHE[k].restrict (Γ' ∩ C n)) := isFiniteMeasure_restrict.2 (hC n)
+  have hsing : (μHE[k].restrict Γ').restrict (C n) ⟂ₘ (μHE[k].restrict Γ').restrict (C n)ᶜ :=
+    ⟨(C n)ᶜ, (hCm n).compl,
+      by rw [Measure.restrict_apply (hCm n).compl, compl_inter_self, measure_empty],
+      by rw [compl_compl, Measure.restrict_apply (hCm n), inter_compl_self, measure_empty]⟩
+  have hd := (hr.mono inter_subset_left).ae_hasDensity_rnDeriv_of_isFiniteMeasure (μ := μ)
+    (hm.inter (hCm n)).nullMeasurableSet
+  rw [← hn] at hd
+  have hrn := rnDeriv_add_right_of_mutuallySingular (μ := μ) hsing
+  rw [restrict_add_restrict_compl (hCm n)] at hrn
+  filter_upwards [hd, hrn] with x hx hx'
+  rwa [hx']
+
+/-- The part of `Γ` in an open set `G` of finite mass: there the density of `μ` exists almost
+everywhere and is the Radon-Nikodym derivative. -/
 private theorem ae_hasDensity_rnDeriv_restrict (hΓ : CountablyRectifiable k Γ)
-    (hΓm : NullMeasurableSet Γ μHE[k]) {G C : Set V} (hG : IsOpen G) (hμG : μ G ≠ ∞)
-    (hC : MeasurableSet C) (hΓC : μHE[k] (Γ ∩ C) ≠ ∞) :
-    ∀ᵐ x ∂μHE[k].restrict (Γ ∩ (G ∩ C)),
-      μ.HasDensity k x ((μ.restrict G).rnDeriv (μHE[k].restrict (Γ ∩ (G ∩ C))) x) := by
+    (hΓm : NullMeasurableSet Γ μHE[k]) {G : Set V} (hG : IsOpen G) (hμG : μ G ≠ ∞) :
+    ∀ᵐ x ∂μHE[k].restrict (Γ ∩ G),
+      μ.HasDensity k x ((μ.restrict G).rnDeriv (μHE[k].restrict (Γ ∩ G)) x) := by
   have : IsFiniteMeasure (μ.restrict G) := isFiniteMeasure_restrict.2 hμG
-  have : IsFiniteMeasure (μHE[k].restrict (Γ ∩ (G ∩ C))) := isFiniteMeasure_restrict.2
-    (ne_top_of_le_ne_top hΓC (measure_mono (inter_subset_inter_right _ inter_subset_right)))
-  have hm : NullMeasurableSet (Γ ∩ (G ∩ C)) μHE[k] :=
-    hΓm.inter (hG.measurableSet.inter hC).nullMeasurableSet
-  filter_upwards [(hΓ.mono inter_subset_left).ae_hasDensity_rnDeriv (μ := μ.restrict G) hm,
-    ae_restrict_mem₀ hm] with x hx hxG
-  exact (hasDensity_restrict_iff (hG.mem_nhds hxG.2.1)).1 hx
+  filter_upwards [(hΓ.mono inter_subset_left).ae_hasDensity_rnDeriv (μ.restrict G),
+    ae_restrict_mem₀ (hΓm.inter hG.measurableSet.nullMeasurableSet)] with x hx hxG
+  exact (hasDensity_restrict_iff (hG.mem_nhds hxG.2)).1 hx
 
 /-- The case of `ae_hasDensity_upperDensity` in which `Γ` is measurable and `μ` is finite near its
 points. -/
@@ -86,14 +114,12 @@ private theorem ae_hasDensity_upperDensity_of_finiteAt (hΓ : CountablyRectifiab
     (hΓm : NullMeasurableSet Γ μHE[k]) (hμ : ∀ x ∈ Γ, μ.FiniteAtFilter (𝓝 x)) :
     ∀ᵐ x ∂μHE[k], x ∈ Γ → μ.HasDensity k x (μ.upperDensity k x) := by
   obtain ⟨T, hT, hTμ, hΓT⟩ := exists_countable_isOpen_measure_lt_top_cover hμ
-  obtain ⟨C, hCm, hCU, -, hC⟩ := hΓ.exists_iUnion_finite
-  have h := (ae_ball_iff hT).2 fun G hG ↦ ae_all_iff.2 fun n ↦
-    (ae_restrict_iff'₀ (hΓm.inter ((hTμ G hG).1.measurableSet.inter (hCm n)).nullMeasurableSet)).1
-      (hΓ.ae_hasDensity_rnDeriv_restrict hΓm (hTμ G hG).1 (hTμ G hG).2.ne (hCm n) (hC n))
+  have h := (ae_ball_iff hT).2 fun G hG ↦
+    (ae_restrict_iff'₀ (hΓm.inter (hTμ G hG).1.measurableSet.nullMeasurableSet)).1
+      (hΓ.ae_hasDensity_rnDeriv_restrict hΓm (hTμ G hG).1 (hTμ G hG).2.ne)
   filter_upwards [h] with x hx hxΓ
   obtain ⟨G, hG, hxG⟩ := hΓT hxΓ
-  obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
-  have hd := hx G hG n ⟨hxΓ, hxG, hn⟩
+  have hd := hx G hG ⟨hxΓ, hxG⟩
   rwa [hd.upperDensity_eq]
 
 /-- The case of `eq_withDensity_upperDensity` in which `Γ` is measurable. -/
@@ -103,38 +129,26 @@ private theorem eq_withDensity_upperDensity_of_nullMeasurableSet (hΓ : Countabl
     μ = (μHE[k].restrict Γ).withDensity (μ.upperDensity k) := by
   have hac : μ ≪ μHE[k].restrict Γ := absolutelyContinuous_euclideanHausdorffMeasure_restrict hμΓ hd
   obtain ⟨T, hT, hTμ, hΓT⟩ := exists_countable_isOpen_measure_lt_top_cover hμ
-  obtain ⟨C, hCm, hCU, -, hC⟩ := hΓ.exists_iUnion_finite
   have := hT.to_subtype
-  have hcover : Γ ⊆ ⋃ i : T × ℕ, i.1 ∩ C i.2 := fun x hx ↦ by
-    obtain ⟨G, hG, hxG⟩ := hΓT hx
-    obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
-    exact mem_iUnion.2 ⟨(⟨G, hG⟩, n), hxG, hn⟩
+  have hcover : Γ ⊆ ⋃ G : T, G := fun x hx ↦ sUnion_eq_iUnion ▸ hΓT hx
   -- Both measures are carried by `Γ`, so it is enough to compare them on the pieces.
   have h₂ : ∀ᵐ x ∂(μHE[k].restrict Γ).withDensity (μ.upperDensity k), x ∈ Γ :=
     (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem₀ hΓm)
   refine (restrict_eq_self_of_ae_mem (hμΓ.mono hcover)).symm.trans
     (Eq.trans ?_ (restrict_eq_self_of_ae_mem (h₂.mono hcover)))
   rw [restrict_iUnion_congr]
-  rintro ⟨⟨G, hG⟩, n⟩
+  rintro ⟨G, hG⟩
   obtain ⟨hGo, hμG⟩ := hTμ G hG
-  have hAm : MeasurableSet (G ∩ C n) := hGo.measurableSet.inter (hCm n)
   have : IsFiniteMeasure (μ.restrict G) := isFiniteMeasure_restrict.2 hμG.ne
-  have : IsFiniteMeasure (μHE[k].restrict (Γ ∩ (G ∩ C n))) := isFiniteMeasure_restrict.2
-    (ne_top_of_le_ne_top (hC n) (measure_mono (inter_subset_inter_right _ inter_subset_right)))
-  have hη : (μHE[k].restrict Γ).restrict (G ∩ C n) = μHE[k].restrict (Γ ∩ (G ∩ C n)) := by
-    rw [Measure.restrict_restrict hAm, inter_comm]
-  have hρ : (μ.restrict G).restrict (G ∩ C n) = μ.restrict (G ∩ C n) := by
-    rw [Measure.restrict_restrict hAm, inter_eq_left.2 inter_subset_left]
-  have hacA : (μ.restrict G).restrict (G ∩ C n) ≪ μHE[k].restrict (Γ ∩ (G ∩ C n)) := by
-    rw [hρ, ← hη]
-    exact hac.restrict _
-  change μ.restrict (G ∩ C n) = _
-  rw [restrict_withDensity hAm, hη, ← hρ]
-  refine (withDensity_rnDeriv_eq _ _ hacA).symm.trans (withDensity_congr_ae ?_)
-  filter_upwards [rnDeriv_restrict (μ.restrict G) (μHE[k].restrict (Γ ∩ (G ∩ C n))) hAm,
-    hΓ.ae_hasDensity_rnDeriv_restrict hΓm hGo hμG.ne (hCm n) (hC n),
-    ae_restrict_mem₀ (hΓm.inter hAm.nullMeasurableSet)] with x hx hxd hxA
-  rw [hx, indicator_of_mem hxA.2, hxd.upperDensity_eq]
+  have := (hΓ.mono (inter_subset_left (t := G))).sigmaFinite_restrict
+  have hη : (μHE[k].restrict Γ).restrict G = μHE[k].restrict (Γ ∩ G) := by
+    rw [Measure.restrict_restrict hGo.measurableSet, inter_comm]
+  have hacG : μ.restrict G ≪ μHE[k].restrict (Γ ∩ G) := hη ▸ hac.restrict G
+  change μ.restrict G = _
+  rw [restrict_withDensity hGo.measurableSet, hη]
+  refine (withDensity_rnDeriv_eq _ _ hacG).symm.trans (withDensity_congr_ae ?_)
+  filter_upwards [hΓ.ae_hasDensity_rnDeriv_restrict hΓm hGo hμG.ne] with x hx
+  exact hx.upperDensity_eq.symm
 
 /-- **Densities exist on rectifiable sets.** The `k`-dimensional density of a measure `μ` exists at
 `μHE[k]`-almost every point of a rectifiable set `Γ`. It is `∞` at the points near which `μ` is not

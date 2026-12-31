@@ -47,7 +47,9 @@ finite, it is the weight of a rectifiable `k`-varifold.
   space at `x` is finite near `x`.
 * `MeasureTheory.Measure.HasApproxTangentSpace.tendsto_blowUp_apply`: the blow-up masses of a
   bounded measurable set whose frontier the limit measure does not charge converge to its mass
-  under the limit measure.
+  under the limit measure. `MeasureTheory.Measure.HasApproxTangentSpace.tendsto_blowUp_closedBall`
+  and `MeasureTheory.Measure.HasApproxTangentSpace.tendsto_blowUp_ball` are the cases of the closed
+  and the open unit ball.
 * `MeasureTheory.Measure.HasApproxTangentSpace.tendsto_measure_closedBall_div` and
   `MeasureTheory.Measure.HasApproxTangentSpace.tendsto_measure_ball_div`: the multiplicity is the
   density, `μ (B_r(x)) / (ω_k r ^ k) → θ`, for closed and for open balls, and
@@ -397,7 +399,10 @@ theorem tendsto_blowUp_apply (h : μ.HasApproxTangentSpace x T θ) {s : Set E}
   refine restrict_eq_self _ fun z hz ↦ ?_
   simpa [dist_eq_norm] using hrδ hz
 
-private theorem tendsto_blowUp_closedBall (h : μ.HasApproxTangentSpace x T θ) :
+/-- If `μ` has approximate tangent space `T` of dimension `k` with multiplicity `θ` at `x`, then the
+masses of the closed unit ball under the blow-ups tend to `θ ω_k`, with `ω_k` the volume of the unit
+ball of `k`-dimensional Euclidean space. -/
+theorem tendsto_blowUp_closedBall (h : μ.HasApproxTangentSpace x T θ) :
     Tendsto (fun r ↦ μ.blowUp (finrank ℝ T) x r (closedBall 0 1)) (𝓝[>] 0)
       (𝓝 (θ * volume (closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ T))) 1))) := by
   simpa [Submodule.euclideanHausdorffMeasure_restrict_apply_closedBall T.zero_mem] using
@@ -406,8 +411,8 @@ private theorem tendsto_blowUp_closedBall (h : μ.HasApproxTangentSpace x T θ) 
         (Submodule.euclideanHausdorffMeasure_restrict_apply_sphere T.zero_mem one_ne_zero))
 
 /-- If `μ` has approximate tangent space `T` of dimension `k` with multiplicity `θ` at `x`, then the
-masses of the unit ball under the blow-ups tend to `θ ω_k`, with `ω_k` the volume of the unit ball
-of `k`-dimensional Euclidean space. -/
+masses of the open unit ball under the blow-ups tend to `θ ω_k`, with `ω_k` the volume of the unit
+ball of `k`-dimensional Euclidean space. -/
 theorem tendsto_blowUp_ball (h : μ.HasApproxTangentSpace x T θ) :
     Tendsto (fun r ↦ μ.blowUp (finrank ℝ T) x r (ball 0 1)) (𝓝[>] 0)
       (𝓝 (θ * volume (ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ T))) 1))) := by
