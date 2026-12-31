@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Orbit
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.CurveExponents
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RelativePosition
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 
 /-!
 # Affine root curves in the loop Grassmannian
@@ -33,9 +36,19 @@ particular this holds for all points over fields. For `1 ≤ j ≤ k_{α_i}` the
 `(i, ⟨α_i, y⟩ - j)` of a root and the exponent of the tangent vector form the set
 `RootPairing.affineRootCurveExponents`, taken for `P.flip`.
 
-The affine line is the forgetful functor of commutative `k`-algebras. The Schubert variety of `μ` is
-the closure of the orbit of `t^μ`. It is not constructed here, and the bounds are statements about
-the orbits.
+A closed subfunctor `Z` of the loop Grassmannian which contains these orbits contains the whole
+curve, over every `k`-algebra. More generally it contains the classes of all loops `t^y x_i(a)` for
+a Laurent series `a` with exponents at least `-k_{α_i}`: over the polynomial ring `A[r]` one adds
+the variable `r` to the leading coefficient of `a`. This coefficient becomes a unit in an extension
+of `A[r]`, so that the class lies in `Z` over `A[r]`, and the point `r = 0` gives the claim. Over
+dual numbers this gives tangent vectors of `Z` at `t^y`: for `ξ` in the root space of `α_i`, the
+deformation `(1 + ε f ξ) t^y` lies in `Z` if the exponents of `f` are at least
+`⟨α_i, y⟩ - k_{α_i}`. Indeed it is the class of `t^y x_i(ε t^(-⟨α_i, y⟩) f)`, up to a scalar.
+
+The affine line is the forgetful functor of commutative `k`-algebras. The bounds here are statements
+about the orbits and about closed subfunctors which contain them. The curves lie in the affine
+Schubert variety of `μ`, the closure of the orbit of `t^μ`, by
+`TauCeti.SplitMaximalTorus.RootGroups.range_affineRootCurve_le_positiveLoopOrbitClosure`.
 
 ## Main definitions
 
@@ -55,6 +68,12 @@ the orbits.
   which the curve meets.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_affineRootCurve_app_mem_positiveLoopOrbit`: the
   points of the curve with zero or unit parameter lie in orbits of `t^ν`, for `ν ≤ μ` dominant.
+* `TauCeti.SplitMaximalTorus.RootGroups.loopGrassmannianClass_loopPoint_mul_rootPoints_mem` and
+  `TauCeti.SplitMaximalTorus.RootGroups.range_affineRootCurve_le`: a closed subfunctor which
+  contains the orbits of `t^ν` for `ν ≤ μ` dominant contains the classes of `t^y x_i(a)` above and
+  the whole curve.
+* `TauCeti.SplitMaximalTorus.RootGroups.loopGrassmannianDeformation_mem_of_mem_lattice`: the root
+  tangent vectors of these closed subfunctors at `t^y`.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_eq_sub_of_mem_affineRootCurveExponents`: each pair
   `(i, n)` in the exponent set of `μ` and `y` comes from an affine root curve whose points with zero
   or unit parameter lie in orbits of `t^ν`, for `ν ≤ μ` dominant.
@@ -62,7 +81,8 @@ the orbits.
 ## References
 
 * M. Kisin, G. Pappas and R. Zhou, *Integral models of Shimura varieties with parahoric level
-  structure, II*, Forum of Mathematics, Pi 14 (2026), e14, §4.2.1 and Proposition 4.2.2.
+  structure, II*, Forum of Mathematics, Pi 14 (2026), e14, §4.2.1, Proposition 4.2.2 and
+  Theorem 4.2.3.
 -/
 
 public section
@@ -131,13 +151,32 @@ theorem mapValue_affineRootLoop (f : A →ₐ[k] B) (a : A) :
   rw [affineRootLoop_def, affineRootLoop_def, map_mul, mapValue_loopPoint, mapValue_rootPoints]
   simp
 
+/-- The torus acts on the root group: `t^y x_i(a) = x_i(t^⟨α_i, y⟩ a) t^y` for a Laurent series
+`a`. -/
+theorem loopPoint_mul_rootPoints (a : A⸨X⸩) :
+    loopPoint A (T.cocharacter P y) * D.rootPoints i (.ofAdd a) =
+      D.rootPoints i (.ofAdd (HahnSeries.single (P.toLinearMap (P.root i) y) 1 * a)) *
+        loopPoint A (T.cocharacter P y) := by
+  rw [loopPoint_def, pointsHom_cocharacter_mul_rootPoints, LaurentSeries.val_unitX_zpow]
+
 /-- The torus acts on the root group: `t^y x_i(t⁻ʲ a) = x_i(t^(⟨α_i, y⟩ - j) a) t^y`. -/
 theorem affineRootLoop_eq_rootPoints_mul (a : A) :
     D.affineRootLoop y i j a =
       D.rootPoints i (.ofAdd (HahnSeries.single (P.toLinearMap (P.root i) y - j) a)) *
         loopPoint A (T.cocharacter P y) := by
-  rw [affineRootLoop_def, loopPoint_def, pointsHom_cocharacter_mul_rootPoints,
-    LaurentSeries.val_unitX_zpow, HahnSeries.single_mul_single, one_mul, sub_eq_add_neg]
+  rw [affineRootLoop_def, loopPoint_mul_rootPoints, HahnSeries.single_mul_single, one_mul,
+    sub_eq_add_neg]
+
+/-- **Root groups to first order.** For a Laurent series `a` over `A`, the loop `x_i(ε a)` over
+`A[ε]` is `1 + ε a X_i`, for the root vector `X_i`. Here `ε a` is the series with coefficients
+`ε aₙ`. -/
+theorem rootPoints_dualNumberEquiv_symm_inr (a : A⸨X⸩) :
+    D.rootPoints i (.ofAdd ((HahnSeries.dualNumberEquiv k).symm (TrivSqZeroExt.inr a))) =
+      (derivationMulEquivLoopTangentKer k H A (.ofAdd (a • derivationComp (B := A⸨X⸩)
+        (D.rootHom i).hom (gaTangentLinearEquiv.symm 1))) : WithConv (H →ₐ[k] A[ε]⸨X⸩)) := by
+  rw [coe_derivationMulEquivLoopTangentKer_apply, toAdd_ofAdd, ← rootPoints_inr]
+  exact (D.mapValue_rootPoints (A := A⸨X⸩[ε]) (B := A[ε]⸨X⸩)
+    (HahnSeries.dualNumberEquiv k).symm.toAlgHom i (TrivSqZeroExt.inr a)).symm
 
 /-- **The loop to first order.** Over the dual numbers `A[ε]`,
 `t^y x_i(t⁻ʲ ε a) = (1 + ε a t^(⟨α_i, y⟩ - j) X_i) t^y`, for the root vector `X_i`. -/
@@ -147,10 +186,8 @@ theorem affineRootLoop_inr (a : A) :
         (HahnSeries.single (P.toLinearMap (P.root i) y - j) a • derivationComp (B := A⸨X⸩)
           (D.rootHom i).hom (gaTangentLinearEquiv.symm 1))) *
         loopPoint A[ε] (T.cocharacter P y) := by
-  rw [affineRootLoop_eq_rootPoints_mul, coe_derivationMulEquivLoopTangentKer_apply, toAdd_ofAdd,
-    ← rootPoints_inr]
-  refine congrArg (· * _) (Eq.trans ?_ (D.mapValue_rootPoints _ i _).symm)
-  congr 2
+  rw [affineRootLoop_eq_rootPoints_mul, ← D.rootPoints_dualNumberEquiv_symm_inr i]
+  congr 3
   refine HahnSeries.ext (funext fun n ↦ ?_)
   by_cases hn : n = P.toLinearMap (P.root i) y - j <;> simp [hn, HahnSeries.coeff_single_of_ne]
 
@@ -302,6 +339,140 @@ theorem exists_eq_sub_of_mem_affineRootCurveExponents {b : P.Base} {μ : Y}
   let ⟨j, hj1, hj, hn⟩ := RootPairing.mem_affineRootCurveExponents_iff_exists.mp hn
   ⟨j, mod_cast hj1, hn, fun _ _ ↦
     exists_affineRootCurve_app_mem_positiveLoopOrbit hy (mod_cast hj)⟩
+
+section Closed
+
+variable {b : P.Base} {μ : Y} {Z : Subfunctor (loopGrassmannian k H).obj}
+  (hZ : ∀ ν ∈ RootPairing.dominantChamber P.flip b.flip, P.flip.rootLE b.flip ν μ →
+    positiveLoopOrbit (loopPoint k (T.cocharacter P ν)) ≤ Z)
+  (hy : y ∈ P.flip.saturatedSet b.flip μ) (hj : j ≤ P.flip.saturatedStringLength b.flip μ y i)
+  {A : Type u} [CommRing A] [Algebra k A]
+
+include hZ hy hj
+
+/-- If the power series `a` is a unit, then the class of `t^y x_i(t⁻ʲ a)` lies in the orbit of
+`t^ν` for a dominant `ν ≤ μ`, hence in `Z`. -/
+private theorem loopGrassmannianClass_mem_of_isUnit {a : A⟦X⟧} (ha : IsUnit a) :
+    loopGrassmannianClass (loopPoint A (T.cocharacter P y) *
+      D.rootPoints i (.ofAdd (HahnSeries.single (-j) 1 * HahnSeries.ofPowerSeriesAlg ℤ k a))) ∈
+        Z.obj (op (op (.of k A))) := by
+  obtain ⟨ν, hν, hle, h⟩ := D.exists_pointsHom_cocharacter_mul_rootPoints_mem_doubleCoset
+    (φ := (HahnSeries.ofPowerSeriesAlg ℤ k : A⟦X⟧ →ₐ[k] A⸨X⸩))
+    (ϖ := PowerSeries.X) (u := unitX) (a := a) hy hj (by simp) (.inr ha)
+  refine hZ ν hν hle _ ?_
+  rw [loopGrassmannianClass_def]
+  refine loopGrassmannianProjection_app_mem_positiveLoopOrbit ?_
+  rwa [mapValue_loopPoint, loopPoint_def, loopPoint_def, ← LaurentSeries.val_unitX_zpow]
+
+/-- **A closed subfunctor containing the orbits below `μ` contains the classes of `t^y x_i(a)`.**
+Let `y` lie in the saturated set of the coweight `μ`, and let `j` be at most the string length of
+`y` in the direction `α_i`. Let `Z` be a closed subfunctor of the loop Grassmannian which contains
+the orbit of `t^ν` for all dominant coweights `ν ≤ μ`. Then `Z` contains the class of `t^y x_i(a)`
+for all Laurent series `a` whose exponents are at least `-j`, over every `k`-algebra `A`. -/
+theorem loopGrassmannianClass_loopPoint_mul_rootPoints_mem (hZc : IsClosedSubfunctor Z)
+    {a : A⸨X⸩} (ha : a ∈ LaurentSeries.lattice A A (-j)) :
+    loopGrassmannianClass (loopPoint A (T.cocharacter P y) * D.rootPoints i (.ofAdd a)) ∈
+      Z.obj (op (op (.of k A))) := by
+  obtain ⟨a, rfl⟩ := LaurentSeries.mem_lattice_iff_exists.mp ha
+  -- The classes are natural in the coefficients.
+  have hmap {B C : Type u} [CommRing B] [Algebra k B] [CommRing C] [Algebra k C] (f : B →ₐ[k] C)
+      (h : B⟦X⟧) : (loopGrassmannian k H).obj.map (CommAlgCat.ofHom f).op.op
+        (loopGrassmannianClass (loopPoint B (T.cocharacter P y) * D.rootPoints i
+          (.ofAdd (HahnSeries.single (-j) 1 * HahnSeries.ofPowerSeriesAlg ℤ k h)))) =
+      loopGrassmannianClass (loopPoint C (T.cocharacter P y) * D.rootPoints i
+        (.ofAdd (HahnSeries.single (-j) 1 *
+          HahnSeries.ofPowerSeriesAlg ℤ k (h.map (f : B →+* C))))) := by
+    have hf := DFunLike.congr_fun (HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg (Γ := ℤ) f) h
+    simp only [AlgHom.comp_apply, PowerSeries.mapAlgHom_apply] at hf
+    rw [loopGrassmannian_map_loopGrassmannianClass, map_mul, mapValue_loopPoint,
+      mapValue_rootPoints, CommAlgCat.hom_ofHom, map_mul, hf]
+    simp
+  -- Add a variable `r` to the constant coefficient of `a`. It is then the monic polynomial `p`.
+  let p : Polynomial A := .X + .C (PowerSeries.constantCoeff a)
+  let h : (Polynomial A)⟦X⟧ := PowerSeries.C .X + a.map Polynomial.C
+  have hinj : Function.Injective (algebraMap (Polynomial A) (Localization.Away p)) :=
+    IsLocalization.injective (M := Submonoid.powers p) _
+      (Submonoid.powers_le.mpr (Polynomial.monic_X_add_C _).mem_nonZeroDivisors)
+  have hunit : IsUnit (h.map (algebraMap (Polynomial A) (Localization.Away p))) := by
+    rw [PowerSeries.isUnit_iff_constantCoeff]
+    simpa [h, p] using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away p) p
+  have hr : loopGrassmannianClass (loopPoint (Polynomial A) (T.cocharacter P y) * D.rootPoints i
+      (.ofAdd (HahnSeries.single (-j) 1 * HahnSeries.ofPowerSeriesAlg ℤ k h))) ∈
+        Z.obj (op (op (.of k (Polynomial A)))) := by
+    refine hZc.mem_of_map_mem (CommAlgCat.ofHom (IsScalarTower.toAlgHom k (Polynomial A)
+      (Localization.Away p))) hinj ?_
+    rw [hmap]
+    exact loopGrassmannianClass_mem_of_isUnit hZ hy hj hunit
+  -- Specialize to `r = 0`.
+  have h0 := Z.map (CommAlgCat.ofHom ((Polynomial.aeval (0 : A)).restrictScalars k)).op.op hr
+  have h0a : h.map (((Polynomial.aeval (0 : A)).restrictScalars k : Polynomial A →ₐ[k] A) :
+      Polynomial A →+* A) = a := by
+    ext n
+    simp [h]
+  rw [Set.mem_preimage, hmap, h0a] at h0
+  exact h0
+
+/-- **A closed subfunctor containing the orbits below `μ` contains the affine root curves.** Let `y`
+lie in the saturated set of the coweight `μ`, and let `j` be at most the string length of `y` in the
+direction `α_i`. Then the curve `a ↦ t^y x_i(t⁻ʲ a)` factors through every closed subfunctor of the
+loop Grassmannian which contains the orbit of `t^ν` for all dominant coweights `ν ≤ μ`. -/
+theorem range_affineRootCurve_le (hZc : IsClosedSubfunctor Z) :
+    Subfunctor.range (D.affineRootCurve y i j) ≤ Z := by
+  rintro A _ ⟨a, rfl⟩
+  obtain ⟨a, rfl⟩ := ULift.up_surjective a
+  rw [affineRootCurve_app_apply, affineRootLoop_def]
+  have h := loopGrassmannianClass_loopPoint_mul_rootPoints_mem (D := D) (A := A.unop.unop) hZ hy hj
+    hZc (LaurentSeries.single_mem_lattice (R := A.unop.unop) (V := A.unop.unop) le_rfl a)
+  rwa [loopGrassmannianClass_def] at h
+
+end Closed
+
+section Tangent
+
+open Derivation RootPairing
+open TauCeti.LaurentSeries (lattice mem_lattice_iff)
+open scoped TensorProduct
+
+variable [Module.Projective k (Bialgebra.CotangentSpace k H)]
+
+variable (D) in
+include D in
+/-- **Closed subfunctors which contain the orbits below `μ` have the tangent vectors of the affine
+root curves.** Let `Z` be a closed subfunctor of the loop Grassmannian which contains the orbit of
+`t^ν` for all dominant coweights `ν ≤ μ`. Let `y` lie in the saturated set of `μ`, with string
+length `k_{α_i}` in the direction `α_i`, and let `ξ` lie in the root space of `α_i`. If all
+exponents of the Laurent series `f` over `R` are at least `⟨α_i, y⟩ - k_{α_i}`, then the deformation
+`(1 + ε f ξ) t^y` of `t^y` lies in `Z`. -/
+theorem loopGrassmannianDeformation_mem_of_mem_lattice {b : P.Base} {μ : Y}
+    {Z : Subfunctor (loopGrassmannian k H).obj} (hZc : IsClosedSubfunctor Z)
+    (hZ : ∀ ν ∈ dominantChamber P.flip b.flip, P.flip.rootLE b.flip ν μ →
+      positiveLoopOrbit (loopPoint k (T.cocharacter P ν)) ≤ Z)
+    (hy : y ∈ P.flip.saturatedSet b.flip μ) {ξ : Module.Dual k (Bialgebra.CotangentSpace k H)}
+    (hξ : ξ ∈ adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i))) {R : Type u} [CommRing R]
+    [Algebra k R] {f : R⸨X⸩}
+    (hf : f ∈ lattice k R
+      (P.toLinearMap (P.root i) y - P.flip.saturatedStringLength b.flip μ y i)) :
+    loopGrassmannianDeformation (loopGrassmannianClass (loopPoint R (T.cocharacter P y)))
+      (tangentScalarExtensionEquiv (f ⊗ₜ[k] ξ)) ∈ Z.obj (op (op (.of k R[ε]))) := by
+  obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨ξ, hξ⟩
+  obtain rfl : (D.rootSpaceEquiv i c : Module.Dual k (Bialgebra.CotangentSpace k H)) = ξ :=
+    congrArg Subtype.val hc
+  -- The deformation is the class of `t^y x_i(g)` for `g = ε t^(-⟨α_i, y⟩) c f`.
+  let g : R[ε]⸨X⸩ := HahnSeries.single (-P.toLinearMap (P.root i) y) 1 *
+    (HahnSeries.dualNumberEquiv k).symm (TrivSqZeroExt.inr (c • f))
+  have hg : HahnSeries.single (P.toLinearMap (P.root i) y) 1 * g =
+      (HahnSeries.dualNumberEquiv k).symm (TrivSqZeroExt.inr (c • f)) := by
+    simp [g, ← mul_assoc]
+  rw [loopGrassmannianDeformation_loopGrassmannianClass, mapValue_loopPoint,
+    D.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv, ← D.rootPoints_dualNumberEquiv_symm_inr i,
+    ← hg, ← D.loopPoint_mul_rootPoints]
+  refine D.loopGrassmannianClass_loopPoint_mul_rootPoints_mem hZ hy le_rfl hZc
+    (mem_lattice_iff.mpr fun n hn ↦ ?_)
+  have hn := mem_lattice_iff.mp hf (n + P.toLinearMap (P.root i) y) (by omega)
+  rw [HahnSeries.coeff_single_mul, HahnSeries.coeff_dualNumberEquiv_symm]
+  simp [hn]
+
+end Tangent
 
 variable (D y i j) in
 /-- **The derivative of the curve at `t^y` is `t^(⟨α_i, y⟩ - j) X_i`**, for the root vector `X_i`.

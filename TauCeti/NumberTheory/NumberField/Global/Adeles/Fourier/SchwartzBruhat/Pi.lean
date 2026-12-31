@@ -71,6 +71,10 @@ transform `mixedPiFourier` of `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace pair
   `TauCeti.GlobalNumberFields.comp_linearEquiv_mem_adelePiSchwartzBruhat`: `S(𝔸_K^κ)` pulls back
   into `S(𝔸_K^ι)` along `𝔸_K`-linear maps `𝔸_K^ι → 𝔸_K^κ` with a linear left inverse, in particular
   along `𝔸_K`-linear isomorphisms.
+* `TauCeti.GlobalNumberFields.comp_vecMul_mem_adelePiSchwartzBruhat`,
+  `TauCeti.GlobalNumberFields.comp_smul_row_mem_adeleSchwartzBruhat`: right multiplication by
+  `g ∈ GL_ι(𝔸_K)` preserves `S(𝔸_K^ι)`, and restriction to the line through a row of `g` lands in
+  `S(𝔸_K)`.
 * `TauCeti.GlobalNumberFields.comp_eval_mem_adelePiSchwartzBruhat_iff`,
   `TauCeti.GlobalNumberFields.adelePiFourier_comp_eval`: for a single coordinate, `S(𝔸_K^ι)` and
   its transform are `S(𝔸_K)` and `adeleSelfDualFourier` read at that coordinate.
@@ -92,7 +96,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing MeasureTheory NumberField
   NumberField.mixedEmbedding SchwartzMap Set Function TauCeti.NumberField.mixedEmbedding
-open scoped NumberField.AdeleRing ENNReal NNReal Topology
+open scoped NumberField.AdeleRing ENNReal Matrix NNReal Topology
 
 namespace TauCeti.GlobalNumberFields
 
@@ -456,6 +460,16 @@ theorem comp_linearEquiv_mem_adelePiSchwartzBruhat (T : (ι → 𝔸[K]) ≃ₗ[
     f ∘ T ∈ adelePiSchwartzBruhat K ι :=
   comp_linearMap_mem_adelePiSchwartzBruhat T.toLinearMap T.symm.toLinearMap T.symm_apply_apply hf
 
+/-- `S(𝔸_K^ι)` is stable under right multiplication of row vectors by `GL_ι(𝔸_K)`. -/
+theorem comp_vecMul_mem_adelePiSchwartzBruhat [DecidableEq ι] (g : GL ι 𝔸[K])
+    {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι) :
+    (fun x ↦ f (x ᵥ* (g : Matrix ι ι 𝔸[K]))) ∈ adelePiSchwartzBruhat K ι := by
+  convert comp_linearEquiv_mem_adelePiSchwartzBruhat
+    (Matrix.toLinearEquivRight'OfInv (Units.inv_mul g) (Units.mul_inv g)) hf using 1
+  ext x
+  refine congrArg f (funext fun j ↦ ?_)
+  rw [Matrix.toLinearEquivRight'OfInv_apply, Matrix.toLinearMapRight'_apply]
+
 /-! ### The transform on `𝔸_K^ι` -/
 
 variable (K ι) in
@@ -680,6 +694,23 @@ theorem comp_eval_mem_adelePiSchwartzBruhat_iff [Unique ι] {f : 𝔸[K] → ℂ
     | zero => exact zero_mem _
     | add f g _ _ hf hg => exact add_mem hf hg
     | smul c f _ hf => exact Submodule.smul_mem _ c hf
+
+/-- For `f ∈ S(𝔸_K^ι)` and a row `v` of an invertible adelic matrix, the function `x ↦ f (x v)` lies
+in `S(𝔸_K)`. -/
+theorem comp_smul_row_mem_adeleSchwartzBruhat [DecidableEq ι] (g : GL ι 𝔸[K]) (i : ι)
+    {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι) :
+    (fun x : 𝔸[K] ↦ f (x • (g : Matrix ι ι 𝔸[K]).row i)) ∈ adeleSchwartzBruhat K := by
+  let T : (Unit → 𝔸[K]) →ₗ[𝔸[K]] (ι → 𝔸[K]) :=
+    (LinearMap.toSpanSingleton 𝔸[K] _ ((g : Matrix ι ι 𝔸[K]).row i)).comp (LinearMap.proj ())
+  let L : (ι → 𝔸[K]) →ₗ[𝔸[K]] (Unit → 𝔸[K]) :=
+    LinearMap.pi fun _ ↦ (LinearMap.proj i).comp (Matrix.toLinearMapRight' (↑g⁻¹ : Matrix ι ι 𝔸[K]))
+  have hg : ((g : Matrix ι ι 𝔸[K]).row i ᵥ* (↑g⁻¹ : Matrix ι ι 𝔸[K])) i = 1 := by
+    rw [← Matrix.row_mul_eq_vecMul_row, Units.mul_inv, Matrix.row_apply, Matrix.one_apply_eq]
+  refine comp_eval_mem_adelePiSchwartzBruhat_iff.1
+    (comp_linearMap_mem_adelePiSchwartzBruhat T L (fun x ↦ funext fun u ↦ ?_) hf)
+  simp only [T, L, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+    LinearMap.toSpanSingleton_apply, Matrix.toLinearMapRight'_apply, Matrix.smul_vecMul,
+    Pi.smul_apply, hg, smul_eq_mul, mul_one]
 
 /-- **The transform on `𝔸_K^ι` for a single coordinate**: for `ι` with one element, the transform
 of `f` read at that coordinate is the self-dual transform `adeleSelfDualFourier` of `f` read at

@@ -28,6 +28,8 @@ Nikolaus' computation of the K-groups of these rings.
 The floor/ceiling indicator `epsilon` is the exponent indicator of AKN, proof of Proposition 2.18.
 Its formula is `epsilon_apply`. The theorem `sum_epsilon_eq_mul_sub_one` sums it over
 `1 ≤ j < i * n`, giving the total contribution `i * (n - 1)` to the finite-chain-ring exponent.
+The same proof uses the integers `{j, n}`, here `weightDivisor n j`, which are the coefficients of
+the differential on the divided monomials `z ^ j / ⌊j / n⌋!`.
 
 The even-vanishing threshold `evenVanishingThreshold p e n`, written `B(p,e,n)`, is the rational
 number of AKN, Theorem 5.2: they prove that `K_{2i-2}(O_K/ϖ^n)` vanishes for `i ≥ 2` with
@@ -40,11 +42,15 @@ When `n ≤ e`, the case of the rings `𝔽_q[z]/z^n` in AKN, Corollary 5.5, it 
 ## Main definitions
 
 * `TauCeti.FiniteChainRing.epsilon`: the exponent indicator.
+* `TauCeti.FiniteChainRing.weightDivisor`: the integer `{j, n}`, which is `n` if `n ∣ j` and `j`
+  otherwise.
 * `TauCeti.FiniteChainRing.evenVanishingThreshold`: the even-vanishing threshold `B(p,e,n)`.
 
 ## Main results
 
 * `TauCeti.FiniteChainRing.sum_epsilon_eq_mul_sub_one`: the indicator sums to `i * (n - 1)`.
+* `TauCeti.FiniteChainRing.factorial_mul_weightDivisor`:
+  `⌊(j + 1) / n⌋! {j + 1, n} = (j + 1) ⌊j / n⌋!`.
 * `TauCeti.FiniteChainRing.evenVanishingThreshold_le`: `B(p,e,n) ≤ p² [j]_p / (p - 1)`.
 * `TauCeti.FiniteChainRing.evenVanishingThreshold_of_dvd`: equality holds when `e ∣ n`.
 * `TauCeti.FiniteChainRing.evenVanishingThreshold_of_le`: `B(p,e,n) = p² n / ((p - 1) e)` for
@@ -59,6 +65,7 @@ When `n ≤ e`, the case of the rings `𝔽_q[z]/z^n` in AKN, Corollary 5.5, it 
 public section
 
 open Finset
+open scoped Nat
 
 namespace TauCeti.FiniteChainRing
 
@@ -109,6 +116,52 @@ theorem sum_epsilon_eq_mul_sub_one (n i : ℕ) :
   rw [hquot] at hcard
   rw [hsum, Nat.mul_sub_left_distrib, Nat.mul_one]
   omega
+
+/-- The exponent indicator at `j + 1` is the difference of the truncated exponents
+`i - ⌊(j + 1) / n⌋` and `i - 1 - ⌊j / n⌋`. -/
+theorem epsilon_succ_add {n : ℕ} (hn : 0 < n) (i j : ℕ) :
+    epsilon n i (j + 1) + (i - 1 - j / n) = i - (j + 1) / n := by
+  have hceil : (j + 1) ⌈/⌉ n = j / n + 1 := by
+    rw [Nat.ceilDiv_eq_add_pred_div, show j + 1 + n - 1 = j + n by omega, Nat.add_div_right j hn]
+  rw [epsilon_apply, hceil, Nat.succ_div]
+  split_ifs <;> omega
+
+/-! ### The divisors `{j, n}` -/
+
+/-- The integer `{j, n}` of AKN, proof of Proposition 2.18: it is `n` if `n` divides `j`, and `j`
+otherwise. For `j ≥ 1` the derivative of the divided monomial `z ^ j / ⌊j / n⌋!` is `{j, n}` times
+the divided monomial of degree `j - 1`. -/
+def weightDivisor (n j : ℕ) : ℕ :=
+  if n ∣ j then n else j
+
+theorem weightDivisor_apply (n j : ℕ) : weightDivisor n j = if n ∣ j then n else j := by
+  rw [weightDivisor]
+
+@[simp]
+theorem weightDivisor_of_dvd {n j : ℕ} (h : n ∣ j) : weightDivisor n j = n := by
+  rw [weightDivisor_apply, ite_eq_left h]
+
+@[simp]
+theorem weightDivisor_of_not_dvd {n j : ℕ} (h : ¬n ∣ j) : weightDivisor n j = j := by
+  rw [weightDivisor_apply, ite_eq_right h]
+
+@[simp]
+theorem weightDivisor_eq_zero_iff {n j : ℕ} : weightDivisor n j = 0 ↔ n = 0 ∧ j = 0 := by
+  rw [weightDivisor_apply]
+  split_ifs with h
+  · exact ⟨fun hn ↦ ⟨hn, zero_dvd_iff.1 (hn ▸ h)⟩, And.left⟩
+  · exact ⟨fun hj ↦ absurd (hj ▸ dvd_zero n) h, And.right⟩
+
+/-- `{j + 1, n}` is `(j + 1) ⌊j / n⌋! / ⌊(j + 1) / n⌋!`. -/
+theorem factorial_mul_weightDivisor (n j : ℕ) :
+    ((j + 1) / n)! * weightDivisor n (j + 1) = (j + 1) * (j / n)! := by
+  rw [weightDivisor_apply, Nat.succ_div]
+  split_ifs with h
+  · have h' : (j / n + 1) * n = j + 1 := by
+      have := Nat.div_mul_cancel h
+      rwa [Nat.succ_div, ite_eq_left h] at this
+    rw [Nat.factorial_succ, mul_right_comm, h']
+  · rw [add_zero, mul_comm]
 
 /-! ### The even-vanishing threshold -/
 

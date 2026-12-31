@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.Stopping
 import TauCeti.Order.WithBot
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -56,8 +57,10 @@ variations of the paths of `X` up to the times `t ≤ τ`
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
 (`MeasureTheory.ae_nonneg_stopIndicator`), its compatibility with indistinguishability
-(`ProbabilityTheory.Indistinguishable.stopIndicator`), and the bound of its extended norm by the
-supremum of the extended norm of the path before `τ`.
+(`ProbabilityTheory.Indistinguishable.stopIndicator`), the bound of its extended norm by the
+supremum of the extended norm of the path before `τ`, and the bound of its norm when the norm of `X`
+is bounded strictly before `τ`
+(`MeasureTheory.norm_stopIndicator_le_add_norm_stoppedValue_min`).
 
 ## References
 
@@ -444,6 +447,23 @@ theorem eNorm_stopIndicator_le_iSup (τ : Ω → WithTop ι) (X : ι → Ω → 
   (eNorm_stopIndicator_le_biSup τ X t ω).trans (iSup_mono fun _ ↦ iSup₂_le fun _ _ ↦ le_rfl)
 
 end ENorm
+
+/-- Suppose that `0 ≤ K` and that the norm of a path `X · ω` is at most `K` strictly before the time
+`τ ω`. Up to a time `T`, the path of `1_{τ > ⊥} X^τ` is bounded in norm by `K` plus the norm of `X`
+at the time `min (τ ω) T`. The value at `τ ω` itself may exceed `K`. -/
+theorem norm_stopIndicator_le_add_norm_stoppedValue_min [SeminormedAddGroup E] {X : ι → Ω → E}
+    {τ : Ω → WithTop ι} {ω : Ω} {K : ℝ} (hK : 0 ≤ K) (h : ∀ t : ι, t < τ ω → ‖X t ω‖ ≤ K)
+    {t T : ι} (htT : t ≤ T) :
+    ‖stopIndicator τ X t ω‖ ≤ K + ‖stoppedValue X (fun ω ↦ min (τ ω) T) ω‖ := by
+  have hle : ‖stopIndicator τ X t ω‖ₑ ≤
+      ENNReal.ofReal K + ‖stoppedValue X (fun ω ↦ min (τ ω) T) ω‖ₑ := by
+    rw [stopIndicator_eq_indicator]
+    refine (eNorm_indicator_le_eNorm_self _ _).trans <| (le_iSup₂ (f := fun s (_ : s ≤ T) ↦
+      ‖stoppedProcess X τ s ω‖ₑ) t htT).trans (iSup_eNorm_stoppedProcess_le_add fun s hs ↦ ?_)
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (h s hs)
+  rwa [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add hK (norm_nonneg _),
+    ENNReal.ofReal_le_ofReal_iff (add_nonneg hK (norm_nonneg _))] at hle
 
 end MeasureTheory
 

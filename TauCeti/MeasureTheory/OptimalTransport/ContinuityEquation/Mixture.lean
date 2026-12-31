@@ -205,7 +205,8 @@ private lemma aemeasurable_lintegral_slice (hμ : Measurable (uncurry μ))
     AEMeasurable (fun q : Z × ℝ ↦ ∫⁻ x, g (q.1, q.2, x) ∂μ q.1 q.2)
       (ρ.prod (volume.restrict (Ioo a b))) :=
   Measurable.aemeasurable_lintegral_measure (μ := uncurry μ) (f := fun q x ↦ g (q.1, q.2, x))
-    (hg.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd))) hμ
+    (hg.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd)))
+    (fun _ ht ↦ ((Measure.measurable_coe ht).comp hμ).aemeasurable)
     (ae_measure_univ_ne_top hμ hmass)
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [SFinite ρ]
@@ -460,7 +461,8 @@ private lemma integrable_integral_fderiv_slice (hμ : Measurable (uncurry μ))
   have hm := measurable_measure_univ hμ
   have hv := aemeasurable_lintegral_slice hμ hmass hu.eNorm
   refine ⟨StronglyMeasurable.aestronglyMeasurable_integral_measure (μ := uncurry μ)
-    (f := fun (q : Z × ℝ) (x : E) ↦ fderiv ℝ φ (q.2, x) (1, u q.1 q.2 x)) ?_ hμ
+    (f := fun (q : Z × ℝ) (x : E) ↦ fderiv ℝ φ (q.2, x) (1, u q.1 q.2 x)) ?_
+    (fun _ ht ↦ ((Measure.measurable_coe ht).comp hμ).aemeasurable)
     (ae_measure_univ_ne_top hμ hmass), ?_⟩
   · exact ((measurable_fderiv_apply ℝ φ).comp
       ((measurable_fst.snd.prodMk measurable_snd).prodMk
