@@ -17,8 +17,8 @@ For a right module `W` over the degree-zero algebra, the last face reassociates
 `W ⊗ A` turns this multiplication into the right action of the final letter.
 All tensors are balanced over the degree-zero algebra.
 
-Adapted from KoszulInducedAdjacent,
-an unpublished formalization by The Tau Ceti contributors.
+Adapted from KoszulInducedAdjacent and KoszulInducedStrands,
+unpublished formalizations by The Tau Ceti contributors.
 -/
 
 public noncomputable section
@@ -35,7 +35,8 @@ variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
 
 attribute [local instance] degreeZeroModule degreeZeroActionsComm
 attribute [local instance 100] BalancedTensorProduct.rightModule
-  BalancedTensorProduct.leftModule BalancedTensorProduct.leftIsScalarTower
+  BalancedTensorProduct.rightIsScalarTower BalancedTensorProduct.leftModule
+  BalancedTensorProduct.leftIsScalarTower
 
 local notation "S₀" => G.piece 0
 local notation "V" => G.piece 1
@@ -65,5 +66,31 @@ theorem lastFace_eq_lTensor_comp_assoc :
     rw [lastFace_tmul, inclusion_tmul, inclusion_tmul, smul_tmul_right]
     exact congrArg (tmul k S₀ w) (G.firstLetterMul_tmul a b)
   | ha x y hx hy => simp only [add_tmul, map_add, smul_add, hx, hy]
+
+/-- The right action on the final letter descends to the product of the last pair. -/
+theorem lastFace_op_smul (s : S₀ᵐᵒᵖ)
+    (z : BalancedTensorProduct k S₀ (BalancedTensorProduct k S₀ W V) V) :
+    lastFace G W (s • z) = s • lastFace G W z := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht w b =>
+    apply inclusion_injective G W 2
+    have hb : ((s • b : V) : A) = (b : A) * s.unop := G.coe_pieceRightModule_smul s.unop b
+    rw [smul_tmul_right, inclusion_op_smul, inclusion_lastFace_tmul, inclusion_lastFace_tmul,
+      hb, op_mul, mul_smul]
+  | ha x y hx hy => simp only [smul_add, map_add, hx, hy]
+
+/-- Multiplication of the last pair commutes with changing the initial coefficient. -/
+theorem lastFace_natural {U U' : Type*} [AddCommGroup U] [AddCommGroup U']
+    [Module k U] [Module k U'] [Module S₀ᵐᵒᵖ U] [Module S₀ᵐᵒᵖ U']
+    [LinearMap.CompatibleSMul U U' k S₀ᵐᵒᵖ] (a : U →ₗ[S₀ᵐᵒᵖ] U')
+    (z : BalancedTensorProduct k S₀ (BalancedTensorProduct k S₀ U V) V) :
+    lastFace G U' (rTensor k V (rTensorRight k V S₀ᵐᵒᵖ a) z) =
+      rTensor k (G.piece 2) a (lastFace G U z) := by
+  have he : (lastFace G U').comp (rTensor k V (rTensorRight k V S₀ᵐᵒᵖ a)) =
+      (rTensor k (G.piece 2) a).comp (lastFace G U) := by
+    apply BalancedTensorProduct.ext_threefold
+    intro w b c
+    simp only [LinearMap.comp_apply, rTensor_tmul, rTensorRight_apply, lastFace_tmul]
+  exact LinearMap.congr_fun he z
 
 end TauCeti.InternalGrading.RightInduced
