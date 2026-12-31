@@ -50,40 +50,35 @@ theorem sum_finsum_isCenteredAt_add_finsum (hF : IsFunctionField k F) {B ι : Ty
   classical
   set z := algebraMap B F t
   have hz : z ≠ 0 := ht.ne_zero
-  have hZ := Place.finite_setOf_ord_pos hF z
+  set Z := (zeros hF (Units.mk0 z hz)).support
+  have hZ (P : Place k F) : P ∈ Z ↔ 0 < P.ord z := mem_support_zeros_iff hF
   -- a place centred at a member of the family is finite on `B`, so it is not a pole of `z`
   have hnonneg {i : ι} {P : Place k F} (hP : P.integers.IsCenteredAt (p i)) : 0 ≤ P.ord z :=
     P.mem_integers_iff_ord_nonneg.mp (hP.algebraMap_mem t)
   have hsum (C : Place k F → Prop) (hC : ∀ P, C P → 0 ≤ P.ord z) :
       ∑ᶠ (P : Place k F) (_ : C P), P.ord z * (P.degree : ℤ) =
-        ∑ P ∈ hZ.toFinset, if C P then P.ord z * (P.degree : ℤ) else 0 := by
+        ∑ P ∈ Z, if C P then P.ord z * (P.degree : ℤ) else 0 := by
     rw [← Finset.sum_filter]
     refine finsum_cond_eq_sum_of_cond_iff _ fun {P} hne ↦ ?_
-    rw [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    rw [Finset.mem_filter, hZ]
     exact ⟨fun h ↦ ⟨(hC P h).lt_of_ne' (left_ne_zero_of_mul hne), h⟩, fun h ↦ h.2⟩
   have hdeg := degree_zeros hF (Units.mk0 z hz) ht
   rw [Units.val_mk0] at hdeg
   have hdeg' : degree (zeros hF (Units.mk0 z hz)) =
-      ∑ P ∈ hZ.toFinset, P.ord z * (P.degree : ℤ) := by
-    rw [degree_eq_finsum]
-    simp_rw [coeff_zeros, Units.val_mk0]
-    rw [finsum_eq_sum_of_support_subset (s := hZ.toFinset) _ fun P hP ↦ ?_]
-    · refine Finset.sum_congr rfl fun P hP ↦ ?_
-      rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hP
-      rw [sup_eq_left.mpr hP.le]
-    · rw [Finset.mem_coe, Set.Finite.mem_toFinset]
-      refine lt_of_not_ge fun hneg : P.ord z ≤ 0 ↦ hP ?_
-      simp only [sup_eq_right.mpr hneg, zero_mul]
+      ∑ P ∈ Z, P.ord z * (P.degree : ℤ) := by
+    refine (degree_eq_sum_support _).trans (Finset.sum_congr rfl fun P hP ↦ ?_)
+    rw [← AlgebraicGeometry.WeilDivisor.coeff_eq_apply, coeff_zeros, Units.val_mk0,
+      sup_eq_left.mpr ((hZ P).mp hP).le]
   rw [← hdeg, hdeg', Finset.sum_congr rfl fun i _ ↦ hsum _ fun P ↦ hnonneg,
     hsum _ fun P h ↦ h.1.le, Finset.sum_comm, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun P hP ↦ ?_
-  rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hP
   by_cases h : ∃ i ∈ s, P.integers.IsCenteredAt (p i)
   · -- the centre is unique, so exactly one term of the first sum contributes
     obtain ⟨i, hi, hPi⟩ := h
     rw [ite_eq_right fun h ↦ h.2 i hi hPi, add_zero, Finset.sum_eq_single_of_mem i hi fun j hj hne ↦
       ite_eq_right fun h ↦ hne (hinj hj hi (h.unique hPi)), ite_eq_left hPi]
   · push Not at h
-    rw [Finset.sum_eq_zero fun i hi ↦ ite_eq_right (h i hi), zero_add, ite_eq_left ⟨hP, h⟩]
+    rw [Finset.sum_eq_zero fun i hi ↦ ite_eq_right (h i hi), zero_add,
+      ite_eq_left ⟨(hZ P).mp hP, h⟩]
 
 end TauCeti.Divisor

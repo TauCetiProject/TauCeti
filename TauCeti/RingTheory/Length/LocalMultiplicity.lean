@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.Artinian.Quotient
-import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Localization
 import TauCeti.RingTheory.Length.Support
 
@@ -28,6 +28,8 @@ of the component `V(p)` in `V(I)`.
 
 ## Main results
 
+* `Ideal.localMultiplicity_eq_length_localizedModule`: the multiplicity is the length of the
+  localization at `p` of the `A`-module `A ⧸ I`.
 * `Ideal.localMultiplicity_eq_zero_iff`: the multiplicity vanishes exactly off `V(I)`.
 * `Ideal.localMultiplicity_ne_top_iff`: over a Noetherian ring and at a prime `p ⊇ I`, the
   multiplicity is finite if and only if `p` is minimal over `I`.
@@ -51,6 +53,16 @@ theorem localMultiplicity_def (I : Ideal A) (p : PrimeSpectrum A) :
     I.localMultiplicity p = Module.length (Localization.AtPrime p.asIdeal)
       (Localization.AtPrime p.asIdeal ⧸ I.map (algebraMap A (Localization.AtPrime p.asIdeal))) :=
   (rfl)
+
+/-- The local multiplicity of `I` at `p` is the length of the localization at `p` of the `A`-module
+`A ⧸ I`. -/
+theorem localMultiplicity_eq_length_localizedModule (I : Ideal A) (p : PrimeSpectrum A) :
+    I.localMultiplicity p = Module.length (Localization.AtPrime p.asIdeal)
+      (LocalizedModule.AtPrime p.asIdeal (A ⧸ I)) := by
+  rw [localMultiplicity_def, ← Ideal.localized'_eq_map _ p.asIdeal.primeCompl]
+  exact IsLocalizedModule.length_eq_length_localizedModule p.asIdeal.primeCompl
+    (Submodule.toLocalizedQuotient' (Localization.AtPrime p.asIdeal) p.asIdeal.primeCompl
+      (Algebra.linearMap A (Localization.AtPrime p.asIdeal)) I)
 
 variable {I : Ideal A} {p : PrimeSpectrum A}
 
@@ -82,13 +94,7 @@ theorem localMultiplicity_ne_top_of_mem_minimalPrimes [IsNoetherianRing A]
     (h : p.asIdeal ∈ I.minimalPrimes) : I.localMultiplicity p ≠ ⊤ := by
   have hfin := Module.isFiniteLength_localizedModule_of_mem_minimalPrimes
     (M := A ⧸ I) (by rwa [Ideal.annihilator_quotient])
-  have key := IsLocalizedModule.length_eq_length_localizedModule
-    (S := Localization.AtPrime p.asIdeal) p.asIdeal.primeCompl
-    (Submodule.toLocalizedQuotient' (Localization.AtPrime p.asIdeal) p.asIdeal.primeCompl
-      (Algebra.linearMap A (Localization.AtPrime p.asIdeal)) I)
-  rw [localMultiplicity_def, ← Ideal.localized'_eq_map _ p.asIdeal.primeCompl, key,
-    Module.length_ne_top_iff]
-  exact hfin
+  rwa [localMultiplicity_eq_length_localizedModule, Module.length_ne_top_iff]
 
 /-- Over a Noetherian ring and at a prime containing `I`, the local multiplicity of `I` is finite
 if and only if the prime is minimal over `I`. -/
@@ -107,26 +113,18 @@ local multiplicity of `I + ker f` at the preimage of `q`. -/
 theorem localMultiplicity_map_of_surjective {B : Type*} [CommRing B] {f : A →+* B}
     (hf : Function.Surjective f) (I : Ideal A) (q : PrimeSpectrum B) :
     (I.map f).localMultiplicity q = (I ⊔ RingHom.ker f).localMultiplicity (q.comap f) := by
-  have hq : (q.comap f).asIdeal = q.asIdeal.comap f := PrimeSpectrum.comap_asIdeal f q
-  let φ := Localization.localRingHom (q.comap f).asIdeal q.asIdeal f hq
-  have hφ : Function.Surjective φ :=
-    (RingHom.surjectiveOnStalks_of_surjective hf).localRingHom_surjective _ _ _
-  have hker : RingHom.ker φ =
-      (RingHom.ker f).map (algebraMap A (Localization.AtPrime (q.comap f).asIdeal)) := by
-    have hcompl : (q.comap f).asIdeal.primeCompl.map f = q.asIdeal.primeCompl := by
-      simpa only [hq] using map_primeCompl_comap_of_surjective f hf q.asIdeal
-    simp only [φ, Localization.localRingHom]
-    exact IsLocalization.ker_map (Localization.AtPrime q.asIdeal) f hcompl
-  have hmap : (I.map f).map (algebraMap B (Localization.AtPrime q.asIdeal)) =
-      (I.map (algebraMap A (Localization.AtPrime (q.comap f).asIdeal))).map φ := by
-    rw [map_map, map_map]
-    congr 1
+  let _ := f.toAlgebra
+  -- `B ⧸ I B` is `A ⧸ (I + ker f)` as an `A`-module
+  let g : A →ₗ[A] B ⧸ I.map f := Algebra.linearMap A (B ⧸ I.map f)
+  have hg : Function.Surjective g := Ideal.Quotient.mk_surjective.comp hf
+  have hker : I ⊔ RingHom.ker f = LinearMap.ker g := by
     ext a
-    rw [RingHom.comp_apply, RingHom.comp_apply, Localization.localRingHom_to_map]
-  have h := length_quotient_map_of_surjective
-    (I.map (algebraMap A (Localization.AtPrime (q.comap f).asIdeal))) hφ
-  -- the length lemma is stated for any type of ring homomorphisms, so `φ` appears coerced in `h`
-  rw [show RingHomClass.toRingHom φ = φ from RingHom.ext fun _ ↦ by rw [RingHom.coe_coe]] at h
-  rw [localMultiplicity_def, localMultiplicity_def, hmap, h, hker, Ideal.map_sup]
+    rw [← comap_map_of_surjective' f hf, mem_comap, ← Ideal.Quotient.eq_zero_iff_mem]
+    exact Iff.rfl
+  let e := (Submodule.quotEquivOfEq _ _ hker).trans (g.quotKerEquivOfSurjective hg)
+  rw [localMultiplicity_eq_length_localizedModule, localMultiplicity_eq_length_localizedModule,
+    ← Module.length_localizedModule_under_of_surjective (B ⧸ I.map f) hf q.asIdeal]
+  exact IsLocalizedModule.length_eq_length_localizedModule (q.asIdeal.under A).primeCompl
+    (LocalizedModule.mkLinearMap (q.asIdeal.under A).primeCompl (B ⧸ I.map f) ∘ₗ e.toLinearMap)
 
 end Ideal
