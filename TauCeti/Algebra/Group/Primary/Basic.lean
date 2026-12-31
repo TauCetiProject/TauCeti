@@ -17,7 +17,8 @@ This file records foundational properties of Mathlib's `CommGroup.primaryCompone
 `AddCommGroup.primaryComponent A n`, the subgroup of elements annihilated by a power of `n`:
 
 * Functoriality under homomorphisms and isomorphisms (`MonoidHom.map_primaryComponent_le`,
-  `MulEquiv.map_primaryComponent`, `MulEquiv.primaryComponent`, and their additive counterparts).
+  `MonoidHom.primaryComponent`, `MulEquiv.map_primaryComponent`, `MulEquiv.primaryComponent`, and
+  their additive counterparts).
 * Compatibility with binary products (`CommGroup.primaryComponent_prod`,
   `CommGroup.primaryComponentProdMulEquiv`, and their additive counterparts).
 * Identification of the `n`-primary component of an `n`-group with the whole group
@@ -32,6 +33,7 @@ This file records foundational properties of Mathlib's `CommGroup.primaryCompone
 
 ## Main definitions and statements
 
+* `MonoidHom.primaryComponent`, `AddMonoidHom.primaryComponent`
 * `MulEquiv.primaryComponent`, `AddEquiv.primaryComponent`
 * `CommGroup.primaryComponentProdMulEquiv`, `AddCommGroup.primaryComponentProdAddEquiv`
 * `IsPGroup.primaryComponentEquiv`, `IsAddPGroup.primaryComponentEquiv`
@@ -53,6 +55,32 @@ theorem MonoidHom.map_primaryComponent_le {G H : Type*} [CommGroup G] [CommGroup
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨k, hk⟩ := CommGroup.mem_primaryComponent.mp hx
   exact CommGroup.mem_primaryComponent.mpr ⟨k, by rw [← map_pow, hk, map_one]⟩
+
+/-- A group homomorphism restricts to a homomorphism between `n`-primary components. -/
+@[to_additive /-- An additive group homomorphism restricts to a homomorphism between `n`-primary
+components. -/]
+def MonoidHom.primaryComponent {G H : Type*} [CommGroup G] [CommGroup H] (f : G →* H) (n : ℕ) :
+    CommGroup.primaryComponent G n →* CommGroup.primaryComponent H n :=
+  f.restrict fun x hx ↦ f.map_primaryComponent_le n ⟨x, hx, rfl⟩
+
+/-- Applying `MonoidHom.primaryComponent f n` agrees with `f` on the underlying elements. -/
+@[to_additive (attr := simp)
+  /-- Applying `AddMonoidHom.primaryComponent f n` agrees with `f` on the underlying elements. -/]
+theorem MonoidHom.coe_primaryComponent_apply {G H : Type*} [CommGroup G] [CommGroup H]
+    (f : G →* H) (n : ℕ) (x : CommGroup.primaryComponent G n) :
+    (f.primaryComponent n x : H) = f x :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem MonoidHom.primaryComponent_id (G : Type*) [CommGroup G] (n : ℕ) :
+    (MonoidHom.id G).primaryComponent n = MonoidHom.id _ :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem MonoidHom.primaryComponent_comp {G H K : Type*} [CommGroup G] [CommGroup H] [CommGroup K]
+    (g : H →* K) (f : G →* H) (n : ℕ) :
+    (g.comp f).primaryComponent n = (g.primaryComponent n).comp (f.primaryComponent n) :=
+  (rfl)
 
 /-- A group isomorphism maps the `n`-primary component onto the `n`-primary component. -/
 @[to_additive /-- An additive group isomorphism maps the `n`-primary component onto the
@@ -80,6 +108,18 @@ theorem MulEquiv.coe_primaryComponent_apply {G H : Type*} [CommGroup G] [CommGro
     (e : G ≃* H) (n : ℕ) (x : CommGroup.primaryComponent G n) :
     (e.primaryComponent n x : H) = e x := by
   simp [MulEquiv.primaryComponent]
+
+/-- The homomorphism underlying `MulEquiv.primaryComponent e n` is the restriction of the
+homomorphism underlying `e`. -/
+@[to_additive (attr := simp)
+  /-- The homomorphism underlying `AddEquiv.primaryComponent e n` is the restriction of the
+  homomorphism underlying `e`. -/]
+theorem MulEquiv.toMonoidHom_primaryComponent {G H : Type*} [CommGroup G] [CommGroup H]
+    (e : G ≃* H) (n : ℕ) :
+    (e.primaryComponent n : CommGroup.primaryComponent G n →* CommGroup.primaryComponent H n) =
+      (e : G →* H).primaryComponent n := by
+  ext x
+  simp
 
 /-- Applying `(MulEquiv.primaryComponent e n).symm` agrees with `e.symm` on the underlying
 elements. -/
@@ -190,6 +230,8 @@ theorem primaryComponent.isAddPGroup (A : Type*) [AddCommGroup A] (n : ℕ) :
   exact ⟨k, Subtype.ext hk⟩
 
 end AddCommGroup
+
+attribute [to_additive existing] CommGroup.primaryComponent.isPGroup
 
 namespace TauCeti
 

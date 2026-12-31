@@ -41,6 +41,10 @@ needs no ellipticity.
 * `WeierstrassCurve.Affine.principal_eq_of_eq_genericX_sub_algebraMap`: the divisor of `x - x₀`.
 * `WeierstrassCurve.Affine.principal_eq_of_eq_genericY_sub_line`: the divisor of
   `y - (ℓ (x - x₁) + y₁)`.
+* `WeierstrassCurve.Affine.mul_genericY_sub_sub_mul_genericX_sub_ne_zero`: the equation
+  `μ (y - b) - ν (x - a)` of a line is a nonzero function.
+* `WeierstrassCurve.Affine.principal_eq_of_eq_chord_div_vertical`: the divisor
+  `(P) + (Q) - (P + Q) - (O)` of the quotient of a chord by a vertical line.
 
 ## References
 
@@ -94,6 +98,25 @@ theorem principal_eq_sum_ofPoint_sub {z : W.FunctionFieldˣ} {r : W.CoordinateRi
     (Divisor.degree_le_of_le hle) ?_)).symm
   rw [Divisor.degree_principal, hdegD]
   omega
+
+variable (W) in
+/-- **The equation of a line is a nonzero function**: `μ (y - b) - ν (x - a)` is nonzero unless
+`μ = ν = 0`. -/
+theorem mul_genericY_sub_sub_mul_genericX_sub_ne_zero {μ ν : F} (a b : F) (h : μ ≠ 0 ∨ ν ≠ 0) :
+    algebraMap F W.FunctionField μ * (W.genericY - algebraMap F _ b) -
+        algebraMap F W.FunctionField ν * (W.genericX - algebraMap F _ a) ≠ 0 := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simpa [sub_eq_zero, genericX_ne_algebraMap] using h
+  have hY : algebraMap W.CoordinateRing W.FunctionField
+      (CoordinateRing.YClass W (C b + C (ν / μ) * (X - C a))) ≠ 0 := by
+    simpa using CoordinateRing.YClass_ne_zero (W' := W) _
+  convert mul_ne_zero (show algebraMap F W.FunctionField μ ≠ 0 by simpa) hY using 1
+  have hν : algebraMap F W.FunctionField ν = algebraMap F _ μ * algebraMap F _ (ν / μ) := by
+    rw [← map_mul, mul_div_cancel₀ _ hμ]
+  rw [hν]
+  simp only [CoordinateRing.YClass, genericX_def, genericY_def, ← algebraMap_mk_C_C, map_sub,
+    map_add, map_mul]
+  ring
 
 end PolynomialFunction
 
@@ -182,5 +205,47 @@ theorem principal_eq_of_eq_genericY_sub_line [DecidableEq F] {x₁ y₁ x₂ y�
       multiplicity_mul q.prime (FiniteMultiplicity.mul_left (hI ▸ hfin))]
     simp only [CoordinateRing.pointPlace_asIdeal, addY, negY_negY, ← hℓ, Nat.cast_add, mul_zero,
       sub_zero]
+
+/-- **The divisor of a chord over a vertical line**: let `P = (x₁, y₁)` and `Q = (x₂, y₂)` be points
+with `x₁ ≠ x₂` and let `P + Q = (x₃, y₃)`. If `μ (y - y₁) = ν (x - x₁)` is an equation of the line
+through `P` and `Q`, then `(μ (y - y₁) - ν (x - x₁)) / (x - x₃)` has divisor
+`(P) + (Q) - (P + Q) - (O)`. -/
+theorem principal_eq_of_eq_chord_div_vertical [DecidableEq F] {x₁ y₁ x₂ y₂ x₃ y₃ : F}
+    {h₁ : W.Nonsingular x₁ y₁} {h₂ : W.Nonsingular x₂ y₂} {h₃ : W.Nonsingular x₃ y₃}
+    (hx : x₁ ≠ x₂) (hadd : Point.some x₁ y₁ h₁ + .some x₂ y₂ h₂ = .some x₃ y₃ h₃) {μ ν : F}
+    (hν : μ * (y₁ - y₂) = ν * (x₁ - x₂)) {z : W.FunctionFieldˣ}
+    (hz : (z : W.FunctionField) =
+      (algebraMap F W.FunctionField μ * (W.genericY - algebraMap F W.FunctionField y₁) -
+        algebraMap F W.FunctionField ν * (W.genericX - algebraMap F W.FunctionField x₁)) /
+          (W.genericX - algebraMap F W.FunctionField x₃)) :
+    Divisor.principal W.isFunctionField z =
+      WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace (.some x₁ y₁ h₁)).val +
+        WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace (.some x₂ y₂ h₂)).val -
+        WeilDivisor.ofPoint (W.pointEquivDegreeOnePlace (.some x₃ y₃ h₃)).val -
+        WeilDivisor.ofPoint (Place.infinity W) := by
+  have hμ : μ ≠ 0 := by
+    rintro rfl
+    have hν0 : ν = 0 := by simpa [sub_ne_zero.mpr hx] using hν
+    exact z.ne_zero (by simp [hz, hν0])
+  have hz0 := z.ne_zero
+  rw [hz, div_ne_zero_iff] at hz0
+  have hμ' : algebraMap F W.FunctionField μ ≠ 0 := by simpa using hμ
+  -- the numerator is `μ` times the function of `principal_eq_of_eq_genericY_sub_line`
+  have hline : algebraMap F W.FunctionField μ * (W.genericY - algebraMap F W.FunctionField y₁) -
+        algebraMap F W.FunctionField ν * (W.genericX - algebraMap F W.FunctionField x₁) =
+      algebraMap F W.FunctionField μ * (W.genericY -
+        (algebraMap F W.FunctionField (W.slope x₁ x₂ y₁ y₂) *
+          (W.genericX - algebraMap F W.FunctionField x₁) + algebraMap F W.FunctionField y₁)) := by
+    rw [show ν = μ * W.slope x₁ x₂ y₁ y₂ by
+      rw [slope_of_X_ne hx, ← mul_div_assoc, eq_div_iff (sub_ne_zero.mpr hx), hν], map_mul]
+    ring
+  rw [hline] at hz hz0
+  have hzu : z = Units.map (algebraMap F W.FunctionField : F →* W.FunctionField) (.mk0 μ hμ) *
+      .mk0 _ (right_ne_zero_of_mul hz0.1) / .mk0 _ hz0.2 := Units.ext (by simp [hz])
+  rw [hzu, Divisor.principal_div, Divisor.principal_mul,
+    Divisor.principal_eq_zero_of_isAlgebraic _ (isAlgebraic_algebraMap μ),
+    W.principal_eq_of_eq_genericY_sub_line h₁ h₂ (fun h ↦ hx h.1) (Units.val_mk0 _),
+    W.principal_eq_of_eq_genericX_sub_algebraMap h₃ (Units.val_mk0 _), hadd]
+  module
 
 end WeierstrassCurve.Affine

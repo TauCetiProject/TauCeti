@@ -23,6 +23,12 @@ value `σ_C y`.
 A maximum of linear functions is a support function, so the second statement computes its
 subgradients from the functions that attain the maximum.
 
+On a real Hilbert space the file also bounds the set of all subgradients of a function `u` that is
+compared with the real support function `h_K` of a set `K` (`Set.realSupportFunction`). If `K` is
+nonempty and `u ≤ h_K + C`, then every subgradient of `u` lies in the closed convex hull of `K`; if
+`K` is bounded, `u` is lower semicontinuous, the space is finite-dimensional and `h_K - C ≤ u`, then
+every interior point of `K` is a subgradient of `u`.
+
 ## Main results
 
 * `TauCeti.mem_subdifferential_flip_supportFunction_iff`: the subgradients of `σ_C` at `y`, for any
@@ -32,6 +38,9 @@ subgradients from the functions that attain the maximum.
 * `TauCeti.subdifferential_flip_supportFunction_eq_convexHull`: `∂σ_C(y)` as the convex hull of the
   maximizers in `C`, when the convex hull of `C` is closed;
   `TauCeti.subdifferential_innerₗ_supportFunction_innerₗ_eq_convexHull` is the Hilbert space case.
+* `Set.Nonempty.subgradientImage_univ_subset_closure_convexHull` and
+  `Bornology.IsBounded.interior_subset_subgradientImage_univ`: bounds on the set of all subgradients
+  of a function at bounded distance from a support function.
 
 ## References
 
@@ -42,7 +51,8 @@ subgradients from the functions that attain the maximum.
 
 public section
 
-open Set
+open InnerProductSpace Metric Set
+open scoped RealInnerProductSpace
 
 namespace TauCeti
 
@@ -124,5 +134,60 @@ theorem subdifferential_innerₗ_supportFunction_innerₗ_eq_convexHull {C : Set
     exists_innerₗ_eq continuous_innerₗ_apply_left hC y
 
 end Hilbert
+
+section Comparison
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {K : Set H} {u : H → ℝ} {C : ℝ}
+
+/-- If `u` exceeds the real support function of a nonempty set `K` by at most a constant, then every
+subgradient of `u` lies in the closed convex hull of `K`. -/
+theorem _root_.Set.Nonempty.subgradientImage_univ_subset_closure_convexHull [CompleteSpace H]
+    (hne : K.Nonempty) (hu : ∀ x, u x ≤ realSupportFunction K x + C) :
+    subgradientImage (innerₗ H) (fun x => (u x : EReal)) univ ⊆ closure (convexHull ℝ K) := by
+  intro y hy
+  obtain ⟨x, -, hx⟩ := (mem_subgradientImage_iff _).1 hy
+  by_contra hyK
+  -- Conjugation reverses `u ≤ h_K + C`, and the conjugate of `h_K` is `⊤` off the closed hull.
+  have hle : (fun x => (u x : EReal)) ≤ fun x => supportFunction (innerₗ H) K x + (C : EReal) :=
+    fun x => (EReal.coe_le_coe_iff.2 (hu x)).trans <| by
+      rw [EReal.coe_add, realSupportFunction_def]
+      exact add_le_add (EReal.coe_toReal_le (supportFunction_ne_bot _ hne x)) le_rfl
+  have h := fenchelConjugate_antitone (innerₗ H) hle y
+  rw [fenchelConjugate_add_const, fenchelConjugate_innerₗ_supportFunction_innerₗ,
+    constraintIndicator_of_notMem hyK, EReal.top_sub_coe, top_le_iff] at h
+  exact fenchelConjugate_ne_top_of_mem_subdifferential _ hx h
+
+/-- If a lower semicontinuous function `u` is at least the support function of a bounded set `K`
+minus a constant, then every interior point of `K` is a subgradient of `u`. -/
+theorem _root_.Bornology.IsBounded.interior_subset_subgradientImage_univ [FiniteDimensional ℝ H]
+    (hb : Bornology.IsBounded K) (hc : LowerSemicontinuous u)
+    (hu : ∀ x, realSupportFunction K x - C ≤ u x) :
+    interior K ⊆ subgradientImage (innerₗ H) (fun x => (u x : EReal)) univ := by
+  intro y hy
+  obtain ⟨ε, hε, hball⟩ := nhds_basis_closedBall.mem_iff.1 (mem_interior_iff_mem_nhds.1 hy)
+  -- `u - ⟪·, y⟫` grows at least like `ε ‖·‖`, so its minimum over a large ball is a global
+  -- minimum, where `y` is a subgradient.
+  have hgrow (z : H) : ε * ‖z‖ - C ≤ u z - ⟪z, y⟫ := by
+    have h := realSupportFunction_mono (nonempty_closedBall.2 hε.le) hball
+      (hb.image_inner z).bddAbove
+    rw [realSupportFunction_closedBall y z hε.le, real_inner_comm] at h
+    linarith [hu z]
+  have hlsc : LowerSemicontinuous fun z => u z - ⟪z, y⟫ := by
+    simpa only [sub_eq_add_neg] using
+      hc.add (g := fun z => -⟪z, y⟫) (Continuous.lowerSemicontinuous (by fun_prop))
+  have h0 : (0 : H) ∈ closedBall 0 ((u 0 + C) / ε) := by
+    refine mem_closedBall_self (div_nonneg ?_ hε.le)
+    simpa [neg_le_iff_add_nonneg] using hgrow 0
+  obtain ⟨x, -, hx⟩ := (hlsc.lowerSemicontinuousOn _).exists_isMinOn ⟨0, h0⟩
+    (isCompact_closedBall 0 _)
+  refine (mem_subgradientImage_iff _).2 ⟨x, mem_univ x, ?_⟩
+  refine (mem_subdifferential_coe_iff_isMinOn_sub _ _).2 fun z _ => ?_
+  by_cases hz : z ∈ closedBall 0 ((u 0 + C) / ε)
+  · exact hx hz
+  · rw [mem_closedBall_zero_iff, not_le, div_lt_iff₀' hε] at hz
+    have hx0 : u x - ⟪x, y⟫ ≤ u 0 := by simpa using hx h0
+    exact hx0.trans ((le_sub_iff_add_le.2 hz.le).trans (hgrow z))
+
+end Comparison
 
 end TauCeti

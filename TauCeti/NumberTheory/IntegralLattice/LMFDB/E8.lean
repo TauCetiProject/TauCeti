@@ -14,10 +14,11 @@ import TauCeti.NumberTheory.IntegralLattice.E8Genus
 
 The LMFDB lattice record `8.1.1.1.1` is the root lattice `E₈`, with determinant `1`, level `1`,
 minimum `2`, kissing number `240`, automorphism group order `696729600`, and a single genus
-representative. This file certifies these columns as a
+representative. This file certifies these values as a
 `TauCeti.IntegralLattice.StoredGenusCertificate` whose Gram matrix, and whose one genus
-representative, is the Cartan matrix of type `E₈`, with the theta series prefix `1, 0, 240`.
-That certificate does not assert that the genus has a single class.
+representative, is the Cartan matrix of type `E₈`, with the theta series prefix `1, 0, 240`. The two
+matrices stored in the LMFDB record are other Gram matrices of the same lattice, and they are not
+reproduced here. That certificate does not assert that the genus has a single class.
 
 The genus of `E₈` does have a single class, because `E₈` is the only positive definite even
 unimodular lattice of rank eight. So the mass of the genus is `1 / 696729600`
@@ -26,8 +27,8 @@ unimodular lattice of rank eight. So the mass of the genus is `1 / 696729600`
 
 ## Main definitions
 
-* `TauCeti.IntegralLattice.typeE₈StoredGenusCertificate`: the certificate of the stored columns
-  of the LMFDB record of `E₈`.
+* `TauCeti.IntegralLattice.typeE₈StoredGenusCertificate`: the certificate of the numerical columns
+  of the LMFDB record of `E₈`, for the Cartan matrix.
 * `TauCeti.IntegralLattice.typeE₈StoredClassNumberCertificate`: the certificate of its class
   number column.
 
@@ -42,10 +43,11 @@ public section
 
 namespace TauCeti.IntegralLattice
 
-/-- **The certificate of the stored columns of the LMFDB record of `E₈`.** The stored Gram matrix
-is the Cartan matrix of type `E₈`, with determinant `1`, level `1`, minimum `2`, kissing number
-`240`, automorphism group order `696729600`, theta series prefix `1, 0, 240`, and the single genus
-representative given by the same Cartan matrix. -/
+/-- **The certificate of the numerical columns of the LMFDB record of `E₈`.** The Gram matrix is the
+Cartan matrix of type `E₈`, not the one stored in the record, with determinant `1`, level `1`,
+minimum `2`, kissing number `240`, automorphism group order `696729600`, theta series prefix
+`1, 0, 240`, and the single genus representative given by the same Cartan matrix, again in place of
+the stored one. -/
 noncomputable def typeE₈StoredGenusCertificate : StoredGenusCertificate 8 where
   gram := CartanMatrix.E 8
   gram_isSymm := CartanMatrix.E_isSymm 8
@@ -80,13 +82,13 @@ noncomputable def typeE₈StoredGenusCertificate : StoredGenusCertificate 8 wher
     exact SameGenus.refl _
   pairwise_isEmpty_isometry_reps := List.pairwise_singleton _ _
 
-/-- The lattice of the stored Gram matrix of the `E₈` record is the root lattice `E₈`. -/
+/-- The lattice of the Gram matrix of the `E₈` certificate is the root lattice `E₈`. -/
 @[simp]
 theorem lattice_typeE₈StoredGenusCertificate :
     typeE₈StoredGenusCertificate.lattice = typeE₈RootLattice :=
   typeE₈RootLattice_def.symm
 
-/-- The stored Gram matrix of the `E₈` record is the Cartan matrix of type `E₈`. -/
+/-- The Gram matrix of the `E₈` certificate is the Cartan matrix of type `E₈`. -/
 @[simp]
 theorem gram_typeE₈StoredGenusCertificate :
     typeE₈StoredGenusCertificate.gram = CartanMatrix.E 8 :=
@@ -98,7 +100,7 @@ theorem thetaSeries_typeE₈StoredGenusCertificate :
     typeE₈StoredGenusCertificate.thetaSeries = [1, 0, 240] :=
   (rfl)
 
-/-- The stored genus representatives of the `E₈` record are the single Cartan matrix of
+/-- The genus representatives of the `E₈` certificate are the single Cartan matrix of
 type `E₈`. -/
 @[simp]
 theorem reps_typeE₈StoredGenusCertificate :
@@ -120,7 +122,7 @@ noncomputable def typeE₈StoredClassNumberCertificate : StoredClassNumberCertif
   classNumber_eq_length_reps := by rw [reps_typeE₈StoredGenusCertificate, List.length_singleton]
 
 /-- The certificate of the class number column of the `E₈` record extends the certificate of its
-stored columns. -/
+numerical columns. -/
 @[simp]
 theorem toStoredGenusCertificate_typeE₈StoredClassNumberCertificate :
     typeE₈StoredClassNumberCertificate.toStoredGenusCertificate = typeE₈StoredGenusCertificate :=

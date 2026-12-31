@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.ContinuedFractions.Basic
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import Mathlib.Algebra.ContinuedFractions.ContinuantsRecurrence
+import TauCeti.Algebra.Polynomial.Reverse
 
 /-!
 # The J-fraction of a three-term recurrence
@@ -41,6 +42,8 @@ differ even when `p_n(z) ≠ 0`, because `x / 0 = 0` in the nested form: for `n 
   `(p_n^{(0)}(z), p_n(z))`.
 * `TauCeti.convs_jFraction`: the `n`-th continuant quotient `convs` of `jFraction α β z` is
   `p_n^{(0)}(z) / p_n(z)`.
+* `TauCeti.convs_jFraction_eq_inv_mul_eval_reverse_div`: in the variable `w = z⁻¹` it is
+  `w A(w) / B(w)`, for the reversed polynomials `A` of `p_n^{(0)}` and `B` of `p_n`.
 
 ## References
 
@@ -117,6 +120,23 @@ theorem convs_jFraction (n : ℕ) :
     (jFraction α β z).convs n = (corecursive α β n).eval z / (monicThreeTerm α β n).eval z := by
   rw [GenContFract.conv_eq_num_div_den, GenContFract.num_eq_conts_a,
     GenContFract.den_eq_conts_b, conts_jFraction]
+
+variable {z} in
+/-- **The convergents in the variable `z⁻¹`.** At `z ≠ 0` the `n`-th continuant quotient of the
+J-fraction is `w A(w) / B(w)` with `w = z⁻¹`, for the reversed polynomials `A` of the corecursive
+polynomial `p_n^{(0)}` and `B` of the recurrence polynomial `p_n`. -/
+theorem convs_jFraction_eq_inv_mul_eval_reverse_div (hz : z ≠ 0) (n : ℕ) :
+    (jFraction α β z).convs n =
+      z⁻¹ * ((corecursive α β n).reverse.eval z⁻¹ / (monicThreeTerm α β n).reverse.eval z⁻¹) := by
+  rcases n with _ | n
+  · simp
+  have hA := (corecursive α β (n + 1)).eval₂_inv_reverse_mul_pow (RingHom.id K) hz
+  have hB := (monicThreeTerm α β (n + 1)).eval₂_inv_reverse_mul_pow (RingHom.id K) hz
+  rw [natDegree_corecursive_succ] at hA
+  rw [natDegree_monicThreeTerm] at hB
+  simp only [eval₂_id] at hA hB
+  rw [convs_jFraction, ← hA, ← hB, pow_succ']
+  field_simp
 
 end Field
 

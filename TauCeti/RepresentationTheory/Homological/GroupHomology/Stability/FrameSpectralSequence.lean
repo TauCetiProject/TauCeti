@@ -38,7 +38,8 @@ file identifies its first page and first differential, and a range in which its 
   `(e₁, …, e_p)` (`TauCeti.standardUnimodularFrame`) is the affine group `A_{n-p,p}(R)` of block
   matrices `(g 0; u 1)` (`TauCeti.stabilizerStandardUnimodularFrameEquivAffineGroup`). By Shapiro's
   lemma `E¹_(p,q) ≅ H_q(A_{n-p,p}(R), k)` (`TauCeti.frameSpectralSequenceFirstPageXIso`). For
-  `p > n` there are no frames with `p` columns over a nontrivial ring, and `E¹_(p,q) = 0`
+  `p > n` there are no frames with `p` columns over a nontrivial commutative ring, and
+  `E¹_(p,q) = 0`
   (`TauCeti.isZero_frameSpectralSequenceFirstPageX_of_lt`).
 * **The abutment.** The frame complex is exact in every degree `p < n`
   (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`), so the hyperhomology vanishes in every
@@ -146,18 +147,16 @@ def frameSpectralSequenceFirstPageXIso [Finite (MaximalSpectrum R)] {p n : ℕ} 
     (groupHomology.functor k _ q).mapIso ((frameSystem R (Fin n)).chainComplexXIso k p) ≪≫
     groupHomologyFrameSystemIso k R h q
 
-/-- **The frame spectral sequence has no columns beyond the rank.** Over a nontrivial ring there are
-no frames of `Rᵐ` with more than `card m` columns, so `E¹_(p,q) = 0` for `p > card m`. -/
+/-- **The frame spectral sequence has no columns beyond the rank.** Over a nontrivial commutative
+ring there are no frames of `Rᵐ` with more than `card m` columns, so `E¹_(p,q) = 0` for
+`p > card m`. -/
 theorem isZero_frameSpectralSequenceFirstPageX_of_lt [Nontrivial R] {m : Type u} [Fintype m]
     [DecidableEq m] {p : ℕ} (h : Fintype.card m < p) (q : ℕ) :
     IsZero ((((frameSystem R m).chainComplex k).groupHyperhomologySpectralSequence.page 2).X
       (-(q : ℤ) - 2 * p, p)) := by
-  have : IsEmpty ((frameSystem R m).carrier p) := by
-    rw [frameSystem_carrier]
-    exact isEmpty_unimodularFrames_of_card_lt (by simpa using h)
   refine IsZero.of_iso ?_ (HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso _ p q)
   exact (groupHomology.functor k _ q).map_isZero
-    ((Rep.isZero_ofMulAction_of_isEmpty).of_iso ((frameSystem R m).chainComplexXIso k p))
+    (isZero_frameSystem_chainComplex_X_of_card_lt k h)
 
 /-- **Vanishing of the abutment in the stable range.** Over a ring of Bass stable range at most `r`,
 the group hyperhomology of `GL(Rᵐ)` with coefficients in the augmented frame complex of `Rᵐ`

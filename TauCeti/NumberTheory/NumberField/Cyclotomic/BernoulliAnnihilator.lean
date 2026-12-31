@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Cyclotomic.Stickelberger.Teichmuller
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Stickelberger
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.TameEigenspace
+import TauCeti.NumberTheory.Padics.PadicNorm
 
 /-!
 # Bernoulli annihilators of the tame components at prime level
@@ -22,11 +23,13 @@ kills `A^(i)`.
 For the positive smoothing `s_{p,b}` and nontrivial `ω^i`, the scalar is
 `(b - ω(b)^i) B_{1, ω^(-i)}`. When `ω` lifts reduction modulo `p`, as the Teichmüller character
 does, and `i ≢ 1` modulo `p - 1`, the factor `b - ω(b)^i` is a `p`-adic unit for a suitable `b`.
-So the `p`-adic integer `B_{1, ω^(-i)}` itself annihilates `A^(i)`. For odd `i = 1 - k` this is one
-half of Herbrand's theorem: a nonzero `A^(1-k)` forces `B_{1, ω^(k-1)}` to be a nonunit of `ℤ_p`,
-and the other half is the congruence `B_{1, ω^(k-1)} ≡ B_k / k` modulo `p`. For even `i` the
-Bernoulli number vanishes and the statement is trivial. The exceptional index `i ≡ 1` is not
-covered: there, for odd `p`, `B_{1, ω⁻¹}` is not `p`-integral.
+So the `p`-adic integer `B_{1, ω^(-i)}` itself annihilates `A^(i)`. For even `i` the
+Bernoulli number vanishes and the statement is trivial. For `i = 1 - k` with `2 ≤ k ≤ p - 2`, a
+nonzero `A^(1-k)` therefore forces `B_{1, ω^(k-1)}` to be a nonunit of `ℤ_p`, and the
+Teichmüller–Bernoulli congruence `B_{1, ω^(k-1)} ≡ B_k / k` modulo `p` turns this into
+Herbrand's theorem: `p` divides the numerator of `B_k`. For even `k` the converse is Ribet's
+theorem; for odd `k ≥ 3`, `B_k = 0`. The exceptional index `i ≡ 1` is not covered: there, for
+odd `p`, `B_{1, ω⁻¹}` is not `p`-integral.
 
 ## Main results
 
@@ -35,13 +38,17 @@ covered: there, for odd `p`, `B_{1, ω⁻¹}` is not `p`-integral.
 * `TauCeti.generalizedBernoulli_annihilates_cyclotomicClassEigenspace`: for `ω` lifting reduction
   modulo `p` and `i ≢ 1` modulo `p - 1`, the first generalized Bernoulli number of `ω^(-i)` is a
   `p`-adic integer annihilating `A^(i)`.
+* `TauCeti.cyclotomicClassEigenspace_eq_bot_of_not_dvd_num_bernoulli`,
+  `TauCeti.dvd_num_bernoulli_of_cyclotomicClassEigenspace_ne_bot`: Herbrand's theorem, for
+  `2 ≤ k ≤ p - 2`: if `A^(1-k) ≠ 0`, then `p` divides the numerator of `B_k`.
 
 ## References
 
 * R. Sharifi, *Iwasawa theory* (lecture notes), Theorem 4.5.7 and its proof.
 * B. Mazur, *How can we construct abelian Galois extensions of basic number fields?*, Bull. Amer.
   Math. Soc. 48 (2011), §2, Proposition 2.8.
-* L. C. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., §6.3, Proposition 6.16.
+* L. C. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., §6.3, Proposition 6.16 and
+  Theorem 6.17 (Herbrand's theorem).
 -/
 
 public section
@@ -102,5 +109,46 @@ theorem generalizedBernoulli_annihilates_cyclotomicClassEigenspace {ω : (ZMod p
     (smoothedStickelberger_mem_stickelbergerIdeal hb) hx
   rwa [lift_smoothedStickelberger_eq_natCast_sub_mul hi₀ hχ hB hb, mul_smul,
     hd.smul_eq_zero] at h
+
+/-- **Herbrand's theorem**, in contrapositive form. Let `K` be the `p`-th cyclotomic field,
+`ω : (ZMod p)ˣ →* ℤ_pˣ` a character lifting reduction modulo `p` (such as the Teichmüller
+character), and `2 ≤ k ≤ p - 2`. If `p` does not divide the numerator of the Bernoulli number
+`B_k`, then the tame `ω^(1-k)`-eigenspace of `ℤ_p ⊗ Cl(K)` is zero. -/
+theorem cyclotomicClassEigenspace_eq_bot_of_not_dvd_num_bernoulli {ω : (ZMod p)ˣ →* ℤ_[p]ˣ}
+    (hω : ∀ a, PadicInt.toZMod (ω a : ℤ_[p]) = a) {k : ℕ} (hk : 2 ≤ k) (hkp : k + 2 ≤ p)
+    (h : ¬(p : ℤ) ∣ (bernoulli k).num) :
+    cyclotomicClassEigenspace p 1 K ω (1 - k) = ⊥ := by
+  -- The Dirichlet character `χ = ω^(k-1)` modulo `p` with values in `ℚ_p`.
+  set χ : DirichletCharacter ℚ_[p] p := MulChar.ofUnitHom
+    ((Units.map (PadicInt.Coe.ringHom (p := p)).toMonoidHom).comp (ω ^ (k - 1)))
+  have hχ (a : (ZMod p)ˣ) : χ a = (((ω a ^ (k - 1) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) := by
+    simp [χ]
+  have hχ' (a : (ZMod p)ˣ) : χ a = (((ω a ^ (-(1 - k : ℤ)) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) := by
+    rw [hχ, neg_sub, ← zpow_natCast, Nat.cast_sub (by omega), Nat.cast_one]
+  have hi : ¬(1 - k : ℤ) ≡ 1 [ZMOD (p - 1 : ℕ)] := by
+    simpa [Nat.cast_sub (by omega : 1 ≤ k)] using
+      not_neg_natCast_modEq_one (p := p) (e := k - 1) (by omega)
+  obtain ⟨B, hB, hann⟩ :=
+    generalizedBernoulli_annihilates_cyclotomicClassEigenspace (K := K) hω hi hχ'
+  -- `B_k / k` has norm at least `1`, as `p` does not divide the numerator of `B_k`; since
+  -- `B ≡ B_k / k` modulo `p`, the annihilator `B` is a unit.
+  have h1 : 1 ≤ ‖((bernoulli k / k : ℚ) : ℚ_[p])‖ :=
+    Padic.one_le_norm_div_natCast h (by omega)
+  have hBu : IsUnit B := by
+    have hle : ‖(B : ℚ_[p])‖ ≤ 1 := B.norm_le_one
+    rw [hB] at hle
+    rw [PadicInt.isUnit_iff, PadicInt.norm_def, hB]
+    exact le_antisymm hle ((Padic.norm_eq_of_norm_sub_lt_right
+      ((norm_generalizedBernoulli_one_sub_bernoulli_div_lt_one hω hk hkp hχ).trans_le h1)) ▸ h1)
+  exact (Submodule.eq_bot_iff _).2 fun x hx ↦ hBu.smul_eq_zero.1 (hann x hx)
+
+/-- **Herbrand's theorem.** Let `K` be the `p`-th cyclotomic field, `ω : (ZMod p)ˣ →* ℤ_pˣ` a
+character lifting reduction modulo `p` (such as the Teichmüller character), and `2 ≤ k ≤ p - 2`.
+If the tame `ω^(1-k)`-eigenspace of `ℤ_p ⊗ Cl(K)` is nonzero, then `p` divides the numerator of
+the Bernoulli number `B_k`. -/
+theorem dvd_num_bernoulli_of_cyclotomicClassEigenspace_ne_bot {ω : (ZMod p)ˣ →* ℤ_[p]ˣ}
+    (hω : ∀ a, PadicInt.toZMod (ω a : ℤ_[p]) = a) {k : ℕ} (hk : 2 ≤ k) (hkp : k + 2 ≤ p)
+    (h : cyclotomicClassEigenspace p 1 K ω (1 - k) ≠ ⊥) : (p : ℤ) ∣ (bernoulli k).num :=
+  not_not.1 fun h' ↦ h (cyclotomicClassEigenspace_eq_bot_of_not_dvd_num_bernoulli hω hk hkp h')
 
 end TauCeti

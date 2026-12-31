@@ -40,6 +40,8 @@ open neighbourhood of that point.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.ext_of_dense_preimage_isoLocus`: two lifts from a reduced
+  scheme through a separated morphism agree if the preimage of its iso locus is dense.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_iSup`: an isomorphism over each of a
   family of opens is an isomorphism over their union.
 * `AlgebraicGeometry.Scheme.Hom.le_isoLocus_iff`: an open lies in the iso locus exactly when `f`
@@ -54,6 +56,8 @@ open neighbourhood of that point.
   the pointwise descriptions of the two loci.
 * `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus`: `f` is injective on the preimage of
   its iso locus.
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_mem_isoLocus`: a point over a closed point
+  of `Y` lying in the iso locus is closed.
 * `AlgebraicGeometry.Scheme.Hom.isClosed_centre`: the centre is closed.
 * `AlgebraicGeometry.Scheme.Hom.centre_eq_empty_iff`: the centre is empty exactly when `f` is an
   isomorphism.
@@ -231,6 +235,13 @@ theorem subsingleton_preimage_singleton_of_mem_isoLocus (f : X ⟶ Y) {y : Y}
   have h' : f b ∈ f.isoLocus := hb.symm ▸ hy
   exact f.injOn_preimage_isoLocus h h' (ha.trans hb.symm)
 
+/-- A point over a closed point of `Y` lying in the iso locus is closed: it is the whole fibre. -/
+theorem isClosed_singleton_of_mem_isoLocus (f : X ⟶ Y) {x : X}
+    (hfx : IsClosed ({f x} : Set Y)) (h : f x ∈ f.isoLocus) : IsClosed ({x} : Set X) := by
+  rw [← (f.subsingleton_preimage_singleton_of_mem_isoLocus h).eq_singleton_of_mem
+    (Set.mem_singleton (f x))]
+  exact hfx.preimage f.continuous
+
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]
 theorem centre_eq_empty_iff (f : X ⟶ Y) : f.centre = ∅ ↔ IsIso f := by
@@ -316,6 +327,18 @@ theorem eq_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y
   rw [IsIso.eq_comp_inv, ← cancel_mono f.isoLocus.ι]
   simp [hh]
 
+/-- Two lifts from a reduced scheme through a separated morphism agree if the preimage
+of its iso locus is dense. -/
+theorem ext_of_dense_preimage_isoLocus {S : Scheme.{u}} [IsReduced X] (q : Y ⟶ S)
+    [IsSeparated q] {a b : X ⟶ Y} (h : a ≫ q = b ≫ q)
+    (hd : Dense ((a ≫ q) ⁻¹ᵁ q.isoLocus : Set X)) : a = b := by
+  let U := (a ≫ q) ⁻¹ᵁ q.isoLocus
+  have := Opens.isDominant_ι hd
+  have hr : Set.range (U.ι ≫ a ≫ q) ⊆ q.isoLocus := Set.range_subset_iff.mpr fun x ↦ x.property
+  apply ext_of_isDominant_of_isSeparated q h U.ι
+  exact (q.eq_liftOfRangeSubsetIsoLocus hr _ (Category.assoc ..)).trans
+    (q.eq_liftOfRangeSubsetIsoLocus hr _ (by rw [Category.assoc, h])).symm
+
 /-- Precomposing the lift of `j` through `f` over its iso locus gives the lift of the composite. -/
 @[reassoc]
 theorem comp_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B B' : Scheme.{u}} (k : B' ⟶ B) (j : B ⟶ Y)
@@ -372,6 +395,77 @@ theorem le_isoLocus_of_isDominant_of_comp_eq_ι (f : X ⟶ Y) [IsReduced X] [IsS
   have : IsDominant (t ≫ (f ⁻¹ᵁ U).ι) := ht ▸ ‹IsDominant s›
   have : IsDominant t := IsDominant.of_comp_of_isOpenImmersion t (f ⁻¹ᵁ U).ι
   exact f.le_isoLocus_iff.mpr (isIso_of_isDominant_of_comp_eq_id (s := t) (H.lift_snd _ _ _))
+
+section
+
+variable {T : Scheme.{u}} (f : X ⟶ Y)
+
+/-- If `f` is an open immersion on a dense open, the preimage of its iso locus is dense. -/
+theorem dense_preimage_isoLocus_of_isOpenImmersion_comp [IsReduced X] [IsSeparated f]
+    (i : T ⟶ X) [IsDominant i] [IsOpenImmersion (i ≫ f)] :
+    Dense (f ⁻¹ᵁ f.isoLocus : Set X) := by
+  have h := f.le_isoLocus_of_isDominant_of_comp_eq_ι ((i ≫ f).isoOpensRange.inv ≫ i)
+    (by rw [Category.assoc, isoOpensRange_inv_comp])
+  refine i.denseRange.mono ?_
+  rintro _ ⟨x, rfl⟩
+  exact h ⟨x, rfl⟩
+
+/-- If the preimage of the iso locus is dense, a section over an open has dense image
+in the inverse image of that open. -/
+theorem exists_isDominant_section_of_dense_preimage_isoLocus
+    (hd : Dense (f ⁻¹ᵁ f.isoLocus : Set X)) {V : Y.Opens} (s : V.toScheme ⟶ X)
+    (hs : s ≫ f = V.ι) :
+    ∃ t : V.toScheme ⟶ (f ⁻¹ᵁ V).toScheme, t ≫ (f ⁻¹ᵁ V).ι = s ∧
+      t ≫ f ∣_ V = 𝟙 _ ∧ IsDominant t := by
+  let H := (isPullback_morphismRestrict f V).flip
+  let t := H.lift s (𝟙 V.toScheme) (by simpa using hs)
+  have ht : t ≫ (f ⁻¹ᵁ V).ι = s := H.lift_fst _ _ _
+  refine ⟨t, ht, H.lift_snd _ _ _, ⟨(hd.preimage (f ⁻¹ᵁ V).ι.isOpenEmbedding.isOpenMap).mono ?_⟩⟩
+  intro x hx
+  refine ⟨(f ∣_ V) x, (f ⁻¹ᵁ V).ι.injective ?_⟩
+  refine (f.existsUnique_apply_eq_of_isIso_morphismRestrict f.isoLocus
+    (f.mem_preimage.mp hx)).unique ?_ rfl
+  rw [← comp_apply t, ht, ← comp_apply s, hs]
+  exact morphismRestrict_base_coe f V x
+
+variable [IsSeparated f]
+
+/-- When the preimage of the iso locus is dense, an open lies in the iso locus precisely
+when `f` admits a section over it. The section need not have dense image in `X`. -/
+theorem le_isoLocus_iff_exists_section [IsReduced X] (hd : Dense (f ⁻¹ᵁ f.isoLocus : Set X))
+    {V : Y.Opens} :
+    V ≤ f.isoLocus ↔ ∃ s : V.toScheme ⟶ X, s ≫ f = V.ι := by
+  constructor
+  · intro h
+    exact ⟨_, f.liftOfRangeSubsetIsoLocus_comp V.ι (by rwa [Opens.range_ι])⟩
+  rintro ⟨s, hs⟩
+  obtain ⟨t, -, ht, hdom⟩ := f.exists_isDominant_section_of_dense_preimage_isoLocus hd s hs
+  exact f.le_isoLocus_iff.mpr (isIso_of_isDominant_of_comp_eq_id ht)
+
+/-- An open immersion into `X` remains an open immersion after composition with `f` exactly
+when its composite lands in the iso locus, provided the latter has dense preimage. -/
+theorem isOpenImmersion_comp_iff_of_dense_preimage_isoLocus
+    (hd : Dense (f ⁻¹ᵁ f.isoLocus : Set X)) (i : T ⟶ X) [IsOpenImmersion i] :
+    IsOpenImmersion (i ≫ f) ↔ i.opensRange ≤ f ⁻¹ᵁ f.isoLocus := by
+  constructor
+  · intro hi
+    let V := (i ≫ f).opensRange
+    obtain ⟨t, ht, htf, hdom⟩ := f.exists_isDominant_section_of_dense_preimage_isoLocus hd
+      (V := V) ((i ≫ f).isoOpensRange.inv ≫ i) (by rw [Category.assoc, isoOpensRange_inv_comp])
+    have : IsOpenImmersion (t ≫ (f ⁻¹ᵁ V).ι) := by rw [ht]; infer_instance
+    have : IsIso t := (isIso_iff_isOpenImmersion_and_surjective t).mpr
+      ⟨IsOpenImmersion.of_comp _ (f ⁻¹ᵁ V).ι, surjective_of_isDominant_of_comp_eq_id htf⟩
+    have hr : V ≤ f.isoLocus := f.le_isoLocus_iff.mpr (isIso_of_hom_comp_eq_id t htf)
+    rintro _ ⟨x, rfl⟩
+    exact hr ⟨x, rfl⟩
+  · intro h
+    have hr : Set.range i ⊆ Set.range (f ⁻¹ᵁ f.isoLocus).ι := by
+      rw [Opens.range_ι]
+      exact h
+    rw [← IsOpenImmersion.lift_fac _ _ hr, Category.assoc]
+    infer_instance
+
+end
 
 end AlgebraicGeometry.Scheme.Hom
 

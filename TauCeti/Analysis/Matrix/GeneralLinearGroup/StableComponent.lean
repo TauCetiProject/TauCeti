@@ -6,10 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
+public import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
 
 /-!
-# The stable component group of `ℂ`
+# Stable component groups of Banach algebras
+
+A surjective continuous ring homomorphism `f : A →+* B` of real Banach algebras maps the identity
+component of `GLₙ(A)` onto that of `GLₙ(B)`. Hence a class of algebraic `K₁(B)` which is trivial in
+the stable component group `GL_∞(B) / GL_∞(B)₀` lifts to such a class of `K₁(A)`
+(`TauCeti.AlgebraicK1.map_ker_toStableComponentGroup_eq_of_surjective`).
 
 Every `GLₙ(ℂ)` is path connected, so the stable identity component of `GL_∞(ℂ)` is the whole
 group and the stable component group `GL_∞(ℂ) / GL_∞(ℂ)₀` is trivial. Since algebraic
@@ -18,6 +24,9 @@ algebraic `K₁` with the stable component group is not injective in general.
 
 ## Main results
 
+* `TauCeti.AlgebraicK1.map_ker_toStableComponentGroup_eq_of_surjective`: a surjective continuous
+  ring homomorphism of Banach algebras maps the kernel of the comparison of algebraic `K₁` with the
+  stable component group onto the corresponding kernel.
 * `TauCeti.StableGeneralLinearGroup.identityComponent_complex`: the stable identity component of
   `GL_∞(ℂ)` is everything.
 * The `Subsingleton` instance on `TauCeti.StableComponentGroup ℂ`.
@@ -31,6 +40,30 @@ algebraic `K₁` with the stable component group is not injective in general.
 public section
 
 namespace TauCeti
+
+/-! ## Lifting along surjections -/
+
+/-- **Classes of algebraic `K₁` in the stable identity component lift along surjections.** A
+surjective continuous ring homomorphism of real Banach algebras maps the kernel of the comparison of
+algebraic `K₁` with the stable component group onto the corresponding kernel. -/
+theorem AlgebraicK1.map_ker_toStableComponentGroup_eq_of_surjective {A B : Type*} [NormedRing A]
+    [NormedAlgebra ℝ A] [CompleteSpace A] [NormedRing B] [NormedAlgebra ℝ B] [CompleteSpace B]
+    (f : A →+* B) (hf : Continuous f) (hsurj : Function.Surjective f) :
+    (toStableComponentGroup A).ker.map (map f) = (toStableComponentGroup B).ker := by
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.2 fun x hx ↦ ?_) fun x hx ↦ ?_
+  · rw [Subgroup.mem_comap, MonoidHom.mem_ker, toStableComponentGroup_map f hf,
+      MonoidHom.mem_ker.1 hx, map_one]
+  · obtain ⟨n, u, rfl⟩ := exists_mk x
+    rw [MonoidHom.mem_ker, toStableComponentGroup_mk, StableComponentGroup.mk_eq_one_iff] at hx
+    obtain ⟨k, hk, hu⟩ := hx
+    rw [← f.map_connectedComponentOfOne_GL_eq_of_surjective hf hsurj] at hu
+    obtain ⟨v, hv, hvu⟩ := hu
+    refine ⟨mk A k v, ?_, ?_⟩
+    · rw [SetLike.mem_coe, MonoidHom.mem_ker, toStableComponentGroup_mk]
+      exact StableComponentGroup.mk_eq_one_of_mem_connectedComponentOfOne hv
+    · rw [map_mk, ← mk_stabilizeGL hk u, ← hvu]
+      -- `f.mapMatrix.toMonoidHom` is by definition the coercion of `f.mapMatrix`.
+      rfl
 
 /-! ## Complex matrices -/
 

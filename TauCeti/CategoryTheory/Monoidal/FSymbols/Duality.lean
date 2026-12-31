@@ -45,6 +45,7 @@ once in both products, that is `N_{ba}^u = N_{ab}^u = 1`.
 * `TauCeti.FusionBasis.nonempty_exactPairing_iff`: the criterion for a split simple family.
 * `TauCeti.FSymbols.nonempty_exactPairing_simple_iff`: the criterion for the simple objects of the
   model of F-symbols.
+* `TauCeti.FSymbols.IsDuality.scalar_unit`: the zigzag scalar of the unit label is `1`.
 * `TauCeti.FSymbols.IsDuality.pairing_coevaluation_comp_evaluation`: the loop of the standard
   pairings of `S a` and `S ā` has the value `(h.scalar a)⁻¹`.
 
@@ -401,6 +402,15 @@ theorem IsDuality.F_unit_eq_scalar {P : FSymbols R N} {bar : ι → ι} (h : P.I
     Subsingleton.elim k ⟨0, h.N_self_bar_unit_pos rfl⟩]
   -- `scalar` is by definition the unit with this value.
   rfl
+
+/-- The zigzag scalar of the unit label is `1`. -/
+@[simp]
+theorem IsDuality.scalar_unit {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) :
+    h.scalar N.unit = 1 := by
+  -- The entry is the one in the triangle equation for three unit labels.
+  have ht := P.triangle N.unit N.unit N.unit (N.unitLeft _) (N.unitRight _)
+  rw [ite_eq_left (Subsingleton.elim _ _), h.F_unit_eq_scalar h.bar_unit] at ht
+  exact Units.ext (ht.trans Units.val_one.symm)
 
 end IsDuality
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Covering
 
 /-!
@@ -70,9 +71,15 @@ computed only for an additive Haar measure.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.isFiniteMeasure_defectMeasure`: on a compact space the defect measure of
+  continuous components is finite.
 * `TauCeti.SeibergWitten.toReal_defectMeasure_apply`: `E_r(B) = (r / 4) ∫_B |1 - |α|² - |β|²|` as
   real numbers, and `TauCeti.SeibergWitten.mul_setIntegral_abs_le_four_mul_toReal`: a bound
-  `E_r(B) ≤ A` gives the `L¹` defect bound `r ∫_B |1 - |α|² - |β|²| ≤ 4 A`.
+  `E_r(B) ≤ A` gives the `L¹` defect bound `r ∫_B |1 - |α|² - |β|²| ≤ 4 A`, with the converse
+  `TauCeti.SeibergWitten.defectMeasure_le_ofReal_of_mul_setIntegral_abs_le`.
+* `TauCeti.SeibergWitten.defectMeasure_le_ofReal_of_mul_setIntegral_abs_one_sub_norm_sq_le`: the
+  defect energy of the components `φ = P χ` and `β = χ - P χ` on a set, from the `L¹` bound on
+  `1 - |χ|²` there.
 * `TauCeti.SeibergWitten.norm_sq_le_norm_sq_add_mul_dist`:
   `|α(y)|² ≤ |α(x₀)|² + 2 A G |y - x₀|` on a convex set containing `x₀`, if `|α| ≤ A` and
   `|∇_a α| ≤ G` there.
@@ -227,6 +234,17 @@ theorem defectMeasure_apply {G : Type*} [NormedAddCommGroup G] (μ : Measure E) 
   withDensity_apply' _ s
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- On a compact space the defect measure of continuous components is finite. -/
+theorem isFiniteMeasure_defectMeasure [TopologicalSpace E] [CompactSpace E]
+    [OpensMeasurableSpace E] {G : Type*} [NormedAddCommGroup G] {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ] {r : ℝ} {α : E → G} {β : E → F} (hα : Continuous α)
+    (hβ : Continuous β) : IsFiniteMeasure (defectMeasure μ r α β) := by
+  have hc : Continuous fun y ↦ r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| := by fun_prop
+  rw [defectMeasure_def]
+  exact isFiniteMeasure_withDensity_ofReal
+    (hc.integrable_of_hasCompactSupport (.of_compactSpace _)).2
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- For `r ≥ 0`, the real value of the defect measure of a set `B` is the Bochner integral
 `(r / 4) ∫_B |1 - |α|² - |β|²|`. If the density is not integrable on `B`, both sides are `0`. -/
 theorem toReal_defectMeasure_apply {G : Type*} [NormedAddCommGroup G] {μ : Measure E}
@@ -251,6 +269,41 @@ theorem mul_setIntegral_abs_le_four_mul_toReal {G : Type*} [NormedAddCommGroup G
   have h := ENNReal.toReal_mono hA hle
   rw [toReal_defectMeasure_apply hr hm] at h
   linarith
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- An `L¹` defect bound `r ∫_B |1 - |α|² - |β|²| ≤ A` gives the bound `E_r(B) ≤ A / 4` on the
+defect energy. This is the converse of
+`TauCeti.SeibergWitten.mul_setIntegral_abs_le_four_mul_toReal`. -/
+theorem defectMeasure_le_ofReal_of_mul_setIntegral_abs_le {G : Type*} [NormedAddCommGroup G]
+    {μ : Measure E} [SFinite μ] {r : ℝ} {α : E → G} {β : E → F} {s : Set E} {A : ℝ} (hr : 0 ≤ r)
+    (hint : IntegrableOn (fun y ↦ 1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2) s μ)
+    (hA : r * ∫ y in s, |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| ∂μ ≤ A) :
+    defectMeasure μ r α β s ≤ ENNReal.ofReal (A / 4) := by
+  rw [defectMeasure_apply, ← ofReal_integral_eq_lintegral_ofReal (hint.abs.const_mul (r / 4))
+    (ae_of_all _ fun y ↦ by positivity), integral_const_mul]
+  exact ENNReal.ofReal_le_ofReal (by linarith)
+
+open scoped RealInnerProductSpace in
+/-- **The defect energy from an `L¹` bound on `1 - |χ|²`.** Let `P` be a field of orthogonal
+projections, and let `φ = P χ` and `β = χ - P χ` be the components of `χ`. If `1 - |χ|²` is
+integrable on a set `B`, `r ≥ 0` and `r ∫_B |1 - |χ|²| ≤ A`, then the defect energy
+`(r / 4) ∫_B |1 - |φ|² - |β|²|` of `B` is at most `A / 4`, since `|φ|² + |β|² = |χ|²`. -/
+theorem defectMeasure_le_ofReal_of_mul_setIntegral_abs_one_sub_norm_sq_le {X : Type*}
+    [MeasurableSpace X] {μ : Measure X} [SFinite μ] {V : X → Type*}
+    [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] {P : Π x, V x →L[ℝ] V x}
+    (hPadj : ∀ x (s t : V x), ⟪P x s, t⟫ = ⟪s, P x t⟫) (hPP : ∀ x (s : V x), P x (P x s) = P x s)
+    {χ : Π x, V x} {r A : ℝ} {s : Set X} (hr : 0 ≤ r)
+    (hχ : IntegrableOn (fun x ↦ 1 - ‖χ x‖ ^ 2) s μ)
+    (hint : r * ∫ x in s, |1 - ‖χ x‖ ^ 2| ∂μ ≤ A) :
+    defectMeasure μ r (fun x ↦ ‖P x (χ x)‖) (fun x ↦ ‖χ x - P x (χ x)‖) s ≤
+      ENNReal.ofReal (A / 4) := by
+  have hd (y : X) : 1 - ‖P y (χ y)‖ ^ 2 - ‖χ y - P y (χ y)‖ ^ 2 = 1 - ‖χ y‖ ^ 2 := by
+    rw [sub_sub]
+    exact congrArg (1 - ·) ((ContinuousLinearMap.isSymmetricProjection_of_apply (hPP y)
+      (hPadj y)).norm_sq_eq_add_norm_sub_apply_sq (χ y)).symm
+  refine defectMeasure_le_ofReal_of_mul_setIntegral_abs_le hr ?_ ?_
+  · simpa only [norm_norm, hd] using hχ
+  · simpa only [norm_norm, hd] using hint
 
 section OpensMeasurable
 
@@ -356,7 +409,7 @@ theorem ofReal_div_le_withDensity_closedBall_of_norm_sq_le {G : Type*} [NormedAd
     (hc₀K : 256 * K * c₀ ^ 2 ≤ (1 - s₀) ^ 2)
     (hα : ∀ y ∈ closedBall x₀ (c₀ / √r), DifferentiableAt ℝ α y)
     (hφα : ∀ y ∈ closedBall x₀ (c₀ / √r), ‖φ y‖ = ‖α y‖)
-    (hφβ : ∀ y ∈ closedBall x₀ (c₀ / √r), ‖φ y‖ ^ 2 + ‖β y‖ ^ 2 ≤ 1 + K / r)
+    (hφK : ∀ y ∈ closedBall x₀ (c₀ / √r), ‖φ y‖ ^ 2 ≤ 1 + K / r)
     (hβK : ∀ y ∈ closedBall x₀ (c₀ / √r),
       ‖β y‖ ^ 2 ≤ K / r * max (1 - ‖φ y‖ ^ 2) 0 + K / r ^ 2)
     (hgrad : ∀ y ∈ closedBall x₀ (c₀ / √r),
@@ -366,7 +419,7 @@ theorem ofReal_div_le_withDensity_closedBall_of_norm_sq_le {G : Type*} [NormedAd
       (μ.withDensity fun x ↦ ENNReal.ofReal (r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|))
         (closedBall x₀ (c₀ / √r)) := by
   have h := ofReal_div_le_setLIntegral_of_norm_sq_le (μ := μ) (b := b) (β := β) hE hK hr hrK hc₀
-    hc₀K hα (fun y hy ↦ by rw [← hφα y hy]; linarith [hφβ y hy, sq_nonneg ‖β y‖])
+    hc₀K hα (fun y hy ↦ by rw [← hφα y hy]; exact hφK y hy)
     (fun y hy ↦ by rw [← hφα y hy]; exact hβK y hy)
     (fun y hy ↦ by rw [← hφα y hy]; exact hgrad y hy) hx₀
   rw [withDensity_apply _ measurableSet_closedBall]
@@ -380,7 +433,7 @@ property. Let `r ≥ 1` with `8 K ≤ (1 - s₀) r`, and let `x₀` be a point w
 as a zero of `α` (`s₀ = 0`) or a point of a set `{|α|² ≤ c}`, `0 ≤ c < 1`, containing the
 support of a cutoff current whose cutoff `χ` equals `1` on `(c, ∞)` (`s₀ = c`). Suppose that on
 the ball `ball x₀ R` the fields `φ` and `β` are continuous, `α` is differentiable with
-`|α| = |φ|`, and Taubes's coarse bounds `|φ|² + |β|² ≤ 1 + K / r`, `|β|² ≤ (K / r) w₊ + K / r²` and
+`|α| = |φ|`, and Taubes's coarse bounds `|φ|² ≤ 1 + K / r`, `|β|² ≤ (K / r) w₊ + K / r²` and
 `|∇_a α|² ≤ K r w₊ + K` hold, where `w₊ = max (1 - |φ|²) 0`. If the defect energy `ν = δ dμ`,
 `δ = (r / 4) |1 - |φ|² - |β|²|`, satisfies Taubes's monotonicity inequality
 
@@ -397,7 +450,7 @@ theorem exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le {G :
       ∀ (φ : E → G) (β : E → F) (α : E → ℂ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (x₀ : E),
       ContinuousOn φ (ball x₀ R) → ContinuousOn β (ball x₀ R) →
       (∀ x ∈ ball x₀ R, DifferentiableAt ℝ α x) → (∀ x ∈ ball x₀ R, ‖φ x‖ = ‖α x‖) →
-      (∀ x ∈ ball x₀ R, ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + K / r) →
+      (∀ x ∈ ball x₀ R, ‖φ x‖ ^ 2 ≤ 1 + K / r) →
       (∀ x ∈ ball x₀ R, ‖β x‖ ^ 2 ≤ K / r * max (1 - ‖φ x‖ ^ 2) 0 + K / r ^ 2) →
       (∀ x ∈ ball x₀ R, ‖covariantDeriv b α x‖ ^ 2 ≤ K * r * max (1 - ‖φ x‖ ^ 2) 0 + K) →
       (∀ σ ∈ Set.Ioo 0 R,
@@ -418,7 +471,7 @@ theorem exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le {G :
   obtain ⟨c, hc, ρ₀, hρ₀, hdens⟩ :=
     TauCeti.exists_forall_ofReal_mul_sq_le_measure_closedBall_of_ae_le (X := E) hC hC₁ hK' hc₀
       (by positivity : 0 < (1 - s₀) * c₀ ^ 4 * μ.real (ball (0 : E) 1) / 8) (half_pos hR)
-  refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK φ β α b x₀ hφc hβc hα hφα hφβ hβK hgrad hmono hx₀
+  refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK φ β α b x₀ hφc hβc hα hφα hφK hβK hgrad hmono hx₀
     σ hσ hσρ₀ ↦ ?_⟩
   have hδ : ContinuousOn (fun x ↦ r / 4 * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2|) (ball x₀ R) :=
     continuousOn_const.mul ((continuousOn_const.sub (hφc.norm.pow 2)).sub (hβc.norm.pow 2)).abs
@@ -439,7 +492,7 @@ theorem exists_forall_ofReal_mul_sq_le_withDensity_closedBall_of_norm_sq_le {G :
     have hsub : closedBall x₀ (c₀ / √r) ⊆ ball x₀ R := closedBall_subset_ball hsR
     rw [← ENNReal.ofReal_le_iff_le_toReal (hfin _ hsR)]
     exact ofReal_div_le_withDensity_closedBall_of_norm_sq_le hE hK hr hrK hc₀.le hc₀K
-      (fun y hy ↦ hα y (hsub hy)) (fun y hy ↦ hφα y (hsub hy)) (fun y hy ↦ hφβ y (hsub hy))
+      (fun y hy ↦ hα y (hsub hy)) (fun y hy ↦ hφα y (hsub hy)) (fun y hy ↦ hφK y (hsub hy))
       (fun y hy ↦ hβK y (hsub hy)) (fun y hy ↦ hgrad y (hsub hy)) hx₀
 
 end TauCeti.SeibergWitten

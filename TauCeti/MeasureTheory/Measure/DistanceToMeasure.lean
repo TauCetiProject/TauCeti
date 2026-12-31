@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Quantile
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Rearrangement
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
@@ -270,10 +271,7 @@ theorem dtm_eq_eLpNorm_ofReal_quantile [OpensMeasurableSpace E] (μ : Measure E)
       ((ENNReal.ofReal m)⁻¹ • volume.restrict (Ioc (0 : ℝ) m)) := by
   rw [dtm_eq_eLpNorm]
   refine eLpNorm_congr_ae (ae_smul_measure ?_ _)
-  have hae : ∀ᵐ u ∂volume.restrict (Ioc (0 : ℝ) m), u ∈ Ioo 0 m := by
-    rw [← restrict_congr_set Ioo_ae_eq_Ioc]
-    exact ae_restrict_mem measurableSet_Ioo
-  filter_upwards [hae] with u hu
+  filter_upwards [ae_restrict_Ioc_mem_Ioo (μ := volume) (0 : ℝ) m] with u hu
   exact massRadius_ofReal_eq_ofReal_quantile x (hu.2.trans_le hm1)
 
 /-- Stability of the distance to a measure in `W₂` for probability measures: the case of

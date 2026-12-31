@@ -116,6 +116,12 @@ theorem eval_id_eq_div (t : K) (z : RatFunc K) :
     eval (RingHom.id K) t z = z.num.eval t / z.denom.eval t := by
   rw [eval, eval₂_id, eval₂_id]
 
+/-- Evaluating a rational function over `F` at a point `a` of an extension field of `F` divides the
+values at `a` of its reduced numerator and denominator. -/
+theorem eval_algebraMap_eq_div [Algebra F K] (a : K) (z : RatFunc F) :
+    eval (algebraMap F K) a z = aeval a z.num / aeval a z.denom := by
+  rw [eval, aeval_def, aeval_def]
+
 /-- If `q` has a simple root at `a`, then `p / q` has a pole at `a`, that is, its normalized
 denominator vanishes at `a`, exactly when `p` does not vanish at `a`. -/
 theorem isRoot_denom_div_iff {p q u : K[X]} {a : K} (hq : q = (Polynomial.X - Polynomial.C a) * u)

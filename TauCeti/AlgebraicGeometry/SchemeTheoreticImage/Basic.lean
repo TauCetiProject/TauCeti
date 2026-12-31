@@ -42,6 +42,15 @@ factorization is surjective on points.
   scheme-theoretically dominant morphism from an integral scheme is integral.
 * `AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced`: a scheme-theoretically
   dominant morphism from a reduced scheme is dominant.
+* `AlgebraicGeometry.Scheme.Hom.imageι_genericPoint`: for an integral source, the generic point of
+  the image is the image of the generic point.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_imageι_comp`: if `f ≫ p` is dominant, so is the
+  restriction of `p` to the scheme-theoretic image of `f`.
+* `AlgebraicGeometry.Scheme.Hom.stalkMap_toImage_surjective`: at a point where the map of local
+  rings of a morphism is surjective, so is that of the morphism from the source to the
+  scheme-theoretic image.
+* `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage_of_surjective`: if moreover the source is
+  integral, the latter is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`: a morphism surjective on stalks, for
   instance a preimmersion, from an integral scheme induces isomorphisms of local rings onto its
   scheme-theoretic image.
@@ -232,6 +241,19 @@ instance isDominant_toImage_of_isReduced [IsReduced X] : IsDominant f.toImage wh
       f.range_imageι_of_isReduced, ← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
       f.toImage_imageι]
 
+/-- The generic point of the scheme-theoretic image is the image of the generic point. -/
+@[simp]
+lemma imageι_genericPoint [IsIntegral X] :
+    f.imageι (genericPoint f.image) = f (genericPoint X) := by
+  rw [← f.toImage.genericPoint_eq_of_isDominant, ← Scheme.Hom.comp_apply, f.toImage_imageι]
+
+/-- If the composite `X ⟶ Y ⟶ S` is dominant, so is its restriction to the scheme-theoretic image of
+`X ⟶ Y`. -/
+theorem isDominant_imageι_comp {S : Scheme.{u}} (p : Y ⟶ S) [IsDominant (f ≫ p)] :
+    IsDominant (f.imageι ≫ p) := by
+  have : IsDominant (f.toImage ≫ f.imageι ≫ p) := by rwa [f.toImage_imageι_assoc]
+  exact .of_comp f.toImage _
+
 /-- A scheme-theoretically dominant morphism with reduced source is dominant. Mathlib has the
 statement for a quasi-compact morphism with arbitrary source, as an instance. -/
 theorem _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced
@@ -239,15 +261,29 @@ theorem _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isR
   rw [← f.toImage_imageι]
   infer_instance
 
+/-- If the map of local rings of a morphism `f` at a point `x` is surjective, then so is the map of
+local rings at `x` of the morphism from the source to the scheme-theoretic image of `f`. -/
+theorem stalkMap_toImage_surjective {x : X} (h : Function.Surjective (f.stalkMap x)) :
+    Function.Surjective (f.toImage.stalkMap x) := by
+  have h₁ : Function.Surjective ((f.toImage ≫ f.imageι).stalkMap x) := by rwa [toImage_imageι]
+  have h₂ : Function.Surjective (f.imageι.stalkMap (f.toImage x) ≫ f.toImage.stalkMap x) := by
+    rwa [← Scheme.Hom.stalkMap_comp]
+  rw [ConcreteCategory.coe_comp] at h₂
+  exact h₂.of_comp
+
+/-- If the map of local rings of a morphism `f` from an integral scheme at a point `x` is
+surjective, then the morphism from the source to the scheme-theoretic image of `f` induces an
+isomorphism of local rings at `x`. -/
+theorem isIso_stalkMap_toImage_of_surjective [IsIntegral X] {x : X}
+    (h : Function.Surjective (f.stalkMap x)) : IsIso (f.toImage.stalkMap x) :=
+  (ConcreteCategory.isIso_iff_bijective _).mpr
+    ⟨f.toImage.stalkMap_injective_of_isDominant x, f.stalkMap_toImage_surjective h⟩
+
 /-- A morphism surjective on stalks (for instance a preimmersion) from an integral scheme induces
 isomorphisms of local rings onto its scheme-theoretic image. -/
 instance isIso_stalkMap_toImage [SurjectiveOnStalks f] [IsIntegral X] (x : X) :
-    IsIso (f.toImage.stalkMap x) := by
-  have : SurjectiveOnStalks (f.toImage ≫ f.imageι) := by
-    rw [toImage_imageι]
-    infer_instance
-  have : SurjectiveOnStalks f.toImage := .of_comp _ f.imageι
-  exact f.toImage.isIso_stalkMap_of_isDominant x
+    IsIso (f.toImage.stalkMap x) :=
+  f.isIso_stalkMap_toImage_of_surjective (f.stalkMap_surjective x)
 
 variable [QuasiCompact f]
 

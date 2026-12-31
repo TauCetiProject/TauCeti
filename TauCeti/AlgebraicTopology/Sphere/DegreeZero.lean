@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Degree
 import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 import TauCeti.AlgebraicTopology.Sphere.PointedMap
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
+import TauCeti.Geometry.Manifold.InvarianceOfDomain
 
 /-!
 # Self-maps of a sphere of degree zero
@@ -18,12 +19,16 @@ A self-map `u` of the sphere `Sⁿ⁺²`, of dimension at least two, has degree 
 null-homotopic (`TauCeti.HomologicalOrientation.degree_eq_zero_iff_nullhomotopic`). This is Hopf's
 theorem in degree zero. By the Hurewicz theorem `u` is null-homotopic exactly when it induces zero
 on `Hₙ₊₂(Sⁿ⁺²; ℤ)` (`ContinuousMap.nullhomotopic_iff_singularHomologyMap_eq_zero`), and `u` acts on
-this infinite cyclic group by multiplication by its degree.
+this infinite cyclic group by multiplication by its degree. The same holds for maps between oriented
+manifolds homeomorphic to `Sⁿ⁺²`, such as the Riemann sphere
+(`TauCeti.HomologicalOrientation.degree_eq_zero_iff_nullhomotopic_of_homeomorph`).
 
 ## Main results
 
 * `TauCeti.HomologicalOrientation.degree_eq_zero_iff_nullhomotopic`: a self-map of `Sⁿ⁺²` has degree
   zero exactly when it is null-homotopic.
+* `TauCeti.HomologicalOrientation.degree_eq_zero_iff_nullhomotopic_of_homeomorph`: the same for a
+  map between oriented manifolds homeomorphic to `Sⁿ⁺²`.
 
 ## References
 
@@ -36,6 +41,7 @@ this infinite cyclic group by multiplication by its degree.
 public section
 
 open Metric Module
+open scoped Manifold
 
 namespace TauCeti
 
@@ -75,6 +81,59 @@ theorem degree_eq_zero_iff_nullhomotopic
       (o.fundamentalClass finrank_euclideanSpace_fin)).2 (LinearMap.congr_fun h _)
     refine (o.fundamentalClassEquiv finrank_euclideanSpace_fin).injective ?_
     rw [fundamentalClassEquiv_apply, map_zero, ← hu, h₀]
+
+/-- **Hopf's theorem in degree zero, for manifolds homeomorphic to a sphere.** A map between two
+oriented manifolds homeomorphic to `Sⁿ⁺²`, such as the Riemann sphere, has degree zero exactly when
+it is null-homotopic. -/
+theorem degree_eq_zero_iff_nullhomotopic_of_homeomorph {M N E F : Type}
+    [TopologicalSpace M] [T2Space M] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [ChartedSpace E M]
+    [TopologicalSpace N] [T2Space N] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] [ChartedSpace F N]
+    (o : HomologicalOrientation M E (n + 2)) (o' : HomologicalOrientation N F (n + 2))
+    (hE : finrank ℝ E = n + 2)
+    (e : M ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1)
+    (e' : N ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1) (u : C(M, N)) :
+    o.degree o' hE u = 0 ↔ u.Nullhomotopic := by
+  have := simplyConnectedSpace_sphere_euclideanSpace (n := n + 2) (by omega)
+  have := e.symm.surjective.compactSpace e.symm.continuous
+  have := e'.symm.surjective.compactSpace e'.symm.continuous
+  have := e.symm.surjective.connectedSpace e.symm.continuous
+  have := e'.symm.surjective.connectedSpace e'.symm.continuous
+  have hF : finrank ℝ F = n + 2 :=
+    ((e'.trans e.symm).finrank_eq_of_chartedSpace 𝓘(ℝ, F) 𝓘(ℝ, E)).trans hE
+  obtain ⟨oS⟩ := nonempty_of_simplyConnectedSpace
+    (M := sphere (0 : EuclideanSpace ℝ (Fin (n + 2 + 1))) 1)
+    (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := n + 2))
+  let i := e.toContinuousMap
+  let i' := e'.toContinuousMap
+  let j := e.symm.toContinuousMap
+  let j' := e'.symm.toContinuousMap
+  have hu : u = j'.comp ((i'.comp (u.comp j)).comp i) := by
+    ext x
+    simp [i, i', j, j']
+  -- Read on the sphere, `u` is the self-map `e' ∘ u ∘ e⁻¹`, whose degree is a unit times that of
+  -- `u`.
+  have hdeg : o.degree o' hE u =
+      oS.degree o' finrank_euclideanSpace_fin j' *
+        (oS.degree oS finrank_euclideanSpace_fin (i'.comp (u.comp j)) *
+          o.degree oS hE i) := by
+    conv_lhs => rw [hu]
+    rw [o.degree_comp oS o' hE finrank_euclideanSpace_fin hF e'.symm.isProperMap
+        (ContinuousMap.continuous _).isProperMap,
+      o.degree_comp oS oS hE finrank_euclideanSpace_fin finrank_euclideanSpace_fin
+        (ContinuousMap.continuous _).isProperMap e.isProperMap]
+  have hi : o.degree oS hE i ≠ 0 := right_ne_zero_of_mul_eq_one <| by
+    rw [← o.degree_comp oS o hE finrank_euclideanSpace_fin hE (g := j) (f := i)
+      e.symm.isProperMap e.isProperMap, e.symm_comp_toContinuousMap, o.degree_id]
+  have hj' : oS.degree o' finrank_euclideanSpace_fin j' ≠ 0 := left_ne_zero_of_mul_eq_one <| by
+    rw [← o'.degree_comp oS o' hF finrank_euclideanSpace_fin hF (g := j') (f := i')
+      e'.symm.isProperMap e'.isProperMap, e'.symm_comp_toContinuousMap, o'.degree_id]
+  rw [hdeg, mul_eq_zero, mul_eq_zero, or_iff_right hj', or_iff_left hi,
+    oS.degree_eq_zero_iff_nullhomotopic]
+  refine ⟨fun h ↦ ?_, fun h ↦ (h.comp_left j).comp_right i'⟩
+  rw [hu]
+  exact (h.comp_left i).comp_right j'
 
 end HomologicalOrientation
 

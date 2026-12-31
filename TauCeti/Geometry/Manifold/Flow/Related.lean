@@ -92,6 +92,27 @@ theorem isCompleteVectorField_of_surjective (hf : MDifferentiable I I' f)
 
 variable [T2Space M'] [IsManifold I' 1 M']
 
+/-- A related map intertwines flows when the target field is `C¹` along the images of the
+source solutions between times zero and `t`, provided existence at `(t, f x)` implies existence
+at `(t, x)`. This also covers the case when neither flow is defined. -/
+theorem apply_flowOf_of_contMDiffAt_along (hf : MDifferentiable I I' f) {t : ℝ} {x : M}
+    (hY : ∀ γ : ℝ → M, IsMIntegralCurveOn γ X (uIcc 0 t) → γ 0 = x → ∀ u ∈ uIcc 0 t,
+      CMDiffAt 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')) (f (γ u)))
+    (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x))
+    (h : (t, f x) ∈ flowDomain Y → (t, x) ∈ flowDomain X) :
+    f (flowOf X t x) = flowOf Y t (f x) := by
+  by_cases ht : (t, x) ∈ flowDomain X
+  · obtain ⟨γ, a, b, hγ, hγ₀, h₀, htγ, heq⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 ht)
+    have hseg := hγ.mono (ordConnected_Ioo.uIcc_subset h₀ htγ)
+    have hfγ := hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
+    have hx : (f ∘ γ) 0 = f x := by rw [comp_apply, hγ₀]
+    rw [flowOf_apply, flowOf_apply, heq]
+    exact ((hfγ.mono (ordConnected_Ioo.uIcc_subset h₀ htγ)).eqOn_maximalIntegralCurve_of_contMDiffAt
+      isPreconnected_uIcc (fun u hu ↦ hY γ hseg hγ₀ u hu.1) left_mem_uIcc hx
+      ⟨right_mem_uIcc, hfγ.subset_maximalIntegralCurveInterval h₀ hx htγ⟩).symm
+  · rw [flowOf_of_notMem ht, flowOf_of_notMem (mt h ht)]
+
 /-- A differentiable map relating `X` to `Y` intertwines the time-`t` maps at `x` whenever
 existence at `(t, f x)` implies existence at `(t, x)`. This includes times outside both domains.
 Only `Y` needs regularity, and only at points in the image of `f`. -/
@@ -99,20 +120,8 @@ theorem apply_flowOf_of_mem_imp (hf : MDifferentiable I I' f)
     (hY : ∀ z, CMDiffAt 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')) (f z))
     (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) {t : ℝ} {x : M}
     (h : (t, f x) ∈ flowDomain Y → (t, x) ∈ flowDomain X) :
-    f (flowOf X t x) = flowOf Y t (f x) := by
-  by_cases ht : (t, x) ∈ flowDomain X
-  · rw [mem_flowDomain] at ht
-    obtain ⟨γ, a, b, hγ, hγ₀, h₀, htγ, heq⟩ :=
-      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-    obtain ⟨δ, c, d, hδ, hδ₀, h₀', htδ, heq'⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq
-      (hf.maximalIntegralCurveInterval_subset hXY x ht)
-    -- Compare the two solution witnesses on the segment, in either time direction.
-    have hfγ := hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
-    rw [flowOf_apply, flowOf_apply, heq, heq']
-    exact (hfγ.mono (ordConnected_Ioo.uIcc_subset h₀ htγ)).eqOn_of_isPreconnected
-      (hδ.mono (ordConnected_Ioo.uIcc_subset h₀' htδ)) isPreconnected_uIcc left_mem_uIcc
-      (fun s _ ↦ hY (γ s)) (by rw [comp_apply, hγ₀, hδ₀]) right_mem_uIcc
-  · rw [flowOf_of_notMem ht, flowOf_of_notMem (mt h ht)]
+    f (flowOf X t x) = flowOf Y t (f x) :=
+  hf.apply_flowOf_of_contMDiffAt_along (fun γ _ _ u _ ↦ hY (γ u)) hXY h
 
 /-- A differentiable map relating `X` to a `C¹` field `Y` intertwines their maximal flows
 at every time in the source flow domain. No smoothness of `X` is required. -/

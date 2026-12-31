@@ -192,7 +192,7 @@ private theorem norm_ofInter_le_of_decomposition (hθ : θ ∈ Icc 0 1) {s : ℝ
       _ ≤ B := by
           nlinarith [norm_nonneg a₀, norm_nonneg b₀, mul_nonneg hs.le (norm_nonneg b₁)]
   calc ‖ComplexMethodSpace.ofInter θ d‖ ≤ ‖C.interFst d‖ ^ (1 - θ) * ‖C.interSnd d‖ ^ θ :=
-        ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow hθ d
+        ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow θ d
     _ ≤ B ^ (1 - θ) * (B / s) ^ θ :=
         mul_le_mul (Real.rpow_le_rpow (norm_nonneg _) h₀ (sub_nonneg.2 hθ.2))
           (Real.rpow_le_rpow (norm_nonneg _) h₁ hθ.1) (by positivity) (Real.rpow_nonneg hB _)

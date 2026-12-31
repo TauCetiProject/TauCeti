@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.CrossedCocycle.Inflation
+public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
+import TauCeti.GroupTheory.CrossedCocycle.Continuous
+
+/-!
+# L-parameters that are trivial on an open normal subgroup
+
+Let `Γ` be a topological group with a continuous homomorphism `η` to a topological group `Q` that
+acts on an affine group `G`, and let `N` be an open normal subgroup of `Γ` on which the action is
+trivial. The quotient `Γ ⧸ N` is discrete, so there is no continuity condition on its crossed
+cocycles. Hence the L-parameters of `Γ` that are trivial on `N` are the crossed cocycles of the
+abstract group `Γ ⧸ N`, by inflation. This is compatible with change of coefficients and, if `Q` is
+discrete, with gauge.
+
+As in `TauCeti/GroupTheory/CrossedCocycle/Inflation.lean`, the action `ρ'` of `Γ ⧸ N` is given with
+a hypothesis that it induces the action of `Γ`.
+
+## Main definitions
+
+* `TauCeti.LParameter.inflateEquiv`: the bijection.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, proof of
+  Theorem VIII.1.3.
+-/
+
+public section
+
+open CategoryTheory WithConv
+open TauCeti.CommHopfAlgCat (pointsAction pointsAction_congr mapValue_pointsAction)
+
+namespace TauCeti.LParameter
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] {H : _root_.CommHopfAlgCat R}
+  {Γ Q : Type*} [Group Γ] [TopologicalSpace Γ] [Group Q] [TopologicalSpace Q]
+  {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] {ρ : Q →* Aut H}
+  {η : Γ →ₜ* Q} {N : Subgroup Γ} [N.Normal] {ρ' : Γ ⧸ N →* Aut H}
+
+variable [SeparatelyContinuousMul Γ] (hN : IsOpen (N : Set Γ)) (hρ : ∀ γ : Γ, ρ' γ = ρ (η γ))
+
+/-- **L-parameters trivial on an open normal subgroup.** Inflation is a bijection from the crossed
+cocycles of the abstract group `Γ ⧸ N` onto the L-parameters of `Γ` that are trivial on the open
+normal subgroup `N`. The action `ρ'` of `Γ ⧸ N` induces the action of `Γ`. -/
+noncomputable def inflateEquiv :
+    CrossedCocycle (pointsAction ρ' A) ≃ {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1} :=
+  -- A crossed cocycle that is trivial on `N` is locally constant, so it is an L-parameter.
+  (CrossedCocycle.inflateEquiv (fun γ ↦ pointsAction_congr (hρ γ) A)).trans
+    { toFun c := ⟨⟨c.val, .of_isLocallyConstant <|
+        CrossedCocycle.isLocallyConstant_iff_isOpen_ker.2 <| Subgroup.isOpen_mono
+          (fun γ hγ ↦ CrossedCocycle.mem_ker.2 (c.property γ hγ)) hN⟩, c.property⟩
+      invFun φ := ⟨φ.val.toCrossedCocycle, φ.property⟩ }
+
+/-- The underlying crossed cocycle of an inflated L-parameter is the inflated crossed cocycle. -/
+@[simp]
+theorem toCrossedCocycle_inflateEquiv (d : CrossedCocycle (pointsAction ρ' A)) :
+    (inflateEquiv hN hρ d).val.toCrossedCocycle =
+      d.inflate (fun γ ↦ pointsAction_congr (hρ γ) A) := by
+  simp [inflateEquiv]
+
+@[simp]
+theorem inflateEquiv_apply (d : CrossedCocycle (pointsAction ρ' A)) (γ : Γ) :
+    (inflateEquiv hN hρ d).val γ = d γ := by
+  rw [← toCrossedCocycle_apply, toCrossedCocycle_inflateEquiv, CrossedCocycle.inflate_apply]
+
+@[simp]
+theorem inflateEquiv_symm_apply (φ : {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1}) (γ : Γ) :
+    (inflateEquiv hN hρ).symm φ γ = φ.val γ := by
+  simp [inflateEquiv]
+
+/-- Inflation commutes with change of coefficients. -/
+@[simp]
+theorem coe_inflateEquiv_map (f : A →ₐ[R] B) (d : CrossedCocycle (pointsAction ρ' A)) :
+    (inflateEquiv hN hρ (d.map (AlgHom.mapValue f) (mapValue_pointsAction ρ' f))).val =
+      (inflateEquiv hN hρ d).val.map f :=
+  ext fun γ ↦ by simp
+
+/-- Inflation commutes with gauge if `Q` is discrete. -/
+@[simp]
+theorem coe_inflateEquiv_smul [IsTopologicalRing R] [DiscreteTopology Q]
+    (g : WithConv (H →ₐ[R] A)) (d : CrossedCocycle (pointsAction ρ' A)) :
+    (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val :=
+  toCrossedCocycle_injective <| by simp
+
+end TauCeti.LParameter

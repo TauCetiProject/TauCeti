@@ -15,7 +15,7 @@ import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Linearization
 Let `f : M → X` be an embedding whose tangent spaces are invariant under an almost complex structure
 `J` on `X`, and let `J'` be a second almost complex structure which agrees with `J` at the points of
 `f`. Then `J` and `J'` induce the same complex structure `J_N` on the normal bundle
-(`TauCeti.SmoothEmbedding.normalComplexStructureAt_congr`), and the normal Cauchy–Riemann operators
+(`TauCeti.SmoothEmbedding.normalComplexStructure_congr`), and the normal Cauchy–Riemann operators
 `D_N` for `J` and `D_N'` for `J'` act on the same sections. This file computes their difference. It
 is a zeroth-order operator, given by the first derivative of `J' - J` in the normal directions:
 

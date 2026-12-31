@@ -35,6 +35,8 @@ over the nonzero vectors orthogonal to `v`:
 and `Matrix.IsHermitian.exists_dotProduct_mulVec_le_eigenvalues₀_mul` a vector attaining it.
 The eigenvalues of the linear map `Matrix.toLin' A` of a Hermitian matrix are its sorted
 eigenvalues cast into the scalar field (`Matrix.IsHermitian.hasEigenvalue_toLin'_iff`).
+For any square matrix, a real number is an eigenvalue of its operator on an `ℓᵖ` space exactly when
+it lies in the real spectrum of the matrix (`Matrix.hasEigenvalue_toLpLin_iff`).
 
 A perturbation smaller than the distance of a sorted eigenvalue from a real threshold
 preserves its membership in `[c, ∞)`. Thus perturbations smaller than a spectral gap
@@ -799,6 +801,16 @@ theorem IsHermitian.hasEigenvalue_toLin'_iff (hA : A.IsHermitian) {μ : 𝕜} :
   simp only [Set.mem_image, Set.mem_range, Function.comp_apply,
     hA.eigenvalues_apply_equivOfCardEq, exists_exists_eq_and]
 
+/-- A real number is an eigenvalue of the operator `Matrix.toLpLin p p A` of a matrix `A` exactly
+when it belongs to the real spectrum of `A`. For `p = 2` this operator is `Matrix.toEuclideanLin A`.
+The matrix need not be Hermitian. -/
+@[simp]
+theorem hasEigenvalue_toLpLin_iff (p : ENNReal) {μ : ℝ} :
+    Module.End.HasEigenvalue (toLpLin p p A) (μ : 𝕜) ↔ μ ∈ spectrum ℝ A := by
+  rw [Module.End.hasEigenvalue_iff_mem_spectrum, spectrum_toLpLin,
+    ← RCLike.algebraMap_eq_ofReal]
+  exact spectrum.algebraMap_mem_iff 𝕜
+
 /-! ### Weyl's additive inequalities and rank perturbations -/
 
 /-- **Weyl's additive inequality** for Hermitian matrices, upper form: if `i + j ≤ k`, then
@@ -970,6 +982,17 @@ theorem orderedEigenvalues_antitone (A : selfAdjoint.submodule ℝ (Matrix (Fin 
     Subsingleton.elim (Fintype.orderIsoFinOfCardEq (Fin n) rfl)
       (Fin.castOrderIso (Fintype.card_fin n))] using
         congrFun he (Fin.cast (Fintype.card_fin n).symm i)
+
+/-- The ordered eigenvalues of a real diagonal matrix do not depend on the order of its entries. -/
+@[simp] theorem orderedEigenvalues_selfAdjointDiagonal_comp_perm (d : Fin n → ℝ)
+    (σ : Equiv.Perm (Fin n)) :
+    orderedEigenvalues (TauCeti.selfAdjointDiagonal (𝕜 := 𝕜) (d ∘ σ)) =
+      orderedEigenvalues (TauCeti.selfAdjointDiagonal (𝕜 := 𝕜) d) := by
+  refine congrArg (· ∘ Fin.cast (Fintype.card_fin n).symm)
+    (((isHermitian_coe _).eigenvalues₀_eq_eigenvalues₀_iff (isHermitian_coe _)).2 ?_)
+  rw [TauCeti.coe_selfAdjointDiagonal, TauCeti.coe_selfAdjointDiagonal, charpoly_diagonal,
+    charpoly_diagonal]
+  exact Equiv.prod_comp σ fun i ↦ Polynomial.X - Polynomial.C (d i : 𝕜)
 
 open scoped TauCeti.SelfAdjointMatrix in
 /-- The squares of the ordered eigenvalues of a self-adjoint matrix sum to its squared Frobenius

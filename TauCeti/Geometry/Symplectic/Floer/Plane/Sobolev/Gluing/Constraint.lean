@@ -20,9 +20,10 @@ are then onto but not injective, and one scalar condition completes them.
 
 For a point `z₀` of the cylinder and a functional `l` on `V`, the **end constraint** of a section
 `ξ` is the number `l (ξ (φ(z₀ + (2R, 0))))` (`TauCeti.Floer.PSSPlane.endConstraint`): the point is
-where the glued cylinder has its point `z₀`. If `l` does not vanish at `z₀` on the kernel of `D_N`,
-then for `2 < p < ∞` the operator `(D', end constraint)` onto `Lᵖ(ℂ, W) × ℝ` has an inverse bounded
-independently of `R`
+where the glued cylinder has its point `z₀`. For `2 < p < ∞` it depends continuously on `R`
+(`TauCeti.Floer.PSSPlane.continuous_endConstraint`). If moreover `l` does not vanish at `z₀` on the
+kernel of `D_N`, then the operator `(D', end constraint)` onto `Lᵖ(ℂ, W) × ℝ` has an inverse
+bounded independently of `R`
 (`TauCeti.Floer.PSSPlane.exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint`).
 
 This is the gluing theorem with one constraint of any conformal band chart
@@ -77,6 +78,13 @@ theorem endConstraint_apply (z₀ : ℝ × ℝ) (l : V →L[ℝ] ℝ) (R : ℝ)
         (realChart positive.cylindricalEndLift (z₀ + (2 * R, 0)))) := by
   rw [endConstraint_def, ConformalBandChart.endConstraint_apply, endLiftBandChart_chart]
 
+/-- **The end constraint is continuous in the gluing parameter.** For `2 < p < ∞` the end
+constraints depend continuously on `R` in the operator norm. -/
+theorem continuous_endConstraint (hp : 2 < p) (hpt : p ≠ ∞) (z₀ : ℝ × ℝ) (l : V →L[ℝ] ℝ) :
+    Continuous (endConstraint p z₀ l) :=
+  continuousOn_univ.1 ((endLiftBandChart.continuousOn_endConstraint
+    hasBoundedGeometry_cylindricalWeight hp hpt z₀ l).mono fun _ _ ↦ mem_univ _)
+
 /-- **Gluing a cylinder operator with a one-dimensional kernel into the end of a PSS plane, with one
 constraint.** Let `2 < p < ∞`, and let the operators `D` on the plane, with coefficient field `M`,
 and `D_N` on the cylinder, with coefficient field `N`, match along the end lift `φ` and have right
@@ -129,7 +137,6 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
           (ConformalSobolev.W1p V univ cylindricalWeight p).subtypeL).prod
             (endConstraint p z₀ l R)) = ContinuousLinearMap.id ℝ _ ∧
         ‖S‖ ≤ C := by
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
   simpa only [endConstraint_def, endLiftBandChart_chart, endLiftBandChart_bandCoord,
     endBandCoord_apply] using
     endLiftBandChart.exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint
@@ -141,7 +148,6 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
           (one_add_one_eq_two.symm.trans_le hζ)])
       (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith))
       (memLp_areaTransferCoeff_endCutoff hp.le le_rfl)
-      (fun ζ ↦ (norm_areaTransferCoeff_endCutoff_le hp.le le_rfl ζ).trans (hτ 1 ζ))
       (fun _ hζ ↦ areaTransferCoeff_endCutoff_of_add_one_le hζ)
       (by rwa [endLiftBandChart_chart]) hNG hQ₁ hinj hQ₂ hker hy hl B
 

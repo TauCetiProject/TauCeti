@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.GorensteinProjective.Frobenius
 public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Equivalence
+public import Mathlib.CategoryTheory.ObjectProperty.ShiftAdditive
 
 /-!
 # Stable cycles of complete resolutions
@@ -109,6 +110,16 @@ theorem shift_map_mem_homotopyIdeal_iff {P Q : TotallyAcyclicComplex.{v} A} (f :
   rw [Functor.mem_kerIdeal_hom, Functor.mem_kerIdeal_hom, h,
     Preadditive.IsIso.comp_left_eq_zero, Preadditive.IsIso.comp_right_eq_zero,
     Functor.map_eq_zero_iff]
+
+/-- The usual shift of complexes descends to homotopy classes. -/
+instance : (homotopyIdeal.{v} A).rel.IsCompatibleWithShift ℤ where
+  condition n _ _ f g h := by
+    rw [MorphismIdeal.rel_iff, ← Functor.map_sub, shift_map_mem_homotopyIdeal_iff]
+    exact (MorphismIdeal.rel_iff _).mp h
+
+instance (n : ℤ) : (shiftFunctor (HomotopyCategory.{v} A) n).Additive := by
+  have := Functor.additive_of_iso ((homotopyInclusion.{v} A).commShiftIso n).symm
+  exact Functor.additive_of_comp_faithful _ (homotopyInclusion A)
 
 /-- Cycles in any degree, viewed as Gorenstein-projective modules. -/
 abbrev cyclesFunctor (n : ℤ) : TotallyAcyclicComplex.{v} A ⥤ GorensteinProjectiveModuleCat.{v} A :=

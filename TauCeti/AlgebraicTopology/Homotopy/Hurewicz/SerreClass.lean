@@ -42,13 +42,16 @@ class (`TauCeti.TopCat.isoModSerre_singularHomologyMap_of_prop_fiber`), the homo
 is asked to lie in a property `Q ≤ P` closed under direct sums
 (`CategoryTheory.ObjectProperty.SatisfiesEilenbergMacLaneAxiom`). Only finitely many degrees matter:
 `1, …, k` for the homology statement and `1, …, k + 1` for the Hurewicz comparison in degree
-`k + 1`. `Q` may be chosen separately for each `G` and `n`, so `P` need not be closed under infinite
-direct sums. For the groups annihilated by some power of `d`, `Q` can be the groups annihilated by a
-single power `dᴺ`: all `K(G, n + 1)` spaces have isomorphic homology, so in finitely many degrees
-(`1, …, k` or `1, …, k + 1`) it is annihilated by one power of `d` as soon as each degree lies in
-the class. When `P` itself is closed under direct sums, the axiom for `K(G, 1)` spaces implies it
-for all `K(G, n)`, through the based path fibrations `K(G, n) → E → K(G, n + 1)` with contractible
-total space (`TauCeti.IsEilenbergMacLaneSpace.prop_singularHomology_of_one`).
+`k + 1`. This is stronger than Serre's axiom. It fails for the class of finitely generated groups
+and for the class of finite groups, so the theorems below that assume it say nothing about these two
+classes; the class of torsion groups satisfies it. `Q` may be chosen separately for each `G` and
+`n`, so `P` need not be closed under infinite direct sums. For the groups annihilated by some power
+of `d`, `Q` can be the groups annihilated by a single power `dᴺ`: all `K(G, n + 1)` spaces have
+isomorphic homology, so in finitely many degrees (`1, …, k` or `1, …, k + 1`) it is annihilated by
+one power of `d` as soon as each degree lies in the class. When `P` itself is closed under direct
+sums, the axiom for `K(G, 1)` spaces implies it for all `K(G, n)`, through the based path fibrations
+`K(G, n) → E → K(G, n + 1)` with contractible total space
+(`TauCeti.IsEilenbergMacLaneSpace.prop_singularHomology_of_one`).
 
 The proof climbs the Whitehead tower.
 

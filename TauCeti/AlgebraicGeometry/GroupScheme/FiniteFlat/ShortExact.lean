@@ -12,10 +12,12 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Cokernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Rank
 import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
 import TauCeti.AlgebraicGeometry.GroupScheme.Unramified
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
@@ -41,6 +43,11 @@ map of a short exact sequence: the quotient of `G` by `A` is again finite locall
   the universal properties of the two ends.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.IsShortExact.finrank_structureMap_eq_mul`:
   multiplicativity of the rank.
+* `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.isShortExact_iff_finrank_structureMap_eq_mul`
+  (conversely, if `A` is the kernel of `G ⟶ Q` and the rank is multiplicative, then the sequence is
+  short exact).
+* `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.IsShortExact.exists_comp_right_eq_comp`:
+  points of `Q` lift to `G` after a finite locally free surjective base change.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.IsShortExact.baseChange`: stability under
   base change.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.IsShortExact.etale_structureMap_iff`: the
@@ -51,6 +58,9 @@ map of a short exact sequence: the quotient of `G` by `A` is again finite locall
 
 * M. Demazure and A. Grothendieck, *Schémas en groupes (SGA 3)*, Exposé V, Théorème 4.1.
 * B. Edixhoven, G. van der Geer and B. Moonen, *Abelian Varieties*, (4.39).
+* J. Stix, *A course on finite flat group schemes and `p`-divisible groups*, lecture notes,
+  Heidelberg, 2012, §9.1, for the argument that the monomorphism from the quotient of `G` by `A` to
+  `Q` is an isomorphism when the ranks agree.
 -/
 
 public section
@@ -146,6 +156,25 @@ theorem existsUnique_comp_eq_right_iff (f : G ⟶ H) :
     (fullyFaithfulToGrp S), toGrp_map, toGrp_map,
     ← cancel_epi (kernel.lift p.hom i.hom h.hom_comp_hom_eq_zero), kernel.lift_ι_assoc, comp_zero]
 
+/-- **The rank of a quotient map is the rank of the subgroup.** In a short exact sequence
+`A ⟶ G ⟶ Q`, the rank of `G ⟶ Q` at a point `y` of `Q` is the rank of `A` at the image of `y` in
+the base. -/
+theorem finrank_hom_hom_hom_left (y : Q.carrier) :
+    p.hom.hom.hom.left.finrank y = A.structureMap.finrank (Q.structureMap y) := by
+  have := h.flat
+  have := h.surjective
+  exact GroupScheme.finrank_left_eq_finrank_of_isKernelPair i.hom.hom.hom p.hom.hom.hom
+    (isKernelPair_rightTranslationAlong_of_isPullback_one _ _ h.isPullback) y
+
+/-- **Points of the quotient lift locally.** In a short exact sequence `A ⟶ G ⟶ Q`, every point of
+`Q` lifts to a point of `G` after a finite locally free surjective base change. -/
+theorem exists_comp_right_eq_comp {Z : Over S} (x : Z ⟶ Q.toOver) :
+    ∃ (Z' : Over S) (c : Z' ⟶ Z) (y : Z' ⟶ G.toOver), IsFinite c.left ∧ Flat c.left ∧
+      LocallyOfFinitePresentation c.left ∧ Surjective c.left ∧ y ≫ p.hom.hom.hom = c ≫ x := by
+  obtain ⟨Z', c, y, hy, hc⟩ := Over.exists_comp_eq_comp x p.hom.hom.hom
+  exact ⟨Z', c, y, hc @IsFinite inferInstance, hc @Flat h.flat,
+    hc @LocallyOfFinitePresentation inferInstance, hc @Surjective h.surjective, hy⟩
+
 /-- **The rank is multiplicative in short exact sequences.** -/
 theorem finrank_structureMap_eq_mul (s : S) :
     G.structureMap.finrank s = A.structureMap.finrank s * Q.structureMap.finrank s := by
@@ -153,10 +182,7 @@ theorem finrank_structureMap_eq_mul (s : S) :
   have := h.surjective
   have hp : p.hom.hom.hom.left ≫ Q.structureMap = G.structureMap := Over.w p.hom.hom.hom
   rw [← hp]
-  refine Scheme.Hom.finrank_comp_of_fiber _ _ fun y hy ↦ ?_
-  rw [GroupScheme.finrank_left_eq p.hom.hom.hom y, ← hy]
-  exact (Scheme.Hom.finrank_of_isPullback _ _ p.hom.hom.hom.left _
-    (h.isPullback.map (Over.forget S)) _).symm
+  exact Scheme.Hom.finrank_comp_of_fiber _ _ fun y hy ↦ hy ▸ h.finrank_hom_hom_hom_left y
 
 /-- **Short exact sequences are stable under base change.** -/
 theorem baseChange {T : Scheme.{u}} (f : T ⟶ S) :
@@ -230,5 +256,36 @@ theorem exists_isShortExact (i : A ⟶ G) [Mono i.hom.hom.hom] :
   refine ⟨ofGrp (Grp.mk Q), homMk q, ?_, hfl, hs⟩
   have h := isPullback_one_of_isKernelPair_rightTranslationAlong i.hom.hom.hom p hk
   rwa [IsMonHom.one_hom] at h
+
+/-- **Exactness is detected by ranks.** Let `A` be the scheme-theoretic kernel of a homomorphism
+`p : G ⟶ Q` of finite flat commutative group schemes. The sequence `A ⟶ G ⟶ Q` is short exact,
+that is, `p` is flat and surjective, if and only if the rank of `G` is the product of the ranks of
+`A` and `Q`. -/
+theorem isShortExact_iff_finrank_structureMap_eq_mul {i : A ⟶ G} {p : G ⟶ Q}
+    (h : IsPullback i.hom.hom.hom (toUnit A.toOver) p.hom.hom.hom η[Q.toOver]) :
+    IsShortExact i p ↔ ∀ s, G.structureMap.finrank s =
+      A.structureMap.finrank s * Q.structureMap.finrank s := by
+  refine ⟨fun hp s ↦ hp.finrank_structureMap_eq_mul s, fun hr ↦ ?_⟩
+  have : Mono i.hom.hom.hom := h.mono_fst_of_mono
+  obtain ⟨H, q, hq⟩ := exists_isShortExact i
+  obtain ⟨j, rfl, -⟩ := (hq.existsUnique_comp_eq_right_iff p).2 <| Grp.hom_ext _ _ <| by
+    rw [Grp.comp_hom_hom, h.w, Grp.zero_hom, Mon.zero_hom]
+  have := hq.flat
+  have := hq.surjective
+  -- `j : H ⟶ Q` is a closed immersion of finite flat schemes of the same rank.
+  have : Mono j.hom.hom.hom := GroupScheme.mono_of_isPullback_comp q.hom.hom.hom j.hom.hom.hom
+    (hq.isPullback.w.trans Hom.one_def.symm) (by simpa only [comp_hom, Grp.comp_hom_hom] using h)
+  have : IsClosedImmersion j.hom.hom.hom.left :=
+    (IsClosedImmersion.iff_isFinite_and_mono _).mpr ⟨inferInstance, inferInstance⟩
+  have hj : j.hom.hom.hom.left ≫ Q.structureMap = H.structureMap := Over.w j.hom.hom.hom
+  have : Flat (j.hom.hom.hom.left ≫ Q.structureMap) := hj ▸ H.flat
+  have : IsIso j.hom.hom.hom.left := by
+    rw [Scheme.Hom.isIso_iff_finrank_comp_eq _ Q.structureMap, hj]
+    ext s
+    have hA : 0 < A.structureMap.finrank s := GroupScheme.finrank_pos s
+    exact Nat.eq_of_mul_eq_mul_left hA ((hq.finrank_structureMap_eq_mul s).symm.trans (hr s))
+  have hqj : (q ≫ j).hom.hom.hom.left = q.hom.hom.hom.left ≫ j.hom.hom.hom.left := by
+    rw [comp_hom, Grp.comp_hom_hom, Over.comp_left]
+  exact ⟨h, hqj ▸ inferInstance, hqj ▸ inferInstance⟩
 
 end TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme

@@ -238,7 +238,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y) {C₁ : ℝ}
     (hQ : ∀ᶠ R in atTop, ∃ Q : Lp V p (areaMeasure univ cylindricalWeight) →L[ℝ]
         W1p V univ cylindricalWeight p,
@@ -287,7 +286,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add (ω : 
     positivity
   obtain ⟨ξ, -, hξn, hξ⟩ := SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add
     hasBoundedGeometry_cylindricalWeight hp hpt hJc.continuousOn hGc.continuousOn
-    hJ'c.continuousOn hG'c.continuousOn hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L (fun z ↦ hKs z _)
+    hJ'c.continuousOn hG'c.continuousOn hw hBR hJC hJ hJ'K hJ'L hG hG'K hG'L
     (fun z ↦ hKt z _) hQR hFm
     ((by gcongr : 2 * ‖Q‖ ^ 2 * Λ * _ ≤ 2 * C₁ ^ 2 * Λ * (CF * exp (-(κ * R)))).trans_lt hsm)
   refine ⟨ξ, hξn.trans ?_, hξ⟩
@@ -300,7 +299,7 @@ hypotheses of
 `1 ≤ ℓ ≤ ∞`, let moreover `u` and `v` be of class `C^ℓ`, the Hamiltonian `H` of class
 `C^(ℓ+1)`, and on `ℂ × V` the structures `J` of class `C^ℓ` and the Hamiltonians `K_s`, `K_t` of
 class `C^(ℓ+1)`; the continuity of `J`, `J_e`, the zeroth-order term and the derivatives `J'`
-and `G'`, and the differentiability of `X_{K_s}` and `X_{K_t}`, which that theorem assumes, then
+and `G'`, and the differentiability of `X_{K_t}`, which that theorem assumes, then
 follow. Suppose
 that for every large `R` the linearized operator `D_{w_R} : W^{1,p}(ℂ) → Lᵖ(ℂ, ρ ds dt)` along
 the pre-glued plane `w_R = preglueEnd x u v R` has a right inverse of norm at most `C₁`. Then for
@@ -360,14 +359,9 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
   have hJℓ' := hJℓ.contDiffOn (s := univ ×ˢ univ)
   have hKsℓ' := hKsℓ.contDiffOn (s := univ ×ˢ univ)
   have hKtℓ' := hKtℓ.contDiffOn (s := univ ×ˢ univ)
-  -- The continuity hypotheses of the Newton iteration follow from the regularity of the data.
-  have hGc : Continuous (uncurry (ω.floerConformalZerothOrder cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt)) := by
-    rw [← continuousOn_univ, ← univ_prod_univ]
-    exact ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
-      (ω.contDiffOn_uncurry_floerZerothOrder isOpen_univ hJℓ' hKsℓ' hKtℓ').continuousOn
-  -- So do those on the derivatives `J'` and `G'` in the target point.
-  obtain ⟨hJ'c, hG'c⟩ := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
+  -- The continuity hypotheses of the Newton iteration, on the zeroth-order term and on the
+  -- derivatives `J'` and `G'` in the target point, follow from the regularity of the data.
+  obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
     continuous_cylindricalWeight (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ _))
     (hJℓ.of_le hℓ') (hKsℓ.of_le (WithTop.coe_le_coe.2 h2)) (hKtℓ.of_le (WithTop.coe_le_coe.2 h2))
     hJ hG
@@ -376,8 +370,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     (contDiff_uncurry_endStructure_of_eq hJeq hJℓ).continuous hx hxp (hu.of_le hℓ') huF
     (hv.of_le hℓ') hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ.continuous hGc hJ'c hG'c hJC hJ
     hJ'K hJ'L hG hG'K hG'L (fun z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry
-      (hKsℓ.of_le (WithTop.coe_le_coe.2 h2)) z y)
-    (fun z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry
       (hKtℓ.of_le (WithTop.coe_le_coe.2 h2)) z y) hQ
   -- The orbit `x` is as regular as the Hamiltonian, so `w_R` is `C^ℓ`.
   have hxℓ : ContDiff ℝ ℓ x :=
