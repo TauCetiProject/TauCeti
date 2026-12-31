@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.RepresentationTheory.GFinite
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.RepresentationTheory.GFinite.Conjugate
 
 /-!
 # Automorphic forms on a product of groups

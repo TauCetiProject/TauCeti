@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.GroupAction.SmoothFunctions
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.Topology.Algebra.Group.Height
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.RepresentationTheory.GFinite.Conjugate
 
 /-!
 # Classical automorphic forms on a Lie group
@@ -134,8 +135,7 @@ theorem smoothRightTranslate (hf : IsClassicalAutomorphicForm Δ K height f) (h 
     (a : G) (ha : HasModerateGrowth H' fun x ↦ height (x * a)) :
     IsClassicalAutomorphicForm Δ (MulAut.conj a • K) H' (smoothRightTranslate I G a f) where
   left := smoothRightTranslate_mem_smoothLeftInvariant hf.left a
-  compactFinite := hf.compactFinite.apply_of_mul_eq (Subgroup.equivSMul (MulAut.conj a) K).symm
-    fun k ↦ by simp [Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
+  compactFinite := hf.compactFinite.apply_conj_smul a
   centerFinite := Lie.isCenterFinite_smoothRightTranslate hf.centerFinite a
   growth := (hf.growth.comp (φ := fun x ↦ x * a) ha h).of_norm_le fun x ↦ by simp
 
