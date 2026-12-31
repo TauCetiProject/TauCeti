@@ -51,13 +51,13 @@ Iwahori–Weyl group and the Kottwitz homomorphism.
 * `TauCeti.MaxUnramifiedCompletion.rationalPointsContinuousMulEquiv`: `G(E) ≃ G(Breve E)^σ` as
   topological groups, with `coe_rationalPointsContinuousMulEquiv` and
   `algebraMap_rationalPointsContinuousMulEquiv_symm_apply_apply` describing it and its inverse.
+* `TauCeti.MaxUnramifiedCompletion.fixedSubgroup_map_frobenius`,
+  `TauCeti.MaxUnramifiedCompletion.comap_range_map_algebraMap_integer`: the same for matrices,
+  `GL_n(Breve E)^σ = GL_n(E)` and `GL_n(E) ∩ GL_n(𝒪[Breve E]) = GL_n(𝒪[E])`.
 * `TauCeti.MaxUnramifiedCompletion.rationalPointsEquivTwistedCentralizer`: the group `G(E)` is the
   twisted centralizer `J_1(E)` of the identity.
 * `TauCeti.MaxUnramifiedCompletion.mapValue_frobenius_mapValue_unramified`: the map from `G(E^{ur})`
   to `G(Breve E)` commutes with the Frobenius automorphisms.
-* `TauCeti.MaxUnramifiedCompletion.fixedSubgroup_map_frobenius`,
-  `TauCeti.MaxUnramifiedCompletion.comap_range_map_algebraMap_integer`: the same for matrices,
-  `GL_n(Breve E)^σ = GL_n(E)` and `GL_n(E) ∩ GL_n(𝒪[Breve E]) = GL_n(𝒪[E])`.
 * `TauCeti.MaxUnramifiedCompletion.surjOn_inv_mul_map_frobenius_range_map_algebraMap`: Lang's
   theorem for `GL_n(𝒪[Breve E])`.
 * `TauCeti.MaxUnramifiedCompletion.instGroupPointsBaseChange`: the group of points of `G_{Breve E}`,

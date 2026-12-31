@@ -68,14 +68,6 @@ section Centralizer
 
 variable (g : WithConv (H →ₐ[R] R)) (L : Type*) [CommRing L] [Algebra R L]
 
-/-- The inclusion of the centralizer of `g` is injective on Galois points. -/
-theorem map_mkPointCentralizer_injective :
-    Function.Injective (map L (mkPointCentralizer {g})) := by
-  refine Function.Injective.of_comp_right (g := equiv R (CommHopfAlgCat.quotient (.of R H)
-    (pointCentralizer {g})) L) ?_ (equiv _ _ L).surjective
-  rw [show ⇑(map L (mkPointCentralizer {g})) ∘ equiv _ _ L = _ from funext (map_equiv _)]
-  exact (equiv R H L).injective.comp (mapDomain_mkPointCentralizer_injective {g} L)
-
 /-- The image of the centralizer of `g` in `G(L)` is the centralizer of the element `g` of
 `G(L)`. -/
 theorem range_map_mkPointCentralizer :
@@ -93,8 +85,7 @@ theorem range_map_mkPointCentralizer :
 /-- The inclusion of the centralizer of `g` is a topological embedding of discrete groups. -/
 theorem isEmbedding_map_mkPointCentralizer :
     Topology.IsEmbedding (map L (mkPointCentralizer {g})) :=
-  (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap continuous_of_discreteTopology
-    (map_mkPointCentralizer_injective g L) fun _ _ ↦ isOpen_discrete _).isEmbedding
+  isEmbedding_map_of_surjective L (CommHopfAlgCat.mkQuotient_surjective _ _)
 
 end Centralizer
 

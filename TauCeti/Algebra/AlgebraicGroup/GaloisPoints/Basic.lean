@@ -42,6 +42,8 @@ fixed points are the rational points `G(k)`.
 
 ## Main results
 
+* `TauCeti.GaloisPoints.isEmbedding_map_of_surjective`: the inclusion of a closed subgroup is a
+  topological embedding on points.
 * `TauCeti.GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom`: extension of scalars
   `G(L) → G(M)` is equivariant along the restriction `Gal(M/K) → Gal(L/K)`.
 * `TauCeti.GaloisPoints.mem_range_mapValue_iff`: Galois descent for points of `G(M)` along an
@@ -184,6 +186,23 @@ theorem map_smul (φ : A →ₐc[k] B) (σ : L ≃ₐ[k] L) (x : GaloisPoints k 
     map L φ (σ • x) = σ • map L φ x := by
   obtain ⟨x, rfl⟩ := (equiv k B L).surjective x
   rw [smul_equiv, map_equiv, map_equiv, smul_equiv, BialgHom.mapDomain_mapValue_apply]
+
+variable (L) in
+/-- The inclusion of a closed subgroup, given by a surjective homomorphism of coordinate algebras,
+is injective on Galois points. -/
+theorem map_injective_of_surjective {φ : A →ₐc[k] B} (hφ : Function.Surjective φ) :
+    Function.Injective (map L φ) :=
+  (EquivLike.injective_comp (equiv k B L) _).1 <| by
+    simpa only [Function.comp_def, map_equiv] using
+      (equiv k A L).injective.comp (BialgHom.mapDomain_injective_of_surjective φ hφ)
+
+variable (L) in
+/-- The inclusion of a closed subgroup, given by a surjective homomorphism of coordinate algebras,
+is a topological embedding of the discrete groups of Galois points. -/
+theorem isEmbedding_map_of_surjective {φ : A →ₐc[k] B} (hφ : Function.Surjective φ) :
+    Topology.IsEmbedding (map L φ) :=
+  (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap continuous_of_discreteTopology
+    (map_injective_of_surjective L hφ) fun _ _ ↦ isOpen_discrete _).isEmbedding
 
 end Map
 

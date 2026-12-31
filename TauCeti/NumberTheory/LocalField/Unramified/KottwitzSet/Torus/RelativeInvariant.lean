@@ -165,9 +165,9 @@ theorem coe_conjClassesEquivImageCoinvariants_mk
             (ConjClasses.map_mk_eq_mk_iff_isConj.1 hq))) := by
   rw [← hg.galoisH1ToKottwitzSet_conjInvariant (ConjClasses.map_mk_eq_mk_iff_isConj.1 hq),
     ← GaloisPoints.coe_conjClassesEquivKerMap_mk hq]
-  -- The bijection is a composite of three. The last two are `Equiv.subtypeEquivRight`, which does not
-  -- change the cohomology class, and `Equiv.Set.image`, which applies the map to it. Their evaluation
-  -- lemmas do not rewrite here, since the types mention both the centralizer and
+  -- The bijection is a composite of three. The last two are `Equiv.subtypeEquivRight`, which does
+  -- not change the cohomology class, and `Equiv.Set.image`, which applies the map to it. Their
+  -- evaluation lemmas do not rewrite here, since the types mention both the centralizer and
   -- `hg.centralizerTorus`, whose coordinate rings are equal only by unfolding the latter.
   rfl
 
