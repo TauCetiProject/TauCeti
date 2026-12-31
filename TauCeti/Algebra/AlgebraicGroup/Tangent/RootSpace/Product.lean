@@ -226,7 +226,8 @@ theorem mem_nontrivialAdjointWeights_pi_single_iff (k : κ) (α : ULift.{u} (Fin
   obtain ⟨j, β, hβ, hα⟩ := (mem_nontrivialAdjointWeights_pi_iff T φ).1 h
   have hβ0 : β ≠ 0 := mt ofAdd_eq_one.2 (mem_nontrivialAdjointWeights.1 hβ).1
   have hα0 : α ≠ 0 := fun h ↦ hβ0 (by simpa [h] using hα)
-  cases Pi.injective_sigma_single (f := fun k (α : {α : ULift.{u} (Fin (r k)) →₀ ℤ // α ≠ 0}) ↦ α.val)
+  cases Pi.injective_sigma_single
+    (f := fun k (α : {α : ULift.{u} (Fin (r k)) →₀ ℤ // α ≠ 0}) ↦ α.val)
     (fun _ ↦ Subtype.val_injective) (fun _ α ↦ α.property)
     (a₁ := ⟨j, β, hβ0⟩) (a₂ := ⟨k, α, hα0⟩) (φ.injective hα)
   exact hβ

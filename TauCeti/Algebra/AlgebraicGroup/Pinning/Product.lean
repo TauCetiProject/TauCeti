@@ -154,8 +154,8 @@ noncomputable def piSimpleRootEquiv :
     refine ⟨fun _ _ h ↦ Pi.injective_sigma_single (fun _ ↦ Subtype.val_injective)
       (fun _ α ↦ α.property.isPositiveRoot.ne_zero) (φ.injective (congrArg Subtype.val h)),
       fun χ ↦ ?_⟩
-    · obtain ⟨k, α, hα, h⟩ := (isSimpleRoot_pi_iff T B φ).1 χ.property
-      exact ⟨⟨k, α, hα⟩, Subtype.ext h⟩
+    obtain ⟨k, α, hα, h⟩ := (isSimpleRoot_pi_iff T B φ).1 χ.property
+    exact ⟨⟨k, α, hα⟩, Subtype.ext h⟩
 
 /-- The simple root of the product given by a simple root of a factor is its extension by zero. -/
 @[simp]
