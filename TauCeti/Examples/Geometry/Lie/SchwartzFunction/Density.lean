@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Density
 public import TauCeti.Geometry.Lie.SchwartzFunction.Density
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
@@ -79,8 +80,6 @@ theorem not_denseRange_ofTestFunction [NoncompactSpace G] (hH : BddAbove (range 
   obtain ⟨g, hg⟩ := (ne_univ_iff_exists_notMem _).1 a.hasCompactSupport.isCompact.ne_univ
   have h := (LieSchwartzFunction.le_seminorm 0 [] []
     (LieSchwartzFunction.ofTestFunction I H a - f) g).trans_lt ha
-  -- The bundled constant function evaluates to the constant by definition.
-  have h1 : (ContMDiffMap.const 1 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) g = 1 := rfl
-  simp [f, h1, image_eq_zero_of_notMem_tsupport hg] at h
+  simp [f, ContMDiffMap.const_apply, image_eq_zero_of_notMem_tsupport hg] at h
 
 end TauCeti.Examples.SchwartzFunctionDensity
