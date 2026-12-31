@@ -76,8 +76,8 @@ theorem exists_orthonormalBasis_orientation_eq_complexOrientation {W : Type*}
 
 /-- **The complex orientation of a Hermitian line bundle has the orthonormal frames `(e, i e)`.**
 Let `E` be a complex line bundle whose fibres have real inner products for which multiplication by
-`i` is an isometry. Then every fibre has an orthonormal basis `(e, i e)`, positive for the orientation
-underlying the complex structure of `E`. -/
+`i` is an isometry. Then every fibre has an orthonormal basis `(e, i e)`, positive for the
+orientation underlying the complex structure of `E`. -/
 theorem VectorBundleOrientation.exists_orthonormalBasis_orientation_eq_complex
     {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
     [IsScalarTower ℝ ℂ F] [FiniteDimensional ℂ F] {E : B → Type*}
