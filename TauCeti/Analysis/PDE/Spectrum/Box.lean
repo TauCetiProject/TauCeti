@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Box
 public import TauCeti.Analysis.PDE.Spectrum.Basic
 public import TauCeti.Analysis.PDE.ClassicalSolution
 public import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
@@ -72,100 +73,29 @@ open scoped BigOperators
 
 namespace TauCeti.PDE
 
-variable {ι : Type*} [Fintype ι]
-
-/-- The product of the open intervals `(aᵢ,bᵢ)` in Euclidean space. -/
-def boxDomain (a b : ι → ℝ) : Opens (EuclideanSpace ℝ ι) :=
-  ⟨⋂ i, (fun x : EuclideanSpace ℝ ι ↦ x i) ⁻¹' Ioo (a i) (b i),
-    isOpen_iInter_of_finite fun i ↦ isOpen_Ioo.preimage
-      (PiLp.continuous_apply 2 (fun _ : ι ↦ ℝ) i)⟩
-
-@[simp]
-theorem mem_boxDomain {a b : ι → ℝ} {x : EuclideanSpace ℝ ι} :
-    x ∈ boxDomain a b ↔ ∀ i, x i ∈ Ioo (a i) (b i) := by
-  simp only [boxDomain, Opens.mem_mk, mem_iInter, mem_preimage]
-
-/-- The closure of the open box is contained in the corresponding closed box, including
-when one of the intervals is empty. -/
-theorem closure_boxDomain_subset (a b : ι → ℝ) :
-    closure (boxDomain a b : Set (EuclideanSpace ℝ ι)) ⊆
-      {x | ∀ i, x i ∈ Icc (a i) (b i)} := by
-  intro x hx i
-  have hsub : (boxDomain a b : Set (EuclideanSpace ℝ ι)) ⊆
-      (fun y : EuclideanSpace ℝ ι ↦ y i) ⁻¹' Icc (a i) (b i) :=
-    fun y hy ↦ Ioo_subset_Icc_self (mem_boxDomain.mp hy i)
-  exact closure_minimal hsub (isClosed_Icc.preimage
-    (PiLp.continuous_apply 2 (fun _ : ι ↦ ℝ) i)) hx
-
-/-- A finite product of bounded intervals is bounded in the Euclidean norm. -/
-theorem isBounded_boxDomain (a b : ι → ℝ) :
-    IsBounded (boxDomain a b : Set (EuclideanSpace ℝ ι)) := by
-  let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)
-  have hc : IsCompact (e ⁻¹' Icc a b) := e.toHomeomorph.isCompact_preimage.mpr isCompact_Icc
-  exact hc.isBounded.subset fun x hx ↦
-    ⟨fun i ↦ (mem_boxDomain.mp hx i).1.le, fun i ↦ (mem_boxDomain.mp hx i).2.le⟩
-
-/-- A point on the frontier of a box lies on at least one of its coordinate faces. -/
-theorem exists_eq_endpoint_of_mem_frontier_boxDomain {a b : ι → ℝ}
-    {x : EuclideanSpace ℝ ι} (hx : x ∈ frontier (boxDomain a b : Set (EuclideanSpace ℝ ι))) :
-    ∃ i, x i = a i ∨ x i = b i := by
-  have hc := closure_boxDomain_subset a b (frontier_subset_closure hx)
-  by_contra! h
-  have hi : x ∈ boxDomain a b := mem_boxDomain.mpr fun i ↦
-    ⟨lt_of_le_of_ne (hc i).1 (h i).1.symm, lt_of_le_of_ne (hc i).2 (h i).2⟩
-  exact disjoint_frontier_iff_isOpen.mpr (boxDomain a b).isOpen |>.notMem_of_mem_right hi hx
-
-/-- A box `∏ⱼ (aⱼ, bⱼ)` with `aⱼ < bⱼ` for every `j` is nonempty: it contains its centre. -/
-theorem nonempty_boxDomain {a b : ι → ℝ} (hab : ∀ j, a j < b j) :
-    (boxDomain a b : Set (EuclideanSpace ℝ ι)).Nonempty :=
-  ⟨WithLp.toLp 2 fun j ↦ (a j + b j) / 2, mem_boxDomain.2 fun j ↦
-    ⟨by simp; linarith [hab j], by simp; linarith [hab j]⟩⟩
+variable {ι : Type*}
 
 /-- A function continuous on the closure of a box is integrable on the box, for every measure
 that is finite on compact sets. -/
-theorem integrableOn_boxDomain {E : Type*} [NormedAddCommGroup E] {a b : ι → ℝ}
+theorem integrableOn_boxDomain [Finite ι] {E : Type*} [NormedAddCommGroup E] {a b : ι → ℝ}
     {mu : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasureOnCompacts mu]
     {F : EuclideanSpace ℝ ι → E} (hF : ContinuousOn F (closure (boxDomain a b))) :
-    IntegrableOn F (boxDomain a b) mu :=
-  (hF.integrableOn_compact (isBounded_boxDomain a b).isCompact_closure).mono_set subset_closure
+    IntegrableOn F (boxDomain a b) mu := by
+  let := Fintype.ofFinite ι
+  exact (hF.integrableOn_compact
+    (isBounded_boxDomain a b).isCompact_closure).mono_set subset_closure
 
 /-- The volume of the box `∏ᵢ (aᵢ, bᵢ)` is `∏ᵢ (bᵢ - aᵢ)⁺`. -/
 @[simp]
-theorem volume_boxDomain (a b : ι → ℝ) :
+theorem volume_boxDomain [Fintype ι] (a b : ι → ℝ) :
     volume (boxDomain a b : Set (EuclideanSpace ℝ ι)) = ∏ i, ENNReal.ofReal (b i - a i) := by
-  have hpre : (boxDomain a b : Set (EuclideanSpace ℝ ι)) =
-      WithLp.ofLp ⁻¹' univ.pi fun i ↦ Ioo (a i) (b i) := by
-    ext x
-    simp
-  rw [hpre, (PiLp.volume_preserving_ofLp ι).measure_preimage
+  rw [coe_boxDomain, (PiLp.volume_preserving_ofLp ι).measure_preimage
     (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo).nullMeasurableSet, Real.volume_pi_Ioo]
-
-/-- The line through `x` parallel to the `i`-th axis meets the box in its `i`-th side exactly when
-the other coordinates of `x` lie in the box. -/
-theorem toLp_update_mem_boxDomain_iff [DecidableEq ι] {a b : ι → ℝ} {i : ι} (x : ι → ℝ)
-    (t : ℝ) :
-    WithLp.toLp 2 (Function.update x i t) ∈ (boxDomain a b : Set (EuclideanSpace ℝ ι)) ↔
-      t ∈ Ioo (a i) (b i) ∧ ∀ j ≠ i, x j ∈ Ioo (a j) (b j) := by
-  simp only [SetLike.mem_coe, mem_boxDomain]
-  refine ⟨fun h ↦ ⟨by simpa using h i, fun j hj ↦ by simpa [hj] using h j⟩, fun h j ↦ ?_⟩
-  by_cases hj : j = i
-  · subst hj
-    simpa using h.1
-  · simpa [hj] using h.2 j hj
-
-/-- A part of the hyperplane `xᵢ = aᵢ` misses the box `∏ⱼ (aⱼ, bⱼ)`. -/
-theorem disjoint_boxDomain_of_forall_apply_eq_left {a b : ι → ℝ} {i : ι}
-    {Γ : Set (EuclideanSpace ℝ ι)} (hΓ : ∀ x ∈ Γ, x i = a i) :
-    Disjoint Γ (boxDomain a b : Set (EuclideanSpace ℝ ι)) :=
-  Set.disjoint_left.2 fun x hx hxΩ ↦ by
-    have := (mem_boxDomain.1 hxΩ i).1
-    rw [hΓ x hx] at this
-    exact lt_irrefl _ this
 
 /-- Along the line through `x` parallel to the `i`-th axis, the integral over the box is the
 integral over the `i`-th side when the other coordinates of `x` lie in the box, and `0`
 otherwise. -/
-theorem lintegral_indicator_boxDomain_toLp_update [DecidableEq ι] {a b : ι → ℝ} {i : ι}
+theorem lintegral_indicator_boxDomain_toLp_update [Fintype ι] [DecidableEq ι] {a b : ι → ℝ} {i : ι}
     (F : EuclideanSpace ℝ ι → ENNReal) (x : ι → ℝ) :
     ∫⁻ t, (boxDomain a b : Set (EuclideanSpace ℝ ι)).indicator F
         (WithLp.toLp 2 (Function.update x i t)) =
@@ -183,13 +113,14 @@ theorem lintegral_indicator_boxDomain_toLp_update [DecidableEq ι] {a b : ι →
 /-- **Comparison of integrals over a box along the lines parallel to one axis.** If `F, G ≥ 0` are
 continuous and the integral of `F` over each segment of the box parallel to the `i`-th axis is at
 most that of `G`, then `∫_Ω F ≤ ∫_Ω G`, for every additive Haar measure. -/
-theorem setIntegral_boxDomain_le [DecidableEq ι] {a b : ι → ℝ} {i : ι}
+theorem setIntegral_boxDomain_le [Finite ι] [DecidableEq ι] {a b : ι → ℝ} {i : ι}
     {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {F G : EuclideanSpace ℝ ι → ℝ}
     (hF : Continuous F) (hG : Continuous G) (hF0 : ∀ x, 0 ≤ F x) (hG0 : ∀ x, 0 ≤ G x)
     (h : ∀ x : ι → ℝ, (∀ j ≠ i, x j ∈ Ioo (a j) (b j)) →
       ∫⁻ t in Ioo (a i) (b i), ENNReal.ofReal (F (WithLp.toLp 2 (Function.update x i t))) ≤
         ∫⁻ t in Ioo (a i) (b i), ENNReal.ofReal (G (WithLp.toLp 2 (Function.update x i t)))) :
     ∫ x in boxDomain a b, F x ∂mu ≤ ∫ x in boxDomain a b, G x ∂mu := by
+  let := Fintype.ofFinite ι
   have hΩ : MeasurableSet (boxDomain a b : Set (EuclideanSpace ℝ ι)) :=
     (boxDomain a b).isOpen.measurableSet
   rw [← ENNReal.ofReal_le_ofReal_iff (setIntegral_nonneg hΩ fun x _ => hG0 x),
@@ -205,6 +136,8 @@ theorem setIntegral_boxDomain_le [DecidableEq ι] {a b : ι → ℝ} {i : ι}
   split_ifs with hx
   · exact h x hx
   · exact le_rfl
+
+variable [Fintype ι]
 
 /-- The rectangle `boxDomain a b` of the Euclidean plane is the preimage of
 `(a₀, b₀) × (a₁, b₁)` under the coordinates `TauCeti.euclideanPlaneEquivProd`. -/

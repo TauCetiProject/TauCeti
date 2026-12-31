@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.NoncommCoprod
+import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
@@ -19,8 +20,8 @@ times a scalar matrix. Consequently, a subspace stable under the special linear 
 and scalar matrices is stable under the general linear group.
 
 The factorization uses Mathlib's `ProjectiveSpecialLinearGroup.toPGL_surj_of_roots`
-when units have roots, and `ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed` over
-algebraically closed fields.
+when units have roots of degree the matrix size, as they do over algebraically closed fields
+(`TauCeti.IsAlgClosed.unitsIsRootableByNat`).
 The empty matrix index is included.
 
 The file also compares conjugacy of matrices under the two groups. By
@@ -35,8 +36,10 @@ type, including the empty and the one-element ones.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.exists_toGL_mul_scalar_eq`: over an algebraically closed field, an
-  invertible matrix is a determinant-one matrix times a scalar matrix.
+* `Matrix.GeneralLinearGroup.exists_toGL_mul_scalar_eq_of_roots` and
+  `Matrix.GeneralLinearGroup.exists_toGL_mul_scalar_eq`: when, in positive rank, units have roots
+  of degree the matrix size, and over an algebraically closed field, an invertible matrix is a
+  determinant-one matrix times a scalar matrix.
 * `Matrix.GeneralLinearGroup.orbit_conjAct_specialLinearGroup_eq_of_roots` and
   `Matrix.GeneralLinearGroup.orbit_conjAct_specialLinearGroup_eq`: when units have roots of degree
   the matrix size, and over an algebraically closed field, the `SL(n, K)`- and
@@ -132,16 +135,9 @@ variable [Field K] [IsAlgClosed K]
 matrix times a scalar matrix. This also holds for the empty matrix index. -/
 theorem exists_toGL_mul_scalar_eq (g : GL ι K) :
     ∃ (s : SpecialLinearGroup ι K) (z : Kˣ),
-      SpecialLinearGroup.toGL s * scalar ι z = g := by
-  classical
-  obtain ⟨s, hs⟩ := (ProjectiveSpecialLinearGroup.isoPSLOfAlgClosed
-    (n := ι) (F := K)).symm.surjective (ProjGenLinGroup.mk g)
-  have hs' : ProjectiveSpecialLinearGroup.toPGL s = ProjGenLinGroup.mk g := by
-    simpa using hs
-  induction s using QuotientGroup.induction_on with
-  | H s =>
-    obtain ⟨z, hz⟩ := ProjGenLinGroup.mk_eq_mk_iff.mp hs'
-    exact ⟨s, z, hz⟩
+      SpecialLinearGroup.toGL s * scalar ι z = g :=
+  g.exists_toGL_mul_scalar_eq_of_roots
+    fun _ ↦ IsRootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero
 
 /-- **`SL` and `GL` conjugacy agree over an algebraically closed field.** The conjugation orbit of
 a square matrix under `SL(n, K)` is its conjugation orbit under `GL(n, K)`: a conjugator `g` is a
