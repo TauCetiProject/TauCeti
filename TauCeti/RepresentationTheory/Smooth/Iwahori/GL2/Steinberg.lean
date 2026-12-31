@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.GeneralizedSteinberg
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.GL2.AtkinLehner
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Stabilizer
@@ -319,7 +319,8 @@ private theorem exists_rep_orbitFun_apply_mk (hϖ : IsUniformizer F ϖ)
   · have hϖ0 : 0 < valuation F (ϖ : F) := pos_iff_ne_zero.2 (by simp)
     have hpow : valuation F (ϖ : F) ^ n ≤ 1 :=
       pow_le_one₀ zero_le (hϖ.valuation_eq.trans_le uniformizer_lt_one.le)
-    obtain ⟨hle, hdet⟩ := (valuation F).mem_integralGL_integer_iff.1 hyK
+    obtain ⟨hle, hdet⟩ :=
+      (Valuation.integer.integers (valuation F)).mem_range_map_algebraMap_iff.1 hyK
     have h10 : valuation F (y 1 0) < 1 :=
       hy.trans_le ((mul_le_of_le_one_left' hpow).trans (hle 0 0))
     obtain ⟨h00, h01, -, h11⟩ := mem_map_iwahori_fin_two_iff.1 <|

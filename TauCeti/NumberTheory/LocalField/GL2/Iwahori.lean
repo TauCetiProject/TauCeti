@@ -10,13 +10,12 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AtkinLehner
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Uniformizer
-import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MkOfDetNeZero
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 
 /-!
 # The Iwahori subgroup of `GL₂` of a local field
@@ -115,28 +114,19 @@ the permutation matrix `s = (0 1; 1 0)`. -/
 theorem mem_map_iwahori_or_mem_doubleCoset {k : GL (Fin 2) F} (hk : k ∈ integralGL 𝒪[F] F (Fin 2)) :
     k ∈ 𝓘 ∨
       k ∈ DoubleCoset.doubleCoset (permutationGL (Equiv.swap 0 1)) (𝓘 : Set (GL (Fin 2) F)) 𝓘 := by
-  obtain ⟨hle, hdet⟩ := (valuation F).mem_integralGL_integer_iff.1 hk
-  rcases (hle 1 0).lt_or_eq with h | h
-  · exact .inl <| (valuation F).mem_map_iwahori_integer_iff.2
-      ⟨hle, by simp [Fin.forall_fin_two, h], hdet⟩
+  have hle : GL2Borel 𝒪[F] ≤ iwahori (Fin 2) 𝒪[F] :=
+    upperTriangularCongruenceSubgroup_bot.ge.trans
+      (upperTriangularCongruenceSubgroup_mono bot_le)
+  obtain ⟨k, rfl⟩ := hk
+  by_cases h : IsUnit (k 1 0)
   · right
-    have h0 : k 1 0 ≠ 0 := fun h0 ↦ by simp [h0] at h
-    have hd : k.val.det ≠ 0 := fun h0 ↦ by simp [h0] at hdet
-    refine DoubleCoset.mem_doubleCoset.2
-      ⟨GeneralLinearGroup.mkOfDetNeZero !![1, k 0 0 / k 1 0; 0, 1] (by simp),
-      mem_map_iwahori_fin_two_iff.2 ?_,
-      GeneralLinearGroup.mkOfDetNeZero !![k 1 0, k 1 1; 0, -k.val.det / k 1 0] (by simp [h0, hd]),
-      mem_map_iwahori_fin_two_iff.2 ?_, ?_⟩
-    · simp [GeneralLinearGroup.mkOfDetNeZero, h, hle]
-    · simp [GeneralLinearGroup.mkOfDetNeZero, h, hle, hdet]
-    · have hs : (permutationGL (Equiv.swap 0 1) : GL (Fin 2) F).val = !![0, 1; 1, 0] := by
-        ext i j
-        fin_cases i <;> fin_cases j <;> simp
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [hs, Matrix.mul_apply, GeneralLinearGroup.mkOfDetNeZero, det_fin_two]
-      all_goals field_simp
-      ring
+    obtain ⟨b, hb, b', hb', rfl⟩ :=
+      DoubleCoset.mem_doubleCoset.1 (GL2Borel.mem_doubleCoset_weyl_iff.2 h)
+    refine DoubleCoset.mem_doubleCoset.2 ⟨_, Subgroup.mem_map_of_mem _ (hle hb), _,
+      Subgroup.mem_map_of_mem _ (hle hb'), ?_⟩
+    rw [map_mul, map_mul, gl2WeylElement_eq_permutationGL_swap, map_permutationGL]
+  · refine .inl (Subgroup.mem_map_of_mem _ (mem_upperTriangularCongruenceSubgroup_iff.2 ?_))
+    simpa [Fin.forall_fin_two] using h
 
 /-- Conjugation by `diag(t, 1)` multiplies the upper right entry by `t` and the lower left entry by
 `t⁻¹`, which gives the condition for the conjugate to lie in the Iwahori subgroup. -/
@@ -156,24 +146,20 @@ theorem exists_eq_mul_diagonal_conj_mem_map_iwahori {t : Fˣ} (ht : valuation F 
       GeneralLinearGroup.diagonal ![t, 1] * a * (GeneralLinearGroup.diagonal ![t, 1])⁻¹ ∈ 𝓘 ∧
       ∀ n : ℕ, (GeneralLinearGroup.diagonal ![t, 1] ^ n)⁻¹ * b *
         GeneralLinearGroup.diagonal ![t, 1] ^ n ∈ 𝓘 := by
-  have hdet := ((valuation F).mem_map_iwahori_integer_iff.1 hc).2.2
-  obtain ⟨_h00, h01, h10, h11⟩ := mem_map_iwahori_fin_two_iff.1 hc
-  have h0 : c 1 1 ≠ 0 := fun h0 ↦ by simp [h0] at h11
-  have hd : c.val.det ≠ 0 := fun h0 ↦ by simp [h0] at hdet
-  refine ⟨GeneralLinearGroup.mkOfDetNeZero !![c.val.det / c 1 1, c 0 1; 0, c 1 1]
-      (by simp [h0, hd]),
-    GeneralLinearGroup.mkOfDetNeZero !![1, 0; c 1 0 / c 1 1, 1] (by simp), ?_, ?_, fun n ↦ ?_⟩
-  · ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, GeneralLinearGroup.mkOfDetNeZero, det_fin_two]
-    all_goals field_simp
-    ring
-  · rw [diagonal_vec2_one_mul_mul_inv_mem_map_iwahori_iff]
-    simpa [GeneralLinearGroup.mkOfDetNeZero, hdet, h11] using
-      (mul_le_of_le_one_left' ht).trans h01
-  · simp only [← map_pow, mem_map_iwahori_fin_two_iff, diagGL_inv_mul_mul_apply]
-    simpa [GeneralLinearGroup.mkOfDetNeZero, h11] using
-      mul_lt_one_of_lt_of_le h10 (pow_le_one₀ zero_le ht)
+  obtain ⟨c, hc, rfl⟩ := hc
+  obtain ⟨a, ha, b, hb, ha', hb', rfl⟩ := exists_eq_blockUnitriangular_mul_blockTriangular
+    (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge hc OrderDual.toDual
+  have ha0 : a 1 0 = 0 := ha'.blockTriangular <|
+    OrderDual.toDual_lt_toDual.2 (OrderDual.toDual_lt_toDual.2 Fin.zero_lt_one)
+  have hb0 : b 0 1 = 0 := hb' (OrderDual.toDual_lt_toDual.2 Fin.zero_lt_one)
+  obtain ⟨a00, a01, -, a11⟩ := mem_map_iwahori_fin_two_iff.1 (Subgroup.mem_map_of_mem _ ha)
+  obtain ⟨b00, -, b10, b11⟩ := mem_map_iwahori_fin_two_iff.1 (Subgroup.mem_map_of_mem _ hb)
+  refine ⟨_, _, map_mul _ _ _, ?_, fun n ↦ ?_⟩
+  · rw [diagonal_vec2_one_mul_mul_inv_mem_map_iwahori_iff, map_mul]
+    exact ⟨a00, (mul_le_of_le_one_left' ht).trans a01, by simp [ha0], a11⟩
+  · rw [GeneralLinearGroup.map_apply] at b00 b10 b11
+    simp only [← map_pow, mem_map_iwahori_fin_two_iff, diagGL_inv_mul_mul_apply]
+    simpa [hb0, b00, b11] using mul_lt_one_of_lt_of_le b10 (pow_le_one₀ zero_le ht)
 
 section LocalField
 
