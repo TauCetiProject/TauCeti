@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Cover
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Projective
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.TensorProduct
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Transport
