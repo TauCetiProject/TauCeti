@@ -112,6 +112,32 @@ variable {μ : Measure ℝ} {p q : ℝ[X]}
 theorem pairing_def (μ : Measure ℝ) (p q : ℝ[X]) :
     pairing μ p q = ∫ x, p.eval x * q.eval x ∂μ := (rfl)
 
+/-- The pairing of `μ + ν` is the sum of the pairings of `μ` and of `ν`, at two polynomials whose
+product is integrable for both measures. -/
+theorem pairing_add_measure {ν : Measure ℝ}
+    (hμ : Integrable (fun x ↦ p.eval x * q.eval x) μ)
+    (hν : Integrable (fun x ↦ p.eval x * q.eval x) ν) :
+    pairing (μ + ν) p q = pairing μ p q + pairing ν p q := by
+  simp only [pairing_def, integral_add_measure hμ hν]
+
+open scoped ENNReal in
+/-- The pairing of the weighted point mass `c δ_a` is `c p(a) q(a)`; for `c = ∞` it is the junk
+value `0`. -/
+@[simp]
+theorem pairing_smul_dirac (c : ℝ≥0∞) (a : ℝ) (p q : ℝ[X]) :
+    pairing (c • Measure.dirac a) p q = c.toReal * (p.eval a * q.eval a) := by
+  rw [pairing_def, integral_smul_measure, integral_dirac, smul_eq_mul]
+
+/-- The sum of an orthogonality measure and a measure with finite moments is an orthogonality
+measure. -/
+theorem IsOrthogonalityMeasure.add {ν : Measure ℝ}
+    (hμ : IsOrthogonalityMeasure μ)
+    (hν : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) ν) : IsOrthogonalityMeasure (μ + ν) where
+  integrable_pow k := (hμ.integrable_pow k).add_measure (hν k)
+  support_infinite := by
+    rw [Measure.support_add]
+    exact hμ.support_infinite.mono Set.subset_union_left
+
 /-! ## The pairing -/
 
 section Pairing
@@ -176,6 +202,15 @@ theorem integrable_eval_mul_eval (p q : ℝ[X]) :
     Integrable (fun x => p.eval x * q.eval x) μ := by
   simpa only [eval_mul, id] using
     TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint (p * q)
+
+open scoped ENNReal NNReal in
+/-- With finite moments, the pairing of `μ + M δ_a` is `⟨p, q⟩ + M p(a) q(a)`. -/
+theorem pairing_add_smul_dirac (a : ℝ) (M : ℝ≥0) (p q : ℝ[X]) :
+    pairing (μ + (M : ℝ≥0∞) • Measure.dirac a) p q =
+      pairing μ p q + M * (p.eval a * q.eval a) := by
+  rw [pairing_add_measure (integrable_eval_mul_eval hint p q)
+    (integrable_eval_mul_eval (integrable_pow_smul_dirac M a) p q), pairing_smul_dirac,
+    ENNReal.coe_toReal]
 
 /-- With finite moments, every polynomial lies in `Lᵖ(μ)` for every finite exponent `p`. -/
 theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=

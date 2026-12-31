@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Algebra.Polynomial.Sequence
-import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 /-!
 # Orthogonal systems, their constants and the orthonormal polynomials
@@ -114,6 +114,20 @@ noncomputable def orthonormal (μ : Measure ℝ) (n : ℕ) : ℝ[X] :=
 theorem normSq_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
     normSq μ p n = pairing μ (p n) (p n) := (rfl)
 
+/-- Pairing the monic orthogonal polynomial of degree `n` with any monic polynomial of
+degree `n` gives its squared norm, since their leading terms cancel. -/
+theorem pairing_monic_eq_normSq (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ)
+    {n : ℕ} (hq : IsMonicOfDegree q n) :
+    pairing μ (monic μ n) q = normSq μ (monic μ) n := by
+  by_cases hn : n = 0
+  · subst n
+    simp [isMonicOfDegree_zero_iff.mp hq, normSq_def]
+  have hdeg : (q - monic μ n).natDegree < n :=
+    hq.natDegree_sub_lt hn ⟨natDegree_monic μ n, monic_monic μ n⟩
+  have h := pairing_monic_eq_zero hint hdeg
+  rw [pairing_sub_right hint, sub_eq_zero] at h
+  exact h
+
 /-- `h'_n` is the integral of `x p_n(x)²`. -/
 theorem normSqX_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) :
     normSqX μ p n = ∫ x, x * (p n).eval x ^ 2 ∂μ := (rfl)
@@ -143,24 +157,12 @@ vanishes, so do all later ones: `monic μ k` vanishes on the support, and `monic
 theorem normSq_monic_eq_zero_of_le
     (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {k n : ℕ} (hk : normSq μ (monic μ) k = 0)
     (hkn : k ≤ n) : normSq μ (monic μ) n = 0 := by
-  rcases hkn.eq_or_lt with rfl | hlt
-  · exact hk
   have hvan := (pairing_self_eq_zero_iff hint).1 ((normSq_def μ (monic μ) k).symm.trans hk)
-  have hdeg : (monic μ n - X ^ (n - k) * monic μ k).natDegree < n := by
-    refine IsMonicOfDegree.natDegree_sub_lt (by omega) ⟨natDegree_monic μ n, monic_monic μ n⟩ ?_
+  have hq : IsMonicOfDegree (X ^ (n - k) * monic μ k) n := by
     simpa [Nat.sub_add_cancel hkn] using
       (isMonicOfDegree_X_pow ℝ (n - k)).mul ⟨natDegree_monic μ k, monic_monic μ k⟩
-  -- split the second argument as `(monic μ n - X ^ (n - k) * monic μ k) + X ^ (n - k) * monic μ k`
-  have h1 : pairing μ (monic μ n) (monic μ n - X ^ (n - k) * monic μ k) = 0 :=
-    pairing_monic_eq_zero hint hdeg
-  have h2 : pairing μ (monic μ n) (X ^ (n - k) * monic μ k) = 0 := by
-    rw [pairing_comm]
-    exact pairing_eq_zero_of_forall_mem_support (fun x hx => by simp [hvan x hx]) _
-  calc normSq μ (monic μ) n
-      = pairing μ (monic μ n)
-          (monic μ n - X ^ (n - k) * monic μ k + X ^ (n - k) * monic μ k) := by
-        rw [normSq_def, sub_add_cancel]
-    _ = 0 := by rw [pairing_add_right hint, h1, h2, add_zero]
+  rw [← pairing_monic_eq_normSq hint hq, pairing_comm]
+  exact pairing_eq_zero_of_forall_mem_support (fun x hx => by simp [hvan x hx]) _
 
 /-- **Vanishing of the squared norms.** For a measure with finite moments, the squared norm
 `h_n = ⟨p_n, p_n⟩` of `p_n = monic μ n` vanishes exactly when the support of `μ` has at most `n`
