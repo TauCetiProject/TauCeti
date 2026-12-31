@@ -124,10 +124,14 @@ theorem isClassicalSolution_and_apply_zero_of_tendstoUniformlyOn_friedrichsIter
       hk0 hM hU ⟨le_rfl, by linarith⟩ x) ?_
     simpa only [zero_div, Nat.floor_zero, friedrichsIter_zero, hv₀, Function.comp_def] using
       (hu₀.tendsto x).comp (tendsto_gridPoint_interpIndex hh' hh0 x)
-  refine ⟨LinearSystem.isClassicalSolution_of_eq_add_integral hA0 (lt_add_one T) hA hB hF hu hw
+  have hsub : Icc 0 T ×ˢ univ ⊆ Icc 0 (T + 1) ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n))) :=
+    prod_mono (Icc_subset_Icc_right (by linarith)) subset_rfl
+  refine ⟨LinearSystem.isClassicalSolution_of_eq_add_integral hA0 (fun i ↦ (hA i).mono hsub)
+    (hB.mono hsub) (hF.mono hsub) (hu.mono hsub) (fun i ↦ (hw i).mono hsub)
     (fun t ht x ↦ eq_add_integral_of_tendstoUniformlyOn_friedrichsIter hn hμ hh0 hM ha hb hg
-      hA hB hF hU hW ht x)
-    (fun t ht x i ↦ hasDerivAt_of_tendstoUniformlyOn_timeInterp hh hh0 hU (hW i) ht x), hu0⟩
+      hA hB hF hU hW ⟨ht.1, by linarith [ht.2]⟩ x)
+    (fun t ht x i ↦ hasDerivAt_of_tendstoUniformlyOn_timeInterp hh hh0 hU (hW i)
+      ⟨ht.1, by linarith [ht.2]⟩ x), hu0⟩
 
 /-- Existence under explicit bounds: a mesh ratio satisfying the CFL condition, bounds of order
 at most `n + 3` on the entries of the coefficients and on the data, and data vanishing outside
