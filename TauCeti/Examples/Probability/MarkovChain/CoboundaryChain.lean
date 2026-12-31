@@ -7,32 +7,28 @@ module
 
 public import TauCeti.Examples.Probability.MarkovChain.WeakLumpability
 public import TauCeti.Probability.Kernel.Matrix.Invariance
-public import TauCeti.Probability.MarkovChain.Examples.Cycle
 public import TauCeti.Probability.MarkovChain.RegenerativeVariance
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import TauCeti.Probability.MarkovChain.Primitive
 
 /-!
-# Examples: when the regenerative variance vanishes
+# Example: a nonconstant function with regenerative variance zero
 
 The regenerative variance of a function `f` vanishes exactly when `f - ∫ f ∂π` is a coboundary along
 the transitions: `f y - ∫ f ∂π = u y - u z` whenever the chain can step from `y` to `z`
-(`ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_zero_iff`). Two finite chains
-illustrate this.
+(`ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_zero_iff`). The chain on `{0, 1, 2}`
+with steps `0 → 1 → 2`, and from `2` to `0` or `1` with probability `1/2` each, illustrates this. It
+is irreducible and aperiodic, with invariant law `(1/5, 2/5, 2/5)`, which is also the law
+`TauCeti.Examples.WeakLumpability.irreversibleLaw` of another example, reused here.
 
-* The chain on `{0, 1, 2}` with steps `0 → 1 → 2` and from `2` to `0` or `1` with probability `1/2`
-  each is irreducible and aperiodic, with invariant law `(1/5, 2/5, 2/5)`. This is also the law
-  `TauCeti.Examples.WeakLumpability.irreversibleLaw` of another example, which is reused here. For
-  every `f` the regenerative variance is `2 (2 f 0 - f 1 - f 2) ^ 2 / 125`
-  (`regenerativeVariance_coboundaryChain`). It is `8/125` for the indicator of `0`, and it vanishes
-  for `f = (0, 1, -1)`, which is not constant. For that `f` the function `u = (0, 0, -1)` is the
-  first-entrance solution of the Poisson equation at `0`
+* For every `f` the regenerative variance is `2 (2 f 0 - f 1 - f 2) ^ 2 / 125`
+  (`regenerativeVariance_coboundaryChain`), which is `8/125` for the indicator of `0`.
+* It vanishes for `f = (0, 1, -1)`, which is not constant. For that `f` the function
+  `u = (0, 0, -1)` is the first-entrance solution of the Poisson equation at `0`
   (`poissonSolution_coboundaryChain_zero`), and almost surely
   `∑_{k < n} f (X k) = u (X 0) - u (X n)` for all `n` (`ae_sum_range_coboundaryChain`), so the sums
   stay bounded.
-* For the deterministic cycle on `n` states every `f` has regenerative variance `0`
-  (`regenerativeVariance_cycleKernel`): the only excursion is the whole cycle.
 
 ## References
 
@@ -57,6 +53,11 @@ open WeakLumpability (irreversibleLaw irreversibleLaw_singleton irreversibleWeig
 /-- The transition matrix with steps `0 → 1 → 2` and a fair choice between `0` and `1` from `2`. -/
 def coboundaryMatrix : Matrix (Fin 3) (Fin 3) ℝ≥0 :=
   !![0, 1, 0; 0, 0, 1; 1 / 2, 1 / 2, 0]
+
+/-- The entries of `coboundaryMatrix`. -/
+theorem coboundaryMatrix_apply (i j : Fin 3) :
+    coboundaryMatrix i j = !![0, 1, 0; 0, 0, 1; 1 / 2, 1 / 2, 0] i j :=
+  (rfl)
 
 /-- The matrix `coboundaryMatrix` is row-stochastic. -/
 theorem coboundaryMatrix_mem_rowStochastic :
@@ -95,27 +96,21 @@ theorem integral_coboundaryChain (f : Fin 3 → ℝ) (i : Fin 3) :
   fin_cases i <;> simp [Fin.sum_univ_three, coboundaryMatrix]
   ring
 
-/-- The chain `coboundaryChain` is irreducible. -/
-instance : Kernel.IsIrreducible Measure.count coboundaryChain := by
-  -- Every state reaches every state in one, two or three steps.
-  refine Kernel.isIrreducible_count_iff_forall_reaches.2 fun i j => (Kernel.reaches_def i j).2
-    ⟨!![3, 1, 2; 2, 2, 1; 1, 1, 2] i j, ?_⟩
+/-- From every state `coboundaryChain` can be at every state after five steps. -/
+private theorem isPrimitive_transitionMatrix_coboundaryChain :
+    coboundaryChain.transitionMatrix.IsPrimitive := by
+  refine Kernel.isPrimitive_transitionMatrix_iff_exists_pos_pow.2 ⟨5, by norm_num, fun i j => ?_⟩
   rw [← Kernel.transitionMatrix_pow_apply_pos_iff]
   fin_cases i <;> fin_cases j <;>
-    simp [pow_succ, Matrix.mul_apply, Fin.sum_univ_three, coboundaryMatrix]
+    norm_num [pow_succ, Matrix.mul_apply, Fin.sum_univ_three, coboundaryMatrix]
 
-/-- The chain `coboundaryChain` is aperiodic: it can return to `1` in two steps and in three. -/
-theorem isAperiodic_coboundaryChain : coboundaryChain.IsAperiodic := by
-  have h2 : 0 < (coboundaryChain ^ 2) 1 {1} := by
-    rw [← Kernel.transitionMatrix_pow_apply_pos_iff]
-    simp [pow_succ, Matrix.mul_apply, Fin.sum_univ_three, coboundaryMatrix]
-  have h3 : 0 < (coboundaryChain ^ 3) 1 {1} := by
-    rw [← Kernel.transitionMatrix_pow_apply_pos_iff]
-    simp [pow_succ, Matrix.mul_apply, Fin.sum_univ_three, coboundaryMatrix]
-  have hd2 := Kernel.period_dvd_of_mem_returnLengths (Kernel.mem_returnLengths.2 ⟨two_pos, h2⟩)
-  have hd3 := Kernel.period_dvd_of_mem_returnLengths (Kernel.mem_returnLengths.2 ⟨three_pos, h3⟩)
-  exact (Kernel.isAperiodic_iff_period_eq_one 1).2
-    (Nat.dvd_one.1 ((Nat.dvd_add_right hd2).1 hd3))
+/-- The chain `coboundaryChain` is irreducible. -/
+instance : Kernel.IsIrreducible Measure.count coboundaryChain :=
+  (Kernel.isPrimitive_transitionMatrix_iff.1 isPrimitive_transitionMatrix_coboundaryChain).1
+
+/-- The chain `coboundaryChain` is aperiodic. -/
+theorem isAperiodic_coboundaryChain : coboundaryChain.IsAperiodic :=
+  (Kernel.isPrimitive_transitionMatrix_iff.1 isPrimitive_transitionMatrix_coboundaryChain).2
 
 /-! ### The Poisson equation and the regenerative variance -/
 
@@ -125,15 +120,12 @@ theorem poissonSolution_coboundaryChain (f : Fin 3 → ℝ) (x y : Fin 3) :
     coboundaryChain.poissonSolution irreversibleLaw f x y =
       (![0, 2 * (f 1 + f 2 - 2 * f 0), 4 * f 2 - 3 * f 0 - f 1] y -
         ![0, 2 * (f 1 + f 2 - 2 * f 0), 4 * f 2 - 3 * f 0 - f 1] x) / 5 := by
-  -- The solution vanishes at `x`, and the Poisson equation gives its other two values.
-  have hx := coboundaryChain.poissonSolution_self irreversibleLaw f x
-  have h := invariant_coboundaryChain.poissonSolution_sub_integral (f := f) .of_finite x
-  generalize coboundaryChain.poissonSolution irreversibleLaw f x = s at hx h ⊢
-  have h0 := h 0
-  have h1 := h 1
-  simp [integral_coboundaryChain, integral_irreversibleLaw] at h0 h1
-  suffices s y - s x = _ by rwa [hx, sub_zero] at this
-  fin_cases x <;> fin_cases y <;> simp <;> linarith only [h0, h1]
+  rw [sub_div]
+  refine invariant_coboundaryChain.poissonSolution_eq_sub (h := fun z =>
+    ![0, 2 * (f 1 + f 2 - 2 * f 0), 4 * f 2 - 3 * f 0 - f 1] z / 5) .of_finite (fun z => ?_) x y
+  -- It remains to check the Poisson equation for `h` at the three states.
+  rw [integral_coboundaryChain, integral_irreversibleLaw]
+  fin_cases z <;> simp <;> ring
 
 /-- **The regenerative variance of `coboundaryChain`.** For every `f`, and from each of the three
 reference states, it is `2 (2 f 0 - f 1 - f 2) ^ 2 / 125`. -/
@@ -177,19 +169,5 @@ theorem ae_sum_range_coboundaryChain (ν : Measure (Fin 3)) :
     ((coboundaryChain.isRecurrent_of_finite 0).memLp_two_cycleSum_of_finite_support
       (Set.toFinite _)) (regenerativeVariance_coboundaryChain_eq_zero 0) ν
   simpa [poissonSolution_coboundaryChain_zero, integral_irreversibleLaw] using h
-
-/-! ### The deterministic cycle -/
-
-/-- **On a deterministic cycle every regenerative variance vanishes.** For the chain
-`0 → 1 → ⋯ → n - 1 → 0`, every `f` and every reference state. -/
-theorem regenerativeVariance_cycleKernel {n : ℕ} [NeZero n] (f : Fin n → ℝ) (x : Fin n) :
-    (cycleKernel n).regenerativeVariance (uniformOn Set.univ) f x = 0 := by
-  have hπ := cycleKernel_invariant_uniformOn n
-  rw [hπ.regenerativeVariance_eq_integral_sq_sub_sq
-    (((cycleKernel n).isRecurrent_of_finite x).memLp_two_cycleSum_of_finite_support
-      (Set.toFinite _)), integral_sub .of_finite .of_finite, sub_eq_zero]
-  -- Averaging over a row is evaluation at the next state, so it commutes with squaring.
-  rw [← hπ.integral_integral .of_finite]
-  simp
 
 end TauCeti.Examples.CoboundaryChain

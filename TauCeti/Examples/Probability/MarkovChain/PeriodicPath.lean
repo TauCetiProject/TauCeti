@@ -16,6 +16,7 @@ import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.MarkovChain.Autocovariance
 import TauCeti.Probability.MarkovChain.MarkovProperty
 import TauCeti.Probability.MarkovChain.Primitive
+import TauCeti.Probability.MarkovChain.Reachability
 import TauCeti.Probability.MarkovChain.RegenerativeVariance.Autocovariance
 import TauCeti.Topology.UnitInterval.Half
 
@@ -24,11 +25,11 @@ import TauCeti.Topology.UnitInterval.Half
 
 The simple random walk on the path `0 – 1 – 2` moves from either end to the middle state `1`, and
 from `1` to each end with probability `1/2`. It is irreducible with invariant law
-`(1/4, 1/2, 1/4)`, and it has period two, so its law at time `n` does not converge. The limit
-theorems for countable Markov chains need no aperiodicity, and every quantity in them is explicit
-for this chain. It is the walk of the electrical network
-`TauCeti.Examples.ElectricalNetworkCommuteTime.unitPath`, with unit conductances on the two edges,
-and the invariant law is the stationary measure of that network.
+`(1/4, 1/2, 1/4)`, and it has period two, so its law at time `n` does not converge when it is
+started at a fixed state. The central limit theorem and the formulas for the regenerative variance
+need no aperiodicity, and every quantity in them is explicit for this chain. It is the walk of the
+electrical network `TauCeti.Examples.ElectricalNetworkCommuteTime.unitPath`, with unit conductances
+on the two edges, and the invariant law is the stationary measure of that network.
 
 * For every `f` the regenerative variance is `(f 0 - f 2) ^ 2 / 8`, from each of the three
   reference states (`regenerativeVariance_unitPath`). An excursion from `1` visits one of the two
@@ -36,9 +37,9 @@ and the invariant law is the stationary measure of that network.
 * From every initial law the number of visits to `0` before time `n`, centred by `n / 4` and divided
   by `√n`, converges in law to `N(0, 1/8)`
   (`tendstoInDistribution_visitCount_zero_unitPath`).
-* This is consistent with the exact law of that number. For the chain started at `0` it is one plus
-  a binomial count of `⌊(n - 1) / 2⌋` fair trials (`hasLaw_visitCount_zero_unitPath`), of variance
-  `⌊(n - 1) / 2⌋ / 4` (`variance_visitCount_zero_unitPath`).
+* This is consistent with the exact law of that number. For the chain started at `0` and `n ≥ 1` it
+  is one plus a binomial count of `⌊(n - 1) / 2⌋` fair trials (`hasLaw_visitCount_zero_unitPath`),
+  of variance `⌊(n - 1) / 2⌋ / 4` (`variance_visitCount_zero_unitPath`).
 * For `f` the difference of the indicators of the ends, the autocovariances of the stationary chain
   are `1/2` at lag `0` and `0` at every other lag (`covariance_unitPath`), so their series
   converges although the chain is periodic, and its sum `1/2` is the regenerative variance.
@@ -111,15 +112,12 @@ theorem poissonSolution_unitPath (f : Fin 3 → ℝ) (x y : Fin 3) :
     unitPath.walk.poissonSolution unitPath.stationaryMeasure f x y =
       (if y = 1 then 0 else f y - (f 0 + 2 * f 1 + f 2) / 4) -
         if x = 1 then 0 else f x - (f 0 + 2 * f 1 + f 2) / 4 := by
-  -- The solution vanishes at `x`, and the Poisson equation gives its other two values.
-  have hx := unitPath.walk.poissonSolution_self unitPath.stationaryMeasure f x
-  have h := unitPath.invariant_walk.poissonSolution_sub_integral (f := f) .of_finite x
-  generalize unitPath.walk.poissonSolution unitPath.stationaryMeasure f x = s at hx h ⊢
-  have h0 := h 0
-  have h2 := h 2
-  simp [integral_walk_unitPath, integral_stationaryMeasure_unitPath] at h0 h2
-  suffices s y - s x = _ by rwa [hx, sub_zero] at this
-  fin_cases x <;> fin_cases y <;> simp <;> linarith only [h0, h2]
+  refine unitPath.invariant_walk.poissonSolution_eq_sub (h := fun z =>
+    if z = 1 then 0 else f z - (f 0 + 2 * f 1 + f 2) / 4) .of_finite (fun z => ?_) x y
+  -- It remains to check the Poisson equation for `h` at the three states.
+  rw [integral_walk_unitPath, integral_stationaryMeasure_unitPath]
+  fin_cases z <;> simp
+  ring
 
 /-- **The regenerative variance on the path.** For every `f`, and from each of the three reference
 states, it is `(f 0 - f 2) ^ 2 / 8`. -/
@@ -179,19 +177,17 @@ private theorem map_visitCount_add_two {i : Fin 3} (hi : i ≠ 1) (n : ℕ) :
           fun w => visitCount w 0 n).map (· + if i = 0 then 1 else 0) := by
   have hm : Measurable fun w : ℕ → Fin 3 => visitCount w 0 n :=
     measurable_visitCount 0 n (measurableSet_singleton _)
-  -- The first step leads to the middle state, which leaves a walk seen from time `2`.
-  have h1 : ∀ᵐ w ∂markovChainLaw (Measure.dirac i) unitPath.walk, w 1 = 1 := by
-    have hκ : (markovChainLaw (Measure.dirac i) unitPath.walk).map (fun w => w 1) =
-        Measure.dirac 1 := by
-      rw [Measure.markovChainLaw_map_eval, pow_one, Measure.dirac_bind (Kernel.measurable _)]
-      refine Measure.ext_of_measureReal_singleton fun j => ?_
-      fin_cases i <;> fin_cases j <;> simp_all
-    refine ae_of_ae_map (p := (· = 1)) (measurable_pi_apply 1).aemeasurable ?_
-    simp [hκ, ae_dirac_eq]
   have hcount : (fun w : ℕ → Fin 3 => visitCount w 0 (n + 2)) =ᵐ[markovChainLaw
       (Measure.dirac i) unitPath.walk] (· + if i = 0 then 1 else 0) ∘ (fun w => visitCount w 0 n) ∘
         (shift (Fin 3))^[2] := by
-    filter_upwards [markovChainLaw_dirac_ae_apply_zero unitPath.walk i, h1] with w hw0 hw1
+    filter_upwards [markovChainLaw_dirac_ae_apply_zero unitPath.walk i,
+      unitPath.walk.ae_forall_apply_singleton_ne_zero (Measure.dirac i)] with w hw0 hstep
+    -- The first step leads to the middle state, which leaves a walk seen from time `2`.
+    have hw1 : w 1 = 1 := by
+      have h := (measureReal_ne_zero_iff).2 (hstep 0)
+      rw [hw0, zero_add, measureReal_walk_unitPath_singleton] at h
+      generalize w 1 = j at h ⊢
+      fin_cases i <;> fin_cases j <;> simp at hi h ⊢
     have hshift : (shift (Fin 3))^[2] w = fun k => w (2 + k) :=
       funext fun k => by rw [shift_iterate_apply, add_comm]
     rw [add_comm n, visitCount_add, Function.comp_apply, Function.comp_apply, hshift,
@@ -241,7 +237,8 @@ theorem hasLaw_visitCount_zero_unitPath (n : ℕ) :
     (map_visitCount_unitPath n).1⟩
 
 /-- For the walk started at `0`, the number of visits to `0` before time `n` has variance
-`⌊(n - 1) / 2⌋ / 4`, that of `⌊(n - 1) / 2⌋` fair trials. -/
+`⌊(n - 1) / 2⌋ / 4`, that of `⌊(n - 1) / 2⌋` fair trials. The subtraction `n - 1` is truncated, so
+the variance is `0` at `n = 0`, where there are no visits. -/
 theorem variance_visitCount_zero_unitPath (n : ℕ) :
     Var[fun w => (visitCount w 0 n : ℝ); markovChainLaw (Measure.dirac 0) unitPath.walk] =
       ((n - 1) / 2 : ℕ) / 4 := by
