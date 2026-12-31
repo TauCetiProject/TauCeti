@@ -485,16 +485,12 @@ private theorem iSup_isotypicComponent_le_ker {V' : Type*} [AddCommGroup V'] [Mo
     have := U.property.1
     isotypicProjection_apply_eq_zero_of_mem U.property.2 (f.apply_mem_isotypicComponent_of_mem hv)
 
-/-- The kernel of the `σ`-isotypic projection is the sum of the isotypic components of the
-irreducible subrepresentations which are not equivalent to `σ`. -/
-theorem isotypicProjection_apply_eq_zero_iff {v : V} :
-    ρ.isotypicProjection σ v = 0 ↔
-      v ∈ ⨆ U : {U : Subrepresentation ρ //
+/-- A vector differs from its `σ`-isotypic projection by an element of the sum of the isotypic
+components of the irreducible subrepresentations which are not equivalent to `σ`. -/
+private theorem sub_isotypicProjection_apply_mem_iSup (v : V) :
+    v - ρ.isotypicProjection σ v ∈ ⨆ U : {U : Subrepresentation ρ //
           U.toRepresentation.IsIrreducible ∧ IsEmpty (σ.Equiv U.toRepresentation)},
         ρ.isotypicComponent U.val.toRepresentation := by
-  refine ⟨fun h ↦ ?_, fun hv ↦ iSup_isotypicComponent_le_ker (.id ρ) hv⟩
-  rw [← sub_zero v, ← h]
-  clear h
   have htop := iSup_isotypicComponent_eq_top (ρ := ρ) (σ := fun U : {U : Subrepresentation ρ //
     U.toRepresentation.IsIrreducible} ↦ U.val.toRepresentation) fun U hU ↦ ⟨⟨U, hU⟩, ⟨.refl _⟩⟩
   have hv := Submodule.eq_top_iff'.1 htop v
@@ -504,12 +500,24 @@ theorem isotypicProjection_apply_eq_zero_iff {v : V} :
     obtain hU | ⟨⟨e⟩⟩ := isEmpty_or_nonempty (σ.Equiv U.val.toRepresentation)
     · rw [isotypicProjection_apply_eq_zero_of_mem hU hx, sub_zero]
       exact Submodule.mem_iSup_of_mem ⟨U.val, U.property, hU⟩ hx
-    · rw [(ρ.isotypicProjection_apply_eq_self_iff σ).2 ((isotypicComponent_congr e).ge hx), sub_self]
+    · rw [(ρ.isotypicProjection_apply_eq_self_iff σ).2 ((isotypicComponent_congr e).ge hx),
+        sub_self]
       exact zero_mem _
   | zero => simp
   | add x y _ _ hx hy =>
     rw [map_add, add_sub_add_comm]
     exact add_mem hx hy
+
+/-- The kernel of the `σ`-isotypic projection is the sum of the isotypic components of the
+irreducible subrepresentations which are not equivalent to `σ`. -/
+theorem isotypicProjection_apply_eq_zero_iff {v : V} :
+    ρ.isotypicProjection σ v = 0 ↔
+      v ∈ ⨆ U : {U : Subrepresentation ρ //
+          U.toRepresentation.IsIrreducible ∧ IsEmpty (σ.Equiv U.toRepresentation)},
+        ρ.isotypicComponent U.val.toRepresentation :=
+  ⟨fun h ↦ by
+    simpa only [h, sub_zero] using sub_isotypicProjection_apply_mem_iSup (ρ := ρ) (σ := σ) v,
+    fun hv ↦ iSup_isotypicComponent_le_ker (.id ρ) hv⟩
 
 variable (σ)
 
@@ -519,7 +527,7 @@ theorem apply_isotypicProjection_apply {V' : Type*} [AddCommGroup V'] [Module k 
     (v : V) : f (ρ.isotypicProjection σ v) = ρ'.isotypicProjection σ (f v) := by
   -- `f` maps the kernel into the kernel, since it preserves the other isotypic components.
   have h : ρ'.isotypicProjection σ (f (v - ρ.isotypicProjection σ v)) = 0 :=
-    iSup_isotypicComponent_le_ker f (isotypicProjection_apply_eq_zero_iff.1 (by simp))
+    iSup_isotypicComponent_le_ker f (sub_isotypicProjection_apply_mem_iSup v)
   rw [map_sub, map_sub, (ρ'.isotypicProjection_apply_eq_self_iff σ).2
     (f.apply_mem_isotypicComponent_of_mem (ρ.isotypicProjection_apply_mem σ v))] at h
   exact (sub_eq_zero.1 h).symm
