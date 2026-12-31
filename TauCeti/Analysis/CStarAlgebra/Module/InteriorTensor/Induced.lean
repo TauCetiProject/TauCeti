@@ -43,6 +43,9 @@ makes `⟨t, (1 ⊗ R²) t⟩ = ⟨(1 ⊗ R) t, (1 ⊗ R) t⟩` positive.
   `lTensor_one`, `lTensor_zero`, `lTensor_add`, `lTensor_sub`, `lTensor_smul`.
 * `TauCeti.InteriorTensorProduct.rTensorStarAlgHom`: the unital `⋆`-homomorphism
   `L_B(E) →⋆ₐ[ℂ] L_A(E ⊗_B F)`, `T ↦ T ⊗ 1`.
+* `NonUnitalStarAlgHom.rTensorAction φ ψ`: the left action `b ↦ φ b ⊗ 1` of `B` on
+  `F ⊗_C G`, with the intertwining relations `rTensor_comp_rTensorAction` and
+  `lTensor_comp_rTensorAction`.
 
 ## References
 
@@ -488,6 +491,56 @@ theorem lTensor_smul (c : ℂ) {S : AdjointableMap A F F'}
   AdjointableMap.toContinuousLinearMap_injective <| ext fun x y => by simp [tmul_smul]
 
 end LTensor
+
+section Action
+
+variable {A B C F F' G G' : Type*}
+  [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NonUnitalNonAssocSemiring B] [DistribMulAction ℂ B] [Star B]
+  [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul Cᵐᵒᵖ F] [CStarModule Cᵐᵒᵖ F] [CompleteSpace F]
+  [NormedAddCommGroup F'] [NormedSpace ℂ F'] [SMul Cᵐᵒᵖ F'] [CStarModule Cᵐᵒᵖ F']
+  [CompleteSpace F']
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
+  [NormedAddCommGroup G'] [NormedSpace ℂ G'] [SMul A G'] [CStarModule A G']
+  {φ : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F F} {φ' : B →⋆ₙₐ[ℂ] AdjointableMap Cᵐᵒᵖ F' F'}
+  {ψ : C →⋆ₙₐ[ℂ] AdjointableMap A G G} {ψ' : C →⋆ₙₐ[ℂ] AdjointableMap A G' G'}
+
+variable (φ ψ) in
+/-- The left action `b ↦ φ b ⊗ 1` of `B` on `F ⊗_C G`. -/
+noncomputable def _root_.NonUnitalStarAlgHom.rTensorAction :
+    B →⋆ₙₐ[ℂ] AdjointableMap A (InteriorTensorProduct F ψ) (InteriorTensorProduct F ψ) :=
+  (NonUnitalStarAlgHom.ofClass (rTensorStarAlgHom F ψ)).comp φ
+
+open NonUnitalStarAlgHom (rTensorAction)
+
+@[simp] theorem _root_.NonUnitalStarAlgHom.rTensorAction_apply (b : B) :
+    rTensorAction φ ψ b = rTensor ψ (φ b) :=
+  rTensorStarAlgHom_apply (φ b)
+
+/-- If `S` intertwines the left actions of `B` on `F` and `F'`, then `S ⊗ 1` intertwines the
+induced left actions on `F ⊗_C G` and `F' ⊗_C G`. -/
+theorem rTensor_comp_rTensorAction {S : AdjointableMap Cᵐᵒᵖ F F'}
+    (hS : ∀ b, S.comp (φ b) = (φ' b).comp S) (b : B) :
+    (rTensor ψ S).comp (rTensorAction φ ψ b) = (rTensorAction φ' ψ b).comp (rTensor ψ S) := by
+  simp only [NonUnitalStarAlgHom.rTensorAction_apply, ← rTensor_comp, hS]
+
+/-- Operators on different factors of an interior tensor product commute whenever the operator
+on the second factor intertwines the coefficient actions. -/
+theorem lTensor_comp_rTensor [CompleteSpace G] [CompleteSpace G']
+    (T : AdjointableMap Cᵐᵒᵖ F F') {R : AdjointableMap A G G'}
+    (hR : ∀ c, R.comp (ψ c) = (ψ' c).comp R) :
+    (lTensor F' hR).comp (rTensor ψ T) = (rTensor ψ' T).comp (lTensor F hR) :=
+  AdjointableMap.toContinuousLinearMap_injective <| ext fun y z ↦ by simp
+
+/-- If `R` intertwines the left actions of `C` on `G` and `G'`, then `1 ⊗ R` intertwines the
+induced left actions of `B` on `F ⊗_C G` and `F ⊗_C G'`. -/
+theorem lTensor_comp_rTensorAction [CompleteSpace G] [CompleteSpace G'] {R : AdjointableMap A G G'}
+    (hR : ∀ c, R.comp (ψ c) = (ψ' c).comp R) (b : B) :
+    (lTensor F hR).comp (rTensorAction φ ψ b) = (rTensorAction φ ψ' b).comp (lTensor F hR) :=
+  by simpa only [NonUnitalStarAlgHom.rTensorAction_apply] using lTensor_comp_rTensor (φ b) hR
+
+end Action
 
 end InteriorTensorProduct
 
