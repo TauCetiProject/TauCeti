@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
+import Mathlib.RingTheory.Jacobson.Semiprimary
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Triangular
 import TauCeti.RepresentationTheory.AsModule
@@ -72,6 +73,8 @@ modules over the group algebra, carried across the supremum by
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
   semisimple exactly when it is the sum of its irreducible subrepresentations.
+* `Subrepresentation.exists_isCoatom_notMem`: a nonzero vector of a semisimple representation lies
+  outside some maximal subrepresentation.
 * `Representation.ker_eq_iInf_ker_of_isSemisimpleRepresentation`: the kernel of a semisimple
   representation is the intersection of the kernels of its irreducible subrepresentations.
 * `Subrepresentation.exists_equivariant_projection`: a subrepresentation of a semisimple
@@ -200,6 +203,23 @@ theorem Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top :
   · have h' := (hle (e.symm _)).2 (e.apply_symm_apply _).ge
     rw [h, top_le_iff] at h'
     rw [← e.apply_symm_apply (sSup _), h', map_top]
+
+/-- **Maximal subrepresentations separate vectors from zero.** A nonzero vector of a semisimple
+representation lies outside some maximal subrepresentation. -/
+theorem Subrepresentation.exists_isCoatom_notMem [ρ.IsSemisimpleRepresentation] {w : W}
+    (hw : w ≠ 0) : ∃ C : Subrepresentation ρ, IsCoatom C ∧ w ∉ C := by
+  have := (Representation.isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  -- The intersection of the maximal submodules of a semisimple module is zero.
+  have hw' : ρ.asModuleEquiv.symm w ∉ Module.jacobson k[G] ρ.asModule := by
+    rwa [IsSemisimpleModule.jacobson_eq_bot, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff]
+  rw [Module.jacobson, Submodule.mem_sInf] at hw'
+  push Not at hw'
+  obtain ⟨m, hm, hwm⟩ := hw'
+  obtain ⟨C, rfl⟩ := Subrepresentation.subrepresentationSubmoduleOrderIso.surjective m
+  refine ⟨C, (OrderIso.isCoatom_iff _ C).1 hm, fun h ↦ hwm ?_⟩
+  rw [Subrepresentation.subrepresentationSubmoduleOrderIso_apply,
+    Representation.asModuleEquiv_symm_apply]
+  exact (Subrepresentation.mem_asSubmodule_iff (σ := C) (v := w)).2 h
 
 /-- An element acts trivially on a semisimple representation exactly when it acts trivially
 on every irreducible subrepresentation. -/
