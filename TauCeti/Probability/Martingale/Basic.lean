@@ -107,6 +107,8 @@ norm bounds and, for `p ≥ 1`, Lᵖ integrability from later values
 `p ≥ 1` their `Lᵖ` seminorms increase with time (`MeasureTheory.Martingale.eLpNorm_monotone`).
 If two processes differ by a martingale and the first has strongly measurable values, so does the
 second (`MeasureTheory.Martingale.stronglyMeasurable_of_sub`).
+A Banach-valued martingale minus its value at the least time is a martingale
+(`MeasureTheory.Martingale.sub_bot`).
 A martingale value vanishes a.e. at any date whose filtration trim is not sigma-finite
 (`MeasureTheory.Martingale.ae_eq_zero_of_not_sigmaFinite`).
 Shorter increments with the same starting date inherit deterministic norm bounds
@@ -634,6 +636,12 @@ theorem Martingale.condExp_sub_ae_eq (hX : Martingale X ℱ μ) {s t u : ι}
       exact (hX.ae_eq_zero_of_not_sigmaFinite hs).symm
   exact (condExp_sub (hX.integrable u) (hX.integrable s) _).trans
     ((hX.condExp_ae_eq htu).sub hs)
+
+/-- A martingale minus its initial value is a martingale. No σ-finiteness is needed. -/
+theorem Martingale.sub_bot [OrderBot ι] (hX : Martingale X ℱ μ) :
+    Martingale (X - fun _ ↦ X ⊥) ℱ μ :=
+  ⟨fun t ↦ (hX.stronglyAdapted t).sub ((hX.stronglyAdapted ⊥).mono (ℱ.mono bot_le)),
+    fun hst ↦ hX.condExp_sub_ae_eq bot_le hst⟩
 
 /-- A martingale increment inherits Lᵖ integrability from an increment over a containing
 interval, for `p ≥ 1`. The initial value need only be integrable. -/
