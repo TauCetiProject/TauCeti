@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Algebra.BMWAlgebra.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
+import TauCeti.RingTheory.TwoSidedIdeal.Quotient
 
 /-!
 # The Hecke quotient of the Birman–Murakami–Wenzl algebra
@@ -117,19 +118,13 @@ theorem heckeIdeal_eq_span_e_last (hn : 2 ≤ n) :
     exact e_mem_span_e_last hn
   · exact Set.singleton_subset_iff.2 ⟨⟨n - 2, by omega⟩, rfl⟩
 
-/-- The class of an element `x` in the quotient by `heckeIdeal` is zero exactly when `x` lies in
-the ideal. This converts between the quotient coercion and membership in the ideal. -/
-private theorem coe_quotient_eq_zero_iff {x : BMWAlgebra S n} :
-    ((x : BMWAlgebra S n) : (heckeIdeal S n).ringCon.Quotient) = 0 ↔ x ∈ heckeIdeal S n := by
-  rw [← RingCon.coe_mk', ← mem_ker, ker_ringCon_mk']
-
 /-- The class of a cap-cup in the quotient by `heckeIdeal` is zero. Here `S` is a commutative
 `Λ`-algebra and `n` the number of strands. The index `i : Fin (n - 1)` runs over the pairs of
 consecutive strands. This rewrite removes cap-cups from quotient expressions. -/
 @[simp]
 theorem heckeIdeal_mk_e_eq_zero (i : Fin (n - 1)) :
     ((e i : BMWAlgebra S n) : (heckeIdeal S n).ringCon.Quotient) = 0 := by
-  exact coe_quotient_eq_zero_iff.2 (e_mem_heckeIdeal i)
+  exact TwoSidedIdeal.coe_ringCon_quotient_eq_zero_iff.2 (e_mem_heckeIdeal i)
 
 variable (q : Sˣ)
 
@@ -223,7 +218,7 @@ theorem toHecke_surjective (hz : algebraMap GenericRing S GenericRing.z = (q : S
 
 /-- When `z = q - q⁻¹`, the ideal of cap-cups is contained in the kernel of the Hecke quotient map.
 -/
-public theorem heckeIdeal_le_ker_toHecke
+private theorem heckeIdeal_le_ker_toHecke
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     heckeIdeal S n ≤ ker (toHecke (n := n) q hz) := by
   rw [heckeIdeal_le_iff]
@@ -232,7 +227,7 @@ public theorem heckeIdeal_le_ker_toHecke
 /-- When `z = q - q⁻¹`, the congruence of the ideal of cap-cups is contained in the kernel
 congruence of the Hecke
 quotient map. -/
-public theorem heckeIdeal_ringCon_le_ker
+private theorem heckeIdeal_ringCon_le_ker
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
     (heckeIdeal S n).ringCon ≤ RingCon.ker (toHecke (n := n) q hz).toRingHom :=
   RingCon.le_def.2 fun {x y} hxy ↦ by
@@ -302,11 +297,8 @@ and `n` is the number of strands. The element `x` represents its class in the qu
 theorem quotientHeckeIdealEquiv_mk
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) (x : BMWAlgebra S n) :
     quotientHeckeIdealEquiv q hz ((x : BMWAlgebra S n) : (heckeIdeal S n).ringCon.Quotient) =
-      toHecke q hz x :=
-  by
-    unfold quotientHeckeIdealEquiv quotientToHecke
-    exact RingCon.liftₐ_mk (heckeIdeal S n).ringCon (toHecke q hz)
-      (heckeIdeal_ringCon_le_ker q hz) x
+      toHecke q hz x := by
+  rw [quotientHeckeIdealEquiv, AlgEquiv.ofAlgHom_apply, quotientToHecke, RingCon.liftₐ_mk]
 
 /-- When `z = q - q⁻¹`, the inverse isomorphism sends each Hecke generator to the class of the
 corresponding crossing.
@@ -317,8 +309,9 @@ pairs of consecutive strands. -/
 theorem quotientHeckeIdealEquiv_symm_T
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) (i : Fin (n - 1)) :
     (quotientHeckeIdealEquiv (n := n) q hz).symm (TypeAHeckeAlgebra.T q i) =
-      (heckeIdeal S n).ringCon.mkₐ S (g i) :=
-  TypeAHeckeAlgebra.lift_T _ _ _ _ i
+      (heckeIdeal S n).ringCon.mkₐ S (g i) := by
+  rw [quotientHeckeIdealEquiv, AlgEquiv.ofAlgHom_symm_apply, heckeToQuotient,
+    TypeAHeckeAlgebra.lift_T]
 
 /-- **When `z = q - q⁻¹`, the kernel of the Hecke quotient map is the ideal of cap-cups.** Here `q
 ∈ Sˣ` and `hz` says
@@ -328,7 +321,7 @@ theorem mem_heckeIdeal_iff
     (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) {x : BMWAlgebra S n} :
     x ∈ heckeIdeal S n ↔ toHecke q hz x = 0 := by
   refine ⟨fun hx ↦ (mem_ker _).1 (heckeIdeal_le_ker_toHecke q hz hx), fun hx ↦ ?_⟩
-  refine coe_quotient_eq_zero_iff.1 ?_
+  refine TwoSidedIdeal.coe_ringCon_quotient_eq_zero_iff.1 ?_
   apply (quotientHeckeIdealEquiv (n := n) q hz).injective
   rw [quotientHeckeIdealEquiv_mk, hx, map_zero]
 
