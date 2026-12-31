@@ -8,11 +8,16 @@ module
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
 /-!
-# Frontiers of affine half-spaces and compact convex polyhedra
+# Ambient frontiers of convex polyhedra
 
 The ambient frontier of a closed affine half-space is a convex polyhedron. The frontier of a
-compact convex polyhedron is a finite union of compact convex polyhedra. Each piece is the
-intersection of the original set with the frontier of a defining half-space.
+convex polyhedron is a finite union of convex polyhedra. Each piece is the intersection of the
+original set with the frontier of a defining half-space.
+
+## Main results
+
+* `TauCeti.isConvexPolyhedron_frontier_setOf_le` gives the half-space result.
+* `TauCeti.IsConvexPolyhedron.exists_polyhedral_frontier` gives the exact finite cover.
 -/
 
 public section
@@ -28,16 +33,14 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 convex polyhedron. -/
 theorem isConvexPolyhedron_frontier_setOf_le (g : E →ᴬ[ℝ] ℝ) :
     IsConvexPolyhedron (frontier {x | g x ≤ 0}) := by
-  let H := g ⁻¹' Iic (0 : ℝ)
-  have hH : H = {x | g x ≤ 0} := rfl
-  rw [← hH]
+  let H := {x | g x ≤ 0}
+  change IsConvexPolyhedron (frontier H)
   rcases (frontier H).eq_empty_or_nonempty with he | ⟨x, hx⟩
   · rw [he]
     simpa only [ContinuousAffineMap.coe_const, Function.const_apply, not_le_of_gt one_pos,
       ofPred_false] using isConvexPolyhedron_setOf_le (ContinuousAffineMap.const ℝ E (1 : ℝ))
-  have hsub : frontier H ⊆ {y | g y = 0} := by
-    rw [hH]
-    exact frontier_le_subset_eq g.continuous continuous_const
+  have hsub : frontier H ⊆ {y | g y = 0} :=
+    frontier_le_subset_eq g.continuous continuous_const
   have he : frontier H = {y | g y = 0} := by
     refine hsub.antisymm fun y hy => ?_
     -- Translations along the kernel preserve the half-space and its frontier.
@@ -52,7 +55,7 @@ theorem isConvexPolyhedron_frontier_setOf_le (g : E →ᴬ[ℝ] ℝ) :
       rw [← ContinuousAffineMap.coe_toAffineMap g, g.toAffineMap.map_vadd, hv, zero_vadd]
     have hpreimage : (fun z : E => v +ᵥ z) ⁻¹' H = H := by
       ext z
-      simp only [H, mem_preimage, mem_Iic, hg]
+      simp only [H, mem_preimage, mem_ofPred_eq, hg]
     have hx' : x ∈ (fun z : E => v +ᵥ z) ⁻¹' frontier H := by
       rwa [(isOpenMap_vadd v).preimage_frontier_eq_frontier_preimage
         (continuous_const_vadd v), hpreimage]
@@ -61,12 +64,10 @@ theorem isConvexPolyhedron_frontier_setOf_le (g : E →ᴬ[ℝ] ℝ) :
   simpa only [← ofPred_and, ContinuousAffineMap.neg_apply, neg_nonpos, ← le_antisymm_iff] using
     (isConvexPolyhedron_setOf_le g).inter (isConvexPolyhedron_setOf_le (-g))
 
-/-- The ambient frontier of a compact convex polyhedron in a real module with continuous
-translations is exactly a finite union of compact convex polyhedra. -/
-theorem IsConvexPolyhedron.exists_polyhedral_frontier (hs : IsConvexPolyhedron s)
-    (hcompact : IsCompact s) :
-    ∃ C : Finset (Set E),
-      (∀ P ∈ C, IsCompact P ∧ IsConvexPolyhedron P) ∧ (⋃ P ∈ C, P) = frontier s := by
+/-- The ambient frontier of a convex polyhedron in a real module with continuous translations
+is exactly a finite union of convex polyhedra. -/
+theorem IsConvexPolyhedron.exists_polyhedral_frontier (hs : IsConvexPolyhedron s) :
+    ∃ C : Finset (Set E), (∀ P ∈ C, IsConvexPolyhedron P) ∧ (⋃ P ∈ C, P) = frontier s := by
   classical
   obtain ⟨n, g, hsg⟩ := isConvexPolyhedron_iff.mp hs
   let H (i : Fin n) := {x | g i x ≤ 0}
@@ -75,8 +76,7 @@ theorem IsConvexPolyhedron.exists_polyhedral_frontier (hs : IsConvexPolyhedron s
   refine ⟨Finset.univ.image P, ?_, ?_⟩
   · intro Q hQ
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hQ
-    exact ⟨hcompact.inter_right isClosed_frontier,
-      hs.inter (isConvexPolyhedron_frontier_setOf_le (g i))⟩
+    exact hs.inter (isConvexPolyhedron_frontier_setOf_le (g i))
   · rw [Finset.set_biUnion_finset_image]
     simp only [Finset.mem_univ, iUnion_true]
     have hclosed (i : Fin n) : IsClosed (H i) := isClosed_le (g i).continuous continuous_const

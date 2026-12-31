@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.PL.Map
 public import TauCeti.Analysis.Convex.Polyhedron.Pi.Neighborhood
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Compactness.Compact
 
 /-!
