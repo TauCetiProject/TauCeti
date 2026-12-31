@@ -105,8 +105,7 @@ theorem preservesFiniteLimits_tensorLeft_X_of_torAmplitude (L : CochainComplex C
   -- The brutal truncations give a triangle `σ_{> i} L ⟶ L ⟶ Lⁱ[-i]`, where `σ_{> i} L` is a complex
   -- of flat objects in degrees `[i + 1, b + 1]`.
   let S := L.stupidTruncShortComplex i
-  have hS : S.ShortExact := HomologicalComplex.shortExact_of_degreewise_shortExact _ fun j ↦
-    (L.stupidTruncShortComplexSplitting i j).shortExact
+  have hS : S.ShortExact := L.stupidTruncShortComplex_shortExact i
   have (j : ℤ) : PreservesFiniteLimits (MonoidalCategory.tensorLeft (S.X₁.X j)) := by
     by_cases hj : i < j
     · exact L.prop_stupidTrunc_X _ P (fun e ↦ P.prop_of_iso e) (fun _ ↦ hP₀) (hL j hj)

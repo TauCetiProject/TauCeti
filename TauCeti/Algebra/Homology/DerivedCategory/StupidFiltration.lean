@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
+public import Mathlib.Algebra.Homology.DerivedCategory.ShortExact
+public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+public import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
+import Mathlib.CategoryTheory.Triangulated.Yoneda
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stupid
 
 /-!
@@ -38,6 +42,15 @@ cohomology, the image of the hypercohomology of `Ω^{≥ p}`.
   (`DerivedCategory.homStupidFiltration_singleFunctor_eq_bot`).
 * `DerivedCategory.comp_shift_map_mem_homStupidFiltration` and
   `DerivedCategory.comp_mem_homStupidFiltration`: the filtration is functorial in `K` and in `Z`.
+
+* `DerivedCategory.mem_homStupidFiltration_iff_comp_πStupidTrunc_eq_zero` and
+  `DerivedCategory.homStupidFiltration_eq_ker`: membership is vanishing under the projection
+  to degrees below `p`.
+* `DerivedCategory.sub_mem_homStupidFiltration_iff`: equality modulo the filtration is equality
+  of the projections.
+* `CategoryTheory.Functor.mapDerivedHom_mem_homStupidFiltration` and its `_iff` version:
+  `CategoryTheory.Functor.mapDerivedHom` preserves the filtration and reflects it when the
+  induced derived functor is faithful.
 
 ## References
 
@@ -145,6 +158,92 @@ theorem comp_mem_homStupidFiltration {Z' : DerivedCategory C} (g : Z' ⟶ Z)
   exact mem_homStupidFiltration.2 ⟨g ≫ y, Category.assoc _ _ _⟩
 
 end
+
+section Projection
+
+open Pretriangulated
+
+variable {Z : DerivedCategory C} {K : CochainComplex C ℤ} {p n : ℤ}
+
+/-- A morphism lies in filtration step `p` exactly when its composite with the projection
+to the shifted brutal truncation in degrees below `p` is zero. -/
+theorem mem_homStupidFiltration_iff_comp_πStupidTrunc_eq_zero
+    {x : Z ⟶ (Q.obj K)⟦n⟧} :
+    x ∈ homStupidFiltration Z K p n ↔
+      x ≫ (Q.map (K.πStupidTrunc (ComplexShape.embeddingUpIntLE (p - 1))))⟦n⟧' = 0 := by
+  obtain ⟨q, rfl⟩ : ∃ q : ℤ, p = q + 1 := ⟨p - 1, by omega⟩
+  rw [add_sub_cancel_right]
+  have hS := K.stupidTruncShortComplex_shortExact q
+  have h := (ShortComplex.ab_exact_iff_function_exact _).mp
+    ((preadditiveCoyoneda.obj (Opposite.op Z)).homologySequence_exact₂ _
+      (triangleOfSES_distinguished hS) n)
+  rw [mem_homStupidFiltration]
+  exact (h x).symm
+
+/-- The filtration step is the kernel of the map on derived morphisms induced by the lower
+brutal truncation. -/
+theorem homStupidFiltration_eq_ker (Z : DerivedCategory C) (K : CochainComplex C ℤ)
+    (p n : ℤ) :
+    homStupidFiltration Z K p n =
+      (Preadditive.rightComp Z
+        ((Q.map (K.πStupidTrunc (ComplexShape.embeddingUpIntLE (p - 1))))⟦n⟧')).ker := by
+  ext x
+  exact mem_homStupidFiltration_iff_comp_πStupidTrunc_eq_zero
+
+/-- The complementary projection detects equality modulo the filtration step. -/
+theorem sub_mem_homStupidFiltration_iff
+    {x y : Z ⟶ (Q.obj K)⟦n⟧} :
+    x - y ∈ homStupidFiltration Z K p n ↔
+      x ≫ (Q.map (K.πStupidTrunc (ComplexShape.embeddingUpIntLE (p - 1))))⟦n⟧' =
+        y ≫ (Q.map (K.πStupidTrunc (ComplexShape.embeddingUpIntLE (p - 1))))⟦n⟧' := by
+  rw [mem_homStupidFiltration_iff_comp_πStupidTrunc_eq_zero, Preadditive.sub_comp, sub_eq_zero]
+
+end Projection
+
+end DerivedCategory
+
+namespace CategoryTheory.Functor
+
+open DerivedCategory
+
+variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
+variable {D : Type*} [Category* D] [Abelian D] [HasDerivedCategory D]
+  (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+
+/-- The canonical map on derived morphisms preserves every step of the filtration. -/
+theorem mapDerivedHom_mem_homStupidFiltration {Z : DerivedCategory C} {K : CochainComplex C ℤ}
+    {p n : ℤ} {x : Z ⟶ (Q.obj K)⟦n⟧} (hx : x ∈ homStupidFiltration Z K p n) :
+    F.mapDerivedHom Z K n x ∈
+      homStupidFiltration (F.mapDerivedCategory.obj Z) ((F.mapHomologicalComplex _).obj K) p n := by
+  obtain ⟨q, rfl⟩ : ∃ q : ℤ, p = q + 1 := ⟨p - 1, by omega⟩
+  obtain ⟨y, rfl⟩ := mem_homStupidFiltration.1 hx
+  rw [F.mapDerivedHom_comp_shift_map, mem_homStupidFiltration_iff_comp_πStupidTrunc_eq_zero,
+    add_sub_cancel_right, Category.assoc, ← Functor.map_comp, ← Functor.map_comp,
+    CochainComplex.map_ιStupidTruncGE_comp_πStupidTruncLE_eq_zero, Functor.map_zero,
+    Functor.map_zero, comp_zero]
+
+/-- A functor faithful on the derived category also reflects membership of a filtration step. -/
+@[simp]
+theorem mapDerivedHom_mem_homStupidFiltration_iff [F.mapDerivedCategory.Faithful]
+    {Z : DerivedCategory C} {K : CochainComplex C ℤ} {p n : ℤ}
+    {x : Z ⟶ (Q.obj K)⟦n⟧} :
+    F.mapDerivedHom Z K n x ∈
+        homStupidFiltration (F.mapDerivedCategory.obj Z) ((F.mapHomologicalComplex _).obj K) p n ↔
+      x ∈ homStupidFiltration Z K p n := by
+  refine ⟨fun hx ↦ ?_, mapDerivedHom_mem_homStupidFiltration F⟩
+  rw [mem_homStupidFiltration_iff_comp_πStupidTrunc_eq_zero] at hx ⊢
+  have hg := HomologicalComplex.πStupidTrunc_comp_mapStupidTruncπ
+    (ComplexShape.embeddingUpIntLE (p - 1)) F K
+  apply F.mapDerivedHom_injective Z _ n
+  rw [map_zero, F.mapDerivedHom_comp_shift_map, ← hg, Functor.map_comp, Functor.map_comp,
+    ← Category.assoc, hx, zero_comp]
+
+end CategoryTheory.Functor
+
+namespace DerivedCategory
+
+variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
+
 
 section Linear
 
