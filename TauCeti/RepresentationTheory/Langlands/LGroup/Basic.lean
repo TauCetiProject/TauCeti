@@ -54,7 +54,9 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 * `TauCeti.Langlands.LGroup.conj_inl_left`: conjugation by `G(K)` on the component of `w` is
   twisted conjugation on `G(K)`.
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
-  subgroup of `W` acts trivially.
+  subgroup of `W` acts trivially, in particular if `W` acts through a continuous homomorphism to a
+  discrete group (`TauCeti.Langlands.LGroup.isTopologicalGroup_comp`) or trivially
+  (`TauCeti.Langlands.LGroup.isTopologicalGroup_one`).
 * `TauCeti.Langlands.LGroup.map_injective`: the homomorphism of L-groups is injective if the
   homomorphism of affine groups is a closed immersion and `W → W'` is injective.
 * `TauCeti.Langlands.LGroup.map_surjective`: the homomorphism of L-groups is surjective if the maps
@@ -146,6 +148,21 @@ theorem isTopologicalGroup {σ : W →* Aut H} [TopologicalSpace W] [IsTopologic
     (σ.isLocallyConstant_of_isOpen_ker hσ).continuous fun e ↦
       (BialgHom.continuous_mapDomain _).congr fun x ↦ (pointsAction_apply _ e x).symm
   rwa [← pointsAction_comp, MonoidHom.id_comp] at h
+
+/-- The L-group is a topological group if `W` acts through a continuous homomorphism to a discrete
+group, for example to the Galois group of a finite extension. -/
+instance isTopologicalGroup_comp {Q : Type*} [Group Q] [TopologicalSpace Q] [DiscreteTopology Q]
+    [TopologicalSpace W] [IsTopologicalGroup W] (ρ : Q →* Aut H) (η : W →ₜ* Q) (K : Type w)
+    [CommRing K] [Algebra k K] [TopologicalSpace K] [IsTopologicalSemiring K] :
+    IsTopologicalGroup (LGroup (ρ.comp (η : W →* Q)) K) :=
+  isTopologicalGroup (MonoidHom.isOpen_ker_comp_left (f := (η : W →* Q))
+    ((isOpen_discrete {1}).preimage η.continuous) ρ) K
+
+/-- The L-group is a topological group if `W` acts trivially. -/
+instance isTopologicalGroup_one [TopologicalSpace W] [IsTopologicalGroup W] (K : Type w)
+    [CommRing K] [Algebra k K] [TopologicalSpace K] [IsTopologicalSemiring K] :
+    IsTopologicalGroup (LGroup (1 : W →* Aut H) K) :=
+  isTopologicalGroup (by simp) K
 
 end Topology
 
