@@ -2,10 +2,6 @@
 Copyright (c) 2026 Leonardo Rastelli and Fedor K. Popov. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Leonardo Rastelli, Fedor K. Popov, Jin-Cheng Guu
-
-Adapted from Fedor Popov and Leonardo Rastelli's Lean_VOA project (Apache-2.0),
-via jcguu95/Lean_VOA, commit 72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1.
-Preserves the source project's disclosure of Claude assistance.
 -/
 module
 
@@ -23,10 +19,11 @@ The genuine all-mode stable submodule order satisfies both chain conditions when
 each factor does, using first-axis intersection and second-projection image.
 No conformal grading, nonzero carrier or spectral closure assumption is needed.
 
-The product and comparable-submodule argument follow Popov and Rastelli,
-`WeakModuleProduct.lean` at the maintained source revision cited above.
-Tau Ceti integration by Jin-Cheng Guu, aided by Muse Spark, Codex, and Claude;
-the Claude disclosure is retained from the original source.
+Adapted from Fedor Popov and Leonardo Rastelli's Lean_VOA project (Apache-2.0), file
+VOA/Maintained/Modules/Modules/WeakModuleProduct.lean, via jcguu95/Lean_VOA at commit
+72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1. The product and the comparable-submodule
+argument follow that source, whose disclosure of Claude assistance is preserved.
+Tau Ceti integration by Jin-Cheng Guu, aided by Muse Spark, Codex, and Claude.
 -/
 
 public section
