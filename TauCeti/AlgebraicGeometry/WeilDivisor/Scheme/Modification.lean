@@ -155,8 +155,8 @@ divisor. -/
 theorem coeff_strictTransformWeilDivisor_of_mem_exceptionalLocus (D : SchemeWeilDivisor Y)
     {x : CodimensionOnePoint X} (hx : (x : X) ∈ f.exceptionalLocus) :
     (f.strictTransformWeilDivisor D).coeff x = 0 := by
-  rw [strictTransformWeilDivisor_def, WeilDivisor.pushforward_apply, WeilDivisor.coeff_eq_apply]
-  exact Finsupp.mapDomain_of_notMem_range _ _ fun h ↦
+  rw [strictTransformWeilDivisor_def]
+  exact WeilDivisor.coeff_pushforward_of_notMem_range D fun h ↦
     f.mem_range_strictTransformCodimensionOnePoint_iff.mp h hx
 
 /-- The coefficient of the strict transform of `D` at a prime divisor that is not contracted is the
@@ -212,9 +212,15 @@ theorem pushforwardWeilDivisor_mono : Monotone f.pushforwardWeilDivisor :=
   WeilDivisor.pullback_mono _
 
 /-- The strict transform along a modification preserves the order of Weil divisors. -/
-theorem strictTransformWeilDivisor_mono : Monotone f.strictTransformWeilDivisor := fun D E h ↦ by
-  simpa only [strictTransformWeilDivisor_def, WeilDivisor.pushforward_apply] using
-    Finsupp.mapDomain_mono h
+theorem strictTransformWeilDivisor_mono : Monotone f.strictTransformWeilDivisor :=
+  WeilDivisor.pushforward_mono _
+
+/-- The strict transform along a modification preserves and reflects the order of Weil divisors. -/
+@[simp]
+theorem strictTransformWeilDivisor_le_iff {D E : SchemeWeilDivisor Y} :
+    f.strictTransformWeilDivisor D ≤ f.strictTransformWeilDivisor E ↔ D ≤ E :=
+  WeilDivisor.pushforward_le_pushforward_iff_of_injective
+    f.strictTransformCodimensionOnePoint_injective
 
 /-- The strict transform of an effective Weil divisor is effective. -/
 theorem strictTransformWeilDivisor_nonneg {D : SchemeWeilDivisor Y} (hD : 0 ≤ D) :
@@ -286,6 +292,12 @@ theorem coeff_strictTransformWeilDivisor_of_isSmall (D : SchemeWeilDivisor Y)
       D.coeff (f.codimensionOnePointEquivOfIsSmall x) := by
   simpa using f.coeff_strictTransformWeilDivisor_strictTransformCodimensionOnePoint D
     (f.codimensionOnePointEquivOfIsSmall x)
+
+/-- Pushforward along a small modification preserves and reflects the order of Weil divisors. -/
+@[simp]
+theorem pushforwardWeilDivisor_le_iff_of_isSmall {D E : SchemeWeilDivisor X} :
+    f.pushforwardWeilDivisor D ≤ f.pushforwardWeilDivisor E ↔ D ≤ E := by
+  simpa only [weilDivisorEquivOfIsSmall_apply] using f.weilDivisorEquivOfIsSmall_le_iff
 
 /-- For a small modification the strict transform is inverse to the pushforward. -/
 @[simp]

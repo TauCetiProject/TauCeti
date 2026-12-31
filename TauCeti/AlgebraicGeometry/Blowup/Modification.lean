@@ -126,9 +126,6 @@ points of codimension at least two. -/
 theorem isDivisorial_blowupToBase [IsLocallyNoetherian X] {x : X} (hx : x ∈ I.support)
     (hI : ∀ y ∈ I.support, y ⤳ x → 2 ≤ Order.coheight y) : IsDivisorial I.blowupToBase := by
   have : IsLocallyNoetherian I.blowup := LocallyOfFiniteType.isLocallyNoetherian I.blowupToBase
-  have hcomap (y : I.blowup) :
-      y ∈ (I.comap I.blowupToBase).support ↔ I.blowupToBase y ∈ I.support := by
-    rw [← SetLike.mem_coe, support_comap, Closeds.coe_preimage, Set.mem_preimage, SetLike.mem_coe]
   -- A generic point `ξ` of `X` specializing to `x` is not in the support, so it lies in the range
   -- of the blowup morphism. The range is closed, so it contains `x`.
   obtain ⟨ξ, -, hξx, hξ⟩ := isClosed_univ.exists_maximal_specializes (Set.mem_univ x)
@@ -140,13 +137,12 @@ theorem isDivisorial_blowupToBase [IsLocallyNoetherian X] {x : X} (hx : x ∈ I.
     hξx.mem_closed I.blowupToBase.isClosedMap.isClosed_range
       (I.blowupToBase.existsUnique_apply_eq_of_isIso_morphismRestrict I.support.compl hξI).exists
   -- Take the generic point `w` of a component of the exceptional divisor through `y`.
-  obtain ⟨w, hw, hwy⟩ :=
-    I.isEffectiveCartier_comap_blowupToBase.mem_support_iff_exists_codimensionOnePoint.mp
-      ((hcomap y).mpr hx)
+  obtain ⟨w, hwy, hw⟩ :=
+    I.isEffectiveCartier_comap_blowupToBase.exists_codimensionOnePoint_specializes_of_comap hx
   refine ⟨w, ?_, w.property⟩
   by_contra h
   simpa [I.blowupToBase.coheight_apply_eq_one_of_notMem_exceptionalLocus h] using
-    hI _ ((hcomap w).mp hw) (hwy.map I.blowupToBase.continuous)
+    hI _ hw (hwy.map I.blowupToBase.continuous)
 
 /-- **Point blowups are divisorial.** The blowup of a locally Noetherian scheme along the reduced
 closure of a point `p` of codimension at least two is divisorial. In particular it is not small,

@@ -176,11 +176,8 @@ theorem equivFunctionFieldDivisor_apply
 theorem equivFunctionFieldDivisor_le_iff
     (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
     (hdim : ∀ x : X, coheight x ≤ 1) {D E : SchemeWeilDivisor X} :
-    equivFunctionFieldDivisor hex hdim D ≤ equivFunctionFieldDivisor hex hdim E ↔ D ≤ E := by
-  simpa only [equivFunctionFieldDivisor, Finsupp.domCongr_apply,
-    Finsupp.equivMapDomain_eq_mapDomain] using
-    Finsupp.mapDomain_le_mapDomain_iff_le
-      (CodimensionOnePoint.equivPlace hex hdim).injective D E
+    equivFunctionFieldDivisor hex hdim D ≤ equivFunctionFieldDivisor hex hdim E ↔ D ≤ E :=
+  WeilDivisor.domCongr_le_domCongr_iff _
 
 /-- Pulling back along the point-to-place equivalence preserves coefficientwise inequalities. -/
 @[simp]
