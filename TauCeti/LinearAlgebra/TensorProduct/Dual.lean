@@ -244,10 +244,15 @@ theorem tensorEquivDualHom_tmul (n : N) (t : T) (φ : Dual B N) :
   simp [tensorEquivDualHom]
 
 /-- After exchanging the factors, the values of `tensorEquivDualHom` are contractions. -/
-@[simp]
 theorem tensorEquivDualHom_comm_apply (x : T ⊗[B] N) (φ : Dual B N) :
     tensorEquivDualHom B N T (TensorProduct.comm B T N x) φ = LinearMap.tensorComponent φ x := by
   simp [tensorEquivDualHom]
+
+/-- After swapping the factors, `tensorEquivDualHom` is `LinearMap.tensorComponentEquiv`. -/
+@[simp]
+theorem tensorEquivDualHom_comm (x : T ⊗[B] N) :
+    tensorEquivDualHom B N T (TensorProduct.comm B T N x) = LinearMap.tensorComponentEquiv x := by
+  rw [tensorEquivDualHom, LinearEquiv.trans_apply, TensorProduct.comm_comm]
 
 /-- The isomorphism `tensorEquivDualHom` is natural in the finite projective module. -/
 @[simp]

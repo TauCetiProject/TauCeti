@@ -11,16 +11,24 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
+import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull.Commutative
+import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
+import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
+import TauCeti.Algebra.AlgebraicGroup.Tangent.PolynomialCurve
+import TauCeti.Algebra.AlgebraicGroup.Torus.RationalPoints
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
@@ -41,6 +49,18 @@ algebra is the whole group.
 There is also a version for groups over a commutative ring `R` with projective cotangent space, and
 points with values in a field `E` over `R`. Here the span condition is only needed over `R`.
 
+In characteristic zero no hypothesis on the Lie algebra is needed: the rational points of every
+connected affine group `G` of finite type are Zariski dense in `G`. For the proof, let `Z` be the
+Zariski closure of `G(k)` and write a tangent vector of `G` at the identity as `n + s`, where `n`
+acts nilpotently and `s` acts semisimply on all finite-dimensional representations.
+
+* The curve `t ↦ exp (t n)` consists of rational points and has velocity `n`, so `n ∈ Lie Z`.
+* The smallest closed subgroup whose Lie algebra contains `s` is a torus. The rational points of a
+  torus are dense, so `Z` contains this torus and `s ∈ Lie Z`.
+
+Hence `Lie Z = Lie G` and `Z = G`. This argument does not use the structure of reductive groups, and
+it applies to groups that are not reductive.
+
 As in `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`, a subgroup `S` of `G(k)` is Zariski dense if
 `vanishingIdeal S = ⊥`. If `G` is not reduced, this is stronger than density in the underlying
 topological space.
@@ -58,11 +78,17 @@ topological space.
 * `TauCeti.HopfIdeal.vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot`: if
   the field `E` is infinite and `G_E` is connected, then a split torus and homomorphisms from `𝔾ₐ`
   whose differentials span `Lie G` generate a Zariski dense subgroup of `G_E`.
+* `TauCeti.HopfIdeal.mem_lieSubalgebra_vanishingIdeal_top_of_forall_isNilpotent`: in characteristic
+  zero, the nilpotent tangent vectors lie in the Lie algebra of the closure of `G(k)`.
+* `TauCeti.HopfIdeal.vanishingIdeal_top_eq_bot_of_charZero`: in characteristic zero,
+  the rational points of a connected affine group of finite type are Zariski dense.
 
 ## References
 
 * A. Borel, *Linear Algebraic Groups*, 2nd ed., §18.2 and Corollary 18.3 (density of rational points
   of connected reductive groups over an infinite field).
+* V. Platonov, A. Rapinchuk, *Algebraic Groups and Number Theory* (1994), Theorem 2.2 (density of
+  rational points of connected groups in characteristic zero).
 * J. S. Milne, *Algebraic Groups* (2017), Section 1.d (density of points) and
   Proposition 10.15 (smooth subgroups with the same Lie algebra).
 -/
@@ -187,5 +213,51 @@ theorem vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot
       AdditiveGroup.gaScalarTensorBialgEquiv.toAlgEquiv).mpr AdditiveGroup.vanishingIdeal_top
 
 end BaseChange
+
+section CharZero
+
+/-- **Nilpotent tangent vectors are tangent to the closure of the rational points.** Let `G` be an
+affine group over a field `k` of characteristic zero. If a tangent vector `d` at the identity acts
+nilpotently on the finite-dimensional subrepresentations of the regular representation, then `d`
+lies in the Lie algebra of the Zariski closure of `G(k)`. -/
+theorem mem_lieSubalgebra_vanishingIdeal_top_of_forall_isNilpotent {k H : Type*} [Field k]
+    [CharZero k] [CommRing H] [HopfAlgebra k H]
+    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    (hd : ∀ N : Subcomodule k H H, Module.Finite k N.toSubmodule →
+      IsNilpotent (Comodule.differential (R := k) (H := H) (M := N) d)) :
+    d ∈ (vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k)))).lieSubalgebra (B := k) := by
+  let _ : Algebra ℚ H := Algebra.compHom H (algebraMap ℚ k)
+  have hd' := Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent hd
+  -- `d` is the velocity of the curve `t ↦ exp (t d)`, whose points are rational.
+  rw [← Bialgebra.curveVelocity_expPointPolynomial d hd'
+    (hzero := Bialgebra.aeval_zero_comp_expPointPolynomial d hd')]
+  refine Bialgebra.curveVelocity_mem_lieSubalgebra _ _ _ fun x hx ↦ Polynomial.funext fun t ↦ ?_
+  rw [Polynomial.eval_zero, ← Polynomial.coe_aeval_eq_eval, ← Bialgebra.expPointAt_apply]
+  exact (mem_vanishingIdeal _ x).mp hx ⟨Bialgebra.expPointAt d hd' t, Subgroup.mem_top _⟩
+
+universe u
+
+/-- **The rational points of a connected group are Zariski dense.** Let `G = Spec H` be a connected
+affine group of finite type over a field `k` of characteristic zero. Then a function on `G` that
+vanishes on `G(k)` is zero. The group need not be reductive. -/
+theorem vanishingIdeal_top_eq_bot_of_charZero {k H : Type u} [Field k] [CharZero k]
+    [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [ConnectedSpace (PrimeSpectrum H)] :
+    vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))) = ⊥ := by
+  refine eq_bot_of_lieSubalgebra_eq_top (H := _root_.CommHopfAlgCat.of k H)
+    (.of_connectedSpace k _) _ (eq_top_iff.mpr fun d _ ↦ ?_)
+  obtain ⟨n, s, rfl, -, h⟩ := d.exists_isNilpotent_isSemisimple_differential
+  refine add_mem (mem_lieSubalgebra_vanishingIdeal_top_of_forall_isNilpotent
+    fun N _ ↦ have : Module.Finite k N := .equiv N.toSubmoduleEquiv.symm; (h N).1) ?_
+  obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
+  let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  -- The hull `T` of `s` is a torus. So `T(k)` is dense in `T`, and `T` lies in the closure.
+  have hT := (torusCommHopfAlgProperty_quotient_algebraicHullHopfIdeal_singleton (H := .of k H)
+    hM (h M).2).vanishingIdeal_top_eq_bot
+  refine lieSubalgebra_antitone (fun x hx ↦ ?_)
+    (Set.subset_lieSubalgebra_algebraicHullHopfIdeal {s} (Set.mem_singleton s))
+  rw [← CommHopfAlgCat.mkQuotient_eq_zero_iff (H := .of k H), ← mem_bot (R := k)]
+  exact hT.le (mem_vanishingIdeal_map.mp (vanishingIdeal_antitone le_top hx))
+
+end CharZero
 
 end TauCeti.HopfIdeal

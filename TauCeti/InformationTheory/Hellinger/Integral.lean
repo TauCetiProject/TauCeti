@@ -137,19 +137,7 @@ theorem hellingerIntegral_eq_lintegral {P Q μ : Measure X} [SigmaFinite P] [Sig
     hellingerIntegral α P Q = ∫⁻ x, P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α) ∂μ := by
   rw [hellingerIntegral_def, ← lintegral_rnDeriv_mul (hP.add_left hQ)
     (measurable_rnDeriv_rpow_mul_rpow α P Q (P + Q)).aemeasurable]
-  refine lintegral_congr_ae ?_
-  -- With `r = d(P + Q)/dμ`, `dP/dμ = p r` and `dQ/dμ = q r`, and
-  -- `(p r)^α (q r)^(1-α) = r p^α q^(1-α)` where `0 < r < ∞`; where `r = 0` both sides vanish.
-  filter_upwards [Measure.rnDeriv_mul_rnDeriv (κ := μ) (Measure.absolutelyContinuous_self_add P Q),
-    Measure.rnDeriv_mul_rnDeriv (κ := μ) (Measure.absolutelyContinuous_add_self P Q),
-    (P + Q).rnDeriv_lt_top μ] with x hPx hQx hr
-  rw [← hPx, ← hQx, Pi.mul_apply, Pi.mul_apply]
-  set r := (P + Q).rnDeriv μ x
-  by_cases hr0 : r = 0
-  · rw [hr0, mul_zero, mul_zero, zero_mul, ENNReal.zero_rpow_mul_zero_rpow_one_sub]
-  rw [ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne,
-    ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne, mul_mul_mul_comm,
-    ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel, ENNReal.rpow_one, mul_comm]
+  exact lintegral_congr_ae (P.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_rnDeriv_add_mul Q μ α).symm
 
 /-- The Hellinger integral of σ-finite measures with densities `f` and `g` relative to a
 σ-finite measure `μ`, both almost everywhere measurable with respect to `μ`, is
@@ -207,32 +195,10 @@ not absolutely continuous with respect to `Q`, the Hellinger integral is `∞`
 theorem hellingerIntegral_eq_lintegral_rnDeriv_rpow {P Q : Measure X} [SigmaFinite P]
     [SigmaFinite Q] {α : ℝ} (h : α < 1 ∨ P ≪ Q) :
     hellingerIntegral α P Q = ∫⁻ x, P.rnDeriv Q x ^ α ∂Q := by
-  have hP := Measure.absolutelyContinuous_self_add P Q
-  have hQ := Measure.absolutelyContinuous_add_self P Q
-  -- Where `dQ/d(P + Q)` vanishes, so does the integrand of the Hellinger integral.
-  have h0 : ∀ᵐ x ∂(P + Q), Q.rnDeriv (P + Q) x = 0 →
-      P.rnDeriv (P + Q) x ^ α * Q.rnDeriv (P + Q) x ^ (1 - α) = 0 := by
-    rcases h with hα | hPQ
-    · exact ae_of_all _ fun x hq ↦ by rw [hq, ENNReal.zero_rpow_of_pos (sub_pos.mpr hα), mul_zero]
-    · filter_upwards [Measure.ae_rnDeriv_eq_zero_imp (κ := P + Q) hPQ] with x hx hq
-      rw [hx hq, hq, ENNReal.zero_rpow_mul_zero_rpow_one_sub]
-  calc hellingerIntegral α P Q
-      = ∫⁻ x, Q.rnDeriv (P + Q) x * (P.rnDeriv (P + Q) x / Q.rnDeriv (P + Q) x) ^ α ∂(P + Q) := by
-        rw [hellingerIntegral_def]
-        refine lintegral_congr_ae ?_
-        filter_upwards [h0, Q.rnDeriv_lt_top (P + Q)] with x h0x hq
-        by_cases hq0 : Q.rnDeriv (P + Q) x = 0
-        · rw [h0x hq0, hq0, zero_mul]
-        rw [div_eq_mul_inv,
-          ENNReal.mul_rpow_of_ne_zero_of_ne_top _ (ENNReal.inv_ne_zero.mpr hq.ne)
-            (ENNReal.inv_ne_top.mpr hq0), ENNReal.inv_rpow, ENNReal.rpow_sub _ _ hq0 hq.ne,
-          ENNReal.rpow_one, div_eq_mul_inv]
-        ring
-    _ = ∫⁻ x, (P.rnDeriv (P + Q) x / Q.rnDeriv (P + Q) x) ^ α ∂Q :=
-        lintegral_rnDeriv_mul hQ
-          (((P.measurable_rnDeriv _).div (Q.measurable_rnDeriv _)).pow_const α).aemeasurable
-    _ = ∫⁻ x, P.rnDeriv Q x ^ α ∂Q :=
-        lintegral_congr_ae ((Measure.rnDeriv_eq_div hP hQ).mono fun x hx ↦ by simp only [hx])
+  rw [hellingerIntegral_def,
+    lintegral_congr_ae (Measure.rnDeriv_rpow_mul_rnDeriv_rpow_ae_eq_mul_rnDeriv_rpow h)]
+  exact lintegral_rnDeriv_mul (Measure.absolutelyContinuous_add_self P Q)
+    ((P.measurable_rnDeriv Q).pow_const α).aemeasurable
 
 /-- Hölder's inequality for the Hellinger integral of σ-finite measures: for `0 ≤ t ≤ 1` and real
 orders `a` and `b` at which the integrand `p^α q^(1-α)` is finite almost everywhere,
