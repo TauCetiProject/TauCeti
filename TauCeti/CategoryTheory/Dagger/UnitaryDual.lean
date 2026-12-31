@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Dagger.Standard
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Spherical.Basic
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
@@ -57,7 +58,9 @@ definition of `φ_X` computes it as `Xᘁ ◁ φ_X† ≫ ε_ X Xᘁ`.
   `TauCeti.leftTrace_pivotalCategoryOfUnitaryDual` and
   `TauCeti.rightTrace_pivotalCategoryOfUnitaryDual`;
 * `TauCeti.isStandard_iff_leftTrace_eq_rightTrace_pivotalCategoryOfUnitaryDual`: the chosen pairing
-  of `X` is standard exactly when the two traces agree on the endomorphisms of `X`.
+  of `X` is standard exactly when the two traces agree on the endomorphisms of `X`;
+* `TauCeti.sphericalCategory_pivotalCategoryOfUnitaryDual_iff`: hence the induced pivotal structure
+  is spherical exactly when every chosen pairing is standard.
 
 ## References
 
@@ -454,6 +457,13 @@ theorem isStandard_iff_leftTrace_eq_rightTrace_pivotalCategoryOfUnitaryDual (X :
     (HasRightDual.exact (X := X)).IsStandard ↔ ∀ f : X ⟶ X, leftTrace f = rightTrace f := by
   simp only [isStandard_iff, leftTrace_pivotalCategoryOfUnitaryDual,
     rightTrace_pivotalCategoryOfUnitaryDual, eq_comm]
+
+/-- The pivotal structure induced by a unitary dual functor is spherical exactly when every chosen
+pairing of `X` with `Xᘁ` is a standard solution of the conjugate equations. -/
+theorem sphericalCategory_pivotalCategoryOfUnitaryDual_iff :
+    SphericalCategory C ↔ ∀ X : C, (HasRightDual.exact (X := X)).IsStandard := by
+  simp only [isStandard_iff_leftTrace_eq_rightTrace_pivotalCategoryOfUnitaryDual]
+  exact ⟨fun h _ f ↦ h.leftTrace_eq_rightTrace f, fun h ↦ ⟨fun f ↦ h _ f⟩⟩
 
 end Induced
 
