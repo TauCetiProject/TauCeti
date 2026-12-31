@@ -54,8 +54,9 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   `TauCeti.Floer.contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt` for a family which is `Cⁿ`
   in the chart over a neighbourhood of the parameter, and
   `TauCeti.Floer.contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt` for a single structure
-  of such a family), and the structures of a family which is `Cⁿ`
-  in the charts over an open set `U`, along a `Cⁿ` map into `U`, form a `Cⁿ` section
+  of a family which is `Cⁿ` in the chart over a set containing its parameter), and the structures
+  of a family which is `Cⁿ` in the charts over an open set `U`, along a `Cⁿ` map into `U`, form a
+  `Cⁿ` section
   (`TauCeti.Floer.contMDiff_mk_of_contDiffOn_almostComplexInChartAt_of_eq`).
 * For a nondegenerate `ω` and Hamiltonians `K(z)` which are jointly `C^(n+1)` in `z` and the
   target point, the Hamiltonian vector field in the chart is `C^n` on the chart target
@@ -470,20 +471,23 @@ theorem contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt {P : Type*}
     ((hJ.contDiffWithinAt ⟨mem_of_mem_nhds hU, mem_extChartAt_target x⟩).mono_of_mem_nhdsWithin hx)
 
 /-- **Every structure of a `Cⁿ` family is a `Cⁿ` section.** If the family `J` of almost complex
-structures is `Cⁿ` in the chart at `x` over a neighbourhood `U` of `z`, then the single structure
-`J z` is a `Cⁿ` section of the bundle of endomorphisms of the tangent spaces at `x`. This is the
-slice at `z` of `TauCeti.Floer.contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt`. -/
+structures is `Cⁿ` in the chart at `x` over a set `U` containing `z`, then the single structure
+`J z` is a `Cⁿ` section of the bundle of endomorphisms of the tangent spaces at `x`. Unlike in
+`TauCeti.Floer.contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt`, which gives regularity jointly
+in the parameter, `U` need not be a neighbourhood of `z`. -/
 theorem contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt {P : Type*}
     [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞}
     {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set P} {z : P} {x : M}
     (hJ : ContDiffOn ℝ n (almostComplexInChartAt I x J) (U ×ˢ (extChartAt I x).target))
-    (hU : U ∈ 𝓝 z) :
+    (hz : z ∈ U) :
     ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun y : M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) y
           (J z y).toLinearMap.toContinuousLinearMap) x :=
-  (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt hJ hU).comp x
-    (contMDiffAt_const.prodMk contMDiffAt_id)
+  -- The constant family `J z` is `Cⁿ` in the chart over all parameters.
+  (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (z := z)
+    (contDiffOn_almostComplexInChartAt_comp (f := fun _ : P ↦ z) hJ contDiff_const
+      fun _ hq ↦ ⟨hz, hq.2⟩) Filter.univ_mem).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
 
 /-- **Structures along a map into the parameters form a `Cⁿ` section.** Let `J` be a family of
 almost complex structures which is `Cⁿ` in the charts of `M` over an open set `U` of parameters,
@@ -516,7 +520,7 @@ theorem exists_smoothAlmostComplexStructure_apply_eq {P : Type*} [NormedAddCommG
     ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v := by
   refine ⟨⟨⟨fun x ↦ (J z x).toLinearMap.toContinuousLinearMap, fun x ↦ ?_⟩, fun x ↦ ?_⟩,
     fun _ _ ↦ rfl⟩
-  · exact contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (hJ x) Filter.univ_mem
+  · exact contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (hJ x) (mem_univ z)
   · ext v
     exact (J z x).apply_apply v
 

@@ -213,8 +213,7 @@ theorem
   exact hσ'.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
     htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible
     (fun z hz ↦ (contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
-      ((hJ _).of_le (by simp)) (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt
-        one_ne_zero)
+      ((hJ _).of_le (by simp)) hz).mdifferentiableAt one_ne_zero)
     (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
       ((hK z hz _ 1).of_le (by simp)))
     (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation

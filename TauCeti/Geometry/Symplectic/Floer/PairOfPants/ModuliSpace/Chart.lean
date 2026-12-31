@@ -231,7 +231,7 @@ theorem IsFloerPairOfPantsChart.floerFrameConformalJetCoeff_eq
         ⟨hz, h0⟩)).of_le (by simp))
       (eventually_of_mem (isOpen_ball.mem_nhds h0) (hΦ.isInvertible z hz))
       ((contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
-        (hJ _) (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt one_ne_zero)
+        (hJ _) hz).mdifferentiableAt one_ne_zero)
       (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation (hK z hz _ 1))
       (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation (hK z hz _ Complex.I))
       (hΦ.floerOperator_eq_zero hu z hz)]
