@@ -140,7 +140,6 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_twist_heckeC
   isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_twist hd
     (χ.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp η)
     (by simpa only [coe_groupHeight] using d.hasModerateGrowth_heckeCharacterComp χ η)
-    (by simpa using d.hasModerateGrowth_heckeCharacterComp χ η⁻¹)
 
 /-- **A Hecke character composed with a character of `G` is an automorphic representation**: its
 one-dimensional joint module is an irreducible admissible subquotient of the space of automorphic

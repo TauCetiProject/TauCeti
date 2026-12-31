@@ -23,8 +23,8 @@ the commuting action of `D`.
 
 An automorphic representation is an irreducible admissible subquotient of this joint module. The
 file proves three facts on these subquotients. They do not change under twisting by a character of
-`G × D` that is trivial on `Γ` and has moderate growth together with its inverse. A character which
-is itself an automorphic form is one of them, and occurs with multiplicity one. In particular this
+`G × D` that is trivial on `Γ` and has moderate growth. The representation of such a character,
+which is itself an automorphic form, is one of them, and occurs with multiplicity one. In particular this
 holds for the trivial representation, which occurs as the constant functions.
 
 The hypothesis on `K` is that it is the fixed subgroup of the Cartan involution of some
@@ -130,8 +130,8 @@ def automorphicFormsGKSubmodule : GKSubmodule (kFiniteModule I D K.subtype) wher
     exact (mem_automorphicForms.1 hf).rightTranslate_mk H.nonneg k 1
       (H.hasModerateGrowth_self_comp_mul_right _)
 
-/-- The complex vector space of automorphic forms, as the carrier of the joint module. It is declared
-because the search for it otherwise times out in statements about this module. -/
+/-- The complex vector space of automorphic forms, as the carrier of the joint module. It is
+declared because the search for it otherwise times out in statements about this module. -/
 instance instModuleAutomorphicFormsGKSubmodule :
     Module ℂ (automorphicFormsGKSubmodule H Γ hK).toLieSubmodule :=
   SubmoduleClass.module _
@@ -240,12 +240,10 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_congr
 variable [SeparatelyContinuousMul D]
 
 /-- **Twisting preserves the irreducible admissible subquotients of the space of automorphic
-forms**, for a smooth character of `G × D` which is trivial on `Γ` and has moderate growth together
-with its inverse. -/
+forms**, for a smooth character of `G × D` which is trivial on `Γ` and has moderate growth. -/
 theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_twist
     {χ : smoothCharacters I G D} (hΓ : Γ ≤ χ.val.ker)
-    (hχ : HasModerateGrowth H fun p ↦ (χ.val p : ℂ))
-    (hχ' : HasModerateGrowth H fun p ↦ (χ.val p : ℂ)⁻¹) :
+    (hχ : HasModerateGrowth H fun p ↦ (χ.val p : ℂ)) :
     (B.twist (pairCharacter K.subtype χ) (finitePart χ)).IsIrreducibleAdmissibleSubquotientOf
         (automorphicFormsAction H Γ hK) ↔
       B.IsIrreducibleAdmissibleSubquotientOf (automorphicFormsAction H Γ hK) :=
@@ -253,7 +251,9 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_twist
     (automorphicFormsIncl H Γ hK) (automorphicFormsIncl_injective H Γ hK)
     (automorphicFormsIncl_module_ρ H Γ hK) (automorphicFormsIncl_action_ρ H Γ hK) fun f ↦ by
       rw [mem_range_automorphicFormsIncl, mem_range_automorphicFormsIncl]
-      exact isAutomorphicForm_mulCharacter_iff H.nonneg hΓ hχ hχ'
+      exact isAutomorphicForm_mulCharacter_iff H.nonneg hΓ hχ <| by
+        simpa [Function.comp_def] using
+          hχ.comp (φ := (·⁻¹)) H.hasModerateGrowth_self_comp_inv H.nonneg
 
 /-- **A character that is an automorphic form is an automorphic representation**: if `χ` is trivial
 on `Γ` and has moderate growth, then its one-dimensional joint module is an irreducible admissible
