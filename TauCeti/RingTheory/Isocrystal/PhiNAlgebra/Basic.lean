@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Derivation
+import Mathlib.Algebra.Algebra.Subalgebra.Tower
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # `(φ, N)`-algebras
@@ -13,8 +15,8 @@ public import Mathlib.Algebra.Polynomial.Derivation
 Let `L` be a commutative ring with an automorphism `σ` fixing a coefficient ring `E`, and let
 `c ∈ L`. A *`(φ, N)`-algebra* over `(L, σ, c)` is a commutative `L`-algebra `S` with a ring
 endomorphism `φ` which is `σ`-semilinear and an `L`-linear derivation `N` satisfying
-`N φ = c φ N`. The Frobenius is not assumed bijective: on Fontaine's rings of `p`-adic periods it is
-injective but not surjective.
+`N φ = c φ N`. The Frobenius is not assumed bijective: on Fontaine's crystalline and semistable
+period rings it is injective but not surjective.
 
 The motivating example is Fontaine's ring of semistable periods `B_st = B_cris[u]`. There `L` is the
 maximal unramified extension of `W(k)[1/p]` for the residue field `k` of a `p`-adic field, `c = p`,
@@ -95,16 +97,14 @@ variable (E) in
 /-- The `E`-subalgebra `S^{N = 0, φ = 1}` of a `(φ, N)`-algebra. For the ring of semistable
 periods it is `B_e = B_cris^{φ = 1}`, the ring of functions on the Fargues–Fontaine curve
 punctured at `∞`. -/
-def fixedSubalgebra : Subalgebra E S where
-  carrier := {s | P.monodromy s = 0 ∧ P.frobenius s = s}
-  mul_mem' {s t} hs ht := ⟨by simp [Derivation.leibniz, hs.1, ht.1], by simp [hs.2, ht.2]⟩
-  add_mem' {s t} hs ht := ⟨by simp [hs.1, ht.1], by simp [hs.2, ht.2]⟩
-  algebraMap_mem' e := ⟨by simp [IsScalarTower.algebraMap_apply E L S],
-    P.frobenius_algebraMap_coeff e⟩
+def fixedSubalgebra : Subalgebra E S :=
+  P.monodromy.kerSubalgebra.restrictScalars E ⊓
+    AlgHom.equalizer { P.frobenius with commutes' := P.frobenius_algebraMap_coeff } (AlgHom.id E S)
 
 @[simp]
 theorem mem_fixedSubalgebra_iff {s : S} :
-    s ∈ P.fixedSubalgebra E ↔ P.monodromy s = 0 ∧ P.frobenius s = s := Iff.rfl
+    s ∈ P.fixedSubalgebra E ↔ P.monodromy s = 0 ∧ P.frobenius s = s := by
+  simp [fixedSubalgebra]
 
 end FixedSubalgebra
 

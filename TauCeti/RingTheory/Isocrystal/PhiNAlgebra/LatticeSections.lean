@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Isocrystal.PhiNAlgebra.HorizontalLift
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Horizontal eigenvectors with values in a lattice
@@ -176,11 +177,9 @@ noncomputable def latticeSectionsEquiv (hN : ∀ m, ∃ n, (N ^ n) m = 0)
     (hu : P.monodromy u = -1) (hu' : P.frobenius u = c • u) (hℓ : ι u = algebraMap A B ℓ)
     (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) (hΛ : ∀ y ∈ Λ, N.baseChange B y ∈ Λ) :
     P.latticeSections E ι Φ 0 a Λ ≃ₗ[E] P.latticeSections E ι Φ N a Λ :=
-  ((horizontalLift u hN).restrictScalars E).ofSubmodules _ _ <| by
-    ext x
-    obtain ⟨y, rfl⟩ := (horizontalLift u hN).surjective x
-    rw [P.horizontalLift_mem_latticeSections_iff ι hN hu hu' hℓ hΦ hΛ]
-    simp [-mem_latticeSections_iff, Submodule.mem_map]
+  ((horizontalLift u hN).restrictScalars E).ofSubmodules _ _ <|
+    Submodule.map_equiv_eq_iff.2 fun _ ↦
+      P.horizontalLift_mem_latticeSections_iff ι hN hu hu' hℓ hΦ hΛ
 
 @[simp]
 theorem coe_latticeSectionsEquiv_apply (hN : ∀ m, ∃ n, (N ^ n) m = 0)

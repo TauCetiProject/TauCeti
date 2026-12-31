@@ -61,8 +61,9 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   endomorphisms intertwines their exponentials.
 * `Module.End.locallyNilpotentExp_apply_sub_self_mem`: the exponential moves `x` by an element of
   every submodule containing the vectors `fⁿ (f x)`.
-* `Module.End.locallyNilpotentExp_apply_mem_iff`: the exponential preserves every submodule stable
-  under `f`, and so does its inverse.
+* `Module.End.locallyNilpotentExp_apply_mem_iff`: the exponential and its inverse preserve every
+  submodule which is stable under `f` and whose coefficient semiring carries a compatible
+  `ℚ`-action.
 * `Module.End.exists_restrict_toRatLinearMap_pow_eq_zero`: a vector killed by `f ^ n` lies in an
   `f`-stable `ℚ`-subspace on which `f ^ n` vanishes.
 * `Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero`: the exponential of a locally

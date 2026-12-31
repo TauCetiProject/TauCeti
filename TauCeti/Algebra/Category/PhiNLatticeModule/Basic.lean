@@ -64,8 +64,8 @@ lattices `tᵐ B_dR⁺` for different `m`.
   its scalar extension maps the source lattice onto the target lattice.
 * `TauCeti.PhiNLatticeModule.rationalizationEquiv_comp_baseChange_latticeMap`: the isomorphism
   `B ⊗[A] Λ ≃ B ⊗[L] M` is natural.
-* `TauCeti.PhiNLatticeModule.isNilpotent_monodromy`: the monodromy is nilpotent if `L / E` is
-  algebraic and `c` comes from an element of `E` which is not a root of unity.
+* `TauCeti.PhiNLatticeModule.isNilpotent_monodromy`: the monodromy is nilpotent if `L` is
+  algebraic over a subring `E` and `c` is an element of `E` which is not a root of unity.
 * `TauCeti.PhiNLatticeModule.finrank_lattice`: the lattice has rank `dim_L M`.
 * `TauCeti.PhiNLatticeModule.lattice_eq_bot_iff`: the lattice is zero exactly when `M` is.
 * `TauCeti.PhiNLatticeModule.lattice_trivialLine_eq_iff`: the lattices `A (u ⊗ 1)` and
@@ -267,8 +267,8 @@ instance : (forgetToFiniteIsocrystal (σ := σ) (c := c) (A := A) (B := B)).Fait
 
 /-! ### Nilpotence of the monodromy -/
 
-/-- **The monodromy is nilpotent** if `L / E` is algebraic and `c` is the image of an element of `E`
-which is not a root of unity. -/
+/-- **The monodromy is nilpotent** if `E → L` is injective, `L` is algebraic over `E`, and `c` is
+the image of an element of `E` which is not a root of unity. -/
 theorem isNilpotent_monodromy [FaithfulSMul E L] [Algebra.IsAlgebraic E L] {e : E}
     (he : ¬IsOfFinOrder e) (hc : algebraMap E L e = c) (M : PhiNLatticeModule.{u} σ c A B) :
     IsNilpotent M.monodromy :=

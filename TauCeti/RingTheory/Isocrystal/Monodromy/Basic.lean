@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.LinearAlgebra.Charpoly.Projective

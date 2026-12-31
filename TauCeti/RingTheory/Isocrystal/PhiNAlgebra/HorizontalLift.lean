@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.End.Exp
 public import TauCeti.LinearAlgebra.End.TensorProduct
 public import TauCeti.RingTheory.Isocrystal.PhiNAlgebra.Eigenspace
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -202,11 +203,9 @@ monodromy on `M` to the one for `N_M`. -/
 noncomputable def horizontalEigenspaceEquiv (hu : P.monodromy u = -1)
     (hu' : P.frobenius u = c • u) (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) (a : L) :
     P.horizontalEigenspace E Φ 0 a ≃ₗ[P.fixedSubalgebra E] P.horizontalEigenspace E Φ N a :=
-  ((horizontalLift u hN).restrictScalars (P.fixedSubalgebra E)).ofSubmodules _ _ <| by
-    ext x
-    obtain ⟨y, rfl⟩ := (horizontalLift u hN).surjective x
-    rw [P.horizontalLift_mem_horizontalEigenspace_iff hN hu hu' hΦ]
-    simp [-mem_horizontalEigenspace_iff, Submodule.mem_map]
+  ((horizontalLift u hN).restrictScalars (P.fixedSubalgebra E)).ofSubmodules _ _ <|
+    Submodule.map_equiv_eq_iff.2 fun _ ↦
+      P.horizontalLift_mem_horizontalEigenspace_iff hN hu hu' hΦ
 
 @[simp]
 theorem coe_horizontalEigenspaceEquiv_apply (hu : P.monodromy u = -1)
@@ -279,20 +278,23 @@ noncomputable def horizontalEigenspaceEquivOfKer (hj : Function.Injective j)
     (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) (a : L) :
     (ofFrobenius c φ₀ hφ₀).horizontalEigenspace E Φ 0 a ≃ₗ[E]
       P.horizontalEigenspace E Φ N a :=
-  have hiff {y : S₀ ⊗[L] M} := P.rTensor_mem_horizontalEigenspace_iff (E := E) (Φ := Φ) hφ₀ hj hjφ
-    (fun s ↦ (hjN _).2 ⟨s, rfl⟩) (a := a) (y := y)
-  (LinearEquiv.ofBijective
-    (((j.toLinearMap.rTensor M).restrictScalars E).restrict
-      (p := ((ofFrobenius c φ₀ hφ₀).horizontalEigenspace E Φ 0 a).restrictScalars E)
-      (q := (P.horizontalEigenspace E Φ 0 a).restrictScalars E) fun _ ↦ hiff.2)
-    ⟨fun x y h ↦ Subtype.ext <|
-      Module.Flat.rTensor_preserves_injective_linearMap (M := M) j.toLinearMap hj
-        (congrArg Subtype.val h), fun ⟨x, hx⟩ ↦ by
-      have hexact : Function.Exact j.toLinearMap P.monodromy.toLinearMap := fun s ↦ hjN s
-      obtain ⟨y, rfl⟩ := (Module.Flat.rTensor_exact M hexact x).1 <| by
-        simpa [tensorMonodromy_def] using (P.mem_horizontalEigenspace_iff.1 hx).1
-      exact ⟨⟨y, hiff.1 hx⟩, rfl⟩⟩).trans
-    ((P.horizontalEigenspaceEquiv E hN hu hu' hΦ a).restrictScalars E)
+  let f : S₀ ⊗[L] M →ₗ[E] S ⊗[L] M := (j.toLinearMap.rTensor M).restrictScalars E
+  let p := ((ofFrobenius c φ₀ hφ₀).horizontalEigenspace E Φ 0 a).restrictScalars E
+  let q := (P.horizontalEigenspace E Φ 0 a).restrictScalars E
+  have hpq : p = q.comap f := Submodule.ext fun _ ↦
+    (P.rTensor_mem_horizontalEigenspace_iff hφ₀ hj hjφ fun s ↦ (hjN _).2 ⟨s, rfl⟩).symm
+  have hf : Function.Injective f := by
+    simpa [f] using Module.Flat.rTensor_preserves_injective_linearMap (M := M) j.toLinearMap hj
+  have hexact : Function.Exact j.toLinearMap P.monodromy.toLinearMap :=
+    LinearMap.exact_iff.2 <| by ext s; simpa using hjN s
+  have hq : q ≤ LinearMap.range f := IsMemLE.le_iff_mem_imp_mem.2 fun x hx ↦ by
+    have hx' : P.monodromy.toLinearMap.rTensor M x = 0 := by
+      simpa [tensorMonodromy_def] using (P.mem_horizontalEigenspace_iff.1 hx).1
+    simpa [f] using (Module.Flat.rTensor_exact M hexact x).1 hx'
+  ((Submodule.restrictScalarsEquiv E _ _ _).symm.restrictScalars E).trans <|
+    (LinearEquiv.ofEq p _ hpq).trans <| (Submodule.comap_equiv_self_of_inj_of_le hf hq).trans <|
+      ((Submodule.restrictScalarsEquiv E _ _ _).trans
+        (P.horizontalEigenspaceEquiv E hN hu hu' hΦ a)).restrictScalars E
 
 @[simp]
 theorem coe_horizontalEigenspaceEquivOfKer_apply (hj : Function.Injective j)
@@ -302,7 +304,16 @@ theorem coe_horizontalEigenspaceEquivOfKer_apply (hj : Function.Injective j)
     (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) {a : L}
     (y : (ofFrobenius c φ₀ hφ₀).horizontalEigenspace E Φ 0 a) :
     (P.horizontalEigenspaceEquivOfKer E hφ₀ hj hjφ hjN hN hu hu' hΦ a y : S ⊗[L] M) =
-      horizontalLift u hN (j.toLinearMap.rTensor M y) := (rfl)
+      horizontalLift u hN (j.toLinearMap.rTensor M y) := by
+  -- Restricting the scalars of a submodule does not change the underlying vectors.
+  have h₁ (x : (P.horizontalEigenspace E Φ 0 a).restrictScalars E) :
+      (Submodule.restrictScalarsEquiv E _ _ _ x : S ⊗[L] M) = x := rfl
+  have h₂ : ((Submodule.restrictScalarsEquiv E _ _ _).symm y : S₀ ⊗[L] M) = y := rfl
+  simp only [horizontalEigenspaceEquivOfKer, LinearEquiv.trans_apply,
+    LinearEquiv.restrictScalars_apply, coe_horizontalEigenspaceEquiv_apply, h₁,
+    Submodule.comap_equiv_self_of_inj_of_le_apply, LinearMap.codRestrict_apply,
+    LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_ofEq_apply, h₂,
+    LinearMap.restrictScalars_apply]
 
 /-- The inverse of `horizontalEigenspaceEquivOfKer`, followed by the inclusion of `S₀ ⊗[L] M` in
 `S ⊗[L] M`, is `exp(-u N_M)`. -/
@@ -343,8 +354,9 @@ noncomputable def adjoinLogEigenspaceEquiv (hN : ∀ m, ∃ n, (N ^ n) m = 0)
       (adjoinLog c φ₀ hφ₀).horizontalEigenspace E Φ N a :=
   have : HasUniqueDiv S₀ := .of_module_rat S₀
   (adjoinLog c φ₀ hφ₀).horizontalEigenspaceEquivOfKer E hφ₀ (j := CAlgHom) (u := X)
-    C_injective (fun s ↦ (adjoinLog_frobenius_C hφ₀ s).symm)
-    (fun _ ↦ adjoinLog_monodromy_eq_zero_iff hφ₀) hN (by simp) (adjoinLog_frobenius_X hφ₀) hΦ a
+    ((injective_iff_map_eq_zero _).2 <| by simp) (by simp)
+    (fun _ ↦ by simp only [adjoinLog_monodromy_eq_zero_iff hφ₀, CAlgHom_apply]) hN (by simp)
+    (adjoinLog_frobenius_X hφ₀) hΦ a
 
 open Polynomial in
 @[simp]
@@ -352,8 +364,8 @@ theorem coe_adjoinLogEigenspaceEquiv_apply (hN : ∀ m, ∃ n, (N ^ n) m = 0)
     (hΦ : ∀ m, N (Φ m) = c • Φ (N m)) {a : L}
     (y : (ofFrobenius c φ₀ hφ₀).horizontalEigenspace E Φ 0 a) :
     (adjoinLogEigenspaceEquiv E hφ₀ hN hΦ a y : S₀[X] ⊗[L] M) =
-      horizontalLift X hN ((CAlgHom : S₀ →ₐ[L] S₀[X]).toLinearMap.rTensor M y) :=
-  (rfl)
+      horizontalLift X hN ((CAlgHom : S₀ →ₐ[L] S₀[X]).toLinearMap.rTensor M y) := by
+  simp [adjoinLogEigenspaceEquiv]
 
 open Polynomial in
 /-- The inverse of `adjoinLogEigenspaceEquiv`, followed by the inclusion of `S₀ ⊗[L] M` in
