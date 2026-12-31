@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 /-!
 # Tensor products and idempotented algebras
 
-## The multiplication map `H ⊗_H M → M` of a nondegenerate module
+## The multiplication map `H ⊗_H M → M` over a nonunital algebra
 
 Let `A` be a commutative ring, `H` a nonunital `A`-algebra and `M` a module over the unitization
 `A ⊕ H` (a left `H`-module) whose `A`-module structure is the restriction of scalars. The tensor
@@ -26,8 +26,10 @@ over `H` (`TauCeti.TensorOverSelf.lift`). The action of `H` on `M` induces the m
 `TauCeti.TensorOverSelf.mulMap : H ⊗_H M → M`, `h ⊗ m ↦ h m`, whose range is the nondegenerate part
 `H M` (`TauCeti.TensorOverSelf.range_mulMap`).
 
-When `H` is idempotented, the multiplication map is injective for every `M`: an element of
-`H ⊗_H M` is `g ⊗ x` where `g` is a common local unit of its left factors and `x` its image in `M`.
+Suppose `H` has left local units: for each `h : H` there is some `e : H` with `e * h = h`.
+This holds in particular for idempotented `H`, but neither `h * e = h` nor `e * e = e` is needed.
+The multiplication map is then injective for every `M`: an element of `H ⊗_H M` is `g ⊗ x`
+where `g` is a common left unit of its left factors and `x` its image in `M`.
 So it is bijective when `M` is nondegenerate (`TauCeti.TensorOverSelf.mulMap_bijective`), and its
 inverse sends `m` to `e ⊗ m` for any `e : H` with `e m = m`
 (`TauCeti.TensorOverSelf.mulLinearEquiv_symm_apply`). The relations
@@ -45,13 +47,14 @@ idempotented if `H` and `H'` are.
 * `TauCeti.TensorOverSelf A H M`: the tensor product `H ⊗_H M`.
 * `TauCeti.TensorOverSelf.lift`: the linear map `H ⊗_H M → N` induced by a balanced bilinear map.
 * `TauCeti.TensorOverSelf.mulMap`: the multiplication map `H ⊗_H M → M`.
-* `TauCeti.TensorOverSelf.mulLinearEquiv`: for nondegenerate `M`, the isomorphism `H ⊗_H M ≃ M`.
+* `TauCeti.TensorOverSelf.mulLinearEquiv`: the isomorphism `H ⊗_H M ≃ M` for `H` with left local
+  units and nondegenerate `M`.
 
 ## Main results
 
-* `TauCeti.TensorOverSelf.mulMap_injective`: the multiplication map is injective.
-* `TauCeti.TensorOverSelf.range_mulMap`: its range is the nondegenerate part `H M`.
-* `TauCeti.TensorOverSelf.mulMap_bijective`: it is bijective for nondegenerate `M`.
+* `TauCeti.TensorOverSelf.range_mulMap`: `mulMap` has range `H M`, the nondegenerate part.
+* `TauCeti.TensorOverSelf.mulMap_injective`: `mulMap` is injective if `H` has left local units.
+* `TauCeti.TensorOverSelf.mulMap_bijective`: it is then bijective for nondegenerate `M`.
 * `TauCeti.TensorOverSelf.mulLinearEquiv_symm_apply`: its inverse is `m ↦ e ⊗ m` for any local unit
   `e` of `m`.
 * `TauCeti.exists_finset_forall_tmul_mul_eq_self`: local units of `H ⊗_A H'` of the form `e ⊗ f`.
@@ -147,58 +150,64 @@ theorem range_mulMap :
   | ht h m => simp
   | ha x y hx hy => simpa only [map_add] using add_mem hx hy
 
-variable [IsIdempotented H]
+variable (hH : ∀ x : H, ∃ e : H, e * x = x)
 
-/-- Every element of `H ⊗_H M` is `g ⊗ x`, for `x` its image in `M` and a suitable `g : H` with
-`g x = x`. -/
+include hH
+
+/-- If `H` has left local units, every element of `H ⊗_H M` is `g ⊗ x`, for `x` its image in `M`
+and some `g : H` with `g x = x`. -/
 theorem exists_eq_tmul_mulMap (z : TensorOverSelf A H M) :
     ∃ g : H, z = tmul A (Unitization A H) g (mulMap A H M z) ∧
       (g : Unitization A H) • mulMap A H M z = mulMap A H M z := by
-  classical
   induction z using BalancedTensorProduct.induction_on with
   | ht h m =>
-    obtain ⟨g, -, hg⟩ := IsIdempotented.exists_isIdempotentElem {h}
-    have hgh := (hg h (by simp)).1
+    obtain ⟨g, hgh⟩ := hH h
     refine ⟨g, ?_, ?_⟩
     · rw [mulMap_tmul, ← tmul_mul, hgh]
     · rw [mulMap_tmul, smul_smul, ← Unitization.inr_mul, hgh]
   | ha z₁ z₂ ih₁ ih₂ =>
     obtain ⟨g₁, h₁, hg₁⟩ := ih₁
     obtain ⟨g₂, h₂, hg₂⟩ := ih₂
-    obtain ⟨g, -, hg⟩ := IsIdempotented.exists_isIdempotentElem {g₁, g₂}
-    have e₁ := (hg g₁ (by simp)).1
-    have e₂ := (hg g₂ (by simp)).1
+    -- Correct `a` on the part of `g₂` it misses without changing its action on `g₁`.
+    obtain ⟨a, ha⟩ := hH g₁
+    obtain ⟨b, hb⟩ := hH (g₂ - a * g₂)
+    let g := b - b * a + a
+    have hg (x : H) : g * x = b * (x - a * x) + a * x := by
+      simp only [g, add_mul, sub_mul, mul_assoc, mul_sub]
+    have e₁ : g * g₁ = g₁ := by rw [hg, ha, sub_self, mul_zero, zero_add]
+    have e₂ : g * g₂ = g₂ := by rw [hg, hb, sub_add_cancel]
     refine ⟨g, ?_, ?_⟩
     · conv_lhs => rw [h₁, h₂, tmul_eq_tmul_of_mul_eq e₁ hg₁,
         tmul_eq_tmul_of_mul_eq e₂ hg₂]
       rw [map_add, BalancedTensorProduct.tmul_add]
     · rw [map_add, smul_add, inr_smul_eq_of_mul_eq hg₁ e₁, inr_smul_eq_of_mul_eq hg₂ e₂]
 
-/-- **The multiplication map `H ⊗_H M → M` is injective** for idempotented `H`. -/
+/-- **The multiplication map `H ⊗_H M → M` is injective** if `H` has left local units. -/
 theorem mulMap_injective : Function.Injective (mulMap A H M) := by
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
-  obtain ⟨g, hg, -⟩ := exists_eq_tmul_mulMap z
+  obtain ⟨g, hg, -⟩ := exists_eq_tmul_mulMap hH z
   rw [hg, hz, BalancedTensorProduct.tmul_zero]
 
-/-- **`H ⊗_H M ≃ M` for nondegenerate `M`**: the multiplication map is bijective. -/
+/-- If `H` has left local units and `M` is nondegenerate, multiplication is bijective. -/
 theorem mulMap_bijective (hM : IsNondegenerate A H M) : Function.Bijective (mulMap A H M) :=
-  ⟨mulMap_injective, LinearMap.range_eq_top.1 <| by
+  ⟨mulMap_injective hH, LinearMap.range_eq_top.1 <| by
     rw [range_mulMap, hM.nondegeneratePart_eq_top, Submodule.restrictScalars_top]⟩
 
-/-- **The isomorphism `H ⊗_H M ≃ M`** of a nondegenerate module, given by multiplication. -/
+/-- **The isomorphism `H ⊗_H M ≃ M`** given by multiplication when `H` has left local units and
+`M` is nondegenerate. -/
 noncomputable def mulLinearEquiv (hM : IsNondegenerate A H M) : TensorOverSelf A H M ≃ₗ[A] M :=
-  LinearEquiv.ofBijective (mulMap A H M) (mulMap_bijective hM)
+  LinearEquiv.ofBijective (mulMap A H M) (mulMap_bijective hH hM)
 
 @[simp]
 theorem mulLinearEquiv_apply (hM : IsNondegenerate A H M) (z : TensorOverSelf A H M) :
-    mulLinearEquiv hM z = mulMap A H M z :=
+    mulLinearEquiv hH hM z = mulMap A H M z :=
   LinearEquiv.ofBijective_apply _ _
 
 /-- **The inverse of `H ⊗_H M ≃ M` is `m ↦ e ⊗ m`** for any `e : H` with `e m = m`. -/
 theorem mulLinearEquiv_symm_apply (hM : IsNondegenerate A H M) {e : H} {m : M}
     (he : (e : Unitization A H) • m = m) :
-    (mulLinearEquiv hM).symm m = tmul A (Unitization A H) e m :=
-  (mulLinearEquiv hM).symm_apply_eq.2 (by rw [mulLinearEquiv_apply, mulMap_tmul, he])
+    (mulLinearEquiv hH hM).symm m = tmul A (Unitization A H) e m := by
+  rw [LinearEquiv.symm_apply_eq, mulLinearEquiv_apply, mulMap_tmul, he]
 
 end TensorOverSelf
 

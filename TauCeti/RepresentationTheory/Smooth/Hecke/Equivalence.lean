@@ -67,23 +67,25 @@ variable [IsIdempotented (HeckeAlgebra μ)] (hM : IsNondegenerate A (HeckeAlgebr
 
 /-- The operator acting on `f · m` by the left translate of `f` acting on `m`. -/
 private def representationOfHeckeModuleOp (g : G) : Module.End A M :=
+  have hH (f : HeckeAlgebra μ) : ∃ e : HeckeAlgebra μ, e * f = f := by
+    obtain ⟨e, -, he⟩ := IsIdempotented.exists_isIdempotentElem {f}
+    exact ⟨e, (he f (by simp)).1⟩
   (TensorOverSelf.lift (translatedAction μ g) fun f h m ↦ by
     simp only [translatedAction_apply, HeckeAlgebra.toCompactlySupported_mul,
       ← μ.convolution_compactlySupportedRep_left, smul_smul, ← Unitization.inr_mul]
     rw [← HeckeAlgebra.toCompactlySupported_mul,
       HeckeAlgebra.ofCompactlySupported_toCompactlySupported]).comp
-    (TensorOverSelf.mulLinearEquiv hM).symm.toLinearMap
+    (TensorOverSelf.mulLinearEquiv hH hM).symm.toLinearMap
 
 private theorem representationOfHeckeModuleOp_apply_smul (g : G) (f : HeckeAlgebra μ) (m : M) :
     representationOfHeckeModuleOp μ hM g ((f : Unitization A (HeckeAlgebra μ)) • m) =
       (↑(HeckeAlgebra.ofCompactlySupported (μ := μ)
         (compactlySupportedRep A G G A g f.toCompactlySupported)) :
         Unitization A (HeckeAlgebra μ)) • m := by
-  have htmul : (TensorOverSelf.mulLinearEquiv hM).symm
+  have htmul (hH) : (TensorOverSelf.mulLinearEquiv hH hM).symm
       ((f : Unitization A (HeckeAlgebra μ)) • m) =
         BalancedTensorProduct.tmul A (Unitization A (HeckeAlgebra μ)) f m := by
-    apply (TensorOverSelf.mulLinearEquiv hM).symm_apply_eq.2
-    rw [TensorOverSelf.mulLinearEquiv_apply, TensorOverSelf.mulMap_tmul]
+    rw [LinearEquiv.symm_apply_eq, TensorOverSelf.mulLinearEquiv_apply, TensorOverSelf.mulMap_tmul]
   simp only [representationOfHeckeModuleOp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     htmul, TensorOverSelf.lift_tmul, translatedAction_apply]
 
