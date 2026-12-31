@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Reverse
+public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.RingTheory.Polynomial.GaussLemma
@@ -186,5 +187,28 @@ theorem irreducible_map_algebraMap_of_irreducible_map_of_leadingCoeff_ne_zero
     ← natDegree_map_of_leadingCoeff_ne_zero φ hlc.2]
   exact (hirr.isUnit_or_isUnit (by rw [hgh, Polynomial.map_mul])).imp
     natDegree_eq_zero_of_isUnit natDegree_eq_zero_of_isUnit
+
+/-- A polynomial over a GCD domain that splits over its fraction field splits after
+specialization to any field, even when the degree drops. -/
+theorem Splits.map_of_isFractionRing {R K k : Type*} [CommRing R] [IsGCDMonoid R]
+    [Field K] [Algebra R K] [IsFractionRing R K] [Field k] {f : R[X]}
+    (hf : (f.map (algebraMap R K)).Splits) (φ : R →+* k) : (f.map φ).Splits := by
+  have : IsDomain R := (IsFractionRing.injective R K).isDomain
+  induction hn : f.natDegree using Nat.strong_induction_on generalizing f with
+  | ind n ih =>
+    by_cases hd : f.natDegree ≤ 1
+    · exact .of_natDegree_le_one (natDegree_map_le.trans hd)
+    have hne : f ≠ 0 := by rintro rfl; simp at hd
+    have hirr : ¬ Irreducible (f.map (algebraMap R K)) := fun h ↦ hd <| by
+      simpa only [natDegree_map_eq_of_injective (IsFractionRing.injective R K)] using
+        hf.natDegree_le_one_of_irreducible h
+    rw [irreducible_map_algebraMap_iff_natDegree, and_iff_right (by omega)] at hirr
+    push Not at hirr
+    obtain ⟨g, h, rfl, hg, hh⟩ := hirr
+    have hmap := (Polynomial.map_ne_zero_iff (IsFractionRing.injective R K)).mpr hne
+    rw [natDegree_mul (left_ne_zero_of_mul hne) (right_ne_zero_of_mul hne)] at hn
+    rw [Polynomial.map_mul]
+    exact (ih g.natDegree (by omega) (hf.of_dvd hmap (map_dvd _ (dvd_mul_right g h))) rfl).mul
+      (ih h.natDegree (by omega) (hf.of_dvd hmap (map_dvd _ (dvd_mul_left h g))) rfl)
 
 end Polynomial

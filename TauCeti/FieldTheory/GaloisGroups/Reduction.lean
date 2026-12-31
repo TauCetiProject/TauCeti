@@ -13,8 +13,9 @@ import Mathlib.Tactic.ComputeDegree
 import TauCeti.FieldTheory.Finite.Galois.Group
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.Ideal.LiesOver
-import TauCeti.RingTheory.Polynomial.IsIntegral
-import TauCeti.RingTheory.Polynomial.Monic.Normalization
+import Mathlib.RingTheory.DedekindDomain.Dvr
+import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Polynomial.Primitive
 import TauCeti.RingTheory.RamificationInertia.Inertia
 import TauCeti.FieldTheory.GaloisGroups.Degree
 import TauCeti.FieldTheory.GaloisGroups.FactorDegrees
@@ -62,7 +63,7 @@ three reductions are prescribed modulo `2`, `3` and `5`.
 * `TauCeti.factorDegrees_mem_cycleTypes`: those factor degrees belong to the intrinsic set of
   Galois cycle types, independently of a splitting extension or root numbering.
 * `TauCeti.lcm_factorDegrees_dvd_natCard_gal`: the least common multiple of the factor degrees
-  at any degree-preserving prime divides the Galois group order, even for repeated factors.
+  at any prime divides the Galois group order, even for repeated factors or a degree drop.
 * `TauCeti.exists_isCycle_mem_range_galActionHom_of_irreducible_map`: an irreducible reduction
   exhibits a cycle moving every root.
 * `TauCeti.not_irreducible_map_of_even_natDegree_of_range_le_alternatingGroup`: an even-degree
@@ -144,18 +145,18 @@ theorem factorDegrees_mem_cycleTypes (p : ℕ) [Fact p.Prime]
 
 open Ideal in
 open scoped _root_.NumberField in
-/-- At every degree-preserving prime, the least common multiple of the factor degrees
-divides the Galois group order, even for repeated factors and ramified primes. -/
-theorem lcm_factorDegrees_dvd_natCard_gal (p : ℕ) [Fact p.Prime]
-    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
-    (f.factorDegrees p).lcm ∣ Nat.card (f.map (Int.castRingHom ℚ)).Gal := by
+/-- At every prime, some Galois element has order equal to the least common multiple of
+the factor degrees, even if the reduction loses degree or has repeated factors. -/
+theorem exists_gal_orderOf_eq_lcm_factorDegrees (p : ℕ) [Fact p.Prime] :
+    ∃ σ : (f.map (Int.castRingHom ℚ)).Gal, orderOf σ = (f.factorDegrees p).lcm := by
   let g := f.map (Int.castRingHom ℚ)
   let M := g.SplittingField
   have : IsGalois ℚ M := isGalois_iff.mpr ⟨inferInstance, inferInstance⟩
   have : (span {(p : ℤ)}).IsMaximal := Int.ideal_span_isMaximal_of_prime p
   obtain ⟨⟨Q, _, _⟩⟩ := (span {(p : ℤ)}).nonempty_primesOver (S := 𝓞 M)
   obtain ⟨σ, hσ⟩ := _root_.NumberField.exists_isArithFrobAt_int_of_liesOver (K := M) (p := p) Q
-  refine dvd_trans ?_ ((Q.inertiaDeg_dvd_orderOf hσ).trans (orderOf_dvd_natCard σ))
+  refine ⟨_, orderOf_pow_orderOf_div (orderOf_pos σ).ne' (dvd_trans ?_
+    (Q.inertiaDeg_dvd_orderOf hσ))⟩
   have hQ : Q ≠ ⊥ := ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)}) (by
     rw [Ne, span_singleton_eq_bot]
     exact_mod_cast (Fact.out : p.Prime).ne_zero) Q
@@ -164,22 +165,32 @@ theorem lcm_factorDegrees_dvd_natCard_gal (p : ℕ) [Fact p.Prime]
   have : Finite (𝓞 M ⧸ Q) := Ring.HasFiniteQuotients.finiteQuotient hQ
   have := Q.charP_quotient_of_liesOver_span_int p
   let := ZMod.algebra (𝓞 M ⧸ Q) p
-  rw [← factorDegrees_integralNormalization f p hlc, factorDegrees_def,
-    inertiaDeg_eq_finrank_zmod (p := p), ← splits_map_iff_lcm_natDegree_dvd_finrank]
-  -- The monic normalization splits over the integers of M, hence over the residue field.
-  have hf : f ≠ 0 := by rintro rfl; simp at hlc
-  have hs : (f.map (algebraMap ℤ M)).Splits := by
-    have h := SplittingField.splits g
+  rw [factorDegrees_def, inertiaDeg_eq_finrank_zmod (p := p),
+    ← splits_map_iff_lcm_natDegree_dvd_finrank]
+  -- Over the local DVR, each positive-degree irreducible factor is linear.
+  let A := Localization.AtPrime Q
+  have : IsDiscreteValuationRing A :=
+    (isDedekindDomain_iff_isDiscreteValuationRing_atPrime.mp inferInstance).2 Q hQ inferInstance
+  let φ : A →+* 𝓞 M ⧸ Q := IsLocalization.lift (g := Ideal.Quotient.mk Q)
+    fun x : Q.primeCompl ↦
+      isUnit_iff_ne_zero.mpr (mt Ideal.Quotient.eq_zero_iff_mem.mp x.property)
+  have hs : ((f.map (Int.castRingHom A)).map (algebraMap A (FractionRing (𝓞 M)))).Splits := by
+    have h := (SplittingField.splits g).map (FractionRing.algEquiv (𝓞 M) M).symm.toRingHom
     unfold g at h
-    rw [Polynomial.map_map] at h
+    rw [Polynomial.map_map, Polynomial.map_map] at h
+    rw [Polynomial.map_map]
     exact (congrArg (fun i ↦ (f.map i).Splits) (RingHom.ext_int _ _)).mp h
-  have hi : (f.integralNormalization.map (algebraMap ℤ (𝓞 M))).Splits := by
-    apply Splits.map_integralClosure (S := M) (monic_integralNormalization hf)
-    rw [← integralNormalization_map _ _ (by simpa using hf)]
-    exact hs.integralNormalization
-  have h := hi.map (Ideal.Quotient.mk Q)
+  have h := hs.map_of_isFractionRing φ
   rw [Polynomial.map_map] at h ⊢
-  exact (congrArg (fun i ↦ (f.integralNormalization.map i).Splits) (RingHom.ext_int _ _)).mp h
+  exact (congrArg (fun i ↦ (f.map i).Splits) (RingHom.ext_int _ _)).mp h
+
+/-- At every prime, the least common multiple of the factor degrees divides the Galois
+group order, even for repeated factors and ramified primes. -/
+theorem lcm_factorDegrees_dvd_natCard_gal (p : ℕ) [Fact p.Prime] :
+    (f.factorDegrees p).lcm ∣ Nat.card (f.map (Int.castRingHom ℚ)).Gal := by
+  obtain ⟨σ, hσ⟩ := exists_gal_orderOf_eq_lcm_factorDegrees (f := f) p
+  rw [← hσ]
+  exact orderOf_dvd_natCard σ
 
 open scoped Classical in
 /-- **An irreducible reduction exhibits a full cycle.** If an integral polynomial `f` of degree

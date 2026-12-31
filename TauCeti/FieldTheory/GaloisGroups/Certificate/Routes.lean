@@ -135,7 +135,7 @@ theorem hasGaloisLabel_five_one_of_isSquare_discr_of_hasSexticRoot_of_hasFactorD
     (natDegree_map_rat_eq_five hdeg) ((isSquare_discr_map_rat_iff _).mpr hdisc)
     ha.resolventSeparationEvidence_rat ha.isRoot_specialize_rat).resolve_left fun h0 => ?_
   -- The cyclic group of order five has no element of order two.
-  obtain ⟨σ, hσ, h2⟩ := hq.exists_orderOf_eq_two hlc
+  obtain ⟨σ, hσ, h2⟩ := hq.exists_orderOf_eq_two
   have h := h0.orderOf_dvd_natCard_referenceSubgroup hσ
   rw [h2, natCard_referenceSubgroup_five_zero] at h
   norm_num at h
@@ -168,7 +168,7 @@ theorem hasGaloisLabel_five_three_of_isSquare_discr_of_hasFactorDegrees
   have hpar := (hj.isSquare_discr_iff_five (by simp)).mp
     ((isSquare_discr_map_rat_iff _).mpr hdisc)
   -- An element of order three rules out `5T1` and `5T2`, of orders `5` and `10`.
-  obtain ⟨σ, hσ, h3⟩ := hq.exists_orderOf_eq_three hlc
+  obtain ⟨σ, hσ, h3⟩ := hq.exists_orderOf_eq_three
   have h := hj.orderOf_dvd_natCard_referenceSubgroup hσ
   rw [h3] at h
   obtain ⟨b, hb⟩ := j

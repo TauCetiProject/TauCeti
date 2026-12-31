@@ -122,19 +122,20 @@ theorem rootMultiplicity_integralNormalization_mul {R : Type*} [CommRing R] [IsD
 
 /-- The integral normalization of a separable polynomial with invertible leading coefficient is
 separable. -/
-theorem Separable.integralNormalization {R : Type*} [CommRing R] {p : R[X]} (hp : p.Separable)
+theorem Separable.integralNormalization {R : Type*} [CommSemiring R] {p : R[X]} (hp : p.Separable)
     (hlc : IsUnit p.leadingCoeff) : p.integralNormalization.Separable :=
   (hp.scaleRoots hlc).of_dvd (Dvd.intro _ (integralNormalization_mul_C_leadingCoeff p))
 
 /-- The integral normalization of a polynomial that splits also splits. -/
-theorem Splits.integralNormalization {R : Type*} [CommRing R] {p : R[X]} (hp : p.Splits) :
+theorem Splits.integralNormalization {R : Type*} [CommSemiring R] {p : R[X]} (hp : p.Splits) :
     p.integralNormalization.Splits := by
   obtain rfl | h0 := eq_or_ne p 0
   · simp
-  obtain ⟨m, hm⟩ := splits_iff_exists_multiset.mp hp
-  rw [hm, (monic_multisetProd_X_sub_C m).integralNormalization_C_mul
+  obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hp
+  have hm' := monic_multiset_prod_of_monic m (X + C ·) fun a _ ↦ monic_X_add_C a
+  rw [hm, hm'.integralNormalization_C_mul
     (leadingCoeff_ne_zero.mpr h0)]
-  exact Splits.scaleRoots (.multisetProd <| by simp [Splits.X_sub_C]) _
+  exact Splits.scaleRoots (.multisetProd <| by simp [Splits.X_add_C]) _
 
 /-- In a commutative domain containing the coefficient ring, an element is a root of `p` exactly
 when its multiple by the leading coefficient of `p` is a root of the integral normalization
