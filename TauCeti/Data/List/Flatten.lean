@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Basic
+import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 import Mathlib.Data.List.Induction
 
 /-!
@@ -48,15 +49,12 @@ theorem getLast?_flatten_of_ne_nil {L : List (List α)} (hne : ∀ l ∈ L, l �
 theorem take_drop_flatten_of_length_eq {L : List (List α)} {j : ℕ}
     (hL : ∀ l ∈ L, l.length = j) {i : ℕ} (hi : i < L.length) :
     (L.flatten.drop (i * j)).take j = L[i] := by
-  induction L generalizing i with
-  | nil => simp at hi
-  | cons l L ih =>
-    have hl : l.length = j := hL l mem_cons_self
-    cases i with
-    | zero => simp [flatten_cons, hl]
-    | succ i =>
-      rw [flatten_cons, Nat.succ_mul, Nat.add_comm, ← hl, drop_length_add_append, hl]
-      exact ih (fun x hx => hL x (mem_cons_of_mem l hx)) (Nat.lt_of_succ_lt_succ hi)
+  have h := drop_take_succ_flatten_eq_getElem L i hi
+  have hmap : L.map length = replicate L.length j := by
+    rw [map_congr_left (g := fun _ => j) hL, map_const']
+  rw [hmap, take_replicate, take_replicate, Nat.min_eq_left hi, Nat.min_eq_left hi.le,
+    sum_replicate_nat, sum_replicate_nat, drop_take, Nat.succ_mul, Nat.add_sub_cancel_left] at h
+  exact h
 
 /-- In `(List.range n).flatMap f` where every block `f r` (`r < n`) has length `j`, the `i`-th
 fixed-width block is `f i`. -/
