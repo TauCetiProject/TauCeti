@@ -62,8 +62,7 @@ series by `b`.
 
 ## Main results
 
-* `TauCeti.AnalyticStage.tendsto_reexpand`: re-expanding a null sequence gives a null sequence.
-* `TauCeti.AnalyticStage.taylor_add`, `TauCeti.AnalyticStage.taylor_symm`,
+* `TauCeti.AnalyticStage.taylor_taylor`, `TauCeti.AnalyticStage.taylor_symm`,
   `TauCeti.AnalyticStage.tsum_pow_smul_taylor`: translations compose by addition, are inverted by
   the opposite translation and evaluate to `w ↦ ∑ₙ (b + w)ⁿ • dₙ`.
 * `TauCeti.AnalyticStage.hasSum_pow_smul_expansionAt`,
@@ -100,48 +99,34 @@ variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul �
 
 /-! ### Translation of null coefficient sequences -/
 
-/-- Re-expanding a null coefficient sequence along `s + t v` gives a null sequence. -/
-theorem tendsto_reexpand {c : ℕ → E} (hc : Tendsto c cofinite (𝓝 0)) (s t : ℤ_[p]) :
-    Tendsto (reexpand s t c) cofinite (𝓝 0) := by
-  -- Place `c` on the single disc of the stage of level `0` and re-expand it there.
-  have h := tendsto_apply_mk (reexpandMap ℤ_[p] (h := 0) (k := 0) id (fun _ ↦ s) (fun _ ↦ t)
-    (ofDiscs (p := p) (fun _ ↦ c) fun _ ↦ hc)) 0
-  simp only [reexpandMap_apply, id, ofDiscs_apply] at h
-  exact h
-
-private theorem summable_reexpandScalar_smul (s t : ℤ_[p]) (d : C₀(ℕ, E)) (j : ℕ) :
-    Summable fun n ↦ reexpandScalar s t n j • d n :=
-  summable_smul_of_tendsto_of_norm_le_one d.tendsto_cofinite fun _ ↦ PadicInt.norm_le_one _
+omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
+/-- The column of degree `n` of the matrix of the translation vanishes above degree `n`. -/
+private theorem tendsto_reexpandScalar_one (b : ℤ_[p]) (n : ℕ) :
+    Tendsto (fun j ↦ reexpandScalar b 1 n j) cofinite (𝓝 0) :=
+  tendsto_nhds_of_eventually_eq <| by
+    rw [Nat.cofinite_eq_atTop]
+    exact (eventually_gt_atTop n).mono fun j hj ↦ reexpandScalar_of_lt b 1 hj
 
 variable (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
 
-private noncomputable def taylorLinear (b : ℤ_[p]) : C₀(ℕ, E) →ₗ[S] C₀(ℕ, E) where
-  toFun d := mkOfDiscrete (reexpand b 1 d) (tendsto_reexpand d.tendsto_cofinite b 1)
-  map_add' d d' := by
-    ext j
-    simp only [coe_mkOfDiscrete, reexpand_def, FunLike.coe_add, Pi.add_apply, smul_add]
-    exact (summable_reexpandScalar_smul b 1 d j).tsum_add (summable_reexpandScalar_smul b 1 d' j)
-  map_smul' r d := by
-    ext j
-    simp only [coe_mkOfDiscrete, reexpand_def, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply,
-      smul_comm _ r]
-    exact (summable_reexpandScalar_smul b 1 d j).tsum_const_smul r
+private noncomputable def taylorLinear (b : ℤ_[p]) : C₀(ℕ, E) →ₗ[S] C₀(ℕ, E) :=
+  (Matrix.toZeroAtInftySMulCLM S (R := ℤ_[p]) (fun j n ↦ reexpandScalar b 1 n j)
+    (tendsto_reexpandScalar_one b) ⟨1, fun _ _ ↦ PadicInt.norm_le_one _⟩).toLinearMap
 
 private theorem taylorLinear_apply (b : ℤ_[p]) (d : C₀(ℕ, E)) (j : ℕ) :
     taylorLinear S b d j = reexpand b 1 d j :=
-  congrFun (coe_mkOfDiscrete _ _) j
+  (Matrix.toZeroAtInftySMulCLM_apply S _ _ _ d j).trans (reexpand_def b 1 d j).symm
 
 private theorem norm_taylorLinear_le (b : ℤ_[p]) (d : C₀(ℕ, E)) : ‖taylorLinear S b d‖ ≤ ‖d‖ :=
-  (norm_le (norm_nonneg d)).mpr fun j ↦ by
-    simpa [taylorLinear_apply] using
-      norm_reexpand_le b 1 (norm_nonneg d) fun n _ ↦ d.norm_coe_le_norm n
+  (Matrix.norm_toZeroAtInftySMulCLM_apply_le S _ _ _ zero_le_one
+    (fun _ _ ↦ PadicInt.norm_le_one _) d).trans_eq (one_mul _)
 
 private theorem taylorLinear_zero (d : C₀(ℕ, E)) : taylorLinear S (0 : ℤ_[p]) d = d := by
   ext j
   simp [taylorLinear_apply]
 
-private theorem taylorLinear_add (b b' : ℤ_[p]) (d : C₀(ℕ, E)) :
-    taylorLinear S (b + b') d = taylorLinear S b (taylorLinear S b' d) := by
+private theorem taylorLinear_taylorLinear (b b' : ℤ_[p]) (d : C₀(ℕ, E)) :
+    taylorLinear S b (taylorLinear S b' d) = taylorLinear S (b + b') d := by
   ext j
   simp only [taylorLinear_apply]
   rw [show (taylorLinear S b' d : ℕ → E) = reexpand b' 1 d from funext (taylorLinear_apply S b' d),
@@ -157,8 +142,8 @@ noncomputable def taylor (b : ℤ_[p]) : C₀(ℕ, E) ≃ₗᵢ[S] C₀(ℕ, E) 
       map_add' := map_add (taylorLinear S b)
       map_smul' := map_smul (taylorLinear S b)
       invFun := taylorLinear S (-b)
-      left_inv d := by rw [← taylorLinear_add, neg_add_cancel, taylorLinear_zero]
-      right_inv d := by rw [← taylorLinear_add, add_neg_cancel, taylorLinear_zero] }
+      left_inv d := by rw [taylorLinear_taylorLinear, neg_add_cancel, taylorLinear_zero]
+      right_inv d := by rw [taylorLinear_taylorLinear, add_neg_cancel, taylorLinear_zero] }
     (norm_taylorLinear_le S b) (norm_taylorLinear_le S (-b))
 
 /-- The coefficient of `wʲ` in the translate of `∑ₙ dₙ wⁿ` by `b` is the re-expansion
@@ -173,15 +158,15 @@ theorem taylor_zero (d : C₀(ℕ, E)) : taylor S (0 : ℤ_[p]) d = d :=
   taylorLinear_zero S d
 
 /-- Translations compose by addition. -/
-theorem taylor_add (b b' : ℤ_[p]) (d : C₀(ℕ, E)) :
-    taylor S (b + b') d = taylor S b (taylor S b' d) :=
-  taylorLinear_add S b b' d
+theorem taylor_taylor (b b' : ℤ_[p]) (d : C₀(ℕ, E)) :
+    taylor S b (taylor S b' d) = taylor S (b + b') d :=
+  taylorLinear_taylorLinear S b b' d
 
 /-- The inverse of the translation by `b` is the translation by `-b`. -/
 @[simp]
 theorem taylor_symm (b : ℤ_[p]) : (taylor (E := E) S b).symm = taylor S (-b) :=
   LinearIsometryEquiv.ext fun d ↦ (taylor S b).symm_apply_eq.mpr <| by
-    rw [← taylor_add, add_neg_cancel, taylor_zero]
+    rw [taylor_taylor, add_neg_cancel, taylor_zero]
 
 /-- **Translated series take translated values.** The translate of `∑ₙ dₙ wⁿ` by `b` takes at
 `w` the value of the original series at `b + w`. -/
@@ -262,7 +247,7 @@ theorem expansionAt_add_pow_mul (x b : ℤ_[p]) (c : AnalyticStage p h E) :
     conv_lhs => rw [← PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h x]
     ring
   rw [expansionAt_eq_taylor, hx, PadicInt.discHomeomorph_symm_natCast_val_add_mul,
-    PadicInt.toZModPow_natCast_val_add_mul, add_comm, taylor_add, ← expansionAt_eq_taylor]
+    PadicInt.toZModPow_natCast_val_add_mul, add_comm, ← taylor_taylor, ← expansionAt_eq_taylor]
 
 /-- **Uniqueness of the expansion.** If multiplication by `p` on `E` is injective, the expansion
 of `c` at `x` is the only null sequence whose power series takes at every `w ∈ ℤ_p` the value of
@@ -293,7 +278,9 @@ private theorem tsum_pow_smul_tsum_comulScalar_smul (q w : ℤ_[p]) {e : ℕ →
     rw [reexpand_def, ← (summable_smul_of_tendsto_of_norm_le_one he
       fun _ ↦ PadicInt.norm_le_one _).tsum_const_smul]
     refine tsum_congr fun n ↦ ?_
-    rw [smul_smul, reexpandScalar_def, one_pow, mul_one, mul_assoc]
+    rw [smul_smul, reexpandScalar_def]
+    congr 1
+    ring
   -- Re-expanding along `q + v` and then along `v = w + u` is re-expanding along `q + w + u`; the
   -- second re-expansion has no terms of degree below `i`, so its sum starts at `n = i`.
   have hcomp : reexpand (q + w) 1 e i = reexpand w 1 (reexpand q 1 e) i := by
@@ -306,27 +293,33 @@ private theorem tsum_pow_smul_tsum_comulScalar_smul (q w : ℤ_[p]) {e : ℕ →
     exact ⟨n - i, Nat.sub_add_cancel hin⟩
   rw [hcomp, reexpand_def, ← (add_left_injective i).tsum_eq hsupp]
   refine tsum_congr fun j ↦ ?_
-  rw [hinner, smul_smul, reexpandScalar_def, Nat.add_sub_cancel, one_pow, mul_one, add_comm j,
-    mul_comm]
+  rw [hinner, smul_smul, reexpandScalar_def, Nat.add_sub_cancel, add_comm j]
+  congr 1
+  ring
 
 /-- **Translation in disc coordinates.** On the disc of `a`, the translate of `c` by `x` has the
 coefficients of the expansion of `c` at `x + a.val`. -/
 theorem curryEquiv_translate (x : ℤ_[p]) (c : AnalyticStage p h E) (a : ZMod (p ^ h)) :
     curryEquiv S E (translate S x c) a = expansionAt S (x + (a.val : ℤ_[p])) c := by
-  set y := (PadicInt.discHomeomorph p h).symm x with hy
-  set q : ℤ_[p] := (((a.val + y.1.val) / p ^ h : ℕ) : ℤ_[p])
-  -- The point `x + a.val` lies in the disc of `a + y.1`, at the coordinate `q + y.2`, where `q`
-  -- is the carry from adding the natural representatives.
+  -- The point `x + a.val` lies in the disc of `a + t`, where `t` is the class of `x`, at the
+  -- coordinate `q + u`, where `u` is the disc coordinate of `x` and `q` is the carry from adding
+  -- the natural representatives of `a` and `t`.
   have hsymm : (PadicInt.discHomeomorph p h).symm (x + (a.val : ℤ_[p])) =
-      (a + y.1, q + 0 + y.2) := by
-    rw [(PadicInt.discHomeomorph p h).symm_apply_eq, ← PadicInt.discHomeomorph_add, Prod.mk.eta,
-      hy, Homeomorph.apply_symm_apply, PadicInt.discHomeomorph_apply]
-    simp [add_comm]
+      (a + PadicInt.toZModPow h x, (((a.val + (PadicInt.toZModPow h x).val) / p ^ h : ℕ) : ℤ_[p]) +
+        ((PadicInt.discHomeomorph p h).symm x).2) := by
+    refine (PadicInt.discHomeomorph p h).symm_apply_eq.mpr ?_
+    have hadd := PadicInt.discHomeomorph_add h a (PadicInt.toZModPow h x) 0
+      ((PadicInt.discHomeomorph p h).symm x).2
+    have hx := PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h x
+    simp only [PadicInt.discHomeomorph_apply, mul_zero, add_zero] at hadd ⊢
+    linear_combination hadd - hx
+  have h1 : PadicInt.toZModPow h (x + (a.val : ℤ_[p])) = a + PadicInt.toZModPow h x :=
+    (PadicInt.fst_discHomeomorph_symm h _).symm.trans (congrArg Prod.fst hsymm)
   ext j
-  rw [curryEquiv_apply_apply, ← eval_comulCurried_apply, eval_apply, expansionAt_apply,
-    ← PadicInt.fst_discHomeomorph_symm h (x + _), hsymm, ← PadicInt.fst_discHomeomorph_symm, ← hy]
-  simp only [comulCurried_apply_apply, comul_apply, add_zero]
-  exact tsum_pow_smul_tsum_comulScalar_smul q y.2 (tendsto_apply_mk c _) j
+  rw [curryEquiv_apply_apply, ← eval_comulCurried_apply, eval_apply, expansionAt_apply, h1,
+    congrArg Prod.snd hsymm]
+  simp only [comulCurried_apply_apply, comul_apply]
+  exact tsum_pow_smul_tsum_comulScalar_smul _ _ (tendsto_apply_mk c _) j
 
 /-- Translation by an element `pʰ b` of `pʰℤ_p` maps every disc to itself and translates the
 series of each disc by `b`. -/
