@@ -99,15 +99,9 @@ private theorem prime_and_charP_residueField {w : HeightOneSpectrum (𝓞 E)}
     N.Prime ∧ CharP (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) N := by
   have hcard : Nat.card (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) = N := by
     rw [w.natCard_residueField_adicCompletionIntegers_eq_absNorm, habs]
-  have hNne : N ≠ 0 := fun h0 ↦ by
-    rw [h0, Nat.cast_zero, map_zero] at hval; exact WithZero.zero_ne_coe hval
-  have : Finite (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) :=
-    Nat.finite_of_card_ne_zero (hcard.symm ▸ hNne)
   let : Fintype (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) := Fintype.ofFinite _
   set p := ringChar (IsLocalRing.ResidueField (w.adicCompletionIntegers E))
-  have hp_prime : p.Prime :=
-    (CharP.char_is_prime_or_zero (IsLocalRing.ResidueField (w.adicCompletionIntegers E))
-      p).resolve_right (CharP.ringChar_ne_zero_of_finite _)
+  have hp_prime : p.Prime := CharP.prime_ringChar _
   have : Fact p.Prime := ⟨hp_prime⟩
   obtain ⟨n, hpf⟩ := FiniteField.card (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) p
   have hp_mem : (p : w.adicCompletionIntegers E) ∈
@@ -139,38 +133,31 @@ private theorem sub_div_natCast_mem_iff_residue {w : HeightOneSpectrum (𝓞 E)}
         ∀ (hx : (N : w.adicCompletion E) * x ∈ w.adicCompletionIntegers E),
           IsLocalRing.residue (w.adicCompletionIntegers E) ⟨_, hx⟩ =
             (y.val : IsLocalRing.ResidueField (w.adicCompletionIntegers E)) := by
-  have hNne : (N : w.adicCompletion E) ≠ 0 := by
-    intro h0; rw [h0, map_zero] at hval; exact WithZero.zero_ne_coe hval
-  have hmul : (N : w.adicCompletion E) *
-      (x - algebraMap E (w.adicCompletion E) ((y.val : E) / N)) =
-        (N : w.adicCompletion E) * x - (y.val : w.adicCompletion E) := by
-    rw [mul_sub, map_div₀, map_natCast, map_natCast, mul_div_cancel₀ _ hNne]
+  have hNne : (N : w.adicCompletion E) ≠ 0 := fun h0 ↦ by
+    rw [h0, map_zero] at hval; exact WithZero.zero_ne_coe hval
+  have hNy_eq : (N : w.adicCompletion E) *
+      algebraMap E (w.adicCompletion E) ((y.val : E) / N) = y.val := by
+    rw [map_div₀, map_natCast, map_natCast, mul_div_cancel₀ _ hNne]
+  have hNy : (N : w.adicCompletion E) *
+      algebraMap E (w.adicCompletion E) ((y.val : E) / N) ∈ w.adicCompletionIntegers E :=
+    hNy_eq ▸ natCast_mem (w.adicCompletionIntegers E) y.val
+  have hres_y : IsLocalRing.residue (w.adicCompletionIntegers E) ⟨_, hNy⟩ =
+      (y.val : IsLocalRing.ResidueField (w.adicCompletionIntegers E)) := by
+    rw [show (⟨_, hNy⟩ : w.adicCompletionIntegers E) = y.val from Subtype.ext hNy_eq, map_natCast]
   constructor
   · intro h
-    have hlt : Valued.v ((N : w.adicCompletion E) * x - (y.val : w.adicCompletion E)) < 1 := by
-      rw [← hmul, map_mul, hval]
-      calc WithZero.exp (-1 : ℤ) * Valued.v _
-          ≤ WithZero.exp (-1 : ℤ) * 1 := mul_le_mul_of_nonneg_left h zero_le
-        _ < 1 := by rw [mul_one]; exact WithZero.exp_lt_one_iff.2 (by norm_num)
     have hNx : (N : w.adicCompletion E) * x ∈ w.adicCompletionIntegers E := by
-      simpa using add_mem (le_of_lt hlt : _ ∈ w.adicCompletionIntegers E)
-        (natCast_mem (w.adicCompletionIntegers E) y.val)
-    refine ⟨hNx, fun _ ↦ ?_⟩
-    let d : w.adicCompletionIntegers E := ⟨(N : w.adicCompletion E) * x, hNx⟩ - y.val
-    have hmax : d ∈ IsLocalRing.maximalIdeal (w.adicCompletionIntegers E) :=
-      (Valuation.mem_maximalIdeal_iff _ _).2 (by simpa [d] using hlt)
-    have hres := (IsLocalRing.residue_eq_zero_iff d).2 hmax
-    rw [map_sub, map_natCast, sub_eq_zero] at hres
-    exact hres
+      have h_eq : (N : w.adicCompletion E) * x =
+          (N : w.adicCompletion E) * (x - algebraMap E (w.adicCompletion E) ((y.val : E) / N)) +
+            (N : w.adicCompletion E) * algebraMap E (w.adicCompletion E) ((y.val : E) / N) := by
+        ring
+      rw [h_eq]
+      exact add_mem (mul_mem (natCast_mem _ N) h) hNy
+    exact ⟨hNx, fun hx ↦
+      hres_y ▸ (HeightOneSpectrum.residue_mul_eq_residue_mul_iff hval hx hNy).2 h⟩
   · rintro ⟨hNx, hres⟩
-    let d : w.adicCompletionIntegers E := ⟨(N : w.adicCompletion E) * x, hNx⟩ - y.val
-    have hmax : d ∈ IsLocalRing.maximalIdeal (w.adicCompletionIntegers E) := by
-      rw [← IsLocalRing.residue_eq_zero_iff, map_sub, map_natCast, hres hNx, sub_self]
-    have hle : Valued.v ((N : w.adicCompletion E) * x - (y.val : w.adicCompletion E)) ≤
-        WithZero.exp (-1 : ℤ) :=
-      lt_one_iff_le_exp_neg_one.1 (by simpa [d] using (Valuation.mem_maximalIdeal_iff _ _).1 hmax)
-    rw [← hmul, map_mul, hval] at hle
-    exact (mul_le_iff_le_one_right WithZero.exp_pos).1 hle
+    exact (HeightOneSpectrum.residue_mul_eq_residue_mul_iff hval hNx hNy).1
+      ((hres hNx).trans hres_y.symm)
 
 /-- Local version of `exists_sub_residueOverN_mem_iff` at a single finite place `w`. -/
 private theorem exists_sub_div_natCast_mem_iff {w : HeightOneSpectrum (𝓞 E)}
@@ -185,14 +172,11 @@ private theorem exists_sub_div_natCast_mem_iff {w : HeightOneSpectrum (𝓞 E)}
   have : NeZero N := ⟨hNprime.ne_zero⟩
   have hcard : Nat.card (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) = N := by
     rw [w.natCard_residueField_adicCompletionIntegers_eq_absNorm, habs]
-  have : Finite (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) :=
-    Nat.finite_of_card_ne_zero (hcard.symm ▸ hNprime.ne_zero)
   let : Fintype (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) := Fintype.ofFinite _
   let f : ZMod N →+* IsLocalRing.ResidueField (w.adicCompletionIntegers E) :=
     ZMod.castHom (dvd_refl N) _
   have hbij : Function.Bijective f :=
-    (Fintype.bijective_iff_injective_and_card f).2
-      ⟨f.injective, by rw [ZMod.card, ← Nat.card_eq_fintype_card, hcard]⟩
+    ZMod.castHom_bijective _ (by rw [← Nat.card_eq_fintype_card, hcard])
   by_cases hNx : (N : w.adicCompletion E) * x ∈ w.adicCompletionIntegers E
   · obtain ⟨b, hb⟩ := hbij.2 (IsLocalRing.residue (w.adicCompletionIntegers E) ⟨_, hNx⟩)
     refine ⟨b, fun y ↦ (sub_div_natCast_mem_iff_residue hval x y).trans ?_⟩

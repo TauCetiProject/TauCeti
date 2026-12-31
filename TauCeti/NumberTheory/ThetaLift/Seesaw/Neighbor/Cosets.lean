@@ -11,7 +11,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.SplitSquarefree
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Coeff
 public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Translation
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ScaledRows
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # The neighbour lattice and its coset representatives
@@ -223,36 +225,20 @@ section Lattice
 variable [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X'']
 variable {P : Finset (HeightOneSpectrum (𝓞 E))} {π : (𝔸ᶠ[E])ˣ}
 
-/-- Embed an element of `unitaryGroup ι 𝔸ᶠ[E]` into `finiteAdelicUnitaryGroup E ι`. -/
-private def unitaryGroupToFiniteAdelic {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (u : unitaryGroup ι 𝔸ᶠ[E]) : finiteAdelicUnitaryGroup E ι :=
-  ⟨Unitary.toUnits u, mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 u.property⟩
-
-private theorem coe_unitaryGroupToFiniteAdelic {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (u : unitaryGroup ι 𝔸ᶠ[E]) :
-    ((unitaryGroupToFiniteAdelic u : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) = u.val :=
-  rfl
-
 /-- The diagonal unitary matrix of row scaling factors `κ : PairIndex X X'' → unitary 𝔸ᶠ[E]`. -/
 private def scalingUnitary (κ : PairIndex X X'' → unitary 𝔸ᶠ[E]) :
     finiteAdelicUnitaryGroup E (PairIndex X X'') :=
-  unitaryGroupToFiniteAdelic ⟨diagonal (fun i ↦ (κ i : 𝔸ᶠ[E])), by
-    rw [mem_unitaryGroup_iff', star_eq_conjTranspose, Matrix.diagonal_conjTranspose,
-      Matrix.diagonal_mul_diagonal]
-    ext i j
-    by_cases h : i = j
-    · subst h; simp
-    · simp [h]⟩
+  unitarySubgroupUnitsEquiv.symm ⟨diagonal (fun i ↦ (κ i : 𝔸ᶠ[E])),
+    Matrix.diagonal_mem_unitary.mpr (Pi.mem_unitary_iff.mpr fun i ↦ (κ i).property)⟩
 
 /-- The Kronecker product `g ↦ g ⊗ 1` on `finiteAdelicUnitaryGroup`. -/
 private def kroneckerOne (X' : Type*) [Fintype X'] [DecidableEq X'] {ι : Type*} [Fintype ι]
     [DecidableEq ι] (g : finiteAdelicUnitaryGroup E ι) : finiteAdelicUnitaryGroup E (ι × X') :=
-  ⟨GeneralLinearGroup.kroneckerHom (g.val, 1), by
-    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, mem_unitaryGroup_iff', star_eq_conjTranspose,
-      GeneralLinearGroup.coe_kroneckerHom, Units.val_one, conjTranspose_kronecker,
-      ← mul_kronecker_mul, conjTranspose_one, mul_one, ← star_eq_conjTranspose,
-      mem_unitaryGroup_iff'.1 (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property),
-      one_kronecker_one]⟩
+  ⟨GeneralLinearGroup.kroneckerHom (g.val, 1),
+    mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 <| by
+      rw [GeneralLinearGroup.coe_kroneckerHom, Units.val_one]
+      exact Matrix.kronecker_mem_unitary
+        (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property) (one_mem _)⟩
 
 /-- The action of `kroneckerOne X' g` multiplies each column by `g`. -/
 private theorem kroneckerOne_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -262,8 +248,8 @@ private theorem kroneckerOne_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
   rw [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
   change ((GeneralLinearGroup.kroneckerHom (g.val, (1 : GL X' 𝔸ᶠ[E])) :
     Matrix (ι × X') (ι × X') 𝔸ᶠ[E]) *ᵥ x) i = _
-  simp [GeneralLinearGroup.coe_kroneckerHom, mulVec, dotProduct, Fintype.sum_prod_type,
-    Matrix.one_apply]
+  rw [GeneralLinearGroup.coe_kroneckerHom, Units.val_one, Matrix.kronecker_mulVec_apply]
+  simp [Matrix.one_mulVec]
 
 variable (X') in
 /-- The unitary `(γ · diag κ) ⊗ 1` carrying the standard lattice `Ô^{I_• × X'}` to the neighbour
@@ -272,7 +258,7 @@ def neighborLatticeUnitary (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ[E])
     (κ : PairIndex X X'' → unitary 𝔸ᶠ[E]) :
     finiteAdelicUnitaryGroup E (PairIndex X X'' × X') :=
   kroneckerOne X'
-    (unitaryGroupToFiniteAdelic (neighborUnitary PairIndex.lastSource_ne_lastTarget
+    (unitarySubgroupUnitsEquiv.symm (neighborUnitary PairIndex.lastSource_ne_lastTarget
       (isIdempotentElem_indicatorOne (P : Set _))
       (indicatorOne_mul_star_eq_zero_iff.2 hπ.conjPlace_notMem) η π) * scalingUnitary κ)
 
@@ -286,8 +272,8 @@ theorem neighborLatticeUnitary_smul (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ
           (indicatorOne (K := E) (P : Set _)) η π *ᵥ
         fun l : PairIndex X X'' ↦ (κ l : 𝔸ᶠ[E]) * x (l, i.2)) i.1 := by
   rw [neighborLatticeUnitary, kroneckerOne_smul, Subgroup.coe_mul, Units.val_mul,
-    ← Matrix.mulVec_mulVec, coe_unitaryGroupToFiniteAdelic, scalingUnitary,
-    coe_unitaryGroupToFiniteAdelic, coe_neighborUnitary]
+    ← Matrix.mulVec_mulVec, val_unitarySubgroupUnitsEquiv_symm_apply_coe, scalingUnitary,
+    val_unitarySubgroupUnitsEquiv_symm_apply_coe, coe_neighborUnitary]
   congr 1
   funext l
   exact Matrix.mulVec_diagonal (fun b ↦ (κ b : 𝔸ᶠ[E])) (fun b ↦ x (b, i.2)) l
@@ -369,57 +355,46 @@ instance instFintypeAwayLatticeQuotient (hπ : IsSplitSquarefree P π) (η : �
   exact AddSubgroup.fintypeOfIndexNeZero fun h0 ↦
     hrel (AddSubgroup.relIndex_eq_zero_of_le_right (awayLattice_le_neighborLattice hπ η κ) h0)
 
-/-- On a matrix `x` vanishing at `P ∪ conj P`, `neighborLatticeUnitary` simply scales row `b` by
-`κ b`. -/
-theorem neighborLatticeUnitary_smul_of_projectPlaces_eq_zero (hπ : IsSplitSquarefree P π)
-    (η : 𝔸ᶠ[E]) (κ : PairIndex X X'' → unitary 𝔸ᶠ[E]) {x : PairIndex X X'' × X' → 𝔸ᶠ[E]}
-    (hx : projectPlaces ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
-      conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E)))) x = 0) :
-    neighborLatticeUnitary X' hπ η κ • x = fun i ↦ (κ i.1 : 𝔸ᶠ[E]) * x i := by
+/-- `awayLattice` agrees with `FiniteAdeleRing.awayRowLattice` for the row scalings `κ` away from
+`P ∪ conj P`. -/
+theorem awayLattice_eq_awayRowLattice (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ[E])
+    (κ : PairIndex X X'' → unitary 𝔸ᶠ[E]) :
+    awayLattice (X' := X') hπ η κ =
+      awayRowLattice ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
+        conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))))
+        (fun b ↦ (κ b : 𝔸ᶠ[E])) X' := by
+  set S : Set (HeightOneSpectrum (𝓞 E)) := (P : Set _) ∪ conjPlace ⁻¹' (P : Set _)
   set j : 𝔸ᶠ[E] := indicatorOne (P : Set (HeightOneSpectrum (𝓞 E)))
   have hjj : j * star j = 0 := indicatorOne_mul_star_eq_zero_iff.2 hπ.conjPlace_notMem
-  have hj2 : j * j = j := (isIdempotentElem_indicatorOne _).eq
-  have hj'2 : star j * star j = star j := by rw [← star_mul', hj2]
-  have h_zero (i : PairIndex X X'' × X') : (j + star j) * x i = 0 := by
-    have hi := congrFun hx i
-    rwa [projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hjj, Pi.smul_apply,
-      smul_eq_mul] at hi
-  have h_scale (i : PairIndex X X'' × X') : neighborScale j π * x i = 0 := by
-    rw [neighborScale_def]
-    linear_combination ((π : 𝔸ᶠ[E]) - 1) * (j * h_zero i - x i * hjj - x i * hj2) +
-      (star (↑π⁻¹ : 𝔸ᶠ[E]) - 1) * (star j * h_zero i - x i * hjj - x i * hj'2)
-  ext i
-  rw [neighborLatticeUnitary_smul, neighborMatrix_mulVec]
-  have h1 : neighborScale j π * ((κ PairIndex.lastSource : 𝔸ᶠ[E]) * x (PairIndex.lastSource, i.2) +
-      η * j * ((κ PairIndex.lastTarget : 𝔸ᶠ[E]) * x (PairIndex.lastTarget, i.2))) = 0 := by
-    rw [mul_add, mul_left_comm (neighborScale j π), h_scale, mul_zero, zero_add,
-      mul_comm (η * j), ← mul_assoc, mul_left_comm (neighborScale j π), h_scale, mul_zero, zero_mul]
-  rw [h1, zero_mul, add_zero]
-
-/-- A matrix `x` vanishing at `P ∪ conj P` lies in `neighborLattice` if and only if
-`conj (κ i.1) * x i` is integral for every entry `i`. -/
-theorem mem_neighborLattice_iff_of_projectPlaces_eq_zero (hπ : IsSplitSquarefree P π)
-    (η : 𝔸ᶠ[E]) (κ : PairIndex X X'' → unitary 𝔸ᶠ[E]) {x : PairIndex X X'' × X' → 𝔸ᶠ[E]}
-    (hx : projectPlaces ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
-      conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E)))) x = 0) :
-    x ∈ neighborLattice X' hπ η κ ↔
-      ∀ i : PairIndex X X'' × X', star (κ i.1 : 𝔸ᶠ[E]) * x i ∈ integralAdeles (𝓞 E) E := by
-  have h_vanish : projectPlaces ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
-      conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))))
-        (fun i ↦ star (κ i.1 : 𝔸ᶠ[E]) * x i) = 0 := by
-    ext i
-    have hi := congrFun hx i
-    simp only [projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hi ⊢
-    rw [mul_left_comm, hi, mul_zero]
-  have h_img : neighborLatticeUnitary X' hπ η κ • (fun i ↦ star (κ i.1 : 𝔸ᶠ[E]) * x i) = x := by
-    rw [neighborLatticeUnitary_smul_of_projectPlaces_eq_zero hπ η κ h_vanish]
-    ext i
-    rw [← mul_assoc, mul_comm (κ i.1 : 𝔸ᶠ[E]), Unitary.coe_star_mul_self, one_mul]
-  refine ⟨fun ⟨x₀, hx₀, heq⟩ i ↦ ?_, fun h ↦ ⟨_, mem_piIntegralAdeles.2 h, h_img⟩⟩
-  have hx₀_eq : x₀ = fun i ↦ star (κ i.1 : 𝔸ᶠ[E]) * x i :=
-    MulAction.injective (neighborLatticeUnitary X' hπ η κ) (heq.trans h_img.symm)
-  have hi := mem_piIntegralAdeles.1 hx₀ i
-  rwa [hx₀_eq] at hi
+  have h_off : (1 - j - star j) * neighborScale j π = 0 := by
+    linear_combination one_sub_sub_mul_one_add_neighborScale (isIdempotentElem_indicatorOne _) hjj π
+  have hγ : ∀ v ∉ S, (neighborMatrix (ι := PairIndex X X'')
+      PairIndex.lastSource PairIndex.lastTarget j η π).map (fun a ↦ a v) = 1 := fun v hv ↦ by
+    have hv1 : (1 - j - star j) v = 1 := by
+      rw [FiniteAdeleRing.sub_apply, FiniteAdeleRing.sub_apply, FiniteAdeleRing.one_apply,
+        indicatorOne_apply_of_notMem (fun h ↦ hv (.inl h)), star_indicatorOne,
+        indicatorOne_apply_of_notMem (fun h ↦ hv (.inr h)), sub_zero, sub_zero]
+    have hsc : neighborScale j π v = 0 := by
+      have h0 := congrArg (fun a : 𝔸ᶠ[E] ↦ a v) h_off
+      rwa [FiniteAdeleRing.mul_apply, FiniteAdeleRing.zero_apply, hv1, one_mul] at h0
+    ext i m
+    simp only [Matrix.map_apply, neighborMatrix_apply, FiniteAdeleRing.add_apply,
+      FiniteAdeleRing.mul_apply, hsc, zero_mul, add_zero, Matrix.one_apply]
+    split_ifs <;> simp
+  ext x
+  rw [mem_awayLattice_iff, mem_awayRowLattice_iff_exists_mulVec _ hγ, and_comm,
+    mem_neighborLattice_iff]
+  refine and_congr ?_ (exists_congr fun z ↦ and_congr_right fun _ ↦ ?_)
+  · simp only [projectPlaces_eq_smul, funext_iff, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+    refine forall_congr' fun ij ↦ ⟨fun h v hv ↦ ?_, fun h ↦ FiniteAdeleRing.ext E fun v ↦ ?_⟩
+    · have hv0 := congrArg (fun a : 𝔸ᶠ[E] ↦ a v) h
+      rwa [FiniteAdeleRing.mul_apply, indicatorOne_apply_of_mem hv, one_mul] at hv0
+    · rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.zero_apply]
+      by_cases hv : v ∈ S
+      · rw [h v hv, mul_zero]
+      · rw [indicatorOne_apply_of_notMem hv, zero_mul]
+  · simp only [funext_iff, Prod.forall, neighborLatticeUnitary_smul, eq_comm]
+    rfl
 
 /-- The order of `AwayLatticeQuotient` divides the number of `I_• × X'` matrices over `Ô / (β)`,
 provided `conj β · κ b ∈ Ô` for every row `b`. -/
@@ -429,9 +404,15 @@ theorem card_awayLatticeQuotient_dvd (hπ : IsSplitSquarefree P π) (η : 𝔸�
     Fintype.card (AwayLatticeQuotient (X' := X') hπ η κ) ∣
       Nat.card (PairIndex X X'' × X' → integralAdeles (𝓞 E) E ⧸ Ideal.span {β}) := by
   have h_int (x : awayLattice (X' := X') hπ η κ) (i : PairIndex X X'' × X') :
-      star (κ i.1 : 𝔸ᶠ[E]) * x.val i ∈ integralAdeles (𝓞 E) E :=
-    (mem_neighborLattice_iff_of_projectPlaces_eq_zero hπ η κ
-      ((mem_awayLattice_iff hπ η κ x.val).1 x.property).2).1 x.property.1 i
+      star (κ i.1 : 𝔸ᶠ[E]) * x.val i ∈ integralAdeles (𝓞 E) E := by
+    have hx_mem : x.val ∈ awayRowLattice ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
+        conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E)))) (fun b ↦ (κ b : 𝔸ᶠ[E])) X' := by
+      rw [← awayLattice_eq_awayRowLattice hπ η κ]
+      exact x.property
+    obtain ⟨z, hz, hxz⟩ := mem_awayRowLattice_iff.1 hx_mem
+    rw [hxz i, mul_left_comm (star (κ i.1 : 𝔸ᶠ[E])), ← mul_assoc, mul_assoc (indicatorOne _),
+      mul_comm (κ i.1 : 𝔸ᶠ[E]), Unitary.coe_star_mul_self, mul_one]
+    exact mul_mem (indicatorOne_mem_integralAdeles _) (mem_piIntegralAdeles.1 hz i)
   let reduction : awayLattice (X' := X') hπ η κ →+
       (PairIndex X X'' × X' → integralAdeles (𝓞 E) E ⧸ Ideal.span {β}) :=
     AddMonoidHom.mk' (fun x i ↦ Ideal.Quotient.mk _ (star ⟨_, h_int x i⟩)) fun x y ↦ by
@@ -493,6 +474,30 @@ private theorem mul_residueOverN_mem_integralAdeles (hπ : IsSplitSquarefree P �
     exact natCast_mem (w.adicCompletionIntegers E) (y ⟨w, hw⟩).val
   · rw [residueOverN_apply_of_notMem y hw, mul_zero]; exact zero_mem _
 
+omit [Fintype X] [Fintype X'] [DecidableEq X'] [Fintype X''] in
+private theorem neighborTranslation_eq_smul_neighborAxis {η : 𝔸ᶠ[E]} (hη : star η * η = -1)
+    (y : X' → P → ZMod N) (a : X') :
+    (fun l : PairIndex X X'' ↦ neighborTranslation X X'' η y (l, a)) =
+      (η * star (residueOverN P N (y a))) •
+        neighborAxis PairIndex.lastSource PairIndex.lastTarget
+          (indicatorOne (K := E) (P : Set _)) η := by
+  funext l
+  rcases l with (b | ⟨⟩) | (b | ⟨⟩)
+  · simp
+  · change neighborTranslation X X'' η y (PairIndex.lastSource, a) =
+      (η * star (residueOverN P N (y a))) *
+        neighborAxis PairIndex.lastSource PairIndex.lastTarget _ η PairIndex.lastSource
+    rw [neighborTranslation_apply_lastSource,
+      neighborAxis_apply_left PairIndex.lastSource_ne_lastTarget, mul_one]
+  · simp
+  · change neighborTranslation X X'' η y (PairIndex.lastTarget, a) =
+      (η * star (residueOverN P N (y a))) *
+        neighborAxis PairIndex.lastSource PairIndex.lastTarget _ η PairIndex.lastTarget
+    rw [neighborTranslation_apply_lastTarget,
+      neighborAxis_apply_right PairIndex.lastSource_ne_lastTarget, star_mul']
+    linear_combination -star η * η * star_indicatorOne_mul_star_residueOverN (y a) -
+      star (residueOverN P N (y a)) * hη
+
 omit [Fintype X'] [DecidableEq X'] in
 private theorem neighborMatrix_mulVec_star_smul_neighborTranslation (hπ : IsSplitSquarefree P π)
     {η : 𝔸ᶠ[E]} (hη : star η * η = -1) (y : X' → P → ZMod N) (a : X') (b : PairIndex X X'') :
@@ -502,42 +507,24 @@ private theorem neighborMatrix_mulVec_star_smul_neighborTranslation (hπ : IsSpl
       neighborTranslation X X'' η y (b, a) := by
   set j : 𝔸ᶠ[E] := indicatorOne (P : Set (HeightOneSpectrum (𝓞 E)))
   have hjj : j * star j = 0 := indicatorOne_mul_star_eq_zero_iff.2 hπ.conjPlace_notMem
-  rw [neighborMatrix_mulVec, neighborTranslation_apply_lastSource,
-    neighborTranslation_apply_lastTarget]
-  have hj_res : j * star (residueOverN P N (y a)) = 0 := by
-    rw [← star_indicatorOne_mul_star_residueOverN, ← mul_assoc, hjj, zero_mul]
-  have h_scale_res : neighborScale j π * (star (π : 𝔸ᶠ[E]) * star (residueOverN P N (y a))) =
-      (1 - star (π : 𝔸ᶠ[E])) * star (residueOverN P N (y a)) := by
-    have hπstar : star (↑π⁻¹ : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]) = 1 := by
-      rw [← star_mul', π.inv_mul, star_one]
-    rw [neighborScale_def]
-    linear_combination ((π : 𝔸ᶠ[E]) - 1) * star (π : 𝔸ᶠ[E]) * hj_res +
-      (star (↑π⁻¹ : 𝔸ᶠ[E]) - 1) * star (π : 𝔸ᶠ[E]) *
-        star_indicatorOne_mul_star_residueOverN (y a) +
-      star (residueOverN P N (y a)) * hπstar
-  have h_dot : neighborScale j π * (star (π : 𝔸ᶠ[E]) * (η * star (residueOverN P N (y a))) +
-      η * j * (star (π : 𝔸ᶠ[E]) * -star (residueOverN P N (y a)))) =
-      (1 - star (π : 𝔸ᶠ[E])) * (η * star (residueOverN P N (y a))) := by
-    linear_combination -neighborScale j π * η * star (π : 𝔸ᶠ[E]) * hj_res + η * h_scale_res
-  rw [h_dot]
-  by_cases h1 : b = PairIndex.lastSource
-  · subst h1
-    simp only [neighborTranslation_apply_lastSource,
-      neighborAxis_apply_left PairIndex.lastSource_ne_lastTarget]
-    ring
-  · by_cases h2 : b = PairIndex.lastTarget
-    · subst h2
-      simp only [neighborTranslation_apply_lastTarget,
-        neighborAxis_apply_right PairIndex.lastSource_ne_lastTarget, star_mul']
-      linear_combination (1 - star (π : 𝔸ᶠ[E])) * star η * η *
-          star_indicatorOne_mul_star_residueOverN (y a) +
-        (1 - star (π : 𝔸ᶠ[E])) * star (residueOverN P N (y a)) * hη
-    · rw [neighborAxis_apply_of_ne h1 h2, mul_zero, add_zero]
-      rcases b with (b | ⟨⟩) | (b | ⟨⟩)
-      · simp
-      · exact (h1 rfl).elim
-      · simp
-      · exact (h2 rfl).elim
+  have h_col : (fun l ↦ star (π : 𝔸ᶠ[E]) * neighborTranslation X X'' η y (l, a)) =
+      (star (π : 𝔸ᶠ[E]) * (η * star (residueOverN P N (y a)))) •
+        neighborAxis PairIndex.lastSource PairIndex.lastTarget j η := by
+    rw [← smul_smul, ← neighborTranslation_eq_smul_neighborAxis hη y a]; rfl
+  have h_axis := neighborMatrix_mulVec_neighborAxis (R := 𝔸ᶠ[E]) (ι := PairIndex X X'')
+    PairIndex.lastSource_ne_lastTarget hjj η π
+  have hπstar : star (π : 𝔸ᶠ[E]) * star (↑π⁻¹ : 𝔸ᶠ[E]) = 1 := by
+    rw [← star_mul', π.mul_inv, star_one]
+  have h_scalar : star (π : 𝔸ᶠ[E]) * (η * star (residueOverN P N (y a))) *
+      (1 + neighborScale j π) = η * star (residueOverN P N (y a)) := by
+    have h_res := star_indicatorOne_mul_star_residueOverN (y a)
+    have h_sc := star_mul_one_add_neighborScale (isIdempotentElem_indicatorOne (P : Set _)) hjj π
+    linear_combination -star (π : 𝔸ᶠ[E]) * η * (1 + neighborScale j π) * h_res +
+      star (π : 𝔸ᶠ[E]) * η * star (residueOverN P N (y a)) * h_sc +
+      η * star (π : 𝔸ᶠ[E]) * star (↑π⁻¹ : 𝔸ᶠ[E]) * h_res +
+      η * star (residueOverN P N (y a)) * hπstar
+  rw [h_col, Matrix.mulVec_smul, h_axis, smul_smul, h_scalar]
+  exact congrFun (neighborTranslation_eq_smul_neighborAxis hη y a).symm b
 
 omit [Fintype X'] [DecidableEq X'] in
 private theorem star_indicatorOne_mul_neighbor_add_translation (hπ : IsSplitSquarefree P π)
@@ -556,44 +543,15 @@ private theorem star_indicatorOne_mul_neighbor_add_translation (hπ : IsSplitSqu
             star (indicatorOne (K := E) (P : Set _)) * x (PairIndex.lastSource, i.2)) := by
   obtain ⟨b, a⟩ := i
   set j : 𝔸ᶠ[E] := indicatorOne (P : Set (HeightOneSpectrum (𝓞 E)))
-  have hj'2 : star j * star j = star j := by rw [← star_mul', (isIdempotentElem_indicatorOne _).eq]
   have hjj : j * star j = 0 := indicatorOne_mul_star_eq_zero_iff.2 hπ.conjPlace_notMem
-  rw [neighborMatrix_mulVec, neighborScale_def]
-  rcases b with (b | ⟨⟩) | (b | ⟨⟩)
-  · simp only [neighborTranslation_apply_inl_inl,
-      neighborAxis_apply_of_ne (show Sum.inl (Sum.inl b) ≠ PairIndex.lastSource by simp)
-        (show Sum.inl (Sum.inl b) ≠ PairIndex.lastTarget by simp)]
-    ring
-  · change star j * (x (PairIndex.lastSource, a) +
-      (j * ((π : 𝔸ᶠ[E]) - 1) + star j * (star (↑π⁻¹ : 𝔸ᶠ[E]) - 1)) *
-        (x (PairIndex.lastSource, a) + η * j * x (PairIndex.lastTarget, a)) *
-        neighborAxis PairIndex.lastSource PairIndex.lastTarget j η PairIndex.lastSource +
-      neighborTranslation X X'' η y (PairIndex.lastSource, a)) = _
-    simp only [neighborTranslation_apply_lastSource,
-      neighborAxis_apply_left PairIndex.lastSource_ne_lastTarget]
-    linear_combination ((π : 𝔸ᶠ[E]) - 1) * x (PairIndex.lastSource, a) * hjj +
-      (η * j * ((π : 𝔸ᶠ[E]) - 1) * x (PairIndex.lastTarget, a) +
-        η * (star (↑π⁻¹ : 𝔸ᶠ[E]) - 1) * x (PairIndex.lastTarget, a) * star j) * hjj +
-      (star (↑π⁻¹ : 𝔸ᶠ[E]) - 1) * x (PairIndex.lastSource, a) * hj'2
-  · simp only [neighborTranslation_apply_inr_inl,
-      neighborAxis_apply_of_ne (show Sum.inr (Sum.inl b) ≠ PairIndex.lastSource by simp)
-        (show Sum.inr (Sum.inl b) ≠ PairIndex.lastTarget by simp)]
-    ring
-  · change star j * (x (PairIndex.lastTarget, a) +
-      (j * ((π : 𝔸ᶠ[E]) - 1) + star j * (star (↑π⁻¹ : 𝔸ᶠ[E]) - 1)) *
-        (x (PairIndex.lastSource, a) + η * j * x (PairIndex.lastTarget, a)) *
-        neighborAxis PairIndex.lastSource PairIndex.lastTarget j η PairIndex.lastTarget +
-      neighborTranslation X X'' η y (PairIndex.lastTarget, a)) = _
-    simp only [neighborTranslation_apply_lastTarget,
-      neighborAxis_apply_right PairIndex.lastSource_ne_lastTarget, star_mul']
-    linear_combination
-      (star η * star j * ((π : 𝔸ᶠ[E]) - 1) * (x (PairIndex.lastSource, a) +
-        η * j * x (PairIndex.lastTarget, a)) +
-        star η * star j * (star (↑π⁻¹ : 𝔸ᶠ[E]) - 1) * η * x (PairIndex.lastTarget, a) * star j) *
-        hjj +
-      star η * (star (↑π⁻¹ : 𝔸ᶠ[E]) - 1) * x (PairIndex.lastSource, a) * (star j * hj'2) -
-      star (residueOverN P N (y a)) * star j * hη -
-      star η * η * star (residueOverN P N (y a)) * hj'2
+  have h_sc := star_mul_one_add_neighborScale (isIdempotentElem_indicatorOne (P : Set _)) hjj π
+  have h_tr := congrFun (neighborTranslation_eq_smul_neighborAxis hη y a) b
+  dsimp only [Pi.smul_apply, smul_eq_mul] at h_tr
+  rw [neighborMatrix_mulVec, h_tr]
+  linear_combination x (PairIndex.lastSource, a) *
+      neighborAxis PairIndex.lastSource PairIndex.lastTarget j η b * h_sc +
+    neighborScale j π * η * x (PairIndex.lastTarget, a) *
+      neighborAxis PairIndex.lastSource PairIndex.lastTarget j η b * hjj
 
 private theorem exists_class_star_indicatorOne_mul_mem_iff
     (hπ : IsSplitSquarefree P π) (hN : (N : 𝔸ᶠ[E]) = (π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E]))
@@ -694,11 +652,9 @@ private theorem indicatorOne_mul_neighbor_add_translation_mem (hπ : IsSplitSqua
       · rw [neighborTranslation_apply_eq_zero_of_conjPlace_notMem _ _ _ (hπ.conjPlace_notMem w hw),
           mul_zero]
       · rw [indicatorOne_apply_of_notMem (show w ∉ (P : Set _) from hw), zero_mul]
-  have hj2 : j * j = j := by
-    simpa only [Set.inter_self] using
-      indicatorOne_mul_indicatorOne (R := 𝓞 E) (K := E) (P : Set _) (P : Set _)
+  have hj2 : j * j = j := (isIdempotentElem_indicatorOne _).eq
   have h1 : j * neighborScale j π = j * ((π : 𝔸ᶠ[E]) - 1) := by
-    rw [neighborScale_def, mul_add, ← mul_assoc, hj2, ← mul_assoc, hjj, zero_mul, add_zero]
+    linear_combination mul_one_add_neighborScale (isIdempotentElem_indicatorOne _) hjj π
   have h_entry : j * (neighborMatrix PairIndex.lastSource PairIndex.lastTarget j η π *ᵥ
       fun l ↦ z (l, i.2)) i.1 =
       j * z i + ((π : 𝔸ᶠ[E]) - 1) *
