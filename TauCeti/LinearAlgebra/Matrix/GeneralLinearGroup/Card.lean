@@ -80,6 +80,7 @@ unit, together with an arbitrary lower block, so such matrices number
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL`: `|GL n 𝔽_q| = q ^ (|n|.choose 2) · ∏_{i = 1}^{|n|} (q ^ i - 1)`.
+* `TauCeti.natCard_GL_of_unique`: `|GL n 𝔽_q| = q - 1` when `n` has exactly one element.
 * `TauCeti.natCard_GL_eq_ite`: over an infinite field, `Nat.card (GL n F)` is `1` if `n` is empty
   and `0` otherwise.
 * `TauCeti.natCard_GL_eq_mul_qFactorial`:
@@ -146,6 +147,12 @@ theorem natCard_GL {n : Type*} [Fintype n] [DecidableEq n] :
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- The order of `GL n` over a field with `q` elements is `q - 1` when `n` has exactly one element.
+For an infinite field both sides are `0`. -/
+theorem natCard_GL_of_unique {n : Type*} [Unique n] [Fintype n] [DecidableEq n] :
+    Nat.card (GL n F) = Nat.card F - 1 := by
+  simp [natCard_GL]
 
 /-- Over an infinite field, `Nat.card (GL n F)` is `1` if `n` is empty and `0` otherwise. -/
 theorem natCard_GL_eq_ite [Infinite F] {n : Type*} [Fintype n] [DecidableEq n] :

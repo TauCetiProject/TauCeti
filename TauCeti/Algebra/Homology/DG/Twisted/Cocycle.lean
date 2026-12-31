@@ -41,6 +41,8 @@ lemma.
   constant.
 * `TauCeti.TwistingCocycle.ofNonpos`: a twisting cocycle over a cohomologically nonpositive
   algebra, from the graded matrix and the twisting equation alone.
+* `TauCeti.TwistingCocycle.ofMatrix`: the twisting cocycle of a square-zero matrix over the ground
+  ring raising the degrees by one, with scalar entries.
 
 ## Main results
 
@@ -228,6 +230,56 @@ def regrade (m : TwistingCocycle 𝒜 d P ind) {ind' : P → ℤ} (c : ℤ)
 theorem regrade_m (m : TwistingCocycle 𝒜 d P ind) {ind' : P → ℤ} (c : ℤ)
     (hc : ∀ x, ind' x = ind x + c) : (m.regrade c hc).m = m.m :=
   (rfl)
+
+section OfMatrix
+
+variable [GradedAlgebra 𝒜] (hd : d 1 = 0) (c : Matrix P P R)
+  (hc : ∀ x y, c x y ≠ 0 → -ind y = -ind x + 1) (hcc : c * c = 0)
+
+/-- **The twisting cocycle of a scalar matrix.** A square-zero matrix `c` over the ground ring which
+raises the degrees `-ind` by one is a twisting cocycle with the entries `algebraMap R A (c x y)`,
+scalars of degree zero: each nonzero term of the twisting equation has the sign `-1`, so the
+equation is `0 = -(c * c) x y`. Of the differential only `d 1 = 0` is needed, which holds in every
+differential graded algebra (`TauCeti.IsDGAlgebra.map_one_eq_zero`). This is the twisting cocycle of
+a Floer or Morse differential with coefficients in the ground ring. -/
+def ofMatrix : TwistingCocycle 𝒜 d P ind where
+  m x y := algebraMap R A (c x y)
+  mem_graded x y := by
+    by_cases hxy : c x y = 0
+    · rw [hxy, map_zero]
+      exact zero_mem _
+    · rw [show ind y - ind x + 1 = 0 by linarith [hc x y hxy]]
+      exact SetLike.algebraMap_mem_graded 𝒜 _
+  twisting x y := by
+    -- The nonzero terms of the sum all have the sign `-1`.
+    have hterm (z : P) : (ind x - ind z).negOnePow •
+        (algebraMap R A (c x z) * algebraMap R A (c z y)) = -algebraMap R A (c x z * c z y) := by
+      by_cases hxz : c x z = 0
+      · simp [hxz]
+      · rw [show ind x - ind z = 1 by linarith [hc x z hxz], Int.negOnePow_one, Units.neg_smul,
+          one_smul, map_mul]
+    simp_rw [hterm, Finset.sum_neg_distrib, ← map_sum]
+    rw [Algebra.algebraMap_eq_smul_one, map_smul, hd, smul_zero, ← Matrix.mul_apply, hcc,
+      Matrix.zero_apply, map_zero, neg_zero]
+  one_sided x y hxy := by
+    by_cases hxy' : c x y = 0
+    · rw [hxy', map_zero]
+    · linarith [hc x y hxy']
+
+/-- The entries of the twisting cocycle of a scalar matrix are its entries, as scalars. -/
+@[simp]
+theorem ofMatrix_m (x y : P) :
+    (ofMatrix (𝒜 := 𝒜) hd c hc hcc).m x y = algebraMap R A (c x y) :=
+  (rfl)
+
+/-- The entries of the twisting cocycle of a scalar matrix act on every module by the entries of
+the matrix. -/
+theorem op_ofMatrix_m_smul {M : Type*} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
+    [IsScalarTower R Aᵐᵒᵖ M] (x y : P) (α : M) :
+    MulOpposite.op ((ofMatrix (𝒜 := 𝒜) hd c hc hcc).m x y) • α = c x y • α := by
+  rw [ofMatrix_m, ← MulOpposite.algebraMap_apply, algebraMap_smul]
+
+end OfMatrix
 
 end TwistingCocycle
 

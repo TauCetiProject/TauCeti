@@ -65,8 +65,8 @@ private theorem finite_bound {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ
   have hm : Measurable fun x : X ↦ ∫⁻ u in F N * K, f (u • x) ∂m :=
     (hf.comp measurable_smul).lintegral_prod_left'
   have hi := lintegral_mono (μ := μ) hp
-  rw [lintegral_const_mul _ (measurable_measure_inter_preimage_smul m hs hk.measurableSet),
-    lintegral_const_mul _ hm, lintegral_measure_inter_preimage_smul m μ hs hk.measurableSet,
+  rw [lintegral_const_mul _ (measurable_measure_inter_preimage_smul m hs K),
+    lintegral_const_mul _ hm, lintegral_measure_inter_preimage_smul m μ hs K,
     lintegral_setLIntegral_smul hf.aemeasurable] at hi
   apply (ENNReal.mul_le_mul_iff_right hk0.ne' hk.measure_lt_top.ne).mp
   calc

@@ -33,6 +33,9 @@ small, and elements of `W^{1,p}` close to `0` are uniformly small since `p > 2`.
 
 * `TauCeti.SobolevSection.eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff`: near `0`, the
   Cauchy–Riemann section in the exponential chart and its `(0,1)`-part have the same zeros.
+* `TauCeti.SobolevSection.`
+  `eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic`:
+  near `0`, the zeros of the `(0,1)`-part are the elements giving smooth pseudoholomorphic curves.
 * `TauCeti.SobolevSection.zeroOneCauchyRiemannExpChart_zero_eq_zero_iff_isPseudoholomorphic`: the
   `(0,1)`-part vanishes at the zero section exactly when `u` is pseudoholomorphic.
 
@@ -319,6 +322,27 @@ theorem eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff (huU : ∀ x, u x �
   exact comp_eq_zero_of_zeroOnePart_eq_zero u J cov hU hr hws (interior_subset (hξO x))
     ((congrArg Prod.snd (Manifold.riemannianExpGraphTube_apply hr u.contMDiff hU _)).trans
       (expChart_apply (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hc hU hr ξ x).symm) hx
+
+/-- **The zeros of the `(0,1)`-part near `u` are the pseudoholomorphic curves near `u`.** Let `u` be
+a smooth map from a closed Riemann surface, with `u(S) ⊆ U`, and let `p > 2`. For every `ξ` in a
+neighbourhood of `0` in `W^{1,p}(u^* TN)`, the `(0,1)`-part of the Cauchy–Riemann section in the
+exponential chart at `u` vanishes at `ξ` exactly when the map `x ↦ exp_{u x} (ξ x)` is a smooth
+pseudoholomorphic curve. The map `u` need not be pseudoholomorphic. -/
+theorem eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic
+    (huU : ∀ x, u x ∈ U) :
+    ∀ᶠ ξ in 𝓝 (0 : SobolevSection A volume p 1),
+      zeroOneCauchyRiemannExpChart u J A B cov hp hU hr ξ = 0 ↔
+        ContMDiff 𝓘(ℝ, ℂ) I' ∞ (expChart (A := A) (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
+          (.of_finrank_lt hp) hU hr ξ) ∧
+        IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J
+          (expChart (A := A) (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
+            (.of_finrank_lt hp) hU hr ξ) := by
+  filter_upwards [(isOpen_expChart_source (A := A) (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
+      (.of_finrank_lt hp) hU hr).mem_nhds (zero_mem_expChart_source
+        (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff (.of_finrank_lt hp) hU hr huU),
+    eventually_zeroOneCauchyRiemannExpChart_eq_zero_iff (B := B) u J cov hp hU hr huU] with ξ hξ h
+  exact h.trans (cauchyRiemannExpChart_eq_zero_iff_contMDiff_and_isPseudoholomorphic
+    (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff J cov hp hU hr hξ)
 
 /-- The `(0,1)`-part of the Cauchy–Riemann section in the exponential chart at a smooth map `u` from
 a closed Riemann surface, with `u(S) ⊆ U` and `p > 2`, vanishes at the zero section exactly when

@@ -44,7 +44,9 @@ times the zero section.
 ## Main results
 
 * `TauCeti.FiniteBundleAtlas.isNormalMultisection_singleton_iff`: the normal multisections of degree
-  one are the `C¹` solutions of `D v = 0`.
+  one are the `C¹` solutions of `D v = 0`, written in the charts of the atlas.
+* `TauCeti.FiniteBundleAtlas.isNormalMultisection_one_iff`: the same, for a real Cauchy–Riemann
+  operator with the given coefficients.
 * `TauCeti.FiniteBundleAtlas.IsNormalMultisection.exists_multisectionBranches`: the local
   branches of a normal multisection, given by `C¹` pseudoholomorphic discs in the total space.
 * `TauCeti.FiniteBundleAtlas.IsNormalMultisection.exists_normalization`: the closed normalization of
@@ -365,6 +367,48 @@ theorem IsNormalMultisection.sum_mult_mul_degree_eq [IsManifold 𝓘(ℂ) 1 M] [
   rw [← 𝒩.card_eq_sum_mult_mul_degree (Classical.arbitrary M), Multiset.card_map, hR.card_eq]
 
 end Normalization
+
+section DegreeOne
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ, ℂ) ∞ M]
+  {V : M → Type*} [TopologicalSpace (TotalSpace ℂ V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
+  [FiberBundle ℂ V] [VectorBundle ℝ ℂ V] [VectorBundle ℂ ℂ V]
+  [ContMDiffVectorBundle ∞ ℂ V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M ℂ V)
+  {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+  {ν μ : Fin A.n → ℂ → ℂ}
+
+/-- **Normal multisections of degree one are the solutions of the operator.** Let `ν` and `μ` be the
+zeroth-order coefficients of a real Cauchy–Riemann operator `D` in the charts of `A`. The normal
+multisections of degree one for `ν` and `μ` are the families `x ↦ {s x}` for the `C¹` sections `s`
+with `D s = 0`. -/
+theorem isNormalMultisection_one_iff
+    (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
+    (hZ : ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder D i z v 1 = ν i z * v + μ i z * conj v)
+    {R : ∀ x, Multiset (V x)} :
+    A.IsNormalMultisection ν μ 1 R ↔ ∃ s : Π x, V x,
+      ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 (fun x ↦ TotalSpace.mk' ℂ x (s x)) ∧
+        D s = 0 ∧ R = fun x ↦ {s x} := by
+  constructor
+  · intro hR
+    choose s hs using fun x ↦ Multiset.card_eq_one.1 (hR.card_eq x)
+    obtain rfl : R = fun x ↦ {s x} := funext hs
+    have h := A.isNormalMultisection_singleton_iff.1 hR
+    have hsc := A.contMDiff_of_forall_contDiffOn_coord fun i ↦ (h i).1
+    refine ⟨s, hsc, funext fun x ↦ ?_, rfl⟩
+    obtain ⟨i, hx⟩ := A.exists_mem_dom x
+    exact (A.conjWirtingerDeriv_coord_add_add_eq_zero_iff hD hZ
+      (hsc.mdifferentiable one_ne_zero x) hx).1 ((h i).2 _ (A.mem_image.2 ⟨x, hx, rfl⟩))
+  · rintro ⟨s, hs, hs0, rfl⟩
+    refine A.isNormalMultisection_singleton_iff.2 fun i ↦
+      ⟨A.contDiffOn_coord_image hs i, fun z hz ↦ ?_⟩
+    obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hz
+    exact (A.conjWirtingerDeriv_coord_add_add_eq_zero_iff hD hZ
+      (hs.mdifferentiable one_ne_zero x) hx).2 (congrFun hs0 x)
+
+end DegreeOne
 
 section NegativeDegree
 

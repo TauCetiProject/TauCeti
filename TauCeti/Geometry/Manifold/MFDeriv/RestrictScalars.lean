@@ -91,6 +91,8 @@ vector-valued derivatives over the two fields.
   `TauCeti.mfderivWithin_extChartAt_symm_smul` states this for a manifold charted by `E` with the
   self models `𝓘(𝕜', E)` and `𝓘(𝕜, E)`, whose tangent spaces are `E`, without the model casts,
   as the commutation of the derivative with `c • ContinuousLinearMap.id 𝕜 E`.
+* `MDifferentiableAt.restrictScalars_modelWithCornersSelf`: for the self models, a map
+  differentiable at a point over the larger field is differentiable there over the smaller field.
 * `MDifferentiableAt.mfderiv_modelWithCornersSelf_restrictScalars_apply`: for the self models, at a
   point where the map is differentiable over the larger field, its derivatives over the two fields
   agree on every vector.
@@ -400,6 +402,13 @@ variable (R : Type*) {A : Type*}
   [IsScalarTower R A E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace A F] [NormedSpace R F]
   [IsScalarTower R A F] {N : Type*} [TopologicalSpace N] [ChartedSpace F N]
+
+/-- A map between manifolds charted on normed spaces which is differentiable at a point over the
+larger field `A` is differentiable there over `R`. This is `MDifferentiableAt.restrictScalars` for
+the self models; for instance, a holomorphic map is real differentiable. -/
+theorem restrictScalars_modelWithCornersSelf {f : M → N} {x : M}
+    (hf : MDifferentiableAt 𝓘(A, E) 𝓘(A, F) f x) : MDifferentiableAt 𝓘(R, E) 𝓘(R, F) f x := by
+  simpa only [modelWithCornersSelf_restrictScalars] using hf.restrictScalars R
 
 /-- At a point where `f` is differentiable over the larger field `A`, its derivatives for the self
 models over `R` and over `A` agree on every vector of `E`. For instance, the real derivative of a
