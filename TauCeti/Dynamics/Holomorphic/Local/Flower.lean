@@ -264,8 +264,8 @@ section Coordinate
 
 variable {a w z : ℂ}
 
-/-- The inverse `w ↦ c w ^ (-1 / n)` of `TauCeti.petalCoord` on the petals around `c`, for
-`n a c ^ n = -1`. -/
+/-- The inverse `w ↦ c (1 / w) ^ (1 / n)`, with the principal branch of the power, of
+`TauCeti.petalCoord` on the petals around `c`, for `n a c ^ n = -1`. -/
 def petalInv (n : ℕ) (c w : ℂ) : ℂ := c * w⁻¹ ^ (n⁻¹ : ℂ)
 
 /-- The defining formula of `TauCeti.petalInv`. -/
@@ -298,8 +298,8 @@ theorem petalInv_petalCoord_of_mem (hc : n * a * c ^ n = -1)
   have ht : c * t ^ (n⁻¹ : ℂ) = petalInv n c t⁻¹ := by rw [petalInv, inv_inv]
   rw [ht, petalCoord_petalInv hc]
 
-/-- `TauCeti.petalInv` maps the region `R < Re w + |Im w|`, and in particular the half-plane
-`R < Re w` if `R ≥ 0`, into the petal `TauCeti.flowerPetal n c R`. -/
+/-- `TauCeti.petalInv` maps the nonzero points of the region `R < Re w + |Im w|`, and in particular
+the half-plane `R < Re w` if `R ≥ 0`, into the petal `TauCeti.flowerPetal n c R`. -/
 theorem petalInv_mem_flowerPetal (n : ℕ) (c : ℂ) (hw : w ≠ 0) (h : R < w.re + |w.im|) :
     petalInv n c w ∈ flowerPetal n c R :=
   mem_flowerPetal.2 ⟨w⁻¹, (lt_inv_re_add_abs_im_iff (inv_ne_zero hw)).1 (by rwa [inv_inv]), rfl⟩
