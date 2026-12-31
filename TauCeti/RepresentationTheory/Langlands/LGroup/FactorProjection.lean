@@ -105,6 +105,21 @@ theorem toFactor_right (x : LGroup ((inducedAction.{u, u} ρ s).comp U.subtype) 
     (toFactor ρ s K x).right = x.right := by
   rw [toFactor, map_right, MonoidHom.id_apply]
 
+@[simp]
+theorem toFactor_inl (g : WithConv (tensorPower k H (Γ ⧸ U) →ₐ[k] K)) :
+    toFactor ρ s K (inl g) = inl (BialgHom.mapDomain (includeBaseFactor.{u, u} ρ s).hom g) := by
+  rw [toFactor, map_inl]
+
+@[simp]
+theorem toFactor_inr (x : U) : toFactor ρ s K (inr x) = inr x := by
+  rw [toFactor, map_inr, MonoidHom.id_apply]
+
+/-- The projection to one factor commutes with the projections to `U`. -/
+@[simp]
+theorem rightHom_comp_toFactor : rightHom.comp (toFactor ρ s K) = rightHom := by
+  ext1 x
+  rw [MonoidHom.comp_apply, rightHom_eq_right, rightHom_eq_right, toFactor_right]
+
 /-- **The projection to one factor is the evaluation at `1`** on the coinduced group. -/
 theorem toFactor_left_eq_inducedEquivCoind
     (x : LGroup ((inducedAction.{u, u} ρ s).comp U.subtype) K) :
