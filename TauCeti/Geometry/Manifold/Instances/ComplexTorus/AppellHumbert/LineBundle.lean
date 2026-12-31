@@ -14,11 +14,9 @@ public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection.LineBundle
 public import TauCeti.Topology.Covering.Quotient.Submodule
-import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
@@ -102,41 +100,6 @@ theorem mem_sections_linearFactor_iff {f : V → ℂ} :
   refine forall₂_congr fun l z ↦ ?_
   rw [Submodule.multiplicative_smul_eq_add, add_comm, Units.smul_def, ContinuousLinearMap.smul_def,
     coe_linearFactor_apply, toAdd_ofAdd]
-
-/-- The Hermitian metric `exp (-Re B (z, z)) Re (conj v w)` on the trivial line bundle on `V`, as a
-family of real inner products on `ℂ`. -/
-def fiberMetric (z : V) : ℂ →L[ℝ] ℂ →L[ℝ] ℝ :=
-  Real.exp (-(D.form z z).re) • (innerSL ℝ : ℂ →L[ℝ] ℂ →L[ℝ] ℝ)
-
-/-- The metric `exp (-Re B (z, z)) Re (conj v w)` on the trivial line bundle, evaluated. -/
-@[simp]
-theorem fiberMetric_apply (z : V) (v w : ℂ) :
-    D.fiberMetric z v w = Real.exp (-(D.form z z).re) * inner ℝ v w := by
-  simp only [fiberMetric, smul_apply, smul_eq_mul]
-  -- `simp` does not apply this lemma, whose left side is conjugate-linear in `v`, over `ℝ`.
-  exact congrArg _ (innerSL_apply_apply ℝ v w)
-
-/-- The function `z ↦ B (z, z)` of an Appell–Humbert datum is real smooth. -/
-theorem contDiff_form_apply_self {n : ℕ∞ω} : ContDiff ℝ n fun z ↦ D.form z z := by
-  simpa using
-    ((ContinuousLinearMap.restrictScalarsL ℂ V ℂ ℝ ℝ).comp D.form).contDiff_apply_self (n := n)
-
-/-- The metric `exp (-Re B (z, z)) Re (conj v w)` depends smoothly on `z`. -/
-theorem contDiff_fiberMetric : ContDiff ℝ ∞ D.fiberMetric := by
-  refine contDiff_clm_apply_iff.2 fun v ↦ contDiff_clm_apply_iff.2 fun w ↦ ?_
-  simp only [fiberMetric_apply]
-  exact (reCLM.contDiff.comp D.contDiff_form_apply_self).neg.exp.mul contDiff_const
-
-/-- The metric is invariant under the factor of automorphy. -/
-theorem fiberMetric_add_factor_mul_factor_mul (l : L) (z : V) (v w : ℂ) :
-    D.fiberMetric (z + l) (D.factor l z * v) (D.factor l z * w) = D.fiberMetric z v w := by
-  have h := real_inner_smul_smul (D.factor l z) v w
-  rw [smul_eq_mul, smul_eq_mul] at h
-  rw [fiberMetric_apply, fiberMetric_apply, h, norm_factor_eq_exp_sub, ← mul_assoc,
-    ← Real.exp_natCast_mul, ← Real.exp_add]
-  congr 2
-  push_cast
-  ring
 
 variable [FiniteDimensional ℂ V] [DiscreteTopology L]
 
