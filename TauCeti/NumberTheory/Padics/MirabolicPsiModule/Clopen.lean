@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.Padics.UnitLocus
 public import TauCeti.Topology.Algebra.Group.Clopens
 public import TauCeti.Topology.MetricSpace.Ultra.CompactOpens
 import TauCeti.LinearAlgebra.LinearMap.Range
-import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.QuotientTower
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.Order.Disjoint
@@ -327,14 +326,14 @@ theorem coe_resQp_apply (U : Clopens ℚ_[p]) (x : D.boxtimesQp) (n : ℕ) :
 theorem resQp_bot : D.resQp ⊥ = 0 := by
   ext x n : 3
   rw [coe_resQp_apply, Clopens.padicIntTrace_bot, res_bot]
-  rfl
+  simp only [LinearMap.zero_apply, Submodule.coe_zero, Pi.zero_apply]
 
 /-- Restriction to `ℚ_p` is the identity. -/
 @[simp]
 theorem resQp_top : D.resQp ⊤ = LinearMap.id := by
   ext x n : 3
   rw [coe_resQp_apply, Clopens.padicIntTrace_top, res_top]
-  rfl
+  simp only [LinearMap.id_apply]
 
 /-- **`Res_U Res_V = Res_{U ∩ V}`** for clopen subsets `U`, `V` of `ℚ_p`. -/
 @[simp]
@@ -365,23 +364,6 @@ theorem resQp_finset_sup {ι : Type*} {s : Finset ι} {U : ι → Clopens ℚ_[p
     (h : (s : Set ι).PairwiseDisjoint U) : D.resQp (s.sup U) = ∑ i ∈ s, D.resQp (U i) :=
   h.map_finset_sup D.resQp D.resQp_bot fun _ _ ↦ D.resQp_sup_of_disjoint
 
-/-- If `φ^m g φ^{-l} = h` for some `h ∈ P(ℤ_p)`, then `h` carries `p^l U ∩ ℤ_p` to
-`p^m (g U) ∩ ℤ_p`. -/
-private theorem smul_padicIntTrace {g : AffineGroup ℚ_[p]} {m l : ℕ} {h : AffineGroup ℤ_[p]}
-    (hh : map PadicInt.Coe.ringHom h = padicPhi p ^ m * g * (padicPhi p ^ l)⁻¹)
-    (U : Clopens ℚ_[p]) : h • U.padicIntTrace l = (g • U).padicIntTrace m := by
-  have hφ (k : ℕ) (y : ℚ_[p]) : ((p : ℚ_[p]) ^ k)⁻¹ * y = (padicPhi p ^ k)⁻¹ • y := by
-    rw [eq_inv_smul_iff, padicPhi_pow_smul, mul_inv_cancel_left₀
-      (pow_ne_zero _ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero))]
-  refine SetLike.ext fun y ↦ ?_
-  have hy : ((h⁻¹ • y : ℤ_[p]) : ℚ_[p]) = (map PadicInt.Coe.ringHom h)⁻¹ • (y : ℚ_[p]) := by
-    rw [← map_inv]
-    simpa using (AffineGroup.map_smul PadicInt.Coe.ringHom h⁻¹ y).symm
-  rw [Clopens.mem_smul_iff_inv_smul_mem, Clopens.mem_padicIntTrace, Clopens.mem_padicIntTrace,
-    Clopens.mem_smul_iff_inv_smul_mem, hy, hφ, hφ, hh, smul_smul, smul_smul]
-  congr! 2
-  group
-
 /-- **`g Res_U = Res_{gU} g`** for every `g ∈ P(ℚ_p)` and every clopen subset `U` of `ℚ_p`. -/
 theorem boxtimesRep_resQp_apply (g : AffineGroup ℚ_[p]) (U : Clopens ℚ_[p]) (x : D.boxtimesQp) :
     D.boxtimesRep g (D.resQp U x) = D.resQp (g • U) (D.boxtimesRep g x) := by
@@ -390,20 +372,15 @@ theorem boxtimesRep_resQp_apply (g : AffineGroup ℚ_[p]) (U : Clopens ℚ_[p]) 
   rw [MirabolicPsiModule.boxtimesRep_apply_coe g _ hnm hh,
     ← MirabolicPsiModule.ψ_pow_sub_boxtimesQp_coe (D.resQp (g • U) _) hnm, coe_resQp_apply,
     coe_resQp_apply, MirabolicPsiModule.boxtimesRep_apply_coe_of_eq g x hh, ρ_res_apply,
-    smul_padicIntTrace hh]
+    U.smul_padicIntTrace hh]
 
 /-- **Restriction to `ℤ_p`** is `Res_{ℤ_p}(x) = ι(x₀)`. -/
 @[simp]
 theorem resQp_closedBall_zero_one :
     D.resQp (CompactOpens.closedBall (0 : ℚ_[p]) one_ne_zero).toClopens = D.resZp := by
   refine LinearMap.ext fun x ↦ Subtype.ext (funext fun n ↦ ?_)
-  have hV : (CompactOpens.closedBall (0 : ℚ_[p]) one_ne_zero).toClopens.padicIntTrace n =
-      PadicInt.residueClopen n (PadicInt.toZModPow n 0) := SetLike.ext fun y ↦ by
-    rw [Clopens.mem_padicIntTrace, PadicInt.mem_residueClopen,
-      ← PadicInt.dist_le_pow_iff_toZModPow_eq, dist_zero_right, ← SetLike.mem_coe,
-      CompactOpens.coe_toClopens, CompactOpens.coe_closedBall, mem_closedBall_zero_iff,
-      ← zpow_natCast, ← zpow_neg, Padic.norm_p_zpow_mul_le_one_iff, PadicInt.norm_coe]
-  rw [coe_resQp_apply, hV, res_residueClopen, resZp_apply, coe_toBoxtimesQp_apply,
+  rw [coe_resQp_apply, Clopens.padicIntTrace_closedBall_zero_one,
+    ← map_zero (PadicInt.toZModPow n), res_residueClopen, resZp_apply, coe_toBoxtimesQp_apply,
     ← MirabolicPsiModule.ψ_pow_boxtimesQp_coe_add x 0 n, zero_add]
   simp [resBall_apply]
 
@@ -414,19 +391,8 @@ theorem resQp_closedBall_apply (a : ℚ_[p]) (m : ℤ) (x : D.boxtimesQp) :
         (zpow_pos (Nat.cast_pos.2 (Fact.out : p.Prime).pos) _).ne').toClopens x =
       D.boxtimesRep (SemidirectProduct.inl (.ofAdd a) * padicPhi p ^ m)
         (D.resZp (D.boxtimesRep (SemidirectProduct.inl (.ofAdd a) * padicPhi p ^ m)⁻¹ x)) := by
-  set g : AffineGroup ℚ_[p] := SemidirectProduct.inl (.ofAdd a) * padicPhi p ^ m with hg
-  have hp' : (0 : ℝ) < (p : ℝ) ^ (-m) := zpow_pos (Nat.cast_pos.2 (Fact.out : p.Prime).pos) _
-  have hU : (CompactOpens.closedBall a hp'.ne').toClopens =
-      g • (CompactOpens.closedBall (0 : ℚ_[p]) one_ne_zero).toClopens := by
-    have hy (y : ℚ_[p]) : g • y = a + (p : ℚ_[p]) ^ m * y := by
-      rw [hg, mul_smul, smul_def, smul_def, coe_padicPhi_zpow_right, padicPhi_zpow_left]
-      simp
-    refine SetLike.ext fun y ↦ ?_
-    obtain ⟨z, rfl⟩ := MulAction.surjective g y
-    rw [Clopens.smul_mem_smul_iff, ← SetLike.mem_coe, ← SetLike.mem_coe]
-    simp [hy, norm_mul, -zpow_neg, hp']
-  rw [hU, ← resQp_closedBall_zero_one, boxtimesRep_resQp_apply,
-    ← mul_apply_eq_comp (D.boxtimesRep g), ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+  rw [← Clopens.smul_closedBall_zero_one, ← resQp_closedBall_zero_one, boxtimesRep_resQp_apply,
+    ← mul_apply_eq_comp (D.boxtimesRep _), ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
 
 /-- **Restriction of `ι(z)`**: if `V = U ∩ ℤ_p`, then `Res_U(ι(z)) = ι(Res_V(z))`. -/
 theorem resQp_toBoxtimesQp {U : Clopens ℚ_[p]} {V : Clopens ℤ_[p]}

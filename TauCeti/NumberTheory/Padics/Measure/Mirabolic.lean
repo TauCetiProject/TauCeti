@@ -385,10 +385,10 @@ theorem _root_.TopologicalSpace.Clopens.resQp_diracQp (U : TopologicalSpace.Clop
     simp only [hx]
     split_ifs
     · rw [coe_diracQp_of_norm_le_one hn]
-    · rfl
+    · simp only [Submodule.coe_zero, Pi.zero_apply]
   · rw [coe_diracQp_of_not_norm_le_one hn, map_zero]
     split_ifs
     · rw [coe_diracQp_of_not_norm_le_one hn]
-    · rfl
+    · simp only [Submodule.coe_zero, Pi.zero_apply]
 
 end AbstractMeasure
