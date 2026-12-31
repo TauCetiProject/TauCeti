@@ -228,40 +228,15 @@ variable [Finite ι] {A : Type*} [AddCommGroupWithOne A] [LinearOrder A]
   {E : ι → Type*} [∀ i, TopologicalSpace (E i)]
   (p : ∀ i, E i → X × X) (d : ι → X → A) (m : ι → ℤ) (η : ι → A)
   (hη : ∀ i, 0 < η i)
-  (hmono : ∀ i e, d i (p i e).1 ≤ d i (p i e).2)
+  (hmono : ∀ i j e, d i (p j e).1 ≤ d i (p j e).2)
   (hrigid : ∀ i e, d i (p i e).1 = d i (p i e).2 → ∃ k : ℤ, d i (p i e).1 = k)
-  (hfixed : ∀ i j, i ≠ j → ∀ e, d i (p j e).2 = d i (p j e).1)
 
-include hη hmono hrigid hfixed
-
-/-- A single word carries an entire box with lower bounds `a i` strictly above the
-walls `m i - 1` into the box with lower bounds `m i - η i`. Thus one continuation
-formula works on each closed box, even if there is no uniform word on their union. -/
-theorem exists_foldl_image_subset_of_eq_imp_intCast (a : ι → A)
-    (ha : ∀ i, (m i : A) - 1 < a i)
-    (hcompact : ∀ i, IsCompact {e | d i (p i e).1 ∈ Icc (a i) (m i - η i)})
-    (hlsc : ∀ i, LowerSemicontinuousOn (fun e ↦ d i (p i e).2 - d i (p i e).1)
-      {e | d i (p i e).1 ∈ Icc (a i) (m i - η i)}) :
-    ∃ w : List ι, w.foldl (fun b i ↦ SetRel.image (range (p i)) b)
-      {x | ∀ i, a i ≤ d i x} ⊆ {y | ∀ i, (m i : A) - η i ≤ d i y} := by
-  classical
-  let := Fintype.ofFinite ι
-  let w := (Finset.univ : Finset ι).toList
-  have hw (i : ι) : i ∈ w := by simp [w]
-  have hν (i : ι) : (m i : A) - a i < 1 := sub_lt_comm.mp (ha i)
-  obtain ⟨n, hn⟩ := (eventually_iterate_image_subset_of_eq_imp_intCast p d m
-    (fun i ↦ m i - a i) η hν hη hmono hrigid hfixed
-    (by simpa only [sub_sub_cancel] using hcompact)
-    (by simpa only [sub_sub_cancel] using hlsc)).exists
-  refine ⟨(List.range n).flatMap (fun _ ↦ w), ?_⟩
-  rw [List.foldl_flatMap, List.foldl_const, List.length_range]
-  intro y hy i
-  exact (hn w _ (fun j _ x hx ↦ by simpa only [sub_sub_cancel] using hx j) hy).1 i (hw i)
+include hη hmono hrigid
 
 variable {K : Type*} [CommSemiring K] [∀ x, AddCommMonoid (V x)] [∀ x, Module K (V x)]
 
-/-- **First extension up to the integral walls.** Let each correspondence increase its
-own degree weakly, with equality only at integers, and preserve the other degrees.
+/-- **First extension up to the integral walls.** Let each correspondence weakly increase
+every degree, with equality in its own degree only at integers.
 Assume compactness and lower semicontinuity of the gain only over closed bands strictly
 above the walls. A simultaneous eigenfunction on any stable set containing the inner
 box extends uniquely on the region `d i > m i - 1` for all `i`. The eigenvalues need
@@ -294,16 +269,13 @@ theorem exists_eigenfunction_extension_of_eq_imp_intCast
   have stable (a : ι → A) (j : ι) :
       (R j).image {x | ∀ i, a i ≤ d i x} ⊆ {y | ∀ i, a i ≤ d i y} := by
     rintro y ⟨z, hz, e, he⟩ i
-    have h : d i (p j e).1 ≤ d i (p j e).2 := by
-      rcases eq_or_ne i j with rfl | hij
-      · exact hmono i e
-      · exact (hfixed i j hij e).ge
+    have h := hmono i j e
     rw [he] at h
     exact (hz i).trans h
   have reach (a : ι → A) (ha : ∀ i, (m i : A) - 1 < a i) :
       ∃ w : List ι, w.foldl (fun b i ↦ (R i).image b) {x | ∀ i, a i ≤ d i x} ⊆ s := by
     obtain ⟨w, hw⟩ := exists_foldl_image_subset_of_eq_imp_intCast p d m η hη hmono hrigid
-      hfixed a ha (fun i ↦ hcompact i _ (ha i)) (fun i ↦ hlsc i _ (ha i))
+      a ha (fun i ↦ hcompact i _ (ha i)) (fun i ↦ hlsc i _ (ha i))
     exact ⟨w, hw.trans hbox⟩
   let t := {x | ∀ i, (m i : A) - 1 < d i x}
   obtain ⟨g, hg, heig, huniq⟩ := exists_eigenfunction_extension_of_foldl_image_subset

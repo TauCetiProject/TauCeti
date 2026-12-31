@@ -28,6 +28,8 @@ In particular the space of points itself needs no topology.
 `TauCeti.eventually_iterate_image_subset_of_eq_imp_intCast` applies this to coordinates that can
 stay fixed under their own correspondence only at integral values. It gives a common
 iteration bound for all ordered products, including individual correspondences.
+`TauCeti.exists_foldl_image_subset_of_eq_imp_intCast` gives a single word moving a whole
+box into the target box, even when each step can increase several coordinates.
 -/
 
 public section
@@ -172,6 +174,18 @@ theorem eventually_iterate_image_subset_of_isCompact [Finite ι]
 
 end OrderedGroup
 
+private theorem lt_of_eq_imp_intCast_of_mem_Icc [AddCommGroupWithOne A] [PartialOrder A]
+    [AddLeftMono A] {x y a η : A} {m : ℤ} (h : x ≤ y) (hrigid : x = y → ∃ k : ℤ, x = k)
+    (ha : (m : A) - 1 < a) (hη : 0 < η) (hx : x ∈ Icc a (m - η)) : x < y := by
+  refine h.lt_of_ne fun heq ↦ ?_
+  obtain ⟨k, hk⟩ := hrigid heq
+  have hgap : (m : A) - x ∈ Ioo 0 1 :=
+    ⟨sub_pos.mpr (hx.2.trans_lt (sub_lt_self _ hη)), sub_lt_comm.mp (ha.trans_le hx.1)⟩
+  have h01 := hgap.1.trans hgap.2
+  let : ZeroLEOneClass A := ⟨h01.le⟩
+  let : NeZero (1 : A) := ⟨h01.ne'⟩
+  exact ne_intCast_of_mem_Ioo_zero_one hgap (m - k) (by rw [hk, Int.cast_sub])
+
 /-- Uniform progress between consecutive integral walls. Let the coordinates take values
 in an Archimedean linearly ordered additive group with one. Suppose each correspondence
 `i` in a finite family weakly increases `d i`, with equality possible only at integers,
@@ -210,15 +224,8 @@ theorem eventually_iterate_image_subset_of_eq_imp_intCast [Finite ι]
   have hstrict : ∀ i e, d i (p i e).1 ∈ Icc (m i - ν i) (m i - η i) →
       d i (p i e).1 < d i (p i e).2 := by
     intro i e he
-    refine (hmono i e).lt_of_ne fun h ↦ ?_
-    obtain ⟨k, hk⟩ := hrigid i e h
-    have hgap : (m i : A) - d i (p i e).1 ∈ Ioo 0 1 :=
-      ⟨sub_pos.mpr (he.2.trans_lt (sub_lt_self _ (hη i))),
-       (sub_le_comm.mpr he.1).trans_lt (hν i)⟩
-    have h01 := hgap.1.trans hgap.2
-    let : ZeroLEOneClass A := ⟨h01.le⟩
-    let : NeZero (1 : A) := ⟨h01.ne'⟩
-    exact TauCeti.ne_intCast_of_mem_Ioo_zero_one hgap (m i - k) (by rw [hk, Int.cast_sub])
+    exact lt_of_eq_imp_intCast_of_mem_Icc (hmono i e) (hrigid i e)
+      (sub_lt_sub_left (hν i) _) (hη i) he
   filter_upwards [eventually_iterate_image_subset_of_isCompact p d _ _ hm hcompact hlsc hstrict]
     with n hn
   intro w s hs y hy
@@ -228,5 +235,32 @@ theorem eventually_iterate_image_subset_of_eq_imp_intCast [Finite ι]
   have h := hfixed i j (fun hij ↦ hi (hij ▸ hj)) e
   rw [he] at h
   exact h.trans (hxu i hi)
+
+/-- A single word carries an entire box with lower bounds `a i` strictly above the
+walls `m i - 1` into the box with lower bounds `m i - η i`. Each correspondence may
+increase any coordinate, with equality in its own coordinate only at integers. -/
+theorem exists_foldl_image_subset_of_eq_imp_intCast [Finite ι]
+    [AddCommGroupWithOne A] [LinearOrder A] [IsOrderedAddMonoid A] [Archimedean A]
+    (p : ∀ i, E i → X × X) (d : ι → X → A) (m : ι → ℤ) (η : ι → A)
+    (hη : ∀ i, 0 < η i) (hmono : ∀ i j e, d i (p j e).1 ≤ d i (p j e).2)
+    (hrigid : ∀ i e, d i (p i e).1 = d i (p i e).2 → ∃ k : ℤ, d i (p i e).1 = k)
+    (a : ι → A)
+    (ha : ∀ i, (m i : A) - 1 < a i)
+    (hcompact : ∀ i, IsCompact {e | d i (p i e).1 ∈ Icc (a i) (m i - η i)})
+    (hlsc : ∀ i, LowerSemicontinuousOn (fun e ↦ d i (p i e).2 - d i (p i e).1)
+      {e | d i (p i e).1 ∈ Icc (a i) (m i - η i)}) :
+    ∃ w : List ι, w.foldl (fun b i ↦ SetRel.image (range (p i)) b)
+      {x | ∀ i, a i ≤ d i x} ⊆ {y | ∀ i, (m i : A) - η i ≤ d i y} := by
+  classical
+  let := Fintype.ofFinite ι
+  let w := (Finset.univ : Finset ι).toList
+  have hw (i : ι) : i ∈ w := by simp [w]
+  obtain ⟨n, hn⟩ := (eventually_iterate_image_subset_of_isCompact p d a
+    (fun i ↦ m i - η i) hmono hcompact hlsc fun i e ↦
+      lt_of_eq_imp_intCast_of_mem_Icc (hmono i i e) (hrigid i e) (ha i) (hη i)).exists
+  refine ⟨(List.range n).flatMap (fun _ ↦ w), ?_⟩
+  rw [List.foldl_flatMap, List.foldl_const, List.length_range]
+  intro y hy i
+  exact hn w {x | ∀ j, a j ≤ d j x} (fun j _ x hx ↦ hx j) hy i (hw i)
 
 end TauCeti
