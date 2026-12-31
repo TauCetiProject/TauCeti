@@ -40,6 +40,10 @@ Mellin–Barnes Integrals*, Cambridge University Press, 2001, (3.1.10), p. 82.
 * `TauCeti.differentiableOn_mellin`: holomorphy on the strip.
 * `TauCeti.iteratedDeriv_mellin_eq`: `(𝓜f)^{(r)} = 𝓜[(log x)^r f]` on the strip.
 * `TauCeti.iteratedDeriv_mellin`: the three statements together.
+* `TauCeti.differentiableAt_mellin_of_isBigO_rpow`: holomorphy from power bounds at `0+` and at
+  `∞` alone, with no integrability assumption; `TauCeti.differentiableAt_mellin_indicator_Ioc`,
+  `TauCeti.differentiableAt_mellin_indicator_Ioi`: the same for the truncations to `(0, 1]` and
+  `(1, ∞)`, from the power bound at the one remaining end.
 -/
 
 public section
@@ -146,5 +150,41 @@ theorem iteratedDeriv_mellin (hf : ∀ σ ∈ Ioo a b, MellinConvergent f σ) :
           iteratedDeriv r (mellin f) s = mellin (fun x ↦ (Real.log x : ℂ) ^ r • f x) s :=
   ⟨differentiableOn_mellin hf, fun r _ hs ↦
     ⟨mellinConvergent_log_pow_smul hf r hs, iteratedDeriv_mellin_eq hf r hs⟩⟩
+
+/-- If `f(t) = O(t^{-a})` as `t → ∞` and `f(t) = O(t^{-b})` as `t → 0+`, then `𝓜f` is holomorphic on
+`b < Re s < a`. If `f` is not locally integrable on `(0, ∞)`, the Mellin integral converges
+nowhere and `𝓜f` is `0`. -/
+theorem differentiableAt_mellin_of_isBigO_rpow {s : ℂ} (hfa : f =O[atTop] fun t ↦ t ^ (-a))
+    (hsa : s.re < a) (hfb : f =O[𝓝[>] 0] fun t ↦ t ^ (-b)) (hsb : b < s.re) :
+    DifferentiableAt ℂ (mellin f) s := by
+  by_cases hf : LocallyIntegrableOn f (Ioi 0)
+  · exact mellin_differentiableAt_of_isBigO_rpow hf hfa hsa hfb hsb
+  · rw [show mellin f = 0 from funext fun z ↦ integral_undef fun h ↦
+      hf (MellinConvergent.locallyIntegrableOn (s := z) h)]
+    exact differentiableAt_const 0
+
+/-- If `f(t) = O(t^{-b})` as `t → 0+`, the Mellin transform of the truncation of `f` to `(0, 1]` is
+holomorphic on `b < Re s`. -/
+theorem differentiableAt_mellin_indicator_Ioc {s : ℂ} (hf : f =O[𝓝[>] 0] fun t ↦ t ^ (-b))
+    (hs : b < s.re) : DifferentiableAt ℂ (mellin ((Ioc 0 1).indicator f)) s := by
+  refine differentiableAt_mellin_of_isBigO_rpow (a := s.re + 1)
+    ((Asymptotics.isBigO_zero _ _).congr' ?_ EventuallyEq.rfl) (lt_add_one _)
+    (hf.congr' ?_ EventuallyEq.rfl) hs
+  · filter_upwards [eventually_gt_atTop 1] with t ht
+    exact (indicator_of_notMem (fun (h : t ∈ Ioc 0 1) ↦ ht.not_ge h.2) f).symm
+  · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
+    exact (indicator_of_mem (Ioo_subset_Ioc_self ht) f).symm
+
+/-- If `f(t) = O(t^{-a})` as `t → ∞`, the Mellin transform of the truncation of `f` to `(1, ∞)` is
+holomorphic on `Re s < a`. -/
+theorem differentiableAt_mellin_indicator_Ioi {s : ℂ} (hf : f =O[atTop] fun t ↦ t ^ (-a))
+    (hs : s.re < a) : DifferentiableAt ℂ (mellin ((Ioi 1).indicator f)) s := by
+  refine differentiableAt_mellin_of_isBigO_rpow (b := s.re - 1)
+    (hf.congr' ?_ EventuallyEq.rfl) hs
+    ((Asymptotics.isBigO_zero _ _).congr' ?_ EventuallyEq.rfl) (sub_one_lt _)
+  · filter_upwards [eventually_gt_atTop 1] with t ht
+    exact (indicator_of_mem ht f).symm
+  · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
+    exact (indicator_of_notMem (fun (h : 1 < t) ↦ ht.2.not_gt h) f).symm
 
 end TauCeti

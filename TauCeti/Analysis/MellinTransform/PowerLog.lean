@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -28,7 +29,10 @@ On `(0, 1]` the substitution `y ↦ y⁻¹` turns the same integral, for `-1 < R
 this closed form by at most
 `ε ^ (Re p + 1) * k! * (1 + |log ε|) ^ k * max 1 ‖p + 1‖⁻¹ ^ k / ‖p + 1‖`, by integration by
 parts in `k`; the bound decays like `1 / ‖p + 1‖` as `‖p + 1‖ → ∞`. When `-1 < Re p` the closed
-form is the integral over `(0, 1]`, so this bounds the effect of the truncation.
+form is the integral over `(0, 1]`, so this bounds the effect of the truncation. In Mellin form,
+the integral of `t ^ (z - 1) * t ^ w * (log t) ^ k` over `(0, 1]` is
+`(-1) ^ k * k! / (z + w) ^ (k + 1)` for `0 < Re (z + w)`, also with a constant vector factor. As
+`y → 0+`, `y ^ p * (log y) ^ k` is `o(y ^ c)` for every `c < Re p`.
 
 The main-term application occurs in Levent Alpöge's `Deduction.mellin_Gchi_modOne`
 (<https://github.com/leanprover-community/riemann-hypothesis>). Here the evaluation uses the
@@ -37,9 +41,12 @@ one-sided Laplace transform of a monomial, for arbitrary complex power and natur
 
 public section
 
-open MeasureTheory Set TauCeti
+open Asymptotics Filter MeasureTheory Set TauCeti
+open scoped Topology
 
 namespace Complex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 private theorem powerLog_exp_pullback (p : ℂ) (k : ℕ) (u : ℝ) :
     Real.exp u • (((Real.exp u : ℝ) : ℂ) ^ p * (Real.log (Real.exp u) : ℂ) ^ k) =
@@ -147,6 +154,44 @@ theorem integral_cpow_mul_log_pow_Ioc_zero_one {p : ℂ} (hp : -1 < p.re) (k : �
     simp only [sub_re, neg_re, re_ofNat]; linarith) k, mul_div_assoc]
   congr 3
   ring
+
+/-- For `0 < Re (z + w)`, the function `t ↦ t^{z-1} t^w (log t)^k c` is integrable on `(0, 1]`. -/
+theorem integrableOn_Ioc_cpow_smul_cpow_mul_log_pow_smul {z w : ℂ} (hzw : 0 < (z + w).re)
+    (k : ℕ) (c : E) :
+    IntegrableOn (fun t : ℝ ↦
+      (t : ℂ) ^ (z - 1) • (((t : ℂ) ^ w * (Real.log t : ℂ) ^ k) • c)) (Ioc 0 1) := by
+  have hp : -1 < (z - 1 + w).re := by
+    simp only [add_re, sub_re, one_re] at hzw ⊢
+    linarith
+  refine IntegrableOn.congr_fun
+    (Integrable.smul_const (integrableOn_cpow_mul_log_pow_Ioc_zero_one hp k) c)
+    (fun t ht ↦ ?_) measurableSet_Ioc
+  rw [cpow_add _ _ (ofReal_ne_zero.mpr ht.1.ne'), smul_smul, mul_assoc]
+
+/-- For `0 < Re (z + w)`, `∫₀¹ t^{z-1} t^w (log t)^k c dt = (-1)^k k! / (z + w)^{k+1} c`. -/
+theorem integral_Ioc_cpow_smul_cpow_mul_log_pow_smul [CompleteSpace E] {z w : ℂ}
+    (hzw : 0 < (z + w).re) (k : ℕ) (c : E) :
+    ∫ t : ℝ in Ioc 0 1, (t : ℂ) ^ (z - 1) • (((t : ℂ) ^ w * (Real.log t : ℂ) ^ k) • c) =
+      ((-1) ^ k * k.factorial / (z + w) ^ (k + 1)) • c := by
+  have hp : -1 < (z - 1 + w).re := by
+    simp only [add_re, sub_re, one_re] at hzw ⊢
+    linarith
+  rw [show z + w = z - 1 + w + 1 by ring, ← integral_cpow_mul_log_pow_Ioc_zero_one hp k,
+    ← integral_smul_const]
+  refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
+  rw [cpow_add _ _ (ofReal_ne_zero.mpr ht.1.ne'), smul_smul, mul_assoc]
+
+/-- For `c < Re p`, `y ^ p * (log y) ^ k = o(y ^ c)` as `y → 0+`. -/
+theorem isLittleO_cpow_mul_log_pow_nhdsGT_zero {p : ℂ} {c : ℝ} (hc : c < p.re) (k : ℕ) :
+    (fun y : ℝ ↦ (y : ℂ) ^ p * (Real.log y : ℂ) ^ k) =o[𝓝[>] 0] fun y ↦ y ^ c := by
+  have hlog : (fun y : ℝ ↦ (Real.log y : ℂ) ^ k) =o[𝓝[>] 0] fun y ↦ y ^ (c - p.re) := by
+    refine IsLittleO.of_norm_left
+      ((isLittleO_abs_log_rpow_rpow_nhdsGT_zero (k : ℝ) (sub_neg.mpr hc)).congr_left fun y ↦ ?_)
+    rw [Real.rpow_natCast, norm_pow, norm_real, Real.norm_eq_abs]
+  refine ((isTheta_ofReal_cpow_rpow self_mem_nhdsWithin p).isBigO.mul_isLittleO hlog).congr'
+    EventuallyEq.rfl ?_
+  filter_upwards [self_mem_nhdsWithin] with y (hy : 0 < y)
+  rw [← Real.rpow_add hy, add_sub_cancel]
 
 /-- On a set avoiding `0`, `y ↦ y ^ p * (log y) ^ k` is continuous. -/
 theorem continuousOn_cpow_mul_log_pow (p : ℂ) (k : ℕ) {s : Set ℝ} (h : (0 : ℝ) ∉ s) :
