@@ -18,7 +18,8 @@ Let `𝓕` be a filtration indexed by a linear order `ι` with a least element a
 sequence, and let `ν k` be countably many finite measures on `ι × Ω`. A strongly predictable process
 `V` which is in `Lᵖ(ν k)` for every `k`, `1 ≤ p < ∞`, is approximated by a single sequence of simple
 processes `W n` in all the spaces `Lᵖ(ν k)`, at any prescribed rate: `‖W n - V‖ ≤ C k * ε n` in
-`Lᵖ(ν k)`, with a constant depending on `k` but not on `n`.
+`Lᵖ(ν k)`, with a constant depending on `k` but not on `n`. More generally, `V` can be replaced by a
+sequence of processes `V n`, each of which is approximated by `W n`.
 
 This is the approximation used to construct a stochastic integral `∫ V dX` of a process `V` which is
 square-integrable only locally. The measures `ν k` then control the integral up to the `k`-th time
@@ -26,10 +27,8 @@ of a localizing sequence, and one sequence of simple processes serves all these 
 
 ## Main statements
 
-* `TauCeti.SimpleProcess.exists_seq_forall_eLpNorm_sub_le`: approximation at a prescribed rate in
-  all the spaces `Lᵖ(ν k)`.
-* `TauCeti.SimpleProcess.exists_seq_forall_eLpNorm_sub_le_of_norm_le`: the same for a sequence of
-  bounded predictable processes `V n`, each of which is approximated by `W n`.
+* `TauCeti.SimpleProcess.exists_seq_forall_eLpNorm_sub_le`: approximation of a sequence of processes
+  at a prescribed rate in all the spaces `Lᵖ(ν k)`.
 * `MeasureTheory.IsStronglyPredictable.exists_seq_simpleProcess_forall_lintegral_sub_le`: the case
   `p = 2`, with the integrals `∫ ‖W n - V‖² dν k`.
 * `TauCeti.SimpleProcess.exists_seq_forall_tsum_eLpNorm_sub_ne_top`: approximation with summable
@@ -62,50 +61,22 @@ variable {ι Ω E κ : Type*} [LinearOrder ι] [OrderBot ι] [(atTop : Filter ι
   {𝓕 : Filtration ι mΩ} [Countable κ] {ν : κ → Measure (ι × Ω)} [∀ k, IsFiniteMeasure (ν k)]
   {V : ι → Ω → E}
 
-omit [Countable κ] [∀ k, IsFiniteMeasure (ν k)] in
-/-- Simple processes `W n` which approximate `V n` in `Lᵖ(μ)` at the rate `ε`, for a finite measure
-`μ`, do so in `Lᵖ(ν)` for every measure `ν` which is at most a multiple of `μ`. -/
-private theorem exists_seq_forall_eLpNorm_sub_le_of_le_smul {p : ℝ≥0∞} (hp_one : 1 ≤ p)
-    (hp : p ≠ ∞) {μ : Measure (ι × Ω)} [IsFiniteMeasure μ] {V : ℕ → ι → Ω → E}
-    (hV : ∀ n, IsStronglyPredictable 𝓕 (V n)) (hVμ : ∀ n, MemLp (uncurry (V n)) p μ)
-    (hle : ∀ k, ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ν k ≤ c • μ) {ε : ℕ → ℝ≥0∞} (hε : ∀ n, ε n ≠ 0) :
+/-- **Approximation for countably many measures.** Strongly predictable processes `V n` which are in
+`Lᵖ(ν k)` for countably many finite measures `ν k`, `1 ≤ p < ∞`, are approximated by simple
+processes `W n` in all the spaces `Lᵖ(ν k)`, at any prescribed rate `ε`. For a constant sequence
+`V n = V`, this is the approximation of one process by a sequence of simple processes. -/
+theorem exists_seq_forall_eLpNorm_sub_le {p : ℝ≥0∞} (hp_one : 1 ≤ p) (hp : p ≠ ∞)
+    {V : ℕ → ι → Ω → E} (hV : ∀ n, IsStronglyPredictable 𝓕 (V n))
+    (hV_mem : ∀ n k, MemLp (uncurry (V n)) p (ν k)) {ε : ℕ → ℝ≥0∞} (hε : ∀ n, ε n ≠ 0) :
     ∃ W : ℕ → SimpleProcess E 𝓕, ∀ k, ∃ C : ℝ≥0∞, C ≠ ∞ ∧
       ∀ n, eLpNorm (uncurry ⇑(W n) - uncurry (V n)) p (ν k) ≤ C * ε n := by
+  obtain ⟨μ, hμ, hVμ, hle⟩ := exists_isFiniteMeasure_memLp_forall_le_smul hp hV_mem
   choose W hW using fun n ↦ exists_eLpNorm_sub_lt hp_one hp (hV n) (hVμ n) (hε n)
   refine ⟨W, fun k ↦ ?_⟩
   obtain ⟨c, hc, hck⟩ := hle k
   refine ⟨c ^ (1 / p).toReal, ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hc, fun n ↦ ?_⟩
   rw [eLpNorm_sub_comm]
   exact (eLpNorm_le_of_measure_le_smul hck).trans (mul_le_mul_right (hW n).le _)
-
-/-- **Approximation for countably many measures.** A strongly predictable process `V` which is in
-`Lᵖ(ν k)` for countably many finite measures `ν k`, `1 ≤ p < ∞`, is approximated by a sequence of
-simple processes in all the spaces `Lᵖ(ν k)`, at any prescribed rate `ε`. -/
-theorem exists_seq_forall_eLpNorm_sub_le {p : ℝ≥0∞} (hp_one : 1 ≤ p) (hp : p ≠ ∞)
-    (hV : IsStronglyPredictable 𝓕 V) (hV_mem : ∀ k, MemLp (uncurry V) p (ν k)) {ε : ℕ → ℝ≥0∞}
-    (hε : ∀ n, ε n ≠ 0) :
-    ∃ W : ℕ → SimpleProcess E 𝓕, ∀ k, ∃ C : ℝ≥0∞, C ≠ ∞ ∧
-      ∀ n, eLpNorm (uncurry ⇑(W n) - uncurry V) p (ν k) ≤ C * ε n := by
-  obtain ⟨μ, hμ, hVμ, hle⟩ := exists_isFiniteMeasure_memLp_forall_le_smul hp hV_mem
-  exact exists_seq_forall_eLpNorm_sub_le_of_le_smul hp_one hp (fun _ ↦ hV) (fun _ ↦ hVμ) hle hε
-
-/-- **Approximation of a sequence of bounded processes for countably many measures.** Bounded
-strongly predictable processes `V n` are approximated by simple processes `W n` in all the spaces
-`Lᵖ(ν k)`, `1 ≤ p < ∞`, for countably many finite measures `ν k`, at any prescribed rate `ε`. The
-bounds of the processes `V n` need not be uniform in `n`. -/
-theorem exists_seq_forall_eLpNorm_sub_le_of_norm_le {p : ℝ≥0∞} (hp_one : 1 ≤ p) (hp : p ≠ ∞)
-    {V : ℕ → ι → Ω → E} (hV : ∀ n, IsStronglyPredictable 𝓕 (V n))
-    (hV_le : ∀ n, ∃ C : ℝ, ∀ t ω, ‖V n t ω‖ ≤ C) {ε : ℕ → ℝ≥0∞} (hε : ∀ n, ε n ≠ 0) :
-    ∃ W : ℕ → SimpleProcess E 𝓕, ∀ k, ∃ C : ℝ≥0∞, C ≠ ∞ ∧
-      ∀ n, eLpNorm (uncurry ⇑(W n) - uncurry (V n)) p (ν k) ≤ C * ε n := by
-  -- one finite measure dominates the measures `ν k` up to constants
-  obtain ⟨μ, hμ, -, hle⟩ :=
-    exists_isFiniteMeasure_memLp_forall_le_smul hp (ν := ν) (f := fun _ ↦ (0 : ℝ)) fun _ ↦ .zero
-  have hVμ (n : ℕ) : MemLp (uncurry (V n)) p μ :=
-    let ⟨C, hC⟩ := hV_le n
-    .of_bound ((hV n).stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable C
-      (ae_of_all _ fun q ↦ hC q.1 q.2)
-  exact exists_seq_forall_eLpNorm_sub_le_of_le_smul hp_one hp hV hVμ hle hε
 
 /-- A strongly predictable process `V` with `∫ ‖V‖² dν k < ∞` for countably many finite measures
 `ν k` is approximated by a sequence of simple processes `W n` such that `∫ ‖W n - V‖² dν k` is at
@@ -119,8 +90,8 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.exists_seq_simpleProcess_fora
   have hVm (k : κ) : AEStronglyMeasurable (uncurry V) (ν k) :=
     (hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable
   obtain ⟨W, hW⟩ := exists_seq_forall_eLpNorm_sub_le (ν := ν) (ε := fun n ↦ ε n ^ ((2 : ℕ)⁻¹ : ℝ))
-    one_le_two ENNReal.ofNat_ne_top hV
-    (fun k ↦ (hVm k).memLp_two_iff_lintegral_enorm_sq_lt_top.2 (hV_lt k)) (by simp [hε])
+    one_le_two ENNReal.ofNat_ne_top (fun _ ↦ hV)
+    (fun _ k ↦ (hVm k).memLp_two_iff_lintegral_enorm_sq_lt_top.2 (hV_lt k)) (by simp [hε])
   refine ⟨W, fun k ↦ ?_⟩
   obtain ⟨C, hC, hCW⟩ := hW k
   refine ⟨C ^ 2, ENNReal.pow_ne_top hC, fun n ↦ ?_⟩
@@ -136,8 +107,8 @@ theorem exists_seq_forall_tsum_eLpNorm_sub_ne_top {p : ℝ≥0∞} (hp_one : 1 �
     (hV : IsStronglyPredictable 𝓕 V) (hV_mem : ∀ k, MemLp (uncurry V) p (ν k)) :
     ∃ W : ℕ → SimpleProcess E 𝓕,
       ∀ k, ∑' n, eLpNorm (uncurry ⇑(W n) - uncurry V) p (ν k) ≠ ∞ := by
-  obtain ⟨W, hW⟩ := exists_seq_forall_eLpNorm_sub_le hp_one hp hV hV_mem (ε := fun n ↦ 2⁻¹ ^ n)
-    (by simp)
+  obtain ⟨W, hW⟩ := exists_seq_forall_eLpNorm_sub_le hp_one hp (fun _ ↦ hV) (fun _ ↦ hV_mem)
+    (ε := fun n ↦ 2⁻¹ ^ n) (by simp)
   refine ⟨W, fun k ↦ ?_⟩
   obtain ⟨C, hC, hCW⟩ := hW k
   refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hC (b := ∑' n : ℕ, 2⁻¹ ^ n) ?_)

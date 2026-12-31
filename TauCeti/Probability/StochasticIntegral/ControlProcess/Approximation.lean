@@ -286,9 +286,13 @@ theorem exists_seq_tsum_controlNormSq_sub_ne_top [IsFiniteMeasure P]
     ∃ W : ℕ → SimpleProcess E 𝓕, ∀ k, ∑' n,
       P.controlNormSq A (controlTime A (0 : ι → Ω → E) k) (⇑(W n) - U n) ≠ ∞ := by
   have h_fin (k : ℕ) := hA.isFiniteMeasure_controlMeasure_controlTime (.zero (E := E)) k
-  obtain ⟨W, hW⟩ := SimpleProcess.exists_seq_forall_eLpNorm_sub_le_of_norm_le
+  obtain ⟨W, hW⟩ := SimpleProcess.exists_seq_forall_eLpNorm_sub_le
     (ν := fun k ↦ P.controlMeasure A (controlTime A (0 : ι → Ω → E) k)) one_le_two
-    ENNReal.ofNat_ne_top hU hU_le (ε := fun n ↦ 2⁻¹ ^ n) (by simp)
+    ENNReal.ofNat_ne_top hU (fun n k ↦
+      let ⟨C, hC⟩ := hU_le n
+      .of_bound ((hU n).stronglyMeasurable_uncurry.mono
+        𝓕.predictable_le_prod).aestronglyMeasurable C (ae_of_all _ fun q ↦ hC q.1 q.2))
+    (ε := fun n ↦ 2⁻¹ ^ n) (by simp)
   refine ⟨W, fun k ↦ ?_⟩
   obtain ⟨C, hC, hCW⟩ := hW k
   have h_pred (n : ℕ) : IsStronglyPredictable 𝓕 (⇑(W n) - U n) :=
